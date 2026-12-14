@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Valida el contenido contra los JSON Schema y chequea lo que un schema no puede:
 // que los archivos referenciados existan, que las correlativas apunten a materias reales
-// y no tengan ciclos, que cada recurso citado tenga ficha, y que los ids de paso no se repitan.
+// y no tengan ciclos, que cada recurso citado tenga ficha, que los ids de paso no se repitan,
+// que los pasos estén todos y en orden, y que los laboratorios estén completos.
+// Las reglas están explicadas para quien escribe clases en contenido/COMO-ARMAR-UNA-CLASE.md.
 //
 // Uso: node tools/validar.mjs [CONTENT_DIR]   (por defecto ./contenido o $CONTENT_DIR)
 import Ajv2020 from "ajv/dist/2020.js";
@@ -12,10 +14,41 @@ import { fileURLToPath } from "node:url";
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const schemasDir = join(raiz, "schemas");
 
+const PASOS_OBLIGATORIOS = ["pregunta_previa", "lectura", "practica", "error_plantado", "autoevaluacion", "entrega"];
+
+const esArchivo = (ruta) => existsSync(ruta) && statSync(ruta).isFile();
+const esCarpeta = (ruta) => existsSync(ruta) && statSync(ruta).isDirectory();
+
+// Una clase tiene que traer todos los pasos obligatorios, y en un orden que haga pensar antes de leer.
+function erroresDeOrden(pasos) {
+  const tipos = pasos.map((p) => p.tipo);
+  const errores = PASOS_OBLIGATORIOS.filter((t) => !tipos.includes(t)).map((t) => `falta un paso de tipo ${t}`);
+  if (tipos.includes("pregunta_previa") && tipos[0] !== "pregunta_previa") errores.push("el primer paso tiene que ser la pregunta_previa");
+  if (tipos.includes("entrega") && tipos.indexOf("entrega") !== tipos.length - 1) errores.push("la entrega tiene que ser el último paso, y una sola");
+  if (tipos.includes("lectura") && tipos.includes("practica") && tipos.indexOf("lectura") > tipos.indexOf("practica")) errores.push("la lectura va antes de la practica");
+  return errores;
+}
+
+function erroresDePractica(p, dirMateria) {
+  const errores = [];
+  if (p.solucion && p.entrega !== true) errores.push("tiene solucion pero no entrega: true, y la solución se muestra recién después de escribir");
+  if (p.lab) {
+    const dirLab = join(dirMateria, p.lab);
+    if (!esCarpeta(dirLab)) errores.push(`apunta al laboratorio ${p.lab}, que no existe`);
+    else for (const f of ["README.md", "probar.sh"]) if (!esArchivo(join(dirLab, f))) errores.push(`apunta al laboratorio ${p.lab}, que no tiene ${f}`);
+    if (!p.verifica) errores.push("tiene lab pero le falta verifica");
+  }
+  if (p.verifica) {
+    if (!p.lab || !p.verifica.startsWith(`${p.lab}/`)) errores.push(`el verificador ${p.verifica} tiene que estar dentro de la carpeta de su lab`);
+    if (!esArchivo(join(dirMateria, p.verifica))) errores.push(`apunta al verificador ${p.verifica}, que no existe`);
+  }
+  return errores;
+}
+
 export function validarContenido(contentDir) {
   const errores = [];
   const avisos = [];
-  const ajv = new Ajv2020({ allErrors: true, strict: false });
+  const ajv = new Ajv2020({ allErrors: true, strict: false, discriminator: true });
   const schemas = {};
   for (const n of ["clase", "materia", "carrera", "recursos", "autoevaluacion"]) {
     schemas[n] = ajv.compile(JSON.parse(readFileSync(join(schemasDir, `${n}.schema.json`), "utf8")));
@@ -32,7 +65,7 @@ export function validarContenido(contentDir) {
   const chequear = (tipo, ruta, datos) => {
     if (!datos) return false;
     if (!schemas[tipo](datos)) {
-      for (const e of schemas[tipo].errors) errores.push(`${ruta}${e.instancePath}: ${e.message}`);
+      for (const e of schemas[tipo].errors) errores.push(`${ruta}${e.instancePath}: ${e.message}${e.keyword === "const" ? ` (${e.params.allowedValue})` : ""}`);
       return false;
     }
     return true;
@@ -42,7 +75,7 @@ export function validarContenido(contentDir) {
   const carreras = dirs.filter((d) => existsSync(join(contentDir, d, "carrera.json")));
   const materiasValidadas = new Set();
 
-  const validarMateria = (carpeta) => {
+  const validarMateria = (carpeta, id) => {
     if (materiasValidadas.has(carpeta)) return;
     materiasValidadas.add(carpeta);
     const base = join(contentDir, carpeta);
@@ -50,6 +83,7 @@ export function validarContenido(contentDir) {
     if (!existsSync(rutaMateria)) return errores.push(`${carpeta}: falta materia.json`);
     const materia = leer(rutaMateria);
     if (!chequear("materia", rutaMateria, materia)) return;
+    if (materia.id !== id) errores.push(`${rutaMateria}: el id es ${materia.id} y en la carrera figura como ${id}`);
 
     let recursos = { recursos: [] };
     const rutaRecursos = join(base, "recursos.json");
@@ -61,6 +95,7 @@ export function validarContenido(contentDir) {
     for (const r of recursos.recursos) {
       if (idsRecursos.has(r.id)) errores.push(`${rutaRecursos}: recurso repetido ${r.id}`);
       idsRecursos.add(r.id);
+      if (r.embebible && (r.tipo !== "video" || !/^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(r.url))) errores.push(`${rutaRecursos}: el recurso ${r.id} es embebible pero no es un video de YouTube`);
       if (r.revisado === null) avisos.push(`${rutaRecursos}: el recurso ${r.id} todavía no lo revisó una persona`);
     }
 
@@ -69,6 +104,7 @@ export function validarContenido(contentDir) {
       if (numeros.has(c.numero)) errores.push(`${rutaMateria}: clase ${c.numero} repetida`);
       numeros.add(c.numero);
       if (!c.carpeta) continue;
+      if (Number(c.carpeta.slice(0, 2)) !== c.numero) errores.push(`${rutaMateria}: la carpeta ${c.carpeta} no empieza con el número de la clase ${c.numero}`);
       const dirClase = join(base, "clases", c.carpeta);
       const rutaClase = join(dirClase, "clase.json");
       if (!existsSync(rutaClase)) {
@@ -80,6 +116,8 @@ export function validarContenido(contentDir) {
       const idEsperado = `${materia.id}/${String(c.numero).padStart(2, "0")}`;
       if (clase.id !== idEsperado) errores.push(`${rutaClase}: el id debería ser ${idEsperado} y es ${clase.id}`);
 
+      for (const e of erroresDeOrden(clase.pasos)) errores.push(`${rutaClase}: ${e}`);
+
       const idsPaso = new Set();
       for (const p of clase.pasos) {
         if (idsPaso.has(p.id)) errores.push(`${rutaClase}: paso repetido ${p.id}`);
@@ -87,6 +125,7 @@ export function validarContenido(contentDir) {
         for (const campo of ["archivo", "solucion", "plantilla"]) {
           if (p[campo] && !existsSync(join(dirClase, p[campo]))) errores.push(`${rutaClase}: el paso ${p.id} apunta a ${p[campo]}, que no existe`);
         }
+        if (p.tipo === "practica") for (const e of erroresDePractica(p, base)) errores.push(`${rutaClase}: paso ${p.id}: ${e}`);
         if (p.tipo === "recurso" && !idsRecursos.has(p.ref)) errores.push(`${rutaClase}: el paso ${p.id} cita el recurso ${p.ref}, que no está en recursos.json`);
         if (p.tipo === "autoevaluacion" && existsSync(join(dirClase, p.archivo))) {
           const ruta = join(dirClase, p.archivo);
@@ -103,6 +142,13 @@ export function validarContenido(contentDir) {
       }
       if (clase.estado !== "publicada") avisos.push(`${rutaClase}: estado ${clase.estado ?? "borrador"}, falta revisión`);
     }
+
+    // Una carpeta que materia.json no nombra no se valida ni se publica: mejor avisar fuerte.
+    const dirClases = join(base, "clases");
+    const nombradas = new Set(materia.clases.map((c) => c.carpeta));
+    for (const d of esCarpeta(dirClases) ? readdirSync(dirClases) : []) {
+      if (esCarpeta(join(dirClases, d)) && !nombradas.has(d)) errores.push(`${rutaMateria}: existe clases/${d} pero ninguna clase la nombra en carpeta`);
+    }
   };
 
   if (carreras.length === 0) errores.push(`${contentDir}: no hay ninguna carpeta con carrera.json`);
@@ -117,7 +163,7 @@ export function validarContenido(contentDir) {
       if (m.junto_con && !ids.has(m.junto_con)) errores.push(`${ruta}: ${m.id} se cursa junto con ${m.junto_con}, que no está en la carrera`);
       if (m.carpeta) {
         if (!existsSync(join(contentDir, m.carpeta))) errores.push(`${ruta}: ${m.id} apunta a la carpeta ${m.carpeta}, que no existe`);
-        else validarMateria(m.carpeta);
+        else validarMateria(m.carpeta, m.id);
       }
     }
     // Ciclos en las correlativas

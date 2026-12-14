@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -58,5 +58,93 @@ test("rechaza una opción correcta fuera de rango", () => {
   const dir = copia();
   editar(dir, `${clase1}/autoevaluacion.json`, (a) => { a.preguntas[0].correcta = 9; return a; });
   assert.match(validarContenido(dir).errores.join("\n"), /no existe/);
+  rmSync(dir, { recursive: true });
+});
+
+// Reglas de COMO-ARMAR-UNA-CLASE.md. Cada caso rompe una sola cosa en una copia del contenido
+// y espera el error de esa regla, no cualquier error.
+const materia1 = "materia-intro-seguridad";
+const lab1 = `${materia1}/labs/01-que-se-protege`;
+const paso = (c, tipo) => c.pasos.find((p) => p.tipo === tipo);
+const mover = (c, tipo, destino) => {
+  const [p] = c.pasos.splice(c.pasos.findIndex((x) => x.tipo === tipo), 1);
+  c.pasos.splice(destino, 0, p);
+};
+
+const enClase = (cambiar) => (dir) => editar(dir, `${clase1}/clase.json`, (c) => (cambiar(c), c));
+const enAutoevaluacion = (cambiar) => (dir) => editar(dir, `${clase1}/autoevaluacion.json`, (a) => (cambiar(a), a));
+const enMateria = (cambiar) => (dir) => editar(dir, `${materia1}/materia.json`, (m) => (cambiar(m), m));
+const enRecursos = (cambiar) => (dir) => editar(dir, `${materia1}/recursos.json`, (r) => (cambiar(r), r));
+const borrar = (ruta) => (dir) => rmSync(join(dir, ruta), { recursive: true });
+
+const casos = [
+  ...["pregunta_previa", "lectura", "practica", "error_plantado", "autoevaluacion", "entrega"].map((tipo) => [
+    `una clase sin ${tipo}`,
+    enClase((c) => { c.pasos = c.pasos.filter((p) => p.tipo !== tipo); }),
+    new RegExp(`falta un paso de tipo ${tipo}$`),
+  ]),
+  ["la pregunta previa después de la lectura", enClase((c) => mover(c, "pregunta_previa", 1)), /el primer paso tiene que ser la pregunta_previa$/],
+  ["algo después de la entrega", enClase((c) => mover(c, "entrega", c.pasos.length - 2)), /la entrega tiene que ser el último paso/],
+  ["una entrega repetida", enClase((c) => c.pasos.push({ ...paso(c, "entrega"), id: "otra" })), /la entrega tiene que ser el último paso/],
+  ["la práctica antes que la lectura", enClase((c) => mover(c, "lectura", c.pasos.length - 2)), /la lectura va antes de la practica$/],
+
+  ["una pregunta previa sin sin_ia", enClase((c) => { delete paso(c, "pregunta_previa").sin_ia; }), /pasos\/0: .*'sin_ia'/],
+  ["una pregunta previa con sin_ia: false", enClase((c) => { paso(c, "pregunta_previa").sin_ia = false; }), /pasos\/0\/sin_ia: .*\(true\)/],
+  ["una autoevaluación sin sin_ia", enClase((c) => { delete paso(c, "autoevaluacion").sin_ia; }), /pasos\/6: .*'sin_ia'/],
+  ["una autoevaluación con sin_ia: false", enClase((c) => { paso(c, "autoevaluacion").sin_ia = false; }), /pasos\/6\/sin_ia: .*\(true\)/],
+
+  ["un paso sin id", enClase((c) => { delete c.pasos[1].id; }), /pasos\/1: .*'id'/],
+  ["un id de paso repetido", enClase((c) => { c.pasos[1].id = c.pasos[0].id; }), /paso repetido previa$/],
+  ["un estado desconocido", enClase((c) => { c.estado = "lista"; }), /estado: must be equal to one of/],
+  ["una clase sin objetivos", enClase((c) => { c.objetivos = []; }), /objetivos: must NOT have fewer than 1/],
+  ["más de cinco objetivos", enClase((c) => { c.objetivos = Array(6).fill("Identificar activos propios"); }), /objetivos: must NOT have more than 5/],
+  ["una versión que no es x.y.z", enClase((c) => { c.version = "1.0"; }), /version: must match pattern/],
+  ["un id de clase que no es el de la materia", enClase((c) => { c.id = "intro-seguridad/02"; }), /el id debería ser intro-seguridad\/01/],
+  ["un archivo con mayúsculas", enClase((c) => { paso(c, "lectura").archivo = "Lectura.md"; }), /archivo: must match pattern/],
+
+  ["una solución de práctica que no existe", enClase((c) => { paso(c, "practica").solucion = "nada.md"; }), /apunta a nada\.md, que no existe/],
+  ["una solución de práctica sin entrega", enClase((c) => { delete paso(c, "practica").entrega; }), /tiene solucion pero no entrega: true/],
+  ["un error plantado sin solución", enClase((c) => { delete paso(c, "error_plantado").solucion; }), /'solucion'/],
+
+  ["un laboratorio que no existe", borrar(lab1), /apunta al laboratorio .*, que no existe/],
+  ["un laboratorio sin README", borrar(`${lab1}/README.md`), /que no tiene README\.md/],
+  ["un laboratorio sin probar.sh", borrar(`${lab1}/probar.sh`), /que no tiene probar\.sh/],
+  ["un verificador que no existe", borrar(`${lab1}/check.sh`), /apunta al verificador .*check\.sh, que no existe/],
+  ["un laboratorio sin verificador", enClase((c) => { delete paso(c, "practica").verifica; }), /tiene lab pero le falta verifica/],
+  ["un verificador sin laboratorio", enClase((c) => { delete paso(c, "practica").lab; }), /tiene que estar dentro de la carpeta de su lab/],
+  ["un lab fuera de labs/", enClase((c) => { paso(c, "practica").lab = "../labs/x"; }), /lab: must match pattern/],
+
+  ["una autoevaluación con dos preguntas", enAutoevaluacion((a) => { a.preguntas.length = 2; }), /preguntas: must NOT have fewer than 3/],
+  ["una pregunta sin explicación", enAutoevaluacion((a) => { delete a.preguntas[0].explicacion; }), /preguntas\/0: .*'explicacion'/],
+  ["una pregunta abierta sin respuesta modelo", enAutoevaluacion((a) => { delete a.preguntas.find((q) => q.tipo === "abierta").respuesta_modelo; }), /'respuesta_modelo'/],
+  ["una pregunta repetida", enAutoevaluacion((a) => { a.preguntas[1].id = a.preguntas[0].id; }), /pregunta repetida/],
+
+  ["una carpeta con otro número", enMateria((m) => { m.clases[0].numero = 17; }), /no empieza con el número de la clase 17/],
+  ["una carpeta de clase que nadie nombra", (dir) => mkdirSync(join(dir, materia1, "clases/02-suelta")), /existe clases\/02-suelta pero ninguna clase la nombra/],
+  ["una carpeta sin clase.json", borrar(`${clase1}/clase.json`), /que no tiene clase\.json/],
+  ["un id de materia distinto al de la carrera", enMateria((m) => { m.id = "otra"; }), /en la carrera figura como intro-seguridad/],
+
+  ["un recurso sin licencia", enRecursos((r) => { delete r.recursos[0].licencia; }), /'licencia'/],
+  ["un recurso repetido", enRecursos((r) => { r.recursos[1].id = r.recursos[0].id; }), /recurso repetido/],
+  ["un recurso embebible que no es de YouTube", enRecursos((r) => { r.recursos[0].embebible = true; }), /es embebible pero no es un video de YouTube/],
+];
+
+for (const [nombre, romper, esperado] of casos) {
+  test(`rechaza ${nombre}`, () => {
+    const dir = copia();
+    try {
+      romper(dir);
+      const { errores } = validarContenido(dir);
+      assert.ok(errores.some((e) => esperado.test(e)), `esperaba ${esperado} y hubo:\n${errores.join("\n") || "(ningún error)"}`);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+}
+
+test("una práctica sin lab ni solución es válida", () => {
+  const dir = copia();
+  enClase((c) => { const p = paso(c, "practica"); delete p.lab; delete p.verifica; delete p.solucion; delete p.entrega; })(dir);
+  assert.deepEqual(validarContenido(dir).errores, []);
   rmSync(dir, { recursive: true });
 });

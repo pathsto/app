@@ -12,14 +12,14 @@
     "titulo": { "type": "string", "minLength": 3 },
     "version": { "$ref": "#/$defs/semver" },
     "estado": { "enum": ["borrador", "revisada", "publicada"], "default": "borrador" },
-    "objetivos": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "objetivos": { "type": "array", "minItems": 1, "maxItems": 5, "items": { "type": "string", "minLength": 10 } },
     "requiere": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+/[0-9]{2}$" }, "default": [] },
     "minutos": { "type": "integer", "minimum": 5 },
     "pasos": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/paso" } }
   },
   "$defs": {
     "semver": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
-    "archivo": { "type": "string", "pattern": "^[A-Za-z0-9._/-]+\\.(md|json)$", "not": { "pattern": "\\.\\." } },
+    "archivo": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]*\\.(md|json)$", "not": { "pattern": "\\.\\." } },
     "minuto": { "type": "string", "pattern": "^[0-9]{1,2}:[0-5][0-9]$" },
     "paso": {
       "type": "object",
@@ -29,15 +29,16 @@
         "tipo": { "enum": ["pregunta_previa", "lectura", "recurso", "practica", "error_plantado", "autoevaluacion", "entrega"] },
         "titulo": { "type": "string" }
       },
+      "discriminator": { "propertyName": "tipo" },
       "oneOf": [
         {
           "properties": {
             "tipo": { "const": "pregunta_previa" },
             "id": true, "titulo": true,
             "texto": { "type": "string", "minLength": 10 },
-            "sin_ia": { "type": "boolean" }
+            "sin_ia": { "const": true }
           },
-          "required": ["texto"], "additionalProperties": false
+          "required": ["texto", "sin_ia"], "additionalProperties": false
         },
         {
           "properties": {
@@ -63,9 +64,10 @@
             "tipo": { "const": "practica" },
             "id": true, "titulo": true,
             "archivo": { "$ref": "#/$defs/archivo" },
-            "lab": { "type": "string", "description": "Carpeta del lab en labs/, si la práctica tiene uno" },
-            "verifica": { "type": "string", "description": "Script que verifica la práctica, relativo a la materia" },
-            "entrega": { "type": "boolean", "description": "Si el alumno escribe su resultado en el sitio" }
+            "lab": { "type": "string", "pattern": "^labs/[a-z0-9-]+$", "description": "Carpeta del laboratorio, relativa a la materia. Pide también verifica." },
+            "verifica": { "type": "string", "pattern": "^labs/[a-z0-9-]+/[a-z0-9][a-z0-9._-]*$", "description": "Script que verifica la práctica, dentro de la carpeta del laboratorio y relativo a la materia" },
+            "entrega": { "type": "boolean", "description": "Si el alumno escribe su resultado en el sitio" },
+            "solucion": { "$ref": "#/$defs/archivo", "description": "Opcional, pide entrega: true. Se muestra recién después de que el alumno escribe su resultado" }
           },
           "required": ["archivo"], "additionalProperties": false
         },
@@ -84,9 +86,9 @@
             "tipo": { "const": "autoevaluacion" },
             "id": true, "titulo": true,
             "archivo": { "$ref": "#/$defs/archivo" },
-            "sin_ia": { "type": "boolean" }
+            "sin_ia": { "const": true }
           },
-          "required": ["archivo"], "additionalProperties": false
+          "required": ["archivo", "sin_ia"], "additionalProperties": false
         },
         {
           "properties": {

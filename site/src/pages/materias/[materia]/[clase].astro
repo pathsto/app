@@ -119,12 +119,17 @@ const ficha = (p: Paso) => fichas.get(s(p, "ref")) as Recurso;
               {p.tipo === "practica" && (
                 <>
                   <div class="sl-markdown-content gufa-md" set:html={html(clase, s(p, "archivo"))} />
-                  {p.lab && <p class="gufa-nota">Lab: <code>{s(p, "lab")}</code> en el repo de la materia.</p>}
+                  {p.lab && (
+                    <p class="gufa-nota">
+                      Laboratorio: <code>contenido/{materia.carpeta}/{s(p, "lab")}</code>, en el repo de GUFA. Se comprueba con <code>{s(p, "verifica").split("/").at(-1)}</code>.
+                    </p>
+                  )}
                   {(p.entrega as boolean) ? (
                     <>
                       <label class="gufa-label">Tu resultado</label>
                       <textarea class="gufa-texto" rows="14" data-min="40" placeholder="Pegá acá tu resultado. Sin contraseñas ni datos de otras personas." />
-                      <button type="button" class="gufa-guardar" data-accion="entregar">Guardar y seguir</button>
+                      <button type="button" class="gufa-guardar" data-accion="entregar">{p.solucion ? "Guardar y ver la solución" : "Guardar y seguir"}</button>
+                      {p.solucion && <div class="gufa-solucion sl-markdown-content gufa-md" hidden set:html={html(clase, s(p, "solucion"))} />}
                     </>
                   ) : (
                     <button type="button" data-accion="completar">La hice</button>

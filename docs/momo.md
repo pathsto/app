@@ -1,0 +1,75 @@
+# Levantar GUFA en momo
+
+Todo corre en momo con Docker Compose: el sitio, la API, Postgres y Mailpit, que atrapa los mails de entrada. No necesita cuentas ni llaves de nadie.
+
+## La primera vez
+
+```sh
+git clone https://github.com/msenatori/gufa && cd gufa
+cp .env.example .env
+```
+
+En `.env`:
+
+- `ALLOWED_EMAILS`: tu mail, para que entres solo vos. Vacío deja entrar a cualquiera.
+- `POSTGRES_PASSWORD`: una larga, solo con letras y números (va dentro de una URL). Elegila antes de la primera vez: cambiarla acá después no cambia la de la base ya creada.
+- Para entrar desde otra máquina de tu red: `BIND` con la IP de momo en la LAN y `SITE_URL` con la dirección que vas a abrir, por ejemplo `http://192.168.1.50:8080`.
+
+```sh
+docker compose up -d --build
+```
+
+- Sitio: `http://localhost:8080`, o lo que pusiste en `SITE_URL`.
+- Mails: `http://localhost:8025`.
+
+Para entrar, pedí el link en **Entrar**, abrilo desde Mailpit y tocá el botón **Entrar**. Ningún mail sale a internet.
+
+> No lo expongas a internet. Por defecto todo escucha en `127.0.0.1`. Si ponés la IP de la LAN en `BIND`, cualquiera de tu red que abra Mailpit puede ver los links de entrada.
+
+## Actualizar (código o clases nuevas)
+
+```sh
+git pull
+docker compose up -d --build
+```
+
+El contenido está en `contenido/`, dentro de este repo, así que viene con el mismo `git pull`. El build valida las clases antes de armar el sitio: si una está mal armada, falla, te dice por qué y la versión anterior sigue andando.
+
+## Ver qué pasa
+
+```sh
+docker compose ps
+docker compose logs -f api
+```
+
+## Respaldo de la base
+
+La base vive en el volumen `pgdata` y no se pierde al actualizar ni con `docker compose down`. Sí se borra con `docker compose down -v`.
+
+```sh
+docker compose exec -T db pg_dump -U gufa gufa > respaldo-$(date +%F).sql
+```
+
+Para restaurarlo en una base vacía (recién creada, antes de levantar la API):
+
+```sh
+docker compose up -d db
+docker compose exec -T db psql -U gufa gufa < respaldo-AAAA-MM-DD.sql
+docker compose up -d
+```
+
+## Mandar los mails de verdad
+
+Con una cuenta de Resend y un dominio verificado, en `.env`:
+
+```
+MAILER=resend
+RESEND_API_KEY=...
+MAIL_FROM=GUFA <hola@tu-dominio>
+```
+
+y `docker compose up -d`.
+
+## Abrirlo fuera de casa
+
+Hace falta https adelante (tu túnel o un proxy), `SITE_URL` con esa dirección, `COOKIE_SECURE=true` y mails de verdad, para que nadie dependa de Mailpit. Después de cambiar `SITE_URL` hay que rehacer el sitio: `docker compose up -d --build`. Publicá solo el puerto del sitio, nunca el de Mailpit.

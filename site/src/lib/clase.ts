@@ -166,7 +166,7 @@ export async function iniciarClase(raiz: HTMLElement) {
         await completar(paso);
         localStorage.removeItem(`gufa:borrador:${clase}:${paso}`);
         if (solucion) {
-          solucion.hidden = false; // el error plantado muestra la solución y queda abierto para leerla
+          solucion.hidden = false; // muestra la solución y el paso queda abierto para leerla
           dibujar(false);
         } else {
           abrir(li, false);

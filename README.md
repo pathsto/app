@@ -10,37 +10,29 @@ Este repo es la app: el sitio, la API, los esquemas JSON y el validador. Es una 
 |---|---|---|
 | Esquemas de clase, materia, carrera, recursos y autoevaluación | `schemas/` | JSON Schema 2020-12 |
 | Validador (el build del sitio falla si el contenido no cumple) | `tools/validar.mjs` | Node + Ajv |
-| Contenido semilla: el plan de la carrera y la clase 1 | `contenido/` | JSON + Markdown |
+| Contenido semilla: el plan de la carrera y la clase 1, con su laboratorio | `contenido/` | JSON + Markdown, Docker para el laboratorio |
+| Reglas para sumar o mejorar una clase | `contenido/COMO-ARMAR-UNA-CLASE.md` | |
 | Sitio estático que muestra la clase paso a paso | `site/` | Astro Starlight |
 | API: login por link al mail, progreso, entregas, exportar y borrar cuenta | `api/` | Hono en TypeScript, Postgres |
 | Despliegue en momo | `docker-compose.yml`, `Dockerfile`, `deploy/Caddyfile` | Postgres 16, Caddy, Mailpit |
 
-`contenido/` tiene la forma de los repos de contenido del diseño (`carrera-ciberseguridad`, `materia-intro-seguridad`). Cuando existan esos repos, se mueven tal cual y el sitio los lee desde `CONTENT_DIR`.
+`contenido/` tiene la forma de los repos de contenido del diseño (`carrera-ciberseguridad`, `materia-intro-seguridad`). Cuando existan esos repos, uno por carrera y uno por materia, cada carpeta se mueve tal cual y el sitio las lee desde `CONTENT_DIR`. La carrera ya tiene los campos para fijar la versión de cada materia con una etiqueta de git (`repo` y `ref` en `carrera.json`); todavía no los usa nadie.
 
 ## Correrlo en momo
 
 Necesita Docker con el plugin Compose.
 
 ```sh
-git clone <este repo> gufa && cd gufa
-cp .env.example .env
-# Editá .env: ALLOWED_EMAILS con tu mail, POSTGRES_PASSWORD,
-# y si vas a entrar desde otra máquina de la red, BIND y SITE_URL con la IP de momo.
+git clone https://github.com/msenatori/gufa && cd gufa
+cp .env.example .env      # y editá ALLOWED_EMAILS y POSTGRES_PASSWORD
 docker compose up -d --build
 ```
 
-- Sitio: `http://localhost:8080` (o `http://<ip-de-momo>:8080`).
-- Mails: `http://localhost:8025`. Mailpit atrapa los mails de entrada: pedís el link en el sitio, lo abrís desde Mailpit y tocás **Entrar**. No sale ningún mail a internet.
-
-Para actualizar después de un `git pull` (o de cambiar una clase): `docker compose up -d --build`. La base vive en el volumen `pgdata` y no se pierde.
-
-Para ver qué pasa: `docker compose logs -f api`.
-
-> No lo expongas a internet. Por defecto todo escucha en `127.0.0.1`; si ponés la IP de la LAN en `BIND`, cualquiera en tu red que abra Mailpit puede ver los links de entrada. Para la PoC alcanza con `ALLOWED_EMAILS` y tu red de casa.
+El sitio queda en `http://localhost:8080` y los mails de entrada en `http://localhost:8025`. Cómo entrar desde otra máquina, actualizar, respaldar la base y mandar mails de verdad: [docs/momo.md](docs/momo.md).
 
 ## Desarrollo
 
-Node 22 o más nuevo (la API corre TypeScript directo, sin compilar).
+Node 22.23.4 o más nuevo (la API corre TypeScript directo, sin compilar).
 
 ```sh
 npm install
@@ -55,6 +47,7 @@ Tests:
 node --test tools/*.test.mjs                            # validador
 TEST_DATABASE_URL=postgres://…/gufa_test npm test -w api   # API contra un Postgres real (lo vacía)
 npm run typecheck -w api
+contenido/materia-intro-seguridad/labs/01-que-se-protege/probar.sh   # laboratorio de la clase 1
 ```
 
 ## Cómo es una clase
@@ -66,14 +59,14 @@ Una clase es una carpeta con `clase.json` y sus Markdown. `clase.json` es una li
 | `pregunta_previa` | Pide escribir antes de leer. Se guarda. |
 | `lectura` | Muestra el Markdown. |
 | `recurso` | Muestra la ficha de `recursos.json`: link, licencia, tramo y para qué. Embebe YouTube (sin cookies) solo si la ficha dice `embebible`. |
-| `practica` | Consigna en Markdown y, si `entrega: true`, un campo para el resultado. |
+| `practica` | Consigna en Markdown y, si `entrega: true`, un campo para el resultado. Puede tener un laboratorio local y una `solucion`, que se muestra recién después de escribir. |
 | `error_plantado` | Pide escribir qué encontraste y recién ahí muestra la solución. |
 | `autoevaluacion` | Las respuestas y explicaciones aparecen después de contestar. Las abiertas se autocorrigen contra una respuesta modelo. |
 | `entrega` | Campo con la plantilla, incluido el informe de verificación. Guarda cada versión. |
 
 Un paso se abre cuando se completa el anterior. Sin entrar, el progreso queda en el navegador; al entrar se sube a la cuenta.
 
-El esquema completo está en `schemas/clase.schema.json`. Para sumar una clase: crear `clases/NN-tema/`, ponerle `carpeta` en `materia.json` y correr `npm run validar`.
+El esquema completo está en `schemas/clase.schema.json`. Para sumar una clase, seguí [contenido/COMO-ARMAR-UNA-CLASE.md](contenido/COMO-ARMAR-UNA-CLASE.md): ahí están las reglas, cuáles controla el validador y cuáles mira una persona.
 
 ## API
 
@@ -107,4 +100,4 @@ El código ya tiene las dos entradas: `api/src/node.ts` para momo y `api/src/wor
 
 ## Licencias
 
-El código va con licencia MIT (`LICENSE`). Los textos de las clases van con CC BY-SA 4.0 (ver `contenido/materia-intro-seguridad/README.md`).
+El código va con licencia MIT (`LICENSE`). Los textos de las clases van con CC BY-SA 4.0 (el `LICENSE` de cada carpeta de `contenido/`).

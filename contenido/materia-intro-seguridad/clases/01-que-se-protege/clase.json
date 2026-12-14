@@ -2,13 +2,14 @@
   "$schema": "../../../../schemas/clase.schema.json",
   "id": "intro-seguridad/01",
   "titulo": "Qué se protege: confidencialidad, integridad, disponibilidad y activos",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "estado": "borrador",
   "objetivos": [
     "Distinguir confidencialidad, integridad y disponibilidad en casos concretos",
     "Reconocer qué es un activo y armar un inventario de activos propio",
     "Detectar dependencias entre activos: qué cuenta abre todas las demás",
-    "Separar activo, amenaza, vulnerabilidad y control"
+    "Separar activo, amenaza, vulnerabilidad y control",
+    "Comprobar con comandos básicos qué archivo perdió cada propiedad"
   ],
   "requiere": [],
   "minutos": 300,
@@ -38,9 +39,12 @@
     {
       "id": "inventario",
       "tipo": "practica",
-      "titulo": "Práctica: el inventario de tu vida digital",
+      "titulo": "Práctica: tu vida digital y el comercio de Rosa",
       "archivo": "practica.md",
-      "entrega": true
+      "lab": "labs/01-que-se-protege",
+      "verifica": "labs/01-que-se-protege/check.sh",
+      "entrega": true,
+      "solucion": "solucion-practica.md"
     },
     {
       "id": "error",

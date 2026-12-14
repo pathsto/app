@@ -10,7 +10,7 @@
     "$schema": { "type": "string" },
     "preguntas": {
       "type": "array",
-      "minItems": 1,
+      "minItems": 3,
       "items": {
         "type": "object",
         "required": ["id", "tipo", "enunciado", "explicacion"],
@@ -20,6 +20,7 @@
           "enunciado": { "type": "string", "minLength": 10 },
           "explicacion": { "type": "string", "minLength": 10 }
         },
+        "discriminator": { "propertyName": "tipo" },
         "oneOf": [
           {
             "properties": {

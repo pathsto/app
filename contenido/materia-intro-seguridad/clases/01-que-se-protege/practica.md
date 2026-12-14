@@ -1,6 +1,8 @@
-# Práctica: el inventario de tu vida digital
+# Práctica: tu vida digital y el comercio de Rosa
 
-**Tiempo estimado:** 2 horas. **Sin IA:** hacela a mano. Si después querés comparar con lo que propone un asistente, anotalo en el informe de verificación de la entrega.
+Tiene dos partes: el inventario de tu propia vida digital (puntos 1 a 4) y un laboratorio chico que corre en tu computadora (punto 5).
+
+**Tiempo estimado:** 2 horas y 40 minutos. **Sin IA:** hacela a mano. Si después querés comparar con lo que propone un asistente, anotalo en el informe de verificación de la entrega.
 
 > **Cuidado con lo que escribís.** Lo que pongas en el sitio queda guardado en tu progreso. Describí los activos de forma general ("mail personal", "home banking de mi banco principal"). Nunca escribas contraseñas, números de cuenta, códigos ni datos de otras personas.
 
@@ -33,6 +35,17 @@ Respondé:
 
 Elegí **una sola** acción concreta que puedas hacer esta semana para proteger tu llave maestra más débil. Ejemplos: activar un segundo factor con app, imprimir los códigos de recuperación y guardarlos en un lugar físico, sacar una cuenta vieja de la lista de recuperación. Anotá qué propiedad de la tríada mejora y si empeora alguna otra.
 
+## 5. El comercio de Rosa (40 minutos)
+
+Rosa tiene una librería y guarda todo en una carpeta. Algo pasó durante el fin de semana. Encontrá **qué archivo perdió cada propiedad**: uno perdió integridad, otro quedó expuesto (confidencialidad) y otro ya no sirve cuando se lo necesita (disponibilidad).
+
+El laboratorio está en la carpeta de la materia, en `labs/01-que-se-protege` (la ruta completa figura al final de esta consigna). Su `README.md` explica cómo levantarlo. Corre en tu computadora, sin red. Vas a usar solo comandos básicos: `ls -l`, `sha256sum`, `tar` y `cat`. Si no los conocés, buscá qué hace cada uno en su documentación; no le pidas la respuesta a una IA.
+
+Completá `respuestas.txt`, corré `check.sh` y anotá:
+
+- qué archivo encontraste para cada propiedad;
+- **cómo lo comprobaste**: el comando y la parte de la salida que lo demuestra. Esa es tu evidencia, y es lo que cuenta.
+
 ## Qué entregar
 
-En el sitio, pegá la tabla (o un resumen si es muy larga, sin datos sensibles), las respuestas del punto 3 y la acción del punto 4. No hace falta que esté prolijo: hace falta que esté pensado.
+En el sitio, pegá la tabla (o un resumen si es muy larga, sin datos sensibles), las respuestas del punto 3, la acción del punto 4 y los tres archivos del punto 5 con su evidencia. Cuando lo guardes vas a ver una resolución de referencia para comparar. No hace falta que esté prolijo: hace falta que esté pensado.

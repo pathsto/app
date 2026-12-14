@@ -65,6 +65,10 @@ TEST_DATABASE_URL=postgres://…/gufa_test npm test -w api   # API contra un Pos
 npm run typecheck -w api
 ```
 
+Con el compose levantado, `node tools/probar-compose.mjs` prueba el sitio, la API y el login por Mailpit, y guarda y recupera un paso. Usa `tu@mail.com`; si pusiste otro mail en `ALLOWED_EMAILS`, pasalo con `EMAIL=`.
+
+GitHub Actions corre todo esto en cada pull request y en `main` (`.github/workflows/ci.yml`), con la carrera de ejemplo y con el `main` de gufa_ciberseguridad. No despliega nada.
+
 ## Cómo es una clase
 
 Una clase es una carpeta con `clase.json` y sus Markdown. `clase.json` es una lista ordenada de pasos; los tipos salen de las reglas anti-delegación de la carrera:

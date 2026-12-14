@@ -1,0 +1,75 @@
+/* El atributo hidden tiene que ganarle a cualquier display de abajo. */
+.gufa-clase [hidden], .gufa-aviso[hidden], #con-sesion[hidden], #canjear[hidden], #pedir[hidden] { display: none !important; }
+
+/* Estilos propios encima de Starlight. Usan sus variables para respetar modo claro y oscuro. */
+
+.gufa-lead { font-size: var(--sl-text-lg); }
+.gufa-nota { color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); }
+.gufa-meta { color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); }
+.gufa-etiqueta {
+  display: inline-block; margin-inline-start: .5rem; padding: 0 .45rem; border-radius: 999px;
+  font-size: var(--sl-text-xs); border: 1px solid var(--sl-color-gray-5); color: var(--sl-color-gray-2);
+  vertical-align: middle;
+}
+.gufa-aviso {
+  padding: .75rem 1rem; border-radius: .5rem; border: 1px solid var(--sl-color-accent);
+  background: var(--sl-color-accent-low);
+}
+.gufa-error { color: var(--sl-color-red-high); }
+
+/* Plan de la carrera y lista de clases */
+.gufa-paso-plan ul, .gufa-clases { padding-inline-start: 1.2rem; }
+.planificada > span:first-child { color: var(--sl-color-gray-3); }
+
+/* Formularios */
+.gufa-form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.gufa-form input { flex: 1 1 16rem; }
+.sl-markdown-content input[type="email"], .gufa-texto, .gufa-texto-pregunta {
+  width: 100%; padding: .5rem .65rem; border-radius: .4rem; font: inherit;
+  border: 1px solid var(--sl-color-gray-5); background: var(--sl-color-bg); color: var(--sl-color-text);
+}
+.gufa-texto, .gufa-texto-pregunta { font-family: var(--sl-font-mono, monospace); font-size: var(--sl-text-sm); margin-top: .5rem; }
+.gufa-label { display: block; margin-top: 1rem; font-weight: 600; }
+.gufa-clase button:not(.gufa-paso-cabecera), .gufa-form button, #canjear button, #con-sesion button, .gufa-boton {
+  display: inline-block; margin-top: .6rem; padding: .45rem .9rem; border-radius: .4rem; cursor: pointer; font: inherit;
+  border: 1px solid var(--sl-color-accent); background: var(--sl-color-accent); color: var(--sl-color-black);
+  text-decoration: none;
+}
+.gufa-clase button:disabled { opacity: .55; cursor: default; }
+.gufa-peligro { background: transparent !important; color: var(--sl-color-red-high) !important; border-color: var(--sl-color-red) !important; }
+
+/* Pasos de una clase */
+.gufa-pasos { list-style: none; padding: 0; counter-reset: none; }
+.gufa-paso { border: 1px solid var(--sl-color-gray-5); border-radius: .6rem; margin: .75rem 0; padding: 0; }
+.gufa-paso.actual { border-color: var(--sl-color-accent); box-shadow: 0 0 0 1px var(--sl-color-accent); }
+.gufa-paso.bloqueado { opacity: .55; }
+.gufa-paso-cabecera {
+  all: unset; box-sizing: border-box; display: flex; gap: .75rem; align-items: center; width: 100%;
+  padding: .75rem 1rem; cursor: pointer;
+}
+.gufa-paso.bloqueado .gufa-paso-cabecera { cursor: not-allowed; }
+.gufa-paso-num {
+  flex: none; width: 1.8rem; height: 1.8rem; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid var(--sl-color-gray-4); font-size: var(--sl-text-sm);
+}
+.gufa-paso.completo .gufa-paso-num { background: var(--sl-color-green-low); border-color: var(--sl-color-green); }
+.gufa-paso-titulo { flex: 1; font-weight: 600; }
+.gufa-paso-tipo { display: block; font-weight: 400; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); text-transform: uppercase; letter-spacing: .04em; }
+.gufa-paso-estado { font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+.gufa-paso.completo .gufa-paso-estado { color: var(--sl-color-green-high); }
+.gufa-paso-cuerpo { padding: 0 1rem 1rem; border-top: 1px solid var(--sl-color-gray-6); }
+.gufa-consigna { font-size: var(--sl-text-lg); }
+.gufa-md table { font-size: var(--sl-text-sm); }
+.gufa-solucion { margin-top: 1rem; padding: .25rem 1rem; border-inline-start: 3px solid var(--sl-color-green); background: var(--sl-color-green-low); }
+.gufa-pista { margin-top: 1rem; }
+.gufa-video { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: .4rem; }
+
+/* Autoevaluación */
+.gufa-preguntas { padding-inline-start: 1.2rem; }
+.gufa-pregunta { margin: 1.25rem 0; }
+.gufa-opciones label { display: block; margin: .25rem 0; cursor: pointer; }
+.gufa-opciones label.correcta { font-weight: 600; color: var(--sl-color-green-high); }
+.gufa-devolucion { margin-top: .5rem; padding: .5rem .9rem; border-radius: .4rem; background: var(--sl-color-gray-6); }
+.gufa-resultado.ok { color: var(--sl-color-green-high); font-weight: 600; }
+.gufa-resultado.mal { color: var(--sl-color-red-high); font-weight: 600; }
+.gufa-autocorreccion { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; margin-top: .5rem; }

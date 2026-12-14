@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gufa.dev/schemas/autoevaluacion.schema.json",
   "title": "Autoevaluación",
-  "description": "Preguntas que se contestan sin IA. La respuesta y la explicación se muestran recién después de contestar.",
+  "description": "Preguntas con su respuesta y explicación. El sitio muestra la respuesta recién después de que el alumno contesta.",
   "type": "object",
   "additionalProperties": false,
   "required": ["preguntas"],
@@ -18,22 +18,28 @@
           "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
           "tipo": { "enum": ["opcion", "abierta"] },
           "enunciado": { "type": "string", "minLength": 10 },
-          "opciones": { "type": "array", "minItems": 2, "items": { "type": "string" } },
-          "correcta": { "type": "integer", "minimum": 0 },
-          "respuesta_modelo": { "type": "string" },
-          "explicacion": { "type": "string", "minLength": 20 }
+          "explicacion": { "type": "string", "minLength": 10 }
         },
-        "allOf": [
+        "discriminator": { "propertyName": "tipo" },
+        "oneOf": [
           {
-            "if": { "properties": { "tipo": { "const": "opcion" } } },
-            "then": { "required": ["opciones", "correcta"] }
+            "properties": {
+              "tipo": { "const": "opcion" },
+              "id": true, "enunciado": true, "explicacion": true,
+              "opciones": { "type": "array", "minItems": 2, "items": { "type": "string" } },
+              "correcta": { "type": "integer", "minimum": 0 }
+            },
+            "required": ["opciones", "correcta"], "additionalProperties": false
           },
           {
-            "if": { "properties": { "tipo": { "const": "abierta" } } },
-            "then": { "required": ["respuesta_modelo"] }
+            "properties": {
+              "tipo": { "const": "abierta" },
+              "id": true, "enunciado": true, "explicacion": true,
+              "respuesta_modelo": { "type": "string", "minLength": 10 }
+            },
+            "required": ["respuesta_modelo"], "additionalProperties": false
           }
-        ],
-        "additionalProperties": false
+        ]
       }
     }
   }

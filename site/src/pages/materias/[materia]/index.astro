@@ -1,0 +1,46 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { materias, numero, type Materia } from "../../../lib/contenido";
+
+export function getStaticPaths() {
+  return materias().map((m) => ({ params: { materia: m.id }, props: { materia: m } }));
+}
+const { materia } = Astro.props as { materia: Materia };
+---
+
+<StarlightPage frontmatter={{ title: materia.titulo, tableOfContents: false }}>
+  <p class="gufa-lead">{materia.objetivo}</p>
+  {materia.horas && <p>Unas {materia.horas} horas de trabajo en total. Versión {materia.version}.</p>}
+
+  <h2>Clases</h2>
+  <ol class="gufa-clases">
+    {
+      materia.clases.map((c) => (
+        <li class={c.carpeta ? "disponible" : "planificada"}>
+          {c.carpeta ? <a href={`/materias/${materia.id}/${numero(c)}/`}>{c.titulo}</a> : <span>{c.titulo}</span>}
+          {c.practica && <div class="gufa-nota">Práctica: {c.practica}</div>}
+          {!c.carpeta && <span class="gufa-etiqueta">por escribir</span>}
+        </li>
+      ))
+    }
+  </ol>
+
+  {materia.contenidos && (
+    <>
+      <h2>Contenidos</h2>
+      <ul>{materia.contenidos.map((x) => <li>{x}</li>)}</ul>
+    </>
+  )}
+  {materia.proyecto && (
+    <>
+      <h2>Proyecto</h2>
+      <p>{materia.proyecto}</p>
+    </>
+  )}
+  {materia.evaluacion_sin_ia && (
+    <>
+      <h2>Evaluación sin IA</h2>
+      <p>{materia.evaluacion_sin_ia}</p>
+    </>
+  )}
+</StarlightPage>

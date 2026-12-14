@@ -2,7 +2,9 @@
 
 Universidad abierta que se arma de a una carrera por vez. La primera es **Ciberseguridad para un mundo de agentes**, y su primera materia, **Introducción a la seguridad y modelado de amenazas**.
 
-Este repo es la app: el sitio, la API, los esquemas JSON y el validador. Es una prueba de concepto que sigue el primer corte del diseño (*Infraestructura de la universidad*): lo mínimo para estudiar la clase 1 con progreso guardado, corriendo en momo con Docker Compose.
+Este repo es la app: el sitio, la API, los esquemas JSON y el validador. Todo el material (el plan, las materias, las clases y los laboratorios) está en el repo de la carrera, [gufa_ciberseguridad](https://github.com/msenatori/gufa_ciberseguridad).
+
+Es una prueba de concepto: lo mínimo para estudiar una clase con progreso guardado, corriendo en momo con Docker Compose.
 
 ## Qué hay
 
@@ -10,19 +12,30 @@ Este repo es la app: el sitio, la API, los esquemas JSON y el validador. Es una 
 |---|---|---|
 | Esquemas de clase, materia, carrera, recursos y autoevaluación | `schemas/` | JSON Schema 2020-12 |
 | Validador (el build del sitio falla si el contenido no cumple) | `tools/validar.mjs` | Node + Ajv |
-| Contenido semilla: el plan de la carrera y la clase 1, con su laboratorio | `contenido/` | JSON + Markdown, Docker para el laboratorio |
-| Reglas para sumar o mejorar una clase | `contenido/COMO-ARMAR-UNA-CLASE.md` | |
+| Carrera ficticia mínima, para los tests y para probar el sitio | `tools/ejemplo/` | JSON + Markdown |
 | Sitio estático que muestra la clase paso a paso | `site/` | Astro Starlight |
 | API: login por link al mail, progreso, entregas, exportar y borrar cuenta | `api/` | Hono en TypeScript, Postgres |
 | Despliegue en momo | `docker-compose.yml`, `Dockerfile`, `deploy/Caddyfile` | Postgres 16, Caddy, Mailpit |
 
-`contenido/` tiene la forma de los repos de contenido del diseño (`carrera-ciberseguridad`, `materia-intro-seguridad`). Cuando existan esos repos, uno por carrera y uno por materia, cada carpeta se mueve tal cual y el sitio las lee desde `CONTENT_DIR`. La carrera ya tiene los campos para fijar la versión de cada materia con una etiqueta de git (`repo` y `ref` en `carrera.json`); todavía no los usa nadie.
+## De dónde sale el contenido
+
+El sitio, el validador y el compose leen una carpeta con esta forma:
+
+```
+carrera.json
+materias/<id>/materia.json, recursos.json, clases/, labs/
+```
+
+Por defecto es `../gufa_ciberseguridad`, o sea el repo de la carrera clonado al lado de este. Si está en otro lado, se indica con `CONTENT_DIR`; una ruta relativa se toma desde la raíz de este repo. Si falta, el validador y el build dicen qué clonar.
+
+Una materia del plan sin carpeta en `materias/` aparece como planificada. Una con carpeta puede no tener todavía ninguna clase: el sitio muestra su plan.
 
 ## Correrlo en momo
 
 Necesita Docker con el plugin Compose.
 
 ```sh
+git clone https://github.com/msenatori/gufa_ciberseguridad
 git clone https://github.com/msenatori/gufa && cd gufa
 cp .env.example .env      # y editá ALLOWED_EMAILS y POSTGRES_PASSWORD
 docker compose up -d --build
@@ -35,19 +48,21 @@ El sitio queda en `http://localhost:8080` y los mails de entrada en `http://loca
 Node 22.23.4 o más nuevo (la API corre TypeScript directo, sin compilar).
 
 ```sh
+git clone https://github.com/msenatori/gufa_ciberseguridad ../gufa_ciberseguridad
 npm install
-npm run validar                     # valida contenido/ contra los esquemas
+npm run validar                     # valida el repo de la carrera; acepta otra carpeta: npm run validar -- <carpeta>
 DATABASE_URL=postgres://… npm run dev -w api   # API en :3000, migra al arrancar, mails al log
 npm run dev -w site                 # sitio en :4321, pasa /api a :3000
 ```
 
-Tests:
+Para probar el sitio con una clase completa sin depender de la carrera: `CONTENT_DIR=tools/ejemplo npm run dev -w site`.
+
+Tests (no necesitan el repo de la carrera):
 
 ```sh
 node --test tools/*.test.mjs                            # validador
 TEST_DATABASE_URL=postgres://…/gufa_test npm test -w api   # API contra un Postgres real (lo vacía)
 npm run typecheck -w api
-contenido/materia-intro-seguridad/labs/01-que-se-protege/probar.sh   # laboratorio de la clase 1
 ```
 
 ## Cómo es una clase
@@ -66,7 +81,7 @@ Una clase es una carpeta con `clase.json` y sus Markdown. `clase.json` es una li
 
 Un paso se abre cuando se completa el anterior. Sin entrar, el progreso queda en el navegador; al entrar se sube a la cuenta.
 
-El esquema completo está en `schemas/clase.schema.json`. Para sumar una clase, seguí [contenido/COMO-ARMAR-UNA-CLASE.md](contenido/COMO-ARMAR-UNA-CLASE.md): ahí están las reglas, cuáles controla el validador y cuáles mira una persona.
+El esquema completo está en `schemas/clase.schema.json`. Para sumar una clase, seguí [COMO-ARMAR-UNA-CLASE.md](https://github.com/msenatori/gufa_ciberseguridad/blob/main/COMO-ARMAR-UNA-CLASE.md), en el repo de la carrera: ahí están las reglas, cuáles controla el validador y cuáles mira una persona.
 
 ## API
 
@@ -96,8 +111,8 @@ El código ya tiene las dos entradas: `api/src/node.ts` para momo y `api/src/wor
 1. Dominio, y cuentas de Cloudflare, Neon y Resend.
 2. Base en Neon: `DATABASE_URL=<neon>?sslmode=require npm run migrar -w api`.
 3. Worker: `npx wrangler secret put DATABASE_URL` y `RESEND_API_KEY`, completar `SITE_URL`, `MAIL_FROM` y la ruta `DOMINIO/api/*` en `wrangler.toml`, `npm run deploy -w api`.
-4. Sitio en Cloudflare Pages: comando `npm run build`, salida `site/dist`, variable `SITE_URL`.
+4. Sitio en Cloudflare Pages: comando `git clone --depth 1 https://github.com/msenatori/gufa_ciberseguridad ../gufa_ciberseguridad && npm run build`, salida `site/dist`, variable `SITE_URL`.
 
 ## Licencias
 
-El código va con licencia MIT (`LICENSE`). Los textos de las clases van con CC BY-SA 4.0 (el `LICENSE` de cada carpeta de `contenido/`).
+El código va con licencia MIT (`LICENSE`). El contenido de cada carrera tiene la suya en su repo: CC BY-SA 4.0 en ciberseguridad.

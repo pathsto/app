@@ -29,4 +29,4 @@ Entrás con tu mail y un link que sirve una sola vez. La base guarda solo tu mai
 
 ## El contenido
 
-Las clases son archivos JSON y Markdown versionados en GitHub, con licencia CC BY-SA 4.0 para los textos y MIT para el código. Cualquiera puede leerlas, copiarlas y proponer cambios.
+Las clases son archivos JSON y Markdown versionados en GitHub, en el repo de la carrera, con licencia CC BY-SA 4.0. El código de la app va con licencia MIT. Cualquiera puede leerlas, copiarlas y proponer cambios.

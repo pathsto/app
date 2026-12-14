@@ -1,0 +1,31 @@
+{
+  "id": "ejemplo",
+  "titulo": "Carrera de ejemplo (ficticia)",
+  "version": "0.1.0",
+  "descripcion": "Contenido inventado para probar la app. No es una carrera de GUFA.",
+  "repo": "ejemplo/carrera-ficticia",
+  "materias": [
+    {
+      "id": "contar",
+      "titulo": "Contar cosas (ficticia)",
+      "paso": 1,
+      "requiere": []
+    },
+    {
+      "id": "medir",
+      "titulo": "Medir cosas (ficticia, sin clases todavía)",
+      "paso": 2,
+      "requiere": [
+        "contar"
+      ]
+    },
+    {
+      "id": "comparar",
+      "titulo": "Comparar cosas (ficticia, solo en el plan)",
+      "paso": 3,
+      "requiere": [
+        "medir"
+      ]
+    }
+  ]
+}

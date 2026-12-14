@@ -10,6 +10,7 @@ import {
   md,
   preguntas,
   embedYoutube,
+  linkRepo,
   type Clase,
   type Materia,
   type Paso,
@@ -121,7 +122,12 @@ const ficha = (p: Paso) => fichas.get(s(p, "ref")) as Recurso;
                   <div class="sl-markdown-content gufa-md" set:html={html(clase, s(p, "archivo"))} />
                   {p.lab && (
                     <p class="gufa-nota">
-                      Laboratorio: <code>contenido/{materia.carpeta}/{s(p, "lab")}</code>, en el repo de GUFA. Se comprueba con <code>{s(p, "verifica").split("/").at(-1)}</code>.
+                      Laboratorio:{" "}
+                      {linkRepo(materia, s(p, "lab")) ? (
+                        <a href={linkRepo(materia, s(p, "lab"))} target="_blank" rel="noopener noreferrer"><code>materias/{materia.id}/{s(p, "lab")}</code></a>
+                      ) : (
+                        <code>materias/{materia.id}/{s(p, "lab")}</code>
+                      )}, en el repo de la carrera. Se comprueba con <code>{s(p, "verifica").split("/").at(-1)}</code>.
                     </p>
                   )}
                   {(p.entrega as boolean) ? (

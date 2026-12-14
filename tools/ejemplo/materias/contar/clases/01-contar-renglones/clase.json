@@ -1,0 +1,64 @@
+{
+  "id": "contar/01",
+  "titulo": "Contar renglones: una clase de ejemplo",
+  "version": "0.1.0",
+  "estado": "borrador",
+  "objetivos": [
+    "Contar los renglones de un archivo y mostrar cómo se comprobó"
+  ],
+  "minutos": 15,
+  "pasos": [
+    {
+      "id": "previa",
+      "tipo": "pregunta_previa",
+      "titulo": "Antes de leer",
+      "texto": "¿Cómo contarías los renglones de un archivo muy largo?",
+      "sin_ia": true
+    },
+    {
+      "id": "lectura",
+      "tipo": "lectura",
+      "titulo": "Lectura",
+      "archivo": "lectura.md"
+    },
+    {
+      "id": "articulo",
+      "tipo": "recurso",
+      "titulo": "Un recurso",
+      "ref": "articulo-ficticio",
+      "para_que": "Probar cómo se muestra la ficha de un recurso."
+    },
+    {
+      "id": "contar",
+      "tipo": "practica",
+      "titulo": "Práctica: contar",
+      "archivo": "practica.md",
+      "entrega": true,
+      "solucion": "solucion-practica.md",
+      "lab": "labs/01-contar-renglones",
+      "verifica": "labs/01-contar-renglones/check.sh"
+    },
+    {
+      "id": "error",
+      "tipo": "error_plantado",
+      "titulo": "Error plantado",
+      "archivo": "error.md",
+      "pista": "Contá a mano los renglones del ejemplo.",
+      "solucion": "error-solucion.md"
+    },
+    {
+      "id": "autoevaluacion",
+      "tipo": "autoevaluacion",
+      "titulo": "Autoevaluación",
+      "archivo": "autoevaluacion.json",
+      "sin_ia": true
+    },
+    {
+      "id": "entrega",
+      "tipo": "entrega",
+      "titulo": "Entrega",
+      "plantilla": "entrega.md",
+      "va_a": "progreso"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+import { carrera } from '../lib/contenido';
+const { carrera: c, materias } = carrera();
+const conContenido = new Map(materias.map((m: any) => [m.id, m]));
+---
+<Base titulo={c.titulo}>
+  <h1>{c.titulo}</h1>
+  <p class="bajada">{c.descripcion}</p>
+  <div id="resumen" class="resumen" hidden></div>
+  <h2>Materias</h2>
+  <ol class="materias">
+    {c.materias.map((m: any) => {
+      const mm: any = conContenido.get(m.id);
+      return (
+        <li class={mm ? 'con' : 'sin'}>
+          <span class="paso">paso {m.paso}</span> <strong>{m.titulo}</strong>
+          {mm ? (
+            <ol class="clases">
+              {mm.plan.map((pl: any) => {
+                const cl = mm.clases.find((x: any) => x.carpeta === pl.carpeta);
+                return cl
+                  ? <li><a href={`/${mm.id}/${cl.carpeta}/`}>{cl.titulo}</a> <span class="estado" data-estado={cl.id} data-pasos={cl.pasos.length}></span></li>
+                  : <li class="pend">{pl.titulo} <span class="nota">(en preparación)</span></li>;
+              })}
+            </ol>
+          ) : <span class="pend"> · todavía sin contenido</span>}
+        </li>
+      );
+    })}
+  </ol>
+  <script is:inline src="/inicio.js"></script>
+</Base>

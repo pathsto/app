@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base titulo="Tu cuenta">
+  <h1>Tu cuenta</h1>
+  <p id="quien">…</p>
+  <p>Tus datos son tuyos.</p>
+  <ul class="acciones">
+    <li><a href="/api/exportar" download>Bajar todo en JSON</a></li>
+    <li><button id="salir">Salir de este navegador</button></li>
+    <li><button id="borrar" class="peligro">Borrar mi cuenta y todo lo que tiene</button></li>
+  </ul>
+  <script is:inline src="/cuenta.js"></script>
+</Base>

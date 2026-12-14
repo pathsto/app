@@ -1,13 +1,16 @@
+// Todo se prueba contra tools/ejemplo, una carrera ficticia: no hace falta tener clonado el repo de la carrera.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
-import { join, resolve, dirname } from "node:path";
+import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validarContenido } from "./validar.mjs";
 
-const contenido = resolve(dirname(fileURLToPath(import.meta.url)), "..", "contenido");
-const clase1 = "materia-intro-seguridad/clases/01-que-se-protege";
+const tools = dirname(fileURLToPath(import.meta.url));
+const contenido = join(tools, "ejemplo");
+const clase1 = "materias/contar/clases/01-contar-renglones";
 
 function copia() {
   const dir = mkdtempSync(join(tmpdir(), "gufa-"));
@@ -19,7 +22,7 @@ function editar(dir, ruta, fn) {
   writeFileSync(p, JSON.stringify(fn(JSON.parse(readFileSync(p, "utf8")))));
 }
 
-test("el contenido del repo es válido", () => {
+test("la carrera de ejemplo es válida", () => {
   assert.deepEqual(validarContenido(contenido).errores, []);
 });
 
@@ -46,8 +49,8 @@ test("rechaza un recurso sin ficha", () => {
 
 test("rechaza un ciclo de correlativas", () => {
   const dir = copia();
-  editar(dir, "carrera-ciberseguridad/carrera.json", (c) => {
-    c.materias.find((m) => m.id === "programacion").requiere = ["arquitectura-so"];
+  editar(dir, "carrera.json", (c) => {
+    c.materias.find((m) => m.id === "contar").requiere = ["comparar"];
     return c;
   });
   assert.match(validarContenido(dir).errores.join("\n"), /ciclo/);
@@ -63,8 +66,8 @@ test("rechaza una opción correcta fuera de rango", () => {
 
 // Reglas de COMO-ARMAR-UNA-CLASE.md. Cada caso rompe una sola cosa en una copia del contenido
 // y espera el error de esa regla, no cualquier error.
-const materia1 = "materia-intro-seguridad";
-const lab1 = `${materia1}/labs/01-que-se-protege`;
+const materia1 = "materias/contar";
+const lab1 = `${materia1}/labs/01-contar-renglones`;
 const paso = (c, tipo) => c.pasos.find((p) => p.tipo === tipo);
 const mover = (c, tipo, destino) => {
   const [p] = c.pasos.splice(c.pasos.findIndex((x) => x.tipo === tipo), 1);
@@ -74,6 +77,7 @@ const mover = (c, tipo, destino) => {
 const enClase = (cambiar) => (dir) => editar(dir, `${clase1}/clase.json`, (c) => (cambiar(c), c));
 const enAutoevaluacion = (cambiar) => (dir) => editar(dir, `${clase1}/autoevaluacion.json`, (a) => (cambiar(a), a));
 const enMateria = (cambiar) => (dir) => editar(dir, `${materia1}/materia.json`, (m) => (cambiar(m), m));
+const enCarrera = (cambiar) => (dir) => editar(dir, "carrera.json", (c) => (cambiar(c), c));
 const enRecursos = (cambiar) => (dir) => editar(dir, `${materia1}/recursos.json`, (r) => (cambiar(r), r));
 const borrar = (ruta) => (dir) => rmSync(join(dir, ruta), { recursive: true });
 
@@ -90,8 +94,8 @@ const casos = [
 
   ["una pregunta previa sin sin_ia", enClase((c) => { delete paso(c, "pregunta_previa").sin_ia; }), /pasos\/0: .*'sin_ia'/],
   ["una pregunta previa con sin_ia: false", enClase((c) => { paso(c, "pregunta_previa").sin_ia = false; }), /pasos\/0\/sin_ia: .*\(true\)/],
-  ["una autoevaluación sin sin_ia", enClase((c) => { delete paso(c, "autoevaluacion").sin_ia; }), /pasos\/6: .*'sin_ia'/],
-  ["una autoevaluación con sin_ia: false", enClase((c) => { paso(c, "autoevaluacion").sin_ia = false; }), /pasos\/6\/sin_ia: .*\(true\)/],
+  ["una autoevaluación sin sin_ia", enClase((c) => { delete paso(c, "autoevaluacion").sin_ia; }), /pasos\/5: .*'sin_ia'/],
+  ["una autoevaluación con sin_ia: false", enClase((c) => { paso(c, "autoevaluacion").sin_ia = false; }), /pasos\/5\/sin_ia: .*\(true\)/],
 
   ["un paso sin id", enClase((c) => { delete c.pasos[1].id; }), /pasos\/1: .*'id'/],
   ["un id de paso repetido", enClase((c) => { c.pasos[1].id = c.pasos[0].id; }), /paso repetido previa$/],
@@ -99,7 +103,7 @@ const casos = [
   ["una clase sin objetivos", enClase((c) => { c.objetivos = []; }), /objetivos: must NOT have fewer than 1/],
   ["más de cinco objetivos", enClase((c) => { c.objetivos = Array(6).fill("Identificar activos propios"); }), /objetivos: must NOT have more than 5/],
   ["una versión que no es x.y.z", enClase((c) => { c.version = "1.0"; }), /version: must match pattern/],
-  ["un id de clase que no es el de la materia", enClase((c) => { c.id = "intro-seguridad/02"; }), /el id debería ser intro-seguridad\/01/],
+  ["un id de clase que no es el de la materia", enClase((c) => { c.id = "contar/02"; }), /el id debería ser contar\/01/],
   ["un archivo con mayúsculas", enClase((c) => { paso(c, "lectura").archivo = "Lectura.md"; }), /archivo: must match pattern/],
 
   ["una solución de práctica que no existe", enClase((c) => { paso(c, "practica").solucion = "nada.md"; }), /apunta a nada\.md, que no existe/],
@@ -122,7 +126,11 @@ const casos = [
   ["una carpeta con otro número", enMateria((m) => { m.clases[0].numero = 17; }), /no empieza con el número de la clase 17/],
   ["una carpeta de clase que nadie nombra", (dir) => mkdirSync(join(dir, materia1, "clases/02-suelta")), /existe clases\/02-suelta pero ninguna clase la nombra/],
   ["una carpeta sin clase.json", borrar(`${clase1}/clase.json`), /que no tiene clase\.json/],
-  ["un id de materia distinto al de la carrera", enMateria((m) => { m.id = "otra"; }), /en la carrera figura como intro-seguridad/],
+  ["un id de materia distinto al de su carpeta", enMateria((m) => { m.id = "otra"; }), /su carpeta se llama contar/],
+
+  ["una carpeta de materia que no está en el plan", (dir) => mkdirSync(join(dir, "materias/otra")), /existe materias\/otra pero ninguna materia tiene ese id/],
+  ["una materia sin materia.json", borrar("materias/medir/materia.json"), /materias\/medir\/materia\.json: no existe/],
+  ["una correlativa que no está en el plan", enCarrera((c) => { c.materias[0].requiere = ["nada"]; }), /contar requiere nada, que no está en la carrera/],
 
   ["un recurso sin licencia", enRecursos((r) => { delete r.recursos[0].licencia; }), /'licencia'/],
   ["un recurso repetido", enRecursos((r) => { r.recursos[1].id = r.recursos[0].id; }), /recurso repetido/],
@@ -146,5 +154,39 @@ test("una práctica sin lab ni solución es válida", () => {
   const dir = copia();
   enClase((c) => { const p = paso(c, "practica"); delete p.lab; delete p.verifica; delete p.solucion; delete p.entrega; })(dir);
   assert.deepEqual(validarContenido(dir).errores, []);
+  rmSync(dir, { recursive: true });
+});
+
+test("una carrera donde ninguna materia tiene clases es válida", () => {
+  const dir = copia();
+  rmSync(join(dir, materia1), { recursive: true });
+  assert.deepEqual(validarContenido(dir).errores, []);
+  rmSync(dir, { recursive: true });
+});
+
+test("el $schema de un archivo no cambia el resultado", () => {
+  const dir = copia();
+  for (const ruta of ["carrera.json", `${materia1}/materia.json`, `${clase1}/clase.json`]) editar(dir, ruta, (d) => ({ $schema: "../no/existe.json", ...d }));
+  assert.deepEqual(validarContenido(dir).errores, []);
+  rmSync(dir, { recursive: true });
+});
+
+test("si falta el repo de la carrera, dice qué clonar y dónde", () => {
+  const dir = mkdtempSync(join(tmpdir(), "gufa-"));
+  const r = spawnSync(process.execPath, [join(tools, "validar.mjs")], { env: { ...process.env, CONTENT_DIR: join(dir, "nada") }, encoding: "utf8" });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /falta .*nada\/carrera\.json/);
+  assert.match(r.stderr, /git clone https:\/\/github\.com\/msenatori\/gufa_ciberseguridad \.\.\/gufa_ciberseguridad/);
+  rmSync(dir, { recursive: true });
+});
+
+test("CONTENT_DIR relativo se toma desde la raíz del repo, se corra desde donde se corra", () => {
+  const salida = execFileSync(process.execPath, [join(tools, "validar.mjs")], { cwd: tmpdir(), env: { ...process.env, CONTENT_DIR: "tools/ejemplo" }, encoding: "utf8" });
+  assert.match(salida, /Contenido válido .*tools\/ejemplo/);
+});
+
+test("el laboratorio de ejemplo se resuelve con su probar.sh", () => {
+  const dir = copia();
+  assert.match(execFileSync(join(dir, lab1, "probar.sh"), { encoding: "utf8" }), /✓ bien/);
   rmSync(dir, { recursive: true });
 });

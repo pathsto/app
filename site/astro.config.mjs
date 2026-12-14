@@ -1,36 +1,35 @@
 // @ts-check
 import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
-import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { readFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { dirCarrera, faltaCarrera } from "../tools/carrera.mjs";
 
-const CONTENT_DIR = resolve(process.env.CONTENT_DIR ?? join(process.cwd(), "..", "contenido"));
+const CONTENT_DIR = dirCarrera();
+const falta = faltaCarrera(CONTENT_DIR);
+if (falta) throw new Error(falta);
+process.env.CONTENT_DIR = CONTENT_DIR; // las páginas (src/lib/contenido.ts) leen la ruta de acá
 const leer = (/** @type {string} */ p) => JSON.parse(readFileSync(p, "utf8"));
 
-// Barra lateral armada desde el contenido: una sección por materia escrita.
+// Barra lateral armada desde el contenido: una sección por materia con material.
 function barraLateral() {
   const items = [{ label: "Inicio", link: "/" }];
-  const vistas = new Set();
-  for (const d of readdirSync(CONTENT_DIR)) {
-    const rutaCarrera = join(CONTENT_DIR, d, "carrera.json");
-    if (!statSync(join(CONTENT_DIR, d)).isDirectory() || !existsSync(rutaCarrera)) continue;
-    for (const m of leer(rutaCarrera).materias) {
-      if (!m.carpeta || vistas.has(m.id)) continue;
-      vistas.add(m.id);
-      const materia = leer(join(CONTENT_DIR, m.carpeta, "materia.json"));
-      items.push({
-        label: materia.titulo,
-        items: [
-          { label: "Programa", link: `/materias/${materia.id}/` },
-          ...materia.clases
-            .filter((/** @type {any} */ c) => c.carpeta)
-            .map((/** @type {any} */ c) => ({
-              label: `${c.numero}. ${c.titulo.split(":")[0]}`,
-              link: `/materias/${materia.id}/${String(c.numero).padStart(2, "0")}/`,
-            })),
-        ],
-      });
-    }
+  for (const m of leer(join(CONTENT_DIR, "carrera.json")).materias) {
+    const rutaMateria = join(CONTENT_DIR, "materias", m.id, "materia.json");
+    if (!existsSync(rutaMateria)) continue;
+    const materia = leer(rutaMateria);
+    items.push({
+      label: materia.titulo,
+      items: [
+        { label: "Programa", link: `/materias/${materia.id}/` },
+        ...materia.clases
+          .filter((/** @type {any} */ c) => c.carpeta)
+          .map((/** @type {any} */ c) => ({
+            label: `${c.numero}. ${c.titulo.split(":")[0]}`,
+            link: `/materias/${materia.id}/${String(c.numero).padStart(2, "0")}/`,
+          })),
+      ],
+    });
   }
   items.push({ label: "Mi cuenta", link: "/cuenta/" }, { label: "Cómo funciona", link: "/acerca/" });
   return items;

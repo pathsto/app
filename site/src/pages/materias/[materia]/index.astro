@@ -13,6 +13,7 @@ const { materia } = Astro.props as { materia: Materia };
   {materia.horas && <p>Unas {materia.horas} horas de trabajo en total. Versión {materia.version}.</p>}
 
   <h2>Clases</h2>
+  {!materia.clases.some((c) => c.carpeta) && <p>Todavía no hay clases para cursar en esta materia. Este es el plan.</p>}
   <ol class="gufa-clases">
     {
       materia.clases.map((c) => (

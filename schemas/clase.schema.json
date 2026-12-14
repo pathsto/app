@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gufa.dev/schemas/clase.schema.json",
+  "title": "Clase",
+  "description": "Una clase es una lista ordenada de pasos. El texto largo vive en archivos Markdown al lado de clase.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "titulo", "version", "objetivos", "minutos", "pasos"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+/[0-9]{2}$", "description": "materia/numero, por ejemplo intro-seguridad/01" },
+    "titulo": { "type": "string", "minLength": 3 },
+    "version": { "$ref": "#/$defs/semver" },
+    "estado": { "enum": ["borrador", "revisada", "publicada"], "default": "borrador" },
+    "objetivos": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "requiere": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+/[0-9]{2}$" }, "default": [] },
+    "minutos": { "type": "integer", "minimum": 5 },
+    "pasos": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/paso" } }
+  },
+  "$defs": {
+    "semver": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "archivo": { "type": "string", "pattern": "^[A-Za-z0-9._/-]+\\.(md|json)$", "not": { "pattern": "\\.\\." } },
+    "minuto": { "type": "string", "pattern": "^[0-9]{1,2}:[0-5][0-9]$" },
+    "paso": {
+      "type": "object",
+      "required": ["id", "tipo"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "Estable entre versiones: el progreso se guarda por este id" },
+        "tipo": { "enum": ["pregunta_previa", "lectura", "recurso", "practica", "error_plantado", "autoevaluacion", "entrega"] },
+        "titulo": { "type": "string" }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "tipo": { "const": "pregunta_previa" },
+            "id": true, "titulo": true,
+            "texto": { "type": "string", "minLength": 10 },
+            "sin_ia": { "type": "boolean" }
+          },
+          "required": ["texto"], "additionalProperties": false
+        },
+        {
+          "properties": {
+            "tipo": { "const": "lectura" },
+            "id": true, "titulo": true,
+            "archivo": { "$ref": "#/$defs/archivo" }
+          },
+          "required": ["archivo"], "additionalProperties": false
+        },
+        {
+          "properties": {
+            "tipo": { "const": "recurso" },
+            "id": true, "titulo": true,
+            "ref": { "type": "string", "description": "id de una ficha en recursos.json" },
+            "desde": { "$ref": "#/$defs/minuto" },
+            "hasta": { "$ref": "#/$defs/minuto" },
+            "para_que": { "type": "string", "minLength": 10 }
+          },
+          "required": ["ref", "para_que"], "additionalProperties": false
+        },
+        {
+          "properties": {
+            "tipo": { "const": "practica" },
+            "id": true, "titulo": true,
+            "archivo": { "$ref": "#/$defs/archivo" },
+            "lab": { "type": "string", "description": "Carpeta del lab en labs/, si la práctica tiene uno" },
+            "verifica": { "type": "string", "description": "Script que verifica la práctica, relativo a la materia" },
+            "entrega": { "type": "boolean", "description": "Si el alumno escribe su resultado en el sitio" }
+          },
+          "required": ["archivo"], "additionalProperties": false
+        },
+        {
+          "properties": {
+            "tipo": { "const": "error_plantado" },
+            "id": true, "titulo": true,
+            "archivo": { "$ref": "#/$defs/archivo" },
+            "pista": { "type": "string" },
+            "solucion": { "$ref": "#/$defs/archivo", "description": "Se muestra recién después de que el alumno escribe lo que encontró" }
+          },
+          "required": ["archivo", "solucion"], "additionalProperties": false
+        },
+        {
+          "properties": {
+            "tipo": { "const": "autoevaluacion" },
+            "id": true, "titulo": true,
+            "archivo": { "$ref": "#/$defs/archivo" },
+            "sin_ia": { "type": "boolean" }
+          },
+          "required": ["archivo"], "additionalProperties": false
+        },
+        {
+          "properties": {
+            "tipo": { "const": "entrega" },
+            "id": true, "titulo": true,
+            "plantilla": { "$ref": "#/$defs/archivo" },
+            "va_a": { "const": "progreso" }
+          },
+          "required": ["plantilla"], "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

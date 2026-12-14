@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gufa.dev/schemas/autoevaluacion.schema.json",
+  "title": "Autoevaluación",
+  "description": "Preguntas con su respuesta y explicación. El sitio muestra la respuesta recién después de que el alumno contesta.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["preguntas"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "preguntas": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "tipo", "enunciado", "explicacion"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "tipo": { "enum": ["opcion", "abierta"] },
+          "enunciado": { "type": "string", "minLength": 10 },
+          "explicacion": { "type": "string", "minLength": 10 }
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "tipo": { "const": "opcion" },
+              "id": true, "enunciado": true, "explicacion": true,
+              "opciones": { "type": "array", "minItems": 2, "items": { "type": "string" } },
+              "correcta": { "type": "integer", "minimum": 0 }
+            },
+            "required": ["opciones", "correcta"], "additionalProperties": false
+          },
+          {
+            "properties": {
+              "tipo": { "const": "abierta" },
+              "id": true, "enunciado": true, "explicacion": true,
+              "respuesta_modelo": { "type": "string", "minLength": 10 }
+            },
+            "required": ["respuesta_modelo"], "additionalProperties": false
+          }
+        ]
+      }
+    }
+  }
+}

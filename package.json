@@ -1,0 +1,23 @@
+{
+  "name": "gufa",
+  "private": true,
+  "description": "GUFA, Global University For All: sitio, API y esquemas",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "api",
+    "site"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "validar": "node tools/validar.mjs",
+    "test": "node --test tools/*.test.mjs && npm test -w api",
+    "build": "npm run validar && npm run build -w site"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  }
+}

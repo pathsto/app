@@ -1,0 +1,46 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+---
+
+<StarlightPage frontmatter={{ title: "Mi cuenta", tableOfContents: false }}>
+  <p id="sin-sesion" hidden>No entraste. <a href="/entrar/?volver=/cuenta/">Entrá con tu mail</a>.</p>
+  <section id="con-sesion" hidden>
+    <p>Entraste como <strong id="email"></strong>, desde el <span id="alta"></span>.</p>
+
+    <h2>Tus datos son tuyos</h2>
+    <p>Exportá todo lo que guardamos de vos (pasos, respuestas y entregas) en un archivo JSON.</p>
+    <p><a href="/api/exportar" class="gufa-boton" download>Exportar mis datos</a></p>
+
+    <p>Borrar la cuenta elimina tu mail y todo tu progreso. No se puede deshacer.</p>
+    <p><button id="borrar" type="button" class="gufa-peligro">Borrar mi cuenta</button></p>
+
+    <h2>Sesión</h2>
+    <p><button id="salir" type="button">Salir en este navegador</button></p>
+  </section>
+  <p id="mensaje" class="gufa-aviso" role="status" hidden></p>
+</StarlightPage>
+
+<script>
+  import { api, yo } from "../lib/api";
+  const alumno = await yo();
+  if (!alumno) {
+    document.getElementById("sin-sesion")!.hidden = false;
+  } else {
+    document.getElementById("email")!.textContent = alumno.email;
+    document.getElementById("alta")!.textContent = new Date(alumno.alta).toLocaleDateString("es-AR");
+    document.getElementById("con-sesion")!.hidden = false;
+  }
+  document.getElementById("salir")?.addEventListener("click", async () => {
+    await api("/auth/salir", { body: {} });
+    location.href = "/";
+  });
+  document.getElementById("borrar")?.addEventListener("click", async () => {
+    if (!confirm("¿Borrar tu cuenta y todo tu progreso? No se puede deshacer.")) return;
+    await api("/cuenta", { metodo: "DELETE" });
+    for (const k of Object.keys(localStorage)) if (k.startsWith("gufa:")) localStorage.removeItem(k);
+    const m = document.getElementById("mensaje")!;
+    m.textContent = "Listo, tu cuenta y tu progreso se borraron.";
+    m.hidden = false;
+    document.getElementById("con-sesion")!.hidden = true;
+  });
+</script>

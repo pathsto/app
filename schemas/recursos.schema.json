@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gufa.dev/schemas/recursos.schema.json",
+  "title": "Recursos curados",
+  "description": "Lo de otros se enlaza o se embebe, nunca se vuelve a subir salvo que su licencia lo permita.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["recursos"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "recursos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "url", "tipo", "autor", "licencia", "idioma", "por_que", "revisado"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "titulo": { "type": "string" },
+          "url": { "type": "string", "pattern": "^https://" },
+          "tipo": { "enum": ["video", "articulo", "documento", "curso", "practica"] },
+          "autor": { "type": "string" },
+          "licencia": { "type": "string", "description": "youtube-estandar, CC-BY-4.0, CC-BY-SA-4.0, CC-BY-ND-4.0, dominio-publico, sin-licencia-abierta, …" },
+          "idioma": { "type": "string", "pattern": "^[a-z]{2}$" },
+          "minutos": { "type": "integer", "minimum": 1 },
+          "embebible": { "type": "boolean", "description": "Solo videos de YouTube con la inserción permitida" },
+          "revisado": { "type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "Fecha en que una persona abrió el link y confirmó que sirve. null = falta revisar." },
+          "por_que": { "type": "string", "minLength": 10 }
+        }
+      }
+    }
+  }
+}

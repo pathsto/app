@@ -1,0 +1,26 @@
+{
+  "recursos": [
+    {
+      "id": "articulo-ficticio",
+      "titulo": "Artículo ficticio",
+      "url": "https://ejemplo.invalid/articulo",
+      "tipo": "articulo",
+      "autor": "Autoría ficticia",
+      "licencia": "sin-licencia-abierta",
+      "idioma": "es",
+      "revisado": null,
+      "por_que": "Ficha inventada para probar el paso de recurso."
+    },
+    {
+      "id": "video-ficticio",
+      "titulo": "Video ficticio",
+      "url": "https://ejemplo.invalid/video",
+      "tipo": "video",
+      "autor": "Autoría ficticia",
+      "licencia": "sin-licencia-abierta",
+      "idioma": "es",
+      "revisado": null,
+      "por_que": "Ficha inventada que ninguna clase usa."
+    }
+  ]
+}

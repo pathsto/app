@@ -1,10 +1,11 @@
-// Lee carreras, materias y clases desde CONTENT_DIR en el momento del build.
+// Lee la carrera, sus materias y sus clases desde CONTENT_DIR (el repo de la carrera) en el momento del build.
 // El contenido ya pasó por tools/validar.mjs (prebuild), así que acá se confía en su forma.
-import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { readFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
 import { marked } from "marked";
 
-export const CONTENT_DIR = resolve(process.env.CONTENT_DIR ?? join(process.cwd(), "..", "contenido"));
+// astro.config.mjs deja acá la ruta absoluta.
+const CONTENT_DIR = process.env.CONTENT_DIR!;
 
 const leerJson = <T>(ruta: string): T => JSON.parse(readFileSync(ruta, "utf8"));
 
@@ -16,13 +17,13 @@ export interface MateriaEnCarrera {
   paso: number;
   requiere: string[];
   junto_con?: string;
-  carpeta?: string;
 }
 export interface Carrera {
   id: string;
   titulo: string;
   version: string;
   descripcion?: string;
+  repo?: string;
   materias: MateriaEnCarrera[];
 }
 export interface ClaseEnMateria {
@@ -41,7 +42,6 @@ export interface Materia {
   proyecto?: string;
   evaluacion_sin_ia?: string;
   clases: ClaseEnMateria[];
-  carpeta: string;
 }
 export interface Recurso {
   id: string;
@@ -78,33 +78,33 @@ export interface Pregunta {
   respuesta_modelo?: string;
 }
 
-export function carreras(): Carrera[] {
-  return readdirSync(CONTENT_DIR)
-    .filter((d) => statSync(join(CONTENT_DIR, d)).isDirectory() && existsSync(join(CONTENT_DIR, d, "carrera.json")))
-    .map((d) => leerJson<Carrera>(join(CONTENT_DIR, d, "carrera.json")));
-}
+const dirMateria = (id: string) => join(CONTENT_DIR, "materias", id);
 
+export const carrera = () => leerJson<Carrera>(join(CONTENT_DIR, "carrera.json"));
+
+/** Las materias que ya tienen material. Pueden no tener todavía ninguna clase armada. */
 export function materias(): Materia[] {
-  const vistas = new Map<string, Materia>();
-  for (const c of carreras()) {
-    for (const m of c.materias) {
-      if (!m.carpeta || vistas.has(m.id)) continue;
-      const materia = leerJson<Omit<Materia, "carpeta">>(join(CONTENT_DIR, m.carpeta, "materia.json"));
-      vistas.set(m.id, { ...materia, carpeta: m.carpeta });
-    }
-  }
-  return [...vistas.values()];
+  return carrera()
+    .materias.map((m) => join(dirMateria(m.id), "materia.json"))
+    .filter((ruta) => existsSync(ruta))
+    .map((ruta) => leerJson<Materia>(ruta));
 }
 
 export function recursos(materia: Materia): Map<string, Recurso> {
-  const ruta = join(CONTENT_DIR, materia.carpeta, "recursos.json");
+  const ruta = join(dirMateria(materia.id), "recursos.json");
   if (!existsSync(ruta)) return new Map();
   return new Map(leerJson<{ recursos: Recurso[] }>(ruta).recursos.map((r) => [r.id, r]));
 }
 
 export function clase(materia: Materia, c: ClaseEnMateria): Clase {
-  const dir = join(CONTENT_DIR, materia.carpeta, "clases", c.carpeta!);
+  const dir = join(dirMateria(materia.id), "clases", c.carpeta!);
   return { ...leerJson<Omit<Clase, "dir">>(join(dir, "clase.json")), dir };
+}
+
+/** Link a una carpeta de la materia en el repo de la carrera, si la carrera dice cuál es. */
+export function linkRepo(materia: Materia, ruta: string): string | null {
+  const { repo } = carrera();
+  return repo ? `https://github.com/${repo}/tree/HEAD/materias/${materia.id}/${ruta}` : null;
 }
 
 export const numero = (c: ClaseEnMateria) => String(c.numero).padStart(2, "0");

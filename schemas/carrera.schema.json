@@ -4,29 +4,30 @@
   "title": "Carrera",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "titulo", "version", "descripcion", "materias"],
+  "required": ["id", "titulo", "version", "materias"],
   "properties": {
     "$schema": { "type": "string" },
     "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
     "titulo": { "type": "string" },
     "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
     "descripcion": { "type": "string" },
-    "licencia": { "type": "string" },
     "materias": {
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "titulo", "paso"],
+        "required": ["id", "titulo", "paso", "requiere"],
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "numero": { "type": "integer" },
           "titulo": { "type": "string" },
-          "paso": { "type": "integer", "minimum": 1, "description": "Orden sugerido, no un cuatrimestre" },
-          "necesita": { "type": "array", "items": { "type": "string" } },
-          "ruta": { "type": "string", "description": "Carpeta de la materia dentro de este repo. Si falta, la materia todavía no tiene contenido." },
-          "repo": { "type": "string", "description": "Para más adelante: repo propio de la materia" },
-          "ref": { "type": "string", "description": "Etiqueta de git de la versión de la materia que usa esta carrera" }
+          "bloque": { "type": "string" },
+          "paso": { "type": "integer", "minimum": 1 },
+          "requiere": { "type": "array", "items": { "type": "string" } },
+          "junto_con": { "type": "string" },
+          "repo": { "type": "string", "description": "Repo de GitHub de la materia (owner/nombre)" },
+          "ref": { "type": "string", "description": "Etiqueta de git que fija la versión que usa la carrera" },
+          "carpeta": { "type": "string", "description": "Carpeta local con el contenido de la materia, relativa a CONTENT_DIR" }
         }
       }
     }

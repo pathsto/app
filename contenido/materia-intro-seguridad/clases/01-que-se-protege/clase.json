@@ -1,0 +1,68 @@
+{
+  "$schema": "../../../../schemas/clase.schema.json",
+  "id": "intro-seguridad/01",
+  "titulo": "Qué se protege: confidencialidad, integridad, disponibilidad y activos",
+  "version": "0.1.0",
+  "estado": "borrador",
+  "objetivos": [
+    "Distinguir confidencialidad, integridad y disponibilidad en casos concretos",
+    "Reconocer qué es un activo y armar un inventario de activos propio",
+    "Detectar dependencias entre activos: qué cuenta abre todas las demás",
+    "Separar activo, amenaza, vulnerabilidad y control"
+  ],
+  "requiere": [],
+  "minutos": 300,
+  "pasos": [
+    {
+      "id": "previa",
+      "tipo": "pregunta_previa",
+      "titulo": "Antes de leer",
+      "texto": "Pensá en tu teléfono. Si mañana lo perdés en un taxi, ¿qué es lo que más te preocupa? Escribí al menos tres cosas concretas y, para cada una, si te preocupa que alguien la vea, que alguien la cambie o no poder usarla vos.",
+      "sin_ia": true
+    },
+    { "id": "lectura", "tipo": "lectura", "titulo": "Lectura", "archivo": "lectura.md" },
+    {
+      "id": "fips-199",
+      "tipo": "recurso",
+      "titulo": "La definición formal",
+      "ref": "nist-fips-199",
+      "para_que": "Leer las páginas 1 a 3: de dónde salen las definiciones de los tres objetivos y los niveles de impacto bajo, moderado y alto que vas a usar en la práctica."
+    },
+    {
+      "id": "wikipedia-si",
+      "tipo": "recurso",
+      "titulo": "Otra mirada, en castellano",
+      "ref": "wikipedia-seguridad-informacion",
+      "para_que": "Repasar las secciones sobre confidencialidad, integridad y disponibilidad y comparar sus ejemplos con los de la lectura. Ojo: es una wiki, contrastá lo que te llame la atención."
+    },
+    {
+      "id": "inventario",
+      "tipo": "practica",
+      "titulo": "Práctica: el inventario de tu vida digital",
+      "archivo": "practica.md",
+      "entrega": true
+    },
+    {
+      "id": "error",
+      "tipo": "error_plantado",
+      "titulo": "Error plantado: el inventario del almacén",
+      "archivo": "error.md",
+      "pista": "Para cada fila, preguntate qué pasa si ese control falla: ¿alguien ve algo, algo cambia, o algo deja de andar?",
+      "solucion": "error-solucion.md"
+    },
+    {
+      "id": "autoevaluacion",
+      "tipo": "autoevaluacion",
+      "titulo": "Autoevaluación",
+      "archivo": "autoevaluacion.json",
+      "sin_ia": true
+    },
+    {
+      "id": "entrega",
+      "tipo": "entrega",
+      "titulo": "Entrega e informe de verificación",
+      "plantilla": "entrega.md",
+      "va_a": "progreso"
+    }
+  ]
+}

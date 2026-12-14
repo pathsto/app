@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base titulo="Entrar">
+  <h1>Entrar</h1>
+  <p>Escribí tu mail y te llega un link que sirve una sola vez y por 15 minutos. Sin contraseñas.</p>
+  <p class="error" id="error-link" hidden>Ese link ya se usó o venció. Pedí uno nuevo.</p>
+  <form id="form-entrar" class="form">
+    <input type="email" name="email" required placeholder="tu@mail.com" autocomplete="email" />
+    <button type="submit">Mandame el link</button>
+  </form>
+  <p id="msg" class="msg" hidden></p>
+  <p class="nota">Sin entrar también podés estudiar: tu progreso queda guardado en este navegador.</p>
+  <script is:inline src="/entrar.js"></script>
+</Base>

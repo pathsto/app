@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gufa.dev/schemas/recursos.schema.json",
+  "title": "Recursos curados de una materia",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["recursos"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "recursos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "url", "tipo", "autor", "licencia", "idioma", "revisado", "por_que"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "url": { "type": "string", "format": "uri", "pattern": "^https://" },
+          "titulo": { "type": "string" },
+          "tipo": { "enum": ["video", "articulo", "documento", "practica", "herramienta"] },
+          "autor": { "type": "string" },
+          "licencia": {
+            "type": "string",
+            "description": "youtube-estandar, cc-by-4.0, cc-by-sa-4.0, cc-by-nd-4.0, dominio-publico, mit, bsd-2, o todos-los-derechos (solo link)"
+          },
+          "uso": { "enum": ["embeber", "link", "adaptar"], "default": "link" },
+          "idioma": { "type": "string", "pattern": "^[a-z]{2}$" },
+          "minutos": { "type": "integer", "minimum": 1 },
+          "revisado": { "type": "string", "format": "date" },
+          "por_que": { "type": "string", "minLength": 15 }
+        }
+      }
+    }
+  }
+}

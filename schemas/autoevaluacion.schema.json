@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gufa.dev/schemas/autoevaluacion.schema.json",
+  "title": "Autoevaluación",
+  "description": "Preguntas que se contestan sin IA. La respuesta y la explicación se muestran recién después de contestar.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["preguntas"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "preguntas": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["id", "tipo", "enunciado", "explicacion"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "tipo": { "enum": ["opcion", "abierta"] },
+          "enunciado": { "type": "string", "minLength": 10 },
+          "opciones": { "type": "array", "minItems": 2, "items": { "type": "string" } },
+          "correcta": { "type": "integer", "minimum": 0 },
+          "respuesta_modelo": { "type": "string" },
+          "explicacion": { "type": "string", "minLength": 20 }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "tipo": { "const": "opcion" } } },
+            "then": { "required": ["opciones", "correcta"] }
+          },
+          {
+            "if": { "properties": { "tipo": { "const": "abierta" } } },
+            "then": { "required": ["respuesta_modelo"] }
+          }
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

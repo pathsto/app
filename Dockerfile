@@ -23,14 +23,15 @@ USER node
 EXPOSE 3000
 CMD ["node", "api/src/node.ts"]
 
-# ---- Sitio: se valida el contenido y se arma. Si una clase no cumple el esquema, el build falla.
+# ---- Sitio: se valida el contenido y se arma. Si una clase no es válida, el build falla.
+# "carrera" es el repo de la carrera: docker-compose.yml lo pasa como contexto adicional.
 FROM deps AS build-web
 COPY schemas schemas
 COPY tools tools
-COPY contenido contenido
+COPY --from=carrera . /gufa_ciberseguridad
 COPY site site
 ARG SITE_URL
-ENV SITE_URL=${SITE_URL}
+ENV SITE_URL=${SITE_URL} CONTENT_DIR=/gufa_ciberseguridad
 RUN npm run build -w site
 
 FROM caddy:2-alpine AS web

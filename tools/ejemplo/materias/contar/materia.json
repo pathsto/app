@@ -1,0 +1,18 @@
+{
+  "id": "contar",
+  "titulo": "Contar cosas (ficticia)",
+  "version": "0.1.0",
+  "objetivo": "Probar cómo se ve una materia con una clase completa.",
+  "clases": [
+    {
+      "numero": 1,
+      "titulo": "Contar renglones: una clase de ejemplo",
+      "practica": "Contar los renglones de un archivo",
+      "carpeta": "01-contar-renglones"
+    },
+    {
+      "numero": 2,
+      "titulo": "Una clase planificada"
+    }
+  ]
+}

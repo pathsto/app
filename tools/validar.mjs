@@ -3,13 +3,15 @@
 // que los archivos referenciados existan, que las correlativas apunten a materias reales
 // y no tengan ciclos, que cada recurso citado tenga ficha, que los ids de paso no se repitan,
 // que los pasos estén todos y en orden, y que los laboratorios estén completos.
-// Las reglas están explicadas para quien escribe clases en contenido/COMO-ARMAR-UNA-CLASE.md.
+// Las reglas están explicadas para quien escribe clases en COMO-ARMAR-UNA-CLASE.md, en el repo de la carrera.
+// Qué esquema le toca a cada archivo sale de su nombre: el campo $schema es opcional y no se usa.
 //
-// Uso: node tools/validar.mjs [CONTENT_DIR]   (por defecto ./contenido o $CONTENT_DIR)
+// Uso: node tools/validar.mjs [CONTENT_DIR]   (por defecto $CONTENT_DIR o ../gufa_ciberseguridad)
 import Ajv2020 from "ajv/dist/2020.js";
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { dirCarrera, faltaCarrera } from "./carrera.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const schemasDir = join(raiz, "schemas");
@@ -46,6 +48,8 @@ function erroresDePractica(p, dirMateria) {
 }
 
 export function validarContenido(contentDir) {
+  const falta = faltaCarrera(contentDir);
+  if (falta) return { errores: [falta], avisos: [] };
   const errores = [];
   const avisos = [];
   const ajv = new Ajv2020({ allErrors: true, strict: false, discriminator: true });
@@ -71,19 +75,13 @@ export function validarContenido(contentDir) {
     return true;
   };
 
-  const dirs = readdirSync(contentDir).filter((d) => statSync(join(contentDir, d)).isDirectory());
-  const carreras = dirs.filter((d) => existsSync(join(contentDir, d, "carrera.json")));
-  const materiasValidadas = new Set();
-
-  const validarMateria = (carpeta, id) => {
-    if (materiasValidadas.has(carpeta)) return;
-    materiasValidadas.add(carpeta);
-    const base = join(contentDir, carpeta);
+  const validarMateria = (id) => {
+    const base = join(contentDir, "materias", id);
     const rutaMateria = join(base, "materia.json");
-    if (!existsSync(rutaMateria)) return errores.push(`${carpeta}: falta materia.json`);
+    if (!existsSync(rutaMateria)) return errores.push(`${rutaMateria}: no existe`);
     const materia = leer(rutaMateria);
     if (!chequear("materia", rutaMateria, materia)) return;
-    if (materia.id !== id) errores.push(`${rutaMateria}: el id es ${materia.id} y en la carrera figura como ${id}`);
+    if (materia.id !== id) errores.push(`${rutaMateria}: el id es ${materia.id} y su carpeta se llama ${id}`);
 
     let recursos = { recursos: [] };
     const rutaRecursos = join(base, "recursos.json");
@@ -151,42 +149,44 @@ export function validarContenido(contentDir) {
     }
   };
 
-  if (carreras.length === 0) errores.push(`${contentDir}: no hay ninguna carpeta con carrera.json`);
-  for (const d of carreras) {
-    const ruta = join(contentDir, d, "carrera.json");
-    const carrera = leer(ruta);
-    if (!chequear("carrera", ruta, carrera)) continue;
-    const ids = new Map(carrera.materias.map((m) => [m.id, m]));
-    if (ids.size !== carrera.materias.length) errores.push(`${ruta}: hay ids de materia repetidos`);
-    for (const m of carrera.materias) {
-      for (const r of m.requiere) if (!ids.has(r)) errores.push(`${ruta}: ${m.id} requiere ${r}, que no está en la carrera`);
-      if (m.junto_con && !ids.has(m.junto_con)) errores.push(`${ruta}: ${m.id} se cursa junto con ${m.junto_con}, que no está en la carrera`);
-      if (m.carpeta) {
-        if (!existsSync(join(contentDir, m.carpeta))) errores.push(`${ruta}: ${m.id} apunta a la carpeta ${m.carpeta}, que no existe`);
-        else validarMateria(m.carpeta, m.id);
-      }
-    }
-    // Ciclos en las correlativas
-    const estado = new Map();
-    const visitar = (id, camino) => {
-      if (estado.get(id) === "listo") return;
-      if (estado.get(id) === "visitando") return errores.push(`${ruta}: ciclo de correlativas ${[...camino, id].join(" → ")}`);
-      estado.set(id, "visitando");
-      for (const r of ids.get(id)?.requiere ?? []) visitar(r, [...camino, id]);
-      estado.set(id, "listo");
-    };
-    for (const id of ids.keys()) visitar(id, []);
+  const ruta = join(contentDir, "carrera.json");
+  const carrera = leer(ruta);
+  if (!chequear("carrera", ruta, carrera)) return { errores, avisos };
+  const ids = new Map(carrera.materias.map((m) => [m.id, m]));
+  if (ids.size !== carrera.materias.length) errores.push(`${ruta}: hay ids de materia repetidos`);
+  for (const m of carrera.materias) {
+    for (const r of m.requiere) if (!ids.has(r)) errores.push(`${ruta}: ${m.id} requiere ${r}, que no está en la carrera`);
+    if (m.junto_con && !ids.has(m.junto_con)) errores.push(`${ruta}: ${m.id} se cursa junto con ${m.junto_con}, que no está en la carrera`);
   }
+
+  // Una materia del plan sin carpeta está planificada. Una carpeta que no está en el plan no se publica: es un error.
+  const dirMaterias = join(contentDir, "materias");
+  for (const d of esCarpeta(dirMaterias) ? readdirSync(dirMaterias) : []) {
+    if (!esCarpeta(join(dirMaterias, d))) continue;
+    if (ids.has(d)) validarMateria(d);
+    else errores.push(`${ruta}: existe materias/${d} pero ninguna materia tiene ese id`);
+  }
+
+  // Ciclos en las correlativas
+  const estado = new Map();
+  const visitar = (id, camino) => {
+    if (estado.get(id) === "listo") return;
+    if (estado.get(id) === "visitando") return errores.push(`${ruta}: ciclo de correlativas ${[...camino, id].join(" → ")}`);
+    estado.set(id, "visitando");
+    for (const r of ids.get(id)?.requiere ?? []) visitar(r, [...camino, id]);
+    estado.set(id, "listo");
+  };
+  for (const id of ids.keys()) visitar(id, []);
   return { errores, avisos };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const dir = resolve(process.argv[2] ?? process.env.CONTENT_DIR ?? join(raiz, "contenido"));
+  const dir = resolve(process.argv[2] ?? dirCarrera());
   const { errores, avisos } = validarContenido(dir);
   for (const a of avisos) console.warn(`aviso: ${a}`);
   for (const e of errores) console.error(`error: ${e}`);
   if (errores.length) {
-    console.error(`\n${errores.length} error(es). El contenido no cumple el esquema.`);
+    console.error(`\n${errores.length} error(es). El contenido no es válido.`);
     process.exit(1);
   }
   console.log(`Contenido válido (${dir}).`);

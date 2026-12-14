@@ -1,9 +1,12 @@
 ---
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { carreras, materias } from "../lib/contenido";
+import { carrera as leerCarrera, materias, numero } from "../lib/contenido";
 
-const carrera = carreras()[0];
-const escritas = new Map(materias().map((m) => [m.id, m]));
+const carrera = leerCarrera();
+const conMaterial = materias();
+const escritas = new Map(conMaterial.map((m) => [m.id, m]));
+const clases = conMaterial.flatMap((m) => m.clases.filter((c) => c.carpeta).map((c) => ({ id: `${m.id}/${numero(c)}`, titulo: c.titulo })));
+const comunes = carrera.materias.filter((m) => m.id !== "proyecto-final").length;
 const pasos = [...new Set(carrera.materias.map((m) => m.paso))].sort((a, b) => a - b);
 const titulos = new Map(carrera.materias.map((m) => [m.id, m.titulo]));
 ---
@@ -11,12 +14,13 @@ const titulos = new Map(carrera.materias.map((m) => [m.id, m.titulo]));
 <StarlightPage frontmatter={{ title: carrera.titulo, tableOfContents: false }}>
   <p class="gufa-lead">{carrera.descripcion}</p>
 
-  <div id="seguir" class="gufa-aviso" hidden></div>
+  <div id="seguir" class="gufa-aviso" data-clases={JSON.stringify(clases.map((c) => c.id))} hidden></div>
+  {clases[0] && <p id="empezar" class="gufa-aviso" hidden>Hola. Empezá por <a href={`/materias/${clases[0].id}/`}>{clases[0].titulo}</a>.</p>}
 
   <h2>Plan de estudios</h2>
   <p>
-    {carrera.materias.filter((m) => m.id !== "proyecto-final").length} materias y un proyecto final, en {pasos.length} pasos. Un paso es el orden sugerido, no un período: pasás a la siguiente
-    materia cuando aprobás la anterior. Por ahora está escrita la primera.
+    {comunes} materias{comunes < carrera.materias.length && " y un proyecto final"}, en {pasos.length} pasos. Un paso es el orden sugerido, no un período: pasás a la siguiente
+    materia cuando aprobás la anterior. {clases.length === 0 ? "Todavía no hay clases para cursar." : clases.length === 1 ? "Por ahora hay una clase para cursar." : `Por ahora hay ${clases.length} clases para cursar.`}
   </p>
 
   {
@@ -50,14 +54,17 @@ const titulos = new Map(carrera.materias.map((m) => [m.id, m.titulo]));
   if (!alumno) {
     caja.innerHTML = `<a href="/entrar/">Entrá con tu mail</a> para guardar tu progreso. Podés leer igual sin entrar.`;
   } else {
-    const { clases } = await api<{ clases: { clase: string; pasos: number; ultimo: string }[] }>("/progreso");
+    const publicadas: string[] = JSON.parse(caja.dataset.clases!);
+    const { clases: todas } = await api<{ clases: { clase: string; pasos: number; ultimo: string }[] }>("/progreso");
+    const clases = todas.filter((c) => publicadas.includes(c.clase));
     if (clases.length === 0) {
-      caja.innerHTML = `Hola. Empezá por la <a href="/materias/intro-seguridad/01/">clase 1 de Introducción a la seguridad</a>.`;
+      const empezar = document.getElementById("empezar");
+      if (empezar) empezar.hidden = false;
     } else {
       const ultima = [...clases].sort((a, b) => b.ultimo.localeCompare(a.ultimo))[0];
       const [materia, num] = ultima.clase.split("/");
       caja.innerHTML = `Seguí donde quedaste: <a href="/materias/${materia}/${num}/">${ultima.clase}</a> (${ultima.pasos} pasos completos).`;
     }
   }
-  caja.hidden = false;
+  caja.hidden = !caja.innerHTML;
 </script>

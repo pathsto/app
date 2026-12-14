@@ -1,0 +1,108 @@
+{
+  "$schema": "../../schemas/materia.schema.json",
+  "id": "intro-seguridad",
+  "titulo": "Introducción a la seguridad y modelado de amenazas",
+  "version": "0.1.0",
+  "objetivo": "Pensar como atacante y como defensor desde la primera semana.",
+  "contenidos": [
+    "Confidencialidad, integridad y disponibilidad",
+    "Riesgo",
+    "Pensamiento adversarial",
+    "Activos, amenazas y vulnerabilidades",
+    "Modelado de amenazas con STRIDE y árboles de ataque",
+    "Ataques comunes",
+    "Ingeniería social",
+    "Los agentes como nueva superficie",
+    "La ley y la autorización"
+  ],
+  "horas": 80,
+  "proyecto": "El modelo de amenazas completo de un sistema cotidiano elegido por el estudiante, con diagrama, amenazas por STRIDE, árbol de ataque y controles propuestos. Se publica con su informe de verificación y lo revisan dos pares.",
+  "evaluacion_sin_ia": "Oral de 30 minutos: un sistema que el estudiante no vio; dibuja su diagrama, encuentra tres amenazas y defiende cuál atendería primero.",
+  "licencia": {
+    "texto": "CC-BY-SA-4.0",
+    "codigo": "MIT"
+  },
+  "clases": [
+    {
+      "numero": 1,
+      "titulo": "Qué se protege: confidencialidad, integridad, disponibilidad y activos",
+      "practica": "Inventario de la propia vida digital y un laboratorio local: qué archivo de un comercio perdió cada propiedad",
+      "carpeta": "01-que-se-protege"
+    },
+    {
+      "numero": 2,
+      "titulo": "Pensamiento adversarial: quién ataca y por qué",
+      "practica": "Primeros desafíos General Skills de picoCTF"
+    },
+    {
+      "numero": 3,
+      "titulo": "Riesgo: probabilidad, impacto y qué hacer con cada riesgo",
+      "practica": "Matriz de riesgo de un comercio de barrio"
+    },
+    {
+      "numero": 4,
+      "titulo": "Ley y ética desde el día uno: artículo 153 bis y autorización escrita",
+      "practica": "Redactar una autorización de prueba ficticia y aceptar el código de conducta"
+    },
+    {
+      "numero": 5,
+      "titulo": "Contraseñas, autenticación y robo de credenciales",
+      "practica": "Sala gratis de TryHackMe sobre autenticación"
+    },
+    {
+      "numero": 6,
+      "titulo": "Redes en una clase: qué viaja y para qué sirve TLS",
+      "practica": "Mirar el tráfico propio con Wireshark"
+    },
+    {
+      "numero": 7,
+      "titulo": "Ataques web comunes, a nivel intuitivo",
+      "practica": "Primeros desafíos de OWASP Juice Shop en local"
+    },
+    {
+      "numero": 8,
+      "titulo": "Ingeniería social y phishing",
+      "practica": "Analizar mails de phishing públicos y escribir cómo se detectan"
+    },
+    {
+      "numero": 9,
+      "titulo": "Malware y ransomware: cómo entran y qué hacen",
+      "practica": "Línea de tiempo de un incidente público a partir de su informe"
+    },
+    {
+      "numero": 10,
+      "titulo": "Modelado de amenazas I: diagrama de flujo de datos y límites de confianza",
+      "practica": "Diagrama de la app de pedidos de un comercio, hecho a mano"
+    },
+    {
+      "numero": 11,
+      "titulo": "Modelado de amenazas II: STRIDE",
+      "practica": "Aplicar STRIDE al diagrama de la clase 10"
+    },
+    {
+      "numero": 12,
+      "titulo": "Árboles de ataque y cómo priorizar",
+      "practica": "Árbol para \"robar los pedidos del día\""
+    },
+    {
+      "numero": 13,
+      "titulo": "Agentes como nueva superficie: inyección indirecta y la tríada letal",
+      "practica": "Primer laboratorio de Web LLM attacks de PortSwigger"
+    },
+    {
+      "numero": 14,
+      "titulo": "Defensa en capas: prevenir, detectar, responder y privilegio mínimo",
+      "practica": "Comparar el modelo propio con uno hecho por un agente, que trae dos amenazas falsas plantadas"
+    },
+    {
+      "numero": 15,
+      "titulo": "El mapa del oficio: roles de NICE y ECSF y el recorrido de la carrera",
+      "practica": "Revisión del proyecto de dos pares"
+    },
+    {
+      "numero": 16,
+      "titulo": "Cierre",
+      "practica": "Entrega del proyecto y evaluación oral sin IA"
+    }
+  ]
+}

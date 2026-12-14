@@ -1,11 +1,56 @@
-import { defineConfig } from 'astro/config';
+// @ts-check
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
 
-// Sitio estático: se arma desde el repo de la carrera (CONTENT_DIR) y no necesita servidor para leer.
-// En momo lo sirve el mismo proceso de la API; en producción, Cloudflare Pages.
+const CONTENT_DIR = resolve(process.env.CONTENT_DIR ?? join(process.cwd(), "..", "contenido"));
+const leer = (/** @type {string} */ p) => JSON.parse(readFileSync(p, "utf8"));
+
+// Barra lateral armada desde el contenido: una sección por materia escrita.
+function barraLateral() {
+  const items = [{ label: "Inicio", link: "/" }];
+  const vistas = new Set();
+  for (const d of readdirSync(CONTENT_DIR)) {
+    const rutaCarrera = join(CONTENT_DIR, d, "carrera.json");
+    if (!statSync(join(CONTENT_DIR, d)).isDirectory() || !existsSync(rutaCarrera)) continue;
+    for (const m of leer(rutaCarrera).materias) {
+      if (!m.carpeta || vistas.has(m.id)) continue;
+      vistas.add(m.id);
+      const materia = leer(join(CONTENT_DIR, m.carpeta, "materia.json"));
+      items.push({
+        label: materia.titulo,
+        items: [
+          { label: "Programa", link: `/materias/${materia.id}/` },
+          ...materia.clases
+            .filter((/** @type {any} */ c) => c.carpeta)
+            .map((/** @type {any} */ c) => ({
+              label: `${c.numero}. ${c.titulo.split(":")[0]}`,
+              link: `/materias/${materia.id}/${String(c.numero).padStart(2, "0")}/`,
+            })),
+        ],
+      });
+    }
+  }
+  items.push({ label: "Mi cuenta", link: "/cuenta/" }, { label: "Cómo funciona", link: "/acerca/" });
+  return items;
+}
+
 export default defineConfig({
-  output: 'static',
-  trailingSlash: 'always',
-  build: { format: 'directory' },
-  // El validador lee los esquemas desde su propia carpeta: no se empaqueta.
-  vite: { ssr: { external: ['@gufa/tools'] } },
+  site: process.env.SITE_URL,
+  integrations: [
+    starlight({
+      title: "GUFA",
+      description: "Global University For All: carreras abiertas, texto y práctica primero.",
+      defaultLocale: "root",
+      locales: { root: { label: "Español", lang: "es" } },
+      sidebar: barraLateral(),
+      customCss: ["./src/styles/gufa.css"],
+      pagefind: false,
+    }),
+  ],
+  vite: {
+    // En desarrollo (`npm run dev -w site`) la API corre aparte en :3000.
+    server: { proxy: { "/api": process.env.API_URL ?? "http://localhost:3000" } },
+  },
 });

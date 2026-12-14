@@ -1,227 +1,268 @@
-import { Hono, type Context } from 'hono';
-import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
-import type { Db } from './db.js';
-import type { Mailer } from './mail.js';
-import type { Config } from './config.js';
+import { Hono } from "hono";
+import type { Context } from "hono";
+import { getCookie, setCookie, deleteCookie } from "hono/cookie";
+import type { Config, Db, Mailer } from "./tipos.ts";
+import { sha256, tokenAleatorio } from "./cripto.ts";
+import { mailDeEntrada } from "./mail.ts";
 
-const COOKIE = 'gufa_sesion';
-const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
-const CLASE_RE = /^[a-z0-9-]+\/[0-9]{2}$/;
-const VERSION_RE = /^[0-9]+\.[0-9]+\.[0-9]+$/;
-const MAX_TEXTO = 50_000;
-const MAX_LINKS_POR_HORA = 5;
+export const COOKIE = "gufa_sesion";
 
-type Vars = { alumnoId: string; email: string };
+const RE_MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RE_CLASE = /^[a-z0-9-]+\/[0-9]{2}$/;
+const RE_ID = /^[a-z0-9-]{1,64}$/;
+const RE_VERSION = /^[0-9]+\.[0-9]+\.[0-9]+$/;
+const MAX_ENTREGA = 50_000;
 
-function tokenNuevo(): string {
-  const b = new Uint8Array(32);
-  crypto.getRandomValues(b);
-  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+type Alumno = { id: string; email: string };
+type Env = { Variables: { alumno: Alumno } };
+
+export interface Deps {
+  db: Db;
+  mailer: Mailer;
+  config: Config;
+  log?: (s: string) => void;
 }
 
-async function hash(token: string): Promise<string> {
-  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
-  return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join('');
-}
+export function crearApp({ db, mailer, config, log = console.log }: Deps) {
+  const app = new Hono<Env>().basePath("/api");
+  const origenSitio = new URL(config.siteUrl).origin;
 
-function claseValida(body: any): body is { clase_id: string; clase_version: string; [k: string]: any } {
-  return body && typeof body.clase_id === 'string' && CLASE_RE.test(body.clase_id) && typeof body.clase_version === 'string' && VERSION_RE.test(body.clase_version);
-}
-
-function pasoValido(p: unknown): p is number {
-  return Number.isInteger(p) && (p as number) >= 0 && (p as number) < 100;
-}
-
-export function crearApp(db: Db, mailer: Mailer, cfg: Config) {
-  const app = new Hono<{ Variables: Vars }>().basePath('/api');
-  const https = cfg.appUrl.startsWith('https://');
-
-  // Los pedidos que cambian algo tienen que venir del propio sitio (protección contra CSRF, junto con SameSite=Lax).
-  app.use('*', async (c, next) => {
-    if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
-      const origen = c.req.header('origin');
-      if (origen && origen !== cfg.appUrl) return c.json({ error: 'origen no permitido' }, 403);
-      if (!origen && !(c.req.header('content-type') || '').includes('application/json')) {
-        return c.json({ error: 'falta el origen' }, 403);
+  // Protección CSRF: todo lo que cambia algo pide JSON (fuerza preflight si viene de otro origen)
+  // y, si el navegador manda Origin, tiene que ser el del sitio.
+  app.use("*", async (c, next) => {
+    if (c.req.method !== "GET" && c.req.method !== "HEAD") {
+      const origen = c.req.header("origin");
+      if (origen && origen !== origenSitio) return c.json({ error: "origen no permitido" }, 403);
+      if (c.req.method !== "DELETE" && !c.req.header("content-type")?.startsWith("application/json")) {
+        return c.json({ error: "se espera JSON" }, 415);
       }
     }
     await next();
   });
 
-  async function sesion(c: Context<{ Variables: Vars }>): Promise<boolean> {
-    const token = getCookie(c, COOKIE);
-    if (!token) return false;
-    const filas = await db.q<{ alumno_id: string; email: string }>(
-      `SELECT s.alumno_id, a.email FROM sesiones s JOIN alumnos a ON a.id = s.alumno_id
-       WHERE s.token_hash = $1 AND s.vence > now()`,
-      [await hash(token)],
-    );
-    if (!filas.length) return false;
-    c.set('alumnoId', filas[0].alumno_id);
-    c.set('email', filas[0].email);
-    return true;
-  }
+  app.onError((err, c) => {
+    log(`[error] ${c.req.method} ${c.req.path}: ${err.stack ?? err}`);
+    return c.json({ error: "error interno" }, 500);
+  });
 
-  const conSesion = async (c: Context<{ Variables: Vars }>, next: () => Promise<void>) => {
-    if (!(await sesion(c))) return c.json({ error: 'no entraste' }, 401);
+  const cuerpo = async (c: Context): Promise<Record<string, unknown> | null> => {
+    try {
+      const b = await c.req.json();
+      return b && typeof b === "object" && !Array.isArray(b) ? b : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const ponerCookie = (c: Context, valor: string) =>
+    setCookie(c, COOKIE, valor, {
+      httpOnly: true,
+      secure: config.cookieSegura,
+      sameSite: "Lax",
+      path: "/",
+      maxAge: config.diasSesion * 86400,
+    });
+
+  // Sesión: si hay cookie válida, deja al alumno en el contexto.
+  const conSesion = async (c: Context<Env>, next: () => Promise<void>) => {
+    const token = getCookie(c, COOKIE);
+    if (!token) return c.json({ error: "no hay sesión" }, 401);
+    const filas = await db.query<Alumno>(
+      `select a.id::text as id, a.email from sesiones s join alumnos a on a.id = s.alumno_id
+       where s.token_hash = $1 and s.expira > now()`,
+      [await sha256(token)],
+    );
+    if (!filas[0]) {
+      deleteCookie(c, COOKIE, { path: "/" });
+      return c.json({ error: "la sesión venció" }, 401);
+    }
+    c.set("alumno", filas[0]);
     await next();
   };
 
-  app.get('/salud', async (c) => {
-    await db.q('SELECT 1');
+  app.get("/salud", async (c) => {
+    await db.query("select 1");
     return c.json({ ok: true });
   });
 
-  // 1. Pedir el link de entrada
-  app.post('/auth/link', async (c) => {
-    const body = await c.req.json().catch(() => null);
-    const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
-    if (!EMAIL_RE.test(email)) return c.json({ error: 'ese mail no parece válido' }, 400);
-    // Siempre la misma respuesta, para no revelar qué mails pueden entrar.
-    const respuesta = { ok: true, mensaje: 'Si el mail puede entrar, te llega un link. Sirve una vez y por 15 minutos.' };
-    if (cfg.emailsPermitidos && !cfg.emailsPermitidos.includes(email)) return c.json(respuesta);
-    const recientes = await db.q<{ n: number }>(
-      `SELECT count(*)::int AS n FROM enlaces_login WHERE email = $1 AND creado > now() - interval '1 hour'`,
-      [email],
+  // 1. Pedir el link. Responde lo mismo exista o no la cuenta.
+  app.post("/auth/link", async (c) => {
+    const b = await cuerpo(c);
+    const email = typeof b?.email === "string" ? b.email.trim().toLowerCase() : "";
+    if (!RE_MAIL.test(email) || email.length > 254) return c.json({ error: "mail inválido" }, 400);
+    const respuesta = { ok: true, mensaje: "Si el mail está habilitado, te llega un link para entrar." };
+
+    if (config.mailsPermitidos.length && !config.mailsPermitidos.includes(email)) {
+      log(`[auth] pedido de link para un mail no habilitado`);
+      return c.json(respuesta);
+    }
+
+    // Limpieza oportunista de links y sesiones vencidas.
+    await db.query(`delete from tokens_login where expira < now() - interval '1 day'`);
+    await db.query(`delete from sesiones where expira < now()`);
+
+    const [{ n }] = await db.query<{ n: number }>(
+      `select count(*)::int as n from tokens_login where email = $1 and creado > now() - make_interval(mins => $2)`,
+      [email, config.minutosLink],
     );
-    if (recientes[0].n >= MAX_LINKS_POR_HORA) return c.json(respuesta);
-    const token = tokenNuevo();
-    await db.q(`INSERT INTO enlaces_login (token_hash, email, vence) VALUES ($1, $2, now() + make_interval(mins => $3))`, [
-      await hash(token),
-      email,
-      cfg.minutosLink,
-    ]);
-    await mailer.enviarLink(email, `${cfg.appUrl}/api/auth/entrar?token=${encodeURIComponent(token)}`);
+    if (n >= config.maxLinksPorVentana) {
+      return c.json({ error: `Ya pediste ${n} links. Esperá unos minutos o usá el último que te llegó.` }, 429);
+    }
+
+    const token = tokenAleatorio();
+    await db.query(
+      `insert into tokens_login (token_hash, email, expira) values ($1, $2, now() + make_interval(mins => $3))`,
+      [await sha256(token), email, config.minutosLink],
+    );
+    const link = `${config.siteUrl}/entrar/?token=${token}`;
+    await mailer.enviar(mailDeEntrada(email, link, config.minutosLink));
     return c.json(respuesta);
   });
 
-  // 2. Entrar con el link (se abre desde el mail)
-  app.get('/auth/entrar', async (c) => {
-    const token = c.req.query('token') || '';
-    const usados = await db.q<{ email: string }>(
-      `UPDATE enlaces_login SET usado = now()
-       WHERE token_hash = $1 AND usado IS NULL AND vence > now()
-       RETURNING email`,
-      [await hash(token)],
+  // 2. Canjear el link por una sesión. Es un POST (no un GET al abrir el mail)
+  // para que los antivirus de correo que abren links no gasten el token.
+  app.post("/auth/verificar", async (c) => {
+    const b = await cuerpo(c);
+    const token = typeof b?.token === "string" ? b.token : "";
+    if (!token || token.length > 100) return c.json({ error: "link inválido" }, 400);
+    const usados = await db.query<{ email: string }>(
+      `update tokens_login set usado = now()
+       where token_hash = $1 and usado is null and expira > now()
+       returning email`,
+      [await sha256(token)],
     );
-    if (!usados.length) return c.redirect(`${cfg.appUrl}/entrar/?error=link`);
+    if (!usados[0]) return c.json({ error: "El link no sirve: ya se usó o venció. Pedí otro." }, 400);
     const email = usados[0].email;
-    const alumno = await db.q<{ id: string }>(
-      `INSERT INTO alumnos (email) VALUES ($1)
-       ON CONFLICT (email) DO UPDATE SET email = EXCLUDED.email
-       RETURNING id`,
+    const [alumno] = await db.query<{ id: string }>(
+      `insert into alumnos (email) values ($1)
+       on conflict (email) do update set email = excluded.email
+       returning id::text as id`,
       [email],
     );
-    const sesionToken = tokenNuevo();
-    await db.q(`INSERT INTO sesiones (token_hash, alumno_id, vence) VALUES ($1, $2, now() + make_interval(days => $3))`, [
-      await hash(sesionToken),
-      alumno[0].id,
-      cfg.diasSesion,
-    ]);
-    setCookie(c, COOKIE, sesionToken, {
-      httpOnly: true,
-      secure: https,
-      sameSite: 'Lax',
-      path: '/',
-      maxAge: cfg.diasSesion * 24 * 3600,
-    });
-    return c.redirect(`${cfg.appUrl}/`);
+    const sesion = tokenAleatorio();
+    await db.query(
+      `insert into sesiones (token_hash, alumno_id, expira) values ($1, $2, now() + make_interval(days => $3))`,
+      [await sha256(sesion), alumno.id, config.diasSesion],
+    );
+    ponerCookie(c, sesion);
+    return c.json({ ok: true, email });
   });
 
-  app.post('/auth/salir', async (c) => {
+  app.post("/auth/salir", async (c) => {
     const token = getCookie(c, COOKIE);
-    if (token) await db.q(`DELETE FROM sesiones WHERE token_hash = $1`, [await hash(token)]);
-    deleteCookie(c, COOKIE, { path: '/' });
+    if (token) await db.query(`delete from sesiones where token_hash = $1`, [await sha256(token)]);
+    deleteCookie(c, COOKIE, { path: "/" });
     return c.json({ ok: true });
   });
 
-  app.get('/yo', async (c) => {
-    if (!(await sesion(c))) return c.json({ entraste: false });
-    return c.json({ entraste: true, email: c.get('email') });
+  app.get("/yo", conSesion, async (c) => {
+    const a = c.get("alumno");
+    const [fila] = await db.query<{ alta: string }>(`select alta from alumnos where id = $1`, [a.id]);
+    return c.json({ email: a.email, alta: fila.alta });
   });
 
-  // Progreso: todo lo de una clase, o el resumen de todas
-  app.get('/progreso', conSesion, async (c) => {
-    const id = c.get('alumnoId');
-    const clase = c.req.query('clase');
-    if (clase) {
-      if (!CLASE_RE.test(clase)) return c.json({ error: 'clase inválida' }, 400);
-      const [pasos, entregas, autoevaluaciones] = await Promise.all([
-        db.q(`SELECT paso, clase_version, completado FROM pasos WHERE alumno_id = $1 AND clase_id = $2 ORDER BY paso`, [id, clase]),
-        db.q(`SELECT paso, clase_version, texto, actualizado FROM entregas WHERE alumno_id = $1 AND clase_id = $2 ORDER BY paso`, [id, clase]),
-        db.q(`SELECT pregunta, respuesta, correcta FROM autoevaluaciones WHERE alumno_id = $1 AND clase_id = $2`, [id, clase]),
-      ]);
-      return c.json({ clase, pasos, entregas, autoevaluaciones });
+  // Progreso de una clase, o el resumen de todas si no se pasa ?clase=
+  app.get("/progreso", conSesion, async (c) => {
+    const a = c.get("alumno");
+    const clase = c.req.query("clase");
+    if (!clase) {
+      const filas = await db.query<{ clase: string; pasos: number; ultimo: string }>(
+        `select clase, count(*)::int as pasos, max(completado) as ultimo from pasos where alumno_id = $1 group by clase order by clase`,
+        [a.id],
+      );
+      return c.json({ clases: filas });
     }
-    const resumen = await db.q(
-      `SELECT clase_id, count(*)::int AS pasos, max(completado) AS ultimo FROM pasos WHERE alumno_id = $1 GROUP BY clase_id ORDER BY clase_id`,
-      [id],
-    );
-    return c.json({ clases: resumen });
-  });
-
-  app.post('/pasos', conSesion, async (c) => {
-    const b = await c.req.json().catch(() => null);
-    if (!claseValida(b) || !pasoValido(b.paso)) return c.json({ error: 'datos inválidos' }, 400);
-    await db.q(
-      `INSERT INTO pasos (alumno_id, clase_id, clase_version, paso) VALUES ($1, $2, $3, $4)
-       ON CONFLICT (alumno_id, clase_id, paso) DO UPDATE SET clase_version = EXCLUDED.clase_version`,
-      [c.get('alumnoId'), b.clase_id, b.clase_version, b.paso],
-    );
-    return c.json({ ok: true });
-  });
-
-  app.post('/entregas', conSesion, async (c) => {
-    const b = await c.req.json().catch(() => null);
-    if (!claseValida(b) || !pasoValido(b.paso) || typeof b.texto !== 'string' || !b.texto.trim() || b.texto.length > MAX_TEXTO) {
-      return c.json({ error: 'datos inválidos' }, 400);
-    }
-    await db.q(
-      `INSERT INTO entregas (alumno_id, clase_id, clase_version, paso, texto) VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (alumno_id, clase_id, paso) DO UPDATE SET texto = EXCLUDED.texto, clase_version = EXCLUDED.clase_version, actualizado = now()`,
-      [c.get('alumnoId'), b.clase_id, b.clase_version, b.paso, b.texto],
-    );
-    return c.json({ ok: true });
-  });
-
-  app.post('/autoevaluaciones', conSesion, async (c) => {
-    const b = await c.req.json().catch(() => null);
-    if (!claseValida(b) || typeof b.pregunta !== 'string' || !/^[a-z0-9-]{1,60}$/.test(b.pregunta)) return c.json({ error: 'datos inválidos' }, 400);
-    const respuesta = JSON.stringify(b.respuesta ?? null);
-    if (respuesta.length > MAX_TEXTO) return c.json({ error: 'respuesta muy larga' }, 400);
-    const correcta = typeof b.correcta === 'boolean' ? b.correcta : null;
-    await db.q(
-      `INSERT INTO autoevaluaciones (alumno_id, clase_id, clase_version, pregunta, respuesta, correcta) VALUES ($1, $2, $3, $4, $5::jsonb, $6)
-       ON CONFLICT (alumno_id, clase_id, pregunta) DO NOTHING`,
-      [c.get('alumnoId'), b.clase_id, b.clase_version, b.pregunta, respuesta, correcta],
-    );
-    return c.json({ ok: true });
-  });
-
-  // Tus datos son tuyos: exportar todo y borrar la cuenta
-  app.get('/exportar', conSesion, async (c) => {
-    const id = c.get('alumnoId');
-    const [alumno, pasos, entregas, autoevaluaciones] = await Promise.all([
-      db.q(`SELECT email, creado FROM alumnos WHERE id = $1`, [id]),
-      db.q(`SELECT clase_id, clase_version, paso, completado FROM pasos WHERE alumno_id = $1 ORDER BY clase_id, paso`, [id]),
-      db.q(`SELECT clase_id, clase_version, paso, texto, creado, actualizado FROM entregas WHERE alumno_id = $1 ORDER BY clase_id, paso`, [id]),
-      db.q(`SELECT clase_id, clase_version, pregunta, respuesta, correcta, creado FROM autoevaluaciones WHERE alumno_id = $1 ORDER BY clase_id, pregunta`, [id]),
+    if (!RE_CLASE.test(clase)) return c.json({ error: "clase inválida" }, 400);
+    const [pasos, entregas, autoevaluaciones] = await Promise.all([
+      db.query(`select paso, version, completado from pasos where alumno_id = $1 and clase = $2`, [a.id, clase]),
+      db.query(
+        `select distinct on (paso) paso, version, contenido, creada from entregas
+         where alumno_id = $1 and clase = $2 order by paso, creada desc, id desc`,
+        [a.id, clase],
+      ),
+      db.query(
+        `select pregunta, version, respuesta, correcta, creada from autoevaluaciones where alumno_id = $1 and clase = $2`,
+        [a.id, clase],
+      ),
     ]);
-    c.header('Content-Disposition', 'attachment; filename="gufa-mis-datos.json"');
+    return c.json({ clase, pasos, entregas, autoevaluaciones });
+  });
+
+  const leerRef = (b: Record<string, unknown> | null, campo: "paso" | "pregunta") => {
+    const clase = b?.clase, id = b?.[campo], version = b?.version;
+    if (typeof clase !== "string" || !RE_CLASE.test(clase)) return null;
+    if (typeof id !== "string" || !RE_ID.test(id)) return null;
+    if (typeof version !== "string" || !RE_VERSION.test(version)) return null;
+    return { clase, id, version };
+  };
+
+  app.post("/pasos", conSesion, async (c) => {
+    const ref = leerRef(await cuerpo(c), "paso");
+    if (!ref) return c.json({ error: "se espera {clase, paso, version}" }, 400);
+    await db.query(
+      `insert into pasos (alumno_id, clase, paso, version) values ($1, $2, $3, $4)
+       on conflict (alumno_id, clase, paso) do update set version = excluded.version, completado = now()`,
+      [c.get("alumno").id, ref.clase, ref.id, ref.version],
+    );
+    return c.json({ ok: true });
+  });
+
+  app.post("/entregas", conSesion, async (c) => {
+    const b = await cuerpo(c);
+    const ref = leerRef(b, "paso");
+    const contenido = b?.contenido;
+    if (!ref || typeof contenido !== "string") return c.json({ error: "se espera {clase, paso, version, contenido}" }, 400);
+    if (!contenido.trim()) return c.json({ error: "la entrega está vacía" }, 400);
+    if (contenido.length > MAX_ENTREGA) return c.json({ error: `la entrega supera ${MAX_ENTREGA} caracteres` }, 413);
+    await db.query(
+      `insert into entregas (alumno_id, clase, paso, version, contenido) values ($1, $2, $3, $4, $5)`,
+      [c.get("alumno").id, ref.clase, ref.id, ref.version, contenido],
+    );
+    return c.json({ ok: true });
+  });
+
+  app.post("/autoevaluaciones", conSesion, async (c) => {
+    const b = await cuerpo(c);
+    const ref = leerRef(b, "pregunta");
+    const respuesta = b?.respuesta;
+    const correcta = b?.correcta;
+    if (!ref || typeof respuesta !== "string" || !respuesta.trim() || respuesta.length > 10_000) {
+      return c.json({ error: "se espera {clase, pregunta, version, respuesta, correcta}" }, 400);
+    }
+    if (correcta !== null && correcta !== undefined && typeof correcta !== "boolean") {
+      return c.json({ error: "correcta es true, false o null" }, 400);
+    }
+    await db.query(
+      `insert into autoevaluaciones (alumno_id, clase, pregunta, version, respuesta, correcta) values ($1, $2, $3, $4, $5, $6)
+       on conflict (alumno_id, clase, pregunta) do update
+       set version = excluded.version, respuesta = excluded.respuesta, correcta = excluded.correcta, creada = now()`,
+      [c.get("alumno").id, ref.clase, ref.id, ref.version, respuesta, correcta ?? null],
+    );
+    return c.json({ ok: true });
+  });
+
+  // Tus datos son tuyos: exportar todo y borrar la cuenta.
+  app.get("/exportar", conSesion, async (c) => {
+    const a = c.get("alumno");
+    const [alumno, pasos, entregas, autoevaluaciones] = await Promise.all([
+      db.query(`select email, alta from alumnos where id = $1`, [a.id]),
+      db.query(`select clase, paso, version, completado from pasos where alumno_id = $1 order by clase, completado`, [a.id]),
+      db.query(`select clase, paso, version, contenido, creada from entregas where alumno_id = $1 order by clase, creada`, [a.id]),
+      db.query(
+        `select clase, pregunta, version, respuesta, correcta, creada from autoevaluaciones where alumno_id = $1 order by clase, pregunta`,
+        [a.id],
+      ),
+    ]);
+    c.header("content-disposition", `attachment; filename="gufa-${new Date().toISOString().slice(0, 10)}.json"`);
     return c.json({ exportado: new Date().toISOString(), alumno: alumno[0], pasos, entregas, autoevaluaciones });
   });
 
-  app.delete('/cuenta', conSesion, async (c) => {
-    const email = c.get('email');
-    await db.q(`DELETE FROM alumnos WHERE id = $1`, [c.get('alumnoId')]);
-    await db.q(`DELETE FROM enlaces_login WHERE email = $1`, [email]);
-    deleteCookie(c, COOKIE, { path: '/' });
+  app.delete("/cuenta", conSesion, async (c) => {
+    const a = c.get("alumno");
+    await db.query(`delete from alumnos where id = $1`, [a.id]);
+    await db.query(`delete from tokens_login where email = $1`, [a.email]);
+    deleteCookie(c, COOKIE, { path: "/" });
     return c.json({ ok: true });
-  });
-
-  app.onError((err, c) => {
-    console.error('[gufa]', err);
-    return c.json({ error: 'error interno' }, 500);
   });
 
   return app;

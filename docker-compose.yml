@@ -1,0 +1,65 @@
+# GUFA en momo: sitio, API, Postgres y un atrapa-mails para el login.
+#   cp .env.example .env   (y editá ALLOWED_EMAILS y SITE_URL)
+#   docker compose up -d --build
+# Sitio:  http://<momo>:8080      Mails de entrada: http://<momo>:8025
+
+name: gufa
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: gufa
+      POSTGRES_USER: gufa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gufa}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gufa -d gufa"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    environment:
+      MP_MAX_MESSAGES: 200
+    ports:
+      - "${BIND:-127.0.0.1}:${MAILPIT_PORT:-8025}:8025"
+
+  api:
+    build: { context: ., target: api }
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://gufa:${POSTGRES_PASSWORD:-gufa}@db:5432/gufa
+      SITE_URL: ${SITE_URL:-http://localhost:8080}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      ALLOWED_EMAILS: ${ALLOWED_EMAILS:-}
+      MAILER: ${MAILER:-mailpit}
+      MAILPIT_URL: http://mailpit:8025
+      MAIL_FROM: ${MAIL_FROM:-GUFA <entrar@gufa.local>}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/salud"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        SITE_URL: ${SITE_URL:-http://localhost:8080}
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+    ports:
+      - "${BIND:-127.0.0.1}:${PORT:-8080}:80"
+
+volumes:
+  pgdata:

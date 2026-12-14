@@ -1,0 +1,18 @@
+# API en Cloudflare Workers. Todavía no está desplegada: falta la cuenta de Cloudflare,
+# el dominio y la base en Neon (ver README, "Producción").
+name = "gufa-api"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+send_metrics = false
+
+# La API vive bajo /api del mismo dominio del sitio, así la cookie es de primera parte.
+# routes = [{ pattern = "DOMINIO/api/*", zone_name = "DOMINIO" }]
+
+[vars]
+MAILER = "resend"
+# SITE_URL = "https://DOMINIO"
+# MAIL_FROM = "GUFA <entrar@DOMINIO>"
+# ALLOWED_EMAILS = "tu@mail"
+
+# Secretos (no van acá): npx wrangler secret put DATABASE_URL / RESEND_API_KEY

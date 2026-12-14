@@ -1,50 +1,69 @@
 # Levantar GUFA en momo
 
-Lo hace orca o vos, desde momo. Nada de esto necesita llaves fuera de tu casa.
+Todo corre en momo con Docker Compose: el sitio, la API, Postgres y Mailpit, que atrapa los mails de entrada. No necesita cuentas ni llaves de nadie.
 
 ## La primera vez
 
 ```sh
-# Los dos repos, uno al lado del otro
-git clone https://github.com/msenatori/gufa
-git clone https://github.com/msenatori/gufa_ciberseguridad
-
-cd gufa
+git clone https://github.com/msenatori/gufa && cd gufa
 cp .env.example .env
-# En .env: poné una DB_PASSWORD larga y en APP_URL la dirección con la que vas a abrir la app
-# (por ejemplo http://momo.local:8080). Si querés que entres solo vos, poné tu mail en ALLOWED_EMAILS.
+```
 
+En `.env`:
+
+- `ALLOWED_EMAILS`: tu mail, para que entres solo vos. Vacío deja entrar a cualquiera.
+- `POSTGRES_PASSWORD`: una larga, solo con letras y números (va dentro de una URL). Elegila antes de la primera vez: cambiarla acá después no cambia la de la base ya creada.
+- Para entrar desde otra máquina de tu red: `BIND` con la IP de momo en la LAN y `SITE_URL` con la dirección que vas a abrir, por ejemplo `http://192.168.1.50:8080`.
+
+```sh
 docker compose up -d --build
 ```
 
-Queda en el puerto 8080. Para entrar, pedí el link en la página "Entrar" y miralo en los logs:
+- Sitio: `http://localhost:8080`, o lo que pusiste en `SITE_URL`.
+- Mails: `http://localhost:8025`.
 
-```sh
-docker compose logs app | grep "link de entrada"
-```
+Para entrar, pedí el link en **Entrar**, abrilo desde Mailpit y tocá el botón **Entrar**. Ningún mail sale a internet.
+
+> No lo expongas a internet. Por defecto todo escucha en `127.0.0.1`. Si ponés la IP de la LAN en `BIND`, cualquiera de tu red que abra Mailpit puede ver los links de entrada.
 
 ## Actualizar (código o clases nuevas)
 
 ```sh
-git -C ../gufa_ciberseguridad pull
 git pull
 docker compose up -d --build
 ```
 
-El build valida las clases antes de armar el sitio: si una clase está mal armada, falla y te dice por qué, y la versión anterior sigue andando.
+El contenido está en `contenido/`, dentro de este repo, así que viene con el mismo `git pull`. El build valida las clases antes de armar el sitio: si una está mal armada, falla, te dice por qué y la versión anterior sigue andando.
+
+## Ver qué pasa
+
+```sh
+docker compose ps
+docker compose logs -f api
+```
 
 ## Respaldo de la base
 
+La base vive en el volumen `pgdata` y no se pierde al actualizar ni con `docker compose down`. Sí se borra con `docker compose down -v`.
+
 ```sh
-docker compose exec db pg_dump -U gufa gufa > respaldo-$(date +%F).sql
+docker compose exec -T db pg_dump -U gufa gufa > respaldo-$(date +%F).sql
 ```
 
-## Mandar el link por mail en vez de leerlo en los logs
+Para restaurarlo en una base vacía (recién creada, antes de levantar la API):
+
+```sh
+docker compose up -d db
+docker compose exec -T db psql -U gufa gufa < respaldo-AAAA-MM-DD.sql
+docker compose up -d
+```
+
+## Mandar los mails de verdad
 
 Con una cuenta de Resend y un dominio verificado, en `.env`:
 
 ```
-MAIL_MODE=resend
+MAILER=resend
 RESEND_API_KEY=...
 MAIL_FROM=GUFA <hola@tu-dominio>
 ```
@@ -53,4 +72,4 @@ y `docker compose up -d`.
 
 ## Abrirlo fuera de casa
 
-El compose solo publica el puerto en tu red. Para usarlo desde afuera hace falta https adelante (tu túnel o un proxy) y cambiar `APP_URL` a esa dirección; si no, la cookie de sesión y los links no van a coincidir.
+Hace falta https adelante (tu túnel o un proxy), `SITE_URL` con esa dirección, `COOKIE_SECURE=true` y mails de verdad, para que nadie dependa de Mailpit. Después de cambiar `SITE_URL` hay que rehacer el sitio: `docker compose up -d --build`. Publicá solo el puerto del sitio, nunca el de Mailpit.

@@ -1,8 +1,0 @@
-{
-  "name": "@gufa/tools",
-  "private": true,
-  "type": "module",
-  "main": "contenido.mjs",
-  "scripts": { "test": "node --test test/*.test.mjs" },
-  "dependencies": { "ajv": "^8.17.1", "ajv-formats": "^3.0.1" }
-}

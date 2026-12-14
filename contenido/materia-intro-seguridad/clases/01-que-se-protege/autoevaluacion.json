@@ -1,0 +1,71 @@
+{
+  "$schema": "../../../../schemas/autoevaluacion.schema.json",
+  "preguntas": [
+    {
+      "id": "cbu-factura",
+      "tipo": "opcion",
+      "enunciado": "A un estudio contable le llega por mail una factura de un proveedor de siempre, pero con el CBU cambiado. Pagan y la plata va a otra cuenta. ¿Qué propiedad se rompió primero?",
+      "opciones": ["Confidencialidad", "Integridad", "Disponibilidad"],
+      "correcta": 1,
+      "explicacion": "Alguien modificó la información (el CBU) o falsificó su origen (el proveedor). Las dos cosas son integridad. Nadie vio nada que no debía y nada dejó de funcionar."
+    },
+    {
+      "id": "ransomware-clinica",
+      "tipo": "opcion",
+      "enunciado": "Un ransomware cifra los archivos de una clínica y pide rescate. La clínica no puede ver los turnos del día. Los atacantes no se llevaron ninguna copia. ¿Qué propiedad se rompió?",
+      "opciones": ["Confidencialidad", "Integridad", "Disponibilidad"],
+      "correcta": 2,
+      "explicacion": "Los datos siguen ahí y nadie los leyó, pero no se pueden usar. Es disponibilidad. Ojo: muchos ransomware de hoy también se llevan una copia antes de cifrar, y ahí se rompe además la confidencialidad."
+    },
+    {
+      "id": "precios-vitrina",
+      "tipo": "opcion",
+      "enunciado": "¿Qué propiedad importa menos para la lista de precios que un comercio publica en su vitrina y en su Instagram?",
+      "opciones": ["Confidencialidad", "Integridad", "Disponibilidad"],
+      "correcta": 0,
+      "explicacion": "La lista es pública a propósito: no hay nada que ocultar. Importa que nadie la cambie (integridad) y que se pueda ver (disponibilidad)."
+    },
+    {
+      "id": "copias-fotos",
+      "tipo": "opcion",
+      "enunciado": "Guardás tus fotos en el teléfono, en dos nubes distintas y en un disco externo. ¿Qué pasó con la confidencialidad respecto de tenerlas solo en el teléfono?",
+      "opciones": ["Mejoró, porque hay más copias", "No cambió, porque las fotos son las mismas", "Empeoró, porque hay más lugares desde donde se pueden filtrar"],
+      "correcta": 2,
+      "explicacion": "Ganaste disponibilidad y perdiste confidencialidad: cada copia es un lugar más que hay que proteger. No está mal hacerlo, pero es una decisión, no una mejora gratis."
+    },
+    {
+      "id": "amenaza-vulnerabilidad",
+      "tipo": "opcion",
+      "enunciado": "\"Usás la misma contraseña en el mail y en un foro que se filtró el año pasado.\" ¿Qué es eso?",
+      "opciones": ["Una amenaza", "Una vulnerabilidad", "Un activo", "Un control"],
+      "correcta": 1,
+      "explicacion": "Es una debilidad que alguien puede aprovechar. La amenaza sería quien intenta entrar con las contraseñas filtradas; el activo es el mail; el control sería una contraseña única y un segundo factor."
+    },
+    {
+      "id": "asistente-mail",
+      "tipo": "opcion",
+      "enunciado": "Le das a un asistente de IA permiso para leer y mandar mails desde tu cuenta. En tu inventario de activos, ¿cómo conviene anotarlo?",
+      "opciones": [
+        "No va, es una herramienta y no un activo",
+        "Como un activo más, con los mismos permisos que tu mail: puede ver y cambiar lo que vos podés",
+        "Solo como una amenaza externa"
+      ],
+      "correcta": 1,
+      "explicacion": "El asistente hereda los permisos que le diste. Quien logre controlarlo, por ejemplo con un texto escondido en un mail, puede leer y mandar como vos. Se anota como una llave más y se le hacen las mismas preguntas."
+    },
+    {
+      "id": "llave-maestra",
+      "tipo": "abierta",
+      "enunciado": "Explicá con tus palabras qué es una llave maestra en un inventario de activos y dá un ejemplo que no sea el mail.",
+      "respuesta_modelo": "Es un activo del que dependen muchos otros, normalmente porque sirve para recuperarlos o para entrar a ellos. Si se pierde o lo toma otro, arrastra a todos los que dependen de él. Ejemplos además del mail: el número de teléfono (códigos SMS, WhatsApp), el teléfono desbloqueado, el gestor de contraseñas o la cuenta del navegador que guarda las contraseñas.",
+      "explicacion": "Si tu respuesta habla de dependencia o de recuperación, está bien. Si solo dice \"un activo muy importante\", le falta la idea central: importa por lo que arrastra, no por lo que vale solo."
+    },
+    {
+      "id": "hospital-orden",
+      "tipo": "abierta",
+      "enunciado": "Para el sistema de turnos de un hospital público, ordená confidencialidad, integridad y disponibilidad de más a menos importante y justificá en dos o tres líneas.",
+      "respuesta_modelo": "Una respuesta razonable: disponibilidad, integridad, confidencialidad. Si el sistema no anda, los pacientes no se atienden; si alguien cambia turnos, se pierden atenciones o se mezclan pacientes; que se sepa quién tiene turno con qué especialidad es grave pero hace menos daño inmediato. Otros órdenes valen si están justificados: por ejemplo, poner confidencialidad arriba en un servicio de salud mental.",
+      "explicacion": "No hay una única respuesta correcta. Lo que se evalúa es que razones cada propiedad por separado, con consecuencias concretas, en vez de decir que \"las tres son igual de importantes\"."
+    }
+  ]
+}

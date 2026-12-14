@@ -1,0 +1,91 @@
+{
+  "$schema": "https://gufa.dev/schemas/materia.schema.json",
+  "id": "intro-seguridad",
+  "titulo": "Introducción a la seguridad y modelado de amenazas",
+  "version": "0.1.0",
+  "objetivo": "Pensar como atacante y como defensor desde la primera semana.",
+  "necesita": [],
+  "evaluacion_sin_ia": "Oral de 30 minutos: se muestra un sistema que no viste, dibujás su diagrama, encontrás tres amenazas y defendés cuál atenderías primero.",
+  "proyecto": "El modelo de amenazas completo de un sistema cotidiano elegido por vos, con diagrama, amenazas por STRIDE, árbol de ataque y controles propuestos, con su informe de verificación.",
+  "clases": [
+    {
+      "carpeta": "01-que-se-protege",
+      "titulo": "Qué se protege: confidencialidad, integridad, disponibilidad y activos"
+    },
+    {
+      "carpeta": "02-pensamiento-adversarial",
+      "titulo": "Pensamiento adversarial: quién ataca y por qué",
+      "pendiente": true
+    },
+    {
+      "carpeta": "03-riesgo",
+      "titulo": "Riesgo: probabilidad, impacto y qué hacer con cada riesgo",
+      "pendiente": true
+    },
+    {
+      "carpeta": "04-ley-y-etica",
+      "titulo": "Ley y ética desde el día uno: artículo 153 bis y autorización escrita",
+      "pendiente": true
+    },
+    {
+      "carpeta": "05-autenticacion",
+      "titulo": "Contraseñas, autenticación y robo de credenciales",
+      "pendiente": true
+    },
+    {
+      "carpeta": "06-redes-y-tls",
+      "titulo": "Redes en una clase: qué viaja y para qué sirve TLS",
+      "pendiente": true
+    },
+    {
+      "carpeta": "07-ataques-web",
+      "titulo": "Ataques web comunes, a nivel intuitivo",
+      "pendiente": true
+    },
+    {
+      "carpeta": "08-ingenieria-social",
+      "titulo": "Ingeniería social y phishing",
+      "pendiente": true
+    },
+    {
+      "carpeta": "09-malware",
+      "titulo": "Malware y ransomware: cómo entran y qué hacen",
+      "pendiente": true
+    },
+    {
+      "carpeta": "10-flujo-de-datos",
+      "titulo": "Modelado de amenazas I: diagrama de flujo de datos y límites de confianza",
+      "pendiente": true
+    },
+    {
+      "carpeta": "11-stride",
+      "titulo": "Modelado de amenazas II: STRIDE",
+      "pendiente": true
+    },
+    {
+      "carpeta": "12-arboles-de-ataque",
+      "titulo": "Árboles de ataque y cómo priorizar",
+      "pendiente": true
+    },
+    {
+      "carpeta": "13-agentes-superficie",
+      "titulo": "Agentes como nueva superficie: inyección indirecta y la tríada letal",
+      "pendiente": true
+    },
+    {
+      "carpeta": "14-defensa-en-capas",
+      "titulo": "Defensa en capas: prevenir, detectar, responder y privilegio mínimo",
+      "pendiente": true
+    },
+    {
+      "carpeta": "15-mapa-del-oficio",
+      "titulo": "El mapa del oficio: roles de NICE y ECSF y el recorrido de la carrera",
+      "pendiente": true
+    },
+    {
+      "carpeta": "16-cierre",
+      "titulo": "Cierre: entrega del proyecto y evaluación oral sin IA",
+      "pendiente": true
+    }
+  ]
+}

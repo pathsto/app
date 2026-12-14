@@ -1,0 +1,268 @@
+{
+  "$schema": "https://gufa.dev/schemas/carrera.schema.json",
+  "id": "ciberseguridad",
+  "titulo": "Ciberseguridad para un mundo de agentes",
+  "version": "0.1.0",
+  "descripcion": "Carrera abierta de GUFA. Bases fuertes, práctica en laboratorios locales y seguridad de IA y agentes. Se avanza por dominio, sin cuatrimestres: el paso es un orden sugerido.",
+  "licencia": "CC BY-SA 4.0",
+  "materias": [
+    {
+      "id": "pensamiento-critico",
+      "titulo": "Pensamiento crítico y argumentación",
+      "paso": 1
+    },
+    {
+      "id": "programacion",
+      "titulo": "Programación y computación",
+      "paso": 1
+    },
+    {
+      "id": "logica",
+      "titulo": "Lógica y matemática discreta",
+      "paso": 2
+    },
+    {
+      "id": "escritura-tecnica",
+      "titulo": "Escritura y comunicación técnica",
+      "paso": 2,
+      "necesita": [
+        "pensamiento-critico"
+      ]
+    },
+    {
+      "id": "probabilidad",
+      "titulo": "Probabilidad y estadística",
+      "paso": 3,
+      "necesita": [
+        "logica"
+      ]
+    },
+    {
+      "id": "modelos-de-ia",
+      "titulo": "Cómo funcionan los modelos de IA",
+      "paso": 3,
+      "necesita": [
+        "programacion",
+        "logica"
+      ]
+    },
+    {
+      "id": "etica",
+      "titulo": "Ética, sociedad y trabajo",
+      "paso": 5,
+      "necesita": [
+        "pensamiento-critico"
+      ]
+    },
+    {
+      "id": "economia",
+      "titulo": "Economía y organizaciones",
+      "paso": 9,
+      "necesita": [
+        "probabilidad"
+      ]
+    },
+    {
+      "id": "arquitectura-so",
+      "titulo": "Arquitectura de computadoras y sistemas operativos",
+      "paso": 2,
+      "necesita": [
+        "programacion"
+      ]
+    },
+    {
+      "id": "redes",
+      "titulo": "Redes de datos",
+      "paso": 3,
+      "necesita": [
+        "arquitectura-so"
+      ]
+    },
+    {
+      "id": "datos",
+      "titulo": "Datos y bases de datos",
+      "paso": 4,
+      "necesita": [
+        "programacion",
+        "logica"
+      ]
+    },
+    {
+      "id": "desarrollo-web",
+      "titulo": "Desarrollo de software y web",
+      "paso": 5,
+      "necesita": [
+        "datos",
+        "redes"
+      ]
+    },
+    {
+      "id": "agentes",
+      "titulo": "Diseño y verificación de agentes",
+      "paso": 6,
+      "necesita": [
+        "modelos-de-ia",
+        "desarrollo-web"
+      ]
+    },
+    {
+      "id": "intro-seguridad",
+      "titulo": "Introducción a la seguridad y modelado de amenazas",
+      "paso": 1,
+      "ruta": "materias/intro-seguridad"
+    },
+    {
+      "id": "criptografia",
+      "titulo": "Criptografía aplicada",
+      "paso": 4,
+      "necesita": [
+        "logica",
+        "intro-seguridad"
+      ]
+    },
+    {
+      "id": "seguridad-redes",
+      "titulo": "Seguridad de redes y monitoreo",
+      "paso": 4,
+      "necesita": [
+        "redes",
+        "intro-seguridad"
+      ]
+    },
+    {
+      "id": "seguridad-sistemas",
+      "titulo": "Seguridad de sistemas e identidad",
+      "paso": 5,
+      "necesita": [
+        "arquitectura-so",
+        "intro-seguridad"
+      ]
+    },
+    {
+      "id": "seguridad-web",
+      "titulo": "Seguridad web y de aplicaciones",
+      "paso": 6,
+      "necesita": [
+        "desarrollo-web",
+        "criptografia"
+      ]
+    },
+    {
+      "id": "deteccion",
+      "titulo": "Detección y operaciones de seguridad",
+      "paso": 6,
+      "necesita": [
+        "seguridad-redes",
+        "seguridad-sistemas",
+        "probabilidad"
+      ]
+    },
+    {
+      "id": "pentest",
+      "titulo": "Pruebas de penetración (hacking ético)",
+      "paso": 7,
+      "necesita": [
+        "seguridad-web",
+        "seguridad-sistemas",
+        "etica"
+      ]
+    },
+    {
+      "id": "incidentes-forense",
+      "titulo": "Respuesta a incidentes y forense digital",
+      "paso": 7,
+      "necesita": [
+        "deteccion"
+      ]
+    },
+    {
+      "id": "nube-contenedores",
+      "titulo": "Seguridad en la nube y contenedores",
+      "paso": 8,
+      "necesita": [
+        "seguridad-sistemas",
+        "desarrollo-web"
+      ]
+    },
+    {
+      "id": "malware",
+      "titulo": "Análisis de malware e ingeniería inversa",
+      "paso": 8,
+      "necesita": [
+        "arquitectura-so",
+        "incidentes-forense"
+      ]
+    },
+    {
+      "id": "riesgo-derecho",
+      "titulo": "Riesgo, derecho y factor humano",
+      "paso": 9,
+      "necesita": [
+        "etica",
+        "intro-seguridad"
+      ]
+    },
+    {
+      "id": "seguridad-modelos",
+      "titulo": "Seguridad de modelos de IA",
+      "paso": 7,
+      "necesita": [
+        "modelos-de-ia",
+        "seguridad-web"
+      ]
+    },
+    {
+      "id": "seguridad-agentes",
+      "titulo": "Seguridad de agentes",
+      "paso": 8,
+      "necesita": [
+        "agentes",
+        "seguridad-modelos"
+      ]
+    },
+    {
+      "id": "agentes-en-operaciones",
+      "titulo": "Agentes en operaciones de seguridad",
+      "paso": 9,
+      "necesita": [
+        "seguridad-agentes",
+        "pentest",
+        "incidentes-forense"
+      ]
+    },
+    {
+      "id": "proyecto-final",
+      "titulo": "Proyecto final integrador",
+      "paso": 10,
+      "necesita": [
+        "pensamiento-critico",
+        "programacion",
+        "logica",
+        "escritura-tecnica",
+        "probabilidad",
+        "modelos-de-ia",
+        "etica",
+        "economia",
+        "arquitectura-so",
+        "redes",
+        "datos",
+        "desarrollo-web",
+        "agentes",
+        "intro-seguridad",
+        "criptografia",
+        "seguridad-redes",
+        "seguridad-sistemas",
+        "seguridad-web",
+        "deteccion",
+        "pentest",
+        "incidentes-forense",
+        "nube-contenedores",
+        "malware",
+        "riesgo-derecho",
+        "seguridad-modelos",
+        "seguridad-agentes",
+        "agentes-en-operaciones"
+      ]
+    }
+  ]
+}

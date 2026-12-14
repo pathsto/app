@@ -1,0 +1,48 @@
+{
+  "$schema": "https://gufa.dev/schemas/clase.schema.json",
+  "id": "intro-seguridad/01",
+  "titulo": "Qué se protege: confidencialidad, integridad, disponibilidad y activos",
+  "version": "1.0.0",
+  "objetivos": [
+    "Identificar los activos de un sistema cotidiano, incluidas las dependencias escondidas",
+    "Clasificar un incidente según las propiedades que afecta: confidencialidad, integridad y disponibilidad",
+    "Asignar un impacto bajo, moderado o alto a cada propiedad y defenderlo con razones",
+    "Comprobar con comandos básicos qué archivo perdió cada propiedad"
+  ],
+  "requiere": [],
+  "minutos": 300,
+  "autores": ["GUFA"],
+  "pasos": [
+    {
+      "tipo": "pregunta_previa",
+      "texto": "Pensá en el celular que usás todos los días. Si mañana lo perdés, ¿qué es lo peor que puede pasar? Escribí **tres consecuencias**, ordenadas de la peor a la menos mala, y decí por qué la primera es la peor.",
+      "sin_ia": true
+    },
+    { "tipo": "lectura", "archivo": "lectura.md" },
+    {
+      "tipo": "recurso",
+      "ref": "messer-cia",
+      "para_que": "Escuchar el mismo tema con el vocabulario en inglés que vas a encontrar en documentación y certificaciones"
+    },
+    {
+      "tipo": "recurso",
+      "ref": "bourgeois-seguridad",
+      "para_que": "Opcional: leer la sección de la tríada en otro libro abierto y comparar sus ejemplos con los de la lectura"
+    },
+    {
+      "tipo": "practica",
+      "archivo": "practica.md",
+      "lab": "labs/01-que-se-protege",
+      "verifica": "labs/01-que-se-protege/check.sh",
+      "solucion": "solucion-practica.md"
+    },
+    {
+      "tipo": "error_plantado",
+      "archivo": "error.md",
+      "pista": "Para cada punto preguntate si hay otra propiedad afectada además de la que nombra, y si la medida recomendada protege la propiedad que dice proteger.",
+      "solucion": "solucion-error.md"
+    },
+    { "tipo": "autoevaluacion", "archivo": "autoevaluacion.json", "sin_ia": true },
+    { "tipo": "entrega", "plantilla": "entrega.md", "va_a": "progreso" }
+  ]
+}

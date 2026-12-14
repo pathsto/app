@@ -1,0 +1,41 @@
+{
+  "$schema": "https://gufa.dev/schemas/recursos.schema.json",
+  "recursos": [
+    {
+      "id": "messer-cia",
+      "url": "https://www.youtube.com/watch?v=SBcDGb9l6yo",
+      "titulo": "The CIA Triad - CompTIA Security+ SY0-701 - 1.2",
+      "tipo": "video",
+      "autor": "Professor Messer",
+      "licencia": "youtube-estandar",
+      "uso": "embeber",
+      "idioma": "en",
+      "revisado": "2026-12-14",
+      "por_que": "Repaso corto y claro de la tríada en inglés, con el vocabulario que vas a encontrar en certificaciones y documentación."
+    },
+    {
+      "id": "bourgeois-seguridad",
+      "url": "https://espanol.libretexts.org/Bookshelves/Vocacional/Sistemas_de_Informacion_para_los_Negocios_y_Mas_Alla_(Bourgeois)_(Edicion_2019)/01%3A_Que_es_un_Sistema_de_Informacion/106%3A_Seguridad_de_los_Sistemas_de_Informacion",
+      "titulo": "Seguridad de los sistemas de información (Bourgeois et al., edición 2019)",
+      "tipo": "articulo",
+      "autor": "David T. Bourgeois, James L. Smith, Shouhong Wang y Joseph Mortati, en LibreTexts Español",
+      "licencia": "cc-by-nc-4.0",
+      "uso": "link",
+      "idioma": "es",
+      "revisado": "2026-12-14",
+      "por_que": "Capítulo de libro abierto en castellano: la tríada con ejemplos y las herramientas básicas. Es NC, así que solo se enlaza."
+    },
+    {
+      "id": "nist-impacto-potencial",
+      "url": "https://csrc.nist.gov/glossary/term/potential_impact",
+      "titulo": "Glosario del NIST: potential impact",
+      "tipo": "documento",
+      "autor": "NIST Computer Security Resource Center",
+      "licencia": "dominio-publico",
+      "uso": "link",
+      "idioma": "en",
+      "revisado": "2026-12-14",
+      "por_que": "La definición original de impacto bajo, moderado y alto (FIPS 199) que se usa en la lectura."
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "$schema": "https://gufa.dev/schemas/autoevaluacion.schema.json",
+  "preguntas": [
+    {
+      "id": "cbu-cambiado",
+      "tipo": "opcion",
+      "enunciado": "Alguien entra al sistema de un proveedor y cambia el CBU donde los clientes depositan. Los clientes siguen pagando normalmente. ¿Qué propiedad se perdió primero?",
+      "opciones": ["Confidencialidad", "Integridad", "Disponibilidad", "Ninguna, el sistema sigue funcionando"],
+      "correcta": 1,
+      "explicacion": "El dato sigue disponible y nadie lo leyó sin permiso: lo que se perdió es que sea **correcto**. Es el caso típico de integridad, y por eso es peligroso: todo parece funcionar mientras la plata va a otro lado."
+    },
+    {
+      "id": "clave-del-disco",
+      "tipo": "opcion",
+      "enunciado": "Ciframos el disco de la notebook de la oficina y la única persona que sabía la clave se fue de la empresa. ¿Qué pasó?",
+      "opciones": [
+        "Ganamos confidencialidad y no perdimos nada",
+        "Ganamos confidencialidad, pero perdimos disponibilidad",
+        "Perdimos integridad, porque el disco cambió",
+        "Perdimos confidencialidad, porque la persona sabe la clave"
+      ],
+      "correcta": 1,
+      "explicacion": "Cifrar protege la confidencialidad, pero sin la clave los datos ya no están disponibles para nadie. Es el ejemplo de que las propiedades tiran para lados distintos. (La última opción también es un riesgo real, pero lo que ya pasó es que nadie puede usar el disco.)"
+    },
+    {
+      "id": "impacto-por-propiedad",
+      "tipo": "opcion",
+      "enunciado": "La lista de precios que un kiosco pega en la vidriera, ¿qué impacto tiene en confidencialidad?",
+      "opciones": ["Alto, porque son datos del negocio", "Moderado", "Bajo, porque ya es pública", "No se puede saber sin un auditor"],
+      "correcta": 2,
+      "explicacion": "Si el dato ya está a la vista de todos, que alguien lo lea no causa daño. El impacto se juzga por propiedad: la misma lista puede tener integridad moderada, porque si alguien la cambia, el kiosco vende a pérdida."
+    },
+    {
+      "id": "copia-y-cambio",
+      "tipo": "opcion",
+      "enunciado": "Un comercio hace copia de seguridad todas las noches. Un empleado cambia los saldos de algunos clientes el lunes y nadie lo nota hasta el viernes. ¿Qué tiene el comercio el viernes?",
+      "opciones": [
+        "La copia del domingo, con los saldos buenos, lista para restaurar sin más",
+        "Copias de lunes a jueves que ya tienen los saldos cambiados, y una del domingo que hay que encontrar y comparar",
+        "Nada, porque las copias se pisan",
+        "La integridad garantizada, porque hay copias"
+      ],
+      "correcta": 1,
+      "explicacion": "Las copias guardan lo que hay, bueno o malo. Para volver al dato correcto hay que saber **cuándo** cambió, y eso necesita detección: huellas, registros o comparación. La copia sirve, pero no alcanza sola."
+    },
+    {
+      "id": "asistente-mail",
+      "tipo": "abierta",
+      "enunciado": "Un asistente de IA tiene acceso a tu mail para ordenarlo. Nombrá **un activo nuevo** que aparece por usar el asistente y que antes no tenías que cuidar.",
+      "respuesta_modelo": "La capacidad de actuar en tu nombre: el asistente puede reenviar, borrar o escribir mails. También vale nombrar las credenciales o el permiso que le diste, porque quien los consiga hace lo mismo que el asistente.",
+      "explicacion": "El mail y los contactos ya eran activos. Lo nuevo es el **permiso para actuar**: si alguien engaña al asistente con un mensaje armado a propósito, usa ese permiso sin tocar tu contraseña."
+    },
+    {
+      "id": "dependencia",
+      "tipo": "abierta",
+      "enunciado": "Explicá con un ejemplo propio qué es una **dependencia escondida** entre activos.",
+      "respuesta_modelo": "Un activo que parece menor pero del que dependen otros, como el número de celular que recibe los códigos para entrar al banco y al mail: si te lo roban con un cambio de chip, se caen todas esas cuentas.",
+      "explicacion": "Las dependencias explican por qué un activo barato puede tener impacto alto. En el modelado de amenazas de las clases 10 a 12 vas a dibujarlas explícitamente."
+    }
+  ]
+}

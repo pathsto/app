@@ -1,28 +1,65 @@
-export interface Mailer {
-  enviarLink(email: string, link: string): Promise<void>;
+import type { Mail, Mailer } from "./tipos.ts";
+
+/** Escribe el mail en el log. Para desarrollo. */
+export function mailerLog(log: (s: string) => void = console.log): Mailer {
+  return {
+    async enviar(m) {
+      log(`[mail] para=${m.para} asunto="${m.asunto}"\n${m.texto}`);
+    },
+  };
 }
 
-/** Sin dominio ni cuenta de mail: el link sale en los logs del servidor (docker compose logs app). */
-export class MailerConsola implements Mailer {
-  async enviarLink(email: string, link: string) {
-    console.log(`[gufa] link de entrada para ${email}: ${link}`);
+/** Mailpit (https://mailpit.axllent.org): atrapa los mails y los muestra en una web. Para momo. */
+export function mailerMailpit(url: string, de: string): Mailer {
+  return {
+    async enviar(m) {
+      const r = await fetch(`${url.replace(/\/+$/, "")}/api/v1/send`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          From: { Email: de, Name: "GUFA" },
+          To: [{ Email: m.para }],
+          Subject: m.asunto,
+          Text: m.texto,
+          HTML: m.html,
+        }),
+      });
+      if (!r.ok) throw new Error(`mailpit respondió ${r.status}: ${await r.text()}`);
+    },
+  };
+}
+
+/** Resend (https://resend.com), para producción. */
+export function mailerResend(apiKey: string, de: string): Mailer {
+  return {
+    async enviar(m) {
+      const r = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify({ from: de, to: [m.para], subject: m.asunto, text: m.texto, html: m.html }),
+      });
+      if (!r.ok) throw new Error(`resend respondió ${r.status}: ${await r.text()}`);
+    },
+  };
+}
+
+export function elegirMailer(env: Record<string, string | undefined>): Mailer {
+  const de = env.MAIL_FROM ?? "GUFA <entrar@localhost>";
+  switch (env.MAILER ?? "log") {
+    case "mailpit":
+      return mailerMailpit(env.MAILPIT_URL ?? "http://mailpit:8025", de.replace(/^.*<(.+)>$/, "$1"));
+    case "resend":
+      if (!env.RESEND_API_KEY) throw new Error("MAILER=resend necesita RESEND_API_KEY");
+      return mailerResend(env.RESEND_API_KEY, de);
+    case "log":
+      return mailerLog();
+    default:
+      throw new Error(`MAILER desconocido: ${env.MAILER}`);
   }
 }
 
-/** Resend por su API HTTP; anda igual en Node y en un Worker. */
-export class MailerResend implements Mailer {
-  constructor(private apiKey: string, private remitente: string) {}
-  async enviarLink(email: string, link: string) {
-    const r = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${this.apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from: this.remitente,
-        to: [email],
-        subject: 'Tu link para entrar a GUFA',
-        text: `Entrá con este link. Sirve una sola vez y vence en 15 minutos:\n\n${link}\n\nSi no lo pediste, ignorá este mail.`,
-      }),
-    });
-    if (!r.ok) throw new Error(`Resend respondió ${r.status}`);
-  }
+export function mailDeEntrada(para: string, link: string, minutos: number): Mail {
+  const texto = `Hola,\n\nPara entrar a GUFA abrí este link. Sirve una sola vez y vence en ${minutos} minutos:\n\n${link}\n\nSi no lo pediste vos, ignorá este mail: nadie entra sin abrirlo.\n`;
+  const html = `<p>Hola,</p><p>Para entrar a GUFA abrí este link. Sirve una sola vez y vence en ${minutos} minutos:</p><p><a href="${link}">Entrar a GUFA</a></p><p>Si no lo pediste vos, ignorá este mail: nadie entra sin abrirlo.</p>`;
+  return { para, asunto: "Tu link para entrar a GUFA", texto, html };
 }

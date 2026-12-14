@@ -1,25 +1,39 @@
-// Servidor para momo (o cualquier máquina con Node): sirve el sitio estático y la API en el mismo puerto.
-import { serve } from '@hono/node-server';
-import { serveStatic } from '@hono/node-server/serve-static';
-import { Hono } from 'hono';
-import { resolve } from 'node:path';
-import { crearApp } from './app.js';
-import { leerConfig, crearMailer } from './config.js';
-import { dbPg } from './db-pg.js';
-import { migrar } from './migrar.js';
+// Entrada para Node: la que corre en el docker compose de momo.
+import { serve } from "@hono/node-server";
+import pg from "pg";
+import { crearApp } from "./app.ts";
+import { elegirMailer } from "./mail.ts";
+import { migrar } from "./migrar.ts";
+import { leerConfig } from "./tipos.ts";
+import type { Db } from "./tipos.ts";
 
-const env = process.env;
-if (!env.DATABASE_URL) throw new Error('Falta DATABASE_URL');
-const cfg = leerConfig(env);
-const db = dbPg(env.DATABASE_URL);
-await migrar(db, resolve(env.MIGRATIONS_DIR || 'migrations'));
+const url = process.env.DATABASE_URL;
+if (!url) {
+  console.error("Falta DATABASE_URL");
+  process.exit(1);
+}
 
-const raiz = new Hono();
-raiz.route('/', crearApp(db, crearMailer(env), cfg));
-const dirSitio = env.SITE_DIR || '../site/dist';
-raiz.use('/*', serveStatic({ root: dirSitio }));
-raiz.notFound((c) => c.text('No existe esta página', 404));
+if (process.env.MIGRATE_ON_START !== "false") await migrar(url);
 
-const puerto = Number(env.PORT || 8080);
-serve({ fetch: raiz.fetch, port: puerto });
-console.log(`[gufa] escuchando en :${puerto} (APP_URL=${cfg.appUrl}, mail=${env.MAIL_MODE || 'console'})`);
+const pool = new pg.Pool({ connectionString: url, max: 5 });
+const db: Db = {
+  async query(sql, params) {
+    return (await pool.query(sql, params)).rows;
+  },
+};
+
+const config = leerConfig(process.env);
+const app = crearApp({ db, mailer: elegirMailer(process.env), config });
+const port = Number(process.env.PORT ?? 3000);
+
+const server = serve({ fetch: app.fetch, port }, () => {
+  console.log(`[api] escuchando en :${port}, sitio en ${config.siteUrl}, mailer ${process.env.MAILER ?? "log"}`);
+  if (config.mailsPermitidos.length) console.log(`[api] solo pueden entrar: ${config.mailsPermitidos.length} mail(s) habilitado(s)`);
+});
+
+for (const senal of ["SIGINT", "SIGTERM"] as const) {
+  process.on(senal, () => {
+    server.close();
+    pool.end().finally(() => process.exit(0));
+  });
+}

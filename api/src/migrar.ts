@@ -1,15 +1,50 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import type { Db } from './db.js';
+// Aplica en orden las migraciones de api/migrations que falten. Corre con Node,
+// contra la base local de momo o contra Neon (DATABASE_URL con sslmode=require).
+import { readdirSync, readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import pg from "pg";
 
-/** Corre en orden los .sql de migrations/ que todavía no se aplicaron. Sirve igual para Postgres local y Neon. */
-export async function migrar(db: Db, dir: string) {
-  await db.q(`CREATE TABLE IF NOT EXISTS migraciones (nombre text PRIMARY KEY, aplicada timestamptz NOT NULL DEFAULT now())`);
-  const hechas = new Set((await db.q<{ nombre: string }>(`SELECT nombre FROM migraciones`)).map((f) => f.nombre));
-  for (const archivo of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
-    if (hechas.has(archivo)) continue;
-    console.log(`[gufa] aplicando migración ${archivo}`);
-    await db.q(readFileSync(join(dir, archivo), 'utf8'));
-    await db.q(`INSERT INTO migraciones (nombre) VALUES ($1)`, [archivo]);
+const dirMigraciones = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");
+
+export async function migrar(url: string, log: (s: string) => void = console.log): Promise<string[]> {
+  const cliente = new pg.Client({ connectionString: url });
+  await cliente.connect();
+  const aplicadas: string[] = [];
+  try {
+    // Un solo proceso migra a la vez.
+    await cliente.query("select pg_advisory_lock(7220001)");
+    await cliente.query(
+      "create table if not exists migraciones (nombre text primary key, aplicada timestamptz not null default now())",
+    );
+    const hechas = new Set((await cliente.query("select nombre from migraciones")).rows.map((r) => r.nombre));
+    for (const archivo of readdirSync(dirMigraciones).filter((f) => f.endsWith(".sql")).sort()) {
+      if (hechas.has(archivo)) continue;
+      await cliente.query("begin");
+      try {
+        await cliente.query(readFileSync(join(dirMigraciones, archivo), "utf8"));
+        await cliente.query("insert into migraciones (nombre) values ($1)", [archivo]);
+        await cliente.query("commit");
+      } catch (e) {
+        await cliente.query("rollback");
+        throw new Error(`falló la migración ${archivo}: ${(e as Error).message}`);
+      }
+      aplicadas.push(archivo);
+      log(`[migrar] aplicada ${archivo}`);
+    }
+  } finally {
+    await cliente.query("select pg_advisory_unlock(7220001)").catch(() => {});
+    await cliente.end();
   }
+  return aplicadas;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    console.error("Falta DATABASE_URL");
+    process.exit(1);
+  }
+  const n = await migrar(url);
+  console.log(n.length ? `Listo: ${n.length} migración(es).` : "La base ya estaba al día.");
 }

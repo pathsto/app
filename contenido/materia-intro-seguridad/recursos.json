@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schemas/recursos.schema.json",
+  "recursos": [
+    {
+      "id": "nist-fips-199",
+      "titulo": "FIPS 199: Standards for Security Categorization of Federal Information and Information Systems",
+      "url": "https://csrc.nist.gov/pubs/fips/199/final",
+      "tipo": "documento",
+      "autor": "NIST",
+      "licencia": "dominio-publico-eeuu",
+      "idioma": "en",
+      "minutos": 20,
+      "revisado": null,
+      "por_que": "Es la fuente formal de las definiciones de confidencialidad, integridad y disponibilidad, y de los niveles de impacto bajo, moderado y alto. Corto y citable."
+    },
+    {
+      "id": "wikipedia-seguridad-informacion",
+      "titulo": "Seguridad de la información",
+      "url": "https://es.wikipedia.org/wiki/Seguridad_de_la_informaci%C3%B3n",
+      "tipo": "articulo",
+      "autor": "Colaboradores de Wikipedia",
+      "licencia": "CC-BY-SA-4.0",
+      "idioma": "es",
+      "minutos": 15,
+      "revisado": null,
+      "por_que": "Repaso en castellano de la tríada con otros ejemplos. Sirve también para practicar leer una fuente secundaria con ojo crítico."
+    }
+  ]
+}

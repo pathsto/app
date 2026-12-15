@@ -25,6 +25,11 @@ export type Estado = "aprobada" | "en-curso" | "disponible" | "bloqueada";
 
 export interface AvanceMateria {
   estado: Estado;
+  /** Cuánto avanzó, de 0 (nada) a 4 (completa), sobre los pasos de las clases publicadas (ver nivel()). */
+  nivel: Nivel;
+  /** Pasos completos y pasos en total, de las clases publicadas. */
+  pasosHechos: number;
+  pasosPublicados: number;
   /** Clases con todos sus pasos completos. */
   clasesHechas: number;
   /** Clases del programa (publicadas o no). */
@@ -50,7 +55,9 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos): Map<str
       const clasesHechas = m.clases.filter((c) => c.pasos > 0 && pasos(c) >= c.pasos).length;
       const algo = m.clases.some((c) => pasos(c) > 0);
       const aprobada = m.clasesEnPrograma > 0 && m.clases.length >= m.clasesEnPrograma && clasesHechas === m.clases.length;
-      return [m.id, { aprobada, algo, clasesHechas }];
+      const pasosHechos = m.clases.reduce((n, c) => n + pasos(c), 0);
+      const pasosPublicados = m.clases.reduce((n, c) => n + c.pasos, 0);
+      return [m.id, { aprobada, algo, clasesHechas, pasosHechos, pasosPublicados }];
     }),
   );
   const resultado = new Map<string, AvanceMateria>();
@@ -58,9 +65,29 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos): Map<str
     const p = propio.get(m.id)!;
     const faltan = m.requiere.filter((r) => !propio.get(r)?.aprobada);
     const estado: Estado = p.aprobada ? "aprobada" : p.algo ? "en-curso" : faltan.length === 0 ? "disponible" : "bloqueada";
-    resultado.set(m.id, { estado, clasesHechas: p.clasesHechas, clasesTotal: m.clasesEnPrograma, clasesPublicadas: m.clases.length, faltan });
+    const nivelMateria = p.aprobada ? 4 : nivel(p.pasosPublicados ? p.pasosHechos / p.pasosPublicados : 0);
+    resultado.set(m.id, { estado, nivel: nivelMateria, pasosHechos: p.pasosHechos, pasosPublicados: p.pasosPublicados, clasesHechas: p.clasesHechas, clasesTotal: m.clasesEnPrograma, clasesPublicadas: m.clases.length, faltan });
   }
   return resultado;
+}
+
+/** Los cinco niveles de intensidad de un cuadrado: 0 nada, 1 poco, 2 la mitad, 3 casi, 4 completa. */
+export type Nivel = 0 | 1 | 2 | 3 | 4;
+
+/** Desde qué fracción empieza cada nivel: la mitad desde el 40 %, casi desde el 70 %, completa solo con el 100 %. */
+export const CORTES = { mitad: 0.4, casi: 0.7 } as const;
+
+/**
+ * El nivel de una fracción entre 0 y 1. Nada es 0 justo y completa es 1 justo: el primer paso ya pinta el cuadrado y el
+ * último paso que falta todavía se nota. En una materia, la fracción es pasos completos sobre pasos de las clases
+ * publicadas (aprobada es siempre 4); en la tira de actividad, los pasos de ese día sobre los del día con más pasos.
+ */
+export function nivel(fraccion: number): Nivel {
+  if (!(fraccion > 0)) return 0;
+  if (fraccion >= 1) return 4;
+  if (fraccion >= CORTES.casi) return 3;
+  if (fraccion >= CORTES.mitad) return 2;
+  return 1;
 }
 
 /** Cuántas materias hay en cada estado. */
@@ -73,6 +100,8 @@ export function contar(avance: Map<string, AvanceMateria>): Record<Estado, numbe
 /** Lo que este navegador guardó de una clase (ver clase.ts): pasos completos, entregas y respuestas. */
 export interface EstadoLocal {
   completos: string[];
+  /** Cuándo completó cada paso (ISO 8601). Solo de los pasos completados desde que el navegador guarda la fecha. */
+  fechas: Record<string, string>;
   entregas: Record<string, string>;
   autoev: Record<string, { respuesta: string; correcta: boolean | null }>;
 }
@@ -87,7 +116,14 @@ export function leerEstadoLocal(texto: string | null): EstadoLocal | null {
     const entregas = e.entregas && typeof e.entregas === "object" ? e.entregas : {};
     const autoev = e.autoev && typeof e.autoev === "object" ? e.autoev : {};
     if (!completos.length && !Object.keys(entregas).length && !Object.keys(autoev).length) return null;
-    return { completos: [...new Set<string>(completos)], entregas, autoev };
+    const fechas: Record<string, string> = {};
+    if (e.fechas && typeof e.fechas === "object") {
+      for (const paso of completos) {
+        const f = e.fechas[paso];
+        if (typeof f === "string" && Number.isFinite(Date.parse(f))) fechas[paso] = f;
+      }
+    }
+    return { completos: [...new Set<string>(completos)], fechas, entregas, autoev };
   } catch {
     return null;
   }
@@ -107,4 +143,102 @@ export function cuerpoFusion(
     if (e) clases.push({ carrera: ambito, clase, version, ...e });
   }
   return { clases };
+}
+
+// --- Actividad por día (la tira de arriba de Mi avance)
+
+/** El día de una fecha en la zona horaria de quien mira (la del navegador): "2026-12-15". */
+export function diaLocal(fecha: Date): string {
+  const d = (n: number) => String(n).padStart(2, "0");
+  return `${fecha.getFullYear()}-${d(fecha.getMonth() + 1)}-${d(fecha.getDate())}`;
+}
+
+/** Un día de la tira. */
+export interface DiaActividad {
+  /** "2026-12-15". */
+  dia: string;
+  fecha: Date;
+  pasos: number;
+  nivel: Nivel;
+}
+
+export interface Actividad {
+  /** Una columna por semana, de lunes a domingo. Los días antes del primero o después de hoy son null. */
+  semanas: (DiaActividad | null)[][];
+  /** En qué semana (columna) está el día 1 de cada mes; la primera columna lleva el mes del primer día si hay lugar. */
+  meses: { semana: number; fecha: Date }[];
+  total: number;
+  diasActivos: number;
+  /** Días seguidos con algún paso hasta hoy (o hasta ayer, si hoy todavía no hizo ninguno). */
+  rachaActual: number;
+  rachaMayor: number;
+  /** El día con más pasos. */
+  maximo: number;
+}
+
+/** Cuántos días tiene la tira: el último año, hoy incluido. */
+export const DIAS_ACTIVIDAD = 365;
+
+const sumarDias = (f: Date, n: number) => new Date(f.getFullYear(), f.getMonth(), f.getDate() + n);
+
+/**
+ * La tira de actividad del último año: los pasos completados de cada día, en la zona horaria del navegador. Las fechas
+ * que no se pueden leer, las de antes del primer día y las de después de hoy no cuentan.
+ */
+export function actividad(fechas: Iterable<string>, hoy: Date = new Date()): Actividad {
+  const ultimo = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  const primero = sumarDias(ultimo, -(DIAS_ACTIVIDAD - 1));
+  const porDia = new Map<string, number>();
+  for (const f of fechas) {
+    const ms = Date.parse(f);
+    if (!Number.isFinite(ms)) continue;
+    const fecha = new Date(ms);
+    if (fecha < primero || fecha >= sumarDias(ultimo, 1)) continue;
+    const dia = diaLocal(fecha);
+    porDia.set(dia, (porDia.get(dia) ?? 0) + 1);
+  }
+  const maximo = Math.max(0, ...porDia.values());
+  // La primera columna empieza el lunes de la semana del primer día.
+  const lunes = sumarDias(primero, -((primero.getDay() + 6) % 7));
+  const semanas: (DiaActividad | null)[][] = [];
+  const meses: { semana: number; fecha: Date }[] = [];
+  let racha = 0, rachaMayor = 0, total = 0, diasActivos = 0;
+  for (let inicio = lunes, s = 0; inicio <= ultimo; inicio = sumarDias(inicio, 7), s++) {
+    const semana: (DiaActividad | null)[] = [];
+    for (let i = 0; i < 7; i++) {
+      const fecha = sumarDias(inicio, i);
+      if (fecha < primero || fecha > ultimo) {
+        semana.push(null);
+        continue;
+      }
+      const dia = diaLocal(fecha);
+      const pasos = porDia.get(dia) ?? 0;
+      semana.push({ dia, fecha, pasos, nivel: nivel(maximo ? pasos / maximo : 0) });
+      if (fecha.getDate() === 1) meses.push({ semana: s, fecha });
+      total += pasos;
+      if (pasos) {
+        diasActivos++;
+        racha++;
+        rachaMayor = Math.max(rachaMayor, racha);
+      } else if (fecha < ultimo) racha = 0;
+    }
+    semanas.push(semana);
+  }
+  // El mes del primer día también lleva su nombre, si queda lugar antes del mes siguiente.
+  if (!meses.length || meses[0].semana >= 3) meses.unshift({ semana: 0, fecha: primero });
+  // Si hoy no hizo nada todavía, la racha que venía de ayer sigue en pie (racha no se cortó en hoy).
+  return { semanas, meses, total, diasActivos, rachaActual: racha, rachaMayor, maximo };
+}
+
+/** Las fechas de los pasos guardados en este navegador, una por paso, y cuántos pasos no tienen fecha. */
+export function fechasDeEstados(estados: Iterable<EstadoLocal>): { fechas: string[]; sinFecha: number } {
+  const fechas: string[] = [];
+  let sinFecha = 0;
+  for (const e of estados) {
+    for (const paso of e.completos) {
+      if (e.fechas[paso]) fechas.push(e.fechas[paso]);
+      else sinFecha++;
+    }
+  }
+  return { fechas, sinFecha };
 }

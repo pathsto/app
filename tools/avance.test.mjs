@@ -1,7 +1,7 @@
 // Avance de Mi avance (site/src/lib/avance.ts): estado de cada materia, materias comunes y el cuerpo de la fusión.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { avanceDeCarrera, contar, cuerpoFusion, leerEstadoLocal } from "../site/src/lib/avance.ts";
+import { actividad, avanceDeCarrera, contar, cuerpoFusion, diaLocal, DIAS_ACTIVIDAD, fechasDeEstados, leerEstadoLocal, nivel } from "../site/src/lib/avance.ts";
 
 // Dos carreras que usan la misma materia común (logica, de la base "base") y tienen una materia propia que la pide.
 const materia = (id, paso, requiere, extra = {}) => ({ id, titulo: id.toUpperCase(), paso, requiere, href: `/x/${id}/`, clasesEnPrograma: 0, clases: [], ...extra });
@@ -72,7 +72,10 @@ test("leerEstadoLocal tolera lo que no tiene forma y no devuelve estados vacíos
   assert.equal(leerEstadoLocal(null), null);
   assert.equal(leerEstadoLocal("{roto"), null);
   assert.equal(leerEstadoLocal('{"completos":[],"entregas":{},"autoev":{}}'), null);
-  assert.deepEqual(leerEstadoLocal('{"completos":["previa","previa",3]}'), { completos: ["previa"], entregas: {}, autoev: {} });
+  assert.deepEqual(leerEstadoLocal('{"completos":["previa","previa",3]}'), { completos: ["previa"], fechas: {}, entregas: {}, autoev: {} });
+  // Las fechas: solo de pasos completos y que se puedan leer.
+  const conFechas = leerEstadoLocal(JSON.stringify({ completos: ["a", "b", "c"], fechas: { a: "2026-12-01T10:00:00.000Z", b: "ayer", z: "2026-12-02T10:00:00.000Z" } }));
+  assert.deepEqual(conFechas.fechas, { a: "2026-12-01T10:00:00.000Z" });
 });
 
 test("cuerpoFusion: una vez por clase, con su versión y el ámbito como carrera, solo lo que tiene algo", () => {
@@ -81,7 +84,129 @@ test("cuerpoFusion: una vez por clase, con su versión y el ámbito como carrera
     { ambito: "base", clase: "logica/01", version: "0.2.0", antes: "otra" },
     { ambito: "una", clase: "redes/01", version: "1.0.0" },
   ];
-  const guardado = { "base logica/01": { completos: ["previa"], entregas: { previa: "hola" }, autoev: {} } };
+  const fechas = { previa: "2026-12-01T10:00:00.000Z" };
+  const guardado = { "base logica/01": { completos: ["previa"], fechas, entregas: { previa: "hola" }, autoev: {} } };
   const cuerpo = cuerpoFusion(catalogo, (a, c) => guardado[`${a} ${c}`] ?? null);
-  assert.deepEqual(cuerpo, { clases: [{ carrera: "base", clase: "logica/01", version: "0.2.0", completos: ["previa"], entregas: { previa: "hola" }, autoev: {} }] });
+  assert.deepEqual(cuerpo, { clases: [{ carrera: "base", clase: "logica/01", version: "0.2.0", completos: ["previa"], fechas, entregas: { previa: "hola" }, autoev: {} }] });
+});
+
+// --- Intensidad de los cuadrados
+
+test("nivel: nada solo con 0, completa solo con 100 %, y los cortes del 40 % y el 70 %", () => {
+  assert.equal(nivel(0), 0);
+  assert.equal(nivel(-1), 0);
+  assert.equal(nivel(NaN), 0);
+  assert.equal(nivel(0.01), 1, "el primer paso ya pinta");
+  assert.equal(nivel(0.399), 1);
+  assert.equal(nivel(0.4), 2);
+  assert.equal(nivel(0.699), 2);
+  assert.equal(nivel(0.7), 3);
+  assert.equal(nivel(0.999), 3, "el último paso que falta se nota");
+  assert.equal(nivel(1), 4);
+  assert.equal(nivel(1.5), 4);
+});
+
+test("el nivel de una materia sale de los pasos de sus clases publicadas; aprobada es siempre completa", () => {
+  // logica: 3 + 2 = 5 pasos publicados.
+  const nivelDe = (filas, id = "logica") => avanceDeCarrera(una, progreso(filas)).get(id);
+  assert.equal(nivelDe({}).nivel, 0);
+  assert.equal(nivelDe({ "base logica/01": 1 }).nivel, 1, "1 de 5 = 20 %");
+  assert.equal(nivelDe({ "base logica/01": 2 }).nivel, 2, "2 de 5 = 40 %");
+  assert.equal(nivelDe({ "base logica/01": 3, "base logica/02": 1 }).nivel, 3, "4 de 5 = 80 %");
+  const aprobada = nivelDe({ "base logica/01": 3, "base logica/02": 9 });
+  assert.equal(aprobada.nivel, 4);
+  assert.equal(aprobada.pasosHechos, 5, "los pasos de más de una versión vieja no suman");
+  assert.equal(aprobada.pasosPublicados, 5);
+  // redes: su única clase publicada terminada (1 de 3 del programa): completa lo publicado, pero no está aprobada.
+  const redes = nivelDe({ "una redes/01": 4 }, "redes");
+  assert.equal(redes.nivel, 4);
+  assert.equal(redes.estado, "en-curso");
+  // Sin clases publicadas: nada.
+  assert.equal(nivelDe({}, "final").nivel, 0);
+});
+
+// --- Actividad por día
+
+// Las fechas se arman con la hora local, así las pruebas valen en la zona horaria que tenga la máquina.
+const local = (a, m, d, h = 12) => new Date(a, m - 1, d, h).toISOString();
+const HOY = new Date(2026, 11, 15, 18, 30); // martes 15 de diciembre de 2026
+
+test("actividad: un año hasta hoy, en columnas de lunes a domingo", () => {
+  const a = actividad([], HOY);
+  const dias = a.semanas.flat().filter(Boolean);
+  assert.equal(dias.length, DIAS_ACTIVIDAD);
+  assert.equal(dias.at(-1).dia, "2026-12-15");
+  assert.equal(dias[0].dia, "2025-12-16");
+  assert.ok(a.semanas.every((s) => s.length === 7));
+  assert.equal(a.semanas[0][0], null, "el 16/12/2025 fue martes: el lunes de esa semana queda vacío");
+  assert.equal(a.semanas[0][1].dia, "2025-12-16");
+  assert.equal(a.semanas.at(-1)[1].dia, "2026-12-15");
+  assert.deepEqual(a.semanas.at(-1).slice(2), [null, null, null, null, null], "después de hoy no hay días");
+  assert.equal(a.total, 0);
+  assert.equal(a.maximo, 0);
+  assert.ok(dias.every((d) => d.nivel === 0));
+  // Los meses: el primero (diciembre de 2025) no entra, porque enero empieza en la tercera columna.
+  assert.equal(a.meses[0].fecha.getMonth(), 0);
+  assert.equal(a.meses.length, 12);
+});
+
+test("actividad: suma los pasos de cada día en la zona del navegador y no cuenta lo de fuera del año", () => {
+  const fechas = [
+    local(2026, 12, 15, 0), local(2026, 12, 15, 23), // hoy, a las 0 y a las 23 hora local: el mismo día
+    local(2026, 12, 14), local(2026, 12, 13), local(2026, 12, 13), local(2026, 12, 13), local(2026, 12, 13),
+    local(2026, 12, 10),
+    local(2025, 12, 16, 0), // el primer día de la tira, a medianoche
+    local(2025, 12, 15, 23), // el día anterior: afuera
+    local(2026, 12, 16, 9), // mañana: afuera
+    "no es una fecha",
+  ];
+  const a = actividad(fechas, HOY);
+  const porDia = new Map(a.semanas.flat().filter(Boolean).map((d) => [d.dia, d]));
+  assert.equal(porDia.get("2026-12-15").pasos, 2);
+  assert.equal(porDia.get("2026-12-13").pasos, 4);
+  assert.equal(porDia.get("2025-12-16").pasos, 1);
+  assert.equal(a.total, 9);
+  assert.equal(a.diasActivos, 5);
+  assert.equal(a.maximo, 4);
+  // Intensidad: los pasos del día sobre los del día con más pasos.
+  assert.equal(porDia.get("2026-12-13").nivel, 4);
+  assert.equal(porDia.get("2026-12-15").nivel, 2, "2 de 4 = 50 %");
+  assert.equal(porDia.get("2026-12-10").nivel, 1, "1 de 4 = 25 %");
+  assert.equal(porDia.get("2026-12-11").nivel, 0);
+  // Racha: 13, 14 y 15 seguidos.
+  assert.equal(a.rachaActual, 3);
+  assert.equal(a.rachaMayor, 3);
+});
+
+test("actividad: el día lo decide la zona horaria del navegador, no UTC", () => {
+  // 02:00 UTC del 15 es el 14 a la noche en Buenos Aires (UTC-3) y el 15 en Madrid. Node toma el cambio de TZ en el acto.
+  const antes = process.env.TZ;
+  const pasos = [new Date(Date.UTC(2026, 11, 15, 2)).toISOString()];
+  const deHoy = (a) => a.semanas.flat().filter(Boolean).find((d) => d.pasos)?.dia;
+  try {
+    process.env.TZ = "America/Argentina/Buenos_Aires";
+    assert.equal(diaLocal(new Date(pasos[0])), "2026-12-14");
+    assert.equal(deHoy(actividad(pasos, new Date(2026, 11, 15, 12))), "2026-12-14");
+    process.env.TZ = "Europe/Madrid";
+    assert.equal(deHoy(actividad(pasos, new Date(2026, 11, 15, 12))), "2026-12-15");
+  } finally {
+    if (antes === undefined) delete process.env.TZ;
+    else process.env.TZ = antes;
+  }
+});
+
+test("actividad: si hoy no hizo nada, la racha de ayer sigue; un día sin nada antes la corta", () => {
+  const a = actividad([local(2026, 12, 14), local(2026, 12, 13), local(2026, 12, 11), local(2026, 12, 10), local(2026, 12, 9)], HOY);
+  assert.equal(a.rachaActual, 2);
+  assert.equal(a.rachaMayor, 3);
+  const b = actividad([local(2026, 12, 13)], HOY);
+  assert.equal(b.rachaActual, 0, "ayer no hizo nada");
+});
+
+test("fechasDeEstados: una fecha por paso completo con fecha, y cuenta los que no tienen", () => {
+  const r = fechasDeEstados([
+    { completos: ["a", "b"], fechas: { a: "2026-12-01T10:00:00.000Z" }, entregas: {}, autoev: {} },
+    { completos: ["c"], fechas: { c: "2026-12-02T10:00:00.000Z" }, entregas: {}, autoev: {} },
+  ]);
+  assert.deepEqual(r, { fechas: ["2026-12-01T10:00:00.000Z", "2026-12-02T10:00:00.000Z"], sinFecha: 1 });
 });

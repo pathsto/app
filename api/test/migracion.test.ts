@@ -38,7 +38,7 @@ test("002: el progreso de antes queda en ciberseguridad, sin perder filas, y rep
       (await c.query(`select (select count(*) from pasos)::int as pasos, (select count(*) from entregas)::int as entregas, (select count(*) from autoevaluaciones)::int as autoev`)).rows[0];
     const antes = await contar();
 
-    assert.deepEqual(await migrar(url, () => {}), ["002_carrera.sql", "003_materias_comunes.sql", "004_limites_login.sql"]);
+    assert.deepEqual(await migrar(url, () => {}), ["002_carrera.sql", "003_materias_comunes.sql", "004_limites_login.sql", "005_fecha_de_paso.sql"]);
     assert.deepEqual(await contar(), antes, "no se pierde ninguna fila");
     for (const tabla of ["pasos", "entregas", "autoevaluaciones"]) {
       const { rows } = await c.query(`select distinct carrera from ${tabla}`);
@@ -86,7 +86,7 @@ test("003: el avance en las materias que pasaron a ser comunes queda en base, si
       (await c.query(`select carrera, clase, count(*)::int as n from ${tabla} group by carrera, clase order by carrera, clase`)).rows;
     const antes = await contar();
 
-    assert.deepEqual(await migrar(url, () => {}), ["003_materias_comunes.sql", "004_limites_login.sql"]);
+    assert.deepEqual(await migrar(url, () => {}), ["003_materias_comunes.sql", "004_limites_login.sql", "005_fecha_de_paso.sql"]);
     assert.deepEqual(await contar(), antes, "no se pierde ninguna fila");
     assert.deepEqual(await porCarrera("pasos"), [
       { carrera: "base", clase: "logica/01", n: 2 },

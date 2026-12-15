@@ -4,13 +4,11 @@
   },
   "portada": {
     "titulo": "GUFA · Guía Universal de Formación Abierta",
-    "marca": "GUFA",
     "nombre": "Guía Universal de Formación Abierta",
     "bajada": "Carreras completas y gratuitas, con todo el material en repos públicos. Estudiás a tu ritmo y avanzás cuando demostrás lo que sabés.",
     "empezar": "Empezar la primera clase",
     "verCarrera": "Ver la carrera",
     "elegir": "Elegir una carrera",
-    "otroIdioma": "Leer en castellano",
     "mapa": {
       "titulo": "El plan de {carrera}",
       "explica": "Cada cuadrado es una materia, en columnas por paso.",

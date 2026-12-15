@@ -1,7 +1,7 @@
 // En el navegador: leer el avance que quedó guardado sin cuenta y sumarlo a la cuenta al entrar.
 // Lo usan la página de entrar (después de canjear el link) y Mi avance (por si entró antes de que esto existiera).
 import { api, claveLocal } from "./api";
-import { cuerpoFusion, leerEstadoLocal, type EstadoLocal } from "./avance";
+import { cuerpoFusion, fechasDeEstados, leerEstadoLocal, type EstadoLocal } from "./avance";
 
 export type Catalogo = { ambito: string; clase: string; version: string; antes?: string }[];
 
@@ -24,6 +24,19 @@ export function pasosLocales(catalogo: Catalogo): Map<string, number> {
   return n;
 }
 
+/** Las fechas de los pasos completados en este navegador (una por paso) y cuántos pasos no tienen fecha. */
+export function fechasLocales(catalogo: Catalogo): { fechas: string[]; sinFecha: number } {
+  const vistas = new Set<string>();
+  const estados: EstadoLocal[] = [];
+  for (const { ambito, clase, antes } of catalogo) {
+    if (vistas.has(`${ambito} ${clase}`)) continue;
+    vistas.add(`${ambito} ${clase}`);
+    const e = estadoLocal(ambito, clase, antes);
+    if (e) estados.push(e);
+  }
+  return fechasDeEstados(estados);
+}
+
 const ULTIMA = "gufa-fusion";
 
 /**
@@ -43,11 +56,11 @@ export async function fusionarConCuenta(catalogo: Catalogo, email: string): Prom
   } catch {
     // Sin sessionStorage se manda igual.
   }
-  const r = await api<{ agregados: { pasos: number; entregas: number; autoevaluaciones: number } }>("/progreso/fusionar", { body: cuerpo });
+  const r = await api<{ agregados: { pasos: number; fechas?: number; entregas: number; autoevaluaciones: number } }>("/progreso/fusionar", { body: cuerpo });
   try {
     sessionStorage.setItem(ULTIMA, firma);
   } catch {
     // Nada que hacer.
   }
-  return r.agregados.pasos + r.agregados.entregas + r.agregados.autoevaluaciones;
+  return r.agregados.pasos + (r.agregados.fechas ?? 0) + r.agregados.entregas + r.agregados.autoevaluaciones;
 }

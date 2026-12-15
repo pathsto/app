@@ -3,7 +3,7 @@ title: Cómo funciona GUFA
 description: Qué es GUFA, cómo está armada y cómo se estudia.
 ---
 
-GUFA (Global University For All) es una universidad abierta que se arma de a una carrera por vez. La primera es **Ciberseguridad para un mundo de agentes**.
+GUFA (Guía Universal de Formación Abierta) es una propuesta de formación abierta que se arma de a una carrera por vez. La primera es **Ciberseguridad para un mundo de agentes**.
 
 ## Cómo se estudia
 

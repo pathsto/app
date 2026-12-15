@@ -4,13 +4,11 @@
   },
   "portada": {
     "titulo": "GUFA · Universal Open Learning Guide",
-    "marca": "GUFA",
     "nombre": "Universal Open Learning Guide",
     "bajada": "Complete, free programs, with all the material in public repos. You study at your own pace and move on when you show what you know.",
     "empezar": "Start the first class",
     "verCarrera": "See the program",
     "elegir": "Choose a program",
-    "otroIdioma": "Read in English",
     "mapa": {
       "titulo": "The plan of {carrera}",
       "explica": "Each square is a course, in columns by step.",

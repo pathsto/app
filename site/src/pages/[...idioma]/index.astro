@@ -4,7 +4,7 @@
 // muestra el detalle (qué se puede cursar, qué tiene programa, cómo se arma el plan); con varias, una tarjeta corta por carrera.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import MapaPlan from "../../components/MapaPlan.astro";
-import { idiomas, parametroIdioma, urlEn, prefijo, carreras, materias, clasesParaCursar, enOrden, md, type Carrera } from "../../lib/contenido";
+import { idiomas, parametroIdioma, urlEn, carreras, materias, clasesParaCursar, enOrden, md, type Carrera } from "../../lib/contenido";
 import { esFinal } from "../../lib/grafo";
 import { traductor } from "../../lib/textos";
 import { agruparPorVertical } from "../../../../tools/verticales.mjs";
@@ -63,7 +63,6 @@ const secundario = primera?.clases[0] ? { href: ir(primera.carrera), texto: t("p
 const MAPAS = 3;
 const enMapa = todas.slice(0, MAPAS);
 
-const otrosIdiomas = idiomas().filter((i) => i !== idioma);
 const estado = (r: Resumen) =>
   r.clases.length
     ? t("portada.carreras.estado", { material: t("portada.carreras.conMaterial", { n: r.conMaterial }), clases: t("portada.carreras.clasesN", { n: r.clases.length }) })
@@ -77,26 +76,12 @@ const repos = todas.filter((r) => r.carrera.repo);
   <div class="gufa-portada not-content">
     <section class="gufa-hero" aria-labelledby="gufa-titulo">
       <div class="gufa-hero-texto">
-        <h1 id="gufa-titulo">
-          <span class="gufa-marca">{t("portada.marca")}</span>
-          <span class="gufa-nombre">{t("portada.nombre")}</span>
-        </h1>
+        <h1 id="gufa-titulo">{t("portada.nombre")}</h1>
         <p class="gufa-bajada">{t("portada.bajada")}</p>
         <div class="gufa-acciones">
           <a class="gufa-accion principal" href={principal.href}>{principal.texto}</a>
           {secundario && <a class="gufa-accion" href={secundario.href}>{secundario.texto}</a>}
         </div>
-        {
-          otrosIdiomas.length > 0 && (
-            <p class="gufa-otro-idioma">
-              {otrosIdiomas.map((i) => (
-                <a href={`${prefijo(i)}/`} lang={i} hreflang={i}>
-                  {traductor(i)("portada.otroIdioma")}
-                </a>
-              ))}
-            </p>
-          )
-        }
       </div>
 
       {
@@ -353,7 +338,7 @@ const repos = todas.filter((r) => r.carrera.repo);
     padding: 0;
   }
 
-  /* Arriba: el nombre como titular y, al lado, el plan de cada carrera. */
+  /* Arriba: qué es GUFA como titular y, al lado, el plan de cada carrera. */
   .gufa-hero {
     display: grid;
     gap: 2.5rem;
@@ -366,26 +351,16 @@ const repos = todas.filter((r) => r.carrera.repo);
       gap: 4rem;
     }
   }
+  /* El encabezado del sitio ya dice GUFA: el titular dice qué es, en grande, sin repetir la marca. */
   .gufa-hero h1 {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
     margin: 0;
+    max-width: 14ch;
     color: var(--sl-color-white);
-  }
-  .gufa-marca {
-    font-size: clamp(4.5rem, 14vw, 9.5rem);
-    font-weight: 800;
-    line-height: 0.85;
-    letter-spacing: -0.055em;
-    margin-inline-start: -0.06em;
-  }
-  .gufa-nombre {
-    font-size: clamp(1.5rem, 3.2vw, 2.4rem);
-    font-weight: 600;
-    line-height: 1.15;
-    letter-spacing: -0.015em;
-    max-width: 18ch;
+    font-size: clamp(2.5rem, 6vw, 4.75rem);
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
   }
   .gufa-bajada {
     margin-top: 1.5rem !important;
@@ -420,16 +395,6 @@ const repos = todas.filter((r) => r.carrera.repo);
     background: var(--sl-color-accent-high);
     border-color: var(--sl-color-accent-high);
   }
-  .gufa-otro-idioma {
-    margin-top: 1.25rem !important;
-    font-size: var(--sl-text-sm);
-  }
-  .gufa-otro-idioma a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-  }
-
   .gufa-hero-mapa {
     margin: 0;
     display: grid;

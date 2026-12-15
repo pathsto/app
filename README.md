@@ -1,6 +1,6 @@
-# GUFA · Global University For All
+# GUFA · Guía Universal de Formación Abierta
 
-Universidad abierta que se arma de a una carrera por vez. La primera es **Ciberseguridad para un mundo de agentes**, y su primera materia, **Introducción a la seguridad y modelado de amenazas**.
+Formación abierta que se arma de a una carrera por vez. La primera es **Ciberseguridad para un mundo de agentes**, y su primera materia, **Introducción a la seguridad y modelado de amenazas**.
 
 Este repo es la app: el sitio, la API, los esquemas JSON y el validador. Todo el material (el plan, las materias, las clases y los laboratorios) está en el repo de la carrera, [gufa_ciberseguridad](https://github.com/msenatori/gufa_ciberseguridad).
 

@@ -64,7 +64,7 @@ Sumar una base es igual: su repo con `base.json` y `materias/`, que pase `npm ru
 
 ### Evaluarte
 
-Una materia puede declarar en `materia.json` una carpeta de evaluación con un examinador para pegar en el chat del asistente de quien estudia, una lista de casillas y un banco de verdadero o falso. El sitio los muestra en la página de la materia, en «Evaluarte», y el verdadero o falso tiene su página, que sortea, corrige y explica en el navegador. Son para validarse: no cuentan para aprobar. El formato y las reglas: [docs/evaluacion.md](docs/evaluacion.md).
+Una materia puede declarar en `materia.json` una carpeta de evaluación con casos nuevos y su variante, una lista de casillas con sus criterios esenciales, un banco de verdadero o falso y un examinador opcional para pegar en el chat del asistente de quien estudia. El sitio los muestra en la página de la materia, en «Evaluarte»: los casos con «Para comparar» oculto hasta responder, y la lista que se guarda por intento con la frase que prueba cada casilla. El verdadero o falso tiene su página, que sortea, corrige y explica en el navegador. Con verdadero o falso o casos, Mi avance da la materia por «aprobada para vos» con la regla de la guía (DESAFIOS.md, sección 10): no es la aprobación de la carrera. El formato y las reglas: [docs/evaluacion.md](docs/evaluacion.md).
 
 ### Direcciones
 
@@ -84,7 +84,7 @@ El material de cada carrera está en castellano y en inglés en su mismo repo: c
 
 ### Dónde queda el avance
 
-No hay perfil. Sin entrar, el sitio guarda en el navegador qué pasos de cada clase completó la persona, sus respuestas y sus entregas (`gufa:<carrera o base>:<clase>` en localStorage). Con su mail, lo guarda la API en la base. Al entrar, lo que el navegador tenga y la cuenta no se suma a la cuenta (`POST /api/progreso/fusionar`): no pisa nada de lo que la cuenta ya tiene, así que se puede repetir sin duplicar. Mi avance muestra el de la cuenta o, sin sesión, el del navegador, y lo dice. Una materia está aprobada cuando terminó todas las clases de su programa.
+No hay perfil. Sin entrar, el sitio guarda en el navegador qué pasos de cada clase completó la persona, sus respuestas y sus entregas (`gufa:<carrera o base>:<clase>` en localStorage). Con su mail, lo guarda la API en la base. Al entrar, lo que el navegador tenga y la cuenta no se suma a la cuenta (`POST /api/progreso/fusionar`): no pisa nada de lo que la cuenta ya tiene, así que se puede repetir sin duplicar. Mi avance muestra el de la cuenta o, sin sesión, el del navegador, y lo dice. Una materia sin evaluación está aprobada cuando terminó todas las clases de su programa; una con evaluación, cuando cumple su regla ([docs/evaluacion.md](docs/evaluacion.md)), y Mi avance la muestra como «aprobada para vos».
 
 Mi avance se lee como un gráfico de contribuciones: los cuadrados se pintan más fuerte cuanto más avanzás, en cinco niveles de un mismo tono (`nivel()` en `site/src/lib/avance.ts`): nada (0 %), poco (más de 0 y menos del 40 %), la mitad (desde el 40 %), casi (desde el 70 %) y completa (100 %). En una materia, el porcentaje es de pasos completos sobre los pasos de sus clases publicadas (aprobada es siempre completa); en la tira de actividad, los pasos de ese día sobre los del día con más pasos del año. Las materias que se pueden cursar llevan borde lleno, y las que tienen correlativas pendientes, candado y borde punteado: no son un tono de la escala. Para la tira, cada paso guarda cuándo se completó: en el navegador (`fechas` en `gufa:<carrera o base>:<clase>`) y en la base (`pasos.completado`). La fusión al entrar lleva esas fechas. Los pasos completados en el navegador antes de que se guardara la fecha suben sin fecha (`completado` en null, migración `005_fecha_de_paso.sql`): cuentan para el avance de la materia y no aparecen en la tira, que dice cuántos son. El navegador agrupa los pasos por día en su zona horaria.
 
@@ -163,7 +163,9 @@ Todo bajo `/api`, en el mismo origen que el sitio (en momo lo hace Caddy, en pro
 | `GET /yo` | Mail y fecha de alta. |
 | `GET /progreso[?carrera=[&clase=]]` | Resumen por clase (de todas las carreras y bases, o de una), o pasos, entregas y autoevaluaciones de una clase. |
 | `POST /pasos` `{carrera, clase, paso, version, completado?}` | Marca un paso completo. Sin `completado`, ahora; con una fecha (o `null` si no se sabe), un paso hecho antes en el navegador. Si el paso ya estaba, conserva la primera fecha. |
-| `POST /progreso/fusionar` `{clases: [{carrera, clase, version, completos, fechas, entregas, autoev}]}` | Suma a la cuenta el avance del navegador sin pisar nada; solo completa la fecha de un paso que la cuenta tenía sin fecha. |
+| `POST /progreso/fusionar` `{clases: [{carrera, clase, version, completos, fechas, entregas, autoev}], intentos?}` | Suma a la cuenta el avance del navegador sin pisar nada; solo completa la fecha de un paso que la cuenta tenía sin fecha. También el verdadero o falso aprobado (`<materia>/evaluacion`) y los intentos de la lista. |
+| `POST /intentos` `{carrera, materia, version, id, caso, fecha, casillas, confianza}` | Guarda un intento de la lista de una materia. El `id` lo pone el navegador: repetirlo no lo duplica. |
+| `GET /evaluaciones` | En qué materias aprobó el verdadero o falso y todos los intentos de la lista, para Mi avance. |
 | `GET /progreso/actividad` | Cuándo se completó cada paso de los últimos 400 días (`fechas`) y cuántos pasos no tienen fecha (`sinFecha`), para la tira de Mi avance. |
 | `POST /entregas` `{carrera, clase, paso, version, contenido}` | Guarda un texto (hasta 50.000 caracteres). |
 | `POST /autoevaluaciones` `{carrera, clase, pregunta, version, respuesta, correcta}` | Guarda una respuesta. |

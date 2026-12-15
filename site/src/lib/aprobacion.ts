@@ -90,6 +90,22 @@ export function faltaParaAprobar(r: ReglaEvaluacion, d: DatosEvaluacion): Falta[
   return falta;
 }
 
+/**
+ * Cuánto de la regla cumple, de 0 a 1, para pintar el cuadrado de Mi avance: cada cosa que pide vale lo mismo, y los casos
+ * valen la mitad con un intento suficiente de un caso o variante. Las pruebas de los desafíos, que el sitio no registra,
+ * cuentan como no hechas.
+ */
+export function fraccionEvaluacion(r: ReglaEvaluacion, d: DatosEvaluacion): number {
+  const partes: number[] = [];
+  if (r.verdaderoFalso) partes.push(d.verdaderoFalso ? 1 : 0);
+  if (r.pares.length) {
+    const ids = new Set(r.pares.flatMap((p) => [p.caso, p.variante]));
+    partes.push(parLogrado(r, d.intentos) ? 1 : d.intentos.some((i) => ids.has(i.caso) && intentoSuficiente(r, i)) ? 0.5 : 0);
+  }
+  if (r.desafios > 0) partes.push(0);
+  return partes.length ? partes.reduce((a, b) => a + b, 0) / partes.length : 0;
+}
+
 /** Si hizo algo de la evaluación: para mostrar la materia en curso aunque no haya hecho pasos de las clases. */
 export const empezoEvaluacion = (d: DatosEvaluacion | undefined) => !!d && (d.verdaderoFalso || d.intentos.length > 0);
 

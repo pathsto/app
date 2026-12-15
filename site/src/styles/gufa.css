@@ -262,7 +262,7 @@
 .gufa-cotejo li.gufa-casilla input { flex: none; width: 1.25rem; height: 1.25rem; margin-top: .2rem; accent-color: var(--sl-color-text-accent); }
 .gufa-cotejo li.gufa-casilla input:checked + span { color: var(--sl-color-gray-2); }
 /* La frase propia que prueba cada casilla, debajo de ella. */
-.gufa-cotejo .gufa-frase { display: block; margin: 0 0 .6rem 1.85rem; }
+.gufa-cotejo li.gufa-casilla label.gufa-frase { display: block; margin: 0 0 .6rem 1.85rem; padding: 0; cursor: auto; }
 .gufa-cotejo .gufa-frase-rotulo { display: block; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
 .gufa-cotejo .gufa-frase textarea { width: 100%; min-height: 2.75rem; resize: vertical; }
 .gufa-cotejo li.gufa-casilla.sin-frase .gufa-frase textarea { border-color: var(--sl-color-orange-high, var(--sl-color-text-accent)); }

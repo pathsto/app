@@ -15,7 +15,7 @@ Es una prueba de concepto: lo mínimo para estudiar una clase con progreso guard
 | Idiomas: huellas de las traducciones y qué falta traducir | `tools/idiomas.mjs`, `tools/traducir.mjs` | Node |
 | Carrera ficticia mínima y su base de materias comunes, para los tests y para probar el sitio | `tools/ejemplo/`, `tools/ejemplo-base/` | JSON + Markdown |
 | Sitio estático que muestra la clase paso a paso | `site/` | Astro Starlight |
-| API: login por link al mail, progreso, entregas, exportar y borrar cuenta | `api/` | Hono en TypeScript, Postgres |
+| API: login por link al mail, progreso, entregas, sumar a la cuenta el avance del navegador, exportar y borrar cuenta | `api/` | Hono en TypeScript, Postgres |
 | Despliegue en momo | `docker-compose.yml`, `Dockerfile`, `deploy/Caddyfile` | Postgres 16, Caddy, Mailpit |
 
 ## De dónde sale el contenido
@@ -74,12 +74,17 @@ Una materia puede declarar en `materia.json` una carpeta de evaluación con un e
 | Inicio de una carrera (sale de su `INICIO.md` y su `carrera.json`) | `/<carrera>/` |
 | Mapa de correlatividades | `/<carrera>/correlatividades/` |
 | Materia, clase, desafío y verdadero o falso | `/<carrera>/materias/<materia>/`, `…/<NN>/`, `…/desafios/<NN>/`, `…/evaluacion/` |
+| Mi avance: el mapa de cada carrera con el estado de cada materia (aprobada, en curso, para cursar ya, bloqueada) | `/mi-avance/` |
 
 Las direcciones de antes (`/materias/…`, `/correlatividades/`) redirigen a la primera carrera que tiene esa materia. Una materia común tiene sus páginas dentro de cada carrera que la usa (`/ciberseguridad/materias/logica/`), las mismas que tenía cuando era de una sola carrera.
 
 Los textos de GUFA que no son de ninguna carrera (la portada, los títulos del inicio de cada carrera, la barra lateral) están en `site/src/textos/es.json` y `en.json`; sumar un idioma a la interfaz es sumar su archivo.
 
 El material de cada carrera está en castellano y en inglés en su mismo repo: cada traducción va al lado de su original (`lectura.en.md`, `clase.en.json`) y anota de qué versión del original sale. El sitio pone el inglés en `/en/` (por ejemplo `/en/ciberseguridad/`) y, si algo no está traducido, muestra el original con un aviso. El formato, cómo sumar un idioma y qué controla el validador: [docs/idiomas.md](docs/idiomas.md).
+
+### Dónde queda el avance
+
+No hay perfil. Sin entrar, el sitio guarda en el navegador qué pasos de cada clase completó la persona, sus respuestas y sus entregas (`gufa:<carrera o base>:<clase>` en localStorage). Con su mail, lo guarda la API en la base. Al entrar, lo que el navegador tenga y la cuenta no se suma a la cuenta (`POST /api/progreso/fusionar`): no pisa nada de lo que la cuenta ya tiene, así que se puede repetir sin duplicar. Mi avance muestra el de la cuenta o, sin sesión, el del navegador, y lo dice. Una materia está aprobada cuando terminó todas las clases de su programa.
 
 Una materia del plan sin carpeta en `materias/` aparece como planificada. Una con carpeta puede no tener todavía ninguna clase: el sitio muestra su plan.
 

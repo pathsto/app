@@ -32,6 +32,7 @@ const aca = Astro.url.pathname === href || Astro.url.pathname === href.slice(0, 
     width: 100%;
   }
   .gufa-mi-avance {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
@@ -46,6 +47,33 @@ const aca = Astro.url.pathname === href || Astro.url.pathname === href.slice(0, 
   .gufa-mi-avance svg {
     color: var(--sl-color-text-accent);
     flex: none;
+  }
+  /* En celu chico el título GUFA no tiene que recortarse: el enlace queda solo con su texto. */
+  @media (max-width: 25rem) {
+    .gufa-mi-avance svg {
+      display: none;
+    }
+    .gufa-encabezado {
+      gap: 0.25rem;
+    }
+  }
+  /* Más angosto todavía (320 px): solo el ícono, con el texto para lectores de pantalla. */
+  @media (max-width: 21rem) {
+    .gufa-mi-avance {
+      min-width: 2.75rem;
+      justify-content: center;
+    }
+    .gufa-mi-avance svg {
+      display: block;
+    }
+    .gufa-mi-avance span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
   .gufa-mi-avance:hover span,
   .gufa-mi-avance[aria-current="page"] span {

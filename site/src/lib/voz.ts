@@ -105,11 +105,15 @@ const Resaltado = (globalThis as unknown as { Highlight?: new (...r: Range[]) =>
 export interface Voz {
   /** Corta la lectura si está leyendo dentro de este elemento (al cerrar o completar un paso). */
   detenerSi(dentro: Element): void;
+  /** Si el navegador tiene alguna voz en castellano: si no, el botón Escuchar no se muestra. */
+  hay(): boolean;
+  /** Avisa cada vez que cambian las voces (el navegador las carga tarde). */
+  alCambiar(fn: () => void): void;
 }
 
 /** Prepara los controles de voz de cada .gufa-lectura dentro de raiz. */
 export function iniciarVoz(raiz: HTMLElement): Voz {
-  const nada: Voz = { detenerSi() {} };
+  const nada: Voz = { detenerSi() {}, hay: () => false, alCambiar() {} };
   if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return nada;
   const synth = window.speechSynthesis;
   const lecturas = [...raiz.querySelectorAll<HTMLElement>(".gufa-lectura")];
@@ -123,6 +127,7 @@ export function iniciarVoz(raiz: HTMLElement): Voz {
   let actual = 0;
   let estado: "parado" | "leyendo" | "pausa" = "parado";
   let turno = 0; // invalida los eventos de un enunciado que ya se canceló
+  const avisos: (() => void)[] = [];
 
   const voz = () => voces.find((v) => v.voiceURI === localStorage.getItem("gufa:voz:voz")) ?? voces[0];
 
@@ -222,6 +227,7 @@ export function iniciarVoz(raiz: HTMLElement): Voz {
       sel.replaceChildren(...voces.map((v) => new Option(`${v.name} (${v.lang})`, v.voiceURI, false, v === voz())));
       sel.closest<HTMLElement>("label")!.hidden = voces.length < 2;
     }
+    avisos.forEach((fn) => fn());
   }
 
   for (const l of lecturas) {
@@ -259,6 +265,10 @@ export function iniciarVoz(raiz: HTMLElement): Voz {
   return {
     detenerSi(dentro: Element) {
       if (activa && dentro.contains(activa)) detener();
+    },
+    hay: () => voces.length > 0,
+    alCambiar(fn) {
+      avisos.push(fn);
     },
   };
 }

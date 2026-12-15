@@ -1,14 +1,17 @@
 ---
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { carreras, materias, clase as leerClase, numero, url, type Carrera } from "../../lib/contenido";
-import { calcularGrafo, type Nodo } from "../../lib/grafo";
+import { idiomas, parametroIdioma, urlEn, carreras, materias, clase as leerClase, numero, type Carrera } from "../../../lib/contenido";
+import { calcularGrafo, type Nodo } from "../../../lib/grafo";
+import { traductor } from "../../../lib/textos";
 
 export function getStaticPaths() {
-  return carreras().map((c) => ({ params: { carrera: c.id }, props: { carrera: c } }));
+  return idiomas().flatMap((idioma) => carreras(idioma).map((c) => ({ params: { idioma: parametroIdioma(idioma), carrera: c.id }, props: { carrera: c, idioma } })));
 }
-const { carrera } = Astro.props as { carrera: Carrera };
-const conMaterial = materias(carrera);
-const grafo = calcularGrafo(carrera, new Set(conMaterial.map((m) => m.id)));
+const { carrera, idioma } = Astro.props as { carrera: Carrera; idioma: string };
+const t = traductor(idioma);
+const ir = urlEn(idioma);
+const conMaterial = materias(carrera, idioma);
+const grafo = calcularGrafo(carrera, new Set(conMaterial.map((m) => m.id)), t("grafo.sinBloque"));
 const porId = new Map(grafo.nodos.map((n) => [n.id, n]));
 const pasos = grafo.filas.map((f) => f.paso);
 
@@ -23,12 +26,12 @@ const avance = Object.fromEntries(
   ]),
 );
 
-const href = (n: Nodo) => (n.conContenido ? url(carrera, "materias", n.id) : `#materia-${n.id}`);
+const href = (n: Nodo) => (n.conContenido ? ir(carrera, "materias", n.id) : `#materia-${n.id}`);
 const titulo = (id: string) => porId.get(id)!.titulo;
 const etiqueta = (n: Nodo) =>
   n.final
-    ? `${n.titulo}. Requiere todas las materias anteriores.`
-    : `${n.titulo}. Paso ${n.paso}. ${n.conContenido ? "Tiene programa: abrir." : "Planificada, sin contenido todavía."}`;
+    ? t("correl.etiquetaFinal", { t: n.titulo })
+    : t("correl.etiqueta", { t: n.titulo, n: n.paso, estado: t(n.conContenido ? "correl.tienePrograma" : "correl.planificadaSin") });
 // Habilita: lo que se abre al aprobarla; si no abre otra, el proyecto final.
 const habilita = (n: Nodo) => (n.habilita.length ? n.habilita : grafo.final && !n.final ? [grafo.final.id] : []);
 
@@ -41,32 +44,27 @@ const primerRenglon = (n: Nodo) => {
 
 <StarlightPage
   frontmatter={{
-    title: "Correlatividades",
-    description: `Qué materias necesita cada materia de ${carrera.titulo} y cuáles habilita.`,
+    title: t("correl.titulo"),
+    description: t("correl.descripcion", { carrera: carrera.titulo }),
     tableOfContents: false,
   }}
 >
   <div class="gufa-correl" data-carrera={carrera.id} data-avance={JSON.stringify(avance)}>
-    <p class="gufa-lead">
-      Qué materia necesitás aprobar antes de cada una y qué se abre después, paso por paso. Un paso es el orden sugerido, no un período.
-    </p>
+    <p class="gufa-lead">{t("correl.lead")}</p>
     <p id="correl-avance" class="gufa-aviso" role="status" hidden></p>
 
     <section class="gufa-grafo-zona" aria-labelledby="titulo-mapa">
-      <h2 id="titulo-mapa">Mapa</h2>
-      <p class="sr-only">
-        El mapa muestra las {grafo.nodos.length} materias como enlaces. La misma información, con lo que necesita y lo que habilita cada una, está en la lista
-        Materia por materia.
-      </p>
+      <h2 id="titulo-mapa">{t("correl.mapa")}</h2>
+      <p class="sr-only">{t("correl.srMapa", { n: grafo.nodos.length })}</p>
       <p>
-        Cada fila es un paso del plan y cada columna, un bloque. Pasá el mouse o el foco por una materia para resaltar lo que necesita y lo que habilita.{" "}
-        <a class="gufa-saltar" href="#lista">Saltar a la lista</a>
+        {t("correl.ayuda")}{" "}
+        <a class="gufa-saltar" href="#lista">{t("correl.saltar")}</a>
       </p>
-      <ul class="gufa-leyenda" aria-label="Referencias del mapa">
-        <li><svg width="28" height="16" aria-hidden="true"><rect class="ley-con" x="1" y="1" width="26" height="14" rx="3"></rect></svg> Tiene programa: el enlace lo abre</li>
-        <li><svg width="28" height="16" aria-hidden="true"><rect class="ley-sin" x="1" y="1" width="26" height="14" rx="3"></rect></svg> Planificada, todavía sin contenido</li>
-        <li><svg width="34" height="16" aria-hidden="true"><path class="flecha" d="M2 8 H26" marker-end="url(#punta)"></path></svg> Hay que aprobarla antes</li>
-        <li><svg width="34" height="16" aria-hidden="true"><path class="junta" d="M2 8 H32"></path></svg> Se cursan juntas</li>
+      <ul class="gufa-leyenda" aria-label={t("correl.referencias")}>
+        <li><svg width="28" height="16" aria-hidden="true"><rect class="ley-con" x="1" y="1" width="26" height="14" rx="3"></rect></svg> {t("correl.leyCon")}</li>
+        <li><svg width="28" height="16" aria-hidden="true"><rect class="ley-sin" x="1" y="1" width="26" height="14" rx="3"></rect></svg> {t("correl.leySin")}</li>
+        <li><svg width="34" height="16" aria-hidden="true"><path class="flecha" d="M2 8 H26" marker-end="url(#punta)"></path></svg> {t("correl.leyFlecha")}</li>
+        <li><svg width="34" height="16" aria-hidden="true"><path class="junta" d="M2 8 H32"></path></svg> {t("correl.leyJunta")}</li>
       </ul>
 
       <svg
@@ -104,7 +102,7 @@ const primerRenglon = (n: Nodo) => {
           {
             grafo.filas.map((f) => (
               <text class="paso-nombre" x="8" y={f.y + 56}>
-                Paso {f.paso}
+                {t("correl.paso", { n: f.paso })}
               </text>
             ))
           }
@@ -131,7 +129,7 @@ const primerRenglon = (n: Nodo) => {
               </text>
               {(n.conContenido || n.final) && (
                 <text class="estado" x={n.x + n.ancho / 2} y={n.y + n.alto - 12} text-anchor="middle">
-                  {n.final ? "Requiere todas las materias anteriores" : "Ver programa"}
+                  {t(n.final ? "correl.requiereTodas" : "correl.verPrograma")}
                 </text>
               )}
             </a>
@@ -140,14 +138,14 @@ const primerRenglon = (n: Nodo) => {
       </svg>
     </section>
 
-    <h2 id="lista">Materia por materia</h2>
+    <h2 id="lista">{t("correl.lista")}</h2>
     <nav aria-labelledby="ir-paso" class="gufa-ir-paso">
-      <p id="ir-paso" class="gufa-nota">Ir al paso</p>
+      <p id="ir-paso" class="gufa-nota">{t("correl.irPaso")}</p>
       <ul>
         {
           pasos.map((p) => (
             <li>
-              <a href={`#paso-${p}`} aria-label={`Paso ${p}`}>
+              <a href={`#paso-${p}`} aria-label={t("correl.paso", { n: p })}>
                 {p}
               </a>
             </li>
@@ -158,28 +156,28 @@ const primerRenglon = (n: Nodo) => {
     {
       pasos.map((p) => (
         <section class="gufa-correl-paso" aria-labelledby={`paso-${p}`}>
-          <h3 id={`paso-${p}`}>Paso {p}</h3>
+          <h3 id={`paso-${p}`}>{t("correl.paso", { n: p })}</h3>
           <ul class="gufa-correl-lista">
             {grafo.nodos
               .filter((n) => n.paso === p)
               .map((n) => (
                 <li id={`materia-${n.id}`} class:list={["gufa-correl-materia", n.conContenido ? "con" : "sin"]} data-id={n.id}>
                   <p class="nombre">
-                    {n.conContenido ? <a href={url(carrera, "materias", n.id)}>{n.titulo}</a> : <span>{n.titulo}</span>}
-                    {!n.conContenido && <span class="gufa-etiqueta">planificada</span>}
+                    {n.conContenido ? <a href={ir(carrera, "materias", n.id)}>{n.titulo}</a> : <span>{n.titulo}</span>}
+                    {!n.conContenido && <span class="gufa-etiqueta">{t("etiqueta.planificada")}</span>}
                     <span class="gufa-etiqueta estado-avance" hidden />
                   </p>
                   <p class="gufa-nota">{n.bloque}</p>
                   {n.final ? (
                     <p class="rel">
-                      <strong>Necesita:</strong> todas las materias anteriores.
+                      <strong>{t("correl.necesita")}</strong> {t("correl.todasAnteriores")}
                     </p>
                   ) : (
                     <>
                       <p class="rel">
-                        <strong>Necesita:</strong>{" "}
+                        <strong>{t("correl.necesita")}</strong>{" "}
                         {n.requiere.length === 0
-                          ? "ninguna, se puede empezar ya."
+                          ? t("correl.ninguna")
                           : n.requiere.map((id, i) => (
                               <>
                                 {i > 0 && ", "}
@@ -188,7 +186,7 @@ const primerRenglon = (n: Nodo) => {
                             ))}
                       </p>
                       <p class="rel">
-                        <strong>Habilita:</strong>{" "}
+                        <strong>{t("correl.habilita")}</strong>{" "}
                         {habilita(n).map((id, i) => (
                           <>
                             {i > 0 && ", "}
@@ -198,7 +196,7 @@ const primerRenglon = (n: Nodo) => {
                       </p>
                       {n.juntoCon && (
                         <p class="rel">
-                          <strong>Se cursa junto con:</strong> <a href={href(porId.get(n.juntoCon)!)}>{titulo(n.juntoCon)}</a>
+                          <strong>{t("correl.junto")}</strong> <a href={href(porId.get(n.juntoCon)!)}>{titulo(n.juntoCon)}</a>
                         </p>
                       )}
                     </>
@@ -472,7 +470,9 @@ const primerRenglon = (n: Nodo) => {
 </style>
 
 <script>
-  import { api, claveLocal, yo } from "../../lib/api";
+  import { api, claveLocal, yo } from "../../../lib/api";
+  import { tPagina, prefijoPagina } from "../../../lib/textos";
+  const t = tPagina();
 
   const raiz = document.querySelector<HTMLElement>(".gufa-correl")!;
   const svg = raiz.querySelector<SVGSVGElement>(".gufa-grafo")!;
@@ -542,12 +542,12 @@ const primerRenglon = (n: Nodo) => {
     conAvance++;
     const terminadas = clases.filter((c) => hechos(c.id) >= c.pasos).length;
     const hecha = listos === total;
-    const corto = hecha ? (clases.length === clasesEnPrograma ? "✓ Terminada" : "✓ Al día con lo publicado") : `En curso · ${listos} de ${total} pasos`;
+    const corto = hecha ? t(clases.length === clasesEnPrograma ? "correl.terminada" : "correl.alDia") : t("correl.enCurso", { listos, total });
     const largo = hecha
       ? clases.length === clasesEnPrograma
-        ? "Terminaste todas las clases."
-        : `Terminaste las ${clases.length === 1 ? "clase publicada" : `${clases.length} clases publicadas`} (de ${clasesEnPrograma} del programa).`
-      : `En curso: ${listos} de ${total} pasos, ${terminadas} de ${clases.length} ${clases.length === 1 ? "clase publicada terminada" : "clases publicadas terminadas"}.`;
+        ? t("correl.terminasteTodas")
+        : t("correl.terminastePublicadas", { n: clases.length, total: clasesEnPrograma })
+      : t("correl.enCursoLargo", { listos, total, terminadas, n: clases.length });
 
     const nodo = svg.querySelector<SVGAElement>(`.nodo[data-id="${materia}"]`);
     if (nodo) {
@@ -568,10 +568,8 @@ const primerRenglon = (n: Nodo) => {
   if (conAvance > 0 || alumno) {
     const aviso = raiz.querySelector<HTMLElement>("#correl-avance")!;
     aviso.innerHTML = alumno
-      ? conAvance > 0
-        ? "Tu avance según tu cuenta aparece en cada materia."
-        : "Todavía no completaste pasos. Empezá por una materia del paso 1."
-      : `Tu avance en este navegador aparece en cada materia. <a href="/entrar/?volver=${encodeURIComponent(location.pathname)}">Entrá con tu mail</a> para guardarlo.`;
+      ? t(conAvance > 0 ? "correl.avanceCuenta" : "correl.sinPasos")
+      : t("correl.avanceNavegador", { href: `${prefijoPagina()}/entrar/?volver=${encodeURIComponent(location.pathname)}` });
     aviso.hidden = false;
   }
 </script>

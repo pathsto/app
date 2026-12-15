@@ -1,6 +1,11 @@
 // Agrupa los pasos de una clase en bloques con título y estima cuánto lleva cada paso.
 // No lee archivos: recibe funciones para leerlos, así se prueba sin contenido real
 // y el navegador puede importar duracion() sin arrastrar node:fs.
+// Los nombres ("Para arrancar", "Lectura"…) salen del traductor del idioma de la página; por defecto, castellano.
+import { crearTraductor, type T } from "./traductor.ts";
+import es from "../textos/es.json" with { type: "json" };
+
+const CASTELLANO = crearTraductor("es", es);
 
 export interface PasoBase {
   id: string;
@@ -55,8 +60,8 @@ export function duracion(min: number): string {
 /** Un total aproximado: "unas 5 h", no "5 h 1 min". */
 export const aprox = (min: number) => duracion(redondear(min));
 
-/** Con el artículo que concuerda: "unos 15 min", "unas 2 h". */
-export const unos = (min: number) => `${redondear(min) < 60 ? "unos" : "unas"} ${aprox(min)}`;
+/** Con el artículo que concuerda: "unos 15 min", "unas 2 h" (en inglés, "about 15 min"). */
+export const unos = (min: number, t: T = CASTELLANO) => t(redondear(min) < 60 ? "aprox.min" : "aprox.h", { t: aprox(min) });
 
 /** Redondea una estimación para no prometer precisión que no tiene: de 5 en 5 desde los 10 minutos. */
 export function redondear(min: number): number {
@@ -64,16 +69,8 @@ export function redondear(min: number): number {
   return Math.round(min / 5) * 5;
 }
 
-const NOMBRES: Record<string, string> = {
-  pregunta_previa: "Pregunta previa",
-  lectura: "Lectura",
-  recurso: "Recurso",
-  practica: "Práctica",
-  error_plantado: "Error plantado",
-  autoevaluacion: "Autoevaluación",
-  entrega: "Entrega",
-};
-const TIPOS_FICHA: Record<string, string> = { video: "Video", articulo: "Artículo", documento: "Documento", libro: "Libro", curso: "Curso" };
+const TIPOS_PASO = ["pregunta_previa", "lectura", "recurso", "practica", "error_plantado", "autoevaluacion", "entrega"];
+const TIPOS_FICHA = ["video", "articulo", "documento", "libro", "curso"];
 
 const MIN_TITULO = /\s*\((\d+)\s*min(?:utos)?\)\s*$/i;
 
@@ -111,7 +108,11 @@ const primeraOracion = (t: string) => {
  * Los minutos que el contenido declara (título "(7 min)" de un Markdown, minutos de la ficha, tramo desde–hasta)
  * se respetan; el resto se estima y se ajusta para que la suma dé los minutos de la clase.
  */
-export function armarRecorrido(pasos: PasoBase[], minutosClase: number, leer: Lector): Bloque[] {
+export function armarRecorrido(pasos: PasoBase[], minutosClase: number, leer: Lector, t: T = CASTELLANO): Bloque[] {
+  const nombre = (tipo: string) => (TIPOS_PASO.includes(tipo) ? t(`tipo.${tipo}`) : tipo);
+  const ARRANCAR = t("bloque.arrancar");
+  const PRACTICAR = t("bloque.practicar");
+  const CERRAR = t("bloque.cerrar");
   const bloques: Bloque[] = [];
   let abierto: Bloque | null = null; // el bloque de lectura que todavía espera su chequeo
   let lecturas = 0;
@@ -127,8 +128,8 @@ export function armarRecorrido(pasos: PasoBase[], minutosClase: number, leer: Le
 
   pasos.forEach((paso, i) => {
     const s = (k: string) => (typeof paso[k] === "string" ? (paso[k] as string) : "");
-    const propio = paso.titulo && paso.titulo.trim().toLowerCase() !== (NOMBRES[paso.tipo] ?? "").toLowerCase() ? paso.titulo.trim() : null;
-    let tipo = NOMBRES[paso.tipo] ?? paso.tipo;
+    const propio = paso.titulo && paso.titulo.trim().toLowerCase() !== nombre(paso.tipo).toLowerCase() ? paso.titulo.trim() : null;
+    let tipo = nombre(paso.tipo);
     let titulo = propio;
     let minutos: number | null = null;
     let estimado = 0;
@@ -138,46 +139,46 @@ export function armarRecorrido(pasos: PasoBase[], minutosClase: number, leer: Le
       case "pregunta_previa": {
         titulo ??= primeraOracion(s("texto"));
         estimado = 5;
-        destino = abierto ?? grupo(lecturas ? "practica" : "arranque", lecturas ? "Para practicar" : "Para arrancar");
+        destino = abierto ?? grupo(lecturas ? "practica" : "arranque", lecturas ? PRACTICAR : ARRANCAR);
         break;
       }
       case "lectura": {
         const md = leer.texto(s("archivo"));
         lecturas++;
-        titulo ??= tituloMd(md) ?? `Lectura ${lecturas}`;
+        titulo ??= tituloMd(md) ?? t("recorrido.lecturaN", { n: lecturas });
         minutos = minutosMd(md);
         estimado = Math.ceil(palabras(md) / 200);
-        abierto = { clase: "bloque", titulo: `Bloque ${lecturas} · ${titulo}`, pasos: [], minutos: 0 };
+        abierto = { clase: "bloque", titulo: t("bloque.lectura", { n: lecturas, titulo }), pasos: [], minutos: 0 };
         bloques.push(abierto);
         destino = abierto;
         break;
       }
       case "recurso": {
         const f = leer.ficha(s("ref"));
-        tipo = (f && TIPOS_FICHA[f.tipo]) ?? "Recurso";
-        titulo ??= f?.titulo ?? "Recurso";
+        tipo = f && TIPOS_FICHA.includes(f.tipo) ? t(`ficha.${f.tipo}`) : t("tipo.recurso");
+        titulo ??= f?.titulo ?? t("tipo.recurso");
         const tramo = segundos(paso.hasta) - segundos(paso.desde);
         minutos = tramo > 0 ? Math.ceil(tramo / 60) : (f?.minutos ?? null);
         estimado = 10;
-        destino = abierto ?? grupo(lecturas ? "practica" : "arranque", lecturas ? "Para practicar" : "Para arrancar");
+        destino = abierto ?? grupo(lecturas ? "practica" : "arranque", lecturas ? PRACTICAR : ARRANCAR);
         break;
       }
       case "autoevaluacion": {
         const qs = leer.preguntas(s("archivo"));
         estimado = qs.reduce((a, q) => a + (q.tipo === "abierta" ? 2 : 1), 0);
-        const n = qs.length === 1 ? "1 pregunta" : `${qs.length} preguntas`;
+        const n = t("recorrido.preguntas", { n: qs.length });
         if (abierto) {
-          tipo = "Chequeo";
-          titulo = `${n} sobre el bloque`;
+          tipo = t("tipo.chequeo");
+          titulo = t("recorrido.sobreBloque", { preguntas: n });
           destino = abierto;
           abierto = null;
         } else if (!lecturas) {
-          tipo = paso.id === "repaso" ? "Repaso" : tipo;
-          titulo ??= `${n} de clases anteriores`;
-          destino = grupo("arranque", "Para arrancar");
+          tipo = paso.id === "repaso" ? t("tipo.repaso") : tipo;
+          titulo ??= t("recorrido.anteriores", { preguntas: n });
+          destino = grupo("arranque", ARRANCAR);
         } else {
           titulo ??= n;
-          destino = grupo("cierre", "Para cerrar");
+          destino = grupo("cierre", CERRAR);
         }
         break;
       }
@@ -188,20 +189,20 @@ export function armarRecorrido(pasos: PasoBase[], minutosClase: number, leer: Le
         minutos = minutosMd(md);
         estimado = paso.tipo === "practica" ? 30 : 15;
         abierto = null;
-        destino = grupo("practica", "Para practicar");
+        destino = grupo("practica", PRACTICAR);
         break;
       }
       case "entrega": {
         titulo ??= tituloMd(leer.texto(s("plantilla"))) ?? tipo;
         estimado = 20;
         abierto = null;
-        destino = grupo("cierre", "Para cerrar");
+        destino = grupo("cierre", CERRAR);
         break;
       }
       default: {
         titulo ??= tipo;
         estimado = 5;
-        destino = abierto ?? grupo("practica", "Para practicar");
+        destino = abierto ?? grupo("practica", PRACTICAR);
       }
     }
 

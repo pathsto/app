@@ -1,0 +1,24 @@
+---
+// Arriba de una clase, un desafío o una materia: si no está traducida (o solo en parte) al idioma de la página, o si el
+// original cambió después de traducirla. En el idioma original no muestra nada.
+import { nombreDeIdioma, original, type EstadoTraduccion } from "../lib/contenido";
+import { traductor } from "../lib/textos";
+
+interface Props {
+  estado: EstadoTraduccion;
+  idioma: string;
+}
+const { estado, idioma } = Astro.props;
+const t = traductor(idioma);
+const nombres = { idioma: nombreDeIdioma(idioma, idioma), original: nombreDeIdioma(original(), idioma) };
+const texto =
+  estado.cobertura === "ninguna"
+    ? t("idioma.ninguna", nombres)
+    : estado.cobertura === "parcial"
+      ? t("idioma.parcial", nombres)
+      : estado.desactualizada
+        ? t("idioma.desactualizada", nombres)
+        : null;
+---
+
+{texto && <p class="gufa-aviso gufa-aviso-idioma" role="note">{texto}</p>}

@@ -1,0 +1,19 @@
+{
+  "original": "c0dc64976718",
+  "titulo": "Counting lines: an example class",
+  "objetivos": ["Count the lines of a file and show how you checked it"],
+  "bibliografia": {
+    "articulo-ficticio": { "para_que": "The reading comes from here: how a line is counted and what happens with the last one." },
+    "manual-ficticio": { "para_que": "The options of the tool the practice uses, to look up while you do it." },
+    "video-ficticio": { "para_que": "For after the class: it shows how to count words and bytes, which the class doesn't cover." }
+  },
+  "pasos": {
+    "previa": { "titulo": "Before reading", "texto": "How would you count the lines of a very long file?" },
+    "lectura": { "titulo": "Reading" },
+    "articulo": { "titulo": "A resource", "para_que": "Test how a resource entry is shown." },
+    "contar": { "titulo": "Practice: counting" },
+    "error": { "titulo": "Planted error", "pista": "Count the lines of the example by hand." },
+    "autoevaluacion": { "titulo": "Self-assessment" },
+    "entrega": { "titulo": "Submission" }
+  }
+}

@@ -1,0 +1,24 @@
+---
+// Un Markdown ya convertido a HTML, con las tablas envueltas para que se desplacen en celu. Si quedó en otro idioma que la página porque falta su traducción, lo marca con lang
+// (para el lector de pantalla y para que «Escuchar» use una voz de ese idioma) y lo dice arriba, en el idioma de la página.
+import { nombreDeIdioma } from "../lib/contenido";
+import { traductor } from "../lib/textos";
+import { envolverTablas } from "../lib/lectura";
+
+interface Props {
+  html: string;
+  /** En qué idioma quedó el texto. */
+  idioma: string;
+  /** El idioma de la página. */
+  pagina: string;
+  class?: string;
+  hidden?: boolean;
+}
+const { html, idioma, pagina, class: clase, hidden } = Astro.props;
+const otro = idioma !== pagina;
+// Cada tabla en una caja que se desplaza sola si no entra, con nombre en el idioma de la página.
+const conTablas = envolverTablas(html, traductor(pagina)("tabla"));
+const nota = otro ? `<p class="gufa-nota gufa-sin-traducir not-content" lang="${pagina}">${traductor(pagina)("idioma.sinTraducir", { original: nombreDeIdioma(idioma, pagina) })}</p>` : "";
+---
+
+<div class:list={["sl-markdown-content gufa-md", clase]} lang={otro ? idioma : undefined} hidden={hidden} set:html={nota + conTablas} />

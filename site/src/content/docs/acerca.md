@@ -27,6 +27,10 @@ Las reglas: primero a mano, la IA da pistas y no respuestas, todo resultado hech
 
 Entrás con tu mail y un link que sirve una sola vez. La base guarda solo tu mail, qué pasos completaste y lo que escribiste. Desde [Mi cuenta](/cuenta/) podés exportar todo en JSON o borrar la cuenta con todo lo que tiene.
 
+## Idiomas
+
+Todo se escribe en castellano y se traduce al inglés en el mismo repo, archivo por archivo. Si una parte todavía no está traducida, ves el original en castellano con un aviso. Tu progreso es el mismo en los dos idiomas.
+
 ## El contenido
 
 Las clases son archivos JSON y Markdown versionados en GitHub, en el repo de cada carrera, con la licencia libre que dice ese repo. El código de la app va con licencia MIT. Cualquiera puede leerlas, copiarlas y proponer cambios: cada cambio entra por un pull request que otra persona revisa y aprueba.

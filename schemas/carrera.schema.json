@@ -12,6 +12,13 @@
     "titulo": { "type": "string" },
     "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
     "descripcion": { "type": "string" },
+    "idiomas": {
+      "type": "array",
+      "description": "Idiomas del material. El primero es el del original y los demás, traducciones: lectura.en.md al lado de lectura.md, clase.en.json al lado de clase.json. Si falta, es y en. Sumar un idioma es agregarlo acá y traducir los archivos.",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z]{2,3}$" }
+    },
     "repo": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", "description": "Repo de GitHub de la carrera (owner/nombre). El sitio lo usa para enlazar los laboratorios." },
     "materias": {
       "type": "array",

@@ -35,3 +35,11 @@ test("una licencia desconocida o vacía nunca muestra el identificador", () => {
     if (id) assert.ok(!texto.includes(id), `${id} → ${texto}`);
   }
 });
+
+test("en inglés, las mismas licencias en palabras", () => {
+  assert.equal(licenciaEnPalabras("CC-BY-SA-4.0", "en"), "CC BY-SA 4.0: can be copied and adapted with attribution and under the same license");
+  assert.equal(licenciaEnPalabras("youtube-estandar", "en"), "Standard YouTube license: linked or watched with YouTube's player");
+  assert.equal(licenciaEnPalabras("GPL-3.0-or-later", "en"), "Free license GPL 3.0 or later: linked only");
+  assert.equal(licenciaEnPalabras("rara", "en"), "Other license: linked only");
+  assert.equal(licenciaEnPalabras("CC-BY-4.0", "pt"), "CC BY 4.0: se puede copiar y adaptar citando la fuente", "un idioma sin textos usa el castellano");
+});

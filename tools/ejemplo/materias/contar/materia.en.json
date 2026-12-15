@@ -1,0 +1,13 @@
+{
+  "original": "ca352b68197c",
+  "titulo": "Counting things (fictional)",
+  "objetivo": "Test how a course with one complete class looks.",
+  "clases": {
+    "1": { "titulo": "Counting lines: an example class", "practica": "Count the lines of a file" },
+    "2": { "titulo": "A planned class" }
+  },
+  "desafios": {
+    "1": { "titulo": "Counting a workshop's records (fictional)" },
+    "2": { "titulo": "A planned challenge" }
+  }
+}

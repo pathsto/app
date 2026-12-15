@@ -408,6 +408,61 @@ test("la evaluación de una materia guarda su autoevaluación, sin pasos ni entr
   assert.equal((await pedir("/autoevaluaciones", { body: { carrera, clase: "pensamiento-critico/otra", pregunta: "verdadero-falso", version: v, respuesta, correcta: true }, cookie })).status, 400);
 });
 
+test("fusionar: el avance del navegador se suma a la cuenta sin pisar nada, y repetirlo no cambia nada", { skip }, async () => {
+  const cookie = await entrar("otra@ejemplo.com");
+  const v = "0.2.0";
+  // La cuenta ya tiene algo de esta clase: un paso, una entrega y una respuesta.
+  await pedir("/pasos", { body: { carrera: "ciberseguridad", clase: "intro-seguridad/02", paso: "previa", version: "0.1.0" }, cookie });
+  await pedir("/entregas", { body: { carrera: "ciberseguridad", clase: "intro-seguridad/02", paso: "previa", version: "0.1.0", contenido: "de la cuenta" }, cookie });
+  await pedir("/autoevaluaciones", { body: { carrera: "ciberseguridad", clase: "intro-seguridad/02", pregunta: "p1", version: "0.1.0", respuesta: "0", correcta: false }, cookie });
+
+  const local = {
+    clases: [
+      {
+        carrera: "ciberseguridad",
+        clase: "intro-seguridad/02",
+        version: v,
+        completos: ["previa", "lectura", "lectura"],
+        entregas: { previa: "del navegador", practica: "mi práctica" },
+        autoev: { p1: { respuesta: "2", correcta: true }, p2: { respuesta: "abierta", correcta: null } },
+      },
+      // Una materia común: se guarda con el id de la base.
+      { carrera: "base", clase: "logica/01", version: v, completos: ["previa"], entregas: {}, autoev: {} },
+      // Lo que no tiene forma se saltea, sin perder lo demás.
+      { carrera: "../x", clase: "logica/01", version: v, completos: ["previa"] },
+      { carrera: "base", clase: "logica/02", version: v, completos: ["Paso Raro!", "previa"], entregas: { practica: "  " } },
+    ],
+  };
+  const r = await leer(pedir("/progreso/fusionar", { body: local, cookie }));
+  assert.deepEqual(r.agregados, { pasos: 3, entregas: 1, autoevaluaciones: 1 });
+  assert.equal(r.ignorados, 3);
+
+  const p = await leer(pedir("/progreso?carrera=ciberseguridad&clase=intro-seguridad/02", { cookie }));
+  assert.deepEqual(p.pasos.map((x: { paso: string }) => x.paso).sort(), ["lectura", "previa"]);
+  const entregas = Object.fromEntries(p.entregas.map((e: { paso: string; contenido: string }) => [e.paso, e.contenido]));
+  assert.deepEqual(entregas, { previa: "de la cuenta", practica: "mi práctica" }, "la entrega de la cuenta no se pisa");
+  const respuestas = Object.fromEntries(p.autoevaluaciones.map((a: { pregunta: string; respuesta: string }) => [a.pregunta, a.respuesta]));
+  assert.deepEqual(respuestas, { p1: "0", p2: "abierta" }, "la respuesta de la cuenta no se pisa");
+  const previa = p.pasos.find((x: { paso: string }) => x.paso === "previa");
+  assert.equal(previa.version, "0.1.0", "el paso que ya estaba queda como estaba");
+
+  const resumen = await leer(pedir("/progreso", { cookie }));
+  assert.ok(resumen.clases.some((x: { carrera: string; clase: string }) => x.carrera === "base" && x.clase === "logica/01"));
+
+  // Otra vez lo mismo: no agrega nada ni duplica entregas.
+  const r2 = await leer(pedir("/progreso/fusionar", { body: local, cookie }));
+  assert.deepEqual(r2.agregados, { pasos: 0, entregas: 0, autoevaluaciones: 0 });
+  const { rows } = await pool.query(
+    "select count(*)::int as n from entregas e join alumnos a on a.id = e.alumno_id where a.email = 'otra@ejemplo.com' and e.clase = 'intro-seguridad/02'",
+  );
+  assert.equal(rows[0].n, 2);
+
+  assert.deepEqual((await leer(pedir("/progreso/fusionar", { body: { clases: [] }, cookie }))).agregados, { pasos: 0, entregas: 0, autoevaluaciones: 0 });
+  assert.equal((await pedir("/progreso/fusionar", { body: { clases: "no" }, cookie })).status, 400);
+  assert.equal((await pedir("/progreso/fusionar", { body: local })).status, 401);
+  assert.equal((await pedir("/progreso/fusionar", { body: local, cookie, origen: "https://malo.example" })).status, 403);
+});
+
 test("valida lo que recibe", { skip }, async () => {
   const cookie = await entrar("yo@ejemplo.com");
   const malos = [

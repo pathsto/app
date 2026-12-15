@@ -1,16 +1,23 @@
 ---
-// El plan de una carrera de un vistazo: una columna por paso y un cuadrado por materia, lleno si ya tiene clases para
-// cursar, con borde de color si tiene programa armado y solo con borde si está en el plan. Sale de carrera.json y de las
-// carpetas del repo en el build. El dibujo es decorativo: lo que dice está escrito en la leyenda y en la tarjeta de la carrera.
-import { materias, clasesParaCursar, type Carrera } from "../lib/contenido";
+// El plan de una carrera de un vistazo: una columna por paso y un cuadrado por materia.
+// Sin `avance` (la portada): cada cuadrado está lleno si la materia ya tiene clases para cursar, con borde de color si
+// tiene programa armado y solo con borde si está en el plan. Sale de carrera.json y de las carpetas del repo en el build.
+// El dibujo es decorativo: lo que dice está escrito en la leyenda y en la tarjeta de la carrera.
+// Con `avance` (Mi avance): cada cuadrado es un enlace a su materia y muestra el estado de quien estudia. El estado lo
+// pone el navegador (src/pages/[...idioma]/mi-avance.astro), que cambia la clase, el ícono y el aria-label de cada uno.
+// En una caja angosta, cada paso pasa a ser una fila, para que la página no se desplace de costado.
+import { materias, clasesParaCursar, enOrden, type Carrera } from "../lib/contenido";
+import type { MateriaDelPlan } from "../lib/avance";
 
 interface Props {
   carrera: Carrera;
   idioma: string;
-  /** "Paso 1": el rótulo de la primera y la última columna. */
+  /** "Paso 1": el rótulo de la primera y la última columna (o de cada fila, con avance). */
   paso: (n: number) => string;
+  /** El plan con sus enlaces, para Mi avance. */
+  avance?: { plan: MateriaDelPlan[]; etiqueta: (m: MateriaDelPlan) => string };
 }
-const { carrera, idioma, paso } = Astro.props;
+const { carrera, idioma, paso, avance } = Astro.props;
 const conMaterial = new Set(materias(carrera, idioma).map((m) => m.id));
 const conClases = new Set(clasesParaCursar(carrera, idioma).map((c) => c.materia));
 const pasos = [...new Set(carrera.materias.map((m) => m.paso))].sort((a, b) => a - b);
@@ -18,20 +25,49 @@ const estado = (id: string) => (conClases.has(id) ? "clases" : conMaterial.has(i
 const ORDEN = { clases: 0, material: 1, plan: 2 };
 // En cada columna, de abajo hacia arriba: lo que se puede cursar, lo que tiene programa y lo que está en el plan.
 const delPaso = (p: number) => carrera.materias.filter((m) => m.paso === p).sort((a, b) => ORDEN[estado(a.id)] - ORDEN[estado(b.id)]);
+// Con avance, en el orden del plan: de abajo hacia arriba en columnas, de izquierda a derecha en filas.
+const planDelPaso = (p: number) => enOrden(avance!.plan.filter((m) => m.paso === p));
 ---
 
-<ol class="gufa-mapa" style={`--pasos: ${pasos.length}`} aria-hidden="true">
-  {
-    pasos.map((p) => (
-      <li>
-        {delPaso(p).map((m) => (
-          <span class={`gufa-cuadro ${estado(m.id)}`} title={m.titulo} />
+{
+  avance ? (
+    <div class="gufa-mapa-caja">
+      <ol class="gufa-mapa con-avance" style={`--pasos: ${pasos.length}`}>
+        {pasos.map((p) => (
+          <li aria-label={paso(p)}>
+            <span class="gufa-mapa-paso" aria-hidden="true">
+              <span class="palabra">{paso(p)}</span>
+              <span class="numero">{p}</span>
+            </span>
+            <span class="gufa-mapa-materias">
+              {planDelPaso(p).map((m) => (
+                <a class="gufa-cuadro cargando" href={m.href} data-id={m.id} aria-label={avance.etiqueta(m)} title={avance.etiqueta(m)}>
+                  <span class="gufa-cuadro-marca" aria-hidden="true" />
+                </a>
+              ))}
+            </span>
+          </li>
         ))}
-      </li>
-    ))
-  }
-</ol>
-<p class="gufa-mapa-pasos" aria-hidden="true"><span>{paso(pasos[0])}</span><span>{paso(pasos.at(-1)!)}</span></p>
+      </ol>
+    </div>
+  ) : (
+    <>
+      <ol class="gufa-mapa" style={`--pasos: ${pasos.length}`} aria-hidden="true">
+        {pasos.map((p) => (
+          <li>
+            {delPaso(p).map((m) => (
+              <span class={`gufa-cuadro ${estado(m.id)}`} title={m.titulo} />
+            ))}
+          </li>
+        ))}
+      </ol>
+      <p class="gufa-mapa-pasos" aria-hidden="true">
+        <span>{paso(pasos[0])}</span>
+        <span>{paso(pasos.at(-1)!)}</span>
+      </p>
+    </>
+  )
+}
 
 <style>
   .gufa-mapa {
@@ -55,5 +91,79 @@ const delPaso = (p: number) => carrera.materias.filter((m) => m.paso === p).sort
     flex-direction: column-reverse;
     gap: var(--gufa-mapa-hueco, 0.4rem);
     margin: 0;
+  }
+
+  /* Con avance: cuadrados de 44 px o más, que se tocan y se enfocan. */
+  .gufa-mapa-caja {
+    container-type: inline-size;
+  }
+  .con-avance {
+    --gufa-mapa-hueco: 0.4rem;
+    --lado: 2.75rem;
+    grid-template-columns: repeat(var(--pasos), minmax(var(--lado), 3.5rem));
+  }
+  .con-avance li {
+    align-items: stretch;
+  }
+  .con-avance li + li {
+    margin-top: 0;
+  }
+  .gufa-mapa-materias {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: var(--gufa-mapa-hueco);
+  }
+  .gufa-mapa-paso {
+    text-align: center;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-2);
+    line-height: 1.5rem;
+  }
+  .gufa-mapa-paso .palabra {
+    display: none;
+  }
+  .con-avance .gufa-cuadro {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: var(--lado);
+    min-height: var(--lado);
+    width: 100%;
+    aspect-ratio: 1;
+    text-decoration: none;
+  }
+  .con-avance .gufa-cuadro:focus-visible {
+    outline: 3px solid var(--sl-color-text-accent);
+    outline-offset: 2px;
+  }
+
+  /* Caja angosta (celu): una fila por paso, con su nombre a la izquierda. */
+  @container (max-width: 36rem) {
+    .con-avance {
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+    }
+    .con-avance li {
+      display: grid;
+      grid-template-columns: 4.5rem 1fr;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .gufa-mapa-paso {
+      text-align: start;
+    }
+    .gufa-mapa-paso .palabra {
+      display: inline;
+    }
+    .gufa-mapa-paso .numero {
+      display: none;
+    }
+    .gufa-mapa-materias {
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+    .con-avance .gufa-cuadro {
+      width: var(--lado);
+    }
   }
 </style>

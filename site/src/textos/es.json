@@ -531,5 +531,78 @@
       "todaviaNo": "Tu último intento, el {fecha}: {puntaje} de {total}, todavía no."
     },
     "numero": "Afirmación {i} de {n}"
+  },
+  "avance": {
+    "titulo": "Mi avance",
+    "descripcion": "Qué materias aprobaste, cuáles estás cursando y cuáles podés empezar, en cada carrera.",
+    "lead": "Cada cuadrado es una materia, en el paso del plan donde va. Tocalo para ir a la materia.",
+    "dondeCargando": "Buscando tu avance…",
+    "dondeCuenta": "Se guarda qué pasos de cada clase completaste, tus respuestas y tus entregas, en tu cuenta ({email}). Lo ves igual en cualquier dispositivo.",
+    "dondeNavegador": "Se guarda qué pasos de cada clase completaste, tus respuestas y tus entregas, solo en este navegador.",
+    "avisoNavegador": "Tu avance se guarda en este navegador. <a href=\"{href}\">Entrá con tu mail</a> para no perderlo y verlo en otros dispositivos.",
+    "errorCuenta": "No pudimos traer el avance de tu cuenta. Te mostramos el de este navegador; probá de nuevo en un rato.",
+    "fusionado": "Sumamos a tu cuenta el avance que tenías en este navegador.",
+    "sinJs": "Para ver tu avance, esta página necesita JavaScript. Tu avance de cada materia también está en su página.",
+    "carreras": "Tus carreras",
+    "referencias": "Qué quiere decir cada cuadrado",
+    "estado": {
+      "aprobada": "Aprobada",
+      "en-curso": "En curso",
+      "disponible": "Podés cursarla",
+      "bloqueada": "Bloqueada"
+    },
+    "ley": {
+      "aprobada": "terminaste todas sus clases.",
+      "en-curso": "empezaste; el número dice cuántas clases terminaste.",
+      "disponible": "ya aprobaste sus correlativas.",
+      "bloqueada": "te falta aprobar alguna correlativa."
+    },
+    "resumen": {
+      "aprobada": {
+        "one": "{n} aprobada",
+        "other": "{n} aprobadas"
+      },
+      "en-curso": {
+        "one": "{n} en curso",
+        "other": "{n} en curso"
+      },
+      "disponible": {
+        "one": "{n} para cursar ya",
+        "other": "{n} para cursar ya"
+      },
+      "bloqueada": {
+        "one": "{n} bloqueada",
+        "other": "{n} bloqueadas"
+      }
+    },
+    "ayuda": "Las materias están agrupadas por paso del plan, del primero al último. Las de un mismo paso se pueden cursar en paralelo.",
+    "detalleAyuda": "Señalá un cuadrado con el mouse o el teclado para ver su materia y qué le falta.",
+    "cargando": "{t}, paso {n}.",
+    "cargandoCorto": "Buscando tu avance…",
+    "etiqueta": "{t}, paso {n}. {estado}: {largo}",
+    "largo": {
+      "aprobada": {
+        "one": "terminaste su clase.",
+        "other": "terminaste sus {n} clases."
+      },
+      "enCurso": {
+        "one": "{hechas} de {n} clase.",
+        "other": "{hechas} de {n} clases."
+      },
+      "disponible": "ya aprobaste sus correlativas.",
+      "disponibleSin": "no tiene correlativas.",
+      "bloqueada": "{faltan}"
+    },
+    "faltan": "te falta aprobar {lista}.",
+    "faltanN": "te falta aprobar {n} materias.",
+    "sinClases": "Todavía no tiene clases publicadas.",
+    "publicadas": {
+      "one": "Hay {n} clase publicada de {total}.",
+      "other": "Hay {n} clases publicadas de {total}."
+    },
+    "lista": "Ver la lista materia por materia"
+  },
+  "encabezado": {
+    "avance": "Mi avance"
   }
 }

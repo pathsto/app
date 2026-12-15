@@ -1,0 +1,378 @@
+---
+// Mi avance: en cada carrera, el mapa del plan (el mismo de la portada) con el estado de cada materia para quien estudia:
+// aprobada, en curso, para cursar ya o bloqueada. No hay perfil: con sesión, el avance sale de la cuenta (/api/progreso);
+// sin sesión, de lo que guardó este navegador (gufa:<ámbito>:<clase>, ver clase.ts). Al entrar con sesión, lo que este
+// navegador tenga y la cuenta no se suma a la cuenta (/api/progreso/fusionar).
+// El estado lo calcula el navegador con lib/avance.ts; el build deja el plan, las clases y sus pasos.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import MapaPlan from "../../components/MapaPlan.astro";
+import { idiomas, parametroIdioma, prefijo, carreras, planConAvance, catalogoAvance } from "../../lib/contenido";
+import { traductor } from "../../lib/textos";
+
+export function getStaticPaths() {
+  return idiomas().map((idioma) => ({ params: { idioma: parametroIdioma(idioma) }, props: { idioma } }));
+}
+const { idioma } = Astro.props as { idioma: string };
+const t = traductor(idioma);
+const ir = prefijo(idioma);
+const lista = carreras(idioma).map((carrera) => ({ carrera, plan: planConAvance(carrera, idioma) }));
+const catalogo = catalogoAvance(idioma);
+const etiqueta = (m: { titulo: string; paso: number }) => t("avance.cargando", { t: m.titulo, n: m.paso });
+const ESTADOS = ["aprobada", "en-curso", "disponible", "bloqueada"] as const;
+---
+
+<StarlightPage frontmatter={{ title: t("avance.titulo"), description: t("avance.descripcion"), tableOfContents: false }}>
+  <div class="gufa-avance" data-catalogo={JSON.stringify(catalogo)} data-entrar={`${ir}/entrar/?volver=${ir}/mi-avance/`}>
+    <p class="gufa-lead">{t("avance.lead")}</p>
+    <p id="avance-donde" class="gufa-avance-donde">{t("avance.dondeCargando")}</p>
+    <p id="avance-aviso" class="gufa-aviso" hidden></p>
+    <p id="avance-estado" class="gufa-aviso" role="status" hidden></p>
+    <noscript><p class="gufa-aviso">{t("avance.sinJs")}</p></noscript>
+
+    {
+      lista.length > 1 && (
+        <nav aria-label={t("avance.carreras")}>
+          <ul class="gufa-avance-carreras">
+            {lista.map(({ carrera }) => (
+              <li>
+                <a href={`#carrera-${carrera.id}`}>{carrera.titulo}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+
+    <section class="gufa-avance-leyenda" aria-labelledby="titulo-leyenda">
+      <h2 id="titulo-leyenda" class="sr-only">{t("avance.referencias")}</h2>
+      <ul>
+        {
+          ESTADOS.map((e) => (
+            <li>
+              <span class={`gufa-cuadro ${e} chico`} aria-hidden="true" data-marca={e} />
+              <span>
+                <strong>{t(`avance.estado.${e}`)}</strong>: {t(`avance.ley.${e}`)}
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    {
+      lista.map(({ carrera, plan }) => (
+        <section class="gufa-avance-carrera" id={`carrera-${carrera.id}`} data-carrera={carrera.id} data-plan={JSON.stringify(plan)} aria-labelledby={`titulo-${carrera.id}`}>
+          <h2 id={`titulo-${carrera.id}`}>{carrera.titulo}</h2>
+          <p class="gufa-avance-resumen" data-resumen aria-live="polite" />
+          <p class="gufa-avance-ayuda">{t("avance.ayuda")}</p>
+          <MapaPlan carrera={carrera} idioma={idioma} paso={(n) => t("inicio.paso", { n })} avance={{ plan, etiqueta }} />
+          <p class="gufa-avance-detalle" data-detalle aria-hidden="true">
+            {t("avance.detalleAyuda")}
+          </p>
+          <details class="gufa-avance-lista">
+            <summary>{t("avance.lista")}</summary>
+            {[...new Set(plan.map((m) => m.paso))].map((p) => (
+              <>
+                <h3>{t("inicio.paso", { n: p })}</h3>
+                <ul>
+                  {plan
+                    .filter((m) => m.paso === p)
+                    .map((m) => (
+                      <li data-id={m.id}>
+                        <a href={m.href}>{m.titulo}</a>
+                        <span class="estado" data-estado>
+                          {t("avance.cargandoCorto")}
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              </>
+            ))}
+          </details>
+        </section>
+      ))
+    }
+  </div>
+</StarlightPage>
+
+<style is:global>
+  /* Los cuadrados de Mi avance. El estado no depende solo del color: cada uno tiene su ícono o su número, y su texto
+     en el aria-label, en el detalle y en la lista. */
+  .gufa-avance .gufa-cuadro {
+    border-radius: 0.3rem;
+    border: 2px solid var(--sl-color-gray-3);
+    background: transparent;
+    color: var(--sl-color-gray-2);
+  }
+  .gufa-avance .gufa-cuadro.chico {
+    display: inline-grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    flex: none;
+  }
+  .gufa-avance .gufa-cuadro.cargando {
+    border-style: dotted;
+  }
+  .gufa-avance .gufa-cuadro.aprobada {
+    border-color: var(--sl-color-green-high);
+    background: var(--sl-color-green-high);
+    color: var(--sl-color-black);
+  }
+  .gufa-avance .gufa-cuadro.en-curso {
+    border-color: var(--sl-color-text-accent);
+    background: linear-gradient(to top, var(--sl-color-accent-low) var(--hecho, 0%), transparent var(--hecho, 0%));
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-xs);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .gufa-avance .gufa-cuadro.disponible {
+    border-color: var(--sl-color-text-accent);
+    color: var(--sl-color-text-accent);
+  }
+  .gufa-avance .gufa-cuadro.bloqueada {
+    border-style: dashed;
+    border-color: var(--sl-color-gray-3);
+    color: var(--sl-color-gray-3);
+  }
+  .gufa-avance .gufa-cuadro svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+  .gufa-avance .gufa-cuadro.chico.en-curso {
+    width: 2.25rem;
+    font-size: 0.7rem;
+  }
+  .gufa-avance .gufa-cuadro.chico svg {
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+  .gufa-avance a.gufa-cuadro:hover {
+    box-shadow: 0 0 0 2px var(--sl-color-gray-5);
+  }
+</style>
+
+<style>
+  .gufa-avance-donde {
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+  .gufa-avance-carreras {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    padding: 0;
+    list-style: none;
+  }
+  .gufa-avance-carreras li {
+    margin: 0;
+  }
+  .gufa-avance-carreras a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+  .gufa-avance-leyenda ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 0.6rem 1.5rem;
+    padding: 0;
+    margin: 1.5rem 0 0;
+    list-style: none;
+    font-size: var(--sl-text-sm);
+  }
+  .gufa-avance-leyenda li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    margin: 0;
+  }
+  .gufa-avance-carrera {
+    margin-top: 2.5rem;
+    scroll-margin-top: calc(var(--sl-nav-height, 3.5rem) + 1rem);
+  }
+  .gufa-avance-resumen {
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  .gufa-avance-resumen:empty {
+    display: none;
+  }
+  .gufa-avance-ayuda {
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+  .gufa-avance-detalle {
+    min-height: 3rem;
+    margin-top: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-inline-start: 3px solid var(--sl-color-gray-5);
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+  /* En pantallas táctiles tocar un cuadrado abre la materia: el detalle no se llega a ver, lo dice la lista. */
+  @media (hover: none) {
+    .gufa-avance-detalle {
+      display: none;
+    }
+  }
+  .gufa-avance-detalle.activo {
+    border-color: var(--sl-color-text-accent);
+    color: var(--sl-color-white);
+  }
+  .gufa-avance-lista summary {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    cursor: pointer;
+    color: var(--sl-color-text-accent);
+    font-weight: 600;
+  }
+  .gufa-avance-lista h3 {
+    font-size: var(--sl-text-base);
+  }
+  .gufa-avance-lista li {
+    margin: 0.25rem 0;
+  }
+  .gufa-avance-lista li a {
+    display: inline-block;
+    padding-block: 0.6rem;
+  }
+  .gufa-avance-lista .estado {
+    display: block;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+  @media (min-width: 40rem) {
+    .gufa-avance-lista .estado {
+      display: inline;
+      margin-inline-start: 0.5rem;
+    }
+    .gufa-avance-lista .estado::before {
+      content: "· ";
+    }
+  }
+</style>
+
+<script>
+  import { api, yo } from "../../lib/api";
+  import { avanceDeCarrera, contar, type MateriaDelPlan, type AvanceMateria, type Estado } from "../../lib/avance";
+  import { fusionarConCuenta, pasosLocales, type Catalogo } from "../../lib/avance-cliente";
+  import { tPagina } from "../../lib/textos";
+  import { enLista } from "../../lib/traductor";
+
+  const t = tPagina();
+  const raiz = document.querySelector<HTMLElement>(".gufa-avance")!;
+  const catalogo: Catalogo = JSON.parse(raiz.dataset.catalogo!);
+  const $ = (id: string) => document.getElementById(id)!;
+  const mostrar = (id: string, html: string) => {
+    $(id).innerHTML = html;
+    $(id).hidden = false;
+  };
+
+  // Íconos de cada estado (en curso muestra el número de clases).
+  const svg = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const ICONO: Record<Estado, string> = {
+    aprobada: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+    "en-curso": svg('<path d="M12 5v7l4 3"/>'),
+    disponible: svg('<path d="M9 5l7 7-7 7"/>'),
+    bloqueada: svg('<rect x="5.5" y="11" width="13" height="9" rx="1.5" stroke-width="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" stroke-width="2.5"/>'),
+  };
+  for (const ley of raiz.querySelectorAll<HTMLElement>("[data-marca]")) {
+    if (ley.dataset.marca === "en-curso") {
+      ley.textContent = "1/3";
+      ley.style.setProperty("--hecho", "33%");
+    } else ley.innerHTML = ICONO[ley.dataset.marca as Estado];
+  }
+
+  // --- De dónde sale el avance
+  const alumno = await yo();
+  let hechos = pasosLocales(catalogo);
+  if (alumno) {
+    try {
+      const agregados = await fusionarConCuenta(catalogo, alumno.email);
+      if (agregados > 0) mostrar("avance-estado", t("avance.fusionado"));
+    } catch {
+      // Si no se pudo subir ahora, se intenta la próxima vez; el avance del navegador sigue ahí.
+    }
+    try {
+      const { clases } = await api<{ clases: { carrera: string; clase: string; pasos: number }[] }>("/progreso");
+      hechos = new Map(clases.map((c) => [`${c.carrera} ${c.clase}`, c.pasos]));
+      $("avance-donde").textContent = t("avance.dondeCuenta", { email: alumno.email });
+    } catch {
+      $("avance-donde").textContent = t("avance.dondeNavegador");
+      mostrar("avance-aviso", t("avance.errorCuenta"));
+    }
+  } else {
+    $("avance-donde").textContent = t("avance.dondeNavegador");
+    mostrar("avance-aviso", t("avance.avisoNavegador", { href: raiz.dataset.entrar! }));
+  }
+
+  // --- Cada carrera
+  const textoEstado = (m: MateriaDelPlan, a: AvanceMateria, titulos: Map<string, string>): string => {
+    const faltan = a.faltan.length > 4 ? t("avance.faltanN", { n: a.faltan.length }) : t("avance.faltan", { lista: enLista(t.idioma, a.faltan.map((id) => titulos.get(id)!)) });
+    switch (a.estado) {
+      case "aprobada":
+        return t("avance.largo.aprobada", { n: a.clasesTotal });
+      case "en-curso":
+        return t("avance.largo.enCurso", { n: a.clasesTotal, hechas: a.clasesHechas }) + (a.faltan.length ? ` ${faltan[0].toLocaleUpperCase(t.idioma)}${faltan.slice(1)}` : "");
+      case "disponible":
+        return (
+          t(m.requiere.length ? "avance.largo.disponible" : "avance.largo.disponibleSin") +
+          (a.clasesPublicadas === 0 ? ` ${t("avance.sinClases")}` : a.clasesPublicadas < a.clasesTotal ? ` ${t("avance.publicadas", { n: a.clasesPublicadas, total: a.clasesTotal })}` : "")
+        );
+      case "bloqueada":
+        return t("avance.largo.bloqueada", { faltan });
+    }
+  };
+
+  for (const seccion of raiz.querySelectorAll<HTMLElement>(".gufa-avance-carrera")) {
+    const plan: MateriaDelPlan[] = JSON.parse(seccion.dataset.plan!);
+    const titulos = new Map(plan.map((m) => [m.id, m.titulo]));
+    const avance = avanceDeCarrera(plan, (ambito, clase) => hechos.get(`${ambito} ${clase}`) ?? 0);
+    const detalle = seccion.querySelector<HTMLElement>("[data-detalle]")!;
+    const ayuda = detalle.textContent;
+    const textos = new Map<string, string>();
+
+    for (const m of plan) {
+      const a = avance.get(m.id)!;
+      const estado = t(`avance.estado.${a.estado}`);
+      const largo = textoEstado(m, a, titulos);
+      const frase = t("avance.etiqueta", { t: m.titulo, n: m.paso, estado, largo });
+      textos.set(m.id, frase);
+
+      const cuadro = seccion.querySelector<HTMLAnchorElement>(`.gufa-cuadro[data-id="${m.id}"]`);
+      if (cuadro) {
+        cuadro.classList.remove("cargando");
+        cuadro.classList.add(a.estado);
+        cuadro.setAttribute("aria-label", frase);
+        cuadro.title = frase;
+        const marca = cuadro.querySelector<HTMLElement>(".gufa-cuadro-marca")!;
+        if (a.estado === "en-curso" && a.clasesTotal > 0) {
+          marca.textContent = `${a.clasesHechas}/${a.clasesTotal}`;
+          cuadro.style.setProperty("--hecho", `${Math.round((a.clasesHechas / a.clasesTotal) * 100)}%`);
+        } else marca.innerHTML = ICONO[a.estado];
+      }
+      const item = seccion.querySelector<HTMLElement>(`.gufa-avance-lista li[data-id="${m.id}"]`);
+      if (item) item.querySelector("[data-estado]")!.textContent = `${estado}: ${largo}`;
+    }
+
+    const n = contar(avance);
+    seccion.querySelector("[data-resumen]")!.textContent = (["aprobada", "en-curso", "disponible", "bloqueada"] as const)
+      .map((e) => t(`avance.resumen.${e}`, { n: n[e] }))
+      .join(" · ");
+
+    // El detalle de la materia que se señala o se enfoca, para quien ve el mapa (el lector de pantalla ya oye el aria-label).
+    const ver = (id: string | null) => {
+      detalle.textContent = id ? textos.get(id)! : ayuda;
+      detalle.classList.toggle("activo", id !== null);
+    };
+    for (const cuadro of seccion.querySelectorAll<HTMLElement>("a.gufa-cuadro")) {
+      cuadro.addEventListener("mouseenter", () => ver(cuadro.dataset.id!));
+      cuadro.addEventListener("focus", () => ver(cuadro.dataset.id!));
+      cuadro.addEventListener("mouseleave", () => ver(seccion.contains(document.activeElement) && (document.activeElement as HTMLElement).dataset.id ? (document.activeElement as HTMLElement).dataset.id! : null));
+      cuadro.addEventListener("blur", () => ver(null));
+    }
+  }
+</script>

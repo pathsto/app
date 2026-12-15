@@ -1,7 +1,7 @@
 // Lectura larga, voz y video: lo que se puede probar sin navegador. Node corre el .ts sacándole los tipos.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { indexar } from "../site/src/lib/lectura.ts";
+import { indexar, envolverTablas } from "../site/src/lib/lectura.ts";
 import { ordenarVoces, oraciones, puntaje } from "../site/src/lib/voz.ts";
 import { embedVimeo, archivoVideo } from "../site/src/lib/video.ts";
 
@@ -14,6 +14,13 @@ test("indexar pone ids con el prefijo del paso y arma el índice de h2 y h3", ()
   ]);
   assert.match(html, /<h1>Decidir<\/h1>/, "saca el (7 min) del título");
   assert.match(html, /<h3 id="lectura-que-pasa-aca">Qué <em>pasa<\/em> acá<\/h3>/);
+});
+
+test("envolverTablas mete cada tabla en una caja con foco y nombrada por sus encabezados", () => {
+  const html = envolverTablas('<p>a</p><table>\n<thead><tr><th>Propiedad</th><th align="left">Caso &quot;ficticio&quot;</th></tr></thead><tbody><tr><td>x</td><td>y</td></tr></tbody></table><table><tr><td>z</td></tr></table>');
+  assert.equal((html.match(/<div class="gufa-tabla" role="region" tabindex="0"/g) ?? []).length, 2);
+  assert.match(html, /aria-label="Tabla: Propiedad, Caso &quot;ficticio&quot;"><table>/);
+  assert.match(html, /aria-label="Tabla"><table><tr><td>z<\/td><\/tr><\/table><\/div>$/);
 });
 
 test("indexar respeta un id que ya venga en el encabezado", () => {

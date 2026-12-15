@@ -7,6 +7,23 @@
     "Contar los renglones de un archivo y mostrar cómo se comprobó"
   ],
   "minutos": 15,
+  "bibliografia": [
+    {
+      "ref": "articulo-ficticio",
+      "grupo": "base",
+      "para_que": "De acá sale la lectura: cómo se cuenta un renglón y qué pasa con el último."
+    },
+    {
+      "ref": "manual-ficticio",
+      "grupo": "base",
+      "para_que": "Las opciones de la herramienta que usa la práctica, para consultar mientras la hacés."
+    },
+    {
+      "ref": "video-ficticio",
+      "grupo": "profundizar",
+      "para_que": "Para después de la clase: muestra cómo contar palabras y bytes, que la clase no cubre."
+    }
+  ],
   "pasos": [
     {
       "id": "previa",

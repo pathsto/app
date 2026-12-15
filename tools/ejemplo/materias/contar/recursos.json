@@ -20,7 +20,19 @@
       "licencia": "sin-licencia-abierta",
       "idioma": "es",
       "revisado": null,
-      "por_que": "Ficha inventada que ninguna clase usa."
+      "por_que": "Ficha inventada que la clase de ejemplo cita en su bibliografía.",
+      "minutos": 6
+    },
+    {
+      "id": "manual-ficticio",
+      "titulo": "Manual ficticio de herramientas de texto para la línea de comandos, con un título largo para probar cómo se corta",
+      "url": "https://ejemplo.invalid/manual",
+      "tipo": "documento",
+      "autor": "Editorial ficticia",
+      "licencia": "CC-BY-4.0",
+      "idioma": "en",
+      "revisado": "2026-12-14",
+      "por_que": "Ficha inventada para probar la bibliografía con un título largo y otro idioma."
     }
   ]
 }

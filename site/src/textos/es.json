@@ -1,0 +1,73 @@
+{
+  "sitio": {
+    "descripcion": "Guía Universal de Formación Abierta: carreras abiertas y gratuitas, hechas de repos."
+  },
+  "portada": {
+    "titulo": "GUFA · Guía Universal de Formación Abierta",
+    "bajada": "Carreras completas, abiertas y gratuitas, para estudiar a tu ritmo y demostrar lo que sabés.",
+    "que_es": {
+      "titulo": "Qué es GUFA",
+      "parrafos": [
+        "**Abierta.** Cualquiera puede leer, copiar y mejorar todo el material: el contenido tiene licencia libre y el código de la app también.",
+        "**Gratis.** No hay que pagar para estudiar ni para rendir.",
+        "**Hecha de repos.** Cada carrera es un repositorio público de GitHub con su plan, sus clases y sus desafíos. Este sitio solo los lee y los muestra.",
+        "**Sin IA paga.** Todo se estudia sin pagar ninguna herramienta de IA. Lo primero se hace a mano: quien sabe hacer el trabajo puede darse cuenta cuando un agente se equivoca.",
+        "**En español e inglés.** El material se escribe para leerse en los dos idiomas."
+      ]
+    },
+    "carreras": {
+      "titulo": "Carreras",
+      "una": "Por ahora hay una carrera.",
+      "varias": "Hay {cantidad} carreras.",
+      "entrar": "Entrar a la carrera",
+      "repo": "su repo en GitHub",
+      "materias": "{cantidad} materias en {pasos} pasos"
+    },
+    "estudiar": {
+      "titulo": "Cómo se estudia",
+      "parrafos": [
+        "Cada carrera se divide en materias ordenadas en pasos. Un paso es el orden sugerido, no un período: pasás a la siguiente materia cuando demostrás lo que sabés de la anterior.",
+        "Cada clase es una secuencia corta de pasos: pensás antes de leer, leés, practicás a mano, buscás un error plantado y te autoevaluás. Un paso se abre cuando terminás el anterior.",
+        "Cada unidad cierra con un desafío: un problema real, en un entorno que corre en tu máquina, con pruebas automáticas y una parte escrita.",
+        "Podés leer sin cuenta. Si entrás con tu mail, tu progreso queda guardado. Más detalle en [Cómo funciona](/acerca/)."
+      ]
+    },
+    "aportar": {
+      "titulo": "Cómo aportar",
+      "parrafos": [
+        "El material se revisa en GitHub: cada cambio entra por un pull request que otra persona revisa y aprueba.",
+        "¿Encontraste un error? Cada clase y cada desafío tiene un enlace para avisarlo en el repo de su carrera.",
+        "¿Querés sumar o mejorar una clase? El repo de cada carrera explica cómo, y cualquiera puede proponerla por pull request.",
+        "La app, este sitio y su API, también es abierta: [msenatori/gufa](https://github.com/msenatori/gufa)."
+      ]
+    }
+  },
+  "inicio": {
+    "empezar": {
+      "titulo": "Por dónde empezar",
+      "paso": "Arrancá por el paso {paso}. Estas materias son el comienzo de la carrera:",
+      "clase": "La primera clase para cursar es"
+    },
+    "mapa": {
+      "titulo": "Mapa de correlatividades",
+      "texto": "Qué materia necesitás aprobar antes de cada una y qué se abre después.",
+      "link": "Ver el mapa de correlatividades"
+    },
+    "plan": "Plan de estudios",
+    "repo": "Todo el material de esta carrera está en"
+  },
+  "barra": {
+    "inicio": "Inicio",
+    "carrera": "Presentación",
+    "correlatividades": "Correlatividades",
+    "paso": "Paso {paso}",
+    "primer_paso": "Paso {paso} · empezá acá",
+    "programa": "Programa",
+    "desafio": "Desafío {numero}",
+    "cuenta": "Mi cuenta",
+    "acerca": "Cómo funciona"
+  },
+  "error": {
+    "link": "¿Encontraste un error? Avisá en GitHub"
+  }
+}

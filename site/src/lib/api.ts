@@ -27,3 +27,22 @@ export async function yo(): Promise<{ email: string; alta: string } | null> {
     return null;
   }
 }
+
+/**
+ * Dónde guarda este navegador el progreso de una clase sin cuenta: gufa:<carrera>:<clase>.
+ * Antes de que hubiera varias carreras era gufa:<clase>; si queda una así, se pasa a la nueva y se borra.
+ */
+export function claveLocal(carrera: string, clase: string): string {
+  const nueva = `gufa:${carrera}:${clase}`;
+  const vieja = `gufa:${clase}`;
+  try {
+    const antes = localStorage.getItem(vieja);
+    if (antes !== null && localStorage.getItem(nueva) === null) {
+      localStorage.setItem(nueva, antes);
+      localStorage.removeItem(vieja);
+    }
+  } catch {
+    // Sin localStorage no hay nada que pasar.
+  }
+  return nueva;
+}

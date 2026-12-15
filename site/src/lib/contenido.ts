@@ -1,12 +1,13 @@
-// Lee la carrera, sus materias y sus clases desde CONTENT_DIR (el repo de la carrera) en el momento del build.
+// Lee las carreras, sus materias y sus clases desde el repo de cada carrera en el momento del build.
 // El contenido ya pasó por tools/validar.mjs (prebuild), así que acá se confía en su forma.
+// La app no sabe nada de ninguna carrera: todo lo que muestra de una sale de su repo.
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { marked } from "marked";
 import { envolverTablas } from "./lectura.ts"; // con extensión: node --test corre este archivo sin compilar
 
-// astro.config.mjs deja acá la ruta absoluta.
-const CONTENT_DIR = process.env.CONTENT_DIR!;
+// astro.config.mjs deja acá las carpetas de las carreras, en orden, como JSON.
+const carpetas = (): string[] => JSON.parse(process.env.GUFA_CARRERAS ?? "[]");
 
 const leerJson = <T>(ruta: string): T => JSON.parse(readFileSync(ruta, "utf8"));
 
@@ -26,6 +27,8 @@ export interface Carrera {
   descripcion?: string;
   repo?: string;
   materias: MateriaEnCarrera[];
+  /** Carpeta del repo de la carrera. La agrega la app al leerla. */
+  dir: string;
 }
 export interface ClaseEnMateria {
   numero: number;
@@ -34,6 +37,8 @@ export interface ClaseEnMateria {
   carpeta?: string;
 }
 export interface Materia {
+  /** Id de la carrera a la que pertenece. Lo agrega la app al leerla. */
+  carrera: string;
   id: string;
   titulo: string;
   version: string;
@@ -108,37 +113,81 @@ export interface Pregunta {
   respuesta_modelo?: string;
 }
 
-const dirMateria = (id: string) => join(CONTENT_DIR, "materias", id);
+/** Las carreras configuradas, en el orden de carreras.json. */
+export function carreras(): Carrera[] {
+  return carpetas().map((dir) => ({ ...leerJson<Omit<Carrera, "dir">>(join(dir, "carrera.json")), dir }));
+}
 
-export const carrera = () => leerJson<Carrera>(join(CONTENT_DIR, "carrera.json"));
+export function carrera(id: string): Carrera {
+  const c = carreras().find((x) => x.id === id);
+  if (!c) throw new Error(`no hay ninguna carrera ${id}`);
+  return c;
+}
+
+const dirMateria = (m: { carrera: string; id: string }) => join(carrera(m.carrera).dir, "materias", m.id);
 
 /** Las materias que ya tienen material. Pueden no tener todavía ninguna clase armada. */
-export function materias(): Materia[] {
-  return carrera()
-    .materias.map((m) => join(dirMateria(m.id), "materia.json"))
+export function materias(c: Carrera): Materia[] {
+  return c.materias
+    .map((m) => join(c.dir, "materias", m.id, "materia.json"))
     .filter((ruta) => existsSync(ruta))
-    .map((ruta) => leerJson<Materia>(ruta));
+    .map((ruta) => ({ ...leerJson<Omit<Materia, "carrera">>(ruta), carrera: c.id }));
+}
+
+/** Todas las materias con material de todas las carreras, para armar las páginas. */
+export const todasLasMaterias = (): Materia[] => carreras().flatMap(materias);
+
+/** Dirección de una página de la carrera: url(c) es su inicio, url(c, "materias", m.id) la materia. */
+export const url = (carrera: string | { id: string }, ...partes: string[]) =>
+  `/${[typeof carrera === "string" ? carrera : carrera.id, ...partes].join("/")}/`;
+
+/**
+ * La presentación de la carrera: INICIO.md del repo, sin el título (la página ya lo tiene). null si no hay.
+ * Es Markdown libre; los encabezados ## arman las secciones (presentación, valores y lo que la carrera quiera contar).
+ */
+export function inicio(c: Carrera): string | null {
+  const ruta = join(c.dir, "INICIO.md");
+  if (!existsSync(ruta)) return null;
+  return marked.parse(readFileSync(ruta, "utf8").replace(/^\s*# .*\n/, ""), { async: false });
+}
+
+/** Las materias del plan ordenadas para recorrerlas: por paso, del primero al último, y dentro del paso por número. */
+export function enOrden<T extends { paso: number; numero?: number }>(lista: T[]): T[] {
+  return lista
+    .map((m, i) => ({ m, i }))
+    .sort((a, b) => a.m.paso - b.m.paso || (a.m.numero ?? Infinity) - (b.m.numero ?? Infinity) || a.i - b.i)
+    .map(({ m }) => m);
+}
+
+/**
+ * Link para avisar un error en el repo de la carrera: abre un issue nuevo con la página y la carpeta ya escritas.
+ * null si la carrera no dice cuál es su repo.
+ */
+export function linkError(c: Carrera, titulo: string, pagina: string, carpeta: string): string | null {
+  if (!c.repo) return null;
+  const cuerpo = [`Página: ${pagina}`, `Archivo en el repo: ${carpeta}`, "", "Qué está mal y, si sabés, cómo debería ser:", ""].join("\n");
+  return `https://github.com/${c.repo}/issues/new?${new URLSearchParams({ title: `Error en ${titulo}`, body: cuerpo })}`;
 }
 
 export function recursos(materia: Materia): Map<string, Recurso> {
-  const ruta = join(dirMateria(materia.id), "recursos.json");
+  const ruta = join(dirMateria(materia), "recursos.json");
   if (!existsSync(ruta)) return new Map();
   return new Map(leerJson<{ recursos: Recurso[] }>(ruta).recursos.map((r) => [r.id, r]));
 }
 
 export function clase(materia: Materia, c: ClaseEnMateria): Clase {
-  const dir = join(dirMateria(materia.id), "clases", c.carpeta!);
+  const dir = join(dirMateria(materia), "clases", c.carpeta!);
   return { ...leerJson<Omit<Clase, "dir">>(join(dir, "clase.json")), dir };
 }
 
 /** Link a una carpeta de la materia en el repo de la carrera, si la carrera dice cuál es. */
 export function linkRepo(materia: Materia, ruta: string): string | null {
-  const { repo } = carrera();
+  const { repo } = carrera(materia.carrera);
   return repo ? `https://github.com/${repo}/tree/HEAD/materias/${materia.id}/${ruta}` : null;
 }
 
 export function desafio(materia: Materia, u: DesafioEnMateria): Desafio {
-  const dir = join(dirMateria(materia.id), "desafios", u.carpeta!);
+  const dir = join(dirMateria(materia), "desafios", u.carpeta!);
   return { ...leerJson<Omit<Desafio, "carpeta" | "dir">>(join(dir, "desafio.json")), carpeta: u.carpeta!, dir };
 }
 

@@ -1,0 +1,61 @@
+// La migración 002 asigna el progreso guardado antes de que hubiera varias carreras a ciberseguridad,
+// sin perder nada, y se puede correr de nuevo sin romper. Usa TEST_DATABASE_URL en un esquema aparte.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import pg from "pg";
+import { migrar } from "../src/migrar.ts";
+
+const base = process.env.TEST_DATABASE_URL;
+const skip = !base && "falta TEST_DATABASE_URL";
+const migraciones = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");
+const sql = (archivo: string) => readFileSync(join(migraciones, archivo), "utf8");
+
+function conEsquema(url: string, esquema: string) {
+  const u = new URL(url);
+  u.searchParams.set("options", `-c search_path=${esquema}`);
+  return u.toString();
+}
+
+test("002: el progreso de antes queda en ciberseguridad, sin perder filas, y repetirla no cambia nada", { skip }, async () => {
+  const url = conEsquema(base!, "migracion_002");
+  const c = new pg.Client({ connectionString: url });
+  await c.connect();
+  try {
+    await c.query("drop schema if exists migracion_002 cascade; create schema migracion_002;");
+    // La base como está hoy en momo: solo la 001, con datos.
+    await c.query(sql("001_inicial.sql"));
+    await c.query("create table migraciones (nombre text primary key, aplicada timestamptz not null default now())");
+    await c.query("insert into migraciones (nombre) values ('001_inicial.sql')");
+    const [{ id }] = (await c.query("insert into alumnos (email) values ('yo@ejemplo.com') returning id")).rows;
+    await c.query("insert into pasos (alumno_id, clase, paso, version) values ($1, 'intro-seguridad/01', 'previa', '0.1.0'), ($1, 'intro-seguridad/01', 'lectura', '0.1.0')", [id]);
+    await c.query("insert into entregas (alumno_id, clase, paso, version, contenido) values ($1, 'intro-seguridad/01', 'previa', '0.1.0', 'uno'), ($1, 'intro-seguridad/01', 'previa', '0.1.0', 'dos')", [id]);
+    await c.query("insert into autoevaluaciones (alumno_id, clase, pregunta, version, respuesta, correcta) values ($1, 'intro-seguridad/01', 'p1', '0.1.0', '1', true)", [id]);
+    const contar = async () =>
+      (await c.query(`select (select count(*) from pasos)::int as pasos, (select count(*) from entregas)::int as entregas, (select count(*) from autoevaluaciones)::int as autoev`)).rows[0];
+    const antes = await contar();
+
+    assert.deepEqual(await migrar(url, () => {}), ["002_carrera.sql"]);
+    assert.deepEqual(await contar(), antes, "no se pierde ninguna fila");
+    for (const tabla of ["pasos", "entregas", "autoevaluaciones"]) {
+      const { rows } = await c.query(`select distinct carrera from ${tabla}`);
+      assert.deepEqual(rows, [{ carrera: "ciberseguridad" }], `${tabla} queda en ciberseguridad`);
+    }
+
+    // Otra vez por migrar(): no hace nada. Y el SQL a mano, dos veces: tampoco rompe ni pierde.
+    assert.deepEqual(await migrar(url, () => {}), []);
+    await c.query(sql("002_carrera.sql"));
+    await c.query(sql("002_carrera.sql"));
+    assert.deepEqual(await contar(), antes);
+
+    // Ahora el mismo paso en otra carrera es otra fila, y en la misma choca con la clave.
+    await c.query("insert into pasos (alumno_id, carrera, clase, paso, version) values ($1, 'otra', 'intro-seguridad/01', 'previa', '0.1.0')", [id]);
+    await assert.rejects(c.query("insert into pasos (alumno_id, carrera, clase, paso, version) values ($1, 'otra', 'intro-seguridad/01', 'previa', '0.1.0')", [id]));
+    await assert.rejects(c.query("insert into pasos (alumno_id, clase, paso, version) values ($1, 'x/01', 'previa', '0.1.0')", [id]), /carrera/);
+  } finally {
+    await c.query("drop schema if exists migracion_002 cascade").catch(() => {});
+    await c.end();
+  }
+});

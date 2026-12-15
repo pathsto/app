@@ -9,6 +9,8 @@ export const COOKIE = "gufa_sesion";
 
 const RE_MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RE_CLASE = /^[a-z0-9-]+\/[0-9]{2}$/;
+// El id de la carrera, el de su carrera.json: el progreso de dos carreras no se mezcla aunque repitan un id de materia.
+const RE_CARRERA = /^[a-z0-9-]{1,64}$/;
 const RE_ID = /^[a-z0-9-]{1,64}$/;
 const RE_VERSION = /^[0-9]+\.[0-9]+\.[0-9]+$/;
 const MAX_ENTREGA = 50_000;
@@ -161,48 +163,53 @@ export function crearApp({ db, mailer, config, log = console.log }: Deps) {
     return c.json({ email: a.email, alta: fila.alta });
   });
 
-  // Progreso de una clase, o el resumen de todas si no se pasa ?clase=
+  // Progreso de una clase (?carrera=&clase=), o el resumen por clase: de una carrera (?carrera=) o de todas.
   app.get("/progreso", conSesion, async (c) => {
     const a = c.get("alumno");
+    const carrera = c.req.query("carrera");
     const clase = c.req.query("clase");
+    if (carrera !== undefined && !RE_CARRERA.test(carrera)) return c.json({ error: "carrera inválida" }, 400);
     if (!clase) {
-      const filas = await db.query<{ clase: string; pasos: number; ultimo: string }>(
-        `select clase, count(*)::int as pasos, max(completado) as ultimo from pasos where alumno_id = $1 group by clase order by clase`,
-        [a.id],
+      const filas = await db.query<{ carrera: string; clase: string; pasos: number; ultimo: string }>(
+        `select carrera, clase, count(*)::int as pasos, max(completado) as ultimo from pasos
+         where alumno_id = $1 and ($2::text is null or carrera = $2) group by carrera, clase order by carrera, clase`,
+        [a.id, carrera ?? null],
       );
       return c.json({ clases: filas });
     }
+    if (!carrera) return c.json({ error: "falta la carrera" }, 400);
     if (!RE_CLASE.test(clase)) return c.json({ error: "clase inválida" }, 400);
     const [pasos, entregas, autoevaluaciones] = await Promise.all([
-      db.query(`select paso, version, completado from pasos where alumno_id = $1 and clase = $2`, [a.id, clase]),
+      db.query(`select paso, version, completado from pasos where alumno_id = $1 and carrera = $2 and clase = $3`, [a.id, carrera, clase]),
       db.query(
         `select distinct on (paso) paso, version, contenido, creada from entregas
-         where alumno_id = $1 and clase = $2 order by paso, creada desc, id desc`,
-        [a.id, clase],
+         where alumno_id = $1 and carrera = $2 and clase = $3 order by paso, creada desc, id desc`,
+        [a.id, carrera, clase],
       ),
       db.query(
-        `select pregunta, version, respuesta, correcta, creada from autoevaluaciones where alumno_id = $1 and clase = $2`,
-        [a.id, clase],
+        `select pregunta, version, respuesta, correcta, creada from autoevaluaciones where alumno_id = $1 and carrera = $2 and clase = $3`,
+        [a.id, carrera, clase],
       ),
     ]);
-    return c.json({ clase, pasos, entregas, autoevaluaciones });
+    return c.json({ carrera, clase, pasos, entregas, autoevaluaciones });
   });
 
   const leerRef = (b: Record<string, unknown> | null, campo: "paso" | "pregunta") => {
-    const clase = b?.clase, id = b?.[campo], version = b?.version;
+    const carrera = b?.carrera, clase = b?.clase, id = b?.[campo], version = b?.version;
+    if (typeof carrera !== "string" || !RE_CARRERA.test(carrera)) return null;
     if (typeof clase !== "string" || !RE_CLASE.test(clase)) return null;
     if (typeof id !== "string" || !RE_ID.test(id)) return null;
     if (typeof version !== "string" || !RE_VERSION.test(version)) return null;
-    return { clase, id, version };
+    return { carrera, clase, id, version };
   };
 
   app.post("/pasos", conSesion, async (c) => {
     const ref = leerRef(await cuerpo(c), "paso");
-    if (!ref) return c.json({ error: "se espera {clase, paso, version}" }, 400);
+    if (!ref) return c.json({ error: "se espera {carrera, clase, paso, version}" }, 400);
     await db.query(
-      `insert into pasos (alumno_id, clase, paso, version) values ($1, $2, $3, $4)
-       on conflict (alumno_id, clase, paso) do update set version = excluded.version, completado = now()`,
-      [c.get("alumno").id, ref.clase, ref.id, ref.version],
+      `insert into pasos (alumno_id, carrera, clase, paso, version) values ($1, $2, $3, $4, $5)
+       on conflict (alumno_id, carrera, clase, paso) do update set version = excluded.version, completado = now()`,
+      [c.get("alumno").id, ref.carrera, ref.clase, ref.id, ref.version],
     );
     return c.json({ ok: true });
   });
@@ -211,12 +218,12 @@ export function crearApp({ db, mailer, config, log = console.log }: Deps) {
     const b = await cuerpo(c);
     const ref = leerRef(b, "paso");
     const contenido = b?.contenido;
-    if (!ref || typeof contenido !== "string") return c.json({ error: "se espera {clase, paso, version, contenido}" }, 400);
+    if (!ref || typeof contenido !== "string") return c.json({ error: "se espera {carrera, clase, paso, version, contenido}" }, 400);
     if (!contenido.trim()) return c.json({ error: "la entrega está vacía" }, 400);
     if (contenido.length > MAX_ENTREGA) return c.json({ error: `la entrega supera ${MAX_ENTREGA} caracteres` }, 413);
     await db.query(
-      `insert into entregas (alumno_id, clase, paso, version, contenido) values ($1, $2, $3, $4, $5)`,
-      [c.get("alumno").id, ref.clase, ref.id, ref.version, contenido],
+      `insert into entregas (alumno_id, carrera, clase, paso, version, contenido) values ($1, $2, $3, $4, $5, $6)`,
+      [c.get("alumno").id, ref.carrera, ref.clase, ref.id, ref.version, contenido],
     );
     return c.json({ ok: true });
   });
@@ -227,16 +234,16 @@ export function crearApp({ db, mailer, config, log = console.log }: Deps) {
     const respuesta = b?.respuesta;
     const correcta = b?.correcta;
     if (!ref || typeof respuesta !== "string" || !respuesta.trim() || respuesta.length > 10_000) {
-      return c.json({ error: "se espera {clase, pregunta, version, respuesta, correcta}" }, 400);
+      return c.json({ error: "se espera {carrera, clase, pregunta, version, respuesta, correcta}" }, 400);
     }
     if (correcta !== null && correcta !== undefined && typeof correcta !== "boolean") {
       return c.json({ error: "correcta es true, false o null" }, 400);
     }
     await db.query(
-      `insert into autoevaluaciones (alumno_id, clase, pregunta, version, respuesta, correcta) values ($1, $2, $3, $4, $5, $6)
-       on conflict (alumno_id, clase, pregunta) do update
+      `insert into autoevaluaciones (alumno_id, carrera, clase, pregunta, version, respuesta, correcta) values ($1, $2, $3, $4, $5, $6, $7)
+       on conflict (alumno_id, carrera, clase, pregunta) do update
        set version = excluded.version, respuesta = excluded.respuesta, correcta = excluded.correcta, creada = now()`,
-      [c.get("alumno").id, ref.clase, ref.id, ref.version, respuesta, correcta ?? null],
+      [c.get("alumno").id, ref.carrera, ref.clase, ref.id, ref.version, respuesta, correcta ?? null],
     );
     return c.json({ ok: true });
   });
@@ -246,10 +253,10 @@ export function crearApp({ db, mailer, config, log = console.log }: Deps) {
     const a = c.get("alumno");
     const [alumno, pasos, entregas, autoevaluaciones] = await Promise.all([
       db.query(`select email, alta from alumnos where id = $1`, [a.id]),
-      db.query(`select clase, paso, version, completado from pasos where alumno_id = $1 order by clase, completado`, [a.id]),
-      db.query(`select clase, paso, version, contenido, creada from entregas where alumno_id = $1 order by clase, creada`, [a.id]),
+      db.query(`select carrera, clase, paso, version, completado from pasos where alumno_id = $1 order by carrera, clase, completado`, [a.id]),
+      db.query(`select carrera, clase, paso, version, contenido, creada from entregas where alumno_id = $1 order by carrera, clase, creada`, [a.id]),
       db.query(
-        `select clase, pregunta, version, respuesta, correcta, creada from autoevaluaciones where alumno_id = $1 order by clase, pregunta`,
+        `select carrera, clase, pregunta, version, respuesta, correcta, creada from autoevaluaciones where alumno_id = $1 order by carrera, clase, pregunta`,
         [a.id],
       ),
     ]);

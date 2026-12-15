@@ -1,8 +1,8 @@
 # GUFA · Guía Universal de Formación Abierta
 
-Formación abierta que se arma de a una carrera por vez. La primera es **Ciberseguridad para un mundo de agentes**, y su primera materia, **Introducción a la seguridad y modelado de amenazas**.
+Formación abierta que se arma de a una carrera por vez. Cada carrera vive en su propio repo de GitHub.
 
-Este repo es la app: el sitio, la API, los esquemas JSON y el validador. Todo el material (el plan, las materias, las clases y los laboratorios) está en el repo de la carrera, [gufa_ciberseguridad](https://github.com/msenatori/gufa_ciberseguridad).
+Este repo es la app: el sitio, la API, los esquemas JSON y el validador. La app solo lee repos: todo el material de una carrera (su presentación, el plan, las materias, las clases y los laboratorios) está en el repo de esa carrera, y la app no tiene nada de ninguna escrito en el código. Las carreras que muestra están en [`carreras.json`](carreras.json).
 
 Es una prueba de concepto: lo mínimo para estudiar una clase con progreso guardado, corriendo en momo con Docker Compose.
 
@@ -19,14 +19,42 @@ Es una prueba de concepto: lo mínimo para estudiar una clase con progreso guard
 
 ## De dónde sale el contenido
 
-El sitio, el validador y el compose leen una carpeta con esta forma:
+Cada carrera es un repo con esta forma:
 
 ```
-carrera.json
-materias/<id>/materia.json, recursos.json, clases/, labs/
+carrera.json                 el plan: materias, bloques, pasos y correlativas
+INICIO.md                    la página de inicio de la carrera: presentación, valores y lo que quiera contar
+materias/<id>/materia.json, recursos.json, clases/, labs/, desafios/
 ```
 
-Por defecto es `../gufa_ciberseguridad`, o sea el repo de la carrera clonado al lado de este. Si está en otro lado, se indica con `CONTENT_DIR`; una ruta relativa se toma desde la raíz de este repo. Si falta, el validador y el build dicen qué clonar.
+La lista de carreras está en `carreras.json`, en la raíz de este repo:
+
+```json
+{ "carreras": [{ "repo": "msenatori/gufa_ciberseguridad" }] }
+```
+
+Cada carrera puede decir también `dir` (dónde está clonada; por defecto `../<nombre del repo>`, al lado de esta carpeta) y `rama` (la que clona Docker; por defecto `main`). Para probar con otras carpetas sin tocar el archivo: `CARRERAS=<carpeta>,<carpeta>` o, para una sola, `CONTENT_DIR=<carpeta>`. Las rutas relativas se toman desde la raíz de este repo. Si falta una carrera, el validador y el build dicen qué clonar.
+
+### Sumar una carrera
+
+1. Que su repo tenga `carrera.json` (con un `id` propio, que va en las direcciones: `/<id>/`), `INICIO.md` y `materias/`, y que pase `npm run validar -- <carpeta>`.
+2. Agregar una línea en `carreras.json` con su `repo`.
+3. Clonarla al lado de esta carpeta para desarrollar (`git clone https://github.com/<repo>`). Docker la clona solo.
+
+Nada más: la portada, la barra lateral, el inicio de la carrera, el mapa de correlatividades y las páginas de materias, clases y desafíos salen de su repo.
+
+### Direcciones
+
+| Página | Dirección |
+|---|---|
+| Portada de GUFA (textos en `site/src/textos/es.json`) | `/` |
+| Inicio de una carrera (sale de su `INICIO.md` y su `carrera.json`) | `/<carrera>/` |
+| Mapa de correlatividades | `/<carrera>/correlatividades/` |
+| Materia, clase y desafío | `/<carrera>/materias/<materia>/`, `…/<NN>/`, `…/desafios/<NN>/` |
+
+Las direcciones de antes (`/materias/…`, `/correlatividades/`) redirigen a la primera carrera que tiene esa materia.
+
+Los textos de GUFA que no son de ninguna carrera (la portada, los títulos del inicio de cada carrera, la barra lateral) están en `site/src/textos/es.json`, listos para traducir.
 
 Una materia del plan sin carpeta en `materias/` aparece como planificada. Una con carpeta puede no tener todavía ninguna clase: el sitio muestra su plan.
 
@@ -35,7 +63,6 @@ Una materia del plan sin carpeta en `materias/` aparece como planificada. Una co
 Necesita Docker con el plugin Compose.
 
 ```sh
-git clone https://github.com/msenatori/gufa_ciberseguridad
 git clone https://github.com/msenatori/gufa && cd gufa
 cp .env.example .env      # y editá ALLOWED_EMAILS y POSTGRES_PASSWORD
 docker compose up -d --build
@@ -50,7 +77,7 @@ Node 22.23.4 o más nuevo (la API corre TypeScript directo, sin compilar).
 ```sh
 git clone https://github.com/msenatori/gufa_ciberseguridad ../gufa_ciberseguridad
 npm install
-npm run validar                     # valida el repo de la carrera; acepta otra carpeta: npm run validar -- <carpeta>
+npm run validar                     # valida cada carrera de carreras.json; acepta otra carpeta: npm run validar -- <carpeta>
 DATABASE_URL=postgres://… npm run dev -w api   # API en :3000, migra al arrancar, mails al log
 npm run dev -w site                 # sitio en :4321, pasa /api a :3000
 ```
@@ -67,7 +94,7 @@ npm run typecheck -w api
 
 Con el compose levantado, `node tools/probar-compose.mjs` prueba el sitio, la API y el login por Mailpit, y guarda y recupera un paso. Usa `tu@mail.com`; si pusiste otro mail en `ALLOWED_EMAILS`, pasalo con `EMAIL=`.
 
-GitHub Actions corre todo esto en cada pull request y en `main` (`.github/workflows/ci.yml`), con la carrera de ejemplo y con el `main` de gufa_ciberseguridad. No despliega nada.
+GitHub Actions corre todo esto en cada pull request y en `main` (`.github/workflows/ci.yml`), con la carrera de ejemplo y con el `main` de cada carrera. No despliega nada.
 
 ## Cómo es una clase
 
@@ -97,10 +124,12 @@ Todo bajo `/api`, en el mismo origen que el sitio (en momo lo hace Caddy, en pro
 | `POST /auth/verificar` `{token}` | Canjea el link (una sola vez, vence a los 15 minutos) por una cookie de sesión de 30 días. |
 | `POST /auth/salir` | Cierra la sesión. |
 | `GET /yo` | Mail y fecha de alta. |
-| `GET /progreso[?clase=]` | Resumen por clase, o pasos, entregas y autoevaluaciones de una clase. |
-| `POST /pasos` `{clase, paso, version}` | Marca un paso completo. |
-| `POST /entregas` `{clase, paso, version, contenido}` | Guarda un texto (hasta 50.000 caracteres). |
-| `POST /autoevaluaciones` `{clase, pregunta, version, respuesta, correcta}` | Guarda una respuesta. |
+| `GET /progreso[?carrera=[&clase=]]` | Resumen por clase (de todas las carreras o de una), o pasos, entregas y autoevaluaciones de una clase. |
+| `POST /pasos` `{carrera, clase, paso, version}` | Marca un paso completo. |
+| `POST /entregas` `{carrera, clase, paso, version, contenido}` | Guarda un texto (hasta 50.000 caracteres). |
+| `POST /autoevaluaciones` `{carrera, clase, pregunta, version, respuesta, correcta}` | Guarda una respuesta. |
+
+El progreso se guarda por carrera (el `id` de su `carrera.json`), materia y clase: dos carreras pueden repetir un id de materia sin mezclarse. La migración `002_carrera.sql` asignó lo guardado antes a `ciberseguridad`, la única carrera que había.
 | `GET /exportar` | Todo lo tuyo en JSON. |
 | `DELETE /cuenta` | Borra la cuenta y todo su progreso. |
 
@@ -115,7 +144,7 @@ El código ya tiene las dos entradas: `api/src/node.ts` para momo y `api/src/wor
 1. Dominio, y cuentas de Cloudflare, Neon y Resend.
 2. Base en Neon: `DATABASE_URL=<neon>?sslmode=require npm run migrar -w api`.
 3. Worker: `npx wrangler secret put DATABASE_URL` y `RESEND_API_KEY`, completar `SITE_URL`, `MAIL_FROM` y la ruta `DOMINIO/api/*` en `wrangler.toml`, `npm run deploy -w api`.
-4. Sitio en Cloudflare Pages: comando `git clone --depth 1 https://github.com/msenatori/gufa_ciberseguridad ../gufa_ciberseguridad && npm run build`, salida `site/dist`, variable `SITE_URL`.
+4. Sitio en Cloudflare Pages: comando `CARRERAS=$(node tools/traer-carreras.mjs ../carreras) npm run build`, salida `site/dist`, variable `SITE_URL`.
 
 ## Licencias
 

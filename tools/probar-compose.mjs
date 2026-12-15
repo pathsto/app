@@ -67,24 +67,27 @@ async function entrar() {
   return cookie;
 }
 
-const inicio = await hasta("el sitio", () => pagina("/"));
-const materia = inicio.match(/href="(\/materias\/[^"]+)"/)?.[1];
-assert.ok(materia, "la portada linkea al menos una materia");
+const portada = await hasta("el sitio", () => pagina("/"));
+const carrera = portada.match(/class="gufa-boton" href="(\/[a-z0-9-]+\/)"/)?.[1];
+assert.ok(carrera, "la portada linkea al menos una carrera");
+const materia = (await pagina(carrera)).match(/href="(\/[a-z0-9-]+\/materias\/[^"]+)"/)?.[1];
+assert.ok(materia, "el inicio de la carrera linkea al menos una materia");
 await pagina(materia);
-console.log(`ok  el sitio responde (/, ${materia})`);
+console.log(`ok  el sitio responde (/, ${carrera}, ${materia})`);
 
 assert.deepEqual((await api("/salud")).datos, { ok: true });
 console.log("ok  la API responde y llega a la base");
 
+const carreraPrueba = "prueba-compose";
 const clase = "prueba-compose/01";
 const primera = await entrar();
 assert.equal((await api("/yo", { cookie: primera })).datos.email, EMAIL);
 console.log("ok  se entra con el link de Mailpit");
 
 const paso = `paso-${Date.now()}`;
-await api("/pasos", { cookie: primera, body: { clase, paso, version: "0.1.0" } });
+await api("/pasos", { cookie: primera, body: { carrera: carreraPrueba, clase, paso, version: "0.1.0" } });
 const segunda = await entrar();
 assert.notEqual(segunda, primera);
-const { pasos } = (await api(`/progreso?clase=${clase}`, { cookie: segunda })).datos;
+const { pasos } = (await api(`/progreso?carrera=${carreraPrueba}&clase=${clase}`, { cookie: segunda })).datos;
 assert.ok(pasos.some((p) => p.paso === paso), "el paso guardado aparece en otra sesión");
 console.log("ok  el paso guardado se recupera desde otra sesión");

@@ -75,6 +75,7 @@ export const TEXTOS = {
     licencia: { texto: TEXTO, codigo: TEXTO },
     clases: porId("numero", { titulo: TEXTO, practica: TEXTO }),
     desafios: porId("numero", { titulo: TEXTO }),
+    evaluacion: { verdadero_falso: { criterios: porId("prefijo", { nombre: TEXTO }) } },
   },
   clase: {
     titulo: TEXTO,
@@ -177,7 +178,7 @@ export function revisar(tipo, original, traduccion) {
   return { errores, avisos };
 }
 
-// --- Qué archivos se traducen, agrupados por lo que muestra el sitio: la carrera (o la base), cada materia, cada clase y cada desafío.
+// --- Qué archivos se traducen, agrupados por lo que muestra el sitio: la carrera (o la base), cada materia, cada clase, cada desafío y la evaluación de cada materia.
 
 const esArchivo = (ruta) => existsSync(ruta) && statSync(ruta).isFile();
 const leerJson = (ruta) => {
@@ -235,6 +236,13 @@ export function unidadesDeTraduccion(contentDir) {
       if (!d) continue;
       const archivos = ["desafio.json", "consigna.md", d.escrita?.rubrica ?? "rubrica.md"].filter((a, i, l) => l.indexOf(a) === i && esArchivo(join(dir, a)));
       unidades.push({ id: `${m.id}/desafio-${String(u.numero).padStart(2, "0")}`, tipo: "desafio", dir, archivos });
+    }
+    // La evaluación de la materia (examinador, lista y verdadero o falso) se traduce como una unidad aparte.
+    const ev = materia.evaluacion;
+    if (ev && typeof ev.carpeta === "string") {
+      const dir = join(base, ev.carpeta);
+      const archivos = [ev.examinador, ev.lista, ev.verdadero_falso?.archivo].filter((a) => typeof a === "string" && esArchivo(join(dir, a)));
+      if (archivos.length) unidades.push({ id: `${m.id}/evaluacion`, tipo: "evaluacion", dir, archivos });
     }
   }
   return unidades;

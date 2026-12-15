@@ -15,6 +15,41 @@
     "horas": { "type": "integer", "minimum": 1 },
     "proyecto": { "type": "string" },
     "evaluacion_sin_ia": { "type": "string" },
+    "evaluacion": {
+      "type": "object",
+      "description": "Para evaluarse uno mismo, sin IA en el sitio: una carpeta de la materia con un examinador (un texto para pegar en el chat de un asistente), una lista de casillas para cotejar y un banco de verdadero o falso. Las tres piezas son opcionales; tiene que haber al menos una. No cuentan para aprobar la materia.",
+      "additionalProperties": false,
+      "required": ["carpeta"],
+      "minProperties": 2,
+      "properties": {
+        "carpeta": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "Carpeta dentro de la materia, por ejemplo evaluacion." },
+        "examinador": { "type": "string", "pattern": "^[a-z0-9-]+\\.md$", "description": "Markdown dentro de la carpeta: el texto que se copia y se pega en el chat." },
+        "lista": { "type": "string", "pattern": "^[a-z0-9-]+\\.md$", "description": "Markdown dentro de la carpeta con casillas (- [ ] …), que el sitio muestra como checkboxes guardados en el navegador." },
+        "verdadero_falso": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["archivo"],
+          "properties": {
+            "archivo": { "type": "string", "pattern": "^[a-z0-9-]+\\.json$", "description": "El banco, con el formato de autoevaluación: preguntas de opción con tres opciones (verdadero, falso y no sé, en ese orden). El criterio de cada afirmación es su id sin el número final: vf-rec-01 es del criterio vf-rec." },
+            "por_criterio": { "type": "integer", "minimum": 1, "default": 4, "description": "Cuántas afirmaciones de cada criterio entran en cada intento." },
+            "aprueba": { "type": "integer", "minimum": 1, "description": "Puntaje para aprobar el intento (+1 por acierto, −1 por error, 0 por no sé). Si falta, el 80 % de las afirmaciones del intento." },
+            "criterios": {
+              "type": "array",
+              "description": "El nombre de cada criterio, para el puntaje por criterio. Si está, tiene que nombrar todos los del banco.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["prefijo", "nombre"],
+                "properties": {
+                  "prefijo": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+                  "nombre": { "type": "string", "minLength": 1 }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "licencia": {
       "type": "object",
       "additionalProperties": false,

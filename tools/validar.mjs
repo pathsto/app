@@ -6,6 +6,8 @@
 // Avisa, sin fallar, si un Markdown de una clase pega un <iframe>.
 // De los desafíos chequea el plan en materia.json (número, clases del plan, una clase en un solo desafío) y, si tienen carpeta,
 // sus archivos obligatorios (con la solución de referencia y al menos una trampa) y que las clases que cubren estén escritas.
+// De la evaluación de una materia (evaluacion en materia.json: examinador, lista y verdadero o falso) chequea que los archivos
+// existan, que la lista tenga casillas y que el banco de verdadero o falso cumpla el esquema de autoevaluación y alcance para sortear.
 // Las reglas están explicadas para quien escribe clases en COMO-ARMAR-UNA-CLASE.md, y para quien arma desafíos en DESAFIOS.md, en el repo de la carrera.
 // Qué esquema le toca a cada archivo sale de su nombre: el campo $schema es opcional y no se usa.
 // De las traducciones (lectura.en.md, clase.en.json, ver tools/idiomas.mjs y docs/idiomas.md) avisa cuáles faltan y cuáles
@@ -24,6 +26,7 @@ import { fileURLToPath } from "node:url";
 import { carreras, bases, leerBases, faltaCarrera, faltaBase, RESERVADAS } from "./carrera.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura } from "./idiomas.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
+import { erroresDeBanco } from "./verdadero-falso.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const schemasDir = join(raiz, "schemas");
@@ -247,6 +250,37 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
     }
 
     validarDesafios(materia, base, rutaMateria);
+    if (materia.evaluacion) validarEvaluacion(materia.evaluacion, base, rutaMateria);
+  };
+
+  // La evaluación para practicar y validarse uno mismo: un examinador para pegar en el chat de un asistente, una lista de
+  // casillas y un banco de verdadero o falso, en una carpeta de la materia. No cuenta para aprobar.
+  const validarEvaluacion = (ev, base, rutaMateria) => {
+    const dir = join(base, ev.carpeta);
+    if (!esCarpeta(dir)) return errores.push(`${rutaMateria}: la evaluación apunta a la carpeta ${ev.carpeta}, que no existe`);
+    for (const campo of ["examinador", "lista"]) {
+      if (!ev[campo]) continue;
+      const ruta = join(dir, ev[campo]);
+      if (!esArchivo(ruta)) {
+        errores.push(`${rutaMateria}: la evaluación apunta al ${campo} ${ev.carpeta}/${ev[campo]}, que no existe`);
+        continue;
+      }
+      const texto = readFileSync(ruta, "utf8");
+      if (!texto.trim()) errores.push(`${ruta}: está vacío`);
+      if (campo === "lista" && !/^\s*[-*+] \[ \] /m.test(texto)) errores.push(`${ruta}: no tiene casillas; cada una va en un renglón que empieza con «- [ ] »`);
+    }
+    const vf = ev.verdadero_falso;
+    if (!vf) return;
+    const ruta = join(dir, vf.archivo);
+    if (!esArchivo(ruta)) return errores.push(`${rutaMateria}: la evaluación apunta al verdadero o falso ${ev.carpeta}/${vf.archivo}, que no existe`);
+    const banco = leer(ruta);
+    if (!chequear("autoevaluacion", ruta, banco)) return;
+    const ids = new Set();
+    for (const q of banco.preguntas) {
+      if (ids.has(q.id)) errores.push(`${ruta}: afirmación repetida ${q.id}`);
+      ids.add(q.id);
+    }
+    for (const e of erroresDeBanco(banco, vf)) errores.push(`${ruta}: ${e}`);
   };
 
   // materia.json planifica los desafíos como planifica las clases: número, título y qué clases del plan cubre.

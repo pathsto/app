@@ -1,0 +1,95 @@
+---
+// El verdadero o falso de una materia (evaluacion.verdadero_falso en materia.json). La página trae todo el banco; el
+// navegador sortea cada intento, lo corrige y muestra las explicaciones (ver lib/verdadero-falso-cliente.ts).
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import AvisoIdioma from "../../../../../components/AvisoIdioma.astro";
+import { idiomas, parametroIdioma, urlEn, todasLasMaterias, verdaderoFalso, estadoEvaluacion, md, mdLinea, nombreDeIdioma, type Materia } from "../../../../../lib/contenido";
+import { traductor } from "../../../../../lib/textos";
+import { criterioDe } from "../../../../../../../tools/verdadero-falso.mjs";
+
+export function getStaticPaths() {
+  return idiomas().flatMap((idioma) =>
+    todasLasMaterias(idioma)
+      .filter((m) => m.evaluacion?.verdadero_falso)
+      .map((m) => ({ params: { idioma: parametroIdioma(idioma), carrera: m.carrera, materia: m.id }, props: { materia: m, idioma } })),
+  );
+}
+const { materia, idioma } = Astro.props as { materia: Materia; idioma: string };
+const t = traductor(idioma);
+const vf = verdaderoFalso(materia, idioma)!;
+const otro = vf.idioma !== idioma;
+const volver = urlEn(idioma)(materia.carrera, "materias", materia.id);
+---
+
+<StarlightPage frontmatter={{ title: t("vf.titulo", { materia: materia.titulo }), tableOfContents: false }}>
+  <div
+    id="vf"
+    class="gufa-vf"
+    data-ambito={materia.ambito}
+    data-materia={materia.id}
+    data-version={materia.version}
+    data-por-criterio={vf.porCriterio}
+    data-aprueba={vf.aprueba}
+    data-criterios={JSON.stringify(vf.criterios)}
+  >
+    <p><a href={`${volver}#evaluarte`}>{t("vf.volver", { materia: materia.titulo })}</a></p>
+    <AvisoIdioma estado={estadoEvaluacion(materia, idioma)} idioma={idioma} />
+    <ul class="gufa-vf-reglas">
+      <li>{t("vf.reglas.sorteo", { n: vf.total, por: vf.porCriterio })}</li>
+      <li>{t("vf.reglas.puntaje")}</li>
+      <li><strong>{t("vf.reglas.aprueba", { aprueba: vf.aprueba, n: vf.total })}</strong></li>
+      <li>{t("vf.reglas.despues")}</li>
+      <li>{t("vf.reglas.validarte")}</li>
+    </ul>
+    <noscript><p class="gufa-aviso">{t("vf.sinJs")}</p></noscript>
+    <p id="vf-ultimo" class="gufa-nota" hidden />
+
+    <section id="vf-resultado" class="gufa-vf-resultado not-content" tabindex="-1" aria-labelledby="vf-puntaje" hidden>
+      <p id="vf-puntaje" class="gufa-vf-puntaje" />
+      <p id="vf-detalle" />
+      <table class="gufa-vf-tabla">
+        <caption>{t("vf.porCriterio")}</caption>
+        <thead>
+          <tr><th scope="col">{t("vf.criterio")}</th><th scope="col">{t("vf.puntos")}</th></tr>
+        </thead>
+        <tbody id="vf-criterios" />
+      </table>
+      <p class="gufa-nota">{t("vf.repasarNota", { min: 2 })}</p>
+      <p id="vf-guardado" class="gufa-nota" role="status" />
+      <button type="button" class="gufa-boton" data-accion="otro">{t("vf.otro")}</button>
+    </section>
+
+    <form id="vf-form" novalidate>
+      {otro && <p class="gufa-nota gufa-sin-traducir">{t("idioma.sinTraducir", { original: nombreDeIdioma(vf.idioma, idioma) })}</p>}
+      <ol id="vf-afirmaciones" class="gufa-vf-afirmaciones" lang={otro ? vf.idioma : undefined}>
+        {vf.preguntas.map((q) => (
+          <li class="gufa-vf-afirmacion" data-id={q.id} data-criterio={criterioDe(q.id)} data-correcta={q.correcta} hidden>
+            <fieldset>
+              <legend>
+                <span class="gufa-vf-numero" lang={idioma} />
+                <span set:html={mdLinea(q.enunciado)} />
+              </legend>
+              <div class="gufa-opciones">
+                {q.opciones!.map((o, k) => (
+                  <label><input type="radio" name={q.id} value={k} /> {o}</label>
+                ))}
+              </div>
+            </fieldset>
+            <div class="gufa-devolucion" hidden>
+              <p class="gufa-resultado" lang={idioma} />
+              <div class="gufa-explicacion" set:html={md(q.explicacion)} />
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p id="vf-faltan" class="gufa-error" role="alert" hidden />
+      <button type="submit" id="vf-corregir" class="gufa-boton">{t("vf.corregir")}</button>
+      <button type="button" id="vf-otro-abajo" class="gufa-boton" data-accion="otro" hidden>{t("vf.otro")}</button>
+    </form>
+  </div>
+</StarlightPage>
+
+<script>
+  import { iniciarVerdaderoFalso } from "../../../../../lib/verdadero-falso-cliente";
+  iniciarVerdaderoFalso(document.getElementById("vf")!);
+</script>

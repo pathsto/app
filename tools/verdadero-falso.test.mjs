@@ -1,0 +1,97 @@
+// El verdadero o falso de una materia y la lista de casillas: sorteo, puntaje y HTML, sin navegador.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { criterioDe, reglas, sortear, puntuar, erroresDeBanco, NO_SE } from "./verdadero-falso.mjs";
+import { prepararLista, unirRuta } from "../site/src/lib/evaluacion.ts";
+
+const banco = ["rec", "jus", "evi", "ses", "dec"].flatMap((c) => Array.from({ length: 10 }, (_, i) => ({ id: `vf-${c}-${String(i + 1).padStart(2, "0")}`, tipo: "opcion", opciones: ["V", "F", "No sé"], correcta: i % 2 })));
+
+test("el criterio es el id sin el número final", () => {
+  assert.equal(criterioDe("vf-rec-01"), "vf-rec");
+  assert.equal(criterioDe("dice-3"), "dice");
+});
+
+test("reglas: 4 por criterio y el 80 % para aprobar, si materia.json no dice otra cosa", () => {
+  assert.deepEqual(reglas({ archivo: "x.json" }, banco), {
+    porCriterio: 4,
+    criterios: ["vf-rec", "vf-jus", "vf-evi", "vf-ses", "vf-dec"].map((p) => ({ prefijo: p, nombre: p })),
+    total: 20,
+    aprueba: 16,
+  });
+  const r = reglas({ archivo: "x.json", por_criterio: 2, aprueba: 7, criterios: [{ prefijo: "vf-dec", nombre: "Decidir" }, { prefijo: "vf-rec", nombre: "Reconstruir" }] }, banco);
+  assert.deepEqual([r.total, r.aprueba, r.criterios[0]], [10, 7, { prefijo: "vf-dec", nombre: "Decidir" }], "el orden y los nombres de materia.json primero");
+});
+
+test("cada intento sortea 4 afirmaciones de cada criterio, sin repetir, y cambia de un intento a otro", () => {
+  const intentos = Array.from({ length: 20 }, () => sortear(banco, 4));
+  for (const ids of intentos) {
+    assert.equal(ids.length, 20);
+    assert.equal(new Set(ids).size, 20);
+    for (const c of ["vf-rec", "vf-jus", "vf-evi", "vf-ses", "vf-dec"]) assert.equal(ids.filter((id) => criterioDe(id) === c).length, 4, c);
+  }
+  assert.ok(new Set(intentos.map((ids) => ids.join())).size > 1, "veinte intentos iguales: no está sorteando");
+  // Con un azar fijo, el sorteo es reproducible.
+  let x = 0;
+  const azar = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
+  const a = sortear(banco, 4, azar);
+  x = 0;
+  assert.deepEqual(sortear(banco, 4, azar), a);
+});
+
+test("puntaje: +1 por acierto, −1 por error, 0 por «No sé» o sin responder, también por criterio", () => {
+  const q = [
+    { id: "vf-rec-01", correcta: 0 },
+    { id: "vf-rec-02", correcta: 1 },
+    { id: "vf-jus-01", correcta: 0 },
+    { id: "vf-jus-02", correcta: 1 },
+  ];
+  const r = puntuar(q, { "vf-rec-01": 0, "vf-rec-02": 1, "vf-jus-01": 1, "vf-jus-02": NO_SE });
+  assert.deepEqual(r, { puntaje: 1, aciertos: 2, errores: 1, noSe: 1, porCriterio: { "vf-rec": 2, "vf-jus": -1 } });
+  assert.equal(puntuar(q, {}).noSe, 4);
+  assert.equal(puntuar(q, { "vf-rec-01": "0" }).aciertos, 1, "la respuesta puede llegar como texto, del value del radio");
+});
+
+test("aprueba con 16 de 20: 16 bien y 4 «No sé», o 18 bien y 2 mal; 15 bien y 5 «No sé», o 17 bien y 3 mal, no", () => {
+  const q = banco.filter((x) => Number(x.id.slice(-2)) <= 4);
+  const respuestas = (bien, noSe) => Object.fromEntries(q.map((x, i) => [x.id, i < bien ? x.correcta : i < bien + noSe ? NO_SE : 1 - x.correcta]));
+  const { aprueba } = reglas({}, banco);
+  assert.equal(q.length, 20);
+  assert.ok(puntuar(q, respuestas(16, 4)).puntaje >= aprueba);
+  assert.ok(puntuar(q, respuestas(18, 0)).puntaje >= aprueba);
+  assert.ok(puntuar(q, respuestas(15, 5)).puntaje < aprueba);
+  assert.ok(puntuar(q, respuestas(17, 0)).puntaje < aprueba);
+});
+
+test("erroresDeBanco: el banco de 50 es válido; uno corto para el sorteo, no", () => {
+  assert.deepEqual(erroresDeBanco({ preguntas: banco }, {}), []);
+  assert.match(erroresDeBanco({ preguntas: banco.slice(0, 13) }, {}).join("\n"), /el criterio vf-jus tiene 3 afirmación\(es\), y cada intento sortea 4/);
+});
+
+test("prepararLista: casillas habilitadas y numeradas, encabezados más chicos y links relativos reescritos", () => {
+  const html = [
+    "<h1>Lista</h1>",
+    "<p>Como el <a href=\"examinador.md\">examinador</a> y la <a href=\"../materia.json\">materia</a>; ver <a href=\"https://x.org\">x</a>.</p>",
+    "<h2>1. Criterio</h2>",
+    "<ul>",
+    "<li><input disabled=\"\" type=\"checkbox\"> Escribí la <strong>conclusión</strong>.</li>",
+    "<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> Otra</li>",
+    "<li>Una línea sin casilla</li>",
+    "</ul>",
+  ].join("\n");
+  const r = prepararLista(html, (href) => (href === "examinador.md" ? "#examinador" : href.endsWith(".json") ? `https://github.com/o/r/blob/HEAD/${unirRuta("materias/m/evaluacion", href)}` : null));
+  assert.equal(r.casillas, 2);
+  assert.doesNotMatch(r.html, /<h1/);
+  assert.match(r.html, /<h4>1\. Criterio<\/h4>/);
+  assert.match(r.html, /<li class="gufa-casilla"><label><input type="checkbox" data-casilla="0"> <span>Escribí la <strong>conclusión<\/strong>\.<\/span><\/label><\/li>/);
+  assert.match(r.html, /data-casilla="1"/);
+  assert.doesNotMatch(r.html, /disabled|checked/, "las casillas arrancan vacías y habilitadas: lo marcado lo guarda el navegador");
+  assert.match(r.html, /<li>Una línea sin casilla<\/li>/);
+  assert.match(r.html, /href="#examinador"/);
+  assert.match(r.html, /href="https:\/\/github\.com\/o\/r\/blob\/HEAD\/materias\/m\/materia\.json"/);
+  assert.match(r.html, /href="https:\/\/x\.org"/);
+});
+
+test("unirRuta resuelve ./ y ../", () => {
+  assert.equal(unirRuta("materias/m/evaluacion", "../materia.json"), "materias/m/materia.json");
+  assert.equal(unirRuta("materias/m/evaluacion", "./lista.md#uno"), "materias/m/evaluacion/lista.md");
+});

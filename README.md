@@ -62,6 +62,10 @@ Nada más: la portada, la barra lateral, el inicio de la carrera, el mapa de cor
 
 Sumar una base es igual: su repo con `base.json` y `materias/`, que pase `npm run validar -- <carpeta>`, y una línea en `bases` de `carreras.json`.
 
+### Evaluarte
+
+Una materia puede declarar en `materia.json` una carpeta de evaluación con un examinador para pegar en el chat del asistente de quien estudia, una lista de casillas y un banco de verdadero o falso. El sitio los muestra en la página de la materia, en «Evaluarte», y el verdadero o falso tiene su página, que sortea, corrige y explica en el navegador. Son para validarse: no cuentan para aprobar. El formato y las reglas: [docs/evaluacion.md](docs/evaluacion.md).
+
 ### Direcciones
 
 | Página | Dirección |
@@ -69,7 +73,7 @@ Sumar una base es igual: su repo con `base.json` y `materias/`, que pase `npm ru
 | Portada de GUFA (textos en `site/src/textos/es.json`) | `/` |
 | Inicio de una carrera (sale de su `INICIO.md` y su `carrera.json`) | `/<carrera>/` |
 | Mapa de correlatividades | `/<carrera>/correlatividades/` |
-| Materia, clase y desafío | `/<carrera>/materias/<materia>/`, `…/<NN>/`, `…/desafios/<NN>/` |
+| Materia, clase, desafío y verdadero o falso | `/<carrera>/materias/<materia>/`, `…/<NN>/`, `…/desafios/<NN>/`, `…/evaluacion/` |
 
 Las direcciones de antes (`/materias/…`, `/correlatividades/`) redirigen a la primera carrera que tiene esa materia. Una materia común tiene sus páginas dentro de cada carrera que la usa (`/ciberseguridad/materias/logica/`), las mismas que tenía cuando era de una sola carrera.
 

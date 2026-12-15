@@ -253,13 +253,13 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
     }
 
     validarDesafios(materia, base, rutaMateria);
-    if (materia.evaluacion) validarEvaluacion(materia.evaluacion, base, rutaMateria);
+    if (materia.evaluacion) validarEvaluacion(materia.evaluacion, base, rutaMateria, materia);
   };
 
   // La evaluación para validarse uno mismo: un examinador opcional para pegar en el chat de un asistente, casos con su
   // variante, una lista de casillas y un banco de verdadero o falso, en una carpeta de la materia. Con verdadero o falso o
   // casos, Mi avance da la materia por aprobada para quien estudia (docs/evaluacion.md).
-  const validarEvaluacion = (ev, base, rutaMateria) => {
+  const validarEvaluacion = (ev, base, rutaMateria, materia) => {
     const dir = join(base, ev.carpeta);
     if (!esCarpeta(dir)) return errores.push(`${rutaMateria}: la evaluación apunta a la carpeta ${ev.carpeta}, que no existe`);
     const textos = {};
@@ -290,6 +290,11 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
     }
     const vf = ev.verdadero_falso;
     if (!vf) return;
+    // Las clases que repasar de cada criterio tienen que ser del plan de la materia.
+    const numerosDelPlan = new Set(materia.clases.map((c) => c.numero));
+    for (const c of vf.criterios ?? []) {
+      for (const n of c.clases ?? []) if (!numerosDelPlan.has(n)) errores.push(`${rutaMateria}: el criterio ${c.prefijo} del verdadero o falso manda a repasar la clase ${n}, que no está en el plan de la materia`);
+    }
     const ruta = join(dir, vf.archivo);
     if (!esArchivo(ruta)) return errores.push(`${rutaMateria}: la evaluación apunta al verdadero o falso ${ev.carpeta}/${vf.archivo}, que no existe`);
     const banco = leer(ruta);

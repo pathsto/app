@@ -548,13 +548,13 @@
     },
     "vf": {
       "titulo": "Verdadero o falso",
-      "intro": "{n} afirmaciones al azar en cada intento: +1 si acertás, −1 si te equivocás y 0 si elegís «No sé». Aprobás con {aprueba}. Se corrige en tu navegador y después ves la explicación de cada una.",
+      "intro": "{n} afirmaciones al azar en cada intento: +1 si acertás, −1 si te equivocás y 0 si elegís «No sé». Para aprobar hay que {requisito}. Se corrige en tu navegador y después ves la explicación de cada una.",
       "ir": "Hacer el verdadero o falso"
     },
     "regla": {
       "titulo": "Cuándo cuenta como aprobada para vos",
       "intro": "Cuando tenés todo esto a la vez:",
-      "vf": "El verdadero o falso aprobado ({aprueba} de {n}).",
+      "vf": "El verdadero o falso aprobado, que pide {requisito}.",
       "casos": "Un caso y su variante, resueltos en días distintos, con todos los criterios esenciales en «logrado» o «destacado» y tu frase al lado de cada casilla.",
       "desafios": "Las pruebas de cada desafío de la materia, pasadas en tu máquina y marcadas en la página del desafío.",
       "nota": "No se promedia: un criterio en «todavía no» no lo compensa otro ni el puntaje del verdadero o falso. El examinador no cuenta. Es una aprobación para vos, para saber si estás listo para seguir: no es un título ni la aprobación de la carrera.",
@@ -587,7 +587,7 @@
     "reglas": {
       "sorteo": "Cada intento sortea {n} afirmaciones del banco, {por} de cada criterio.",
       "puntaje": "Sumás +1 por acierto, −1 por error y 0 por «No sé». Adivinar no conviene: en promedio suma 0, y «No sé» no resta.",
-      "aprueba": "Aprobás con {aprueba} de {n}.",
+      "aprueba": "Para aprobar hay que {requisito}. Un criterio flojo no se compensa con los demás.",
       "despues": "Cuando terminás, ves la respuesta y la explicación de cada afirmación.",
       "validarte": "Aprobarlo es una de las tres cosas que pide la materia para contar como aprobada para vos. Todo pasa en este navegador. Si entraste con tu mail, el resultado se guarda en tu cuenta."
     },
@@ -598,14 +598,24 @@
       "other": "Faltan responder {n} afirmaciones. Si no sabés, elegí «No sé»."
     },
     "aprobado": "{puntaje} de {total}: aprobado.",
-    "todaviaNo": "{puntaje} de {total}: todavía no. Para aprobar hacen falta {aprueba}.",
+    "todaviaNo": "{puntaje} de {total}: todavía no. Para aprobar hay que {requisito}.",
+    "requisito": "sumar al menos {aprueba} de {n} puntos y al menos {min} en cada criterio",
+    "flojos": {
+      "one": "Te quedó flojo un criterio: repasalo antes de otro intento.",
+      "other": "Te quedaron flojos {n} criterios: repasalos antes de otro intento."
+    },
     "detalle": "{aciertos} bien, {errores} mal y {noSe} «No sé».",
     "porCriterio": "Por criterio",
     "criterio": "Criterio",
     "puntos": "Puntaje",
     "deCriterio": "{p} de {n}",
-    "repasar": "para repasar",
-    "repasarNota": "Un criterio queda para repasar si suma menos de {min}.",
+    "repasar": "Qué repasar",
+    "flojo": "flojo",
+    "alcanza": "Alcanza.",
+    "repasarClases": "Repasá {clases}.",
+    "clase": "la clase {n}, «{titulo}»",
+    "repasarMateria": "Repasá las clases de la materia que tratan este criterio.",
+    "repasarNota": "Un criterio queda flojo si suma menos de {min}.",
     "bien": "Bien.",
     "mal": "No: era «{correcta}».",
     "noSe": "Elegiste «No sé»: era «{correcta}».",

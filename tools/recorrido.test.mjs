@@ -2,7 +2,7 @@
 // Node corre el .ts sacándole los tipos.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { armarRecorrido, duracion, aprox, unos, tituloMd, minutosMd } from "../site/src/lib/recorrido.ts";
+import { armarRecorrido, duracion, aprox, unos, tituloMd, minutosMd, minutosTitulo } from "../site/src/lib/recorrido.ts";
 
 const archivos = {
   "lectura.md": "# Decidir qué pérdida atender primero (7 min)\n\nTexto.\n\n## 1. Del objeto a lo que vale\n",
@@ -85,6 +85,42 @@ test("si lo declarado ya supera los minutos de la clase, deja las estimaciones c
 test("si lo estimado se pasa del total de la clase, lo achica para que coincida", () => {
   const pasos = armarRecorrido([clase[0], clase[2], clase.at(-1)], 17, lector).flatMap((b) => b.pasos);
   assert.deepEqual(pasos.map((p) => p.minutos), [2, 7, 8]); // 10 que sobran repartidos entre 5 y 20 estimados
+});
+
+test("los minutos del título del paso mandan, con «· N min» o con «(N min)»", () => {
+  const pasos = [
+    { id: "previa", tipo: "pregunta_previa", titulo: "En papel, sin ayuda · 5 min", texto: "Pensá." },
+    { id: "lectura", tipo: "lectura", titulo: "Qué cambia de lugar · 9 min", archivo: "lectura.md" },
+    { id: "chequeo", tipo: "autoevaluacion", titulo: "Sin mirar (3 min)", archivo: "chequeo-2.json" },
+    { id: "practica", tipo: "practica", archivo: "practica.md" },
+    { id: "final", tipo: "autoevaluacion", titulo: "Casos nuevos · 35 min", archivo: "autoevaluacion.json" },
+    { id: "entrega", tipo: "entrega", titulo: "Lo que cambió · 30 min", plantilla: "entrega.md" },
+    { id: "error", tipo: "error_plantado", archivo: "error.md" },
+  ];
+  const todos = armarRecorrido(pasos, 300, lector).flatMap((b) => b.pasos);
+  const min = Object.fromEntries(todos.map((p) => [p.paso.id, p.minutos]));
+  // Lo declarado no se estira; solo el error plantado, sin minutos, se estima y se lleva los 158 que sobran (redondeados).
+  assert.deepEqual(min, { previa: 5, lectura: 9, chequeo: 3, practica: 60, final: 35, entrega: 30, error: 160 });
+  const tit = Object.fromEntries(todos.map((p) => [p.paso.id, p.titulo]));
+  assert.equal(tit.previa, "En papel, sin ayuda");
+  assert.equal(tit.lectura, "Qué cambia de lugar");
+  assert.equal(tit.final, "Casos nuevos");
+  assert.equal(tit.entrega, "Lo que cambió");
+});
+
+test("un paso sin minutos en el título se sigue estimando", () => {
+  const [b] = armarRecorrido([{ id: "previa", tipo: "pregunta_previa", titulo: "Sin tiempo", texto: "Pensá." }], 0, lector);
+  assert.equal(b.pasos[0].minutos, 5);
+  assert.equal(b.pasos[0].titulo, "Sin tiempo");
+});
+
+test("separa los minutos del título de un paso", () => {
+  assert.deepEqual(minutosTitulo("Sin mirar · 3 min"), { titulo: "Sin mirar", minutos: 3 });
+  assert.deepEqual(minutosTitulo("Monedas y sellos · 165 minutos"), { titulo: "Monedas y sellos", minutos: 165 });
+  assert.deepEqual(minutosTitulo("Dos usos · sin apuntes, 3 min"), { titulo: "Dos usos · sin apuntes", minutos: 3 });
+  assert.deepEqual(minutosTitulo("Sin apuntes (5 min)"), { titulo: "Sin apuntes", minutos: 5 });
+  assert.deepEqual(minutosTitulo("Chequeo 1 · De memoria"), { titulo: "Chequeo 1 · De memoria", minutos: null });
+  assert.deepEqual(minutosTitulo("Paso 3 · 10 minas"), { titulo: "Paso 3 · 10 minas", minutos: null });
 });
 
 test("lee título y minutos del Markdown", () => {

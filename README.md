@@ -96,6 +96,8 @@ TEST_DATABASE_URL=postgres://…/gufa_test npm test -w api   # API contra un Pos
 npm run typecheck -w api
 ```
 
+Después de `npm run build`, `npm run probar:navegador` abre cada clase del sitio compilado en Chromium, en cada idioma, contesta la pregunta previa y avanza dos pasos más, y falla si hay errores en la consola. La primera vez instalá el navegador con `npx playwright install --only-shell chromium`.
+
 Con el compose levantado, `node tools/probar-compose.mjs` prueba el sitio, la API y el login por Mailpit, y guarda y recupera un paso. Usa `tu@mail.com`; si pusiste otro mail en `ALLOWED_EMAILS`, pasalo con `EMAIL=`.
 
 GitHub Actions corre todo esto en cada pull request y en `main` (`.github/workflows/ci.yml`), con la carrera de ejemplo y con el `main` de cada carrera. No despliega nada.

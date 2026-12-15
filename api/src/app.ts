@@ -18,6 +18,7 @@ const RE_CARRERA = /^[a-z0-9-]{1,64}$/;
 const RE_ID = /^[a-z0-9-]{1,64}$/;
 const RE_VERSION = /^[0-9]+\.[0-9]+\.[0-9]+$/;
 const MAX_ENTREGA = 50_000;
+const MAX_CLASES_FUSION = 2_000;
 
 type Alumno = { id: string; email: string };
 type Env = { Variables: { alumno: Alumno } };
@@ -304,6 +305,79 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
       [c.get("alumno").id, ref.carrera, ref.clase, ref.id, ref.version, respuesta, correcta ?? null],
     );
     return c.json({ ok: true });
+  });
+
+  // Al entrar, el avance que quedó en el navegador (de cuando estudió sin cuenta) se suma a la cuenta.
+  // Cuerpo: { clases: [{ carrera, clase, version, completos: [paso], entregas: { paso: texto }, autoev: { pregunta: { respuesta, correcta } } }] }.
+  // No pisa nada: lo que la cuenta ya tiene (un paso, la respuesta a una pregunta, alguna entrega de ese paso) queda como
+  // está y solo se agrega lo que falta. Por eso se puede mandar las veces que haga falta: la segunda vez no agrega nada.
+  // Lo que no tiene la forma esperada se saltea y se cuenta en "ignorados", para no perder lo demás.
+  app.post("/progreso/fusionar", conSesion, async (c) => {
+    const b = await cuerpo(c);
+    if (!Array.isArray(b?.clases)) return c.json({ error: "se espera {clases: [...]}" }, 400);
+    if (b.clases.length > MAX_CLASES_FUSION) return c.json({ error: `son más de ${MAX_CLASES_FUSION} clases` }, 413);
+    const pasos: string[][] = [[], [], [], []]; // carrera, clase, paso, version
+    const entregas: string[][] = [[], [], [], [], []]; // carrera, clase, paso, version, contenido
+    const autoev: [string[], string[], string[], string[], string[], (boolean | null)[]] = [[], [], [], [], [], []];
+    const vistos = new Set<string>();
+    let ignorados = 0;
+    const una = (clave: string) => (vistos.has(clave) ? false : (vistos.add(clave), true));
+    for (const x of b.clases as unknown[]) {
+      const o = x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {};
+      const { carrera, clase, version } = o;
+      if (typeof carrera !== "string" || !RE_CARRERA.test(carrera) || typeof clase !== "string" || !RE_CLASE.test(clase) || typeof version !== "string" || !RE_VERSION.test(version)) {
+        ignorados++;
+        continue;
+      }
+      for (const paso of Array.isArray(o.completos) ? o.completos : []) {
+        if (typeof paso !== "string" || !RE_ID.test(paso)) ignorados++;
+        else if (una(`p ${carrera} ${clase} ${paso}`)) [carrera, clase, paso, version].forEach((v, i) => pasos[i].push(v));
+      }
+      const textos = o.entregas && typeof o.entregas === "object" ? Object.entries(o.entregas as Record<string, unknown>) : [];
+      for (const [paso, contenido] of textos) {
+        if (!RE_ID.test(paso) || typeof contenido !== "string" || !contenido.trim() || contenido.length > MAX_ENTREGA) ignorados++;
+        else if (una(`e ${carrera} ${clase} ${paso}`)) [carrera, clase, paso, version, contenido].forEach((v, i) => entregas[i].push(v));
+      }
+      const respuestas = o.autoev && typeof o.autoev === "object" ? Object.entries(o.autoev as Record<string, unknown>) : [];
+      for (const [pregunta, r] of respuestas) {
+        const { respuesta, correcta } = (r && typeof r === "object" ? r : {}) as Record<string, unknown>;
+        const valida = typeof respuesta === "string" && respuesta.trim() && respuesta.length <= 10_000 && (correcta === null || correcta === undefined || typeof correcta === "boolean");
+        if (!RE_ID.test(pregunta) || !valida) ignorados++;
+        else if (una(`a ${carrera} ${clase} ${pregunta}`)) {
+          [carrera, clase, pregunta, version, respuesta as string].forEach((v, i) => (autoev[i] as string[]).push(v));
+          autoev[5].push((correcta as boolean | undefined) ?? null);
+        }
+      }
+    }
+    const id = c.get("alumno").id;
+    const [p, e, a] = await Promise.all([
+      pasos[0].length
+        ? db.query(
+            `insert into pasos (alumno_id, carrera, clase, paso, version)
+             select $1, * from unnest($2::text[], $3::text[], $4::text[], $5::text[])
+             on conflict do nothing returning paso`,
+            [id, ...pasos],
+          )
+        : [],
+      entregas[0].length
+        ? db.query(
+            `insert into entregas (alumno_id, carrera, clase, paso, version, contenido)
+             select $1, u.* from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[]) as u (carrera, clase, paso, version, contenido)
+             where not exists (select 1 from entregas e where e.alumno_id = $1 and e.carrera = u.carrera and e.clase = u.clase and e.paso = u.paso)
+             returning paso`,
+            [id, ...entregas],
+          )
+        : [],
+      autoev[0].length
+        ? db.query(
+            `insert into autoevaluaciones (alumno_id, carrera, clase, pregunta, version, respuesta, correcta)
+             select $1, * from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::boolean[])
+             on conflict do nothing returning pregunta`,
+            [id, ...autoev],
+          )
+        : [],
+    ]);
+    return c.json({ ok: true, agregados: { pasos: p.length, entregas: e.length, autoevaluaciones: a.length }, ignorados });
   });
 
   // Tus datos son tuyos: exportar todo y borrar la cuenta.

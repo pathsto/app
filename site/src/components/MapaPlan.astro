@@ -3,8 +3,9 @@
 // Sin `avance` (la portada): cada cuadrado está lleno si la materia ya tiene clases para cursar, con borde de color si
 // tiene programa armado y solo con borde si está en el plan. Sale de carrera.json y de las carpetas del repo en el build.
 // El dibujo es decorativo: lo que dice está escrito en la leyenda y en la tarjeta de la carrera.
-// Con `avance` (Mi avance): cada cuadrado es un enlace a su materia y muestra el estado de quien estudia. El estado lo
-// pone el navegador (src/pages/[...idioma]/mi-avance.astro), que cambia la clase, el ícono y el aria-label de cada uno.
+// Con `avance` (Mi avance): cada cuadrado es un enlace a su materia, pintado más fuerte cuanto más avanzó quien estudia
+// (cinco niveles), con borde lleno si ya la puede cursar y candado si le falta una correlativa. Lo pone el navegador
+// (src/pages/[...idioma]/mi-avance.astro), que cambia la clase, el ícono y el aria-label de cada uno.
 // En una caja angosta, cada paso pasa a ser una fila, para que la página no se desplace de costado.
 import { materias, clasesParaCursar, enOrden, type Carrera } from "../lib/contenido";
 import type { MateriaDelPlan } from "../lib/avance";

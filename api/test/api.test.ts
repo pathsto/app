@@ -93,12 +93,12 @@ function cookieDe(r: Response): string {
   return v;
 }
 
-async function entrar(email: string): Promise<string> {
+async function entrar(email: string, en?: ReturnType<typeof crearApp>): Promise<string> {
   buzon = [];
   await limpiarLimites(); // que el límite de links no frene a los tests
-  const r = await pedirLink(email);
+  const r = await pedirLink(email, {}, { en });
   assert.equal(r.status, 200);
-  const r2 = await pedir("/auth/verificar", { body: { token: tokenDelMail(buzon.at(-1)!) } });
+  const r2 = await pedir("/auth/verificar", { body: { token: tokenDelMail(buzon.at(-1)!) }, en });
   assert.equal(r2.status, 200);
   return cookieDe(r2);
 }
@@ -434,7 +434,7 @@ test("fusionar: el avance del navegador se suma a la cuenta sin pisar nada, y re
     ],
   };
   const r = await leer(pedir("/progreso/fusionar", { body: local, cookie }));
-  assert.deepEqual(r.agregados, { pasos: 3, entregas: 1, autoevaluaciones: 1 });
+  assert.deepEqual(r.agregados, { pasos: 3, fechas: 0, entregas: 1, autoevaluaciones: 1 });
   assert.equal(r.ignorados, 3);
 
   const p = await leer(pedir("/progreso?carrera=ciberseguridad&clase=intro-seguridad/02", { cookie }));
@@ -451,16 +451,83 @@ test("fusionar: el avance del navegador se suma a la cuenta sin pisar nada, y re
 
   // Otra vez lo mismo: no agrega nada ni duplica entregas.
   const r2 = await leer(pedir("/progreso/fusionar", { body: local, cookie }));
-  assert.deepEqual(r2.agregados, { pasos: 0, entregas: 0, autoevaluaciones: 0 });
+  assert.deepEqual(r2.agregados, { pasos: 0, fechas: 0, entregas: 0, autoevaluaciones: 0 });
   const { rows } = await pool.query(
     "select count(*)::int as n from entregas e join alumnos a on a.id = e.alumno_id where a.email = 'otra@ejemplo.com' and e.clase = 'intro-seguridad/02'",
   );
   assert.equal(rows[0].n, 2);
 
-  assert.deepEqual((await leer(pedir("/progreso/fusionar", { body: { clases: [] }, cookie }))).agregados, { pasos: 0, entregas: 0, autoevaluaciones: 0 });
+  assert.deepEqual((await leer(pedir("/progreso/fusionar", { body: { clases: [] }, cookie }))).agregados, { pasos: 0, fechas: 0, entregas: 0, autoevaluaciones: 0 });
   assert.equal((await pedir("/progreso/fusionar", { body: { clases: "no" }, cookie })).status, 400);
   assert.equal((await pedir("/progreso/fusionar", { body: local })).status, 401);
   assert.equal((await pedir("/progreso/fusionar", { body: local, cookie, origen: "https://malo.example" })).status, 403);
+});
+
+test("fechas de los pasos: la fusión conserva las del navegador, no inventa las que faltan y la tira de actividad las lee", { skip }, async () => {
+  const email = "fechas@ejemplo.com";
+  const cookie = await entrar(email, armarApp({ ...ENV, ALLOWED_EMAILS: email }));
+  const cerca = (a: string | null, b: string) => assert.ok(a && Math.abs(Date.parse(a) - Date.parse(b)) < 5_000, `${a} no es ${b}`);
+  const v = "0.2.0";
+  const carrera = "ciberseguridad", clase = "intro-seguridad/03";
+  const hace = (dias: number) => new Date(Date.now() - dias * 86_400_000).toISOString();
+  const fechaDe = async (paso: string) =>
+    (await leer(pedir(`/progreso?carrera=${carrera}&clase=${clase}`, { cookie }))).pasos.find((x: { paso: string }) => x.paso === paso)?.completado;
+
+  // Un paso completado ahora con la cuenta: la fecha es la de ahora.
+  const antes = Date.now();
+  assert.equal((await pedir("/pasos", { body: { carrera, clase, paso: "previa", version: v }, cookie })).status, 200);
+  const ahora = Date.parse(await fechaDe("previa"));
+  assert.ok(ahora >= antes - 5_000 && ahora <= Date.now() + 5_000);
+  // Repetirlo conserva la primera fecha.
+  await pedir("/pasos", { body: { carrera, clase, paso: "previa", version: v, completado: hace(3) }, cookie });
+  assert.equal(Date.parse(await fechaDe("previa")), ahora, "un paso que ya estaba conserva su fecha");
+
+  // Un paso del navegador con su fecha, y uno viejo sin fecha.
+  assert.equal((await pedir("/pasos", { body: { carrera, clase, paso: "lectura", version: v, completado: hace(10) }, cookie })).status, 200);
+  cerca(await fechaDe("lectura"), hace(10));
+  assert.equal((await pedir("/pasos", { body: { carrera, clase, paso: "practica", version: v, completado: null }, cookie })).status, 200);
+  assert.equal(await fechaDe("practica"), null, "sin fecha conocida no se inventa una");
+  for (const mala of ["ayer", "1999-01-01T00:00:00Z", hace(-3), 12]) {
+    assert.equal((await pedir("/pasos", { body: { carrera, clase, paso: "otro", version: v, completado: mala }, cookie })).status, 400, `fecha ${mala}`);
+  }
+
+  // La fusión: lleva la fecha de cada paso; sin fecha entra sin fecha; completa la de un paso que no la tenía.
+  const r = await leer(
+    pedir("/progreso/fusionar", {
+      body: {
+        clases: [
+          {
+            carrera,
+            clase,
+            version: v,
+            completos: ["previa", "practica", "error", "informe", "cierre"],
+            fechas: { previa: hace(30), practica: hace(5), error: hace(2), informe: "cualquier cosa" },
+            entregas: {},
+            autoev: {},
+          },
+        ],
+      },
+      cookie,
+    }),
+  );
+  assert.deepEqual(r.agregados, { pasos: 3, fechas: 1, entregas: 0, autoevaluaciones: 0 });
+  assert.equal(r.ignorados, 1, "la fecha que no sirve se cuenta, pero el paso entra");
+  assert.equal(Date.parse(await fechaDe("previa")), ahora, "la fusión no pisa una fecha que la cuenta ya tenía");
+  cerca(await fechaDe("practica"), hace(5));
+  cerca(await fechaDe("error"), hace(2));
+  assert.equal(await fechaDe("informe"), null);
+  assert.equal(await fechaDe("cierre"), null);
+  // Repetirla no cambia nada.
+  const r2 = await leer(pedir("/progreso/fusionar", { body: { clases: [{ carrera, clase, version: v, completos: ["practica"], fechas: { practica: hace(1) } }] }, cookie }));
+  assert.deepEqual(r2.agregados, { pasos: 0, fechas: 0, entregas: 0, autoevaluaciones: 0 });
+
+  // La tira de actividad: las fechas conocidas, y cuántos pasos no tienen.
+  const act = await leer(pedir("/progreso/actividad", { cookie }));
+  assert.equal(act.fechas.length, 4, "previa, lectura, practica y error");
+  assert.equal(act.sinFecha, 2, "informe y cierre");
+  assert.ok(act.fechas.every((f: string) => Number.isFinite(Date.parse(f))));
+  assert.deepEqual([...act.fechas].sort(), act.fechas, "en orden");
+  assert.equal((await pedir("/progreso/actividad")).status, 401);
 });
 
 test("valida lo que recibe", { skip }, async () => {

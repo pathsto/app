@@ -534,8 +534,8 @@
   },
   "avance": {
     "titulo": "My progress",
-    "descripcion": "Which subjects you passed, which ones you're taking and which ones you can start, in each program.",
-    "lead": "Each square is a subject, in the step of the plan where it belongs. Tap it to go to the subject.",
+    "descripcion": "How far you've gone in each subject of each program, and which days you studied in the last year.",
+    "lead": "Each square is a subject, in the step of the plan where it belongs: the further you go, the stronger it gets. Tap it to see what's left.",
     "dondeCargando": "Looking for your progress…",
     "dondeCuenta": "We save which steps of each class you completed, your answers and your submissions, in your account ({email}). You see the same on any device.",
     "dondeNavegador": "We save which steps of each class you completed, your answers and your submissions, only in this browser.",
@@ -552,10 +552,28 @@
       "bloqueada": "Locked"
     },
     "ley": {
-      "aprobada": "you finished all its classes.",
-      "en-curso": "you started; the number shows how many classes you finished.",
-      "disponible": "you already passed its prerequisites.",
-      "bloqueada": "you still need to pass a prerequisite."
+      "menos": "Less",
+      "mas": "More",
+      "escala": "From nothing to the whole subject: stronger means more progress.",
+      "niveles": [
+        "Nothing",
+        "A little (under 40% of the steps)",
+        "Halfway (from 40%)",
+        "Almost (from 70%)",
+        "Complete"
+      ],
+      "aprobada": {
+        "marca": "check mark",
+        "texto": "you finished all its classes."
+      },
+      "disponible": {
+        "marca": "solid border",
+        "texto": "you already passed its prerequisites."
+      },
+      "bloqueada": {
+        "marca": "padlock and dotted border",
+        "texto": "you still need to pass a prerequisite."
+      }
     },
     "resumen": {
       "aprobada": {
@@ -576,7 +594,7 @@
       }
     },
     "ayuda": "Subjects are grouped by step of the plan, from first to last. Subjects in the same step can be taken in parallel.",
-    "detalleAyuda": "Point at a square with the mouse or keyboard to see its subject and what it still needs.",
+    "detalleAyuda": "Point at or tap a square to see how far you've gone and what it still needs.",
     "cargando": "{t}, step {n}.",
     "cargandoCorto": "Looking for your progress…",
     "etiqueta": "{t}, step {n}. {estado}: {largo}",
@@ -585,10 +603,15 @@
         "one": "you finished its class.",
         "other": "you finished its {n} classes."
       },
-      "enCurso": {
-        "one": "{hechas} of {n} class.",
-        "other": "{hechas} of {n} classes."
+      "clases": {
+        "one": "{hechas} of {n} class finished",
+        "other": "{hechas} of {n} classes finished"
       },
+      "pasos": {
+        "one": "{hechas} of {n} step",
+        "other": "{hechas} of {n} steps"
+      },
+      "enCurso": "{clases} ({pasos}).",
       "disponible": "you already passed its prerequisites.",
       "disponibleSin": "it has no prerequisites.",
       "bloqueada": "{faltan}"
@@ -600,7 +623,42 @@
       "one": "{n} of {total} classes is published.",
       "other": "{n} of {total} classes are published."
     },
-    "lista": "See the list, subject by subject"
+    "lista": "See the list, subject by subject",
+    "detalleIr": "Go to {t}",
+    "materias": "Your subjects",
+    "actividad": {
+      "titulo": "Your activity",
+      "total": {
+        "one": "{n} step in the last year",
+        "other": "{n} steps in the last year"
+      },
+      "grilla": "Steps completed per day in the last year",
+      "dia": {
+        "one": "{n} step on {fecha}",
+        "other": "{n} steps on {fecha}"
+      },
+      "detalleAyuda": "Point at or tap a day to see how many steps you did.",
+      "teclado": "With focus on the grid, the arrow keys move between days.",
+      "dias": {
+        "one": "You studied on {n} day",
+        "other": "You studied on {n} days"
+      },
+      "racha": {
+        "one": "current streak: {n} day",
+        "other": "current streak: {n} days"
+      },
+      "rachaMayor": {
+        "one": "longest: {n} day",
+        "other": "longest: {n} days"
+      },
+      "nada": "No dated steps in the last year yet. Every step you complete from now on adds a square.",
+      "sinFecha": {
+        "one": "{n} earlier step has no saved date: it counts in your subjects, but it doesn't show up in this strip.",
+        "other": "{n} earlier steps have no saved date: they count in your subjects, but they don't show up in this strip."
+      },
+      "cargando": "Looking for your activity…",
+      "diaNinguno": "No steps on {fecha}"
+    }
   },
   "encabezado": {
     "avance": "My progress"

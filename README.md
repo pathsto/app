@@ -74,7 +74,7 @@ Una materia puede declarar en `materia.json` una carpeta de evaluación con un e
 | Inicio de una carrera (sale de su `INICIO.md` y su `carrera.json`) | `/<carrera>/` |
 | Mapa de correlatividades | `/<carrera>/correlatividades/` |
 | Materia, clase, desafío y verdadero o falso | `/<carrera>/materias/<materia>/`, `…/<NN>/`, `…/desafios/<NN>/`, `…/evaluacion/` |
-| Mi avance: el mapa de cada carrera con el estado de cada materia (aprobada, en curso, para cursar ya, bloqueada) | `/mi-avance/` |
+| Mi avance: la tira de actividad del último año (pasos por día) y el mapa de cada carrera, con cada materia pintada según cuánto avanzaste | `/mi-avance/` |
 
 Las direcciones de antes (`/materias/…`, `/correlatividades/`) redirigen a la primera carrera que tiene esa materia. Una materia común tiene sus páginas dentro de cada carrera que la usa (`/ciberseguridad/materias/logica/`), las mismas que tenía cuando era de una sola carrera.
 
@@ -85,6 +85,8 @@ El material de cada carrera está en castellano y en inglés en su mismo repo: c
 ### Dónde queda el avance
 
 No hay perfil. Sin entrar, el sitio guarda en el navegador qué pasos de cada clase completó la persona, sus respuestas y sus entregas (`gufa:<carrera o base>:<clase>` en localStorage). Con su mail, lo guarda la API en la base. Al entrar, lo que el navegador tenga y la cuenta no se suma a la cuenta (`POST /api/progreso/fusionar`): no pisa nada de lo que la cuenta ya tiene, así que se puede repetir sin duplicar. Mi avance muestra el de la cuenta o, sin sesión, el del navegador, y lo dice. Una materia está aprobada cuando terminó todas las clases de su programa.
+
+Mi avance se lee como un gráfico de contribuciones: los cuadrados se pintan más fuerte cuanto más avanzás, en cinco niveles de un mismo tono (`nivel()` en `site/src/lib/avance.ts`): nada (0 %), poco (más de 0 y menos del 40 %), la mitad (desde el 40 %), casi (desde el 70 %) y completa (100 %). En una materia, el porcentaje es de pasos completos sobre los pasos de sus clases publicadas (aprobada es siempre completa); en la tira de actividad, los pasos de ese día sobre los del día con más pasos del año. Las materias que se pueden cursar llevan borde lleno, y las que tienen correlativas pendientes, candado y borde punteado: no son un tono de la escala. Para la tira, cada paso guarda cuándo se completó: en el navegador (`fechas` en `gufa:<carrera o base>:<clase>`) y en la base (`pasos.completado`). La fusión al entrar lleva esas fechas. Los pasos completados en el navegador antes de que se guardara la fecha suben sin fecha (`completado` en null, migración `005_fecha_de_paso.sql`): cuentan para el avance de la materia y no aparecen en la tira, que dice cuántos son. El navegador agrupa los pasos por día en su zona horaria.
 
 Una materia del plan sin carpeta en `materias/` aparece como planificada. Una con carpeta puede no tener todavía ninguna clase: el sitio muestra su plan.
 
@@ -160,7 +162,9 @@ Todo bajo `/api`, en el mismo origen que el sitio (en momo lo hace Caddy, en pro
 | `POST /auth/salir` | Cierra la sesión. |
 | `GET /yo` | Mail y fecha de alta. |
 | `GET /progreso[?carrera=[&clase=]]` | Resumen por clase (de todas las carreras y bases, o de una), o pasos, entregas y autoevaluaciones de una clase. |
-| `POST /pasos` `{carrera, clase, paso, version}` | Marca un paso completo. |
+| `POST /pasos` `{carrera, clase, paso, version, completado?}` | Marca un paso completo. Sin `completado`, ahora; con una fecha (o `null` si no se sabe), un paso hecho antes en el navegador. Si el paso ya estaba, conserva la primera fecha. |
+| `POST /progreso/fusionar` `{clases: [{carrera, clase, version, completos, fechas, entregas, autoev}]}` | Suma a la cuenta el avance del navegador sin pisar nada; solo completa la fecha de un paso que la cuenta tenía sin fecha. |
+| `GET /progreso/actividad` | Cuándo se completó cada paso de los últimos 400 días (`fechas`) y cuántos pasos no tienen fecha (`sinFecha`), para la tira de Mi avance. |
 | `POST /entregas` `{carrera, clase, paso, version, contenido}` | Guarda un texto (hasta 50.000 caracteres). |
 | `POST /autoevaluaciones` `{carrera, clase, pregunta, version, respuesta, correcta}` | Guarda una respuesta. |
 

@@ -1,9 +1,13 @@
 ---
-// Mi avance: en cada carrera, el mapa del plan (el mismo de la portada) con el estado de cada materia para quien estudia:
-// aprobada, en curso, para cursar ya o bloqueada. No hay perfil: con sesión, el avance sale de la cuenta (/api/progreso);
-// sin sesión, de lo que guardó este navegador (gufa:<ámbito>:<clase>, ver clase.ts). Al entrar con sesión, lo que este
-// navegador tenga y la cuenta no se suma a la cuenta (/api/progreso/fusionar).
-// El estado lo calcula el navegador con lib/avance.ts; el build deja el plan, las clases y sus pasos.
+// Mi avance, al estilo de un gráfico de contribuciones: los cuadrados se pintan más fuerte cuanto más avanzás.
+// Arriba, la tira de actividad del último año: una columna por semana, un cuadrado por día, según cuántos pasos hiciste.
+// Abajo, en cada carrera, el mapa del plan (el de la portada): un cuadrado por materia, según cuántos pasos de sus clases
+// publicadas completaste. Los cinco niveles y sus cortes están en lib/avance.ts (nivel()). Lo que falta de correlativas
+// (bloqueada) y lo que ya se puede cursar no son un tono: se ven con candado y borde punteado, o con borde lleno.
+// No hay perfil: con sesión, el avance sale de la cuenta (/api/progreso y /api/progreso/actividad); sin sesión, de lo
+// que guardó este navegador (gufa:<ámbito>:<clase>, ver clase.ts). Al entrar con sesión, lo que este navegador tenga y la
+// cuenta no se suma a la cuenta, con la fecha de cada paso si la sabe (/api/progreso/fusionar).
+// El build deja el plan, las clases y sus pasos; el navegador calcula y dibuja.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import MapaPlan from "../../components/MapaPlan.astro";
 import { idiomas, parametroIdioma, prefijo, carreras, planConAvance, catalogoAvance } from "../../lib/contenido";
@@ -18,16 +22,43 @@ const ir = prefijo(idioma);
 const lista = carreras(idioma).map((carrera) => ({ carrera, plan: planConAvance(carrera, idioma) }));
 const catalogo = catalogoAvance(idioma);
 const etiqueta = (m: { titulo: string; paso: number }) => t("avance.cargando", { t: m.titulo, n: m.paso });
-const ESTADOS = ["aprobada", "en-curso", "disponible", "bloqueada"] as const;
+const niveles = t.lista("avance.ley.niveles");
+const candado =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="11" width="13" height="9" rx="1.5" stroke-width="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" stroke-width="2.5"/></svg>';
+const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 ---
 
 <StarlightPage frontmatter={{ title: t("avance.titulo"), description: t("avance.descripcion"), tableOfContents: false }}>
   <div class="gufa-avance" data-catalogo={JSON.stringify(catalogo)} data-entrar={`${ir}/entrar/?volver=${ir}/mi-avance/`}>
-    <p class="gufa-lead">{t("avance.lead")}</p>
     <p id="avance-donde" class="gufa-avance-donde">{t("avance.dondeCargando")}</p>
     <p id="avance-aviso" class="gufa-aviso" hidden></p>
     <p id="avance-estado" class="gufa-aviso" role="status" hidden></p>
     <noscript><p class="gufa-aviso">{t("avance.sinJs")}</p></noscript>
+
+    <section class="gufa-actividad" aria-labelledby="titulo-actividad">
+      <h2 id="titulo-actividad">{t("avance.actividad.titulo")}</h2>
+      <p class="gufa-actividad-total" data-total>{t("avance.actividad.cargando")}</p>
+      <div class="gufa-actividad-marco">
+        <div class="gufa-actividad-caja" data-caja>
+          <div class="gufa-tira" role="grid" aria-label={t("avance.actividad.grilla")} aria-describedby="actividad-resumen actividad-teclado" data-tira></div>
+        </div>
+        <div class="gufa-actividad-pie">
+          <p class="gufa-actividad-detalle" data-detalle-dia aria-hidden="true">{t("avance.actividad.detalleAyuda")}</p>
+          <p class="gufa-escala">
+            <span>{t("avance.ley.menos")}</span>
+            <span class="gufa-escala-tonos" role="img" aria-label={t("avance.ley.escala")}>
+              {[0, 1, 2, 3, 4].map((n) => <span class={`gufa-dia nivel-${n}`} />)}
+            </span>
+            <span>{t("avance.ley.mas")}</span>
+          </p>
+        </div>
+      </div>
+      <p id="actividad-resumen" class="gufa-actividad-resumen" data-resumen-dia></p>
+      <p id="actividad-teclado" class="sr-only">{t("avance.actividad.teclado")}</p>
+    </section>
+
+    <h2 class="gufa-avance-materias">{t("avance.materias")}</h2>
+    <p class="gufa-lead">{t("avance.lead")}</p>
 
     {
       lista.length > 1 && (
@@ -44,36 +75,50 @@ const ESTADOS = ["aprobada", "en-curso", "disponible", "bloqueada"] as const;
     }
 
     <section class="gufa-avance-leyenda" aria-labelledby="titulo-leyenda">
-      <h2 id="titulo-leyenda" class="sr-only">{t("avance.referencias")}</h2>
+      <h3 id="titulo-leyenda" class="sr-only">{t("avance.referencias")}</h3>
+      <p class="gufa-escala">
+        <span>{t("avance.ley.menos")}</span>
+        <span class="gufa-escala-tonos">
+          {
+            [0, 1, 2, 3, 4].map((n) => (
+              <span class={`gufa-cuadro chico nivel-${n}`} role="img" aria-label={niveles[n]} title={niveles[n]} />
+            ))
+          }
+        </span>
+        <span>{t("avance.ley.mas")}</span>
+      </p>
       <ul>
-        {
-          ESTADOS.map((e) => (
-            <li>
-              <span class={`gufa-cuadro ${e} chico`} aria-hidden="true" data-marca={e} />
-              <span>
-                <strong>{t(`avance.estado.${e}`)}</strong>: {t(`avance.ley.${e}`)}
-              </span>
-            </li>
-          ))
-        }
+        <li>
+          <span class="gufa-cuadro chico nivel-4 aprobada" aria-hidden="true" set:html={tilde} />
+          <span><strong>{t("avance.estado.aprobada")}</strong> ({t("avance.ley.aprobada.marca")}): {t("avance.ley.aprobada.texto")}</span>
+        </li>
+        <li>
+          <span class="gufa-cuadro chico nivel-0 disponible" aria-hidden="true" />
+          <span><strong>{t("avance.estado.disponible")}</strong> ({t("avance.ley.disponible.marca")}): {t("avance.ley.disponible.texto")}</span>
+        </li>
+        <li>
+          <span class="gufa-cuadro chico nivel-0 bloqueada" aria-hidden="true" set:html={candado} />
+          <span><strong>{t("avance.estado.bloqueada")}</strong> ({t("avance.ley.bloqueada.marca")}): {t("avance.ley.bloqueada.texto")}</span>
+        </li>
       </ul>
     </section>
 
     {
       lista.map(({ carrera, plan }) => (
         <section class="gufa-avance-carrera" id={`carrera-${carrera.id}`} data-carrera={carrera.id} data-plan={JSON.stringify(plan)} aria-labelledby={`titulo-${carrera.id}`}>
-          <h2 id={`titulo-${carrera.id}`}>{carrera.titulo}</h2>
+          <h3 id={`titulo-${carrera.id}`}>{carrera.titulo}</h3>
           <p class="gufa-avance-resumen" data-resumen aria-live="polite" />
           <p class="gufa-avance-ayuda">{t("avance.ayuda")}</p>
           <MapaPlan carrera={carrera} idioma={idioma} paso={(n) => t("inicio.paso", { n })} avance={{ plan, etiqueta }} />
-          <p class="gufa-avance-detalle" data-detalle aria-hidden="true">
-            {t("avance.detalleAyuda")}
-          </p>
+          <div class="gufa-avance-detalle" data-detalle>
+            <p data-detalle-texto aria-hidden="true">{t("avance.detalleAyuda")}</p>
+            <a data-detalle-ir hidden />
+          </div>
           <details class="gufa-avance-lista">
             <summary>{t("avance.lista")}</summary>
             {[...new Set(plan.map((m) => m.paso))].map((p) => (
               <>
-                <h3>{t("inicio.paso", { n: p })}</h3>
+                <h4>{t("inicio.paso", { n: p })}</h4>
                 <ul>
                   {plan
                     .filter((m) => m.paso === p)
@@ -96,60 +141,121 @@ const ESTADOS = ["aprobada", "en-curso", "disponible", "bloqueada"] as const;
 </StarlightPage>
 
 <style is:global>
-  /* Los cuadrados de Mi avance. El estado no depende solo del color: cada uno tiene su ícono o su número, y su texto
-     en el aria-label, en el detalle y en la lista. */
+  /* Los tonos: una escala de un solo color (el acento de GUFA), del fondo al más fuerte. Nada (0) es el fondo con borde
+     visible; el más fuerte contrasta al menos 3:1 con el fondo en claro y en oscuro. En oscuro, más avance es más claro;
+     en claro, más oscuro. */
+  :root {
+    --gufa-nivel-0: transparent;
+    --gufa-nivel-1: color-mix(in oklab, var(--sl-color-accent) 38%, var(--sl-color-black));
+    --gufa-nivel-2: color-mix(in oklab, var(--sl-color-accent) 68%, var(--sl-color-black));
+    --gufa-nivel-3: var(--sl-color-accent);
+    --gufa-nivel-4: var(--sl-color-accent-high);
+    --gufa-nivel-borde: var(--sl-color-gray-3);
+    --gufa-dia-0: var(--sl-color-gray-6);
+  }
+  :root[data-theme="light"] {
+    --gufa-nivel-1: color-mix(in oklab, var(--sl-color-accent) 28%, var(--sl-color-black));
+    --gufa-nivel-2: color-mix(in oklab, var(--sl-color-accent) 58%, var(--sl-color-black));
+    --gufa-nivel-3: var(--sl-color-accent);
+    --gufa-nivel-4: var(--sl-color-accent-high);
+    --gufa-nivel-borde: var(--sl-color-gray-3);
+    --gufa-dia-0: var(--sl-color-gray-7, var(--sl-color-gray-6));
+  }
+
+  /* Los cuadrados de las materias. El nivel no depende solo del color: lo dicen el aria-label, el detalle y la lista. */
   .gufa-avance .gufa-cuadro {
     border-radius: 0.3rem;
-    border: 2px solid var(--sl-color-gray-3);
-    background: transparent;
+    border: 2px solid transparent;
+    background: var(--gufa-nivel-0);
+    color: var(--sl-color-black);
+  }
+  .gufa-avance .gufa-cuadro.nivel-0 {
+    border: 1px solid var(--gufa-nivel-borde);
+  }
+  /* Los dos tonos suaves llevan el borde del tono 3, para que el cuadrado se vea entero contra el fondo. */
+  .gufa-avance .gufa-cuadro.nivel-1 {
+    background: var(--gufa-nivel-1);
+    border: 1px solid var(--gufa-nivel-3);
+  }
+  .gufa-avance .gufa-cuadro.nivel-2 {
+    background: var(--gufa-nivel-2);
+    border: 1px solid var(--gufa-nivel-3);
+  }
+  .gufa-avance .gufa-cuadro.nivel-3 {
+    background: var(--gufa-nivel-3);
+  }
+  .gufa-avance .gufa-cuadro.nivel-4 {
+    background: var(--gufa-nivel-4);
+  }
+  .gufa-avance .gufa-cuadro.cargando {
+    border: 1px dotted var(--gufa-nivel-borde);
+  }
+  /* Podés cursarla: borde lleno y grueso, del color del acento. */
+  .gufa-avance .gufa-cuadro.disponible {
+    border: 3px solid var(--sl-color-text-accent);
+  }
+  /* Bloqueada: borde punteado y candado. */
+  .gufa-avance .gufa-cuadro.bloqueada {
+    border: 2px dashed var(--gufa-nivel-borde);
     color: var(--sl-color-gray-2);
+  }
+  .gufa-avance .gufa-cuadro svg {
+    width: 1rem;
+    height: 1rem;
   }
   .gufa-avance .gufa-cuadro.chico {
     display: inline-grid;
     place-items: center;
-    width: 1.75rem;
-    height: 1.75rem;
+    width: 1.5rem;
+    height: 1.5rem;
     flex: none;
   }
-  .gufa-avance .gufa-cuadro.cargando {
-    border-style: dotted;
-  }
-  .gufa-avance .gufa-cuadro.aprobada {
-    border-color: var(--sl-color-green-high);
-    background: var(--sl-color-green-high);
-    color: var(--sl-color-black);
-  }
-  .gufa-avance .gufa-cuadro.en-curso {
-    border-color: var(--sl-color-text-accent);
-    background: linear-gradient(to top, var(--sl-color-accent-low) var(--hecho, 0%), transparent var(--hecho, 0%));
-    color: var(--sl-color-white);
-    font-size: var(--sl-text-xs);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-  .gufa-avance .gufa-cuadro.disponible {
-    border-color: var(--sl-color-text-accent);
-    color: var(--sl-color-text-accent);
-  }
-  .gufa-avance .gufa-cuadro.bloqueada {
-    border-style: dashed;
-    border-color: var(--sl-color-gray-3);
-    color: var(--sl-color-gray-3);
-  }
-  .gufa-avance .gufa-cuadro svg {
-    width: 1.1rem;
-    height: 1.1rem;
-  }
-  .gufa-avance .gufa-cuadro.chico.en-curso {
-    width: 2.25rem;
-    font-size: 0.7rem;
-  }
   .gufa-avance .gufa-cuadro.chico svg {
-    width: 0.9rem;
-    height: 0.9rem;
+    width: 0.85rem;
+    height: 0.85rem;
   }
-  .gufa-avance a.gufa-cuadro:hover {
-    box-shadow: 0 0 0 2px var(--sl-color-gray-5);
+  .gufa-avance a.gufa-cuadro:hover,
+  .gufa-avance a.gufa-cuadro.elegido {
+    box-shadow: 0 0 0 2px var(--sl-color-bg), 0 0 0 4px var(--sl-color-gray-2);
+  }
+
+  /* Los días de la tira. */
+  .gufa-avance .gufa-dia {
+    display: block;
+    width: var(--celda, 0.7rem);
+    height: var(--celda, 0.7rem);
+    border-radius: 2px;
+    background: var(--gufa-nivel-0);
+  }
+  .gufa-avance .gufa-dia.nivel-0 {
+    background: var(--gufa-dia-0);
+    box-shadow: inset 0 0 0 1px var(--gufa-nivel-borde);
+  }
+  .gufa-avance .gufa-dia.nivel-1 {
+    background: var(--gufa-nivel-1);
+  }
+  .gufa-avance .gufa-dia.nivel-2 {
+    background: var(--gufa-nivel-2);
+  }
+  .gufa-avance .gufa-dia.nivel-3 {
+    background: var(--gufa-nivel-3);
+  }
+  .gufa-avance .gufa-dia.nivel-4 {
+    background: var(--gufa-nivel-4);
+  }
+
+  /* La leyenda «Menos ▢▢▢▢▢ Más». */
+  .gufa-avance .gufa-escala {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-2);
+  }
+  .gufa-avance .gufa-escala-tonos {
+    display: inline-flex;
+    gap: 3px;
   }
 </style>
 
@@ -157,6 +263,122 @@ const ESTADOS = ["aprobada", "en-curso", "disponible", "bloqueada"] as const;
   .gufa-avance-donde {
     font-size: var(--sl-text-sm);
     color: var(--sl-color-gray-2);
+  }
+
+  /* --- Tira de actividad */
+  .gufa-actividad {
+    margin-top: 1.5rem;
+  }
+  .gufa-actividad h2 {
+    font-size: var(--sl-text-h3);
+  }
+  .gufa-actividad-total {
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  .gufa-actividad-marco {
+    margin-top: 0.75rem;
+    padding: 0.75rem 0.75rem 0.5rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+  }
+  /* Si no entra (celu), la tira se desplaza dentro de su caja, empezando por hoy; la página no. */
+  .gufa-actividad-caja {
+    container-type: inline-size;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding: 3px;
+  }
+  .gufa-tira {
+    --hueco: 2px;
+    --rotulo: 1.75rem;
+    /* En escritorio llena el ancho (cuadrados de 10 a 16 px); en una caja angosta, 12 px, y se desplaza. */
+    --celda: clamp(10px, calc((100cqi - var(--rotulo)) / var(--semanas, 53) - var(--hueco)), 16px);
+    display: grid;
+    grid-template-columns: var(--rotulo) repeat(var(--semanas, 53), var(--celda));
+    grid-template-rows: auto repeat(7, var(--celda));
+    gap: var(--hueco);
+    width: max-content;
+    font-size: var(--sl-text-xs);
+    line-height: 1;
+    color: var(--sl-color-gray-2);
+  }
+  @container (max-width: 40rem) {
+    .gufa-tira {
+      --hueco: 3px;
+      --celda: 12px;
+    }
+  }
+  .gufa-tira :global([role="row"]) {
+    display: contents;
+  }
+  .gufa-tira :global(.mes) {
+    grid-row: 1;
+    white-space: nowrap;
+    padding-bottom: 0.2rem;
+  }
+  /* Los días de la semana quedan a la vista mientras la tira se desplaza. */
+  .gufa-tira :global([role="rowheader"]) {
+    position: sticky;
+    left: -3px;
+    z-index: 1;
+    grid-column: 1;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    padding-inline-start: 3px;
+    background: var(--sl-color-bg);
+    box-shadow: var(--hueco) 0 0 var(--sl-color-bg);
+    font-size: 0.7rem;
+  }
+  .gufa-tira :global(.esquina) {
+    position: sticky;
+    left: -3px;
+    z-index: 2;
+    grid-row: 1;
+    grid-column: 1;
+    background: var(--sl-color-bg);
+    box-shadow: var(--hueco) 0 0 var(--sl-color-bg);
+  }
+  .gufa-tira :global([role="gridcell"]) {
+    cursor: default;
+  }
+  .gufa-tira :global([role="gridcell"]:focus-visible) {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 1px;
+  }
+  .gufa-tira :global([role="gridcell"].elegido) {
+    outline: 2px solid var(--sl-color-white);
+    outline-offset: 1px;
+  }
+  .gufa-actividad-pie {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-top: 0.5rem;
+  }
+  .gufa-actividad-detalle {
+    min-height: 1.5rem;
+    margin: 0;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+  .gufa-actividad-detalle.activo {
+    color: var(--sl-color-white);
+  }
+  .gufa-actividad-pie .gufa-escala {
+    margin-inline-start: auto;
+  }
+  .gufa-actividad-resumen {
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+
+  /* --- Materias */
+  .gufa-avance-materias {
+    margin-top: 2.5rem;
   }
   .gufa-avance-carreras {
     display: flex;
@@ -173,12 +395,18 @@ const ESTADOS = ["aprobada", "en-curso", "disponible", "bloqueada"] as const;
     align-items: center;
     min-height: 2.75rem;
   }
+  .gufa-avance-leyenda {
+    margin-top: 1.25rem;
+  }
+  .gufa-avance-leyenda .gufa-escala {
+    font-size: var(--sl-text-sm);
+  }
   .gufa-avance-leyenda ul {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
     gap: 0.6rem 1.5rem;
     padding: 0;
-    margin: 1.5rem 0 0;
+    margin: 1rem 0 0;
     list-style: none;
     font-size: var(--sl-text-sm);
   }
@@ -191,6 +419,9 @@ const ESTADOS = ["aprobada", "en-curso", "disponible", "bloqueada"] as const;
   .gufa-avance-carrera {
     margin-top: 2.5rem;
     scroll-margin-top: calc(var(--sl-nav-height, 3.5rem) + 1rem);
+  }
+  .gufa-avance-carrera h3 {
+    font-size: var(--sl-text-h2);
   }
   .gufa-avance-resumen {
     font-weight: 600;
@@ -211,11 +442,14 @@ const ESTADOS = ["aprobada", "en-curso", "disponible", "bloqueada"] as const;
     font-size: var(--sl-text-sm);
     color: var(--sl-color-gray-2);
   }
-  /* En pantallas táctiles tocar un cuadrado abre la materia: el detalle no se llega a ver, lo dice la lista. */
-  @media (hover: none) {
-    .gufa-avance-detalle {
-      display: none;
-    }
+  .gufa-avance-detalle p {
+    margin: 0;
+  }
+  .gufa-avance-detalle a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 600;
   }
   .gufa-avance-detalle.activo {
     border-color: var(--sl-color-text-accent);
@@ -229,7 +463,7 @@ const ESTADOS = ["aprobada", "en-curso", "disponible", "bloqueada"] as const;
     color: var(--sl-color-text-accent);
     font-weight: 600;
   }
-  .gufa-avance-lista h3 {
+  .gufa-avance-lista h4 {
     font-size: var(--sl-text-base);
   }
   .gufa-avance-lista li {
@@ -257,8 +491,8 @@ const ESTADOS = ["aprobada", "en-curso", "disponible", "bloqueada"] as const;
 
 <script>
   import { api, yo } from "../../lib/api";
-  import { avanceDeCarrera, contar, type MateriaDelPlan, type AvanceMateria, type Estado } from "../../lib/avance";
-  import { fusionarConCuenta, pasosLocales, type Catalogo } from "../../lib/avance-cliente";
+  import { actividad, avanceDeCarrera, contar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
+  import { fechasLocales, fusionarConCuenta, pasosLocales, type Catalogo } from "../../lib/avance-cliente";
   import { tPagina } from "../../lib/textos";
   import { enLista } from "../../lib/traductor";
 
@@ -270,25 +504,18 @@ const ESTADOS = ["aprobada", "en-curso", "disponible", "bloqueada"] as const;
     $(id).innerHTML = html;
     $(id).hidden = false;
   };
+  // Si el último toque fue con el dedo: el primer toque en un cuadrado muestra su detalle en vez de seguir el enlace.
+  let conDedo = false;
+  addEventListener("pointerdown", (e) => (conDedo = e.pointerType === "touch"), { capture: true });
 
-  // Íconos de cada estado (en curso muestra el número de clases).
-  const svg = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-  const ICONO: Record<Estado, string> = {
-    aprobada: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
-    "en-curso": svg('<path d="M12 5v7l4 3"/>'),
-    disponible: svg('<path d="M9 5l7 7-7 7"/>'),
-    bloqueada: svg('<rect x="5.5" y="11" width="13" height="9" rx="1.5" stroke-width="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" stroke-width="2.5"/>'),
-  };
-  for (const ley of raiz.querySelectorAll<HTMLElement>("[data-marca]")) {
-    if (ley.dataset.marca === "en-curso") {
-      ley.textContent = "1/3";
-      ley.style.setProperty("--hecho", "33%");
-    } else ley.innerHTML = ICONO[ley.dataset.marca as Estado];
-  }
+  const svg = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const TILDE = svg('<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="3"/>');
+  const CANDADO = svg('<rect x="5.5" y="11" width="13" height="9" rx="1.5" stroke-width="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" stroke-width="2.5"/>');
 
   // --- De dónde sale el avance
   const alumno = await yo();
   let hechos = pasosLocales(catalogo);
+  let fechas: Promise<{ fechas: string[]; sinFecha: number }> = Promise.resolve(fechasLocales(catalogo));
   if (alumno) {
     try {
       const agregados = await fusionarConCuenta(catalogo, alumno.email);
@@ -297,8 +524,12 @@ const ESTADOS = ["aprobada", "en-curso", "disponible", "bloqueada"] as const;
       // Si no se pudo subir ahora, se intenta la próxima vez; el avance del navegador sigue ahí.
     }
     try {
-      const { clases } = await api<{ clases: { carrera: string; clase: string; pasos: number }[] }>("/progreso");
+      const [{ clases }, act] = await Promise.all([
+        api<{ clases: { carrera: string; clase: string; pasos: number }[] }>("/progreso"),
+        api<{ fechas: string[]; sinFecha: number }>("/progreso/actividad"),
+      ]);
       hechos = new Map(clases.map((c) => [`${c.carrera} ${c.clase}`, c.pasos]));
+      fechas = Promise.resolve(act);
       $("avance-donde").textContent = t("avance.dondeCuenta", { email: alumno.email });
     } catch {
       $("avance-donde").textContent = t("avance.dondeNavegador");
@@ -309,19 +540,125 @@ const ESTADOS = ["aprobada", "en-curso", "disponible", "bloqueada"] as const;
     mostrar("avance-aviso", t("avance.avisoNavegador", { href: raiz.dataset.entrar! }));
   }
 
+  // --- La tira de actividad
+  function dibujarTira({ fechas, sinFecha }: { fechas: string[]; sinFecha: number }) {
+    const seccion = raiz.querySelector<HTMLElement>(".gufa-actividad")!;
+    const tira = seccion.querySelector<HTMLElement>("[data-tira]")!;
+    const caja = seccion.querySelector<HTMLElement>("[data-caja]")!;
+    const detalle = seccion.querySelector<HTMLElement>("[data-detalle-dia]")!;
+    const ayuda = detalle.textContent;
+    const a = actividad(fechas);
+    const mes = new Intl.DateTimeFormat(t.idioma, { month: "short" });
+    const diaSemana = new Intl.DateTimeFormat(t.idioma, { weekday: "short" });
+    const diaSemanaLargo = new Intl.DateTimeFormat(t.idioma, { weekday: "long" });
+    const largo = new Intl.DateTimeFormat(t.idioma, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    const frase = (d: DiaActividad) => (d.pasos ? t("avance.actividad.dia", { n: d.pasos, fecha: largo.format(d.fecha) }) : t("avance.actividad.diaNinguno", { fecha: largo.format(d.fecha) }));
+
+    seccion.querySelector("[data-total]")!.textContent = t("avance.actividad.total", { n: a.total });
+    const resumen = a.total
+      ? `${t("avance.actividad.dias", { n: a.diasActivos })} · ${t("avance.actividad.racha", { n: a.rachaActual })} · ${t("avance.actividad.rachaMayor", { n: a.rachaMayor })}.`
+      : t("avance.actividad.nada");
+    seccion.querySelector("[data-resumen-dia]")!.textContent = sinFecha ? `${resumen} ${t("avance.actividad.sinFecha", { n: sinFecha })}` : resumen;
+
+    tira.style.setProperty("--semanas", String(a.semanas.length));
+    const html: string[] = ['<span class="esquina" aria-hidden="true"></span>'];
+    for (const m of a.meses) html.push(`<span class="mes" aria-hidden="true" style="grid-column: ${m.semana + 2}">${mes.format(m.fecha)}</span>`);
+    // Una fila por día de la semana (de lunes a domingo); los rótulos visibles, como en el original: lun, mié y vie.
+    for (let fila = 0; fila < 7; fila++) {
+      const ejemplo = a.semanas.find((s) => s[fila])![fila]!.fecha;
+      html.push(`<div role="row"><span role="rowheader" style="grid-row: ${fila + 2}" aria-label="${diaSemanaLargo.format(ejemplo)}">${fila % 2 || fila === 6 ? "" : diaSemana.format(ejemplo)}</span>`);
+      a.semanas.forEach((s, col) => {
+        const d = s[fila];
+        const lugar = `grid-row: ${fila + 2}; grid-column: ${col + 2}`;
+        html.push(
+          d
+            ? `<span role="gridcell" tabindex="-1" class="gufa-dia nivel-${d.nivel}" style="${lugar}" data-dia="${d.dia}" data-fila="${fila}" data-col="${col}" aria-label="${frase(d)}"></span>`
+            : `<span aria-hidden="true" style="${lugar}"></span>`,
+        );
+      });
+      html.push("</div>");
+    }
+    tira.innerHTML = html.join("");
+
+    const celdas = new Map<string, HTMLElement>();
+    const dias = new Map<string, DiaActividad>();
+    for (const s of a.semanas) for (const d of s) if (d) dias.set(d.dia, d);
+    for (const c of tira.querySelectorAll<HTMLElement>("[role=gridcell]")) celdas.set(`${c.dataset.fila} ${c.dataset.col}`, c);
+    // En orden de fecha (el DOM va por filas): el primero es hace un año y el último, hoy.
+    const enOrden = [...celdas.values()].sort((x, y) => x.dataset.dia!.localeCompare(y.dataset.dia!));
+    // Un solo punto de foco: hoy. Las flechas recorren los días (izquierda y derecha, semanas; arriba y abajo, días).
+    let actual = enOrden.at(-1)!;
+    actual.tabIndex = 0;
+    const ver = (c: HTMLElement | null) => {
+      for (const x of tira.querySelectorAll(".elegido")) x.classList.remove("elegido");
+      detalle.textContent = c ? frase(dias.get(c.dataset.dia!)!) : ayuda;
+      detalle.classList.toggle("activo", c !== null);
+      c?.classList.add("elegido");
+    };
+    const ir = (c: HTMLElement | undefined) => {
+      if (!c) return;
+      actual.tabIndex = -1;
+      actual = c;
+      c.tabIndex = 0;
+      c.focus({ preventScroll: true });
+      c.scrollIntoView({ block: "nearest", inline: "nearest" });
+    };
+    tira.addEventListener("keydown", (e) => {
+      const fila = Number(actual.dataset.fila), col = Number(actual.dataset.col);
+      const en = (f: number, c: number) => celdas.get(`${f} ${c}`);
+      const destino: Record<string, () => HTMLElement | undefined> = {
+        ArrowLeft: () => en(fila, col - 1),
+        ArrowRight: () => en(fila, col + 1),
+        ArrowUp: () => en(fila - 1, col),
+        ArrowDown: () => en(fila + 1, col),
+        Home: () => enOrden[0],
+        End: () => enOrden.at(-1),
+      };
+      if (!(e.key in destino)) return;
+      e.preventDefault();
+      ir(destino[e.key]());
+    });
+    tira.addEventListener("focusin", (e) => ver(e.target as HTMLElement));
+    tira.addEventListener("focusout", () => ver(null));
+    tira.addEventListener("pointerover", (e) => {
+      const c = (e.target as HTMLElement).closest<HTMLElement>("[role=gridcell]");
+      if (c) ver(c);
+    });
+    tira.addEventListener("pointerleave", () => ver(tira.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null));
+    tira.addEventListener("click", (e) => {
+      const c = (e.target as HTMLElement).closest<HTMLElement>("[role=gridcell]");
+      if (c) {
+        ver(c);
+        actual.tabIndex = -1;
+        actual = c;
+        c.tabIndex = 0;
+      }
+    });
+    // Empieza mostrando hoy, a la derecha.
+    caja.scrollLeft = caja.scrollWidth;
+  }
+  fechas.then(dibujarTira);
+
   // --- Cada carrera
   const textoEstado = (m: MateriaDelPlan, a: AvanceMateria, titulos: Map<string, string>): string => {
     const faltan = a.faltan.length > 4 ? t("avance.faltanN", { n: a.faltan.length }) : t("avance.faltan", { lista: enLista(t.idioma, a.faltan.map((id) => titulos.get(id)!)) });
+    const publicadas =
+      a.clasesPublicadas === 0 ? ` ${t("avance.sinClases")}` : a.clasesPublicadas < a.clasesTotal ? ` ${t("avance.publicadas", { n: a.clasesPublicadas, total: a.clasesTotal })}` : "";
+    const mayuscula = (s: string) => `${s[0].toLocaleUpperCase(t.idioma)}${s.slice(1)}`;
     switch (a.estado) {
       case "aprobada":
         return t("avance.largo.aprobada", { n: a.clasesTotal });
       case "en-curso":
-        return t("avance.largo.enCurso", { n: a.clasesTotal, hechas: a.clasesHechas }) + (a.faltan.length ? ` ${faltan[0].toLocaleUpperCase(t.idioma)}${faltan.slice(1)}` : "");
-      case "disponible":
         return (
-          t(m.requiere.length ? "avance.largo.disponible" : "avance.largo.disponibleSin") +
-          (a.clasesPublicadas === 0 ? ` ${t("avance.sinClases")}` : a.clasesPublicadas < a.clasesTotal ? ` ${t("avance.publicadas", { n: a.clasesPublicadas, total: a.clasesTotal })}` : "")
+          t("avance.largo.enCurso", {
+            clases: t("avance.largo.clases", { n: a.clasesPublicadas, hechas: a.clasesHechas }),
+            pasos: t("avance.largo.pasos", { n: a.pasosPublicados, hechas: a.pasosHechos }),
+          }) +
+          publicadas +
+          (a.faltan.length ? ` ${mayuscula(faltan)}` : "")
         );
+      case "disponible":
+        return t(m.requiere.length ? "avance.largo.disponible" : "avance.largo.disponibleSin") + publicadas;
       case "bloqueada":
         return t("avance.largo.bloqueada", { faltan });
     }
@@ -332,7 +669,9 @@ const ESTADOS = ["aprobada", "en-curso", "disponible", "bloqueada"] as const;
     const titulos = new Map(plan.map((m) => [m.id, m.titulo]));
     const avance = avanceDeCarrera(plan, (ambito, clase) => hechos.get(`${ambito} ${clase}`) ?? 0);
     const detalle = seccion.querySelector<HTMLElement>("[data-detalle]")!;
-    const ayuda = detalle.textContent;
+    const detalleTexto = detalle.querySelector<HTMLElement>("[data-detalle-texto]")!;
+    const detalleIr = detalle.querySelector<HTMLAnchorElement>("[data-detalle-ir]")!;
+    const ayuda = detalleTexto.textContent;
     const textos = new Map<string, string>();
 
     for (const m of plan) {
@@ -345,14 +684,11 @@ const ESTADOS = ["aprobada", "en-curso", "disponible", "bloqueada"] as const;
       const cuadro = seccion.querySelector<HTMLAnchorElement>(`.gufa-cuadro[data-id="${m.id}"]`);
       if (cuadro) {
         cuadro.classList.remove("cargando");
-        cuadro.classList.add(a.estado);
+        cuadro.classList.add(a.estado, `nivel-${a.nivel}`);
+        cuadro.dataset.nivel = String(a.nivel);
         cuadro.setAttribute("aria-label", frase);
         cuadro.title = frase;
-        const marca = cuadro.querySelector<HTMLElement>(".gufa-cuadro-marca")!;
-        if (a.estado === "en-curso" && a.clasesTotal > 0) {
-          marca.textContent = `${a.clasesHechas}/${a.clasesTotal}`;
-          cuadro.style.setProperty("--hecho", `${Math.round((a.clasesHechas / a.clasesTotal) * 100)}%`);
-        } else marca.innerHTML = ICONO[a.estado];
+        cuadro.querySelector<HTMLElement>(".gufa-cuadro-marca")!.innerHTML = a.estado === "aprobada" ? TILDE : a.estado === "bloqueada" ? CANDADO : "";
       }
       const item = seccion.querySelector<HTMLElement>(`.gufa-avance-lista li[data-id="${m.id}"]`);
       if (item) item.querySelector("[data-estado]")!.textContent = `${estado}: ${largo}`;
@@ -363,16 +699,33 @@ const ESTADOS = ["aprobada", "en-curso", "disponible", "bloqueada"] as const;
       .map((e) => t(`avance.resumen.${e}`, { n: n[e] }))
       .join(" · ");
 
-    // El detalle de la materia que se señala o se enfoca, para quien ve el mapa (el lector de pantalla ya oye el aria-label).
-    const ver = (id: string | null) => {
-      detalle.textContent = id ? textos.get(id)! : ayuda;
-      detalle.classList.toggle("activo", id !== null);
+    // El detalle de la materia que se señala, se enfoca o se toca. Con mouse o teclado es para quien ve el mapa (el
+    // lector de pantalla ya oye el aria-label); con el dedo, el primer toque lo muestra con un enlace a la materia.
+    const ver = (cuadro: HTMLAnchorElement | null, tocado = false) => {
+      detalleTexto.textContent = cuadro ? textos.get(cuadro.dataset.id!)! : ayuda;
+      detalle.classList.toggle("activo", cuadro !== null);
+      detalleIr.hidden = !tocado;
+      if (cuadro && tocado) {
+        detalleIr.href = cuadro.href;
+        detalleIr.textContent = t("avance.detalleIr", { t: titulos.get(cuadro.dataset.id!)! });
+      }
     };
-    for (const cuadro of seccion.querySelectorAll<HTMLElement>("a.gufa-cuadro")) {
-      cuadro.addEventListener("mouseenter", () => ver(cuadro.dataset.id!));
-      cuadro.addEventListener("focus", () => ver(cuadro.dataset.id!));
-      cuadro.addEventListener("mouseleave", () => ver(seccion.contains(document.activeElement) && (document.activeElement as HTMLElement).dataset.id ? (document.activeElement as HTMLElement).dataset.id! : null));
-      cuadro.addEventListener("blur", () => ver(null));
+    const cuadros = [...seccion.querySelectorAll<HTMLAnchorElement>("a.gufa-cuadro")];
+    let tocado: HTMLAnchorElement | null = null;
+    for (const cuadro of cuadros) {
+      cuadro.addEventListener("mouseenter", () => !tocado && ver(cuadro));
+      cuadro.addEventListener("focus", () => !tocado && ver(cuadro));
+      cuadro.addEventListener("mouseleave", () => !tocado && ver(seccion.contains(document.activeElement) && (document.activeElement as HTMLElement).dataset.id ? (document.activeElement as HTMLAnchorElement) : null));
+      cuadro.addEventListener("blur", () => !tocado && ver(null));
+      cuadro.addEventListener("click", (e) => {
+        // Con el dedo: el primer toque muestra el detalle; el segundo, en el mismo cuadrado, va a la materia.
+        if (!conDedo || tocado === cuadro) return;
+        e.preventDefault();
+        for (const c of cuadros) c.classList.toggle("elegido", c === cuadro);
+        tocado = cuadro;
+        ver(cuadro, true);
+        detalle.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      });
     }
   }
 </script>

@@ -19,6 +19,19 @@ const RE_ID = /^[a-z0-9-]{1,64}$/;
 const RE_VERSION = /^[0-9]+\.[0-9]+\.[0-9]+$/;
 const MAX_ENTREGA = 50_000;
 const MAX_CLASES_FUSION = 2_000;
+// Cuándo se completó un paso, si lo manda el sitio (un paso hecho en el navegador antes de entrar). No puede ser de antes
+// de que existiera GUFA ni del futuro: se acepta hasta un día adelante, por relojes corridos, y se guarda como ahora.
+const FECHA_MINIMA = Date.parse("2024-01-01T00:00:00Z");
+const DIAS_ACTIVIDAD = 400;
+
+/** La fecha de un paso: ISO 8601, null (no se sabe) o false (no sirve). */
+function leerFecha(v: unknown): string | null | false {
+  if (v === null) return null;
+  if (typeof v !== "string" || v.length > 40) return false;
+  const ms = Date.parse(v);
+  if (!Number.isFinite(ms) || ms < FECHA_MINIMA || ms > Date.now() + 86_400_000) return false;
+  return new Date(Math.min(ms, Date.now())).toISOString();
+}
 
 type Alumno = { id: string; email: string };
 type Env = { Variables: { alumno: Alumno } };
@@ -262,13 +275,19 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
     return { carrera, clase, id, version };
   };
 
+  // Completar un paso. Sin "completado", se completó ahora. Con "completado" (una fecha, o null si no se sabe), es un paso
+  // que se hizo antes en el navegador y se sube a la cuenta. Si el paso ya estaba, conserva la fecha en que se completó
+  // primero (o toma esta, si no tenía).
   app.post("/pasos", conSesion, async (c) => {
-    const ref = leerRef(await cuerpo(c), "paso");
-    if (!ref) return c.json({ error: "se espera {carrera, clase, paso, version}" }, 400);
+    const b = await cuerpo(c);
+    const ref = leerRef(b, "paso");
+    const completado = b?.completado === undefined ? new Date().toISOString() : leerFecha(b.completado);
+    if (!ref || completado === false) return c.json({ error: "se espera {carrera, clase, paso, version, completado?}" }, 400);
     await db.query(
-      `insert into pasos (alumno_id, carrera, clase, paso, version) values ($1, $2, $3, $4, $5)
-       on conflict (alumno_id, carrera, clase, paso) do update set version = excluded.version, completado = now()`,
-      [c.get("alumno").id, ref.carrera, ref.clase, ref.id, ref.version],
+      `insert into pasos (alumno_id, carrera, clase, paso, version, completado) values ($1, $2, $3, $4, $5, $6)
+       on conflict (alumno_id, carrera, clase, paso) do update
+       set version = excluded.version, completado = coalesce(pasos.completado, excluded.completado)`,
+      [c.get("alumno").id, ref.carrera, ref.clase, ref.id, ref.version, completado],
     );
     return c.json({ ok: true });
   });
@@ -308,15 +327,18 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
   });
 
   // Al entrar, el avance que quedó en el navegador (de cuando estudió sin cuenta) se suma a la cuenta.
-  // Cuerpo: { clases: [{ carrera, clase, version, completos: [paso], entregas: { paso: texto }, autoev: { pregunta: { respuesta, correcta } } }] }.
+  // Cuerpo: { clases: [{ carrera, clase, version, completos: [paso], fechas: { paso: ISO }, entregas: { paso: texto },
+  // autoev: { pregunta: { respuesta, correcta } } }] }. fechas dice cuándo se completó cada paso; un paso sin fecha (de
+  // cuando el navegador no la guardaba) entra sin fecha: cuenta para el avance pero no aparece en la tira de días.
   // No pisa nada: lo que la cuenta ya tiene (un paso, la respuesta a una pregunta, alguna entrega de ese paso) queda como
-  // está y solo se agrega lo que falta. Por eso se puede mandar las veces que haga falta: la segunda vez no agrega nada.
+  // está y solo se agrega lo que falta; lo único que completa es la fecha de un paso que la cuenta tiene sin fecha. Por
+  // eso se puede mandar las veces que haga falta: la segunda vez no agrega nada.
   // Lo que no tiene la forma esperada se saltea y se cuenta en "ignorados", para no perder lo demás.
   app.post("/progreso/fusionar", conSesion, async (c) => {
     const b = await cuerpo(c);
     if (!Array.isArray(b?.clases)) return c.json({ error: "se espera {clases: [...]}" }, 400);
     if (b.clases.length > MAX_CLASES_FUSION) return c.json({ error: `son más de ${MAX_CLASES_FUSION} clases` }, 413);
-    const pasos: string[][] = [[], [], [], []]; // carrera, clase, paso, version
+    const pasos: [string[], string[], string[], string[], (string | null)[]] = [[], [], [], [], []]; // carrera, clase, paso, version, completado
     const entregas: string[][] = [[], [], [], [], []]; // carrera, clase, paso, version, contenido
     const autoev: [string[], string[], string[], string[], string[], (boolean | null)[]] = [[], [], [], [], [], []];
     const vistos = new Set<string>();
@@ -329,9 +351,16 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
         ignorados++;
         continue;
       }
+      const fechas = o.fechas && typeof o.fechas === "object" && !Array.isArray(o.fechas) ? (o.fechas as Record<string, unknown>) : {};
       for (const paso of Array.isArray(o.completos) ? o.completos : []) {
         if (typeof paso !== "string" || !RE_ID.test(paso)) ignorados++;
-        else if (una(`p ${carrera} ${clase} ${paso}`)) [carrera, clase, paso, version].forEach((v, i) => pasos[i].push(v));
+        else if (una(`p ${carrera} ${clase} ${paso}`)) {
+          const fecha = Object.hasOwn(fechas, paso) ? leerFecha(fechas[paso]) : null;
+          // Una fecha que no sirve no hace perder el paso: entra sin fecha.
+          if (fecha === false) ignorados++;
+          [carrera, clase, paso, version].forEach((v, i) => pasos[i].push(v));
+          pasos[4].push(fecha || null);
+        }
       }
       const textos = o.entregas && typeof o.entregas === "object" ? Object.entries(o.entregas as Record<string, unknown>) : [];
       for (const [paso, contenido] of textos) {
@@ -352,10 +381,12 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
     const id = c.get("alumno").id;
     const [p, e, a] = await Promise.all([
       pasos[0].length
-        ? db.query(
-            `insert into pasos (alumno_id, carrera, clase, paso, version)
-             select $1, * from unnest($2::text[], $3::text[], $4::text[], $5::text[])
-             on conflict do nothing returning paso`,
+        ? db.query<{ nuevo: boolean }>(
+            `insert into pasos (alumno_id, carrera, clase, paso, version, completado)
+             select $1, * from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::timestamptz[])
+             on conflict (alumno_id, carrera, clase, paso) do update set completado = excluded.completado
+             where pasos.completado is null and excluded.completado is not null
+             returning (xmax = 0) as nuevo`,
             [id, ...pasos],
           )
         : [],
@@ -377,7 +408,23 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
           )
         : [],
     ]);
-    return c.json({ ok: true, agregados: { pasos: p.length, entregas: e.length, autoevaluaciones: a.length }, ignorados });
+    // nuevo es false en las filas que ya estaban y solo ganaron su fecha.
+    const nuevos = p.filter((f) => f.nuevo).length;
+    return c.json({ ok: true, agregados: { pasos: nuevos, fechas: p.length - nuevos, entregas: e.length, autoevaluaciones: a.length }, ignorados });
+  });
+
+  // Cuándo completó cada paso en los últimos 400 días, para la tira de actividad de Mi avance (el navegador los agrupa por
+  // día en su zona horaria). sinFecha: cuántos pasos de la cuenta no tienen fecha conocida.
+  app.get("/progreso/actividad", conSesion, async (c) => {
+    const id = c.get("alumno").id;
+    const [filas, [{ n }]] = await Promise.all([
+      db.query<{ completado: string | Date }>(
+        `select completado from pasos where alumno_id = $1 and completado > now() - make_interval(days => $2) order by completado`,
+        [id, DIAS_ACTIVIDAD],
+      ),
+      db.query<{ n: number }>(`select count(*)::int as n from pasos where alumno_id = $1 and completado is null`, [id]),
+    ]);
+    return c.json({ fechas: filas.map((f) => new Date(f.completado).toISOString()), sinFecha: n });
   });
 
   // Tus datos son tuyos: exportar todo y borrar la cuenta.

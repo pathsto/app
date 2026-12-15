@@ -1,71 +1,50 @@
 ---
+// Portada de GUFA. Los textos están en src/textos/es.json; las carreras salen de carreras.json y de sus repos.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { carrera as leerCarrera, materias, numero } from "../lib/contenido";
+import { carreras, url, md } from "../lib/contenido";
+import { esFinal } from "../lib/grafo";
+import { t, lista } from "../lib/textos";
 
-const carrera = leerCarrera();
-const conMaterial = materias();
-const escritas = new Map(conMaterial.map((m) => [m.id, m]));
-const clases = conMaterial.flatMap((m) => m.clases.filter((c) => c.carpeta).map((c) => ({ id: `${m.id}/${numero(c)}`, titulo: c.titulo })));
-const comunes = carrera.materias.filter((m) => m.id !== "proyecto-final").length;
-const pasos = [...new Set(carrera.materias.map((m) => m.paso))].sort((a, b) => a - b);
-const titulos = new Map(carrera.materias.map((m) => [m.id, m.titulo]));
+const disponibles = carreras().map((c) => ({
+  carrera: c,
+  materias: c.materias.filter((m) => !esFinal(m, c)).length,
+  pasos: new Set(c.materias.map((m) => m.paso)).size,
+}));
+const parrafos = (clave: string) => lista(clave).map((p) => md(p));
 ---
 
-<StarlightPage frontmatter={{ title: carrera.titulo, tableOfContents: false }}>
-  <p class="gufa-lead">{carrera.descripcion}</p>
+<StarlightPage frontmatter={{ title: t("portada.titulo"), description: t("sitio.descripcion"), tableOfContents: false }}>
+  <p class="gufa-lead">{t("portada.bajada")}</p>
 
-  <div id="seguir" class="gufa-aviso" data-clases={JSON.stringify(clases.map((c) => c.id))} hidden></div>
-  {clases[0] && <p id="empezar" class="gufa-aviso" hidden>Hola. Empezá por <a href={`/materias/${clases[0].id}/`}>{clases[0].titulo}</a>.</p>}
+  <h2 id="que-es">{t("portada.que_es.titulo")}</h2>
+  {parrafos("portada.que_es.parrafos").map((p) => <Fragment set:html={p} />)}
 
-  <h2>Plan de estudios</h2>
-  <p>
-    {comunes} materias{comunes < carrera.materias.length && " y un proyecto final"}, en {pasos.length} pasos. Un paso es el orden sugerido, no un período: pasás a la siguiente
-    materia cuando aprobás la anterior. {clases.length === 0 ? "Todavía no hay clases para cursar." : clases.length === 1 ? "Por ahora hay una clase para cursar." : `Por ahora hay ${clases.length} clases para cursar.`}
-  </p>
-  <p><a href="/correlatividades/">Ver el mapa de correlatividades</a>: qué necesita cada materia y qué habilita.</p>
-
-  {
-    pasos.map((p) => (
-      <section class="gufa-paso-plan">
-        <h3>Paso {p}</h3>
-        <ul>
-          {carrera.materias
-            .filter((m) => m.paso === p)
-            .map((m) => (
-              <li class={escritas.has(m.id) ? "disponible" : "planificada"}>
-                {escritas.has(m.id) ? <a href={`/materias/${m.id}/`}>{m.titulo}</a> : <span>{m.titulo}</span>}
-                {m.junto_con && <span class="gufa-nota"> · junto con {titulos.get(m.junto_con)}</span>}
-                {m.requiere.length > 0 && m.id !== "proyecto-final" && (
-                  <span class="gufa-nota"> · necesita {m.requiere.map((r) => titulos.get(r)).join(", ")}</span>
-                )}
-                {m.id === "proyecto-final" && <span class="gufa-nota"> · necesita todas las anteriores</span>}
-                {!escritas.has(m.id) && <span class="gufa-etiqueta">planificada</span>}
-              </li>
-            ))}
-        </ul>
-      </section>
-    ))
-  }
-</StarlightPage>
-
-<script>
-  import { api, yo } from "../lib/api";
-  const caja = document.getElementById("seguir")!;
-  const alumno = await yo();
-  if (!alumno) {
-    caja.innerHTML = `<a href="/entrar/">Entrá con tu mail</a> para guardar tu progreso. Podés leer igual sin entrar.`;
-  } else {
-    const publicadas: string[] = JSON.parse(caja.dataset.clases!);
-    const { clases: todas } = await api<{ clases: { clase: string; pasos: number; ultimo: string }[] }>("/progreso");
-    const clases = todas.filter((c) => publicadas.includes(c.clase));
-    if (clases.length === 0) {
-      const empezar = document.getElementById("empezar");
-      if (empezar) empezar.hidden = false;
-    } else {
-      const ultima = [...clases].sort((a, b) => b.ultimo.localeCompare(a.ultimo))[0];
-      const [materia, num] = ultima.clase.split("/");
-      caja.innerHTML = `Seguí donde quedaste: <a href="/materias/${materia}/${num}/">${ultima.clase}</a> (${ultima.pasos} pasos completos).`;
+  <h2 id="carreras">{t("portada.carreras.titulo")}</h2>
+  <p>{disponibles.length === 1 ? t("portada.carreras.una") : t("portada.carreras.varias", { cantidad: disponibles.length })}</p>
+  <ul class="gufa-carreras">
+    {
+      disponibles.map(({ carrera, materias, pasos }) => (
+        <li class="gufa-carrera">
+          <a class="gufa-carrera-titulo" href={url(carrera)}>{carrera.titulo}</a>
+          {carrera.descripcion && <p>{carrera.descripcion}</p>}
+          <p class="gufa-nota">
+            {t("portada.carreras.materias", { cantidad: materias, pasos })}
+            {carrera.repo && (
+              <>
+                {" · "}
+                <a href={`https://github.com/${carrera.repo}`}>{t("portada.carreras.repo")}</a>
+              </>
+            )}
+          </p>
+          <a class="gufa-boton" href={url(carrera)}>{t("portada.carreras.entrar")}</a>
+        </li>
+      ))
     }
-  }
-  caja.hidden = !caja.innerHTML;
-</script>
+  </ul>
+
+  <h2 id="como-se-estudia">{t("portada.estudiar.titulo")}</h2>
+  {parrafos("portada.estudiar.parrafos").map((p) => <Fragment set:html={p} />)}
+
+  <h2 id="como-aportar">{t("portada.aportar.titulo")}</h2>
+  {parrafos("portada.aportar.parrafos").map((p) => <Fragment set:html={p} />)}
+</StarlightPage>

@@ -3,7 +3,7 @@ title: Cómo funciona GUFA
 description: Qué es GUFA, cómo está armada y cómo se estudia.
 ---
 
-GUFA (Guía Universal de Formación Abierta) es una propuesta de formación abierta que se arma de a una carrera por vez. La primera es **Ciberseguridad para un mundo de agentes**.
+GUFA (Guía Universal de Formación Abierta) es una propuesta de formación abierta que se arma de a una carrera por vez. Las carreras disponibles están en la [portada](/#carreras).
 
 ## Cómo se estudia
 
@@ -21,7 +21,7 @@ Un paso se abre cuando terminás el anterior. No es para trabarte: es para que p
 
 ## Pensar, no delegar
 
-Las reglas de la carrera: primero a mano, la IA da pistas y no respuestas, todo resultado hecho con un agente trae su evidencia, los ejercicios esconden errores plantados y cada materia cierra con una evaluación sin IA. Quien no sabe hacer el trabajo a mano no puede detectar cuándo el agente se equivoca.
+Las reglas: primero a mano, la IA da pistas y no respuestas, todo resultado hecho con un agente trae su evidencia, los ejercicios esconden errores plantados y cada materia cierra con una evaluación sin IA. Quien no sabe hacer el trabajo a mano no puede detectar cuándo el agente se equivoca.
 
 ## Tus datos
 
@@ -29,4 +29,4 @@ Entrás con tu mail y un link que sirve una sola vez. La base guarda solo tu mai
 
 ## El contenido
 
-Las clases son archivos JSON y Markdown versionados en GitHub, en el repo de la carrera, con licencia CC BY-SA 4.0. El código de la app va con licencia MIT. Cualquiera puede leerlas, copiarlas y proponer cambios.
+Las clases son archivos JSON y Markdown versionados en GitHub, en el repo de cada carrera, con la licencia libre que dice ese repo. El código de la app va con licencia MIT. Cualquiera puede leerlas, copiarlas y proponer cambios: cada cambio entra por un pull request que otra persona revisa y aprueba.

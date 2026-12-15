@@ -1,10 +1,13 @@
 ---
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { carrera as leerCarrera, materias, clase as leerClase, numero } from "../lib/contenido";
-import { calcularGrafo, type Nodo } from "../lib/grafo";
+import { carreras, materias, clase as leerClase, numero, url, type Carrera } from "../../lib/contenido";
+import { calcularGrafo, type Nodo } from "../../lib/grafo";
 
-const carrera = leerCarrera();
-const conMaterial = materias();
+export function getStaticPaths() {
+  return carreras().map((c) => ({ params: { carrera: c.id }, props: { carrera: c } }));
+}
+const { carrera } = Astro.props as { carrera: Carrera };
+const conMaterial = materias(carrera);
 const grafo = calcularGrafo(carrera, new Set(conMaterial.map((m) => m.id)));
 const porId = new Map(grafo.nodos.map((n) => [n.id, n]));
 const pasos = grafo.filas.map((f) => f.paso);
@@ -20,7 +23,7 @@ const avance = Object.fromEntries(
   ]),
 );
 
-const href = (n: Nodo) => (n.conContenido ? `/materias/${n.id}/` : `#materia-${n.id}`);
+const href = (n: Nodo) => (n.conContenido ? url(carrera, "materias", n.id) : `#materia-${n.id}`);
 const titulo = (id: string) => porId.get(id)!.titulo;
 const etiqueta = (n: Nodo) =>
   n.final
@@ -162,7 +165,7 @@ const primerRenglon = (n: Nodo) => {
               .map((n) => (
                 <li id={`materia-${n.id}`} class:list={["gufa-correl-materia", n.conContenido ? "con" : "sin"]} data-id={n.id}>
                   <p class="nombre">
-                    {n.conContenido ? <a href={`/materias/${n.id}/`}>{n.titulo}</a> : <span>{n.titulo}</span>}
+                    {n.conContenido ? <a href={url(carrera, "materias", n.id)}>{n.titulo}</a> : <span>{n.titulo}</span>}
                     {!n.conContenido && <span class="gufa-etiqueta">planificada</span>}
                     <span class="gufa-etiqueta estado-avance" hidden />
                   </p>
@@ -469,7 +472,7 @@ const primerRenglon = (n: Nodo) => {
 </style>
 
 <script>
-  import { api, yo } from "../lib/api";
+  import { api, yo } from "../../lib/api";
 
   const raiz = document.querySelector<HTMLElement>(".gufa-correl")!;
   const svg = raiz.querySelector<SVGSVGElement>(".gufa-grafo")!;
@@ -568,7 +571,7 @@ const primerRenglon = (n: Nodo) => {
       ? conAvance > 0
         ? "Tu avance según tu cuenta aparece en cada materia."
         : "Todavía no completaste pasos. Empezá por una materia del paso 1."
-      : `Tu avance en este navegador aparece en cada materia. <a href="/entrar/?volver=/correlatividades/">Entrá con tu mail</a> para guardarlo.`;
+      : `Tu avance en este navegador aparece en cada materia. <a href="/entrar/?volver=${encodeURIComponent(location.pathname)}">Entrá con tu mail</a> para guardarlo.`;
     aviso.hidden = false;
   }
 </script>

@@ -1,5 +1,4 @@
 # GUFA en momo: sitio, API, Postgres y un atrapa-mails para el login.
-#   git clone https://github.com/msenatori/gufa_ciberseguridad ../gufa_ciberseguridad
 #   cp .env.example .env   (y editá ALLOWED_EMAILS y SITE_URL)
 #   docker compose up -d --build
 # Sitio:  http://<momo>:8080      Mails de entrada: http://<momo>:8025
@@ -54,11 +53,10 @@ services:
     build:
       context: .
       target: web
-      # El repo de la carrera, clonado al lado de este. Si falta, el build no arranca.
-      additional_contexts:
-        carrera: ${CONTENT_DIR:-../gufa_ciberseguridad}
+      # Las carreras salen de carreras.json y se clonan de GitHub durante el build.
       args:
         SITE_URL: ${SITE_URL:-http://localhost:8080}
+        CARRERAS_VERSION: ${CARRERAS_VERSION:-}
     restart: unless-stopped
     depends_on:
       api: { condition: service_healthy }

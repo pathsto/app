@@ -9,12 +9,12 @@
 // Las reglas están explicadas para quien escribe clases en COMO-ARMAR-UNA-CLASE.md, y para quien arma desafíos en DESAFIOS.md, en el repo de la carrera.
 // Qué esquema le toca a cada archivo sale de su nombre: el campo $schema es opcional y no se usa.
 //
-// Uso: node tools/validar.mjs [CONTENT_DIR]   (por defecto $CONTENT_DIR o ../gufa_ciberseguridad)
+// Uso: node tools/validar.mjs [carpeta]   (sin carpeta valida cada carrera de carreras.json, o $CARRERAS, o $CONTENT_DIR)
 import Ajv2020 from "ajv/dist/2020.js";
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { dirCarrera, faltaCarrera } from "./carrera.mjs";
+import { carreras, faltaCarrera, RESERVADAS } from "./carrera.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const schemasDir = join(raiz, "schemas");
@@ -80,8 +80,8 @@ function erroresDePractica(p, dirMateria) {
   return errores;
 }
 
-export function validarContenido(contentDir) {
-  const falta = faltaCarrera(contentDir);
+export function validarContenido(contentDir, repo) {
+  const falta = faltaCarrera(contentDir, repo);
   if (falta) return { errores: [falta], avisos: [] };
   const errores = [];
   const avisos = [];
@@ -267,6 +267,9 @@ export function validarContenido(contentDir) {
   const ruta = join(contentDir, "carrera.json");
   const carrera = leer(ruta);
   if (!chequear("carrera", ruta, carrera)) return { errores, avisos };
+  if (RESERVADAS.includes(carrera.id)) errores.push(`${ruta}: el id ${carrera.id} es una dirección de la app; elegí otro`);
+  // La página de inicio de la carrera sale de INICIO.md: presentación, valores y lo que la carrera quiera contar.
+  if (!esArchivo(join(contentDir, "INICIO.md"))) avisos.push(`${contentDir}: falta INICIO.md, la presentación de la carrera; el sitio muestra solo la descripción de carrera.json`);
   const ids = new Map(carrera.materias.map((m) => [m.id, m]));
   if (ids.size !== carrera.materias.length) errores.push(`${ruta}: hay ids de materia repetidos`);
   for (const m of carrera.materias) {
@@ -306,13 +309,21 @@ export function validarContenido(contentDir) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const dir = resolve(process.argv[2] ?? dirCarrera());
-  const { errores, avisos } = validarContenido(dir);
-  for (const a of avisos) console.warn(`aviso: ${a}`);
-  for (const e of errores) console.error(`error: ${e}`);
-  if (errores.length) {
-    console.error(`\n${errores.length} error(es). El contenido no es válido.`);
-    process.exit(1);
+  const lista = process.argv[2] ? [{ dir: resolve(process.argv[2]) }] : carreras();
+  let fallo = false;
+  const vistos = new Map();
+  for (const { dir, repo } of lista) {
+    const { errores, avisos } = validarContenido(dir, repo);
+    // Cada carrera tiene su dirección en el sitio: dos con el mismo id no pueden convivir.
+    const id = errores.length ? null : JSON.parse(readFileSync(join(dir, "carrera.json"), "utf8")).id;
+    if (id && vistos.has(id)) errores.push(`${dir}: el id ${id} ya lo usa la carrera de ${vistos.get(id)}`);
+    if (id) vistos.set(id, dir);
+    for (const a of avisos) console.warn(`aviso: ${a}`);
+    for (const e of errores) console.error(`error: ${e}`);
+    if (errores.length) {
+      console.error(`\n${errores.length} error(es). El contenido de ${dir} no es válido.`);
+      fallo = true;
+    } else console.log(`Contenido válido (${dir}).`);
   }
-  console.log(`Contenido válido (${dir}).`);
+  if (fallo) process.exit(1);
 }

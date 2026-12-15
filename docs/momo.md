@@ -4,17 +4,15 @@ Todo corre en momo con Docker Compose: el sitio, la API, Postgres y Mailpit, que
 
 ## La primera vez
 
-Van los dos repos, uno al lado del otro: la app y la carrera.
+Solo hace falta el repo de la app. Las carreras están en `carreras.json` y el build las clona de GitHub.
 
 ```sh
-git clone https://github.com/msenatori/gufa_ciberseguridad
 git clone https://github.com/msenatori/gufa && cd gufa
 cp .env.example .env
 ```
 
 En `.env`:
 
-- `CONTENT_DIR`: dónde está el repo de la carrera. Si lo clonaste al lado, dejalo como viene.
 - `ALLOWED_EMAILS`: tu mail, para que entres solo vos. Vacío deja entrar a cualquiera.
 - `POSTGRES_PASSWORD`: una larga, solo con letras y números (va dentro de una URL). Elegila antes de la primera vez: cambiarla acá después no cambia la de la base ya creada.
 - Para entrar desde otra máquina de tu red: `BIND` con la IP de momo en la LAN y `SITE_URL` con la dirección que vas a abrir, por ejemplo `http://192.168.1.50:8080`.
@@ -33,14 +31,15 @@ Para entrar, pedí el link en **Entrar**, abrilo desde Mailpit y tocá el botón
 ## Actualizar (código o clases nuevas)
 
 ```sh
-git -C ../gufa_ciberseguridad pull
 git pull
-docker compose up -d --build
+CARRERAS_VERSION=$(date +%s) docker compose up -d --build
 ```
+
+`CARRERAS_VERSION` con un valor nuevo hace que el build vuelva a clonar las carreras y traiga sus últimas clases; sin él, Docker puede reusar las que ya bajó.
 
 El build valida las clases antes de armar el sitio: si una está mal armada, falla, te dice por qué y la versión anterior sigue andando.
 
-Si el build se queja de que no encuentra el contexto `carrera` o `carrera.json`, falta el repo de la carrera: clonalo como en la primera vez o corregí `CONTENT_DIR` en `.env`.
+Si el build se queja de que no puede clonar una carrera, revisá su línea en `carreras.json` (`repo` y `rama`) y que momo llegue a GitHub.
 
 ## Ver qué pasa
 

@@ -13,8 +13,8 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Los dos repos se clonan uno al lado del otro, como pide el README:
-# así CONTENT_DIR queda en su valor por defecto (../gufa_ciberseguridad).
+# La app se clona en gufa/ y cada carrera de carreras.json al lado, como pide el README
+# (tools/traer-carreras.mjs ..): así quedan donde las busca por defecto.
 defaults:
   run:
     working-directory: gufa
@@ -42,18 +42,14 @@ jobs:
         with:
           path: gufa
           persist-credentials: false
-      - uses: actions/checkout@v7.0.1
-        with:
-          repository: msenatori/gufa_ciberseguridad
-          ref: main
-          path: gufa_ciberseguridad
-          persist-credentials: false
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 22.23.4 # el mínimo de "engines" en package.json; Docker prueba el último 22
           cache: npm
           cache-dependency-path: gufa/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - name: Clonar las carreras de carreras.json
+        run: node tools/traer-carreras.mjs ..
       - name: Tipos de la API
         run: npm run typecheck -w api
       - name: Tests de tools y de la API
@@ -63,10 +59,11 @@ jobs:
       - name: Validador y sitio con la carrera de ejemplo
         run: |
           npm run build
-          test -s site/dist/materias/contar/01/index.html
+          test -s site/dist/ejemplo/materias/contar/01/index.html
+          test -s site/dist/materias/contar/01/index.html   # la dirección vieja redirige
         env:
           CONTENT_DIR: tools/ejemplo
-      - name: Validador y sitio con gufa_ciberseguridad
+      - name: Validador y sitio con las carreras de carreras.json
         run: npm run build
 
   docker:
@@ -77,12 +74,6 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           path: gufa
-          persist-credentials: false
-      - uses: actions/checkout@v7.0.1
-        with:
-          repository: msenatori/gufa_ciberseguridad
-          ref: main
-          path: gufa_ciberseguridad
           persist-credentials: false
       # Los mismos pasos que docs/momo.md, con .env.example sin tocar.
       - run: cp .env.example .env

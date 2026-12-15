@@ -8,7 +8,7 @@
   "required": ["id", "titulo", "version", "clases", "objetivos", "minutos", "red", "semillas_ci", "escrita"],
   "properties": {
     "$schema": { "type": "string" },
-    "id": { "type": "string", "pattern": "^[a-z0-9-]+/desafio-[0-9]{2}$", "description": "<id de la materia>/desafio-NN, con el NN de su carpeta." },
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+/desafio-[0-9]{2}$", "description": "<id de la materia>/desafio-NN, con el número del desafío en materia.json." },
     "titulo": { "type": "string", "minLength": 1 },
     "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
     "estado": { "enum": ["borrador", "revisada", "publicada"], "default": "borrador" },
@@ -20,6 +20,19 @@
       "items": { "type": "string", "pattern": "^[a-z0-9-]+/[0-9]{2}$" }
     },
     "objetivos": { "type": "array", "minItems": 1, "maxItems": 5, "items": { "type": "string", "minLength": 10 } },
+    "pruebas": {
+      "type": "array",
+      "description": "Qué objetivos mide cada prueba automática, por su número en objetivos.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "objetivos"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "objetivos": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "integer", "minimum": 1 } }
+        }
+      }
+    },
     "minutos": { "type": "integer", "minimum": 5 },
     "red": { "type": "boolean", "description": "false es lo normal: el entorno corre sin red." },
     "semillas_ci": { "type": "integer", "minimum": 1, "description": "Cuántas instancias distintas prueba el CI en cada cambio." },

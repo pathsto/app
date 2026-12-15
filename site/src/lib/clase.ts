@@ -1,8 +1,10 @@
 // Recorrido de una clase en el navegador. Un paso se abre cuando se completa el anterior.
 // Con sesión, el progreso se guarda en la API; sin sesión, solo en este navegador.
+// El progreso va por carrera, id de clase, de paso y de pregunta, que son los mismos en todos los idiomas: cambiar de idioma no lo pierde.
 import { api, claveLocal as claveDeClase, ErrorApi, yo } from "./api";
 import { duracion, unos } from "./recorrido";
 import { iniciarLectura } from "./lectura-cliente";
+import { tPagina, prefijoPagina } from "./textos";
 
 interface Estado {
   completos: string[];
@@ -26,7 +28,8 @@ export async function iniciarClase(raiz: HTMLElement) {
   let ultimoBloque = -2;
   let observador: IntersectionObserver | null = null;
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
-  const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+  const t = tPagina();
+  const entrar = () => `${prefijoPagina()}/entrar/?volver=${encodeURIComponent(location.pathname)}`;
 
   const local = (): Estado => {
     try {
@@ -45,7 +48,7 @@ export async function iniciarClase(raiz: HTMLElement) {
 
   if (!alumno) {
     raiz.querySelector<HTMLElement>("#aviso-sesion")!.hidden = false;
-    raiz.querySelector<HTMLAnchorElement>("#link-entrar")!.href = `/entrar/?volver=${encodeURIComponent(location.pathname)}`;
+    raiz.querySelector<HTMLAnchorElement>("#link-entrar")!.href = entrar();
   } else {
     const p = await api<{
       pasos: { paso: string }[];
@@ -122,8 +125,8 @@ export async function iniciarClase(raiz: HTMLElement) {
       if (bloqueado) cabecera.setAttribute("aria-disabled", "true");
       else cabecera.removeAttribute("aria-disabled");
       const estadoPaso = li.querySelector<HTMLElement>(".gufa-paso-estado")!;
-      estadoPaso.textContent = completo ? "Hecho" : i === actual ? "Ahora" : "Bloqueado";
-      estadoPaso.title = bloqueado ? "Se abre al terminar el anterior" : "";
+      estadoPaso.textContent = t(completo ? "paso.hecho" : i === actual ? "paso.ahora" : "paso.bloqueado");
+      estadoPaso.title = bloqueado ? t("paso.seAbre") : "";
       if (bloqueado) abrir(li, false);
       else if (i === actual) abrir(li, true);
     });
@@ -140,7 +143,7 @@ export async function iniciarClase(raiz: HTMLElement) {
       b.classList.toggle("completo", completo);
       b.classList.toggle("actual", n === bloqueActual);
       b.classList.toggle("lejano", lejano);
-      b.querySelector(".gufa-bloque-estado")!.textContent = completo ? "Hecho · " : n === bloqueActual ? "En curso · " : "";
+      b.querySelector(".gufa-bloque-estado")!.textContent = completo ? t("bloque.hecho") : n === bloqueActual ? t("bloque.enCurso") : "";
       if (lejano) lejanos.push(b);
       b.hidden = lejano && !verResto;
       desplegar(b, elegidos.get(b) ?? !completo);
@@ -152,10 +155,10 @@ export async function iniciarClase(raiz: HTMLElement) {
     if (lejanos.length) {
       const pasosLejanos = lejanos.flatMap(enBloque);
       const min = pasosLejanos.reduce((a, li) => a + minutos(li), 0);
-      $("#resto-cuanto").textContent = `Después: ${plural(pasosLejanos.length, "paso más", "pasos más")} · ${unos(min)}.`;
+      $("#resto-cuanto").textContent = t("resto.despues", { pasos: t("resto.pasos", { n: pasosLejanos.length }), t: unos(min, t) });
       $("#resto-cuales").textContent = ` ${lejanos.map((b) => b.querySelector(".gufa-bloque-nombre")!.textContent).join(" · ")}`;
       const boton = $("#resto-boton");
-      boton.textContent = verResto ? "Ocultar lo que falta" : "Ver todo el recorrido";
+      boton.textContent = t(verResto ? "resto.ocultar" : "resto.ver");
       boton.setAttribute("aria-expanded", String(verResto));
       boton.setAttribute("aria-controls", lejanos.map((b) => b.id || (b.id = `bloque-${b.dataset.bloque}-seccion`)).join(" "));
     }
@@ -163,8 +166,8 @@ export async function iniciarClase(raiz: HTMLElement) {
     // Resumen de arriba: pasos hechos, tiempo que queda y paso actual
     const hechos = pasos.filter((li) => estado.completos.includes(li.dataset.paso!)).length;
     const queda = pasos.filter((li) => !estado.completos.includes(li.dataset.paso!)).reduce((a, li) => a + minutos(li), 0);
-    $("#progreso-hechos").textContent = `${hechos} de ${plural(pasos.length, "paso", "pasos")}`;
-    $("#progreso-resta").textContent = actual === -1 ? "terminaste la clase" : `te quedan ${unos(queda)}`;
+    $("#progreso-hechos").textContent = t("progreso.hechos", { hechos, n: pasos.length });
+    $("#progreso-resta").textContent = actual === -1 ? t("progreso.terminaste") : t("progreso.resta", { t: unos(queda, t) });
     raiz.querySelectorAll<HTMLElement>(".gufa-progreso-barra span").forEach((seg) => {
       const i = pasos.findIndex((li) => li.dataset.paso === seg.dataset.paso);
       seg.className = estado.completos.includes(seg.dataset.paso!) ? "hecho" : i === actual ? "actual" : "";
@@ -175,12 +178,12 @@ export async function iniciarClase(raiz: HTMLElement) {
       const li = pasos[actual];
       const min = duracion(minutos(li));
       const bloque = li.closest(".gufa-bloque")!.querySelector(".gufa-bloque-nombre")!.textContent!;
-      $("#ahora-rotulo").textContent = `Ahora · paso ${actual + 1} de ${pasos.length} · ${min}`;
+      $("#ahora-rotulo").textContent = t("progreso.ahoraPaso", { i: actual + 1, n: pasos.length, min });
       $("#ahora-titulo").textContent = `${li.dataset.tipoNombre}: ${li.dataset.titulo}`;
       $("#ahora-bloque").textContent = bloque;
       const texto = `${li.dataset.tipoNombre} · ${min}`;
       const seguir = $<HTMLAnchorElement>("#seguir");
-      seguir.textContent = hechos === 0 ? "Empezar" : "Seguir";
+      seguir.textContent = t(hechos === 0 ? "progreso.empezar" : "progreso.seguir");
       seguir.href = `#${li.id}`;
       $<HTMLAnchorElement>("#seguir-fijo a").href = `#${li.id}`;
       $("#seguir-fijo-titulo").textContent = texto;
@@ -195,18 +198,17 @@ export async function iniciarClase(raiz: HTMLElement) {
   }
 
   // --- Aviso de que las lecturas se pueden escuchar, para que no haga falta encontrar el botón dentro de cada una.
-  // Solo si el navegador tiene voz en castellano. Si la próxima lectura es el paso actual, la abre y empieza a leer;
+  // Solo si el navegador tiene voz en el idioma de esa lectura. Si la próxima lectura es el paso actual, la abre y empieza a leer;
   // si todavía está bloqueada, dice en qué paso está.
   const proximaLectura = () => pasos.find((li) => li.dataset.tipo === "lectura" && !estado.completos.includes(li.dataset.paso!));
   function pintarEscuchar() {
     const aviso = $("#escuchar");
-    const li = voz?.hay() ? proximaLectura() : undefined;
+    const proxima = proximaLectura();
+    const li = proxima && voz?.hay(proxima) ? proxima : undefined;
     aviso.hidden = !li;
     if (!li) return;
     const esActual = li.classList.contains("actual");
-    $("#escuchar-texto").textContent = esActual
-      ? "Esta lectura también la podés escuchar."
-      : `Las lecturas también se pueden escuchar: el botón Escuchar está en cada una. La próxima es el paso ${Number(li.dataset.i) + 1}.`;
+    $("#escuchar-texto").textContent = esActual ? t("escuchar.esta") : t("escuchar.proxima", { n: Number(li.dataset.i) + 1 });
     $("#escuchar-ir").hidden = !esActual;
   }
   voz?.alCambiar(pintarEscuchar);
@@ -271,9 +273,9 @@ export async function iniciarClase(raiz: HTMLElement) {
   const mostrarError = (li: HTMLElement, e: unknown) => {
     const el = li.querySelector<HTMLElement>(".gufa-error")!;
     if (e instanceof ErrorApi && e.estado === 401) {
-      el.innerHTML = `Tu sesión venció. <a href="/entrar/?volver=${encodeURIComponent(location.pathname)}">Entrá de nuevo</a>; lo que escribiste queda guardado en este navegador.`;
+      el.innerHTML = t("guardar.sesion", { href: entrar() });
     } else {
-      el.textContent = e instanceof Error ? `No se pudo guardar: ${e.message}` : "No se pudo guardar.";
+      el.textContent = e instanceof Error ? t("guardar.error", { msg: e.message }) : t("guardar.errorSolo");
     }
     el.hidden = false;
   };
@@ -319,7 +321,7 @@ export async function iniciarClase(raiz: HTMLElement) {
       const min = Number(area!.dataset.min ?? 1);
       const err = li.querySelector<HTMLElement>(".gufa-error")!;
       if (valor.length < min) {
-        err.textContent = `Escribí un poco más (al menos ${min} caracteres). Lo que importa es que lo pienses vos.`;
+        err.textContent = t("guardar.masTexto", { n: min });
         err.hidden = false;
         return;
       }
@@ -337,7 +339,7 @@ export async function iniciarClase(raiz: HTMLElement) {
           abrir(li, false);
           dibujar(true);
         }
-        if (tipo === "entrega") li.querySelector(".gufa-paso-estado")!.textContent = "✓ entregada";
+        if (tipo === "entrega") li.querySelector(".gufa-paso-estado")!.textContent = t("paso.entregada");
       } catch (er) {
         mostrarError(li, er);
       } finally {
@@ -368,13 +370,15 @@ export async function iniciarClase(raiz: HTMLElement) {
         const radio = q.querySelector<HTMLInputElement>(`input[value="${CSS.escape(respuesta)}"]`);
         if (radio) radio.checked = true;
         q.querySelector<HTMLInputElement>(`input[value="${q.dataset.correcta}"]`)?.parentElement?.classList.add("correcta");
-        res.textContent = correcta ? "Bien." : "No era esa.";
+        res.textContent = t(correcta ? "autoev.correcta" : "autoev.incorrecta");
+        res.lang = t.idioma;
         res.className = `gufa-resultado ${correcta ? "ok" : "mal"}`;
       } else {
         q.querySelector<HTMLTextAreaElement>("textarea")!.value = respuesta;
         const auto = q.querySelector<HTMLElement>(".gufa-autocorreccion")!;
         auto.hidden = autocorregida;
-        res.textContent = autocorregida ? `Te pusiste: ${correcta === true ? "bien" : correcta === false ? "mal" : "a medias"}.` : "";
+        res.textContent = autocorregida ? t("autoev.tePusiste", { nota: t(correcta === true ? "autoev.bien" : correcta === false ? "autoev.mal" : "autoev.aMedias") }) : "";
+        res.lang = t.idioma;
       }
     };
 

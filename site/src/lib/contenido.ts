@@ -1,10 +1,12 @@
 // Lee las carreras, sus materias y sus clases desde el repo de cada carrera en el momento del build.
 // El contenido ya pasó por tools/validar.mjs (prebuild), así que acá se confía en su forma.
 // La app no sabe nada de ninguna carrera: todo lo que muestra de una sale de su repo.
+// Cada lector recibe el idioma de la página: si el archivo tiene traducción (lectura.en.md, clase.en.json) se usa,
+// y si no, el original. Los ids, el orden y la estructura salen siempre del original (ver tools/idiomas.mjs).
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { marked } from "marked";
-import { envolverTablas } from "./lectura.ts"; // con extensión: node --test corre este archivo sin compilar
+import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
 
 // astro.config.mjs deja acá las carpetas de las carreras, en orden, como JSON.
 const carpetas = (): string[] => JSON.parse(process.env.GUFA_CARRERAS ?? "[]");
@@ -26,6 +28,8 @@ export interface Carrera {
   version: string;
   descripcion?: string;
   repo?: string;
+  /** Los idiomas de la carrera: el primero es el del original. */
+  idiomas?: string[];
   materias: MateriaEnCarrera[];
   /** Carpeta del repo de la carrera. La agrega la app al leerla. */
   dir: string;
@@ -71,6 +75,8 @@ export interface Desafio {
   /** Carpeta en desafios/, por ejemplo 01-auditar-servidor. */
   carpeta: string;
   dir: string;
+  /** El idioma en que se pidió el desafío. Los archivos sin traducción se leen en el original. */
+  idioma: string;
 }
 export interface Recurso {
   id: string;
@@ -80,6 +86,8 @@ export interface Recurso {
   autor: string;
   licencia: string;
   idioma: string;
+  /** Idiomas de los subtítulos del video. */
+  subtitulos?: string[];
   minutos?: number;
   embebible?: boolean;
   revisado: string | null;
@@ -102,6 +110,8 @@ export interface Clase {
   bibliografia?: Obra[];
   pasos: Paso[];
   dir: string;
+  /** El idioma en que se pidió la clase. Los archivos sin traducción se leen en el original. */
+  idioma: string;
 }
 export interface Pregunta {
   id: string;
@@ -113,13 +123,77 @@ export interface Pregunta {
   respuesta_modelo?: string;
 }
 
-/** Las carreras configuradas, en el orden de carreras.json. */
-export function carreras(): Carrera[] {
-  return carpetas().map((dir) => ({ ...leerJson<Omit<Carrera, "dir">>(join(dir, "carrera.json")), dir }));
+// --- Idiomas
+
+/** Los idiomas del sitio: los de todas las carreras, con el del original primero. Lo arma astro.config.mjs. */
+export const idiomas = (): string[] => JSON.parse(process.env.GUFA_IDIOMAS ?? '["es"]');
+export const original = () => idiomas()[0];
+/** El prefijo de las rutas: "" en el original, "/en" en inglés. */
+export const prefijo = (idioma: string) => (idioma === original() ? "" : `/${idioma}`);
+/** El parámetro [...idioma] de las páginas: undefined en el original, así sus rutas no cambian. */
+export const parametroIdioma = (idioma: string) => (idioma === original() ? undefined : idioma);
+export const nombreDeIdioma = (codigo: string, en: string): string => nombreIdioma(codigo, en);
+/** Los idiomas de una carrera: los de su carrera.json, o es y en. */
+export const idiomasDeCarrera = (c: Carrera): string[] => idiomasDe(c);
+
+/** Un JSON en un idioma: el original con los textos de su traducción encima, si la hay. */
+function leerEn<T>(ruta: string, idioma: string): T {
+  const datos = leerJson<T>(ruta);
+  if (idioma === original()) return datos;
+  const trad = rutaTraduccion(ruta, idioma);
+  return existsSync(trad) ? (aplicar(tipoJson(ruta), datos, leerJson(trad)) as T) : datos;
 }
 
-export function carrera(id: string): Carrera {
-  const c = carreras().find((x) => x.id === id);
+/** En qué idioma se va a leer un archivo pedido en idioma: el pedido si tiene traducción, si no el original. */
+export const idiomaDeArchivo = (dir: string, archivo: string, idioma: string) =>
+  idioma !== original() && existsSync(join(dir, rutaTraduccion(archivo, idioma))) ? idioma : original();
+
+export type Cobertura = "completa" | "parcial" | "ninguna";
+export interface EstadoTraduccion {
+  cobertura: Cobertura;
+  /** Algún original cambió después de traducirlo. */
+  desactualizada: boolean;
+}
+
+/** Cuánto de una lista de archivos está traducido a un idioma. En el original, todo. */
+export function estadoTraduccion(dir: string, archivos: string[], idioma: string): EstadoTraduccion {
+  if (idioma === original()) return { cobertura: "completa", desactualizada: false };
+  const estados = archivos.map((a) => estadoArchivo(dir, a, idioma).estado);
+  const faltan = estados.filter((e) => e === "falta").length;
+  return {
+    cobertura: faltan === 0 ? "completa" : faltan === estados.length ? "ninguna" : "parcial",
+    desactualizada: estados.some((e) => e === "desactualizada" || e === "sin-huella"),
+  };
+}
+
+/** Cuánto de la carrera (carrera.json e INICIO.md) está traducido. */
+export const estadoCarrera = (c: Carrera, idioma: string) =>
+  estadoTraduccion(c.dir, ["carrera.json", "INICIO.md"].filter((a) => existsSync(join(c.dir, a))), idioma);
+
+/** Los archivos que forman una clase, para saber cuánto está traducido. */
+export const archivosDeClase = (c: Clase) => [
+  "clase.json",
+  ...new Set(c.pasos.flatMap((p) => ["archivo", "solucion", "plantilla"].map((k) => p[k]).filter((v): v is string => typeof v === "string"))),
+];
+
+/** En qué idiomas se puede leer una clase: cada uno con su cobertura. El original siempre está completo. */
+export function idiomasDeClase(materia: Materia, c: ClaseEnMateria): { idioma: string; cobertura: Cobertura }[] {
+  const base = clase(materia, c, original());
+  const archivos = archivosDeClase(base);
+  return idiomas()
+    .map((idioma) => ({ idioma, cobertura: estadoTraduccion(base.dir, archivos, idioma).cobertura }))
+    .filter((x) => x.cobertura !== "ninguna");
+}
+
+// --- Carreras y materias
+
+/** Las carreras configuradas, en el orden de carreras.json, en un idioma. */
+export function carreras(idioma = original()): Carrera[] {
+  return carpetas().map((dir) => ({ ...leerEn<Omit<Carrera, "dir">>(join(dir, "carrera.json"), idioma), dir }));
+}
+
+export function carrera(id: string, idioma = original()): Carrera {
+  const c = carreras(idioma).find((x) => x.id === id);
   if (!c) throw new Error(`no hay ninguna carrera ${id}`);
   return c;
 }
@@ -127,28 +201,40 @@ export function carrera(id: string): Carrera {
 const dirMateria = (m: { carrera: string; id: string }) => join(carrera(m.carrera).dir, "materias", m.id);
 
 /** Las materias que ya tienen material. Pueden no tener todavía ninguna clase armada. */
-export function materias(c: Carrera): Materia[] {
+export function materias(c: Carrera, idioma = original()): Materia[] {
   return c.materias
     .map((m) => join(c.dir, "materias", m.id, "materia.json"))
     .filter((ruta) => existsSync(ruta))
-    .map((ruta) => ({ ...leerJson<Omit<Materia, "carrera">>(ruta), carrera: c.id }));
+    .map((ruta) => ({ ...leerEn<Omit<Materia, "carrera">>(ruta, idioma), carrera: c.id }));
 }
 
 /** Todas las materias con material de todas las carreras, para armar las páginas. */
-export const todasLasMaterias = (): Materia[] => carreras().flatMap(materias);
+export const todasLasMaterias = (idioma = original()): Materia[] => carreras(idioma).flatMap((c) => materias(c, idioma));
 
-/** Dirección de una página de la carrera: url(c) es su inicio, url(c, "materias", m.id) la materia. */
+/** Cuánto de la materia (materia.json y recursos.json) está traducido. */
+export function estadoMateria(materia: Materia, idioma: string): EstadoTraduccion {
+  const dir = dirMateria(materia);
+  return estadoTraduccion(dir, ["materia.json", "recursos.json"].filter((a) => existsSync(join(dir, a))), idioma);
+}
+
+/** Dirección de una página de la carrera: url(c) es su inicio, url(c, "materias", m.id) la materia. En el original. */
 export const url = (carrera: string | { id: string }, ...partes: string[]) =>
   `/${[typeof carrera === "string" ? carrera : carrera.id, ...partes].join("/")}/`;
 
+/** url() en un idioma: con el prefijo /en delante en inglés. */
+export const urlEn =
+  (idioma: string) =>
+  (carrera: string | { id: string }, ...partes: string[]) =>
+    prefijo(idioma) + url(carrera, ...partes);
+
 /**
- * La presentación de la carrera: INICIO.md del repo, sin el título (la página ya lo tiene). null si no hay.
+ * La presentación de la carrera: INICIO.md del repo (o INICIO.en.md), sin el título (la página ya lo tiene). null si no hay.
  * Es Markdown libre; los encabezados ## arman las secciones (presentación, valores y lo que la carrera quiera contar).
  */
-export function inicio(c: Carrera): string | null {
-  const ruta = join(c.dir, "INICIO.md");
-  if (!existsSync(ruta)) return null;
-  return marked.parse(readFileSync(ruta, "utf8").replace(/^\s*# .*\n/, ""), { async: false });
+export function inicio(c: Carrera, idioma = original()): { html: string; idioma: string } | null {
+  if (!existsSync(join(c.dir, "INICIO.md"))) return null;
+  const { texto, idioma: en } = leerMd(c.dir, "INICIO.md", idioma);
+  return { html: marked.parse(texto.replace(/^\s*# .*\n/, ""), { async: false }), idioma: en };
 }
 
 /** Las materias del plan ordenadas para recorrerlas: por paso, del primero al último, y dentro del paso por número. */
@@ -169,15 +255,15 @@ export function linkError(c: Carrera, titulo: string, pagina: string, carpeta: s
   return `https://github.com/${c.repo}/issues/new?${new URLSearchParams({ title: `Error en ${titulo}`, body: cuerpo })}`;
 }
 
-export function recursos(materia: Materia): Map<string, Recurso> {
+export function recursos(materia: Materia, idioma = original()): Map<string, Recurso> {
   const ruta = join(dirMateria(materia), "recursos.json");
   if (!existsSync(ruta)) return new Map();
-  return new Map(leerJson<{ recursos: Recurso[] }>(ruta).recursos.map((r) => [r.id, r]));
+  return new Map(leerEn<{ recursos: Recurso[] }>(ruta, idioma).recursos.map((r) => [r.id, r]));
 }
 
-export function clase(materia: Materia, c: ClaseEnMateria): Clase {
+export function clase(materia: Materia, c: ClaseEnMateria, idioma = original()): Clase {
   const dir = join(dirMateria(materia), "clases", c.carpeta!);
-  return { ...leerJson<Omit<Clase, "dir">>(join(dir, "clase.json")), dir };
+  return { ...leerEn<Omit<Clase, "dir" | "idioma">>(join(dir, "clase.json"), idioma), dir, idioma };
 }
 
 /** Link a una carpeta de la materia en el repo de la carrera, si la carrera dice cuál es. */
@@ -186,15 +272,17 @@ export function linkRepo(materia: Materia, ruta: string): string | null {
   return repo ? `https://github.com/${repo}/tree/HEAD/materias/${materia.id}/${ruta}` : null;
 }
 
-export function desafio(materia: Materia, u: DesafioEnMateria): Desafio {
+export function desafio(materia: Materia, u: DesafioEnMateria, idioma = original()): Desafio {
   const dir = join(dirMateria(materia), "desafios", u.carpeta!);
-  return { ...leerJson<Omit<Desafio, "carpeta" | "dir">>(join(dir, "desafio.json")), carpeta: u.carpeta!, dir };
+  return { ...leerEn<Omit<Desafio, "carpeta" | "dir" | "idioma">>(join(dir, "desafio.json"), idioma), carpeta: u.carpeta!, dir, idioma };
 }
 
 /** Los desafíos escritos, los que tienen carpeta. */
-export function desafios(materia: Materia): Desafio[] {
-  return (materia.desafios ?? []).filter((u) => u.carpeta).map((u) => desafio(materia, u));
+export function desafios(materia: Materia, idioma = original()): Desafio[] {
+  return (materia.desafios ?? []).filter((u) => u.carpeta).map((u) => desafio(materia, u, idioma));
 }
+
+export const archivosDeDesafio = (d: Desafio) => [...new Set(["desafio.json", "consigna.md", d.escrita.rubrica])];
 
 export type Tramo =
   | { tipo: "unidad"; desafio: DesafioEnMateria; clases: ClaseEnMateria[] }
@@ -226,18 +314,29 @@ export function unidades(clases: ClaseEnMateria[], desafios: DesafioEnMateria[] 
 /** Las dos cifras del desafío: "01" para intro-seguridad/desafio-01. */
 export const numeroDesafio = (d: Desafio) => d.carpeta.slice(0, 2);
 
-export function htmlDesafio(d: Desafio, archivo: string): string {
-  return envolverTablas(marked.parse(readFileSync(join(d.dir, archivo), "utf8"), { async: false }));
+/** Un Markdown en un idioma, sin el frontmatter de la traducción. Si no está traducido, el original. */
+function leerMd(dir: string, archivo: string, idioma: string): { texto: string; idioma: string } {
+  const en = idiomaDeArchivo(dir, archivo, idioma);
+  const ruta = join(dir, en === original() ? archivo : rutaTraduccion(archivo, en));
+  return { texto: frontmatter(readFileSync(ruta, "utf8")).cuerpo, idioma: en };
+}
+
+/** El HTML de un Markdown del desafío y en qué idioma quedó. Las tablas las envuelve Md.astro. */
+export function htmlDesafio(d: Desafio, archivo: string): { html: string; idioma: string } {
+  const { texto, idioma } = leerMd(d.dir, archivo, d.idioma);
+  return { html: marked.parse(texto, { async: false }), idioma };
 }
 
 export const numero = (c: ClaseEnMateria) => String(c.numero).padStart(2, "0");
 
 export function texto(clase: Clase, archivo: string): string {
-  return readFileSync(join(clase.dir, archivo), "utf8");
+  return leerMd(clase.dir, archivo, clase.idioma).texto;
 }
 
-export function html(clase: Clase, archivo: string): string {
-  return envolverTablas(marked.parse(texto(clase, archivo), { async: false }));
+/** El HTML de un Markdown de la clase y en qué idioma quedó: el de la clase, o el original si falta la traducción. */
+export function html(clase: Clase, archivo: string): { html: string; idioma: string } {
+  const { texto, idioma } = leerMd(clase.dir, archivo, clase.idioma);
+  return { html: marked.parse(texto, { async: false }), idioma };
 }
 
 export function md(s: string): string {
@@ -245,7 +344,7 @@ export function md(s: string): string {
 }
 
 export function preguntas(clase: Clase, archivo: string): Pregunta[] {
-  return leerJson<{ preguntas: Pregunta[] }>(join(clase.dir, archivo)).preguntas;
+  return leerEn<{ preguntas: Pregunta[] }>(join(clase.dir, archivo), clase.idioma).preguntas;
 }
 
 const segundos = (minuto?: string) => (minuto ? minuto.split(":").reduce((a, b) => a * 60 + Number(b), 0) : 0);

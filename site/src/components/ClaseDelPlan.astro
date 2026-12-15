@@ -1,12 +1,26 @@
 ---
 // Un renglón del plan de la materia: la clase con su link si está escrita, o su título y "por escribir".
-import { numero, url, type ClaseEnMateria, type Materia } from "../lib/contenido";
+// Si la clase se puede leer en más de un idioma, los nombra.
+import { numero, urlEn, type ClaseEnMateria, type Cobertura, type Materia } from "../lib/contenido";
+import { traductor } from "../lib/textos";
+import { autonimo } from "../../../tools/idiomas.mjs";
 
-const { materia, clase: c } = Astro.props as { materia: Materia; clase: ClaseEnMateria };
+interface Props {
+  materia: Materia;
+  clase: ClaseEnMateria;
+  /** El idioma de la página. */
+  idioma: string;
+  /** En qué idiomas se puede leer, si está escrita. */
+  idiomas?: { idioma: string; cobertura: Cobertura }[];
+}
+const { materia, clase: c, idioma, idiomas = [] } = Astro.props;
+const t = traductor(idioma);
+const enIdiomas = idiomas.map((x) => (x.cobertura === "parcial" ? `${autonimo(x.idioma)} (${t("idioma.enParte")})` : autonimo(x.idioma))).join(" · ");
 ---
 
 <li value={c.numero} class={c.carpeta ? "disponible" : "planificada"}>
-  {c.carpeta ? <a href={url(materia.carrera, "materias", materia.id, numero(c))}>{c.titulo}</a> : <span>{c.titulo}</span>}
-  {c.practica && <div class="gufa-nota">Práctica: {c.practica}</div>}
-  {!c.carpeta && <span class="gufa-etiqueta">por escribir</span>}
+  {c.carpeta ? <a href={urlEn(idioma)(materia.carrera, "materias", materia.id, numero(c))}>{c.titulo}</a> : <span>{c.titulo}</span>}
+  {c.practica && <div class="gufa-nota">{t("plan.practica", { p: c.practica })}</div>}
+  {idiomas.length > 1 && <div class="gufa-nota gufa-idiomas">{t("idioma.disponible")} {enIdiomas}</div>}
+  {!c.carpeta && <span class="gufa-etiqueta">{t("etiqueta.porEscribir")}</span>}
 </li>

@@ -21,7 +21,11 @@
       "idioma": "es",
       "revisado": null,
       "por_que": "Ficha inventada que la clase de ejemplo cita en su bibliografía.",
-      "minutos": 6
+      "minutos": 6,
+      "subtitulos": [
+        "es",
+        "en"
+      ]
     },
     {
       "id": "manual-ficticio",

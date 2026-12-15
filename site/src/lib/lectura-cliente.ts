@@ -1,17 +1,19 @@
 // Ayudas para leer mucho texto en la clase: tamaño de letra que se recuerda, avance de la lectura abierta,
 // índice plegado en celu y lectura en voz alta.
 import { iniciarVoz } from "./voz";
+import { tPagina } from "./textos";
 
 const LETRAS = [0.9, 1, 1.1, 1.2, 1.35, 1.5];
 const CLAVE_LETRA = "gufa:letra";
 
 export function iniciarLectura(raiz: HTMLElement) {
+  const t = tPagina();
   // --- Tamaño de letra: en rem, así suma al zoom del navegador en lugar de pisarlo.
   let k = LETRAS.indexOf(Number(localStorage.getItem(CLAVE_LETRA)));
   if (k === -1) k = 1;
   const aplicarLetra = () => {
     raiz.style.setProperty("--gufa-letra", String(LETRAS[k]));
-    const pct = `${Math.round(LETRAS[k] * 100)} %`;
+    const pct = new Intl.NumberFormat(t.idioma, { style: "percent" }).format(LETRAS[k]);
     raiz.querySelectorAll<HTMLButtonElement>(".gufa-letra").forEach((b) => {
       b.disabled = b.dataset.letra === "-1" ? k === 0 : k === LETRAS.length - 1;
     });
@@ -41,7 +43,7 @@ export function iniciarLectura(raiz: HTMLElement) {
       const min = Number(l.dataset.min ?? 0);
       l.querySelector<HTMLElement>(".gufa-lectura-avance span")!.style.transform = `scaleX(${visto})`;
       const resta = Math.round(min * (1 - visto));
-      l.querySelector<HTMLElement>(".gufa-lectura-resta")!.textContent = visto >= 0.98 ? " · llegaste al final" : resta >= 1 && visto > 0.05 ? ` · te quedan unos ${resta} min` : "";
+      l.querySelector<HTMLElement>(".gufa-lectura-resta")!.textContent = visto >= 0.98 ? t("lectura.llegaste") : resta >= 1 && visto > 0.05 ? t("lectura.quedan", { n: resta }) : "";
     }
   };
   const pedir = () => {
@@ -61,5 +63,5 @@ export function iniciarLectura(raiz: HTMLElement) {
   });
   addEventListener("afterprint", () => cerrados.forEach((d) => (d.open = false)));
 
-  return iniciarVoz(raiz);
+  return iniciarVoz(raiz, t);
 }

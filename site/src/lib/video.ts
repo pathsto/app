@@ -40,14 +40,20 @@ export interface Tramo {
  * si es una parte, qué mirar ("mirá de 1:10 a 2:32"). Con los minutos de la ficha distingue
  * el video entero de sus primeros minutos. Sin tramo, null.
  */
-export function tramoVideo(desde?: string, hasta?: string, minutos?: number): Tramo | null {
+const TRAMOS = {
+  es: { de: (a: string, b: string) => `mirá de ${a} a ${b}`, desde: (a: string) => `mirá desde ${a}`, primeros: (b: string) => `mirá los primeros ${b}`, dura: (b: string) => `dura ${b}` },
+  en: { de: (a: string, b: string) => `watch from ${a} to ${b}`, desde: (a: string) => `watch from ${a}`, primeros: (b: string) => `watch the first ${b}`, dura: (b: string) => `lasts ${b}` },
+};
+
+export function tramoVideo(desde?: string, hasta?: string, minutos?: number, idioma = "es"): Tramo | null {
+  const x = TRAMOS[idioma as keyof typeof TRAMOS] ?? TRAMOS.es;
   const d = segundos(desde);
   const h = segundos(hasta);
   const mirar = (texto: string): Tramo => ({ texto, entero: false });
-  if (d && h > d) return mirar(`mirá de ${reloj(d)} a ${reloj(h)}`);
-  if (d) return mirar(`mirá desde ${reloj(d)}`);
+  if (d && h > d) return mirar(x.de(reloj(d), reloj(h)));
+  if (d) return mirar(x.desde(reloj(d)));
   if (!h) return null;
   // Desde el principio: si la ficha dice que el video sigue bastante más, es solo el comienzo.
-  if (minutos && minutos * 60 - h > 60) return mirar(`mirá los primeros ${reloj(h)}`);
-  return { texto: `dura ${reloj(h)}`, entero: true };
+  if (minutos && minutos * 60 - h > 60) return mirar(x.primeros(reloj(h)));
+  return { texto: x.dura(reloj(h)), entero: true };
 }

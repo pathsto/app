@@ -21,7 +21,13 @@
           "tipo": { "enum": ["video", "articulo", "documento", "curso", "practica"] },
           "autor": { "type": "string" },
           "licencia": { "type": "string", "description": "youtube-estandar, CC-BY-4.0, CC-BY-SA-4.0, CC-BY-ND-4.0, dominio-publico, sin-licencia-abierta, …" },
-          "idioma": { "type": "string", "pattern": "^[a-z]{2}$" },
+          "idioma": { "type": "string", "pattern": "^[a-z]{2,3}$", "description": "Idioma en que está el recurso: es, en, pt…" },
+          "subtitulos": {
+            "type": "array",
+            "description": "Idiomas de los subtítulos que tiene el video (o la traducción que ofrece el sitio del recurso), por ejemplo [\"es\", \"en\"].",
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[a-z]{2,3}$" }
+          },
           "minutos": { "type": "integer", "minimum": 1 },
           "embebible": { "type": "boolean", "description": "Solo videos de YouTube con la inserción permitida" },
           "revisado": { "type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "Fecha en que una persona abrió el link y confirmó que sirve. null = falta revisar." },

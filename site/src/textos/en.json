@@ -1,0 +1,413 @@
+{
+  "sitio": {
+    "descripcion": "Universal Open Learning Guide: open and free degree programs, made of repos."
+  },
+  "portada": {
+    "titulo": "GUFA · Universal Open Learning Guide",
+    "bajada": "Complete degree programs, open and free, to study at your own pace and show what you know.",
+    "que_es": {
+      "titulo": "What GUFA is",
+      "parrafos": [
+        "**Open.** Anyone can read, copy and improve all the material: the content has a free license and so does the app's code.",
+        "**Free.** You don't pay to study or to take the challenges.",
+        "**Made of repos.** Each program is a public GitHub repository with its plan, its classes and its challenges. This site only reads and shows them.",
+        "**No paid AI.** Everything can be studied without paying for any AI tool. The first time you do things by hand: whoever knows how to do the work can tell when an agent gets it wrong.",
+        "**In Spanish and English.** The material is written to be read in both languages."
+      ]
+    },
+    "carreras": {
+      "titulo": "Programs",
+      "una": "For now there is one program.",
+      "varias": "There are {cantidad} programs.",
+      "entrar": "Go to the program",
+      "repo": "its GitHub repo",
+      "materias": "{cantidad} courses in {pasos} steps"
+    },
+    "estudiar": {
+      "titulo": "How you study",
+      "parrafos": [
+        "Each program is split into courses ordered in steps. A step is the suggested order, not a time period: you move on to the next course when you show what you know about the previous one.",
+        "Each class is a short sequence of steps: you think before reading, you read, you practice by hand, you look for a planted error and you check yourself. A step opens when you finish the previous one.",
+        "Each unit ends with a challenge: a real problem, in an environment that runs on your machine, with automatic tests and a written part.",
+        "You can read without an account. If you sign in with your email, your progress is saved. More detail in [How it works](/en/acerca/)."
+      ]
+    },
+    "aportar": {
+      "titulo": "How to contribute",
+      "parrafos": [
+        "The material is reviewed on GitHub: every change goes in through a pull request that another person reviews and approves.",
+        "Found an error? Every class and every challenge has a link to report it in its program's repo.",
+        "Want to add or improve a class, or translate one? Each program's repo explains how, and anyone can propose it with a pull request.",
+        "The app, this site and its API, is open too: [msenatori/gufa](https://github.com/msenatori/gufa)."
+      ]
+    }
+  },
+  "inicio": {
+    "empezar": {
+      "titulo": "Where to start",
+      "paso": "Start with step {paso}. These courses are the beginning of the program:",
+      "clase": "The first class to take is"
+    },
+    "mapa": {
+      "titulo": "Prerequisites map",
+      "texto": "Which course you need to pass before each one and what opens up afterwards.",
+      "link": "See the prerequisites map"
+    },
+    "plan": "Study plan",
+    "repo": "All the material of this program is in",
+    "materias": {
+      "one": "{n} course",
+      "other": "{n} courses"
+    },
+    "yProyecto": " and a final project",
+    "enPasos": ", in {n} steps. A step is the suggested order, not a time period: you move on to the next course when you pass the previous one.",
+    "clases0": "There are no classes to take yet.",
+    "clases": {
+      "one": "For now there is one class to take.",
+      "other": "For now there are {n} classes to take."
+    },
+    "paso": "Step {n}",
+    "juntoCon": " · together with {m}",
+    "necesita": " · needs {lista}",
+    "necesitaTodas": " · needs all the previous ones",
+    "entrar": "<a href=\"{href}\">Sign in with your email</a> to save your progress. You can read without signing in.",
+    "seguiDonde": {
+      "one": "Pick up where you left off: <a href=\"{href}\">{clase}</a> ({n} step done).",
+      "other": "Pick up where you left off: <a href=\"{href}\">{clase}</a> ({n} steps done)."
+    }
+  },
+  "barra": {
+    "inicio": "Home",
+    "carrera": "Overview",
+    "correlatividades": "Prerequisites",
+    "paso": "Step {paso}",
+    "primer_paso": "Step {paso} · start here",
+    "programa": "Syllabus",
+    "desafio": "Challenge {numero}",
+    "cuenta": "My account",
+    "acerca": "How it works"
+  },
+  "error": {
+    "link": "Found an error? Report it on GitHub",
+    "pista": "Hint",
+    "encontraste": "What you found",
+    "placeholder": "Which row, what it says, what it should say and why."
+  },
+  "estado": {
+    "borrador": "draft",
+    "revisada": "reviewed",
+    "publicada": "published"
+  },
+  "etiqueta": {
+    "planificada": "planned",
+    "porEscribir": "not written yet"
+  },
+  "tiempo": {
+    "horas": "about {n} hours",
+    "minutos": "{n} minutes"
+  },
+  "aprox": {
+    "min": "about {t}",
+    "h": "about {t}"
+  },
+  "version": "version {v}",
+  "idioma": {
+    "disponible": "Available in",
+    "enParte": "partly",
+    "ninguna": "Not translated into {idioma} yet: you're seeing the original, in {original}.",
+    "parcial": "Part of this isn't translated into {idioma} yet: that part is shown in the original, in {original}.",
+    "desactualizada": "The {original} original changed after this translation: some parts may be out of date.",
+    "sinTraducir": "Not translated yet: shown in {original}."
+  },
+  "clase": {
+    "meta": "class {n}",
+    "objetivos": "What you'll be able to do by the end",
+    "bibliografia": "Class bibliography",
+    "obras": {
+      "one": "{n} work",
+      "other": "{n} works"
+    },
+    "avisoSesion": "You're not signed in: your progress is saved only in this browser. <a id=\"link-entrar\" href=\"{href}\">Sign in with your email</a> to save it to your account.",
+    "sinIa": "Answer the questions without AI and without going back to the reading: that's how you see what really stuck.",
+    "fin": "You finished the class. Review it in a few days: what you review spaced out, you forget less."
+  },
+  "biblio": {
+    "base": "To start",
+    "profundizar": "To go deeper"
+  },
+  "recurso": {
+    "idioma": "in {idioma}",
+    "subtitulos": "subtitles in {idiomas}",
+    "paraQue": "What for:",
+    "tipo": {
+      "video": "video",
+      "articulo": "article",
+      "documento": "document",
+      "curso": "course",
+      "practica": "practice"
+    }
+  },
+  "progreso": {
+    "titulo": "Your path",
+    "hechos": {
+      "one": "{hechos} of {n} step",
+      "other": "{hechos} of {n} steps"
+    },
+    "resta": "{t} left",
+    "terminaste": "you finished the class",
+    "ahora": "Now",
+    "ahoraPaso": "Now · step {i} of {n} · {min}",
+    "seguir": "Continue",
+    "empezar": "Start"
+  },
+  "bloque": {
+    "pasos": {
+      "one": "{n} step",
+      "other": "{n} steps"
+    },
+    "hecho": "Done · ",
+    "enCurso": "In progress · ",
+    "arrancar": "To get started",
+    "practicar": "To practice",
+    "cerrar": "To wrap up",
+    "lectura": "Block {n} · {titulo}"
+  },
+  "tipo": {
+    "pregunta_previa": "Question first",
+    "lectura": "Reading",
+    "recurso": "Resource",
+    "practica": "Practice",
+    "error_plantado": "Planted error",
+    "autoevaluacion": "Self-assessment",
+    "entrega": "Submission",
+    "chequeo": "Check",
+    "repaso": "Review"
+  },
+  "ficha": {
+    "video": "Video",
+    "articulo": "Article",
+    "documento": "Document",
+    "libro": "Book",
+    "curso": "Course"
+  },
+  "recorrido": {
+    "lecturaN": "Reading {n}",
+    "preguntas": {
+      "one": "{n} question",
+      "other": "{n} questions"
+    },
+    "sobreBloque": "{preguntas} on the block",
+    "anteriores": "{preguntas} from earlier classes"
+  },
+  "paso": {
+    "duraUnos": "takes about",
+    "hecho": "Done",
+    "ahora": "Now",
+    "bloqueado": "Locked",
+    "seAbre": "Opens when you finish the previous one",
+    "entregada": "✓ submitted"
+  },
+  "previa": {
+    "sinIa": "No AI: what matters is what you think now, not the right answer.",
+    "placeholder": "Write your answer…"
+  },
+  "boton": {
+    "guardarSeguir": "Save and continue",
+    "guardarSolucion": "Save and see the solution",
+    "listo": "Done",
+    "laHice": "I did it"
+  },
+  "lectura": {
+    "deLectura": "{t} of reading",
+    "controles": "Reading",
+    "tamano": "Text size",
+    "achicar": "Smaller text",
+    "agrandar": "Larger text",
+    "secciones": {
+      "one": "In this reading · {n} section",
+      "other": "In this reading · {n} sections"
+    },
+    "termine": "I finished reading",
+    "llegaste": " · you reached the end",
+    "quedan": " · about {n} min left"
+  },
+  "escuchar": {
+    "esta": "You can also listen to this reading.",
+    "proxima": "You can also listen to the readings: each one has a Listen button. The next one is step {n}.",
+    "ir": "Listen to the reading"
+  },
+  "tabla": "Table",
+  "voz": {
+    "escuchar": "Listen",
+    "pausar": "Pause",
+    "seguir": "Keep listening",
+    "detener": "Stop",
+    "velocidad": "Speed",
+    "voz": "Voice"
+  },
+  "practica": {
+    "lab": "Lab:",
+    "enRepo": ", in the program's repository. It's checked with",
+    "resultado": "Your result",
+    "placeholder": "Paste your result here. No passwords or other people's data."
+  },
+  "autoev": {
+    "sinIa": "No AI and no going back to the reading: that's how you know what really stuck.",
+    "placeholder": "Your answer…",
+    "responder": "Answer",
+    "modelo": "Model answer:",
+    "comparada": "Compared with the model answer, yours was:",
+    "bien": "right",
+    "aMedias": "partly right",
+    "mal": "wrong",
+    "correcta": "Right.",
+    "incorrecta": "Not that one.",
+    "tePusiste": "You marked it: {nota}."
+  },
+  "entrega": {
+    "intro": "This is saved in your progress. You can submit again: every version is kept.",
+    "boton": "Submit"
+  },
+  "resto": {
+    "despues": "Later: {pasos} · {t}.",
+    "pasos": {
+      "one": "{n} more step",
+      "other": "{n} more steps"
+    },
+    "ver": "See the whole path",
+    "ocultar": "Hide what's left"
+  },
+  "guardar": {
+    "sesion": "Your session expired. <a href=\"{href}\">Sign in again</a>; what you wrote stays saved in this browser.",
+    "error": "Couldn't save: {msg}",
+    "errorSolo": "Couldn't save.",
+    "masTexto": "Write a bit more (at least {n} characters). What matters is that you think it through yourself."
+  },
+  "video": {
+    "titulo": "Video: {titulo}",
+    "sinTitulo": "Video",
+    "reproducir": "Play the video",
+    "carga": "It loads from {proveedor} when you play it.",
+    "descargar": "Download the video"
+  },
+  "plan": {
+    "practica": "Practice: {p}"
+  },
+  "materia": {
+    "horas": "About {n} hours of work in total. Version {v}.",
+    "unidades": "Units",
+    "clases": "Classes",
+    "sinClases": "There are no classes to take in this course yet. This is the plan.",
+    "unidadesIntro": "Each unit groups a few classes and ends with a challenge: a real problem, in an environment that runs on your machine, with automated tests and a written part. Passing it shows you've mastered the unit.",
+    "unidad": "Unit {n}",
+    "desafio": "Challenge {n}",
+    "contenidos": "Contents",
+    "proyecto": "Project",
+    "evaluacion": "Assessment without AI"
+  },
+  "rango": {
+    "una": "class {n}",
+    "seguidas": "classes {a} to {b}",
+    "lista": "classes {lista}"
+  },
+  "desafio": {
+    "meta": "challenge {n}",
+    "objetivos": "What you have to show",
+    "titulo": "The challenge",
+    "cubre": {
+      "one": "covers {n} class",
+      "other": "covers {n} classes"
+    },
+    "conRed": "with a network between containers",
+    "sinRed": "no network",
+    "escrita": "written part of up to {n} words",
+    "aprobar": "You pass when all the automated tests pass and the written part reaches \"achieved\" on every rubric criterion. You can try as many times as you want: each attempt brings a different instance. It doesn't teach anything new; it shows whether the classes stuck.",
+    "clases": "Classes it covers",
+    "floja": "If any of them feels shaky, go back to it before you start.",
+    "otraMateria": "another course",
+    "consigna": "Assignment",
+    "practicar": "How to practice it on your machine",
+    "necesitas": "You need <a href=\"https://docs.docker.com/get-started/get-docker/\" target=\"_blank\" rel=\"noopener noreferrer\">Docker</a> and bash. From the root of the program's repository, <code>desafiar.sh</code> generates an instance with a random seed, starts the environment {sinRed}and leaves you working in <code>trabajo/</code>.",
+    "entornoSinRed": "without a network ",
+    "comentario": "# when you're done, from the same folder:",
+    "noCuenta": "Practicing on your machine tells you whether you're on track, but it doesn't count toward passing: everything there can be changed. Attempts that count, with an assigned seed and graded on the server, aren't available on the site yet.",
+    "parteEscrita": "Written part",
+    "escritaIntro": "Up to {n} words, no AI: what matters is how you explain it. Two peers grade it with this rubric.",
+    "solucion": "Reference solution",
+    "solucionAviso": "Try it before looking. The solution solves any instance, but copying it won't let you explain what you did, and that's what the written part and the course's oral exam ask for.",
+    "verSolucion": "See the solution in the program's repository",
+    "verCarpeta": "See the challenge's whole folder",
+    "carpetaResto": ": environment, tests and traps."
+  },
+  "correl": {
+    "titulo": "Prerequisites",
+    "descripcion": "Which courses each course of {carrera} needs and which ones it unlocks.",
+    "lead": "Which course you need to pass before each one and what opens up next, step by step. A step is the suggested order, not a time period.",
+    "mapa": "Map",
+    "srMapa": "The map shows the {n} courses as links. The same information, with what each one needs and unlocks, is in the Course by course list.",
+    "ayuda": "Each row is a step of the plan and each column, a block. Hover or focus a course to highlight what it needs and what it unlocks.",
+    "saltar": "Skip to the list",
+    "referencias": "Map legend",
+    "leyCon": "Has a syllabus: the link opens it",
+    "leySin": "Planned, no content yet",
+    "leyFlecha": "Must be passed first",
+    "leyJunta": "Taken together",
+    "paso": "Step {n}",
+    "requiereTodas": "Requires all previous courses",
+    "verPrograma": "See syllabus",
+    "etiquetaFinal": "{t}. Requires all previous courses.",
+    "etiqueta": "{t}. Step {n}. {estado}",
+    "tienePrograma": "Has a syllabus: open.",
+    "planificadaSin": "Planned, no content yet.",
+    "lista": "Course by course",
+    "irPaso": "Go to step",
+    "necesita": "Needs:",
+    "todasAnteriores": "all previous courses.",
+    "ninguna": "none, you can start right away.",
+    "habilita": "Unlocks:",
+    "junto": "Taken together with:",
+    "terminada": "✓ Finished",
+    "alDia": "✓ Up to date with what's published",
+    "enCurso": "In progress · {listos} of {total} steps",
+    "terminasteTodas": "You finished all the classes.",
+    "terminastePublicadas": {
+      "one": "You finished the published class (of {total} in the syllabus).",
+      "other": "You finished the {n} published classes (of {total} in the syllabus)."
+    },
+    "enCursoLargo": {
+      "one": "In progress: {listos} of {total} steps, {terminadas} of {n} published class finished.",
+      "other": "In progress: {listos} of {total} steps, {terminadas} of {n} published classes finished."
+    },
+    "avanceCuenta": "Your progress, from your account, appears on each course.",
+    "sinPasos": "You haven't completed any steps yet. Start with a course in step 1.",
+    "avanceNavegador": "Your progress in this browser appears on each course. <a href=\"{href}\">Sign in with your email</a> to save it."
+  },
+  "grafo": {
+    "sinBloque": "Other courses"
+  },
+  "cuenta": {
+    "titulo": "My account",
+    "sinSesion": "You're not signed in. <a href=\"{href}\">Sign in with your email</a>.",
+    "entraste": "You're signed in as <strong id=\"email\"></strong>, since <span id=\"alta\"></span>.",
+    "datos": "Your data is yours",
+    "exportarIntro": "Export everything we keep about you (steps, answers and submissions) as a JSON file.",
+    "exportar": "Export my data",
+    "borrarIntro": "Deleting your account removes your email and all your progress. It can't be undone.",
+    "borrar": "Delete my account",
+    "sesion": "Session",
+    "salir": "Sign out in this browser",
+    "confirmar": "Delete your account and all your progress? It can't be undone.",
+    "borrada": "Done, your account and your progress were deleted."
+  },
+  "entrar": {
+    "titulo": "Sign in",
+    "intro": "Type your email and we'll send you a link to sign in. No passwords.",
+    "mail": "Email",
+    "pedir": "Send me the link",
+    "abriste": "You opened the sign-in link. Press the button to sign in on this browser.",
+    "boton": "Sign in",
+    "enviado": "If the email is allowed, you'll get a link to sign in. Check your inbox (and the spam folder). The link expires in a few minutes.",
+    "noSePudo": "Couldn't sign in. Try again.",
+    "noLink": "Couldn't request the link. Is the API running?"
+  }
+}

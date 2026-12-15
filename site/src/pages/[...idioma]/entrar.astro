@@ -1,30 +1,41 @@
 ---
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { idiomas, parametroIdioma } from "../../lib/contenido";
+import { traductor } from "../../lib/textos";
+
+export function getStaticPaths() {
+  return idiomas().map((idioma) => ({ params: { idioma: parametroIdioma(idioma) }, props: { idioma } }));
+}
+const { idioma } = Astro.props as { idioma: string };
+const t = traductor(idioma);
 ---
 
-<StarlightPage frontmatter={{ title: "Entrar", tableOfContents: false }}>
+<StarlightPage frontmatter={{ title: t("entrar.titulo"), tableOfContents: false }}>
   <section id="pedir">
-    <p>Escribí tu mail y te mandamos un link para entrar. Sin contraseñas.</p>
+    <p>{t("entrar.intro")}</p>
     <form id="form-link" class="gufa-form">
-      <label for="email">Mail</label>
+      <label for="email">{t("entrar.mail")}</label>
       <input id="email" name="email" type="email" autocomplete="email" required />
-      <button type="submit">Mandame el link</button>
+      <button type="submit">{t("entrar.pedir")}</button>
     </form>
   </section>
 
   <section id="canjear" hidden>
-    <p>Abriste el link de entrada. Tocá el botón para entrar en este navegador.</p>
-    <button id="boton-entrar" type="button">Entrar</button>
+    <p>{t("entrar.abriste")}</p>
+    <button id="boton-entrar" type="button">{t("entrar.boton")}</button>
   </section>
 
   <p id="mensaje" class="gufa-aviso" role="status" hidden></p>
 </StarlightPage>
 
 <script>
-  import { api, ErrorApi } from "../lib/api";
+  import { api, ErrorApi } from "../../lib/api";
+  import { tPagina, prefijoPagina } from "../../lib/textos";
+  const t = tPagina();
+  const ir = prefijoPagina();
   const mensaje = document.getElementById("mensaje")!;
-  const mostrar = (t: string) => {
-    mensaje.textContent = t;
+  const mostrar = (texto: string) => {
+    mensaje.textContent = texto;
     mensaje.hidden = false;
   };
   const params = new URLSearchParams(location.search);
@@ -33,18 +44,18 @@ import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
   if (token) {
     // El link del mail trae el token. Lo sacamos de la barra de direcciones y lo canjeamos
     // recién cuando la persona toca el botón: así un antivirus que abre el link no lo gasta.
-    history.replaceState(null, "", "/entrar/");
+    history.replaceState(null, "", `${ir}/entrar/`);
     document.getElementById("pedir")!.hidden = true;
     document.getElementById("canjear")!.hidden = false;
     document.getElementById("boton-entrar")!.addEventListener("click", async (e) => {
       (e.target as HTMLButtonElement).disabled = true;
       try {
         await api("/auth/verificar", { body: { token } });
-        const volver = sessionStorage.getItem("gufa-volver") ?? "/";
+        const volver = sessionStorage.getItem("gufa-volver") ?? `${ir}/`;
         sessionStorage.removeItem("gufa-volver");
         location.href = volver.startsWith("/") && !volver.startsWith("//") ? volver : "/";
       } catch (err) {
-        mostrar(err instanceof ErrorApi ? err.message : "No se pudo entrar. Probá de nuevo.");
+        mostrar(err instanceof ErrorApi ? err.message : t("entrar.noSePudo"));
       }
     });
   }
@@ -57,10 +68,10 @@ import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
     const boton = (e.target as HTMLFormElement).querySelector("button")!;
     boton.disabled = true;
     try {
-      const r = await api<{ mensaje: string }>("/auth/link", { body: { email: (document.getElementById("email") as HTMLInputElement).value } });
-      mostrar(`${r.mensaje} Revisá tu correo (y la carpeta de spam). El link vence en unos minutos.`);
+      await api<{ mensaje: string }>("/auth/link", { body: { email: (document.getElementById("email") as HTMLInputElement).value } });
+      mostrar(t("entrar.enviado"));
     } catch (err) {
-      mostrar(err instanceof ErrorApi ? err.message : "No se pudo pedir el link. ¿Está andando la API?");
+      mostrar(err instanceof ErrorApi ? err.message : t("entrar.noLink"));
     } finally {
       boton.disabled = false;
     }

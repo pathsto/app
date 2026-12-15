@@ -14,7 +14,8 @@
   "scripts": {
     "validar": "node tools/validar.mjs",
     "test": "node --test tools/*.test.mjs && npm test -w api",
-    "build": "npm run validar && npm run build -w site"
+    "build": "npm run validar && npm run build -w site",
+    "traducir": "node tools/traducir.mjs"
   },
   "dependencies": {
     "ajv": "^8.20.0",

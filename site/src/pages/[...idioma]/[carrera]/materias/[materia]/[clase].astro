@@ -1,0 +1,379 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import {
+  idiomas,
+  original,
+  parametroIdioma,
+  prefijo,
+  url,
+  todasLasMaterias,
+  carrera as leerCarrera,
+  linkError,
+  clase as leerClase,
+  recursos as leerRecursos,
+  numero,
+  html,
+  texto,
+  md,
+  preguntas,
+  linkRepo,
+  idiomaDeArchivo,
+  estadoTraduccion,
+  archivosDeClase,
+  idiomasDeClase,
+  type Clase,
+  type Materia,
+  type Paso,
+} from "../../../../../lib/contenido";
+import { armarRecorrido, duracion, unos } from "../../../../../lib/recorrido";
+import { indexar } from "../../../../../lib/lectura";
+import { traductor } from "../../../../../lib/textos";
+import { tramoVideo } from "../../../../../lib/video";
+import Video from "../../../../../components/Video.astro";
+import Md from "../../../../../components/Md.astro";
+import AvisoIdioma from "../../../../../components/AvisoIdioma.astro";
+import IdiomasDisponibles from "../../../../../components/IdiomasDisponibles.astro";
+import FichaRecurso from "../../../../../components/FichaRecurso.astro";
+import "../../../../../styles/lectura.css";
+
+// Una página por clase y por idioma. Los ids de clase, paso y pregunta son los mismos en todos los idiomas:
+// el progreso se guarda con ellos, así que no depende del idioma en que se estudie.
+export function getStaticPaths() {
+  return idiomas().flatMap((idioma) =>
+    todasLasMaterias(idioma).flatMap((m) =>
+      m.clases
+        .filter((c) => c.carpeta)
+        .map((c) => ({
+          params: { idioma: parametroIdioma(idioma), carrera: m.carrera, materia: m.id, clase: numero(c) },
+          props: { materia: m, clase: leerClase(m, c, idioma), disponibles: idiomasDeClase(m, c) },
+        })),
+    ),
+  );
+}
+
+const { materia, clase, disponibles } = Astro.props as { materia: Materia; clase: Clase; disponibles: ReturnType<typeof idiomasDeClase> };
+const idioma = clase.idioma;
+const t = traductor(idioma);
+const fichas = leerRecursos(materia, idioma);
+const bloques = armarRecorrido(
+  clase.pasos,
+  clase.minutos,
+  {
+    texto: (archivo) => texto(clase, archivo),
+    preguntas: (archivo) => preguntas(clase, archivo),
+    ficha: (ref) => fichas.get(ref),
+  },
+  t,
+);
+const sinIa = clase.pasos.some((p) => p.sin_ia);
+// Cada lectura con ids en sus encabezados, para el índice del bloque, y en qué idioma quedó.
+const lecturas = new Map(
+  clase.pasos
+    .filter((p) => p.tipo === "lectura")
+    .map((p) => {
+      const { html: h, idioma: en } = html(clase, p.archivo as string);
+      return [p.id, { ...indexar(h, p.id), idioma: en }];
+    }),
+);
+const total = clase.pasos.length;
+const horas = clase.minutos >= 60 ? t("tiempo.horas", { n: Math.round(clase.minutos / 60) }) : t("tiempo.minutos", { n: clase.minutos });
+const s = (p: Paso, k: string) => p[k] as string;
+const ficha = (p: Paso) => fichas.get(s(p, "ref"))!;
+const obras = clase.bibliografia ?? [];
+const avisar = linkError(leerCarrera(materia.carrera), clase.titulo, Astro.site ? new URL(Astro.url.pathname, Astro.site).href : Astro.url.pathname, `materias/${materia.id}/clases/${clase.dir.split("/").at(-1)}/`);
+const grupos = [
+  { titulo: t("biblio.base"), obras: obras.filter((o) => o.grupo === "base") },
+  { titulo: t("biblio.profundizar"), obras: obras.filter((o) => o.grupo === "profundizar") },
+].filter((g) => g.obras.length);
+const ruta = url(materia.carrera, "materias", materia.id, clase.id.split("/")[1]);
+const estado = estadoTraduccion(clase.dir, archivosDeClase(clase), idioma);
+const entrar = `${prefijo(idioma)}/entrar/`;
+// Un Markdown de la clase, con el idioma en que quedó.
+const doc = (archivo: string) => html(clase, archivo);
+// El tramo parcial de un video ("watch from 1:10 to 2:32") va junto al para qué; el entero lo dice la ficha.
+const tramo = (p: Paso) => tramoVideo(p.desde as string | undefined, p.hasta as string | undefined, ficha(p).minutos, idioma);
+const mayuscula = (x: string) => x.charAt(0).toLocaleUpperCase(idioma) + x.slice(1);
+const langPreguntas = (archivo: string) => (idiomaDeArchivo(clase.dir, archivo, idioma) !== idioma ? original() : undefined);
+---
+
+<StarlightPage frontmatter={{ title: clase.titulo, tableOfContents: false }}>
+  <div class="gufa-clase" id="clase" data-carrera={materia.carrera} data-clase={clase.id} data-version={clase.version}>
+    <p class="gufa-meta">
+      {materia.titulo} · {t("clase.meta", { n: clase.id.split("/")[1] })} · {horas} · {t("version", { v: clase.version })}
+      {clase.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${clase.estado ?? "borrador"}`)}</span>}
+    </p>
+    <IdiomasDisponibles idiomas={disponibles} idioma={idioma} ruta={ruta} />
+    <AvisoIdioma estado={estado} idioma={idioma} />
+
+    <details class="gufa-objetivos">
+      <summary>{t("clase.objetivos")}</summary>
+      <ul>{clase.objetivos.map((o) => <li>{o}</li>)}</ul>
+    </details>
+
+    {
+      obras.length > 0 && (
+        <details class="gufa-bibliografia">
+          <summary>
+            {t("clase.bibliografia")} <span class="gufa-nota">· {t("clase.obras", { n: obras.length })}</span>
+          </summary>
+          {grupos.map((g) => (
+            <section class="gufa-biblio-grupo">
+              <p class="gufa-biblio-titulo">{g.titulo}</p>
+              <ul class="gufa-obras">
+                {g.obras.map((o) => {
+                  const r = fichas.get(o.ref)!;
+                  return (
+                    <li class="gufa-obra">
+                      <a href={r.url} target="_blank" rel="noopener noreferrer" hreflang={r.idioma}>{r.titulo ?? r.url}</a>
+                      <FichaRecurso ficha={r} idioma={idioma} />
+                      <span class="gufa-obra-para">{o.para_que}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </details>
+      )
+    }
+
+    <p id="aviso-sesion" class="gufa-aviso" hidden set:html={t("clase.avisoSesion", { href: entrar })} />
+
+    <section id="progreso" class="gufa-progreso not-content" aria-labelledby="progreso-titulo">
+      <h2 id="progreso-titulo" class="gufa-progreso-titulo">{t("progreso.titulo")}</h2>
+      <p class="gufa-progreso-cifras">
+        <strong id="progreso-hechos">{t("progreso.hechos", { hechos: 0, n: total })}</strong>
+        <span id="progreso-resta">{t("progreso.resta", { t: unos(clase.minutos, t) })}</span>
+      </p>
+      <div class="gufa-progreso-barra" aria-hidden="true">
+        {bloques.flatMap((b) => b.pasos).map((x) => <span data-paso={x.paso.id} style={`flex-grow: ${x.minutos}`} />)}
+      </div>
+      <div id="progreso-ahora" class="gufa-progreso-ahora" hidden>
+        <p>
+          <span id="ahora-rotulo" class="gufa-progreso-rotulo">{t("progreso.ahora")}</span>
+          <span id="ahora-titulo" class="gufa-progreso-paso" />
+          <span id="ahora-bloque" class="gufa-nota" />
+        </p>
+        <a id="seguir" class="gufa-boton gufa-seguir" href="#clase">{t("progreso.seguir")}</a>
+      </div>
+      <p id="escuchar" class="gufa-escuchar" hidden>
+        <svg class="gufa-escuchar-icono" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06A9 9 0 0 0 14 3.23z" /></svg>
+        <span id="escuchar-texto" />
+        <a id="escuchar-ir" href="#clase" hidden>{t("escuchar.ir")}</a>
+      </p>
+      {sinIa && <p class="gufa-nota">{t("clase.sinIa")}</p>}
+    </section>
+
+    {bloques.map((b, n) => (
+      <section class={`gufa-bloque ${b.clase}`} data-bloque={n} aria-labelledby={`bloque-${n}`}>
+        <h2 class="gufa-bloque-titulo not-content">
+          <button type="button" id={`bloque-${n}`} class="gufa-bloque-boton" aria-expanded="true" aria-controls={`bloque-${n}-pasos`}>
+            <span class="gufa-bloque-nombre">{b.titulo}</span>
+            <span class="gufa-bloque-meta">
+              <span class="gufa-bloque-estado" />
+              {t("bloque.pasos", { n: b.pasos.length })} · {duracion(b.minutos)}
+            </span>
+          </button>
+        </h2>
+        <ol class="gufa-pasos" id={`bloque-${n}-pasos`} start={b.pasos[0].i + 1}>{b.pasos.map(({ paso: p, i, tipo, titulo, minutos }) => (
+          <li class="gufa-paso bloqueado" id={`paso-${p.id}`} data-paso={p.id} data-tipo={p.tipo} data-i={i} data-min={minutos} data-tipo-nombre={tipo} data-titulo={titulo}>
+            <button type="button" class="gufa-paso-cabecera" aria-expanded="false" aria-controls={`paso-${p.id}-cuerpo`}>
+              <span class="gufa-paso-num" aria-hidden="true">{i + 1}</span>
+              <span class="gufa-paso-titulo">
+                <span class="gufa-paso-tipo">{tipo}</span>
+                {titulo}
+              </span>
+              <span class="gufa-paso-lado">
+                <span class="gufa-paso-min"><span class="sr-only">{t("paso.duraUnos")}</span> {duracion(minutos)}</span>
+                <span class="gufa-paso-estado" />
+              </span>
+            </button>
+            <div class="gufa-paso-cuerpo" id={`paso-${p.id}-cuerpo`} hidden>
+              {p.tipo === "pregunta_previa" && (
+                <>
+                  <p class="gufa-consigna">{s(p, "texto")}</p>
+                  {(p.sin_ia as boolean) && <p class="gufa-nota">{t("previa.sinIa")}</p>}
+                  <textarea class="gufa-texto" rows="6" data-min="20" placeholder={t("previa.placeholder")} />
+                  <button type="button" class="gufa-guardar" data-accion="entregar">{t("boton.guardarSeguir")}</button>
+                </>
+              )}
+
+              {p.tipo === "lectura" && (
+                <>
+                  <div class="gufa-lectura" data-min={minutos} data-lang={lecturas.get(p.id)!.idioma}>
+                    <div class="gufa-lectura-barra not-content">
+                      <p class="gufa-lectura-tiempo">
+                        {t("lectura.deLectura", { t: duracion(minutos) })}<span class="gufa-lectura-resta" aria-hidden="true" />
+                      </p>
+                      <div class="gufa-lectura-controles" role="group" aria-label={t("lectura.controles")}>
+                        <span class="gufa-letras" role="group" aria-label={t("lectura.tamano")}>
+                          <button type="button" class="gufa-letra" data-letra="-1" aria-label={t("lectura.achicar")}>A−</button>
+                          <span class="gufa-letra-valor" aria-live="polite">{new Intl.NumberFormat(idioma, { style: "percent" }).format(1)}</span>
+                          <button type="button" class="gufa-letra" data-letra="1" aria-label={t("lectura.agrandar")}>A+</button>
+                        </span>
+                        <button type="button" class="gufa-voz-play" aria-pressed="false" hidden>{t("voz.escuchar")}</button>
+                      </div>
+                      <div class="gufa-voz-panel" hidden>
+                        <button type="button" class="gufa-voz-parar">{t("voz.detener")}</button>
+                        <label><span class="gufa-voz-rotulo">{t("voz.velocidad")}</span> <select class="gufa-voz-vel" /></label>
+                        <label hidden><span class="gufa-voz-rotulo">{t("voz.voz")}</span> <select class="gufa-voz-voz" /></label>
+                      </div>
+                      <div class="gufa-lectura-avance" aria-hidden="true"><span /></div>
+                    </div>
+                    {lecturas.get(p.id)!.secciones.length > 1 && (
+                      <details class="gufa-indice not-content" open>
+                        <summary>{t("lectura.secciones", { n: lecturas.get(p.id)!.secciones.length })}</summary>
+                        <ol>
+                          {lecturas.get(p.id)!.secciones.map((x) => (
+                            <li class={`nivel-${x.nivel}`}><a href={`#${x.id}`}>{x.texto}</a></li>
+                          ))}
+                        </ol>
+                      </details>
+                    )}
+                    <Md html={lecturas.get(p.id)!.html} idioma={lecturas.get(p.id)!.idioma} pagina={idioma} />
+                  </div>
+                  <button type="button" data-accion="completar">{t("lectura.termine")}</button>
+                </>
+              )}
+
+              {p.tipo === "recurso" && (
+                <>
+                  <div class="gufa-recurso">
+                    <p>
+                      <a href={ficha(p).url} target="_blank" rel="noopener noreferrer" hreflang={ficha(p).idioma}>
+                        {ficha(p).titulo ?? ficha(p).url}
+                      </a>
+                    </p>
+                    <p class="gufa-nota">
+                      <FichaRecurso ficha={ficha(p)} idioma={idioma} completa desde={s(p, "desde")} hasta={s(p, "hasta")} />
+                    </p>
+                    <p>
+                      <strong>{t("recurso.paraQue")}</strong> {s(p, "para_que")}
+                      {tramo(p) && !tramo(p)!.entero && <span class="gufa-tramo">{mayuscula(tramo(p)!.texto)}.</span>}
+                    </p>
+                    <Video ficha={ficha(p)} desde={s(p, "desde")} hasta={s(p, "hasta")} minutos={minutos} idioma={idioma} />
+                  </div>
+                  <button type="button" data-accion="completar">{t("boton.listo")}</button>
+                </>
+              )}
+
+              {p.tipo === "practica" && (
+                <>
+                  <Md {...doc(s(p, "archivo"))} pagina={idioma} />
+                  {p.lab && (
+                    <p class="gufa-nota">
+                      {t("practica.lab")}{" "}
+                      {linkRepo(materia, s(p, "lab")) ? (
+                        <a href={linkRepo(materia, s(p, "lab"))} target="_blank" rel="noopener noreferrer"><code>materias/{materia.id}/{s(p, "lab")}</code></a>
+                      ) : (
+                        <code>materias/{materia.id}/{s(p, "lab")}</code>
+                      )}{t("practica.enRepo")} <code>{s(p, "verifica").split("/").at(-1)}</code>.
+                    </p>
+                  )}
+                  {(p.entrega as boolean) ? (
+                    <>
+                      <label class="gufa-label">{t("practica.resultado")}</label>
+                      <textarea class="gufa-texto" rows="14" data-min="40" placeholder={t("practica.placeholder")} />
+                      <button type="button" class="gufa-guardar" data-accion="entregar">{t(p.solucion ? "boton.guardarSolucion" : "boton.guardarSeguir")}</button>
+                      {p.solucion && <Md {...doc(s(p, "solucion"))} pagina={idioma} class="gufa-solucion" hidden />}
+                    </>
+                  ) : (
+                    <button type="button" data-accion="completar">{t("boton.laHice")}</button>
+                  )}
+                </>
+              )}
+
+              {p.tipo === "error_plantado" && (
+                <>
+                  <Md {...doc(s(p, "archivo"))} pagina={idioma} />
+                  {p.pista && (
+                    <details class="gufa-pista">
+                      <summary>{t("error.pista")}</summary>
+                      <p>{s(p, "pista")}</p>
+                    </details>
+                  )}
+                  <label class="gufa-label">{t("error.encontraste")}</label>
+                  <textarea class="gufa-texto" rows="8" data-min="20" placeholder={t("error.placeholder")} />
+                  <button type="button" class="gufa-guardar" data-accion="entregar">{t("boton.guardarSolucion")}</button>
+                  <Md {...doc(s(p, "solucion"))} pagina={idioma} class="gufa-solucion" hidden />
+                </>
+              )}
+
+              {p.tipo === "autoevaluacion" && (
+                <>
+                  {(p.sin_ia as boolean) && <p class="gufa-nota">{t("autoev.sinIa")}</p>}
+                  <ol class="gufa-preguntas" lang={langPreguntas(s(p, "archivo"))}>
+                    {preguntas(clase, s(p, "archivo")).map((q) => (
+                      <li class="gufa-pregunta" data-pregunta={q.id} data-tipo={q.tipo} data-correcta={q.correcta}>
+                        <div class="gufa-enunciado" set:html={md(q.enunciado)} />
+                        {q.tipo === "opcion" ? (
+                          <div class="gufa-opciones">
+                            {q.opciones!.map((o, k) => (
+                              <label>
+                                <input type="radio" name={`${p.id}-${q.id}`} value={k} /> {o}
+                              </label>
+                            ))}
+                          </div>
+                        ) : (
+                          <textarea class="gufa-texto-pregunta" rows="4" placeholder={t("autoev.placeholder")} lang={idioma} />
+                        )}
+                        <button type="button" class="gufa-responder" lang={idioma}>{t("autoev.responder")}</button>
+                        <div class="gufa-devolucion" hidden>
+                          <p class="gufa-resultado" />
+                          {q.respuesta_modelo && (
+                            <div class="gufa-modelo">
+                              <strong lang={idioma}>{t("autoev.modelo")}</strong> <span set:html={md(q.respuesta_modelo)} />
+                            </div>
+                          )}
+                          <div class="gufa-explicacion" set:html={md(q.explicacion)} />
+                          {q.tipo === "abierta" && (
+                            <div class="gufa-autocorreccion" hidden lang={idioma}>
+                              <span>{t("autoev.comparada")}</span>
+                              <button type="button" data-correcta="true">{t("autoev.bien")}</button>
+                              <button type="button" data-correcta="null">{t("autoev.aMedias")}</button>
+                              <button type="button" data-correcta="false">{t("autoev.mal")}</button>
+                            </div>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </>
+              )}
+
+              {p.tipo === "entrega" && (
+                <>
+                  <p>{t("entrega.intro")}</p>
+                  <textarea class="gufa-texto" rows="22" data-min="80" lang={idiomaDeArchivo(clase.dir, s(p, "plantilla"), idioma)}>{texto(clase, s(p, "plantilla"))}</textarea>
+                  <button type="button" class="gufa-guardar" data-accion="entregar">{t("entrega.boton")}</button>
+                </>
+              )}
+              <p class="gufa-error" role="alert" hidden />
+            </div>
+          </li>
+        ))}</ol>
+      </section>
+    ))}
+
+    <div id="resto" class="gufa-resto not-content" hidden>
+      <p>
+        <strong id="resto-cuanto" />
+        <span id="resto-cuales" class="gufa-nota" />
+      </p>
+      <button type="button" id="resto-boton" aria-expanded="false">{t("resto.ver")}</button>
+    </div>
+
+    <p id="fin" class="gufa-aviso" hidden>{t("clase.fin")}</p>
+
+    {avisar && <p class="gufa-nota gufa-avisar"><a href={avisar} target="_blank" rel="noopener noreferrer">{t("error.link")}</a></p>}
+
+    <div id="seguir-fijo" class="gufa-seguir-fijo not-content" hidden>
+      <a class="gufa-boton" href="#clase"><span>{t("progreso.seguir")}</span> <span id="seguir-fijo-titulo" class="gufa-seguir-fijo-titulo" /></a>
+    </div>
+  </div>
+</StarlightPage>
+
+<script>
+  import { iniciarClase } from "../../../../../lib/clase";
+  iniciarClase(document.getElementById("clase")!);
+</script>

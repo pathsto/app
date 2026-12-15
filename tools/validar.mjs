@@ -8,6 +8,8 @@
 // sus archivos obligatorios (con la solución de referencia y al menos una trampa) y que las clases que cubren estén escritas.
 // Las reglas están explicadas para quien escribe clases en COMO-ARMAR-UNA-CLASE.md, y para quien arma desafíos en DESAFIOS.md, en el repo de la carrera.
 // Qué esquema le toca a cada archivo sale de su nombre: el campo $schema es opcional y no se usa.
+// De las traducciones (lectura.en.md, clase.en.json, ver tools/idiomas.mjs y docs/idiomas.md) avisa cuáles faltan y cuáles
+// quedaron viejas porque el original cambió, y da error solo si una traducción no se puede leer o no dice de qué versión sale.
 //
 // Uso: node tools/validar.mjs [carpeta]   (sin carpeta valida cada carrera de carreras.json, o $CARRERAS, o $CONTENT_DIR)
 import Ajv2020 from "ajv/dist/2020.js";
@@ -15,6 +17,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { carreras, faltaCarrera, RESERVADAS } from "./carrera.mjs";
+import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura } from "./idiomas.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const schemasDir = join(raiz, "schemas");
@@ -82,7 +85,7 @@ function erroresDePractica(p, dirMateria) {
 
 export function validarContenido(contentDir, repo) {
   const falta = faltaCarrera(contentDir, repo);
-  if (falta) return { errores: [falta], avisos: [] };
+  if (falta) return { errores: [falta], avisos: [], traducciones: [] };
   const errores = [];
   const avisos = [];
   const ajv = new Ajv2020({ allErrors: true, strict: false, discriminator: true });
@@ -131,6 +134,7 @@ export function validarContenido(contentDir, repo) {
       if (idsRecursos.has(r.id)) errores.push(`${rutaRecursos}: recurso repetido ${r.id}`);
       idsRecursos.add(r.id);
       if (r.embebible && (r.tipo !== "video" || !/^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(r.url))) errores.push(`${rutaRecursos}: el recurso ${r.id} es embebible pero no es un video de YouTube`);
+      if (r.subtitulos && r.tipo !== "video") avisos.push(`${rutaRecursos}: el recurso ${r.id} dice qué subtítulos tiene, pero no es un video`);
       if (r.revisado === null) avisos.push(`${rutaRecursos}: el recurso ${r.id} todavía no lo revisó una persona`);
     }
 
@@ -266,8 +270,10 @@ export function validarContenido(contentDir, repo) {
 
   const ruta = join(contentDir, "carrera.json");
   const carrera = leer(ruta);
-  if (!chequear("carrera", ruta, carrera)) return { errores, avisos };
+  if (!chequear("carrera", ruta, carrera)) return { errores, avisos, traducciones: [] };
   if (RESERVADAS.includes(carrera.id)) errores.push(`${ruta}: el id ${carrera.id} es una dirección de la app; elegí otro`);
+  // Cada idioma tiene su dirección (/en/…): una carrera no puede llamarse como un idioma.
+  if (idiomasDe(carrera).includes(carrera.id) || /^[a-z]{2,3}$/.test(carrera.id)) errores.push(`${ruta}: el id ${carrera.id} parece un código de idioma, y los idiomas usan esa dirección; elegí otro`);
   // La página de inicio de la carrera sale de INICIO.md: presentación, valores y lo que la carrera quiera contar.
   if (!esArchivo(join(contentDir, "INICIO.md"))) avisos.push(`${contentDir}: falta INICIO.md, la presentación de la carrera; el sitio muestra solo la descripción de carrera.json`);
   const ids = new Map(carrera.materias.map((m) => [m.id, m]));
@@ -305,7 +311,50 @@ export function validarContenido(contentDir, repo) {
     estado.set(id, "listo");
   };
   for (const id of ids.keys()) visitar(id, []);
-  return { errores, avisos };
+
+  const traducciones = validarTraducciones(contentDir, idiomasDe(carrera), errores, avisos);
+  return { errores, avisos, traducciones };
+}
+
+// Una traducción que falta o quedó vieja es un aviso: el sitio muestra el original. Una que no se puede leer, o que no
+// dice de qué versión del original sale, es un error: así nunca queda una traducción que nadie sabe si está al día.
+function validarTraducciones(contentDir, idiomas, errores, avisos) {
+  const estado = estadoTraducciones(contentDir, idiomas);
+  for (const u of estado) {
+    const idioma = `${nombreIdioma(u.idioma, "es")} (${u.idioma})`;
+    for (const a of u.archivos) {
+      const ruta = join(u.dir, a.traduccion);
+      for (const e of a.errores) errores.push(`${ruta}: ${e}`);
+      for (const av of a.avisos) avisos.push(`${ruta}: ${av}`);
+      if (a.estado === "desactualizada") avisos.push(`${ruta}: el original ${a.archivo} cambió después de traducirlo (la traducción dice ${a.dice} y el original hoy es ${a.huella}). Revisá qué cambió y actualizá "original"`);
+    }
+    const c = cobertura(u);
+    if (c === "ninguna") avisos.push(`${u.id}: falta la traducción al ${idioma}`);
+    else if (c === "parcial") {
+      const faltan = u.archivos.filter((a) => a.estado === "falta").map((a) => a.archivo);
+      avisos.push(`${u.id}: falta${faltan.length === 1 ? "" : "n"} en ${idioma} ${faltan.join(", ")}`);
+    }
+  }
+  return estado;
+}
+
+/** El estado por clase, para la salida del validador: una línea por unidad e idioma. */
+export function resumenTraducciones(traducciones) {
+  if (!traducciones.length) return [];
+  const ancho = Math.max(...traducciones.map((u) => u.id.length));
+  const lineas = [];
+  for (const idioma of [...new Set(traducciones.map((u) => u.idioma))]) {
+    const delIdioma = traducciones.filter((u) => u.idioma === idioma);
+    const completas = delIdioma.filter((u) => cobertura(u) === "completa" && u.desactualizadas === 0).length;
+    lineas.push(`Traducciones al ${nombreIdioma(idioma, "es")} (${idioma}): ${completas} de ${delIdioma.length} al día.`);
+    for (const u of delIdioma) {
+      const partes = [`${u.alDia} de ${u.archivos.length} al día`];
+      if (u.desactualizadas) partes.push(`${u.desactualizadas} ${u.desactualizadas === 1 ? "desactualizada" : "desactualizadas"}`);
+      if (u.faltan) partes.push(`${u.faltan} ${u.faltan === 1 ? "falta" : "faltan"}`);
+      lineas.push(`  ${u.id.padEnd(ancho)}  ${partes.join(" · ")}`);
+    }
+  }
+  return lineas;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -313,12 +362,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let fallo = false;
   const vistos = new Map();
   for (const { dir, repo } of lista) {
-    const { errores, avisos } = validarContenido(dir, repo);
+    const { errores, avisos, traducciones } = validarContenido(dir, repo);
     // Cada carrera tiene su dirección en el sitio: dos con el mismo id no pueden convivir.
     const id = errores.length ? null : JSON.parse(readFileSync(join(dir, "carrera.json"), "utf8")).id;
     if (id && vistos.has(id)) errores.push(`${dir}: el id ${id} ya lo usa la carrera de ${vistos.get(id)}`);
     if (id) vistos.set(id, dir);
     for (const a of avisos) console.warn(`aviso: ${a}`);
+    const resumen = resumenTraducciones(traducciones);
+    if (resumen.length) console.warn(`\n${resumen.join("\n")}\nQué falta traducir y con qué huella: npm run traducir -- ${dir}\n`);
     for (const e of errores) console.error(`error: ${e}`);
     if (errores.length) {
       console.error(`\n${errores.length} error(es). El contenido de ${dir} no es válido.`);

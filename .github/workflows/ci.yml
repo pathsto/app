@@ -23,7 +23,7 @@ jobs:
   app:
     name: Tests y sitio
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:16-alpine
@@ -48,6 +48,8 @@ jobs:
           cache: npm
           cache-dependency-path: gufa/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - name: Chromium para la prueba de navegador
+        run: npx playwright install --with-deps --only-shell chromium
       - name: Clonar las carreras de carreras.json
         run: node tools/traer-carreras.mjs ..
       - name: Tipos de la API
@@ -64,10 +66,13 @@ jobs:
           test -s site/dist/en/ejemplo/materias/contar/01/index.html
           grep -q 'lang="en"' site/dist/en/ejemplo/materias/contar/01/index.html
           grep -q 'gufa-sin-traducir' site/dist/en/ejemplo/materias/contar/01/index.html
+          node tools/probar-navegador.mjs
         env:
           CONTENT_DIR: tools/ejemplo
       - name: Validador y sitio con las carreras de carreras.json
-        run: npm run build
+        run: |
+          npm run build
+          node tools/probar-navegador.mjs
 
   docker:
     name: Docker Compose

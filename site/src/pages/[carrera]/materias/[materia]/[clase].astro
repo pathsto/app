@@ -58,7 +58,7 @@ const grupos = [
 ---
 
 <StarlightPage frontmatter={{ title: clase.titulo, tableOfContents: false }}>
-  <div class="gufa-clase" id="clase" data-clase={clase.id} data-version={clase.version}>
+  <div class="gufa-clase" id="clase" data-carrera={materia.carrera} data-clase={clase.id} data-version={clase.version}>
     <p class="gufa-meta">
       {materia.titulo} · clase {clase.id.split("/")[1]} · {horas} · versión {clase.version}
       {clase.estado !== "publicada" && <span class="gufa-etiqueta">{clase.estado ?? "borrador"}</span>}

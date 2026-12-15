@@ -46,7 +46,7 @@ const primerRenglon = (n: Nodo) => {
     tableOfContents: false,
   }}
 >
-  <div class="gufa-correl" data-avance={JSON.stringify(avance)}>
+  <div class="gufa-correl" data-carrera={carrera.id} data-avance={JSON.stringify(avance)}>
     <p class="gufa-lead">
       Qué materia necesitás aprobar antes de cada una y qué se abre después, paso por paso. Un paso es el orden sugerido, no un período.
     </p>
@@ -472,7 +472,7 @@ const primerRenglon = (n: Nodo) => {
 </style>
 
 <script>
-  import { api, yo } from "../../lib/api";
+  import { api, claveLocal, yo } from "../../lib/api";
 
   const raiz = document.querySelector<HTMLElement>(".gufa-correl")!;
   const svg = raiz.querySelector<SVGSVGElement>(".gufa-grafo")!;
@@ -515,7 +515,7 @@ const primerRenglon = (n: Nodo) => {
 
   const enNavegador = (clase: string): number => {
     try {
-      const e = JSON.parse(localStorage.getItem(`gufa:${clase}`) ?? "{}");
+      const e = JSON.parse(localStorage.getItem(claveLocal(raiz.dataset.carrera!, clase)) ?? "{}");
       return Array.isArray(e.completos) ? e.completos.length : 0;
     } catch {
       return 0;
@@ -526,7 +526,7 @@ const primerRenglon = (n: Nodo) => {
   let hechos: (clase: string) => number = enNavegador;
   if (alumno) {
     try {
-      const { clases } = await api<{ clases: { clase: string; pasos: number }[] }>("/progreso");
+      const { clases } = await api<{ clases: { clase: string; pasos: number }[] }>(`/progreso?carrera=${encodeURIComponent(raiz.dataset.carrera!)}`);
       const porClase = new Map(clases.map((c) => [c.clase, c.pasos]));
       hechos = (clase) => porClase.get(clase) ?? 0;
     } catch {

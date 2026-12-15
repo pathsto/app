@@ -24,15 +24,18 @@ EXPOSE 3000
 CMD ["node", "api/src/node.ts"]
 
 # ---- Sitio: se valida el contenido y se arma. Si una clase no es válida, el build falla.
-# Las carreras son las de carreras.json: se clonan de GitHub, cada una de su rama.
-# CARRERAS_VERSION solo sirve para que Docker vuelva a clonarlas: pasale un valor nuevo (por ejemplo la fecha) para traer lo último.
+# Las carreras son las de carreras.json. "carrera_local" es una copia local de una de ellas (docker-compose.yml la pasa
+# como contexto adicional, desde CARRERA_LOCAL o CONTENT_DIR): si su carrera.json dice uno de esos repos, se usa esa
+# y no se clona nada. Las que no tienen copia local se clonan de GitHub, cada una de su rama.
+# CARRERAS_VERSION solo sirve para que Docker vuelva a clonar: pasale un valor nuevo (por ejemplo la fecha) para traer lo último.
 FROM deps AS build-web
 RUN apk add --no-cache git
 COPY carreras.json ./
 COPY schemas schemas
 COPY tools tools
+COPY --from=carrera_local . /carrera-local
 ARG CARRERAS_VERSION
-RUN node tools/traer-carreras.mjs /carreras > /carreras.lista
+RUN node tools/traer-carreras.mjs /carreras --local /carrera-local > /carreras.lista
 COPY site site
 ARG SITE_URL
 ENV SITE_URL=${SITE_URL}

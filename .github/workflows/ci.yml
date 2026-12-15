@@ -68,6 +68,8 @@ jobs:
           test -s site/dist/en/ejemplo/materias/contar/01/index.html
           grep -q 'lang="en"' site/dist/en/ejemplo/materias/contar/01/index.html
           grep -q 'gufa-sin-traducir' site/dist/en/ejemplo/materias/contar/01/index.html
+          grep -q '>Pruebas<' site/dist/index.html      # la portada agrupa por la vertical de carrera.json
+          grep -q '>Testing<' site/dist/en/index.html   # y la traduce
           node tools/probar-navegador.mjs
         env:
           CONTENT_DIR: tools/ejemplo

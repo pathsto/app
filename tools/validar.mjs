@@ -23,6 +23,7 @@ import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { carreras, bases, leerBases, faltaCarrera, faltaBase, RESERVADAS } from "./carrera.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura } from "./idiomas.mjs";
+import { avisosDeVerticales } from "./verticales.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const schemasDir = join(raiz, "schemas");
@@ -405,6 +406,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const lista = process.argv[2] ? [{ dir: resolve(process.argv[2]) }] : [...bases().map((b) => ({ ...b, esBase: true })), ...carreras()];
   let fallo = false;
   const vistos = new Map();
+  const validas = [];
   for (const { dir, repo, esBase } of lista) {
     // Una base de carreras.json que no está clonada es un aviso: si una carrera usa sus materias, el error lo da esa carrera.
     const falta = esBase ? faltaBase(dir, repo) : null;
@@ -418,6 +420,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const id = errores.length ? null : JSON.parse(readFileSync(join(dir, raiz), "utf8")).id;
     if (id && vistos.has(id)) errores.push(`${dir}: el id ${id} ya lo usa ${vistos.get(id)}`);
     if (id) vistos.set(id, dir);
+    if (id && raiz === "carrera.json") validas.push({ dir, vertical: JSON.parse(readFileSync(join(dir, raiz), "utf8")).vertical });
     for (const a of avisos) console.warn(`aviso: ${a}`);
     const resumen = resumenTraducciones(traducciones);
     if (resumen.length) console.warn(`\n${resumen.join("\n")}\nQué falta traducir y con qué huella: npm run traducir -- ${dir}\n`);
@@ -427,5 +430,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       fallo = true;
     } else console.log(`Contenido válido (${dir}).`);
   }
+  // La vertical agrupa por id: el mismo id con otro nombre en otra carrera seguramente es un descuido.
+  for (const a of avisosDeVerticales(validas)) console.warn(`aviso: ${a}`);
   if (fallo) process.exit(1);
 }

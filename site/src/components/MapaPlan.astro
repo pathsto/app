@@ -1,0 +1,59 @@
+---
+// El plan de una carrera de un vistazo: una columna por paso y un cuadrado por materia, lleno si ya tiene clases para
+// cursar, con borde de color si tiene programa armado y solo con borde si está en el plan. Sale de carrera.json y de las
+// carpetas del repo en el build. El dibujo es decorativo: lo que dice está escrito en la leyenda y en la tarjeta de la carrera.
+import { materias, clasesParaCursar, type Carrera } from "../lib/contenido";
+
+interface Props {
+  carrera: Carrera;
+  idioma: string;
+  /** "Paso 1": el rótulo de la primera y la última columna. */
+  paso: (n: number) => string;
+}
+const { carrera, idioma, paso } = Astro.props;
+const conMaterial = new Set(materias(carrera, idioma).map((m) => m.id));
+const conClases = new Set(clasesParaCursar(carrera, idioma).map((c) => c.materia));
+const pasos = [...new Set(carrera.materias.map((m) => m.paso))].sort((a, b) => a - b);
+const estado = (id: string) => (conClases.has(id) ? "clases" : conMaterial.has(id) ? "material" : "plan");
+const ORDEN = { clases: 0, material: 1, plan: 2 };
+// En cada columna, de abajo hacia arriba: lo que se puede cursar, lo que tiene programa y lo que está en el plan.
+const delPaso = (p: number) => carrera.materias.filter((m) => m.paso === p).sort((a, b) => ORDEN[estado(a.id)] - ORDEN[estado(b.id)]);
+---
+
+<ol class="gufa-mapa" style={`--pasos: ${pasos.length}`} aria-hidden="true">
+  {
+    pasos.map((p) => (
+      <li>
+        {delPaso(p).map((m) => (
+          <span class={`gufa-cuadro ${estado(m.id)}`} title={m.titulo} />
+        ))}
+      </li>
+    ))
+  }
+</ol>
+<p class="gufa-mapa-pasos" aria-hidden="true"><span>{paso(pasos[0])}</span><span>{paso(pasos.at(-1)!)}</span></p>
+
+<style>
+  .gufa-mapa {
+    display: grid;
+    grid-template-columns: repeat(var(--pasos), minmax(0, 1fr));
+    gap: var(--gufa-mapa-hueco, 0.4rem);
+    align-items: end;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .gufa-mapa-pasos {
+    display: flex;
+    justify-content: space-between;
+    margin: 0.5rem 0 0;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-2);
+  }
+  .gufa-mapa li {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: var(--gufa-mapa-hueco, 0.4rem);
+    margin: 0;
+  }
+</style>

@@ -64,7 +64,7 @@ const LISTA = "lista";
 const porId = (campo, forma) => ({ porId: campo, forma });
 
 export const TEXTOS = {
-  carrera: { titulo: TEXTO, descripcion: TEXTO, materias: porId("id", { titulo: TEXTO, bloque: TEXTO }) },
+  carrera: { titulo: TEXTO, descripcion: TEXTO, vertical: { nombre: TEXTO }, materias: porId("id", { titulo: TEXTO, bloque: TEXTO }) },
   base: { titulo: TEXTO, descripcion: TEXTO, materias: porId("id", { titulo: TEXTO }) },
   materia: {
     titulo: TEXTO,

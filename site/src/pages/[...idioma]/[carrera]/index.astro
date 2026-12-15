@@ -3,7 +3,7 @@
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import AvisoIdioma from "../../../components/AvisoIdioma.astro";
 import Md from "../../../components/Md.astro";
-import { idiomas, parametroIdioma, urlEn, carreras, materias, numero, inicio, enOrden, estadoCarrera, type Carrera } from "../../../lib/contenido";
+import { idiomas, parametroIdioma, urlEn, carreras, materias, clasesParaCursar, inicio, enOrden, estadoCarrera, type Carrera } from "../../../lib/contenido";
 import { esFinal } from "../../../lib/grafo";
 import { traductor } from "../../../lib/textos";
 import { enLista } from "../../../lib/traductor";
@@ -18,14 +18,7 @@ const conMaterial = materias(carrera, idioma);
 const escritas = new Map(conMaterial.map((m) => [m.id, m]));
 const plan = enOrden(carrera.materias);
 // Las clases para cursar, en el orden del plan: la primera es por donde arrancar.
-const clases = plan
-  .filter((m) => escritas.has(m.id))
-  .flatMap((m) =>
-    escritas
-      .get(m.id)!
-      .clases.filter((c) => c.carpeta)
-      .map((c) => ({ id: `${m.id}/${numero(c)}`, ambito: escritas.get(m.id)!.ambito, titulo: c.titulo, href: ir(carrera, "materias", m.id, numero(c)) })),
-  );
+const clases = clasesParaCursar(carrera, idioma);
 const final = carrera.materias.find((m) => esFinal(m, carrera));
 const comunes = carrera.materias.filter((m) => m !== final).length;
 const pasos = [...new Set(plan.map((m) => m.paso))];

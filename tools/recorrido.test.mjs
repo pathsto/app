@@ -1,0 +1,98 @@
+// Cómo el sitio agrupa los pasos de una clase en bloques y estima cuánto lleva cada uno.
+// Node corre el .ts sacándole los tipos.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { armarRecorrido, duracion, aprox, tituloMd, minutosMd } from "../site/src/lib/recorrido.ts";
+
+const archivos = {
+  "lectura.md": "# Decidir qué pérdida atender primero (7 min)\n\nTexto.\n\n## 1. Del objeto a lo que vale\n",
+  "lectura-2.md": "# Delimitar lo necesario para una tarea (7 min)\n\nTexto.",
+  "practica.md": "# ¿De qué depende tu inventario?\n\n## 1. Ubicá doce activos (40 min)\n\n## 2. Estimá el impacto (20 min)\n",
+  "error.md": "# Revisá el informe del taller\n\nTabla.",
+  "entrega.md": "# Qué cambió desde mi respuesta inicial\n",
+};
+const preguntas = {
+  "chequeo-1.json": [{ tipo: "opcion" }, { tipo: "opcion" }, { tipo: "abierta" }],
+  "chequeo-2.json": [{ tipo: "opcion" }, { tipo: "opcion" }],
+  "autoevaluacion.json": [{ tipo: "opcion" }, { tipo: "abierta" }, { tipo: "opcion" }],
+};
+const fichas = { apertura: { titulo: "Un caso real", tipo: "video", minutos: 4 }, plan: { titulo: "Su plan de seguridad", tipo: "articulo" } };
+const lector = { texto: (a) => archivos[a], preguntas: (a) => preguntas[a], ficha: (r) => fichas[r] };
+
+const clase = [
+  { id: "previa", tipo: "pregunta_previa", texto: "Caso ficticio: dejaste el celular en un colectivo. Anotá tres preocupaciones.", sin_ia: true },
+  { id: "apertura", tipo: "recurso", ref: "apertura", para_que: "Anotá qué se rompe." },
+  { id: "lectura", tipo: "lectura", archivo: "lectura.md" },
+  { id: "chequeo-1", tipo: "autoevaluacion", titulo: "Chequeo 1 · De memoria", archivo: "chequeo-1.json", sin_ia: true },
+  { id: "lectura-2", tipo: "lectura", archivo: "lectura-2.md" },
+  { id: "video", tipo: "recurso", ref: "plan", desde: "1:00", hasta: "4:30", para_que: "Compará." },
+  { id: "chequeo-2", tipo: "autoevaluacion", archivo: "chequeo-2.json", sin_ia: true },
+  { id: "plan", tipo: "recurso", ref: "plan", para_que: "Elegí una cuenta." },
+  { id: "inventario", tipo: "practica", archivo: "practica.md" },
+  { id: "error", tipo: "error_plantado", archivo: "error.md", solucion: "x.md" },
+  { id: "autoevaluacion", tipo: "autoevaluacion", archivo: "autoevaluacion.json", sin_ia: true, titulo: "Casos nuevos" },
+  { id: "entrega", tipo: "entrega", plantilla: "entrega.md" },
+];
+
+test("agrupa en arranque, un bloque por lectura con su chequeo, práctica y cierre", () => {
+  const bloques = armarRecorrido(clase, 200, lector);
+  assert.deepEqual(
+    bloques.map((b) => [b.titulo, b.pasos.map((p) => p.paso.id)]),
+    [
+      ["Para arrancar", ["previa", "apertura"]],
+      ["Bloque 1 · Decidir qué pérdida atender primero", ["lectura", "chequeo-1"]],
+      ["Bloque 2 · Delimitar lo necesario para una tarea", ["lectura-2", "video", "chequeo-2"]],
+      ["Para practicar", ["plan", "inventario", "error"]],
+      ["Para cerrar", ["autoevaluacion", "entrega"]],
+    ],
+  );
+});
+
+test("cada paso dice su tema, no solo su tipo", () => {
+  const pasos = armarRecorrido(clase, 200, lector).flatMap((b) => b.pasos);
+  const por = Object.fromEntries(pasos.map((p) => [p.paso.id, `${p.tipo}: ${p.titulo}`]));
+  assert.equal(por.previa, "Pregunta previa: Caso ficticio: dejaste el celular en un colectivo.");
+  assert.equal(por.apertura, "Video: Un caso real");
+  assert.equal(por.lectura, "Lectura: Decidir qué pérdida atender primero");
+  assert.equal(por["chequeo-1"], "Chequeo: 3 preguntas sobre el bloque");
+  assert.equal(por.plan, "Artículo: Su plan de seguridad");
+  assert.equal(por.inventario, "Práctica: ¿De qué depende tu inventario?");
+  assert.equal(por.autoevaluacion, "Autoevaluación: Casos nuevos");
+  assert.equal(por.entrega, "Entrega: Qué cambió desde mi respuesta inicial");
+});
+
+test("un título genérico igual al tipo se reemplaza por el del contenido", () => {
+  const [b] = armarRecorrido([{ id: "lectura", tipo: "lectura", titulo: "Lectura", archivo: "lectura.md" }], 7, lector);
+  assert.equal(b.pasos[0].titulo, "Decidir qué pérdida atender primero");
+});
+
+test("respeta los minutos declarados y reparte el resto entre lo estimado", () => {
+  const pasos = armarRecorrido(clase, 200, lector).flatMap((b) => b.pasos);
+  const min = Object.fromEntries(pasos.map((p) => [p.paso.id, p.minutos]));
+  assert.equal(min.lectura, 7); // "(7 min)" del título
+  assert.equal(min.inventario, 60); // suma de las secciones
+  assert.equal(min.apertura, 4); // minutos de la ficha
+  assert.equal(min.video, 4); // tramo 1:00 a 4:30
+  const total = pasos.reduce((a, p) => a + p.minutos, 0);
+  assert.ok(Math.abs(total - 200) <= 10, `total ${total}`);
+});
+
+test("si la clase declara menos de lo que suma, deja las estimaciones como están", () => {
+  const pasos = armarRecorrido(clase, 10, lector).flatMap((b) => b.pasos);
+  assert.equal(pasos.find((p) => p.paso.id === "previa").minutos, 5);
+});
+
+test("lee título y minutos del Markdown", () => {
+  assert.equal(tituloMd("# Hola (7 min)\n\ntexto"), "Hola");
+  assert.equal(tituloMd("sin título"), null);
+  assert.equal(minutosMd(archivos["practica.md"]), 60);
+  assert.equal(minutosMd("# Sin tiempo\n## Tampoco"), null);
+});
+
+test("duracion y aprox escriben tiempos cortos", () => {
+  assert.equal(duracion(7), "7 min");
+  assert.equal(duracion(60), "1 h");
+  assert.equal(duracion(160), "2 h 40 min");
+  assert.equal(aprox(301), "5 h");
+  assert.equal(aprox(283), "4 h 45 min");
+});

@@ -1,0 +1,220 @@
+// Agrupa los pasos de una clase en bloques con título y estima cuánto lleva cada paso.
+// No lee archivos: recibe funciones para leerlos, así se prueba sin contenido real
+// y el navegador puede importar duracion() sin arrastrar node:fs.
+
+export interface PasoBase {
+  id: string;
+  tipo: string;
+  titulo?: string;
+  [k: string]: unknown;
+}
+
+export interface FichaBase {
+  titulo?: string;
+  tipo: string;
+  minutos?: number;
+}
+
+export interface Lector {
+  /** Texto de un archivo de la clase (Markdown). */
+  texto(archivo: string): string;
+  /** Tipos de las preguntas de una autoevaluación ("opcion" | "abierta"). */
+  preguntas(archivo: string): { tipo: string }[];
+  /** La ficha de recursos.json, si existe. */
+  ficha(ref: string): FichaBase | undefined;
+}
+
+export interface PasoEnRecorrido {
+  paso: PasoBase;
+  /** Posición en la clase, desde 0. */
+  i: number;
+  /** Qué tipo de paso es, en palabras: "Lectura", "Chequeo", "Video"… */
+  tipo: string;
+  /** De qué trata: el título del paso o lo que se pueda sacar de su contenido. */
+  titulo: string;
+  minutos: number;
+}
+
+export interface Bloque {
+  /** "arranque", "bloque" (lectura + chequeo), "practica" o "cierre". */
+  clase: "arranque" | "bloque" | "practica" | "cierre";
+  titulo: string;
+  pasos: PasoEnRecorrido[];
+  minutos: number;
+}
+
+/** 7 → "7 min", 60 → "1 h", 160 → "2 h 40 min". */
+export function duracion(min: number): string {
+  const m = Math.max(1, Math.round(min));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  const resto = m % 60;
+  return resto ? `${h} h ${resto} min` : `${h} h`;
+}
+
+/** Un total aproximado: "unas 5 h", no "5 h 1 min". */
+export const aprox = (min: number) => duracion(redondear(min));
+
+/** Redondea una estimación para no prometer precisión que no tiene: de 5 en 5 desde los 10 minutos. */
+export function redondear(min: number): number {
+  if (min < 10) return Math.max(1, Math.round(min));
+  return Math.round(min / 5) * 5;
+}
+
+const NOMBRES: Record<string, string> = {
+  pregunta_previa: "Pregunta previa",
+  lectura: "Lectura",
+  recurso: "Recurso",
+  practica: "Práctica",
+  error_plantado: "Error plantado",
+  autoevaluacion: "Autoevaluación",
+  entrega: "Entrega",
+};
+const TIPOS_FICHA: Record<string, string> = { video: "Video", articulo: "Artículo", documento: "Documento", libro: "Libro", curso: "Curso" };
+
+const MIN_TITULO = /\s*\((\d+)\s*min(?:utos)?\)\s*$/i;
+
+/** El primer encabezado # del Markdown, sin el "(7 min)" del final. */
+export function tituloMd(md: string): string | null {
+  const h1 = md.match(/^#\s+(.+?)\s*$/m);
+  return h1 ? h1[1].replace(MIN_TITULO, "").trim() : null;
+}
+
+/** Minutos que declara el Markdown: el "(N min)" del título, o la suma de los "(N min)" de sus secciones. */
+export function minutosMd(md: string): number | null {
+  const encabezados = md.match(/^#{1,6}\s+.+$/gm) ?? [];
+  const h1 = encabezados.find((e) => /^#\s/.test(e));
+  const delTitulo = h1?.match(MIN_TITULO);
+  if (delTitulo) return Number(delTitulo[1]);
+  const secciones = encabezados.map((e) => e.match(MIN_TITULO)).filter((m) => m !== null);
+  return secciones.length ? secciones.reduce((a, m) => a + Number(m![1]), 0) : null;
+}
+
+const segundos = (m?: unknown) => (typeof m === "string" ? m.split(":").reduce((a, b) => a * 60 + Number(b), 0) : 0);
+const palabras = (md: string) => md.split(/\s+/).filter(Boolean).length;
+/** "Caso ficticio: dejaste el celular en un colectivo." de un texto más largo. */
+const primeraOracion = (t: string) => {
+  const o = t.match(/^.+?[.?!](?=\s|$)/)?.[0] ?? t;
+  return o.length > 80 ? `${o.slice(0, 77).trimEnd()}…` : o;
+};
+
+/**
+ * Arma los bloques de la clase:
+ * - "Para arrancar": lo que va antes de la primera lectura (pregunta previa, repaso, apertura).
+ * - "Bloque N · <tema>": cada lectura con lo que le sigue hasta su chequeo. El tema sale del título de la lectura.
+ * - "Para practicar": recursos sueltos, práctica y error plantado.
+ * - "Para cerrar": la autoevaluación final y la entrega.
+ *
+ * Los minutos que el contenido declara (título "(7 min)" de un Markdown, minutos de la ficha, tramo desde–hasta)
+ * se respetan; el resto se estima y se ajusta para que la suma dé los minutos de la clase.
+ */
+export function armarRecorrido(pasos: PasoBase[], minutosClase: number, leer: Lector): Bloque[] {
+  const bloques: Bloque[] = [];
+  let abierto: Bloque | null = null; // el bloque de lectura que todavía espera su chequeo
+  let lecturas = 0;
+  const estimados: PasoEnRecorrido[] = [];
+
+  const grupo = (clase: Bloque["clase"], titulo: string) => {
+    const ultimo = bloques.at(-1);
+    if (ultimo && ultimo.clase === clase && clase !== "bloque") return ultimo;
+    const nuevo: Bloque = { clase, titulo, pasos: [], minutos: 0 };
+    bloques.push(nuevo);
+    return nuevo;
+  };
+
+  pasos.forEach((paso, i) => {
+    const s = (k: string) => (typeof paso[k] === "string" ? (paso[k] as string) : "");
+    const propio = paso.titulo && paso.titulo.trim().toLowerCase() !== (NOMBRES[paso.tipo] ?? "").toLowerCase() ? paso.titulo.trim() : null;
+    let tipo = NOMBRES[paso.tipo] ?? paso.tipo;
+    let titulo = propio;
+    let minutos: number | null = null;
+    let estimado = 0;
+    let destino: Bloque;
+
+    switch (paso.tipo) {
+      case "pregunta_previa": {
+        titulo ??= primeraOracion(s("texto"));
+        estimado = 5;
+        destino = abierto ?? grupo(lecturas ? "practica" : "arranque", lecturas ? "Para practicar" : "Para arrancar");
+        break;
+      }
+      case "lectura": {
+        const md = leer.texto(s("archivo"));
+        lecturas++;
+        titulo ??= tituloMd(md) ?? `Lectura ${lecturas}`;
+        minutos = minutosMd(md);
+        estimado = Math.ceil(palabras(md) / 200);
+        abierto = { clase: "bloque", titulo: `Bloque ${lecturas} · ${titulo}`, pasos: [], minutos: 0 };
+        bloques.push(abierto);
+        destino = abierto;
+        break;
+      }
+      case "recurso": {
+        const f = leer.ficha(s("ref"));
+        tipo = (f && TIPOS_FICHA[f.tipo]) ?? "Recurso";
+        titulo ??= f?.titulo ?? "Recurso";
+        const tramo = segundos(paso.hasta) - segundos(paso.desde);
+        minutos = tramo > 0 ? Math.ceil(tramo / 60) : (f?.minutos ?? null);
+        estimado = 10;
+        destino = abierto ?? grupo(lecturas ? "practica" : "arranque", lecturas ? "Para practicar" : "Para arrancar");
+        break;
+      }
+      case "autoevaluacion": {
+        const qs = leer.preguntas(s("archivo"));
+        estimado = qs.reduce((a, q) => a + (q.tipo === "abierta" ? 2 : 1), 0);
+        const n = qs.length === 1 ? "1 pregunta" : `${qs.length} preguntas`;
+        if (abierto) {
+          tipo = "Chequeo";
+          titulo = `${n} sobre el bloque`;
+          destino = abierto;
+          abierto = null;
+        } else if (!lecturas) {
+          tipo = paso.id === "repaso" ? "Repaso" : tipo;
+          titulo ??= `${n} de clases anteriores`;
+          destino = grupo("arranque", "Para arrancar");
+        } else {
+          titulo ??= n;
+          destino = grupo("cierre", "Para cerrar");
+        }
+        break;
+      }
+      case "practica":
+      case "error_plantado": {
+        const md = leer.texto(s("archivo"));
+        titulo ??= tituloMd(md) ?? tipo;
+        minutos = minutosMd(md);
+        estimado = paso.tipo === "practica" ? 30 : 15;
+        abierto = null;
+        destino = grupo("practica", "Para practicar");
+        break;
+      }
+      case "entrega": {
+        titulo ??= tituloMd(leer.texto(s("plantilla"))) ?? tipo;
+        estimado = 20;
+        abierto = null;
+        destino = grupo("cierre", "Para cerrar");
+        break;
+      }
+      default: {
+        titulo ??= tipo;
+        estimado = 5;
+        destino = abierto ?? grupo("practica", "Para practicar");
+      }
+    }
+
+    const p: PasoEnRecorrido = { paso, i, tipo, titulo: titulo ?? tipo, minutos: minutos ?? estimado };
+    if (minutos === null) estimados.push(p);
+    destino.pasos.push(p);
+  });
+
+  // Lo estimado se estira o se achica para que el total coincida con los minutos que declara la clase.
+  const declarados = bloques.flatMap((b) => b.pasos).reduce((a, p) => a + p.minutos, 0) - estimados.reduce((a, p) => a + p.minutos, 0);
+  const sobran = minutosClase - declarados;
+  const sumaEstimados = estimados.reduce((a, p) => a + p.minutos, 0);
+  if (sobran > 0 && sumaEstimados > 0) {
+    const factor = sobran / sumaEstimados;
+    for (const p of estimados) p.minutos = redondear(p.minutos * factor);
+  }
+  for (const b of bloques) b.minutos = b.pasos.reduce((a, p) => a + p.minutos, 0);
+  return bloques;
+}

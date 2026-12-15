@@ -1,7 +1,8 @@
 {
-  "original": "8e5c3b23651b",
+  "original": "a92559e0fcaa",
   "titulo": "Example program (fictional)",
   "descripcion": "Made-up content to test the app. It is not a GUFA program.",
+  "vertical": { "nombre": "Testing" },
   "materias": {
     "contar": { "titulo": "Counting things (fictional)" },
     "medir": { "titulo": "Measuring things (fictional, no classes yet)" },

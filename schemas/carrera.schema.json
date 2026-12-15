@@ -19,6 +19,16 @@
       "uniqueItems": true,
       "items": { "type": "string", "pattern": "^[a-z]{2,3}$" }
     },
+    "vertical": {
+      "type": "object",
+      "description": "El área de la carrera, para agruparla en la portada con otras del mismo área. El id agrupa (dos carreras con el mismo id van juntas) y el nombre es el que se muestra, y se traduce en carrera.<idioma>.json como los demás textos. Sin vertical, la carrera va al grupo de otras carreras.",
+      "additionalProperties": false,
+      "required": ["id", "nombre"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "nombre": { "type": "string", "minLength": 1 }
+      }
+    },
     "repo": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", "description": "Repo de GitHub de la carrera (owner/nombre). El sitio lo usa para enlazar los laboratorios." },
     "materias": {
       "type": "array",

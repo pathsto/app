@@ -18,6 +18,7 @@ import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { carreras, faltaCarrera, RESERVADAS } from "./carrera.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura } from "./idiomas.mjs";
+import { avisosDeVerticales } from "./verticales.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const schemasDir = join(raiz, "schemas");
@@ -361,12 +362,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const lista = process.argv[2] ? [{ dir: resolve(process.argv[2]) }] : carreras();
   let fallo = false;
   const vistos = new Map();
+  const validas = [];
   for (const { dir, repo } of lista) {
     const { errores, avisos, traducciones } = validarContenido(dir, repo);
     // Cada carrera tiene su dirección en el sitio: dos con el mismo id no pueden convivir.
     const id = errores.length ? null : JSON.parse(readFileSync(join(dir, "carrera.json"), "utf8")).id;
     if (id && vistos.has(id)) errores.push(`${dir}: el id ${id} ya lo usa la carrera de ${vistos.get(id)}`);
     if (id) vistos.set(id, dir);
+    if (id) validas.push({ dir, vertical: JSON.parse(readFileSync(join(dir, "carrera.json"), "utf8")).vertical });
     for (const a of avisos) console.warn(`aviso: ${a}`);
     const resumen = resumenTraducciones(traducciones);
     if (resumen.length) console.warn(`\n${resumen.join("\n")}\nQué falta traducir y con qué huella: npm run traducir -- ${dir}\n`);
@@ -376,5 +379,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       fallo = true;
     } else console.log(`Contenido válido (${dir}).`);
   }
+  // La vertical agrupa por id: el mismo id con otro nombre en otra carrera seguramente es un descuido.
+  for (const a of avisosDeVerticales(validas)) console.warn(`aviso: ${a}`);
   if (fallo) process.exit(1);
 }

@@ -28,6 +28,8 @@ export interface Carrera {
   version: string;
   descripcion?: string;
   repo?: string;
+  /** El área de la carrera, para agruparla en la portada (ver tools/verticales.mjs). */
+  vertical?: { id: string; nombre: string };
   /** Los idiomas de la carrera: el primero es el del original. */
   idiomas?: string[];
   materias: MateriaEnCarrera[];
@@ -243,6 +245,19 @@ export function enOrden<T extends { paso: number; numero?: number }>(lista: T[])
     .map((m, i) => ({ m, i }))
     .sort((a, b) => a.m.paso - b.m.paso || (a.m.numero ?? Infinity) - (b.m.numero ?? Infinity) || a.i - b.i)
     .map(({ m }) => m);
+}
+
+/** Las clases escritas de la carrera, en el orden del plan: la primera es por donde arrancar. */
+export function clasesParaCursar(c: Carrera, idioma = original()): { id: string; materia: string; titulo: string; href: string }[] {
+  const escritas = new Map(materias(c, idioma).map((m) => [m.id, m]));
+  return enOrden(c.materias)
+    .filter((m) => escritas.has(m.id))
+    .flatMap((m) =>
+      escritas
+        .get(m.id)!
+        .clases.filter((x) => x.carpeta)
+        .map((x) => ({ id: `${m.id}/${numero(x)}`, materia: m.id, titulo: x.titulo, href: urlEn(idioma)(c, "materias", m.id, numero(x)) })),
+    );
 }
 
 /**

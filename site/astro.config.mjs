@@ -11,7 +11,7 @@ if (falta) throw new Error(falta);
 process.env.CONTENT_DIR = CONTENT_DIR; // las páginas (src/lib/contenido.ts) leen la ruta de acá
 const leer = (/** @type {string} */ p) => JSON.parse(readFileSync(p, "utf8"));
 
-// Barra lateral armada desde el contenido: una sección por materia con material.
+// Barra lateral armada desde el contenido: una sección por materia con material, con sus clases y desafíos.
 function barraLateral() {
   const items = [{ label: "Inicio", link: "/" }];
   for (const m of leer(join(CONTENT_DIR, "carrera.json")).materias) {
@@ -28,6 +28,10 @@ function barraLateral() {
             label: `${c.numero}. ${c.titulo.split(":")[0]}`,
             link: `/materias/${materia.id}/${String(c.numero).padStart(2, "0")}/`,
           })),
+        ...(materia.desafios ?? []).map((/** @type {string} */ carpeta) => ({
+          label: `Desafío ${Number(carpeta.slice(0, 2))}`,
+          link: `/materias/${materia.id}/desafios/${carpeta.slice(0, 2)}/`,
+        })),
       ],
     });
   }

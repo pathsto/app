@@ -1,11 +1,13 @@
 ---
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { materias, numero, type Materia } from "../../../lib/contenido";
+import { materias, numero, desafios, numeroDesafio, type Materia } from "../../../lib/contenido";
 
 export function getStaticPaths() {
   return materias().map((m) => ({ params: { materia: m.id }, props: { materia: m } }));
 }
 const { materia } = Astro.props as { materia: Materia };
+const listaDesafios = desafios(materia);
+const tiempo = (minutos: number) => (minutos >= 60 ? `unas ${Math.round(minutos / 60)} horas` : `${minutos} minutos`);
 ---
 
 <StarlightPage frontmatter={{ title: materia.titulo, tableOfContents: false }}>
@@ -25,6 +27,24 @@ const { materia } = Astro.props as { materia: Materia };
       ))
     }
   </ol>
+
+  {listaDesafios.length > 0 && (
+    <>
+      <h2>Desafíos</h2>
+      <p>Cada desafío muestra que dominás un grupo de clases: un problema real, en un entorno que corre en tu máquina, con pruebas automáticas y una parte escrita.</p>
+      <ol class="gufa-desafios">
+        {listaDesafios.map((d) => (
+          <li>
+            <a href={`/materias/${materia.id}/desafios/${numeroDesafio(d)}/`}>{d.titulo}</a>
+            {d.estado !== "publicada" && <span class="gufa-etiqueta">{d.estado ?? "borrador"}</span>}
+            <div class="gufa-nota">
+              {d.clases.length === 1 ? "Cubre la clase" : "Cubre las clases"} {d.clases.map((c) => Number(c.split("/")[1])).join(", ")} · {tiempo(d.minutos)}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </>
+  )}
 
   {materia.contenidos && (
     <>

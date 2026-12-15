@@ -11,6 +11,8 @@
 // días distintos la materia cuente como aprobada para vos en la página y en Mi avance; y el verdadero o falso: que cada intento sortee la misma cantidad
 // de cada criterio, que no corrija sin responder todo, el puntaje (+1, −1 y 0), las explicaciones, «Otro intento» y que
 // con sesión mande el resultado a la API como una autoevaluación de <materia>/evaluacion.
+// En la portada y en una clase, en cada idioma, mira el pie: que sea el contentinfo de la página, que enlace el repo de la
+// app y el de cada carrera y cada base que usa el build (carreras.json), y que el tema elegido ahí quede guardado.
 // Uso: npm run build && npm run probar:navegador  (o node tools/probar-navegador.mjs [carpeta del sitio])
 // Necesita Chromium para Playwright: npx playwright install --only-shell chromium
 import assert from "node:assert/strict";
@@ -19,6 +21,7 @@ import { createServer } from "node:http";
 import { extname, join, relative, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 import { raiz } from "./carrera.mjs";
+import { reposDelBuild } from "./pie.mjs";
 
 const DIST = resolve(process.argv[2] ?? join(raiz, "site/dist"));
 const PASOS = 3; // la pregunta previa y dos más
@@ -178,6 +181,7 @@ try {
 
   for (const ruta of conEvaluarte) await probarPagina(ruta, probarEvaluarte);
   for (const ruta of conVerdaderoFalso) await probarPagina(ruta, probarVerdaderoFalso);
+  for (const ruta of ["/", "/en/", castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarPie);
 } finally {
   await navegador.close();
   srv.close();
@@ -223,6 +227,21 @@ async function probarPagina(ruta, probar) {
   } finally {
     await contexto.close();
   }
+}
+
+/** El pie: contentinfo, los repos de carreras.json y el selector de tema, que se recuerda como el del encabezado. */
+async function probarPie(page) {
+  const pie = page.getByRole("contentinfo");
+  assert.equal(await pie.count(), 1, "la página no tiene un solo contentinfo");
+  const repos = reposDelBuild();
+  for (const { repo } of repos) assert.equal(await pie.locator(`a[href="https://github.com/${repo}"]`).count(), 1, `el pie no enlaza ${repo}`);
+  const tema = pie.locator("starlight-theme-select select");
+  const otro = (await page.evaluate(() => document.documentElement.dataset.theme)) === "dark" ? "light" : "dark";
+  await tema.selectOption(otro);
+  await page.reload({ waitUntil: "load" });
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), otro, "el tema elegido en el pie no quedó guardado");
+  assert.equal(await tema.inputValue(), otro, "el selector del pie no muestra el tema guardado");
+  return `pie con ${repos.length} repos y tema ${otro}`;
 }
 
 /** La sección «Evaluarte» de la página de la materia: copiar el examinador y las casillas guardadas. */

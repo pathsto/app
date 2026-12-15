@@ -124,10 +124,12 @@ Todo bajo `/api`, en el mismo origen que el sitio (en momo lo hace Caddy, en pro
 | `POST /auth/verificar` `{token}` | Canjea el link (una sola vez, vence a los 15 minutos) por una cookie de sesión de 30 días. |
 | `POST /auth/salir` | Cierra la sesión. |
 | `GET /yo` | Mail y fecha de alta. |
-| `GET /progreso[?clase=]` | Resumen por clase, o pasos, entregas y autoevaluaciones de una clase. |
-| `POST /pasos` `{clase, paso, version}` | Marca un paso completo. |
-| `POST /entregas` `{clase, paso, version, contenido}` | Guarda un texto (hasta 50.000 caracteres). |
-| `POST /autoevaluaciones` `{clase, pregunta, version, respuesta, correcta}` | Guarda una respuesta. |
+| `GET /progreso[?carrera=[&clase=]]` | Resumen por clase (de todas las carreras o de una), o pasos, entregas y autoevaluaciones de una clase. |
+| `POST /pasos` `{carrera, clase, paso, version}` | Marca un paso completo. |
+| `POST /entregas` `{carrera, clase, paso, version, contenido}` | Guarda un texto (hasta 50.000 caracteres). |
+| `POST /autoevaluaciones` `{carrera, clase, pregunta, version, respuesta, correcta}` | Guarda una respuesta. |
+
+El progreso se guarda por carrera (el `id` de su `carrera.json`), materia y clase: dos carreras pueden repetir un id de materia sin mezclarse. La migración `002_carrera.sql` asignó lo guardado antes a `ciberseguridad`, la única carrera que había.
 | `GET /exportar` | Todo lo tuyo en JSON. |
 | `DELETE /cuenta` | Borra la cuenta y todo su progreso. |
 

@@ -1,6 +1,6 @@
 // Recorrido de una clase en el navegador. Un paso se abre cuando se completa el anterior.
 // Con sesión, el progreso se guarda en la API; sin sesión, solo en este navegador.
-import { api, ErrorApi, yo } from "./api";
+import { api, claveLocal as claveDeClase, ErrorApi, yo } from "./api";
 import { duracion, unos } from "./recorrido";
 import { iniciarLectura } from "./lectura-cliente";
 
@@ -13,9 +13,10 @@ interface Estado {
 const vacio = (): Estado => ({ completos: [], entregas: {}, autoev: {} });
 
 export async function iniciarClase(raiz: HTMLElement) {
+  const carrera = raiz.dataset.carrera!;
   const clase = raiz.dataset.clase!;
   const version = raiz.dataset.version!;
-  const claveLocal = `gufa:${clase}`;
+  const claveLocal = claveDeClase(carrera, clase);
   const pasos = [...raiz.querySelectorAll<HTMLLIElement>(".gufa-paso")];
   const bloques = [...raiz.querySelectorAll<HTMLElement>(".gufa-bloque")];
   const minutos = (li: HTMLElement) => Number(li.dataset.min ?? 0);
@@ -50,7 +51,7 @@ export async function iniciarClase(raiz: HTMLElement) {
       pasos: { paso: string }[];
       entregas: { paso: string; contenido: string }[];
       autoevaluaciones: { pregunta: string; respuesta: string; correcta: boolean | null }[];
-    }>(`/progreso?clase=${encodeURIComponent(clase)}`);
+    }>(`/progreso?carrera=${encodeURIComponent(carrera)}&clase=${encodeURIComponent(clase)}`);
     const remoto: Estado = {
       completos: p.pasos.map((x) => x.paso),
       entregas: Object.fromEntries(p.entregas.map((e) => [e.paso, e.contenido])),
@@ -59,19 +60,19 @@ export async function iniciarClase(raiz: HTMLElement) {
     // Si estudió sin sesión en este navegador, sube lo que la cuenta todavía no tiene.
     for (const [id, contenido] of Object.entries(estado.entregas)) {
       if (!(id in remoto.entregas)) {
-        await api("/entregas", { body: { clase, paso: id, version, contenido } }).catch(() => {});
+        await api("/entregas", { body: { carrera, clase, paso: id, version, contenido } }).catch(() => {});
         remoto.entregas[id] = contenido;
       }
     }
     for (const [id, a] of Object.entries(estado.autoev)) {
       if (!(id in remoto.autoev)) {
-        await api("/autoevaluaciones", { body: { clase, pregunta: id, version, ...a } }).catch(() => {});
+        await api("/autoevaluaciones", { body: { carrera, clase, pregunta: id, version, ...a } }).catch(() => {});
         remoto.autoev[id] = a;
       }
     }
     for (const id of estado.completos) {
       if (!remoto.completos.includes(id)) {
-        await api("/pasos", { body: { clase, paso: id, version } }).catch(() => {});
+        await api("/pasos", { body: { carrera, clase, paso: id, version } }).catch(() => {});
         remoto.completos.push(id);
       }
     }
@@ -81,17 +82,17 @@ export async function iniciarClase(raiz: HTMLElement) {
 
   // --- Guardado: primero la API (si hay sesión), después el espejo local.
   async function guardarEntrega(paso: string, contenido: string) {
-    if (alumno) await api("/entregas", { body: { clase, paso, version, contenido } });
+    if (alumno) await api("/entregas", { body: { carrera, clase, paso, version, contenido } });
     estado.entregas[paso] = contenido;
     guardarLocal();
   }
   async function completar(paso: string) {
-    if (alumno) await api("/pasos", { body: { clase, paso, version } });
+    if (alumno) await api("/pasos", { body: { carrera, clase, paso, version } });
     if (!estado.completos.includes(paso)) estado.completos.push(paso);
     guardarLocal();
   }
   async function guardarRespuesta(pregunta: string, respuesta: string, correcta: boolean | null) {
-    if (alumno) await api("/autoevaluaciones", { body: { clase, pregunta, version, respuesta, correcta } });
+    if (alumno) await api("/autoevaluaciones", { body: { carrera, clase, pregunta, version, respuesta, correcta } });
     estado.autoev[pregunta] = { respuesta, correcta };
     guardarLocal();
   }
@@ -290,8 +291,8 @@ export async function iniciarClase(raiz: HTMLElement) {
     // Textos: recuperar lo guardado o el borrador, y guardar borrador mientras escribe.
     const area = li.querySelector<HTMLTextAreaElement>(".gufa-texto");
     if (area) {
-      const claveBorrador = `gufa:borrador:${clase}:${paso}`;
-      area.value = estado.entregas[paso] ?? localStorage.getItem(claveBorrador) ?? area.value;
+      const claveBorrador = `gufa:borrador:${carrera}:${clase}:${paso}`;
+      area.value = estado.entregas[paso] ?? localStorage.getItem(claveBorrador) ?? localStorage.getItem(`gufa:borrador:${clase}:${paso}`) ?? area.value;
       area.addEventListener("input", () => localStorage.setItem(claveBorrador, area.value));
     }
 
@@ -327,6 +328,7 @@ export async function iniciarClase(raiz: HTMLElement) {
       try {
         await guardarEntrega(paso, valor);
         await completar(paso);
+        localStorage.removeItem(`gufa:borrador:${carrera}:${clase}:${paso}`);
         localStorage.removeItem(`gufa:borrador:${clase}:${paso}`);
         if (solucion) {
           solucion.hidden = false; // muestra la solución y el paso queda abierto para leerla

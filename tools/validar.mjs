@@ -2,7 +2,7 @@
 // Valida el contenido contra los JSON Schema y chequea lo que un schema no puede:
 // que los archivos referenciados existan, que las correlativas apunten a materias reales
 // y no tengan ciclos, que cada recurso citado tenga ficha, que los ids de paso no se repitan,
-// que los pasos estén todos y en orden, y que los laboratorios estén completos.
+// que los ids de pregunta no se repitan en toda la clase, aunque estén en autoevaluaciones distintas, que los pasos estén todos y en orden, y que los laboratorios estén completos.
 // Las reglas están explicadas para quien escribe clases en COMO-ARMAR-UNA-CLASE.md, en el repo de la carrera.
 // Qué esquema le toca a cada archivo sale de su nombre: el campo $schema es opcional y no se usa.
 //
@@ -117,6 +117,10 @@ export function validarContenido(contentDir) {
       for (const e of erroresDeOrden(clase.pasos)) errores.push(`${rutaClase}: ${e}`);
 
       const idsPaso = new Set();
+      // El progreso guarda cada respuesta por clase e id de pregunta: entre todas las autoevaluaciones
+      // de la clase (repaso, chequeos, final) un id repetido haría que una respuesta pise a otra.
+      const preguntasDeClase = new Map();
+      const archivosAutoevaluacion = new Map();
       for (const p of clase.pasos) {
         if (idsPaso.has(p.id)) errores.push(`${rutaClase}: paso repetido ${p.id}`);
         idsPaso.add(p.id);
@@ -125,14 +129,21 @@ export function validarContenido(contentDir) {
         }
         if (p.tipo === "practica") for (const e of erroresDePractica(p, base)) errores.push(`${rutaClase}: paso ${p.id}: ${e}`);
         if (p.tipo === "recurso" && !idsRecursos.has(p.ref)) errores.push(`${rutaClase}: el paso ${p.id} cita el recurso ${p.ref}, que no está en recursos.json`);
-        if (p.tipo === "autoevaluacion" && existsSync(join(dirClase, p.archivo))) {
+        if (p.tipo === "autoevaluacion" && archivosAutoevaluacion.has(p.archivo)) {
+          errores.push(`${rutaClase}: los pasos ${archivosAutoevaluacion.get(p.archivo)} y ${p.id} usan la misma autoevaluación ${p.archivo}, y el progreso guardaría las respuestas de los dos en las mismas preguntas`);
+        } else if (p.tipo === "autoevaluacion" && existsSync(join(dirClase, p.archivo))) {
+          archivosAutoevaluacion.set(p.archivo, p.id);
           const ruta = join(dirClase, p.archivo);
           const ae = leer(ruta);
           if (chequear("autoevaluacion", ruta, ae)) {
             const ids = new Set();
             for (const q of ae.preguntas) {
               if (ids.has(q.id)) errores.push(`${ruta}: pregunta repetida ${q.id}`);
+              else if (preguntasDeClase.has(q.id)) {
+                errores.push(`${ruta}: la pregunta ${q.id} ya está en ${preguntasDeClase.get(q.id)}, otra autoevaluación de la misma clase. El progreso guarda las respuestas por clase e id de pregunta, así que una pisaría a la otra: usá un prefijo por paso (rep-1, c1-1, final-1)`);
+              }
               ids.add(q.id);
+              if (!preguntasDeClase.has(q.id)) preguntasDeClase.set(q.id, p.archivo);
               if (q.tipo === "opcion" && q.correcta >= q.opciones.length) errores.push(`${ruta}: la pregunta ${q.id} marca como correcta una opción que no existe`);
             }
           }

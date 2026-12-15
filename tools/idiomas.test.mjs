@@ -1,0 +1,222 @@
+// Traducciones: huellas, textos encima del original, estado por clase, avisos del validador y el comando traducir.
+// Contra tools/ejemplo, que trae una traducción parcial al inglés.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync, unlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { huellaMd, huellaJson, aplicar, revisar, extraer, frontmatter, rutaTraduccion, estadoTraducciones, idiomasDe, cobertura, autonimo, nombreIdioma } from "./idiomas.mjs";
+import { validarContenido, resumenTraducciones } from "./validar.mjs";
+import { informe, plantilla, sinTraducir } from "./traducir.mjs";
+import { ordenarVoces } from "../site/src/lib/voz.ts";
+
+const tools = dirname(fileURLToPath(import.meta.url));
+const ejemplo = join(tools, "ejemplo");
+const clase1 = "materias/contar/clases/01-contar-renglones";
+
+function copia() {
+  const dir = mkdtempSync(join(tmpdir(), "gufa-idiomas-"));
+  cpSync(ejemplo, dir, { recursive: true });
+  return dir;
+}
+
+test("rutaTraduccion pone el idioma antes de la extensión", () => {
+  assert.equal(rutaTraduccion("lectura.md", "en"), "lectura.en.md");
+  assert.equal(rutaTraduccion("a/clase.json", "pt"), "a/clase.pt.json");
+});
+
+test("idiomasDe usa carrera.json o es y en", () => {
+  assert.deepEqual(idiomasDe({}), ["es", "en"]);
+  assert.deepEqual(idiomasDe({ idiomas: ["es", "en", "pt"] }), ["es", "en", "pt"]);
+  assert.equal(autonimo("en"), "English");
+  assert.equal(nombreIdioma("en", "es"), "inglés");
+});
+
+test("la huella de un Markdown cambia con el texto y no con los fines de línea", () => {
+  assert.equal(huellaMd("hola\nmundo\n"), huellaMd("hola\r\nmundo\r\n"));
+  assert.notEqual(huellaMd("hola"), huellaMd("hola."));
+  assert.match(huellaMd("x"), /^[0-9a-f]{12}$/);
+});
+
+test("la huella de un JSON solo mira los textos: cambiar la versión no deja vieja la traducción", () => {
+  const c = JSON.parse(readFileSync(join(ejemplo, clase1, "clase.json"), "utf8"));
+  assert.equal(huellaJson("clase", c), huellaJson("clase", { ...c, version: "9.9.9", estado: "publicada" }));
+  assert.notEqual(huellaJson("clase", c), huellaJson("clase", { ...c, titulo: "Otro título" }));
+});
+
+test("frontmatter separa la huella del cuerpo", () => {
+  const { datos, cuerpo } = frontmatter("---\noriginal: abc123\n---\n# Hola\n");
+  assert.deepEqual(datos, { original: "abc123" });
+  assert.equal(cuerpo, "# Hola\n");
+  assert.deepEqual(frontmatter("# Sin frontmatter").datos, {});
+});
+
+test("aplicar pone los textos por id y deja la estructura del original", () => {
+  const original = {
+    titulo: "Hola",
+    version: "1.0.0",
+    objetivos: ["Uno largo de diez", "Dos largo de diez"],
+    pasos: [
+      { id: "a", tipo: "lectura", archivo: "a.md", titulo: "A" },
+      { id: "b", tipo: "pregunta_previa", texto: "¿Qué pensás?", sin_ia: true },
+    ],
+  };
+  const r = aplicar("clase", original, { original: "x", titulo: "Hello", objetivos: ["One"], pasos: { b: { texto: "What do you think?" }, z: { titulo: "?" } } });
+  assert.equal(r.titulo, "Hello");
+  assert.deepEqual(r.objetivos, original.objetivos, "una lista con otro largo no se usa");
+  assert.equal(r.pasos[0].titulo, "A");
+  assert.equal(r.pasos[1].texto, "What do you think?");
+  assert.equal(r.pasos[1].sin_ia, true);
+  assert.equal(r.version, "1.0.0");
+  assert.equal(r.original, undefined, "la huella no se cuela en el contenido");
+});
+
+test("revisar: tipos equivocados son errores; ids que no existen, avisos", () => {
+  const original = { preguntas: [{ id: "p1", tipo: "opcion", enunciado: "¿Uno?", opciones: ["a", "b"], correcta: 0, explicacion: "Porque sí." }] };
+  const { errores, avisos } = revisar("autoevaluacion", original, { original: "x", preguntas: { p1: { enunciado: 3, opciones: ["a"] }, p9: { enunciado: "?" } }, otra: "x" });
+  assert.match(errores.join("\n"), /preguntas\.p1\.enunciado tendría que ser un texto/);
+  assert.match(avisos.join("\n"), /preguntas\.p1\.opciones tiene 1 textos y el original 2/);
+  assert.match(avisos.join("\n"), /no hay id p9/);
+  assert.match(avisos.join("\n"), /otra no es un texto que se traduzca/);
+});
+
+test("extraer da la plantilla de traducción, y sinTraducir lo que falta en una traducción", () => {
+  const c = JSON.parse(readFileSync(join(ejemplo, clase1, "clase.json"), "utf8"));
+  const textos = extraer("clase", c);
+  assert.equal(textos.pasos.previa.texto, c.pasos[0].texto);
+  assert.equal(textos.pasos.lectura.archivo, undefined, "los nombres de archivo no se traducen");
+  assert.deepEqual(sinTraducir(textos, { titulo: "x", pasos: { previa: { titulo: "y" } } }).slice(0, 3), ["objetivos", "bibliografia.articulo-ficticio.para_que", "bibliografia.manual-ficticio.para_que"]);
+  const p = JSON.parse(plantilla(join(ejemplo, clase1, "clase.json")));
+  assert.equal(p.original, huellaJson("clase", c));
+  assert.match(plantilla(join(ejemplo, clase1, "lectura.md")), /^---\noriginal: [0-9a-f]{12}\n---\n/);
+});
+
+test("el ejemplo tiene la clase traducida en parte, y todo lo traducido al día", () => {
+  const estado = estadoTraducciones(ejemplo);
+  const clase = estado.find((u) => u.id === "contar/01");
+  assert.equal(clase.idioma, "en");
+  assert.equal(cobertura(clase), "parcial");
+  assert.equal(clase.desactualizadas, 0);
+  assert.deepEqual(clase.archivos.filter((a) => a.estado === "falta").map((a) => a.archivo), ["solucion-practica.md", "error.md", "error-solucion.md", "entrega.md"]);
+  assert.equal(cobertura(estado.find((u) => u.id === "carrera")), "completa");
+  assert.equal(cobertura(estado.find((u) => u.id === "contar/desafio-01")), "ninguna");
+});
+
+test("el validador avisa lo que falta traducir y lista el estado por clase, sin errores", () => {
+  const { errores, avisos, traducciones } = validarContenido(ejemplo);
+  assert.deepEqual(errores, []);
+  assert.ok(avisos.includes("contar/01: faltan en inglés (en) solucion-practica.md, error.md, error-solucion.md, entrega.md"), avisos.join("\n"));
+  assert.ok(avisos.includes("contar/desafio-01: falta la traducción al inglés (en)"), avisos.join("\n"));
+  const resumen = resumenTraducciones(traducciones).join("\n");
+  assert.match(resumen, /Traducciones al inglés \(en\): 2 de 5 al día\./);
+  assert.match(resumen, /contar\/01\s+4 de 8 al día · 4 faltan/);
+});
+
+test("sin ninguna traducción el contenido sigue válido, con un aviso por unidad", () => {
+  const dir = copia();
+  for (const f of ["carrera.en.json", "materias/contar/materia.en.json", "materias/contar/recursos.en.json", `${clase1}/clase.en.json`, `${clase1}/lectura.en.md`, `${clase1}/practica.en.md`, `${clase1}/autoevaluacion.en.json`]) unlinkSync(join(dir, f));
+  const { errores, avisos } = validarContenido(dir);
+  assert.deepEqual(errores, []);
+  assert.equal(avisos.filter((a) => a.endsWith("falta la traducción al inglés (en)")).length, 5);
+  rmSync(dir, { recursive: true });
+});
+
+test("si el original cambia después de traducirlo, avisa que la traducción quedó vieja", () => {
+  const dir = copia();
+  const ruta = join(dir, clase1, "lectura.md");
+  writeFileSync(ruta, readFileSync(ruta, "utf8") + "\nUn párrafo nuevo.\n");
+  const { errores, avisos } = validarContenido(dir);
+  assert.deepEqual(errores, []);
+  assert.ok(avisos.some((a) => a.includes("lectura.en.md: el original lectura.md cambió después de traducirlo")), avisos.join("\n"));
+  const { lineas } = informe(dir);
+  assert.ok(lineas.some((l) => l.includes("desactualizada") && l.includes("lectura.en.md")), lineas.join("\n"));
+  rmSync(dir, { recursive: true });
+});
+
+test("cambiar un texto del JSON original también deja vieja su traducción, y traducir dice qué texto falta", () => {
+  const dir = copia();
+  const ruta = join(dir, clase1, "clase.json");
+  const c = JSON.parse(readFileSync(ruta, "utf8"));
+  c.pasos[0].texto = "¿Cómo contarías los renglones de un archivo enorme?";
+  c.pasos.splice(1, 0, { id: "nuevo", tipo: "pregunta_previa", texto: "Una pregunta que se sumó después.", sin_ia: true });
+  writeFileSync(ruta, JSON.stringify(c));
+  assert.ok(validarContenido(dir).avisos.some((a) => a.includes("clase.en.json: el original clase.json cambió")));
+  assert.ok(informe(dir).lineas.some((l) => l.includes("sin traducir: pasos.nuevo.texto")));
+  rmSync(dir, { recursive: true });
+});
+
+test("una traducción sin huella o que no se puede leer es un error", () => {
+  const dir = copia();
+  writeFileSync(join(dir, clase1, "lectura.en.md"), "# Sin huella\n");
+  writeFileSync(join(dir, clase1, "autoevaluacion.en.json"), "{ roto");
+  const { errores } = validarContenido(dir);
+  assert.ok(errores.some((e) => e.includes("lectura.en.md: no dice de qué versión del original sale: le falta un frontmatter con \"original: ")), errores.join("\n"));
+  assert.ok(errores.some((e) => e.includes("autoevaluacion.en.json: no se puede leer como JSON")), errores.join("\n"));
+  rmSync(dir, { recursive: true });
+});
+
+test("sumar un idioma es una línea en carrera.json: aparece en el estado sin tocar código", () => {
+  const dir = copia();
+  const ruta = join(dir, "carrera.json");
+  writeFileSync(ruta, JSON.stringify({ ...JSON.parse(readFileSync(ruta, "utf8")), idiomas: ["es", "en", "pt"] }));
+  const { errores, avisos } = validarContenido(dir);
+  assert.deepEqual(errores, []);
+  assert.ok(avisos.includes("contar/01: falta la traducción al portugués (pt)"), avisos.join("\n"));
+  rmSync(dir, { recursive: true });
+});
+
+test("subtítulos: lista de idiomas; en un recurso que no es video, aviso", () => {
+  const dir = copia();
+  const ruta = join(dir, "materias/contar/recursos.json");
+  const r = JSON.parse(readFileSync(ruta, "utf8"));
+  r.recursos[0].subtitulos = ["en"];
+  writeFileSync(ruta, JSON.stringify(r));
+  const { errores, avisos } = validarContenido(dir);
+  assert.deepEqual(errores, []);
+  assert.ok(avisos.some((a) => a.includes("el recurso articulo-ficticio dice qué subtítulos tiene, pero no es un video")));
+  r.recursos[1].subtitulos = ["english"];
+  writeFileSync(ruta, JSON.stringify(r));
+  assert.ok(validarContenido(dir).errores.some((e) => e.includes("/recursos/1/subtitulos/0")));
+  rmSync(dir, { recursive: true });
+});
+
+test("ordenarVoces elige voces del idioma de la página y saca las de efectos", () => {
+  const v = (name, lang) => ({ name, lang });
+  const voces = [v("Bad News", "en-US"), v("Rishi", "en-IN"), v("Daniel", "en-GB"), v("Samantha", "en-US"), v("Paulina", "es-MX")];
+  assert.deepEqual(ordenarVoces(voces, "en").map((x) => x.name), ["Samantha", "Daniel", "Rishi"]);
+  assert.deepEqual(ordenarVoces(voces).map((x) => x.name), ["Paulina"], "sin idioma, castellano como antes");
+});
+
+test("la interfaz: árbol de textos con plurales, listas y respaldo en castellano", async () => {
+  const { crearTraductor } = await import("../site/src/lib/traductor.ts");
+  const es = JSON.parse(readFileSync(join(tools, "../site/src/textos/es.json"), "utf8"));
+  const en = JSON.parse(readFileSync(join(tools, "../site/src/textos/en.json"), "utf8"));
+  const t = crearTraductor("en", { ...en, barra: { inicio: "Home" } }, es);
+  assert.equal(t("barra.inicio"), "Home");
+  assert.equal(crearTraductor("pt", {}, es)("barra.inicio"), "Inicio", "un idioma sin diccionario usa el castellano");
+  assert.equal(t("inicio.materias", { n: 1 }), "1 course");
+  assert.equal(t("inicio.materias", { n: 3 }), "3 courses");
+  assert.equal(t.lista("portada.que_es.parrafos").length, es.portada.que_es.parrafos.length);
+  assert.equal(t.hay("recurso.tipo.podcast"), false);
+  assert.throws(() => t("no.existe"), /falta el texto no\.existe/);
+});
+
+test("la barra lateral: el rótulo del original en label y los demás idiomas en translations", async () => {
+  const { barraLateral } = await import("../site/src/lib/barra.ts");
+  const { crearTraductor } = await import("../site/src/lib/traductor.ts");
+  const es = JSON.parse(readFileSync(join(tools, "../site/src/textos/es.json"), "utf8"));
+  const en = JSON.parse(readFileSync(join(tools, "../site/src/textos/en.json"), "utf8"));
+  const carrera = (titulo) => ({ id: "ejemplo", titulo, version: "1", dir: ejemplo, materias: [{ id: "contar", titulo: "x", paso: 1, requiere: [] }] });
+  const materia = (titulo) => ({ carrera: "ejemplo", id: "contar", titulo, version: "1", objetivo: "", clases: [{ numero: 1, titulo: "Uno: a", carpeta: "01" }] });
+  const leer = (i) => [{ carrera: carrera(i === "es" ? "Ejemplo" : "Example"), materias: [materia(i === "es" ? "Contar" : "Counting")] }];
+  const barra = barraLateral(["es", "en"], leer, (i) => crearTraductor(i, i === "es" ? es : en, es));
+  assert.deepEqual(barra[0], { label: "Inicio", link: "/", translations: { en: "Home" } });
+  assert.equal(barra[1].label, "Ejemplo");
+  assert.deepEqual(barra[1].translations, { en: "Example" });
+  const grupo = barra[1].items[2].items[0];
+  assert.equal(grupo.label, "Contar");
+  assert.deepEqual(grupo.translations, { en: "Counting" });
+  assert.deepEqual(grupo.items[0], { label: "Programa", link: "/ejemplo/materias/contar/", translations: { en: "Syllabus" } });
+  assert.deepEqual(grupo.items[1], { label: "1. Uno", link: "/ejemplo/materias/contar/01/" }, "sin traducción, sin translations");
+});

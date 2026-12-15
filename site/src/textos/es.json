@@ -54,7 +54,27 @@
       "link": "Ver el mapa de correlatividades"
     },
     "plan": "Plan de estudios",
-    "repo": "Todo el material de esta carrera está en"
+    "repo": "Todo el material de esta carrera está en",
+    "materias": {
+      "one": "{n} materia",
+      "other": "{n} materias"
+    },
+    "yProyecto": " y un proyecto final",
+    "enPasos": ", en {n} pasos. Un paso es el orden sugerido, no un período: pasás a la siguiente materia cuando aprobás la anterior.",
+    "clases0": "Todavía no hay clases para cursar.",
+    "clases": {
+      "one": "Por ahora hay una clase para cursar.",
+      "other": "Por ahora hay {n} clases para cursar."
+    },
+    "paso": "Paso {n}",
+    "juntoCon": " · junto con {m}",
+    "necesita": " · necesita {lista}",
+    "necesitaTodas": " · necesita todas las anteriores",
+    "entrar": "<a href=\"{href}\">Entrá con tu mail</a> para guardar tu progreso. Podés leer igual sin entrar.",
+    "seguiDonde": {
+      "one": "Seguí donde quedaste: <a href=\"{href}\">{clase}</a> ({n} paso completo).",
+      "other": "Seguí donde quedaste: <a href=\"{href}\">{clase}</a> ({n} pasos completos)."
+    }
   },
   "barra": {
     "inicio": "Inicio",
@@ -68,6 +88,326 @@
     "acerca": "Cómo funciona"
   },
   "error": {
-    "link": "¿Encontraste un error? Avisá en GitHub"
+    "link": "¿Encontraste un error? Avisá en GitHub",
+    "pista": "Pista",
+    "encontraste": "Qué encontraste",
+    "placeholder": "Cuál fila, qué dice, qué debería decir y por qué."
+  },
+  "estado": {
+    "borrador": "borrador",
+    "revisada": "revisada",
+    "publicada": "publicada"
+  },
+  "etiqueta": {
+    "planificada": "planificada",
+    "porEscribir": "por escribir"
+  },
+  "tiempo": {
+    "horas": "unas {n} horas",
+    "minutos": "{n} minutos"
+  },
+  "aprox": {
+    "min": "unos {t}",
+    "h": "unas {t}"
+  },
+  "version": "versión {v}",
+  "idioma": {
+    "disponible": "Disponible en",
+    "enParte": "en parte",
+    "ninguna": "Todavía no está traducido al {idioma}: ves el original en {original}.",
+    "parcial": "Una parte todavía no está traducida al {idioma}: esa parte se muestra en el original, en {original}.",
+    "desactualizada": "El original en {original} cambió después de esta traducción: alguna parte puede estar desactualizada.",
+    "sinTraducir": "Todavía sin traducir: se muestra en {original}."
+  },
+  "clase": {
+    "meta": "clase {n}",
+    "objetivos": "Qué vas a poder hacer al terminar",
+    "bibliografia": "Bibliografía de la clase",
+    "obras": {
+      "one": "{n} obra",
+      "other": "{n} obras"
+    },
+    "avisoSesion": "No entraste: tu progreso se guarda solo en este navegador. <a id=\"link-entrar\" href=\"{href}\">Entrá con tu mail</a> para guardarlo en tu cuenta.",
+    "sinIa": "Las preguntas se contestan sin IA y sin volver a la lectura: así ves qué te quedó de verdad.",
+    "fin": "Terminaste la clase. Repasala en unos días: lo que se repasa espaciado se olvida menos."
+  },
+  "biblio": {
+    "base": "Para empezar",
+    "profundizar": "Para profundizar"
+  },
+  "recurso": {
+    "idioma": "en {idioma}",
+    "subtitulos": "subtítulos en {idiomas}",
+    "paraQue": "Para qué:",
+    "tipo": {
+      "video": "video",
+      "articulo": "artículo",
+      "documento": "documento",
+      "curso": "curso",
+      "practica": "práctica"
+    }
+  },
+  "progreso": {
+    "titulo": "Tu recorrido",
+    "hechos": {
+      "one": "{hechos} de {n} paso",
+      "other": "{hechos} de {n} pasos"
+    },
+    "resta": "te quedan {t}",
+    "terminaste": "terminaste la clase",
+    "ahora": "Ahora",
+    "ahoraPaso": "Ahora · paso {i} de {n} · {min}",
+    "seguir": "Seguir",
+    "empezar": "Empezar"
+  },
+  "bloque": {
+    "pasos": {
+      "one": "{n} paso",
+      "other": "{n} pasos"
+    },
+    "hecho": "Hecho · ",
+    "enCurso": "En curso · ",
+    "arrancar": "Para arrancar",
+    "practicar": "Para practicar",
+    "cerrar": "Para cerrar",
+    "lectura": "Bloque {n} · {titulo}"
+  },
+  "tipo": {
+    "pregunta_previa": "Pregunta previa",
+    "lectura": "Lectura",
+    "recurso": "Recurso",
+    "practica": "Práctica",
+    "error_plantado": "Error plantado",
+    "autoevaluacion": "Autoevaluación",
+    "entrega": "Entrega",
+    "chequeo": "Chequeo",
+    "repaso": "Repaso"
+  },
+  "ficha": {
+    "video": "Video",
+    "articulo": "Artículo",
+    "documento": "Documento",
+    "libro": "Libro",
+    "curso": "Curso"
+  },
+  "recorrido": {
+    "lecturaN": "Lectura {n}",
+    "preguntas": {
+      "one": "{n} pregunta",
+      "other": "{n} preguntas"
+    },
+    "sobreBloque": "{preguntas} sobre el bloque",
+    "anteriores": "{preguntas} de clases anteriores"
+  },
+  "paso": {
+    "duraUnos": "dura unos",
+    "hecho": "Hecho",
+    "ahora": "Ahora",
+    "bloqueado": "Bloqueado",
+    "seAbre": "Se abre al terminar el anterior",
+    "entregada": "✓ entregada"
+  },
+  "previa": {
+    "sinIa": "Sin IA: lo que importa es lo que pensás vos ahora, no la respuesta correcta.",
+    "placeholder": "Escribí tu respuesta…"
+  },
+  "boton": {
+    "guardarSeguir": "Guardar y seguir",
+    "guardarSolucion": "Guardar y ver la solución",
+    "listo": "Listo",
+    "laHice": "La hice"
+  },
+  "lectura": {
+    "deLectura": "{t} de lectura",
+    "controles": "Lectura",
+    "tamano": "Tamaño de letra",
+    "achicar": "Achicar la letra",
+    "agrandar": "Agrandar la letra",
+    "secciones": {
+      "one": "En esta lectura · {n} sección",
+      "other": "En esta lectura · {n} secciones"
+    },
+    "termine": "Terminé de leer",
+    "llegaste": " · llegaste al final",
+    "quedan": " · te quedan unos {n} min"
+  },
+  "escuchar": {
+    "esta": "Esta lectura también la podés escuchar.",
+    "proxima": "Las lecturas también se pueden escuchar: el botón Escuchar está en cada una. La próxima es el paso {n}.",
+    "ir": "Escuchar la lectura"
+  },
+  "tabla": "Tabla",
+  "voz": {
+    "escuchar": "Escuchar",
+    "pausar": "Pausar",
+    "seguir": "Seguir escuchando",
+    "detener": "Detener",
+    "velocidad": "Velocidad",
+    "voz": "Voz"
+  },
+  "practica": {
+    "lab": "Laboratorio:",
+    "enRepo": ", en el repo de la carrera. Se comprueba con",
+    "resultado": "Tu resultado",
+    "placeholder": "Pegá acá tu resultado. Sin contraseñas ni datos de otras personas."
+  },
+  "autoev": {
+    "sinIa": "Sin IA y sin volver a la lectura: así sabés qué te quedó de verdad.",
+    "placeholder": "Tu respuesta…",
+    "responder": "Responder",
+    "modelo": "Respuesta modelo:",
+    "comparada": "Comparada con la respuesta modelo, la tuya estaba:",
+    "bien": "bien",
+    "aMedias": "a medias",
+    "mal": "mal",
+    "correcta": "Bien.",
+    "incorrecta": "No era esa.",
+    "tePusiste": "Te pusiste: {nota}."
+  },
+  "entrega": {
+    "intro": "Esto queda guardado en tu progreso. Podés volver a entregar: se guarda cada versión.",
+    "boton": "Entregar"
+  },
+  "resto": {
+    "despues": "Después: {pasos} · {t}.",
+    "pasos": {
+      "one": "{n} paso más",
+      "other": "{n} pasos más"
+    },
+    "ver": "Ver todo el recorrido",
+    "ocultar": "Ocultar lo que falta"
+  },
+  "guardar": {
+    "sesion": "Tu sesión venció. <a href=\"{href}\">Entrá de nuevo</a>; lo que escribiste queda guardado en este navegador.",
+    "error": "No se pudo guardar: {msg}",
+    "errorSolo": "No se pudo guardar.",
+    "masTexto": "Escribí un poco más (al menos {n} caracteres). Lo que importa es que lo pienses vos."
+  },
+  "video": {
+    "titulo": "Video: {titulo}",
+    "sinTitulo": "Video",
+    "reproducir": "Reproducir el video",
+    "carga": "Se carga desde {proveedor} cuando lo reproducís.",
+    "descargar": "Descargar el video"
+  },
+  "plan": {
+    "practica": "Práctica: {p}"
+  },
+  "materia": {
+    "horas": "Unas {n} horas de trabajo en total. Versión {v}.",
+    "unidades": "Unidades",
+    "clases": "Clases",
+    "sinClases": "Todavía no hay clases para cursar en esta materia. Este es el plan.",
+    "unidadesIntro": "Cada unidad agrupa unas clases y termina con un desafío: un problema real, en un entorno que corre en tu máquina, con pruebas automáticas y una parte escrita. Aprobarlo muestra que dominás la unidad.",
+    "unidad": "Unidad {n}",
+    "desafio": "Desafío {n}",
+    "contenidos": "Contenidos",
+    "proyecto": "Proyecto",
+    "evaluacion": "Evaluación sin IA"
+  },
+  "rango": {
+    "una": "clase {n}",
+    "seguidas": "clases {a} a {b}",
+    "lista": "clases {lista}"
+  },
+  "desafio": {
+    "meta": "desafío {n}",
+    "objetivos": "Qué tenés que demostrar",
+    "titulo": "El desafío",
+    "cubre": {
+      "one": "cubre {n} clase",
+      "other": "cubre {n} clases"
+    },
+    "conRed": "con red entre contenedores",
+    "sinRed": "sin red",
+    "escrita": "parte escrita de hasta {n} palabras",
+    "aprobar": "Se aprueba cuando pasan todas las pruebas automáticas y la parte escrita llega a \"logrado\" en cada criterio de la rúbrica. Podés intentarlo las veces que quieras: cada intento trae una instancia distinta. No enseña nada nuevo, muestra si lo de las clases quedó.",
+    "clases": "Clases que cubre",
+    "floja": "Si alguna te quedó floja, volvé a ella antes de empezar.",
+    "otraMateria": "otra materia",
+    "consigna": "Consigna",
+    "practicar": "Cómo practicarlo en tu máquina",
+    "necesitas": "Necesitás <a href=\"https://docs.docker.com/get-started/get-docker/\" target=\"_blank\" rel=\"noopener noreferrer\">Docker</a> y bash. Desde la raíz del repo de la carrera, <code>desafiar.sh</code> genera una instancia con una semilla al azar, levanta el entorno {sinRed}y te deja trabajando en <code>trabajo/</code>.",
+    "entornoSinRed": "sin red ",
+    "comentario": "# cuando termines, desde la misma carpeta:",
+    "noCuenta": "Practicar en tu máquina sirve para saber si vas bien, pero no cuenta para aprobar: ahí todo se puede cambiar. Los intentos que cuentan, con una semilla asignada y corregidos en el servidor, todavía no están disponibles en el sitio.",
+    "parteEscrita": "Parte escrita",
+    "escritaIntro": "Hasta {n} palabras, sin IA: lo que importa es cómo lo explicás vos. La corrigen dos pares con esta rúbrica.",
+    "solucion": "Solución de referencia",
+    "solucionAviso": "Intentalo antes de mirarla. La solución resuelve cualquier instancia, pero copiarla no te deja explicar lo que hiciste, y eso es lo que pide la parte escrita y el oral de la materia.",
+    "verSolucion": "Ver la solución en el repo de la carrera",
+    "verCarpeta": "Ver la carpeta completa del desafío",
+    "carpetaResto": ": entorno, pruebas y trampas."
+  },
+  "correl": {
+    "titulo": "Correlatividades",
+    "descripcion": "Qué materias necesita cada materia de {carrera} y cuáles habilita.",
+    "lead": "Qué materia necesitás aprobar antes de cada una y qué se abre después, paso por paso. Un paso es el orden sugerido, no un período.",
+    "mapa": "Mapa",
+    "srMapa": "El mapa muestra las {n} materias como enlaces. La misma información, con lo que necesita y lo que habilita cada una, está en la lista Materia por materia.",
+    "ayuda": "Cada fila es un paso del plan y cada columna, un bloque. Pasá el mouse o el foco por una materia para resaltar lo que necesita y lo que habilita.",
+    "saltar": "Saltar a la lista",
+    "referencias": "Referencias del mapa",
+    "leyCon": "Tiene programa: el enlace lo abre",
+    "leySin": "Planificada, todavía sin contenido",
+    "leyFlecha": "Hay que aprobarla antes",
+    "leyJunta": "Se cursan juntas",
+    "paso": "Paso {n}",
+    "requiereTodas": "Requiere todas las materias anteriores",
+    "verPrograma": "Ver programa",
+    "etiquetaFinal": "{t}. Requiere todas las materias anteriores.",
+    "etiqueta": "{t}. Paso {n}. {estado}",
+    "tienePrograma": "Tiene programa: abrir.",
+    "planificadaSin": "Planificada, sin contenido todavía.",
+    "lista": "Materia por materia",
+    "irPaso": "Ir al paso",
+    "necesita": "Necesita:",
+    "todasAnteriores": "todas las materias anteriores.",
+    "ninguna": "ninguna, se puede empezar ya.",
+    "habilita": "Habilita:",
+    "junto": "Se cursa junto con:",
+    "terminada": "✓ Terminada",
+    "alDia": "✓ Al día con lo publicado",
+    "enCurso": "En curso · {listos} de {total} pasos",
+    "terminasteTodas": "Terminaste todas las clases.",
+    "terminastePublicadas": {
+      "one": "Terminaste la clase publicada (de {total} del programa).",
+      "other": "Terminaste las {n} clases publicadas (de {total} del programa)."
+    },
+    "enCursoLargo": {
+      "one": "En curso: {listos} de {total} pasos, {terminadas} de {n} clase publicada terminada.",
+      "other": "En curso: {listos} de {total} pasos, {terminadas} de {n} clases publicadas terminadas."
+    },
+    "avanceCuenta": "Tu avance según tu cuenta aparece en cada materia.",
+    "sinPasos": "Todavía no completaste pasos. Empezá por una materia del paso 1.",
+    "avanceNavegador": "Tu avance en este navegador aparece en cada materia. <a href=\"{href}\">Entrá con tu mail</a> para guardarlo."
+  },
+  "grafo": {
+    "sinBloque": "Otras materias"
+  },
+  "cuenta": {
+    "titulo": "Mi cuenta",
+    "sinSesion": "No entraste. <a href=\"{href}\">Entrá con tu mail</a>.",
+    "entraste": "Entraste como <strong id=\"email\"></strong>, desde el <span id=\"alta\"></span>.",
+    "datos": "Tus datos son tuyos",
+    "exportarIntro": "Exportá todo lo que guardamos de vos (pasos, respuestas y entregas) en un archivo JSON.",
+    "exportar": "Exportar mis datos",
+    "borrarIntro": "Borrar la cuenta elimina tu mail y todo tu progreso. No se puede deshacer.",
+    "borrar": "Borrar mi cuenta",
+    "sesion": "Sesión",
+    "salir": "Salir en este navegador",
+    "confirmar": "¿Borrar tu cuenta y todo tu progreso? No se puede deshacer.",
+    "borrada": "Listo, tu cuenta y tu progreso se borraron."
+  },
+  "entrar": {
+    "titulo": "Entrar",
+    "intro": "Escribí tu mail y te mandamos un link para entrar. Sin contraseñas.",
+    "mail": "Mail",
+    "pedir": "Mandame el link",
+    "abriste": "Abriste el link de entrada. Tocá el botón para entrar en este navegador.",
+    "boton": "Entrar",
+    "enviado": "Si el mail está habilitado, te llega un link para entrar. Revisá tu correo (y la carpeta de spam). El link vence en unos minutos.",
+    "noSePudo": "No se pudo entrar. Probá de nuevo.",
+    "noLink": "No se pudo pedir el link. ¿Está andando la API?"
   }
 }

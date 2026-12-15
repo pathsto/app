@@ -61,6 +61,9 @@ jobs:
           npm run build
           test -s site/dist/ejemplo/materias/contar/01/index.html
           test -s site/dist/materias/contar/01/index.html   # la dirección vieja redirige
+          test -s site/dist/en/ejemplo/materias/contar/01/index.html
+          grep -q 'lang="en"' site/dist/en/ejemplo/materias/contar/01/index.html
+          grep -q 'gufa-sin-traducir' site/dist/en/ejemplo/materias/contar/01/index.html
         env:
           CONTENT_DIR: tools/ejemplo
       - name: Validador y sitio con las carreras de carreras.json

@@ -1,0 +1,135 @@
+---
+// Inicio de una carrera: su presentación (INICIO.md del repo de la carrera, o INICIO.en.md), por dónde empezar, el mapa y el plan.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import AvisoIdioma from "../../../components/AvisoIdioma.astro";
+import Md from "../../../components/Md.astro";
+import { idiomas, parametroIdioma, urlEn, carreras, materias, numero, inicio, enOrden, estadoCarrera, type Carrera } from "../../../lib/contenido";
+import { esFinal } from "../../../lib/grafo";
+import { traductor } from "../../../lib/textos";
+import { enLista } from "../../../lib/traductor";
+
+export function getStaticPaths() {
+  return idiomas().flatMap((idioma) => carreras(idioma).map((c) => ({ params: { idioma: parametroIdioma(idioma), carrera: c.id }, props: { carrera: c, idioma } })));
+}
+const { carrera, idioma } = Astro.props as { carrera: Carrera; idioma: string };
+const t = traductor(idioma);
+const ir = urlEn(idioma);
+const conMaterial = materias(carrera, idioma);
+const escritas = new Map(conMaterial.map((m) => [m.id, m]));
+const plan = enOrden(carrera.materias);
+// Las clases para cursar, en el orden del plan: la primera es por donde arrancar.
+const clases = plan
+  .filter((m) => escritas.has(m.id))
+  .flatMap((m) =>
+    escritas
+      .get(m.id)!
+      .clases.filter((c) => c.carpeta)
+      .map((c) => ({ id: `${m.id}/${numero(c)}`, titulo: c.titulo, href: ir(carrera, "materias", m.id, numero(c)) })),
+  );
+const final = carrera.materias.find((m) => esFinal(m, carrera));
+const comunes = carrera.materias.filter((m) => m !== final).length;
+const pasos = [...new Set(plan.map((m) => m.paso))];
+const primerPaso = plan.filter((m) => m.paso === pasos[0]);
+const titulos = new Map(carrera.materias.map((m) => [m.id, m.titulo]));
+const presentacion = inicio(carrera, idioma);
+const resumen =
+  t("inicio.materias", { n: comunes }) +
+  (final ? t("inicio.yProyecto") : "") +
+  t("inicio.enPasos", { n: pasos.length }) +
+  " " +
+  (clases.length === 0 ? t("inicio.clases0") : t("inicio.clases", { n: clases.length }));
+---
+
+<StarlightPage frontmatter={{ title: carrera.titulo, description: carrera.descripcion, tableOfContents: false }}>
+  <AvisoIdioma estado={estadoCarrera(carrera, idioma)} idioma={idioma} />
+  {presentacion ? <Md html={presentacion.html} idioma={presentacion.idioma} pagina={idioma} class="gufa-inicio" /> : <p class="gufa-lead">{carrera.descripcion}</p>}
+
+  <div
+    id="seguir"
+    class="gufa-aviso"
+    data-carrera={carrera.id}
+    data-clases={JSON.stringify(Object.fromEntries(clases.map((c) => [c.id, c.href])))}
+    hidden
+  >
+  </div>
+
+  <h2>{t("inicio.empezar.titulo")}</h2>
+  <p>{t("inicio.empezar.paso", { paso: pasos[0] })}</p>
+  <ul class="gufa-empezar">
+    {
+      primerPaso.map((m) => (
+        <li class={escritas.has(m.id) ? "disponible" : "planificada"}>
+          {escritas.has(m.id) ? <a href={ir(carrera, "materias", m.id)}>{m.titulo}</a> : <span>{m.titulo}</span>}
+          {!escritas.has(m.id) && <span class="gufa-etiqueta">{t("etiqueta.planificada")}</span>}
+        </li>
+      ))
+    }
+  </ul>
+  {
+    clases[0] && (
+      <p>
+        {t("inicio.empezar.clase")} <a href={clases[0].href}>{clases[0].titulo}</a>.
+      </p>
+    )
+  }
+
+  <h2>{t("inicio.mapa.titulo")}</h2>
+  <p>
+    {t("inicio.mapa.texto")} <a href={ir(carrera, "correlatividades")}>{t("inicio.mapa.link")}</a>.
+  </p>
+
+  <h2>{t("inicio.plan")}</h2>
+  <p>{resumen}</p>
+
+  {
+    pasos.map((p) => (
+      <section class="gufa-paso-plan">
+        <h3>{t("inicio.paso", { n: p })}</h3>
+        <ul>
+          {plan
+            .filter((m) => m.paso === p)
+            .map((m) => (
+              <li class={escritas.has(m.id) ? "disponible" : "planificada"}>
+                {escritas.has(m.id) ? <a href={ir(carrera, "materias", m.id)}>{m.titulo}</a> : <span>{m.titulo}</span>}
+                {m.junto_con && <span class="gufa-nota">{t("inicio.juntoCon", { m: titulos.get(m.junto_con)! })}</span>}
+                {m.requiere.length > 0 && m !== final && (
+                  <span class="gufa-nota">{t("inicio.necesita", { lista: enLista(idioma, m.requiere.map((r) => titulos.get(r)!)) })}</span>
+                )}
+                {m === final && <span class="gufa-nota">{t("inicio.necesitaTodas")}</span>}
+                {!escritas.has(m.id) && <span class="gufa-etiqueta">{t("etiqueta.planificada")}</span>}
+              </li>
+            ))}
+        </ul>
+      </section>
+    ))
+  }
+
+  {
+    carrera.repo && (
+      <p class="gufa-nota">
+        {t("inicio.repo")} <a href={`https://github.com/${carrera.repo}`}>{carrera.repo}</a>.
+      </p>
+    )
+  }
+</StarlightPage>
+
+<script>
+  import { api, yo } from "../../../lib/api";
+  import { tPagina, prefijoPagina } from "../../../lib/textos";
+  const t = tPagina();
+  const caja = document.getElementById("seguir")!;
+  const alumno = await yo();
+  if (!alumno) {
+    caja.innerHTML = t("inicio.entrar", { href: `${prefijoPagina()}/entrar/?volver=${encodeURIComponent(location.pathname)}` });
+  } else {
+    // Solo las clases de esta carrera: id de la clase → su dirección (en el idioma de la página).
+    const publicadas: Record<string, string> = JSON.parse(caja.dataset.clases!);
+    const { clases: todas } = await api<{ clases: { clase: string; pasos: number; ultimo: string }[] }>(`/progreso?carrera=${encodeURIComponent(caja.dataset.carrera!)}`);
+    const clases = todas.filter((c) => c.clase in publicadas);
+    if (clases.length > 0) {
+      const ultima = [...clases].sort((a, b) => b.ultimo.localeCompare(a.ultimo))[0];
+      caja.innerHTML = t("inicio.seguiDonde", { href: publicadas[ultima.clase], clase: ultima.clase, n: ultima.pasos });
+    }
+  }
+  caja.hidden = !caja.innerHTML;
+</script>

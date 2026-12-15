@@ -12,6 +12,7 @@ Es una prueba de concepto: lo mínimo para estudiar una clase con progreso guard
 |---|---|---|
 | Esquemas de clase, materia, carrera, recursos y autoevaluación | `schemas/` | JSON Schema 2020-12 |
 | Validador (el build del sitio falla si el contenido no cumple) | `tools/validar.mjs` | Node + Ajv |
+| Idiomas: huellas de las traducciones y qué falta traducir | `tools/idiomas.mjs`, `tools/traducir.mjs` | Node |
 | Carrera ficticia mínima, para los tests y para probar el sitio | `tools/ejemplo/` | JSON + Markdown |
 | Sitio estático que muestra la clase paso a paso | `site/` | Astro Starlight |
 | API: login por link al mail, progreso, entregas, exportar y borrar cuenta | `api/` | Hono en TypeScript, Postgres |
@@ -54,7 +55,9 @@ Nada más: la portada, la barra lateral, el inicio de la carrera, el mapa de cor
 
 Las direcciones de antes (`/materias/…`, `/correlatividades/`) redirigen a la primera carrera que tiene esa materia.
 
-Los textos de GUFA que no son de ninguna carrera (la portada, los títulos del inicio de cada carrera, la barra lateral) están en `site/src/textos/es.json`, listos para traducir.
+Los textos de GUFA que no son de ninguna carrera (la portada, los títulos del inicio de cada carrera, la barra lateral) están en `site/src/textos/es.json` y `en.json`; sumar un idioma a la interfaz es sumar su archivo.
+
+El material de cada carrera está en castellano y en inglés en su mismo repo: cada traducción va al lado de su original (`lectura.en.md`, `clase.en.json`) y anota de qué versión del original sale. El sitio pone el inglés en `/en/` (por ejemplo `/en/ciberseguridad/`) y, si algo no está traducido, muestra el original con un aviso. El formato, cómo sumar un idioma y qué controla el validador: [docs/idiomas.md](docs/idiomas.md).
 
 Una materia del plan sin carpeta en `materias/` aparece como planificada. Una con carpeta puede no tener todavía ninguna clase: el sitio muestra su plan.
 
@@ -78,6 +81,7 @@ Node 22.23.4 o más nuevo (la API corre TypeScript directo, sin compilar).
 git clone https://github.com/msenatori/gufa_ciberseguridad ../gufa_ciberseguridad
 npm install
 npm run validar                     # valida cada carrera de carreras.json; acepta otra carpeta: npm run validar -- <carpeta>
+npm run traducir                    # qué falta traducir o quedó viejo, con la huella a anotar (docs/idiomas.md)
 DATABASE_URL=postgres://… npm run dev -w api   # API en :3000, migra al arrancar, mails al log
 npm run dev -w site                 # sitio en :4321, pasa /api a :3000
 ```

@@ -1,16 +1,22 @@
 ---
-// Portada de GUFA. Los textos están en src/textos/es.json; las carreras salen de carreras.json y de sus repos.
+// Portada de GUFA. Los textos están en src/textos/<idioma>.json; las carreras salen de carreras.json y de sus repos.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { carreras, url, md } from "../lib/contenido";
-import { esFinal } from "../lib/grafo";
-import { t, lista } from "../lib/textos";
+import { idiomas, parametroIdioma, urlEn, carreras, md } from "../../lib/contenido";
+import { esFinal } from "../../lib/grafo";
+import { traductor } from "../../lib/textos";
 
-const disponibles = carreras().map((c) => ({
+export function getStaticPaths() {
+  return idiomas().map((idioma) => ({ params: { idioma: parametroIdioma(idioma) }, props: { idioma } }));
+}
+const { idioma } = Astro.props as { idioma: string };
+const t = traductor(idioma);
+const url = urlEn(idioma);
+const disponibles = carreras(idioma).map((c) => ({
   carrera: c,
   materias: c.materias.filter((m) => !esFinal(m, c)).length,
   pasos: new Set(c.materias.map((m) => m.paso)).size,
 }));
-const parrafos = (clave: string) => lista(clave).map((p) => md(p));
+const parrafos = (clave: string) => t.lista(clave).map((p) => md(p));
 ---
 
 <StarlightPage frontmatter={{ title: t("portada.titulo"), description: t("sitio.descripcion"), tableOfContents: false }}>

@@ -1,15 +1,18 @@
 // La barra lateral: una sección por carrera y, adentro, las materias con material agrupadas por paso,
 // del primero arriba al último abajo, y dentro de cada paso por número. Así se ve por dónde arrancar.
+// Se arma una vez por idioma con la misma forma (los ids y el orden salen del original) y se juntan:
+// el rótulo del original va en label y los demás en translations, como pide Starlight, que agrega el prefijo /en a cada link.
 import { enOrden, numero, url, type Carrera, type Materia } from "./contenido.ts";
-import { t } from "./textos.ts";
+import type { T } from "./traductor.ts";
 
-type Link = { label: string; link: string };
-type Grupo = { label: string; collapsed?: boolean; items: Item[] };
+type Link = { label: string; link: string; translations?: Record<string, string> };
+type Grupo = { label: string; collapsed?: boolean; items: Item[]; translations?: Record<string, string> };
 type Item = Link | Grupo;
+export type Leidas = { carrera: Carrera; materias: Materia[] }[];
 
 const dos = (n: number) => String(n).padStart(2, "0");
 
-function grupoMateria(c: Carrera, m: Materia): Grupo {
+function grupoMateria(c: Carrera, m: Materia, t: T): Grupo {
   return {
     label: m.titulo,
     collapsed: true,
@@ -22,7 +25,7 @@ function grupoMateria(c: Carrera, m: Materia): Grupo {
 }
 
 /** Los ítems de una carrera: su presentación, el mapa y un grupo por paso con las materias que ya tienen material. */
-export function itemsCarrera(c: Carrera, conMaterial: Materia[]): Item[] {
+export function itemsCarrera(c: Carrera, conMaterial: Materia[], t: T): Item[] {
   const porId = new Map(conMaterial.map((m) => [m.id, m]));
   const orden = enOrden(c.materias).filter((m) => porId.has(m.id));
   const pasos = [...new Set(orden.map((m) => m.paso))];
@@ -32,16 +35,36 @@ export function itemsCarrera(c: Carrera, conMaterial: Materia[]): Item[] {
     { label: t("barra.correlatividades"), link: url(c, "correlatividades") },
     ...pasos.map((p) => ({
       label: t(p === primero ? "barra.primer_paso" : "barra.paso", { paso: p }),
-      items: orden.filter((m) => m.paso === p).map((m) => grupoMateria(c, porId.get(m.id)!)),
+      items: orden.filter((m) => m.paso === p).map((m) => grupoMateria(c, porId.get(m.id)!, t)),
     })),
   ];
 }
 
-export function barraLateral(carreras: { carrera: Carrera; materias: Materia[] }[]): Item[] {
+/** La barra en un idioma. */
+export function barraEn(carreras: Leidas, t: T): Item[] {
   return [
     { label: t("barra.inicio"), link: "/" },
-    ...carreras.map(({ carrera, materias }) => ({ label: carrera.titulo, items: itemsCarrera(carrera, materias) })),
+    ...carreras.map(({ carrera, materias }) => ({ label: carrera.titulo, items: itemsCarrera(carrera, materias, t) })),
     { label: t("barra.cuenta"), link: "/cuenta/" },
     { label: t("barra.acerca"), link: "/acerca/" },
   ];
+}
+
+/** Junta la barra del original con las de los otros idiomas: misma forma, rótulos en translations. */
+function juntar(original: Item[], otras: [string, Item[]][]): Item[] {
+  return original.map((item, i) => {
+    const translations = Object.fromEntries(otras.map(([idioma, items]) => [idioma, items[i].label]).filter(([, l]) => l !== item.label));
+    const conRotulos = Object.keys(translations).length ? { ...item, translations } : item;
+    if (!("items" in item)) return conRotulos;
+    return { ...conRotulos, items: juntar(item.items, otras.map(([idioma, items]) => [idioma, (items[i] as Grupo).items])) };
+  });
+}
+
+/** La barra del sitio: idiomas[0] es el original; leer(idioma) da las carreras con sus textos en ese idioma. */
+export function barraLateral(idiomas: string[], leer: (idioma: string) => Leidas, tDe: (idioma: string) => T): Item[] {
+  const [original, ...otros] = idiomas;
+  return juntar(
+    barraEn(leer(original), tDe(original)),
+    otros.map((i) => [i, barraEn(leer(i), tDe(i))]),
+  );
 }

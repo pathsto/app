@@ -1,0 +1,87 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import ClaseDelPlan from "../../../../../components/ClaseDelPlan.astro";
+import AvisoIdioma from "../../../../../components/AvisoIdioma.astro";
+import { idiomas, parametroIdioma, urlEn, todasLasMaterias, desafio as leerDesafio, unidades, estadoMateria, idiomasDeClase, type Materia, type ClaseEnMateria } from "../../../../../lib/contenido";
+import { traductor } from "../../../../../lib/textos";
+
+export function getStaticPaths() {
+  return idiomas().flatMap((idioma) =>
+    todasLasMaterias(idioma).map((m) => ({ params: { idioma: parametroIdioma(idioma), carrera: m.carrera, materia: m.id }, props: { materia: m, idioma } })),
+  );
+}
+const { materia, idioma } = Astro.props as { materia: Materia; idioma: string };
+const t = traductor(idioma);
+// Del desafío escrito se leen estado y minutos; uno planificado solo tiene lo que dice materia.json.
+const tramos = unidades(materia.clases, materia.desafios).map((t) => ({
+  ...t,
+  escrito: t.tipo === "unidad" && t.desafio.carpeta ? leerDesafio(materia, t.desafio, idioma) : null,
+}));
+const hayUnidades = tramos.some((t) => t.tipo === "unidad");
+const tiempo = (minutos: number) => (minutos >= 60 ? t("tiempo.horas", { n: Math.round(minutos / 60) }) : t("tiempo.minutos", { n: minutos }));
+const rango = (clases: ClaseEnMateria[]) => {
+  const ns = clases.map((c) => c.numero);
+  if (ns.length === 1) return t("rango.una", { n: ns[0] });
+  const seguidas = ns.every((n, i) => i === 0 || n === ns[i - 1] + 1);
+  return seguidas ? t("rango.seguidas", { a: ns[0], b: ns.at(-1)! }) : t("rango.lista", { lista: ns.join(", ") });
+};
+const enIdiomas = (c: ClaseEnMateria) => (c.carpeta ? idiomasDeClase(materia, c) : []);
+---
+
+<StarlightPage frontmatter={{ title: materia.titulo, tableOfContents: false }}>
+  <AvisoIdioma estado={estadoMateria(materia, idioma)} idioma={idioma} />
+  <p class="gufa-lead">{materia.objetivo}</p>
+  {materia.horas && <p>{t("materia.horas", { n: materia.horas, v: materia.version })}</p>}
+
+  <h2>{t(hayUnidades ? "materia.unidades" : "materia.clases")}</h2>
+  {!materia.clases.some((c) => c.carpeta) && <p>{t("materia.sinClases")}</p>}
+  {hayUnidades && <p>{t("materia.unidadesIntro")}</p>}
+  {
+    tramos.map((tr) =>
+      tr.tipo === "unidad" ? (
+        <section class="gufa-unidad" aria-labelledby={`unidad-${tr.desafio.numero}`}>
+          <h3 class="gufa-unidad-titulo" id={`unidad-${tr.desafio.numero}`}>
+            {t("materia.unidad", { n: tr.desafio.numero })} <span class="gufa-nota">· {rango(tr.clases)}</span>
+          </h3>
+          <ol class="gufa-clases">
+            {tr.clases.map((c) => <ClaseDelPlan materia={materia} clase={c} idioma={idioma} idiomas={enIdiomas(c)} />)}
+          </ol>
+          <div class={`gufa-unidad-desafio ${tr.escrito ? "disponible" : "planificada"}`}>
+            <span class="gufa-unidad-rotulo">{t("materia.desafio", { n: tr.desafio.numero })}</span>
+            {tr.escrito ? (
+              <a href={urlEn(idioma)(materia.carrera, "materias", materia.id, "desafios", String(tr.desafio.numero).padStart(2, "0"))}>{tr.desafio.titulo}</a>
+            ) : (
+              <span>{tr.desafio.titulo}</span>
+            )}
+            {!tr.escrito && <span class="gufa-etiqueta">{t("etiqueta.porEscribir")}</span>}
+            {tr.escrito && tr.escrito.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${tr.escrito.estado ?? "borrador"}`)}</span>}
+            {tr.escrito && <span class="gufa-nota"> · {tiempo(tr.escrito.minutos)}</span>}
+          </div>
+        </section>
+      ) : (
+        <ol class="gufa-clases">
+          {tr.clases.map((c) => <ClaseDelPlan materia={materia} clase={c} idioma={idioma} idiomas={enIdiomas(c)} />)}
+        </ol>
+      ),
+    )
+  }
+
+  {materia.contenidos && (
+    <>
+      <h2>{t("materia.contenidos")}</h2>
+      <ul>{materia.contenidos.map((x) => <li>{x}</li>)}</ul>
+    </>
+  )}
+  {materia.proyecto && (
+    <>
+      <h2>{t("materia.proyecto")}</h2>
+      <p>{materia.proyecto}</p>
+    </>
+  )}
+  {materia.evaluacion_sin_ia && (
+    <>
+      <h2>{t("materia.evaluacion")}</h2>
+      <p>{materia.evaluacion_sin_ia}</p>
+    </>
+  )}
+</StarlightPage>

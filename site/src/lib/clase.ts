@@ -200,7 +200,10 @@ export async function iniciarClase(raiz: HTMLElement) {
   // --- Aviso de que las lecturas se pueden escuchar, para que no haga falta encontrar el botón dentro de cada una.
   // Solo si el navegador tiene voz en el idioma de esa lectura. Si la próxima lectura es el paso actual, la abre y empieza a leer;
   // si todavía está bloqueada, dice en qué paso está.
-  const proximaLectura = () => pasos.find((li) => li.dataset.tipo === "lectura" && !estado.completos.includes(li.dataset.paso!));
+  // Declarada como function para que exista desde el primer dibujar(), que corre antes de llegar a esta línea.
+  function proximaLectura() {
+    return pasos.find((li) => li.dataset.tipo === "lectura" && !estado.completos.includes(li.dataset.paso!));
+  }
   function pintarEscuchar() {
     const aviso = $("#escuchar");
     const proxima = proximaLectura();

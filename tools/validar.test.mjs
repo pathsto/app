@@ -150,6 +150,64 @@ for (const [nombre, romper, esperado] of casos) {
   });
 }
 
+// Una clase puede tener varias autoevaluaciones (repaso, chequeos, final). El progreso guarda las
+// respuestas por clase e id de pregunta, así que los ids no se pueden repetir entre archivos de la misma clase.
+const segundaAutoevaluacion = (dir, preguntas) => {
+  writeFileSync(join(dir, clase1, "chequeo.json"), JSON.stringify({ preguntas }));
+  enClase((c) => {
+    c.pasos.splice(c.pasos.findIndex((p) => p.tipo === "practica"), 0, { id: "chequeo", tipo: "autoevaluacion", titulo: "Chequeo", archivo: "chequeo.json", sin_ia: true });
+  })(dir);
+};
+const preguntasDelEjemplo = () => JSON.parse(readFileSync(join(contenido, clase1, "autoevaluacion.json"), "utf8")).preguntas;
+const conPrefijo = (prefijo) => preguntasDelEjemplo().map((q) => ({ ...q, id: `${prefijo}-${q.id}` }));
+
+test("una clase con dos autoevaluaciones de ids distintos es válida", () => {
+  const dir = copia();
+  try {
+    segundaAutoevaluacion(dir, conPrefijo("c1"));
+    assert.deepEqual(validarContenido(dir).errores, []);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("rechaza un id de pregunta repetido entre dos autoevaluaciones de la misma clase", () => {
+  const dir = copia();
+  try {
+    const preguntas = conPrefijo("c1");
+    preguntas[2].id = "abierta";
+    segundaAutoevaluacion(dir, preguntas);
+    const { errores } = validarContenido(dir);
+    assert.equal(errores.length, 1, errores.join("\n"));
+    assert.match(errores[0], /autoevaluacion\.json: la pregunta abierta ya está en chequeo\.json, otra autoevaluación de la misma clase\. El progreso guarda las respuestas por clase e id de pregunta/);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("rechaza dos pasos autoevaluacion que usan el mismo archivo", () => {
+  const dir = copia();
+  try {
+    enClase((c) => { c.pasos.splice(1, 0, { ...paso(c, "autoevaluacion"), id: "repaso" }); })(dir);
+    assert.match(validarContenido(dir).errores.join("\n"), /los pasos repaso y autoevaluacion usan la misma autoevaluación autoevaluacion\.json/);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("el mismo id de pregunta en clases distintas es válido", () => {
+  const dir = copia();
+  try {
+    const clase2 = "materias/contar/clases/02-contar-otra-vez";
+    cpSync(join(dir, clase1), join(dir, clase2), { recursive: true });
+    editar(dir, `${clase2}/clase.json`, (c) => ({ ...c, id: "contar/02" }));
+    enMateria((m) => { m.clases[1] = { ...m.clases[0], numero: 2, carpeta: "02-contar-otra-vez" }; })(dir);
+    assert.deepEqual(validarContenido(dir).errores, []);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
 test("una práctica sin lab ni solución es válida", () => {
   const dir = copia();
   enClase((c) => { const p = paso(c, "practica"); delete p.lab; delete p.verifica; delete p.solucion; delete p.entrega; })(dir);

@@ -467,5 +467,69 @@
       "limite-ip": "Too many requests from your connection. Try again later.",
       "limite-mail": "Several links were already requested for this email. Use the latest one you got or try again later."
     }
+  },
+  "evaluarte": {
+    "titulo": "Evaluate yourself",
+    "intro": "Ways to check what you learned in this course, with the same criteria. They are for practice and to check yourself: they don't count towards passing it.",
+    "examinador": {
+      "titulo": "An oral exam with your assistant",
+      "instrucciones": "Copy this text and paste it as the first message in a new chat with your assistant. Any assistant works, free ones too. It gives you the oral exam one question at a time and ends with feedback for each criterion. Answer without notes.",
+      "rotulo": "Text to paste into the chat",
+      "copiar": "Copy the text",
+      "copiado": "Copied. Paste it into a new chat with your assistant.",
+      "noCopiado": "Couldn't copy it: select the text in the box and copy it by hand."
+    },
+    "lista": {
+      "titulo": "Checklist",
+      "intro": "Only tick what you can point to in what you wrote or recorded. The boxes are saved in this browser; they aren't sent anywhere.",
+      "marcadas": {
+        "one": "{n} of {total} box ticked.",
+        "other": "{n} of {total} boxes ticked."
+      },
+      "vaciar": "Clear the boxes"
+    },
+    "vf": {
+      "titulo": "True or false",
+      "intro": "{n} random statements in each attempt: +1 if you're right, −1 if you're wrong and 0 if you choose “I don't know”. You pass with {aprueba}. It is marked in your browser and then you see the explanation for each one.",
+      "ir": "Take the true or false quiz"
+    }
+  },
+  "vf": {
+    "titulo": "True or false: {materia}",
+    "volver": "Back to {materia}",
+    "reglas": {
+      "sorteo": "Each attempt draws {n} statements from the bank, {por} from each criterion.",
+      "puntaje": "You get +1 for a right answer, −1 for a wrong one and 0 for “I don't know”. Guessing doesn't pay: on average it adds up to 0, and “I don't know” costs nothing.",
+      "aprueba": "You pass with {aprueba} out of {n}.",
+      "despues": "When you finish, you see the answer and the explanation for each statement.",
+      "validarte": "It is for checking yourself: it doesn't count towards passing the course. Everything happens in this browser, with no AI. If you signed in with your email, the result is saved to your account."
+    },
+    "sinJs": "This page needs JavaScript to draw and mark the statements.",
+    "corregir": "Mark my answers",
+    "faltan": {
+      "one": "{n} statement is still unanswered. If you don't know, choose “I don't know”.",
+      "other": "{n} statements are still unanswered. If you don't know, choose “I don't know”."
+    },
+    "aprobado": "{puntaje} out of {total}: passed.",
+    "todaviaNo": "{puntaje} out of {total}: not yet. You need {aprueba} to pass.",
+    "detalle": "{aciertos} right, {errores} wrong and {noSe} “I don't know”.",
+    "porCriterio": "By criterion",
+    "criterio": "Criterion",
+    "puntos": "Score",
+    "deCriterio": "{p} out of {n}",
+    "repasar": "to review",
+    "repasarNota": "A criterion is marked for review if it adds up to less than {min}.",
+    "bien": "Right.",
+    "mal": "No: it was “{correcta}”.",
+    "noSe": "You chose “I don't know”: it was “{correcta}”.",
+    "otro": "Another attempt",
+    "guardadoCuenta": "Saved to your account and in this browser.",
+    "guardadoLocal": "Saved only in this browser. <a href=\"{href}\">Sign in with your email</a> to save it to your account too.",
+    "noGuardado": "Couldn't save it to your account ({msg}). It is saved in this browser.",
+    "ultimo": {
+      "aprobado": "Your last attempt, on {fecha}: {puntaje} out of {total}, passed.",
+      "todaviaNo": "Your last attempt, on {fecha}: {puntaje} out of {total}, not yet."
+    },
+    "numero": "Statement {i} of {n}"
   }
 }

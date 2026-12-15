@@ -10,6 +10,9 @@ export const COOKIE = "gufa_sesion";
 
 const RE_MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RE_CLASE = /^[a-z0-9-]+\/[0-9]{2}$/;
+// Una autoevaluación puede ser de una clase o de la evaluación de la materia (<materia>/evaluacion: el verdadero o falso
+// para validarse uno mismo). La de la materia no es una clase: no tiene pasos ni entregas y no cuenta para aprobar.
+const RE_CLASE_AUTOEVALUACION = /^[a-z0-9-]+\/(?:[0-9]{2}|evaluacion)$/;
 // El id de la carrera, el de su carrera.json: el progreso de dos carreras no se mezcla aunque repitan un id de materia.
 const RE_CARRERA = /^[a-z0-9-]{1,64}$/;
 const RE_ID = /^[a-z0-9-]{1,64}$/;
@@ -233,7 +236,7 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
       return c.json({ clases: filas });
     }
     if (!carrera) return c.json({ error: "falta la carrera" }, 400);
-    if (!RE_CLASE.test(clase)) return c.json({ error: "clase inválida" }, 400);
+    if (!RE_CLASE_AUTOEVALUACION.test(clase)) return c.json({ error: "clase inválida" }, 400);
     const [pasos, entregas, autoevaluaciones] = await Promise.all([
       db.query(`select paso, version, completado from pasos where alumno_id = $1 and carrera = $2 and clase = $3`, [a.id, carrera, clase]),
       db.query(
@@ -252,7 +255,7 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
   const leerRef = (b: Record<string, unknown> | null, campo: "paso" | "pregunta") => {
     const carrera = b?.carrera, clase = b?.clase, id = b?.[campo], version = b?.version;
     if (typeof carrera !== "string" || !RE_CARRERA.test(carrera)) return null;
-    if (typeof clase !== "string" || !RE_CLASE.test(clase)) return null;
+    if (typeof clase !== "string" || !(campo === "pregunta" ? RE_CLASE_AUTOEVALUACION : RE_CLASE).test(clase)) return null;
     if (typeof id !== "string" || !RE_ID.test(id)) return null;
     if (typeof version !== "string" || !RE_VERSION.test(version)) return null;
     return { carrera, clase, id, version };

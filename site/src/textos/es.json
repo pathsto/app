@@ -467,5 +467,69 @@
       "limite-ip": "Hubo demasiados pedidos desde tu conexión. Probá más tarde.",
       "limite-mail": "Ya se pidieron varios links para este mail. Usá el último que te llegó o probá más tarde."
     }
+  },
+  "evaluarte": {
+    "titulo": "Evaluarte",
+    "intro": "Formas de comprobar lo que aprendiste en la materia, con los mismos criterios. Son para practicar y validarte: no cuentan para aprobarla.",
+    "examinador": {
+      "titulo": "Un oral con tu asistente",
+      "instrucciones": "Copiá este texto y pegalo como primer mensaje en un chat nuevo de tu asistente. Sirve cualquiera, también uno gratis. Te toma el oral de a una pregunta y al final te da una devolución por criterio. Respondé sin apuntes.",
+      "rotulo": "Texto para pegar en el chat",
+      "copiar": "Copiar el texto",
+      "copiado": "Copiado. Pegalo en un chat nuevo de tu asistente.",
+      "noCopiado": "No se pudo copiar: seleccioná el texto del cuadro y copialo a mano."
+    },
+    "lista": {
+      "titulo": "Lista para cotejar",
+      "intro": "Marcá solo lo que podés señalar en lo que escribiste o grabaste. Las casillas quedan guardadas en este navegador; no se mandan a ningún lado.",
+      "marcadas": {
+        "one": "{n} de {total} casilla marcada.",
+        "other": "{n} de {total} casillas marcadas."
+      },
+      "vaciar": "Vaciar las casillas"
+    },
+    "vf": {
+      "titulo": "Verdadero o falso",
+      "intro": "{n} afirmaciones al azar en cada intento: +1 si acertás, −1 si te equivocás y 0 si elegís «No sé». Aprobás con {aprueba}. Se corrige en tu navegador y después ves la explicación de cada una.",
+      "ir": "Hacer el verdadero o falso"
+    }
+  },
+  "vf": {
+    "titulo": "Verdadero o falso: {materia}",
+    "volver": "Volver a {materia}",
+    "reglas": {
+      "sorteo": "Cada intento sortea {n} afirmaciones del banco, {por} de cada criterio.",
+      "puntaje": "Sumás +1 por acierto, −1 por error y 0 por «No sé». Adivinar no conviene: en promedio suma 0, y «No sé» no resta.",
+      "aprueba": "Aprobás con {aprueba} de {n}.",
+      "despues": "Cuando terminás, ves la respuesta y la explicación de cada afirmación.",
+      "validarte": "Es para validarte: no cuenta para aprobar la materia. Todo pasa en este navegador, sin IA. Si entraste con tu mail, el resultado se guarda en tu cuenta."
+    },
+    "sinJs": "Esta página necesita JavaScript para sortear y corregir las afirmaciones.",
+    "corregir": "Corregir",
+    "faltan": {
+      "one": "Falta responder {n} afirmación. Si no sabés, elegí «No sé».",
+      "other": "Faltan responder {n} afirmaciones. Si no sabés, elegí «No sé»."
+    },
+    "aprobado": "{puntaje} de {total}: aprobado.",
+    "todaviaNo": "{puntaje} de {total}: todavía no. Para aprobar hacen falta {aprueba}.",
+    "detalle": "{aciertos} bien, {errores} mal y {noSe} «No sé».",
+    "porCriterio": "Por criterio",
+    "criterio": "Criterio",
+    "puntos": "Puntaje",
+    "deCriterio": "{p} de {n}",
+    "repasar": "para repasar",
+    "repasarNota": "Un criterio queda para repasar si suma menos de {min}.",
+    "bien": "Bien.",
+    "mal": "No: era «{correcta}».",
+    "noSe": "Elegiste «No sé»: era «{correcta}».",
+    "otro": "Otro intento",
+    "guardadoCuenta": "Guardado en tu cuenta y en este navegador.",
+    "guardadoLocal": "Guardado solo en este navegador. <a href=\"{href}\">Entrá con tu mail</a> para que se guarde también en tu cuenta.",
+    "noGuardado": "No se pudo guardar en tu cuenta ({msg}). Quedó guardado en este navegador.",
+    "ultimo": {
+      "aprobado": "Tu último intento, el {fecha}: {puntaje} de {total}, aprobado.",
+      "todaviaNo": "Tu último intento, el {fecha}: {puntaje} de {total}, todavía no."
+    },
+    "numero": "Afirmación {i} de {n}"
   }
 }

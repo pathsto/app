@@ -1,0 +1,192 @@
+// La página del verdadero o falso de una materia, en el navegador. Todo el banco viene en la página; cada intento sortea
+// porCriterio afirmaciones de cada criterio, las corrige acá mismo (+1, −1 y 0 por «No sé») y muestra la explicación
+// de cada una. Sin IA ni servicios externos.
+// El resultado se guarda en este navegador y, si quien estudia entró con su mail, en su cuenta, como una autoevaluación
+// de la clase <materia>/evaluacion (pregunta «verdadero-falso»). No cuenta para aprobar la materia.
+// Las respuestas viajan en la página: alcanza para validarse uno mismo. Si algún día cuenta para aprobar, la corrección
+// tiene que ir al servidor.
+import { api, ErrorApi, yo } from "./api";
+import { tPagina, prefijoPagina } from "./textos";
+import { claveEvaluacion, intentosLocales, textoIntento, type Intento } from "./evaluarte-cliente";
+import { NO_SE, criterioDe, puntuar, sortear } from "../../../tools/verdadero-falso.mjs";
+
+/** Cuántos intentos guarda este navegador. */
+const INTENTOS = 20;
+/** Un criterio queda para repasar si suma menos que esto. */
+const MINIMO_CRITERIO = 2;
+/** La «pregunta» con que se guarda el resultado en la API. */
+const PREGUNTA = "verdadero-falso";
+
+export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
+  const t = tPagina();
+  const idioma = document.documentElement.lang || "es";
+  const { ambito, materia, version } = raiz.dataset as Record<string, string>;
+  const porCriterio = Number(raiz.dataset.porCriterio);
+  const aprueba = Number(raiz.dataset.aprueba);
+  const criterios: { prefijo: string; nombre: string }[] = JSON.parse(raiz.dataset.criterios ?? "[]");
+  const clase = `${materia}/evaluacion`;
+  const $ = <T extends HTMLElement = HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
+
+  const form = $<HTMLFormElement>("#vf-form");
+  const ol = $<HTMLOListElement>("#vf-afirmaciones");
+  const items = [...ol.querySelectorAll<HTMLLIElement>(".gufa-vf-afirmacion")];
+  const porId = new Map(items.map((li) => [li.dataset.id!, li]));
+  const banco = items.map((li) => ({ id: li.dataset.id!, correcta: Number(li.dataset.correcta) }));
+  const faltan = $("#vf-faltan");
+  const resultado = $("#vf-resultado");
+  const guardado = $("#vf-guardado");
+  const corregir = $<HTMLButtonElement>("#vf-corregir");
+  const ultimo = $("#vf-ultimo");
+  const otroAbajo = $<HTMLButtonElement>("#vf-otro-abajo");
+  let elegidas: string[] = [];
+
+  const mostrarUltimo = (i: Intento | undefined) => {
+    ultimo.hidden = !i;
+    if (i) ultimo.textContent = textoIntento(i, idioma, t);
+  };
+  mostrarUltimo(intentosLocales(ambito, materia).at(-1));
+
+  const opcion = (li: HTMLLIElement, k: number) => li.querySelectorAll<HTMLLabelElement>(".gufa-opciones label")[k];
+  const textoOpcion = (li: HTMLLIElement, k: number) => opcion(li, k)?.textContent?.trim() ?? "";
+  const elegida = (li: HTMLLIElement) => li.querySelector<HTMLInputElement>("input[type=radio]:checked");
+
+  function nuevoIntento() {
+    elegidas = sortear(banco, porCriterio);
+    for (const li of items) {
+      li.hidden = true;
+      li.classList.remove("corregida");
+      li.querySelector("fieldset")!.removeAttribute("aria-invalid");
+      for (const input of li.querySelectorAll<HTMLInputElement>("input[type=radio]")) {
+        input.checked = false;
+        input.disabled = false;
+      }
+      for (const l of li.querySelectorAll("label")) l.classList.remove("correcta", "elegida");
+      li.querySelector<HTMLElement>(".gufa-devolucion")!.hidden = true;
+    }
+    elegidas.forEach((id, i) => {
+      const li = porId.get(id)!;
+      li.querySelector<HTMLElement>(".gufa-vf-numero")!.textContent = t("vf.numero", { i: i + 1, n: elegidas.length });
+      ol.append(li);
+      li.hidden = false;
+    });
+    faltan.hidden = true;
+    resultado.hidden = true;
+    corregir.hidden = false;
+    otroAbajo.hidden = true;
+  }
+
+  async function guardar(intento: Intento, respuestas: Record<string, number>, porCrit: Record<string, number>) {
+    // Primero en este navegador, que no falla por red.
+    try {
+      const intentos = [...intentosLocales(ambito, materia), intento].slice(-INTENTOS);
+      localStorage.setItem(claveEvaluacion(ambito, materia), JSON.stringify({ intentos }));
+    } catch {
+      // Sin localStorage queda solo en la cuenta, si hay sesión.
+    }
+    mostrarUltimo(intento);
+    const alumno = await yo();
+    if (!alumno) {
+      guardado.innerHTML = t("vf.guardadoLocal", { href: `${prefijoPagina()}/entrar/?volver=${encodeURIComponent(location.pathname)}` });
+      return;
+    }
+    const respuesta = JSON.stringify({ ...intento, criterios: porCrit, respuestas });
+    try {
+      await api("/autoevaluaciones", { body: { carrera: ambito, clase, pregunta: PREGUNTA, version, respuesta, correcta: intento.aprobado } });
+      guardado.textContent = t("vf.guardadoCuenta");
+    } catch (e) {
+      guardado.textContent = t("vf.noGuardado", { msg: e instanceof ErrorApi || e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const sinResponder = elegidas.map((id) => porId.get(id)!).filter((li) => !elegida(li));
+    for (const li of elegidas.map((id) => porId.get(id)!)) {
+      const fs = li.querySelector("fieldset")!;
+      if (sinResponder.includes(li)) fs.setAttribute("aria-invalid", "true");
+      else fs.removeAttribute("aria-invalid");
+    }
+    if (sinResponder.length) {
+      faltan.textContent = t("vf.faltan", { n: sinResponder.length });
+      faltan.hidden = false;
+      sinResponder[0].querySelector<HTMLInputElement>("input[type=radio]")!.focus();
+      return;
+    }
+    faltan.hidden = true;
+    const respuestas: Record<string, number> = Object.fromEntries(elegidas.map((id) => [id, Number(elegida(porId.get(id)!)!.value)]));
+    const r = puntuar(
+      elegidas.map((id) => banco.find((q) => q.id === id)!),
+      respuestas,
+    );
+
+    // La devolución de cada afirmación: si estuvo bien, cuál era y por qué.
+    for (const id of elegidas) {
+      const li = porId.get(id)!;
+      const correcta = Number(li.dataset.correcta);
+      const k = respuestas[id];
+      li.classList.add("corregida");
+      for (const input of li.querySelectorAll<HTMLInputElement>("input[type=radio]")) input.disabled = true;
+      opcion(li, correcta).classList.add("correcta");
+      opcion(li, k).classList.add("elegida");
+      const p = li.querySelector<HTMLElement>(".gufa-resultado")!;
+      const vars = { correcta: textoOpcion(li, correcta) };
+      p.textContent = k === NO_SE ? t("vf.noSe", vars) : k === correcta ? t("vf.bien") : t("vf.mal", vars);
+      p.className = `gufa-resultado ${k === NO_SE ? "" : k === correcta ? "ok" : "mal"}`;
+      li.querySelector<HTMLElement>(".gufa-devolucion")!.hidden = false;
+    }
+
+    // El resumen, arriba: puntaje, si aprobó y el puntaje por criterio.
+    const total = elegidas.length;
+    const aprobado = r.puntaje >= aprueba;
+    $("#vf-puntaje").textContent = t(aprobado ? "vf.aprobado" : "vf.todaviaNo", { puntaje: r.puntaje, total, aprueba });
+    $("#vf-puntaje").className = `gufa-vf-puntaje ${aprobado ? "ok" : "mal"}`;
+    $("#vf-detalle").textContent = t("vf.detalle", { aciertos: r.aciertos, errores: r.errores, noSe: r.noSe });
+    const cuerpo = $("#vf-criterios");
+    cuerpo.replaceChildren(
+      ...criterios.map(({ prefijo, nombre }) => {
+        const tr = document.createElement("tr");
+        const puntos = r.porCriterio[prefijo] ?? 0;
+        const n = elegidas.filter((id) => criterioDe(id) === prefijo).length;
+        const th = document.createElement("th");
+        th.scope = "row";
+        th.textContent = nombre;
+        const td = document.createElement("td");
+        td.textContent = t("vf.deCriterio", { p: puntos, n });
+        if (puntos < MINIMO_CRITERIO) {
+          tr.classList.add("repasar");
+          const marca = document.createElement("span");
+          marca.className = "gufa-etiqueta";
+          marca.textContent = t("vf.repasar");
+          td.append(" ", marca);
+        }
+        tr.append(th, td);
+        return tr;
+      }),
+    );
+    corregir.hidden = true;
+    otroAbajo.hidden = false;
+    guardado.textContent = "";
+    resultado.hidden = false;
+    resultado.focus();
+    resultado.scrollIntoView({ block: "start" });
+
+    await guardar({ fecha: new Date().toISOString(), puntaje: r.puntaje, total, aprueba, aprobado }, respuestas, r.porCriterio);
+  });
+
+  for (const b of raiz.querySelectorAll<HTMLButtonElement>("[data-accion=otro]")) {
+    b.addEventListener("click", () => {
+      nuevoIntento();
+      raiz.scrollIntoView({ block: "start" });
+      porId.get(elegidas[0])?.querySelector<HTMLInputElement>("input[type=radio]")?.focus({ preventScroll: true });
+    });
+  }
+
+  // Cada respuesta saca la marca de «falta responder» de su afirmación.
+  ol.addEventListener("change", (ev) => {
+    const li = (ev.target as HTMLElement).closest<HTMLLIElement>(".gufa-vf-afirmacion");
+    li?.querySelector("fieldset")!.removeAttribute("aria-invalid");
+  });
+
+  nuevoIntento();
+  raiz.classList.add("listo");
+}

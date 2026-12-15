@@ -1,6 +1,6 @@
 // La página del verdadero o falso de una materia, en el navegador. Todo el banco viene en la página; cada intento sortea
 // porCriterio afirmaciones de cada criterio, las corrige acá mismo (+1, −1 y 0 por «No sé») y muestra la explicación
-// de cada una y, por criterio, si quedó flojo y qué clases repasar. Aprueba con el requisito de tools/verdadero-falso.mjs:
+// de las erradas y las «No sé» (las acertadas, solo marcadas) y, por criterio, si quedó flojo y qué clases repasar. Aprueba con el requisito de tools/verdadero-falso.mjs:
 // el total y el mínimo en cada criterio. Sin servicios externos.
 // El resultado se guarda en este navegador y, si quien estudia entró con su mail, en su cuenta, como una autoevaluación
 // de la clase <materia>/evaluacion (pregunta «verdadero-falso», el último intento; y «verdadero-falso-aprobado», el último
@@ -178,7 +178,8 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
       respuestas,
     );
 
-    // La devolución de cada afirmación: si estuvo bien, cuál era y por qué.
+    // La devolución de cada afirmación: si estuvo bien y, si la erró o eligió «No sé», cuál era y por qué. Las acertadas
+    // quedan marcadas sin explicación, así otro intento no muestra resuelto todo el banco.
     for (const id of elegidas) {
       const li = porId.get(id)!;
       const correcta = Number(li.dataset.correcta);
@@ -191,6 +192,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
       const vars = { correcta: textoOpcion(li, correcta) };
       p.textContent = k === NO_SE ? t("vf.noSe", vars) : k === correcta ? t("vf.bien") : t("vf.mal", vars);
       p.className = `gufa-resultado ${k === NO_SE ? "" : k === correcta ? "ok" : "mal"}`;
+      li.querySelector<HTMLElement>(".gufa-explicacion")!.hidden = k === correcta;
       li.querySelector<HTMLElement>(".gufa-devolucion")!.hidden = false;
     }
 

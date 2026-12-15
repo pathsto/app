@@ -100,6 +100,8 @@ export interface EvaluacionDeMateria {
   esenciales?: number[];
   casos?: { archivo: string; pares: { caso: string; variante: string }[] };
   verdadero_falso?: { archivo: string; por_criterio?: number; aprueba?: number; minimo_por_criterio?: number; criterios?: { prefijo: string; nombre: string; clases?: number[] }[] };
+  /** El tramo: los números de las clases que cubre la evaluación. Si falta, la materia entera. */
+  clases?: number[];
 }
 export interface DesafioEnMateria {
   numero: number;
@@ -569,7 +571,19 @@ export function reglaEvaluacion(m: Materia): ReglaEvaluacion | undefined {
     criterios: criterios.map(({ logrado, destacado }) => ({ logrado, destacado })),
     esenciales,
     desafios: numerosDeDesafios(m),
+    ...(tramoDe(m) ? { clases: tramoDe(m) } : {}),
   };
+}
+
+/**
+ * Las clases que cubre la evaluación (evaluacion.clases), en orden. undefined si cubre la materia entera: sin clases o con
+ * todas las del plan.
+ */
+export function tramoDe(m: Materia): number[] | undefined {
+  const clases = m.evaluacion?.clases;
+  if (!clases?.length) return undefined;
+  const tramo = [...new Set(clases)].sort((a, b) => a - b);
+  return m.clases.every((x) => tramo.includes(x.numero)) ? undefined : tramo;
 }
 
 export interface VerdaderoFalso {
@@ -714,7 +728,7 @@ export function planConAvance(c: Carrera, idioma = original()): import("./avance
       href: urlEn(idioma)(c, ...(e ? ["materias", m.id] : ["correlatividades"])) + (e ? "" : `#materia-${m.id}`),
       ambito: e?.ambito,
       clasesEnPrograma: e?.clases.length ?? 0,
-      clases: e ? e.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, pasos: clase(e, x, idioma).pasos.length })) : [],
+      clases: e ? e.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, numero: x.numero, pasos: clase(e, x, idioma).pasos.length })) : [],
       ...(e && reglaEvaluacion(e) ? { evaluacion: reglaEvaluacion(e) } : {}),
       ...(e && numerosDeDesafios(e).length ? { desafios: numerosDeDesafios(e) } : {}),
     };

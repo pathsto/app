@@ -288,10 +288,15 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
     if (ev.casos && textos.casos !== undefined && (lista !== null || !ev.lista)) {
       for (const e of erroresDeCasos(ev, textos.casos, lista)) errores.push(`${join(dir, ev.casos.archivo)}: ${e}`);
     }
+    // El tramo que cubre la evaluación: clases del plan de la materia. Si las nombra todas, es la materia entera.
+    const numerosDelPlan = new Set(materia.clases.map((c) => c.numero));
+    if (ev.clases) {
+      for (const n of ev.clases) if (!numerosDelPlan.has(n)) errores.push(`${rutaMateria}: la evaluación cubre la clase ${n}, que no está en el plan de la materia`);
+      if ([...numerosDelPlan].every((n) => ev.clases.includes(n))) avisos.push(`${rutaMateria}: la evaluación nombra en clases todas las del plan; sin clases cubre la materia entera`);
+    }
     const vf = ev.verdadero_falso;
     if (!vf) return;
     // Las clases que repasar de cada criterio tienen que ser del plan de la materia.
-    const numerosDelPlan = new Set(materia.clases.map((c) => c.numero));
     for (const c of vf.criterios ?? []) {
       for (const n of c.clases ?? []) if (!numerosDelPlan.has(n)) errores.push(`${rutaMateria}: el criterio ${c.prefijo} del verdadero o falso manda a repasar la clase ${n}, que no está en el plan de la materia`);
     }

@@ -7,6 +7,8 @@
 //
 // Una materia con evaluación (verdadero o falso o casos en materia.json) no se aprueba terminando las clases: cuenta como
 // «aprobada para vos» con la regla de aprobacion.ts. Las demás siguen con la de terminar todas las clases.
+// Si la evaluación cubre solo un tramo de clases (evaluacion.clases), la regla aprueba ese tramo; la materia cuenta como
+// aprobada cuando además terminó las demás clases del programa (publicadas y con todos sus pasos).
 import { desafiosPasados, empezoEvaluacion, faltaParaAprobar, sinDatos, usaEvaluacion, type DatosEvaluacion, type Falta, type ReglaEvaluacion } from "./aprobacion.ts";
 
 export interface MateriaDelPlan {
@@ -21,8 +23,8 @@ export interface MateriaDelPlan {
   ambito?: string;
   /** Cuántas clases tiene su programa, publicadas o no. */
   clasesEnPrograma: number;
-  /** Las clases publicadas y cuántos pasos tiene cada una. */
-  clases: { id: string; pasos: number }[];
+  /** Las clases publicadas, con su número en el plan y cuántos pasos tiene cada una. */
+  clases: { id: string; numero: number; pasos: number }[];
   /** Si tiene evaluación: lo que pide para darla por aprobada para vos (ver aprobacion.ts). */
   evaluacion?: ReglaEvaluacion;
   /** Los números de sus desafíos escritos, si tiene: Mi avance muestra cuántos tienen las pruebas pasadas. */
@@ -49,6 +51,11 @@ export interface AvanceMateria {
   faltaEvaluacion?: Falta[];
   /** Si tiene desafíos escritos: de cuántos marcó que pasó las pruebas. */
   desafios?: { pasados: number; total: number };
+  /**
+   * Si la evaluación cubre solo un tramo de clases: cuáles, si cumplió la regla (aprobado) y si terminó las demás clases
+   * del programa. La materia está aprobada con las dos cosas.
+   */
+  tramo?: { clases: number[]; aprobado: boolean; restoTerminado: boolean };
 }
 
 /** Pasos completos de una clase según dónde esté guardado el avance (la cuenta o el navegador). */
@@ -62,7 +69,8 @@ export type Evaluaciones = (ambito: string, materia: string) => DatosEvaluacion 
 
 /**
  * Aprobada: terminó todas las clases del programa (todas publicadas y con todos sus pasos). No hay notas: aprobar es terminar.
- * En una materia con evaluación, en cambio, aprobada es cumplir la regla de aprobacion.ts («aprobada para vos»).
+ * En una materia con evaluación, en cambio, aprobada es cumplir la regla de aprobacion.ts («aprobada para vos»). Si la
+ * evaluación cubre un tramo, la regla aprueba esas clases y las demás tienen que estar terminadas.
  * En curso: completó algún paso (o hizo algo de la evaluación, o pasó las pruebas de un desafío) y todavía no la aprobó.
  * Disponible: no empezó y tiene aprobadas sus correlativas.
  * Bloqueada: no empezó y le falta alguna correlativa.
@@ -71,7 +79,8 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
   const propio = new Map(
     plan.map((m) => {
       const pasos = (c: { id: string; pasos: number }) => (m.ambito ? Math.min(hechos(m.ambito, c.id), c.pasos) : 0);
-      const clasesHechas = m.clases.filter((c) => c.pasos > 0 && pasos(c) >= c.pasos).length;
+      const hecha = (c: { id: string; pasos: number }) => c.pasos > 0 && pasos(c) >= c.pasos;
+      const clasesHechas = m.clases.filter(hecha).length;
       const pasosHechos = m.clases.reduce((n, c) => n + pasos(c), 0);
       const pasosPublicados = m.clases.reduce((n, c) => n + c.pasos, 0);
       const datos = m.ambito ? evaluaciones(m.ambito, m.id) : undefined;
@@ -80,11 +89,19 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       if (usaEvaluacion(m.evaluacion) && m.ambito) {
         const faltaEvaluacion = faltaParaAprobar(m.evaluacion, datos ?? sinDatos());
         const algo = m.clases.some((c) => pasos(c) > 0) || empezoEvaluacion(datos);
-        return [m.id, { aprobada: faltaEvaluacion.length === 0, algo, clasesHechas, pasosHechos, pasosPublicados, faltaEvaluacion, desafios }];
+        const enTramo = m.evaluacion.clases;
+        if (enTramo?.length) {
+          // Las clases fuera del tramo se aprueban como siempre: todas publicadas y terminadas.
+          const resto = m.clases.filter((c) => !enTramo.includes(c.numero));
+          const restoEnPrograma = m.clasesEnPrograma - new Set(enTramo).size;
+          const tramo = { clases: enTramo, aprobado: faltaEvaluacion.length === 0, restoTerminado: resto.length >= restoEnPrograma && resto.every(hecha) };
+          return [m.id, { aprobada: tramo.aprobado && tramo.restoTerminado, algo, clasesHechas, pasosHechos, pasosPublicados, faltaEvaluacion, desafios, tramo }];
+        }
+        return [m.id, { aprobada: faltaEvaluacion.length === 0, algo, clasesHechas, pasosHechos, pasosPublicados, faltaEvaluacion, desafios, tramo: undefined }];
       }
       const algo = m.clases.some((c) => pasos(c) > 0) || !!desafios?.pasados;
       const aprobada = m.clasesEnPrograma > 0 && m.clases.length >= m.clasesEnPrograma && clasesHechas === m.clases.length;
-      return [m.id, { aprobada, algo, clasesHechas, pasosHechos, pasosPublicados, faltaEvaluacion: undefined as Falta[] | undefined, desafios }];
+      return [m.id, { aprobada, algo, clasesHechas, pasosHechos, pasosPublicados, faltaEvaluacion: undefined as Falta[] | undefined, desafios, tramo: undefined }];
     }),
   );
   const resultado = new Map<string, AvanceMateria>();
@@ -106,6 +123,7 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       faltan,
       ...(p.faltaEvaluacion ? { faltaEvaluacion: p.faltaEvaluacion } : {}),
       ...(p.desafios ? { desafios: p.desafios } : {}),
+      ...(p.tramo ? { tramo: p.tramo } : {}),
     });
   }
   return resultado;

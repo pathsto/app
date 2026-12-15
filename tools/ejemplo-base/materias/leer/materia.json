@@ -1,0 +1,14 @@
+{
+  "id": "leer",
+  "titulo": "Leer con atención (ficticia, común)",
+  "version": "0.1.0",
+  "objetivo": "Probar cómo se ve una materia común dentro de una carrera.",
+  "clases": [
+    {
+      "numero": 1,
+      "titulo": "Leer un aviso: una clase común de ejemplo",
+      "practica": "Separar lo que dice un aviso de lo que supone",
+      "carpeta": "01-leer-un-aviso"
+    }
+  ]
+}

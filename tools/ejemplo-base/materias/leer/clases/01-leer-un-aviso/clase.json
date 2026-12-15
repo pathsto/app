@@ -1,0 +1,67 @@
+{
+  "id": "leer/01",
+  "titulo": "Leer un aviso: una clase común de ejemplo",
+  "version": "0.1.0",
+  "estado": "borrador",
+  "objetivos": [
+    "Separar lo que afirma un aviso de lo que supone quien lo lee"
+  ],
+  "minutos": 10,
+  "bibliografia": [
+    {
+      "ref": "aviso-ficticio",
+      "grupo": "base",
+      "para_que": "El aviso que se lee en la clase."
+    }
+  ],
+  "pasos": [
+    {
+      "id": "previa",
+      "tipo": "pregunta_previa",
+      "titulo": "Antes de leer",
+      "texto": "¿Qué mirás primero cuando leés un aviso?",
+      "sin_ia": true
+    },
+    {
+      "id": "lectura",
+      "tipo": "lectura",
+      "titulo": "Lectura",
+      "archivo": "lectura.md"
+    },
+    {
+      "id": "aviso",
+      "tipo": "recurso",
+      "titulo": "El aviso",
+      "ref": "aviso-ficticio",
+      "para_que": "Probar cómo se muestra la ficha de un recurso de una materia común."
+    },
+    {
+      "id": "separar",
+      "tipo": "practica",
+      "titulo": "Práctica: separar",
+      "archivo": "practica.md",
+      "entrega": true
+    },
+    {
+      "id": "error",
+      "tipo": "error_plantado",
+      "titulo": "Error plantado",
+      "archivo": "error.md",
+      "solucion": "error-solucion.md"
+    },
+    {
+      "id": "autoevaluacion",
+      "tipo": "autoevaluacion",
+      "titulo": "Autoevaluación",
+      "archivo": "autoevaluacion.json",
+      "sin_ia": true
+    },
+    {
+      "id": "entrega",
+      "tipo": "entrega",
+      "titulo": "Entrega",
+      "plantilla": "entrega.md",
+      "va_a": "progreso"
+    }
+  ]
+}

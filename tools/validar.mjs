@@ -11,12 +11,17 @@
 // De las traducciones (lectura.en.md, clase.en.json, ver tools/idiomas.mjs y docs/idiomas.md) avisa cuáles faltan y cuáles
 // quedaron viejas porque el original cambió, y da error solo si una traducción no se puede leer o no dice de qué versión sale.
 //
-// Uso: node tools/validar.mjs [carpeta]   (sin carpeta valida cada carrera de carreras.json, o $CARRERAS, o $CONTENT_DIR)
+// Una base de materias comunes (base.json en vez de carrera.json) se valida igual que una carrera: sus materias, clases,
+// laboratorios, desafíos y traducciones, y las correlativas entre sus materias. De una carrera que usa materias comunes
+// ("desde" en carrera.json) chequea que la base esté y tenga esa materia, que la carrera no tenga también su carpeta y
+// que pida las correlativas que la materia tiene en la base.
+//
+// Uso: node tools/validar.mjs [carpeta]   (sin carpeta valida cada base y cada carrera de carreras.json, o $BASES y $CARRERAS o $CONTENT_DIR)
 import Ajv2020 from "ajv/dist/2020.js";
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { carreras, faltaCarrera, RESERVADAS } from "./carrera.mjs";
+import { carreras, bases, leerBases, faltaCarrera, faltaBase, RESERVADAS } from "./carrera.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura } from "./idiomas.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
 
@@ -84,14 +89,45 @@ function erroresDePractica(p, dirMateria) {
   return errores;
 }
 
-export function validarContenido(contentDir, repo) {
-  const falta = faltaCarrera(contentDir, repo);
+// Una materia común de una carrera: su base tiene que estar y tenerla, y la carrera tiene que pedir, directa o a través
+// de otra materia, las correlativas que la materia tiene en la base. El paso y las demás correlativas las pone la carrera.
+function erroresDeComun(m, carrera, ids, ruta, basesDisponibles, errores) {
+  const b = basesDisponibles.find((x) => x.repo === m.desde);
+  if (!b) {
+    const hay = basesDisponibles.map((x) => x.repo).join(", ") || "ninguna";
+    return errores.push(`${ruta}: ${m.id} es una materia común de ${m.desde}, y esa base no está (bases leídas: ${hay}). Se configuran en carreras.json ("bases") o con BASES; si falta clonarla: git clone https://github.com/${m.desde}`);
+  }
+  const enBase = b.base.materias?.find((x) => x.id === m.id);
+  if (!enBase) return errores.push(`${ruta}: ${m.id} es una materia común de ${m.desde}, pero su base.json no la tiene`);
+  if (b.base.id === carrera.id) errores.push(`${ruta}: el id ${carrera.id} es el de la base ${m.desde}, y el avance de las dos se mezclaría; elegí otro`);
+  if ((idiomasDe(b.base)[0]) !== idiomasDe(carrera)[0]) errores.push(`${ruta}: ${m.id} viene de ${m.desde}, cuyo original está en ${idiomasDe(b.base)[0]}, y el de la carrera en ${idiomasDe(carrera)[0]}`);
+  const alcanzables = new Set();
+  const pendientes = [...m.requiere];
+  while (pendientes.length) {
+    const r = pendientes.pop();
+    if (alcanzables.has(r)) continue;
+    alcanzables.add(r);
+    pendientes.push(...(ids.get(r)?.requiere ?? []));
+  }
+  for (const r of enBase.requiere ?? []) {
+    if (!ids.has(r)) errores.push(`${ruta}: ${m.id} requiere ${r} en ${m.desde}, y ${r} no está en la carrera`);
+    else if (!alcanzables.has(r)) errores.push(`${ruta}: ${m.id} requiere ${r} en ${m.desde}; en la carrera también tiene que pedirla, directa o a través de otra materia`);
+  }
+}
+
+/**
+ * Valida una carrera o una base. basesDisponibles son las bases contra las que se chequean las materias comunes de una
+ * carrera: [{ dir, repo, base }], como las da leerBases().
+ */
+export function validarContenido(contentDir, repo, basesDisponibles = leerBases()) {
+  const esBase = !existsSync(join(contentDir, "carrera.json")) && existsSync(join(contentDir, "base.json"));
+  const falta = esBase ? null : faltaCarrera(contentDir, repo);
   if (falta) return { errores: [falta], avisos: [], traducciones: [] };
   const errores = [];
   const avisos = [];
   const ajv = new Ajv2020({ allErrors: true, strict: false, discriminator: true });
   const schemas = {};
-  for (const n of ["clase", "materia", "carrera", "recursos", "autoevaluacion", "desafio"]) {
+  for (const n of ["clase", "materia", "carrera", "base", "recursos", "autoevaluacion", "desafio"]) {
     schemas[n] = ajv.compile(JSON.parse(readFileSync(join(schemasDir, `${n}.schema.json`), "utf8")));
   }
 
@@ -269,26 +305,33 @@ export function validarContenido(contentDir, repo) {
     }
   };
 
-  const ruta = join(contentDir, "carrera.json");
+  const tipo = esBase ? "base" : "carrera";
+  const ruta = join(contentDir, `${tipo}.json`);
   const carrera = leer(ruta);
-  if (!chequear("carrera", ruta, carrera)) return { errores, avisos, traducciones: [] };
-  if (RESERVADAS.includes(carrera.id)) errores.push(`${ruta}: el id ${carrera.id} es una dirección de la app; elegí otro`);
-  // Cada idioma tiene su dirección (/en/…): una carrera no puede llamarse como un idioma.
-  if (idiomasDe(carrera).includes(carrera.id) || /^[a-z]{2,3}$/.test(carrera.id)) errores.push(`${ruta}: el id ${carrera.id} parece un código de idioma, y los idiomas usan esa dirección; elegí otro`);
-  // La página de inicio de la carrera sale de INICIO.md: presentación, valores y lo que la carrera quiera contar.
-  if (!esArchivo(join(contentDir, "INICIO.md"))) avisos.push(`${contentDir}: falta INICIO.md, la presentación de la carrera; el sitio muestra solo la descripción de carrera.json`);
+  if (!chequear(tipo, ruta, carrera)) return { errores, avisos, traducciones: [] };
+  if (!esBase) {
+    if (RESERVADAS.includes(carrera.id)) errores.push(`${ruta}: el id ${carrera.id} es una dirección de la app; elegí otro`);
+    // Cada idioma tiene su dirección (/en/…): una carrera no puede llamarse como un idioma.
+    if (idiomasDe(carrera).includes(carrera.id) || /^[a-z]{2,3}$/.test(carrera.id)) errores.push(`${ruta}: el id ${carrera.id} parece un código de idioma, y los idiomas usan esa dirección; elegí otro`);
+    // La página de inicio de la carrera sale de INICIO.md: presentación, valores y lo que la carrera quiera contar.
+    if (!esArchivo(join(contentDir, "INICIO.md"))) avisos.push(`${contentDir}: falta INICIO.md, la presentación de la carrera; el sitio muestra solo la descripción de carrera.json`);
+  }
   const ids = new Map(carrera.materias.map((m) => [m.id, m]));
   if (ids.size !== carrera.materias.length) errores.push(`${ruta}: hay ids de materia repetidos`);
+  const donde = esBase ? "la base" : "la carrera";
   for (const m of carrera.materias) {
-    for (const r of m.requiere) if (!ids.has(r)) errores.push(`${ruta}: ${m.id} requiere ${r}, que no está en la carrera`);
-    if (m.junto_con && !ids.has(m.junto_con)) errores.push(`${ruta}: ${m.id} se cursa junto con ${m.junto_con}, que no está en la carrera`);
+    for (const r of m.requiere) if (!ids.has(r)) errores.push(`${ruta}: ${m.id} requiere ${r}, que no está en ${donde}`);
+    if (m.junto_con && !ids.has(m.junto_con)) errores.push(`${ruta}: ${m.id} se cursa junto con ${m.junto_con}, que no está en ${donde}`);
   }
+  if (!esBase) for (const m of carrera.materias.filter((x) => x.desde)) erroresDeComun(m, carrera, ids, ruta, basesDisponibles, errores);
 
   // Una materia del plan sin carpeta está planificada. Una carpeta que no está en el plan no se publica: es un error.
+  // Tampoco puede haber carpeta para una materia común: su material está en su base.
   const dirMaterias = join(contentDir, "materias");
   for (const d of esCarpeta(dirMaterias) ? readdirSync(dirMaterias) : []) {
     if (!esCarpeta(join(dirMaterias, d))) continue;
-    if (ids.has(d)) validarMateria(d);
+    if (ids.get(d)?.desde) errores.push(`${ruta}: existe materias/${d}, pero ${d} es una materia común de ${ids.get(d).desde}: su material va en ese repo`);
+    else if (ids.has(d)) validarMateria(d);
     else errores.push(`${ruta}: existe materias/${d} pero ninguna materia tiene ese id`);
   }
 
@@ -359,17 +402,25 @@ export function resumenTraducciones(traducciones) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const lista = process.argv[2] ? [{ dir: resolve(process.argv[2]) }] : carreras();
+  // Primero las bases, después las carreras, que pueden usar sus materias.
+  const lista = process.argv[2] ? [{ dir: resolve(process.argv[2]) }] : [...bases().map((b) => ({ ...b, esBase: true })), ...carreras()];
   let fallo = false;
   const vistos = new Map();
   const validas = [];
-  for (const { dir, repo } of lista) {
+  for (const { dir, repo, esBase } of lista) {
+    // Una base de carreras.json que no está clonada es un aviso: si una carrera usa sus materias, el error lo da esa carrera.
+    const falta = esBase ? faltaBase(dir, repo) : null;
+    if (falta) {
+      console.warn(`aviso: ${falta}`);
+      continue;
+    }
     const { errores, avisos, traducciones } = validarContenido(dir, repo);
-    // Cada carrera tiene su dirección en el sitio: dos con el mismo id no pueden convivir.
-    const id = errores.length ? null : JSON.parse(readFileSync(join(dir, "carrera.json"), "utf8")).id;
-    if (id && vistos.has(id)) errores.push(`${dir}: el id ${id} ya lo usa la carrera de ${vistos.get(id)}`);
+    // Cada carrera tiene su dirección en el sitio, y cada carrera y cada base guardan el avance con su id: no se pueden repetir.
+    const raiz = existsSync(join(dir, "carrera.json")) ? "carrera.json" : "base.json";
+    const id = errores.length ? null : JSON.parse(readFileSync(join(dir, raiz), "utf8")).id;
+    if (id && vistos.has(id)) errores.push(`${dir}: el id ${id} ya lo usa ${vistos.get(id)}`);
     if (id) vistos.set(id, dir);
-    if (id) validas.push({ dir, vertical: JSON.parse(readFileSync(join(dir, "carrera.json"), "utf8")).vertical });
+    if (id && raiz === "carrera.json") validas.push({ dir, vertical: JSON.parse(readFileSync(join(dir, raiz), "utf8")).vertical });
     for (const a of avisos) console.warn(`aviso: ${a}`);
     const resumen = resumenTraducciones(traducciones);
     if (resumen.length) console.warn(`\n${resumen.join("\n")}\nQué falta traducir y con qué huella: npm run traducir -- ${dir}\n`);

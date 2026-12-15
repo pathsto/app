@@ -350,7 +350,8 @@
     "desafio": "Desafío {n}",
     "contenidos": "Contenidos",
     "proyecto": "Proyecto",
-    "evaluacion": "Evaluación sin IA"
+    "evaluacion": "Evaluación sin IA",
+    "comun": "Es una materia común: su material está en <a href=\"https://github.com/{repo}\">{repo}</a> y la usan {carreras}. Lo que avances en ella cuenta en todas."
   },
   "rango": {
     "una": "clase {n}",
@@ -374,7 +375,7 @@
     "otraMateria": "otra materia",
     "consigna": "Consigna",
     "practicar": "Cómo practicarlo en tu máquina",
-    "necesitas": "Necesitás <a href=\"https://docs.docker.com/get-started/get-docker/\" target=\"_blank\" rel=\"noopener noreferrer\">Docker</a> y bash. Desde la raíz del repo de la carrera, <code>desafiar.sh</code> genera una instancia con una semilla al azar, levanta el entorno {sinRed}y te deja trabajando en <code>trabajo/</code>.",
+    "necesitas": "Necesitás <a href=\"https://docs.docker.com/get-started/get-docker/\" target=\"_blank\" rel=\"noopener noreferrer\">Docker</a> y bash. Desde la raíz del repo que clonaste, <code>desafiar.sh</code> genera una instancia con una semilla al azar, levanta el entorno {sinRed}y te deja trabajando en <code>trabajo/</code>.",
     "entornoSinRed": "sin red ",
     "comentario": "# cuando termines, desde la misma carpeta:",
     "noCuenta": "Practicar en tu máquina sirve para saber si vas bien, pero no cuenta para aprobar: ahí todo se puede cambiar. Los intentos que cuentan, con una semilla asignada y corregidos en el servidor, todavía no están disponibles en el sitio.",
@@ -413,6 +414,7 @@
     "ninguna": "ninguna, se puede empezar ya.",
     "habilita": "Habilita:",
     "junto": "Se cursa junto con:",
+    "comun": "Materia común ({base})",
     "terminada": "✓ Terminada",
     "alDia": "✓ Al día con lo publicado",
     "enCurso": "En curso · {listos} de {total} pasos",

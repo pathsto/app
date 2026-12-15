@@ -492,6 +492,24 @@ export function estructuraEvaluacion(m: Materia): { criterios: { titulo: string;
   return { criterios, esenciales };
 }
 
+/**
+ * Los títulos de los criterios de la lista en un idioma, sin el «## 1.» y sin una marca « · esencial» escrita a mano
+ * (quitar: esas palabras en cada idioma). Si la traducción no tiene los mismos criterios, los del original.
+ */
+export function titulosDeCriterios(m: Materia, idioma: string, quitar: string[] = []): string[] {
+  const ev = m.evaluacion;
+  if (!ev?.lista) return [];
+  const { criterios } = estructuraEvaluacion(m);
+  const traducidos = estructuraDeLista(leerMd(dirEvaluacion(m), ev.lista, idioma).texto).criterios;
+  const fuente = traducidos.length === criterios.length ? traducidos : criterios;
+  const palabras = quitar.map((q) => q.toLocaleLowerCase());
+  return fuente.map((c: { titulo: string }) => {
+    const m2 = /^(.*?)\s*·\s*([^·]+?)\s*$/.exec(c.titulo);
+    const limpio = m2 && palabras.includes(m2[2].toLocaleLowerCase()) ? m2[1] : c.titulo;
+    return limpio.replace(/[*_`]/g, "").trim();
+  });
+}
+
 export type BloqueCasos =
   | { tipo: "md"; html: string }
   | { tipo: "caso"; id: string; titulo: string; enunciado: string; preguntas: number; comparar: string; variante?: string; de?: string };
@@ -599,6 +617,14 @@ export function catalogoAvance(idioma = original()): { ambito: string; clase: st
         if (vistas.has(`${m.ambito} ${id}`)) continue;
         vistas.set(`${m.ambito} ${id}`, { ambito: m.ambito, clase: id, version: clase(m, x, idioma).version, ...(m.ambito !== c.id ? { antes: c.id } : {}) });
       }
+  return [...vistas.values()];
+}
+
+/** Cada materia con evaluación de todas las carreras, una vez: con qué ámbito se guarda, su id y su versión. */
+export function catalogoEvaluaciones(idioma = original()): { ambito: string; materia: string; version: string }[] {
+  const vistas = new Map<string, { ambito: string; materia: string; version: string }>();
+  for (const c of carreras(idioma))
+    for (const m of materias(c, idioma)) if (m.evaluacion && !vistas.has(`${m.ambito} ${m.id}`)) vistas.set(`${m.ambito} ${m.id}`, { ambito: m.ambito, materia: m.id, version: m.version });
   return [...vistas.values()];
 }
 

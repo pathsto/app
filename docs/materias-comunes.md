@@ -62,6 +62,8 @@ El avance en una materia común se guarda con el `id` de la base, no con el de l
 
 La migración `api/migrations/003_materias_comunes.sql` pasó a `base` lo guardado en las cuatro materias que salieron de ciberseguridad (pensamiento-critico, logica, escritura y programacion), sin borrar filas. En el navegador, lo guardado como `gufa:ciberseguridad:logica/01` pasa solo a la clave nueva la primera vez que se abre la clase o el mapa.
 
+Mi avance (`/mi-avance/`) lo muestra igual: el estado de una materia común sale del avance guardado con el id de la base, así que si está aprobada en una carrera aparece aprobada en todas las que la usan, y lo que pide esa materia se habilita en cada una.
+
 Si otra materia pasa más adelante de una carrera a una base, hace falta una migración igual, con su id y su carrera.
 
 ## Qué controla el validador

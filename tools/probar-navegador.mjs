@@ -1,6 +1,6 @@
 // Prueba en navegador del recorrido de las clases, contra el sitio ya compilado (site/dist).
 // Abre cada clase, en castellano y en los demás idiomas, completa la pregunta previa y avanza
-// al menos dos pasos más, sin sesión (la API contesta 401). Falla si hay errores en la consola.
+// al menos dos pasos más, sin sesión (la API contesta 401), y mira que Mi avance la muestre empezada. Falla si hay errores en la consola.
 // Comprueba que el avance quede guardado en el navegador con el ámbito de la clase: el id de la carrera o, en una
 // materia común (las de las bases, como gufa_base), el de su base, que es lo que hace que cuente en todas las carreras.
 // En las materias con evaluación (evaluacion en materia.json) prueba la sección «Evaluarte»: copiar el examinador y que las
@@ -135,6 +135,21 @@ try {
       });
       assert.equal(guardados, hechos, `el navegador no guardó los ${hechos} pasos en gufa:${ambito}:${clase}`);
       if (ambito !== enCarrera) comunes++;
+      // Mi avance, en el mismo idioma: la materia aparece empezada en cada carrera que guarda su avance con ese ámbito
+      // (en una común, en todas las que la usan).
+      const prefijo = ruta.startsWith("/en/") ? "/en" : "";
+      await page.goto(`${base}${prefijo}/mi-avance/`, { waitUntil: "load" });
+      const materia = clase.split("/")[0];
+      await page.locator(".gufa-avance-carrera a.gufa-cuadro:not(.cargando)").first().waitFor({ timeout: 5000 });
+      const enMapa = await page.evaluate(
+        ([materia, ambito]) =>
+          [...document.querySelectorAll(".gufa-avance-carrera")]
+            .filter((s) => JSON.parse(s.dataset.plan).some((m) => m.id === materia && m.ambito === ambito))
+            .map((s) => [s.dataset.carrera, s.querySelector(`a.gufa-cuadro[data-id="${materia}"]`).className]),
+        [materia, ambito],
+      );
+      assert.ok(enMapa.some(([c]) => c === enCarrera), `Mi avance no muestra ${materia} en ${enCarrera}`);
+      for (const [c, clases] of enMapa) assert.match(clases, /\b(en-curso|aprobada)\b/, `Mi avance no muestra empezada ${materia} en ${c}: «${clases}»`);
       assert.deepEqual(reales(), [], "errores en la consola");
       console.log(`ok ${ruta} (${hechos} pasos${ambito !== enCarrera ? `, materia común: avance en ${ambito}` : ""})`);
     } catch (e) {

@@ -1,6 +1,6 @@
 ---
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { idiomas, parametroIdioma } from "../../lib/contenido";
+import { idiomas, parametroIdioma, catalogoAvance } from "../../lib/contenido";
 import { traductor } from "../../lib/textos";
 
 export function getStaticPaths() {
@@ -26,7 +26,7 @@ const t = traductor(idioma);
     </form>
   </section>
 
-  <section id="canjear" hidden>
+  <section id="canjear" hidden data-catalogo={JSON.stringify(catalogoAvance(idioma))}>
     <p>{t("entrar.abriste")}</p>
     <button id="boton-entrar" type="button">{t("entrar.boton")}</button>
   </section>
@@ -36,6 +36,7 @@ const t = traductor(idioma);
 
 <script>
   import { api, ErrorApi } from "../../lib/api";
+  import { fusionarConCuenta } from "../../lib/avance-cliente";
   import { tPagina, prefijoPagina, idiomaDePagina } from "../../lib/textos";
   const t = tPagina();
   const ir = prefijoPagina();
@@ -56,7 +57,10 @@ const t = traductor(idioma);
     document.getElementById("boton-entrar")!.addEventListener("click", async (e) => {
       (e.target as HTMLButtonElement).disabled = true;
       try {
-        await api("/auth/verificar", { body: { token } });
+        const { email } = await api<{ email: string }>("/auth/verificar", { body: { token } });
+        // Lo que estudió sin cuenta en este navegador se suma a la cuenta, sin pisar nada. Si falla, se intenta de nuevo
+        // al abrir Mi avance o cada clase: lo del navegador no se borra.
+        await fusionarConCuenta(JSON.parse(document.getElementById("canjear")!.dataset.catalogo!), email).catch(() => {});
         const volver = sessionStorage.getItem("gufa-volver") ?? `${ir}/`;
         sessionStorage.removeItem("gufa-volver");
         location.href = volver.startsWith("/") && !volver.startsWith("//") ? volver : "/";

@@ -3,6 +3,10 @@
   "titulo": "Carrera de ejemplo (ficticia)",
   "version": "0.1.0",
   "descripcion": "Contenido inventado para probar la app. No es una carrera de GUFA.",
+  "vertical": {
+    "id": "pruebas",
+    "nombre": "Pruebas"
+  },
   "idiomas": [
     "es",
     "en"

@@ -68,7 +68,7 @@ async function entrar() {
 }
 
 const portada = await hasta("el sitio", () => pagina("/"));
-const carrera = portada.match(/class="gufa-boton" href="(\/[a-z0-9-]+\/)"/)?.[1];
+const carrera = portada.match(/href="(\/[a-z0-9-]+\/)" data-carrera/)?.[1];
 assert.ok(carrera, "la portada linkea al menos una carrera");
 const materia = (await pagina(carrera)).match(/href="(\/[a-z0-9-]+\/materias\/[^"]+)"/)?.[1];
 assert.ok(materia, "el inicio de la carrera linkea al menos una materia");

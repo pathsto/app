@@ -1,0 +1,11 @@
+---
+// La portada (src/pages/[...idioma]/index.astro) arma su propio encabezado: pide el template splash con un hero que solo
+// tiene título, para que Starlight no ponga el título de la página arriba, y este componente no dibuja nada.
+// Si otra página usa un hero de Starlight (con bajada, imagen o botones), se muestra el de siempre.
+import Default from "@astrojs/starlight/components/Hero.astro";
+
+const { hero } = Astro.locals.starlightRoute.entry.data;
+const propio = Boolean(hero?.tagline || hero?.image || hero?.actions?.length);
+---
+
+{propio && <Default />}

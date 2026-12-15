@@ -78,7 +78,8 @@ export default defineConfig({
       },
       sidebar: barraLateral(IDIOMAS, (idioma) => carreras(idioma).map((carrera) => ({ carrera, materias: materias(carrera, idioma) })), tDe),
       // En el lugar del buscador (pagefind está apagado), los idiomas como links cortos, visibles también en celu.
-      components: { Search: "./src/components/IdiomaEncabezado.astro" },
+      // La portada dibuja su propio encabezado (ver src/components/Hero.astro).
+      components: { Search: "./src/components/IdiomaEncabezado.astro", Hero: "./src/components/Hero.astro" },
       customCss: ["./src/styles/gufa.css"],
       pagefind: false,
     }),

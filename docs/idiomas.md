@@ -69,7 +69,7 @@ Qué se traduce de cada archivo (lo demás queda como en el original):
 
 | Archivo | Textos | Las listas con id van por |
 |---|---|---|
-| `carrera.json` | `titulo`, `descripcion`, `materias.<id>.titulo`, `materias.<id>.bloque` | `id` |
+| `carrera.json` | `titulo`, `descripcion`, `vertical.nombre`, `materias.<id>.titulo`, `materias.<id>.bloque` | `id`, `vertical.id` |
 | `materia.json` | `titulo`, `objetivo`, `contenidos`, `proyecto`, `evaluacion_sin_ia`, `licencia.texto`, `licencia.codigo`, `clases.<numero>.titulo`, `clases.<numero>.practica`, `desafios.<numero>.titulo` | `numero` |
 | `clase.json` | `titulo`, `objetivos`, `bibliografia.<ref>.para_que`, `pasos.<id>.titulo`, `.texto`, `.pista`, `.para_que` | `ref` y `id` |
 | autoevaluaciones | `preguntas.<id>.enunciado`, `.opciones`, `.explicacion`, `.respuesta_modelo` | `id` |

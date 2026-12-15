@@ -42,7 +42,10 @@ const ruta = pref && Astro.url.pathname.startsWith(pref) ? Astro.url.pathname.sl
   .gufa-idioma-encabezado a {
     color: var(--sl-color-text-accent);
     text-decoration: none;
-    padding: 0.35rem 0.25rem;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 0.5rem;
   }
   @media (min-width: 50rem) {
     .gufa-idioma-encabezado {

@@ -3,8 +3,9 @@
 // navegador sortea cada intento, lo corrige y muestra las explicaciones (ver lib/verdadero-falso-cliente.ts).
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import AvisoIdioma from "../../../../../components/AvisoIdioma.astro";
-import { idiomas, parametroIdioma, urlEn, todasLasMaterias, verdaderoFalso, estadoEvaluacion, md, mdLinea, nombreDeIdioma, type Materia } from "../../../../../lib/contenido";
+import { idiomas, parametroIdioma, urlEn, todasLasMaterias, verdaderoFalso, estadoEvaluacion, md, mdLinea, nombreDeIdioma, numero, type Materia } from "../../../../../lib/contenido";
 import { traductor } from "../../../../../lib/textos";
+import { textoRequisito } from "../../../../../lib/verdadero-falso";
 import { criterioDe } from "../../../../../../../tools/verdadero-falso.mjs";
 
 export function getStaticPaths() {
@@ -19,6 +20,16 @@ const t = traductor(idioma);
 const vf = verdaderoFalso(materia, idioma)!;
 const otro = vf.idioma !== idioma;
 const volver = urlEn(idioma)(materia.carrera, "materias", materia.id);
+const requisito = textoRequisito(t, vf);
+// Qué repasar de cada criterio si queda flojo: sus clases de materia.json, con link si la clase ya está escrita.
+const criterios = vf.criterios.map((c) => ({
+  ...c,
+  repasar: c.clases.flatMap((n) => {
+    const clase = materia.clases.find((x) => x.numero === n);
+    if (!clase) return [];
+    return [{ texto: t("vf.clase", { n, titulo: clase.titulo }), href: clase.carpeta ? urlEn(idioma)(materia.carrera, "materias", materia.id, numero(clase)) : undefined }];
+  }),
+}));
 ---
 
 <StarlightPage frontmatter={{ title: t("vf.titulo", { materia: materia.titulo }), tableOfContents: false }}>
@@ -30,14 +41,17 @@ const volver = urlEn(idioma)(materia.carrera, "materias", materia.id);
     data-version={materia.version}
     data-por-criterio={vf.porCriterio}
     data-aprueba={vf.aprueba}
-    data-criterios={JSON.stringify(vf.criterios)}
+    data-minimo-por-criterio={vf.minimoPorCriterio}
+    data-requisito={requisito}
+    data-volver={volver}
+    data-criterios={JSON.stringify(criterios)}
   >
     <p><a href={`${volver}#evaluarte`}>{t("vf.volver", { materia: materia.titulo })}</a></p>
     <AvisoIdioma estado={estadoEvaluacion(materia, idioma)} idioma={idioma} />
     <ul class="gufa-vf-reglas">
       <li>{t("vf.reglas.sorteo", { n: vf.total, por: vf.porCriterio })}</li>
       <li>{t("vf.reglas.puntaje")}</li>
-      <li><strong>{t("vf.reglas.aprueba", { aprueba: vf.aprueba, n: vf.total })}</strong></li>
+      <li id="vf-requisito"><strong>{t("vf.reglas.aprueba", { requisito })}</strong></li>
       <li>{t("vf.reglas.despues")}</li>
       <li>{t("vf.reglas.validarte")}</li>
     </ul>
@@ -47,14 +61,15 @@ const volver = urlEn(idioma)(materia.carrera, "materias", materia.id);
     <section id="vf-resultado" class="gufa-vf-resultado not-content" tabindex="-1" aria-labelledby="vf-puntaje" hidden>
       <p id="vf-puntaje" class="gufa-vf-puntaje" />
       <p id="vf-detalle" />
+      <p id="vf-flojos" class="gufa-aviso" hidden />
       <table class="gufa-vf-tabla">
         <caption>{t("vf.porCriterio")}</caption>
         <thead>
-          <tr><th scope="col">{t("vf.criterio")}</th><th scope="col">{t("vf.puntos")}</th></tr>
+          <tr><th scope="col">{t("vf.criterio")}</th><th scope="col">{t("vf.puntos")}</th><th scope="col">{t("vf.repasar")}</th></tr>
         </thead>
         <tbody id="vf-criterios" />
       </table>
-      <p class="gufa-nota">{t("vf.repasarNota", { min: 2 })}</p>
+      <p class="gufa-nota">{t("vf.repasarNota", { min: vf.minimoPorCriterio })}</p>
       <p id="vf-guardado" class="gufa-nota" role="status" />
       <button type="button" class="gufa-boton" data-accion="otro">{t("vf.otro")}</button>
     </section>

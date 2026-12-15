@@ -2,6 +2,7 @@
 // Con sesión, el progreso se guarda en la API; sin sesión, solo en este navegador.
 import { api, ErrorApi, yo } from "./api";
 import { duracion, unos } from "./recorrido";
+import { iniciarLectura } from "./lectura-cliente";
 
 interface Estado {
   completos: string[];
@@ -36,6 +37,7 @@ export async function iniciarClase(raiz: HTMLElement) {
   const guardarLocal = () => localStorage.setItem(claveLocal, JSON.stringify(estado));
 
   let estado: Estado = local();
+  const voz = iniciarLectura(raiz);
   // Primero se dibuja con lo que hay en este navegador, para no mostrar la lista entera mientras responde la API.
   dibujar(false);
   const alumno = await yo();
@@ -97,6 +99,7 @@ export async function iniciarClase(raiz: HTMLElement) {
   // --- Dibujo: completos plegados, el actual abierto, los siguientes bloqueados.
   // Por bloque: los terminados se pliegan, el actual y el próximo se ven, los lejanos se resumen en una línea.
   function abrir(li: HTMLLIElement, abierto: boolean) {
+    if (!abierto) voz?.detenerSi(li); // al cerrar o completar el paso, deja de leer en voz alta
     li.querySelector<HTMLElement>(".gufa-paso-cuerpo")!.hidden = !abierto;
     li.querySelector(".gufa-paso-cabecera")!.setAttribute("aria-expanded", String(abierto));
   }

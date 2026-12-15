@@ -31,10 +31,12 @@ function barraLateral() {
             label: `${c.numero}. ${c.titulo.split(":")[0]}`,
             link: `/materias/${materia.id}/${String(c.numero).padStart(2, "0")}/`,
           })),
-        ...(materia.desafios ?? []).map((/** @type {string} */ carpeta) => ({
-          label: `Desafío ${Number(carpeta.slice(0, 2))}`,
-          link: `/materias/${materia.id}/desafios/${carpeta.slice(0, 2)}/`,
-        })),
+        ...(materia.desafios ?? [])
+          .filter((/** @type {any} */ d) => d.carpeta)
+          .map((/** @type {any} */ d) => ({
+            label: `Desafío ${d.numero}`,
+            link: `/materias/${materia.id}/desafios/${String(d.numero).padStart(2, "0")}/`,
+          })),
       ],
     });
   }

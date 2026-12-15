@@ -42,8 +42,14 @@ export interface Materia {
   proyecto?: string;
   evaluacion_sin_ia?: string;
   clases: ClaseEnMateria[];
-  /** Carpetas en desafios/, en orden. */
-  desafios?: string[];
+  /** Las unidades: cada desafío dice qué clases del plan cubre. Sin carpeta, está planificado. */
+  desafios?: DesafioEnMateria[];
+}
+export interface DesafioEnMateria {
+  numero: number;
+  titulo: string;
+  clases: number[];
+  carpeta?: string;
 }
 export interface Desafio {
   id: string;
@@ -130,11 +136,41 @@ export function linkRepo(materia: Materia, ruta: string): string | null {
   return repo ? `https://github.com/${repo}/tree/HEAD/materias/${materia.id}/${ruta}` : null;
 }
 
+export function desafio(materia: Materia, u: DesafioEnMateria): Desafio {
+  const dir = join(dirMateria(materia.id), "desafios", u.carpeta!);
+  return { ...leerJson<Omit<Desafio, "carpeta" | "dir">>(join(dir, "desafio.json")), carpeta: u.carpeta!, dir };
+}
+
+/** Los desafíos escritos, los que tienen carpeta. */
 export function desafios(materia: Materia): Desafio[] {
-  return (materia.desafios ?? []).map((carpeta) => {
-    const dir = join(dirMateria(materia.id), "desafios", carpeta);
-    return { ...leerJson<Omit<Desafio, "carpeta" | "dir">>(join(dir, "desafio.json")), carpeta, dir };
-  });
+  return (materia.desafios ?? []).filter((u) => u.carpeta).map((u) => desafio(materia, u));
+}
+
+export type Tramo =
+  | { tipo: "unidad"; desafio: DesafioEnMateria; clases: ClaseEnMateria[] }
+  | { tipo: "sueltas"; clases: ClaseEnMateria[] };
+
+/**
+ * El plan de la materia en el orden de las clases: cada unidad aparece donde está su primera clase, con todas sus clases
+ * y su desafío. Las clases que no son de ninguna unidad quedan en tramos sueltos.
+ */
+export function unidades(clases: ClaseEnMateria[], desafios: DesafioEnMateria[] = []): Tramo[] {
+  const deClase = new Map<number, DesafioEnMateria>();
+  for (const u of desafios) for (const n of u.clases) if (!deClase.has(n)) deClase.set(n, u);
+  const tramos: Tramo[] = [];
+  const puestas = new Set<DesafioEnMateria>();
+  for (const c of clases) {
+    const u = deClase.get(c.numero);
+    if (!u) {
+      const ultimo = tramos.at(-1);
+      if (ultimo?.tipo === "sueltas") ultimo.clases.push(c);
+      else tramos.push({ tipo: "sueltas", clases: [c] });
+    } else if (!puestas.has(u)) {
+      puestas.add(u);
+      tramos.push({ tipo: "unidad", desafio: u, clases: clases.filter((x) => deClase.get(x.numero) === u) });
+    }
+  }
+  return tramos;
 }
 
 /** Las dos cifras del desafío: "01" para intro-seguridad/desafio-01. */

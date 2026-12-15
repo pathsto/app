@@ -145,19 +145,27 @@ const casos = [
     borrar(`${desafio1}/${f}`),
     new RegExp(`01-contar-registros: falta ${f.replace(".", "\\.")}$`),
   ]),
-  ["un desafío que materia.json nombra y no existe", enMateria((m) => { m.desafios.push("02-fantasma"); }), /nombra el desafío 02-fantasma, que no existe en desafios\/$/],
-  ["una carpeta de desafío que no está en la lista", crear(`${materia1}/desafios/02-suelto`), /existe desafios\/02-suelto pero no está en la lista desafios$/],
-  ["una carpeta de desafío con mayúsculas en materia.json", enMateria((m) => { m.desafios[0] = "01-Contar"; }), /desafios\/0: must match pattern/],
-  ["un desafío repetido en materia.json", enMateria((m) => { m.desafios.push(m.desafios[0]); }), /desafios: must NOT have duplicate items/],
+  ["un desafío que apunta a una carpeta que no existe", enMateria((m) => { m.desafios[1].carpeta = "02-fantasma"; }), /el desafío 2 apunta a 02-fantasma, que no existe en desafios\/$/],
+  ["una carpeta de desafío que ningún desafío nombra", crear(`${materia1}/desafios/03-suelto`), /existe desafios\/03-suelto pero ningún desafío la nombra en carpeta$/],
+  ["una carpeta de desafío con mayúsculas en materia.json", enMateria((m) => { m.desafios[0].carpeta = "01-Contar"; }), /desafios\/0\/carpeta: must match pattern/],
+  ["una carpeta de desafío con otro número", enMateria((m) => { m.desafios[0].numero = 7; }), /la carpeta 01-contar-registros no empieza con el número del desafío 7$/],
+  ["un desafío del plan sin título", enMateria((m) => { delete m.desafios[1].titulo; }), /desafios\/1: .*'titulo'/],
+  ["un desafío del plan sin clases", enMateria((m) => { m.desafios[1].clases = []; }), /desafios\/1\/clases: must NOT have fewer than 1/],
+  ["un desafío del plan con clases que no son números", enMateria((m) => { m.desafios[1].clases = ["contar/02"]; }), /desafios\/1\/clases\/0: must be integer/],
+  ["la forma vieja de desafios, una lista de carpetas", enMateria((m) => { m.desafios = ["01-contar-registros"]; }), /desafios\/0: must be object/],
+  ["un número de desafío repetido", enMateria((m) => { m.desafios[1].numero = 1; }), /desafío 1 repetido$/],
+  ["un desafío que cubre una clase que no está en el plan", enMateria((m) => { m.desafios[1].clases.push(9); }), /el desafío 2 cubre la clase 9, que no está en el plan de la materia$/],
+  ["una clase en dos desafíos", enMateria((m) => { m.desafios[1].clases.push(1); }), /la clase 1 está en los desafíos 1 y 2, y cada clase va en un solo desafío$/],
   ["un desafío con otro id", enDesafio((d) => { d.id = "contar/desafio-02"; }), /el id debería ser contar\/desafio-01 y es contar\/desafio-02$/],
-  ["dos desafíos con el mismo número", (dir) => {
-    cpSync(join(dir, desafio1), join(dir, materia1, "desafios/01-otro"), { recursive: true });
-    enMateria((m) => { m.desafios.push("01-otro"); })(dir);
-  }, /los desafíos 01-contar-registros y 01-otro tienen el mismo número$/],
-  ["un desafío sin clases", enDesafio((d) => { d.clases = []; }), /clases: must NOT have fewer than 1/],
-  ["un desafío que cubre una clase que no existe", enDesafio((d) => { d.clases.push("contar/07"); }), /cubre la clase contar\/07, que no existe$/],
-  ["un desafío que cubre una clase de una materia que no existe", enDesafio((d) => { d.clases.push("nada/01"); }), /cubre la clase nada\/01, que no existe$/],
-  ["un desafío que cubre una clase planificada", enDesafio((d) => { d.clases.push("contar/02"); }), /cubre la clase contar\/02, que está en el plan pero todavía no está escrita$/],
+  ["un desafío.json que cubre otras clases que el plan", enDesafio((d) => { d.clases.push("contar/02"); }), /cubre las clases contar\/01, contar\/02, y materia\.json dice contar\/01$/],
+  ["un desafío revisado que cubre una clase planificada", (dir) => {
+    enMateria((m) => { m.desafios = [{ ...m.desafios[0], clases: [1, 2] }]; })(dir);
+    enDesafio((d) => { d.clases = ["contar/01", "contar/02"]; d.estado = "revisada"; })(dir);
+  }, /cubre la clase contar\/02, que está en el plan pero todavía no está escrita$/],
+  ["un desafío.json sin clases", enDesafio((d) => { d.clases = []; }), /clases: must NOT have fewer than 1/],
+  ["una prueba que mide un objetivo que no existe", enDesafio((d) => { d.pruebas = [{ id: "mayor", objetivos: [3] }]; }), /la prueba mayor mide el objetivo 3, y el desafío tiene 2$/],
+  ["una prueba repetida", enDesafio((d) => { d.pruebas = [{ id: "mayor", objetivos: [1] }, { id: "mayor", objetivos: [2] }]; }), /prueba repetida mayor$/],
+  ["una prueba sin objetivos", enDesafio((d) => { d.pruebas = [{ id: "mayor", objetivos: [] }]; }), /pruebas\/0\/objetivos: must NOT have fewer than 1/],
   ["un desafío con más de cinco objetivos", enDesafio((d) => { d.objetivos = Array(6).fill("Contar renglones de un archivo"); }), /objetivos: must NOT have more than 5/],
   ["un desafío sin red", enDesafio((d) => { delete d.red; }), /'red'/],
   ["un desafío con red que no es sí o no", enDesafio((d) => { d.red = "no"; }), /red: must be boolean/],
@@ -287,7 +295,37 @@ test("una materia sin desafíos es válida", () => {
 test("avisa, sin fallar, si un desafío no cubre de tres a cinco clases", () => {
   const { errores, avisos } = validarContenido(contenido);
   assert.deepEqual(errores, []);
-  assert.ok(avisos.some((a) => a.endsWith("desafio.json: cubre 1 clase(s), y un desafío cubre de tres a cinco")), avisos.join("\n"));
+  assert.ok(avisos.some((a) => a.endsWith("materia.json: el desafío 1 cubre 1 clase(s), y un desafío cubre de tres a cinco")), avisos.join("\n"));
+  assert.ok(avisos.some((a) => a.endsWith("materia.json: el desafío 2 cubre 1 clase(s), y un desafío cubre de tres a cinco")), avisos.join("\n"));
+});
+
+test("un desafío planificado no necesita carpeta, y sus clases pueden estar sin escribir", () => {
+  const { errores, avisos } = validarContenido(contenido);
+  assert.deepEqual(errores, []);
+  assert.ok(!avisos.some((a) => a.includes("desafio-02")), avisos.join("\n"));
+});
+
+test("un desafío en borrador puede cubrir una clase planificada: se avisa, sin fallar", () => {
+  const dir = copia();
+  try {
+    enMateria((m) => { m.desafios = [{ ...m.desafios[0], clases: [1, 2] }]; })(dir);
+    enDesafio((d) => { d.clases = ["contar/01", "contar/02"]; })(dir);
+    const { errores, avisos } = validarContenido(dir);
+    assert.deepEqual(errores, []);
+    assert.ok(avisos.some((a) => a.endsWith("cubre la clase contar/02, que está en el plan pero todavía no está escrita. Antes de revisar el desafío hay que escribirla")), avisos.join("\n"));
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("un desafío con pruebas que miden sus objetivos es válido", () => {
+  const dir = copia();
+  try {
+    enDesafio((d) => { d.pruebas = [{ id: "mayor", objetivos: [1] }, { id: "registros-intactos", objetivos: [1, 2] }]; })(dir);
+    assert.deepEqual(validarContenido(dir).errores, []);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });
 
 // Los controles de DESAFIOS.md sobre el desafío de ejemplo, con varias semillas.

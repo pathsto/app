@@ -488,7 +488,10 @@ async function probarVerdaderoFalso(page, api) {
     }
     if (!c.repasar.length) assert.equal(await celda.locator("a").count(), 1, "sin clases, el link a la materia");
   }
-  assert.equal(await page.locator(".gufa-vf-afirmacion:not([hidden]) .gufa-devolucion:not([hidden]) .gufa-explicacion").count(), total, "falta la explicación de alguna afirmación");
+  // La explicación, solo de la errada y de la «No sé»; las acertadas quedan marcadas, sin explicación.
+  assert.equal(await page.locator(".gufa-vf-afirmacion:not([hidden]) .gufa-devolucion:not([hidden])").count(), total, "falta la devolución de alguna afirmación");
+  const conExplicacion = await page.locator(".gufa-vf-afirmacion:not([hidden]) .gufa-devolucion:not([hidden]) .gufa-explicacion:not([hidden])").evaluateAll((els) => els.map((e) => e.closest("li").dataset.id));
+  assert.deepEqual(conExplicacion.sort(), [primero[0].id, primero[1].id].sort(), "la explicación va solo en la errada y en la «No sé»");
   assert.equal(await page.locator(".gufa-vf-afirmacion:not([hidden]) input:not([disabled])").count(), 0, "después de corregir no se puede cambiar la respuesta");
   assert.equal(await page.evaluate(() => document.activeElement?.id), "vf-resultado", "el foco va al resultado");
   const clave = `gufa:${datos.ambito}:${datos.materia}/evaluacion`;

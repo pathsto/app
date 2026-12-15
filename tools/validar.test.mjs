@@ -544,7 +544,30 @@ test("avisa si la traducción de la lista no tiene las mismas casillas que el or
   }
 });
 
+test("una evaluación puede cubrir un tramo de clases del plan, y avisa si nombra todas", () => {
+  const dir = copiaBase();
+  try {
+    editar(dir, "materias/leer/materia.json", (m) => {
+      m.clases.push({ numero: 2, titulo: "Una clase planificada", practica: "Algo para practicar" });
+      m.evaluacion.clases = [1];
+      return m;
+    });
+    const tramo = validarContenido(dir);
+    assert.deepEqual(tramo.errores, []);
+    assert.ok(!tramo.avisos.some((a) => /nombra en clases todas/.test(a)), tramo.avisos.join("\n"));
+    editar(dir, "materias/leer/materia.json", (m) => ((m.evaluacion.clases = [1, 2]), m));
+    const todas = validarContenido(dir);
+    assert.deepEqual(todas.errores, []);
+    assert.ok(todas.avisos.some((a) => /la evaluación nombra en clases todas las del plan; sin clases cubre la materia entera$/.test(a)), todas.avisos.join("\n"));
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
 for (const [nombre, romper, esperado] of [
+  ["una evaluación con un tramo y sin ninguna pieza", enMateriaBase((m) => { m.evaluacion = { carpeta: "evaluacion", clases: [1] }; }), /evaluacion: must NOT have fewer than 3 properties/],
+  ["un tramo con una clase que no está en el plan", enMateriaBase((m) => { m.evaluacion.clases = [1, 9]; }), /la evaluación cubre la clase 9, que no está en el plan de la materia$/],
+  ["un tramo vacío", enMateriaBase((m) => { m.evaluacion.clases = []; }), /evaluacion\/clases: must NOT have fewer than 1 items/],
   ["una evaluación sin ninguna pieza", enMateriaBase((m) => { m.evaluacion = { carpeta: "evaluacion" }; }), /evaluacion: must NOT have fewer than 2 properties/],
   ["una evaluación con un campo desconocido", enMateriaBase((m) => { m.evaluacion.oral = "x.md"; }), /evaluacion: must NOT have additional properties/],
   ["una carpeta de evaluación que no existe", enMateriaBase((m) => { m.evaluacion.carpeta = "no-esta"; }), /la evaluación apunta a la carpeta no-esta, que no existe$/],

@@ -6,7 +6,10 @@
 // - las pruebas de cada desafío escrito de la materia, si tiene: quien estudia las corre en su máquina y marca en la
 //   página del desafío que pasaron (con la salida de la prueba si quiere, como evidencia).
 // Es para quien estudia, sin supervisión: no es la aprobación de la carrera (desafíos, proyecto y evaluación final).
-// Sin dependencias, así se prueba con node --test (tools/aprobacion.test.mjs).
+// Una materia puede tener una evaluación que cubre solo algunas clases (evaluacion.clases en materia.json, un tramo):
+// entonces la regla aprueba esas clases y no la materia entera (ver avance.ts).
+// Sin dependencias, así se prueba con node --test (tools/avance.test.mjs).
+import { enLista, type T } from "./traductor.ts";
 
 /** Lo que la materia pide, armado en el build desde materia.json y la lista (ver planConAvance en contenido.ts). */
 export interface ReglaEvaluacion {
@@ -20,6 +23,11 @@ export interface ReglaEvaluacion {
   esenciales: number[];
   /** Los números de sus desafíos escritos. Vacío si no tiene. */
   desafios: number[];
+  /**
+   * El tramo: los números de las clases que cubre la evaluación, en orden. Si falta, cubre la materia entera. Cumplir la
+   * regla aprueba esas clases, no la materia.
+   */
+  clases?: number[];
 }
 
 /** Que pasó las pruebas de un desafío: lo marca quien estudia en la página del desafío. */
@@ -150,4 +158,28 @@ export function leerPruebaDesafio(x: unknown): PruebaDesafio | null {
   const o = x as Record<string, unknown>;
   if (!Number.isInteger(o.desafio) || (o.desafio as number) < 1 || (o.desafio as number) > 99 || typeof o.fecha !== "string" || !diaLocal(o.fecha)) return null;
   return { desafio: o.desafio as number, fecha: o.fecha, salida: typeof o.salida === "string" ? o.salida.slice(0, MAX_SALIDA) : "" };
+}
+
+/** Los números de clase agrupados en rangos seguidos: [1, 2, 3, 5] → [[1, 3], [5, 5]]. */
+export function rangosDeClases(clases: number[]): [number, number][] {
+  const rangos: [number, number][] = [];
+  for (const n of [...new Set(clases)].sort((a, b) => a - b)) {
+    const ultimo = rangos.at(-1);
+    if (ultimo && n === ultimo[1] + 1) ultimo[1] = n;
+    else rangos.push([n, n]);
+  }
+  return rangos;
+}
+
+/**
+ * Un texto con las clases del tramo en {clases}: «Clases 1 a 7: aprobadas para vos.», «la clase 4». La clave es un
+ * plural, que se elige con cuántas clases son (evaluarte.tramo.aprobada, avance.largo.faltaTramo…).
+ */
+export function textoTramo(t: T, clave: string, clases: number[], vars: Record<string, string | number> = {}): string {
+  const lista = enLista(
+    t.idioma,
+    // Dos seguidas van sueltas («1 y 2»); desde tres, como rango («1 a 7»).
+    rangosDeClases(clases).flatMap(([desde, hasta]) => (hasta - desde < 2 ? [...new Set([desde, hasta])].map(String) : [t("evaluarte.tramo.rango", { desde, hasta })])),
+  );
+  return t(clave, { ...vars, n: new Set(clases).size, clases: lista });
 }

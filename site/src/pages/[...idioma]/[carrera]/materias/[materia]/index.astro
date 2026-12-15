@@ -26,6 +26,7 @@ import {
 import { traductor } from "../../../../../lib/textos";
 import { textoRequisito } from "../../../../../lib/verdadero-falso";
 import { enLista } from "../../../../../lib/traductor";
+import { textoTramo } from "../../../../../lib/aprobacion";
 
 export function getStaticPaths() {
   return idiomas().flatMap((idioma) =>
@@ -150,13 +151,14 @@ const sinTraducir = (en: string) => t("idioma.sinTraducir", { original: nombreDe
       <p>{t("evaluarte.intro")}</p>
       {conRegla && regla && (
         <section class="gufa-regla" aria-labelledby="regla-titulo">
-          <h3 id="regla-titulo">{t("evaluarte.regla.titulo")}</h3>
+          <h3 id="regla-titulo">{regla.clases ? textoTramo(t, "evaluarte.tramo.titulo", regla.clases) : t("evaluarte.regla.titulo")}</h3>
           <p>{t("evaluarte.regla.intro")}</p>
           <ul>
             {regla.verdaderoFalso && vf && <li>{t("evaluarte.regla.vf", { requisito: requisitoVf })}</li>}
             {regla.pares.length > 0 && <li>{t("evaluarte.regla.casos")}</li>}
             {regla.desafios.length > 0 && <li>{t("evaluarte.regla.desafios")}</li>}
           </ul>
+          {regla.clases && <p class="gufa-nota gufa-tramo">{textoTramo(t, "evaluarte.tramo.nota", regla.clases)}</p>}
           <p class="gufa-nota">{t("evaluarte.regla.nota")}</p>
           <p id="evaluarte-estado" class="gufa-evaluarte-estado" role="status" hidden />
         </section>

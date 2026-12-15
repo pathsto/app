@@ -7,7 +7,7 @@
 import { api, ErrorApi, yo } from "./api";
 import { tPagina, prefijoPagina } from "./textos";
 import { enLista } from "./traductor";
-import { faltaParaAprobar, intentoSuficiente, leerIntento, leerPruebaDesafio, nivelDeCriterio, usaEvaluacion, type IntentoLista, type PruebaDesafio, type ReglaEvaluacion } from "./aprobacion";
+import { faltaParaAprobar, intentoSuficiente, leerIntento, leerPruebaDesafio, nivelDeCriterio, textoTramo, usaEvaluacion, type IntentoLista, type PruebaDesafio, type ReglaEvaluacion } from "./aprobacion";
 import { pruebasLocales, type PruebaDeCuenta } from "./desafio-cliente";
 
 /** Dónde guarda este navegador lo de la evaluación de una materia: gufa:<ámbito>:<materia>/evaluacion[:parte]. */
@@ -150,7 +150,9 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     const desafios = [...pruebasLocales(ambito, materia), ...deCuenta.desafios];
     const falta = faltaParaAprobar(regla, { verdaderoFalso: vfAprobadoLocal(ambito, materia) || deCuenta.vf, intentos, desafios });
     const nombres = { "verdadero-falso": t("evaluarte.regla.faltaVf"), casos: t("evaluarte.regla.faltaCasos"), desafios: t("evaluarte.regla.faltaDesafios") };
-    estado.textContent = falta.length ? t("evaluarte.regla.falta", { lista: enLista(idioma, falta.map((f) => nombres[f])) }) : t("evaluarte.regla.aprobada");
+    // Con un tramo, cumplir la regla aprueba esas clases y no la materia entera.
+    const aprobada = regla.clases?.length ? textoTramo(t, "evaluarte.tramo.aprobada", regla.clases) : t("evaluarte.regla.aprobada");
+    estado.textContent = falta.length ? t("evaluarte.regla.falta", { lista: enLista(idioma, falta.map((f) => nombres[f])) }) : aprobada;
     estado.classList.toggle("ok", falta.length === 0);
     estado.hidden = false;
   };

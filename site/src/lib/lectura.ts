@@ -43,10 +43,10 @@ export function indexar(html: string, prefijo: string): { html: string; seccione
 const atributo = (t: string) => t.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 /** Envuelve cada tabla en una caja que se desplaza sola si no entra, alcanzable con el teclado y con nombre: sus encabezados. */
-export function envolverTablas(html: string): string {
+export function envolverTablas(html: string, etiqueta = "Tabla"): string {
   return html.replace(/<table>[\s\S]*?<\/table>/g, (tabla) => {
     const encabezados = [...tabla.matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((m) => textoPlano(m[1])).filter(Boolean);
-    const nombre = encabezados.length ? `Tabla: ${encabezados.join(", ")}` : "Tabla";
+    const nombre = encabezados.length ? `${etiqueta}: ${encabezados.join(", ")}` : etiqueta;
     return `<div class="gufa-tabla" role="region" tabindex="0" aria-label="${atributo(nombre)}">${tabla}</div>`;
   });
 }

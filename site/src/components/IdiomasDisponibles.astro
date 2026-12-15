@@ -1,0 +1,36 @@
+---
+// "Disponible en Español · English (en parte)", con un link a cada versión. Solo si hay más de un idioma con algo traducido.
+import { prefijo, type Cobertura } from "../lib/contenido";
+import { traductor } from "../lib/textos";
+import { autonimo } from "../../../tools/idiomas.mjs";
+
+interface Props {
+  idiomas: { idioma: string; cobertura: Cobertura }[];
+  /** El idioma de la página. */
+  idioma: string;
+  /** La ruta sin prefijo de idioma, por ejemplo /materias/intro-seguridad/01/. */
+  ruta: string;
+}
+const { idiomas, idioma, ruta } = Astro.props;
+const t = traductor(idioma);
+const nombre = (i: string) => autonimo(i);
+---
+
+{
+  idiomas.length > 1 && (
+    <p class="gufa-nota gufa-idiomas">
+      {t("idioma.disponible")}{" "}
+      {idiomas.map((x, k) => (
+        <>
+          {k > 0 && " · "}
+          {x.idioma === idioma ? (
+            <strong lang={x.idioma}>{nombre(x.idioma)}</strong>
+          ) : (
+            <a href={`${prefijo(x.idioma)}${ruta}`} lang={x.idioma} hreflang={x.idioma}>{nombre(x.idioma)}</a>
+          )}
+          {x.cobertura === "parcial" && <span> ({t("idioma.enParte")})</span>}
+        </>
+      ))}
+    </p>
+  )
+}

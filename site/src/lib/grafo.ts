@@ -81,12 +81,12 @@ export function cortar(texto: string, letras: number = MEDIDAS.letras, maximo: n
 
 const r = (n: number) => Math.round(n * 10) / 10;
 
-export function calcularGrafo(carrera: Carrera, conContenido: Set<string>): Grafo {
+export function calcularGrafo(carrera: Carrera, conContenido: Set<string>, sinBloque = SIN_BLOQUE): Grafo {
   const M = MEDIDAS;
   const final = carrera.materias.find((m) => esFinal(m, carrera));
   const comunes = carrera.materias.filter((m) => m !== final);
   const ids = new Set(carrera.materias.map((m) => m.id));
-  const bloque = (m: MateriaEnCarrera) => m.bloque ?? SIN_BLOQUE;
+  const bloque = (m: MateriaEnCarrera) => m.bloque ?? sinBloque;
 
   // Filas: un paso por fila, en orden.
   const pasos = [...new Set(carrera.materias.map((m) => m.paso))].sort((a, b) => a - b);

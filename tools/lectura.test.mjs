@@ -85,3 +85,9 @@ test("tramoVideo dice cuánto dura el video entero o qué parte mirar", () => {
   assert.equal(tramoVideo(), null);
   assert.equal(tramoVideo("00:00"), null);
 });
+
+test("tramoVideo y envolverTablas en inglés", () => {
+  assert.deepEqual(tramoVideo("01:10", "02:32", undefined, "en"), { texto: "watch from 1:10 to 2:32", entero: false });
+  assert.deepEqual(tramoVideo("00:00", "02:32", undefined, "en"), { texto: "lasts 2:32", entero: true });
+  assert.match(envolverTablas("<table><tr><th>A</th></tr></table>", "Table"), /aria-label="Table: A"/);
+});

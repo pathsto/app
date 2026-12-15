@@ -1,0 +1,124 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import {
+  idiomas,
+  parametroIdioma,
+  urlEn,
+  carrera as leerCarrera,
+  materias,
+  todasLasMaterias,
+  desafios,
+  numeroDesafio,
+  htmlDesafio,
+  linkRepo,
+  linkError,
+  estadoTraduccion,
+  archivosDeDesafio,
+  type Desafio,
+  type Materia,
+} from "../../../../../../lib/contenido";
+import { traductor } from "../../../../../../lib/textos";
+import Md from "../../../../../../components/Md.astro";
+import AvisoIdioma from "../../../../../../components/AvisoIdioma.astro";
+
+export function getStaticPaths() {
+  return idiomas().flatMap((idioma) =>
+    todasLasMaterias(idioma).flatMap((m) =>
+      desafios(m, idioma).map((d) => ({ params: { idioma: parametroIdioma(idioma), carrera: m.carrera, materia: m.id, desafio: numeroDesafio(d) }, props: { materia: m, desafio: d } })),
+    ),
+  );
+}
+
+const { materia, desafio } = Astro.props as { materia: Materia; desafio: Desafio };
+const idioma = desafio.idioma;
+const t = traductor(idioma);
+const ir = urlEn(idioma);
+
+// Título de cada clase que cubre, buscado en la materia a la que pertenece.
+const carrera = leerCarrera(materia.carrera);
+const clasesDeCarrera = new Map(
+  materias(carrera, idioma).flatMap((m) => m.clases.map((c) => [`${m.id}/${String(c.numero).padStart(2, "0")}`, { titulo: c.titulo, materia: m.id }])),
+);
+const cubre = desafio.clases.map((id) => ({ id, ...clasesDeCarrera.get(id) }));
+
+const tiempo = desafio.minutos >= 60 ? t("tiempo.horas", { n: Math.round(desafio.minutos / 60) }) : t("tiempo.minutos", { n: desafio.minutos });
+const ruta = `materias/${materia.id}/desafios/${desafio.carpeta}`;
+const { repo } = carrera;
+const carpetaRepo = repo?.split("/")[1];
+const comandos = [
+  ...(repo ? [`git clone https://github.com/${repo}`, `cd ${carpetaRepo}`] : []),
+  `bash desafiar.sh ${ruta}`,
+  t("desafio.comentario"),
+  "bash desafiar.sh --verificar",
+].join("\n");
+const linkCarpeta = linkRepo(materia, `desafios/${desafio.carpeta}`);
+const avisar = linkError(carrera, desafio.titulo, Astro.site ? new URL(Astro.url.pathname, Astro.site).href : Astro.url.pathname, `${ruta}/`);
+const linkSolucion = linkRepo(materia, `desafios/${desafio.carpeta}/solucion`);
+const estado = estadoTraduccion(desafio.dir, archivosDeDesafio(desafio), idioma);
+---
+
+<StarlightPage frontmatter={{ title: desafio.titulo, tableOfContents: false }}>
+  <div class="gufa-desafio">
+  <p class="gufa-meta">
+    <a href={ir(carrera, "materias", materia.id)}>{materia.titulo}</a> · {t("desafio.meta", { n: numeroDesafio(desafio) })} · {t("version", { v: desafio.version })}
+    {desafio.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${desafio.estado ?? "borrador"}`)}</span>}
+  </p>
+  <AvisoIdioma estado={estado} idioma={idioma} />
+
+  <details class="gufa-objetivos" open>
+    <summary>{t("desafio.objetivos")}</summary>
+    <ul>{desafio.objetivos.map((o) => <li>{o}</li>)}</ul>
+  </details>
+
+  <section class="gufa-progreso not-content" aria-labelledby="desafio-resumen">
+    <h2 id="desafio-resumen" class="gufa-progreso-titulo">{t("desafio.titulo")}</h2>
+    <p class="gufa-progreso-cifras">
+      <strong>{tiempo}</strong>
+      <span>{t("desafio.cubre", { n: cubre.length })} · {t(desafio.red ? "desafio.conRed" : "desafio.sinRed")} · {t("desafio.escrita", { n: desafio.escrita.palabras_max })}</span>
+    </p>
+    <p class="gufa-nota">{t("desafio.aprobar")}</p>
+  </section>
+
+  <h2>{t("desafio.clases")}</h2>
+  <p class="gufa-nota">{t("desafio.floja")}</p>
+  <ul class="gufa-desafio-clases">
+    {
+      cubre.map((c) => (
+        <li>
+          <a href={ir(carrera, "materias", ...c.id.split("/"))}>{c.titulo ?? c.id}</a>
+          {c.materia !== materia.id && <span class="gufa-nota"> · {t("desafio.otraMateria")}</span>}
+        </li>
+      ))
+    }
+  </ul>
+
+  <h2>{t("desafio.consigna")}</h2>
+  <Md {...htmlDesafio(desafio, "consigna.md")} pagina={idioma} />
+
+  <h2>{t("desafio.practicar")}</h2>
+  <p set:html={t("desafio.necesitas", { sinRed: desafio.red ? "" : t("desafio.entornoSinRed") })} />
+  <pre class="gufa-comandos"><code>{comandos}</code></pre>
+  <p class="gufa-nota">{t("desafio.noCuenta")}</p>
+
+  <h2>{t("desafio.parteEscrita")}</h2>
+  <p>{t("desafio.escritaIntro", { n: desafio.escrita.palabras_max })}</p>
+  <Md {...htmlDesafio(desafio, desafio.escrita.rubrica)} pagina={idioma} />
+
+  {
+    linkSolucion && (
+      <>
+        <h2>{t("desafio.solucion")}</h2>
+        <div class="gufa-aviso">
+          <p>{t("desafio.solucionAviso")}</p>
+          <p>
+            <a href={linkSolucion} target="_blank" rel="noopener noreferrer">{t("desafio.verSolucion")}</a>
+          </p>
+        </div>
+      </>
+    )
+  }
+
+  {linkCarpeta && <p class="gufa-nota"><a href={linkCarpeta} target="_blank" rel="noopener noreferrer">{t("desafio.verCarpeta")}</a>{t("desafio.carpetaResto")}</p>}
+  {avisar && <p class="gufa-nota gufa-avisar"><a href={avisar} target="_blank" rel="noopener noreferrer">{t("error.link")}</a></p>}
+  </div>
+</StarlightPage>

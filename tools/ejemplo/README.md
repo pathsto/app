@@ -4,6 +4,8 @@ Contenido mínimo e inventado para probar el validador y el sitio. No es materia
 
 Tiene la misma forma que el repo de una carrera: una materia con una clase completa, su laboratorio y un desafío, una materia que todavía no tiene clases y una que solo está en el plan.
 
+Tiene también una traducción parcial al inglés, para probar el sitio en `/en/`: la carrera, la materia `contar`, sus recursos y la clase 1 salvo la solución de la práctica, el error plantado y la entrega, que se ven en castellano con un aviso. El desafío y la materia `medir` no están traducidos. `npm run traducir -- tools/ejemplo` lo lista.
+
 ```sh
 npm run validar -- tools/ejemplo
 CONTENT_DIR=tools/ejemplo npm run dev -w site

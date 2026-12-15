@@ -1,0 +1,11 @@
+{
+  "original": "004257fe6a32",
+  "recursos": {
+    "articulo-ficticio": { "titulo": "Fictional article", "por_que": "Made-up entry to test the resource step." },
+    "video-ficticio": { "titulo": "Fictional video", "por_que": "Made-up entry that the example class cites in its bibliography." },
+    "manual-ficticio": {
+      "titulo": "Fictional manual of command-line text tools, with a long title to test how it wraps",
+      "por_que": "Made-up entry to test the bibliography with a long title and another language."
+    }
+  }
+}

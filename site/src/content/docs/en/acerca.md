@@ -1,0 +1,36 @@
+---
+title: How GUFA works
+description: What GUFA is, how it's built and how you study with it.
+---
+
+GUFA (Guía Universal de Formación Abierta, Universal Open Learning Guide) is an open learning project built one program at a time. The available programs are on the [home page](/en/#carreras).
+
+## How you study
+
+Each class is a sequence of steps, always in the same order:
+
+1. **Question first**: you think before reading, without AI, and your answer stays written down.
+2. **Reading**: a short text of our own.
+3. **Resources**: other people's videos or articles, curated, with the exact segment and what they're for.
+4. **Practice**: an exercise you do yourself, by hand.
+5. **Planted error**: a text or piece of code with a hidden flaw you have to find.
+6. **Self-assessment**: questions whose answer you see only after answering.
+7. **Submission**: what you write on the site, with your verification report.
+
+A step opens when you finish the previous one. It's not there to hold you back: it's there so you think before seeing the answer.
+
+## Think, don't delegate
+
+The rules: by hand first, AI gives hints and not answers, every result made with an agent comes with its evidence, exercises hide planted errors and every course ends with an assessment without AI. Someone who can't do the work by hand can't tell when the agent gets it wrong.
+
+## Your data
+
+You sign in with your email and a link that works only once. The database keeps only your email, which steps you completed and what you wrote. From [My account](/en/cuenta/) you can export everything as JSON or delete the account with everything in it.
+
+## Languages
+
+Everything is written in Spanish and translated into English in the same repository, file by file. If a part isn't translated yet, you see the Spanish original with a notice. Your progress is the same in both languages.
+
+## The content
+
+Classes are JSON and Markdown files versioned on GitHub, in each program's repository, under the free license that repository states. The app's code is under the MIT license. Anyone can read them, copy them and propose changes: every change goes in through a pull request that another person reviews and approves.

@@ -1,0 +1,20 @@
+{
+  "original": "a50fb0702fa7",
+  "preguntas": {
+    "opcion-uno": {
+      "enunciado": "How many lines does a file with `uno` and `dos`, one per line, have?",
+      "explicacion": "There is one line per word, so there are two.",
+      "opciones": ["One", "Two"]
+    },
+    "opcion-dos": {
+      "enunciado": "What does `wc -l` count?",
+      "explicacion": "The `-l` option counts line breaks.",
+      "opciones": ["Line breaks", "Words"]
+    },
+    "abierta": {
+      "enunciado": "How do you check that the command counted correctly?",
+      "explicacion": "A small case can be verified without trusting the command.",
+      "respuesta_modelo": "By counting a small file by hand and comparing the result."
+    }
+  }
+}

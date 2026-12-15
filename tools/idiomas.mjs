@@ -1,0 +1,288 @@
+// Idiomas del contenido. Un solo repo por carrera y los mismos archivos, con una versión por idioma al lado del original:
+//   lectura.md      → lectura.en.md        (el Markdown entero, con la huella del original en el frontmatter)
+//   clase.json      → clase.en.json        (solo los textos, con la huella del original en "original")
+// La estructura (ids, orden, tipos, archivos) vive solo en el original. Una traducción que falta o quedó vieja no rompe
+// nada: el sitio muestra el original y el validador avisa.
+// Lo usan el validador, el comando traducir y el sitio. Sin dependencias.
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+/** Idiomas por defecto si carrera.json no dice otros. El primero es el del original. */
+export const IDIOMAS = ["es", "en"];
+
+/** Los idiomas de la carrera (carrera.json → idiomas); el primero es el del original. */
+export const idiomasDe = (carrera) => (Array.isArray(carrera?.idiomas) && carrera.idiomas.length ? carrera.idiomas : IDIOMAS);
+
+/** El nombre de un idioma en un idioma: nombreIdioma("en", "es") → "inglés", nombreIdioma("es", "es") → "español". */
+export function nombreIdioma(codigo, en = codigo) {
+  try {
+    return new Intl.DisplayNames([en], { type: "language" }).of(codigo) ?? codigo;
+  } catch {
+    return codigo;
+  }
+}
+
+/** El nombre de un idioma en ese mismo idioma, con mayúscula: "English", "Español". Para el selector. */
+export const autonimo = (codigo) => {
+  const n = nombreIdioma(codigo, codigo);
+  return n.charAt(0).toLocaleUpperCase(codigo) + n.slice(1);
+};
+
+/** lectura.md → lectura.en.md, clase.json → clase.en.json */
+export const rutaTraduccion = (ruta, idioma) => ruta.replace(/\.(md|json)$/, `.${idioma}.$1`);
+
+/** ¿Es una traducción? lectura.en.md sí (con en en la lista de idiomas), lectura.md no. */
+export const esTraduccion = (ruta, idiomas) => idiomas.slice(1).some((i) => ruta.endsWith(`.${i}.md`) || ruta.endsWith(`.${i}.json`));
+
+const sha = (texto) => createHash("sha256").update(texto).digest("hex").slice(0, 12);
+const normalizar = (texto) => texto.replace(/\r\n/g, "\n");
+
+/** Huella de un Markdown original: los primeros 12 caracteres del SHA-256 del archivo. */
+export const huellaMd = (texto) => sha(normalizar(texto));
+
+/** Huella de un JSON original: solo de sus textos traducibles, así cambiar la versión o el estado no deja vieja la traducción. */
+export const huellaJson = (tipo, datos) => sha(JSON.stringify(extraer(tipo, datos)));
+
+/** Separa el frontmatter (--- ... ---) del cuerpo. Solo claves simples "clave: valor", que es lo que usa una traducción. */
+export function frontmatter(md) {
+  const m = normalizar(md).match(/^---\n([\s\S]*?)\n---\n?/);
+  if (!m) return { datos: {}, cuerpo: md };
+  const datos = {};
+  for (const linea of m[1].split("\n")) {
+    const kv = linea.match(/^([A-Za-z_][\w-]*):\s*(.*?)\s*$/);
+    if (kv) datos[kv[1]] = kv[2].replace(/^["']|["']$/g, "");
+  }
+  return { datos, cuerpo: normalizar(md).slice(m[0].length) };
+}
+
+// --- Qué textos de cada JSON se traducen.
+// TEXTO: un string. LISTA: una lista de strings, que se traduce por posición y tiene que tener el mismo largo.
+// porId(campo, forma): una lista de objetos, que se traduce por su id (o número), así reordenar o sumar uno no corre los textos.
+const TEXTO = "texto";
+const LISTA = "lista";
+const porId = (campo, forma) => ({ porId: campo, forma });
+
+export const TEXTOS = {
+  carrera: { titulo: TEXTO, descripcion: TEXTO, materias: porId("id", { titulo: TEXTO, bloque: TEXTO }) },
+  materia: {
+    titulo: TEXTO,
+    objetivo: TEXTO,
+    contenidos: LISTA,
+    proyecto: TEXTO,
+    evaluacion_sin_ia: TEXTO,
+    licencia: { texto: TEXTO, codigo: TEXTO },
+    clases: porId("numero", { titulo: TEXTO, practica: TEXTO }),
+    desafios: porId("numero", { titulo: TEXTO }),
+  },
+  clase: {
+    titulo: TEXTO,
+    objetivos: LISTA,
+    bibliografia: porId("ref", { para_que: TEXTO }),
+    pasos: porId("id", { titulo: TEXTO, texto: TEXTO, pista: TEXTO, para_que: TEXTO }),
+  },
+  autoevaluacion: { preguntas: porId("id", { enunciado: TEXTO, explicacion: TEXTO, opciones: LISTA, respuesta_modelo: TEXTO }) },
+  recursos: { recursos: porId("id", { titulo: TEXTO, por_que: TEXTO }) },
+  desafio: { titulo: TEXTO, objetivos: LISTA },
+};
+
+/** Qué esquema le toca a un JSON por su nombre: clase.json → clase, chequeo-1.json → autoevaluacion. */
+export const tipoJson = (archivo) => {
+  const base = archivo.split("/").at(-1).replace(/\.json$/, "");
+  return base in TEXTOS ? base : "autoevaluacion";
+};
+
+function extraerForma(forma, datos) {
+  const out = {};
+  for (const [k, f] of Object.entries(forma)) {
+    const v = datos?.[k];
+    if (v === undefined || v === null) continue;
+    if (f === TEXTO && typeof v === "string") out[k] = v;
+    else if (f === LISTA && Array.isArray(v)) out[k] = v.filter((x) => typeof x === "string");
+    else if (f.porId && Array.isArray(v)) {
+      const items = {};
+      for (const item of v) {
+        const textos = extraerForma(f.forma, item);
+        if (Object.keys(textos).length) items[String(item[f.porId])] = textos;
+      }
+      if (Object.keys(items).length) out[k] = items;
+    } else if (typeof f === "object" && !f.porId && typeof v === "object") {
+      const sub = extraerForma(f, v);
+      if (Object.keys(sub).length) out[k] = sub;
+    }
+  }
+  return out;
+}
+
+/** Los textos traducibles de un JSON original, con la forma que tiene su traducción. Sirve de plantilla para traducir. */
+export const extraer = (tipo, datos) => extraerForma(TEXTOS[tipo], datos);
+
+function aplicarForma(forma, original, trad) {
+  if (!trad || typeof trad !== "object") return original;
+  const out = { ...original };
+  for (const [k, f] of Object.entries(forma)) {
+    const t = trad[k];
+    const o = original?.[k];
+    if (t === undefined || o === undefined || o === null) continue;
+    if (f === TEXTO && typeof t === "string" && typeof o === "string") out[k] = t;
+    else if (f === LISTA && Array.isArray(t) && Array.isArray(o) && t.length === o.length && t.every((x) => typeof x === "string")) out[k] = t;
+    else if (f.porId && Array.isArray(o) && typeof t === "object" && !Array.isArray(t)) {
+      out[k] = o.map((item) => (t[String(item[f.porId])] ? aplicarForma(f.forma, item, t[String(item[f.porId])]) : item));
+    } else if (typeof f === "object" && !f.porId && typeof o === "object") out[k] = aplicarForma(f, o, t);
+  }
+  return out;
+}
+
+/** El original con los textos de la traducción encima. Lo que la traducción no trae queda como en el original. */
+export const aplicar = (tipo, original, traduccion) => aplicarForma(TEXTOS[tipo], original, traduccion);
+
+function revisarForma(forma, original, trad, camino, errores, avisos) {
+  if (typeof trad !== "object" || trad === null || Array.isArray(trad)) return errores.push(`${camino || "la traducción"} tendría que ser un objeto`);
+  for (const [k, t] of Object.entries(trad)) {
+    const f = forma[k];
+    const donde = camino ? `${camino}.${k}` : k;
+    if (!f) {
+      avisos.push(`${donde} no es un texto que se traduzca, y se ignora`);
+      continue;
+    }
+    const o = original?.[k];
+    if (f === TEXTO) {
+      if (typeof t !== "string") errores.push(`${donde} tendría que ser un texto`);
+      else if (o === undefined) avisos.push(`${donde} no está en el original, y se ignora`);
+    } else if (f === LISTA) {
+      if (!Array.isArray(t) || !t.every((x) => typeof x === "string")) errores.push(`${donde} tendría que ser una lista de textos`);
+      else if (!Array.isArray(o)) avisos.push(`${donde} no está en el original, y se ignora`);
+      else if (t.length !== o.length) avisos.push(`${donde} tiene ${t.length} textos y el original ${o.length}: se muestra el original hasta que tengan el mismo largo`);
+    } else if (f.porId) {
+      if (typeof t !== "object" || t === null || Array.isArray(t)) {
+        errores.push(`${donde} tendría que ser un objeto con un texto por ${f.porId}`);
+        continue;
+      }
+      const delOriginal = new Map((Array.isArray(o) ? o : []).map((item) => [String(item[f.porId]), item]));
+      for (const [id, item] of Object.entries(t)) {
+        if (!delOriginal.has(id)) avisos.push(`${donde}.${id}: no hay ${f.porId} ${id} en el original, y se ignora`);
+        else revisarForma(f.forma, delOriginal.get(id), item, `${donde}.${id}`, errores, avisos);
+      }
+    } else revisarForma(f, o, t, donde, errores, avisos);
+  }
+}
+
+/** Qué está mal en la forma de una traducción de JSON. Errores: tipos equivocados. Avisos: textos que el original no tiene. */
+export function revisar(tipo, original, traduccion) {
+  const errores = [];
+  const avisos = [];
+  const { original: _huella, ...textos } = traduccion ?? {};
+  revisarForma(TEXTOS[tipo], original, textos, "", errores, avisos);
+  return { errores, avisos };
+}
+
+// --- Qué archivos se traducen, agrupados por lo que muestra el sitio: la carrera, cada materia, cada clase y cada desafío.
+
+const esArchivo = (ruta) => existsSync(ruta) && statSync(ruta).isFile();
+const leerJson = (ruta) => {
+  try {
+    return JSON.parse(readFileSync(ruta, "utf8"));
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Las unidades de traducción de una carrera: [{ id, nombre, dir, archivos: [archivo relativo a dir] }].
+ * Lee lo que haya sin validarlo: lo que no se puede leer simplemente no aparece (el validador ya da el error).
+ */
+export function unidadesDeTraduccion(contentDir) {
+  const unidades = [];
+  const carrera = leerJson(join(contentDir, "carrera.json"));
+  if (!carrera) return unidades;
+  unidades.push({ id: "carrera", tipo: "carrera", dir: contentDir, archivos: ["carrera.json", ...(esArchivo(join(contentDir, "INICIO.md")) ? ["INICIO.md"] : [])] });
+  for (const m of carrera.materias ?? []) {
+    const base = join(contentDir, "materias", m.id);
+    const materia = leerJson(join(base, "materia.json"));
+    if (!materia) continue;
+    unidades.push({ id: m.id, tipo: "materia", dir: base, archivos: ["materia.json", ...(esArchivo(join(base, "recursos.json")) ? ["recursos.json"] : [])] });
+    for (const c of materia.clases ?? []) {
+      if (!c.carpeta) continue;
+      const dir = join(base, "clases", c.carpeta);
+      const clase = leerJson(join(dir, "clase.json"));
+      if (!clase) continue;
+      const archivos = ["clase.json"];
+      for (const p of clase.pasos ?? []) for (const campo of ["archivo", "solucion", "plantilla"]) if (typeof p[campo] === "string" && !archivos.includes(p[campo])) archivos.push(p[campo]);
+      unidades.push({ id: `${m.id}/${String(c.numero).padStart(2, "0")}`, tipo: "clase", dir, archivos: archivos.filter((a) => esArchivo(join(dir, a))) });
+    }
+    for (const u of materia.desafios ?? []) {
+      if (!u.carpeta) continue;
+      const dir = join(base, "desafios", u.carpeta);
+      const d = leerJson(join(dir, "desafio.json"));
+      if (!d) continue;
+      const archivos = ["desafio.json", "consigna.md", d.escrita?.rubrica ?? "rubrica.md"].filter((a, i, l) => l.indexOf(a) === i && esArchivo(join(dir, a)));
+      unidades.push({ id: `${m.id}/desafio-${String(u.numero).padStart(2, "0")}`, tipo: "desafio", dir, archivos });
+    }
+  }
+  return unidades;
+}
+
+/** La huella que tendría que tener hoy la traducción de un archivo original. null si el original no se puede leer. */
+export function huellaDe(rutaOriginal) {
+  if (!esArchivo(rutaOriginal)) return null;
+  const texto = readFileSync(rutaOriginal, "utf8");
+  if (rutaOriginal.endsWith(".md")) return huellaMd(texto);
+  try {
+    return huellaJson(tipoJson(rutaOriginal), JSON.parse(texto));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Estado de la traducción de un archivo a un idioma:
+ * { estado: "falta" | "al-dia" | "desactualizada" | "sin-huella", huella, dice?, errores, avisos }
+ * huella es la del original hoy; dice, la que anotó la traducción.
+ */
+export function estadoArchivo(dir, archivo, idioma) {
+  const original = join(dir, archivo);
+  const traduccion = join(dir, rutaTraduccion(archivo, idioma));
+  const huella = huellaDe(original);
+  const r = { archivo, traduccion: rutaTraduccion(archivo, idioma), huella, errores: [], avisos: [] };
+  if (!esArchivo(traduccion)) return { ...r, estado: "falta" };
+  const texto = readFileSync(traduccion, "utf8");
+  let dice;
+  if (archivo.endsWith(".md")) {
+    dice = frontmatter(texto).datos.original;
+  } else {
+    let datos;
+    try {
+      datos = JSON.parse(texto);
+    } catch (e) {
+      return { ...r, estado: "sin-huella", errores: [`no se puede leer como JSON (${e.message})`] };
+    }
+    dice = typeof datos?.original === "string" ? datos.original : undefined;
+    const orig = leerJson(original);
+    if (orig) {
+      const { errores, avisos } = revisar(tipoJson(archivo), orig, datos);
+      r.errores.push(...errores);
+      r.avisos.push(...avisos);
+    }
+  }
+  if (!dice) {
+    const como = archivo.endsWith(".md") ? `un frontmatter con "original: ${huella}"` : `el campo "original": "${huella}"`;
+    r.errores.push(`no dice de qué versión del original sale: le falta ${como}`);
+    return { ...r, estado: "sin-huella" };
+  }
+  return { ...r, dice, estado: dice === huella ? "al-dia" : "desactualizada" };
+}
+
+/** Estado de cada unidad en cada idioma que no es el original. */
+export function estadoTraducciones(contentDir, idiomas) {
+  const lista = idiomas ?? idiomasDe(leerJson(join(contentDir, "carrera.json")));
+  return unidadesDeTraduccion(contentDir).flatMap((u) =>
+    lista.slice(1).map((idioma) => {
+      const archivos = u.archivos.map((a) => estadoArchivo(u.dir, a, idioma));
+      const cuenta = (e) => archivos.filter((a) => a.estado === e).length;
+      return { ...u, idioma, archivos, alDia: cuenta("al-dia"), desactualizadas: cuenta("desactualizada") + cuenta("sin-huella"), faltan: cuenta("falta") };
+    }),
+  );
+}
+
+/** Resumen de una unidad: "completa", "parcial" (algo traducido) o "ninguna". */
+export const cobertura = (u) => (u.faltan === 0 ? "completa" : u.faltan === u.archivos.length ? "ninguna" : "parcial");

@@ -1,13 +1,28 @@
 // Lectura en voz alta de una lectura de la clase, con la voz del sistema (Web Speech API): gratis y sin servidor.
 // Lee oración por oración (Chrome corta los textos largos a los ~15 s) y resalta la oración y la palabra que lee
-// con la API de resaltado de CSS, sin tocar el HTML. Si el navegador no tiene voces en castellano, no se muestra.
+// con la API de resaltado de CSS, sin tocar el HTML. Lee con una voz del idioma de la lectura (el de la página, o el
+// del original si la lectura todavía no está traducida); si el navegador no tiene voces de ese idioma, no se muestra.
+// No importa textos.ts (usa import.meta.glob de Vite): recibe el traductor, así node --test la puede importar.
+import type { T } from "./traductor.ts";
 
-/** Puntaje de una voz para leer en castellano rioplatense: menor es mejor. Exportado para probarlo. */
-export function puntaje(v: { lang: string; name: string; localService?: boolean }): number {
+const idiomaDePagina = () => document.documentElement.lang || "es";
+
+// Variantes preferidas por idioma, de la mejor a la peor. Un idioma que no está acá usa cualquier variante suya.
+const PREFERIDAS: Record<string, string[]> = {
+  es: ["es-ar", "es-419", "es-us", "es-mx", "es-uy", "es-cl", "es-co"],
+  en: ["en-us", "en-gb", "en-ca", "en-au", "en-ie", "en-nz"],
+};
+// Variantes que van al final de las conocidas: el castellano de España para alguien de Argentina.
+const LEJANAS: Record<string, string[]> = { es: ["es-es"], en: ["en-in", "en-za"] };
+
+const deIdioma = (lang: string, idioma: string) => new RegExp(`^${idioma}([-_]|$)`, "i").test(lang);
+
+/** Puntaje de una voz para leer en un idioma (castellano rioplatense por defecto): menor es mejor. Exportado para probarlo. */
+export function puntaje(v: { lang: string; name: string; localService?: boolean }, idioma = "es"): number {
   const lang = v.lang.replace("_", "-").toLowerCase();
-  const orden = ["es-ar", "es-419", "es-us", "es-mx", "es-uy", "es-cl", "es-co"];
+  const orden = PREFERIDAS[idioma] ?? [idioma];
   let p = orden.indexOf(lang);
-  if (p === -1) p = lang === "es-es" ? 9 : lang.startsWith("es") ? 8 : 100;
+  if (p === -1) p = LEJANAS[idioma]?.includes(lang) ? 9 : deIdioma(lang, idioma) ? 8 : 100;
   p *= 10;
   // Voces de mejor calidad primero; las de efectos de macOS al final.
   if (/google|natural|premium|enhanced|mejorada|neural|siri/i.test(v.name)) p -= 5;
@@ -15,22 +30,23 @@ export function puntaje(v: { lang: string; name: string; localService?: boolean 
   return p;
 }
 
-// Voces de efectos de macOS (abuela, rockero…): sirven para jugar, no para estudiar.
-const DE_EFECTOS = /\b(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i;
+// Voces de efectos de macOS (abuela, rockero, burbujas…): sirven para jugar, no para estudiar.
+const DE_EFECTOS =
+  /\b(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|fred|kathy)\b/i;
 
-/** Voces en castellano, de la mejor a la peor. Las de efectos quedan afuera si hay alguna otra. */
-export function ordenarVoces<T extends { lang: string; name: string }>(voces: T[]): T[] {
-  const es = voces.filter((v) => /^es([-_]|$)/i.test(v.lang)).sort((a, b) => puntaje(a) - puntaje(b) || a.name.localeCompare(b.name));
-  const serias = es.filter((v) => !DE_EFECTOS.test(v.name));
-  return serias.length ? serias : es;
+/** Voces de un idioma (castellano por defecto), de la mejor a la peor. Las de efectos quedan afuera si hay alguna otra. */
+export function ordenarVoces<T extends { lang: string; name: string }>(voces: T[], idioma = "es"): T[] {
+  const del = voces.filter((v) => deIdioma(v.lang, idioma)).sort((a, b) => puntaje(a, idioma) - puntaje(b, idioma) || a.name.localeCompare(b.name));
+  const serias = del.filter((v) => !DE_EFECTOS.test(v.name));
+  return serias.length ? serias : del;
 }
 
 /** Corta un texto en oraciones: [inicio, fin) de cada una, sin las que son solo espacios. */
-export function oraciones(texto: string): [number, number][] {
+export function oraciones(texto: string, idioma = "es"): [number, number][] {
   const cortes: [number, number][] = [];
   const Seg = (Intl as unknown as { Segmenter?: new (l: string, o: object) => { segment(t: string): Iterable<{ index: number; segment: string }> } }).Segmenter;
   if (Seg) {
-    for (const s of new Seg("es", { granularity: "sentence" }).segment(texto)) cortes.push([s.index, s.index + s.segment.length]);
+    for (const s of new Seg(idioma, { granularity: "sentence" }).segment(texto)) cortes.push([s.index, s.index + s.segment.length]);
   } else {
     const re = /[^.!?…]+[.!?…]*\s*/g;
     for (let m; (m = re.exec(texto)); ) cortes.push([m.index, m.index + m[0].length]);
@@ -63,15 +79,15 @@ interface Tramo {
 const BLOQUES = "h1, h2, h3, h4, p, li, td, th, figcaption, dt, dd";
 const VELOCIDADES = [0.75, 1, 1.25, 1.5, 1.75, 2];
 
-function tramos(md: HTMLElement): Tramo[] {
+function tramos(md: HTMLElement, idioma: string): Tramo[] {
   // Los elementos de texto más internos: un li con párrafos adentro se lee por sus párrafos.
-  const els = [...md.querySelectorAll(BLOQUES)].filter((el) => !el.querySelector(BLOQUES) && !el.closest("pre"));
+  const els = [...md.querySelectorAll(BLOQUES)].filter((el) => !el.querySelector(BLOQUES) && !el.closest("pre, .gufa-sin-traducir"));
   return els.flatMap((el) => {
     const nodos: Text[] = [];
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     while (w.nextNode()) nodos.push(w.currentNode as Text);
     const texto = nodos.map((n) => n.data).join("");
-    return oraciones(texto).map(([inicio, fin]) => ({ el, nodos, inicio, fin }));
+    return oraciones(texto, idioma).map(([inicio, fin]) => ({ el, nodos, inicio, fin }));
   });
 }
 
@@ -105,19 +121,22 @@ const Resaltado = (globalThis as unknown as { Highlight?: new (...r: Range[]) =>
 export interface Voz {
   /** Corta la lectura si está leyendo dentro de este elemento (al cerrar o completar un paso). */
   detenerSi(dentro: Element): void;
-  /** Si el navegador tiene alguna voz en castellano: si no, el botón Escuchar no se muestra. */
-  hay(): boolean;
+  /** Si el navegador tiene voz para leer esa lectura (en su idioma), o alguna de la página: si no, Escuchar no se muestra. */
+  hay(lectura?: Element): boolean;
   /** Avisa cada vez que cambian las voces (el navegador las carga tarde). */
   alCambiar(fn: () => void): void;
 }
 
 /** Prepara los controles de voz de cada .gufa-lectura dentro de raiz. */
-export function iniciarVoz(raiz: HTMLElement): Voz {
+export function iniciarVoz(raiz: HTMLElement, t: T): Voz {
   const nada: Voz = { detenerSi() {}, hay: () => false, alCambiar() {} };
   if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return nada;
   const synth = window.speechSynthesis;
   const lecturas = [...raiz.querySelectorAll<HTMLElement>(".gufa-lectura")];
-  let voces: SpeechSynthesisVoice[] = [];
+  const idiomaDe = (l: HTMLElement) => l.dataset.lang || idiomaDePagina();
+  // Las voces de cada idioma que hay en la página, ya ordenadas.
+  let voces = new Map<string, SpeechSynthesisVoice[]>();
+  const clave = (idioma: string) => (idioma === "es" ? "gufa:voz:voz" : `gufa:voz:voz:${idioma}`);
   let velocidad = Number(localStorage.getItem("gufa:voz:velocidad")) || 1;
   if (!VELOCIDADES.includes(velocidad)) velocidad = 1;
 
@@ -129,13 +148,16 @@ export function iniciarVoz(raiz: HTMLElement): Voz {
   let turno = 0; // invalida los eventos de un enunciado que ya se canceló
   const avisos: (() => void)[] = [];
 
-  const voz = () => voces.find((v) => v.voiceURI === localStorage.getItem("gufa:voz:voz")) ?? voces[0];
+  const voz = (idioma: string) => {
+    const lista = voces.get(idioma) ?? [];
+    return lista.find((v) => v.voiceURI === localStorage.getItem(clave(idioma))) ?? lista[0];
+  };
 
   function pintar() {
     for (const l of lecturas) {
       const esta = l === activa ? estado : "parado";
       const play = l.querySelector<HTMLButtonElement>(".gufa-voz-play")!;
-      play.textContent = esta === "leyendo" ? "Pausar" : esta === "pausa" ? "Seguir escuchando" : "Escuchar";
+      play.textContent = t(esta === "leyendo" ? "voz.pausar" : esta === "pausa" ? "voz.seguir" : "voz.escuchar");
       play.setAttribute("aria-pressed", String(esta === "leyendo"));
       l.querySelector<HTMLElement>(".gufa-voz-panel")!.hidden = esta === "parado";
       l.classList.toggle("escuchando", esta !== "parado");
@@ -178,9 +200,10 @@ export function iniciarVoz(raiz: HTMLElement): Voz {
     const crudo = textoDe(t);
     const margen = crudo.length - crudo.trimStart().length;
     const u = new SpeechSynthesisUtterance(crudo.trim());
-    const v = voz();
+    const idioma = activa ? idiomaDe(activa) : idiomaDePagina();
+    const v = voz(idioma);
     if (v) u.voice = v;
-    u.lang = v?.lang ?? "es-AR";
+    u.lang = v?.lang ?? idioma;
     u.rate = velocidad;
     limpiar();
     resaltar(t, t.inicio, t.fin, "gufa-oracion");
@@ -220,12 +243,15 @@ export function iniciarVoz(raiz: HTMLElement): Voz {
   }
 
   function cargarVoces() {
-    voces = ordenarVoces(synth.getVoices());
+    const todas = synth.getVoices();
+    voces = new Map([...new Set(lecturas.map(idiomaDe))].map((i) => [i, ordenarVoces(todas, i)]));
     for (const l of lecturas) {
-      l.querySelector<HTMLButtonElement>(".gufa-voz-play")!.hidden = voces.length === 0;
+      const idioma = idiomaDe(l);
+      const lista = voces.get(idioma) ?? [];
+      l.querySelector<HTMLButtonElement>(".gufa-voz-play")!.hidden = lista.length === 0;
       const sel = l.querySelector<HTMLSelectElement>(".gufa-voz-voz")!;
-      sel.replaceChildren(...voces.map((v) => new Option(`${v.name} (${v.lang})`, v.voiceURI, false, v === voz())));
-      sel.closest<HTMLElement>("label")!.hidden = voces.length < 2;
+      sel.replaceChildren(...lista.map((v) => new Option(`${v.name} (${v.lang})`, v.voiceURI, false, v === voz(idioma))));
+      sel.closest<HTMLElement>("label")!.hidden = lista.length < 2;
     }
     avisos.forEach((fn) => fn());
   }
@@ -233,14 +259,15 @@ export function iniciarVoz(raiz: HTMLElement): Voz {
   for (const l of lecturas) {
     const md = l.querySelector<HTMLElement>(".gufa-md")!;
     const vel = l.querySelector<HTMLSelectElement>(".gufa-voz-vel")!;
-    vel.replaceChildren(...VELOCIDADES.map((x) => new Option(`${String(x).replace(".", ",")}×`, String(x), false, x === velocidad)));
+    const numero = new Intl.NumberFormat(idiomaDePagina());
+    vel.replaceChildren(...VELOCIDADES.map((x) => new Option(`${numero.format(x)}×`, String(x), false, x === velocidad)));
 
     l.querySelector(".gufa-voz-play")!.addEventListener("click", () => {
       if (activa === l && estado === "leyendo") return pausar();
       if (activa === l && estado === "pausa") return decir(actual);
       detener();
       activa = l;
-      lista = tramos(md);
+      lista = tramos(md, idiomaDe(l));
       decir(0);
     });
     l.querySelector(".gufa-voz-parar")!.addEventListener("click", detener);
@@ -251,7 +278,7 @@ export function iniciarVoz(raiz: HTMLElement): Voz {
       if (activa === l && estado === "leyendo") decir(actual);
     });
     l.querySelector<HTMLSelectElement>(".gufa-voz-voz")!.addEventListener("change", (e) => {
-      localStorage.setItem("gufa:voz:voz", (e.target as HTMLSelectElement).value);
+      localStorage.setItem(clave(idiomaDe(l)), (e.target as HTMLSelectElement).value);
       cargarVoces();
       if (activa === l && estado === "leyendo") decir(actual);
     });
@@ -266,7 +293,11 @@ export function iniciarVoz(raiz: HTMLElement): Voz {
     detenerSi(dentro: Element) {
       if (activa && dentro.contains(activa)) detener();
     },
-    hay: () => voces.length > 0,
+    hay(lectura?: Element) {
+      const l = lectura?.querySelector<HTMLElement>(".gufa-lectura") ?? (lectura as HTMLElement | undefined);
+      if (l?.classList.contains("gufa-lectura")) return (voces.get(idiomaDe(l))?.length ?? 0) > 0;
+      return [...voces.values()].some((v) => v.length > 0);
+    },
     alCambiar(fn) {
       avisos.push(fn);
     },

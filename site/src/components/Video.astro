@@ -4,15 +4,19 @@
 // Al imprimir se oculta: el paso de recurso ya muestra el link con su dirección.
 import { embedYoutube, type Recurso } from "../lib/contenido";
 import { embedVimeo, archivoVideo } from "../lib/video";
+import { traductor } from "../lib/textos";
 
 interface Props {
   ficha: Recurso;
   desde?: string;
   hasta?: string;
   minutos?: number;
+  /** El idioma de la página. */
+  idioma: string;
 }
-const { ficha, desde, hasta, minutos } = Astro.props;
-const titulo = ficha.titulo ?? "Video";
+const { ficha, desde, hasta, minutos, idioma } = Astro.props;
+const t = traductor(idioma);
+const titulo = ficha.titulo ?? t("video.sinTitulo");
 const youtube = embedYoutube(ficha, desde, hasta);
 const vimeo = ficha.embebible ? embedVimeo(ficha.url, desde) : null;
 const archivo = ficha.embebible ? archivoVideo(ficha.url, desde, hasta) : null;
@@ -24,19 +28,19 @@ const proveedor = youtube ? "YouTube" : "Vimeo";
   (iframe || archivo) && (
     <figure class="gufa-video-marco">
       {iframe ? (
-        <div class="gufa-video gufa-video-portada" data-src={iframe} data-titulo={`Video: ${titulo}`}>
+        <div class="gufa-video gufa-video-portada" data-src={iframe} data-titulo={t("video.titulo", { titulo })}>
           <button type="button" class="gufa-video-play">
             <span class="gufa-video-icono" aria-hidden="true" />
             <span>
-              Reproducir el video{minutos ? ` · ${minutos} min` : ""}
+              {t("video.reproducir")}{minutos ? ` · ${minutos} min` : ""}
               <span class="sr-only">: {titulo}</span>
             </span>
           </button>
-          <p class="gufa-video-aviso">Se carga desde {proveedor} cuando lo reproducís.</p>
+          <p class="gufa-video-aviso">{t("video.carga", { proveedor })}</p>
         </div>
       ) : (
-        <video class="gufa-video" controls preload="none" src={archivo!} title={`Video: ${titulo}`}>
-          <a href={ficha.url}>Descargar el video</a>
+        <video class="gufa-video" controls preload="none" src={archivo!} title={t("video.titulo", { titulo })}>
+          <a href={ficha.url}>{t("video.descargar")}</a>
         </video>
       )}
     </figure>

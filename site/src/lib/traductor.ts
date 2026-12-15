@@ -1,0 +1,49 @@
+// Textos de la interfaz: una clave, un idioma y sus variables. Sin dependencias, así lo usa también node --test.
+// Los diccionarios (src/textos/<idioma>.json) son árboles y las claves se piden con puntos: "portada.titulo".
+// Un valor puede tener formas de plural ({ "one": "{n} paso", "other": "{n} pasos" }), que se eligen con Intl.PluralRules,
+// o ser una lista de textos (los párrafos de una sección). Si a un idioma le falta una clave, se usa la del respaldo (el castellano).
+
+export type Plural = Record<string, string>;
+export type Arbol = { [k: string]: string | string[] | Arbol };
+export type Vars = Record<string, string | number>;
+export type T = ((clave: string, vars?: Vars) => string) & { idioma: string; lista: (clave: string) => string[]; hay: (clave: string) => boolean };
+
+const FORMAS = new Set(["zero", "one", "two", "few", "many", "other"]);
+const esPlural = (v: object) => !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every((k) => FORMAS.has(k));
+
+/** El árbol aplanado: "portada.titulo" → texto, plural o lista. */
+function aplanar(arbol: Arbol, prefijo = "", salida: Record<string, string | string[] | Plural> = {}) {
+  for (const [k, v] of Object.entries(arbol)) {
+    if (typeof v === "object" && !Array.isArray(v) && !esPlural(v)) aplanar(v, `${prefijo}${k}.`, salida);
+    else salida[prefijo + k] = v as string | string[] | Plural;
+  }
+  return salida;
+}
+
+export function crearTraductor(idioma: string, dic: Arbol, respaldo: Arbol = {}): T {
+  const propio = aplanar(dic);
+  const otro = aplanar(respaldo);
+  const reglas = new Intl.PluralRules(idioma);
+  const buscar = (clave: string) => {
+    const v = propio[clave] ?? otro[clave];
+    if (v === undefined) throw new Error(`falta el texto ${clave}`);
+    return v;
+  };
+  const t = (clave: string, vars: Vars = {}) => {
+    let v = buscar(clave);
+    if (Array.isArray(v)) throw new Error(`${clave} es una lista`);
+    if (typeof v === "object") v = v[reglas.select(Number(vars.n ?? 0))] ?? v.other ?? Object.values(v)[0];
+    return v.replace(/\{(\w+)\}/g, (todo, k: string) => (k in vars ? String(vars[k]) : todo));
+  };
+  const lista = (clave: string) => {
+    const v = buscar(clave);
+    if (!Array.isArray(v)) throw new Error(`falta la lista ${clave}`);
+    return v;
+  };
+  /** Si existe la clave, para textos que dependen de un dato (el tipo de un recurso). */
+  const hay = (clave: string) => clave in propio || clave in otro;
+  return Object.assign(t, { idioma, lista, hay });
+}
+
+/** "a, b y c" en el idioma: Intl.ListFormat. */
+export const enLista = (idioma: string, items: string[]) => new Intl.ListFormat(idioma, { type: "conjunction" }).format(items);

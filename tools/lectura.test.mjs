@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { indexar } from "../site/src/lib/lectura.ts";
 import { ordenarVoces, oraciones, puntaje } from "../site/src/lib/voz.ts";
-import { embedVimeo, archivoVideo } from "../site/src/lib/video.ts";
+import { embedVimeo, archivoVideo, reloj, tramoVideo } from "../site/src/lib/video.ts";
 
 test("indexar pone ids con el prefijo del paso y arma el índice de h2 y h3", () => {
   const { html, secciones } = indexar("<h1>Decidir (7 min)</h1><h2>1. Del objeto a lo que vale</h2><p>x</p><h3>Qué <em>pasa</em> acá</h3><h2>1. Del objeto a lo que vale</h2>", "lectura");
@@ -55,4 +55,26 @@ test("archivoVideo acepta archivos https y marca el tramo", () => {
   assert.equal(archivoVideo("https://ejemplo.org/clase.webm", "0:10", "1:00"), "https://ejemplo.org/clase.webm#t=10,60");
   assert.equal(archivoVideo("http://ejemplo.org/clase.mp4"), null);
   assert.equal(archivoVideo("https://www.youtube.com/watch?v=abcdef12345"), null);
+});
+
+test("reloj escribe los tiempos sin ceros de más", () => {
+  assert.equal(reloj(152), "2:32");
+  assert.equal(reloj(45), "0:45");
+  assert.equal(reloj(600), "10:00");
+  assert.equal(reloj(3725), "1:02:05");
+});
+
+test("tramoVideo dice cuánto dura el video entero o qué parte mirar", () => {
+  // El caso de la clase 1: desde 00:00 hasta 02:32, sin minutos en la ficha.
+  assert.deepEqual(tramoVideo("00:00", "02:32"), { texto: "dura 2:32", entero: true });
+  assert.deepEqual(tramoVideo(undefined, "02:32", 3), { texto: "dura 2:32", entero: true });
+  assert.deepEqual(tramoVideo("01:10", "02:32"), { texto: "mirá de 1:10 a 2:32", entero: false });
+  assert.deepEqual(tramoVideo("1:05:00", "1:10:30"), { texto: "mirá de 1:05:00 a 1:10:30", entero: false });
+  assert.deepEqual(tramoVideo("00:45"), { texto: "mirá desde 0:45", entero: false });
+  // Desde el principio de un video bastante más largo: es solo el comienzo.
+  assert.deepEqual(tramoVideo("00:00", "02:32", 40), { texto: "mirá los primeros 2:32", entero: false });
+  // Un hasta que no pasa al desde no se muestra como tramo.
+  assert.deepEqual(tramoVideo("03:00", "02:00"), { texto: "mirá desde 3:00", entero: false });
+  assert.equal(tramoVideo(), null);
+  assert.equal(tramoVideo("00:00"), null);
 });

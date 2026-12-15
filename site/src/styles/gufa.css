@@ -94,3 +94,9 @@
 .gufa-resultado.ok { color: var(--sl-color-green-high); font-weight: 600; }
 .gufa-resultado.mal { color: var(--sl-color-red-high); font-weight: 600; }
 .gufa-autocorreccion { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; margin-top: .5rem; }
+
+/* Desafíos */
+.gufa-desafios { padding-inline-start: 1.2rem; }
+.gufa-desafios li + li { margin-top: .4rem; }
+.gufa-desafio-clases { padding-inline-start: 1.2rem; }
+.gufa-comandos { padding: .75rem 1rem; border-radius: .4rem; overflow-x: auto; font-size: var(--sl-text-sm); }

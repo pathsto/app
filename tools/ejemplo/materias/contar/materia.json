@@ -14,5 +14,8 @@
       "numero": 2,
       "titulo": "Una clase planificada"
     }
+  ],
+  "desafios": [
+    "01-contar-registros"
   ]
 }

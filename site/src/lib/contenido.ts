@@ -42,6 +42,23 @@ export interface Materia {
   proyecto?: string;
   evaluacion_sin_ia?: string;
   clases: ClaseEnMateria[];
+  /** Carpetas en desafios/, en orden. */
+  desafios?: string[];
+}
+export interface Desafio {
+  id: string;
+  titulo: string;
+  version: string;
+  estado?: string;
+  clases: string[];
+  objetivos: string[];
+  minutos: number;
+  red: boolean;
+  semillas_ci: number;
+  escrita: { rubrica: string; palabras_max: number; sin_ia: true };
+  /** Carpeta en desafios/, por ejemplo 01-auditar-servidor. */
+  carpeta: string;
+  dir: string;
 }
 export interface Recurso {
   id: string;
@@ -111,6 +128,20 @@ export function clase(materia: Materia, c: ClaseEnMateria): Clase {
 export function linkRepo(materia: Materia, ruta: string): string | null {
   const { repo } = carrera();
   return repo ? `https://github.com/${repo}/tree/HEAD/materias/${materia.id}/${ruta}` : null;
+}
+
+export function desafios(materia: Materia): Desafio[] {
+  return (materia.desafios ?? []).map((carpeta) => {
+    const dir = join(dirMateria(materia.id), "desafios", carpeta);
+    return { ...leerJson<Omit<Desafio, "carpeta" | "dir">>(join(dir, "desafio.json")), carpeta, dir };
+  });
+}
+
+/** Las dos cifras del desafío: "01" para intro-seguridad/desafio-01. */
+export const numeroDesafio = (d: Desafio) => d.carpeta.slice(0, 2);
+
+export function htmlDesafio(d: Desafio, archivo: string): string {
+  return marked.parse(readFileSync(join(d.dir, archivo), "utf8"), { async: false });
 }
 
 export const numero = (c: ClaseEnMateria) => String(c.numero).padStart(2, "0");

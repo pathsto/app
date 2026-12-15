@@ -2,6 +2,15 @@
   "sitio": {
     "descripcion": "Guía Universal de Formación Abierta: carreras abiertas y gratuitas, hechas de repos."
   },
+  "pie": {
+    "repos": "Repos en GitHub",
+    "app": "La app y este sitio",
+    "contribuir": "Cómo contribuir",
+    "licencias": "Licencias",
+    "material": "Material:",
+    "codigo": "Código de la app:",
+    "sinIA": "Este sitio no usa IA: lo que leés lo escribieron y revisaron personas."
+  },
   "portada": {
     "titulo": "GUFA · Guía Universal de Formación Abierta",
     "nombre": "Guía Universal de Formación Abierta",

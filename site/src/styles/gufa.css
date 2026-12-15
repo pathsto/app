@@ -38,6 +38,27 @@
 .gufa-clase button:disabled { opacity: .55; cursor: default; }
 .gufa-peligro { background: transparent !important; color: var(--sl-color-red-high) !important; border-color: var(--sl-color-red) !important; }
 
+/* Objetivos y bibliografía, arriba de los pasos */
+.gufa-objetivos, .gufa-bibliografia {
+  margin: .75rem 0; padding: .6rem 1rem; border: 1px solid var(--sl-color-gray-5); border-radius: .6rem;
+}
+.gufa-objetivos summary, .gufa-bibliografia summary { cursor: pointer; font-weight: 600; }
+.gufa-objetivos ul { margin-top: .5rem; }
+.gufa-biblio-grupo { margin-top: .9rem; }
+.gufa-biblio-titulo {
+  margin: 0 0 .25rem; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3);
+  text-transform: uppercase; letter-spacing: .04em;
+}
+.gufa-obras { list-style: none; padding: 0; margin: 0; }
+.gufa-obra {
+  display: flex; flex-direction: column; gap: .15rem; margin: 0; padding: .6rem 0 .6rem .8rem;
+  border-inline-start: 3px solid var(--sl-color-gray-5); overflow-wrap: anywhere;
+}
+.gufa-obra + .gufa-obra { margin-top: .35rem; }
+.gufa-obra > a { font-weight: 600; line-height: 1.35; }
+.gufa-obra .gufa-etiqueta { margin-inline-start: .4rem; }
+.gufa-obra-para { font-size: var(--sl-text-sm); line-height: 1.5; }
+
 /* Pasos de una clase */
 .gufa-pasos { list-style: none; padding: 0; counter-reset: none; }
 .gufa-paso { border: 1px solid var(--sl-color-gray-5); border-radius: .6rem; margin: .75rem 0; padding: 0; }

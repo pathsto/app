@@ -132,6 +132,11 @@ const casos = [
   ["una materia sin materia.json", borrar("materias/medir/materia.json"), /materias\/medir\/materia\.json: no existe/],
   ["una correlativa que no está en el plan", enCarrera((c) => { c.materias[0].requiere = ["nada"]; }), /contar requiere nada, que no está en la carrera/],
 
+  ["una obra de la bibliografía sin ficha", enClase((c) => { c.bibliografia[0].ref = "fantasma"; }), /la bibliografía cita el recurso fantasma, que no está en recursos\.json$/],
+  ["una obra de la bibliografía con otro grupo", enClase((c) => { c.bibliografia[1].grupo = "extra"; }), /bibliografia\/1\/grupo: el grupo de una obra de la bibliografía tiene que ser "base" o "profundizar", y es "extra"$/],
+  ["una obra de la bibliografía sin para_que", enClase((c) => { delete c.bibliografia[0].para_que; }), /bibliografia\/0: .*'para_que'/],
+  ["una obra repetida en la bibliografía", enClase((c) => { c.bibliografia.push({ ...c.bibliografia[0] }); }), /la bibliografía cita dos veces el recurso articulo-ficticio$/],
+
   ["un recurso sin licencia", enRecursos((r) => { delete r.recursos[0].licencia; }), /'licencia'/],
   ["un recurso repetido", enRecursos((r) => { r.recursos[1].id = r.recursos[0].id; }), /recurso repetido/],
   ["un recurso embebible que no es de YouTube", enRecursos((r) => { r.recursos[0].embebible = true; }), /es embebible pero no es un video de YouTube/],
@@ -206,6 +211,28 @@ test("el mismo id de pregunta en clases distintas es válido", () => {
   } finally {
     rmSync(dir, { recursive: true });
   }
+});
+
+test("una clase sin bibliografía es válida", () => {
+  const dir = copia();
+  enClase((c) => { delete c.bibliografia; })(dir);
+  assert.deepEqual(validarContenido(dir).errores, []);
+  rmSync(dir, { recursive: true });
+});
+
+// Un video pegado en el Markdown se saltea la ficha, la licencia y el modo privacidad: se avisa, sin fallar.
+test("avisa, sin fallar, si un Markdown de la clase trae un <iframe>", () => {
+  const dir = copia();
+  const ruta = join(dir, clase1, "lectura.md");
+  writeFileSync(ruta, `${readFileSync(ruta, "utf8")}\n<IFRAME src="https://www.youtube.com/embed/x"></IFRAME>\n`);
+  const { errores, avisos } = validarContenido(dir);
+  assert.deepEqual(errores, []);
+  assert.ok(avisos.some((a) => a.endsWith("lectura.md: trae un <iframe>. Un video va como paso recurso, con su ficha en recursos.json, y no pegado en el Markdown")), avisos.join("\n"));
+  rmSync(dir, { recursive: true });
+});
+
+test("sin <iframe> no hay aviso de iframe", () => {
+  assert.ok(!validarContenido(contenido).avisos.some((a) => a.includes("<iframe>")));
 });
 
 test("una práctica sin lab ni solución es válida", () => {

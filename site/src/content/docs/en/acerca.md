@@ -9,7 +9,7 @@ GUFA (Guía Universal de Formación Abierta, Universal Open Learning Guide) is a
 
 Each class is a sequence of steps, always in the same order:
 
-1. **Question first**: you think before reading, without AI, and your answer stays written down.
+1. **Question first**: you think before reading, with what you already know, and your answer stays written down.
 2. **Reading**: a short text of our own.
 3. **Resources**: other people's videos or articles, curated, with the exact segment and what they're for.
 4. **Practice**: an exercise you do yourself, by hand.
@@ -21,7 +21,7 @@ A step opens when you finish the previous one. It's not there to hold you back: 
 
 ## Think, don't delegate
 
-The rules: by hand first, AI gives hints and not answers, every result made with an agent comes with its evidence, exercises hide planted errors and every course ends with an assessment without AI. Someone who can't do the work by hand can't tell when the agent gets it wrong.
+The rules: by hand first; if you use AI, it gives you hints, not answers; every result made with an agent comes with its evidence; exercises hide planted errors, and every course ends with an assessment you do on your own. Someone who can't do the work by hand can't tell when the agent gets it wrong.
 
 ## Your data
 

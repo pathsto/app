@@ -99,7 +99,7 @@ export interface EvaluacionDeMateria {
   /** Los criterios esenciales de la lista, desde 1. Si falta, todos. */
   esenciales?: number[];
   casos?: { archivo: string; pares: { caso: string; variante: string }[] };
-  verdadero_falso?: { archivo: string; por_criterio?: number; aprueba?: number; criterios?: { prefijo: string; nombre: string }[] };
+  verdadero_falso?: { archivo: string; por_criterio?: number; aprueba?: number; minimo_por_criterio?: number; criterios?: { prefijo: string; nombre: string; clases?: number[] }[] };
 }
 export interface DesafioEnMateria {
   numero: number;
@@ -577,9 +577,12 @@ export interface VerdaderoFalso {
   /** En qué idioma quedaron las afirmaciones. */
   idioma: string;
   porCriterio: number;
-  criterios: { prefijo: string; nombre: string }[];
+  /** clases: los números de las clases que repasar si el criterio queda flojo. */
+  criterios: { prefijo: string; nombre: string; clases: number[] }[];
   total: number;
+  /** El requisito para aprobar (ver tools/verdadero-falso.mjs): el total y el mínimo en cada criterio. */
   aprueba: number;
+  minimoPorCriterio: number;
 }
 
 /** El banco de verdadero o falso en un idioma, con las reglas del intento. null si la materia no tiene. */

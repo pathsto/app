@@ -1,7 +1,7 @@
 // El verdadero o falso de una materia y la lista de casillas: sorteo, puntaje y HTML, sin navegador.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { criterioDe, reglas, sortear, puntuar, erroresDeBanco, NO_SE } from "./verdadero-falso.mjs";
+import { criterioDe, reglas, sortear, puntuar, evaluar, erroresDeBanco, NO_SE } from "./verdadero-falso.mjs";
 import { prepararLista, unirRuta } from "../site/src/lib/evaluacion.ts";
 
 const banco = ["rec", "jus", "evi", "ses", "dec"].flatMap((c) => Array.from({ length: 10 }, (_, i) => ({ id: `vf-${c}-${String(i + 1).padStart(2, "0")}`, tipo: "opcion", opciones: ["V", "F", "No sé"], correcta: i % 2 })));
@@ -11,15 +11,19 @@ test("el criterio es el id sin el número final", () => {
   assert.equal(criterioDe("dice-3"), "dice");
 });
 
-test("reglas: 4 por criterio y el 80 % para aprobar, si materia.json no dice otra cosa", () => {
+test("reglas: 4 por criterio, el 80 % para aprobar y ningún criterio en 0 o menos, si materia.json no dice otra cosa", () => {
   assert.deepEqual(reglas({ archivo: "x.json" }, banco), {
     porCriterio: 4,
-    criterios: ["vf-rec", "vf-jus", "vf-evi", "vf-ses", "vf-dec"].map((p) => ({ prefijo: p, nombre: p })),
+    criterios: ["vf-rec", "vf-jus", "vf-evi", "vf-ses", "vf-dec"].map((p) => ({ prefijo: p, nombre: p, clases: [] })),
     total: 20,
     aprueba: 16,
+    minimoPorCriterio: 1,
   });
-  const r = reglas({ archivo: "x.json", por_criterio: 2, aprueba: 7, criterios: [{ prefijo: "vf-dec", nombre: "Decidir" }, { prefijo: "vf-rec", nombre: "Reconstruir" }] }, banco);
-  assert.deepEqual([r.total, r.aprueba, r.criterios[0]], [10, 7, { prefijo: "vf-dec", nombre: "Decidir" }], "el orden y los nombres de materia.json primero");
+  const r = reglas(
+    { archivo: "x.json", por_criterio: 2, aprueba: 7, minimo_por_criterio: 2, criterios: [{ prefijo: "vf-dec", nombre: "Decidir", clases: [3, 4] }, { prefijo: "vf-rec", nombre: "Reconstruir" }] },
+    banco,
+  );
+  assert.deepEqual([r.total, r.aprueba, r.minimoPorCriterio, r.criterios[0], r.criterios[1].clases], [10, 7, 2, { prefijo: "vf-dec", nombre: "Decidir", clases: [3, 4] }, []], "el orden, los nombres y las clases de materia.json primero");
 });
 
 test("cada intento sortea 4 afirmaciones de cada criterio, sin repetir, y cambia de un intento a otro", () => {
@@ -60,6 +64,31 @@ test("aprueba con 16 de 20: 16 bien y 4 «No sé», o 18 bien y 2 mal; 15 bien y
   assert.ok(puntuar(q, respuestas(18, 0)).puntaje >= aprueba);
   assert.ok(puntuar(q, respuestas(15, 5)).puntaje < aprueba);
   assert.ok(puntuar(q, respuestas(17, 0)).puntaje < aprueba);
+});
+
+test("aprobar pide el total y el mínimo en cada criterio: 16 bien y un criterio entero en «No sé» no aprueba", () => {
+  const q = banco.filter((x) => Number(x.id.slice(-2)) <= 4);
+  const r = reglas({}, banco);
+  // Las 4 de vf-dec (las últimas) en «No sé» y el resto bien: 16 de 20, pero vf-dec suma 0.
+  const escondido = puntuar(q, Object.fromEntries(q.map((x) => [x.id, criterioDe(x.id) === "vf-dec" ? NO_SE : x.correcta])));
+  assert.equal(escondido.puntaje, 16);
+  assert.deepEqual(evaluar(r, escondido), { aprobado: false, alcanzaTotal: true, flojos: ["vf-dec"] });
+  // Las 4 «No sé», una en cada uno de cuatro criterios: 16 de 20 y ninguno flojo.
+  const repartido = puntuar(q, Object.fromEntries(q.map((x) => [x.id, x.id.endsWith("-01") && criterioDe(x.id) !== "vf-dec" ? NO_SE : x.correcta])));
+  assert.deepEqual(evaluar(r, repartido), { aprobado: true, alcanzaTotal: true, flojos: [] });
+  // Sin alcanzar el total tampoco aprueba, aunque ningún criterio quede flojo.
+  const corto = puntuar(q, Object.fromEntries(q.map((x) => [x.id, x.id.endsWith("-01") || x.id === "vf-rec-02" ? NO_SE : x.correcta])));
+  assert.deepEqual(evaluar(r, corto), { aprobado: false, alcanzaTotal: false, flojos: [] });
+  // El mínimo es configurable: con 4, un criterio con 3 de 4 queda flojo; un criterio que no salió en el intento suma 0.
+  const r4 = reglas({ minimo_por_criterio: 4 }, banco);
+  assert.deepEqual(evaluar(r4, repartido).flojos, ["vf-rec", "vf-jus", "vf-evi", "vf-ses"]);
+  assert.deepEqual(evaluar(r, { puntaje: 20, porCriterio: { "vf-rec": 4 } }).flojos, ["vf-jus", "vf-evi", "vf-ses", "vf-dec"]);
+});
+
+test("erroresDeBanco: el mínimo por criterio no puede superar lo que sortea cada criterio", () => {
+  assert.deepEqual(erroresDeBanco({ preguntas: banco }, { minimo_por_criterio: 4 }), []);
+  assert.match(erroresDeBanco({ preguntas: banco }, { minimo_por_criterio: 5 }).join("\n"), /pide al menos 5 en cada criterio, y cada intento sortea 4/);
+  assert.match(erroresDeBanco({ preguntas: banco }, { minimo_por_criterio: -5 }).join("\n"), /no puede sumar menos de −4/);
 });
 
 test("erroresDeBanco: el banco de 50 es válido; uno corto para el sorteo, no", () => {

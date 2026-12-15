@@ -43,5 +43,15 @@
       "practica": "Separar lo que dice un aviso de lo que supone",
       "carpeta": "01-leer-un-aviso"
     }
+  ],
+  "desafios": [
+    {
+      "numero": 1,
+      "titulo": "Contar las promesas de unos avisos (ficticio)",
+      "clases": [
+        1
+      ],
+      "carpeta": "01-contar-promesas"
+    }
   ]
 }

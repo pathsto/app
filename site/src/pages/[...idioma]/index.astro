@@ -167,7 +167,7 @@ const repos = todas.filter((r) => r.carrera.repo);
                 <article class="gufa-carrera-grande">
                   <div class="gufa-carrera-principal">
                     <HCarrera class="gufa-carrera-nombre">
-                      <a href={ir(r.carrera)}>{r.carrera.titulo}</a>
+                      <a href={ir(r.carrera)} data-carrera>{r.carrera.titulo}</a>
                     </HCarrera>
                     {r.carrera.descripcion && <p class="gufa-carrera-desc">{r.carrera.descripcion}</p>}
                     <p class="gufa-carrera-cifras">
@@ -249,7 +249,7 @@ const repos = todas.filter((r) => r.carrera.repo);
                 {g.carreras.map((r) => (
                   <li class="gufa-tarjeta">
                     <HCarrera class="gufa-carrera-nombre">
-                      <a href={ir(r.carrera)}>{r.carrera.titulo}</a>
+                      <a href={ir(r.carrera)} data-carrera>{r.carrera.titulo}</a>
                     </HCarrera>
                     {r.carrera.descripcion && <p class="gufa-carrera-desc">{r.carrera.descripcion}</p>}
                     <p class="gufa-carrera-cifras">

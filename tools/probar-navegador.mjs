@@ -1,6 +1,8 @@
 // Prueba en navegador del recorrido de las clases, contra el sitio ya compilado (site/dist).
 // Abre cada clase, en castellano y en los demás idiomas, completa la pregunta previa y avanza
-// al menos dos pasos más, sin sesión (la API contesta 401), y mira que Mi avance la muestre empezada. Falla si hay errores en la consola.
+// al menos dos pasos más, sin sesión (la API contesta 401), y mira que Mi avance la muestre empezada, con un tono de la
+// escala, y que la tira de actividad cuente esos pasos hoy (el navegador guarda la fecha de cada paso). Falla si hay
+// errores en la consola.
 // Comprueba que el avance quede guardado en el navegador con el ámbito de la clase: el id de la carrera o, en una
 // materia común (las de las bases, como gufa_base), el de su base, que es lo que hace que cuente en todas las carreras.
 // En las materias con evaluación (evaluacion en materia.json) prueba la sección «Evaluarte»: copiar el examinador y que las
@@ -129,14 +131,17 @@ try {
       const progreso = await page.locator("#progreso-hechos").textContent();
       assert.match(progreso ?? "", new RegExp(`\\b${hechos}\\b`), `el resumen no muestra ${hechos} pasos hechos: «${progreso}»`);
       // El ámbito: la carrera de la dirección o, si la materia es común, su base.
-      const { ambito, clase, enCarrera, guardados } = await page.locator("#clase").evaluate((el) => {
+      const { ambito, clase, enCarrera, guardados, conFecha } = await page.locator("#clase").evaluate((el) => {
         const ambito = el.dataset.carrera;
         const clase = el.dataset.clase;
         const enCarrera = location.pathname.replace(/^\/en\//, "/").split("/")[1];
         const guardado = JSON.parse(localStorage.getItem(`gufa:${ambito}:${clase}`) ?? "{}");
-        return { ambito, clase, enCarrera, guardados: Array.isArray(guardado.completos) ? guardado.completos.length : 0 };
+        const hoy = new Date().toDateString();
+        const conFecha = Object.values(guardado.fechas ?? {}).filter((f) => new Date(f).toDateString() === hoy).length;
+        return { ambito, clase, enCarrera, guardados: Array.isArray(guardado.completos) ? guardado.completos.length : 0, conFecha };
       });
       assert.equal(guardados, hechos, `el navegador no guardó los ${hechos} pasos en gufa:${ambito}:${clase}`);
+      assert.equal(conFecha, hechos, `el navegador no guardó la fecha de hoy de los ${hechos} pasos`);
       if (ambito !== enCarrera) comunes++;
       // Mi avance, en el mismo idioma: la materia aparece empezada en cada carrera que guarda su avance con ese ámbito
       // (en una común, en todas las que la usan).
@@ -152,7 +157,15 @@ try {
         [materia, ambito],
       );
       assert.ok(enMapa.some(([c]) => c === enCarrera), `Mi avance no muestra ${materia} en ${enCarrera}`);
-      for (const [c, clases] of enMapa) assert.match(clases, /\b(en-curso|aprobada)\b/, `Mi avance no muestra empezada ${materia} en ${c}: «${clases}»`);
+      for (const [c, clases] of enMapa) {
+        assert.match(clases, /\b(en-curso|aprobada)\b/, `Mi avance no muestra empezada ${materia} en ${c}: «${clases}»`);
+        assert.match(clases, /\bnivel-[1-4]\b/, `Mi avance no pinta ${materia} en ${c}: «${clases}»`);
+      }
+      // La tira de actividad: hoy (el último día, el que tiene el foco) tiene los pasos de recién.
+      const hoy = page.locator('.gufa-tira [role="gridcell"][tabindex="0"]');
+      await hoy.waitFor({ timeout: 5000 });
+      assert.match((await hoy.getAttribute("aria-label")) ?? "", new RegExp(`^${hechos}\\b`), "la tira no muestra los pasos de hoy");
+      assert.match((await hoy.getAttribute("class")) ?? "", /\bnivel-4\b/, "hoy es el día con más pasos: el tono más fuerte");
       assert.deepEqual(reales(), [], "errores en la consola");
       console.log(`ok ${ruta} (${hechos} pasos${ambito !== enCarrera ? `, materia común: avance en ${ambito}` : ""})`);
     } catch (e) {

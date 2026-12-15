@@ -8,11 +8,13 @@ import { tPagina, prefijoPagina } from "./textos";
 
 interface Estado {
   completos: string[];
+  /** Cuándo completó cada paso (ISO 8601), para la tira de actividad de Mi avance. Los pasos de antes no tienen. */
+  fechas: Record<string, string>;
   entregas: Record<string, string>;
   autoev: Record<string, { respuesta: string; correcta: boolean | null }>;
 }
 
-const vacio = (): Estado => ({ completos: [], entregas: {}, autoev: {} });
+const vacio = (): Estado => ({ completos: [], fechas: {}, entregas: {}, autoev: {} });
 
 export async function iniciarClase(raiz: HTMLElement) {
   // data-carrera es el ámbito del avance: la carrera o, en una materia común, su base (la API lo guarda como carrera).
@@ -34,7 +36,9 @@ export async function iniciarClase(raiz: HTMLElement) {
 
   const local = (): Estado => {
     try {
-      return { ...vacio(), ...JSON.parse(localStorage.getItem(claveLocal) ?? "{}") };
+      const e = { ...vacio(), ...JSON.parse(localStorage.getItem(claveLocal) ?? "{}") };
+      if (!e.fechas || typeof e.fechas !== "object") e.fechas = {};
+      return e;
     } catch {
       return vacio();
     }
@@ -52,12 +56,13 @@ export async function iniciarClase(raiz: HTMLElement) {
     raiz.querySelector<HTMLAnchorElement>("#link-entrar")!.href = entrar();
   } else {
     const p = await api<{
-      pasos: { paso: string }[];
+      pasos: { paso: string; completado: string | null }[];
       entregas: { paso: string; contenido: string }[];
       autoevaluaciones: { pregunta: string; respuesta: string; correcta: boolean | null }[];
     }>(`/progreso?carrera=${encodeURIComponent(carrera)}&clase=${encodeURIComponent(clase)}`);
     const remoto: Estado = {
       completos: p.pasos.map((x) => x.paso),
+      fechas: Object.fromEntries(p.pasos.filter((x) => x.completado).map((x) => [x.paso, x.completado!])),
       entregas: Object.fromEntries(p.entregas.map((e) => [e.paso, e.contenido])),
       autoev: Object.fromEntries(p.autoevaluaciones.map((a) => [a.pregunta, { respuesta: a.respuesta, correcta: a.correcta }])),
     };
@@ -74,10 +79,17 @@ export async function iniciarClase(raiz: HTMLElement) {
         remoto.autoev[id] = a;
       }
     }
+    // Con la fecha en que lo completó en este navegador; sin fecha (null) si es de antes de que se guardara.
     for (const id of estado.completos) {
+      const fecha = estado.fechas[id] ?? null;
       if (!remoto.completos.includes(id)) {
-        await api("/pasos", { body: { carrera, clase, paso: id, version } }).catch(() => {});
+        await api("/pasos", { body: { carrera, clase, paso: id, version, completado: fecha } }).catch(() => {});
         remoto.completos.push(id);
+        if (fecha) remoto.fechas[id] = fecha;
+      } else if (fecha && !remoto.fechas[id]) {
+        // La cuenta lo tiene sin fecha y este navegador sabe cuándo fue: la completa (la API no pisa una fecha que ya tenga).
+        await api("/pasos", { body: { carrera, clase, paso: id, version, completado: fecha } }).catch(() => {});
+        remoto.fechas[id] = fecha;
       }
     }
     estado = remoto;
@@ -93,6 +105,7 @@ export async function iniciarClase(raiz: HTMLElement) {
   async function completar(paso: string) {
     if (alumno) await api("/pasos", { body: { carrera, clase, paso, version } });
     if (!estado.completos.includes(paso)) estado.completos.push(paso);
+    estado.fechas[paso] ??= new Date().toISOString();
     guardarLocal();
   }
   async function guardarRespuesta(pregunta: string, respuesta: string, correcta: boolean | null) {

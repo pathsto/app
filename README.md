@@ -39,6 +39,7 @@ Cada carrera puede decir también `dir` (dónde está clonada; por defecto `../<
 ### Sumar una carrera
 
 1. Que su repo tenga `carrera.json` (con un `id` propio, que va en las direcciones: `/<id>/`), `INICIO.md` y `materias/`, y que pase `npm run validar -- <carpeta>`.
+   Para que la portada la agrupe con otras del mismo área, `carrera.json` dice su vertical: `"vertical": { "id": "tecnologia", "nombre": "Tecnología" }`. El `id` agrupa y el `nombre` se muestra (y se traduce en `carrera.en.json`, como el título). Sin vertical, va a «Otras carreras».
 2. Agregar una línea en `carreras.json` con su `repo`.
 3. Clonarla al lado de esta carpeta para desarrollar (`git clone https://github.com/<repo>`). Docker la clona solo.
 

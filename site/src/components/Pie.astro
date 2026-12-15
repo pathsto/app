@@ -46,10 +46,7 @@ const MIT = "https://github.com/msenatori/gufa/blob/main/LICENSE";
       </ul>
     </div>
 
-    <div class="gufa-pie-base">
-      <p>{t("pie.sinIA")}</p>
-      <div class="gufa-pie-tema"><ThemeSelect /></div>
-    </div>
+    <div class="gufa-pie-base gufa-pie-tema"><ThemeSelect /></div>
   </div>
 </footer>
 
@@ -152,12 +149,7 @@ const MIT = "https://github.com/msenatori/gufa/blob/main/LICENSE";
   }
   .gufa-pie-base {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem 2rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--sl-color-hairline);
   }
   /* Más ancho que en el encabezado: «Automático» entra entero. */
   .gufa-pie-tema :global(label) {

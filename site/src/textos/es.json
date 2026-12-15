@@ -8,8 +8,7 @@
     "contribuir": "Cómo contribuir",
     "licencias": "Licencias",
     "material": "Material:",
-    "codigo": "Código de la app:",
-    "sinIA": "Este sitio no usa IA: no tiene asistentes ni chat, y no manda lo que hacés a ningún servicio de IA."
+    "codigo": "Código de la app:"
   },
   "portada": {
     "titulo": "GUFA · Guía Universal de Formación Abierta",
@@ -182,7 +181,6 @@
       "other": "{n} obras"
     },
     "avisoSesion": "No entraste: tu progreso se guarda solo en este navegador. <a id=\"link-entrar\" href=\"{href}\">Entrá con tu mail</a> para guardarlo en tu cuenta.",
-    "sinIa": "Las preguntas se contestan sin IA y sin volver a la lectura: así ves qué te quedó de verdad.",
     "fin": "Terminaste la clase. Repasala en unos días: lo que se repasa espaciado se olvida menos."
   },
   "biblio": {
@@ -262,7 +260,7 @@
     "entregada": "✓ entregada"
   },
   "previa": {
-    "sinIa": "Sin IA: lo que importa es lo que pensás vos ahora, no la respuesta correcta.",
+    "nota": "Lo que importa es lo que pensás vos ahora, no la respuesta correcta.",
     "placeholder": "Escribí tu respuesta…"
   },
   "boton": {
@@ -306,7 +304,7 @@
     "placeholder": "Pegá acá tu resultado. Sin contraseñas ni datos de otras personas."
   },
   "autoev": {
-    "sinIa": "Sin IA y sin volver a la lectura: así sabés qué te quedó de verdad.",
+    "nota": "Contestá de memoria, sin volver a la lectura: así sabés qué te quedó de verdad.",
     "placeholder": "Tu respuesta…",
     "responder": "Responder",
     "modelo": "Respuesta modelo:",
@@ -357,7 +355,7 @@
     "desafio": "Desafío {n}",
     "contenidos": "Contenidos",
     "proyecto": "Proyecto",
-    "evaluacion": "Evaluación sin IA",
+    "evaluacion": "Evaluación final",
     "comun": "Es una materia común: su material está en <a href=\"https://github.com/{repo}\">{repo}</a> y la usan {carreras}. Lo que avances en ella cuenta en todas."
   },
   "rango": {
@@ -387,7 +385,7 @@
     "comentario": "# cuando termines, desde la misma carpeta:",
     "noCuenta": "Practicar en tu máquina sirve para saber si vas bien, pero no cuenta para aprobar: ahí todo se puede cambiar. Los intentos que cuentan, con una semilla asignada y corregidos en el servidor, todavía no están disponibles en el sitio.",
     "parteEscrita": "Parte escrita",
-    "escritaIntro": "Hasta {n} palabras, sin IA: lo que importa es cómo lo explicás vos. La corrigen dos pares con esta rúbrica.",
+    "escritaIntro": "Hasta {n} palabras, escritas por vos: lo que importa es cómo lo explicás. La corrigen dos pares con esta rúbrica.",
     "solucion": "Solución de referencia",
     "solucionAviso": "Intentalo antes de mirarla. La solución resuelve cualquier instancia, pero copiarla no te deja explicar lo que hiciste, y eso es lo que pide la parte escrita y el oral de la materia.",
     "verSolucion": "Ver la solución en el repo de la carrera",
@@ -511,7 +509,7 @@
       "puntaje": "Sumás +1 por acierto, −1 por error y 0 por «No sé». Adivinar no conviene: en promedio suma 0, y «No sé» no resta.",
       "aprueba": "Aprobás con {aprueba} de {n}.",
       "despues": "Cuando terminás, ves la respuesta y la explicación de cada afirmación.",
-      "validarte": "Es para validarte: no cuenta para aprobar la materia. Todo pasa en este navegador, sin IA. Si entraste con tu mail, el resultado se guarda en tu cuenta."
+      "validarte": "Es para validarte: no cuenta para aprobar la materia. Todo pasa en este navegador. Si entraste con tu mail, el resultado se guarda en tu cuenta."
     },
     "sinJs": "Esta página necesita JavaScript para sortear y corregir las afirmaciones.",
     "corregir": "Corregir",

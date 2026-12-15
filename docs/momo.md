@@ -61,6 +61,42 @@ Cuando entraron las materias comunes (gufa_base), en momo cambió esto:
 
 Las direcciones de esas materias no cambian (`/ciberseguridad/materias/logica/`). El compose y el Dockerfile ya pasan la base como contexto (`base_local`); con `BASE_LOCAL` vacío usan `deploy/sin-carrera`, que está vacía, y clonan.
 
+## El formulario de entrada y los bots
+
+Para entrar alcanza con escribir un mail: la API manda un link. Para que nadie use ese formulario para mandarle mails a cualquiera, llenar la base o averiguar qué mails están habilitados, la API hace esto antes de mandar nada:
+
+1. **Campo trampa.** El formulario tiene un campo que una persona no ve. Si viene lleno, la API responde como si nada y no manda ni guarda nada.
+2. **Tiempo mínimo.** Al cargar, la página le pide a la API un formulario (`GET /api/auth/formulario`): la hora, firmada. Si se manda antes de `LOGIN_FORM_MIN_SECONDS` (3 por defecto), la API no lo acepta; si el navegador completó el mail solo, la página espera lo que falta. Un formulario vale 12 horas.
+3. **Límite de pedidos.** Por ventana de `LOGIN_WINDOW_MINUTES` (60): hasta `LOGIN_MAX_PER_IP` pedidos por IP (20) y `LOGIN_MAX_PER_EMAIL` por mail (5). Pasado eso, «probá más tarde». El de mail vale igual para un mail habilitado que para uno que no.
+4. **Turnstile**, si está configurado (abajo).
+5. **Siempre la misma respuesta.** Haya o no cuenta y esté o no habilitado el mail, la respuesta es la misma, y el mail se manda después de responder: ni el texto ni la demora dicen nada. Los links sirven una vez, vencen a los 15 minutos (`LINK_MINUTES`) y se guardan como hash; al entrar, los demás links pendientes de ese mail dejan de servir.
+
+Los contadores van en Postgres (tabla `limites_login`, migración `004_limites_login.sql`, que la API aplica sola al arrancar) y no en memoria: en producción la API corre en Cloudflare Workers, donde cada pedido puede caer en una instancia distinta, y en momo así no se reinician con la API. Se guarda el hash de la IP y del mail, nunca el valor, y las ventanas viejas se borran solas.
+
+La IP sale del encabezado `CF-Connecting-IP`. En momo lo pone Caddy con la IP de quien se conecta (pisa el que mande el cliente); en producción lo pone Cloudflare. Por eso el puerto de la API no se publica: si alguien le habla directo, puede inventarse la IP. Con Docker Desktop (Mac, Windows) Caddy ve a todos con la misma IP y el límite por IP es uno solo para toda la casa; en Linux ve la real.
+
+### Turnstile
+
+[Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) es una comprobación de «no soy un robot» gratis y casi siempre invisible. Es opcional: sin las claves, todo funciona con lo de arriba. Con las dos claves en `.env`, el formulario muestra el widget y la API verifica el token con Cloudflare (siteverify) antes de mandar el mail; si Cloudflare no responde, no manda.
+
+Para crear el widget (alcanza con una cuenta gratis de Cloudflare; el dominio no tiene que estar en Cloudflare):
+
+1. Entrá a [dash.cloudflare.com](https://dash.cloudflare.com) y abrí **Turnstile** en el menú (o buscalo arriba).
+2. **Add widget**. Nombre: `GUFA`. En **Hostnames**, el dominio con el que se abre el sitio, sin `https://` ni puerto (por ejemplo `gufa.tu-dominio.com`).
+3. **Widget mode**: *Managed*. *Pre-clearance*: *No*. **Create**.
+4. Copiá la **Site Key** y la **Secret Key** a `.env`:
+
+   ```
+   TURNSTILE_SITE_KEY=0x4AAAA...
+   TURNSTILE_SECRET=0x4AAAA...
+   ```
+
+5. `docker compose up -d`. No hace falta rehacer el sitio: el formulario pide la clave a la API.
+
+Para probarlo en casa sin dominio, Cloudflare tiene claves de prueba: `TURNSTILE_SITE_KEY=1x00000000000000000000AA` con `TURNSTILE_SECRET=1x0000000000000000000000000000000AA` pasa siempre, y con `TURNSTILE_SECRET=2x0000000000000000000000000000000AA` falla siempre. Para apagarlo, dejá las dos vacías.
+
+En el Worker de producción, la clave del sitio va en `[vars]` de `api/wrangler.toml` y la secreta con `npx wrangler secret put TURNSTILE_SECRET`.
+
 ## Ver qué pasa
 
 ```sh
@@ -98,4 +134,15 @@ y `docker compose up -d`.
 
 ## Abrirlo fuera de casa
 
-Hace falta https adelante (tu túnel o un proxy), `SITE_URL` con esa dirección, `COOKIE_SECURE=true` y mails de verdad, para que nadie dependa de Mailpit. Después de cambiar `SITE_URL` hay que rehacer el sitio: `docker compose up -d --build`. Publicá solo el puerto del sitio, nunca el de Mailpit.
+Hace falta https adelante (tu túnel o un proxy), `SITE_URL` con esa dirección, `COOKIE_SECURE=true` y mails de verdad, para que nadie dependa de Mailpit. Después de cambiar `SITE_URL` hay que rehacer el sitio: `docker compose up -d --build`. Publicá solo el puerto del sitio, nunca el de Mailpit. Conviene sumar Turnstile (arriba).
+
+Con un túnel o un proxy adelante, Caddy ve a todos con la IP del túnel y el límite por IP les toca a todos juntos. Para que use la IP del visitante, decile a Caddy que confíe en ese túnel y lea su encabezado, al principio de `deploy/Caddyfile` (con la IP o la red del túnel, nunca una que use cualquiera de tu red):
+
+```
+{
+	servers {
+		trusted_proxies static 172.18.0.0/16
+		client_ip_headers CF-Connecting-IP X-Forwarded-For
+	}
+}
+```

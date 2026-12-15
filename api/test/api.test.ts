@@ -7,13 +7,19 @@ import { crearApp, COOKIE } from "../src/app.ts";
 import { migrar } from "../src/migrar.ts";
 import { leerConfig } from "../src/tipos.ts";
 import type { Db, Mail } from "../src/tipos.ts";
+import { firmarFormulario, revisarFormulario, SITEVERIFY } from "../src/proteccion.ts";
 
 const url = process.env.TEST_DATABASE_URL;
 const SITIO = "http://gufa.test";
 const skip = !url && "falta TEST_DATABASE_URL";
 
+const SECRETO = "secreto-de-prueba";
+const ENV = { SITE_URL: SITIO, ALLOWED_EMAILS: "yo@ejemplo.com,otra@ejemplo.com", LOGIN_FORM_SECRET: SECRETO };
+
 let pool: pg.Pool;
+let db: Db;
 let buzon: Mail[] = [];
+let pendientes: Promise<unknown>[] = [];
 let app: ReturnType<typeof crearApp>;
 
 before(async () => {
@@ -24,25 +30,50 @@ before(async () => {
   await c.end();
   await migrar(url, () => {});
   pool = new pg.Pool({ connectionString: url });
-  const db: Db = { query: async (sql, params) => (await pool.query(sql, params)).rows };
-  const config = leerConfig({ SITE_URL: SITIO, ALLOWED_EMAILS: "yo@ejemplo.com,otra@ejemplo.com" });
-  app = crearApp({ db, mailer: { enviar: async (m) => void buzon.push(m) }, config, log: () => {} });
+  db = { query: async (sql, params) => (await pool.query(sql, params)).rows };
+  app = armarApp(ENV);
 });
+
+function armarApp(env: Record<string, string>, buscar?: typeof fetch) {
+  return crearApp({
+    db,
+    mailer: { enviar: async (m) => void buzon.push(m) },
+    config: leerConfig(env),
+    log: () => {},
+    fetch: buscar,
+    segundoPlano: (_c, tarea) => void pendientes.push(tarea),
+  });
+}
 
 after(async () => {
   await pool?.end();
 });
 
-function pedir(ruta: string, opts: { metodo?: string; body?: unknown; cookie?: string; origen?: string | null } = {}) {
+type Opciones = { metodo?: string; body?: unknown; cookie?: string; origen?: string | null; ip?: string; en?: ReturnType<typeof crearApp> };
+
+function pedir(ruta: string, opts: Opciones = {}) {
   const headers: Record<string, string> = {};
   if (opts.body !== undefined) headers["content-type"] = "application/json";
   if (opts.cookie) headers.cookie = `${COOKIE}=${opts.cookie}`;
   if (opts.origen !== null) headers.origin = opts.origen ?? SITIO;
-  return app.request(`/api${ruta}`, {
+  headers["cf-connecting-ip"] = opts.ip ?? "203.0.113.1";
+  return (opts.en ?? app).request(`/api${ruta}`, {
     method: opts.metodo ?? (opts.body !== undefined ? "POST" : "GET"),
     headers,
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
   });
+}
+
+/** Pide un link como lo hace el formulario: firmado hace 10 segundos y con la trampa vacía. Espera al mail. */
+async function pedirLink(email: string, extra: Record<string, unknown> = {}, opts: Opciones = {}) {
+  const r = await pedir("/auth/link", { ...opts, body: { email, web: "", formulario: await firmarFormulario(SECRETO, Date.now() - 10_000), ...extra } });
+  await Promise.all(pendientes.splice(0));
+  return r;
+}
+
+async function limpiarLimites() {
+  await pool.query("delete from tokens_login");
+  await pool.query("delete from limites_login");
 }
 
 async function leer(r: Response | Promise<Response>): Promise<any> {
@@ -64,8 +95,8 @@ function cookieDe(r: Response): string {
 
 async function entrar(email: string): Promise<string> {
   buzon = [];
-  await pool.query("delete from tokens_login"); // que el límite de links no frene a los tests
-  const r = await pedir("/auth/link", { body: { email } });
+  await limpiarLimites(); // que el límite de links no frene a los tests
+  const r = await pedirLink(email);
   assert.equal(r.status, 200);
   const r2 = await pedir("/auth/verificar", { body: { token: tokenDelMail(buzon.at(-1)!) } });
   assert.equal(r2.status, 200);
@@ -78,7 +109,7 @@ test("salud", { skip }, async () => {
 
 test("login por link: el mail trae un link al sitio, sirve una vez y deja una cookie segura", { skip }, async () => {
   buzon = [];
-  const r = await pedir("/auth/link", { body: { email: "  Yo@Ejemplo.com " } });
+  const r = await pedirLink("  Yo@Ejemplo.com ");
   assert.equal(r.status, 200);
   assert.equal(buzon.length, 1);
   assert.equal(buzon[0].para, "yo@ejemplo.com");
@@ -106,24 +137,169 @@ test("login por link: el mail trae un link al sitio, sirve una vez y deja una co
 
 test("un link vencido no sirve", { skip }, async () => {
   buzon = [];
-  await pedir("/auth/link", { body: { email: "otra@ejemplo.com" } });
+  await pedirLink("otra@ejemplo.com");
   const token = tokenDelMail(buzon[0]);
   await pool.query("update tokens_login set expira = now() - interval '1 minute' where email = 'otra@ejemplo.com'");
   assert.equal((await pedir("/auth/verificar", { body: { token } })).status, 400);
 });
 
 test("un mail no habilitado recibe la misma respuesta pero no le llega nada", { skip }, async () => {
+  await limpiarLimites();
   buzon = [];
-  const r = await pedir("/auth/link", { body: { email: "extrano@ejemplo.com" } });
-  assert.equal(r.status, 200);
-  assert.equal(buzon.length, 0);
+  const habilitado = await pedirLink("yo@ejemplo.com");
+  const extrano = await pedirLink("extrano@ejemplo.com");
+  assert.equal(extrano.status, 200);
+  assert.deepEqual(await leer(extrano), await leer(habilitado));
+  assert.deepEqual(buzon.map((m) => m.para), ["yo@ejemplo.com"]);
+  const { rows } = await pool.query("select email from tokens_login");
+  assert.deepEqual(rows.map((f) => f.email), ["yo@ejemplo.com"], "un mail no habilitado no deja nada en la base");
 });
 
-test("límite de links por mail", { skip }, async () => {
-  await pool.query("delete from tokens_login");
-  for (let i = 0; i < 3; i++) assert.equal((await pedir("/auth/link", { body: { email: "otra@ejemplo.com" } })).status, 200);
-  assert.equal((await pedir("/auth/link", { body: { email: "otra@ejemplo.com" } })).status, 429);
-  await pool.query("delete from tokens_login");
+test("límite por mail: igual para un mail habilitado que para uno que no, y no guarda el mail en claro", { skip }, async () => {
+  await limpiarLimites();
+  const respuestas = async (email: string) => {
+    const out = [];
+    // Cada pedido desde otra IP, para que frene el límite por mail y no el de IP.
+    for (let i = 0; i < 7; i++) {
+      const r = await pedirLink(email, {}, { ip: `198.51.100.${i}` });
+      out.push([r.status, await r.text()]);
+    }
+    return out;
+  };
+  const habilitado = await respuestas("otra@ejemplo.com");
+  const extrano = await respuestas("nadie@ejemplo.com");
+  assert.deepEqual(habilitado.map(([s]) => s), [200, 200, 200, 200, 200, 429, 429], "5 por hora por defecto");
+  assert.deepEqual(extrano, habilitado, "misma respuesta, byte a byte");
+  assert.match(String(habilitado[5][1]), /"codigo":"limite-mail"/);
+  const { rows } = await pool.query("select clave from limites_login");
+  assert.ok(rows.length > 0);
+  assert.ok(rows.every((f) => /^(ip|mail):[0-9a-f]{64}$/.test(f.clave)), "las claves son hashes");
+  assert.ok(rows.every((f) => !f.clave.includes("ejemplo") && !f.clave.includes("198.51")));
+});
+
+test("límite por IP, contando mails distintos; con CF-Connecting-IP", { skip }, async () => {
+  await limpiarLimites();
+  for (let i = 0; i < 20; i++) {
+    assert.equal((await pedirLink(`bot${i}@ejemplo.com`, {}, { ip: "192.0.2.7" })).status, 200);
+  }
+  const r = await pedirLink("bot99@ejemplo.com", {}, { ip: "192.0.2.7" });
+  assert.equal(r.status, 429);
+  assert.equal((await leer(r)).codigo, "limite-ip");
+  assert.equal((await pedirLink("bot99@ejemplo.com", {}, { ip: "192.0.2.8" })).status, 200, "otra IP sigue pudiendo");
+  await limpiarLimites();
+});
+
+test("límites configurables por .env y ventanas viejas que se borran", { skip }, async () => {
+  await limpiarLimites();
+  const chica = armarApp({ ...ENV, LOGIN_MAX_PER_IP: "2", LOGIN_MAX_PER_EMAIL: "1" });
+  const desde = (ip: string, email: string) => pedirLink(email, {}, { ip, en: chica });
+  assert.equal((await desde("192.0.2.20", "otra@ejemplo.com")).status, 200);
+  assert.equal((await desde("192.0.2.21", "otra@ejemplo.com")).status, 429, "1 por mail");
+  assert.equal((await desde("192.0.2.20", "a@ejemplo.com")).status, 200);
+  assert.equal((await desde("192.0.2.20", "b@ejemplo.com")).status, 429, "2 por IP");
+  await pool.query("insert into limites_login (clave, ventana, n) values ('ip:viejo', 1, 99)");
+  await desde("192.0.2.22", "c@ejemplo.com");
+  assert.equal((await pool.query("select 1 from limites_login where clave = 'ip:viejo'")).rowCount, 0);
+  await limpiarLimites();
+});
+
+test("campo trampa lleno: responde igual, no manda nada ni guarda nada", { skip }, async () => {
+  await limpiarLimites();
+  buzon = [];
+  const r = await pedirLink("yo@ejemplo.com", { web: "https://spam.example" });
+  assert.equal(r.status, 200);
+  assert.equal((await leer(r)).ok, true);
+  assert.equal(buzon.length, 0);
+  assert.equal((await pool.query("select 1 from tokens_login")).rowCount, 0);
+  assert.equal((await pool.query("select 1 from limites_login")).rowCount, 0);
+});
+
+test("formulario: hace falta uno firmado por la API y cargado hace unos segundos", { skip }, async () => {
+  await limpiarLimites();
+  buzon = [];
+  const conFormulario = async (formulario: unknown) => {
+    const r = await pedir("/auth/link", { body: { email: "yo@ejemplo.com", formulario } });
+    return [r.status, (await leer(r)).codigo];
+  };
+  assert.deepEqual(await conFormulario(undefined), [400, "formulario"]);
+  assert.deepEqual(await conFormulario("123.abc"), [400, "formulario"]);
+  assert.deepEqual(await conFormulario(await firmarFormulario("otro-secreto", Date.now() - 10_000)), [400, "formulario"]);
+  assert.deepEqual(await conFormulario(await firmarFormulario(SECRETO, Date.now() - 13 * 3_600_000)), [400, "formulario"], "vencido");
+  assert.deepEqual(await conFormulario(await firmarFormulario(SECRETO)), [400, "rapido"], "recién cargado");
+  assert.deepEqual(await conFormulario(await firmarFormulario(SECRETO, Date.now() - 1_000)), [400, "rapido"]);
+  assert.equal(buzon.length, 0);
+
+  // El que da la API sirve después de los segundos que ella misma dice.
+  const f = await leer(pedir("/auth/formulario"));
+  assert.equal(f.segundos, 3);
+  assert.equal(f.turnstile, null);
+  assert.equal(await revisarFormulario(f.formulario, SECRETO, 3), "rapido");
+  assert.equal(await revisarFormulario(f.formulario, SECRETO, 3, Date.now() + 3_500), "ok");
+  assert.equal((await pedir("/auth/formulario")).headers.get("cache-control"), "no-store");
+});
+
+test("Turnstile: si hay claves, la API pide el token y lo verifica con siteverify", { skip }, async () => {
+  await limpiarLimites();
+  buzon = [];
+  const consultas: { url: string; datos: URLSearchParams }[] = [];
+  const falso = (async (url: string, init: RequestInit) => {
+    const datos = init.body as URLSearchParams;
+    consultas.push({ url, datos });
+    return Response.json({ success: datos.get("response") === "token-bueno", "error-codes": [] });
+  }) as unknown as typeof fetch;
+  const conTurnstile = armarApp({ ...ENV, TURNSTILE_SITE_KEY: "clave-del-sitio", TURNSTILE_SECRET: "clave-secreta" }, falso);
+  const opts = { en: conTurnstile, ip: "192.0.2.30" };
+
+  assert.equal((await leer(pedir("/auth/formulario", opts))).turnstile, "clave-del-sitio");
+  const sin = await pedirLink("yo@ejemplo.com", {}, opts);
+  assert.equal(sin.status, 400);
+  assert.equal((await leer(sin)).codigo, "turnstile");
+  assert.equal(consultas.length, 0, "sin token no hace falta preguntar");
+  const malo = await pedirLink("yo@ejemplo.com", { turnstile: "token-malo" }, opts);
+  assert.equal(malo.status, 400);
+  assert.equal(buzon.length, 0);
+  const bueno = await pedirLink("yo@ejemplo.com", { turnstile: "token-bueno" }, opts);
+  assert.equal(bueno.status, 200);
+  assert.equal(buzon.length, 1);
+  assert.equal(consultas.at(-1)!.url, SITEVERIFY);
+  assert.equal(consultas.at(-1)!.datos.get("secret"), "clave-secreta");
+  assert.equal(consultas.at(-1)!.datos.get("remoteip"), "192.0.2.30");
+
+  // Si Cloudflare no responde, no pasa.
+  const caido = armarApp({ ...ENV, TURNSTILE_SITE_KEY: "k", TURNSTILE_SECRET: "s" }, (async () => {
+    throw new Error("sin red");
+  }) as unknown as typeof fetch);
+  assert.equal((await pedirLink("yo@ejemplo.com", { turnstile: "token-bueno" }, { en: caido })).status, 400);
+
+  // Con una sola de las dos claves, Turnstile queda apagado.
+  const media = armarApp({ ...ENV, TURNSTILE_SITE_KEY: "k" });
+  assert.equal((await leer(pedir("/auth/formulario", { en: media }))).turnstile, null);
+  assert.equal((await pedirLink("yo@ejemplo.com", {}, { en: media })).status, 200);
+  await limpiarLimites();
+});
+
+test("al entrar, los otros links pendientes de ese mail dejan de servir", { skip }, async () => {
+  await limpiarLimites();
+  buzon = [];
+  await pedirLink("yo@ejemplo.com");
+  await pedirLink("yo@ejemplo.com");
+  const [primero, segundo] = buzon.map(tokenDelMail);
+  assert.equal((await pedir("/auth/verificar", { body: { token: segundo } })).status, 200);
+  assert.equal((await pedir("/auth/verificar", { body: { token: primero } })).status, 400);
+});
+
+test("si el mailer falla, la respuesta es la misma", { skip }, async () => {
+  await limpiarLimites();
+  const roto = crearApp({
+    db,
+    mailer: { enviar: async () => { throw new Error("resend caído"); } },
+    config: leerConfig(ENV),
+    log: () => {},
+    segundoPlano: (_c, tarea) => void pendientes.push(tarea),
+  });
+  const r = await pedirLink("yo@ejemplo.com", {}, { en: roto });
+  assert.equal(r.status, 200);
+  await limpiarLimites();
 });
 
 test("sin sesión no se ve ni se guarda progreso", { skip }, async () => {
@@ -227,7 +403,7 @@ test("valida lo que recibe", { skip }, async () => {
     (await pedir("/entregas", { body: { carrera: "ciberseguridad", clase: "intro-seguridad/01", paso: "entrega", version: "0.1.0", contenido: grande }, cookie })).status,
     413,
   );
-  assert.equal((await pedir("/auth/link", { body: { email: "no-es-un-mail" } })).status, 400);
+  assert.equal((await pedirLink("no-es-un-mail")).status, 400);
 });
 
 test("exportar y borrar la cuenta", { skip }, async () => {

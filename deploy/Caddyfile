@@ -3,7 +3,12 @@
 	encode zstd gzip
 
 	handle /api/* {
-		reverse_proxy api:3000
+		reverse_proxy api:3000 {
+			# La API limita los pedidos de link por IP y toma la de CF-Connecting-IP. Caddy la pisa con la IP real
+			# de quien se conecta, así nadie la inventa mandando ese encabezado. Si adelante hay un túnel o un
+			# proxy, ver docs/momo.md ("Abrirlo fuera de casa") para que {client_ip} sea la del visitante.
+			header_up CF-Connecting-IP {client_ip}
+		}
 	}
 
 	handle {

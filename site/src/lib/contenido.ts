@@ -56,6 +56,11 @@ export interface Recurso {
   revisado: string | null;
   por_que: string;
 }
+export interface Obra {
+  ref: string;
+  grupo: "base" | "profundizar";
+  para_que: string;
+}
 export type Paso = { id: string; tipo: string; titulo?: string; [k: string]: unknown };
 export interface Clase {
   id: string;
@@ -65,6 +70,7 @@ export interface Clase {
   objetivos: string[];
   requiere?: string[];
   minutos: number;
+  bibliografia?: Obra[];
   pasos: Paso[];
   dir: string;
 }
@@ -125,11 +131,16 @@ export function preguntas(clase: Clase, archivo: string): Pregunta[] {
   return leerJson<{ preguntas: Pregunta[] }>(join(clase.dir, archivo)).preguntas;
 }
 
-/** Embed de YouTube en modo de privacidad mejorada, si el recurso lo permite. */
-export function embedYoutube(r: Recurso, desde?: string): string | null {
+const segundos = (minuto?: string) => (minuto ? minuto.split(":").reduce((a, b) => a * 60 + Number(b), 0) : 0);
+
+/** Embed de YouTube en modo de privacidad mejorada, si el recurso lo permite. Arranca en desde y corta en hasta. */
+export function embedYoutube(r: Recurso, desde?: string, hasta?: string): string | null {
   if (!r.embebible) return null;
   const m = r.url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
   if (!m) return null;
-  const seg = desde ? desde.split(":").reduce((a, b) => a * 60 + Number(b), 0) : 0;
-  return `https://www.youtube-nocookie.com/embed/${m[1]}${seg ? `?start=${seg}` : ""}`;
+  const params = new URLSearchParams();
+  if (segundos(desde)) params.set("start", String(segundos(desde)));
+  if (segundos(hasta)) params.set("end", String(segundos(hasta)));
+  const query = params.toString();
+  return `https://www.youtube-nocookie.com/embed/${m[1]}${query ? `?${query}` : ""}`;
 }

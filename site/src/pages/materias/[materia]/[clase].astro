@@ -37,6 +37,13 @@ const nombres: Record<string, string> = {
 const horas = clase.minutos >= 60 ? `unas ${Math.round(clase.minutos / 60)} horas` : `${clase.minutos} minutos`;
 const s = (p: Paso, k: string) => p[k] as string;
 const ficha = (p: Paso) => fichas.get(s(p, "ref")) as Recurso;
+const idiomas: Record<string, string> = { es: "castellano", en: "inglés", pt: "portugués", fr: "francés", it: "italiano", de: "alemán" };
+const idioma = (r: Recurso) => `en ${idiomas[r.idioma] ?? r.idioma}`;
+const obras = clase.bibliografia ?? [];
+const grupos = [
+  { titulo: "Para empezar", obras: obras.filter((o) => o.grupo === "base") },
+  { titulo: "Para profundizar", obras: obras.filter((o) => o.grupo === "profundizar") },
+].filter((g) => g.obras.length);
 ---
 
 <StarlightPage frontmatter={{ title: clase.titulo, tableOfContents: false }}>
@@ -50,6 +57,37 @@ const ficha = (p: Paso) => fichas.get(s(p, "ref")) as Recurso;
       <summary>Qué vas a poder hacer al terminar</summary>
       <ul>{clase.objetivos.map((o) => <li>{o}</li>)}</ul>
     </details>
+
+    {
+      obras.length > 0 && (
+        <details class="gufa-bibliografia">
+          <summary>
+            Bibliografía de la clase <span class="gufa-nota">· {obras.length === 1 ? "1 obra" : `${obras.length} obras`}</span>
+          </summary>
+          {grupos.map((g) => (
+            <section class="gufa-biblio-grupo">
+              <p class="gufa-biblio-titulo">{g.titulo}</p>
+              <ul class="gufa-obras">
+                {g.obras.map((o) => {
+                  const r = fichas.get(o.ref) as Recurso;
+                  return (
+                    <li class="gufa-obra">
+                      <a href={r.url} target="_blank" rel="noopener noreferrer">{r.titulo ?? r.url}</a>
+                      <span class="gufa-nota">
+                        {r.autor} · {r.tipo} · {idioma(r)}
+                        {r.minutos && ` · ${r.minutos} min`}
+                        {r.revisado === null && <span class="gufa-etiqueta">sin revisar</span>}
+                      </span>
+                      <span class="gufa-obra-para">{o.para_que}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </details>
+      )
+    }
 
     <p id="aviso-sesion" class="gufa-aviso" hidden>
       No entraste: tu progreso se guarda solo en este navegador. <a id="link-entrar" href="/entrar/">Entrá con tu mail</a> para guardarlo en tu cuenta.
@@ -94,16 +132,16 @@ const ficha = (p: Paso) => fichas.get(s(p, "ref")) as Recurso;
                       </a>
                     </p>
                     <p class="gufa-nota">
-                      {ficha(p).autor} · {ficha(p).tipo} · {ficha(p).idioma === "es" ? "en castellano" : `en ${ficha(p).idioma}`}
+                      {ficha(p).autor} · {ficha(p).tipo} · {idioma(ficha(p))}
                       {ficha(p).minutos && ` · ${ficha(p).minutos} min`} · licencia {ficha(p).licencia}
                       {p.desde && ` · desde ${s(p, "desde")}`}
                       {p.hasta && ` hasta ${s(p, "hasta")}`}
                     </p>
                     <p><strong>Para qué:</strong> {s(p, "para_que")}</p>
-                    {embedYoutube(ficha(p), s(p, "desde")) && (
+                    {embedYoutube(ficha(p), s(p, "desde"), s(p, "hasta")) && (
                       <iframe
                         class="gufa-video"
-                        src={embedYoutube(ficha(p), s(p, "desde"))}
+                        src={embedYoutube(ficha(p), s(p, "desde"), s(p, "hasta"))}
                         title={ficha(p).titulo ?? "video"}
                         loading="lazy"
                         allow="encrypted-media; picture-in-picture"

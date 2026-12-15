@@ -1,7 +1,7 @@
 // Recorrido de una clase en el navegador. Un paso se abre cuando se completa el anterior.
 // Con sesión, el progreso se guarda en la API; sin sesión, solo en este navegador.
 import { api, ErrorApi, yo } from "./api";
-import { aprox, duracion } from "./recorrido";
+import { duracion, unos } from "./recorrido";
 
 interface Estado {
   completos: string[];
@@ -148,7 +148,7 @@ export async function iniciarClase(raiz: HTMLElement) {
     if (lejanos.length) {
       const pasosLejanos = lejanos.flatMap(enBloque);
       const min = pasosLejanos.reduce((a, li) => a + minutos(li), 0);
-      $("#resto-cuanto").textContent = `Después: ${plural(pasosLejanos.length, "paso más", "pasos más")} · unas ${aprox(min)}.`;
+      $("#resto-cuanto").textContent = `Después: ${plural(pasosLejanos.length, "paso más", "pasos más")} · ${unos(min)}.`;
       $("#resto-cuales").textContent = ` ${lejanos.map((b) => b.querySelector(".gufa-bloque-nombre")!.textContent).join(" · ")}`;
       const boton = $("#resto-boton");
       boton.textContent = verResto ? "Ocultar lo que falta" : "Ver todo el recorrido";
@@ -160,7 +160,7 @@ export async function iniciarClase(raiz: HTMLElement) {
     const hechos = pasos.filter((li) => estado.completos.includes(li.dataset.paso!)).length;
     const queda = pasos.filter((li) => !estado.completos.includes(li.dataset.paso!)).reduce((a, li) => a + minutos(li), 0);
     $("#progreso-hechos").textContent = `${hechos} de ${plural(pasos.length, "paso", "pasos")}`;
-    $("#progreso-resta").textContent = actual === -1 ? "terminaste la clase" : `te quedan unas ${aprox(queda)}`;
+    $("#progreso-resta").textContent = actual === -1 ? "terminaste la clase" : `te quedan ${unos(queda)}`;
     raiz.querySelectorAll<HTMLElement>(".gufa-progreso-barra span").forEach((seg) => {
       const i = pasos.findIndex((li) => li.dataset.paso === seg.dataset.paso);
       seg.className = estado.completos.includes(seg.dataset.paso!) ? "hecho" : i === actual ? "actual" : "";

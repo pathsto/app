@@ -55,6 +55,9 @@ export function duracion(min: number): string {
 /** Un total aproximado: "unas 5 h", no "5 h 1 min". */
 export const aprox = (min: number) => duracion(redondear(min));
 
+/** Con el artículo que concuerda: "unos 15 min", "unas 2 h". */
+export const unos = (min: number) => `${redondear(min) < 60 ? "unos" : "unas"} ${aprox(min)}`;
+
 /** Redondea una estimación para no prometer precisión que no tiene: de 5 en 5 desde los 10 minutos. */
 export function redondear(min: number): number {
   if (min < 10) return Math.max(1, Math.round(min));
@@ -211,7 +214,7 @@ export function armarRecorrido(pasos: PasoBase[], minutosClase: number, leer: Le
   const declarados = bloques.flatMap((b) => b.pasos).reduce((a, p) => a + p.minutos, 0) - estimados.reduce((a, p) => a + p.minutos, 0);
   const sobran = minutosClase - declarados;
   const sumaEstimados = estimados.reduce((a, p) => a + p.minutos, 0);
-  if (sobran > 0 && sumaEstimados > 0) {
+  if (sobran > 0 && sumaEstimados > 0 && sobran !== sumaEstimados) {
     const factor = sobran / sumaEstimados;
     for (const p of estimados) p.minutos = redondear(p.minutos * factor);
   }

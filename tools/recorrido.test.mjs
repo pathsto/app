@@ -2,7 +2,7 @@
 // Node corre el .ts sacándole los tipos.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { armarRecorrido, duracion, aprox, tituloMd, minutosMd } from "../site/src/lib/recorrido.ts";
+import { armarRecorrido, duracion, aprox, unos, tituloMd, minutosMd } from "../site/src/lib/recorrido.ts";
 
 const archivos = {
   "lectura.md": "# Decidir qué pérdida atender primero (7 min)\n\nTexto.\n\n## 1. Del objeto a lo que vale\n",
@@ -77,9 +77,14 @@ test("respeta los minutos declarados y reparte el resto entre lo estimado", () =
   assert.ok(Math.abs(total - 200) <= 10, `total ${total}`);
 });
 
-test("si la clase declara menos de lo que suma, deja las estimaciones como están", () => {
+test("si lo declarado ya supera los minutos de la clase, deja las estimaciones como están", () => {
   const pasos = armarRecorrido(clase, 10, lector).flatMap((b) => b.pasos);
   assert.equal(pasos.find((p) => p.paso.id === "previa").minutos, 5);
+});
+
+test("si lo estimado se pasa del total de la clase, lo achica para que coincida", () => {
+  const pasos = armarRecorrido([clase[0], clase[2], clase.at(-1)], 17, lector).flatMap((b) => b.pasos);
+  assert.deepEqual(pasos.map((p) => p.minutos), [2, 7, 8]); // 10 que sobran repartidos entre 5 y 20 estimados
 });
 
 test("lee título y minutos del Markdown", () => {
@@ -95,4 +100,6 @@ test("duracion y aprox escriben tiempos cortos", () => {
   assert.equal(duracion(160), "2 h 40 min");
   assert.equal(aprox(301), "5 h");
   assert.equal(aprox(283), "4 h 45 min");
+  assert.equal(unos(14), "unos 15 min");
+  assert.equal(unos(125), "unas 2 h 5 min");
 });

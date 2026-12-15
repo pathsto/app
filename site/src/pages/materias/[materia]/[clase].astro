@@ -16,7 +16,7 @@ import {
   type Paso,
   type Recurso,
 } from "../../../lib/contenido";
-import { armarRecorrido, duracion, aprox } from "../../../lib/recorrido";
+import { armarRecorrido, duracion, unos } from "../../../lib/recorrido";
 
 export function getStaticPaths() {
   return materias().flatMap((m) =>
@@ -58,7 +58,7 @@ const ficha = (p: Paso) => fichas.get(s(p, "ref")) as Recurso;
       <h2 id="progreso-titulo" class="gufa-progreso-titulo">Tu recorrido</h2>
       <p class="gufa-progreso-cifras">
         <strong id="progreso-hechos">0 de {total} pasos</strong>
-        <span id="progreso-resta">te quedan unas {aprox(clase.minutos)}</span>
+        <span id="progreso-resta">te quedan {unos(clase.minutos)}</span>
       </p>
       <div class="gufa-progreso-barra" aria-hidden="true">
         {bloques.flatMap((b) => b.pasos).map((x) => <span data-paso={x.paso.id} style={`flex-grow: ${x.minutos}`} />)}

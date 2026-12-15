@@ -73,6 +73,15 @@ const TIPOS_PASO = ["pregunta_previa", "lectura", "recurso", "practica", "error_
 const TIPOS_FICHA = ["video", "articulo", "documento", "libro", "curso"];
 
 const MIN_TITULO = /\s*\((\d+)\s*min(?:utos)?\)\s*$/i;
+/** "Sin mirar · 3 min", "Dos usos · sin apuntes, 3 min" o "Sin mirar (3 min)": los minutos al final del título de un paso. */
+const MIN_PASO = /\s*(?:[·,]\s*(\d+)\s*min(?:utos)?\.?|\((\d+)\s*min(?:utos)?\))\s*$/i;
+
+/** El título de un paso sin los minutos del final, y esos minutos si los declara. */
+export function minutosTitulo(titulo: string): { titulo: string; minutos: number | null } {
+  const m = titulo.match(MIN_PASO);
+  if (!m) return { titulo: titulo.trim(), minutos: null };
+  return { titulo: titulo.slice(0, m.index).trim(), minutos: Number(m[1] ?? m[2]) };
+}
 
 /** El primer encabezado # del Markdown, sin el "(7 min)" del final. */
 export function tituloMd(md: string): string | null {
@@ -105,7 +114,8 @@ const primeraOracion = (t: string) => {
  * - "Para practicar": recursos sueltos, práctica y error plantado.
  * - "Para cerrar": la autoevaluación final y la entrega.
  *
- * Los minutos que el contenido declara (título "(7 min)" de un Markdown, minutos de la ficha, tramo desde–hasta)
+ * Los minutos que declara el título del paso ("Sin mirar · 3 min" o "(3 min)") y los que declara el contenido
+ * (título "(7 min)" de un Markdown, minutos de la ficha, tramo desde–hasta)
  * se respetan; el resto se estima y se ajusta para que la suma dé los minutos de la clase.
  */
 export function armarRecorrido(pasos: PasoBase[], minutosClase: number, leer: Lector, t: T = CASTELLANO): Bloque[] {
@@ -128,7 +138,8 @@ export function armarRecorrido(pasos: PasoBase[], minutosClase: number, leer: Le
 
   pasos.forEach((paso, i) => {
     const s = (k: string) => (typeof paso[k] === "string" ? (paso[k] as string) : "");
-    const propio = paso.titulo && paso.titulo.trim().toLowerCase() !== nombre(paso.tipo).toLowerCase() ? paso.titulo.trim() : null;
+    const delPaso = minutosTitulo(paso.titulo ?? "");
+    const propio = delPaso.titulo && delPaso.titulo.toLowerCase() !== nombre(paso.tipo).toLowerCase() ? delPaso.titulo : null;
     let tipo = nombre(paso.tipo);
     let titulo = propio;
     let minutos: number | null = null;
@@ -206,6 +217,8 @@ export function armarRecorrido(pasos: PasoBase[], minutosClase: number, leer: Le
       }
     }
 
+    // Los minutos del título del paso ("Sin mirar · 3 min") mandan sobre los del contenido y sobre la estimación.
+    if (delPaso.minutos !== null) minutos = delPaso.minutos;
     const p: PasoEnRecorrido = { paso, i, tipo, titulo: titulo ?? tipo, minutos: minutos ?? estimado };
     if (minutos === null) estimados.push(p);
     destino.pasos.push(p);

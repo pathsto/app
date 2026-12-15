@@ -99,7 +99,7 @@ export interface EvaluacionDeMateria {
   /** Los criterios esenciales de la lista, desde 1. Si falta, todos. */
   esenciales?: number[];
   casos?: { archivo: string; pares: { caso: string; variante: string }[] };
-  verdadero_falso?: { archivo: string; por_criterio?: number; aprueba?: number; criterios?: { prefijo: string; nombre: string }[] };
+  verdadero_falso?: { archivo: string; por_criterio?: number; aprueba?: number; minimo_por_criterio?: number; criterios?: { prefijo: string; nombre: string; clases?: number[] }[] };
 }
 export interface DesafioEnMateria {
   numero: number;
@@ -577,9 +577,12 @@ export interface VerdaderoFalso {
   /** En qué idioma quedaron las afirmaciones. */
   idioma: string;
   porCriterio: number;
-  criterios: { prefijo: string; nombre: string }[];
+  /** clases: los números de las clases que repasar si el criterio queda flojo. */
+  criterios: { prefijo: string; nombre: string; clases: number[] }[];
   total: number;
+  /** El requisito para aprobar (ver tools/verdadero-falso.mjs): el total y el mínimo en cada criterio. */
   aprueba: number;
+  minimoPorCriterio: number;
 }
 
 /** El banco de verdadero o falso en un idioma, con las reglas del intento. null si la materia no tiene. */
@@ -642,8 +645,11 @@ export interface MateriaParaRepaso {
   materia: string;
   titulo: string;
   href: string;
-  /** Si tiene verdadero o falso: su página y sus criterios. */
-  vf?: { href: string; criterios: { prefijo: string; nombre: string }[] };
+  /**
+   * Si tiene verdadero o falso: su página, el mínimo por criterio (para saber qué criterios quedaron flojos) y sus
+   * criterios, con las clases que repasar si quedan flojos (las de materia.json, con enlace si ya están escritas).
+   */
+  vf?: { href: string; minimoPorCriterio: number; criterios: { prefijo: string; nombre: string; repasar: { texto: string; href?: string }[] }[] };
   /** Si tiene casos: los títulos de los criterios de la lista y los casos, en orden. */
   casos?: { criterios: string[]; ids: string[] };
   regla?: ReglaEvaluacion;
@@ -653,9 +659,10 @@ export interface MateriaParaRepaso {
 
 /**
  * Cada materia con evaluación o con desafíos escritos de todas las carreras, una vez, con sus criterios y sus enlaces (los
- * de la primera carrera que la tiene). quitar: las marcas de «esencial» que se sacan de los títulos de los criterios.
+ * de la primera carrera que la tiene). quitar: las marcas de «esencial» que se sacan de los títulos de los criterios;
+ * textoClase: cómo se nombra una clase que repasar («la clase 1, «…»»).
  */
-export function catalogoRepaso(idioma = original(), quitar: string[] = []): MateriaParaRepaso[] {
+export function catalogoRepaso(idioma = original(), quitar: string[] = [], textoClase: (n: number, titulo: string) => string = (n, titulo) => `${n}. ${titulo}`): MateriaParaRepaso[] {
   const vistas = new Map<string, MateriaParaRepaso>();
   for (const c of carreras(idioma))
     for (const m of materias(c, idioma)) {
@@ -669,7 +676,22 @@ export function catalogoRepaso(idioma = original(), quitar: string[] = []): Mate
         materia: m.id,
         titulo: m.titulo,
         href: url(c, "materias", m.id),
-        ...(vf ? { vf: { href: url(c, "materias", m.id, "evaluacion"), criterios: vf.criterios } } : {}),
+        ...(vf
+          ? {
+              vf: {
+                href: url(c, "materias", m.id, "evaluacion"),
+                minimoPorCriterio: vf.minimoPorCriterio,
+                criterios: vf.criterios.map(({ prefijo, nombre, clases }) => ({
+                  prefijo,
+                  nombre,
+                  repasar: clases.flatMap((n) => {
+                    const x = m.clases.find((k) => k.numero === n);
+                    return x ? [{ texto: textoClase(n, x.titulo), ...(x.carpeta ? { href: url(c, "materias", m.id, numero(x)) } : {}) }] : [];
+                  }),
+                })),
+              },
+            }
+          : {}),
         ...(regla?.pares.length ? { casos: { criterios: titulosDeCriterios(m, idioma, quitar), ids: regla.pares.flatMap((p) => [p.caso, p.variante]) } } : {}),
         ...(regla ? { regla } : {}),
         desafios: escritos.map((d) => ({ numero: d.numero, titulo: d.titulo, href: url(c, "materias", m.id, "desafios", String(d.numero).padStart(2, "0")) })),

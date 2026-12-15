@@ -167,3 +167,14 @@ test("lo demostrado en los casos: en qué casos distintos quedó logrado y cómo
   assert.deepEqual(c2.logrado, []);
   assert.deepEqual(c2.ultimo, { caso: "B2", fecha: el("2026-12-12"), nivel: "todavia-no" });
 });
+
+test("criterios flojos (el mínimo por criterio del verdadero o falso): se marcan, y un repaso fallado no les saca la marca", () => {
+  // Mínimo 1: vf-a suma 1 − 1 = 0 (flojo); vf-b suma 1 + 1 − 1 = 1 (alcanza, pero tuvo un error: igual entra).
+  const r = [vf("a", "2026-12-15", { "vf-a-01": "bien", "vf-a-02": "mal", "vf-b-01": "bien", "vf-b-02": "bien", "vf-b-03": "mal" })];
+  let cola = colaDeRepaso(resultadosVf(r, 1));
+  assert.deepEqual(cola.map((x) => [x.criterio, x.flojo]), [["vf-a", true], ["vf-b", false]]);
+  r.push(vf("b", "2026-12-16", { "vf-a-03": "no-se" }, true));
+  cola = colaDeRepaso(resultadosVf(r, 1));
+  assert.equal(cola.find((x) => x.criterio === "vf-a").flojo, true);
+  assert.equal(colaDeRepaso(resultadosVf(r)).find((x) => x.criterio === "vf-a").flojo, false, "sin el mínimo no se sabe");
+});

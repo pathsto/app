@@ -28,7 +28,11 @@ const ir = prefijo(idioma);
 const lista = carreras(idioma).map((carrera) => ({ carrera, plan: planConAvance(carrera, idioma) }));
 const catalogo = catalogoAvance(idioma);
 const evaluaciones = catalogoEvaluaciones(idioma);
-const repasos = catalogoRepaso(idioma, [...new Set(["es", "en"].map((i) => traductor(i)("evaluarte.lista.esencial")))]);
+const repasos = catalogoRepaso(
+  idioma,
+  [...new Set(["es", "en"].map((i) => traductor(i)("evaluarte.lista.esencial")))],
+  (n, titulo) => t("vf.clase", { n, titulo }),
+);
 const etiqueta = (m: { titulo: string; paso: number }) => t("avance.cargando", { t: m.titulo, n: m.paso });
 const niveles = t.lista("avance.ley.niveles");
 const candado =
@@ -319,6 +323,11 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     align-items: center;
     min-height: 2.75rem;
     font-weight: 600;
+  }
+  .gufa-repaso-lista :global(a.gufa-repaso-clase) {
+    display: inline;
+    min-height: 0;
+    font-weight: 400;
   }
   .gufa-repaso-lista :global(.detalle) {
     display: block;
@@ -672,7 +681,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     const respuestas: RespuestasVf[] = juntarRespuestas(respuestasVfLocales(m.ambito, m.materia), deLaMateria(respuestasCuenta, m.ambito, m.materia));
     const intentos = evaluaciones.get(`${m.ambito} ${m.materia}`)?.intentos ?? [];
     const desafios = evaluaciones.get(`${m.ambito} ${m.materia}`)?.desafios ?? [];
-    const resultados = [...(m.vf ? resultadosVf(respuestas) : []), ...(m.casos && m.regla ? resultadosCasos(m.regla, intentos) : [])];
+    const resultados = [...(m.vf ? resultadosVf(respuestas, m.vf.minimoPorCriterio) : []), ...(m.casos && m.regla ? resultadosCasos(m.regla, intentos) : [])];
     return { m, respuestas, intentos, desafios, cola: colaDeRepaso(resultados) };
   });
 
@@ -689,7 +698,8 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       hoy.push(...partes.hoy.map((r) => ({ m: d.m, r })));
       despues.push(...partes.despues);
     }
-    hoy.sort((a, b) => a.r.proxima.localeCompare(b.r.proxima));
+    // Primero los criterios que quedaron flojos en el verdadero o falso; después, por fecha.
+    hoy.sort((a, b) => Number(b.r.flojo) - Number(a.r.flojo) || a.r.proxima.localeCompare(b.r.proxima));
     estado.textContent = hoy.length ? t("avance.repaso.hoy", { n: hoy.length }) : t("avance.repaso.nada");
     ul.replaceChildren(
       ...hoy.map(({ m, r }) => {
@@ -701,6 +711,29 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
           a.href = `${m.vf.href}?repaso=${encodeURIComponent(r.criterio)}`;
           a.textContent = t("avance.repaso.vf", { criterio: nombre });
           detalle = t("avance.repaso.detalleVf", { materia: m.titulo });
+          if (r.flojo) {
+            // Quedó flojo (debajo del mínimo por criterio): antes del repaso, las clases que lo explican.
+            const repasar = m.vf.criterios.find((c) => c.prefijo === r.criterio)?.repasar ?? [];
+            li.append(a, " ", el("span", t("vf.flojo"), "gufa-etiqueta"));
+            const clases = el("span", undefined, "detalle");
+            clases.append(`${detalle} `);
+            if (repasar.length) {
+              clases.append(`${t("avance.repaso.antes")} `);
+              let i = 0;
+              for (const p of new Intl.ListFormat(t.idioma, { type: "conjunction" }).formatToParts(repasar.map((c) => c.texto))) {
+                const c = p.type === "element" ? repasar[i++] : null;
+                if (c?.href) {
+                  const x = el("a", c.texto, "gufa-repaso-clase");
+                  x.href = c.href;
+                  clases.append(x);
+                } else clases.append(p.value);
+              }
+              clases.append(".");
+            }
+            if (r.proxima < hoyDia) clases.append(` ${t("avance.repaso.tocaba", { fecha: fechaLarga(r.proxima) })}`);
+            li.append(clases);
+            return li;
+          }
         } else {
           const caso = proponer(m.casos?.ids ?? [], r, 1)[0] ?? "";
           a.href = `${m.href}#caso-${encodeURIComponent(caso)}`;

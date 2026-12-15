@@ -27,7 +27,10 @@
       "criterios": [
         {
           "prefijo": "vf-dice",
-          "nombre": "Separar lo que dice de lo que supone"
+          "nombre": "Separar lo que dice de lo que supone",
+          "clases": [
+            1
+          ]
         },
         {
           "prefijo": "vf-ver",

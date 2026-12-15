@@ -548,13 +548,13 @@
     },
     "vf": {
       "titulo": "True or false",
-      "intro": "{n} random statements in each attempt: +1 if you're right, −1 if you're wrong and 0 if you choose “I don't know”. You pass with {aprueba}. It is marked in your browser and then you see the explanation for each one.",
+      "intro": "{n} random statements in each attempt: +1 if you're right, −1 if you're wrong and 0 if you choose “I don't know”. To pass you need to {requisito}. It is marked in your browser and then you see the explanation for each one.",
       "ir": "Take the true or false quiz"
     },
     "regla": {
       "titulo": "When it counts as passed for you",
       "intro": "When you have all of this at once:",
-      "vf": "The true or false test passed ({aprueba} out of {n}).",
+      "vf": "The true or false test passed, which asks you to {requisito}.",
       "casos": "A case and its variant, solved on different days, with every essential criterion at “achieved” or “outstanding” and your sentence next to each box.",
       "desafios": "The tests of each of the subject’s challenges, passing on your machine and marked on the challenge’s page.",
       "nota": "Nothing is averaged: a criterion at “not yet” is not made up for by another one or by the true or false score. The examiner does not count. It is a pass for you, to know whether you are ready to move on: it is not a degree or the pass for the programme.",
@@ -587,7 +587,7 @@
     "reglas": {
       "sorteo": "Each attempt draws {n} statements from the bank, {por} from each criterion.",
       "puntaje": "You get +1 for a right answer, −1 for a wrong one and 0 for “I don't know”. Guessing doesn't pay: on average it adds up to 0, and “I don't know” costs nothing.",
-      "aprueba": "You pass with {aprueba} out of {n}.",
+      "aprueba": "To pass you need to {requisito}. A weak criterion is not made up for by the others.",
       "despues": "When you finish, you see the answer and the explanation for each statement.",
       "validarte": "Passing it is one of the three things the subject asks for to count as passed for you. Everything happens in this browser. If you signed in with your email, the result is saved to your account."
     },
@@ -598,14 +598,24 @@
       "other": "{n} statements are still unanswered. If you don't know, choose “I don't know”."
     },
     "aprobado": "{puntaje} out of {total}: passed.",
-    "todaviaNo": "{puntaje} out of {total}: not yet. You need {aprueba} to pass.",
+    "todaviaNo": "{puntaje} out of {total}: not yet. To pass you need to {requisito}.",
+    "requisito": "score at least {aprueba} out of {n} points and at least {min} in each criterion",
+    "flojos": {
+      "one": "One criterion was weak: review it before another attempt.",
+      "other": "{n} criteria were weak: review them before another attempt."
+    },
     "detalle": "{aciertos} right, {errores} wrong and {noSe} “I don't know”.",
     "porCriterio": "By criterion",
     "criterio": "Criterion",
     "puntos": "Score",
     "deCriterio": "{p} out of {n}",
-    "repasar": "to review",
-    "repasarNota": "A criterion is marked for review if it adds up to less than {min}.",
+    "repasar": "What to review",
+    "flojo": "weak",
+    "alcanza": "Enough.",
+    "repasarClases": "Review {clases}.",
+    "clase": "class {n}, “{titulo}”",
+    "repasarMateria": "Review the classes of the subject that cover this criterion.",
+    "repasarNota": "A criterion is weak if it adds up to less than {min}.",
     "bien": "Right.",
     "mal": "No: it was “{correcta}”.",
     "noSe": "You chose “I don't know”: it was “{correcta}”.",
@@ -787,7 +797,8 @@
         "one": "Later: {n} criterion, on {fecha}.",
         "other": "Later: {n} criteria; the next one on {fecha}."
       },
-      "como": "When you get a true-or-false statement wrong or choose “I don't know”, or a criterion stays at “not yet” in a case, that criterion comes back here another day with a different statement or case. If you get it right, it comes back later; if not, sooner."
+      "como": "When you get a true-or-false statement wrong or choose “I don't know”, or a criterion stays at “not yet” in a case, that criterion comes back here another day with a different statement or case. If you get it right, it comes back later; if not, sooner.",
+      "antes": "First, review"
     },
     "demostrado": {
       "titulo": "What you've shown",

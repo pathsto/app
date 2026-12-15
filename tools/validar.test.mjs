@@ -560,6 +560,8 @@ for (const [nombre, romper, esperado] of [
   ["un id sin criterio", enBanco((b) => { b.preguntas[0].id = "suelta"; }), /el id suelta no dice su criterio/],
   ["un criterio con menos afirmaciones que las del sorteo", enMateriaBase((m) => { m.evaluacion.verdadero_falso.por_criterio = 4; }), /el criterio vf-dice tiene 3 afirmación\(es\), y cada intento sortea 4 de cada criterio$/],
   ["un puntaje para aprobar mayor que el intento", enMateriaBase((m) => { m.evaluacion.verdadero_falso.aprueba = 5; }), /para aprobar pide 5, y un intento tiene 4 afirmaciones$/],
+  ["un mínimo por criterio mayor que lo que sortea cada criterio", enMateriaBase((m) => { m.evaluacion.verdadero_falso.minimo_por_criterio = 3; }), /pide al menos 3 en cada criterio, y cada intento sortea 2 de cada uno$/],
+  ["un criterio que manda a repasar una clase que no está en el plan", enMateriaBase((m) => { m.evaluacion.verdadero_falso.criterios[0].clases = [1, 9]; }), /el criterio vf-dice del verdadero o falso manda a repasar la clase 9, que no está en el plan de la materia$/],
   ["un criterio del banco sin nombre en materia.json", enMateriaBase((m) => { m.evaluacion.verdadero_falso.criterios.pop(); }), /el banco tiene afirmaciones del criterio vf-ver, que materia.json no nombra en criterios$/],
   ["un criterio de materia.json sin afirmaciones", enMateriaBase((m) => { m.evaluacion.verdadero_falso.criterios.push({ prefijo: "vf-otro", nombre: "Otro" }); }), /materia.json nombra el criterio vf-otro, y el banco no tiene afirmaciones de ese criterio$/],
   ["unos casos que no existen", enMateriaBase((m) => { m.evaluacion.casos.archivo = "otros.md"; }), /la evaluación apunta a los casos evaluacion\/otros\.md, que no existe$/],

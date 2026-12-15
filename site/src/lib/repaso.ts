@@ -6,7 +6,7 @@
 // navegador y lo de la cuenta se juntan sin pisarse (cada respuesta e intento tiene su id).
 // Sin dependencias del navegador, así se prueba con node --test (tools/repaso.test.mjs).
 import { nivelDeCriterio, type IntentoLista, type ReglaEvaluacion } from "./aprobacion.ts";
-import { criterioDe } from "../../../tools/verdadero-falso.mjs";
+import { criterioDe, evaluar } from "../../../tools/verdadero-falso.mjs";
 
 /**
  * A cuántos días vuelve cada repaso. El primero, a 1 día del error; si lo acierta ese día o después, el siguiente, a 7; y
@@ -44,6 +44,8 @@ export interface Resultado {
   vistos: string[];
   /** Lo que tuvo mal o con «No sé» (las afirmaciones), o el caso donde el criterio quedó en «todavía no». */
   fallados: string[];
+  /** En un intento completo del verdadero o falso: si el criterio quedó flojo (debajo del mínimo por criterio). */
+  flojo?: boolean;
 }
 
 /** Un criterio en la cola de repaso. */
@@ -59,6 +61,8 @@ export interface Repaso {
   /** Todo lo que respondió de este criterio (para proponer algo distinto) y lo que tuvo mal. */
   vistos: string[];
   fallados: string[];
+  /** Si el error que lo puso en la cola fue en un intento donde el criterio quedó flojo. */
+  flojo: boolean;
 }
 
 const dosCifras = (n: number) => String(n).padStart(2, "0");
@@ -111,7 +115,7 @@ export function colaDeRepaso(resultados: Resultado[], intervalos: readonly numbe
       for (const v of r.vistos) vistos.add(v);
       if (r.fallados.length) {
         for (const f of r.fallados) fallados.add(f);
-        actual = { tipo: r.tipo, criterio: r.criterio, fase: 0, proxima: sumarDias(d, intervalos[0]), desde: actual?.desde ?? d };
+        actual = { tipo: r.tipo, criterio: r.criterio, fase: 0, proxima: sumarDias(d, intervalos[0]), desde: actual?.desde ?? d, flojo: !!r.flojo || (!!actual?.flojo && r.flojo === undefined) };
       } else if (actual && d >= actual.proxima && r.vistos.some((v) => !fallados.has(v))) {
         const fase: number = actual.fase + 1;
         if (fase >= intervalos.length) {
@@ -154,8 +158,12 @@ export function proponer(opciones: string[], ya: { vistos: string[]; fallados: s
   return [...mezclar(nuevas, azar), ...mezclar(bien, azar), ...mezclar(mal, azar)].slice(0, n);
 }
 
-/** Los resultados por criterio de las respuestas del verdadero o falso: uno por criterio en cada intento o repaso. */
-export function resultadosVf(registros: RespuestasVf[]): Resultado[] {
+/**
+ * Los resultados por criterio de las respuestas del verdadero o falso: uno por criterio en cada intento o repaso. Con el
+ * mínimo por criterio de la materia, cada intento completo dice además qué criterios quedaron flojos, con la misma regla
+ * que la corrección (evaluar en tools/verdadero-falso.mjs).
+ */
+export function resultadosVf(registros: RespuestasVf[], minimoPorCriterio?: number): Resultado[] {
   const out: Resultado[] = [];
   for (const r of registros) {
     const porCriterio = new Map<string, Resultado>();
@@ -165,6 +173,12 @@ export function resultadosVf(registros: RespuestasVf[]): Resultado[] {
       const x = porCriterio.get(criterio)!;
       x.vistos.push(id);
       if (como !== "bien") x.fallados.push(id);
+    }
+    if (minimoPorCriterio !== undefined && !r.repaso) {
+      const criterios = [...porCriterio.keys()].map((prefijo) => ({ prefijo }));
+      const puntos = Object.fromEntries([...porCriterio].map(([c, x]) => [c, x.vistos.length - 2 * x.fallados.filter((id) => r.respuestas[id] === "mal").length - x.fallados.filter((id) => r.respuestas[id] === "no-se").length]));
+      const { flojos } = evaluar({ aprueba: 0, minimoPorCriterio, criterios }, { puntaje: 0, porCriterio: puntos });
+      for (const [c, x] of porCriterio) x.flojo = flojos.includes(c);
     }
     out.push(...porCriterio.values());
   }

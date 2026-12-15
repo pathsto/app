@@ -18,3 +18,36 @@ export function archivoVideo(url: string, desde?: string, hasta?: string): strin
   const h = segundos(hasta);
   return d || h ? `${url}#t=${d}${h ? `,${h}` : ""}` : url;
 }
+
+/** Segundos como reloj, sin ceros de más: 152 → "2:32", 45 → "0:45", 3725 → "1:02:05". */
+export function reloj(s: number): string {
+  const t = Math.max(0, Math.round(s));
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const ss = String(t % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+
+export interface Tramo {
+  /** "dura 2:32", "mirá de 1:10 a 2:32", "mirá desde 1:10", "mirá los primeros 2:32". */
+  texto: string;
+  /** El video entero: el texto dice cuánto dura, no qué parte mirar. */
+  entero: boolean;
+}
+
+/**
+ * El tramo de un video, dicho como importa: desde el principio es lo que dura ("dura 2:32");
+ * si es una parte, qué mirar ("mirá de 1:10 a 2:32"). Con los minutos de la ficha distingue
+ * el video entero de sus primeros minutos. Sin tramo, null.
+ */
+export function tramoVideo(desde?: string, hasta?: string, minutos?: number): Tramo | null {
+  const d = segundos(desde);
+  const h = segundos(hasta);
+  const mirar = (texto: string): Tramo => ({ texto, entero: false });
+  if (d && h > d) return mirar(`mirá de ${reloj(d)} a ${reloj(h)}`);
+  if (d) return mirar(`mirá desde ${reloj(d)}`);
+  if (!h) return null;
+  // Desde el principio: si la ficha dice que el video sigue bastante más, es solo el comienzo.
+  if (minutos && minutos * 60 - h > 60) return mirar(`mirá los primeros ${reloj(h)}`);
+  return { texto: `dura ${reloj(h)}`, entero: true };
+}

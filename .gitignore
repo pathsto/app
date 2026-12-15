@@ -6,3 +6,5 @@ dist/
 .dev.vars
 .DS_Store
 tools/ejemplo/materias/*/labs/*/trabajo/
+tools/ejemplo/materias/*/desafios/*/trabajo/
+tools/ejemplo/materias/*/desafios/*/resultado.json

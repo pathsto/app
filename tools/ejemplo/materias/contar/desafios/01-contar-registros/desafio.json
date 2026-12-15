@@ -1,0 +1,15 @@
+{
+  "id": "contar/desafio-01",
+  "titulo": "Contar los registros de un taller (ficticio)",
+  "version": "0.1.0",
+  "estado": "borrador",
+  "clases": ["contar/01"],
+  "objetivos": [
+    "Contar los renglones de varios archivos y decir cuál tiene más",
+    "Explicar cómo se comprobó la cuenta"
+  ],
+  "minutos": 30,
+  "red": false,
+  "semillas_ci": 3,
+  "escrita": { "rubrica": "rubrica.md", "palabras_max": 150, "sin_ia": true }
+}

@@ -357,6 +357,17 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     })();
   mostrarEstado();
 
+  // Un enlace a un caso (#caso-A2, desde «Para repasar hoy» en Mi avance) lo abre.
+  const abrirCaso = () => {
+    const d = location.hash.startsWith("#caso-") ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+    if (d instanceof HTMLDetailsElement && raiz.contains(d)) {
+      d.open = true;
+      d.scrollIntoView({ block: "start" });
+    }
+  };
+  abrirCaso();
+  addEventListener("hashchange", abrirCaso);
+
   const ultimo = raiz.querySelector<HTMLElement>("#vf-ultimo");
   const intento = intentosLocales(ambito, materia).at(-1);
   if (ultimo && intento) {

@@ -236,7 +236,7 @@ test("materia con evaluación: aprobada para vos con verdadero o falso, caso y v
   a = avanceDeCarrera(plan, sinPasos, () => ({ verdaderoFalso: true, intentos: [], desafios: [] }));
   assert.equal(a.get("pc").estado, "en-curso", "hacer algo de la evaluación la empieza");
   assert.deepEqual(a.get("pc").faltaEvaluacion, ["casos"]);
-  assert.equal(a.get("pc").nivel, 2, "la mitad de la regla pinta el cuadrado a la mitad");
+  assert.equal(a.get("pc").nivel, 0, "el cuadrado mide los pasos recorridos, no lo demostrado en la evaluación");
 
   // Todo: aprobada para vos, nivel 4, y cripto se puede cursar.
   a = avanceDeCarrera(plan, sinPasos, (ambito, m) => (ambito === "base" && m === "pc" ? { verdaderoFalso: true, intentos: par, desafios: [] } : undefined));
@@ -267,7 +267,7 @@ test("desafíos: cuentan para aprobada para vos con evaluación, y se muestran e
   assert.equal(a.get("pc").estado, "en-curso");
   assert.deepEqual(a.get("pc").faltaEvaluacion, ["desafios"]);
   assert.deepEqual(a.get("pc").desafios, { pasados: 1, total: 2 });
-  assert.equal(a.get("pc").nivel, 3, "verdadero o falso y la mitad de los desafíos: tres cuartos de la regla");
+  assert.equal(a.get("pc").nivel, 0, "sin pasos recorridos, el cuadrado no se pinta aunque haya evidencia");
   assert.deepEqual(a.get("redes").desafios, { pasados: 0, total: 1 });
   assert.equal(a.get("redes").estado, "disponible");
   assert.equal(a.get("sin").desafios, undefined, "sin desafíos escritos no muestra nada");

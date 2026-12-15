@@ -1,5 +1,8 @@
 ---
-// Mi avance, al estilo de un gráfico de contribuciones: los cuadrados se pintan más fuerte cuanto más avanzás.
+// Mi avance. Arriba, «Para repasar hoy»: los criterios que tuvo mal o con «No sé» (verdadero o falso) o en «todavía no»
+// (casos) vuelven otro día con una afirmación o un caso distinto (lib/repaso.ts), con un enlace directo a cada repaso.
+// Después, lo recorrido y lo demostrado, por separado: los pasos completados (actividad) no dicen qué puede demostrar.
+// Lo recorrido, al estilo de un gráfico de contribuciones: los cuadrados se pintan más fuerte cuantos más pasos.
 // Arriba, la tira de actividad del último año: una columna por semana, un cuadrado por día, según cuántos pasos hiciste.
 // Abajo, en cada carrera, el mapa del plan (el de la portada): un cuadrado por materia, según cuántos pasos de sus clases
 // publicadas completaste. Los cinco niveles y sus cortes están en lib/avance.ts (nivel()). Lo que falta de correlativas
@@ -13,7 +16,7 @@
 // El build deja el plan, las clases y sus pasos; el navegador calcula y dibuja.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import MapaPlan from "../../components/MapaPlan.astro";
-import { idiomas, parametroIdioma, prefijo, carreras, planConAvance, catalogoAvance, catalogoEvaluaciones } from "../../lib/contenido";
+import { idiomas, parametroIdioma, prefijo, carreras, planConAvance, catalogoAvance, catalogoEvaluaciones, catalogoRepaso } from "../../lib/contenido";
 import { traductor } from "../../lib/textos";
 
 export function getStaticPaths() {
@@ -25,6 +28,11 @@ const ir = prefijo(idioma);
 const lista = carreras(idioma).map((carrera) => ({ carrera, plan: planConAvance(carrera, idioma) }));
 const catalogo = catalogoAvance(idioma);
 const evaluaciones = catalogoEvaluaciones(idioma);
+const repasos = catalogoRepaso(
+  idioma,
+  [...new Set(["es", "en"].map((i) => traductor(i)("evaluarte.lista.esencial")))],
+  (n, titulo) => t("vf.clase", { n, titulo }),
+);
 const etiqueta = (m: { titulo: string; paso: number }) => t("avance.cargando", { t: m.titulo, n: m.paso });
 const niveles = t.lista("avance.ley.niveles");
 const candado =
@@ -33,14 +41,23 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 ---
 
 <StarlightPage frontmatter={{ title: t("avance.titulo"), description: t("avance.descripcion"), tableOfContents: false }}>
-  <div class="gufa-avance" data-catalogo={JSON.stringify(catalogo)} data-evaluaciones={JSON.stringify(evaluaciones)} data-entrar={`${ir}/entrar/?volver=${ir}/mi-avance/`}>
+  <div class="gufa-avance" data-catalogo={JSON.stringify(catalogo)} data-evaluaciones={JSON.stringify(evaluaciones)} data-repaso={JSON.stringify(repasos)} data-entrar={`${ir}/entrar/?volver=${ir}/mi-avance/`}>
     <p id="avance-donde" class="gufa-avance-donde">{t("avance.dondeCargando")}</p>
     <p id="avance-aviso" class="gufa-aviso" hidden></p>
     <p id="avance-estado" class="gufa-aviso" role="status" hidden></p>
     <noscript><p class="gufa-aviso">{t("avance.sinJs")}</p></noscript>
 
+    <section class="gufa-repaso" aria-labelledby="titulo-repaso">
+      <h2 id="titulo-repaso">{t("avance.repaso.titulo")}</h2>
+      <p class="gufa-repaso-estado" data-repaso-estado role="status">{t("avance.repaso.cargando")}</p>
+      <ul class="gufa-repaso-lista" data-repaso-hoy hidden></ul>
+      <p class="gufa-nota" data-repaso-despues hidden></p>
+      <p class="gufa-nota">{t("avance.repaso.como")}</p>
+    </section>
+
     <section class="gufa-actividad" aria-labelledby="titulo-actividad">
       <h2 id="titulo-actividad">{t("avance.actividad.titulo")}</h2>
+      <p class="gufa-actividad-lead">{t("avance.actividad.lead")}</p>
       <p class="gufa-actividad-total" data-total>{t("avance.actividad.cargando")}</p>
       <div class="gufa-actividad-marco">
         <div class="gufa-actividad-caja" data-caja>
@@ -59,6 +76,14 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       </div>
       <p id="actividad-resumen" class="gufa-actividad-resumen" data-resumen-dia></p>
       <p id="actividad-teclado" class="sr-only">{t("avance.actividad.teclado")}</p>
+    </section>
+
+    <section class="gufa-demostrado" aria-labelledby="titulo-demostrado">
+      <h2 id="titulo-demostrado">{t("avance.demostrado.titulo")}</h2>
+      <p class="gufa-actividad-lead">{t("avance.demostrado.lead")}</p>
+      <div data-demostrado>
+        <p>{t("avance.cargandoCorto")}</p>
+      </div>
     </section>
 
     <h2 class="gufa-avance-materias">{t("avance.materias")}</h2>
@@ -266,6 +291,70 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
 <style>
   .gufa-avance-donde {
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+
+  /* --- Para repasar hoy */
+  .gufa-repaso {
+    margin-top: 1.5rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-inline-start: 4px solid var(--sl-color-text-accent);
+    border-radius: 0.5rem;
+  }
+  .gufa-repaso h2 {
+    margin-top: 0;
+    font-size: var(--sl-text-h3);
+  }
+  .gufa-repaso-estado {
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  .gufa-repaso-lista {
+    padding: 0;
+    list-style: none;
+  }
+  .gufa-repaso-lista :global(li) {
+    margin: 0.25rem 0;
+  }
+  .gufa-repaso-lista :global(a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 600;
+  }
+  .gufa-repaso-lista :global(a.gufa-repaso-clase) {
+    display: inline;
+    min-height: 0;
+    font-weight: 400;
+  }
+  .gufa-repaso-lista :global(.detalle) {
+    display: block;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+
+  /* --- Lo demostrado */
+  .gufa-demostrado {
+    margin-top: 2.5rem;
+  }
+  .gufa-demostrado h2 {
+    font-size: var(--sl-text-h3);
+  }
+  .gufa-demostrado :global(h3) {
+    font-size: var(--sl-text-h4);
+  }
+  .gufa-demostrado :global(h4) {
+    font-size: var(--sl-text-base);
+  }
+  .gufa-demostrado :global(table) {
+    font-size: var(--sl-text-sm);
+  }
+  .gufa-demostrado :global(.gufa-etiqueta) {
+    margin-inline-start: 0.4rem;
+  }
+  .gufa-actividad-lead {
     font-size: var(--sl-text-sm);
     color: var(--sl-color-gray-2);
   }
@@ -506,6 +595,9 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   import type { PruebaDeCuenta } from "../../lib/desafio-cliente";
   import { tPagina } from "../../lib/textos";
   import { enLista } from "../../lib/traductor";
+  import type { MateriaParaRepaso } from "../../lib/contenido";
+  import { colaDeRepaso, dia, evidenciaCasos, evidenciaVf, juntarRespuestas, proponer, repartir, resultadosCasos, resultadosVf, type Repaso, type RespuestasVf } from "../../lib/repaso";
+  import { deLaMateria, respuestasVfLocales, type RespuestasDeCuenta } from "../../lib/repaso-cliente";
 
   const t = tPagina();
   const raiz = document.querySelector<HTMLElement>(".gufa-avance")!;
@@ -529,6 +621,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   let hechos = pasosLocales(catalogo);
   let evaluaciones = evaluacionesLocales(catalogoEv);
   let fechas: Promise<{ fechas: string[]; sinFecha: number }> = Promise.resolve(fechasLocales(catalogo));
+  let respuestasCuenta: RespuestasDeCuenta[] = [];
   if (alumno) {
     try {
       const agregados = await fusionarConCuenta(catalogo, alumno.email, catalogoEv);
@@ -541,10 +634,10 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         api<{ clases: { carrera: string; clase: string; pasos: number }[] }>("/progreso"),
         api<{ fechas: string[]; sinFecha: number }>("/progreso/actividad"),
         catalogoEv.length
-          ? api<{ verdaderoFalso: { carrera: string; materia: string }[]; intentos: (IntentoLista & { carrera: string; materia: string })[]; desafios?: PruebaDeCuenta[] }>(
+          ? api<{ verdaderoFalso: { carrera: string; materia: string }[]; intentos: (IntentoLista & { carrera: string; materia: string })[]; desafios?: PruebaDeCuenta[]; respuestasVf?: RespuestasDeCuenta[] }>(
               "/evaluaciones",
             )
-          : { verdaderoFalso: [], intentos: [], desafios: [] },
+          : { verdaderoFalso: [], intentos: [], desafios: [], respuestasVf: [] },
       ]);
       hechos = new Map(clases.map((c) => [`${c.carrera} ${c.clase}`, c.pasos]));
       // Lo de la cuenta, que ya tiene lo que este navegador acaba de sumarle.
@@ -562,6 +655,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         if (leida) deCuenta.get(`${p.carrera} ${p.materia}`)?.desafios.push(leida);
       }
       evaluaciones = deCuenta;
+      respuestasCuenta = ev.respuestasVf ?? [];
       fechas = Promise.resolve(act);
       $("avance-donde").textContent = t("avance.dondeCuenta", { email: alumno.email });
     } catch {
@@ -572,6 +666,182 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     $("avance-donde").textContent = t("avance.dondeNavegador");
     mostrar("avance-aviso", t("avance.avisoNavegador", { href: raiz.dataset.entrar! }));
   }
+
+  // --- Para repasar hoy y lo demostrado por criterio
+  const materiasRepaso: MateriaParaRepaso[] = JSON.parse(raiz.dataset.repaso ?? "[]");
+  const fechaLarga = (d: string) => new Intl.DateTimeFormat(t.idioma, { dateStyle: "long" }).format(new Date(d.length === 10 ? `${d}T12:00:00` : d));
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, texto?: string, clase?: string) => {
+    const x = document.createElement(tag);
+    if (texto !== undefined) x.textContent = texto;
+    if (clase) x.className = clase;
+    return x;
+  };
+  /** Lo de cada materia: sus respuestas del verdadero o falso, sus intentos de la lista y su cola de repaso. */
+  const datosRepaso = materiasRepaso.map((m) => {
+    const respuestas: RespuestasVf[] = juntarRespuestas(respuestasVfLocales(m.ambito, m.materia), deLaMateria(respuestasCuenta, m.ambito, m.materia));
+    const intentos = evaluaciones.get(`${m.ambito} ${m.materia}`)?.intentos ?? [];
+    const desafios = evaluaciones.get(`${m.ambito} ${m.materia}`)?.desafios ?? [];
+    const resultados = [...(m.vf ? resultadosVf(respuestas, m.vf.minimoPorCriterio) : []), ...(m.casos && m.regla ? resultadosCasos(m.regla, intentos) : [])];
+    return { m, respuestas, intentos, desafios, cola: colaDeRepaso(resultados) };
+  });
+
+  function dibujarRepaso() {
+    const seccion = raiz.querySelector<HTMLElement>(".gufa-repaso")!;
+    const estado = seccion.querySelector<HTMLElement>("[data-repaso-estado]")!;
+    const ul = seccion.querySelector<HTMLElement>("[data-repaso-hoy]")!;
+    const despuesEl = seccion.querySelector<HTMLElement>("[data-repaso-despues]")!;
+    const hoyDia = dia(new Date());
+    const hoy: { m: MateriaParaRepaso; r: Repaso }[] = [];
+    const despues: Repaso[] = [];
+    for (const d of datosRepaso) {
+      const partes = repartir(d.cola);
+      hoy.push(...partes.hoy.map((r) => ({ m: d.m, r })));
+      despues.push(...partes.despues);
+    }
+    // Primero los criterios que quedaron flojos en el verdadero o falso; después, por fecha.
+    hoy.sort((a, b) => Number(b.r.flojo) - Number(a.r.flojo) || a.r.proxima.localeCompare(b.r.proxima));
+    estado.textContent = hoy.length ? t("avance.repaso.hoy", { n: hoy.length }) : t("avance.repaso.nada");
+    ul.replaceChildren(
+      ...hoy.map(({ m, r }) => {
+        const li = el("li");
+        const a = el("a");
+        let detalle: string;
+        if (r.tipo === "vf" && m.vf) {
+          const nombre = m.vf.criterios.find((c) => c.prefijo === r.criterio)?.nombre ?? r.criterio;
+          a.href = `${m.vf.href}?repaso=${encodeURIComponent(r.criterio)}`;
+          a.textContent = t("avance.repaso.vf", { criterio: nombre });
+          detalle = t("avance.repaso.detalleVf", { materia: m.titulo });
+          if (r.flojo) {
+            // Quedó flojo (debajo del mínimo por criterio): antes del repaso, las clases que lo explican.
+            const repasar = m.vf.criterios.find((c) => c.prefijo === r.criterio)?.repasar ?? [];
+            li.append(a, " ", el("span", t("vf.flojo"), "gufa-etiqueta"));
+            const clases = el("span", undefined, "detalle");
+            clases.append(`${detalle} `);
+            if (repasar.length) {
+              clases.append(`${t("avance.repaso.antes")} `);
+              let i = 0;
+              for (const p of new Intl.ListFormat(t.idioma, { type: "conjunction" }).formatToParts(repasar.map((c) => c.texto))) {
+                const c = p.type === "element" ? repasar[i++] : null;
+                if (c?.href) {
+                  const x = el("a", c.texto, "gufa-repaso-clase");
+                  x.href = c.href;
+                  clases.append(x);
+                } else clases.append(p.value);
+              }
+              clases.append(".");
+            }
+            if (r.proxima < hoyDia) clases.append(` ${t("avance.repaso.tocaba", { fecha: fechaLarga(r.proxima) })}`);
+            li.append(clases);
+            return li;
+          }
+        } else {
+          const caso = proponer(m.casos?.ids ?? [], r, 1)[0] ?? "";
+          a.href = `${m.href}#caso-${encodeURIComponent(caso)}`;
+          a.textContent = t("avance.repaso.caso", { caso, criterio: m.casos?.criterios[Number(r.criterio)] ?? String(Number(r.criterio) + 1) });
+          detalle = t("avance.repaso.detalleCaso", { materia: m.titulo });
+        }
+        if (r.proxima < hoyDia) detalle += ` ${t("avance.repaso.tocaba", { fecha: fechaLarga(r.proxima) })}`;
+        li.append(a, el("span", detalle, "detalle"));
+        return li;
+      }),
+    );
+    ul.hidden = hoy.length === 0;
+    despues.sort((a, b) => a.proxima.localeCompare(b.proxima));
+    despuesEl.textContent = despues.length ? t("avance.repaso.despues", { n: despues.length, fecha: fechaLarga(despues[0].proxima) }) : "";
+    despuesEl.hidden = despues.length === 0;
+  }
+
+  function dibujarDemostrado() {
+    const caja = raiz.querySelector<HTMLElement>("[data-demostrado]")!;
+    const bloques: HTMLElement[] = [];
+    const enRepaso = (cola: Repaso[], tipo: string, criterio: string) => {
+      const r = cola.find((x) => x.tipo === tipo && x.criterio === criterio);
+      return r ? el("span", t("avance.demostrado.enRepaso", { fecha: fechaLarga(r.proxima) }), "gufa-etiqueta") : null;
+    };
+    type Celda = string | Node | null | (string | Node | null)[];
+    const tabla = (titulos: string[], filas: Celda[][]) => {
+      const table = el("table");
+      const thead = el("thead");
+      const tr = el("tr");
+      for (const x of titulos) {
+        const th = el("th", x);
+        th.scope = "col";
+        tr.append(th);
+      }
+      thead.append(tr);
+      const tbody = el("tbody");
+      for (const fila of filas) {
+        const f = el("tr");
+        fila.forEach((celda, i) => {
+          const c = i === 0 ? el("th") : el("td");
+          if (i === 0) (c as HTMLTableCellElement).scope = "row";
+          for (const x of Array.isArray(celda) ? celda : [celda]) if (x !== null) c.append(x, " ");
+          f.append(c);
+        });
+        tbody.append(f);
+      }
+      table.append(thead, tbody);
+      return table;
+    };
+    for (const { m, respuestas, intentos, desafios, cola } of datosRepaso) {
+      const casosDeMateria = new Set(m.casos?.ids ?? []);
+      const conCasos = intentos.some((i) => casosDeMateria.has(i.caso));
+      if (!respuestas.length && !conCasos && !desafios.length) continue;
+      const art = el("article", undefined, "gufa-demostrado-materia");
+      const h3 = el("h3");
+      const a = el("a", m.titulo);
+      a.href = m.href;
+      h3.append(a);
+      art.append(h3);
+      if (m.vf && respuestas.length) {
+        art.append(el("h4", t("avance.demostrado.vf")));
+        const ev = evidenciaVf(m.vf.criterios.map((c) => c.prefijo), respuestas);
+        art.append(
+          tabla(
+            [t("avance.demostrado.criterio"), t("avance.demostrado.ultima"), t("avance.demostrado.dias")],
+            ev.map((e, i) => [
+              m.vf!.criterios[i].nombre,
+              [e.ultima ? t("avance.demostrado.vfUltima", { fecha: fechaLarga(e.ultima.fecha), bien: e.ultima.bien, mal: e.ultima.mal, noSe: e.ultima.noSe }) : t("avance.demostrado.nunca"), enRepaso(cola, "vf", e.criterio)],
+              String(e.diasSinError),
+            ]),
+          ),
+        );
+      }
+      if (m.casos && m.regla && conCasos) {
+        art.append(el("h4", t("avance.demostrado.casos")));
+        const ev = evidenciaCasos(m.regla, intentos);
+        art.append(
+          tabla(
+            [t("avance.demostrado.criterio"), t("avance.demostrado.logradoEn"), t("avance.demostrado.ultima")],
+            ev.map((e) => {
+              const titulo = m.casos!.criterios[e.criterio] ?? String(e.criterio + 1);
+              const esencial = m.regla!.esenciales.includes(e.criterio) ? el("span", t("evaluarte.lista.esencial"), "gufa-etiqueta") : null;
+              const logrado = e.logrado.length ? enLista(t.idioma, e.logrado.map((x) => t("avance.demostrado.casoFecha", { caso: x.caso, fecha: fechaLarga(x.fecha) }))) : t("avance.demostrado.ninguno");
+              const ultimo = e.ultimo ? t("avance.demostrado.casoUltimo", { caso: e.ultimo.caso, fecha: fechaLarga(e.ultimo.fecha), nivel: t(`evaluarte.lista.nivel.${e.ultimo.nivel}`) }) : t("avance.demostrado.nunca");
+              return [[titulo, esencial], logrado, [ultimo, enRepaso(cola, "casos", String(e.criterio))]];
+            }),
+          ),
+        );
+      }
+      if (m.desafios.length && desafios.length) {
+        art.append(el("h4", t("avance.demostrado.desafios")));
+        const ul = el("ul");
+        for (const d of m.desafios) {
+          const li = el("li");
+          const enlace = el("a", d.titulo);
+          enlace.href = d.href;
+          const prueba = desafios.find((p) => p.desafio === d.numero);
+          li.append(enlace, `: ${prueba ? t("avance.demostrado.declarado", { fecha: fechaLarga(prueba.fecha) }) : t("avance.demostrado.noDeclarado")}`);
+          ul.append(li);
+        }
+        art.append(ul, el("p", t("avance.demostrado.desafiosNota"), "gufa-nota"));
+      }
+      bloques.push(art);
+    }
+    caja.replaceChildren(...(bloques.length ? bloques : [el("p", t("avance.demostrado.nada"))]));
+  }
+  dibujarRepaso();
+  dibujarDemostrado();
 
   // --- La tira de actividad
   function dibujarTira({ fechas, sinFecha }: { fechas: string[]; sinFecha: number }) {

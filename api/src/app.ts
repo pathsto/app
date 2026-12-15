@@ -26,6 +26,9 @@ const MAX_CASILLAS = 200;
 const MAX_FRASE = 2_000;
 const MAX_SALIDA = 20_000;
 const MAX_DESAFIOS_FUSION = 500;
+const MAX_RESPUESTAS_VF_FUSION = 1_000;
+const MAX_AFIRMACIONES = 200;
+const RESULTADOS_VF = ["bien", "mal", "no-se"];
 // Las preguntas de la evaluación de una materia (<materia>/evaluacion) que dicen si aprobó el verdadero o falso: la del
 // último intento y la del último aprobado (esa no se pierde si después reprueba otro intento).
 const PREGUNTAS_VF = ["verdadero-falso", "verdadero-falso-aprobado"];
@@ -65,6 +68,27 @@ function leerPrueba(o: unknown): Prueba | null {
   const cuando = leerFecha(fecha);
   if (!cuando) return null;
   return { carrera, materia, version, desafio: desafio as number, fecha: cuando, salida: (salida as string | undefined) ?? "" };
+}
+
+type RespuestasVf = { carrera: string; materia: string; version: string; id: string; fecha: string; repaso: boolean; respuestas: Record<string, string> };
+
+/**
+ * Las respuestas de un intento o de un repaso del verdadero o falso, como las manda el navegador: { carrera, materia,
+ * version, id, fecha, repaso, respuestas: { id de la afirmación: "bien" | "mal" | "no-se" } }. null si no tiene la forma
+ * esperada.
+ */
+function leerRespuestasVf(o: unknown): RespuestasVf | null {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+  const { carrera, materia, version, id, fecha, repaso, respuestas } = o as Record<string, unknown>;
+  if (typeof carrera !== "string" || !RE_CARRERA.test(carrera) || typeof materia !== "string" || !RE_ID.test(materia)) return null;
+  if (typeof version !== "string" || !RE_VERSION.test(version) || typeof id !== "string" || !RE_ID_INTENTO.test(id)) return null;
+  if (repaso !== undefined && typeof repaso !== "boolean") return null;
+  if (!respuestas || typeof respuestas !== "object" || Array.isArray(respuestas)) return null;
+  const pares = Object.entries(respuestas as Record<string, unknown>);
+  if (!pares.length || pares.length > MAX_AFIRMACIONES || !pares.every(([k, v]) => RE_ID.test(k) && typeof v === "string" && RESULTADOS_VF.includes(v))) return null;
+  const cuando = leerFecha(fecha);
+  if (!cuando) return null;
+  return { carrera, materia, version, id, fecha: cuando, repaso: repaso === true, respuestas: respuestas as Record<string, string> };
 }
 
 // Cuándo se completó un paso, si lo manda el sitio (un paso hecho en el navegador antes de entrar). No puede ser de antes
@@ -385,7 +409,8 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
   // verdadero-falso y verdadero-falso-aprobado), e intentos: [{ carrera, materia, version, id, caso, fecha, casillas,
   // confianza }], los de la lista (ver POST /intentos), que tampoco se pisan ni se duplican. Y desafios: [{ carrera,
   // materia, version, desafio, fecha, salida }], las pruebas de los desafíos que marcó como pasadas (ver POST /desafios):
-  // si la cuenta ya tiene ese desafío, queda como está.
+  // si la cuenta ya tiene ese desafío, queda como está. Y respuestasVf: [{ carrera, materia, version, id, fecha, repaso,
+  // respuestas }], las del verdadero o falso y sus repasos (ver POST /respuestas-vf), que no se duplican.
   // Lo que no tiene la forma esperada se saltea y se cuenta en "ignorados", para no perder lo demás.
   app.post("/progreso/fusionar", conSesion, async (c) => {
     const b = await cuerpo(c);
@@ -397,6 +422,9 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
     if (b.desafios !== undefined && !Array.isArray(b.desafios)) return c.json({ error: "desafios es una lista" }, 400);
     const desafiosRecibidos = (b.desafios ?? []) as unknown[];
     if (desafiosRecibidos.length > MAX_DESAFIOS_FUSION) return c.json({ error: `son más de ${MAX_DESAFIOS_FUSION} desafíos` }, 413);
+    if (b.respuestasVf !== undefined && !Array.isArray(b.respuestasVf)) return c.json({ error: "respuestasVf es una lista" }, 400);
+    const respuestasRecibidas = (b.respuestasVf ?? []) as unknown[];
+    if (respuestasRecibidas.length > MAX_RESPUESTAS_VF_FUSION) return c.json({ error: `son más de ${MAX_RESPUESTAS_VF_FUSION} respuestas del verdadero o falso` }, 413);
     const pasos: [string[], string[], string[], string[], (string | null)[]] = [[], [], [], [], []]; // carrera, clase, paso, version, completado
     const entregas: string[][] = [[], [], [], [], []]; // carrera, clase, paso, version, contenido
     const autoev: [string[], string[], string[], string[], string[], (boolean | null)[]] = [[], [], [], [], [], []];
@@ -456,8 +484,14 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
       if (!d) ignorados++;
       else if (una(`d ${d.carrera} ${d.materia} ${d.desafio}`)) pruebas.push(d);
     }
+    const respuestasVf: RespuestasVf[] = [];
+    for (const x of respuestasRecibidas) {
+      const r = leerRespuestasVf(x);
+      if (!r) ignorados++;
+      else if (una(`r ${r.carrera} ${r.materia} ${r.id}`)) respuestasVf.push(r);
+    }
     const id = c.get("alumno").id;
-    const [p, e, a, n, d] = await Promise.all([
+    const [p, e, a, n, d, rv] = await Promise.all([
       pasos[0].length
         ? db.query<{ nuevo: boolean }>(
             `insert into pasos (alumno_id, carrera, clase, paso, version, completado)
@@ -487,10 +521,11 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
         : [],
       guardarIntentos(id, intentos),
       guardarPruebas(id, pruebas, false),
+      guardarRespuestasVf(id, respuestasVf),
     ]);
     // nuevo es false en las filas que ya estaban y solo ganaron su fecha.
     const nuevos = p.filter((f) => f.nuevo).length;
-    return c.json({ ok: true, agregados: { pasos: nuevos, fechas: p.length - nuevos, entregas: e.length, autoevaluaciones: a.length, intentos: n, desafios: d }, ignorados });
+    return c.json({ ok: true, agregados: { pasos: nuevos, fechas: p.length - nuevos, entregas: e.length, autoevaluaciones: a.length, intentos: n, desafios: d, respuestasVf: rv }, ignorados });
   });
 
   // Cuándo completó cada paso en los últimos 400 días, para la tira de actividad de Mi avance (el navegador los agrupa por
@@ -519,6 +554,22 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
          as u (carrera, materia, id, caso, version, fecha, casillas, confianza)
        on conflict do nothing returning id`,
       [alumno, col("carrera"), col("materia"), col("id"), col("caso"), col("version"), col("fecha"), intentos.map((i) => JSON.stringify(i.casillas)), intentos.map((i) => JSON.stringify(i.confianza))],
+    );
+    return filas.length;
+  };
+
+  // Guarda respuestas del verdadero o falso sin pisar ninguna: el id del navegador hace que repetirlas no las duplique.
+  // Devuelve cuántas agregó.
+  const guardarRespuestasVf = async (alumno: string, rs: RespuestasVf[]): Promise<number> => {
+    if (!rs.length) return 0;
+    const col = <K extends keyof RespuestasVf>(k: K) => rs.map((r) => r[k]);
+    const filas = await db.query(
+      `insert into respuestas_vf (alumno_id, carrera, materia, id, version, fecha, repaso, respuestas)
+       select $1, u.carrera, u.materia, u.id, u.version, u.fecha, u.repaso, u.respuestas::jsonb
+       from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::timestamptz[], $7::boolean[], $8::text[])
+         as u (carrera, materia, id, version, fecha, repaso, respuestas)
+       on conflict do nothing returning id`,
+      [alumno, col("carrera"), col("materia"), col("id"), col("version"), col("fecha"), col("repaso"), rs.map((r) => JSON.stringify(r.respuestas))],
     );
     return filas.length;
   };
@@ -559,6 +610,15 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
     return c.json({ ok: true });
   });
 
+  // Las respuestas de un intento o un repaso del verdadero o falso: { carrera, materia, version, id, fecha, repaso,
+  // respuestas: { afirmación: "bien" | "mal" | "no-se" } }. Mi avance arma con ellas la cola de repaso por criterio.
+  app.post("/respuestas-vf", conSesion, async (c) => {
+    const r = leerRespuestasVf(await cuerpo(c));
+    if (!r) return c.json({ error: `se espera {carrera, materia, version, id, fecha, repaso, respuestas: {afirmación: bien | mal | no-se}} con hasta ${MAX_AFIRMACIONES} afirmaciones` }, 400);
+    const n = await guardarRespuestasVf(c.get("alumno").id, [r]);
+    return c.json({ ok: true, nuevo: n > 0 });
+  });
+
   // Un intento de la lista de una materia: { carrera, materia, version, id, caso, fecha, casillas, confianza }.
   app.post("/intentos", conSesion, async (c) => {
     const i = leerIntento(await cuerpo(c));
@@ -568,10 +628,11 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
   });
 
   // Lo de la evaluación de cada materia que Mi avance necesita para la regla de «aprobada para vos»: en qué materias
-  // aprobó el verdadero o falso, todos los intentos de la lista y las pruebas de los desafíos que marcó como pasadas.
+  // aprobó el verdadero o falso, todos los intentos de la lista y las pruebas de los desafíos que marcó como pasadas. Y,
+  // para la cola de repaso, las respuestas del verdadero o falso de los últimos 400 días.
   app.get("/evaluaciones", conSesion, async (c) => {
     const id = c.get("alumno").id;
-    const [vf, intentos, desafios] = await Promise.all([
+    const [vf, intentos, desafios, respuestasVf] = await Promise.all([
       db.query<{ carrera: string; materia: string }>(
         `select distinct carrera, split_part(clase, '/', 1) as materia from autoevaluaciones
          where alumno_id = $1 and clase like '%/evaluacion' and pregunta = any($2::text[]) and correcta order by carrera, materia`,
@@ -585,15 +646,20 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
         `select carrera, materia, desafio, version, fecha, salida from pruebas_desafios where alumno_id = $1 order by carrera, materia, desafio`,
         [id],
       ),
+      db.query<{ fecha: string | Date }>(
+        `select carrera, materia, id, version, fecha, repaso, respuestas from respuestas_vf
+         where alumno_id = $1 and fecha > now() - make_interval(days => $2) order by carrera, materia, fecha`,
+        [id, DIAS_ACTIVIDAD],
+      ),
     ]);
     const iso = <T extends { fecha: string | Date }>(x: T) => ({ ...x, fecha: new Date(x.fecha).toISOString() });
-    return c.json({ verdaderoFalso: vf, intentos: intentos.map(iso), desafios: desafios.map(iso) });
+    return c.json({ verdaderoFalso: vf, intentos: intentos.map(iso), desafios: desafios.map(iso), respuestasVf: respuestasVf.map(iso) });
   });
 
   // Tus datos son tuyos: exportar todo y borrar la cuenta.
   app.get("/exportar", conSesion, async (c) => {
     const a = c.get("alumno");
-    const [alumno, pasos, entregas, autoevaluaciones, intentos, desafios] = await Promise.all([
+    const [alumno, pasos, entregas, autoevaluaciones, intentos, desafios, respuestasVf] = await Promise.all([
       db.query(`select email, alta from alumnos where id = $1`, [a.id]),
       db.query(`select carrera, clase, paso, version, completado from pasos where alumno_id = $1 order by carrera, clase, completado`, [a.id]),
       db.query(`select carrera, clase, paso, version, contenido, creada from entregas where alumno_id = $1 order by carrera, clase, creada`, [a.id]),
@@ -606,9 +672,10 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
         [a.id],
       ),
       db.query(`select carrera, materia, desafio, version, fecha, salida, creado from pruebas_desafios where alumno_id = $1 order by carrera, materia, desafio`, [a.id]),
+      db.query(`select carrera, materia, id, version, fecha, repaso, respuestas, creado from respuestas_vf where alumno_id = $1 order by carrera, materia, fecha`, [a.id]),
     ]);
     c.header("content-disposition", `attachment; filename="gufa-${new Date().toISOString().slice(0, 10)}.json"`);
-    return c.json({ exportado: new Date().toISOString(), alumno: alumno[0], pasos, entregas, autoevaluaciones, intentos, desafios });
+    return c.json({ exportado: new Date().toISOString(), alumno: alumno[0], pasos, entregas, autoevaluaciones, intentos, desafios, respuestasVf });
   });
 
   app.delete("/cuenta", conSesion, async (c) => {

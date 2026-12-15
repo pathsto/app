@@ -14,6 +14,9 @@
 // desafíos, que no cuente como aprobada para vos hasta marcar las pruebas de cada uno.
 // En cada página de desafío prueba «Pasé las pruebas»: marcar con la salida pegada, que quede en el navegador y, con
 // sesión, en la API; desmarcar; y que Mi avance muestre la materia empezada con el desafío contado.
+// El repaso: con un error de hace dos días en el verdadero o falso, Mi avance lo muestra en «Para repasar hoy» con un
+// enlace al repaso, que trae afirmaciones de ese criterio distintas de la que tuvo mal, no cuenta como intento y, si las
+// acierta, lo pasa a dentro de 7 días; y «Lo demostrado» muestra el criterio.
 // En la portada y en una clase, en cada idioma, mira el pie: que sea el contentinfo de la página, que enlace el repo de la
 // app y el de cada carrera y cada base que usa el build (carreras.json), y que el tema elegido ahí quede guardado.
 // Uso: npm run build && npm run probar:navegador  (o node tools/probar-navegador.mjs [carpeta del sitio])
@@ -186,6 +189,7 @@ try {
 
   for (const ruta of conEvaluarte) await probarPagina(ruta, probarEvaluarte);
   for (const ruta of conVerdaderoFalso) await probarPagina(ruta, probarVerdaderoFalso);
+  for (const ruta of conVerdaderoFalso) await probarPagina(ruta, probarRepaso);
   for (const ruta of conDesafio) await probarPagina(ruta, probarPruebasDesafio);
   for (const ruta of ["/", "/en/", castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarPie);
 } finally {
@@ -203,7 +207,7 @@ async function probarPagina(ruta, probar) {
   const errores = [];
   page.on("pageerror", (e) => errores.push(`pageerror: ${e.message}`));
   page.on("console", (m) => m.type() === "error" && errores.push(`console: ${m.text()}`));
-  const api = { sesion: false, guardadas: [], intentos: [], desafios: [], desmarcados: [] };
+  const api = { sesion: false, guardadas: [], intentos: [], desafios: [], desmarcados: [], respuestas: [] };
   await contexto.route("**/*", async (r) => {
     const url = new URL(r.request().url());
     if (url.origin !== base) return r.fulfill({ status: 204, body: "" });
@@ -211,6 +215,10 @@ async function probarPagina(ruta, probar) {
     if (url.pathname === "/api/autoevaluaciones" && api.sesion) {
       api.guardadas.push(JSON.parse(r.request().postData() ?? "{}"));
       return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
+    }
+    if (url.pathname === "/api/respuestas-vf" && api.sesion) {
+      api.respuestas.push(JSON.parse(r.request().postData() ?? "{}"));
+      return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true,"nuevo":true}' });
     }
     if (url.pathname === "/api/intentos" && api.sesion) {
       api.intentos.push(JSON.parse(r.request().postData() ?? "{}"));
@@ -505,8 +513,63 @@ async function probarVerdaderoFalso(page, api) {
   assert.deepEqual([g.carrera, g.clase, g.pregunta, g.version, g.correcta], [datos.ambito, `${datos.materia}/evaluacion`, "verdadero-falso", datos.version, false]);
   assert.equal(JSON.parse(g.respuesta).puntaje, 0);
   assert.equal((await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), clave)).intentos.length, 2);
+  // Cada intento guarda cómo le fue en cada afirmación, para la cola de repaso; con sesión, también en la API.
+  const respuestas = (await page.evaluate((k) => JSON.parse(localStorage.getItem(`${k}:respuestas`) ?? "{}"), clave)).respuestas ?? [];
+  assert.equal(respuestas.length, 2, "las respuestas de cada intento no quedaron en el navegador");
+  assert.deepEqual([respuestas[0].respuestas[primero[0].id], respuestas[0].respuestas[primero[1].id], respuestas[0].respuestas[primero[2].id]], ["mal", "no-se", "bien"]);
+  for (let i = 0; i < 50 && !api.respuestas.length; i++) await new Promise((ok) => setTimeout(ok, 100));
+  assert.equal(api.respuestas.length, 1, "con sesión, las respuestas no llegaron a la API");
+  assert.equal(api.respuestas[0].repaso, false);
   assert.deepEqual(JSON.parse(g.respuesta).flojos, datos.criterios.map((c) => c.prefijo), "con todo «No sé», todos los criterios quedan flojos");
   return `${total} afirmaciones, ${porCriterio} por criterio, mínimo ${minimo} en cada uno; ${puntaje} de ${total} con ${flojos.length} flojo(s) y otro intento guardado en la API`;
+}
+
+/**
+ * El repaso diferido: un error de hace dos días en el verdadero o falso aparece en «Para repasar hoy» de Mi avance, con un
+ * enlace que abre un repaso de ese criterio (afirmaciones distintas de la que tuvo mal) que no cuenta como intento.
+ */
+async function probarRepaso(page) {
+  await page.locator("#vf.listo").waitFor({ state: "attached" });
+  const datos = await page.locator("#vf").evaluate((el) => ({ ...el.dataset, criterios: JSON.parse(el.dataset.criterios) }));
+  const { prefijo, nombre } = datos.criterios[0];
+  const delCriterio = await page.locator(`.gufa-vf-afirmacion[data-criterio="${prefijo}"]`).evaluateAll((lis) => lis.map((li) => ({ id: li.dataset.id, correcta: Number(li.dataset.correcta) })));
+  const fallada = delCriterio[0].id;
+  const clave = `gufa:${datos.ambito}:${datos.materia}/evaluacion`;
+  const haceDos = new Date(Date.now() - 2 * 86_400_000).toISOString();
+  await page.evaluate(([k, r]) => localStorage.setItem(`${k}:respuestas`, JSON.stringify({ respuestas: [r] })), [clave, { id: "prueba-repaso-0001", fecha: haceDos, repaso: false, respuestas: { [fallada]: "mal" } }]);
+
+  const prefijoIdioma = new URL(page.url()).pathname.startsWith("/en/") ? "/en" : "";
+  await page.goto(`${base}${prefijoIdioma}/mi-avance/`, { waitUntil: "load" });
+  const enlace = page.locator(`[data-repaso-hoy] a[href*="?repaso=${prefijo}"]`);
+  await enlace.waitFor({ timeout: 5000 });
+  assert.ok((await enlace.textContent()).includes(nombre), "el enlace al repaso no nombra el criterio");
+  // Con −1 en un intento completo quedó flojo (debajo del mínimo por criterio): lo dice, como la corrección.
+  assert.equal(await page.locator(`[data-repaso-hoy] li:has(a[href*="?repaso=${prefijo}"]) .gufa-etiqueta`).count(), 1, "el criterio flojo no está marcado");
+  assert.ok(await page.locator(".gufa-repaso").evaluate((s) => s.compareDocumentPosition(document.querySelector(".gufa-actividad")) & Node.DOCUMENT_POSITION_FOLLOWING), "«Para repasar hoy» no está arriba");
+  await assertTexto(page.locator("[data-demostrado]"), new RegExp(nombre.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+
+  await enlace.click();
+  await page.locator("#vf.listo").waitFor({ state: "attached" });
+  assert.ok(await page.locator("#vf-repaso").isVisible(), "el repaso no se presenta como tal");
+  assert.ok(await page.locator(".gufa-vf-reglas").isHidden());
+  const visibles = await page.locator(".gufa-vf-afirmacion:not([hidden])").evaluateAll((lis) => lis.map((li) => ({ id: li.dataset.id, criterio: li.dataset.criterio, correcta: Number(li.dataset.correcta) })));
+  assert.equal(visibles.length, Math.min(2, delCriterio.length), "el repaso trae otra cantidad de afirmaciones");
+  assert.ok(visibles.every((q) => q.criterio === prefijo), "el repaso trae afirmaciones de otro criterio");
+  if (delCriterio.length > 2) assert.ok(!visibles.some((q) => q.id === fallada), "el repaso repite la afirmación que tuvo mal habiendo otras");
+  for (const q of visibles) await page.locator(`.gufa-vf-afirmacion[data-id="${q.id}"] input[value="${q.correcta}"]`).check();
+  await page.locator("#vf-corregir").click();
+  await page.locator("#vf-resultado").waitFor({ state: "visible" });
+  await assertTexto(page.locator("#vf-puntaje"), new RegExp(`${visibles.length}\\D+${visibles.length}`));
+  await assertTexto(page.locator("#vf-detalle"), /\b7\b/);
+  const local = await page.evaluate((k) => ({ intentos: localStorage.getItem(k), respuestas: JSON.parse(localStorage.getItem(`${k}:respuestas`)).respuestas }), clave);
+  assert.equal(local.intentos, null, "el repaso se guardó como intento del verdadero o falso");
+  assert.equal(local.respuestas.length, 2);
+  assert.equal(local.respuestas[1].repaso, true);
+
+  await page.goto(`${base}${prefijoIdioma}/mi-avance/`, { waitUntil: "load" });
+  await page.locator("[data-repaso-despues]:not([hidden])").waitFor({ timeout: 5000 });
+  assert.equal(await page.locator("[data-repaso-hoy] a").count(), 0, "el repaso hecho sigue para hoy");
+  return `repaso de ${prefijo} desde Mi avance: ${visibles.length} afirmación(es) nuevas, vuelve en 7 días`;
 }
 
 /** «Pasé las pruebas» en la página de un desafío: marcar, desmarcar, con y sin sesión, y lo que muestra Mi avance. */

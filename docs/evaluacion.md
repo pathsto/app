@@ -2,7 +2,7 @@
 
 Una materia puede traer piezas para que quien estudia compruebe lo que aprendió y se valide sin profesor. Siguen el kit de validación del autoestudio de la guía (DESAFIOS.md de la carrera, sección 10). El sitio no usa IA ni pide nada a servicios externos.
 
-Con verdadero o falso o casos, Mi avance da la materia por **aprobada para vos** cuando se cumple la regla de más abajo. Es para uno mismo, sin supervisión: dice si estás listo para seguir. No es un título ni la aprobación de la carrera, que sigue pidiendo desafíos, proyecto y un oral sin IA con personas.
+Con verdadero o falso o casos, Mi avance da la materia por **aprobada para vos** cuando se cumple la regla de más abajo. Es para uno mismo, sin supervisión: dice si estás listo para seguir. No es un título ni la aprobación de la carrera, que sigue pidiendo desafíos, proyecto y una evaluación final con personas.
 
 ## Cómo la declara la materia
 
@@ -28,7 +28,7 @@ En `materia.json`, el campo opcional `evaluacion` dice en qué carpeta de la mat
 |---|---|---|
 | `verdadero_falso` | Un banco de afirmaciones con el formato de autoevaluación (`autoevaluacion.schema.json`). | Un link a su página, `/<carrera>/materias/<materia>/evaluacion/`. |
 | `casos` | Casos nuevos para resolver sin apuntes, cada uno con su variante para otro día. | En «Evaluarte», cada caso con sus preguntas y la confianza de 1 a 5 por pregunta. «Para comparar» queda oculto hasta que quien estudia anota la confianza y dice que respondió. |
-| `lista` | La rúbrica como casillas (`- [ ] …`), para cotejar sin IA. | Cada casilla con un campo para la frase propia que la prueba. Se guarda por intento (ver abajo). Los criterios esenciales llevan su marca. |
+| `lista` | La rúbrica como casillas (`- [ ] …`), para cotejar uno mismo o con otra persona. | Cada casilla con un campo para la frase propia que la prueba. Se guarda por intento (ver abajo). Los criterios esenciales llevan su marca. |
 | `esenciales` | Qué criterios de la lista son esenciales, por su número (desde 1). Si falta, todos. | La marca «esencial» en el título del criterio. Si el título ya dice « · esencial» (o « · essential»), no se repite. |
 | `examinador` | **Opcional.** Un Markdown para pegar como primer mensaje en el chat del asistente propio (sirve cualquiera, también uno gratis). | Al final de «Evaluarte», en un cuadro de solo lectura con un botón Copiar, sin el frontmatter. No cuenta para aprobar. |
 

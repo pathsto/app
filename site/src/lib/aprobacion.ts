@@ -5,7 +5,7 @@
 //   «logrado» o «destacado», y con evidencia: una casilla cuenta solo con la frase propia copiada al lado;
 // - las pruebas de los desafíos, si la materia tiene desafíos escritos. El sitio todavía no las registra, así que una
 //   materia con desafíos no se puede dar por aprobada acá.
-// Es para quien estudia, sin supervisión: no es la aprobación de la carrera (desafíos, proyecto y oral sin IA).
+// Es para quien estudia, sin supervisión: no es la aprobación de la carrera (desafíos, proyecto y evaluación final).
 // Sin dependencias, así se prueba con node --test (tools/aprobacion.test.mjs).
 
 /** Lo que la materia pide, armado en el build desde materia.json y la lista (ver planConAvance en contenido.ts). */

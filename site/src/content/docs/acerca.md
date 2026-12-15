@@ -9,7 +9,7 @@ GUFA (Guía Universal de Formación Abierta) es una propuesta de formación abie
 
 Cada clase es una secuencia de pasos, siempre en el mismo orden:
 
-1. **Pregunta previa**: pensás antes de leer, sin IA, y tu respuesta queda escrita.
+1. **Pregunta previa**: pensás antes de leer, con lo que ya sabés, y tu respuesta queda escrita.
 2. **Lectura**: un texto corto y propio.
 3. **Recursos**: videos o artículos de otros, curados, con el tramo exacto y para qué sirven.
 4. **Práctica**: un ejercicio que hacés vos, a mano.
@@ -21,7 +21,7 @@ Un paso se abre cuando terminás el anterior. No es para trabarte: es para que p
 
 ## Pensar, no delegar
 
-Las reglas: primero a mano, la IA da pistas y no respuestas, todo resultado hecho con un agente trae su evidencia, los ejercicios esconden errores plantados y cada materia cierra con una evaluación sin IA. Quien no sabe hacer el trabajo a mano no puede detectar cuándo el agente se equivoca.
+Las reglas: primero a mano; si usás IA, que te dé pistas y no respuestas; todo resultado hecho con un agente trae su evidencia; los ejercicios esconden errores plantados, y cada materia cierra con una evaluación que hacés por tu cuenta. Quien no sabe hacer el trabajo a mano no puede detectar cuándo el agente se equivoca.
 
 ## Tus datos
 

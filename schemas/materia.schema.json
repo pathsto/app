@@ -17,7 +17,7 @@
     "evaluacion_sin_ia": { "type": "string" },
     "evaluacion": {
       "type": "object",
-      "description": "Para evaluarse uno mismo, sin IA en el sitio: una carpeta de la materia con un examinador opcional (un texto para pegar en el chat de un asistente), casos nuevos con su variante, una lista de casillas para cotejar y un banco de verdadero o falso. Tiene que haber al menos una pieza. Con verdadero o falso o casos, Mi avance da la materia por «aprobada para vos» con la regla de DESAFIOS.md, sección 10 (ver docs/evaluacion.md); no es la aprobación de la carrera.",
+      "description": "Para evaluarse uno mismo, sin que el sitio use IA: una carpeta de la materia con un examinador opcional (un texto para pegar en el chat de un asistente), casos nuevos con su variante, una lista de casillas para cotejar y un banco de verdadero o falso. Tiene que haber al menos una pieza. Con verdadero o falso o casos, Mi avance da la materia por «aprobada para vos» con la regla de DESAFIOS.md, sección 10 (ver docs/evaluacion.md); no es la aprobación de la carrera.",
       "additionalProperties": false,
       "required": ["carpeta"],
       "minProperties": 2,

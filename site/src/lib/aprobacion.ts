@@ -41,7 +41,7 @@ export interface DatosEvaluacion {
   intentos: IntentoLista[];
 }
 
-export type Nivel = "todavia-no" | "logrado" | "destacado";
+export type NivelCriterio = "todavia-no" | "logrado" | "destacado";
 export type Falta = "verdadero-falso" | "casos" | "desafios";
 
 /** La materia sigue esta regla si tiene verdadero o falso o casos; si no, la de terminar las clases (avance.ts). */
@@ -51,7 +51,7 @@ export const usaEvaluacion = (r: ReglaEvaluacion | undefined): r is ReglaEvaluac
 const cuenta = (casillas: Record<string, string>, i: number) => typeof casillas[String(i)] === "string" && casillas[String(i)].trim().length > 0;
 
 /** Logrado: todas las casillas de «logrado» con frase. Destacado: además, alguna de «destacado». */
-export function nivelDeCriterio(c: { logrado: number[]; destacado: number[] }, casillas: Record<string, string>): Nivel {
+export function nivelDeCriterio(c: { logrado: number[]; destacado: number[] }, casillas: Record<string, string>): NivelCriterio {
   if (!c.logrado.length || !c.logrado.every((i) => cuenta(casillas, i))) return "todavia-no";
   return c.destacado.some((i) => cuenta(casillas, i)) ? "destacado" : "logrado";
 }

@@ -1,50 +1,67 @@
 ---
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { materias, numero, desafios, numeroDesafio, type Materia } from "../../../lib/contenido";
+import ClaseDelPlan from "../../../components/ClaseDelPlan.astro";
+import { materias, desafio as leerDesafio, unidades, type Materia, type ClaseEnMateria } from "../../../lib/contenido";
 
 export function getStaticPaths() {
   return materias().map((m) => ({ params: { materia: m.id }, props: { materia: m } }));
 }
 const { materia } = Astro.props as { materia: Materia };
-const listaDesafios = desafios(materia);
+// Del desafío escrito se leen estado y minutos; uno planificado solo tiene lo que dice materia.json.
+const tramos = unidades(materia.clases, materia.desafios).map((t) => ({ ...t, escrito: t.tipo === "unidad" && t.desafio.carpeta ? leerDesafio(materia, t.desafio) : null }));
+const hayUnidades = tramos.some((t) => t.tipo === "unidad");
 const tiempo = (minutos: number) => (minutos >= 60 ? `unas ${Math.round(minutos / 60)} horas` : `${minutos} minutos`);
+const rango = (clases: ClaseEnMateria[]) => {
+  const ns = clases.map((c) => c.numero);
+  if (ns.length === 1) return `clase ${ns[0]}`;
+  const seguidas = ns.every((n, i) => i === 0 || n === ns[i - 1] + 1);
+  return seguidas ? `clases ${ns[0]} a ${ns.at(-1)}` : `clases ${ns.join(", ")}`;
+};
 ---
 
 <StarlightPage frontmatter={{ title: materia.titulo, tableOfContents: false }}>
   <p class="gufa-lead">{materia.objetivo}</p>
   {materia.horas && <p>Unas {materia.horas} horas de trabajo en total. Versión {materia.version}.</p>}
 
-  <h2>Clases</h2>
+  <h2>{hayUnidades ? "Unidades" : "Clases"}</h2>
   {!materia.clases.some((c) => c.carpeta) && <p>Todavía no hay clases para cursar en esta materia. Este es el plan.</p>}
-  <ol class="gufa-clases">
-    {
-      materia.clases.map((c) => (
-        <li class={c.carpeta ? "disponible" : "planificada"}>
-          {c.carpeta ? <a href={`/materias/${materia.id}/${numero(c)}/`}>{c.titulo}</a> : <span>{c.titulo}</span>}
-          {c.practica && <div class="gufa-nota">Práctica: {c.practica}</div>}
-          {!c.carpeta && <span class="gufa-etiqueta">por escribir</span>}
-        </li>
-      ))
-    }
-  </ol>
-
-  {listaDesafios.length > 0 && (
-    <>
-      <h2>Desafíos</h2>
-      <p>Cada desafío muestra que dominás un grupo de clases: un problema real, en un entorno que corre en tu máquina, con pruebas automáticas y una parte escrita.</p>
-      <ol class="gufa-desafios">
-        {listaDesafios.map((d) => (
-          <li>
-            <a href={`/materias/${materia.id}/desafios/${numeroDesafio(d)}/`}>{d.titulo}</a>
-            {d.estado !== "publicada" && <span class="gufa-etiqueta">{d.estado ?? "borrador"}</span>}
-            <div class="gufa-nota">
-              {d.clases.length === 1 ? "Cubre la clase" : "Cubre las clases"} {d.clases.map((c) => Number(c.split("/")[1])).join(", ")} · {tiempo(d.minutos)}
-            </div>
-          </li>
-        ))}
-      </ol>
-    </>
-  )}
+  {
+    hayUnidades && (
+      <p>
+        Cada unidad agrupa unas clases y termina con un desafío: un problema real, en un entorno que corre en tu máquina, con pruebas automáticas y una
+        parte escrita. Aprobarlo muestra que dominás la unidad.
+      </p>
+    )
+  }
+  {
+    tramos.map((t) =>
+      t.tipo === "unidad" ? (
+        <section class="gufa-unidad" aria-labelledby={`unidad-${t.desafio.numero}`}>
+          <h3 class="gufa-unidad-titulo" id={`unidad-${t.desafio.numero}`}>
+            Unidad {t.desafio.numero} <span class="gufa-nota">· {rango(t.clases)}</span>
+          </h3>
+          <ol class="gufa-clases">
+            {t.clases.map((c) => <ClaseDelPlan materia={materia.id} clase={c} />)}
+          </ol>
+          <div class={`gufa-unidad-desafio ${t.escrito ? "disponible" : "planificada"}`}>
+            <span class="gufa-unidad-rotulo">Desafío {t.desafio.numero}</span>
+            {t.escrito ? (
+              <a href={`/materias/${materia.id}/desafios/${String(t.desafio.numero).padStart(2, "0")}/`}>{t.desafio.titulo}</a>
+            ) : (
+              <span>{t.desafio.titulo}</span>
+            )}
+            {!t.escrito && <span class="gufa-etiqueta">por escribir</span>}
+            {t.escrito && t.escrito.estado !== "publicada" && <span class="gufa-etiqueta">{t.escrito.estado ?? "borrador"}</span>}
+            {t.escrito && <span class="gufa-nota"> · {tiempo(t.escrito.minutos)}</span>}
+          </div>
+        </section>
+      ) : (
+        <ol class="gufa-clases">
+          {t.clases.map((c) => <ClaseDelPlan materia={materia.id} clase={c} />)}
+        </ol>
+      ),
+    )
+  }
 
   {materia.contenidos && (
     <>

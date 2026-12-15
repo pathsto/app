@@ -4,8 +4,8 @@
 // y no tengan ciclos, que cada recurso citado tenga ficha, que los ids de paso no se repitan,
 // que los ids de pregunta no se repitan en toda la clase, aunque estén en autoevaluaciones distintas, que los pasos estén todos y en orden, y que los laboratorios estén completos.
 // Avisa, sin fallar, si un Markdown de una clase pega un <iframe>.
-// De los desafíos chequea la carpeta, sus archivos obligatorios (con la solución de referencia y al menos una trampa)
-// y que las clases que dicen cubrir estén escritas.
+// De los desafíos chequea el plan en materia.json (número, clases del plan, una clase en un solo desafío) y, si tienen carpeta,
+// sus archivos obligatorios (con la solución de referencia y al menos una trampa) y que las clases que cubren estén escritas.
 // Las reglas están explicadas para quien escribe clases en COMO-ARMAR-UNA-CLASE.md, y para quien arma desafíos en DESAFIOS.md, en el repo de la carrera.
 // Qué esquema le toca a cada archivo sale de su nombre: el campo $schema es opcional y no se usa.
 //
@@ -208,14 +208,29 @@ export function validarContenido(contentDir) {
     validarDesafios(materia, base, rutaMateria);
   };
 
+  // materia.json planifica los desafíos como planifica las clases: número, título y qué clases del plan cubre.
+  // Sin carpeta, el desafío está planificado; con carpeta, la carpeta tiene que existir y estar completa.
   const validarDesafios = (materia, base, rutaMateria) => {
     const dirDesafios = join(base, "desafios");
     const lista = materia.desafios ?? [];
-    const idsDesafio = new Map();
-    for (const carpeta of lista) {
-      const dir = join(dirDesafios, carpeta);
+    const clasesDelPlan = new Map(materia.clases.map((c) => [c.numero, c]));
+    const numerosDesafio = new Set();
+    const unidadDeClase = new Map();
+    for (const u of lista) {
+      if (numerosDesafio.has(u.numero)) errores.push(`${rutaMateria}: desafío ${u.numero} repetido`);
+      numerosDesafio.add(u.numero);
+      for (const n of u.clases) {
+        if (!clasesDelPlan.has(n)) errores.push(`${rutaMateria}: el desafío ${u.numero} cubre la clase ${n}, que no está en el plan de la materia`);
+        if (unidadDeClase.has(n)) errores.push(`${rutaMateria}: la clase ${n} está en los desafíos ${unidadDeClase.get(n)} y ${u.numero}, y cada clase va en un solo desafío`);
+        else unidadDeClase.set(n, u.numero);
+      }
+      if (u.clases.length < 3 || u.clases.length > 5) avisos.push(`${rutaMateria}: el desafío ${u.numero} cubre ${u.clases.length} clase(s), y un desafío cubre de tres a cinco`);
+      if (!u.carpeta) continue;
+
+      if (Number(u.carpeta.slice(0, 2)) !== u.numero) errores.push(`${rutaMateria}: la carpeta ${u.carpeta} no empieza con el número del desafío ${u.numero}`);
+      const dir = join(dirDesafios, u.carpeta);
       if (!esCarpeta(dir)) {
-        errores.push(`${rutaMateria}: nombra el desafío ${carpeta}, que no existe en desafios/`);
+        errores.push(`${rutaMateria}: el desafío ${u.numero} apunta a ${u.carpeta}, que no existe en desafios/`);
         continue;
       }
       for (const f of ARCHIVOS_DESAFIO) if (!esArchivo(join(dir, f))) errores.push(`${dir}: falta ${f}`);
@@ -224,20 +239,28 @@ export function validarContenido(contentDir) {
       if (!esArchivo(ruta)) continue;
       const d = leer(ruta);
       if (!chequear("desafio", ruta, d)) continue;
-      const idEsperado = `${materia.id}/desafio-${carpeta.slice(0, 2)}`;
+      const idEsperado = `${materia.id}/desafio-${String(u.numero).padStart(2, "0")}`;
       if (d.id !== idEsperado) errores.push(`${ruta}: el id debería ser ${idEsperado} y es ${d.id}`);
-      if (idsDesafio.has(d.id)) errores.push(`${rutaMateria}: los desafíos ${idsDesafio.get(d.id)} y ${carpeta} tienen el mismo número`);
-      idsDesafio.set(d.id, carpeta);
+      // desafio.json repite las clases para quien lo lee suelto: tienen que ser las mismas que dice el plan.
+      const delPlan = u.clases.map((n) => `${materia.id}/${String(n).padStart(2, "0")}`);
+      if ([...delPlan].sort().join() !== [...d.clases].sort().join()) {
+        errores.push(`${ruta}: cubre las clases ${d.clases.join(", ")}, y materia.json dice ${delPlan.join(", ")}`);
+      }
       if (d.escrita.rubrica !== "rubrica.md" && !esArchivo(join(dir, d.escrita.rubrica))) errores.push(`${ruta}: la parte escrita apunta a ${d.escrita.rubrica}, que no existe`);
-      if (d.clases.length < 3 || d.clases.length > 5) avisos.push(`${ruta}: cubre ${d.clases.length} clase(s), y un desafío cubre de tres a cinco`);
+      const idsPrueba = new Set();
+      for (const pr of d.pruebas ?? []) {
+        if (idsPrueba.has(pr.id)) errores.push(`${ruta}: prueba repetida ${pr.id}`);
+        idsPrueba.add(pr.id);
+        for (const o of pr.objetivos) if (o > d.objetivos.length) errores.push(`${ruta}: la prueba ${pr.id} mide el objetivo ${o}, y el desafío tiene ${d.objetivos.length}`);
+      }
       if (d.estado !== "publicada") avisos.push(`${ruta}: estado ${d.estado ?? "borrador"}, falta revisión`);
       desafiosPorChequear.push({ ruta, desafio: d });
     }
 
     // Igual que con las clases: una carpeta que materia.json no nombra no se valida ni se publica.
-    const nombrados = new Set(lista);
+    const nombrados = new Set(lista.map((u) => u.carpeta));
     for (const d of esCarpeta(dirDesafios) ? readdirSync(dirDesafios) : []) {
-      if (esCarpeta(join(dirDesafios, d)) && !nombrados.has(d)) errores.push(`${rutaMateria}: existe desafios/${d} pero no está en la lista desafios`);
+      if (esCarpeta(join(dirDesafios, d)) && !nombrados.has(d)) errores.push(`${rutaMateria}: existe desafios/${d} pero ningún desafío la nombra en carpeta`);
     }
   };
 
@@ -259,12 +282,13 @@ export function validarContenido(contentDir) {
     else errores.push(`${ruta}: existe materias/${d} pero ninguna materia tiene ese id`);
   }
 
-  // Las clases que cubre un desafío tienen que estar escritas antes que el desafío.
+  // Las clases que cubre un desafío tienen que estar escritas antes de revisarlo. Un borrador puede adelantarse: se avisa.
   for (const { ruta: rutaDesafio, desafio } of desafiosPorChequear) {
     for (const c of desafio.clases) {
-      const estadoClase = clasesDeCarrera.get(c);
-      if (!estadoClase) errores.push(`${rutaDesafio}: cubre la clase ${c}, que no existe`);
-      else if (estadoClase === "planificada") errores.push(`${rutaDesafio}: cubre la clase ${c}, que está en el plan pero todavía no está escrita`);
+      if (clasesDeCarrera.get(c) !== "planificada") continue;
+      const mensaje = `${rutaDesafio}: cubre la clase ${c}, que está en el plan pero todavía no está escrita`;
+      if ((desafio.estado ?? "borrador") === "borrador") avisos.push(`${mensaje}. Antes de revisar el desafío hay que escribirla`);
+      else errores.push(mensaje);
     }
   }
 

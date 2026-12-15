@@ -17,14 +17,44 @@
     "evaluacion_sin_ia": { "type": "string" },
     "evaluacion": {
       "type": "object",
-      "description": "Para evaluarse uno mismo, sin IA en el sitio: una carpeta de la materia con un examinador (un texto para pegar en el chat de un asistente), una lista de casillas para cotejar y un banco de verdadero o falso. Las tres piezas son opcionales; tiene que haber al menos una. No cuentan para aprobar la materia.",
+      "description": "Para evaluarse uno mismo, sin IA en el sitio: una carpeta de la materia con un examinador opcional (un texto para pegar en el chat de un asistente), casos nuevos con su variante, una lista de casillas para cotejar y un banco de verdadero o falso. Tiene que haber al menos una pieza. Con verdadero o falso o casos, Mi avance da la materia por «aprobada para vos» con la regla de DESAFIOS.md, sección 10 (ver docs/evaluacion.md); no es la aprobación de la carrera.",
       "additionalProperties": false,
       "required": ["carpeta"],
       "minProperties": 2,
       "properties": {
         "carpeta": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "Carpeta dentro de la materia, por ejemplo evaluacion." },
         "examinador": { "type": "string", "pattern": "^[a-z0-9-]+\\.md$", "description": "Markdown dentro de la carpeta: el texto que se copia y se pega en el chat." },
-        "lista": { "type": "string", "pattern": "^[a-z0-9-]+\\.md$", "description": "Markdown dentro de la carpeta con casillas (- [ ] …), que el sitio muestra como checkboxes guardados en el navegador." },
+        "lista": { "type": "string", "pattern": "^[a-z0-9-]+\\.md$", "description": "Markdown dentro de la carpeta con casillas (- [ ] …). Cada criterio es una sección ## con casillas: la primera lista es la de logrado y la siguiente, si hay, la de destacado. El sitio la muestra con un campo por casilla para la frase propia que la prueba y la guarda por intento." },
+        "esenciales": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 1 },
+          "description": "Los criterios esenciales de la lista, por su número (el orden de las secciones con casillas, desde 1). Si falta, todos son esenciales. Para aprobar, todos los esenciales tienen que quedar en logrado o destacado en un caso y en su variante."
+        },
+        "casos": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["archivo", "pares"],
+          "description": "Casos nuevos para resolver sin apuntes y cotejar con la lista. Cada caso es una sección ## cuyo título termina en su id antes de « · » (## Caso A · …), con preguntas numeradas y un ### que abre «Para comparar», que el sitio oculta hasta que quien estudia dice que respondió.",
+          "properties": {
+            "archivo": { "type": "string", "pattern": "^[a-z0-9-]+\\.md$", "description": "Markdown dentro de la carpeta, por ejemplo casos.md." },
+            "pares": {
+              "type": "array",
+              "minItems": 1,
+              "description": "Cada caso con su variante para otro día.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["caso", "variante"],
+                "properties": {
+                  "caso": { "type": "string", "pattern": "^[A-Za-z0-9-]+$" },
+                  "variante": { "type": "string", "pattern": "^[A-Za-z0-9-]+$" }
+                }
+              }
+            }
+          }
+        },
         "verdadero_falso": {
           "type": "object",
           "additionalProperties": false,

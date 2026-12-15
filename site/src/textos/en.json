@@ -548,7 +548,7 @@
     },
     "vf": {
       "titulo": "True or false",
-      "intro": "{n} random statements in each attempt: +1 if you're right, −1 if you're wrong and 0 if you choose “I don't know”. To pass you need to {requisito}. It is marked in your browser and then you see the explanation for each one.",
+      "intro": "{n} random statements in each attempt: +1 if you're right, −1 if you're wrong and 0 if you choose “I don't know”. To pass you need to {requisito}. It is marked in your browser and then you see the explanation for the ones you got wrong or answered “I don't know”.",
       "ir": "Take the true or false quiz"
     },
     "regla": {
@@ -563,6 +563,25 @@
       "faltaVf": "passing the true or false test",
       "faltaCasos": "a case and its variant achieved on different days",
       "faltaDesafios": "the tests of the challenges"
+    },
+    "tramo": {
+      "rango": "{desde} to {hasta}",
+      "titulo": {
+        "one": "When class {clases} counts as passed for you",
+        "other": "When classes {clases} count as passed for you"
+      },
+      "aprobada": {
+        "one": "Class {clases}: passed for you.",
+        "other": "Classes {clases}: passed for you."
+      },
+      "nombre": {
+        "one": "class {clases}",
+        "other": "classes {clases}"
+      },
+      "nota": {
+        "one": "This subject’s evaluation covers only class {clases}: passing it does not pass the whole subject. The subject counts as passed for you when you also finish the other classes in its programme.",
+        "other": "This subject’s evaluation covers only classes {clases}: passing them does not pass the whole subject. The subject counts as passed for you when you also finish the other classes in its programme."
+      }
     },
     "casos": {
       "titulo": "Cases",
@@ -588,7 +607,7 @@
       "sorteo": "Each attempt draws {n} statements from the bank, {por} from each criterion.",
       "puntaje": "You get +1 for a right answer, −1 for a wrong one and 0 for “I don't know”. Guessing doesn't pay: on average it adds up to 0, and “I don't know” costs nothing.",
       "aprueba": "To pass you need to {requisito}. A weak criterion is not made up for by the others.",
-      "despues": "When you finish, you see the answer and the explanation for each statement.",
+      "despues": "When you finish, you see the answer and the explanation for the statements you got wrong or answered “I don't know”. The ones you got right are marked, without an explanation, so another attempt doesn't show you the whole bank solved.",
       "validarte": "Passing it is one of the three things the subject asks for to count as passed for you. Everything happens in this browser. If you signed in with your email, the result is saved to your account."
     },
     "sinJs": "This page needs JavaScript to draw and mark the statements.",
@@ -616,7 +635,7 @@
     "clase": "class {n}, “{titulo}”",
     "repasarMateria": "Review the classes of the subject that cover this criterion.",
     "repasarNota": "A criterion is weak if it adds up to less than {min}.",
-    "bien": "Right.",
+    "bien": "You got it right.",
     "mal": "No: it was “{correcta}”.",
     "noSe": "You chose “I don't know”: it was “{correcta}”.",
     "otro": "Another attempt",
@@ -733,7 +752,13 @@
       "desafios": {
         "one": "{pasados} of {n} challenge with its tests passing.",
         "other": "{pasados} of {n} challenges with their tests passing."
-      }
+      },
+      "faltaTramo": {
+        "one": "To pass class {clases} you still need: {lista}.",
+        "other": "To pass classes {clases} you still need: {lista}."
+      },
+      "faltaResto": "To pass the whole subject, finish the other classes in its programme.",
+      "restoTerminado": "You finished the other classes."
     },
     "faltan": "you still need to pass {lista}.",
     "faltanN": "you still need to pass {n} subjects.",

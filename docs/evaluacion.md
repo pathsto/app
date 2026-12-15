@@ -31,6 +31,7 @@ En `materia.json`, el campo opcional `evaluacion` dice en qué carpeta de la mat
 | `casos` | Casos nuevos para resolver sin apuntes, cada uno con su variante para otro día. | En «Evaluarte», cada caso con sus preguntas y la confianza de 1 a 5 por pregunta. «Para comparar» queda oculto hasta que quien estudia anota la confianza y dice que respondió. |
 | `lista` | La rúbrica como casillas (`- [ ] …`), para cotejar uno mismo o con otra persona. | Cada casilla con un campo para la frase propia que la prueba. Se guarda por intento (ver abajo). Los criterios esenciales llevan su marca. |
 | `esenciales` | Qué criterios de la lista son esenciales, por su número (desde 1). Si falta, todos. | La marca «esencial» en el título del criterio. Si el título ya dice « · esencial» (o « · essential»), no se repite. |
+| `clases` | **Opcional.** El tramo: los números de las clases del plan que cubre la evaluación, cuando el kit no cubre la materia entera. Si falta, la cubre entera. | La regla dice «Cuándo las clases 1 a 7 cuentan como aprobadas para vos» y, cumplida, «Clases 1 a 7: aprobadas para vos» (ver «Un tramo de clases»). |
 | `examinador` | **Opcional.** Un Markdown para pegar como primer mensaje en el chat del asistente propio (sirve cualquiera, también uno gratis). | Al final de «Evaluarte», en un cuadro de solo lectura con un botón Copiar, sin el frontmatter. No cuenta para aprobar. |
 
 Los links relativos de la lista y de los casos entre sí y al examinador llevan a su sección en la misma página; los demás, al archivo en el repo.
@@ -46,6 +47,16 @@ Las tres cosas a la vez, sin promediar (`site/src/lib/aprobacion.ts`):
 Un criterio en «todavía no» no se compensa con otro en «destacado» ni con el puntaje del verdadero o falso, y los desafíos no compensan lo demás. El examinador no cuenta.
 
 Una materia sin verdadero o falso ni casos sigue con la regla de siempre: aprobada cuando terminó todas las clases de su programa. En una con evaluación, terminar las clases no alcanza ni hace falta. Hacer algo de la evaluación la pone «en curso». El cuadrado de Mi avance mide lo recorrido (los pasos de las clases publicadas) y se pinta completo solo si está aprobada; lo demostrado se ve aparte, por criterio (ver «Repaso y lo demostrado en Mi avance»). Las correlativas se desbloquean con esta aprobación. Mi avance muestra solo esta aprobación y la explica en una línea.
+
+## Un tramo de clases
+
+Una materia puede tener un kit que cubre solo algunas clases, por ejemplo las de la primera mitad. Entonces `evaluacion.clases` dice cuáles (`"clases": [1, 2, 3, 4, 5, 6, 7]`), y la regla de arriba aprueba esas clases, no la materia entera:
+
+- En la página de la materia, la regla se titula «Cuándo las clases 1 a 7 cuentan como aprobadas para vos», con una nota que dice que aprobarlas no aprueba la materia. Cumplida, dice «Clases 1 a 7: aprobadas para vos».
+- En Mi avance, el detalle de la materia empieza con «Clases 1 a 7: aprobadas para vos.» o dice qué falta para aprobarlas.
+- La materia entera cuenta como aprobada para vos (con el tilde, y desbloquea sus correlativas) cuando además terminó las demás clases del programa, todas publicadas y con todos sus pasos, como en una materia sin evaluación. Las clases del tramo no hace falta terminarlas.
+- Las clases se nombran en rangos: «Clases 1 a 7», «Clase 4», «Clases 1 a 3 y 5». Lo arma `textoTramo` de `site/src/lib/aprobacion.ts`; el cálculo está en `avanceDeCarrera` de `site/src/lib/avance.ts`.
+- Si `clases` nombra todas las del plan, es como no tenerlo: el validador avisa.
 
 ## Los casos (`casos.md`)
 
@@ -82,7 +93,7 @@ Los desafíos corren en la máquina de quien estudia (`bash desafiar.sh` y `bash
 - **El requisito para aprobar** pide dos cosas a la vez: sumar al menos `aprueba` en total (si no dice, el 80 % del intento) y al menos `minimo_por_criterio` en cada criterio (si no dice, 1: ningún criterio en 0 o menos). Así un tema flojo no queda escondido en el total: con cinco criterios de 4, 16 bien y las 4 de un criterio en «No sé» suman 16 de 20, pero ese criterio queda en 0 y no aprueba. `minimo_por_criterio` no puede superar `por_criterio`.
 - El requisito se define en un solo lugar: `reglas()` y `evaluar()` de `tools/verdadero-falso.mjs`, con los datos de `materia.json`. La página de la materia (la regla de «aprobada para vos» y el link al verdadero o falso) y la del verdadero o falso lo dicen con el mismo texto (`vf.requisito`, armado en `site/src/lib/verdadero-falso.ts`), y la corrección del navegador usa `evaluar()`.
 - Con `clases` en un criterio (números de clases del plan de la materia), el resultado dice qué repasar si ese criterio queda flojo: esas clases, con link a las que ya están escritas. Sin `clases`, manda a las clases de la materia.
-- Se corrige en el navegador, que muestra el puntaje, si aprobó, la respuesta y la explicación de cada afirmación y, por criterio, el puntaje, si quedó flojo (por debajo de `minimo_por_criterio`) y qué repasar. «Otro intento» vuelve a sortear.
+- Se corrige en el navegador, que muestra el puntaje, si aprobó, la respuesta y la explicación de cada afirmación que erró o respondió con «No sé» y, por criterio, el puntaje, si quedó flojo (por debajo de `minimo_por_criterio`) y qué repasar. «Otro intento» vuelve a sortear. Las acertadas quedan marcadas como acertadas, sin explicación: así los reintentos no muestran resuelto todo el banco. Lo mismo en el repaso de un criterio. El repaso diferido usa lo errado y lo respondido con «No sé».
 - El resultado se guarda en el navegador (`gufa:<ámbito>:<materia>/evaluacion`). Con sesión, también en la API, como una autoevaluación de la «clase» `<materia>/evaluacion`: la pregunta `verdadero-falso` guarda el último intento, y `verdadero-falso-aprobado`, el último aprobado (así reprobar después no borra la aprobación). `respuesta` es un JSON con fecha, puntaje, total, el mínimo por criterio, el puntaje por criterio, los criterios flojos y las respuestas, y `correcta` dice si aprobó con el requisito completo. Un intento aprobado antes de que existiera el mínimo por criterio sigue contando. No tiene pasos.
 - Las respuestas viajan en la página. Alcanza para validarse uno mismo, que es lo que mide esta aprobación; si algún día cuenta para la carrera, la corrección tiene que ir al servidor.
 
@@ -96,6 +107,7 @@ Los desafíos corren en la máquina de quien estudia (`bash desafiar.sh` y `bash
 
 ## Qué controla el validador
 
+- Que las clases del tramo (`clases`), si está, sean del plan de la materia; avisa si las nombra todas. Con `clases` también tiene que haber al menos una pieza.
 - Que la carpeta y los archivos declarados existan, que el examinador no esté vacío y que la lista tenga casillas.
 - Que `esenciales` nombre criterios que la lista tiene.
 - Que cada caso de `pares` tenga una sola sección, con preguntas numeradas y un «Para comparar» con contenido; que ningún caso esté en dos pares ni sea su propia variante, y que haya lista para cotejar.

@@ -548,7 +548,7 @@
     },
     "vf": {
       "titulo": "Verdadero o falso",
-      "intro": "{n} afirmaciones al azar en cada intento: +1 si acertás, −1 si te equivocás y 0 si elegís «No sé». Para aprobar hay que {requisito}. Se corrige en tu navegador y después ves la explicación de cada una.",
+      "intro": "{n} afirmaciones al azar en cada intento: +1 si acertás, −1 si te equivocás y 0 si elegís «No sé». Para aprobar hay que {requisito}. Se corrige en tu navegador y después ves la explicación de las que erraste o respondiste con «No sé».",
       "ir": "Hacer el verdadero o falso"
     },
     "regla": {
@@ -563,6 +563,25 @@
       "faltaVf": "aprobar el verdadero o falso",
       "faltaCasos": "un caso y su variante logrados en días distintos",
       "faltaDesafios": "las pruebas de los desafíos"
+    },
+    "tramo": {
+      "rango": "{desde} a {hasta}",
+      "titulo": {
+        "one": "Cuándo la clase {clases} cuenta como aprobada para vos",
+        "other": "Cuándo las clases {clases} cuentan como aprobadas para vos"
+      },
+      "aprobada": {
+        "one": "Clase {clases}: aprobada para vos.",
+        "other": "Clases {clases}: aprobadas para vos."
+      },
+      "nombre": {
+        "one": "la clase {clases}",
+        "other": "las clases {clases}"
+      },
+      "nota": {
+        "one": "La evaluación de esta materia cubre solo la clase {clases}: aprobarla no aprueba la materia entera. La materia cuenta como aprobada para vos cuando, además, terminás las demás clases de su programa.",
+        "other": "La evaluación de esta materia cubre solo las clases {clases}: aprobarlas no aprueba la materia entera. La materia cuenta como aprobada para vos cuando, además, terminás las demás clases de su programa."
+      }
     },
     "casos": {
       "titulo": "Casos",
@@ -588,7 +607,7 @@
       "sorteo": "Cada intento sortea {n} afirmaciones del banco, {por} de cada criterio.",
       "puntaje": "Sumás +1 por acierto, −1 por error y 0 por «No sé». Adivinar no conviene: en promedio suma 0, y «No sé» no resta.",
       "aprueba": "Para aprobar hay que {requisito}. Un criterio flojo no se compensa con los demás.",
-      "despues": "Cuando terminás, ves la respuesta y la explicación de cada afirmación.",
+      "despues": "Cuando terminás, ves la respuesta y la explicación de las afirmaciones que erraste o respondiste con «No sé». Las que acertaste quedan marcadas, sin explicación, así otro intento no te muestra resuelto todo el banco.",
       "validarte": "Aprobarlo es una de las tres cosas que pide la materia para contar como aprobada para vos. Todo pasa en este navegador. Si entraste con tu mail, el resultado se guarda en tu cuenta."
     },
     "sinJs": "Esta página necesita JavaScript para sortear y corregir las afirmaciones.",
@@ -616,7 +635,7 @@
     "clase": "la clase {n}, «{titulo}»",
     "repasarMateria": "Repasá las clases de la materia que tratan este criterio.",
     "repasarNota": "Un criterio queda flojo si suma menos de {min}.",
-    "bien": "Bien.",
+    "bien": "Acertaste.",
     "mal": "No: era «{correcta}».",
     "noSe": "Elegiste «No sé»: era «{correcta}».",
     "otro": "Otro intento",
@@ -733,7 +752,13 @@
       "desafios": {
         "one": "{pasados} de {n} desafío con las pruebas pasadas.",
         "other": "{pasados} de {n} desafíos con las pruebas pasadas."
-      }
+      },
+      "faltaTramo": {
+        "one": "Para aprobar la clase {clases} te falta: {lista}.",
+        "other": "Para aprobar las clases {clases} te falta: {lista}."
+      },
+      "faltaResto": "Para aprobar la materia entera, terminá las demás clases de su programa.",
+      "restoTerminado": "Terminaste las demás clases."
     },
     "faltan": "te falta aprobar {lista}.",
     "faltanN": "te falta aprobar {n} materias.",

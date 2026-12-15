@@ -1,7 +1,10 @@
 // Avance de Mi avance (site/src/lib/avance.ts): estado de cada materia, materias comunes y el cuerpo de la fusión.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { actividad, avanceDeCarrera, contar, cuerpoFusion, diaLocal, DIAS_ACTIVIDAD, fechasDeEstados, leerEstadoLocal, nivel } from "../site/src/lib/avance.ts";
+import { rangosDeClases, textoTramo } from "../site/src/lib/aprobacion.ts";
+import { crearTraductor } from "../site/src/lib/traductor.ts";
 
 // Dos carreras que usan la misma materia común (logica, de la base "base") y tienen una materia propia que la pide.
 const materia = (id, paso, requiere, extra = {}) => ({ id, titulo: id.toUpperCase(), paso, requiere, href: `/x/${id}/`, clasesEnPrograma: 0, clases: [], ...extra });
@@ -278,4 +281,61 @@ test("desafíos: cuentan para aprobada para vos con evaluación, y se muestran e
   assert.equal(a.get("redes").estado, "en-curso", "pasar un desafío la empieza");
   assert.deepEqual(a.get("redes").desafios, { pasados: 1, total: 1 });
   assert.equal(a.get("redes").faltaEvaluacion, undefined, "sin evaluación, aprobar sigue siendo terminar las clases");
+});
+
+// Un tramo: la evaluación cubre solo algunas clases (evaluacion.clases). Cumplir la regla aprueba esas clases, no la
+// materia: la materia cuenta como aprobada cuando además terminó las demás clases del programa.
+test("tramo: la regla aprueba sus clases, y la materia pide además terminar las demás", () => {
+  const regla = { verdaderoFalso: true, pares: [], criterios: [], esenciales: [], desafios: [], clases: [1, 2] };
+  const clases = [{ id: "seg/01", numero: 1, pasos: 2 }, { id: "seg/02", numero: 2, pasos: 2 }, { id: "seg/03", numero: 3, pasos: 1 }];
+  const plan = [
+    materia("seg", 1, [], { ambito: "una", clasesEnPrograma: 4, clases, evaluacion: regla }),
+    materia("cripto", 2, ["seg"], { ambito: "una", clasesEnPrograma: 1, clases: [{ id: "cripto/01", numero: 1, pasos: 1 }] }),
+  ];
+  const vf = (ambito, m) => (m === "seg" ? { verdaderoFalso: true, intentos: [], desafios: [] } : undefined);
+
+  // Sin el verdadero o falso: el tramo no está aprobado.
+  let a = avanceDeCarrera(plan, progreso({ "una seg/01": 1 }), () => undefined);
+  assert.equal(a.get("seg").estado, "en-curso");
+  assert.deepEqual(a.get("seg").tramo, { clases: [1, 2], aprobado: false, restoTerminado: false });
+  assert.deepEqual(a.get("seg").faltaEvaluacion, ["verdadero-falso"]);
+
+  // El tramo aprobado, pero la clase 3 sin terminar y la 4 sin publicar: la materia sigue en curso y no desbloquea.
+  a = avanceDeCarrera(plan, progreso({}), vf);
+  assert.equal(a.get("seg").estado, "en-curso");
+  assert.deepEqual(a.get("seg").tramo, { clases: [1, 2], aprobado: true, restoTerminado: false });
+  assert.equal(a.get("cripto").estado, "bloqueada");
+
+  // Con la 3 terminada sigue faltando la 4, que no está publicada.
+  a = avanceDeCarrera(plan, progreso({ "una seg/03": 1 }), vf);
+  assert.equal(a.get("seg").tramo.restoTerminado, false);
+  assert.equal(a.get("seg").estado, "en-curso");
+
+  // Publicada y terminada la 4: la materia entera está aprobada, sin hacer los pasos de las clases del tramo.
+  const completo = [{ ...plan[0], clases: [...clases, { id: "seg/04", numero: 4, pasos: 1 }] }, plan[1]];
+  a = avanceDeCarrera(completo, progreso({ "una seg/03": 1, "una seg/04": 1 }), vf);
+  assert.equal(a.get("seg").estado, "aprobada");
+  assert.deepEqual(a.get("seg").tramo, { clases: [1, 2], aprobado: true, restoTerminado: true });
+  assert.equal(a.get("seg").nivel, 4);
+  assert.equal(a.get("cripto").estado, "disponible");
+
+  // Terminar las demás sin aprobar el tramo no alcanza.
+  a = avanceDeCarrera(completo, progreso({ "una seg/03": 1, "una seg/04": 1 }), () => undefined);
+  assert.equal(a.get("seg").estado, "en-curso");
+  assert.equal(a.get("seg").tramo.restoTerminado, true);
+
+  // Sin tramo, la materia no lleva tramo.
+  assert.equal(avanceDeCarrera([materia("x", 1, [], { ambito: "una", clasesEnPrograma: 1, clases: [], evaluacion: { ...regla, clases: undefined } })], progreso({})).get("x").tramo, undefined);
+});
+
+test("rangosDeClases y textoTramo: «Clases 1 a 7», «Clase 4», «Clases 1 a 3 y 5»", () => {
+  assert.deepEqual(rangosDeClases([5, 1, 2, 3, 3]), [[1, 3], [5, 5]]);
+  assert.deepEqual(rangosDeClases([]), []);
+  const es = crearTraductor("es", JSON.parse(readFileSync(new URL("../site/src/textos/es.json", import.meta.url), "utf8")));
+  const en = crearTraductor("en", JSON.parse(readFileSync(new URL("../site/src/textos/en.json", import.meta.url), "utf8")));
+  assert.equal(textoTramo(es, "evaluarte.tramo.aprobada", [1, 2, 3, 4, 5, 6, 7]), "Clases 1 a 7: aprobadas para vos.");
+  assert.equal(textoTramo(es, "evaluarte.tramo.aprobada", [4]), "Clase 4: aprobada para vos.");
+  assert.equal(textoTramo(es, "evaluarte.tramo.aprobada", [1, 2, 3, 5]), "Clases 1 a 3 y 5: aprobadas para vos.");
+  assert.equal(textoTramo(es, "avance.largo.faltaTramo", [1, 2], { lista: "aprobar el verdadero o falso" }), "Para aprobar las clases 1 y 2 te falta: aprobar el verdadero o falso.");
+  assert.equal(textoTramo(en, "evaluarte.tramo.aprobada", [1, 2, 3, 4, 5, 6, 7]), "Classes 1 to 7: passed for you.");
 });

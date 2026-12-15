@@ -1,0 +1,191 @@
+---
+// El pie de todas las páginas, la portada incluida (lo pone ContenidoConPie.astro, fuera de <main>, así es el contentinfo
+// de la página). Qué es GUFA, los repos (la app, cada carrera y cada base de carreras.json: tools/pie.mjs), cómo
+// contribuir, las licencias y el selector de tema, que en celu la portada no tiene en ningún otro lado.
+// En impresión no sale.
+import ThemeSelect from "@astrojs/starlight/components/ThemeSelect.astro";
+import { carreras, bases, prefijo } from "../lib/contenido";
+import { traductor } from "../lib/textos";
+import { reposDelPie } from "../../../tools/pie.mjs";
+
+const idioma = Astro.locals.starlightRoute.lang;
+const t = traductor(idioma);
+const inicio = `${prefijo(idioma)}/`;
+const repos = reposDelPie({ carreras: carreras(idioma), bases: bases(idioma), configuradas: JSON.parse(process.env.GUFA_REPOS ?? "[]") });
+const nombre = (r: (typeof repos)[number]) => (r.tipo === "app" ? t("pie.app") : r.titulo);
+const CC = `https://creativecommons.org/licenses/by-sa/4.0/deed.${idioma === "en" ? "en" : "es"}`;
+const MIT = "https://github.com/msenatori/gufa/blob/main/LICENSE";
+---
+
+<footer class="gufa-pie">
+  <div class="gufa-pie-dentro">
+    <div class="gufa-pie-marca">
+      <p class="gufa-pie-nombre"><a href={inicio}>GUFA</a></p>
+      <p>{t("sitio.descripcion")}</p>
+    </div>
+
+    <nav class="gufa-pie-columna" aria-labelledby="gufa-pie-repos">
+      <h2 id="gufa-pie-repos">{t("pie.repos")}</h2>
+      <ul>
+        {
+          repos.map((r) => (
+            <li>
+              <a href={`https://github.com/${r.repo}`}>{nombre(r)}</a>
+            </li>
+          ))
+        }
+      </ul>
+      <p><a href={`${inicio}#como-contribuir`}>{t("pie.contribuir")}</a></p>
+    </nav>
+
+    <div class="gufa-pie-columna">
+      <h2>{t("pie.licencias")}</h2>
+      <ul>
+        <li>{t("pie.material")} <a href={CC} hreflang={idioma === "en" ? "en" : "es"}>CC BY-SA 4.0</a></li>
+        <li>{t("pie.codigo")} <a href={MIT}>MIT</a></li>
+      </ul>
+    </div>
+
+    <div class="gufa-pie-base">
+      <p>{t("pie.sinIA")}</p>
+      <div class="gufa-pie-tema"><ThemeSelect /></div>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .gufa-pie {
+    margin-top: 3rem;
+    padding: 2.5rem var(--sl-content-pad-x) calc(1.5rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--sl-color-hairline-shade);
+    background: var(--sl-color-bg-nav);
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+    line-height: 1.5;
+  }
+  /* La portada ya deja su aire abajo. */
+  :global(:root[data-has-hero]) .gufa-pie {
+    margin-top: 0;
+  }
+  /* El ancho y la alineación del contenido de la página: el de la clase, el de la portada o el de cualquier otra. */
+  .gufa-pie-dentro {
+    max-width: var(--sl-content-width);
+    margin-inline: auto;
+    display: grid;
+    gap: 2rem;
+  }
+  @media (min-width: 72rem) {
+    /* Con índice a la derecha (fijo, a toda la altura), el pie termina donde empieza el índice y se alinea como el contenido. */
+    :global([data-has-toc]) .gufa-pie {
+      margin-inline-end: max(
+        var(--sl-sidebar-width),
+        calc(var(--sl-sidebar-width) + (100% - var(--sl-content-width) - var(--sl-sidebar-width)) / 2)
+      );
+    }
+    :global([data-has-sidebar][data-has-toc]) .gufa-pie-dentro {
+      margin-inline: auto 0;
+    }
+  }
+  @media (min-width: 45rem) {
+    .gufa-pie-dentro {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr);
+      column-gap: 2.5rem;
+    }
+    .gufa-pie-base {
+      grid-column: 1 / -1;
+    }
+  }
+  .gufa-pie p,
+  .gufa-pie ul {
+    margin: 0;
+  }
+  .gufa-pie ul {
+    list-style: none;
+    padding: 0;
+  }
+  .gufa-pie-nombre {
+    font-size: var(--sl-text-h4);
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 0.5rem !important;
+  }
+  .gufa-pie-nombre a {
+    color: var(--sl-color-white);
+    text-decoration: none;
+  }
+  .gufa-pie-marca p:not(.gufa-pie-nombre) {
+    max-width: 30rem;
+  }
+  .gufa-pie h2 {
+    margin: 0 0 0.25rem;
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--sl-color-white);
+  }
+  .gufa-pie a {
+    color: var(--sl-color-text-accent);
+    text-underline-offset: 0.2em;
+  }
+  .gufa-pie a:hover {
+    color: var(--sl-color-white);
+  }
+  .gufa-pie a:focus-visible {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 2px;
+    border-radius: 0.15rem;
+  }
+  /* 44 px para el dedo: cada link de las columnas es una fila. */
+  .gufa-pie-columna li,
+  .gufa-pie-columna p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.35em;
+    min-height: 2.75rem;
+  }
+  .gufa-pie-columna a,
+  .gufa-pie-nombre a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+  .gufa-pie-base {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--sl-color-hairline);
+  }
+  /* Más ancho que en el encabezado: «Automático» entra entero. */
+  .gufa-pie-tema :global(label) {
+    --sl-select-width: 8.5em !important;
+  }
+  .gufa-pie-tema :global(select) {
+    min-height: 2.75rem;
+  }
+  .gufa-pie-tema :global(label) {
+    color: var(--sl-color-gray-2);
+  }
+  .gufa-pie-tema :global(label:hover),
+  .gufa-pie-tema :global(label:focus-within) {
+    color: var(--sl-color-white);
+  }
+  .gufa-pie-tema :global(select:focus-visible) {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 2px;
+  }
+  /* En celu, el botón Seguir de la clase queda fijo abajo: el pie deja ese lugar libre para que no tape nada. */
+  @media (max-width: 50rem) {
+    :global(:root:has(.gufa-seguir-fijo:not([hidden]))) .gufa-pie {
+      padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+  }
+  @media print {
+    .gufa-pie {
+      display: none;
+    }
+  }
+</style>

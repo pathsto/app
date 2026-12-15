@@ -1,0 +1,19 @@
+{
+  "id": "leer/desafio-01",
+  "titulo": "Contar las promesas de unos avisos (ficticio)",
+  "version": "0.1.0",
+  "estado": "borrador",
+  "clases": ["leer/01"],
+  "objetivos": [
+    "Encontrar en varios avisos cuáles prometen algo gratis",
+    "Explicar qué dice cada aviso y qué supone quien lo lee"
+  ],
+  "pruebas": [
+    { "id": "cuenta", "objetivos": [1] },
+    { "id": "avisos-intactos", "objetivos": [1] }
+  ],
+  "minutos": 20,
+  "red": false,
+  "semillas_ci": 3,
+  "escrita": { "rubrica": "rubrica.md", "palabras_max": 120, "sin_ia": true }
+}

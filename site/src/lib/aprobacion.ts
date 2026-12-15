@@ -3,8 +3,8 @@
 // - el verdadero o falso aprobado, si la materia tiene;
 // - un intento de un caso y otro de su variante, en días distintos, cada uno con todos los criterios esenciales en
 //   «logrado» o «destacado», y con evidencia: una casilla cuenta solo con la frase propia copiada al lado;
-// - las pruebas de los desafíos, si la materia tiene desafíos escritos. El sitio todavía no las registra, así que una
-//   materia con desafíos no se puede dar por aprobada acá.
+// - las pruebas de cada desafío escrito de la materia, si tiene: quien estudia las corre en su máquina y marca en la
+//   página del desafío que pasaron (con la salida de la prueba si quiere, como evidencia).
 // Es para quien estudia, sin supervisión: no es la aprobación de la carrera (desafíos, proyecto y evaluación final).
 // Sin dependencias, así se prueba con node --test (tools/aprobacion.test.mjs).
 
@@ -18,8 +18,18 @@ export interface ReglaEvaluacion {
   criterios: { logrado: number[]; destacado: number[] }[];
   /** Los criterios esenciales, por su posición en criterios (desde 0). */
   esenciales: number[];
-  /** Cuántos desafíos escritos tiene. */
-  desafios: number;
+  /** Los números de sus desafíos escritos. Vacío si no tiene. */
+  desafios: number[];
+}
+
+/** Que pasó las pruebas de un desafío: lo marca quien estudia en la página del desafío. */
+export interface PruebaDesafio {
+  /** El número del desafío en materia.json. */
+  desafio: number;
+  /** ISO 8601: cuándo lo marcó. */
+  fecha: string;
+  /** La salida de la prueba, si la pegó. Puede estar vacía. */
+  salida: string;
 }
 
 /** Un intento de la lista: de qué caso, cuándo y qué casillas marcó, con la frase que las prueba. */
@@ -39,7 +49,12 @@ export interface DatosEvaluacion {
   /** Si aprobó el verdadero o falso alguna vez. */
   verdaderoFalso: boolean;
   intentos: IntentoLista[];
+  /** Los desafíos cuyas pruebas pasó. */
+  desafios: PruebaDesafio[];
 }
+
+/** Sin nada hecho todavía. */
+export const sinDatos = (): DatosEvaluacion => ({ verdaderoFalso: false, intentos: [], desafios: [] });
 
 export type NivelCriterio = "todavia-no" | "logrado" | "destacado";
 export type Falta = "verdadero-falso" | "casos" | "desafios";
@@ -86,14 +101,18 @@ export function faltaParaAprobar(r: ReglaEvaluacion, d: DatosEvaluacion): Falta[
   const falta: Falta[] = [];
   if (r.verdaderoFalso && !d.verdaderoFalso) falta.push("verdadero-falso");
   if (r.pares.length && !parLogrado(r, d.intentos)) falta.push("casos");
-  if (r.desafios > 0) falta.push("desafios");
+  if (desafiosPasados(r, d) < r.desafios.length) falta.push("desafios");
   return falta;
 }
 
+/** Cuántos de los desafíos de la materia tienen las pruebas pasadas. */
+export const desafiosPasados = (r: { desafios: number[] }, d: { desafios?: PruebaDesafio[] } | undefined) =>
+  r.desafios.filter((n) => d?.desafios?.some((p) => p.desafio === n)).length;
+
 /**
- * Cuánto de la regla cumple, de 0 a 1, para pintar el cuadrado de Mi avance: cada cosa que pide vale lo mismo, y los casos
- * valen la mitad con un intento suficiente de un caso o variante. Las pruebas de los desafíos, que el sitio no registra,
- * cuentan como no hechas.
+ * Cuánto de la regla cumple, de 0 a 1, para pintar el cuadrado de Mi avance: cada cosa que pide vale lo mismo, los casos
+ * valen la mitad con un intento suficiente de un caso o variante, y los desafíos, la parte de los que tienen las pruebas
+ * pasadas.
  */
 export function fraccionEvaluacion(r: ReglaEvaluacion, d: DatosEvaluacion): number {
   const partes: number[] = [];
@@ -102,12 +121,12 @@ export function fraccionEvaluacion(r: ReglaEvaluacion, d: DatosEvaluacion): numb
     const ids = new Set(r.pares.flatMap((p) => [p.caso, p.variante]));
     partes.push(parLogrado(r, d.intentos) ? 1 : d.intentos.some((i) => ids.has(i.caso) && intentoSuficiente(r, i)) ? 0.5 : 0);
   }
-  if (r.desafios > 0) partes.push(0);
+  if (r.desafios.length) partes.push(desafiosPasados(r, d) / r.desafios.length);
   return partes.length ? partes.reduce((a, b) => a + b, 0) / partes.length : 0;
 }
 
 /** Si hizo algo de la evaluación: para mostrar la materia en curso aunque no haya hecho pasos de las clases. */
-export const empezoEvaluacion = (d: DatosEvaluacion | undefined) => !!d && (d.verdaderoFalso || d.intentos.length > 0);
+export const empezoEvaluacion = (d: DatosEvaluacion | undefined) => !!d && (d.verdaderoFalso || d.intentos.length > 0 || d.desafios.length > 0);
 
 /** Lee un intento guardado, tolerando lo que no tenga forma. null si no sirve. */
 export function leerIntento(x: unknown): IntentoLista | null {
@@ -120,4 +139,15 @@ export function leerIntento(x: unknown): IntentoLista | null {
   }
   const confianza = Array.isArray(o.confianza) ? o.confianza.map((c) => (Number.isInteger(c) && (c as number) >= 1 && (c as number) <= 5 ? (c as number) : null)) : [];
   return { id: o.id, caso: o.caso, fecha: o.fecha, casillas, confianza };
+}
+
+/** Cuánto puede tener la salida pegada de una prueba. */
+export const MAX_SALIDA = 20_000;
+
+/** Lee una prueba de desafío guardada, tolerando lo que no tenga forma. null si no sirve. */
+export function leerPruebaDesafio(x: unknown): PruebaDesafio | null {
+  if (!x || typeof x !== "object") return null;
+  const o = x as Record<string, unknown>;
+  if (!Number.isInteger(o.desafio) || (o.desafio as number) < 1 || (o.desafio as number) > 99 || typeof o.fecha !== "string" || !diaLocal(o.fecha)) return null;
+  return { desafio: o.desafio as number, fecha: o.fecha, salida: typeof o.salida === "string" ? o.salida.slice(0, MAX_SALIDA) : "" };
 }

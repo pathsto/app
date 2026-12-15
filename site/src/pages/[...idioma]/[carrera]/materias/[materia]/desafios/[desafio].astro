@@ -14,12 +14,14 @@ import {
   linkError,
   estadoTraduccion,
   archivosDeDesafio,
+  reglaEvaluacion,
   type Desafio,
   type Materia,
 } from "../../../../../../lib/contenido";
 import { traductor } from "../../../../../../lib/textos";
 import Md from "../../../../../../components/Md.astro";
 import AvisoIdioma from "../../../../../../components/AvisoIdioma.astro";
+import { usaEvaluacion } from "../../../../../../lib/aprobacion";
 
 export function getStaticPaths() {
   return idiomas().flatMap((idioma) =>
@@ -56,6 +58,10 @@ const linkCarpeta = linkRepo(materia, `desafios/${desafio.carpeta}`);
 const avisar = linkError(materia, desafio.titulo, Astro.site ? new URL(Astro.url.pathname, Astro.site).href : Astro.url.pathname, `${ruta}/`);
 const linkSolucion = linkRepo(materia, `desafios/${desafio.carpeta}/solucion`);
 const estado = estadoTraduccion(desafio.dir, archivosDeDesafio(desafio), idioma);
+// El número del desafío en materia.json: con él se guarda que pasó las pruebas.
+const numero = Number(numeroDesafio(desafio));
+// Si la materia tiene evaluación, las pruebas cuentan para «aprobada para vos» (aprobacion.ts).
+const cuentaParaAprobar = usaEvaluacion(reglaEvaluacion(materia));
 ---
 
 <StarlightPage frontmatter={{ title: desafio.titulo, tableOfContents: false }}>
@@ -101,6 +107,34 @@ const estado = estadoTraduccion(desafio.dir, archivosDeDesafio(desafio), idioma)
   <pre class="gufa-comandos"><code>{comandos}</code></pre>
   <p class="gufa-nota">{t("desafio.noCuenta")}</p>
 
+  <section
+    id="pruebas-desafio"
+    class="gufa-pruebas-desafio"
+    aria-labelledby="pruebas-titulo"
+    data-ambito={materia.ambito}
+    data-materia={materia.id}
+    data-version={desafio.version}
+    data-desafio={numero}
+  >
+    <h2 id="pruebas-titulo">{t("desafio.pruebas.titulo")}</h2>
+    <p set:html={t(cuentaParaAprobar ? "desafio.pruebas.intro" : "desafio.pruebas.introSin")} />
+    <form data-marcar>
+      <label class="gufa-label" for="prueba-salida">{t("desafio.pruebas.salida")}</label>
+      <span class="gufa-nota" id="prueba-salida-ayuda">{t("desafio.pruebas.salidaAyuda")}</span>
+      <textarea id="prueba-salida" class="gufa-texto" rows="6" spellcheck="false" aria-describedby="prueba-salida-ayuda"></textarea>
+      <button type="submit" class="gufa-boton">{t("desafio.pruebas.marcar")}</button>
+    </form>
+    <div data-hecho hidden>
+      <p data-cuando class="gufa-pruebas-hecho" tabindex="-1"></p>
+      <details data-evidencia hidden>
+        <summary>{t("desafio.pruebas.verSalida")}</summary>
+        <pre class="gufa-comandos"></pre>
+      </details>
+      <button type="button" class="gufa-boton gufa-secundario" data-desmarcar>{t("desafio.pruebas.desmarcar")}</button>
+    </div>
+    <p class="gufa-nota" data-aviso role="status"></p>
+  </section>
+
   <h2>{t("desafio.parteEscrita")}</h2>
   <p>{t("desafio.escritaIntro", { n: desafio.escrita.palabras_max })}</p>
   <Md {...htmlDesafio(desafio, desafio.escrita.rubrica)} pagina={idioma} />
@@ -123,3 +157,9 @@ const estado = estadoTraduccion(desafio.dir, archivosDeDesafio(desafio), idioma)
   {avisar && <p class="gufa-nota gufa-avisar"><a href={avisar} target="_blank" rel="noopener noreferrer">{t("error.link")}</a></p>}
   </div>
 </StarlightPage>
+
+<script>
+  import { iniciarPruebasDesafio } from "../../../../../../lib/desafio-cliente";
+  const raiz = document.querySelector<HTMLElement>("#pruebas-desafio");
+  if (raiz) iniciarPruebasDesafio(raiz);
+</script>

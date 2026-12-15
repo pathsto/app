@@ -1,35 +1,45 @@
 // En el navegador: leer el avance que quedó guardado sin cuenta y sumarlo a la cuenta al entrar.
 // Lo usan la página de entrar (después de canjear el link) y Mi avance (por si entró antes de que esto existiera).
-// También la evaluación de las materias: el verdadero o falso aprobado y los intentos de la lista.
+// También la evaluación de las materias: el verdadero o falso aprobado, los intentos de la lista y las pruebas de los
+// desafíos que marcó como pasadas.
 import { api, claveLocal } from "./api";
 import { cuerpoFusion, fechasDeEstados, leerEstadoLocal, type EstadoLocal } from "./avance";
 import { intentosListaLocales, intentosLocales } from "./evaluarte-cliente";
+import { pruebasLocales } from "./desafio-cliente";
 import type { DatosEvaluacion } from "./aprobacion";
 
 export type Catalogo = { ambito: string; clase: string; version: string; antes?: string }[];
-/** Las materias con evaluación: con qué ámbito se guarda, su id y su versión (ver catalogoEvaluaciones en contenido.ts). */
+/**
+ * Las materias con evaluación o con desafíos escritos: con qué ámbito se guarda, su id y su versión (ver
+ * catalogoEvaluaciones en contenido.ts).
+ */
 export type CatalogoEvaluaciones = { ambito: string; materia: string; version: string }[];
 
-/** Lo de la evaluación de cada materia en este navegador: "<ámbito> <materia>" → verdadero o falso e intentos de la lista. */
+/** Lo de la evaluación de cada materia en este navegador: "<ámbito> <materia>" → verdadero o falso, intentos y desafíos. */
 export function evaluacionesLocales(catalogo: CatalogoEvaluaciones): Map<string, DatosEvaluacion> {
   return new Map(
     catalogo.map(({ ambito, materia }) => [
       `${ambito} ${materia}`,
-      { verdaderoFalso: intentosLocales(ambito, materia).some((i) => i.aprobado), intentos: intentosListaLocales(ambito, materia) },
+      { verdaderoFalso: intentosLocales(ambito, materia).some((i) => i.aprobado), intentos: intentosListaLocales(ambito, materia), desafios: pruebasLocales(ambito, materia) },
     ]),
   );
 }
 
-/** El cuerpo de la fusión para la evaluación: el último verdadero o falso aprobado de cada materia y sus intentos de la lista. */
+/**
+ * El cuerpo de la fusión para la evaluación: el último verdadero o falso aprobado de cada materia, sus intentos de la lista
+ * y las pruebas de sus desafíos.
+ */
 function fusionEvaluaciones(catalogo: CatalogoEvaluaciones) {
   const clases = [];
   const intentos = [];
+  const desafios = [];
   for (const { ambito, materia, version } of catalogo) {
     const aprobado = intentosLocales(ambito, materia).filter((i) => i.aprobado).at(-1);
     if (aprobado) clases.push({ carrera: ambito, clase: `${materia}/evaluacion`, version, autoev: { "verdadero-falso-aprobado": { respuesta: JSON.stringify(aprobado), correcta: true } } });
     for (const i of intentosListaLocales(ambito, materia)) intentos.push({ carrera: ambito, materia, version, ...i });
+    for (const p of pruebasLocales(ambito, materia)) desafios.push({ carrera: ambito, materia, version, ...p });
   }
-  return { clases, intentos };
+  return { clases, intentos, desafios };
 }
 
 /** Lo guardado en este navegador de una clase. Pasa antes las claves viejas a la nueva (claveLocal). */
@@ -77,19 +87,26 @@ export async function fusionarConCuenta(catalogo: Catalogo, email: string, evalu
     return estadoLocal(ambito, clase, antes);
   });
   const ev = fusionEvaluaciones(evaluaciones);
-  const cuerpo = { clases: [...deClases.clases, ...ev.clases], ...(ev.intentos.length ? { intentos: ev.intentos } : {}) };
-  if (!cuerpo.clases.length && !ev.intentos.length) return 0;
+  const cuerpo = {
+    clases: [...deClases.clases, ...ev.clases],
+    ...(ev.intentos.length ? { intentos: ev.intentos } : {}),
+    ...(ev.desafios.length ? { desafios: ev.desafios } : {}),
+  };
+  if (!cuerpo.clases.length && !ev.intentos.length && !ev.desafios.length) return 0;
   const firma = `${email} ${JSON.stringify(cuerpo)}`;
   try {
     if (sessionStorage.getItem(ULTIMA) === firma) return 0;
   } catch {
     // Sin sessionStorage se manda igual.
   }
-  const r = await api<{ agregados: { pasos: number; fechas?: number; entregas: number; autoevaluaciones: number; intentos?: number } }>("/progreso/fusionar", { body: cuerpo });
+  const r = await api<{ agregados: { pasos: number; fechas?: number; entregas: number; autoevaluaciones: number; intentos?: number; desafios?: number } }>(
+    "/progreso/fusionar",
+    { body: cuerpo },
+  );
   try {
     sessionStorage.setItem(ULTIMA, firma);
   } catch {
     // Nada que hacer.
   }
-  return r.agregados.pasos + (r.agregados.fechas ?? 0) + r.agregados.entregas + r.agregados.autoevaluaciones + (r.agregados.intentos ?? 0);
+  return r.agregados.pasos + (r.agregados.fechas ?? 0) + r.agregados.entregas + r.agregados.autoevaluaciones + (r.agregados.intentos ?? 0) + (r.agregados.desafios ?? 0);
 }

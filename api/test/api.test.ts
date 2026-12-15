@@ -434,7 +434,7 @@ test("fusionar: el avance del navegador se suma a la cuenta sin pisar nada, y re
     ],
   };
   const r = await leer(pedir("/progreso/fusionar", { body: local, cookie }));
-  assert.deepEqual(r.agregados, { pasos: 3, fechas: 0, entregas: 1, autoevaluaciones: 1, intentos: 0 });
+  assert.deepEqual(r.agregados, { pasos: 3, fechas: 0, entregas: 1, autoevaluaciones: 1, intentos: 0, desafios: 0 });
   assert.equal(r.ignorados, 3);
 
   const p = await leer(pedir("/progreso?carrera=ciberseguridad&clase=intro-seguridad/02", { cookie }));
@@ -451,13 +451,13 @@ test("fusionar: el avance del navegador se suma a la cuenta sin pisar nada, y re
 
   // Otra vez lo mismo: no agrega nada ni duplica entregas.
   const r2 = await leer(pedir("/progreso/fusionar", { body: local, cookie }));
-  assert.deepEqual(r2.agregados, { pasos: 0, fechas: 0, entregas: 0, autoevaluaciones: 0, intentos: 0 });
+  assert.deepEqual(r2.agregados, { pasos: 0, fechas: 0, entregas: 0, autoevaluaciones: 0, intentos: 0, desafios: 0 });
   const { rows } = await pool.query(
     "select count(*)::int as n from entregas e join alumnos a on a.id = e.alumno_id where a.email = 'otra@ejemplo.com' and e.clase = 'intro-seguridad/02'",
   );
   assert.equal(rows[0].n, 2);
 
-  assert.deepEqual((await leer(pedir("/progreso/fusionar", { body: { clases: [] }, cookie }))).agregados, { pasos: 0, fechas: 0, entregas: 0, autoevaluaciones: 0, intentos: 0 });
+  assert.deepEqual((await leer(pedir("/progreso/fusionar", { body: { clases: [] }, cookie }))).agregados, { pasos: 0, fechas: 0, entregas: 0, autoevaluaciones: 0, intentos: 0, desafios: 0 });
   assert.equal((await pedir("/progreso/fusionar", { body: { clases: "no" }, cookie })).status, 400);
   assert.equal((await pedir("/progreso/fusionar", { body: local })).status, 401);
   assert.equal((await pedir("/progreso/fusionar", { body: local, cookie, origen: "https://malo.example" })).status, 403);
@@ -510,7 +510,7 @@ test("fechas de los pasos: la fusión conserva las del navegador, no inventa las
       cookie,
     }),
   );
-  assert.deepEqual(r.agregados, { pasos: 3, fechas: 1, entregas: 0, autoevaluaciones: 0, intentos: 0 });
+  assert.deepEqual(r.agregados, { pasos: 3, fechas: 1, entregas: 0, autoevaluaciones: 0, intentos: 0, desafios: 0 });
   assert.equal(r.ignorados, 1, "la fecha que no sirve se cuenta, pero el paso entra");
   assert.equal(Date.parse(await fechaDe("previa")), ahora, "la fusión no pisa una fecha que la cuenta ya tenía");
   cerca(await fechaDe("practica"), hace(5));
@@ -519,7 +519,7 @@ test("fechas de los pasos: la fusión conserva las del navegador, no inventa las
   assert.equal(await fechaDe("cierre"), null);
   // Repetirla no cambia nada.
   const r2 = await leer(pedir("/progreso/fusionar", { body: { clases: [{ carrera, clase, version: v, completos: ["practica"], fechas: { practica: hace(1) } }] }, cookie }));
-  assert.deepEqual(r2.agregados, { pasos: 0, fechas: 0, entregas: 0, autoevaluaciones: 0, intentos: 0 });
+  assert.deepEqual(r2.agregados, { pasos: 0, fechas: 0, entregas: 0, autoevaluaciones: 0, intentos: 0, desafios: 0 });
 
   // La tira de actividad: las fechas conocidas, y cuántos pasos no tienen.
   const act = await leer(pedir("/progreso/actividad", { cookie }));
@@ -592,7 +592,7 @@ test("intentos de la lista: se guardan por intento, no se duplican, y Mi avance 
     intentos: [intento, { ...intento, id: "b1b2c3d4-0003", caso: "B" }, { ...intento, id: "x" }],
   };
   const r = await leer(pedir("/progreso/fusionar", { body: local, cookie }));
-  assert.deepEqual(r.agregados, { pasos: 0, fechas: 0, entregas: 0, autoevaluaciones: 1, intentos: 1 });
+  assert.deepEqual(r.agregados, { pasos: 0, fechas: 0, entregas: 0, autoevaluaciones: 1, intentos: 1, desafios: 0 });
   assert.equal(r.ignorados, 3, "el paso de la evaluación, la pregunta que no es del verdadero o falso y el intento sin forma");
   const ev2 = await leer(pedir("/evaluaciones", { cookie }));
   assert.deepEqual(ev2.verdaderoFalso.map((x: { materia: string }) => x.materia), ["logica", "pensamiento-critico"]);
@@ -605,6 +605,69 @@ test("intentos de la lista: se guardan por intento, no se duplican, y Mi avance 
   assert.equal(datos.intentos.length, 3);
   assert.equal((await pedir("/cuenta", { metodo: "DELETE", cookie })).status, 200);
   const { rows } = await pool.query("select count(*)::int as n from intentos_lista where materia = 'pensamiento-critico' and id like 'a1b2c3d4-%'");
+  assert.equal(rows[0].n, 0);
+});
+
+test("pruebas de los desafíos: marcar, volver a marcar, desmarcar, fusionar sin pisar, y Mi avance las lee", { skip }, async () => {
+  const email = "desafios@ejemplo.com";
+  const cookie = await entrar(email, armarApp({ ...ENV, ALLOWED_EMAILS: email }));
+  const ayer = new Date(Date.now() - 86_400_000).toISOString();
+  const hoy = new Date().toISOString();
+  const prueba = { carrera: "ciberseguridad", materia: "intro-seguridad", version: "0.1.0", desafio: 1, fecha: ayer, salida: "ok 1 - cuenta\nok 2 - mayor" };
+  assert.deepEqual(await leer(pedir("/desafios", { body: prueba, cookie })), { ok: true });
+  // Marcarlo de nuevo cambia la fecha y la salida; la salida es opcional.
+  assert.equal((await pedir("/desafios", { body: { ...prueba, fecha: hoy, salida: "otra salida" }, cookie })).status, 200);
+  const { salida: _, ...sinSalida } = prueba;
+  assert.equal((await pedir("/desafios", { body: { ...sinSalida, desafio: 2 }, cookie })).status, 200);
+
+  const malos = [
+    { ...prueba, desafio: 0 },
+    { ...prueba, desafio: 100 },
+    { ...prueba, desafio: "1" },
+    { ...prueba, desafio: 1.5 },
+    { ...prueba, fecha: "ayer" },
+    { ...prueba, salida: 3 },
+    { ...prueba, salida: "x".repeat(20_001) },
+    { ...prueba, materia: "../x" },
+    { ...prueba, carrera: "Otra Carrera" },
+    { ...prueba, version: "uno" },
+  ];
+  for (const b of malos) assert.equal((await pedir("/desafios", { body: b, cookie })).status, 400, JSON.stringify(b));
+  assert.equal((await pedir("/desafios", { body: prueba })).status, 401);
+
+  let ev = await leer(pedir("/evaluaciones", { cookie }));
+  assert.deepEqual(
+    ev.desafios.map((d: { materia: string; desafio: number; fecha: string; salida: string }) => [d.materia, d.desafio, d.fecha, d.salida]),
+    [
+      ["intro-seguridad", 1, hoy, "otra salida"],
+      ["intro-seguridad", 2, ev.desafios[1].fecha, ""],
+    ],
+  );
+
+  // Desmarcar.
+  assert.equal((await pedir("/desafios?carrera=ciberseguridad&materia=intro-seguridad&desafio=2", { metodo: "DELETE", cookie })).status, 200);
+  assert.equal((await pedir("/desafios?carrera=ciberseguridad&materia=intro-seguridad&desafio=x", { metodo: "DELETE", cookie })).status, 400);
+  assert.equal((await pedir("/desafios?carrera=ciberseguridad&materia=intro-seguridad&desafio=1", { metodo: "DELETE", origen: "http://otro.test", cookie })).status, 403);
+  ev = await leer(pedir("/evaluaciones", { cookie }));
+  assert.deepEqual(ev.desafios.map((d: { desafio: number }) => d.desafio), [1]);
+
+  // Al entrar, lo del navegador se suma sin pisar lo que la cuenta ya tiene.
+  const local = { clases: [], desafios: [{ ...prueba, salida: "del navegador" }, { ...prueba, desafio: 3 }, { ...prueba, desafio: 3 }, { ...prueba, desafio: -1 }] };
+  const r = await leer(pedir("/progreso/fusionar", { body: local, cookie }));
+  assert.equal(r.agregados.desafios, 1);
+  assert.equal(r.ignorados, 1, "el desafío sin forma");
+  ev = await leer(pedir("/evaluaciones", { cookie }));
+  assert.deepEqual(ev.desafios.map((d: { desafio: number; salida: string }) => [d.desafio, d.salida]), [
+    [1, "otra salida"],
+    [3, prueba.salida],
+  ]);
+  assert.equal((await leer(pedir("/progreso/fusionar", { body: local, cookie }))).agregados.desafios, 0, "repetirlo no agrega nada");
+  assert.equal((await pedir("/progreso/fusionar", { body: { clases: [], desafios: "no" }, cookie })).status, 400);
+
+  // Se exportan, y al borrar la cuenta se borran.
+  assert.equal((await leer(pedir("/exportar", { cookie }))).desafios.length, 2);
+  assert.equal((await pedir("/cuenta", { metodo: "DELETE", cookie })).status, 200);
+  const { rows } = await pool.query("select count(*)::int as n from pruebas_desafios where materia = 'intro-seguridad'");
   assert.equal(rows[0].n, 0);
 });
 

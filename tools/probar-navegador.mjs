@@ -10,7 +10,10 @@
 // guardadas en el navegador y, con sesión, en la API), y que con el verdadero o falso aprobado y un caso y su variante en
 // días distintos la materia cuente como aprobada para vos en la página y en Mi avance; y el verdadero o falso: que cada intento sortee la misma cantidad
 // de cada criterio, que no corrija sin responder todo, el puntaje (+1, −1 y 0), las explicaciones, «Otro intento» y que
-// con sesión mande el resultado a la API como una autoevaluación de <materia>/evaluacion.
+// con sesión mande el resultado a la API como una autoevaluación de <materia>/evaluacion. En una materia que además tiene
+// desafíos, que no cuente como aprobada para vos hasta marcar las pruebas de cada uno.
+// En cada página de desafío prueba «Pasé las pruebas»: marcar con la salida pegada, que quede en el navegador y, con
+// sesión, en la API; desmarcar; y que Mi avance muestre la materia empezada con el desafío contado.
 // En la portada y en una clase, en cada idioma, mira el pie: que sea el contentinfo de la página, que enlace el repo de la
 // app y el de cada carrera y cada base que usa el build (carreras.json), y que el tema elegido ahí quede guardado.
 // Uso: npm run build && npm run probar:navegador  (o node tools/probar-navegador.mjs [carpeta del sitio])
@@ -20,10 +23,11 @@ import { createReadStream, existsSync, readdirSync, readFileSync, statSync } fro
 import { createServer } from "node:http";
 import { extname, join, relative, resolve, sep } from "node:path";
 import { chromium } from "playwright";
-import { raiz } from "./carrera.mjs";
+import { raiz as raizRepo } from "./carrera.mjs";
 import { reposDelBuild } from "./pie.mjs";
+import { crearTraductor } from "../site/src/lib/traductor.ts";
 
-const DIST = resolve(process.argv[2] ?? join(raiz, "site/dist"));
+const DIST = resolve(process.argv[2] ?? join(raizRepo, "site/dist"));
 const PASOS = 3; // la pregunta previa y dos más
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".xml": "application/xml", ".txt": "text/plain" };
 
@@ -94,6 +98,7 @@ assert.ok(castellano.length > 0 && lista.length > castellano.length, "faltan cla
 
 const conEvaluarte = paginas(DIST, /id="evaluarte"/);
 const conVerdaderoFalso = paginas(DIST, /id="vf"/);
+const conDesafio = paginas(DIST, /id="pruebas-desafio"/);
 
 const srv = await servidor();
 const base = `http://127.0.0.1:${srv.address().port}`;
@@ -181,6 +186,7 @@ try {
 
   for (const ruta of conEvaluarte) await probarPagina(ruta, probarEvaluarte);
   for (const ruta of conVerdaderoFalso) await probarPagina(ruta, probarVerdaderoFalso);
+  for (const ruta of conDesafio) await probarPagina(ruta, probarPruebasDesafio);
   for (const ruta of ["/", "/en/", castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarPie);
 } finally {
   await navegador.close();
@@ -197,7 +203,7 @@ async function probarPagina(ruta, probar) {
   const errores = [];
   page.on("pageerror", (e) => errores.push(`pageerror: ${e.message}`));
   page.on("console", (m) => m.type() === "error" && errores.push(`console: ${m.text()}`));
-  const api = { sesion: false, guardadas: [], intentos: [] };
+  const api = { sesion: false, guardadas: [], intentos: [], desafios: [], desmarcados: [] };
   await contexto.route("**/*", async (r) => {
     const url = new URL(r.request().url());
     if (url.origin !== base) return r.fulfill({ status: 204, body: "" });
@@ -210,7 +216,12 @@ async function probarPagina(ruta, probar) {
       api.intentos.push(JSON.parse(r.request().postData() ?? "{}"));
       return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true,"nuevo":true}' });
     }
-    if (url.pathname === "/api/evaluaciones" && api.sesion) return r.fulfill({ status: 200, contentType: "application/json", body: '{"verdaderoFalso":[],"intentos":[]}' });
+    if (url.pathname === "/api/desafios" && api.sesion) {
+      if (r.request().method() === "DELETE") api.desmarcados.push(Object.fromEntries(url.searchParams));
+      else api.desafios.push(JSON.parse(r.request().postData() ?? "{}"));
+      return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
+    }
+    if (url.pathname === "/api/evaluaciones" && api.sesion) return r.fulfill({ status: 200, contentType: "application/json", body: '{"verdaderoFalso":[],"intentos":[],"desafios":[]}' });
     if (url.pathname.startsWith("/api/")) return r.fulfill({ status: 401, contentType: "application/json", body: '{"error":"sin sesión"}' });
     return r.continue();
   });
@@ -368,7 +379,15 @@ async function probarEvaluarte(page, api) {
       }
       api.sesion = false;
       await page.reload({ waitUntil: "load" });
-      if (regla.desafios === 0) {
+      // Con desafíos, falta marcar sus pruebas; marcadas (como lo deja la página de cada desafío), ya cuenta.
+      if (regla.desafios.length) {
+        await assertTexto(page.locator("#evaluarte-estado"), /./);
+        assert.equal(await page.locator("#evaluarte-estado").evaluate((el) => el.classList.contains("ok")), false, "cuenta como aprobada sin las pruebas de los desafíos");
+        const pasadas = regla.desafios.map((desafio) => ({ desafio, fecha: new Date().toISOString(), salida: "" }));
+        await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify({ pasadas: v })), [`gufa:${ambito}:${materia}/desafios`, pasadas]);
+        await page.reload({ waitUntil: "load" });
+      }
+      {
         await page.waitForFunction(() => document.querySelector("#evaluarte-estado.ok"));
         const prefijo = new URL(page.url()).pathname.startsWith("/en/") ? "/en" : "";
         await page.goto(`${base}${prefijo}/mi-avance/`, { waitUntil: "load" });
@@ -383,8 +402,8 @@ async function probarEvaluarte(page, api) {
         assert.ok(enMapa.length > 0, `Mi avance no muestra ${materia}`);
         for (const clases of enMapa) assert.match(clases, /\baprobada\b/, `Mi avance no muestra ${materia} aprobada para vos: «${clases}»`);
         assert.ok((await page.locator(".gufa-avance-para-vos").textContent()).trim().length > 20, "falta la línea que explica «aprobada para vos»");
-        hecho.push(`casos ${primero.id} y ${variante.id} en días distintos, aprobada para vos en Mi avance`);
-      } else hecho.push(`casos ${primero.id} y ${variante.id} guardados`);
+        hecho.push(`casos ${primero.id} y ${variante.id} en días distintos${regla.desafios.length ? ` y ${regla.desafios.length} desafío(s)` : ""}, aprobada para vos en Mi avance`);
+      }
       await page.goBack({ waitUntil: "load" });
     }
   }
@@ -459,6 +478,81 @@ async function probarVerdaderoFalso(page, api) {
   return `${total} afirmaciones, ${porCriterio} por criterio; ${puntaje} de ${total} y otro intento guardado en la API`;
 }
 
+/** «Pasé las pruebas» en la página de un desafío: marcar, desmarcar, con y sin sesión, y lo que muestra Mi avance. */
+async function probarPruebasDesafio(page, api) {
+  const raiz = page.locator("#pruebas-desafio");
+  const { ambito, materia, version, desafio } = await raiz.evaluate((el) => ({ ...el.dataset }));
+  const numero = Number(desafio);
+  const clave = `gufa:${ambito}:${materia}/desafios`;
+  const leer = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null"), clave);
+  const formulario = raiz.locator("[data-marcar]");
+  const hecho = raiz.locator("[data-hecho]");
+  const salida = "ok 1 - cuenta\nok 2 - intactos";
+  assert.ok(await formulario.isVisible() && (await hecho.isHidden()), "arranca sin marcar");
+  assert.ok(((await raiz.locator("label[for=prueba-salida]").textContent()) ?? "").trim().length > 5, "el campo de la salida no tiene label");
+
+  // Sin sesión: queda en el navegador, con la salida, y ofrece entrar.
+  await raiz.locator("#prueba-salida").fill(salida);
+  await formulario.locator("button[type=submit]").click();
+  await hecho.waitFor({ state: "visible" });
+  assert.ok(await formulario.isHidden());
+  await assertTexto(raiz.locator("[data-aviso]"), /\/entrar\//, "html");
+  let guardado = await leer();
+  assert.deepEqual(guardado.pasadas.map((p) => [p.desafio, p.salida]), [[numero, salida]]);
+  await page.reload({ waitUntil: "load" });
+  await hecho.waitFor({ state: "visible" });
+  assert.equal(await raiz.locator("[data-evidencia] pre").textContent(), salida, "no muestra la salida pegada");
+
+  // Desmarcar.
+  await raiz.locator("[data-desmarcar]").click();
+  await formulario.waitFor({ state: "visible" });
+  assert.equal(await leer(), null, "desmarcar no lo borró del navegador");
+
+  // Con sesión: va también a la API, y desmarcar también.
+  api.sesion = true;
+  await page.reload({ waitUntil: "load" });
+  await formulario.locator("button[type=submit]").click();
+  await hecho.waitFor({ state: "visible" });
+  await page.waitForFunction(() => document.querySelector("#pruebas-desafio [data-aviso]")?.textContent?.trim());
+  assert.equal(api.desafios.length, 1, "con sesión, no llegó a la API");
+  const enviado = api.desafios[0];
+  assert.deepEqual([enviado.carrera, enviado.materia, enviado.version, enviado.desafio, enviado.salida], [ambito, materia, version, numero, ""]);
+  assert.ok(enviado.fecha);
+  assert.ok(await raiz.locator("[data-evidencia]").isHidden(), "sin salida pegada no hay nada que mostrar");
+  await raiz.locator("[data-desmarcar]").click();
+  await formulario.waitFor({ state: "visible" });
+  for (let i = 0; i < 50 && !api.desmarcados.length; i++) await new Promise((ok) => setTimeout(ok, 100));
+  assert.deepEqual(api.desmarcados, [{ carrera: ambito, materia, desafio }]);
+
+  // Sin sesión otra vez, marcado: Mi avance muestra la materia empezada y el desafío contado.
+  api.sesion = false;
+  await page.reload({ waitUntil: "load" });
+  await formulario.locator("button[type=submit]").click();
+  await hecho.waitFor({ state: "visible" });
+  const prefijo = new URL(page.url()).pathname.startsWith("/en/") ? "/en" : "";
+  await page.goto(`${base}${prefijo}/mi-avance/`, { waitUntil: "load" });
+  await page.locator(".gufa-avance-carrera a.gufa-cuadro:not(.cargando)").first().waitFor({ timeout: 5000 });
+  const idioma = await page.evaluate(() => document.documentElement.lang);
+  const textos = (i) => JSON.parse(readFileSync(join(raizRepo, "site/src/textos", `${i}.json`), "utf8"));
+  const t = crearTraductor(idioma, textos(idioma), textos("es"));
+  const enMapa = await page.evaluate(
+    ([materia, ambito]) =>
+      [...document.querySelectorAll(".gufa-avance-carrera")]
+        .filter((s) => JSON.parse(s.dataset.plan).some((m) => m.id === materia && m.ambito === ambito))
+        .map((s) => {
+          const m = JSON.parse(s.dataset.plan).find((m) => m.id === materia);
+          return { total: m.desafios?.length ?? 0, clases: s.querySelector(`.gufa-cuadro[data-id="${materia}"]`)?.className ?? "", estado: s.querySelector(`li[data-id="${materia}"] [data-estado]`)?.textContent ?? "" };
+        }),
+    [materia, ambito],
+  );
+  assert.ok(enMapa.length > 0, `Mi avance no muestra ${materia}`);
+  for (const { total, clases, estado } of enMapa) {
+    assert.match(clases, /\ben-curso\b/, `marcar el desafío no empieza ${materia}: «${clases}»`);
+    assert.ok(estado.includes(t("avance.largo.desafios", { n: total, pasados: 1 })), `Mi avance no cuenta el desafío: «${estado}»`);
+  }
+  return `desafío ${numero} marcado y desmarcado, con y sin sesión, contado en Mi avance`;
+}
+
 async function assertTexto(locator, re, como = "texto") {
   await locator.waitFor({ state: "attached" });
   const leer = () => (como === "html" ? locator.innerHTML() : locator.textContent());
@@ -466,10 +560,11 @@ async function assertTexto(locator, re, como = "texto") {
   assert.match((await leer()) ?? "", re);
 }
 
-const todas = lista.length + conEvaluarte.length + conVerdaderoFalso.length;
+const todas = lista.length + conEvaluarte.length + conVerdaderoFalso.length + conDesafio.length;
 if (fallas.length) {
   console.error(`\n${fallas.length} de ${todas} páginas fallaron.`);
   process.exit(1);
 }
 console.log(`\n${lista.length} clases recorridas sin errores${comunes ? `, ${comunes} de materias comunes` : ""}.`);
 if (conEvaluarte.length) console.log(`${conEvaluarte.length} páginas de materia con «Evaluarte» y ${conVerdaderoFalso.length} de verdadero o falso, sin errores.`);
+if (conDesafio.length) console.log(`${conDesafio.length} páginas de desafío con «Pasé las pruebas», sin errores.`);

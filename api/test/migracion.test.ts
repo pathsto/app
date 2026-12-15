@@ -38,7 +38,7 @@ test("002: el progreso de antes queda en ciberseguridad, sin perder filas, y rep
       (await c.query(`select (select count(*) from pasos)::int as pasos, (select count(*) from entregas)::int as entregas, (select count(*) from autoevaluaciones)::int as autoev`)).rows[0];
     const antes = await contar();
 
-    assert.deepEqual(await migrar(url, () => {}), ["002_carrera.sql", "003_materias_comunes.sql", "004_limites_login.sql", "005_fecha_de_paso.sql", "006_intentos_lista.sql"]);
+    assert.deepEqual(await migrar(url, () => {}), ["002_carrera.sql", "003_materias_comunes.sql", "004_limites_login.sql", "005_fecha_de_paso.sql", "006_intentos_lista.sql", "007_pruebas_desafios.sql"]);
     assert.deepEqual(await contar(), antes, "no se pierde ninguna fila");
     for (const tabla of ["pasos", "entregas", "autoevaluaciones"]) {
       const { rows } = await c.query(`select distinct carrera from ${tabla}`);
@@ -86,7 +86,7 @@ test("003: el avance en las materias que pasaron a ser comunes queda en base, si
       (await c.query(`select carrera, clase, count(*)::int as n from ${tabla} group by carrera, clase order by carrera, clase`)).rows;
     const antes = await contar();
 
-    assert.deepEqual(await migrar(url, () => {}), ["003_materias_comunes.sql", "004_limites_login.sql", "005_fecha_de_paso.sql", "006_intentos_lista.sql"]);
+    assert.deepEqual(await migrar(url, () => {}), ["003_materias_comunes.sql", "004_limites_login.sql", "005_fecha_de_paso.sql", "006_intentos_lista.sql", "007_pruebas_desafios.sql"]);
     assert.deepEqual(await contar(), antes, "no se pierde ninguna fila");
     assert.deepEqual(await porCarrera("pasos"), [
       { carrera: "base", clase: "logica/01", n: 2 },
@@ -132,7 +132,7 @@ test("006: agrega la tabla de intentos de la lista sin tocar lo guardado, y repe
     const contar = async () => (await c.query(`select (select count(*) from pasos)::int as pasos, (select count(*) from autoevaluaciones)::int as autoev`)).rows[0];
     const antes = await contar();
 
-    assert.deepEqual(await migrar(url, () => {}), ["006_intentos_lista.sql"]);
+    assert.deepEqual(await migrar(url, () => {}), ["006_intentos_lista.sql", "007_pruebas_desafios.sql"]);
     assert.deepEqual(await contar(), antes, "no se pierde ninguna fila");
     await c.query(
       "insert into intentos_lista (alumno_id, carrera, materia, id, caso, version, fecha, casillas, confianza) values ($1, 'base', 'pensamiento-critico', 'abcdefgh', 'A', '0.1.0', now(), '{\"0\": \"frase\"}', '[3]')",
@@ -145,6 +145,41 @@ test("006: agrega la tabla de intentos de la lista sin tocar lo guardado, y repe
     assert.equal((await c.query("select count(*)::int as n from intentos_lista")).rows[0].n, 0, "se borran con la cuenta");
   } finally {
     await c.query("drop schema if exists migracion_006 cascade").catch(() => {});
+    await c.end();
+  }
+});
+
+test("007: agrega la tabla de las pruebas de los desafíos sin tocar lo guardado, y repetirla no cambia nada", { skip }, async () => {
+  const url = conEsquema(base!, "migracion_007");
+  const c = new pg.Client({ connectionString: url });
+  await c.connect();
+  try {
+    await c.query("drop schema if exists migracion_007 cascade; create schema migracion_007;");
+    await c.query("create table migraciones (nombre text primary key, aplicada timestamptz not null default now())");
+    for (const m of ["001_inicial.sql", "002_carrera.sql", "003_materias_comunes.sql", "004_limites_login.sql", "005_fecha_de_paso.sql", "006_intentos_lista.sql"]) {
+      await c.query(sql(m));
+      await c.query("insert into migraciones (nombre) values ($1)", [m]);
+    }
+    const [{ id }] = (await c.query("insert into alumnos (email) values ('yo@ejemplo.com') returning id")).rows;
+    await c.query("insert into pasos (alumno_id, carrera, clase, paso, version) values ($1, 'ciberseguridad', 'intro-seguridad/01', 'previa', '0.1.0')", [id]);
+    await c.query(
+      "insert into intentos_lista (alumno_id, carrera, materia, id, caso, version, fecha) values ($1, 'base', 'pensamiento-critico', 'abcdefgh', 'A', '0.1.0', now())",
+      [id],
+    );
+    const contar = async () => (await c.query(`select (select count(*) from pasos)::int as pasos, (select count(*) from intentos_lista)::int as intentos`)).rows[0];
+    const antes = await contar();
+
+    assert.deepEqual(await migrar(url, () => {}), ["007_pruebas_desafios.sql"]);
+    assert.deepEqual(await contar(), antes, "no se pierde ninguna fila");
+    await c.query("insert into pruebas_desafios (alumno_id, carrera, materia, desafio, version, fecha, salida) values ($1, 'ciberseguridad', 'intro-seguridad', 1, '0.1.0', now(), 'ok')", [id]);
+    await c.query(sql("007_pruebas_desafios.sql"));
+    assert.equal((await c.query("select count(*)::int as n from pruebas_desafios")).rows[0].n, 1, "repetirla no borra las pruebas");
+    await assert.rejects(c.query("insert into pruebas_desafios (alumno_id, carrera, materia, desafio, version, fecha) values ($1, 'ciberseguridad', 'intro-seguridad', 1, '0.1.0', now())", [id]));
+    await assert.rejects(c.query("insert into pruebas_desafios (alumno_id, carrera, materia, desafio, version, fecha) values ($1, 'ciberseguridad', 'intro-seguridad', 100, '0.1.0', now())", [id]));
+    await c.query("delete from alumnos where id = $1", [id]);
+    assert.equal((await c.query("select count(*)::int as n from pruebas_desafios")).rows[0].n, 0, "se borran con la cuenta");
+  } finally {
+    await c.query("drop schema if exists migracion_007 cascade").catch(() => {});
     await c.end();
   }
 });

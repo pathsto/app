@@ -502,7 +502,8 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   import { api, yo } from "../../lib/api";
   import { actividad, avanceDeCarrera, contar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
   import { evaluacionesLocales, fechasLocales, fusionarConCuenta, pasosLocales, type Catalogo, type CatalogoEvaluaciones } from "../../lib/avance-cliente";
-  import { leerIntento, type DatosEvaluacion, type IntentoLista } from "../../lib/aprobacion";
+  import { leerIntento, leerPruebaDesafio, sinDatos, type DatosEvaluacion, type IntentoLista } from "../../lib/aprobacion";
+  import type { PruebaDeCuenta } from "../../lib/desafio-cliente";
   import { tPagina } from "../../lib/textos";
   import { enLista } from "../../lib/traductor";
 
@@ -540,12 +541,14 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         api<{ clases: { carrera: string; clase: string; pasos: number }[] }>("/progreso"),
         api<{ fechas: string[]; sinFecha: number }>("/progreso/actividad"),
         catalogoEv.length
-          ? api<{ verdaderoFalso: { carrera: string; materia: string }[]; intentos: (IntentoLista & { carrera: string; materia: string })[] }>("/evaluaciones")
-          : { verdaderoFalso: [], intentos: [] },
+          ? api<{ verdaderoFalso: { carrera: string; materia: string }[]; intentos: (IntentoLista & { carrera: string; materia: string })[]; desafios?: PruebaDeCuenta[] }>(
+              "/evaluaciones",
+            )
+          : { verdaderoFalso: [], intentos: [], desafios: [] },
       ]);
       hechos = new Map(clases.map((c) => [`${c.carrera} ${c.clase}`, c.pasos]));
       // Lo de la cuenta, que ya tiene lo que este navegador acaba de sumarle.
-      const deCuenta = new Map<string, DatosEvaluacion>(catalogoEv.map(({ ambito, materia }) => [`${ambito} ${materia}`, { verdaderoFalso: false, intentos: [] }]));
+      const deCuenta = new Map<string, DatosEvaluacion>(catalogoEv.map(({ ambito, materia }) => [`${ambito} ${materia}`, sinDatos()]));
       for (const v of ev.verdaderoFalso) {
         const d = deCuenta.get(`${v.carrera} ${v.materia}`);
         if (d) d.verdaderoFalso = true;
@@ -553,6 +556,10 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       for (const i of ev.intentos) {
         const leido = leerIntento(i);
         if (leido) deCuenta.get(`${i.carrera} ${i.materia}`)?.intentos.push(leido);
+      }
+      for (const p of ev.desafios ?? []) {
+        const leida = leerPruebaDesafio(p);
+        if (leida) deCuenta.get(`${p.carrera} ${p.materia}`)?.desafios.push(leida);
       }
       evaluaciones = deCuenta;
       fechas = Promise.resolve(act);
@@ -672,9 +679,11 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     const publicadas =
       a.clasesPublicadas === 0 ? ` ${t("avance.sinClases")}` : a.clasesPublicadas < a.clasesTotal ? ` ${t("avance.publicadas", { n: a.clasesPublicadas, total: a.clasesTotal })}` : "";
     const mayuscula = (s: string) => `${s[0].toLocaleUpperCase(t.idioma)}${s.slice(1)}`;
+    // Las pruebas de los desafíos: cuántos marcó como pasados.
+    const desafios = a.desafios ? ` ${t("avance.largo.desafios", { n: a.desafios.total, pasados: a.desafios.pasados })}` : "";
     switch (a.estado) {
       case "aprobada":
-        return a.faltaEvaluacion ? t("avance.largo.aprobadaEvaluacion") : t("avance.largo.aprobada", { n: a.clasesTotal });
+        return (a.faltaEvaluacion ? t("avance.largo.aprobadaEvaluacion") : t("avance.largo.aprobada", { n: a.clasesTotal })) + desafios;
       case "en-curso":
         return (
           t("avance.largo.enCurso", {
@@ -682,6 +691,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
             pasos: t("avance.largo.pasos", { n: a.pasosPublicados, hechas: a.pasosHechos }),
           }) +
           publicadas +
+          desafios +
           (a.faltaEvaluacion?.length ? ` ${t("avance.largo.faltaEvaluacion", { lista: enLista(t.idioma, a.faltaEvaluacion.map((f) => FALTA[f])) })}` : "") +
           (a.faltan.length ? ` ${mayuscula(faltan)}` : "")
         );

@@ -7,10 +7,15 @@
 // contar como aprobada para vos (ver aprobacion.ts).
 // Las respuestas viajan en la página: alcanza para validarse uno mismo. Si algún día cuenta para aprobar, la corrección
 // tiene que ir al servidor.
+// Cada intento guarda también cómo le fue en cada afirmación (repaso-cliente.ts), para la cola de repaso de Mi avance.
+// Con ?repaso=<criterio> la página es un repaso: unas pocas afirmaciones de ese criterio, primero las que no respondió
+// nunca. Un repaso no es un intento: no cuenta para aprobar el verdadero o falso.
 import { api, ErrorApi, yo } from "./api";
 import { tPagina, prefijoPagina } from "./textos";
 import { claveEvaluacion, intentosLocales, textoIntento, type Intento } from "./evaluarte-cliente";
 import { NO_SE, criterioDe, puntuar, sortear } from "../../../tools/verdadero-falso.mjs";
+import { AFIRMACIONES_POR_REPASO, colaDeRepaso, dia, diasEntre, juntarRespuestas, proponer, resultadosVf, type RespuestaVf, type RespuestasVf } from "./repaso";
+import { deLaMateria, guardarRespuestasVf, nuevoId, respuestasVfLocales, type RespuestasDeCuenta } from "./repaso-cliente";
 
 /** Cuántos intentos guarda este navegador. */
 const INTENTOS = 20;
@@ -19,6 +24,8 @@ const MINIMO_CRITERIO = 2;
 /** La «pregunta» con que se guarda el resultado en la API, y la del último aprobado. */
 const PREGUNTA = "verdadero-falso";
 const PREGUNTA_APROBADO = "verdadero-falso-aprobado";
+
+const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
   const t = tPagina();
@@ -43,6 +50,34 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
   const otroAbajo = $<HTMLButtonElement>("#vf-otro-abajo");
   let elegidas: string[] = [];
 
+  // Un repaso: el criterio de ?repaso=, si es de este banco. Para elegir afirmaciones distintas de las que ya respondió
+  // se juntan las respuestas de este navegador y, con sesión, las de la cuenta.
+  const repaso = criterios.find((c) => c.prefijo === new URLSearchParams(location.search).get("repaso"));
+  let deCuenta: RespuestasVf[] = [];
+  if (repaso && (await yo())) {
+    try {
+      deCuenta = deLaMateria((await api<{ respuestasVf?: RespuestasDeCuenta[] }>("/evaluaciones")).respuestasVf, ambito, materia);
+    } catch {
+      // Sin la cuenta, con lo de este navegador.
+    }
+  }
+  const todasLasRespuestas = () => juntarRespuestas(respuestasVfLocales(ambito, materia), deCuenta);
+  const enCola = () => colaDeRepaso(resultadosVf(todasLasRespuestas())).find((r) => r.tipo === "vf" && r.criterio === repaso?.prefijo);
+  const elegirRepaso = (prefijo: string) => {
+    const deEste = resultadosVf(todasLasRespuestas()).filter((r) => r.criterio === prefijo);
+    const ids = banco.filter((q) => criterioDe(q.id) === prefijo).map((q) => q.id);
+    return proponer(ids, { vistos: deEste.flatMap((r) => r.vistos), fallados: deEste.flatMap((r) => r.fallados) }, AFIRMACIONES_POR_REPASO);
+  };
+  if (repaso) {
+    $(".gufa-vf-reglas").hidden = true;
+    const aviso = $("#vf-repaso");
+    aviso.innerHTML = t("vf.repaso.intro", {
+      criterio: escapar(repaso.nombre),
+      avance: `${prefijoPagina()}/mi-avance/`,
+      completo: location.pathname,
+    });
+    aviso.hidden = false;
+  }
   const mostrarUltimo = (i: Intento | undefined) => {
     ultimo.hidden = !i;
     if (i) ultimo.textContent = textoIntento(i, idioma, t);
@@ -54,7 +89,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
   const elegida = (li: HTMLLIElement) => li.querySelector<HTMLInputElement>("input[type=radio]:checked");
 
   function nuevoIntento() {
-    elegidas = sortear(banco, porCriterio);
+    elegidas = repaso ? elegirRepaso(repaso.prefijo) : sortear(banco, porCriterio);
     for (const li of items) {
       li.hidden = true;
       li.classList.remove("corregida");
@@ -138,6 +173,47 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
       p.className = `gufa-resultado ${k === NO_SE ? "" : k === correcta ? "ok" : "mal"}`;
       li.querySelector<HTMLElement>(".gufa-devolucion")!.hidden = false;
     }
+
+    // Cómo le fue en cada afirmación, para la cola de repaso.
+    const registro: RespuestasVf = {
+      id: nuevoId(),
+      fecha: new Date().toISOString(),
+      repaso: !!repaso,
+      respuestas: Object.fromEntries(
+        elegidas.map((id): [string, RespuestaVf] => [id, respuestas[id] === NO_SE ? "no-se" : respuestas[id] === Number(porId.get(id)!.dataset.correcta) ? "bien" : "mal"]),
+      ),
+    };
+
+    if (repaso) {
+      // Un repaso: cuántas bien y cuándo vuelve el criterio. No se guarda como intento del verdadero o falso.
+      const antes = enCola();
+      corregir.hidden = true;
+      otroAbajo.hidden = false;
+      guardado.textContent = "";
+      $("#vf-puntaje").textContent = t("vf.repaso.resultado", { criterio: repaso.nombre, bien: r.aciertos, n: elegidas.length });
+      $("#vf-puntaje").className = `gufa-vf-puntaje ${r.errores || r.noSe ? "mal" : "ok"}`;
+      $(".gufa-vf-tabla").hidden = true;
+      $("#vf-repasar-nota").hidden = true;
+      $("#vf-detalle").textContent = "";
+      resultado.hidden = false;
+      resultado.focus();
+      resultado.scrollIntoView({ block: "start" });
+      const donde = await guardarRespuestasVf(ambito, materia, version, registro);
+      const despues = enCola();
+      const hoy = dia(new Date());
+      const cuando = (d: string) => new Intl.DateTimeFormat(idioma, { dateStyle: "long" }).format(new Date(`${d}T12:00:00`));
+      $("#vf-detalle").textContent = !despues
+        ? t(antes ? "vf.repaso.sale" : "vf.repaso.sinCola")
+        : r.errores || r.noSe
+          ? t("vf.repaso.vuelve", { n: diasEntre(hoy, despues.proxima), fecha: cuando(despues.proxima) })
+          : antes && antes.fase === despues.fase
+            ? t("vf.repaso.todaviaNo", { fecha: cuando(despues.proxima) })
+            : t("vf.repaso.espacia", { n: diasEntre(hoy, despues.proxima), fecha: cuando(despues.proxima) });
+      if (donde === "navegador") guardado.innerHTML = t("vf.guardadoLocal", { href: `${prefijoPagina()}/entrar/?volver=${encodeURIComponent(location.pathname + location.search)}` });
+      else guardado.textContent = t(donde === "cuenta" ? "vf.guardadoCuenta" : "vf.repaso.noGuardado");
+      return;
+    }
+    void guardarRespuestasVf(ambito, materia, version, registro);
 
     // El resumen, arriba: puntaje, si aprobó y el puntaje por criterio.
     const total = elegidas.length;

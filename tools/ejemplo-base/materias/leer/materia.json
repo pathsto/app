@@ -3,6 +3,26 @@
   "titulo": "Leer con atención (ficticia, común)",
   "version": "0.1.0",
   "objetivo": "Probar cómo se ve una materia común dentro de una carrera.",
+  "evaluacion": {
+    "carpeta": "evaluacion",
+    "examinador": "examinador.md",
+    "lista": "lista.md",
+    "verdadero_falso": {
+      "archivo": "verdadero-falso.json",
+      "por_criterio": 2,
+      "aprueba": 3,
+      "criterios": [
+        {
+          "prefijo": "vf-dice",
+          "nombre": "Separar lo que dice de lo que supone"
+        },
+        {
+          "prefijo": "vf-ver",
+          "nombre": "Verificar"
+        }
+      ]
+    }
+  },
   "clases": [
     {
       "numero": 1,

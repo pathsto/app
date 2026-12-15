@@ -1,0 +1,59 @@
+{
+  "original": "4a0bfa2e767f",
+  "preguntas": {
+    "vf-dice-01": {
+      "enunciado": "“Open 9 to 6.” The notice says it is open at 10.",
+      "opciones": [
+        "True",
+        "False",
+        "I don't know"
+      ],
+      "explicacion": "10 is between 9 and 6: the notice says so, without assuming anything."
+    },
+    "vf-dice-02": {
+      "enunciado": "“Open 9 to 6.” The notice says it opens on Saturdays.",
+      "opciones": [
+        "True",
+        "False",
+        "I don't know"
+      ],
+      "explicacion": "The notice does not name the days. That it opens on Saturdays would be an assumption."
+    },
+    "vf-dice-03": {
+      "enunciado": "“Last units.” The notice assumes the reader wants to buy.",
+      "opciones": [
+        "True",
+        "False",
+        "I don't know"
+      ],
+      "explicacion": "The urgency only makes sense if the reader is thinking of buying: it is an assumption of the notice."
+    },
+    "vf-ver-01": {
+      "enunciado": "“The best seller in the neighbourhood.” To check it, it is enough that the seller says so.",
+      "opciones": [
+        "True",
+        "False",
+        "I don't know"
+      ],
+      "explicacion": "The seller has an interest. You need outside evidence, such as the other shops' sales."
+    },
+    "vf-ver-02": {
+      "enunciado": "“Open 9 to 6.” Finding it closed at 11 on a working day rules out what the notice says.",
+      "opciones": [
+        "True",
+        "False",
+        "I don't know"
+      ],
+      "explicacion": "It is a case the notice covers and it does not hold: that is enough to rule it out, unless there is a notice of an exception."
+    },
+    "vf-ver-03": {
+      "enunciado": "“Free delivery.” Delivery not appearing on the invoice shows it was free.",
+      "opciones": [
+        "True",
+        "False",
+        "I don't know"
+      ],
+      "explicacion": "The invoice records what was charged: if delivery is not there, it was not charged."
+    }
+  }
+}

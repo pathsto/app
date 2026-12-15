@@ -1,0 +1,76 @@
+{
+  "preguntas": [
+    {
+      "id": "vf-dice-01",
+      "tipo": "opcion",
+      "enunciado": "«Abierto de 9 a 18.» El aviso dice que a las 10 está abierto.",
+      "opciones": [
+        "Verdadero",
+        "Falso",
+        "No sé"
+      ],
+      "correcta": 0,
+      "explicacion": "Las 10 están entre las 9 y las 18: lo dice el aviso, sin suponer nada."
+    },
+    {
+      "id": "vf-dice-02",
+      "tipo": "opcion",
+      "enunciado": "«Abierto de 9 a 18.» El aviso dice que los sábados abre.",
+      "opciones": [
+        "Verdadero",
+        "Falso",
+        "No sé"
+      ],
+      "correcta": 1,
+      "explicacion": "El aviso no nombra los días. Que abra los sábados sería una suposición."
+    },
+    {
+      "id": "vf-dice-03",
+      "tipo": "opcion",
+      "enunciado": "«Últimas unidades.» El aviso supone que quien lo lee quiere comprar.",
+      "opciones": [
+        "Verdadero",
+        "Falso",
+        "No sé"
+      ],
+      "correcta": 0,
+      "explicacion": "La urgencia solo tiene sentido si quien lee está pensando en comprar: es un supuesto del aviso."
+    },
+    {
+      "id": "vf-ver-01",
+      "tipo": "opcion",
+      "enunciado": "«El más vendido del barrio.» Para comprobarlo alcanza con que lo diga el vendedor.",
+      "opciones": [
+        "Verdadero",
+        "Falso",
+        "No sé"
+      ],
+      "correcta": 1,
+      "explicacion": "Lo dice quien vende, que es parte interesada. Hace falta un dato de afuera, como las ventas de los otros negocios."
+    },
+    {
+      "id": "vf-ver-02",
+      "tipo": "opcion",
+      "enunciado": "«Abierto de 9 a 18.» Encontrarlo cerrado a las 11 de un día hábil descarta lo que dice el aviso.",
+      "opciones": [
+        "Verdadero",
+        "Falso",
+        "No sé"
+      ],
+      "correcta": 0,
+      "explicacion": "Es un caso que el aviso cubre y no se cumple: alcanza para descartarlo, salvo un aviso de excepción."
+    },
+    {
+      "id": "vf-ver-03",
+      "tipo": "opcion",
+      "enunciado": "«Envío gratis.» Que el envío no figure en la factura comprueba que fue gratis.",
+      "opciones": [
+        "Verdadero",
+        "Falso",
+        "No sé"
+      ],
+      "correcta": 0,
+      "explicacion": "La factura es el registro de lo que se cobró: si el envío no está, no se cobró."
+    }
+  ]
+}

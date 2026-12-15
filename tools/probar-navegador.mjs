@@ -3,6 +3,10 @@
 // al menos dos pasos más, sin sesión (la API contesta 401). Falla si hay errores en la consola.
 // Comprueba que el avance quede guardado en el navegador con el ámbito de la clase: el id de la carrera o, en una
 // materia común (las de las bases, como gufa_base), el de su base, que es lo que hace que cuente en todas las carreras.
+// En las materias con evaluación (evaluacion en materia.json) prueba la sección «Evaluarte»: copiar el examinador y que las
+// casillas de la lista queden guardadas en el navegador; y el verdadero o falso: que cada intento sortee la misma cantidad
+// de cada criterio, que no corrija sin responder todo, el puntaje (+1, −1 y 0), las explicaciones, «Otro intento» y que
+// con sesión mande el resultado a la API como una autoevaluación de <materia>/evaluacion.
 // Uso: npm run build && npm run probar:navegador  (o node tools/probar-navegador.mjs [carpeta del sitio])
 // Necesita Chromium para Playwright: npx playwright install --only-shell chromium
 import assert from "node:assert/strict";
@@ -16,18 +20,20 @@ const DIST = resolve(process.argv[2] ?? join(raiz, "site/dist"));
 const PASOS = 3; // la pregunta previa y dos más
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".xml": "application/xml", ".txt": "text/plain" };
 
-/** Las páginas de clase: las que tienen pasos con pregunta previa (las redirecciones no). */
-function clases(dir) {
+/** Las páginas cuyo HTML cumple marca, como direcciones. */
+function paginas(dir, marca) {
   const salida = [];
   for (const nombre of readdirSync(dir)) {
     const ruta = join(dir, nombre);
-    if (statSync(ruta).isDirectory()) salida.push(...clases(ruta));
-    else if (nombre === "index.html" && /data-tipo="pregunta_previa"/.test(readFileSync(ruta, "utf8"))) {
+    if (statSync(ruta).isDirectory()) salida.push(...paginas(ruta, marca));
+    else if (nombre === "index.html" && marca.test(readFileSync(ruta, "utf8"))) {
       salida.push(`/${relative(DIST, dir).split(sep).join("/")}/`);
     }
   }
   return salida;
 }
+/** Las páginas de clase: las que tienen pasos con pregunta previa (las redirecciones no). */
+const clases = (dir) => paginas(dir, /data-tipo="pregunta_previa"/);
 
 function servidor() {
   const s = createServer((req, res) => {
@@ -78,6 +84,9 @@ const lista = clases(DIST);
 assert.ok(lista.length > 0, `no encontré clases en ${DIST}: ¿falta npm run build?`);
 const castellano = lista.filter((r) => !/^\/en\//.test(r));
 assert.ok(castellano.length > 0 && lista.length > castellano.length, "faltan clases en castellano o en otro idioma");
+
+const conEvaluarte = paginas(DIST, /id="evaluarte"/);
+const conVerdaderoFalso = paginas(DIST, /id="vf"/);
 
 const srv = await servidor();
 const base = `http://127.0.0.1:${srv.address().port}`;
@@ -136,13 +145,165 @@ try {
       await contexto.close();
     }
   }
+
+  for (const ruta of conEvaluarte) await probarPagina(ruta, probarEvaluarte);
+  for (const ruta of conVerdaderoFalso) await probarPagina(ruta, probarVerdaderoFalso);
 } finally {
   await navegador.close();
   srv.close();
 }
 
+// --- Evaluación de las materias
+
+/** Abre una página en un contexto nuevo, sin sesión salvo que la prueba la pida, y falla si hay errores en la consola. */
+async function probarPagina(ruta, probar) {
+  const contexto = await navegador.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
+  const page = await contexto.newPage();
+  page.setDefaultTimeout(10_000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(`pageerror: ${e.message}`));
+  page.on("console", (m) => m.type() === "error" && errores.push(`console: ${m.text()}`));
+  const api = { sesion: false, guardadas: [] };
+  await contexto.route("**/*", async (r) => {
+    const url = new URL(r.request().url());
+    if (url.origin !== base) return r.fulfill({ status: 204, body: "" });
+    if (url.pathname === "/api/yo" && api.sesion) return r.fulfill({ status: 200, contentType: "application/json", body: '{"email":"prueba@ejemplo.com","alta":"2026-01-01"}' });
+    if (url.pathname === "/api/autoevaluaciones" && api.sesion) {
+      api.guardadas.push(JSON.parse(r.request().postData() ?? "{}"));
+      return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
+    }
+    if (url.pathname.startsWith("/api/")) return r.fulfill({ status: 401, contentType: "application/json", body: '{"error":"sin sesión"}' });
+    return r.continue();
+  });
+  const reales = () => errores.filter((e) => !/Failed to load resource: the server responded with a status of 401/.test(e));
+  try {
+    await page.goto(base + ruta, { waitUntil: "load" });
+    const detalle = await probar(page, api);
+    assert.deepEqual(reales(), [], "errores en la consola");
+    console.log(`ok ${ruta} (${detalle})`);
+  } catch (e) {
+    fallas.push(ruta);
+    console.error(`FALLA ${ruta}: ${e.message}`);
+    for (const x of reales()) console.error(`  ${x}`);
+  } finally {
+    await contexto.close();
+  }
+}
+
+/** La sección «Evaluarte» de la página de la materia: copiar el examinador y las casillas guardadas. */
+async function probarEvaluarte(page) {
+  const hecho = [];
+  const raiz = page.locator("#evaluarte");
+  const { ambito, materia } = await raiz.evaluate((el) => ({ ambito: el.dataset.ambito, materia: el.dataset.materia }));
+  if (await page.locator("#examinador-copiar").count()) {
+    await page.locator("#examinador-copiar").click();
+    await assertTexto(page.locator("#examinador-estado"), /./);
+    const copiado = await page.evaluate(() => navigator.clipboard.readText());
+    assert.equal(copiado, await page.locator("#examinador-texto").inputValue(), "lo copiado no es el texto del examinador");
+    assert.ok(copiado.length > 100 && !copiado.startsWith("---"), "el examinador se copia sin el frontmatter");
+    hecho.push("examinador copiado");
+  }
+  if (await page.locator("#lista-cotejo").count()) {
+    const casillas = page.locator("#lista-cotejo input[data-casilla]");
+    const n = await casillas.count();
+    assert.ok(n > 0, "la lista no tiene casillas");
+    // Cada casilla tiene nombre accesible: el texto de su label.
+    assert.ok(((await casillas.first().evaluate((el) => el.closest("label")?.textContent)) ?? "").trim().length > 5, "la casilla no tiene label");
+    await casillas.nth(0).check();
+    await casillas.nth(n - 1).check();
+    const clave = `gufa:${ambito}:${materia}/evaluacion:lista`;
+    assert.deepEqual(await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "[]"), clave), [0, n - 1]);
+    await page.reload({ waitUntil: "load" });
+    assert.ok(await casillas.nth(0).isChecked(), "al volver a la página, la casilla marcada no quedó guardada");
+    assert.ok(await casillas.nth(n - 1).isChecked());
+    await assertTexto(page.locator("#lista-cuenta"), new RegExp(`\\b2\\b.*\\b${n}\\b`));
+    await page.locator("#lista-vaciar").click();
+    assert.equal(await page.locator("#lista-cotejo input[data-casilla]:checked").count(), 0);
+    assert.equal(await page.evaluate((k) => localStorage.getItem(k), clave), null);
+    hecho.push(`${n} casillas guardadas en el navegador`);
+  }
+  const link = page.locator(".gufa-vf-link a.gufa-boton");
+  if (await link.count()) {
+    const href = await link.getAttribute("href");
+    assert.ok(conVerdaderoFalso.includes(href), `el link al verdadero o falso (${href}) no lleva a una página del sitio`);
+    hecho.push("link al verdadero o falso");
+  }
+  return hecho.join(", ");
+}
+
+/** El verdadero o falso: sorteo, corrección, puntaje, explicaciones, otro intento y el resultado guardado. */
+async function probarVerdaderoFalso(page, api) {
+  const raiz = page.locator("#vf");
+  await page.locator("#vf.listo").waitFor({ state: "attached" });
+  const datos = await raiz.evaluate((el) => ({ ...el.dataset, criterios: JSON.parse(el.dataset.criterios) }));
+  const porCriterio = Number(datos.porCriterio);
+  const aprueba = Number(datos.aprueba);
+  const total = porCriterio * datos.criterios.length;
+  const visibles = page.locator(".gufa-vf-afirmacion:not([hidden])");
+  const sorteo = async () => {
+    const ids = await visibles.evaluateAll((lis) => lis.map((li) => ({ id: li.dataset.id, criterio: li.dataset.criterio, correcta: Number(li.dataset.correcta) })));
+    assert.equal(ids.length, total, `el intento muestra ${ids.length} afirmaciones y tendría ${total}`);
+    for (const { prefijo } of datos.criterios) assert.equal(ids.filter((x) => x.criterio === prefijo).length, porCriterio, `del criterio ${prefijo}`);
+    return ids;
+  };
+  const primero = await sorteo();
+
+  // Sin responder todo no corrige: avisa cuántas faltan y lleva a la primera.
+  await visibles.nth(0).locator("input[type=radio]").first().check();
+  await page.locator("#vf-corregir").click();
+  await assertTexto(page.locator("#vf-faltan"), new RegExp(`\\b${total - 1}\\b`));
+  assert.ok(await page.locator("#vf-resultado").isHidden(), "corrigió sin responder todo");
+
+  // Todo bien menos una mal y una «No sé»: total − 2 aciertos − 1 error.
+  for (const [i, q] of primero.entries()) {
+    const k = i === 0 ? 1 - q.correcta : i === 1 ? 2 : q.correcta;
+    await page.locator(`.gufa-vf-afirmacion[data-id="${q.id}"] input[value="${k}"]`).check();
+  }
+  await page.locator("#vf-corregir").click();
+  await page.locator("#vf-resultado").waitFor({ state: "visible" });
+  const puntaje = total - 3;
+  await assertTexto(page.locator("#vf-puntaje"), new RegExp(`^${puntaje}\\D+${total}\\b`));
+  assert.equal(await page.locator("#vf-puntaje").evaluate((el, clase) => el.classList.contains(clase), puntaje >= aprueba ? "ok" : "mal"), true, "aprobado o no, según el puntaje");
+  assert.equal(await page.locator("#vf-criterios tr").count(), datos.criterios.length, "falta el puntaje por criterio");
+  assert.equal(await page.locator(".gufa-vf-afirmacion:not([hidden]) .gufa-devolucion:not([hidden]) .gufa-explicacion").count(), total, "falta la explicación de alguna afirmación");
+  assert.equal(await page.locator(".gufa-vf-afirmacion:not([hidden]) input:not([disabled])").count(), 0, "después de corregir no se puede cambiar la respuesta");
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "vf-resultado", "el foco va al resultado");
+  const clave = `gufa:${datos.ambito}:${datos.materia}/evaluacion`;
+  const local = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "{}"), clave);
+  assert.equal(local.intentos?.length, 1, "el intento no quedó guardado en el navegador");
+  assert.deepEqual([local.intentos[0].puntaje, local.intentos[0].total, local.intentos[0].aprobado], [puntaje, total, puntaje >= aprueba]);
+  await assertTexto(page.locator("#vf-guardado"), /\/entrar\//, "html");
+  await assertTexto(page.locator("#vf-ultimo"), new RegExp(`\\b${puntaje}\\b`));
+
+  // Otro intento, ahora con sesión: vuelve a sortear, sin respuestas, y el resultado va a la API.
+  api.sesion = true;
+  await page.locator("#vf-resultado [data-accion=otro]").click();
+  assert.ok(await page.locator("#vf-resultado").isHidden());
+  await sorteo();
+  assert.equal(await page.locator(".gufa-vf-afirmacion:not([hidden]) input:checked").count(), 0, "el intento nuevo arranca sin respuestas");
+  for (const li of await visibles.all()) await li.locator("input[type=radio]").nth(2).check();
+  await page.locator("#vf-corregir").click();
+  await assertTexto(page.locator("#vf-puntaje"), new RegExp(`^0\\D+${total}\\b`));
+  await page.waitForFunction(() => document.querySelector("#vf-guardado")?.textContent?.trim());
+  assert.equal(api.guardadas.length, 1, "con sesión, el resultado no llegó a la API");
+  const g = api.guardadas[0];
+  assert.deepEqual([g.carrera, g.clase, g.pregunta, g.version, g.correcta], [datos.ambito, `${datos.materia}/evaluacion`, "verdadero-falso", datos.version, false]);
+  assert.equal(JSON.parse(g.respuesta).puntaje, 0);
+  assert.equal((await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), clave)).intentos.length, 2);
+  return `${total} afirmaciones, ${porCriterio} por criterio; ${puntaje} de ${total} y otro intento guardado en la API`;
+}
+
+async function assertTexto(locator, re, como = "texto") {
+  await locator.waitFor({ state: "attached" });
+  const leer = () => (como === "html" ? locator.innerHTML() : locator.textContent());
+  for (let i = 0; i < 50 && !re.test((await leer()) ?? ""); i++) await new Promise((ok) => setTimeout(ok, 100));
+  assert.match((await leer()) ?? "", re);
+}
+
+const todas = lista.length + conEvaluarte.length + conVerdaderoFalso.length;
 if (fallas.length) {
-  console.error(`\n${fallas.length} de ${lista.length} clases fallaron.`);
+  console.error(`\n${fallas.length} de ${todas} páginas fallaron.`);
   process.exit(1);
 }
 console.log(`\n${lista.length} clases recorridas sin errores${comunes ? `, ${comunes} de materias comunes` : ""}.`);
+if (conEvaluarte.length) console.log(`${conEvaluarte.length} páginas de materia con «Evaluarte» y ${conVerdaderoFalso.length} de verdadero o falso, sin errores.`);

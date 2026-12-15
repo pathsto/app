@@ -10,6 +10,8 @@ import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { marked } from "marked";
 import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
+import { reglas } from "../../../tools/verdadero-falso.mjs";
+import { prepararLista, unirRuta } from "./evaluacion.ts";
 
 // astro.config.mjs deja acá las carpetas de las carreras, en orden, y las de las bases, como JSON.
 const carpetas = (): string[] => JSON.parse(process.env.GUFA_CARRERAS ?? "[]");
@@ -82,9 +84,17 @@ export interface Materia {
   horas?: number;
   proyecto?: string;
   evaluacion_sin_ia?: string;
+  /** Para evaluarse uno mismo: examinador, lista de casillas y verdadero o falso, en una carpeta de la materia. */
+  evaluacion?: EvaluacionDeMateria;
   clases: ClaseEnMateria[];
   /** Las unidades: cada desafío dice qué clases del plan cubre. Sin carpeta, está planificado. */
   desafios?: DesafioEnMateria[];
+}
+export interface EvaluacionDeMateria {
+  carpeta: string;
+  examinador?: string;
+  lista?: string;
+  verdadero_falso?: { archivo: string; por_criterio?: number; aprueba?: number; criterios?: { prefijo: string; nombre: string }[] };
 }
 export interface DesafioEnMateria {
   numero: number;
@@ -409,8 +419,67 @@ export function md(s: string): string {
   return marked.parse(s, { async: false });
 }
 
+/** Markdown de una línea, sin párrafo alrededor: para un texto que va dentro de un <legend> o un <label>. */
+export function mdLinea(s: string): string {
+  return marked.parseInline(s, { async: false });
+}
+
 export function preguntas(clase: Clase, archivo: string): Pregunta[] {
   return leerEn<{ preguntas: Pregunta[] }>(join(clase.dir, archivo), clase.idioma).preguntas;
+}
+
+// --- Evaluación de la materia (evaluacion en materia.json)
+
+const dirEvaluacion = (m: Materia) => join(dirMateria(m), m.evaluacion!.carpeta);
+
+/** Los archivos de la evaluación, para saber cuánto está traducido. */
+export const archivosDeEvaluacion = (m: Materia) =>
+  m.evaluacion ? [m.evaluacion.examinador, m.evaluacion.lista, m.evaluacion.verdadero_falso?.archivo].filter((a): a is string => typeof a === "string") : [];
+
+/** Cuánto de la evaluación está traducido. */
+export const estadoEvaluacion = (m: Materia, idioma: string) => estadoTraduccion(dirEvaluacion(m), archivosDeEvaluacion(m), idioma);
+
+/** El texto del examinador, para copiar y pegar en un chat: el Markdown tal cual, sin el frontmatter. null si no hay. */
+export function examinador(m: Materia, idioma = original()): { texto: string; idioma: string } | null {
+  if (!m.evaluacion?.examinador) return null;
+  const { texto, idioma: en } = leerMd(dirEvaluacion(m), m.evaluacion.examinador, idioma);
+  return { texto: texto.trim(), idioma: en };
+}
+
+/**
+ * La lista de casillas como HTML con checkboxes (ver prepararLista). Un link al examinador lleva a su cuadro en la misma
+ * página; otro link relativo, al archivo en el repo de la materia (o queda como texto si no se sabe el repo).
+ */
+export function listaDeCasillas(m: Materia, idioma = original()): { html: string; idioma: string; casillas: number } | null {
+  const ev = m.evaluacion;
+  if (!ev?.lista) return null;
+  const { texto, idioma: en } = leerMd(dirEvaluacion(m), ev.lista, idioma);
+  const examinadores = ev.examinador ? [ev.examinador, ...idiomas().map((i) => rutaTraduccion(ev.examinador!, i))] : [];
+  const carpeta = `materias/${m.id}/${ev.carpeta}`;
+  const { html, casillas } = prepararLista(marked.parse(texto, { async: false }), (href) => {
+    if (examinadores.includes(href.split("#")[0])) return "#examinador";
+    return m.repo ? `https://github.com/${m.repo}/blob/HEAD/${unirRuta(carpeta, href)}` : null;
+  });
+  return { html, idioma: en, casillas };
+}
+
+export interface VerdaderoFalso {
+  preguntas: Pregunta[];
+  /** En qué idioma quedaron las afirmaciones. */
+  idioma: string;
+  porCriterio: number;
+  criterios: { prefijo: string; nombre: string }[];
+  total: number;
+  aprueba: number;
+}
+
+/** El banco de verdadero o falso en un idioma, con las reglas del intento. null si la materia no tiene. */
+export function verdaderoFalso(m: Materia, idioma = original()): VerdaderoFalso | null {
+  const vf = m.evaluacion?.verdadero_falso;
+  if (!vf) return null;
+  const dir = dirEvaluacion(m);
+  const preguntas = leerEn<{ preguntas: Pregunta[] }>(join(dir, vf.archivo), idioma).preguntas;
+  return { preguntas, idioma: idiomaDeArchivo(dir, vf.archivo, idioma), ...reglas(vf, preguntas) };
 }
 
 const segundos = (minuto?: string) => (minuto ? minuto.split(":").reduce((a, b) => a * 60 + Number(b), 0) : 0);

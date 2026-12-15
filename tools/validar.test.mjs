@@ -514,3 +514,50 @@ test("el laboratorio de ejemplo se resuelve con su probar.sh", () => {
   assert.match(execFileSync(join(dir, lab1, "probar.sh"), { encoding: "utf8" }), /✓ bien/);
   rmSync(dir, { recursive: true });
 });
+
+// La evaluación de una materia (evaluacion en materia.json): examinador, lista de casillas y banco de verdadero o falso.
+const evaluacion = "materias/leer/evaluacion";
+const enMateriaBase = (cambiar) => (dir) => editar(dir, "materias/leer/materia.json", (m) => (cambiar(m), m));
+const enBanco = (cambiar) => (dir) => editar(dir, `${evaluacion}/verdadero-falso.json`, (b) => (cambiar(b), b));
+
+test("la evaluación de la materia de ejemplo es válida, y sin evaluación la materia también", () => {
+  const dir = copiaBase();
+  try {
+    assert.deepEqual(validarContenido(dir).errores, []);
+    enMateriaBase((m) => { delete m.evaluacion; })(dir);
+    assert.deepEqual(validarContenido(dir).errores, []);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+for (const [nombre, romper, esperado] of [
+  ["una evaluación sin ninguna pieza", enMateriaBase((m) => { m.evaluacion = { carpeta: "evaluacion" }; }), /evaluacion: must NOT have fewer than 2 properties/],
+  ["una evaluación con un campo desconocido", enMateriaBase((m) => { m.evaluacion.oral = "x.md"; }), /evaluacion: must NOT have additional properties/],
+  ["una carpeta de evaluación que no existe", enMateriaBase((m) => { m.evaluacion.carpeta = "no-esta"; }), /la evaluación apunta a la carpeta no-esta, que no existe$/],
+  ["un examinador que no existe", enMateriaBase((m) => { m.evaluacion.examinador = "otro.md"; }), /la evaluación apunta al examinador evaluacion\/otro\.md, que no existe$/],
+  ["un examinador que es una traducción", enMateriaBase((m) => { m.evaluacion.examinador = "examinador.en.md"; }), /evaluacion\/examinador: must match pattern/],
+  ["una lista sin casillas", (dir) => writeFileSync(join(dir, evaluacion, "lista.md"), "# Lista\n\nSin casillas.\n"), /lista\.md: no tiene casillas/],
+  ["un banco que no existe", enMateriaBase((m) => { m.evaluacion.verdadero_falso.archivo = "otro.json"; }), /la evaluación apunta al verdadero o falso evaluacion\/otro\.json, que no existe$/],
+  ["un banco que no cumple el esquema de autoevaluación", enBanco((b) => { delete b.preguntas[0].explicacion; }), /verdadero-falso\.json\/preguntas\/0: must have required property 'explicacion'/],
+  ["una afirmación repetida", enBanco((b) => { b.preguntas[1].id = b.preguntas[0].id; }), /afirmación repetida vf-dice-01$/],
+  ["una afirmación abierta", enBanco((b) => { b.preguntas[0] = { id: "vf-dice-01", tipo: "abierta", enunciado: "Una afirmación abierta.", explicacion: "No va en un verdadero o falso.", respuesta_modelo: "Una respuesta modelo." }; }), /es de tipo abierta, y en un verdadero o falso todas son de opción$/],
+  ["una afirmación con dos opciones", enBanco((b) => { b.preguntas[0].opciones = ["Verdadero", "Falso"]; }), /tiene 2 opciones, y van tres/],
+  ["«No sé» como respuesta correcta", enBanco((b) => { b.preguntas[0].correcta = 2; }), /la correcta es verdadero \(0\) o falso \(1\)$/],
+  ["un id sin criterio", enBanco((b) => { b.preguntas[0].id = "suelta"; }), /el id suelta no dice su criterio/],
+  ["un criterio con menos afirmaciones que las del sorteo", enMateriaBase((m) => { m.evaluacion.verdadero_falso.por_criterio = 4; }), /el criterio vf-dice tiene 3 afirmación\(es\), y cada intento sortea 4 de cada criterio$/],
+  ["un puntaje para aprobar mayor que el intento", enMateriaBase((m) => { m.evaluacion.verdadero_falso.aprueba = 5; }), /para aprobar pide 5, y un intento tiene 4 afirmaciones$/],
+  ["un criterio del banco sin nombre en materia.json", enMateriaBase((m) => { m.evaluacion.verdadero_falso.criterios.pop(); }), /el banco tiene afirmaciones del criterio vf-ver, que materia.json no nombra en criterios$/],
+  ["un criterio de materia.json sin afirmaciones", enMateriaBase((m) => { m.evaluacion.verdadero_falso.criterios.push({ prefijo: "vf-otro", nombre: "Otro" }); }), /materia.json nombra el criterio vf-otro, y el banco no tiene afirmaciones de ese criterio$/],
+]) {
+  test(`rechaza ${nombre}`, () => {
+    const dir = copiaBase();
+    try {
+      romper(dir);
+      const { errores } = validarContenido(dir);
+      assert.ok(errores.some((e) => esperado.test(e)), `esperaba ${esperado} y hubo:\n${errores.join("\n") || "(ningún error)"}`);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+}

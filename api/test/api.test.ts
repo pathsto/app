@@ -388,6 +388,26 @@ test("dos carreras con el mismo id de materia no mezclan el progreso", { skip },
   assert.equal((await pedir(`/progreso?carrera=../x&clase=${clase}`, { cookie })).status, 400);
 });
 
+test("la evaluación de una materia guarda su autoevaluación, sin pasos ni entregas y sin contar en el resumen", { skip }, async () => {
+  const cookie = await entrar("yo@ejemplo.com");
+  const carrera = "base";
+  const clase = "pensamiento-critico/evaluacion";
+  const v = "0.1.0";
+  const respuesta = JSON.stringify({ puntaje: 17, total: 20, aprueba: 16, aprobado: true });
+  assert.equal((await pedir("/autoevaluaciones", { body: { carrera, clase, pregunta: "verdadero-falso", version: v, respuesta, correcta: true }, cookie })).status, 200);
+  const otro = JSON.stringify({ puntaje: 9, total: 20, aprueba: 16, aprobado: false });
+  assert.equal((await pedir("/autoevaluaciones", { body: { carrera, clase, pregunta: "verdadero-falso", version: v, respuesta: otro, correcta: false }, cookie })).status, 200);
+  const p = await leer(pedir(`/progreso?carrera=${carrera}&clase=${clase}`, { cookie }));
+  assert.equal(p.autoevaluaciones.length, 1, "queda el último intento");
+  assert.equal(p.autoevaluaciones[0].respuesta, otro);
+  assert.equal(p.autoevaluaciones[0].correcta, false);
+  assert.equal((await pedir("/pasos", { body: { carrera, clase, paso: "previa", version: v }, cookie })).status, 400, "no es una clase: no tiene pasos");
+  assert.equal((await pedir("/entregas", { body: { carrera, clase, paso: "previa", version: v, contenido: "x" }, cookie })).status, 400);
+  const resumen = await leer(pedir("/progreso", { cookie }));
+  assert.ok(!resumen.clases.some((x: { clase: string }) => x.clase === clase), "no cuenta en el avance");
+  assert.equal((await pedir("/autoevaluaciones", { body: { carrera, clase: "pensamiento-critico/otra", pregunta: "verdadero-falso", version: v, respuesta, correcta: true }, cookie })).status, 400);
+});
+
 test("valida lo que recibe", { skip }, async () => {
   const cookie = await entrar("yo@ejemplo.com");
   const malos = [

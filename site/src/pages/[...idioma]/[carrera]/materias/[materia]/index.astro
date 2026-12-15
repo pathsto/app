@@ -2,7 +2,24 @@
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import ClaseDelPlan from "../../../../../components/ClaseDelPlan.astro";
 import AvisoIdioma from "../../../../../components/AvisoIdioma.astro";
-import { idiomas, parametroIdioma, urlEn, todasLasMaterias, desafio as leerDesafio, unidades, estadoMateria, idiomasDeClase, carrerasQueUsan, type Materia, type ClaseEnMateria } from "../../../../../lib/contenido";
+import Md from "../../../../../components/Md.astro";
+import {
+  idiomas,
+  parametroIdioma,
+  urlEn,
+  todasLasMaterias,
+  desafio as leerDesafio,
+  unidades,
+  estadoMateria,
+  idiomasDeClase,
+  carrerasQueUsan,
+  examinador as leerExaminador,
+  listaDeCasillas,
+  verdaderoFalso,
+  nombreDeIdioma,
+  type Materia,
+  type ClaseEnMateria,
+} from "../../../../../lib/contenido";
 import { traductor } from "../../../../../lib/textos";
 import { enLista } from "../../../../../lib/traductor";
 
@@ -35,6 +52,11 @@ const comun = materia.comun
       carreras: enLista(idioma, carrerasQueUsan(materia, idioma).map((c) => `<a href="${urlEn(idioma)(c, "materias", materia.id)}">${escapar(c.titulo)}</a>`)),
     })
   : null;
+// Evaluarte: el examinador para pegar en un chat, la lista de casillas y el link al verdadero o falso (evaluacion en materia.json).
+const examinador = leerExaminador(materia, idioma);
+const lista = listaDeCasillas(materia, idioma);
+const vf = verdaderoFalso(materia, idioma);
+const sinTraducir = (en: string) => t("idioma.sinTraducir", { original: nombreDeIdioma(en, idioma) });
 ---
 
 <StarlightPage frontmatter={{ title: materia.titulo, tableOfContents: false }}>
@@ -94,4 +116,44 @@ const comun = materia.comun
       <p>{materia.evaluacion_sin_ia}</p>
     </>
   )}
+  {(examinador || lista || vf) && (
+    <section class="gufa-evaluarte" id="evaluarte" aria-labelledby="evaluarte-titulo" data-ambito={materia.ambito} data-materia={materia.id}>
+      <h2 id="evaluarte-titulo">{t("evaluarte.titulo")}</h2>
+      <p>{t("evaluarte.intro")}</p>
+      {examinador && (
+        <section class="gufa-examinador" aria-labelledby="examinador-titulo">
+          <h3 id="examinador-titulo">{t("evaluarte.examinador.titulo")}</h3>
+          <p>{t("evaluarte.examinador.instrucciones")}</p>
+          {examinador.idioma !== idioma && <p class="gufa-nota gufa-sin-traducir">{sinTraducir(examinador.idioma)}</p>}
+          <label class="gufa-label" for="examinador-texto">{t("evaluarte.examinador.rotulo")}</label>
+          <textarea id="examinador-texto" class="gufa-texto" readonly rows="10" spellcheck="false" lang={examinador.idioma !== idioma ? examinador.idioma : undefined}>{examinador.texto}</textarea>
+          <button type="button" class="gufa-boton" id="examinador-copiar">{t("evaluarte.examinador.copiar")}</button>
+          <p id="examinador-estado" class="gufa-nota" role="status" />
+        </section>
+      )}
+      {lista && (
+        <section class="gufa-cotejo" id="lista-cotejo" aria-labelledby="lista-titulo">
+          <h3 id="lista-titulo">{t("evaluarte.lista.titulo")}</h3>
+          <p>{t("evaluarte.lista.intro")}</p>
+          <Md html={lista.html} idioma={lista.idioma} pagina={idioma} />
+          <p id="lista-cuenta" class="gufa-nota" role="status">{t("evaluarte.lista.marcadas", { n: 0, total: lista.casillas })}</p>
+          <button type="button" class="gufa-boton gufa-secundario" id="lista-vaciar">{t("evaluarte.lista.vaciar")}</button>
+        </section>
+      )}
+      {vf && (
+        <section class="gufa-vf-link" aria-labelledby="vf-link-titulo">
+          <h3 id="vf-link-titulo">{t("evaluarte.vf.titulo")}</h3>
+          <p>{t("evaluarte.vf.intro", { n: vf.total, aprueba: vf.aprueba })}</p>
+          <p><a class="gufa-boton" href={urlEn(idioma)(materia.carrera, "materias", materia.id, "evaluacion")}>{t("evaluarte.vf.ir")}</a></p>
+          <p id="vf-ultimo" class="gufa-nota" hidden />
+        </section>
+      )}
+    </section>
+  )}
 </StarlightPage>
+
+<script>
+  import { iniciarEvaluarte } from "../../../../../lib/evaluarte-cliente";
+  const raiz = document.getElementById("evaluarte");
+  if (raiz) iniciarEvaluarte(raiz);
+</script>

@@ -1,0 +1,58 @@
+// Lectura larga, voz y video: lo que se puede probar sin navegador. Node corre el .ts sacándole los tipos.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { indexar } from "../site/src/lib/lectura.ts";
+import { ordenarVoces, oraciones, puntaje } from "../site/src/lib/voz.ts";
+import { embedVimeo, archivoVideo } from "../site/src/lib/video.ts";
+
+test("indexar pone ids con el prefijo del paso y arma el índice de h2 y h3", () => {
+  const { html, secciones } = indexar("<h1>Decidir (7 min)</h1><h2>1. Del objeto a lo que vale</h2><p>x</p><h3>Qué <em>pasa</em> acá</h3><h2>1. Del objeto a lo que vale</h2>", "lectura");
+  assert.deepEqual(secciones, [
+    { id: "lectura-1-del-objeto-a-lo-que-vale", texto: "1. Del objeto a lo que vale", nivel: 2 },
+    { id: "lectura-que-pasa-aca", texto: "Qué pasa acá", nivel: 3 },
+    { id: "lectura-1-del-objeto-a-lo-que-vale-2", texto: "1. Del objeto a lo que vale", nivel: 2 },
+  ]);
+  assert.match(html, /<h1>Decidir<\/h1>/, "saca el (7 min) del título");
+  assert.match(html, /<h3 id="lectura-que-pasa-aca">Qué <em>pasa<\/em> acá<\/h3>/);
+});
+
+test("indexar respeta un id que ya venga en el encabezado", () => {
+  const { html, secciones } = indexar('<h2 id="propio">Hola</h2>', "l");
+  assert.equal(html, '<h2 id="propio">Hola</h2>');
+  assert.deepEqual(secciones, []);
+});
+
+const v = (name, lang) => ({ name, lang });
+
+test("ordenarVoces prefiere es-AR y Latinoamérica, después España, y saca las de efectos", () => {
+  const voces = [v("Mónica", "es-ES"), v("Grandpa (Spanish (Mexico))", "es-MX"), v("Samantha", "en-US"), v("Paulina", "es-MX"), v("Diego", "es-AR"), v("Google español de Estados Unidos", "es-US")];
+  assert.deepEqual(ordenarVoces(voces).map((x) => x.name), ["Diego", "Google español de Estados Unidos", "Paulina", "Mónica"]);
+});
+
+test("ordenarVoces deja las de efectos si no hay otra en castellano", () => {
+  assert.deepEqual(ordenarVoces([v("Eddy (Spanish (Spain))", "es-ES"), v("Alex", "en-US")]).map((x) => x.name), ["Eddy (Spanish (Spain))"]);
+  assert.ok(puntaje(v("Google español", "es-ES")) < puntaje(v("Mónica", "es-ES")));
+});
+
+test("oraciones corta por oración y parte las muy largas en comas", () => {
+  const t = "Inés coordina un taller. ¿Qué pasa si se corta la luz? Nada grave.";
+  assert.deepEqual(oraciones(t).map(([a, b]) => t.slice(a, b).trim()), ["Inés coordina un taller.", "¿Qué pasa si se corta la luz?", "Nada grave."]);
+  const larga = `${"una parte de la oración, ".repeat(20)}fin.`;
+  const partes = oraciones(larga);
+  assert.ok(partes.length > 1);
+  assert.ok(partes.every(([a, b]) => b - a <= 220));
+  assert.equal(partes.map(([a, b]) => larga.slice(a, b)).join(""), larga);
+});
+
+test("embedVimeo arma el reproductor sin seguimiento", () => {
+  assert.equal(embedVimeo("https://vimeo.com/123456789"), "https://player.vimeo.com/video/123456789?dnt=1");
+  assert.equal(embedVimeo("https://vimeo.com/123456789", "1:30"), "https://player.vimeo.com/video/123456789?dnt=1#t=90s");
+  assert.equal(embedVimeo("https://ejemplo.invalid/video"), null);
+});
+
+test("archivoVideo acepta archivos https y marca el tramo", () => {
+  assert.equal(archivoVideo("https://ejemplo.org/clase.mp4"), "https://ejemplo.org/clase.mp4");
+  assert.equal(archivoVideo("https://ejemplo.org/clase.webm", "0:10", "1:00"), "https://ejemplo.org/clase.webm#t=10,60");
+  assert.equal(archivoVideo("http://ejemplo.org/clase.mp4"), null);
+  assert.equal(archivoVideo("https://www.youtube.com/watch?v=abcdef12345"), null);
+});

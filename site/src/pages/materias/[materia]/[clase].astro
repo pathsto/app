@@ -9,7 +9,6 @@ import {
   texto,
   md,
   preguntas,
-  embedYoutube,
   linkRepo,
   type Clase,
   type Materia,
@@ -17,6 +16,9 @@ import {
   type Recurso,
 } from "../../../lib/contenido";
 import { armarRecorrido, duracion, unos } from "../../../lib/recorrido";
+import { indexar } from "../../../lib/lectura";
+import Video from "../../../components/Video.astro";
+import "../../../styles/lectura.css";
 
 export function getStaticPaths() {
   return materias().flatMap((m) =>
@@ -32,6 +34,8 @@ const bloques = armarRecorrido(clase.pasos, clase.minutos, {
   ficha: (ref) => fichas.get(ref),
 });
 const sinIa = clase.pasos.some((p) => p.sin_ia);
+// Cada lectura con ids en sus encabezados, para el índice del bloque.
+const lecturas = new Map(clase.pasos.filter((p) => p.tipo === "lectura").map((p) => [p.id, indexar(html(clase, p.archivo as string), p.id)]));
 const total = clase.pasos.length;
 const horas = clase.minutos >= 60 ? `unas ${Math.round(clase.minutos / 60)} horas` : `${clase.minutos} minutos`;
 const s = (p: Paso, k: string) => p[k] as string;
@@ -148,7 +152,38 @@ const grupos = [
 
               {p.tipo === "lectura" && (
                 <>
-                  <div class="sl-markdown-content gufa-md" set:html={html(clase, s(p, "archivo"))} />
+                  <div class="gufa-lectura" data-min={minutos}>
+                    <div class="gufa-lectura-barra not-content">
+                      <p class="gufa-lectura-tiempo">
+                        {duracion(minutos)} de lectura<span class="gufa-lectura-resta" aria-hidden="true" />
+                      </p>
+                      <div class="gufa-lectura-controles" role="group" aria-label="Lectura">
+                        <span class="gufa-letras" role="group" aria-label="Tamaño de letra">
+                          <button type="button" class="gufa-letra" data-letra="-1" aria-label="Achicar la letra">A−</button>
+                          <span class="gufa-letra-valor" aria-live="polite">100 %</span>
+                          <button type="button" class="gufa-letra" data-letra="1" aria-label="Agrandar la letra">A+</button>
+                        </span>
+                        <button type="button" class="gufa-voz-play" aria-pressed="false" hidden>Escuchar</button>
+                      </div>
+                      <div class="gufa-voz-panel" hidden>
+                        <button type="button" class="gufa-voz-parar">Detener</button>
+                        <label><span class="gufa-voz-rotulo">Velocidad</span> <select class="gufa-voz-vel" /></label>
+                        <label hidden><span class="gufa-voz-rotulo">Voz</span> <select class="gufa-voz-voz" /></label>
+                      </div>
+                      <div class="gufa-lectura-avance" aria-hidden="true"><span /></div>
+                    </div>
+                    {lecturas.get(p.id)!.secciones.length > 1 && (
+                      <details class="gufa-indice not-content" open>
+                        <summary>En esta lectura · {lecturas.get(p.id)!.secciones.length} secciones</summary>
+                        <ol>
+                          {lecturas.get(p.id)!.secciones.map((x) => (
+                            <li class={`nivel-${x.nivel}`}><a href={`#${x.id}`}>{x.texto}</a></li>
+                          ))}
+                        </ol>
+                      </details>
+                    )}
+                    <div class="sl-markdown-content gufa-md" set:html={lecturas.get(p.id)!.html} />
+                  </div>
                   <button type="button" data-accion="completar">Terminé de leer</button>
                 </>
               )}
@@ -168,17 +203,7 @@ const grupos = [
                       {p.hasta && ` hasta ${s(p, "hasta")}`}
                     </p>
                     <p><strong>Para qué:</strong> {s(p, "para_que")}</p>
-                    {embedYoutube(ficha(p), s(p, "desde"), s(p, "hasta")) && (
-                      <iframe
-                        class="gufa-video"
-                        src={embedYoutube(ficha(p), s(p, "desde"), s(p, "hasta"))}
-                        title={ficha(p).titulo ?? "video"}
-                        loading="lazy"
-                        allow="encrypted-media; picture-in-picture"
-                        referrerpolicy="strict-origin-when-cross-origin"
-                        allowfullscreen
-                      />
-                    )}
+                    <Video ficha={ficha(p)} desde={s(p, "desde")} hasta={s(p, "hasta")} minutos={minutos} />
                     {ficha(p).revisado === null && <p class="gufa-nota">Este recurso todavía no lo revisó una persona: si el link no anda o no sirve, avisá.</p>}
                   </div>
                   <button type="button" data-accion="completar">Listo</button>

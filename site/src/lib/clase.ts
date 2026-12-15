@@ -188,9 +188,41 @@ export async function iniciarClase(raiz: HTMLElement) {
       observarActual(null);
     }
 
+    pintarEscuchar();
     raiz.querySelector<HTMLElement>("#fin")!.hidden = actual !== -1;
     if (enfocar && actual !== -1) pasos[actual].scrollIntoView({ behavior: "smooth", block: "start" });
   }
+
+  // --- Aviso de que las lecturas se pueden escuchar, para que no haga falta encontrar el botón dentro de cada una.
+  // Solo si el navegador tiene voz en castellano. Si la próxima lectura es el paso actual, la abre y empieza a leer;
+  // si todavía está bloqueada, dice en qué paso está.
+  const proximaLectura = () => pasos.find((li) => li.dataset.tipo === "lectura" && !estado.completos.includes(li.dataset.paso!));
+  function pintarEscuchar() {
+    const aviso = $("#escuchar");
+    const li = voz?.hay() ? proximaLectura() : undefined;
+    aviso.hidden = !li;
+    if (!li) return;
+    const esActual = li.classList.contains("actual");
+    $("#escuchar-texto").textContent = esActual
+      ? "Esta lectura también la podés escuchar."
+      : `Las lecturas también se pueden escuchar: el botón Escuchar está en cada una. La próxima es el paso ${Number(li.dataset.i) + 1}.`;
+    $("#escuchar-ir").hidden = !esActual;
+  }
+  voz?.alCambiar(pintarEscuchar);
+  $("#escuchar-ir").addEventListener("click", (e) => {
+    const li = proximaLectura();
+    if (!li?.classList.contains("actual")) return;
+    e.preventDefault();
+    const b = li.closest<HTMLElement>(".gufa-bloque")!;
+    b.hidden = false;
+    desplegar(b, true);
+    abrir(li, true);
+    li.scrollIntoView({ block: "start" });
+    const play = li.querySelector<HTMLButtonElement>(".gufa-voz-play")!;
+    play.focus({ preventScroll: true });
+    play.click(); // dentro del clic del alumno: el navegador deja hablar
+    history.replaceState(null, "", `#${li.id}`);
+  });
 
   // --- Botón fijo de seguir (celu): aparece solo cuando el paso actual quedó fuera de la pantalla.
   function observarActual(li: HTMLLIElement | null) {

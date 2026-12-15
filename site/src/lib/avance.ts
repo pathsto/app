@@ -4,6 +4,10 @@
 //
 // El avance de una clase se guarda con el ámbito de su materia: la carrera o, si la materia es común, su base. Por eso
 // una materia común aprobada en una carrera aparece aprobada en todas las que la usan: las dos piden el mismo ámbito.
+//
+// Una materia con evaluación (verdadero o falso o casos en materia.json) no se aprueba terminando las clases: cuenta como
+// «aprobada para vos» con la regla de aprobacion.ts. Las demás siguen con la de terminar todas las clases.
+import { empezoEvaluacion, faltaParaAprobar, usaEvaluacion, type DatosEvaluacion, type Falta, type ReglaEvaluacion } from "./aprobacion.ts";
 
 export interface MateriaDelPlan {
   id: string;
@@ -19,6 +23,8 @@ export interface MateriaDelPlan {
   clasesEnPrograma: number;
   /** Las clases publicadas y cuántos pasos tiene cada una. */
   clases: { id: string; pasos: number }[];
+  /** Si tiene evaluación: lo que pide para darla por aprobada para vos (ver aprobacion.ts). */
+  evaluacion?: ReglaEvaluacion;
 }
 
 export type Estado = "aprobada" | "en-curso" | "disponible" | "bloqueada";
@@ -37,27 +43,39 @@ export interface AvanceMateria {
   clasesPublicadas: number;
   /** Correlativas que todavía no aprobó, en el orden del plan. */
   faltan: string[];
+  /** En una materia con evaluación: qué le falta para que cuente como aprobada para vos (vacío si ya cuenta). */
+  faltaEvaluacion?: Falta[];
 }
 
 /** Pasos completos de una clase según dónde esté guardado el avance (la cuenta o el navegador). */
 export type Hechos = (ambito: string, clase: string) => number;
 
+/** Lo que hizo de la evaluación de una materia (el verdadero o falso y los intentos de la lista), según su ámbito. */
+export type Evaluaciones = (ambito: string, materia: string) => DatosEvaluacion | undefined;
+
 /**
  * Aprobada: terminó todas las clases del programa (todas publicadas y con todos sus pasos). No hay notas: aprobar es terminar.
- * En curso: completó algún paso y todavía no la aprobó.
+ * En una materia con evaluación, en cambio, aprobada es cumplir la regla de aprobacion.ts («aprobada para vos»).
+ * En curso: completó algún paso (o, con evaluación, hizo algo de ella) y todavía no la aprobó.
  * Disponible: no empezó y tiene aprobadas sus correlativas.
  * Bloqueada: no empezó y le falta alguna correlativa.
  */
-export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos): Map<string, AvanceMateria> {
+export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaciones: Evaluaciones = () => undefined): Map<string, AvanceMateria> {
   const propio = new Map(
     plan.map((m) => {
       const pasos = (c: { id: string; pasos: number }) => (m.ambito ? Math.min(hechos(m.ambito, c.id), c.pasos) : 0);
       const clasesHechas = m.clases.filter((c) => c.pasos > 0 && pasos(c) >= c.pasos).length;
-      const algo = m.clases.some((c) => pasos(c) > 0);
-      const aprobada = m.clasesEnPrograma > 0 && m.clases.length >= m.clasesEnPrograma && clasesHechas === m.clases.length;
       const pasosHechos = m.clases.reduce((n, c) => n + pasos(c), 0);
       const pasosPublicados = m.clases.reduce((n, c) => n + c.pasos, 0);
-      return [m.id, { aprobada, algo, clasesHechas, pasosHechos, pasosPublicados }];
+      if (usaEvaluacion(m.evaluacion) && m.ambito) {
+        const datos = evaluaciones(m.ambito, m.id);
+        const faltaEvaluacion = faltaParaAprobar(m.evaluacion, datos ?? { verdaderoFalso: false, intentos: [] });
+        const algo = m.clases.some((c) => pasos(c) > 0) || empezoEvaluacion(datos);
+        return [m.id, { aprobada: faltaEvaluacion.length === 0, algo, clasesHechas, pasosHechos, pasosPublicados, faltaEvaluacion }];
+      }
+      const algo = m.clases.some((c) => pasos(c) > 0);
+      const aprobada = m.clasesEnPrograma > 0 && m.clases.length >= m.clasesEnPrograma && clasesHechas === m.clases.length;
+      return [m.id, { aprobada, algo, clasesHechas, pasosHechos, pasosPublicados, faltaEvaluacion: undefined as Falta[] | undefined }];
     }),
   );
   const resultado = new Map<string, AvanceMateria>();
@@ -66,7 +84,17 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos): Map<str
     const faltan = m.requiere.filter((r) => !propio.get(r)?.aprobada);
     const estado: Estado = p.aprobada ? "aprobada" : p.algo ? "en-curso" : faltan.length === 0 ? "disponible" : "bloqueada";
     const nivelMateria = p.aprobada ? 4 : nivel(p.pasosPublicados ? p.pasosHechos / p.pasosPublicados : 0);
-    resultado.set(m.id, { estado, nivel: nivelMateria, pasosHechos: p.pasosHechos, pasosPublicados: p.pasosPublicados, clasesHechas: p.clasesHechas, clasesTotal: m.clasesEnPrograma, clasesPublicadas: m.clases.length, faltan });
+    resultado.set(m.id, {
+      estado,
+      nivel: nivelMateria,
+      pasosHechos: p.pasosHechos,
+      pasosPublicados: p.pasosPublicados,
+      clasesHechas: p.clasesHechas,
+      clasesTotal: m.clasesEnPrograma,
+      clasesPublicadas: m.clases.length,
+      faltan,
+      ...(p.faltaEvaluacion ? { faltaEvaluacion: p.faltaEvaluacion } : {}),
+    });
   }
   return resultado;
 }

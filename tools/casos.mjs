@@ -98,12 +98,14 @@ export function partesDeCasos(md, ids) {
 }
 
 /**
- * Los criterios de una lista de casillas: [{ titulo, logrado: [número de casilla], destacado: [número de casilla] }],
- * en orden, uno por cada sección ## que tenga casillas. Las casillas antes del primer ## no son de ningún criterio, pero
+ * Los criterios de una lista de casillas: [{ titulo, seccion, logrado: [número de casilla], destacado: [número de casilla] }],
+ * en orden, uno por cada sección ## que tenga casillas (seccion: qué ## del archivo es, contando desde 0 también los que no
+ * tienen casillas). Las casillas antes del primer ## no son de ningún criterio, pero
  * cuentan en la numeración. total: cuántas casillas hay en el archivo.
  */
 export function estructuraDeLista(md) {
   const criterios = [];
+  let secciones = 0;
   let actual = null;
   let grupo = -1; // la lista de casillas dentro de la sección: 0 logrado, 1 o más destacado
   let enLista = false;
@@ -115,7 +117,7 @@ export function estructuraDeLista(md) {
     }
     const h2 = /^##\s+(.+?)\s*#*\s*$/.exec(texto);
     if (h2 && !texto.startsWith("###")) {
-      actual = { titulo: h2[1].trim(), logrado: [], destacado: [] };
+      actual = { titulo: h2[1].trim(), seccion: secciones++, logrado: [], destacado: [] };
       criterios.push(actual);
       grupo = -1;
       enLista = false;

@@ -11,7 +11,9 @@ import { join } from "node:path";
 import { marked } from "marked";
 import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
 import { reglas } from "../../../tools/verdadero-falso.mjs";
-import { prepararLista, unirRuta } from "./evaluacion.ts";
+import { prepararLista, unirRuta, type OpcionesLista } from "./evaluacion.ts";
+import { partesDeCasos, estructuraDeLista } from "../../../tools/casos.mjs";
+import type { ReglaEvaluacion } from "./aprobacion.ts";
 
 // astro.config.mjs deja acá las carpetas de las carreras, en orden, y las de las bases, como JSON.
 const carpetas = (): string[] => JSON.parse(process.env.GUFA_CARRERAS ?? "[]");
@@ -452,18 +454,100 @@ export function examinador(m: Materia, idioma = original()): { texto: string; id
 /**
  * La lista de casillas como HTML con checkboxes (ver prepararLista). Un link al examinador lleva a su cuadro en la misma
  * página; otro link relativo, al archivo en el repo de la materia (o queda como texto si no se sabe el repo).
+ * Con opciones, cada casilla lleva su campo para la frase y los criterios esenciales, su marca (las secciones salen del
+ * original, que es el que manda la estructura).
  */
-export function listaDeCasillas(m: Materia, idioma = original()): { html: string; idioma: string; casillas: number } | null {
+export function listaDeCasillas(
+  m: Materia,
+  idioma = original(),
+  opciones: { rotuloFrase?: (i: number) => string; marcaEsencial?: string; quitarMarca?: string[] } = {},
+): { html: string; idioma: string; casillas: number } | null {
   const ev = m.evaluacion;
   if (!ev?.lista) return null;
   const { texto, idioma: en } = leerMd(dirEvaluacion(m), ev.lista, idioma);
   const examinadores = ev.examinador ? [ev.examinador, ...idiomas().map((i) => rutaTraduccion(ev.examinador!, i))] : [];
   const carpeta = `materias/${m.id}/${ev.carpeta}`;
-  const { html, casillas } = prepararLista(marked.parse(texto, { async: false }), (href) => {
-    if (examinadores.includes(href.split("#")[0])) return "#examinador";
-    return m.repo ? `https://github.com/${m.repo}/blob/HEAD/${unirRuta(carpeta, href)}` : null;
-  });
+  const { criterios, esenciales } = estructuraEvaluacion(m);
+  const prep: OpcionesLista = {
+    rotuloFrase: opciones.rotuloFrase,
+    esenciales: opciones.marcaEsencial ? { secciones: esenciales.map((i) => criterios[i].seccion), marca: opciones.marcaEsencial, quitar: opciones.quitarMarca ?? [] } : undefined,
+  };
+  const { html, casillas } = prepararLista(
+    marked.parse(texto, { async: false }),
+    (href) => {
+      if (examinadores.includes(href.split("#")[0])) return "#examinador";
+      return m.repo ? `https://github.com/${m.repo}/blob/HEAD/${unirRuta(carpeta, href)}` : null;
+    },
+    prep,
+  );
   return { html, idioma: en, casillas };
+}
+
+/** Los criterios de la lista (del original) y cuáles son esenciales, por su posición desde 0. Sin lista, vacío. */
+export function estructuraEvaluacion(m: Materia): { criterios: { titulo: string; seccion: number; logrado: number[]; destacado: number[] }[]; esenciales: number[] } {
+  const ev = m.evaluacion;
+  if (!ev?.lista) return { criterios: [], esenciales: [] };
+  const { criterios } = estructuraDeLista(readFileSync(join(dirEvaluacion(m), ev.lista), "utf8"));
+  const esenciales = ev.esenciales ? ev.esenciales.map((n) => n - 1).filter((i) => i < criterios.length) : criterios.map((_, i) => i);
+  return { criterios, esenciales };
+}
+
+export type BloqueCasos =
+  | { tipo: "md"; html: string }
+  | { tipo: "caso"; id: string; titulo: string; enunciado: string; preguntas: number; comparar: string; variante?: string; de?: string };
+
+/**
+ * Los casos en un idioma, en el orden del archivo: lo que no es un caso, como HTML, y cada caso con su enunciado (con las
+ * preguntas), cuántas preguntas tiene y «Para comparar», también como HTML. variante dice cuál es la variante de un caso;
+ * de, de qué caso es variante. null si la materia no tiene casos.
+ */
+export function casosDeMateria(m: Materia, idioma = original()): { bloques: BloqueCasos[]; idioma: string } | null {
+  const ev = m.evaluacion;
+  if (!ev?.casos) return null;
+  const { texto, idioma: en } = leerMd(dirEvaluacion(m), ev.casos.archivo, idioma);
+  const ids = ev.casos.pares.flatMap((p) => [p.caso, p.variante]);
+  const carpeta = `materias/${m.id}/${ev.carpeta}`;
+  const propios = [ev.casos.archivo, ...idiomas().map((i) => rutaTraduccion(ev.casos!.archivo, i))];
+  const listas = ev.lista ? [ev.lista, ...idiomas().map((i) => rutaTraduccion(ev.lista!, i))] : [];
+  const examinadores = ev.examinador ? [ev.examinador, ...idiomas().map((i) => rutaTraduccion(ev.examinador!, i))] : [];
+  // Los links relativos van a la sección de la página o al repo, como en la lista.
+  const html = (md: string) =>
+    (marked.parse(md, { async: false }) as string)
+      .replace(/<(\/?)h([1-6])\b/g, (_, cierre: string, nivel: string) => `<${cierre}h${Math.min(6, Number(nivel) + 2)}`)
+      .replace(/<a href="([^"]*)"([^>]*)>([\s\S]*?)<\/a>/g, (todo, href: string, resto: string, txt: string) => {
+        if (/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(href)) return todo;
+        const archivo = href.split("#")[0];
+        const destino = examinadores.includes(archivo) ? "#examinador" : listas.includes(archivo) ? "#lista-cotejo" : propios.includes(archivo) ? "#casos" : m.repo ? `https://github.com/${m.repo}/blob/HEAD/${unirRuta(carpeta, href)}` : null;
+        return destino === null ? txt : `<a href="${destino}"${resto}>${txt}</a>`;
+      });
+  const bloques: BloqueCasos[] = partesDeCasos(texto, ids).map((b: any) => {
+    if (b.tipo === "md") return { tipo: "md", html: html(b.md.replace(/^#\s+.*\n?/, "")) };
+    const par = ev.casos!.pares.find((p) => p.caso === b.id || p.variante === b.id)!;
+    return {
+      tipo: "caso",
+      id: b.id,
+      titulo: b.titulo,
+      enunciado: html(b.enunciado),
+      preguntas: b.preguntas,
+      comparar: html(b.comparar),
+      ...(par.caso === b.id ? { variante: par.variante } : { de: par.caso }),
+    };
+  });
+  return { bloques: bloques.filter((b) => b.tipo === "caso" || b.html.trim()), idioma: en };
+}
+
+/** Lo que pide la materia para darla por aprobada para vos (ver aprobacion.ts). undefined si no tiene evaluación. */
+export function reglaEvaluacion(m: Materia): ReglaEvaluacion | undefined {
+  const ev = m.evaluacion;
+  if (!ev) return undefined;
+  const { criterios, esenciales } = estructuraEvaluacion(m);
+  return {
+    verdaderoFalso: !!ev.verdadero_falso,
+    pares: ev.casos?.pares ?? [],
+    criterios: criterios.map(({ logrado, destacado }) => ({ logrado, destacado })),
+    esenciales,
+    desafios: (m.desafios ?? []).filter((d) => d.carpeta).length,
+  };
 }
 
 export interface VerdaderoFalso {
@@ -533,6 +617,7 @@ export function planConAvance(c: Carrera, idioma = original()): import("./avance
       ambito: e?.ambito,
       clasesEnPrograma: e?.clases.length ?? 0,
       clases: e ? e.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, pasos: clase(e, x, idioma).pasos.length })) : [],
+      ...(e && reglaEvaluacion(e) ? { evaluacion: reglaEvaluacion(e) } : {}),
     };
   });
 }

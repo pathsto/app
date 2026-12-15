@@ -19,6 +19,35 @@ const RE_ID = /^[a-z0-9-]{1,64}$/;
 const RE_VERSION = /^[0-9]+\.[0-9]+\.[0-9]+$/;
 const MAX_ENTREGA = 50_000;
 const MAX_CLASES_FUSION = 2_000;
+const MAX_INTENTOS_FUSION = 500;
+const RE_ID_INTENTO = /^[A-Za-z0-9-]{8,64}$/;
+const RE_CASO = /^[A-Za-z0-9-]{1,32}$/;
+const MAX_CASILLAS = 200;
+const MAX_FRASE = 2_000;
+// Las preguntas de la evaluación de una materia (<materia>/evaluacion) que dicen si aprobó el verdadero o falso: la del
+// último intento y la del último aprobado (esa no se pierde si después reprueba otro intento).
+const PREGUNTAS_VF = ["verdadero-falso", "verdadero-falso-aprobado"];
+
+type Intento = { carrera: string; materia: string; version: string; id: string; caso: string; fecha: string; casillas: Record<string, string>; confianza: (number | null)[] };
+
+/**
+ * Un intento de la lista de una materia, como lo manda el navegador: { carrera, materia, version, id, caso, fecha,
+ * casillas: { número: frase }, confianza: [1..5 o null] }. null si no tiene la forma esperada.
+ */
+function leerIntento(o: unknown): Intento | null {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+  const { carrera, materia, version, id, caso, fecha, casillas, confianza } = o as Record<string, unknown>;
+  if (typeof carrera !== "string" || !RE_CARRERA.test(carrera) || typeof materia !== "string" || !RE_ID.test(materia)) return null;
+  if (typeof version !== "string" || !RE_VERSION.test(version) || typeof id !== "string" || !RE_ID_INTENTO.test(id)) return null;
+  if (typeof caso !== "string" || !RE_CASO.test(caso)) return null;
+  const cuando = leerFecha(fecha);
+  if (!cuando) return null;
+  if (!casillas || typeof casillas !== "object" || Array.isArray(casillas)) return null;
+  const marcadas = Object.entries(casillas as Record<string, unknown>);
+  if (marcadas.length > MAX_CASILLAS || !marcadas.every(([k, v]) => /^\d{1,3}$/.test(k) && typeof v === "string" && v.length <= MAX_FRASE)) return null;
+  if (!Array.isArray(confianza) || confianza.length > 50 || !confianza.every((x) => x === null || (Number.isInteger(x) && x >= 1 && x <= 5))) return null;
+  return { carrera, materia, version, id, caso, fecha: cuando, casillas: casillas as Record<string, string>, confianza: confianza as (number | null)[] };
+}
 // Cuándo se completó un paso, si lo manda el sitio (un paso hecho en el navegador antes de entrar). No puede ser de antes
 // de que existiera GUFA ni del futuro: se acepta hasta un día adelante, por relojes corridos, y se guarda como ahora.
 const FECHA_MINIMA = Date.parse("2024-01-01T00:00:00Z");
@@ -333,11 +362,17 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
   // No pisa nada: lo que la cuenta ya tiene (un paso, la respuesta a una pregunta, alguna entrega de ese paso) queda como
   // está y solo se agrega lo que falta; lo único que completa es la fecha de un paso que la cuenta tiene sin fecha. Por
   // eso se puede mandar las veces que haga falta: la segunda vez no agrega nada.
+  // La evaluación de una materia también viaja: una «clase» <materia>/evaluacion con solo autoev (el verdadero o falso:
+  // verdadero-falso y verdadero-falso-aprobado), e intentos: [{ carrera, materia, version, id, caso, fecha, casillas,
+  // confianza }], los de la lista (ver POST /intentos), que tampoco se pisan ni se duplican.
   // Lo que no tiene la forma esperada se saltea y se cuenta en "ignorados", para no perder lo demás.
   app.post("/progreso/fusionar", conSesion, async (c) => {
     const b = await cuerpo(c);
     if (!Array.isArray(b?.clases)) return c.json({ error: "se espera {clases: [...]}" }, 400);
     if (b.clases.length > MAX_CLASES_FUSION) return c.json({ error: `son más de ${MAX_CLASES_FUSION} clases` }, 413);
+    if (b.intentos !== undefined && !Array.isArray(b.intentos)) return c.json({ error: "intentos es una lista" }, 400);
+    const intentosRecibidos = (b.intentos ?? []) as unknown[];
+    if (intentosRecibidos.length > MAX_INTENTOS_FUSION) return c.json({ error: `son más de ${MAX_INTENTOS_FUSION} intentos` }, 413);
     const pasos: [string[], string[], string[], string[], (string | null)[]] = [[], [], [], [], []]; // carrera, clase, paso, version, completado
     const entregas: string[][] = [[], [], [], [], []]; // carrera, clase, paso, version, contenido
     const autoev: [string[], string[], string[], string[], string[], (boolean | null)[]] = [[], [], [], [], [], []];
@@ -347,9 +382,16 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
     for (const x of b.clases as unknown[]) {
       const o = x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {};
       const { carrera, clase, version } = o;
-      if (typeof carrera !== "string" || !RE_CARRERA.test(carrera) || typeof clase !== "string" || !RE_CLASE.test(clase) || typeof version !== "string" || !RE_VERSION.test(version)) {
+      if (typeof carrera !== "string" || !RE_CARRERA.test(carrera) || typeof clase !== "string" || !RE_CLASE_AUTOEVALUACION.test(clase) || typeof version !== "string" || !RE_VERSION.test(version)) {
         ignorados++;
         continue;
+      }
+      // La evaluación de una materia (<materia>/evaluacion) no es una clase: trae solo el verdadero o falso.
+      const esEvaluacion = !RE_CLASE.test(clase);
+      if (esEvaluacion) {
+        ignorados += (Array.isArray(o.completos) ? o.completos.length : 0) + (o.entregas && typeof o.entregas === "object" ? Object.keys(o.entregas).length : 0);
+        o.completos = [];
+        o.entregas = {};
       }
       const fechas = o.fechas && typeof o.fechas === "object" && !Array.isArray(o.fechas) ? (o.fechas as Record<string, unknown>) : {};
       for (const paso of Array.isArray(o.completos) ? o.completos : []) {
@@ -371,15 +413,21 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
       for (const [pregunta, r] of respuestas) {
         const { respuesta, correcta } = (r && typeof r === "object" ? r : {}) as Record<string, unknown>;
         const valida = typeof respuesta === "string" && respuesta.trim() && respuesta.length <= 10_000 && (correcta === null || correcta === undefined || typeof correcta === "boolean");
-        if (!RE_ID.test(pregunta) || !valida) ignorados++;
+        if (!RE_ID.test(pregunta) || !valida || (esEvaluacion && !PREGUNTAS_VF.includes(pregunta))) ignorados++;
         else if (una(`a ${carrera} ${clase} ${pregunta}`)) {
           [carrera, clase, pregunta, version, respuesta as string].forEach((v, i) => (autoev[i] as string[]).push(v));
           autoev[5].push((correcta as boolean | undefined) ?? null);
         }
       }
     }
+    const intentos: Intento[] = [];
+    for (const x of intentosRecibidos) {
+      const i = leerIntento(x);
+      if (!i) ignorados++;
+      else if (una(`i ${i.carrera} ${i.materia} ${i.id}`)) intentos.push(i);
+    }
     const id = c.get("alumno").id;
-    const [p, e, a] = await Promise.all([
+    const [p, e, a, n] = await Promise.all([
       pasos[0].length
         ? db.query<{ nuevo: boolean }>(
             `insert into pasos (alumno_id, carrera, clase, paso, version, completado)
@@ -407,10 +455,11 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
             [id, ...autoev],
           )
         : [],
+      guardarIntentos(id, intentos),
     ]);
     // nuevo es false en las filas que ya estaban y solo ganaron su fecha.
     const nuevos = p.filter((f) => f.nuevo).length;
-    return c.json({ ok: true, agregados: { pasos: nuevos, fechas: p.length - nuevos, entregas: e.length, autoevaluaciones: a.length }, ignorados });
+    return c.json({ ok: true, agregados: { pasos: nuevos, fechas: p.length - nuevos, entregas: e.length, autoevaluaciones: a.length, intentos: n }, ignorados });
   });
 
   // Cuándo completó cada paso en los últimos 400 días, para la tira de actividad de Mi avance (el navegador los agrupa por
@@ -427,10 +476,52 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
     return c.json({ fechas: filas.map((f) => new Date(f.completado).toISOString()), sinFecha: n });
   });
 
+  // Guarda intentos de la lista sin pisar ninguno: el id del navegador hace que repetir el mismo no lo duplique.
+  // Devuelve cuántos agregó.
+  const guardarIntentos = async (alumno: string, intentos: Intento[]): Promise<number> => {
+    if (!intentos.length) return 0;
+    const col = <K extends keyof Intento>(k: K) => intentos.map((i) => i[k]);
+    const filas = await db.query(
+      `insert into intentos_lista (alumno_id, carrera, materia, id, caso, version, fecha, casillas, confianza)
+       select $1, u.carrera, u.materia, u.id, u.caso, u.version, u.fecha, u.casillas::jsonb, u.confianza::jsonb
+       from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::timestamptz[], $8::text[], $9::text[])
+         as u (carrera, materia, id, caso, version, fecha, casillas, confianza)
+       on conflict do nothing returning id`,
+      [alumno, col("carrera"), col("materia"), col("id"), col("caso"), col("version"), col("fecha"), intentos.map((i) => JSON.stringify(i.casillas)), intentos.map((i) => JSON.stringify(i.confianza))],
+    );
+    return filas.length;
+  };
+
+  // Un intento de la lista de una materia: { carrera, materia, version, id, caso, fecha, casillas, confianza }.
+  app.post("/intentos", conSesion, async (c) => {
+    const i = leerIntento(await cuerpo(c));
+    if (!i) return c.json({ error: "se espera {carrera, materia, version, id, caso, fecha, casillas: {número: frase}, confianza: [1..5 o null]}" }, 400);
+    const n = await guardarIntentos(c.get("alumno").id, [i]);
+    return c.json({ ok: true, nuevo: n > 0 });
+  });
+
+  // Lo de la evaluación de cada materia que Mi avance necesita para la regla de «aprobada para vos»: en qué materias
+  // aprobó el verdadero o falso y todos los intentos de la lista.
+  app.get("/evaluaciones", conSesion, async (c) => {
+    const id = c.get("alumno").id;
+    const [vf, intentos] = await Promise.all([
+      db.query<{ carrera: string; materia: string }>(
+        `select distinct carrera, split_part(clase, '/', 1) as materia from autoevaluaciones
+         where alumno_id = $1 and clase like '%/evaluacion' and pregunta = any($2::text[]) and correcta order by carrera, materia`,
+        [id, PREGUNTAS_VF],
+      ),
+      db.query<{ fecha: string | Date }>(
+        `select carrera, materia, id, caso, version, fecha, casillas, confianza from intentos_lista where alumno_id = $1 order by carrera, materia, fecha`,
+        [id],
+      ),
+    ]);
+    return c.json({ verdaderoFalso: vf, intentos: intentos.map((i) => ({ ...i, fecha: new Date(i.fecha).toISOString() })) });
+  });
+
   // Tus datos son tuyos: exportar todo y borrar la cuenta.
   app.get("/exportar", conSesion, async (c) => {
     const a = c.get("alumno");
-    const [alumno, pasos, entregas, autoevaluaciones] = await Promise.all([
+    const [alumno, pasos, entregas, autoevaluaciones, intentos] = await Promise.all([
       db.query(`select email, alta from alumnos where id = $1`, [a.id]),
       db.query(`select carrera, clase, paso, version, completado from pasos where alumno_id = $1 order by carrera, clase, completado`, [a.id]),
       db.query(`select carrera, clase, paso, version, contenido, creada from entregas where alumno_id = $1 order by carrera, clase, creada`, [a.id]),
@@ -438,9 +529,13 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
         `select carrera, clase, pregunta, version, respuesta, correcta, creada from autoevaluaciones where alumno_id = $1 order by carrera, clase, pregunta`,
         [a.id],
       ),
+      db.query(
+        `select carrera, materia, id, caso, version, fecha, casillas, confianza, creado from intentos_lista where alumno_id = $1 order by carrera, materia, fecha`,
+        [a.id],
+      ),
     ]);
     c.header("content-disposition", `attachment; filename="gufa-${new Date().toISOString().slice(0, 10)}.json"`);
-    return c.json({ exportado: new Date().toISOString(), alumno: alumno[0], pasos, entregas, autoevaluaciones });
+    return c.json({ exportado: new Date().toISOString(), alumno: alumno[0], pasos, entregas, autoevaluaciones, intentos });
   });
 
   app.delete("/cuenta", conSesion, async (c) => {

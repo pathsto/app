@@ -617,12 +617,28 @@
       "aprobado": "Your last attempt, on {fecha}: {puntaje} out of {total}, passed.",
       "todaviaNo": "Your last attempt, on {fecha}: {puntaje} out of {total}, not yet."
     },
-    "numero": "Statement {i} of {n}"
+    "numero": "Statement {i} of {n}",
+    "repaso": {
+      "intro": "Review of “{criterio}”: a few statements from this criterion, starting with the ones you haven't answered yet. It isn't an attempt: it doesn't count towards passing the true or false. <a href=\"{completo}\">Take the full true or false</a> · <a href=\"{avance}\">Back to My progress</a>",
+      "resultado": "Review of “{criterio}”: {bien} of {n} right.",
+      "sale": "You got it right in every review: this criterion leaves your review list.",
+      "sinCola": "This criterion wasn't on your review list.",
+      "vuelve": {
+        "one": "It comes back in {n} day, on {fecha}, with another statement.",
+        "other": "It comes back in {n} days, on {fecha}, with another statement."
+      },
+      "espacia": {
+        "one": "Right: it comes back later, in {n} day, on {fecha}.",
+        "other": "Right: it comes back later, in {n} days, on {fecha}."
+      },
+      "todaviaNo": "It wasn't due yet: it stays for {fecha}.",
+      "noGuardado": "It couldn't be saved to your account. It's saved in this browser and will be added when you sign in again."
+    }
   },
   "avance": {
     "titulo": "My progress",
-    "descripcion": "How far you've gone in each subject of each program, and which days you studied in the last year.",
-    "lead": "Each square is a subject, in the step of the plan where it belongs: the further you go, the stronger it gets. Tap it to see what's left.",
+    "descripcion": "What to review today, how far you've gone and what you've shown in each course of each program.",
+    "lead": "Each square is a course, at its step in the plan: the more steps of its lessons you complete, the stronger it gets. Tap it to see what's left.",
     "dondeCargando": "Looking for your progress…",
     "dondeCuenta": "We save which steps of each class you completed, your answers and your submissions, in your account ({email}). You see the same on any device.",
     "dondeNavegador": "We save which steps of each class you completed, your answers and your submissions, only in this browser.",
@@ -641,7 +657,7 @@
     "ley": {
       "menos": "Less",
       "mas": "More",
-      "escala": "From nothing to the whole subject: stronger means more progress.",
+      "escala": "From nothing to the whole course: stronger, more steps completed.",
       "niveles": [
         "Nothing",
         "A little (under 40% of the steps)",
@@ -720,7 +736,7 @@
     "detalleIr": "Go to {t}",
     "materias": "Your subjects",
     "actividad": {
-      "titulo": "Your activity",
+      "titulo": "How far you've gone",
       "total": {
         "one": "{n} step in the last year",
         "other": "{n} steps in the last year"
@@ -750,9 +766,50 @@
         "other": "{n} earlier steps have no saved date: they count in your subjects, but they don't show up in this strip."
       },
       "cargando": "Looking for your activity…",
-      "diaNinguno": "No steps on {fecha}"
+      "diaNinguno": "No steps on {fecha}",
+      "lead": "The steps you completed each day. They show how much you studied, not what you can show: that's in “What you've shown”."
     },
-    "paraVos": "“Passed for you” is for yourself: it says you are ready to move on, without supervision. It is not a degree or the pass for the programme, which asks for challenges, a project and a final assessment with people."
+    "paraVos": "“Passed for you” is for yourself: it says you are ready to move on, without supervision. It is not a degree or the pass for the programme, which asks for challenges, a project and a final assessment with people.",
+    "repaso": {
+      "titulo": "To review today",
+      "cargando": "Looking for what to review…",
+      "nada": "Nothing to review today.",
+      "hoy": {
+        "one": "Today you have {n} criterion to review.",
+        "other": "Today you have {n} criteria to review."
+      },
+      "vf": "Review “{criterio}”",
+      "caso": "Solve case {caso}: “{criterio}”",
+      "detalleVf": "{materia}, true or false: statements you haven't answered yet.",
+      "detalleCaso": "{materia}, cases: a different case from the one where it was “not yet”. Then save the attempt in the checklist.",
+      "tocaba": "It was due on {fecha}.",
+      "despues": {
+        "one": "Later: {n} criterion, on {fecha}.",
+        "other": "Later: {n} criteria; the next one on {fecha}."
+      },
+      "como": "When you get a true-or-false statement wrong or choose “I don't know”, or a criterion stays at “not yet” in a case, that criterion comes back here another day with a different statement or case. If you get it right, it comes back later; if not, sooner."
+    },
+    "demostrado": {
+      "titulo": "What you've shown",
+      "lead": "What you answered and when, criterion by criterion, in the true or false, the cases and the challenges. Completing steps doesn't count here, and getting it right once doesn't mean you know it for good: that's why reviews come back.",
+      "nada": "Nothing here yet: it shows up when you answer a true or false, save an attempt at a case or report a challenge's tests.",
+      "vf": "True or false",
+      "casos": "Cases",
+      "desafios": "Challenges",
+      "criterio": "Criterion",
+      "ultima": "Last time",
+      "dias": "Different days with no mistakes",
+      "logradoEn": "Achieved or outstanding in",
+      "vfUltima": "{fecha}: {bien} right, {mal} wrong and {noSe} “I don't know”.",
+      "nunca": "It hasn't come up yet.",
+      "ninguno": "no case yet",
+      "casoFecha": "case {caso} ({fecha})",
+      "casoUltimo": "Case {caso}, {fecha}: {nivel}.",
+      "enRepaso": "to review on {fecha}",
+      "declarado": "you reported the tests passed on {fecha}",
+      "noDeclarado": "you haven't reported the tests passed yet",
+      "desafiosNota": "This is what you reported: you run the tests on your machine and the site doesn't check them."
+    }
   },
   "encabezado": {
     "avance": "My progress"

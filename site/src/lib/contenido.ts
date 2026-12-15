@@ -636,6 +636,48 @@ export function catalogoEvaluaciones(idioma = original()): { ambito: string; mat
   return [...vistas.values()];
 }
 
+/** Lo que Mi avance necesita de una materia para la cola de repaso y para lo demostrado por criterio (ver repaso.ts). */
+export interface MateriaParaRepaso {
+  ambito: string;
+  materia: string;
+  titulo: string;
+  href: string;
+  /** Si tiene verdadero o falso: su página y sus criterios. */
+  vf?: { href: string; criterios: { prefijo: string; nombre: string }[] };
+  /** Si tiene casos: los títulos de los criterios de la lista y los casos, en orden. */
+  casos?: { criterios: string[]; ids: string[] };
+  regla?: ReglaEvaluacion;
+  /** Sus desafíos escritos. */
+  desafios: { numero: number; titulo: string; href: string }[];
+}
+
+/**
+ * Cada materia con evaluación o con desafíos escritos de todas las carreras, una vez, con sus criterios y sus enlaces (los
+ * de la primera carrera que la tiene). quitar: las marcas de «esencial» que se sacan de los títulos de los criterios.
+ */
+export function catalogoRepaso(idioma = original(), quitar: string[] = []): MateriaParaRepaso[] {
+  const vistas = new Map<string, MateriaParaRepaso>();
+  for (const c of carreras(idioma))
+    for (const m of materias(c, idioma)) {
+      const escritos = (m.desafios ?? []).filter((d) => d.carpeta);
+      if ((!m.evaluacion && !escritos.length) || vistas.has(`${m.ambito} ${m.id}`)) continue;
+      const url = urlEn(idioma);
+      const vf = verdaderoFalso(m, idioma);
+      const regla = reglaEvaluacion(m);
+      vistas.set(`${m.ambito} ${m.id}`, {
+        ambito: m.ambito,
+        materia: m.id,
+        titulo: m.titulo,
+        href: url(c, "materias", m.id),
+        ...(vf ? { vf: { href: url(c, "materias", m.id, "evaluacion"), criterios: vf.criterios } } : {}),
+        ...(regla?.pares.length ? { casos: { criterios: titulosDeCriterios(m, idioma, quitar), ids: regla.pares.flatMap((p) => [p.caso, p.variante]) } } : {}),
+        ...(regla ? { regla } : {}),
+        desafios: escritos.map((d) => ({ numero: d.numero, titulo: d.titulo, href: url(c, "materias", m.id, "desafios", String(d.numero).padStart(2, "0")) })),
+      });
+    }
+  return [...vistas.values()];
+}
+
 /** El plan de una carrera con lo que hace falta para calcular el avance de cada materia en el navegador (ver avance.ts). */
 export function planConAvance(c: Carrera, idioma = original()): import("./avance").MateriaDelPlan[] {
   const escritas = new Map(materias(c, idioma).map((m) => [m.id, m]));

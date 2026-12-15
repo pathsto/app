@@ -1,6 +1,7 @@
 // La página del verdadero o falso de una materia, en el navegador. Todo el banco viene en la página; cada intento sortea
 // porCriterio afirmaciones de cada criterio, las corrige acá mismo (+1, −1 y 0 por «No sé») y muestra la explicación
-// de cada una. Sin IA ni servicios externos.
+// de cada una y, por criterio, si quedó flojo y qué clases repasar. Aprueba con el requisito de tools/verdadero-falso.mjs:
+// el total y el mínimo en cada criterio. Sin servicios externos.
 // El resultado se guarda en este navegador y, si quien estudia entró con su mail, en su cuenta, como una autoevaluación
 // de la clase <materia>/evaluacion (pregunta «verdadero-falso», el último intento; y «verdadero-falso-aprobado», el último
 // aprobado, que no se pierde si después reprueba otro). Aprobarlo es una de las tres cosas que pide la materia para
@@ -13,14 +14,12 @@
 import { api, ErrorApi, yo } from "./api";
 import { tPagina, prefijoPagina } from "./textos";
 import { claveEvaluacion, intentosLocales, textoIntento, type Intento } from "./evaluarte-cliente";
-import { NO_SE, criterioDe, puntuar, sortear } from "../../../tools/verdadero-falso.mjs";
+import { NO_SE, criterioDe, evaluar, puntuar, sortear } from "../../../tools/verdadero-falso.mjs";
 import { AFIRMACIONES_POR_REPASO, colaDeRepaso, dia, diasEntre, juntarRespuestas, proponer, resultadosVf, type RespuestaVf, type RespuestasVf } from "./repaso";
 import { deLaMateria, guardarRespuestasVf, nuevoId, respuestasVfLocales, type RespuestasDeCuenta } from "./repaso-cliente";
 
 /** Cuántos intentos guarda este navegador. */
 const INTENTOS = 20;
-/** Un criterio queda para repasar si suma menos que esto. */
-const MINIMO_CRITERIO = 2;
 /** La «pregunta» con que se guarda el resultado en la API, y la del último aprobado. */
 const PREGUNTA = "verdadero-falso";
 const PREGUNTA_APROBADO = "verdadero-falso-aprobado";
@@ -33,7 +32,11 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
   const { ambito, materia, version } = raiz.dataset as Record<string, string>;
   const porCriterio = Number(raiz.dataset.porCriterio);
   const aprueba = Number(raiz.dataset.aprueba);
-  const criterios: { prefijo: string; nombre: string }[] = JSON.parse(raiz.dataset.criterios ?? "[]");
+  const minimoPorCriterio = Number(raiz.dataset.minimoPorCriterio);
+  const requisito = raiz.dataset.requisito ?? "";
+  const volver = raiz.dataset.volver ?? "";
+  const criterios: { prefijo: string; nombre: string; clases: number[]; repasar: { texto: string; href?: string }[] }[] = JSON.parse(raiz.dataset.criterios ?? "[]");
+  const reglasDelIntento = { aprueba, minimoPorCriterio, criterios };
   const clase = `${materia}/evaluacion`;
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
 
@@ -88,6 +91,23 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
   const textoOpcion = (li: HTMLLIElement, k: number) => opcion(li, k)?.textContent?.trim() ?? "";
   const elegida = (li: HTMLLIElement) => li.querySelector<HTMLInputElement>("input[type=radio]:checked");
 
+  // «Repasá la clase 1, «…» y la clase 3, «…».», con link a cada clase escrita; sin clases en materia.json, a la materia.
+  function textoRepasar(repasar: { texto: string; href?: string }[]): (Node | string)[] {
+    const link = (texto: string, href?: string) => {
+      if (!href) return texto;
+      const a = document.createElement("a");
+      a.href = href;
+      a.textContent = texto;
+      return a;
+    };
+    if (!repasar.length) return [link(t("vf.repasarMateria"), volver ? `${volver}#clases` : undefined)];
+    const MARCA = "\u0000";
+    const [antes, despues] = t("vf.repasarClases", { clases: MARCA }).split(MARCA);
+    const partes = new Intl.ListFormat(idioma, { type: "conjunction" }).formatToParts(repasar.map((c) => c.texto));
+    let i = 0;
+    return [antes, ...partes.map((p) => (p.type === "element" ? link(p.value, repasar[i++].href) : p.value)), despues ?? ""];
+  }
+
   function nuevoIntento() {
     elegidas = repaso ? elegirRepaso(repaso.prefijo) : sortear(banco, porCriterio);
     for (const li of items) {
@@ -113,7 +133,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
     otroAbajo.hidden = true;
   }
 
-  async function guardar(intento: Intento, respuestas: Record<string, number>, porCrit: Record<string, number>) {
+  async function guardar(intento: Intento, respuestas: Record<string, number>, porCrit: Record<string, number>, flojos: string[]) {
     // Primero en este navegador, que no falla por red.
     try {
       const intentos = [...intentosLocales(ambito, materia), intento].slice(-INTENTOS);
@@ -127,7 +147,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
       guardado.innerHTML = t("vf.guardadoLocal", { href: `${prefijoPagina()}/entrar/?volver=${encodeURIComponent(location.pathname)}` });
       return;
     }
-    const respuesta = JSON.stringify({ ...intento, criterios: porCrit, respuestas });
+    const respuesta = JSON.stringify({ ...intento, minimoPorCriterio, criterios: porCrit, flojos, respuestas });
     try {
       await api("/autoevaluaciones", { body: { carrera: ambito, clase, pregunta: PREGUNTA, version, respuesta, correcta: intento.aprobado } });
       if (intento.aprobado) await api("/autoevaluaciones", { body: { carrera: ambito, clase, pregunta: PREGUNTA_APROBADO, version, respuesta, correcta: true } });
@@ -215,16 +235,21 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
     }
     void guardarRespuestasVf(ambito, materia, version, registro);
 
-    // El resumen, arriba: puntaje, si aprobó y el puntaje por criterio.
+    // El resumen, arriba: puntaje, si aprobó (el total y el mínimo en cada criterio) y, por criterio, si quedó flojo y
+    // qué repasar.
     const total = elegidas.length;
-    const aprobado = r.puntaje >= aprueba;
-    $("#vf-puntaje").textContent = t(aprobado ? "vf.aprobado" : "vf.todaviaNo", { puntaje: r.puntaje, total, aprueba });
+    const { aprobado, flojos } = evaluar(reglasDelIntento, r);
+    $("#vf-puntaje").textContent = t(aprobado ? "vf.aprobado" : "vf.todaviaNo", { puntaje: r.puntaje, total, requisito });
     $("#vf-puntaje").className = `gufa-vf-puntaje ${aprobado ? "ok" : "mal"}`;
     $("#vf-detalle").textContent = t("vf.detalle", { aciertos: r.aciertos, errores: r.errores, noSe: r.noSe });
+    const avisoFlojos = $("#vf-flojos");
+    avisoFlojos.hidden = flojos.length === 0;
+    avisoFlojos.textContent = flojos.length ? t("vf.flojos", { n: flojos.length }) : "";
     const cuerpo = $("#vf-criterios");
     cuerpo.replaceChildren(
-      ...criterios.map(({ prefijo, nombre }) => {
+      ...criterios.map(({ prefijo, nombre, repasar }) => {
         const tr = document.createElement("tr");
+        tr.dataset.criterio = prefijo;
         const puntos = r.porCriterio[prefijo] ?? 0;
         const n = elegidas.filter((id) => criterioDe(id) === prefijo).length;
         const th = document.createElement("th");
@@ -232,14 +257,19 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
         th.textContent = nombre;
         const td = document.createElement("td");
         td.textContent = t("vf.deCriterio", { p: puntos, n });
-        if (puntos < MINIMO_CRITERIO) {
+        const qué = document.createElement("td");
+        qué.className = "gufa-vf-repasar";
+        if (flojos.includes(prefijo)) {
           tr.classList.add("repasar");
           const marca = document.createElement("span");
           marca.className = "gufa-etiqueta";
-          marca.textContent = t("vf.repasar");
+          marca.textContent = t("vf.flojo");
           td.append(" ", marca);
+          qué.append(...textoRepasar(repasar));
+        } else {
+          qué.textContent = t("vf.alcanza");
         }
-        tr.append(th, td);
+        tr.append(th, td, qué);
         return tr;
       }),
     );
@@ -250,7 +280,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
     resultado.focus();
     resultado.scrollIntoView({ block: "start" });
 
-    await guardar({ fecha: new Date().toISOString(), puntaje: r.puntaje, total, aprueba, aprobado }, respuestas, r.porCriterio);
+    await guardar({ fecha: new Date().toISOString(), puntaje: r.puntaje, total, aprueba, aprobado }, respuestas, r.porCriterio, flojos);
   });
 
   for (const b of raiz.querySelectorAll<HTMLButtonElement>("[data-accion=otro]")) {

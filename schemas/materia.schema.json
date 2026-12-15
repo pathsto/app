@@ -62,7 +62,8 @@
           "properties": {
             "archivo": { "type": "string", "pattern": "^[a-z0-9-]+\\.json$", "description": "El banco, con el formato de autoevaluación: preguntas de opción con tres opciones (verdadero, falso y no sé, en ese orden). El criterio de cada afirmación es su id sin el número final: vf-rec-01 es del criterio vf-rec." },
             "por_criterio": { "type": "integer", "minimum": 1, "default": 4, "description": "Cuántas afirmaciones de cada criterio entran en cada intento." },
-            "aprueba": { "type": "integer", "minimum": 1, "description": "Puntaje para aprobar el intento (+1 por acierto, −1 por error, 0 por no sé). Si falta, el 80 % de las afirmaciones del intento." },
+            "aprueba": { "type": "integer", "minimum": 1, "description": "Puntaje total para aprobar el intento (+1 por acierto, −1 por error, 0 por no sé). Si falta, el 80 % de las afirmaciones del intento." },
+            "minimo_por_criterio": { "type": "integer", "default": 1, "description": "Además del total, lo que tiene que sumar cada criterio para aprobar, así un tema flojo no queda escondido en el total. Si falta, 1: ningún criterio en 0 o menos. No puede superar por_criterio." },
             "criterios": {
               "type": "array",
               "description": "El nombre de cada criterio, para el puntaje por criterio. Si está, tiene que nombrar todos los del banco.",
@@ -72,7 +73,8 @@
                 "required": ["prefijo", "nombre"],
                 "properties": {
                   "prefijo": { "type": "string", "pattern": "^[a-z0-9-]+$" },
-                  "nombre": { "type": "string", "minLength": 1 }
+                  "nombre": { "type": "string", "minLength": 1 },
+                  "clases": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "uniqueItems": true, "description": "Los números de las clases que repasar si el criterio queda flojo en un intento. Tienen que estar en el plan de la materia." }
                 }
               }
             }

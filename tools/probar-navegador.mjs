@@ -431,7 +431,21 @@ async function probarVerdaderoFalso(page, api) {
   const datos = await raiz.evaluate((el) => ({ ...el.dataset, criterios: JSON.parse(el.dataset.criterios) }));
   const porCriterio = Number(datos.porCriterio);
   const aprueba = Number(datos.aprueba);
+  const minimo = Number(datos.minimoPorCriterio);
   const total = porCriterio * datos.criterios.length;
+  // El requisito es el mismo texto en esta página y en la de la materia, y lo dice con el total y el mínimo por criterio.
+  assert.ok(datos.requisito.includes(String(aprueba)) && datos.requisito.includes(String(minimo)), `el requisito «${datos.requisito}» no dice el total y el mínimo`);
+  const literal = (x) => new RegExp(x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  await assertTexto(page.locator("#vf-requisito"), literal(datos.requisito));
+  {
+    const vuelta = page.url();
+    await page.goto(new URL(datos.volver, vuelta).href, { waitUntil: "load" });
+    assert.equal(await page.locator(".gufa-vf-link").getAttribute("data-requisito"), datos.requisito, "la página de la materia dice otro requisito");
+    await assertTexto(page.locator(".gufa-vf-link"), literal(datos.requisito));
+    if (await page.locator(".gufa-regla").count()) await assertTexto(page.locator(".gufa-regla"), literal(datos.requisito));
+    await page.goto(vuelta, { waitUntil: "load" });
+    await page.locator("#vf.listo").waitFor({ state: "attached" });
+  }
   const visibles = page.locator(".gufa-vf-afirmacion:not([hidden])");
   const sorteo = async () => {
     const ids = await visibles.evaluateAll((lis) => lis.map((li) => ({ id: li.dataset.id, criterio: li.dataset.criterio, correcta: Number(li.dataset.correcta) })));
@@ -455,16 +469,32 @@ async function probarVerdaderoFalso(page, api) {
   await page.locator("#vf-corregir").click();
   await page.locator("#vf-resultado").waitFor({ state: "visible" });
   const puntaje = total - 3;
+  const porCrit = Object.fromEntries(datos.criterios.map((c) => [c.prefijo, porCriterio]));
+  porCrit[primero[0].criterio] -= 2;
+  porCrit[primero[1].criterio] -= 1;
+  const flojos = datos.criterios.filter((c) => porCrit[c.prefijo] < minimo);
+  const aprobado = puntaje >= aprueba && flojos.length === 0;
   await assertTexto(page.locator("#vf-puntaje"), new RegExp(`^${puntaje}\\D+${total}\\b`));
-  assert.equal(await page.locator("#vf-puntaje").evaluate((el, clase) => el.classList.contains(clase), puntaje >= aprueba ? "ok" : "mal"), true, "aprobado o no, según el puntaje");
+  assert.equal(await page.locator("#vf-puntaje").evaluate((el, clase) => el.classList.contains(clase), aprobado ? "ok" : "mal"), true, "aprobado o no, según el total y el mínimo por criterio");
   assert.equal(await page.locator("#vf-criterios tr").count(), datos.criterios.length, "falta el puntaje por criterio");
+  // Cada criterio flojo lleva su marca y qué repasar: sus clases, con link si están escritas.
+  assert.deepEqual(await page.locator("#vf-criterios tr.repasar").evaluateAll((trs) => trs.map((tr) => tr.dataset.criterio)), flojos.map((c) => c.prefijo));
+  assert.equal(await page.locator("#vf-flojos").isVisible(), flojos.length > 0, "el aviso de criterios flojos no coincide");
+  for (const c of flojos) {
+    const celda = page.locator(`#vf-criterios tr[data-criterio="${c.prefijo}"] .gufa-vf-repasar`);
+    for (const r of c.repasar) {
+      await assertTexto(celda, literal(r.texto));
+      if (r.href) assert.equal(await celda.locator(`a[href="${r.href}"]`).count(), 1, `falta el link a ${r.href}`);
+    }
+    if (!c.repasar.length) assert.equal(await celda.locator("a").count(), 1, "sin clases, el link a la materia");
+  }
   assert.equal(await page.locator(".gufa-vf-afirmacion:not([hidden]) .gufa-devolucion:not([hidden]) .gufa-explicacion").count(), total, "falta la explicación de alguna afirmación");
   assert.equal(await page.locator(".gufa-vf-afirmacion:not([hidden]) input:not([disabled])").count(), 0, "después de corregir no se puede cambiar la respuesta");
   assert.equal(await page.evaluate(() => document.activeElement?.id), "vf-resultado", "el foco va al resultado");
   const clave = `gufa:${datos.ambito}:${datos.materia}/evaluacion`;
   const local = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "{}"), clave);
   assert.equal(local.intentos?.length, 1, "el intento no quedó guardado en el navegador");
-  assert.deepEqual([local.intentos[0].puntaje, local.intentos[0].total, local.intentos[0].aprobado], [puntaje, total, puntaje >= aprueba]);
+  assert.deepEqual([local.intentos[0].puntaje, local.intentos[0].total, local.intentos[0].aprobado], [puntaje, total, aprobado]);
   await assertTexto(page.locator("#vf-guardado"), /\/entrar\//, "html");
   await assertTexto(page.locator("#vf-ultimo"), new RegExp(`\\b${puntaje}\\b`));
 
@@ -490,7 +520,8 @@ async function probarVerdaderoFalso(page, api) {
   for (let i = 0; i < 50 && !api.respuestas.length; i++) await new Promise((ok) => setTimeout(ok, 100));
   assert.equal(api.respuestas.length, 1, "con sesión, las respuestas no llegaron a la API");
   assert.equal(api.respuestas[0].repaso, false);
-  return `${total} afirmaciones, ${porCriterio} por criterio; ${puntaje} de ${total} y otro intento guardado en la API`;
+  assert.deepEqual(JSON.parse(g.respuesta).flojos, datos.criterios.map((c) => c.prefijo), "con todo «No sé», todos los criterios quedan flojos");
+  return `${total} afirmaciones, ${porCriterio} por criterio, mínimo ${minimo} en cada uno; ${puntaje} de ${total} con ${flojos.length} flojo(s) y otro intento guardado en la API`;
 }
 
 /**
@@ -512,6 +543,8 @@ async function probarRepaso(page) {
   const enlace = page.locator(`[data-repaso-hoy] a[href*="?repaso=${prefijo}"]`);
   await enlace.waitFor({ timeout: 5000 });
   assert.ok((await enlace.textContent()).includes(nombre), "el enlace al repaso no nombra el criterio");
+  // Con −1 en un intento completo quedó flojo (debajo del mínimo por criterio): lo dice, como la corrección.
+  assert.equal(await page.locator(`[data-repaso-hoy] li:has(a[href*="?repaso=${prefijo}"]) .gufa-etiqueta`).count(), 1, "el criterio flojo no está marcado");
   assert.ok(await page.locator(".gufa-repaso").evaluate((s) => s.compareDocumentPosition(document.querySelector(".gufa-actividad")) & Node.DOCUMENT_POSITION_FOLLOWING), "«Para repasar hoy» no está arriba");
   await assertTexto(page.locator("[data-demostrado]"), new RegExp(nombre.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 

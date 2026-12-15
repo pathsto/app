@@ -19,7 +19,8 @@ En `materia.json`, el campo opcional `evaluacion` dice en qué carpeta de la mat
     "archivo": "verdadero-falso.json",
     "por_criterio": 4,
     "aprueba": 16,
-    "criterios": [{ "prefijo": "vf-rec", "nombre": "Reconstruir un argumento" }]
+    "minimo_por_criterio": 1,
+    "criterios": [{ "prefijo": "vf-rec", "nombre": "Reconstruir un argumento", "clases": [1, 2] }]
   }
 }
 ```
@@ -38,13 +39,13 @@ Los links relativos de la lista y de los casos entre sí y al examinador llevan 
 
 Las tres cosas a la vez, sin promediar (`site/src/lib/aprobacion.ts`):
 
-1. **El verdadero o falso aprobado**, si la materia tiene. Alcanza con haberlo aprobado una vez.
+1. **El verdadero o falso aprobado**, si la materia tiene: un intento con el total y el mínimo en cada criterio (ver abajo). Alcanza con haberlo aprobado una vez.
 2. **Un caso y su variante, en días distintos**, si la materia tiene casos. Cada uno, un intento de la lista con todos los criterios esenciales en «logrado» o «destacado». Una casilla cuenta solo con su frase. Los días se comparan en la zona horaria del navegador.
 3. **Las pruebas de cada desafío escrito**, si la materia tiene (los de `desafios` en `materia.json` con `carpeta`). Quien estudia las corre en su máquina y marca en la página del desafío que pasaron (ver abajo).
 
 Un criterio en «todavía no» no se compensa con otro en «destacado» ni con el puntaje del verdadero o falso, y los desafíos no compensan lo demás. El examinador no cuenta.
 
-Una materia sin verdadero o falso ni casos sigue con la regla de siempre: aprobada cuando terminó todas las clases de su programa. En una con evaluación, terminar las clases no alcanza ni hace falta. Hacer algo de la evaluación la pone «en curso», y el cuadrado de Mi avance se pinta con lo que más avanzó: los pasos de las clases o la parte de la regla que ya cumple (cada cosa que pide vale lo mismo; en los desafíos, la parte de los que tienen las pruebas pasadas). Las correlativas se desbloquean con esta aprobación. Mi avance muestra solo esta aprobación y la explica en una línea.
+Una materia sin verdadero o falso ni casos sigue con la regla de siempre: aprobada cuando terminó todas las clases de su programa. En una con evaluación, terminar las clases no alcanza ni hace falta. Hacer algo de la evaluación la pone «en curso». El cuadrado de Mi avance mide lo recorrido (los pasos de las clases publicadas) y se pinta completo solo si está aprobada; lo demostrado se ve aparte, por criterio (ver «Repaso y lo demostrado en Mi avance»). Las correlativas se desbloquean con esta aprobación. Mi avance muestra solo esta aprobación y la explica en una línea.
 
 ## Los casos (`casos.md`)
 
@@ -77,10 +78,21 @@ Los desafíos corren en la máquina de quien estudia (`bash desafiar.sh` y `bash
 
 - Cada afirmación es una pregunta de opción con tres opciones en este orden: verdadero, falso y no sé. La correcta es verdadero (0) o falso (1).
 - El **criterio** de una afirmación es su id sin el número final: `vf-rec-01` es del criterio `vf-rec`. Con `criterios`, cada criterio tiene un nombre (que se traduce en `materia.en.json`, por prefijo) y un orden.
-- Cada intento sortea `por_criterio` afirmaciones de cada criterio (4 si no dice), en orden mezclado. Suma +1 por acierto, −1 por error y 0 por «No sé», y aprueba con `aprueba` (si no dice, el 80 % del intento). Con cinco criterios: 20 afirmaciones y aprueba con 16.
-- Se corrige en el navegador, que muestra el puntaje, el puntaje por criterio (marca para repasar los que suman menos de 2) y la respuesta y la explicación de cada afirmación. «Otro intento» vuelve a sortear.
-- El resultado se guarda en el navegador (`gufa:<ámbito>:<materia>/evaluacion`). Con sesión, también en la API, como una autoevaluación de la «clase» `<materia>/evaluacion`: la pregunta `verdadero-falso` guarda el último intento, y `verdadero-falso-aprobado`, el último aprobado (así reprobar después no borra la aprobación). `respuesta` es un JSON con fecha, puntaje, total, el puntaje por criterio y las respuestas, y `correcta` dice si aprobó. No tiene pasos.
+- Cada intento sortea `por_criterio` afirmaciones de cada criterio (4 si no dice), en orden mezclado. Suma +1 por acierto, −1 por error y 0 por «No sé».
+- **El requisito para aprobar** pide dos cosas a la vez: sumar al menos `aprueba` en total (si no dice, el 80 % del intento) y al menos `minimo_por_criterio` en cada criterio (si no dice, 1: ningún criterio en 0 o menos). Así un tema flojo no queda escondido en el total: con cinco criterios de 4, 16 bien y las 4 de un criterio en «No sé» suman 16 de 20, pero ese criterio queda en 0 y no aprueba. `minimo_por_criterio` no puede superar `por_criterio`.
+- El requisito se define en un solo lugar: `reglas()` y `evaluar()` de `tools/verdadero-falso.mjs`, con los datos de `materia.json`. La página de la materia (la regla de «aprobada para vos» y el link al verdadero o falso) y la del verdadero o falso lo dicen con el mismo texto (`vf.requisito`, armado en `site/src/lib/verdadero-falso.ts`), y la corrección del navegador usa `evaluar()`.
+- Con `clases` en un criterio (números de clases del plan de la materia), el resultado dice qué repasar si ese criterio queda flojo: esas clases, con link a las que ya están escritas. Sin `clases`, manda a las clases de la materia.
+- Se corrige en el navegador, que muestra el puntaje, si aprobó, la respuesta y la explicación de cada afirmación y, por criterio, el puntaje, si quedó flojo (por debajo de `minimo_por_criterio`) y qué repasar. «Otro intento» vuelve a sortear.
+- El resultado se guarda en el navegador (`gufa:<ámbito>:<materia>/evaluacion`). Con sesión, también en la API, como una autoevaluación de la «clase» `<materia>/evaluacion`: la pregunta `verdadero-falso` guarda el último intento, y `verdadero-falso-aprobado`, el último aprobado (así reprobar después no borra la aprobación). `respuesta` es un JSON con fecha, puntaje, total, el mínimo por criterio, el puntaje por criterio, los criterios flojos y las respuestas, y `correcta` dice si aprobó con el requisito completo. Un intento aprobado antes de que existiera el mínimo por criterio sigue contando. No tiene pasos.
 - Las respuestas viajan en la página. Alcanza para validarse uno mismo, que es lo que mide esta aprobación; si algún día cuenta para la carrera, la corrección tiene que ir al servidor.
+
+## Repaso y lo demostrado en Mi avance
+
+- **Para repasar hoy**, arriba en Mi avance: cada criterio del verdadero o falso con algo mal o «No sé», y cada criterio de la lista (los esenciales; si no hay, todos) que quedó en «todavía no» en un caso, entra en una cola. Vuelve a 1 día con una afirmación o un caso distinto (primero lo que nunca respondió); si lo acierta el día que toca, vuelve a 7 y después a 21, y sale; si no, vuelve al primer intervalo. Los intervalos están en `INTERVALOS_REPASO` (`site/src/lib/repaso.ts`) y son valores iniciales para probar, no óptimos.
+- Los criterios que quedaron flojos en un intento completo (debajo de `minimo_por_criterio`, con `evaluar` de `tools/verdadero-falso.mjs`) van primero, marcados, con las clases que repasar de `criterios[].clases`.
+- El repaso del verdadero o falso es la misma página con `?repaso=<criterio>`: trae `AFIRMACIONES_POR_REPASO` afirmaciones de ese criterio y no cuenta como intento. El de los casos lleva a `#caso-<id>` en la página de la materia; cuenta el intento que se guarda en la lista.
+- La cola no se guarda aparte: se calcula con las respuestas del verdadero o falso afirmación por afirmación (`gufa:<ámbito>:<materia>/evaluacion:respuestas` en el navegador, `respuestas_vf` en la cuenta, migración `008`) y con los intentos de la lista. Con sesión, cada intento o repaso va a `POST /api/respuestas-vf`; lo del navegador se suma al entrar (`respuestasVf` en `POST /api/progreso/fusionar`). `GET /api/evaluaciones` las devuelve (las de los últimos 400 días), `/api/exportar` las incluye y borrar la cuenta las borra.
+- **Lo que demostraste**, por criterio: la última vez que respondió cada criterio del verdadero o falso y en cuántos días distintos sin errores; en qué casos distintos quedó logrado cada criterio de la lista y cómo quedó la última vez; y los desafíos con las pruebas declaradas. Va separado de lo recorrido (los pasos), que no dice qué puede demostrar.
 
 ## Qué controla el validador
 
@@ -88,7 +100,7 @@ Los desafíos corren en la máquina de quien estudia (`bash desafiar.sh` y `bash
 - Que `esenciales` nombre criterios que la lista tiene.
 - Que cada caso de `pares` tenga una sola sección, con preguntas numeradas y un «Para comparar» con contenido; que ningún caso esté en dos pares ni sea su propia variante, y que haya lista para cotejar.
 - Que el banco cumpla el esquema de autoevaluación, sin ids repetidos, con todas las afirmaciones de opción, tres opciones y la correcta en verdadero o falso.
-- Que cada id diga su criterio, que cada criterio tenga al menos `por_criterio` afirmaciones, que `aprueba` no supere el intento y que `criterios`, si está, nombre exactamente los criterios del banco.
+- Que cada id diga su criterio, que cada criterio tenga al menos `por_criterio` afirmaciones, que `aprueba` no supere el intento, que `minimo_por_criterio` esté entre −`por_criterio` y `por_criterio`, que `criterios`, si está, nombre exactamente los criterios del banco y que sus `clases` estén en el plan de la materia.
 - Avisa, sin fallar, si una traducción de la lista no tiene las mismas casillas que el original.
 
 Las piezas se traducen como las de una clase (`examinador.en.md`, `casos.en.md`, `lista.en.md`, `verdadero-falso.en.json`, ver [idiomas.md](idiomas.md)); `npm run traducir` las lista como la unidad `<materia>/evaluacion`. La materia de ejemplo `leer` (`tools/ejemplo-base`) trae una evaluación chica con un caso y su variante, y un desafío, que usan los tests y la prueba de navegador.

@@ -24,6 +24,7 @@ import {
   type ClaseEnMateria,
 } from "../../../../../lib/contenido";
 import { traductor } from "../../../../../lib/textos";
+import { textoRequisito } from "../../../../../lib/verdadero-falso";
 import { enLista } from "../../../../../lib/traductor";
 
 export function getStaticPaths() {
@@ -66,6 +67,7 @@ const lista = listaDeCasillas(materia, idioma, {
   quitarMarca: marcasEsencial,
 });
 const vf = verdaderoFalso(materia, idioma);
+const requisitoVf = vf ? textoRequisito(t, vf) : "";
 const casos = casosDeMateria(materia, idioma);
 const regla = reglaEvaluacion(materia);
 const conRegla = !!regla && (regla.verdaderoFalso || regla.pares.length > 0);
@@ -81,7 +83,7 @@ const sinTraducir = (en: string) => t("idioma.sinTraducir", { original: nombreDe
   {materia.horas && <p>{t("materia.horas", { n: materia.horas, v: materia.version })}</p>}
   {comun && <p class="gufa-nota" set:html={comun} />}
 
-  <h2>{t(hayUnidades ? "materia.unidades" : "materia.clases")}</h2>
+  <h2 id="clases">{t(hayUnidades ? "materia.unidades" : "materia.clases")}</h2>
   {!materia.clases.some((c) => c.carpeta) && <p>{t("materia.sinClases")}</p>}
   {hayUnidades && <p>{t("materia.unidadesIntro")}</p>}
   {
@@ -151,7 +153,7 @@ const sinTraducir = (en: string) => t("idioma.sinTraducir", { original: nombreDe
           <h3 id="regla-titulo">{t("evaluarte.regla.titulo")}</h3>
           <p>{t("evaluarte.regla.intro")}</p>
           <ul>
-            {regla.verdaderoFalso && vf && <li>{t("evaluarte.regla.vf", { aprueba: vf.aprueba, n: vf.total })}</li>}
+            {regla.verdaderoFalso && vf && <li>{t("evaluarte.regla.vf", { requisito: requisitoVf })}</li>}
             {regla.pares.length > 0 && <li>{t("evaluarte.regla.casos")}</li>}
             {regla.desafios.length > 0 && <li>{t("evaluarte.regla.desafios")}</li>}
           </ul>
@@ -160,9 +162,9 @@ const sinTraducir = (en: string) => t("idioma.sinTraducir", { original: nombreDe
         </section>
       )}
       {vf && (
-        <section class="gufa-vf-link" aria-labelledby="vf-link-titulo">
+        <section class="gufa-vf-link" aria-labelledby="vf-link-titulo" data-requisito={requisitoVf}>
           <h3 id="vf-link-titulo">{t("evaluarte.vf.titulo")}</h3>
-          <p>{t("evaluarte.vf.intro", { n: vf.total, aprueba: vf.aprueba })}</p>
+          <p>{t("evaluarte.vf.intro", { n: vf.total, requisito: requisitoVf })}</p>
           <p><a class="gufa-boton" href={urlEn(idioma)(materia.carrera, "materias", materia.id, "evaluacion")}>{t("evaluarte.vf.ir")}</a></p>
           <p id="vf-ultimo" class="gufa-nota" hidden />
         </section>

@@ -25,8 +25,22 @@ export interface Config {
   mailsPermitidos: string[];
   minutosLink: number;
   diasSesion: number;
-  /** Links que se pueden pedir por mail en la ventana de minutosLink. */
-  maxLinksPorVentana: number;
+  /** Pedidos de link por mail y por IP en cada ventana de minutosLimite. Pasado eso, 429. */
+  maxPorMail: number;
+  maxPorIp: number;
+  minutosLimite: number;
+  /** Segundos que tienen que pasar entre que se carga el formulario y se manda. */
+  segundosFormulario: number;
+  /** Clave con la que la API firma la hora en que se cargó el formulario. */
+  secretoFormulario: string;
+  /** Cloudflare Turnstile: solo si están la clave del sitio y la secreta. */
+  turnstile: { clave: string; secreto: string } | null;
+}
+
+/** Un número de .env, o el valor por defecto si falta o no es un número >= 0. */
+function numero(valor: string | undefined, porDefecto: number): number {
+  const n = valor === undefined || valor.trim() === "" ? NaN : Number(valor);
+  return Number.isFinite(n) && n >= 0 ? n : porDefecto;
 }
 
 export function leerConfig(env: Record<string, string | undefined>): Config {
@@ -38,8 +52,18 @@ export function leerConfig(env: Record<string, string | undefined>): Config {
       .split(",")
       .map((m) => m.trim().toLowerCase())
       .filter(Boolean),
-    minutosLink: Number(env.LINK_MINUTES ?? 15),
-    diasSesion: Number(env.SESSION_DAYS ?? 30),
-    maxLinksPorVentana: Number(env.MAX_LINKS ?? 3),
+    minutosLink: numero(env.LINK_MINUTES, 15),
+    diasSesion: numero(env.SESSION_DAYS, 30),
+    maxPorMail: numero(env.LOGIN_MAX_PER_EMAIL ?? env.MAX_LINKS, 5),
+    maxPorIp: numero(env.LOGIN_MAX_PER_IP, 20),
+    minutosLimite: numero(env.LOGIN_WINDOW_MINUTES, 60) || 60,
+    segundosFormulario: numero(env.LOGIN_FORM_MIN_SECONDS, 3),
+    // Sin LOGIN_FORM_SECRET se usa DATABASE_URL, que ya es secreta y es la misma en todas las instancias de la API.
+    // Si tampoco está (los tests), una al azar: anda mientras viva el proceso.
+    secretoFormulario: env.LOGIN_FORM_SECRET || env.DATABASE_URL || crypto.randomUUID(),
+    turnstile:
+      env.TURNSTILE_SITE_KEY?.trim() && env.TURNSTILE_SECRET?.trim()
+        ? { clave: env.TURNSTILE_SITE_KEY.trim(), secreto: env.TURNSTILE_SECRET.trim() }
+        : null,
   };
 }

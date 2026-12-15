@@ -2,7 +2,8 @@
 // viven bajo el mismo dominio (/api), así la cookie de sesión es de primera parte.
 
 export class ErrorApi extends Error {
-  constructor(public estado: number, mensaje: string) {
+  /** codigo: qué falló, para mostrarlo en el idioma de la página (la API manda el mensaje en castellano). */
+  constructor(public estado: number, mensaje: string, public codigo?: string) {
     super(mensaje);
   }
 }
@@ -15,7 +16,7 @@ export async function api<T = any>(ruta: string, opciones: { metodo?: string; bo
     credentials: "same-origin",
   });
   const datos = await r.json().catch(() => ({}));
-  if (!r.ok) throw new ErrorApi(r.status, datos.error ?? `error ${r.status}`);
+  if (!r.ok) throw new ErrorApi(r.status, datos.error ?? `error ${r.status}`, typeof datos.codigo === "string" ? datos.codigo : undefined);
   return datos as T;
 }
 

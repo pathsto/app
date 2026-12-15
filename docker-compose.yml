@@ -43,6 +43,12 @@ services:
       MAILPIT_URL: http://mailpit:8025
       MAIL_FROM: ${MAIL_FROM:-GUFA <entrar@gufa.local>}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
+      LOGIN_MAX_PER_EMAIL: ${LOGIN_MAX_PER_EMAIL:-5}
+      LOGIN_MAX_PER_IP: ${LOGIN_MAX_PER_IP:-20}
+      LOGIN_WINDOW_MINUTES: ${LOGIN_WINDOW_MINUTES:-60}
+      LOGIN_FORM_MIN_SECONDS: ${LOGIN_FORM_MIN_SECONDS:-3}
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+      TURNSTILE_SECRET: ${TURNSTILE_SECRET:-}
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/salud"]
       interval: 10s

@@ -4,6 +4,7 @@ import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import type { Config, Db, Mailer } from "./tipos.ts";
 import { sha256, tokenAleatorio } from "./cripto.ts";
 import { mailDeEntrada } from "./mail.ts";
+import { contarPedido, firmarFormulario, ipDelPedido, revisarFormulario, ventanaDe, verificarTurnstile } from "./proteccion.ts";
 
 export const COOKIE = "gufa_sesion";
 
@@ -23,9 +24,24 @@ export interface Deps {
   mailer: Mailer;
   config: Config;
   log?: (s: string) => void;
+  /** Para hablar con Turnstile. Los tests pasan uno falso. */
+  fetch?: typeof fetch;
+  /**
+   * Corre algo después de responder (el mail de entrada). Por defecto, en Workers con waitUntil y en Node sin esperar.
+   * Los tests juntan las promesas para esperarlas.
+   */
+  segundoPlano?: (c: Context, tarea: Promise<unknown>) => void;
 }
 
-export function crearApp({ db, mailer, config, log = console.log }: Deps) {
+const enSegundoPlano = (c: Context, tarea: Promise<unknown>) => {
+  try {
+    c.executionCtx.waitUntil(tarea);
+  } catch {
+    // Node no tiene executionCtx: la promesa sigue sola.
+  }
+};
+
+export function crearApp({ db, mailer, config, log = console.log, fetch: buscar = fetch, segundoPlano = enSegundoPlano }: Deps) {
   const app = new Hono<Env>().basePath("/api");
   const origenSitio = new URL(config.siteUrl).origin;
 
@@ -87,39 +103,76 @@ export function crearApp({ db, mailer, config, log = console.log }: Deps) {
     return c.json({ ok: true });
   });
 
-  // 1. Pedir el link. Responde lo mismo exista o no la cuenta.
+  // 0. Lo que necesita el formulario de entrada: la hora en que se cargó, firmada, y la clave de Turnstile si hay.
+  app.get("/auth/formulario", async (c) => {
+    c.header("cache-control", "no-store");
+    return c.json({
+      formulario: await firmarFormulario(config.secretoFormulario),
+      segundos: config.segundosFormulario,
+      turnstile: config.turnstile?.clave ?? null,
+    });
+  });
+
+  // 1. Pedir el link. La respuesta no depende de que el mail tenga cuenta o esté habilitado: lo que se responde sale
+  // solo de lo que mandó quien pide (el formulario, la trampa, Turnstile) y de cuántos pedidos hizo. El mail se manda
+  // después de responder, así tampoco el tiempo de respuesta delata nada.
   app.post("/auth/link", async (c) => {
     const b = await cuerpo(c);
     const email = typeof b?.email === "string" ? b.email.trim().toLowerCase() : "";
-    if (!RE_MAIL.test(email) || email.length > 254) return c.json({ error: "mail inválido" }, 400);
+    if (!RE_MAIL.test(email) || email.length > 254) return c.json({ error: "mail inválido", codigo: "mail" }, 400);
     const respuesta = { ok: true, mensaje: "Si el mail está habilitado, te llega un link para entrar." };
 
-    if (config.mailsPermitidos.length && !config.mailsPermitidos.includes(email)) {
-      log(`[auth] pedido de link para un mail no habilitado`);
+    // Campo trampa: una persona no lo ve, un bot que llena todo sí. Se le responde como si nada y no se guarda nada.
+    if (b?.web !== undefined && b.web !== "") {
+      log(`[auth] pedido con el campo trampa lleno`);
       return c.json(respuesta);
     }
 
-    // Limpieza oportunista de links y sesiones vencidas.
-    await db.query(`delete from tokens_login where expira < now() - interval '1 day'`);
-    await db.query(`delete from sesiones where expira < now()`);
+    const formulario = await revisarFormulario(b?.formulario, config.secretoFormulario, config.segundosFormulario);
+    if (formulario === "formulario") {
+      return c.json({ error: "El formulario venció. Recargá la página y probá de nuevo.", codigo: "formulario" }, 400);
+    }
+    if (formulario === "rapido") return c.json({ error: "Esperá unos segundos y probá de nuevo.", codigo: "rapido" }, 400);
 
-    const [{ n }] = await db.query<{ n: number }>(
-      `select count(*)::int as n from tokens_login where email = $1 and creado > now() - make_interval(mins => $2)`,
-      [email, config.minutosLink],
-    );
-    if (n >= config.maxLinksPorVentana) {
-      return c.json({ error: `Ya pediste ${n} links. Esperá unos minutos o usá el último que te llegó.` }, 429);
+    const ventana = ventanaDe(config.minutosLimite);
+    const ip = ipDelPedido(c);
+    if ((await contarPedido(db, `ip:${await sha256(ip)}`, ventana)) > config.maxPorIp) {
+      return c.json({ error: "Hubo demasiados pedidos desde tu conexión. Probá más tarde.", codigo: "limite-ip" }, 429);
     }
 
-    const token = tokenAleatorio();
-    await db.query(
-      `insert into tokens_login (token_hash, email, expira) values ($1, $2, now() + make_interval(mins => $3))`,
-      [await sha256(token), email, config.minutosLink],
-    );
-    const link = `${config.siteUrl}/entrar/?token=${token}`;
-    await mailer.enviar(mailDeEntrada(email, link, config.minutosLink));
+    if (config.turnstile && !(await verificarTurnstile(config.turnstile.secreto, b?.turnstile, ip, buscar, log))) {
+      return c.json({ error: "No se pudo comprobar que no sos un robot. Probá de nuevo.", codigo: "turnstile" }, 400);
+    }
+
+    // Se cuenta antes de mirar si el mail está habilitado, así el límite vale igual para todos los mails.
+    if ((await contarPedido(db, `mail:${await sha256(email)}`, ventana)) > config.maxPorMail) {
+      return c.json({ error: "Ya se pidieron varios links para este mail. Probá más tarde.", codigo: "limite-mail" }, 429);
+    }
+
+    const habilitado = !config.mailsPermitidos.length || config.mailsPermitidos.includes(email);
+    if (!habilitado) log(`[auth] pedido de link para un mail no habilitado`);
+    segundoPlano(c, despuesDePedir(habilitado ? email : null, ventana));
     return c.json(respuesta);
   });
+
+  // Lo que sigue al pedido, ya respondido: limpiar lo vencido y, si el mail está habilitado, crear el link y mandarlo.
+  const despuesDePedir = async (email: string | null, ventana: number) => {
+    try {
+      await db.query(`delete from tokens_login where expira < now() - interval '1 day'`);
+      await db.query(`delete from sesiones where expira < now()`);
+      await db.query(`delete from limites_login where ventana < $1`, [ventana]);
+      if (!email) return;
+      const token = tokenAleatorio();
+      await db.query(
+        `insert into tokens_login (token_hash, email, expira) values ($1, $2, now() + make_interval(mins => $3))`,
+        [await sha256(token), email, config.minutosLink],
+      );
+      const link = `${config.siteUrl}/entrar/?token=${token}`;
+      await mailer.enviar(mailDeEntrada(email, link, config.minutosLink));
+    } catch (e) {
+      log(`[error] no se pudo mandar el link de entrada: ${(e as Error).stack ?? e}`);
+    }
+  };
 
   // 2. Canjear el link por una sesión. Es un POST (no un GET al abrir el mail)
   // para que los antivirus de correo que abren links no gasten el token.
@@ -135,6 +188,8 @@ export function crearApp({ db, mailer, config, log = console.log }: Deps) {
     );
     if (!usados[0]) return c.json({ error: "El link no sirve: ya se usó o venció. Pedí otro." }, 400);
     const email = usados[0].email;
+    // Al entrar, los otros links pendientes de ese mail dejan de servir.
+    await db.query(`update tokens_login set usado = now() where email = $1 and usado is null`, [email]);
     const [alumno] = await db.query<{ id: string }>(
       `insert into alumnos (email) values ($1)
        on conflict (email) do update set email = excluded.email

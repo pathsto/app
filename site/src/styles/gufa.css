@@ -29,6 +29,9 @@
 /* Formularios */
 .gufa-form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .gufa-form input { flex: 1 1 16rem; }
+/* El campo trampa del formulario de entrada: fuera de la pantalla, no con display:none, que algunos bots saltean. */
+.gufa-trampa { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+.gufa-turnstile { flex-basis: 100%; }
 .sl-markdown-content input[type="email"], .gufa-texto, .gufa-texto-pregunta {
   width: 100%; padding: .5rem .65rem; border-radius: .4rem; font: inherit;
   border: 1px solid var(--sl-color-gray-5); background: var(--sl-color-bg); color: var(--sl-color-text);

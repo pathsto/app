@@ -531,5 +531,78 @@
       "todaviaNo": "Your last attempt, on {fecha}: {puntaje} out of {total}, not yet."
     },
     "numero": "Statement {i} of {n}"
+  },
+  "avance": {
+    "titulo": "My progress",
+    "descripcion": "Which subjects you passed, which ones you're taking and which ones you can start, in each program.",
+    "lead": "Each square is a subject, in the step of the plan where it belongs. Tap it to go to the subject.",
+    "dondeCargando": "Looking for your progress…",
+    "dondeCuenta": "We save which steps of each class you completed, your answers and your submissions, in your account ({email}). You see the same on any device.",
+    "dondeNavegador": "We save which steps of each class you completed, your answers and your submissions, only in this browser.",
+    "avisoNavegador": "Your progress is saved in this browser. <a href=\"{href}\">Sign in with your email</a> to keep it and see it on other devices.",
+    "errorCuenta": "We couldn't load the progress in your account. We're showing the one in this browser; try again in a while.",
+    "fusionado": "We added the progress you had in this browser to your account.",
+    "sinJs": "To show your progress, this page needs JavaScript. Your progress in each subject is also on its page.",
+    "carreras": "Your programs",
+    "referencias": "What each square means",
+    "estado": {
+      "aprobada": "Passed",
+      "en-curso": "In progress",
+      "disponible": "You can take it",
+      "bloqueada": "Locked"
+    },
+    "ley": {
+      "aprobada": "you finished all its classes.",
+      "en-curso": "you started; the number shows how many classes you finished.",
+      "disponible": "you already passed its prerequisites.",
+      "bloqueada": "you still need to pass a prerequisite."
+    },
+    "resumen": {
+      "aprobada": {
+        "one": "{n} passed",
+        "other": "{n} passed"
+      },
+      "en-curso": {
+        "one": "{n} in progress",
+        "other": "{n} in progress"
+      },
+      "disponible": {
+        "one": "{n} ready to take",
+        "other": "{n} ready to take"
+      },
+      "bloqueada": {
+        "one": "{n} locked",
+        "other": "{n} locked"
+      }
+    },
+    "ayuda": "Subjects are grouped by step of the plan, from first to last. Subjects in the same step can be taken in parallel.",
+    "detalleAyuda": "Point at a square with the mouse or keyboard to see its subject and what it still needs.",
+    "cargando": "{t}, step {n}.",
+    "cargandoCorto": "Looking for your progress…",
+    "etiqueta": "{t}, step {n}. {estado}: {largo}",
+    "largo": {
+      "aprobada": {
+        "one": "you finished its class.",
+        "other": "you finished its {n} classes."
+      },
+      "enCurso": {
+        "one": "{hechas} of {n} class.",
+        "other": "{hechas} of {n} classes."
+      },
+      "disponible": "you already passed its prerequisites.",
+      "disponibleSin": "it has no prerequisites.",
+      "bloqueada": "{faltan}"
+    },
+    "faltan": "you still need to pass {lista}.",
+    "faltanN": "you still need to pass {n} subjects.",
+    "sinClases": "No classes published yet.",
+    "publicadas": {
+      "one": "{n} of {total} classes is published.",
+      "other": "{n} of {total} classes are published."
+    },
+    "lista": "See the list, subject by subject"
+  },
+  "encabezado": {
+    "avance": "My progress"
   }
 }

@@ -495,3 +495,41 @@ export function embedYoutube(r: Recurso, desde?: string, hasta?: string): string
   const query = params.toString();
   return `https://www.youtube-nocookie.com/embed/${m[1]}${query ? `?${query}` : ""}`;
 }
+
+// --- Avance (página Mi avance)
+
+/**
+ * Cada clase publicada de todas las carreras, una vez: con qué ámbito y id se guarda su avance, su versión y, si es de una
+ * materia común, la carrera donde se guardaba antes (para pasar las claves viejas del navegador; ver claveLocal en api.ts).
+ * Con esto el navegador sabe qué subir a la cuenta al entrar.
+ */
+export function catalogoAvance(idioma = original()): { ambito: string; clase: string; version: string; antes?: string }[] {
+  const vistas = new Map<string, { ambito: string; clase: string; version: string; antes?: string }>();
+  for (const c of carreras(idioma))
+    for (const m of materias(c, idioma))
+      for (const x of m.clases.filter((x) => x.carpeta)) {
+        const id = `${m.id}/${numero(x)}`;
+        if (vistas.has(`${m.ambito} ${id}`)) continue;
+        vistas.set(`${m.ambito} ${id}`, { ambito: m.ambito, clase: id, version: clase(m, x, idioma).version, ...(m.ambito !== c.id ? { antes: c.id } : {}) });
+      }
+  return [...vistas.values()];
+}
+
+/** El plan de una carrera con lo que hace falta para calcular el avance de cada materia en el navegador (ver avance.ts). */
+export function planConAvance(c: Carrera, idioma = original()): import("./avance").MateriaDelPlan[] {
+  const escritas = new Map(materias(c, idioma).map((m) => [m.id, m]));
+  const ids = new Set(c.materias.map((m) => m.id));
+  return enOrden(c.materias).map((m) => {
+    const e = escritas.get(m.id);
+    return {
+      id: m.id,
+      titulo: m.titulo,
+      paso: m.paso,
+      requiere: m.requiere.filter((r) => ids.has(r) && r !== m.id),
+      href: urlEn(idioma)(c, ...(e ? ["materias", m.id] : ["correlatividades"])) + (e ? "" : `#materia-${m.id}`),
+      ambito: e?.ambito,
+      clasesEnPrograma: e?.clases.length ?? 0,
+      clases: e ? e.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, pasos: clase(e, x, idioma).pasos.length })) : [],
+    };
+  });
+}

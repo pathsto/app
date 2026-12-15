@@ -34,6 +34,12 @@
           "carpeta": { "type": "string", "pattern": "^[0-9]{2}-[a-z0-9-]+$", "description": "Carpeta en clases/. Si falta, la clase no está escrita." }
         }
       }
+    },
+    "desafios": {
+      "type": "array",
+      "description": "Carpetas en desafios/, en orden. Cada una empieza con el número del desafío en dos dígitos.",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[0-9]{2}-[a-z0-9-]+$" }
     }
   }
 }

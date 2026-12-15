@@ -80,6 +80,9 @@ const enMateria = (cambiar) => (dir) => editar(dir, `${materia1}/materia.json`, 
 const enCarrera = (cambiar) => (dir) => editar(dir, "carrera.json", (c) => (cambiar(c), c));
 const enRecursos = (cambiar) => (dir) => editar(dir, `${materia1}/recursos.json`, (r) => (cambiar(r), r));
 const borrar = (ruta) => (dir) => rmSync(join(dir, ruta), { recursive: true });
+const desafio1 = `${materia1}/desafios/01-contar-registros`;
+const enDesafio = (cambiar) => (dir) => editar(dir, `${desafio1}/desafio.json`, (d) => (cambiar(d), d));
+const crear = (ruta) => (dir) => mkdirSync(join(dir, ruta), { recursive: true });
 
 const casos = [
   ...["pregunta_previa", "lectura", "practica", "error_plantado", "autoevaluacion", "entrega"].map((tipo) => [
@@ -136,6 +139,34 @@ const casos = [
   ["una obra de la bibliografía con otro grupo", enClase((c) => { c.bibliografia[1].grupo = "extra"; }), /bibliografia\/1\/grupo: el grupo de una obra de la bibliografía tiene que ser "base" o "profundizar", y es "extra"$/],
   ["una obra de la bibliografía sin para_que", enClase((c) => { delete c.bibliografia[0].para_que; }), /bibliografia\/0: .*'para_que'/],
   ["una obra repetida en la bibliografía", enClase((c) => { c.bibliografia.push({ ...c.bibliografia[0] }); }), /la bibliografía cita dos veces el recurso articulo-ficticio$/],
+
+  ...["desafio.json", "consigna.md", "rubrica.md", "entorno/Dockerfile", "entorno/generar.sh", "pruebas/verificar.sh", "solucion/resolver.sh"].map((f) => [
+    `un desafío sin ${f}`,
+    borrar(`${desafio1}/${f}`),
+    new RegExp(`01-contar-registros: falta ${f.replace(".", "\\.")}$`),
+  ]),
+  ["un desafío que materia.json nombra y no existe", enMateria((m) => { m.desafios.push("02-fantasma"); }), /nombra el desafío 02-fantasma, que no existe en desafios\/$/],
+  ["una carpeta de desafío que no está en la lista", crear(`${materia1}/desafios/02-suelto`), /existe desafios\/02-suelto pero no está en la lista desafios$/],
+  ["una carpeta de desafío con mayúsculas en materia.json", enMateria((m) => { m.desafios[0] = "01-Contar"; }), /desafios\/0: must match pattern/],
+  ["un desafío repetido en materia.json", enMateria((m) => { m.desafios.push(m.desafios[0]); }), /desafios: must NOT have duplicate items/],
+  ["un desafío con otro id", enDesafio((d) => { d.id = "contar/desafio-02"; }), /el id debería ser contar\/desafio-01 y es contar\/desafio-02$/],
+  ["dos desafíos con el mismo número", (dir) => {
+    cpSync(join(dir, desafio1), join(dir, materia1, "desafios/01-otro"), { recursive: true });
+    enMateria((m) => { m.desafios.push("01-otro"); })(dir);
+  }, /los desafíos 01-contar-registros y 01-otro tienen el mismo número$/],
+  ["un desafío sin clases", enDesafio((d) => { d.clases = []; }), /clases: must NOT have fewer than 1/],
+  ["un desafío que cubre una clase que no existe", enDesafio((d) => { d.clases.push("contar/07"); }), /cubre la clase contar\/07, que no existe$/],
+  ["un desafío que cubre una clase de una materia que no existe", enDesafio((d) => { d.clases.push("nada/01"); }), /cubre la clase nada\/01, que no existe$/],
+  ["un desafío que cubre una clase planificada", enDesafio((d) => { d.clases.push("contar/02"); }), /cubre la clase contar\/02, que está en el plan pero todavía no está escrita$/],
+  ["un desafío con más de cinco objetivos", enDesafio((d) => { d.objetivos = Array(6).fill("Contar renglones de un archivo"); }), /objetivos: must NOT have more than 5/],
+  ["un desafío sin red", enDesafio((d) => { delete d.red; }), /'red'/],
+  ["un desafío con red que no es sí o no", enDesafio((d) => { d.red = "no"; }), /red: must be boolean/],
+  ["una parte escrita con IA", enDesafio((d) => { d.escrita.sin_ia = false; }), /escrita\/sin_ia: .*\(true\)/],
+  ["una parte escrita sin rúbrica", enDesafio((d) => { delete d.escrita.rubrica; }), /escrita: .*'rubrica'/],
+  ["una rúbrica de la parte escrita que no existe", enDesafio((d) => { d.escrita.rubrica = "otra.md"; }), /la parte escrita apunta a otra\.md, que no existe$/],
+  ["un campo desconocido en el desafío", enDesafio((d) => { d.solucion = "resolver.sh"; }), /must NOT have additional properties/],
+  ["un desafío sin trampas/", borrar(`${desafio1}/trampas`), /01-contar-registros: falta al menos una trampa en trampas\/, un script \.sh/],
+  ["un desafío con trampas/ sin ningún .sh", (dir) => { rmSync(join(dir, desafio1, "trampas"), { recursive: true }); mkdirSync(join(dir, desafio1, "trampas/notas.md"), { recursive: true }); }, /falta al menos una trampa/],
 
   ["un recurso sin licencia", enRecursos((r) => { delete r.recursos[0].licencia; }), /'licencia'/],
   ["un recurso repetido", enRecursos((r) => { r.recursos[1].id = r.recursos[0].id; }), /recurso repetido/],
@@ -240,6 +271,50 @@ test("una práctica sin lab ni solución es válida", () => {
   enClase((c) => { const p = paso(c, "practica"); delete p.lab; delete p.verifica; delete p.solucion; delete p.entrega; })(dir);
   assert.deepEqual(validarContenido(dir).errores, []);
   rmSync(dir, { recursive: true });
+});
+
+test("una materia sin desafíos es válida", () => {
+  const dir = copia();
+  try {
+    enMateria((m) => { delete m.desafios; })(dir);
+    rmSync(join(dir, materia1, "desafios"), { recursive: true });
+    assert.deepEqual(validarContenido(dir).errores, []);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("avisa, sin fallar, si un desafío no cubre de tres a cinco clases", () => {
+  const { errores, avisos } = validarContenido(contenido);
+  assert.deepEqual(errores, []);
+  assert.ok(avisos.some((a) => a.endsWith("desafio.json: cubre 1 clase(s), y un desafío cubre de tres a cinco")), avisos.join("\n"));
+});
+
+// Los controles de DESAFIOS.md sobre el desafío de ejemplo, con varias semillas.
+test("el desafío de ejemplo pasa los controles: solución, no hacer nada, trampas y semillas", () => {
+  const dir = copia();
+  try {
+    const d = join(dir, desafio1);
+    const bash = (script, ...args) => execFileSync("bash", [join(d, script), ...args], { encoding: "utf8" });
+    const generar = (semilla) => (bash("entorno/generar.sh", String(semilla)), readFileSync(join(d, "trabajo/.esperado"), "utf8"));
+    const aprobado = () => JSON.parse(bash("pruebas/verificar.sh")).aprobado;
+    const semillas = [1, 2, 3, 4, 5];
+    assert.equal(generar(1), generar(1), "la misma semilla tiene que dar la misma instancia");
+    assert.ok(new Set(semillas.map(generar)).size > 1, "semillas distintas tienen que dar respuestas distintas");
+    for (const semilla of semillas) {
+      generar(semilla);
+      assert.equal(aprobado(), false, `semilla ${semilla}: no hacer nada tiene que fallar`);
+      bash("solucion/resolver.sh");
+      assert.equal(aprobado(), true, `semilla ${semilla}: la solución tiene que pasar`);
+      for (const trampa of ["todos.sh", "recortar.sh"]) {
+        generar(semilla);
+        bash(`trampas/${trampa}`);
+        assert.equal(aprobado(), false, `semilla ${semilla}: la trampa ${trampa} tiene que fallar`);
+      }
+    }
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });
 
 test("una carrera donde ninguna materia tiene clases es válida", () => {

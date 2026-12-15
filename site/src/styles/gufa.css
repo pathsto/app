@@ -186,3 +186,11 @@
   .gufa-paso-lado { grid-column: 2; justify-content: flex-start; flex-wrap: wrap; }
 }
 .gufa-bloque.completo { margin-top: .5rem; }
+
+/* Desafíos */
+.gufa-desafios { padding-inline-start: 1.2rem; }
+.gufa-desafios li + li { margin-top: .4rem; }
+.gufa-desafio-clases { padding-inline-start: 1.2rem; }
+.gufa-comandos { padding: .75rem 1rem; border-radius: .4rem; overflow-x: auto; font-size: var(--sl-text-sm); }
+/* Las secciones del desafío, del mismo tamaño que los bloques de la clase. */
+.gufa-desafio h2:not(.gufa-progreso-titulo) { margin-top: 1.75rem; font-size: var(--sl-text-lg); line-height: 1.3; }

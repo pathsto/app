@@ -534,8 +534,8 @@
   },
   "avance": {
     "titulo": "Mi avance",
-    "descripcion": "Qué materias aprobaste, cuáles estás cursando y cuáles podés empezar, en cada carrera.",
-    "lead": "Cada cuadrado es una materia, en el paso del plan donde va. Tocalo para ir a la materia.",
+    "descripcion": "Cuánto avanzaste en cada materia de cada carrera, y qué días estudiaste en el último año.",
+    "lead": "Cada cuadrado es una materia, en el paso del plan donde va: cuanto más avanzás, más fuerte se pinta. Tocalo para ver cuánto te falta.",
     "dondeCargando": "Buscando tu avance…",
     "dondeCuenta": "Se guarda qué pasos de cada clase completaste, tus respuestas y tus entregas, en tu cuenta ({email}). Lo ves igual en cualquier dispositivo.",
     "dondeNavegador": "Se guarda qué pasos de cada clase completaste, tus respuestas y tus entregas, solo en este navegador.",
@@ -552,10 +552,28 @@
       "bloqueada": "Bloqueada"
     },
     "ley": {
-      "aprobada": "terminaste todas sus clases.",
-      "en-curso": "empezaste; el número dice cuántas clases terminaste.",
-      "disponible": "ya aprobaste sus correlativas.",
-      "bloqueada": "te falta aprobar alguna correlativa."
+      "menos": "Menos",
+      "mas": "Más",
+      "escala": "De nada a la materia completa: más fuerte, más avance.",
+      "niveles": [
+        "Nada",
+        "Poco (menos del 40 % de los pasos)",
+        "La mitad (desde el 40 %)",
+        "Casi (desde el 70 %)",
+        "Completa"
+      ],
+      "aprobada": {
+        "marca": "tilde",
+        "texto": "terminaste todas sus clases."
+      },
+      "disponible": {
+        "marca": "borde lleno",
+        "texto": "ya aprobaste sus correlativas."
+      },
+      "bloqueada": {
+        "marca": "candado y borde punteado",
+        "texto": "te falta aprobar alguna correlativa."
+      }
     },
     "resumen": {
       "aprobada": {
@@ -576,7 +594,7 @@
       }
     },
     "ayuda": "Las materias están agrupadas por paso del plan, del primero al último. Las de un mismo paso se pueden cursar en paralelo.",
-    "detalleAyuda": "Señalá un cuadrado con el mouse o el teclado para ver su materia y qué le falta.",
+    "detalleAyuda": "Señalá o tocá un cuadrado para ver cuánto avanzaste y qué le falta.",
     "cargando": "{t}, paso {n}.",
     "cargandoCorto": "Buscando tu avance…",
     "etiqueta": "{t}, paso {n}. {estado}: {largo}",
@@ -585,10 +603,15 @@
         "one": "terminaste su clase.",
         "other": "terminaste sus {n} clases."
       },
-      "enCurso": {
-        "one": "{hechas} de {n} clase.",
-        "other": "{hechas} de {n} clases."
+      "clases": {
+        "one": "{hechas} de {n} clase terminada",
+        "other": "{hechas} de {n} clases terminadas"
       },
+      "pasos": {
+        "one": "{hechas} de {n} paso",
+        "other": "{hechas} de {n} pasos"
+      },
+      "enCurso": "{clases} ({pasos}).",
       "disponible": "ya aprobaste sus correlativas.",
       "disponibleSin": "no tiene correlativas.",
       "bloqueada": "{faltan}"
@@ -600,7 +623,42 @@
       "one": "Hay {n} clase publicada de {total}.",
       "other": "Hay {n} clases publicadas de {total}."
     },
-    "lista": "Ver la lista materia por materia"
+    "lista": "Ver la lista materia por materia",
+    "detalleIr": "Ir a {t}",
+    "materias": "Tus materias",
+    "actividad": {
+      "titulo": "Tu actividad",
+      "total": {
+        "one": "{n} paso en el último año",
+        "other": "{n} pasos en el último año"
+      },
+      "grilla": "Pasos completados por día en el último año",
+      "dia": {
+        "one": "{n} paso el {fecha}",
+        "other": "{n} pasos el {fecha}"
+      },
+      "detalleAyuda": "Señalá o tocá un día para ver cuántos pasos hiciste.",
+      "teclado": "Con el foco en la grilla, las flechas recorren los días.",
+      "dias": {
+        "one": "Estudiaste {n} día",
+        "other": "Estudiaste {n} días"
+      },
+      "racha": {
+        "one": "racha actual: {n} día",
+        "other": "racha actual: {n} días"
+      },
+      "rachaMayor": {
+        "one": "la más larga: {n} día",
+        "other": "la más larga: {n} días"
+      },
+      "nada": "Todavía no hay pasos con fecha en el último año. Cada paso que completes desde ahora suma un cuadrado.",
+      "sinFecha": {
+        "one": "{n} paso de antes no tiene fecha guardada: cuenta en tus materias, pero no aparece en esta tira.",
+        "other": "{n} pasos de antes no tienen fecha guardada: cuentan en tus materias, pero no aparecen en esta tira."
+      },
+      "cargando": "Buscando tu actividad…",
+      "diaNinguno": "Ningún paso el {fecha}"
+    }
   },
   "encabezado": {
     "avance": "Mi avance"

@@ -53,10 +53,12 @@ services:
     build:
       context: .
       target: web
-      # Las carreras salen de carreras.json. Si una está clonada en esta máquina, se indica con CARRERA_LOCAL
-      # (o CONTENT_DIR, como antes) y el build usa esa copia; las demás se clonan de GitHub durante el build.
+      # Las carreras y las bases de materias comunes salen de carreras.json. Si una carrera está clonada en esta
+      # máquina, se indica con CARRERA_LOCAL (o CONTENT_DIR, como antes), y la base con BASE_LOCAL: el build usa esas
+      # copias y clona de GitHub las demás.
       additional_contexts:
         carrera_local: ${CARRERA_LOCAL:-${CONTENT_DIR:-./deploy/sin-carrera}}
+        base_local: ${BASE_LOCAL:-./deploy/sin-carrera}
       args:
         SITE_URL: ${SITE_URL:-http://localhost:8080}
         CARRERAS_VERSION: ${CARRERAS_VERSION:-}

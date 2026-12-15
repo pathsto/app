@@ -2,7 +2,7 @@
 
 Formación abierta que se arma de a una carrera por vez. Cada carrera vive en su propio repo de GitHub.
 
-Este repo es la app: el sitio, la API, los esquemas JSON y el validador. La app solo lee repos: todo el material de una carrera (su presentación, el plan, las materias, las clases y los laboratorios) está en el repo de esa carrera, y la app no tiene nada de ninguna escrito en el código. Las carreras que muestra están en [`carreras.json`](carreras.json).
+Este repo es la app: el sitio, la API, los esquemas JSON y el validador. La app solo lee repos: todo el material de una carrera (su presentación, el plan, las materias, las clases y los laboratorios) está en el repo de esa carrera, y la app no tiene nada de ninguna escrito en el código. Las materias que sirven para varias carreras viven en un repo de materias comunes, [gufa_base](https://github.com/msenatori/gufa_base), y cada carrera las suma a su plan. Las carreras y las bases que muestra están en [`carreras.json`](carreras.json).
 
 Es una prueba de concepto: lo mínimo para estudiar una clase con progreso guardado, corriendo en momo con Docker Compose.
 
@@ -10,10 +10,10 @@ Es una prueba de concepto: lo mínimo para estudiar una clase con progreso guard
 
 | Pieza | Dónde | Qué usa |
 |---|---|---|
-| Esquemas de clase, materia, carrera, recursos y autoevaluación | `schemas/` | JSON Schema 2020-12 |
+| Esquemas de clase, materia, carrera, base de materias comunes, recursos y autoevaluación | `schemas/` | JSON Schema 2020-12 |
 | Validador (el build del sitio falla si el contenido no cumple) | `tools/validar.mjs` | Node + Ajv |
 | Idiomas: huellas de las traducciones y qué falta traducir | `tools/idiomas.mjs`, `tools/traducir.mjs` | Node |
-| Carrera ficticia mínima, para los tests y para probar el sitio | `tools/ejemplo/` | JSON + Markdown |
+| Carrera ficticia mínima y su base de materias comunes, para los tests y para probar el sitio | `tools/ejemplo/`, `tools/ejemplo-base/` | JSON + Markdown |
 | Sitio estático que muestra la clase paso a paso | `site/` | Astro Starlight |
 | API: login por link al mail, progreso, entregas, exportar y borrar cuenta | `api/` | Hono en TypeScript, Postgres |
 | Despliegue en momo | `docker-compose.yml`, `Dockerfile`, `deploy/Caddyfile` | Postgres 16, Caddy, Mailpit |
@@ -28,21 +28,38 @@ INICIO.md                    la página de inicio de la carrera: presentación, 
 materias/<id>/materia.json, recursos.json, clases/, labs/, desafios/
 ```
 
-La lista de carreras está en `carreras.json`, en la raíz de este repo:
+Las materias comunes están en un repo de base, con la misma forma pero `base.json` en lugar de `carrera.json` (las materias y sus correlativas entre ellas) y sin `INICIO.md`:
 
-```json
-{ "carreras": [{ "repo": "msenatori/gufa_ciberseguridad" }] }
+```
+base.json                    las materias comunes y sus correlativas internas
+materias/<id>/materia.json, recursos.json, clases/, labs/, desafios/
 ```
 
-Cada carrera puede decir también `dir` (dónde está clonada; por defecto `../<nombre del repo>`, al lado de esta carpeta) y `rama` (la que clona Docker; por defecto `main`). Para probar con otras carpetas sin tocar el archivo: `CARRERAS=<carpeta>,<carpeta>` o, para una sola, `CONTENT_DIR=<carpeta>`. Las rutas relativas se toman desde la raíz de este repo. Si falta una carrera, el validador y el build dicen qué clonar.
+La lista de carreras y de bases está en `carreras.json`, en la raíz de este repo:
+
+```json
+{
+  "carreras": [{ "repo": "msenatori/gufa_ciberseguridad" }],
+  "bases": [{ "repo": "msenatori/gufa_base" }]
+}
+```
+
+Cada carrera y cada base puede decir también `dir` (dónde está clonada; por defecto `../<nombre del repo>`, al lado de esta carpeta) y `rama` (la que clona Docker; por defecto `main`). Para probar con otras carpetas sin tocar el archivo: `CARRERAS=<carpeta>,<carpeta>` o, para una sola, `CONTENT_DIR=<carpeta>`, y `BASES=<carpeta>,<carpeta>` (vacía, ninguna). Las rutas relativas se toman desde la raíz de este repo. Si falta una carrera, o una base que alguna carrera usa, el validador y el build dicen qué clonar.
+
+### Materias comunes
+
+Una carrera usa una materia común nombrándola en su `carrera.json` con su paso y sus correlativas, como cualquier otra, y `"desde": "msenatori/gufa_base"`. La materia aparece dentro de la carrera, en su paso y en su mapa, con el material del repo de la base. El avance en ella se guarda con el id de la base, así cuenta en todas las carreras que la usan. El formato, qué controla el validador y cómo se migró el avance que ya había: [docs/materias-comunes.md](docs/materias-comunes.md).
 
 ### Sumar una carrera
 
 1. Que su repo tenga `carrera.json` (con un `id` propio, que va en las direcciones: `/<id>/`), `INICIO.md` y `materias/`, y que pase `npm run validar -- <carpeta>`.
-2. Agregar una línea en `carreras.json` con su `repo`.
-3. Clonarla al lado de esta carpeta para desarrollar (`git clone https://github.com/<repo>`). Docker la clona solo.
+2. Si usa materias comunes, nombrarlas en su `carrera.json` con su `paso`, su `bloque` y sus correlativas y `"desde": "msenatori/gufa_base"`, sin copiar su carpeta: el material sale del repo de la base. Tiene que pedir las correlativas que la materia tiene en `base.json`. Las materias que sirvan para otras carreras se proponen en [gufa_base](https://github.com/msenatori/gufa_base).
+3. Agregar una línea en `carreras.json` con su `repo`.
+4. Clonarla al lado de esta carpeta para desarrollar (`git clone https://github.com/<repo>`), junto con las bases que use. Docker las clona solas.
 
-Nada más: la portada, la barra lateral, el inicio de la carrera, el mapa de correlatividades y las páginas de materias, clases y desafíos salen de su repo.
+Nada más: la portada, la barra lateral, el inicio de la carrera, el mapa de correlatividades y las páginas de materias, clases y desafíos salen de su repo y de las bases.
+
+Sumar una base es igual: su repo con `base.json` y `materias/`, que pase `npm run validar -- <carpeta>`, y una línea en `bases` de `carreras.json`.
 
 ### Direcciones
 
@@ -53,7 +70,7 @@ Nada más: la portada, la barra lateral, el inicio de la carrera, el mapa de cor
 | Mapa de correlatividades | `/<carrera>/correlatividades/` |
 | Materia, clase y desafío | `/<carrera>/materias/<materia>/`, `…/<NN>/`, `…/desafios/<NN>/` |
 
-Las direcciones de antes (`/materias/…`, `/correlatividades/`) redirigen a la primera carrera que tiene esa materia.
+Las direcciones de antes (`/materias/…`, `/correlatividades/`) redirigen a la primera carrera que tiene esa materia. Una materia común tiene sus páginas dentro de cada carrera que la usa (`/ciberseguridad/materias/logica/`), las mismas que tenía cuando era de una sola carrera.
 
 Los textos de GUFA que no son de ninguna carrera (la portada, los títulos del inicio de cada carrera, la barra lateral) están en `site/src/textos/es.json` y `en.json`; sumar un idioma a la interfaz es sumar su archivo.
 
@@ -79,14 +96,15 @@ Node 22.23.4 o más nuevo (la API corre TypeScript directo, sin compilar).
 
 ```sh
 git clone https://github.com/msenatori/gufa_ciberseguridad ../gufa_ciberseguridad
+git clone https://github.com/msenatori/gufa_base ../gufa_base
 npm install
-npm run validar                     # valida cada carrera de carreras.json; acepta otra carpeta: npm run validar -- <carpeta>
+npm run validar                     # valida cada base y cada carrera de carreras.json; acepta otra carpeta: npm run validar -- <carpeta>
 npm run traducir                    # qué falta traducir o quedó viejo, con la huella a anotar (docs/idiomas.md)
 DATABASE_URL=postgres://… npm run dev -w api   # API en :3000, migra al arrancar, mails al log
 npm run dev -w site                 # sitio en :4321, pasa /api a :3000
 ```
 
-Para probar el sitio con una clase completa sin depender de la carrera: `CONTENT_DIR=tools/ejemplo npm run dev -w site`.
+Para probar el sitio con una clase completa sin depender de la carrera: `CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base npm run dev -w site` (la carrera de ejemplo usa una materia común de la base de ejemplo).
 
 Tests (no necesitan el repo de la carrera):
 
@@ -96,11 +114,11 @@ TEST_DATABASE_URL=postgres://…/gufa_test npm test -w api   # API contra un Pos
 npm run typecheck -w api
 ```
 
-Después de `npm run build`, `npm run probar:navegador` abre cada clase del sitio compilado en Chromium, en cada idioma, contesta la pregunta previa y avanza dos pasos más, y falla si hay errores en la consola. La primera vez instalá el navegador con `npx playwright install --only-shell chromium`.
+Después de `npm run build`, `npm run probar:navegador` abre cada clase del sitio compilado en Chromium, en cada idioma, contesta la pregunta previa y avanza dos pasos más, y falla si hay errores en la consola o si el avance no quedó guardado con el id que corresponde (el de la base, en una materia común). La primera vez instalá el navegador con `npx playwright install --only-shell chromium`.
 
 Con el compose levantado, `node tools/probar-compose.mjs` prueba el sitio, la API y el login por Mailpit, y guarda y recupera un paso. Usa `tu@mail.com`; si pusiste otro mail en `ALLOWED_EMAILS`, pasalo con `EMAIL=`.
 
-GitHub Actions corre todo esto en cada pull request y en `main` (`.github/workflows/ci.yml`), con la carrera de ejemplo y con el `main` de cada carrera. No despliega nada.
+GitHub Actions corre todo esto en cada pull request y en `main` (`.github/workflows/ci.yml`), con la carrera y la base de ejemplo y con el `main` de cada carrera y cada base. No despliega nada.
 
 ## Cómo es una clase
 
@@ -130,12 +148,12 @@ Todo bajo `/api`, en el mismo origen que el sitio (en momo lo hace Caddy, en pro
 | `POST /auth/verificar` `{token}` | Canjea el link (una sola vez, vence a los 15 minutos) por una cookie de sesión de 30 días. |
 | `POST /auth/salir` | Cierra la sesión. |
 | `GET /yo` | Mail y fecha de alta. |
-| `GET /progreso[?carrera=[&clase=]]` | Resumen por clase (de todas las carreras o de una), o pasos, entregas y autoevaluaciones de una clase. |
+| `GET /progreso[?carrera=[&clase=]]` | Resumen por clase (de todas las carreras y bases, o de una), o pasos, entregas y autoevaluaciones de una clase. |
 | `POST /pasos` `{carrera, clase, paso, version}` | Marca un paso completo. |
 | `POST /entregas` `{carrera, clase, paso, version, contenido}` | Guarda un texto (hasta 50.000 caracteres). |
 | `POST /autoevaluaciones` `{carrera, clase, pregunta, version, respuesta, correcta}` | Guarda una respuesta. |
 
-El progreso se guarda por carrera (el `id` de su `carrera.json`), materia y clase: dos carreras pueden repetir un id de materia sin mezclarse. La migración `002_carrera.sql` asignó lo guardado antes a `ciberseguridad`, la única carrera que había.
+El progreso se guarda por carrera (el `id` de su `carrera.json`), materia y clase: dos carreras pueden repetir un id de materia sin mezclarse. En una materia común, `carrera` es el `id` de su base (`base`), así el avance cuenta en todas las carreras que la usan. La migración `002_carrera.sql` asignó lo guardado antes a `ciberseguridad`, la única carrera que había, y `003_materias_comunes.sql` pasó a `base` lo de las cuatro materias que se volvieron comunes.
 | `GET /exportar` | Todo lo tuyo en JSON. |
 | `DELETE /cuenta` | Borra la cuenta y todo su progreso. |
 
@@ -150,8 +168,8 @@ El código ya tiene las dos entradas: `api/src/node.ts` para momo y `api/src/wor
 1. Dominio, y cuentas de Cloudflare, Neon y Resend.
 2. Base en Neon: `DATABASE_URL=<neon>?sslmode=require npm run migrar -w api`.
 3. Worker: `npx wrangler secret put DATABASE_URL` y `RESEND_API_KEY`, completar `SITE_URL`, `MAIL_FROM` y la ruta `DOMINIO/api/*` en `wrangler.toml`, `npm run deploy -w api`.
-4. Sitio en Cloudflare Pages: comando `CARRERAS=$(node tools/traer-carreras.mjs ../carreras) npm run build`, salida `site/dist`, variable `SITE_URL`.
+4. Sitio en Cloudflare Pages: comando `env $(node tools/traer-carreras.mjs ../carreras) npm run build` (escribe `CARRERAS=…` y `BASES=…`), salida `site/dist`, variable `SITE_URL`.
 
 ## Licencias
 
-El código va con licencia MIT (`LICENSE`). El contenido de cada carrera tiene la suya en su repo: CC BY-SA 4.0 en ciberseguridad.
+El código va con licencia MIT (`LICENSE`). El contenido de cada carrera y de cada base tiene la suya en su repo: CC BY-SA 4.0 en ciberseguridad y en gufa_base.

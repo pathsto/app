@@ -13,6 +13,8 @@ import { ordenarVoces } from "../site/src/lib/voz.ts";
 
 const tools = dirname(fileURLToPath(import.meta.url));
 const ejemplo = join(tools, "ejemplo");
+// La carrera de ejemplo usa materias comunes de la base de ejemplo: el validador las busca en BASES.
+process.env.BASES = join(tools, "ejemplo-base");
 const clase1 = "materias/contar/clases/01-contar-renglones";
 
 function copia() {
@@ -219,4 +221,15 @@ test("la barra lateral: el rótulo del original en label y los demás idiomas en
   assert.deepEqual(grupo.translations, { en: "Counting" });
   assert.deepEqual(grupo.items[0], { label: "Programa", link: "/ejemplo/materias/contar/", translations: { en: "Syllabus" } });
   assert.deepEqual(grupo.items[1], { label: "1. Uno", link: "/ejemplo/materias/contar/01/" }, "sin traducción, sin translations");
+});
+
+test("las materias comunes se traducen en su base, y base.json se traduce como carrera.json", () => {
+  const base = join(tools, "ejemplo-base");
+  const enCarrera = estadoTraducciones(ejemplo).map((u) => u.id);
+  assert.ok(!enCarrera.includes("leer") && !enCarrera.includes("leer/01"), "la carrera no lista las unidades de una materia común");
+  const enBase = estadoTraducciones(base);
+  assert.deepEqual(enBase.map((u) => u.id), ["base", "leer", "leer/01"]);
+  assert.equal(enBase[0].archivos[0].estado, "al-dia");
+  assert.equal(aplicar("base", JSON.parse(readFileSync(join(base, "base.json"), "utf8")), JSON.parse(readFileSync(join(base, "base.en.json"), "utf8"))).materias[0].titulo, "Reading carefully (fictional, common)");
+  assert.match(informe(base).lineas.join("\n"), /leer\/01 · inglés \(en\)/);
 });

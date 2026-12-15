@@ -1,4 +1,7 @@
 // Lee las carreras, sus materias y sus clases desde el repo de cada carrera en el momento del build.
+// Las materias comunes (las que una carrera nombra con "desde") se leen del repo de su base, y aparecen dentro de cada
+// carrera que las usa, con el paso y las correlativas que les pone esa carrera. Su avance se guarda con el id de la base,
+// así cuenta en todas las carreras que las usan.
 // El contenido ya pasó por tools/validar.mjs (prebuild), así que acá se confía en su forma.
 // La app no sabe nada de ninguna carrera: todo lo que muestra de una sale de su repo.
 // Cada lector recibe el idioma de la página: si el archivo tiene traducción (lectura.en.md, clase.en.json) se usa,
@@ -8,8 +11,9 @@ import { join } from "node:path";
 import { marked } from "marked";
 import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
 
-// astro.config.mjs deja acá las carpetas de las carreras, en orden, como JSON.
+// astro.config.mjs deja acá las carpetas de las carreras, en orden, y las de las bases, como JSON.
 const carpetas = (): string[] => JSON.parse(process.env.GUFA_CARRERAS ?? "[]");
+const carpetasBases = (): string[] => JSON.parse(process.env.GUFA_BASES ?? "[]");
 
 const leerJson = <T>(ruta: string): T => JSON.parse(readFileSync(ruta, "utf8"));
 
@@ -21,6 +25,20 @@ export interface MateriaEnCarrera {
   paso: number;
   requiere: string[];
   junto_con?: string;
+  /** Si es común: el repo de la base de donde sale (owner/nombre). */
+  desde?: string;
+}
+/** Una base de materias comunes: su base.json y la carpeta de su repo. */
+export interface Base {
+  id: string;
+  titulo: string;
+  version: string;
+  descripcion?: string;
+  repo: string;
+  idiomas?: string[];
+  materias: { id: string; titulo: string; requiere: string[]; junto_con?: string }[];
+  /** Carpeta del repo de la base. La agrega la app al leerla. */
+  dir: string;
 }
 export interface Carrera {
   id: string;
@@ -41,8 +59,19 @@ export interface ClaseEnMateria {
   carpeta?: string;
 }
 export interface Materia {
-  /** Id de la carrera a la que pertenece. Lo agrega la app al leerla. */
+  /** Id de la carrera en la que se muestra. Lo agrega la app al leerla. */
   carrera: string;
+  /**
+   * Con qué id se guarda el avance: el de la carrera, o el de la base si la materia es común. Lo agrega la app.
+   * Así el avance en una materia común cuenta en todas las carreras que la usan.
+   */
+  ambito: string;
+  /** Carpeta de la materia, en el repo de la carrera o en el de su base. Lo agrega la app. */
+  dir: string;
+  /** Repo de GitHub donde está el material de la materia (owner/nombre), si se sabe. Lo agrega la app. */
+  repo?: string;
+  /** Si es común: la base de donde sale. Lo agrega la app. */
+  comun?: { id: string; titulo: string; repo: string };
   id: string;
   titulo: string;
   version: string;
@@ -187,6 +216,18 @@ export function idiomasDeClase(materia: Materia, c: ClaseEnMateria): { idioma: s
 
 // --- Carreras y materias
 
+/** Las bases de materias comunes configuradas, en un idioma. */
+export function bases(idioma = original()): Base[] {
+  return carpetasBases().map((dir) => ({ ...leerEn<Omit<Base, "dir">>(join(dir, "base.json"), idioma), dir }));
+}
+
+/** La base de una materia común, por el repo que dice la carrera en "desde". */
+function baseDe(repo: string, idioma = original()): Base {
+  const b = bases(idioma).find((x) => x.repo === repo);
+  if (!b) throw new Error(`no está la base ${repo}: configurala en carreras.json ("bases") o en BASES`);
+  return b;
+}
+
 /** Las carreras configuradas, en el orden de carreras.json, en un idioma. */
 export function carreras(idioma = original()): Carrera[] {
   return carpetas().map((dir) => ({ ...leerEn<Omit<Carrera, "dir">>(join(dir, "carrera.json"), idioma), dir }));
@@ -198,15 +239,26 @@ export function carrera(id: string, idioma = original()): Carrera {
   return c;
 }
 
-const dirMateria = (m: { carrera: string; id: string }) => join(carrera(m.carrera).dir, "materias", m.id);
+const dirMateria = (m: Materia) => m.dir;
 
-/** Las materias que ya tienen material. Pueden no tener todavía ninguna clase armada. */
+/** Dónde está una materia del plan de la carrera: en su repo o, si es común, en el de su base. */
+function ubicar(c: Carrera, m: MateriaEnCarrera, idioma: string): Pick<Materia, "ambito" | "dir" | "repo" | "comun"> {
+  if (!m.desde) return { ambito: c.id, dir: join(c.dir, "materias", m.id), repo: c.repo };
+  const b = baseDe(m.desde, idioma);
+  return { ambito: b.id, dir: join(b.dir, "materias", m.id), repo: b.repo, comun: { id: b.id, titulo: b.titulo, repo: b.repo } };
+}
+
+/** Las materias que ya tienen material, propias y comunes. Pueden no tener todavía ninguna clase armada. */
 export function materias(c: Carrera, idioma = original()): Materia[] {
   return c.materias
-    .map((m) => join(c.dir, "materias", m.id, "materia.json"))
-    .filter((ruta) => existsSync(ruta))
-    .map((ruta) => ({ ...leerEn<Omit<Materia, "carrera">>(ruta, idioma), carrera: c.id }));
+    .map((m) => ubicar(c, m, idioma))
+    .filter((u) => existsSync(join(u.dir, "materia.json")))
+    .map((u) => ({ ...leerEn<Omit<Materia, "carrera" | keyof typeof u>>(join(u.dir, "materia.json"), idioma), carrera: c.id, ...u }));
 }
+
+/** Las carreras que usan una materia común, en el orden de carreras.json. */
+export const carrerasQueUsan = (materia: Materia, idioma = original()): Carrera[] =>
+  materia.comun ? carreras(idioma).filter((c) => c.materias.some((m) => m.id === materia.id && m.desde === materia.comun!.repo)) : [];
 
 /** Todas las materias con material de todas las carreras, para armar las páginas. */
 export const todasLasMaterias = (idioma = original()): Materia[] => carreras(idioma).flatMap((c) => materias(c, idioma));
@@ -246,10 +298,10 @@ export function enOrden<T extends { paso: number; numero?: number }>(lista: T[])
 }
 
 /**
- * Link para avisar un error en el repo de la carrera: abre un issue nuevo con la página y la carpeta ya escritas.
- * null si la carrera no dice cuál es su repo.
+ * Link para avisar un error en el repo donde está el material (el de la carrera o, en una materia común, el de su base):
+ * abre un issue nuevo con la página y la carpeta ya escritas. null si no se sabe cuál es el repo.
  */
-export function linkError(c: Carrera, titulo: string, pagina: string, carpeta: string): string | null {
+export function linkError(c: { repo?: string }, titulo: string, pagina: string, carpeta: string): string | null {
   if (!c.repo) return null;
   const cuerpo = [`Página: ${pagina}`, `Archivo en el repo: ${carpeta}`, "", "Qué está mal y, si sabés, cómo debería ser:", ""].join("\n");
   return `https://github.com/${c.repo}/issues/new?${new URLSearchParams({ title: `Error en ${titulo}`, body: cuerpo })}`;
@@ -266,10 +318,9 @@ export function clase(materia: Materia, c: ClaseEnMateria, idioma = original()):
   return { ...leerEn<Omit<Clase, "dir" | "idioma">>(join(dir, "clase.json"), idioma), dir, idioma };
 }
 
-/** Link a una carpeta de la materia en el repo de la carrera, si la carrera dice cuál es. */
+/** Link a una carpeta de la materia en su repo (el de la carrera o el de su base), si se sabe cuál es. */
 export function linkRepo(materia: Materia, ruta: string): string | null {
-  const { repo } = carrera(materia.carrera);
-  return repo ? `https://github.com/${repo}/tree/HEAD/materias/${materia.id}/${ruta}` : null;
+  return materia.repo ? `https://github.com/${materia.repo}/tree/HEAD/materias/${materia.id}/${ruta}` : null;
 }
 
 export function desafio(materia: Materia, u: DesafioEnMateria, idioma = original()): Desafio {

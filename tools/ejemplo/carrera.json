@@ -10,6 +10,13 @@
   "repo": "ejemplo/carrera-ficticia",
   "materias": [
     {
+      "id": "leer",
+      "titulo": "Leer con atención (ficticia, común)",
+      "paso": 1,
+      "requiere": [],
+      "desde": "ejemplo/base-ficticia"
+    },
+    {
       "id": "contar",
       "titulo": "Contar cosas (ficticia)",
       "paso": 1,
@@ -30,6 +37,15 @@
       "requiere": [
         "medir"
       ]
+    },
+    {
+      "id": "resumir",
+      "titulo": "Resumir (ficticia, común, solo en el plan)",
+      "paso": 2,
+      "requiere": [
+        "leer"
+      ],
+      "desde": "ejemplo/base-ficticia"
     }
   ]
 }

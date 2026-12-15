@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Qué hay que traducir: por clase (y por carrera, materia y desafío), los archivos cuya traducción falta o quedó vieja,
+// Qué hay que traducir: por clase (y por carrera o base de materias comunes, materia y desafío), los archivos cuya traducción falta o quedó vieja,
 // con la huella que tiene que anotar la traducción. El formato está en docs/idiomas.md.
 //
 // Uso:
-//   npm run traducir [-- carpeta] [--idioma en] [--todo]   (sin carpeta, cada carrera de carreras.json)
+//   npm run traducir [-- carpeta] [--idioma en] [--todo]   (sin carpeta, cada base y cada carrera de carreras.json)
 //       lista lo pendiente (con --todo, también lo que está al día)
 //   npm run traducir -- --plantilla <archivo original> [--idioma en]
 //       imprime una traducción para empezar: el Markdown con su frontmatter, o el JSON solo con los textos.
@@ -11,8 +11,8 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join, resolve, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { carreras, faltaCarrera } from "./carrera.mjs";
-import { idiomasDe, estadoTraducciones, nombreIdioma, extraer, tipoJson, huellaDe, rutaTraduccion, frontmatter } from "./idiomas.mjs";
+import { carreras, bases, faltaCarrera, faltaBase } from "./carrera.mjs";
+import { idiomasDe, leerRaiz, estadoTraducciones, nombreIdioma, extraer, tipoJson, huellaDe, rutaTraduccion, frontmatter } from "./idiomas.mjs";
 
 /** Los textos del original que la traducción de un JSON todavía no tiene: ["pasos.previa.texto", …]. */
 export function sinTraducir(extraido, traduccion, camino = "") {
@@ -38,8 +38,7 @@ export function plantilla(rutaOriginal) {
 const ROTULO = { falta: "falta", desactualizada: "desactualizada", "sin-huella": "sin huella", "al-dia": "al día" };
 
 export function informe(contentDir, { idioma, todo = false } = {}) {
-  const carrera = JSON.parse(readFileSync(join(contentDir, "carrera.json"), "utf8"));
-  const idiomas = idiomasDe(carrera);
+  const idiomas = idiomasDe(leerRaiz(contentDir)?.datos);
   const elegidos = idioma ? [idiomas[0], idioma] : idiomas;
   const lineas = [];
   let pendientes = 0;
@@ -96,10 +95,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(0);
   }
 
-  const lista = resto[0] ? [{ dir: resolve(resto[0]) }] : carreras();
+  const lista = resto[0] ? [{ dir: resolve(resto[0]) }] : [...bases().map((b) => ({ ...b, esBase: true })), ...carreras()];
   let pendientes = 0;
-  for (const { dir, repo } of lista) {
-    const falta = faltaCarrera(dir, repo);
+  for (const { dir, repo, esBase } of lista) {
+    const comoBase = esBase || (existsSync(join(dir, "base.json")) && !existsSync(join(dir, "carrera.json")));
+    const falta = comoBase ? faltaBase(dir, repo) : faltaCarrera(dir, repo);
+    // Una base de carreras.json sin clonar no frena el informe de las demás (el validador dice si alguna carrera la usa).
+    if (falta && esBase) {
+      console.error(`aviso: ${falta}\n`);
+      continue;
+    }
     if (falta) {
       console.error(falta);
       process.exit(1);

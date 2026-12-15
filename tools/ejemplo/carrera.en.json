@@ -1,10 +1,12 @@
 {
-  "original": "8e5c3b23651b",
+  "original": "efa356712f16",
   "titulo": "Example program (fictional)",
   "descripcion": "Made-up content to test the app. It is not a GUFA program.",
   "materias": {
+    "leer": { "titulo": "Reading carefully (fictional, common)" },
     "contar": { "titulo": "Counting things (fictional)" },
     "medir": { "titulo": "Measuring things (fictional, no classes yet)" },
-    "comparar": { "titulo": "Comparing things (fictional, only in the plan)" }
+    "comparar": { "titulo": "Comparing things (fictional, only in the plan)" },
+    "resumir": { "titulo": "Summarizing (fictional, common, only in the plan)" }
   }
 }

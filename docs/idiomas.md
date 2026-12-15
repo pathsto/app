@@ -8,7 +8,7 @@ Todo el material está en castellano y en inglés, en el mismo repo de la carrer
 
 ## Qué idiomas tiene una carrera
 
-`carrera.json` puede decirlo; si no lo dice, son castellano e inglés:
+`carrera.json` puede decirlo; si no lo dice, son castellano e inglés. Una base de materias comunes lo dice igual en su `base.json`, y su original tiene que estar en el mismo idioma que el de las carreras. Las materias comunes se traducen en el repo de la base, no en el de cada carrera (ver [materias-comunes.md](materias-comunes.md)):
 
 ```json
 "idiomas": ["es", "en"]
@@ -33,7 +33,7 @@ The `wc -l` command counts the line breaks in a file.
 
 ## JSON: un archivo hermano solo con los textos
 
-`clase.json` → `clase.en.json`, `autoevaluacion.json` → `autoevaluacion.en.json`, `materia.json` → `materia.en.json`, y también `carrera.json`, `recursos.json` y `desafio.json`.
+`clase.json` → `clase.en.json`, `autoevaluacion.json` → `autoevaluacion.en.json`, `materia.json` → `materia.en.json`, y también `carrera.json`, `base.json`, `recursos.json` y `desafio.json`.
 
 La traducción no repite la estructura: tiene `original` y los textos, con la misma forma que el original, salvo que las listas de cosas con id se escriben como un objeto por id. Así reordenar pasos o sumar uno no corre los textos de lugar.
 
@@ -70,6 +70,7 @@ Qué se traduce de cada archivo (lo demás queda como en el original):
 | Archivo | Textos | Las listas con id van por |
 |---|---|---|
 | `carrera.json` | `titulo`, `descripcion`, `materias.<id>.titulo`, `materias.<id>.bloque` | `id` |
+| `base.json` (materias comunes) | `titulo`, `descripcion`, `materias.<id>.titulo` | `id` |
 | `materia.json` | `titulo`, `objetivo`, `contenidos`, `proyecto`, `evaluacion_sin_ia`, `licencia.texto`, `licencia.codigo`, `clases.<numero>.titulo`, `clases.<numero>.practica`, `desafios.<numero>.titulo` | `numero` |
 | `clase.json` | `titulo`, `objetivos`, `bibliografia.<ref>.para_que`, `pasos.<id>.titulo`, `.texto`, `.pista`, `.para_que` | `ref` y `id` |
 | autoevaluaciones | `preguntas.<id>.enunciado`, `.opciones`, `.explicacion`, `.respuesta_modelo` | `id` |

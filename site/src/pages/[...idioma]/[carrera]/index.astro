@@ -24,7 +24,7 @@ const clases = plan
     escritas
       .get(m.id)!
       .clases.filter((c) => c.carpeta)
-      .map((c) => ({ id: `${m.id}/${numero(c)}`, titulo: c.titulo, href: ir(carrera, "materias", m.id, numero(c)) })),
+      .map((c) => ({ id: `${m.id}/${numero(c)}`, ambito: escritas.get(m.id)!.ambito, titulo: c.titulo, href: ir(carrera, "materias", m.id, numero(c)) })),
   );
 const final = carrera.materias.find((m) => esFinal(m, carrera));
 const comunes = carrera.materias.filter((m) => m !== final).length;
@@ -47,8 +47,7 @@ const resumen =
   <div
     id="seguir"
     class="gufa-aviso"
-    data-carrera={carrera.id}
-    data-clases={JSON.stringify(Object.fromEntries(clases.map((c) => [c.id, c.href])))}
+    data-clases={JSON.stringify(Object.fromEntries(clases.map((c) => [`${c.ambito} ${c.id}`, c.href])))}
     hidden
   >
   </div>
@@ -122,13 +121,14 @@ const resumen =
   if (!alumno) {
     caja.innerHTML = t("inicio.entrar", { href: `${prefijoPagina()}/entrar/?volver=${encodeURIComponent(location.pathname)}` });
   } else {
-    // Solo las clases de esta carrera: id de la clase → su dirección (en el idioma de la página).
+    // Solo las clases de esta carrera: "<ámbito> <id de la clase>" → su dirección (en el idioma de la página). El ámbito es
+    // la carrera o, en una materia común, su base: el avance se pide de todas y se queda el de las clases de esta carrera.
     const publicadas: Record<string, string> = JSON.parse(caja.dataset.clases!);
-    const { clases: todas } = await api<{ clases: { clase: string; pasos: number; ultimo: string }[] }>(`/progreso?carrera=${encodeURIComponent(caja.dataset.carrera!)}`);
-    const clases = todas.filter((c) => c.clase in publicadas);
+    const { clases: todas } = await api<{ clases: { carrera: string; clase: string; pasos: number; ultimo: string }[] }>("/progreso");
+    const clases = todas.filter((c) => `${c.carrera} ${c.clase}` in publicadas);
     if (clases.length > 0) {
       const ultima = [...clases].sort((a, b) => b.ultimo.localeCompare(a.ultimo))[0];
-      caja.innerHTML = t("inicio.seguiDonde", { href: publicadas[ultima.clase], clase: ultima.clase, n: ultima.pasos });
+      caja.innerHTML = t("inicio.seguiDonde", { href: publicadas[`${ultima.carrera} ${ultima.clase}`], clase: ultima.clase, n: ultima.pasos });
     }
   }
   caja.hidden = !caja.innerHTML;

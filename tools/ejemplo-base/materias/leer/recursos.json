@@ -1,0 +1,15 @@
+{
+  "recursos": [
+    {
+      "id": "aviso-ficticio",
+      "titulo": "Aviso ficticio",
+      "url": "https://ejemplo.invalid/aviso",
+      "tipo": "articulo",
+      "autor": "Autoría ficticia",
+      "licencia": "sin-licencia-abierta",
+      "idioma": "es",
+      "revisado": null,
+      "por_que": "Ficha inventada para probar el paso de recurso en una materia común."
+    }
+  ]
+}

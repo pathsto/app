@@ -1,0 +1,9 @@
+{
+  "original": "e26209d346ce",
+  "titulo": "Example common subjects (fictional)",
+  "descripcion": "Made-up content to test common subjects in the app. It is not GUFA material.",
+  "materias": {
+    "leer": { "titulo": "Reading carefully (fictional, common)" },
+    "resumir": { "titulo": "Summarizing (fictional, common, only in the plan)" }
+  }
+}

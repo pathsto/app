@@ -29,18 +29,28 @@ const linkSolucion = linkRepo(materia, `desafios/${desafio.carpeta}/solucion`);
 ---
 
 <StarlightPage frontmatter={{ title: desafio.titulo, tableOfContents: false }}>
+  <div class="gufa-desafio">
   <p class="gufa-meta">
-    <a href={`/materias/${materia.id}/`}>{materia.titulo}</a> · desafío {numeroDesafio(desafio)} · {tiempo} · {desafio.red ? "con red entre contenedores" : "sin red"} · versión {desafio.version}
+    <a href={`/materias/${materia.id}/`}>{materia.titulo}</a> · desafío {numeroDesafio(desafio)} · versión {desafio.version}
     {desafio.estado !== "publicada" && <span class="gufa-etiqueta">{desafio.estado ?? "borrador"}</span>}
   </p>
 
-  <p>
-    Un desafío muestra si lo de las clases quedó: no enseña nada nuevo. Se aprueba cuando pasan todas las pruebas automáticas y la parte escrita llega a
-    "logrado" en cada criterio de la rúbrica. Podés intentarlo las veces que quieras, y cada intento trae una instancia distinta.
-  </p>
+  <details class="gufa-objetivos" open>
+    <summary>Qué tenés que demostrar</summary>
+    <ul>{desafio.objetivos.map((o) => <li>{o}</li>)}</ul>
+  </details>
 
-  <h2>Qué tenés que demostrar</h2>
-  <ul>{desafio.objetivos.map((o) => <li>{o}</li>)}</ul>
+  <section class="gufa-progreso not-content" aria-labelledby="desafio-resumen">
+    <h2 id="desafio-resumen" class="gufa-progreso-titulo">El desafío</h2>
+    <p class="gufa-progreso-cifras">
+      <strong>{tiempo}</strong>
+      <span>{cubre.length === 1 ? "cubre 1 clase" : `cubre ${cubre.length} clases`} · {desafio.red ? "con red entre contenedores" : "sin red"} · parte escrita de hasta {desafio.escrita.palabras_max} palabras</span>
+    </p>
+    <p class="gufa-nota">
+      Se aprueba cuando pasan todas las pruebas automáticas y la parte escrita llega a "logrado" en cada criterio de la rúbrica. Podés intentarlo las veces
+      que quieras: cada intento trae una instancia distinta. No enseña nada nuevo, muestra si lo de las clases quedó.
+    </p>
+  </section>
 
   <h2>Clases que cubre</h2>
   <p class="gufa-nota">Si alguna te quedó floja, volvé a ella antes de empezar.</p>
@@ -93,4 +103,5 @@ const linkSolucion = linkRepo(materia, `desafios/${desafio.carpeta}/solucion`);
   }
 
   {linkCarpeta && <p class="gufa-nota"><a href={linkCarpeta} target="_blank" rel="noopener noreferrer">Ver la carpeta completa del desafío</a>: entorno, pruebas y trampas.</p>}
+  </div>
 </StarlightPage>

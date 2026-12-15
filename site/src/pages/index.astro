@@ -22,6 +22,7 @@ const titulos = new Map(carrera.materias.map((m) => [m.id, m.titulo]));
     {comunes} materias{comunes < carrera.materias.length && " y un proyecto final"}, en {pasos.length} pasos. Un paso es el orden sugerido, no un período: pasás a la siguiente
     materia cuando aprobás la anterior. {clases.length === 0 ? "Todavía no hay clases para cursar." : clases.length === 1 ? "Por ahora hay una clase para cursar." : `Por ahora hay ${clases.length} clases para cursar.`}
   </p>
+  <p><a href="/correlatividades/">Ver el mapa de correlatividades</a>: qué necesita cada materia y qué habilita.</p>
 
   {
     pasos.map((p) => (

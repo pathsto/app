@@ -455,6 +455,17 @@
     "boton": "Sign in",
     "enviado": "If the email is allowed, you'll get a link to sign in. Check your inbox (and the spam folder). The link expires in a few minutes.",
     "noSePudo": "Couldn't sign in. Try again.",
-    "noLink": "Couldn't request the link. Is the API running?"
+    "noLink": "Couldn't request the link. Is the API running?",
+    "trampa": "Leave this field empty",
+    "esperando": "One moment…",
+    "turnstileFalta": "Wait for the check below to finish and try again.",
+    "errores": {
+      "mail": "That email doesn't look valid.",
+      "formulario": "The form expired. Try again.",
+      "rapido": "Wait a few seconds and try again.",
+      "turnstile": "We couldn't verify you're not a robot. Try again.",
+      "limite-ip": "Too many requests from your connection. Try again later.",
+      "limite-mail": "Several links were already requested for this email. Use the latest one you got or try again later."
+    }
   }
 }

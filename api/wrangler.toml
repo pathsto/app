@@ -14,5 +14,12 @@ MAILER = "resend"
 # SITE_URL = "https://DOMINIO"
 # MAIL_FROM = "GUFA <entrar@DOMINIO>"
 # ALLOWED_EMAILS = "tu@mail"
+# Límites del formulario de entrada (estos son los valores por defecto):
+# LOGIN_MAX_PER_EMAIL = "5"
+# LOGIN_MAX_PER_IP = "20"
+# LOGIN_WINDOW_MINUTES = "60"
+# LOGIN_FORM_MIN_SECONDS = "3"
+# Turnstile (opcional): la clave del sitio es pública y puede ir acá; la secreta va como secreto.
+# TURNSTILE_SITE_KEY = "0x..."
 
-# Secretos (no van acá): npx wrangler secret put DATABASE_URL / RESEND_API_KEY
+# Secretos (no van acá): npx wrangler secret put DATABASE_URL / RESEND_API_KEY / TURNSTILE_SECRET

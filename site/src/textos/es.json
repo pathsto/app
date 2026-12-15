@@ -455,6 +455,17 @@
     "boton": "Entrar",
     "enviado": "Si el mail está habilitado, te llega un link para entrar. Revisá tu correo (y la carpeta de spam). El link vence en unos minutos.",
     "noSePudo": "No se pudo entrar. Probá de nuevo.",
-    "noLink": "No se pudo pedir el link. ¿Está andando la API?"
+    "noLink": "No se pudo pedir el link. ¿Está andando la API?",
+    "trampa": "No completes este campo",
+    "esperando": "Un momento…",
+    "turnstileFalta": "Esperá a que termine la comprobación de abajo y probá de nuevo.",
+    "errores": {
+      "mail": "Ese mail no parece válido.",
+      "formulario": "El formulario venció. Probá de nuevo.",
+      "rapido": "Esperá unos segundos y probá de nuevo.",
+      "turnstile": "No se pudo comprobar que no sos un robot. Probá de nuevo.",
+      "limite-ip": "Hubo demasiados pedidos desde tu conexión. Probá más tarde.",
+      "limite-mail": "Ya se pidieron varios links para este mail. Usá el último que te llegó o probá más tarde."
+    }
   }
 }

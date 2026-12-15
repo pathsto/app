@@ -40,7 +40,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "GUFA",
-      description: "Global University For All: carreras abiertas, texto y práctica primero.",
+      description: "Guía Universal de Formación Abierta: carreras abiertas, texto y práctica primero.",
       defaultLocale: "root",
       locales: { root: { label: "Español", lang: "es" } },
       sidebar: barraLateral(),

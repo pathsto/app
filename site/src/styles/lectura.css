@@ -1,0 +1,125 @@
+/* Lectura larga en la página de clase: medida de línea, tamaño ajustable, índice, avance, voz, video e impresión.
+   --gufa-letra lo pone lectura-cliente.ts (0.9 a 1.5); todo en rem/ch para sumar al zoom del navegador. */
+
+/* --- Texto cómodo: unas 70 letras por línea, cuerpo de 17 px en compu y 16 px en celu, interlineado 1.65 */
+.gufa-clase .gufa-md {
+  max-width: 33em; /* unas 70 letras por línea con Inter: ch es el ancho del cero y da líneas más largas */
+  font-size: calc(var(--gufa-letra, 1) * 1.0625rem);
+  line-height: 1.65;
+}
+@media (max-width: 50rem) {
+  .gufa-clase .gufa-md { font-size: calc(var(--gufa-letra, 1) * 1rem); }
+}
+.gufa-clase .gufa-md :is(p, ul, ol, blockquote) { margin-block: 0 1em; }
+.gufa-clase .gufa-md li + li { margin-top: .35em; }
+.gufa-clase .gufa-md :is(h1, h2, h3) { line-height: 1.3; margin-block: 1.6em .5em; scroll-margin-top: calc(var(--sl-nav-height, 3.5rem) + 4.5rem); }
+.gufa-clase .gufa-md h1 { font-size: 1.5em; margin-top: 1em; }
+.gufa-clase .gufa-md h2 { font-size: 1.25em; }
+.gufa-clase .gufa-md h3 { font-size: 1.1em; }
+/* Las tablas anchas se desplazan dentro de su caja, no la página. */
+.gufa-clase .gufa-md table { display: block; max-width: 100%; overflow-x: auto; font-size: .9em; }
+
+/* --- Barra de la lectura: tiempo, letra, voz y avance. Queda a la vista mientras se lee. */
+.gufa-lectura-barra {
+  position: sticky; top: var(--sl-nav-height, 3.5rem); z-index: 5;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .75rem;
+  margin: 0 -1rem; padding: .4rem 1rem .55rem;
+  background: var(--sl-color-bg); border-bottom: 1px solid var(--sl-color-gray-5);
+}
+.gufa-lectura-tiempo { margin: 0; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+.gufa-lectura-controles, .gufa-letras, .gufa-voz-panel { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.gufa-letra-valor { min-width: 3.2em; text-align: center; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); font-variant-numeric: tabular-nums; }
+.gufa-voz-panel { flex-basis: 100%; }
+.gufa-voz-panel label { display: inline-flex; align-items: center; gap: .35rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+.gufa-voz-panel label[hidden] { display: none; }
+.gufa-voz-panel select {
+  min-height: 44px; max-width: 14rem; padding: 0 .5rem; border-radius: .4rem; font: inherit; font-size: var(--sl-text-sm);
+  border: 1px solid var(--sl-color-gray-4); background: var(--sl-color-bg); color: var(--sl-color-white);
+}
+.gufa-voz-panel select:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
+/* Botones secundarios de la barra: borde, sin relleno, 44 px de alto */
+.gufa-clase .gufa-lectura-barra button {
+  margin: 0; min-height: 44px; min-width: 44px; padding: .3rem .75rem; white-space: nowrap;
+  background: transparent; color: var(--sl-color-text-accent); border-color: var(--sl-color-gray-4);
+}
+.gufa-clase .gufa-lectura-barra .gufa-voz-play { border-color: var(--sl-color-text-accent); font-weight: 600; }
+.gufa-clase .gufa-lectura-barra .gufa-voz-play[aria-pressed="true"] { background: var(--sl-color-text-accent); color: var(--sl-color-black); }
+.gufa-clase .gufa-lectura-barra button:disabled { opacity: 1; color: var(--sl-color-gray-3); border-color: var(--sl-color-gray-5); }
+.gufa-clase .gufa-lectura-barra button:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
+.gufa-lectura-avance { position: absolute; inset-inline: 0; bottom: -1px; height: 3px; overflow: hidden; }
+.gufa-lectura-avance span {
+  display: block; height: 100%; background: var(--sl-color-text-accent);
+  transform: scaleX(0); transform-origin: left; transition: transform .1s linear;
+}
+
+/* --- Índice del bloque */
+.gufa-indice { margin-top: .9rem; font-size: var(--sl-text-sm); }
+.gufa-indice summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; color: var(--sl-color-white); }
+.gufa-indice summary:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
+.gufa-indice ol { margin: 0 0 .5rem; padding-inline-start: 1.1rem; border-inline-start: 2px solid var(--sl-color-gray-5); list-style: none; }
+.gufa-indice li { margin: 0; }
+.gufa-indice li.nivel-3 { padding-inline-start: 1rem; }
+.gufa-indice a { display: inline-block; padding: .35rem 0; color: var(--sl-color-text-accent); text-decoration: none; }
+.gufa-indice a:hover { text-decoration: underline; }
+@media (max-width: 50rem) {
+  .gufa-indice a { padding-block: .65rem; } /* 44 px de alto con el interlineado */
+}
+
+/* --- Voz: la oración y la palabra que se leen */
+::highlight(gufa-oracion) { background-color: var(--sl-color-accent-low); }
+::highlight(gufa-palabra) { background-color: var(--sl-color-text-accent); color: var(--sl-color-black); }
+.gufa-voz-actual { background-color: var(--sl-color-accent-low); border-radius: .2rem; }
+
+/* --- Video: 16:9 sin desbordar, portada que carga el reproductor al tocarla */
+.gufa-video-marco { margin: 1rem 0 0; }
+.gufa-clase .gufa-video { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; height: auto; border: 0; border-radius: .4rem; background: #000; }
+.gufa-clase .gufa-video.gufa-video-portada {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; padding: 1rem;
+  background: var(--sl-color-gray-6); border: 1px solid var(--sl-color-gray-5);
+}
+.gufa-clase button.gufa-video-play {
+  display: inline-flex; align-items: center; gap: .6rem; min-height: 48px; margin: 0; padding: .6rem 1.1rem; font-weight: 600;
+}
+.gufa-video-icono {
+  width: 0; height: 0; border-style: solid; border-width: .5em 0 .5em .85em;
+  border-color: transparent transparent transparent currentColor;
+}
+.gufa-video-aviso { margin: 0; font-size: var(--sl-text-xs); color: var(--sl-color-gray-2); text-align: center; }
+
+/* --- Imprimir o guardar como PDF: solo el texto de la clase, completo, con los links a la vista */
+@media print {
+  header.header, nav.sidebar, .sidebar-pane, .right-sidebar-container, mobile-starlight-toc, .pagination-links, .sl-skip-link,
+  starlight-menu-button, footer, .gufa-progreso, .gufa-resto, .gufa-seguir-fijo, #aviso-sesion,
+  .gufa-lectura-barra, .gufa-clase button, .gufa-clase textarea, .gufa-error, .gufa-video, .gufa-video-portada {
+    display: none !important;
+  }
+  /* Todo el recorrido abierto, también lo bloqueado y lo plegado (las soluciones siguen ocultas). */
+  .gufa-clase .gufa-bloque[hidden], .gufa-clase .gufa-pasos[hidden], .gufa-clase .gufa-paso-cuerpo[hidden] { display: block !important; }
+  .gufa-clase .gufa-paso-cabecera { display: grid !important; padding: .3rem 0; }
+  .gufa-clase .gufa-bloque-boton { display: flex !important; padding: 0; }
+  .gufa-paso-estado, .gufa-bloque-estado { display: none !important; }
+  .gufa-paso, .gufa-paso.actual { border: 0; box-shadow: none; break-inside: auto; }
+  .gufa-paso-cuerpo { border: 0; padding: 0; }
+  .gufa-bloque-titulo { break-after: avoid; }
+  .gufa-bloque-nombre::before { display: none; }
+  .gufa-clase .gufa-md { max-width: none; font-size: 11pt; line-height: 1.5; }
+  .gufa-clase .gufa-md table { display: table; overflow: visible; }
+  .gufa-clase .gufa-md a[href^="http"]::after, .gufa-recurso a[href^="http"]::after, .gufa-obra a[href^="http"]::after {
+    content: " (" attr(href) ")"; font-size: .85em; word-break: break-all;
+  }
+  .gufa-indice { display: none; }
+  details.gufa-objetivos, details.gufa-bibliografia { border: 0; padding: 0; }
+  .main-pane, .main-frame, .content-panel { padding: 0 !important; margin: 0 !important; }
+  * { color: #000 !important; background: transparent !important; }
+}
+
+/* En pantallas angostas la barra queda en dos filas: los rótulos de velocidad y voz solo para lectores de pantalla. */
+@media (max-width: 30rem) {
+  .gufa-voz-rotulo {
+    position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .gufa-voz-panel { flex-wrap: nowrap; }
+  .gufa-voz-panel { gap: .3rem; }
+  .gufa-voz-panel select { max-width: 7.5rem; }
+  .gufa-voz-panel .gufa-voz-vel { max-width: 4.5rem; }
+}

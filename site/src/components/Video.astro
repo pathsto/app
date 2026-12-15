@@ -1,0 +1,63 @@
+---
+// Video de un recurso: YouTube o Vimeo detrás de una portada que carga el reproductor recién al tocarla
+// (no pide nada al proveedor hasta entonces), o un archivo con el reproductor del navegador.
+// Al imprimir se oculta: el paso de recurso ya muestra el link con su dirección.
+import { embedYoutube, type Recurso } from "../lib/contenido";
+import { embedVimeo, archivoVideo } from "../lib/video";
+
+interface Props {
+  ficha: Recurso;
+  desde?: string;
+  hasta?: string;
+  minutos?: number;
+}
+const { ficha, desde, hasta, minutos } = Astro.props;
+const titulo = ficha.titulo ?? "Video";
+const youtube = embedYoutube(ficha, desde, hasta);
+const vimeo = ficha.embebible ? embedVimeo(ficha.url, desde) : null;
+const archivo = ficha.embebible ? archivoVideo(ficha.url, desde, hasta) : null;
+const iframe = youtube ?? vimeo;
+const proveedor = youtube ? "YouTube" : "Vimeo";
+---
+
+{
+  (iframe || archivo) && (
+    <figure class="gufa-video-marco">
+      {iframe ? (
+        <div class="gufa-video gufa-video-portada" data-src={iframe} data-titulo={`Video: ${titulo}`}>
+          <button type="button" class="gufa-video-play">
+            <span class="gufa-video-icono" aria-hidden="true" />
+            <span>
+              Reproducir el video{minutos ? ` · ${minutos} min` : ""}
+              <span class="sr-only">: {titulo}</span>
+            </span>
+          </button>
+          <p class="gufa-video-aviso">Se carga desde {proveedor} cuando lo reproducís.</p>
+        </div>
+      ) : (
+        <video class="gufa-video" controls preload="none" src={archivo!} title={`Video: ${titulo}`}>
+          <a href={ficha.url}>Descargar el video</a>
+        </video>
+      )}
+    </figure>
+  )
+}
+
+<script>
+  // Cambia la portada por el reproductor y le pasa el foco, para seguir con teclado.
+  document.addEventListener("click", (e) => {
+    const boton = (e.target as Element).closest?.(".gufa-video-play");
+    const portada = boton?.closest<HTMLElement>(".gufa-video-portada");
+    if (!portada) return;
+    const [base, fragmento] = portada.dataset.src!.split("#");
+    const iframe = document.createElement("iframe");
+    iframe.className = "gufa-video";
+    iframe.src = `${base}${base.includes("?") ? "&" : "?"}autoplay=1${fragmento ? `#${fragmento}` : ""}`;
+    iframe.title = portada.dataset.titulo!;
+    iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    iframe.allowFullscreen = true;
+    portada.replaceWith(iframe);
+    iframe.focus();
+  });
+</script>

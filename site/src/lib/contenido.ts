@@ -555,6 +555,9 @@ export function casosDeMateria(m: Materia, idioma = original()): { bloques: Bloq
   return { bloques: bloques.filter((b) => b.tipo === "caso" || b.html.trim()), idioma: en };
 }
 
+/** Los números de los desafíos escritos de una materia (los que tienen carpeta). */
+export const numerosDeDesafios = (m: Materia) => (m.desafios ?? []).filter((d) => d.carpeta).map((d) => d.numero);
+
 /** Lo que pide la materia para darla por aprobada para vos (ver aprobacion.ts). undefined si no tiene evaluación. */
 export function reglaEvaluacion(m: Materia): ReglaEvaluacion | undefined {
   const ev = m.evaluacion;
@@ -565,7 +568,7 @@ export function reglaEvaluacion(m: Materia): ReglaEvaluacion | undefined {
     pares: ev.casos?.pares ?? [],
     criterios: criterios.map(({ logrado, destacado }) => ({ logrado, destacado })),
     esenciales,
-    desafios: (m.desafios ?? []).filter((d) => d.carpeta).length,
+    desafios: numerosDeDesafios(m),
   };
 }
 
@@ -621,11 +624,15 @@ export function catalogoAvance(idioma = original()): { ambito: string; clase: st
   return [...vistas.values()];
 }
 
-/** Cada materia con evaluación de todas las carreras, una vez: con qué ámbito se guarda, su id y su versión. */
+/**
+ * Cada materia con evaluación o con desafíos escritos de todas las carreras, una vez: con qué ámbito se guarda, su id y su
+ * versión. Con esto el navegador sabe qué subir a la cuenta (verdadero o falso, intentos y pruebas de los desafíos).
+ */
 export function catalogoEvaluaciones(idioma = original()): { ambito: string; materia: string; version: string }[] {
   const vistas = new Map<string, { ambito: string; materia: string; version: string }>();
   for (const c of carreras(idioma))
-    for (const m of materias(c, idioma)) if (m.evaluacion && !vistas.has(`${m.ambito} ${m.id}`)) vistas.set(`${m.ambito} ${m.id}`, { ambito: m.ambito, materia: m.id, version: m.version });
+    for (const m of materias(c, idioma))
+      if ((m.evaluacion || numerosDeDesafios(m).length) && !vistas.has(`${m.ambito} ${m.id}`)) vistas.set(`${m.ambito} ${m.id}`, { ambito: m.ambito, materia: m.id, version: m.version });
   return [...vistas.values()];
 }
 
@@ -645,6 +652,7 @@ export function planConAvance(c: Carrera, idioma = original()): import("./avance
       clasesEnPrograma: e?.clases.length ?? 0,
       clases: e ? e.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, pasos: clase(e, x, idioma).pasos.length })) : [],
       ...(e && reglaEvaluacion(e) ? { evaluacion: reglaEvaluacion(e) } : {}),
+      ...(e && numerosDeDesafios(e).length ? { desafios: numerosDeDesafios(e) } : {}),
     };
   });
 }

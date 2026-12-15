@@ -1,4 +1,4 @@
-# Evaluarte: verdadero o falso, casos, lista y examinador
+# Evaluarte: verdadero o falso, casos, lista, examinador y pruebas de los desafíos
 
 Una materia puede traer piezas para que quien estudia compruebe lo que aprendió y se valide sin profesor. Siguen el kit de validación del autoestudio de la guía (DESAFIOS.md de la carrera, sección 10). El sitio no usa IA ni pide nada a servicios externos.
 
@@ -40,11 +40,11 @@ Las tres cosas a la vez, sin promediar (`site/src/lib/aprobacion.ts`):
 
 1. **El verdadero o falso aprobado**, si la materia tiene. Alcanza con haberlo aprobado una vez.
 2. **Un caso y su variante, en días distintos**, si la materia tiene casos. Cada uno, un intento de la lista con todos los criterios esenciales en «logrado» o «destacado». Una casilla cuenta solo con su frase. Los días se comparan en la zona horaria del navegador.
-3. **Las pruebas de los desafíos**, si la materia tiene desafíos escritos. El sitio todavía no las registra, así que una materia con desafíos no se puede dar por aprobada acá hasta que se registren.
+3. **Las pruebas de cada desafío escrito**, si la materia tiene (los de `desafios` en `materia.json` con `carpeta`). Quien estudia las corre en su máquina y marca en la página del desafío que pasaron (ver abajo).
 
-Un criterio en «todavía no» no se compensa con otro en «destacado» ni con el puntaje del verdadero o falso. El examinador no cuenta.
+Un criterio en «todavía no» no se compensa con otro en «destacado» ni con el puntaje del verdadero o falso, y los desafíos no compensan lo demás. El examinador no cuenta.
 
-Una materia sin verdadero o falso ni casos sigue con la regla de siempre: aprobada cuando terminó todas las clases de su programa. En una con evaluación, terminar las clases no alcanza ni hace falta. Hacer algo de la evaluación la pone «en curso», y el cuadrado de Mi avance se pinta con lo que más avanzó: los pasos de las clases o la parte de la regla que ya cumple. Las correlativas se desbloquean con esta aprobación. Mi avance muestra solo esta aprobación y la explica en una línea.
+Una materia sin verdadero o falso ni casos sigue con la regla de siempre: aprobada cuando terminó todas las clases de su programa. En una con evaluación, terminar las clases no alcanza ni hace falta. Hacer algo de la evaluación la pone «en curso», y el cuadrado de Mi avance se pinta con lo que más avanzó: los pasos de las clases o la parte de la regla que ya cumple (cada cosa que pide vale lo mismo; en los desafíos, la parte de los que tienen las pruebas pasadas). Las correlativas se desbloquean con esta aprobación. Mi avance muestra solo esta aprobación y la explica en una línea.
 
 ## Los casos (`casos.md`)
 
@@ -62,6 +62,16 @@ Una materia sin verdadero o falso ni casos sigue con la regla de siempre: aproba
 - Mientras se arma, el intento queda como borrador en el navegador (`gufa:<ámbito>:<materia>/evaluacion:borrador`). «Ya respondí» en un caso deja el borrador como de ese caso, con su confianza. Lo que guardaba la lista de antes (`…/evaluacion:lista`, solo las casillas marcadas) pasa al borrador y se borra.
 - Al guardar, el intento va a `gufa:<ámbito>:<materia>/evaluacion:intentos` y, con sesión, a la cuenta (`POST /api/intentos`, tabla `intentos_lista`, migración `006_intentos_lista.sql`, que solo agrega la tabla). La página muestra el nivel de cada criterio, la confianza anotada y todos los intentos.
 - Al entrar (y al abrir Mi avance), los intentos y el último verdadero o falso aprobado del navegador se suman a la cuenta con `POST /api/progreso/fusionar`, sin pisar ni duplicar. Mi avance lee los de la cuenta con `GET /api/evaluaciones`. `/api/exportar` los incluye y borrar la cuenta los borra.
+
+## Las pruebas de los desafíos
+
+Los desafíos corren en la máquina de quien estudia (`bash desafiar.sh` y `bash desafiar.sh --verificar`, ver DESAFIOS.md de la carrera). El sitio no corre nada ni comprueba la salida: alcanza con que la persona marque que pasó. Esta aprobación es para uno mismo, así que no se diseña contra quien hace trampa.
+
+- La página de cada desafío tiene la sección «Tus pruebas»: un campo opcional para pegar la salida de la verificación y el botón «Pasé las pruebas». Marcado, muestra la fecha y la salida pegada, y deja desmarcarlo.
+- Se guarda por número de desafío en `gufa:<ámbito>:<materia>/desafios` (`{ pasadas: [{ desafio, fecha, salida }] }`, uno por desafío) y, con sesión, en la cuenta: `POST /api/desafios` con `{ carrera, materia, version, desafio, fecha, salida }` (la salida, hasta 20 000 caracteres) y `DELETE /api/desafios?carrera=…&materia=…&desafio=N` para desmarcar. Tabla `pruebas_desafios`, migración `007_pruebas_desafios.sql`, que solo agrega la tabla. Marcar de nuevo cambia la fecha y la salida.
+- Al entrar (y al abrir Mi avance), lo del navegador se suma con `POST /api/progreso/fusionar` (`desafios: [...]`) sin pisar lo que la cuenta ya tiene. `GET /api/evaluaciones` las devuelve en `desafios`, `/api/exportar` las incluye y borrar la cuenta las borra.
+- En una materia con verdadero o falso o casos, son parte de la regla de arriba. En una sin evaluación, aprobar sigue siendo terminar las clases: marcar un desafío la pone en curso y Mi avance lo cuenta.
+- Mi avance muestra en cada materia con desafíos escritos cuántos tienen las pruebas pasadas.
 
 ## El verdadero o falso
 
@@ -81,4 +91,4 @@ Una materia sin verdadero o falso ni casos sigue con la regla de siempre: aproba
 - Que cada id diga su criterio, que cada criterio tenga al menos `por_criterio` afirmaciones, que `aprueba` no supere el intento y que `criterios`, si está, nombre exactamente los criterios del banco.
 - Avisa, sin fallar, si una traducción de la lista no tiene las mismas casillas que el original.
 
-Las piezas se traducen como las de una clase (`examinador.en.md`, `casos.en.md`, `lista.en.md`, `verdadero-falso.en.json`, ver [idiomas.md](idiomas.md)); `npm run traducir` las lista como la unidad `<materia>/evaluacion`. La materia de ejemplo `leer` (`tools/ejemplo-base`) trae una evaluación chica con un caso y su variante, que usan los tests y la prueba de navegador.
+Las piezas se traducen como las de una clase (`examinador.en.md`, `casos.en.md`, `lista.en.md`, `verdadero-falso.en.json`, ver [idiomas.md](idiomas.md)); `npm run traducir` las lista como la unidad `<materia>/evaluacion`. La materia de ejemplo `leer` (`tools/ejemplo-base`) trae una evaluación chica con un caso y su variante, y un desafío, que usan los tests y la prueba de navegador.

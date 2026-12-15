@@ -383,14 +383,29 @@
     "necesitas": "You need <a href=\"https://docs.docker.com/get-started/get-docker/\" target=\"_blank\" rel=\"noopener noreferrer\">Docker</a> and bash. From the root of the repository you cloned, <code>desafiar.sh</code> generates an instance with a random seed, starts the environment {sinRed}and leaves you working in <code>trabajo/</code>.",
     "entornoSinRed": "without a network ",
     "comentario": "# when you're done, from the same folder:",
-    "noCuenta": "Practicing on your machine tells you whether you're on track, but it doesn't count toward passing: everything there can be changed. Attempts that count, with an assigned seed and graded on the server, aren't available on the site yet.",
+    "noCuenta": "What happens on your machine tells you whether you are on track, and that is how it counts in My progress. It is not enough for the programme, because everything there can be changed: attempts that count, with an assigned seed and graded on the server, are not available on the site yet.",
     "parteEscrita": "Written part",
     "escritaIntro": "Up to {n} words, written by you: what matters is how you explain it. Two peers grade it with this rubric.",
     "solucion": "Reference solution",
     "solucionAviso": "Try it before looking. The solution solves any instance, but copying it won't let you explain what you did, and that's what the written part and the course's oral exam ask for.",
     "verSolucion": "See the solution in the program's repository",
     "verCarpeta": "See the challenge's whole folder",
-    "carpetaResto": ": environment, tests and traps."
+    "carpetaResto": ": environment, tests and traps.",
+    "pruebas": {
+      "titulo": "Your tests",
+      "intro": "When <code>bash desafiar.sh --verificar</code> passes every test on your machine, mark it here. It counts toward the subject being passed for you in My progress.",
+      "introSin": "When <code>bash desafiar.sh --verificar</code> passes every test on your machine, mark it here and you will see it in My progress.",
+      "salida": "The test output (optional)",
+      "salidaAyuda": "If you want, paste what the check printed: it is saved along with your mark.",
+      "marcar": "I passed the tests",
+      "hecho": "You marked that you passed the tests on {fecha}.",
+      "verSalida": "The output you pasted",
+      "desmarcar": "Unmark",
+      "desmarcado": "It is no longer marked.",
+      "guardadoLocal": "Saved only in this browser. <a href=\"{href}\">Sign in with your email</a> to add it to your account.",
+      "guardadoCuenta": "Saved in your account and in this browser.",
+      "noGuardado": "It could not be saved in your account ({msg}). It is saved in this browser and will be added when you sign in again."
+    }
   },
   "correl": {
     "titulo": "Prerequisites",
@@ -541,7 +556,7 @@
       "intro": "When you have all of this at once:",
       "vf": "The true or false test passed ({aprueba} out of {n}).",
       "casos": "A case and its variant, solved on different days, with every essential criterion at “achieved” or “outstanding” and your sentence next to each box.",
-      "desafios": "The tests of the subject’s challenges. The site does not record them yet, so for now it cannot be marked as passed here.",
+      "desafios": "The tests of each of the subject’s challenges, passing on your machine and marked on the challenge’s page.",
       "nota": "Nothing is averaged: a criterion at “not yet” is not made up for by another one or by the true or false score. The examiner does not count. It is a pass for you, to know whether you are ready to move on: it is not a degree or the pass for the programme.",
       "aprobada": "It already counts as passed for you.",
       "falta": "Still missing: {lista}.",
@@ -687,8 +702,12 @@
       "disponible": "you already passed its prerequisites.",
       "disponibleSin": "it has no prerequisites.",
       "bloqueada": "{faltan}",
-      "aprobadaEvaluacion": "you met its rule: true or false, case and variant.",
-      "faltaEvaluacion": "To pass it you still need: {lista}."
+      "aprobadaEvaluacion": "you met everything it asks for to pass it.",
+      "faltaEvaluacion": "To pass it you still need: {lista}.",
+      "desafios": {
+        "one": "{pasados} of {n} challenge with its tests passing.",
+        "other": "{pasados} of {n} challenges with their tests passing."
+      }
     },
     "faltan": "you still need to pass {lista}.",
     "faltanN": "you still need to pass {n} subjects.",

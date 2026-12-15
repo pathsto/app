@@ -1,13 +1,14 @@
 // La sección «Evaluarte» de la página de una materia, en el navegador: los casos (con «Para comparar» oculto hasta que
 // quien estudia dice que respondió y la confianza anotada antes), la lista que se guarda por intento (caso, fecha, la
 // frase de cada casilla y la confianza), el último intento del verdadero o falso, copiar el examinador y si la materia ya
-// cuenta como aprobada para vos.
+// cuenta como aprobada para vos (con las pruebas de los desafíos que marcó en la página de cada uno).
 // Todo queda en este navegador; con sesión, cada intento de la lista va también a la cuenta (POST /api/intentos). Lo que
 // se guardó sin cuenta se suma al entrar (avance-cliente.ts).
 import { api, ErrorApi, yo } from "./api";
 import { tPagina, prefijoPagina } from "./textos";
 import { enLista } from "./traductor";
-import { faltaParaAprobar, intentoSuficiente, leerIntento, nivelDeCriterio, usaEvaluacion, type IntentoLista, type ReglaEvaluacion } from "./aprobacion";
+import { faltaParaAprobar, intentoSuficiente, leerIntento, leerPruebaDesafio, nivelDeCriterio, usaEvaluacion, type IntentoLista, type PruebaDesafio, type ReglaEvaluacion } from "./aprobacion";
+import { pruebasLocales, type PruebaDeCuenta } from "./desafio-cliente";
 
 /** Dónde guarda este navegador lo de la evaluación de una materia: gufa:<ámbito>:<materia>/evaluacion[:parte]. */
 export const claveEvaluacion = (ambito: string, materia: string, parte?: string) => `gufa:${ambito}:${materia}/evaluacion${parte ? `:${parte}` : ""}`;
@@ -142,11 +143,12 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
 
   // --- Si ya cuenta como aprobada para vos: con lo de este navegador y, con sesión, lo de la cuenta.
   const estado = raiz.querySelector<HTMLElement>("#evaluarte-estado");
-  let deCuenta: { vf: boolean; intentos: IntentoLista[] } = { vf: false, intentos: [] };
+  let deCuenta: { vf: boolean; intentos: IntentoLista[]; desafios: PruebaDesafio[] } = { vf: false, intentos: [], desafios: [] };
   const mostrarEstado = () => {
     if (!estado || !usaEvaluacion(regla)) return;
     const intentos = [...intentosListaLocales(ambito, materia), ...deCuenta.intentos];
-    const falta = faltaParaAprobar(regla, { verdaderoFalso: vfAprobadoLocal(ambito, materia) || deCuenta.vf, intentos });
+    const desafios = [...pruebasLocales(ambito, materia), ...deCuenta.desafios];
+    const falta = faltaParaAprobar(regla, { verdaderoFalso: vfAprobadoLocal(ambito, materia) || deCuenta.vf, intentos, desafios });
     const nombres = { "verdadero-falso": t("evaluarte.regla.faltaVf"), casos: t("evaluarte.regla.faltaCasos"), desafios: t("evaluarte.regla.faltaDesafios") };
     estado.textContent = falta.length ? t("evaluarte.regla.falta", { lista: enLista(idioma, falta.map((f) => nombres[f])) }) : t("evaluarte.regla.aprobada");
     estado.classList.toggle("ok", falta.length === 0);
@@ -339,10 +341,13 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     void (async () => {
       if (!(await yo())) return;
       try {
-        const ev = await api<{ verdaderoFalso: { carrera: string; materia: string }[]; intentos: (IntentoLista & { carrera: string; materia: string })[] }>("/evaluaciones");
+        const ev = await api<{ verdaderoFalso: { carrera: string; materia: string }[]; intentos: (IntentoLista & { carrera: string; materia: string })[]; desafios?: PruebaDeCuenta[] }>(
+          "/evaluaciones",
+        );
         deCuenta = {
           vf: ev.verdaderoFalso.some((x) => x.carrera === ambito && x.materia === materia),
           intentos: ev.intentos.filter((x) => x.carrera === ambito && x.materia === materia).map(leerIntento).filter((x): x is IntentoLista => x !== null),
+          desafios: (ev.desafios ?? []).filter((x) => x.carrera === ambito && x.materia === materia).map(leerPruebaDesafio).filter((x): x is PruebaDesafio => x !== null),
         };
         refrescarHistorial();
         mostrarEstado();

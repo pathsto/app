@@ -3,6 +3,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { marked } from "marked";
+import { envolverTablas } from "./lectura.ts"; // con extensión: node --test corre este archivo sin compilar
 
 // astro.config.mjs deja acá la ruta absoluta.
 const CONTENT_DIR = process.env.CONTENT_DIR!;
@@ -177,7 +178,7 @@ export function unidades(clases: ClaseEnMateria[], desafios: DesafioEnMateria[] 
 export const numeroDesafio = (d: Desafio) => d.carpeta.slice(0, 2);
 
 export function htmlDesafio(d: Desafio, archivo: string): string {
-  return marked.parse(readFileSync(join(d.dir, archivo), "utf8"), { async: false });
+  return envolverTablas(marked.parse(readFileSync(join(d.dir, archivo), "utf8"), { async: false }));
 }
 
 export const numero = (c: ClaseEnMateria) => String(c.numero).padStart(2, "0");
@@ -187,7 +188,7 @@ export function texto(clase: Clase, archivo: string): string {
 }
 
 export function html(clase: Clase, archivo: string): string {
-  return marked.parse(texto(clase, archivo), { async: false });
+  return envolverTablas(marked.parse(texto(clase, archivo), { async: false }));
 }
 
 export function md(s: string): string {

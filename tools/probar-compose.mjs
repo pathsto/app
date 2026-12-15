@@ -54,7 +54,11 @@ async function mailpit(ruta) {
 async function entrar() {
   const buscar = `/search?query=${encodeURIComponent(`to:"${EMAIL}"`)}`;
   const antes = new Set((await mailpit(buscar)).messages.map((m) => m.ID));
-  await api("/auth/link", { body: { email: EMAIL } });
+  // Como el formulario: pide uno a la API y espera los segundos mínimos antes de mandarlo.
+  const { datos: f } = await api("/auth/formulario");
+  assert.equal(f.turnstile, null, "con .env.example, Turnstile está apagado");
+  await esperar(f.segundos * 1000 + 300);
+  await api("/auth/link", { body: { email: EMAIL, web: "", formulario: f.formulario } });
   const nuevo = await hasta(`el mail para ${EMAIL}`, async () =>
     (await mailpit(buscar)).messages.find((m) => !antes.has(m.ID)),
   );

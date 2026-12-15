@@ -145,8 +145,9 @@ Todo bajo `/api`, en el mismo origen que el sitio (en momo lo hace Caddy, en pro
 
 | Método y ruta | Qué hace |
 |---|---|
-| `POST /auth/link` `{email}` | Manda el link de entrada. Responde igual exista o no la cuenta. Máximo 3 links cada 15 minutos por mail. |
-| `POST /auth/verificar` `{token}` | Canjea el link (una sola vez, vence a los 15 minutos) por una cookie de sesión de 30 días. |
+| `GET /auth/formulario` | Lo que necesita el formulario de entrada: la hora en que se cargó, firmada, los segundos mínimos antes de mandarlo y la clave de Turnstile (o `null`). |
+| `POST /auth/link` `{email, formulario, web, turnstile?}` | Manda el link de entrada. Responde igual exista o no la cuenta y esté o no habilitado el mail. Por defecto, hasta 5 pedidos por hora por mail y 20 por IP. |
+| `POST /auth/verificar` `{token}` | Canjea el link (una sola vez, vence a los 15 minutos) por una cookie de sesión de 30 días. Los otros links pendientes de ese mail dejan de servir. |
 | `POST /auth/salir` | Cierra la sesión. |
 | `GET /yo` | Mail y fecha de alta. |
 | `GET /progreso[?carrera=[&clase=]]` | Resumen por clase (de todas las carreras y bases, o de una), o pasos, entregas y autoevaluaciones de una clase. |
@@ -160,7 +161,9 @@ El progreso se guarda por carrera (el `id` de su `carrera.json`), materia y clas
 
 Seguridad: los tokens de link y de sesión se guardan como hash SHA-256; la cookie es `HttpOnly` y `SameSite=Lax` (y `Secure` con https); los pedidos que cambian algo exigen JSON y, si el navegador manda `Origin`, que sea el del sitio. El link del mail abre una página con un botón, así los antivirus de correo que abren links no lo gastan.
 
-Variables: `DATABASE_URL`, `SITE_URL`, `ALLOWED_EMAILS`, `COOKIE_SECURE`, `MAILER` (`log`, `mailpit` o `resend`), `MAILPIT_URL`, `MAIL_FROM`, `RESEND_API_KEY`, `LINK_MINUTES`, `SESSION_DAYS`, `MAX_LINKS`, `PORT`, `MIGRATE_ON_START`.
+Contra el abuso del formulario de entrada (en `api/src/proteccion.ts`): un campo trampa oculto, un tiempo mínimo entre que se carga el formulario y se manda (la API firma la hora de carga con HMAC), un límite de pedidos por IP y por mail guardado en Postgres (`limites_login`, con hashes y no los valores en claro) y Cloudflare Turnstile si están sus claves. El mail se manda después de responder, así ni la respuesta ni su demora dicen si un mail está habilitado. Detalle y pasos para Turnstile en [docs/momo.md](docs/momo.md#el-formulario-de-entrada-y-los-bots).
+
+Variables: `DATABASE_URL`, `SITE_URL`, `ALLOWED_EMAILS`, `COOKIE_SECURE`, `MAILER` (`log`, `mailpit` o `resend`), `MAILPIT_URL`, `MAIL_FROM`, `RESEND_API_KEY`, `LINK_MINUTES`, `SESSION_DAYS`, `LOGIN_MAX_PER_EMAIL` (antes `MAX_LINKS`), `LOGIN_MAX_PER_IP`, `LOGIN_WINDOW_MINUTES`, `LOGIN_FORM_MIN_SECONDS`, `LOGIN_FORM_SECRET` (si falta, se usa `DATABASE_URL`), `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET`, `PORT`, `MIGRATE_ON_START`.
 
 ## Producción (pendiente)
 
@@ -168,7 +171,7 @@ El código ya tiene las dos entradas: `api/src/node.ts` para momo y `api/src/wor
 
 1. Dominio, y cuentas de Cloudflare, Neon y Resend.
 2. Base en Neon: `DATABASE_URL=<neon>?sslmode=require npm run migrar -w api`.
-3. Worker: `npx wrangler secret put DATABASE_URL` y `RESEND_API_KEY`, completar `SITE_URL`, `MAIL_FROM` y la ruta `DOMINIO/api/*` en `wrangler.toml`, `npm run deploy -w api`.
+3. Worker: `npx wrangler secret put DATABASE_URL` y `RESEND_API_KEY` (y `TURNSTILE_SECRET` si se usa Turnstile), completar `SITE_URL`, `MAIL_FROM` y la ruta `DOMINIO/api/*` en `wrangler.toml`, `npm run deploy -w api`.
 4. Sitio en Cloudflare Pages: comando `env $(node tools/traer-carreras.mjs ../carreras) npm run build` (escribe `CARRERAS=…` y `BASES=…`), salida `site/dist`, variable `SITE_URL`.
 
 ## Licencias

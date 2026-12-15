@@ -13,8 +13,8 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# La app se clona en gufa/ y cada carrera de carreras.json al lado, como pide el README
-# (tools/traer-carreras.mjs ..): así quedan donde las busca por defecto.
+# La app se clona en gufa/ y cada carrera y cada base de materias comunes de carreras.json al lado, como pide el
+# README (tools/traer-carreras.mjs ..): así quedan donde las busca por defecto.
 defaults:
   run:
     working-directory: gufa
@@ -50,7 +50,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Chromium para la prueba de navegador
         run: npx playwright install --with-deps --only-shell chromium
-      - name: Clonar las carreras de carreras.json
+      - name: Clonar las carreras y las bases de carreras.json
         run: node tools/traer-carreras.mjs ..
       - name: Tipos de la API
         run: npm run typecheck -w api
@@ -58,10 +58,12 @@ jobs:
         run: npm test
         env:
           TEST_DATABASE_URL: postgres://gufa:gufa@localhost:5432/gufa_test
-      - name: Validador y sitio con la carrera de ejemplo
+      - name: Validador y sitio con la carrera y la base de ejemplo
         run: |
           npm run build
           test -s site/dist/ejemplo/materias/contar/01/index.html
+          test -s site/dist/ejemplo/materias/leer/01/index.html     # materia común, leída de tools/ejemplo-base
+          grep -q 'data-carrera="comunes-ficticias"' site/dist/ejemplo/materias/leer/01/index.html   # su avance va con el id de la base
           test -s site/dist/materias/contar/01/index.html   # la dirección vieja redirige
           test -s site/dist/en/ejemplo/materias/contar/01/index.html
           grep -q 'lang="en"' site/dist/en/ejemplo/materias/contar/01/index.html
@@ -71,7 +73,10 @@ jobs:
           node tools/probar-navegador.mjs
         env:
           CONTENT_DIR: tools/ejemplo
-      - name: Validador y sitio con las carreras de carreras.json
+          BASES: tools/ejemplo-base
+      - name: Traducciones de las carreras y las bases de carreras.json
+        run: npm run traducir
+      - name: Validador y sitio con las carreras y las bases de carreras.json
         run: |
           npm run build
           node tools/probar-navegador.mjs

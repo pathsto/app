@@ -6,3 +6,4 @@ node_modules
 .env
 .wrangler
 tools/ejemplo
+tools/ejemplo-base

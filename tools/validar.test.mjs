@@ -7,10 +7,12 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validarContenido } from "./validar.mjs";
-import { carreras, configuradas, raiz } from "./carrera.mjs";
+import { carreras, configuradas, bases, basesConfiguradas, leerBases, faltaBase, raiz } from "./carrera.mjs";
 
 const tools = dirname(fileURLToPath(import.meta.url));
 const contenido = join(tools, "ejemplo");
+// La carrera de ejemplo usa materias comunes de la base de ejemplo: el validador las busca en BASES.
+process.env.BASES = join(tools, "ejemplo-base");
 const clase1 = "materias/contar/clases/01-contar-renglones";
 
 function copia() {
@@ -134,7 +136,15 @@ const casos = [
 
   ["una carpeta de materia que no está en el plan", (dir) => mkdirSync(join(dir, "materias/otra")), /existe materias\/otra pero ninguna materia tiene ese id/],
   ["una materia sin materia.json", borrar("materias/medir/materia.json"), /materias\/medir\/materia\.json: no existe/],
-  ["una correlativa que no está en el plan", enCarrera((c) => { c.materias[0].requiere = ["nada"]; }), /contar requiere nada, que no está en la carrera/],
+  ["una correlativa que no está en el plan", enCarrera((c) => { c.materias.find((m) => m.id === "contar").requiere = ["nada"]; }), /contar requiere nada, que no está en la carrera/],
+
+  // Materias comunes: la carrera las nombra con "desde" y su material está en la base (tools/ejemplo-base).
+  ["una materia común con carpeta en la carrera", crear("materias/leer"), /existe materias\/leer, pero leer es una materia común de ejemplo\/base-ficticia: su material va en ese repo$/],
+  ["una materia común de una base que no está", enCarrera((c) => { c.materias.find((m) => m.id === "leer").desde = "alguien/otra_base"; }), /leer es una materia común de alguien\/otra_base, y esa base no está \(bases leídas: ejemplo\/base-ficticia\)/],
+  ["una materia común que su base no tiene", enCarrera((c) => { c.materias.push({ id: "escribir", titulo: "Escribir", paso: 3, requiere: [], desde: "ejemplo/base-ficticia" }); }), /escribir es una materia común de ejemplo\/base-ficticia, pero su base\.json no la tiene$/],
+  ["una materia común sin la correlativa que tiene en la base", enCarrera((c) => { c.materias.find((m) => m.id === "resumir").requiere = ["contar"]; }), /resumir requiere leer en ejemplo\/base-ficticia; en la carrera también tiene que pedirla/],
+  ["una materia común cuya correlativa de la base no está en la carrera", enCarrera((c) => { c.materias = c.materias.filter((m) => m.id !== "leer"); c.materias.find((m) => m.id === "resumir").requiere = []; }), /resumir requiere leer en ejemplo\/base-ficticia, y leer no está en la carrera$/],
+  ["una carrera con el id de una base", enCarrera((c) => { c.id = "comunes-ficticias"; }), /el id comunes-ficticias es el de la base ejemplo\/base-ficticia/],
 
   ["una obra de la bibliografía sin ficha", enClase((c) => { c.bibliografia[0].ref = "fantasma"; }), /la bibliografía cita el recurso fantasma, que no está en recursos\.json$/],
   ["una obra de la bibliografía con otro grupo", enClase((c) => { c.bibliografia[1].grupo = "extra"; }), /bibliografia\/1\/grupo: el grupo de una obra de la bibliografía tiene que ser "base" o "profundizar", y es "extra"$/],
@@ -412,6 +422,91 @@ test("una carrera no puede llamarse como una dirección de la app", () => {
 test("CONTENT_DIR relativo se toma desde la raíz del repo, se corra desde donde se corra", () => {
   const salida = execFileSync(process.execPath, [join(tools, "validar.mjs")], { cwd: tmpdir(), env: { ...process.env, CARRERAS: "", CONTENT_DIR: "tools/ejemplo" }, encoding: "utf8" });
   assert.match(salida, /Contenido válido .*tools\/ejemplo/);
+});
+
+// --- Bases de materias comunes (base.json). Se validan como una carrera, sin presentación ni pasos.
+const base = join(tools, "ejemplo-base");
+function copiaBase() {
+  const dir = mkdtempSync(join(tmpdir(), "gufa-base-"));
+  cpSync(base, dir, { recursive: true });
+  return dir;
+}
+
+test("la base de ejemplo es válida", () => {
+  assert.deepEqual(validarContenido(base).errores, []);
+});
+
+for (const [nombre, romper, esperado] of [
+  ["una correlativa que no está en la base", (b) => { b.materias[1].requiere = ["nada"]; }, /resumir requiere nada, que no está en la base$/],
+  ["un ciclo de correlativas en la base", (b) => { b.materias[0].requiere = ["resumir"]; }, /ciclo de correlativas/],
+  ["una base sin repo", (b) => { delete b.repo; }, /'repo'/],
+  ["una materia de la base con paso (lo pone cada carrera)", (b) => { b.materias[0].paso = 1; }, /must NOT have additional properties/],
+]) {
+  test(`rechaza ${nombre}`, () => {
+    const dir = copiaBase();
+    try {
+      editar(dir, "base.json", (b) => (romper(b), b));
+      const { errores } = validarContenido(dir);
+      assert.ok(errores.some((e) => esperado.test(e)), `esperaba ${esperado} y hubo:\n${errores.join("\n") || "(ningún error)"}`);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+}
+
+test("una materia de la base valida su material igual que en una carrera", () => {
+  const dir = copiaBase();
+  try {
+    editar(dir, "materias/leer/clases/01-leer-un-aviso/clase.json", (c) => ({ ...c, pasos: c.pasos.filter((p) => p.tipo !== "error_plantado") }));
+    mkdirSync(join(dir, "materias/otra"));
+    const { errores } = validarContenido(dir);
+    assert.ok(errores.some((e) => /falta un paso de tipo error_plantado$/.test(e)), errores.join("\n"));
+    assert.ok(errores.some((e) => /existe materias\/otra pero ninguna materia tiene ese id/.test(e)), errores.join("\n"));
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("la carrera puede pedir la correlativa de la base a través de otra materia", () => {
+  const dir = copia();
+  try {
+    editar(dir, "carrera.json", (c) => {
+      c.materias.find((m) => m.id === "contar").requiere = ["leer"];
+      c.materias.find((m) => m.id === "resumir").requiere = ["medir"];
+      return c;
+    });
+    assert.deepEqual(validarContenido(dir).errores, []);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("sin carpeta, el validador lee primero las bases y después las carreras, y el id de una base no se repite", () => {
+  const ok = spawnSync(process.execPath, [join(tools, "validar.mjs")], { env: { ...process.env, CARRERAS: "", CONTENT_DIR: "tools/ejemplo", BASES: "tools/ejemplo-base" }, encoding: "utf8" });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /Contenido válido .*ejemplo-base\)\.\nContenido válido .*tools\/ejemplo\)/);
+  const repetida = spawnSync(process.execPath, [join(tools, "validar.mjs")], { env: { ...process.env, CARRERAS: "", CONTENT_DIR: "tools/ejemplo", BASES: "tools/ejemplo-base,tools/ejemplo-base" }, encoding: "utf8" });
+  assert.equal(repetida.status, 1);
+  assert.match(repetida.stderr, /el id comunes-ficticias ya lo usa/);
+});
+
+test("una base que no está es un aviso, y el error lo da la carrera que usa sus materias", () => {
+  const r = spawnSync(process.execPath, [join(tools, "validar.mjs")], { env: { ...process.env, CARRERAS: "", CONTENT_DIR: "tools/ejemplo", BASES: join(tmpdir(), "no-existe-gufa-base") }, encoding: "utf8" });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /aviso: no encuentro las materias comunes/);
+  assert.match(r.stderr, /error: .*leer es una materia común de ejemplo\/base-ficticia, y esa base no está/);
+});
+
+test("si falta una base de carreras.json, dice qué repo clonar", () => {
+  assert.equal(faltaBase(base), null);
+  assert.match(faltaBase(join(tmpdir(), "no-existe-gufa"), "alguien/una_base"), /git clone https:\/\/github\.com\/alguien\/una_base .*no-existe-gufa/);
+});
+
+test("bases() lee carreras.json, o BASES (vacía: ninguna)", () => {
+  assert.deepEqual(bases({}), basesConfiguradas());
+  assert.deepEqual(bases({ BASES: "" }), []);
+  assert.deepEqual(bases({ BASES: "tools/ejemplo-base" }).map((b) => b.dir), [base]);
+  assert.deepEqual(leerBases([{ dir: base }]).map((b) => b.repo), ["ejemplo/base-ficticia"]);
 });
 
 test("el laboratorio de ejemplo se resuelve con su probar.sh", () => {

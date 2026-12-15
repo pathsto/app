@@ -10,6 +10,8 @@ import { validarContenido } from "./validar.mjs";
 import { aplicar, huellaJson } from "./idiomas.mjs";
 
 const ejemplo = join(dirname(fileURLToPath(import.meta.url)), "ejemplo");
+// La carrera de ejemplo usa materias comunes de la base de ejemplo: el validador las busca en BASES.
+process.env.BASES = join(dirname(fileURLToPath(import.meta.url)), "ejemplo-base");
 const tec = { id: "tecnologia", nombre: "Tecnología" };
 const salud = { id: "salud", nombre: "Salud" };
 const ids = (grupos) => grupos.map((g) => [g.id, g.carreras.map((c) => c.id)]);

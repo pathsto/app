@@ -13,6 +13,8 @@ const ir = urlEn(idioma);
 const conMaterial = materias(carrera, idioma);
 const grafo = calcularGrafo(carrera, new Set(conMaterial.map((m) => m.id)), t("grafo.sinBloque"));
 const porId = new Map(grafo.nodos.map((n) => [n.id, n]));
+// Las materias comunes: id → repo de la base de donde salen.
+const comunes = new Map(carrera.materias.filter((m) => m.desde).map((m) => [m.id, m.desde!]));
 const pasos = grafo.filas.map((f) => f.paso);
 
 // Para el avance en el navegador: cada clase publicada y cuántos pasos tiene.
@@ -20,6 +22,7 @@ const avance = Object.fromEntries(
   conMaterial.map((m) => [
     m.id,
     {
+      ambito: m.ambito,
       clasesEnPrograma: m.clases.length,
       clases: m.clases.filter((c) => c.carpeta).map((c) => ({ id: `${m.id}/${numero(c)}`, pasos: leerClase(m, c).pasos.length })),
     },
@@ -168,6 +171,7 @@ const primerRenglon = (n: Nodo) => {
                     <span class="gufa-etiqueta estado-avance" hidden />
                   </p>
                   <p class="gufa-nota">{n.bloque}</p>
+                  {comunes.has(n.id) && <p class="gufa-nota">{t("correl.comun", { base: comunes.get(n.id)! })}</p>}
                   {n.final ? (
                     <p class="rel">
                       <strong>{t("correl.necesita")}</strong> {t("correl.todasAnteriores")}
@@ -510,12 +514,13 @@ const primerRenglon = (n: Nodo) => {
   });
 
   // --- Avance: con sesión, el de la cuenta; sin sesión, el que quedó en este navegador.
-  type Avance = Record<string, { clasesEnPrograma: number; clases: { id: string; pasos: number }[] }>;
+  // El ámbito de cada materia es la carrera o, si es común, su base: con ese id se guarda su avance.
+  type Avance = Record<string, { ambito: string; clasesEnPrograma: number; clases: { id: string; pasos: number }[] }>;
   const avance: Avance = JSON.parse(raiz.dataset.avance!);
 
-  const enNavegador = (clase: string): number => {
+  const enNavegador = (ambito: string, clase: string): number => {
     try {
-      const e = JSON.parse(localStorage.getItem(claveLocal(raiz.dataset.carrera!, clase)) ?? "{}");
+      const e = JSON.parse(localStorage.getItem(claveLocal(ambito, clase, raiz.dataset.carrera)) ?? "{}");
       return Array.isArray(e.completos) ? e.completos.length : 0;
     } catch {
       return 0;
@@ -523,24 +528,24 @@ const primerRenglon = (n: Nodo) => {
   };
 
   const alumno = await yo();
-  let hechos: (clase: string) => number = enNavegador;
+  let hechos: (ambito: string, clase: string) => number = enNavegador;
   if (alumno) {
     try {
-      const { clases } = await api<{ clases: { clase: string; pasos: number }[] }>(`/progreso?carrera=${encodeURIComponent(raiz.dataset.carrera!)}`);
-      const porClase = new Map(clases.map((c) => [c.clase, c.pasos]));
-      hechos = (clase) => porClase.get(clase) ?? 0;
+      const { clases } = await api<{ clases: { carrera: string; clase: string; pasos: number }[] }>("/progreso");
+      const porClase = new Map(clases.map((c) => [`${c.carrera} ${c.clase}`, c.pasos]));
+      hechos = (ambito, clase) => porClase.get(`${ambito} ${clase}`) ?? 0;
     } catch {
       // Si la API falla, queda el avance del navegador.
     }
   }
 
   let conAvance = 0;
-  for (const [materia, { clasesEnPrograma, clases }] of Object.entries(avance)) {
+  for (const [materia, { ambito, clasesEnPrograma, clases }] of Object.entries(avance)) {
     const total = clases.reduce((s, c) => s + c.pasos, 0);
-    const listos = clases.reduce((s, c) => s + Math.min(hechos(c.id), c.pasos), 0);
+    const listos = clases.reduce((s, c) => s + Math.min(hechos(ambito, c.id), c.pasos), 0);
     if (total === 0 || listos === 0) continue;
     conAvance++;
-    const terminadas = clases.filter((c) => hechos(c.id) >= c.pasos).length;
+    const terminadas = clases.filter((c) => hechos(ambito, c.id) >= c.pasos).length;
     const hecha = listos === total;
     const corto = hecha ? t(clases.length === clasesEnPrograma ? "correl.terminada" : "correl.alDia") : t("correl.enCurso", { listos, total });
     const largo = hecha

@@ -43,7 +43,8 @@ const cubre = desafio.clases.map((id) => ({ id, ...clasesDeCarrera.get(id) }));
 
 const tiempo = desafio.minutos >= 60 ? t("tiempo.horas", { n: Math.round(desafio.minutos / 60) }) : t("tiempo.minutos", { n: desafio.minutos });
 const ruta = `materias/${materia.id}/desafios/${desafio.carpeta}`;
-const { repo } = carrera;
+// El desafío se genera desde el repo donde está su material: el de la carrera o, en una materia común, el de su base.
+const { repo } = materia;
 const carpetaRepo = repo?.split("/")[1];
 const comandos = [
   ...(repo ? [`git clone https://github.com/${repo}`, `cd ${carpetaRepo}`] : []),
@@ -52,7 +53,7 @@ const comandos = [
   "bash desafiar.sh --verificar",
 ].join("\n");
 const linkCarpeta = linkRepo(materia, `desafios/${desafio.carpeta}`);
-const avisar = linkError(carrera, desafio.titulo, Astro.site ? new URL(Astro.url.pathname, Astro.site).href : Astro.url.pathname, `${ruta}/`);
+const avisar = linkError(materia, desafio.titulo, Astro.site ? new URL(Astro.url.pathname, Astro.site).href : Astro.url.pathname, `${ruta}/`);
 const linkSolucion = linkRepo(materia, `desafios/${desafio.carpeta}/solucion`);
 const estado = estadoTraduccion(desafio.dir, archivosDeDesafio(desafio), idioma);
 ---

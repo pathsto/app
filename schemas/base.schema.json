@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gufa.dev/schemas/base.schema.json",
+  "title": "Base de materias comunes",
+  "description": "Las materias que comparten varias carreras, con sus correlativas entre ellas. Cada carrera que usa una la nombra en su carrera.json con \"desde\" y le pone su paso. El material de cada materia está en materias/<id>/, igual que en una carrera; si esa carpeta no existe, la materia está planificada.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "titulo", "version", "repo", "materias"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "Con este id se guarda el avance en sus materias, el mismo para todas las carreras que las usan. No puede ser el de una carrera." },
+    "titulo": { "type": "string" },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "descripcion": { "type": "string" },
+    "idiomas": {
+      "type": "array",
+      "description": "Igual que en carrera.json: el primero es el del original y los demás, traducciones. Si falta, es y en.",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z]{2,3}$" }
+    },
+    "repo": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", "description": "Repo de GitHub de la base (owner/nombre). Es el que nombran las carreras en \"desde\"." },
+    "materias": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "titulo", "requiere"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "titulo": { "type": "string" },
+          "requiere": { "type": "array", "items": { "type": "string" }, "description": "Correlativas dentro de la base. Una carrera que usa la materia tiene que pedirlas también." },
+          "junto_con": { "type": "string" }
+        }
+      }
+    }
+  }
+}

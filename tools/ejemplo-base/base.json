@@ -1,0 +1,12 @@
+{
+  "id": "comunes-ficticias",
+  "titulo": "Materias comunes de ejemplo (ficticias)",
+  "version": "0.1.0",
+  "repo": "ejemplo/base-ficticia",
+  "idiomas": ["es", "en"],
+  "descripcion": "Contenido inventado para probar las materias comunes en la app. No es material de GUFA.",
+  "materias": [
+    { "id": "leer", "titulo": "Leer con atención (ficticia, común)", "requiere": [] },
+    { "id": "resumir", "titulo": "Resumir (ficticia, común, solo en el plan)", "requiere": ["leer"] }
+  ]
+}

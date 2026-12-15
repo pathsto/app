@@ -1,6 +1,8 @@
 // Prueba en navegador del recorrido de las clases, contra el sitio ya compilado (site/dist).
 // Abre cada clase, en castellano y en los demás idiomas, completa la pregunta previa y avanza
 // al menos dos pasos más, sin sesión (la API contesta 401). Falla si hay errores en la consola.
+// Comprueba que el avance quede guardado en el navegador con el ámbito de la clase: el id de la carrera o, en una
+// materia común (las de las bases, como gufa_base), el de su base, que es lo que hace que cuente en todas las carreras.
 // Uso: npm run build && npm run probar:navegador  (o node tools/probar-navegador.mjs [carpeta del sitio])
 // Necesita Chromium para Playwright: npx playwright install --only-shell chromium
 import assert from "node:assert/strict";
@@ -81,6 +83,7 @@ const srv = await servidor();
 const base = `http://127.0.0.1:${srv.address().port}`;
 const navegador = await chromium.launch();
 const fallas = [];
+let comunes = 0;
 
 try {
   for (const ruta of lista) {
@@ -113,8 +116,18 @@ try {
       assert.ok(hechos >= PASOS, `avanzó ${hechos} pasos de ${PASOS}`);
       const progreso = await page.locator("#progreso-hechos").textContent();
       assert.match(progreso ?? "", new RegExp(`\\b${hechos}\\b`), `el resumen no muestra ${hechos} pasos hechos: «${progreso}»`);
+      // El ámbito: la carrera de la dirección o, si la materia es común, su base.
+      const { ambito, clase, enCarrera, guardados } = await page.locator("#clase").evaluate((el) => {
+        const ambito = el.dataset.carrera;
+        const clase = el.dataset.clase;
+        const enCarrera = location.pathname.replace(/^\/en\//, "/").split("/")[1];
+        const guardado = JSON.parse(localStorage.getItem(`gufa:${ambito}:${clase}`) ?? "{}");
+        return { ambito, clase, enCarrera, guardados: Array.isArray(guardado.completos) ? guardado.completos.length : 0 };
+      });
+      assert.equal(guardados, hechos, `el navegador no guardó los ${hechos} pasos en gufa:${ambito}:${clase}`);
+      if (ambito !== enCarrera) comunes++;
       assert.deepEqual(reales(), [], "errores en la consola");
-      console.log(`ok ${ruta} (${hechos} pasos)`);
+      console.log(`ok ${ruta} (${hechos} pasos${ambito !== enCarrera ? `, materia común: avance en ${ambito}` : ""})`);
     } catch (e) {
       fallas.push(ruta);
       console.error(`FALLA ${ruta}: ${e.message}`);
@@ -132,4 +145,4 @@ if (fallas.length) {
   console.error(`\n${fallas.length} de ${lista.length} clases fallaron.`);
   process.exit(1);
 }
-console.log(`\n${lista.length} clases recorridas sin errores.`);
+console.log(`\n${lista.length} clases recorridas sin errores${comunes ? `, ${comunes} de materias comunes` : ""}.`);

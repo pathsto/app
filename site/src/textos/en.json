@@ -350,7 +350,8 @@
     "desafio": "Challenge {n}",
     "contenidos": "Contents",
     "proyecto": "Project",
-    "evaluacion": "Assessment without AI"
+    "evaluacion": "Assessment without AI",
+    "comun": "This is a common subject: its material lives in <a href=\"https://github.com/{repo}\">{repo}</a> and it is used by {carreras}. The progress you make in it counts in all of them."
   },
   "rango": {
     "una": "class {n}",
@@ -374,7 +375,7 @@
     "otraMateria": "another course",
     "consigna": "Assignment",
     "practicar": "How to practice it on your machine",
-    "necesitas": "You need <a href=\"https://docs.docker.com/get-started/get-docker/\" target=\"_blank\" rel=\"noopener noreferrer\">Docker</a> and bash. From the root of the program's repository, <code>desafiar.sh</code> generates an instance with a random seed, starts the environment {sinRed}and leaves you working in <code>trabajo/</code>.",
+    "necesitas": "You need <a href=\"https://docs.docker.com/get-started/get-docker/\" target=\"_blank\" rel=\"noopener noreferrer\">Docker</a> and bash. From the root of the repository you cloned, <code>desafiar.sh</code> generates an instance with a random seed, starts the environment {sinRed}and leaves you working in <code>trabajo/</code>.",
     "entornoSinRed": "without a network ",
     "comentario": "# when you're done, from the same folder:",
     "noCuenta": "Practicing on your machine tells you whether you're on track, but it doesn't count toward passing: everything there can be changed. Attempts that count, with an assigned seed and graded on the server, aren't available on the site yet.",
@@ -413,6 +414,7 @@
     "ninguna": "none, you can start right away.",
     "habilita": "Unlocks:",
     "junto": "Taken together with:",
+    "comun": "Common subject ({base})",
     "terminada": "✓ Finished",
     "alDia": "✓ Up to date with what's published",
     "enCurso": "In progress · {listos} of {total} steps",

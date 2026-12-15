@@ -6,8 +6,10 @@
 // Avisa, sin fallar, si un Markdown de una clase pega un <iframe>.
 // De los desafíos chequea el plan en materia.json (número, clases del plan, una clase en un solo desafío) y, si tienen carpeta,
 // sus archivos obligatorios (con la solución de referencia y al menos una trampa) y que las clases que cubren estén escritas.
-// De la evaluación de una materia (evaluacion en materia.json: examinador, lista y verdadero o falso) chequea que los archivos
-// existan, que la lista tenga casillas y que el banco de verdadero o falso cumpla el esquema de autoevaluación y alcance para sortear.
+// De la evaluación de una materia (evaluacion en materia.json: examinador, casos, lista y verdadero o falso) chequea que los
+// archivos existan, que la lista tenga casillas, que los criterios esenciales existan, que cada caso declarado tenga su
+// sección con preguntas y «Para comparar», y que el banco de verdadero o falso cumpla el esquema de autoevaluación y alcance
+// para sortear. Avisa si la traducción de la lista no tiene las mismas casillas que el original.
 // Las reglas están explicadas para quien escribe clases en COMO-ARMAR-UNA-CLASE.md, y para quien arma desafíos en DESAFIOS.md, en el repo de la carrera.
 // Qué esquema le toca a cada archivo sale de su nombre: el campo $schema es opcional y no se usa.
 // De las traducciones (lectura.en.md, clase.en.json, ver tools/idiomas.mjs y docs/idiomas.md) avisa cuáles faltan y cuáles
@@ -27,6 +29,7 @@ import { carreras, bases, leerBases, faltaCarrera, faltaBase, RESERVADAS } from 
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura } from "./idiomas.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
 import { erroresDeBanco } from "./verdadero-falso.mjs";
+import { erroresDeCasos, erroresDeEsenciales, estructuraDeLista } from "./casos.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const schemasDir = join(raiz, "schemas");
@@ -253,21 +256,37 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
     if (materia.evaluacion) validarEvaluacion(materia.evaluacion, base, rutaMateria);
   };
 
-  // La evaluación para practicar y validarse uno mismo: un examinador para pegar en el chat de un asistente, una lista de
-  // casillas y un banco de verdadero o falso, en una carpeta de la materia. No cuenta para aprobar.
+  // La evaluación para validarse uno mismo: un examinador opcional para pegar en el chat de un asistente, casos con su
+  // variante, una lista de casillas y un banco de verdadero o falso, en una carpeta de la materia. Con verdadero o falso o
+  // casos, Mi avance da la materia por aprobada para quien estudia (docs/evaluacion.md).
   const validarEvaluacion = (ev, base, rutaMateria) => {
     const dir = join(base, ev.carpeta);
     if (!esCarpeta(dir)) return errores.push(`${rutaMateria}: la evaluación apunta a la carpeta ${ev.carpeta}, que no existe`);
-    for (const campo of ["examinador", "lista"]) {
-      if (!ev[campo]) continue;
-      const ruta = join(dir, ev[campo]);
+    const textos = {};
+    for (const [campo, archivo] of [["examinador", ev.examinador], ["lista", ev.lista], ["casos", ev.casos?.archivo]]) {
+      if (!archivo) continue;
+      const ruta = join(dir, archivo);
       if (!esArchivo(ruta)) {
-        errores.push(`${rutaMateria}: la evaluación apunta al ${campo} ${ev.carpeta}/${ev[campo]}, que no existe`);
+        errores.push(`${rutaMateria}: la evaluación apunta ${campo === "casos" ? "a los casos" : `al ${campo}`} ${ev.carpeta}/${archivo}, que no existe`);
         continue;
       }
       const texto = readFileSync(ruta, "utf8");
+      textos[campo] = texto;
       if (!texto.trim()) errores.push(`${ruta}: está vacío`);
       if (campo === "lista" && !/^\s*[-*+] \[ \] /m.test(texto)) errores.push(`${ruta}: no tiene casillas; cada una va en un renglón que empieza con «- [ ] »`);
+    }
+    const lista = ev.lista ? (textos.lista ?? null) : null;
+    if (ev.lista && lista !== null) {
+      // La página guarda cada casilla por su número: una traducción con otras casillas mezclaría los intentos.
+      const total = estructuraDeLista(lista).total;
+      for (const archivo of readdirSync(dir).filter((f) => f.startsWith(ev.lista.replace(/\.md$/, ".")) && f !== ev.lista && f.endsWith(".md"))) {
+        const n = estructuraDeLista(readFileSync(join(dir, archivo), "utf8")).total;
+        if (n !== total) avisos.push(`${join(dir, archivo)}: tiene ${n} casilla(s) y el original ${total}; la página numera las casillas igual en todos los idiomas`);
+      }
+    }
+    if (ev.esenciales && (lista !== null || !ev.lista)) for (const e of erroresDeEsenciales(ev.esenciales, lista)) errores.push(`${rutaMateria}: ${e}`);
+    if (ev.casos && textos.casos !== undefined && (lista !== null || !ev.lista)) {
+      for (const e of erroresDeCasos(ev, textos.casos, lista)) errores.push(`${join(dir, ev.casos.archivo)}: ${e}`);
     }
     const vf = ev.verdadero_falso;
     if (!vf) return;

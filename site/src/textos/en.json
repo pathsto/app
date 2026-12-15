@@ -477,28 +477,93 @@
   },
   "evaluarte": {
     "titulo": "Evaluate yourself",
-    "intro": "Ways to check what you learned in this course, with the same criteria. They are for practice and to check yourself: they don't count towards passing it.",
+    "intro": "Ways to check what you learned in the subject, with the same criteria. Everything happens in your browser.",
     "examinador": {
-      "titulo": "An oral exam with your assistant",
+      "titulo": "An oral exam with your assistant (optional)",
       "instrucciones": "Copy this text and paste it as the first message in a new chat with your assistant. Any assistant works, free ones too. It gives you the oral exam one question at a time and ends with feedback for each criterion. Answer without notes.",
       "rotulo": "Text to paste into the chat",
       "copiar": "Copy the text",
       "copiado": "Copied. Paste it into a new chat with your assistant.",
-      "noCopiado": "Couldn't copy it: select the text in the box and copy it by hand."
+      "noCopiado": "Couldn't copy it: select the text in the box and copy it by hand.",
+      "noCuenta": "It helps you practise more and have someone ask you follow-up questions. It does not replace the checklist or decide whether you passed."
     },
     "lista": {
       "titulo": "Checklist",
-      "intro": "Only tick what you can point to in what you wrote or recorded. The boxes are saved in this browser; they aren't sent anywhere.",
-      "marcadas": {
-        "one": "{n} of {total} box ticked.",
-        "other": "{n} of {total} boxes ticked."
+      "intro": "Tick a box only if you can copy next to it your own sentence that proves it: a box without a sentence does not count. Each time you save, an attempt is kept, with its case and its date, in this browser and, if you signed in with your email, in your account.",
+      "vaciar": "Clear the checklist",
+      "caso": "Which case is this attempt for?",
+      "elegir": "Choose the case",
+      "practica": "Other practice (does not count towards passing)",
+      "opcionCaso": "Case {caso}",
+      "opcionVariante": "Case {caso} (variant of {de})",
+      "frase": "Your sentence that proves it (box {n})",
+      "esencial": "essential",
+      "sinFrase": {
+        "one": "{n} ticked without a sentence: it does not count.",
+        "other": "{n} ticked without a sentence: they do not count."
       },
-      "vaciar": "Clear the boxes"
+      "guardar": "Save this attempt",
+      "faltaCaso": "Choose which case the attempt is for.",
+      "nada": "Tick at least one box, with its sentence.",
+      "guardadoCuenta": "Attempt saved in your account and in this browser.",
+      "guardadoLocal": "Attempt saved only in this browser. <a href=\"{href}\">Sign in with your email</a> to add it to your account.",
+      "noGuardado": "It could not be saved in your account ({msg}). It is saved in this browser and will be added when you sign in again.",
+      "resultado": "Your last attempt: {caso}, on {fecha}.",
+      "suficiente": "Every essential criterion is at “achieved” or “outstanding”.",
+      "insuficiente": "Some essential criterion is at “not yet”: review and try another case.",
+      "criterio": "Criterion",
+      "nivel": {
+        "titulo": "Level",
+        "todavia-no": "not yet",
+        "logrado": "achieved",
+        "destacado": "outstanding"
+      },
+      "confianza": "Your confidence",
+      "intentos": "Your attempts",
+      "intento": {
+        "one": "{caso}, {fecha}: {n} of {total} essential criterion achieved.",
+        "other": "{caso}, {fecha}: {n} of {total} essential criteria achieved."
+      },
+      "casoNombre": "case {caso}",
+      "practicaNombre": "practice",
+      "marcadas": {
+        "one": "{n} of {total} box with its sentence.",
+        "other": "{n} of {total} boxes with their sentence."
+      }
     },
     "vf": {
       "titulo": "True or false",
       "intro": "{n} random statements in each attempt: +1 if you're right, −1 if you're wrong and 0 if you choose “I don't know”. You pass with {aprueba}. It is marked in your browser and then you see the explanation for each one.",
       "ir": "Take the true or false quiz"
+    },
+    "regla": {
+      "titulo": "When it counts as passed for you",
+      "intro": "When you have all of this at once:",
+      "vf": "The true or false test passed ({aprueba} out of {n}).",
+      "casos": "A case and its variant, solved on different days, with every essential criterion at “achieved” or “outstanding” and your sentence next to each box.",
+      "desafios": "The tests of the subject’s challenges. The site does not record them yet, so for now it cannot be marked as passed here.",
+      "nota": "Nothing is averaged: a criterion at “not yet” is not made up for by another one or by the true or false score. The examiner does not count. It is a pass for you, to know whether you are ready to move on: it is not a degree or the pass for the programme.",
+      "aprobada": "It already counts as passed for you.",
+      "falta": "Still missing: {lista}.",
+      "faltaVf": "passing the true or false test",
+      "faltaCasos": "a case and its variant achieved on different days",
+      "faltaDesafios": "the tests of the challenges"
+    },
+    "casos": {
+      "titulo": "Cases",
+      "intro": "Pick a case and answer it without notes, without searching and without help; keep what you answered. Before comparing, write down your confidence in each question. “To compare” appears once you say you have answered.",
+      "variante": "It is the variant of case {caso}: do it on another day, without looking at what you answered.",
+      "tieneVariante": "On another day, do its variant, case {variante}.",
+      "confianza": "Your confidence before comparing, from 1 (very little) to 5 (a lot)",
+      "pregunta": "Question {n}",
+      "revelar": "I have answered: show “To compare”",
+      "faltaConfianza": {
+        "one": "Write down your confidence in the missing question before comparing.",
+        "other": "Write down your confidence in the {n} missing questions before comparing."
+      },
+      "revelado": "Now compare and tick the checklist: the attempt is recorded as case {caso}.",
+      "comparar": "To compare",
+      "sinJs": "Without JavaScript, “To compare” is visible from the start: do not read it until you have answered."
     }
   },
   "vf": {
@@ -509,7 +574,7 @@
       "puntaje": "You get +1 for a right answer, −1 for a wrong one and 0 for “I don't know”. Guessing doesn't pay: on average it adds up to 0, and “I don't know” costs nothing.",
       "aprueba": "You pass with {aprueba} out of {n}.",
       "despues": "When you finish, you see the answer and the explanation for each statement.",
-      "validarte": "It is for checking yourself: it doesn't count towards passing the course. Everything happens in this browser. If you signed in with your email, the result is saved to your account."
+      "validarte": "Passing it is one of the three things the subject asks for to count as passed for you. Everything happens in this browser. If you signed in with your email, the result is saved to your account."
     },
     "sinJs": "This page needs JavaScript to draw and mark the statements.",
     "corregir": "Mark my answers",
@@ -553,7 +618,7 @@
     "carreras": "Your programs",
     "referencias": "What each square means",
     "estado": {
-      "aprobada": "Passed",
+      "aprobada": "Passed for you",
       "en-curso": "In progress",
       "disponible": "You can take it",
       "bloqueada": "Locked"
@@ -571,7 +636,7 @@
       ],
       "aprobada": {
         "marca": "check mark",
-        "texto": "you finished all its classes."
+        "texto": "you finished all its classes or, if it has an assessment, you met its rule to pass."
       },
       "disponible": {
         "marca": "solid border",
@@ -621,7 +686,9 @@
       "enCurso": "{clases} ({pasos}).",
       "disponible": "you already passed its prerequisites.",
       "disponibleSin": "it has no prerequisites.",
-      "bloqueada": "{faltan}"
+      "bloqueada": "{faltan}",
+      "aprobadaEvaluacion": "you met its rule: true or false, case and variant.",
+      "faltaEvaluacion": "To pass it you still need: {lista}."
     },
     "faltan": "you still need to pass {lista}.",
     "faltanN": "you still need to pass {n} subjects.",
@@ -665,7 +732,8 @@
       },
       "cargando": "Looking for your activity…",
       "diaNinguno": "No steps on {fecha}"
-    }
+    },
+    "paraVos": "“Passed for you” is for yourself: it says you are ready to move on, without supervision. It is not a degree or the pass for the programme, which asks for challenges, a project and a final assessment with people."
   },
   "encabezado": {
     "avance": "My progress"

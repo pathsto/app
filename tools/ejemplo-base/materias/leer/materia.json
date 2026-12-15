@@ -6,7 +6,20 @@
   "evaluacion": {
     "carpeta": "evaluacion",
     "examinador": "examinador.md",
+    "casos": {
+      "archivo": "casos.md",
+      "pares": [
+        {
+          "caso": "A",
+          "variante": "A2"
+        }
+      ]
+    },
     "lista": "lista.md",
+    "esenciales": [
+      1,
+      2
+    ],
     "verdadero_falso": {
       "archivo": "verdadero-falso.json",
       "por_criterio": 2,

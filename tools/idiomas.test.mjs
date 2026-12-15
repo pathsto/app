@@ -233,7 +233,7 @@ test("las materias comunes se traducen en su base, y base.json se traduce como c
   const enBase = estadoTraducciones(base);
   assert.deepEqual(enBase.map((u) => u.id), ["base", "leer", "leer/01", "leer/evaluacion"]);
   const evaluacion = enBase.find((u) => u.id === "leer/evaluacion");
-  assert.deepEqual(evaluacion.archivos.map((a) => [a.archivo, a.estado]), [["examinador.md", "al-dia"], ["lista.md", "al-dia"], ["verdadero-falso.json", "al-dia"]], "la evaluación de la materia se traduce como una unidad, con huellas como las de una clase");
+  assert.deepEqual(evaluacion.archivos.map((a) => [a.archivo, a.estado]), [["examinador.md", "al-dia"], ["casos.md", "al-dia"], ["lista.md", "al-dia"], ["verdadero-falso.json", "al-dia"]], "la evaluación de la materia se traduce como una unidad, con huellas como las de una clase");
   assert.equal(enBase[0].archivos[0].estado, "al-dia");
   assert.equal(aplicar("base", JSON.parse(readFileSync(join(base, "base.json"), "utf8")), JSON.parse(readFileSync(join(base, "base.en.json"), "utf8"))).materias[0].titulo, "Reading carefully (fictional, common)");
   assert.match(informe(base).lineas.join("\n"), /leer\/01 · inglés \(en\)/);

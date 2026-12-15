@@ -5,8 +5,10 @@
 // errores en la consola.
 // Comprueba que el avance quede guardado en el navegador con el ámbito de la clase: el id de la carrera o, en una
 // materia común (las de las bases, como gufa_base), el de su base, que es lo que hace que cuente en todas las carreras.
-// En las materias con evaluación (evaluacion en materia.json) prueba la sección «Evaluarte»: copiar el examinador y que las
-// casillas de la lista queden guardadas en el navegador; y el verdadero o falso: que cada intento sortee la misma cantidad
+// En las materias con evaluación (evaluacion en materia.json) prueba la sección «Evaluarte»: copiar el examinador; los casos,
+// con «Para comparar» oculto hasta anotar la confianza y decir que respondió; la lista por intento (casillas con su frase,
+// guardadas en el navegador y, con sesión, en la API), y que con el verdadero o falso aprobado y un caso y su variante en
+// días distintos la materia cuente como aprobada para vos en la página y en Mi avance; y el verdadero o falso: que cada intento sortee la misma cantidad
 // de cada criterio, que no corrija sin responder todo, el puntaje (+1, −1 y 0), las explicaciones, «Otro intento» y que
 // con sesión mande el resultado a la API como una autoevaluación de <materia>/evaluacion.
 // En la portada y en una clase, en cada idioma, mira el pie: que sea el contentinfo de la página, que enlace el repo de la
@@ -195,7 +197,7 @@ async function probarPagina(ruta, probar) {
   const errores = [];
   page.on("pageerror", (e) => errores.push(`pageerror: ${e.message}`));
   page.on("console", (m) => m.type() === "error" && errores.push(`console: ${m.text()}`));
-  const api = { sesion: false, guardadas: [] };
+  const api = { sesion: false, guardadas: [], intentos: [] };
   await contexto.route("**/*", async (r) => {
     const url = new URL(r.request().url());
     if (url.origin !== base) return r.fulfill({ status: 204, body: "" });
@@ -204,6 +206,11 @@ async function probarPagina(ruta, probar) {
       api.guardadas.push(JSON.parse(r.request().postData() ?? "{}"));
       return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
     }
+    if (url.pathname === "/api/intentos" && api.sesion) {
+      api.intentos.push(JSON.parse(r.request().postData() ?? "{}"));
+      return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true,"nuevo":true}' });
+    }
+    if (url.pathname === "/api/evaluaciones" && api.sesion) return r.fulfill({ status: 200, contentType: "application/json", body: '{"verdaderoFalso":[],"intentos":[]}' });
     if (url.pathname.startsWith("/api/")) return r.fulfill({ status: 401, contentType: "application/json", body: '{"error":"sin sesión"}' });
     return r.continue();
   });
@@ -238,7 +245,7 @@ async function probarPie(page) {
 }
 
 /** La sección «Evaluarte» de la página de la materia: copiar el examinador y las casillas guardadas. */
-async function probarEvaluarte(page) {
+async function probarEvaluarte(page, api) {
   const hecho = [];
   const raiz = page.locator("#evaluarte");
   const { ambito, materia } = await raiz.evaluate((el) => ({ ambito: el.dataset.ambito, materia: el.dataset.materia }));
@@ -250,24 +257,136 @@ async function probarEvaluarte(page) {
     assert.ok(copiado.length > 100 && !copiado.startsWith("---"), "el examinador se copia sin el frontmatter");
     hecho.push("examinador copiado");
   }
+  const clave = (parte) => `gufa:${ambito}:${materia}/evaluacion${parte ? `:${parte}` : ""}`;
+  const leer = (k) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null"), k);
+  const regla = await raiz.evaluate((el) => (el.dataset.regla ? JSON.parse(el.dataset.regla) : null));
+  const casos = await raiz.evaluate((el) => JSON.parse(el.dataset.casos ?? "[]"));
+
+  // Los casos: «Para comparar» oculto hasta anotar la confianza en cada pregunta y decir que respondió.
+  const resolverCaso = async (id, preguntas) => {
+    const caso = page.locator(`.gufa-caso[data-caso="${id}"]`);
+    if (!(await caso.evaluate((d) => d.open))) await caso.locator("summary").click();
+    const comparar = caso.locator("[data-comparar]");
+    assert.ok(await comparar.isHidden(), `«Para comparar» del caso ${id} se ve antes de responder`);
+    await caso.locator("[data-revelar]").click();
+    await assertTexto(caso.locator("[data-estado-caso]"), new RegExp(`\\b${preguntas}\\b`));
+    assert.ok(await comparar.isHidden(), "se mostró «Para comparar» sin anotar la confianza");
+    assert.equal(await caso.locator(".gufa-confianza").getAttribute("aria-invalid"), "true");
+    for (let q = 0; q < preguntas; q++) await caso.locator(`input[name="confianza-${id}-${q}"][value="${(q % 5) + 1}"]`).check();
+    await caso.locator("[data-revelar]").click();
+    await comparar.waitFor({ state: "visible" });
+    assert.equal(await page.locator("#lista-caso").inputValue(), id, "el intento queda como de ese caso");
+    assert.deepEqual((await leer(clave("borrador"))).confianza, Array.from({ length: preguntas }, (_, q) => (q % 5) + 1));
+  };
+
   if (await page.locator("#lista-cotejo").count()) {
     const casillas = page.locator("#lista-cotejo input[data-casilla]");
     const n = await casillas.count();
     assert.ok(n > 0, "la lista no tiene casillas");
-    // Cada casilla tiene nombre accesible: el texto de su label.
+    // Cada casilla tiene nombre accesible (el texto de su label) y un campo para la frase, también con nombre.
     assert.ok(((await casillas.first().evaluate((el) => el.closest("label")?.textContent)) ?? "").trim().length > 5, "la casilla no tiene label");
-    await casillas.nth(0).check();
-    await casillas.nth(n - 1).check();
-    const clave = `gufa:${ambito}:${materia}/evaluacion:lista`;
-    assert.deepEqual(await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "[]"), clave), [0, n - 1]);
+    assert.equal(await page.locator("#lista-cotejo textarea[data-frase]").count(), n, "falta el campo de la frase de alguna casilla");
+    assert.ok(((await page.locator("#lista-cotejo textarea[data-frase]").first().evaluate((el) => el.closest("label")?.textContent)) ?? "").trim().length > 5);
+    if (regla?.esenciales.length) assert.equal(await page.locator("#lista-cotejo [data-esencial] .gufa-esencial").count(), regla.esenciales.length, "falta marcar algún criterio esencial");
+
+    // La lista de antes (solo las casillas marcadas) pasa al borrador sin perderse.
+    await page.evaluate(([k]) => localStorage.setItem(k, "[0]"), [clave("lista")]);
     await page.reload({ waitUntil: "load" });
-    assert.ok(await casillas.nth(0).isChecked(), "al volver a la página, la casilla marcada no quedó guardada");
-    assert.ok(await casillas.nth(n - 1).isChecked());
-    await assertTexto(page.locator("#lista-cuenta"), new RegExp(`\\b2\\b.*\\b${n}\\b`));
+    assert.ok(await casillas.nth(0).isChecked(), "se perdió la casilla de la lista de antes");
+    assert.equal(await leer(clave("lista")), null);
+
+    // Una casilla marcada sin frase no cuenta; escribir la frase la marca. El borrador queda al volver.
+    await casillas.nth(n - 1).check();
+    await assertTexto(page.locator("#lista-cuenta"), /^0\D/);
+    await page.locator(`#lista-cotejo textarea[data-frase="${n - 1}"]`).fill("Mi frase para la última.");
+    await assertTexto(page.locator("#lista-cuenta"), new RegExp(`^1\\D+${n}\\b`));
+    await page.reload({ waitUntil: "load" });
+    assert.ok(await casillas.nth(0).isChecked() && (await casillas.nth(n - 1).isChecked()), "al volver a la página, las casillas no quedaron guardadas");
+    assert.equal(await page.locator(`#lista-cotejo textarea[data-frase="${n - 1}"]`).inputValue(), "Mi frase para la última.");
     await page.locator("#lista-vaciar").click();
     assert.equal(await page.locator("#lista-cotejo input[data-casilla]:checked").count(), 0);
-    assert.equal(await page.evaluate((k) => localStorage.getItem(k), clave), null);
-    hecho.push(`${n} casillas guardadas en el navegador`);
+    assert.equal(await leer(clave("borrador")), null);
+
+    // Un intento: marcar todo lo de logrado de cada criterio, con frase, y guardarlo.
+    const marcarTodo = async () => {
+      for (const c of regla?.criterios ?? [{ logrado: [0], destacado: [] }]) for (const i of c.logrado) await page.locator(`#lista-cotejo textarea[data-frase="${i}"]`).fill(`Frase de la casilla ${i + 1}.`);
+    };
+    const guardarIntento = async () => {
+      await page.locator("#lista-guardar").click();
+      await page.locator("#lista-resultado").waitFor({ state: "visible" });
+      await page.waitForFunction(() => document.querySelector("#lista-guardado")?.textContent?.trim());
+    };
+    const sinCasos = casos.length === 0;
+    if (sinCasos) {
+      await marcarTodo();
+      await guardarIntento();
+      const [i] = (await leer(clave("intentos"))).intentos;
+      assert.equal(i.caso, "practica");
+      hecho.push(`${n} casillas con su frase, un intento de práctica guardado`);
+    } else {
+      const [primero] = casos.filter((c) => !c.de);
+      const variante = casos.find((c) => c.de === primero.id);
+      await page.locator("#lista-guardar").click();
+      await assertTexto(page.locator("#lista-guardado"), /./);
+      await resolverCaso(primero.id, primero.preguntas);
+      await marcarTodo();
+      await guardarIntento();
+      await assertTexto(page.locator("#lista-guardado"), /\/entrar\//, "html");
+      const [i] = (await leer(clave("intentos"))).intentos;
+      assert.equal(i.caso, primero.id);
+      assert.equal(i.confianza.length, primero.preguntas);
+      assert.ok(Object.values(i.casillas).every((f) => /^Frase de la casilla/.test(f)));
+      assert.equal(await page.locator("#lista-niveles tr").count(), regla.criterios.length);
+      assert.equal(await page.locator("#lista-cotejo input[data-casilla]:checked").count(), 0, "guardar deja la lista vacía para otro intento");
+      // Falta la variante, en otro día: el intento de recién pasa a ser de ayer.
+      await page.evaluate(([k]) => {
+        const v = JSON.parse(localStorage.getItem(k));
+        v.intentos[0].fecha = new Date(Date.now() - 86_400_000).toISOString();
+        localStorage.setItem(k, JSON.stringify(v));
+      }, [clave("intentos")]);
+      if (regla.verdaderoFalso) {
+        await assertTexto(page.locator("#evaluarte-estado"), /./);
+        assert.equal(await page.locator("#evaluarte-estado").evaluate((el) => el.classList.contains("ok")), false);
+      }
+
+      // La variante, hoy y con sesión: el intento va también a la API.
+      api.sesion = true;
+      await page.reload({ waitUntil: "load" });
+      await resolverCaso(variante.id, variante.preguntas);
+      await marcarTodo();
+      await guardarIntento();
+      assert.equal(api.intentos.length, 1, "con sesión, el intento no llegó a la API");
+      const enviado = api.intentos[0];
+      assert.deepEqual([enviado.carrera, enviado.materia, enviado.caso], [ambito, materia, variante.id]);
+      assert.ok(enviado.id && enviado.version && enviado.fecha);
+      assert.equal((await leer(clave("intentos"))).intentos.length, 2);
+      await assertTexto(page.locator("#lista-intentos"), new RegExp(`${variante.id}[\\s\\S]*${primero.id}`));
+
+      // Con el verdadero o falso aprobado, cuenta como aprobada para vos, acá y en Mi avance.
+      if (regla.verdaderoFalso) {
+        await page.evaluate(([k]) => localStorage.setItem(k, JSON.stringify({ intentos: [{ fecha: new Date().toISOString(), puntaje: 20, total: 20, aprueba: 16, aprobado: true }] })), [clave()]);
+      }
+      api.sesion = false;
+      await page.reload({ waitUntil: "load" });
+      if (regla.desafios === 0) {
+        await page.waitForFunction(() => document.querySelector("#evaluarte-estado.ok"));
+        const prefijo = new URL(page.url()).pathname.startsWith("/en/") ? "/en" : "";
+        await page.goto(`${base}${prefijo}/mi-avance/`, { waitUntil: "load" });
+        await page.locator(".gufa-avance-carrera a.gufa-cuadro:not(.cargando)").first().waitFor({ timeout: 5000 });
+        const enMapa = await page.evaluate(
+          ([materia, ambito]) =>
+            [...document.querySelectorAll(".gufa-avance-carrera")]
+              .filter((s) => JSON.parse(s.dataset.plan).some((m) => m.id === materia && m.ambito === ambito))
+              .map((s) => s.querySelector(`.gufa-cuadro[data-id="${materia}"]`)?.className ?? ""),
+          [materia, ambito],
+        );
+        assert.ok(enMapa.length > 0, `Mi avance no muestra ${materia}`);
+        for (const clases of enMapa) assert.match(clases, /\baprobada\b/, `Mi avance no muestra ${materia} aprobada para vos: «${clases}»`);
+        assert.ok((await page.locator(".gufa-avance-para-vos").textContent()).trim().length > 20, "falta la línea que explica «aprobada para vos»");
+        hecho.push(`casos ${primero.id} y ${variante.id} en días distintos, aprobada para vos en Mi avance`);
+      } else hecho.push(`casos ${primero.id} y ${variante.id} guardados`);
+      await page.goBack({ waitUntil: "load" });
+    }
   }
   const link = page.locator(".gufa-vf-link a.gufa-boton");
   if (await link.count()) {

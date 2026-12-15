@@ -55,6 +55,7 @@ const criterios = vf.criterios.map((c) => ({
       <li>{t("vf.reglas.despues")}</li>
       <li>{t("vf.reglas.validarte")}</li>
     </ul>
+    <p id="vf-repaso" class="gufa-aviso" hidden />
     <noscript><p class="gufa-aviso">{t("vf.sinJs")}</p></noscript>
     <p id="vf-ultimo" class="gufa-nota" hidden />
 
@@ -69,7 +70,7 @@ const criterios = vf.criterios.map((c) => ({
         </thead>
         <tbody id="vf-criterios" />
       </table>
-      <p class="gufa-nota">{t("vf.repasarNota", { min: vf.minimoPorCriterio })}</p>
+      <p id="vf-repasar-nota" class="gufa-nota">{t("vf.repasarNota", { min: vf.minimoPorCriterio })}</p>
       <p id="vf-guardado" class="gufa-nota" role="status" />
       <button type="button" class="gufa-boton" data-accion="otro">{t("vf.otro")}</button>
     </section>

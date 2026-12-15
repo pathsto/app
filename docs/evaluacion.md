@@ -45,7 +45,7 @@ Las tres cosas a la vez, sin promediar (`site/src/lib/aprobacion.ts`):
 
 Un criterio en «todavía no» no se compensa con otro en «destacado» ni con el puntaje del verdadero o falso, y los desafíos no compensan lo demás. El examinador no cuenta.
 
-Una materia sin verdadero o falso ni casos sigue con la regla de siempre: aprobada cuando terminó todas las clases de su programa. En una con evaluación, terminar las clases no alcanza ni hace falta. Hacer algo de la evaluación la pone «en curso», y el cuadrado de Mi avance se pinta con lo que más avanzó: los pasos de las clases o la parte de la regla que ya cumple (cada cosa que pide vale lo mismo; en los desafíos, la parte de los que tienen las pruebas pasadas). Las correlativas se desbloquean con esta aprobación. Mi avance muestra solo esta aprobación y la explica en una línea.
+Una materia sin verdadero o falso ni casos sigue con la regla de siempre: aprobada cuando terminó todas las clases de su programa. En una con evaluación, terminar las clases no alcanza ni hace falta. Hacer algo de la evaluación la pone «en curso». El cuadrado de Mi avance mide lo recorrido (los pasos de las clases publicadas) y se pinta completo solo si está aprobada; lo demostrado se ve aparte, por criterio (ver «Repaso y lo demostrado en Mi avance»). Las correlativas se desbloquean con esta aprobación. Mi avance muestra solo esta aprobación y la explica en una línea.
 
 ## Los casos (`casos.md`)
 
@@ -85,6 +85,14 @@ Los desafíos corren en la máquina de quien estudia (`bash desafiar.sh` y `bash
 - Se corrige en el navegador, que muestra el puntaje, si aprobó, la respuesta y la explicación de cada afirmación y, por criterio, el puntaje, si quedó flojo (por debajo de `minimo_por_criterio`) y qué repasar. «Otro intento» vuelve a sortear.
 - El resultado se guarda en el navegador (`gufa:<ámbito>:<materia>/evaluacion`). Con sesión, también en la API, como una autoevaluación de la «clase» `<materia>/evaluacion`: la pregunta `verdadero-falso` guarda el último intento, y `verdadero-falso-aprobado`, el último aprobado (así reprobar después no borra la aprobación). `respuesta` es un JSON con fecha, puntaje, total, el mínimo por criterio, el puntaje por criterio, los criterios flojos y las respuestas, y `correcta` dice si aprobó con el requisito completo. Un intento aprobado antes de que existiera el mínimo por criterio sigue contando. No tiene pasos.
 - Las respuestas viajan en la página. Alcanza para validarse uno mismo, que es lo que mide esta aprobación; si algún día cuenta para la carrera, la corrección tiene que ir al servidor.
+
+## Repaso y lo demostrado en Mi avance
+
+- **Para repasar hoy**, arriba en Mi avance: cada criterio del verdadero o falso con algo mal o «No sé», y cada criterio de la lista (los esenciales; si no hay, todos) que quedó en «todavía no» en un caso, entra en una cola. Vuelve a 1 día con una afirmación o un caso distinto (primero lo que nunca respondió); si lo acierta el día que toca, vuelve a 7 y después a 21, y sale; si no, vuelve al primer intervalo. Los intervalos están en `INTERVALOS_REPASO` (`site/src/lib/repaso.ts`) y son valores iniciales para probar, no óptimos.
+- Los criterios que quedaron flojos en un intento completo (debajo de `minimo_por_criterio`, con `evaluar` de `tools/verdadero-falso.mjs`) van primero, marcados, con las clases que repasar de `criterios[].clases`.
+- El repaso del verdadero o falso es la misma página con `?repaso=<criterio>`: trae `AFIRMACIONES_POR_REPASO` afirmaciones de ese criterio y no cuenta como intento. El de los casos lleva a `#caso-<id>` en la página de la materia; cuenta el intento que se guarda en la lista.
+- La cola no se guarda aparte: se calcula con las respuestas del verdadero o falso afirmación por afirmación (`gufa:<ámbito>:<materia>/evaluacion:respuestas` en el navegador, `respuestas_vf` en la cuenta, migración `008`) y con los intentos de la lista. Con sesión, cada intento o repaso va a `POST /api/respuestas-vf`; lo del navegador se suma al entrar (`respuestasVf` en `POST /api/progreso/fusionar`). `GET /api/evaluaciones` las devuelve (las de los últimos 400 días), `/api/exportar` las incluye y borrar la cuenta las borra.
+- **Lo que demostraste**, por criterio: la última vez que respondió cada criterio del verdadero o falso y en cuántos días distintos sin errores; en qué casos distintos quedó logrado cada criterio de la lista y cómo quedó la última vez; y los desafíos con las pruebas declaradas. Va separado de lo recorrido (los pasos), que no dice qué puede demostrar.
 
 ## Qué controla el validador
 

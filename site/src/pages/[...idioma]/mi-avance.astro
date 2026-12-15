@@ -591,7 +591,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   import { api, yo } from "../../lib/api";
   import { actividad, avanceDeCarrera, contar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
   import { evaluacionesLocales, fechasLocales, fusionarConCuenta, pasosLocales, type Catalogo, type CatalogoEvaluaciones } from "../../lib/avance-cliente";
-  import { leerIntento, leerPruebaDesafio, sinDatos, type DatosEvaluacion, type IntentoLista } from "../../lib/aprobacion";
+  import { leerIntento, leerPruebaDesafio, sinDatos, textoTramo, type DatosEvaluacion, type IntentoLista } from "../../lib/aprobacion";
   import type { PruebaDeCuenta } from "../../lib/desafio-cliente";
   import { tPagina } from "../../lib/textos";
   import { enLista } from "../../lib/traductor";
@@ -951,18 +951,25 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     const mayuscula = (s: string) => `${s[0].toLocaleUpperCase(t.idioma)}${s.slice(1)}`;
     // Las pruebas de los desafíos: cuántos marcó como pasados.
     const desafios = a.desafios ? ` ${t("avance.largo.desafios", { n: a.desafios.total, pasados: a.desafios.pasados })}` : "";
+    // Si la evaluación cubre un tramo de clases: «Clases 1 a 7: aprobadas para vos.» o qué le falta para aprobarlas, y las
+    // demás clases, que se aprueban terminándolas.
+    const tramo = a.tramo;
+    const faltaEv = a.faltaEvaluacion?.length ? enLista(t.idioma, a.faltaEvaluacion.map((f) => FALTA[f])) : "";
     switch (a.estado) {
       case "aprobada":
+        if (tramo) return `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)} ${t("avance.largo.restoTerminado")}${desafios}`;
         return (a.faltaEvaluacion ? t("avance.largo.aprobadaEvaluacion") : t("avance.largo.aprobada", { n: a.clasesTotal })) + desafios;
       case "en-curso":
         return (
+          (tramo?.aprobado ? `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)} ` : "") +
           t("avance.largo.enCurso", {
             clases: t("avance.largo.clases", { n: a.clasesPublicadas, hechas: a.clasesHechas }),
             pasos: t("avance.largo.pasos", { n: a.pasosPublicados, hechas: a.pasosHechos }),
           }) +
           publicadas +
           desafios +
-          (a.faltaEvaluacion?.length ? ` ${t("avance.largo.faltaEvaluacion", { lista: enLista(t.idioma, a.faltaEvaluacion.map((f) => FALTA[f])) })}` : "") +
+          (faltaEv ? ` ${tramo ? textoTramo(t, "avance.largo.faltaTramo", tramo.clases, { lista: faltaEv }) : t("avance.largo.faltaEvaluacion", { lista: faltaEv })}` : "") +
+          (tramo?.aprobado && !tramo.restoTerminado ? ` ${t("avance.largo.faltaResto")}` : "") +
           (a.faltan.length ? ` ${mayuscula(faltan)}` : "")
         );
       case "disponible":

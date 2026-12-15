@@ -1,9 +1,9 @@
 /* Lectura larga en la página de clase: medida de línea, tamaño ajustable, índice, avance, voz, video e impresión.
    --gufa-letra lo pone lectura-cliente.ts (0.9 a 1.5); todo en rem/ch para sumar al zoom del navegador. */
 
-/* --- Texto cómodo: unas 65 a 70 letras por línea, cuerpo de 17 px en compu y 16 px en celu, interlineado 1.65 */
+/* --- Texto cómodo: unas 70 letras por línea, cuerpo de 17 px en compu y 16 px en celu, interlineado 1.65 */
 .gufa-clase .gufa-md {
-  max-width: 68ch;
+  max-width: 33em; /* unas 70 letras por línea con Inter: ch es el ancho del cero y da líneas más largas */
   font-size: calc(var(--gufa-letra, 1) * 1.0625rem);
   line-height: 1.65;
 }

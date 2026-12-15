@@ -20,6 +20,7 @@ const listaBases = basesConfiguradas().filter(({ dir, repo }) => {
 });
 process.env.GUFA_CARRERAS = JSON.stringify(lista.map((c) => c.dir)); // las páginas (src/lib/contenido.ts) leen las rutas de acá
 process.env.GUFA_BASES = JSON.stringify(listaBases.map((b) => b.dir));
+process.env.GUFA_REPOS = JSON.stringify([...lista, ...listaBases].filter((x) => x.repo).map(({ dir, repo }) => ({ dir, repo }))); // los de carreras.json, para el pie
 
 const leerJson = (/** @type {string} */ ruta) => JSON.parse(readFileSync(ruta, "utf8"));
 
@@ -92,7 +93,8 @@ export default defineConfig({
       sidebar: barraLateral(IDIOMAS, (idioma) => carreras(idioma).map((carrera) => ({ carrera, materias: materias(carrera, idioma) })), tDe),
       // En el lugar del buscador (pagefind está apagado), el enlace a Mi avance y los idiomas como links cortos, visibles también en celu.
       // La portada usa este mismo encabezado; su hero lo arma la página (ver src/components/Hero.astro).
-      components: { Search: "./src/components/Encabezado.astro", Hero: "./src/components/Hero.astro" },
+      // El pie del sitio va debajo del contenido de cada página, fuera de <main> (ver src/components/ContenidoConPie.astro).
+      components: { Search: "./src/components/Encabezado.astro", Hero: "./src/components/Hero.astro", TwoColumnContent: "./src/components/ContenidoConPie.astro" },
       customCss: ["./src/styles/gufa.css"],
       pagefind: false,
     }),

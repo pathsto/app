@@ -4,15 +4,17 @@ Todo corre en momo con Docker Compose: el sitio, la API, Postgres y Mailpit, que
 
 ## La primera vez
 
-Solo hace falta el repo de la app. Las carreras están en `carreras.json` y el build las clona de GitHub.
+Las carreras están en `carreras.json`. Si una está clonada al lado de la app y `.env` la indica en `CARRERA_LOCAL` (o en `CONTENT_DIR`, como antes), el build usa esa copia y no clona nada; las que no estén las clona de GitHub.
 
 ```sh
+git clone https://github.com/msenatori/gufa_ciberseguridad   # opcional: sin esto, el build la clona
 git clone https://github.com/msenatori/gufa && cd gufa
 cp .env.example .env
 ```
 
 En `.env`:
 
+- `CARRERA_LOCAL`: `../gufa_ciberseguridad` si la clonaste al lado. Vacío, el build la clona de GitHub.
 - `ALLOWED_EMAILS`: tu mail, para que entres solo vos. Vacío deja entrar a cualquiera.
 - `POSTGRES_PASSWORD`: una larga, solo con letras y números (va dentro de una URL). Elegila antes de la primera vez: cambiarla acá después no cambia la de la base ya creada.
 - Para entrar desde otra máquina de tu red: `BIND` con la IP de momo en la LAN y `SITE_URL` con la dirección que vas a abrir, por ejemplo `http://192.168.1.50:8080`.
@@ -31,15 +33,18 @@ Para entrar, pedí el link en **Entrar**, abrilo desde Mailpit y tocá el botón
 ## Actualizar (código o clases nuevas)
 
 ```sh
+git -C ../gufa_ciberseguridad pull   # si usás la copia local
 git pull
-CARRERAS_VERSION=$(date +%s) docker compose up -d --build
+docker compose up -d --build
 ```
 
-`CARRERAS_VERSION` con un valor nuevo hace que el build vuelva a clonar las carreras y traiga sus últimas clases; sin él, Docker puede reusar las que ya bajó.
+Con la copia local, el build ve los cambios solo. Las carreras que se clonan de GitHub se traen de nuevo con `CARRERAS_VERSION=$(date +%s) docker compose up -d --build`; sin un valor nuevo, Docker puede reusar las que ya bajó.
+
+`docker compose up -d --build` arma las imágenes antes de tocar los contenedores: si el build falla, sigue andando la versión anterior. Al arrancar, la API aplica las migraciones que falten dentro de una transacción; si una falla, no cambia nada en la base.
 
 El build valida las clases antes de armar el sitio: si una está mal armada, falla, te dice por qué y la versión anterior sigue andando.
 
-Si el build se queja de que no puede clonar una carrera, revisá su línea en `carreras.json` (`repo` y `rama`) y que momo llegue a GitHub.
+Si el build se queja de que no puede clonar una carrera, revisá su línea en `carreras.json` (`repo` y `rama`), que momo llegue a GitHub, o indicá la copia local en `CARRERA_LOCAL`. El build dice de cada carrera si usó la copia local o la clonó.
 
 ## Ver qué pasa
 

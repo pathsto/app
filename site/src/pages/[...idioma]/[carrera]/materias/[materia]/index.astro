@@ -16,6 +16,9 @@ import {
   examinador as leerExaminador,
   listaDeCasillas,
   verdaderoFalso,
+  casosDeMateria,
+  reglaEvaluacion,
+  titulosDeCriterios,
   nombreDeIdioma,
   type Materia,
   type ClaseEnMateria,
@@ -52,10 +55,23 @@ const comun = materia.comun
       carreras: enLista(idioma, carrerasQueUsan(materia, idioma).map((c) => `<a href="${urlEn(idioma)(c, "materias", materia.id)}">${escapar(c.titulo)}</a>`)),
     })
   : null;
-// Evaluarte: el examinador para pegar en un chat, la lista de casillas y el link al verdadero o falso (evaluacion en materia.json).
+// Evaluarte (evaluacion en materia.json): el link al verdadero o falso, los casos con «Para comparar» oculto hasta que
+// quien estudia dice que respondió, la lista que se guarda por intento (con la frase de cada casilla) y el examinador
+// opcional para pegar en un chat. Arriba, la regla para que la materia cuente como aprobada para vos.
+const marcasEsencial = [...new Set(["es", "en"].map((i) => traductor(i)("evaluarte.lista.esencial")))];
 const examinador = leerExaminador(materia, idioma);
-const lista = listaDeCasillas(materia, idioma);
+const lista = listaDeCasillas(materia, idioma, {
+  rotuloFrase: (i) => t("evaluarte.lista.frase", { n: i + 1 }),
+  marcaEsencial: t("evaluarte.lista.esencial"),
+  quitarMarca: marcasEsencial,
+});
 const vf = verdaderoFalso(materia, idioma);
+const casos = casosDeMateria(materia, idioma);
+const regla = reglaEvaluacion(materia);
+const conRegla = !!regla && (regla.verdaderoFalso || regla.pares.length > 0);
+const titulosCriterios = titulosDeCriterios(materia, idioma, marcasEsencial);
+const soloCasos = casos ? casos.bloques.filter((b) => b.tipo === "caso") : [];
+const datosCasos = soloCasos.map((c) => ({ id: c.id, preguntas: c.preguntas, ...(c.tipo === "caso" && c.de ? { de: c.de } : {}) }));
 const sinTraducir = (en: string) => t("idioma.sinTraducir", { original: nombreDeIdioma(en, idioma) });
 ---
 
@@ -116,28 +132,31 @@ const sinTraducir = (en: string) => t("idioma.sinTraducir", { original: nombreDe
       <p>{materia.evaluacion_sin_ia}</p>
     </>
   )}
-  {(examinador || lista || vf) && (
-    <section class="gufa-evaluarte" id="evaluarte" aria-labelledby="evaluarte-titulo" data-ambito={materia.ambito} data-materia={materia.id}>
+  {(examinador || lista || vf || casos) && (
+    <section
+      class="gufa-evaluarte"
+      id="evaluarte"
+      aria-labelledby="evaluarte-titulo"
+      data-ambito={materia.ambito}
+      data-materia={materia.id}
+      data-version={materia.version}
+      data-regla={regla ? JSON.stringify(regla) : undefined}
+      data-casos={JSON.stringify(datosCasos)}
+      data-criterios={JSON.stringify(titulosCriterios)}
+    >
       <h2 id="evaluarte-titulo">{t("evaluarte.titulo")}</h2>
       <p>{t("evaluarte.intro")}</p>
-      {examinador && (
-        <section class="gufa-examinador" aria-labelledby="examinador-titulo">
-          <h3 id="examinador-titulo">{t("evaluarte.examinador.titulo")}</h3>
-          <p>{t("evaluarte.examinador.instrucciones")}</p>
-          {examinador.idioma !== idioma && <p class="gufa-nota gufa-sin-traducir">{sinTraducir(examinador.idioma)}</p>}
-          <label class="gufa-label" for="examinador-texto">{t("evaluarte.examinador.rotulo")}</label>
-          <textarea id="examinador-texto" class="gufa-texto" readonly rows="10" spellcheck="false" lang={examinador.idioma !== idioma ? examinador.idioma : undefined}>{examinador.texto}</textarea>
-          <button type="button" class="gufa-boton" id="examinador-copiar">{t("evaluarte.examinador.copiar")}</button>
-          <p id="examinador-estado" class="gufa-nota" role="status" />
-        </section>
-      )}
-      {lista && (
-        <section class="gufa-cotejo" id="lista-cotejo" aria-labelledby="lista-titulo">
-          <h3 id="lista-titulo">{t("evaluarte.lista.titulo")}</h3>
-          <p>{t("evaluarte.lista.intro")}</p>
-          <Md html={lista.html} idioma={lista.idioma} pagina={idioma} />
-          <p id="lista-cuenta" class="gufa-nota" role="status">{t("evaluarte.lista.marcadas", { n: 0, total: lista.casillas })}</p>
-          <button type="button" class="gufa-boton gufa-secundario" id="lista-vaciar">{t("evaluarte.lista.vaciar")}</button>
+      {conRegla && regla && (
+        <section class="gufa-regla" aria-labelledby="regla-titulo">
+          <h3 id="regla-titulo">{t("evaluarte.regla.titulo")}</h3>
+          <p>{t("evaluarte.regla.intro")}</p>
+          <ul>
+            {regla.verdaderoFalso && vf && <li>{t("evaluarte.regla.vf", { aprueba: vf.aprueba, n: vf.total })}</li>}
+            {regla.pares.length > 0 && <li>{t("evaluarte.regla.casos")}</li>}
+            {regla.desafios > 0 && <li>{t("evaluarte.regla.desafios")}</li>}
+          </ul>
+          <p class="gufa-nota">{t("evaluarte.regla.nota")}</p>
+          <p id="evaluarte-estado" class="gufa-evaluarte-estado" role="status" hidden />
         </section>
       )}
       {vf && (
@@ -146,6 +165,97 @@ const sinTraducir = (en: string) => t("idioma.sinTraducir", { original: nombreDe
           <p>{t("evaluarte.vf.intro", { n: vf.total, aprueba: vf.aprueba })}</p>
           <p><a class="gufa-boton" href={urlEn(idioma)(materia.carrera, "materias", materia.id, "evaluacion")}>{t("evaluarte.vf.ir")}</a></p>
           <p id="vf-ultimo" class="gufa-nota" hidden />
+        </section>
+      )}
+      {casos && (
+        <section class="gufa-casos" id="casos" aria-labelledby="casos-titulo">
+          <h3 id="casos-titulo">{t("evaluarte.casos.titulo")}</h3>
+          <p>{t("evaluarte.casos.intro")}</p>
+          {casos.idioma !== idioma && <p class="gufa-nota gufa-sin-traducir">{sinTraducir(casos.idioma)}</p>}
+          <noscript>
+            <p class="gufa-aviso">{t("evaluarte.casos.sinJs")}</p>
+            <style>{`.gufa-comparar[hidden]{display:block!important}`}</style>
+          </noscript>
+          {casos.bloques.map((b) =>
+            b.tipo === "md" ? (
+              <Md html={b.html} idioma={casos.idioma} pagina={idioma} />
+            ) : (
+              <details class="gufa-caso" data-caso={b.id} id={`caso-${b.id}`}>
+                <summary>{b.titulo}</summary>
+                <p class="gufa-nota">{b.de ? t("evaluarte.casos.variante", { caso: b.de }) : b.variante ? t("evaluarte.casos.tieneVariante", { variante: b.variante }) : ""}</p>
+                <Md html={b.enunciado} idioma={casos.idioma} pagina={idioma} />
+                <fieldset class="gufa-confianza" data-confianza={b.id}>
+                  <legend>{t("evaluarte.casos.confianza")}</legend>
+                  {Array.from({ length: b.preguntas }, (_, q) => (
+                    <div class="gufa-confianza-fila" role="radiogroup" aria-label={t("evaluarte.casos.pregunta", { n: q + 1 })}>
+                      <span class="gufa-confianza-rotulo" aria-hidden="true">{t("evaluarte.casos.pregunta", { n: q + 1 })}</span>
+                      {[1, 2, 3, 4, 5].map((v) => (
+                        <label>
+                          <input type="radio" name={`confianza-${b.id}-${q}`} value={v} data-pregunta={q} />
+                          <span>{v}</span>
+                        </label>
+                      ))}
+                    </div>
+                  ))}
+                </fieldset>
+                <button type="button" class="gufa-boton" data-revelar={b.id}>{t("evaluarte.casos.revelar")}</button>
+                <p class="gufa-nota" data-estado-caso={b.id} role="status" />
+                <div class="gufa-comparar" data-comparar={b.id} hidden role="region" aria-label={t("evaluarte.casos.comparar")}>
+                  <h4>{t("evaluarte.casos.comparar")}</h4>
+                  <Md html={b.comparar} idioma={casos.idioma} pagina={idioma} />
+                </div>
+              </details>
+            ),
+          )}
+        </section>
+      )}
+      {lista && (
+        <section class="gufa-cotejo" id="lista-cotejo" aria-labelledby="lista-titulo">
+          <h3 id="lista-titulo">{t("evaluarte.lista.titulo")}</h3>
+          <p>{t("evaluarte.lista.intro")}</p>
+          <p class="gufa-lista-caso">
+            <label class="gufa-label" for="lista-caso">{t("evaluarte.lista.caso")}</label>
+            <select id="lista-caso" class="gufa-select">
+              {soloCasos.length > 0 && <option value="">{t("evaluarte.lista.elegir")}</option>}
+              {soloCasos.map((c) => (
+                <option value={c.id}>{c.tipo === "caso" && c.de ? t("evaluarte.lista.opcionVariante", { caso: c.id, de: c.de }) : t("evaluarte.lista.opcionCaso", { caso: c.id })}</option>
+              ))}
+              <option value="practica">{t("evaluarte.lista.practica")}</option>
+            </select>
+          </p>
+          <Md html={lista.html} idioma={lista.idioma} pagina={idioma} />
+          <p id="lista-cuenta" class="gufa-nota" role="status">{t("evaluarte.lista.marcadas", { n: 0, total: lista.casillas })}</p>
+          <p class="gufa-botones">
+            <button type="button" class="gufa-boton" id="lista-guardar">{t("evaluarte.lista.guardar")}</button>
+            <button type="button" class="gufa-boton gufa-secundario" id="lista-vaciar">{t("evaluarte.lista.vaciar")}</button>
+          </p>
+          <p id="lista-guardado" class="gufa-nota" role="status" />
+          <div id="lista-resultado" class="gufa-lista-resultado" tabindex="-1" hidden>
+            <p id="lista-resultado-titulo" class="gufa-lista-resultado-titulo" />
+            <table class="gufa-vf-tabla">
+              <thead>
+                <tr><th scope="col">{t("evaluarte.lista.criterio")}</th><th scope="col">{t("evaluarte.lista.nivel.titulo")}</th><th scope="col">{t("evaluarte.lista.confianza")}</th></tr>
+              </thead>
+              <tbody id="lista-niveles" />
+            </table>
+            <p id="lista-resultado-veredicto" />
+          </div>
+          <div id="lista-historial" hidden>
+            <h4>{t("evaluarte.lista.intentos")}</h4>
+            <ul id="lista-intentos" />
+          </div>
+        </section>
+      )}
+      {examinador && (
+        <section class="gufa-examinador" aria-labelledby="examinador-titulo">
+          <h3 id="examinador-titulo">{t("evaluarte.examinador.titulo")}</h3>
+          <p>{t("evaluarte.examinador.instrucciones")}</p>
+          <p class="gufa-nota">{t("evaluarte.examinador.noCuenta")}</p>
+          {examinador.idioma !== idioma && <p class="gufa-nota gufa-sin-traducir">{sinTraducir(examinador.idioma)}</p>}
+          <label class="gufa-label" for="examinador-texto">{t("evaluarte.examinador.rotulo")}</label>
+          <textarea id="examinador-texto" class="gufa-texto" readonly rows="10" spellcheck="false" lang={examinador.idioma !== idioma ? examinador.idioma : undefined}>{examinador.texto}</textarea>
+          <button type="button" class="gufa-boton" id="examinador-copiar">{t("evaluarte.examinador.copiar")}</button>
+          <p id="examinador-estado" class="gufa-nota" role="status" />
         </section>
       )}
     </section>

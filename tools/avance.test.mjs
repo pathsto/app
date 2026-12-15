@@ -210,3 +210,43 @@ test("fechasDeEstados: una fecha por paso completo con fecha, y cuenta los que n
   ]);
   assert.deepEqual(r, { fechas: ["2026-12-01T10:00:00.000Z", "2026-12-02T10:00:00.000Z"], sinFecha: 1 });
 });
+
+// Una materia con evaluación se aprueba con la regla de aprobacion.ts («aprobada para vos»), no terminando las clases,
+// y esa aprobación desbloquea sus correlativas. Las demás siguen con la de terminar las clases.
+test("materia con evaluación: aprobada para vos con verdadero o falso, caso y variante; desbloquea sus correlativas", () => {
+  const regla = { verdaderoFalso: true, pares: [{ caso: "A", variante: "A2" }], criterios: [{ logrado: [0], destacado: [] }], esenciales: [0], desafios: 0 };
+  const plan = [
+    materia("pc", 1, [], { ambito: "base", clasesEnPrograma: 2, clases: [{ id: "pc/01", pasos: 2 }], evaluacion: regla }),
+    materia("redes", 1, [], { ambito: "una", clasesEnPrograma: 1, clases: [{ id: "redes/01", pasos: 1 }] }),
+    materia("cripto", 2, ["pc"], { ambito: "una", clasesEnPrograma: 1, clases: [{ id: "cripto/01", pasos: 1 }] }),
+  ];
+  const intento = (caso, fecha) => ({ id: `${caso}-${fecha}`, caso, fecha, casillas: { 0: "mi frase" }, confianza: [] });
+  const par = [intento("A", "2026-12-01T10:00:00"), intento("A2", "2026-12-02T10:00:00")];
+  const sinPasos = progreso({ "una redes/01": 1 });
+
+  // Nada de la evaluación: no empezó. Con terminar las clases tampoco alcanzaría (no están todas publicadas).
+  let a = avanceDeCarrera(plan, sinPasos, () => undefined);
+  assert.equal(a.get("pc").estado, "disponible");
+  assert.deepEqual(a.get("pc").faltaEvaluacion, ["verdadero-falso", "casos"]);
+  assert.equal(a.get("cripto").estado, "bloqueada");
+  assert.equal(a.get("redes").estado, "aprobada", "sin evaluación, sigue la regla de terminar las clases");
+  assert.equal(a.get("redes").faltaEvaluacion, undefined);
+
+  // Solo el verdadero o falso: en curso, le faltan los casos.
+  a = avanceDeCarrera(plan, sinPasos, () => ({ verdaderoFalso: true, intentos: [] }));
+  assert.equal(a.get("pc").estado, "en-curso", "hacer algo de la evaluación la empieza");
+  assert.deepEqual(a.get("pc").faltaEvaluacion, ["casos"]);
+  assert.equal(a.get("pc").nivel, 2, "la mitad de la regla pinta el cuadrado a la mitad");
+
+  // Todo: aprobada para vos, nivel 4, y cripto se puede cursar.
+  a = avanceDeCarrera(plan, sinPasos, (ambito, m) => (ambito === "base" && m === "pc" ? { verdaderoFalso: true, intentos: par } : undefined));
+  assert.equal(a.get("pc").estado, "aprobada");
+  assert.equal(a.get("pc").nivel, 4);
+  assert.deepEqual(a.get("pc").faltaEvaluacion, []);
+  assert.equal(a.get("cripto").estado, "disponible");
+
+  // Terminar las clases no alcanza en una materia con evaluación.
+  const todas = { ...plan[0], clasesEnPrograma: 1 };
+  a = avanceDeCarrera([todas], progreso({ "base pc/01": 2 }), () => undefined);
+  assert.equal(a.get("pc").estado, "en-curso");
+});

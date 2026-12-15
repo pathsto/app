@@ -7,10 +7,13 @@
 // No hay perfil: con sesión, el avance sale de la cuenta (/api/progreso y /api/progreso/actividad); sin sesión, de lo
 // que guardó este navegador (gufa:<ámbito>:<clase>, ver clase.ts). Al entrar con sesión, lo que este navegador tenga y la
 // cuenta no se suma a la cuenta, con la fecha de cada paso si la sabe (/api/progreso/fusionar).
+// Una materia con evaluación (verdadero o falso o casos) se aprueba con la regla de lib/aprobacion.ts y se muestra como
+// «aprobada para vos»: para eso se leen el verdadero o falso y los intentos de la lista, del navegador o de la cuenta
+// (/api/evaluaciones). Las demás se aprueban terminando todas sus clases.
 // El build deja el plan, las clases y sus pasos; el navegador calcula y dibuja.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import MapaPlan from "../../components/MapaPlan.astro";
-import { idiomas, parametroIdioma, prefijo, carreras, planConAvance, catalogoAvance } from "../../lib/contenido";
+import { idiomas, parametroIdioma, prefijo, carreras, planConAvance, catalogoAvance, catalogoEvaluaciones } from "../../lib/contenido";
 import { traductor } from "../../lib/textos";
 
 export function getStaticPaths() {
@@ -21,6 +24,7 @@ const t = traductor(idioma);
 const ir = prefijo(idioma);
 const lista = carreras(idioma).map((carrera) => ({ carrera, plan: planConAvance(carrera, idioma) }));
 const catalogo = catalogoAvance(idioma);
+const evaluaciones = catalogoEvaluaciones(idioma);
 const etiqueta = (m: { titulo: string; paso: number }) => t("avance.cargando", { t: m.titulo, n: m.paso });
 const niveles = t.lista("avance.ley.niveles");
 const candado =
@@ -29,7 +33,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 ---
 
 <StarlightPage frontmatter={{ title: t("avance.titulo"), description: t("avance.descripcion"), tableOfContents: false }}>
-  <div class="gufa-avance" data-catalogo={JSON.stringify(catalogo)} data-entrar={`${ir}/entrar/?volver=${ir}/mi-avance/`}>
+  <div class="gufa-avance" data-catalogo={JSON.stringify(catalogo)} data-evaluaciones={JSON.stringify(evaluaciones)} data-entrar={`${ir}/entrar/?volver=${ir}/mi-avance/`}>
     <p id="avance-donde" class="gufa-avance-donde">{t("avance.dondeCargando")}</p>
     <p id="avance-aviso" class="gufa-aviso" hidden></p>
     <p id="avance-estado" class="gufa-aviso" role="status" hidden></p>
@@ -101,6 +105,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
           <span><strong>{t("avance.estado.bloqueada")}</strong> ({t("avance.ley.bloqueada.marca")}): {t("avance.ley.bloqueada.texto")}</span>
         </li>
       </ul>
+      <p class="gufa-avance-para-vos">{t("avance.paraVos")}</p>
     </section>
 
     {
@@ -410,6 +415,10 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     list-style: none;
     font-size: var(--sl-text-sm);
   }
+  .gufa-avance-para-vos {
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
   .gufa-avance-leyenda li {
     display: flex;
     align-items: flex-start;
@@ -492,13 +501,15 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 <script>
   import { api, yo } from "../../lib/api";
   import { actividad, avanceDeCarrera, contar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
-  import { fechasLocales, fusionarConCuenta, pasosLocales, type Catalogo } from "../../lib/avance-cliente";
+  import { evaluacionesLocales, fechasLocales, fusionarConCuenta, pasosLocales, type Catalogo, type CatalogoEvaluaciones } from "../../lib/avance-cliente";
+  import { leerIntento, type DatosEvaluacion, type IntentoLista } from "../../lib/aprobacion";
   import { tPagina } from "../../lib/textos";
   import { enLista } from "../../lib/traductor";
 
   const t = tPagina();
   const raiz = document.querySelector<HTMLElement>(".gufa-avance")!;
   const catalogo: Catalogo = JSON.parse(raiz.dataset.catalogo!);
+  const catalogoEv: CatalogoEvaluaciones = JSON.parse(raiz.dataset.evaluaciones ?? "[]");
   const $ = (id: string) => document.getElementById(id)!;
   const mostrar = (id: string, html: string) => {
     $(id).innerHTML = html;
@@ -515,20 +526,35 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   // --- De dónde sale el avance
   const alumno = await yo();
   let hechos = pasosLocales(catalogo);
+  let evaluaciones = evaluacionesLocales(catalogoEv);
   let fechas: Promise<{ fechas: string[]; sinFecha: number }> = Promise.resolve(fechasLocales(catalogo));
   if (alumno) {
     try {
-      const agregados = await fusionarConCuenta(catalogo, alumno.email);
+      const agregados = await fusionarConCuenta(catalogo, alumno.email, catalogoEv);
       if (agregados > 0) mostrar("avance-estado", t("avance.fusionado"));
     } catch {
       // Si no se pudo subir ahora, se intenta la próxima vez; el avance del navegador sigue ahí.
     }
     try {
-      const [{ clases }, act] = await Promise.all([
+      const [{ clases }, act, ev] = await Promise.all([
         api<{ clases: { carrera: string; clase: string; pasos: number }[] }>("/progreso"),
         api<{ fechas: string[]; sinFecha: number }>("/progreso/actividad"),
+        catalogoEv.length
+          ? api<{ verdaderoFalso: { carrera: string; materia: string }[]; intentos: (IntentoLista & { carrera: string; materia: string })[] }>("/evaluaciones")
+          : { verdaderoFalso: [], intentos: [] },
       ]);
       hechos = new Map(clases.map((c) => [`${c.carrera} ${c.clase}`, c.pasos]));
+      // Lo de la cuenta, que ya tiene lo que este navegador acaba de sumarle.
+      const deCuenta = new Map<string, DatosEvaluacion>(catalogoEv.map(({ ambito, materia }) => [`${ambito} ${materia}`, { verdaderoFalso: false, intentos: [] }]));
+      for (const v of ev.verdaderoFalso) {
+        const d = deCuenta.get(`${v.carrera} ${v.materia}`);
+        if (d) d.verdaderoFalso = true;
+      }
+      for (const i of ev.intentos) {
+        const leido = leerIntento(i);
+        if (leido) deCuenta.get(`${i.carrera} ${i.materia}`)?.intentos.push(leido);
+      }
+      evaluaciones = deCuenta;
       fechas = Promise.resolve(act);
       $("avance-donde").textContent = t("avance.dondeCuenta", { email: alumno.email });
     } catch {
@@ -640,6 +666,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   fechas.then(dibujarTira);
 
   // --- Cada carrera
+  const FALTA = { "verdadero-falso": t("evaluarte.regla.faltaVf"), casos: t("evaluarte.regla.faltaCasos"), desafios: t("evaluarte.regla.faltaDesafios") };
   const textoEstado = (m: MateriaDelPlan, a: AvanceMateria, titulos: Map<string, string>): string => {
     const faltan = a.faltan.length > 4 ? t("avance.faltanN", { n: a.faltan.length }) : t("avance.faltan", { lista: enLista(t.idioma, a.faltan.map((id) => titulos.get(id)!)) });
     const publicadas =
@@ -647,7 +674,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     const mayuscula = (s: string) => `${s[0].toLocaleUpperCase(t.idioma)}${s.slice(1)}`;
     switch (a.estado) {
       case "aprobada":
-        return t("avance.largo.aprobada", { n: a.clasesTotal });
+        return a.faltaEvaluacion ? t("avance.largo.aprobadaEvaluacion") : t("avance.largo.aprobada", { n: a.clasesTotal });
       case "en-curso":
         return (
           t("avance.largo.enCurso", {
@@ -655,6 +682,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
             pasos: t("avance.largo.pasos", { n: a.pasosPublicados, hechas: a.pasosHechos }),
           }) +
           publicadas +
+          (a.faltaEvaluacion?.length ? ` ${t("avance.largo.faltaEvaluacion", { lista: enLista(t.idioma, a.faltaEvaluacion.map((f) => FALTA[f])) })}` : "") +
           (a.faltan.length ? ` ${mayuscula(faltan)}` : "")
         );
       case "disponible":
@@ -667,7 +695,11 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   for (const seccion of raiz.querySelectorAll<HTMLElement>(".gufa-avance-carrera")) {
     const plan: MateriaDelPlan[] = JSON.parse(seccion.dataset.plan!);
     const titulos = new Map(plan.map((m) => [m.id, m.titulo]));
-    const avance = avanceDeCarrera(plan, (ambito, clase) => hechos.get(`${ambito} ${clase}`) ?? 0);
+    const avance = avanceDeCarrera(
+      plan,
+      (ambito, clase) => hechos.get(`${ambito} ${clase}`) ?? 0,
+      (ambito, materia) => evaluaciones.get(`${ambito} ${materia}`),
+    );
     const detalle = seccion.querySelector<HTMLElement>("[data-detalle]")!;
     const detalleTexto = detalle.querySelector<HTMLElement>("[data-detalle-texto]")!;
     const detalleIr = detalle.querySelector<HTMLAnchorElement>("[data-detalle-ir]")!;

@@ -515,8 +515,9 @@ test("el laboratorio de ejemplo se resuelve con su probar.sh", () => {
   rmSync(dir, { recursive: true });
 });
 
-// La evaluación de una materia (evaluacion en materia.json): examinador, lista de casillas y banco de verdadero o falso.
+// La evaluación de una materia (evaluacion en materia.json): examinador, casos, lista de casillas y banco de verdadero o falso.
 const evaluacion = "materias/leer/evaluacion";
+const editarTexto = (dir, ruta, fn) => writeFileSync(join(dir, ruta), fn(readFileSync(join(dir, ruta), "utf8")));
 const enMateriaBase = (cambiar) => (dir) => editar(dir, "materias/leer/materia.json", (m) => (cambiar(m), m));
 const enBanco = (cambiar) => (dir) => editar(dir, `${evaluacion}/verdadero-falso.json`, (b) => (cambiar(b), b));
 
@@ -526,6 +527,18 @@ test("la evaluación de la materia de ejemplo es válida, y sin evaluación la m
     assert.deepEqual(validarContenido(dir).errores, []);
     enMateriaBase((m) => { delete m.evaluacion; })(dir);
     assert.deepEqual(validarContenido(dir).errores, []);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("avisa si la traducción de la lista no tiene las mismas casillas que el original", () => {
+  const dir = copiaBase();
+  try {
+    editarTexto(dir, `${evaluacion}/lista.en.md`, (t) => t.replace(/^- \[ \] I said what evidence would rule it out\.\n/m, ""));
+    const { errores, avisos } = validarContenido(dir);
+    assert.deepEqual(errores, []);
+    assert.ok(avisos.some((a) => /lista\.en\.md: tiene 4 casilla\(s\) y el original 5/.test(a)), avisos.join("\n"));
   } finally {
     rmSync(dir, { recursive: true });
   }
@@ -549,6 +562,16 @@ for (const [nombre, romper, esperado] of [
   ["un puntaje para aprobar mayor que el intento", enMateriaBase((m) => { m.evaluacion.verdadero_falso.aprueba = 5; }), /para aprobar pide 5, y un intento tiene 4 afirmaciones$/],
   ["un criterio del banco sin nombre en materia.json", enMateriaBase((m) => { m.evaluacion.verdadero_falso.criterios.pop(); }), /el banco tiene afirmaciones del criterio vf-ver, que materia.json no nombra en criterios$/],
   ["un criterio de materia.json sin afirmaciones", enMateriaBase((m) => { m.evaluacion.verdadero_falso.criterios.push({ prefijo: "vf-otro", nombre: "Otro" }); }), /materia.json nombra el criterio vf-otro, y el banco no tiene afirmaciones de ese criterio$/],
+  ["unos casos que no existen", enMateriaBase((m) => { m.evaluacion.casos.archivo = "otros.md"; }), /la evaluación apunta a los casos evaluacion\/otros\.md, que no existe$/],
+  ["casos sin pares", enMateriaBase((m) => { m.evaluacion.casos.pares = []; }), /evaluacion\/casos\/pares: must NOT have fewer than 1 items/],
+  ["un caso declarado que no está en el archivo", enMateriaBase((m) => { m.evaluacion.casos.pares.push({ caso: "B", variante: "B2" }); }), /casos\.md: no tiene el caso B: va una sección «## … B · título»$/],
+  ["un caso en dos pares", enMateriaBase((m) => { m.evaluacion.casos.pares.push({ caso: "A", variante: "A3" }); }), /casos\.md: el caso A está en más de un par$/],
+  ["un caso que es su propia variante", enMateriaBase((m) => { m.evaluacion.casos.pares = [{ caso: "A", variante: "A" }]; }), /casos\.md: el caso A es su propia variante$/],
+  ["un caso sin «Para comparar»", (dir) => editarTexto(dir, `${evaluacion}/casos.md`, (t) => t.replace("### Para comparar (A2)", "Para comparar (A2)")), /casos\.md: el caso A2 no tiene «Para comparar»/],
+  ["un caso sin preguntas", (dir) => editarTexto(dir, `${evaluacion}/casos.md`, (t) => t.replace(/^\d\. \*\*(Lo que dice|Verificar)\.\*\* .*\n/gm, (l, _, i) => (i > t.indexOf("## Caso A2") ? "" : l))), /casos\.md: el caso A2 no tiene preguntas numeradas/],
+  ["casos sin lista", enMateriaBase((m) => { delete m.evaluacion.lista; delete m.evaluacion.esenciales; }), /casos\.md: los casos se cotejan con la lista, y la evaluación no tiene lista$/],
+  ["un criterio esencial que la lista no tiene", enMateriaBase((m) => { m.evaluacion.esenciales = [1, 3]; }), /el criterio esencial 3 no existe: la lista tiene 2 criterio\(s\) con casillas$/],
+  ["criterios esenciales repetidos", enMateriaBase((m) => { m.evaluacion.esenciales = [1, 1]; }), /evaluacion\/esenciales: must NOT have duplicate items/],
 ]) {
   test(`rechaza ${nombre}`, () => {
     const dir = copiaBase();

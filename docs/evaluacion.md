@@ -1,6 +1,8 @@
-# Evaluarte: examinador, lista y verdadero o falso
+# Evaluarte: verdadero o falso, casos, lista y examinador
 
-Una materia puede traer piezas para que quien estudia compruebe lo que aprendió y se valide. Son para practicar: **no cuentan para aprobar la materia** (el oral sin IA lo siguen corrigiendo personas). El sitio no usa IA ni pide nada a servicios externos.
+Una materia puede traer piezas para que quien estudia compruebe lo que aprendió y se valide sin profesor. Siguen el kit de validación del autoestudio de la guía (DESAFIOS.md de la carrera, sección 10). El sitio no usa IA ni pide nada a servicios externos.
+
+Con verdadero o falso o casos, Mi avance da la materia por **aprobada para vos** cuando se cumple la regla de más abajo. Es para uno mismo, sin supervisión: dice si estás listo para seguir. No es un título ni la aprobación de la carrera, que sigue pidiendo desafíos, proyecto y una evaluación final con personas.
 
 ## Cómo la declara la materia
 
@@ -10,7 +12,9 @@ En `materia.json`, el campo opcional `evaluacion` dice en qué carpeta de la mat
 "evaluacion": {
   "carpeta": "evaluacion",
   "examinador": "examinador.md",
+  "casos": { "archivo": "casos.md", "pares": [{ "caso": "A", "variante": "A2" }, { "caso": "B", "variante": "B2" }] },
   "lista": "lista.md",
+  "esenciales": [1, 2, 3, 4, 5],
   "verdadero_falso": {
     "archivo": "verdadero-falso.json",
     "por_criterio": 4,
@@ -22,9 +26,42 @@ En `materia.json`, el campo opcional `evaluacion` dice en qué carpeta de la mat
 
 | Pieza | Qué es | Cómo la muestra el sitio |
 |---|---|---|
-| `examinador` | Un Markdown para pegar como primer mensaje en el chat del asistente propio (sirve cualquiera, también uno gratis). | En la página de la materia, sección «Evaluarte», en un cuadro de solo lectura con un botón Copiar. Se copia sin el frontmatter. |
-| `lista` | La rúbrica como casillas (`- [ ] …`), para cotejar sin IA. | Checkboxes guardados solo en el navegador (`gufa:<ámbito>:<materia>/evaluacion:lista`), con un botón para vaciarlos. Un link al examinador lleva a su cuadro; otro link relativo, al archivo en el repo. |
 | `verdadero_falso` | Un banco de afirmaciones con el formato de autoevaluación (`autoevaluacion.schema.json`). | Un link a su página, `/<carrera>/materias/<materia>/evaluacion/`. |
+| `casos` | Casos nuevos para resolver sin apuntes, cada uno con su variante para otro día. | En «Evaluarte», cada caso con sus preguntas y la confianza de 1 a 5 por pregunta. «Para comparar» queda oculto hasta que quien estudia anota la confianza y dice que respondió. |
+| `lista` | La rúbrica como casillas (`- [ ] …`), para cotejar uno mismo o con otra persona. | Cada casilla con un campo para la frase propia que la prueba. Se guarda por intento (ver abajo). Los criterios esenciales llevan su marca. |
+| `esenciales` | Qué criterios de la lista son esenciales, por su número (desde 1). Si falta, todos. | La marca «esencial» en el título del criterio. Si el título ya dice « · esencial» (o « · essential»), no se repite. |
+| `examinador` | **Opcional.** Un Markdown para pegar como primer mensaje en el chat del asistente propio (sirve cualquiera, también uno gratis). | Al final de «Evaluarte», en un cuadro de solo lectura con un botón Copiar, sin el frontmatter. No cuenta para aprobar. |
+
+Los links relativos de la lista y de los casos entre sí y al examinador llevan a su sección en la misma página; los demás, al archivo en el repo.
+
+## Cuándo cuenta como aprobada para vos
+
+Las tres cosas a la vez, sin promediar (`site/src/lib/aprobacion.ts`):
+
+1. **El verdadero o falso aprobado**, si la materia tiene. Alcanza con haberlo aprobado una vez.
+2. **Un caso y su variante, en días distintos**, si la materia tiene casos. Cada uno, un intento de la lista con todos los criterios esenciales en «logrado» o «destacado». Una casilla cuenta solo con su frase. Los días se comparan en la zona horaria del navegador.
+3. **Las pruebas de los desafíos**, si la materia tiene desafíos escritos. El sitio todavía no las registra, así que una materia con desafíos no se puede dar por aprobada acá hasta que se registren.
+
+Un criterio en «todavía no» no se compensa con otro en «destacado» ni con el puntaje del verdadero o falso. El examinador no cuenta.
+
+Una materia sin verdadero o falso ni casos sigue con la regla de siempre: aprobada cuando terminó todas las clases de su programa. En una con evaluación, terminar las clases no alcanza ni hace falta. Hacer algo de la evaluación la pone «en curso», y el cuadrado de Mi avance se pinta con lo que más avanzó: los pasos de las clases o la parte de la regla que ya cumple. Las correlativas se desbloquean con esta aprobación. Mi avance muestra solo esta aprobación y la explica en una línea.
+
+## Los casos (`casos.md`)
+
+- Cada caso es una sección `##` cuyo título termina en su id antes de « · »: `## Caso A · Los accidentes del barrio` es el caso `A`, y `## Caso A2 · Variante (otro día)`, el `A2`. Los ids son los de `pares`.
+- Las preguntas son la lista numerada (`1. …`) antes del primer `###` de la sección. Desde ese `###` hasta el final de la sección es «Para comparar».
+- Una sección termina en el próximo `##` o en una línea `---`. Lo que no es un caso (la introducción, el cierre) se muestra tal cual.
+- La lectura está en `tools/casos.mjs`, que usan el validador, el sitio y los tests.
+
+## La lista (`lista.md`) y sus intentos
+
+- Cada criterio es una sección `##` con casillas. La primera lista de casillas de la sección es la de **logrado** y la siguiente, si hay, la de **destacado** (un párrafo como «Destacado:» las separa). Las secciones sin casillas no son criterios.
+- Un criterio queda en **logrado** con todas sus casillas de logrado marcadas y con frase, y en **destacado** si además tiene una de destacado. Si no, **todavía no**.
+- Las casillas se numeran en orden en todo el archivo: un intento guarda las casillas por su número. La estructura sale del original; el validador avisa si una traducción tiene otras casillas.
+- Un **intento** es: un `id` que pone el navegador, el caso (o `practica`, que no cuenta para aprobar), la fecha, la frase de cada casilla marcada y la confianza anotada antes de comparar (una por pregunta del caso). Escribir la frase marca la casilla; una casilla marcada sin frase no cuenta.
+- Mientras se arma, el intento queda como borrador en el navegador (`gufa:<ámbito>:<materia>/evaluacion:borrador`). «Ya respondí» en un caso deja el borrador como de ese caso, con su confianza. Lo que guardaba la lista de antes (`…/evaluacion:lista`, solo las casillas marcadas) pasa al borrador y se borra.
+- Al guardar, el intento va a `gufa:<ámbito>:<materia>/evaluacion:intentos` y, con sesión, a la cuenta (`POST /api/intentos`, tabla `intentos_lista`, migración `006_intentos_lista.sql`, que solo agrega la tabla). La página muestra el nivel de cada criterio, la confianza anotada y todos los intentos.
+- Al entrar (y al abrir Mi avance), los intentos y el último verdadero o falso aprobado del navegador se suman a la cuenta con `POST /api/progreso/fusionar`, sin pisar ni duplicar. Mi avance lee los de la cuenta con `GET /api/evaluaciones`. `/api/exportar` los incluye y borrar la cuenta los borra.
 
 ## El verdadero o falso
 
@@ -32,13 +69,16 @@ En `materia.json`, el campo opcional `evaluacion` dice en qué carpeta de la mat
 - El **criterio** de una afirmación es su id sin el número final: `vf-rec-01` es del criterio `vf-rec`. Con `criterios`, cada criterio tiene un nombre (que se traduce en `materia.en.json`, por prefijo) y un orden.
 - Cada intento sortea `por_criterio` afirmaciones de cada criterio (4 si no dice), en orden mezclado. Suma +1 por acierto, −1 por error y 0 por «No sé», y aprueba con `aprueba` (si no dice, el 80 % del intento). Con cinco criterios: 20 afirmaciones y aprueba con 16.
 - Se corrige en el navegador, que muestra el puntaje, el puntaje por criterio (marca para repasar los que suman menos de 2) y la respuesta y la explicación de cada afirmación. «Otro intento» vuelve a sortear.
-- El resultado se guarda en el navegador (`gufa:<ámbito>:<materia>/evaluacion`). Con sesión, también en la API, como una autoevaluación de la «clase» `<materia>/evaluacion`, pregunta `verdadero-falso`: `respuesta` es un JSON con fecha, puntaje, total, el puntaje por criterio y las respuestas, y `correcta` dice si aprobó. Queda el último intento. No tiene pasos, así que no suma al avance.
-- Las respuestas viajan en la página. Alcanza para validarse uno mismo; si algún día cuenta para aprobar, la corrección tiene que ir al servidor.
+- El resultado se guarda en el navegador (`gufa:<ámbito>:<materia>/evaluacion`). Con sesión, también en la API, como una autoevaluación de la «clase» `<materia>/evaluacion`: la pregunta `verdadero-falso` guarda el último intento, y `verdadero-falso-aprobado`, el último aprobado (así reprobar después no borra la aprobación). `respuesta` es un JSON con fecha, puntaje, total, el puntaje por criterio y las respuestas, y `correcta` dice si aprobó. No tiene pasos.
+- Las respuestas viajan en la página. Alcanza para validarse uno mismo, que es lo que mide esta aprobación; si algún día cuenta para la carrera, la corrección tiene que ir al servidor.
 
 ## Qué controla el validador
 
 - Que la carpeta y los archivos declarados existan, que el examinador no esté vacío y que la lista tenga casillas.
+- Que `esenciales` nombre criterios que la lista tiene.
+- Que cada caso de `pares` tenga una sola sección, con preguntas numeradas y un «Para comparar» con contenido; que ningún caso esté en dos pares ni sea su propia variante, y que haya lista para cotejar.
 - Que el banco cumpla el esquema de autoevaluación, sin ids repetidos, con todas las afirmaciones de opción, tres opciones y la correcta en verdadero o falso.
 - Que cada id diga su criterio, que cada criterio tenga al menos `por_criterio` afirmaciones, que `aprueba` no supere el intento y que `criterios`, si está, nombre exactamente los criterios del banco.
+- Avisa, sin fallar, si una traducción de la lista no tiene las mismas casillas que el original.
 
-Las tres piezas se traducen como las de una clase (`examinador.en.md`, `lista.en.md`, `verdadero-falso.en.json`, ver [idiomas.md](idiomas.md)); `npm run traducir` las lista como la unidad `<materia>/evaluacion`. La materia de ejemplo `leer` (`tools/ejemplo-base`) trae una evaluación chica que usan los tests y la prueba de navegador.
+Las piezas se traducen como las de una clase (`examinador.en.md`, `casos.en.md`, `lista.en.md`, `verdadero-falso.en.json`, ver [idiomas.md](idiomas.md)); `npm run traducir` las lista como la unidad `<materia>/evaluacion`. La materia de ejemplo `leer` (`tools/ejemplo-base`) trae una evaluación chica con un caso y su variante, que usan los tests y la prueba de navegador.

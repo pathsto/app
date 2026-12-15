@@ -434,7 +434,7 @@ test("fusionar: el avance del navegador se suma a la cuenta sin pisar nada, y re
     ],
   };
   const r = await leer(pedir("/progreso/fusionar", { body: local, cookie }));
-  assert.deepEqual(r.agregados, { pasos: 3, fechas: 0, entregas: 1, autoevaluaciones: 1 });
+  assert.deepEqual(r.agregados, { pasos: 3, fechas: 0, entregas: 1, autoevaluaciones: 1, intentos: 0 });
   assert.equal(r.ignorados, 3);
 
   const p = await leer(pedir("/progreso?carrera=ciberseguridad&clase=intro-seguridad/02", { cookie }));
@@ -451,13 +451,13 @@ test("fusionar: el avance del navegador se suma a la cuenta sin pisar nada, y re
 
   // Otra vez lo mismo: no agrega nada ni duplica entregas.
   const r2 = await leer(pedir("/progreso/fusionar", { body: local, cookie }));
-  assert.deepEqual(r2.agregados, { pasos: 0, fechas: 0, entregas: 0, autoevaluaciones: 0 });
+  assert.deepEqual(r2.agregados, { pasos: 0, fechas: 0, entregas: 0, autoevaluaciones: 0, intentos: 0 });
   const { rows } = await pool.query(
     "select count(*)::int as n from entregas e join alumnos a on a.id = e.alumno_id where a.email = 'otra@ejemplo.com' and e.clase = 'intro-seguridad/02'",
   );
   assert.equal(rows[0].n, 2);
 
-  assert.deepEqual((await leer(pedir("/progreso/fusionar", { body: { clases: [] }, cookie }))).agregados, { pasos: 0, fechas: 0, entregas: 0, autoevaluaciones: 0 });
+  assert.deepEqual((await leer(pedir("/progreso/fusionar", { body: { clases: [] }, cookie }))).agregados, { pasos: 0, fechas: 0, entregas: 0, autoevaluaciones: 0, intentos: 0 });
   assert.equal((await pedir("/progreso/fusionar", { body: { clases: "no" }, cookie })).status, 400);
   assert.equal((await pedir("/progreso/fusionar", { body: local })).status, 401);
   assert.equal((await pedir("/progreso/fusionar", { body: local, cookie, origen: "https://malo.example" })).status, 403);
@@ -510,7 +510,7 @@ test("fechas de los pasos: la fusión conserva las del navegador, no inventa las
       cookie,
     }),
   );
-  assert.deepEqual(r.agregados, { pasos: 3, fechas: 1, entregas: 0, autoevaluaciones: 0 });
+  assert.deepEqual(r.agregados, { pasos: 3, fechas: 1, entregas: 0, autoevaluaciones: 0, intentos: 0 });
   assert.equal(r.ignorados, 1, "la fecha que no sirve se cuenta, pero el paso entra");
   assert.equal(Date.parse(await fechaDe("previa")), ahora, "la fusión no pisa una fecha que la cuenta ya tenía");
   cerca(await fechaDe("practica"), hace(5));
@@ -519,7 +519,7 @@ test("fechas de los pasos: la fusión conserva las del navegador, no inventa las
   assert.equal(await fechaDe("cierre"), null);
   // Repetirla no cambia nada.
   const r2 = await leer(pedir("/progreso/fusionar", { body: { clases: [{ carrera, clase, version: v, completos: ["practica"], fechas: { practica: hace(1) } }] }, cookie }));
-  assert.deepEqual(r2.agregados, { pasos: 0, fechas: 0, entregas: 0, autoevaluaciones: 0 });
+  assert.deepEqual(r2.agregados, { pasos: 0, fechas: 0, entregas: 0, autoevaluaciones: 0, intentos: 0 });
 
   // La tira de actividad: las fechas conocidas, y cuántos pasos no tienen.
   const act = await leer(pedir("/progreso/actividad", { cookie }));
@@ -528,6 +528,84 @@ test("fechas de los pasos: la fusión conserva las del navegador, no inventa las
   assert.ok(act.fechas.every((f: string) => Number.isFinite(Date.parse(f))));
   assert.deepEqual([...act.fechas].sort(), act.fechas, "en orden");
   assert.equal((await pedir("/progreso/actividad")).status, 401);
+});
+
+test("intentos de la lista: se guardan por intento, no se duplican, y Mi avance lee el verdadero o falso aprobado y los intentos", { skip }, async () => {
+  const email = "intentos@ejemplo.com";
+  const cookie = await entrar(email, armarApp({ ...ENV, ALLOWED_EMAILS: email }));
+  const dia = 86_400_000;
+  const anteayer = new Date(Date.now() - 2 * dia).toISOString();
+  const ayer = new Date(Date.now() - dia).toISOString();
+  const intento = {
+    carrera: "base",
+    materia: "pensamiento-critico",
+    version: "0.3.0",
+    id: "a1b2c3d4-0001",
+    caso: "A",
+    fecha: anteayer,
+    casillas: { "0": "La conclusión es volver a la empresa anterior.", "3": "" },
+    confianza: [4, 3, null, 5, 2],
+  };
+  assert.deepEqual(await leer(pedir("/intentos", { body: intento, cookie })), { ok: true, nuevo: true });
+  assert.deepEqual(await leer(pedir("/intentos", { body: intento, cookie })), { ok: true, nuevo: false }, "el mismo id no se duplica");
+  assert.equal((await pedir("/intentos", { body: { ...intento, id: "a1b2c3d4-0002", caso: "A2", fecha: ayer }, cookie })).status, 200);
+
+  // Lo que no tiene forma no se guarda.
+  const malos = [
+    { ...intento, id: "corto" },
+    { ...intento, caso: "A 2" },
+    { ...intento, fecha: "ayer" },
+    { ...intento, fecha: "2020-01-01T00:00:00Z" },
+    { ...intento, casillas: { uno: "x" } },
+    { ...intento, casillas: { "1": "x".repeat(2_001) } },
+    { ...intento, confianza: [6] },
+    { ...intento, materia: "../x" },
+    { ...intento, version: "uno" },
+  ];
+  for (const b of malos) assert.equal((await pedir("/intentos", { body: b, cookie })).status, 400, JSON.stringify(b));
+  assert.equal((await pedir("/intentos", { body: intento })).status, 401);
+
+  // El verdadero o falso: aprobó una vez y después reprobó. El último aprobado queda.
+  const clase = "pensamiento-critico/evaluacion";
+  await pedir("/autoevaluaciones", { body: { carrera: "base", clase, pregunta: "verdadero-falso-aprobado", version: "0.3.0", respuesta: "{}", correcta: true }, cookie });
+  await pedir("/autoevaluaciones", { body: { carrera: "base", clase, pregunta: "verdadero-falso", version: "0.3.0", respuesta: "{}", correcta: false }, cookie });
+  await pedir("/autoevaluaciones", { body: { carrera: "base", clase: "logica/evaluacion", pregunta: "verdadero-falso", version: "0.3.0", respuesta: "{}", correcta: false }, cookie });
+
+  const ev = await leer(pedir("/evaluaciones", { cookie }));
+  assert.deepEqual(ev.verdaderoFalso, [{ carrera: "base", materia: "pensamiento-critico" }]);
+  assert.deepEqual(
+    ev.intentos.map((i: { caso: string; fecha: string }) => [i.caso, i.fecha]),
+    [
+      ["A", anteayer],
+      ["A2", ayer],
+    ],
+  );
+  assert.deepEqual(ev.intentos[0].casillas, intento.casillas);
+  assert.deepEqual(ev.intentos[0].confianza, intento.confianza);
+  assert.equal((await pedir("/evaluaciones")).status, 401);
+
+  // Al entrar, los intentos y el verdadero o falso del navegador se suman sin pisar ni duplicar.
+  const local = {
+    clases: [
+      { carrera: "base", clase: "logica/evaluacion", version: "0.3.0", completos: ["previa"], autoev: { "verdadero-falso-aprobado": { respuesta: "{}", correcta: true }, otra: { respuesta: "x", correcta: true } } },
+    ],
+    intentos: [intento, { ...intento, id: "b1b2c3d4-0003", caso: "B" }, { ...intento, id: "x" }],
+  };
+  const r = await leer(pedir("/progreso/fusionar", { body: local, cookie }));
+  assert.deepEqual(r.agregados, { pasos: 0, fechas: 0, entregas: 0, autoevaluaciones: 1, intentos: 1 });
+  assert.equal(r.ignorados, 3, "el paso de la evaluación, la pregunta que no es del verdadero o falso y el intento sin forma");
+  const ev2 = await leer(pedir("/evaluaciones", { cookie }));
+  assert.deepEqual(ev2.verdaderoFalso.map((x: { materia: string }) => x.materia), ["logica", "pensamiento-critico"]);
+  assert.equal(ev2.intentos.length, 3);
+  assert.deepEqual((await leer(pedir("/progreso/fusionar", { body: local, cookie }))).agregados.intentos, 0);
+  assert.equal((await pedir("/progreso/fusionar", { body: { clases: [], intentos: "no" }, cookie })).status, 400);
+
+  // Se exportan, y al borrar la cuenta se borran.
+  const datos = await leer(pedir("/exportar", { cookie }));
+  assert.equal(datos.intentos.length, 3);
+  assert.equal((await pedir("/cuenta", { metodo: "DELETE", cookie })).status, 200);
+  const { rows } = await pool.query("select count(*)::int as n from intentos_lista where materia = 'pensamiento-critico' and id like 'a1b2c3d4-%'");
+  assert.equal(rows[0].n, 0);
 });
 
 test("valida lo que recibe", { skip }, async () => {

@@ -2,26 +2,39 @@
 import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 import { readFileSync, readdirSync } from "node:fs";
-import { carreras as configuradas, faltaCarrera, RESERVADAS } from "../tools/carrera.mjs";
+import { carreras as configuradas, bases as basesConfiguradas, faltaCarrera, faltaBase, RESERVADAS } from "../tools/carrera.mjs";
 import { idiomasDe, autonimo } from "../tools/idiomas.mjs";
 
-// Las carreras salen de carreras.json (o de CARRERAS / CONTENT_DIR). La app no tiene ninguna escrita en el código.
+// Las carreras y las bases de materias comunes salen de carreras.json (o de CARRERAS / CONTENT_DIR y BASES).
+// La app no tiene ninguna escrita en el código.
 const lista = configuradas();
 for (const { dir, repo } of lista) {
   const falta = faltaCarrera(dir, repo);
   if (falta) throw new Error(falta);
 }
+// Una base que no está se saltea con un aviso: si una carrera usa sus materias, el validador (prebuild) ya falló.
+const listaBases = basesConfiguradas().filter(({ dir, repo }) => {
+  const falta = faltaBase(dir, repo);
+  if (falta) console.warn(`aviso: ${falta}`);
+  return !falta;
+});
 process.env.GUFA_CARRERAS = JSON.stringify(lista.map((c) => c.dir)); // las páginas (src/lib/contenido.ts) leen las rutas de acá
+process.env.GUFA_BASES = JSON.stringify(listaBases.map((b) => b.dir));
 
 const leerJson = (/** @type {string} */ ruta) => JSON.parse(readFileSync(ruta, "utf8"));
 
 // Idiomas: los dice cada carrera (carrera.json → idiomas; si no, es y en). El primero es el original y va en la raíz;
 // los demás, en /<idioma>/. El sitio tiene los idiomas de todas sus carreras. Sumar un idioma es sumarlo ahí y traducir
 // los archivos; la interfaz usa src/textos/<idioma>.json si existe, y si no, castellano.
+// Las bases dicen los suyos igual, en base.json; su original tiene que ser el mismo que el de las carreras.
 const porCarrera = lista.map(({ dir }) => idiomasDe(leerJson(`${dir}/carrera.json`)));
 const ORIGINAL = porCarrera[0]?.[0] ?? "es";
 for (const [i, ids] of porCarrera.entries())
   if (ids[0] !== ORIGINAL) throw new Error(`${lista[i].dir}: el original está en ${ids[0]} y el de las otras carreras en ${ORIGINAL}`);
+for (const { dir } of listaBases) {
+  const original = idiomasDe(leerJson(`${dir}/base.json`))[0];
+  if (original !== ORIGINAL) throw new Error(`${dir}: el original de las materias comunes está en ${original} y el de las carreras en ${ORIGINAL}`);
+}
 const IDIOMAS = [...new Set([ORIGINAL, ...porCarrera.flat()])];
 const TRADUCCIONES = IDIOMAS.slice(1);
 process.env.GUFA_IDIOMAS = JSON.stringify(IDIOMAS);

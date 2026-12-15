@@ -1,0 +1,27 @@
+{
+  "preguntas": [
+    {
+      "id": "opcion-uno",
+      "tipo": "opcion",
+      "enunciado": "¿El aviso dice por qué se cayó el servicio?",
+      "opciones": ["Sí", "No"],
+      "correcta": 1,
+      "explicacion": "Solo da el horario."
+    },
+    {
+      "id": "opcion-dos",
+      "tipo": "opcion",
+      "enunciado": "¿Qué afirma el aviso?",
+      "opciones": ["Un horario", "Una causa"],
+      "correcta": 0,
+      "explicacion": "Dice entre qué horas estuvo caído."
+    },
+    {
+      "id": "abierta",
+      "tipo": "abierta",
+      "enunciado": "¿Cómo sabés si una frase del resumen sale del aviso?",
+      "respuesta_modelo": "Buscando en el aviso la frase que la respalda.",
+      "explicacion": "Lo que no tiene respaldo en el aviso es una suposición."
+    }
+  ]
+}

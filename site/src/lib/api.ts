@@ -29,17 +29,20 @@ export async function yo(): Promise<{ email: string; alta: string } | null> {
 }
 
 /**
- * Dónde guarda este navegador el progreso de una clase sin cuenta: gufa:<carrera>:<clase>.
- * Antes de que hubiera varias carreras era gufa:<clase>; si queda una así, se pasa a la nueva y se borra.
+ * Dónde guarda este navegador el progreso de una clase sin cuenta: gufa:<ámbito>:<clase>. El ámbito es el id de la
+ * carrera o, en una materia común, el de su base, así ese avance cuenta en todas las carreras que la usan.
+ * Antes de que hubiera varias carreras era gufa:<clase>, y antes de que una materia pasara a ser común era
+ * gufa:<carrera>:<clase> (antes = esa carrera): si queda una así, se pasa a la nueva y se borra.
  */
-export function claveLocal(carrera: string, clase: string): string {
-  const nueva = `gufa:${carrera}:${clase}`;
-  const vieja = `gufa:${clase}`;
+export function claveLocal(ambito: string, clase: string, antes?: string): string {
+  const nueva = `gufa:${ambito}:${clase}`;
   try {
-    const antes = localStorage.getItem(vieja);
-    if (antes !== null && localStorage.getItem(nueva) === null) {
-      localStorage.setItem(nueva, antes);
-      localStorage.removeItem(vieja);
+    for (const vieja of [`gufa:${clase}`, ...(antes && antes !== ambito ? [`gufa:${antes}:${clase}`] : [])]) {
+      const guardado = localStorage.getItem(vieja);
+      if (guardado !== null && localStorage.getItem(nueva) === null) {
+        localStorage.setItem(nueva, guardado);
+        localStorage.removeItem(vieja);
+      }
     }
   } catch {
     // Sin localStorage no hay nada que pasar.

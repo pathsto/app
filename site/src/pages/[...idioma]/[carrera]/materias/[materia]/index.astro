@@ -2,8 +2,9 @@
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import ClaseDelPlan from "../../../../../components/ClaseDelPlan.astro";
 import AvisoIdioma from "../../../../../components/AvisoIdioma.astro";
-import { idiomas, parametroIdioma, urlEn, todasLasMaterias, desafio as leerDesafio, unidades, estadoMateria, idiomasDeClase, type Materia, type ClaseEnMateria } from "../../../../../lib/contenido";
+import { idiomas, parametroIdioma, urlEn, todasLasMaterias, desafio as leerDesafio, unidades, estadoMateria, idiomasDeClase, carrerasQueUsan, type Materia, type ClaseEnMateria } from "../../../../../lib/contenido";
 import { traductor } from "../../../../../lib/textos";
+import { enLista } from "../../../../../lib/traductor";
 
 export function getStaticPaths() {
   return idiomas().flatMap((idioma) =>
@@ -26,12 +27,21 @@ const rango = (clases: ClaseEnMateria[]) => {
   return seguidas ? t("rango.seguidas", { a: ns[0], b: ns.at(-1)! }) : t("rango.lista", { lista: ns.join(", ") });
 };
 const enIdiomas = (c: ClaseEnMateria) => (c.carpeta ? idiomasDeClase(materia, c) : []);
+// Una materia común dice de qué repo sale y qué carreras la usan, con un link a cada una.
+const escapar = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const comun = materia.comun
+  ? t("materia.comun", {
+      repo: materia.comun.repo,
+      carreras: enLista(idioma, carrerasQueUsan(materia, idioma).map((c) => `<a href="${urlEn(idioma)(c, "materias", materia.id)}">${escapar(c.titulo)}</a>`)),
+    })
+  : null;
 ---
 
 <StarlightPage frontmatter={{ title: materia.titulo, tableOfContents: false }}>
   <AvisoIdioma estado={estadoMateria(materia, idioma)} idioma={idioma} />
   <p class="gufa-lead">{materia.objetivo}</p>
   {materia.horas && <p>{t("materia.horas", { n: materia.horas, v: materia.version })}</p>}
+  {comun && <p class="gufa-nota" set:html={comun} />}
 
   <h2>{t(hayUnidades ? "materia.unidades" : "materia.clases")}</h2>
   {!materia.clases.some((c) => c.carpeta) && <p>{t("materia.sinClases")}</p>}

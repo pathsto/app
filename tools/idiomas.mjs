@@ -11,7 +11,7 @@ import { join } from "node:path";
 /** Idiomas por defecto si carrera.json no dice otros. El primero es el del original. */
 export const IDIOMAS = ["es", "en"];
 
-/** Los idiomas de la carrera (carrera.json → idiomas); el primero es el del original. */
+/** Los idiomas de la carrera o de la base (carrera.json o base.json → idiomas); el primero es el del original. */
 export const idiomasDe = (carrera) => (Array.isArray(carrera?.idiomas) && carrera.idiomas.length ? carrera.idiomas : IDIOMAS);
 
 /** El nombre de un idioma en un idioma: nombreIdioma("en", "es") → "inglés", nombreIdioma("es", "es") → "español". */
@@ -65,6 +65,7 @@ const porId = (campo, forma) => ({ porId: campo, forma });
 
 export const TEXTOS = {
   carrera: { titulo: TEXTO, descripcion: TEXTO, materias: porId("id", { titulo: TEXTO, bloque: TEXTO }) },
+  base: { titulo: TEXTO, descripcion: TEXTO, materias: porId("id", { titulo: TEXTO }) },
   materia: {
     titulo: TEXTO,
     objetivo: TEXTO,
@@ -176,7 +177,7 @@ export function revisar(tipo, original, traduccion) {
   return { errores, avisos };
 }
 
-// --- Qué archivos se traducen, agrupados por lo que muestra el sitio: la carrera, cada materia, cada clase y cada desafío.
+// --- Qué archivos se traducen, agrupados por lo que muestra el sitio: la carrera (o la base), cada materia, cada clase y cada desafío.
 
 const esArchivo = (ruta) => existsSync(ruta) && statSync(ruta).isFile();
 const leerJson = (ruta) => {
@@ -188,15 +189,32 @@ const leerJson = (ruta) => {
 };
 
 /**
- * Las unidades de traducción de una carrera: [{ id, nombre, dir, archivos: [archivo relativo a dir] }].
+ * El archivo principal de un repo de contenido: carrera.json en una carrera, base.json en una base de materias comunes.
+ * { tipo: "carrera" | "base", archivo, datos }, o null si no hay ninguno que se pueda leer.
+ */
+export function leerRaiz(contentDir) {
+  for (const tipo of ["carrera", "base"]) {
+    const archivo = `${tipo}.json`;
+    if (!esArchivo(join(contentDir, archivo))) continue;
+    const datos = leerJson(join(contentDir, archivo));
+    return datos ? { tipo, archivo, datos } : null;
+  }
+  return null;
+}
+
+/**
+ * Las unidades de traducción de una carrera o de una base: [{ id, nombre, dir, archivos: [archivo relativo a dir] }].
  * Lee lo que haya sin validarlo: lo que no se puede leer simplemente no aparece (el validador ya da el error).
+ * Las materias comunes de una carrera (las que tienen "desde") se traducen en su base, no en la carrera.
  */
 export function unidadesDeTraduccion(contentDir) {
   const unidades = [];
-  const carrera = leerJson(join(contentDir, "carrera.json"));
-  if (!carrera) return unidades;
-  unidades.push({ id: "carrera", tipo: "carrera", dir: contentDir, archivos: ["carrera.json", ...(esArchivo(join(contentDir, "INICIO.md")) ? ["INICIO.md"] : [])] });
-  for (const m of carrera.materias ?? []) {
+  const r = leerRaiz(contentDir);
+  if (!r) return unidades;
+  const extra = r.tipo === "carrera" && esArchivo(join(contentDir, "INICIO.md")) ? ["INICIO.md"] : [];
+  unidades.push({ id: r.tipo, tipo: r.tipo, dir: contentDir, archivos: [r.archivo, ...extra] });
+  for (const m of r.datos.materias ?? []) {
+    if (m.desde) continue;
     const base = join(contentDir, "materias", m.id);
     const materia = leerJson(join(base, "materia.json"));
     if (!materia) continue;
@@ -274,7 +292,7 @@ export function estadoArchivo(dir, archivo, idioma) {
 
 /** Estado de cada unidad en cada idioma que no es el original. */
 export function estadoTraducciones(contentDir, idiomas) {
-  const lista = idiomas ?? idiomasDe(leerJson(join(contentDir, "carrera.json")));
+  const lista = idiomas ?? idiomasDe(leerRaiz(contentDir)?.datos);
   return unidadesDeTraduccion(contentDir).flatMap((u) =>
     lista.slice(1).map((idioma) => {
       const archivos = u.archivos.map((a) => estadoArchivo(u.dir, a, idioma));

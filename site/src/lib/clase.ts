@@ -1,6 +1,6 @@
 // Recorrido de una clase en el navegador. Un paso se abre cuando se completa el anterior.
 // Con sesión, el progreso se guarda en la API; sin sesión, solo en este navegador.
-// El progreso va por carrera, id de clase, de paso y de pregunta, que son los mismos en todos los idiomas: cambiar de idioma no lo pierde.
+// El progreso va por carrera (o base, en una materia común), id de clase, de paso y de pregunta, que son los mismos en todos los idiomas: cambiar de idioma no lo pierde.
 import { api, claveLocal as claveDeClase, ErrorApi, yo } from "./api";
 import { duracion, unos } from "./recorrido";
 import { iniciarLectura } from "./lectura-cliente";
@@ -15,10 +15,11 @@ interface Estado {
 const vacio = (): Estado => ({ completos: [], entregas: {}, autoev: {} });
 
 export async function iniciarClase(raiz: HTMLElement) {
+  // data-carrera es el ámbito del avance: la carrera o, en una materia común, su base (la API lo guarda como carrera).
   const carrera = raiz.dataset.carrera!;
   const clase = raiz.dataset.clase!;
   const version = raiz.dataset.version!;
-  const claveLocal = claveDeClase(carrera, clase);
+  const claveLocal = claveDeClase(carrera, clase, raiz.dataset.antes);
   const pasos = [...raiz.querySelectorAll<HTMLLIElement>(".gufa-paso")];
   const bloques = [...raiz.querySelectorAll<HTMLElement>(".gufa-bloque")];
   const minutos = (li: HTMLElement) => Number(li.dataset.min ?? 0);

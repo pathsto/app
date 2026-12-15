@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { calcularGrafo, cortar, esFinal, MEDIDAS } from "../site/src/lib/grafo.ts";
-import { dirCarrera } from "./carrera.mjs";
+import { carreras } from "./carrera.mjs";
 
-const rutaCarrera = join(dirCarrera(), "carrera.json");
+const rutaCarrera = join(carreras()[0].dir, "carrera.json");
 const hayCarrera = existsSync(rutaCarrera);
 const real = hayCarrera ? JSON.parse(readFileSync(rutaCarrera, "utf8")) : null;
 

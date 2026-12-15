@@ -1,0 +1,6 @@
+{
+  "$comentario": "Las carreras que muestra el sitio, en este orden. Cada una vive en su propio repo de GitHub. Sumar una carrera es agregar una línea acá: repo es owner/nombre; dir, dónde está clonada (por defecto ../nombre, al lado de esta carpeta); rama, cuál usa Docker (por defecto main).",
+  "carreras": [
+    { "repo": "msenatori/gufa_ciberseguridad" }
+  ]
+}

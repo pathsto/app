@@ -128,14 +128,14 @@ test("límite de links por mail", { skip }, async () => {
 
 test("sin sesión no se ve ni se guarda progreso", { skip }, async () => {
   assert.equal((await pedir("/yo")).status, 401);
-  assert.equal((await pedir("/progreso?clase=intro-seguridad/01")).status, 401);
-  assert.equal((await pedir("/pasos", { body: { clase: "intro-seguridad/01", paso: "previa", version: "0.1.0" } })).status, 401);
+  assert.equal((await pedir("/progreso?carrera=ciberseguridad&clase=intro-seguridad/01")).status, 401);
+  assert.equal((await pedir("/pasos", { body: { carrera: "ciberseguridad", clase: "intro-seguridad/01", paso: "previa", version: "0.1.0" } })).status, 401);
   assert.equal((await pedir("/yo", { cookie: "inventada" })).status, 401);
 });
 
 test("CSRF: rechaza otro origen y cuerpos que no son JSON", { skip }, async () => {
   const cookie = await entrar("yo@ejemplo.com");
-  const r = await pedir("/pasos", { body: { clase: "intro-seguridad/01", paso: "previa", version: "0.1.0" }, cookie, origen: "https://malo.example" });
+  const r = await pedir("/pasos", { body: { carrera: "ciberseguridad", clase: "intro-seguridad/01", paso: "previa", version: "0.1.0" }, cookie, origen: "https://malo.example" });
   assert.equal(r.status, 403);
   const r2 = await app.request("/api/pasos", {
     method: "POST",
@@ -148,47 +148,83 @@ test("CSRF: rechaza otro origen y cuerpos que no son JSON", { skip }, async () =
 
 test("progreso: pasos, entregas y autoevaluaciones de una clase", { skip }, async () => {
   const cookie = await entrar("yo@ejemplo.com");
+  const carrera = "ciberseguridad";
   const clase = "intro-seguridad/01";
   const v = "0.1.0";
-  assert.equal((await pedir("/pasos", { body: { clase, paso: "previa", version: v }, cookie })).status, 200);
-  assert.equal((await pedir("/pasos", { body: { clase, paso: "previa", version: v }, cookie })).status, 200, "repetir no falla");
-  assert.equal((await pedir("/entregas", { body: { clase, paso: "previa", version: v, contenido: "primera" }, cookie })).status, 200);
-  assert.equal((await pedir("/entregas", { body: { clase, paso: "previa", version: v, contenido: "corregida" }, cookie })).status, 200);
+  assert.equal((await pedir("/pasos", { body: { carrera, clase, paso: "previa", version: v }, cookie })).status, 200);
+  assert.equal((await pedir("/pasos", { body: { carrera, clase, paso: "previa", version: v }, cookie })).status, 200, "repetir no falla");
+  assert.equal((await pedir("/entregas", { body: { carrera, clase, paso: "previa", version: v, contenido: "primera" }, cookie })).status, 200);
+  assert.equal((await pedir("/entregas", { body: { carrera, clase, paso: "previa", version: v, contenido: "corregida" }, cookie })).status, 200);
   assert.equal(
-    (await pedir("/autoevaluaciones", { body: { clase, pregunta: "cbu-factura", version: v, respuesta: "1", correcta: true }, cookie })).status,
+    (await pedir("/autoevaluaciones", { body: { carrera, clase, pregunta: "cbu-factura", version: v, respuesta: "1", correcta: true }, cookie })).status,
     200,
   );
   assert.equal(
-    (await pedir("/autoevaluaciones", { body: { clase, pregunta: "llave-maestra", version: v, respuesta: "texto", correcta: null }, cookie })).status,
+    (await pedir("/autoevaluaciones", { body: { carrera, clase, pregunta: "llave-maestra", version: v, respuesta: "texto", correcta: null }, cookie })).status,
     200,
   );
 
-  const p = await leer(pedir(`/progreso?clase=${clase}`, { cookie }));
+  const p = await leer(pedir(`/progreso?carrera=${carrera}&clase=${clase}`, { cookie }));
   assert.deepEqual(p.pasos.map((x: { paso: string }) => x.paso), ["previa"]);
   assert.equal(p.entregas.length, 1);
   assert.equal(p.entregas[0].contenido, "corregida", "devuelve la última versión");
   assert.equal(p.autoevaluaciones.length, 2);
 
   const resumen = await leer(pedir("/progreso", { cookie }));
-  assert.deepEqual(resumen.clases.map((x: { clase: string; pasos: number }) => [x.clase, x.pasos]), [[clase, 1]]);
+  assert.deepEqual(resumen.clases.map((x: { carrera: string; clase: string; pasos: number }) => [x.carrera, x.clase, x.pasos]), [[carrera, clase, 1]]);
 
   // Otro alumno no ve nada de esto.
   const otra = await entrar("otra@ejemplo.com");
-  const p2 = await leer(pedir(`/progreso?clase=${clase}`, { cookie: otra }));
+  const p2 = await leer(pedir(`/progreso?carrera=${carrera}&clase=${clase}`, { cookie: otra }));
   assert.equal(p2.pasos.length + p2.entregas.length + p2.autoevaluaciones.length, 0);
+});
+
+test("dos carreras con el mismo id de materia no mezclan el progreso", { skip }, async () => {
+  const cookie = await entrar("yo@ejemplo.com");
+  const clase = "programacion/01";
+  const v = "0.1.0";
+  for (const carrera of ["una", "otra"]) {
+    assert.equal((await pedir("/pasos", { body: { carrera, clase, paso: "previa", version: v }, cookie })).status, 200);
+    assert.equal((await pedir("/entregas", { body: { carrera, clase, paso: "previa", version: v, contenido: `entrega de ${carrera}` }, cookie })).status, 200);
+    assert.equal(
+      (await pedir("/autoevaluaciones", { body: { carrera, clase, pregunta: "p1", version: v, respuesta: carrera, correcta: carrera === "una" }, cookie })).status,
+      200,
+    );
+  }
+  await pedir("/pasos", { body: { carrera: "una", clase, paso: "lectura", version: v }, cookie });
+
+  const una = await leer(pedir(`/progreso?carrera=una&clase=${clase}`, { cookie }));
+  const otra = await leer(pedir(`/progreso?carrera=otra&clase=${clase}`, { cookie }));
+  assert.deepEqual(una.pasos.map((x: { paso: string }) => x.paso).sort(), ["lectura", "previa"]);
+  assert.deepEqual(otra.pasos.map((x: { paso: string }) => x.paso), ["previa"]);
+  assert.deepEqual([una.entregas[0].contenido, otra.entregas[0].contenido], ["entrega de una", "entrega de otra"]);
+  assert.deepEqual([una.autoevaluaciones[0].correcta, otra.autoevaluaciones[0].correcta], [true, false]);
+
+  const resumenUna = await leer(pedir("/progreso?carrera=una", { cookie }));
+  assert.deepEqual(resumenUna.clases.map((x: { carrera: string; clase: string; pasos: number }) => [x.carrera, x.clase, x.pasos]), [["una", clase, 2]]);
+  const todas = await leer(pedir("/progreso", { cookie }));
+  assert.ok(todas.clases.some((x: { carrera: string; clase: string }) => x.carrera === "otra" && x.clase === clase));
+
+  const ex = await leer(pedir("/exportar", { cookie }));
+  assert.deepEqual(new Set(ex.pasos.filter((p: { clase: string }) => p.clase === clase).map((p: { carrera: string }) => p.carrera)), new Set(["una", "otra"]));
+
+  assert.equal((await pedir(`/progreso?clase=${clase}`, { cookie })).status, 400, "el detalle de una clase pide la carrera");
+  assert.equal((await pedir(`/progreso?carrera=../x&clase=${clase}`, { cookie })).status, 400);
 });
 
 test("valida lo que recibe", { skip }, async () => {
   const cookie = await entrar("yo@ejemplo.com");
   const malos = [
-    { clase: "../etc", paso: "previa", version: "0.1.0" },
-    { clase: "intro-seguridad/01", paso: "Paso Raro!", version: "0.1.0" },
-    { clase: "intro-seguridad/01", paso: "previa", version: "uno" },
+    { carrera: "ciberseguridad", clase: "../etc", paso: "previa", version: "0.1.0" },
+    { carrera: "ciberseguridad", clase: "intro-seguridad/01", paso: "Paso Raro!", version: "0.1.0" },
+    { carrera: "ciberseguridad", clase: "intro-seguridad/01", paso: "previa", version: "uno" },
+    { clase: "intro-seguridad/01", paso: "previa", version: "0.1.0" },
+    { carrera: "Otra Carrera", clase: "intro-seguridad/01", paso: "previa", version: "0.1.0" },
   ];
   for (const b of malos) assert.equal((await pedir("/pasos", { body: b, cookie })).status, 400);
   const grande = "x".repeat(50_001);
   assert.equal(
-    (await pedir("/entregas", { body: { clase: "intro-seguridad/01", paso: "entrega", version: "0.1.0", contenido: grande }, cookie })).status,
+    (await pedir("/entregas", { body: { carrera: "ciberseguridad", clase: "intro-seguridad/01", paso: "entrega", version: "0.1.0", contenido: grande }, cookie })).status,
     413,
   );
   assert.equal((await pedir("/auth/link", { body: { email: "no-es-un-mail" } })).status, 400);
@@ -196,7 +232,7 @@ test("valida lo que recibe", { skip }, async () => {
 
 test("exportar y borrar la cuenta", { skip }, async () => {
   const cookie = await entrar("otra@ejemplo.com");
-  await pedir("/entregas", { body: { clase: "intro-seguridad/01", paso: "entrega", version: "0.1.0", contenido: "mi informe" }, cookie });
+  await pedir("/entregas", { body: { carrera: "ciberseguridad", clase: "intro-seguridad/01", paso: "entrega", version: "0.1.0", contenido: "mi informe" }, cookie });
   const ex = await pedir("/exportar", { cookie });
   assert.equal(ex.status, 200);
   assert.match(ex.headers.get("content-disposition") ?? "", /attachment/);

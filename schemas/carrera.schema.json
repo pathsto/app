@@ -21,6 +21,7 @@
           "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
           "numero": { "type": "integer" },
           "titulo": { "type": "string" },
+          "corto": { "type": "string", "maxLength": 24, "description": "Nombre corto para el mapa de la carrera" },
           "bloque": { "type": "string" },
           "paso": { "type": "integer", "minimum": 1 },
           "requiere": { "type": "array", "items": { "type": "string" } },

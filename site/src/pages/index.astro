@@ -1,63 +1,140 @@
 ---
-import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import Base from "../layouts/Base.astro";
 import { carreras, materias } from "../lib/contenido";
+import { raizDesde, enlace, PREVIEW } from "../lib/rutas";
 
+const raiz = raizDesde(Astro.url.pathname);
+const e = (r?: string) => enlace(raiz, r);
 const carrera = carreras()[0];
 const escritas = new Map(materias().map((m) => [m.id, m]));
 const pasos = [...new Set(carrera.materias.map((m) => m.paso))].sort((a, b) => a - b);
-const titulos = new Map(carrera.materias.map((m) => [m.id, m.titulo]));
+const sinFinal = carrera.materias.filter((m) => m.id !== "proyecto-final");
+const bloques = [...new Set(carrera.materias.map((m) => m.bloque ?? ""))];
+const primera = materias()[0];
+const primeraClase = primera?.clases.find((c) => c.carpeta);
+const linkPrimeraClase = primera && primeraClase ? e(`materias/${primera.id}/${String(primeraClase.numero).padStart(2, "0")}/`) : e();
+
+const secuencia = [
+  { t: "Pregunta previa", d: "Pensás antes de leer y lo escribís.", sinia: true },
+  { t: "Lectura", d: "Un texto corto y propio." },
+  { t: "Recursos", d: "Lo mejor de afuera, con el tramo exacto y para qué." },
+  { t: "Práctica", d: "Un ejercicio a mano." },
+  { t: "Error plantado", d: "Algo está mal a propósito: encontralo." },
+  { t: "Autoevaluación", d: "La respuesta aparece después de la tuya.", sinia: true },
+  { t: "Entrega", d: "Tu resultado y tu informe de verificación." },
+];
 ---
 
-<StarlightPage frontmatter={{ title: carrera.titulo, tableOfContents: false }}>
-  <p class="gufa-lead">{carrera.descripcion}</p>
+<Base titulo="GUFA" seccion="carrera" descripcion={carrera.descripcion}>
+  <section class="banda campo hero">
+    <div class="hero-texto">
+      <h1>{carrera.titulo}</h1>
+      <div>
+        <p class="bajada">
+          Una carrera abierta para defender, atacar con permiso e investigar sistemas donde ya trabajan agentes de IA, y para verificar lo que
+          hacen en vez de creerles.
+        </p>
+        <div class="acciones">
+          <a class="boton flecha" id="cta" href={linkPrimeraClase}>Empezar la clase 1 </a>
+          <a class="boton fantasma" href={e(`materias/${primera?.id}/`)}>Ver la primera materia</a>
+        </div>
+        <p class="estado" id="estado" hidden></p>
+      </div>
+    </div>
 
-  <div id="seguir" class="gufa-aviso" hidden></div>
+    <div class="cifras">
+      <div><b>{sinFinal.length}</b><span>materias y un proyecto final</span></div>
+      <div><b>{pasos.length}</b><span>pasos, sin cuatrimestres</span></div>
+      <div><b>~3 años</b><span>desde cero a 15 h por semana (estimación)</span></div>
+      <div><b>0</b><span>pesos: abierta y gratis</span></div>
+    </div>
 
-  <h2>Plan de estudios</h2>
-  <p>
-    {carrera.materias.filter((m) => m.id !== "proyecto-final").length} materias y un proyecto final, en {pasos.length} pasos. Un paso es el orden sugerido, no un período: pasás a la siguiente
-    materia cuando aprobás la anterior. Por ahora está escrita la primera.
-  </p>
+    <div class="mapa-marco" role="region" aria-label="Mapa de la carrera" tabindex="0">
+      <div class="mapa" id="mapa">
+        <svg class="aristas" id="aristas" aria-hidden="true"></svg>
+        {
+          pasos.map((p) => (
+            <div class="columna">
+              <h3>Paso {p}</h3>
+              {carrera.materias
+                .filter((m) => m.paso === p)
+                .map((m) => {
+                  const disponible = escritas.has(m.id);
+                  const clase = `nodo${disponible ? " disponible" : ""}${m.id === "proyecto-final" ? " final" : ""}`;
+                  const sub = disponible ? "Empezá acá" : m.junto_con ? "va en par" : "";
+                  return disponible ? (
+                    <a class={clase} href={e(`materias/${m.id}/`)} data-id={m.id} data-req={m.requiere.join(" ")} title={m.titulo}>
+                      {m.corto ?? m.titulo}
+                      {sub && <small>{sub}</small>}
+                    </a>
+                  ) : (
+                    <span class={clase} tabindex="0" data-id={m.id} data-req={m.id === "proyecto-final" ? "" : m.requiere.join(" ")} title={m.titulo}>
+                      {m.corto ?? m.titulo}
+                      {sub && <small>{sub}</small>}
+                    </span>
+                  );
+                })}
+            </div>
+          ))
+        }
+      </div>
+      <p class="mapa-nota">Cada línea es una correlativa. Pasá el mouse o el foco por una materia para ver qué necesita.</p>
+    </div>
+  </section>
 
-  {
-    pasos.map((p) => (
-      <section class="gufa-paso-plan">
-        <h3>Paso {p}</h3>
-        <ul>
-          {carrera.materias
-            .filter((m) => m.paso === p)
-            .map((m) => (
-              <li class={escritas.has(m.id) ? "disponible" : "planificada"}>
-                {escritas.has(m.id) ? <a href={`/materias/${m.id}/`}>{m.titulo}</a> : <span>{m.titulo}</span>}
-                {m.junto_con && <span class="gufa-nota"> · junto con {titulos.get(m.junto_con)}</span>}
-                {m.requiere.length > 0 && m.id !== "proyecto-final" && (
-                  <span class="gufa-nota"> · necesita {m.requiere.map((r) => titulos.get(r)).join(", ")}</span>
-                )}
-                {m.id === "proyecto-final" && <span class="gufa-nota"> · necesita todas las anteriores</span>}
-                {!escritas.has(m.id) && <span class="gufa-etiqueta">planificada</span>}
-              </li>
-            ))}
-        </ul>
-      </section>
-    ))
-  }
-</StarlightPage>
+  <section class="banda">
+    <div>
+      <h2>Cómo se estudia una clase</h2>
+      <p class="nota" style="max-width:60ch">
+        Siete pasos, siempre en el mismo orden. Cada uno se abre cuando terminás el anterior: no para trabarte, sino para que pienses antes de ver
+        la respuesta.
+      </p>
+      <ol class="secuencia">
+        {
+          secuencia.map((s) => (
+            <li class={s.sinia ? "sinia" : ""}>
+              <b>{s.t}</b>
+              <span>{s.d}</span>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="leyenda"><i></i> sin IA: lo que importa es lo que pensás vos.</p>
+    </div>
+  </section>
+
+  <section class="banda suave">
+    <div>
+      <h2>El plan completo</h2>
+      <div class="bloques">
+        {
+          bloques.map((b) => (
+            <div class="bloque">
+              <h3>{b}</h3>
+              <ul>
+                {carrera.materias
+                  .filter((m) => (m.bloque ?? "") === b)
+                  .map((m) => (
+                    <li class={escritas.has(m.id) ? "disponible" : ""}>
+                      <span class="n">{m.numero ?? ""}</span>
+                      <span class="t">{escritas.has(m.id) ? <a href={e(`materias/${m.id}/`)}>{m.titulo}</a> : m.titulo}</span>
+                      <span class="p">paso {m.paso}</span>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+</Base>
 
 <script>
-  import { api, yo } from "../lib/api";
-  const caja = document.getElementById("seguir")!;
-  const alumno = await yo();
-  if (!alumno) {
-    caja.innerHTML = `<a href="/entrar/">Entrá con tu mail</a> para guardar tu progreso. Podés leer igual sin entrar.`;
-  } else {
-    const { clases } = await api<{ clases: { clase: string; pasos: number; ultimo: string }[] }>("/progreso");
-    if (clases.length === 0) {
-      caja.innerHTML = `Hola. Empezá por la <a href="/materias/intro-seguridad/01/">clase 1 de Introducción a la seguridad</a>.`;
-    } else {
-      const ultima = [...clases].sort((a, b) => b.ultimo.localeCompare(a.ultimo))[0];
-      const [materia, num] = ultima.clase.split("/");
-      caja.innerHTML = `Seguí donde quedaste: <a href="/materias/${materia}/${num}/">${ultima.clase}</a> (${ultima.pasos} pasos completos).`;
-    }
-  }
-  caja.hidden = false;
+  import { estadoPortada } from "../lib/portada";
+  estadoPortada();
+</script>
+<script>
+  import { dibujarMapa } from "../lib/mapa";
+  dibujarMapa(document.getElementById("mapa")!, document.getElementById("aristas") as unknown as SVGSVGElement);
 </script>

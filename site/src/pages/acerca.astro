@@ -1,0 +1,49 @@
+---
+import Base from "../layouts/Base.astro";
+import { raizDesde, enlace, PREVIEW } from "../lib/rutas";
+const raiz = raizDesde(Astro.url.pathname);
+---
+
+<Base titulo="Cómo funciona" seccion="acerca">
+  <section class="banda campo">
+    <div>
+      <h1 style="max-width:14ch">Una universidad que se arma de a una carrera</h1>
+      <p style="font-size:clamp(17px,1.6vw,20px);opacity:.92;max-width:56ch;margin:0">
+        GUFA (Global University For All) es abierta y gratis. La primera carrera es Ciberseguridad para un mundo de agentes.
+      </p>
+    </div>
+  </section>
+  <section class="banda">
+    <div class="dos">
+      <div class="tarjeta">
+        <h3>Pensar, no delegar</h3>
+        <p>
+          Primero a mano. La IA da pistas, no respuestas. Todo resultado hecho con un agente trae su evidencia. Los ejercicios esconden errores
+          plantados, y cada materia cierra con una evaluación sin IA. Quien no sabe hacer el trabajo a mano no puede detectar cuándo el agente se
+          equivoca.
+        </p>
+      </div>
+      <div class="tarjeta">
+        <h3>Tus datos</h3>
+        <p>
+          Entrás con tu mail y un link que sirve una sola vez. Se guarda solo tu mail, qué pasos completaste y lo que escribiste.
+          {!PREVIEW && <>Desde <a href={enlace(raiz, "cuenta/")}>Mi cuenta</a> podés exportar todo o borrar la cuenta.</>}
+        </p>
+      </div>
+      <div class="tarjeta">
+        <h3>Contenido abierto</h3>
+        <p>
+          Las clases son archivos JSON y Markdown versionados en GitHub, con licencia CC BY-SA 4.0 para los textos y MIT para el código.
+          Cualquiera puede leerlas, copiarlas y proponer cambios.
+        </p>
+      </div>
+      <div class="tarjeta">
+        <h3>Sin cuatrimestres</h3>
+        <p>
+          Se avanza cuando se demuestra lo que se sabe, y lo que ya dominás se rinde por suficiencia con el mismo proyecto y el mismo oral. Ninguna
+          materia se termina en menos de 4 semanas, para repasar antes del examen.
+        </p>
+      </div>
+    </div>
+  </section>
+</Base>

@@ -11,7 +11,7 @@ Este repo es la app: el sitio, la API, los esquemas JSON y el validador. Es una 
 | Esquemas de clase, materia, carrera, recursos y autoevaluación | `schemas/` | JSON Schema 2020-12 |
 | Validador (el build del sitio falla si el contenido no cumple) | `tools/validar.mjs` | Node + Ajv |
 | Contenido semilla: el plan de la carrera y la clase 1 | `contenido/` | JSON + Markdown |
-| Sitio estático que muestra la clase paso a paso | `site/` | Astro Starlight |
+| Sitio estático: portada con el mapa de la carrera y la clase paso a paso | `site/` | Astro, diseño propio |
 | API: login por link al mail, progreso, entregas, exportar y borrar cuenta | `api/` | Hono en TypeScript, Postgres |
 | Despliegue en momo | `docker-compose.yml`, `Dockerfile`, `deploy/Caddyfile` | Postgres 16, Caddy, Mailpit |
 
@@ -37,6 +37,10 @@ Para actualizar después de un `git pull` (o de cambiar una clase): `docker comp
 Para ver qué pasa: `docker compose logs -f api`.
 
 > No lo expongas a internet. Por defecto todo escucha en `127.0.0.1`; si ponés la IP de la LAN en `BIND`, cualquiera en tu red que abra Mailpit puede ver los links de entrada. Para la PoC alcanza con `ALLOWED_EMAILS` y tu red de casa.
+
+## Vista previa sin servidor
+
+`node tools/vista-previa.mjs [carpeta]` arma el sitio sin API ni cuentas (el progreso queda en el navegador) y con rutas relativas, para abrirlo como archivos sueltos o alojarlo en cualquier lado. Sale en `site/dist-preview` si no se le pasa carpeta.
 
 ## Desarrollo
 

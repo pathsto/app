@@ -9,6 +9,7 @@
       "id": "pensamiento-critico",
       "numero": 1,
       "titulo": "Pensamiento crítico y argumentación",
+      "corto": "Pensamiento crítico",
       "bloque": "Base común",
       "paso": 1,
       "requiere": [],
@@ -18,6 +19,7 @@
       "id": "programacion",
       "numero": 2,
       "titulo": "Programación y computación",
+      "corto": "Programación",
       "bloque": "Base común",
       "paso": 1,
       "requiere": []
@@ -26,6 +28,7 @@
       "id": "logica",
       "numero": 3,
       "titulo": "Lógica y matemática discreta",
+      "corto": "Lógica",
       "bloque": "Base común",
       "paso": 2,
       "requiere": []
@@ -34,6 +37,7 @@
       "id": "escritura",
       "numero": 4,
       "titulo": "Escritura y comunicación técnica",
+      "corto": "Escritura técnica",
       "bloque": "Base común",
       "paso": 2,
       "requiere": [
@@ -45,6 +49,7 @@
       "id": "probabilidad",
       "numero": 5,
       "titulo": "Probabilidad y estadística",
+      "corto": "Probabilidad",
       "bloque": "Base común",
       "paso": 3,
       "requiere": [
@@ -55,6 +60,7 @@
       "id": "modelos-ia",
       "numero": 6,
       "titulo": "Cómo funcionan los modelos de IA",
+      "corto": "Modelos de IA",
       "bloque": "Base común",
       "paso": 3,
       "requiere": [
@@ -66,6 +72,7 @@
       "id": "etica",
       "numero": 7,
       "titulo": "Ética, sociedad y trabajo",
+      "corto": "Ética",
       "bloque": "Base común",
       "paso": 5,
       "requiere": [
@@ -76,6 +83,7 @@
       "id": "economia",
       "numero": 8,
       "titulo": "Economía y organizaciones",
+      "corto": "Economía",
       "bloque": "Base común",
       "paso": 9,
       "requiere": [
@@ -87,6 +95,7 @@
       "id": "arquitectura-so",
       "numero": 9,
       "titulo": "Arquitectura de computadoras y sistemas operativos",
+      "corto": "Arquitectura y SO",
       "bloque": "Fundamentos de sistemas",
       "paso": 2,
       "requiere": [
@@ -97,6 +106,7 @@
       "id": "redes",
       "numero": 10,
       "titulo": "Redes de datos",
+      "corto": "Redes",
       "bloque": "Fundamentos de sistemas",
       "paso": 3,
       "requiere": [
@@ -107,6 +117,7 @@
       "id": "datos",
       "numero": 11,
       "titulo": "Datos y bases de datos",
+      "corto": "Datos",
       "bloque": "Fundamentos de sistemas",
       "paso": 4,
       "requiere": [
@@ -118,6 +129,7 @@
       "id": "desarrollo-web",
       "numero": 12,
       "titulo": "Desarrollo de software y web",
+      "corto": "Desarrollo web",
       "bloque": "Fundamentos de sistemas",
       "paso": 5,
       "requiere": [
@@ -130,6 +142,7 @@
       "id": "agentes",
       "numero": 13,
       "titulo": "Diseño y verificación de agentes",
+      "corto": "Diseño de agentes",
       "bloque": "Fundamentos de sistemas",
       "paso": 6,
       "requiere": [
@@ -141,6 +154,7 @@
       "id": "intro-seguridad",
       "numero": 14,
       "titulo": "Introducción a la seguridad y modelado de amenazas",
+      "corto": "Intro a la seguridad",
       "bloque": "Núcleo de seguridad",
       "paso": 1,
       "requiere": [],
@@ -150,6 +164,7 @@
       "id": "criptografia",
       "numero": 15,
       "titulo": "Criptografía aplicada",
+      "corto": "Criptografía",
       "bloque": "Núcleo de seguridad",
       "paso": 4,
       "requiere": [
@@ -161,6 +176,7 @@
       "id": "seguridad-redes",
       "numero": 16,
       "titulo": "Seguridad de redes y monitoreo",
+      "corto": "Seguridad de redes",
       "bloque": "Núcleo de seguridad",
       "paso": 4,
       "requiere": [
@@ -172,6 +188,7 @@
       "id": "seguridad-sistemas",
       "numero": 17,
       "titulo": "Seguridad de sistemas e identidad",
+      "corto": "Seguridad de sistemas",
       "bloque": "Núcleo de seguridad",
       "paso": 5,
       "requiere": [
@@ -183,6 +200,7 @@
       "id": "seguridad-web",
       "numero": 18,
       "titulo": "Seguridad web y de aplicaciones",
+      "corto": "Seguridad web",
       "bloque": "Núcleo de seguridad",
       "paso": 6,
       "requiere": [
@@ -195,6 +213,7 @@
       "id": "deteccion",
       "numero": 19,
       "titulo": "Detección y operaciones de seguridad",
+      "corto": "Detección",
       "bloque": "Núcleo de seguridad",
       "paso": 6,
       "requiere": [
@@ -207,6 +226,7 @@
       "id": "pentest",
       "numero": 20,
       "titulo": "Pruebas de penetración (hacking ético)",
+      "corto": "Pentesting",
       "bloque": "Núcleo de seguridad",
       "paso": 7,
       "requiere": [
@@ -219,6 +239,7 @@
       "id": "respuesta-incidentes",
       "numero": 21,
       "titulo": "Respuesta a incidentes y forense digital",
+      "corto": "Respuesta a incidentes",
       "bloque": "Núcleo de seguridad",
       "paso": 7,
       "requiere": [
@@ -229,6 +250,7 @@
       "id": "nube",
       "numero": 22,
       "titulo": "Seguridad en la nube y contenedores",
+      "corto": "Nube",
       "bloque": "Núcleo de seguridad",
       "paso": 8,
       "requiere": [
@@ -240,6 +262,7 @@
       "id": "malware",
       "numero": 23,
       "titulo": "Análisis de malware e ingeniería inversa",
+      "corto": "Malware",
       "bloque": "Núcleo de seguridad",
       "paso": 8,
       "requiere": [
@@ -251,6 +274,7 @@
       "id": "riesgo-derecho",
       "numero": 24,
       "titulo": "Riesgo, derecho y factor humano",
+      "corto": "Riesgo y derecho",
       "bloque": "Núcleo de seguridad",
       "paso": 9,
       "requiere": [
@@ -263,6 +287,7 @@
       "id": "seguridad-modelos",
       "numero": 25,
       "titulo": "Seguridad de modelos de IA",
+      "corto": "Seguridad de modelos",
       "bloque": "Seguridad de IA y agentes",
       "paso": 7,
       "requiere": [
@@ -274,6 +299,7 @@
       "id": "seguridad-agentes",
       "numero": 26,
       "titulo": "Seguridad de agentes",
+      "corto": "Seguridad de agentes",
       "bloque": "Seguridad de IA y agentes",
       "paso": 8,
       "requiere": [
@@ -285,6 +311,7 @@
       "id": "agentes-en-operaciones",
       "numero": 27,
       "titulo": "Agentes en operaciones de seguridad",
+      "corto": "Agentes en operaciones",
       "bloque": "Seguridad de IA y agentes",
       "paso": 9,
       "requiere": [
@@ -297,6 +324,7 @@
       "id": "proyecto-final",
       "numero": 28,
       "titulo": "Proyecto final integrador",
+      "corto": "Proyecto final",
       "bloque": "Proyecto final",
       "paso": 10,
       "requiere": [

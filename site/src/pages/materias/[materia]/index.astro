@@ -1,46 +1,83 @@
 ---
-import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { materias, numero, type Materia } from "../../../lib/contenido";
+import Base from "../../../layouts/Base.astro";
+import { carreras, materias, numero, type Materia } from "../../../lib/contenido";
+import { raizDesde, enlace } from "../../../lib/rutas";
 
 export function getStaticPaths() {
   return materias().map((m) => ({ params: { materia: m.id }, props: { materia: m } }));
 }
 const { materia } = Astro.props as { materia: Materia };
+const raiz = raizDesde(Astro.url.pathname);
+const e = (r?: string) => enlace(raiz, r);
+const carrera = carreras()[0];
+const enCarrera = carrera.materias.find((m) => m.id === materia.id);
+const escritas = materia.clases.filter((c) => c.carpeta).length;
+const primera = materia.clases.find((c) => c.carpeta);
 ---
 
-<StarlightPage frontmatter={{ title: materia.titulo, tableOfContents: false }}>
-  <p class="gufa-lead">{materia.objetivo}</p>
-  {materia.horas && <p>Unas {materia.horas} horas de trabajo en total. Versión {materia.version}.</p>}
+<Base titulo={materia.titulo} seccion="materia" descripcion={materia.objetivo}>
+  <section class="banda campo">
+    <div class="cabeza-materia">
+      <div>
+        <p class="miga"><a href={e()}>{carrera.titulo}</a> · paso {enCarrera?.paso} · materia {enCarrera?.numero}</p>
+        <h1>{materia.titulo}</h1>
+        <p class="bajada" style="font-size:clamp(17px,1.6vw,20px);opacity:.92;margin:0">{materia.objetivo}</p>
+      </div>
+      <div>
+        <div class="cifras" style="margin-top:0">
+          <div><b>{materia.horas ?? "—"} h</b><span>de trabajo en total</span></div>
+          <div><b>{materia.clases.length}</b><span>clases semanales</span></div>
+          <div><b>{escritas}</b><span>{escritas === 1 ? "escrita" : "escritas"} por ahora</span></div>
+        </div>
+        {primera && (
+          <div class="acciones" style="margin-top:24px">
+            <a class="boton flecha" href={e(`materias/${materia.id}/${numero(primera)}/`)}>Empezar la clase {primera.numero} </a>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
 
-  <h2>Clases</h2>
-  <ol class="gufa-clases">
-    {
-      materia.clases.map((c) => (
-        <li class={c.carpeta ? "disponible" : "planificada"}>
-          {c.carpeta ? <a href={`/materias/${materia.id}/${numero(c)}/`}>{c.titulo}</a> : <span>{c.titulo}</span>}
-          {c.practica && <div class="gufa-nota">Práctica: {c.practica}</div>}
-          {!c.carpeta && <span class="gufa-etiqueta">por escribir</span>}
-        </li>
-      ))
-    }
-  </ol>
+  <section class="banda">
+    <div>
+      <h2>Las {materia.clases.length} clases</h2>
+      <ol class="lista-clases">
+        {
+          materia.clases.map((c) => (
+            <li class={c.carpeta ? "disponible" : ""}>
+              <span class="num">{numero(c)}</span>
+              <div>
+                <div class="tit">{c.carpeta ? <a href={e(`materias/${materia.id}/${numero(c)}/`)}>{c.titulo}</a> : c.titulo}</div>
+                {c.practica && <div class="pra">Práctica: {c.practica}</div>}
+              </div>
+              <span class="tag">{c.carpeta ? "Disponible" : "Por escribir"}</span>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
 
-  {materia.contenidos && (
-    <>
-      <h2>Contenidos</h2>
-      <ul>{materia.contenidos.map((x) => <li>{x}</li>)}</ul>
-    </>
-  )}
-  {materia.proyecto && (
-    <>
-      <h2>Proyecto</h2>
-      <p>{materia.proyecto}</p>
-    </>
-  )}
-  {materia.evaluacion_sin_ia && (
-    <>
-      <h2>Evaluación sin IA</h2>
-      <p>{materia.evaluacion_sin_ia}</p>
-    </>
-  )}
-</StarlightPage>
+  <section class="banda suave">
+    <div class="dos">
+      {materia.proyecto && (
+        <div class="tarjeta">
+          <h3>Proyecto</h3>
+          <p>{materia.proyecto}</p>
+        </div>
+      )}
+      {materia.evaluacion_sin_ia && (
+        <div class="tarjeta">
+          <h3>Evaluación sin IA</h3>
+          <p>{materia.evaluacion_sin_ia}</p>
+        </div>
+      )}
+      {materia.contenidos && (
+        <div class="tarjeta" style="grid-column:1/-1">
+          <h3>Contenidos</h3>
+          <ul class="chips">{materia.contenidos.map((x) => <li>{x}</li>)}</ul>
+        </div>
+      )}
+    </div>
+  </section>
+</Base>

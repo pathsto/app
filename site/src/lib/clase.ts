@@ -1,6 +1,7 @@
 // Recorrido de una clase en el navegador. Un paso se abre cuando se completa el anterior.
 // Con sesión, el progreso se guarda en la API; sin sesión, solo en este navegador.
 import { api, ErrorApi, yo } from "./api";
+import { borrarLocal, escribirLocal, leerLocal } from "./local";
 
 interface Estado {
   completos: string[];
@@ -18,19 +19,21 @@ export async function iniciarClase(raiz: HTMLElement) {
 
   const local = (): Estado => {
     try {
-      return { ...vacio(), ...JSON.parse(localStorage.getItem(claveLocal) ?? "{}") };
+      return { ...vacio(), ...JSON.parse(leerLocal(claveLocal) ?? "{}") };
     } catch {
       return vacio();
     }
   };
-  const guardarLocal = () => localStorage.setItem(claveLocal, JSON.stringify(estado));
+  const guardarLocal = () => escribirLocal(claveLocal, JSON.stringify(estado));
+  const preview = document.documentElement.dataset.preview === "1";
 
-  const alumno = await yo();
+  const alumno = preview ? null : await yo();
   let estado: Estado = local();
 
   if (!alumno) {
     raiz.querySelector<HTMLElement>("#aviso-sesion")!.hidden = false;
-    raiz.querySelector<HTMLAnchorElement>("#link-entrar")!.href = `/entrar/?volver=${encodeURIComponent(location.pathname)}`;
+    const link = raiz.querySelector<HTMLAnchorElement>("#link-entrar");
+    if (link) link.href = `/entrar/?volver=${encodeURIComponent(location.pathname)}`;
   } else {
     const p = await api<{
       pasos: { paso: string }[];
@@ -101,6 +104,16 @@ export async function iniciarClase(raiz: HTMLElement) {
       else if (i === actual) abrir(li, true);
     });
     raiz.querySelector<HTMLElement>("#fin")!.hidden = actual !== -1;
+    // Riel y barra de avance
+    const hechos = pasos.filter((li) => estado.completos.includes(li.dataset.paso!)).length;
+    raiz.querySelector<HTMLElement>("#relleno")!.style.width = `${(hechos / pasos.length) * 100}%`;
+    raiz.querySelector<HTMLElement>("#avance-texto")!.textContent = `${hechos} de ${pasos.length}`;
+    pasos.forEach((li, i) => {
+      const r = raiz.querySelector<HTMLElement>(`[data-riel="${li.dataset.paso}"]`);
+      if (!r) return;
+      r.className = estado.completos.includes(li.dataset.paso!) ? "completo" : i === actual ? "actual" : actual !== -1 && i > actual ? "bloqueado" : "";
+      r.querySelector(".dot")!.textContent = estado.completos.includes(li.dataset.paso!) ? "✓" : String(i + 1);
+    });
     if (enfocar && actual !== -1) pasos[actual].scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -128,8 +141,8 @@ export async function iniciarClase(raiz: HTMLElement) {
     const area = li.querySelector<HTMLTextAreaElement>(".gufa-texto");
     if (area) {
       const claveBorrador = `gufa:borrador:${clase}:${paso}`;
-      area.value = estado.entregas[paso] ?? localStorage.getItem(claveBorrador) ?? area.value;
-      area.addEventListener("input", () => localStorage.setItem(claveBorrador, area.value));
+      area.value = estado.entregas[paso] ?? leerLocal(claveBorrador) ?? area.value;
+      area.addEventListener("input", () => escribirLocal(claveBorrador, area.value));
     }
 
     const solucion = li.querySelector<HTMLElement>(".gufa-solucion");
@@ -164,7 +177,7 @@ export async function iniciarClase(raiz: HTMLElement) {
       try {
         await guardarEntrega(paso, valor);
         await completar(paso);
-        localStorage.removeItem(`gufa:borrador:${clase}:${paso}`);
+        borrarLocal(`gufa:borrador:${clase}:${paso}`);
         if (solucion) {
           solucion.hidden = false; // el error plantado muestra la solución y queda abierto para leerla
           dibujar(false);
@@ -253,6 +266,16 @@ export async function iniciarClase(raiz: HTMLElement) {
       );
     }
   }
+
+  // El riel lleva a cada paso abierto.
+  raiz.querySelectorAll<HTMLButtonElement>("[data-ir]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const li = pasos.find((x) => x.dataset.paso === b.dataset.ir)!;
+      if (li.classList.contains("bloqueado")) return;
+      abrir(li, true);
+      li.scrollIntoView({ behavior: "smooth", block: "start" });
+    }),
+  );
 
   dibujar(false);
 }

@@ -1,68 +1,93 @@
 ---
-import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import Base from "../layouts/Base.astro";
+import { PREVIEW, raizDesde, enlace } from "../lib/rutas";
+const raiz = raizDesde(Astro.url.pathname);
 ---
 
-<StarlightPage frontmatter={{ title: "Entrar", tableOfContents: false }}>
-  <section id="pedir">
-    <p>Escribí tu mail y te mandamos un link para entrar. Sin contraseñas.</p>
-    <form id="form-link" class="gufa-form">
-      <label for="email">Mail</label>
-      <input id="email" name="email" type="email" autocomplete="email" required />
-      <button type="submit">Mandame el link</button>
-    </form>
-  </section>
-
-  <section id="canjear" hidden>
-    <p>Abriste el link de entrada. Tocá el botón para entrar en este navegador.</p>
-    <button id="boton-entrar" type="button">Entrar</button>
-  </section>
-
-  <p id="mensaje" class="gufa-aviso" role="status" hidden></p>
-</StarlightPage>
-
-<script>
-  import { api, ErrorApi } from "../lib/api";
-  const mensaje = document.getElementById("mensaje")!;
-  const mostrar = (t: string) => {
-    mensaje.textContent = t;
-    mensaje.hidden = false;
-  };
-  const params = new URLSearchParams(location.search);
-  const token = params.get("token");
-
-  if (token) {
-    // El link del mail trae el token. Lo sacamos de la barra de direcciones y lo canjeamos
-    // recién cuando la persona toca el botón: así un antivirus que abre el link no lo gasta.
-    history.replaceState(null, "", "/entrar/");
-    document.getElementById("pedir")!.hidden = true;
-    document.getElementById("canjear")!.hidden = false;
-    document.getElementById("boton-entrar")!.addEventListener("click", async (e) => {
-      (e.target as HTMLButtonElement).disabled = true;
-      try {
-        await api("/auth/verificar", { body: { token } });
-        const volver = sessionStorage.getItem("gufa-volver") ?? "/";
-        sessionStorage.removeItem("gufa-volver");
-        location.href = volver.startsWith("/") && !volver.startsWith("//") ? volver : "/";
-      } catch (err) {
-        mostrar(err instanceof ErrorApi ? err.message : "No se pudo entrar. Probá de nuevo.");
+<Base titulo="Entrar" seccion="cuenta">
+  <div class="partido">
+    <section class="campo">
+      <h1>Entrá con tu mail</h1>
+      <p style="font-size:18px;opacity:.9;max-width:34ch;margin:0">Sin contraseñas: te mandamos un link que sirve una sola vez.</p>
+    </section>
+    <section class="lado">
+      {
+        PREVIEW ? (
+          <p class="aviso">
+            En la vista previa no hay cuentas: tu progreso queda en este navegador. <a href={enlace(raiz)}>Volver al inicio</a>.
+          </p>
+        ) : (
+          <>
+            <div id="pedir">
+              <form id="form-link" class="form">
+                <label class="etq" for="email" style="margin:0">Tu mail</label>
+                <input id="email" name="email" type="email" autocomplete="email" required placeholder="nombre@ejemplo.com" />
+                <button type="submit" class="boton flecha">Mandame el link </button>
+              </form>
+              <p class="nota" style="margin-top:16px">El link vence en 15 minutos. Tu sesión dura 30 días en este navegador.</p>
+            </div>
+            <div id="canjear" hidden>
+              <h2>Ya casi</h2>
+              <p>Abriste el link de entrada. Tocá el botón para entrar en este navegador.</p>
+              <button id="boton-entrar" type="button" class="boton acento flecha">Entrar </button>
+            </div>
+            <p id="mensaje" class="aviso" role="status" style="margin-top:20px" hidden />
+          </>
+        )
       }
-    });
-  }
+    </section>
+  </div>
+</Base>
 
-  const volver = params.get("volver");
-  if (volver) sessionStorage.setItem("gufa-volver", volver);
+{
+  !PREVIEW && (
+    <script>
+      import {api, ErrorApi} from "../lib/api";
+      const mensaje = document.getElementById("mensaje")!;
+      const mostrar = (t: string) => {
+        mensaje.textContent = t;
+        mensaje.hidden = false;
+      };
+      const params = new URLSearchParams(location.search);
+      const token = params.get("token");
 
-  document.getElementById("form-link")!.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const boton = (e.target as HTMLFormElement).querySelector("button")!;
-    boton.disabled = true;
-    try {
-      const r = await api<{ mensaje: string }>("/auth/link", { body: { email: (document.getElementById("email") as HTMLInputElement).value } });
-      mostrar(`${r.mensaje} Revisá tu correo (y la carpeta de spam). El link vence en unos minutos.`);
-    } catch (err) {
-      mostrar(err instanceof ErrorApi ? err.message : "No se pudo pedir el link. ¿Está andando la API?");
-    } finally {
-      boton.disabled = false;
-    }
-  });
-</script>
+      if (token) {
+        // El token se canjea recién cuando la persona toca el botón: así un antivirus que abre el link no lo gasta.
+        history.replaceState(null, "", "/entrar/");
+        document.getElementById("pedir")!.hidden = true;
+        document.getElementById("canjear")!.hidden = false;
+        document.getElementById("boton-entrar")!.addEventListener("click", async (e) => {
+          (e.currentTarget as HTMLButtonElement).disabled = true;
+          try {
+            await api("/auth/verificar", { body: { token } });
+            let volver = "/";
+            try {
+              volver = sessionStorage.getItem("gufa-volver") ?? "/";
+              sessionStorage.removeItem("gufa-volver");
+            } catch {}
+            location.href = volver.startsWith("/") && !volver.startsWith("//") ? volver : "/";
+          } catch (err) {
+            mostrar(err instanceof ErrorApi ? err.message : "No se pudo entrar. Probá de nuevo.");
+          }
+        });
+      }
+
+      const volver = params.get("volver");
+      if (volver) try { sessionStorage.setItem("gufa-volver", volver); } catch {}
+
+      document.getElementById("form-link")!.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const boton = (e.target as HTMLFormElement).querySelector("button")!;
+        boton.disabled = true;
+        try {
+          const r = await api<{ mensaje: string }>("/auth/link", { body: { email: (document.getElementById("email") as HTMLInputElement).value } });
+          mostrar(`${r.mensaje} Revisá tu correo (y la carpeta de spam).`);
+        } catch (err) {
+          mostrar(err instanceof ErrorApi ? err.message : "No se pudo pedir el link. ¿Está andando la API?");
+        } finally {
+          boton.disabled = false;
+        }
+      });
+    </script>
+  )
+}

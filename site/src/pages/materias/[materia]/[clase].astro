@@ -1,5 +1,5 @@
 ---
-import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import Base from "../../../layouts/Base.astro";
 import {
   materias,
   clase as leerClase,
@@ -15,6 +15,7 @@ import {
   type Paso,
   type Recurso,
 } from "../../../lib/contenido";
+import { raizDesde, enlace, PREVIEW } from "../../../lib/rutas";
 
 export function getStaticPaths() {
   return materias().flatMap((m) =>
@@ -23,6 +24,8 @@ export function getStaticPaths() {
 }
 
 const { materia, clase } = Astro.props as { materia: Materia; clase: Clase };
+const raiz = raizDesde(Astro.url.pathname);
+const e = (r?: string) => enlace(raiz, r);
 const fichas = leerRecursos(materia);
 const nombres: Record<string, string> = {
   pregunta_previa: "Pregunta previa",
@@ -36,179 +39,240 @@ const nombres: Record<string, string> = {
 const horas = clase.minutos >= 60 ? `unas ${Math.round(clase.minutos / 60)} horas` : `${clase.minutos} minutos`;
 const s = (p: Paso, k: string) => p[k] as string;
 const ficha = (p: Paso) => fichas.get(s(p, "ref")) as Recurso;
+const num = clase.id.split("/")[1];
 ---
 
-<StarlightPage frontmatter={{ title: clase.titulo, tableOfContents: false }}>
-  <div class="gufa-clase" id="clase" data-clase={clase.id} data-version={clase.version}>
-    <p class="gufa-meta">
-      {materia.titulo} · clase {clase.id.split("/")[1]} · {horas} · versión {clase.version}
-      {clase.estado !== "publicada" && <span class="gufa-etiqueta">{clase.estado ?? "borrador"}</span>}
-    </p>
+<Base titulo={clase.titulo} seccion="materia" descripcion={clase.objetivos.join(". ")}>
+  <div id="clase" data-clase={clase.id} data-version={clase.version}>
+    <header class="banda cabeza-clase">
+      <div>
+        <p class="miga"><a href={e(`materias/${materia.id}/`)}>{materia.titulo}</a> · clase {num}</p>
+        <h1>{clase.titulo}</h1>
+        <div class="meta">
+          <span>{horas}</span>
+          <span>{clase.pasos.length} pasos</span>
+          <span>versión {clase.version}</span>
+          {clase.estado !== "publicada" && <span class="etiqueta">{clase.estado ?? "borrador"}</span>}
+        </div>
+        <div class="avance" aria-live="polite">
+          <div class="pista"><div class="relleno" id="relleno"></div></div>
+          <b id="avance-texto">0 de {clase.pasos.length}</b>
+        </div>
+      </div>
+    </header>
 
-    <details class="gufa-objetivos">
-      <summary>Qué vas a poder hacer al terminar</summary>
-      <ul>{clase.objetivos.map((o) => <li>{o}</li>)}</ul>
-    </details>
+    <div class="banda" style="padding-top:clamp(24px,3vw,40px)">
+      <div class="clase-cuerpo">
+        <aside class="riel" aria-label="Pasos de la clase">
+          <ol>
+            {
+              clase.pasos.map((p, i) => (
+                <li data-riel={p.id} class="bloqueado">
+                  <button type="button" data-ir={p.id}>
+                    <span class="dot">{i + 1}</span>
+                    <span class="txt">
+                      <span class="tipo">{nombres[p.tipo]}</span>
+                      <span class="nom">{p.titulo ?? nombres[p.tipo]}</span>
+                    </span>
+                  </button>
+                </li>
+              ))
+            }
+          </ol>
+          <details class="aviso aviso-local" style="margin-top:18px">
+            <summary style="cursor:pointer;font-weight:600">Al terminar vas a poder</summary>
+            <ul style="padding-left:1.2em;margin:10px 0 0">{clase.objetivos.map((o) => <li>{o}</li>)}</ul>
+          </details>
+        </aside>
 
-    <p id="aviso-sesion" class="gufa-aviso" hidden>
-      No entraste: tu progreso se guarda solo en este navegador. <a id="link-entrar" href="/entrar/">Entrá con tu mail</a> para guardarlo en tu cuenta.
-    </p>
+        <div>
+          {
+            PREVIEW ? (
+              <p class="aviso fuerte" id="aviso-sesion" style="margin-bottom:14px">
+                Vista previa sin cuentas: lo que escribas queda guardado solo en este navegador.
+              </p>
+            ) : (
+              <p class="aviso" id="aviso-sesion" style="margin-bottom:14px" hidden>
+                No entraste: tu progreso queda solo en este navegador. <a id="link-entrar" href="/entrar/">Entrá con tu mail</a> para guardarlo en tu
+                cuenta.
+              </p>
+            )
+          }
 
-    <ol class="gufa-pasos">
-      {
-        clase.pasos.map((p, i) => (
-          <li class="gufa-paso bloqueado" data-paso={p.id} data-tipo={p.tipo} data-i={i}>
-            <button type="button" class="gufa-paso-cabecera" aria-expanded="false">
-              <span class="gufa-paso-num">{i + 1}</span>
-              <span class="gufa-paso-titulo">
-                <span class="gufa-paso-tipo">{nombres[p.tipo]}</span>
-                {p.titulo ?? nombres[p.tipo]}
-                {(p.sin_ia as boolean) && <span class="gufa-etiqueta">sin IA</span>}
-              </span>
-              <span class="gufa-paso-estado" />
-            </button>
-            <div class="gufa-paso-cuerpo" hidden>
-              {p.tipo === "pregunta_previa" && (
-                <>
-                  <p class="gufa-consigna">{s(p, "texto")}</p>
-                  {(p.sin_ia as boolean) && <p class="gufa-nota">Sin IA: lo que importa es lo que pensás vos ahora, no la respuesta correcta.</p>}
-                  <textarea class="gufa-texto" rows="6" data-min="20" placeholder="Escribí tu respuesta…" />
-                  <button type="button" class="gufa-guardar" data-accion="entregar">Guardar y seguir</button>
-                </>
-              )}
-
-              {p.tipo === "lectura" && (
-                <>
-                  <div class="sl-markdown-content gufa-md" set:html={html(clase, s(p, "archivo"))} />
-                  <button type="button" data-accion="completar">Terminé de leer</button>
-                </>
-              )}
-
-              {p.tipo === "recurso" && (
-                <>
-                  <div class="gufa-recurso">
-                    <p>
-                      <a href={ficha(p).url} target="_blank" rel="noopener noreferrer">
-                        {ficha(p).titulo ?? ficha(p).url}
-                      </a>
-                    </p>
-                    <p class="gufa-nota">
-                      {ficha(p).autor} · {ficha(p).tipo} · {ficha(p).idioma === "es" ? "en castellano" : `en ${ficha(p).idioma}`}
-                      {ficha(p).minutos && ` · ${ficha(p).minutos} min`} · licencia {ficha(p).licencia}
-                      {p.desde && ` · desde ${s(p, "desde")}`}
-                      {p.hasta && ` hasta ${s(p, "hasta")}`}
-                    </p>
-                    <p><strong>Para qué:</strong> {s(p, "para_que")}</p>
-                    {embedYoutube(ficha(p), s(p, "desde")) && (
-                      <iframe
-                        class="gufa-video"
-                        src={embedYoutube(ficha(p), s(p, "desde"))}
-                        title={ficha(p).titulo ?? "video"}
-                        loading="lazy"
-                        allow="encrypted-media; picture-in-picture"
-                        referrerpolicy="strict-origin-when-cross-origin"
-                        allowfullscreen
-                      />
-                    )}
-                    {ficha(p).revisado === null && <p class="gufa-nota">Este recurso todavía no lo revisó una persona: si el link no anda o no sirve, avisá.</p>}
-                  </div>
-                  <button type="button" data-accion="completar">Listo</button>
-                </>
-              )}
-
-              {p.tipo === "practica" && (
-                <>
-                  <div class="sl-markdown-content gufa-md" set:html={html(clase, s(p, "archivo"))} />
-                  {p.lab && <p class="gufa-nota">Lab: <code>{s(p, "lab")}</code> en el repo de la materia.</p>}
-                  {(p.entrega as boolean) ? (
-                    <>
-                      <label class="gufa-label">Tu resultado</label>
-                      <textarea class="gufa-texto" rows="14" data-min="40" placeholder="Pegá acá tu resultado. Sin contraseñas ni datos de otras personas." />
-                      <button type="button" class="gufa-guardar" data-accion="entregar">Guardar y seguir</button>
-                    </>
-                  ) : (
-                    <button type="button" data-accion="completar">La hice</button>
-                  )}
-                </>
-              )}
-
-              {p.tipo === "error_plantado" && (
-                <>
-                  <div class="sl-markdown-content gufa-md" set:html={html(clase, s(p, "archivo"))} />
-                  {p.pista && (
-                    <details class="gufa-pista">
-                      <summary>Pista</summary>
-                      <p>{s(p, "pista")}</p>
-                    </details>
-                  )}
-                  <label class="gufa-label">Qué encontraste</label>
-                  <textarea class="gufa-texto" rows="8" data-min="20" placeholder="Cuál fila, qué dice, qué debería decir y por qué." />
-                  <button type="button" class="gufa-guardar" data-accion="entregar">Guardar y ver la solución</button>
-                  <div class="gufa-solucion sl-markdown-content gufa-md" hidden set:html={html(clase, s(p, "solucion"))} />
-                </>
-              )}
-
-              {p.tipo === "autoevaluacion" && (
-                <>
-                  {(p.sin_ia as boolean) && <p class="gufa-nota">Sin IA y sin volver a la lectura: así sabés qué te quedó de verdad.</p>}
-                  <ol class="gufa-preguntas">
-                    {preguntas(clase, s(p, "archivo")).map((q) => (
-                      <li class="gufa-pregunta" data-pregunta={q.id} data-tipo={q.tipo} data-correcta={q.correcta}>
-                        <div class="gufa-enunciado" set:html={md(q.enunciado)} />
-                        {q.tipo === "opcion" ? (
-                          <div class="gufa-opciones">
-                            {q.opciones!.map((o, k) => (
-                              <label>
-                                <input type="radio" name={`${p.id}-${q.id}`} value={k} /> {o}
-                              </label>
-                            ))}
-                          </div>
-                        ) : (
-                          <textarea class="gufa-texto-pregunta" rows="4" placeholder="Tu respuesta…" />
-                        )}
-                        <button type="button" class="gufa-responder">Responder</button>
-                        <div class="gufa-devolucion" hidden>
-                          <p class="gufa-resultado" />
-                          {q.respuesta_modelo && (
-                            <div class="gufa-modelo">
-                              <strong>Respuesta modelo:</strong> <span set:html={md(q.respuesta_modelo)} />
-                            </div>
-                          )}
-                          <div class="gufa-explicacion" set:html={md(q.explicacion)} />
-                          {q.tipo === "abierta" && (
-                            <div class="gufa-autocorreccion" hidden>
-                              <span>Comparada con la respuesta modelo, la tuya estaba:</span>
-                              <button type="button" data-correcta="true">bien</button>
-                              <button type="button" data-correcta="null">a medias</button>
-                              <button type="button" data-correcta="false">mal</button>
-                            </div>
-                          )}
+          <ol class="gufa-pasos">
+            {
+              clase.pasos.map((p, i) => (
+                <li class="gufa-paso bloqueado" id={`paso-${p.id}`} data-paso={p.id} data-tipo={p.tipo} data-i={i}>
+                  <button type="button" class="gufa-paso-cabecera" aria-expanded="false">
+                    <span class="gufa-paso-num">{i + 1}</span>
+                    <span class="gufa-paso-titulo">
+                      <span class="gufa-paso-tipo">{nombres[p.tipo]}</span>
+                      {p.titulo ?? nombres[p.tipo]}
+                      {(p.sin_ia as boolean) && <span class="etiqueta sinia">sin IA</span>}
+                    </span>
+                    <span class="gufa-paso-estado" />
+                  </button>
+                  <div class="gufa-paso-cuerpo" hidden>
+                    {p.tipo === "pregunta_previa" && (
+                      <>
+                        <p class="consigna">{s(p, "texto")}</p>
+                        {(p.sin_ia as boolean) && <p class="nota">Sin IA: lo que importa es lo que pensás vos ahora, no la respuesta correcta.</p>}
+                        <textarea class="gufa-texto" rows="6" data-min="20" placeholder="Escribí tu respuesta…" aria-label="Tu respuesta" />
+                        <div class="fila-acciones">
+                          <button type="button" class="boton" data-accion="entregar">Guardar y seguir</button>
                         </div>
-                      </li>
-                    ))}
-                  </ol>
-                </>
-              )}
+                      </>
+                    )}
 
-              {p.tipo === "entrega" && (
-                <>
-                  <p>Esto queda guardado en tu progreso. Podés volver a entregar: se guarda cada versión.</p>
-                  <textarea class="gufa-texto" rows="22" data-min="80">{texto(clase, s(p, "plantilla"))}</textarea>
-                  <button type="button" class="gufa-guardar" data-accion="entregar">Entregar</button>
-                </>
-              )}
-              <p class="gufa-error" role="alert" hidden />
-            </div>
-          </li>
-        ))
-      }
-    </ol>
+                    {p.tipo === "lectura" && (
+                      <>
+                        <div class="prosa" set:html={html(clase, s(p, "archivo"))} />
+                        <div class="fila-acciones">
+                          <button type="button" class="boton" data-accion="completar">Terminé de leer</button>
+                        </div>
+                      </>
+                    )}
 
-    <p id="fin" class="gufa-aviso" hidden>
-      Terminaste la clase. Repasala en unos días: lo que se repasa espaciado se olvida menos.
-    </p>
+                    {p.tipo === "recurso" && (
+                      <>
+                        <div class="recurso">
+                          <a class="enlace" href={ficha(p).url} target="_blank" rel="noopener noreferrer">
+                            {ficha(p).titulo ?? ficha(p).url} ↗
+                          </a>
+                          <div class="datos">
+                            <span class="etiqueta">{ficha(p).autor}</span>
+                            <span class="etiqueta">{ficha(p).idioma === "es" ? "en castellano" : `en ${ficha(p).idioma === "en" ? "inglés" : ficha(p).idioma}`}</span>
+                            {ficha(p).minutos && <span class="etiqueta">{ficha(p).minutos} min</span>}
+                            <span class="etiqueta">licencia {ficha(p).licencia}</span>
+                            {p.desde && <span class="etiqueta">desde {s(p, "desde")}{p.hasta && ` hasta ${s(p, "hasta")}`}</span>}
+                          </div>
+                          <p style="margin:0"><strong>Para qué:</strong> {s(p, "para_que")}</p>
+                          {embedYoutube(ficha(p), s(p, "desde")) && (
+                            <iframe
+                              class="video"
+                              src={embedYoutube(ficha(p), s(p, "desde"))}
+                              title={ficha(p).titulo ?? "video"}
+                              loading="lazy"
+                              allow="encrypted-media; picture-in-picture"
+                              referrerpolicy="strict-origin-when-cross-origin"
+                              allowfullscreen
+                            />
+                          )}
+                          {ficha(p).revisado === null && <p class="nota" style="margin:0">Todavía no lo revisó una persona: si el link no anda o no sirve, avisá.</p>}
+                        </div>
+                        <div class="fila-acciones">
+                          <button type="button" class="boton" data-accion="completar">Listo</button>
+                        </div>
+                      </>
+                    )}
+
+                    {p.tipo === "practica" && (
+                      <>
+                        <div class="prosa" set:html={html(clase, s(p, "archivo"))} />
+                        {p.lab && <p class="nota">Lab: <code>{s(p, "lab")}</code> en el repo de la materia.</p>}
+                        {(p.entrega as boolean) ? (
+                          <>
+                            <label class="etq" for={`txt-${p.id}`}>Tu resultado</label>
+                            <textarea id={`txt-${p.id}`} class="gufa-texto mono" rows="14" data-min="40" placeholder="Pegá acá tu resultado. Sin contraseñas ni datos de otras personas." />
+                            <div class="fila-acciones">
+                              <button type="button" class="boton" data-accion="entregar">Guardar y seguir</button>
+                            </div>
+                          </>
+                        ) : (
+                          <div class="fila-acciones">
+                            <button type="button" class="boton" data-accion="completar">La hice</button>
+                          </div>
+                        )}
+                      </>
+                    )}
+
+                    {p.tipo === "error_plantado" && (
+                      <>
+                        <div class="prosa" set:html={html(clase, s(p, "archivo"))} />
+                        {p.pista && (
+                          <details class="pista">
+                            <summary>Ver una pista</summary>
+                            <p style="margin:10px 0 0">{s(p, "pista")}</p>
+                          </details>
+                        )}
+                        <label class="etq" for={`txt-${p.id}`}>Qué encontraste</label>
+                        <textarea id={`txt-${p.id}`} class="gufa-texto" rows="7" data-min="20" placeholder="Cuál fila, qué dice, qué debería decir y por qué." />
+                        <div class="fila-acciones">
+                          <button type="button" class="boton" data-accion="entregar">Guardar y ver la solución</button>
+                        </div>
+                        <div class="gufa-solucion prosa" hidden set:html={html(clase, s(p, "solucion"))} />
+                      </>
+                    )}
+
+                    {p.tipo === "autoevaluacion" && (
+                      <>
+                        {(p.sin_ia as boolean) && <p class="nota">Sin IA y sin volver a la lectura: así sabés qué te quedó de verdad.</p>}
+                        <ol class="gufa-preguntas">
+                          {preguntas(clase, s(p, "archivo")).map((q) => (
+                            <li class="gufa-pregunta" data-pregunta={q.id} data-tipo={q.tipo} data-correcta={q.correcta}>
+                              <div class="gufa-enunciado" set:html={md(q.enunciado)} />
+                              {q.tipo === "opcion" ? (
+                                <div class="gufa-opciones">
+                                  {q.opciones!.map((o, k) => (
+                                    <label>
+                                      <input type="radio" name={`${p.id}-${q.id}`} value={k} /> {o}
+                                    </label>
+                                  ))}
+                                </div>
+                              ) : (
+                                <textarea class="gufa-texto-pregunta" rows="4" placeholder="Tu respuesta…" aria-label="Tu respuesta" />
+                              )}
+                              <div class="fila-acciones">
+                                <button type="button" class="boton chico gufa-responder">Responder</button>
+                              </div>
+                              <div class="gufa-devolucion" hidden>
+                                <p class="gufa-resultado" />
+                                {q.respuesta_modelo && (
+                                  <div class="gufa-modelo">
+                                    <strong>Respuesta modelo:</strong> <span set:html={md(q.respuesta_modelo)} />
+                                  </div>
+                                )}
+                                <div class="gufa-explicacion" set:html={md(q.explicacion)} />
+                                {q.tipo === "abierta" && (
+                                  <div class="gufa-autocorreccion" hidden>
+                                    <span>Comparada con la modelo, la tuya estaba:</span>
+                                    <button type="button" class="boton chico fantasma" data-correcta="true">bien</button>
+                                    <button type="button" class="boton chico fantasma" data-correcta="null">a medias</button>
+                                    <button type="button" class="boton chico fantasma" data-correcta="false">mal</button>
+                                  </div>
+                                )}
+                              </div>
+                            </li>
+                          ))}
+                        </ol>
+                      </>
+                    )}
+
+                    {p.tipo === "entrega" && (
+                      <>
+                        <p>Esto queda guardado en tu progreso. Podés volver a entregar: se guarda cada versión.</p>
+                        <textarea class="gufa-texto mono" rows="22" data-min="80" aria-label="Tu entrega">{texto(clase, s(p, "plantilla"))}</textarea>
+                        <div class="fila-acciones">
+                          <button type="button" class="boton acento" data-accion="entregar">Entregar</button>
+                        </div>
+                      </>
+                    )}
+                    <p class="gufa-error" role="alert" hidden />
+                  </div>
+                </li>
+              ))
+            }
+          </ol>
+
+          <div id="fin" class="fin" hidden>
+            <h2>Terminaste la clase {num}</h2>
+            <p style="margin:0">Repasala en unos días: lo que se repasa espaciado se olvida menos.</p>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
-</StarlightPage>
+</Base>
 
 <script>
   import { iniciarClase } from "../../../lib/clase";

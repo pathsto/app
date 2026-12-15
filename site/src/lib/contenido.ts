@@ -12,6 +12,7 @@ export interface MateriaEnCarrera {
   id: string;
   numero?: number;
   titulo: string;
+  corto?: string;
   bloque?: string;
   paso: number;
   requiere: string[];

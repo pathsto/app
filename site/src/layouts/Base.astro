@@ -1,0 +1,80 @@
+---
+import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "../styles/gufa.css";
+import { PREVIEW, raizDesde, enlace } from "../lib/rutas";
+
+interface Props {
+  titulo: string;
+  descripcion?: string;
+  seccion?: "carrera" | "materia" | "acerca" | "cuenta";
+}
+const { titulo, descripcion = "GUFA, Global University For All: carreras abiertas, texto y práctica primero.", seccion } = Astro.props;
+const raiz = raizDesde(Astro.url.pathname);
+const e = (r?: string) => enlace(raiz, r);
+---
+
+<!doctype html>
+<html lang="es" data-raiz={raiz} data-preview={PREVIEW ? "1" : undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo === "GUFA" ? "GUFA" : `${titulo} · GUFA`}</title>
+    {PREVIEW && <meta name="claude:search" content="Vista previa de GUFA, una universidad abierta: la carrera de ciberseguridad con su mapa de materias y correlativas, y la primera clase para estudiar paso a paso, con pregunta previa, lectura, práctica, error plantado y autoevaluación. Sitio en blanco y cobalto." />}
+    <meta name="description" content={descripcion} />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href={`${raiz}favicon.svg`} type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="saltar" href="#contenido">Ir al contenido</a>
+    <header class="barra">
+      <a class="marca" href={e()} aria-label="GUFA, inicio">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="currentColor" /><path d="M9 16a7 7 0 1 0 7-7" fill="none" stroke="var(--bg)" stroke-width="3" stroke-linecap="round" /><circle cx="16" cy="16" r="2.6" fill="var(--acento)" /></svg>
+        <span>GUFA</span>
+      </a>
+      <nav aria-label="Principal">
+        <a href={e()} aria-current={seccion === "carrera" ? "page" : undefined}>Carrera</a>
+        <a href={e("materias/intro-seguridad/")} aria-current={seccion === "materia" ? "page" : undefined}>Materia</a>
+        <a href={e("acerca/")} aria-current={seccion === "acerca" ? "page" : undefined}>Cómo funciona</a>
+      </nav>
+      {
+        PREVIEW ? (
+          <span class="pastilla" title="Sin cuentas: tu progreso queda en este navegador">Vista previa</span>
+        ) : (
+          <a id="cuenta-link" class="boton chico" href={e("entrar/")} aria-current={seccion === "cuenta" ? "page" : undefined}>
+            Entrar
+          </a>
+        )
+      }
+    </header>
+    <main id="contenido">
+      <slot />
+    </main>
+    <footer class="pie">
+      <div>
+        <strong>GUFA</strong> · Global University For All. Código MIT, textos CC BY-SA 4.0.
+      </div>
+      <div class="pie-links">
+        <a href={e("acerca/")}>Cómo funciona</a>
+        {!PREVIEW && <a href={e("cuenta/")}>Mi cuenta</a>}
+      </div>
+    </footer>
+    {
+      !PREVIEW && (
+        <script>
+          import {yo} from "../lib/api";
+          const a = document.getElementById("cuenta-link") as HTMLAnchorElement | null;
+          if (a) {
+            const alumno = await yo();
+            if (alumno) {
+              a.textContent = "Mi cuenta";
+              a.href = "/cuenta/";
+              a.classList.add("fantasma");
+            }
+          }
+        </script>
+      )
+    }
+  </body>
+</html>

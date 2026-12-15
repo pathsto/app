@@ -13,7 +13,10 @@ const leer = (/** @type {string} */ p) => JSON.parse(readFileSync(p, "utf8"));
 
 // Barra lateral armada desde el contenido: una sección por materia con material.
 function barraLateral() {
-  const items = [{ label: "Inicio", link: "/" }];
+  const items = [
+    { label: "Inicio", link: "/" },
+    { label: "Correlatividades", link: "/correlatividades/" },
+  ];
   for (const m of leer(join(CONTENT_DIR, "carrera.json")).materias) {
     const rutaMateria = join(CONTENT_DIR, "materias", m.id, "materia.json");
     if (!existsSync(rutaMateria)) continue;

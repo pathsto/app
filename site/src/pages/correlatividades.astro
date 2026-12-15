@@ -1,0 +1,574 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { carrera as leerCarrera, materias, clase as leerClase, numero } from "../lib/contenido";
+import { calcularGrafo, type Nodo } from "../lib/grafo";
+
+const carrera = leerCarrera();
+const conMaterial = materias();
+const grafo = calcularGrafo(carrera, new Set(conMaterial.map((m) => m.id)));
+const porId = new Map(grafo.nodos.map((n) => [n.id, n]));
+const pasos = grafo.filas.map((f) => f.paso);
+
+// Para el avance en el navegador: cada clase publicada y cuántos pasos tiene.
+const avance = Object.fromEntries(
+  conMaterial.map((m) => [
+    m.id,
+    {
+      clasesEnPrograma: m.clases.length,
+      clases: m.clases.filter((c) => c.carpeta).map((c) => ({ id: `${m.id}/${numero(c)}`, pasos: leerClase(m, c).pasos.length })),
+    },
+  ]),
+);
+
+const href = (n: Nodo) => (n.conContenido ? `/materias/${n.id}/` : `#materia-${n.id}`);
+const titulo = (id: string) => porId.get(id)!.titulo;
+const etiqueta = (n: Nodo) =>
+  n.final
+    ? `${n.titulo}. Requiere todas las materias anteriores.`
+    : `${n.titulo}. Paso ${n.paso}. ${n.conContenido ? "Tiene programa: abrir." : "Planificada, sin contenido todavía."}`;
+// Habilita: lo que se abre al aprobarla; si no abre otra, el proyecto final.
+const habilita = (n: Nodo) => (n.habilita.length ? n.habilita : grafo.final && !n.final ? [grafo.final.id] : []);
+
+const LINEA = 15;
+const primerRenglon = (n: Nodo) => {
+  const area = n.conContenido || n.final ? n.alto - 22 : n.alto;
+  return n.y + area / 2 - ((n.renglones.length - 1) * LINEA) / 2 + 5;
+};
+---
+
+<StarlightPage
+  frontmatter={{
+    title: "Correlatividades",
+    description: `Qué materias necesita cada materia de ${carrera.titulo} y cuáles habilita.`,
+    tableOfContents: false,
+  }}
+>
+  <div class="gufa-correl" data-avance={JSON.stringify(avance)}>
+    <p class="gufa-lead">
+      Qué materia necesitás aprobar antes de cada una y qué se abre después, paso por paso. Un paso es el orden sugerido, no un período.
+    </p>
+    <p id="correl-avance" class="gufa-aviso" role="status" hidden></p>
+
+    <section class="gufa-grafo-zona" aria-labelledby="titulo-mapa">
+      <h2 id="titulo-mapa">Mapa</h2>
+      <p class="sr-only">
+        El mapa muestra las {grafo.nodos.length} materias como enlaces. La misma información, con lo que necesita y lo que habilita cada una, está en la lista
+        Materia por materia.
+      </p>
+      <p>
+        Cada fila es un paso del plan y cada columna, un bloque. Pasá el mouse o el foco por una materia para resaltar lo que necesita y lo que habilita.{" "}
+        <a class="gufa-saltar" href="#lista">Saltar a la lista</a>
+      </p>
+      <ul class="gufa-leyenda" aria-label="Referencias del mapa">
+        <li><svg width="28" height="16" aria-hidden="true"><rect class="ley-con" x="1" y="1" width="26" height="14" rx="3"></rect></svg> Tiene programa: el enlace lo abre</li>
+        <li><svg width="28" height="16" aria-hidden="true"><rect class="ley-sin" x="1" y="1" width="26" height="14" rx="3"></rect></svg> Planificada, todavía sin contenido</li>
+        <li><svg width="34" height="16" aria-hidden="true"><path class="flecha" d="M2 8 H26" marker-end="url(#punta)"></path></svg> Hay que aprobarla antes</li>
+        <li><svg width="34" height="16" aria-hidden="true"><path class="junta" d="M2 8 H32"></path></svg> Se cursan juntas</li>
+      </ul>
+
+      <svg
+        class="gufa-grafo"
+        viewBox={`0 0 ${grafo.ancho} ${grafo.alto}`}
+        width={grafo.ancho}
+        height={grafo.alto}
+        role="group"
+        tabindex="-1"
+        aria-labelledby="titulo-mapa"
+      >
+        <defs>
+          <marker id="punta" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" class="punta"></path>
+          </marker>
+          <marker id="punta-on" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" class="punta-on"></path>
+          </marker>
+        </defs>
+        <g aria-hidden="true">
+          {
+            grafo.carriles.map((c, i) => (
+              <>
+                {i % 2 === 0 && <rect class="carril" x={c.x} y="0" width={c.ancho} height={grafo.alto} />}
+                <text class="carril-nombre" x={c.x + c.ancho / 2} y={c.renglones.length === 1 ? 36 : 28} text-anchor="middle">
+                  {c.renglones.map((t, j) => (
+                    <tspan x={c.x + c.ancho / 2} dy={j === 0 ? 0 : 16}>
+                      {t}
+                    </tspan>
+                  ))}
+                </text>
+              </>
+            ))
+          }
+          {
+            grafo.filas.map((f) => (
+              <text class="paso-nombre" x="8" y={f.y + 56}>
+                Paso {f.paso}
+              </text>
+            ))
+          }
+          {grafo.flechas.map((e) => <path class="flecha" data-de={e.de} data-a={e.a} d={e.d} marker-end="url(#punta)" />)}
+          {grafo.juntas.map((e) => <path class="junta" data-de={e.de} data-a={e.a} d={e.d} />)}
+        </g>
+        {
+          grafo.nodos.map((n) => (
+            <a
+              href={href(n)}
+              class:list={["nodo", n.conContenido ? "con" : "sin", n.final && "final"]}
+              data-id={n.id}
+              aria-label={etiqueta(n)}
+              data-etiqueta={etiqueta(n)}
+            >
+              <rect class="anillo" x={n.x - 4} y={n.y - 4} width={n.ancho + 8} height={n.alto + 8} rx="11" />
+              <rect class="caja" x={n.x} y={n.y} width={n.ancho} height={n.alto} rx="8" />
+              <text class="titulo" x={n.x + n.ancho / 2} y={primerRenglon(n)} text-anchor="middle">
+                {n.renglones.map((t, i) => (
+                  <tspan x={n.x + n.ancho / 2} dy={i === 0 ? 0 : LINEA}>
+                    {t}
+                  </tspan>
+                ))}
+              </text>
+              {(n.conContenido || n.final) && (
+                <text class="estado" x={n.x + n.ancho / 2} y={n.y + n.alto - 12} text-anchor="middle">
+                  {n.final ? "Requiere todas las materias anteriores" : "Ver programa"}
+                </text>
+              )}
+            </a>
+          ))
+        }
+      </svg>
+    </section>
+
+    <h2 id="lista">Materia por materia</h2>
+    <nav aria-labelledby="ir-paso" class="gufa-ir-paso">
+      <p id="ir-paso" class="gufa-nota">Ir al paso</p>
+      <ul>
+        {
+          pasos.map((p) => (
+            <li>
+              <a href={`#paso-${p}`} aria-label={`Paso ${p}`}>
+                {p}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    {
+      pasos.map((p) => (
+        <section class="gufa-correl-paso" aria-labelledby={`paso-${p}`}>
+          <h3 id={`paso-${p}`}>Paso {p}</h3>
+          <ul class="gufa-correl-lista">
+            {grafo.nodos
+              .filter((n) => n.paso === p)
+              .map((n) => (
+                <li id={`materia-${n.id}`} class:list={["gufa-correl-materia", n.conContenido ? "con" : "sin"]} data-id={n.id}>
+                  <p class="nombre">
+                    {n.conContenido ? <a href={`/materias/${n.id}/`}>{n.titulo}</a> : <span>{n.titulo}</span>}
+                    {!n.conContenido && <span class="gufa-etiqueta">planificada</span>}
+                    <span class="gufa-etiqueta estado-avance" hidden />
+                  </p>
+                  <p class="gufa-nota">{n.bloque}</p>
+                  {n.final ? (
+                    <p class="rel">
+                      <strong>Necesita:</strong> todas las materias anteriores.
+                    </p>
+                  ) : (
+                    <>
+                      <p class="rel">
+                        <strong>Necesita:</strong>{" "}
+                        {n.requiere.length === 0
+                          ? "ninguna, se puede empezar ya."
+                          : n.requiere.map((id, i) => (
+                              <>
+                                {i > 0 && ", "}
+                                <a href={href(porId.get(id)!)}>{titulo(id)}</a>
+                              </>
+                            ))}
+                      </p>
+                      <p class="rel">
+                        <strong>Habilita:</strong>{" "}
+                        {habilita(n).map((id, i) => (
+                          <>
+                            {i > 0 && ", "}
+                            <a href={href(porId.get(id)!)}>{titulo(id)}</a>
+                          </>
+                        ))}
+                      </p>
+                      {n.juntoCon && (
+                        <p class="rel">
+                          <strong>Se cursa junto con:</strong> <a href={href(porId.get(n.juntoCon)!)}>{titulo(n.juntoCon)}</a>
+                        </p>
+                      )}
+                    </>
+                  )}
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+</StarlightPage>
+
+<style is:global>
+  /* El mapa necesita más ancho que el texto corrido. */
+  :root:has(.gufa-correl) {
+    --sl-content-width: 68rem;
+  }
+  .gufa-correl {
+    container-type: inline-size;
+  }
+  .gufa-correl [hidden] {
+    display: none !important;
+  }
+  .gufa-correl .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Mapa: solo cuando entra completo; si no, alcanza con la lista. */
+  .gufa-grafo-zona {
+    display: none;
+  }
+  @container (min-width: 880px) {
+    .gufa-grafo-zona {
+      display: block;
+    }
+  }
+  .gufa-saltar {
+    font-size: var(--sl-text-sm);
+  }
+  .gufa-leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.5rem;
+    list-style: none;
+    padding: 0;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+  .gufa-leyenda li {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+  }
+  .gufa-grafo {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+    margin-top: 1rem;
+    font-family: var(--sl-font);
+  }
+  .gufa-grafo .carril {
+    fill: var(--sl-color-gray-6);
+    opacity: 0.45;
+  }
+  .gufa-grafo .carril-nombre {
+    fill: var(--sl-color-gray-2);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .gufa-grafo .paso-nombre {
+    fill: var(--sl-color-gray-2);
+    font-size: 12px;
+  }
+  .gufa-correl .flecha {
+    fill: none;
+    stroke: var(--sl-color-gray-3);
+    stroke-width: 1.25;
+    transition: opacity 0.15s;
+  }
+  .gufa-correl .punta {
+    fill: var(--sl-color-gray-3);
+  }
+  .gufa-correl .punta-on {
+    fill: var(--sl-color-accent-high);
+  }
+  .gufa-correl .junta {
+    fill: none;
+    stroke: var(--sl-color-orange-high);
+    stroke-width: 2;
+    stroke-dasharray: 5 4;
+  }
+  .gufa-grafo .caja {
+    fill: var(--sl-color-bg);
+    stroke: var(--sl-color-gray-3);
+    stroke-width: 1.25;
+    stroke-dasharray: 4 3;
+  }
+  .gufa-grafo .con .caja,
+  .gufa-correl .ley-con {
+    fill: var(--sl-color-accent-low);
+    stroke: var(--sl-color-accent-high);
+    stroke-width: 2;
+    stroke-dasharray: none;
+  }
+  .gufa-correl .ley-sin {
+    fill: var(--sl-color-bg);
+    stroke: var(--sl-color-gray-3);
+    stroke-dasharray: 4 3;
+  }
+  .gufa-grafo .final .caja {
+    stroke-dasharray: none;
+    stroke-width: 1.5;
+  }
+  .gufa-grafo .titulo {
+    fill: var(--sl-color-white);
+    font-size: 13px;
+  }
+  .gufa-grafo .con .titulo {
+    font-weight: 600;
+  }
+  .gufa-grafo .estado {
+    fill: var(--sl-color-accent-high);
+    font-size: 12px;
+  }
+  .gufa-grafo .final .estado {
+    fill: var(--sl-color-gray-2);
+  }
+  .gufa-grafo .nodo.hecha .caja {
+    stroke: var(--sl-color-green-high);
+  }
+  .gufa-grafo .nodo.hecha .estado {
+    fill: var(--sl-color-green-high);
+  }
+  .gufa-grafo .anillo {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 2.5;
+  }
+  .gufa-grafo .nodo:focus {
+    outline: none;
+  }
+  .gufa-grafo .nodo:focus-visible .anillo {
+    stroke: var(--sl-color-white);
+  }
+  .gufa-grafo .nodo:hover .caja {
+    stroke-width: 2.5;
+  }
+  .gufa-grafo .nodo text,
+  .gufa-grafo .caja {
+    text-decoration: none;
+    transition: opacity 0.15s, stroke-opacity 0.15s;
+  }
+
+  /* Resaltado: la materia, lo que necesita y lo que habilita. */
+  .gufa-grafo.resaltando .flecha,
+  .gufa-grafo.resaltando .junta {
+    opacity: 0.2;
+  }
+  /* Las cajas apagadas siguen tapando las flechas: se apaga el texto y el borde, no el fondo. */
+  .gufa-grafo.resaltando .nodo:not(.foco, .previa, .siguiente) :is(.titulo, .estado) {
+    opacity: 0.35;
+  }
+  .gufa-grafo.resaltando .nodo:not(.foco, .previa, .siguiente) .caja {
+    stroke-opacity: 0.3;
+  }
+  .gufa-grafo.resaltando .junta.on {
+    opacity: 1;
+    stroke-width: 3;
+  }
+  .gufa-grafo.resaltando .flecha.on {
+    opacity: 1;
+    stroke: var(--sl-color-accent-high);
+    stroke-width: 2.25;
+  }
+  .gufa-grafo.resaltando .nodo.previa .caja,
+  .gufa-grafo.resaltando .nodo.siguiente .caja {
+    stroke-width: 2.5;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gufa-correl .flecha,
+    .gufa-grafo .caja,
+    .gufa-grafo .nodo text {
+      transition: none;
+    }
+  }
+
+  /* Lista materia por materia */
+  .gufa-ir-paso ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0 0;
+  }
+  .gufa-ir-paso li {
+    margin: 0;
+  }
+  .gufa-ir-paso a {
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.4rem;
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .gufa-ir-paso a:hover {
+    border-color: var(--sl-color-accent);
+  }
+  .gufa-correl-lista {
+    list-style: none;
+    padding: 0;
+  }
+  @container (min-width: 880px) {
+    .gufa-correl-lista {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+    .gufa-correl-lista > .gufa-correl-materia {
+      margin: 0;
+    }
+  }
+  .gufa-correl-materia {
+    margin: 0.75rem 0;
+    padding: 0.6rem 0.9rem;
+    border: 1px dashed var(--sl-color-gray-4);
+    border-radius: 0.6rem;
+    overflow-wrap: anywhere;
+    scroll-margin-top: calc(var(--sl-nav-height, 3.5rem) + 1rem);
+  }
+  .gufa-correl-materia.con {
+    border: 2px solid var(--sl-color-accent);
+  }
+  .gufa-correl-materia.hecha {
+    border-color: var(--sl-color-green-high);
+  }
+  .gufa-correl-materia:target {
+    box-shadow: 0 0 0 3px var(--sl-color-accent-low);
+    border-color: var(--sl-color-accent-high);
+  }
+  .gufa-correl-materia p {
+    margin: 0.2rem 0 0;
+  }
+  .gufa-correl-materia .nombre {
+    font-weight: 600;
+  }
+  .gufa-correl-materia .rel {
+    font-size: var(--sl-text-base);
+    line-height: 1.6;
+  }
+  @container (min-width: 880px) {
+    .gufa-correl-materia .rel {
+      font-size: var(--sl-text-sm);
+    }
+  }
+  .gufa-correl-materia.hecha .estado-avance {
+    border-color: var(--sl-color-green-high);
+    color: var(--sl-color-green-high);
+  }
+</style>
+
+<script>
+  import { api, yo } from "../lib/api";
+
+  const raiz = document.querySelector<HTMLElement>(".gufa-correl")!;
+  const svg = raiz.querySelector<SVGSVGElement>(".gufa-grafo")!;
+  const flechas = [...svg.querySelectorAll<SVGPathElement>(".flecha, .junta")];
+  const nodos = [...svg.querySelectorAll<SVGAElement>(".nodo")];
+
+  // --- Resaltar al pasar o enfocar: lo que necesita (previa) y lo que habilita (siguiente).
+  function resaltar(id: string | null) {
+    svg.classList.toggle("resaltando", id !== null);
+    const previas = new Set<string>(), siguientes = new Set<string>();
+    for (const f of flechas) {
+      const { de, a } = f.dataset;
+      const on = id !== null && (de === id || a === id);
+      f.classList.toggle("on", on);
+      if (f.classList.contains("flecha")) f.setAttribute("marker-end", on ? "url(#punta-on)" : "url(#punta)");
+      if (!on) continue;
+      if (f.classList.contains("junta")) siguientes.add(de === id ? a! : de!);
+      else if (a === id) previas.add(de!);
+      else siguientes.add(a!);
+    }
+    for (const n of nodos) {
+      const nid = n.dataset.id!;
+      n.classList.toggle("foco", nid === id);
+      n.classList.toggle("previa", previas.has(nid));
+      n.classList.toggle("siguiente", siguientes.has(nid));
+    }
+  }
+  for (const n of nodos) {
+    n.addEventListener("mouseenter", () => resaltar(n.dataset.id!));
+    n.addEventListener("focus", () => resaltar(n.dataset.id!));
+  }
+  svg.addEventListener("mouseleave", () => resaltar(svg.contains(document.activeElement) ? (document.activeElement as SVGAElement).dataset.id ?? null : null));
+  svg.addEventListener("focusout", (e) => {
+    if (!svg.contains(e.relatedTarget as Node | null)) resaltar(null);
+  });
+
+  // --- Avance: con sesión, el de la cuenta; sin sesión, el que quedó en este navegador.
+  type Avance = Record<string, { clasesEnPrograma: number; clases: { id: string; pasos: number }[] }>;
+  const avance: Avance = JSON.parse(raiz.dataset.avance!);
+
+  const enNavegador = (clase: string): number => {
+    try {
+      const e = JSON.parse(localStorage.getItem(`gufa:${clase}`) ?? "{}");
+      return Array.isArray(e.completos) ? e.completos.length : 0;
+    } catch {
+      return 0;
+    }
+  };
+
+  const alumno = await yo();
+  let hechos: (clase: string) => number = enNavegador;
+  if (alumno) {
+    try {
+      const { clases } = await api<{ clases: { clase: string; pasos: number }[] }>("/progreso");
+      const porClase = new Map(clases.map((c) => [c.clase, c.pasos]));
+      hechos = (clase) => porClase.get(clase) ?? 0;
+    } catch {
+      // Si la API falla, queda el avance del navegador.
+    }
+  }
+
+  let conAvance = 0;
+  for (const [materia, { clasesEnPrograma, clases }] of Object.entries(avance)) {
+    const total = clases.reduce((s, c) => s + c.pasos, 0);
+    const listos = clases.reduce((s, c) => s + Math.min(hechos(c.id), c.pasos), 0);
+    if (total === 0 || listos === 0) continue;
+    conAvance++;
+    const terminadas = clases.filter((c) => hechos(c.id) >= c.pasos).length;
+    const hecha = listos === total;
+    const corto = hecha ? (clases.length === clasesEnPrograma ? "✓ Terminada" : "✓ Al día con lo publicado") : `En curso · ${listos} de ${total} pasos`;
+    const largo = hecha
+      ? clases.length === clasesEnPrograma
+        ? "Terminaste todas las clases."
+        : `Terminaste las ${clases.length === 1 ? "clase publicada" : `${clases.length} clases publicadas`} (de ${clasesEnPrograma} del programa).`
+      : `En curso: ${listos} de ${total} pasos, ${terminadas} de ${clases.length} ${clases.length === 1 ? "clase publicada terminada" : "clases publicadas terminadas"}.`;
+
+    const nodo = svg.querySelector<SVGAElement>(`.nodo[data-id="${materia}"]`);
+    if (nodo) {
+      nodo.classList.toggle("hecha", hecha);
+      nodo.querySelector(".estado")!.textContent = corto;
+      nodo.setAttribute("aria-label", `${nodo.dataset.etiqueta} ${largo}`);
+    }
+    const item = raiz.querySelector<HTMLElement>(`#materia-${materia}`);
+    if (item) {
+      item.classList.toggle("hecha", hecha);
+      const etiqueta = item.querySelector<HTMLElement>(".estado-avance")!;
+      etiqueta.textContent = corto;
+      etiqueta.title = largo;
+      etiqueta.hidden = false;
+    }
+  }
+
+  if (conAvance > 0 || alumno) {
+    const aviso = raiz.querySelector<HTMLElement>("#correl-avance")!;
+    aviso.innerHTML = alumno
+      ? conAvance > 0
+        ? "Tu avance según tu cuenta aparece en cada materia."
+        : "Todavía no completaste pasos. Empezá por una materia del paso 1."
+      : `Tu avance en este navegador aparece en cada materia. <a href="/entrar/?volver=/correlatividades/">Entrá con tu mail</a> para guardarlo.`;
+    aviso.hidden = false;
+  }
+</script>

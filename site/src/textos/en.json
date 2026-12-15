@@ -8,8 +8,7 @@
     "contribuir": "How to contribute",
     "licencias": "Licenses",
     "material": "Material:",
-    "codigo": "App code:",
-    "sinIA": "This site does not use AI: it has no assistants or chat, and it does not send what you do to any AI service."
+    "codigo": "App code:"
   },
   "portada": {
     "titulo": "GUFA · Universal Open Learning Guide",
@@ -182,7 +181,6 @@
       "other": "{n} works"
     },
     "avisoSesion": "You're not signed in: your progress is saved only in this browser. <a id=\"link-entrar\" href=\"{href}\">Sign in with your email</a> to save it to your account.",
-    "sinIa": "Answer the questions without AI and without going back to the reading: that's how you see what really stuck.",
     "fin": "You finished the class. Review it in a few days: what you review spaced out, you forget less."
   },
   "biblio": {
@@ -262,7 +260,7 @@
     "entregada": "✓ submitted"
   },
   "previa": {
-    "sinIa": "No AI: what matters is what you think now, not the right answer.",
+    "nota": "What matters is what you think now, not the right answer.",
     "placeholder": "Write your answer…"
   },
   "boton": {
@@ -306,7 +304,7 @@
     "placeholder": "Paste your result here. No passwords or other people's data."
   },
   "autoev": {
-    "sinIa": "No AI and no going back to the reading: that's how you know what really stuck.",
+    "nota": "Answer from memory, without going back to the reading: that's how you know what really stuck.",
     "placeholder": "Your answer…",
     "responder": "Answer",
     "modelo": "Model answer:",
@@ -357,7 +355,7 @@
     "desafio": "Challenge {n}",
     "contenidos": "Contents",
     "proyecto": "Project",
-    "evaluacion": "Assessment without AI",
+    "evaluacion": "Final assessment",
     "comun": "This is a common subject: its material lives in <a href=\"https://github.com/{repo}\">{repo}</a> and it is used by {carreras}. The progress you make in it counts in all of them."
   },
   "rango": {
@@ -387,7 +385,7 @@
     "comentario": "# when you're done, from the same folder:",
     "noCuenta": "Practicing on your machine tells you whether you're on track, but it doesn't count toward passing: everything there can be changed. Attempts that count, with an assigned seed and graded on the server, aren't available on the site yet.",
     "parteEscrita": "Written part",
-    "escritaIntro": "Up to {n} words, no AI: what matters is how you explain it. Two peers grade it with this rubric.",
+    "escritaIntro": "Up to {n} words, written by you: what matters is how you explain it. Two peers grade it with this rubric.",
     "solucion": "Reference solution",
     "solucionAviso": "Try it before looking. The solution solves any instance, but copying it won't let you explain what you did, and that's what the written part and the course's oral exam ask for.",
     "verSolucion": "See the solution in the program's repository",
@@ -511,7 +509,7 @@
       "puntaje": "You get +1 for a right answer, −1 for a wrong one and 0 for “I don't know”. Guessing doesn't pay: on average it adds up to 0, and “I don't know” costs nothing.",
       "aprueba": "You pass with {aprueba} out of {n}.",
       "despues": "When you finish, you see the answer and the explanation for each statement.",
-      "validarte": "It is for checking yourself: it doesn't count towards passing the course. Everything happens in this browser, with no AI. If you signed in with your email, the result is saved to your account."
+      "validarte": "It is for checking yourself: it doesn't count towards passing the course. Everything happens in this browser. If you signed in with your email, the result is saved to your account."
     },
     "sinJs": "This page needs JavaScript to draw and mark the statements.",
     "corregir": "Mark my answers",

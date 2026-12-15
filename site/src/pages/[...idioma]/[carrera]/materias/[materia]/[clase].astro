@@ -64,7 +64,6 @@ const bloques = armarRecorrido(
   },
   t,
 );
-const sinIa = clase.pasos.some((p) => p.sin_ia);
 // Cada lectura con ids en sus encabezados, para el índice del bloque, y en qué idioma quedó.
 const lecturas = new Map(
   clase.pasos
@@ -160,7 +159,6 @@ const langPreguntas = (archivo: string) => (idiomaDeArchivo(clase.dir, archivo, 
         <span id="escuchar-texto" />
         <a id="escuchar-ir" href="#clase" hidden>{t("escuchar.ir")}</a>
       </p>
-      {sinIa && <p class="gufa-nota">{t("clase.sinIa")}</p>}
     </section>
 
     {bloques.map((b, n) => (
@@ -191,7 +189,7 @@ const langPreguntas = (archivo: string) => (idiomaDeArchivo(clase.dir, archivo, 
               {p.tipo === "pregunta_previa" && (
                 <>
                   <p class="gufa-consigna">{s(p, "texto")}</p>
-                  {(p.sin_ia as boolean) && <p class="gufa-nota">{t("previa.sinIa")}</p>}
+                  {(p.sin_ia as boolean) && <p class="gufa-nota">{t("previa.nota")}</p>}
                   <textarea class="gufa-texto" rows="6" data-min="20" placeholder={t("previa.placeholder")} />
                   <button type="button" class="gufa-guardar" data-accion="entregar">{t("boton.guardarSeguir")}</button>
                 </>
@@ -300,7 +298,7 @@ const langPreguntas = (archivo: string) => (idiomaDeArchivo(clase.dir, archivo, 
 
               {p.tipo === "autoevaluacion" && (
                 <>
-                  {(p.sin_ia as boolean) && <p class="gufa-nota">{t("autoev.sinIa")}</p>}
+                  {(p.sin_ia as boolean) && <p class="gufa-nota">{t("autoev.nota")}</p>}
                   <ol class="gufa-preguntas" lang={langPreguntas(s(p, "archivo"))}>
                     {preguntas(clase, s(p, "archivo")).map((q) => (
                       <li class="gufa-pregunta" data-pregunta={q.id} data-tipo={q.tipo} data-correcta={q.correcta}>

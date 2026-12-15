@@ -32,6 +32,8 @@
 .gufa-clase .gufa-md h3 { font-size: 1.1em; }
 /* Las tablas siguen el tamaño de letra elegido (la caja que las desplaza está en gufa.css). */
 .gufa-clase .gufa-md table { font-size: .9em; }
+/* Un poco más de aire que un párrafo arriba y abajo, para que lo que sigue no quede pegado a la última fila. */
+.gufa-clase .gufa-md > .gufa-tabla { margin-block: 1.25em 1.5em; }
 
 /* --- Barra de la lectura: tiempo, letra, voz y avance. Queda a la vista mientras se lee. */
 .gufa-lectura-barra {

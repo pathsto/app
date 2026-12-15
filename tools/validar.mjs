@@ -3,6 +3,7 @@
 // que los archivos referenciados existan, que las correlativas apunten a materias reales
 // y no tengan ciclos, que cada recurso citado tenga ficha, que los ids de paso no se repitan,
 // que los ids de pregunta no se repitan en toda la clase, aunque estén en autoevaluaciones distintas, que los pasos estén todos y en orden, y que los laboratorios estén completos.
+// Avisa, sin fallar, si un Markdown de una clase pega un <iframe>.
 // Las reglas están explicadas para quien escribe clases en COMO-ARMAR-UNA-CLASE.md, en el repo de la carrera.
 // Qué esquema le toca a cada archivo sale de su nombre: el campo $schema es opcional y no se usa.
 //
@@ -20,6 +21,27 @@ const PASOS_OBLIGATORIOS = ["pregunta_previa", "lectura", "practica", "error_pla
 
 const esArchivo = (ruta) => existsSync(ruta) && statSync(ruta).isFile();
 const esCarpeta = (ruta) => existsSync(ruta) && statSync(ruta).isDirectory();
+
+const GRUPOS_BIBLIOGRAFIA = ["base", "profundizar"];
+
+// Ajv explica en inglés: para la bibliografía, que es nueva y la escribe quien arma la clase, va en castellano.
+function mensajeDeEsquema(ruta, e, datos) {
+  const obra = e.instancePath.match(/^\/bibliografia\/(\d+)\/grupo$/);
+  if (obra && e.keyword === "enum") {
+    const grupo = JSON.stringify(datos.bibliografia[Number(obra[1])].grupo);
+    return `${ruta}${e.instancePath}: el grupo de una obra de la bibliografía tiene que ser ${GRUPOS_BIBLIOGRAFIA.map((g) => `"${g}"`).join(" o ")}, y es ${grupo}`;
+  }
+  return `${ruta}${e.instancePath}: ${e.message}${e.keyword === "const" ? ` (${e.params.allowedValue})` : ""}`;
+}
+
+// Un video va como paso recurso, con su ficha y el modo privacidad, no pegado en el Markdown.
+function avisosDeIframe(dirClase) {
+  return readdirSync(dirClase, { recursive: true })
+    .filter((f) => String(f).endsWith(".md"))
+    .map((f) => join(dirClase, String(f)))
+    .filter((ruta) => esArchivo(ruta) && /<iframe\b/i.test(readFileSync(ruta, "utf8")))
+    .map((ruta) => `${ruta}: trae un <iframe>. Un video va como paso recurso, con su ficha en recursos.json, y no pegado en el Markdown`);
+}
 
 // Una clase tiene que traer todos los pasos obligatorios, y en un orden que haga pensar antes de leer.
 function erroresDeOrden(pasos) {
@@ -69,7 +91,7 @@ export function validarContenido(contentDir) {
   const chequear = (tipo, ruta, datos) => {
     if (!datos) return false;
     if (!schemas[tipo](datos)) {
-      for (const e of schemas[tipo].errors) errores.push(`${ruta}${e.instancePath}: ${e.message}${e.keyword === "const" ? ` (${e.params.allowedValue})` : ""}`);
+      for (const e of schemas[tipo].errors) errores.push(mensajeDeEsquema(ruta, e, datos));
       return false;
     }
     return true;
@@ -115,6 +137,14 @@ export function validarContenido(contentDir) {
       if (clase.id !== idEsperado) errores.push(`${rutaClase}: el id debería ser ${idEsperado} y es ${clase.id}`);
 
       for (const e of erroresDeOrden(clase.pasos)) errores.push(`${rutaClase}: ${e}`);
+
+      const obras = new Set();
+      for (const o of clase.bibliografia ?? []) {
+        if (!idsRecursos.has(o.ref)) errores.push(`${rutaClase}: la bibliografía cita el recurso ${o.ref}, que no está en recursos.json`);
+        if (obras.has(o.ref)) errores.push(`${rutaClase}: la bibliografía cita dos veces el recurso ${o.ref}`);
+        obras.add(o.ref);
+      }
+      for (const a of avisosDeIframe(dirClase)) avisos.push(a);
 
       const idsPaso = new Set();
       // El progreso guarda cada respuesta por clase e id de pregunta: entre todas las autoevaluaciones

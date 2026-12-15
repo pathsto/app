@@ -1,6 +1,7 @@
 // Recorrido de una clase en el navegador. Un paso se abre cuando se completa el anterior.
 // Con sesión, el progreso se guarda en la API; sin sesión, solo en este navegador.
 import { api, ErrorApi, yo } from "./api";
+import { duracion, unos } from "./recorrido";
 
 interface Estado {
   completos: string[];
@@ -15,6 +16,15 @@ export async function iniciarClase(raiz: HTMLElement) {
   const version = raiz.dataset.version!;
   const claveLocal = `gufa:${clase}`;
   const pasos = [...raiz.querySelectorAll<HTMLLIElement>(".gufa-paso")];
+  const bloques = [...raiz.querySelectorAll<HTMLElement>(".gufa-bloque")];
+  const minutos = (li: HTMLElement) => Number(li.dataset.min ?? 0);
+  // Qué bloques abrió o cerró a mano el alumno: dibujar() respeta esa elección.
+  const elegidos = new Map<HTMLElement, boolean>();
+  let verResto = false;
+  let ultimoBloque = -2;
+  let observador: IntersectionObserver | null = null;
+  const $ = <T extends HTMLElement = HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
+  const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
   const local = (): Estado => {
     try {
@@ -25,8 +35,10 @@ export async function iniciarClase(raiz: HTMLElement) {
   };
   const guardarLocal = () => localStorage.setItem(claveLocal, JSON.stringify(estado));
 
-  const alumno = await yo();
   let estado: Estado = local();
+  // Primero se dibuja con lo que hay en este navegador, para no mostrar la lista entera mientras responde la API.
+  dibujar(false);
+  const alumno = await yo();
 
   if (!alumno) {
     raiz.querySelector<HTMLElement>("#aviso-sesion")!.hidden = false;
@@ -83,9 +95,15 @@ export async function iniciarClase(raiz: HTMLElement) {
   }
 
   // --- Dibujo: completos plegados, el actual abierto, los siguientes bloqueados.
+  // Por bloque: los terminados se pliegan, el actual y el próximo se ven, los lejanos se resumen en una línea.
   function abrir(li: HTMLLIElement, abierto: boolean) {
     li.querySelector<HTMLElement>(".gufa-paso-cuerpo")!.hidden = !abierto;
     li.querySelector(".gufa-paso-cabecera")!.setAttribute("aria-expanded", String(abierto));
+  }
+
+  function desplegar(b: HTMLElement, abierto: boolean) {
+    b.querySelector<HTMLElement>(".gufa-pasos")!.hidden = !abierto;
+    b.querySelector(".gufa-bloque-boton")!.setAttribute("aria-expanded", String(abierto));
   }
 
   function dibujar(enfocar = false) {
@@ -96,13 +114,123 @@ export async function iniciarClase(raiz: HTMLElement) {
       li.classList.toggle("completo", completo);
       li.classList.toggle("actual", i === actual);
       li.classList.toggle("bloqueado", bloqueado);
-      li.querySelector(".gufa-paso-estado")!.textContent = completo ? "✓ completo" : bloqueado ? "se abre al terminar el anterior" : "";
+      const cabecera = li.querySelector(".gufa-paso-cabecera")!;
+      if (bloqueado) cabecera.setAttribute("aria-disabled", "true");
+      else cabecera.removeAttribute("aria-disabled");
+      const estadoPaso = li.querySelector<HTMLElement>(".gufa-paso-estado")!;
+      estadoPaso.textContent = completo ? "Hecho" : i === actual ? "Ahora" : "Bloqueado";
+      estadoPaso.title = bloqueado ? "Se abre al terminar el anterior" : "";
       if (bloqueado) abrir(li, false);
       else if (i === actual) abrir(li, true);
     });
+
+    // Bloques
+    const enBloque = (b: HTMLElement) => [...b.querySelectorAll<HTMLLIElement>(".gufa-paso")];
+    const bloqueActual = actual === -1 ? -1 : bloques.findIndex((b) => enBloque(b).includes(pasos[actual]));
+    if (bloqueActual !== ultimoBloque) elegidos.clear(); // al pasar de bloque, vuelve al plegado por defecto
+    ultimoBloque = bloqueActual;
+    const lejanos: HTMLElement[] = [];
+    bloques.forEach((b, n) => {
+      const completo = actual === -1 || n < bloqueActual;
+      const lejano = bloqueActual !== -1 && n > bloqueActual + 1;
+      b.classList.toggle("completo", completo);
+      b.classList.toggle("actual", n === bloqueActual);
+      b.classList.toggle("lejano", lejano);
+      b.querySelector(".gufa-bloque-estado")!.textContent = completo ? "Hecho · " : n === bloqueActual ? "En curso · " : "";
+      if (lejano) lejanos.push(b);
+      b.hidden = lejano && !verResto;
+      desplegar(b, elegidos.get(b) ?? !completo);
+    });
+
+    // Lo lejano, en una línea
+    const resto = $("#resto");
+    resto.hidden = lejanos.length === 0;
+    if (lejanos.length) {
+      const pasosLejanos = lejanos.flatMap(enBloque);
+      const min = pasosLejanos.reduce((a, li) => a + minutos(li), 0);
+      $("#resto-cuanto").textContent = `Después: ${plural(pasosLejanos.length, "paso más", "pasos más")} · ${unos(min)}.`;
+      $("#resto-cuales").textContent = ` ${lejanos.map((b) => b.querySelector(".gufa-bloque-nombre")!.textContent).join(" · ")}`;
+      const boton = $("#resto-boton");
+      boton.textContent = verResto ? "Ocultar lo que falta" : "Ver todo el recorrido";
+      boton.setAttribute("aria-expanded", String(verResto));
+      boton.setAttribute("aria-controls", lejanos.map((b) => b.id || (b.id = `bloque-${b.dataset.bloque}-seccion`)).join(" "));
+    }
+
+    // Resumen de arriba: pasos hechos, tiempo que queda y paso actual
+    const hechos = pasos.filter((li) => estado.completos.includes(li.dataset.paso!)).length;
+    const queda = pasos.filter((li) => !estado.completos.includes(li.dataset.paso!)).reduce((a, li) => a + minutos(li), 0);
+    $("#progreso-hechos").textContent = `${hechos} de ${plural(pasos.length, "paso", "pasos")}`;
+    $("#progreso-resta").textContent = actual === -1 ? "terminaste la clase" : `te quedan ${unos(queda)}`;
+    raiz.querySelectorAll<HTMLElement>(".gufa-progreso-barra span").forEach((seg) => {
+      const i = pasos.findIndex((li) => li.dataset.paso === seg.dataset.paso);
+      seg.className = estado.completos.includes(seg.dataset.paso!) ? "hecho" : i === actual ? "actual" : "";
+    });
+    $("#progreso-ahora").hidden = actual === -1;
+    $("#seguir-fijo").hidden = true;
+    if (actual !== -1) {
+      const li = pasos[actual];
+      const min = duracion(minutos(li));
+      const bloque = li.closest(".gufa-bloque")!.querySelector(".gufa-bloque-nombre")!.textContent!;
+      $("#ahora-rotulo").textContent = `Ahora · paso ${actual + 1} de ${pasos.length} · ${min}`;
+      $("#ahora-titulo").textContent = `${li.dataset.tipoNombre}: ${li.dataset.titulo}`;
+      $("#ahora-bloque").textContent = bloque;
+      const texto = `${li.dataset.tipoNombre} · ${min}`;
+      const seguir = $<HTMLAnchorElement>("#seguir");
+      seguir.textContent = hechos === 0 ? "Empezar" : "Seguir";
+      seguir.href = `#${li.id}`;
+      $<HTMLAnchorElement>("#seguir-fijo a").href = `#${li.id}`;
+      $("#seguir-fijo-titulo").textContent = texto;
+      observarActual(li);
+    } else {
+      observarActual(null);
+    }
+
     raiz.querySelector<HTMLElement>("#fin")!.hidden = actual !== -1;
     if (enfocar && actual !== -1) pasos[actual].scrollIntoView({ behavior: "smooth", block: "start" });
   }
+
+  // --- Botón fijo de seguir (celu): aparece solo cuando el paso actual quedó fuera de la pantalla.
+  function observarActual(li: HTMLLIElement | null) {
+    observador?.disconnect();
+    if (!li || !("IntersectionObserver" in window)) return;
+    const fijo = $("#seguir-fijo");
+    const ahora = $("#progreso-ahora");
+    const visibles = new Set<Element>();
+    observador = new IntersectionObserver((entradas) => {
+      for (const e of entradas) e.isIntersecting ? visibles.add(e.target) : visibles.delete(e.target);
+      fijo.hidden = visibles.size > 0;
+    });
+    observador.observe(li);
+    observador.observe(ahora);
+  }
+
+  // Ir al paso actual: lleva el foco a su cabecera para seguir con teclado o lector de pantalla.
+  const irAlActual = (e: Event) => {
+    const destino = raiz.querySelector<HTMLLIElement>(".gufa-paso.actual");
+    if (!destino) return;
+    e.preventDefault();
+    const b = destino.closest<HTMLElement>(".gufa-bloque")!;
+    b.hidden = false;
+    desplegar(b, true);
+    abrir(destino, true);
+    destino.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    destino.querySelector<HTMLElement>(".gufa-paso-cabecera")!.focus({ preventScroll: true });
+    history.replaceState(null, "", `#${destino.id}`);
+  };
+  $("#seguir").addEventListener("click", irAlActual);
+  $("#seguir-fijo a").addEventListener("click", irAlActual);
+
+  for (const b of bloques) {
+    b.querySelector(".gufa-bloque-boton")!.addEventListener("click", () => {
+      const abierto = b.querySelector<HTMLElement>(".gufa-pasos")!.hidden;
+      elegidos.set(b, abierto);
+      desplegar(b, abierto);
+    });
+  }
+  $("#resto-boton").addEventListener("click", () => {
+    verResto = !verResto;
+    dibujar(false);
+  });
 
   const mostrarError = (li: HTMLElement, e: unknown) => {
     const el = li.querySelector<HTMLElement>(".gufa-error")!;

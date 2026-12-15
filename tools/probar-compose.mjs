@@ -67,11 +67,13 @@ async function entrar() {
   return cookie;
 }
 
-const inicio = await hasta("el sitio", () => pagina("/"));
-const materia = inicio.match(/href="(\/materias\/[^"]+)"/)?.[1];
-assert.ok(materia, "la portada linkea al menos una materia");
+const portada = await hasta("el sitio", () => pagina("/"));
+const carrera = portada.match(/class="gufa-boton" href="(\/[a-z0-9-]+\/)"/)?.[1];
+assert.ok(carrera, "la portada linkea al menos una carrera");
+const materia = (await pagina(carrera)).match(/href="(\/[a-z0-9-]+\/materias\/[^"]+)"/)?.[1];
+assert.ok(materia, "el inicio de la carrera linkea al menos una materia");
 await pagina(materia);
-console.log(`ok  el sitio responde (/, ${materia})`);
+console.log(`ok  el sitio responde (/, ${carrera}, ${materia})`);
 
 assert.deepEqual((await api("/salud")).datos, { ok: true });
 console.log("ok  la API responde y llega a la base");

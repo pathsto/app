@@ -24,15 +24,19 @@ EXPOSE 3000
 CMD ["node", "api/src/node.ts"]
 
 # ---- Sitio: se valida el contenido y se arma. Si una clase no es válida, el build falla.
-# "carrera" es el repo de la carrera: docker-compose.yml lo pasa como contexto adicional.
+# Las carreras son las de carreras.json: se clonan de GitHub, cada una de su rama.
+# CARRERAS_VERSION solo sirve para que Docker vuelva a clonarlas: pasale un valor nuevo (por ejemplo la fecha) para traer lo último.
 FROM deps AS build-web
+RUN apk add --no-cache git
+COPY carreras.json ./
 COPY schemas schemas
 COPY tools tools
-COPY --from=carrera . /gufa_ciberseguridad
+ARG CARRERAS_VERSION
+RUN node tools/traer-carreras.mjs /carreras > /carreras.lista
 COPY site site
 ARG SITE_URL
-ENV SITE_URL=${SITE_URL} CONTENT_DIR=/gufa_ciberseguridad
-RUN npm run build -w site
+ENV SITE_URL=${SITE_URL}
+RUN CARRERAS="$(cat /carreras.lista)" npm run build -w site
 
 FROM caddy:2-alpine AS web
 COPY deploy/Caddyfile /etc/caddy/Caddyfile

@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validarContenido } from "./validar.mjs";
+import { carreras, configuradas, raiz } from "./carrera.mjs";
 
 const tools = dirname(fileURLToPath(import.meta.url));
 const contenido = join(tools, "ejemplo");
@@ -369,17 +370,47 @@ test("el $schema de un archivo no cambia el resultado", () => {
   rmSync(dir, { recursive: true });
 });
 
-test("si falta el repo de la carrera, dice qué clonar y dónde", () => {
+test("si falta la carpeta de CONTENT_DIR, dice cuál falta", () => {
   const dir = mkdtempSync(join(tmpdir(), "gufa-"));
-  const r = spawnSync(process.execPath, [join(tools, "validar.mjs")], { env: { ...process.env, CONTENT_DIR: join(dir, "nada") }, encoding: "utf8" });
+  const r = spawnSync(process.execPath, [join(tools, "validar.mjs")], { env: { ...process.env, CARRERAS: "", CONTENT_DIR: join(dir, "nada") }, encoding: "utf8" });
   assert.equal(r.status, 1);
   assert.match(r.stderr, /falta .*nada\/carrera\.json/);
-  assert.match(r.stderr, /git clone https:\/\/github\.com\/msenatori\/gufa_ciberseguridad \.\.\/gufa_ciberseguridad/);
+  assert.match(r.stderr, /CONTENT_DIR o CARRERAS/);
+  rmSync(dir, { recursive: true });
+});
+
+test("si falta una carrera de carreras.json, dice qué repo clonar y dónde", () => {
+  const { errores } = validarContenido(join(tmpdir(), "no-existe-gufa"), "alguien/una_carrera");
+  assert.match(errores[0], /git clone https:\/\/github\.com\/alguien\/una_carrera .*no-existe-gufa/);
+});
+
+test("carreras() lee carreras.json, o CARRERAS con varias carpetas, o CONTENT_DIR", () => {
+  const config = configuradas();
+  assert.ok(config.length >= 1);
+  for (const c of config) {
+    assert.match(c.repo, /^[^/]+\/[^/]+$/);
+    assert.ok(c.dir.startsWith("/"));
+  }
+  assert.deepEqual(carreras({}), config);
+  assert.deepEqual(carreras({ CARRERAS: "tools/ejemplo, /tmp/otra" }).map((c) => c.dir), [join(raiz, "tools/ejemplo"), "/tmp/otra"]);
+  assert.deepEqual(carreras({ CONTENT_DIR: "tools/ejemplo" }).map((c) => c.dir), [join(raiz, "tools/ejemplo")]);
+});
+
+test("dos carreras con el mismo id no pasan el validador", () => {
+  const r = spawnSync(process.execPath, [join(tools, "validar.mjs")], { env: { ...process.env, CARRERAS: "tools/ejemplo,tools/ejemplo" }, encoding: "utf8" });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /el id ejemplo ya lo usa/);
+});
+
+test("una carrera no puede llamarse como una dirección de la app", () => {
+  const dir = copia();
+  editar(dir, "carrera.json", (d) => ({ ...d, id: "materias" }));
+  assert.ok(validarContenido(dir).errores.some((e) => e.includes("el id materias es una dirección de la app")));
   rmSync(dir, { recursive: true });
 });
 
 test("CONTENT_DIR relativo se toma desde la raíz del repo, se corra desde donde se corra", () => {
-  const salida = execFileSync(process.execPath, [join(tools, "validar.mjs")], { cwd: tmpdir(), env: { ...process.env, CONTENT_DIR: "tools/ejemplo" }, encoding: "utf8" });
+  const salida = execFileSync(process.execPath, [join(tools, "validar.mjs")], { cwd: tmpdir(), env: { ...process.env, CARRERAS: "", CONTENT_DIR: "tools/ejemplo" }, encoding: "utf8" });
   assert.match(salida, /Contenido válido .*tools\/ejemplo/);
 });
 

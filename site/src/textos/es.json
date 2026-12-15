@@ -470,28 +470,93 @@
   },
   "evaluarte": {
     "titulo": "Evaluarte",
-    "intro": "Formas de comprobar lo que aprendiste en la materia, con los mismos criterios. Son para practicar y validarte: no cuentan para aprobarla.",
+    "intro": "Formas de comprobar lo que aprendiste en la materia, con los mismos criterios. Todo pasa en tu navegador, sin IA.",
     "examinador": {
-      "titulo": "Un oral con tu asistente",
+      "titulo": "Un oral con tu asistente (opcional)",
       "instrucciones": "Copiá este texto y pegalo como primer mensaje en un chat nuevo de tu asistente. Sirve cualquiera, también uno gratis. Te toma el oral de a una pregunta y al final te da una devolución por criterio. Respondé sin apuntes.",
       "rotulo": "Texto para pegar en el chat",
       "copiar": "Copiar el texto",
       "copiado": "Copiado. Pegalo en un chat nuevo de tu asistente.",
-      "noCopiado": "No se pudo copiar: seleccioná el texto del cuadro y copialo a mano."
+      "noCopiado": "No se pudo copiar: seleccioná el texto del cuadro y copialo a mano.",
+      "noCuenta": "Sirve para practicar más y para que alguien te repregunte. No reemplaza a la lista ni decide si aprobaste."
     },
     "lista": {
       "titulo": "Lista para cotejar",
-      "intro": "Marcá solo lo que podés señalar en lo que escribiste o grabaste. Las casillas quedan guardadas en este navegador; no se mandan a ningún lado.",
-      "marcadas": {
-        "one": "{n} de {total} casilla marcada.",
-        "other": "{n} de {total} casillas marcadas."
+      "intro": "Marcá una casilla solo si podés copiar al lado la frase tuya que la prueba: una casilla sin frase no cuenta. Cada vez que guardás queda un intento, con su caso y su fecha, en este navegador y, si entraste con tu mail, en tu cuenta.",
+      "vaciar": "Vaciar la lista",
+      "caso": "¿De qué caso es este intento?",
+      "elegir": "Elegí el caso",
+      "practica": "Otra práctica (no cuenta para aprobar)",
+      "opcionCaso": "Caso {caso}",
+      "opcionVariante": "Caso {caso} (variante de {de})",
+      "frase": "Tu frase que lo prueba (casilla {n})",
+      "esencial": "esencial",
+      "sinFrase": {
+        "one": "{n} marcada sin frase: no cuenta.",
+        "other": "{n} marcadas sin frase: no cuentan."
       },
-      "vaciar": "Vaciar las casillas"
+      "guardar": "Guardar este intento",
+      "faltaCaso": "Elegí de qué caso es el intento.",
+      "nada": "Marcá al menos una casilla, con su frase.",
+      "guardadoCuenta": "Intento guardado en tu cuenta y en este navegador.",
+      "guardadoLocal": "Intento guardado solo en este navegador. <a href=\"{href}\">Entrá con tu mail</a> para que se sume a tu cuenta.",
+      "noGuardado": "No se pudo guardar en tu cuenta ({msg}). Quedó guardado en este navegador y se suma cuando vuelvas a entrar.",
+      "resultado": "Tu último intento: {caso}, el {fecha}.",
+      "suficiente": "Todos los criterios esenciales quedaron en «logrado» o «destacado».",
+      "insuficiente": "Algún criterio esencial quedó en «todavía no»: repasá y probá con otro caso.",
+      "criterio": "Criterio",
+      "nivel": {
+        "titulo": "Nivel",
+        "todavia-no": "todavía no",
+        "logrado": "logrado",
+        "destacado": "destacado"
+      },
+      "confianza": "Tu confianza",
+      "intentos": "Tus intentos",
+      "intento": {
+        "one": "{caso}, {fecha}: {n} de {total} criterio esencial logrado.",
+        "other": "{caso}, {fecha}: {n} de {total} criterios esenciales logrados."
+      },
+      "casoNombre": "caso {caso}",
+      "practicaNombre": "práctica",
+      "marcadas": {
+        "one": "{n} de {total} casilla con su frase.",
+        "other": "{n} de {total} casillas con su frase."
+      }
     },
     "vf": {
       "titulo": "Verdadero o falso",
       "intro": "{n} afirmaciones al azar en cada intento: +1 si acertás, −1 si te equivocás y 0 si elegís «No sé». Aprobás con {aprueba}. Se corrige en tu navegador y después ves la explicación de cada una.",
       "ir": "Hacer el verdadero o falso"
+    },
+    "regla": {
+      "titulo": "Cuándo cuenta como aprobada para vos",
+      "intro": "Cuando tenés todo esto a la vez:",
+      "vf": "El verdadero o falso aprobado ({aprueba} de {n}).",
+      "casos": "Un caso y su variante, resueltos en días distintos, con todos los criterios esenciales en «logrado» o «destacado» y tu frase al lado de cada casilla.",
+      "desafios": "Las pruebas de los desafíos de la materia. El sitio todavía no las registra, así que por ahora no se puede dar por aprobada acá.",
+      "nota": "No se promedia: un criterio en «todavía no» no lo compensa otro ni el puntaje del verdadero o falso. El examinador no cuenta. Es una aprobación para vos, para saber si estás listo para seguir: no es un título ni la aprobación de la carrera.",
+      "aprobada": "Ya cuenta como aprobada para vos.",
+      "falta": "Te falta: {lista}.",
+      "faltaVf": "aprobar el verdadero o falso",
+      "faltaCasos": "un caso y su variante logrados en días distintos",
+      "faltaDesafios": "las pruebas de los desafíos"
+    },
+    "casos": {
+      "titulo": "Casos",
+      "intro": "Elegí un caso y respondelo sin apuntes, sin buscar y sin ayuda; guardá lo que respondiste. Antes de comparar, anotá tu confianza en cada pregunta. «Para comparar» aparece cuando decís que ya respondiste.",
+      "variante": "Es la variante del caso {caso}: hacela otro día, sin mirar lo que respondiste.",
+      "tieneVariante": "Otro día, hacé su variante, el caso {variante}.",
+      "confianza": "Tu confianza antes de comparar, de 1 (muy poca) a 5 (mucha)",
+      "pregunta": "Pregunta {n}",
+      "revelar": "Ya respondí: mostrar «Para comparar»",
+      "faltaConfianza": {
+        "one": "Anotá tu confianza en la pregunta que falta antes de comparar.",
+        "other": "Anotá tu confianza en las {n} preguntas que faltan antes de comparar."
+      },
+      "revelado": "Ahora compará y marcá la lista: el intento queda como del caso {caso}.",
+      "comparar": "Para comparar",
+      "sinJs": "Sin JavaScript, «Para comparar» se ve desde el principio: no lo leas hasta haber respondido."
     }
   },
   "vf": {
@@ -502,7 +567,7 @@
       "puntaje": "Sumás +1 por acierto, −1 por error y 0 por «No sé». Adivinar no conviene: en promedio suma 0, y «No sé» no resta.",
       "aprueba": "Aprobás con {aprueba} de {n}.",
       "despues": "Cuando terminás, ves la respuesta y la explicación de cada afirmación.",
-      "validarte": "Es para validarte: no cuenta para aprobar la materia. Todo pasa en este navegador, sin IA. Si entraste con tu mail, el resultado se guarda en tu cuenta."
+      "validarte": "Aprobarlo es una de las tres cosas que pide la materia para contar como aprobada para vos. Todo pasa en este navegador, sin IA. Si entraste con tu mail, el resultado se guarda en tu cuenta."
     },
     "sinJs": "Esta página necesita JavaScript para sortear y corregir las afirmaciones.",
     "corregir": "Corregir",
@@ -546,7 +611,7 @@
     "carreras": "Tus carreras",
     "referencias": "Qué quiere decir cada cuadrado",
     "estado": {
-      "aprobada": "Aprobada",
+      "aprobada": "Aprobada para vos",
       "en-curso": "En curso",
       "disponible": "Podés cursarla",
       "bloqueada": "Bloqueada"
@@ -564,7 +629,7 @@
       ],
       "aprobada": {
         "marca": "tilde",
-        "texto": "terminaste todas sus clases."
+        "texto": "terminaste todas sus clases o, si tiene evaluación, cumpliste su regla para aprobar."
       },
       "disponible": {
         "marca": "borde lleno",
@@ -614,7 +679,9 @@
       "enCurso": "{clases} ({pasos}).",
       "disponible": "ya aprobaste sus correlativas.",
       "disponibleSin": "no tiene correlativas.",
-      "bloqueada": "{faltan}"
+      "bloqueada": "{faltan}",
+      "aprobadaEvaluacion": "cumpliste su regla: verdadero o falso, caso y variante.",
+      "faltaEvaluacion": "Para aprobarla te falta: {lista}."
     },
     "faltan": "te falta aprobar {lista}.",
     "faltanN": "te falta aprobar {n} materias.",
@@ -658,7 +725,8 @@
       },
       "cargando": "Buscando tu actividad…",
       "diaNinguno": "Ningún paso el {fecha}"
-    }
+    },
+    "paraVos": "«Aprobada para vos» es para vos mismo: dice que estás listo para seguir, sin supervisión. No es un título ni la aprobación de la carrera, que pide desafíos, proyecto y un oral sin IA con personas."
   },
   "encabezado": {
     "avance": "Mi avance"

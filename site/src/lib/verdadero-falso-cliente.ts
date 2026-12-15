@@ -2,7 +2,9 @@
 // porCriterio afirmaciones de cada criterio, las corrige acá mismo (+1, −1 y 0 por «No sé») y muestra la explicación
 // de cada una. Sin IA ni servicios externos.
 // El resultado se guarda en este navegador y, si quien estudia entró con su mail, en su cuenta, como una autoevaluación
-// de la clase <materia>/evaluacion (pregunta «verdadero-falso»). No cuenta para aprobar la materia.
+// de la clase <materia>/evaluacion (pregunta «verdadero-falso», el último intento; y «verdadero-falso-aprobado», el último
+// aprobado, que no se pierde si después reprueba otro). Aprobarlo es una de las tres cosas que pide la materia para
+// contar como aprobada para vos (ver aprobacion.ts).
 // Las respuestas viajan en la página: alcanza para validarse uno mismo. Si algún día cuenta para aprobar, la corrección
 // tiene que ir al servidor.
 import { api, ErrorApi, yo } from "./api";
@@ -14,8 +16,9 @@ import { NO_SE, criterioDe, puntuar, sortear } from "../../../tools/verdadero-fa
 const INTENTOS = 20;
 /** Un criterio queda para repasar si suma menos que esto. */
 const MINIMO_CRITERIO = 2;
-/** La «pregunta» con que se guarda el resultado en la API. */
+/** La «pregunta» con que se guarda el resultado en la API, y la del último aprobado. */
 const PREGUNTA = "verdadero-falso";
+const PREGUNTA_APROBADO = "verdadero-falso-aprobado";
 
 export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
   const t = tPagina();
@@ -92,6 +95,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
     const respuesta = JSON.stringify({ ...intento, criterios: porCrit, respuestas });
     try {
       await api("/autoevaluaciones", { body: { carrera: ambito, clase, pregunta: PREGUNTA, version, respuesta, correcta: intento.aprobado } });
+      if (intento.aprobado) await api("/autoevaluaciones", { body: { carrera: ambito, clase, pregunta: PREGUNTA_APROBADO, version, respuesta, correcta: true } });
       guardado.textContent = t("vf.guardadoCuenta");
     } catch (e) {
       guardado.textContent = t("vf.noGuardado", { msg: e instanceof ErrorApi || e instanceof Error ? e.message : String(e) });

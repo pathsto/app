@@ -1,6 +1,6 @@
 ---
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { idiomas, parametroIdioma, catalogoAvance } from "../../lib/contenido";
+import { idiomas, parametroIdioma, catalogoAvance, catalogoEvaluaciones } from "../../lib/contenido";
 import { traductor } from "../../lib/textos";
 
 export function getStaticPaths() {
@@ -26,7 +26,7 @@ const t = traductor(idioma);
     </form>
   </section>
 
-  <section id="canjear" hidden data-catalogo={JSON.stringify(catalogoAvance(idioma))}>
+  <section id="canjear" hidden data-catalogo={JSON.stringify(catalogoAvance(idioma))} data-evaluaciones={JSON.stringify(catalogoEvaluaciones(idioma))}>
     <p>{t("entrar.abriste")}</p>
     <button id="boton-entrar" type="button">{t("entrar.boton")}</button>
   </section>
@@ -60,7 +60,8 @@ const t = traductor(idioma);
         const { email } = await api<{ email: string }>("/auth/verificar", { body: { token } });
         // Lo que estudió sin cuenta en este navegador se suma a la cuenta, sin pisar nada. Si falla, se intenta de nuevo
         // al abrir Mi avance o cada clase: lo del navegador no se borra.
-        await fusionarConCuenta(JSON.parse(document.getElementById("canjear")!.dataset.catalogo!), email).catch(() => {});
+        const canjear = document.getElementById("canjear")!;
+        await fusionarConCuenta(JSON.parse(canjear.dataset.catalogo!), email, JSON.parse(canjear.dataset.evaluaciones ?? "[]")).catch(() => {});
         const volver = sessionStorage.getItem("gufa-volver") ?? `${ir}/`;
         sessionStorage.removeItem("gufa-volver");
         location.href = volver.startsWith("/") && !volver.startsWith("//") ? volver : "/";

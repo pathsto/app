@@ -20,6 +20,7 @@ const listaBases = basesConfiguradas().filter(({ dir, repo }) => {
 });
 process.env.GUFA_CARRERAS = JSON.stringify(lista.map((c) => c.dir)); // las páginas (src/lib/contenido.ts) leen las rutas de acá
 process.env.GUFA_BASES = JSON.stringify(listaBases.map((b) => b.dir));
+process.env.GUFA_REPOS = JSON.stringify([...lista, ...listaBases].filter((x) => x.repo).map(({ dir, repo }) => ({ dir, repo }))); // los de carreras.json, para el pie
 
 const leerJson = (/** @type {string} */ ruta) => JSON.parse(readFileSync(ruta, "utf8"));
 

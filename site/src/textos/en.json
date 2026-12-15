@@ -4,42 +4,89 @@
   },
   "portada": {
     "titulo": "GUFA · Universal Open Learning Guide",
-    "bajada": "Complete degree programs, open and free, to study at your own pace and show what you know.",
-    "que_es": {
-      "titulo": "What GUFA is",
-      "parrafos": [
-        "**Open.** Anyone can read, copy and improve all the material: the content has a free license and so does the app's code.",
-        "**Free.** You don't pay to study or to take the challenges.",
-        "**Made of repos.** Each program is a public GitHub repository with its plan, its classes and its challenges. This site only reads and shows them.",
-        "**No paid AI.** Everything can be studied without paying for any AI tool. The first time you do things by hand: whoever knows how to do the work can tell when an agent gets it wrong.",
-        "**In Spanish and English.** The material is written to be read in both languages."
-      ]
+    "marca": "GUFA",
+    "nombre": "Universal Open Learning Guide",
+    "bajada": "Complete, free programs, with all the material in public repos. You study at your own pace and move on when you show what you know.",
+    "empezar": "Start the first class",
+    "verCarrera": "See the program",
+    "elegir": "Choose a program",
+    "otroIdioma": "Read in English",
+    "mapa": {
+      "titulo": "The plan of {carrera}",
+      "explica": "Each square is a course, in columns by step.",
+      "clases": "with classes to take",
+      "material": "with a syllabus",
+      "plan": "in the plan",
+      "mas": {
+        "one": "And one more program.",
+        "other": "And {n} more programs."
+      }
+    },
+    "como": {
+      "titulo": "How it works",
+      "gratis": {
+        "titulo": "Free",
+        "texto": "You don't pay to study or to take the challenges."
+      },
+      "abierta": {
+        "titulo": "Open",
+        "texto": "You can read, copy and improve everything: the material and the app's code have a free license."
+      },
+      "repos": {
+        "titulo": "In public repos",
+        "texto": "Each program is a GitHub repo with its plan, its classes and its challenges. This site reads and shows them."
+      },
+      "demostrar": {
+        "titulo": "You move on by showing what you know",
+        "texto": "No semesters, no dates: you go to the next course when you show what you know about the previous one."
+      },
+      "escuchar": {
+        "titulo": "Easy to listen to and read",
+        "texto": "Every reading can be read aloud to you, and you can make the text as large as you like."
+      },
+      "idiomas": {
+        "titulo": "In Spanish and English",
+        "texto": "The material is written to be read in both languages, with the translation next to the original."
+      },
+      "cuenta": "You can read without an account. If you sign in with your email, your progress is saved. More detail in [How GUFA works](/en/acerca/)."
     },
     "carreras": {
       "titulo": "Programs",
       "una": "For now there is one program.",
       "varias": "There are {cantidad} programs.",
-      "entrar": "Go to the program",
-      "repo": "its GitHub repo",
-      "materias": "{cantidad} courses in {pasos} steps"
-    },
-    "estudiar": {
-      "titulo": "How you study",
-      "parrafos": [
-        "Each program is split into courses ordered in steps. A step is the suggested order, not a time period: you move on to the next course when you show what you know about the previous one.",
-        "Each class is a short sequence of steps: you think before reading, you read, you practice by hand, you look for a planted error and you check yourself. A step opens when you finish the previous one.",
-        "Each unit ends with a challenge: a real problem, in an environment that runs on your machine, with automatic tests and a written part.",
-        "You can read without an account. If you sign in with your email, your progress is saved. More detail in [How it works](/en/acerca/)."
-      ]
+      "otras": "Other programs",
+      "areas": "Areas",
+      "plan": {
+        "one": "{n} course",
+        "other": "{n} courses"
+      },
+      "yProyecto": " and a final project",
+      "enPasos": {
+        "one": ", in one step.",
+        "other": ", in {n} steps."
+      },
+      "estado": "{material} with a syllabus and {clases} to take today.",
+      "conMaterial": {
+        "one": "{n} course",
+        "other": "{n} courses"
+      },
+      "clasesN": {
+        "one": "one class",
+        "other": "{n} classes"
+      },
+      "sinClases": "There are no classes to take yet.",
+      "paraCursar": "Ready to take",
+      "conPrograma": "With a syllabus",
+      "bloques": "How the plan is organized",
+      "correlatividades": "See prerequisites",
+      "repo": "See the repo on GitHub",
+      "entrar": "See the program"
     },
     "aportar": {
       "titulo": "How to contribute",
-      "parrafos": [
-        "The material is reviewed on GitHub: every change goes in through a pull request that another person reviews and approves.",
-        "Found an error? Every class and every challenge has a link to report it in its program's repo.",
-        "Want to add or improve a class, or translate one? Each program's repo explains how, and anyone can propose it with a pull request.",
-        "The app, this site and its API, is open too: [msenatori/gufa](https://github.com/msenatori/gufa)."
-      ]
+      "texto": "Everything gets better on GitHub: every change goes in through a pull request that another person reviews and approves. Found an error? Every class and every challenge has a link to report it.",
+      "carrera": "{carrera} repo",
+      "app": "Repo of the app and this site"
     }
   },
   "inicio": {

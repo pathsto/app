@@ -4,42 +4,89 @@
   },
   "portada": {
     "titulo": "GUFA · Guía Universal de Formación Abierta",
-    "bajada": "Carreras completas, abiertas y gratuitas, para estudiar a tu ritmo y demostrar lo que sabés.",
-    "que_es": {
-      "titulo": "Qué es GUFA",
-      "parrafos": [
-        "**Abierta.** Cualquiera puede leer, copiar y mejorar todo el material: el contenido tiene licencia libre y el código de la app también.",
-        "**Gratis.** No hay que pagar para estudiar ni para rendir.",
-        "**Hecha de repos.** Cada carrera es un repositorio público de GitHub con su plan, sus clases y sus desafíos. Este sitio solo los lee y los muestra.",
-        "**Sin IA paga.** Todo se estudia sin pagar ninguna herramienta de IA. Lo primero se hace a mano: quien sabe hacer el trabajo puede darse cuenta cuando un agente se equivoca.",
-        "**En español e inglés.** El material se escribe para leerse en los dos idiomas."
-      ]
+    "marca": "GUFA",
+    "nombre": "Guía Universal de Formación Abierta",
+    "bajada": "Carreras completas y gratuitas, con todo el material en repos públicos. Estudiás a tu ritmo y avanzás cuando demostrás lo que sabés.",
+    "empezar": "Empezar la primera clase",
+    "verCarrera": "Ver la carrera",
+    "elegir": "Elegir una carrera",
+    "otroIdioma": "Leer en castellano",
+    "mapa": {
+      "titulo": "El plan de {carrera}",
+      "explica": "Cada cuadrado es una materia, en columnas por paso.",
+      "clases": "con clases para cursar",
+      "material": "con programa armado",
+      "plan": "en el plan",
+      "mas": {
+        "one": "Y una carrera más.",
+        "other": "Y {n} carreras más."
+      }
+    },
+    "como": {
+      "titulo": "Cómo funciona",
+      "gratis": {
+        "titulo": "Gratis",
+        "texto": "No pagás para estudiar ni para rendir."
+      },
+      "abierta": {
+        "titulo": "Abierta",
+        "texto": "Podés leer, copiar y mejorar todo: el material y el código de la app tienen licencia libre."
+      },
+      "repos": {
+        "titulo": "En repos públicos",
+        "texto": "Cada carrera es un repo de GitHub con su plan, sus clases y sus desafíos. Este sitio los lee y los muestra."
+      },
+      "demostrar": {
+        "titulo": "Avanzás demostrando lo que sabés",
+        "texto": "No hay cuatrimestres ni fechas: pasás a la materia siguiente cuando demostrás lo que sabés de la anterior."
+      },
+      "escuchar": {
+        "titulo": "Para escuchar y leer cómodo",
+        "texto": "Cada lectura se puede escuchar en voz alta, y la letra se agranda a tu gusto."
+      },
+      "idiomas": {
+        "titulo": "En castellano e inglés",
+        "texto": "El material se escribe para leerse en los dos idiomas, con la traducción al lado del original."
+      },
+      "cuenta": "Podés leer sin cuenta. Si entrás con tu mail, tu progreso queda guardado. Más detalle en [Cómo funciona GUFA](/acerca/)."
     },
     "carreras": {
       "titulo": "Carreras",
       "una": "Por ahora hay una carrera.",
       "varias": "Hay {cantidad} carreras.",
-      "entrar": "Entrar a la carrera",
-      "repo": "su repo en GitHub",
-      "materias": "{cantidad} materias en {pasos} pasos"
-    },
-    "estudiar": {
-      "titulo": "Cómo se estudia",
-      "parrafos": [
-        "Cada carrera se divide en materias ordenadas en pasos. Un paso es el orden sugerido, no un período: pasás a la siguiente materia cuando demostrás lo que sabés de la anterior.",
-        "Cada clase es una secuencia corta de pasos: pensás antes de leer, leés, practicás a mano, buscás un error plantado y te autoevaluás. Un paso se abre cuando terminás el anterior.",
-        "Cada unidad cierra con un desafío: un problema real, en un entorno que corre en tu máquina, con pruebas automáticas y una parte escrita.",
-        "Podés leer sin cuenta. Si entrás con tu mail, tu progreso queda guardado. Más detalle en [Cómo funciona](/acerca/)."
-      ]
+      "otras": "Otras carreras",
+      "areas": "Áreas",
+      "plan": {
+        "one": "{n} materia",
+        "other": "{n} materias"
+      },
+      "yProyecto": " y un proyecto final",
+      "enPasos": {
+        "one": ", en un paso.",
+        "other": ", en {n} pasos."
+      },
+      "estado": "{material} con programa armado y {clases} para cursar hoy.",
+      "conMaterial": {
+        "one": "{n} materia",
+        "other": "{n} materias"
+      },
+      "clasesN": {
+        "one": "una clase",
+        "other": "{n} clases"
+      },
+      "sinClases": "Todavía no hay clases para cursar.",
+      "paraCursar": "Para cursar ya",
+      "conPrograma": "Con programa armado",
+      "bloques": "Cómo se arma el plan",
+      "correlatividades": "Ver correlatividades",
+      "repo": "Ver el repo en GitHub",
+      "entrar": "Ver la carrera"
     },
     "aportar": {
-      "titulo": "Cómo aportar",
-      "parrafos": [
-        "El material se revisa en GitHub: cada cambio entra por un pull request que otra persona revisa y aprueba.",
-        "¿Encontraste un error? Cada clase y cada desafío tiene un enlace para avisarlo en el repo de su carrera.",
-        "¿Querés sumar o mejorar una clase? El repo de cada carrera explica cómo, y cualquiera puede proponerla por pull request.",
-        "La app, este sitio y su API, también es abierta: [msenatori/gufa](https://github.com/msenatori/gufa)."
-      ]
+      "titulo": "Cómo contribuir",
+      "texto": "Todo se mejora en GitHub: cada cambio entra por un pull request que otra persona revisa y aprueba. ¿Encontraste un error? Cada clase y cada desafío tiene un enlace para avisarlo.",
+      "carrera": "Repo de {carrera}",
+      "app": "Repo de la app y de este sitio"
     }
   },
   "inicio": {

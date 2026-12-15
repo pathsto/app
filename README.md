@@ -53,6 +53,7 @@ Una carrera usa una materia común nombrándola en su `carrera.json` con su paso
 ### Sumar una carrera
 
 1. Que su repo tenga `carrera.json` (con un `id` propio, que va en las direcciones: `/<id>/`), `INICIO.md` y `materias/`, y que pase `npm run validar -- <carpeta>`.
+   Para que la portada la agrupe con otras del mismo área, `carrera.json` dice su vertical: `"vertical": { "id": "tecnologia", "nombre": "Tecnología" }`. El `id` agrupa y el `nombre` se muestra (y se traduce en `carrera.en.json`, como el título). Sin vertical, va a «Otras carreras».
 2. Si usa materias comunes, nombrarlas en su `carrera.json` con su `paso`, su `bloque` y sus correlativas y `"desde": "msenatori/gufa_base"`, sin copiar su carpeta: el material sale del repo de la base. Tiene que pedir las correlativas que la materia tiene en `base.json`. Las materias que sirvan para otras carreras se proponen en [gufa_base](https://github.com/msenatori/gufa_base).
 3. Agregar una línea en `carreras.json` con su `repo`.
 4. Clonarla al lado de esta carpeta para desarrollar (`git clone https://github.com/<repo>`), junto con las bases que use. Docker las clona solas.

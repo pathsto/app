@@ -94,6 +94,9 @@ export interface EvaluacionDeMateria {
   carpeta: string;
   examinador?: string;
   lista?: string;
+  /** Los criterios esenciales de la lista, desde 1. Si falta, todos. */
+  esenciales?: number[];
+  casos?: { archivo: string; pares: { caso: string; variante: string }[] };
   verdadero_falso?: { archivo: string; por_criterio?: number; aprueba?: number; criterios?: { prefijo: string; nombre: string }[] };
 }
 export interface DesafioEnMateria {
@@ -434,7 +437,7 @@ const dirEvaluacion = (m: Materia) => join(dirMateria(m), m.evaluacion!.carpeta)
 
 /** Los archivos de la evaluación, para saber cuánto está traducido. */
 export const archivosDeEvaluacion = (m: Materia) =>
-  m.evaluacion ? [m.evaluacion.examinador, m.evaluacion.lista, m.evaluacion.verdadero_falso?.archivo].filter((a): a is string => typeof a === "string") : [];
+  m.evaluacion ? [m.evaluacion.examinador, m.evaluacion.casos?.archivo, m.evaluacion.lista, m.evaluacion.verdadero_falso?.archivo].filter((a): a is string => typeof a === "string") : [];
 
 /** Cuánto de la evaluación está traducido. */
 export const estadoEvaluacion = (m: Materia, idioma: string) => estadoTraduccion(dirEvaluacion(m), archivosDeEvaluacion(m), idioma);

@@ -237,11 +237,11 @@ export function unidadesDeTraduccion(contentDir) {
       const archivos = ["desafio.json", "consigna.md", d.escrita?.rubrica ?? "rubrica.md"].filter((a, i, l) => l.indexOf(a) === i && esArchivo(join(dir, a)));
       unidades.push({ id: `${m.id}/desafio-${String(u.numero).padStart(2, "0")}`, tipo: "desafio", dir, archivos });
     }
-    // La evaluación de la materia (examinador, lista y verdadero o falso) se traduce como una unidad aparte.
+    // La evaluación de la materia (examinador, casos, lista y verdadero o falso) se traduce como una unidad aparte.
     const ev = materia.evaluacion;
     if (ev && typeof ev.carpeta === "string") {
       const dir = join(base, ev.carpeta);
-      const archivos = [ev.examinador, ev.lista, ev.verdadero_falso?.archivo].filter((a) => typeof a === "string" && esArchivo(join(dir, a)));
+      const archivos = [ev.examinador, ev.casos?.archivo, ev.lista, ev.verdadero_falso?.archivo].filter((a) => typeof a === "string" && esArchivo(join(dir, a)));
       if (archivos.length) unidades.push({ id: `${m.id}/evaluacion`, tipo: "evaluacion", dir, archivos });
     }
   }

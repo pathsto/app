@@ -1,0 +1,107 @@
+// Cuándo una materia con evaluación cuenta como «aprobada para vos» (DESAFIOS.md de la guía, sección 10): las tres cosas
+// a la vez, sin promediar:
+// - el verdadero o falso aprobado, si la materia tiene;
+// - un intento de un caso y otro de su variante, en días distintos, cada uno con todos los criterios esenciales en
+//   «logrado» o «destacado», y con evidencia: una casilla cuenta solo con la frase propia copiada al lado;
+// - las pruebas de los desafíos, si la materia tiene desafíos escritos. El sitio todavía no las registra, así que una
+//   materia con desafíos no se puede dar por aprobada acá.
+// Es para quien estudia, sin supervisión: no es la aprobación de la carrera (desafíos, proyecto y oral sin IA).
+// Sin dependencias, así se prueba con node --test (tools/aprobacion.test.mjs).
+
+/** Lo que la materia pide, armado en el build desde materia.json y la lista (ver planConAvance en contenido.ts). */
+export interface ReglaEvaluacion {
+  /** Si tiene verdadero o falso. */
+  verdaderoFalso: boolean;
+  /** Los pares de caso y variante. Vacío si no tiene casos. */
+  pares: { caso: string; variante: string }[];
+  /** Los criterios de la lista, con los números de sus casillas (ver estructuraDeLista en tools/casos.mjs). */
+  criterios: { logrado: number[]; destacado: number[] }[];
+  /** Los criterios esenciales, por su posición en criterios (desde 0). */
+  esenciales: number[];
+  /** Cuántos desafíos escritos tiene. */
+  desafios: number;
+}
+
+/** Un intento de la lista: de qué caso, cuándo y qué casillas marcó, con la frase que las prueba. */
+export interface IntentoLista {
+  /** Un id que pone el navegador, así subirlo dos veces no lo duplica. */
+  id: string;
+  caso: string;
+  /** ISO 8601. */
+  fecha: string;
+  /** Número de casilla → la frase propia copiada al lado. Solo las marcadas. */
+  casillas: Record<string, string>;
+  /** La confianza anotada antes de comparar, de 1 a 5, una por pregunta del caso (null si no la anotó). */
+  confianza: (number | null)[];
+}
+
+export interface DatosEvaluacion {
+  /** Si aprobó el verdadero o falso alguna vez. */
+  verdaderoFalso: boolean;
+  intentos: IntentoLista[];
+}
+
+export type Nivel = "todavia-no" | "logrado" | "destacado";
+export type Falta = "verdadero-falso" | "casos" | "desafios";
+
+/** La materia sigue esta regla si tiene verdadero o falso o casos; si no, la de terminar las clases (avance.ts). */
+export const usaEvaluacion = (r: ReglaEvaluacion | undefined): r is ReglaEvaluacion => !!r && (r.verdaderoFalso || r.pares.length > 0);
+
+/** Una casilla cuenta si está marcada y tiene una frase. */
+const cuenta = (casillas: Record<string, string>, i: number) => typeof casillas[String(i)] === "string" && casillas[String(i)].trim().length > 0;
+
+/** Logrado: todas las casillas de «logrado» con frase. Destacado: además, alguna de «destacado». */
+export function nivelDeCriterio(c: { logrado: number[]; destacado: number[] }, casillas: Record<string, string>): Nivel {
+  if (!c.logrado.length || !c.logrado.every((i) => cuenta(casillas, i))) return "todavia-no";
+  return c.destacado.some((i) => cuenta(casillas, i)) ? "destacado" : "logrado";
+}
+
+/** Si un intento tiene todos los criterios esenciales en logrado o destacado. */
+export function intentoSuficiente(r: ReglaEvaluacion, i: IntentoLista): boolean {
+  return r.esenciales.length > 0 && r.esenciales.every((n) => r.criterios[n] && nivelDeCriterio(r.criterios[n], i.casillas) !== "todavia-no");
+}
+
+/** El día de una fecha en la zona horaria de quien la mira: 2026-12-15. */
+export function diaLocal(fecha: string): string {
+  const d = new Date(fecha);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** El par de caso y variante que ya cumple: los dos suficientes y en días distintos. null si ninguno. */
+export function parLogrado(r: ReglaEvaluacion, intentos: IntentoLista[]): { caso: IntentoLista; variante: IntentoLista } | null {
+  const buenos = intentos.filter((i) => intentoSuficiente(r, i));
+  for (const p of r.pares) {
+    for (const a of buenos.filter((i) => i.caso === p.caso))
+      for (const b of buenos.filter((i) => i.caso === p.variante)) {
+        const da = diaLocal(a.fecha), db = diaLocal(b.fecha);
+        if (da && db && da !== db) return { caso: a, variante: b };
+      }
+  }
+  return null;
+}
+
+/** Qué le falta para que la materia cuente como aprobada para vos. Vacío: aprobada. */
+export function faltaParaAprobar(r: ReglaEvaluacion, d: DatosEvaluacion): Falta[] {
+  const falta: Falta[] = [];
+  if (r.verdaderoFalso && !d.verdaderoFalso) falta.push("verdadero-falso");
+  if (r.pares.length && !parLogrado(r, d.intentos)) falta.push("casos");
+  if (r.desafios > 0) falta.push("desafios");
+  return falta;
+}
+
+/** Si hizo algo de la evaluación: para mostrar la materia en curso aunque no haya hecho pasos de las clases. */
+export const empezoEvaluacion = (d: DatosEvaluacion | undefined) => !!d && (d.verdaderoFalso || d.intentos.length > 0);
+
+/** Lee un intento guardado, tolerando lo que no tenga forma. null si no sirve. */
+export function leerIntento(x: unknown): IntentoLista | null {
+  if (!x || typeof x !== "object") return null;
+  const o = x as Record<string, unknown>;
+  if (typeof o.id !== "string" || !o.id || typeof o.caso !== "string" || typeof o.fecha !== "string" || !diaLocal(o.fecha)) return null;
+  const casillas: Record<string, string> = {};
+  if (o.casillas && typeof o.casillas === "object" && !Array.isArray(o.casillas)) {
+    for (const [k, v] of Object.entries(o.casillas as Record<string, unknown>)) if (/^\d+$/.test(k) && typeof v === "string") casillas[k] = v;
+  }
+  const confianza = Array.isArray(o.confianza) ? o.confianza.map((c) => (Number.isInteger(c) && (c as number) >= 1 && (c as number) <= 5 ? (c as number) : null)) : [];
+  return { id: o.id, caso: o.caso, fecha: o.fecha, casillas, confianza };
+}

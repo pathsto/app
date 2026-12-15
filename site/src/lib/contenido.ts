@@ -476,6 +476,7 @@ export function listaDeCasillas(
     marked.parse(texto, { async: false }),
     (href) => {
       if (examinadores.includes(href.split("#")[0])) return "#examinador";
+      if (ev.casos && [ev.casos.archivo, ...idiomas().map((i) => rutaTraduccion(ev.casos!.archivo, i))].includes(href.split("#")[0])) return "#casos";
       return m.repo ? `https://github.com/${m.repo}/blob/HEAD/${unirRuta(carpeta, href)}` : null;
     },
     prep,

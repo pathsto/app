@@ -1,0 +1,12 @@
+---
+// Un renglón del plan de la materia: la clase con su link si está escrita, o su título y "por escribir".
+import { numero, type ClaseEnMateria } from "../lib/contenido";
+
+const { materia, clase: c } = Astro.props as { materia: string; clase: ClaseEnMateria };
+---
+
+<li value={c.numero} class={c.carpeta ? "disponible" : "planificada"}>
+  {c.carpeta ? <a href={`/materias/${materia}/${numero(c)}/`}>{c.titulo}</a> : <span>{c.titulo}</span>}
+  {c.practica && <div class="gufa-nota">Práctica: {c.practica}</div>}
+  {!c.carpeta && <span class="gufa-etiqueta">por escribir</span>}
+</li>

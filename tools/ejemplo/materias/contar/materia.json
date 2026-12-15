@@ -16,6 +16,16 @@
     }
   ],
   "desafios": [
-    "01-contar-registros"
+    {
+      "numero": 1,
+      "titulo": "Contar los registros de un taller (ficticio)",
+      "clases": [1],
+      "carpeta": "01-contar-registros"
+    },
+    {
+      "numero": 2,
+      "titulo": "Un desafío planificado",
+      "clases": [2]
+    }
   ]
 }

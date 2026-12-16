@@ -49,6 +49,8 @@
 .gufa-decision-opciones label:has(:checked) { outline: 3px solid #162b61; outline-offset: 0; }
 .gufa-decision-opciones label:has(:disabled) { cursor: default; }
 .gufa-decision-opciones input { flex: none; margin: 0; accent-color: #2349ce; }
+/* «Todavía no sé»: vale como elección, pero se ve como lo que es, no como una respuesta más. */
+.gufa-decision-opciones .gufa-decision-nose { background: transparent; box-shadow: inset 0 0 0 2px #162b61; font-weight: 600; }
 .gufa-decision-elegida { margin: .85rem 0 0; font-weight: 650; }
 .gufa-decision-elegida:empty { display: none; }
 .gufa-decision-arte { flex: none; width: 9rem; height: auto; }
@@ -165,12 +167,14 @@
 .gufa-paso-nav .btn { max-width: 100%; }
 #paso-seguir, .gufa-paso-nav .gufa-nota { margin-inline-start: auto; }
 .gufa-paso-nav .gufa-nota { margin-block: 0; }
-#paso-seguir-texto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 26rem; }
+/* El destino de Seguir se lee entero: si no entra en una línea, pasa a dos (nunca puntos suspensivos). */
+#paso-seguir-texto { max-width: 26rem; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
 @media (max-width: 47rem) {
   .gufa-paso-nav { flex-direction: column-reverse; align-items: stretch; }
   .gufa-paso-nav .btn { justify-content: center; }
   #paso-seguir, .gufa-paso-nav .gufa-nota { margin-inline-start: 0; }
-  #paso-seguir-texto { max-width: 16rem; }
+  #paso-seguir { text-align: center; }
+  #paso-seguir-texto { max-width: none; }
 }
 
 /* --- Sobre esta clase: los objetivos y la bibliografía, al final */

@@ -26,6 +26,7 @@ import {
 } from "../../../../../lib/contenido";
 import { armarRecorrido, duracion, unos } from "../../../../../lib/recorrido";
 import { decisionDe } from "../../../../../lib/decision";
+import { NO_SE } from "../../../../../lib/decisiones";
 import { mdLinea, urlEn } from "../../../../../lib/contenido";
 import { indexar } from "../../../../../lib/lectura";
 import { traductor } from "../../../../../lib/textos";
@@ -178,6 +179,9 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "materias", materia.id
                   <input type="radio" name="decision" value={k} /> <span>{o}</span>
                 </label>
               ))}
+              <label class="gufa-decision-nose" lang={decision.idioma !== idioma ? idioma : undefined}>
+                <input type="radio" name="decision" value={NO_SE} /> <span>{t("decision.noSe")}</span>
+              </label>
             </fieldset>
             <p class="gufa-decision-elegida" role="status" />
           </div>
@@ -376,6 +380,9 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "materias", materia.id
                   <input type="radio" name="decision" value={k} /> <span>{o}</span>
                 </label>
               ))}
+              <label class="gufa-decision-nose" lang={decision.idioma !== idioma ? idioma : undefined}>
+                <input type="radio" name="decision" value={NO_SE} /> <span>{t("decision.noSe")}</span>
+              </label>
             </fieldset>
             <p class="gufa-decision-elegida" role="status" />
           </div>

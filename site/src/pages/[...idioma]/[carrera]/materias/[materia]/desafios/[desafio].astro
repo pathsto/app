@@ -62,14 +62,19 @@ const estado = estadoTraduccion(desafio.dir, archivosDeDesafio(desafio), idioma)
 const numero = Number(numeroDesafio(desafio));
 // Si la materia tiene evaluación, las pruebas cuentan para «aprobada para vos» (aprobacion.ts).
 const cuentaParaAprobar = usaEvaluacion(reglaEvaluacion(materia));
+const escapar = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const rotulo = `<a href="${ir(carrera, "materias", materia.id)}">${escapar(materia.titulo)}</a> · ${escapar(t("desafio.meta", { n: numeroDesafio(desafio) }))}`;
 ---
 
-<Pagina titulo={desafio.titulo} idioma={idioma}>
+<Pagina titulo={desafio.titulo} idioma={idioma} rotulo={rotulo} ancho="lectura">
+  {
+    desafio.estado !== "publicada" && (
+      <p slot="bajada" class="bajada">
+        <span class="gufa-etiqueta">{t(`estado.${desafio.estado ?? "borrador"}`)}</span>
+      </p>
+    )
+  }
   <div class="gufa-desafio">
-  <p class="gufa-meta">
-    <a href={ir(carrera, "materias", materia.id)}>{materia.titulo}</a> · {t("desafio.meta", { n: numeroDesafio(desafio) })}
-    {desafio.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${desafio.estado ?? "borrador"}`)}</span>}
-  </p>
   <AvisoIdioma estado={estado} idioma={idioma} />
 
   <details class="gufa-objetivos" open>

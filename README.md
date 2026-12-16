@@ -1,5 +1,9 @@
 # Paths To
 
+**The app of [Paths To](https://github.com/pathsto), open and free learning paths made of public repositories: the site, the API, the schemas and the validator.** · **La app de [Paths To](https://github.com/pathsto), caminos de aprendizaje abiertos y gratuitos hechos de repos públicos: el sitio, la API, los esquemas y el validador.**
+
+Para correrla en tu máquina, mirá [Desarrollo](#desarrollo); para sumarte, [CONTRIBUTING.md](CONTRIBUTING.md).
+
 Formación abierta que se arma de a un camino por vez. Cada camino vive en su propio repo de GitHub, en la organización [pathsto](https://github.com/pathsto). El sitio va a estar en pathsto.org.
 
 Antes se llamaba GUFA (Guía Universal de Formación Abierta) y los repos eran de `msenatori` (`gufa`, `gufa_ciberseguridad`, `gufa_base`, `gufa_capsula_pensamiento`). Qué cambió con el nombre y qué no: [Del nombre de antes](#del-nombre-de-antes).
@@ -239,6 +243,10 @@ Lo que no cambió, a propósito, para no perder nada de nadie:
 - La base: ni tablas ni datos nombran el sitio. En momo, el proyecto de Docker Compose, la base y su usuario se siguen llamando `gufa`, porque el volumen con los datos lleva ese nombre. No hizo falta migración.
 - Los ids de los caminos, los tramos y las clases, y todas las direcciones de las páginas.
 - Los nombres internos del código (las clases CSS `gufa-…`, las variables `GUFA_…` del build), que no se ven.
+
+## Cómo contribuir
+
+Cualquiera puede proponer un arreglo, una prueba o una mejora por pull request. Empezá por [CONTRIBUTING.md](CONTRIBUTING.md), que sigue la [guía general de Paths To](https://github.com/pathsto/.github/blob/main/CONTRIBUTING.md), y mirá la [lista de primeras tareas](https://github.com/pathsto/.github/blob/main/docs/primeras-tareas.md). El contenido de los caminos no está acá: se propone en el repo de cada uno.
 
 ## Licencias
 

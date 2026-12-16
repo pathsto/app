@@ -1012,6 +1012,20 @@
     "migas": "You are here",
     "verCarrera": "The whole program: {carrera}"
   },
+  "contenidos": {
+    "nombre": "Course contents",
+    "boton": "Contents",
+    "volver": "Back to the course",
+    "clases": "Classes",
+    "desafios": "Challenges",
+    "desafiosYEvaluacion": "Challenges and assessment",
+    "pasos": "Steps in this class",
+    "esconder": "Hide",
+    "cerrar": "Close",
+    "hecha": "done",
+    "hecho": "done",
+    "bloqueado": "locked: opens when you finish the previous one"
+  },
   "error404": {
     "rotulo": "Error 404",
     "titulo": "This page doesn't exist",

@@ -31,7 +31,7 @@ const ir = prefijo(idioma);
 </Pagina>
 
 <script>
-  import { api, borrarCuenta, yo } from "../../lib/api";
+  import { api, borrarCuenta, recordarSesion, yo } from "../../lib/api";
   import { tPagina, prefijoPagina } from "../../lib/textos";
   const t = tPagina();
   const alumno = await yo();
@@ -54,6 +54,7 @@ const ir = prefijo(idioma);
   });
   document.getElementById("salir")?.addEventListener("click", async () => {
     await api("/auth/salir", { body: {} });
+    recordarSesion(false);
     location.href = `${prefijoPagina()}/`;
   });
   document.getElementById("borrar")?.addEventListener("click", async () => {

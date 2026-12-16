@@ -2,7 +2,9 @@
 // Debajo del encabezado, en las páginas de una carrera: dónde estás (la carrera y la materia, como enlaces) y, plegadas,
 // las otras páginas de la materia (su programa, sus clases, sus desafíos y su evaluación) o, en la presentación y el
 // mapa de la carrera, sus materias por paso. Lo arma src/lib/barra.ts con el índice de la carrera: no repite el árbol de
-// todas las carreras en cada página. Se abre sin JavaScript (<details>).
+// todas las carreras en cada página. Se abre sin JavaScript (<details>). En una clase o un desafío, en lugar de esa lista
+// va el botón «Contenidos», que abre la barra de contenidos de la materia (src/components/Contenidos.astro). Es un enlace
+// a la barra desde el HTML, así su lugar está reservado antes de que cargue el JS; con JS abre el panel.
 import { traductor } from "../lib/textos";
 import type { Entrada, Grupo } from "../lib/barra";
 
@@ -10,8 +12,10 @@ interface Props {
   idioma: string;
   barra: Entrada[];
   caja: string;
+  /** La página tiene barra de contenidos: va su botón en lugar de la lista plegada. */
+  conContenidos?: boolean;
 }
-const { idioma, barra, caja } = Astro.props;
+const { idioma, barra, caja, conContenidos = false } = Astro.props;
 const t = traductor(idioma);
 const carrera = barra.find((e): e is Grupo => e.type === "group");
 if (!carrera) return;
@@ -39,38 +43,46 @@ const abierta = (e: Entrada): boolean => (e.type === "link" ? e.isCurrent : e.en
       }
     </ol>
   </nav>
-  <details class="indice">
-    <summary>{titulo}</summary>
-    <ul>
-      {
-        lista.map((e) =>
-          e.type === "link" ? (
-            <li>
-              <a href={e.href} aria-current={e.isCurrent ? "page" : undefined}>{e.label}</a>
+  {
+    conContenidos ? (
+      <a class="gufa-contenidos-abrir" href="#contenidos" aria-controls="contenidos">
+        {t("contenidos.boton")}
+      </a>
+    ) : (
+      <details class="indice">
+        <summary>{titulo}</summary>
+        <ul>
+          {
+            lista.map((e) =>
+              e.type === "link" ? (
+                <li>
+                  <a href={e.href} aria-current={e.isCurrent ? "page" : undefined}>{e.label}</a>
+                </li>
+              ) : (
+                <li class="grupo">
+                  <span class="grupo-titulo">{e.label}</span>
+                  <ul>
+                    {e.entries.map((x) =>
+                      x.type === "link" ? (
+                        <li>
+                          <a href={x.href} aria-current={x.isCurrent ? "page" : undefined}>{x.label}</a>
+                        </li>
+                      ) : null,
+                    )}
+                  </ul>
+                </li>
+              ),
+            )
+          }
+          {materia && presentacion.type === "link" && (
+            <li class="otra">
+              <a href={presentacion.href}>{t("navegacion.verCarrera", { carrera: carrera.label })}</a>
             </li>
-          ) : (
-            <li class="grupo">
-              <span class="grupo-titulo">{e.label}</span>
-              <ul>
-                {e.entries.map((x) =>
-                  x.type === "link" ? (
-                    <li>
-                      <a href={x.href} aria-current={x.isCurrent ? "page" : undefined}>{x.label}</a>
-                    </li>
-                  ) : null,
-                )}
-              </ul>
-            </li>
-          ),
-        )
-      }
-      {materia && presentacion.type === "link" && (
-        <li class="otra">
-          <a href={presentacion.href}>{t("navegacion.verCarrera", { carrera: carrera.label })}</a>
-        </li>
-      )}
-    </ul>
-  </details>
+          )}
+        </ul>
+      </details>
+    )
+  }
 </div>
 
 <style is:global>

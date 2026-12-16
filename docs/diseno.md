@@ -39,5 +39,14 @@ Commissioner, un solo archivo variable del 400 al 800, con el latín básico y e
 - **Plegables** (`.plegable`): un `+` que pasa a `−`, para lo que no hace falta ver de entrada.
 - **Caso o decisión** (`.caso`): la tarjeta amarilla.
 - **Botones** (`.btn`, `.btn.secundario`), avisos (`.gufa-aviso`), etiquetas (`.gufa-etiqueta`).
+- **Trámite** (`.gufa-tramite`): la tarjeta de Entrar y Mi cuenta, con el formulario.
+- **Ilustraciones** (`site/public/ilustraciones/`): `portada.svg` (portada y carrera), `bici.svg` (materia y Mi avance) y `decision.svg` (la decisión antes de leer). Son decorativas (`alt=""`) y en celu van arriba, más chicas.
+
+## Qué muestra cada página
+
+- **Portada**: la carrera (o la guía, con varias), «¿Qué querés resolver?» con la decisión antes de leer de la primera clase de cada materia, el plan completo plegado, las carreras por vertical, cómo funciona y cómo contribuir.
+- **Materia**: las primeras clases como casos para resolver (con su decisión, si la tienen) y el programa, los contenidos y lo que viene más adelante, plegados. Sin clases, el programa queda abierto y la evaluación al final, para probarse igual.
+- **Clase**: arriba de los pasos, la decisión antes de leer en la tarjeta amarilla ([decision.md](decision.md)); los pasos, el resumen del recorrido y los chequeos están en `gufa.css`.
+- **Mi avance**: «Seguí donde dejaste» y «Decisiones para revisar» arriba; después repaso, actividad, lo demostrado y el mapa de cada carrera.
 
 Todo lo que se toca mide 44 px o más. El foco se ve con un borde de 3 px del acento.

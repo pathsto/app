@@ -57,11 +57,11 @@ const t = traductor(idioma);
     document.getElementById("boton-entrar")!.addEventListener("click", async (e) => {
       (e.target as HTMLButtonElement).disabled = true;
       try {
-        const { email } = await api<{ email: string }>("/auth/verificar", { body: { token } });
+        const { nombre } = await api<{ nombre: string }>("/auth/verificar", { body: { token } });
         // Lo que estudió sin cuenta en este navegador se suma a la cuenta, sin pisar nada. Si falla, se intenta de nuevo
         // al abrir Mi avance o cada clase: lo del navegador no se borra.
         const canjear = document.getElementById("canjear")!;
-        await fusionarConCuenta(JSON.parse(canjear.dataset.catalogo!), email, JSON.parse(canjear.dataset.evaluaciones ?? "[]")).catch(() => {});
+        await fusionarConCuenta(JSON.parse(canjear.dataset.catalogo!), nombre, JSON.parse(canjear.dataset.evaluaciones ?? "[]")).catch(() => {});
         const volver = sessionStorage.getItem("gufa-volver") ?? `${ir}/`;
         sessionStorage.removeItem("gufa-volver");
         location.href = volver.startsWith("/") && !volver.startsWith("//") ? volver : "/";

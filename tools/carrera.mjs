@@ -5,6 +5,8 @@
 //   CARRERAS     varias carpetas de carreras separadas por comas
 //   CONTENT_DIR  una sola carpeta de carrera (la forma de siempre, la usan los tests con tools/ejemplo)
 //   BASES        las carpetas de las bases separadas por comas (vacía: ninguna). Si no está, las de carreras.json.
+//   CAPSULAS     las carpetas de los cursos en cápsulas separadas por comas (vacía: ninguno). Si no está, los de carreras.json
+//                (o ninguno, si están CARRERAS o CONTENT_DIR).
 // Los dir de carreras.json se toman desde la carpeta de ese archivo (la raíz de este repo, para el de siempre); las rutas
 // de las variables, desde la raíz de este repo.
 import { existsSync, readFileSync } from "node:fs";
@@ -20,7 +22,7 @@ const leerConfig = (archivo) => {
   const config = JSON.parse(readFileSync(archivo, "utf8"));
   const desde = dirname(archivo);
   const repoADir = ({ repo, dir, rama }) => ({ repo, rama: rama ?? "main", dir: resolve(desde, dir ?? join("..", basename(repo))) });
-  return { carreras: (config.carreras ?? []).map(repoADir), bases: (config.bases ?? []).map(repoADir) };
+  return { carreras: (config.carreras ?? []).map(repoADir), bases: (config.bases ?? []).map(repoADir), capsulas: (config.capsulas ?? []).map(repoADir) };
 };
 
 /** Lo que dice carreras.json en "carreras": [{ repo, dir, rama }], con dir absoluto. */
@@ -31,6 +33,11 @@ export function configuradas(archivo = archivoConfig()) {
 /** Lo que dice carreras.json en "bases", los repos de materias comunes: [{ repo, dir, rama }], con dir absoluto. */
 export function basesConfiguradas(archivo = archivoConfig()) {
   return leerConfig(archivo).bases;
+}
+
+/** Lo que dice carreras.json en "capsulas", los cursos en cápsulas: [{ repo, dir, rama }], con dir absoluto. */
+export function capsulasConfiguradas(archivo = archivoConfig()) {
+  return leerConfig(archivo).capsulas;
 }
 
 const carpetas = (lista) => lista.split(",").map((d) => d.trim()).filter(Boolean).map((d) => ({ dir: resolve(raiz, d) }));
@@ -48,8 +55,28 @@ export function bases(env = process.env) {
   return basesConfiguradas(archivoConfig(env));
 }
 
+/**
+ * Los cursos en cápsulas a leer: [{ dir, repo? }]. CAPSULAS, aunque esté vacía, reemplaza a los de carreras.json. Con
+ * carreras sueltas (CARRERAS o CONTENT_DIR) y sin CAPSULAS no hay ninguno: se está probando otra cosa.
+ */
+export function capsulas(env = process.env) {
+  if (env.CAPSULAS !== undefined) return carpetas(env.CAPSULAS);
+  if (env.CARRERAS || env.CONTENT_DIR) return [];
+  return capsulasConfiguradas(archivoConfig(env));
+}
+
+/** null si en dir hay un curso en cápsulas; si no, qué hacer para tenerlo. */
+export function faltaCapsulas(dir, repo) {
+  if (existsSync(join(dir, "capsulas.json"))) return null;
+  return [
+    `no encuentro el curso en cápsulas: falta ${join(dir, "capsulas.json")}.`,
+    ...(repo ? ["Cloná el repo del curso:", `  git clone https://github.com/${repo} ${dir}`] : []),
+    "Los cursos en cápsulas se configuran en carreras.json (\"capsulas\"); para usar otra carpeta, indicala con CAPSULAS.",
+  ].join("\n");
+}
+
 /** Ids que no puede usar una carrera: las direcciones de la app. */
-export const RESERVADAS = ["api", "entrar", "cuenta", "acerca", "materias", "correlatividades", "_astro", "medios"];
+export const RESERVADAS = ["api", "entrar", "cuenta", "acerca", "materias", "correlatividades", "_astro", "medios", "capsulas"];
 
 /** null si en dir hay una carrera; si no, qué hacer para tenerla. */
 export function faltaCarrera(dir, repo) {

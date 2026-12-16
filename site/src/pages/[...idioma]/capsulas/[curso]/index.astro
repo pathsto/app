@@ -1,0 +1,115 @@
+---
+// La página de un curso en cápsulas (docs/capsulas.md): qué es, por dónde seguir y sus unidades en orden, cada una
+// plegada con sus cápsulas. Sale de capsulas.json e INICIO.md del repo del curso. El navegador cambia «Empezar» por la
+// primera cápsula sin leer y cuenta las leídas de cada unidad.
+import Pagina from "../../../../layouts/Pagina.astro";
+import Md from "../../../../components/Md.astro";
+import "../../../../styles/capsulas.css";
+import { idiomas, parametroIdioma } from "../../../../lib/contenido";
+import { cursos, conMaterial, escritas, inicio, urlCurso, ancla, idCapsula, tipoDe, catalogoDelCurso, type Curso } from "../../../../lib/capsulas";
+import { traductor } from "../../../../lib/textos";
+
+export function getStaticPaths() {
+  return idiomas().flatMap((idioma) => cursos(idioma).map((curso) => ({ params: { idioma: parametroIdioma(idioma), curso: curso.id }, props: { curso, idioma } })));
+}
+const { curso, idioma } = Astro.props as { curso: Curso; idioma: string };
+const t = traductor(idioma);
+const presentacion = inicio(curso, idioma);
+const catalogo = catalogoDelCurso(curso, idioma);
+const primera = catalogo[0];
+const datos = { curso: curso.id, catalogo: catalogo.map(({ id, titulo, href }) => ({ id, titulo, href })), seguir: t("capsulas.seguir", { titulo: "{titulo}" }), terminado: t("capsulas.terminado"), leidas: t("capsulas.leidas", { n: "{n}", total: "{total}" }) };
+---
+
+<Pagina titulo={curso.titulo} idioma={idioma} descripcion={curso.descripcion} cabecera="hero" rotulo={t("capsulas.rotuloCurso")}>
+  <Fragment slot="bajada">
+    {curso.descripcion && <p class="bajada">{curso.descripcion}</p>}
+    <p class="gufa-nota">{t("capsulas.resumen", { n: curso.unidades.length })} {t("capsulas.publicadas", { n: catalogo.length })}.</p>
+    {
+      primera && (
+        <div class="acciones" data-curso-acciones>
+          <a class="btn" href={primera.href} data-seguir>
+            {t("capsulas.empezar")} →
+          </a>
+        </div>
+      )
+    }
+  </Fragment>
+
+  <script type="application/json" data-curso-datos set:html={JSON.stringify(datos)} />
+
+  {presentacion && <Md html={presentacion.html} idioma={presentacion.idioma} pagina={idioma} class="lectura" />}
+
+  <section class="seccion cap-unidades" aria-labelledby="unidades-titulo">
+    <h2 id="unidades-titulo">{t("capsulas.unidades")}</h2>
+    <p>{t("capsulas.unidadesBajada")}</p>
+    {
+      curso.unidades.map((u) => {
+        const hay = escritas(u).length > 0;
+        return (
+          <details class="plegable" open={u.numero === (conMaterial(curso)[0]?.numero ?? 1)}>
+            <summary>
+              {t("capsulas.unidad", { n: u.numero })}: {u.titulo}
+              <span class="gufa-nota" data-unidad-leidas={u.id}>
+                {hay ? t("capsulas.cuenta", { n: escritas(u).length }) : t("capsulas.planificada")}
+              </span>
+            </summary>
+            <ol class="cap-unidad-lista">
+              {u.capsulas.map((k) => (
+                <li class:list={{ planificada: !k.carpeta, integracion: tipoDe(k) === "integracion" }} data-id={k.carpeta ? idCapsula(u, k) : undefined}>
+                  {k.carpeta ? <a href={`${urlCurso(idioma, curso, u.id)}#${ancla(k.numero)}`}>{k.titulo}</a> : <span>{k.titulo}</span>}
+                  {tipoDe(k) === "integracion" && <span class="gufa-nota"> · {t("capsulas.integracion")}</span>}
+                  {!k.carpeta && <span class="gufa-nota"> · {t("capsulas.planificada")}</span>}
+                  <span class="cap-leida" hidden data-leida> ✓</span>
+                </li>
+              ))}
+            </ol>
+          </details>
+        );
+      })
+    }
+  </section>
+</Pagina>
+
+<script>
+  // Con lo leído en este navegador y, con sesión, en la cuenta: «Seguir» lleva a la primera sin leer y cada unidad dice
+  // cuántas leíste.
+  import { api, claveLocal, yo } from "../../../../lib/api";
+  import { leerEstado, leida, retomar } from "../../../../lib/capsulas-repaso";
+  const el = document.querySelector("[data-curso-datos]");
+  if (el) {
+    const d = JSON.parse(el.textContent ?? "{}") as { curso: string; catalogo: { id: string; titulo: string; href: string }[]; seguir: string; terminado: string; leidas: string };
+    const enNavegador = (id: string) => {
+      try {
+        return leida(leerEstado(localStorage.getItem(claveLocal(d.curso, id))));
+      } catch {
+        return false;
+      }
+    };
+    const leidas = new Set(d.catalogo.filter((c) => enNavegador(c.id)).map((c) => c.id));
+    const dibujar = () => {
+      if (!leidas.size) return;
+      const sigue = retomar(d.catalogo, (id) => leidas.has(id));
+      const boton = document.querySelector<HTMLAnchorElement>("[data-seguir]");
+      if (boton && sigue) {
+        boton.href = sigue.href;
+        boton.textContent = `${d.seguir.replace("{titulo}", sigue.titulo)} →`;
+      } else if (boton && !document.querySelector("[data-terminado]")) boton.insertAdjacentHTML("afterend", `<p class="gufa-nota" data-terminado>${d.terminado}</p>`);
+      for (const li of document.querySelectorAll<HTMLElement>(".cap-unidad-lista li[data-id]")) li.querySelector<HTMLElement>("[data-leida]")!.hidden = !leidas.has(li.dataset.id!);
+      for (const s of document.querySelectorAll<HTMLElement>("[data-unidad-leidas]")) {
+        const ids = d.catalogo.filter((c) => c.id.startsWith(`${s.dataset.unidadLeidas}/`));
+        if (ids.length) s.textContent = d.leidas.replace("{n}", String(ids.filter((c) => leidas.has(c.id)).length)).replace("{total}", String(ids.length));
+      }
+    };
+    dibujar();
+    void yo().then(async (alumno) => {
+      if (!alumno) return;
+      try {
+        const r = await api<{ clases?: { clase: string }[] }>(`/progreso?carrera=${encodeURIComponent(d.curso)}`);
+        for (const c of r.clases ?? []) if (d.catalogo.some((x) => x.id === c.clase)) leidas.add(c.clase);
+        dibujar();
+      } catch {
+        // Queda lo de este navegador.
+      }
+    });
+  }
+</script>

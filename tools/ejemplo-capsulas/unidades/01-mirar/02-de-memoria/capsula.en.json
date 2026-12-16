@@ -1,0 +1,16 @@
+{
+  "original": "50c7099accd6",
+  "titulo": "From memory",
+  "preguntas": {
+    "por-que": {
+      "enunciado": "Why is it worth answering before looking at the answer?",
+      "explicacion": "Looking at the answer first feels good, but it is forgotten faster.",
+      "respuesta_modelo": "Because trying to recall is what makes learning stick."
+    },
+    "cuando": {
+      "enunciado": "When does a question come back for review?",
+      "explicacion": "It comes back on the days the course sets: in this example, after 1, 3 and 7 days.",
+      "opciones": ["Never", "Some days after reading the capsule"]
+    }
+  }
+}

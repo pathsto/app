@@ -1028,5 +1028,74 @@
     "malBien": "Before reading you had chosen “{opcion}”, which wasn't right. What in the reading changed your mind?",
     "malIgual": "Before reading you had chosen the same, “{opcion}”, and it wasn't right. Go back to the reading: what part doesn't fit that idea?",
     "malOtra": "Before reading you had chosen “{opcion}”, which wasn't right either. Go back to the reading before you continue."
+  },
+  "capsulas": {
+    "rotulo": "Capsules",
+    "rotuloCurso": "Capsule course",
+    "unidad": "Unit {n}",
+    "hilo": "Unit {n} · {titulo}",
+    "posicion": "{n} of {total}",
+    "integracion": "Integration",
+    "minutos": "{n} min",
+    "deMemoria": "From memory",
+    "deMemoriaBajada": "Don't scroll back up. You'll see the answer afterwards.",
+    "comprobar": "Check",
+    "verRespuesta": "Show the answer",
+    "tuRespuesta": "Your answer",
+    "bien": "Right!",
+    "mal": "Not that one.",
+    "laRespuesta": "The answer:",
+    "respuestaModelo": "A possible answer:",
+    "comoTeFue": "How did it go?",
+    "laSabia": "I knew it",
+    "noDelTodo": "Not quite",
+    "anotado": "Noted.",
+    "elegi": "Pick an option.",
+    "escribiAlgo": "Write something before looking, even a single word.",
+    "fuentes": "Sources",
+    "siguiente": "Next",
+    "repaso": "Review",
+    "repasoDe": {
+      "one": "From “{titulo}”, which you read 1 day ago",
+      "other": "From “{titulo}”, which you read {n} days ago"
+    },
+    "repasoVolver": "Back to the capsule",
+    "fin": "End of unit {n}",
+    "finBajada": "What you read comes back over the next few days, mixed with new capsules, so it sticks.",
+    "seguirUnidad": "Go on to unit {n}: {titulo}",
+    "enPreparacion": "Unit {n}, {titulo}, is being written.",
+    "vienen": "Still to come in this unit:",
+    "alCurso": "All units",
+    "progreso": "{n} of {total} read",
+    "progresoNombre": "Read in this unit",
+    "sesion": "Your progress stays in this browser.",
+    "entrar": "Sign in to keep it in your account.",
+    "error": "It couldn't be saved to your account. It stayed in this browser.",
+    "empezar": "Start",
+    "seguir": "Continue with “{titulo}”",
+    "repasar": {
+      "one": "You have 1 review today.",
+      "other": "You have {n} reviews today."
+    },
+    "terminado": "You've read every published capsule.",
+    "unidades": "The units",
+    "unidadesBajada": "In order. Each one ends with an integration piece, a small case that puts its ideas together.",
+    "planificada": "being written",
+    "cuenta": {
+      "one": "1 capsule",
+      "other": "{n} capsules"
+    },
+    "leidas": "{n} of {total} read",
+    "resumen": {
+      "one": "One unit, one idea a day in 2 or 3 minutes.",
+      "other": "{n} units, one idea a day in 2 or 3 minutes."
+    },
+    "publicadas": {
+      "one": "1 published capsule",
+      "other": "{n} published capsules"
+    },
+    "portadaTitulo": "Capsules: learn something every day",
+    "portadaBajada": "Short courses to read on your phone: one idea per screen, in 2 or 3 minutes, with questions from memory and reviews that come back a few days later.",
+    "verCurso": "See the course"
   }
 }

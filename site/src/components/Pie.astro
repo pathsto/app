@@ -1,9 +1,10 @@
 ---
 // El pie de todas las páginas, la portada incluida, fuera de <main>: es el contentinfo de la página. Qué es GUFA, las
-// páginas del sitio que no son de una carrera (Cómo funciona, Mi cuenta), los repos (la app, cada carrera y cada base de
-// carreras.json: tools/pie.mjs), cómo contribuir, las licencias y el tema (claro, oscuro o el del sistema), que se
+// páginas del sitio que no son de una carrera (Cómo funciona, Mi cuenta), los repos (la app, cada carrera, cada base y
+// cada curso en cápsulas de carreras.json: tools/pie.mjs), cómo contribuir, las licencias y el tema (claro, oscuro o el del sistema), que se
 // guarda en este navegador. En impresión no sale.
 import { carreras, bases, prefijo } from "../lib/contenido";
+import { cursos } from "../lib/capsulas";
 import { traductor } from "../lib/textos";
 import { reposDelPie, licenciasDelMaterial, REPO_APP } from "../../../tools/pie.mjs";
 
@@ -13,10 +14,10 @@ interface Props {
 const { idioma } = Astro.props;
 const t = traductor(idioma);
 const inicio = `${prefijo(idioma)}/`;
-const repos = reposDelPie({ carreras: carreras(idioma), bases: bases(idioma), configuradas: JSON.parse(process.env.GUFA_REPOS ?? "[]") });
+const repos = reposDelPie({ carreras: carreras(idioma), bases: bases(idioma), capsulas: cursos(idioma), configuradas: JSON.parse(process.env.GUFA_REPOS ?? "[]") });
 const nombre = (r: (typeof repos)[number]) => (r.tipo === "app" ? t("pie.app") : r.titulo);
 // La licencia del material es la de cada carrera y cada base (su json o su LICENSE): la app no supone ninguna.
-const material = licenciasDelMaterial([...carreras(idioma), ...bases(idioma)], idioma);
+const material = licenciasDelMaterial([...carreras(idioma), ...bases(idioma), ...cursos(idioma)], idioma);
 const MIT = `https://github.com/${REPO_APP}/blob/main/LICENSE`;
 ---
 

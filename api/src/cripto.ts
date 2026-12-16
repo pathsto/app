@@ -23,3 +23,17 @@ export function iguales(a: string, b: string): boolean {
   for (let i = 0; i < a.length; i++) dif |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return dif === 0;
 }
+
+/** El mail como se compara y se guarda su huella: sin espacios y en minúsculas. */
+export function normalizarMail(email: string): string {
+  return email.normalize("NFC").replace(/\s+/g, "").toLowerCase();
+}
+
+/**
+ * La huella del mail: HMAC-SHA256 del mail normalizado con EMAIL_HASH_SECRET. La base guarda solo esto, nunca el mail:
+ * con la huella se encuentra la cuenta de quien escribe su mail, pero si la base se filtra no se puede volver al mail
+ * sin la clave (que no está en la base), ni siquiera probando una lista de mails conocidos.
+ */
+export function huellaDeMail(secreto: string, email: string): Promise<string> {
+  return hmac(secreto, normalizarMail(email));
+}

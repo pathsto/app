@@ -1,10 +1,15 @@
 import type { Mail, Mailer } from "./tipos.ts";
 
-/** Escribe el mail en el log. Para desarrollo. */
+/** El texto de un error sin el mail de quien lo iba a recibir: los logs no guardan mails. */
+function sinMail(texto: string, para: string): string {
+  return texto.split(para).join("<mail>");
+}
+
+/** Escribe el mail en el log, sin la dirección (los logs no guardan mails). Para desarrollo. */
 export function mailerLog(log: (s: string) => void = console.log): Mailer {
   return {
     async enviar(m) {
-      log(`[mail] para=${m.para} asunto="${m.asunto}"\n${m.texto}`);
+      log(`[mail] asunto="${m.asunto}"\n${m.texto}`);
     },
   };
 }
@@ -24,7 +29,7 @@ export function mailerMailpit(url: string, de: string): Mailer {
           HTML: m.html,
         }),
       });
-      if (!r.ok) throw new Error(`mailpit respondió ${r.status}: ${await r.text()}`);
+      if (!r.ok) throw new Error(`mailpit respondió ${r.status}: ${sinMail(await r.text(), m.para)}`);
     },
   };
 }
@@ -38,7 +43,7 @@ export function mailerResend(apiKey: string, de: string): Mailer {
         headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
         body: JSON.stringify({ from: de, to: [m.para], subject: m.asunto, text: m.texto, html: m.html }),
       });
-      if (!r.ok) throw new Error(`resend respondió ${r.status}: ${await r.text()}`);
+      if (!r.ok) throw new Error(`resend respondió ${r.status}: ${sinMail(await r.text(), m.para)}`);
     },
   };
 }

@@ -1,10 +1,25 @@
 {
-  "$comentario": "Prueba de sumar una carrera solo por config (tools/sumar-carrera.test.mjs): la carrera y la base de ejemplo de siempre, y una carrera ficticia más, huerta, que la app no nombra en ningún lado. Los dir se toman desde esta carpeta.",
+  "$comentario": "Prueba de sumar una carrera solo por config (tools/sumar-carrera.test.mjs): la carrera y la base de ejemplo de siempre, una carrera ficticia más, huerta, que la app no nombra en ningún lado, y el curso en cápsulas de ejemplo. Los dir se toman desde esta carpeta.",
   "carreras": [
-    { "repo": "ejemplo/carrera-ficticia", "dir": "../../ejemplo" },
-    { "repo": "ejemplo/huerta-ficticia", "dir": "huerta" }
+    {
+      "repo": "ejemplo/carrera-ficticia",
+      "dir": "../../ejemplo"
+    },
+    {
+      "repo": "ejemplo/huerta-ficticia",
+      "dir": "huerta"
+    }
   ],
   "bases": [
-    { "repo": "ejemplo/base-ficticia", "dir": "../../ejemplo-base" }
+    {
+      "repo": "ejemplo/base-ficticia",
+      "dir": "../../ejemplo-base"
+    }
+  ],
+  "capsulas": [
+    {
+      "repo": "ejemplo/capsulas-ficticias",
+      "dir": "../../ejemplo-capsulas"
+    }
   ]
 }

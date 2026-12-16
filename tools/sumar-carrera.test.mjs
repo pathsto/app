@@ -2,14 +2,15 @@
 // 1. Arma el sitio con tools/fixtures/sumar-carrera/carreras.json (CARRERAS_JSON), que suma una carrera ficticia, huerta,
 //    a la carrera y la base de ejemplo, y mira que aparezca con sus materias y sus clases: portada, barra lateral, inicio,
 //    mapa, materia, clase (con su palabra clave de Wikipedia), la materia común de la base y el pie con su repo y su licencia.
-// 2. Mira que el código de la app no nombre ninguna carrera ni base: ni las de carreras.json ni la ficticia.
+//    Suma también, igual, el curso en cápsulas de ejemplo: su página, la de su unidad y sus preguntas para el repaso.
+// 2. Mira que el código de la app no nombre ninguna carrera, base ni curso en cápsulas: ni los de carreras.json ni los ficticios.
 // El armado tarda unos segundos; no necesita las carreras de carreras.json clonadas (las usa si están, para el punto 2).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { basename, join, relative } from "node:path";
-import { raiz, configuradas, basesConfiguradas } from "./carrera.mjs";
+import { raiz, configuradas, basesConfiguradas, capsulasConfiguradas } from "./carrera.mjs";
 
 const CONFIG = "tools/fixtures/sumar-carrera/carreras.json";
 const CACHE = "tools/fixtures/sumar-carrera/wikipedia.json";
@@ -22,7 +23,7 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     // Las palabras clave de Wikipedia salen de la caché del fixture, sin pedir nada a la red ni tocar site/wikipedia.json.
     const env = { ...process.env, CARRERAS_JSON: CONFIG, WIKIPEDIA_CACHE: CACHE, WIKIPEDIA: "no" };
     const cacheSitio = readFileSync(join(raiz, "site/wikipedia.json"), "utf8");
-    for (const v of ["CARRERAS", "CONTENT_DIR", "BASES"]) delete env[v]; // la lista sale solo del archivo
+    for (const v of ["CARRERAS", "CONTENT_DIR", "BASES", "CAPSULAS"]) delete env[v]; // la lista sale solo del archivo
     // npm run build -w site corre antes el validador (prebuild), con la misma config.
     execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", dist], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
     const pagina = (ruta) => {
@@ -67,6 +68,19 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
 
     const comun = pagina("huerta/materias/leer/01");
     assert.match(comun, /data-carrera="comunes-ficticias"/, "la materia común sale de la base y guarda con su id");
+
+    // El curso en cápsulas, sumado con una línea en "capsulas".
+    assert.match(portada, /href="\/capsulas\/capsulas-ficticias\/"/, "la portada enlaza el curso en cápsulas");
+    const curso = pagina("capsulas/capsulas-ficticias");
+    assert.match(curso, /Una idea por pantalla/, "la página del curso sale de su INICIO.md");
+    assert.match(curso, /Una cápsula planificada/, "la cápsula planificada figura en su unidad");
+    const unidad = pagina("capsulas/capsulas-ficticias/mirar");
+    assert.match(unidad, /data-id="mirar\/01"/, "la unidad tiene sus cápsulas, con su id");
+    assert.match(unidad, /"curso":"capsulas-ficticias"/, "el avance se guarda con el id del curso");
+    assert.match(unidad, /href="https:\/\/github\.com\/ejemplo\/capsulas-ficticias"/, "el pie enlaza su repo");
+    const preguntas = JSON.parse(readFileSync(join(dist, "capsulas/capsulas-ficticias/preguntas.json"), "utf8"));
+    assert.deepEqual(Object.keys(preguntas.capsulas), ["mirar/01", "mirar/02"], "las preguntas del repaso, de cada cápsula escrita");
+    assert.ok(!existsSync(join(dist, "capsulas/capsulas-ficticias/juntar")), "una unidad sin cápsulas escritas no tiene página");
   } finally {
     rmSync(dist, { recursive: true, force: true });
   }
@@ -75,7 +89,7 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
 // Lo que es de la app: el sitio, la API, los esquemas, las herramientas y el despliegue. No entran las pruebas, los
 // contenidos de ejemplo, la documentación ni las migraciones ya aplicadas (cuentan lo que pasó con los datos).
 const DE_LA_APP = ["site/src", "site/astro.config.mjs", "api/src", "schemas", "tools", "deploy", "Dockerfile", "docker-compose.yml", ".env.example", ".github"];
-const FUERA = [/\.test\.(mjs|ts)$/, /^tools\/(ejemplo|ejemplo-base|fixtures)\//];
+const FUERA = [/\.test\.(mjs|ts)$/, /^tools\/(ejemplo|ejemplo-base|ejemplo-capsulas|fixtures)\//];
 
 function archivos(ruta) {
   const abs = join(raiz, ruta);
@@ -84,7 +98,7 @@ function archivos(ruta) {
   return readdirSync(abs).flatMap((n) => archivos(join(ruta, n)));
 }
 
-test("el código de la app no nombra ninguna carrera ni base", () => {
+test("el código de la app no nombra ninguna carrera, base ni curso en cápsulas", () => {
   const nombres = new Set(["huerta", "huerta-ficticia"]);
   for (const { repo, dir } of configuradas()) {
     nombres.add(repo).add(basename(repo));
@@ -93,6 +107,12 @@ test("el código de la app no nombra ninguna carrera ni base", () => {
     } catch {}
   }
   for (const { repo } of basesConfiguradas()) nombres.add(repo).add(basename(repo));
+  for (const { repo, dir } of capsulasConfiguradas()) {
+    nombres.add(repo).add(basename(repo));
+    try {
+      nombres.add(JSON.parse(readFileSync(join(dir, "capsulas.json"), "utf8")).id); // si está clonado
+    } catch {}
+  }
   const re = new RegExp(`(?<![\\w-])(${[...nombres].map((n) => n.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")).join("|")})(?![\\w-])`);
   const hallados = [];
   for (const archivo of DE_LA_APP.flatMap(archivos)) {
@@ -103,5 +123,5 @@ test("el código de la app no nombra ninguna carrera ni base", () => {
       if (m) hallados.push(`${rel}:${i + 1}: ${m[1]}`);
     });
   }
-  assert.deepEqual(hallados, [], "la app nombra carreras o bases; tienen que salir de carreras.json y de sus repos");
+  assert.deepEqual(hallados, [], "la app nombra carreras, bases o cursos; tienen que salir de carreras.json y de sus repos");
 });

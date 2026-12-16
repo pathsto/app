@@ -1,0 +1,549 @@
+/* Cursos en cápsulas (docs/capsulas.md): el mazo de una unidad, que se lee deslizando hacia abajo de a una tarjeta por
+   pantalla. Cada cápsula son varias tarjetas seguidas: su texto cortado en secciones y una por pregunta. Con los tokens
+   del estilo Taller (taller.css). Primero el celular: cada tarjeta entra entera en la pantalla; en compu queda una columna
+   centrada, del ancho de una lectura. Sin JS se leen todas en fila. */
+
+/* El encaje de a una tarjeta: solo en la página de una unidad o del repaso (la que tiene el mazo). Obligatorio y sin
+   saltear: un gesto fuerte avanza una tarjeta, no varias. El principio de la página y el pie también son puntos de encaje,
+   para que se puedan ver. */
+html:has(.cap-mazo) {
+  --alto-hilo: 4.6rem;
+  scroll-snap-type: y mandatory;
+  scroll-padding-top: var(--alto-hilo);
+}
+html:has(.cap-mazo) body {
+  scroll-snap-align: start;
+}
+html:has(.cap-mazo) .gufa-pie {
+  scroll-snap-align: end;
+}
+@media (min-width: 48rem) {
+  html:has(.cap-mazo) {
+    --alto-hilo: 3.25rem;
+  }
+}
+/* Con letra grande o zoom, si una tarjeta no entra en la pantalla (lo mide el script) o la pantalla es muy baja, el encaje
+   pasa a ser suave: se puede leer la tarjeta entera deslizando, sin que el snap la corte. */
+html:has(.cap-mazo)[data-snap-libre] {
+  scroll-snap-type: y proximity;
+}
+html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
+  scroll-snap-stop: normal;
+}
+@media (max-height: 30rem) {
+  html:has(.cap-mazo) {
+    scroll-snap-type: y proximity;
+  }
+}
+
+/* --- El hilo: de qué curso y qué unidad es, y cuántas leíste. Queda arriba mientras se desliza. */
+.cap-hilo {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.9rem;
+  box-sizing: border-box;
+  height: var(--alto-hilo);
+  margin: 0 calc(-1 * var(--margen));
+  padding: 0.5rem var(--margen);
+  background: var(--fondo);
+  border-bottom: 1px solid var(--linea);
+  font-size: var(--t-sm);
+}
+.cap-hilo-curso {
+  overflow: hidden;
+  flex: 1 0 100%;
+  max-width: 100%;
+  font-weight: 750;
+  color: var(--acento);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cap-hilo-unidad {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--suave);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (min-width: 48rem) {
+  .cap-hilo {
+    flex-wrap: nowrap;
+  }
+  .cap-hilo-curso {
+    flex: 0 1 auto;
+  }
+}
+.cap-hilo-avance {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+  color: var(--suave);
+  white-space: nowrap;
+}
+.cap-hilo-avance[hidden] {
+  display: none;
+}
+.cap-hilo progress {
+  width: 5.5rem;
+  height: 0.5rem;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--panel);
+  overflow: hidden;
+  accent-color: var(--acento);
+}
+.cap-hilo progress::-webkit-progress-bar {
+  background: var(--panel);
+}
+.cap-hilo progress::-webkit-progress-value {
+  background: var(--acento);
+  border-radius: 1rem;
+}
+.cap-hilo progress::-moz-progress-bar {
+  background: var(--acento);
+  border-radius: 1rem;
+}
+.cap-sesion {
+  margin: 0.75rem 0 0;
+}
+
+/* --- El mazo: una tarjeta por pantalla. */
+.cap-mazo {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cap-capsula {
+  margin: 0;
+}
+.cap-capsula > article {
+  display: contents;
+}
+.cap-tarjeta {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: calc(100svh - var(--alto-hilo));
+  min-height: calc(100dvh - var(--alto-hilo));
+  padding: 1.25rem 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  border-bottom: 1px solid var(--linea);
+}
+.cap-tarjeta[hidden] {
+  display: none;
+}
+.cap-parte + .cap-parte,
+.cap-parte + .cap-preguntas,
+.cap-preguntas + .cap-preguntas {
+  border-top: 0;
+}
+.cap-donde-sigue span {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.cap-seccion {
+  margin: 0.35rem 0 0.6rem;
+  font-size: var(--t-lg);
+  line-height: 1.25;
+}
+.cap-tarjeta:focus {
+  outline: none;
+}
+.cap-tarjeta:focus-visible > article {
+  outline: 3px solid var(--acento);
+  outline-offset: 4px;
+}
+.cap-tarjeta > article {
+  border-radius: var(--radio-grande);
+}
+.cap-tarjeta h2 {
+  margin: 0.35rem 0 1rem;
+  font-size: var(--t-xl);
+  line-height: 1.2;
+}
+.cap-donde {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--suave);
+}
+.cap-leida {
+  color: var(--ok);
+}
+.cap-texto > :first-child {
+  margin-top: 0;
+}
+.cap-texto h2 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: var(--t-lg);
+}
+.cap-integracion .cap-donde span:first-child,
+.cap-repaso .cap-donde span:first-child {
+  padding: 0.05rem 0.5rem;
+  border-radius: 1rem;
+  background: var(--sol);
+  color: var(--sobre-sol);
+}
+
+/* --- La página de repaso: la presentación no ocupa una pantalla entera. */
+.cap-mazo-repaso .cap-intro {
+  min-height: auto;
+}
+.cap-mazo-repaso .cap-intro h1 {
+  font-size: var(--t-xl);
+}
+.cap-fin[hidden] {
+  display: none;
+}
+
+/* --- «Ya leí, preguntame»: pliega el texto y muestra las preguntas (solo con JS; sin JS se ve todo). */
+.cap-ya {
+  margin-top: 1.75rem;
+  padding: 1.25rem;
+  border-radius: var(--radio-grande);
+  background: var(--panel);
+}
+.cap-ya .gufa-nota {
+  margin: 0.6rem 0 0;
+}
+.cap-plegado {
+  margin: 0.5rem 0 0;
+  padding: 0.6rem 0.9rem;
+  border-inline-start: 3px solid var(--acento);
+}
+.cap-ya[hidden],
+.cap-plegado[hidden],
+.cap-preguntas[hidden],
+.cap-siguiente[hidden],
+[data-texto][hidden] {
+  display: none;
+}
+
+/* --- Las preguntas de memoria, en la misma tarjeta. */
+.cap-preguntas {
+  gap: 0.25rem;
+}
+.cap-preguntas .cap-pregunta {
+  margin-top: 0.75rem;
+}
+.cap-preguntas h3 {
+  margin: 0;
+  font-size: var(--t-lg);
+}
+.cap-preguntas > .gufa-nota {
+  margin: 0.25rem 0 1rem;
+}
+.cap-repaso .cap-preguntas {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+.cap-pie {
+  margin-top: 0.5rem;
+}
+.cap-pregunta {
+  margin-bottom: 1.25rem;
+}
+.cap-pregunta fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.cap-pregunta legend {
+  padding: 0;
+  margin-bottom: 0.6rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.cap-opciones {
+  display: grid;
+  gap: 0.5rem;
+}
+.cap-opciones label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  min-height: 2.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--fondo);
+  cursor: pointer;
+}
+.cap-opciones input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0.2rem 0 0;
+  flex: none;
+  accent-color: var(--acento);
+}
+.cap-opciones label:has(input:checked) {
+  border-color: var(--acento);
+}
+.cap-opciones label.cap-correcta {
+  border-color: var(--ok);
+  background: var(--ok-fondo);
+}
+.cap-opciones label.cap-incorrecta {
+  border-color: var(--mal);
+  background: var(--mal-fondo);
+}
+.cap-opciones input:disabled + span {
+  color: var(--tinta);
+}
+.cap-abierta {
+  display: grid;
+  gap: 0.3rem;
+}
+.cap-abierta textarea {
+  width: 100%;
+  min-height: 5.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 2px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--fondo);
+  color: var(--tinta);
+  font: inherit;
+  resize: vertical;
+}
+.cap-abierta textarea:focus {
+  border-color: var(--acento);
+}
+.cap-acciones {
+  margin-top: 0.75rem;
+}
+.cap-acciones[hidden] {
+  display: none;
+}
+/* Contestada, las opciones que no eran ni la correcta ni la elegida quedan más chicas, y el pie (fuentes y Seguir) va en
+   una línea: la tarjeta entra en pantallas bajas (360 × 740, o con la barra del navegador a la vista) y Seguir se ve. */
+.cap-opciones:has(input:disabled) label:not(.cap-correcta):not(.cap-incorrecta) {
+  min-height: 0;
+  padding: 0.3rem 0.8rem;
+  font-size: var(--t-sm);
+  color: var(--suave);
+}
+.cap-pregunta:has([data-devolucion].cap-bien, [data-devolucion].cap-mal) {
+  margin-bottom: 0.5rem;
+}
+.cap-abierta:has(textarea:disabled) > .gufa-nota {
+  display: none;
+}
+.cap-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+.cap-pie .cap-fuentes {
+  margin-top: 0;
+}
+.cap-pie .cap-fuentes[open] {
+  flex-basis: 100%;
+}
+.cap-pie .cap-siguiente {
+  order: -1;
+  margin: 0;
+}
+/* Contestada, el botón ya no sirve y la respuesta escrita se achica a lo que ocupa: la tarjeta sigue entrando en la pantalla. */
+.cap-acciones:has(> button:disabled) {
+  display: none;
+}
+.cap-abierta textarea:disabled {
+  min-height: 0;
+  field-sizing: content;
+  resize: none;
+}
+.cap-devolucion {
+  margin: 0.6rem 0 0;
+  font-weight: 750;
+}
+.cap-devolucion:empty {
+  display: none;
+}
+.cap-devolucion.cap-bien {
+  color: var(--ok);
+}
+.cap-devolucion.cap-mal {
+  color: var(--mal);
+}
+.cap-respuesta {
+  margin-top: 0.6rem;
+}
+.cap-respuesta > summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  font-weight: 750;
+  color: var(--acento);
+  cursor: pointer;
+}
+.cap-respuesta > p {
+  margin: 0.5rem 0 0.2rem;
+}
+.cap-respuesta > div > :first-child {
+  margin-top: 0;
+}
+.cap-explicacion {
+  margin-top: 0.5rem;
+  color: var(--suave);
+}
+.cap-autoevaluo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.cap-autoevaluo[hidden] {
+  display: none;
+}
+.cap-autoevaluo p {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 700;
+}
+/* Con JS, la respuesta se abre al contestar: el plegable no se ofrece antes. */
+[data-listo] .cap-respuesta > summary {
+  display: none;
+}
+/* En una de opción, con JS la correcta ya está marcada entre las opciones: no se repite, queda solo la explicación. */
+[data-listo] .cap-pregunta[data-tipo="opcion"] .cap-respuesta > :is(p, div:not(.cap-explicacion)) {
+  display: none;
+}
+[data-listo] .cap-pregunta[data-tipo="opcion"] .cap-explicacion {
+  margin-top: 0;
+}
+/* Pantallas bajas (360 × 740, o con la barra del navegador a la vista): menos aire y la explicación un poco más chica. */
+@media (max-height: 48rem) {
+  .cap-tarjeta {
+    padding: 0.75rem 0;
+  }
+  .cap-explicacion,
+  .cap-respuesta > div:not(.cap-explicacion) {
+    font-size: var(--t-sm);
+  }
+  .cap-pregunta legend {
+    margin-bottom: 0.4rem;
+  }
+  .cap-opciones {
+    gap: 0.35rem;
+  }
+}
+
+/* --- Fuentes y el paso a la siguiente. */
+.cap-fuentes {
+  margin-top: 1.25rem;
+  font-size: var(--t-sm);
+  color: var(--suave);
+}
+.cap-fuentes > summary,
+.cap-respuesta > summary {
+  list-style: none;
+}
+.cap-fuentes > summary::-webkit-details-marker,
+.cap-respuesta > summary::-webkit-details-marker {
+  display: none;
+}
+.cap-fuentes > summary::before,
+.cap-respuesta > summary::before {
+  content: "+";
+  width: 1rem;
+  margin-right: 0.4rem;
+  font-weight: 800;
+  text-align: center;
+}
+.cap-fuentes[open] > summary::before,
+.cap-respuesta[open] > summary::before {
+  content: "−";
+}
+.cap-fuentes > summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cap-fuentes ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.cap-fuentes li + li {
+  margin-top: 0.4rem;
+}
+.cap-siguiente,
+.cap-volver {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-top: 1rem;
+  font-weight: 750;
+  color: var(--acento);
+}
+.cap-fin {
+  text-align: start;
+}
+
+/* En compu, una columna centrada con cada tarjeta en su panel. */
+@media (min-width: 48rem) {
+  .cap-tarjeta {
+    border-bottom: 0;
+    padding: 1.5rem 0;
+  }
+  .cap-tarjeta > article {
+    padding: 2rem 2.25rem;
+    border: 1px solid var(--linea);
+    background: var(--fondo);
+    box-shadow: 0 1px 0 var(--linea);
+  }
+}
+
+/* En impresión, las tarjetas seguidas. */
+@media print {
+  .cap-hilo,
+  .cap-sesion,
+  .cap-siguiente {
+    display: none;
+  }
+  .cap-tarjeta {
+    min-height: 0;
+  }
+}
+
+/* --- La página del curso: sus unidades. */
+.cap-unidades .plegable > summary .gufa-nota {
+  margin-left: auto;
+  font-weight: 600;
+}
+.cap-unidad-lista {
+  margin: 0;
+  padding-left: 1.6rem;
+}
+.cap-unidad-lista li {
+  padding: 0.3rem 0;
+}
+.cap-unidad-lista .planificada {
+  color: var(--suave);
+}
+.cap-unidad-lista .integracion::marker {
+  color: var(--aviso);
+}
+
+.cap-repasar[hidden], [data-repasar][hidden] {
+  display: none;
+}

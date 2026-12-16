@@ -2,7 +2,7 @@
 // Portada de GUFA, en el estilo Taller: arriba la carrera (o la guía, con varias), después los problemas para resolver
 // (por materia, la primera clase que declara una decisión antes de leer: docs/decision.md), el plan
 // completo plegado, las carreras agrupadas por la vertical de su carrera.json (tools/verticales.mjs), cómo funciona y
-// cómo contribuir. Los textos están en src/textos/<idioma>.json; las carreras salen del índice de cada repo.
+// cómo contribuir. Si hay cursos en cápsulas (docs/capsulas.md), van después de las carreras. Los textos están en src/textos/<idioma>.json; las carreras salen del índice de cada repo.
 import Pagina from "../../layouts/Pagina.astro";
 import MapaPlan from "../../components/MapaPlan.astro";
 import { idiomas, parametroIdioma, urlEn, md, mdLinea, claseDelPlan } from "../../lib/contenido";
@@ -14,6 +14,7 @@ import { enLista } from "../../lib/traductor";
 import { agruparPorVertical } from "../../../../tools/verticales.mjs";
 import { nombreIdioma } from "../../../../tools/idiomas.mjs";
 import { REPO_APP } from "../../../../tools/pie.mjs";
+import { cursos, catalogoDelCurso, urlCurso } from "../../lib/capsulas";
 
 export function getStaticPaths() {
   return idiomas().map((idioma) => ({ params: { idioma: parametroIdioma(idioma) }, props: { idioma } }));
@@ -21,6 +22,8 @@ export function getStaticPaths() {
 const { idioma } = Astro.props as { idioma: string };
 const t = traductor(idioma);
 const ir = urlEn(idioma);
+// Los cursos en cápsulas de carreras.json, con su primera cápsula para empezar.
+const deCapsulas = cursos(idioma).map((c) => ({ curso: c, primera: catalogoDelCurso(c, idioma)[0] }));
 
 // Lo que se muestra de cada carrera, calculado en el build desde el índice de su repo (src/lib/indice.ts).
 function resumen(c: PlanDeCarrera) {
@@ -281,6 +284,38 @@ const dos = (n: number) => String(n).padStart(2, "0");
         ))
       }
     </section>
+
+    {
+      deCapsulas.length > 0 && (
+        <section class="seccion" id="capsulas" aria-labelledby="capsulas-titulo">
+          <h2 id="capsulas-titulo">{t("capsulas.portadaTitulo")}</h2>
+          <p class="lead">{t("capsulas.portadaBajada")}</p>
+          <ul class="tarjetas gufa-carreras">
+            {deCapsulas.map(({ curso, primera }) => (
+              <li class="tarjeta">
+                <h3 class="tarjeta-titulo">
+                  <a href={urlCurso(idioma, curso)} data-curso>{curso.titulo}</a>
+                </h3>
+                {curso.descripcion && <p class="tarjeta-texto">{curso.descripcion}</p>}
+                <ul class="gufa-enlaces">
+                  {primera && (
+                    <li>
+                      <a href={primera.href}>{t("capsulas.empezar")}</a>
+                    </li>
+                  )}
+                  <li>
+                    <a href={urlCurso(idioma, curso)}>{t("capsulas.verCurso")}</a>
+                  </li>
+                  <li>
+                    <a href={`https://github.com/${curso.repo}`}>{t("portada.carreras.repo")}</a>
+                  </li>
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
 
     <section class="seccion" aria-labelledby="como-funciona">
       <h2 id="como-funciona">{t("portada.como.titulo")}</h2>

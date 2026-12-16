@@ -1,0 +1,79 @@
+---
+// El repaso de hoy de un curso en cápsulas (docs/capsulas.md): solo las preguntas de las cápsulas leídas que vuelven hoy,
+// una por tarjeta, sin cápsulas nuevas. La página está vacía al armarse: el navegador (capsulas-cliente.ts, soloRepaso)
+// sabe qué toca con lo guardado en el navegador y en la cuenta, y lo arma con preguntas.json. Sin JS dice que el repaso
+// necesita JavaScript y lleva al curso.
+import Pagina from "../../../../layouts/Pagina.astro";
+import "../../../../styles/capsulas.css";
+import { idiomas, parametroIdioma } from "../../../../lib/contenido";
+import { cursos, urlCurso, catalogoDelCurso, repasoDe, type Curso } from "../../../../lib/capsulas";
+import { traductor } from "../../../../lib/textos";
+
+export function getStaticPaths() {
+  return idiomas().flatMap((idioma) => cursos(idioma).map((curso) => ({ params: { idioma: parametroIdioma(idioma), curso: curso.id }, props: { curso, idioma } })));
+}
+const { curso, idioma } = Astro.props as { curso: Curso; idioma: string };
+const t = traductor(idioma);
+const alCurso = urlCurso(idioma, curso);
+const datos = {
+  curso: curso.id,
+  repaso: repasoDe(curso),
+  preguntas: `${alCurso}preguntas.json`,
+  entrar: `${idioma === idiomas()[0] ? "" : `/${idioma}`}/entrar/`,
+  catalogo: catalogoDelCurso(curso, idioma).map(({ id, version }) => ({ id, version })),
+  soloRepaso: true,
+  textos: Object.fromEntries(
+    ["bien", "mal", "laRespuesta", "respuestaModelo", "elegi", "escribiAlgo", "anotado", "repaso", "repasoVolver", "error", "progreso", "comprobar", "verRespuesta", "tuRespuesta", "comoTeFue", "laSabia", "noDelTodo"].map((k) => [k, t(`capsulas.${k}`)]),
+  ),
+  repasoDe: { one: t("capsulas.repasoDe", { n: 1, titulo: "{titulo}" }), other: t("capsulas.repasoDe", { n: "{n}", titulo: "{titulo}" }) },
+  progresoAca: { one: t("capsulas.progresoAca", { n: 1, aca: "{aca}", total: "{total}" }), other: t("capsulas.progresoAca", { n: "{n}", aca: "{aca}", total: "{total}" }) },
+};
+---
+
+<Pagina titulo={`${t("capsulas.repasoTitulo")} · ${curso.titulo}`} tituloPestana={`${t("capsulas.repasoTitulo")} · ${curso.titulo} · GUFA`} idioma={idioma} descripcion={curso.descripcion} cabecera={false} ancho="lectura" sinVecinas>
+  <div class="cap" data-capsulas>
+    <script type="application/json" data-capsulas-datos set:html={JSON.stringify(datos)} />
+    <nav class="cap-hilo" aria-label={t("capsulas.repasoTitulo")}>
+      <a href={alCurso} class="cap-hilo-curso">{curso.titulo}</a>
+      <span class="cap-hilo-unidad">{t("capsulas.repasoTitulo")}</span>
+    </nav>
+    <p class="cap-sesion gufa-nota" hidden data-sesion>{t("capsulas.sesion")} <a href={datos.entrar}>{t("capsulas.entrar")}</a></p>
+    <ol class="cap-mazo cap-mazo-repaso" data-mazo>
+      <li class="cap-tarjeta cap-intro" aria-labelledby="cap-repaso-titulo">
+        <article>
+          <h1 id="cap-repaso-titulo">{t("capsulas.repasoTitulo")}</h1>
+          <p>{t("capsulas.repasoBajada")}</p>
+          <p class="cap-sin-repasos" data-sin-repasos hidden>{t("capsulas.sinRepasos")}</p>
+          <noscript><p class="gufa-nota">{t("capsulas.repasoSinJs")}</p></noscript>
+          <p><a href={alCurso}>{t("capsulas.seguirLeyendo")}</a></p>
+        </article>
+      </li>
+      <li class="cap-tarjeta cap-fin" id="cap-fin" tabindex="-1" aria-labelledby="cap-fin-titulo" hidden data-con-repasos>
+        <article>
+          <h2 id="cap-fin-titulo">{t("capsulas.conRepasos")}</h2>
+          <p>{t("capsulas.finBajada")}</p>
+          <div class="acciones">
+            <a class="btn" href={alCurso}>{t("capsulas.seguirLeyendo")}</a>
+          </div>
+        </article>
+      </li>
+    </ol>
+
+    <template data-repaso-plantilla>
+      <li class="cap-tarjeta cap-repaso" tabindex="-1">
+        <article>
+          <p class="cap-donde"><span>{t("capsulas.repaso")}</span></p>
+          <h2 data-repaso-titulo></h2>
+          <section class="cap-preguntas" data-repaso-pregunta></section>
+          <a class="cap-volver" data-repaso-volver>{t("capsulas.repasoVolver")}</a>
+        </article>
+      </li>
+    </template>
+  </div>
+</Pagina>
+
+<script>
+  import { iniciarCapsulas } from "../../../../lib/capsulas-cliente";
+  const raiz = document.querySelector<HTMLElement>("[data-capsulas]");
+  if (raiz) iniciarCapsulas(raiz);
+</script>

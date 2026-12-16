@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gufa.dev/schemas/capsulas.schema.json",
+  "title": "Curso en cápsulas",
+  "description": "Un curso de cápsulas: ideas cortas que se leen en orden, una por pantalla, con preguntas de memoria y repaso espaciado. Las unidades van en este orden y las cápsulas de cada una también. El material de cada cápsula está en unidades/<NN>-<unidad>/<carpeta>/; una cápsula sin carpeta está planificada.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "titulo", "version", "repo", "unidades"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "Va en la dirección (/capsulas/<id>/) y con él se guarda el avance. No puede ser el de una carrera ni el de una base." },
+    "titulo": { "type": "string", "minLength": 3 },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "descripcion": { "type": "string" },
+    "repo": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", "description": "Repo de GitHub del curso (owner/nombre)." },
+    "idiomas": {
+      "type": "array",
+      "description": "Igual que en carrera.json: el primero es el del original y los demás, traducciones. Si falta, es y en.",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z]{2,3}$" }
+    },
+    "licencia": { "type": "string", "pattern": "^[A-Za-z0-9.+-]+$", "description": "La licencia del material, como identificador SPDX. Si falta, el sitio la lee de la primera línea del LICENSE del repo." },
+    "repaso": {
+      "type": "array",
+      "description": "A cuántos días de leer una cápsula vuelve una de sus preguntas, mezclada con las cápsulas nuevas. Si falta, [1, 3, 7].",
+      "minItems": 1,
+      "maxItems": 6,
+      "uniqueItems": true,
+      "items": { "type": "integer", "minimum": 1, "maximum": 60 }
+    },
+    "unidades": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "numero", "titulo", "capsulas"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "Su carpeta es unidades/<NN>-<id>/, con NN su número en dos cifras." },
+          "numero": { "type": "integer", "minimum": 1, "maximum": 99 },
+          "titulo": { "type": "string", "minLength": 3 },
+          "capsulas": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["numero", "titulo"],
+              "properties": {
+                "numero": { "type": "integer", "minimum": 1, "maximum": 99 },
+                "titulo": { "type": "string", "minLength": 3 },
+                "tipo": { "enum": ["capsula", "integracion"], "description": "integracion: una pieza más larga que junta las ideas de las cápsulas anteriores. Si falta, capsula." },
+                "carpeta": { "type": "string", "pattern": "^[0-9]{2}-[a-z0-9-]+$", "description": "Dentro de la carpeta de la unidad. Empieza con el número de la cápsula en dos cifras. Sin carpeta, la cápsula está planificada." }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

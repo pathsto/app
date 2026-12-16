@@ -1,0 +1,31 @@
+{
+  "original": "895e333611cf",
+  "titulo": "A single idea",
+  "fuentes": {
+    "manual-ficticio": {
+      "para_que": "The made-up chapter on one idea at a time."
+    }
+  },
+  "preguntas": {
+    "cuantas": {
+      "enunciado": "How many ideas does a capsule carry?",
+      "explicacion": "Just one, so it can be read in two or three minutes and remembered.",
+      "opciones": [
+        "One",
+        "Three",
+        "As many as fit"
+      ]
+    }
+  },
+  "repaso": {
+    "otra-vez": {
+      "enunciado": "A capsule carries two different ideas. What should you do?",
+      "opciones": [
+        "Leave it, if it reads quickly.",
+        "Split it into two capsules, one per idea.",
+        "Remove the example so it fits."
+      ],
+      "explicacion": "Each capsule carries a single idea: with two, you split it."
+    }
+  }
+}

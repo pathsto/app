@@ -24,7 +24,7 @@ EXPOSE 3000
 CMD ["node", "api/src/node.ts"]
 
 # ---- Sitio: se valida el contenido y se arma. Si una clase no es válida, el build falla.
-# Las carreras y las bases de materias comunes son las de carreras.json. "carrera_local" y "base_local" son copias
+# Las carreras, las bases de materias comunes y los cursos en cápsulas son los de carreras.json. "carrera_local" y "base_local" son copias
 # locales (docker-compose.yml las pasa como contextos adicionales, desde CARRERA_LOCAL o CONTENT_DIR y desde
 # BASE_LOCAL): cada una es una carpeta con un repo o con varios, uno por subcarpeta. Si el carrera.json o base.json de
 # una dice un repo de carreras.json, se usa esa copia y no se clona nada. Las demás se clonan de GitHub, cada una de su rama.

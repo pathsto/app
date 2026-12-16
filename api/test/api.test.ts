@@ -3,6 +3,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import pg from "pg";
+import { publicable } from "../src/metricas.ts";
 import { crearApp, COOKIE } from "../src/app.ts";
 import { migrar } from "../src/migrar.ts";
 import { leerConfig } from "../src/tipos.ts";
@@ -818,21 +819,29 @@ test("métricas: totales por semana, sin nada de quien manda, con tope por minut
   assert.equal(vacia.status, 200);
   assert.deepEqual(await leer(vacia), { semana: null, semanas: [], vistas: [], pasos: [], preguntas: [], velocidad: { lcp: {}, inp: {} } });
 
-  // Con dos semanas terminadas: por defecto la última, y se puede pedir otra. Los números chicos salen como "<10".
+  // Con dos semanas terminadas: por defecto la última, y se puede pedir otra. Cada total sale corrido por un número
+  // secreto de 0 a 9 y redondeado a decenas; debajo de 20, "<20". Una clave con 3 reales y 7 mandados a mano (10) sigue
+  // sin verse: el umbral no se saltea mandando eventos.
   await pool.query(`insert into metricas (semana, tipo, clave, valor, n) values
-    (date_trunc('week', now() at time zone 'UTC')::date - 7, 'vista', '/', '', 25),
+    (date_trunc('week', now() at time zone 'UTC')::date - 7, 'vista', '/', '', 253),
     (date_trunc('week', now() at time zone 'UTC')::date - 7, 'vista', '/poco/', '', 3),
-    (date_trunc('week', now() at time zone 'UTC')::date - 7, 'pregunta', 'x/m/vf#a', 'bien', 12),
+    (date_trunc('week', now() at time zone 'UTC')::date - 7, 'vista', '/ataque/', '', 10),
+    (date_trunc('week', now() at time zone 'UTC')::date - 7, 'pregunta', 'x/m/vf#a', 'bien', 120),
     (date_trunc('week', now() at time zone 'UTC')::date - 7, 'pregunta', 'x/m/vf#a', 'mal', 1),
-    (date_trunc('week', now() at time zone 'UTC')::date - 14, 'vista', '/', '', 11)`);
+    (date_trunc('week', now() at time zone 'UTC')::date - 14, 'vista', '/', '', 114)`);
   const d = await leer(pedir("/metricas"));
   assert.equal(d.semanas.length, 2);
   assert.equal(d.semana, d.semanas[0]);
-  assert.deepEqual(d.vistas, [{ clave: "/", n: 25 }, { clave: "/poco/", n: "<10" }]);
-  assert.deepEqual(d.preguntas, [{ clave: "x/m/vf#a", respuestas: { bien: 12, mal: "<10" }, fallas: null }]);
-  assert.ok(!JSON.stringify(d).includes('"n":3'));
+  const fila = (clave: string, n: number, valor = "", tipo = "vista") => ({ tipo, clave, valor, n });
+  const raiz = await publicable(SECRETO_MAIL, d.semanas[0], fila("/", 253));
+  assert.ok(raiz === 250 || raiz === 260);
+  assert.deepEqual(d.vistas, [{ clave: "/", n: raiz }, { clave: "/ataque/", n: "<20" }, { clave: "/poco/", n: "<20" }]);
+  const bien = await publicable(SECRETO_MAIL, d.semanas[0], fila("x/m/vf#a", 120, "bien", "pregunta"));
+  assert.deepEqual(d.preguntas, [{ clave: "x/m/vf#a", respuestas: { bien, mal: "<20" }, fallas: null }]);
+  assert.ok(!/"n":(3|10|253)\b/.test(JSON.stringify(d)), "ningún total exacto");
+  assert.deepEqual(await leer(pedir("/metricas")), d, "volver a pedir da lo mismo");
   const antes = await leer(pedir(`/metricas?semana=${d.semanas[1]}`));
-  assert.deepEqual(antes.vistas, [{ clave: "/", n: 11 }]);
+  assert.deepEqual(antes.vistas, [{ clave: "/", n: await publicable(SECRETO_MAIL, d.semanas[1], fila("/", 114)) }]);
   // Una semana que no existe o mal escrita: la última.
   assert.equal((await leer(pedir("/metricas?semana=1999-01-04"))).semana, d.semanas[0]);
   assert.equal((await leer(pedir("/metricas?semana=x'%20or%201=1"))).semana, d.semanas[0]);

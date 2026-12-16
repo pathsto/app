@@ -1,5 +1,5 @@
 ---
-original: 778ed42a1dbe
+original: a5024308b22e
 ---
 # Counting with figures (5 min)
 
@@ -15,7 +15,7 @@ A PNG screenshot, which the site serves as WebP and narrower:
 
 ## A formula
 
-If every line ends with a break, a file with $n$ lines has $s = n$ breaks. If the last one doesn't end with a break:
+If every line ends with a [line break](https://en.wikipedia.org/wiki/Newline), a file with $n$ lines has $s = n$ breaks. If the last one doesn't end with a break:
 
 $$
 s = n - 1 \qquad \text{and} \qquad \sum_{i=1}^{n} 1 = n

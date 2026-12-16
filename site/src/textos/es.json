@@ -289,6 +289,11 @@
     "ir": "Escuchar la lectura"
   },
   "tabla": "Tabla",
+  "wikipedia": {
+    "cerrar": "Cerrar",
+    "fuente": "Resumen del artículo {articulo} de Wikipedia, con licencia {licencia}.",
+    "leer": "Leer el artículo completo en Wikipedia"
+  },
   "voz": {
     "escuchar": "Escuchar",
     "pausar": "Pausar",

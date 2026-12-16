@@ -12,7 +12,7 @@ Una captura en PNG, que el sitio sirve en WebP y más angosta:
 
 ## Una fórmula
 
-Si cada renglón termina con un salto, un archivo de $n$ renglones tiene $s = n$ saltos. Si el último no termina con salto:
+Si cada renglón termina con un [salto de línea](https://es.wikipedia.org/wiki/Nueva_l%C3%ADnea), un archivo de $n$ renglones tiene $s = n$ saltos. Si el último no termina con salto:
 
 $$
 s = n - 1 \qquad \text{y} \qquad \sum_{i=1}^{n} 1 = n

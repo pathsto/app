@@ -17,7 +17,7 @@ No conviene D1: obliga a reescribir casi todas las consultas, y no hace falta.
 | Base | Postgres 16 en un volumen | Neon Free, por su driver HTTP (ya en `worker.ts`) |
 | Mails de entrada | Mailpit (no salen a internet) | Resend (`MAILER=resend`, ya está en `api/src/mail.ts`) |
 | Turnstile | Opcional, por `.env` | Igual: clave del sitio en `[vars]`, secreta con `wrangler secret put` |
-| Armar el sitio con las carreras | `docker compose up --build` | GitHub Actions: el CI ya clona las carreras y las bases y arma el sitio |
+| Armar el sitio con los caminos | `docker compose up --build` | GitHub Actions: el CI ya clona los caminos y las bases y arma el sitio |
 | Migraciones | La API migra al arrancar | `npm run migrar -w api` contra Neon, desde el mismo workflow antes de desplegar |
 
 ### ¿Pages o Workers?
@@ -63,7 +63,7 @@ Poco, y la app (`api/src/app.ts`) no cambia.
    y `SITE_URL`, `MAIL_FROM` y `routes` (o un *custom domain*) con el dominio.
 2. **`api/src/worker.ts`**: si un pedido no es de `/api`, pasarlo a `env.ASSETS.fetch(req)`. Con `run_worker_first` casi no pasa, pero así no hay sorpresas.
 3. **`site/public/_headers`**: los encabezados que hoy pone Caddy (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`). Las carpetas con `index.html` ya se resuelven solas, como el `try_files` de Caddy.
-4. **`.github/workflows/desplegar.yml`** (nuevo, manual al principio): clona carreras y bases como el CI, corre las pruebas, arma el sitio, aplica las migraciones en Neon y hace `wrangler deploy`. Para traer clases nuevas sin tocar este repo: que corra también una vez por día o con un `repository_dispatch` desde cada carrera. Secretos en GitHub: `CLOUDFLARE_API_TOKEN` y la `DATABASE_URL` de Neon (la que permite migrar).
+4. **`.github/workflows/desplegar.yml`** (nuevo, manual al principio): clona caminos y bases como el CI, corre las pruebas, arma el sitio, aplica las migraciones en Neon y hace `wrangler deploy`. Para traer clases nuevas sin tocar este repo: que corra también una vez por día o con un `repository_dispatch` desde cada camino. Secretos en GitHub: `CLOUDFLARE_API_TOKEN` y la `DATABASE_URL` de Neon (la que permite migrar).
 5. **Respaldo diario**: un `pg_dump` de Neon por día, porque Neon Free solo guarda 6 horas de historia. No puede quedar como artefacto de Actions sin cifrar: en un repo público cualquiera con cuenta de GitHub lo baja, y tiene los mails. Lo más simple es que una máquina propia (momo mismo) lo baje cada noche: si se apaga, el sitio sigue andando y solo se atrasa el respaldo.
 6. **README y `docs/momo.md`**: momo pasa a ser el lugar de desarrollo y de respaldo.
 

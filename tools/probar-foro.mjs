@@ -2,8 +2,9 @@
 // (CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base npm run build) y la API de verdad sobre un Postgres de prueba
 // (TEST_DATABASE_URL, que se vacía). En cada idioma: la clase no pide nada a la API ni baja el código del foro hasta que
 // se abre; sin sesión se lee y se invita a entrar; con sesión se pregunta y se responde, y lo escrito (HTML, links y
-// código) se ve como texto, con los links rel="nofollow ugc". La página de la materia abre el foro con #foro y muestra el
-// hilo. Falla si hay errores en la consola.
+// código) se ve como texto, con los links rel="nofollow ugc". Un mensaje oculto por moderación lo dice, y todo lo que se
+// toca mide al menos 44 px de alto. La página de la materia abre el foro con #foro y muestra el hilo. Falla si hay
+// errores en la consola.
 // Uso: TEST_DATABASE_URL=postgres://…/gufa_test node tools/probar-foro.mjs [carpeta del sitio] [carpeta para capturas]
 import assert from "node:assert/strict";
 import { createReadStream, existsSync, mkdirSync, statSync } from "node:fs";
@@ -66,11 +67,21 @@ app = crearApp({ db, mailer: { enviar: async () => {} }, config: leerConfig({ SI
 const token = "token-de-prueba-del-foro";
 const [{ id }] = await db.query("insert into alumnos (huella, nombre, alta) values ('h', 'condor-prueba', now() - interval '2 days') returning id");
 await db.query("insert into sesiones (token_hash, alumno_id, expira) values ($1, $2, now() + interval '1 day')", [await sha256(token), id]);
+// Otra cuenta, que escribe un mensaje que la moderación oculta.
+const [{ id: otra }] = await db.query("insert into alumnos (huella, nombre) values ('h2', 'otra-cuenta') returning id");
+
+/** Lo que se toca dentro de un elemento: todo mide al menos 44 px de alto. */
+async function tactiles(zona, que) {
+  for (const caja of await zona.locator("summary, button:visible, input:visible, textarea:visible, select:visible, .gufa-foro-cuerpo > p a").all()) {
+    const { height } = await caja.boundingBox();
+    assert.ok(height >= 44, `${que}: ${await caja.evaluate((e) => e.outerHTML.slice(0, 80))} mide ${height} px de alto`);
+  }
+}
 
 const navegador = await chromium.launch();
 const TEXTOS = {
-  es: { prefijo: "", resumen: "Preguntas sobre esta materia", vacio: "Todavía no hay preguntas sobre esta clase.", entrar: "Entrá con tu mail", nueva: "Hacer una pregunta", publicar: "Publicar", volver: "← Todas las preguntas" },
-  en: { prefijo: "/en", resumen: "Questions about this subject", vacio: "No questions about this class yet.", entrar: "Sign in with your email", nueva: "Ask a question", publicar: "Post", volver: "← All questions" },
+  es: { oculto: "Oculto por moderación", prefijo: "", resumen: "Preguntas sobre esta materia", vacio: "Todavía no hay preguntas sobre esta clase.", entrar: "Entrá con tu mail", nueva: "Hacer una pregunta", publicar: "Publicar", volver: "← Todas las preguntas" },
+  en: { oculto: "Hidden by moderation", prefijo: "/en", resumen: "Questions about this subject", vacio: "No questions about this class yet.", entrar: "Sign in with your email", nueva: "Ask a question", publicar: "Post", volver: "← All questions" },
 };
 const MALICIOSO = '<img src=x onerror="window.__xss=1"> mirá https://ejemplo.org/a.\n\n```\n<b>nc -l 80</b>\n```';
 let fallas = 0;
@@ -101,6 +112,7 @@ for (const [idioma, x] of Object.entries(TEXTOS)) {
       assert.ok(pedidos.some((p) => p === "/api/foro"), "al abrirlo pide los hilos");
       await foro.getByRole("link", { name: x.entrar }).waitFor();
       assert.equal(await foro.getByRole("button", { name: x.nueva }).count(), 0, "sin sesión no se escribe");
+      await tactiles(foro, "sin sesión");
     } else {
       await foro.getByRole("button", { name: x.nueva }).click();
       await foro.locator("input.gufa-foro-titulo").fill(`Pregunta en ${idioma} <i>sin</i> HTML`);
@@ -123,9 +135,22 @@ for (const [idioma, x] of Object.entries(TEXTOS)) {
       await page.waitForTimeout(1200);
       await foro.getByRole("button", { name: x.publicar }).click();
       await foro.locator(".gufa-foro-mensaje").nth(1).waitFor();
+      await tactiles(foro, "el hilo");
+
+      // Un mensaje de otra cuenta, oculto por moderación: dice eso, no «cuenta borrada», y no muestra el texto.
+      const [{ hilo }] = await db.query("select max(id) as hilo from foro_hilos");
+      await db.query("insert into foro_mensajes (hilo_id, autor_id, texto, estado) values ($1, $2, 'texto ofensivo', 'oculto')", [hilo, otra]);
+      await foro.getByRole("button", { name: x.volver }).click();
+      await foro.locator(".gufa-foro-hilo").filter({ hasText: `Pregunta en ${idioma}` }).click();
+      const oculto = foro.locator(".gufa-foro-mensaje.oculto");
+      await oculto.waitFor();
+      assert.match(await oculto.locator(".gufa-foro-meta").textContent(), new RegExp(`^${x.oculto} · `));
+      assert.ok(!(await oculto.textContent()).includes("texto ofensivo"));
       if (CAPTURAS) await foro.screenshot({ path: join(CAPTURAS, `hilo-${idioma}.png`) });
+
       await foro.getByRole("button", { name: x.volver }).click();
       await foro.locator(".gufa-foro-hilo").filter({ hasText: `Pregunta en ${idioma}` }).waitFor();
+      await tactiles(foro, "la lista");
 
       // La página de la materia, con #foro, lo abre sola y muestra el hilo.
       await page.goto(`${base}${x.prefijo}/ejemplo/materias/contar/#foro`);

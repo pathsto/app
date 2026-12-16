@@ -198,11 +198,13 @@ export function iniciarForo(raiz: HTMLDetailsElement) {
   function mensajeDe(m: Mensaje, primero: boolean, hilo: HiloCompleto["hilo"], hiloId: number) {
     const elegido = hilo.resuelto === m.id;
     const li = el("li", { class: `gufa-foro-mensaje${elegido ? " elegido" : ""}${m.estado !== "visible" ? ` ${m.estado}` : ""}` });
-    const cabecera = el("p", { class: "gufa-foro-meta" }, m.autor ? (m.mio ? `${m.autor} (${t("foro.tu")})` : m.autor) : t("foro.anonimo"), ` · ${fecha(m.creado)}`);
+    // Sin autor a la vista: o lo ocultó la moderación (y no es tuyo), o quien lo escribió borró su cuenta.
+    const quien = m.autor ? (m.mio ? `${m.autor} (${t("foro.tu")})` : m.autor) : t(m.estado === "oculto" ? "foro.ocultoPor" : "foro.cuentaBorrada");
+    const cabecera = el("p", { class: "gufa-foro-meta" }, quien, ` · ${fecha(m.creado)}`);
     li.append(cabecera);
     if (elegido) li.append(el("p", { class: "gufa-etiqueta gufa-foro-resuelto" }, t("foro.teSirvio")));
     if (m.estado === "borrado") return li.append(el("p", { class: "gufa-nota" }, t("foro.borrado"))), li;
-    if (m.estado === "oculto" && !m.mio) return li.append(el("p", { class: "gufa-nota" }, t("foro.oculto"))), li;
+    if (m.estado === "oculto" && !m.mio) return li; // la cabecera ya dice «Oculto por moderación»
     if (m.estado === "oculto") li.append(el("p", { class: "gufa-aviso" }, t("foro.tuyoOculto", { motivo: m.motivo === "reportes" || !m.motivo ? t("foro.motivoReportes") : m.motivo })));
     li.append(el("div", { class: "gufa-foro-texto" }, cuerpoDe(m.texto)));
 

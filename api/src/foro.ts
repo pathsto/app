@@ -15,6 +15,11 @@ const MAX_MOTIVO_MODERACION = 300;
 export const MOTIVOS_REPORTE = ["spam", "agresion", "datos", "otro"];
 /** Reportes de cuentas distintas que ocultan un mensaje sin esperar a quien modera. */
 export const REPORTES_PARA_OCULTAR = 3;
+/**
+ * Para que un reporte cuente para ocultar solo, la cuenta tiene que tener al menos estos días y algún paso hecho: si no,
+ * con tres cuentas recién creadas se ocultaría cualquier mensaje. Los demás reportes igual llegan a quien modera.
+ */
+export const DIAS_PARA_OCULTAR = 3;
 /** Links por mensaje, y horas desde el alta en que una cuenta no puede poner ninguno. */
 export const MAX_LINKS = 2;
 export const HORAS_SIN_LINKS = 24;
@@ -38,9 +43,13 @@ export function limpiarTexto(v: unknown): string | null {
     .trim();
 }
 
-/** Las reportes que cuentan para ocultar: los de después de la última vez que quien modera lo dejó visible. */
-const REPORTES_PENDIENTES = `(select count(*)::int from foro_reportes r where r.mensaje_id = m.id and r.creado > coalesce(
-  (select max(x.creada) from foro_moderacion x where x.mensaje_id = m.id and x.accion = 'mostrar'), '-infinity'))`;
+/** Los reportes pendientes: los de después de la última vez que quien modera dejó el mensaje visible. */
+const PENDIENTE = `r.mensaje_id = m.id and r.creado > coalesce(
+  (select max(x.creada) from foro_moderacion x where x.mensaje_id = m.id and x.accion = 'mostrar'), '-infinity')`;
+const REPORTES_PENDIENTES = `(select count(*)::int from foro_reportes r where ${PENDIENTE})`;
+/** De esos, los que ocultan solos: de cuentas con DIAS_PARA_OCULTAR días o más y algún paso hecho. */
+const REPORTES_QUE_OCULTAN = `(select count(*)::int from foro_reportes r join alumnos q on q.id = r.alumno_id where ${PENDIENTE}
+  and q.alta <= now() - make_interval(days => ${DIAS_PARA_OCULTAR}) and exists (select 1 from pasos p where p.alumno_id = q.id))`;
 
 type DepsForo = {
   db: Db;
@@ -258,12 +267,14 @@ export function rutasForo(app: Hono<Env>, { db, config, conSesion, cuerpo, cooki
     const [m] = await db.query<{ autor_id: string | null; estado: string }>(`select autor_id::text, estado from foro_mensajes where id = $1`, [id]);
     if (!m || m.estado === "borrado") return c.json({ error: "no existe ese mensaje" }, 404);
     if (m.autor_id === a.id) return c.json({ error: "No podés reportar un mensaje tuyo.", codigo: "propio" }, 400);
+    const hasta = await suspendidoHasta(a.id);
+    if (hasta) return c.json({ error: "Tu cuenta no puede participar del foro por un tiempo.", codigo: "suspendido", hasta }, 403);
     const nuevo = await db.query(
       `insert into foro_reportes (mensaje_id, alumno_id, motivo) values ($1, $2, $3) on conflict do nothing returning mensaje_id`,
       [id, a.id, b.motivo],
     );
     const ocultado = await db.query(
-      `with o as (update foro_mensajes m set estado = 'oculto' where m.id = $1 and m.estado = 'visible' and ${REPORTES_PENDIENTES} >= $2 returning m.id)
+      `with o as (update foro_mensajes m set estado = 'oculto' where m.id = $1 and m.estado = 'visible' and ${REPORTES_QUE_OCULTAN} >= $2 returning m.id)
        insert into foro_moderacion (mensaje_id, accion, motivo, hecha_por) select id, 'ocultar', 'reportes', 'reportes' from o returning id`,
       [id, REPORTES_PARA_OCULTAR],
     );
@@ -276,17 +287,20 @@ export function rutasForo(app: Hono<Env>, { db, config, conSesion, cuerpo, cooki
     await next();
   };
 
-  // Lo que hay que mirar: lo oculto y lo que tiene reportes desde la última vez que se dejó visible. Y el registro.
+  // Lo que hay que mirar: lo oculto y lo que tiene reportes desde la última vez que se dejó visible, primero lo que se
+  // ocultó solo por reportes y nadie revisó todavía (por_revisar). Y el registro.
   app.get("/foro/moderacion", conSesion, soloModeradores, async (c) => {
     const [mensajes, registro] = await Promise.all([
       db.query(
         `select m.id::int as id, m.hilo_id::int as hilo, h.carrera, h.materia, h.clase, h.titulo, m.texto, m.estado, m.creado,
-           a.nombre as autor, ${REPORTES_PENDIENTES} as reportes,
+           a.nombre as autor, ${REPORTES_PENDIENTES} as reportes, ${REPORTES_QUE_OCULTAN} as reportes_que_ocultan,
+           exists (select 1 from foro_moderacion x where x.mensaje_id = m.id and x.hecha_por = 'reportes'
+             and x.creada >= coalesce((select max(y.creada) from foro_moderacion y where y.mensaje_id = m.id and y.hecha_por <> 'reportes'), '-infinity')) as por_revisar,
            (select coalesce(array_agg(distinct r.motivo order by r.motivo), '{}') from foro_reportes r where r.mensaje_id = m.id) as motivos,
            (select max(s.hasta) from foro_moderacion s where s.alumno_id = m.autor_id and s.accion = 'suspender' and s.hasta > now()) as suspendido_hasta
          from foro_mensajes m join foro_hilos h on h.id = m.hilo_id left join alumnos a on a.id = m.autor_id
          where m.estado <> 'borrado' and (m.estado = 'oculto' or ${REPORTES_PENDIENTES} > 0)
-         order by m.estado = 'visible' desc, m.creado desc limit 200`,
+         order by por_revisar desc, m.estado = 'visible' desc, m.creado desc limit 200`,
       ),
       db.query(
         `select x.id::int as id, x.mensaje_id::int as mensaje, x.accion, x.motivo, x.hecha_por, x.hasta, x.creada, a.nombre as alumno

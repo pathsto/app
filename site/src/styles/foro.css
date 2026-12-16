@@ -29,3 +29,14 @@
 .gufa-foro-form .gufa-texto { font-family: inherit; }
 .gufa-foro button:disabled { opacity: .55; cursor: default; }
 @media print { .gufa-foro { display: none; } }
+
+/* Todo lo que se toca mide al menos 44 px de alto (y de ancho los botones): el renglón que abre el foro, los hilos, los
+   botones, los campos y los links sueltos (entrar, código de conducta, ver todas). Los links dentro del texto de un
+   mensaje van en la frase y no se agrandan. */
+.gufa-foro > summary { min-height: 44px; padding-block: .6rem; box-sizing: border-box; }
+.gufa-foro-hilo { min-height: 44px; }
+.gufa-foro button, .gufa-foro-accion, .gufa-foro-volver, .gufa-foro .gufa-boton { min-height: 44px; min-width: 44px; }
+.gufa-foro-accion, .gufa-foro-volver { padding: .4rem .8rem; }
+.gufa-foro input, .gufa-foro select, .gufa-foro-reporte input, .gufa-foro-reporte select { min-height: 44px; }
+.gufa-foro-cuerpo > p a, #moderar-mensajes .gufa-nota a { display: inline-flex; align-items: center; min-height: 44px; }
+.gufa-foro-mensaje.por-revisar { border-color: var(--sl-color-orange-high, var(--sl-color-text-accent)); }

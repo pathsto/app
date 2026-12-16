@@ -883,11 +883,17 @@ test("sin EMAIL_HASH_SECRET la API no arranca", { skip }, () => {
 
 const ENV_FORO = { ...ENV, ALLOWED_EMAILS: "", MODERADORES: "Mod@Ejemplo.com" };
 let foroApp: ReturnType<typeof crearApp>;
-/** Una cuenta del foro con su alta de hace dos días, así puede poner links. */
-async function cuentaForo(email: string, { vieja = true } = {}) {
+/**
+ * Una cuenta del foro. vieja: con su alta de hace cuatro días, así puede poner links. activa: además con un paso hecho, así
+ * sus reportes cuentan para ocultar solo.
+ */
+async function cuentaForo(email: string, { vieja = true, activa = false } = {}) {
   foroApp ??= armarApp(ENV_FORO);
   const cookie = await entrar(email, foroApp);
-  if (vieja) await pool.query("update alumnos set alta = now() - interval '2 days' where huella = $1", [await huella(email)]);
+  if (vieja) await pool.query("update alumnos set alta = now() - interval '4 days' where huella = $1", [await huella(email)]);
+  if (activa) {
+    await pedir("/pasos", { en: foroApp, cookie, body: { carrera: "ciberseguridad", clase: "redes/01", paso: "previa", version: "0.1.0" } });
+  }
   return cookie;
 }
 const enForo = (ruta: string, opts: Opciones = {}) => pedir(ruta, { en: foroApp, ...opts });
@@ -977,7 +983,7 @@ test("foro: límites por cuenta, links de cuentas nuevas y textos repetidos", { 
   assert.equal((await abrirHilo(cookie, { texto: "https://a.com y https://b.com" })).status, 200);
 });
 
-test("foro: tres reportes de cuentas distintas ocultan el mensaje; quien lo escribió ve por qué, los demás solo el lugar", { skip }, async () => {
+test("foro: tres reportes de cuentas con días y actividad ocultan el mensaje; quien lo escribió ve por qué, los demás solo el lugar", { skip }, async () => {
   const autor = await cuentaForo("foro1@ejemplo.com");
   await limpiarForo();
   const { id } = await leer(abrirHilo(autor, { titulo: "Compro seguidores", texto: "spam spam" }));
@@ -985,12 +991,12 @@ test("foro: tres reportes de cuentas distintas ocultan el mensaje; quien lo escr
   const reportar = (cookie: string, motivo = "spam") => enForo(`/foro/mensajes/${m.id}/reportes`, { cookie, body: { motivo } });
   assert.equal((await reportar("")).status, 401);
   assert.equal((await leer(reportar(autor))).codigo, "propio");
-  const r1 = await cuentaForo("foro2@ejemplo.com");
+  const r1 = await cuentaForo("foro2@ejemplo.com", { activa: true });
   assert.equal((await reportar(r1, "inventado")).status, 400);
   assert.deepEqual(await leer(reportar(r1)), { ok: true, nuevo: true, oculto: false });
   assert.equal((await leer(reportar(r1))).nuevo, false, "una vez por cuenta");
-  assert.equal((await leer(reportar(await cuentaForo("foro3@ejemplo.com"), "agresion"))).oculto, false);
-  assert.equal((await leer(reportar(await cuentaForo("foro4@ejemplo.com")))).oculto, true, "el tercero lo oculta");
+  assert.equal((await leer(reportar(await cuentaForo("foro3@ejemplo.com", { activa: true }), "agresion"))).oculto, false);
+  assert.equal((await leer(reportar(await cuentaForo("foro4@ejemplo.com", { activa: true })))).oculto, true, "el tercero lo oculta");
 
   const ajeno = await leer(enForo(`/foro/hilos/${id}`, { cookie: r1 }));
   assert.equal(ajeno.mensajes[0].estado, "oculto");
@@ -1004,6 +1010,35 @@ test("foro: tres reportes de cuentas distintas ocultan el mensaje; quien lo escr
   const [registro] = (await pool.query("select * from foro_moderacion where mensaje_id = $1", [m.id])).rows;
   assert.equal(registro.accion, "ocultar");
   assert.ok(!JSON.stringify(registro).includes("spam spam"), "el registro no guarda el texto");
+
+  // Lo que se ocultó solo va primero en la página de moderación, para revisar.
+  const { id: otro } = await leer(abrirHilo(autor, { titulo: "Otra", texto: "algo reportado" }));
+  const [m2] = (await leer(enForo(`/foro/hilos/${otro}`))).mensajes;
+  await enForo(`/foro/mensajes/${m2.id}/reportes`, { cookie: r1, body: { motivo: "otro" } });
+  const mod = await cuentaForo("mod@ejemplo.com");
+  const lista = (await leer(enForo("/foro/moderacion", { cookie: mod }))).mensajes;
+  assert.deepEqual(lista.map((x: { id: number; por_revisar: boolean }) => [x.id, x.por_revisar]), [[m.id, true], [m2.id, false]]);
+  await enForo("/foro/moderacion", { cookie: mod, body: { mensaje: m.id, accion: "ocultar", motivo: "Spam" } });
+  assert.equal((await leer(enForo("/foro/moderacion", { cookie: mod }))).mensajes.find((x: { id: number }) => x.id === m.id).por_revisar, false, "revisado");
+});
+
+test("foro: los reportes de cuentas nuevas o sin actividad no ocultan solos, pero llegan a quien modera", { skip }, async () => {
+  const autor = await cuentaForo("foro1@ejemplo.com");
+  await limpiarForo();
+  const { id } = await leer(abrirHilo(autor, { titulo: "Una pregunta común", texto: "¿Qué es TCP?" }));
+  const [m] = (await leer(enForo(`/foro/hilos/${id}`))).mensajes;
+  const reportar = (cookie: string) => enForo(`/foro/mensajes/${m.id}/reportes`, { cookie, body: { motivo: "spam" } });
+  for (const email of ["nueva1@ejemplo.com", "nueva2@ejemplo.com", "nueva3@ejemplo.com"]) {
+    assert.equal((await leer(reportar(await cuentaForo(email, { vieja: false, activa: true })))).oculto, false, "recién creada");
+  }
+  for (const email of ["quieta1@ejemplo.com", "quieta2@ejemplo.com"]) {
+    assert.equal((await leer(reportar(await cuentaForo(email)))).oculto, false, "sin ningún paso hecho");
+  }
+  assert.equal((await leer(enForo(`/foro/hilos/${id}`))).mensajes[0].estado, "visible", "cinco reportes que no cuentan no lo ocultan");
+  const [enCola] = (await leer(enForo("/foro/moderacion", { cookie: await cuentaForo("mod@ejemplo.com") }))).mensajes;
+  assert.equal(enCola.id, m.id);
+  assert.equal(enCola.reportes, 5);
+  assert.equal(enCola.reportes_que_ocultan, 0);
 });
 
 test("foro: moderación por MODERADORES: lista lo reportado, oculta, vuelve a mostrar, suspende y lo anota", { skip }, async () => {
@@ -1041,6 +1076,10 @@ test("foro: moderación por MODERADORES: lista lo reportado, oculta, vuelve a mo
   assert.equal(error.codigo, "suspendido");
   assert.ok(Date.parse(error.hasta) > Date.now() + 6 * 86_400_000);
   assert.equal((await responder(r1, id, "yo sí puedo")).status, 200);
+  const [deR1] = (await leer(enForo(`/foro/hilos/${id}`))).mensajes.slice(-1);
+  const reporte = await enForo(`/foro/mensajes/${deR1.id}/reportes`, { cookie: autor, body: { motivo: "otro" } });
+  assert.equal(reporte.status, 403, "una cuenta suspendida tampoco reporta");
+  assert.equal((await leer(reporte)).codigo, "suspendido");
 
   const { registro } = await leer(enForo("/foro/moderacion", { cookie: mod }));
   assert.deepEqual(registro.map((x: { accion: string }) => x.accion), ["suspender", "mostrar", "ocultar"]);

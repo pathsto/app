@@ -871,7 +871,7 @@
     "titulo": "Foro",
     "resumen": "Preguntas sobre esta materia",
     "resumenCuenta": "Preguntas sobre esta materia ({n})",
-    "intro": "Preguntá lo que no te cierre y ayudá a otros. Los demás te ven con tu nombre de usuario, nunca con tu mail.",
+    "intro": "Preguntá lo que no te cierre y ayudá a otros. Los demás ven un nombre fijo que pone el sistema, como «condor-cobalto», nunca tu mail.",
     "cargando": "Cargando el foro…",
     "noCarga": "No se pudo cargar el foro. Probá de nuevo más tarde.",
     "reintentar": "Probar de nuevo",
@@ -891,7 +891,6 @@
     "sinRespuestas": "sin respuestas",
     "resuelto": "Resuelto",
     "volver": "← Todas las preguntas",
-    "anonimo": "cuenta borrada",
     "oculto": "Mensaje oculto por moderación.",
     "borrado": "Mensaje borrado por quien lo escribió.",
     "tuyoOculto": "Tu mensaje está oculto: solo vos lo ves. Motivo: {motivo}",
@@ -942,13 +941,13 @@
         "No publiques datos personales tuyos ni de nadie: mails, teléfonos, nombres reales, direcciones.",
         "No pases las respuestas de las autoevaluaciones ni de las evaluaciones: explicá el camino, no el resultado.",
         "Nada de publicidad ni de links a cosas que no tengan que ver con la materia.",
-        "Tu nombre es anónimo para los demás, pero el foro no es un lugar sin reglas: lo que rompe estas reglas se oculta, y quien insiste deja de poder escribir."
+        "Los demás ven un nombre fijo que pone el sistema, no tu mail, pero el foro no es un lugar sin reglas: lo que rompe estas reglas se oculta, y quien insiste deja de poder escribir."
       ],
       "comoFunciona": "Cómo funciona",
       "detalles": [
-        "Leer no pide cuenta; para escribir hay que entrar. Los demás ven tu nombre de usuario, que pone el sistema, nunca tu mail.",
-        "El nombre te esconde de los demás estudiantes, no de quien administra el sitio.",
-        "Cualquiera con cuenta puede reportar un mensaje. Con tres reportes de personas distintas se oculta solo hasta que lo mire quien modera. Si se oculta un mensaje tuyo, lo ves y ves por qué.",
+        "Leer no pide cuenta; para escribir hay que entrar. Los demás ven el nombre fijo que el sistema le pone a tu cuenta, nunca tu mail.",
+        "Ese nombre no muestra quién sos a los demás estudiantes, pero quien administra el sitio sí puede saber qué cuenta escribió cada mensaje.",
+        "Cualquiera con cuenta puede reportar un mensaje. Con tres reportes de personas distintas que tengan su cuenta desde hace unos días y algo estudiado, se oculta solo y queda para que lo revise quien modera; los demás reportes igual le llegan. Si se oculta un mensaje tuyo, lo ves y ves por qué.",
         "Para frenar el spam hay un límite de preguntas y respuestas por día, las cuentas nuevas no pueden poner links durante su primer día, y después como mucho dos por mensaje.",
         "Si borrás tu cuenta, se borra el texto de todo lo que escribiste y queda el lugar, sin nombre, para que las respuestas de otros sigan teniendo sentido. Una pregunta tuya que nadie respondió se borra entera."
       ]
@@ -983,7 +982,14 @@
       "fila": "{quien} {accion} el mensaje {mensaje}: {motivo}",
       "auto": "ocultado solo por tres reportes",
       "irHilo": "ver el hilo",
-      "link": "Moderás el foro: <a href=\"{href}\">mirá lo reportado</a>."
-    }
+      "link": "Moderás el foro: <a href=\"{href}\">mirá lo reportado</a>.",
+      "porRevisar": "ocultado solo, por revisar",
+      "queOcultan": {
+        "one": "{n} cuenta para ocultar",
+        "other": "{n} cuentan para ocultar"
+      }
+    },
+    "cuentaBorrada": "cuenta borrada",
+    "ocultoPor": "Oculto por moderación"
   }
 }

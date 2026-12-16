@@ -46,7 +46,7 @@ Las tablas propias además se llevan bien con el plan de Cloudflare: viven en la
 > - No publiques datos personales tuyos ni de nadie: mails, teléfonos, nombres reales, direcciones.
 > - No pases las respuestas de las autoevaluaciones ni de las evaluaciones: explicá el camino, no el resultado.
 > - Nada de publicidad ni de links a cosas que no tengan que ver con la materia.
-> - Tu nombre es anónimo para los demás, pero el foro no es un lugar sin reglas: lo que rompe estas reglas se oculta, y quien insiste deja de poder escribir.
+> - Los demás ven un nombre fijo que pone el sistema, no tu mail, pero el foro no es un lugar sin reglas: lo que rompe estas reglas se oculta, y quien insiste deja de poder escribir.
 
 ## Freno al spam, sin captchas
 
@@ -122,7 +122,8 @@ Los pasos 2 a 4 están hechos: la migración `012_foro.sql` (solo agrega las cua
 - **El número de preguntas** aparece en el renglón recién al abrirlo: para saberlo antes habría que pedirlo a la API en cada clase. Cerrado, la página carga un script de unos 2 KB que solo espera el `toggle`; el resto (unos 8 KB) baja al abrir. Al llegar con `#foro` (el link «Ver las N preguntas de la materia») se abre solo.
 - **Ámbito**: el de la materia, como el avance (su base si es común), así una materia común tiene un solo foro en todas las carreras que la usan.
 - **Texto**: el sitio lo parte en párrafos, bloques de código y links `http(s)` (`site/src/lib/foro-texto.ts`) y lo arma con `textContent`. Los links llevan `rel="nofollow ugc noopener noreferrer"`. Título hasta 120 caracteres. La API devuelve `X-Robots-Tag: noindex` y `Cache-Control: no-store`, porque marca lo propio de quien pide.
-- **Reportes**: cuentan los de después de la última vez que alguien que modera dejó el mensaje visible; así «Dejar visible» descarta los de antes y hacen falta tres nuevos para que se oculte otra vez. Nadie reporta lo suyo. El ocultado automático queda en el registro con `hecha_por = 'reportes'`.
+- **Reportes**: para ocultar solo cuentan los de cuentas con al menos 3 días y algún paso hecho (`DIAS_PARA_OCULTAR` en `api/src/foro.ts`): si no, tres cuentas recién creadas ocultarían cualquier mensaje. Los demás reportes igual llegan a quien modera, que ve cuántos hay y cuántos cuentan. También cuentan solo los de después de la última vez que alguien que modera dejó el mensaje visible: «Dejar visible» descarta los de antes. Nadie reporta lo suyo, y una cuenta suspendida no reporta. Lo ocultado solo queda en el registro con `hecha_por = 'reportes'` y va primero en `/moderar/`, marcado para revisar, hasta que alguien que modera hace algo con él.
+- **Un mensaje oculto** dice «Oculto por moderación» donde iría el nombre; «cuenta borrada» queda solo para lo de quien borró su cuenta. Lo que se toca (el renglón que abre el foro, los hilos, los botones, los campos y los links sueltos) mide al menos 44 px.
 - **Suspensión**: una fila `suspender` en `foro_moderacion` con `hasta` (columna sumada a la tabla del diseño), de 1 a 365 días, a quien escribió el mensaje. Quien modera no ve ids de cuentas.
 - **Moderadores**: `MODERADORES` lleva mails; como la base no los tiene, la API compara la huella de cada uno con la de la cuenta. `/yo` dice `moderador: true` y Tu cuenta muestra el link a `/moderar/`.
 - **Límites**: ventanas fijas de un día (UTC) en `limites_login`; la limpieza de las ventanas del formulario de entrada ya no las borra. Configurables: `FORO_HILOS_POR_DIA`, `FORO_RESPUESTAS_POR_DIA` y `FORO_FORM_MIN_SECONDS` (5 por defecto). Los repetidos son por cuenta. Un intento rechazado por otra causa no gasta el límite.

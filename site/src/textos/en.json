@@ -871,7 +871,7 @@
     "titulo": "Forum",
     "resumen": "Questions about this subject",
     "resumenCuenta": "Questions about this subject ({n})",
-    "intro": "Ask about whatever doesn't add up and help others. Everyone sees your username, never your email.",
+    "intro": "Ask about whatever doesn't add up and help others. Everyone sees a fixed name the system picks, like “condor-cobalto”, never your email.",
     "cargando": "Loading the forum…",
     "noCarga": "The forum could not be loaded. Try again later.",
     "reintentar": "Try again",
@@ -891,7 +891,6 @@
     "sinRespuestas": "no replies",
     "resuelto": "Solved",
     "volver": "← All questions",
-    "anonimo": "deleted account",
     "oculto": "Message hidden by moderation.",
     "borrado": "Message deleted by its author.",
     "tuyoOculto": "Your message is hidden: only you can see it. Reason: {motivo}",
@@ -942,13 +941,13 @@
         "Don't post personal data, yours or anyone else's: emails, phone numbers, real names, addresses.",
         "Don't hand out the answers to self-assessments or assessments: explain the way, not the result.",
         "No advertising and no links to things unrelated to the subject.",
-        "Your name is anonymous to others, but the forum is not a place without rules: what breaks these rules gets hidden, and whoever insists can no longer write."
+        "Others see a fixed name the system picks, not your email, but the forum is not a place without rules: what breaks these rules gets hidden, and whoever insists can no longer write."
       ],
       "comoFunciona": "How it works",
       "detalles": [
-        "Reading needs no account; writing requires signing in. Others see your username, which the system picks, never your email.",
-        "The name hides you from other students, not from whoever runs the site.",
-        "Anyone with an account can report a message. With three reports from different people it is hidden automatically until a moderator looks at it. If one of your messages is hidden, you can see it and why.",
+        "Reading needs no account; writing requires signing in. Others see the fixed name the system gives your account, never your email.",
+        "That name doesn't tell other students who you are, but whoever runs the site can know which account wrote each message.",
+        "Anyone with an account can report a message. With three reports from different people whose accounts are a few days old and who have studied something, it is hidden automatically and waits for a moderator to review it; other reports still reach them. If one of your messages is hidden, you can see it and why.",
         "To stop spam there is a daily limit of questions and replies, new accounts can't post links during their first day, and after that at most two per message.",
         "If you delete your account, the text of everything you wrote is deleted and its place stays, without a name, so other people's replies still make sense. A question of yours that nobody answered is deleted entirely."
       ]
@@ -983,7 +982,14 @@
       "fila": "{quien} {accion} message {mensaje}: {motivo}",
       "auto": "hidden automatically by three reports",
       "irHilo": "see the thread",
-      "link": "You moderate the forum: <a href=\"{href}\">review what was reported</a>."
-    }
+      "link": "You moderate the forum: <a href=\"{href}\">review what was reported</a>.",
+      "porRevisar": "hidden automatically, to review",
+      "queOcultan": {
+        "one": "{n} counts toward hiding",
+        "other": "{n} count toward hiding"
+      }
+    },
+    "cuentaBorrada": "deleted account",
+    "ocultoPor": "Hidden by moderation"
   }
 }

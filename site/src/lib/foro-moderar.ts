@@ -3,7 +3,7 @@ import { api, ErrorApi } from "./api";
 import { cuerpoDe } from "./foro-cliente";
 import { tPagina, prefijoPagina } from "./textos";
 
-type Reportado = { id: number; hilo: number; carrera: string; materia: string; clase: number | null; titulo: string; texto: string; estado: string; creado: string; autor: string | null; reportes: number; motivos: string[]; suspendido_hasta: string | null };
+type Reportado = { id: number; hilo: number; carrera: string; materia: string; clase: number | null; titulo: string; texto: string; estado: string; creado: string; autor: string | null; reportes: number; reportes_que_ocultan: number; por_revisar: boolean; motivos: string[]; suspendido_hasta: string | null };
 type Accion = { id: number; mensaje: number | null; accion: string; motivo: string; hecha_por: string; hasta: string | null; creada: string; alumno: string | null };
 
 export async function iniciarModeracion() {
@@ -44,13 +44,15 @@ export async function iniciarModeracion() {
   }
 
   function fila(m: Reportado) {
-    const li = nuevo("li", `gufa-foro-mensaje${m.estado === "oculto" ? " oculto" : ""}`);
+    const li = nuevo("li", `gufa-foro-mensaje${m.estado === "oculto" ? " oculto" : ""}${m.por_revisar ? " por-revisar" : ""}`);
     const partes = [
       `#${m.id}`,
-      m.autor ?? t("foro.anonimo"),
+      m.autor ?? t("foro.cuentaBorrada"),
       fecha(m.creado),
       t(`foro.moderar.estado.${m.estado}`),
+      m.por_revisar ? t("foro.moderar.porRevisar") : "",
       t("foro.moderar.reportes", { n: m.reportes }),
+      m.reportes ? t("foro.moderar.queOcultan", { n: m.reportes_que_ocultan }) : "",
       m.motivos.map((x) => t(`foro.motivos.${x}`)).join(", "),
       m.suspendido_hasta ? t("foro.moderar.suspendidoHasta", { fecha: fecha(m.suspendido_hasta) }) : "",
     ].filter(Boolean);

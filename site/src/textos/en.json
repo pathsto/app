@@ -290,7 +290,8 @@
     "nav": "Class steps",
     "falta": "Finish this step to continue.",
     "seguirA": "Next: {paso}",
-    "esperaPrevia": "Shown after you <a href=\"{href}\">answer the question before reading</a>.",
+    "faltaDecision": "To continue, choose the one that seems most likely: getting it wrong before reading also helps you learn. If you truly have no idea, “I don't know yet”.",
+    "esperaPaso": "Still to do: <a href=\"{href}\">{paso}</a>.",
     "esperaDecision": "Shown after you <a href=\"{href}\">decide before reading</a>."
   },
   "paso": {
@@ -988,6 +989,7 @@
       },
       "todas": "You've compared all your decisions.",
       "pendiente": "You chose “{opcion}”. The question comes back in step {n}: compare there.",
+      "pendienteNoSe": "You noted you didn't know yet. The question comes back in step {n}: compare there.",
       "mas": {
         "one": "And one more.",
         "other": "And {n} more."
@@ -996,7 +998,9 @@
       "bienMal": "Before reading you chose “{opcion}”, the right one; afterwards you answered “{despues}”, which wasn't.",
       "malBien": "Before reading you chose “{opcion}”, which wasn't right; afterwards you got it: “{despues}”.",
       "malIgual": "Before reading you chose “{opcion}” and afterwards you answered the same, but it wasn't right: it was “{correcta}”.",
-      "malOtra": "Before reading you chose “{opcion}” and afterwards “{despues}”; neither was right: it was “{correcta}”."
+      "malOtra": "Before reading you chose “{opcion}” and afterwards “{despues}”; neither was right: it was “{correcta}”.",
+      "noSabiaBien": "Before reading you didn't know; afterwards you answered “{despues}”, the right one.",
+      "noSabiaMal": "Before reading you didn't know; afterwards you answered “{despues}”, and the right one was “{correcta}”."
     }
   },
   "encabezado": {
@@ -1037,6 +1041,10 @@
     "ayuda": "Choose with what you know today, without looking it up: it isn't graded. The question comes back in step {n}, after reading, and you compare there.",
     "opciones": "Your answer before reading",
     "elegiste": "You chose “{opcion}”. You can change it until you reach step {n}.",
+    "elegisteNoSe": "You noted you don't know yet. If one seems more likely, choose it: taking a guess helps. You can change it until you reach step {n}.",
+    "noSe": "I don't know yet",
+    "noSabiaBien": "Before reading you didn't know, and now you got it right. What in the reading made it clear?",
+    "noSabiaMal": "Before reading you didn't know, and this one still wasn't right. Go back to the reading before you continue.",
     "yaRespondiste": "Before reading you chose “{opcion}”. You already answered it <a href=\"{href}\">in step {n}</a>.",
     "bienBien": "Before reading you had already chosen this one, “{opcion}”, and it was right. What in the reading confirms that idea?",
     "bienMal": "Before reading you had chosen “{opcion}”, which was the right one. Go back to the reading: what made you doubt it?",

@@ -4,11 +4,12 @@
 // escala, y que la tira de actividad cuente esos pasos hoy (el navegador guarda la fecha de cada paso). Falla si hay
 // errores en la consola.
 // Comprueba que el avance quede guardado en el navegador con el ámbito de la clase: el id de la carrera o, en una
-// materia común (las de las bases, como gufa_base), el de su base, que es lo que hace que cuente en todas las carreras.
+// materia común (las de las bases de carreras.json), el de su base, que es lo que hace que cuente en todas las carreras.
 // En las materias con evaluación (evaluacion en materia.json) prueba la sección «Evaluarte»: copiar el examinador; los casos,
 // con «Para comparar» oculto hasta anotar la confianza y decir que respondió; la lista por intento (casillas con su frase,
 // guardadas en el navegador y, con sesión, en la API), y que con el verdadero o falso aprobado y un caso y su variante en
-// días distintos la materia cuente como aprobada para vos en la página y en Mi avance; y el verdadero o falso: que cada intento sortee la misma cantidad
+// días distintos la materia cuente como aprobada para vos en la página y en Mi avance (si la evaluación cubre un tramo de
+// clases, el tramo y las demás clases salen del plan de la materia, no de una lista fija); y el verdadero o falso: que cada intento sortee la misma cantidad
 // de cada criterio, que no corrija sin responder todo, el puntaje (+1, −1 y 0), las explicaciones, «Otro intento» y que
 // con sesión mande el resultado a la API como una autoevaluación de <materia>/evaluacion. En una materia que además tiene
 // desafíos, que no cuente como aprobada para vos hasta marcar las pruebas de cada uno.
@@ -29,6 +30,7 @@ import { chromium } from "playwright";
 import { raiz as raizRepo } from "./carrera.mjs";
 import { reposDelBuild } from "./pie.mjs";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
+import { textoTramo } from "../site/src/lib/aprobacion.ts";
 
 const DIST = resolve(process.argv[2] ?? join(raizRepo, "site/dist"));
 const PASOS = 3; // la pregunta previa y dos más
@@ -400,17 +402,62 @@ async function probarEvaluarte(page, api) {
         const prefijo = new URL(page.url()).pathname.startsWith("/en/") ? "/en" : "";
         await page.goto(`${base}${prefijo}/mi-avance/`, { waitUntil: "load" });
         await page.locator(".gufa-avance-carrera a.gufa-cuadro:not(.cargando)").first().waitFor({ timeout: 5000 });
-        const enMapa = await page.evaluate(
-          ([materia, ambito]) =>
-            [...document.querySelectorAll(".gufa-avance-carrera")]
-              .filter((s) => JSON.parse(s.dataset.plan).some((m) => m.id === materia && m.ambito === ambito))
-              .map((s) => s.querySelector(`.gufa-cuadro[data-id="${materia}"]`)?.className ?? ""),
-          [materia, ambito],
-        );
-        assert.ok(enMapa.length > 0, `Mi avance no muestra ${materia}`);
-        for (const clases of enMapa) assert.match(clases, /\baprobada\b/, `Mi avance no muestra ${materia} aprobada para vos: «${clases}»`);
+        const enMapa = async () =>
+          page.evaluate(
+            ([materia, ambito]) =>
+              [...document.querySelectorAll(".gufa-avance-carrera")]
+                .filter((s) => JSON.parse(s.dataset.plan).some((m) => m.id === materia && m.ambito === ambito))
+                .map((s) => ({
+                  plan: JSON.parse(s.dataset.plan).find((m) => m.id === materia),
+                  clases: s.querySelector(`.gufa-cuadro[data-id="${materia}"]`)?.className ?? "",
+                  estado: s.querySelector(`li[data-id="${materia}"] [data-estado]`)?.textContent ?? "",
+                })),
+            [materia, ambito],
+          );
+        const vistas = await enMapa();
+        assert.ok(vistas.length > 0, `Mi avance no muestra ${materia}`);
+        // El tramo y las clases salen del plan de la materia (data-plan), no de suponerlos: si la evaluación cubre solo
+        // algunas clases (evaluacion.clases), la regla aprueba esas, y la materia entera cuando además están terminadas
+        // las demás del programa. Las publicadas fuera del tramo se dan por terminadas como lo deja la clase (sus pasos en
+        // gufa:<ámbito>:<clase>); si alguna del programa no está publicada, la materia no puede estar aprobada todavía.
+        const { plan } = vistas[0];
+        const tramo = plan.evaluacion?.clases ?? [];
+        const resto = tramo.length ? plan.clases.filter((c) => !tramo.includes(c.numero)) : [];
+        const restoPublicado = !tramo.length || resto.length >= plan.clasesEnPrograma - new Set(tramo).size;
+        const claves = resto.map((c) => `gufa:${ambito}:${c.id}`);
+        const antes = await page.evaluate((ks) => ks.map((k) => localStorage.getItem(k)), claves);
+        if (resto.length) {
+          await page.evaluate(
+            (lista) => {
+              for (const { clave, pasos } of lista)
+                localStorage.setItem(clave, JSON.stringify({ completos: Array.from({ length: pasos }, (_, i) => `paso-${i + 1}`), fechas: {}, entregas: {}, autoev: {} }));
+            },
+            resto.map((c, i) => ({ clave: claves[i], pasos: c.pasos })),
+          );
+          await page.reload({ waitUntil: "load" });
+          await page.locator(".gufa-avance-carrera a.gufa-cuadro:not(.cargando)").first().waitFor({ timeout: 5000 });
+        }
+        const idiomaPagina = await page.evaluate(() => document.documentElement.lang);
+        const leerTextos = (i) => JSON.parse(readFileSync(join(raizRepo, "site/src/textos", `${i}.json`), "utf8"));
+        const tr = crearTraductor(idiomaPagina, leerTextos(idiomaPagina), leerTextos("es"));
+        for (const { clases, estado } of await enMapa()) {
+          if (restoPublicado) assert.match(clases, /\baprobada\b/, `Mi avance no muestra ${materia} aprobada para vos: «${clases}»`);
+          else {
+            assert.match(clases, /\ben-curso\b/, `con clases del programa sin publicar, ${materia} no puede estar aprobada: «${clases}»`);
+            assert.ok(estado.includes(tr("avance.largo.faltaResto")), `Mi avance no dice que faltan las demás clases de ${materia}: «${estado}»`);
+          }
+          if (tramo.length) assert.ok(estado.includes(textoTramo(tr, "evaluarte.tramo.aprobada", tramo)), `Mi avance no muestra el tramo aprobado de ${materia}: «${estado}»`);
+        }
         assert.ok((await page.locator(".gufa-avance-para-vos").textContent()).trim().length > 20, "falta la línea que explica «aprobada para vos»");
-        hecho.push(`casos ${primero.id} y ${variante.id} en días distintos${regla.desafios.length ? ` y ${regla.desafios.length} desafío(s)` : ""}, aprobada para vos en Mi avance`);
+        // Lo que se marcó para esta prueba se deja como estaba.
+        await page.evaluate(
+          ([ks, vs]) => ks.forEach((k, i) => (vs[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, vs[i]))),
+          [claves, antes],
+        );
+        const queAprobo = tramo.length
+          ? `${textoTramo(tr, "evaluarte.tramo.aprobada", tramo)} ${restoPublicado ? `y las otras ${resto.length} clases terminadas: materia aprobada` : "y la materia en curso (hay clases del programa sin publicar)"}`
+          : "aprobada para vos";
+        hecho.push(`casos ${primero.id} y ${variante.id} en días distintos${regla.desafios.length ? ` y ${regla.desafios.length} desafío(s)` : ""}, en Mi avance: ${queAprobo}`);
       }
       await page.goBack({ waitUntil: "load" });
     }

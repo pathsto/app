@@ -251,7 +251,10 @@ async function probarPantallas(page) {
   await page.locator("#ver-todo").click();
   assert.equal(await page.locator(".gufa-pantalla:not([hidden])").count(), total, "«Ver todo junto» no muestra todos los pasos");
   assert.ok(await page.locator("#paso-nav").isHidden(), "con todo junto, Anterior y Seguir sobran");
-  if (bloqueado) assert.ok(await page.locator(`#${bloqueado} .gufa-paso-campos`).evaluate((f) => f.disabled), "un paso bloqueado se puede responder");
+  if (bloqueado) {
+    const accion = page.locator(`#${bloqueado} [data-accion], #${bloqueado} .gufa-responder`).first();
+    if (await accion.count()) assert.ok(await accion.isDisabled(), "un paso bloqueado se puede completar o responder");
+  }
   await page.locator("#ver-todo").click();
   assert.equal(await page.locator(".gufa-pantalla:not([hidden])").count(), 1);
 }

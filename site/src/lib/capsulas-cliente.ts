@@ -28,6 +28,8 @@ interface Datos {
   catalogo: { id: string; version: string }[];
   textos: Record<string, string>;
   repasoDe: { one: string; other: string };
+  /** «3 de 8 · 1 leída» / «… 2 leídas»: con {aca}, {total} y {n}. */
+  progresoAca: { one: string; other: string };
   /** La página de repaso del curso: sin cápsulas nuevas, solo los repasos de hoy. */
   soloRepaso?: boolean;
 }
@@ -198,20 +200,11 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     avance.hidden = false;
     raiz.querySelector<HTMLProgressElement>("[data-progreso]")!.value = leidas;
     const aca = tarjetas.indexOf(capsulaALaVista ?? tarjetas[0]) + 1;
-    raiz.querySelector<HTMLElement>("[data-progreso-texto]")!.textContent = textos.progresoAca
+    raiz.querySelector<HTMLElement>("[data-progreso-texto]")!.textContent = (leidas === 1 ? datos.progresoAca.one : datos.progresoAca.other)
       .replace("{aca}", String(aca))
       .replace("{n}", String(leidas))
       .replace("{total}", String(tarjetas.length));
   }
-  const alLlegar = new IntersectionObserver(
-    (entradas) => {
-      for (const e of entradas) {
-        const li = (e.target as HTMLElement).closest<HTMLLIElement>("li[data-id]")!;
-        if (e.isIntersecting && li.dataset.fase === "leyendo") fase(li, "preguntas");
-      }
-    },
-    { threshold: 0.6 },
-  );
   // Las fases de una tarjeta: «leyendo» (el texto y el botón para pasar a las preguntas), «preguntas» (el texto plegado,
   // las preguntas a la vista) y «lista» (todo contestado: el texto vuelve y aparece «Siguiente»).
   const preguntasDe = (li: HTMLLIElement) => (li.dataset.preguntas ?? "").split(" ").filter(Boolean);
@@ -228,25 +221,61 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     li.querySelector<HTMLElement>("[data-ya]")!.hidden = cual !== "leyendo";
     li.querySelector<HTMLElement>(".cap-siguiente")!.hidden = cual !== "lista";
     if (ancla && li.contains(ancla)) ancla.scrollIntoView({ block: "start" });
+    medirSnap();
   }
   // Un gesto (rueda, trackpad o dedo) avanza una tarjeta como mucho. scroll-snap-stop: always lo pide en el CSS, pero no
   // todos los navegadores lo cumplen con un gesto fuerte: al terminar el desplazamiento, si saltó más de una, vuelve a la
-  // que seguía. Los saltos propios (Siguiente, retomar, el teclado) no son gestos y no se tocan.
+  // que seguía. Los saltos propios (Siguiente, retomar, el teclado) no son gestos y no se tocan. Con letra grande o zoom,
+  // donde una tarjeta no entra en la pantalla, el snap pasa a ser suave (data-snap-libre) y no se corrige nada.
   let desdeGesto: HTMLElement | null = null;
   const empiezaGesto = () => {
     desdeGesto ??= tarjetaALaVista();
   };
   addEventListener("wheel", empiezaGesto, { passive: true });
   addEventListener("touchstart", empiezaGesto, { passive: true });
-  addEventListener("scrollend", () => {
+  const visibles = () => [...mazo.querySelectorAll<HTMLElement>(".cap-tarjeta")].filter((x) => x.offsetParent !== null);
+  function alParar() {
     const desde = desdeGesto;
     desdeGesto = null;
-    if (!desde) return;
-    const lista = [...mazo.querySelectorAll<HTMLElement>(".cap-tarjeta")].filter((x) => x.offsetParent !== null);
-    const i = lista.indexOf(desde);
-    const j = lista.indexOf(tarjetaALaVista()!);
-    if (i >= 0 && j >= 0 && Math.abs(j - i) > 1) lista[i + Math.sign(j - i)].scrollIntoView({ block: "start" });
-  });
+    let aca = tarjetaALaVista();
+    if (desde && aca && !("snapLibre" in document.documentElement.dataset)) {
+      const lista = visibles();
+      const i = lista.indexOf(desde);
+      const j = lista.indexOf(aca);
+      if (i >= 0 && j >= 0 && Math.abs(j - i) > 1) {
+        aca = lista[i + Math.sign(j - i)];
+        aca.scrollIntoView({ block: "start" });
+        return; // Ese salto termina en otro alParar, que decide qué pasa con la tarjeta.
+      }
+    }
+    if (aca) llegoA(aca);
+  }
+  // El texto se pliega solo con «Ya leí» o al quedarse en la primera pregunta después de haber parado en la última tarjeta
+  // de texto: un desplazamiento que cruza tarjetas (un gesto fuerte, la tecla Fin) no pliega nada ni saltea texto sin leer.
+  function llegoA(tarjeta: HTMLElement) {
+    const li = tarjeta.closest<HTMLLIElement>("li[data-id]");
+    if (!li || li.dataset.fase !== "leyendo") return;
+    if (tarjeta.querySelector("[data-ya]")) li.dataset.visto = "";
+    else if (tarjeta === li.querySelector("[data-pregunta-tarjeta]") && "visto" in li.dataset) fase(li, "preguntas");
+  }
+  if ("onscrollend" in window) addEventListener("scrollend", alParar);
+  else {
+    let quieto = 0;
+    addEventListener("scroll", () => {
+      clearTimeout(quieto);
+      quieto = window.setTimeout(alParar, 150);
+    }, { passive: true });
+  }
+  // Si alguna tarjeta a la vista no entra en la pantalla (letra al doble, zoom), el snap deja de ser obligatorio.
+  function medirSnap() {
+    const alto = innerHeight - (raiz.querySelector<HTMLElement>(".cap-hilo")?.offsetHeight ?? 0);
+    const noEntra = visibles().some((x) => x.scrollHeight > alto + 2);
+    if (noEntra) document.documentElement.dataset.snapLibre = "";
+    else delete document.documentElement.dataset.snapLibre;
+  }
+  addEventListener("resize", medirSnap);
+  // La letra que cambia (ajustes del sistema, zoom de texto) cambia el alto del mazo sin cambiar la ventana.
+  if ("ResizeObserver" in window) new ResizeObserver(() => medirSnap()).observe(mazo);
   /** La tarjeta que ocupa la pantalla ahora: la primera cuyo borde de abajo está por debajo del hilo. */
   function tarjetaALaVista(): HTMLElement | null {
     const alto = raiz.querySelector<HTMLElement>(".cap-hilo")?.offsetHeight ?? 0;
@@ -263,16 +292,20 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       fase(li, "preguntas");
       primeraPregunta.querySelector<HTMLElement>("h3")!.focus({ preventScroll: true });
     });
-    // Deslizando hasta la primera pregunta, sin el botón, también se pliega el texto.
-    alLlegar.observe(primeraPregunta);
     for (const form of li.querySelectorAll<HTMLFormElement>("form.cap-pregunta")) prepararPregunta(form, id, form.dataset.pregunta!, () => terminar(li));
   }
   function terminar(li: HTMLLIElement) {
     if (!todasRespondidas(estado(li.dataset.id!), preguntasDe(li))) return;
     void completar(li.dataset.id!);
     fase(li, "lista");
+    // Si la tarjeta no entra (pantalla baja, letra grande), Seguir queda a la vista igual.
+    const seguir = li.querySelector<HTMLElement>(".cap-siguiente")!;
+    if (seguir.getBoundingClientRect().bottom > innerHeight) seguir.scrollIntoView({ block: "nearest" });
   }
   dibujarAvance();
+  medirSnap();
+  const primera = tarjetaALaVista();
+  if (primera) llegoA(primera);
 
   // --- La cuenta: si hay sesión, se junta lo de los dos lados (ver juntarConCuenta).
   alumno = await yo();
@@ -321,7 +354,16 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     // La página de repaso: dice si hoy no había nada.
     const hay = mazo.querySelectorAll(".cap-repaso").length > 0;
     raiz.querySelector<HTMLElement>("[data-sin-repasos]")!.hidden = hay;
-    raiz.querySelector<HTMLElement>("[data-con-repasos]")!.hidden = !hay;
+    repasoListo();
+  }
+  /** «Listo el repaso de hoy», recién cuando se contestaron todos. */
+  function repasoListo() {
+    const fin = raiz.querySelector<HTMLElement>("[data-con-repasos]");
+    if (!fin) return;
+    const forms = [...mazo.querySelectorAll<HTMLFormElement>(".cap-repaso form.cap-pregunta")];
+    const contestada = (f: HTMLFormElement) => !!f.querySelector("[data-devolucion].cap-bien, [data-devolucion].cap-mal");
+    fin.hidden = !forms.length || !forms.every(contestada);
+    medirSnap();
   }
   if (!location.hash && huboLectura && primeraSinLeer && window.scrollY < 40) {
     const destino = primeraSinLeer.previousElementSibling?.classList.contains("cap-repaso") ? primeraSinLeer.previousElementSibling : primeraSinLeer;
@@ -357,7 +399,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       li.querySelector("[data-repaso-pregunta]")!.append(form);
       mazo.insertBefore(li, siguiente);
       siguiente = li;
-      prepararPregunta(form, x.p.id, claveRepaso(x.p.dias, x.p.intento, x.q.id), () => {});
+      prepararPregunta(form, x.p.id, claveRepaso(x.p.dias, x.p.intento, x.q.id), repasoListo);
     }
   }
 

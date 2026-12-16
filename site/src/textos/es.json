@@ -1130,6 +1130,10 @@
     "seguirLeyendo": "Seguir leyendo el curso",
     "repasoSinJs": "El repaso se arma en el navegador y necesita JavaScript. Sin él, las preguntas de cada cápsula están en su unidad.",
     "deMemoriaDe": "De memoria: {titulo}",
-    "progresoAca": "{aca} de {total} · {n} leídas"
+    "deMemoriaDeN": "De memoria: {titulo}, {n} de {total}",
+    "progresoAca": {
+      "one": "{aca} de {total} · {n} leída",
+      "other": "{aca} de {total} · {n} leídas"
+    }
   }
 }

@@ -7,23 +7,27 @@ import { join } from "node:path";
 import { configuradas, basesConfiguradas, carreras, bases, raiz } from "./carrera.mjs";
 import { reposDelPie, reposDelBuild, REPO_APP, licenciaDelRepo, licenciasDelMaterial } from "./pie.mjs";
 
-// Lo leído de cada carpeta, sin repo propio: el pie lo toma de carreras.json. Los tests no necesitan las carreras clonadas.
+// Lo leído de cada carpeta, sin repo propio: el pie lo toma de caminos.json. Los tests no necesitan las carreras clonadas.
 const sinRepo = (lista) => lista.map(({ dir }, i) => ({ dir, titulo: `Título ${i}` }));
 
-test("el pie lista la app y cada repo de carreras.json, carreras y bases, en su orden", () => {
-  const json = JSON.parse(readFileSync(join(raiz, "carreras.json"), "utf8"));
+test("el pie lista la app y cada repo de caminos.json, caminos y bases, en su orden", () => {
+  const json = JSON.parse(readFileSync(join(raiz, "caminos.json"), "utf8"));
   const cs = configuradas();
   const bs = basesConfiguradas();
   const repos = reposDelPie({ carreras: sinRepo(cs), bases: sinRepo(bs), configuradas: [...cs, ...bs] }).map((r) => r.repo);
-  assert.deepEqual(repos, [REPO_APP, ...json.carreras.map((c) => c.repo), ...(json.bases ?? []).map((b) => b.repo)]);
+  assert.deepEqual(repos, [REPO_APP, ...json.caminos.map((c) => c.repo), ...(json.bases ?? []).map((b) => b.repo)]);
 });
 
-test("sumar una carrera a carreras.json la suma al pie", () => {
+test("sumar un camino a caminos.json lo suma al pie, y un carreras.json de antes también anda", () => {
   const dir = mkdtempSync(join(tmpdir(), "gufa-pie-"));
   try {
-    const archivo = join(dir, "carreras.json");
-    const json = JSON.parse(readFileSync(join(raiz, "carreras.json"), "utf8"));
-    json.carreras.push({ repo: "alguien/gufa_otra_carrera" });
+    const viejo = join(dir, "carreras.json");
+    const deAntes = JSON.parse(readFileSync(join(raiz, "caminos.json"), "utf8"));
+    writeFileSync(viejo, JSON.stringify({ carreras: deAntes.caminos, bases: deAntes.bases }));
+    assert.deepEqual(configuradas(viejo).map((c) => c.repo), deAntes.caminos.map((c) => c.repo), "carreras.json con «carreras» se sigue leyendo");
+    const archivo = join(dir, "caminos.json");
+    const json = JSON.parse(readFileSync(join(raiz, "caminos.json"), "utf8"));
+    json.caminos.push({ repo: "alguien/gufa_otra_carrera" });
     writeFileSync(archivo, JSON.stringify(json));
     const cs = configuradas(archivo);
     const pie = reposDelPie({ carreras: sinRepo(cs), configuradas: cs });

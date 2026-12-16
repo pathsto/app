@@ -2,8 +2,8 @@
 // repite en cada página el árbol de todas las carreras, que crece con cada materia y cada clase.
 //   · En una materia, una clase, un desafío o la evaluación: la carrera (su presentación y el mapa) y la materia actual,
 //     abierta, con su programa, sus clases publicadas, sus desafíos y su evaluación.
-//   · En la presentación y el mapa de una carrera: sus materias con material, agrupadas por paso (del primero al último y,
-//     dentro de cada paso, primero las que tienen clases). Las clases de cada una están en la página de la carrera.
+//   · En la presentación y el mapa de un camino: sus tramos con material, en el orden del camino y numerados por su lugar
+//     en él, sin agrupar por paso (el camino es uno solo). Las clases de cada uno están en la página del camino.
 //   · En el resto (Entrar, Mi avance, Mi cuenta, Cómo funciona): ninguna barra (barra vacía); se llega desde el encabezado.
 // También da el recorrido completo de la carrera (todas sus páginas en el orden de antes) para los enlaces de página
 // anterior y siguiente, que así no cambian aunque la barra muestre menos.
@@ -49,18 +49,12 @@ function enlacesMateria(c: PlanDeCarrera, m: MateriaDelPlanIndice, idioma: strin
 /** Una materia sin clases lo dice en su rótulo. */
 const rotulo = (m: MateriaDelPlanIndice, t: T) => (conClases(m) ? m.titulo : t("barra.sinClases", { t: m.titulo }));
 
-/** Los pasos de la carrera con sus materias con material; en cada paso, primero las que tienen clases. */
-function porPaso(c: PlanDeCarrera): { paso: number; primero: boolean; materias: MateriaDelPlanIndice[] }[] {
-  const orden = enOrden(c.materias).filter((m) => m.conMaterial);
-  const primero = Math.min(...c.materias.map((m) => m.paso));
-  return [...new Set(orden.map((m) => m.paso))].map((paso) => ({
-    paso,
-    primero: paso === primero,
-    materias: orden.filter((m) => m.paso === paso).sort((a, b) => Number(conClases(b)) - Number(conClases(a))),
-  }));
+/** Los tramos con material del camino, en su orden, cada uno con su número de lugar en el camino (1, 2, 3…). */
+function enOrdenDelCamino(c: PlanDeCarrera): { n: number; materia: MateriaDelPlanIndice }[] {
+  return enOrden(c.materias)
+    .map((materia, i) => ({ n: i + 1, materia }))
+    .filter(({ materia }) => materia.conMaterial);
 }
-
-const rotuloPaso = (p: { paso: number; primero: boolean }, t: T) => t(p.primero ? "barra.primer_paso" : "barra.paso", { paso: p.paso });
 
 /** Lo que va arriba y abajo de la barra en todas las páginas. */
 const delSitio = (idioma: string, t: T) => ({
@@ -97,13 +91,13 @@ export function barraDePagina(ruta: string, idioma: string, planes: PlanDeCarrer
   if (!c) return { barra: [], recorrido: [] };
   const ir = (...partes: string[]) => prefijo(idioma) + url(c, ...partes);
   const deLaCarrera = () => [enlace(t("barra.carrera"), ir()), enlace(t("barra.correlatividades"), ir("correlatividades"))];
-  const pasos = porPaso(c);
+  const tramos = enOrdenDelCamino(c);
   const contenido: Entrada[] = materia
     ? [...deLaCarrera(), grupo(rotulo(materia, t), enlacesMateria(c, materia, idioma, t))]
-    : [...deLaCarrera(), ...pasos.map((p) => grupo(rotuloPaso(p, t), p.materias.map((m) => enlace(rotulo(m, t), ir("tramos", m.id)))))];
+    : [...deLaCarrera(), ...tramos.map(({ n, materia: m }) => enlace(`${n}. ${rotulo(m, t)}`, ir("tramos", m.id)))];
   const barra = [...arriba, grupo(c.titulo, contenido), ...abajo];
   // El recorrido: todas las páginas de la carrera, en el orden en que estaban en la barra completa.
-  const recorrido = [...arriba, ...deLaCarrera(), ...pasos.flatMap((p) => p.materias.flatMap((m) => enlacesMateria(c, m, idioma, t))), ...delSitio(idioma, t).abajo];
+  const recorrido = [...arriba, ...deLaCarrera(), ...tramos.flatMap(({ materia: m }) => enlacesMateria(c, m, idioma, t)), ...delSitio(idioma, t).abajo];
   marcar(barra, actual);
   marcar(recorrido, actual);
   return { barra, recorrido };

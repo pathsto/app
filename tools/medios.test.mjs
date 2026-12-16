@@ -14,7 +14,7 @@ import { extensionesMedios, medidas, conImagenes, diagrama, imagenServida, image
 const tools = dirname(fileURLToPath(import.meta.url));
 const contenido = join(tools, "ejemplo");
 process.env.BASES = join(tools, "ejemplo-base");
-const clase3 = "materias/contar/clases/03-figuras-y-formulas";
+const clase3 = "tramos/contar/clases/03-figuras-y-formulas";
 
 /** Un PNG mínimo: la firma y la cabecera IHDR con sus medidas (el validador no lo decodifica). */
 const png = (ancho, alto, relleno = 0) => {
@@ -102,7 +102,7 @@ test("avisa de una imagen que ningún Markdown usa, y no de una que usa solo la 
 test("controla también las imágenes de un desafío", () => {
   const dir = mkdtempSync(join(tmpdir(), "gufa-medios-"));
   cpSync(contenido, dir, { recursive: true });
-  const consigna = join(dir, "materias/contar/desafios/01-contar-registros/consigna.md");
+  const consigna = join(dir, "tramos/contar/desafios/01-contar-registros/consigna.md");
   writeFileSync(consigna, readFileSync(consigna, "utf8") + "\n![](no-esta.webp)\n");
   const errores = validarContenido(dir).errores.join("\n");
   rmSync(dir, { recursive: true });

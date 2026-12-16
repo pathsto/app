@@ -117,12 +117,12 @@ function erroresDeComun(m, carrera, ids, ruta, basesDisponibles, errores) {
   const b = basesDisponibles.find((x) => x.repo === m.desde);
   if (!b) {
     const hay = basesDisponibles.map((x) => x.repo).join(", ") || "ninguna";
-    return errores.push(`${ruta}: ${m.id} es una materia común de ${m.desde}, y esa base no está (bases leídas: ${hay}). Se configuran en carreras.json ("bases") o con BASES; si falta clonarla: git clone https://github.com/${m.desde}`);
+    return errores.push(`${ruta}: ${m.id} es un tramo común de ${m.desde}, y esa base no está (bases leídas: ${hay}). Se configuran en caminos.json ("bases") o con BASES; si falta clonarla: git clone https://github.com/${m.desde}`);
   }
   const enBase = b.base.materias?.find((x) => x.id === m.id);
-  if (!enBase) return errores.push(`${ruta}: ${m.id} es una materia común de ${m.desde}, pero su base.json no la tiene`);
+  if (!enBase) return errores.push(`${ruta}: ${m.id} es un tramo común de ${m.desde}, pero su base.json no lo tiene`);
   if (b.base.id === carrera.id) errores.push(`${ruta}: el id ${carrera.id} es el de la base ${m.desde}, y el avance de las dos se mezclaría; elegí otro`);
-  if ((idiomasDe(b.base)[0]) !== idiomasDe(carrera)[0]) errores.push(`${ruta}: ${m.id} viene de ${m.desde}, cuyo original está en ${idiomasDe(b.base)[0]}, y el de la carrera en ${idiomasDe(carrera)[0]}`);
+  if ((idiomasDe(b.base)[0]) !== idiomasDe(carrera)[0]) errores.push(`${ruta}: ${m.id} viene de ${m.desde}, cuyo original está en ${idiomasDe(b.base)[0]}, y el del camino en ${idiomasDe(carrera)[0]}`);
   const alcanzables = new Set();
   const pendientes = [...m.requiere];
   while (pendientes.length) {
@@ -132,8 +132,8 @@ function erroresDeComun(m, carrera, ids, ruta, basesDisponibles, errores) {
     pendientes.push(...(ids.get(r)?.requiere ?? []));
   }
   for (const r of enBase.requiere ?? []) {
-    if (!ids.has(r)) errores.push(`${ruta}: ${m.id} requiere ${r} en ${m.desde}, y ${r} no está en la carrera`);
-    else if (!alcanzables.has(r)) errores.push(`${ruta}: ${m.id} requiere ${r} en ${m.desde}; en la carrera también tiene que pedirla, directa o a través de otra materia`);
+    if (!ids.has(r)) errores.push(`${ruta}: ${m.id} requiere ${r} en ${m.desde}, y ${r} no está en el camino`);
+    else if (!alcanzables.has(r)) errores.push(`${ruta}: ${m.id} requiere ${r} en ${m.desde}; en el camino también tiene que pedirlo, directo o a través de otro tramo`);
   }
 }
 

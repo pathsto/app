@@ -5,10 +5,11 @@ import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { calcularGrafo, cortar, esFinal, MEDIDAS } from "../site/src/lib/grafo.ts";
 import { carreras } from "./carrera.mjs";
+import { rutaPlan, normalizarPlan } from "./formato.mjs";
 
-const rutaCarrera = join(carreras()[0].dir, "carrera.json");
+const rutaCarrera = rutaPlan(carreras()[0].dir);
 const hayCarrera = existsSync(rutaCarrera);
-const real = hayCarrera ? JSON.parse(readFileSync(rutaCarrera, "utf8")) : null;
+const real = hayCarrera ? normalizarPlan(JSON.parse(readFileSync(rutaCarrera, "utf8"))) : null;
 
 const chica = {
   id: "c",

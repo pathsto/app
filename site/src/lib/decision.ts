@@ -4,9 +4,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { preguntas, idiomaDeArchivo, carreras, materias, clase as leerClase, numero, mdLinea, urlEn, original, type Clase, type Pregunta } from "./contenido.ts";
-import { elegirDecision, PREFIJO } from "../../../tools/decision.mjs";
+import { elegirDecision, posicionDeDecision, quitarRotulo, PREFIJO } from "../../../tools/decision.mjs";
 
-export { PREFIJO };
+export { PREFIJO, quitarRotulo };
 
 export interface Decision {
   /** El id con que se guarda la elección: antes-<id de la pregunta>. */
@@ -20,6 +20,8 @@ export interface Decision {
   paso: { id: string; numero: number; titulo?: string };
   /** El idioma en que quedó el texto (el original, si el chequeo no está traducido). */
   idioma: string;
+  /** El paso delante del cual va la tarjeta: el primero después de la pregunta previa y del repaso. null: al final. */
+  antesDe: string | null;
 }
 
 export function decisionDe(clase: Clase): Decision | null {
@@ -36,6 +38,7 @@ export function decisionDe(clase: Clase): Decision | null {
     correcta: q.correcta ?? 0,
     paso: { id: paso.id, numero: i + 1, titulo: paso.titulo },
     idioma: idiomaDeArchivo(clase.dir, paso.archivo, clase.idioma),
+    antesDe: clase.pasos[posicionDeDecision(clase.pasos)]?.id ?? null,
   };
 }
 
@@ -48,6 +51,8 @@ export interface DecisionDelCatalogo {
   /** El enunciado en HTML de una línea (sale del contenido, armado en el build). */
   enunciado: string;
   opciones: string[];
+  /** La opción correcta (desde 0), para decir en Mi avance si lo elegido antes y lo respondido después lo era. */
+  correcta: number;
   /** El número del paso donde vuelve. */
   paso: number;
   titulo: string;
@@ -73,8 +78,9 @@ export function catalogoDecisiones(idioma = original()): DecisionDelCatalogo[] {
           clase,
           id: d.id,
           pregunta: d.pregunta,
-          enunciado: mdLinea(d.enunciado),
+          enunciado: mdLinea(quitarRotulo(d.enunciado)),
           opciones: d.opciones,
+          correcta: d.correcta,
           paso: d.paso.numero,
           titulo: x.titulo,
           materia: m.titulo,

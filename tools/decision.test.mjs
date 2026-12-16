@@ -5,7 +5,7 @@ import { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync } from "node:f
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { elegirDecision, erroresDeDecision, reusosEnPrueba, quitarRotulo, PREFIJO, LARGO_MAXIMO } from "./decision.mjs";
+import { elegirDecision, erroresDeDecision, reusosEnPrueba, quitarRotulo, posicionDeDecision, PREFIJO, LARGO_MAXIMO } from "./decision.mjs";
 import { validarContenido } from "./validar.mjs";
 
 const tools = dirname(fileURLToPath(import.meta.url));
@@ -134,4 +134,14 @@ test("el validador avisa si la Prueba de la materia trae la pregunta de la decis
   } finally {
     rmSync(dir, { recursive: true });
   }
+});
+
+test("la decisión va después de la pregunta previa y del repaso, antes de la apertura o de la primera lectura", () => {
+  const tipos = (...t) => t.map((tipo, i) => ({ id: `p${i}`, tipo }));
+  assert.equal(posicionDeDecision(tipos("pregunta_previa", "autoevaluacion", "recurso", "lectura", "autoevaluacion")), 2);
+  assert.equal(posicionDeDecision(tipos("pregunta_previa", "lectura", "autoevaluacion")), 1);
+  assert.equal(posicionDeDecision(tipos("lectura", "autoevaluacion")), 0);
+  assert.equal(posicionDeDecision(tipos("autoevaluacion", "pregunta_previa", "lectura")), 2);
+  assert.equal(posicionDeDecision(tipos("pregunta_previa")), 1);
+  assert.equal(posicionDeDecision(pasos), 1, "el ejemplo de arriba: después del repaso, antes de la lectura");
 });

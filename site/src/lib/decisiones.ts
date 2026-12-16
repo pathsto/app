@@ -33,3 +33,17 @@ export function ultimaClase(ultimas: Iterable<[string, string | null | undefined
   for (const [clave, fecha] of ultimas) if (fecha && (!mejor || fecha > mejor[1])) mejor = [clave, fecha];
   return mejor?.[0] ?? null;
 }
+
+/** Cómo salió una decisión ya comparada: si lo elegido antes era la correcta y cómo respondió después. */
+export type Comparacion = "bienBien" | "bienMal" | "malBien" | "malIgual" | "malOtra";
+
+/**
+ * antes y despues son las opciones elegidas (su índice, como texto); correcta, la de la pregunta. Coincidir antes y
+ * después no es acertar: «malIgual» es repetir la misma respuesta equivocada.
+ */
+export function comparar(antes: string, despues: string | undefined, correcta: string | number): Comparacion {
+  const c = String(correcta);
+  if (antes === c) return despues === c ? "bienBien" : "bienMal";
+  if (despues === c) return "malBien";
+  return despues === antes ? "malIgual" : "malOtra";
+}

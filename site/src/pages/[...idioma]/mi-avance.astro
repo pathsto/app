@@ -675,7 +675,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   import { api, borrarCuenta, yo } from "../../lib/api";
   import { actividad, avanceDeCarrera, contar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
   import { estadoLocal, evaluacionesLocales, fechasLocales, fusionarConCuenta, pasosLocales, type Catalogo, type CatalogoEvaluaciones } from "../../lib/avance-cliente";
-  import { decisionesTomadas, ultimaClase, type Respuestas } from "../../lib/decisiones";
+  import { comparar, decisionesTomadas, ultimaClase, type Respuestas } from "../../lib/decisiones";
   import type { DecisionDelCatalogo } from "../../lib/decision";
   import { leerIntento, leerPruebaDesafio, sinDatos, textoTramo, type DatosEvaluacion, type IntentoLista } from "../../lib/aprobacion";
   import type { PruebaDeCuenta } from "../../lib/desafio-cliente";
@@ -814,8 +814,11 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     const MAXIMO = 6;
     ul.replaceChildren(
       ...tomadas.slice(0, MAXIMO).map((d) => {
+        // Comparada, dice si lo elegido antes era la correcta y si lo respondido después lo fue (lib/decisiones.ts).
+        const como = d.despues ? comparar(d.elegida, d.despues.respuesta, d.correcta) : null;
+        const bienDespues = como === "bienBien" || como === "malBien";
         const li = el("li", undefined, d.despues ? "tarjeta" : "tarjeta activa");
-        const num = el("span", d.despues ? "✓" : d.clase.split("/")[1], d.despues ? "num ok" : "num sol");
+        const num = el("span", !como ? d.clase.split("/")[1] : bienDespues ? "✓" : "✗", !como ? "num sol" : bienDespues ? "num ok" : "num mal");
         num.setAttribute("aria-hidden", "true");
         const h = el("h3", undefined, "tarjeta-titulo");
         const a = el("a", undefined, "tarjeta-link");
@@ -823,11 +826,9 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         a.innerHTML = d.enunciado; // del contenido, armado en el build
         h.append(a);
         const opcion = d.opciones[Number(d.elegida)];
-        const texto = !d.despues
+        const texto = !como
           ? t("avance.decisiones.pendiente", { opcion, n: d.paso })
-          : d.despues.respuesta === d.elegida
-            ? t("avance.decisiones.igual", { opcion })
-            : t("avance.decisiones.otra", { opcion, despues: d.opciones[Number(d.despues.respuesta)] ?? d.despues.respuesta });
+          : t(`avance.decisiones.${como}`, { opcion, despues: d.opciones[Number(d.despues!.respuesta)] ?? d.despues!.respuesta, correcta: d.opciones[d.correcta] ?? "" });
         const pie = el("p", d.materia, "tarjeta-pie");
         const ir = el("span", "↗", "ir");
         ir.setAttribute("aria-hidden", "true");

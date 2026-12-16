@@ -13,11 +13,14 @@
 // Una materia con evaluación (verdadero o falso o casos) se aprueba con la regla de lib/aprobacion.ts y se muestra como
 // «aprobada para vos»: para eso se leen el verdadero o falso y los intentos de la lista, del navegador o de la cuenta
 // (/api/evaluaciones). Las demás se aprueban terminando todas sus clases.
+// Arriba de todo, «Seguí donde dejaste» (la última clase con un paso completado) y «Decisiones para revisar»: lo que eligió
+// antes de leer en cada clase (docs/decision.md) y si ya lo comparó con lo que respondió en el chequeo (lib/decisiones.ts).
 // El build deja el plan, las clases y sus pasos; el navegador calcula y dibuja.
 import Pagina from "../../layouts/Pagina.astro";
 import MapaPlan from "../../components/MapaPlan.astro";
 import { idiomas, parametroIdioma, prefijo, planConAvance, catalogoAvance, catalogoEvaluaciones, catalogoRepaso } from "../../lib/contenido";
-import { planesDeCarreras } from "../../lib/indice";
+import { planesDeCarreras, clasesDelPlan } from "../../lib/indice";
+import { catalogoDecisiones } from "../../lib/decision";
 import { traductor } from "../../lib/textos";
 
 export function getStaticPaths() {
@@ -34,6 +37,13 @@ const repasos = catalogoRepaso(
   [...new Set(["es", "en"].map((i) => traductor(i)("evaluarte.lista.esencial")))],
   (n, titulo) => t("vf.clase", { n, titulo }),
 );
+const decisiones = catalogoDecisiones(idioma);
+// Cada clase publicada: "<ámbito> <clase>" → su título, su materia y su link (el de la primera carrera que la tiene).
+const clasesPublicadas: Record<string, { titulo: string; materia: string; href: string }> = {};
+for (const { carrera } of lista)
+  for (const c of clasesDelPlan(carrera, idioma))
+    clasesPublicadas[`${c.ambito} ${c.id}`] ??= { titulo: c.titulo, materia: carrera.materias.find((m) => m.id === c.materia)!.titulo, href: c.href };
+const primeraClase = Object.values(clasesPublicadas)[0];
 const etiqueta = (m: { titulo: string; paso: number }) => t("avance.cargando", { t: m.titulo, n: m.paso });
 const niveles = t.lista("avance.ley.niveles");
 const candado =
@@ -41,12 +51,37 @@ const candado =
 const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 ---
 
-<Pagina titulo={t("avance.titulo")} idioma={idioma} descripcion={t("avance.descripcion")}>
-  <div class="gufa-avance" data-catalogo={JSON.stringify(catalogo)} data-evaluaciones={JSON.stringify(evaluaciones)} data-repaso={JSON.stringify(repasos)} data-entrar={`${ir}/entrar/?volver=${ir}/mi-avance/`}>
+<Pagina titulo={t("avance.titulo")} idioma={idioma} descripcion={t("avance.descripcion")} cabecera="hero" rotulo={t("avance.arriba.rotulo")}>
+  <Fragment slot="bajada">
+    <p class="bajada" id="avance-seguir-texto">{primeraClase ? t("avance.arriba.empezar", { clase: primeraClase.titulo }) : t("avance.arriba.sinClases")}</p>
+    {
+      primeraClase && (
+        <div class="acciones">
+          <a class="btn" id="avance-seguir" href={primeraClase.href}>
+            {t("avance.arriba.botonEmpezar")} →
+          </a>
+        </div>
+      )
+    }
+  </Fragment>
+  <img slot="arte" class="arte" src="/ilustraciones/bici.svg" alt="" width="460" height="300" />
+  <div class="gufa-avance" data-clases={JSON.stringify(clasesPublicadas)} data-decisiones={JSON.stringify(decisiones)} data-catalogo={JSON.stringify(catalogo)} data-evaluaciones={JSON.stringify(evaluaciones)} data-repaso={JSON.stringify(repasos)} data-entrar={`${ir}/entrar/?volver=${ir}/mi-avance/`}>
     <p id="avance-donde" class="gufa-avance-donde">{t("avance.dondeCargando")}</p>
     <p id="avance-aviso" class="gufa-aviso" hidden></p>
     <p id="avance-estado" class="gufa-aviso" role="status" hidden></p>
     <noscript><p class="gufa-aviso">{t("avance.sinJs")}</p></noscript>
+
+    {
+      decisiones.length > 0 && (
+        <section class="seccion gufa-decisiones" aria-labelledby="titulo-decisiones">
+          <h2 id="titulo-decisiones">{t("avance.decisiones.titulo")}</h2>
+          <p class="lead">{t("avance.decisiones.lead")}</p>
+          <p class="gufa-decisiones-estado" data-decisiones-estado role="status">{t("avance.decisiones.cargando")}</p>
+          <ul class="tarjetas" data-decisiones-lista hidden></ul>
+          <p class="gufa-nota" data-decisiones-mas hidden></p>
+        </section>
+      )
+    }
 
     <section class="gufa-repaso" aria-labelledby="titulo-repaso">
       <h2 id="titulo-repaso">{t("avance.repaso.titulo")}</h2>
@@ -319,13 +354,27 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     margin-top: 3rem;
   }
 
+  /* --- Decisiones para revisar */
+  .gufa-decisiones .tarjetas {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    margin-top: 1rem;
+  }
+  .gufa-decisiones :global(.tarjeta-titulo) {
+    font-size: var(--t-lg);
+    line-height: 1.3;
+    padding-inline-end: 1.5rem;
+  }
+  .gufa-decisiones-estado {
+    margin-top: 0.75rem;
+    font-weight: 700;
+  }
+
   /* --- Para repasar hoy */
   .gufa-repaso {
-    margin-top: 1.5rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--linea);
-    border-inline-start: 4px solid var(--acento);
-    border-radius: 0.5rem;
+    margin-top: clamp(2.5rem, 5vw, 3.5rem);
+    padding: 1.25rem 1.4rem;
+    border-radius: var(--radio-grande);
+    background: var(--panel);
   }
   .gufa-repaso h2 {
     margin-top: 0;
@@ -361,7 +410,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
   /* --- Lo demostrado */
   .gufa-demostrado {
-    margin-top: 2.5rem;
+    margin-top: clamp(2.5rem, 5vw, 3.5rem);
   }
   .gufa-demostrado h2 {
     font-size: var(--t-h3);
@@ -385,7 +434,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
   /* --- Tira de actividad */
   .gufa-actividad {
-    margin-top: 1.5rem;
+    margin-top: clamp(2.5rem, 5vw, 3.5rem);
   }
   .gufa-actividad h2 {
     font-size: var(--t-h3);
@@ -496,7 +545,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
   /* --- Materias */
   .gufa-avance-materias {
-    margin-top: 2.5rem;
+    margin-top: clamp(2.5rem, 5vw, 3.5rem);
   }
   .gufa-avance-carreras {
     display: flex;
@@ -625,7 +674,9 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 <script>
   import { api, borrarCuenta, yo } from "../../lib/api";
   import { actividad, avanceDeCarrera, contar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
-  import { evaluacionesLocales, fechasLocales, fusionarConCuenta, pasosLocales, type Catalogo, type CatalogoEvaluaciones } from "../../lib/avance-cliente";
+  import { estadoLocal, evaluacionesLocales, fechasLocales, fusionarConCuenta, pasosLocales, type Catalogo, type CatalogoEvaluaciones } from "../../lib/avance-cliente";
+  import { decisionesTomadas, ultimaClase, type Respuestas } from "../../lib/decisiones";
+  import type { DecisionDelCatalogo } from "../../lib/decision";
   import { leerIntento, leerPruebaDesafio, sinDatos, textoTramo, type DatosEvaluacion, type IntentoLista } from "../../lib/aprobacion";
   import type { PruebaDeCuenta } from "../../lib/desafio-cliente";
   import { tPagina } from "../../lib/textos";
@@ -657,6 +708,8 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   let evaluaciones = evaluacionesLocales(catalogoEv);
   let fechas: Promise<{ fechas: string[]; sinFecha: number }> = Promise.resolve(fechasLocales(catalogo));
   let respuestasCuenta: RespuestasDeCuenta[] = [];
+  // Cuándo tocó cada clase por última vez: "<ámbito> <clase>" → fecha (de la cuenta o de este navegador).
+  let ultimas = new Map<string, string | null>(catalogo.map(({ ambito, clase, antes }) => [`${ambito} ${clase}`, ultimaFecha(estadoLocal(ambito, clase, antes))]));
   if (alumno) {
     try {
       const agregados = await fusionarConCuenta(catalogo, alumno.nombre, catalogoEv);
@@ -666,7 +719,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     }
     try {
       const [{ clases }, act, ev] = await Promise.all([
-        api<{ clases: { carrera: string; clase: string; pasos: number }[] }>("/progreso"),
+        api<{ clases: { carrera: string; clase: string; pasos: number; ultimo: string | null }[] }>("/progreso"),
         api<{ fechas: string[]; sinFecha: number }>("/progreso/actividad"),
         catalogoEv.length
           ? api<{ verdaderoFalso: { carrera: string; materia: string }[]; intentos: (IntentoLista & { carrera: string; materia: string })[]; desafios?: PruebaDeCuenta[]; respuestasVf?: RespuestasDeCuenta[] }>(
@@ -675,6 +728,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
           : { verdaderoFalso: [], intentos: [], desafios: [], respuestasVf: [] },
       ]);
       hechos = new Map(clases.map((c) => [`${c.carrera} ${c.clase}`, c.pasos]));
+      ultimas = new Map(clases.map((c) => [`${c.carrera} ${c.clase}`, c.ultimo]));
       // Lo de la cuenta, que ya tiene lo que este navegador acaba de sumarle.
       const deCuenta = new Map<string, DatosEvaluacion>(catalogoEv.map(({ ambito, materia }) => [`${ambito} ${materia}`, sinDatos()]));
       for (const v of ev.verdaderoFalso) {
@@ -700,6 +754,90 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   } else {
     $("avance-donde").textContent = t("avance.dondeNavegador");
     mostrar("avance-aviso", t("avance.avisoNavegador", { href: raiz.dataset.entrar! }));
+  }
+
+  // --- Seguí donde dejaste: la clase con el paso completado más nuevo.
+  function ultimaFecha(e: { fechas: Record<string, string> } | null): string | null {
+    const fs = Object.values(e?.fechas ?? {}).sort();
+    return fs.at(-1) ?? null;
+  }
+  const clasesPublicadas: Record<string, { titulo: string; materia: string; href: string }> = JSON.parse(raiz.dataset.clases ?? "{}");
+  {
+    const clave = ultimaClase([...ultimas].filter(([k]) => k in clasesPublicadas));
+    const boton = document.getElementById("avance-seguir") as HTMLAnchorElement | null;
+    if (clave && boton) {
+      const c = clasesPublicadas[clave];
+      $("avance-seguir-texto").textContent = t("avance.arriba.seguir", { clase: c.titulo, materia: c.materia });
+      boton.href = c.href;
+      boton.textContent = `${t("avance.arriba.botonSeguir")} →`;
+    }
+  }
+
+  // --- Decisiones para revisar: las de este navegador y, con sesión, las de la cuenta (de las clases con pasos hechos).
+  async function dibujarDecisiones() {
+    const seccion = raiz.querySelector<HTMLElement>(".gufa-decisiones");
+    if (!seccion) return;
+    const catalogoDec: DecisionDelCatalogo[] = JSON.parse(raiz.dataset.decisiones ?? "[]");
+    const antesDe = new Map(catalogo.map((c) => [`${c.ambito} ${c.clase}`, c.antes]));
+    const respuestas = new Map<string, Respuestas>();
+    for (const d of catalogoDec) {
+      const e = estadoLocal(d.ambito, d.clase, antesDe.get(`${d.ambito} ${d.clase}`));
+      if (e) respuestas.set(`${d.ambito} ${d.clase}`, { ...e.autoev });
+    }
+    if (alumno) {
+      const conPasos = catalogoDec.filter((d) => (hechos.get(`${d.ambito} ${d.clase}`) ?? 0) > 0).slice(0, 24);
+      await Promise.all(
+        conPasos.map(async (d) => {
+          try {
+            const p = await api<{ autoevaluaciones: { pregunta: string; respuesta: string; correcta: boolean | null }[] }>(
+              `/progreso?carrera=${encodeURIComponent(d.ambito)}&clase=${encodeURIComponent(d.clase)}`,
+            );
+            const r = respuestas.get(`${d.ambito} ${d.clase}`) ?? {};
+            for (const a of p.autoevaluaciones) r[a.pregunta] = { respuesta: a.respuesta, correcta: a.correcta };
+            respuestas.set(`${d.ambito} ${d.clase}`, r);
+          } catch {
+            // Sin esa clase de la cuenta, queda lo de este navegador.
+          }
+        }),
+      );
+    }
+    const tomadas = decisionesTomadas(catalogoDec, (ambito, clase) => respuestas.get(`${ambito} ${clase}`) ?? null);
+    const estado = seccion.querySelector<HTMLElement>("[data-decisiones-estado]")!;
+    const ul = seccion.querySelector<HTMLElement>("[data-decisiones-lista]")!;
+    const mas = seccion.querySelector<HTMLElement>("[data-decisiones-mas]")!;
+    const pendientes = tomadas.filter((d) => !d.despues).length;
+    estado.textContent = !tomadas.length
+      ? t("avance.decisiones.ninguna")
+      : pendientes
+        ? t("avance.decisiones.pendientes", { n: pendientes })
+        : t("avance.decisiones.todas");
+    const MAXIMO = 6;
+    ul.replaceChildren(
+      ...tomadas.slice(0, MAXIMO).map((d) => {
+        const li = el("li", undefined, d.despues ? "tarjeta" : "tarjeta activa");
+        const num = el("span", d.despues ? "✓" : d.clase.split("/")[1], d.despues ? "num ok" : "num sol");
+        num.setAttribute("aria-hidden", "true");
+        const h = el("h3", undefined, "tarjeta-titulo");
+        const a = el("a", undefined, "tarjeta-link");
+        a.href = `${d.href}#decision`;
+        a.innerHTML = d.enunciado; // del contenido, armado en el build
+        h.append(a);
+        const opcion = d.opciones[Number(d.elegida)];
+        const texto = !d.despues
+          ? t("avance.decisiones.pendiente", { opcion, n: d.paso })
+          : d.despues.respuesta === d.elegida
+            ? t("avance.decisiones.igual", { opcion })
+            : t("avance.decisiones.otra", { opcion, despues: d.opciones[Number(d.despues.respuesta)] ?? d.despues.respuesta });
+        const pie = el("p", d.materia, "tarjeta-pie");
+        const ir = el("span", "↗", "ir");
+        ir.setAttribute("aria-hidden", "true");
+        li.append(num, h, el("p", texto, "tarjeta-texto"), pie, ir);
+        return li;
+      }),
+    );
+    ul.hidden = !tomadas.length;
+    mas.hidden = tomadas.length <= MAXIMO;
+    if (tomadas.length > MAXIMO) mas.textContent = t("avance.decisiones.mas", { n: tomadas.length - MAXIMO });
   }
 
   // --- Borrar la cuenta: con sesión, al pie. Pide confirmar antes de borrar.
@@ -904,6 +1042,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   }
   dibujarRepaso();
   dibujarDemostrado();
+  void dibujarDecisiones();
 
   // --- La tira de actividad
   function dibujarTira({ fechas, sinFecha }: { fechas: string[]; sinFecha: number }) {

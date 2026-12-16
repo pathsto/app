@@ -288,7 +288,9 @@
     "verDeAUno": "Ver de a un paso",
     "pasoDe": "Paso {i} de {n}",
     "nav": "Pasos de la clase",
-    "falta": "Para seguir, terminá este paso."
+    "falta": "Para seguir, terminá este paso.",
+    "esperaPrevia": "Se ve después de <a href=\"{href}\">responder la pregunta previa</a>.",
+    "esperaDecision": "Se ve después de <a href=\"{href}\">decidir antes de leer</a>."
   },
   "paso": {
     "duraUnos": "dura unos",
@@ -1022,7 +1024,7 @@
     "elegiste": "Elegiste «{opcion}». Podés cambiarla hasta que llegues al paso {n}.",
     "yaRespondiste": "Antes de leer elegiste «{opcion}». Ya la respondiste <a href=\"{href}\">en el paso {n}</a>.",
     "bienBien": "Antes de leer ya habías elegido esta, «{opcion}», y era la correcta. ¿Qué de la lectura confirma esa idea?",
-    "bienMal": "Antes de leer habías elegido «{opcion}», que era la correcta. ¿Qué de la lectura te hizo cambiar?",
+    "bienMal": "Antes de leer habías elegido «{opcion}», que era la correcta. Volvé a la lectura: ¿qué te hizo dudar?",
     "malBien": "Antes de leer habías elegido «{opcion}», que no era la correcta. ¿Qué de la lectura te hizo cambiar?",
     "malIgual": "Antes de leer habías elegido lo mismo, «{opcion}», y no era la correcta. Volvé a la lectura: ¿qué parte no encaja con esa idea?",
     "malOtra": "Antes de leer habías elegido «{opcion}», que tampoco era la correcta. Volvé a la lectura antes de seguir."

@@ -23,6 +23,9 @@
 // ("desde" en carrera.json) chequea que la base esté y tenga esa materia, que la carrera no tenga también su carpeta y
 // que pida las correlativas que la materia tiene en la base.
 //
+// De los links a Wikipedia de los Markdown (palabras clave, ver tools/wikipedia.mjs) avisa si el artículo no existe o no está
+// en el idioma del archivo, y trae a la caché del sitio (site/wikipedia.json) los resúmenes que falten.
+//
 // Uso: node tools/validar.mjs [carpeta]   (sin carpeta valida cada base y cada carrera de carreras.json, o $BASES y $CARRERAS o $CONTENT_DIR)
 import Ajv2020 from "ajv/dist/2020.js";
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
@@ -34,6 +37,7 @@ import { avisosDeVerticales } from "./verticales.mjs";
 import { erroresDeBanco } from "./verdadero-falso.mjs";
 import { erroresDeCasos, erroresDeEsenciales, estructuraDeLista } from "./casos.mjs";
 import { revisarMedios } from "./medios.mjs";
+import { revisarWikipedia } from "./wikipedia.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const schemasDir = join(raiz, "schemas");
@@ -480,6 +484,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let fallo = false;
   const vistos = new Map();
   const validas = [];
+  const conContenido = [];
   for (const { dir, repo, esBase } of lista) {
     // Una base de carreras.json que no está clonada es un aviso: si una carrera usa sus materias, el error lo da esa carrera.
     const falta = esBase ? faltaBase(dir, repo) : null;
@@ -488,6 +493,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       continue;
     }
     const { errores, avisos, traducciones } = validarContenido(dir, repo);
+    if (existsSync(dir)) conContenido.push(dir);
     // Cada carrera tiene su dirección en el sitio, y cada carrera y cada base guardan el avance con su id: no se pueden repetir.
     const raiz = existsSync(join(dir, "carrera.json")) ? "carrera.json" : "base.json";
     const id = errores.length ? null : JSON.parse(readFileSync(join(dir, raiz), "utf8")).id;
@@ -505,5 +511,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   // La vertical agrupa por id: el mismo id con otro nombre en otra carrera seguramente es un descuido.
   for (const a of avisosDeVerticales(validas)) console.warn(`aviso: ${a}`);
+  for (const a of (await revisarWikipedia(conContenido)).avisos) console.warn(`aviso: ${a}`);
   if (fallo) process.exit(1);
 }

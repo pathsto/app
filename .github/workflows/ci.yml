@@ -79,6 +79,7 @@ jobs:
           ! grep -q '/medios/katex/' site/dist/ejemplo/materias/contar/01/index.html   # sin fórmulas, sin la hoja de KaTeX
           ls site/dist/medios/img/*.webp site/dist/medios/img/*.svg
           node tools/probar-navegador.mjs
+          node tools/probar-wikipedia.mjs   # la palabra clave de la clase de ejemplo y su ficha
         env:
           CONTENT_DIR: tools/ejemplo
           BASES: tools/ejemplo-base

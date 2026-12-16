@@ -199,16 +199,32 @@ export async function iniciarClase(raiz: HTMLElement) {
     }
     // En «Ver todo junto», lo que viene después de la pregunta previa o de la decisión sin hacer se ve solo por su título:
     // así no se lee antes de pensar. Al imprimir y sin JS se ve todo (gufa.css lo aplica solo en pantalla).
+    // La decisión cuenta como hecha si se eligió o si ya se respondió su pregunta en el chequeo (ahí queda cerrada).
     const tope = pantallas.findIndex((p) =>
-      p.id === "decision" ? !(p.dataset.decision! in estado.autoev) : p.dataset.tipo === "pregunta_previa" && !estado.completos.includes(p.dataset.paso!),
+      p.id === "decision"
+        ? !(p.dataset.decision! in estado.autoev) && !(p.dataset.pregunta! in estado.autoev)
+        : p.dataset.tipo === "pregunta_previa" && !estado.completos.includes(p.dataset.paso!),
     );
     pantallas.forEach((p, k) => {
-      // En la decisión, el aviso va dentro de su tarjeta (el ::after lee el atributo de su propio elemento).
-      for (const el of [p, p.querySelector<HTMLElement>(".gufa-decision-texto")]) {
-        if (!el) continue;
-        if (tope !== -1 && k > tope) el.dataset.espera = t(pantallas[tope].id === "decision" ? "recorrido.esperaDecision" : "recorrido.esperaPrevia");
-        else delete el.dataset.espera;
+      const espera = tope !== -1 && k > tope;
+      if (espera) p.dataset.espera = "";
+      else delete p.dataset.espera;
+      // El aviso, con un enlace a lo que falta. En la decisión va dentro de su tarjeta; en un paso, debajo del título.
+      let aviso = p.querySelector<HTMLElement>(".gufa-espera");
+      if (!espera) {
+        if (aviso) aviso.hidden = true;
+        return;
       }
+      if (!aviso) {
+        aviso = document.createElement("p");
+        aviso.className = "gufa-espera";
+        const texto = p.querySelector(".gufa-decision-texto");
+        if (texto) texto.append(aviso);
+        else p.querySelector(".gufa-paso-cabecera")!.after(aviso);
+      }
+      const falta = pantallas[tope];
+      aviso.innerHTML = t(falta.id === "decision" ? "recorrido.esperaDecision" : "recorrido.esperaPrevia", { href: `#${falta.id}` });
+      aviso.hidden = false;
     });
     const nav = $("#paso-nav");
     nav.hidden = todo;
@@ -269,7 +285,8 @@ export async function iniciarClase(raiz: HTMLElement) {
     mostrar();
     if (!abierta(p) || !historia) history.replaceState(null, "", `#${visible.id}`);
     const seccion = el && el !== p && abierta(p);
-    (seccion ? el : raiz).scrollIntoView({ block: "start" });
+    // En «Ver todo junto», hasta el paso; de a un paso, al principio de la clase.
+    (seccion ? el : todo ? visible : raiz).scrollIntoView({ block: "start" });
     // Al cambiar de paso con atrás o adelante del navegador, el foco va al título del paso, como con Seguir.
     if (foco && !seccion) visible.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
     return true;

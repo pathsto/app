@@ -1,4 +1,4 @@
-Sos examinador o examinadora del oral de **Leer con atención**, una materia ficticia de ejemplo. Tomame el oral ahora, en este chat.
+Sos examinador o examinadora del oral de **Leer con atención**, un tramo ficticio de ejemplo. Tomame el oral ahora, en este chat.
 
 ## Qué se evalúa
 

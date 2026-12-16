@@ -101,7 +101,7 @@
       "paraCursar": "Para cursar ya",
       "conPrograma": "Todavía sin clases",
       "bloques": "Cómo se arma el plan",
-      "correlatividades": "Ver correlatividades",
+      "correlatividades": "Ver el orden de los tramos",
       "repo": "Ver el repo en GitHub",
       "entrar": "Ver el camino"
     },
@@ -146,9 +146,9 @@
       "sinClases": "todavía sin clases"
     },
     "mapa": {
-      "titulo": "Mapa de correlatividades",
+      "titulo": "Orden de los tramos",
       "texto": "Qué tramo conviene tener aprobado antes de cada uno y qué se abre después.",
-      "link": "Ver el mapa de correlatividades"
+      "link": "Ver el orden de los tramos"
     },
     "plan": "Plan de estudios",
     "repo": "Todo el material de este camino está en",
@@ -180,7 +180,7 @@
   "barra": {
     "inicio": "Inicio",
     "carrera": "Presentación",
-    "correlatividades": "Correlatividades",
+    "correlatividades": "Orden de los tramos",
     "paso": "Paso {paso}",
     "primer_paso": "Paso {paso} · empezá acá",
     "programa": "Programa",
@@ -243,6 +243,8 @@
     "entender": "Qué vas a entender",
     "construir": "Qué podés construir para probarlo",
     "comprobar": "Cómo comprobar que anda:",
+    "alTerminar": "Al terminar vas a poder",
+    "cita": "«{t}»",
     "loQueSeVe": "lo que se ve en {lista}",
     "titulo": "Antes de empezar"
   },
@@ -503,7 +505,7 @@
     }
   },
   "correl": {
-    "titulo": "Correlatividades",
+    "titulo": "Orden de los tramos",
     "descripcion": "Qué tramos necesita cada tramo de {carrera} y cuáles habilita.",
     "lead": "Qué tramo conviene tener aprobado antes de cada uno y qué se abre después. El camino es uno solo: este mapa muestra de dónde sale cada tramo.",
     "mapa": "Mapa",

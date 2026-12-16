@@ -1,10 +1,10 @@
 ---
-original: 2b1cd18e46bb
+original: 98703d3d462c
 ---
 
 # Checklist for the Reading carefully oral exam
 
-The same rubric the [examiner](examinador.en.md) uses, as boxes. The criteria come from the [subject](../materia.json). Use it after answering a case from [casos.en.md](casos.en.md).
+The same rubric the [examiner](examinador.en.md) uses, as boxes. The criteria come from the [stage](../materia.json). Use it after answering a case from [casos.en.md](casos.en.md).
 
 ## 1. Separating what it says from what it assumes
 

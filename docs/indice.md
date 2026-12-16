@@ -27,7 +27,7 @@ npm run indice                                         # cada base y cada carrer
   "repo": "ejemplo/carrera-ficticia",
   "commit": "4808b8f…",
   "idiomas": ["es", "en"],
-  "titulos": { "es": "Carrera de ejemplo (ficticia)", "en": "Example program (fictional)" },
+  "titulos": { "es": "Camino de ejemplo (ficticio)", "en": "Example path (fictional)" },
   "descripciones": { "es": "…", "en": "…" },
   "vertical": { "id": "pruebas", "nombres": { "es": "Pruebas", "en": "Testing" } },
   "materias": [

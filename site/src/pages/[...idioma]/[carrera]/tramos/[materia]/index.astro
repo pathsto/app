@@ -85,6 +85,8 @@ const lugar = enElPlan.findIndex((m) => m.id === materia.id);
 const numeroMateria = lugar >= 0 ? lugar + 1 : undefined;
 // «Qué conviene saber antes», si el tramo no lo escribe: sus correlativas en el camino, con su enlace y su «qué vas a entender».
 const correlativas = correlativasDeTramo(materia, enElPlan[lugar]?.requiere ?? [], idioma);
+// «Qué vas a entender», si el tramo no lo escribe (el formato de antes): los objetivos de sus clases escritas, en orden.
+const objetivosDeClases = escritas.flatMap((c) => leerClase(materia, c, idioma).objetivos ?? []);
 // La bibliografía del tramo: las fichas de su recursos.json, al lado de las tres preguntas.
 const bibliografia = [...leerRecursos(materia, idioma).values()];
 const rotulo = [
@@ -184,7 +186,7 @@ const programa = desafiosN ? t("materia.programaConDesafios", { clases: t("mater
         )
       }
     </details>
-    <TresPreguntas preguntas={materia} idioma={idioma} correlativas={correlativas} estilo="plegable" />
+    <TresPreguntas preguntas={materia} idioma={idioma} correlativas={correlativas} objetivos={objetivosDeClases} estilo="plegable" />
     {
       bibliografia.length > 0 && (
         <details class="plegable gufa-bibliografia-tramo">

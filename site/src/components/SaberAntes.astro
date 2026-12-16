@@ -21,15 +21,21 @@ const t = traductor(idioma);
 const escapar = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const enlace = (c: Correlativa) => (c.href ? `<a href="${escapar(c.href)}">${escapar(c.titulo)}</a>` : escapar(c.titulo));
 const punto = (x: string) => (/[.!?…]$/.test(x) ? x : `${x}.`);
-// Cada cosa para saber, en HTML: lo escrito, o una por correlativa con su «qué vas a entender», y las demás juntas.
+// Cada cosa para saber, en HTML: lo escrito, o una por correlativa con su «qué vas a entender», y las demás juntas. Los
+// títulos van entre comillas, porque muchos tienen dos puntos («Contar renglones: una clase de ejemplo»): en la línea, lo
+// que se entiende va entre paréntesis; en la lista, después de dos puntos.
+const cita = (c: Correlativa) => t("preguntas.cita", { t: enlace(c) });
+// «Qué cuenta wc -l…» → «qué cuenta wc -l…» dentro de la frase; una sigla («TCP…») queda como está.
+const minuscula = (x: string) => (/^\p{Lu}\p{Ll}/u.test(x) ? x.charAt(0).toLocaleLowerCase(idioma) + x.slice(1) : x);
 const conEntender = correlativas.filter((c) => c.entender?.length);
 const sinEntender = correlativas.filter((c) => !c.entender?.length);
+const loQueSeVe = sinEntender.length ? [t("preguntas.loQueSeVe", { lista: enLista(idioma, sinEntender.map(cita)) })] : [];
+const entendido = (c: Correlativa) => c.entender!.map((x) => escapar(minuscula(x))).join("; ");
 const cosas = escrito.length
   ? escrito.map(escapar)
-  : [
-      ...conEntender.map((c) => `${enlace(c)}: ${c.entender!.map(escapar).join("; ")}`),
-      ...(sinEntender.length ? [t("preguntas.loQueSeVe", { lista: enLista(idioma, sinEntender.map(enlace)) })] : []),
-    ];
+  : estilo === "linea"
+    ? [...conEntender.map((c) => `${cita(c)} (${entendido(c)})`), ...loQueSeVe]
+    : [...conEntender.map((c) => `${cita(c)}: ${entendido(c)}`), ...loQueSeVe];
 const clase = estilo === "plegable" ? "plegable gufa-pregunta" : "gufa-objetivos gufa-pregunta";
 ---
 

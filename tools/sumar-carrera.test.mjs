@@ -83,8 +83,15 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
       ["huerta/materias/regar/01", "/huerta/tramos/regar/01/"],
       ["en/huerta/materias/regar", "/en/huerta/tramos/regar/"],
     ]) {
-      assert.match(pagina(vieja), new RegExp(`http-equiv="refresh" content="0;url=${nueva.replaceAll("/", "\\/")}"`), `/${vieja}/ redirige a ${nueva}`);
+      const html = pagina(vieja);
+      assert.match(html, new RegExp(`http-equiv="refresh" content="0;url=${nueva.replaceAll("/", "\\/")}"`), `/${vieja}/ redirige a ${nueva}`);
+      assert.ok(html.includes(`location.replace(${JSON.stringify(nueva)} + location.search + location.hash)`), `/${vieja}/ conserva el #paso y la query`);
+      assert.ok(html.indexOf("location.replace") < html.indexOf("http-equiv"), "el script va antes del meta refresh de respaldo");
     }
+    // _redirects, para Cloudflare Pages: un 301 por dirección vieja, con y sin la barra del final.
+    const redirects = readFileSync(join(dist, "_redirects"), "utf8");
+    assert.match(redirects, /^\/ejemplo\/materias\/contar\/01 \/ejemplo\/tramos\/contar\/01\/ 301$/m);
+    assert.match(redirects, /^\/en\/huerta\/materias\/regar\/ \/en\/huerta\/tramos\/regar\/ 301$/m);
     // La página del camino: su objetivo arriba, los tramos en orden y numerados, y uno solo con «Seguí por acá».
     const camino = pagina("ejemplo");
     assert.match(camino, /Adónde lleva este camino<\/p><p class="bajada gufa-camino-objetivo">Contar, medir y comparar/, "el objetivo de camino.json, arriba");
@@ -101,7 +108,7 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     assert.match(contar, /Bibliografía del tramo/);
     assert.match(
       pagina("ejemplo/tramos/medir"),
-      /data-pregunta="saber-antes"><summary>Qué conviene saber antes<\/summary><ul><li><a href="\/ejemplo\/tramos\/contar\/">Contar cosas \(ficticia\)<\/a>: Qué cuenta como un renglón/,
+      /data-pregunta="saber-antes"><summary>Qué conviene saber antes<\/summary><ul><li>«<a href="\/ejemplo\/tramos\/contar\/">Contar cosas \(ficticia\)<\/a>»: qué cuenta como un renglón/,
       "sin saber_antes, sale de las correlativas: su enlace y su «qué vas a entender»",
     );
     // En la clase, «Qué conviene saber antes» va arriba, antes de la previa, en una línea; las otras dos, al final.
@@ -116,16 +123,18 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     assert.match(clase1, /Cómo comprobar que anda:<\/strong> Compará con grep -c/);
     assert.doesNotMatch(clase1, /Qué vas a poder hacer al terminar/);
     const clase3 = pagina("ejemplo/tramos/contar/03");
-    assert.match(clase3, /data-pregunta="entender"><summary>Qué vas a entender<\/summary><ul><li>Probar cómo se ven/, "sin entender, muestra los objetivos");
+    assert.match(clase3, /data-pregunta="entender"><summary>Al terminar vas a poder<\/summary><ul><li>Probar cómo se ven/, "sin entender, muestra los objetivos, con un rótulo para el infinitivo");
     assert.match(
       clase3,
-      /<strong>Antes de empezar:<\/strong> <a href="\/ejemplo\/tramos\/contar\/01\/">Contar renglones: una clase de ejemplo<\/a>: Qué cuenta wc -l[^<]*; lo que se ve en Una clase planificada\.<\/p>/,
+      /<strong>Antes de empezar:<\/strong> «<a href="\/ejemplo\/tramos\/contar\/01\/">Contar renglones: una clase de ejemplo<\/a>» \(qué cuenta wc -l[^<)]*\); lo que se ve en «Una clase planificada»\.<\/p>/,
       "desde requiere: enlace y «qué vas a entender» de la que lo escribe, «lo que se ve en» de la que no",
     );
     const clase1En = pagina("en/ejemplo/tramos/contar/01");
     assert.match(clase1En, /<strong>Before you start:<\/strong> Open a terminal/);
     assert.match(clase1En, /What you(&#39;|')ll understand[\s\S]*What you can build to show you(&#39;|')ve got it[\s\S]*How to check it works:/, "en inglés, con su traducción");
-    assert.match(pagina("en/ejemplo/tramos/contar/03"), /Before you start:<\/strong> <a href="\/en\/ejemplo\/tramos\/contar\/01\/">/);
+    assert.match(pagina("en/ejemplo/tramos/contar/03"), /Before you start:<\/strong> “<a href="\/en\/ejemplo\/tramos\/contar\/01\/">Counting lines: an example class<\/a>” \(what wc -l counts/);
+    // Un tramo en el formato de antes, sin las tres preguntas, muestra lo que se puede armar: los objetivos de sus clases.
+    assert.match(pagina("huerta/tramos/regar"), /data-pregunta="entender"><summary>Al terminar vas a poder<\/summary><ul><li>Estimar cuánta agua lleva una maceta/);
 
     // El curso en cápsulas, sumado con una línea en "capsulas".
     assert.match(portada, /href="\/capsulas\/capsulas-ficticias\/"/, "la portada enlaza el curso en cápsulas");

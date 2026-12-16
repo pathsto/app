@@ -2,7 +2,7 @@
   "id": "medir",
   "titulo": "Medir cosas (ficticia, sin clases todavía)",
   "version": "0.1.0",
-  "objetivo": "Probar cómo se ve una materia que todavía no tiene clases armadas.",
+  "objetivo": "Probar cómo se ve un tramo que todavía no tiene clases armadas.",
   "clases": [
     {
       "numero": 1,

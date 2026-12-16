@@ -32,7 +32,7 @@ test("el índice de una carrera: el plan con títulos por idioma, las clases de 
   assert.equal(i.repo, "ejemplo/carrera-ficticia");
   assert.match(i.commit, /^[0-9a-f]{40}$/, "el último commit que tocó la carpeta");
   assert.deepEqual(i.idiomas, ["es", "en"]);
-  assert.equal(i.titulos.es, "Carrera de ejemplo (ficticia)");
+  assert.equal(i.titulos.es, "Camino de ejemplo (ficticio)");
   assert.equal(i.vertical.id, "pruebas");
   assert.deepEqual(i.materias.map((m) => m.id), ["leer", "contar", "medir", "comparar", "resumir"], "en el orden del plan");
 

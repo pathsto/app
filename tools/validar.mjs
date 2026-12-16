@@ -45,6 +45,7 @@ import { revisarMedios } from "./medios.mjs";
 import { erroresDeDecision, elegirDecision, reusosEnPrueba } from "./decision.mjs";
 import { revisarWikipedia } from "./wikipedia.mjs";
 import { generarIndice, revisarIndice } from "./indice.mjs";
+import { esCamino, planDeCamino, rutaPlan, normalizarPlan, avisosDeFormato, carpetaTramos, dirTramo, rutaTramo, archivoTramo } from "./formato.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const schemasDir = join(raiz, "schemas");
@@ -141,7 +142,7 @@ function erroresDeComun(m, carrera, ids, ruta, basesDisponibles, errores) {
  * carrera: [{ dir, repo, base }], como las da leerBases().
  */
 export function validarContenido(contentDir, repo, basesDisponibles = leerBases()) {
-  if (existsSync(join(contentDir, "capsulas.json")) && !existsSync(join(contentDir, "carrera.json"))) {
+  if (existsSync(join(contentDir, "capsulas.json")) && !esCamino(contentDir)) {
     const ajv = new Ajv2020({ allErrors: true, strict: false, discriminator: true });
     for (const n of ["autoevaluacion", "recursos", "capsulas", "capsula"]) ajv.addSchema(JSON.parse(readFileSync(join(schemasDir, `${n}.schema.json`), "utf8")), n);
     return validarCapsulas(contentDir, {
@@ -150,16 +151,19 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
       traducciones: (idiomas, errores, avisos) => validarTraducciones(contentDir, idiomas, errores, avisos),
     });
   }
-  const esBase = !existsSync(join(contentDir, "carrera.json")) && existsSync(join(contentDir, "base.json"));
+  const esBase = !esCamino(contentDir) && existsSync(join(contentDir, "base.json"));
   const falta = esBase ? null : faltaCarrera(contentDir, repo);
   if (falta) return { errores: [falta], avisos: [], traducciones: [] };
   const errores = [];
   const avisos = [];
   const ajv = new Ajv2020({ allErrors: true, strict: false, discriminator: true });
   const schemas = {};
-  for (const n of ["clase", "materia", "carrera", "base", "recursos", "autoevaluacion", "desafio", "indice"]) {
+  // camino.schema.json y tramo.schema.json valen también para carrera.json y materia.json, los nombres de antes.
+  for (const n of ["clase", "tramo", "camino", "base", "recursos", "autoevaluacion", "desafio", "indice"]) {
     schemas[n] = ajv.compile(JSON.parse(readFileSync(join(schemasDir, `${n}.schema.json`), "utf8")));
   }
+  schemas.materia = schemas.tramo;
+  schemas.carrera = schemas.camino;
 
   const leer = (ruta) => {
     try {
@@ -183,9 +187,9 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
   const desafiosPorChequear = [];
 
   const validarMateria = (id) => {
-    const base = join(contentDir, "materias", id);
-    const rutaMateria = join(base, "materia.json");
-    if (!existsSync(rutaMateria)) return errores.push(`${rutaMateria}: no existe`);
+    const base = dirTramo(contentDir, id);
+    const rutaMateria = rutaTramo(base);
+    if (!existsSync(rutaMateria)) return errores.push(`${rutaMateria}: no existe (con el nombre de antes, ${archivoTramo(base) === "tramo.json" ? "materia.json" : "tramo.json"})`);
     const materia = leer(rutaMateria);
     if (!chequear("materia", rutaMateria, materia)) return;
     if (materia.id !== id) errores.push(`${rutaMateria}: el id es ${materia.id} y su carpeta se llama ${id}`);
@@ -412,19 +416,22 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
   };
 
   const tipo = esBase ? "base" : "carrera";
-  const ruta = join(contentDir, `${tipo}.json`);
-  const carrera = leer(ruta);
-  if (!chequear(tipo, ruta, carrera)) return { errores, avisos, traducciones: [] };
+  const ruta = esBase ? join(contentDir, "base.json") : rutaPlan(contentDir);
+  const crudo = leer(ruta);
+  if (!chequear(tipo, ruta, crudo)) return { errores, avisos, traducciones: [] };
+  // Los nombres de antes (carrera.json, materias, materia.json) se aceptan con un aviso: docs/formato.md.
+  avisos.push(...avisosDeFormato(contentDir, crudo));
+  const carrera = normalizarPlan(crudo);
   if (!esBase) {
     if (RESERVADAS.includes(carrera.id)) errores.push(`${ruta}: el id ${carrera.id} es una dirección de la app; elegí otro`);
-    // Cada idioma tiene su dirección (/en/…): una carrera no puede llamarse como un idioma.
+    // Cada idioma tiene su dirección (/en/…): un camino no puede llamarse como un idioma.
     if (idiomasDe(carrera).includes(carrera.id) || /^[a-z]{2,3}$/.test(carrera.id)) errores.push(`${ruta}: el id ${carrera.id} parece un código de idioma, y los idiomas usan esa dirección; elegí otro`);
-    // La página de inicio de la carrera sale de INICIO.md: presentación, valores y lo que la carrera quiera contar.
-    if (!esArchivo(join(contentDir, "INICIO.md"))) avisos.push(`${contentDir}: falta INICIO.md, la presentación de la carrera; el sitio muestra solo la descripción de carrera.json`);
+    // La página de inicio del camino sale de INICIO.md: presentación, valores y lo que el camino quiera contar.
+    if (!esArchivo(join(contentDir, "INICIO.md"))) avisos.push(`${contentDir}: falta INICIO.md, la presentación del camino; el sitio muestra solo la descripción de ${planDeCamino(contentDir)}`);
   }
   const ids = new Map(carrera.materias.map((m) => [m.id, m]));
-  if (ids.size !== carrera.materias.length) errores.push(`${ruta}: hay ids de materia repetidos`);
-  const donde = esBase ? "la base" : "la carrera";
+  if (ids.size !== carrera.materias.length) errores.push(`${ruta}: hay ids de tramo repetidos`);
+  const donde = esBase ? "la base" : "el camino";
   for (const m of carrera.materias) {
     for (const r of m.requiere) if (!ids.has(r)) errores.push(`${ruta}: ${m.id} requiere ${r}, que no está en ${donde}`);
     if (m.junto_con && !ids.has(m.junto_con)) errores.push(`${ruta}: ${m.id} se cursa junto con ${m.junto_con}, que no está en ${donde}`);
@@ -433,12 +440,14 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
 
   // Una materia del plan sin carpeta está planificada. Una carpeta que no está en el plan no se publica: es un error.
   // Tampoco puede haber carpeta para una materia común: su material está en su base.
-  const dirMaterias = join(contentDir, "materias");
+  const carpeta = carpetaTramos(contentDir);
+  const dirMaterias = join(contentDir, carpeta);
+  if (carpeta === "tramos" && esCarpeta(join(contentDir, "materias"))) avisos.push(`${contentDir}: tiene tramos/ y materias/; se usa tramos/ y materias/ se ignora`);
   for (const d of esCarpeta(dirMaterias) ? readdirSync(dirMaterias) : []) {
     if (!esCarpeta(join(dirMaterias, d))) continue;
-    if (ids.get(d)?.desde) errores.push(`${ruta}: existe materias/${d}, pero ${d} es una materia común de ${ids.get(d).desde}: su material va en ese repo`);
+    if (ids.get(d)?.desde) errores.push(`${ruta}: existe ${carpeta}/${d}, pero ${d} es un tramo común de ${ids.get(d).desde}: su material va en ese repo`);
     else if (ids.has(d)) validarMateria(d);
-    else errores.push(`${ruta}: existe materias/${d} pero ninguna materia tiene ese id`);
+    else errores.push(`${ruta}: existe ${carpeta}/${d} pero ningún tramo tiene ese id`);
   }
 
   // Las clases que cubre un desafío tienen que estar escritas antes de revisarlo. Un borrador puede adelantarse: se avisa.
@@ -542,11 +551,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (existsSync(dir)) conContenido.push(dir);
     // Cada carrera tiene su dirección en el sitio, y cada carrera, cada base y cada curso en cápsulas guardan el avance con su
     // id: no se pueden repetir.
-    const raiz = existsSync(join(dir, "carrera.json")) ? "carrera.json" : existsSync(join(dir, "capsulas.json")) ? "capsulas.json" : "base.json";
+    const raiz = planDeCamino(dir) ?? (existsSync(join(dir, "capsulas.json")) ? "capsulas.json" : "base.json");
     const id = errores.length ? null : JSON.parse(readFileSync(join(dir, raiz), "utf8")).id;
     if (id && vistos.has(id)) errores.push(`${dir}: el id ${id} ya lo usa ${vistos.get(id)}`);
     if (id) vistos.set(id, dir);
-    if (id && raiz === "carrera.json") validas.push({ dir, vertical: JSON.parse(readFileSync(join(dir, raiz), "utf8")).vertical });
+    if (id && planDeCamino(dir) === raiz) validas.push({ dir, vertical: JSON.parse(readFileSync(join(dir, raiz), "utf8")).vertical });
     for (const a of avisos) console.warn(`aviso: ${a}`);
     const resumen = resumenTraducciones(traducciones);
     if (resumen.length) console.warn(`\n${resumen.join("\n")}\nQué falta traducir y con qué huella: npm run traducir -- ${dir}\n`);

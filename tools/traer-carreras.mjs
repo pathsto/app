@@ -22,7 +22,7 @@ function copiasLocales(dirs) {
     if (!existsSync(dir)) continue;
     const candidatas = [dir, ...readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => join(dir, e.name))];
     for (const c of candidatas) {
-      for (const archivo of ["carrera.json", "base.json", "capsulas.json"]) {
+      for (const archivo of ["camino.json", "carrera.json", "base.json", "capsulas.json"]) {
         const ruta = join(c, archivo);
         if (!existsSync(ruta)) continue;
         const { repo } = JSON.parse(readFileSync(ruta, "utf8"));

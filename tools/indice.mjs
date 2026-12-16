@@ -19,6 +19,7 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "
 import { join, resolve, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { idiomasDe, aplicar, rutaTraduccion, tipoJson } from "./idiomas.mjs";
+import { planDeCamino, normalizarPlan, dirTramo, tieneTramo, rutaTramo } from "./formato.mjs";
 
 /** La versión del formato. Cambia solo si un cambio rompe a quien lo lee. */
 export const FORMATO = 1;
@@ -79,7 +80,7 @@ export function commitDe(dir) {
 
 /** Las clases y los desafíos de una materia con carpeta, leídos de su materia.json y de cada clase.json. */
 function materiaConMaterial(dirMateria, idiomas) {
-  const por = enIdiomas(join(dirMateria, "materia.json"), idiomas);
+  const por = enIdiomas(rutaTramo(dirMateria), idiomas);
   const m = por[idiomas[0]];
   const clases = (m.clases ?? []).map((c, i) => {
     const titulos = textos(por, (d) => d.clases?.[i]?.titulo);
@@ -104,11 +105,13 @@ function materiaConMaterial(dirMateria, idiomas) {
  * El contenido tiene que haber pasado el validador: acá se confía en su forma.
  */
 export function generarIndice(dir, { repo } = {}) {
-  const tipo = esArchivo(join(dir, "carrera.json")) ? "carrera" : esArchivo(join(dir, "base.json")) ? "base" : null;
-  if (!tipo) throw new Error(`${dir}: no hay carrera.json ni base.json`);
-  const original = leerJson(join(dir, `${tipo}.json`));
+  const archivoPlan = planDeCamino(dir);
+  const tipo = archivoPlan ? "carrera" : esArchivo(join(dir, "base.json")) ? "base" : null;
+  if (!tipo) throw new Error(`${dir}: no hay camino.json (ni carrera.json) ni base.json`);
+  const rutaDelPlan = join(dir, archivoPlan ?? "base.json");
+  const original = normalizarPlan(leerJson(rutaDelPlan));
   const idiomas = idiomasDe(original);
-  const por = enIdiomas(join(dir, `${tipo}.json`), idiomas);
+  const por = Object.fromEntries(Object.entries(enIdiomas(rutaDelPlan, idiomas)).map(([k, v]) => [k, normalizarPlan(v)]));
   const materias = original.materias.map((m, i) => {
     const plan = {
       id: m.id,
@@ -120,8 +123,8 @@ export function generarIndice(dir, { repo } = {}) {
       ...(m.bloque ? { bloques: textos(por, (d) => d.materias[i].bloque) } : {}),
     };
     if (m.desde) return { ...plan, desde: m.desde };
-    const dirMateria = join(dir, "materias", m.id);
-    return esArchivo(join(dirMateria, "materia.json")) ? { ...plan, ...materiaConMaterial(dirMateria, idiomas) } : plan;
+    const dirMateria = dirTramo(dir, m.id);
+    return tieneTramo(dirMateria) ? { ...plan, ...materiaConMaterial(dirMateria, idiomas) } : plan;
   });
   return {
     formato: FORMATO,

@@ -25,7 +25,7 @@ The rules: by hand first; if you use AI, it gives you hints, not answers; every 
 
 ## Your data
 
-You sign in with your email and a link that works only once. The database keeps only your email, which steps you completed and what you wrote. From [My account](/en/cuenta/) you can export everything as JSON or delete the account with everything in it.
+You sign in with your email and a link that works only once. Your email isn't stored: the database keeps a fingerprint that finds your account when you type it, but can't tell anyone what it is, even if someone takes the database. The link goes to the email you typed at that moment. The site shows you with a name GUFA picks at random (you can ask for another), never with your email. The database keeps that name, which steps you completed and what you wrote. From [My account](/en/cuenta/) you can export everything as JSON, and from there or from [My progress](/en/mi-avance/) delete the account with everything in it.
 
 ## Languages
 

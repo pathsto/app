@@ -4,10 +4,46 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
+import { huellaDeMail } from "./cripto.ts";
+import { nombreAlAzar } from "./nombres.ts";
 
 const dirMigraciones = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");
 
-export async function migrar(url: string, log: (s: string) => void = console.log): Promise<string[]> {
+/**
+ * Lo que una migración necesita y el SQL no puede hacer, como calcular un HMAC con una clave que no está en la base.
+ * Corre justo después del SQL de ese archivo, en la misma transacción: si falla, no queda nada de la migración.
+ */
+type Despues = (cliente: pg.Client, opciones: OpcionesMigrar, log: (s: string) => void) => Promise<void>;
+
+export interface OpcionesMigrar {
+  /** La clave de las huellas de mail (EMAIL_HASH_SECRET). Hace falta solo si hay mails guardados que convertir. */
+  secretoMail?: string;
+}
+
+const despuesDe: Record<string, Despues> = {
+  // Cada cuenta que tenía mail pasa a tener su huella y un nombre al azar. El progreso no se toca: la cuenta es la misma.
+  "009_cuentas_anonimas.sql": async (cliente, { secretoMail }, log) => {
+    const { rows } = await cliente.query<{ id: string; email: string }>(
+      "select id::text as id, email from alumnos where huella is null order by id",
+    );
+    if (!rows.length) return;
+    if (!secretoMail) throw new Error(`hay ${rows.length} cuenta(s) con mail y falta EMAIL_HASH_SECRET para convertirlos en huellas`);
+    const usados = new Set((await cliente.query<{ nombre: string }>("select nombre from alumnos where nombre is not null")).rows.map((r) => r.nombre));
+    for (const { id, email } of rows) {
+      let nombre = nombreAlAzar();
+      for (let intento = 1; usados.has(nombre); intento++) nombre = nombreAlAzar(intento);
+      usados.add(nombre);
+      await cliente.query("update alumnos set huella = $2, nombre = $3 where id = $1", [id, await huellaDeMail(secretoMail, email), nombre]);
+    }
+    log(`[migrar] ${rows.length} cuenta(s) con huella y nombre en lugar del mail`);
+  },
+};
+
+export async function migrar(
+  url: string,
+  log: (s: string) => void = console.log,
+  opciones: OpcionesMigrar = { secretoMail: process.env.EMAIL_HASH_SECRET },
+): Promise<string[]> {
   const cliente = new pg.Client({ connectionString: url });
   await cliente.connect();
   const aplicadas: string[] = [];
@@ -23,6 +59,7 @@ export async function migrar(url: string, log: (s: string) => void = console.log
       await cliente.query("begin");
       try {
         await cliente.query(readFileSync(join(dirMigraciones, archivo), "utf8"));
+        await despuesDe[archivo]?.(cliente, opciones, log);
         await cliente.query("insert into migraciones (nombre) values ($1)", [archivo]);
         await cliente.query("commit");
       } catch (e) {

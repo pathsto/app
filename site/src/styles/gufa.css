@@ -1,104 +1,178 @@
+/* Los componentes de las clases, los desafíos y la evaluación, en el estilo Taller. Usan los tokens de taller.css
+   (claro y oscuro). Los nombres de clase son los que usan los scripts (lib/clase.ts, lib/evaluarte-cliente.ts…). */
+
 /* El atributo hidden tiene que ganarle a cualquier display de abajo. */
 .gufa-clase [hidden], .gufa-aviso[hidden], #con-sesion[hidden], #canjear[hidden], #pedir[hidden] { display: none !important; }
 
-/* Los componentes de las clases, los desafíos y la evaluación. Usan los tokens de taller.css (claro y oscuro). */
-
-
-.gufa-lead { font-size: var(--t-lg); }
-.gufa-nota { color: var(--tenue); font-size: var(--t-sm); }
-.gufa-meta { color: var(--tenue); font-size: var(--t-sm); }
-.gufa-etiqueta {
-  display: inline-block; margin-inline-start: .5rem; padding: 0 .45rem; border-radius: 999px;
-  font-size: var(--t-xs); border: 1px solid var(--linea); color: var(--suave);
-  vertical-align: middle;
-}
-.gufa-aviso {
-  padding: .75rem 1rem; border-radius: .5rem; border: 1px solid var(--acento);
-  background: var(--panel);
-}
-.gufa-error { color: var(--mal); }
-
-/* Plan de la carrera y lista de clases */
+/* --- Plan de la carrera y lista de clases */
 .gufa-paso-plan ul, .gufa-clases { padding-inline-start: 1.2rem; }
 .gufa-plan-paginas { margin-top: .25rem; font-size: var(--t-sm); }
-.gufa-plan-paginas summary { cursor: pointer; color: var(--suave); }
-.gufa-plan-paginas ul { margin-top: .25rem; }
-.planificada > span:first-child { color: var(--tenue); }
+.gufa-plan-paginas summary { display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; color: var(--acento); font-weight: 700; }
+.gufa-plan-paginas ul { margin: 0 0 .5rem; padding-inline-start: 1.1rem; }
+.gufa-plan-paginas li { margin: .15rem 0; }
+.planificada > span:first-child { color: var(--suave); }
 
-/* Formularios */
-.gufa-form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+/* --- Formularios */
+.gufa-form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
 .gufa-form input { flex: 1 1 16rem; }
 /* El campo trampa del formulario de entrada: fuera de la pantalla, no con display:none, que algunos bots saltean. */
 .gufa-trampa { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 .gufa-turnstile { flex-basis: 100%; }
 .gufa-texto, .gufa-texto-pregunta {
-  width: 100%; padding: .5rem .65rem; border-radius: .4rem; font: inherit;
+  display: block; width: 100%; margin-top: .6rem; padding: .7rem .85rem; border-radius: .6rem;
   border: 1px solid var(--linea); background: var(--fondo); color: var(--tinta);
+  font: inherit; font-size: var(--t-base); line-height: 1.55; resize: vertical;
 }
-.gufa-texto, .gufa-texto-pregunta { font-family: var(--mono, monospace); font-size: var(--t-sm); margin-top: .5rem; }
-.gufa-label { display: block; margin-top: 1rem; font-weight: 600; }
-.gufa-clase button:not(.gufa-paso-cabecera, .gufa-bloque-boton), .gufa-form button, #canjear button, #con-sesion button, .gufa-boton {
-  display: inline-block; margin-top: .6rem; padding: .45rem .9rem; border-radius: .4rem; cursor: pointer; font: inherit;
-  border: 1px solid var(--acento); background: var(--acento); color: var(--sobre-acento);
-  text-decoration: none;
+.gufa-label { display: block; margin-top: 1.25rem; font-weight: 700; }
+/* Los botones de las páginas de estudio: el primario de Taller (el mismo que .gufa-boton en taller.css). */
+.gufa-clase button:not(.gufa-paso-cabecera, .gufa-bloque-boton), .gufa-form button, #canjear button, #con-sesion button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; margin-top: .9rem; padding: 0 1.25rem;
+  border: 2px solid var(--acento); border-radius: .55rem; background: var(--acento); color: var(--sobre-acento);
+  font: inherit; font-weight: 800; line-height: 1.2; cursor: pointer; text-decoration: none;
 }
-.gufa-clase button:disabled { opacity: .55; cursor: default; }
-.gufa-peligro { background: transparent !important; color: var(--mal) !important; border-color: var(--mal) !important; }
+.gufa-clase button:not(.gufa-paso-cabecera, .gufa-bloque-boton):hover, .gufa-form button:hover { filter: brightness(.93); }
+.gufa-clase button:disabled, .gufa-form button:disabled { opacity: .55; cursor: default; filter: none; }
+.gufa-form button { margin-top: 0; min-height: 3.25rem; }
 
-/* Objetivos y bibliografía, arriba de los pasos */
-.gufa-objetivos, .gufa-bibliografia {
-  margin: .75rem 0; padding: .6rem 1rem; border: 1px solid var(--linea); border-radius: .6rem;
+/* --- La decisión antes de leer: la tarjeta amarilla, arriba de la clase */
+.gufa-decision-texto { flex: 1; min-width: 0; }
+.gufa-decision-rotulo { margin: 0; font-size: var(--t-xs); font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+.gufa-decision-enunciado { margin: .45rem 0 .5rem; font-size: var(--t-xl); line-height: 1.25; letter-spacing: -.02em; color: inherit; }
+.gufa-decision-enunciado p { margin: 0; }
+.gufa-decision-ayuda { margin: 0; font-size: var(--t-sm); max-width: 52ch; }
+.gufa-decision-opciones { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0 0; padding: 0; border: 0; min-width: 0; }
+.gufa-decision-opciones label {
+  display: inline-flex; align-items: center; gap: .55rem; min-height: 2.9rem; padding: .45rem .95rem;
+  border-radius: .55rem; background: #fff; color: #162b61; color-scheme: light; font-weight: 650; line-height: 1.3; cursor: pointer;
 }
-.gufa-objetivos summary, .gufa-bibliografia summary { cursor: pointer; font-weight: 600; }
-.gufa-objetivos ul { margin-top: .5rem; }
-.gufa-biblio-grupo { margin-top: .9rem; }
-.gufa-biblio-titulo {
-  margin: 0 0 .25rem; font-size: var(--t-xs); color: var(--tenue);
-  text-transform: uppercase; letter-spacing: .04em;
+.gufa-decision-opciones label:has(:checked) { outline: 3px solid #162b61; outline-offset: 0; }
+.gufa-decision-opciones label:has(:disabled) { cursor: default; }
+.gufa-decision-opciones input { flex: none; margin: 0; accent-color: #2349ce; }
+.gufa-decision-elegida { margin: .85rem 0 0; font-weight: 650; }
+.gufa-decision-elegida:empty { display: none; }
+.gufa-decision-arte { flex: none; width: 9rem; height: auto; }
+@media (max-width: 40rem) {
+  .gufa-decision { flex-direction: column-reverse; align-items: flex-start; padding: 1.2rem; }
+  .gufa-decision-arte { width: 5.5rem; }
+  .gufa-decision-enunciado { font-size: 1.25rem; }
+  .gufa-decision-opciones label { width: 100%; }
 }
+.gufa-antes { margin: .4rem 0 0; font-weight: 600; color: var(--tinta); }
+
+/* --- Objetivos y bibliografía, arriba de los pasos: plegables de Taller */
+.gufa-objetivos, .gufa-bibliografia { margin: 0; border-top: 1px solid var(--linea); }
+.gufa-objetivos:first-of-type { margin-top: 1.5rem; }
+.gufa-bibliografia { border-bottom: 1px solid var(--linea); }
+.gufa-objetivos > summary, .gufa-bibliografia > summary {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; padding: .85rem 0; cursor: pointer; list-style: none;
+  font-weight: 750; color: var(--acento);
+}
+.gufa-objetivos > summary::-webkit-details-marker, .gufa-bibliografia > summary::-webkit-details-marker { display: none; }
+.gufa-objetivos > summary::before, .gufa-bibliografia > summary::before { content: "+"; width: 1rem; text-align: center; font-weight: 800; }
+.gufa-objetivos[open] > summary::before, .gufa-bibliografia[open] > summary::before { content: "−"; }
+.gufa-objetivos ul { margin: 0 0 1rem; padding-inline-start: 2.1rem; }
+.gufa-objetivos li + li { margin-top: .25rem; }
+.gufa-bibliografia > summary .gufa-nota { font-weight: 400; }
+.gufa-biblio-grupo { margin: 0 0 1rem 1.75rem; }
+.gufa-biblio-titulo { margin: 0 0 .35rem; font-size: var(--t-xs); font-weight: 800; color: var(--suave); text-transform: uppercase; letter-spacing: .1em; }
 .gufa-obras { list-style: none; padding: 0; margin: 0; }
 .gufa-obra {
-  display: flex; flex-direction: column; gap: .15rem; margin: 0; padding: .6rem 0 .6rem .8rem;
+  display: flex; flex-direction: column; gap: .15rem; margin: 0; padding: .6rem 0 .6rem .9rem;
   border-inline-start: 3px solid var(--linea); overflow-wrap: anywhere;
 }
 .gufa-obra + .gufa-obra { margin-top: .35rem; }
-.gufa-obra > a { font-weight: 600; line-height: 1.35; }
+.gufa-obra > a { font-weight: 700; line-height: 1.35; }
 .gufa-obra .gufa-etiqueta { margin-inline-start: .4rem; }
-.gufa-obra-para { font-size: var(--t-sm); line-height: 1.5; }
+.gufa-obra-para { font-size: var(--t-sm); line-height: 1.5; color: var(--suave); }
 
-/* Pasos de una clase */
-.gufa-pasos { list-style: none; padding: 0; counter-reset: none; }
-.gufa-paso { border: 1px solid var(--linea); border-radius: .6rem; margin: .5rem 0; padding: 0; }
-.gufa-paso.actual { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
-.gufa-paso-cabecera {
-  all: unset; box-sizing: border-box; display: grid; grid-template-columns: auto 1fr auto; gap: .75rem; align-items: center;
-  width: 100%; min-height: 44px; padding: .65rem 1rem; cursor: pointer; border-radius: .6rem;
+/* --- Resumen del recorrido: cuántos pasos, qué toca ahora y el botón para seguir */
+.gufa-clase .sr-only, .gufa-paso.bloqueado .gufa-paso-estado {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; border: 0;
 }
-.gufa-paso-cabecera:focus-visible, .gufa-bloque-boton:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
-.gufa-paso.completo .gufa-paso-cabecera { padding-block: .4rem; }
+.gufa-progreso { margin-top: 1.75rem; padding: 1.25rem 1.4rem; border-radius: var(--radio-grande); background: var(--panel); }
+.gufa-progreso > * + * { margin-top: .75rem; }
+.gufa-progreso-titulo, .gufa-progreso-rotulo {
+  margin: 0; font-size: var(--t-xs); font-weight: 800; color: var(--acento); text-transform: uppercase; letter-spacing: .13em;
+}
+.gufa-progreso-cifras { display: flex; flex-wrap: wrap; gap: .1rem .75rem; align-items: baseline; margin-top: .3rem; }
+.gufa-progreso-cifras strong { font-size: var(--t-xl); font-weight: 800; letter-spacing: -.02em; color: var(--tinta); }
+.gufa-progreso-cifras span { color: var(--suave); }
+.gufa-progreso-barra { display: flex; gap: 3px; height: .6rem; }
+.gufa-progreso-barra span { flex-basis: 0; min-width: 4px; border-radius: 999px; background: var(--linea); }
+.gufa-progreso-barra span.hecho { background: var(--acento); }
+.gufa-progreso-barra span.actual { background: var(--sol); box-shadow: inset 0 0 0 1.5px var(--tinta); }
+.gufa-progreso-ahora { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; }
+.gufa-progreso-ahora p { flex: 1 1 15rem; margin: 0; font-weight: 750; color: var(--tinta); }
+.gufa-progreso-rotulo, .gufa-progreso-paso { display: block; }
+.gufa-progreso-paso { margin-top: .2rem; font-size: 1.125rem; line-height: 1.35; }
+.gufa-progreso-ahora .gufa-nota { display: block; margin: .15rem 0 0; font-weight: 400; }
+.gufa-progreso .gufa-nota { margin-bottom: 0; color: var(--suave); }
+.gufa-clase .gufa-seguir, .gufa-boton.gufa-seguir { margin: 0; min-width: 9rem; }
+/* Aviso de que las lecturas se escuchan: discreto, debajo del botón Seguir. */
+.gufa-escuchar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; padding-top: .75rem;
+  border-top: 1px solid var(--linea); font-size: var(--t-sm); color: var(--suave);
+}
+.gufa-escuchar-icono { flex: none; color: var(--acento); }
+.gufa-escuchar span { flex: 1 1 12rem; }
+.gufa-escuchar a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .25rem; font-weight: 750; }
+
+/* --- Ficha de un recurso: la licencia en su propia línea; el tramo a mirar, pegado al para qué. */
+.gufa-recurso .gufa-licencia { display: block; }
+.gufa-recurso .gufa-tramo { display: block; margin-top: .25rem; font-weight: 700; }
+
+/* --- Bloques de la clase y sus pasos */
+.gufa-bloque { margin-top: 2.25rem; }
+.gufa-bloque.completo { margin-top: .75rem; }
+.gufa-bloque-titulo { margin: 0; font-size: var(--t-lg); line-height: 1.3; letter-spacing: -.01em; }
+.gufa-bloque-boton {
+  all: unset; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: .15rem 1rem; width: 100%; min-height: 2.75rem; padding: .35rem .1rem; cursor: pointer; border-radius: .4rem;
+}
+.gufa-bloque-nombre { font-weight: 800; color: var(--tinta); }
+.gufa-bloque-nombre::before {
+  content: ""; display: inline-block; width: .45em; height: .45em; margin-inline-end: .6em; vertical-align: .15em;
+  border-right: 2.5px solid var(--acento); border-bottom: 2.5px solid var(--acento); transform: rotate(45deg); transition: transform .15s;
+}
+.gufa-bloque-boton[aria-expanded="false"] .gufa-bloque-nombre::before { transform: rotate(-45deg); }
+.gufa-bloque-meta { font-size: var(--t-sm); font-weight: 400; color: var(--suave); white-space: nowrap; letter-spacing: 0; }
+.gufa-bloque.completo .gufa-bloque-estado { color: var(--ok); font-weight: 700; }
+.gufa-bloque.actual .gufa-bloque-estado { color: var(--acento); font-weight: 800; }
+.gufa-bloque .gufa-pasos { margin-top: .5rem; }
+
+.gufa-pasos { list-style: none; padding: 0; margin: 0; }
+.gufa-paso { margin: .6rem 0; padding: 0; border: 2px solid var(--linea); border-radius: var(--radio-grande); background: var(--fondo); }
+.gufa-paso.actual { border-color: var(--acento); }
+.gufa-paso.completo { border-color: transparent; background: var(--panel-2); }
+.gufa-paso.bloqueado { border-style: dashed; }
+.gufa-paso-cabecera {
+  all: unset; box-sizing: border-box; display: grid; grid-template-columns: auto 1fr auto; gap: .9rem; align-items: center;
+  width: 100%; min-height: 3.25rem; padding: .8rem 1.1rem; cursor: pointer; border-radius: calc(var(--radio-grande) - 2px);
+}
+.gufa-paso-cabecera:focus-visible, .gufa-bloque-boton:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+.gufa-paso.completo .gufa-paso-cabecera { padding-block: .45rem; }
 .gufa-paso.bloqueado .gufa-paso-cabecera { cursor: default; }
 .gufa-paso-num {
-  flex: none; width: 1.8rem; height: 1.8rem; border-radius: 50%; display: grid; place-items: center;
-  border: 1px solid var(--tenue); font-size: var(--t-sm);
+  flex: none; display: grid; place-items: center; min-width: 2.5rem; height: 2.3rem; padding: 0 .45rem; border-radius: .65rem;
+  background: var(--panel); color: var(--acento); font-size: var(--t-sm); font-weight: 800; font-variant-numeric: tabular-nums;
 }
-.gufa-paso.completo .gufa-paso-num { background: var(--ok-fondo); border-color: var(--ok); color: var(--ok); }
-.gufa-paso.actual .gufa-paso-num { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); font-weight: 600; }
-.gufa-paso.bloqueado .gufa-paso-num { border-style: dashed; color: var(--suave); }
-.gufa-paso-titulo { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
-.gufa-paso.completo .gufa-paso-titulo, .gufa-paso.bloqueado .gufa-paso-titulo { font-weight: 500; color: var(--suave); }
-.gufa-paso-tipo { display: block; font-weight: 400; font-size: var(--t-xs); color: var(--suave); text-transform: uppercase; letter-spacing: .04em; }
-.gufa-paso-lado { display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; align-items: center; gap: .25rem .5rem; }
+.gufa-paso.actual .gufa-paso-num { background: var(--sol); color: var(--sobre-sol); }
+.gufa-paso.completo .gufa-paso-num { background: var(--ok-fondo); color: var(--ok); }
+.gufa-paso.bloqueado .gufa-paso-num { background: transparent; box-shadow: inset 0 0 0 2px var(--linea); color: var(--suave); }
+.gufa-paso-titulo { font-weight: 750; line-height: 1.35; overflow-wrap: anywhere; color: var(--tinta); }
+.gufa-paso.completo .gufa-paso-titulo, .gufa-paso.bloqueado .gufa-paso-titulo { font-weight: 600; color: var(--suave); }
+.gufa-paso-tipo { display: block; margin-bottom: .1rem; font-weight: 800; font-size: var(--t-xs); color: var(--acento); text-transform: uppercase; letter-spacing: .1em; }
+.gufa-paso.completo .gufa-paso-tipo, .gufa-paso.bloqueado .gufa-paso-tipo { color: var(--suave); }
+.gufa-paso-lado { display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; align-items: center; gap: .25rem .6rem; }
 .gufa-paso-min { font-size: var(--t-sm); color: var(--suave); white-space: nowrap; }
-.gufa-paso-estado { font-size: var(--t-xs); white-space: nowrap; }
+.gufa-paso-estado { font-size: var(--t-xs); white-space: nowrap; font-weight: 700; }
 .gufa-paso-estado:empty { display: none; }
 .gufa-paso.completo .gufa-paso-estado { color: var(--ok); }
 .gufa-paso.completo .gufa-paso-estado::before { content: "✓ "; }
-.gufa-paso.actual .gufa-paso-estado {
-  padding: .05rem .5rem; border-radius: 999px; font-weight: 600;
-  background: var(--panel); color: var(--tinta); border: 1px solid var(--acento);
-}
-.gufa-paso-cuerpo { padding: 0 1rem 1rem; border-top: 1px solid var(--panel-2); }
-.gufa-consigna { font-size: var(--t-lg); }
+.gufa-paso.actual .gufa-paso-estado { padding: .1rem .6rem; border-radius: 999px; background: var(--acento); color: var(--sobre-acento); font-weight: 800; }
+.gufa-paso-cuerpo { padding: .25rem 1.25rem 1.4rem; }
+.gufa-consigna { font-size: var(--t-lg); line-height: 1.5; font-weight: 600; }
 .gufa-md table { font-size: var(--t-sm); }
 /* Tablas: nunca parten una palabra (la primera columna toma el ancho de su palabra más larga).
    Si no entran, se desplazan dentro de su caja y no la página; una sombra marca el lado donde hay más. */
@@ -111,208 +185,138 @@
     radial-gradient(farthest-side at 0 50%, var(--gufa-sombra), transparent) left / .85rem 100% no-repeat scroll,
     radial-gradient(farthest-side at 100% 50%, var(--gufa-sombra), transparent) right / .85rem 100% no-repeat scroll;
 }
-.gufa-tabla:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.gufa-tabla:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
 .gufa-md .gufa-tabla table { display: table; overflow: visible; margin: 0; }
 .gufa-tabla :is(th, td) { overflow-wrap: normal; word-break: normal; hyphens: manual; }
-.gufa-solucion { margin-top: 1rem; padding: .25rem 1rem; border-inline-start: 3px solid var(--ok); background: var(--ok-fondo); }
+.gufa-solucion { margin-top: 1.25rem; padding: .75rem 1.1rem; border-radius: var(--radio); border-inline-start: 4px solid var(--ok); background: var(--ok-fondo); }
 .gufa-pista { margin-top: 1rem; }
-.gufa-video { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: .4rem; }
+.gufa-pista > summary { display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; font-weight: 700; color: var(--acento); }
+.gufa-video { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radio); }
 
-/* Autoevaluación */
-.gufa-preguntas { padding-inline-start: 1.2rem; }
-.gufa-pregunta { margin: 1.25rem 0; }
-.gufa-opciones label { display: block; margin: .25rem 0; cursor: pointer; }
-.gufa-opciones label.correcta { font-weight: 600; color: var(--ok); }
-.gufa-devolucion { margin-top: .5rem; padding: .5rem .9rem; border-radius: .4rem; background: var(--panel-2); }
-.gufa-resultado.ok { color: var(--ok); font-weight: 600; }
-.gufa-resultado.mal { color: var(--mal); font-weight: 600; }
-.gufa-autocorreccion { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; margin-top: .5rem; }
+/* --- Autoevaluación (los chequeos) */
+.gufa-preguntas { padding-inline-start: 1.3rem; }
+.gufa-pregunta { margin: 1.5rem 0; }
+.gufa-opciones { margin-top: .5rem; }
+.gufa-opciones label {
+  display: flex; align-items: flex-start; gap: .6rem; margin: .4rem 0; padding: .6rem .8rem; min-height: 2.75rem;
+  border: 1px solid var(--linea); border-radius: .55rem; cursor: pointer; line-height: 1.4;
+}
+.gufa-opciones label:has(:checked) { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
+.gufa-opciones input { flex: none; margin-top: .15rem; accent-color: var(--acento); }
+.gufa-opciones label.correcta { font-weight: 700; color: var(--ok); border-color: var(--ok); background: var(--ok-fondo); }
+.gufa-devolucion { margin-top: .6rem; padding: .75rem 1rem; border-radius: var(--radio); background: var(--panel); }
+.gufa-devolucion > * + * { margin-top: .4rem; }
+.gufa-resultado.ok { color: var(--ok); font-weight: 800; }
+.gufa-resultado.mal { color: var(--mal); font-weight: 800; }
+.gufa-autocorreccion { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .5rem; }
+.gufa-clase .gufa-autocorreccion button { margin-top: 0; background: var(--fondo); color: var(--acento); border-color: var(--linea); }
 
-/* Recorrido: resumen de arriba, bloques y lo que falta */
-.gufa-clase .sr-only, .gufa-paso.bloqueado .gufa-paso-estado {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
-  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
-}
-.gufa-progreso {
-  margin-top: 1.25rem; padding: 1rem 1.1rem; border: 1px solid var(--linea); border-radius: .6rem;
-  background: var(--panel-2);
-}
-.gufa-progreso > * + * { margin-top: .6rem; }
-.gufa-progreso-titulo, .gufa-progreso-rotulo {
-  margin: 0; font-size: var(--t-xs); font-weight: 600; color: var(--suave);
-  text-transform: uppercase; letter-spacing: .04em;
-}
-.gufa-progreso-cifras { display: flex; flex-wrap: wrap; gap: .1rem .75rem; align-items: baseline; margin-top: .25rem; }
-.gufa-progreso-cifras strong { font-size: var(--t-xl); color: var(--tinta); }
-.gufa-progreso-cifras span { color: var(--suave); }
-.gufa-progreso-barra { display: flex; gap: 2px; height: .5rem; border-radius: 999px; overflow: hidden; }
-.gufa-progreso-barra span { flex-basis: 0; min-width: 3px; background: var(--linea); }
-.gufa-progreso-barra span.hecho { background: var(--ok); }
-.gufa-progreso-barra span.actual { background: var(--acento); }
-.gufa-progreso-ahora { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
-.gufa-progreso-ahora p { flex: 1 1 15rem; margin: 0; font-weight: 600; color: var(--tinta); }
-.gufa-progreso-rotulo, .gufa-progreso-paso { display: block; }
-.gufa-progreso-ahora .gufa-nota { display: block; margin: .15rem 0 0; font-weight: 400; }
-.gufa-progreso .gufa-nota { margin-bottom: 0; color: var(--suave); }
-.gufa-clase .gufa-seguir {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 8rem; margin: 0;
-  padding: .5rem 1.25rem; font-weight: 600;
-}
-/* Aviso de que las lecturas se escuchan: discreto, debajo del botón Seguir. */
-.gufa-escuchar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; padding-top: .6rem;
-  border-top: 1px solid var(--linea); font-size: var(--t-sm); color: var(--suave);
-}
-.gufa-escuchar-icono { flex: none; color: var(--acento); }
-.gufa-escuchar span { flex: 1 1 12rem; }
-.gufa-escuchar a {
-  display: inline-flex; align-items: center; min-height: 44px; padding: 0 .25rem; font-weight: 600;
-  color: var(--acento);
-}
-
-/* Ficha de un recurso: la licencia en su propia línea; el tramo a mirar, pegado al para qué. */
-.gufa-recurso .gufa-licencia { display: block; }
-.gufa-recurso .gufa-tramo { display: block; margin-top: .25rem; font-weight: 600; }
-
-.gufa-bloque { margin-top: 1.75rem; }
-.gufa-bloque-titulo { margin: 0; font-size: var(--t-lg); line-height: 1.3; }
-.gufa-bloque-boton {
-  all: unset; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
-  gap: .15rem 1rem; width: 100%; min-height: 44px; padding: .35rem .25rem; cursor: pointer; border-radius: .4rem;
-}
-.gufa-bloque-nombre { font-weight: 600; color: var(--tinta); }
-.gufa-bloque-nombre::before {
-  content: ""; display: inline-block; width: .45em; height: .45em; margin-inline-end: .55em; vertical-align: .15em;
-  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .15s;
-}
-.gufa-bloque-boton[aria-expanded="false"] .gufa-bloque-nombre::before { transform: rotate(-45deg); }
-.gufa-bloque-meta { font-size: var(--t-sm); font-weight: 400; color: var(--suave); white-space: nowrap; }
-.gufa-bloque.completo .gufa-bloque-estado { color: var(--ok); }
-.gufa-bloque.actual .gufa-bloque-estado { color: var(--acento); font-weight: 600; }
-.gufa-bloque .gufa-pasos { margin-top: .4rem; }
-
-.gufa-resto {
-  margin-top: 1.25rem; padding: .9rem 1rem; border: 1px dashed var(--tenue); border-radius: .6rem;
-}
+/* --- Lo que queda lejos, en una línea */
+.gufa-resto { margin-top: 1.5rem; padding: 1rem 1.2rem; border: 2px dashed var(--linea); border-radius: var(--radio-grande); }
 .gufa-resto p { margin: 0; }
 .gufa-resto strong { display: block; color: var(--tinta); }
 .gufa-resto .gufa-nota { color: var(--suave); }
-.gufa-clase .gufa-resto button {
-  min-height: 44px; background: transparent; color: var(--acento); border-color: var(--acento);
-}
+.gufa-clase .gufa-resto button { background: var(--fondo); color: var(--acento); border-color: var(--linea); }
 
+/* --- El botón de seguir fijo abajo, en celu */
 .gufa-seguir-fijo { display: none; }
 @media (max-width: 50rem) {
   .gufa-clase:has(.gufa-seguir-fijo:not([hidden])) { padding-bottom: 4.5rem; }
   .gufa-seguir-fijo:not([hidden]) {
     display: block; position: fixed; inset-inline: 0; bottom: 0; z-index: 10;
     padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom));
-    background: var(--panel-2); border-top: 1px solid var(--linea);
+    background: var(--fondo); border-top: 1px solid var(--linea);
   }
-  .gufa-seguir-fijo a {
-    display: flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; margin: 0; font-weight: 600;
-  }
-  .gufa-seguir-fijo-titulo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
+  .gufa-seguir-fijo a { display: flex; width: 100%; gap: .4rem; margin: 0; }
+  .gufa-seguir-fijo-titulo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 }
 @media (prefers-reduced-motion: reduce) {
   .gufa-bloque-nombre::before { transition: none; }
 }
 @media (max-width: 30rem) {
-  .gufa-paso-cabecera { grid-template-columns: auto 1fr; row-gap: .2rem; }
+  .gufa-paso-cabecera { grid-template-columns: auto 1fr; row-gap: .2rem; padding-inline: .85rem; }
   .gufa-paso-lado { grid-column: 2; justify-content: flex-start; flex-wrap: wrap; }
+  .gufa-paso-cuerpo { padding-inline: .9rem; }
 }
-.gufa-bloque.completo { margin-top: .5rem; }
 
-/* Desafíos y unidades de la materia */
-.gufa-unidad { margin-top: 1rem; padding: .75rem 1rem; border: 1px solid var(--linea); border-radius: .6rem; }
-.gufa-unidad-titulo { margin: 0; font-size: var(--t-lg); line-height: 1.3; }
-.gufa-unidad .gufa-clases { margin-top: .5rem; }
-.gufa-unidad-desafio {
-  margin-top: .75rem; padding-top: .6rem; border-top: 1px solid var(--panel-2);
-}
-.gufa-unidad-desafio.planificada > span:nth-child(2) { color: var(--tenue); }
-.gufa-unidad-rotulo {
-  display: block; font-size: var(--t-xs); font-weight: 600; color: var(--suave);
-  text-transform: uppercase; letter-spacing: .04em;
-}
+/* --- Desafíos */
 .gufa-desafio-clases { padding-inline-start: 1.2rem; }
-.gufa-comandos { padding: .75rem 1rem; border-radius: .4rem; overflow-x: auto; font-size: var(--t-sm); }
+.gufa-desafio-clases li { margin: .3rem 0; }
+.gufa-comandos { padding: .9rem 1.1rem; border-radius: var(--radio); overflow-x: auto; font-size: var(--t-sm); }
 /* Las secciones del desafío, del mismo tamaño que los bloques de la clase. */
-.gufa-desafio h2:not(.gufa-progreso-titulo) { margin-top: 1.75rem; font-size: var(--t-lg); line-height: 1.3; }
-
-/* Portada: una tarjeta por carrera. */
-.gufa-carreras { list-style: none; padding: 0; }
-.gufa-carrera { border: 1px solid var(--linea); border-radius: 0.5rem; padding: 1rem 1.2rem; }
-.gufa-carrera + .gufa-carrera { margin-top: 1rem; }
-.gufa-carrera-titulo { font-size: var(--t-xl); font-weight: 600; }
+.gufa-desafio h2:not(.gufa-progreso-titulo) { margin: 2.25rem 0 .75rem; font-size: var(--t-xl); line-height: 1.25; letter-spacing: -.02em; }
 /* Avisar un error: discreto, al pie de la clase o del desafío. */
 .gufa-avisar { margin-top: 2rem; }
 
-/* Evaluarte, en la página de la materia: examinador para copiar, lista de casillas y link al verdadero o falso */
+/* --- La evaluación de la materia: examinador para copiar, casos, lista de casillas y link a la prueba */
 .gufa-evaluarte [hidden], .gufa-vf [hidden] { display: none !important; }
-.gufa-evaluarte > section { margin-top: 1.5rem; padding: .9rem 1rem; border: 1px solid var(--linea); border-radius: .6rem; }
-.gufa-evaluarte > section > h3 { margin-top: 0; }
+.gufa-evaluarte > section { margin-top: 2rem; padding: 1.25rem 1.4rem; border: 2px solid var(--linea); border-radius: var(--radio-grande); }
+.gufa-evaluarte > section > :is(h2, h3) { margin: 0 0 .75rem; }
 .gufa-examinador textarea { min-height: 12rem; resize: vertical; }
-.gufa-evaluarte .gufa-boton, .gufa-vf .gufa-boton { display: inline-flex; align-items: center; min-height: 44px; }
-.gufa-boton.gufa-secundario { background: transparent; color: var(--acento); }
-.gufa-boton:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.gufa-evaluarte .gufa-boton, .gufa-vf .gufa-boton { margin-top: .9rem; }
+.gufa-cotejo { padding-inline-start: 1.2rem; }
 .gufa-cotejo li.gufa-casilla { list-style: none; margin-inline-start: -1.2rem; }
-.gufa-cotejo li.gufa-casilla label { display: flex; gap: .6rem; align-items: flex-start; padding: .35rem 0; cursor: pointer; }
+.gufa-cotejo li.gufa-casilla label { display: flex; gap: .6rem; align-items: flex-start; padding: .4rem 0; cursor: pointer; }
 .gufa-cotejo li.gufa-casilla input { flex: none; width: 1.25rem; height: 1.25rem; margin-top: .2rem; accent-color: var(--acento); }
 .gufa-cotejo li.gufa-casilla input:checked + span { color: var(--suave); }
 /* La frase propia que prueba cada casilla, debajo de ella. */
-.gufa-cotejo li.gufa-casilla label.gufa-frase { display: block; margin: 0 0 .6rem 1.85rem; padding: 0; cursor: auto; }
+.gufa-cotejo li.gufa-casilla label.gufa-frase { display: block; margin: 0 0 .75rem 1.85rem; padding: 0; cursor: auto; }
 .gufa-cotejo .gufa-frase-rotulo { display: block; font-size: var(--t-sm); color: var(--suave); }
 .gufa-cotejo .gufa-frase textarea { width: 100%; min-height: 2.75rem; resize: vertical; }
-.gufa-cotejo li.gufa-casilla.sin-frase .gufa-frase textarea { border-color: var(--aviso, var(--acento)); }
-.gufa-cotejo .gufa-select { min-height: 44px; max-width: 100%; }
+.gufa-cotejo li.gufa-casilla.sin-frase .gufa-frase textarea { border-color: var(--aviso); }
+.gufa-cotejo .gufa-select { min-height: 2.75rem; max-width: 100%; }
 .gufa-esencial { margin-inline-start: .4rem; font-size: var(--t-xs); vertical-align: middle; }
-.gufa-botones { display: flex; flex-wrap: wrap; gap: .5rem; }
-.gufa-lista-resultado { margin-top: 1rem; padding: .9rem 1rem; border: 1px solid var(--acento); border-radius: .6rem; background: var(--panel); }
-.gufa-lista-resultado:focus { outline: 2px solid var(--acento); outline-offset: 2px; }
-.gufa-lista-resultado-titulo { font-weight: 700; margin: 0; }
-.gufa-evaluarte-estado { font-weight: 600; }
+.gufa-botones { display: flex; flex-wrap: wrap; gap: .6rem; }
+.gufa-lista-resultado, .gufa-vf-resultado {
+  margin: 1.25rem 0; padding: 1.1rem 1.3rem; border-radius: var(--radio-grande); background: var(--panel); border-inline-start: 5px solid var(--acento);
+}
+.gufa-lista-resultado:focus, .gufa-vf-resultado:focus { outline: 3px solid var(--acento); outline-offset: 2px; }
+.gufa-lista-resultado-titulo { font-weight: 800; margin: 0; }
+.gufa-evaluarte-estado { font-weight: 700; }
+.gufa-evaluarte-estado.ok { color: var(--ok); }
 /* «Pasé las pruebas», en la página de un desafío */
 .gufa-pruebas-desafio [hidden] { display: none !important; }
 .gufa-pruebas-desafio .gufa-nota { display: block; }
-.gufa-pruebas-desafio .gufa-boton { display: inline-flex; align-items: center; min-height: 44px; }
-.gufa-pruebas-hecho { font-weight: 600; color: var(--ok); }
-.gufa-pruebas-hecho:focus { outline: 2px solid var(--acento); outline-offset: 2px; }
-.gufa-pruebas-desafio details summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+.gufa-pruebas-hecho { font-weight: 800; color: var(--ok); }
+.gufa-pruebas-hecho:focus { outline: 3px solid var(--acento); outline-offset: 2px; }
+.gufa-pruebas-desafio details summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; font-weight: 700; color: var(--acento); }
 .gufa-pruebas-desafio pre { max-height: 20rem; overflow: auto; white-space: pre-wrap; }
-.gufa-evaluarte-estado.ok { color: var(--ok); }
 /* Los casos: cada uno se abre aparte; «Para comparar» queda oculto hasta que quien estudia dice que respondió. */
-.gufa-caso { margin: .75rem 0; border: 1px solid var(--linea); border-radius: .5rem; padding: 0 1rem; }
-.gufa-caso > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; }
-.gufa-caso[open] > summary { border-bottom: 1px solid var(--panel-2); margin-bottom: .5rem; }
-.gufa-confianza { border: 0; margin: 1rem 0 .5rem; padding: 0; min-width: 0; }
-.gufa-confianza legend { padding: 0; font-weight: 600; }
+.gufa-caso { margin: .9rem 0; border: 2px solid var(--linea); border-radius: var(--radio-grande); padding: 0 1.2rem; }
+.gufa-caso[open] { border-color: var(--acento); }
+.gufa-caso > summary { display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; cursor: pointer; font-weight: 750; list-style: none; }
+.gufa-caso > summary::-webkit-details-marker { display: none; }
+.gufa-caso > summary::before { content: "+"; flex: none; width: 1rem; text-align: center; color: var(--acento); font-weight: 800; }
+.gufa-caso[open] > summary::before { content: "−"; }
+.gufa-caso[open] > summary { border-bottom: 1px solid var(--linea); margin-bottom: .75rem; }
+.gufa-confianza { border: 0; margin: 1.1rem 0 .5rem; padding: 0; min-width: 0; }
+.gufa-confianza legend { padding: 0; font-weight: 700; }
 .gufa-confianza-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .75rem; }
 .gufa-confianza-rotulo { min-width: 6.5rem; font-size: var(--t-sm); }
-.gufa-confianza label { display: inline-flex; gap: .3rem; align-items: center; min-height: 44px; min-width: 2.75rem; margin: 0; }
+.gufa-confianza label { display: inline-flex; gap: .3rem; align-items: center; min-height: 2.75rem; min-width: 2.75rem; margin: 0; }
 .gufa-confianza[aria-invalid="true"] legend { color: var(--mal); }
-.gufa-comparar { margin: 1rem 0; padding: .25rem 1rem; border-inline-start: 3px solid var(--acento); }
-.gufa-caso > .gufa-boton { margin-bottom: .5rem; }
+.gufa-comparar { margin: 1rem 0; padding: .5rem 1rem; border-inline-start: 4px solid var(--acento); background: var(--panel-2); border-radius: 0 var(--radio) var(--radio) 0; }
+.gufa-caso > .gufa-boton { margin-bottom: 1rem; }
 
-/* La página del verdadero o falso */
-.gufa-vf-reglas li + li { margin-top: .25rem; }
+/* --- La prueba de la materia (verdadero o falso) */
+.gufa-vf-reglas { padding-inline-start: 1.2rem; }
+.gufa-vf-reglas li + li { margin-top: .3rem; }
 .gufa-vf-afirmaciones { list-style: none; padding: 0; }
-.gufa-vf-numero { display: block; font-weight: 400; font-size: var(--t-sm); color: var(--tenue); }
-.gufa-vf-afirmacion { margin: 1rem 0; }
+.gufa-vf-numero { display: block; margin-bottom: .2rem; font-weight: 800; font-size: var(--t-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--acento); }
+.gufa-vf-afirmacion { margin: 1rem 0; padding: 1rem 1.2rem; border: 2px solid var(--linea); border-radius: var(--radio-grande); }
+.gufa-vf-afirmacion:has(fieldset[aria-invalid="true"]) { border-color: var(--mal); }
 .gufa-vf-afirmacion fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-.gufa-vf-afirmacion legend { padding: 0; font-weight: 600; line-height: 1.45; }
+.gufa-vf-afirmacion legend { padding: 0; font-weight: 700; line-height: 1.45; }
 .gufa-vf-afirmacion fieldset[aria-invalid="true"] legend { color: var(--mal); }
-.gufa-vf .gufa-opciones { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .35rem; }
-.gufa-vf .gufa-opciones label { display: inline-flex; gap: .4rem; align-items: center; min-height: 44px; margin: 0; }
+.gufa-vf .gufa-opciones { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+.gufa-vf .gufa-opciones label { display: inline-flex; gap: .45rem; align-items: center; margin: 0; padding: .35rem .9rem; }
 .gufa-vf .gufa-opciones label.elegida { text-decoration: underline; text-underline-offset: .2em; }
-.gufa-vf-resultado { margin: 1rem 0; padding: .9rem 1rem; border: 1px solid var(--acento); border-radius: .6rem; background: var(--panel); }
-.gufa-vf-resultado:focus { outline: 2px solid var(--acento); outline-offset: 2px; }
-.gufa-vf-puntaje { font-size: var(--t-lg); font-weight: 700; margin: 0; }
+.gufa-vf-puntaje { font-size: var(--t-xl); font-weight: 800; letter-spacing: -.02em; margin: 0; }
 .gufa-vf-puntaje.ok { color: var(--ok); }
 .gufa-vf-puntaje.mal { color: var(--mal); }
-.gufa-vf-tabla { width: 100%; border-collapse: collapse; margin-top: .75rem; }
-.gufa-vf-tabla caption { text-align: start; font-weight: 600; padding-bottom: .25rem; }
-.gufa-vf-tabla th, .gufa-vf-tabla td { text-align: start; padding: .35rem .5rem; border-top: 1px solid var(--linea); vertical-align: top; }
+.gufa-vf-tabla { width: 100%; border-collapse: collapse; margin-top: .9rem; }
+.gufa-vf-tabla caption { text-align: start; font-weight: 750; padding-bottom: .35rem; }
+.gufa-vf-tabla th, .gufa-vf-tabla td { text-align: start; padding: .45rem .55rem; border-top: 1px solid var(--linea); vertical-align: top; }
 .gufa-vf-tabla td { white-space: nowrap; }
 .gufa-vf-tabla td.gufa-vf-repasar { white-space: normal; }
 .gufa-vf-tabla th[scope="row"] { font-weight: 400; }

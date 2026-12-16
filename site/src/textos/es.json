@@ -198,7 +198,11 @@
       "other": "{n} obras"
     },
     "avisoSesion": "No entraste: tu progreso se guarda solo en este navegador. <a id=\"link-entrar\" href=\"{href}\">Entrá con tu mail</a> para guardarlo en tu cuenta.",
-    "fin": "Terminaste la clase. Repasala en unos días: lo que se repasa espaciado se olvida menos."
+    "fin": "Terminaste la clase. Repasala en unos días: lo que se repasa espaciado se olvida menos.",
+    "bajada": {
+      "one": "{n} paso · {t}. Cada paso se abre cuando terminás el anterior.",
+      "other": "{n} pasos · {t}. Cada paso se abre cuando terminás el anterior."
+    }
   },
   "biblio": {
     "base": "Para empezar",
@@ -959,5 +963,14 @@
     "titulo": "Esta página no existe",
     "texto": "La dirección cambió o tiene un error. Desde la portada llegás a todas las carreras.",
     "portada": "Ir a la portada"
+  },
+  "decision": {
+    "rotulo": "Antes de leer, decidí",
+    "ayuda": "Elegí con lo que sabés hoy, sin buscar: no es nota. La pregunta vuelve en el paso {n}, después de leer, y ahí comparás.",
+    "opciones": "Tu respuesta antes de leer",
+    "elegiste": "Elegiste «{opcion}». Podés cambiarla hasta que llegues al paso {n}.",
+    "yaRespondiste": "Antes de leer elegiste «{opcion}». Ya la respondiste <a href=\"{href}\">en el paso {n}</a>.",
+    "antesIgual": "Antes de leer habías elegido lo mismo: «{opcion}». ¿Qué de la lectura confirma esa idea?",
+    "antesOtra": "Antes de leer habías elegido «{opcion}». ¿Qué de la lectura te hizo cambiar?"
   }
 }

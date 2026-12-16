@@ -108,6 +108,7 @@ const conEvaluarte = paginas(DIST, /id="evaluarte"/);
 const conVerdaderoFalso = paginas(DIST, /id="vf"/);
 const conDesafio = paginas(DIST, /id="pruebas-desafio"/);
 const conMedios = paginas(DIST, /class="gufa-diagrama"|class="katex"|src="\/medios\/img\//);
+const conDecision = paginas(DIST, /id="decision"/);
 
 const srv = await servidor();
 const base = `http://127.0.0.1:${srv.address().port}`;
@@ -200,6 +201,7 @@ try {
   for (const ruta of ["/", "/en/", castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarPie);
   for (const ruta of ["/mi-avance/", "/en/mi-avance/"]) await probarPagina(ruta, probarBorrarCuenta);
   for (const ruta of conMedios) await probarPagina(ruta, probarMedios);
+  for (const ruta of conDecision) await probarPagina(ruta, probarDecision);
 } finally {
   await navegador.close();
   srv.close();
@@ -245,6 +247,7 @@ async function probarPagina(ruta, probar) {
       api.sesion = false;
       return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
     }
+    if (url.pathname === "/api/progreso" && api.sesion) return r.fulfill({ status: 200, contentType: "application/json", body: '{"pasos":[],"entregas":[],"autoevaluaciones":[]}' });
     if (url.pathname === "/api/evaluaciones" && api.sesion) return r.fulfill({ status: 200, contentType: "application/json", body: '{"verdaderoFalso":[],"intentos":[],"desafios":[]}' });
     if (url.pathname.startsWith("/api/")) return r.fulfill({ status: 401, contentType: "application/json", body: '{"error":"sin sesión"}' });
     return r.continue();
@@ -834,6 +837,56 @@ async function probarMedios(page, api) {
   return `${await imagenes.count()} imagen(es), ${formulas} fórmula(s) y ${await diagramas.count()} diagrama(s)${contrasteMinimo < Infinity ? ` (contraste ${contrasteMinimo.toFixed(1)}:1 o más)` : ""}, sin pedir nada afuera`;
 }
 
+/**
+ * La decisión antes de leer: se elige sin ver la respuesta, se guarda como antes-<pregunta> con correcta en null (en este
+ * navegador y, con sesión, en la API), se puede cambiar, y se cierra cuando la pregunta ya se respondió en su chequeo,
+ * que recuerda qué se había elegido.
+ */
+async function probarDecision(page, api) {
+  const caja = page.locator("#decision");
+  const { id, pregunta, clave } = await caja.evaluate((el) => {
+    const c = document.querySelector("#clase");
+    return { id: el.dataset.decision, pregunta: el.dataset.pregunta, clave: `gufa:${c.dataset.carrera}:${c.dataset.clase}` };
+  });
+  assert.equal(id, `antes-${pregunta}`);
+  const radios = caja.locator("input[name=decision]");
+  assert.ok((await radios.count()) >= 2, "la decisión tiene que tener al menos dos opciones");
+  assert.equal(await caja.locator(".gufa-decision-elegida").textContent(), "", "antes de elegir no dice nada");
+  // La respuesta correcta no está en la tarjeta: solo en el chequeo, que se abre después de leer.
+  assert.equal(await caja.locator(".correcta, .gufa-devolucion").count(), 0);
+  const leer = () => page.evaluate(([k, id]) => JSON.parse(localStorage.getItem(k) ?? "{}").autoev?.[id] ?? null, [clave, id]);
+
+  await radios.nth(1).check();
+  await assertTexto(caja.locator(".gufa-decision-elegida"), /\S/);
+  assert.deepEqual(await leer(), { respuesta: "1", correcta: null });
+
+  // Con sesión, la elección va a la API como una respuesta más de la clase.
+  api.sesion = true;
+  await page.reload({ waitUntil: "load" });
+  // La clase marca la elección cuando terminó de juntar lo de este navegador con lo de la cuenta.
+  await page.waitForFunction(() => document.querySelector("#decision input[name=decision]:checked"), null, { timeout: 5000 }).catch(() => {});
+  assert.ok(await radios.nth(1).isChecked(), "al volver, la elección sigue marcada");
+  await radios.nth(0).check();
+  for (let i = 0; i < 50 && !api.guardadas.length; i++) await page.waitForTimeout(100);
+  assert.equal(api.guardadas.at(-1)?.pregunta, id);
+  assert.equal(api.guardadas.at(-1)?.respuesta, "0");
+  assert.equal(api.guardadas.at(-1)?.correcta, null);
+
+  // Ya respondida en su chequeo: la decisión se cierra y el chequeo recuerda lo elegido.
+  await page.evaluate(([k, q]) => {
+    const v = JSON.parse(localStorage.getItem(k));
+    v.autoev[q] = { respuesta: "0", correcta: true };
+    localStorage.setItem(k, JSON.stringify(v));
+  }, [clave, pregunta]);
+  api.sesion = false;
+  await page.reload({ waitUntil: "load" });
+  await assertTexto(caja.locator(".gufa-decision-elegida"), /\S/);
+  assert.ok(await radios.nth(0).isDisabled(), "respondida en el chequeo, la decisión ya no se cambia");
+  const antes = page.locator(`.gufa-pregunta[data-pregunta="${pregunta}"] .gufa-antes`);
+  await assertTexto(antes, /\S/);
+  return `decisión ${id}`;
+}
+
 async function assertTexto(locator, re, como = "texto") {
   await locator.waitFor({ state: "attached" });
   const leer = () => (como === "html" ? locator.innerHTML() : locator.textContent());
@@ -841,7 +894,7 @@ async function assertTexto(locator, re, como = "texto") {
   assert.match((await leer()) ?? "", re);
 }
 
-const todas = lista.length + conEvaluarte.length + conVerdaderoFalso.length + conDesafio.length + conMedios.length;
+const todas = lista.length + conEvaluarte.length + conVerdaderoFalso.length + conDesafio.length + conMedios.length + conDecision.length;
 if (fallas.length) {
   console.error(`\n${fallas.length} de ${todas} páginas fallaron.`);
   process.exit(1);
@@ -849,4 +902,5 @@ if (fallas.length) {
 console.log(`\n${lista.length} clases recorridas sin errores${comunes ? `, ${comunes} de materias comunes` : ""}.`);
 if (conEvaluarte.length) console.log(`${conEvaluarte.length} páginas de materia con «Evaluarte» y ${conVerdaderoFalso.length} de verdadero o falso, sin errores.`);
 if (conDesafio.length) console.log(`${conDesafio.length} páginas de desafío con «Pasé las pruebas», sin errores.`);
+if (conDecision.length) console.log(`${conDecision.length} clase(s) con decisión antes de leer, sin errores.`);
 if (conMedios.length) console.log(`${conMedios.length} página(s) con imágenes, fórmulas o diagramas, sin errores.`);

@@ -19,10 +19,10 @@
 /* La clase usa una columna más ancha que el resto del sitio: la medida del texto no cambia, y entra la letra al 150 %
    (unos 53rem) y una tabla o un diagrama anchos. Con 1440 px quedan unos 90 px de margen a cada lado. */
 @media (min-width: 72rem) {
-  :root:has(.gufa-clase) { --ancho: 60rem; }
+  :root:has(.gufa-clase) { --ancho-lectura: 56rem; }
 }
 @media (min-width: 100rem) {
-  :root:has(.gufa-clase) { --ancho: 66rem; }
+  :root:has(.gufa-clase) { --ancho-lectura: 62rem; }
 }
 .gufa-clase .gufa-md :is(p, ul, ol, blockquote) { margin-block: 0 1em; }
 .gufa-clase .gufa-md li + li { margin-top: .35em; }
@@ -56,9 +56,10 @@
 /* Botones secundarios de la barra: borde, sin relleno, 44 px de alto */
 .gufa-clase .gufa-lectura-barra button {
   margin: 0; min-height: 44px; min-width: 44px; padding: .3rem .75rem; white-space: nowrap;
-  background: transparent; color: var(--acento); border-color: var(--tenue);
+  background: var(--fondo); color: var(--acento); border-width: 1.5px; border-color: var(--linea); font-weight: 700;
 }
-.gufa-clase .gufa-lectura-barra .gufa-voz-play { border-color: var(--acento); font-weight: 600; }
+.gufa-clase .gufa-lectura-barra button:not(:disabled):hover { border-color: var(--acento); filter: none; }
+.gufa-clase .gufa-lectura-barra .gufa-voz-play { border-color: var(--acento); font-weight: 800; }
 .gufa-clase .gufa-lectura-barra .gufa-voz-play[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); }
 .gufa-clase .gufa-lectura-barra button:disabled { opacity: 1; color: var(--tenue); border-color: var(--linea); }
 .gufa-clase .gufa-lectura-barra button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }

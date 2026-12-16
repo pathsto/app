@@ -40,7 +40,8 @@ const caja = ancho === "lectura" ? "caja-lectura" : "caja";
 // Las otras versiones de esta página, para los buscadores: la ruta sin el prefijo del idioma, con el de cada uno.
 const pref = prefijo(idioma);
 const sinPrefijo = pref && ruta.startsWith(pref) ? ruta.slice(pref.length) || "/" : ruta;
-const alternas = idiomas().map((i) => ({ idioma: i, href: `${prefijo(i)}${sinPrefijo}` }));
+// La página de error no tiene otras versiones.
+const alternas = /^\/404(\.html|\/)?$/.test(ruta) ? [] : idiomas().map((i) => ({ idioma: i, href: `${prefijo(i)}${sinPrefijo}` }));
 const absoluta = (href: string) => (Astro.site ? new URL(href, Astro.site).href : href);
 const conArte = Astro.slots.has("arte");
 ---

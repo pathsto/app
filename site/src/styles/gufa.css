@@ -147,15 +147,14 @@
 .gufa-consigna { font-size: var(--t-lg); line-height: 1.5; font-weight: 600; }
 
 /* En «Ver todo junto», lo que viene después de la pregunta previa o de la decisión sin hacer: solo el título y un aviso
-   (lib/clase.ts pone data-espera). Solo en pantalla: al imprimir se ve todo. */
+   con un enlace a lo que falta (lib/clase.ts pone data-espera y .gufa-espera). Solo en pantalla: al imprimir se ve todo. */
+.gufa-espera { display: none; }
 @media screen {
-  .gufa-clase[data-vista="todo"] .gufa-paso[data-espera] > :not(.gufa-paso-cabecera),
+  .gufa-clase[data-vista="todo"] .gufa-paso[data-espera] > :not(.gufa-paso-cabecera, .gufa-espera),
   .gufa-clase[data-vista="todo"] .gufa-decision[data-espera] :is(.gufa-decision-enunciado, .gufa-decision-ayuda, .gufa-decision-opciones, .gufa-decision-elegida) { display: none; }
-  .gufa-clase[data-vista="todo"] .gufa-paso[data-espera]::after,
-  .gufa-clase[data-vista="todo"] .gufa-decision[data-espera] .gufa-decision-texto[data-espera]::after {
-    content: attr(data-espera); display: block; margin-top: .5rem; font-size: var(--t-sm); color: var(--suave);
-  }
-  .gufa-clase[data-vista="todo"] .gufa-decision[data-espera] .gufa-decision-texto[data-espera]::after { color: var(--sobre-sol); }
+  .gufa-clase[data-vista="todo"] [data-espera] .gufa-espera { display: block; margin: .5rem 0 0; font-size: var(--t-sm); color: var(--suave); }
+  .gufa-clase[data-vista="todo"] .gufa-decision[data-espera] .gufa-espera { color: var(--sobre-sol); }
+  .gufa-clase[data-vista="todo"] .gufa-decision[data-espera] .gufa-espera a { color: inherit; }
 }
 
 /* --- Anterior y Seguir, debajo de la pantalla */

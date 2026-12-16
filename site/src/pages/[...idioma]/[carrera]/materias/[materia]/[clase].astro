@@ -97,7 +97,7 @@ const langPreguntas = (archivo: string) => (idiomaDeArchivo(clase.dir, archivo, 
 <StarlightPage frontmatter={{ title: clase.titulo, tableOfContents: false }}>
   <div class="gufa-clase" id="clase" data-carrera={materia.ambito} data-antes={materia.ambito !== materia.carrera ? materia.carrera : undefined} data-clase={clase.id} data-version={clase.version}>
     <p class="gufa-meta">
-      {materia.titulo} · {t("clase.meta", { n: clase.id.split("/")[1] })} · {horas} · {t("version", { v: clase.version })}
+      {materia.titulo} · {t("clase.meta", { n: clase.id.split("/")[1] })} · {horas}
       {clase.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${clase.estado ?? "borrador"}`)}</span>}
     </p>
     <IdiomasDisponibles idiomas={disponibles} idioma={idioma} ruta={ruta} />

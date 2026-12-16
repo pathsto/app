@@ -29,7 +29,18 @@ test("sin avance: lo que no pide nada se puede cursar y lo demás está bloquead
   assert.equal(a.get("cripto").estado, "bloqueada");
   assert.deepEqual(a.get("cripto").faltan, ["logica"]);
   assert.deepEqual(a.get("final").faltan, ["logica", "redes", "cripto"]);
-  assert.deepEqual(contar(a), { aprobada: 0, "en-curso": 0, disponible: 2, bloqueada: 2 });
+  assert.deepEqual(contar(a), { aprobada: 0, "en-curso": 0, disponible: 2, "sin-clases": 0, bloqueada: 2 });
+});
+
+test("una materia sin clases publicadas no se cuenta como para cursar: queda «sin-clases»; si le falta una correlativa, bloqueada", () => {
+  const plan = [materia("con", 1, [], { ambito: "x", clasesEnPrograma: 1, clases: [{ id: "con/01", numero: 1, pasos: 2 }] }), materia("vacia", 1, [], { ambito: "x", clasesEnPrograma: 3 }), materia("despues", 2, ["con"], { ambito: "x", clasesEnPrograma: 1 })];
+  const a = avanceDeCarrera(plan, progreso({}));
+  assert.equal(a.get("con").estado, "disponible");
+  assert.equal(a.get("vacia").estado, "sin-clases");
+  assert.equal(a.get("despues").estado, "bloqueada");
+  assert.deepEqual(contar(a), { aprobada: 0, "en-curso": 0, disponible: 1, "sin-clases": 1, bloqueada: 1 });
+  // Con la correlativa aprobada, sigue sin clases.
+  assert.equal(avanceDeCarrera(plan, progreso({ "x con/01": 2 })).get("despues").estado, "sin-clases");
 });
 
 test("en curso: cuenta las clases terminadas del programa; un paso suelto ya es en curso", () => {
@@ -59,7 +70,7 @@ test("una materia común aprobada en una carrera aparece aprobada en todas las q
   assert.equal(enUna.get("logica").estado, "aprobada");
   assert.equal(enOtra.get("logica").estado, "aprobada");
   assert.equal(enUna.get("cripto").estado, "disponible");
-  assert.equal(enOtra.get("datos").estado, "disponible");
+  assert.equal(enOtra.get("datos").estado, "sin-clases", "aprobada la correlativa, datos se podría cursar, pero no tiene clases");
   // Lo guardado con el id de una carrera no cuenta para la común.
   const mal = avanceDeCarrera(otra, progreso({ "una logica/01": 3, "una logica/02": 2 }));
   assert.equal(mal.get("logica").estado, "disponible");
@@ -336,6 +347,8 @@ test("rangosDeClases y textoTramo: «Clases 1 a 7», «Clase 4», «Clases 1 a 3
   assert.equal(textoTramo(es, "evaluarte.tramo.aprobada", [1, 2, 3, 4, 5, 6, 7]), "Clases 1 a 7: aprobadas para vos.");
   assert.equal(textoTramo(es, "evaluarte.tramo.aprobada", [4]), "Clase 4: aprobada para vos.");
   assert.equal(textoTramo(es, "evaluarte.tramo.aprobada", [1, 2, 3, 5]), "Clases 1 a 3 y 5: aprobadas para vos.");
-  assert.equal(textoTramo(es, "avance.largo.faltaTramo", [1, 2], { lista: "aprobar el verdadero o falso" }), "Para aprobar las clases 1 y 2 te falta: aprobar el verdadero o falso.");
+  assert.equal(textoTramo(es, "avance.largo.faltaTramo", [1, 2], { lista: es("evaluarte.regla.faltaVf") }), "Para aprobar las clases 1 y 2 te falta: aprobar la prueba de la materia.");
+  assert.equal(textoTramo(es, "evaluarte.tramo.falta", [1, 2, 3]), "Para aprobar las clases 1 a 3 te falta:");
+  assert.equal(textoTramo(en, "evaluarte.tramo.falta", [4]), "To pass class 4 you still need to:");
   assert.equal(textoTramo(en, "evaluarte.tramo.aprobada", [1, 2, 3, 4, 5, 6, 7]), "Classes 1 to 7: passed for you.");
 });

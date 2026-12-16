@@ -107,7 +107,7 @@ Una carrera sin ninguna traducción es válida: solo tiene avisos.
 ## Qué hace el sitio
 
 - El castellano va en `/`, el inglés en `/en/` (y cada idioma nuevo en `/<idioma>/`): `/ciberseguridad/` y `/en/ciberseguridad/`. Con varias carreras, el sitio tiene los idiomas de todas; una carrera que no declara un idioma igual se ve en `/<idioma>/`, en el original y con el aviso. Por eso el id de una carrera no puede ser un código de idioma (`en`, `pt`): el validador lo rechaza. Hay un selector de idioma en el encabezado: el de Starlight en compu, y uno corto (ES · EN) en celu.
-- Cada clase dice en qué idiomas está ("Disponible en Español · English (en parte)"), y la página de la materia lo dice al lado de cada clase.
+- Cada clase dice en qué idiomas está ("Disponible en Español · English (en parte)"). La página de la materia lo repite al lado de una clase solo si alguna traducción está a medias: que esté en todos no hace falta decirlo en cada renglón.
 - Si a una clase, un desafío o una materia le falta la traducción, se ve el original con un aviso arriba, y cada parte sin traducir lleva una nota y `lang="es"`. Si el original cambió después de traducirla, también avisa.
 - «Escuchar» lee con una voz del idioma de la lectura: inglés en `/en/`, o castellano si esa lectura todavía no está traducida.
 

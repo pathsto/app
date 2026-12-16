@@ -41,6 +41,7 @@ Commissioner, un solo archivo variable del 400 al 800, con el latín básico y e
 - **Caso o decisión** (`.caso`): la tarjeta amarilla.
 - **Botones** (`.btn`, `.btn.secundario`), avisos (`.gufa-aviso`), etiquetas (`.gufa-etiqueta`).
 - **Trámite** (`.gufa-tramite`): la tarjeta de Entrar y Mi cuenta, con el formulario.
+- **Tarjetas de un curso en cápsulas** (`site/src/styles/capsulas.css`): una pantalla por tarjeta, con un tipo que se reconoce (portada con el número grande, idea con la frase clave resaltada, ejemplo en recuadro, diálogo en globos, diagramas de premisas → conclusión y si… entonces, cierre «para llevarte» sobre el acento lleno, pregunta con su devolución), un color por unidad con contraste AA en claro y oscuro y la barra de la cápsula arriba. Los dibujos de la portada siguen el trazo de las ilustraciones de abajo y están una vez por página, como símbolos (`site/src/components/CapsulasDibujos.astro`). Ver [capsulas.md](capsulas.md#las-tarjetas).
 - **Ilustraciones** (`site/public/ilustraciones/`): `portada.svg` (portada y carrera), `bici.svg` (materia y Mi avance) y `decision.svg` (la decisión antes de leer). Son decorativas (`alt=""`) y en celu van arriba, más chicas.
 
 ## Qué muestra cada página

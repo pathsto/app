@@ -51,7 +51,57 @@ En `capsula.json`, `preguntas` son las que se contestan al leer, y `repaso` (opc
 
 ### Las tarjetas
 
-El texto se corta en tarjetas al armar el sitio (`partesDe` en `tools/capsulas.mjs`): lo que va antes del primer `##` es la primera tarjeta, con el título de la cápsula, y cada sección `##` es otra, con su título. Después va una tarjeta por pregunta. No hace falta marcar nada más: quien escribe parte el texto con las secciones de siempre. Cada tarjeta tiene que entrar en una pantalla de celular (390 × 844), así que el validador pone un tope de palabras por tarjeta.
+El texto se corta en tarjetas al armar el sitio (`partesDe` en `tools/capsulas.mjs`): lo que va antes del primer `##` es la primera tarjeta, con el título de la cápsula, y cada sección `##` es otra, con su título. Después va una tarjeta por pregunta. Cada tarjeta tiene que entrar en una pantalla de celular (390 × 844), así que el validador pone un tope de palabras por tarjeta.
+
+Sin marcar nada, el texto se lee igual: la primera tarjeta es la portada y las demás, ideas. Quien escribe puede marcar más, siempre en Markdown común:
+
+| Tipo | Cómo se marca | Cómo se ve |
+|---|---|---|
+| Portada | la primera tarjeta, siempre | el número de la cápsula grande, el dibujo de la unidad, el título y el comienzo del texto, sobre el fondo teñido de la unidad |
+| Idea | una sección sin marca | el título grande y el texto, con la frase clave resaltada |
+| Ejemplo | `## Dos ejemplos {ejemplo}` | la escena en un recuadro, con el rótulo «Ejemplo» |
+| Diálogo | `## El chat del barrio {dialogo}` | un globo por cada párrafo `**Nombre:** lo que dice` (también citado con `>`), uno de cada lado; con un solo globo se rotula «Mensaje» en vez de «Diálogo» |
+| Para llevarte | `## Para llevarte {llevarte}`, la última sección | una o dos frases grandes sobre el acento lleno de la unidad; ahí va «Ya leí, preguntame» |
+| Pregunta y devolución | las de `capsula.json` | una tarjeta por pregunta; la devolución, en una franja verde o roja con su marca |
+| Integración | `tipo: "integracion"` en el plan | la portada con la franja amarilla y el dibujo de la pieza |
+
+Además, dentro de cualquier tarjeta:
+
+- **La frase clave** va entre `==` y `==` (`es ==un conjunto de afirmaciones donde…==`): se ve con un resaltador del color de la unidad. Puede tener negritas o enlaces adentro. Una por cápsula, en la definición, alcanza.
+- **Un diagrama** de premisas y conclusión, o de «si… entonces», es un bloque de código con su nombre. Las líneas antes de `---` son las premisas (de una a cuatro) o el «si»; la de después, la conclusión o el «entonces». El sitio lo dibuja con cajas y una flecha, en HTML y CSS, sin imágenes; los rótulos («Por lo tanto», «Si», «entonces») salen de los textos de la interfaz, en el idioma de la página. Sus palabras cuentan para el tope de la tarjeta.
+
+  ````md
+  ```argumento
+  Va a llover toda la tarde.
+  La bicisenda se inunda cuando llueve.
+  ---
+  No vengas en bici mañana.
+  ```
+
+  ```condicional
+  el lavarropas está desenchufado
+  ---
+  no arranca
+  ```
+  ````
+
+Las marcas `{tipo}` no se ven: el título queda sin ellas. La traducción lleva las mismas marcas en las mismas secciones.
+
+### El color y el dibujo de cada unidad
+
+En `capsulas.json`, cada unidad puede decir su `color` (`azul`, `verde`, `coral`, `violeta` o `ambar`) y su `icono`, el dibujo de la portada de sus cápsulas (`balanza`, `flechas`, `alerta`, `lupa`, `bombilla` o `brujula`). Si no dicen, van por el número de la unidad, en ese orden: la 1 azul con la balanza, la 2 verde con las flechas, la 3 coral con la alerta. El esquema acepta solo esos valores, que son los que el sitio sabe dibujar.
+
+Cada color trae su acento (`--u`), el fondo teñido de la portada (`--u-fondo`), el resaltado de la frase clave (`--u-marca`) y el texto sobre el acento lleno (`--sobre-u`), en claro y en oscuro (`site/src/styles/capsulas.css`, `.cap-u-<color>`). Todos llegan a 4,5:1 o más:
+
+| Color | Acento sobre el fondo, claro / oscuro | Acento sobre su fondo teñido | Texto sobre el acento |
+|---|---:|---:|---:|
+| azul | 7,2 / 8,5 | 6,4 / 6,9 | 7,2 / 8,5 |
+| verde | 6,4 / 10,4 | 5,6 / 8,2 | 6,4 / 10,4 |
+| coral | 5,7 / 9,1 | 5,0 / 7,4 | 5,7 / 9,1 |
+| violeta | 6,8 / 9,2 | 5,9 / 7,6 | 6,8 / 9,2 |
+| ámbar | 6,4 / 11,2 | 5,7 / 9,0 | 6,4 / 11,2 |
+
+`npm run probar:navegador` lo vuelve a medir en cada unidad armada, en claro y en oscuro.
 
 ## Qué controla el validador
 
@@ -62,12 +112,13 @@ El texto se corta en tarjetas al armar el sitio (`partesDe` en `tools/capsulas.m
 - una `carpeta` que no empieza con el número de la cápsula, o que no existe; una carpeta en `unidades/` que el plan no nombra;
 - un `capsula.json` cuyo `id` no es `<unidad>/<NN>`;
 - un `texto.md` de más de 450 palabras (900 en una integración), o una tarjeta de texto de más de 120;
+- una marca de tarjeta que no existe (`{escena}`), un cierre `{llevarte}` que no es la última tarjeta o que hay dos, una frase clave que abre `==` y no cierra, un diagrama sin `---` o con más premisas o conclusiones de las que entran (también en la traducción);
 - más de dos preguntas (cuatro en una integración), ids repetidos (entre `preguntas` y `repaso` juntas), una `correcta` fuera de las opciones, un id que empieza con `repaso-` (ese prefijo es del repaso) o un id tan largo que la clave del repaso pasaría de 64 caracteres;
 - una unidad con id `repaso` o `preguntas`;
 - una fuente que nombra un recurso que no está en `recursos.json`, o el mismo recurso dos veces;
 - imágenes, fórmulas o diagramas mal armados ([medios.md](medios.md)).
 
-Y avisos: más de tres tarjetas de texto en una cápsula; una opción correcta mucho más larga que las otras (más de 1,5 veces el largo promedio), porque se adivina por la forma; en una unidad con cuatro o más preguntas de opción, la correcta en la misma posición en más de la mitad; falta `INICIO.md`, el título de una cápsula no coincide con el del plan, una cápsula de más de 3 minutos, un texto sin secciones o con título propio, una cápsula que no está publicada, un recurso que nadie revisó, el ritmo (más de siete cápsulas, o menos de cinco, entre dos integraciones), los enlaces a Wikipedia que no llevan a un artículo en el idioma del archivo, y las traducciones que faltan o quedaron viejas. Una traducción que pasa el tope de palabras (del texto, o de una tarjeta hasta 130) es un aviso, no un error: el inglés suele quedar algo más largo o más corto.
+Y avisos: más de tres tarjetas de texto en una cápsula (el cierre «para llevarte» no cuenta); un diálogo sin ningún párrafo `**Nombre:** …`; una traducción con tarjetas de otro tipo que las del original; una opción correcta mucho más larga que las otras (más de 1,5 veces el largo promedio), porque se adivina por la forma; en una unidad con cuatro o más preguntas de opción, la correcta en la misma posición en más de la mitad; falta `INICIO.md`, el título de una cápsula no coincide con el del plan, una cápsula de más de 3 minutos, un texto sin secciones o con título propio, una cápsula que no está publicada, un recurso que nadie revisó, el ritmo (más de siete cápsulas, o menos de cinco, entre dos integraciones), los enlaces a Wikipedia que no llevan a un artículo en el idioma del archivo, y las traducciones que faltan o quedaron viejas. Una traducción que pasa el tope de palabras (del texto, o de una tarjeta hasta 130) es un aviso, no un error: el inglés suele quedar algo más largo o más corto.
 
 El build no se arma si un curso de `carreras.json` falta o no es válido.
 
@@ -82,13 +133,14 @@ El build no se arma si un curso de `carreras.json` falta o no es válido.
 
 En inglés, con `/en/` adelante. La portada de GUFA tiene una sección «Cursos en cápsulas» con una tarjeta por curso.
 
-La página de una unidad es una lista ordenada (`ol.cap-mazo`) con una entrada por cápsula escrita, y cada cápsula es una serie de tarjetas (`section.cap-tarjeta`): las de texto y una por pregunta. Cada tarjeta mide una pantalla menos la línea fija de arriba (`100dvh`), y la página usa `scroll-snap-type: y mandatory` con `scroll-snap-stop: always`, así que cada deslizada deja una tarjeta entera. Como Chromium no respeta `scroll-snap-stop` con la rueda o el trackpad, el script limita un gesto a una tarjeta: al terminar el desplazamiento (`scrollend`), si un gesto pasó de largo, vuelve a la siguiente de la que salió. Si alguna tarjeta no entra en la pantalla (letra al doble, zoom de 200 %, o una pantalla de menos de 30rem de alto), el encaje pasa a `proximity` (`html[data-snap-libre]`) y no se corrige ningún gesto, para que se pueda leer la tarjeta entera. En pantallas bajas (360 × 740, o con la barra del navegador a la vista) la tarjeta contestada se compacta: en una de opción no se repite la correcta (ya está marcada), las opciones que no eran ni la correcta ni la elegida se achican y el pie va en una línea; si igual no entra, al terminar la cápsula «Siguiente» se trae a la vista. Arriba queda fija una línea con el curso, la unidad, en qué tarjeta estás y el avance (`nav.cap-hilo`, con un `<progress>`). La última tarjeta de texto tiene el botón «Ya leí, preguntame»; la última pregunta, las fuentes plegadas y un link a la siguiente cápsula, que aparece recién al contestar. La última cápsula lleva a la unidad que sigue o, si no está escrita, lista lo que viene.
+La página de una unidad es una lista ordenada (`ol.cap-mazo`) con una entrada por cápsula escrita, y cada cápsula es una serie de tarjetas (`section.cap-tarjeta`, con su tipo en `cap-t-<tipo>`): las de texto y una por pregunta. Adentro de cada tarjeta, un panel (`.cap-panel`) lleva arriba la barra de la cápsula, un segmento por tarjeta lleno hasta la que se ve y «2/5» (el lector de pantalla lee «Tarjeta 2 de 5»), y lo demás centrado en el alto que queda. En celu el fondo de cada tipo va de borde a borde; en compu cada tarjeta es una diapositiva: el panel redondeado, del alto de la pantalla. Los dibujos (íconos de 24 y los de la portada, en el trazo de las ilustraciones del sitio) están una sola vez por página, como símbolos (`site/src/components/CapsulasDibujos.astro`), y toman el color de la unidad. Cada tarjeta mide una pantalla menos la línea fija de arriba (`100dvh`), y la página usa `scroll-snap-type: y mandatory` con `scroll-snap-stop: always`, así que cada deslizada deja una tarjeta entera. Como Chromium no respeta `scroll-snap-stop` con la rueda o el trackpad, el script limita un gesto a una tarjeta: al terminar el desplazamiento (`scrollend`), si un gesto pasó de largo, vuelve a la siguiente de la que salió. Si alguna tarjeta no entra en la pantalla (letra al doble, zoom de 200 %, o una pantalla de menos de 30rem de alto), el encaje pasa a `proximity` (`html[data-snap-libre]`) y no se corrige ningún gesto, para que se pueda leer la tarjeta entera. En pantallas bajas (360 × 740, o con la barra del navegador a la vista) la tarjeta contestada se compacta: en una de opción no se repite la correcta (ya está marcada), las opciones que no eran ni la correcta ni la elegida se achican y el pie va en una línea; si igual no entra, al terminar la cápsula «Siguiente» se trae a la vista. Arriba queda fija una línea con el curso, la unidad, en qué tarjeta estás y el avance (`nav.cap-hilo`, con un `<progress>`). La última tarjeta de texto tiene el botón «Ya leí, preguntame»; la última pregunta, las fuentes plegadas y un link a la siguiente cápsula, que aparece recién al contestar. La última cápsula lleva a la unidad que sigue o, si no está escrita, lista lo que viene.
 
 - **Leer y después contestar:** al tocar «Ya leí, preguntame», o al pararse en la primera pregunta después de haberse parado en la última tarjeta de texto, las tarjetas de texto de esa cápsula se pliegan (con una nota que lo dice) y quedan solo las preguntas: se contestan de memoria. Contestadas todas, el texto vuelve a abrirse. Lo que se cruza sin parar (un gesto fuerte, la tecla Fin) no pliega nada: nunca se saltea texto sin leer. «Parar» es el fin del desplazamiento (`scrollend`, o 150 ms sin desplazarse donde no existe).
 - **Las preguntas:** una de opción se comprueba y dice enseguida si está bien, con la explicación; una abierta muestra la respuesta modelo y quien contesta se autoevalúa («La sabía» o «No del todo»). Al contestar, el foco va a la devolución.
 - **Teclado y lector de pantalla:** la página tiene su `h1`; las preguntas son formularios con `fieldset` y `legend`, la devolución está en una región `role="status"`, cada tarjeta de preguntas es una región con nombre («De memoria: <cápsula>»), y Tab recorre todo en orden. El link «Siguiente» lleva el foco a la próxima cápsula.
 - **Sin JavaScript** las cápsulas se leen igual, el texto y las preguntas una debajo de otra, sin el botón ni el plegado, y cada respuesta está en un `<details>` que se abre a mano. El script solo agrega el plegado, la corrección, el avance, el repaso y el retomar.
-- **Celu primero:** en compu, la misma columna centrada, con cada tarjeta como un panel. Usa las fuentes y variables del estilo Taller ([diseno.md](diseno.md)); el CSS está en `site/src/styles/capsulas.css`. `npm run probar:navegador` revisa en 390 × 844 que cada tarjeta entre, antes y después de contestar, y que un gesto fuerte avance una sola; que ni un gesto fuerte ni la tecla Fin plieguen texto sin leer; que en 360 × 740 las contestadas entren y que en 360 × 684 «Siguiente» quede a la vista.
+- **Transiciones:** al llegar a una tarjeta, lo que tiene adentro sube y aparece de a un elemento siguiendo el desplazamiento, y la frase clave se pinta como con un resaltador (`animation-timeline: view()`, solo CSS; donde el navegador no lo tiene, se ve quieto). Terminan antes de que la tarjeta quede entera a la vista. Al contestar, la devolución aparece y la opción correcta late. Con `prefers-reduced-motion` no hay ninguna.
+- **Celu primero:** en compu, la misma columna centrada, con cada tarjeta como un panel. Usa las fuentes y variables del estilo Taller ([diseno.md](diseno.md)); el CSS está en `site/src/styles/capsulas.css`. `npm run probar:navegador` revisa en 390 × 844 que cada tarjeta entre, antes y después de contestar, y que un gesto fuerte avance una sola; que ni un gesto fuerte ni la tecla Fin plieguen texto sin leer; que en 360 × 740 las contestadas entren y que en 360 × 684 «Siguiente» quede a la vista; y, en claro y en oscuro, que cada cápsula abra con su portada, que la barra de cada tarjeta diga en cuál estás, que no queden marcas a la vista (diagramas sin dibujar, `==`, `{tipo}`), el contraste del color de la unidad y que con `prefers-reduced-motion` no haya animaciones.
 
 El texto de cada cápsula se arma al construir el sitio; en el navegador solo corre `site/src/lib/capsulas-cliente.ts`, sin librerías.
 

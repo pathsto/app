@@ -60,7 +60,7 @@ Sin marcar nada, el texto se lee igual: la primera tarjeta es la portada y las d
 | Portada | la primera tarjeta, siempre | el número de la cápsula grande, el dibujo de la unidad, el título y el comienzo del texto, sobre el fondo teñido de la unidad |
 | Idea | una sección sin marca | el título grande y el texto, con la frase clave resaltada |
 | Ejemplo | `## Dos ejemplos {ejemplo}` | la escena en un recuadro, con el rótulo «Ejemplo» |
-| Diálogo | `## El chat del barrio {dialogo}` | un globo por cada párrafo `**Nombre:** lo que dice` (también citado con `>`), uno de cada lado |
+| Diálogo | `## El chat del barrio {dialogo}` | un globo por cada párrafo `**Nombre:** lo que dice` (también citado con `>`), uno de cada lado; con un solo globo se rotula «Mensaje» en vez de «Diálogo» |
 | Para llevarte | `## Para llevarte {llevarte}`, la última sección | una o dos frases grandes sobre el acento lleno de la unidad; ahí va «Ya leí, preguntame» |
 | Pregunta y devolución | las de `capsula.json` | una tarjeta por pregunta; la devolución, en una franja verde o roja con su marca |
 | Integración | `tipo: "integracion"` en el plan | la portada con la franja amarilla y el dibujo de la pieza |

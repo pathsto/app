@@ -135,6 +135,10 @@ export function tarjetaHtml(html: string, tipo: TipoTarjeta, idioma: string): st
   return salida;
 }
 
+/** El rótulo de una tarjeta de ejemplo o de diálogo: un diálogo de un solo globo se rotula «Mensaje». */
+export const rotuloDe = (p: Parte): "ejemplo" | "dialogo" | "mensaje" =>
+  p.tipo === "dialogo" ? ((p.html.match(/class="cap-globo /g) ?? []).length > 1 ? "dialogo" : "mensaje") : "ejemplo";
+
 /** Las cápsulas escritas de una unidad, o de todo el curso. */
 export const escritas = (u: Unidad) => u.capsulas.filter((c) => c.carpeta);
 export const conMaterial = (c: Curso) => c.unidades.filter((u) => escritas(u).length > 0);

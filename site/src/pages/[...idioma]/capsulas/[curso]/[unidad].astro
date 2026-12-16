@@ -12,7 +12,7 @@ import Md from "../../../../components/Md.astro";
 import Dibujos from "../../../../components/CapsulasDibujos.astro";
 import "../../../../styles/capsulas.css";
 import { idiomas, parametroIdioma, mdLinea } from "../../../../lib/contenido";
-import { cursos, conMaterial, escritas, capsula, recursos, urlCurso, ancla, idCapsula, preguntaHtml, catalogoDelCurso, repasoDe, colorDe, iconoDe, type Curso, type Unidad } from "../../../../lib/capsulas";
+import { cursos, conMaterial, escritas, capsula, recursos, urlCurso, ancla, idCapsula, preguntaHtml, catalogoDelCurso, repasoDe, colorDe, iconoDe, rotuloDe, type Curso, type Unidad } from "../../../../lib/capsulas";
 import { traductor } from "../../../../lib/textos";
 import { enLista } from "../../../../lib/traductor";
 
@@ -124,8 +124,8 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                           {sigue}
                           {(parte.tipo === "ejemplo" || parte.tipo === "dialogo") && (
                             <p class="cap-tipo">
-                              <svg class="cap-icono" aria-hidden="true" viewBox="0 0 24 24"><use href={`#cap-i-${parte.tipo}`} /></svg>
-                              {t(`capsulas.${parte.tipo}`)}
+                              <svg class="cap-icono" aria-hidden="true" viewBox="0 0 24 24"><use href={`#cap-i-${rotuloDe(parte)}`} /></svg>
+                              {t(`capsulas.${rotuloDe(parte)}`)}
                             </p>
                           )}
                           <h3 class="cap-seccion" set:html={mdLinea(parte.titulo!)} />

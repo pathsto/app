@@ -143,7 +143,6 @@
 .gufa-paso.completo .gufa-paso-estado::before { content: "✓ "; }
 .gufa-paso.actual .gufa-paso-estado { padding: .1rem .6rem; border-radius: 999px; background: var(--acento); color: var(--sobre-acento); font-weight: 800; }
 .gufa-paso.bloqueado .gufa-paso-estado { padding: .1rem .6rem; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--linea); color: var(--suave); }
-.gufa-paso-campos { min-width: 0; margin: 0; padding: 0; border: 0; }
 .gufa-paso-cuerpo { padding: 0; }
 .gufa-consigna { font-size: var(--t-lg); line-height: 1.5; font-weight: 600; }
 

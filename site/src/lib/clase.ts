@@ -30,6 +30,8 @@ export async function iniciarClase(raiz: HTMLElement) {
   const pantallas = [...raiz.querySelectorAll<HTMLElement>(".gufa-pantalla")];
   const minutos = (li: HTMLElement) => Number(li.dataset.min ?? 0);
   const CLAVE_VISTA = "gufa:vista";
+  // Lo que completa o responde un paso: en un paso bloqueado no se puede usar.
+  const PARA_RESPONDER = "[data-accion], .gufa-texto, .gufa-opciones input, .gufa-texto-pregunta, .gufa-responder, .gufa-autocorreccion button";
   let todo = localStorage.getItem(CLAVE_VISTA) === "todo";
   // La pantalla que se ve en la vista de a un paso. null: todavía no se eligió (la elige el primer dibujar()).
   let visible: HTMLElement | null = null;
@@ -136,8 +138,16 @@ export async function iniciarClase(raiz: HTMLElement) {
       li.classList.toggle("completo", completo);
       li.classList.toggle("actual", i === actual);
       li.classList.toggle("bloqueado", bloqueado);
-      // Bloqueado, se ve en «Ver todo junto» pero no se puede responder.
-      li.querySelector<HTMLFieldSetElement>(".gufa-paso-campos")!.disabled = bloqueado;
+      // Bloqueado, se ve en «Ver todo junto» y se puede leer (letra, voz, fichas), pero no completar ni responder.
+      for (const el of li.querySelectorAll<HTMLButtonElement | HTMLInputElement | HTMLTextAreaElement>(PARA_RESPONDER)) {
+        if (bloqueado && !el.disabled) {
+          el.disabled = true;
+          el.dataset.bloqueo = "";
+        } else if (!bloqueado && "bloqueo" in el.dataset) {
+          el.disabled = false;
+          delete el.dataset.bloqueo;
+        }
+      }
       const estadoPaso = li.querySelector<HTMLElement>(".gufa-paso-estado")!;
       estadoPaso.textContent = t(completo ? "paso.hecho" : i === actual ? "paso.ahora" : "paso.bloqueado");
       estadoPaso.title = bloqueado ? t("paso.seAbre") : "";

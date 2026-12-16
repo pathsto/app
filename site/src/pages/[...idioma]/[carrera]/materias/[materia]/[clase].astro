@@ -192,7 +192,6 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "materias", materia.id
               </p>
             </header>
             <div class="gufa-paso-cuerpo" id={`paso-${p.id}-cuerpo`}>
-              <fieldset class="gufa-paso-campos">
               {p.tipo === "pregunta_previa" && (
                 <>
                   <p class="gufa-consigna">{s(p, "texto")}</p>
@@ -353,7 +352,6 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "materias", materia.id
                   <button type="button" class="gufa-guardar" data-accion="entregar">{t("entrega.boton")}</button>
                 </>
               )}
-              </fieldset>
               <p class="gufa-error" role="alert" hidden />
             </div>
           </section>

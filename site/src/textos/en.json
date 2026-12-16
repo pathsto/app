@@ -118,6 +118,10 @@
     "yProyecto": " and a final project",
     "enPasos": ", in {n} steps. A step is the suggested order, not a time period: you move on to the next course when you pass the previous one.",
     "clases0": "There are no classes to take yet.",
+    "clasesDeMateria": {
+      "one": "{n} class",
+      "other": "{n} classes"
+    },
     "clases": {
       "one": "For now there is one class to take.",
       "other": "For now there are {n} classes to take."

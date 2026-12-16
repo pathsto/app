@@ -1,0 +1,157 @@
+// El plan de cada carrera tal como lo dice su índice (tools/indice.mjs, docs/indice.md): títulos en el idioma pedido,
+// materias en el orden del plan y, de cada una, si tiene material y sus clases. Las materias comunes («desde») se completan
+// con el índice de su base. Con esto se arman la barra lateral, los mapas, el inicio de cada carrera y la portada sin
+// abrir el materia.json ni el clase.json de nadie; las páginas de una materia o de una clase sí leen sus archivos
+// (contenido.ts).
+// Por ahora cada índice se genera al armar el sitio, una vez por repo; cuando los repos de contenido lo publiquen, se
+// podrá leer el suyo en vez de generarlo.
+import { generarIndice } from "../../../tools/indice.mjs";
+import { enOrden, original, prefijo, url, type Carrera, type MateriaEnCarrera } from "./contenido.ts";
+
+export { enOrden };
+
+type Textos = Record<string, string>;
+interface ClaseIndice {
+  numero: number;
+  carpeta?: string;
+  titulos: Textos;
+  version?: string;
+  pasos?: number;
+  huella?: string;
+}
+interface MateriaIndiceArchivo {
+  id: string;
+  numero?: number;
+  paso?: number;
+  requiere: string[];
+  junto_con?: string;
+  titulos: Textos;
+  bloques?: Textos;
+  desde?: string;
+  material?: true;
+  version?: string;
+  evaluacion?: true;
+  clases?: ClaseIndice[];
+  desafios?: { numero: number; carpeta?: string; titulos: Textos }[];
+}
+/** El índice de un repo, como lo escribe tools/indice.mjs. */
+export interface Indice {
+  formato: number;
+  tipo: "carrera" | "base";
+  id: string;
+  repo: string | null;
+  commit: string | null;
+  idiomas: string[];
+  titulos: Textos;
+  descripciones?: Textos;
+  vertical?: { id: string; nombres: Textos };
+  materias: MateriaIndiceArchivo[];
+}
+
+export interface ClaseDelPlan {
+  numero: number;
+  carpeta?: string;
+  titulo: string;
+  version?: string;
+  pasos?: number;
+}
+/** Una materia del plan de una carrera, con lo que dice el índice (el suyo o, si es común, el de su base). */
+export interface MateriaDelPlanIndice extends MateriaEnCarrera {
+  /** Tiene carpeta con su materia.json (en la carrera o en su base). */
+  conMaterial: boolean;
+  /** Con qué id se guarda su avance: la carrera, o la base si es común. Solo si tiene material. */
+  ambito?: string;
+  evaluacion: boolean;
+  clases: ClaseDelPlan[];
+  desafios: { numero: number; carpeta?: string; titulo: string }[];
+}
+/** El plan de una carrera en un idioma. Sirve donde se pide una Carrera: tiene su carpeta y su plan. */
+export interface PlanDeCarrera extends Carrera {
+  commit: string | null;
+  materias: MateriaDelPlanIndice[];
+}
+
+const carpetas = (): string[] => JSON.parse(process.env.GUFA_CARRERAS ?? "[]");
+const carpetasBases = (): string[] => JSON.parse(process.env.GUFA_BASES ?? "[]");
+const reposConfigurados = (): { dir: string; repo: string }[] => JSON.parse(process.env.GUFA_REPOS ?? "[]");
+
+// Un índice por carpeta, generado una sola vez por proceso.
+const indices = new Map<string, Indice>();
+export function indiceDe(dir: string): Indice {
+  let i = indices.get(dir);
+  if (!i) {
+    i = generarIndice(dir, { repo: reposConfigurados().find((r) => r.dir === dir)?.repo }) as Indice;
+    indices.set(dir, i);
+  }
+  return i;
+}
+
+/** Un texto del índice en un idioma: el de ese idioma o, si el repo no lo tiene, el del original. */
+const en = (textos: Textos | undefined, idioma: string): string | undefined => textos?.[idioma] ?? textos?.[original()] ?? (textos ? Object.values(textos)[0] : undefined);
+
+const clasesEn = (clases: ClaseIndice[] = [], idioma: string): ClaseDelPlan[] =>
+  clases.map((c) => ({ numero: c.numero, ...(c.carpeta ? { carpeta: c.carpeta, version: c.version, pasos: c.pasos } : {}), titulo: en(c.titulos, idioma)! }));
+
+const planes = new Map<string, PlanDeCarrera[]>();
+
+/** Las carreras configuradas con su plan, en el orden de carreras.json, en un idioma. */
+export function planesDeCarreras(idioma = original()): PlanDeCarrera[] {
+  const hechos = planes.get(idioma);
+  if (hechos) return hechos;
+  const bases = new Map(carpetasBases().map((dir) => indiceDe(dir)).map((b) => [b.repo, b]));
+  const lista = carpetas().map((dir): PlanDeCarrera => {
+    const c = indiceDe(dir);
+    return {
+      id: c.id,
+      titulo: en(c.titulos, idioma)!,
+      ...(c.descripciones ? { descripcion: en(c.descripciones, idioma) } : {}),
+      ...(c.repo ? { repo: c.repo } : {}),
+      ...(c.vertical ? { vertical: { id: c.vertical.id, nombre: en(c.vertical.nombres, idioma)! } } : {}),
+      idiomas: c.idiomas,
+      dir,
+      commit: c.commit,
+      materias: c.materias.map((m): MateriaDelPlanIndice => {
+        const base = m.desde ? bases.get(m.desde) : undefined;
+        const fuente = base ? base.materias.find((x) => x.id === m.id) : m;
+        const conMaterial = !!fuente?.material;
+        return {
+          id: m.id,
+          ...(m.numero !== undefined ? { numero: m.numero } : {}),
+          titulo: en(m.titulos, idioma)!,
+          ...(m.bloques ? { bloque: en(m.bloques, idioma) } : {}),
+          paso: m.paso!,
+          requiere: m.requiere,
+          ...(m.junto_con ? { junto_con: m.junto_con } : {}),
+          ...(m.desde ? { desde: m.desde } : {}),
+          conMaterial,
+          ...(conMaterial ? { ambito: base ? base.id : c.id } : {}),
+          evaluacion: !!fuente?.evaluacion,
+          clases: conMaterial ? clasesEn(fuente!.clases, idioma) : [],
+          desafios: conMaterial ? (fuente!.desafios ?? []).map((d) => ({ numero: d.numero, ...(d.carpeta ? { carpeta: d.carpeta } : {}), titulo: en(d.titulos, idioma)! })) : [],
+        };
+      }),
+    };
+  });
+  planes.set(idioma, lista);
+  return lista;
+}
+
+export function planDeCarrera(id: string, idioma = original()): PlanDeCarrera | undefined {
+  return planesDeCarreras(idioma).find((c) => c.id === id);
+}
+
+/** Si la materia tiene alguna clase publicada (con carpeta). */
+export const conClases = (m: { clases: { carpeta?: string }[] }) => m.clases.some((c) => c.carpeta);
+
+const dos = (n: number) => String(n).padStart(2, "0");
+
+/** Las clases publicadas de la carrera, en el orden del plan: la primera es por donde arrancar. */
+export function clasesDelPlan(c: PlanDeCarrera, idioma = original()): { id: string; materia: string; ambito: string; titulo: string; href: string }[] {
+  return enOrden(c.materias)
+    .filter((m) => m.conMaterial)
+    .flatMap((m) =>
+      m.clases
+        .filter((x) => x.carpeta)
+        .map((x) => ({ id: `${m.id}/${dos(x.numero)}`, materia: m.id, ambito: m.ambito!, titulo: x.titulo, href: prefijo(idioma) + url(c, "materias", m.id, dos(x.numero)) })),
+    );
+}

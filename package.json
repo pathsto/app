@@ -17,6 +17,7 @@
     "build": "npm run validar && npm run build -w site",
     "traducir": "node tools/traducir.mjs",
     "probar:navegador": "node tools/probar-navegador.mjs",
+    "peso": "node tools/peso.mjs",
     "indice": "node tools/indice.mjs"
   },
   "dependencies": {

@@ -16,7 +16,8 @@
 // El build deja el plan, las clases y sus pasos; el navegador calcula y dibuja.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import MapaPlan from "../../components/MapaPlan.astro";
-import { idiomas, parametroIdioma, prefijo, carreras, planConAvance, catalogoAvance, catalogoEvaluaciones, catalogoRepaso } from "../../lib/contenido";
+import { idiomas, parametroIdioma, prefijo, planConAvance, catalogoAvance, catalogoEvaluaciones, catalogoRepaso } from "../../lib/contenido";
+import { planesDeCarreras } from "../../lib/indice";
 import { traductor } from "../../lib/textos";
 
 export function getStaticPaths() {
@@ -25,7 +26,7 @@ export function getStaticPaths() {
 const { idioma } = Astro.props as { idioma: string };
 const t = traductor(idioma);
 const ir = prefijo(idioma);
-const lista = carreras(idioma).map((carrera) => ({ carrera, plan: planConAvance(carrera, idioma) }));
+const lista = planesDeCarreras(idioma).map((carrera) => ({ carrera, plan: planConAvance(carrera, idioma) }));
 const catalogo = catalogoAvance(idioma);
 const evaluaciones = catalogoEvaluaciones(idioma);
 const repasos = catalogoRepaso(

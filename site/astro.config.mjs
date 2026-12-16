@@ -42,8 +42,17 @@ const IDIOMAS = [...new Set([ORIGINAL, ...porCarrera.flat()])];
 const TRADUCCIONES = IDIOMAS.slice(1);
 process.env.GUFA_IDIOMAS = JSON.stringify(IDIOMAS);
 
+// Los dibujos de los íconos de Starlight que se comparten en un archivo (src/lib/iconos.ts). Starlight no exporta su lista,
+// así que se lee de su carpeta; si un día no está, los íconos quedan en línea como antes.
+const { ICONOS_COMPARTIDOS } = await import("./src/lib/iconos.ts");
+try {
+  const { Icons } = await import(new URL("./components-internals/Icons.js", import.meta.resolve("@astrojs/starlight")).href);
+  process.env.GUFA_ICONOS = JSON.stringify(Object.fromEntries(ICONOS_COMPARTIDOS.filter((n) => Icons[n]).map((n) => [n, Icons[n]])));
+} catch (e) {
+  console.warn(`aviso: los íconos quedan en línea en cada página (no se pudieron leer los de Starlight: ${e instanceof Error ? e.message : e})`);
+}
+
 const { carreras, materias, numero, url } = await import("./src/lib/contenido.ts");
-const { barraLateral } = await import("./src/lib/barra.ts");
 const { crearTraductor } = await import("./src/lib/traductor.ts");
 
 // Los textos de la interfaz, leídos del disco (textos.ts usa import.meta.glob, que es de Vite y no corre acá).
@@ -52,6 +61,15 @@ const dirTextos = new URL("./src/textos/", import.meta.url);
 const diccionarios = Object.fromEntries(readdirSync(dirTextos).filter((f) => f.endsWith(".json")).map((f) => [f.slice(0, -5), leerJson(new URL(f, dirTextos).pathname)]));
 const tDe = (/** @type {string} */ idioma) => crearTraductor(idioma, diccionarios[idioma] ?? {}, diccionarios.es);
 const t = tDe(ORIGINAL);
+
+// Los enlaces del sitio en la barra de la configuración, con el rótulo del original y los demás idiomas en translations.
+function barraDelSitio(/** @type {string[]} */ idiomas, /** @type {(i: string) => (k: string) => string} */ tDe) {
+  return [["barra.inicio", "/"], ["barra.cuenta", "/cuenta/"], ["barra.acerca", "/acerca/"]].map(([clave, link]) => ({
+    label: tDe(idiomas[0])(clave),
+    link,
+    translations: Object.fromEntries(idiomas.slice(1).map((i) => [i, tDe(i)(clave)])),
+  }));
+}
 
 const leidas = carreras().map((carrera) => ({ carrera, materias: materias(carrera) }));
 for (const { carrera } of leidas) {
@@ -92,16 +110,28 @@ export default defineConfig({
         root: { label: autonimo(ORIGINAL), lang: ORIGINAL },
         ...Object.fromEntries(TRADUCCIONES.map((i) => [i, { label: autonimo(i), lang: i }])),
       },
-      sidebar: barraLateral(IDIOMAS, (idioma) => carreras(idioma).map((carrera) => ({ carrera, materias: materias(carrera, idioma) })), tDe),
+      // La barra de cada página la arma src/barra-ruta.ts con el índice de su carrera (src/lib/barra.ts), o la saca fuera de
+      // una carrera. Acá van solo los enlaces del sitio, para que Starlight no arme nada grande que después se descarta.
+      sidebar: barraDelSitio(IDIOMAS, tDe),
+      routeMiddleware: "./src/barra-ruta.ts",
       // En el lugar del buscador (pagefind está apagado), el enlace a Mi avance y los idiomas como links cortos, visibles también en celu.
       // La portada usa este mismo encabezado; su hero lo arma la página (ver src/components/Hero.astro).
       // El pie del sitio va debajo del contenido de cada página, fuera de <main> (ver src/components/ContenidoConPie.astro).
-      components: { Search: "./src/components/Encabezado.astro", Hero: "./src/components/Hero.astro", TwoColumnContent: "./src/components/ContenidoConPie.astro" },
+      // El pie del menú de celu queda vacío: sus selectores de tema e idioma ya están en el pie y en el encabezado (src/components/MenuCelu.astro).
+      components: {
+        Search: "./src/components/Encabezado.astro",
+        Hero: "./src/components/Hero.astro",
+        TwoColumnContent: "./src/components/ContenidoConPie.astro",
+        MobileMenuFooter: "./src/components/MenuCelu.astro",
+      },
       customCss: ["./src/styles/gufa.css"],
       pagefind: false,
     }),
   ],
   vite: {
+    // Los scripts y las hojas de estilo van siempre en su archivo, nunca copiados dentro de cada página: el navegador los
+    // baja una vez y los guarda en caché (Astro copia en la página los de menos de 4 KB). Lo demás, como siempre.
+    build: { assetsInlineLimit: (/** @type {string} */ archivo) => (/\.(js|css)$/.test(archivo) ? false : undefined) },
     // En desarrollo (`npm run dev -w site`) la API corre aparte en :3000.
     server: { proxy: { "/api": process.env.API_URL ?? "http://localhost:3000" } },
   },

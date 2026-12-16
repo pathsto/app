@@ -20,6 +20,7 @@ En `.env`:
 - `CARRERA_LOCAL`: `../gufa_ciberseguridad` si la clonaste al lado. Vacío, el build la clona de GitHub.
 - `BASE_LOCAL`: `../gufa_base` si la clonaste al lado. Vacío, el build la clona de GitHub.
 - `ALLOWED_EMAILS`: tu mail, para que entres solo vos. Vacío deja entrar a cualquiera.
+- `EMAIL_HASH_SECRET`: la clave de las huellas de mail. Generala con `openssl rand -hex 32`. La base no guarda mails, guarda HMAC(clave, mail): con otra clave nadie encuentra su cuenta, así que se elige una vez y no se cambia. Guardala aparte de los respaldos de la base. Sin ella la API no arranca.
 - `POSTGRES_PASSWORD`: una larga, solo con letras y números (va dentro de una URL). Elegila antes de la primera vez: cambiarla acá después no cambia la de la base ya creada.
 - Para entrar desde otra máquina de tu red: `BIND` con la IP de momo en la LAN y `SITE_URL` con la dirección que vas a abrir, por ejemplo `http://192.168.1.50:8080`.
 
@@ -30,7 +31,7 @@ docker compose up -d --build
 - Sitio: `http://localhost:8080`, o lo que pusiste en `SITE_URL`.
 - Mails: `http://localhost:8025`.
 
-Para entrar, pedí el link en **Entrar**, abrilo desde Mailpit y tocá el botón **Entrar**. Ningún mail sale a internet.
+Para entrar, pedí el link en **Entrar**, abrilo desde Mailpit y tocá el botón **Entrar**. Ningún mail sale a internet. Mailpit guarda los últimos 200 mails que atrapó, con su dirección: la base de GUFA no tiene mails, pero Mailpit sí, hasta que los borres desde su página.
 
 > No lo expongas a internet. Por defecto todo escucha en `127.0.0.1`. Si ponés la IP de la LAN en `BIND`, cualquiera de tu red que abra Mailpit puede ver los links de entrada.
 
@@ -61,6 +62,16 @@ Cuando entraron las materias comunes (gufa_base), en momo cambió esto:
 
 Las direcciones de esas materias no cambian (`/ciberseguridad/materias/logica/`). El compose y el Dockerfile ya pasan la base como contexto (`base_local`); con `BASE_LOCAL` vacío usan `deploy/sin-carrera`, que está vacía, y clonan.
 
+## Al pasar a cuentas sin mail
+
+Desde las migraciones `009_cuentas_anonimas.sql` y `010_sin_mail.sql` la base no guarda mails: cada cuenta tiene la huella de su mail (HMAC-SHA256 con `EMAIL_HASH_SECRET`) y un nombre que pone el sistema. Para actualizar momo:
+
+1. Respaldo de la base (abajo).
+2. En `.env`, `EMAIL_HASH_SECRET=` con una clave nueva: `openssl rand -hex 32`. Anotala en un lugar seguro y aparte.
+3. `git pull` y `docker compose up -d --build`.
+
+Al arrancar, la API aplica las dos migraciones en una transacción: calcula la huella de cada mail guardado, le da a cada cuenta un nombre al azar y borra la columna del mail. El progreso no se toca: cada cuenta conserva su id. También borra los links de entrada pendientes (quien estaba por entrar pide otro) y reinicia los contadores del formulario. Si falta la clave, la API no arranca y la base queda como estaba. Después, cada persona entra con su mail como siempre y ve su nombre nuevo en Mi cuenta y en Mi avance. El respaldo de antes de migrar todavía tiene los mails en claro: borralo cuando veas que todo anda.
+
 ## El formulario de entrada y los bots
 
 Para entrar alcanza con escribir un mail: la API manda un link. Para que nadie use ese formulario para mandarle mails a cualquiera, llenar la base o averiguar qué mails están habilitados, la API hace esto antes de mandar nada:
@@ -71,7 +82,7 @@ Para entrar alcanza con escribir un mail: la API manda un link. Para que nadie u
 4. **Turnstile**, si está configurado (abajo).
 5. **Siempre la misma respuesta.** Haya o no cuenta y esté o no habilitado el mail, la respuesta es la misma, y el mail se manda después de responder: ni el texto ni la demora dicen nada. Los links sirven una vez, vencen a los 15 minutos (`LINK_MINUTES`) y se guardan como hash; al entrar, los demás links pendientes de ese mail dejan de servir.
 
-Los contadores van en Postgres (tabla `limites_login`, migración `004_limites_login.sql`, que la API aplica sola al arrancar) y no en memoria: en producción la API corre en Cloudflare Workers, donde cada pedido puede caer en una instancia distinta, y en momo así no se reinician con la API. Se guarda el hash de la IP y del mail, nunca el valor, y las ventanas viejas se borran solas.
+Los contadores van en Postgres (tabla `limites_login`, migración `004_limites_login.sql`, que la API aplica sola al arrancar) y no en memoria: en producción la API corre en Cloudflare Workers, donde cada pedido puede caer en una instancia distinta, y en momo así no se reinician con la API. Se guarda un HMAC de la IP y la huella del mail (con `EMAIL_HASH_SECRET`), nunca el valor, y las ventanas viejas se borran solas.
 
 La IP sale del encabezado `CF-Connecting-IP`. En momo lo pone Caddy con la IP de quien se conecta (pisa el que mande el cliente); en producción lo pone Cloudflare. Por eso el puerto de la API no se publica: si alguien le habla directo, puede inventarse la IP. Con Docker Desktop (Mac, Windows) Caddy ve a todos con la misma IP y el límite por IP es uno solo para toda la casa; en Linux ve la real.
 

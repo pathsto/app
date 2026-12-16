@@ -20,12 +20,26 @@ export async function api<T = any>(ruta: string, opciones: { metodo?: string; bo
   return datos as T;
 }
 
-/** El alumno con sesión, o null si no entró (o si la API no responde). */
-export async function yo(): Promise<{ email: string; alta: string } | null> {
+/**
+ * El alumno con sesión, o null si no entró (o si la API no responde). La cuenta no tiene mail: se muestra su nombre,
+ * que pone el sistema.
+ */
+export async function yo(): Promise<{ nombre: string; alta: string } | null> {
   try {
     return await api("/yo");
   } catch {
     return null;
+  }
+}
+
+/** Borra la cuenta con todo su progreso y lo que este navegador guardaba, así no vuelve a subirse al entrar. */
+export async function borrarCuenta(): Promise<void> {
+  await api("/cuenta", { metodo: "DELETE" });
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith("gufa:")) localStorage.removeItem(k);
+    sessionStorage.removeItem("gufa-fusion");
+  } catch {
+    // Sin storage no hay nada que borrar.
   }
 }
 

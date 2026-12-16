@@ -85,7 +85,9 @@ console.log("ok  la API responde y llega a la base");
 const carreraPrueba = "prueba-compose";
 const clase = "prueba-compose/01";
 const primera = await entrar();
-assert.equal((await api("/yo", { cookie: primera })).datos.email, EMAIL);
+const yo = (await api("/yo", { cookie: primera })).datos;
+assert.match(yo.nombre, /^[a-z]+-[a-z]+(-[0-9]{2,3})?$/, "la cuenta tiene un nombre generado");
+assert.ok(!JSON.stringify(yo).includes(EMAIL), "la API no devuelve el mail");
 console.log("ok  se entra con el link de Mailpit");
 
 const paso = `paso-${Date.now()}`;

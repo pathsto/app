@@ -1,0 +1,31 @@
+---
+// La página de quienes moderan el foro (MODERADORES en la configuración de la API): lo oculto y lo reportado, con
+// ocultar, dejar visible y suspender, y el registro de lo hecho. La API decide quién puede: la página solo pregunta.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { idiomas, parametroIdioma, prefijo } from "../../lib/contenido";
+import { traductor } from "../../lib/textos";
+import "../../styles/foro.css";
+
+export function getStaticPaths() {
+  return idiomas().map((idioma) => ({ params: { idioma: parametroIdioma(idioma) }, props: { idioma } }));
+}
+const { idioma } = Astro.props as { idioma: string };
+const t = traductor(idioma);
+const ir = prefijo(idioma);
+---
+
+<StarlightPage frontmatter={{ title: t("foro.moderar.titulo"), tableOfContents: false, head: [{ tag: "meta", attrs: { name: "robots", content: "noindex" } }] }}>
+  <p id="moderar-estado" class="gufa-nota" role="status"></p>
+  <p id="moderar-sin-sesion" hidden set:html={t("foro.moderar.sinSesion", { href: `${ir}/entrar/?volver=${ir}/moderar/` })} />
+  <section id="moderar" hidden>
+    <h2>{t("foro.moderar.pendientes")}</h2>
+    <ol id="moderar-mensajes" class="gufa-foro-mensajes"></ol>
+    <h2>{t("foro.moderar.registro")}</h2>
+    <ul id="moderar-registro"></ul>
+  </section>
+</StarlightPage>
+
+<script>
+  import { iniciarModeracion } from "../../lib/foro-moderar";
+  iniciarModeracion();
+</script>

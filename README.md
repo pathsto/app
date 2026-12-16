@@ -16,7 +16,7 @@ Es una prueba de concepto: lo mínimo para estudiar una clase con progreso guard
 | Palabras clave con su resumen de Wikipedia, traído al validar y guardado en el repo | `tools/wikipedia.mjs`, `site/wikipedia.json` | Node, API REST de Wikipedia |
 | Carrera ficticia mínima y su base de materias comunes, para los tests y para probar el sitio | `tools/ejemplo/`, `tools/ejemplo-base/` | JSON + Markdown |
 | Sitio estático que muestra la clase paso a paso | `site/` | Astro Starlight |
-| API: login por link al mail, progreso, entregas, sumar a la cuenta el avance del navegador, exportar y borrar cuenta | `api/` | Hono en TypeScript, Postgres |
+| API: login por link al mail, progreso, entregas, sumar a la cuenta el avance del navegador, foro por materia, exportar y borrar cuenta | `api/` | Hono en TypeScript, Postgres |
 | Despliegue en momo | `docker-compose.yml`, `Dockerfile`, `deploy/Caddyfile` | Postgres 16, Caddy, Mailpit |
 
 ## De dónde sale el contenido
@@ -76,6 +76,7 @@ Una materia puede declarar en `materia.json` una carpeta de evaluación con caso
 | Mapa de correlatividades | `/<carrera>/correlatividades/` |
 | Materia, clase, desafío y verdadero o falso | `/<carrera>/materias/<materia>/`, `…/<NN>/`, `…/desafios/<NN>/`, `…/evaluacion/` |
 | Mi avance: la tira de actividad del último año (pasos por día) y el mapa de cada carrera, con cada materia pintada según cuánto avanzaste | `/mi-avance/` |
+| Código de conducta del foro, y la página de quienes lo moderan | `/conducta/`, `/moderar/` |
 
 Las direcciones de antes (`/materias/…`, `/correlatividades/`) redirigen a la primera carrera que tiene esa materia. Una materia común tiene sus páginas dentro de cada carrera que la usa (`/ciberseguridad/materias/logica/`), las mismas que tenía cuando era de una sola carrera.
 
@@ -126,6 +127,8 @@ node --test tools/*.test.mjs                            # validador
 TEST_DATABASE_URL=postgres://…/gufa_test npm test -w api   # API contra un Postgres real (lo vacía)
 npm run typecheck -w api
 ```
+
+Con el sitio armado con la carrera de ejemplo, `TEST_DATABASE_URL=postgres://…/gufa_test node tools/probar-foro.mjs` prueba el foro en cada idioma contra la API y esa base (la vacía): que la clase no pida nada ni baje el código del foro hasta abrirlo, que sin sesión se lea y con sesión se pregunte y se responda, y que lo escrito se vea como texto.
 
 Con el sitio armado con la carrera de ejemplo, `node tools/probar-wikipedia.mjs` abre la palabra clave de su clase en compu y en celu, en cada idioma, y prueba la ficha: que se abra al tocarla o con el teclado y se cierre con Escape, con su botón o tocando afuera.
 

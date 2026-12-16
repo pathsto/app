@@ -468,7 +468,7 @@
     "datos": "Tus datos son tuyos",
     "exportarIntro": "Exportá todo lo que guardamos de vos (pasos, respuestas y entregas) en un archivo JSON.",
     "exportar": "Exportar mis datos",
-    "borrarIntro": "Borrar la cuenta elimina tu cuenta y todo tu progreso. No se puede deshacer.",
+    "borrarIntro": "Borrar la cuenta elimina tu cuenta y todo tu progreso. Lo que escribiste en el foro se borra y queda su lugar, sin tu nombre. No se puede deshacer.",
     "borrar": "Borrar mi cuenta",
     "sesion": "Sesión",
     "salir": "Salir en este navegador",
@@ -679,7 +679,7 @@
     "dondeCuenta": "Se guarda qué pasos de cada clase completaste, tus respuestas y tus entregas, en tu cuenta ({nombre}). Lo ves igual en cualquier dispositivo.",
     "borrar": {
       "titulo": "Borrar tu cuenta",
-      "intro": "Borra tu cuenta y todo tu progreso guardado en ella: pasos, respuestas, entregas, intentos y lo de este navegador. No se puede deshacer.",
+      "intro": "Borra tu cuenta y todo tu progreso guardado en ella: pasos, respuestas, entregas, intentos y lo de este navegador. Lo que escribiste en el foro se borra y queda su lugar, sin tu nombre. No se puede deshacer.",
       "boton": "Borrar mi cuenta",
       "pregunta": "¿Seguro que querés borrar la cuenta {nombre} y todo su progreso? No se puede deshacer.",
       "si": "Sí, borrar todo",
@@ -866,5 +866,124 @@
   },
   "encabezado": {
     "avance": "Mi avance"
+  },
+  "foro": {
+    "titulo": "Foro",
+    "resumen": "Preguntas sobre esta materia",
+    "resumenCuenta": "Preguntas sobre esta materia ({n})",
+    "intro": "Preguntá lo que no te cierre y ayudá a otros. Los demás te ven con tu nombre de usuario, nunca con tu mail.",
+    "cargando": "Cargando el foro…",
+    "noCarga": "No se pudo cargar el foro. Probá de nuevo más tarde.",
+    "reintentar": "Probar de nuevo",
+    "deLaClase": "De esta clase",
+    "sinHilos": "Todavía no hay preguntas. Podés hacer la primera.",
+    "sinHilosClase": "Todavía no hay preguntas sobre esta clase.",
+    "verTodos": {
+      "one": "Ver la pregunta de la materia",
+      "other": "Ver las {n} preguntas de la materia"
+    },
+    "clase": "clase {n}",
+    "respuestas": {
+      "zero": "sin respuestas",
+      "one": "{n} respuesta",
+      "other": "{n} respuestas"
+    },
+    "sinRespuestas": "sin respuestas",
+    "resuelto": "Resuelto",
+    "volver": "← Todas las preguntas",
+    "anonimo": "cuenta borrada",
+    "oculto": "Mensaje oculto por moderación.",
+    "borrado": "Mensaje borrado por quien lo escribió.",
+    "tuyoOculto": "Tu mensaje está oculto: solo vos lo ves. Motivo: {motivo}",
+    "motivoReportes": "lo reportaron tres personas y queda oculto hasta que lo mire quien modera",
+    "meSirvio": "Me sirvió",
+    "teSirvio": "A quien preguntó le sirvió esta respuesta",
+    "quitarMeSirvio": "Ya no me sirvió",
+    "reportar": "Reportar",
+    "reportado": "Reportado. Gracias.",
+    "motivo": "¿Por qué lo reportás?",
+    "motivos": {
+      "spam": "Spam o publicidad",
+      "agresion": "Agresión o discriminación",
+      "datos": "Datos personales",
+      "otro": "Otro"
+    },
+    "enviarReporte": "Reportar",
+    "cancelar": "Cancelar",
+    "nuevaPregunta": "Hacer una pregunta",
+    "tituloPregunta": "Título",
+    "textoPregunta": "Tu pregunta",
+    "tuRespuesta": "Tu respuesta",
+    "publicar": "Publicar",
+    "ayudaTexto": "Texto plano, hasta {n} caracteres. Para código, una línea con ``` antes y otra después.",
+    "conducta": "Antes de escribir, leé el",
+    "conductaLink": "código de conducta",
+    "entrar": "<a href=\"{href}\">Entrá con tu mail</a> para preguntar o responder. Leer no lo necesita.",
+    "tu": "vos",
+    "errores": {
+      "vacio": "Escribí algo antes de publicar.",
+      "largo": "Es demasiado largo: el título va con hasta {titulo} caracteres y el texto con hasta {texto}.",
+      "formulario": "El formulario venció. Copiá tu texto, recargá la página y probá de nuevo.",
+      "rapido": "Esperá unos segundos y probá de nuevo.",
+      "suspendido": "Tu cuenta no puede escribir en el foro hasta el {fecha}.",
+      "limite": "Llegaste al límite de hoy. Probá mañana.",
+      "links-nueva": "Las cuentas nuevas no pueden poner links durante su primer día.",
+      "links": "Como mucho {n} links por mensaje.",
+      "repetido": "Ya publicaste este mismo texto hoy.",
+      "propio": "No podés reportar un mensaje tuyo.",
+      "sesion": "Tu sesión venció. Entrá de nuevo para escribir.",
+      "otro": "No se pudo publicar. Probá de nuevo."
+    },
+    "conductaPagina": {
+      "titulo": "Código de conducta del foro",
+      "intro": "Este foro es para aprender. Preguntá sin vergüenza y respondé como te gustaría que te respondan.",
+      "reglas": [
+        "Tratá bien a todos. Nada de insultos, burlas ni discriminación.",
+        "No publiques datos personales tuyos ni de nadie: mails, teléfonos, nombres reales, direcciones.",
+        "No pases las respuestas de las autoevaluaciones ni de las evaluaciones: explicá el camino, no el resultado.",
+        "Nada de publicidad ni de links a cosas que no tengan que ver con la materia.",
+        "Tu nombre es anónimo para los demás, pero el foro no es un lugar sin reglas: lo que rompe estas reglas se oculta, y quien insiste deja de poder escribir."
+      ],
+      "comoFunciona": "Cómo funciona",
+      "detalles": [
+        "Leer no pide cuenta; para escribir hay que entrar. Los demás ven tu nombre de usuario, que pone el sistema, nunca tu mail.",
+        "El nombre te esconde de los demás estudiantes, no de quien administra el sitio.",
+        "Cualquiera con cuenta puede reportar un mensaje. Con tres reportes de personas distintas se oculta solo hasta que lo mire quien modera. Si se oculta un mensaje tuyo, lo ves y ves por qué.",
+        "Para frenar el spam hay un límite de preguntas y respuestas por día, las cuentas nuevas no pueden poner links durante su primer día, y después como mucho dos por mensaje.",
+        "Si borrás tu cuenta, se borra el texto de todo lo que escribiste y queda el lugar, sin nombre, para que las respuestas de otros sigan teniendo sentido. Una pregunta tuya que nadie respondió se borra entera."
+      ]
+    },
+    "moderar": {
+      "titulo": "Moderar el foro",
+      "sinPermiso": "Esta página es para quienes moderan el foro.",
+      "sinSesion": "<a href=\"{href}\">Entrá</a> para moderar.",
+      "nada": "No hay nada reportado ni oculto.",
+      "pendientes": "Para mirar",
+      "registro": "Registro",
+      "reportes": {
+        "one": "{n} reporte",
+        "other": "{n} reportes"
+      },
+      "estado": {
+        "visible": "visible",
+        "oculto": "oculto"
+      },
+      "suspendidoHasta": "suspendida hasta el {fecha}",
+      "motivo": "Motivo (lo ve quien escribió)",
+      "dias": "Días",
+      "ocultar": "Ocultar",
+      "mostrar": "Dejar visible",
+      "suspender": "Suspender a quien escribió",
+      "hecho": "Listo.",
+      "accion": {
+        "ocultar": "ocultó",
+        "mostrar": "dejó visible",
+        "suspender": "suspendió"
+      },
+      "fila": "{quien} {accion} el mensaje {mensaje}: {motivo}",
+      "auto": "ocultado solo por tres reportes",
+      "irHilo": "ver el hilo",
+      "link": "Moderás el foro: <a href=\"{href}\">mirá lo reportado</a>."
+    }
   }
 }

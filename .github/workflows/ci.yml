@@ -72,9 +72,11 @@ jobs:
           grep -q '>Testing<' site/dist/en/index.html   # y la traduce
           node tools/probar-navegador.mjs
           node tools/probar-wikipedia.mjs   # la palabra clave de la clase de ejemplo y su ficha
+          node tools/probar-foro.mjs        # el foro, cerrado hasta abrirlo, contra la API y un Postgres de prueba
         env:
           CONTENT_DIR: tools/ejemplo
           BASES: tools/ejemplo-base
+          TEST_DATABASE_URL: postgres://gufa:gufa@localhost:5432/gufa_test
       - name: Traducciones de las carreras y las bases de carreras.json
         run: npm run traducir
       - name: Validador y sitio con las carreras y las bases de carreras.json

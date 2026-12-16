@@ -17,6 +17,8 @@ const ir = prefijo(idioma);
     <p set:html={t("cuenta.entraste")} />
     <p>{t("cuenta.nombreIntro")} <button id="otro-nombre" type="button">{t("cuenta.otroNombre")}</button></p>
 
+    <p id="moderar-link" hidden set:html={t("foro.moderar.link", { href: `${ir}/moderar/` })} />
+
     <h2>{t("cuenta.datos")}</h2>
     <p>{t("cuenta.exportarIntro")}</p>
     <p><a href="/api/exportar" class="gufa-boton" download>{t("cuenta.exportar")}</a></p>
@@ -41,6 +43,7 @@ const ir = prefijo(idioma);
     document.getElementById("nombre")!.textContent = alumno.nombre;
     document.getElementById("alta")!.textContent = new Date(alumno.alta).toLocaleDateString(t.idioma === "es" ? "es-AR" : t.idioma);
     document.getElementById("con-sesion")!.hidden = false;
+    if (alumno.moderador) document.getElementById("moderar-link")!.hidden = false;
   }
   document.getElementById("otro-nombre")?.addEventListener("click", async (e) => {
     const boton = e.currentTarget as HTMLButtonElement;

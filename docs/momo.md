@@ -21,6 +21,7 @@ En `.env`:
 - `BASE_LOCAL`: `../gufa_base` si la clonaste al lado. Vacío, el build la clona de GitHub.
 - `ALLOWED_EMAILS`: tu mail, para que entres solo vos. Vacío deja entrar a cualquiera.
 - `EMAIL_HASH_SECRET`: la clave de las huellas de mail. Generala con `openssl rand -hex 32`. La base no guarda mails, guarda HMAC(clave, mail): con otra clave nadie encuentra su cuenta, así que se elige una vez y no se cambia. Guardala aparte de los respaldos de la base. Sin ella la API no arranca.
+- `MODERADORES`: los mails de quienes moderan el foro, separados por coma (como `ALLOWED_EMAILS`). Ven lo reportado en `/moderar/` (y un link desde Tu cuenta). Vacío, nadie modera: los mensajes con tres reportes se ocultan solos igual. Ver [foro.md](foro.md).
 - `POSTGRES_PASSWORD`: una larga, solo con letras y números (va dentro de una URL). Elegila antes de la primera vez: cambiarla acá después no cambia la de la base ya creada.
 - Para entrar desde otra máquina de tu red: `BIND` con la IP de momo en la LAN y `SITE_URL` con la dirección que vas a abrir, por ejemplo `http://192.168.1.50:8080`.
 

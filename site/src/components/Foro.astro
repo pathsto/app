@@ -1,0 +1,36 @@
+---
+// El foro de una materia (docs/foro.md): al pie de cada clase y en la página de la materia, cerrado por defecto. Hasta
+// que alguien lo abre no se pide nada a la API ni se baja el código del foro (lib/foro-cliente.ts): la página pesa lo
+// mismo. El ámbito es el de la materia (su base, si es común), así una materia común tiene un solo foro.
+import { prefijo, urlEn, type Materia } from "../lib/contenido";
+import { traductor } from "../lib/textos";
+import "../styles/foro.css";
+
+interface Props {
+  materia: Materia;
+  idioma: string;
+  /** El número de la clase, al pie de una clase: muestra primero sus hilos y abre los nuevos con ese número. */
+  clase?: number;
+}
+const { materia, idioma, clase } = Astro.props;
+const t = traductor(idioma);
+---
+
+<details class="gufa-foro not-content" id="foro" data-ambito={materia.ambito} data-materia={materia.id} data-clase={clase} data-todos={`${urlEn(idioma)(materia.carrera, "materias", materia.id)}#foro`} data-conducta={`${prefijo(idioma)}/conducta/`}>
+  <summary><span class="gufa-foro-resumen">{t("foro.resumen")}</span></summary>
+  <div class="gufa-foro-cuerpo" aria-live="polite"></div>
+</details>
+
+<script>
+  // Lo único que carga siempre: abre el foro al abrir el <details> (o al llegar con #foro) y recién ahí baja el resto.
+  for (const raiz of document.querySelectorAll<HTMLDetailsElement>("details.gufa-foro")) {
+    const cargar = () => {
+      if (!raiz.open || raiz.dataset.cargado) return;
+      raiz.dataset.cargado = "1";
+      import("../lib/foro-cliente").then((m) => m.iniciarForo(raiz));
+    };
+    raiz.addEventListener("toggle", cargar);
+    if (location.hash === "#foro") raiz.open = true;
+    cargar();
+  }
+</script>

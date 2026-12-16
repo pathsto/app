@@ -468,7 +468,7 @@
     "datos": "Your data is yours",
     "exportarIntro": "Export everything we keep about you (steps, answers and submissions) as a JSON file.",
     "exportar": "Export my data",
-    "borrarIntro": "Deleting your account removes your account and all your progress. It can't be undone.",
+    "borrarIntro": "Deleting your account removes your account and all your progress. What you wrote in the forum is deleted and its place stays, without your name. It can't be undone.",
     "borrar": "Delete my account",
     "sesion": "Session",
     "salir": "Sign out in this browser",
@@ -679,7 +679,7 @@
     "dondeCuenta": "We save which steps of each class you completed, your answers and your submissions, in your account ({nombre}). You see the same on any device.",
     "borrar": {
       "titulo": "Delete your account",
-      "intro": "Deletes your account and all the progress saved in it: steps, answers, submissions, attempts and what this browser kept. It can't be undone.",
+      "intro": "Deletes your account and all the progress saved in it: steps, answers, submissions, attempts and what this browser kept. What you wrote in the forum is deleted and its place stays, without your name. It can't be undone.",
       "boton": "Delete my account",
       "pregunta": "Are you sure you want to delete the account {nombre} and all its progress? It can't be undone.",
       "si": "Yes, delete everything",
@@ -866,5 +866,124 @@
   },
   "encabezado": {
     "avance": "My progress"
+  },
+  "foro": {
+    "titulo": "Forum",
+    "resumen": "Questions about this subject",
+    "resumenCuenta": "Questions about this subject ({n})",
+    "intro": "Ask about whatever doesn't add up and help others. Everyone sees your username, never your email.",
+    "cargando": "Loading the forum…",
+    "noCarga": "The forum could not be loaded. Try again later.",
+    "reintentar": "Try again",
+    "deLaClase": "From this class",
+    "sinHilos": "No questions yet. You can ask the first one.",
+    "sinHilosClase": "No questions about this class yet.",
+    "verTodos": {
+      "one": "See the subject's question",
+      "other": "See the subject's {n} questions"
+    },
+    "clase": "class {n}",
+    "respuestas": {
+      "zero": "no replies",
+      "one": "{n} reply",
+      "other": "{n} replies"
+    },
+    "sinRespuestas": "no replies",
+    "resuelto": "Solved",
+    "volver": "← All questions",
+    "anonimo": "deleted account",
+    "oculto": "Message hidden by moderation.",
+    "borrado": "Message deleted by its author.",
+    "tuyoOculto": "Your message is hidden: only you can see it. Reason: {motivo}",
+    "motivoReportes": "three people reported it, and it stays hidden until a moderator looks at it",
+    "meSirvio": "This helped me",
+    "teSirvio": "This reply helped the person who asked",
+    "quitarMeSirvio": "Unmark",
+    "reportar": "Report",
+    "reportado": "Reported. Thank you.",
+    "motivo": "Why are you reporting it?",
+    "motivos": {
+      "spam": "Spam or advertising",
+      "agresion": "Aggression or discrimination",
+      "datos": "Personal data",
+      "otro": "Other"
+    },
+    "enviarReporte": "Report",
+    "cancelar": "Cancel",
+    "nuevaPregunta": "Ask a question",
+    "tituloPregunta": "Title",
+    "textoPregunta": "Your question",
+    "tuRespuesta": "Your reply",
+    "publicar": "Post",
+    "ayudaTexto": "Plain text, up to {n} characters. For code, put a line with ``` before and another after.",
+    "conducta": "Before writing, read the",
+    "conductaLink": "code of conduct",
+    "entrar": "<a href=\"{href}\">Sign in with your email</a> to ask or reply. Reading doesn't need it.",
+    "tu": "you",
+    "errores": {
+      "vacio": "Write something before posting.",
+      "largo": "It's too long: the title takes up to {titulo} characters and the text up to {texto}.",
+      "formulario": "The form expired. Copy your text, reload the page and try again.",
+      "rapido": "Wait a few seconds and try again.",
+      "suspendido": "Your account can't write in the forum until {fecha}.",
+      "limite": "You reached today's limit. Try tomorrow.",
+      "links-nueva": "New accounts can't post links during their first day.",
+      "links": "At most {n} links per message.",
+      "repetido": "You already posted this same text today.",
+      "propio": "You can't report your own message.",
+      "sesion": "Your session expired. Sign in again to write.",
+      "otro": "It could not be posted. Try again."
+    },
+    "conductaPagina": {
+      "titulo": "Forum code of conduct",
+      "intro": "This forum is for learning. Ask without embarrassment and answer the way you'd like to be answered.",
+      "reglas": [
+        "Treat everyone well. No insults, mockery or discrimination.",
+        "Don't post personal data, yours or anyone else's: emails, phone numbers, real names, addresses.",
+        "Don't hand out the answers to self-assessments or assessments: explain the way, not the result.",
+        "No advertising and no links to things unrelated to the subject.",
+        "Your name is anonymous to others, but the forum is not a place without rules: what breaks these rules gets hidden, and whoever insists can no longer write."
+      ],
+      "comoFunciona": "How it works",
+      "detalles": [
+        "Reading needs no account; writing requires signing in. Others see your username, which the system picks, never your email.",
+        "The name hides you from other students, not from whoever runs the site.",
+        "Anyone with an account can report a message. With three reports from different people it is hidden automatically until a moderator looks at it. If one of your messages is hidden, you can see it and why.",
+        "To stop spam there is a daily limit of questions and replies, new accounts can't post links during their first day, and after that at most two per message.",
+        "If you delete your account, the text of everything you wrote is deleted and its place stays, without a name, so other people's replies still make sense. A question of yours that nobody answered is deleted entirely."
+      ]
+    },
+    "moderar": {
+      "titulo": "Moderate the forum",
+      "sinPermiso": "This page is for forum moderators.",
+      "sinSesion": "<a href=\"{href}\">Sign in</a> to moderate.",
+      "nada": "Nothing reported or hidden.",
+      "pendientes": "To review",
+      "registro": "Log",
+      "reportes": {
+        "one": "{n} report",
+        "other": "{n} reports"
+      },
+      "estado": {
+        "visible": "visible",
+        "oculto": "hidden"
+      },
+      "suspendidoHasta": "suspended until {fecha}",
+      "motivo": "Reason (the author sees it)",
+      "dias": "Days",
+      "ocultar": "Hide",
+      "mostrar": "Keep visible",
+      "suspender": "Suspend the author",
+      "hecho": "Done.",
+      "accion": {
+        "ocultar": "hid",
+        "mostrar": "kept visible",
+        "suspender": "suspended"
+      },
+      "fila": "{quien} {accion} message {mensaje}: {motivo}",
+      "auto": "hidden automatically by three reports",
+      "irHilo": "see the thread",
+      "link": "You moderate the forum: <a href=\"{href}\">review what was reported</a>."
+    }
   }
 }

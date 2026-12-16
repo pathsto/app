@@ -1,6 +1,6 @@
 # Foro por materia, anónimo y que ayude
 
-Diseño, no código (FRA-1199). Un lugar por materia para preguntar y ayudarse, con el nombre de usuario que pone el sistema (dos o tres palabras al azar, como «condor-cobalto»; lo construye en paralelo el trabajo de cuentas anónimas). Tiene que ayudar sin molestar.
+Diseño (FRA-1199), ya construido: lo que quedó distinto o más preciso está en [Cómo quedó construido](#cómo-quedó-construido). Un lugar por materia para preguntar y ayudarse, con el nombre de usuario que pone el sistema (dos o tres palabras al azar, como «condor-cobalto»; lo construye en paralelo el trabajo de cuentas anónimas). Tiene que ayudar sin molestar.
 
 ## Recomendación
 
@@ -114,6 +114,20 @@ create table foro_moderacion (
 ```
 
 El primer mensaje del hilo es su texto. El nombre se muestra con un `join` a la cuenta, así siempre es el actual.
+
+## Cómo quedó construido
+
+Los pasos 2 a 4 están hechos: la migración `012_foro.sql` (solo agrega las cuatro tablas), las rutas de `api/src/foro.ts`, el `<details>` de `site/src/components/Foro.astro` al pie de cada clase y en la página de la materia, `/conducta/` y `/moderar/`. Lo que se precisó al construirlo:
+
+- **El número de preguntas** aparece en el renglón recién al abrirlo: para saberlo antes habría que pedirlo a la API en cada clase. Cerrado, la página carga un script de unos 2 KB que solo espera el `toggle`; el resto (unos 8 KB) baja al abrir. Al llegar con `#foro` (el link «Ver las N preguntas de la materia») se abre solo.
+- **Ámbito**: el de la materia, como el avance (su base si es común), así una materia común tiene un solo foro en todas las carreras que la usan.
+- **Texto**: el sitio lo parte en párrafos, bloques de código y links `http(s)` (`site/src/lib/foro-texto.ts`) y lo arma con `textContent`. Los links llevan `rel="nofollow ugc noopener noreferrer"`. Título hasta 120 caracteres. La API devuelve `X-Robots-Tag: noindex` y `Cache-Control: no-store`, porque marca lo propio de quien pide.
+- **Reportes**: cuentan los de después de la última vez que alguien que modera dejó el mensaje visible; así «Dejar visible» descarta los de antes y hacen falta tres nuevos para que se oculte otra vez. Nadie reporta lo suyo. El ocultado automático queda en el registro con `hecha_por = 'reportes'`.
+- **Suspensión**: una fila `suspender` en `foro_moderacion` con `hasta` (columna sumada a la tabla del diseño), de 1 a 365 días, a quien escribió el mensaje. Quien modera no ve ids de cuentas.
+- **Moderadores**: `MODERADORES` lleva mails; como la base no los tiene, la API compara la huella de cada uno con la de la cuenta. `/yo` dice `moderador: true` y Tu cuenta muestra el link a `/moderar/`.
+- **Límites**: ventanas fijas de un día (UTC) en `limites_login`; la limpieza de las ventanas del formulario de entrada ya no las borra. Configurables: `FORO_HILOS_POR_DIA`, `FORO_RESPUESTAS_POR_DIA` y `FORO_FORM_MIN_SECONDS` (5 por defecto). Los repetidos son por cuenta. Un intento rechazado por otra causa no gasta el límite.
+- **Borrar la cuenta**: además del texto, se vacía el título de los hilos que abrió y siguen por las respuestas de otros. Un hilo en el que solo escribió esa cuenta se borra entero.
+- **Sin hacer todavía**: editar mensajes, ver más de los 100 hilos más activos de una materia, y el paso 5 (abrirlo en una sola materia primero): hoy está en todas.
 
 ## En qué orden
 

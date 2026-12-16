@@ -1,0 +1,31 @@
+/* El foro de una materia (components/Foro.astro, lib/foro-cliente.ts). */
+.gufa-foro { margin: 2rem 0 1rem; padding: .6rem 1rem; border: 1px solid var(--sl-color-gray-5); border-radius: .6rem; }
+.gufa-foro > summary { cursor: pointer; font-weight: 600; }
+.gufa-foro-cuerpo { margin-top: .75rem; }
+.gufa-foro-cuerpo > * + * { margin-top: .75rem; }
+.gufa-foro-subtitulo { font-size: var(--sl-text-lg); margin: 1rem 0 .5rem; }
+.gufa-foro-hilos, .gufa-foro-mensajes { list-style: none; padding: 0; margin: 0; }
+.gufa-foro-hilos li + li, .gufa-foro-mensajes li + li { margin-top: .5rem; }
+.gufa-foro-hilo {
+  display: block; width: 100%; text-align: start; padding: .55rem .75rem; border-radius: .5rem; cursor: pointer; font: inherit;
+  border: 1px solid var(--sl-color-gray-5); background: var(--sl-color-bg); color: var(--sl-color-text);
+}
+.gufa-foro-hilo:hover, .gufa-foro-hilo:focus-visible { border-color: var(--sl-color-text-accent); }
+.gufa-foro-hilo-titulo { font-weight: 600; }
+.gufa-foro-meta { display: block; margin: 0; color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); }
+.gufa-foro-mensaje { padding: .6rem .8rem; border: 1px solid var(--sl-color-gray-5); border-radius: .5rem; }
+.gufa-foro-mensaje.elegido { border-color: var(--sl-color-green); box-shadow: 0 0 0 1px var(--sl-color-green); }
+.gufa-foro-mensaje.oculto, .gufa-foro-mensaje.borrado { border-style: dashed; }
+.gufa-foro-resuelto { border-color: var(--sl-color-green); color: var(--sl-color-green-high); }
+.gufa-foro-texto { overflow-wrap: anywhere; }
+.gufa-foro-parrafo { white-space: pre-wrap; margin: .5rem 0 0; }
+.gufa-foro-codigo { margin: .5rem 0 0; padding: .5rem .65rem; overflow-x: auto; border-radius: .4rem; background: var(--sl-color-gray-6); font-size: var(--sl-text-sm); }
+.gufa-foro-acciones { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0 0; }
+.gufa-foro-accion, .gufa-foro-volver {
+  padding: .2rem .6rem; border-radius: .4rem; cursor: pointer; font: inherit; font-size: var(--sl-text-sm);
+  border: 1px solid var(--sl-color-gray-4); background: transparent; color: var(--sl-color-text);
+}
+.gufa-foro-reporte { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: var(--sl-text-sm); }
+.gufa-foro-form .gufa-texto { font-family: inherit; }
+.gufa-foro button:disabled { opacity: .55; cursor: default; }
+@media print { .gufa-foro { display: none; } }

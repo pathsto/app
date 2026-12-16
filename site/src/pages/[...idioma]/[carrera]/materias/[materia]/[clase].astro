@@ -33,6 +33,7 @@ import Md from "../../../../../components/Md.astro";
 import AvisoIdioma from "../../../../../components/AvisoIdioma.astro";
 import IdiomasDisponibles from "../../../../../components/IdiomasDisponibles.astro";
 import FichaRecurso from "../../../../../components/FichaRecurso.astro";
+import Foro from "../../../../../components/Foro.astro";
 import "../../../../../styles/lectura.css";
 
 // Una página por clase y por idioma. Los ids de clase, paso y pregunta son los mismos en todos los idiomas:
@@ -368,6 +369,7 @@ const langPreguntas = (archivo: string) => (idiomaDeArchivo(clase.dir, archivo, 
       <a class="gufa-boton" href="#clase"><span>{t("progreso.seguir")}</span> <span id="seguir-fijo-titulo" class="gufa-seguir-fijo-titulo" /></a>
     </div>
   </div>
+  <Foro materia={materia} idioma={idioma} clase={Number(clase.id.split("/")[1])} />
 </StarlightPage>
 
 <script>

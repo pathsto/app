@@ -1,0 +1,19 @@
+---
+// El código de conducta del foro (docs/foro.md), enlazado al lado de cada formulario para escribir.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { idiomas, parametroIdioma } from "../../lib/contenido";
+import { traductor } from "../../lib/textos";
+
+export function getStaticPaths() {
+  return idiomas().map((idioma) => ({ params: { idioma: parametroIdioma(idioma) }, props: { idioma } }));
+}
+const { idioma } = Astro.props as { idioma: string };
+const t = traductor(idioma);
+---
+
+<StarlightPage frontmatter={{ title: t("foro.conductaPagina.titulo"), tableOfContents: false }}>
+  <p class="gufa-lead">{t("foro.conductaPagina.intro")}</p>
+  <ul>{t.lista("foro.conductaPagina.reglas").map((r) => <li>{r}</li>)}</ul>
+  <h2>{t("foro.conductaPagina.comoFunciona")}</h2>
+  <ul>{t.lista("foro.conductaPagina.detalles").map((r) => <li>{r}</li>)}</ul>
+</StarlightPage>

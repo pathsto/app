@@ -24,7 +24,7 @@ export async function api<T = any>(ruta: string, opciones: { metodo?: string; bo
  * El alumno con sesión, o null si no entró (o si la API no responde). La cuenta no tiene mail: se muestra su nombre,
  * que pone el sistema.
  */
-export async function yo(): Promise<{ nombre: string; alta: string } | null> {
+export async function yo(): Promise<{ nombre: string; alta: string; moderador?: boolean } | null> {
   try {
     return await api("/yo");
   } catch {

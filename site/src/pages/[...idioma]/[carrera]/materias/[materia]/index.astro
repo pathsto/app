@@ -1,6 +1,7 @@
 ---
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import ClaseDelPlan from "../../../../../components/ClaseDelPlan.astro";
+import Foro from "../../../../../components/Foro.astro";
 import AvisoIdioma from "../../../../../components/AvisoIdioma.astro";
 import Md from "../../../../../components/Md.astro";
 import {
@@ -264,6 +265,9 @@ const sinTraducir = (en: string) => t("idioma.sinTraducir", { original: nombreDe
       )}
     </section>
   )}
+
+  <h2 id="foro-titulo">{t("foro.titulo")}</h2>
+  <Foro materia={materia} idioma={idioma} />
 </StarlightPage>
 
 <script>

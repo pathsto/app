@@ -22,4 +22,5 @@ MAILER = "resend"
 # Turnstile (opcional): la clave del sitio es pública y puede ir acá; la secreta va como secreto.
 # TURNSTILE_SITE_KEY = "0x..."
 
-# Secretos (no van acá): npx wrangler secret put DATABASE_URL / RESEND_API_KEY / TURNSTILE_SECRET
+# Secretos (no van acá): npx wrangler secret put DATABASE_URL / EMAIL_HASH_SECRET / RESEND_API_KEY / TURNSTILE_SECRET
+# EMAIL_HASH_SECRET tiene que ser la misma con la que se migró la base (npm run migrar -w api).

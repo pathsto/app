@@ -167,6 +167,20 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         </section>
       ))
     }
+
+    <section id="borrar-cuenta" class="gufa-borrar-cuenta" aria-labelledby="titulo-borrar" hidden>
+      <h2 id="titulo-borrar">{t("avance.borrar.titulo")}</h2>
+      <p>{t("avance.borrar.intro")}</p>
+      <p><button id="borrar-pedir" type="button" class="gufa-peligro">{t("avance.borrar.boton")}</button></p>
+      <div id="borrar-confirmar" class="gufa-aviso" role="alertdialog" aria-labelledby="borrar-pregunta" hidden>
+        <p id="borrar-pregunta"></p>
+        <p>
+          <button id="borrar-si" type="button" class="gufa-peligro">{t("avance.borrar.si")}</button>
+          <button id="borrar-no" type="button">{t("avance.borrar.no")}</button>
+        </p>
+      </div>
+    </section>
+    <p id="borrar-hecho" class="gufa-aviso" role="status" hidden>{t("avance.borrar.hecho")}</p>
   </div>
 </StarlightPage>
 
@@ -293,6 +307,10 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   .gufa-avance-donde {
     font-size: var(--sl-text-sm);
     color: var(--sl-color-gray-2);
+  }
+
+  .gufa-borrar-cuenta {
+    margin-top: 3rem;
   }
 
   /* --- Para repasar hoy */
@@ -588,7 +606,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 </style>
 
 <script>
-  import { api, yo } from "../../lib/api";
+  import { api, borrarCuenta, yo } from "../../lib/api";
   import { actividad, avanceDeCarrera, contar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
   import { evaluacionesLocales, fechasLocales, fusionarConCuenta, pasosLocales, type Catalogo, type CatalogoEvaluaciones } from "../../lib/avance-cliente";
   import { leerIntento, leerPruebaDesafio, sinDatos, textoTramo, type DatosEvaluacion, type IntentoLista } from "../../lib/aprobacion";
@@ -624,7 +642,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   let respuestasCuenta: RespuestasDeCuenta[] = [];
   if (alumno) {
     try {
-      const agregados = await fusionarConCuenta(catalogo, alumno.email, catalogoEv);
+      const agregados = await fusionarConCuenta(catalogo, alumno.nombre, catalogoEv);
       if (agregados > 0) mostrar("avance-estado", t("avance.fusionado"));
     } catch {
       // Si no se pudo subir ahora, se intenta la próxima vez; el avance del navegador sigue ahí.
@@ -657,7 +675,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       evaluaciones = deCuenta;
       respuestasCuenta = ev.respuestasVf ?? [];
       fechas = Promise.resolve(act);
-      $("avance-donde").textContent = t("avance.dondeCuenta", { email: alumno.email });
+      $("avance-donde").textContent = t("avance.dondeCuenta", { nombre: alumno.nombre });
     } catch {
       $("avance-donde").textContent = t("avance.dondeNavegador");
       mostrar("avance-aviso", t("avance.errorCuenta"));
@@ -665,6 +683,33 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   } else {
     $("avance-donde").textContent = t("avance.dondeNavegador");
     mostrar("avance-aviso", t("avance.avisoNavegador", { href: raiz.dataset.entrar! }));
+  }
+
+  // --- Borrar la cuenta: con sesión, al pie. Pide confirmar antes de borrar.
+  if (alumno) {
+    $("borrar-cuenta").hidden = false;
+    $("borrar-pedir").addEventListener("click", () => {
+      $("borrar-pregunta").textContent = t("avance.borrar.pregunta", { nombre: alumno.nombre });
+      $("borrar-confirmar").hidden = false;
+      $("borrar-no").focus();
+    });
+    $("borrar-no").addEventListener("click", () => {
+      $("borrar-confirmar").hidden = true;
+      $("borrar-pedir").focus();
+    });
+    $("borrar-si").addEventListener("click", async (e) => {
+      const boton = e.currentTarget as HTMLButtonElement;
+      boton.disabled = true;
+      try {
+        await borrarCuenta();
+        $("borrar-cuenta").hidden = true;
+        $("borrar-hecho").hidden = false;
+        setTimeout(() => location.reload(), 2500);
+      } catch {
+        boton.disabled = false;
+        $("borrar-pregunta").textContent = t("avance.borrar.error");
+      }
+    });
   }
 
   // --- Para repasar hoy y lo demostrado por criterio

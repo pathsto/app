@@ -13,6 +13,11 @@ if (!url) {
   process.exit(1);
 }
 
+if (!process.env.EMAIL_HASH_SECRET?.trim()) {
+  console.error("Falta EMAIL_HASH_SECRET: la clave de las huellas de mail. Generá una con `openssl rand -hex 32` (ver .env.example).");
+  process.exit(1);
+}
+
 if (process.env.MIGRATE_ON_START !== "false") await migrar(url);
 
 const pool = new pg.Pool({ connectionString: url, max: 5 });

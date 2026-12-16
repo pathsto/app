@@ -2,7 +2,8 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import type { Config, Db, Mailer } from "./tipos.ts";
-import { sha256, tokenAleatorio } from "./cripto.ts";
+import { hmac, huellaDeMail, normalizarMail, sha256, tokenAleatorio } from "./cripto.ts";
+import { nombreAlAzar } from "./nombres.ts";
 import { mailDeEntrada } from "./mail.ts";
 import { contarPedido, firmarFormulario, ipDelPedido, revisarFormulario, ventanaDe, verificarTurnstile } from "./proteccion.ts";
 
@@ -105,7 +106,8 @@ function leerFecha(v: unknown): string | null | false {
   return new Date(Math.min(ms, Date.now())).toISOString();
 }
 
-type Alumno = { id: string; email: string };
+// La cuenta no tiene el mail: se la encuentra por su huella y se la muestra por su nombre (api/src/nombres.ts).
+type Alumno = { id: string; nombre: string };
 type Env = { Variables: { alumno: Alumno } };
 
 export interface Deps {
@@ -131,6 +133,7 @@ const enSegundoPlano = (c: Context, tarea: Promise<unknown>) => {
 };
 
 export function crearApp({ db, mailer, config, log = console.log, fetch: buscar = fetch, segundoPlano = enSegundoPlano }: Deps) {
+  if (!config.secretoMail) throw new Error("Falta EMAIL_HASH_SECRET: la clave de las huellas de mail (ver .env.example)");
   const app = new Hono<Env>().basePath("/api");
   const origenSitio = new URL(config.siteUrl).origin;
 
@@ -175,7 +178,7 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
     const token = getCookie(c, COOKIE);
     if (!token) return c.json({ error: "no hay sesión" }, 401);
     const filas = await db.query<Alumno>(
-      `select a.id::text as id, a.email from sesiones s join alumnos a on a.id = s.alumno_id
+      `select a.id::text as id, a.nombre from sesiones s join alumnos a on a.id = s.alumno_id
        where s.token_hash = $1 and s.expira > now()`,
       [await sha256(token)],
     );
@@ -207,7 +210,7 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
   // después de responder, así tampoco el tiempo de respuesta delata nada.
   app.post("/auth/link", async (c) => {
     const b = await cuerpo(c);
-    const email = typeof b?.email === "string" ? b.email.trim().toLowerCase() : "";
+    const email = typeof b?.email === "string" ? normalizarMail(b.email) : "";
     if (!RE_MAIL.test(email) || email.length > 254) return c.json({ error: "mail inválido", codigo: "mail" }, 400);
     const respuesta = { ok: true, mensaje: "Si el mail está habilitado, te llega un link para entrar." };
 
@@ -225,7 +228,9 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
 
     const ventana = ventanaDe(config.minutosLimite);
     const ip = ipDelPedido(c);
-    if ((await contarPedido(db, `ip:${await sha256(ip)}`, ventana)) > config.maxPorIp) {
+    // Las claves de los contadores son HMAC con la clave de las huellas: un sha256 solo de la IP o del mail se adivina
+    // probando, y así no se puede.
+    if ((await contarPedido(db, `ip:${await hmac(config.secretoMail, `ip:${ip}`)}`, ventana)) > config.maxPorIp) {
       return c.json({ error: "Hubo demasiados pedidos desde tu conexión. Probá más tarde.", codigo: "limite-ip" }, 429);
     }
 
@@ -234,30 +239,33 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
     }
 
     // Se cuenta antes de mirar si el mail está habilitado, así el límite vale igual para todos los mails.
-    if ((await contarPedido(db, `mail:${await sha256(email)}`, ventana)) > config.maxPorMail) {
+    const huella = await huellaDeMail(config.secretoMail, email);
+    if ((await contarPedido(db, `mail:${huella}`, ventana)) > config.maxPorMail) {
       return c.json({ error: "Ya se pidieron varios links para este mail. Probá más tarde.", codigo: "limite-mail" }, 429);
     }
 
     const habilitado = !config.mailsPermitidos.length || config.mailsPermitidos.includes(email);
     if (!habilitado) log(`[auth] pedido de link para un mail no habilitado`);
-    segundoPlano(c, despuesDePedir(habilitado ? email : null, ventana));
+    segundoPlano(c, despuesDePedir(habilitado ? { email, huella } : null, ventana));
     return c.json(respuesta);
   });
 
   // Lo que sigue al pedido, ya respondido: limpiar lo vencido y, si el mail está habilitado, crear el link y mandarlo.
-  const despuesDePedir = async (email: string | null, ventana: number) => {
+  // El link se guarda con la huella; el mail se usa solo para mandarlo, al que escribió la persona, y no queda en ningún
+  // lado.
+  const despuesDePedir = async (para: { email: string; huella: string } | null, ventana: number) => {
     try {
       await db.query(`delete from tokens_login where expira < now() - interval '1 day'`);
       await db.query(`delete from sesiones where expira < now()`);
       await db.query(`delete from limites_login where ventana < $1`, [ventana]);
-      if (!email) return;
+      if (!para) return;
       const token = tokenAleatorio();
       await db.query(
-        `insert into tokens_login (token_hash, email, expira) values ($1, $2, now() + make_interval(mins => $3))`,
-        [await sha256(token), email, config.minutosLink],
+        `insert into tokens_login (token_hash, huella, expira) values ($1, $2, now() + make_interval(mins => $3))`,
+        [await sha256(token), para.huella, config.minutosLink],
       );
       const link = `${config.siteUrl}/entrar/?token=${token}`;
-      await mailer.enviar(mailDeEntrada(email, link, config.minutosLink));
+      await mailer.enviar(mailDeEntrada(para.email, link, config.minutosLink));
     } catch (e) {
       log(`[error] no se pudo mandar el link de entrada: ${(e as Error).stack ?? e}`);
     }
@@ -269,30 +277,40 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
     const b = await cuerpo(c);
     const token = typeof b?.token === "string" ? b.token : "";
     if (!token || token.length > 100) return c.json({ error: "link inválido" }, 400);
-    const usados = await db.query<{ email: string }>(
+    const usados = await db.query<{ huella: string }>(
       `update tokens_login set usado = now()
        where token_hash = $1 and usado is null and expira > now()
-       returning email`,
+       returning huella`,
       [await sha256(token)],
     );
     if (!usados[0]) return c.json({ error: "El link no sirve: ya se usó o venció. Pedí otro." }, 400);
-    const email = usados[0].email;
+    const { huella } = usados[0];
     // Al entrar, los otros links pendientes de ese mail dejan de servir.
-    await db.query(`update tokens_login set usado = now() where email = $1 and usado is null`, [email]);
-    const [alumno] = await db.query<{ id: string }>(
-      `insert into alumnos (email) values ($1)
-       on conflict (email) do update set email = excluded.email
-       returning id::text as id`,
-      [email],
-    );
+    await db.query(`update tokens_login set usado = now() where huella = $1 and usado is null`, [huella]);
+    const alumno = await cuentaDe(huella);
     const sesion = tokenAleatorio();
     await db.query(
       `insert into sesiones (token_hash, alumno_id, expira) values ($1, $2, now() + make_interval(days => $3))`,
       [await sha256(sesion), alumno.id, config.diasSesion],
     );
     ponerCookie(c, sesion);
-    return c.json({ ok: true, email });
+    return c.json({ ok: true, nombre: alumno.nombre });
   });
+
+  // La cuenta de esa huella o, la primera vez, una nueva con un nombre al azar. Si el nombre ya es de otra cuenta, prueba
+  // otro (con número después de unos intentos, api/src/nombres.ts).
+  const cuentaDe = async (huella: string): Promise<Alumno> => {
+    for (let intento = 0; intento < 20; intento++) {
+      const [nueva] = await db.query<Alumno>(
+        `insert into alumnos (huella, nombre) values ($1, $2) on conflict do nothing returning id::text as id, nombre`,
+        [huella, nombreAlAzar(intento)],
+      );
+      if (nueva) return nueva;
+      const [existente] = await db.query<Alumno>(`select id::text as id, nombre from alumnos where huella = $1`, [huella]);
+      if (existente) return existente;
+    }
+    throw new Error("no se encontró un nombre libre");
+  };
 
   app.post("/auth/salir", async (c) => {
     const token = getCookie(c, COOKIE);
@@ -304,7 +322,26 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
   app.get("/yo", conSesion, async (c) => {
     const a = c.get("alumno");
     const [fila] = await db.query<{ alta: string }>(`select alta from alumnos where id = $1`, [a.id]);
-    return c.json({ email: a.email, alta: fila.alta });
+    return c.json({ nombre: a.nombre, alta: fila.alta });
+  });
+
+  // Otro nombre al azar, si no le gusta el que le tocó. No lo elige: sale de las mismas listas.
+  app.post("/nombre", conSesion, async (c) => {
+    const a = c.get("alumno");
+    for (let intento = 0; intento < 20; intento++) {
+      const nombre = nombreAlAzar(intento);
+      if (nombre === a.nombre) continue;
+      const [fila] = await db.query<{ nombre: string }>(
+        `update alumnos set nombre = $2 where id = $1 and not exists (select 1 from alumnos where nombre = $2) returning nombre`,
+        [a.id, nombre],
+      ).catch((e) => {
+        // Otra cuenta tomó el mismo nombre al mismo tiempo: se prueba otro.
+        if ((e as { code?: string }).code === "23505") return [];
+        throw e;
+      });
+      if (fila) return c.json({ nombre: fila.nombre });
+    }
+    return c.json({ error: "No se pudo elegir otro nombre. Probá de nuevo." }, 503);
   });
 
   // Progreso de una clase (?carrera=&clase=), o el resumen por clase: de una carrera (?carrera=) o de todas.
@@ -660,7 +697,7 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
   app.get("/exportar", conSesion, async (c) => {
     const a = c.get("alumno");
     const [alumno, pasos, entregas, autoevaluaciones, intentos, desafios, respuestasVf] = await Promise.all([
-      db.query(`select email, alta from alumnos where id = $1`, [a.id]),
+      db.query(`select nombre, alta from alumnos where id = $1`, [a.id]),
       db.query(`select carrera, clase, paso, version, completado from pasos where alumno_id = $1 order by carrera, clase, completado`, [a.id]),
       db.query(`select carrera, clase, paso, version, contenido, creada from entregas where alumno_id = $1 order by carrera, clase, creada`, [a.id]),
       db.query(
@@ -680,8 +717,9 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
 
   app.delete("/cuenta", conSesion, async (c) => {
     const a = c.get("alumno");
+    // Con la cuenta se va todo su progreso (on delete cascade) y sus sesiones; los links pendientes, por su huella.
+    await db.query(`delete from tokens_login where huella = (select huella from alumnos where id = $1)`, [a.id]);
     await db.query(`delete from alumnos where id = $1`, [a.id]);
-    await db.query(`delete from tokens_login where email = $1`, [a.email]);
     deleteCookie(c, COOKIE, { path: "/" });
     return c.json({ ok: true });
   });

@@ -98,8 +98,8 @@ jobs:
         with:
           path: gufa
           persist-credentials: false
-      # Los mismos pasos que docs/momo.md, con .env.example sin tocar.
-      - run: cp .env.example .env
+      # Los mismos pasos que docs/momo.md, con .env.example sin tocar salvo la clave de las huellas de mail.
+      - run: cp .env.example .env && sed -i "s/^EMAIL_HASH_SECRET=$/EMAIL_HASH_SECRET=$(openssl rand -hex 32)/" .env
       - run: docker compose build
       - run: docker compose up -d --wait --wait-timeout 120
       - name: Sitio, API y login por Mailpit

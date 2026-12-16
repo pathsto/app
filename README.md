@@ -97,7 +97,7 @@ Necesita Docker con el plugin Compose.
 
 ```sh
 git clone https://github.com/msenatori/gufa && cd gufa
-cp .env.example .env      # y editá ALLOWED_EMAILS y POSTGRES_PASSWORD
+cp .env.example .env      # y editá ALLOWED_EMAILS, POSTGRES_PASSWORD y EMAIL_HASH_SECRET
 docker compose up -d --build
 ```
 
@@ -113,7 +113,7 @@ git clone https://github.com/msenatori/gufa_base ../gufa_base
 npm install
 npm run validar                     # valida cada base y cada carrera de carreras.json; acepta otra carpeta: npm run validar -- <carpeta>
 npm run traducir                    # qué falta traducir o quedó viejo, con la huella a anotar (docs/idiomas.md)
-DATABASE_URL=postgres://… npm run dev -w api   # API en :3000, migra al arrancar, mails al log
+DATABASE_URL=postgres://… EMAIL_HASH_SECRET=dev npm run dev -w api   # API en :3000, migra al arrancar, mails al log (sin la dirección)
 npm run dev -w site                 # sitio en :4321, pasa /api a :3000
 ```
 
@@ -160,10 +160,11 @@ Todo bajo `/api`, en el mismo origen que el sitio (en momo lo hace Caddy, en pro
 | Método y ruta | Qué hace |
 |---|---|
 | `GET /auth/formulario` | Lo que necesita el formulario de entrada: la hora en que se cargó, firmada, los segundos mínimos antes de mandarlo y la clave de Turnstile (o `null`). |
-| `POST /auth/link` `{email, formulario, web, turnstile?}` | Manda el link de entrada. Responde igual exista o no la cuenta y esté o no habilitado el mail. Por defecto, hasta 5 pedidos por hora por mail y 20 por IP. |
-| `POST /auth/verificar` `{token}` | Canjea el link (una sola vez, vence a los 15 minutos) por una cookie de sesión de 30 días. Los otros links pendientes de ese mail dejan de servir. |
+| `POST /auth/link` `{email, formulario, web, turnstile?}` | Manda el link de entrada al mail que se escribió. Responde igual exista o no la cuenta y esté o no habilitado el mail. Por defecto, hasta 5 pedidos por hora por mail y 20 por IP. |
+| `POST /auth/verificar` `{token}` | Canjea el link (una sola vez, vence a los 15 minutos) por una cookie de sesión de 30 días y devuelve el nombre de la cuenta. La primera vez crea la cuenta con un nombre al azar. Los otros links pendientes de ese mail dejan de servir. |
 | `POST /auth/salir` | Cierra la sesión. |
-| `GET /yo` | Mail y fecha de alta. |
+| `GET /yo` | Nombre y fecha de alta. |
+| `POST /nombre` | Otro nombre al azar para la cuenta. |
 | `GET /progreso[?carrera=[&clase=]]` | Resumen por clase (de todas las carreras y bases, o de una), o pasos, entregas y autoevaluaciones de una clase. |
 | `POST /pasos` `{carrera, clase, paso, version, completado?}` | Marca un paso completo. Sin `completado`, ahora; con una fecha (o `null` si no se sabe), un paso hecho antes en el navegador. Si el paso ya estaba, conserva la primera fecha. |
 | `POST /progreso/fusionar` `{clases: [{carrera, clase, version, completos, fechas, entregas, autoev}], intentos?}` | Suma a la cuenta el avance del navegador sin pisar nada; solo completa la fecha de un paso que la cuenta tenía sin fecha. También el verdadero o falso aprobado (`<materia>/evaluacion`) y los intentos de la lista. |
@@ -174,22 +175,24 @@ Todo bajo `/api`, en el mismo origen que el sitio (en momo lo hace Caddy, en pro
 | `POST /autoevaluaciones` `{carrera, clase, pregunta, version, respuesta, correcta}` | Guarda una respuesta. |
 
 El progreso se guarda por carrera (el `id` de su `carrera.json`), materia y clase: dos carreras pueden repetir un id de materia sin mezclarse. En una materia común, `carrera` es el `id` de su base (`base`), así el avance cuenta en todas las carreras que la usan. La migración `002_carrera.sql` asignó lo guardado antes a `ciberseguridad`, la única carrera que había, y `003_materias_comunes.sql` pasó a `base` lo de las cuatro materias que se volvieron comunes.
-| `GET /exportar` | Todo lo tuyo en JSON. |
+| `GET /exportar` | Todo lo tuyo en JSON (sin mail: la base no lo tiene). |
 | `DELETE /cuenta` | Borra la cuenta y todo su progreso. |
+
+Cuentas sin mail: la base no guarda el mail de nadie, ni en las cuentas, ni en los links de entrada, ni en los contadores, ni en los logs. Guarda su huella, HMAC-SHA256 del mail normalizado (sin espacios y en minúsculas) con `EMAIL_HASH_SECRET`, una clave que vive en el entorno y no en la base. Para entrar, la persona escribe su mail, la API calcula la huella, busca la cuenta (o la crea) y manda el link a ese mail, que no queda en ningún lado. Si alguien se lleva la base, no puede volver a los mails, ni probando una lista de mails conocidos, sin la clave. Cada cuenta tiene un nombre que pone el sistema: dos palabras de una lista propia (`api/src/nombres.ts`) y un número si hace falta para que sea único. El sitio muestra ese nombre, nunca el mail; la persona puede pedir otro al azar en Mi cuenta. Las migraciones `009_cuentas_anonimas.sql` y `010_sin_mail.sql` pasaron las cuentas que ya había a huella y nombre sin tocar su progreso. Borrar la cuenta, desde Mi cuenta o desde Mi avance, borra la cuenta, todo su progreso, sus sesiones y sus links pendientes.
 
 Seguridad: los tokens de link y de sesión se guardan como hash SHA-256; la cookie es `HttpOnly` y `SameSite=Lax` (y `Secure` con https); los pedidos que cambian algo exigen JSON y, si el navegador manda `Origin`, que sea el del sitio. El link del mail abre una página con un botón, así los antivirus de correo que abren links no lo gastan.
 
-Contra el abuso del formulario de entrada (en `api/src/proteccion.ts`): un campo trampa oculto, un tiempo mínimo entre que se carga el formulario y se manda (la API firma la hora de carga con HMAC), un límite de pedidos por IP y por mail guardado en Postgres (`limites_login`, con hashes y no los valores en claro) y Cloudflare Turnstile si están sus claves. El mail se manda después de responder, así ni la respuesta ni su demora dicen si un mail está habilitado. Detalle y pasos para Turnstile en [docs/momo.md](docs/momo.md#el-formulario-de-entrada-y-los-bots).
+Contra el abuso del formulario de entrada (en `api/src/proteccion.ts`): un campo trampa oculto, un tiempo mínimo entre que se carga el formulario y se manda (la API firma la hora de carga con HMAC), un límite de pedidos por IP y por mail guardado en Postgres (`limites_login`, con HMAC y no los valores en claro) y Cloudflare Turnstile si están sus claves. El mail se manda después de responder, así ni la respuesta ni su demora dicen si un mail está habilitado. Detalle y pasos para Turnstile en [docs/momo.md](docs/momo.md#el-formulario-de-entrada-y-los-bots).
 
-Variables: `DATABASE_URL`, `SITE_URL`, `ALLOWED_EMAILS`, `COOKIE_SECURE`, `MAILER` (`log`, `mailpit` o `resend`), `MAILPIT_URL`, `MAIL_FROM`, `RESEND_API_KEY`, `LINK_MINUTES`, `SESSION_DAYS`, `LOGIN_MAX_PER_EMAIL` (antes `MAX_LINKS`), `LOGIN_MAX_PER_IP`, `LOGIN_WINDOW_MINUTES`, `LOGIN_FORM_MIN_SECONDS`, `LOGIN_FORM_SECRET` (si falta, se usa `DATABASE_URL`), `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET`, `PORT`, `MIGRATE_ON_START`.
+Variables: `DATABASE_URL`, `EMAIL_HASH_SECRET` (obligatoria; elegila una vez y no la cambies), `SITE_URL`, `ALLOWED_EMAILS`, `COOKIE_SECURE`, `MAILER` (`log`, `mailpit` o `resend`), `MAILPIT_URL`, `MAIL_FROM`, `RESEND_API_KEY`, `LINK_MINUTES`, `SESSION_DAYS`, `LOGIN_MAX_PER_EMAIL` (antes `MAX_LINKS`), `LOGIN_MAX_PER_IP`, `LOGIN_WINDOW_MINUTES`, `LOGIN_FORM_MIN_SECONDS`, `LOGIN_FORM_SECRET` (si falta, se usa `DATABASE_URL`), `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET`, `PORT`, `MIGRATE_ON_START`.
 
 ## Producción (pendiente)
 
 El código ya tiene las dos entradas: `api/src/node.ts` para momo y `api/src/worker.ts` para Cloudflare Workers con Neon (`api/wrangler.toml`). Falta lo que piden cuentas:
 
 1. Dominio, y cuentas de Cloudflare, Neon y Resend.
-2. Base en Neon: `DATABASE_URL=<neon>?sslmode=require npm run migrar -w api`.
-3. Worker: `npx wrangler secret put DATABASE_URL` y `RESEND_API_KEY` (y `TURNSTILE_SECRET` si se usa Turnstile), completar `SITE_URL`, `MAIL_FROM` y la ruta `DOMINIO/api/*` en `wrangler.toml`, `npm run deploy -w api`.
+2. Base en Neon: `DATABASE_URL=<neon>?sslmode=require EMAIL_HASH_SECRET=<la clave> npm run migrar -w api`.
+3. Worker: `npx wrangler secret put DATABASE_URL`, `EMAIL_HASH_SECRET` (la misma de la migración) y `RESEND_API_KEY` (y `TURNSTILE_SECRET` si se usa Turnstile), completar `SITE_URL`, `MAIL_FROM` y la ruta `DOMINIO/api/*` en `wrangler.toml`, `npm run deploy -w api`.
 4. Sitio en Cloudflare Pages: comando `env $(node tools/traer-carreras.mjs ../carreras) npm run build` (escribe `CARRERAS=…` y `BASES=…`), salida `site/dist`, variable `SITE_URL`.
 
 ## Licencias

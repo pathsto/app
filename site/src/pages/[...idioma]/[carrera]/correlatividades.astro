@@ -47,8 +47,8 @@ const primerRenglon = (n: Nodo) => {
 ---
 
 <Pagina titulo={t("correl.titulo")} idioma={idioma} descripcion={t("correl.descripcion", { carrera: carrera.titulo })}>
+  <p slot="bajada" class="bajada">{t("correl.lead")}</p>
   <div class="gufa-correl" data-carrera={carrera.id} data-avance={JSON.stringify(avance)}>
-    <p class="gufa-lead">{t("correl.lead")}</p>
     <p id="correl-avance" class="gufa-aviso" role="status" hidden></p>
 
     <section class="gufa-grafo-zona" aria-labelledby="titulo-mapa">
@@ -117,7 +117,7 @@ const primerRenglon = (n: Nodo) => {
               data-etiqueta={etiqueta(n)}
             >
               <rect class="anillo" x={n.x - 4} y={n.y - 4} width={n.ancho + 8} height={n.alto + 8} rx="11" />
-              <rect class="caja" x={n.x} y={n.y} width={n.ancho} height={n.alto} rx="8" />
+              <rect class="recuadro" x={n.x} y={n.y} width={n.ancho} height={n.alto} rx="8" />
               <text class="titulo" x={n.x + n.ancho / 2} y={primerRenglon(n)} text-anchor="middle">
                 {n.renglones.map((t, i) => (
                   <tspan x={n.x + n.ancho / 2} dy={i === 0 ? 0 : LINEA}>
@@ -217,6 +217,13 @@ const primerRenglon = (n: Nodo) => {
   .gufa-correl {
     container-type: inline-size;
   }
+  .gufa-correl h2 {
+    margin: 2.5rem 0 0.75rem;
+  }
+  .gufa-correl > :first-child h2,
+  .gufa-correl > .gufa-aviso + section h2 {
+    margin-top: 0.5rem;
+  }
   .gufa-correl [hidden] {
     display: none !important;
   }
@@ -295,13 +302,13 @@ const primerRenglon = (n: Nodo) => {
     stroke-width: 2;
     stroke-dasharray: 5 4;
   }
-  .gufa-grafo .caja {
+  .gufa-grafo .recuadro {
     fill: var(--fondo);
     stroke: var(--tenue);
     stroke-width: 1.25;
     stroke-dasharray: 4 3;
   }
-  .gufa-grafo .con .caja,
+  .gufa-grafo .con .recuadro,
   .gufa-correl .ley-con {
     fill: var(--panel);
     stroke: var(--acento-hondo);
@@ -313,7 +320,7 @@ const primerRenglon = (n: Nodo) => {
     stroke: var(--tenue);
     stroke-dasharray: 4 3;
   }
-  .gufa-grafo .final .caja {
+  .gufa-grafo .final .recuadro {
     stroke-dasharray: none;
     stroke-width: 1.5;
   }
@@ -331,7 +338,7 @@ const primerRenglon = (n: Nodo) => {
   .gufa-grafo .final .estado {
     fill: var(--suave);
   }
-  .gufa-grafo .nodo.hecha .caja {
+  .gufa-grafo .nodo.hecha .recuadro {
     stroke: var(--ok);
   }
   .gufa-grafo .nodo.hecha .estado {
@@ -348,11 +355,11 @@ const primerRenglon = (n: Nodo) => {
   .gufa-grafo .nodo:focus-visible .anillo {
     stroke: var(--tinta);
   }
-  .gufa-grafo .nodo:hover .caja {
+  .gufa-grafo .nodo:hover .recuadro {
     stroke-width: 2.5;
   }
   .gufa-grafo .nodo text,
-  .gufa-grafo .caja {
+  .gufa-grafo .recuadro {
     text-decoration: none;
     transition: opacity 0.15s, stroke-opacity 0.15s;
   }
@@ -366,7 +373,7 @@ const primerRenglon = (n: Nodo) => {
   .gufa-grafo.resaltando .nodo:not(.foco, .previa, .siguiente) :is(.titulo, .estado) {
     opacity: 0.35;
   }
-  .gufa-grafo.resaltando .nodo:not(.foco, .previa, .siguiente) .caja {
+  .gufa-grafo.resaltando .nodo:not(.foco, .previa, .siguiente) .recuadro {
     stroke-opacity: 0.3;
   }
   .gufa-grafo.resaltando .junta.on {
@@ -378,13 +385,13 @@ const primerRenglon = (n: Nodo) => {
     stroke: var(--acento-hondo);
     stroke-width: 2.25;
   }
-  .gufa-grafo.resaltando .nodo.previa .caja,
-  .gufa-grafo.resaltando .nodo.siguiente .caja {
+  .gufa-grafo.resaltando .nodo.previa .recuadro,
+  .gufa-grafo.resaltando .nodo.siguiente .recuadro {
     stroke-width: 2.5;
   }
   @media (prefers-reduced-motion: reduce) {
     .gufa-correl .flecha,
-    .gufa-grafo .caja,
+    .gufa-grafo .recuadro,
     .gufa-grafo .nodo text {
       transition: none;
     }

@@ -89,7 +89,7 @@ test("CARRERAS_JSON usa otro archivo, con los dir tomados desde su carpeta", () 
   const env = { CARRERAS_JSON: "tools/fixtures/sumar-carrera/carreras.json" };
   assert.deepEqual(carreras(env).map((c) => c.dir), [join(raiz, "tools/ejemplo"), join(raiz, "tools/fixtures/sumar-carrera/huerta")]);
   assert.deepEqual(bases(env).map((b) => b.dir), [join(raiz, "tools/ejemplo-base")]);
-  assert.deepEqual(reposDelBuild(env).map((r) => r.repo), [REPO_APP, "ejemplo/carrera-ficticia", "ejemplo/huerta-ficticia", "ejemplo/base-ficticia"]);
+  assert.deepEqual(reposDelBuild(env).map((r) => r.repo), [REPO_APP, "ejemplo/carrera-ficticia", "ejemplo/huerta-ficticia", "ejemplo/base-ficticia", "ejemplo/capsulas-ficticias"]);
   // Las variables de carpetas siguen mandando sobre el archivo.
   assert.deepEqual(carreras({ ...env, CONTENT_DIR: "tools/ejemplo" }).map((c) => c.dir), [join(raiz, "tools/ejemplo")]);
 });

@@ -1,0 +1,18 @@
+{
+  "id": "mirar/01",
+  "titulo": "Una sola idea",
+  "version": "0.1.0",
+  "estado": "publicada",
+  "minutos": 2,
+  "fuentes": [{ "ref": "manual-ficticio", "para_que": "El capítulo inventado sobre una idea por vez." }],
+  "preguntas": [
+    {
+      "id": "cuantas",
+      "tipo": "opcion",
+      "enunciado": "¿Cuántas ideas lleva una cápsula?",
+      "opciones": ["Una", "Tres", "Todas las que entren"],
+      "correcta": 0,
+      "explicacion": "Una sola, para que se lea en dos o tres minutos y se pueda recordar."
+    }
+  ]
+}

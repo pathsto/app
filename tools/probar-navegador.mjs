@@ -23,6 +23,10 @@
 // En las páginas con imágenes, fórmulas o diagramas (tools/medios.mjs) mira que las imágenes carguen con medidas y carga
 // diferida, que las fórmulas tengan la hoja de estilos de KaTeX, que los diagramas se vean y tengan nombre, y que nada pida
 // cosas a otro sitio.
+// En cada unidad de un curso en cápsulas (docs/capsulas.md), en cada idioma: que las preguntas de memoria se contesten en
+// la tarjeta con su devolución, que al contestarlas la cápsula quede leída en el navegador con el id del curso (y, con
+// sesión, en la API como un paso y sus autoevaluaciones), que el hilo cuente las leídas, que al volver lleve a la primera
+// sin leer, que una cápsula leída hace días traiga su tarjeta de repaso intercalada y que sin JS se lean todas en fila.
 // Uso: npm run build && npm run probar:navegador  (o node tools/probar-navegador.mjs [carpeta del sitio])
 // Necesita Chromium para Playwright: npx playwright install --only-shell chromium
 import assert from "node:assert/strict";
@@ -128,6 +132,7 @@ const conVerdaderoFalso = paginas(DIST, /id="vf"/);
 const conDesafio = paginas(DIST, /id="pruebas-desafio"/);
 const conMedios = paginas(DIST, /class="gufa-diagrama"|class="katex"|src="\/medios\/img\//);
 const conDecision = paginas(DIST, /id="decision"/);
+const conCapsulas = paginas(DIST, /data-capsulas-datos/);
 
 const srv = await servidor();
 const base = `http://127.0.0.1:${srv.address().port}`;
@@ -225,6 +230,9 @@ try {
   for (const ruta of lista) await probarTodoAntesDePensar(ruta);
   for (const ruta of conDecision) await probarDecisionCerradaEnTodo(ruta);
   for (const ruta of conDecision) await probarPagina(ruta, probarDecision);
+  for (const ruta of conCapsulas) await probarPagina(ruta, probarCapsulas);
+  for (const ruta of conCapsulas) await probarPagina(ruta, probarRepasoCapsulas);
+  for (const ruta of conCapsulas.slice(0, 1)) await probarCapsulasSinJs(ruta);
 } finally {
   await navegador.close();
   srv.close();
@@ -433,6 +441,11 @@ async function probarPagina(ruta, probar) {
       api.sesion = false;
       return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
     }
+    if (url.pathname === "/api/pasos" && api.sesion) {
+      (api.pasos ??= []).push(JSON.parse(r.request().postData() ?? "{}"));
+      return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
+    }
+    if (url.pathname === "/api/progreso" && api.sesion && !url.searchParams.has("clase")) return r.fulfill({ status: 200, contentType: "application/json", body: '{"clases":[]}' });
     if (url.pathname === "/api/progreso" && api.sesion) return r.fulfill({ status: 200, contentType: "application/json", body: '{"pasos":[],"entregas":[],"autoevaluaciones":[]}' });
     if (url.pathname === "/api/evaluaciones" && api.sesion) return r.fulfill({ status: 200, contentType: "application/json", body: '{"verdaderoFalso":[],"intentos":[],"desafios":[]}' });
     if (url.pathname.startsWith("/api/")) return r.fulfill({ status: 401, contentType: "application/json", body: '{"error":"sin sesión"}' });
@@ -1097,6 +1110,103 @@ async function probarDecision(page, api) {
   return `decisión ${id}, también en Mi avance`;
 }
 
+// --- Cursos en cápsulas
+
+/** Contesta todas las preguntas de una tarjeta: en las de opción, la primera opción; en las abiertas, «La sabía». */
+async function contestarTarjeta(tarjeta) {
+  for (const form of await tarjeta.locator("form.cap-pregunta").all()) {
+    if ((await form.getAttribute("data-tipo")) === "opcion") {
+      await form.locator("input[type=radio]").first().check();
+      await form.locator("[type=submit]").click();
+    } else {
+      await form.locator("textarea").fill("Lo que recuerdo.");
+      await form.locator("[type=submit]").click();
+      await form.locator('[data-sabia="si"]').click();
+    }
+    await assertTexto(form.locator("[data-devolucion]"), /\S/);
+    assert.ok(await form.locator(".cap-respuesta").evaluate((d) => d.open), "contestada, se ve la respuesta");
+  }
+}
+
+/**
+ * Una unidad: sin elegir, «Comprobar» pide elegir; contestada, devuelve bien o mal y abre la respuesta; contestadas todas,
+ * la cápsula queda leída (el ✓, el hilo y gufa:<curso>:<id> en el navegador) y, con sesión, la API recibe el paso «leida»
+ * y cada respuesta con el id del curso. Al volver, la página lleva a la primera sin leer.
+ */
+async function probarCapsulas(page, api) {
+  const datos = JSON.parse(await page.locator("[data-capsulas-datos]").textContent());
+  const tarjetas = page.locator(".cap-mazo > li[data-id]");
+  const primera = tarjetas.first();
+  const id = await primera.getAttribute("data-id");
+  // Sin elegir nada: pide elegir y no muestra la respuesta.
+  const opcion = primera.locator('form.cap-pregunta[data-tipo="opcion"]').first();
+  if (await opcion.count()) {
+    await opcion.locator("[type=submit]").click();
+    await assertTexto(opcion.locator("[data-devolucion]"), new RegExp(datos.textos.elegi.slice(0, 10)));
+    assert.ok(!(await opcion.locator(".cap-respuesta").evaluate((d) => d.open)), "sin contestar, la respuesta sigue cerrada");
+    assert.ok(!(await opcion.locator(".cap-respuesta > summary").isVisible()), "con JS, la respuesta no se ofrece antes de contestar");
+  }
+  api.sesion = true;
+  await page.reload({ waitUntil: "load" });
+  await page.locator("[data-progreso-texto]").waitFor();
+  await contestarTarjeta(tarjetas.first());
+  await page.waitForFunction(([c, i]) => JSON.parse(localStorage.getItem(`gufa:${c}:${i}`) ?? "{}").completos?.includes("leida"), [datos.curso, id]);
+  assert.ok(await primera.locator("[data-leida]").isVisible(), "la cápsula leída muestra su ✓");
+  await assertTexto(page.locator("[data-progreso-texto]"), /\b1\b/);
+  for (let i = 0; i < 20 && !(api.pasos ?? []).length; i++) await new Promise((ok) => setTimeout(ok, 100));
+  assert.ok((api.pasos ?? []).some((p) => p.carrera === datos.curso && p.clase === id && p.paso === "leida"), "con sesión, la API recibe el paso leida con el id del curso");
+  const preguntas = (await primera.getAttribute("data-preguntas")).split(" ");
+  for (const q of preguntas) assert.ok(api.guardadas.some((g) => g.carrera === datos.curso && g.clase === id && g.pregunta === q), `con sesión, la API recibe la respuesta ${q}`);
+  // Al volver sin dirección, la página lleva a la primera sin leer (si hay otra).
+  api.sesion = false;
+  if ((await tarjetas.count()) > 1) {
+    await page.goto(page.url().split("#")[0], { waitUntil: "load" });
+    await page.waitForFunction(() => scrollY > 100, null, { timeout: 5000 });
+  }
+  return `${await tarjetas.count()} cápsula(s), ${id} leída, en el navegador y en la API`;
+}
+
+/** Una cápsula del curso leída hace 3 días trae su tarjeta de repaso, que se contesta y queda guardada como repaso-3-<pregunta>. */
+async function probarRepasoCapsulas(page) {
+  const datos = JSON.parse(await page.locator("[data-capsulas-datos]").textContent());
+  const id = datos.catalogo[0].id;
+  await page.evaluate(([c, i]) => {
+    const hace = new Date(Date.now() - 3 * 86_400_000).toISOString();
+    localStorage.setItem(`gufa:${c}:${i}`, JSON.stringify({ completos: ["leida"], fechas: { leida: hace }, entregas: {}, autoev: {}, repasos: {} }));
+  }, [datos.curso, id]);
+  await page.reload({ waitUntil: "load" });
+  const repaso = page.locator(".cap-repaso").first();
+  await repaso.waitFor({ timeout: 5000 });
+  assert.match((await repaso.locator("[data-repaso-titulo]").textContent()) ?? "", /3/, "dice hace cuántos días la leyó");
+  await contestarTarjeta(repaso);
+  const guardado = await page.evaluate(([c, i]) => JSON.parse(localStorage.getItem(`gufa:${c}:${i}`)), [datos.curso, id]);
+  assert.ok(Object.keys(guardado.autoev).some((k) => k.startsWith("repaso-3-")), "el repaso queda guardado como repaso-3-<pregunta>");
+  await page.reload({ waitUntil: "load" });
+  await page.locator("[data-progreso-texto]").waitFor();
+  await new Promise((ok) => setTimeout(ok, 300));
+  assert.equal(await page.locator(".cap-repaso").count(), 0, "contestado, no vuelve el mismo día");
+  return "repaso de hace 3 días intercalado y guardado";
+}
+
+/** Sin JS: todas las cápsulas en fila, cada pregunta con su respuesta en un plegable. */
+async function probarCapsulasSinJs(ruta) {
+  const contexto = await navegador.newContext({ javaScriptEnabled: false });
+  const page = await contexto.newPage();
+  try {
+    await page.goto(base + ruta, { waitUntil: "load" });
+    const tarjetas = await page.locator(".cap-mazo > li[data-id]").count();
+    assert.ok(tarjetas > 0);
+    for (const t of await page.locator(".cap-mazo > li[data-id]").all()) assert.ok(await t.isVisible(), "sin JS se ven todas");
+    assert.ok(await page.locator(".cap-respuesta > summary").first().isVisible(), "sin JS, la respuesta está en un plegable");
+    console.log(`ok ${ruta} (sin JS: ${tarjetas} cápsulas en fila)`);
+  } catch (e) {
+    fallas.push(`${ruta} (sin JS)`);
+    console.error(`FALLA ${ruta} sin JS: ${e.message}`);
+  } finally {
+    await contexto.close();
+  }
+}
+
 async function assertTexto(locator, re, como = "texto") {
   await locator.waitFor({ state: "attached" });
   const leer = () => (como === "html" ? locator.innerHTML() : locator.textContent());
@@ -1104,7 +1214,7 @@ async function assertTexto(locator, re, como = "texto") {
   assert.match((await leer()) ?? "", re);
 }
 
-const todas = lista.length + conEvaluarte.length + conVerdaderoFalso.length + conDesafio.length + conMedios.length + conDecision.length;
+const todas = lista.length + conEvaluarte.length + conVerdaderoFalso.length + conDesafio.length + conMedios.length + conDecision.length + conCapsulas.length;
 if (fallas.length) {
   console.error(`\n${fallas.length} de ${todas} páginas fallaron.`);
   process.exit(1);
@@ -1114,3 +1224,4 @@ if (conEvaluarte.length) console.log(`${conEvaluarte.length} páginas de materia
 if (conDesafio.length) console.log(`${conDesafio.length} páginas de desafío con «Pasé las pruebas», sin errores.`);
 if (conDecision.length) console.log(`${conDecision.length} clase(s) con decisión antes de leer, sin errores.`);
 if (conMedios.length) console.log(`${conMedios.length} página(s) con imágenes, fórmulas o diagramas, sin errores.`);
+if (conCapsulas.length) console.log(`${conCapsulas.length} unidad(es) de cursos en cápsulas, sin errores.`);

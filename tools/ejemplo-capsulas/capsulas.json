@@ -1,0 +1,28 @@
+{
+  "id": "capsulas-ficticias",
+  "titulo": "Cápsulas de ejemplo (ficticias)",
+  "version": "0.1.0",
+  "repo": "ejemplo/capsulas-ficticias",
+  "idiomas": ["es", "en"],
+  "licencia": "CC-BY-SA-4.0",
+  "descripcion": "Un curso inventado para probar la vista de cápsulas.",
+  "repaso": [1, 3, 7],
+  "unidades": [
+    {
+      "id": "mirar",
+      "numero": 1,
+      "titulo": "Mirar con calma",
+      "capsulas": [
+        { "numero": 1, "titulo": "Una sola idea", "carpeta": "01-una-sola-idea" },
+        { "numero": 2, "titulo": "De memoria", "carpeta": "02-de-memoria" },
+        { "numero": 3, "titulo": "Una cápsula planificada" }
+      ]
+    },
+    {
+      "id": "juntar",
+      "numero": 2,
+      "titulo": "Juntar ideas",
+      "capsulas": [{ "numero": 1, "tipo": "integracion", "titulo": "Una integración planificada" }]
+    }
+  ]
+}

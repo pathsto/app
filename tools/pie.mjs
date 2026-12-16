@@ -1,19 +1,20 @@
-// Los repos que enlaza el pie del sitio: el de la app, el de cada carrera y el de cada base de materias comunes, en el
+// Los repos que enlaza el pie del sitio: el de la app, el de cada carrera, el de cada base de materias comunes y el de cada
+// curso en cápsulas, en el
 // orden de carreras.json. Nada está escrito acá salvo la app: sumar una carrera o una base a carreras.json la suma al pie.
 // El repo de cada una es el que dice su carrera.json o base.json; si no lo dice, el de su línea en carreras.json.
 // Lo usan el sitio (src/components/Pie.astro), la prueba de navegador y tools/pie.test.mjs.
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { carreras as carpetasCarreras, bases as carpetasBases } from "./carrera.mjs";
+import { carreras as carpetasCarreras, bases as carpetasBases, capsulas as carpetasCapsulas } from "./carrera.mjs";
 
 /** El repo de la app: este. */
 export const REPO_APP = "msenatori/gufa";
 
 /**
- * [{ tipo: "app" | "carrera" | "base", repo, titulo? }], sin repetir repos.
- * carreras y bases: lo leído de cada una ({ dir, titulo, repo? }); configuradas: lo que dice carreras.json ({ dir, repo }).
+ * [{ tipo: "app" | "carrera" | "base" | "capsulas", repo, titulo? }], sin repetir repos.
+ * carreras, bases y capsulas: lo leído de cada una ({ dir, titulo, repo? }); configuradas: lo que dice carreras.json ({ dir, repo }).
  */
-export function reposDelPie({ carreras = [], bases = [], configuradas = [] }) {
+export function reposDelPie({ carreras = [], bases = [], capsulas = [], configuradas = [] }) {
   const porDir = new Map(configuradas.filter((c) => c.repo).map((c) => [resolve(c.dir), c.repo]));
   const lista = [{ tipo: "app", repo: REPO_APP }];
   const sumar = (tipo, x) => {
@@ -22,6 +23,7 @@ export function reposDelPie({ carreras = [], bases = [], configuradas = [] }) {
   };
   for (const c of carreras) sumar("carrera", c);
   for (const b of bases) sumar("base", b);
+  for (const c of capsulas) sumar("capsulas", c);
   return lista;
 }
 
@@ -37,10 +39,12 @@ const leer = (dir, archivo) => {
 export function reposDelBuild(env = process.env) {
   const cs = carpetasCarreras(env);
   const bs = carpetasBases(env);
+  const ks = carpetasCapsulas(env);
   return reposDelPie({
     carreras: cs.map(({ dir }) => ({ dir, ...leer(dir, "carrera.json") })),
     bases: bs.map(({ dir }) => ({ dir, ...leer(dir, "base.json") })),
-    configuradas: [...cs, ...bs],
+    capsulas: ks.map(({ dir }) => ({ dir, ...leer(dir, "capsulas.json") })),
+    configuradas: [...cs, ...bs, ...ks],
   });
 }
 

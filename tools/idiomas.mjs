@@ -86,6 +86,13 @@ export const TEXTOS = {
   autoevaluacion: { preguntas: porId("id", { enunciado: TEXTO, explicacion: TEXTO, opciones: LISTA, respuesta_modelo: TEXTO }) },
   recursos: { recursos: porId("id", { titulo: TEXTO, por_que: TEXTO }) },
   desafio: { titulo: TEXTO, objetivos: LISTA },
+  // Un curso en cápsulas (tools/capsulas.mjs, docs/capsulas.md): el plan y cada cápsula con sus preguntas.
+  capsulas: { titulo: TEXTO, descripcion: TEXTO, unidades: porId("id", { titulo: TEXTO, capsulas: porId("numero", { titulo: TEXTO }) }) },
+  capsula: {
+    titulo: TEXTO,
+    fuentes: porId("ref", { para_que: TEXTO }),
+    preguntas: porId("id", { enunciado: TEXTO, explicacion: TEXTO, opciones: LISTA, respuesta_modelo: TEXTO }),
+  },
 };
 
 /** Qué esquema le toca a un JSON por su nombre: clase.json → clase, chequeo-1.json → autoevaluacion. */
@@ -190,11 +197,12 @@ const leerJson = (ruta) => {
 };
 
 /**
- * El archivo principal de un repo de contenido: carrera.json en una carrera, base.json en una base de materias comunes.
- * { tipo: "carrera" | "base", archivo, datos }, o null si no hay ninguno que se pueda leer.
+ * El archivo principal de un repo de contenido: carrera.json en una carrera, base.json en una base de materias comunes,
+ * capsulas.json en un curso en cápsulas. { tipo: "carrera" | "base" | "capsulas", archivo, datos }, o null si no hay
+ * ninguno que se pueda leer.
  */
 export function leerRaiz(contentDir) {
-  for (const tipo of ["carrera", "base"]) {
+  for (const tipo of ["carrera", "base", "capsulas"]) {
     const archivo = `${tipo}.json`;
     if (!esArchivo(join(contentDir, archivo))) continue;
     const datos = leerJson(join(contentDir, archivo));
@@ -212,6 +220,7 @@ export function unidadesDeTraduccion(contentDir) {
   const unidades = [];
   const r = leerRaiz(contentDir);
   if (!r) return unidades;
+  if (r.tipo === "capsulas") return unidadesDeCapsulas(contentDir, r);
   const extra = r.tipo === "carrera" && esArchivo(join(contentDir, "INICIO.md")) ? ["INICIO.md"] : [];
   unidades.push({ id: r.tipo, tipo: r.tipo, dir: contentDir, archivos: [r.archivo, ...extra] });
   for (const m of r.datos.materias ?? []) {
@@ -243,6 +252,24 @@ export function unidadesDeTraduccion(contentDir) {
       const dir = join(base, ev.carpeta);
       const archivos = [ev.examinador, ev.casos?.archivo, ev.lista, ev.verdadero_falso?.archivo].filter((a) => typeof a === "string" && esArchivo(join(dir, a)));
       if (archivos.length) unidades.push({ id: `${m.id}/evaluacion`, tipo: "evaluacion", dir, archivos });
+    }
+  }
+  return unidades;
+}
+
+/**
+ * Las unidades de traducción de un curso en cápsulas: el curso (capsulas.json, INICIO.md y recursos.json) y cada cápsula
+ * escrita (capsula.json y texto.md), con su id <unidad>/<NN>.
+ */
+function unidadesDeCapsulas(contentDir, r) {
+  const raiz = ["capsulas.json", "INICIO.md", "recursos.json"].filter((a) => esArchivo(join(contentDir, a)));
+  const unidades = [{ id: "capsulas", tipo: "capsulas", dir: contentDir, archivos: raiz }];
+  for (const u of r.datos.unidades ?? []) {
+    for (const c of u.capsulas ?? []) {
+      if (typeof c.carpeta !== "string") continue;
+      const dir = join(contentDir, "unidades", `${String(u.numero).padStart(2, "0")}-${u.id}`, c.carpeta);
+      const archivos = ["capsula.json", "texto.md"].filter((a) => esArchivo(join(dir, a)));
+      if (archivos.includes("capsula.json")) unidades.push({ id: `${u.id}/${String(c.numero).padStart(2, "0")}`, tipo: "capsula", dir, archivos });
     }
   }
   return unidades;

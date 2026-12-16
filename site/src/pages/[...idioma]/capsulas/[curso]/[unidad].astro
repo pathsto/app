@@ -1,0 +1,179 @@
+---
+// Una unidad de un curso en cápsulas (docs/capsulas.md): el mazo de cápsulas en orden, una por pantalla, para leer
+// deslizando hacia abajo. Arriba, el hilo: el curso, la unidad y cuántas leíste. Cada cápsula termina con sus preguntas
+// de memoria, que se contestan en la misma tarjeta, y un enlace a la siguiente. El navegador (capsulas-cliente.ts) guarda
+// el avance, lleva a la primera sin leer e intercala las tarjetas de repaso de las cápsulas leídas días atrás.
+// Sin JS se leen todas en fila, y cada pregunta tiene su respuesta en un plegable.
+import Pagina from "../../../../layouts/Pagina.astro";
+import Md from "../../../../components/Md.astro";
+import "../../../../styles/capsulas.css";
+import { idiomas, parametroIdioma, mdLinea } from "../../../../lib/contenido";
+import { cursos, conMaterial, escritas, capsula, recursos, urlCurso, ancla, idCapsula, preguntaHtml, catalogoDelCurso, repasoDe, type Curso, type Unidad } from "../../../../lib/capsulas";
+import { traductor } from "../../../../lib/textos";
+import { enLista } from "../../../../lib/traductor";
+
+export function getStaticPaths() {
+  return idiomas().flatMap((idioma) =>
+    cursos(idioma).flatMap((curso) => conMaterial(curso).map((unidad) => ({ params: { idioma: parametroIdioma(idioma), curso: curso.id, unidad: unidad.id }, props: { curso, unidad, idioma } }))),
+  );
+}
+const { curso, unidad, idioma } = Astro.props as { curso: Curso; unidad: Unidad; idioma: string };
+const t = traductor(idioma);
+const fichas = recursos(curso, idioma);
+const lista = escritas(unidad).map((k) => capsula(curso, unidad, k, idioma));
+const total = lista.length;
+const planificadas = unidad.capsulas.filter((k) => !k.carpeta);
+const siguiente = curso.unidades.find((u) => u.numero === unidad.numero + 1);
+const siguienteConMaterial = siguiente && escritas(siguiente).length > 0;
+const alCurso = urlCurso(idioma, curso);
+const hilo = t("capsulas.hilo", { n: unidad.numero, titulo: unidad.titulo });
+// Lo que el navegador necesita: el curso, los textos de la interfaz y dónde está cada cápsula del curso (para el repaso).
+const datos = {
+  curso: curso.id,
+  repaso: repasoDe(curso),
+  preguntas: `${alCurso}preguntas.json`,
+  entrar: `${idioma === idiomas()[0] ? "" : `/${idioma}`}/entrar/`,
+  catalogo: catalogoDelCurso(curso, idioma).map(({ id, version }) => ({ id, version })),
+  textos: Object.fromEntries(
+    ["bien", "mal", "laRespuesta", "respuestaModelo", "elegi", "escribiAlgo", "anotado", "repaso", "repasoVolver", "error", "progreso", "comprobar", "verRespuesta", "tuRespuesta", "comoTeFue", "laSabia", "noDelTodo"].map((k) => [k, t(`capsulas.${k}`)]),
+  ),
+  // El rótulo de un repaso, con {titulo} y {n} para que los complete el navegador: en singular y en plural.
+  repasoDe: { one: t("capsulas.repasoDe", { n: 1, titulo: "{titulo}" }), other: t("capsulas.repasoDe", { n: "{n}", titulo: "{titulo}" }) },
+};
+const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
+  refs.map((f) => ({ ficha: fichas.get(f.ref), para_que: f.para_que })).filter((x) => x.ficha);
+---
+
+<Pagina titulo={`${unidad.titulo} · ${curso.titulo}`} tituloPestana={`${unidad.titulo} · ${curso.titulo} · GUFA`} idioma={idioma} descripcion={curso.descripcion} cabecera={false} ancho="lectura" sinVecinas>
+  <div class="cap" data-capsulas>
+    <script type="application/json" data-capsulas-datos set:html={JSON.stringify(datos)} />
+    <nav class="cap-hilo" aria-label={hilo}>
+      <a href={alCurso} class="cap-hilo-curso">{curso.titulo}</a>
+      <span class="cap-hilo-unidad">{hilo}</span>
+      <span class="cap-hilo-avance" hidden>
+        <progress max={total} value="0" aria-label={t("capsulas.progresoNombre")} data-progreso></progress>
+        <span data-progreso-texto>{t("capsulas.progreso", { n: 0, total })}</span>
+      </span>
+    </nav>
+    <p class="cap-sesion gufa-nota" hidden data-sesion>{t("capsulas.sesion")} <a href={datos.entrar}>{t("capsulas.entrar")}</a></p>
+
+    <ol class="cap-mazo" data-mazo>
+      {
+        lista.map((c, i) => {
+          const id = idCapsula(unidad, c);
+          const sig = lista[i + 1];
+          const fuentes = fuentesDe(c.fuentes);
+          return (
+            <li class:list={["cap-tarjeta", { "cap-integracion": c.tipo === "integracion" }]} id={ancla(c.numero)} data-id={id} data-version={c.version} data-preguntas={c.preguntas.map((q) => q.id).join(" ")} tabindex="-1" aria-labelledby={`${ancla(c.numero)}-titulo`}>
+              <article>
+                <p class="cap-donde">
+                  <span>{c.tipo === "integracion" ? t("capsulas.integracion") : t("capsulas.unidad", { n: unidad.numero })}</span>
+                  <span>{t("capsulas.posicion", { n: c.numero, total: unidad.capsulas.length })}</span>
+                  <span>{t("capsulas.minutos", { n: c.minutos })}</span>
+                  <span class="cap-leida" hidden data-leida>✓</span>
+                </p>
+                <h2 id={`${ancla(c.numero)}-titulo`}>{c.titulo}</h2>
+                <Md html={c.html} idioma={c.idiomaTexto} pagina={idioma} class="cap-texto" />
+                <section class="cap-preguntas" aria-labelledby={`${ancla(c.numero)}-memoria`}>
+                  <h3 id={`${ancla(c.numero)}-memoria`}>{t("capsulas.deMemoria")}</h3>
+                  <p class="gufa-nota">{t("capsulas.deMemoriaBajada")}</p>
+                  {c.preguntas.map(preguntaHtml).map((q) => (
+                    <form class="cap-pregunta" data-pregunta={q.id} data-tipo={q.tipo} data-correcta={q.correcta}>
+                      <fieldset>
+                        <legend set:html={q.enunciado} />
+                        {q.tipo === "opcion" ? (
+                          <div class="cap-opciones">
+                            {q.opciones!.map((o, j) => (
+                              <label>
+                                <input type="radio" name={`${id}-${q.id}`} value={j} />
+                                <span set:html={o} />
+                              </label>
+                            ))}
+                          </div>
+                        ) : (
+                          <label class="cap-abierta">
+                            <span class="gufa-nota">{t("capsulas.tuRespuesta")}</span>
+                            <textarea rows="3" name={`${id}-${q.id}`} />
+                          </label>
+                        )}
+                      </fieldset>
+                      <div class="cap-acciones" hidden data-acciones>
+                        <button type="submit" class="btn">{q.tipo === "opcion" ? t("capsulas.comprobar") : t("capsulas.verRespuesta")}</button>
+                      </div>
+                      <p class="cap-devolucion" role="status" aria-live="polite" data-devolucion />
+                      <details class="cap-respuesta">
+                        <summary>{t("capsulas.verRespuesta")}</summary>
+                        <p>
+                          <strong>{q.tipo === "opcion" ? t("capsulas.laRespuesta") : t("capsulas.respuestaModelo")}</strong>
+                        </p>
+                        <div set:html={q.respuesta} />
+                        <div class="cap-explicacion" set:html={q.explicacion} />
+                        {q.tipo === "abierta" && (
+                          <div class="cap-autoevaluo" hidden data-autoevaluo>
+                            <p>{t("capsulas.comoTeFue")}</p>
+                            <button type="button" class="btn secundario" data-sabia="si">{t("capsulas.laSabia")}</button>
+                            <button type="button" class="btn secundario" data-sabia="no">{t("capsulas.noDelTodo")}</button>
+                          </div>
+                        )}
+                      </details>
+                    </form>
+                  ))}
+                </section>
+                {fuentes.length > 0 && (
+                  <details class="cap-fuentes">
+                    <summary>{t("capsulas.fuentes")}</summary>
+                    <ul>
+                      {fuentes.map(({ ficha, para_que }) => (
+                        <li>
+                          <a href={ficha!.url} hreflang={ficha!.idioma}>{ficha!.titulo ?? ficha!.url}</a>, {ficha!.autor}.{para_que && <> <span set:html={mdLinea(para_que)} /></>}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+                {sig ? (
+                  <a class="cap-siguiente" href={`#${ancla(sig.numero)}`}>
+                    {t("capsulas.siguiente")}: {sig.titulo} ↓
+                  </a>
+                ) : (
+                  <a class="cap-siguiente" href="#cap-fin">
+                    {t("capsulas.siguiente")} ↓
+                  </a>
+                )}
+              </article>
+            </li>
+          );
+        })
+      }
+      <li class="cap-tarjeta cap-fin" id="cap-fin" tabindex="-1" aria-labelledby="cap-fin-titulo">
+        <article>
+          <h2 id="cap-fin-titulo">{t("capsulas.fin", { n: unidad.numero })}</h2>
+          <p>{t("capsulas.finBajada")}</p>
+          {planificadas.length > 0 && <p class="gufa-nota">{t("capsulas.vienen")} {enLista(idioma, planificadas.map((k) => `«${k.titulo}»`))}.</p>}
+          <div class="acciones">
+            {siguiente && siguienteConMaterial && <a class="btn" href={urlCurso(idioma, curso, siguiente.id)}>{t("capsulas.seguirUnidad", { n: siguiente.numero, titulo: siguiente.titulo })} →</a>}
+            <a class:list={["btn", { secundario: siguienteConMaterial }]} href={alCurso}>{t("capsulas.alCurso")}</a>
+          </div>
+          {siguiente && !siguienteConMaterial && <p class="gufa-nota">{t("capsulas.enPreparacion", { n: siguiente.numero, titulo: siguiente.titulo })}</p>}
+        </article>
+      </li>
+    </ol>
+
+    <template data-repaso-plantilla>
+      <li class="cap-tarjeta cap-repaso" tabindex="-1">
+        <article>
+          <p class="cap-donde"><span>{t("capsulas.repaso")}</span></p>
+          <h2 data-repaso-titulo></h2>
+          <section class="cap-preguntas" data-repaso-pregunta></section>
+          <a class="cap-volver" data-repaso-volver>{t("capsulas.repasoVolver")}</a>
+        </article>
+      </li>
+    </template>
+  </div>
+</Pagina>
+
+<script>
+  import { iniciarCapsulas } from "../../../../lib/capsulas-cliente";
+  const raiz = document.querySelector<HTMLElement>("[data-capsulas]");
+  if (raiz) iniciarCapsulas(raiz);
+</script>

@@ -7,12 +7,44 @@
     "revision": "1389561764",
     "consultado": "2026-12-16"
   },
+  "es:Argumento": {
+    "titulo": "Argumento",
+    "extracto": "Un argumento es la expresión oral o escrita de un razonamiento o idea mediante el cual se intenta probar, validar, refutar o justificar una proposición o tesis.\nLas cualidades fundamentales de un argumento son la consistencia y coherencia; entendiendo por tal el hecho de que el contenido de la expresión, discurso u obra adquiera un sentido o significado que se dirige a un interlocutor con finalidades diferentes:Como contenido de verdad: consistencia y coherencia con otras verdades admitidas, o con referencia a un hecho o situación que haga verdadero o falso dicho contenido.\nComo esquema lógico-formal: consistencia y coherencia con un sistema que no admite contradicción.\nComo función lógico-matemática: consistencia y coherencia con el hecho de «ser algo real» frente a una mera posibilidad lógica que define un mundo o una situación posible en un determinado marco teórico que justifica la función.\nComo discurso dirigido a la persuasión como motivación para promover o proponer una determinada acción.\nComo finalidad de acción: consistencia o coherencia con otros intereses o motivaciones del individuo o individuos receptores del contenido como motivación a actuar de determinada manera.",
+    "url": "https://es.wikipedia.org/wiki/Argumento",
+    "idioma": "es",
+    "revision": "175747675",
+    "consultado": "2026-12-16"
+  },
+  "es:Entimema": {
+    "titulo": "Entimema",
+    "extracto": "En lógica, entimema es el nombre que recibe un silogismo en el que se ha suprimido alguna de las premisas o la conclusión, por considerarse obvias o implícitas en el enunciado. Al entimema se le conoce también como silogismo truncado.",
+    "url": "https://es.wikipedia.org/wiki/Entimema",
+    "idioma": "es",
+    "revision": "159721252",
+    "consultado": "2026-12-16"
+  },
   "es:Nueva_línea": {
     "titulo": "Nueva línea",
     "extracto": "En informática, nueva línea es un carácter especial, o secuencia de caracteres, que indica el final de una línea de texto y el paso a la siguiente. Se le llama así porque el carácter a la derecha del nueva línea aparecerá en la línea de debajo de los caracteres que había a la izquierda, por tanto en una línea nueva.",
     "url": "https://es.wikipedia.org/wiki/Nueva_l%C3%ADnea",
     "idioma": "es",
     "revision": "163657258",
+    "consultado": "2026-12-16"
+  },
+  "es:Principio_de_caridad": {
+    "titulo": "Principio de caridad",
+    "extracto": "En filosofía y retórica, el principio de caridad demanda que las declaraciones del interlocutor sean interpretadas como racionales y, en caso de disputa, que se considere su interpretación más sólida. En su sentido más estricto, el objetivo de este principio metodológico es evitar atribuir irracionalidad, falacias lógicas o falsedades a las declaraciones de los demás, cuando es posible realizar una interpretación coherente y racional de las mismas. Según Simon Blackburn «limita al intérprete a maximizar la verdad o racionalidad en los dichos de la otra persona».",
+    "url": "https://es.wikipedia.org/wiki/Principio_de_caridad",
+    "idioma": "es",
+    "revision": "161932257",
+    "consultado": "2026-12-16"
+  },
+  "es:Validez_(lógica)": {
+    "titulo": "Validez (lógica)",
+    "extracto": "En lógica, la validez es una propiedad que tienen los argumentos cuando las premisas implican la conclusión. Si la conclusión es una consecuencia lógica de las premisas, se dice que el argumento es deductivamente válido. Algunos consideran estas dos nociones idénticas y usan ambos términos indistintamente. Otros, sin embargo, consideran que puede haber argumentos que no sean deductivamente válidos, como las inducciones. En cualquier caso, de las inducciones a veces se dice que son buenas o malas, en vez de válidas o inválidas.",
+    "url": "https://es.wikipedia.org/wiki/Validez_(l%C3%B3gica)",
+    "idioma": "es",
+    "revision": "173940979",
     "consultado": "2026-12-16"
   }
 }

@@ -1,0 +1,333 @@
+// La página de una unidad de un curso en cápsulas, en el navegador (docs/capsulas.md). Poco JS sobre un HTML que ya se
+// lee entero sin él:
+//   · las preguntas de memoria se contestan en la tarjeta, con la devolución enseguida (sin JS, la respuesta está en un
+//     plegable);
+//   · al contestar todas las preguntas de una cápsula, queda leída: se guarda en este navegador y, con sesión, en la
+//     cuenta, con la misma API que el avance de una clase (carrera = el curso, clase = <unidad>/<NN>, paso «leida»);
+//   · se ve cuántas leíste en la unidad, y al entrar la página lleva a la primera sin leer;
+//   · los repasos que tocan hoy (capsulas-repaso.ts) aparecen intercalados con las cápsulas nuevas, a partir de ahí.
+import { api, claveLocal, yo } from "./api";
+import { LEIDA, claveRepaso, esRepaso, intercalar, juntar, leerEstado, leida, pendientes, todasRespondidas, type EstadoCapsula, type Pendiente } from "./capsulas-repaso";
+
+interface PreguntaHtml {
+  id: string;
+  tipo: "opcion" | "abierta";
+  enunciado: string;
+  opciones?: string[];
+  correcta?: number;
+  respuesta: string;
+  explicacion: string;
+}
+interface Datos {
+  curso: string;
+  repaso: number[];
+  preguntas: string;
+  entrar: string;
+  catalogo: { id: string; version: string }[];
+  textos: Record<string, string>;
+  repasoDe: { one: string; other: string };
+}
+type DelCurso = { capsulas: Record<string, { titulo: string; href: string; version: string; preguntas: PreguntaHtml[] }> };
+
+export async function iniciarCapsulas(raiz: HTMLElement) {
+  const datos = JSON.parse(raiz.querySelector("[data-capsulas-datos]")!.textContent ?? "{}") as Datos;
+  const { curso, textos } = datos;
+  const mazo = raiz.querySelector<HTMLOListElement>("[data-mazo]")!;
+  const tarjetas = [...mazo.querySelectorAll<HTMLLIElement>("li[data-id]")];
+  const versiones = new Map(datos.catalogo.map((c) => [c.id, c.version]));
+  raiz.dataset.listo = "";
+
+  // --- El avance, en este navegador: gufa:<curso>:<unidad>/<NN>, como el de una clase.
+  const estados = new Map<string, EstadoCapsula>();
+  const clave = (id: string) => claveLocal(curso, id);
+  const estado = (id: string): EstadoCapsula => {
+    if (!estados.has(id)) {
+      let texto: string | null = null;
+      try {
+        texto = localStorage.getItem(clave(id));
+      } catch {
+        // Sin localStorage, el avance dura lo que dura la página.
+      }
+      estados.set(id, leerEstado(texto));
+    }
+    return estados.get(id)!;
+  };
+  const guardarLocal = (id: string) => {
+    try {
+      localStorage.setItem(clave(id), JSON.stringify(estado(id)));
+    } catch {
+      // Nada que hacer: sigue en memoria.
+    }
+  };
+
+  let alumno: { nombre: string } | null = null;
+  let avisoError = false;
+  const enCuenta = async (ruta: string, body: Record<string, unknown>) => {
+    if (!alumno) return;
+    try {
+      await api(ruta, { body: { carrera: curso, ...body } });
+    } catch {
+      if (avisoError) return;
+      avisoError = true;
+      const aviso = raiz.querySelector<HTMLElement>("[data-sesion]")!;
+      aviso.textContent = textos.error;
+      aviso.hidden = false;
+    }
+  };
+
+  async function responder(id: string, pregunta: string, respuesta: string, correcta: boolean | null) {
+    const e = estado(id);
+    e.autoev[pregunta] = { respuesta, correcta };
+    if (esRepaso(pregunta)) e.repasos[pregunta] = new Date().toISOString();
+    guardarLocal(id);
+    await enCuenta("/autoevaluaciones", { clase: id, pregunta, version: versiones.get(id) ?? "0.0.0", respuesta, correcta });
+  }
+
+  async function completar(id: string) {
+    const e = estado(id);
+    if (leida(e)) return;
+    e.completos.push(LEIDA);
+    e.fechas[LEIDA] ??= new Date().toISOString();
+    guardarLocal(id);
+    dibujarAvance();
+    await enCuenta("/pasos", { clase: id, paso: LEIDA, version: versiones.get(id) ?? "0.0.0" });
+  }
+
+  // --- Una pregunta en su tarjeta. El HTML ya está (lo arma la página o, en un repaso, armarPregunta).
+  function prepararPregunta(form: HTMLFormElement, id: string, clavePregunta: string, alTerminar: () => void) {
+    const tipo = form.dataset.tipo;
+    const devolucion = form.querySelector<HTMLElement>("[data-devolucion]")!;
+    const respuesta = form.querySelector<HTMLDetailsElement>(".cap-respuesta")!;
+    const autoevaluo = form.querySelector<HTMLElement>("[data-autoevaluo]");
+    form.querySelector<HTMLElement>("[data-acciones]")!.hidden = false;
+    const cerrar = () => {
+      for (const x of form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>("input, textarea, [type=submit]")) x.disabled = true;
+    };
+    const mostrarOpcion = (elegida: number) => {
+      const correcta = Number(form.dataset.correcta);
+      const bien = elegida === correcta;
+      const radios = form.querySelectorAll<HTMLInputElement>("input[type=radio]");
+      radios.forEach((r, i) => {
+        r.checked = i === elegida;
+        r.closest("label")!.classList.toggle("cap-correcta", i === correcta);
+        r.closest("label")!.classList.toggle("cap-incorrecta", i === elegida && !bien);
+      });
+      devolucion.textContent = bien ? textos.bien : textos.mal;
+      devolucion.className = `cap-devolucion ${bien ? "cap-bien" : "cap-mal"}`;
+      respuesta.open = true;
+      cerrar();
+    };
+    const mostrarAbierta = (texto: string, sabia: boolean | null) => {
+      const area = form.querySelector<HTMLTextAreaElement>("textarea")!;
+      area.value = texto;
+      respuesta.open = true;
+      cerrar();
+      if (sabia === null) {
+        autoevaluo!.hidden = false;
+        return;
+      }
+      autoevaluo!.hidden = true;
+      devolucion.textContent = `${textos.anotado} ${sabia ? textos.laSabia : textos.noDelTodo}.`;
+      devolucion.className = `cap-devolucion ${sabia ? "cap-bien" : "cap-mal"}`;
+    };
+    // Lo que ya contestó antes, en este navegador o en la cuenta.
+    const previa = estado(id).autoev[clavePregunta];
+    if (previa && tipo === "opcion") mostrarOpcion(Number(previa.respuesta));
+    else if (previa && tipo === "abierta") mostrarAbierta(previa.respuesta, previa.correcta);
+
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      if (tipo === "opcion") {
+        const elegida = form.querySelector<HTMLInputElement>("input[type=radio]:checked");
+        if (!elegida) {
+          devolucion.textContent = textos.elegi;
+          devolucion.className = "cap-devolucion";
+          return;
+        }
+        const n = Number(elegida.value);
+        mostrarOpcion(n);
+        await responder(id, clavePregunta, String(n), n === Number(form.dataset.correcta));
+        alTerminar();
+      } else {
+        const texto = form.querySelector<HTMLTextAreaElement>("textarea")!.value.trim();
+        if (!texto) {
+          devolucion.textContent = textos.escribiAlgo;
+          devolucion.className = "cap-devolucion";
+          return;
+        }
+        mostrarAbierta(texto, null);
+        devolucion.textContent = "";
+        autoevaluo!.querySelector<HTMLButtonElement>("button")!.focus();
+      }
+    });
+    autoevaluo?.addEventListener("click", async (ev) => {
+      const boton = (ev.target as HTMLElement).closest<HTMLButtonElement>("[data-sabia]");
+      if (!boton) return;
+      const sabia = boton.dataset.sabia === "si";
+      const texto = form.querySelector<HTMLTextAreaElement>("textarea")!.value.trim();
+      mostrarAbierta(texto, sabia);
+      await responder(id, clavePregunta, texto, sabia);
+      alTerminar();
+    });
+  }
+
+  // --- Las tarjetas de esta unidad.
+  function dibujarAvance() {
+    const leidas = tarjetas.filter((li) => leida(estado(li.dataset.id!))).length;
+    for (const li of tarjetas) li.querySelector<HTMLElement>("[data-leida]")!.hidden = !leida(estado(li.dataset.id!));
+    raiz.querySelector<HTMLElement>(".cap-hilo-avance")!.hidden = false;
+    raiz.querySelector<HTMLProgressElement>("[data-progreso]")!.value = leidas;
+    raiz.querySelector<HTMLElement>("[data-progreso-texto]")!.textContent = textos.progreso.replace("{n}", String(leidas)).replace("{total}", String(tarjetas.length));
+  }
+  for (const li of tarjetas) {
+    const id = li.dataset.id!;
+    const preguntas = (li.dataset.preguntas ?? "").split(" ").filter(Boolean);
+    for (const form of li.querySelectorAll<HTMLFormElement>("form.cap-pregunta")) {
+      prepararPregunta(form, id, form.dataset.pregunta!, () => {
+        if (todasRespondidas(estado(id), preguntas)) void completar(id);
+      });
+    }
+  }
+  dibujarAvance();
+
+  // --- La cuenta: si hay sesión, se junta lo de los dos lados (ver juntarConCuenta).
+  alumno = await yo();
+  if (!alumno) {
+    const aviso = raiz.querySelector<HTMLElement>("[data-sesion]")!;
+    aviso.querySelector<HTMLAnchorElement>("a")!.href = `${datos.entrar}?volver=${encodeURIComponent(location.pathname)}`;
+    aviso.hidden = false;
+  } else {
+    await juntarConCuenta().catch(() => {});
+    for (const li of tarjetas) {
+      for (const form of li.querySelectorAll<HTMLFormElement>("form.cap-pregunta")) {
+        // Lo que trajo la cuenta y esta página todavía no mostraba.
+        const previa = estado(li.dataset.id!).autoev[form.dataset.pregunta!];
+        if (previa && !form.querySelector("[type=submit]:disabled")) {
+          const nuevo = form.cloneNode(true) as HTMLFormElement;
+          form.replaceWith(nuevo);
+          prepararPregunta(nuevo, li.dataset.id!, nuevo.dataset.pregunta!, () => {});
+        }
+      }
+    }
+    dibujarAvance();
+  }
+
+  // --- Retomar: sin dirección de una tarjeta, a la primera sin leer de la unidad (si ya leyó alguna).
+  const primeraSinLeer = tarjetas.find((li) => !leida(estado(li.dataset.id!))) ?? null;
+  const huboLectura = tarjetas.some((li) => leida(estado(li.dataset.id!)));
+
+  // --- Los repasos de hoy, intercalados desde ahí.
+  const entradas = datos.catalogo.map(({ id }) => ({ id, estado: estado(id), preguntas: ["?"] }));
+  if (pendientes(entradas, datos.repaso, new Date()).length) {
+    try {
+      const delCurso = (await fetch(datos.preguntas).then((r) => r.json())) as DelCurso;
+      const lista = pendientes(
+        entradas.map((x) => ({ ...x, preguntas: delCurso.capsulas[x.id]?.preguntas.map((q) => q.id) ?? [] })),
+        datos.repaso,
+        new Date(),
+      );
+      intercalarRepasos(lista, delCurso, primeraSinLeer);
+    } catch {
+      // Sin el archivo de preguntas no hay repaso hoy; la unidad se lee igual.
+    }
+  }
+  if (!location.hash && huboLectura && primeraSinLeer && window.scrollY < 40) {
+    const destino = primeraSinLeer.previousElementSibling?.classList.contains("cap-repaso") ? primeraSinLeer.previousElementSibling : primeraSinLeer;
+    destino.scrollIntoView({ block: "start" });
+  }
+
+  function intercalarRepasos(lista: Pendiente[], delCurso: DelCurso, desde: HTMLLIElement | null) {
+    const plantilla = raiz.querySelector<HTMLTemplateElement>("[data-repaso-plantilla]")!;
+    const fin = mazo.querySelector<HTMLLIElement>("#cap-fin")!;
+    const nuevas = desde ? tarjetas.slice(tarjetas.indexOf(desde)) : [];
+    const repasos = lista.flatMap((p) => {
+      const capsula = delCurso.capsulas[p.id];
+      const q = capsula?.preguntas.find((x) => x.id === p.pregunta);
+      return capsula && q ? [{ p, capsula, q }] : [];
+    });
+    // Un repaso antes de cada cápsula nueva; los que sobran, antes del final de la unidad.
+    let siguiente: HTMLLIElement = fin;
+    const orden = intercalar(nuevas, repasos);
+    for (let i = orden.length - 1; i >= 0; i--) {
+      const x = orden[i];
+      if (x instanceof HTMLLIElement) {
+        siguiente = x;
+        continue;
+      }
+      const li = plantilla.content.firstElementChild!.cloneNode(true) as HTMLLIElement;
+      const dias = Math.round((Date.now() - new Date(x.p.leidaEl).getTime()) / 86_400_000) || x.p.dias;
+      li.id = `repaso-${x.p.id.replace("/", "-")}`;
+      li.setAttribute("aria-label", `${textos.repaso}: ${x.capsula.titulo}`);
+      const titulo = li.querySelector<HTMLElement>("[data-repaso-titulo]")!;
+      titulo.textContent = (dias === 1 ? datos.repasoDe.one : datos.repasoDe.other).replace("{titulo}", x.capsula.titulo).replace("{n}", String(dias));
+      li.querySelector<HTMLAnchorElement>("[data-repaso-volver]")!.href = x.capsula.href;
+      const form = armarPregunta(x.q, `${li.id}-${x.q.id}`);
+      li.querySelector("[data-repaso-pregunta]")!.append(form);
+      mazo.insertBefore(li, siguiente);
+      siguiente = li;
+      prepararPregunta(form, x.p.id, claveRepaso(x.p.dias, x.q.id), () => {});
+    }
+  }
+
+  /** El formulario de una pregunta, igual al que arma la página, para una tarjeta de repaso. */
+  function armarPregunta(q: PreguntaHtml, nombre: string): HTMLFormElement {
+    const form = document.createElement("form");
+    form.className = "cap-pregunta";
+    form.dataset.tipo = q.tipo;
+    if (q.tipo === "opcion") form.dataset.correcta = String(q.correcta);
+    const opciones =
+      q.tipo === "opcion"
+        ? `<div class="cap-opciones">${q.opciones!.map((o, j) => `<label><input type="radio" name="${nombre}" value="${j}"><span>${o}</span></label>`).join("")}</div>`
+        : `<label class="cap-abierta"><span class="gufa-nota">${textos.tuRespuesta}</span><textarea rows="3" name="${nombre}"></textarea></label>`;
+    const autoevaluo =
+      q.tipo === "abierta"
+        ? `<div class="cap-autoevaluo" hidden data-autoevaluo><p>${textos.comoTeFue}</p><button type="button" class="btn secundario" data-sabia="si">${textos.laSabia}</button> <button type="button" class="btn secundario" data-sabia="no">${textos.noDelTodo}</button></div>`
+        : "";
+    form.innerHTML =
+      `<fieldset><legend>${q.enunciado}</legend>${opciones}</fieldset>` +
+      `<div class="cap-acciones" hidden data-acciones><button type="submit" class="btn">${q.tipo === "opcion" ? textos.comprobar : textos.verRespuesta}</button></div>` +
+      `<p class="cap-devolucion" role="status" aria-live="polite" data-devolucion></p>` +
+      `<details class="cap-respuesta"><summary>${textos.verRespuesta}</summary><p><strong>${q.tipo === "opcion" ? textos.laRespuesta : textos.respuestaModelo}</strong></p><div>${q.respuesta}</div><div class="cap-explicacion">${q.explicacion}</div>${autoevaluo}</details>`;
+    return form;
+  }
+
+  /**
+   * Con sesión: lo que este navegador tiene y la cuenta no, sube (la API no duplica nada), y lo que la cuenta tiene y este
+   * navegador no, baja. El resumen del curso es un solo pedido; las respuestas se piden por cápsula solo donde hacen
+   * falta: las de esta unidad que la cuenta tiene leídas, y las que podrían tener un repaso hoy.
+   */
+  async function juntarConCuenta() {
+    const r = await api<{ clases: { clase: string; ultimo: string | null }[] }>(`/progreso?carrera=${encodeURIComponent(curso)}`);
+    const enLaCuenta = new Map((r.clases ?? []).map((c) => [c.clase, c.ultimo]));
+    const subir: Promise<unknown>[] = [];
+    for (const { id, version } of datos.catalogo) {
+      const e = estado(id);
+      if (leida(e) && !enLaCuenta.has(id)) {
+        subir.push(enCuenta("/pasos", { clase: id, paso: LEIDA, version, completado: e.fechas[LEIDA] ?? null }));
+        for (const [pregunta, a] of Object.entries(e.autoev)) subir.push(enCuenta("/autoevaluaciones", { clase: id, pregunta, version, ...a }));
+      } else if (!leida(e) && enLaCuenta.has(id)) {
+        estados.set(id, juntar(e, { completos: [LEIDA], fechas: enLaCuenta.get(id) ? { [LEIDA]: enLaCuenta.get(id)! } : {} }));
+        guardarLocal(id);
+      }
+    }
+    await Promise.all(subir);
+    const deEstaUnidad = new Set(tarjetas.map((li) => li.dataset.id!));
+    const posibles = new Set(pendientes(datos.catalogo.map(({ id }) => ({ id, estado: estado(id), preguntas: ["?"] })), datos.repaso, new Date()).map((p) => p.id));
+    const pedir = datos.catalogo.filter(({ id }) => enLaCuenta.has(id) && ((deEstaUnidad.has(id) && !todasLasDeLaTarjeta(id)) || posibles.has(id)));
+    await Promise.all(
+      pedir.map(async ({ id }) => {
+        const p = await api<{ autoevaluaciones: { pregunta: string; respuesta: string; correcta: boolean | null; creada: string }[] }>(
+          `/progreso?carrera=${encodeURIComponent(curso)}&clase=${encodeURIComponent(id)}`,
+        );
+        const autoev = Object.fromEntries((p.autoevaluaciones ?? []).map((a) => [a.pregunta, { respuesta: a.respuesta, correcta: a.correcta }]));
+        const repasos = Object.fromEntries((p.autoevaluaciones ?? []).filter((a) => esRepaso(a.pregunta)).map((a) => [a.pregunta, a.creada]));
+        estados.set(id, juntar(estado(id), { autoev, repasos }));
+        guardarLocal(id);
+      }),
+    );
+  }
+  function todasLasDeLaTarjeta(id: string) {
+    const li = tarjetas.find((x) => x.dataset.id === id);
+    return todasRespondidas(estado(id), (li?.dataset.preguntas ?? "").split(" ").filter(Boolean));
+  }
+}

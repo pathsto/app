@@ -26,12 +26,17 @@
 // De los links a Wikipedia de los Markdown (palabras clave, ver tools/wikipedia.mjs) avisa si el artículo no existe o no está
 // en el idioma del archivo, y trae a la caché del sitio (site/wikipedia.json) los resúmenes que falten.
 //
-// Uso: node tools/validar.mjs [carpeta]   (sin carpeta valida cada base y cada carrera de carreras.json, o $BASES y $CARRERAS o $CONTENT_DIR)
+// Un curso en cápsulas (capsulas.json, ver tools/capsulas.mjs y docs/capsulas.md) se valida con sus propias reglas: el
+// plan, el largo de cada cápsula, sus fuentes y sus preguntas, y sus traducciones como las de una carrera.
+//
+// Uso: node tools/validar.mjs [carpeta]   (sin carpeta valida cada base, cada carrera y cada curso en cápsulas de
+// carreras.json, o $BASES, $CARRERAS o $CONTENT_DIR y $CAPSULAS)
 import Ajv2020 from "ajv/dist/2020.js";
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { carreras, bases, leerBases, faltaCarrera, faltaBase, RESERVADAS } from "./carrera.mjs";
+import { carreras, bases, capsulas, leerBases, faltaCarrera, faltaBase, faltaCapsulas, RESERVADAS } from "./carrera.mjs";
+import { validarCapsulas } from "./capsulas.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura } from "./idiomas.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
 import { erroresDeBanco } from "./verdadero-falso.mjs";
@@ -136,6 +141,15 @@ function erroresDeComun(m, carrera, ids, ruta, basesDisponibles, errores) {
  * carrera: [{ dir, repo, base }], como las da leerBases().
  */
 export function validarContenido(contentDir, repo, basesDisponibles = leerBases()) {
+  if (existsSync(join(contentDir, "capsulas.json")) && !existsSync(join(contentDir, "carrera.json"))) {
+    const ajv = new Ajv2020({ allErrors: true, strict: false, discriminator: true });
+    for (const n of ["autoevaluacion", "recursos", "capsulas", "capsula"]) ajv.addSchema(JSON.parse(readFileSync(join(schemasDir, `${n}.schema.json`), "utf8")), n);
+    return validarCapsulas(contentDir, {
+      compilar: (n) => ajv.getSchema(n),
+      reservadas: RESERVADAS,
+      traducciones: (idiomas, errores, avisos) => validarTraducciones(contentDir, idiomas, errores, avisos),
+    });
+  }
   const esBase = !existsSync(join(contentDir, "carrera.json")) && existsSync(join(contentDir, "base.json"));
   const falta = esBase ? null : faltaCarrera(contentDir, repo);
   if (falta) return { errores: [falta], avisos: [], traducciones: [] };
@@ -505,22 +519,30 @@ export function resumenTraducciones(traducciones) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // Primero las bases, después las carreras, que pueden usar sus materias.
-  const lista = process.argv[2] ? [{ dir: resolve(process.argv[2]) }] : [...bases().map((b) => ({ ...b, esBase: true })), ...carreras()];
+  const lista = process.argv[2] ? [{ dir: resolve(process.argv[2]) }] : [...bases().map((b) => ({ ...b, esBase: true })), ...carreras(), ...capsulas().map((c) => ({ ...c, esCurso: true }))];
   let fallo = false;
   const vistos = new Map();
   const validas = [];
   const conContenido = [];
-  for (const { dir, repo, esBase } of lista) {
+  for (const { dir, repo, esBase, esCurso } of lista) {
     // Una base de carreras.json que no está clonada es un aviso: si una carrera usa sus materias, el error lo da esa carrera.
     const falta = esBase ? faltaBase(dir, repo) : null;
     if (falta) {
       console.warn(`aviso: ${falta}`);
       continue;
     }
+    // Un curso en cápsulas de carreras.json que no está clonado es un error, como una carrera.
+    const faltaCurso = esCurso ? faltaCapsulas(dir, repo) : null;
+    if (faltaCurso) {
+      console.error(`error: ${faltaCurso}`);
+      fallo = true;
+      continue;
+    }
     const { errores, avisos, traducciones } = validarContenido(dir, repo);
     if (existsSync(dir)) conContenido.push(dir);
-    // Cada carrera tiene su dirección en el sitio, y cada carrera y cada base guardan el avance con su id: no se pueden repetir.
-    const raiz = existsSync(join(dir, "carrera.json")) ? "carrera.json" : "base.json";
+    // Cada carrera tiene su dirección en el sitio, y cada carrera, cada base y cada curso en cápsulas guardan el avance con su
+    // id: no se pueden repetir.
+    const raiz = existsSync(join(dir, "carrera.json")) ? "carrera.json" : existsSync(join(dir, "capsulas.json")) ? "capsulas.json" : "base.json";
     const id = errores.length ? null : JSON.parse(readFileSync(join(dir, raiz), "utf8")).id;
     if (id && vistos.has(id)) errores.push(`${dir}: el id ${id} ya lo usa ${vistos.get(id)}`);
     if (id) vistos.set(id, dir);

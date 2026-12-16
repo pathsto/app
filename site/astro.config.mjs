@@ -1,7 +1,7 @@
 // @ts-check
 import { defineConfig } from "astro/config";
 import { readFileSync, writeFileSync } from "node:fs";
-import { carreras as configuradas, bases as basesConfiguradas, faltaCarrera, faltaBase, RESERVADAS } from "../tools/carrera.mjs";
+import { carreras as configuradas, bases as basesConfiguradas, capsulas as capsulasConfiguradas, faltaCarrera, faltaBase, faltaCapsulas, RESERVADAS } from "../tools/carrera.mjs";
 import { idiomasDe } from "../tools/idiomas.mjs";
 import { RUTA_CACHE } from "../tools/wikipedia.mjs";
 
@@ -18,9 +18,16 @@ const listaBases = basesConfiguradas().filter(({ dir, repo }) => {
   if (falta) console.warn(`aviso: ${falta}`);
   return !falta;
 });
+// Los cursos en cápsulas (docs/capsulas.md): uno de carreras.json que no está es un error, como una carrera.
+const listaCapsulas = capsulasConfiguradas();
+for (const { dir, repo } of listaCapsulas) {
+  const falta = faltaCapsulas(dir, repo);
+  if (falta) throw new Error(falta);
+}
+process.env.GUFA_CAPSULAS = JSON.stringify(listaCapsulas.map((c) => c.dir));
 process.env.GUFA_CARRERAS = JSON.stringify(lista.map((c) => c.dir)); // las páginas (src/lib/contenido.ts) leen las rutas de acá
 process.env.GUFA_BASES = JSON.stringify(listaBases.map((b) => b.dir));
-process.env.GUFA_REPOS = JSON.stringify([...lista, ...listaBases].filter((x) => x.repo).map(({ dir, repo }) => ({ dir, repo }))); // los de carreras.json, para el pie
+process.env.GUFA_REPOS = JSON.stringify([...lista, ...listaBases, ...listaCapsulas].filter((x) => x.repo).map(({ dir, repo }) => ({ dir, repo }))); // los de carreras.json, para el pie
 process.env.GUFA_WIKIPEDIA_CACHE = RUTA_CACHE; // la caché de las palabras clave: site/wikipedia.json o WIKIPEDIA_CACHE (src/components/Md.astro)
 
 const leerJson = (/** @type {string} */ ruta) => JSON.parse(readFileSync(ruta, "utf8"));
@@ -37,7 +44,10 @@ for (const { dir } of listaBases) {
   const original = idiomasDe(leerJson(`${dir}/base.json`))[0];
   if (original !== ORIGINAL) throw new Error(`${dir}: el original de las materias comunes está en ${original} y el de las carreras en ${ORIGINAL}`);
 }
-const IDIOMAS = [...new Set([ORIGINAL, ...porCarrera.flat()])];
+const porCurso = listaCapsulas.map(({ dir }) => idiomasDe(leerJson(`${dir}/capsulas.json`)));
+for (const [i, ids] of porCurso.entries())
+  if (ids[0] !== ORIGINAL) throw new Error(`${listaCapsulas[i].dir}: el original del curso está en ${ids[0]} y el de las carreras en ${ORIGINAL}`);
+const IDIOMAS = [...new Set([ORIGINAL, ...porCarrera.flat(), ...porCurso.flat()])];
 process.env.GUFA_IDIOMAS = JSON.stringify(IDIOMAS);
 
 const { carreras, materias, numero, url } = await import("./src/lib/contenido.ts");

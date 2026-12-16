@@ -1,7 +1,7 @@
 // Sumar una carrera es nombrar su repo en carreras.json y nada más.
 // 1. Arma el sitio con tools/fixtures/sumar-carrera/carreras.json (CARRERAS_JSON), que suma una carrera ficticia, huerta,
 //    a la carrera y la base de ejemplo, y mira que aparezca con sus materias y sus clases: portada, barra lateral, inicio,
-//    mapa, materia, clase, la materia común de la base y el pie con su repo y su licencia.
+//    mapa, materia, clase (con su palabra clave de Wikipedia), la materia común de la base y el pie con su repo y su licencia.
 // 2. Mira que el código de la app no nombre ninguna carrera ni base: ni las de carreras.json ni la ficticia.
 // El armado tarda unos segundos; no necesita las carreras de carreras.json clonadas (las usa si están, para el punto 2).
 import { test } from "node:test";
@@ -12,13 +12,16 @@ import { basename, join, relative } from "node:path";
 import { raiz, configuradas, basesConfiguradas } from "./carrera.mjs";
 
 const CONFIG = "tools/fixtures/sumar-carrera/carreras.json";
+const CACHE = "tools/fixtures/sumar-carrera/wikipedia.json";
 const FICTICIA = JSON.parse(readFileSync(join(raiz, "tools/fixtures/sumar-carrera/huerta/carrera.json"), "utf8"));
 
 test("una carrera sumada solo en carreras.json aparece en el sitio armado con sus materias y sus clases", { timeout: 240_000 }, () => {
   // Dentro de site/ y no en /tmp: Astro mueve archivos con rename, que no cruza discos.
   const dist = mkdtempSync(join(raiz, "site", "dist-prueba-"));
   try {
-    const env = { ...process.env, CARRERAS_JSON: CONFIG };
+    // Las palabras clave de Wikipedia salen de la caché del fixture, sin pedir nada a la red ni tocar site/wikipedia.json.
+    const env = { ...process.env, CARRERAS_JSON: CONFIG, WIKIPEDIA_CACHE: CACHE, WIKIPEDIA: "no" };
+    const cacheSitio = readFileSync(join(raiz, "site/wikipedia.json"), "utf8");
     for (const v of ["CARRERAS", "CONTENT_DIR", "BASES"]) delete env[v]; // la lista sale solo del archivo
     // npm run build -w site corre antes el validador (prebuild), con la misma config.
     execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", dist], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
@@ -50,6 +53,9 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     assert.match(clase, /Huerta en casa \(ficticia\)/, "la barra lateral la lista");
     assert.match(clase, /href="https:\/\/github\.com\/ejemplo\/huerta-ficticia"/, "el pie enlaza su repo");
     assert.match(clase, /creativecommons\.org\/licenses\/by\/4\.0\//, "el pie muestra la licencia que dice su carrera.json");
+    assert.match(clase, /<button type="button" class="gufa-wiki" popovertarget="[^"]+"[^>]*>regar<\/button>/, "la palabra clave de su lectura es un botón");
+    assert.match(clase, /class="gufa-wiki-extracto" lang="es">El riego consiste en aportar agua/, "su ficha trae el resumen de Wikipedia");
+    assert.equal(readFileSync(join(raiz, "site/wikipedia.json"), "utf8"), cacheSitio, "la prueba no toca la caché del sitio");
 
     const comun = pagina("huerta/materias/leer/01");
     assert.match(comun, /data-carrera="comunes-ficticias"/, "la materia común sale de la base y guarda con su id");

@@ -1,81 +1,116 @@
-// La barra lateral: una sección por carrera y, adentro, las materias con material agrupadas por paso,
-// del primero arriba al último abajo, y dentro de cada paso por número. Así se ve por dónde arrancar.
-// Se arma una vez por idioma con la misma forma (los ids y el orden salen del original) y se juntan:
-// el rótulo del original va en label y los demás en translations, como pide Starlight, que agrega el prefijo /en a cada link.
-import { enOrden, numero, url, type Carrera, type Materia } from "./contenido.ts";
+// La barra lateral de cada página, armada para esa página con el índice de su carrera (src/lib/indice.ts). Es liviana: no
+// repite en cada página el árbol de todas las carreras, que crece con cada materia y cada clase.
+//   · En una materia, una clase, un desafío o la evaluación: la carrera (su presentación y el mapa) y la materia actual,
+//     abierta, con su programa, sus clases publicadas, sus desafíos y su evaluación.
+//   · En la presentación y el mapa de una carrera: sus materias con material, agrupadas por paso (del primero al último y,
+//     dentro de cada paso, primero las que tienen clases). Las clases de cada una están en la página de la carrera.
+//   · En el resto (Entrar, Mi avance, Mi cuenta, Cómo funciona): ninguna barra (barra vacía); se llega desde el encabezado.
+// También da el recorrido completo de la carrera (todas sus páginas en el orden de antes) para los enlaces de página
+// anterior y siguiente, que así no cambian aunque la barra muestre menos.
+// La usa src/barra-ruta.ts, el middleware de rutas de Starlight, que la pone en cada página.
+import { prefijo, url } from "./contenido.ts";
+import { enOrden, conClases, type PlanDeCarrera, type MateriaDelPlanIndice } from "./indice.ts";
 import type { T } from "./traductor.ts";
 
-type Link = { label: string; link: string; translations?: Record<string, string> };
-type Grupo = { label: string; collapsed?: boolean; items: Item[]; translations?: Record<string, string> };
-type Item = Link | Grupo;
-export type Leidas = { carrera: Carrera; materias: Materia[] }[];
+/** Un enlace y un grupo con la forma que Starlight usa en su barra (starlightRoute.sidebar). */
+export interface Enlace {
+  type: "link";
+  label: string;
+  href: string;
+  isCurrent: boolean;
+  badge: undefined;
+  attrs: Record<string, string>;
+}
+export interface Grupo {
+  type: "group";
+  label: string;
+  entries: Entrada[];
+  collapsed: boolean;
+  badge: undefined;
+}
+export type Entrada = Enlace | Grupo;
 
 const dos = (n: number) => String(n).padStart(2, "0");
+const enlace = (label: string, href: string): Enlace => ({ type: "link", label, href, isCurrent: false, badge: undefined, attrs: {} });
+const grupo = (label: string, entries: Entrada[], collapsed = false): Grupo => ({ type: "group", label, entries, collapsed, badge: undefined });
 
-const conClases = (m: Materia) => m.clases.some((x) => x.carpeta);
+/** Las páginas de una materia: su programa, sus clases publicadas, sus desafíos escritos y su evaluación (si tiene clases). */
+function enlacesMateria(c: PlanDeCarrera, m: MateriaDelPlanIndice, idioma: string, t: T): Enlace[] {
+  const ir = (...partes: string[]) => prefijo(idioma) + url(c, "materias", m.id, ...partes);
+  return [
+    enlace(t("barra.programa"), ir()),
+    ...m.clases.filter((x) => x.carpeta).map((x) => enlace(`${x.numero}. ${x.titulo.split(":")[0]}`, ir(dos(x.numero)))),
+    ...m.desafios.filter((d) => d.carpeta).map((d) => enlace(t("barra.desafio", { numero: d.numero }), ir("desafios", dos(d.numero)))),
+    ...(m.evaluacion && conClases(m) ? [enlace(t("barra.evaluacion"), ir("evaluarte"))] : []),
+  ];
+}
 
-function grupoMateria(c: Carrera, m: Materia, t: T): Grupo {
-  return {
-    // Una materia sin clases lo dice en su rótulo; su evaluación no aparece en la barra hasta que tenga clases.
-    label: conClases(m) ? m.titulo : t("barra.sinClases", { t: m.titulo }),
-    collapsed: true,
-    items: [
-      { label: t("barra.programa"), link: url(c, "materias", m.id) },
-      ...m.clases.filter((x) => x.carpeta).map((x) => ({ label: `${x.numero}. ${x.titulo.split(":")[0]}`, link: url(c, "materias", m.id, numero(x)) })),
-      ...(m.desafios ?? []).filter((d) => d.carpeta).map((d) => ({ label: t("barra.desafio", { numero: d.numero }), link: url(c, "materias", m.id, "desafios", dos(d.numero)) })),
-      ...(m.evaluacion && conClases(m) ? [{ label: t("barra.evaluacion"), link: url(c, "materias", m.id, "evaluarte") }] : []),
-    ],
-  };
+/** Una materia sin clases lo dice en su rótulo. */
+const rotulo = (m: MateriaDelPlanIndice, t: T) => (conClases(m) ? m.titulo : t("barra.sinClases", { t: m.titulo }));
+
+/** Los pasos de la carrera con sus materias con material; en cada paso, primero las que tienen clases. */
+function porPaso(c: PlanDeCarrera): { paso: number; primero: boolean; materias: MateriaDelPlanIndice[] }[] {
+  const orden = enOrden(c.materias).filter((m) => m.conMaterial);
+  const primero = Math.min(...c.materias.map((m) => m.paso));
+  return [...new Set(orden.map((m) => m.paso))].map((paso) => ({
+    paso,
+    primero: paso === primero,
+    materias: orden.filter((m) => m.paso === paso).sort((a, b) => Number(conClases(b)) - Number(conClases(a))),
+  }));
+}
+
+const rotuloPaso = (p: { paso: number; primero: boolean }, t: T) => t(p.primero ? "barra.primer_paso" : "barra.paso", { paso: p.paso });
+
+/** Lo que va arriba y abajo de la barra en todas las páginas. */
+const delSitio = (idioma: string, t: T) => ({
+  arriba: [enlace(t("barra.inicio"), `${prefijo(idioma)}/`)],
+  abajo: [enlace(t("barra.cuenta"), `${prefijo(idioma)}/cuenta/`), enlace(t("barra.acerca"), `${prefijo(idioma)}/acerca/`)],
+});
+
+/** De qué carrera y qué materia es una dirección: /<carrera>/…, /<carrera>/materias/<materia>/… (con /en delante en inglés). */
+export function ubicacion(ruta: string, idioma: string, planes: PlanDeCarrera[]): { carrera?: PlanDeCarrera; materia?: MateriaDelPlanIndice } {
+  const sinPrefijo = prefijo(idioma) && ruta.startsWith(prefijo(idioma)) ? ruta.slice(prefijo(idioma).length) : ruta;
+  const [id, seccion, materia] = sinPrefijo.split("/").filter(Boolean);
+  const carrera = planes.find((c) => c.id === id);
+  if (!carrera) return {};
+  const m = seccion === "materias" ? carrera.materias.find((x) => x.id === materia && x.conMaterial) : undefined;
+  return { carrera, ...(m ? { materia: m } : {}) };
+}
+
+/** Marca como actual el enlace de la dirección, en la barra y en el recorrido. */
+function marcar(entradas: Entrada[], ruta: string) {
+  for (const e of entradas) {
+    if (e.type === "link") e.isCurrent = e.href === ruta;
+    else marcar(e.entries, ruta);
+  }
 }
 
 /**
- * Los ítems de una carrera: su presentación, el mapa y un grupo por paso con las materias que ya tienen material; en cada
- * paso, primero las que tienen clases.
+ * La barra de una página y el recorrido para página anterior y siguiente. ruta es la dirección de la página; idioma, el de
+ * la página; planes, los de las carreras en ese idioma (planesDeCarreras).
  */
-export function itemsCarrera(c: Carrera, conMaterial: Materia[], t: T): Item[] {
-  const porId = new Map(conMaterial.map((m) => [m.id, m]));
-  const orden = enOrden(c.materias).filter((m) => porId.has(m.id));
-  const pasos = [...new Set(orden.map((m) => m.paso))];
-  const primero = Math.min(...c.materias.map((m) => m.paso));
-  return [
-    { label: t("barra.carrera"), link: url(c) },
-    { label: t("barra.correlatividades"), link: url(c, "correlatividades") },
-    ...pasos.map((p) => ({
-      label: t(p === primero ? "barra.primer_paso" : "barra.paso", { paso: p }),
-      items: orden
-        .filter((m) => m.paso === p)
-        .map((m) => porId.get(m.id)!)
-        .sort((a, b) => Number(conClases(b)) - Number(conClases(a)))
-        .map((m) => grupoMateria(c, m, t)),
-    })),
-  ];
+export function barraDePagina(ruta: string, idioma: string, planes: PlanDeCarrera[], t: T): { barra: Entrada[]; recorrido: Enlace[] } {
+  const actual = ruta.endsWith("/") ? ruta : `${ruta}/`;
+  const { arriba, abajo } = delSitio(idioma, t);
+  const { carrera: c, materia } = ubicacion(actual, idioma, planes);
+  if (!c) return { barra: [], recorrido: [] };
+  const ir = (...partes: string[]) => prefijo(idioma) + url(c, ...partes);
+  const deLaCarrera = () => [enlace(t("barra.carrera"), ir()), enlace(t("barra.correlatividades"), ir("correlatividades"))];
+  const pasos = porPaso(c);
+  const contenido: Entrada[] = materia
+    ? [...deLaCarrera(), grupo(rotulo(materia, t), enlacesMateria(c, materia, idioma, t))]
+    : [...deLaCarrera(), ...pasos.map((p) => grupo(rotuloPaso(p, t), p.materias.map((m) => enlace(rotulo(m, t), ir("materias", m.id)))))];
+  const barra = [...arriba, grupo(c.titulo, contenido), ...abajo];
+  // El recorrido: todas las páginas de la carrera, en el orden en que estaban en la barra completa.
+  const recorrido = [...arriba, ...deLaCarrera(), ...pasos.flatMap((p) => p.materias.flatMap((m) => enlacesMateria(c, m, idioma, t))), ...delSitio(idioma, t).abajo];
+  marcar(barra, actual);
+  marcar(recorrido, actual);
+  return { barra, recorrido };
 }
 
-/** La barra en un idioma. */
-export function barraEn(carreras: Leidas, t: T): Item[] {
-  return [
-    { label: t("barra.inicio"), link: "/" },
-    ...carreras.map(({ carrera, materias }) => ({ label: carrera.titulo, items: itemsCarrera(carrera, materias, t) })),
-    { label: t("barra.cuenta"), link: "/cuenta/" },
-    { label: t("barra.acerca"), link: "/acerca/" },
-  ];
-}
-
-/** Junta la barra del original con las de los otros idiomas: misma forma, rótulos en translations. */
-function juntar(original: Item[], otras: [string, Item[]][]): Item[] {
-  return original.map((item, i) => {
-    const translations = Object.fromEntries(otras.map(([idioma, items]) => [idioma, items[i].label]).filter(([, l]) => l !== item.label));
-    const conRotulos = Object.keys(translations).length ? { ...item, translations } : item;
-    if (!("items" in item)) return conRotulos;
-    return { ...conRotulos, items: juntar(item.items, otras.map(([idioma, items]) => [idioma, (items[i] as Grupo).items])) };
-  });
-}
-
-/** La barra del sitio: idiomas[0] es el original; leer(idioma) da las carreras con sus textos en ese idioma. */
-export function barraLateral(idiomas: string[], leer: (idioma: string) => Leidas, tDe: (idioma: string) => T): Item[] {
-  const [original, ...otros] = idiomas;
-  return juntar(
-    barraEn(leer(original), tDe(original)),
-    otros.map((i) => [i, barraEn(leer(i), tDe(i))]),
-  );
+/** Página anterior y siguiente según el recorrido. Sin la página en el recorrido, ninguna. */
+export function anteriorYSiguiente(recorrido: Enlace[]): { prev?: Enlace; next?: Enlace } {
+  const i = recorrido.findIndex((e) => e.isCurrent);
+  if (i < 0) return {};
+  return { prev: recorrido[i - 1], next: recorrido[i + 1] };
 }

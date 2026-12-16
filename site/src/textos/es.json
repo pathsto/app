@@ -118,6 +118,10 @@
     "yProyecto": " y un proyecto final",
     "enPasos": ", en {n} pasos. Un paso es el orden sugerido, no un período: pasás a la siguiente materia cuando aprobás la anterior.",
     "clases0": "Todavía no hay clases para cursar.",
+    "clasesDeMateria": {
+      "one": "{n} clase",
+      "other": "{n} clases"
+    },
     "clases": {
       "one": "Por ahora hay una clase para cursar.",
       "other": "Por ahora hay {n} clases para cursar."

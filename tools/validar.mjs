@@ -38,6 +38,7 @@ import { erroresDeBanco } from "./verdadero-falso.mjs";
 import { erroresDeCasos, erroresDeEsenciales, estructuraDeLista } from "./casos.mjs";
 import { revisarMedios } from "./medios.mjs";
 import { revisarWikipedia } from "./wikipedia.mjs";
+import { generarIndice, revisarIndice } from "./indice.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const schemasDir = join(raiz, "schemas");
@@ -141,7 +142,7 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
   const avisos = [];
   const ajv = new Ajv2020({ allErrors: true, strict: false, discriminator: true });
   const schemas = {};
-  for (const n of ["clase", "materia", "carrera", "base", "recursos", "autoevaluacion", "desafio"]) {
+  for (const n of ["clase", "materia", "carrera", "base", "recursos", "autoevaluacion", "desafio", "indice"]) {
     schemas[n] = ajv.compile(JSON.parse(readFileSync(join(schemasDir, `${n}.schema.json`), "utf8")));
   }
 
@@ -434,6 +435,16 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
   for (const id of ids.keys()) visitar(id, []);
 
   const traducciones = validarTraducciones(contentDir, idiomasDe(carrera), errores, avisos);
+
+  // El índice del repo (tools/indice.mjs, docs/indice.md): el que arma el sitio tiene que cumplir su esquema. Si el repo ya
+  // trae su indice.json, se avisa si quedó viejo (el sitio arma el suyo igual, así que no rompe nada) y tiene que cumplirlo.
+  if (!errores.length) {
+    const indice = generarIndice(contentDir, { repo });
+    chequear("indice", `${contentDir} (índice generado)`, indice);
+    const viejo = revisarIndice(contentDir, indice);
+    if (viejo) avisos.push(viejo);
+    else if (existsSync(join(contentDir, "indice.json"))) chequear("indice", join(contentDir, "indice.json"), JSON.parse(readFileSync(join(contentDir, "indice.json"), "utf8")));
+  }
   return { errores, avisos, traducciones };
 }
 

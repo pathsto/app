@@ -7,11 +7,11 @@
 // (cinco niveles), con borde lleno si ya la puede cursar y candado si le falta una correlativa. Lo pone el navegador
 // (src/pages/[...idioma]/mi-avance.astro), que cambia la clase, el ícono y el aria-label de cada uno.
 // En una caja angosta, cada paso pasa a ser una fila, para que la página no se desplace de costado.
-import { materias, clasesParaCursar, enOrden, type Carrera } from "../lib/contenido";
+import { clasesDelPlan, enOrden, type PlanDeCarrera } from "../lib/indice";
 import type { MateriaDelPlan } from "../lib/avance";
 
 interface Props {
-  carrera: Carrera;
+  carrera: PlanDeCarrera;
   idioma: string;
   /** "Paso 1": el rótulo de la primera y la última columna (o de cada fila, con avance). */
   paso: (n: number) => string;
@@ -19,8 +19,8 @@ interface Props {
   avance?: { plan: MateriaDelPlan[]; etiqueta: (m: MateriaDelPlan) => string };
 }
 const { carrera, idioma, paso, avance } = Astro.props;
-const conMaterial = new Set(materias(carrera, idioma).map((m) => m.id));
-const conClases = new Set(clasesParaCursar(carrera, idioma).map((c) => c.materia));
+const conMaterial = new Set(carrera.materias.filter((m) => m.conMaterial).map((m) => m.id));
+const conClases = new Set(clasesDelPlan(carrera, idioma).map((c) => c.materia));
 const pasos = [...new Set(carrera.materias.map((m) => m.paso))].sort((a, b) => a - b);
 const estado = (id: string) => (conClases.has(id) ? "clases" : conMaterial.has(id) ? "material" : "plan");
 const ORDEN = { clases: 0, material: 1, plan: 2 };

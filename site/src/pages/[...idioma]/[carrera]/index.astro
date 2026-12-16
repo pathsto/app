@@ -3,22 +3,23 @@
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import AvisoIdioma from "../../../components/AvisoIdioma.astro";
 import Md from "../../../components/Md.astro";
-import { idiomas, parametroIdioma, urlEn, carreras, materias, clasesParaCursar, inicio, enOrden, estadoCarrera, tieneClases, type Carrera } from "../../../lib/contenido";
+import { idiomas, parametroIdioma, urlEn, inicio, estadoCarrera } from "../../../lib/contenido";
+import { planesDeCarreras, clasesDelPlan, enOrden, conClases as tieneClases, type PlanDeCarrera } from "../../../lib/indice";
 import { esFinal } from "../../../lib/grafo";
 import { traductor } from "../../../lib/textos";
 import { enLista } from "../../../lib/traductor";
 
 export function getStaticPaths() {
-  return idiomas().flatMap((idioma) => carreras(idioma).map((c) => ({ params: { idioma: parametroIdioma(idioma), carrera: c.id }, props: { carrera: c, idioma } })));
+  return idiomas().flatMap((idioma) => planesDeCarreras(idioma).map((c) => ({ params: { idioma: parametroIdioma(idioma), carrera: c.id }, props: { carrera: c, idioma } })));
 }
-const { carrera, idioma } = Astro.props as { carrera: Carrera; idioma: string };
+const { carrera, idioma } = Astro.props as { carrera: PlanDeCarrera; idioma: string };
 const t = traductor(idioma);
 const ir = urlEn(idioma);
-const conMaterial = materias(carrera, idioma);
+const conMaterial = carrera.materias.filter((m) => m.conMaterial);
 const escritas = new Map(conMaterial.map((m) => [m.id, m]));
 const plan = enOrden(carrera.materias);
 // Las clases para cursar, en el orden del plan: la primera es por donde arrancar.
-const clases = clasesParaCursar(carrera, idioma);
+const clases = clasesDelPlan(carrera, idioma);
 const final = carrera.materias.find((m) => esFinal(m, carrera));
 const comunes = carrera.materias.filter((m) => m !== final).length;
 const pasos = [...new Set(plan.map((m) => m.paso))];
@@ -26,6 +27,19 @@ const pasos = [...new Set(plan.map((m) => m.paso))];
 const conClases = (id: string) => !!escritas.get(id) && tieneClases(escritas.get(id)!);
 const primerPaso = plan.filter((m) => m.paso === pasos[0]).sort((a, b) => Number(conClases(b.id)) - Number(conClases(a.id)));
 const titulos = new Map(carrera.materias.map((m) => [m.id, m.titulo]));
+// El árbol completo de la carrera queda acá (la barra lateral de las otras páginas muestra solo la materia actual): las
+// clases publicadas, los desafíos escritos y la evaluación de cada materia, debajo de su nombre en el plan.
+const dos = (n: number) => String(n).padStart(2, "0");
+const paginasDe = (id: string) => {
+  const m = escritas.get(id);
+  if (!m || !tieneClases(m)) return [];
+  return [
+    ...m.clases.filter((x) => x.carpeta).map((x) => ({ texto: `${x.numero}. ${x.titulo}`, href: ir(carrera, "materias", m.id, dos(x.numero)) })),
+    ...m.desafios.filter((d) => d.carpeta).map((d) => ({ texto: t("barra.desafio", { numero: d.numero }), href: ir(carrera, "materias", m.id, "desafios", dos(d.numero)) })),
+    ...(m.evaluacion ? [{ texto: t("barra.evaluacion"), href: ir(carrera, "materias", m.id, "evaluarte") }] : []),
+  ];
+};
+const publicadas = (id: string) => escritas.get(id)?.clases.filter((x) => x.carpeta).length ?? 0;
 const presentacion = inicio(carrera, idioma);
 const resumen =
   t("inicio.materias", { n: comunes }) +
@@ -92,6 +106,18 @@ const resumen =
                 )}
                 {m === final && <span class="gufa-nota">{t("inicio.necesitaTodas")}</span>}
                 {!escritas.has(m.id) && <span class="gufa-etiqueta">{t("etiqueta.planificada")}</span>}
+                {paginasDe(m.id).length > 0 && (
+                  <details class="gufa-plan-paginas">
+                    <summary>{t("inicio.clasesDeMateria", { n: publicadas(m.id) })}</summary>
+                    <ul>
+                      {paginasDe(m.id).map((x) => (
+                        <li>
+                          <a href={x.href}>{x.texto}</a>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
               </li>
             ))}
         </ul>

@@ -52,7 +52,7 @@ export interface Base {
 export interface Carrera {
   id: string;
   titulo: string;
-  version: string;
+  version?: string;
   descripcion?: string;
   repo?: string;
   /** El área de la carrera, para agruparla en la portada (ver tools/verticales.mjs). */

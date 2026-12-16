@@ -29,6 +29,7 @@
         "nombre": { "type": "string", "minLength": 1 }
       }
     },
+    "licencia": { "type": "string", "pattern": "^[A-Za-z0-9.+-]+$", "description": "La licencia del material de la carrera, como identificador SPDX (CC-BY-SA-4.0, CC-BY-4.0, CC0-1.0…). El pie del sitio la muestra. Si falta, el sitio la lee de la primera línea del LICENSE del repo." },
     "repo": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", "description": "Repo de GitHub de la carrera (owner/nombre). El sitio lo usa para enlazar los laboratorios." },
     "materias": {
       "type": "array",

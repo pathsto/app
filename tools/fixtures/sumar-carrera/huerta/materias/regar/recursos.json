@@ -1,0 +1,15 @@
+{
+  "recursos": [
+    {
+      "id": "planilla-riego",
+      "titulo": "Planilla de riego ficticia",
+      "url": "https://ejemplo.invalid/riego",
+      "tipo": "articulo",
+      "autor": "Autoría ficticia",
+      "licencia": "sin-licencia-abierta",
+      "idioma": "es",
+      "revisado": null,
+      "por_que": "Ficha inventada para probar el paso de recurso en una carrera sumada por config."
+    }
+  ]
+}

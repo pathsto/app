@@ -5,7 +5,7 @@ import { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync } from "node:f
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { elegirDecision, erroresDeDecision, PREFIJO, LARGO_MAXIMO } from "./decision.mjs";
+import { elegirDecision, erroresDeDecision, reusosEnPrueba, quitarRotulo, PREFIJO, LARGO_MAXIMO } from "./decision.mjs";
 import { validarContenido } from "./validar.mjs";
 
 const tools = dirname(fileURLToPath(import.meta.url));
@@ -28,23 +28,15 @@ const pasos = [
   { id: "otro", tipo: "autoevaluacion", archivo: "otro.json" },
 ];
 
-test("sin el campo, es la primera pregunta de opción del primer chequeo después de una lectura", () => {
-  const d = elegirDecision({ pasos }, preguntasDe);
-  assert.equal(d.paso.id, "chequeo");
-  assert.equal(d.pregunta.id, "primera");
-  assert.equal(d.i, 3);
-});
-
-test("un chequeo antes de la lectura no cuenta: no vuelve después de leer", () => {
-  assert.notEqual(elegirDecision({ pasos }, preguntasDe).paso.id, "previo");
-});
-
-test("sin lectura, o sin chequeo después de leer, o sin preguntas de opción, la clase arranca sin decisión", () => {
-  assert.equal(elegirDecision({ pasos: pasos.filter((p) => p.tipo !== "lectura") }, preguntasDe), null);
-  assert.equal(elegirDecision({ pasos: pasos.slice(0, 3) }, preguntasDe), null);
-  assert.equal(elegirDecision({ pasos: pasos.slice(0, 4) }, () => [{ id: "abierta", tipo: "abierta" }]), null);
-  assert.equal(elegirDecision({ pasos: pasos.slice(0, 4) }, () => null), null);
+test("sin el campo, la clase no tiene decisión: no hay regla automática", () => {
+  assert.equal(elegirDecision({ pasos }, preguntasDe), null);
+  assert.deepEqual(erroresDeDecision({ pasos }, preguntasDe), []);
   assert.equal(elegirDecision({}, preguntasDe), null);
+});
+
+test("declarada pero sin poder leer sus preguntas, o con una pregunta sin opciones, no hay decisión", () => {
+  assert.equal(elegirDecision({ pasos, decision: { paso: "chequeo", pregunta: "primera" } }, () => null), null);
+  assert.equal(elegirDecision({ pasos, decision: { paso: "chequeo", pregunta: "abierta" } }, preguntasDe), null);
 });
 
 test("con false, la clase arranca sin decisión aunque tenga un chequeo", () => {
@@ -98,6 +90,47 @@ test("el validador revisa la decisión de clase.json contra los archivos de la c
     assert.ok(con({ paso: "lectura", pregunta: "opcion-uno" }).some((e) => /autoevaluación/.test(e)));
     assert.ok(con({ paso: "autoevaluacion" }).length > 0, "el esquema pide paso y pregunta");
     assert.ok(con("sí").length > 0, "el esquema solo acepta false o un objeto");
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("como titular, el enunciado va sin el rótulo «Caso ficticio.» del principio", () => {
+  assert.equal(quitarRotulo("Caso ficticio. Una ferretería pierde la lista de precios. ¿Qué se perdió?"), "Una ferretería pierde la lista de precios. ¿Qué se perdió?");
+  assert.equal(quitarRotulo("**Caso ficticio:** Un taller…"), "Un taller…");
+  assert.equal(quitarRotulo("Fictional case. A hardware store…"), "A hardware store…");
+  assert.equal(quitarRotulo("¿Qué cuenta `wc -l`?"), "¿Qué cuenta `wc -l`?");
+  assert.equal(quitarRotulo("En un caso ficticio. ¿Qué pasa?"), "En un caso ficticio. ¿Qué pasa?", "solo al principio");
+});
+
+test("la Prueba de la materia no puede repetir la pregunta de una decisión", () => {
+  const pregunta = { id: "c1-2", enunciado: "Caso ficticio. Se borró la lista de precios del taller y hay una copia en papel. ¿Cuál es el activo principal?" };
+  const banco = [
+    { id: "vf-1", enunciado: "Otra cosa que no tiene nada que ver con la decisión de esta clase." },
+    { id: "c1-2", enunciado: "Distinto texto, mismo id." },
+    { id: "vf-2", enunciado: "se borró la lista de precios del taller y hay una copia en papel ¿cuál es el activo principal" },
+    { id: "vf-3", enunciado: "Se borró la lista de precios del taller y hay una copia en papel. ¿Cuál es el activo principal? El cartel." },
+    { id: "vf-4", enunciado: "La lista de precios." },
+  ];
+  assert.deepEqual(reusosEnPrueba(pregunta, banco).map((q) => q.id), ["c1-2", "vf-2", "vf-3"]);
+  assert.deepEqual(reusosEnPrueba(pregunta, []), []);
+});
+
+test("el validador avisa si la Prueba de la materia trae la pregunta de la decisión", () => {
+  const dir = mkdtempSync(join(tmpdir(), "gufa-"));
+  cpSync(join(tools, "ejemplo-base"), dir, { recursive: true });
+  const materia = join(dir, "materias/leer");
+  const p = join(materia, "clases/01-leer-un-aviso/clase.json");
+  writeFileSync(p, JSON.stringify({ ...JSON.parse(readFileSync(p, "utf8")), decision: { paso: "autoevaluacion", pregunta: "opcion-uno" } }));
+  try {
+    assert.deepEqual(validarContenido(dir).errores, [], "la decisión sola es válida");
+    const vf = join(materia, "evaluacion/verdadero-falso.json");
+    const banco = JSON.parse(readFileSync(vf, "utf8"));
+    banco.preguntas[0].enunciado = "¿El aviso dice por qué se cayó el servicio?";
+    writeFileSync(vf, JSON.stringify(banco));
+    const errores = validarContenido(dir).errores;
+    assert.equal(errores.length, 1, errores.join("\n"));
+    assert.match(errores[0], /vf-dice-01 repite la pregunta opcion-uno.*antes de leer/);
   } finally {
     rmSync(dir, { recursive: true });
   }

@@ -7,6 +7,7 @@
     "Contar los renglones de un archivo y mostrar cómo se comprobó"
   ],
   "minutos": 15,
+  "decision": { "paso": "autoevaluacion", "pregunta": "opcion-uno" },
   "bibliografia": [
     {
       "ref": "articulo-ficticio",

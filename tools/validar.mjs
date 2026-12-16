@@ -37,7 +37,7 @@ import { avisosDeVerticales } from "./verticales.mjs";
 import { erroresDeBanco } from "./verdadero-falso.mjs";
 import { erroresDeCasos, erroresDeEsenciales, estructuraDeLista } from "./casos.mjs";
 import { revisarMedios } from "./medios.mjs";
-import { erroresDeDecision } from "./decision.mjs";
+import { erroresDeDecision, elegirDecision, reusosEnPrueba } from "./decision.mjs";
 import { revisarWikipedia } from "./wikipedia.mjs";
 import { generarIndice, revisarIndice } from "./indice.mjs";
 
@@ -192,6 +192,8 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
     }
 
     const numeros = new Set();
+    // Las decisiones antes de leer de la materia, para que la Prueba de la materia no las repita.
+    const decisiones = [];
     for (const c of materia.clases) {
       if (numeros.has(c.numero)) errores.push(`${rutaMateria}: clase ${c.numero} repetida`);
       numeros.add(c.numero);
@@ -258,6 +260,8 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
       // La decisión antes de leer, si la clase la declara: una pregunta de opción de un chequeo que viene después de leer.
       const preguntasDe = (archivo) => (archivo && existsSync(join(dirClase, archivo)) ? leer(join(dirClase, archivo)).preguntas ?? null : null);
       for (const e of erroresDeDecision(clase, preguntasDe)) errores.push(`${rutaClase}: ${e}`);
+      const decision = elegirDecision(clase, preguntasDe);
+      if (decision) decisiones.push({ rutaClase, numero: c.numero, pregunta: decision.pregunta });
       if (clase.estado !== "publicada") avisos.push(`${rutaClase}: estado ${clase.estado ?? "borrador"}, falta revisión`);
     }
 
@@ -269,13 +273,13 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
     }
 
     validarDesafios(materia, base, rutaMateria);
-    if (materia.evaluacion) validarEvaluacion(materia.evaluacion, base, rutaMateria, materia);
+    if (materia.evaluacion) validarEvaluacion(materia.evaluacion, base, rutaMateria, materia, decisiones);
   };
 
   // La evaluación para validarse uno mismo: un examinador opcional para pegar en el chat de un asistente, casos con su
   // variante, una lista de casillas y un banco de verdadero o falso, en una carpeta de la materia. Con verdadero o falso o
   // casos, Mi avance da la materia por aprobada para quien estudia (docs/evaluacion.md).
-  const validarEvaluacion = (ev, base, rutaMateria, materia) => {
+  const validarEvaluacion = (ev, base, rutaMateria, materia, decisiones = []) => {
     const dir = join(base, ev.carpeta);
     if (!esCarpeta(dir)) return errores.push(`${rutaMateria}: la evaluación apunta a la carpeta ${ev.carpeta}, que no existe`);
     const textos = {};
@@ -326,6 +330,12 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
       ids.add(q.id);
     }
     for (const e of erroresDeBanco(banco, vf)) errores.push(`${ruta}: ${e}`);
+    // La Prueba de la materia mide lo aprendido: no puede traer la pregunta que la clase muestra antes de leer.
+    for (const d of decisiones) {
+      for (const q of reusosEnPrueba(d.pregunta, banco.preguntas)) {
+        errores.push(`${ruta}: la afirmación ${q.id} repite la pregunta ${d.pregunta.id}, que la clase ${d.numero} muestra antes de leer (${d.rutaClase}). La prueba tiene que medir con preguntas nuevas: cambiá la afirmación o elegí otra decisión`);
+      }
+    }
   };
 
   // materia.json planifica los desafíos como planifica las clases: número, título y qué clases del plan cubre.

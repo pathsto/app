@@ -5,6 +5,7 @@ import type { Config, Db, Mailer } from "./tipos.ts";
 import { hmac, huellaDeMail, normalizarMail, sha256, tokenAleatorio } from "./cripto.ts";
 import { nombreAlAzar } from "./nombres.ts";
 import { mailDeEntrada } from "./mail.ts";
+import { leerEventos, publicables, resumen, type Fila } from "./metricas.ts";
 import { contarPedido, firmarFormulario, ipDelPedido, revisarFormulario, ventanaDe, verificarTurnstile } from "./proteccion.ts";
 
 export const COOKIE = "gufa_sesion";
@@ -691,6 +692,55 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
     ]);
     const iso = <T extends { fecha: string | Date }>(x: T) => ({ ...x, fecha: new Date(x.fecha).toISOString() });
     return c.json({ verdaderoFalso: vf, intentos: intentos.map(iso), desafios: desafios.map(iso), respuestasVf: respuestasVf.map(iso) });
+  });
+
+  // Métricas sin mirar personas (docs/metricas.md). El navegador manda, al salir de cada página, lo que pasó en ella:
+  // { eventos: [[tipo, clave, valor?], …] }. Se suma uno a cada total de la semana. No se mira la sesión (el sitio lo
+  // manda sin cookies) y no se guarda nada de quien lo manda: ni IP, ni navegador, ni hora.
+  // Frenos, sin mirar quién pide: como mucho 50 eventos por pedido, cada uno cuenta una vez, solo formas conocidas, y un
+  // tope de pedidos por minuto para todo el sitio (config.maxMetricasPorMinuto); pasado el tope, se descartan callados.
+  const SEMANA = `date_trunc('week', now() at time zone 'UTC')::date`;
+  app.post("/metricas", async (c) => {
+    const eventos = leerEventos(await cuerpo(c));
+    if (!eventos) return c.json({ error: "se espera {eventos: [[tipo, clave, valor], …]}" }, 400);
+    if (!eventos.length) return c.body(null, 204);
+    const minuto = ventanaDe(1);
+    const n = await contarPedido(db, "met", minuto);
+    if (n > config.maxMetricasPorMinuto) return c.body(null, 204);
+    await db.query(
+      `insert into metricas (semana, tipo, clave, valor, n)
+       select ${SEMANA}, t, k, v, 1 from unnest($1::text[], $2::text[], $3::text[]) as e(t, k, v)
+       on conflict (semana, tipo, clave, valor) do update set n = metricas.n + 1`,
+      [eventos.map((e) => e.tipo), eventos.map((e) => e.clave), eventos.map((e) => e.valor)],
+    );
+    // Una vez por minuto, lo viejo: las semanas de hace más de 13 meses y los minutos ya pasados del tope.
+    if (n === 1) {
+      segundoPlano(
+        c,
+        Promise.all([
+          db.query(`delete from metricas where semana < (now() - interval '13 months')::date`),
+          db.query(`delete from limites_login where clave = 'met' and ventana < $1`, [minuto]),
+        ]).catch((e) => log(`[error] no se pudieron borrar métricas viejas: ${(e as Error).message}`)),
+      );
+    }
+    return c.body(null, 204);
+  });
+
+  // Los totales de una semana ya terminada (?semana=<lunes>, por defecto la última), para la página pública /metricas/.
+  // La semana en curso no se muestra: verla crecer día a día diría qué se hizo cada día. Cada total se publica corrido
+  // por un número secreto de 0 a 9 y redondeado a decenas, y por debajo de 20 sale "<20" (ver publicable() en
+  // metricas.ts). El número sale de EMAIL_HASH_SECRET, con otro prefijo: así no hace falta otra clave.
+  app.get("/metricas", async (c) => {
+    const semanas = (
+      await db.query<{ semana: string }>(`select distinct to_char(semana, 'YYYY-MM-DD') as semana from metricas where semana < ${SEMANA} order by 1 desc`)
+    ).map((f) => f.semana);
+    const pedida = c.req.query("semana");
+    const semana = pedida && semanas.includes(pedida) ? pedida : (semanas[0] ?? null);
+    const filas = semana
+      ? await publicables(config.secretoMail, semana, await db.query<Fila>(`select tipo, clave, valor, n from metricas where semana = $1::date`, [semana]))
+      : [];
+    c.header("cache-control", "public, max-age=3600");
+    return c.json({ semana, semanas, ...resumen(filas) });
   });
 
   // Tus datos son tuyos: exportar todo y borrar la cuenta.

@@ -10,7 +10,8 @@
     "material": "Material:",
     "materialRepo": "la que dice cada repo",
     "materialOtras": "y la que dice cada repo",
-    "codigo": "Código de la app:"
+    "codigo": "Código de la app:",
+    "metricas": "Métricas del sitio"
   },
   "portada": {
     "titulo": "GUFA · Guía Universal de Formación Abierta",
@@ -868,5 +869,44 @@
   },
   "encabezado": {
     "avance": "Mi avance"
+  },
+  "metricas": {
+    "titulo": "Métricas del sitio",
+    "intro": "Para mejorar GUFA contamos totales por semana: qué páginas se leen, qué pasos de cada clase se completan, cómo se responde cada pregunta y cuánto tarda en cargar la página.",
+    "noSe": "Para las métricas no usamos cookies ni guardamos quién sos, tu IP ni tu navegador: el pedido que las manda no lleva la cookie de sesión que el sitio usa cuando entrás con tu mail.",
+    "comoSePublica": "Para que no se pueda reconocer a nadie, ni siquiera mandando datos falsos a propósito, solo se ven semanas terminadas y a cada total se le suma un número secreto entre 0 y 9 (siempre el mismo para ese total de esa semana) y se redondea hacia abajo a decenas: lo que ves es una decena cercana al total real, nunca el total exacto. Si da menos de 20, aparece «menos de 20».",
+    "semana": "Semana del",
+    "cargando": "Cargando…",
+    "sinDatos": "Todavía no hay ninguna semana terminada con datos.",
+    "error": "No se pudieron cargar las métricas.",
+    "menos": "menos de 20",
+    "vistas": "Páginas más leídas",
+    "pagina": "Página",
+    "veces": "Vistas",
+    "pasos": "Hasta dónde se llega en cada clase",
+    "pasosIntro": "Cuántas veces se completó cada paso por primera vez en un navegador, y qué parte es del primer paso. Si un paso baja mucho respecto del anterior, ahí se abandona.",
+    "paso": "Paso",
+    "completados": "Completados",
+    "delPrimero": "Del primero",
+    "preguntas": "Preguntas que más se fallan",
+    "preguntasIntro": "Autoevaluaciones de las clases y verdadero o falso (vf). «Fallas» es mal más «No sé» sobre el total, con los números ya redondeados, y se calcula solo si todos llegan a 20. Un 0 quiere decir que nadie respondió así.",
+    "pregunta": "Pregunta",
+    "bien": "Bien",
+    "mal": "Mal",
+    "noSeResp": "No sé",
+    "aMedias": "A medias",
+    "fallas": "Fallas",
+    "velocidad": "Velocidad",
+    "velocidadIntro": "En cuánto tiempo se ve la página (LCP) y responde a un toque o clic (INP), contando cargas.",
+    "lcp": "Se ve la página",
+    "inp": "Responde a un toque",
+    "tactil": "Pantalla táctil",
+    "puntero": "Con mouse",
+    "hasta-2.5s": "hasta 2,5 s",
+    "hasta-4s": "hasta 4 s",
+    "hasta-200ms": "hasta 200 ms",
+    "hasta-500ms": "hasta 500 ms",
+    "mas": "más",
+    "nada": "Nada esta semana."
   }
 }

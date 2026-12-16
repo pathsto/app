@@ -16,7 +16,7 @@ Es una prueba de concepto: lo mínimo para estudiar una clase con progreso guard
 | Palabras clave con su resumen de Wikipedia, traído al validar y guardado en el repo | `tools/wikipedia.mjs`, `site/wikipedia.json` | Node, API REST de Wikipedia |
 | Carrera ficticia mínima y su base de materias comunes, para los tests y para probar el sitio; una config con otra carrera ficticia más, para probar que una carrera se suma solo por config | `tools/ejemplo/`, `tools/ejemplo-base/`, `tools/fixtures/sumar-carrera/` | JSON + Markdown |
 | Sitio estático que muestra la clase paso a paso | `site/` | Astro Starlight |
-| API: login por link al mail, progreso, entregas, sumar a la cuenta el avance del navegador, exportar y borrar cuenta | `api/` | Hono en TypeScript, Postgres |
+| API: login por link al mail, progreso, entregas, sumar a la cuenta el avance del navegador, exportar y borrar cuenta, y métricas sin mirar personas | `api/` | Hono en TypeScript, Postgres |
 | Despliegue en momo | `docker-compose.yml`, `Dockerfile`, `deploy/Caddyfile` | Postgres 16, Caddy, Mailpit |
 
 ## De dónde sale el contenido
@@ -74,6 +74,7 @@ Una materia puede declarar en `materia.json` una carpeta de evaluación con caso
 | Mapa de correlatividades | `/<carrera>/correlatividades/` |
 | Materia, clase, desafío y verdadero o falso | `/<carrera>/materias/<materia>/`, `…/<NN>/`, `…/desafios/<NN>/`, `…/evaluacion/` |
 | Mi avance: la tira de actividad del último año (pasos por día) y el mapa de cada carrera, con cada materia pintada según cuánto avanzaste | `/mi-avance/` |
+| Métricas del sitio: totales por semana, sin mirar personas ([docs/metricas.md](docs/metricas.md)) | `/metricas/` |
 
 Las direcciones de antes (`/materias/…`, `/correlatividades/`) redirigen a la primera carrera que tiene esa materia. Una materia común tiene sus páginas dentro de cada carrera que la usa (`/ciberseguridad/materias/logica/`), las mismas que tenía cuando era de una sola carrera.
 
@@ -184,7 +185,7 @@ Seguridad: los tokens de link y de sesión se guardan como hash SHA-256; la cook
 
 Contra el abuso del formulario de entrada (en `api/src/proteccion.ts`): un campo trampa oculto, un tiempo mínimo entre que se carga el formulario y se manda (la API firma la hora de carga con HMAC), un límite de pedidos por IP y por mail guardado en Postgres (`limites_login`, con HMAC y no los valores en claro) y Cloudflare Turnstile si están sus claves. El mail se manda después de responder, así ni la respuesta ni su demora dicen si un mail está habilitado. Detalle y pasos para Turnstile en [docs/momo.md](docs/momo.md#el-formulario-de-entrada-y-los-bots).
 
-Variables: `DATABASE_URL`, `EMAIL_HASH_SECRET` (obligatoria; elegila una vez y no la cambies), `SITE_URL`, `ALLOWED_EMAILS`, `COOKIE_SECURE`, `MAILER` (`log`, `mailpit` o `resend`), `MAILPIT_URL`, `MAIL_FROM`, `RESEND_API_KEY`, `LINK_MINUTES`, `SESSION_DAYS`, `LOGIN_MAX_PER_EMAIL` (antes `MAX_LINKS`), `LOGIN_MAX_PER_IP`, `LOGIN_WINDOW_MINUTES`, `LOGIN_FORM_MIN_SECONDS`, `LOGIN_FORM_SECRET` (si falta, se usa `DATABASE_URL`), `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET`, `PORT`, `MIGRATE_ON_START`.
+Variables: `DATABASE_URL`, `EMAIL_HASH_SECRET` (obligatoria; elegila una vez y no la cambies), `SITE_URL`, `ALLOWED_EMAILS`, `COOKIE_SECURE`, `MAILER` (`log`, `mailpit` o `resend`), `MAILPIT_URL`, `MAIL_FROM`, `RESEND_API_KEY`, `LINK_MINUTES`, `SESSION_DAYS`, `LOGIN_MAX_PER_EMAIL` (antes `MAX_LINKS`), `LOGIN_MAX_PER_IP`, `LOGIN_WINDOW_MINUTES`, `LOGIN_FORM_MIN_SECONDS`, `LOGIN_FORM_SECRET` (si falta, se usa `DATABASE_URL`), `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET`, `METRICS_MAX_PER_MINUTE` (pedidos de métricas por minuto para todo el sitio, 600 por defecto), `PORT`, `MIGRATE_ON_START`.
 
 ## Producción (pendiente)
 

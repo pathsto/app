@@ -1,0 +1,165 @@
+---
+// Las métricas del sitio, a la vista de todos (docs/metricas.md): los totales de una semana terminada, que la página
+// pide a la API (GET /api/metricas). Los totales ya vienen corridos, redondeados a decenas y, debajo de 20, como "<20"
+// (publicable() en api/src/metricas.ts).
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { idiomas, parametroIdioma } from "../../lib/contenido";
+import { traductor } from "../../lib/textos";
+
+export function getStaticPaths() {
+  return idiomas().map((idioma) => ({ params: { idioma: parametroIdioma(idioma) }, props: { idioma } }));
+}
+const { idioma } = Astro.props as { idioma: string };
+const t = traductor(idioma);
+---
+
+<StarlightPage frontmatter={{ title: t("metricas.titulo"), tableOfContents: false }}>
+  <p>{t("metricas.intro")}</p>
+  <p>{t("metricas.noSe")}</p>
+  <p>{t("metricas.comoSePublica")}</p>
+
+  <p>
+    <label>{t("metricas.semana")} <select id="met-semana" class="gufa-met-semana" hidden></select></label>
+  </p>
+  <p id="met-estado" role="status">{t("metricas.cargando")}</p>
+
+  <div id="met-datos" hidden>
+    <h2>{t("metricas.vistas")}</h2>
+    <div id="met-vistas"></div>
+
+    <h2>{t("metricas.pasos")}</h2>
+    <p>{t("metricas.pasosIntro")}</p>
+    <div id="met-pasos"></div>
+
+    <h2>{t("metricas.preguntas")}</h2>
+    <p>{t("metricas.preguntasIntro")}</p>
+    <div id="met-preguntas"></div>
+
+    <h2>{t("metricas.velocidad")}</h2>
+    <p>{t("metricas.velocidadIntro")}</p>
+    <div id="met-velocidad"></div>
+  </div>
+</StarlightPage>
+
+<script>
+  import { tPagina } from "../../lib/textos";
+
+  type Numero = number | "<20";
+  type Datos = {
+    semana: string | null;
+    semanas: string[];
+    vistas: { clave: string; n: Numero }[];
+    pasos: { clase: string; pasos: { paso: string; n: Numero }[] }[];
+    preguntas: { clave: string; respuestas: Record<string, Numero>; fallas: number | null }[];
+    velocidad: Record<"lcp" | "inp", Record<string, Record<string, Numero>>>;
+  };
+
+  const t = tPagina();
+  const loc = t.idioma === "es" ? "es-AR" : t.idioma;
+  const $ = (id: string) => document.getElementById(id)!;
+  const estado = $("met-estado");
+  const elegir = $("met-semana") as HTMLSelectElement;
+  const num = (n: Numero | undefined) => (n === undefined ? "0" : n === "<20" ? t("metricas.menos") : n.toLocaleString(loc));
+  const pct = (x: number) => `${Math.round(x * 100)} %`;
+  const fecha = (s: string) => new Date(`${s}T12:00:00Z`).toLocaleDateString(loc, { day: "numeric", month: "long", year: "numeric" });
+
+  /** Una tabla con su encabezado; cada celda es texto (nada de lo que viene de la API se lee como HTML). */
+  function tabla(cabecera: string[], filas: string[][]): HTMLElement {
+    if (!filas.length) {
+      const p = document.createElement("p");
+      p.textContent = t("metricas.nada");
+      return p;
+    }
+    const tb = document.createElement("table");
+    const fila = (celdas: string[], tag: "th" | "td") => {
+      const tr = document.createElement("tr");
+      for (const c of celdas) tr.appendChild(Object.assign(document.createElement(tag), { textContent: c }));
+      return tr;
+    };
+    tb.createTHead().appendChild(fila(cabecera, "th"));
+    const cuerpo = tb.createTBody();
+    for (const f of filas) cuerpo.appendChild(fila(f, "td"));
+    const div = Object.assign(document.createElement("div"), { className: "gufa-tabla" });
+    div.appendChild(tb);
+    return div;
+  }
+
+  function mostrar(d: Datos) {
+    $("met-vistas").replaceChildren(tabla([t("metricas.pagina"), t("metricas.veces")], d.vistas.map((v) => [v.clave, num(v.n)])));
+
+    $("met-pasos").replaceChildren(
+      ...(d.pasos.length
+        ? d.pasos.flatMap(({ clase, pasos }) => {
+            const h = Object.assign(document.createElement("h3"), { textContent: clase });
+            const primero = pasos[0]?.n;
+            return [
+              h,
+              tabla(
+                [t("metricas.paso"), t("metricas.completados"), t("metricas.delPrimero")],
+                pasos.map((p) => [p.paso, num(p.n), typeof p.n === "number" && typeof primero === "number" ? pct(p.n / primero) : "-"]),
+              ),
+            ];
+          })
+        : [tabla([], [])]),
+    );
+
+    $("met-preguntas").replaceChildren(
+      tabla(
+        // Fallas va al lado de la pregunta: en celu es lo que tiene que verse sin correr la tabla.
+        [t("metricas.pregunta"), t("metricas.fallas"), t("metricas.bien"), t("metricas.mal"), t("metricas.noSeResp"), t("metricas.aMedias")],
+        d.preguntas.map((p) => [p.clave, p.fallas === null ? "-" : pct(p.fallas), num(p.respuestas.bien), num(p.respuestas.mal), num(p.respuestas["no-se"]), num(p.respuestas["a-medias"])]),
+      ),
+    );
+
+    const franjas = { lcp: ["hasta-2.5s", "hasta-4s", "mas"], inp: ["hasta-200ms", "hasta-500ms", "mas"] };
+    $("met-velocidad").replaceChildren(
+      ...(["lcp", "inp"] as const).flatMap((tipo) => [
+        Object.assign(document.createElement("h3"), { textContent: t(`metricas.${tipo}`) }),
+        tabla(
+          ["", ...franjas[tipo].map((f) => t(`metricas.${f}`))],
+          ["tactil", "puntero"].filter((p) => d.velocidad[tipo]?.[p]).map((p) => [t(`metricas.${p}`), ...franjas[tipo].map((f) => num(d.velocidad[tipo][p][f]))]),
+        ),
+      ]),
+    );
+  }
+
+  async function cargar(semana?: string) {
+    estado.textContent = t("metricas.cargando");
+    estado.hidden = false;
+    try {
+      const r = await fetch(`/api/metricas${semana ? `?semana=${encodeURIComponent(semana)}` : ""}`, { credentials: "omit" });
+      if (!r.ok) throw new Error(String(r.status));
+      const d = (await r.json()) as Datos;
+      if (!d.semana) {
+        estado.textContent = t("metricas.sinDatos");
+        return;
+      }
+      if (!elegir.options.length) {
+        elegir.replaceChildren(...d.semanas.map((s) => new Option(fecha(s), s)));
+        elegir.hidden = false;
+      }
+      elegir.value = d.semana;
+      mostrar(d);
+      estado.hidden = true;
+      $("met-datos").hidden = false;
+    } catch {
+      estado.textContent = t("metricas.error");
+    }
+  }
+
+  elegir.addEventListener("change", () => cargar(elegir.value));
+  cargar();
+</script>
+
+<style is:global>
+  /* 44 px para el dedo. */
+  .gufa-met-semana {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+  /* Las claves son largas y sin espacios: que corten donde haga falta, así las otras columnas entran en celu. */
+  #met-datos td:first-child {
+    overflow-wrap: anywhere;
+    min-width: 8rem;
+  }
+</style>

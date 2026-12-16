@@ -3,6 +3,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import pg from "pg";
+import { publicable } from "../src/metricas.ts";
 import { crearApp, COOKIE } from "../src/app.ts";
 import { migrar } from "../src/migrar.ts";
 import { leerConfig } from "../src/tipos.ts";
@@ -767,6 +768,90 @@ test("salir cierra la sesión", { skip }, async () => {
   const cookie = await entrar("yo@ejemplo.com");
   assert.equal((await pedir("/auth/salir", { body: {}, cookie })).status, 200);
   assert.equal((await pedir("/yo", { cookie })).status, 401);
+});
+
+test("métricas: totales por semana, sin nada de quien manda, con tope por minuto, y la página pública solo ve semanas terminadas sin números chicos", { skip }, async () => {
+  await pool.query("delete from metricas");
+  await pool.query("delete from limites_login");
+  const eventos = [
+    ["vista", "/ciberseguridad/materias/redes/03/"],
+    ["paso", "ciberseguridad/redes/03#01-previa"],
+    ["pregunta", "ciberseguridad/redes/vf#rec-07", "mal"],
+    ["lcp", "tactil", "hasta-2.5s"],
+  ];
+  // Sin sesión, y con sesión es igual: la API no la mira.
+  const cookie = await entrar("yo@ejemplo.com");
+  for (let i = 0; i < 3; i++) {
+    const r = await pedir("/metricas", { body: { eventos }, cookie: i === 0 ? cookie : undefined, ip: `198.51.100.${i}` });
+    assert.equal(r.status, 204);
+    assert.equal(await r.text(), "");
+    assert.equal(r.headers.get("set-cookie"), null);
+  }
+  // Lo repetido dentro de un pedido cuenta una vez; lo que no se conoce se descarta.
+  assert.equal((await pedir("/metricas", { body: { eventos: [eventos[0], eventos[0], ["ip", "198.51.100.1"]] } })).status, 204);
+  await Promise.all(pendientes.splice(0));
+  const { rows } = await pool.query("select tipo, clave, valor, n, semana = date_trunc('week', now() at time zone 'UTC')::date as esta from metricas order by tipo, clave");
+  assert.deepEqual(rows, [
+    { tipo: "lcp", clave: "tactil", valor: "hasta-2.5s", n: 3, esta: true },
+    { tipo: "paso", clave: "ciberseguridad/redes/03#01-previa", valor: "", n: 3, esta: true },
+    { tipo: "pregunta", clave: "ciberseguridad/redes/vf#rec-07", valor: "mal", n: 3, esta: true },
+    { tipo: "vista", clave: "/ciberseguridad/materias/redes/03/", valor: "", n: 4, esta: true },
+  ]);
+  // La tabla no tiene dónde guardar a nadie, y el tope no guarda la IP: una sola clave para todo el sitio.
+  const columnas = (await pool.query("select column_name from information_schema.columns where table_name = 'metricas' order by ordinal_position")).rows.map((f) => f.column_name);
+  assert.deepEqual(columnas, ["semana", "tipo", "clave", "valor", "n"]);
+  const claves = (await pool.query("select distinct clave from limites_login where clave not like 'ip:%' and clave not like 'mail:%'")).rows.map((f) => f.clave);
+  assert.deepEqual(claves, ["met"]);
+
+  // Validación: forma, JSON y origen.
+  assert.equal((await pedir("/metricas", { body: { eventos: Array(51).fill(eventos[0]) } })).status, 400);
+  assert.equal((await pedir("/metricas", { body: [] })).status, 400);
+  assert.equal((await pedir("/metricas", { body: { eventos }, origen: "https://otro.example" })).status, 403);
+
+  // Tope por minuto para todo el sitio: pasado, responde igual y no suma.
+  const conTope = armarApp({ ...ENV, METRICS_MAX_PER_MINUTE: "1" });
+  await pool.query("delete from limites_login where clave = 'met'");
+  for (let i = 0; i < 3; i++) assert.equal((await pedir("/metricas", { body: { eventos: [["vista", "/tope/"]] }, en: conTope })).status, 204);
+  assert.equal((await pool.query("select n from metricas where clave = '/tope/'")).rows[0].n, 1);
+
+  // La página pública: la semana en curso no se ve.
+  const vacia = await pedir("/metricas");
+  assert.equal(vacia.status, 200);
+  assert.deepEqual(await leer(vacia), { semana: null, semanas: [], vistas: [], pasos: [], preguntas: [], velocidad: { lcp: {}, inp: {} } });
+
+  // Con dos semanas terminadas: por defecto la última, y se puede pedir otra. Cada total sale corrido por un número
+  // secreto de 0 a 9 y redondeado a decenas; debajo de 20, "<20". Una clave con 3 reales y 7 mandados a mano (10) sigue
+  // sin verse: el umbral no se saltea mandando eventos.
+  await pool.query(`insert into metricas (semana, tipo, clave, valor, n) values
+    (date_trunc('week', now() at time zone 'UTC')::date - 7, 'vista', '/', '', 253),
+    (date_trunc('week', now() at time zone 'UTC')::date - 7, 'vista', '/poco/', '', 3),
+    (date_trunc('week', now() at time zone 'UTC')::date - 7, 'vista', '/ataque/', '', 10),
+    (date_trunc('week', now() at time zone 'UTC')::date - 7, 'pregunta', 'x/m/vf#a', 'bien', 120),
+    (date_trunc('week', now() at time zone 'UTC')::date - 7, 'pregunta', 'x/m/vf#a', 'mal', 1),
+    (date_trunc('week', now() at time zone 'UTC')::date - 14, 'vista', '/', '', 114)`);
+  const d = await leer(pedir("/metricas"));
+  assert.equal(d.semanas.length, 2);
+  assert.equal(d.semana, d.semanas[0]);
+  const fila = (clave: string, n: number, valor = "", tipo = "vista") => ({ tipo, clave, valor, n });
+  const raiz = await publicable(SECRETO_MAIL, d.semanas[0], fila("/", 253));
+  assert.ok(raiz === 250 || raiz === 260);
+  assert.deepEqual(d.vistas, [{ clave: "/", n: raiz }, { clave: "/ataque/", n: "<20" }, { clave: "/poco/", n: "<20" }]);
+  const bien = await publicable(SECRETO_MAIL, d.semanas[0], fila("x/m/vf#a", 120, "bien", "pregunta"));
+  assert.deepEqual(d.preguntas, [{ clave: "x/m/vf#a", respuestas: { bien, mal: "<20" }, fallas: null }]);
+  assert.ok(!/"n":(3|10|253)\b/.test(JSON.stringify(d)), "ningún total exacto");
+  assert.deepEqual(await leer(pedir("/metricas")), d, "volver a pedir da lo mismo");
+  const antes = await leer(pedir(`/metricas?semana=${d.semanas[1]}`));
+  assert.deepEqual(antes.vistas, [{ clave: "/", n: await publicable(SECRETO_MAIL, d.semanas[1], fila("/", 114)) }]);
+  // Una semana que no existe o mal escrita: la última.
+  assert.equal((await leer(pedir("/metricas?semana=1999-01-04"))).semana, d.semanas[0]);
+  assert.equal((await leer(pedir("/metricas?semana=x'%20or%201=1"))).semana, d.semanas[0]);
+
+  // Lo de más de 13 meses se borra solo (al primer pedido de cada minuto).
+  await pool.query(`insert into metricas (semana, tipo, clave, valor, n) values ('2020-01-06', 'vista', '/', '', 50)`);
+  await pool.query("delete from limites_login where clave = 'met'");
+  await pedir("/metricas", { body: { eventos: [["vista", "/"]] } });
+  await Promise.all(pendientes.splice(0));
+  assert.equal((await pool.query("select 1 from metricas where semana = '2020-01-06'")).rowCount, 0);
 });
 
 /** Cuántas filas de cada tabla de la base tienen el texto adentro, en cualquier columna. */

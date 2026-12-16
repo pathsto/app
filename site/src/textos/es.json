@@ -290,9 +290,8 @@
     "nav": "Pasos de la clase",
     "falta": "Para seguir, terminá este paso.",
     "seguirA": "Seguir: {paso}",
-    "faltaDecision": "Para seguir, elegí una opción. Si no tenés idea, «Todavía no sé» también vale.",
+    "faltaDecision": "Elegí la que te parezca más probable: equivocarte antes de leer también ayuda. Si de verdad no tenés idea, «Todavía no sé».",
     "esperaPaso": "Falta: <a href=\"{href}\">{paso}</a>.",
-    "esperaPrevia": "Se ve después de <a href=\"{href}\">responder la pregunta previa</a>.",
     "esperaDecision": "Se ve después de <a href=\"{href}\">decidir antes de leer</a>."
   },
   "paso": {
@@ -1042,7 +1041,7 @@
     "ayuda": "Elegí con lo que sabés hoy, sin buscar: no es nota. La pregunta vuelve en el paso {n}, después de leer, y ahí comparás.",
     "opciones": "Tu respuesta antes de leer",
     "elegiste": "Elegiste «{opcion}». Podés cambiarla hasta que llegues al paso {n}.",
-    "elegisteNoSe": "Anotaste que todavía no sabés: también vale. Podés cambiarlo hasta que llegues al paso {n}.",
+    "elegisteNoSe": "Anotaste que todavía no sabés. La próxima vez arriesgá una: aunque te equivoques, intentar antes de leer ayuda a recordar. Podés cambiarla hasta que llegues al paso {n}.",
     "noSe": "Todavía no sé",
     "noSabiaBien": "Antes de leer no sabías, y ahora la respondiste bien. ¿Qué de la lectura te la aclaró?",
     "noSabiaMal": "Antes de leer no sabías, y esta todavía no era la correcta. Volvé a la lectura antes de seguir.",

@@ -250,7 +250,8 @@ export async function iniciarClase(raiz: HTMLElement) {
     // En «Ver todo junto», lo que viene después de la pregunta previa o de la decisión sin hacer se ve solo por su título:
     // así no se lee antes de pensar. Al imprimir y sin JS se ve todo (gufa.css lo aplica solo en pantalla).
     // La decisión cuenta como hecha si se eligió o si ya se respondió su pregunta en el chequeo (ahí queda cerrada).
-    // Si lo que falta es la decisión pero todavía está cerrada (falta el repaso), el aviso nombra y enlaza el paso que falta.
+    // Si lo que falta es la decisión pero todavía está cerrada (falta el repaso), el aviso nombra el tipo del paso que falta
+    // («Falta: Repaso», no su título, que fuera de contexto no se entiende) y enlaza a él.
     const tope = pantallas.findIndex((p) =>
       p.id === "decision"
         ? !(p.dataset.decision! in estado.autoev) && !(p.dataset.pregunta! in estado.autoev)
@@ -279,9 +280,7 @@ export async function iniciarClase(raiz: HTMLElement) {
       aviso.innerHTML =
         falta.id === "decision"
           ? t("recorrido.esperaDecision", { href: "#decision" })
-          : falta.dataset.tipo === "pregunta_previa"
-            ? t("recorrido.esperaPrevia", { href: `#${falta.id}` })
-            : t("recorrido.esperaPaso", { href: `#${falta.id}`, paso: escapar(falta.dataset.titulo || falta.dataset.tipoNombre!) });
+          : t("recorrido.esperaPaso", { href: `#${falta.id}`, paso: escapar(falta.dataset.tipoNombre!) });
       aviso.hidden = false;
     });
     const nav = $("#paso-nav");

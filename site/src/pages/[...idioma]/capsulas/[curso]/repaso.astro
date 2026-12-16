@@ -4,6 +4,7 @@
 // sabe qué toca con lo guardado en el navegador y en la cuenta, y lo arma con preguntas.json. Sin JS dice que el repaso
 // necesita JavaScript y lleva al curso.
 import Pagina from "../../../../layouts/Pagina.astro";
+import Dibujos from "../../../../components/CapsulasDibujos.astro";
 import "../../../../styles/capsulas.css";
 import { idiomas, parametroIdioma } from "../../../../lib/contenido";
 import { cursos, urlCurso, catalogoDelCurso, repasoDe, type Curso } from "../../../../lib/capsulas";
@@ -38,6 +39,7 @@ const datos = {
       <span class="cap-hilo-unidad">{t("capsulas.repasoTitulo")}</span>
     </nav>
     <p class="cap-sesion gufa-nota" hidden data-sesion>{t("capsulas.sesion")} <a href={datos.entrar}>{t("capsulas.entrar")}</a></p>
+    <Dibujos />
     <ol class="cap-mazo cap-mazo-repaso" data-mazo>
       <li class="cap-tarjeta cap-intro" aria-labelledby="cap-repaso-titulo">
         <article>

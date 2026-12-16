@@ -1,7 +1,8 @@
 /* Cursos en cápsulas (docs/capsulas.md): el mazo de una unidad, que se lee deslizando hacia abajo de a una tarjeta por
    pantalla. Cada cápsula son varias tarjetas seguidas: su texto cortado en secciones y una por pregunta. Con los tokens
    del estilo Taller (taller.css). Primero el celular: cada tarjeta entra entera en la pantalla; en compu queda una columna
-   centrada, del ancho de una lectura. Sin JS se leen todas en fila. */
+   centrada, del ancho de una lectura, con cada tarjeta como una diapositiva. Sin JS se leen todas en fila. Los tipos de
+   tarjeta, el color de cada unidad y las transiciones están explicados en docs/capsulas.md. */
 
 /* El encaje de a una tarjeta: solo en la página de una unidad o del repaso (la que tiene el mazo). Obligatorio y sin
    saltear: un gesto fuerte avanza una tarjeta, no varias. El principio de la página y el pie también son puntos de encaje,
@@ -113,7 +114,60 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   margin: 0.75rem 0 0;
 }
 
-/* --- El mazo: una tarjeta por pantalla. */
+/* --- El color de la unidad (capsulas.json, color; por defecto va por el número de la unidad). Cada uno trae el acento
+   (--u, para el número, las marcas y la barra: 4,5:1 o más contra el fondo y contra --u-fondo), el fondo teñido de la
+   portada (--u-fondo, con --tinta y --suave arriba en AA), el resaltado de la frase clave (--u-marca) y el texto sobre el
+   acento lleno (--sobre-u, en el cierre «para llevarte»). Los contrastes están medidos en docs/capsulas.md. */
+.cap {
+  --u: var(--acento);
+  --u-fondo: var(--panel);
+  --u-marca: #d9e3ff;
+  --sobre-u: var(--sobre-acento);
+}
+.cap-u-azul { --u: #2349ce; --u-fondo: #eef2fd; --u-marca: #d9e3ff; --sobre-u: #ffffff; }
+.cap-u-verde { --u: #0e6b5a; --u-fondo: #e5f3ef; --u-marca: #c4ebdf; --sobre-u: #ffffff; }
+.cap-u-coral { --u: #b3401c; --u-fondo: #fdede7; --u-marca: #ffd9cb; --sobre-u: #ffffff; }
+.cap-u-violeta { --u: #6a3fc1; --u-fondo: #f1ecfb; --u-marca: #e2d6fb; --sobre-u: #ffffff; }
+.cap-u-ambar { --u: #8a5200; --u-fondo: #fbf0dc; --u-marca: #ffe3a8; --sobre-u: #ffffff; }
+:root[data-theme="dark"] .cap-u-azul { --u: #93b1ff; --u-fondo: #1b2654; --u-marca: #2e4290; --sobre-u: #0e1630; }
+:root[data-theme="dark"] .cap-u-verde { --u: #6fd8c2; --u-fondo: #10303a; --u-marca: #1d5552; --sobre-u: #0e1630; }
+:root[data-theme="dark"] .cap-u-coral { --u: #ffa184; --u-fondo: #38203a; --u-marca: #6a3240; --sobre-u: #0e1630; }
+:root[data-theme="dark"] .cap-u-violeta { --u: #c8acff; --u-fondo: #262153; --u-marca: #46388a; --sobre-u: #0e1630; }
+:root[data-theme="dark"] .cap-u-ambar { --u: #ffc266; --u-fondo: #33281f; --u-marca: #5e4317; --sobre-u: #0e1630; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .cap-u-azul { --u: #93b1ff; --u-fondo: #1b2654; --u-marca: #2e4290; --sobre-u: #0e1630; }
+  :root:not([data-theme]) .cap-u-verde { --u: #6fd8c2; --u-fondo: #10303a; --u-marca: #1d5552; --sobre-u: #0e1630; }
+  :root:not([data-theme]) .cap-u-coral { --u: #ffa184; --u-fondo: #38203a; --u-marca: #6a3240; --sobre-u: #0e1630; }
+  :root:not([data-theme]) .cap-u-violeta { --u: #c8acff; --u-fondo: #262153; --u-marca: #46388a; --sobre-u: #0e1630; }
+  :root:not([data-theme]) .cap-u-ambar { --u: #ffc266; --u-fondo: #33281f; --u-marca: #5e4317; --sobre-u: #0e1630; }
+}
+.cap-hilo progress {
+  accent-color: var(--u);
+}
+
+/* Los símbolos de los dibujos (CapsulasDibujos.astro): no ocupan lugar. */
+.cap-dibujos {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.cap-icono {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  vertical-align: -0.2em;
+}
+.cap-ilustracion {
+  width: 5rem;
+  height: 5rem;
+  flex: none;
+  color: var(--tinta);
+}
+
+/* --- El mazo: una tarjeta por pantalla. Cada tarjeta es una pantalla (en celu, con su fondo de borde a borde) y adentro
+   un panel (.cap-panel; en el final y el repaso, su <article>) con la barra de la cápsula arriba y lo demás centrado en
+   el alto que queda. En compu el panel es una diapositiva: bordes redondeados, del alto de la pantalla. */
 .cap-mazo {
   margin: 0;
   padding: 0;
@@ -128,74 +182,361 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
 .cap-tarjeta {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   box-sizing: border-box;
   min-height: calc(100svh - var(--alto-hilo));
   min-height: calc(100dvh - var(--alto-hilo));
-  padding: 1.25rem 0;
+  margin: 0 calc(-1 * var(--margen));
+  padding: 1rem var(--margen) 1.5rem;
   scroll-snap-align: start;
   scroll-snap-stop: always;
-  border-bottom: 1px solid var(--linea);
+}
+.cap-panel,
+.cap-tarjeta > article {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: center;
+}
+.cap-panel > .cap-pasos {
+  margin-bottom: auto;
+}
+.cap-panel > :last-child {
+  margin-bottom: auto;
 }
 .cap-tarjeta[hidden] {
   display: none;
 }
-.cap-parte + .cap-parte,
-.cap-parte + .cap-preguntas,
-.cap-preguntas + .cap-preguntas {
-  border-top: 0;
-}
-.cap-donde-sigue span {
-  text-transform: none;
-  letter-spacing: 0;
-}
-.cap-seccion {
-  margin: 0.35rem 0 0.6rem;
-  font-size: var(--t-lg);
-  line-height: 1.25;
-}
-.cap-tarjeta:focus {
+.cap-tarjeta:focus,
+.cap-capsula:focus {
   outline: none;
 }
-.cap-tarjeta:focus-visible > article {
+/* Al llegar a una cápsula por su dirección o con «Seguir», el foco queda en ella: se marca en su primera tarjeta. */
+.cap-capsula:focus-visible .cap-tarjeta:first-child > .cap-panel {
+  outline: 3px solid var(--acento);
+  outline-offset: 0.4rem;
+  border-radius: var(--radio);
+}
+.cap-tarjeta:focus-visible > :is(article, .cap-panel) {
   outline: 3px solid var(--acento);
   outline-offset: 4px;
 }
 .cap-tarjeta > article {
   border-radius: var(--radio-grande);
 }
+
+/* La barra de la cápsula: un segmento por tarjeta, lleno hasta la que se ve, y «2/5». Sale de --n (cuántas tarjetas) y
+   --i (cuál es esta), sin un elemento por segmento: el tramo lleno es el acento y los cortes, una máscara que se repite.
+   El lector de pantalla lee el texto escondido («Tarjeta 2 de 5»); lo dibujado es decorativo. */
+.cap-pasos {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 1.25rem;
+  padding-top: 0.25rem;
+  font-size: var(--t-xs);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: var(--suave);
+  white-space: nowrap;
+  counter-reset: i var(--i) n var(--n);
+}
+.cap-pasos::before {
+  content: "";
+  flex: 1;
+  height: 0.3rem;
+  background: linear-gradient(var(--u), var(--u)) no-repeat 0 0 / calc(100% * var(--i) / var(--n)) 100%, var(--linea);
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(100% / var(--n) - 0.3rem), transparent 0 calc(100% / var(--n)));
+  mask: repeating-linear-gradient(90deg, #000 0 calc(100% / var(--n) - 0.3rem), transparent 0 calc(100% / var(--n)));
+}
+.cap-pasos::after {
+  content: counter(i) "/" counter(n);
+  content: counter(i) "/" counter(n) / "";
+}
+.cap-donde {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  font-size: var(--t-xs);
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--suave);
+}
+.cap-donde-sigue span {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 650;
+}
+.cap-chip {
+  padding: 0.15rem 0.6rem;
+  border-radius: 1rem;
+  background: var(--u);
+  color: var(--sobre-u);
+}
+.cap-leida {
+  color: var(--ok);
+}
+.cap-tipo {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 1.1rem 0 0;
+  font-size: var(--t-sm);
+  font-weight: 750;
+  color: var(--u);
+}
 .cap-tarjeta h2 {
   margin: 0.35rem 0 1rem;
   font-size: var(--t-xl);
   line-height: 1.2;
 }
-.cap-donde {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
-  margin: 0;
-  font-size: var(--t-xs);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--suave);
+.cap-seccion {
+  margin: 0.4rem 0 1rem;
+  font-size: var(--t-xl);
+  line-height: 1.15;
 }
-.cap-leida {
-  color: var(--ok);
+.cap-tipo + .cap-seccion {
+  margin-top: 0.3rem;
 }
 .cap-texto > :first-child {
   margin-top: 0;
+}
+.cap-texto > :last-child {
+  margin-bottom: 0;
 }
 .cap-texto h2 {
   margin: 1.5rem 0 0.5rem;
   font-size: var(--t-lg);
 }
-.cap-integracion .cap-donde span:first-child,
-.cap-repaso .cap-donde span:first-child {
-  padding: 0.05rem 0.5rem;
-  border-radius: 1rem;
+.cap-texto strong {
+  font-weight: 750;
+}
+
+/* La frase clave (==así== en texto.md): un resaltador del color de la unidad. */
+.cap-clave {
+  padding: 0.05em 0.15em;
+  margin: 0 -0.05em;
+  border-radius: 0.2em;
+  background: linear-gradient(var(--u-marca), var(--u-marca)) no-repeat 0 0 / 100% 100%;
+  color: inherit;
+  font-weight: 650;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* --- La portada de la cápsula: el número grande, el dibujo de la unidad, el título y el comienzo del texto. */
+.cap-t-portada {
+  background: var(--u-fondo);
+}
+.cap-portada-cabeza {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.cap-portada-cabeza .cap-ilustracion {
+  margin: -0.5rem 0 -2.5rem;
+}
+.cap-numero {
+  margin: 0.75rem 0 0;
+  font-size: 4.5rem;
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+  color: var(--u);
+  font-variant-numeric: tabular-nums;
+}
+.cap-t-portada h2 {
+  margin: 0.4rem 0 1.1rem;
+  font-size: clamp(2rem, 8.5vw, 2.6rem);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+.cap-integracion .cap-t-portada {
+  background: linear-gradient(var(--sol), var(--sol)) no-repeat 0 0 / 100% 0.5rem, var(--u-fondo);
+}
+.cap-integracion .cap-chip,
+.cap-repaso .cap-chip {
   background: var(--sol);
   color: var(--sobre-sol);
+}
+
+/* --- El ejemplo: una escena en su recuadro. */
+.cap-t-ejemplo .cap-texto {
+  padding: 1rem 1.15rem;
+  border: 2px solid var(--linea);
+  border-inline-start: 0.4rem solid var(--u);
+  border-radius: var(--radio-grande);
+  background: var(--panel-2);
+}
+.cap-t-ejemplo .cap-texto > p + p {
+  margin-top: 0.75rem;
+}
+
+/* --- El diálogo: un globo por persona, a un lado y al otro. */
+.cap-t-dialogo .cap-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.cap-t-dialogo .cap-texto > p {
+  margin: 0.25rem 0;
+  color: var(--suave);
+}
+.cap-globo {
+  max-width: 92%;
+  padding: 0.45rem 0.85rem 0.5rem;
+  border-radius: 1.1rem 1.1rem 1.1rem 0.3rem;
+  background: var(--panel);
+  line-height: 1.45;
+}
+.cap-globo-b {
+  align-self: flex-end;
+  border-radius: 1.1rem 1.1rem 0.3rem 1.1rem;
+  background: var(--u-fondo);
+  box-shadow: inset 0 0 0 2px var(--u-marca);
+}
+.cap-globo p {
+  margin: 0;
+}
+.cap-globo .cap-quien {
+  margin-inline-end: 0.15rem;
+  font-size: var(--t-xs);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--u);
+}
+
+/* --- Los diagramas: premisas → conclusión, y si… entonces…, con cajas y una flecha. */
+.cap-diagrama {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  margin: 1.1rem 0;
+}
+.cap-diagrama p,
+.cap-premisas {
+  margin: 0;
+}
+.cap-texto .cap-premisas {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cap-texto .cap-premisas li + li {
+  margin-top: 0;
+}
+.cap-premisas li,
+.cap-si,
+.cap-entonces,
+.cap-conclusion {
+  padding: 0.55rem 0.85rem;
+  border: 2px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--fondo);
+  line-height: 1.4;
+}
+.cap-conclusion,
+.cap-entonces {
+  position: relative;
+  margin-top: 1.9rem !important;
+  border-color: var(--u);
+  background: var(--u-fondo);
+  font-weight: 650;
+}
+/* La flecha: una línea y su punta, del color de la unidad, entre las dos cajas. */
+.cap-conclusion::before,
+.cap-entonces::before {
+  content: "";
+  position: absolute;
+  left: 1.6rem;
+  top: -1.85rem;
+  width: 2px;
+  height: 1.45rem;
+  background: var(--u);
+}
+.cap-conclusion::after,
+.cap-entonces::after {
+  content: "";
+  position: absolute;
+  left: calc(1.6rem - 0.4rem + 1px);
+  top: -0.6rem;
+  border: 0.4rem solid transparent;
+  border-top: 0.45rem solid var(--u);
+}
+.cap-rotulo {
+  display: block;
+  font-size: var(--t-xs);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--u);
+}
+.cap-t-ejemplo .cap-diagrama {
+  margin-bottom: 0.25rem;
+}
+
+/* --- El cierre «para llevarte»: el acento lleno y la frase grande. */
+.cap-t-llevarte {
+  background: var(--u);
+  color: var(--sobre-u);
+}
+.cap-t-llevarte .cap-donde,
+.cap-t-llevarte .cap-pasos {
+  color: var(--sobre-u);
+}
+.cap-t-llevarte .cap-pasos::before {
+  background: linear-gradient(var(--sobre-u), var(--sobre-u)) no-repeat 0 0 / calc(100% * var(--i) / var(--n)) 100%, color-mix(in srgb, var(--sobre-u) 35%, transparent);
+}
+.cap-t-llevarte .cap-seccion {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1.5rem 0 0.75rem;
+  font-size: var(--t-sm);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.cap-t-llevarte .cap-texto {
+  font-size: clamp(1.45rem, 6vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+.cap-t-llevarte .cap-texto a,
+.cap-t-llevarte .cap-texto button {
+  color: inherit;
+}
+.cap-t-llevarte .cap-clave {
+  background: none;
+  text-decoration: underline 0.12em;
+  text-underline-offset: 0.2em;
+}
+.cap-t-llevarte .cap-ya {
+  color: var(--tinta);
+}
+
+/* --- El final de la unidad. */
+.cap-fin {
+  text-align: start;
+  background: var(--u-fondo);
+}
+.cap-fin .cap-ilustracion {
+  width: 6rem;
+  height: 6rem;
+  margin-bottom: 0.75rem;
+}
+.cap-fin h2 {
+  font-size: var(--t-2xl);
 }
 
 /* --- La página de repaso: la presentación no ocupa una pantalla entera. */
@@ -222,7 +563,9 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
 .cap-plegado {
   margin: 0.5rem 0 0;
   padding: 0.6rem 0.9rem;
-  border-inline-start: 3px solid var(--acento);
+  border-inline-start: 3px solid var(--u);
+  border-radius: 0 var(--radio) var(--radio) 0;
+  background: var(--panel-2);
 }
 .cap-ya[hidden],
 .cap-plegado[hidden],
@@ -265,9 +608,19 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
 }
 .cap-pregunta legend {
   padding: 0;
-  margin-bottom: 0.6rem;
-  font-weight: 700;
-  line-height: 1.4;
+  margin-bottom: 0.85rem;
+  font-size: var(--t-lg);
+  font-weight: 750;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.cap-donde-pregunta {
+  gap: 0.45rem 0.75rem;
+  color: var(--u);
+}
+.cap-donde-pregunta .cap-icono {
+  width: 1.6rem;
+  height: 1.6rem;
 }
 .cap-opciones {
   display: grid;
@@ -291,8 +644,29 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   flex: none;
   accent-color: var(--acento);
 }
-.cap-opciones label:has(input:checked) {
-  border-color: var(--acento);
+.cap-opciones label:hover:not(:has(input:disabled)) {
+  border-color: var(--u);
+}
+.cap-opciones label:has(input:checked):not(.cap-correcta, .cap-incorrecta) {
+  border-color: var(--u);
+  background: var(--u-fondo);
+}
+.cap-opciones input {
+  accent-color: var(--u);
+}
+/* Contestada: una marca al final de la correcta y de la elegida mal, además del color. */
+.cap-opciones label:is(.cap-correcta, .cap-incorrecta)::after {
+  margin-inline-start: auto;
+  padding-inline-start: 0.5rem;
+  font-weight: 800;
+}
+.cap-opciones label.cap-correcta::after {
+  content: "✓"; content: "✓" / "";
+  color: var(--ok);
+}
+.cap-opciones label.cap-incorrecta::after {
+  content: "✗"; content: "✗" / "";
+  color: var(--mal);
 }
 .cap-opciones label.cap-correcta {
   border-color: var(--ok);
@@ -376,11 +750,41 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
 .cap-devolucion:empty {
   display: none;
 }
+/* La devolución: una franja con su marca, verde o roja, que aparece al contestar. */
+.cap-devolucion:is(.cap-bien, .cap-mal) {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--radio);
+}
+.cap-devolucion:is(.cap-bien, .cap-mal)::before {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  border-radius: 50%;
+  font-size: var(--t-sm);
+  font-weight: 800;
+}
 .cap-devolucion.cap-bien {
+  background: var(--ok-fondo);
   color: var(--ok);
 }
+.cap-devolucion.cap-bien::before {
+  content: "✓"; content: "✓" / "";
+  background: var(--ok);
+  color: var(--ok-fondo);
+}
 .cap-devolucion.cap-mal {
+  background: var(--mal-fondo);
   color: var(--mal);
+}
+.cap-devolucion.cap-mal::before {
+  content: "✗"; content: "✗" / "";
+  background: var(--mal);
+  color: var(--mal-fondo);
 }
 .cap-respuesta {
   margin-top: 0.6rem;
@@ -429,10 +833,44 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
 [data-listo] .cap-pregunta[data-tipo="opcion"] .cap-explicacion {
   margin-top: 0;
 }
-/* Pantallas bajas (360 × 740, o con la barra del navegador a la vista): menos aire y la explicación un poco más chica. */
+/* Pantallas bajas (360 × 740, o con la barra del navegador a la vista): menos aire, la portada más compacta y la
+   explicación un poco más chica. */
 @media (max-height: 48rem) {
   .cap-tarjeta {
-    padding: 0.75rem 0;
+    padding-top: 0.5rem;
+    padding-bottom: 0.75rem;
+  }
+  .cap-pasos {
+    margin-bottom: 0.75rem;
+  }
+  .cap-numero {
+    margin-top: 0.25rem;
+    font-size: 3.25rem;
+  }
+  .cap-portada-cabeza .cap-ilustracion {
+    width: 3.75rem;
+    height: 3.75rem;
+    margin-bottom: -1.5rem;
+  }
+  .cap-t-portada h2 {
+    margin-bottom: 0.75rem;
+    font-size: 1.85rem;
+  }
+  .cap-seccion {
+    margin-bottom: 0.65rem;
+    font-size: var(--t-lg);
+  }
+  .cap-texto {
+    line-height: 1.5;
+  }
+  .cap-diagrama {
+    margin: 0.75rem 0;
+  }
+  .cap-premisas li,
+  .cap-si,
+  .cap-entonces,
+  .cap-conclusion {
+    padding: 0.35rem 0.7rem;
   }
   .cap-explicacion,
   .cap-respuesta > div:not(.cap-explicacion) {
@@ -440,6 +878,17 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   }
   .cap-pregunta legend {
     margin-bottom: 0.4rem;
+    font-size: var(--t-base);
+  }
+  .cap-donde-pregunta .cap-icono {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .cap-devolucion:is(.cap-bien, .cap-mal) {
+    padding: 0.3rem 0.7rem;
+  }
+  .cap-plegado {
+    padding: 0.4rem 0.75rem;
   }
   .cap-opciones {
     gap: 0.35rem;
@@ -499,17 +948,130 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   text-align: start;
 }
 
-/* En compu, una columna centrada con cada tarjeta en su panel. */
+/* En compu, una columna centrada y cada tarjeta, una diapositiva: el panel redondeado, con el fondo de su tipo, del alto
+   de la pantalla. */
 @media (min-width: 48rem) {
   .cap-tarjeta {
-    border-bottom: 0;
-    padding: 1.5rem 0;
+    margin: 0;
+    padding: 1rem 0;
+    background: none;
   }
+  .cap-panel,
   .cap-tarjeta > article {
-    padding: 2rem 2.25rem;
+    padding: 1.75rem clamp(2rem, 5vw, 3.5rem) 2.5rem;
     border: 1px solid var(--linea);
+    border-radius: 1.5rem;
     background: var(--fondo);
-    box-shadow: 0 1px 0 var(--linea);
+    box-shadow: 0 1px 0 var(--linea), 0 1.25rem 2.5rem -1.75rem color-mix(in srgb, var(--tinta) 40%, transparent);
+  }
+  .cap-t-portada > .cap-panel,
+  .cap-fin > article {
+    background: var(--u-fondo);
+  }
+  .cap-integracion .cap-t-portada > .cap-panel {
+    background: linear-gradient(var(--sol), var(--sol)) no-repeat 0 0 / 100% 0.6rem, var(--u-fondo);
+  }
+  .cap-t-llevarte > .cap-panel {
+    border-color: var(--u);
+    background: var(--u);
+  }
+  .cap-ilustracion {
+    width: 6.5rem;
+    height: 6.5rem;
+  }
+  .cap-portada-cabeza .cap-ilustracion {
+    margin-bottom: -3.5rem;
+  }
+  .cap-numero {
+    font-size: 6rem;
+  }
+  .cap-t-portada h2 {
+    font-size: 3rem;
+  }
+  .cap-t-portada .cap-texto,
+  .cap-t-idea .cap-texto {
+    font-size: var(--t-lg);
+    line-height: 1.6;
+  }
+  .cap-seccion {
+    font-size: var(--t-2xl);
+  }
+  .cap-t-llevarte .cap-texto {
+    font-size: 2.1rem;
+  }
+}
+@media (min-width: 48rem) and (max-height: 50rem) {
+  .cap-numero {
+    font-size: 4.5rem;
+  }
+  .cap-t-portada h2 {
+    font-size: 2.5rem;
+  }
+  .cap-t-portada .cap-texto,
+  .cap-t-idea .cap-texto {
+    font-size: var(--t-base);
+  }
+}
+
+/* --- Las transiciones: al llegar a una tarjeta, lo que tiene adentro sube y aparece, de a un elemento, siguiendo el
+   desplazamiento (sin JS: animation-timeline: view(), donde exista; donde no, se ve quieto). La frase clave se pinta como
+   con un resaltador. Al contestar, la devolución aparece y la opción correcta late. Nada de esto con
+   prefers-reduced-motion. Termina antes de que la tarjeta quede entera a la vista: nunca deja algo a medio aparecer. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .cap-panel > :not(.cap-texto, .cap-pregunta),
+    .cap-tarjeta > article > *,
+    .cap-texto > *,
+    .cap-pregunta legend,
+    .cap-opciones > label,
+    .cap-abierta {
+      animation: cap-entra linear both;
+      animation-timeline: view();
+      animation-range: entry 5% entry 85%;
+    }
+    .cap-clave {
+      animation: cap-resalta linear both;
+      animation-timeline: view();
+      animation-range: entry 60% entry 100%;
+    }
+  }
+  .cap-devolucion:is(.cap-bien, .cap-mal) {
+    animation: cap-aparece 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+  .cap-opciones label.cap-correcta {
+    animation: cap-late 0.45s ease-out;
+  }
+  .cap-opciones label {
+    transition: border-color 0.2s, background-color 0.2s, transform 0.12s;
+  }
+  .cap-opciones label:active {
+    transform: scale(0.985);
+  }
+  [data-plegado]:not([hidden]),
+  .cap-siguiente:not([hidden]) {
+    animation: cap-aparece 0.4s ease-out;
+  }
+}
+@keyframes cap-entra {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+@keyframes cap-resalta {
+  from {
+    background-size: 0% 100%;
+  }
+}
+@keyframes cap-aparece {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem) scale(0.97);
+  }
+}
+@keyframes cap-late {
+  40% {
+    transform: scale(1.025);
   }
 }
 

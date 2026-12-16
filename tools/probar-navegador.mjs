@@ -262,6 +262,7 @@ try {
   for (const ruta of conCapsulas) await probarPagina(ruta, probarRepasoCapsulas);
   for (const ruta of conRepasoCapsulas) await probarPagina(ruta, probarPaginaRepaso);
   for (const ruta of conCapsulas) await probarFeed(ruta);
+  for (const ruta of conCapsulas) await probarTarjetas(ruta);
   for (const ruta of conCapsulas) await probarPlegado(ruta);
   for (const ruta of conCapsulas) await probarPantallaBaja(ruta);
   for (const ruta of conCapsulas.slice(0, 1)) await probarCapsulasSinJs(ruta);
@@ -1582,6 +1583,73 @@ async function probarFeed(ruta) {
 }
 
 /**
+ * Cómo se ven las tarjetas (docs/capsulas.md): cada cápsula abre con su portada (el número y el título), cada tarjeta
+ * lleva la barra de la cápsula con un segmento por tarjeta, lleno hasta la suya, y las marcas del texto no quedan a la
+ * vista (los diagramas están dibujados, la frase clave resaltada, los títulos sin {tipo}). El color de la unidad llega a
+ * 4,5:1 contra el fondo de la portada y el texto del cierre contra el acento, en claro y en oscuro. Con
+ * prefers-reduced-motion no hay animaciones.
+ */
+async function probarTarjetas(ruta) {
+  for (const tema of ["light", "dark"]) {
+    const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 }, colorScheme: tema, reducedMotion: "reduce" });
+    const page = await contexto.newPage();
+    await contexto.route("**/api/**", (r) => r.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
+    try {
+      await page.goto(base + ruta, { waitUntil: "load" });
+      await page.locator("[data-progreso-texto]").waitFor();
+      const r = await page.evaluate(() => {
+        const problemas = [];
+        const rgb = (c) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+        const lum = (c) => {
+          const [r, g, b] = rgb(c).map((v) => {
+            v /= 255;
+            return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const contraste = (a, b) => {
+          const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+          return (x + 0.05) / (y + 0.05);
+        };
+        let minimo = Infinity;
+        for (const li of document.querySelectorAll(".cap-mazo > li[data-id]")) {
+          const tarjetas = [...li.querySelectorAll(".cap-tarjeta")];
+          if (!tarjetas[0].matches(".cap-t-portada") || !tarjetas[0].querySelector(".cap-numero") || !tarjetas[0].querySelector("h2")) problemas.push(`${li.id}: no abre con su portada`);
+          if (![...li.classList].some((c) => c.startsWith("cap-u-"))) problemas.push(`${li.id}: sin el color de la unidad`);
+          tarjetas.forEach((t, i) => {
+            const barra = t.querySelector(".cap-pasos");
+            const [llenos, segmentos] = barra ? ["--i", "--n"].map((v) => Number(getComputedStyle(barra).getPropertyValue(v))) : [0, 0];
+            if (segmentos !== tarjetas.length || llenos !== i + 1) problemas.push(`${li.id}, tarjeta ${i + 1}: la barra dice ${llenos} de ${segmentos}`);
+            if (!t.querySelector(".cap-pasos .sr-only")?.textContent.includes(String(tarjetas.length))) problemas.push(`${li.id}, tarjeta ${i + 1}: la barra no se lee`);
+          });
+          const texto = [...li.querySelectorAll("[data-texto]")].map((t) => t.textContent).join(" ");
+          if (/==|\{(idea|ejemplo|dialogo|llevarte)\}/.test(texto)) problemas.push(`${li.id}: quedan marcas del texto a la vista`);
+          if (li.querySelector("code.language-argumento, code.language-condicional")) problemas.push(`${li.id}: un diagrama sin dibujar`);
+          const portada = tarjetas[0];
+          const fondo = getComputedStyle(portada).backgroundColor;
+          minimo = Math.min(minimo, contraste(getComputedStyle(portada.querySelector(".cap-numero")).color, fondo));
+          const llevarte = li.querySelector(".cap-t-llevarte");
+          if (llevarte) minimo = Math.min(minimo, contraste(getComputedStyle(llevarte.querySelector(".cap-texto")).color, getComputedStyle(llevarte).backgroundColor));
+          const clave = li.querySelector(".cap-t-portada .cap-clave, .cap-t-idea .cap-clave");
+          if (clave) minimo = Math.min(minimo, contraste(getComputedStyle(clave).color, getComputedStyle(clave).backgroundImage.match(/rgba?\([^)]*\)/)?.[0] ?? fondo));
+        }
+        const animada = [...document.querySelectorAll(".cap-panel > *, .cap-texto > *, .cap-clave")].find((x) => getComputedStyle(x).animationName !== "none");
+        return { problemas, minimo, animada: animada?.className ?? null };
+      });
+      assert.deepEqual(r.problemas, []);
+      assert.ok(r.minimo >= 4.5, `el color de la unidad llega a ${r.minimo.toFixed(2)}:1 en algún lugar, y tiene que llegar a 4,5:1`);
+      assert.equal(r.animada, null, "con prefers-reduced-motion no hay animaciones");
+      console.log(`ok ${ruta} (tarjetas en ${tema === "light" ? "claro" : "oscuro"}: portada, barra de la cápsula, marcas dibujadas y contraste ${r.minimo.toFixed(1)}:1 o más)`);
+    } catch (e) {
+      fallas.push(`${ruta} (tarjetas)`);
+      console.error(`FALLA ${ruta} tarjetas (${tema}): ${e.message}`);
+    } finally {
+      await contexto.close();
+    }
+  }
+}
+
+/**
  * El texto se pliega solo con «Ya leí» o al pararse en la primera pregunta después de haber parado en la última tarjeta
  * de texto: un gesto fuerte desde la última pregunta de una cápsula no pliega la siguiente ni la saltea, y la tecla Fin
  * llega al final sin plegar nada.
@@ -1603,8 +1671,11 @@ async function probarPlegado(ruta) {
     }
     // La tecla Fin, desde arriba: al final de la página, sin plegar nada en el camino.
     await page.locator("body").press("End");
-    await page.waitForTimeout(1500);
-    const alFinal = await page.evaluate(() => Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 2);
+    // El desplazamiento de la tecla Fin es animado y tarda más cuanto más larga es la unidad: se espera a que llegue.
+    const llego = () => page.evaluate(() => Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 2);
+    for (let i = 0; i < 20 && !(await llego()); i++) await page.waitForTimeout(250);
+    await page.waitForTimeout(300);
+    const alFinal = await llego();
     assert.ok(alFinal, "la tecla Fin llega al final de la página");
     assert.deepEqual(await plegadas(), [], "la tecla Fin no pliega los textos que cruza");
     await page.locator("body").press("Home");

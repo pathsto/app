@@ -69,7 +69,8 @@ export const tipoDe = (c) => c.tipo ?? "capsula";
 export function contarPalabras(md) {
   const texto = frontmatter(md)
     .cuerpo.replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/```[\s\S]*?```/g, " ")
+    // Los diagramas de una tarjeta (premisas y conclusión, si… entonces) se leen: cuentan. Los demás bloques, no.
+    .replace(/```(\w*)[^\n]*\n([\s\S]*?)```/g, (_, lengua, cuerpo) => (DIAGRAMAS.includes(lengua) ? ` ${cuerpo.replace(/^-{3,}\s*$/gm, " ")} ` : " "))
     .replace(/\$\$[\s\S]*?\$\$/g, " ")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
@@ -78,21 +79,92 @@ export function contarPalabras(md) {
 }
 
 /**
+ * Los tipos de tarjeta de texto. La primera de una cápsula es siempre su portada (el número, el título y lo que va antes
+ * del primer «## »). Las demás son «idea» salvo que su título lleve la marca: «## Dos ejemplos {ejemplo}».
+ *   idea: una idea, con su frase clave resaltada (==así==);
+ *   ejemplo: una escena, en un recuadro;
+ *   dialogo: una conversación o un chat, con un globo por cada párrafo «**Nombre:** lo que dice» (también citado con «>»);
+ *   llevarte: el cierre, una o dos frases para recordar, en su propia tarjeta (la última de texto).
+ */
+export const TIPOS_TARJETA = ["idea", "ejemplo", "dialogo", "llevarte"];
+/** Los bloques de código que el sitio dibuja como diagrama en una tarjeta: ```argumento y ```condicional. */
+export const DIAGRAMAS = ["argumento", "condicional"];
+/** Premisas de un diagrama de argumento, como mucho: más no entran en la pantalla. */
+export const PREMISAS_DIAGRAMA = 4;
+const MARCA = /\s*\{([a-z]+)\}\s*$/;
+
+/**
  * Las tarjetas de texto de una cápsula: texto.md se corta en cada sección «## ». La primera es lo que va antes de la
- * primera sección (sin título: lleva el de la cápsula); las demás, cada sección con su título. [{ titulo, cuerpo }]
+ * primera sección (sin título: lleva el de la cápsula; es la portada); las demás, cada sección con su título, sin la
+ * marca de tipo. [{ titulo, cuerpo, tipo, marca }]: marca es lo que decía entre llaves, tal cual (para el validador).
  */
 export function partesDe(md) {
   const cuerpo = frontmatter(md).cuerpo.replace(/<!--[\s\S]*?-->/g, "");
   const trozos = cuerpo.split(/^## +/m);
   const partes = [];
   const primera = trozos.shift().trim();
-  if (primera) partes.push({ titulo: null, cuerpo: primera });
+  if (primera) partes.push({ titulo: null, cuerpo: primera, tipo: "portada", marca: null });
   for (const t of trozos) {
-    const [titulo, ...resto] = t.split("\n");
-    partes.push({ titulo: titulo.trim(), cuerpo: resto.join("\n").trim() });
+    const [linea, ...resto] = t.split("\n");
+    const marca = linea.match(MARCA)?.[1] ?? null;
+    const titulo = linea.replace(MARCA, "").trim();
+    partes.push({ titulo, cuerpo: resto.join("\n").trim(), tipo: marca && TIPOS_TARJETA.includes(marca) ? marca : "idea", marca });
   }
   return partes;
 }
+
+/**
+ * Un diagrama de una tarjeta: las líneas antes de «---» y las de después. En ```argumento, las premisas y la conclusión;
+ * en ```condicional, el antecedente (si…) y el consecuente (entonces…). { antes, despues } o { error }.
+ */
+export function leerDiagrama(tipo, texto) {
+  const lineas = texto.split("\n").map((l) => l.trim());
+  const corte = lineas.findIndex((l) => /^-{3,}$/.test(l));
+  if (corte < 0) return { error: "le falta la línea «---» que separa " + (tipo === "argumento" ? "las premisas de la conclusión" : "el «si» del «entonces»") };
+  const antes = lineas.slice(0, corte).filter(Boolean).map((l) => l.replace(/^[-*]\s+/, ""));
+  const despues = lineas.slice(corte + 1).filter(Boolean).map((l) => l.replace(/^[-*]\s+/, ""));
+  if (tipo === "argumento") {
+    if (!antes.length || antes.length > PREMISAS_DIAGRAMA) return { error: `lleva de 1 a ${PREMISAS_DIAGRAMA} premisas antes de «---», y tiene ${antes.length}` };
+    if (despues.length !== 1) return { error: `lleva una conclusión después de «---», y tiene ${despues.length}` };
+  } else if (antes.length !== 1 || despues.length !== 1) return { error: "lleva una línea antes de «---» (si…) y una después (entonces…)" };
+  return { antes, despues };
+}
+
+/** Los diagramas de un Markdown: [{ tipo, texto }]. */
+export const diagramasDe = (md) => [...md.matchAll(/```(\w+)[^\n]*\n([\s\S]*?)```/g)].filter((m) => DIAGRAMAS.includes(m[1])).map((m) => ({ tipo: m[1], texto: m[2] }));
+
+/**
+ * Lo que está mal en las marcas de las tarjetas de un texto: una marca que no existe, un cierre «para llevarte» que no es
+ * la última tarjeta o que hay dos, un diálogo sin globos, una frase clave sin cerrar y los diagramas mal armados.
+ * Devuelve { errores, avisos }, cada uno con el texto sin la ruta.
+ */
+export function revisarTarjetas(partes) {
+  const errores = [];
+  const avisos = [];
+  for (const [i, p] of partes.entries()) {
+    const cual = `la tarjeta ${i + 1} («${p.titulo ?? "el comienzo"}»)`;
+    if (p.marca && !TIPOS_TARJETA.includes(p.marca)) errores.push(`${cual} dice {${p.marca}}, y los tipos de tarjeta son ${TIPOS_TARJETA.map((t) => `{${t}}`).join(", ")}`);
+    if (p.tipo === "llevarte" && i !== partes.length - 1) errores.push(`${cual} es el cierre {llevarte} y tiene que ser la última`);
+    if (p.tipo === "dialogo" && !/^(?:>\s*)?\*\*[^*\n]{1,40}:\*\*/m.test(p.cuerpo))
+      avisos.push(`${cual} es un diálogo y no tiene ningún párrafo «**Nombre:** lo que dice»: se ve como texto común`);
+    if ((p.cuerpo.match(/==/g) ?? []).length % 2) errores.push(`${cual} abre una frase clave con «==» y no la cierra`);
+    for (const d of diagramasDe(p.cuerpo)) {
+      const r = leerDiagrama(d.tipo, d.texto);
+      if (r.error) errores.push(`${cual}: el diagrama ${d.tipo} ${r.error}`);
+    }
+  }
+  if (partes.filter((p) => p.tipo === "llevarte").length > 1) errores.push("hay más de un cierre {llevarte}; va uno, al final");
+  return { errores, avisos };
+}
+
+/**
+ * Los colores y los íconos que puede tener una unidad (en capsulas.json, color e icono). Si no dice, van por su número:
+ * la unidad 1 el primero, la 2 el segundo, y así. El sitio los dibuja (site/src/styles/capsulas.css, cap-u-<color>).
+ */
+export const COLORES_UNIDAD = ["azul", "verde", "coral", "violeta", "ambar"];
+export const ICONOS_UNIDAD = ["balanza", "flechas", "alerta", "lupa", "bombilla", "brujula"];
+export const colorDe = (u) => u.color ?? COLORES_UNIDAD[(u.numero - 1) % COLORES_UNIDAD.length];
+export const iconoDe = (u) => u.icono ?? ICONOS_UNIDAD[(u.numero - 1) % ICONOS_UNIDAD.length];
 
 /** Palabras por tarjeta de texto, como mucho: que entre en una pantalla de celular (390 × 844) con letra cómoda. */
 export const PALABRAS_TARJETA = 120;
@@ -223,13 +295,23 @@ export function validarCapsulas(contentDir, { compilar, traducciones = () => [],
         const m = contarPalabras(`${parte.titulo ?? ""}\n${parte.cuerpo}`);
         if (m > PALABRAS_TARJETA) errores.push(`${rutaTexto}: la tarjeta ${i + 1} («${parte.titulo ?? "el comienzo"}») tiene ${m} palabras, y en una pantalla de celular entran unas ${PALABRAS_TARJETA}; cortala con otra sección «## »`);
       }
-      if (tipo === "capsula" && partes.length > TARJETAS_CAPSULA) avisos.push(`${rutaTexto}: son ${partes.length} tarjetas de texto; con más de ${TARJETAS_CAPSULA}, la cápsula está pidiendo partirse en dos`);
+      const marcas = revisarTarjetas(partes);
+      for (const e of marcas.errores) errores.push(`${rutaTexto}: ${e}`);
+      for (const a of marcas.avisos) avisos.push(`${rutaTexto}: ${a}`);
+      // El cierre «para llevarte» es una tarjeta corta: no cuenta para el tope de tarjetas de texto.
+      const deTexto = partes.filter((p) => p.tipo !== "llevarte").length;
+      if (tipo === "capsula" && deTexto > TARJETAS_CAPSULA) avisos.push(`${rutaTexto}: son ${deTexto} tarjetas de texto; con más de ${TARJETAS_CAPSULA}, la cápsula está pidiendo partirse en dos`);
       if (/^#\s/m.test(frontmatter(texto).cuerpo)) avisos.push(`${rutaTexto}: trae un título con «# »; el título de la cápsula sale de capsula.json, y adentro van «## »`);
       for (const idioma of idiomasDe(curso).slice(1)) {
         const trad = join(dir, rutaTraduccion("texto.md", idioma));
         if (!esArchivo(trad)) continue;
         const textoTrad = readFileSync(trad, "utf8");
-        for (const [i, parte] of partesDe(textoTrad).entries()) {
+        const partesTrad = partesDe(textoTrad);
+        const marcasTrad = revisarTarjetas(partesTrad);
+        for (const e of marcasTrad.errores) errores.push(`${trad}: ${e}`);
+        if (partesTrad.map((p) => p.tipo).join() !== partes.map((p) => p.tipo).join())
+          avisos.push(`${trad}: sus tarjetas no tienen los mismos tipos que las del original (${partes.map((p) => p.tipo).join(", ")})`);
+        for (const [i, parte] of partesTrad.entries()) {
           const m = contarPalabras(`${parte.titulo ?? ""}\n${parte.cuerpo}`);
           if (m > PALABRAS_TARJETA + 10) avisos.push(`${trad}: la tarjeta ${i + 1} tiene ${m} palabras, más de las que entran en una pantalla de celular`);
         }

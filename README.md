@@ -67,7 +67,7 @@ Una carrera usa una materia común nombrándola en su `carrera.json` con su paso
 
 ### Cursos en cápsulas
 
-Un curso en cápsulas se lee de a una tarjeta por pantalla, deslizando hacia abajo: cada cápsula es una idea con un ejemplo y una o dos preguntas que se contestan en la misma tarjeta, con la corrección enseguida. Las preguntas de las cápsulas ya leídas vuelven al día, a los tres días y a la semana, intercaladas con las nuevas, y cada unidad cierra con una pieza de integración. El avance se guarda con la misma API que el de una clase (el curso como carrera, cada cápsula como clase con un solo paso, las respuestas como autoevaluaciones), sin tablas nuevas. Sumar un curso es nombrar su repo en `capsulas` de `carreras.json`. El formato, qué controla el validador, las páginas y el repaso: [docs/capsulas.md](docs/capsulas.md).
+Un curso en cápsulas se lee de a una tarjeta por pantalla, deslizando hacia abajo: cada cápsula es una idea con un ejemplo, en dos o tres tarjetas, y una o dos preguntas en tarjetas propias que se contestan de memoria, con el texto plegado y la corrección enseguida. De cada cápsula leída vuelve una pregunta de repaso al día, a los tres días, a la semana y a las tres semanas (y al día siguiente si se erró), intercalada con las nuevas o sola en la página de repaso, y cada unidad cierra con una pieza de integración. El avance se guarda con la misma API que el de una clase (el curso como carrera, cada cápsula como clase con un solo paso, las respuestas como autoevaluaciones), sin tablas nuevas. Sumar un curso es nombrar su repo en `capsulas` de `carreras.json`. El formato, qué controla el validador, las páginas y el repaso: [docs/capsulas.md](docs/capsulas.md).
 
 ### Sumar una carrera
 
@@ -91,7 +91,7 @@ Una materia puede declarar en `materia.json` una carpeta de evaluación con caso
 | Inicio de una carrera (sale de su `INICIO.md` y su `carrera.json`) | `/<carrera>/` |
 | Mapa de correlatividades | `/<carrera>/correlatividades/` |
 | Materia, clase, desafío, evaluación y prueba de la materia (verdadero o falso) | `/<carrera>/materias/<materia>/`, `…/<NN>/`, `…/desafios/<NN>/`, `…/evaluarte/`, `…/evaluacion/` |
-| Inicio de un curso en cápsulas, una unidad (el mazo de tarjetas) y sus preguntas para el repaso | `/capsulas/<curso>/`, `/capsulas/<curso>/<unidad>/`, `/capsulas/<curso>/preguntas.json` |
+| Inicio de un curso en cápsulas, una unidad (el mazo de tarjetas), los repasos del día y las preguntas para el repaso | `/capsulas/<curso>/`, `/capsulas/<curso>/<unidad>/`, `/capsulas/<curso>/repaso/`, `/capsulas/<curso>/preguntas.json` |
 | Mi avance: la tira de actividad del último año (pasos por día) y el mapa de cada carrera, con cada materia pintada según cuánto avanzaste | `/mi-avance/` |
 
 Las direcciones de antes (`/materias/…`, `/correlatividades/`) redirigen a la primera carrera que tiene esa materia. Una materia común tiene sus páginas dentro de cada carrera que la usa (`/ciberseguridad/materias/logica/`), las mismas que tenía cuando era de una sola carrera.

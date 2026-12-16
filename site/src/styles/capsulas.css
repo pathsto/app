@@ -316,6 +316,15 @@ html:has(.cap-mazo) .gufa-pie {
 .cap-acciones[hidden] {
   display: none;
 }
+/* Contestada, el botón ya no sirve y la respuesta escrita se achica a lo que ocupa: la tarjeta sigue entrando en la pantalla. */
+.cap-acciones:has(> button:disabled) {
+  display: none;
+}
+.cap-abierta textarea:disabled {
+  min-height: 0;
+  field-sizing: content;
+  resize: none;
+}
 .cap-devolucion {
   margin: 0.6rem 0 0;
   font-weight: 750;

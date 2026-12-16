@@ -87,6 +87,7 @@ jobs:
           grep -q 'data-capsulas-datos' site/dist/capsulas/capsulas-ficticias/mirar/index.html
           grep -q 'lang="en"' site/dist/en/capsulas/capsulas-ficticias/mirar/index.html
           grep -q '"mirar/02"' site/dist/capsulas/capsulas-ficticias/preguntas.json
+          grep -q 'cap-mazo-repaso' site/dist/capsulas/capsulas-ficticias/repaso/index.html
           grep -q 'href="/capsulas/capsulas-ficticias/"' site/dist/index.html
           test ! -e site/dist/capsulas/capsulas-ficticias/juntar/index.html
           node tools/probar-navegador.mjs   # también contesta y repasa cápsulas, y las lee sin JavaScript

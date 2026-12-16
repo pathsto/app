@@ -696,10 +696,18 @@ async function probarPruebasDesafio(page, api) {
  * nombre, y nada de eso pide algo a otro sitio.
  */
 async function probarMedios(page, api) {
-  await page.evaluate(() => document.querySelectorAll(".gufa-paso-cuerpo").forEach((e) => (e.hidden = false)));
+  // En una clase, el script de la página cierra los pasos que no son el actual (y los tramos lejanos) al arrancar y cada
+  // vez que se vuelve a dibujar: se espera a que arranque y, antes de mirar cada cosa, se abre todo lo que la tapa.
+  if (await page.locator("#clase").count()) await page.locator(".gufa-paso.actual").first().waitFor({ timeout: 5000 });
+  const mostrar = async (loc) => {
+    await loc.evaluate((el) => {
+      for (let x = el.closest("[hidden]"); x; x = el.closest("[hidden]")) x.hidden = false;
+    });
+    await loc.scrollIntoViewIfNeeded();
+  };
   const imagenes = page.locator('.gufa-md img[src^="/medios/img/"]');
   for (const img of await imagenes.all()) {
-    await img.scrollIntoViewIfNeeded();
+    await mostrar(img);
     assert.equal(await img.getAttribute("loading"), "lazy");
     assert.ok(Number(await img.getAttribute("width")) > 0 && Number(await img.getAttribute("height")) > 0, "una imagen sin medidas");
     assert.ok((await img.getAttribute("alt"))?.trim(), "una imagen sin texto alternativo");
@@ -709,13 +717,14 @@ async function probarMedios(page, api) {
   if (formulas) {
     const hoja = await page.evaluate(() => [...document.styleSheets].find((s) => s.href?.includes("/medios/katex/"))?.cssRules.length ?? 0);
     assert.ok(hoja > 0, "la página tiene fórmulas y no cargó la hoja de estilos de KaTeX");
-    await page.locator(".katex").first().scrollIntoViewIfNeeded();
+    await mostrar(page.locator(".katex").first());
     await page.waitForFunction(() => document.fonts.check('16px "KaTeX_Main"') || document.fonts.check('16px "KaTeX_Math"'), null, { timeout: 5000 });
   }
   const diagramas = page.locator("figure.gufa-diagrama > svg");
   for (const svg of await diagramas.all()) {
     assert.equal(await svg.getAttribute("role"), "img");
     assert.ok((await svg.getAttribute("aria-label"))?.trim(), "un diagrama sin nombre");
+    await mostrar(svg);
     const caja = await svg.boundingBox();
     assert.ok(caja && caja.width > 50 && caja.height > 20, "un diagrama que no se ve");
   }

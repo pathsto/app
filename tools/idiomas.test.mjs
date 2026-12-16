@@ -207,23 +207,58 @@ test("la interfaz: árbol de textos con plurales, listas y respaldo en castellan
   assert.throws(() => t("no.existe"), /falta el texto no\.existe/);
 });
 
-test("la barra lateral: el rótulo del original en label y los demás idiomas en translations", async () => {
-  const { barraLateral } = await import("../site/src/lib/barra.ts");
+test("la barra lateral de cada página: solo la carrera y la materia actuales, en el idioma de la página", async () => {
+  process.env.GUFA_CARRERAS = JSON.stringify([ejemplo]);
+  process.env.GUFA_BASES = JSON.stringify([join(tools, "ejemplo-base")]);
+  process.env.GUFA_IDIOMAS = JSON.stringify(["es", "en"]);
+  const { barraDePagina, anteriorYSiguiente } = await import("../site/src/lib/barra.ts");
+  const { planesDeCarreras } = await import("../site/src/lib/indice.ts");
   const { crearTraductor } = await import("../site/src/lib/traductor.ts");
   const es = JSON.parse(readFileSync(join(tools, "../site/src/textos/es.json"), "utf8"));
   const en = JSON.parse(readFileSync(join(tools, "../site/src/textos/en.json"), "utf8"));
-  const carrera = (titulo) => ({ id: "ejemplo", titulo, version: "1", dir: ejemplo, materias: [{ id: "contar", titulo: "x", paso: 1, requiere: [] }] });
-  const materia = (titulo) => ({ carrera: "ejemplo", id: "contar", titulo, version: "1", objetivo: "", clases: [{ numero: 1, titulo: "Uno: a", carpeta: "01" }] });
-  const leer = (i) => [{ carrera: carrera(i === "es" ? "Ejemplo" : "Example"), materias: [materia(i === "es" ? "Contar" : "Counting")] }];
-  const barra = barraLateral(["es", "en"], leer, (i) => crearTraductor(i, i === "es" ? es : en, es));
-  assert.deepEqual(barra[0], { label: "Inicio", link: "/", translations: { en: "Home" } });
-  assert.equal(barra[1].label, "Ejemplo");
-  assert.deepEqual(barra[1].translations, { en: "Example" });
-  const grupo = barra[1].items[2].items[0];
-  assert.equal(grupo.label, "Contar");
-  assert.deepEqual(grupo.translations, { en: "Counting" });
-  assert.deepEqual(grupo.items[0], { label: "Programa", link: "/ejemplo/materias/contar/", translations: { en: "Syllabus" } });
-  assert.deepEqual(grupo.items[1], { label: "1. Uno", link: "/ejemplo/materias/contar/01/" }, "sin traducción, sin translations");
+  const barra = (ruta, idioma = "es") => barraDePagina(ruta, idioma, planesDeCarreras(idioma), crearTraductor(idioma, idioma === "es" ? es : en, es));
+  const rotulos = (entradas) => entradas.map((e) => (e.type === "link" ? e.label : { [e.label]: rotulos(e.entries) }));
+  const enlaces = (entradas) => entradas.flatMap((e) => (e.type === "link" ? [e.href] : enlaces(e.entries)));
+
+  // En una clase: la carrera y su materia, abierta, con su programa, sus clases y su desafío. Las otras materias no están.
+  const clase = barra("/ejemplo/materias/contar/01/");
+  assert.equal(clase.barra[0].label, "Inicio");
+  const carrera = clase.barra[1];
+  assert.equal(carrera.label, "Carrera de ejemplo (ficticia)");
+  assert.deepEqual(carrera.entries.slice(0, 2).map((e) => e.label), ["Presentación", "Correlatividades"]);
+  const materia = carrera.entries[2];
+  assert.equal(materia.label, "Contar cosas (ficticia)");
+  assert.equal(materia.collapsed, false);
+  assert.deepEqual(materia.entries[0], { type: "link", label: "Programa", href: "/ejemplo/materias/contar/", isCurrent: false, badge: undefined, attrs: {} });
+  assert.ok(materia.entries.some((e) => e.href === "/ejemplo/materias/contar/01/" && e.isCurrent), "la clase actual queda marcada");
+  assert.ok(!enlaces(clase.barra).some((h) => h.includes("/materias/leer/")), "las otras materias no están en la barra");
+  assert.deepEqual(clase.barra.slice(-2).map((e) => e.label), ["Mi cuenta", "Cómo funciona"]);
+  // Página anterior y siguiente: las del recorrido completo de la carrera, como antes.
+  const { prev, next } = anteriorYSiguiente(clase.recorrido);
+  assert.equal(prev.href, "/ejemplo/materias/contar/");
+  assert.equal(next.href, "/ejemplo/materias/contar/03/");
+
+  // En inglés: los rótulos de la traducción y las direcciones con /en.
+  const enIngles = barra("/en/ejemplo/materias/contar/01/", "en");
+  assert.equal(enIngles.barra[0].href, "/en/");
+  assert.equal(enIngles.barra[1].entries[2].entries[0].label, "Syllabus");
+  assert.equal(enIngles.barra[1].entries[2].entries[0].href, "/en/ejemplo/materias/contar/");
+
+  // Una materia común: sus clases salen del índice de la base.
+  const comun = barra("/ejemplo/materias/leer/01/");
+  assert.ok(enlaces(comun.barra).includes("/ejemplo/materias/leer/01/"));
+  assert.ok(!enlaces(comun.barra).some((h) => h.includes("/materias/contar/")));
+
+  // En la presentación de la carrera: las materias con material por paso, sin sus clases (están en la página).
+  const inicio = barra("/ejemplo/");
+  assert.deepEqual(rotulos(inicio.barra[1].entries).slice(2), [
+    { "Paso 1 · empezá acá": ["Leer con atención (ficticia, común)", "Contar cosas (ficticia)"] },
+    { "Paso 2": ["Medir cosas (ficticia, sin clases todavía) · todavía sin clases"] },
+  ]);
+  assert.ok(!enlaces(inicio.barra).some((h) => /\/\d{2}\/$/.test(h)), "ninguna clase en la barra de la carrera");
+
+  // Fuera de una carrera, ninguna barra.
+  for (const ruta of ["/entrar/", "/mi-avance/", "/acerca/", "/cuenta/", "/en/mi-avance/"]) assert.deepEqual(barra(ruta, ruta.startsWith("/en/") ? "en" : "es").barra, [], ruta);
 });
 
 test("las materias comunes se traducen en su base, y base.json se traduce como carrera.json", () => {

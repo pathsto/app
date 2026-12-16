@@ -12,6 +12,8 @@ Es una prueba de concepto: lo mínimo para estudiar una clase con progreso guard
 |---|---|---|
 | Esquemas de clase, materia, carrera, base de materias comunes, recursos y autoevaluación | `schemas/` | JSON Schema 2020-12 |
 | Validador (el build del sitio falla si el contenido no cumple) | `tools/validar.mjs` | Node + Ajv |
+| Índice de cada repo de contenido: el árbol de la carrera o la base, con el que el sitio arma la barra, los mapas y la portada ([docs/indice.md](docs/indice.md)) | `tools/indice.mjs`, `schemas/indice.schema.json` | Node |
+| Peso de cada página del sitio armado y tope que controla el CI ([docs/peso.md](docs/peso.md)) | `tools/peso.mjs` | Node |
 | Idiomas: huellas de las traducciones y qué falta traducir | `tools/idiomas.mjs`, `tools/traducir.mjs` | Node |
 | Imágenes, fórmulas y diagramas de los Markdown: lo que controla el validador y cómo los arma el sitio | `tools/medios.mjs` | marked, KaTeX, beautiful-mermaid, sharp |
 | Palabras clave con su resumen de Wikipedia, traído al validar y guardado en el repo | `tools/wikipedia.mjs`, `site/wikipedia.json` | Node, API REST de Wikipedia |
@@ -80,6 +82,8 @@ Las direcciones de antes (`/materias/…`, `/correlatividades/`) redirigen a la 
 
 Los textos de GUFA que no son de ninguna carrera (la portada, los títulos del inicio de cada carrera, la barra lateral) están en `site/src/textos/es.json` y `en.json`; sumar un idioma a la interfaz es sumar su archivo.
 
+La barra lateral de cada página muestra solo lo suyo: en una materia, una clase o un desafío, la carrera y la materia actual; en la presentación y el mapa de una carrera, sus materias por paso. El árbol completo, con las clases de cada materia, está en la página de la carrera. Entrar, Mi avance, Mi cuenta y Cómo funciona van sin barra. La arma `site/src/lib/barra.ts` con el índice de la carrera ([docs/indice.md](docs/indice.md)).
+
 El material de cada carrera está en castellano y en inglés en su mismo repo: cada traducción va al lado de su original (`lectura.en.md`, `clase.en.json`) y anota de qué versión del original sale. El sitio pone el inglés en `/en/` (por ejemplo `/en/ciberseguridad/`) y, si algo no está traducido, muestra el original con un aviso. El formato, cómo sumar un idioma y qué controla el validador: [docs/idiomas.md](docs/idiomas.md).
 
 ### Dónde queda el avance
@@ -127,6 +131,8 @@ npm run typecheck -w api
 ```
 
 Con el sitio armado con la carrera de ejemplo, `node tools/probar-wikipedia.mjs` abre la palabra clave de su clase en compu y en celu, en cada idioma, y prueba la ficha: que se abra al tocarla o con el teclado y se cierre con Escape, con su botón o tocando afuera.
+
+Después de `npm run build`, `npm run peso` dice cuánto pesa el sitio y qué ocupa la clase más pesada, y falla si alguna página pasa el tope de 128 KB ([docs/peso.md](docs/peso.md)); con `-- --armar` arma el sitio antes y dice cuánto tardó.
 
 Después de `npm run build`, `npm run probar:navegador` abre cada clase del sitio compilado en Chromium, en cada idioma, contesta la pregunta previa y avanza dos pasos más, y falla si hay errores en la consola o si el avance no quedó guardado con el id que corresponde (el de la base, en una materia común). La primera vez instalá el navegador con `npx playwright install --only-shell chromium`.
 

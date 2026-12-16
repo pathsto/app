@@ -4,7 +4,8 @@
 // muestra el detalle (qué se puede cursar, qué tiene programa, cómo se arma el plan); con varias, una tarjeta corta por carrera.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import MapaPlan from "../../components/MapaPlan.astro";
-import { idiomas, parametroIdioma, urlEn, carreras, materias, clasesParaCursar, enOrden, md, type Carrera } from "../../lib/contenido";
+import { idiomas, parametroIdioma, urlEn, md } from "../../lib/contenido";
+import { planesDeCarreras, clasesDelPlan, enOrden, type PlanDeCarrera } from "../../lib/indice";
 import { esFinal } from "../../lib/grafo";
 import { traductor } from "../../lib/textos";
 import { enLista } from "../../lib/traductor";
@@ -19,10 +20,10 @@ const { idioma } = Astro.props as { idioma: string };
 const t = traductor(idioma);
 const ir = urlEn(idioma);
 
-// Lo que se muestra de cada carrera, calculado en el build desde su repo.
-function resumen(c: Carrera) {
-  const conMaterial = materias(c, idioma);
-  const clases = clasesParaCursar(c, idioma);
+// Lo que se muestra de cada carrera, calculado en el build desde el índice de su repo (src/lib/indice.ts).
+function resumen(c: PlanDeCarrera) {
+  const conMaterial = c.materias.filter((m) => m.conMaterial);
+  const clases = clasesDelPlan(c, idioma);
   const final = c.materias.find((m) => esFinal(m, c));
   const plan = enOrden(c.materias);
   const titulo = new Map(c.materias.map((m) => [m.id, m.titulo]));
@@ -44,7 +45,7 @@ function resumen(c: Carrera) {
 }
 type Resumen = ReturnType<typeof resumen>;
 
-const todas = carreras(idioma).map(resumen);
+const todas = planesDeCarreras(idioma).map(resumen);
 const grupos = agruparPorVertical(todas.map((r) => ({ ...r, id: r.carrera.id, vertical: r.carrera.vertical })));
 const una = todas.length === 1;
 // El nombre de un grupo: el de su vertical, o «Otras carreras». Si todas están en un solo grupo sin vertical, no lleva título.

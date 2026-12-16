@@ -1,30 +1,31 @@
 ---
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { idiomas, parametroIdioma, urlEn, carreras, materias, clase as leerClase, numero, type Carrera } from "../../../lib/contenido";
+import { idiomas, parametroIdioma, urlEn } from "../../../lib/contenido";
+import { planesDeCarreras, type PlanDeCarrera } from "../../../lib/indice";
 import { calcularGrafo, type Nodo } from "../../../lib/grafo";
 import { traductor } from "../../../lib/textos";
 
 export function getStaticPaths() {
-  return idiomas().flatMap((idioma) => carreras(idioma).map((c) => ({ params: { idioma: parametroIdioma(idioma), carrera: c.id }, props: { carrera: c, idioma } })));
+  return idiomas().flatMap((idioma) => planesDeCarreras(idioma).map((c) => ({ params: { idioma: parametroIdioma(idioma), carrera: c.id }, props: { carrera: c, idioma } })));
 }
-const { carrera, idioma } = Astro.props as { carrera: Carrera; idioma: string };
+const { carrera, idioma } = Astro.props as { carrera: PlanDeCarrera; idioma: string };
 const t = traductor(idioma);
 const ir = urlEn(idioma);
-const conMaterial = materias(carrera, idioma);
+const conMaterial = carrera.materias.filter((m) => m.conMaterial);
 const grafo = calcularGrafo(carrera, new Set(conMaterial.map((m) => m.id)), t("grafo.sinBloque"));
 const porId = new Map(grafo.nodos.map((n) => [n.id, n]));
 // Las materias comunes: id → repo de la base de donde salen.
 const comunes = new Map(carrera.materias.filter((m) => m.desde).map((m) => [m.id, m.desde!]));
 const pasos = grafo.filas.map((f) => f.paso);
 
-// Para el avance en el navegador: cada clase publicada y cuántos pasos tiene.
+// Para el avance en el navegador: cada clase publicada y cuántos pasos tiene (lo dice el índice, sin abrir cada clase).
 const avance = Object.fromEntries(
   conMaterial.map((m) => [
     m.id,
     {
       ambito: m.ambito,
       clasesEnPrograma: m.clases.length,
-      clases: m.clases.filter((c) => c.carpeta).map((c) => ({ id: `${m.id}/${numero(c)}`, pasos: leerClase(m, c).pasos.length })),
+      clases: m.clases.filter((c) => c.carpeta).map((c) => ({ id: `${m.id}/${String(c.numero).padStart(2, "0")}`, pasos: c.pasos })),
     },
   ]),
 );

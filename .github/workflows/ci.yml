@@ -71,6 +71,7 @@ jobs:
           grep -q '>Pruebas<' site/dist/index.html      # la portada agrupa por la vertical de carrera.json
           grep -q '>Testing<' site/dist/en/index.html   # y la traduce
           node tools/probar-navegador.mjs
+          node tools/probar-wikipedia.mjs   # la palabra clave de la clase de ejemplo y su ficha
         env:
           CONTENT_DIR: tools/ejemplo
           BASES: tools/ejemplo-base

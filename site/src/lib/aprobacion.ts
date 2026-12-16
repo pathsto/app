@@ -28,6 +28,11 @@ export interface ReglaEvaluacion {
    * regla aprueba esas clases, no la materia.
    */
   clases?: number[];
+  /**
+   * Los criterios de la lista (por posición) que ninguna clase publicada enseña todavía (ver cobertura.ts). No cuentan en
+   * la devolución de un intento ni en el repaso; para aprobar, sí.
+   */
+  fuera?: number[];
 }
 
 /** Que pasó las pruebas de un desafío: lo marca quien estudia en la página del desafío. */
@@ -82,6 +87,12 @@ export function nivelDeCriterio(c: { logrado: number[]; destacado: number[] }, c
 /** Si un intento tiene todos los criterios esenciales en logrado o destacado. */
 export function intentoSuficiente(r: ReglaEvaluacion, i: IntentoLista): boolean {
   return r.esenciales.length > 0 && r.esenciales.every((n) => r.criterios[n] && nivelDeCriterio(r.criterios[n], i.casillas) !== "todavia-no");
+}
+
+/** Si un intento tiene en logrado o destacado todos los criterios esenciales que ya se enseñaron (los que no están en fuera). */
+export function intentoSuficienteEnLoDado(r: ReglaEvaluacion, i: IntentoLista): boolean {
+  const dados = r.esenciales.filter((n) => !r.fuera?.includes(n));
+  return dados.length > 0 && dados.every((n) => r.criterios[n] && nivelDeCriterio(r.criterios[n], i.casillas) !== "todavia-no");
 }
 
 /** El día de una fecha en la zona horaria de quien la mira: 2026-12-15. */

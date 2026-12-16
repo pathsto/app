@@ -126,6 +126,10 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
           <span><strong>{t("avance.estado.disponible")}</strong> ({t("avance.ley.disponible.marca")}): {t("avance.ley.disponible.texto")}</span>
         </li>
         <li>
+          <span class="gufa-cuadro chico nivel-0 sin-clases" aria-hidden="true" />
+          <span><strong>{t("avance.estado.sin-clases")}</strong> ({t("avance.ley.sinClases.marca")}): {t("avance.ley.sinClases.texto")}</span>
+        </li>
+        <li>
           <span class="gufa-cuadro chico nivel-0 bloqueada" aria-hidden="true" set:html={candado} />
           <span><strong>{t("avance.estado.bloqueada")}</strong> ({t("avance.ley.bloqueada.marca")}): {t("avance.ley.bloqueada.texto")}</span>
         </li>
@@ -141,7 +145,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
           <p class="gufa-avance-ayuda">{t("avance.ayuda")}</p>
           <MapaPlan carrera={carrera} idioma={idioma} paso={(n) => t("inicio.paso", { n })} avance={{ plan, etiqueta }} />
           <div class="gufa-avance-detalle" data-detalle>
-            <p data-detalle-texto aria-hidden="true">{t("avance.detalleAyuda")}</p>
+            <div data-detalle-texto aria-hidden="true">{t("avance.detalleAyuda")}</div>
             <a data-detalle-ir hidden />
           </div>
           <details class="gufa-avance-lista">
@@ -152,6 +156,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
                 <ul>
                   {plan
                     .filter((m) => m.paso === p)
+                    .sort((a, b) => Number(b.clases.length > 0) - Number(a.clases.length > 0))
                     .map((m) => (
                       <li data-id={m.id}>
                         <a href={m.href}>{m.titulo}</a>
@@ -561,6 +566,17 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   .gufa-avance-detalle p {
     margin: 0;
   }
+  /* Lo que le falta de la evaluación: una lista corta debajo del estado. */
+  .gufa-avance-falta {
+    margin-top: 0.25rem;
+  }
+  .gufa-avance-falta p {
+    margin: 0;
+  }
+  .gufa-avance-falta ul {
+    margin: 0.25rem 0 0;
+    padding-inline-start: 1.25rem;
+  }
   .gufa-avance-detalle a {
     display: inline-flex;
     align-items: center;
@@ -781,7 +797,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
           }
         } else {
           const caso = proponer(m.casos?.ids ?? [], r, 1)[0] ?? "";
-          a.href = `${m.href}#caso-${encodeURIComponent(caso)}`;
+          a.href = `${m.evaluarte}#caso-${encodeURIComponent(caso)}`;
           a.textContent = t("avance.repaso.caso", { caso, criterio: m.casos?.criterios[Number(r.criterio)] ?? String(Number(r.criterio) + 1) });
           detalle = t("avance.repaso.detalleCaso", { materia: m.titulo });
         }
@@ -989,7 +1005,9 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
   // --- Cada carrera
   const FALTA = { "verdadero-falso": t("evaluarte.regla.faltaVf"), casos: t("evaluarte.regla.faltaCasos"), desafios: t("evaluarte.regla.faltaDesafios") };
-  const textoEstado = (m: MateriaDelPlan, a: AvanceMateria, titulos: Map<string, string>): string => {
+  // conFalta: con la frase de lo que le falta de la evaluación (para el aria-label); sin ella, va aparte como lista con
+  // un enlace a cada cosa (ver listaFalta).
+  const textoEstado = (m: MateriaDelPlan, a: AvanceMateria, titulos: Map<string, string>, conFalta = true): string => {
     const faltan = a.faltan.length > 4 ? t("avance.faltanN", { n: a.faltan.length }) : t("avance.faltan", { lista: enLista(t.idioma, a.faltan.map((id) => titulos.get(id)!)) });
     const publicadas =
       a.clasesPublicadas === 0 ? ` ${t("avance.sinClases")}` : a.clasesPublicadas < a.clasesTotal ? ` ${t("avance.publicadas", { n: a.clasesPublicadas, total: a.clasesTotal })}` : "";
@@ -999,7 +1017,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     // Si la evaluación cubre un tramo de clases: «Clases 1 a 7: aprobadas para vos.» o qué le falta para aprobarlas, y las
     // demás clases, que se aprueban terminándolas.
     const tramo = a.tramo;
-    const faltaEv = a.faltaEvaluacion?.length ? enLista(t.idioma, a.faltaEvaluacion.map((f) => FALTA[f])) : "";
+    const faltaEv = conFalta && a.faltaEvaluacion?.length ? a.faltaEvaluacion.map((f) => FALTA[f]).join("; ") : "";
     switch (a.estado) {
       case "aprobada":
         if (tramo) return `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)} ${t("avance.largo.restoTerminado")}${desafios}`;
@@ -1019,9 +1037,32 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         );
       case "disponible":
         return t(m.requiere.length ? "avance.largo.disponible" : "avance.largo.disponibleSin") + publicadas;
+      case "sin-clases":
+        return t("avance.largo.sinClases");
       case "bloqueada":
         return t("avance.largo.bloqueada", { faltan });
     }
+  };
+
+  /** Lo que le falta de la evaluación a una materia en curso: «Para aprobar esta materia te falta:» y un enlace a cada cosa. */
+  // conLinks: en el detalle del mapa, que es aria-hidden, van sin enlaces (el mapa ya lleva a la materia).
+  const listaFalta = (m: MateriaDelPlan, a: AvanceMateria, conLinks = true): HTMLElement | null => {
+    if (a.estado !== "en-curso" || !a.faltaEvaluacion?.length) return null;
+    const destino = { "verdadero-falso": `${m.href}evaluacion/`, casos: `${m.href}evaluarte/#casos`, desafios: `${m.href}#clases` };
+    const div = el("div", undefined, "gufa-avance-falta");
+    div.append(el("p", a.tramo ? textoTramo(t, "evaluarte.tramo.falta", a.tramo.clases) : t("evaluarte.regla.falta")));
+    const ul = el("ul");
+    for (const f of a.faltaEvaluacion) {
+      const li = el("li");
+      if (conLinks) {
+        const link = el("a", FALTA[f]);
+        link.href = destino[f];
+        li.append(link);
+      } else li.textContent = FALTA[f];
+      ul.append(li);
+    }
+    div.append(ul);
+    return div;
   };
 
   for (const seccion of raiz.querySelectorAll<HTMLElement>(".gufa-avance-carrera")) {
@@ -1037,6 +1078,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     const detalleIr = detalle.querySelector<HTMLAnchorElement>("[data-detalle-ir]")!;
     const ayuda = detalleTexto.textContent;
     const textos = new Map<string, string>();
+    const visibles = new Map<string, { texto: string; falta: HTMLElement | null }>();
 
     for (const m of plan) {
       const a = avance.get(m.id)!;
@@ -1044,6 +1086,9 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       const largo = textoEstado(m, a, titulos);
       const frase = t("avance.etiqueta", { t: m.titulo, n: m.paso, estado, largo });
       textos.set(m.id, frase);
+      const falta = listaFalta(m, a);
+      const corto = falta ? textoEstado(m, a, titulos, false) : largo;
+      visibles.set(m.id, { texto: falta ? t("avance.etiqueta", { t: m.titulo, n: m.paso, estado, largo: corto }) : frase, falta: listaFalta(m, a, false) });
 
       const cuadro = seccion.querySelector<HTMLAnchorElement>(`.gufa-cuadro[data-id="${m.id}"]`);
       if (cuadro) {
@@ -1055,18 +1100,25 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         cuadro.querySelector<HTMLElement>(".gufa-cuadro-marca")!.innerHTML = a.estado === "aprobada" ? TILDE : a.estado === "bloqueada" ? CANDADO : "";
       }
       const item = seccion.querySelector<HTMLElement>(`.gufa-avance-lista li[data-id="${m.id}"]`);
-      if (item) item.querySelector("[data-estado]")!.textContent = `${estado}: ${largo}`;
+      if (item) {
+        const span = item.querySelector<HTMLElement>("[data-estado]")!;
+        span.textContent = `${estado}: ${corto}`;
+        if (falta) span.append(falta.cloneNode(true));
+      }
     }
 
     const n = contar(avance);
-    seccion.querySelector("[data-resumen]")!.textContent = (["aprobada", "en-curso", "disponible", "bloqueada"] as const)
+    seccion.querySelector("[data-resumen]")!.textContent = (["aprobada", "en-curso", "disponible", "sin-clases", "bloqueada"] as const)
+      .filter((e) => e !== "sin-clases" || n[e] > 0)
       .map((e) => t(`avance.resumen.${e}`, { n: n[e] }))
       .join(" · ");
 
     // El detalle de la materia que se señala, se enfoca o se toca. Con mouse o teclado es para quien ve el mapa (el
     // lector de pantalla ya oye el aria-label); con el dedo, el primer toque lo muestra con un enlace a la materia.
     const ver = (cuadro: HTMLAnchorElement | null, tocado = false) => {
-      detalleTexto.textContent = cuadro ? textos.get(cuadro.dataset.id!)! : ayuda;
+      const v = cuadro ? visibles.get(cuadro.dataset.id!) : undefined;
+      detalleTexto.textContent = v ? v.texto : ayuda;
+      if (v?.falta) detalleTexto.append(v.falta.cloneNode(true));
       detalle.classList.toggle("activo", cuadro !== null);
       detalleIr.hidden = !tocado;
       if (cuadro && tocado) {

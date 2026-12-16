@@ -6,8 +6,7 @@
 // se guardó sin cuenta se suma al entrar (avance-cliente.ts).
 import { api, ErrorApi, yo } from "./api";
 import { tPagina, prefijoPagina } from "./textos";
-import { enLista } from "./traductor";
-import { faltaParaAprobar, intentoSuficiente, leerIntento, leerPruebaDesafio, nivelDeCriterio, textoTramo, usaEvaluacion, type IntentoLista, type PruebaDesafio, type ReglaEvaluacion } from "./aprobacion";
+import { faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, leerIntento, leerPruebaDesafio, nivelDeCriterio, textoTramo, usaEvaluacion, type IntentoLista, type PruebaDesafio, type ReglaEvaluacion } from "./aprobacion";
 import { pruebasLocales, type PruebaDeCuenta } from "./desafio-cliente";
 
 /** Dónde guarda este navegador lo de la evaluación de una materia: gufa:<ámbito>:<materia>/evaluacion[:parte]. */
@@ -19,6 +18,8 @@ export interface Intento {
   total: number;
   aprueba: number;
   aprobado: boolean;
+  /** Si fue una prueba de lo enseñado hasta ahora, sin todos los criterios: no aprueba. */
+  parcial?: boolean;
 }
 
 /** Cuántos intentos de la lista guarda este navegador por materia. */
@@ -66,7 +67,7 @@ export function guardarIntentosLocales(ambito: string, materia: string, nuevos: 
 /** El texto de un intento: «Tu último intento, el 15 de diciembre: 17 de 20, aprobado.» */
 export function textoIntento(i: Intento, idioma: string, t = tPagina()): string {
   const fecha = new Intl.DateTimeFormat(idioma, { dateStyle: "long" }).format(new Date(i.fecha));
-  return t(i.aprobado ? "vf.ultimo.aprobado" : "vf.ultimo.todaviaNo", { fecha, puntaje: i.puntaje, total: i.total });
+  return t(i.parcial ? "vf.ultimo.parcial" : i.aprobado ? "vf.ultimo.aprobado" : "vf.ultimo.todaviaNo", { fecha, puntaje: i.puntaje, total: i.total });
 }
 
 /** Un id para un intento, que no se repita entre navegadores. */
@@ -149,10 +150,25 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     const intentos = [...intentosListaLocales(ambito, materia), ...deCuenta.intentos];
     const desafios = [...pruebasLocales(ambito, materia), ...deCuenta.desafios];
     const falta = faltaParaAprobar(regla, { verdaderoFalso: vfAprobadoLocal(ambito, materia) || deCuenta.vf, intentos, desafios });
-    const nombres = { "verdadero-falso": t("evaluarte.regla.faltaVf"), casos: t("evaluarte.regla.faltaCasos"), desafios: t("evaluarte.regla.faltaDesafios") };
     // Con un tramo, cumplir la regla aprueba esas clases y no la materia entera.
     const aprobada = regla.clases?.length ? textoTramo(t, "evaluarte.tramo.aprobada", regla.clases) : t("evaluarte.regla.aprobada");
-    estado.textContent = falta.length ? t("evaluarte.regla.falta", { lista: enLista(idioma, falta.map((f) => nombres[f])) }) : aprobada;
+    if (!falta.length) estado.textContent = aprobada;
+    else {
+      // «Para aprobar esta materia te falta:» y una lista con un link a cada cosa.
+      const links: Record<string, { texto: string; href: string }> = JSON.parse(raiz.dataset.falta ?? "{}");
+      const p = document.createElement("p");
+      p.textContent = raiz.dataset.faltaTitulo ?? "";
+      const ul = document.createElement("ul");
+      for (const f of falta) {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = links[f]?.href ?? "#";
+        a.textContent = links[f]?.texto ?? f;
+        li.append(a);
+        ul.append(li);
+      }
+      estado.replaceChildren(p, ul);
+    }
     estado.classList.toggle("ok", falta.length === 0);
     estado.hidden = false;
   };
@@ -266,6 +282,12 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
             marca.textContent = t("evaluarte.lista.esencial");
             th.append(" ", marca);
           }
+          if (regla!.fuera?.includes(n)) {
+            const marca = document.createElement("span");
+            marca.className = "gufa-etiqueta";
+            marca.textContent = t("evaluarte.lista.fuera");
+            th.append(" ", marca);
+          }
           const nivel = document.createElement("td");
           nivel.textContent = t(`evaluarte.lista.nivel.${nivelDeCriterio(c, i.casillas)}`);
           const conf = document.createElement("td");
@@ -275,7 +297,14 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
         }),
       );
       const veredicto = lista.querySelector<HTMLElement>("#lista-resultado-veredicto")!;
-      veredicto.textContent = regla && regla.esenciales.length ? t(intentoSuficiente(regla, i) ? "evaluarte.lista.suficiente" : "evaluarte.lista.insuficiente") : "";
+      veredicto.textContent =
+        regla && regla.esenciales.length
+          ? intentoSuficiente(regla, i)
+            ? t("evaluarte.lista.suficiente")
+            : regla.fuera?.length && intentoSuficienteEnLoDado(regla, i)
+              ? t("evaluarte.lista.suficienteParcial")
+              : t("evaluarte.lista.insuficiente")
+          : "";
       resultado.hidden = false;
     };
     const mostrarHistorial = () => {

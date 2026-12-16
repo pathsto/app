@@ -101,7 +101,8 @@
     "empezar": {
       "titulo": "Where to start",
       "paso": "Start with step {paso}. These courses are the beginning of the program:",
-      "clase": "The first class to take is"
+      "clase": "The first class to take is",
+      "sinClases": "no classes yet"
     },
     "mapa": {
       "titulo": "Prerequisites map",
@@ -140,7 +141,9 @@
     "programa": "Syllabus",
     "desafio": "Challenge {numero}",
     "cuenta": "My account",
-    "acerca": "How it works"
+    "acerca": "How it works",
+    "sinClases": "{t} · no classes yet",
+    "evaluacion": "Assessment"
   },
   "error": {
     "link": "Found an error? Report it on GitHub",
@@ -149,8 +152,8 @@
     "placeholder": "Which row, what it says, what it should say and why."
   },
   "estado": {
-    "borrador": "draft",
-    "revisada": "reviewed",
+    "borrador": "in preparation",
+    "revisada": "in preparation",
     "publicada": "published"
   },
   "etiqueta": {
@@ -353,7 +356,7 @@
     "practica": "Practice: {p}"
   },
   "materia": {
-    "horas": "About {n} hours of work in total. Version {v}.",
+    "horas": "About {n} hours of work in total.",
     "unidades": "Units",
     "clases": "Classes",
     "sinClases": "There are no classes to take in this course yet. This is the plan.",
@@ -363,7 +366,25 @@
     "contenidos": "Contents",
     "proyecto": "Project",
     "evaluacion": "Final assessment",
-    "comun": "This is a common subject: its material lives in <a href=\"https://github.com/{repo}\">{repo}</a> and it is used by {carreras}. The progress you make in it counts in all of them."
+    "comun": "Shared by {carreras}. Your progress in it counts in all of them.",
+    "masAdelante": "Later on",
+    "masAdelanteIntro": "You can't do this on the site yet. This is the plan:",
+    "aprobar": {
+      "titulo": "How to pass",
+      "ir": "Go to the subject's assessment",
+      "vf": "pass the subject quiz",
+      "casos": "solve a practice case and, on another day, a similar version of the same case",
+      "desafios": "pass the tests of its challenges",
+      "resumen": "To pass it you need to:",
+      "tramo": {
+        "one": "This assessment covers class {clases}.",
+        "other": "This assessment covers classes {clases}."
+      }
+    },
+    "probarte": {
+      "titulo": "Already know this topic? You can test yourself anyway",
+      "texto": "This subject has no classes yet. If you already know the topic, you can check it with the assessment: if you pass, it counts."
+    }
   },
   "rango": {
     "una": "class {n}",
@@ -500,20 +521,19 @@
     }
   },
   "evaluarte": {
-    "titulo": "Evaluate yourself",
-    "intro": "Ways to check what you learned in the subject, with the same criteria. Everything happens in your browser.",
+    "titulo": "Assessment",
+    "intro": "Here you check on your own what you learned in the subject, without a teacher. Everything is marked in your browser.",
     "examinador": {
-      "titulo": "An oral exam with your assistant (optional)",
-      "instrucciones": "Copy this text and paste it as the first message in a new chat with your assistant. Any assistant works, free ones too. It gives you the oral exam one question at a time and ends with feedback for each criterion. Answer without notes.",
+      "titulo": "An exam with your own assistant (optional)",
+      "instrucciones": "A text to paste into your own assistant if you want it to examine you; it is optional and does not count towards passing.",
       "rotulo": "Text to paste into the chat",
       "copiar": "Copy the text",
       "copiado": "Copied. Paste it into a new chat with your assistant.",
-      "noCopiado": "Couldn't copy it: select the text in the box and copy it by hand.",
-      "noCuenta": "It helps you practise more and have someone ask you follow-up questions. It does not replace the checklist or decide whether you passed."
+      "noCopiado": "Couldn't copy it: select the text in the box and copy it by hand."
     },
     "lista": {
-      "titulo": "Checklist",
-      "intro": "Tick a box only if you can copy next to it your own sentence that proves it: a box without a sentence does not count. Each time you save, an attempt is kept, with its case and its date, in this browser and, if you signed in with your email, in your account.",
+      "titulo": "Checklist for your answer",
+      "intro": "After solving a case, check your answer with this list. Tick a box only if you can copy next to it the sentence from your answer that shows it: a box without a sentence does not count. Saving keeps an attempt, with its case and its date.",
       "vaciar": "Clear the checklist",
       "caso": "Which case is this attempt for?",
       "elegir": "Choose the case",
@@ -533,7 +553,7 @@
       "guardadoLocal": "Attempt saved only in this browser. <a href=\"{href}\">Sign in with your email</a> to add it to your account.",
       "noGuardado": "It could not be saved in your account ({msg}). It is saved in this browser and will be added when you sign in again.",
       "resultado": "Your last attempt: {caso}, on {fecha}.",
-      "suficiente": "Every essential criterion is at “achieved” or “outstanding”.",
+      "suficiente": "You met everything essential: every essential criterion is at “achieved” or “outstanding”.",
       "insuficiente": "Some essential criterion is at “not yet”: review and try another case.",
       "criterio": "Criterion",
       "nivel": {
@@ -553,31 +573,35 @@
       "marcadas": {
         "one": "{n} of {total} box with its sentence.",
         "other": "{n} of {total} boxes with their sentence."
-      }
+      },
+      "suficienteParcial": "What has been taught so far is at “achieved” or “outstanding”. To pass the subject, the criteria that have no classes yet count too.",
+      "fuera": "no classes yet"
     },
     "vf": {
-      "titulo": "True or false",
-      "intro": "{n} random statements in each attempt: +1 if you're right, −1 if you're wrong and 0 if you choose “I don't know”. To pass you need to {requisito}. It is marked in your browser and then you see the explanation for the ones you got wrong or answered “I don't know”.",
-      "ir": "Take the true or false quiz"
+      "titulo": "Subject quiz",
+      "intro": "{n} statements, different in each attempt. You get 1 point for a right answer, lose 1 for a wrong one, and “I don't know” neither adds nor takes away. To pass you need to {requisito}.",
+      "ir": "Take the subject quiz",
+      "formato": "Statements to mark as true or false.",
+      "introParcial": "{n} statements about what already has classes, different in each attempt. You get 1 point for a right answer, lose 1 for a wrong one, and “I don't know” neither adds nor takes away. It is enough to {requisito}. It is for practice: to pass the subject, the full quiz is what counts."
     },
     "regla": {
-      "titulo": "When it counts as passed for you",
-      "intro": "When you have all of this at once:",
-      "vf": "The true or false test passed, which asks you to {requisito}.",
-      "casos": "A case and its variant, solved on different days, with every essential criterion at “achieved” or “outstanding” and your sentence next to each box.",
-      "desafios": "The tests of each of the subject’s challenges, passing on your machine and marked on the challenge’s page.",
-      "nota": "Nothing is averaged: a criterion at “not yet” is not made up for by another one or by the true or false score. The examiner does not count. It is a pass for you, to know whether you are ready to move on: it is not a degree or the pass for the programme.",
-      "aprobada": "It already counts as passed for you.",
-      "falta": "Still missing: {lista}.",
-      "faltaVf": "passing the true or false test",
-      "faltaCasos": "a case and its variant achieved on different days",
-      "faltaDesafios": "the tests of the challenges"
+      "titulo": "What you need to do to pass this subject",
+      "intro": "You need all of this:",
+      "vf": "Pass the subject quiz: {requisito}.",
+      "casos": "Solve a practice case and, on another day, a similar version of the same case. Both times, check your answer with the checklist and meet everything essential.",
+      "desafios": "Pass the tests of each of the subject's challenges on your computer and mark it on the challenge's page.",
+      "nota": "Each part counts on its own: doing very well in one does not make up for another one you are missing. This pass is for you, to know whether you are ready to move on: it is not a degree and it does not pass the programme.",
+      "aprobada": "You have done it all: the subject counts as passed for you.",
+      "falta": "To pass this subject you still need to:",
+      "faltaVf": "pass the subject quiz",
+      "faltaCasos": "solve a practice case and, on another day, a similar version of the same case, meeting everything essential on the checklist both times",
+      "faltaDesafios": "pass the tests of each challenge and mark them on its page"
     },
     "tramo": {
       "rango": "{desde} to {hasta}",
       "titulo": {
-        "one": "When class {clases} counts as passed for you",
-        "other": "When classes {clases} count as passed for you"
+        "one": "What you need to do to pass class {clases}",
+        "other": "What you need to do to pass classes {clases}"
       },
       "aprobada": {
         "one": "Class {clases}: passed for you.",
@@ -588,36 +612,55 @@
         "other": "classes {clases}"
       },
       "nota": {
-        "one": "This subject’s evaluation covers only class {clases}: passing it does not pass the whole subject. The subject counts as passed for you when you also finish the other classes in its programme.",
-        "other": "This subject’s evaluation covers only classes {clases}: passing them does not pass the whole subject. The subject counts as passed for you when you also finish the other classes in its programme."
+        "one": "This assessment covers only class {clases}: passing it does not pass the whole subject. To pass the subject, you also need to finish the other classes in its programme.",
+        "other": "This assessment covers only classes {clases}: passing them does not pass the whole subject. To pass the subject, you also need to finish the other classes in its programme."
+      },
+      "falta": {
+        "one": "To pass class {clases} you still need to:",
+        "other": "To pass classes {clases} you still need to:"
       }
     },
     "casos": {
-      "titulo": "Cases",
-      "intro": "Pick a case and answer it without notes, without searching and without help; keep what you answered. Before comparing, write down your confidence in each question. “To compare” appears once you say you have answered.",
-      "variante": "It is the variant of case {caso}: do it on another day, without looking at what you answered.",
-      "tieneVariante": "On another day, do its variant, case {variante}.",
-      "confianza": "Your confidence before comparing, from 1 (very little) to 5 (a lot)",
+      "titulo": "Practice cases",
+      "intro": "Each case is a new situation with questions. Answer without notes, without searching and without help, and write your answer down. Before you see “To compare”, mark how sure you are of each answer.",
+      "variante": "It is the similar version of case {caso}: do it on another day, without looking at what you answered.",
+      "tieneVariante": "On another day, do its similar version: case {variante}.",
+      "confianza": "How sure you are of each answer, from 1 (not much) to 5 (very)",
       "pregunta": "Question {n}",
       "revelar": "I have answered: show “To compare”",
       "faltaConfianza": {
-        "one": "Write down your confidence in the missing question before comparing.",
-        "other": "Write down your confidence in the {n} missing questions before comparing."
+        "one": "Mark how sure you are in the missing question before comparing.",
+        "other": "Mark how sure you are in the {n} missing questions before comparing."
       },
-      "revelado": "Now compare and tick the checklist: the attempt is recorded as case {caso}.",
+      "revelado": "Now compare and check your answer with the checklist: the attempt is recorded as case {caso}.",
       "comparar": "To compare",
-      "sinJs": "Without JavaScript, “To compare” is visible from the start: do not read it until you have answered."
+      "sinJs": "Without JavaScript, “To compare” is visible from the start: do not read it until you have answered.",
+      "fuera": "For now, the questions about these do not count: {lista}. No class teaches them yet."
+    },
+    "tituloPagina": "Assessment: {materia}",
+    "volver": "Back to {materia}",
+    "sinClases": "This subject has no classes yet. If you already know the topic, you can test yourself anyway: if you pass, it counts.",
+    "parcial": {
+      "titulo": "For now, only what you can already study",
+      "clases": {
+        "one": "The assessment covers {clases}, but so far only {escritas} is written.",
+        "other": "The assessment covers {clases}, but so far only {escritas} are written."
+      },
+      "fuera": "Until there are more classes, practice leaves out these criteria:",
+      "nada": "Until there are more classes, practice has no criteria that have been taught yet.",
+      "aprobar": "To pass the subject, every criterion still counts: if you already know it all, you can take the full quiz."
     }
   },
   "vf": {
-    "titulo": "True or false: {materia}",
-    "volver": "Back to {materia}",
+    "titulo": "Subject quiz: {materia}",
+    "volver": "Back to the assessment of {materia}",
     "reglas": {
-      "sorteo": "Each attempt draws {n} statements from the bank, {por} from each criterion.",
-      "puntaje": "You get +1 for a right answer, −1 for a wrong one and 0 for “I don't know”. Guessing doesn't pay: on average it adds up to 0, and “I don't know” costs nothing.",
-      "aprueba": "To pass you need to {requisito}. A weak criterion is not made up for by the others.",
-      "despues": "When you finish, you see the answer and the explanation for the statements you got wrong or answered “I don't know”. The ones you got right are marked, without an explanation, so another attempt doesn't show you the whole bank solved.",
-      "validarte": "Passing it is one of the three things the subject asks for to count as passed for you. Everything happens in this browser. If you signed in with your email, the result is saved to your account."
+      "sorteo": "There are {n} statements to mark as true or false, picked at random in each attempt: {por} from each criterion. A criterion is something you need to be able to do.",
+      "puntaje": "You get 1 point for a right answer, lose 1 for a wrong one, and “I don't know” neither adds nor takes away. Guessing doesn't pay: on average it adds nothing.",
+      "aprueba": "To pass you need to {requisito}. If one criterion goes badly, the others don't make up for it.",
+      "despues": "When you finish, you see the answer and the explanation for the ones you got wrong or answered “I don't know”. The ones you got right are marked, without an explanation, so another attempt doesn't show you everything solved.",
+      "validarte": "Passing it is part of what the subject asks for to count as passed for you. It is marked in this browser. If you signed in with your email, the result is saved to your account.",
+      "alcanza": "It is enough to {requisito}. If one criterion goes badly, the others don't make up for it."
     },
     "sinJs": "This page needs JavaScript to draw and mark the statements.",
     "corregir": "Mark my answers",
@@ -653,11 +696,12 @@
     "noGuardado": "Couldn't save it to your account ({msg}). It is saved in this browser.",
     "ultimo": {
       "aprobado": "Your last attempt, on {fecha}: {puntaje} out of {total}, passed.",
-      "todaviaNo": "Your last attempt, on {fecha}: {puntaje} out of {total}, not yet."
+      "todaviaNo": "Your last attempt, on {fecha}: {puntaje} out of {total}, not yet.",
+      "parcial": "Your last attempt, on {fecha}: {puntaje} out of {total} on what has been taught."
     },
     "numero": "Statement {i} of {n}",
     "repaso": {
-      "intro": "Review of “{criterio}”: a few statements from this criterion, starting with the ones you haven't answered yet. It isn't an attempt: it doesn't count towards passing the true or false. <a href=\"{completo}\">Take the full true or false</a> · <a href=\"{avance}\">Back to My progress</a>",
+      "intro": "Review of “{criterio}”: a few statements from this criterion, starting with the ones you haven't answered yet. It isn't an attempt: it doesn't count towards passing the quiz. <a href=\"{completo}\">Take the subject quiz</a> · <a href=\"{avance}\">Back to My progress</a>",
       "resultado": "Review of “{criterio}”: {bien} of {n} right.",
       "sale": "You got it right in every review: this criterion leaves your review list.",
       "sinCola": "This criterion wasn't on your review list.",
@@ -671,7 +715,15 @@
       },
       "todaviaNo": "It wasn't due yet: it stays for {fecha}.",
       "noGuardado": "It couldn't be saved to your account. It's saved in this browser and will be added when you sign in again."
-    }
+    },
+    "parcial": {
+      "aviso": "For now the quiz only asks about what already has classes. It is for practice: to pass the subject, the full quiz is what counts.",
+      "fuera": "Left out until there are more classes: {lista}.",
+      "completa": "Take the full quiz",
+      "esCompleta": "This is the full quiz, with every criterion, even those that have no classes yet. <a href=\"{href}\">Back to the quiz on what has been taught</a>",
+      "resultado": "{puntaje} out of {total} on what has been taught. To pass the subject, the full quiz is what counts."
+    },
+    "sinClases": "This subject has no classes yet: the quiz asks about the whole topic, for those who already know it."
   },
   "avance": {
     "titulo": "My progress",
@@ -700,7 +752,8 @@
       "aprobada": "Passed for you",
       "en-curso": "In progress",
       "disponible": "You can take it",
-      "bloqueada": "Locked"
+      "bloqueada": "Locked",
+      "sin-clases": "No classes yet"
     },
     "ley": {
       "menos": "Less",
@@ -715,7 +768,7 @@
       ],
       "aprobada": {
         "marca": "check mark",
-        "texto": "you finished all its classes or, if it has an assessment, you met its rule to pass."
+        "texto": "you finished all its classes or, if it has an assessment, you did everything it asks for to pass."
       },
       "disponible": {
         "marca": "solid border",
@@ -724,6 +777,10 @@
       "bloqueada": {
         "marca": "padlock and dotted border",
         "texto": "you still need to pass a prerequisite."
+      },
+      "sinClases": {
+        "marca": "thin border",
+        "texto": "it has no classes yet."
       }
     },
     "resumen": {
@@ -742,6 +799,10 @@
       "bloqueada": {
         "one": "{n} locked",
         "other": "{n} locked"
+      },
+      "sin-clases": {
+        "one": "{n} with no classes yet",
+        "other": "{n} with no classes yet"
       }
     },
     "ayuda": "Subjects are grouped by step of the plan, from first to last. Subjects in the same step can be taken in parallel.",
@@ -766,18 +827,19 @@
       "disponible": "you already passed its prerequisites.",
       "disponibleSin": "it has no prerequisites.",
       "bloqueada": "{faltan}",
-      "aprobadaEvaluacion": "you met everything it asks for to pass it.",
-      "faltaEvaluacion": "To pass it you still need: {lista}.",
+      "aprobadaEvaluacion": "you did everything it asks for to pass.",
+      "faltaEvaluacion": "To pass it you still need to: {lista}.",
       "desafios": {
         "one": "{pasados} of {n} challenge with its tests passing.",
         "other": "{pasados} of {n} challenges with their tests passing."
       },
       "faltaTramo": {
-        "one": "To pass class {clases} you still need: {lista}.",
-        "other": "To pass classes {clases} you still need: {lista}."
+        "one": "To pass class {clases} you still need to: {lista}.",
+        "other": "To pass classes {clases} you still need to: {lista}."
       },
       "faltaResto": "To pass the whole subject, finish the other classes in its programme.",
-      "restoTerminado": "You finished the other classes."
+      "restoTerminado": "You finished the other classes.",
+      "sinClases": "it has no classes to study yet."
     },
     "faltan": "you still need to pass {lista}.",
     "faltanN": "you still need to pass {n} subjects.",
@@ -834,22 +896,22 @@
       },
       "vf": "Review “{criterio}”",
       "caso": "Solve case {caso}: “{criterio}”",
-      "detalleVf": "{materia}, true or false: statements you haven't answered yet.",
-      "detalleCaso": "{materia}, cases: a different case from the one where it was “not yet”. Then save the attempt in the checklist.",
+      "detalleVf": "{materia}, subject quiz: statements you haven't answered yet.",
+      "detalleCaso": "{materia}, practice cases: a different case from the one that stayed at “not yet”. Then save the attempt in the checklist.",
       "tocaba": "It was due on {fecha}.",
       "despues": {
         "one": "Later: {n} criterion, on {fecha}.",
         "other": "Later: {n} criteria; the next one on {fecha}."
       },
-      "como": "When you get a true-or-false statement wrong or choose “I don't know”, or a criterion stays at “not yet” in a case, that criterion comes back here another day with a different statement or case. If you get it right, it comes back later; if not, sooner.",
+      "como": "When you get something wrong or choose “I don't know” in a subject quiz, or a criterion stays at “not yet” in a practice case, that criterion comes back here another day with other questions. If you get it right, it comes back later; if not, sooner.",
       "antes": "First, review"
     },
     "demostrado": {
       "titulo": "What you've shown",
-      "lead": "What you answered and when, criterion by criterion, in the true or false, the cases and the challenges. Completing steps doesn't count here, and getting it right once doesn't mean you know it for good: that's why reviews come back.",
-      "nada": "Nothing here yet: it shows up when you answer a true or false, save an attempt at a case or report a challenge's tests.",
-      "vf": "True or false",
-      "casos": "Cases",
+      "lead": "What you answered and when, criterion by criterion, in the subject quiz, the practice cases and the challenges. Completing steps does not count here, and getting it right once does not mean you know it for ever: that is why reviews come back.",
+      "nada": "Nothing here yet: it shows up when you answer a subject quiz, save an attempt of a practice case or mark that you passed a challenge's tests.",
+      "vf": "Subject quiz",
+      "casos": "Practice cases",
       "desafios": "Challenges",
       "criterio": "Criterion",
       "ultima": "Last time",

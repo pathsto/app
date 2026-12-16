@@ -1,6 +1,7 @@
 ---
 // Las métricas del sitio, a la vista de todos (docs/metricas.md): los totales de una semana terminada, que la página
-// pide a la API (GET /api/metricas). Los números menores a 10 ya vienen ocultos de la API ("<10").
+// pide a la API (GET /api/metricas). Los totales ya vienen corridos, redondeados a decenas y, debajo de 20, como "<20"
+// (publicable() en api/src/metricas.ts).
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import { idiomas, parametroIdioma } from "../../lib/contenido";
 import { traductor } from "../../lib/textos";
@@ -15,9 +16,10 @@ const t = traductor(idioma);
 <StarlightPage frontmatter={{ title: t("metricas.titulo"), tableOfContents: false }}>
   <p>{t("metricas.intro")}</p>
   <p>{t("metricas.noSe")}</p>
+  <p>{t("metricas.comoSePublica")}</p>
 
   <p>
-    <label>{t("metricas.semana")} <select id="met-semana" hidden></select></label>
+    <label>{t("metricas.semana")} <select id="met-semana" class="gufa-met-semana" hidden></select></label>
   </p>
   <p id="met-estado" role="status">{t("metricas.cargando")}</p>
 
@@ -42,7 +44,7 @@ const t = traductor(idioma);
 <script>
   import { tPagina } from "../../lib/textos";
 
-  type Numero = number | "<10";
+  type Numero = number | "<20";
   type Datos = {
     semana: string | null;
     semanas: string[];
@@ -57,7 +59,7 @@ const t = traductor(idioma);
   const $ = (id: string) => document.getElementById(id)!;
   const estado = $("met-estado");
   const elegir = $("met-semana") as HTMLSelectElement;
-  const num = (n: Numero | undefined) => (n === undefined ? "0" : n === "<10" ? t("metricas.menos") : n.toLocaleString(loc));
+  const num = (n: Numero | undefined) => (n === undefined ? "0" : n === "<20" ? t("metricas.menos") : n.toLocaleString(loc));
   const pct = (x: number) => `${Math.round(x * 100)} %`;
   const fecha = (s: string) => new Date(`${s}T12:00:00Z`).toLocaleDateString(loc, { day: "numeric", month: "long", year: "numeric" });
 
@@ -103,8 +105,9 @@ const t = traductor(idioma);
 
     $("met-preguntas").replaceChildren(
       tabla(
-        [t("metricas.pregunta"), t("metricas.bien"), t("metricas.mal"), t("metricas.noSeResp"), t("metricas.aMedias"), t("metricas.fallas")],
-        d.preguntas.map((p) => [p.clave, num(p.respuestas.bien), num(p.respuestas.mal), num(p.respuestas["no-se"]), num(p.respuestas["a-medias"]), p.fallas === null ? "-" : pct(p.fallas)]),
+        // Fallas va al lado de la pregunta: en celu es lo que tiene que verse sin correr la tabla.
+        [t("metricas.pregunta"), t("metricas.fallas"), t("metricas.bien"), t("metricas.mal"), t("metricas.noSeResp"), t("metricas.aMedias")],
+        d.preguntas.map((p) => [p.clave, p.fallas === null ? "-" : pct(p.fallas), num(p.respuestas.bien), num(p.respuestas.mal), num(p.respuestas["no-se"]), num(p.respuestas["a-medias"])]),
       ),
     );
 
@@ -147,3 +150,16 @@ const t = traductor(idioma);
   elegir.addEventListener("change", () => cargar(elegir.value));
   cargar();
 </script>
+
+<style is:global>
+  /* 44 px para el dedo. */
+  .gufa-met-semana {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+  /* Las claves son largas y sin espacios: que corten donde haga falta, así las otras columnas entran en celu. */
+  #met-datos td:first-child {
+    overflow-wrap: anywhere;
+    min-width: 8rem;
+  }
+</style>

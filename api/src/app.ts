@@ -5,7 +5,7 @@ import type { Config, Db, Mailer } from "./tipos.ts";
 import { hmac, huellaDeMail, normalizarMail, sha256, tokenAleatorio } from "./cripto.ts";
 import { nombreAlAzar } from "./nombres.ts";
 import { mailDeEntrada } from "./mail.ts";
-import { leerEventos, resumen, type Fila } from "./metricas.ts";
+import { leerEventos, publicables, resumen, type Fila } from "./metricas.ts";
 import { contarPedido, firmarFormulario, ipDelPedido, revisarFormulario, ventanaDe, verificarTurnstile } from "./proteccion.ts";
 
 export const COOKIE = "gufa_sesion";
@@ -727,8 +727,9 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
   });
 
   // Los totales de una semana ya terminada (?semana=<lunes>, por defecto la última), para la página pública /metricas/.
-  // La semana en curso no se muestra: verla crecer día a día diría qué se hizo cada día. Los números menores a 10 salen
-  // como "<10" (ver resumen() en metricas.ts).
+  // La semana en curso no se muestra: verla crecer día a día diría qué se hizo cada día. Cada total se publica corrido
+  // por un número secreto de 0 a 9 y redondeado a decenas, y por debajo de 20 sale "<20" (ver publicable() en
+  // metricas.ts). El número sale de EMAIL_HASH_SECRET, con otro prefijo: así no hace falta otra clave.
   app.get("/metricas", async (c) => {
     const semanas = (
       await db.query<{ semana: string }>(`select distinct to_char(semana, 'YYYY-MM-DD') as semana from metricas where semana < ${SEMANA} order by 1 desc`)
@@ -736,7 +737,7 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
     const pedida = c.req.query("semana");
     const semana = pedida && semanas.includes(pedida) ? pedida : (semanas[0] ?? null);
     const filas = semana
-      ? await db.query<Fila>(`select tipo, clave, valor, n from metricas where semana = $1::date`, [semana])
+      ? await publicables(config.secretoMail, semana, await db.query<Fila>(`select tipo, clave, valor, n from metricas where semana = $1::date`, [semana]))
       : [];
     c.header("cache-control", "public, max-age=3600");
     return c.json({ semana, semanas, ...resumen(filas) });

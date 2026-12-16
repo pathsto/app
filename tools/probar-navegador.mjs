@@ -21,7 +21,7 @@
 // En la portada y en una clase, en cada idioma, mira el pie: que sea el contentinfo de la página, que enlace el repo de la
 // app y el de cada carrera y cada base que usa el build (carreras.json), y que el tema elegido ahí quede guardado.
 // Las métricas: que al salir de una clase se mande un solo pedido sin la cookie de sesión, con la vista y el paso, y que
-// /metricas/ muestre los totales con «menos de 10».
+// /metricas/ muestre los totales con «menos de 20».
 // Uso: npm run build && npm run probar:navegador  (o node tools/probar-navegador.mjs [carpeta del sitio])
 // Necesita Chromium para Playwright: npx playwright install --only-shell chromium
 import assert from "node:assert/strict";
@@ -219,7 +219,8 @@ try {
 
 /**
  * Con una cookie de sesión puesta, completa el primer paso de una clase y se va a /metricas/: al salir, la clase manda
- * un solo pedido sin la cookie, con la vista y el paso. /metricas/ muestra los totales que da la API, con «menos de 10».
+ * un solo pedido sin la cookie, con la vista y el paso, al esconderse la página; al salir ya no queda nada que mandar.
+ * /metricas/ muestra los totales que da la API, con «menos de 20».
  */
 async function probarMetricas(ruta) {
   const contexto = await navegador.newContext();
@@ -238,10 +239,10 @@ async function probarMetricas(ruta) {
       const datos = {
         semana: "2026-12-07",
         semanas: ["2026-12-07", "2026-11-30"],
-        vistas: [{ clave: ruta, n: 42 }, { clave: "/poco/", n: "<10" }],
-        pasos: [{ clase: "ejemplo/contar/01", pasos: [{ paso: "01-previa", n: 20 }, { paso: "02-lectura", n: 10 }] }],
-        preguntas: [{ clave: "ejemplo/contar/vf#a", respuestas: { bien: 12, mal: "<10" }, fallas: null }],
-        velocidad: { lcp: { tactil: { "hasta-2.5s": 30, mas: "<10" } }, inp: {} },
+        vistas: [{ clave: ruta, n: 420 }, { clave: "/poco/", n: "<20" }],
+        pasos: [{ clase: "ejemplo/contar/01", pasos: [{ paso: "01-previa", n: 40 }, { paso: "02-lectura", n: 20 }] }],
+        preguntas: [{ clave: "ejemplo/contar/vf#a", respuestas: { bien: 120, mal: 40 }, fallas: 0.25 }],
+        velocidad: { lcp: { tactil: { "hasta-2.5s": 30, mas: "<20" } }, inp: {} },
       };
       return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(datos) });
     }
@@ -256,9 +257,17 @@ async function probarMetricas(ruta) {
     await page.waitForFunction((p) => document.querySelector(`.gufa-paso[data-paso="${p}"]`)?.classList.contains("completo"), primero);
     const { ambito, clase } = await page.locator("#clase").evaluate((el) => ({ ambito: el.dataset.carrera, clase: el.dataset.clase }));
     assert.equal(metricasRecibidas.length, 0, "mandó métricas antes de salir de la página");
+    // La página se esconde (otra pestaña, el teléfono bloqueado): ahí ya manda.
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+      document.dispatchEvent(new Event("visibilitychange"));
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+    });
+    for (let i = 0; i < 20 && !metricasRecibidas.length; i++) await page.waitForTimeout(100);
+    assert.equal(metricasRecibidas.length, 1, "no mandó al esconderse la página");
     await page.goto(`${base}/metricas/`, { waitUntil: "load" });
     await page.waitForFunction(() => !document.getElementById("met-datos").hidden);
-    for (let i = 0; i < 20 && !metricasRecibidas.length; i++) await page.waitForTimeout(100);
+    await page.waitForTimeout(500);
     const deLaClase = metricasRecibidas.filter((e) => e.desde.endsWith(ruta));
     assert.equal(deLaClase.length, 1, `la clase mandó ${deLaClase.length} pedidos de métricas, no uno`);
     assert.ok(cookieDeYo?.includes("gufa_sesion"), "la prueba no puso la cookie de sesión");
@@ -268,11 +277,18 @@ async function probarMetricas(ruta) {
     assert.ok(eventos.some((e) => e[0] === "paso" && e[1] === `${ambito}/${clase}#01-${primero}`), `falta el paso: ${JSON.stringify(eventos)}`);
     assert.ok(eventos.every((e) => !JSON.stringify(e).includes("Respuesta de prueba")), "mandó el texto de una respuesta");
     const texto = await page.locator("#met-datos").innerText();
-    assert.match(texto, /menos de 10/);
-    assert.match(texto, /42/);
+    assert.match(texto, /menos de 20/);
+    assert.match(texto, /420/);
+    assert.match(texto, /25 %/, "la parte de fallas");
+    // En celu, la columna Fallas se ve sin correr la tabla.
+    await page.setViewportSize({ width: 360, height: 740 });
+    const fallas = await page.locator("#met-preguntas th", { hasText: "Fallas" }).boundingBox();
+    assert.ok(fallas && fallas.x + fallas.width <= 360, `en celu la columna Fallas queda afuera: ${JSON.stringify(fallas)}`);
+    const selector = await page.locator("#met-semana").boundingBox();
+    assert.ok(selector && selector.height >= 44, `el selector de semana mide ${selector?.height} px de alto`);
     assert.match(texto, /50 %/, "el paso 2 es la mitad del primero");
     assert.equal(await page.locator("#met-semana option").count(), 2);
-    console.log(`ok métricas: un pedido sin cookie al salir de ${ruta}, y /metricas/ con «menos de 10»`);
+    console.log(`ok métricas: un pedido sin cookie al salir de ${ruta}, y /metricas/ con «menos de 20»`);
   } catch (e) {
     fallas.push(`métricas ${ruta}`);
     console.error(`FALLA métricas ${ruta}: ${e.message}`);

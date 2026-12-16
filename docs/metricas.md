@@ -75,7 +75,7 @@ Las arma `site/src/lib/metricas.ts` y las controla `api/src/metricas.ts`; `tools
 - **Pregunta**: la respuesta de una autoevaluación (la primera vez) y cada respuesta del verdadero o falso, como bien, mal o «No sé». Nunca el texto de una respuesta abierta.
 - **Velocidad**: LCP e INP con `PerformanceObserver`, que trae el navegador, puestos en franjas (los cortes de «bueno» y «a mejorar» de web.dev: 2,5 s y 4 s; 200 ms y 500 ms). INP se aproxima con la interacción más lenta de la página. Nada de librerías.
 
-Todo se junta en memoria y se manda **un** pedido al salir de la página (`pagehide`), con `fetch(…, { keepalive: true, credentials: "omit" })`. `credentials: "omit"` hace que no viaje la cookie de sesión: el contador no sabe si la persona tiene cuenta. No se usa `sendBeacon` porque manda la cookie.
+Todo se junta en memoria y se manda cuando la página se esconde (`visibilitychange` a `hidden`: otra pestaña, el teléfono bloqueado; en celu a veces no llega `pagehide`) o cuando se sale de ella (`pagehide`). Cada cosa viaja una sola vez: la vista y la velocidad en el primer envío y después solo lo nuevo, así que lo normal es **un** pedido por página. Si la página vuelve desde la caché del navegador (atrás/adelante), cuenta como otra vista. Se manda con `fetch(…, { keepalive: true, credentials: "omit" })`. `credentials: "omit"` hace que no viaje la cookie de sesión: el contador no sabe si la persona tiene cuenta. No se usa `sendBeacon` porque manda la cookie.
 
 ### En la API
 
@@ -92,11 +92,14 @@ Los datos de las cuentas (`respuestas_vf`, `pasos`) **no** se usan para métrica
 
 Los totales son públicos: lo que se cuenta queda a la vista de todos, en `/metricas/` (y `/en/metricas/`), enlazada desde el pie. La página pide `GET /api/metricas?semana=<lunes>` y muestra una semana por vez, con las páginas más leídas, los pasos de cada clase con qué parte del primero llega a cada uno, las preguntas que más se fallan y las franjas de velocidad.
 
-Para que no se pueda reconocer a nadie cuando hay poca gente:
+Para que no se pueda reconocer a nadie cuando hay poca gente, ni siquiera mandando eventos a mano:
 
 - Solo semanas terminadas. La semana en curso no se ve: mirarla crecer día a día diría qué se hizo cada día.
-- Todo número menor a 10 sale como `"<10"` ya desde la API, y la página lo muestra como «menos de 10». Lo que se podría despejar de otros números tampoco va: la parte de fallas de una pregunta se calcula solo si todos sus números llegan a 10, y la parte del primer paso, solo si los dos llegan.
-- El orden no delata: lo que tiene menos de 10 va al final, ordenado por clave.
+- Ningún total se publica exacto. A cada uno se le suma un número entre 0 y 9 que sale de una clave secreta (`EMAIL_HASH_SECRET`, con el prefijo `metricas:`), la semana y la fila, y se redondea hacia abajo a decenas (`publicable()` en `api/src/metricas.ts`). El número es siempre el mismo para esa fila de esa semana: pedir la página otra vez no da nada nuevo. Lo publicado es siempre una decena y, en promedio, igual al total real.
+- Si lo publicado queda en menos de 20, sale `"<20"` ya desde la API, y la página lo muestra como «menos de 20».
+- Por qué así: con un umbral sobre el número exacto, quien sabe que una clave tiene 3 puede mandar 7 eventos a mano, verla aparecer con 10 y despejar el 3. Con el corrimiento secreto, lo que se ve después de mandar eventos es una decena que depende de un número que no se conoce: un evento real de más o de menos cambia lo publicado una de cada diez veces, y con cualquier cantidad real k se puede ver lo mismo que con k + 1. Con 10 en total (3 reales y 7 a mano) nunca se ve nada.
+- Lo que se calcula de otros números usa los ya publicados: la parte de fallas de una pregunta va solo si todos sus números llegan a 20, y la parte del primer paso, solo si los dos llegan.
+- El orden no delata: lo que tiene menos de 20 va al final, ordenado por clave.
 - Un valor que no aparece en una pregunta (por ejemplo, nadie respondió «No sé») es cero.
 
 Quien administra puede mirar la tabla directo en la base si necesita los números chicos; el sitio no los muestra.

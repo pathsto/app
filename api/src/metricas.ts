@@ -1,6 +1,8 @@
 // Métricas sin mirar personas (docs/metricas.md): qué acepta POST /api/metricas y qué muestra GET /api/metricas, la
 // página pública de totales. Sin nada de Node: lo usa la app, que corre también en Workers.
 
+import { hmac } from "./cripto.ts";
+
 export const MAX_EVENTOS = 50;
 
 // La dirección de una página del sitio, siempre con barra al final y sin ?consulta: /<carrera>/materias/<materia>/03/.
@@ -45,15 +47,36 @@ export function leerEventos(cuerpo: unknown): Evento[] | null {
   return [...vistos.values()];
 }
 
-/** Debajo de esto, un total no se muestra: con poca gente, un número chico puede decir qué hizo alguien. */
-export const MINIMO = 10;
-export const MENOS = "<10";
+/**
+ * Cómo se publica un total. Un umbral sobre el número exacto no alcanza: quien sabe que una clave tiene 3 puede mandar 7
+ * eventos a mano, verla aparecer con 10 y despejar el 3. Por eso cada total de una semana se publica así:
+ *   1. se le suma un número entre 0 y 9 que sale de una clave secreta, la semana y la fila (siempre el mismo para esa
+ *      fila de esa semana: volver a pedirla no da nada nuevo, y quien no tiene la clave no lo puede saber);
+ *   2. se redondea hacia abajo a decenas;
+ *   3. si queda menos de MINIMO, se publica MENOS.
+ * Así lo publicado es siempre una decena, en promedio igual al total real, y mandar eventos a mano solo deja ver un rango
+ * de diez que se corre con un número desconocido: un evento real de más o de menos cambia lo publicado una de cada diez
+ * veces. docs/metricas.md lo explica, y la página /metricas/ también.
+ */
+export const MINIMO = 20;
+export const MENOS = "<20";
+
+/** El total como se publica (pasos 1 y 2); el paso 3 lo hace resumen(). */
+export async function publicable(secreto: string, semana: string, f: Fila): Promise<number> {
+  const azar = parseInt((await hmac(secreto, `metricas:${semana}:${f.tipo}:${f.clave}:${f.valor}`)).slice(0, 8), 16) % 10;
+  return Math.floor((f.n + azar) / 10) * 10;
+}
+
+/** Las filas de una semana con sus totales ya publicables, listas para resumen(). */
+export async function publicables(secreto: string, semana: string, filas: Fila[]): Promise<Fila[]> {
+  return Promise.all(filas.map(async (f) => ({ ...f, n: await publicable(secreto, semana, f) })));
+}
 
 export type Numero = number | typeof MENOS;
 export type Fila = { tipo: string; clave: string; valor: string; n: number };
 
 const mostrar = (n: number): Numero => (n >= MINIMO ? n : MENOS);
-/** Para ordenar sin delatar nada: los «menos de 10» van al final y entre ellos por clave, no por su número. */
+/** Para ordenar sin delatar nada: los «menos de 20» van al final y entre ellos por clave, no por su número. */
 const mayorPrimero = <T extends { clave: string; n: number }>(a: T, b: T) =>
   (b.n >= MINIMO ? b.n : 0) - (a.n >= MINIMO ? a.n : 0) || a.clave.localeCompare(b.clave);
 
@@ -73,8 +96,8 @@ export interface Resumen {
 }
 
 /**
- * Los totales de una semana, listos para mostrar a cualquiera: todo número menor a MINIMO sale como MENOS, también los
- * que se podrían despejar de otros (la parte de fallas de una pregunta solo va si sus números son todos grandes).
+ * Los totales de una semana, ya pasados por publicables(), listos para mostrar a cualquiera: todo número menor a MINIMO
+ * sale como MENOS, y la parte de fallas de una pregunta solo va si todos sus números llegan a MINIMO.
  */
 export function resumen(filas: Fila[]): Resumen {
   const de = (tipo: string) => filas.filter((f) => f.tipo === tipo);

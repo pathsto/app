@@ -6,6 +6,11 @@
   "objetivos": [
     "Contar los renglones de un archivo y mostrar cómo se comprobó"
   ],
+  "entender": ["Qué cuenta wc -l y por qué un archivo sin salto final da un renglón menos"],
+  "construir": {
+    "que": "Un comando que cuente los renglones de un archivo largo",
+    "comprobar": "Contá a mano los renglones de un archivo corto y compará"
+  },
   "minutos": 15,
   "decision": { "paso": "autoevaluacion", "pregunta": "opcion-uno" },
   "bibliografia": [

@@ -1,11 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gufa.dev/schemas/base.schema.json",
-  "title": "Base de materias comunes",
-  "description": "Las materias que comparten varias carreras, con sus correlativas entre ellas. Cada carrera que usa una la nombra en su carrera.json con \"desde\" y le pone su paso. El material de cada materia está en materias/<id>/, igual que en una carrera; si esa carpeta no existe, la materia está planificada.",
+  "title": "Base de tramos comunes",
+  "description": "Los tramos que comparten varios caminos, con sus correlativas entre ellos. Cada camino que usa uno lo nombra en su camino.json con \"desde\" y le pone su paso. El material de cada tramo está en tramos/<id>/ (antes materias/<id>/), igual que en un camino; si esa carpeta no existe, el tramo está planificado. Los tramos van en \"tramos\" o, con el nombre de antes, en \"materias\" (docs/formato.md).",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "titulo", "version", "repo", "materias"],
+  "required": ["id", "titulo", "version", "repo"],
+  "oneOf": [{ "required": ["tramos"] }, { "required": ["materias"] }],
   "properties": {
     "$schema": { "type": "string" },
     "id": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "Con este id se guarda el avance en sus materias, el mismo para todas las carreras que las usan. No puede ser el de una carrera." },
@@ -21,7 +22,8 @@
     },
     "licencia": { "type": "string", "pattern": "^[A-Za-z0-9.+-]+$", "description": "La licencia del material de la base, como identificador SPDX (CC-BY-SA-4.0, CC-BY-4.0, CC0-1.0…). El pie del sitio la muestra. Si falta, el sitio la lee de la primera línea del LICENSE del repo." },
     "repo": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", "description": "Repo de GitHub de la base (owner/nombre). Es el que nombran las carreras en \"desde\"." },
-    "materias": {
+    "materias": { "$ref": "#/properties/tramos", "description": "El nombre de antes de \"tramos\". Se acepta por ahora, con un aviso del validador." },
+    "tramos": {
       "type": "array",
       "items": {
         "type": "object",

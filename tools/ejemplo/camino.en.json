@@ -1,9 +1,10 @@
 {
-  "original": "e54ce1f39331",
+  "original": "ac5e46601280",
   "titulo": "Example program (fictional)",
-  "descripcion": "Made-up content to test the app. It is not a GUFA program.",
+  "descripcion": "Made-up content to test the app. It is not a GUFA path.",
+  "objetivo": "Count, measure and compare things in a file, and explain how you checked it.",
   "vertical": { "nombre": "Testing" },
-  "materias": {
+  "tramos": {
     "leer": { "titulo": "Reading carefully (fictional, common)" },
     "contar": { "titulo": "Counting things (fictional)" },
     "medir": { "titulo": "Measuring things (fictional, no classes yet)" },

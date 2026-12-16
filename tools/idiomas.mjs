@@ -92,6 +92,7 @@ export const TEXTOS = {
     titulo: TEXTO,
     fuentes: porId("ref", { para_que: TEXTO }),
     preguntas: porId("id", { enunciado: TEXTO, explicacion: TEXTO, opciones: LISTA, respuesta_modelo: TEXTO }),
+    repaso: porId("id", { enunciado: TEXTO, explicacion: TEXTO, opciones: LISTA, respuesta_modelo: TEXTO }),
   },
 };
 

@@ -3,7 +3,27 @@
   "titulo": "Example capsules (fictional)",
   "descripcion": "A made-up course to test the capsule view.",
   "unidades": {
-    "mirar": { "titulo": "Looking calmly", "capsulas": { "1": { "titulo": "A single idea" }, "2": { "titulo": "From memory" }, "3": { "titulo": "A planned capsule" } } },
-    "juntar": { "titulo": "Putting ideas together", "capsulas": { "1": { "titulo": "A planned integration piece" } } }
+    "mirar": {
+      "titulo": "Looking calmly",
+      "capsulas": {
+        "1": {
+          "titulo": "A single idea"
+        },
+        "2": {
+          "titulo": "From memory"
+        },
+        "3": {
+          "titulo": "A planned capsule"
+        }
+      }
+    },
+    "juntar": {
+      "titulo": "Putting ideas together",
+      "capsulas": {
+        "1": {
+          "titulo": "A planned integration piece"
+        }
+      }
+    }
   }
 }

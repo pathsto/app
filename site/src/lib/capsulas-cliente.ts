@@ -1,11 +1,13 @@
 // La página de una unidad de un curso en cápsulas, en el navegador (docs/capsulas.md). Poco JS sobre un HTML que ya se
 // lee entero sin él:
-//   · las preguntas de memoria se contestan en la tarjeta, con la devolución enseguida (sin JS, la respuesta está en un
-//     plegable);
+//   · cada tarjeta muestra primero el texto y el botón «Ya leí, preguntame», que lo pliega y muestra las preguntas: se
+//     contestan de memoria, sin el texto a la vista, con la devolución enseguida; al contestarlas todas, el texto vuelve
+//     y aparece «Siguiente» (sin JS se lee todo, y la respuesta de cada pregunta está en un plegable);
 //   · al contestar todas las preguntas de una cápsula, queda leída: se guarda en este navegador y, con sesión, en la
 //     cuenta, con la misma API que el avance de una clase (carrera = el curso, clase = <unidad>/<NN>, paso «leida»);
 //   · se ve cuántas leíste en la unidad, y al entrar la página lleva a la primera sin leer;
-//   · los repasos que tocan hoy (capsulas-repaso.ts) aparecen intercalados con las cápsulas nuevas, a partir de ahí.
+//   · los repasos que tocan hoy (capsulas-repaso.ts) aparecen intercalados con las cápsulas nuevas, a partir de ahí; en la
+//     página de repaso del curso (soloRepaso), solos.
 import { api, claveLocal, yo } from "./api";
 import { LEIDA, claveRepaso, esRepaso, intercalar, juntar, leerEstado, leida, pendientes, todasRespondidas, type EstadoCapsula, type Pendiente } from "./capsulas-repaso";
 
@@ -26,6 +28,8 @@ interface Datos {
   catalogo: { id: string; version: string }[];
   textos: Record<string, string>;
   repasoDe: { one: string; other: string };
+  /** La página de repaso del curso: sin cápsulas nuevas, solo los repasos de hoy. */
+  soloRepaso?: boolean;
 }
 type DelCurso = { capsulas: Record<string, { titulo: string; href: string; version: string; preguntas: PreguntaHtml[] }> };
 
@@ -117,6 +121,8 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       respuesta.open = true;
       cerrar();
     };
+    // Al comprobar, el botón queda deshabilitado: el foco va a la devolución y no se pierde en la página.
+    const enfocarDevolucion = () => devolucion.focus({ preventScroll: true });
     const mostrarAbierta = (texto: string, sabia: boolean | null) => {
       const area = form.querySelector<HTMLTextAreaElement>("textarea")!;
       area.value = texto;
@@ -146,6 +152,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
         }
         const n = Number(elegida.value);
         mostrarOpcion(n);
+        enfocarDevolucion();
         await responder(id, clavePregunta, String(n), n === Number(form.dataset.correcta));
         alTerminar();
       } else {
@@ -166,27 +173,104 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       const sabia = boton.dataset.sabia === "si";
       const texto = form.querySelector<HTMLTextAreaElement>("textarea")!.value.trim();
       mostrarAbierta(texto, sabia);
+      enfocarDevolucion();
       await responder(id, clavePregunta, texto, sabia);
       alTerminar();
     });
   }
 
   // --- Las tarjetas de esta unidad.
+  // La cápsula que se está leyendo, para el hilo: «3 de 8 · 2 leídas».
+  let capsulaALaVista: HTMLLIElement | null = null;
+  const enPantalla = new IntersectionObserver(
+    (entradas) => {
+      for (const e of entradas) if (e.isIntersecting) capsulaALaVista = (e.target as HTMLElement).closest<HTMLLIElement>("li[data-id]");
+      dibujarAvance();
+    },
+    { rootMargin: "-45% 0px -45% 0px" },
+  );
+  for (const x of mazo.querySelectorAll<HTMLElement>("li[data-id] .cap-tarjeta")) enPantalla.observe(x);
   function dibujarAvance() {
     const leidas = tarjetas.filter((li) => leida(estado(li.dataset.id!))).length;
     for (const li of tarjetas) li.querySelector<HTMLElement>("[data-leida]")!.hidden = !leida(estado(li.dataset.id!));
-    raiz.querySelector<HTMLElement>(".cap-hilo-avance")!.hidden = false;
+    const avance = raiz.querySelector<HTMLElement>(".cap-hilo-avance");
+    if (!avance) return;
+    avance.hidden = false;
     raiz.querySelector<HTMLProgressElement>("[data-progreso]")!.value = leidas;
-    raiz.querySelector<HTMLElement>("[data-progreso-texto]")!.textContent = textos.progreso.replace("{n}", String(leidas)).replace("{total}", String(tarjetas.length));
+    const aca = tarjetas.indexOf(capsulaALaVista ?? tarjetas[0]) + 1;
+    raiz.querySelector<HTMLElement>("[data-progreso-texto]")!.textContent = textos.progresoAca
+      .replace("{aca}", String(aca))
+      .replace("{n}", String(leidas))
+      .replace("{total}", String(tarjetas.length));
   }
+  const alLlegar = new IntersectionObserver(
+    (entradas) => {
+      for (const e of entradas) {
+        const li = (e.target as HTMLElement).closest<HTMLLIElement>("li[data-id]")!;
+        if (e.isIntersecting && li.dataset.fase === "leyendo") fase(li, "preguntas");
+      }
+    },
+    { threshold: 0.6 },
+  );
+  // Las fases de una tarjeta: «leyendo» (el texto y el botón para pasar a las preguntas), «preguntas» (el texto plegado,
+  // las preguntas a la vista) y «lista» (todo contestado: el texto vuelve y aparece «Siguiente»).
+  const preguntasDe = (li: HTMLLIElement) => (li.dataset.preguntas ?? "").split(" ").filter(Boolean);
+  // Cada cápsula son varias tarjetas de una pantalla: las de texto y una por pregunta. Al llegar a las preguntas (con el
+  // botón o deslizando), las de texto se pliegan hasta contestar todo; así se contesta de memoria.
+  function fase(li: HTMLLIElement, cual: "leyendo" | "preguntas" | "lista") {
+    const antes = li.dataset.fase;
+    li.dataset.fase = cual;
+    if (antes === cual) return;
+    // Lo que está a la vista se queda a la vista aunque arriba se plieguen o se abran tarjetas.
+    const ancla = cual === "leyendo" ? null : tarjetaALaVista();
+    for (const x of li.querySelectorAll<HTMLElement>("[data-texto]")) x.hidden = cual === "preguntas";
+    li.querySelector<HTMLElement>("[data-plegado]")!.hidden = cual !== "preguntas";
+    li.querySelector<HTMLElement>("[data-ya]")!.hidden = cual !== "leyendo";
+    li.querySelector<HTMLElement>(".cap-siguiente")!.hidden = cual !== "lista";
+    if (ancla && li.contains(ancla)) ancla.scrollIntoView({ block: "start" });
+  }
+  // Un gesto (rueda, trackpad o dedo) avanza una tarjeta como mucho. scroll-snap-stop: always lo pide en el CSS, pero no
+  // todos los navegadores lo cumplen con un gesto fuerte: al terminar el desplazamiento, si saltó más de una, vuelve a la
+  // que seguía. Los saltos propios (Siguiente, retomar, el teclado) no son gestos y no se tocan.
+  let desdeGesto: HTMLElement | null = null;
+  const empiezaGesto = () => {
+    desdeGesto ??= tarjetaALaVista();
+  };
+  addEventListener("wheel", empiezaGesto, { passive: true });
+  addEventListener("touchstart", empiezaGesto, { passive: true });
+  addEventListener("scrollend", () => {
+    const desde = desdeGesto;
+    desdeGesto = null;
+    if (!desde) return;
+    const lista = [...mazo.querySelectorAll<HTMLElement>(".cap-tarjeta")].filter((x) => x.offsetParent !== null);
+    const i = lista.indexOf(desde);
+    const j = lista.indexOf(tarjetaALaVista()!);
+    if (i >= 0 && j >= 0 && Math.abs(j - i) > 1) lista[i + Math.sign(j - i)].scrollIntoView({ block: "start" });
+  });
+  /** La tarjeta que ocupa la pantalla ahora: la primera cuyo borde de abajo está por debajo del hilo. */
+  function tarjetaALaVista(): HTMLElement | null {
+    const alto = raiz.querySelector<HTMLElement>(".cap-hilo")?.offsetHeight ?? 0;
+    return [...mazo.querySelectorAll<HTMLElement>(".cap-tarjeta")].find((x) => !x.hidden && x.getBoundingClientRect().bottom > alto + 40) ?? null;
+  }
+  const faseSegunEstado = (li: HTMLLIElement) => fase(li, todasRespondidas(estado(li.dataset.id!), preguntasDe(li)) ? "lista" : "leyendo");
   for (const li of tarjetas) {
     const id = li.dataset.id!;
-    const preguntas = (li.dataset.preguntas ?? "").split(" ").filter(Boolean);
-    for (const form of li.querySelectorAll<HTMLFormElement>("form.cap-pregunta")) {
-      prepararPregunta(form, id, form.dataset.pregunta!, () => {
-        if (todasRespondidas(estado(id), preguntas)) void completar(id);
-      });
-    }
+    const preguntas = preguntasDe(li);
+    faseSegunEstado(li);
+    const primeraPregunta = li.querySelector<HTMLElement>("[data-pregunta-tarjeta]")!;
+    li.querySelector<HTMLButtonElement>("[data-preguntame]")!.addEventListener("click", () => {
+      primeraPregunta.scrollIntoView({ block: "start" });
+      fase(li, "preguntas");
+      primeraPregunta.querySelector<HTMLElement>("h3")!.focus({ preventScroll: true });
+    });
+    // Deslizando hasta la primera pregunta, sin el botón, también se pliega el texto.
+    alLlegar.observe(primeraPregunta);
+    for (const form of li.querySelectorAll<HTMLFormElement>("form.cap-pregunta")) prepararPregunta(form, id, form.dataset.pregunta!, () => terminar(li));
+  }
+  function terminar(li: HTMLLIElement) {
+    if (!todasRespondidas(estado(li.dataset.id!), preguntasDe(li))) return;
+    void completar(li.dataset.id!);
+    fase(li, "lista");
   }
   dibujarAvance();
 
@@ -205,9 +289,10 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
         if (previa && !form.querySelector("[type=submit]:disabled")) {
           const nuevo = form.cloneNode(true) as HTMLFormElement;
           form.replaceWith(nuevo);
-          prepararPregunta(nuevo, li.dataset.id!, nuevo.dataset.pregunta!, () => {});
+          prepararPregunta(nuevo, li.dataset.id!, nuevo.dataset.pregunta!, () => terminar(li));
         }
       }
+      if (li.dataset.fase === "leyendo") faseSegunEstado(li);
     }
     dibujarAvance();
   }
@@ -226,10 +311,17 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
         datos.repaso,
         new Date(),
       );
-      intercalarRepasos(lista, delCurso, primeraSinLeer);
+      // Si ya leyó toda la unidad, los repasos van desde arriba, entre las cápsulas, y no juntos al fondo.
+      intercalarRepasos(lista, delCurso, primeraSinLeer ?? tarjetas[0] ?? null);
     } catch {
       // Sin el archivo de preguntas no hay repaso hoy; la unidad se lee igual.
     }
+  }
+  if (datos.soloRepaso) {
+    // La página de repaso: dice si hoy no había nada.
+    const hay = mazo.querySelectorAll(".cap-repaso").length > 0;
+    raiz.querySelector<HTMLElement>("[data-sin-repasos]")!.hidden = hay;
+    raiz.querySelector<HTMLElement>("[data-con-repasos]")!.hidden = !hay;
   }
   if (!location.hash && huboLectura && primeraSinLeer && window.scrollY < 40) {
     const destino = primeraSinLeer.previousElementSibling?.classList.contains("cap-repaso") ? primeraSinLeer.previousElementSibling : primeraSinLeer;
@@ -265,7 +357,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       li.querySelector("[data-repaso-pregunta]")!.append(form);
       mazo.insertBefore(li, siguiente);
       siguiente = li;
-      prepararPregunta(form, x.p.id, claveRepaso(x.p.dias, x.q.id), () => {});
+      prepararPregunta(form, x.p.id, claveRepaso(x.p.dias, x.p.intento, x.q.id), () => {});
     }
   }
 
@@ -286,7 +378,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     form.innerHTML =
       `<fieldset><legend>${q.enunciado}</legend>${opciones}</fieldset>` +
       `<div class="cap-acciones" hidden data-acciones><button type="submit" class="btn">${q.tipo === "opcion" ? textos.comprobar : textos.verRespuesta}</button></div>` +
-      `<p class="cap-devolucion" role="status" aria-live="polite" data-devolucion></p>` +
+      `<p class="cap-devolucion" role="status" aria-live="polite" tabindex="-1" data-devolucion></p>` +
       `<details class="cap-respuesta"><summary>${textos.verRespuesta}</summary><p><strong>${q.tipo === "opcion" ? textos.laRespuesta : textos.respuestaModelo}</strong></p><div>${q.respuesta}</div><div class="cap-explicacion">${q.explicacion}</div>${autoevaluo}</details>`;
     return form;
   }

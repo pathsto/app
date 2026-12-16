@@ -33,6 +33,13 @@
       "maxItems": 4,
       "description": "Una o dos en una cápsula; hasta cuatro en una integración. Mismo formato que una autoevaluación de clase.",
       "items": { "$ref": "autoevaluacion.schema.json#/properties/preguntas/items" }
+    },
+    "repaso": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "description": "Preguntas solo para el repaso: no aparecen al leer la cápsula, vuelven en los días de repaso del curso (de a una, rotando). Conviene que sean un caso nuevo con la misma idea. Sin este campo, el repaso usa las preguntas de la cápsula.",
+      "items": { "$ref": "autoevaluacion.schema.json#/properties/preguntas/items" }
     }
   }
 }

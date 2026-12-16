@@ -1,16 +1,21 @@
-/* Cursos en cápsulas (docs/capsulas.md): el mazo de una unidad, una cápsula por pantalla, que se lee deslizando hacia
-   abajo. Con los tokens del estilo Taller (taller.css). Primero el celular: la tarjeta ocupa la pantalla; en compu queda
-   una columna centrada, del ancho de una lectura. Sin JS se leen todas en fila. */
+/* Cursos en cápsulas (docs/capsulas.md): el mazo de una unidad, que se lee deslizando hacia abajo de a una tarjeta por
+   pantalla. Cada cápsula son varias tarjetas seguidas: su texto cortado en secciones y una por pregunta. Con los tokens
+   del estilo Taller (taller.css). Primero el celular: cada tarjeta entra entera en la pantalla; en compu queda una columna
+   centrada, del ancho de una lectura. Sin JS se leen todas en fila. */
 
-/* El encaje de a una tarjeta: solo en la página de una unidad (la que tiene el mazo). El principio de la página también
-   es un punto de encaje, para que al abrirla se vea el encabezado y no salte a la primera tarjeta. */
+/* El encaje de a una tarjeta: solo en la página de una unidad o del repaso (la que tiene el mazo). Obligatorio y sin
+   saltear: un gesto fuerte avanza una tarjeta, no varias. El principio de la página y el pie también son puntos de encaje,
+   para que se puedan ver. */
 html:has(.cap-mazo) {
   --alto-hilo: 4.6rem;
-  scroll-snap-type: y proximity;
+  scroll-snap-type: y mandatory;
   scroll-padding-top: var(--alto-hilo);
 }
 html:has(.cap-mazo) body {
   scroll-snap-align: start;
+}
+html:has(.cap-mazo) .gufa-pie {
+  scroll-snap-align: end;
 }
 @media (min-width: 48rem) {
   html:has(.cap-mazo) {
@@ -101,14 +106,40 @@ html:has(.cap-mazo) body {
   padding: 0;
   list-style: none;
 }
+.cap-capsula {
+  margin: 0;
+}
+.cap-capsula > article {
+  display: contents;
+}
 .cap-tarjeta {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  box-sizing: border-box;
   min-height: calc(100svh - var(--alto-hilo));
-  padding: 2rem 0;
+  min-height: calc(100dvh - var(--alto-hilo));
+  padding: 1.25rem 0;
   scroll-snap-align: start;
+  scroll-snap-stop: always;
   border-bottom: 1px solid var(--linea);
+}
+.cap-tarjeta[hidden] {
+  display: none;
+}
+.cap-parte + .cap-parte,
+.cap-parte + .cap-preguntas,
+.cap-preguntas + .cap-preguntas {
+  border-top: 0;
+}
+.cap-donde-sigue span {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.cap-seccion {
+  margin: 0.35rem 0 0.6rem;
+  font-size: var(--t-lg);
+  line-height: 1.25;
 }
 .cap-tarjeta:focus {
   outline: none;
@@ -154,12 +185,46 @@ html:has(.cap-mazo) body {
   color: var(--sobre-sol);
 }
 
-/* --- Las preguntas de memoria, en la misma tarjeta. */
-.cap-preguntas {
+/* --- La página de repaso: la presentación no ocupa una pantalla entera. */
+.cap-mazo-repaso .cap-intro {
+  min-height: auto;
+}
+.cap-mazo-repaso .cap-intro h1 {
+  font-size: var(--t-xl);
+}
+.cap-fin[hidden] {
+  display: none;
+}
+
+/* --- «Ya leí, preguntame»: pliega el texto y muestra las preguntas (solo con JS; sin JS se ve todo). */
+.cap-ya {
   margin-top: 1.75rem;
-  padding: 1.25rem 1.25rem 0.5rem;
+  padding: 1.25rem;
   border-radius: var(--radio-grande);
   background: var(--panel);
+}
+.cap-ya .gufa-nota {
+  margin: 0.6rem 0 0;
+}
+.cap-plegado {
+  margin: 0.5rem 0 0;
+  padding: 0.6rem 0.9rem;
+  border-inline-start: 3px solid var(--acento);
+}
+.cap-ya[hidden],
+.cap-plegado[hidden],
+.cap-preguntas[hidden],
+.cap-siguiente[hidden],
+[data-texto][hidden] {
+  display: none;
+}
+
+/* --- Las preguntas de memoria, en la misma tarjeta. */
+.cap-preguntas {
+  gap: 0.25rem;
+}
+.cap-preguntas .cap-pregunta {
+  margin-top: 0.75rem;
 }
 .cap-preguntas h3 {
   margin: 0;
@@ -169,6 +234,11 @@ html:has(.cap-mazo) body {
   margin: 0.25rem 0 1rem;
 }
 .cap-repaso .cap-preguntas {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+.cap-pie {
   margin-top: 0.5rem;
 }
 .cap-pregunta {
@@ -396,4 +466,8 @@ html:has(.cap-mazo) body {
 }
 .cap-unidad-lista .integracion::marker {
   color: var(--aviso);
+}
+
+.cap-repasar[hidden], [data-repasar][hidden] {
+  display: none;
 }

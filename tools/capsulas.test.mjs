@@ -8,9 +8,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validarContenido } from "./validar.mjs";
 import { capsulas, faltaCapsulas, RESERVADAS } from "./carrera.mjs";
-import { avisosDeRitmo, contarPalabras, PALABRAS_CAPSULA } from "./capsulas.mjs";
+import { avisosDeOpciones, avisosDeRitmo, contarPalabras, PALABRAS_CAPSULA, REPASO } from "./capsulas.mjs";
 import { estadoTraducciones, unidadesDeTraduccion } from "./idiomas.mjs";
-import { claveRepaso, dia, etapa, intercalar, juntar, leerEstado, pendientes, retomar, todasRespondidas, vacio } from "../site/src/lib/capsulas-repaso.ts";
+import { claveRepaso, dia, leerClaveRepaso, etapa, intercalar, juntar, leerEstado, pendientes, retomar, todasRespondidas, vacio } from "../site/src/lib/capsulas-repaso.ts";
 
 const tools = dirname(fileURLToPath(import.meta.url));
 const ejemplo = join(tools, "ejemplo-capsulas");
@@ -173,13 +173,37 @@ test("pendientes: uno por cápsula, el del último día que pasó, rotando la pr
 
 test("pendientes: no repite un repaso contestado ni dos repasos de la misma cápsula el mismo día", () => {
   const e = leidaHace(3, HOY);
-  e.autoev[claveRepaso(3, "a")] = { respuesta: "0", correcta: true };
+  e.autoev[claveRepaso(3, 1, "a")] = { respuesta: "0", correcta: true };
   assert.deepEqual(pendientes([{ id: "u/01", estado: e, preguntas: ["a"] }], [1, 3, 7], HOY), []);
   const f = leidaHace(3, HOY);
-  f.autoev[claveRepaso(1, "a")] = { respuesta: "0", correcta: true };
-  f.repasos[claveRepaso(1, "a")] = HOY.toISOString(); // el del día 1 lo contestó recién, hoy
+  f.autoev[claveRepaso(1, 1, "a")] = { respuesta: "0", correcta: true };
+  f.repasos[claveRepaso(1, 1, "a")] = HOY.toISOString(); // el del día 1 lo contestó recién, hoy
   assert.deepEqual(pendientes([{ id: "u/01", estado: f, preguntas: ["a"] }], [1, 3, 7], HOY), []);
   assert.equal(pendientes([{ id: "u/01", estado: f, preguntas: ["a"] }], [1, 3, 7], new Date(2026, 11, 17, 9)).length, 1, "al otro día sí");
+});
+
+test("pendientes: un repaso que estuvo mal vuelve al otro día, con la misma pregunta y un intento más", () => {
+  const e = leidaHace(4, HOY);
+  e.autoev[claveRepaso(3, 1, "b")] = { respuesta: "2", correcta: false };
+  e.repasos[claveRepaso(3, 1, "b")] = new Date(2026, 11, 15, 20).toISOString(); // ayer
+  assert.deepEqual(
+    pendientes([{ id: "u/01", estado: e, preguntas: ["a", "b"] }], [1, 3, 7], HOY).map((p) => [p.dias, p.intento, p.pregunta]),
+    [[3, 2, "b"]],
+  );
+  e.autoev[claveRepaso(3, 2, "b")] = { respuesta: "1", correcta: true };
+  e.repasos[claveRepaso(3, 2, "b")] = new Date(2026, 11, 15, 21).toISOString();
+  assert.deepEqual(pendientes([{ id: "u/01", estado: e, preguntas: ["a", "b"] }], [1, 3, 7], HOY), [], "acertada, no vuelve");
+  const f = leidaHace(3, HOY);
+  f.autoev[claveRepaso(3, 1, "a")] = { respuesta: "no sé", correcta: false };
+  f.repasos[claveRepaso(3, 1, "a")] = HOY.toISOString();
+  assert.deepEqual(pendientes([{ id: "u/01", estado: f, preguntas: ["a"] }], [1, 3, 7], HOY), [], "el mismo día no");
+});
+
+test("el repaso por defecto suma uno a las tres semanas", () => {
+  assert.deepEqual(REPASO, [1, 3, 7, 21]);
+  assert.equal(etapa(leidaHace(25, HOY).fechas.leida, REPASO, HOY), 21);
+  assert.equal(leerClaveRepaso("repaso-21-3-detectar")?.pregunta, "detectar");
+  assert.equal(leerClaveRepaso("detectar"), null);
 });
 
 test("intercalar: un repaso antes de cada cápsula nueva y los que sobran al final", () => {
@@ -205,4 +229,13 @@ test("el estado guardado: se lee aunque falten partes o esté roto, y se junta c
   assert.ok(todasRespondidas(junto, ["a"]));
   assert.ok(!todasRespondidas(junto, ["a", "b"]));
   assert.equal(dia(new Date(2026, 0, 5, 23, 59)), "2026-01-05");
+});
+
+test("avisos de opciones: la correcta mucho más larga, o casi siempre en el mismo lugar", () => {
+  const q = (id, correcta, opciones = ["Una opción corta.", "Otra opción corta.", "Una tercera corta."]) => ({ ruta: "c.json", q: { id, tipo: "opcion", opciones, correcta } });
+  const larga = avisosDeOpciones({ id: "u" }, [q("a", 0, ["Esta es la correcta, con toda su explicación de por qué lo es.", "No.", "Tampoco."])]);
+  assert.match(larga.join("\n"), /mucho más larga/);
+  assert.deepEqual(avisosDeOpciones({ id: "u" }, [q("a", 0), q("b", 1), q("c", 2), q("d", 1)]), []);
+  assert.match(avisosDeOpciones({ id: "u" }, [q("a", 1), q("b", 1), q("c", 1), q("d", 0)]).join("\n"), /la opción 2 en 3 de 4/);
+  assert.deepEqual(avisosDeOpciones({ id: "u" }, [{ ruta: "c.json", q: { id: "x", tipo: "abierta" } }]), []);
 });

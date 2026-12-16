@@ -24,7 +24,7 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     // Las palabras clave de Wikipedia salen de la caché del fixture, sin pedir nada a la red ni tocar site/wikipedia.json.
     const env = { ...process.env, CARRERAS_JSON: CONFIG, WIKIPEDIA_CACHE: CACHE, WIKIPEDIA: "no" };
     const cacheSitio = readFileSync(join(raiz, "site/wikipedia.json"), "utf8");
-    for (const v of ["CARRERAS", "CONTENT_DIR", "BASES", "CAPSULAS"]) delete env[v]; // la lista sale solo del archivo
+    for (const v of ["CAMINOS", "CARRERAS", "CONTENT_DIR", "BASES", "CAPSULAS"]) delete env[v]; // la lista sale solo del archivo
     // npm run build -w site corre antes el validador (prebuild), con la misma config.
     execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", dist], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
     const pagina = (ruta) => {
@@ -69,6 +69,42 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
 
     const comun = pagina("huerta/tramos/leer/01");
     assert.match(comun, /data-carrera="comunes-ficticias"/, "la materia común sale de la base y guarda con su id");
+
+    // Caminos y tramos (docs/formato.md). huerta está escrito con los nombres de antes (carrera.json, materias/,
+    // materia.json) y ejemplo con los nuevos: los dos se arman igual.
+    assert.ok(existsSync(join(raiz, "tools/fixtures/sumar-carrera/huerta/carrera.json")), "huerta sigue en el formato de antes");
+    assert.ok(existsSync(join(raiz, "tools/ejemplo/camino.json")), "ejemplo está en el formato nuevo");
+    // Las direcciones con materias/ redirigen a tramos/, en los dos idiomas, sin servidor.
+    for (const [vieja, nueva] of [
+      ["ejemplo/materias/contar/01", "/ejemplo/tramos/contar/01/"],
+      ["en/ejemplo/materias/contar/01", "/en/ejemplo/tramos/contar/01/"],
+      ["ejemplo/materias/contar", "/ejemplo/tramos/contar/"],
+      ["ejemplo/materias/contar/desafios/01", "/ejemplo/tramos/contar/desafios/01/"],
+      ["huerta/materias/regar/01", "/huerta/tramos/regar/01/"],
+      ["en/huerta/materias/regar", "/en/huerta/tramos/regar/"],
+    ]) {
+      assert.match(pagina(vieja), new RegExp(`http-equiv="refresh" content="0;url=${nueva.replaceAll("/", "\\/")}"`), `/${vieja}/ redirige a ${nueva}`);
+    }
+    // La página del camino: su objetivo arriba, los tramos en orden y numerados, y uno solo con «Seguí por acá».
+    const camino = pagina("ejemplo");
+    assert.match(camino, /Adónde lleva este camino<\/p><p class="bajada gufa-camino-objetivo">Contar, medir y comparar/, "el objetivo de camino.json, arriba");
+    const tramos = [...camino.matchAll(/<li class="fila gufa-camino-tramo[^"]*" data-tramo="([^"]+)"[\s\S]*?Tramo (\d+)<\/span>/g)];
+    assert.deepEqual(tramos.map((m) => Number(m[2])), tramos.map((_, i) => i + 1), "los tramos van numerados en orden");
+    assert.deepEqual(tramos.slice(0, 3).map((m) => m[1]), ["leer", "contar", "medir"]);
+    assert.equal(camino.match(/gufa-camino-tramo[^"]* siguiente"/g)?.length, 1, "uno solo es el siguiente");
+    assert.match(camino, /<span class="gufa-seguir-aca">Seguí por acá<\/span>/);
+    assert.doesNotMatch(camino, /Por dónde empezar|elegí|elegir/i, "nada sugiere elegir un recorrido");
+    // Las tres preguntas en la página del tramo, al lado de su bibliografía, y en «Sobre esta clase».
+    const contar = pagina("ejemplo/tramos/contar");
+    for (const p of ["saber-antes", "entender", "construir"]) assert.match(contar, new RegExp(`data-pregunta="${p}"`), `el tramo muestra ${p}`);
+    assert.match(contar, /Cómo comprobar que anda:<\/strong> Compará su resultado con wc -l/);
+    assert.match(contar, /Bibliografía del tramo/);
+    assert.match(pagina("ejemplo/tramos/medir"), /Lo que se ve en Contar cosas \(ficticia\)\./, "sin saber_antes, sale de las correlativas");
+    const clase1 = pagina("ejemplo/tramos/contar/01");
+    assert.match(clase1, /data-pregunta="entender"><summary>Qué vas a entender<\/summary>/);
+    assert.doesNotMatch(clase1, /Qué vas a poder hacer al terminar/);
+    assert.match(pagina("ejemplo/tramos/contar/03"), /data-pregunta="entender"><summary>Qué vas a entender<\/summary><ul><li>Probar cómo se ven/, "sin entender, muestra los objetivos");
+    assert.match(pagina("en/ejemplo/tramos/contar/01"), /What you(&#39;|')ll understand[\s\S]*How to check it works:/, "en inglés, con su traducción");
 
     // El curso en cápsulas, sumado con una línea en "capsulas".
     assert.match(portada, /href="\/capsulas\/capsulas-ficticias\/"/, "la portada enlaza el curso en cápsulas");

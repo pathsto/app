@@ -24,15 +24,15 @@ EXPOSE 3000
 CMD ["node", "api/src/node.ts"]
 
 # ---- Sitio: se valida el contenido y se arma. Si una clase no es válida, el build falla.
-# Las carreras, las bases de materias comunes y los cursos en cápsulas son los de carreras.json. "carrera_local" y "base_local" son copias
+# Los caminos, las bases de tramos comunes y los cursos en cápsulas son los de caminos.json. "carrera_local" y "base_local" son copias
 # locales (docker-compose.yml las pasa como contextos adicionales, desde CARRERA_LOCAL o CONTENT_DIR y desde
-# BASE_LOCAL): cada una es una carpeta con un repo o con varios, uno por subcarpeta. Si el carrera.json o base.json de
-# una dice un repo de carreras.json, se usa esa copia y no se clona nada. Las demás se clonan de GitHub, cada una de su rama.
-# Nada acá nombra una carrera: sumar una es sumar su línea en carreras.json.
+# BASE_LOCAL): cada una es una carpeta con un repo o con varios, uno por subcarpeta. Si el camino.json (o carrera.json) o base.json de
+# una dice un repo de caminos.json, se usa esa copia y no se clona nada. Las demás se clonan de GitHub, cada una de su rama.
+# Nada acá nombra un camino: sumar uno es sumar su línea en caminos.json.
 # CARRERAS_VERSION solo sirve para que Docker vuelva a clonar: pasale un valor nuevo (por ejemplo la fecha) para traer lo último.
 FROM deps AS build-web
 RUN apk add --no-cache git
-COPY carreras.json ./
+COPY caminos.json ./
 COPY schemas schemas
 COPY tools tools
 COPY --from=carrera_local . /carrera-local

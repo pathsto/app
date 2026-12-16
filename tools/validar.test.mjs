@@ -382,7 +382,7 @@ test("el $schema de un archivo no cambia el resultado", () => {
 
 test("si falta la carpeta de CONTENT_DIR, dice cuál falta", () => {
   const dir = mkdtempSync(join(tmpdir(), "gufa-"));
-  const r = spawnSync(process.execPath, [join(tools, "validar.mjs")], { env: { ...process.env, CARRERAS: "", CONTENT_DIR: join(dir, "nada") }, encoding: "utf8" });
+  const r = spawnSync(process.execPath, [join(tools, "validar.mjs")], { env: { ...process.env, CAMINOS: "", CARRERAS: "", CONTENT_DIR: join(dir, "nada") }, encoding: "utf8" });
   assert.equal(r.status, 1);
   assert.match(r.stderr, /falta .*nada\/camino\.json/);
   assert.match(r.stderr, /CONTENT_DIR o CAMINOS/);

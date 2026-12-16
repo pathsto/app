@@ -1,0 +1,68 @@
+---
+// Las tres preguntas de un tramo o de una clase (docs/formato.md): qué conviene saber antes, qué vas a entender y qué podés
+// construir para probarlo, con cómo comprobar que anda. Cada una va plegada, como los objetivos de antes, y solo si hay algo
+// para decir. «Qué conviene saber antes», si no está escrito, se arma con las correlativas (antesDesde: sus títulos);
+// «Qué vas a entender», si no está escrito, usa los objetivos (en una clase).
+import type { TresPreguntas } from "../lib/contenido";
+import { traductor } from "../lib/textos";
+import { enLista } from "../lib/traductor";
+
+interface Props {
+  preguntas: TresPreguntas;
+  /** El idioma de la página. */
+  idioma: string;
+  /** Si no dice qué vas a entender: los objetivos de la clase. */
+  objetivos?: string[];
+  /** Si no dice qué conviene saber antes: los títulos de sus correlativas. */
+  antesDesde?: string[];
+  /** Cómo se ven: como los plegables de la página del tramo o como la lista de «Sobre esta clase». */
+  estilo?: "plegable" | "objetivos";
+}
+const { preguntas: p, idioma, objetivos = [], antesDesde = [], estilo = "objetivos" } = Astro.props;
+const clase = estilo === "plegable" ? "plegable gufa-pregunta" : "gufa-objetivos gufa-pregunta";
+const t = traductor(idioma);
+const antes = p.saber_antes?.length ? p.saber_antes : antesDesde.length ? [t("preguntas.deCorrelativas", { lista: enLista(idioma, antesDesde) })] : [];
+const entender = p.entender?.length ? p.entender : objetivos;
+const construir = p.construir;
+---
+
+{
+  antes.length > 0 && (
+    <details class={clase} data-pregunta="saber-antes">
+      <summary>{t("preguntas.saberAntes")}</summary>
+      <ul>
+        {antes.map((x) => (
+          <li>{x}</li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+{
+  entender.length > 0 && (
+    <details class={clase} data-pregunta="entender">
+      <summary>{t("preguntas.entender")}</summary>
+      <ul>
+        {entender.map((x) => (
+          <li>{x}</li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+{
+  construir && (
+    <details class={clase} data-pregunta="construir">
+      <summary>{t("preguntas.construir")}</summary>
+      <ul>
+        <li>
+          {construir.que}
+          <br />
+          <span class="gufa-comprobar">
+            <strong>{t("preguntas.comprobar")}</strong> {construir.comprobar}
+          </span>
+        </li>
+      </ul>
+    </details>
+  )
+}

@@ -4,6 +4,7 @@ import starlight from "@astrojs/starlight";
 import { readFileSync, readdirSync } from "node:fs";
 import { carreras as configuradas, bases as basesConfiguradas, faltaCarrera, faltaBase, RESERVADAS } from "../tools/carrera.mjs";
 import { idiomasDe, autonimo } from "../tools/idiomas.mjs";
+import { RUTA_CACHE } from "../tools/wikipedia.mjs";
 
 // Las carreras y las bases de materias comunes salen de carreras.json (o de CARRERAS / CONTENT_DIR y BASES).
 // La app no tiene ninguna escrita en el código.
@@ -21,6 +22,7 @@ const listaBases = basesConfiguradas().filter(({ dir, repo }) => {
 process.env.GUFA_CARRERAS = JSON.stringify(lista.map((c) => c.dir)); // las páginas (src/lib/contenido.ts) leen las rutas de acá
 process.env.GUFA_BASES = JSON.stringify(listaBases.map((b) => b.dir));
 process.env.GUFA_REPOS = JSON.stringify([...lista, ...listaBases].filter((x) => x.repo).map(({ dir, repo }) => ({ dir, repo }))); // los de carreras.json, para el pie
+process.env.GUFA_WIKIPEDIA_CACHE = RUTA_CACHE; // la caché de las palabras clave: site/wikipedia.json o WIKIPEDIA_CACHE (src/components/Md.astro)
 
 const leerJson = (/** @type {string} */ ruta) => JSON.parse(readFileSync(ruta, "utf8"));
 

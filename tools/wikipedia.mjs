@@ -20,7 +20,9 @@ import { marked } from "marked";
 import { idiomasDe } from "./idiomas.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-export const RUTA_CACHE = join(raiz, "site", "wikipedia.json");
+// La caché: site/wikipedia.json, o la que diga WIKIPEDIA_CACHE (desde la raíz de este repo). La usa la prueba de sumar una
+// carrera (tools/fixtures/sumar-carrera/wikipedia.json), para no pedir nada a Wikipedia ni tocar la caché del sitio.
+export const RUTA_CACHE = resolve(raiz, process.env.WIKIPEDIA_CACHE || join("site", "wikipedia.json"));
 
 // Un User-Agent del proyecto, como pide Wikipedia a los clientes automáticos, sin datos de ninguna persona.
 export const USER_AGENT = "GUFA/1.0 (https://github.com/msenatori/gufa; validador del sitio)";

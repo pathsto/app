@@ -7,6 +7,8 @@ GUFA (Guía Universal de Formación Abierta, Universal Open Learning Guide) is a
 
 ## How you study
 
+Many classes start with a **decision before reading**: a question from the class where you pick an answer with what you know today, with no grade. The same question comes back in the check after reading, and there you compare. Trying to answer first, even if you get it wrong, helps you notice what matters and remember it. My progress gathers the decisions you haven't compared yet.
+
 Each class is a sequence of steps, always in the same order:
 
 1. **Question first**: you think before reading, with what you already know, and your answer stays written down.

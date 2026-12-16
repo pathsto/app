@@ -7,6 +7,8 @@ GUFA (Guía Universal de Formación Abierta) es una propuesta de formación abie
 
 ## Cómo se estudia
 
+Muchas clases arrancan con una **decisión antes de leer**: una pregunta de la clase para elegir una respuesta con lo que sabés hoy, sin nota. La misma pregunta vuelve en el chequeo, después de leer, y ahí comparás. Intentar responder antes, aunque te equivoques, ayuda a fijarte en lo importante y a recordarlo. Mi avance junta las decisiones que todavía no comparaste.
+
 Cada clase es una secuencia de pasos, siempre en el mismo orden:
 
 1. **Pregunta previa**: pensás antes de leer, con lo que ya sabés, y tu respuesta queda escrita.

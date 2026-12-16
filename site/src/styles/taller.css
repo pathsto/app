@@ -763,3 +763,27 @@ button {
     padding-block: 0 1rem;
   }
 }
+
+/* --- Trámites (Entrar, Mi cuenta): una tarjeta con el formulario, en el ancho de lectura. */
+.gufa-tramite {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: var(--radio-grande);
+  background: var(--panel);
+}
+.gufa-tramite > * + * {
+  margin-top: 1rem;
+}
+.gufa-tramite .gufa-form label {
+  flex-basis: 100%;
+  font-weight: 700;
+}
+.gufa-tramite .gufa-form input {
+  background: var(--fondo);
+}
+.gufa-tramite h2 {
+  margin-top: 2rem;
+  font-size: var(--t-xl);
+}
+.gufa-tramite + .gufa-aviso {
+  margin-top: 1rem;
+}

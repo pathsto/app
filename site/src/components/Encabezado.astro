@@ -30,7 +30,8 @@ const contexto =
       : null;
 // Los otros idiomas: la ruta sin el prefijo del actual, con el de cada uno.
 const pref = prefijo(idioma);
-const sinPrefijo = pref && ruta.startsWith(pref) ? ruta.slice(pref.length) || "/" : ruta;
+// La página de error no existe en otro idioma: el enlace lleva a la portada de ese idioma.
+const sinPrefijo = /^\/404(\.html|\/)?$/.test(ruta) ? "/" : pref && ruta.startsWith(pref) ? ruta.slice(pref.length) || "/" : ruta;
 const otros = idiomas().filter((i) => i !== idioma);
 ---
 

@@ -222,6 +222,7 @@ try {
   for (const ruta of ["/mi-avance/", "/en/mi-avance/"]) await probarPagina(ruta, probarBorrarCuenta);
   for (const ruta of conMedios) await probarPagina(ruta, probarMedios);
   await probarSinJs(castellano[0]);
+  for (const ruta of lista) await probarTodoAntesDePensar(ruta);
   for (const ruta of conDecision) await probarPagina(ruta, probarDecision);
 } finally {
   await navegador.close();
@@ -238,6 +239,12 @@ async function probarPantallas(page) {
   const antes = await page.locator(".gufa-pantalla:not([hidden])").getAttribute("id");
   assert.notEqual(antes, actual, "Anterior no cambió de pantalla");
   assert.equal(new URL(page.url()).hash, `#${antes}`);
+  await page.goBack();
+  await page.locator(`#${actual}:not([hidden])`).waitFor({ timeout: 5000 });
+  // Con atrás del navegador, el foco va al título del paso, como con Seguir.
+  await page.waitForFunction((id) => document.activeElement === document.querySelector(`#${id} h2`), actual, { timeout: 5000 });
+  await page.goForward();
+  await page.waitForFunction((id) => document.activeElement === document.querySelector(`#${id} h2`), antes, { timeout: 5000 });
   await page.goBack();
   await page.locator(`#${actual}:not([hidden])`).waitFor({ timeout: 5000 });
   // Un paso bloqueado no se abre por su dirección: lleva al actual.
@@ -257,6 +264,57 @@ async function probarPantallas(page) {
   }
   await page.locator("#ver-todo").click();
   assert.equal(await page.locator(".gufa-pantalla:not([hidden])").count(), 1);
+}
+
+/**
+ * «Ver todo junto» se recuerda para todas las clases. En una clase nueva, con la pregunta previa sin responder, lo que
+ * viene después se ve solo por su título; al imprimir, todo. Al responder la previa (y elegir en la decisión) se abre.
+ */
+async function probarTodoAntesDePensar(ruta) {
+  const contexto = await navegador.newContext();
+  try {
+    await contexto.route("**/*", (r) => {
+      const url = new URL(r.request().url());
+      if (url.origin !== base) return r.fulfill({ status: 204, body: "" });
+      if (url.pathname.startsWith("/api/")) return r.fulfill({ status: 401, contentType: "application/json", body: "{}" });
+      return r.continue();
+    });
+    await contexto.addInitScript(() => localStorage.setItem("gufa:vista", "todo"));
+    const page = await contexto.newPage();
+    await page.goto(base + ruta, { waitUntil: "load" });
+    await page.locator("#clase[data-vista=todo]").waitFor({ state: "attached", timeout: 5000 });
+    const orden = await page.evaluate(() => [...document.querySelectorAll(".gufa-pantalla")].map((p) => ({ id: p.id, tipo: p.id === "decision" ? "decision" : p.dataset.tipo })));
+    const previa = orden.findIndex((p) => p.tipo === "pregunta_previa");
+    if (previa === -1) return console.log(`ok ${ruta}: sin pregunta previa, todo junto se ve entero`);
+    const despues = orden.slice(previa + 1).filter((p) => p.tipo !== "decision");
+    const cuerpo = (id) => page.locator(`#${id} .gufa-paso-cuerpo`);
+    assert.ok(await cuerpo(orden[previa].id).isVisible(), "la pregunta previa no se ve");
+    for (const p of despues) {
+      assert.ok(await cuerpo(p.id).isHidden(), `con la previa sin responder, ${p.id} se ve entero`);
+      assert.ok(await page.locator(`#${p.id} .gufa-paso-titulo`).isVisible(), `${p.id} no muestra su título`);
+    }
+    await page.emulateMedia({ media: "print" });
+    for (const p of despues) assert.ok(await cuerpo(p.id).isVisible(), `al imprimir, ${p.id} no se ve`);
+    await page.emulateMedia({ media: "screen" });
+    // Responde la previa: se abre hasta la decisión, si hay; al elegir, el resto.
+    await page.locator(`#${orden[previa].id} textarea.gufa-texto`).fill("Una respuesta de prueba, antes de leer nada todavía.");
+    await page.locator(`#${orden[previa].id} [data-accion=entregar]`).click();
+    const k = orden.findIndex((p) => p.tipo === "decision");
+    const siguiente = orden.find((p, i) => i > previa && p.tipo !== "decision" && (k === -1 || i < k));
+    if (siguiente) await cuerpo(siguiente.id).waitFor({ state: "visible", timeout: 5000 });
+    if (k !== -1) {
+      const tras = orden.slice(k + 1)[0];
+      assert.ok(await cuerpo(tras.id).isHidden(), "sin decidir, lo que viene después de la decisión se ve entero");
+      await page.locator("#decision input[name=decision]").first().check();
+      await cuerpo(tras.id).waitFor({ state: "visible", timeout: 5000 });
+    }
+    console.log(`ok ${ruta}: todo junto espera la previa${k !== -1 ? " y la decisión" : ""}`);
+  } catch (e) {
+    fallas.push(`${ruta} todo junto`);
+    console.error(`FALLA ${ruta} todo junto: ${e.message}`);
+  } finally {
+    await contexto.close();
+  }
 }
 
 /** Sin JS se ven todos los pasos seguidos, con su contenido (el script en línea tampoco corre). */

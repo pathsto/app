@@ -197,6 +197,19 @@ export async function iniciarClase(raiz: HTMLElement) {
       if (p !== visible) voz?.detenerSi(p);
       p.hidden = !todo && p !== visible;
     }
+    // En «Ver todo junto», lo que viene después de la pregunta previa o de la decisión sin hacer se ve solo por su título:
+    // así no se lee antes de pensar. Al imprimir y sin JS se ve todo (gufa.css lo aplica solo en pantalla).
+    const tope = pantallas.findIndex((p) =>
+      p.id === "decision" ? !(p.dataset.decision! in estado.autoev) : p.dataset.tipo === "pregunta_previa" && !estado.completos.includes(p.dataset.paso!),
+    );
+    pantallas.forEach((p, k) => {
+      // En la decisión, el aviso va dentro de su tarjeta (el ::after lee el atributo de su propio elemento).
+      for (const el of [p, p.querySelector<HTMLElement>(".gufa-decision-texto")]) {
+        if (!el) continue;
+        if (tope !== -1 && k > tope) el.dataset.espera = t(pantallas[tope].id === "decision" ? "recorrido.esperaDecision" : "recorrido.esperaPrevia");
+        else delete el.dataset.espera;
+      }
+    });
     const nav = $("#paso-nav");
     nav.hidden = todo;
     if (todo || !visible) return;
@@ -246,7 +259,7 @@ export async function iniciarClase(raiz: HTMLElement) {
   }
 
   // Una dirección de la página: un paso, la decisión o algo adentro (una sección de una lectura).
-  function desdeDireccion(historia: boolean) {
+  function desdeDireccion(historia: boolean, foco = false) {
     const id = decodeURIComponent(location.hash.slice(1));
     const el = id ? document.getElementById(id) : null;
     const p = el?.closest<HTMLElement>(".gufa-pantalla");
@@ -255,10 +268,13 @@ export async function iniciarClase(raiz: HTMLElement) {
     visible = abierta(p) ? p : inicial();
     mostrar();
     if (!abierta(p) || !historia) history.replaceState(null, "", `#${visible.id}`);
-    (el && el !== p && abierta(p) ? el : raiz).scrollIntoView({ block: "start" });
+    const seccion = el && el !== p && abierta(p);
+    (seccion ? el : raiz).scrollIntoView({ block: "start" });
+    // Al cambiar de paso con atrás o adelante del navegador, el foco va al título del paso, como con Seguir.
+    if (foco && !seccion) visible.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
     return true;
   }
-  addEventListener("hashchange", () => desdeDireccion(false));
+  addEventListener("hashchange", () => desdeDireccion(false, true));
   pantallas.forEach((p) => p.querySelector("h2")?.setAttribute("tabindex", "-1"));
 
   // Anterior, Seguir y el índice de pasos: sin recargar, con historia.
@@ -398,6 +414,7 @@ export async function iniciarClase(raiz: HTMLElement) {
           return;
         }
         pintar();
+        mostrar(); // con la decisión tomada, «Ver todo junto» ya muestra lo que viene después
       });
     // Al responder la pregunta en su chequeo, la decisión se cierra y el chequeo la recuerda.
     raiz.addEventListener("gufa:respuesta", pintar);

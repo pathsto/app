@@ -10,7 +10,7 @@ El sitio usa plantillas propias de Astro, sin Starlight, con el estilo «Taller�
 | Encabezado: marca, el tramo o el camino de la página, Mi avance y los otros idiomas | `site/src/components/Encabezado.astro` |
 | Navegación del camino: dónde estás y, plegadas, las otras páginas del tramo (o los tramos del camino) | `site/src/components/Navegacion.astro`, con `site/src/lib/barra.ts` |
 | Barra de contenidos de una clase o un desafío: solo su tramo | `site/src/components/Contenidos.astro`, con `contenidosDePagina` en `site/src/lib/barra.ts` y `site/src/lib/contenidos-cliente.ts` |
-| Pie: qué es GUFA, Cómo funciona, Mi cuenta, los repos, las licencias y el tema | `site/src/components/Pie.astro` |
+| Pie: qué es Paths To, Cómo funciona, Mi cuenta, los repos, las licencias y el tema | `site/src/components/Pie.astro` |
 | Tokens (color, letra, espacio) y componentes que se repiten | `site/src/styles/taller.css` |
 | Componentes de la clase, los desafíos y la evaluación | `site/src/styles/gufa.css`, `site/src/styles/lectura.css` |
 

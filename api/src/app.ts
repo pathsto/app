@@ -94,7 +94,7 @@ function leerRespuestasVf(o: unknown): RespuestasVf | null {
 }
 
 // Cuándo se completó un paso, si lo manda el sitio (un paso hecho en el navegador antes de entrar). No puede ser de antes
-// de que existiera GUFA ni del futuro: se acepta hasta un día adelante, por relojes corridos, y se guarda como ahora.
+// de que existiera el sitio ni del futuro: se acepta hasta un día adelante, por relojes corridos, y se guarda como ahora.
 const FECHA_MINIMA = Date.parse("2024-01-01T00:00:00Z");
 const DIAS_ACTIVIDAD = 400;
 
@@ -712,7 +712,7 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
       db.query(`select carrera, materia, desafio, version, fecha, salida, creado from pruebas_desafios where alumno_id = $1 order by carrera, materia, desafio`, [a.id]),
       db.query(`select carrera, materia, id, version, fecha, repaso, respuestas, creado from respuestas_vf where alumno_id = $1 order by carrera, materia, fecha`, [a.id]),
     ]);
-    c.header("content-disposition", `attachment; filename="gufa-${new Date().toISOString().slice(0, 10)}.json"`);
+    c.header("content-disposition", `attachment; filename="pathsto-${new Date().toISOString().slice(0, 10)}.json"`);
     return c.json({ exportado: new Date().toISOString(), alumno: alumno[0], pasos, entregas, autoevaluaciones, intentos, desafios, respuestasVf });
   });
 

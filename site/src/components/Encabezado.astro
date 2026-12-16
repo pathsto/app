@@ -3,6 +3,7 @@
 // Mi avance y los otros idiomas como enlaces cortos («EN»), que llevan a la misma página en ese idioma.
 import { idiomas, prefijo } from "../lib/contenido";
 import { traductor } from "../lib/textos";
+import { MARCA } from "../lib/marca";
 import { autonimo } from "../../../tools/idiomas.mjs";
 import type { Entrada, Grupo } from "../lib/barra";
 
@@ -39,7 +40,7 @@ const otros = idiomas().filter((i) => i !== idioma);
   <nav class="caja" aria-label={t("encabezado.nav")}>
     <a class="marca" href={inicio} aria-label={t("encabezado.inicio")}>
       <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M1 1h13v13H1zm17 0h13v13H18zM1 18h13v13H1z"></path><circle cx="24" cy="24" r="7" fill="#ffa522"></circle></svg>
-      GUFA
+      {MARCA}
     </a>
     <div class="enlaces">
       {
@@ -85,6 +86,7 @@ const otros = idiomas().filter((i) => i !== idioma);
     letter-spacing: -0.06em;
     color: var(--tinta);
     text-decoration: none;
+    white-space: nowrap; /* «Paths To» en un renglón, también a 320 px */
   }
   .encabezado .marca svg {
     color: var(--acento);
@@ -141,6 +143,19 @@ const otros = idiomas().filter((i) => i !== idioma);
       width: 2.75rem;
       height: 2.75rem;
       font-size: 0.8125rem;
+    }
+  }
+  /* En los celus más angostos (320 a 350 px) la marca, Tramo o Camino, Mi avance y el idioma entran en un renglón. */
+  @media (max-width: 22rem) {
+    .encabezado nav {
+      gap: 0.5rem;
+    }
+    .encabezado .marca {
+      font-size: 1.25rem;
+      gap: 0.3rem;
+    }
+    .encabezado .enlaces {
+      gap: 0.25rem 0.5rem;
     }
   }
 </style>

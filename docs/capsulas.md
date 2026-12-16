@@ -2,7 +2,7 @@
 
 Un curso en cápsulas es otra forma de material, al lado de los caminos: una idea por día, que se lee en 2 o 3 minutos, con una o dos preguntas de memoria al final. En el sitio se lee como un mazo de tarjetas de una pantalla cada una, de arriba abajo, y de cada cápsula leída vuelve una pregunta de repaso a los días que diga el curso, mezclada con las nuevas.
 
-Como un camino, cada curso vive en su propio repo y se suma nombrándolo en `caminos.json`; la app no tiene nada de ningún curso escrito en el código. El primero es [gufa_capsula_pensamiento](https://github.com/msenatori/gufa_capsula_pensamiento).
+Como un camino, cada curso vive en su propio repo y se suma nombrándolo en `caminos.json`; la app no tiene nada de ningún curso escrito en el código. El primero es [pathsto/capsulas-pensamiento](https://github.com/pathsto/capsulas-pensamiento).
 
 ## El repo de un curso
 
@@ -23,7 +23,7 @@ Cada archivo puede tener su traducción al lado (`capsulas.en.json`, `texto.en.m
   "id": "pensamiento-critico",
   "titulo": "Pensamiento crítico en cápsulas",
   "version": "0.2.0",
-  "repo": "msenatori/gufa_capsula_pensamiento",
+  "repo": "pathsto/capsulas-pensamiento",
   "idiomas": ["es", "en"],
   "licencia": "CC-BY-SA-4.0",
   "repaso": [1, 3, 7, 21],
@@ -131,7 +131,7 @@ El build no se arma si un curso de `caminos.json` falta o no es válido.
 | Los repasos del día, solos | `/capsulas/<curso>/repaso/` |
 | Las preguntas de todo el curso, para el repaso | `/capsulas/<curso>/preguntas.json` |
 
-En inglés, con `/en/` adelante. La portada de GUFA tiene una sección «Cursos en cápsulas» con una tarjeta por curso.
+En inglés, con `/en/` adelante. La portada del sitio tiene una sección «Cursos en cápsulas» con una tarjeta por curso.
 
 La página de una unidad es una lista ordenada (`ol.cap-mazo`) con una entrada por cápsula escrita, y cada cápsula es una serie de tarjetas (`section.cap-tarjeta`, con su tipo en `cap-t-<tipo>`): las de texto y una por pregunta. Adentro de cada tarjeta, un panel (`.cap-panel`) lleva arriba la barra de la cápsula, un segmento por tarjeta lleno hasta la que se ve y «2/5» (el lector de pantalla lee «Tarjeta 2 de 5»), y lo demás centrado en el alto que queda. En celu el fondo de cada tipo va de borde a borde; en compu cada tarjeta es una diapositiva: el panel redondeado, del alto de la pantalla. Los dibujos (íconos de 24 y los de la portada, en el trazo de las ilustraciones del sitio) están una sola vez por página, como símbolos (`site/src/components/CapsulasDibujos.astro`), y toman el color de la unidad. Cada tarjeta mide una pantalla menos la línea fija de arriba (`100dvh`), y la página usa `scroll-snap-type: y mandatory` con `scroll-snap-stop: always`, así que cada deslizada deja una tarjeta entera. Como Chromium no respeta `scroll-snap-stop` con la rueda o el trackpad, el script limita un gesto a una tarjeta: al terminar el desplazamiento (`scrollend`), si un gesto pasó de largo, vuelve a la siguiente de la que salió. Si alguna tarjeta no entra en la pantalla (letra al doble, zoom de 200 %, o una pantalla de menos de 30rem de alto), el encaje pasa a `proximity` (`html[data-snap-libre]`) y no se corrige ningún gesto, para que se pueda leer la tarjeta entera. En pantallas bajas (360 × 740, o con la barra del navegador a la vista) la tarjeta contestada se compacta: en una de opción no se repite la correcta (ya está marcada), las opciones que no eran ni la correcta ni la elegida se achican y el pie va en una línea; si igual no entra, al terminar la cápsula «Siguiente» se trae a la vista. Arriba queda fija una línea con el curso, la unidad, en qué tarjeta estás y el avance (`nav.cap-hilo`, con un `<progress>`). La última tarjeta de texto tiene el botón «Ya leí, preguntame»; la última pregunta, las fuentes plegadas y un link a la siguiente cápsula, que aparece recién al contestar. La última cápsula lleva a la unidad que sigue o, si no está escrita, lista lo que viene.
 

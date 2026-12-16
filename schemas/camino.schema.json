@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://gufa.dev/schemas/camino.schema.json",
+  "$id": "https://pathsto.org/schemas/camino.schema.json",
   "title": "Camino",
   "description": "El plan del camino (camino.json; con el nombre de antes, carrera.json): sus tramos en orden hacia un objetivo. El material de cada tramo está en tramos/<id>/ (antes materias/<id>/); si esa carpeta no existe, el tramo está planificado. Un tramo con desde es común: su material está en el repo de esa base. Los tramos van en \"tramos\" o, con el nombre de antes, en \"materias\" (docs/formato.md).",
   "type": "object",

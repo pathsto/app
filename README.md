@@ -1,8 +1,10 @@
-# GUFA · Guía Universal de Formación Abierta
+# Paths To
 
-Formación abierta que se arma de a un camino por vez. Cada camino vive en su propio repo de GitHub.
+Formación abierta que se arma de a un camino por vez. Cada camino vive en su propio repo de GitHub, en la organización [pathsto](https://github.com/pathsto). El sitio va a estar en pathsto.org.
 
-Este repo es la app: el sitio, la API, los esquemas JSON y el validador. La app solo lee repos: todo el material de un camino (su presentación, el plan, los tramos, las clases y los laboratorios) está en el repo de ese camino, y la app no tiene nada de ninguno escrito en el código. Los tramos que sirven para varios caminos viven en un repo de tramos comunes, [gufa_base](https://github.com/msenatori/gufa_base), y cada camino los suma a su plan. Además de caminos, la app lee cursos en cápsulas: una idea por día, en 2 o 3 minutos, cada curso en su repo, como [gufa_capsula_pensamiento](https://github.com/msenatori/gufa_capsula_pensamiento). Los caminos, las bases y los cursos que muestra están en [`caminos.json`](caminos.json).
+Antes se llamaba GUFA (Guía Universal de Formación Abierta) y los repos eran de `msenatori` (`gufa`, `gufa_ciberseguridad`, `gufa_base`, `gufa_capsula_pensamiento`). Qué cambió con el nombre y qué no: [Del nombre de antes](#del-nombre-de-antes).
+
+Este repo es la app: el sitio, la API, los esquemas JSON y el validador. La app solo lee repos: todo el material de un camino (su presentación, el plan, los tramos, las clases y los laboratorios) está en el repo de ese camino, y la app no tiene nada de ninguno escrito en el código. Los tramos que sirven para varios caminos viven en un repo de tramos comunes, [pathsto/base](https://github.com/pathsto/base), y cada camino los suma a su plan. Además de caminos, la app lee cursos en cápsulas: una idea por día, en 2 o 3 minutos, cada curso en su repo, como [pathsto/capsulas-pensamiento](https://github.com/pathsto/capsulas-pensamiento). Los caminos, las bases y los cursos que muestra están en [`caminos.json`](caminos.json).
 
 Es una prueba de concepto: lo mínimo para estudiar una clase con progreso guardado, corriendo en momo con Docker Compose.
 
@@ -53,17 +55,17 @@ La lista de caminos, bases y cursos está en `caminos.json`, en la raíz de este
 
 ```json
 {
-  "carreras": [{ "repo": "msenatori/gufa_ciberseguridad" }],
-  "bases": [{ "repo": "msenatori/gufa_base" }],
-  "capsulas": [{ "repo": "msenatori/gufa_capsula_pensamiento" }]
+  "caminos": [{ "repo": "pathsto/ciberseguridad", "antes": ["msenatori/gufa_ciberseguridad"] }],
+  "bases": [{ "repo": "pathsto/base", "antes": ["msenatori/gufa_base"] }],
+  "capsulas": [{ "repo": "pathsto/capsulas-pensamiento", "antes": ["msenatori/gufa_capsula_pensamiento"] }]
 }
 ```
 
-Cada camino y cada base puede decir también `dir` (dónde está clonado; por defecto `../<nombre del repo>`, al lado de esta carpeta) y `rama` (la que clona Docker; por defecto `main`). Para probar con otras carpetas sin tocar el archivo: `CAMINOS=<carpeta>,<carpeta>` o, para una sola, `CONTENT_DIR=<carpeta>`, y `BASES=<carpeta>,<carpeta>` (vacía, ninguna), y `CAPSULAS=<carpeta>,<carpeta>` para los cursos (vacía, ninguno; con `CAMINOS` o `CONTENT_DIR` y sin `CAPSULAS`, ninguno). Los `dir` se toman desde la carpeta de `caminos.json`, y las rutas de las variables desde la raíz de este repo. `CAMINOS_JSON=<archivo>` usa otro archivo con la misma forma en lugar de `caminos.json`. Los nombres de antes (`CARRERAS`, `CARRERAS_JSON`, `carreras.json`) se aceptan por ahora ([docs/formato.md](docs/formato.md)). Si falta un camino, o una base que algún camino usa, el validador y el build dicen qué clonar.
+Cada camino y cada base puede decir también `dir` (dónde está clonado; por defecto `../<nombre del repo>`, al lado de esta carpeta) `rama` (la que clona Docker; por defecto `main`) y `antes` (los nombres que tuvo el repo, si se mudó: un repo de contenido que todavía dice uno de esos nombres en su `repo` o en el `desde` de un tramo común sigue andando, la app usa el de ahora y el validador avisa qué cambiar). Para probar con otras carpetas sin tocar el archivo: `CAMINOS=<carpeta>,<carpeta>` o, para una sola, `CONTENT_DIR=<carpeta>`, y `BASES=<carpeta>,<carpeta>` (vacía, ninguna), y `CAPSULAS=<carpeta>,<carpeta>` para los cursos (vacía, ninguno; con `CAMINOS` o `CONTENT_DIR` y sin `CAPSULAS`, ninguno). Los `dir` se toman desde la carpeta de `caminos.json`, y las rutas de las variables desde la raíz de este repo. `CAMINOS_JSON=<archivo>` usa otro archivo con la misma forma en lugar de `caminos.json`. Los nombres de antes (`CARRERAS`, `CARRERAS_JSON`, `carreras.json`) se aceptan por ahora ([docs/formato.md](docs/formato.md)). Si falta un camino, o una base que algún camino usa, el validador y el build dicen qué clonar.
 
 ### Tramos comunes
 
-Un camino usa un tramo común nombrándolo en su `camino.json` con su paso y sus correlativas, como cualquier otro, y `"desde": "msenatori/gufa_base"`. El tramo aparece dentro del camino, en su paso y en su mapa, con el material del repo de la base. El avance en él se guarda con el id de la base, así cuenta en todos los caminos que lo usan. El formato, qué controla el validador y cómo se migró el avance que ya había: [docs/tramos-comunes.md](docs/tramos-comunes.md).
+Un camino usa un tramo común nombrándolo en su `camino.json` con su paso y sus correlativas, como cualquier otro, y `"desde": "pathsto/base"`. El tramo aparece dentro del camino, en su paso y en su mapa, con el material del repo de la base. El avance en él se guarda con el id de la base, así cuenta en todos los caminos que lo usan. El formato, qué controla el validador y cómo se migró el avance que ya había: [docs/tramos-comunes.md](docs/tramos-comunes.md).
 
 ### Cursos en cápsulas
 
@@ -87,7 +89,7 @@ Un tramo puede declarar en `tramo.json` una carpeta de evaluación con casos nue
 
 | Página | Dirección |
 |---|---|
-| Portada de GUFA (textos en `site/src/textos/es.json`) | `/` |
+| Portada del sitio (textos en `site/src/textos/es.json`) | `/` |
 | Inicio de un camino (sale de su `INICIO.md` y su `camino.json`) | `/<camino>/` |
 | Mapa de correlatividades | `/<camino>/correlatividades/` |
 | Tramo, clase, desafío, evaluación y prueba del tramo (verdadero o falso) | `/<camino>/tramos/<tramo>/`, `…/<NN>/`, `…/desafios/<NN>/`, `…/evaluarte/`, `…/evaluacion/` |
@@ -96,7 +98,7 @@ Un tramo puede declarar en `tramo.json` una carpeta de evaluación con casos nue
 
 Las direcciones de antes redirigen solas: `/<camino>/materias/<tramo>/…` (y `/en/…`) a `/<camino>/tramos/<tramo>/…`, y `/materias/…` y `/correlatividades/` al primer camino que tiene ese tramo. Son páginas que arma el build, sin servidor ([docs/formato.md](docs/formato.md)). Un tramo común tiene sus páginas dentro de cada camino que lo usa (`/ciberseguridad/tramos/logica/`), las mismas que tenía cuando era de un solo camino.
 
-Los textos de GUFA que no son de ningún camino (la portada, los títulos del inicio de cada camino, la barra lateral) están en `site/src/textos/es.json` y `en.json`; sumar un idioma a la interfaz es sumar su archivo.
+Los textos del sitio que no son de ningún camino (la portada, los títulos del inicio de cada camino, la barra lateral) están en `site/src/textos/es.json` y `en.json`; sumar un idioma a la interfaz es sumar su archivo.
 
 La navegación de cada página (las migas y «En este tramo» arriba) muestra solo lo suyo: en un tramo, una clase o un desafío, el camino y el tramo actual; en la presentación y el mapa de un camino, sus tramos en el orden del camino, numerados. El árbol completo, con las clases de cada tramo, está en la página del camino. Entrar, Mi avance, Mi cuenta y Cómo funciona van sin barra. La arma `site/src/lib/barra.ts` con el índice del camino ([docs/indice.md](docs/indice.md)).
 
@@ -117,7 +119,7 @@ Un tramo del plan sin carpeta en `tramos/` aparece como planificado. Uno con car
 Necesita Docker con el plugin Compose.
 
 ```sh
-git clone https://github.com/msenatori/gufa && cd gufa
+git clone https://github.com/pathsto/app && cd app
 cp .env.example .env      # y editá ALLOWED_EMAILS, POSTGRES_PASSWORD y EMAIL_HASH_SECRET
 docker compose up -d --build
 ```
@@ -129,9 +131,9 @@ El sitio queda en `http://localhost:8080` y los mails de entrada en `http://loca
 Node 22.23.4 o más nuevo (la API corre TypeScript directo, sin compilar).
 
 ```sh
-git clone https://github.com/msenatori/gufa_ciberseguridad ../gufa_ciberseguridad
-git clone https://github.com/msenatori/gufa_base ../gufa_base
-git clone https://github.com/msenatori/gufa_capsula_pensamiento ../gufa_capsula_pensamiento
+git clone https://github.com/pathsto/ciberseguridad ../ciberseguridad
+git clone https://github.com/pathsto/base ../base
+git clone https://github.com/pathsto/capsulas-pensamiento ../capsulas-pensamiento
 npm install
 npm run validar                     # valida cada base y cada camino de caminos.json; acepta otra carpeta: npm run validar -- <carpeta>
 npm run traducir                    # qué falta traducir o quedó viejo, con la huella a anotar (docs/idiomas.md)
@@ -181,7 +183,7 @@ Una clase puede pedir una decisión antes de leer: una pregunta de opción que l
 
 Una palabra de cualquier Markdown puede llevar su definición de Wikipedia: se enlaza a su artículo con un link común (`[contraseña](https://es.wikipedia.org/wiki/Contrase%C3%B1a)`, y en inglés en `.en.md`). El sitio la muestra resaltada y, al tocarla, una ficha con el resumen, la atribución y la licencia. Los resúmenes se traen al validar y quedan en `site/wikipedia.json`; nada se pide a Wikipedia cuando alguien lee. Detalle en [docs/wikipedia.md](docs/wikipedia.md).
 
-El esquema completo está en `schemas/clase.schema.json`. Para sumar una clase, seguí [COMO-ARMAR-UNA-CLASE.md](https://github.com/msenatori/gufa_ciberseguridad/blob/main/COMO-ARMAR-UNA-CLASE.md), en el repo del camino: ahí están las reglas, cuáles controla el validador y cuáles mira una persona.
+El esquema completo está en `schemas/clase.schema.json`. Para sumar una clase, seguí [COMO-ARMAR-UNA-CLASE.md](https://github.com/pathsto/ciberseguridad/blob/main/COMO-ARMAR-UNA-CLASE.md), en el repo del camino: ahí están las reglas, cuáles controla el validador y cuáles mira una persona.
 
 ## API
 
@@ -220,11 +222,24 @@ Variables: `DATABASE_URL`, `EMAIL_HASH_SECRET` (obligatoria; elegila una vez y n
 
 El código ya tiene las dos entradas: `api/src/node.ts` para momo y `api/src/worker.ts` para Cloudflare Workers con Neon (`api/wrangler.toml`). Falta lo que piden cuentas:
 
-1. Dominio, y cuentas de Cloudflare, Neon y Resend.
+1. Dominio (pathsto.org), y cuentas de Cloudflare, Neon y Resend.
 2. Base en Neon: `DATABASE_URL=<neon>?sslmode=require EMAIL_HASH_SECRET=<la clave> npm run migrar -w api`.
-3. Worker: `npx wrangler secret put DATABASE_URL`, `EMAIL_HASH_SECRET` (la misma de la migración) y `RESEND_API_KEY` (y `TURNSTILE_SECRET` si se usa Turnstile), completar `SITE_URL`, `MAIL_FROM` y la ruta `DOMINIO/api/*` en `wrangler.toml`, `npm run deploy -w api`.
-4. Sitio en Cloudflare Pages: comando `env $(node tools/traer-carreras.mjs ../carreras) npm run build` (escribe `CAMINOS=…`, `BASES=…` y `CAPSULAS=…`), salida `site/dist`, variable `SITE_URL`.
+3. Worker: `npx wrangler secret put DATABASE_URL`, `EMAIL_HASH_SECRET` (la misma de la migración) y `RESEND_API_KEY` (y `TURNSTILE_SECRET` si se usa Turnstile), descomentar `SITE_URL`, `MAIL_FROM` y la ruta `pathsto.org/api/*` en `wrangler.toml`, `npm run deploy -w api`.
+4. Sitio en Cloudflare Pages: comando `env $(node tools/traer-carreras.mjs ../carreras) npm run build` (escribe `CAMINOS=…`, `BASES=…` y `CAPSULAS=…`), salida `site/dist`, variable `SITE_URL=https://pathsto.org`.
+
+`SITE_URL` es la única dirección absoluta del sitio: de ahí salen el link del mail de entrada (en la API), las direcciones canónicas, el mapa del sitio y el link de «avisar un error» (en el sitio). La de momo no está en el repo (va en su `.env`), y la de producción solo aparece en los ejemplos comentados de `api/wrangler.toml` y en esta guía: cambiar de dirección es cambiar `SITE_URL` y nada más.
+
+## Del nombre de antes
+
+El nombre visible es «Paths To» en todo el sitio, en castellano y en inglés (encabezado, pie, título de cada pestaña, Cómo funciona, mails de entrada). En el sitio sale de `site/src/lib/marca.ts`, y en los mails, de `MARCA` en `api/src/mail.ts`. Los repos están en `pathsto/`: `app` (este), `ciberseguridad`, `base` y `capsulas-pensamiento`. GitHub redirige las direcciones viejas, pero nada de la app depende de eso: `caminos.json` nombra los repos nuevos y lleva los viejos en `antes`.
+
+Lo que no cambió, a propósito, para no perder nada de nadie:
+
+- Las claves del navegador (`gufa:<camino o base>:<clase>`, `gufa:contenidos`, `gufa:sesion`, `gufa-tema` y las demás) y la cookie de sesión (`gufa_sesion`): renombrarlas borraría el avance guardado sin cuenta y cerraría todas las sesiones.
+- La base: ni tablas ni datos nombran el sitio. En momo, el proyecto de Docker Compose, la base y su usuario se siguen llamando `gufa`, porque el volumen con los datos lleva ese nombre. No hizo falta migración.
+- Los ids de los caminos, los tramos y las clases, y todas las direcciones de las páginas.
+- Los nombres internos del código (las clases CSS `gufa-…`, las variables `GUFA_…` del build), que no se ven.
 
 ## Licencias
 
-El código va con licencia MIT (`LICENSE`). El contenido de cada camino y de cada base tiene la suya en su repo: CC BY-SA 4.0 en ciberseguridad y en gufa_base.
+El código va con licencia MIT (`LICENSE`). El contenido de cada camino y de cada base tiene la suya en su repo: CC BY-SA 4.0 en ciberseguridad y en base.

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { licenciaEnPalabras } from "../site/src/lib/licencia.ts";
 
-// Todos los valores que usan las fichas de gufa_ciberseguridad (main y ramas abiertas) y los del esquema.
+// Todos los valores que usan las fichas de pathsto/ciberseguridad (main y ramas abiertas) y los del esquema.
 const esperado = {
   "sin-licencia-abierta": "Sin licencia abierta conocida: solo se enlaza",
   "sin-licencia-abierta-verificada": "Sin licencia abierta: solo se enlaza",

@@ -1,4 +1,6 @@
-# GUFA en momo: sitio, API, Postgres y un atrapa-mails para el login.
+# Paths To en momo: sitio, API, Postgres y un atrapa-mails para el login.
+# El proyecto, la base y su usuario se siguen llamando gufa (el nombre de antes): cambiarlos dejaría la base de momo
+# en un volumen que nadie usa.
 #   cp .env.example .env   (y editá ALLOWED_EMAILS y SITE_URL)
 #   docker compose up -d --build
 # Sitio:  http://<momo>:8080      Mails de entrada: http://<momo>:8025
@@ -42,7 +44,7 @@ services:
       EMAIL_HASH_SECRET: ${EMAIL_HASH_SECRET:-}
       MAILER: ${MAILER:-mailpit}
       MAILPIT_URL: http://mailpit:8025
-      MAIL_FROM: ${MAIL_FROM:-GUFA <entrar@gufa.local>}
+      MAIL_FROM: ${MAIL_FROM:-Paths To <entrar@pathsto.local>}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       LOGIN_MAX_PER_EMAIL: ${LOGIN_MAX_PER_EMAIL:-5}
       LOGIN_MAX_PER_IP: ${LOGIN_MAX_PER_IP:-20}

@@ -11,7 +11,7 @@
 // Los dir de caminos.json se toman desde la carpeta de ese archivo (la raíz de este repo, para el de siempre); las rutas
 // de las variables, desde la raíz de este repo.
 // Adentro de la app los caminos se siguen llamando «carreras» y los tramos «materias»: son los nombres del código.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CONFIG, CONFIG_VIEJA, esCamino, rutaPlan, normalizarConfig, normalizarPlan } from "./formato.mjs";
@@ -34,6 +34,56 @@ const leerConfig = (archivo) => {
   const repoADir = ({ repo, dir, rama }) => ({ repo, rama: rama ?? "main", dir: resolve(desde, dir ?? join("..", basename(repo))) });
   return { carreras: (config.carreras ?? []).map(repoADir), bases: (config.bases ?? []).map(repoADir), capsulas: (config.capsulas ?? []).map(repoADir) };
 };
+
+/**
+ * Los nombres de antes de los repos → el de ahora, de "antes" en cada línea de caminos.json (por ejemplo, un repo que se
+ * mudó de dueño o cambió de nombre: { "repo": "dueno/nuevo", "antes": ["otro/viejo"] }). Un repo de contenido que todavía
+ * dice el nombre de antes (su "repo" o el "desde" de un tramo común) sigue andando: la app usa siempre el de ahora, y el
+ * validador avisa qué renombrar. Se lee una vez por archivo (mientras no cambie). Las páginas del sitio, que se arman
+ * empaquetadas y no encuentran caminos.json desde acá, lo reciben de astro.config.mjs en GUFA_RENOMBRES.
+ */
+const cacheRenombres = new Map();
+export function renombres(archivo) {
+  if (archivo === undefined && process.env.GUFA_RENOMBRES) return new Map(JSON.parse(process.env.GUFA_RENOMBRES));
+  archivo ??= archivoConfig();
+  let mtime = 0;
+  try {
+    mtime = statSync(archivo).mtimeMs;
+  } catch {
+    return new Map();
+  }
+  const hecho = cacheRenombres.get(archivo);
+  if (hecho && hecho.mtime === mtime) return hecho.mapa;
+  const config = normalizarConfig(JSON.parse(readFileSync(archivo, "utf8")));
+  const mapa = new Map();
+  for (const x of [...(config.carreras ?? []), ...(config.bases ?? []), ...(config.capsulas ?? [])])
+    for (const viejo of x.antes ?? []) mapa.set(viejo, x.repo);
+  cacheRenombres.set(archivo, { mtime, mapa });
+  return mapa;
+}
+
+/** El nombre de ahora de un repo (owner/nombre): si caminos.json lo tiene como nombre de antes, el nuevo; si no, el mismo. */
+export const repoVigente = (repo, mapa = renombres()) => (repo ? (mapa.get(repo) ?? repo) : repo);
+
+/**
+ * Un plan (camino, base o curso, ya normalizado) con los repos de ahora: su "repo" y el "desde" de cada tramo común.
+ * No toca el objeto que recibe.
+ */
+export function conReposVigentes(plan, mapa = renombres()) {
+  if (!plan || typeof plan !== "object" || !mapa.size) return plan;
+  const salida = { ...plan };
+  if (plan.repo) salida.repo = repoVigente(plan.repo, mapa);
+  for (const k of ["materias", "tramos"])
+    if (Array.isArray(plan[k])) salida[k] = plan[k].map((m) => (m && m.desde ? { ...m, desde: repoVigente(m.desde, mapa) } : m));
+  return salida;
+}
+
+/** Avisos para un plan que todavía nombra un repo con su nombre de antes: qué poner en su lugar. ruta: el archivo del plan. */
+export function avisosDeRepos(ruta, plan, mapa = renombres()) {
+  if (!plan || typeof plan !== "object" || !mapa.size) return [];
+  const viejos = [plan.repo, ...[...(plan.materias ?? []), ...(plan.tramos ?? [])].map((m) => m?.desde)].filter((r) => r && mapa.has(r));
+  return [...new Set(viejos)].map((r) => `${ruta}: nombra el repo ${r}, que ahora es ${mapa.get(r)}; cambialo (el nombre de antes se acepta por ahora, por "antes" en caminos.json)`);
+}
 
 /** Lo que dice caminos.json en "carreras": [{ repo, dir, rama }], con dir absoluto. */
 export function configuradas(archivo = archivoConfig()) {
@@ -119,7 +169,7 @@ export function faltaBase(dir, repo) {
 export function leerBases(lista = bases()) {
   return lista.flatMap(({ dir, repo }) => {
     try {
-      const base = normalizarPlan(JSON.parse(readFileSync(join(dir, "base.json"), "utf8")));
+      const base = conReposVigentes(normalizarPlan(JSON.parse(readFileSync(join(dir, "base.json"), "utf8"))));
       return [{ dir, repo: base.repo ?? repo, base }];
     } catch {
       return []; // falta o no se puede leer: el validador de la base da el error

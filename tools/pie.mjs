@@ -5,11 +5,11 @@
 // Lo usan el sitio (src/components/Pie.astro), la prueba de navegador y tools/pie.test.mjs.
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { carreras as carpetasCarreras, bases as carpetasBases, capsulas as carpetasCapsulas } from "./carrera.mjs";
+import { carreras as carpetasCarreras, bases as carpetasBases, capsulas as carpetasCapsulas, repoVigente } from "./carrera.mjs";
 import { planDeCamino } from "./formato.mjs";
 
 /** El repo de la app: este. */
-export const REPO_APP = "msenatori/gufa";
+export const REPO_APP = "pathsto/app";
 
 /**
  * [{ tipo: "app" | "carrera" | "base" | "capsulas", repo, titulo? }], sin repetir repos.
@@ -19,7 +19,7 @@ export function reposDelPie({ carreras = [], bases = [], capsulas = [], configur
   const porDir = new Map(configuradas.filter((c) => c.repo).map((c) => [resolve(c.dir), c.repo]));
   const lista = [{ tipo: "app", repo: REPO_APP }];
   const sumar = (tipo, x) => {
-    const repo = x.repo ?? porDir.get(resolve(x.dir));
+    const repo = repoVigente(x.repo ?? porDir.get(resolve(x.dir)));
     if (repo && !lista.some((r) => r.repo === repo)) lista.push({ tipo, repo, titulo: x.titulo });
   };
   for (const c of carreras) sumar("carrera", c);

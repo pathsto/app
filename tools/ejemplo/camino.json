@@ -2,7 +2,7 @@
   "id": "ejemplo",
   "titulo": "Camino de ejemplo (ficticio)",
   "version": "0.1.0",
-  "descripcion": "Contenido inventado para probar la app. No es un camino de GUFA.",
+  "descripcion": "Contenido inventado para probar la app. No es un camino de Paths To.",
   "objetivo": "Contar, medir y comparar cosas de un archivo, y explicar cómo lo comprobaste.",
   "vertical": {
     "id": "pruebas",

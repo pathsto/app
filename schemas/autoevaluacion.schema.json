@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://gufa.dev/schemas/autoevaluacion.schema.json",
+  "$id": "https://pathsto.org/schemas/autoevaluacion.schema.json",
   "title": "Autoevaluación",
   "description": "Preguntas con su respuesta y explicación. El sitio muestra la respuesta recién después de que el alumno contesta.",
   "type": "object",

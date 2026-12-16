@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://gufa.dev/schemas/indice.schema.json",
+  "$id": "https://pathsto.org/schemas/indice.schema.json",
   "title": "Índice de un repo de contenido",
   "description": "El árbol de una carrera o de una base de materias comunes, generado por tools/indice.mjs: lo que el sitio necesita para armar los menús, los mapas y la portada sin leer cada archivo. No se escribe a mano. El formato está en docs/indice.md.",
   "type": "object",

@@ -1,4 +1,4 @@
-/* Taller: el estilo de GUFA. Tokens (color, letra, espacio), la base de cada página y los componentes que se repiten:
+/* Taller: el estilo del sitio. Tokens (color, letra, espacio), la base de cada página y los componentes que se repiten:
    el panel de arriba (hero), las tarjetas de caso, las filas numeradas, los botones, los avisos y el texto de las lecturas.
    Claro y oscuro salen de data-theme en <html> (lo pone el script de la cabeza, src/layouts/Pagina.astro, con lo que
    eligió la persona en el pie o, si no eligió, con el tema del sistema). Sin JavaScript manda el tema del sistema. */

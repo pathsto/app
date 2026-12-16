@@ -6,6 +6,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { frontmatter, idiomasDe, rutaTraduccion } from "./idiomas.mjs";
 import { revisarMedios } from "./medios.mjs";
+import { avisosDeRepos } from "./carrera.mjs";
 
 /** Palabras de texto.md como mucho: unos 2 o 3 minutos de lectura. Una integración puede ser un poco más larga. */
 export const PALABRAS_CAPSULA = 450;
@@ -237,6 +238,7 @@ export function validarCapsulas(contentDir, { compilar, traducciones = () => [],
   if (reservadas.includes(curso.id)) errores.push(`${ruta}: el id ${curso.id} es una dirección de la app; elegí otro`);
   if (idiomasDe(curso).includes(curso.id) || /^[a-z]{2,3}$/.test(curso.id)) errores.push(`${ruta}: el id ${curso.id} parece un código de idioma; elegí otro`);
   if (!esArchivo(join(contentDir, "INICIO.md"))) avisos.push(`${contentDir}: falta INICIO.md, la presentación del curso; el sitio muestra solo la descripción de capsulas.json`);
+  avisos.push(...avisosDeRepos(ruta, curso));
   const dias = curso.repaso ?? REPASO;
   if (dias.some((d, i) => i > 0 && d <= dias[i - 1])) errores.push(`${ruta}: los días de repaso van de menor a mayor (${dias.join(", ")})`);
 

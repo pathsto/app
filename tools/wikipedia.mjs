@@ -25,7 +25,7 @@ const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const RUTA_CACHE = resolve(raiz, process.env.WIKIPEDIA_CACHE || join("site", "wikipedia.json"));
 
 // Un User-Agent del proyecto, como pide Wikipedia a los clientes automáticos, sin datos de ninguna persona.
-export const USER_AGENT = "GUFA/1.0 (https://github.com/msenatori/gufa; validador del sitio)";
+export const USER_AGENT = "PathsTo/1.0 (https://github.com/pathsto/app; validador del sitio)";
 
 export const LICENCIA = { nombre: "CC BY-SA 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/" };
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://gufa.dev/schemas/capsulas.schema.json",
+  "$id": "https://pathsto.org/schemas/capsulas.schema.json",
   "title": "Curso en cápsulas",
   "description": "Un curso de cápsulas: ideas cortas que se leen en orden, una por pantalla, con preguntas de memoria y repaso espaciado. Las unidades van en este orden y las cápsulas de cada una también. El material de cada cápsula está en unidades/<NN>-<unidad>/<carpeta>/; una cápsula sin carpeta está planificada.",
   "type": "object",

@@ -14,6 +14,7 @@ import "../../../../styles/capsulas.css";
 import { idiomas, parametroIdioma, mdLinea } from "../../../../lib/contenido";
 import { cursos, conMaterial, escritas, capsula, recursos, urlCurso, ancla, idCapsula, preguntaHtml, catalogoDelCurso, repasoDe, colorDe, iconoDe, rotuloDe, type Curso, type Unidad } from "../../../../lib/capsulas";
 import { traductor } from "../../../../lib/textos";
+import { MARCA } from "../../../../lib/marca";
 import { enLista } from "../../../../lib/traductor";
 
 export function getStaticPaths() {
@@ -52,7 +53,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
   refs.map((f) => ({ ficha: fichas.get(f.ref), para_que: f.para_que })).filter((x) => x.ficha);
 ---
 
-<Pagina titulo={`${unidad.titulo} · ${curso.titulo}`} tituloPestana={`${unidad.titulo} · ${curso.titulo} · GUFA`} idioma={idioma} descripcion={curso.descripcion} cabecera={false} ancho="lectura" sinVecinas>
+<Pagina titulo={`${unidad.titulo} · ${curso.titulo}`} tituloPestana={`${unidad.titulo} · ${curso.titulo} · ${MARCA}`} idioma={idioma} descripcion={curso.descripcion} cabecera={false} ancho="lectura" sinVecinas>
   <div class:list={["cap", `cap-u-${color}`]} data-capsulas>
     <script type="application/json" data-capsulas-datos set:html={JSON.stringify(datos)} />
     <nav class="cap-hilo" aria-label={hilo}>

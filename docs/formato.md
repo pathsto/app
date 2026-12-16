@@ -1,6 +1,6 @@
 # Caminos y tramos: el formato del contenido
 
-GUFA ordena el material en una escalera: **camino → tramo → clase → paso**. Un camino es un recorrido en orden hacia un objetivo; sus tramos van numerados, uno detrás de otro, y nada se bloquea: cualquier tramo se puede abrir y leer. Antes se llamaban «carrera» y «materia». El sitio ya usa los nombres nuevos y los repos de contenido pueden pasarse cuando quieran: los nombres de antes se aceptan por ahora, con un aviso del validador.
+Paths To ordena el material en una escalera: **camino → tramo → clase → paso**. Un camino es un recorrido en orden hacia un objetivo; sus tramos van numerados, uno detrás de otro, y nada se bloquea: cualquier tramo se puede abrir y leer. Antes se llamaban «carrera» y «materia». El sitio ya usa los nombres nuevos y los repos de contenido pueden pasarse cuando quieran: los nombres de antes se aceptan por ahora, con un aviso del validador.
 
 ## Equivalencias
 
@@ -19,10 +19,10 @@ GUFA ordena el material en una escalera: **camino → tramo → clase → paso**
 Si un repo tiene los dos archivos (por ejemplo `camino.json` y `carrera.json`), vale el nuevo y el validador avisa. Un camino puede estar a medias: `camino.json` con la carpeta `materias/`, o `tramo.json` en unos tramos y `materia.json` en otros. El validador avisa una vez por cosa, con el nombre nuevo, y el repo sigue siendo válido. Un camino entero en el formato de antes da:
 
 ```
-../gufa_x/carrera.json: formato de antes, renombralo a camino.json (docs/formato.md; los nombres de antes se aceptan por ahora)
-../gufa_x/carrera.json: usa "materias"; el nombre nuevo es "tramos" (…)
-../gufa_x/materias: carpeta de antes, renombrala a tramos/ (…)
-../gufa_x/materias: contar, medir con materia.json; el nombre nuevo es tramo.json (…)
+../un_camino/carrera.json: formato de antes, renombralo a camino.json (docs/formato.md; los nombres de antes se aceptan por ahora)
+../un_camino/carrera.json: usa "materias"; el nombre nuevo es "tramos" (…)
+../un_camino/materias: carpeta de antes, renombrala a tramos/ (…)
+../un_camino/materias: contar, medir con materia.json; el nombre nuevo es tramo.json (…)
 ```
 
 Por dentro, la app lee los dos formatos con `tools/formato.mjs` y los pasa a una sola forma; el resto del código no se entera. Para pasar un repo: `git mv carrera.json camino.json`, `git mv materias tramos`, `git mv` de cada `materia.json` (y `.en.json`) a `tramo.json`, y cambiar `"materias"` por `"tramos"` en el plan. La huella de las traducciones ([idiomas.md](idiomas.md)) se calcula sobre el plan ya pasado a la forma nueva, así que renombrar no deja ninguna traducción vieja.

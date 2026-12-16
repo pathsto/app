@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://gufa.dev/schemas/clase.schema.json",
+  "$id": "https://pathsto.org/schemas/clase.schema.json",
   "title": "Clase",
   "description": "Una clase es una lista ordenada de pasos. El texto largo vive en archivos Markdown al lado de clase.json.",
   "type": "object",

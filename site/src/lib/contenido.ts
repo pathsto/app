@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { marked } from "marked";
 import { extensionesMedios, conImagenes } from "../../../tools/medios.mjs";
 import { planDeCamino, carpetaTramos, archivoTramo, tieneTramo, normalizarPlan } from "../../../tools/formato.mjs";
+import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
 import { reglas } from "../../../tools/verdadero-falso.mjs";
 import { prepararLista, unirRuta, type OpcionesLista } from "./evaluacion.ts";
@@ -268,7 +269,7 @@ export function idiomasDeClase(materia: Materia, c: ClaseEnMateria): { idioma: s
 
 /** Las bases de materias comunes configuradas, en un idioma. */
 export function bases(idioma = original()): Base[] {
-  return carpetasBases().map((dir) => ({ ...normalizarPlan(leerEn<Omit<Base, "dir">>(join(dir, "base.json"), idioma)), dir }));
+  return carpetasBases().map((dir) => ({ ...conReposVigentes(normalizarPlan(leerEn<Omit<Base, "dir">>(join(dir, "base.json"), idioma))), dir }));
 }
 
 /** La base de una materia común, por el repo que dice la carrera en "desde". */
@@ -282,7 +283,7 @@ function baseDe(repo: string, idioma = original()): Base {
 export function carreras(idioma = original()): Carrera[] {
   return carpetas().map((dir) => {
     const archivo = planDeCamino(dir) ?? "camino.json";
-    return { ...normalizarPlan(leerEn<Omit<Carrera, "dir" | "archivo">>(join(dir, archivo), idioma)), archivo, dir };
+    return { ...conReposVigentes(normalizarPlan(leerEn<Omit<Carrera, "dir" | "archivo">>(join(dir, archivo), idioma))), archivo, dir };
   });
 }
 

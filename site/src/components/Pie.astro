@@ -1,11 +1,12 @@
 ---
-// El pie de todas las páginas, la portada incluida, fuera de <main>: es el contentinfo de la página. Qué es GUFA, las
+// El pie de todas las páginas, la portada incluida, fuera de <main>: es el contentinfo de la página. Qué es el sitio, las
 // páginas del sitio que no son de una carrera (Cómo funciona, Mi cuenta), los repos (la app, cada carrera, cada base y
 // cada curso en cápsulas de carreras.json: tools/pie.mjs), cómo contribuir, las licencias y el tema (claro, oscuro o el del sistema), que se
 // guarda en este navegador. En impresión no sale.
 import { carreras, bases, prefijo } from "../lib/contenido";
 import { cursos } from "../lib/capsulas";
 import { traductor } from "../lib/textos";
+import { MARCA } from "../lib/marca";
 import { reposDelPie, licenciasDelMaterial, REPO_APP } from "../../../tools/pie.mjs";
 
 interface Props {
@@ -24,7 +25,7 @@ const MIT = `https://github.com/${REPO_APP}/blob/main/LICENSE`;
 <footer class="gufa-pie">
   <div class="caja dentro">
     <div class="marca">
-      <p class="nombre"><a href={inicio}>GUFA</a></p>
+      <p class="nombre"><a href={inicio}>{MARCA}</a></p>
       <p>{t("sitio.descripcion")}</p>
       <ul class="sitio">
         <li><a href={`${prefijo(idioma)}/acerca/`}>{t("barra.acerca")}</a></li>

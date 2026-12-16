@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://gufa.dev/schemas/desafio.schema.json",
+  "$id": "https://pathsto.org/schemas/desafio.schema.json",
   "title": "Desafío",
   "description": "materias/<id>/desafios/<NN-nombre>/desafio.json. El formato está explicado en DESAFIOS.md, en el repo de la carrera.",
   "type": "object",

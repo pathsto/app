@@ -35,7 +35,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { carreras, bases, capsulas, leerBases, faltaCarrera, faltaBase, faltaCapsulas, RESERVADAS } from "./carrera.mjs";
+import { carreras, bases, capsulas, leerBases, faltaCarrera, faltaBase, faltaCapsulas, RESERVADAS, conReposVigentes, avisosDeRepos } from "./carrera.mjs";
 import { validarCapsulas } from "./capsulas.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura } from "./idiomas.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
@@ -421,7 +421,9 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
   if (!chequear(tipo, ruta, crudo)) return { errores, avisos, traducciones: [] };
   // Los nombres de antes (carrera.json, materias, materia.json) se aceptan con un aviso: docs/formato.md.
   avisos.push(...avisosDeFormato(contentDir, crudo));
-  const carrera = normalizarPlan(crudo);
+  // Un repo que se mudó (caminos.json, "antes"): se acepta el nombre de antes con un aviso, y se compara con el de ahora.
+  avisos.push(...avisosDeRepos(ruta, crudo));
+  const carrera = conReposVigentes(normalizarPlan(crudo));
   if (!esBase) {
     if (RESERVADAS.includes(carrera.id)) errores.push(`${ruta}: el id ${carrera.id} es una dirección de la app; elegí otro`);
     // Cada idioma tiene su dirección (/en/…): un camino no puede llamarse como un idioma.

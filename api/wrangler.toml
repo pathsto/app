@@ -1,5 +1,5 @@
 # API en Cloudflare Workers. Todavía no está desplegada: falta la cuenta de Cloudflare,
-# el dominio y la base en Neon (ver README, "Producción").
+# el dominio (pathsto.org) y la base en Neon (ver README, "Producción").
 name = "gufa-api"
 main = "src/worker.ts"
 compatibility_date = "2026-12-01"
@@ -7,12 +7,12 @@ compatibility_flags = ["nodejs_compat"]
 send_metrics = false
 
 # La API vive bajo /api del mismo dominio del sitio, así la cookie es de primera parte.
-# routes = [{ pattern = "DOMINIO/api/*", zone_name = "DOMINIO" }]
+# routes = [{ pattern = "pathsto.org/api/*", zone_name = "pathsto.org" }]
 
 [vars]
 MAILER = "resend"
-# SITE_URL = "https://DOMINIO"
-# MAIL_FROM = "GUFA <entrar@DOMINIO>"
+# SITE_URL = "https://pathsto.org"
+# MAIL_FROM = "Paths To <entrar@pathsto.org>"
 # ALLOWED_EMAILS = "tu@mail"
 # Límites del formulario de entrada (estos son los valores por defecto):
 # LOGIN_MAX_PER_EMAIL = "5"

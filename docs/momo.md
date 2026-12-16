@@ -1,4 +1,4 @@
-# Levantar GUFA en momo
+# Levantar Paths To en momo
 
 Todo corre en momo con Docker Compose: el sitio, la API, Postgres y Mailpit, que atrapa los mails de entrada. No necesita cuentas ni llaves de nadie.
 
@@ -7,18 +7,18 @@ Todo corre en momo con Docker Compose: el sitio, la API, Postgres y Mailpit, que
 Los caminos y las bases de tramos comunes están en `caminos.json`. Si un camino está clonada al lado de la app y `.env` la indica en `CARRERA_LOCAL` (o en `CONTENT_DIR`, como antes), el build usa esa copia y no clona nada; lo mismo con la base de tramos comunes en `BASE_LOCAL`. Cada una puede ser también una carpeta con varios repos adentro, uno por subcarpeta: se reconocen por el `repo` de su `camino.json` o `base.json`. Las que no estén las clona de GitHub.
 
 ```sh
-git clone https://github.com/msenatori/gufa_ciberseguridad   # opcional: sin esto, el build la clona
-git clone https://github.com/msenatori/gufa_base              # opcional: las materias comunes; sin esto, el build la clona
-git clone https://github.com/msenatori/gufa && cd gufa
+git clone https://github.com/pathsto/ciberseguridad   # opcional: sin esto, el build la clona
+git clone https://github.com/pathsto/base              # opcional: las materias comunes; sin esto, el build la clona
+git clone https://github.com/pathsto/app && cd app
 cp .env.example .env
 ```
 
-Quedan los tres repos uno al lado del otro: `gufa/`, `gufa_ciberseguridad/` y `gufa_base/`.
+Quedan los tres repos uno al lado del otro: `app/`, `ciberseguridad/` y `base/`. Si ya los tenías clonados con los nombres de antes (`gufa/`, `gufa_ciberseguridad/`, `gufa_base/`), no hace falta renombrar las carpetas: alcanza con apuntar cada copia al repo nuevo (`git remote set-url origin https://github.com/pathsto/<repo>`) y poner sus carpetas en `CARRERA_LOCAL` y `BASE_LOCAL`.
 
 En `.env`:
 
-- `CARRERA_LOCAL`: `../gufa_ciberseguridad` si la clonaste al lado. Vacío, el build la clona de GitHub.
-- `BASE_LOCAL`: `../gufa_base` si la clonaste al lado. Vacío, el build la clona de GitHub.
+- `CARRERA_LOCAL`: `../ciberseguridad` si la clonaste al lado. Vacío, el build la clona de GitHub.
+- `BASE_LOCAL`: `../base` si la clonaste al lado. Vacío, el build la clona de GitHub.
 - `ALLOWED_EMAILS`: tu mail, para que entres solo vos. Vacío deja entrar a cualquiera.
 - `EMAIL_HASH_SECRET`: la clave de las huellas de mail. Generala con `openssl rand -hex 32`. La base no guarda mails, guarda HMAC(clave, mail): con otra clave nadie encuentra su cuenta, así que se elige una vez y no se cambia. Guardala aparte de los respaldos de la base. Sin ella la API no arranca.
 - `POSTGRES_PASSWORD`: una larga, solo con letras y números (va dentro de una URL). Elegila antes de la primera vez: cambiarla acá después no cambia la de la base ya creada.
@@ -31,15 +31,15 @@ docker compose up -d --build
 - Sitio: `http://localhost:8080`, o lo que pusiste en `SITE_URL`.
 - Mails: `http://localhost:8025`.
 
-Para entrar, pedí el link en **Entrar**, abrilo desde Mailpit y tocá el botón **Entrar**. Ningún mail sale a internet. Mailpit guarda los últimos 200 mails que atrapó, con su dirección: la base de GUFA no tiene mails, pero Mailpit sí, hasta que los borres desde su página.
+Para entrar, pedí el link en **Entrar**, abrilo desde Mailpit y tocá el botón **Entrar**. Ningún mail sale a internet. Mailpit guarda los últimos 200 mails que atrapó, con su dirección: la base del sitio no tiene mails, pero Mailpit sí, hasta que los borres desde su página.
 
 > No lo expongas a internet. Por defecto todo escucha en `127.0.0.1`. Si ponés la IP de la LAN en `BIND`, cualquiera de tu red que abra Mailpit puede ver los links de entrada.
 
 ## Actualizar (código o clases nuevas)
 
 ```sh
-git -C ../gufa_ciberseguridad pull   # si usás la copia local
-git -C ../gufa_base pull             # ídem, las materias comunes
+git -C ../ciberseguridad pull   # si usás la copia local
+git -C ../base pull             # ídem, las materias comunes
 git pull
 docker compose up -d --build
 ```
@@ -52,11 +52,21 @@ El build valida las clases antes de armar el sitio: si una está mal armada, fal
 
 Si el build se queja de que no puede clonar un camino o una base, revisá su línea en `caminos.json` (`repo` y `rama`), que momo llegue a GitHub, o indicá la copia local en `CARRERA_LOCAL` o `BASE_LOCAL`. El build dice de cada repo si usó la copia local o la clonó.
 
+## Al pasar a Paths To
+
+Cuando GUFA pasó a llamarse Paths To y los repos se mudaron a `pathsto/`, en momo no hace falta tocar la base, y del `.env` cambia solo el nombre del remitente:
+
+1. Apuntar cada copia al repo nuevo (GitHub redirige las viejas, pero mejor no depender de eso): `git remote set-url origin https://github.com/pathsto/app` en la app, y `pathsto/ciberseguridad`, `pathsto/base` y `pathsto/capsulas-pensamiento` en las copias locales que haya (sin copia local, el build clona cada uno de GitHub con su nombre nuevo). Las carpetas pueden seguir con su nombre de antes: `CARRERA_LOCAL` y `BASE_LOCAL` dicen dónde están.
+2. En el `.env` de momo, `MAIL_FROM` pasa a nombrar Paths To (por ejemplo `MAIL_FROM=Paths To <entrar@…>`, con la misma dirección de antes): es el nombre con que llega el mail de entrada. `SITE_URL` queda como está (la dirección con la que se abre el sitio en momo). El proyecto de Compose, la base y su usuario se siguen llamando `gufa`, así los datos quedan en el mismo volumen.
+3. `git pull` y `docker compose up -d --build`, con `CARRERAS_VERSION=$(date +%s)` si los caminos se clonan de GitHub.
+
+El avance guardado en los navegadores sigue ahí: las claves (`gufa:…`) y la cookie de sesión no cambiaron.
+
 ## Al pasar a los tramos comunes
 
-Cuando entraron los tramos comunes (gufa_base), en momo cambió esto:
+Cuando entraron los tramos comunes (pathsto/base, antes msenatori/gufa_base), en momo cambió esto:
 
-1. Clonar la base al lado de los otros dos repos, si se usan copias locales: `git clone https://github.com/msenatori/gufa_base ../gufa_base`, y en `.env` agregar `BASE_LOCAL=../gufa_base` (está en `.env.example`). Sin copia local no hace falta nada: el build la clona de GitHub.
+1. Clonar la base al lado de los otros dos repos, si se usan copias locales: `git clone https://github.com/pathsto/base ../base`, y en `.env` agregar `BASE_LOCAL=../base` (está en `.env.example`). Sin copia local no hace falta nada: el build la clona de GitHub.
 2. Traer todo y rehacer: `git pull` en los tres repos y `docker compose up -d --build`. Si se clonan de GitHub, con `CARRERAS_VERSION=$(date +%s)` para que no reuse lo bajado antes.
 3. Al arrancar, la API aplica `003_materias_comunes.sql`: el avance en pensamiento-critico, logica, escritura y programacion pasa de `ciberseguridad` a `base`, sin borrar filas. Conviene un respaldo antes (abajo).
 
@@ -93,7 +103,7 @@ La IP sale del encabezado `CF-Connecting-IP`. En momo lo pone Caddy con la IP de
 Para crear el widget (alcanza con una cuenta gratis de Cloudflare; el dominio no tiene que estar en Cloudflare):
 
 1. Entrá a [dash.cloudflare.com](https://dash.cloudflare.com) y abrí **Turnstile** en el menú (o buscalo arriba).
-2. **Add widget**. Nombre: `GUFA`. En **Hostnames**, el dominio con el que se abre el sitio, sin `https://` ni puerto (por ejemplo `gufa.tu-dominio.com`).
+2. **Add widget**. Nombre: `Paths To`. En **Hostnames**, el dominio con el que se abre el sitio, sin `https://` ni puerto (por ejemplo `pathsto.org`).
 3. **Widget mode**: *Managed*. *Pre-clearance*: *No*. **Create**.
 4. Copiá la **Site Key** y la **Secret Key** a `.env`:
 
@@ -138,7 +148,7 @@ Con una cuenta de Resend y un dominio verificado, en `.env`:
 ```
 MAILER=resend
 RESEND_API_KEY=...
-MAIL_FROM=GUFA <hola@tu-dominio>
+MAIL_FROM=Paths To <hola@tu-dominio>
 ```
 
 y `docker compose up -d`.

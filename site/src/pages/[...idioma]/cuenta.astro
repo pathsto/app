@@ -11,7 +11,7 @@ const t = traductor(idioma);
 const ir = prefijo(idioma);
 ---
 
-<Pagina titulo={t("cuenta.titulo")} idioma={idioma} ancho="lectura">
+<Pagina titulo={t("cuenta.titulo")} idioma={idioma} ancho="lectura" descripcion={t("cuenta.descripcion")}>
   <p id="sin-sesion" class="lead" hidden set:html={t("cuenta.sinSesion", { href: `${ir}/entrar/?volver=${ir}/cuenta/` })} />
   <section id="con-sesion" class="gufa-tramite" hidden>
     <p set:html={t("cuenta.entraste")} />

@@ -9,7 +9,7 @@ const t = traductor(idioma);
 const otros = idiomas().filter((i) => i !== idioma);
 ---
 
-<Pagina titulo={t("error404.titulo")} idioma={idioma} rotulo={t("error404.rotulo")}>
+<Pagina titulo={t("error404.titulo")} idioma={idioma} rotulo={t("error404.rotulo")} descripcion={t("error404.texto")}>
   <p slot="bajada" class="bajada">{t("error404.texto")}</p>
   <div class="acciones">
     <a class="btn" href="/">{t("error404.portada")}</a>

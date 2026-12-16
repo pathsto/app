@@ -10,7 +10,7 @@ const { idioma } = Astro.props as { idioma: string };
 const t = traductor(idioma);
 ---
 
-<Pagina titulo={t("entrar.titulo")} idioma={idioma} ancho="lectura">
+<Pagina titulo={t("entrar.titulo")} idioma={idioma} ancho="lectura" descripcion={t("entrar.intro")}>
   <section id="pedir" class="gufa-tramite">
     <p class="lead">{t("entrar.intro")}</p>
     <form id="form-link" class="gufa-form">

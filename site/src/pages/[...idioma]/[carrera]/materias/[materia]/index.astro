@@ -1,6 +1,6 @@
 ---
 // La página de una materia, en el estilo Taller: arriba la materia con su ilustración y el botón para empezar; después,
-// las primeras clases como casos para resolver (con la decisión antes de leer de cada una, si la tiene: docs/decision.md);
+// las primeras clases como casos para resolver (con la decisión antes de leer de cada una, si la declara: docs/decision.md);
 // el programa entero (unidades, clases y desafíos), los contenidos y lo que viene más adelante, plegados; y cómo se
 // aprueba. Si todavía no tiene clases, el programa queda a la vista y la evaluación, al final, para probarse igual.
 import Pagina from "../../../../../layouts/Pagina.astro";
@@ -27,7 +27,7 @@ import {
 import { traductor } from "../../../../../lib/textos";
 import { enLista } from "../../../../../lib/traductor";
 import { textoTramo } from "../../../../../lib/aprobacion";
-import { decisionDe } from "../../../../../lib/decision";
+import { decisionDe, quitarRotulo } from "../../../../../lib/decision";
 import { planDeCarrera } from "../../../../../lib/indice";
 
 export function getStaticPaths() {
@@ -87,7 +87,7 @@ const desafiosN = (materia.desafios ?? []).length;
 const programa = desafiosN ? t("materia.programaConDesafios", { clases: t("materia.clasesN", { n: materia.clases.length }), desafios: t("materia.desafiosN", { n: desafiosN }) }) : t("materia.programa", { clases: t("materia.clasesN", { n: materia.clases.length }) });
 ---
 
-<Pagina titulo={materia.titulo} idioma={idioma} cabecera="hero" rotulo={escapar(rotulo)}>
+<Pagina titulo={materia.titulo} idioma={idioma} cabecera="hero" rotulo={escapar(rotulo)} descripcion={materia.objetivo}>
   <Fragment slot="bajada">
     <p class="bajada">{materia.objetivo}</p>
     {comun && <p class="gufa-nota gufa-materia-comun" set:html={comun} />}
@@ -117,8 +117,8 @@ const programa = desafiosN ? t("materia.programaConDesafios", { clases: t("mater
                 <a class="tarjeta-link" href={hrefClase(c)}>{c.titulo}</a>
               </h3>
               {decision ? (
-                <p class="tarjeta-texto" lang={decision.idioma}>
-                  <span class="gufa-casos-antes">{t("materia.antesDeLeer")}</span> <Fragment set:html={mdLinea(decision.enunciado)} />
+                <p class="tarjeta-texto">
+                  <span class="gufa-casos-antes">{t("materia.antesDeLeer")}</span> <span lang={decision.idioma !== idioma ? decision.idioma : undefined} set:html={mdLinea(quitarRotulo(decision.enunciado))} />
                 </p>
               ) : (
                 c.practica && <p class="tarjeta-texto">{c.practica}</p>

@@ -44,6 +44,14 @@ const sinPrefijo = pref && ruta.startsWith(pref) ? ruta.slice(pref.length) || "/
 const alternas = /^\/404(\.html|\/)?$/.test(ruta) ? [] : idiomas().map((i) => ({ idioma: i, href: `${prefijo(i)}${sinPrefijo}` }));
 const absoluta = (href: string) => (Astro.site ? new URL(href, Astro.site).href : href);
 const conArte = Astro.slots.has("arte");
+// La descripción para buscadores y vistas previas: sale del contenido de cada página. Sin Markdown ni HTML, en una línea
+// y de hasta unos 160 caracteres, cortada en una palabra.
+const resumen = (() => {
+  const plano = (descripcion ?? "").replace(/<[^>]+>/g, "").replace(/[`*_]+/g, "").replace(/\s+/g, " ").trim();
+  if (plano.length <= 160) return plano;
+  const corte = plano.slice(0, 159);
+  return `${corte.slice(0, corte.lastIndexOf(" ") > 100 ? corte.lastIndexOf(" ") : 159).replace(/[\s,;:.]+$/, "")}…`;
+})();
 ---
 
 <!doctype html>
@@ -52,7 +60,7 @@ const conArte = Astro.slots.has("arte");
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{tituloPestana ?? `${titulo} · GUFA`}</title>
-    {descripcion && <meta name="description" content={descripcion} />}
+    {resumen && <meta name="description" content={resumen} />}
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href={fuente} as="font" type="font/woff2" crossorigin />

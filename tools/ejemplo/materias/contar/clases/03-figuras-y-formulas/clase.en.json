@@ -1,0 +1,13 @@
+{
+  "original": "3edfa0c6f565",
+  "titulo": "Figures, formulas and diagrams: a test class",
+  "objetivos": ["Test how an image, a formula and a diagram look in a class"],
+  "pasos": {
+    "previa": { "titulo": "Before reading", "texto": "If a file has three lines, how many line breaks does it have?" },
+    "lectura": { "titulo": "Reading" },
+    "practica": { "titulo": "Practice: drawing" },
+    "error": { "titulo": "Planted error", "pista": "Look at the formula with a one-line file." },
+    "autoevaluacion": { "titulo": "Self-assessment" },
+    "entrega": { "titulo": "Submission" }
+  }
+}

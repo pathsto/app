@@ -1439,7 +1439,7 @@ async function probarSeguirDesdeDecision(page, api) {
     return JSON.parse(localStorage.getItem(`gufa:${c.dataset.carrera}:${c.dataset.clase}`)).autoev[d.dataset.decision];
   });
   assert.deepEqual(guardada, { respuesta: "nose", correcta: null }, "«Todavía no sé» no se guardó como elección sin nota");
-  // La devolución invita a arriesgar la próxima vez (equivocarse antes de leer también ayuda).
+  // La devolución invita a arriesgar ahora: si alguna parece más probable, elegirla (equivocarse antes de leer también ayuda).
   const n = await page.locator("#decision").evaluate((d) => Number(document.querySelector(`.gufa-paso[data-paso="${d.dataset.paso}"]`).dataset.i) + 1);
   assert.equal(await page.locator("#decision .gufa-decision-elegida").textContent(), textos.decision.elegisteNoSe.replace("{n}", n), "al elegir «Todavía no sé», la devolución no invita a arriesgar");
   if (despues) {

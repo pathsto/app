@@ -1,6 +1,10 @@
 {
   "sitio": {
-    "descripcion": "Universal Open Learning Guide: open and free degree programs, made of repos."
+    "descripcion": "Universal Open Learning Guide: open and free degree programs, made of repos.",
+    "saltar": "Skip to content",
+    "vecinas": "Previous and next page",
+    "anterior": "Previous",
+    "siguiente": "Next"
   },
   "pie": {
     "repos": "Repos on GitHub",
@@ -10,7 +14,11 @@
     "material": "Material:",
     "materialRepo": "the one in each repository",
     "materialOtras": "and the one in each repository",
-    "codigo": "App code:"
+    "codigo": "App code:",
+    "tema": "Theme",
+    "temaAuto": "Automatic",
+    "temaClaro": "Light",
+    "temaOscuro": "Dark"
   },
   "portada": {
     "titulo": "GUFA · Universal Open Learning Guide",
@@ -92,9 +100,23 @@
     },
     "aportar": {
       "titulo": "How to contribute",
-      "texto": "Everything gets better on GitHub: every change goes in through a pull request that another person reviews and approves. Found an error? Every class and every challenge has a link to report it.",
+      "texto": "Everything gets better on GitHub: every change is a public pull request that anyone can read and comment on before it goes in. Found an error? Every class and every challenge has a link to report it.",
       "carrera": "{carrera} repo",
       "app": "Repo of the app and this site"
+    },
+    "rotuloUna": "Open and free degree",
+    "rotuloVarias": "Open and free degrees",
+    "bajadaUna": "{plan} Study at your own pace, with no terms: you move on when you show what you know.",
+    "explorar": "Explore the cases",
+    "planCompleto": "Full plan",
+    "resolver": {
+      "titulo": "What do you want to solve?",
+      "texto": "Classes that start with a question: before reading, you decide with what you know today, and after reading you compare.",
+      "mas": {
+        "one": "And one more class with a question to decide, in its course.",
+        "other": "And {n} more classes with a question to decide, in their courses."
+      },
+      "decidi": "Before reading, decide"
     }
   },
   "inicio": {
@@ -190,7 +212,12 @@
       "other": "{n} works"
     },
     "avisoSesion": "You're not signed in: your progress is saved only in this browser. <a id=\"link-entrar\" href=\"{href}\">Sign in with your email</a> to save it to your account.",
-    "fin": "You finished the class. Review it in a few days: what you review spaced out, you forget less."
+    "fin": "You finished the class. Review it in a few days: what you review spaced out, you forget less.",
+    "bajada": {
+      "one": "{n} step · {t}. Each step opens when you finish the one before.",
+      "other": "{n} steps · {t}. Each step opens when you finish the one before."
+    },
+    "sobre": "About this class"
   },
   "biblio": {
     "base": "To start",
@@ -216,10 +243,7 @@
     },
     "resta": "{t} left",
     "terminaste": "you finished the class",
-    "ahora": "Now",
-    "ahoraPaso": "Now · step {i} of {n} · {min}",
-    "seguir": "Continue",
-    "empezar": "Start"
+    "seguir": "Continue"
   },
   "bloque": {
     "pasos": {
@@ -258,7 +282,13 @@
       "other": "{n} questions"
     },
     "sobreBloque": "{preguntas} on the block",
-    "anteriores": "{preguntas} from earlier classes"
+    "anteriores": "{preguntas} from earlier classes",
+    "elegir": "Choose another step",
+    "verTodo": "See all steps together",
+    "verDeAUno": "One step at a time",
+    "pasoDe": "Step {i} of {n}",
+    "nav": "Class steps",
+    "falta": "Finish this step to continue."
   },
   "paso": {
     "duraUnos": "takes about",
@@ -291,11 +321,6 @@
     "termine": "I finished reading",
     "llegaste": " · you reached the end",
     "quedan": " · about {n} min left"
-  },
-  "escuchar": {
-    "esta": "You can also listen to this reading.",
-    "proxima": "You can also listen to the readings: each one has a Listen button. The next one is step {n}.",
-    "ir": "Listen to the reading"
   },
   "tabla": "Table",
   "wikipedia": {
@@ -333,15 +358,6 @@
   "entrega": {
     "intro": "This is saved in your progress. You can submit again: every version is kept.",
     "boton": "Submit"
-  },
-  "resto": {
-    "despues": "Later: {pasos} · {t}.",
-    "pasos": {
-      "one": "{n} more step",
-      "other": "{n} more steps"
-    },
-    "ver": "See the whole path",
-    "ocultar": "Hide what's left"
   },
   "guardar": {
     "sesion": "Your session expired. <a href=\"{href}\">Sign in again</a>; what you wrote stays saved in this browser.",
@@ -388,7 +404,22 @@
     "probarte": {
       "titulo": "Already know this topic? You can test yourself anyway",
       "texto": "This subject has no classes yet. If you already know the topic, you can check it with the assessment: if you pass, it counts."
-    }
+    },
+    "numero": "Course {n}",
+    "clasesN": {
+      "one": "one class",
+      "other": "{n} classes"
+    },
+    "desafiosN": {
+      "one": "one challenge",
+      "other": "{n} challenges"
+    },
+    "horasCorto": "{n} h",
+    "empezar": "Start class {n}",
+    "casos": "Cases to solve",
+    "antesDeLeer": "Before reading, decide",
+    "programa": "The whole program: {clases}",
+    "programaConDesafios": "The whole program: {clases} and {desafios}"
   },
   "rango": {
     "una": "class {n}",
@@ -500,7 +531,8 @@
     "sesion": "Session",
     "salir": "Sign out in this browser",
     "confirmar": "Delete your account and all your progress? It can't be undone.",
-    "borrada": "Done, your account and your progress were deleted."
+    "borrada": "Done, your account and your progress were deleted.",
+    "descripcion": "Your GUFA account: the random name you appear with, exporting everything we keep about you, or deleting the account."
   },
   "entrar": {
     "titulo": "Sign in",
@@ -653,7 +685,8 @@
       "fuera": "Until there are more classes, practice leaves out these criteria:",
       "nada": "Until there are more classes, practice has no criteria that have been taught yet.",
       "aprobar": "To pass the subject, every criterion still counts: if you already know it all, you can take the full quiz."
-    }
+    },
+    "descripcion": "Assessment for {materia}: check on your own what you learned, without a teacher. {objetivo}"
   },
   "vf": {
     "titulo": "Subject quiz: {materia}",
@@ -728,7 +761,8 @@
       "esCompleta": "This is the full quiz, with every criterion, even those that have no classes yet. <a href=\"{href}\">Back to the quiz on what has been taught</a>",
       "resultado": "{puntaje} out of {total} on what has been taught. To pass the subject, the full quiz is what counts."
     },
-    "sinClases": "This subject has no classes yet: the quiz asks about the whole topic, for those who already know it."
+    "sinClases": "This subject has no classes yet: the quiz asks about the whole topic, for those who already know it.",
+    "descripcion": "True-or-false test for {materia}, graded in your browser. Criteria: {criterios}."
   },
   "avance": {
     "titulo": "My progress",
@@ -931,9 +965,66 @@
       "declarado": "you reported the tests passed on {fecha}",
       "noDeclarado": "you haven't reported the tests passed yet",
       "desafiosNota": "This is what you reported: you run the tests on your machine and the site doesn't check them."
+    },
+    "arriba": {
+      "rotulo": "Your path",
+      "empezar": "You haven't completed any step yet. Start with “{clase}”: every class begins with a decision before reading.",
+      "sinClases": "There are no classes to take yet.",
+      "seguir": "Pick up where you left off: “{clase}”, in {materia}.",
+      "botonEmpezar": "Start the first class",
+      "botonSeguir": "Continue that class"
+    },
+    "decisiones": {
+      "titulo": "Decisions to review",
+      "lead": "What you chose before reading. Go back to the class and compare it with what you answered after reading.",
+      "cargando": "Looking for your decisions…",
+      "ninguna": "You haven't made any decision before reading yet. Classes that have one ask you before the first reading.",
+      "pendientes": {
+        "one": "You have one decision to compare.",
+        "other": "You have {n} decisions to compare."
+      },
+      "todas": "You've compared all your decisions.",
+      "pendiente": "You chose “{opcion}”. The question comes back in step {n}: compare there.",
+      "mas": {
+        "one": "And one more.",
+        "other": "And {n} more."
+      },
+      "bienBien": "Before reading you chose “{opcion}”, the right one, and afterwards you confirmed it.",
+      "bienMal": "Before reading you chose “{opcion}”, the right one; afterwards you answered “{despues}”, which wasn't.",
+      "malBien": "Before reading you chose “{opcion}”, which wasn't right; afterwards you got it: “{despues}”.",
+      "malIgual": "Before reading you chose “{opcion}” and afterwards you answered the same, but it wasn't right: it was “{correcta}”.",
+      "malOtra": "Before reading you chose “{opcion}” and afterwards “{despues}”; neither was right: it was “{correcta}”."
     }
   },
   "encabezado": {
-    "avance": "My progress"
+    "avance": "My progress",
+    "nav": "Main",
+    "inicio": "GUFA, home",
+    "materia": "Course",
+    "carrera": "Program"
+  },
+  "navegacion": {
+    "materia": "In this course",
+    "carrera": "Courses in this program",
+    "migas": "You are here",
+    "verCarrera": "The whole program: {carrera}"
+  },
+  "error404": {
+    "rotulo": "Error 404",
+    "titulo": "This page doesn't exist",
+    "texto": "The address changed or has a typo. The home page links to every program.",
+    "portada": "Go to the home page"
+  },
+  "decision": {
+    "rotulo": "Before reading, decide",
+    "ayuda": "Choose with what you know today, without looking it up: it isn't graded. The question comes back in step {n}, after reading, and you compare there.",
+    "opciones": "Your answer before reading",
+    "elegiste": "You chose “{opcion}”. You can change it until you reach step {n}.",
+    "yaRespondiste": "Before reading you chose “{opcion}”. You already answered it <a href=\"{href}\">in step {n}</a>.",
+    "bienBien": "Before reading you had already chosen this one, “{opcion}”, and it was right. What in the reading confirms that idea?",
+    "bienMal": "Before reading you had chosen “{opcion}”, which was right. What in the reading changed your mind?",
+    "malBien": "Before reading you had chosen “{opcion}”, which wasn't right. What in the reading changed your mind?",
+    "malIgual": "Before reading you had chosen the same, “{opcion}”, and it wasn't right. Go back to the reading: what part doesn't fit that idea?",
+    "malOtra": "Before reading you had chosen “{opcion}”, which wasn't right either. Go back to the reading before you continue."
   }
 }

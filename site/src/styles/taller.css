@@ -1,0 +1,793 @@
+/* Taller: el estilo de GUFA. Tokens (color, letra, espacio), la base de cada página y los componentes que se repiten:
+   el panel de arriba (hero), las tarjetas de caso, las filas numeradas, los botones, los avisos y el texto de las lecturas.
+   Claro y oscuro salen de data-theme en <html> (lo pone el script de la cabeza, src/layouts/Pagina.astro, con lo que
+   eligió la persona en el pie o, si no eligió, con el tema del sistema). Sin JavaScript manda el tema del sistema. */
+
+@font-face {
+  font-family: "Commissioner";
+  /* Un solo archivo variable, del 400 al 800, con el latín básico y el de Europa occidental (src/fuentes/). */
+  src: url("../fuentes/commissioner.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  /* Color */
+  --tinta: #162b61;
+  --suave: #45577b;
+  --tenue: #5f6e91;
+  --fondo: #ffffff;
+  --panel: #edf3ff;
+  --panel-2: #f6f8fe;
+  --linea: #c2cee7;
+  --acento: #2349ce;
+  --acento-hondo: #18338f;
+  --sobre-acento: #ffffff;
+  --sol: #ffdf69;
+  --sobre-sol: #162b61;
+  --coral: #ff7048;
+  --ok: #18703f;
+  --ok-fondo: #e3f4ea;
+  --mal: #b42318;
+  --mal-fondo: #fdecea;
+  --aviso: #8a4f00;
+  /* Letra */
+  --letra: "Commissioner", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --t-xs: 0.8125rem;
+  --t-sm: 0.9375rem;
+  --t-base: 1.0625rem;
+  --t-lg: 1.25rem;
+  --t-xl: 1.5rem;
+  --t-2xl: 2rem;
+  --t-h2: 2rem;
+  --t-h3: 1.5rem;
+  --t-h4: 1.25rem;
+  /* Espacio y medidas */
+  --ancho: 70rem;
+  --ancho-lectura: 49rem;
+  --margen: max(1.25rem, 5vw);
+  --alto-nav: 5.5rem;
+  --radio: 0.6rem;
+  --radio-grande: 1rem;
+}
+/* Oscuro: el mismo azul de noche que la tinta del claro, de fondo; el acento se aclara para leerse sobre él. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --tinta: #eef2ff;
+  --suave: #b8c3df;
+  --tenue: #93a1c6;
+  --fondo: #0e1630;
+  --panel: #18234a;
+  --panel-2: #131c3c;
+  --linea: #33416e;
+  --acento: #93b1ff;
+  --acento-hondo: #c6d5ff;
+  --sobre-acento: #0e1630;
+  --sol: #ffd75a;
+  --sobre-sol: #162b61;
+  --ok: #74dca0;
+  --ok-fondo: #143528;
+  --mal: #ff9b8f;
+  --mal-fondo: #3d1b1b;
+  --aviso: #ffbe5c;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --tinta: #eef2ff;
+    --suave: #b8c3df;
+    --tenue: #93a1c6;
+    --fondo: #0e1630;
+    --panel: #18234a;
+    --panel-2: #131c3c;
+    --linea: #33416e;
+    --acento: #93b1ff;
+    --acento-hondo: #c6d5ff;
+    --sobre-acento: #0e1630;
+    --ok: #74dca0;
+    --ok-fondo: #143528;
+    --mal: #ff9b8f;
+    --mal-fondo: #3d1b1b;
+    --aviso: #ffbe5c;
+  }
+}
+@media (max-width: 47rem) {
+  :root {
+    --alto-nav: 4.5rem;
+  }
+}
+
+/* --- Base */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: 1rem;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--fondo);
+  color: var(--tinta);
+  font: 400 var(--t-base) / 1.58 var(--letra);
+  overflow-wrap: break-word;
+}
+main {
+  flex: 1;
+}
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  font-weight: 800;
+}
+h1 {
+  font-size: clamp(2.25rem, 4.2vw, 3.75rem);
+  letter-spacing: -0.045em;
+}
+h2 {
+  font-size: clamp(1.6rem, 2.6vw, var(--t-h2));
+}
+h3 {
+  font-size: var(--t-lg);
+  letter-spacing: -0.02em;
+}
+p {
+  margin: 0;
+}
+a {
+  color: var(--acento);
+  text-underline-offset: 0.2em;
+}
+a:hover {
+  color: var(--acento-hondo);
+}
+img,
+svg,
+video {
+  max-width: 100%;
+}
+code,
+pre,
+kbd {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+pre {
+  overflow-x: auto;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radio);
+  background: var(--panel-2);
+  border: 1px solid var(--linea);
+  line-height: 1.5;
+}
+:not(pre) > code {
+  padding: 0.08em 0.3em;
+  border-radius: 0.3em;
+  background: var(--panel);
+}
+hr {
+  border: 0;
+  border-top: 1px solid var(--linea);
+  margin: 2rem 0;
+}
+:focus-visible {
+  outline: 3px solid var(--acento);
+  outline-offset: 3px;
+}
+::selection {
+  background: var(--sol);
+  color: var(--sobre-sol);
+}
+[hidden] {
+  display: none !important;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.saltar {
+  position: absolute;
+  inset-inline-start: 1rem;
+  top: -4rem;
+  z-index: 50;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radio);
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font-weight: 700;
+}
+.saltar:focus {
+  top: 1rem;
+}
+
+/* --- Caja: el ancho de cada página. La lectura de una clase usa una más angosta. */
+.caja {
+  width: min(var(--ancho), 100% - 2 * var(--margen));
+  margin-inline: auto;
+}
+.caja-lectura {
+  width: min(var(--ancho-lectura), 100% - 2 * var(--margen));
+  margin-inline: auto;
+}
+
+/* --- Rótulo chico arriba del título: «Materia 14 · 16 clases» */
+.k {
+  font-size: var(--t-xs);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: var(--acento);
+}
+.k a {
+  color: inherit;
+  text-decoration: none;
+}
+.k a:hover {
+  text-decoration: underline;
+}
+
+/* --- Botones */
+.btn,
+.gufa-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  padding: 0 1.5rem;
+  border: 2px solid var(--acento);
+  border-radius: 0.55rem;
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font: inherit;
+  font-weight: 800;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:hover,
+.gufa-boton:hover {
+  color: var(--sobre-acento);
+  filter: brightness(0.93);
+}
+:root[data-theme="dark"] .btn:hover,
+:root[data-theme="dark"] .gufa-boton:hover {
+  filter: brightness(1.08);
+}
+.btn.secundario,
+.gufa-boton.gufa-secundario {
+  background: var(--fondo);
+  color: var(--acento);
+  border-color: var(--linea);
+}
+.btn.secundario:hover,
+.gufa-boton.gufa-secundario:hover {
+  color: var(--acento);
+  border-color: var(--acento);
+  filter: none;
+}
+.btn:disabled,
+.gufa-boton:disabled {
+  opacity: 0.55;
+  cursor: default;
+  filter: none;
+}
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 0.9rem;
+  margin-top: 1.6rem;
+}
+
+/* --- Panel de arriba (hero): rótulo, título, bajada, acciones y, en compu, la ilustración al lado. A todo el ancho. */
+.hero {
+  background: var(--panel);
+  padding-block: clamp(2rem, 5vw, 3.75rem);
+}
+.hero-dentro {
+  display: grid;
+  gap: 1.5rem 4%;
+  align-items: center;
+}
+.hero-dentro.con-arte {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.hero h1 {
+  margin: 0.8rem 0 1.1rem;
+}
+.hero .bajada {
+  font-size: var(--t-lg);
+  color: var(--suave);
+  max-width: 56ch;
+}
+.hero .arte {
+  display: block;
+  width: 100%;
+  max-height: 18rem;
+}
+@media (max-width: 47rem) {
+  .hero-dentro.con-arte {
+    grid-template-columns: 1fr;
+  }
+  .hero .arte {
+    order: -1;
+    height: 9.5rem;
+    max-height: none;
+  }
+  .hero .bajada {
+    font-size: 1.125rem;
+  }
+}
+/* Cabecera simple, sin panel, para páginas de trámite (Entrar, Mi cuenta, errores). */
+.cabecera {
+  padding-block: clamp(2rem, 5vw, 3.25rem) 0.5rem;
+}
+.cabecera h1 {
+  margin: 0.6rem 0 0.9rem;
+  font-size: clamp(2rem, 3.6vw, 3rem);
+}
+.cabecera .bajada {
+  font-size: var(--t-lg);
+  color: var(--suave);
+  max-width: 60ch;
+}
+
+/* --- Secciones de una página */
+.seccion {
+  margin-top: clamp(2.5rem, 5vw, 3.5rem);
+}
+.seccion > h2,
+.seccion-titulo {
+  margin-bottom: 1.25rem;
+}
+.seccion > p + p {
+  margin-top: 0.75rem;
+}
+.lead {
+  font-size: var(--t-lg);
+  color: var(--suave);
+  max-width: 60ch;
+}
+
+/* --- Tarjetas de caso: un número en su pastilla, un título, una bajada y, si lleva a algún lado, la flecha. */
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tarjeta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding: 1.5rem;
+  border: 2px solid var(--linea);
+  border-radius: var(--radio-grande);
+  color: var(--tinta);
+  background: var(--fondo);
+}
+.tarjeta.activa {
+  border-color: var(--acento);
+}
+a.tarjeta,
+.tarjeta a.tarjeta-link {
+  text-decoration: none;
+}
+a.tarjeta:hover {
+  color: var(--tinta);
+  border-color: var(--acento);
+}
+a.tarjeta:hover .tarjeta-titulo {
+  text-decoration: underline;
+}
+/* Un enlace que cubre la tarjeta entera, para tarjetas con más enlaces adentro. */
+.tarjeta a.tarjeta-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.tarjeta a.tarjeta-link {
+  color: inherit;
+}
+.tarjeta:has(a.tarjeta-link:hover) {
+  border-color: var(--acento);
+}
+.tarjeta-titulo {
+  font-size: var(--t-xl);
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+}
+.tarjeta-texto {
+  color: var(--suave);
+  font-size: var(--t-base);
+}
+.tarjeta-pie {
+  margin-top: auto;
+  font-size: var(--t-sm);
+  color: var(--suave);
+  font-weight: 700;
+}
+.tarjeta .ir {
+  position: absolute;
+  inset-inline-end: 1.4rem;
+  top: 1.4rem;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--acento);
+}
+.num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 3.25rem;
+  min-height: 3rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 0.75rem;
+  background: var(--panel);
+  color: var(--acento);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.num.sol {
+  background: var(--sol);
+  color: var(--sobre-sol);
+}
+.num.ok {
+  background: var(--ok-fondo);
+  color: var(--ok);
+}
+.num.mal {
+  background: var(--mal-fondo);
+  color: var(--mal);
+}
+@media (max-width: 47rem) {
+  .tarjeta {
+    padding: 1.15rem;
+  }
+  .tarjeta-titulo {
+    font-size: 1.3rem;
+  }
+  .num {
+    min-width: 2.75rem;
+    min-height: 2.6rem;
+  }
+}
+
+/* --- Filas: una lista numerada con una línea arriba de cada renglón (el plan, las clases). */
+.filas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fila {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.1rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--linea);
+}
+.fila-cuerpo {
+  flex: 1;
+  min-width: 0;
+}
+.fila-titulo {
+  display: block;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.fila a.fila-titulo {
+  text-decoration: none;
+  color: var(--tinta);
+}
+.fila a.fila-titulo:hover {
+  color: var(--acento);
+  text-decoration: underline;
+}
+.fila-nota {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--suave);
+  font-size: var(--t-sm);
+}
+.fila .num {
+  min-width: 2.9rem;
+  min-height: 2.6rem;
+  font-size: var(--t-sm);
+}
+.fila .ir {
+  font-size: 1.4rem;
+  line-height: 1.6;
+  color: var(--acento);
+  text-decoration: none;
+}
+.fila.planificada .fila-titulo {
+  color: var(--suave);
+  font-weight: 600;
+}
+
+/* --- Desplegables (más clases, plan completo): un + que pasa a −. */
+.plegable {
+  border-top: 1px solid var(--linea);
+}
+.plegable:last-child {
+  border-bottom: 1px solid var(--linea);
+}
+.plegable > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  font-weight: 750;
+  color: var(--acento);
+  cursor: pointer;
+  list-style: none;
+}
+.plegable > summary::-webkit-details-marker {
+  display: none;
+}
+.plegable > summary::before {
+  content: "+";
+  width: 1rem;
+  font-weight: 800;
+  text-align: center;
+}
+.plegable[open] > summary::before {
+  content: "−";
+}
+.plegable > summary:hover {
+  text-decoration: underline;
+}
+.plegable > :not(summary) {
+  margin-bottom: 1.25rem;
+}
+
+/* --- La tarjeta amarilla de una decisión o un caso. */
+.caso {
+  display: flex;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin: 1.5rem 0;
+  padding: 1.5rem 1.6rem;
+  border-radius: var(--radio-grande);
+  background: var(--sol);
+  color: var(--sobre-sol);
+}
+.caso a:not(.btn) {
+  color: var(--sobre-sol);
+}
+/* En la tarjeta amarilla, el botón es azul también en oscuro (el amarillo no cambia). */
+.caso .btn {
+  background: #2349ce;
+  border-color: #2349ce;
+  color: #fff;
+}
+.caso :focus-visible {
+  outline-color: var(--sobre-sol);
+}
+
+/* --- Avisos, etiquetas, notas y errores */
+.gufa-aviso {
+  padding: 0.85rem 1.1rem;
+  border-radius: var(--radio);
+  border: 1px solid var(--linea);
+  border-inline-start: 4px solid var(--acento);
+  background: var(--panel);
+  color: var(--tinta);
+}
+.gufa-aviso > p + p {
+  margin-top: 0.5rem;
+}
+.gufa-nota,
+.gufa-meta {
+  color: var(--suave);
+  font-size: var(--t-sm);
+}
+.gufa-lead {
+  font-size: var(--t-lg);
+  color: var(--suave);
+}
+.gufa-etiqueta {
+  display: inline-block;
+  margin-inline-start: 0.5rem;
+  padding: 0.05rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--linea);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  color: var(--suave);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.gufa-error {
+  color: var(--mal);
+  font-weight: 600;
+}
+.gufa-peligro {
+  background: transparent !important;
+  color: var(--mal) !important;
+  border-color: var(--mal) !important;
+}
+
+/* --- Formularios */
+input[type="email"],
+input[type="text"],
+textarea,
+select {
+  font: inherit;
+  color: var(--tinta);
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  border-radius: 0.5rem;
+}
+input[type="email"],
+input[type="text"] {
+  min-height: 3.25rem;
+  padding: 0 0.9rem;
+}
+input[type="email"]:focus,
+input[type="text"]:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--acento);
+}
+input[type="radio"],
+input[type="checkbox"] {
+  accent-color: var(--acento);
+  width: 1.15rem;
+  height: 1.15rem;
+}
+select {
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+}
+button {
+  font: inherit;
+}
+
+/* --- Texto de las lecturas y de los Markdown de la carrera (INICIO.md, consignas, soluciones). */
+.gufa-md {
+  line-height: 1.7;
+}
+.gufa-md > :first-child {
+  margin-top: 0;
+}
+.gufa-md :is(p, ul, ol, blockquote, pre, figure, table, details) {
+  margin-block: 0 1em;
+}
+.gufa-md :is(h1, h2, h3, h4) {
+  margin-block: 1.6em 0.55em;
+  line-height: 1.2;
+}
+.gufa-md h1 {
+  font-size: 1.75em;
+}
+.gufa-md h2 {
+  font-size: 1.5em;
+}
+.gufa-md h3 {
+  font-size: 1.2em;
+}
+.gufa-md h4 {
+  font-size: 1.05em;
+}
+.gufa-md :is(ul, ol) {
+  padding-inline-start: 1.4em;
+}
+.gufa-md li + li {
+  margin-top: 0.35em;
+}
+.gufa-md li > :is(ul, ol) {
+  margin-top: 0.35em;
+  margin-bottom: 0;
+}
+.gufa-md blockquote {
+  margin-inline: 0;
+  padding-inline-start: 1rem;
+  border-inline-start: 3px solid var(--acento);
+  color: var(--suave);
+  font-size: 0.92em;
+}
+.gufa-md table {
+  border-collapse: collapse;
+  text-align: start;
+}
+.gufa-md :is(th, td) {
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid var(--linea);
+  vertical-align: top;
+  text-align: start;
+}
+.gufa-md th {
+  font-weight: 700;
+  border-bottom-width: 2px;
+}
+.gufa-md img {
+  height: auto;
+  border-radius: var(--radio);
+}
+.gufa-md figure {
+  margin-inline: 0;
+}
+.gufa-md figcaption {
+  margin-top: 0.4rem;
+  color: var(--suave);
+  font-size: var(--t-sm);
+}
+.gufa-md strong {
+  font-weight: 750;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media print {
+  .encabezado,
+  .gufa-pie,
+  .gufa-navegacion,
+  .gufa-pagina-vecinas,
+  .saltar {
+    display: none !important;
+  }
+  .hero {
+    background: none;
+    padding-block: 0 1rem;
+  }
+}
+
+/* --- Trámites (Entrar, Mi cuenta): una tarjeta con el formulario, en el ancho de lectura. */
+.gufa-tramite {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: var(--radio-grande);
+  background: var(--panel);
+}
+.gufa-tramite > * + * {
+  margin-top: 1rem;
+}
+.gufa-tramite .gufa-form label {
+  flex-basis: 100%;
+  font-weight: 700;
+}
+.gufa-tramite .gufa-form input {
+  background: var(--fondo);
+}
+.gufa-tramite h2 {
+  margin-top: 2rem;
+  font-size: var(--t-xl);
+}
+.gufa-tramite + .gufa-aviso {
+  margin-top: 1rem;
+}

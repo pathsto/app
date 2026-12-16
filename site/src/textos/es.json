@@ -1,6 +1,10 @@
 {
   "sitio": {
-    "descripcion": "Guía Universal de Formación Abierta: carreras abiertas y gratuitas, hechas de repos."
+    "descripcion": "Guía Universal de Formación Abierta: carreras abiertas y gratuitas, hechas de repos.",
+    "saltar": "Ir al contenido",
+    "vecinas": "Página anterior y siguiente",
+    "anterior": "Anterior",
+    "siguiente": "Siguiente"
   },
   "pie": {
     "repos": "Repos en GitHub",
@@ -10,7 +14,11 @@
     "material": "Material:",
     "materialRepo": "la que dice cada repo",
     "materialOtras": "y la que dice cada repo",
-    "codigo": "Código de la app:"
+    "codigo": "Código de la app:",
+    "tema": "Tema",
+    "temaAuto": "Automático",
+    "temaClaro": "Claro",
+    "temaOscuro": "Oscuro"
   },
   "portada": {
     "titulo": "GUFA · Guía Universal de Formación Abierta",
@@ -92,9 +100,23 @@
     },
     "aportar": {
       "titulo": "Cómo contribuir",
-      "texto": "Todo se mejora en GitHub: cada cambio entra por un pull request que otra persona revisa y aprueba. ¿Encontraste un error? Cada clase y cada desafío tiene un enlace para avisarlo.",
+      "texto": "Todo se mejora en GitHub: cada cambio es un pull request público, que cualquiera puede leer y comentar antes de que entre. ¿Encontraste un error? Cada clase y cada desafío tiene un enlace para avisarlo.",
       "carrera": "Repo de {carrera}",
       "app": "Repo de la app y de este sitio"
+    },
+    "rotuloUna": "Carrera abierta y gratuita",
+    "rotuloVarias": "Carreras abiertas y gratuitas",
+    "bajadaUna": "{plan} Estudiás a tu ritmo, sin cuatrimestres: avanzás cuando demostrás lo que sabés.",
+    "explorar": "Explorar los casos",
+    "planCompleto": "Plan completo",
+    "resolver": {
+      "titulo": "¿Qué querés resolver?",
+      "texto": "Clases que empiezan con una pregunta: antes de leer, decidís con lo que sabés hoy, y después de leer comparás.",
+      "mas": {
+        "one": "Y una clase más con una pregunta para decidir, en su materia.",
+        "other": "Y {n} clases más con una pregunta para decidir, en sus materias."
+      },
+      "decidi": "Antes de leer, decidí"
     }
   },
   "inicio": {
@@ -190,7 +212,12 @@
       "other": "{n} obras"
     },
     "avisoSesion": "No entraste: tu progreso se guarda solo en este navegador. <a id=\"link-entrar\" href=\"{href}\">Entrá con tu mail</a> para guardarlo en tu cuenta.",
-    "fin": "Terminaste la clase. Repasala en unos días: lo que se repasa espaciado se olvida menos."
+    "fin": "Terminaste la clase. Repasala en unos días: lo que se repasa espaciado se olvida menos.",
+    "bajada": {
+      "one": "{n} paso · {t}. Cada paso se abre cuando terminás el anterior.",
+      "other": "{n} pasos · {t}. Cada paso se abre cuando terminás el anterior."
+    },
+    "sobre": "Sobre esta clase"
   },
   "biblio": {
     "base": "Para empezar",
@@ -216,10 +243,7 @@
     },
     "resta": "te quedan {t}",
     "terminaste": "terminaste la clase",
-    "ahora": "Ahora",
-    "ahoraPaso": "Ahora · paso {i} de {n} · {min}",
-    "seguir": "Seguir",
-    "empezar": "Empezar"
+    "seguir": "Seguir"
   },
   "bloque": {
     "pasos": {
@@ -258,7 +282,13 @@
       "other": "{n} preguntas"
     },
     "sobreBloque": "{preguntas} sobre el bloque",
-    "anteriores": "{preguntas} de clases anteriores"
+    "anteriores": "{preguntas} de clases anteriores",
+    "elegir": "Elegir otro paso",
+    "verTodo": "Ver todo junto",
+    "verDeAUno": "Ver de a un paso",
+    "pasoDe": "Paso {i} de {n}",
+    "nav": "Pasos de la clase",
+    "falta": "Para seguir, terminá este paso."
   },
   "paso": {
     "duraUnos": "dura unos",
@@ -291,11 +321,6 @@
     "termine": "Terminé de leer",
     "llegaste": " · llegaste al final",
     "quedan": " · te quedan unos {n} min"
-  },
-  "escuchar": {
-    "esta": "Esta lectura también la podés escuchar.",
-    "proxima": "Las lecturas también se pueden escuchar: el botón Escuchar está en cada una. La próxima es el paso {n}.",
-    "ir": "Escuchar la lectura"
   },
   "tabla": "Tabla",
   "wikipedia": {
@@ -333,15 +358,6 @@
   "entrega": {
     "intro": "Esto queda guardado en tu progreso. Podés volver a entregar: se guarda cada versión.",
     "boton": "Entregar"
-  },
-  "resto": {
-    "despues": "Después: {pasos} · {t}.",
-    "pasos": {
-      "one": "{n} paso más",
-      "other": "{n} pasos más"
-    },
-    "ver": "Ver todo el recorrido",
-    "ocultar": "Ocultar lo que falta"
   },
   "guardar": {
     "sesion": "Tu sesión venció. <a href=\"{href}\">Entrá de nuevo</a>; lo que escribiste queda guardado en este navegador.",
@@ -388,7 +404,22 @@
     "probarte": {
       "titulo": "¿Ya sabés de este tema? Podés probarte igual",
       "texto": "Esta materia todavía no tiene clases. Si ya sabés del tema, podés comprobarlo con la evaluación: si la aprobás, cuenta."
-    }
+    },
+    "numero": "Materia {n}",
+    "clasesN": {
+      "one": "una clase",
+      "other": "{n} clases"
+    },
+    "desafiosN": {
+      "one": "un desafío",
+      "other": "{n} desafíos"
+    },
+    "horasCorto": "{n} h",
+    "empezar": "Empezar clase {n}",
+    "casos": "Casos para resolver",
+    "antesDeLeer": "Antes de leer, decidí",
+    "programa": "Todo el programa: {clases}",
+    "programaConDesafios": "Todo el programa: {clases} y {desafios}"
   },
   "rango": {
     "una": "clase {n}",
@@ -500,7 +531,8 @@
     "sesion": "Sesión",
     "salir": "Salir en este navegador",
     "confirmar": "¿Borrar tu cuenta y todo tu progreso? No se puede deshacer.",
-    "borrada": "Listo, tu cuenta y tu progreso se borraron."
+    "borrada": "Listo, tu cuenta y tu progreso se borraron.",
+    "descripcion": "Tu cuenta en GUFA: el nombre al azar con que aparecés, exportar todo lo que guardamos de vos o borrar la cuenta."
   },
   "entrar": {
     "titulo": "Entrar",
@@ -653,7 +685,8 @@
       "fuera": "Hasta que haya más clases, la práctica deja afuera estos criterios:",
       "nada": "Hasta que haya más clases, la práctica no tiene criterios que ya se hayan enseñado.",
       "aprobar": "Para aprobar la materia siguen contando todos los criterios: si ya sabés todo, podés hacer la prueba completa."
-    }
+    },
+    "descripcion": "Evaluación de {materia}: comprobá por tu cuenta lo que aprendiste, sin profesor. {objetivo}"
   },
   "vf": {
     "titulo": "Prueba de la materia: {materia}",
@@ -728,7 +761,8 @@
       "esCompleta": "Es la prueba completa, con todos los criterios, aunque algunos todavía no tengan clases. <a href=\"{href}\">Volver a la prueba de lo que ya se enseñó</a>",
       "resultado": "{puntaje} de {total} en lo que ya se enseñó. Para aprobar la materia vale la prueba completa."
     },
-    "sinClases": "Esta materia todavía no tiene clases: la prueba pregunta sobre todo el tema, para quien ya lo sabe."
+    "sinClases": "Esta materia todavía no tiene clases: la prueba pregunta sobre todo el tema, para quien ya lo sabe.",
+    "descripcion": "Prueba de verdadero o falso de {materia}, corregida en tu navegador. Criterios: {criterios}."
   },
   "avance": {
     "titulo": "Mi avance",
@@ -931,9 +965,66 @@
       "declarado": "declaraste que pasaron las pruebas el {fecha}",
       "noDeclarado": "todavía no declaraste que pasaron las pruebas",
       "desafiosNota": "Es lo que declaraste vos: las pruebas las corrés en tu máquina y el sitio no las comprueba."
+    },
+    "arriba": {
+      "rotulo": "Tu recorrido",
+      "empezar": "Todavía no completaste ningún paso. Arrancá por «{clase}»: cada clase empieza con una decisión antes de leer.",
+      "sinClases": "Todavía no hay clases para cursar.",
+      "seguir": "Seguí donde dejaste: «{clase}», en {materia}.",
+      "botonEmpezar": "Empezar la primera clase",
+      "botonSeguir": "Seguir con esa clase"
+    },
+    "decisiones": {
+      "titulo": "Decisiones para revisar",
+      "lead": "Lo que elegiste antes de leer. Volvé a la clase y comparalo con lo que respondiste después de leer.",
+      "cargando": "Buscando tus decisiones…",
+      "ninguna": "Todavía no tomaste ninguna decisión antes de leer. Las clases que tienen una te la piden antes de la primera lectura.",
+      "pendientes": {
+        "one": "Tenés una decisión para comparar.",
+        "other": "Tenés {n} decisiones para comparar."
+      },
+      "todas": "Ya comparaste todas tus decisiones.",
+      "pendiente": "Elegiste «{opcion}». La pregunta vuelve en el paso {n}: ahí comparás.",
+      "mas": {
+        "one": "Y una más.",
+        "other": "Y {n} más."
+      },
+      "bienBien": "Antes de leer elegiste «{opcion}», la correcta, y después la confirmaste.",
+      "bienMal": "Antes de leer elegiste «{opcion}», la correcta; después respondiste «{despues}», que no lo era.",
+      "malBien": "Antes de leer elegiste «{opcion}», que no era la correcta; después respondiste bien: «{despues}».",
+      "malIgual": "Antes de leer elegiste «{opcion}» y después respondiste lo mismo, pero no era la correcta: era «{correcta}».",
+      "malOtra": "Antes de leer elegiste «{opcion}» y después «{despues}»; ninguna era la correcta: era «{correcta}»."
     }
   },
   "encabezado": {
-    "avance": "Mi avance"
+    "avance": "Mi avance",
+    "nav": "Principal",
+    "inicio": "GUFA, inicio",
+    "materia": "Materia",
+    "carrera": "Carrera"
+  },
+  "navegacion": {
+    "materia": "En esta materia",
+    "carrera": "Materias de la carrera",
+    "migas": "Dónde estás",
+    "verCarrera": "Toda la carrera: {carrera}"
+  },
+  "error404": {
+    "rotulo": "Error 404",
+    "titulo": "Esta página no existe",
+    "texto": "La dirección cambió o tiene un error. Desde la portada llegás a todas las carreras.",
+    "portada": "Ir a la portada"
+  },
+  "decision": {
+    "rotulo": "Antes de leer, decidí",
+    "ayuda": "Elegí con lo que sabés hoy, sin buscar: no es nota. La pregunta vuelve en el paso {n}, después de leer, y ahí comparás.",
+    "opciones": "Tu respuesta antes de leer",
+    "elegiste": "Elegiste «{opcion}». Podés cambiarla hasta que llegues al paso {n}.",
+    "yaRespondiste": "Antes de leer elegiste «{opcion}». Ya la respondiste <a href=\"{href}\">en el paso {n}</a>.",
+    "bienBien": "Antes de leer ya habías elegido esta, «{opcion}», y era la correcta. ¿Qué de la lectura confirma esa idea?",
+    "bienMal": "Antes de leer habías elegido «{opcion}», que era la correcta. ¿Qué de la lectura te hizo cambiar?",
+    "malBien": "Antes de leer habías elegido «{opcion}», que no era la correcta. ¿Qué de la lectura te hizo cambiar?",
+    "malIgual": "Antes de leer habías elegido lo mismo, «{opcion}», y no era la correcta. Volvé a la lectura: ¿qué parte no encaja con esa idea?",
+    "malOtra": "Antes de leer habías elegido «{opcion}», que tampoco era la correcta. Volvé a la lectura antes de seguir."
   }
 }

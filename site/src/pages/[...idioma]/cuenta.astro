@@ -1,5 +1,5 @@
 ---
-import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import Pagina from "../../layouts/Pagina.astro";
 import { idiomas, parametroIdioma, prefijo } from "../../lib/contenido";
 import { traductor } from "../../lib/textos";
 
@@ -11,9 +11,9 @@ const t = traductor(idioma);
 const ir = prefijo(idioma);
 ---
 
-<StarlightPage frontmatter={{ title: t("cuenta.titulo"), tableOfContents: false }}>
-  <p id="sin-sesion" hidden set:html={t("cuenta.sinSesion", { href: `${ir}/entrar/?volver=${ir}/cuenta/` })} />
-  <section id="con-sesion" hidden>
+<Pagina titulo={t("cuenta.titulo")} idioma={idioma} ancho="lectura" descripcion={t("cuenta.descripcion")}>
+  <p id="sin-sesion" class="lead" hidden set:html={t("cuenta.sinSesion", { href: `${ir}/entrar/?volver=${ir}/cuenta/` })} />
+  <section id="con-sesion" class="gufa-tramite" hidden>
     <p set:html={t("cuenta.entraste")} />
     <p>{t("cuenta.nombreIntro")} <button id="otro-nombre" type="button">{t("cuenta.otroNombre")}</button></p>
 
@@ -28,7 +28,7 @@ const ir = prefijo(idioma);
     <p><button id="salir" type="button">{t("cuenta.salir")}</button></p>
   </section>
   <p id="mensaje" class="gufa-aviso" role="status" hidden></p>
-</StarlightPage>
+</Pagina>
 
 <script>
   import { api, borrarCuenta, yo } from "../../lib/api";

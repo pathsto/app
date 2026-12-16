@@ -1,0 +1,198 @@
+---
+// Debajo del encabezado, en las páginas de una carrera: dónde estás (la carrera y la materia, como enlaces) y, plegadas,
+// las otras páginas de la materia (su programa, sus clases, sus desafíos y su evaluación) o, en la presentación y el
+// mapa de la carrera, sus materias por paso. Lo arma src/lib/barra.ts con el índice de la carrera: no repite el árbol de
+// todas las carreras en cada página. Se abre sin JavaScript (<details>).
+import { traductor } from "../lib/textos";
+import type { Entrada, Grupo } from "../lib/barra";
+
+interface Props {
+  idioma: string;
+  barra: Entrada[];
+  caja: string;
+}
+const { idioma, barra, caja } = Astro.props;
+const t = traductor(idioma);
+const carrera = barra.find((e): e is Grupo => e.type === "group");
+if (!carrera) return;
+const presentacion = carrera.entries.find((e) => e.type === "link")!;
+const materia = carrera.entries.find((e): e is Grupo => e.type === "group" && e.entries.some((x) => x.type === "link" && x.label === t("barra.programa")));
+const programa = materia?.entries.find((e) => e.type === "link");
+const migas = [
+  { texto: carrera.label, href: presentacion.type === "link" ? presentacion.href : undefined },
+  ...(materia ? [{ texto: materia.label, href: programa?.type === "link" ? programa.href : undefined }] : []),
+];
+const titulo = materia ? t("navegacion.materia") : t("navegacion.carrera");
+const lista = materia ? materia.entries : carrera.entries;
+const abierta = (e: Entrada): boolean => (e.type === "link" ? e.isCurrent : e.entries.some(abierta));
+---
+
+<div class:list={["gufa-navegacion", caja]}>
+  <nav class="migas" aria-label={t("navegacion.migas")}>
+    <ol>
+      {
+        migas.map((m) => (
+          <li>
+            <a href={m.href}>{m.texto}</a>
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
+  <details class="indice">
+    <summary>{titulo}</summary>
+    <ul>
+      {
+        lista.map((e) =>
+          e.type === "link" ? (
+            <li>
+              <a href={e.href} aria-current={e.isCurrent ? "page" : undefined}>{e.label}</a>
+            </li>
+          ) : (
+            <li class="grupo">
+              <span class="grupo-titulo">{e.label}</span>
+              <ul>
+                {e.entries.map((x) =>
+                  x.type === "link" ? (
+                    <li>
+                      <a href={x.href} aria-current={x.isCurrent ? "page" : undefined}>{x.label}</a>
+                    </li>
+                  ) : null,
+                )}
+              </ul>
+            </li>
+          ),
+        )
+      }
+      {materia && presentacion.type === "link" && (
+        <li class="otra">
+          <a href={presentacion.href}>{t("navegacion.verCarrera", { carrera: carrera.label })}</a>
+        </li>
+      )}
+    </ul>
+  </details>
+</div>
+
+<style is:global>
+  .gufa-navegacion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 1.5rem;
+    padding-block: 0.35rem;
+    font-size: var(--t-sm);
+  }
+  .gufa-navegacion .migas ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gufa-navegacion .migas li {
+    display: inline-flex;
+    align-items: center;
+  }
+  .gufa-navegacion .migas li + li::before {
+    content: "›";
+    padding-inline: 0.5rem;
+    color: var(--tenue);
+  }
+  .gufa-navegacion .migas a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--suave);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .gufa-navegacion .migas a:hover {
+    color: var(--acento);
+    text-decoration: underline;
+  }
+  .gufa-navegacion .indice > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    font-weight: 750;
+    color: var(--acento);
+    cursor: pointer;
+    list-style: none;
+  }
+  .gufa-navegacion .indice > summary::-webkit-details-marker {
+    display: none;
+  }
+  .gufa-navegacion .indice > summary::after {
+    content: "";
+    width: 0.45em;
+    height: 0.45em;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-0.15em) rotate(45deg);
+  }
+  .gufa-navegacion .indice[open] > summary::after {
+    transform: translateY(0.1em) rotate(-135deg);
+  }
+  .gufa-navegacion .indice[open] {
+    flex-basis: 100%;
+    order: 3;
+  }
+  .gufa-navegacion .indice ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gufa-navegacion .indice > ul {
+    columns: 2 18rem;
+    column-gap: 2.5rem;
+    padding: 0.75rem 1.1rem;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--linea);
+    border-radius: var(--radio);
+    background: var(--panel-2);
+  }
+  .gufa-navegacion .indice li {
+    break-inside: avoid;
+  }
+  .gufa-navegacion .indice a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--tinta);
+    text-decoration: none;
+    line-height: 1.3;
+  }
+  .gufa-navegacion .indice a:hover {
+    color: var(--acento);
+    text-decoration: underline;
+  }
+  .gufa-navegacion .indice a[aria-current="page"] {
+    color: var(--acento);
+    font-weight: 750;
+  }
+  .gufa-navegacion .indice a[aria-current="page"]::before {
+    content: "";
+    flex: none;
+    width: 0.45rem;
+    height: 0.45rem;
+    margin-inline-end: 0.5rem;
+    border-radius: 50%;
+    background: var(--acento);
+  }
+  .gufa-navegacion .grupo-titulo {
+    display: block;
+    padding-top: 0.6rem;
+    font-size: var(--t-xs);
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--suave);
+  }
+  .gufa-navegacion .otra {
+    border-top: 1px solid var(--linea);
+    margin-top: 0.35rem;
+  }
+</style>

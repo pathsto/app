@@ -14,7 +14,7 @@ export const RESPALDO = "es";
 /** El traductor de un idioma: t(clave, vars), t.lista(clave) y t.idioma. */
 export const traductor = (idioma: string = RESPALDO): T => crearTraductor(idioma, diccionarios[idioma] ?? {}, diccionarios[RESPALDO]);
 
-/** En el navegador: el idioma de la página (Starlight lo pone en <html lang>) y su traductor. */
+/** En el navegador: el idioma de la página (la plantilla lo pone en <html lang>) y su traductor. */
 export const idiomaDePagina = () => document.documentElement.lang || RESPALDO;
 export const tPagina = () => traductor(idiomaDePagina());
 

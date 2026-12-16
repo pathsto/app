@@ -1,0 +1,31 @@
+---
+// La página de error: una dirección que no existe. Va en el idioma original, con el enlace a la portada de cada idioma.
+import Pagina from "../layouts/Pagina.astro";
+import { idiomas, original, prefijo } from "../lib/contenido";
+import { traductor } from "../lib/textos";
+
+const idioma = original();
+const t = traductor(idioma);
+const otros = idiomas().filter((i) => i !== idioma);
+---
+
+<Pagina titulo={t("error404.titulo")} idioma={idioma} rotulo={t("error404.rotulo")} descripcion={t("error404.texto")}>
+  <p slot="bajada" class="bajada">{t("error404.texto")}</p>
+  <div class="acciones">
+    <a class="btn" href="/">{t("error404.portada")}</a>
+    <a class="btn secundario" href="/mi-avance/">{t("encabezado.avance")}</a>
+  </div>
+  {
+    otros.map((i) => (
+      <p class="gufa-nota otro" lang={i}>
+        {traductor(i)("error404.texto")} <a href={`${prefijo(i)}/`}>{traductor(i)("error404.portada")}</a>
+      </p>
+    ))
+  }
+</Pagina>
+
+<style>
+  .otro {
+    margin-top: 2rem;
+  }
+</style>

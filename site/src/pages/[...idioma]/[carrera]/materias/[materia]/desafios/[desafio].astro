@@ -1,5 +1,5 @@
 ---
-import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import Pagina from "../../../../../../layouts/Pagina.astro";
 import {
   idiomas,
   parametroIdioma,
@@ -62,14 +62,19 @@ const estado = estadoTraduccion(desafio.dir, archivosDeDesafio(desafio), idioma)
 const numero = Number(numeroDesafio(desafio));
 // Si la materia tiene evaluación, las pruebas cuentan para «aprobada para vos» (aprobacion.ts).
 const cuentaParaAprobar = usaEvaluacion(reglaEvaluacion(materia));
+const escapar = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const rotulo = `<a href="${ir(carrera, "materias", materia.id)}">${escapar(materia.titulo)}</a> · ${escapar(t("desafio.meta", { n: numeroDesafio(desafio) }))}`;
 ---
 
-<StarlightPage frontmatter={{ title: desafio.titulo, tableOfContents: false }}>
+<Pagina titulo={desafio.titulo} idioma={idioma} rotulo={rotulo} ancho="lectura" descripcion={`${desafio.titulo}: ${desafio.objetivos.join("; ")}`}>
+  {
+    desafio.estado !== "publicada" && (
+      <p slot="bajada" class="bajada">
+        <span class="gufa-etiqueta">{t(`estado.${desafio.estado ?? "borrador"}`)}</span>
+      </p>
+    )
+  }
   <div class="gufa-desafio">
-  <p class="gufa-meta">
-    <a href={ir(carrera, "materias", materia.id)}>{materia.titulo}</a> · {t("desafio.meta", { n: numeroDesafio(desafio) })}
-    {desafio.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${desafio.estado ?? "borrador"}`)}</span>}
-  </p>
   <AvisoIdioma estado={estado} idioma={idioma} />
 
   <details class="gufa-objetivos" open>
@@ -156,7 +161,7 @@ const cuentaParaAprobar = usaEvaluacion(reglaEvaluacion(materia));
   {linkCarpeta && <p class="gufa-nota"><a href={linkCarpeta} target="_blank" rel="noopener noreferrer">{t("desafio.verCarpeta")}</a>{t("desafio.carpetaResto")}</p>}
   {avisar && <p class="gufa-nota gufa-avisar"><a href={avisar} target="_blank" rel="noopener noreferrer">{t("error.link")}</a></p>}
   </div>
-</StarlightPage>
+</Pagina>
 
 <script>
   import { iniciarPruebasDesafio } from "../../../../../../lib/desafio-cliente";

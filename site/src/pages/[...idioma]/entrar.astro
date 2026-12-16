@@ -1,5 +1,5 @@
 ---
-import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import Pagina from "../../layouts/Pagina.astro";
 import { idiomas, parametroIdioma, catalogoAvance, catalogoEvaluaciones } from "../../lib/contenido";
 import { traductor } from "../../lib/textos";
 
@@ -10,9 +10,9 @@ const { idioma } = Astro.props as { idioma: string };
 const t = traductor(idioma);
 ---
 
-<StarlightPage frontmatter={{ title: t("entrar.titulo"), tableOfContents: false }}>
-  <section id="pedir">
-    <p>{t("entrar.intro")}</p>
+<Pagina titulo={t("entrar.titulo")} idioma={idioma} ancho="lectura" descripcion={t("entrar.intro")}>
+  <section id="pedir" class="gufa-tramite">
+    <p class="lead">{t("entrar.intro")}</p>
     <form id="form-link" class="gufa-form">
       <label for="email">{t("entrar.mail")}</label>
       <input id="email" name="email" type="email" autocomplete="email" required />
@@ -26,13 +26,13 @@ const t = traductor(idioma);
     </form>
   </section>
 
-  <section id="canjear" hidden data-catalogo={JSON.stringify(catalogoAvance(idioma))} data-evaluaciones={JSON.stringify(catalogoEvaluaciones(idioma))}>
+  <section id="canjear" class="gufa-tramite" hidden data-catalogo={JSON.stringify(catalogoAvance(idioma))} data-evaluaciones={JSON.stringify(catalogoEvaluaciones(idioma))}>
     <p>{t("entrar.abriste")}</p>
     <button id="boton-entrar" type="button">{t("entrar.boton")}</button>
   </section>
 
   <p id="mensaje" class="gufa-aviso" role="status" hidden></p>
-</StarlightPage>
+</Pagina>
 
 <script>
   import { api, ErrorApi } from "../../lib/api";

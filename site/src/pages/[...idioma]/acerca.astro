@@ -1,0 +1,27 @@
+---
+// Cómo funciona GUFA: qué es, cómo se estudia, qué datos guarda (la privacidad) e idiomas. El texto está en
+// src/textos/acerca/<idioma>.md; si un idioma no lo tiene, va el del original.
+import Pagina from "../../layouts/Pagina.astro";
+import { idiomas, parametroIdioma, original } from "../../lib/contenido";
+
+export function getStaticPaths() {
+  return idiomas().map((idioma) => ({ params: { idioma: parametroIdioma(idioma) }, props: { idioma } }));
+}
+const { idioma } = Astro.props as { idioma: string };
+const textos = import.meta.glob<{ frontmatter: { title: string; description?: string }; Content: any }>("../../textos/acerca/*.md", { eager: true });
+const texto = textos[`../../textos/acerca/${idioma}.md`] ?? textos[`../../textos/acerca/${original()}.md`];
+const { Content, frontmatter } = texto;
+---
+
+<Pagina titulo={frontmatter.title} idioma={idioma} descripcion={frontmatter.description} cabecera="hero" ancho="lectura">
+  <p slot="bajada" class="bajada">{frontmatter.description}</p>
+  <div class="gufa-md gufa-acerca">
+    <Content />
+  </div>
+</Pagina>
+
+<style>
+  .gufa-acerca {
+    font-size: 1.125rem;
+  }
+</style>

@@ -7,6 +7,8 @@ GUFA (Guía Universal de Formación Abierta) es una propuesta de formación abie
 
 ## Cómo se estudia
 
+Muchas clases arrancan con una **decisión antes de leer**: una pregunta de la clase para elegir una respuesta con lo que sabés hoy, sin nota. La misma pregunta vuelve en el chequeo, después de leer, y ahí comparás. Intentar responder antes, aunque te equivoques, ayuda a fijarte en lo importante y a recordarlo. Mi avance junta las decisiones que todavía no comparaste.
+
 Cada clase es una secuencia de pasos, siempre en el mismo orden:
 
 1. **Pregunta previa**: pensás antes de leer, con lo que ya sabés, y tu respuesta queda escrita.
@@ -33,4 +35,4 @@ Cada carrera se escribe en su idioma original y se traduce en su mismo repo, arc
 
 ## El contenido
 
-Las clases son archivos JSON y Markdown versionados en GitHub, en el repo de cada carrera, con la licencia libre que dice ese repo. Las materias que sirven para varias carreras están en un repo de materias comunes y aparecen dentro de cada carrera que las usa: lo que avanzás en una de ellas cuenta en todas. El código de la app va con licencia MIT. Cualquiera puede leerlas, copiarlas y proponer cambios: cada cambio entra por un pull request que otra persona revisa y aprueba.
+Las clases son archivos JSON y Markdown versionados en GitHub, en el repo de cada carrera, con la licencia libre que dice ese repo. Las materias que sirven para varias carreras están en un repo de materias comunes y aparecen dentro de cada carrera que las usa: lo que avanzás en una de ellas cuenta en todas. El código de la app va con licencia MIT. Cualquiera puede leerlas, copiarlas y proponer cambios: cada cambio entra por un pull request público, que cualquiera puede leer y comentar antes de que entre.

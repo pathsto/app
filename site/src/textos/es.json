@@ -414,6 +414,7 @@
     "unidadesIntro": "Cada unidad agrupa unas clases y termina con un desafío: un problema real, en un entorno que corre en tu máquina, con pruebas automáticas y una parte escrita. Aprobarlo muestra que dominás la unidad.",
     "unidad": "Unidad {n}",
     "desafio": "Desafío {n}",
+    "bibliografia": "Bibliografía del tramo",
     "contenidos": "Contenidos",
     "proyecto": "Proyecto",
     "evaluacion": "Evaluación final",

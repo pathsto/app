@@ -414,6 +414,7 @@
     "unidadesIntro": "Each unit groups a few classes and ends with a challenge: a real problem, in an environment that runs on your machine, with automated tests and a written part. Passing it shows you've mastered the unit.",
     "unidad": "Unit {n}",
     "desafio": "Challenge {n}",
+    "bibliografia": "{{Tramo}} bibliography",
     "contenidos": "Contents",
     "proyecto": "Project",
     "evaluacion": "Final assessment",

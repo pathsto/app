@@ -3,7 +3,7 @@ title: Cómo funciona GUFA
 description: Qué es GUFA, cómo está armada y cómo se estudia.
 ---
 
-GUFA (Guía Universal de Formación Abierta) es una propuesta de formación abierta que se arma de a una carrera por vez. Las carreras disponibles están en la [portada](/#carreras).
+GUFA (Guía Universal de Formación Abierta) es una propuesta de formación abierta que se arma de a un camino por vez. Los caminos disponibles están en la [portada](/#carreras).
 
 ## Cómo se estudia
 
@@ -23,7 +23,7 @@ Un paso se abre cuando terminás el anterior. No es para trabarte: es para que p
 
 ## Pensar, no delegar
 
-Las reglas: primero a mano; si usás IA, que te dé pistas y no respuestas; todo resultado hecho con un agente trae su evidencia; los ejercicios esconden errores plantados, y cada materia cierra con una evaluación que hacés por tu cuenta. Quien no sabe hacer el trabajo a mano no puede detectar cuándo el agente se equivoca.
+Las reglas: primero a mano; si usás IA, que te dé pistas y no respuestas; todo resultado hecho con un agente trae su evidencia; los ejercicios esconden errores plantados, y cada tramo cierra con una evaluación que hacés por tu cuenta. Quien no sabe hacer el trabajo a mano no puede detectar cuándo el agente se equivoca.
 
 ## Tus datos
 
@@ -31,8 +31,8 @@ Entrás con tu mail y un link que sirve una sola vez. Tu mail no se guarda: la b
 
 ## Idiomas
 
-Cada carrera se escribe en su idioma original y se traduce en su mismo repo, archivo por archivo. Si una parte todavía no está traducida, ves el original con un aviso. Tu progreso es el mismo en todos los idiomas.
+Cada camino se escribe en su idioma original y se traduce en su mismo repo, archivo por archivo. Si una parte todavía no está traducida, ves el original con un aviso. Tu progreso es el mismo en todos los idiomas.
 
 ## El contenido
 
-Las clases son archivos JSON y Markdown versionados en GitHub, en el repo de cada carrera, con la licencia libre que dice ese repo. Las materias que sirven para varias carreras están en un repo de materias comunes y aparecen dentro de cada carrera que las usa: lo que avanzás en una de ellas cuenta en todas. El código de la app va con licencia MIT. Cualquiera puede leerlas, copiarlas y proponer cambios: cada cambio entra por un pull request público, que cualquiera puede leer y comentar antes de que entre.
+Las clases son archivos JSON y Markdown versionados en GitHub, en el repo de cada camino, con la licencia libre que dice ese repo. Los tramos que sirven para varios caminos están en un repo de tramos comunes y aparecen dentro de cada camino que los usa: lo que avanzás en uno de ellos cuenta en todos. El código de la app va con licencia MIT. Cualquiera puede leerlas, copiarlas y proponer cambios: cada cambio entra por un pull request público, que cualquiera puede leer y comentar antes de que entre.

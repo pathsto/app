@@ -84,7 +84,7 @@ export function catalogoDecisiones(idioma = original()): DecisionDelCatalogo[] {
           paso: d.paso.numero,
           titulo: x.titulo,
           materia: m.titulo,
-          href: urlEn(idioma)(c, "materias", m.id, numero(x)),
+          href: urlEn(idioma)(c, "tramos", m.id, numero(x)),
         });
       }
   return [...vistas.values()];

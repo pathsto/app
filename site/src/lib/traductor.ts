@@ -2,6 +2,8 @@
 // Los diccionarios (src/textos/<idioma>.json) son árboles y las claves se piden con puntos: "portada.titulo".
 // Un valor puede tener formas de plural ({ "one": "{n} paso", "other": "{n} pasos" }), que se eligen con Intl.PluralRules,
 // o ser una lista de textos (los párrafos de una sección). Si a un idioma le falta una clave, se usa la del respaldo (el castellano).
+// Un diccionario puede tener además "terminos": las palabras de la escalera (camino, tramo) en ese idioma, que sus textos
+// nombran con {{camino}}, {{tramos}}… ({{Tramo}} con mayúscula). Así cambiarlas es cambiar una línea (en.json: path y stage).
 
 export type Plural = Record<string, string>;
 export type Arbol = { [k: string]: string | string[] | Arbol };
@@ -20,7 +22,21 @@ function aplanar(arbol: Arbol, prefijo = "", salida: Record<string, string | str
   return salida;
 }
 
+/** Reemplaza {{termino}} por su palabra en terminos; {{Termino}}, con mayúscula. Lo que no está queda como está. */
+export function conTerminos(texto: string, terminos: Record<string, string>): string {
+  return texto.replace(/\{\{(\w+)\}\}/g, (todo, k: string) => {
+    const palabra = terminos[k] ?? terminos[k.charAt(0).toLowerCase() + k.slice(1)];
+    if (palabra === undefined) return todo;
+    return k.charAt(0) === k.charAt(0).toUpperCase() ? palabra.charAt(0).toUpperCase() + palabra.slice(1) : palabra;
+  });
+}
+
 export function crearTraductor(idioma: string, dic: Arbol, respaldo: Arbol = {}): T {
+  const { terminos: propios, ...sinTerminos } = dic as Arbol & { terminos?: Record<string, string> };
+  const { terminos: deRespaldo, ...respaldoSinTerminos } = respaldo as Arbol & { terminos?: Record<string, string> };
+  const terminos = { ...(deRespaldo ?? {}), ...(propios ?? {}) };
+  dic = sinTerminos;
+  respaldo = respaldoSinTerminos;
   const propio = aplanar(dic);
   const otro = aplanar(respaldo);
   const reglas = new Intl.PluralRules(idioma);
@@ -33,12 +49,12 @@ export function crearTraductor(idioma: string, dic: Arbol, respaldo: Arbol = {})
     let v = buscar(clave);
     if (Array.isArray(v)) throw new Error(`${clave} es una lista`);
     if (typeof v === "object") v = v[reglas.select(Number(vars.n ?? 0))] ?? v.other ?? Object.values(v)[0];
-    return v.replace(/\{(\w+)\}/g, (todo, k: string) => (k in vars ? String(vars[k]) : todo));
+    return conTerminos(v, terminos).replace(/\{(\w+)\}/g, (todo, k: string) => (k in vars ? String(vars[k]) : todo));
   };
   const lista = (clave: string) => {
     const v = buscar(clave);
     if (!Array.isArray(v)) throw new Error(`falta la lista ${clave}`);
-    return v;
+    return v.map((x) => conTerminos(x, terminos));
   };
   /** Si existe la clave, para textos que dependen de un dato (el tipo de un recurso). */
   const hay = (clave: string) => clave in propio || clave in otro;

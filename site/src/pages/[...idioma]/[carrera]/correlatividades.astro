@@ -30,7 +30,7 @@ const avance = Object.fromEntries(
   ]),
 );
 
-const href = (n: Nodo) => (n.conContenido ? ir(carrera, "materias", n.id) : `#materia-${n.id}`);
+const href = (n: Nodo) => (n.conContenido ? ir(carrera, "tramos", n.id) : `#materia-${n.id}`);
 const titulo = (id: string) => porId.get(id)!.titulo;
 const etiqueta = (n: Nodo) =>
   n.final
@@ -161,7 +161,7 @@ const primerRenglon = (n: Nodo) => {
               .map((n) => (
                 <li id={`materia-${n.id}`} class:list={["gufa-correl-materia", n.conContenido ? "con" : "sin"]} data-id={n.id}>
                   <p class="nombre">
-                    {n.conContenido ? <a href={ir(carrera, "materias", n.id)}>{n.titulo}</a> : <span>{n.titulo}</span>}
+                    {n.conContenido ? <a href={ir(carrera, "tramos", n.id)}>{n.titulo}</a> : <span>{n.titulo}</span>}
                     {!n.conContenido && <span class="gufa-etiqueta">{t("etiqueta.planificada")}</span>}
                     <span class="gufa-etiqueta estado-avance" hidden />
                   </p>

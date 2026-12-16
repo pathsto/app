@@ -20,7 +20,7 @@ const { materia, idioma } = Astro.props as { materia: Materia; idioma: string };
 const t = traductor(idioma);
 const vf = verdaderoFalso(materia, idioma)!;
 const otro = vf.idioma !== idioma;
-const volver = urlEn(idioma)(materia.carrera, "materias", materia.id, "evaluarte");
+const volver = urlEn(idioma)(materia.carrera, "tramos", materia.id, "evaluarte");
 const requisito = textoRequisito(t, vf);
 // Lo que todavía no se enseñó (ver lib/cobertura.ts): una parcial pregunta solo lo demás, con el puntaje en proporción.
 const cob = coberturaDe(materia, idioma);
@@ -35,7 +35,7 @@ const criterios = vf.criterios.map((c) => ({
   repasar: c.clases.flatMap((n) => {
     const clase = materia.clases.find((x) => x.numero === n);
     if (!clase) return [];
-    return [{ texto: t("vf.clase", { n, titulo: clase.titulo }), href: clase.carpeta ? urlEn(idioma)(materia.carrera, "materias", materia.id, numero(clase)) : undefined }];
+    return [{ texto: t("vf.clase", { n, titulo: clase.titulo }), href: clase.carpeta ? urlEn(idioma)(materia.carrera, "tramos", materia.id, numero(clase)) : undefined }];
   }),
 }));
 ---
@@ -51,7 +51,7 @@ const criterios = vf.criterios.map((c) => ({
     data-aprueba={vf.aprueba}
     data-minimo-por-criterio={vf.minimoPorCriterio}
     data-requisito={requisito}
-    data-volver={urlEn(idioma)(materia.carrera, "materias", materia.id)}
+    data-volver={urlEn(idioma)(materia.carrera, "tramos", materia.id)}
     data-evaluarte={volver}
     data-fuera={cob.modo === "parcial" ? JSON.stringify(cob.vfFuera) : undefined}
     data-aprueba-parcial={cob.modo === "parcial" ? parcial.aprueba : undefined}

@@ -3,10 +3,12 @@ import { defineConfig } from "astro/config";
 import { readFileSync, writeFileSync } from "node:fs";
 import { carreras as configuradas, bases as basesConfiguradas, capsulas as capsulasConfiguradas, faltaCarrera, faltaBase, faltaCapsulas, RESERVADAS } from "../tools/carrera.mjs";
 import { idiomasDe } from "../tools/idiomas.mjs";
+import { rutaPlan } from "../tools/formato.mjs";
 import { RUTA_CACHE } from "../tools/wikipedia.mjs";
 
-// Las carreras y las bases de materias comunes salen de carreras.json (o de CARRERAS / CONTENT_DIR y BASES).
-// La app no tiene ninguna escrita en el código.
+// Los caminos y las bases de tramos comunes salen de caminos.json (o de CAMINOS / CARRERAS / CONTENT_DIR y BASES).
+// La app no tiene ninguno escrito en el código. Adentro del código los caminos se siguen llamando «carreras» y los tramos
+// «materias» (tools/formato.mjs).
 const lista = configuradas();
 for (const { dir, repo } of lista) {
   const falta = faltaCarrera(dir, repo);
@@ -32,11 +34,11 @@ process.env.GUFA_WIKIPEDIA_CACHE = RUTA_CACHE; // la caché de las palabras clav
 
 const leerJson = (/** @type {string} */ ruta) => JSON.parse(readFileSync(ruta, "utf8"));
 
-// Idiomas: los dice cada carrera (carrera.json → idiomas; si no, es y en). El primero es el original y va en la raíz;
+// Idiomas: los dice cada camino (camino.json → idiomas; si no, es y en). El primero es el original y va en la raíz;
 // los demás, en /<idioma>/. El sitio tiene los idiomas de todas sus carreras. Sumar un idioma es sumarlo ahí y traducir
 // los archivos; la interfaz usa src/textos/<idioma>.json si existe, y si no, castellano.
 // Las bases dicen los suyos igual, en base.json; su original tiene que ser el mismo que el de las carreras.
-const porCarrera = lista.map(({ dir }) => idiomasDe(leerJson(`${dir}/carrera.json`)));
+const porCarrera = lista.map(({ dir }) => idiomasDe(leerJson(rutaPlan(dir))));
 const ORIGINAL = porCarrera[0]?.[0] ?? "es";
 for (const [i, ids] of porCarrera.entries())
   if (ids[0] !== ORIGINAL) throw new Error(`${lista[i].dir}: el original está en ${ids[0]} y el de las otras carreras en ${ORIGINAL}`);
@@ -57,21 +59,30 @@ for (const { carrera } of leidas) {
   if (IDIOMAS.includes(carrera.id)) throw new Error(`la carrera ${carrera.id} usa el código de un idioma: chocaría con /${carrera.id}/`);
 }
 
-// Las direcciones de antes de que hubiera varias carreras (/materias/…, /correlatividades/) siguen andando:
-// llevan a la primera carrera que tiene esa materia.
+// Las direcciones de antes siguen andando, como redirecciones armadas con el sitio (sin servidor):
+// - las de antes de que hubiera varias carreras (/materias/…, /correlatividades/) llevan al primer camino que tiene ese tramo;
+// - las de antes de que «materia» pasara a «tramo» (/<camino>/materias/<tramo>/…, y /en/… igual) llevan a /<camino>/tramos/<tramo>/….
 function redirecciones() {
   /** @type {Record<string, string>} */
   const r = {};
   if (leidas[0]) r["/correlatividades"] = url(leidas[0].carrera, "correlatividades");
+  /** Las páginas de un tramo, como partes de su dirección después de /<camino>/tramos/<tramo>/. */
+  const paginas = (/** @type {any} */ m) => [
+    [],
+    ...m.clases.filter((/** @type {any} */ x) => x.carpeta).map((/** @type {any} */ c) => [numero(c)]),
+    ...(m.desafios ?? []).filter((/** @type {any} */ x) => x.carpeta).map((/** @type {any} */ d) => ["desafios", String(d.numero).padStart(2, "0")]),
+    ...(m.evaluacion ? [["evaluarte"]] : []),
+    ...(m.evaluacion?.verdadero_falso ? [["evaluacion"]] : []),
+  ];
   for (const { carrera, materias: ms } of leidas) {
     for (const m of ms) {
-      const viejo = `/materias/${m.id}`;
-      if (r[viejo]) continue;
-      r[viejo] = url(carrera, "materias", m.id);
-      for (const c of m.clases.filter((x) => x.carpeta)) r[`${viejo}/${numero(c)}`] = url(carrera, "materias", m.id, numero(c));
-      for (const d of (m.desafios ?? []).filter((x) => x.carpeta)) {
-        const n = String(d.numero).padStart(2, "0");
-        r[`${viejo}/desafios/${n}`] = url(carrera, "materias", m.id, "desafios", n);
+      for (const partes of paginas(m)) {
+        const viejo = ["", "materias", m.id, ...partes].join("/");
+        if (!r[viejo] && partes[0] !== "evaluarte" && partes[0] !== "evaluacion") r[viejo] = url(carrera, "tramos", m.id, ...partes);
+        for (const idioma of IDIOMAS) {
+          const pre = idioma === ORIGINAL ? "" : `/${idioma}`;
+          r[`${pre}/${carrera.id}/materias/${[m.id, ...partes].join("/")}`] = pre + url(carrera, "tramos", m.id, ...partes);
+        }
       }
     }
   }

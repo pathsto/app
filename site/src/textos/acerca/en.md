@@ -3,7 +3,7 @@ title: How GUFA works
 description: What GUFA is, how it's built and how you study with it.
 ---
 
-GUFA (Guía Universal de Formación Abierta, Universal Open Learning Guide) is an open learning project built one program at a time. The available programs are on the [home page](/en/#carreras).
+GUFA (Guía Universal de Formación Abierta, Universal Open Learning Guide) is an open learning project built one path at a time. The available paths are on the [home page](/en/#carreras).
 
 ## How you study
 
@@ -23,7 +23,7 @@ A step opens when you finish the previous one. It's not there to hold you back: 
 
 ## Think, don't delegate
 
-The rules: by hand first; if you use AI, it gives you hints, not answers; every result made with an agent comes with its evidence; exercises hide planted errors, and every course ends with an assessment you do on your own. Someone who can't do the work by hand can't tell when the agent gets it wrong.
+The rules: by hand first; if you use AI, it gives you hints, not answers; every result made with an agent comes with its evidence; exercises hide planted errors, and every stage ends with an assessment you do on your own. Someone who can't do the work by hand can't tell when the agent gets it wrong.
 
 ## Your data
 
@@ -31,8 +31,8 @@ You sign in with your email and a link that works only once. Your email isn't st
 
 ## Languages
 
-Each program is written in its original language and translated in its own repository, file by file. If a part isn't translated yet, you see the original with a notice. Your progress is the same in every language.
+Each path is written in its original language and translated in its own repository, file by file. If a part isn't translated yet, you see the original with a notice. Your progress is the same in every language.
 
 ## The content
 
-Classes are JSON and Markdown files versioned on GitHub, in each program's repository, under the free license that repository states. Subjects that serve several programs live in a common subjects repository and appear inside every program that uses them: the progress you make in one of them counts in all of them. The app's code is under the MIT license. Anyone can read them, copy them and propose changes: every change goes in through a public pull request that anyone can read and comment on before it goes in.
+Classes are JSON and Markdown files versioned on GitHub, in each path's repository, under the free license that repository states. Stages that serve several paths live in a common stages repository and appear inside every path that uses them: the progress you make in one of them counts in all of them. The app's code is under the MIT license. Anyone can read them, copy them and propose changes: every change goes in through a public pull request that anyone can read and comment on before it goes in.

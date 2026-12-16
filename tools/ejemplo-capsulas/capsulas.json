@@ -12,6 +12,8 @@
       "id": "mirar",
       "numero": 1,
       "titulo": "Mirar con calma",
+      "color": "violeta",
+      "icono": "lupa",
       "capsulas": [
         { "numero": 1, "titulo": "Una sola idea", "carpeta": "01-una-sola-idea" },
         { "numero": 2, "titulo": "De memoria", "carpeta": "02-de-memoria" },

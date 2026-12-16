@@ -5,11 +5,14 @@
 // siguiente, que aparece al contestar. El navegador (capsulas-cliente.ts) guarda
 // el avance, lleva a la primera sin leer e intercala las tarjetas de repaso de las cápsulas leídas días atrás.
 // Sin JS se leen todas en fila, y cada pregunta tiene su respuesta en un plegable.
+// Cada tarjeta tiene su tipo (cap-t-<tipo>: portada, idea, ejemplo, diálogo, para llevarte, pregunta), la barra de la
+// cápsula arriba y el color de la unidad (cap-u-<color>); los dibujos están una vez por página (CapsulasDibujos.astro).
 import Pagina from "../../../../layouts/Pagina.astro";
 import Md from "../../../../components/Md.astro";
+import Dibujos from "../../../../components/CapsulasDibujos.astro";
 import "../../../../styles/capsulas.css";
 import { idiomas, parametroIdioma, mdLinea } from "../../../../lib/contenido";
-import { cursos, conMaterial, escritas, capsula, recursos, urlCurso, ancla, idCapsula, preguntaHtml, catalogoDelCurso, repasoDe, type Curso, type Unidad } from "../../../../lib/capsulas";
+import { cursos, conMaterial, escritas, capsula, recursos, urlCurso, ancla, idCapsula, preguntaHtml, catalogoDelCurso, repasoDe, colorDe, iconoDe, type Curso, type Unidad } from "../../../../lib/capsulas";
 import { traductor } from "../../../../lib/textos";
 import { enLista } from "../../../../lib/traductor";
 
@@ -28,6 +31,9 @@ const siguiente = curso.unidades.find((u) => u.numero === unidad.numero + 1);
 const siguienteConMaterial = siguiente && escritas(siguiente).length > 0;
 const alCurso = urlCurso(idioma, curso);
 const hilo = t("capsulas.hilo", { n: unidad.numero, titulo: unidad.titulo });
+// El acento y el dibujo de la unidad (capsulas.json, o por su número: tools/capsulas.mjs).
+const color = colorDe(unidad);
+const icono = iconoDe(unidad);
 // Lo que el navegador necesita: el curso, los textos de la interfaz y dónde está cada cápsula del curso (para el repaso).
 const datos = {
   curso: curso.id,
@@ -47,7 +53,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
 ---
 
 <Pagina titulo={`${unidad.titulo} · ${curso.titulo}`} tituloPestana={`${unidad.titulo} · ${curso.titulo} · GUFA`} idioma={idioma} descripcion={curso.descripcion} cabecera={false} ancho="lectura" sinVecinas>
-  <div class="cap" data-capsulas>
+  <div class:list={["cap", `cap-u-${color}`]} data-capsulas>
     <script type="application/json" data-capsulas-datos set:html={JSON.stringify(datos)} />
     <nav class="cap-hilo" aria-label={hilo}>
       <a href={alCurso} class="cap-hilo-curso">{curso.titulo}</a>
@@ -60,6 +66,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
     <h1 class="sr-only">{hilo} · {curso.titulo}</h1>
     <p class="cap-sesion gufa-nota" hidden data-sesion>{t("capsulas.sesion")} <a href={datos.entrar}>{t("capsulas.entrar")}</a></p>
 
+    <Dibujos />
     <ol class="cap-mazo" data-mazo>
       {
         lista.map((c, i) => {
@@ -68,43 +75,79 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
           const sig = lista[i + 1];
           const fuentes = fuentesDe(c.fuentes);
           const preguntas = c.preguntas.map(preguntaHtml);
-          const donde = (
-            <p class="cap-donde">
-              <span>{c.tipo === "integracion" ? t("capsulas.integracion") : t("capsulas.unidad", { n: unidad.numero })}</span>
-              <span>{t("capsulas.posicion", { n: c.numero, total: unidad.capsulas.length })}</span>
-              <span>{t("capsulas.minutos", { n: c.minutos })}</span>
-              <span class="cap-leida" hidden data-leida>✓</span>
+          const cuantas = c.partes.length + preguntas.length;
+          // La barra de la cápsula: en qué tarjeta estás de todas las suyas (las de texto y una por pregunta). Los segmentos
+          // y el «2/5» los dibuja el CSS con --n y --i; el lector de pantalla lee «Tarjeta 2 de 5».
+          const pasos = (n: number) => (
+            <p class="cap-pasos" style={`--n:${cuantas};--i:${n}`}>
+              <span class="sr-only">{t("capsulas.tarjetas", { n, total: cuantas })}</span>
+            </p>
+          );
+          const sigue = (
+            <p class="cap-donde cap-donde-sigue">
+              <span>{c.titulo}</span>
             </p>
           );
           return (
-            <li class:list={["cap-capsula", { "cap-integracion": c.tipo === "integracion" }]} id={a} data-id={id} data-version={c.version} data-numero={c.numero} data-preguntas={c.preguntas.map((q) => q.id).join(" ")} tabindex="-1" aria-labelledby={`${a}-titulo`}>
+            <li class:list={["cap-capsula", `cap-u-${color}`, { "cap-integracion": c.tipo === "integracion" }]} id={a} data-id={id} data-version={c.version} data-numero={c.numero} data-preguntas={c.preguntas.map((q) => q.id).join(" ")} tabindex="-1" aria-labelledby={`${a}-titulo`}>
               <article>
                 {c.partes.map((parte, j) => (
-                  <section class="cap-tarjeta cap-parte" data-texto aria-label={j === 0 ? undefined : `${c.titulo}: ${parte.titulo}`}>
-                    {j === 0 ? (
-                      <>
-                        {donde}
-                        <h2 id={`${a}-titulo`}>{c.titulo}</h2>
-                      </>
-                    ) : (
-                      <p class="cap-donde cap-donde-sigue">
-                        <span>{c.titulo}</span>
-                      </p>
-                    )}
-                    {parte.titulo && <h3 class="cap-seccion" set:html={mdLinea(parte.titulo)} />}
-                    <Md html={parte.html} idioma={c.idiomaTexto} pagina={idioma} class="cap-texto" />
-                    {j === c.partes.length - 1 && (
-                      <div class="cap-ya" hidden data-ya>
-                        <button type="button" class="btn" data-preguntame>{t("capsulas.yaLei")}</button>
-                        <p class="gufa-nota">{t("capsulas.yaLeiBajada")}</p>
-                      </div>
-                    )}
+                  <section class:list={["cap-tarjeta", "cap-parte", `cap-t-${j === 0 ? "portada" : parte.tipo}`]} data-texto aria-label={j === 0 ? undefined : `${c.titulo}: ${parte.titulo}`}>
+                    <div class="cap-panel">
+                      {pasos(j + 1)}
+                      {/* La primera tarjeta es siempre la portada, aunque el texto empiece con una sección. */}
+                      {j === 0 ? (
+                        <>
+                          <div class="cap-portada-cabeza">
+                            <p class="cap-donde">
+                              <span class="cap-chip">{c.tipo === "integracion" ? t("capsulas.integracion") : t("capsulas.unidad", { n: unidad.numero })}</span>
+                              <span>{t("capsulas.posicion", { n: c.numero, total: unidad.capsulas.length })}</span>
+                              <span>{t("capsulas.minutos", { n: c.minutos })}</span>
+                              <span class="cap-leida" hidden data-leida>✓</span>
+                            </p>
+                            <svg class="cap-ilustracion" aria-hidden="true" viewBox="0 0 96 96"><use href={`#cap-d-${c.tipo === "integracion" ? "pieza" : icono}`} /></svg>
+                          </div>
+                          <p class="cap-numero" aria-hidden="true">{String(c.numero).padStart(2, "0")}</p>
+                          <h2 id={`${a}-titulo`}>{c.titulo}</h2>
+                          {parte.titulo && <h3 class="cap-seccion" set:html={mdLinea(parte.titulo)} />}
+                        </>
+                      ) : parte.tipo === "llevarte" ? (
+                        <>
+                          {sigue}
+                          <h3 class="cap-seccion">
+                            <svg class="cap-icono" aria-hidden="true" viewBox="0 0 24 24"><use href="#cap-i-llevarte" /></svg>
+                            <span set:html={mdLinea(parte.titulo!)} />
+                          </h3>
+                        </>
+                      ) : (
+                        <>
+                          {sigue}
+                          {(parte.tipo === "ejemplo" || parte.tipo === "dialogo") && (
+                            <p class="cap-tipo">
+                              <svg class="cap-icono" aria-hidden="true" viewBox="0 0 24 24"><use href={`#cap-i-${parte.tipo}`} /></svg>
+                              {t(`capsulas.${parte.tipo}`)}
+                            </p>
+                          )}
+                          <h3 class="cap-seccion" set:html={mdLinea(parte.titulo!)} />
+                        </>
+                      )}
+                      <Md html={parte.html} idioma={c.idiomaTexto} pagina={idioma} class="cap-texto" />
+                      {j === c.partes.length - 1 && (
+                        <div class="cap-ya" hidden data-ya>
+                          <button type="button" class="btn" data-preguntame>{t("capsulas.yaLei")}</button>
+                          <p class="gufa-nota">{t("capsulas.yaLeiBajada")}</p>
+                        </div>
+                      )}
+                    </div>
                   </section>
                 ))}
                 {preguntas.map((q, k) => (
                   <section class="cap-tarjeta cap-preguntas" data-pregunta-tarjeta aria-labelledby={`${a}-memoria-${k}`}>
+                    <div class="cap-panel">
+                    {pasos(c.partes.length + k + 1)}
                     {k === 0 && <p class="cap-plegado gufa-nota" hidden data-plegado>{t("capsulas.plegado")}</p>}
-                    <p class="cap-donde">
+                    <p class="cap-donde cap-donde-pregunta">
+                      <svg class="cap-icono" aria-hidden="true" viewBox="0 0 24 24"><use href="#cap-i-pregunta" /></svg>
                       <span>{t("capsulas.deMemoria")}</span>
                       {preguntas.length > 1 && <span>{t("capsulas.posicion", { n: k + 1, total: preguntas.length })}</span>}
                     </p>
@@ -167,6 +210,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                         </a>
                       </div>
                     )}
+                    </div>
                   </section>
                 ))}
               </article>
@@ -174,8 +218,9 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
           );
         })
       }
-      <li class="cap-tarjeta cap-fin" id="cap-fin" tabindex="-1" aria-labelledby="cap-fin-titulo">
+      <li class:list={["cap-tarjeta", "cap-fin", `cap-u-${color}`]} id="cap-fin" tabindex="-1" aria-labelledby="cap-fin-titulo">
         <article>
+          <svg class="cap-ilustracion" aria-hidden="true" viewBox="0 0 96 96"><use href="#cap-d-meta" /></svg>
           <h2 id="cap-fin-titulo">{t("capsulas.fin", { n: unidad.numero })}</h2>
           <p>{t("capsulas.finBajada")}</p>
           {planificadas.length > 0 && <p class="gufa-nota">{t("capsulas.vienen")} {enLista(idioma, planificadas.map((k) => `«${k.titulo}»`))}.</p>}
@@ -191,7 +236,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
     <template data-repaso-plantilla>
       <li class="cap-tarjeta cap-repaso" tabindex="-1">
         <article>
-          <p class="cap-donde"><span>{t("capsulas.repaso")}</span></p>
+          <p class="cap-donde"><svg class="cap-icono" aria-hidden="true" viewBox="0 0 24 24"><use href="#cap-i-repaso" /></svg><span class="cap-chip">{t("capsulas.repaso")}</span></p>
           <h2 data-repaso-titulo></h2>
           <section class="cap-preguntas" data-repaso-pregunta></section>
           <a class="cap-volver" data-repaso-volver>{t("capsulas.repasoVolver")}</a>

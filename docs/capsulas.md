@@ -1,8 +1,8 @@
 # Cursos en cápsulas
 
-Un curso en cápsulas es otra forma de material, al lado de las carreras: una idea por día, que se lee en 2 o 3 minutos, con una o dos preguntas de memoria al final. En el sitio se lee como un mazo de tarjetas de una pantalla cada una, de arriba abajo, y de cada cápsula leída vuelve una pregunta de repaso a los días que diga el curso, mezclada con las nuevas.
+Un curso en cápsulas es otra forma de material, al lado de los caminos: una idea por día, que se lee en 2 o 3 minutos, con una o dos preguntas de memoria al final. En el sitio se lee como un mazo de tarjetas de una pantalla cada una, de arriba abajo, y de cada cápsula leída vuelve una pregunta de repaso a los días que diga el curso, mezclada con las nuevas.
 
-Como una carrera, cada curso vive en su propio repo y se suma nombrándolo en `carreras.json`; la app no tiene nada de ningún curso escrito en el código. El primero es [gufa_capsula_pensamiento](https://github.com/msenatori/gufa_capsula_pensamiento).
+Como un camino, cada curso vive en su propio repo y se suma nombrándolo en `caminos.json`; la app no tiene nada de ningún curso escrito en el código. El primero es [gufa_capsula_pensamiento](https://github.com/msenatori/gufa_capsula_pensamiento).
 
 ## El repo de un curso
 
@@ -14,7 +14,7 @@ unidades/<NN>-<unidad>/<NN>-<nombre>/capsula.json   título, versión, estado, m
 unidades/<NN>-<unidad>/<NN>-<nombre>/texto.md       el texto, partido en secciones «##», que son las tarjetas
 ```
 
-Cada archivo puede tener su traducción al lado (`capsulas.en.json`, `texto.en.md`), con la huella del original, como en las carreras ([idiomas.md](idiomas.md)).
+Cada archivo puede tener su traducción al lado (`capsulas.en.json`, `texto.en.md`), con la huella del original, como en los caminos ([idiomas.md](idiomas.md)).
 
 ### capsulas.json
 
@@ -69,7 +69,7 @@ El texto se corta en tarjetas al armar el sitio (`partesDe` en `tools/capsulas.m
 
 Y avisos: más de tres tarjetas de texto en una cápsula; una opción correcta mucho más larga que las otras (más de 1,5 veces el largo promedio), porque se adivina por la forma; en una unidad con cuatro o más preguntas de opción, la correcta en la misma posición en más de la mitad; falta `INICIO.md`, el título de una cápsula no coincide con el del plan, una cápsula de más de 3 minutos, un texto sin secciones o con título propio, una cápsula que no está publicada, un recurso que nadie revisó, el ritmo (más de siete cápsulas, o menos de cinco, entre dos integraciones), los enlaces a Wikipedia que no llevan a un artículo en el idioma del archivo, y las traducciones que faltan o quedaron viejas. Una traducción que pasa el tope de palabras (del texto, o de una tarjeta hasta 130) es un aviso, no un error: el inglés suele quedar algo más largo o más corto.
 
-El build no se arma si un curso de `carreras.json` falta o no es válido.
+El build no se arma si un curso de `caminos.json` falta o no es válido.
 
 ## Las páginas
 
@@ -94,7 +94,7 @@ El texto de cada cápsula se arma al construir el sitio; en el navegador solo co
 
 ## El avance
 
-Cada cápsula guarda su avance como si fuera una clase de una carrera, con la misma API y la misma tabla, así que **no hace falta ninguna migración**:
+Cada cápsula guarda su avance como si fuera una clase de un camino, con la misma API y la misma tabla, así que **no hace falta ninguna migración**:
 
 | En la API | En un curso en cápsulas |
 |---|---|
@@ -106,7 +106,7 @@ Cada cápsula guarda su avance como si fuera una clase de una carrera, con la mi
 
 Sin entrar, todo queda en el navegador, en `gufa:<curso>:<unidad>/<NN>` de localStorage, con la forma de siempre (`completos`, `fechas`, `entregas`, `autoev`) más `repasos`: cuándo se contestó cada repaso. Con sesión, la página pide el resumen del curso (`GET /api/progreso?carrera=<curso>`, una sola consulta), sube lo que el navegador tiene y la cuenta no, y pide el detalle solo de las cápsulas que lo necesitan: las de la unidad con preguntas sin contestar en este navegador y las que tienen un repaso pendiente. Sin sesión, la página avisa que el avance queda en este navegador y ofrece entrar.
 
-El login no sube el avance de los cursos (la fusión de `entrar` trabaja con el catálogo de las carreras): lo sube la página de cada unidad la primera vez que se abre con sesión. Mi avance todavía no muestra los cursos en cápsulas; el avance de un curso se ve en su inicio («n de m leídas» y las ✓).
+El login no sube el avance de los cursos (la fusión de `entrar` trabaja con el catálogo de los caminos): lo sube la página de cada unidad la primera vez que se abre con sesión. Mi avance todavía no muestra los cursos en cápsulas; el avance de un curso se ve en su inicio («n de m leídas» y las ✓).
 
 Como los pasos y las autoevaluaciones ya se exportan y se borran con la cuenta, un curso en cápsulas entra en «Exportar» y «Borrar cuenta» sin cambios.
 
@@ -132,6 +132,6 @@ Al abrir una unidad sin `#c-NN` en la dirección, si ya leyó alguna cápsula de
 ## Sumar un curso
 
 1. Su repo tiene `capsulas.json` (con un `id` propio), `INICIO.md`, `recursos.json` y `unidades/`, y pasa `npm run validar -- <carpeta>`.
-2. Una línea en `capsulas` de `carreras.json` con su `repo` (y, si hace falta, `dir` y `rama`, como las carreras).
+2. Una línea en `capsulas` de `caminos.json` con su `repo` (y, si hace falta, `dir` y `rama`, como los caminos).
 
 Para probar con otra carpeta sin tocar el archivo: `CAPSULAS=<carpeta>,<carpeta>` (vacía, ninguno). Con `CARRERAS` o `CONTENT_DIR` y sin `CAPSULAS`, no se lee ningún curso. `tools/ejemplo-capsulas/` es un curso ficticio mínimo para los tests y para probar el sitio: `CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base CAPSULAS=tools/ejemplo-capsulas npm run dev -w site`. `tools/sumar-carrera.test.mjs` arma el sitio con uno sumado solo por config y revisa que el código no lo nombre.

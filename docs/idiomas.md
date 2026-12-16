@@ -1,20 +1,20 @@
 # Idiomas
 
-Todo el material está en castellano y en inglés, en el mismo repo de la carrera y en los mismos archivos: cada traducción vive al lado de su original. No hay un sitio por idioma ni traducción automática: si una parte no está traducida, el sitio muestra el original con un aviso.
+Todo el material está en castellano y en inglés, en el mismo repo del camino y en los mismos archivos: cada traducción vive al lado de su original. No hay un sitio por idioma ni traducción automática: si una parte no está traducida, el sitio muestra el original con un aviso.
 
 - El castellano es el idioma original. Ahí se escribe todo primero y ahí vive la estructura: ids, orden de los pasos, archivos, respuestas correctas.
 - Una traducción tiene solo texto, y anota la **huella** del original del que sale. Si el original cambia, la huella deja de coincidir y el validador avisa.
 - El progreso de quien estudia va por id de clase, de paso y de pregunta, que son los mismos en todos los idiomas: cambiar de idioma no pierde nada.
 
-## Qué idiomas tiene una carrera
+## Qué idiomas tiene un camino
 
-`carrera.json` puede decirlo; si no lo dice, son castellano e inglés. Una base de materias comunes lo dice igual en su `base.json`, y su original tiene que estar en el mismo idioma que el de las carreras. Las materias comunes se traducen en el repo de la base, no en el de cada carrera (ver [materias-comunes.md](materias-comunes.md)):
+`camino.json` puede decirlo; si no lo dice, son castellano e inglés. Una base de tramos comunes lo dice igual en su `base.json`, y su original tiene que estar en el mismo idioma que el de los caminos. Los tramos comunes se traducen en el repo de la base, no en el de cada camino (ver [tramos-comunes.md](tramos-comunes.md)):
 
 ```json
 "idiomas": ["es", "en"]
 ```
 
-El primero es el original. Sumar un idioma es agregarlo a esa lista y traducir los archivos, sin tocar código: el sitio arma `/<idioma>/` para cada uno (por ejemplo `/en/ciberseguridad/materias/intro-seguridad/01/`) y el selector lo muestra. Los textos de la interfaz salen de `site/src/textos/<idioma>.json` en el repo gufa; si un idioma todavía no tiene ese archivo, la interfaz se ve en castellano (sumarlo es copiar `es.json` y traducir los valores).
+El primero es el original. Sumar un idioma es agregarlo a esa lista y traducir los archivos, sin tocar código: el sitio arma `/<idioma>/` para cada uno (por ejemplo `/en/ciberseguridad/tramos/intro-seguridad/01/`) y el selector lo muestra. Los textos de la interfaz salen de `site/src/textos/<idioma>.json` en el repo gufa; si un idioma todavía no tiene ese archivo, la interfaz se ve en castellano (sumarlo es copiar `es.json` y traducir los valores).
 
 ## Markdown: el archivo entero, con la huella en el frontmatter
 
@@ -33,7 +33,7 @@ The `wc -l` command counts the line breaks in a file.
 
 ## JSON: un archivo hermano solo con los textos
 
-`clase.json` → `clase.en.json`, `autoevaluacion.json` → `autoevaluacion.en.json`, `materia.json` → `materia.en.json`, y también `carrera.json`, `base.json`, `recursos.json` y `desafio.json`.
+`clase.json` → `clase.en.json`, `autoevaluacion.json` → `autoevaluacion.en.json`, `tramo.json` → `tramo.en.json`, y también `camino.json`, `base.json`, `recursos.json` y `desafio.json`.
 
 La traducción no repite la estructura: tiene `original` y los textos, con la misma forma que el original, salvo que las listas de cosas con id se escriben como un objeto por id. Así reordenar pasos o sumar uno no corre los textos de lugar.
 
@@ -69,9 +69,9 @@ Qué se traduce de cada archivo (lo demás queda como en el original):
 
 | Archivo | Textos | Las listas con id van por |
 |---|---|---|
-| `carrera.json` | `titulo`, `descripcion`, `vertical.nombre`, `materias.<id>.titulo`, `materias.<id>.bloque` | `id`, `vertical.id` |
-| `base.json` (materias comunes) | `titulo`, `descripcion`, `materias.<id>.titulo` | `id` |
-| `materia.json` | `titulo`, `objetivo`, `contenidos`, `proyecto`, `evaluacion_sin_ia`, `licencia.texto`, `licencia.codigo`, `clases.<numero>.titulo`, `clases.<numero>.practica`, `desafios.<numero>.titulo` | `numero` |
+| `camino.json` | `titulo`, `descripcion`, `vertical.nombre`, `materias.<id>.titulo`, `materias.<id>.bloque` | `id`, `vertical.id` |
+| `base.json` (tramos comunes) | `titulo`, `descripcion`, `materias.<id>.titulo` | `id` |
+| `tramo.json` | `titulo`, `objetivo`, `contenidos`, `proyecto`, `evaluacion_sin_ia`, `licencia.texto`, `licencia.codigo`, `clases.<numero>.titulo`, `clases.<numero>.practica`, `desafios.<numero>.titulo` | `numero` |
 | `clase.json` | `titulo`, `objetivos`, `bibliografia.<ref>.para_que`, `pasos.<id>.titulo`, `.texto`, `.pista`, `.para_que` | `ref` y `id` |
 | autoevaluaciones | `preguntas.<id>.enunciado`, `.opciones`, `.explicacion`, `.respuesta_modelo` | `id` |
 | `recursos.json` | `recursos.<id>.titulo`, `recursos.<id>.por_que` | `id` |
@@ -89,7 +89,7 @@ Se eligió el archivo hermano y no `{ "es": "...", "en": "..." }` en cada campo 
 npm run traducir                         # lo que falta o quedó viejo, por clase, con la huella a anotar
 npm run traducir -- --todo               # también lo que está al día
 npm run traducir -- --idioma en          # un solo idioma
-npm run traducir -- --plantilla materias/x/clases/01-y/clase.json > materias/x/clases/01-y/clase.en.json
+npm run traducir -- --plantilla tramos/x/clases/01-y/clase.json > tramos/x/clases/01-y/clase.en.json
 ```
 
 `--plantilla` imprime una traducción para empezar: el Markdown con su frontmatter, o el JSON solo con los textos y la huella. Se reemplaza el castellano y listo.
@@ -98,17 +98,17 @@ Cuando una traducción quedó vieja, `npm run traducir` dice qué huella tenía 
 
 ## Qué controla el validador
 
-- Avisa, sin fallar, cuando falta una traducción o cuando el original cambió después de traducirla, y al final lista el estado por carrera, materia, clase y desafío.
+- Avisa, sin fallar, cuando falta una traducción o cuando el original cambió después de traducirla, y al final lista el estado por camino, tramo, clase y desafío.
 - Avisa si una traducción de JSON trae un texto que el original no tiene (un id que cambió, por ejemplo): se ignora.
 - Da error si una traducción no se puede leer o no tiene `original`: una traducción que nadie sabe si está al día no se publica.
 
-Una carrera sin ninguna traducción es válida: solo tiene avisos.
+Un camino sin ninguna traducción es válido: solo tiene avisos.
 
 ## Qué hace el sitio
 
-- El castellano va en `/`, el inglés en `/en/` (y cada idioma nuevo en `/<idioma>/`): `/ciberseguridad/` y `/en/ciberseguridad/`. Con varias carreras, el sitio tiene los idiomas de todas; una carrera que no declara un idioma igual se ve en `/<idioma>/`, en el original y con el aviso. Por eso el id de una carrera no puede ser un código de idioma (`en`, `pt`): el validador lo rechaza. Hay un selector de idioma en el encabezado: el de Starlight en compu, y uno corto (ES · EN) en celu.
-- Cada clase dice en qué idiomas está ("Disponible en Español · English (en parte)"). La página de la materia lo repite al lado de una clase solo si alguna traducción está a medias: que esté en todos no hace falta decirlo en cada renglón.
-- Si a una clase, un desafío o una materia le falta la traducción, se ve el original con un aviso arriba, y cada parte sin traducir lleva una nota y `lang="es"`. Si el original cambió después de traducirla, también avisa.
+- El castellano va en `/`, el inglés en `/en/` (y cada idioma nuevo en `/<idioma>/`): `/ciberseguridad/` y `/en/ciberseguridad/`. Con varios caminos, el sitio tiene los idiomas de todos; un camino que no declara un idioma igual se ve en `/<idioma>/`, en el original y con el aviso. Por eso el id de un camino no puede ser un código de idioma (`en`, `pt`): el validador lo rechaza. Hay un selector de idioma en el encabezado: el de Starlight en compu, y uno corto (ES · EN) en celu.
+- Cada clase dice en qué idiomas está ("Disponible en Español · English (en parte)"). La página del tramo lo repite al lado de una clase solo si alguna traducción está a medias: que esté en todos no hace falta decirlo en cada renglón.
+- Si a una clase, un desafío o un tramo le falta la traducción, se ve el original con un aviso arriba, y cada parte sin traducir lleva una nota y `lang="es"`. Si el original cambió después de traducirla, también avisa.
 - «Escuchar» lee con una voz del idioma de la lectura: inglés en `/en/`, o castellano si esa lectura todavía no está traducida.
 
 ## Recursos: idioma y subtítulos

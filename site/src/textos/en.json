@@ -846,7 +846,7 @@
         "texto": "you already passed its prerequisites."
       },
       "bloqueada": {
-        "marca": "padlock and dotted border",
+        "marca": "dotted border",
         "texto": "it's best to pass an earlier {{tramo}} first. You can still open it and read it."
       },
       "sinClases": {

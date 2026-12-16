@@ -1,10 +1,10 @@
-# Foro por materia, anónimo y que ayude
+# Foro por tramo, anónimo y que ayude
 
-Diseño, no código (FRA-1199). Un lugar por materia para preguntar y ayudarse, con el nombre de usuario que pone el sistema (dos o tres palabras al azar, como «condor-cobalto»; lo construye en paralelo el trabajo de cuentas anónimas). Tiene que ayudar sin molestar.
+Diseño, no código (FRA-1199). Un lugar por tramo para preguntar y ayudarse, con el nombre de usuario que pone el sistema (dos o tres palabras al azar, como «condor-cobalto»; lo construye en paralelo el trabajo de cuentas anónimas). Tiene que ayudar sin molestar.
 
 ## Recomendación
 
-**Tablas propias en nuestra Postgres, detrás de la API que ya existe.** Ningún servicio gratuito deja escribir con nuestro nombre generado sin pedir otra cuenta (GitHub, Google o una propia), y casi todos cargan un script pesado de otro dominio. Con tablas propias el foro usa la misma sesión, el mismo nombre, el mismo borrado de cuenta y se ve como el resto del sitio. Arrancar chico: hilos por materia, respuestas, reportes y un moderador.
+**Tablas propias en nuestra Postgres, detrás de la API que ya existe.** Ningún servicio gratuito deja escribir con nuestro nombre generado sin pedir otra cuenta (GitHub, Google o una propia), y casi todos cargan un script pesado de otro dominio. Con tablas propias el foro usa la misma sesión, el mismo nombre, el mismo borrado de cuenta y se ve como el resto del sitio. Arrancar chico: hilos por tramo, respuestas, reportes y un moderador.
 
 ## Dónde vive
 
@@ -13,7 +13,7 @@ Diseño, no código (FRA-1199). Un lugar por materia para preguntar y ayudarse, 
 | **Tablas propias** (Postgres + Hono) | Sí | Nada extra | Lo que programemos: un poco de JS que carga solo al abrir el foro | Moderación y freno al spam los hacemos nosotros |
 | giscus | No: hay que entrar con GitHub | Gratis | Un iframe con su script | Saca a quien no tiene GitHub y muestra su usuario real |
 | Utterances | No: hay que entrar con GitHub | Gratis | Un iframe | Lo mismo que giscus |
-| Discourse | No: cuentas propias | Plan gratis alojado: 2 personas de staff, 500.000 vistas por mes, 10 categorías. Pago desde 100 USD por mes | Pesado, es otro sitio | 10 categorías no alcanzan para una por materia. Instalarlo uno mismo pide un servidor con 1 GB de RAM como mínimo |
+| Discourse | No: cuentas propias | Plan gratis alojado: 2 personas de staff, 500.000 vistas por mes, 10 categorías. Pago desde 100 USD por mes | Pesado, es otro sitio | 10 categorías no alcanzan para una por tramo. Instalarlo uno mismo pide un servidor con 1 GB de RAM como mínimo |
 | Remark42 | Tiene entrada anónima, pero con sus propias cuentas | Gratis, solo instalándolo uno mismo | Liviano | Necesita una máquina propia corriendo, que es justo lo que queremos dejar ([docs/cloudflare.md](cloudflare.md)) |
 | Cusdis | No se pudo ver: su sitio no respondía | — | — | — |
 | Durable Objects (Cloudflare) | Sí, programándolo | Gratis con SQLite: 100.000 pedidos y 100.000 filas escritas por día | Lo que programemos | Una segunda base además de Postgres, sin ninguna ventaja para este tamaño |
@@ -22,8 +22,8 @@ Las tablas propias además se llevan bien con el plan de Cloudflare: viven en la
 
 ## Cómo se ve
 
-- **Cerrado por defecto.** Al pie de cada clase, un renglón: «Preguntas sobre esta materia (12)», hecho con `<details>`. Hasta que alguien lo abre no se pide nada a la API ni se carga el código del foro: la clase pesa lo mismo que hoy.
-- **En la página de la materia**, una sección «Foro» con todos los hilos de la materia. Desde una clase, se ven primero los hilos de esa clase y abajo un link a los demás.
+- **Cerrado por defecto.** Al pie de cada clase, un renglón: «Preguntas sobre este tramo (12)», hecho con `<details>`. Hasta que alguien lo abre no se pide nada a la API ni se carga el código del foro: la clase pesa lo mismo que hoy.
+- **En la página del tramo**, una sección «Foro» con todos los hilos del tramo. Desde una clase, se ven primero los hilos de esa clase y abajo un link a los demás.
 - **Leer** no pide cuenta. **Escribir** pide sesión: el nombre generado sale de ahí. El mail nunca se muestra.
 - Un **hilo** tiene título, texto y, si se abrió desde una clase, el número de la clase. Las **respuestas** van en orden, sin anidar. Quien abrió el hilo puede marcar una respuesta como «Me sirvió»: el hilo queda resuelto y esa respuesta sube.
 - **Texto plano**: saltos de línea y bloques de código con tres comillas invertidas, nada más. Se muestra con `textContent`, sin HTML. Los links se ven como texto con `rel="nofollow ugc"`. Sin imágenes ni archivos. Hasta 4.000 caracteres.
@@ -45,7 +45,7 @@ Las tablas propias además se llevan bien con el plan de Cloudflare: viven en la
 > - Tratá bien a todos. Nada de insultos, burlas ni discriminación.
 > - No publiques datos personales tuyos ni de nadie: mails, teléfonos, nombres reales, direcciones.
 > - No pases las respuestas de las autoevaluaciones ni de las evaluaciones: explicá el camino, no el resultado.
-> - Nada de publicidad ni de links a cosas que no tengan que ver con la materia.
+> - Nada de publicidad ni de links a cosas que no tengan que ver con el tramo.
 > - Tu nombre es anónimo para los demás, pero el foro no es un lugar sin reglas: lo que rompe estas reglas se oculta, y quien insiste deja de poder escribir.
 
 ## Freno al spam, sin captchas
@@ -118,10 +118,10 @@ El primer mensaje del hilo es su texto. El nombre se muestra con un `join` a la 
 ## En qué orden
 
 1. Las cuentas anónimas con nombre generado (es requisito).
-2. Leer y escribir hilos y respuestas, cerrado al pie de la clase y en la materia, con límites por cuenta.
+2. Leer y escribir hilos y respuestas, cerrado al pie de la clase y en el tramo, con límites por cuenta.
 3. Reportes, ocultado automático y página de moderación.
 4. Exportar y borrar cuenta, con pruebas de la API contra Postgres como las que ya hay.
-5. Abrirlo en una materia, mirar un mes y recién ahí en todas.
+5. Abrirlo en un tramo, mirar un mes y recién ahí en todas.
 
 ## Fuentes
 

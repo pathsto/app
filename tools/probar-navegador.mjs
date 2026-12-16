@@ -4,7 +4,7 @@
 // escala, y que la tira de actividad cuente esos pasos hoy (el navegador guarda la fecha de cada paso). Falla si hay
 // errores en la consola.
 // Comprueba que el avance quede guardado en el navegador con el ámbito de la clase: el id de la carrera o, en una
-// materia común (las de las bases de carreras.json), el de su base, que es lo que hace que cuente en todas las carreras.
+// materia común (las de las bases de caminos.json), el de su base, que es lo que hace que cuente en todas las carreras.
 // En las materias con evaluación (evaluacion en materia.json) prueba su página de evaluación (…/evaluarte/): copiar el examinador; los casos,
 // con «Para comparar» oculto hasta anotar la confianza y decir que respondió; la lista por intento (casillas con su frase,
 // guardadas en el navegador y, con sesión, en la API), y que con el verdadero o falso aprobado y un caso y su variante en
@@ -19,7 +19,7 @@
 // enlace al repaso, que trae afirmaciones de ese criterio distintas de la que tuvo mal, no cuenta como intento y, si las
 // acierta, lo pasa a dentro de 7 días; y «Lo demostrado» muestra el criterio.
 // En la portada y en una clase, en cada idioma, mira el pie: que sea el contentinfo de la página, que enlace el repo de la
-// app y el de cada carrera y cada base que usa el build (carreras.json), y que el tema elegido ahí quede guardado.
+// app y el de cada carrera y cada base que usa el build (caminos.json), y que el tema elegido ahí quede guardado.
 // En las páginas con imágenes, fórmulas o diagramas (tools/medios.mjs) mira que las imágenes carguen con medidas y carga
 // diferida, que las fórmulas tengan la hoja de estilos de KaTeX, que los diagramas se vean y tengan nombre, y que nada pida
 // cosas a otro sitio.
@@ -756,7 +756,7 @@ async function probarBorrarCuenta(page, api) {
   return "confirmar, cancelar y borrar";
 }
 
-/** El pie: contentinfo, los repos de carreras.json y el selector de tema, que se recuerda como el del encabezado. */
+/** El pie: contentinfo, los repos de caminos.json y el selector de tema, que se recuerda como el del encabezado. */
 async function probarPie(page) {
   const pie = page.getByRole("contentinfo");
   assert.equal(await pie.count(), 1, "la página no tiene un solo contentinfo");
@@ -1862,8 +1862,8 @@ if (fallas.length) {
   console.error(`\n${fallas.length} de ${todas} páginas fallaron.`);
   process.exit(1);
 }
-console.log(`\n${lista.length} clases recorridas sin errores${comunes ? `, ${comunes} de materias comunes` : ""}.`);
-if (conEvaluarte.length) console.log(`${conEvaluarte.length} páginas de materia con «Evaluarte» y ${conVerdaderoFalso.length} de verdadero o falso, sin errores.`);
+console.log(`\n${lista.length} clases recorridas sin errores${comunes ? `, ${comunes} de tramos comunes` : ""}.`);
+if (conEvaluarte.length) console.log(`${conEvaluarte.length} páginas de tramo con «Evaluarte» y ${conVerdaderoFalso.length} de verdadero o falso, sin errores.`);
 if (conDesafio.length) console.log(`${conDesafio.length} páginas de desafío con «Pasé las pruebas», sin errores.`);
 if (conDecision.length) console.log(`${conDecision.length} clase(s) con decisión antes de leer, sin errores.`);
 if (conMedios.length) console.log(`${conMedios.length} página(s) con imágenes, fórmulas o diagramas, sin errores.`);

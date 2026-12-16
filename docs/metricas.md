@@ -12,7 +12,7 @@ Cloudflare Web Analytics queda descartado por ahora: no cuenta eventos propios, 
 
 | Pregunta | Qué se cuenta | Para qué |
 |---|---|---|
-| ¿Qué se lee? | Vistas por página, por semana | Saber qué materias y clases se usan y cuáles nadie abre |
+| ¿Qué se lee? | Vistas por página, por semana | Saber qué tramos y clases se usan y cuáles nadie abre |
 | ¿Dónde se abandona una clase? | Por clase y paso: cuántas veces se completó por primera vez | Si el paso 4 se completa mucho menos que el 3, el 4 es largo, confuso o está mal ubicado |
 | ¿Qué preguntas fallan más? | Por pregunta (autoevaluación y verdadero o falso): bien, mal y «No sé» | Una pregunta que casi todos erran está mal escrita o la clase no la explica |
 | ¿Es rápido? | Cuánto tarda en verse la página (LCP) y en responder a un toque (INP), en franjas | Darse cuenta si algo vuelve lento el sitio, en especial en teléfonos |
@@ -46,7 +46,7 @@ Una tabla de totales, sin nada de las personas (va en una migración nueva cuand
 create table metricas (
   semana  date not null,          -- el lunes de la semana
   tipo    text not null,          -- 'vista', 'paso', 'pregunta', 'lcp', 'inp'
-  clave   text not null,          -- '/ciberseguridad/materias/redes/03/', 'redes/03#p4', 'vf-rec-07'
+  clave   text not null,          -- '/ciberseguridad/tramos/redes/03/', 'redes/03#p4', 'vf-rec-07'
   valor   text not null default '',  -- 'bien' | 'mal' | 'no-se' en preguntas, la franja en velocidad
   n       integer not null default 0,
   primary key (semana, tipo, clave, valor)
@@ -58,7 +58,7 @@ Cada evento suma uno: `insert … on conflict do update set n = metricas.n + 1`.
 ### En el navegador
 
 - **Vista**: una por página.
-- **Paso**: solo la primera vez que se completa un paso en ese navegador. El sitio ya guarda qué pasos completaste (`gufa:<carrera>:<clase>` en localStorage), así que no hace falta ningún id: repetir la clase no infla los números.
+- **Paso**: solo la primera vez que se completa un paso en ese navegador. El sitio ya guarda qué pasos completaste (`gufa:<camino>:<clase>` en localStorage), así que no hace falta ningún id: repetir la clase no infla los números.
 - **Pregunta**: la respuesta de una autoevaluación (la primera vez) y cada respuesta del verdadero o falso, como bien, mal o «No sé». Nunca el texto de una respuesta abierta.
 - **Velocidad**: LCP e INP con `PerformanceObserver`, que trae el navegador, puestos en franjas (por ejemplo «hasta 2,5 s», «hasta 4 s», «más»). Nada de librerías.
 

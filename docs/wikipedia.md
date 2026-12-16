@@ -20,14 +20,14 @@ Una [contraseña](https://es.wikipedia.org/wiki/Contrase%C3%B1a) es una prueba b
 
 ## De dónde sale el resumen
 
-Al validar (`npm run validar`, que corre también antes de cada build) se buscan los links a Wikipedia de todos los Markdown de cada carrera y cada base. Lo que no está en `site/wikipedia.json` se pide a la API REST de Wikipedia (`/api/rest_v1/page/summary/<artículo>`) y se guarda ahí: el título, el resumen, la dirección del artículo, la revisión y el día en que se consultó. El archivo va en el repo de la app, así la siguiente vez no se pide de nuevo. El pedido lleva un User-Agent del proyecto (`GUFA/1.0 (https://github.com/msenatori/gufa; validador del sitio)`), sin datos de nadie.
+Al validar (`npm run validar`, que corre también antes de cada build) se buscan los links a Wikipedia de todos los Markdown de cada camino y cada base. Lo que no está en `site/wikipedia.json` se pide a la API REST de Wikipedia (`/api/rest_v1/page/summary/<artículo>`) y se guarda ahí: el título, el resumen, la dirección del artículo, la revisión y el día en que se consultó. El archivo va en el repo de la app, así la siguiente vez no se pide de nuevo. El pedido lleva un User-Agent del proyecto (`GUFA/1.0 (https://github.com/msenatori/gufa; validador del sitio)`), sin datos de nadie.
 
 Nada se pide a Wikipedia cuando alguien lee: el resumen queda escrito en el HTML de la página.
 
-- `node tools/wikipedia.mjs` hace solo esa parte (sin validar lo demás), de las carpetas que se le pasen o de las de `carreras.json`. Con `--renovar` vuelve a pedir todos los artículos enlazados, por ejemplo para traer resúmenes que cambiaron.
+- `node tools/wikipedia.mjs` hace solo esa parte (sin validar lo demás), de las carpetas que se le pasen o de las de `caminos.json`. Con `--renovar` vuelve a pedir todos los artículos enlazados, por ejemplo para traer resúmenes que cambiaron.
 - Con `WIKIPEDIA=no`, o sin red, no se pide nada.
-- `WIKIPEDIA_CACHE=<archivo>` usa otra caché en lugar de `site/wikipedia.json`, para el validador y para el sitio. La usa la prueba de sumar una carrera (`tools/fixtures/sumar-carrera/wikipedia.json`), que arma el sitio sin red y sin tocar la caché del sitio.
-- Después de sumar palabras clave a una carrera, conviene validar y commitear `site/wikipedia.json` en este repo. Si no está, el build de Docker o de producción lo trae igual, si tiene red.
+- `WIKIPEDIA_CACHE=<archivo>` usa otra caché en lugar de `site/wikipedia.json`, para el validador y para el sitio. La usa la prueba de sumar un camino (`tools/fixtures/sumar-carrera/wikipedia.json`), que arma el sitio sin red y sin tocar la caché del sitio.
+- Después de sumar palabras clave a un camino, conviene validar y commitear `site/wikipedia.json` en este repo. Si no está, el build de Docker o de producción lo trae igual, si tiene red.
 
 ## Qué controla el validador
 

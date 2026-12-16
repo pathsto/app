@@ -2,7 +2,7 @@
 
 Los Markdown de una clase (y de un desafío) pueden traer imágenes, fórmulas en LaTeX y diagramas escritos en texto. Todo se arma al construir el sitio: en el navegador no corre JavaScript para dibujar fórmulas ni diagramas, y nada se pide a otro sitio. Funciona igual en las traducciones (`lectura.en.md`): cada una usa las mismas imágenes de la carpeta, con su propio texto alternativo.
 
-El código está en `tools/medios.mjs`, que comparten el validador y el sitio. La clase de prueba `contar/03` de la carrera de ejemplo (`tools/ejemplo/materias/contar/clases/03-figuras-y-formulas/`) usa los tres.
+El código está en `tools/medios.mjs`, que comparten el validador y el sitio. La clase de prueba `contar/03` del camino de ejemplo (`tools/ejemplo/tramos/contar/clases/03-figuras-y-formulas/`) usa los tres.
 
 ## Imágenes
 

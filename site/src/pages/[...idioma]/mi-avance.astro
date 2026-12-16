@@ -6,7 +6,8 @@
 // Arriba, la tira de actividad del último año: una columna por semana, un cuadrado por día, según cuántos pasos hiciste.
 // Abajo, en cada carrera, el mapa del plan (el de la portada): un cuadrado por materia, según cuántos pasos de sus clases
 // publicadas completaste. Los cinco niveles y sus cortes están en lib/avance.ts (nivel()). Lo que falta de correlativas
-// (bloqueada) y lo que ya se puede cursar no son un tono: se ven con candado y borde punteado, o con borde lleno.
+// (bloqueada, «más adelante») y lo que ya se puede cursar no son un tono: se ven con borde punteado, o con borde lleno.
+// Sin candado: nada se bloquea, todo se puede abrir y leer.
 // No hay perfil: con sesión, el avance sale de la cuenta (/api/progreso y /api/progreso/actividad); sin sesión, de lo
 // que guardó este navegador (gufa:<ámbito>:<clase>, ver clase.ts). Al entrar con sesión, lo que este navegador tenga y la
 // cuenta no se suma a la cuenta, con la fecha de cada paso si la sabe (/api/progreso/fusionar).
@@ -46,8 +47,6 @@ for (const { carrera } of lista)
 const primeraClase = Object.values(clasesPublicadas)[0];
 const etiqueta = (m: { titulo: string; paso: number }) => t("avance.cargando", { t: m.titulo, n: m.paso });
 const niveles = t.lista("avance.ley.niveles");
-const candado =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="11" width="13" height="9" rx="1.5" stroke-width="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" stroke-width="2.5"/></svg>';
 const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 ---
 
@@ -166,7 +165,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
           <span><strong>{t("avance.estado.sin-clases")}</strong> ({t("avance.ley.sinClases.marca")}): {t("avance.ley.sinClases.texto")}</span>
         </li>
         <li>
-          <span class="gufa-cuadro chico nivel-0 bloqueada" aria-hidden="true" set:html={candado} />
+          <span class="gufa-cuadro chico nivel-0 bloqueada" aria-hidden="true" />
           <span><strong>{t("avance.estado.bloqueada")}</strong> ({t("avance.ley.bloqueada.marca")}): {t("avance.ley.bloqueada.texto")}</span>
         </li>
       </ul>
@@ -279,7 +278,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   .gufa-avance .gufa-cuadro.disponible {
     border: 3px solid var(--acento);
   }
-  /* Bloqueada: borde punteado y candado. */
+  /* Más adelante: borde punteado. */
   .gufa-avance .gufa-cuadro.bloqueada {
     border: 2px dashed var(--gufa-nivel-borde);
     color: var(--suave);
@@ -700,7 +699,6 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
   const svg = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const TILDE = svg('<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="3"/>');
-  const CANDADO = svg('<rect x="5.5" y="11" width="13" height="9" rx="1.5" stroke-width="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" stroke-width="2.5"/>');
 
   // --- De dónde sale el avance
   const alumno = await yo();
@@ -1248,7 +1246,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         cuadro.dataset.nivel = String(a.nivel);
         cuadro.setAttribute("aria-label", frase);
         cuadro.title = frase;
-        cuadro.querySelector<HTMLElement>(".gufa-cuadro-marca")!.innerHTML = a.estado === "aprobada" ? TILDE : a.estado === "bloqueada" ? CANDADO : "";
+        cuadro.querySelector<HTMLElement>(".gufa-cuadro-marca")!.innerHTML = a.estado === "aprobada" ? TILDE : "";
       }
       const item = seccion.querySelector<HTMLElement>(`.gufa-avance-lista li[data-id="${m.id}"]`);
       if (item) {

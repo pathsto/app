@@ -24,6 +24,9 @@ test("el desglose separa contenido, barra, encabezado y pie, y cuenta los ícono
   assert.match(html.slice(html.indexOf('<div class="gufa-navegacion'), html.indexOf('<div class="gufa-navegacion') + d.barra), /<\/div>$/, "la navegación termina en su propio cierre, no en el de un <div> de adentro");
   assert.ok(d.barra > 100);
   assert.equal(d.cantidadIconos, 1, "el SVG del contenido (un diagrama) no cuenta como ícono");
+  const barraContenidos = '<nav class="gufa-contenidos" id="contenidos"><ol><li><a href="/x/">Clase 1</a><nav>adentro</nav></li></ol></nav>';
+  const conContenidos = desglose(html.replace("<main>", `${barraContenidos}<main>`));
+  assert.equal(conContenidos.barra, d.barra + Buffer.byteLength(barraContenidos), "la barra de contenidos de una clase cuenta como barra, entera");
   assert.ok(d.encabezado > 0 && d.pie > 0 && d.cabeza > 0 && d.scripts > 0 && d.estilos > 0);
 });
 

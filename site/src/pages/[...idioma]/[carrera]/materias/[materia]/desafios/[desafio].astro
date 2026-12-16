@@ -22,6 +22,7 @@ import { traductor } from "../../../../../../lib/textos";
 import Md from "../../../../../../components/Md.astro";
 import AvisoIdioma from "../../../../../../components/AvisoIdioma.astro";
 import { usaEvaluacion } from "../../../../../../lib/aprobacion";
+import "../../../../../../styles/contenidos.css";
 
 export function getStaticPaths() {
   return idiomas().flatMap((idioma) =>

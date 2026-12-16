@@ -103,7 +103,16 @@ async function completarActual(page) {
   } else if (await completar.count()) {
     await completar.click();
   } else if ((await li.getAttribute("data-tipo")) === "autoevaluacion") {
-    // Cada pregunta: la primera opción, o una respuesta abierta y «bien» en la autocorrección.
+    await responderChequeo(page, li);
+  } else {
+    return false;
+  }
+  return true;
+}
+
+/** Responde cada pregunta de un chequeo: la primera opción, o una respuesta abierta y «bien» en la autocorrección. */
+async function responderChequeo(page, li) {
+  {
     for (const q of await li.locator(".gufa-pregunta").all()) {
       if ((await q.getAttribute("data-tipo")) === "opcion") {
         await q.locator("input[type=radio]").first().check();
@@ -116,10 +125,7 @@ async function completarActual(page) {
       // Al responder la última, el paso se completa y se pliega: se espera la marca, no que se vea.
       await q.and(page.locator(".respondida")).waitFor({ state: "attached", timeout: 5000 });
     }
-  } else {
-    return false;
   }
-  return true;
 }
 
 const lista = clases(DIST);
@@ -228,6 +234,9 @@ try {
   for (const ruta of ["/mi-avance/", "/en/mi-avance/"]) await probarPagina(ruta, probarBorrarCuenta);
   for (const ruta of conMedios) await probarPagina(ruta, probarMedios);
   await probarSinJs(castellano[0]);
+  for (const ruta of [castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarContenidos);
+  for (const ruta of [castellano[0], ...conDesafio.slice(0, 1)]) await probarSinSalto(ruta);
+  for (const ruta of conDesafio.slice(0, 1)) await probarPagina(ruta, probarContenidosDesafio);
   for (const ruta of lista) await probarTodoAntesDePensar(ruta);
   for (const ruta of conDecision) await probarDecisionCerradaEnTodo(ruta);
   for (const ruta of conDecision) await probarPagina(ruta, probarDecision);
@@ -236,6 +245,7 @@ try {
   for (const ruta of conRepasoCapsulas) await probarPagina(ruta, probarPaginaRepaso);
   for (const ruta of conCapsulas) await probarFeed(ruta);
   for (const ruta of conCapsulas.slice(0, 1)) await probarCapsulasSinJs(ruta);
+  for (const ruta of conDecision) await probarPagina(ruta, probarSeguirDesdeDecision);
 } finally {
   await navegador.close();
   srv.close();
@@ -328,6 +338,14 @@ async function probarTodoAntesDePensar(ruta) {
     const siguiente = orden.find((p, i) => i > previa && p.tipo !== "decision" && (k === -1 || i < k));
     if (siguiente) await cuerpo(siguiente.id).waitFor({ state: "visible", timeout: 5000 });
     if (k !== -1) {
+      // La decisión se abre con el repaso hecho, que va antes.
+      for (const p of orden.slice(previa + 1, k)) {
+        assert.ok(await page.locator("#decision input[name=decision]").first().isDisabled(), `con ${p.id} sin hacer, la decisión se puede elegir`);
+        await assertTexto(page.locator("#decision .gufa-decision-elegida"), /\S/, "aviso de la decisión cerrada");
+        if (p.tipo === "autoevaluacion") await responderChequeo(page, page.locator(`#${p.id}`));
+        else await page.locator(`#${p.id} [data-accion=completar]`).click();
+        await page.locator(`#${p.id}.completo`).waitFor({ state: "attached", timeout: 5000 });
+      }
       const tras = orden.slice(k + 1)[0];
       assert.ok(await cuerpo(tras.id).isHidden(), "sin decidir, lo que viene después de la decisión se ve entero");
       await page.locator("#decision input[name=decision]").first().check();
@@ -395,6 +413,7 @@ async function probarSinJs(ruta) {
     assert.ok(total > 1);
     for (const p of await page.locator(".gufa-pantalla").all()) assert.ok(await p.isVisible(), `sin JS, ${await p.getAttribute("id")} no se ve`);
     assert.ok(await page.locator(".gufa-paso .gufa-paso-cuerpo").first().isVisible(), "sin JS, el contenido del paso no se ve");
+    assert.ok(await page.locator("nav#contenidos li[data-clase] a[aria-current=page]").isVisible(), "sin JS, la barra de contenidos no se ve");
     console.log(`ok ${ruta} sin JS: ${total} pantallas seguidas`);
   } catch (e) {
     fallas.push(`${ruta} sin JS`);
@@ -402,6 +421,173 @@ async function probarSinJs(ruta) {
   } finally {
     await contexto.close();
   }
+}
+
+// --- La barra de contenidos
+
+/**
+ * La barra de contenidos de una clase (src/components/Contenidos.astro): en compu, a la izquierda con la clase actual
+ * marcada y sus pasos, que llevan a cada pantalla; se esconde y lo recuerda al recargar. En celu, el botón «Contenidos»
+ * abre el panel, que se cierra con Escape, tocando afuera o eligiendo un paso. Marca la clase hecha con lo guardado en el
+ * navegador, y al imprimir no sale.
+ */
+async function probarContenidos(page, api) {
+  // Sin sesión, a la API solo va el /api/yo de la clase (uno, compartido con la barra).
+  const alApi = [];
+  page.on("request", (r) => new URL(r.url()).pathname.startsWith("/api/") && alApi.push(new URL(r.url()).pathname));
+  await page.reload({ waitUntil: "networkidle" });
+  assert.deepEqual(alApi, ["/api/yo"], `sin sesión, pedidos de más a la API: ${alApi.join(", ")}`);
+  const nav = page.locator("nav#contenidos");
+  const abrir = page.locator(".gufa-contenidos-abrir");
+  const cerrar = nav.locator(".gufa-contenidos-cerrar");
+  assert.ok(await nav.getAttribute("aria-label"), "la barra es un <nav> con nombre");
+  await page.locator(".con-contenidos[data-listo]").waitFor();
+  assert.ok(await nav.isVisible(), "en compu la barra se ve");
+  assert.ok(!(await abrir.isVisible()), "con la barra a la vista, el botón no hace falta");
+  const actual = nav.locator("li[data-clase] > a[aria-current=page]");
+  assert.equal(await actual.count(), 1, "una sola clase actual");
+  assert.equal(new URL(await actual.evaluate((a) => a.href)).pathname, new URL(page.url()).pathname, "la actual es esta clase");
+  const pantallas = await page.locator(".gufa-pantalla").evaluateAll((ps) => ps.map((p) => p.id));
+  const pasos = await nav.locator(".gufa-contenidos-pasos a").evaluateAll((as) => as.map((a) => a.hash.slice(1)));
+  assert.deepEqual(pasos, pantallas, "los pasos de la barra son las pantallas de la clase, en orden");
+
+  // Un paso desde la barra: completar el primero y volver a él con su enlace.
+  await page.locator(".gufa-paso.actual").first().waitFor();
+  const primero = await page.locator(".gufa-paso.actual").getAttribute("id");
+  assert.ok(await completarActual(page), "no se pudo completar el primer paso");
+  await page.waitForFunction((id) => document.getElementById(id).classList.contains("completo"), primero);
+  await page.waitForFunction((id) => document.querySelector(`#contenidos a[href="#${id}"]`).parentElement.classList.contains("completo"), primero);
+  await nav.locator(`a[href="#${primero}"]`).click();
+  await page.waitForFunction((id) => location.hash === `#${id}` && !document.getElementById(id).hidden, primero);
+  await page.waitForFunction((id) => document.querySelector(`#contenidos a[href="#${id}"]`).getAttribute("aria-current") === "step", primero);
+  // Un paso bloqueado no se distingue solo por el color: lleva un candado y lo dice para el lector de pantalla.
+  const bloqueado = nav.locator(".gufa-contenidos-pasos li.bloqueado").first();
+  if (await bloqueado.count()) {
+    assert.match((await bloqueado.locator(".sr-only").textContent()) ?? "", /bloquead|locked/, "el paso bloqueado no se anuncia");
+    const candado = await bloqueado.locator(".n").evaluate((n) => getComputedStyle(n, "::before").maskImage || getComputedStyle(n, "::before").webkitMaskImage);
+    assert.match(candado, /^url\(/, "el paso bloqueado no tiene su candado");
+  }
+
+  // Esconder y que lo recuerde.
+  await cerrar.click();
+  assert.ok(!(await nav.isVisible()) && (await abrir.isVisible()), "escondida, queda el botón para volver a abrirla");
+  assert.equal(await abrir.evaluate((b) => document.activeElement === b), true, "el foco va al botón");
+  await page.reload({ waitUntil: "load" });
+  await page.locator(".con-contenidos[data-listo]").waitFor();
+  assert.ok(!(await nav.isVisible()), "al recargar sigue escondida");
+  await abrir.click();
+  assert.ok(await nav.isVisible(), "el botón la vuelve a mostrar");
+  assert.equal(await page.evaluate(() => localStorage.getItem("gufa:contenidos")), null);
+  assert.ok(
+    await page.evaluate(() => document.activeElement?.matches('#contenidos a[aria-current="step"], #contenidos a[aria-current="page"]')),
+    "al reabrirla, el foco va al paso o la clase actual",
+  );
+
+  // En celu: un panel.
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.ok(!(await nav.isVisible()) && (await abrir.isVisible()), "en celu la barra no está fija: hay un botón");
+  await abrir.click();
+  assert.ok(await nav.isVisible(), "el botón abre el panel");
+  assert.equal(await abrir.getAttribute("aria-expanded"), "true");
+  assert.ok(await page.evaluate(() => document.getElementById("contenidos").contains(document.activeElement)), "el foco entra al panel");
+  assert.ok(await page.locator("main").evaluate((m) => m.inert), "lo de atrás no se usa con el panel abierto");
+  await page.keyboard.press("Escape");
+  assert.ok(!(await nav.isVisible()), "Escape lo cierra");
+  assert.equal(await abrir.evaluate((b) => document.activeElement === b), true, "y el foco vuelve al botón");
+  // Tocar el fondo justo encima de un enlace de atrás (el idioma del encabezado): solo cierra el panel.
+  await abrir.click();
+  const antes = page.url();
+  const idioma = await page.locator(".encabezado .idioma").boundingBox();
+  const panel = await nav.boundingBox();
+  const x = Math.max(idioma.x + idioma.width / 2, panel.x + panel.width + 5);
+  await page.mouse.click(x, idioma.y + idioma.height / 2);
+  assert.ok(!(await nav.isVisible()), "tocar el fondo lo cierra");
+  await page.waitForTimeout(300);
+  assert.equal(page.url(), antes, "tocar el fondo activó lo de atrás");
+  assert.equal(await abrir.evaluate((b) => document.activeElement === b), true, "tocar el fondo deja el foco en el botón");
+  await abrir.click();
+  await nav.locator(".gufa-contenidos-pasos a").first().click();
+  assert.ok(!(await nav.isVisible()), "elegir un paso lo cierra");
+  assert.ok(!(await page.locator("main").evaluate((m) => m.inert)));
+
+  // La clase hecha, con todos sus pasos completos en este navegador.
+  const { ambito, clase, n } = await page.locator("#clase").evaluate((el) => ({ ambito: el.dataset.carrera, clase: el.dataset.clase, n: el.querySelectorAll(".gufa-paso").length }));
+  await page.evaluate(([k, n]) => localStorage.setItem(k, JSON.stringify({ completos: Array.from({ length: n }, (_, i) => `p${i}`), fechas: {}, entregas: {}, autoev: {} })), [`gufa:${ambito}:${clase}`, n]);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.reload({ waitUntil: "load" });
+  await page.waitForFunction((c) => document.querySelector(`#contenidos li[data-clase="${c}"]`).classList.contains("hecha"), clase);
+  await page.emulateMedia({ media: "print" });
+  assert.ok(!(await nav.isVisible()), "al imprimir no sale");
+  await page.emulateMedia({ media: "screen" });
+  // Con sesión, pide el progreso de la cuenta una vez, cuando la clase se entera de que hay sesión.
+  api.sesion = true;
+  alApi.length = 0;
+  await page.reload({ waitUntil: "networkidle" });
+  assert.equal(alApi.filter((x) => x === "/api/progreso").length, 2, `con sesión: ${alApi.join(", ")}`);
+  assert.equal(await page.evaluate(() => localStorage.getItem("gufa:sesion")), "1");
+  return `barra de contenidos: ${pasos.length} pasos`;
+}
+
+/**
+ * Sin salto: la cabecera de la página (el título de la clase o el desafío) queda en el mismo lugar con JS que sin JS, en
+ * celu, en una compu angosta (barra en panel) y en una ancha (barra a la izquierda), y ni la barra ni su botón aparecen
+ * entre lo que se corre al cargar (layout-shift). Anota el CLS de la página con JS.
+ */
+async function probarSinSalto(ruta) {
+  try {
+    const medidas = [];
+    for (const [ancho, alto] of [[390, 844], [1100, 800], [1440, 900]]) {
+      const posiciones = [];
+      for (const js of [false, true]) {
+        const contexto = await navegador.newContext({ viewport: { width: ancho, height: alto }, javaScriptEnabled: js });
+        try {
+          const page = await contexto.newPage();
+          await contexto.route("**/*", (r) => (new URL(r.request().url()).pathname.startsWith("/api/") ? r.fulfill({ status: 401, contentType: "application/json", body: "{}" }) : r.continue()));
+          if (js) await page.addInitScript(() => {
+            window.__cls = 0;
+            window.__barra = [];
+            new PerformanceObserver((l) =>
+              l.getEntries().forEach((e) => {
+                if (e.hadRecentInput) return;
+                window.__cls += e.value;
+                // Lo que se corre de la barra o de la navegación (el botón «Contenidos»).
+                for (const s of e.sources) {
+                  const el = s.node?.nodeType === 1 ? s.node : s.node?.parentElement;
+                  if (el?.closest("#contenidos, .gufa-navegacion")) window.__barra.push(`${el.tagName}.${el.className}`);
+                }
+              }),
+            ).observe({ type: "layout-shift", buffered: true });
+          });
+          await page.goto(base + ruta, { waitUntil: "networkidle" });
+          await page.waitForTimeout(300);
+          const y = await page.locator("main h1").first().evaluate((h) => h.getBoundingClientRect().top + scrollY);
+          posiciones.push(y);
+          if (js) {
+            medidas.push(`${ancho}px CLS ${(await page.evaluate(() => window.__cls)).toFixed(3)}`);
+            assert.deepEqual(await page.evaluate(() => window.__barra), [], `a ${ancho}px la barra o su botón se corren al cargar`);
+          }
+        } finally {
+          await contexto.close();
+        }
+      }
+      assert.equal(posiciones[1], posiciones[0], `a ${ancho}px el título se corre ${posiciones[1] - posiciones[0]}px al cargar el JS`);
+    }
+    console.log(`ok ${ruta} sin salto (${medidas.join(", ")})`);
+  } catch (e) {
+    fallas.push(`${ruta} sin salto`);
+    console.error(`FALLA ${ruta} sin salto: ${e.message}`);
+  }
+}
+
+/** En un desafío: la barra con el desafío actual, y sin sesión no le pide el progreso a la API. */
+async function probarContenidosDesafio(page) {
+  const alApi = [];
+  page.on("request", (r) => new URL(r.url()).pathname.startsWith("/api/") && alApi.push(new URL(r.url()).pathname));
+  await page.reload({ waitUntil: "networkidle" });
+  assert.ok(!alApi.includes("/api/progreso"), `sin sesión, la barra le pidió el progreso a la API: ${alApi.join(", ")}`);
+  const actual = page.locator("nav#contenidos a[aria-current=page]");
+  assert.equal(new URL(await actual.evaluate((a) => a.href)).pathname, new URL(page.url()).pathname, "el desafío es el actual");
+  return "barra de contenidos en un desafío";
 }
 
 // --- Evaluación de las materias
@@ -414,7 +600,7 @@ async function probarPagina(ruta, probar) {
   const errores = [];
   page.on("pageerror", (e) => errores.push(`pageerror: ${e.message}`));
   page.on("console", (m) => m.type() === "error" && errores.push(`console: ${m.text()}`));
-  const api = { sesion: false, guardadas: [], intentos: [], desafios: [], desmarcados: [], respuestas: [], afuera: [] };
+  const api = { sesion: false, pasos: [], guardadas: [], intentos: [], desafios: [], desmarcados: [], respuestas: [], afuera: [] };
   await contexto.route("**/*", async (r) => {
     const url = new URL(r.request().url());
     if (url.origin !== base) {
@@ -1051,7 +1237,16 @@ async function probarDecision(page, api) {
   const k = orden.indexOf("decision");
   assert.ok(orden.slice(0, k).every((t) => t === "pregunta_previa" || t === "autoevaluacion"), `la decisión no va después de la previa y el repaso: ${orden.join(", ")}`);
   assert.ok(k === orden.length - 1 || !["pregunta_previa", "autoevaluacion"].includes(orden[k + 1]), `la decisión no va antes de la apertura o la lectura: ${orden.join(", ")}`);
-  // Es una pantalla, con su dirección (la usa Mi avance).
+  // Es una pantalla, con su dirección (la usa Mi avance). Se abre con la previa y el repaso hechos.
+  await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
+  await page.evaluate(() => {
+    const c = document.querySelector("#clase");
+    const pantallas = [...document.querySelectorAll(".gufa-pantalla")];
+    const antes = pantallas.slice(0, pantallas.indexOf(document.querySelector("#decision"))).map((p) => p.dataset.paso);
+    localStorage.setItem(`gufa:${c.dataset.carrera}:${c.dataset.clase}`, JSON.stringify({ completos: antes, fechas: {}, entregas: {}, autoev: {} }));
+  });
+  await page.reload({ waitUntil: "load" });
+  await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
   await page.evaluate(() => (location.hash = "decision"));
   await caja.waitFor({ state: "visible", timeout: 5000 });
   const { id, pregunta, clave } = await caja.evaluate((el) => {
@@ -1327,6 +1522,108 @@ async function probarCapsulasSinJs(ruta) {
   } finally {
     await contexto.close();
   }
+}
+
+/**
+ * El orden y Seguir alrededor de la decisión: previa → repaso → decisión → lo demás. Mientras falte la previa o el repaso,
+ * la decisión está cerrada (ni Seguir ni su dirección llevan ahí), así Seguir nunca lleva a una pantalla que vuelve
+ * atrás. Desde la decisión, Seguir dice «Seguir: <título del paso siguiente>» y lleva a ese paso. Desde una lectura o un
+ * recurso, Seguir lo da por hecho: el contador y la barra suben, el tiempo que queda baja y queda así al recargar, sin
+ * sesión (en el navegador) y con sesión (POST /api/pasos).
+ */
+async function probarSeguirDesdeDecision(page, api) {
+  const idioma = new URL(page.url()).pathname.startsWith("/en/") ? "en" : "es";
+  const textos = JSON.parse(readFileSync(join(raizRepo, `site/src/textos/${idioma}.json`), "utf8"));
+  const visible = () => page.locator(".gufa-pantalla:not([hidden])").getAttribute("id");
+  const seguir = page.locator("#paso-seguir");
+  const cifras = () =>
+    page.evaluate(() => ({
+      hechos: Number(document.querySelector("#progreso-hechos").textContent.match(/\d+/)[0]),
+      // Los minutos que quedan: los de los pasos sin hacer (el texto los redondea).
+      minutos: [...document.querySelectorAll(".gufa-paso:not(.completo)")].reduce((a, p) => a + Number(p.dataset.min ?? 0), 0),
+      resta: document.querySelector("#progreso-resta").textContent,
+      barra: document.querySelectorAll(".gufa-progreso-barra span.hecho").length,
+    }));
+  await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
+  const { antes, despues, tituloDespues, tipoDespues } = await page.evaluate(() => {
+    const pantallas = [...document.querySelectorAll(".gufa-pantalla")];
+    const k = pantallas.findIndex((p) => p.id === "decision");
+    const sig = pantallas[k + 1];
+    return { antes: pantallas.slice(0, k).map((p) => p.id), despues: sig?.id ?? null, tituloDespues: sig?.dataset.titulo || sig?.dataset.tipoNombre, tipoDespues: sig?.dataset.tipo };
+  });
+  assert.ok(antes.length > 0, "la decisión no tiene una pregunta previa antes");
+
+  // Con la previa sin hacer: Seguir no se ofrece (no hay adónde avanzar), y la decisión no se abre por su dirección ni por el índice.
+  assert.equal(await visible(), antes[0], "la clase no arranca en la pregunta previa");
+  assert.ok(await seguir.isHidden(), `con la previa sin hacer, Seguir se ofrece: «${await seguir.textContent()}»`);
+  assert.ok(await page.locator("#paso-falta").isVisible(), "con la previa sin hacer, no dice que falta terminarla");
+  assert.equal(await page.locator(".gufa-indice-decision a").getAttribute("aria-disabled"), "true", "en el índice, la decisión se abre antes de la previa");
+  await page.evaluate(() => (location.hash = "decision"));
+  await page.waitForFunction(() => location.hash !== "#decision", null, { timeout: 5000 });
+  assert.equal(await visible(), antes[0], "la decisión se abrió por su dirección antes de la previa");
+
+  // Previa y repaso hechos, con su botón: recién ahí aparece la decisión, y el contador cuenta cada uno.
+  for (let i = 0; i < antes.length; i++) {
+    const id = antes[i];
+    assert.equal(await visible(), id, `el paso ${id} no se ve en su turno`);
+    assert.ok(await seguir.isHidden(), `con ${id} sin hacer, Seguir se ofrece: «${await seguir.textContent()}»`);
+    assert.ok(await completarActual(page), `no sé completar ${id}`);
+    await page.locator(`#${id}.completo`).waitFor({ state: "attached", timeout: 5000 });
+    assert.equal((await cifras()).hechos, i + 1, `el contador no subió al hacer ${id}`);
+    // Un chequeo se queda en su devolución: Seguir lleva a lo que viene.
+    if ((await visible()) === id) await seguir.click();
+  }
+  await page.locator("#decision:not([hidden])").waitFor({ timeout: 5000 });
+  assert.ok(await page.locator("#decision input[name=decision]").first().isEnabled(), "con la previa y el repaso hechos, la decisión sigue cerrada");
+
+  // Desde la decisión: Anterior vuelve al último paso de antes y Seguir dice adónde avanza, sin rótulos de pasos de antes.
+  assert.equal(await page.locator("#paso-anterior").getAttribute("href"), `#${antes.at(-1)}`);
+  if (despues) {
+    const esperado = `${textos.recorrido.seguirA.replace("{paso}", tituloDespues)} →`;
+    assert.equal((await seguir.textContent()).trim().replace(/\s+/g, " "), esperado, "Seguir desde la decisión no nombra el paso siguiente");
+    assert.equal(await seguir.getAttribute("href"), `#${despues}`, "Seguir desde la decisión no lleva al paso siguiente");
+    assert.ok(!(await seguir.textContent()).includes(textos.tipo.pregunta_previa), "Seguir desde la decisión nombra la pregunta previa");
+    await page.locator("#decision input[name=decision]").first().check();
+    await seguir.click();
+    await page.locator(`#${despues}:not([hidden])`).waitFor({ timeout: 5000 });
+  }
+
+  // Seguir en una lectura o un recurso lo da por hecho, al momento y después de recargar.
+  if (despues && (tipoDespues === "lectura" || tipoDespues === "recurso")) {
+    const antesDe = await cifras();
+    assert.ok(await seguir.isVisible(), `en ${tipoDespues}, Seguir no se ofrece`);
+    await seguir.click();
+    await page.locator(`#${despues}.completo`).waitFor({ state: "attached", timeout: 5000 });
+    const ahora = await cifras();
+    assert.equal(ahora.hechos, antesDe.hechos + 1, "Seguir en una lectura no subió el contador");
+    assert.equal(ahora.barra, antesDe.barra + 1, "Seguir en una lectura no avanzó la barra");
+    const min = Number(await page.locator(`#${despues}`).getAttribute("data-min"));
+    assert.equal(ahora.minutos, antesDe.minutos - min, "Seguir en una lectura no bajó el tiempo que queda");
+    await page.reload({ waitUntil: "load" });
+    await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
+    assert.deepEqual(await cifras(), ahora, "al recargar, el progreso no quedó");
+
+    // Con sesión: lo del navegador sube a la cuenta y Seguir en la lectura siguiente va a la API.
+    api.sesion = true;
+    await page.reload({ waitUntil: "load" });
+    await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
+    assert.equal((await cifras()).hechos, ahora.hechos, "con sesión, el contador no muestra lo hecho en el navegador");
+    assert.ok(api.pasos.some((p) => `paso-${p.paso}` === despues), "con sesión, lo hecho en el navegador no subió a la cuenta");
+    const otra = await page.evaluate(() => {
+      const a = document.querySelector(".gufa-paso.actual");
+      return a && (a.dataset.tipo === "lectura" || a.dataset.tipo === "recurso") ? a.id : null;
+    });
+    if (otra) {
+      await irAlActual(page);
+      const n = api.pasos.length;
+      await seguir.click();
+      await page.locator(`#${otra}.completo`).waitFor({ state: "attached", timeout: 5000 });
+      assert.equal(api.pasos.length, n + 1, "con sesión, Seguir en una lectura no guardó el paso en la API");
+      assert.equal((await cifras()).hechos, ahora.hechos + 1, "con sesión, Seguir en una lectura no subió el contador");
+    }
+    api.sesion = false;
+  }
+  return `orden ${antes.length} paso(s) → decisión → ${despues}, Seguir nombra lo que viene`;
 }
 
 async function assertTexto(locator, re, como = "texto") {

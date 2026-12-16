@@ -1,0 +1,78 @@
+---
+// La barra de contenidos de una clase o un desafío: solo su materia. Arriba, el enlace para volver a la materia; después
+// sus clases en orden (la actual marcada y, debajo, sus pasos con enlace a cada uno), sus desafíos y su evaluación. Las
+// hechas las marca el navegador con el progreso guardado (src/lib/contenidos-cliente.ts). La arma src/lib/barra.ts al
+// armar el sitio. En compu es una columna angosta a la izquierda que se puede esconder (y lo recuerda); en celu, un
+// panel que abre el botón «Contenidos» de la navegación. Sin JS se ve la lista entera; al imprimir no sale.
+import { traductor } from "../lib/textos";
+import type { Contenidos } from "../lib/barra";
+
+/** Un paso de la clase actual: a qué pantalla lleva (#paso-<id> o #decision), su número y su título. */
+export interface PasoContenidos {
+  id: string;
+  numero?: number;
+  titulo: string;
+}
+
+interface Props {
+  idioma: string;
+  contenidos: Contenidos;
+  pasos?: PasoContenidos[];
+}
+const { idioma, contenidos: c, pasos = [] } = Astro.props;
+const t = traductor(idioma);
+const otros = [...c.desafios, ...(c.evaluacion ? [c.evaluacion] : [])];
+const rotuloOtros = c.desafios.length && c.evaluacion ? t("contenidos.desafiosYEvaluacion") : c.desafios.length ? t("contenidos.desafios") : t("barra.evaluacion");
+---
+
+<nav class="gufa-contenidos" id="contenidos" aria-label={t("contenidos.nombre")} data-ambito={c.ambito} data-antes={c.antes} data-hecha={t("contenidos.hecha")} data-hecho={t("contenidos.hecho")} data-bloqueado={t("contenidos.bloqueado")}>
+  <div class="gufa-contenidos-cabeza">
+    <a class="gufa-contenidos-materia" href={c.materia.href}>
+      <span class="gufa-contenidos-volver">← {t("contenidos.volver")}</span>
+      <span class="gufa-contenidos-nombre">{c.materia.titulo}</span>
+    </a>
+    <button type="button" class="gufa-contenidos-cerrar" aria-controls="contenidos">
+      <span class="solo-compu">{t("contenidos.esconder")}</span><span class="solo-celu">{t("contenidos.cerrar")}</span>
+    </button>
+  </div>
+  {
+    c.clases.length > 0 && (
+      <>
+        <p class="gufa-contenidos-rotulo" id="contenidos-clases">{t("contenidos.clases")}</p>
+        <ol class="gufa-contenidos-lista" aria-labelledby="contenidos-clases">
+          {c.clases.map((x) => (
+            <li data-clase={x.id} data-pasos={x.pasos} class:list={{ actual: x.actual }}>
+              <a href={x.href} aria-current={x.actual ? "page" : undefined}><span class="n">{x.numero}</span><span>{x.titulo}</span></a>
+              {x.actual && pasos.length > 0 && (
+                <ol class="gufa-contenidos-pasos" aria-label={t("contenidos.pasos")}>
+                  {pasos.map((p) => (
+                    <li><a href={`#${p.id}`}><span class="n">{p.numero ?? "·"}</span><span>{p.titulo}</span></a></li>
+                  ))}
+                </ol>
+              )}
+            </li>
+          ))}
+        </ol>
+      </>
+    )
+  }
+  {
+    otros.length > 0 && (
+      <>
+        <p class="gufa-contenidos-rotulo" id="contenidos-otros">{rotuloOtros}</p>
+        <ul class="gufa-contenidos-lista otros" aria-labelledby="contenidos-otros">
+          {otros.map((x) => (
+            <li class:list={{ actual: x.actual }}>
+              <a href={x.href} aria-current={x.actual ? "page" : undefined}><span class="n" /><span>{x.titulo}</span></a>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  }
+</nav>
+
+<script>
+  import { iniciarContenidos } from "../lib/contenidos-cliente";
+  iniciarContenidos(document.getElementById("contenidos")!);
+</script>

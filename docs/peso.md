@@ -42,6 +42,10 @@ Medido con `tools/peso.mjs` sobre la clase más pesada, `intro-seguridad/02` en 
 - **El pie del menú de celu** repetía el selector de tema y el de idioma en cada página. En celu los idiomas ya están en el encabezado y el tema en el pie del sitio: ese pie del menú quedó vacío (`site/src/components/MenuCelu.astro`).
 - **Los scripts y las hojas de estilo chicas** (menos de 4 KB) Astro los copiaba dentro de cada página. Ahora van siempre en su archivo (`vite.build.assetsInlineLimit` en `site/astro.config.mjs`). Quedan en línea solo los que tienen que correr antes de pintar la página, para que no parpadee el tema.
 
+## La barra de contenidos de una clase
+
+En una clase o un desafío, la barra de contenidos muestra solo su materia: sus clases, los pasos de la actual, sus desafíos y su evaluación. Reemplaza la lista plegada «En esta materia» de la navegación y cuenta en la fila de la barra del desglose. En la clase más pesada (`intro-seguridad/08` en inglés, `gufa_ciberseguridad` en `f5d2067`, `gufa_base` en `cc959cf`) la página pasó de 100,1 KB a 103,7 KB: la navegación con la barra pesa 4,9 KB. Crece con las clases de la materia y los pasos de la clase, no con la carrera. Su script (marcar lo hecho, esconder y el panel de celu) y su CSS (5 KB) van en sus archivos, que cargan solo las clases y los desafíos.
+
 ## Cómo escala
 
 Con una carrera sintética de 30 materias y 10 clases cada una (copias de la clase de ejemplo, sin contenido real), armada antes y después:

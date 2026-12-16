@@ -82,12 +82,12 @@ const horas = clase.minutos >= 60 ? t("tiempo.horas", { n: Math.round(clase.minu
 const s = (p: Paso, k: string) => p[k] as string;
 const ficha = (p: Paso) => fichas.get(s(p, "ref"))!;
 const obras = clase.bibliografia ?? [];
-const avisar = linkError(materia, clase.titulo, Astro.site ? new URL(Astro.url.pathname, Astro.site).href : Astro.url.pathname, `materias/${materia.id}/clases/${clase.dir.split("/").at(-1)}/`);
+const avisar = linkError(materia, clase.titulo, Astro.site ? new URL(Astro.url.pathname, Astro.site).href : Astro.url.pathname, `${materia.ruta}/clases/${clase.dir.split("/").at(-1)}/`);
 const grupos = [
   { titulo: t("biblio.base"), obras: obras.filter((o) => o.grupo === "base") },
   { titulo: t("biblio.profundizar"), obras: obras.filter((o) => o.grupo === "profundizar") },
 ].filter((g) => g.obras.length);
-const ruta = url(materia.carrera, "materias", materia.id, clase.id.split("/")[1]);
+const ruta = url(materia.carrera, "tramos", materia.id, clase.id.split("/")[1]);
 const estado = estadoTraduccion(clase.dir, archivosDeClase(clase), idioma);
 const entrar = `${prefijo(idioma)}/entrar/`;
 // Un Markdown de la clase, con el idioma en que quedó.
@@ -108,7 +108,7 @@ const pasosBarra = [
   ...enOrden.flatMap((x) => [...(conDecision(x.paso.id) ? [{ id: "decision", titulo: t("decision.rotulo") }] : []), { id: `paso-${x.paso.id}`, numero: x.i + 1, titulo: x.titulo }]),
   ...(decision && decision.antesDe === null ? [{ id: "decision", titulo: t("decision.rotulo") }] : []),
 ];
-const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "materias", materia.id)}">${escapar(materia.titulo)}</a> · ${escapar(t("clase.meta", { n: clase.id.split("/")[1] }))}`;
+const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}">${escapar(materia.titulo)}</a> · ${escapar(t("clase.meta", { n: clase.id.split("/")[1] }))}`;
 ---
 
 <Pagina titulo={clase.titulo} idioma={idioma} rotulo={rotulo} ancho="lectura" descripcion={descripcion} pasos={pasosBarra}>
@@ -277,9 +277,9 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "materias", materia.id
                     <p class="gufa-nota">
                       {t("practica.lab")}{" "}
                       {linkRepo(materia, s(p, "lab")) ? (
-                        <a href={linkRepo(materia, s(p, "lab"))} target="_blank" rel="noopener noreferrer"><code>materias/{materia.id}/{s(p, "lab")}</code></a>
+                        <a href={linkRepo(materia, s(p, "lab"))} target="_blank" rel="noopener noreferrer"><code>{materia.ruta}/{s(p, "lab")}</code></a>
                       ) : (
-                        <code>materias/{materia.id}/{s(p, "lab")}</code>
+                        <code>{materia.ruta}/{s(p, "lab")}</code>
                       )}{t("practica.enRepo")} <code>{s(p, "verifica").split("/").at(-1)}</code>.
                     </p>
                   )}

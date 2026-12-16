@@ -1,6 +1,13 @@
 {
+  "terminos": {
+    "$comentario": "Las palabras de la escalera (camino → tramo → clase → paso). En castellano los textos las escriben enteras, por el género; en otros idiomas se nombran con {{camino}}, {{tramos}}… y se cambian acá.",
+    "camino": "camino",
+    "caminos": "caminos",
+    "tramo": "tramo",
+    "tramos": "tramos"
+  },
   "sitio": {
-    "descripcion": "Guía Universal de Formación Abierta: carreras abiertas y gratuitas, hechas de repos.",
+    "descripcion": "Guía Universal de Formación Abierta: caminos abiertos y gratuitos, hechos de repos.",
     "saltar": "Ir al contenido",
     "vecinas": "Página anterior y siguiente",
     "anterior": "Anterior",
@@ -23,19 +30,19 @@
   "portada": {
     "titulo": "GUFA · Guía Universal de Formación Abierta",
     "nombre": "Guía Universal de Formación Abierta",
-    "bajada": "Carreras completas y gratuitas, con todo el material en repos públicos. Estudiás a tu ritmo y avanzás cuando demostrás lo que sabés.",
+    "bajada": "Caminos completos y gratuitos, con todo el material en repos públicos. Estudiás a tu ritmo y avanzás cuando demostrás lo que sabés.",
     "empezar": "Empezar la primera clase",
-    "verCarrera": "Ver la carrera",
-    "elegir": "Elegir una carrera",
+    "verCarrera": "Ver el camino",
+    "elegir": "Elegir un camino",
     "mapa": {
       "titulo": "El plan de {carrera}",
-      "explica": "Cada cuadrado es una materia, en columnas por paso.",
+      "explica": "Cada cuadrado es un tramo, en columnas por paso.",
       "clases": "con clases para cursar",
       "material": "con programa, todavía sin clases",
       "plan": "en el plan",
       "mas": {
-        "one": "Y una carrera más.",
-        "other": "Y {n} carreras más."
+        "one": "Y un camino más.",
+        "other": "Y {n} caminos más."
       }
     },
     "como": {
@@ -50,11 +57,11 @@
       },
       "repos": {
         "titulo": "En repos públicos",
-        "texto": "Cada carrera es un repo de GitHub con su plan, sus clases y sus desafíos. Este sitio los lee y los muestra."
+        "texto": "Cada camino es un repo de GitHub con su plan, sus clases y sus desafíos. Este sitio los lee y los muestra."
       },
       "demostrar": {
         "titulo": "Avanzás demostrando lo que sabés",
-        "texto": "No hay cuatrimestres ni fechas: pasás a la materia siguiente cuando demostrás lo que sabés de la anterior."
+        "texto": "No hay cuatrimestres ni fechas: pasás al tramo siguiente cuando demostrás lo que sabés del anterior."
       },
       "escuchar": {
         "titulo": "Para escuchar y leer cómodo",
@@ -67,14 +74,14 @@
       "cuenta": "Podés leer sin cuenta. Si entrás con tu mail, tu progreso queda guardado. Más detalle en [Cómo funciona GUFA](/acerca/)."
     },
     "carreras": {
-      "titulo": "Carreras",
-      "una": "Por ahora hay una carrera.",
-      "varias": "Hay {cantidad} carreras.",
-      "otras": "Otras carreras",
+      "titulo": "Caminos",
+      "una": "Por ahora hay un camino.",
+      "varias": "Hay {cantidad} caminos.",
+      "otras": "Otros caminos",
       "areas": "Áreas",
       "plan": {
-        "one": "{n} materia",
-        "other": "{n} materias"
+        "one": "{n} tramo",
+        "other": "{n} tramos"
       },
       "yProyecto": " y un proyecto final",
       "enPasos": {
@@ -83,8 +90,8 @@
       },
       "estado": "{material} con programa armado y {clases} para cursar hoy.",
       "conMaterial": {
-        "one": "{n} materia",
-        "other": "{n} materias"
+        "one": "{n} tramo",
+        "other": "{n} tramos"
       },
       "clasesN": {
         "one": "una clase",
@@ -96,7 +103,7 @@
       "bloques": "Cómo se arma el plan",
       "correlatividades": "Ver correlatividades",
       "repo": "Ver el repo en GitHub",
-      "entrar": "Ver la carrera"
+      "entrar": "Ver el camino"
     },
     "aportar": {
       "titulo": "Cómo contribuir",
@@ -104,8 +111,8 @@
       "carrera": "Repo de {carrera}",
       "app": "Repo de la app y de este sitio"
     },
-    "rotuloUna": "Carrera abierta y gratuita",
-    "rotuloVarias": "Carreras abiertas y gratuitas",
+    "rotuloUna": "Camino abierto y gratuito",
+    "rotuloVarias": "Caminos abiertos y gratuitos",
     "bajadaUna": "{plan} Estudiás a tu ritmo, sin cuatrimestres: avanzás cuando demostrás lo que sabés.",
     "explorar": "Explorar los casos",
     "planCompleto": "Plan completo",
@@ -113,32 +120,44 @@
       "titulo": "¿Qué querés resolver?",
       "texto": "Clases que empiezan con una pregunta: antes de leer, decidís con lo que sabés hoy, y después de leer comparás.",
       "mas": {
-        "one": "Y una clase más con una pregunta para decidir, en su materia.",
-        "other": "Y {n} clases más con una pregunta para decidir, en sus materias."
+        "one": "Y una clase más con una pregunta para decidir, en su tramo.",
+        "other": "Y {n} clases más con una pregunta para decidir, en sus tramos."
       },
       "decidi": "Antes de leer, decidí"
     }
   },
   "inicio": {
+    "rotulo": "Camino abierto y gratuito",
+    "objetivo": "Adónde lleva este camino",
+    "tramos": {
+      "one": "Un tramo.",
+      "other": "{n} tramos, uno después del otro."
+    },
+    "tramosTitulo": "Los tramos, en orden",
+    "tramosLead": "Un tramo después del otro, hasta el objetivo. Si querés mirar uno de más adelante, lo podés abrir igual.",
+    "tramoN": "Tramo {n}",
+    "seguiPorAca": "Seguí por acá",
+    "tramoHecho": "Terminado",
+    "sinClases": "todavía sin clases",
     "empezar": {
       "titulo": "Por dónde empezar",
-      "paso": "Arrancá por el paso {paso}. Estas materias son el comienzo de la carrera:",
+      "paso": "Arrancá por el primer tramo del camino:",
       "clase": "La primera clase para cursar es",
       "sinClases": "todavía sin clases"
     },
     "mapa": {
       "titulo": "Mapa de correlatividades",
-      "texto": "Qué materia necesitás aprobar antes de cada una y qué se abre después.",
+      "texto": "Qué tramo conviene tener aprobado antes de cada uno y qué se abre después.",
       "link": "Ver el mapa de correlatividades"
     },
     "plan": "Plan de estudios",
-    "repo": "Todo el material de esta carrera está en",
+    "repo": "Todo el material de este camino está en",
     "materias": {
-      "one": "{n} materia",
-      "other": "{n} materias"
+      "one": "{n} tramo",
+      "other": "{n} tramos"
     },
     "yProyecto": " y un proyecto final",
-    "enPasos": ", en {n} pasos. Un paso es el orden sugerido, no un período: pasás a la siguiente materia cuando aprobás la anterior.",
+    "enPasos": ", en {n} pasos. Un paso es el orden sugerido, no un período: pasás al tramo siguiente cuando aprobás el anterior.",
     "clases0": "Todavía no hay clases para cursar.",
     "clasesDeMateria": {
       "one": "{n} clase",
@@ -183,7 +202,7 @@
     "publicada": "publicada"
   },
   "etiqueta": {
-    "planificada": "planificada",
+    "planificada": "planificado",
     "porEscribir": "por escribir"
   },
   "tiempo": {
@@ -205,7 +224,7 @@
   },
   "clase": {
     "meta": "clase {n}",
-    "objetivos": "Qué vas a poder hacer al terminar",
+    "objetivos": "Qué vas a entender",
     "bibliografia": "Bibliografía de la clase",
     "obras": {
       "one": "{n} obra",
@@ -218,6 +237,14 @@
       "other": "{n} pasos · {t}. Cada paso se abre cuando terminás el anterior."
     },
     "sobre": "Sobre esta clase"
+  },
+  "preguntas": {
+    "saberAntes": "Qué conviene saber antes",
+    "entender": "Qué vas a entender",
+    "construir": "Qué podés construir para probarlo",
+    "comprobar": "Cómo comprobar que anda:",
+    "deCorrelativas": "Lo que se ve en {lista}.",
+    "titulo": "Antes de empezar"
   },
   "biblio": {
     "base": "Para empezar",
@@ -342,7 +369,7 @@
   },
   "practica": {
     "lab": "Laboratorio:",
-    "enRepo": ", en el repo de la carrera. Se comprueba con",
+    "enRepo": ", en el repo del camino. Se comprueba con",
     "resultado": "Tu resultado",
     "placeholder": "Pegá acá tu resultado. Sin contraseñas ni datos de otras personas."
   },
@@ -383,23 +410,23 @@
     "horas": "Unas {n} horas de trabajo en total.",
     "unidades": "Unidades",
     "clases": "Clases",
-    "sinClases": "Todavía no hay clases para cursar en esta materia. Este es el plan.",
+    "sinClases": "Todavía no hay clases para cursar en este tramo. Este es el plan.",
     "unidadesIntro": "Cada unidad agrupa unas clases y termina con un desafío: un problema real, en un entorno que corre en tu máquina, con pruebas automáticas y una parte escrita. Aprobarlo muestra que dominás la unidad.",
     "unidad": "Unidad {n}",
     "desafio": "Desafío {n}",
     "contenidos": "Contenidos",
     "proyecto": "Proyecto",
     "evaluacion": "Evaluación final",
-    "comun": "La comparten {carreras}. Lo que avances en ella cuenta en todas.",
+    "comun": "Lo comparten {carreras}. Lo que avances en él cuenta en todos.",
     "masAdelante": "Más adelante",
     "masAdelanteIntro": "Esto todavía no se puede hacer en el sitio. Así está pensado:",
     "aprobar": {
       "titulo": "Cómo se aprueba",
-      "ir": "Ir a la evaluación de la materia",
-      "vf": "aprobar la prueba de la materia",
+      "ir": "Ir a la evaluación del tramo",
+      "vf": "aprobar la prueba del tramo",
       "casos": "resolver un caso práctico y, otro día, su variante (otra situación que mide lo mismo)",
       "desafios": "pasar las pruebas de sus desafíos",
-      "resumen": "Para aprobarla tenés que:",
+      "resumen": "Para aprobarlo tenés que:",
       "tramo": {
         "one": "Esta evaluación cubre la clase {clases}.",
         "other": "Esta evaluación cubre las clases {clases}."
@@ -407,9 +434,9 @@
     },
     "probarte": {
       "titulo": "¿Ya sabés de este tema? Podés probarte igual",
-      "texto": "Esta materia todavía no tiene clases. Si ya sabés del tema, podés comprobarlo con la evaluación: si la aprobás, cuenta."
+      "texto": "Este tramo todavía no tiene clases. Si ya sabés del tema, podés comprobarlo con la evaluación: si la aprobás, cuenta."
     },
-    "numero": "Materia {n}",
+    "numero": "Tramo {n}",
     "clasesN": {
       "one": "una clase",
       "other": "{n} clases"
@@ -444,23 +471,23 @@
     "aprobar": "Se aprueba cuando pasan todas las pruebas automáticas y la parte escrita llega a \"logrado\" en cada criterio de la rúbrica. Podés intentarlo las veces que quieras: cada intento trae una instancia distinta. No enseña nada nuevo, muestra si lo de las clases quedó.",
     "clases": "Clases que cubre",
     "floja": "Si alguna te quedó floja, volvé a ella antes de empezar.",
-    "otraMateria": "otra materia",
+    "otraMateria": "otro tramo",
     "consigna": "Consigna",
     "practicar": "Cómo practicarlo en tu máquina",
     "necesitas": "Necesitás <a href=\"https://docs.docker.com/get-started/get-docker/\" target=\"_blank\" rel=\"noopener noreferrer\">Docker</a> y bash. Desde la raíz del repo que clonaste, <code>desafiar.sh</code> genera una instancia con una semilla al azar, levanta el entorno {sinRed}y te deja trabajando en <code>trabajo/</code>.",
     "entornoSinRed": "sin red ",
     "comentario": "# cuando termines, desde la misma carpeta:",
-    "noCuenta": "Lo que pasa en tu máquina te sirve para saber si vas bien, y así cuenta en Mi avance. Para la carrera no alcanza, porque ahí todo se puede cambiar: los intentos que cuentan, con una semilla asignada y corregidos en el servidor, todavía no están disponibles en el sitio.",
+    "noCuenta": "Lo que pasa en tu máquina te sirve para saber si vas bien, y así cuenta en Mi avance. Para el camino no alcanza, porque ahí todo se puede cambiar: los intentos que cuentan, con una semilla asignada y corregidos en el servidor, todavía no están disponibles en el sitio.",
     "parteEscrita": "Parte escrita",
     "escritaIntro": "Hasta {n} palabras, escritas por vos: lo que importa es cómo lo explicás. La corrigen dos pares con esta rúbrica.",
     "solucion": "Solución de referencia",
-    "solucionAviso": "Intentalo antes de mirarla. La solución resuelve cualquier instancia, pero copiarla no te deja explicar lo que hiciste, y eso es lo que pide la parte escrita y el oral de la materia.",
-    "verSolucion": "Ver la solución en el repo de la carrera",
+    "solucionAviso": "Intentalo antes de mirarla. La solución resuelve cualquier instancia, pero copiarla no te deja explicar lo que hiciste, y eso es lo que pide la parte escrita y el oral del tramo.",
+    "verSolucion": "Ver la solución en el repo del camino",
     "verCarpeta": "Ver la carpeta completa del desafío",
     "carpetaResto": ": entorno, pruebas y trampas.",
     "pruebas": {
       "titulo": "Tus pruebas",
-      "intro": "Cuando <code>bash desafiar.sh --verificar</code> pase todas las pruebas en tu máquina, marcalo acá. Cuenta para que la materia quede aprobada para vos en Mi avance.",
+      "intro": "Cuando <code>bash desafiar.sh --verificar</code> pase todas las pruebas en tu máquina, marcalo acá. Cuenta para que el tramo quede aprobado para vos en Mi avance.",
       "introSin": "Cuando <code>bash desafiar.sh --verificar</code> pase todas las pruebas en tu máquina, marcalo acá y lo vas a ver en Mi avance.",
       "salida": "La salida de la prueba (opcional)",
       "salidaAyuda": "Si querés, pegá lo que mostró la verificación: queda guardado junto con tu marca.",
@@ -476,32 +503,32 @@
   },
   "correl": {
     "titulo": "Correlatividades",
-    "descripcion": "Qué materias necesita cada materia de {carrera} y cuáles habilita.",
-    "lead": "Qué materia necesitás aprobar antes de cada una y qué se abre después, paso por paso. Un paso es el orden sugerido, no un período.",
+    "descripcion": "Qué tramos necesita cada tramo de {carrera} y cuáles habilita.",
+    "lead": "Qué tramo conviene tener aprobado antes de cada uno y qué se abre después. El camino es uno solo: este mapa muestra de dónde sale cada tramo.",
     "mapa": "Mapa",
-    "srMapa": "El mapa muestra las {n} materias como enlaces. La misma información, con lo que necesita y lo que habilita cada una, está en la lista Materia por materia.",
-    "ayuda": "Cada fila es un paso del plan y cada columna, un bloque. Pasá el mouse o el foco por una materia para resaltar lo que necesita y lo que habilita.",
+    "srMapa": "El mapa muestra los {n} tramos como enlaces. La misma información, con lo que necesita y lo que habilita cada uno, está en la lista Tramo por tramo.",
+    "ayuda": "Cada fila es un paso del plan y cada columna, un bloque. Pasá el mouse o el foco por un tramo para resaltar lo que necesita y lo que habilita.",
     "saltar": "Saltar a la lista",
     "referencias": "Referencias del mapa",
     "leyCon": "Tiene programa: el enlace lo abre",
-    "leySin": "Planificada, todavía sin contenido",
-    "leyFlecha": "Hay que aprobarla antes",
-    "leyJunta": "Se cursan juntas",
+    "leySin": "Planificado, todavía sin contenido",
+    "leyFlecha": "Conviene aprobarlo antes",
+    "leyJunta": "Se cursan juntos",
     "paso": "Paso {n}",
-    "requiereTodas": "Requiere todas las materias anteriores",
+    "requiereTodas": "Requiere todos los tramos anteriores",
     "verPrograma": "Ver programa",
-    "etiquetaFinal": "{t}. Requiere todas las materias anteriores.",
+    "etiquetaFinal": "{t}. Requiere todos los tramos anteriores.",
     "etiqueta": "{t}. Paso {n}. {estado}",
     "tienePrograma": "Tiene programa: abrir.",
-    "planificadaSin": "Planificada, sin contenido todavía.",
-    "lista": "Materia por materia",
+    "planificadaSin": "Planificado, sin contenido todavía.",
+    "lista": "Tramo por tramo",
     "irPaso": "Ir al paso",
     "necesita": "Necesita:",
-    "todasAnteriores": "todas las materias anteriores.",
+    "todasAnteriores": "todos los tramos anteriores.",
     "ninguna": "ninguna, se puede empezar ya.",
     "habilita": "Habilita:",
     "junto": "Se cursa junto con:",
-    "comun": "Materia común ({base})",
+    "comun": "Tramo común ({base})",
     "terminada": "✓ Terminada",
     "alDia": "✓ Al día con lo publicado",
     "enCurso": "En curso · {listos} de {total} pasos",
@@ -514,12 +541,12 @@
       "one": "En curso: {listos} de {total} pasos, {terminadas} de {n} clase publicada terminada.",
       "other": "En curso: {listos} de {total} pasos, {terminadas} de {n} clases publicadas terminadas."
     },
-    "avanceCuenta": "Tu avance según tu cuenta aparece en cada materia.",
-    "sinPasos": "Todavía no completaste pasos. Empezá por una materia del paso 1.",
-    "avanceNavegador": "Tu avance en este navegador aparece en cada materia. <a href=\"{href}\">Entrá con tu mail</a> para guardarlo."
+    "avanceCuenta": "Tu avance según tu cuenta aparece en cada tramo.",
+    "sinPasos": "Todavía no completaste pasos. Empezá por un tramo del paso 1.",
+    "avanceNavegador": "Tu avance en este navegador aparece en cada tramo. <a href=\"{href}\">Entrá con tu mail</a> para guardarlo."
   },
   "grafo": {
-    "sinBloque": "Otras materias"
+    "sinBloque": "Otros tramos"
   },
   "cuenta": {
     "titulo": "Mi cuenta",
@@ -562,7 +589,7 @@
   },
   "evaluarte": {
     "titulo": "Evaluación",
-    "intro": "Acá comprobás por tu cuenta lo que aprendiste en la materia, sin profesor. Todo se corrige en tu navegador.",
+    "intro": "Acá comprobás por tu cuenta lo que aprendiste en el tramo, sin profesor. Todo se corrige en tu navegador.",
     "examinador": {
       "titulo": "Un oral de práctica (opcional)",
       "instrucciones": "Un texto para pegar en tu propio asistente si querés que te tome un oral de práctica. Es opcional y no decide si aprobaste.",
@@ -614,26 +641,26 @@
         "one": "{n} de {total} casilla con su frase.",
         "other": "{n} de {total} casillas con su frase."
       },
-      "suficienteParcial": "Lo que ya se enseñó quedó en «logrado» o «destacado». Para aprobar la materia también cuentan los criterios que todavía no tienen clases.",
+      "suficienteParcial": "Lo que ya se enseñó quedó en «logrado» o «destacado». Para aprobar el tramo también cuentan los criterios que todavía no tienen clases.",
       "fuera": "todavía sin clases"
     },
     "vf": {
-      "titulo": "Prueba de la materia",
+      "titulo": "Prueba del tramo",
       "intro": "{n} afirmaciones, distintas en cada intento. Sumás 1 punto si acertás, restás 1 si te equivocás y «No sé» no suma ni resta. Para aprobar hay que {requisito}.",
-      "ir": "Hacer la prueba de la materia",
+      "ir": "Hacer la prueba del tramo",
       "formato": "Afirmaciones para marcar como verdaderas o falsas.",
-      "introParcial": "{n} afirmaciones sobre lo que ya tiene clases, distintas en cada intento. Sumás 1 punto si acertás, restás 1 si te equivocás y «No sé» no suma ni resta. Te alcanza con {requisito}. Sirve para practicar: para aprobar la materia vale la prueba completa."
+      "introParcial": "{n} afirmaciones sobre lo que ya tiene clases, distintas en cada intento. Sumás 1 punto si acertás, restás 1 si te equivocás y «No sé» no suma ni resta. Te alcanza con {requisito}. Sirve para practicar: para aprobar el tramo vale la prueba completa."
     },
     "regla": {
-      "titulo": "Qué tenés que hacer para aprobar esta materia",
+      "titulo": "Qué tenés que hacer para aprobar este tramo",
       "intro": "Tenés que cumplir todo esto:",
-      "vf": "Aprobar la prueba de la materia: {requisito}.",
+      "vf": "Aprobar la prueba del tramo: {requisito}.",
       "casos": "Resolver un caso práctico y, otro día, su variante (otra situación que mide lo mismo). En los dos, revisá tu respuesta con la lista y cumplí todo lo esencial.",
-      "desafios": "Pasar en tu máquina las pruebas de cada desafío de la materia y marcarlo en la página del desafío.",
-      "nota": "Cada cosa cuenta por separado: si te va muy bien en una, no compensa otra que te falta. Esta aprobación es para vos, para saber si estás listo para seguir: no es un título ni aprueba la carrera.",
-      "aprobada": "Ya cumpliste todo: la materia cuenta como aprobada para vos.",
-      "falta": "Para aprobar esta materia te falta:",
-      "faltaVf": "aprobar la prueba de la materia",
+      "desafios": "Pasar en tu máquina las pruebas de cada desafío del tramo y marcarlo en la página del desafío.",
+      "nota": "Cada cosa cuenta por separado: si te va muy bien en una, no compensa otra que te falta. Esta aprobación es para vos, para saber si estás listo para seguir: no es un título ni aprueba el camino.",
+      "aprobada": "Ya cumpliste todo: el tramo cuenta como aprobado para vos.",
+      "falta": "Para aprobar este tramo te falta:",
+      "faltaVf": "aprobar la prueba del tramo",
       "faltaCasos": "resolver un caso práctico y, otro día, su variante (otra situación que mide lo mismo), con todo lo esencial de la lista cumplido en los dos",
       "faltaDesafios": "pasar las pruebas de cada desafío y marcarlas en su página"
     },
@@ -652,8 +679,8 @@
         "other": "las clases {clases}"
       },
       "nota": {
-        "one": "Esta evaluación cubre solo la clase {clases}: aprobarla no aprueba la materia entera. Para aprobar la materia, además tenés que terminar las demás clases de su programa.",
-        "other": "Esta evaluación cubre solo las clases {clases}: aprobarlas no aprueba la materia entera. Para aprobar la materia, además tenés que terminar las demás clases de su programa."
+        "one": "Esta evaluación cubre solo la clase {clases}: aprobarla no aprueba el tramo entero. Para aprobar el tramo, además tenés que terminar las demás clases de su programa.",
+        "other": "Esta evaluación cubre solo las clases {clases}: aprobarlas no aprueba el tramo entero. Para aprobar el tramo, además tenés que terminar las demás clases de su programa."
       },
       "falta": {
         "one": "Para aprobar la clase {clases} te falta:",
@@ -679,7 +706,7 @@
     },
     "tituloPagina": "Evaluación: {materia}",
     "volver": "Volver a {materia}",
-    "sinClases": "Esta materia todavía no tiene clases. Si ya sabés del tema, podés probarte igual: si aprobás, cuenta.",
+    "sinClases": "Este tramo todavía no tiene clases. Si ya sabés del tema, podés probarte igual: si aprobás, cuenta.",
     "parcial": {
       "titulo": "Por ahora, solo lo que ya se puede cursar",
       "clases": {
@@ -688,19 +715,19 @@
       },
       "fuera": "Hasta que haya más clases, la práctica deja afuera estos criterios:",
       "nada": "Hasta que haya más clases, la práctica no tiene criterios que ya se hayan enseñado.",
-      "aprobar": "Para aprobar la materia siguen contando todos los criterios: si ya sabés todo, podés hacer la prueba completa."
+      "aprobar": "Para aprobar el tramo siguen contando todos los criterios: si ya sabés todo, podés hacer la prueba completa."
     },
     "descripcion": "Evaluación de {materia}: comprobá por tu cuenta lo que aprendiste, sin profesor. {objetivo}"
   },
   "vf": {
-    "titulo": "Prueba de la materia: {materia}",
+    "titulo": "Prueba del tramo: {materia}",
     "volver": "Volver a la evaluación de {materia}",
     "reglas": {
       "sorteo": "Son {n} afirmaciones para marcar como verdaderas o falsas, elegidas al azar en cada intento: {por} de cada criterio. Un criterio es algo que tenés que saber hacer.",
       "puntaje": "Sumás 1 punto por acierto, restás 1 por error y «No sé» no suma ni resta. Adivinar no conviene: en promedio no suma nada.",
       "aprueba": "Para aprobar hay que {requisito}. Si te va mal en un criterio, no lo compensan los demás.",
       "despues": "Al terminar ves la respuesta y la explicación de las que erraste o respondiste «No sé». Las que acertaste quedan marcadas, sin explicación, así otro intento no te muestra todo resuelto.",
-      "validarte": "Aprobarla es parte de lo que pide la materia para contar como aprobada para vos. Se corrige en este navegador. Si entraste con tu mail, el resultado se guarda en tu cuenta.",
+      "validarte": "Aprobarla es parte de lo que pide el tramo para contar como aprobado para vos. Se corrige en este navegador. Si entraste con tu mail, el resultado se guarda en tu cuenta.",
       "alcanza": "Te alcanza con {requisito}. Si te va mal en un criterio, no lo compensan los demás.",
       "sorteoParcial": "Son {n} afirmaciones para marcar como verdaderas o falsas, elegidas al azar en cada intento: hasta {por} de cada criterio ya enseñado (todas, si tiene menos). Un criterio es algo que tenés que saber hacer."
     },
@@ -727,7 +754,7 @@
     "alcanza": "Alcanza.",
     "repasarClases": "Repasá {clases}.",
     "clase": "la clase {n}, «{titulo}»",
-    "repasarMateria": "Repasá las clases de la materia que tratan este criterio.",
+    "repasarMateria": "Repasá las clases del tramo que tratan este criterio.",
     "repasarNota": "Un criterio queda flojo si suma menos de {min}.",
     "bien": "Acertaste.",
     "mal": "No: era «{correcta}».",
@@ -743,7 +770,7 @@
     },
     "numero": "Afirmación {i} de {n}",
     "repaso": {
-      "intro": "Repaso de «{criterio}»: unas pocas afirmaciones de este criterio, primero las que todavía no respondiste. No es un intento: no cuenta para aprobar la prueba. <a href=\"{completo}\">Hacer la prueba de la materia</a> · <a href=\"{avance}\">Volver a Mi avance</a>",
+      "intro": "Repaso de «{criterio}»: unas pocas afirmaciones de este criterio, primero las que todavía no respondiste. No es un intento: no cuenta para aprobar la prueba. <a href=\"{completo}\">Hacer la prueba del tramo</a> · <a href=\"{avance}\">Volver a Mi avance</a>",
       "resultado": "Repaso de «{criterio}»: {bien} de {n} bien.",
       "sale": "Lo acertaste en cada repaso: este criterio sale de tu lista para repasar.",
       "sinCola": "Este criterio no estaba en tu lista para repasar.",
@@ -759,19 +786,19 @@
       "noGuardado": "No se pudo guardar en tu cuenta. Quedó guardado en este navegador y se suma cuando vuelvas a entrar."
     },
     "parcial": {
-      "aviso": "Por ahora la prueba pregunta solo sobre lo que ya tiene clases. Sirve para practicar: para aprobar la materia vale la prueba completa.",
+      "aviso": "Por ahora la prueba pregunta solo sobre lo que ya tiene clases. Sirve para practicar: para aprobar el tramo vale la prueba completa.",
       "fuera": "Quedan afuera hasta que haya más clases: {lista}.",
       "completa": "Hacer la prueba completa",
       "esCompleta": "Es la prueba completa, con todos los criterios, aunque algunos todavía no tengan clases. <a href=\"{href}\">Volver a la prueba de lo que ya se enseñó</a>",
-      "resultado": "{puntaje} de {total} en lo que ya se enseñó. Para aprobar la materia vale la prueba completa."
+      "resultado": "{puntaje} de {total} en lo que ya se enseñó. Para aprobar el tramo vale la prueba completa."
     },
-    "sinClases": "Esta materia todavía no tiene clases: la prueba pregunta sobre todo el tema, para quien ya lo sabe.",
+    "sinClases": "Este tramo todavía no tiene clases: la prueba pregunta sobre todo el tema, para quien ya lo sabe.",
     "descripcion": "Prueba de verdadero o falso de {materia}, corregida en tu navegador. Criterios: {criterios}."
   },
   "avance": {
     "titulo": "Mi avance",
-    "descripcion": "Qué te toca repasar hoy, cuánto recorriste y qué demostraste en cada materia de cada carrera.",
-    "lead": "Cada cuadrado es una materia, en el paso del plan donde va: cuantos más pasos de sus clases completás, más fuerte se pinta. Tocalo para ver cuánto te falta.",
+    "descripcion": "Qué te toca repasar hoy, cuánto recorriste y qué demostraste en cada tramo de cada camino.",
+    "lead": "Cada cuadrado es un tramo, en el paso del plan donde va: cuantos más pasos de sus clases completás, más fuerte se pinta. Tocalo para ver cuánto te falta.",
     "dondeCargando": "Buscando tu avance…",
     "dondeCuenta": "Se guarda qué pasos de cada clase completaste, tus respuestas y tus entregas, en tu cuenta ({nombre}). Lo ves igual en cualquier dispositivo.",
     "borrar": {
@@ -788,20 +815,20 @@
     "avisoNavegador": "Tu avance se guarda en este navegador. <a href=\"{href}\">Entrá con tu mail</a> para no perderlo y verlo en otros dispositivos.",
     "errorCuenta": "No pudimos traer el avance de tu cuenta. Te mostramos el de este navegador; probá de nuevo en un rato.",
     "fusionado": "Sumamos a tu cuenta el avance que tenías en este navegador.",
-    "sinJs": "Para ver tu avance, esta página necesita JavaScript. Tu avance de cada materia también está en su página.",
-    "carreras": "Tus carreras",
+    "sinJs": "Para ver tu avance, esta página necesita JavaScript. Tu avance de cada tramo también está en su página.",
+    "carreras": "Tus caminos",
     "referencias": "Qué quiere decir cada cuadrado",
     "estado": {
-      "aprobada": "Aprobada para vos",
+      "aprobada": "Aprobado para vos",
       "en-curso": "En curso",
-      "disponible": "Podés cursarla",
-      "bloqueada": "Bloqueada",
+      "disponible": "Podés cursarlo",
+      "bloqueada": "Más adelante",
       "sin-clases": "Todavía sin clases"
     },
     "ley": {
       "menos": "Menos",
       "mas": "Más",
-      "escala": "De nada a la materia completa: más fuerte, más pasos completos.",
+      "escala": "De nada al tramo completo: más fuerte, más pasos completos.",
       "niveles": [
         "Nada",
         "Poco (menos del 40 % de los pasos)",
@@ -811,7 +838,7 @@
       ],
       "aprobada": {
         "marca": "tilde",
-        "texto": "terminaste todas sus clases o, si tiene evaluación, hiciste todo lo que pide para aprobarla."
+        "texto": "terminaste todas sus clases o, si tiene evaluación, hiciste todo lo que pide para aprobarlo."
       },
       "disponible": {
         "marca": "borde lleno",
@@ -819,7 +846,7 @@
       },
       "bloqueada": {
         "marca": "candado y borde punteado",
-        "texto": "te falta aprobar alguna correlativa."
+        "texto": "conviene aprobar antes algún tramo anterior. Igual lo podés abrir y leer."
       },
       "sinClases": {
         "marca": "borde fino",
@@ -828,8 +855,8 @@
     },
     "resumen": {
       "aprobada": {
-        "one": "{n} aprobada",
-        "other": "{n} aprobadas"
+        "one": "{n} aprobado",
+        "other": "{n} aprobados"
       },
       "en-curso": {
         "one": "{n} en curso",
@@ -840,15 +867,15 @@
         "other": "{n} para cursar ya"
       },
       "bloqueada": {
-        "one": "{n} bloqueada",
-        "other": "{n} bloqueadas"
+        "one": "{n} para más adelante",
+        "other": "{n} para más adelante"
       },
       "sin-clases": {
         "one": "{n} todavía sin clases",
         "other": "{n} todavía sin clases"
       }
     },
-    "ayuda": "Las materias están agrupadas por paso del plan, del primero al último. Las de un mismo paso se pueden cursar en paralelo.",
+    "ayuda": "Los tramos van en el orden del camino, del primero al último.",
     "detalleAyuda": "Señalá o tocá un cuadrado para ver cuánto avanzaste y qué le falta.",
     "cargando": "{t}, paso {n}.",
     "cargandoCorto": "Buscando tu avance…",
@@ -870,8 +897,8 @@
       "disponible": "ya aprobaste sus correlativas.",
       "disponibleSin": "no tiene correlativas.",
       "bloqueada": "{faltan}",
-      "aprobadaEvaluacion": "hiciste todo lo que pide para aprobarla.",
-      "faltaEvaluacion": "Para aprobarla te falta: {lista}.",
+      "aprobadaEvaluacion": "hiciste todo lo que pide para aprobarlo.",
+      "faltaEvaluacion": "Para aprobarlo te falta: {lista}.",
       "desafios": {
         "one": "{pasados} de {n} desafío con las pruebas pasadas.",
         "other": "{pasados} de {n} desafíos con las pruebas pasadas."
@@ -880,20 +907,20 @@
         "one": "Para aprobar la clase {clases} te falta: {lista}.",
         "other": "Para aprobar las clases {clases} te falta: {lista}."
       },
-      "faltaResto": "Para aprobar la materia entera, terminá las demás clases de su programa.",
+      "faltaResto": "Para aprobar el tramo entero, terminá las demás clases de su programa.",
       "restoTerminado": "Terminaste las demás clases.",
       "sinClases": "todavía no tiene clases para cursar."
     },
     "faltan": "te falta aprobar {lista}.",
-    "faltanN": "te falta aprobar {n} materias.",
+    "faltanN": "te falta aprobar {n} tramos.",
     "sinClases": "Todavía no tiene clases publicadas.",
     "publicadas": {
       "one": "Hay {n} clase publicada de {total}.",
       "other": "Hay {n} clases publicadas de {total}."
     },
-    "lista": "Ver la lista materia por materia",
+    "lista": "Ver la lista tramo por tramo",
     "detalleIr": "Ir a {t}",
-    "materias": "Tus materias",
+    "materias": "Tus tramos",
     "actividad": {
       "titulo": "Lo que recorriste",
       "total": {
@@ -921,14 +948,14 @@
       },
       "nada": "Todavía no hay pasos con fecha en el último año. Cada paso que completes desde ahora suma un cuadrado.",
       "sinFecha": {
-        "one": "{n} paso de antes no tiene fecha guardada: cuenta en tus materias, pero no aparece en esta tira.",
-        "other": "{n} pasos de antes no tienen fecha guardada: cuentan en tus materias, pero no aparecen en esta tira."
+        "one": "{n} paso de antes no tiene fecha guardada: cuenta en tus tramos, pero no aparece en esta tira.",
+        "other": "{n} pasos de antes no tienen fecha guardada: cuentan en tus tramos, pero no aparecen en esta tira."
       },
       "cargando": "Buscando tu actividad…",
       "diaNinguno": "Ningún paso el {fecha}",
       "lead": "Los pasos que completaste cada día. Muestran cuánto estudiaste, no lo que podés demostrar: eso está en «Lo que demostraste»."
     },
-    "paraVos": "«Aprobada para vos» es para vos mismo: dice que estás listo para seguir, sin supervisión. No es un título ni la aprobación de la carrera, que pide desafíos, proyecto y una evaluación final con personas.",
+    "paraVos": "«Aprobado para vos» es para vos mismo: dice que estás listo para seguir, sin supervisión. No es un título ni la aprobación del camino, que pide desafíos, proyecto y una evaluación final con personas.",
     "repaso": {
       "titulo": "Para repasar hoy",
       "cargando": "Buscando qué te toca repasar…",
@@ -939,21 +966,21 @@
       },
       "vf": "Repasar «{criterio}»",
       "caso": "Resolver el caso {caso}: «{criterio}»",
-      "detalleVf": "{materia}, prueba de la materia: afirmaciones que todavía no respondiste.",
+      "detalleVf": "{materia}, prueba del tramo: afirmaciones que todavía no respondiste.",
       "detalleCaso": "{materia}, casos prácticos: un caso distinto del que te quedó en «todavía no». Después guardá el intento en la lista.",
       "tocaba": "Tocaba el {fecha}.",
       "despues": {
         "one": "Más adelante: {n} criterio, el {fecha}.",
         "other": "Más adelante: {n} criterios; el próximo, el {fecha}."
       },
-      "como": "Cuando te equivocás o elegís «No sé» en la prueba de una materia, o un criterio queda en «todavía no» en un caso práctico, ese criterio vuelve acá otro día con otras preguntas. Si acertás, vuelve más adelante; si no, vuelve antes.",
+      "como": "Cuando te equivocás o elegís «No sé» en la prueba de un tramo, o un criterio queda en «todavía no» en un caso práctico, ese criterio vuelve acá otro día con otras preguntas. Si acertás, vuelve más adelante; si no, vuelve antes.",
       "antes": "Antes, repasá"
     },
     "demostrado": {
       "titulo": "Lo que demostraste",
-      "lead": "Qué respondiste y cuándo, criterio por criterio, en la prueba de la materia, en los casos prácticos y en los desafíos. Completar pasos no cuenta acá, y acertar una vez no quiere decir que ya lo sepas para siempre: por eso vuelven los repasos.",
-      "nada": "Todavía no hay nada acá: aparece cuando respondés la prueba de una materia, guardás un intento de un caso práctico o marcás que pasaste las pruebas de un desafío.",
-      "vf": "Prueba de la materia",
+      "lead": "Qué respondiste y cuándo, criterio por criterio, en la prueba del tramo, en los casos prácticos y en los desafíos. Completar pasos no cuenta acá, y acertar una vez no quiere decir que ya lo sepas para siempre: por eso vuelven los repasos.",
+      "nada": "Todavía no hay nada acá: aparece cuando respondés la prueba de un tramo, guardás un intento de un caso práctico o marcás que pasaste las pruebas de un desafío.",
+      "vf": "Prueba del tramo",
       "casos": "Casos prácticos",
       "desafios": "Desafíos",
       "criterio": "Criterio",
@@ -1007,19 +1034,19 @@
     "avance": "Mi avance",
     "nav": "Principal",
     "inicio": "GUFA, inicio",
-    "materia": "Materia",
-    "carrera": "Carrera"
+    "materia": "Tramo",
+    "carrera": "Camino"
   },
   "navegacion": {
-    "materia": "En esta materia",
-    "carrera": "Materias de la carrera",
+    "materia": "En este tramo",
+    "carrera": "Tramos del camino",
     "migas": "Dónde estás",
-    "verCarrera": "Toda la carrera: {carrera}"
+    "verCarrera": "Todo el camino: {carrera}"
   },
   "contenidos": {
-    "nombre": "Contenidos de la materia",
+    "nombre": "Contenidos del tramo",
     "boton": "Contenidos",
-    "volver": "Volver a la materia",
+    "volver": "Volver al tramo",
     "clases": "Clases",
     "desafios": "Desafíos",
     "desafiosYEvaluacion": "Desafíos y evaluación",
@@ -1033,7 +1060,7 @@
   "error404": {
     "rotulo": "Error 404",
     "titulo": "Esta página no existe",
-    "texto": "La dirección cambió o tiene un error. Desde la portada llegás a todas las carreras.",
+    "texto": "La dirección cambió o tiene un error. Desde la portada llegás a todos los caminos.",
     "portada": "Ir a la portada"
   },
   "decision": {

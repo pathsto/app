@@ -6,6 +6,7 @@
 // Por ahora cada índice se genera al armar el sitio, una vez por repo; cuando los repos de contenido lo publiquen, se
 // podrá leer el suyo en vez de generarlo.
 import { generarIndice } from "../../../tools/indice.mjs";
+import { planDeCamino } from "../../../tools/formato.mjs";
 import { enOrden, original, prefijo, url, type Carrera, type MateriaEnCarrera } from "./contenido.ts";
 
 export { enOrden };
@@ -108,6 +109,7 @@ export function planesDeCarreras(idioma = original()): PlanDeCarrera[] {
       ...(c.repo ? { repo: c.repo } : {}),
       ...(c.vertical ? { vertical: { id: c.vertical.id, nombre: en(c.vertical.nombres, idioma)! } } : {}),
       idiomas: c.idiomas,
+      archivo: planDeCamino(dir) ?? "camino.json",
       dir,
       commit: c.commit,
       materias: c.materias.map((m): MateriaDelPlanIndice => {
@@ -152,6 +154,6 @@ export function clasesDelPlan(c: PlanDeCarrera, idioma = original()): { id: stri
     .flatMap((m) =>
       m.clases
         .filter((x) => x.carpeta)
-        .map((x) => ({ id: `${m.id}/${dos(x.numero)}`, materia: m.id, ambito: m.ambito!, titulo: x.titulo, href: prefijo(idioma) + url(c, "materias", m.id, dos(x.numero)) })),
+        .map((x) => ({ id: `${m.id}/${dos(x.numero)}`, materia: m.id, ambito: m.ambito!, titulo: x.titulo, href: prefijo(idioma) + url(c, "tramos", m.id, dos(x.numero)) })),
     );
 }

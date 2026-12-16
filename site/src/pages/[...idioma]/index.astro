@@ -103,7 +103,7 @@ const todosLosCasos = todas.flatMap((r) =>
             clase: x,
             decision,
             pregunta: mdLinea(quitarRotulo(decision.enunciado)),
-            href: ir(r.carrera, "materias", m.id, String(x.numero).padStart(2, "0")),
+            href: ir(r.carrera, "tramos", m.id, String(x.numero).padStart(2, "0")),
           },
         ];
       }
@@ -184,7 +184,7 @@ const dos = (n: number) => String(n).padStart(2, "0");
                     {r.paraCursar.map((m) => (
                       <li>
                         <span class="gufa-cuadro clases" aria-hidden="true" />
-                        <a href={ir(r.carrera, "materias", m.id)}>{m.titulo}</a>
+                        <a href={ir(r.carrera, "tramos", m.id)}>{m.titulo}</a>
                         <span class="gufa-nota">{t("portada.carreras.clasesN", { n: m.clases })}</span>
                       </li>
                     ))}
@@ -198,7 +198,7 @@ const dos = (n: number) => String(n).padStart(2, "0");
                     {r.conPrograma.map((m) => (
                       <li>
                         <span class="gufa-cuadro material" aria-hidden="true" />
-                        <a href={ir(r.carrera, "materias", m.id)}>{m.titulo}</a>
+                        <a href={ir(r.carrera, "tramos", m.id)}>{m.titulo}</a>
                       </li>
                     ))}
                   </ul>

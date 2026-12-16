@@ -55,7 +55,7 @@ const enIdiomas = (c: ClaseEnMateria) => (c.carpeta ? idiomasDeClase(materia, c)
 const escapar = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const comun = materia.comun
   ? t("materia.comun", {
-      carreras: enLista(idioma, carrerasQueUsan(materia, idioma).map((c) => `<a href="${urlEn(idioma)(c, "materias", materia.id)}">${escapar(c.titulo)}</a>`)),
+      carreras: enLista(idioma, carrerasQueUsan(materia, idioma).map((c) => `<a href="${urlEn(idioma)(c, "tramos", materia.id)}">${escapar(c.titulo)}</a>`)),
     })
   : null;
 // La evaluación (evaluacion en materia.json) tiene su propia página; acá va un resumen de una línea de cómo se aprueba,
@@ -63,7 +63,7 @@ const comun = materia.comun
 // cerrada, para quien ya sabe del tema y quiere probarse igual.
 const regla = reglaEvaluacion(materia);
 const conClases = tieneClases(materia);
-const hrefEvaluarte = materia.evaluacion ? urlEn(idioma)(materia.carrera, "materias", materia.id, "evaluarte") : null;
+const hrefEvaluarte = materia.evaluacion ? urlEn(idioma)(materia.carrera, "tramos", materia.id, "evaluarte") : null;
 const partesRegla = regla
   ? [regla.verdaderoFalso && t("materia.aprobar.vf"), regla.pares.length > 0 && t("materia.aprobar.casos"), regla.desafios.length > 0 && t("materia.aprobar.desafios")].filter(
       (x): x is string => !!x,
@@ -74,7 +74,7 @@ const resumenRegla = partesRegla.length ? t("materia.aprobar.resumen") : null;
 const CASOS = 3;
 const escritas = materia.clases.filter((c) => c.carpeta);
 const casos = escritas.slice(0, CASOS).map((c) => ({ clase: c, decision: decisionDe(leerClase(materia, c, idioma)) }));
-const hrefClase = (c: ClaseEnMateria) => urlEn(idioma)(materia.carrera, "materias", materia.id, numero(c));
+const hrefClase = (c: ClaseEnMateria) => urlEn(idioma)(materia.carrera, "tramos", materia.id, numero(c));
 const numeroMateria = planDeCarrera(materia.carrera, idioma)?.materias.find((m) => m.id === materia.id)?.numero;
 const rotulo = [
   numeroMateria !== undefined ? t("materia.numero", { n: numeroMateria }) : null,
@@ -154,7 +154,7 @@ const programa = desafiosN ? t("materia.programaConDesafios", { clases: t("mater
                   <span class="fila-cuerpo">
                     <span class="gufa-unidad-rotulo">{t("materia.desafio", { n: tr.desafio.numero })}</span>
                     {tr.escrito ? (
-                      <a class="fila-titulo" href={urlEn(idioma)(materia.carrera, "materias", materia.id, "desafios", String(tr.desafio.numero).padStart(2, "0"))}>{tr.desafio.titulo}</a>
+                      <a class="fila-titulo" href={urlEn(idioma)(materia.carrera, "tramos", materia.id, "desafios", String(tr.desafio.numero).padStart(2, "0"))}>{tr.desafio.titulo}</a>
                     ) : (
                       <span class="fila-titulo">{tr.desafio.titulo}</span>
                     )}

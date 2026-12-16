@@ -10,6 +10,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { marked } from "marked";
 import { extensionesMedios, conImagenes } from "../../../tools/medios.mjs";
+import { planDeCamino, carpetaTramos, archivoTramo, tieneTramo, normalizarPlan } from "../../../tools/formato.mjs";
 import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
 import { reglas } from "../../../tools/verdadero-falso.mjs";
 import { prepararLista, unirRuta, type OpcionesLista } from "./evaluacion.ts";
@@ -59,6 +60,11 @@ export interface Carrera {
   vertical?: { id: string; nombre: string };
   /** Los idiomas de la carrera: el primero es el del original. */
   idiomas?: string[];
+  /** Adónde lleva el camino. Si falta, la página del camino muestra la descripción. */
+  objetivo?: string;
+  /** El archivo de su plan: camino.json o, en un repo de antes, carrera.json. Lo agrega la app. */
+  archivo: string;
+  /** Los tramos, en "tramos" (o "materias", el nombre de antes) del plan. */
   materias: MateriaEnCarrera[];
   /** Carpeta del repo de la carrera. La agrega la app al leerla. */
   dir: string;
@@ -79,6 +85,10 @@ export interface Materia {
   ambito: string;
   /** Carpeta de la materia, en el repo de la carrera o en el de su base. Lo agrega la app. */
   dir: string;
+  /** La carpeta de la materia dentro de su repo (tramos/<id> o, en un repo de antes, materias/<id>). Lo agrega la app. */
+  ruta: string;
+  /** El archivo de la materia en su carpeta: tramo.json o, en un repo de antes, materia.json. Lo agrega la app. */
+  archivo: string;
   /** Repo de GitHub donde está el material de la materia (owner/nombre), si se sabe. Lo agrega la app. */
   repo?: string;
   /** Si es común: la base de donde sale. Lo agrega la app. */
@@ -91,11 +101,21 @@ export interface Materia {
   horas?: number;
   proyecto?: string;
   evaluacion_sin_ia?: string;
+  /** Las tres preguntas (docs/formato.md): qué conviene saber antes, qué vas a entender y qué podés construir. */
+  saber_antes?: string[];
+  entender?: string[];
+  construir?: TresPreguntas["construir"];
   /** Para evaluarse uno mismo: examinador, lista de casillas y verdadero o falso, en una carpeta de la materia. */
   evaluacion?: EvaluacionDeMateria;
   clases: ClaseEnMateria[];
   /** Las unidades: cada desafío dice qué clases del plan cubre. Sin carpeta, está planificado. */
   desafios?: DesafioEnMateria[];
+}
+/** Las tres preguntas de un tramo o una clase, todas opcionales. */
+export interface TresPreguntas {
+  saber_antes?: string[];
+  entender?: string[];
+  construir?: { que: string; comprobar: string };
 }
 export interface EvaluacionDeMateria {
   carpeta: string;
@@ -158,6 +178,9 @@ export interface Clase {
   version: string;
   estado?: string;
   objetivos: string[];
+  saber_antes?: string[];
+  entender?: string[];
+  construir?: TresPreguntas["construir"];
   requiere?: string[];
   minutos: number;
   bibliografia?: Obra[];
@@ -221,7 +244,7 @@ export function estadoTraduccion(dir: string, archivos: string[], idioma: string
 
 /** Cuánto de la carrera (carrera.json e INICIO.md) está traducido. */
 export const estadoCarrera = (c: Carrera, idioma: string) =>
-  estadoTraduccion(c.dir, ["carrera.json", "INICIO.md"].filter((a) => existsSync(join(c.dir, a))), idioma);
+  estadoTraduccion(c.dir, [c.archivo, "INICIO.md"].filter((a) => existsSync(join(c.dir, a))), idioma);
 
 /** Los archivos que forman una clase, para saber cuánto está traducido. */
 export const archivosDeClase = (c: Clase) => [
@@ -242,7 +265,7 @@ export function idiomasDeClase(materia: Materia, c: ClaseEnMateria): { idioma: s
 
 /** Las bases de materias comunes configuradas, en un idioma. */
 export function bases(idioma = original()): Base[] {
-  return carpetasBases().map((dir) => ({ ...leerEn<Omit<Base, "dir">>(join(dir, "base.json"), idioma), dir }));
+  return carpetasBases().map((dir) => ({ ...normalizarPlan(leerEn<Omit<Base, "dir">>(join(dir, "base.json"), idioma)), dir }));
 }
 
 /** La base de una materia común, por el repo que dice la carrera en "desde". */
@@ -254,7 +277,10 @@ function baseDe(repo: string, idioma = original()): Base {
 
 /** Las carreras configuradas, en el orden de carreras.json, en un idioma. */
 export function carreras(idioma = original()): Carrera[] {
-  return carpetas().map((dir) => ({ ...leerEn<Omit<Carrera, "dir">>(join(dir, "carrera.json"), idioma), dir }));
+  return carpetas().map((dir) => {
+    const archivo = planDeCamino(dir) ?? "camino.json";
+    return { ...normalizarPlan(leerEn<Omit<Carrera, "dir" | "archivo">>(join(dir, archivo), idioma)), archivo, dir };
+  });
 }
 
 export function carrera(id: string, idioma = original()): Carrera {
@@ -266,18 +292,23 @@ export function carrera(id: string, idioma = original()): Carrera {
 const dirMateria = (m: Materia) => m.dir;
 
 /** Dónde está una materia del plan de la carrera: en su repo o, si es común, en el de su base. */
-function ubicar(c: Carrera, m: MateriaEnCarrera, idioma: string): Pick<Materia, "ambito" | "dir" | "repo" | "comun"> {
-  if (!m.desde) return { ambito: c.id, dir: join(c.dir, "materias", m.id), repo: c.repo };
+function ubicar(c: Carrera, m: MateriaEnCarrera, idioma: string): Pick<Materia, "ambito" | "dir" | "ruta" | "archivo" | "repo" | "comun"> {
+  const lugar = (repoDir: string) => {
+    const ruta = `${carpetaTramos(repoDir)}/${m.id}`;
+    const dir = join(repoDir, ruta);
+    return { dir, ruta, archivo: archivoTramo(dir) };
+  };
+  if (!m.desde) return { ambito: c.id, ...lugar(c.dir), repo: c.repo };
   const b = baseDe(m.desde, idioma);
-  return { ambito: b.id, dir: join(b.dir, "materias", m.id), repo: b.repo, comun: { id: b.id, titulo: b.titulo, repo: b.repo } };
+  return { ambito: b.id, ...lugar(b.dir), repo: b.repo, comun: { id: b.id, titulo: b.titulo, repo: b.repo } };
 }
 
 /** Las materias que ya tienen material, propias y comunes. Pueden no tener todavía ninguna clase armada. */
 export function materias(c: Carrera, idioma = original()): Materia[] {
   return c.materias
     .map((m) => ubicar(c, m, idioma))
-    .filter((u) => existsSync(join(u.dir, "materia.json")))
-    .map((u) => ({ ...leerEn<Omit<Materia, "carrera" | keyof typeof u>>(join(u.dir, "materia.json"), idioma), carrera: c.id, ...u }));
+    .filter((u) => tieneTramo(u.dir))
+    .map((u) => ({ ...leerEn<Omit<Materia, "carrera" | keyof typeof u>>(join(u.dir, u.archivo), idioma), carrera: c.id, ...u }));
 }
 
 /** Las carreras que usan una materia común, en el orden de carreras.json. */
@@ -290,10 +321,10 @@ export const todasLasMaterias = (idioma = original()): Materia[] => carreras(idi
 /** Cuánto de la materia (materia.json y recursos.json) está traducido. */
 export function estadoMateria(materia: Materia, idioma: string): EstadoTraduccion {
   const dir = dirMateria(materia);
-  return estadoTraduccion(dir, ["materia.json", "recursos.json"].filter((a) => existsSync(join(dir, a))), idioma);
+  return estadoTraduccion(dir, [materia.archivo, "recursos.json"].filter((a) => existsSync(join(dir, a))), idioma);
 }
 
-/** Dirección de una página de la carrera: url(c) es su inicio, url(c, "materias", m.id) la materia. En el original. */
+/** Dirección de una página de la carrera: url(c) es su inicio, url(c, "tramos", m.id) la materia. En el original. */
 export const url = (carrera: string | { id: string }, ...partes: string[]) =>
   `/${[typeof carrera === "string" ? carrera : carrera.id, ...partes].join("/")}/`;
 
@@ -330,7 +361,7 @@ export function clasesParaCursar(c: Carrera, idioma = original()): { id: string;
       escritas
         .get(m.id)!
         .clases.filter((x) => x.carpeta)
-        .map((x) => ({ id: `${m.id}/${numero(x)}`, materia: m.id, ambito: escritas.get(m.id)!.ambito, titulo: x.titulo, href: urlEn(idioma)(c, "materias", m.id, numero(x)) })),
+        .map((x) => ({ id: `${m.id}/${numero(x)}`, materia: m.id, ambito: escritas.get(m.id)!.ambito, titulo: x.titulo, href: urlEn(idioma)(c, "tramos", m.id, numero(x)) })),
     );
 }
 
@@ -363,7 +394,7 @@ export function claseDelPlan(c: Carrera, m: MateriaEnCarrera, carpeta: string, i
 
 /** Link a una carpeta de la materia en su repo (el de la carrera o el de su base), si se sabe cuál es. */
 export function linkRepo(materia: Materia, ruta: string): string | null {
-  return materia.repo ? `https://github.com/${materia.repo}/tree/HEAD/materias/${materia.id}/${ruta}` : null;
+  return materia.repo ? `https://github.com/${materia.repo}/tree/HEAD/${materia.ruta}/${ruta}` : null;
 }
 
 export function desafio(materia: Materia, u: DesafioEnMateria, idioma = original()): Desafio {
@@ -479,7 +510,7 @@ export function listaDeCasillas(
   if (!ev?.lista) return null;
   const { texto, idioma: en } = leerMd(dirEvaluacion(m), ev.lista, idioma);
   const examinadores = ev.examinador ? [ev.examinador, ...idiomas().map((i) => rutaTraduccion(ev.examinador!, i))] : [];
-  const carpeta = `materias/${m.id}/${ev.carpeta}`;
+  const carpeta = `${m.ruta}/${ev.carpeta}`;
   const { criterios, esenciales } = estructuraEvaluacion(m);
   const prep: OpcionesLista = {
     rotuloFrase: opciones.rotuloFrase,
@@ -542,7 +573,7 @@ export function casosDeMateria(m: Materia, idioma = original()): { bloques: Bloq
   if (!ev?.casos) return null;
   const { texto, idioma: en } = leerMd(dirEvaluacion(m), ev.casos.archivo, idioma);
   const ids = ev.casos.pares.flatMap((p) => [p.caso, p.variante]);
-  const carpeta = `materias/${m.id}/${ev.carpeta}`;
+  const carpeta = `${m.ruta}/${ev.carpeta}`;
   const propios = [ev.casos.archivo, ...idiomas().map((i) => rutaTraduccion(ev.casos!.archivo, i))];
   const listas = ev.lista ? [ev.lista, ...idiomas().map((i) => rutaTraduccion(ev.lista!, i))] : [];
   const examinadores = ev.examinador ? [ev.examinador, ...idiomas().map((i) => rutaTraduccion(ev.examinador!, i))] : [];
@@ -734,19 +765,19 @@ export function catalogoRepaso(idioma = original(), quitar: string[] = [], texto
         ambito: m.ambito,
         materia: m.id,
         titulo: m.titulo,
-        href: url(c, "materias", m.id),
-        evaluarte: url(c, "materias", m.id, "evaluarte"),
+        href: url(c, "tramos", m.id),
+        evaluarte: url(c, "tramos", m.id, "evaluarte"),
         ...(vf
           ? {
               vf: {
-                href: url(c, "materias", m.id, "evaluacion"),
+                href: url(c, "tramos", m.id, "evaluacion"),
                 minimoPorCriterio: vf.minimoPorCriterio,
                 criterios: vf.criterios.map(({ prefijo, nombre, clases }) => ({
                   prefijo,
                   nombre,
                   repasar: clases.flatMap((n) => {
                     const x = m.clases.find((k) => k.numero === n);
-                    return x ? [{ texto: textoClase(n, x.titulo), ...(x.carpeta ? { href: url(c, "materias", m.id, numero(x)) } : {}) }] : [];
+                    return x ? [{ texto: textoClase(n, x.titulo), ...(x.carpeta ? { href: url(c, "tramos", m.id, numero(x)) } : {}) }] : [];
                   }),
                 })),
               },
@@ -754,7 +785,7 @@ export function catalogoRepaso(idioma = original(), quitar: string[] = [], texto
           : {}),
         ...(regla?.pares.length ? { casos: { criterios: titulosDeCriterios(m, idioma, quitar), ids: regla.pares.flatMap((p) => [p.caso, p.variante]) } } : {}),
         ...(regla ? { regla } : {}),
-        desafios: escritos.map((d) => ({ numero: d.numero, titulo: d.titulo, href: url(c, "materias", m.id, "desafios", String(d.numero).padStart(2, "0")) })),
+        desafios: escritos.map((d) => ({ numero: d.numero, titulo: d.titulo, href: url(c, "tramos", m.id, "desafios", String(d.numero).padStart(2, "0")) })),
       });
     }
   return [...vistas.values()];
@@ -771,7 +802,7 @@ export function planConAvance(c: Carrera, idioma = original()): import("./avance
       titulo: m.titulo,
       paso: m.paso,
       requiere: m.requiere.filter((r) => ids.has(r) && r !== m.id),
-      href: urlEn(idioma)(c, ...(e ? ["materias", m.id] : ["correlatividades"])) + (e ? "" : `#materia-${m.id}`),
+      href: urlEn(idioma)(c, ...(e ? ["tramos", m.id] : ["correlatividades"])) + (e ? "" : `#materia-${m.id}`),
       ambito: e?.ambito,
       clasesEnPrograma: e?.clases.length ?? 0,
       clases: e ? e.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, numero: x.numero, pasos: clase(e, x, idioma).pasos.length })) : [],

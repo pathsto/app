@@ -37,7 +37,7 @@ const grupo = (label: string, entries: Entrada[], collapsed = false): Grupo => (
 
 /** Las páginas de una materia: su programa, sus clases publicadas, sus desafíos escritos y su evaluación (si tiene clases). */
 function enlacesMateria(c: PlanDeCarrera, m: MateriaDelPlanIndice, idioma: string, t: T): Enlace[] {
-  const ir = (...partes: string[]) => prefijo(idioma) + url(c, "materias", m.id, ...partes);
+  const ir = (...partes: string[]) => prefijo(idioma) + url(c, "tramos", m.id, ...partes);
   return [
     enlace(t("barra.programa"), ir()),
     ...m.clases.filter((x) => x.carpeta).map((x) => enlace(`${x.numero}. ${x.titulo.split(":")[0]}`, ir(dos(x.numero)))),
@@ -74,7 +74,7 @@ export function ubicacion(ruta: string, idioma: string, planes: PlanDeCarrera[])
   const [id, seccion, materia] = sinPrefijo.split("/").filter(Boolean);
   const carrera = planes.find((c) => c.id === id);
   if (!carrera) return {};
-  const m = seccion === "materias" ? carrera.materias.find((x) => x.id === materia && x.conMaterial) : undefined;
+  const m = seccion === "tramos" ? carrera.materias.find((x) => x.id === materia && x.conMaterial) : undefined;
   return { carrera, ...(m ? { materia: m } : {}) };
 }
 
@@ -100,7 +100,7 @@ export function barraDePagina(ruta: string, idioma: string, planes: PlanDeCarrer
   const pasos = porPaso(c);
   const contenido: Entrada[] = materia
     ? [...deLaCarrera(), grupo(rotulo(materia, t), enlacesMateria(c, materia, idioma, t))]
-    : [...deLaCarrera(), ...pasos.map((p) => grupo(rotuloPaso(p, t), p.materias.map((m) => enlace(rotulo(m, t), ir("materias", m.id)))))];
+    : [...deLaCarrera(), ...pasos.map((p) => grupo(rotuloPaso(p, t), p.materias.map((m) => enlace(rotulo(m, t), ir("tramos", m.id)))))];
   const barra = [...arriba, grupo(c.titulo, contenido), ...abajo];
   // El recorrido: todas las páginas de la carrera, en el orden en que estaban en la barra completa.
   const recorrido = [...arriba, ...deLaCarrera(), ...pasos.flatMap((p) => p.materias.flatMap((m) => enlacesMateria(c, m, idioma, t))), ...delSitio(idioma, t).abajo];
@@ -148,7 +148,7 @@ export function contenidosDePagina(ruta: string, idioma: string, planes: PlanDeC
   const actual = ruta.endsWith("/") ? ruta : `${ruta}/`;
   const { carrera: c, materia: m } = ubicacion(actual, idioma, planes);
   if (!c || !m || !m.ambito) return null;
-  const ir = (...partes: string[]) => prefijo(idioma) + url(c, "materias", m.id, ...partes);
+  const ir = (...partes: string[]) => prefijo(idioma) + url(c, "tramos", m.id, ...partes);
   const resto = actual.slice(ir().length);
   if (!/^(\d{2}|desafios\/\d{2})\/$/.test(resto)) return null;
   const renglon = (titulo: string, href: string): RenglonContenidos => ({ titulo, href, actual: href === actual });

@@ -7,7 +7,10 @@ import MapaPlan from "../../components/MapaPlan.astro";
 import { idiomas, parametroIdioma, urlEn, carreras, materias, clasesParaCursar, enOrden, md, type Carrera } from "../../lib/contenido";
 import { esFinal } from "../../lib/grafo";
 import { traductor } from "../../lib/textos";
+import { enLista } from "../../lib/traductor";
 import { agruparPorVertical } from "../../../../tools/verticales.mjs";
+import { nombreIdioma } from "../../../../tools/idiomas.mjs";
+import { REPO_APP } from "../../../../tools/pie.mjs";
 
 export function getStaticPaths() {
   return idiomas().map((idioma) => ({ params: { idioma: parametroIdioma(idioma) }, props: { idioma } }));
@@ -68,7 +71,9 @@ const estado = (r: Resumen) =>
     ? t("portada.carreras.estado", { material: t("portada.carreras.conMaterial", { n: r.conMaterial }), clases: t("portada.carreras.clasesN", { n: r.clases.length }) })
     : t("portada.carreras.sinClases");
 const plan = (r: Resumen) => t("portada.carreras.plan", { n: r.materiasPlan }) + (r.final ? t("portada.carreras.yProyecto") : "") + t("portada.carreras.enPasos", { n: r.pasos });
-const PUNTOS = ["gratis", "abierta", "repos", "demostrar", "escuchar", "idiomas"];
+// Los idiomas son los de las carreras (carrera.json → idiomas), nombrados en el de la página. Con uno solo, el punto no va.
+const nombresIdiomas = enLista(idioma, idiomas().map((i) => nombreIdioma(i, idioma)));
+const PUNTOS = ["gratis", "abierta", "repos", "demostrar", "escuchar", ...(idiomas().length > 1 ? ["idiomas"] : [])];
 const repos = todas.filter((r) => r.carrera.repo);
 ---
 
@@ -115,7 +120,7 @@ const repos = todas.filter((r) => r.carrera.repo);
         {
           PUNTOS.map((k) => (
             <li>
-              <h3>{t(`portada.como.${k}.titulo`)}</h3>
+              <h3>{t(`portada.como.${k}.titulo`, { idiomas: nombresIdiomas })}</h3>
               <p>{t(`portada.como.${k}.texto`)}</p>
             </li>
           ))
@@ -276,7 +281,7 @@ const repos = todas.filter((r) => r.carrera.repo);
           ))
         }
         <li>
-          <a href="https://github.com/msenatori/gufa">{t("portada.aportar.app")}</a>
+          <a href={`https://github.com/${REPO_APP}`}>{t("portada.aportar.app")}</a>
         </li>
       </ul>
     </section>

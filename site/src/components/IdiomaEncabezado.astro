@@ -7,7 +7,7 @@ import { autonimo } from "../../../tools/idiomas.mjs";
 const lista = idiomas();
 if (lista.length < 2) return;
 const actual = Astro.locals.starlightRoute.lang;
-// La ruta sin el prefijo del idioma actual: /en/ciberseguridad/x/ → /ciberseguridad/x/
+// La ruta sin el prefijo del idioma actual: /en/<carrera>/x/ → /<carrera>/x/
 const pref = prefijo(actual);
 const ruta = pref && Astro.url.pathname.startsWith(pref) ? Astro.url.pathname.slice(pref.length) || "/" : Astro.url.pathname;
 ---

@@ -8,6 +8,8 @@
     "contribuir": "How to contribute",
     "licencias": "Licenses",
     "material": "Material:",
+    "materialRepo": "the one in each repository",
+    "materialOtras": "and the one in each repository",
     "codigo": "App code:",
     "metricas": "Site metrics"
   },
@@ -52,8 +54,8 @@
         "texto": "Every reading can be read aloud to you, and you can make the text as large as you like."
       },
       "idiomas": {
-        "titulo": "In Spanish and English",
-        "texto": "The material is written to be read in both languages, with the translation next to the original."
+        "titulo": "In {idiomas}",
+        "texto": "The material is written to be read in all of them, with the translation next to the original."
       },
       "cuenta": "You can read without an account. If you sign in with your email, your progress is saved. More detail in [How GUFA works](/en/acerca/)."
     },

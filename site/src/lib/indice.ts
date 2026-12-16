@@ -7,6 +7,7 @@
 // podrá leer el suyo en vez de generarlo.
 import { generarIndice } from "../../../tools/indice.mjs";
 import { planDeCamino } from "../../../tools/formato.mjs";
+import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { enOrden, original, prefijo, url, type Carrera, type MateriaEnCarrera } from "./contenido.ts";
 
 export { enOrden };
@@ -81,7 +82,8 @@ const indices = new Map<string, Indice>();
 export function indiceDe(dir: string): Indice {
   let i = indices.get(dir);
   if (!i) {
-    i = generarIndice(dir, { repo: reposConfigurados().find((r) => r.dir === dir)?.repo }) as Indice;
+    // El índice dice los repos como los escribe el contenido; la app usa siempre el nombre de ahora (caminos.json, "antes").
+    i = conReposVigentes(generarIndice(dir, { repo: reposConfigurados().find((r) => r.dir === dir)?.repo })) as Indice;
     indices.set(dir, i);
   }
   return i;

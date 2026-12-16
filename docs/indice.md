@@ -11,9 +11,9 @@ Al armar el sitio. El validador (`npm run validar`, que corre antes de cada buil
 Los repos de contenido todavía no lo commitean. Si uno lo trae (`indice.json` en su raíz), el validador revisa que cumpla el esquema y avisa, sin fallar, si quedó viejo: el sitio arma el suyo igual.
 
 ```sh
-npm run indice -- ../gufa_ciberseguridad              # escribe ../gufa_ciberseguridad/indice.json
-npm run indice -- --salida - ../gufa_base             # lo imprime
-npm run indice -- --revisar ../gufa_ciberseguridad    # falla si el indice.json del repo no está al día
+npm run indice -- ../ciberseguridad              # escribe ../ciberseguridad/indice.json
+npm run indice -- --salida - ../base             # lo imprime
+npm run indice -- --revisar ../ciberseguridad    # falla si el indice.json del repo no está al día
 npm run indice                                         # cada base y cada carrera de caminos.json
 ```
 
@@ -91,23 +91,23 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with: { path: contenido }
       - uses: actions/checkout@v7.0.1
-        with: { repository: msenatori/gufa, path: gufa, persist-credentials: false }
+        with: { repository: pathsto/app, path: app, persist-credentials: false }
       # Una carrera que usa materias comunes necesita su base al lado para validarse.
       - uses: actions/checkout@v7.0.1
-        with: { repository: msenatori/gufa_base, path: gufa_base, persist-credentials: false }
+        with: { repository: pathsto/base, path: base, persist-credentials: false }
       - uses: actions/setup-node@v7.2.0
         with: { node-version: 22.23.4 }
       - run: npm ci --no-audit --no-fund
-        working-directory: gufa
-      - run: node gufa/tools/validar.mjs contenido
-        env: { BASES: ../gufa_base, WIKIPEDIA: "no" }
-      - run: node gufa/tools/indice.mjs contenido
+        working-directory: app
+      - run: node app/tools/validar.mjs contenido
+        env: { BASES: ../base, WIKIPEDIA: "no" }
+      - run: node app/tools/indice.mjs contenido
       - name: Commitear el índice si cambió
         working-directory: contenido
         run: |
           git diff --quiet -- indice.json && exit 0
-          git config user.name "gufa-indice"
-          git config user.email "gufa-indice@users.noreply.github.com"
+          git config user.name "pathsto-indice"
+          git config user.email "pathsto-indice@users.noreply.github.com"
           git add indice.json
           git commit -m "Índice al día [skip ci]"
           git push

@@ -7,7 +7,7 @@
     "tramos": "stages"
   },
   "sitio": {
-    "descripcion": "Universal Open Learning Guide: open and free {{caminos}}, made of repos.",
+    "descripcion": "Open learning: complete, free {{caminos}}, made of repos.",
     "saltar": "Skip to content",
     "vecinas": "Previous and next page",
     "anterior": "Previous",
@@ -28,8 +28,8 @@
     "temaOscuro": "Dark"
   },
   "portada": {
-    "titulo": "GUFA · Universal Open Learning Guide",
-    "nombre": "Universal Open Learning Guide",
+    "titulo": "Paths To · Open learning",
+    "nombre": "Paths To",
     "bajada": "Complete, free {{caminos}}, with all the material in public repos. You study at your own pace and move on when you show what you know.",
     "empezar": "Start the first class",
     "verCarrera": "See the {{camino}}",
@@ -71,7 +71,7 @@
         "titulo": "In {idiomas}",
         "texto": "The material is written to be read in all of them, with the translation next to the original."
       },
-      "cuenta": "You can read without an account. If you sign in with your email, your progress is saved. More detail in [How GUFA works](/en/acerca/)."
+      "cuenta": "You can read without an account. If you sign in with your email, your progress is saved. More detail in [How Paths To works](/en/acerca/)."
     },
     "carreras": {
       "titulo": "{{Caminos}}",
@@ -555,7 +555,7 @@
     "titulo": "My account",
     "sinSesion": "You're not signed in. <a href=\"{href}\">Sign in with your email</a>.",
     "entraste": "You're signed in as <strong id=\"nombre\"></strong>, since <span id=\"alta\"></span>.",
-    "nombreIntro": "GUFA picked that name at random: it's the only thing we show about you. Your email isn't stored; to find your account we keep a fingerprint that can't be turned back into your email.",
+    "nombreIntro": "Paths To picked that name at random: it's the only thing we show about you. Your email isn't stored; to find your account we keep a fingerprint that can't be turned back into your email.",
     "otroNombre": "Give me another random name",
     "datos": "Your data is yours",
     "exportarIntro": "Export everything we keep about you (steps, answers and submissions) as a JSON file.",
@@ -566,7 +566,7 @@
     "salir": "Sign out in this browser",
     "confirmar": "Delete your account and all your progress? It can't be undone.",
     "borrada": "Done, your account and your progress were deleted.",
-    "descripcion": "Your GUFA account: the random name you appear with, exporting everything we keep about you, or deleting the account."
+    "descripcion": "Your Paths To account: the random name you appear with, exporting everything we keep about you, or deleting the account."
   },
   "entrar": {
     "titulo": "Sign in",
@@ -1036,7 +1036,7 @@
   "encabezado": {
     "avance": "My progress",
     "nav": "Main",
-    "inicio": "GUFA, home",
+    "inicio": "Paths To, home",
     "materia": "{{Tramo}}",
     "carrera": "{{Camino}}"
   },

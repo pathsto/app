@@ -1,4 +1,4 @@
-# Montar GUFA en Cloudflare con servicios gratuitos
+# Montar Paths To en Cloudflare con servicios gratuitos
 
 Plan, no código. Hoy todo corre en momo (Docker Compose: Caddy con el sitio, la API en Node, Postgres y Mailpit) y sale a internet por un túnel de Cloudflare. La idea es que el sitio siga andando aunque momo esté apagada. Crear cuentas y desplegar lo decide Marcos (FRA-1201).
 
@@ -12,7 +12,7 @@ No conviene D1: obliga a reescribir casi todas las consultas, y no hace falta.
 
 | Pieza | Hoy (momo) | En Cloudflare |
 |---|---|---|
-| Sitio (Astro Starlight, estático: 106 archivos y 5,5 MB armado con ciberseguridad y gufa_base) | Caddy sirve `site/dist` | Archivos estáticos del Worker (*static assets*) |
+| Sitio (Astro Starlight, estático: 106 archivos y 5,5 MB armado con ciberseguridad y base) | Caddy sirve `site/dist` | Archivos estáticos del Worker (*static assets*) |
 | API (Hono) | `api/src/node.ts` en Node | El mismo Worker, `api/src/worker.ts`, solo para `/api/*` |
 | Base | Postgres 16 en un volumen | Neon Free, por su driver HTTP (ya en `worker.ts`) |
 | Mails de entrada | Mailpit (no salen a internet) | Resend (`MAILER=resend`, ya está en `api/src/mail.ts`) |
@@ -69,11 +69,11 @@ Poco, y la app (`api/src/app.ts`) no cambia.
 
 No hace falta tocar: la IP sale de `CF-Connecting-IP`, que pone Cloudflare; la cookie se marca `Secure` sola con `https`; el mail sale con `waitUntil`; los contadores de `limites_login` y la limpieza de links ya están en la base; el hash y la firma usan `crypto.subtle`, que existe en Workers.
 
-## Límites del plan gratis frente a lo que GUFA usa
+## Límites del plan gratis frente a lo que Paths To usa
 
-GUFA hoy: pocas cuentas, un respaldo de la base de 12 KB, un sitio de 106 archivos. Lo que más pesa es la cantidad de pedidos a la API.
+Paths To hoy: pocas cuentas, un respaldo de la base de 12 KB, un sitio de 106 archivos. Lo que más pesa es la cantidad de pedidos a la API.
 
-| Límite (plan gratis) | Valor | Lo que usa GUFA | ¿Alcanza? |
+| Límite (plan gratis) | Valor | Lo que usa Paths To | ¿Alcanza? |
 |---|---|---|---|
 | Pedidos al Worker | 100.000 por día | Solo los de `/api` (sesión, progreso, pasos). Cada página con sesión hace uno o dos | Sí, de sobra: miles de personas por día |
 | CPU por pedido | 10 ms | La API casi no calcula: hashes, firmas y JSON. El que más trabaja es `fusionar` con mucho avance | Probablemente. Medirlo con las métricas del Worker antes de cambiar el dominio |

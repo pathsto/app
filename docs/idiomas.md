@@ -14,7 +14,7 @@ Todo el material está en castellano y en inglés, en el mismo repo del camino y
 "idiomas": ["es", "en"]
 ```
 
-El primero es el original. Sumar un idioma es agregarlo a esa lista y traducir los archivos, sin tocar código: el sitio arma `/<idioma>/` para cada uno (por ejemplo `/en/ciberseguridad/tramos/intro-seguridad/01/`) y el selector lo muestra. Los textos de la interfaz salen de `site/src/textos/<idioma>.json` en el repo gufa; si un idioma todavía no tiene ese archivo, la interfaz se ve en castellano (sumarlo es copiar `es.json` y traducir los valores).
+El primero es el original. Sumar un idioma es agregarlo a esa lista y traducir los archivos, sin tocar código: el sitio arma `/<idioma>/` para cada uno (por ejemplo `/en/ciberseguridad/tramos/intro-seguridad/01/`) y el selector lo muestra. Los textos de la interfaz salen de `site/src/textos/<idioma>.json` en el repo de la app (pathsto/app); si un idioma todavía no tiene ese archivo, la interfaz se ve en castellano (sumarlo es copiar `es.json` y traducir los valores).
 
 ## Markdown: el archivo entero, con la huella en el frontmatter
 

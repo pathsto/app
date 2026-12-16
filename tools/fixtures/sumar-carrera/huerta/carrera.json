@@ -2,7 +2,7 @@
   "id": "huerta",
   "titulo": "Huerta en casa (ficticia)",
   "version": "0.1.0",
-  "descripcion": "Carrera inventada para probar que una carrera se suma solo por config. No es una carrera de GUFA.",
+  "descripcion": "Carrera inventada para probar que una carrera se suma solo por config. No es un camino de Paths To.",
   "vertical": { "id": "oficios", "nombre": "Oficios ficticios" },
   "idiomas": ["es"],
   "licencia": "CC-BY-4.0",

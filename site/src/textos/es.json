@@ -7,7 +7,7 @@
     "tramos": "tramos"
   },
   "sitio": {
-    "descripcion": "Guía Universal de Formación Abierta: caminos abiertos y gratuitos, hechos de repos.",
+    "descripcion": "Formación abierta: caminos completos y gratuitos, hechos de repos.",
     "saltar": "Ir al contenido",
     "vecinas": "Página anterior y siguiente",
     "anterior": "Anterior",
@@ -28,8 +28,8 @@
     "temaOscuro": "Oscuro"
   },
   "portada": {
-    "titulo": "GUFA · Guía Universal de Formación Abierta",
-    "nombre": "Guía Universal de Formación Abierta",
+    "titulo": "Paths To · Formación abierta",
+    "nombre": "Paths To",
     "bajada": "Caminos completos y gratuitos, con todo el material en repos públicos. Estudiás a tu ritmo y avanzás cuando demostrás lo que sabés.",
     "empezar": "Empezar la primera clase",
     "verCarrera": "Ver el camino",
@@ -71,7 +71,7 @@
         "titulo": "En {idiomas}",
         "texto": "El material se escribe para leerse en todos ellos, con la traducción al lado del original."
       },
-      "cuenta": "Podés leer sin cuenta. Si entrás con tu mail, tu progreso queda guardado. Más detalle en [Cómo funciona GUFA](/acerca/)."
+      "cuenta": "Podés leer sin cuenta. Si entrás con tu mail, tu progreso queda guardado. Más detalle en [Cómo funciona Paths To](/acerca/)."
     },
     "carreras": {
       "titulo": "Caminos",
@@ -555,7 +555,7 @@
     "titulo": "Mi cuenta",
     "sinSesion": "No entraste. <a href=\"{href}\">Entrá con tu mail</a>.",
     "entraste": "Entraste como <strong id=\"nombre\"></strong>, desde el <span id=\"alta\"></span>.",
-    "nombreIntro": "Ese nombre lo puso GUFA al azar: es lo único que mostramos de vos. Tu mail no se guarda; para encontrar tu cuenta guardamos una huella que no se puede volver a convertir en tu mail.",
+    "nombreIntro": "Ese nombre lo puso Paths To al azar: es lo único que mostramos de vos. Tu mail no se guarda; para encontrar tu cuenta guardamos una huella que no se puede volver a convertir en tu mail.",
     "otroNombre": "Darme otro nombre al azar",
     "datos": "Tus datos son tuyos",
     "exportarIntro": "Exportá todo lo que guardamos de vos (pasos, respuestas y entregas) en un archivo JSON.",
@@ -566,7 +566,7 @@
     "salir": "Salir en este navegador",
     "confirmar": "¿Borrar tu cuenta y todo tu progreso? No se puede deshacer.",
     "borrada": "Listo, tu cuenta y tu progreso se borraron.",
-    "descripcion": "Tu cuenta en GUFA: el nombre al azar con que aparecés, exportar todo lo que guardamos de vos o borrar la cuenta."
+    "descripcion": "Tu cuenta en Paths To: el nombre al azar con que aparecés, exportar todo lo que guardamos de vos o borrar la cuenta."
   },
   "entrar": {
     "titulo": "Entrar",
@@ -1036,7 +1036,7 @@
   "encabezado": {
     "avance": "Mi avance",
     "nav": "Principal",
-    "inicio": "GUFA, inicio",
+    "inicio": "Paths To, inicio",
     "materia": "Tramo",
     "carrera": "Camino"
   },

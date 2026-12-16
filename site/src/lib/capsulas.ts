@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { marked } from "marked";
 import { conImagenes } from "../../../tools/medios.mjs";
+import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { carpetaUnidad, colorDe, iconoDe, idCapsula, leerDiagrama, partesDe, repasoDe, tipoDe } from "../../../tools/capsulas.mjs";
 import { traductor } from "./textos.ts";
 import { estadoTraduccion, leerEn, leerMd, md, mdLinea, original, prefijo, type Cobertura, type Pregunta, type Recurso } from "./contenido.ts";
@@ -74,7 +75,7 @@ export interface Parte {
 
 /** Los cursos configurados, en el orden de carreras.json, en un idioma. */
 export function cursos(idioma = original()): Curso[] {
-  return carpetas().map((dir) => ({ ...leerEn<Omit<Curso, "dir">>(join(dir, "capsulas.json"), idioma), dir }));
+  return carpetas().map((dir) => ({ ...(conReposVigentes(leerEn<Omit<Curso, "dir">>(join(dir, "capsulas.json"), idioma)) as Omit<Curso, "dir">), dir }));
 }
 
 export function curso(id: string, idioma = original()): Curso {

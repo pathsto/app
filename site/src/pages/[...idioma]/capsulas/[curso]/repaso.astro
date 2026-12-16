@@ -9,6 +9,7 @@ import "../../../../styles/capsulas.css";
 import { idiomas, parametroIdioma } from "../../../../lib/contenido";
 import { cursos, urlCurso, catalogoDelCurso, repasoDe, type Curso } from "../../../../lib/capsulas";
 import { traductor } from "../../../../lib/textos";
+import { MARCA } from "../../../../lib/marca";
 
 export function getStaticPaths() {
   return idiomas().flatMap((idioma) => cursos(idioma).map((curso) => ({ params: { idioma: parametroIdioma(idioma), curso: curso.id }, props: { curso, idioma } })));
@@ -31,7 +32,7 @@ const datos = {
 };
 ---
 
-<Pagina titulo={`${t("capsulas.repasoTitulo")} · ${curso.titulo}`} tituloPestana={`${t("capsulas.repasoTitulo")} · ${curso.titulo} · GUFA`} idioma={idioma} descripcion={curso.descripcion} cabecera={false} ancho="lectura" sinVecinas>
+<Pagina titulo={`${t("capsulas.repasoTitulo")} · ${curso.titulo}`} tituloPestana={`${t("capsulas.repasoTitulo")} · ${curso.titulo} · ${MARCA}`} idioma={idioma} descripcion={curso.descripcion} cabecera={false} ancho="lectura" sinVecinas>
   <div class="cap" data-capsulas>
     <script type="application/json" data-capsulas-datos set:html={JSON.stringify(datos)} />
     <nav class="cap-hilo" aria-label={t("capsulas.repasoTitulo")}>

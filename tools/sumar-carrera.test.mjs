@@ -165,6 +165,8 @@ function archivos(ruta) {
   return readdirSync(abs).flatMap((n) => archivos(join(ruta, n)));
 }
 
+const PALABRAS_DE_LA_APP = new Set(["base"]);
+
 test("el código de la app no nombra ninguna carrera, base ni curso en cápsulas", () => {
   const nombres = new Set(["huerta", "huerta-ficticia"]);
   for (const { repo, dir } of configuradas()) {
@@ -173,7 +175,12 @@ test("el código de la app no nombra ninguna carrera, base ni curso en cápsulas
       nombres.add(JSON.parse(readFileSync(rutaPlan(dir), "utf8")).id); // si está clonado
     } catch {}
   }
-  for (const { repo } of basesConfiguradas()) nombres.add(repo).add(basename(repo));
+  // Un repo que se llama como una palabra del código («base», el repo de tramos comunes pathsto/base) se busca solo
+  // con su dueño: la palabra sola está en todo el código y no nombra a ese repo.
+  for (const { repo } of basesConfiguradas()) {
+    nombres.add(repo);
+    if (!PALABRAS_DE_LA_APP.has(basename(repo))) nombres.add(basename(repo));
+  }
   for (const { repo, dir } of capsulasConfiguradas()) {
     nombres.add(repo).add(basename(repo));
     try {

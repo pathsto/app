@@ -1,7 +1,7 @@
 {
   "name": "gufa",
   "private": true,
-  "description": "GUFA, Guía Universal de Formación Abierta: sitio, API y esquemas",
+  "description": "Paths To, formación abierta: sitio, API y esquemas",
   "license": "MIT",
   "type": "module",
   "workspaces": [

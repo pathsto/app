@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://gufa.dev/schemas/base.schema.json",
+  "$id": "https://pathsto.org/schemas/base.schema.json",
   "title": "Base de tramos comunes",
   "description": "Los tramos que comparten varios caminos, con sus correlativas entre ellos. Cada camino que usa uno lo nombra en su camino.json con \"desde\" y le pone su paso. El material de cada tramo está en tramos/<id>/ (antes materias/<id>/), igual que en un camino; si esa carpeta no existe, el tramo está planificado. Los tramos van en \"tramos\" o, con el nombre de antes, en \"materias\" (docs/formato.md).",
   "type": "object",

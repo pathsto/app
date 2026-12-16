@@ -1,9 +1,9 @@
 ---
-title: Cómo funciona GUFA
-description: Qué es GUFA, cómo está armada y cómo se estudia.
+title: Cómo funciona Paths To
+description: Qué es Paths To, cómo está armado y cómo se estudia.
 ---
 
-GUFA (Guía Universal de Formación Abierta) es una propuesta de formación abierta que se arma de a un camino por vez. Los caminos disponibles están en la [portada](/#carreras).
+Paths To es una propuesta de formación abierta que se arma de a un camino por vez. Antes se llamaba GUFA (Guía Universal de Formación Abierta). Los caminos disponibles están en la [portada](/#carreras).
 
 ## Cómo se estudia
 
@@ -27,7 +27,7 @@ Las reglas: primero a mano; si usás IA, que te dé pistas y no respuestas; todo
 
 ## Tus datos
 
-Entrás con tu mail y un link que sirve una sola vez. Tu mail no se guarda: la base guarda una huella que sirve para encontrar tu cuenta cuando lo escribís, pero no para saber cuál es, aunque alguien se lleve la base. El link te llega al mail que escribiste en ese momento. El sitio te muestra con un nombre que pone GUFA al azar (podés pedir otro), nunca con tu mail. La base guarda ese nombre, qué pasos completaste y lo que escribiste. Desde [Mi cuenta](/cuenta/) podés exportar todo en JSON, y desde ahí o desde [Mi avance](/mi-avance/) borrar la cuenta con todo lo que tiene.
+Entrás con tu mail y un link que sirve una sola vez. Tu mail no se guarda: la base guarda una huella que sirve para encontrar tu cuenta cuando lo escribís, pero no para saber cuál es, aunque alguien se lleve la base. El link te llega al mail que escribiste en ese momento. El sitio te muestra con un nombre que pone Paths To al azar (podés pedir otro), nunca con tu mail. La base guarda ese nombre, qué pasos completaste y lo que escribiste. Desde [Mi cuenta](/cuenta/) podés exportar todo en JSON, y desde ahí o desde [Mi avance](/mi-avance/) borrar la cuenta con todo lo que tiene.
 
 ## Idiomas
 

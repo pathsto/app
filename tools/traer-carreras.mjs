@@ -8,7 +8,7 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { configuradas, basesConfiguradas, capsulasConfiguradas } from "./carrera.mjs";
+import { configuradas, basesConfiguradas, capsulasConfiguradas, repoVigente } from "./carrera.mjs";
 
 const args = process.argv.slice(2);
 const locales = [];
@@ -26,7 +26,8 @@ function copiasLocales(dirs) {
         const ruta = join(c, archivo);
         if (!existsSync(ruta)) continue;
         const { repo } = JSON.parse(readFileSync(ruta, "utf8"));
-        if (repo && !porRepo.has(repo)) porRepo.set(repo, c);
+        // Una copia que todavía dice el nombre de antes del repo (caminos.json, "antes") vale por el de ahora.
+        if (repo && !porRepo.has(repoVigente(repo))) porRepo.set(repoVigente(repo), c);
       }
     }
   }

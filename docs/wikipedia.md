@@ -20,7 +20,7 @@ Una [contraseña](https://es.wikipedia.org/wiki/Contrase%C3%B1a) es una prueba b
 
 ## De dónde sale el resumen
 
-Al validar (`npm run validar`, que corre también antes de cada build) se buscan los links a Wikipedia de todos los Markdown de cada camino y cada base. Lo que no está en `site/wikipedia.json` se pide a la API REST de Wikipedia (`/api/rest_v1/page/summary/<artículo>`) y se guarda ahí: el título, el resumen, la dirección del artículo, la revisión y el día en que se consultó. El archivo va en el repo de la app, así la siguiente vez no se pide de nuevo. El pedido lleva un User-Agent del proyecto (`GUFA/1.0 (https://github.com/msenatori/gufa; validador del sitio)`), sin datos de nadie.
+Al validar (`npm run validar`, que corre también antes de cada build) se buscan los links a Wikipedia de todos los Markdown de cada camino y cada base. Lo que no está en `site/wikipedia.json` se pide a la API REST de Wikipedia (`/api/rest_v1/page/summary/<artículo>`) y se guarda ahí: el título, el resumen, la dirección del artículo, la revisión y el día en que se consultó. El archivo va en el repo de la app, así la siguiente vez no se pide de nuevo. El pedido lleva un User-Agent del proyecto (`PathsTo/1.0 (https://github.com/pathsto/app; validador del sitio)`), sin datos de nadie.
 
 Nada se pide a Wikipedia cuando alguien lee: el resumen queda escrito en el HTML de la página.
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://gufa.dev/schemas/tramo.schema.json",
+  "$id": "https://pathsto.org/schemas/tramo.schema.json",
   "title": "Tramo",
   "description": "Un tramo del camino: tramos/<id>/tramo.json (con los nombres de antes, materias/<id>/materia.json; docs/formato.md).",
   "type": "object",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://gufa.dev/schemas/capsula.schema.json",
+  "$id": "https://pathsto.org/schemas/capsula.schema.json",
   "title": "Cápsula",
   "description": "Una cápsula: una sola idea en texto.md, sus fuentes y las preguntas para contestar de memoria al terminar de leerla. El sitio muestra la respuesta recién después de contestar, y vuelve a las preguntas en los días de repaso del curso.",
   "type": "object",

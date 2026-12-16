@@ -17,7 +17,7 @@ La clase más pesada de hoy pesa 100 KB (casi todo, su contenido; ver abajo). 12
 
 ## Qué ocupaba una clase y qué se sacó
 
-Medido con `tools/peso.mjs` sobre la clase más pesada, `intro-seguridad/02` en inglés, armada con los caminos de `caminos.json` (`gufa_ciberseguridad` en `232d5cd`, `gufa_base` en `eae3fb6`), antes (`main` en `4808b8f`) y después de este cambio:
+Medido con `tools/peso.mjs` sobre la clase más pesada, `intro-seguridad/02` en inglés, armada con los caminos de `caminos.json` (`ciberseguridad` en `232d5cd`, `base` en `eae3fb6`), antes (`main` en `4808b8f`) y después de este cambio:
 
 | Parte | Antes | Después | Qué cambió |
 |---|---:|---:|---|
@@ -44,7 +44,7 @@ Medido con `tools/peso.mjs` sobre la clase más pesada, `intro-seguridad/02` en 
 
 ## La barra de contenidos de una clase
 
-En una clase o un desafío, la barra de contenidos muestra solo su tramo: sus clases, los pasos de la actual, sus desafíos y su evaluación. Reemplaza la lista plegada «En este tramo» de la navegación y cuenta en la fila de la barra del desglose. En la clase más pesada (`intro-seguridad/08` en inglés, `gufa_ciberseguridad` en `f5d2067`, `gufa_base` en `cc959cf`) la página pasó de 100,1 KB a 103,7 KB: la navegación con la barra pesa 4,9 KB. Crece con las clases del tramo y los pasos de la clase, no con el camino. Su script (marcar lo hecho, esconder y el panel de celu) y su CSS (5 KB) van en sus archivos, que cargan solo las clases y los desafíos.
+En una clase o un desafío, la barra de contenidos muestra solo su tramo: sus clases, los pasos de la actual, sus desafíos y su evaluación. Reemplaza la lista plegada «En este tramo» de la navegación y cuenta en la fila de la barra del desglose. En la clase más pesada (`intro-seguridad/08` en inglés, `ciberseguridad` en `f5d2067`, `base` en `cc959cf`) la página pasó de 100,1 KB a 103,7 KB: la navegación con la barra pesa 4,9 KB. Crece con las clases del tramo y los pasos de la clase, no con el camino. Su script (marcar lo hecho, esconder y el panel de celu) y su CSS (5 KB) van en sus archivos, que cargan solo las clases y los desafíos.
 
 ## Cómo escala
 

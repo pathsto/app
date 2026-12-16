@@ -1,6 +1,6 @@
 # Tramos comunes
 
-Algunas tramos sirven para más de un camino: pensamiento crítico, lógica, escritura, programación. En vez de copiarlas en cada camino, viven en un repo aparte, una **base**, y cada camino las suma a su plan. La primera es [msenatori/gufa_base](https://github.com/msenatori/gufa_base).
+Algunas tramos sirven para más de un camino: pensamiento crítico, lógica, escritura, programación. En vez de copiarlas en cada camino, viven en un repo aparte, una **base**, y cada camino las suma a su plan. La primera es [pathsto/base](https://github.com/pathsto/base).
 
 ## Qué hay en una base
 
@@ -15,9 +15,9 @@ tramos/<id>/tramo.json, recursos.json, clases/, labs/, desafios/
 ```json
 {
   "id": "base",
-  "titulo": "Materias comunes de GUFA",
+  "titulo": "Tramos comunes",
   "version": "0.1.0",
-  "repo": "msenatori/gufa_base",
+  "repo": "pathsto/base",
   "idiomas": ["es", "en"],
   "materias": [
     { "id": "pensamiento-critico", "titulo": "Pensamiento crítico y argumentación", "requiere": [], "junto_con": "escritura" },
@@ -38,15 +38,15 @@ La app declara las bases en [`caminos.json`](../caminos.json), al lado de los ca
 
 ```json
 {
-  "carreras": [{ "repo": "msenatori/gufa_ciberseguridad" }],
-  "bases": [{ "repo": "msenatori/gufa_base" }]
+  "carreras": [{ "repo": "pathsto/ciberseguridad" }],
+  "bases": [{ "repo": "pathsto/base" }]
 }
 ```
 
 Un camino nombra el tramo en su `camino.json` como cualquier otro, con su paso, su bloque y sus correlativas, y le agrega `desde` con el repo de la base:
 
 ```json
-{ "id": "logica", "numero": 3, "titulo": "Lógica y matemática discreta", "bloque": "Base común", "paso": 2, "requiere": [], "desde": "msenatori/gufa_base" }
+{ "id": "logica", "numero": 3, "titulo": "Lógica y matemática discreta", "bloque": "Base común", "paso": 2, "requiere": [], "desde": "pathsto/base" }
 ```
 
 Con eso:
@@ -77,6 +77,6 @@ Si otro tramo pasa más adelante de un camino a una base, hace falta una migraci
 
 Una base de `caminos.json` que no está clonada es solo un aviso: si un camino usa sus tramos, ese camino da el error y dice qué clonar.
 
-Para probar con otras carpetas: `BASES=<carpeta>,<carpeta>` (vacía, ninguna), igual que `CARRERAS`. `npm run validar -- ../gufa_base` valida una base sola, y `npm run traducir` lista también lo que falta traducir en las bases.
+Para probar con otras carpetas: `BASES=<carpeta>,<carpeta>` (vacía, ninguna), igual que `CARRERAS`. `npm run validar -- ../base` valida una base sola, y `npm run traducir` lista también lo que falta traducir en las bases.
 
 El camino de ejemplo (`tools/ejemplo`) usa la base de ejemplo (`tools/ejemplo-base`): `CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base npm run dev -w site`. El CI y la prueba de navegador las recorren juntas y comprueban que el avance de la clase común quede con el id de la base.

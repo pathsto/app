@@ -463,6 +463,10 @@ a.tarjeta:hover .tarjeta-titulo {
   background: var(--ok-fondo);
   color: var(--ok);
 }
+.num.mal {
+  background: var(--mal-fondo);
+  color: var(--mal);
+}
 @media (max-width: 47rem) {
   .tarjeta {
     padding: 1.15rem;

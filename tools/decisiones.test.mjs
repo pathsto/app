@@ -31,3 +31,12 @@ test("la última clase es la de la fecha más nueva; sin fechas, ninguna", () =>
   assert.equal(ultimaClase([["c m/01", null]]), null);
   assert.equal(ultimaClase([]), null);
 });
+
+test("comparar dice si lo de antes era la correcta, no solo si coincide con lo de después", async () => {
+  const { comparar } = await import("../site/src/lib/decisiones.ts");
+  assert.equal(comparar("1", "1", 1), "bienBien");
+  assert.equal(comparar("1", "0", "1"), "bienMal");
+  assert.equal(comparar("0", "1", 1), "malBien");
+  assert.equal(comparar("0", "0", 1), "malIgual", "las dos iguales y mal no es un acierto");
+  assert.equal(comparar("0", "2", 1), "malOtra");
+});

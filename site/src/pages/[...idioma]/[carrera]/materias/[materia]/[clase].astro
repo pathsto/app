@@ -97,21 +97,70 @@ const langPreguntas = (archivo: string) => (idiomaDeArchivo(clase.dir, archivo, 
 // La decisión antes de leer: una pregunta de opción de un chequeo de la clase (lib/decision.ts). Sin una, no hay.
 const decision = decisionDe(clase);
 const escapar = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// Los pasos en orden, cada uno con el nombre de su bloque, y dónde va la decisión: después de la previa y del repaso.
+const enOrden = bloques.flatMap((b) => b.pasos.map((x) => ({ ...x, bloque: b.titulo })));
+const conDecision = (id: string) => decision !== null && decision.antesDe === id;
+const descripcion = clase.objetivos.length ? `${clase.titulo}: ${clase.objetivos.join("; ")}.`.replace(/\.\.$/, ".") : t("clase.bajada", { n: total, t: horas });
 const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "materias", materia.id)}">${escapar(materia.titulo)}</a> · ${escapar(t("clase.meta", { n: clase.id.split("/")[1] }))}`;
 ---
 
-<Pagina titulo={clase.titulo} idioma={idioma} rotulo={rotulo} ancho="lectura">
+<Pagina titulo={clase.titulo} idioma={idioma} rotulo={rotulo} ancho="lectura" descripcion={descripcion}>
   <p slot="bajada" class="bajada gufa-clase-bajada">
     {t("clase.bajada", { n: total, t: horas })}
     {clase.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${clase.estado ?? "borrador"}`)}</span>}
   </p>
   <div class="gufa-clase" id="clase" data-carrera={materia.ambito} data-antes={materia.ambito !== materia.carrera ? materia.carrera : undefined} data-clase={clase.id} data-version={clase.version}>
+    {/* Con JS, la clase se ve de a un paso por pantalla; sin JS (o con «Ver todo junto», o al imprimir), todos seguidos. */}
+    <script is:inline>
+      (() => {
+        // Mientras arranca el script de la clase no se ve ningún paso, para que no aparezcan todos y después uno solo. Si
+        // el script no llega a arrancar, a los 3 segundos se ven todos seguidos, como sin JS.
+        const c = document.getElementById("clase");
+        c.dataset.vista = "cargando";
+        setTimeout(() => c.dataset.vista === "cargando" && delete c.dataset.vista, 3000);
+      })();
+    </script>
     <IdiomasDisponibles idiomas={disponibles} idioma={idioma} ruta={ruta} />
     <AvisoIdioma estado={estado} idioma={idioma} />
 
-    {
-      decision && (
-        <section class="caso gufa-decision" id="decision" data-decision={decision.id} data-pregunta={decision.pregunta} data-paso={decision.paso.id} aria-labelledby="decision-titulo">
+    <nav id="progreso" class="gufa-progreso not-content" aria-label={t("progreso.titulo")}>
+      <p class="gufa-progreso-cifras">
+        <strong id="progreso-hechos">{t("progreso.hechos", { hechos: 0, n: total })}</strong>
+        <span id="progreso-resta">{t("progreso.resta", { t: unos(clase.minutos, t) })}</span>
+      </p>
+      <div class="gufa-progreso-barra" aria-hidden="true">
+        {enOrden.map((x) => <span data-paso={x.paso.id} style={`flex-grow: ${x.minutos}`} />)}
+      </div>
+      <div class="gufa-progreso-acciones">
+        <details class="gufa-indice-pasos">
+          <summary>{t("recorrido.elegir")}</summary>
+          <ol>
+            {enOrden.map((x) => (
+              <>
+                {conDecision(x.paso.id) && (
+                  <li class="gufa-indice-decision"><a href="#decision"><span class="gufa-indice-num" aria-hidden="true">·</span> {t("decision.rotulo")}</a></li>
+                )}
+                <li data-paso={x.paso.id}>
+                  <a href={`#paso-${x.paso.id}`}><span class="gufa-indice-num">{x.i + 1}</span> <span>{x.tipo}: {x.titulo}</span> <span class="gufa-indice-estado gufa-nota" /></a>
+                </li>
+              </>
+            ))}
+            {decision && decision.antesDe === null && (
+              <li class="gufa-indice-decision"><a href="#decision"><span class="gufa-indice-num" aria-hidden="true">·</span> {t("decision.rotulo")}</a></li>
+            )}
+          </ol>
+        </details>
+        <button type="button" id="ver-todo" class="gufa-ver-todo" aria-pressed="false" hidden>{t("recorrido.verTodo")}</button>
+      </div>
+    </nav>
+
+    <p id="aviso-sesion" class="gufa-aviso" hidden set:html={t("clase.avisoSesion", { href: entrar })} />
+
+    <div class="gufa-pantallas" id="pasos">
+      {enOrden.map(({ paso: p, i, tipo, titulo, minutos, bloque }) => (
+        <>
+          {conDecision(p.id) && decision && (
+            <section class="caso gufa-decision gufa-pantalla" id="decision" data-decision={decision.id} data-pregunta={decision.pregunta} data-paso={decision.paso.id} aria-labelledby="decision-titulo">
           <div class="gufa-decision-texto">
             <p class="gufa-decision-rotulo">{t("decision.rotulo")}</p>
             <h2 id="decision-titulo" class="gufa-decision-enunciado" lang={decision.idioma !== idioma ? decision.idioma : undefined} set:html={mdLinea(decision.enunciado)} />
@@ -128,92 +177,22 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "materias", materia.id
           </div>
           <img class="gufa-decision-arte" src="/ilustraciones/decision.svg" alt="" width="150" height="125" />
         </section>
-      )
-    }
-
-    <details class="gufa-objetivos">
-      <summary>{t("clase.objetivos")}</summary>
-      <ul>{clase.objetivos.map((o) => <li>{o}</li>)}</ul>
-    </details>
-
-    {
-      obras.length > 0 && (
-        <details class="gufa-bibliografia">
-          <summary>
-            {t("clase.bibliografia")} <span class="gufa-nota">· {t("clase.obras", { n: obras.length })}</span>
-          </summary>
-          {grupos.map((g) => (
-            <section class="gufa-biblio-grupo">
-              <p class="gufa-biblio-titulo">{g.titulo}</p>
-              <ul class="gufa-obras">
-                {g.obras.map((o) => {
-                  const r = fichas.get(o.ref)!;
-                  return (
-                    <li class="gufa-obra">
-                      <a href={r.url} target="_blank" rel="noopener noreferrer" hreflang={r.idioma}>{r.titulo ?? r.url}</a>
-                      <FichaRecurso ficha={r} idioma={idioma} />
-                      <span class="gufa-obra-para">{o.para_que}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
-        </details>
-      )
-    }
-
-    <p id="aviso-sesion" class="gufa-aviso" hidden set:html={t("clase.avisoSesion", { href: entrar })} />
-
-    <section id="progreso" class="gufa-progreso not-content" aria-labelledby="progreso-titulo">
-      <h2 id="progreso-titulo" class="gufa-progreso-titulo">{t("progreso.titulo")}</h2>
-      <p class="gufa-progreso-cifras">
-        <strong id="progreso-hechos">{t("progreso.hechos", { hechos: 0, n: total })}</strong>
-        <span id="progreso-resta">{t("progreso.resta", { t: unos(clase.minutos, t) })}</span>
-      </p>
-      <div class="gufa-progreso-barra" aria-hidden="true">
-        {bloques.flatMap((b) => b.pasos).map((x) => <span data-paso={x.paso.id} style={`flex-grow: ${x.minutos}`} />)}
-      </div>
-      <div id="progreso-ahora" class="gufa-progreso-ahora" hidden>
-        <p>
-          <span id="ahora-rotulo" class="gufa-progreso-rotulo">{t("progreso.ahora")}</span>
-          <span id="ahora-titulo" class="gufa-progreso-paso" />
-          <span id="ahora-bloque" class="gufa-nota" />
-        </p>
-        <a id="seguir" class="gufa-boton gufa-seguir" href="#clase">{t("progreso.seguir")}</a>
-      </div>
-      <p id="escuchar" class="gufa-escuchar" hidden>
-        <svg class="gufa-escuchar-icono" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06A9 9 0 0 0 14 3.23z" /></svg>
-        <span id="escuchar-texto" />
-        <a id="escuchar-ir" href="#clase" hidden>{t("escuchar.ir")}</a>
-      </p>
-    </section>
-
-    {bloques.map((b, n) => (
-      <section class={`gufa-bloque ${b.clase}`} data-bloque={n} aria-labelledby={`bloque-${n}`}>
-        <h2 class="gufa-bloque-titulo not-content">
-          <button type="button" id={`bloque-${n}`} class="gufa-bloque-boton" aria-expanded="true" aria-controls={`bloque-${n}-pasos`}>
-            <span class="gufa-bloque-nombre">{b.titulo}</span>
-            <span class="gufa-bloque-meta">
-              <span class="gufa-bloque-estado" />
-              {t("bloque.pasos", { n: b.pasos.length })} · {duracion(b.minutos)}
-            </span>
-          </button>
-        </h2>
-        <ol class="gufa-pasos" id={`bloque-${n}-pasos`} start={b.pasos[0].i + 1}>{b.pasos.map(({ paso: p, i, tipo, titulo, minutos }) => (
-          <li class="gufa-paso bloqueado" id={`paso-${p.id}`} data-paso={p.id} data-tipo={p.tipo} data-i={i} data-min={minutos} data-tipo-nombre={tipo} data-titulo={titulo}>
-            <button type="button" class="gufa-paso-cabecera" aria-expanded="false" aria-controls={`paso-${p.id}-cuerpo`}>
-              <span class="gufa-paso-num" aria-hidden="true">{i + 1}</span>
-              <span class="gufa-paso-titulo">
-                <span class="gufa-paso-tipo">{tipo}</span>
-                {titulo}
-              </span>
-              <span class="gufa-paso-lado">
+          )}
+          <section class="gufa-paso gufa-pantalla bloqueado" id={`paso-${p.id}`} data-paso={p.id} data-tipo={p.tipo} data-i={i} data-min={minutos} data-tipo-nombre={tipo} data-titulo={titulo} data-bloque={bloque} aria-labelledby={`paso-${p.id}-titulo`}>
+            <header class="gufa-paso-cabecera">
+              <p class="gufa-paso-k">
+                <span>{t("recorrido.pasoDe", { i: i + 1, n: total })}</span> · <span>{bloque}</span>
+              </p>
+              <h2 class="gufa-paso-titulo" id={`paso-${p.id}-titulo`}>
+                <span class="gufa-paso-tipo">{tipo}</span> {titulo}
+              </h2>
+              <p class="gufa-paso-lado">
                 <span class="gufa-paso-min"><span class="sr-only">{t("paso.duraUnos")}</span> {duracion(minutos)}</span>
                 <span class="gufa-paso-estado" />
-              </span>
-            </button>
-            <div class="gufa-paso-cuerpo" id={`paso-${p.id}-cuerpo`} hidden>
+              </p>
+            </header>
+            <div class="gufa-paso-cuerpo" id={`paso-${p.id}-cuerpo`}>
+              <fieldset class="gufa-paso-campos">
               {p.tipo === "pregunta_previa" && (
                 <>
                   <p class="gufa-consigna">{s(p, "texto")}</p>
@@ -374,28 +353,75 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "materias", materia.id
                   <button type="button" class="gufa-guardar" data-accion="entregar">{t("entrega.boton")}</button>
                 </>
               )}
+              </fieldset>
               <p class="gufa-error" role="alert" hidden />
             </div>
-          </li>
-        ))}</ol>
-      </section>
-    ))}
-
-    <div id="resto" class="gufa-resto not-content" hidden>
-      <p>
-        <strong id="resto-cuanto" />
-        <span id="resto-cuales" class="gufa-nota" />
-      </p>
-      <button type="button" id="resto-boton" aria-expanded="false">{t("resto.ver")}</button>
+          </section>
+        </>
+      ))}
+      {decision && decision.antesDe === null && (
+        <section class="caso gufa-decision gufa-pantalla" id="decision" data-decision={decision.id} data-pregunta={decision.pregunta} data-paso={decision.paso.id} aria-labelledby="decision-titulo">
+          <div class="gufa-decision-texto">
+            <p class="gufa-decision-rotulo">{t("decision.rotulo")}</p>
+            <h2 id="decision-titulo" class="gufa-decision-enunciado" lang={decision.idioma !== idioma ? decision.idioma : undefined} set:html={mdLinea(decision.enunciado)} />
+            <p class="gufa-decision-ayuda">{t("decision.ayuda", { n: decision.paso.numero })}</p>
+            <fieldset class="gufa-decision-opciones" lang={decision.idioma !== idioma ? decision.idioma : undefined}>
+              <legend class="sr-only">{t("decision.opciones")}</legend>
+              {decision.opciones.map((o, k) => (
+                <label>
+                  <input type="radio" name="decision" value={k} /> <span>{o}</span>
+                </label>
+              ))}
+            </fieldset>
+            <p class="gufa-decision-elegida" role="status" />
+          </div>
+          <img class="gufa-decision-arte" src="/ilustraciones/decision.svg" alt="" width="150" height="125" />
+        </section>
+      )}
     </div>
+
+    <nav id="paso-nav" class="gufa-paso-nav not-content" aria-label={t("recorrido.nav")} hidden>
+      <a id="paso-anterior" class="btn secundario" href="#clase">← {t("sitio.anterior")}</a>
+      <p id="paso-falta" class="gufa-nota" hidden>{t("recorrido.falta")}</p>
+      <a id="paso-seguir" class="btn" href="#clase"><span id="paso-seguir-texto">{t("progreso.seguir")}</span> →</a>
+    </nav>
 
     <p id="fin" class="gufa-aviso" hidden>{t("clase.fin")}</p>
 
-    {avisar && <p class="gufa-nota gufa-avisar"><a href={avisar} target="_blank" rel="noopener noreferrer">{t("error.link")}</a></p>}
-
-    <div id="seguir-fijo" class="gufa-seguir-fijo not-content" hidden>
-      <a class="gufa-boton" href="#clase"><span>{t("progreso.seguir")}</span> <span id="seguir-fijo-titulo" class="gufa-seguir-fijo-titulo" /></a>
-    </div>
+    <section class="gufa-sobre-clase" aria-labelledby="sobre-clase">
+      <h2 id="sobre-clase" class="gufa-sobre-titulo">{t("clase.sobre")}</h2>
+      <details class="gufa-objetivos">
+        <summary>{t("clase.objetivos")}</summary>
+        <ul>{clase.objetivos.map((o) => <li>{o}</li>)}</ul>
+      </details>
+    {
+      obras.length > 0 && (
+        <details class="gufa-bibliografia">
+          <summary>
+            {t("clase.bibliografia")} <span class="gufa-nota">· {t("clase.obras", { n: obras.length })}</span>
+          </summary>
+          {grupos.map((g) => (
+            <section class="gufa-biblio-grupo">
+              <p class="gufa-biblio-titulo">{g.titulo}</p>
+              <ul class="gufa-obras">
+                {g.obras.map((o) => {
+                  const r = fichas.get(o.ref)!;
+                  return (
+                    <li class="gufa-obra">
+                      <a href={r.url} target="_blank" rel="noopener noreferrer" hreflang={r.idioma}>{r.titulo ?? r.url}</a>
+                      <FichaRecurso ficha={r} idioma={idioma} />
+                      <span class="gufa-obra-para">{o.para_que}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </details>
+      )
+    }
+      {avisar && <p class="gufa-nota gufa-avisar"><a href={avisar} target="_blank" rel="noopener noreferrer">{t("error.link")}</a></p>}
+    </section>
   </div>
 </Pagina>
 

@@ -66,8 +66,27 @@ function servidor() {
   return new Promise((ok) => s.listen(0, "127.0.0.1", () => ok(s)));
 }
 
+/**
+ * La clase se ve de a un paso por pantalla: si el paso actual no es el que se ve (por ejemplo, después de un chequeo, que
+ * se queda para leer la devolución, o en la decisión antes de leer), Seguir lleva hasta él.
+ */
+async function irAlActual(page) {
+  const actual = page.locator(".gufa-paso.actual");
+  for (let i = 0; i < 4 && !(await actual.isVisible()); i++) {
+    const seguir = page.locator("#paso-seguir");
+    assert.ok(await seguir.isVisible(), "el paso actual no se ve y no hay Seguir para llegar");
+    await seguir.click();
+  }
+  assert.ok(await actual.isVisible(), "Seguir no llevó al paso actual");
+  const otros = await page.locator(".gufa-pantalla:not([hidden])").count();
+  assert.equal(otros, 1, "se ve más de una pantalla a la vez");
+  const hash = new URL(page.url()).hash;
+  assert.ok(hash === "" || hash === `#${await actual.getAttribute("id")}`, `la dirección (${hash}) no es la del paso que se ve`);
+}
+
 /** Completa el paso actual con lo que pida. Devuelve false si es de un tipo que no sabe completar. */
 async function completarActual(page) {
+  await irAlActual(page);
   // Fijado por id: al completarse deja de ser .actual.
   const li = page.locator(`.gufa-paso[data-paso="${await page.locator(".gufa-paso.actual").getAttribute("data-paso")}"]`);
   const area = li.locator("textarea.gufa-texto");
@@ -145,6 +164,7 @@ try {
         hechos++;
       }
       assert.ok(hechos >= PASOS, `avanzó ${hechos} pasos de ${PASOS}`);
+      await probarPantallas(page);
       const progreso = await page.locator("#progreso-hechos").textContent();
       assert.match(progreso ?? "", new RegExp(`\\b${hechos}\\b`), `el resumen no muestra ${hechos} pasos hechos: «${progreso}»`);
       // El ámbito: la carrera de la dirección o, si la materia es común, su base.
@@ -201,10 +221,58 @@ try {
   for (const ruta of ["/", "/en/", castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarPie);
   for (const ruta of ["/mi-avance/", "/en/mi-avance/"]) await probarPagina(ruta, probarBorrarCuenta);
   for (const ruta of conMedios) await probarPagina(ruta, probarMedios);
+  await probarSinJs(castellano[0]);
   for (const ruta of conDecision) await probarPagina(ruta, probarDecision);
 } finally {
   await navegador.close();
   srv.close();
+}
+
+// --- La clase de a un paso por pantalla
+
+/** Anterior vuelve al paso de antes y su dirección; «atrás» del navegador también; «Ver todo junto» muestra todos. */
+async function probarPantallas(page) {
+  await irAlActual(page);
+  const actual = await page.locator(".gufa-paso.actual").getAttribute("id");
+  await page.locator("#paso-anterior").click();
+  const antes = await page.locator(".gufa-pantalla:not([hidden])").getAttribute("id");
+  assert.notEqual(antes, actual, "Anterior no cambió de pantalla");
+  assert.equal(new URL(page.url()).hash, `#${antes}`);
+  await page.goBack();
+  await page.locator(`#${actual}:not([hidden])`).waitFor({ timeout: 5000 });
+  // Un paso bloqueado no se abre por su dirección: lleva al actual.
+  const bloqueado = await page.locator(".gufa-paso.bloqueado").first().getAttribute("id").catch(() => null);
+  if (bloqueado) {
+    await page.evaluate((id) => (location.hash = id), bloqueado);
+    await page.locator(`#${actual}:not([hidden])`).waitFor({ timeout: 5000 });
+    assert.ok(await page.locator(`#${bloqueado}`).isHidden(), "un paso bloqueado se abrió por su dirección");
+  }
+  const total = await page.locator(".gufa-pantalla").count();
+  await page.locator("#ver-todo").click();
+  assert.equal(await page.locator(".gufa-pantalla:not([hidden])").count(), total, "«Ver todo junto» no muestra todos los pasos");
+  assert.ok(await page.locator("#paso-nav").isHidden(), "con todo junto, Anterior y Seguir sobran");
+  if (bloqueado) assert.ok(await page.locator(`#${bloqueado} .gufa-paso-campos`).evaluate((f) => f.disabled), "un paso bloqueado se puede responder");
+  await page.locator("#ver-todo").click();
+  assert.equal(await page.locator(".gufa-pantalla:not([hidden])").count(), 1);
+}
+
+/** Sin JS se ven todos los pasos seguidos, con su contenido (el script en línea tampoco corre). */
+async function probarSinJs(ruta) {
+  const contexto = await navegador.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await contexto.newPage();
+    await page.goto(base + ruta, { waitUntil: "load" });
+    const total = await page.locator(".gufa-pantalla").count();
+    assert.ok(total > 1);
+    for (const p of await page.locator(".gufa-pantalla").all()) assert.ok(await p.isVisible(), `sin JS, ${await p.getAttribute("id")} no se ve`);
+    assert.ok(await page.locator(".gufa-paso .gufa-paso-cuerpo").first().isVisible(), "sin JS, el contenido del paso no se ve");
+    console.log(`ok ${ruta} sin JS: ${total} pantallas seguidas`);
+  } catch (e) {
+    fallas.push(`${ruta} sin JS`);
+    console.error(`FALLA ${ruta} sin JS: ${e.message}`);
+  } finally {
+    await contexto.close();
+  }
 }
 
 // --- Evaluación de las materias
@@ -844,6 +912,14 @@ async function probarMedios(page, api) {
  */
 async function probarDecision(page, api) {
   const caja = page.locator("#decision");
+  // Va después de la pregunta previa y del repaso, antes de la apertura o de la primera lectura.
+  const orden = await page.evaluate(() => [...document.querySelectorAll(".gufa-pantalla")].map((p) => (p.id === "decision" ? "decision" : p.dataset.tipo)));
+  const k = orden.indexOf("decision");
+  assert.ok(orden.slice(0, k).every((t) => t === "pregunta_previa" || t === "autoevaluacion"), `la decisión no va después de la previa y el repaso: ${orden.join(", ")}`);
+  assert.ok(k === orden.length - 1 || !["pregunta_previa", "autoevaluacion"].includes(orden[k + 1]), `la decisión no va antes de la apertura o la lectura: ${orden.join(", ")}`);
+  // Es una pantalla, con su dirección (la usa Mi avance).
+  await page.evaluate(() => (location.hash = "decision"));
+  await caja.waitFor({ state: "visible", timeout: 5000 });
   const { id, pregunta, clave } = await caja.evaluate((el) => {
     const c = document.querySelector("#clase");
     return { id: el.dataset.decision, pregunta: el.dataset.pregunta, clave: `gufa:${c.dataset.carrera}:${c.dataset.clase}` };
@@ -864,33 +940,41 @@ async function probarDecision(page, api) {
   api.sesion = true;
   await page.reload({ waitUntil: "load" });
   // La clase marca la elección cuando terminó de juntar lo de este navegador con lo de la cuenta.
-  await page.waitForFunction(() => document.querySelector("#decision input[name=decision]:checked"), null, { timeout: 5000 }).catch(() => {});
+  await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
   assert.ok(await radios.nth(1).isChecked(), "al volver, la elección sigue marcada");
   await radios.nth(0).check();
   for (let i = 0; i < 50 && !api.guardadas.length; i++) await page.waitForTimeout(100);
   assert.equal(api.guardadas.at(-1)?.pregunta, id);
   assert.equal(api.guardadas.at(-1)?.respuesta, "0");
   assert.equal(api.guardadas.at(-1)?.correcta, null);
+  // La API respondió; el navegador guarda su copia después.
+  for (let i = 0; i < 50 && (await leer())?.respuesta !== "0"; i++) await page.waitForTimeout(100);
+  assert.deepEqual(await leer(), { respuesta: "0", correcta: null });
 
   // Ya respondida en su chequeo: la decisión se cierra y el chequeo recuerda lo elegido.
-  await page.evaluate(([k, q]) => {
+  // Antes eligió la 0; después responde la correcta. El chequeo dice si lo de antes era la correcta.
+  const correcta = await page.locator(`.gufa-pregunta[data-pregunta="${pregunta}"]`).getAttribute("data-correcta");
+  await page.evaluate(([k, q, c]) => {
     const v = JSON.parse(localStorage.getItem(k));
-    v.autoev[q] = { respuesta: "0", correcta: true };
+    v.autoev[q] = { respuesta: c, correcta: true };
     localStorage.setItem(k, JSON.stringify(v));
-  }, [clave, pregunta]);
+  }, [clave, pregunta, correcta]);
   api.sesion = false;
   await page.reload({ waitUntil: "load" });
   await assertTexto(caja.locator(".gufa-decision-elegida"), /\S/);
   assert.ok(await radios.nth(0).isDisabled(), "respondida en el chequeo, la decisión ya no se cambia");
   const antes = page.locator(`.gufa-pregunta[data-pregunta="${pregunta}"] .gufa-antes`);
   await assertTexto(antes, /\S/);
+  const t = JSON.parse(readFileSync(join(raizRepo, `site/src/textos/${new URL(page.url()).pathname.startsWith("/en/") ? "en" : "es"}.json`), "utf8")).decision;
+  const esperado = correcta === "0" ? t.bienBien : t.malBien;
+  assert.equal(await antes.textContent(), esperado.replace("{opcion}", await radios.nth(0).evaluate((r) => r.parentElement.textContent.trim())), "el chequeo no dice si lo elegido antes era la correcta");
 
   // Mi avance la muestra entre las decisiones tomadas, ya comparada, con un link a la clase; y la clase, para seguir.
   const ruta = new URL(page.url()).pathname;
   await page.goto(new URL(`${ruta.startsWith("/en/") ? "/en" : ""}/mi-avance/`, page.url()).href, { waitUntil: "load" });
   const tarjeta = page.locator(`[data-decisiones-lista] a[href="${ruta}#decision"]`);
   await tarjeta.waitFor({ state: "attached", timeout: 5000 });
-  assert.equal(await tarjeta.locator("xpath=ancestor::li").locator(".num.ok").count(), 1, "ya comparada en su chequeo");
+  assert.equal(await tarjeta.locator("xpath=ancestor::li").locator(".num.ok").count(), 1, "ya comparada en su chequeo, y bien respondida después");
   await assertTexto(page.locator("#avance-seguir-texto"), /\S/);
   return `decisión ${id}, también en Mi avance`;
 }

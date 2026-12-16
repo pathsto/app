@@ -79,3 +79,13 @@ export function reusosEnPrueba(pregunta, banco) {
 export function quitarRotulo(enunciado) {
   return enunciado.replace(/^\s*(?:\*\*|_)?\s*(?:caso ficticio|caso inventado|fictional case|fictitious case|made-up case)\s*[.:]\s*(?:\*\*|_)?\s*/i, "");
 }
+
+/**
+ * Dónde va la decisión en el recorrido de la clase: la posición del primer paso que no es la pregunta previa ni el repaso
+ * (una autoevaluación antes de toda lectura), es decir, antes de la apertura o de la primera lectura. La tarjeta va
+ * delante de ese paso. Si todos los pasos son previa o repaso, va al final.
+ */
+export function posicionDeDecision(pasos = []) {
+  const i = pasos.findIndex((p) => p.tipo !== "pregunta_previa" && p.tipo !== "autoevaluacion");
+  return i < 0 ? pasos.length : i;
+}

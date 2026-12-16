@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gufa.dev/schemas/indice.schema.json",
+  "title": "Índice de un repo de contenido",
+  "description": "El árbol de una carrera o de una base de materias comunes, generado por tools/indice.mjs: lo que el sitio necesita para armar los menús, los mapas y la portada sin leer cada archivo. No se escribe a mano. El formato está en docs/indice.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["formato", "tipo", "id", "repo", "commit", "idiomas", "titulos", "materias"],
+  "properties": {
+    "formato": { "const": 1, "description": "Versión del formato. Cambia solo con un cambio que rompa a quien lo lee." },
+    "tipo": { "enum": ["carrera", "base"], "description": "carrera: el repo tiene carrera.json; base: base.json (materias comunes)." },
+    "id": { "$ref": "#/$defs/id" },
+    "repo": { "description": "Repo de GitHub (owner/nombre): el del archivo del plan o, si no dice, el de carreras.json. null si no se sabe.", "oneOf": [{ "$ref": "#/$defs/repo" }, { "type": "null" }] },
+    "commit": { "description": "El último commit que tocó la carpeta del contenido. null si no es un repo de git.", "oneOf": [{ "type": "string", "pattern": "^[0-9a-f]{40}$" }, { "type": "null" }] },
+    "idiomas": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z]{2,3}$" }, "description": "El primero es el del original." },
+    "titulos": { "$ref": "#/$defs/textos" },
+    "descripciones": { "$ref": "#/$defs/textos" },
+    "vertical": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "nombres"],
+      "properties": { "id": { "$ref": "#/$defs/id" }, "nombres": { "$ref": "#/$defs/textos" } }
+    },
+    "materias": { "type": "array", "items": { "$ref": "#/$defs/materia" }, "description": "Las materias del plan, en el orden del archivo del plan." }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "tipo": { "const": "carrera" } } },
+      "then": { "properties": { "materias": { "items": { "required": ["paso"] } } } },
+      "else": { "properties": { "vertical": false, "materias": { "items": { "properties": { "paso": false, "desde": false } } } } }
+    }
+  ],
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "repo": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$" },
+    "textos": {
+      "type": "object",
+      "description": "Un texto en cada idioma del repo: { \"es\": \"…\", \"en\": \"…\" }. Si falta la traducción, va el original.",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z]{2,3}$" },
+      "additionalProperties": { "type": "string" }
+    },
+    "materia": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "requiere", "titulos"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "numero": { "type": "integer" },
+        "paso": { "type": "integer", "minimum": 1 },
+        "requiere": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+        "junto_con": { "$ref": "#/$defs/id" },
+        "titulos": { "$ref": "#/$defs/textos" },
+        "bloques": { "$ref": "#/$defs/textos" },
+        "desde": { "$ref": "#/$defs/repo", "description": "Materia común: el repo de la base. Sus clases están en el índice de esa base y acá no se repiten." },
+        "material": { "const": true, "description": "Tiene carpeta en materias/ con su materia.json. Sin esto, está planificada (o es común)." },
+        "version": { "type": "string" },
+        "evaluacion": { "const": true, "description": "Declara una evaluación en materia.json." },
+        "clases": { "type": "array", "items": { "$ref": "#/$defs/clase" } },
+        "desafios": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["numero", "titulos"],
+            "properties": { "numero": { "type": "integer" }, "carpeta": { "type": "string" }, "titulos": { "$ref": "#/$defs/textos" } }
+          }
+        }
+      },
+      "oneOf": [
+        { "required": ["desde"], "properties": { "material": false, "version": false, "evaluacion": false, "clases": false, "desafios": false } },
+        { "required": ["material", "version", "clases"], "properties": { "desde": false } },
+        { "properties": { "desde": false, "material": false, "version": false, "evaluacion": false, "clases": false, "desafios": false } }
+      ]
+    },
+    "clase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["numero", "titulos"],
+      "properties": {
+        "numero": { "type": "integer" },
+        "carpeta": { "type": "string", "description": "La carpeta en clases/. Sin carpeta, la clase está en el programa pero no escrita." },
+        "titulos": { "$ref": "#/$defs/textos" },
+        "version": { "type": "string", "description": "La de su clase.json." },
+        "pasos": { "type": "integer", "minimum": 1, "description": "Cuántos pasos tiene: para calcular el avance sin abrir la clase." },
+        "huella": { "type": "string", "pattern": "^[0-9a-f]{16}$", "description": "16 caracteres del SHA-256 de todos los archivos de la carpeta de la clase (ruta y bytes, en orden). Cambia si cambia cualquiera." }
+      },
+      "if": { "required": ["carpeta"] },
+      "then": { "required": ["version", "pasos", "huella"] },
+      "else": { "properties": { "version": false, "pasos": false, "huella": false } }
+    }
+  }
+}

@@ -101,7 +101,8 @@
     "empezar": {
       "titulo": "Por dónde empezar",
       "paso": "Arrancá por el paso {paso}. Estas materias son el comienzo de la carrera:",
-      "clase": "La primera clase para cursar es"
+      "clase": "La primera clase para cursar es",
+      "sinClases": "todavía sin clases"
     },
     "mapa": {
       "titulo": "Mapa de correlatividades",
@@ -140,7 +141,9 @@
     "programa": "Programa",
     "desafio": "Desafío {numero}",
     "cuenta": "Mi cuenta",
-    "acerca": "Cómo funciona"
+    "acerca": "Cómo funciona",
+    "sinClases": "{t} · todavía sin clases",
+    "evaluacion": "Evaluación"
   },
   "error": {
     "link": "¿Encontraste un error? Avisá en GitHub",
@@ -149,8 +152,8 @@
     "placeholder": "Cuál fila, qué dice, qué debería decir y por qué."
   },
   "estado": {
-    "borrador": "borrador",
-    "revisada": "revisada",
+    "borrador": "en preparación",
+    "revisada": "en preparación",
     "publicada": "publicada"
   },
   "etiqueta": {
@@ -353,7 +356,7 @@
     "practica": "Práctica: {p}"
   },
   "materia": {
-    "horas": "Unas {n} horas de trabajo en total. Versión {v}.",
+    "horas": "Unas {n} horas de trabajo en total.",
     "unidades": "Unidades",
     "clases": "Clases",
     "sinClases": "Todavía no hay clases para cursar en esta materia. Este es el plan.",
@@ -363,7 +366,25 @@
     "contenidos": "Contenidos",
     "proyecto": "Proyecto",
     "evaluacion": "Evaluación final",
-    "comun": "Es una materia común: su material está en <a href=\"https://github.com/{repo}\">{repo}</a> y la usan {carreras}. Lo que avances en ella cuenta en todas."
+    "comun": "La comparten {carreras}. Lo que avances en ella cuenta en todas.",
+    "masAdelante": "Más adelante",
+    "masAdelanteIntro": "Esto todavía no se puede hacer en el sitio. Así está pensado:",
+    "aprobar": {
+      "titulo": "Cómo se aprueba",
+      "ir": "Ir a la evaluación de la materia",
+      "vf": "aprobar la prueba de la materia",
+      "casos": "resolver un caso práctico y, otro día, una versión parecida del mismo caso",
+      "desafios": "pasar las pruebas de sus desafíos",
+      "resumen": "Para aprobarla tenés que:",
+      "tramo": {
+        "one": "Esta evaluación cubre la clase {clases}.",
+        "other": "Esta evaluación cubre las clases {clases}."
+      }
+    },
+    "probarte": {
+      "titulo": "¿Ya sabés de este tema? Podés probarte igual",
+      "texto": "Esta materia todavía no tiene clases. Si ya sabés del tema, podés comprobarlo con la evaluación: si la aprobás, cuenta."
+    }
   },
   "rango": {
     "una": "clase {n}",
@@ -500,20 +521,19 @@
     }
   },
   "evaluarte": {
-    "titulo": "Evaluarte",
-    "intro": "Formas de comprobar lo que aprendiste en la materia, con los mismos criterios. Todo pasa en tu navegador.",
+    "titulo": "Evaluación",
+    "intro": "Acá comprobás por tu cuenta lo que aprendiste en la materia, sin profesor. Todo se corrige en tu navegador.",
     "examinador": {
-      "titulo": "Un oral con tu asistente (opcional)",
-      "instrucciones": "Copiá este texto y pegalo como primer mensaje en un chat nuevo de tu asistente. Sirve cualquiera, también uno gratis. Te toma el oral de a una pregunta y al final te da una devolución por criterio. Respondé sin apuntes.",
+      "titulo": "Un examen con tu propio asistente (opcional)",
+      "instrucciones": "Un texto para pegar en tu propio asistente si querés que te tome examen; es opcional y no cuenta para aprobar.",
       "rotulo": "Texto para pegar en el chat",
       "copiar": "Copiar el texto",
       "copiado": "Copiado. Pegalo en un chat nuevo de tu asistente.",
-      "noCopiado": "No se pudo copiar: seleccioná el texto del cuadro y copialo a mano.",
-      "noCuenta": "Sirve para practicar más y para que alguien te repregunte. No reemplaza a la lista ni decide si aprobaste."
+      "noCopiado": "No se pudo copiar: seleccioná el texto del cuadro y copialo a mano."
     },
     "lista": {
-      "titulo": "Lista para cotejar",
-      "intro": "Marcá una casilla solo si podés copiar al lado la frase tuya que la prueba: una casilla sin frase no cuenta. Cada vez que guardás queda un intento, con su caso y su fecha, en este navegador y, si entraste con tu mail, en tu cuenta.",
+      "titulo": "Lista para revisar tu respuesta",
+      "intro": "Después de resolver un caso, revisá tu respuesta con esta lista. Marcá una casilla solo si podés copiar al lado la frase de tu respuesta que lo muestra: una casilla sin frase no cuenta. Al guardar queda un intento, con su caso y su fecha.",
       "vaciar": "Vaciar la lista",
       "caso": "¿De qué caso es este intento?",
       "elegir": "Elegí el caso",
@@ -533,7 +553,7 @@
       "guardadoLocal": "Intento guardado solo en este navegador. <a href=\"{href}\">Entrá con tu mail</a> para que se sume a tu cuenta.",
       "noGuardado": "No se pudo guardar en tu cuenta ({msg}). Quedó guardado en este navegador y se suma cuando vuelvas a entrar.",
       "resultado": "Tu último intento: {caso}, el {fecha}.",
-      "suficiente": "Todos los criterios esenciales quedaron en «logrado» o «destacado».",
+      "suficiente": "Cumpliste todo lo esencial: cada criterio esencial quedó en «logrado» o «destacado».",
       "insuficiente": "Algún criterio esencial quedó en «todavía no»: repasá y probá con otro caso.",
       "criterio": "Criterio",
       "nivel": {
@@ -553,31 +573,35 @@
       "marcadas": {
         "one": "{n} de {total} casilla con su frase.",
         "other": "{n} de {total} casillas con su frase."
-      }
+      },
+      "suficienteParcial": "Lo que ya se enseñó quedó en «logrado» o «destacado». Para aprobar la materia también cuentan los criterios que todavía no tienen clases.",
+      "fuera": "todavía sin clases"
     },
     "vf": {
-      "titulo": "Verdadero o falso",
-      "intro": "{n} afirmaciones al azar en cada intento: +1 si acertás, −1 si te equivocás y 0 si elegís «No sé». Para aprobar hay que {requisito}. Se corrige en tu navegador y después ves la explicación de las que erraste o respondiste con «No sé».",
-      "ir": "Hacer el verdadero o falso"
+      "titulo": "Prueba de la materia",
+      "intro": "{n} afirmaciones, distintas en cada intento. Sumás 1 punto si acertás, restás 1 si te equivocás y «No sé» no suma ni resta. Para aprobar hay que {requisito}.",
+      "ir": "Hacer la prueba de la materia",
+      "formato": "Afirmaciones para marcar como verdaderas o falsas.",
+      "introParcial": "{n} afirmaciones sobre lo que ya tiene clases, distintas en cada intento. Sumás 1 punto si acertás, restás 1 si te equivocás y «No sé» no suma ni resta. Te alcanza con {requisito}. Sirve para practicar: para aprobar la materia vale la prueba completa."
     },
     "regla": {
-      "titulo": "Cuándo cuenta como aprobada para vos",
-      "intro": "Cuando tenés todo esto a la vez:",
-      "vf": "El verdadero o falso aprobado, que pide {requisito}.",
-      "casos": "Un caso y su variante, resueltos en días distintos, con todos los criterios esenciales en «logrado» o «destacado» y tu frase al lado de cada casilla.",
-      "desafios": "Las pruebas de cada desafío de la materia, pasadas en tu máquina y marcadas en la página del desafío.",
-      "nota": "No se promedia: un criterio en «todavía no» no lo compensa otro ni el puntaje del verdadero o falso. El examinador no cuenta. Es una aprobación para vos, para saber si estás listo para seguir: no es un título ni la aprobación de la carrera.",
-      "aprobada": "Ya cuenta como aprobada para vos.",
-      "falta": "Te falta: {lista}.",
-      "faltaVf": "aprobar el verdadero o falso",
-      "faltaCasos": "un caso y su variante logrados en días distintos",
-      "faltaDesafios": "las pruebas de los desafíos"
+      "titulo": "Qué tenés que hacer para aprobar esta materia",
+      "intro": "Tenés que cumplir todo esto:",
+      "vf": "Aprobar la prueba de la materia: {requisito}.",
+      "casos": "Resolver un caso práctico y, otro día, una versión parecida del mismo caso. En los dos, revisá tu respuesta con la lista y cumplí todo lo esencial.",
+      "desafios": "Pasar en tu máquina las pruebas de cada desafío de la materia y marcarlo en la página del desafío.",
+      "nota": "Cada cosa cuenta por separado: si te va muy bien en una, no compensa otra que te falta. Esta aprobación es para vos, para saber si estás listo para seguir: no es un título ni aprueba la carrera.",
+      "aprobada": "Ya cumpliste todo: la materia cuenta como aprobada para vos.",
+      "falta": "Para aprobar esta materia te falta:",
+      "faltaVf": "aprobar la prueba de la materia",
+      "faltaCasos": "resolver un caso práctico y, otro día, una versión parecida del mismo caso, con todo lo esencial de la lista cumplido en los dos",
+      "faltaDesafios": "pasar las pruebas de cada desafío y marcarlas en su página"
     },
     "tramo": {
       "rango": "{desde} a {hasta}",
       "titulo": {
-        "one": "Cuándo la clase {clases} cuenta como aprobada para vos",
-        "other": "Cuándo las clases {clases} cuentan como aprobadas para vos"
+        "one": "Qué tenés que hacer para aprobar la clase {clases}",
+        "other": "Qué tenés que hacer para aprobar las clases {clases}"
       },
       "aprobada": {
         "one": "Clase {clases}: aprobada para vos.",
@@ -588,36 +612,55 @@
         "other": "las clases {clases}"
       },
       "nota": {
-        "one": "La evaluación de esta materia cubre solo la clase {clases}: aprobarla no aprueba la materia entera. La materia cuenta como aprobada para vos cuando, además, terminás las demás clases de su programa.",
-        "other": "La evaluación de esta materia cubre solo las clases {clases}: aprobarlas no aprueba la materia entera. La materia cuenta como aprobada para vos cuando, además, terminás las demás clases de su programa."
+        "one": "Esta evaluación cubre solo la clase {clases}: aprobarla no aprueba la materia entera. Para aprobar la materia, además tenés que terminar las demás clases de su programa.",
+        "other": "Esta evaluación cubre solo las clases {clases}: aprobarlas no aprueba la materia entera. Para aprobar la materia, además tenés que terminar las demás clases de su programa."
+      },
+      "falta": {
+        "one": "Para aprobar la clase {clases} te falta:",
+        "other": "Para aprobar las clases {clases} te falta:"
       }
     },
     "casos": {
-      "titulo": "Casos",
-      "intro": "Elegí un caso y respondelo sin apuntes, sin buscar y sin ayuda; guardá lo que respondiste. Antes de comparar, anotá tu confianza en cada pregunta. «Para comparar» aparece cuando decís que ya respondiste.",
-      "variante": "Es la variante del caso {caso}: hacela otro día, sin mirar lo que respondiste.",
-      "tieneVariante": "Otro día, hacé su variante, el caso {variante}.",
-      "confianza": "Tu confianza antes de comparar, de 1 (muy poca) a 5 (mucha)",
+      "titulo": "Casos prácticos",
+      "intro": "Cada caso es una situación nueva con preguntas. Respondé sin apuntes, sin buscar y sin ayuda, y anotá tu respuesta. Antes de ver «Para comparar», marcá qué tan seguro estás de cada respuesta.",
+      "variante": "Es la versión parecida del caso {caso}: hacela otro día, sin mirar lo que respondiste.",
+      "tieneVariante": "Otro día, hacé su versión parecida: el caso {variante}.",
+      "confianza": "Qué tan seguro estás de cada respuesta, de 1 (poco) a 5 (mucho)",
       "pregunta": "Pregunta {n}",
       "revelar": "Ya respondí: mostrar «Para comparar»",
       "faltaConfianza": {
-        "one": "Anotá tu confianza en la pregunta que falta antes de comparar.",
-        "other": "Anotá tu confianza en las {n} preguntas que faltan antes de comparar."
+        "one": "Marcá qué tan seguro estás en la pregunta que falta antes de comparar.",
+        "other": "Marcá qué tan seguro estás en las {n} preguntas que faltan antes de comparar."
       },
-      "revelado": "Ahora compará y marcá la lista: el intento queda como del caso {caso}.",
+      "revelado": "Ahora compará y revisá tu respuesta con la lista: el intento queda como del caso {caso}.",
       "comparar": "Para comparar",
-      "sinJs": "Sin JavaScript, «Para comparar» se ve desde el principio: no lo leas hasta haber respondido."
+      "sinJs": "Sin JavaScript, «Para comparar» se ve desde el principio: no lo leas hasta haber respondido.",
+      "fuera": "Por ahora no cuentan las preguntas sobre: {lista}. Todavía no hay clases que las enseñen."
+    },
+    "tituloPagina": "Evaluación: {materia}",
+    "volver": "Volver a {materia}",
+    "sinClases": "Esta materia todavía no tiene clases. Si ya sabés del tema, podés probarte igual: si aprobás, cuenta.",
+    "parcial": {
+      "titulo": "Por ahora, solo lo que ya se puede cursar",
+      "clases": {
+        "one": "La evaluación cubre {clases}, pero por ahora solo está escrita {escritas}.",
+        "other": "La evaluación cubre {clases}, pero por ahora solo están escritas {escritas}."
+      },
+      "fuera": "Hasta que haya más clases, la práctica deja afuera estos criterios:",
+      "nada": "Hasta que haya más clases, la práctica no tiene criterios que ya se hayan enseñado.",
+      "aprobar": "Para aprobar la materia siguen contando todos los criterios: si ya sabés todo, podés hacer la prueba completa."
     }
   },
   "vf": {
-    "titulo": "Verdadero o falso: {materia}",
-    "volver": "Volver a {materia}",
+    "titulo": "Prueba de la materia: {materia}",
+    "volver": "Volver a la evaluación de {materia}",
     "reglas": {
-      "sorteo": "Cada intento sortea {n} afirmaciones del banco, {por} de cada criterio.",
-      "puntaje": "Sumás +1 por acierto, −1 por error y 0 por «No sé». Adivinar no conviene: en promedio suma 0, y «No sé» no resta.",
-      "aprueba": "Para aprobar hay que {requisito}. Un criterio flojo no se compensa con los demás.",
-      "despues": "Cuando terminás, ves la respuesta y la explicación de las afirmaciones que erraste o respondiste con «No sé». Las que acertaste quedan marcadas, sin explicación, así otro intento no te muestra resuelto todo el banco.",
-      "validarte": "Aprobarlo es una de las tres cosas que pide la materia para contar como aprobada para vos. Todo pasa en este navegador. Si entraste con tu mail, el resultado se guarda en tu cuenta."
+      "sorteo": "Son {n} afirmaciones para marcar como verdaderas o falsas, elegidas al azar en cada intento: {por} de cada criterio. Un criterio es algo que tenés que saber hacer.",
+      "puntaje": "Sumás 1 punto por acierto, restás 1 por error y «No sé» no suma ni resta. Adivinar no conviene: en promedio no suma nada.",
+      "aprueba": "Para aprobar hay que {requisito}. Si te va mal en un criterio, no lo compensan los demás.",
+      "despues": "Al terminar ves la respuesta y la explicación de las que erraste o respondiste «No sé». Las que acertaste quedan marcadas, sin explicación, así otro intento no te muestra todo resuelto.",
+      "validarte": "Aprobarla es parte de lo que pide la materia para contar como aprobada para vos. Se corrige en este navegador. Si entraste con tu mail, el resultado se guarda en tu cuenta.",
+      "alcanza": "Te alcanza con {requisito}. Si te va mal en un criterio, no lo compensan los demás."
     },
     "sinJs": "Esta página necesita JavaScript para sortear y corregir las afirmaciones.",
     "corregir": "Corregir",
@@ -653,11 +696,12 @@
     "noGuardado": "No se pudo guardar en tu cuenta ({msg}). Quedó guardado en este navegador.",
     "ultimo": {
       "aprobado": "Tu último intento, el {fecha}: {puntaje} de {total}, aprobado.",
-      "todaviaNo": "Tu último intento, el {fecha}: {puntaje} de {total}, todavía no."
+      "todaviaNo": "Tu último intento, el {fecha}: {puntaje} de {total}, todavía no.",
+      "parcial": "Tu último intento, el {fecha}: {puntaje} de {total} en lo que ya se enseñó."
     },
     "numero": "Afirmación {i} de {n}",
     "repaso": {
-      "intro": "Repaso de «{criterio}»: unas pocas afirmaciones de este criterio, primero las que todavía no respondiste. No es un intento: no cuenta para aprobar el verdadero o falso. <a href=\"{completo}\">Hacer el verdadero o falso completo</a> · <a href=\"{avance}\">Volver a Mi avance</a>",
+      "intro": "Repaso de «{criterio}»: unas pocas afirmaciones de este criterio, primero las que todavía no respondiste. No es un intento: no cuenta para aprobar la prueba. <a href=\"{completo}\">Hacer la prueba de la materia</a> · <a href=\"{avance}\">Volver a Mi avance</a>",
       "resultado": "Repaso de «{criterio}»: {bien} de {n} bien.",
       "sale": "Lo acertaste en cada repaso: este criterio sale de tu lista para repasar.",
       "sinCola": "Este criterio no estaba en tu lista para repasar.",
@@ -671,7 +715,15 @@
       },
       "todaviaNo": "Todavía no tocaba repasarlo: sigue para el {fecha}.",
       "noGuardado": "No se pudo guardar en tu cuenta. Quedó guardado en este navegador y se suma cuando vuelvas a entrar."
-    }
+    },
+    "parcial": {
+      "aviso": "Por ahora la prueba pregunta solo sobre lo que ya tiene clases. Sirve para practicar: para aprobar la materia vale la prueba completa.",
+      "fuera": "Quedan afuera hasta que haya más clases: {lista}.",
+      "completa": "Hacer la prueba completa",
+      "esCompleta": "Es la prueba completa, con todos los criterios, aunque algunos todavía no tengan clases. <a href=\"{href}\">Volver a la prueba de lo que ya se enseñó</a>",
+      "resultado": "{puntaje} de {total} en lo que ya se enseñó. Para aprobar la materia vale la prueba completa."
+    },
+    "sinClases": "Esta materia todavía no tiene clases: la prueba pregunta sobre todo el tema, para quien ya lo sabe."
   },
   "avance": {
     "titulo": "Mi avance",
@@ -700,7 +752,8 @@
       "aprobada": "Aprobada para vos",
       "en-curso": "En curso",
       "disponible": "Podés cursarla",
-      "bloqueada": "Bloqueada"
+      "bloqueada": "Bloqueada",
+      "sin-clases": "Todavía sin clases"
     },
     "ley": {
       "menos": "Menos",
@@ -715,7 +768,7 @@
       ],
       "aprobada": {
         "marca": "tilde",
-        "texto": "terminaste todas sus clases o, si tiene evaluación, cumpliste su regla para aprobar."
+        "texto": "terminaste todas sus clases o, si tiene evaluación, hiciste todo lo que pide para aprobarla."
       },
       "disponible": {
         "marca": "borde lleno",
@@ -724,6 +777,10 @@
       "bloqueada": {
         "marca": "candado y borde punteado",
         "texto": "te falta aprobar alguna correlativa."
+      },
+      "sinClases": {
+        "marca": "borde fino",
+        "texto": "todavía no tiene clases."
       }
     },
     "resumen": {
@@ -742,6 +799,10 @@
       "bloqueada": {
         "one": "{n} bloqueada",
         "other": "{n} bloqueadas"
+      },
+      "sin-clases": {
+        "one": "{n} todavía sin clases",
+        "other": "{n} todavía sin clases"
       }
     },
     "ayuda": "Las materias están agrupadas por paso del plan, del primero al último. Las de un mismo paso se pueden cursar en paralelo.",
@@ -766,7 +827,7 @@
       "disponible": "ya aprobaste sus correlativas.",
       "disponibleSin": "no tiene correlativas.",
       "bloqueada": "{faltan}",
-      "aprobadaEvaluacion": "cumpliste todo lo que pide para aprobarla.",
+      "aprobadaEvaluacion": "hiciste todo lo que pide para aprobarla.",
       "faltaEvaluacion": "Para aprobarla te falta: {lista}.",
       "desafios": {
         "one": "{pasados} de {n} desafío con las pruebas pasadas.",
@@ -777,7 +838,8 @@
         "other": "Para aprobar las clases {clases} te falta: {lista}."
       },
       "faltaResto": "Para aprobar la materia entera, terminá las demás clases de su programa.",
-      "restoTerminado": "Terminaste las demás clases."
+      "restoTerminado": "Terminaste las demás clases.",
+      "sinClases": "todavía no tiene clases para cursar."
     },
     "faltan": "te falta aprobar {lista}.",
     "faltanN": "te falta aprobar {n} materias.",
@@ -834,22 +896,22 @@
       },
       "vf": "Repasar «{criterio}»",
       "caso": "Resolver el caso {caso}: «{criterio}»",
-      "detalleVf": "{materia}, verdadero o falso: afirmaciones que todavía no respondiste.",
-      "detalleCaso": "{materia}, casos: un caso distinto del que tuviste en «todavía no». Después guardá el intento en la lista.",
+      "detalleVf": "{materia}, prueba de la materia: afirmaciones que todavía no respondiste.",
+      "detalleCaso": "{materia}, casos prácticos: un caso distinto del que te quedó en «todavía no». Después guardá el intento en la lista.",
       "tocaba": "Tocaba el {fecha}.",
       "despues": {
         "one": "Más adelante: {n} criterio, el {fecha}.",
         "other": "Más adelante: {n} criterios; el próximo, el {fecha}."
       },
-      "como": "Cuando te equivocás o elegís «No sé» en un verdadero o falso, o un criterio queda en «todavía no» en un caso, ese criterio vuelve acá otro día con una afirmación o un caso distinto. Si lo acertás, vuelve más adelante; si no, vuelve antes.",
+      "como": "Cuando te equivocás o elegís «No sé» en la prueba de una materia, o un criterio queda en «todavía no» en un caso práctico, ese criterio vuelve acá otro día con otras preguntas. Si acertás, vuelve más adelante; si no, vuelve antes.",
       "antes": "Antes, repasá"
     },
     "demostrado": {
       "titulo": "Lo que demostraste",
-      "lead": "Qué respondiste y cuándo, criterio por criterio, en el verdadero o falso, en los casos y en los desafíos. Completar pasos no cuenta acá, y acertar una vez no quiere decir que ya lo sepas para siempre: por eso vuelven los repasos.",
-      "nada": "Todavía no hay nada acá: aparece cuando respondés un verdadero o falso, guardás un intento de un caso o declarás las pruebas de un desafío.",
-      "vf": "Verdadero o falso",
-      "casos": "Casos",
+      "lead": "Qué respondiste y cuándo, criterio por criterio, en la prueba de la materia, en los casos prácticos y en los desafíos. Completar pasos no cuenta acá, y acertar una vez no quiere decir que ya lo sepas para siempre: por eso vuelven los repasos.",
+      "nada": "Todavía no hay nada acá: aparece cuando respondés la prueba de una materia, guardás un intento de un caso práctico o marcás que pasaste las pruebas de un desafío.",
+      "vf": "Prueba de la materia",
+      "casos": "Casos prácticos",
       "desafios": "Desafíos",
       "criterio": "Criterio",
       "ultima": "La última vez",

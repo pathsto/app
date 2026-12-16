@@ -14,6 +14,7 @@ import { reglas } from "../../../tools/verdadero-falso.mjs";
 import { prepararLista, unirRuta, type OpcionesLista } from "./evaluacion.ts";
 import { partesDeCasos, estructuraDeLista } from "../../../tools/casos.mjs";
 import type { ReglaEvaluacion } from "./aprobacion.ts";
+import { cobertura, nombreLimpio, nombreNormal, type Cobertura } from "./cobertura.ts";
 
 // astro.config.mjs deja acá las carpetas de las carreras, en orden, y las de las bases, como JSON.
 const carpetas = (): string[] => JSON.parse(process.env.GUFA_CARRERAS ?? "[]");
@@ -478,6 +479,7 @@ export function listaDeCasillas(
     marked.parse(texto, { async: false }),
     (href) => {
       if (examinadores.includes(href.split("#")[0])) return "#examinador";
+      if (esReadme(href.split("#")[0])) return "#regla";
       if (ev.casos && [ev.casos.archivo, ...idiomas().map((i) => rutaTraduccion(ev.casos!.archivo, i))].includes(href.split("#")[0])) return "#casos";
       return m.repo ? `https://github.com/${m.repo}/blob/HEAD/${unirRuta(carpeta, href)}` : null;
     },
@@ -485,6 +487,9 @@ export function listaDeCasillas(
   );
   return { html, idioma: en, casillas };
 }
+
+/** El README de la carpeta de la evaluación (o su traducción): explica la regla, que la página de la evaluación ya dice. */
+const esReadme = (archivo: string) => /^(?:\.\/)?README(?:\.[a-z]{2})?\.md$/i.test(archivo);
 
 /** Los criterios de la lista (del original) y cuáles son esenciales, por su posición desde 0. Sin lista, vacío. */
 export function estructuraEvaluacion(m: Materia): { criterios: { titulo: string; seccion: number; logrado: number[]; destacado: number[] }[]; esenciales: number[] } {
@@ -538,7 +543,7 @@ export function casosDeMateria(m: Materia, idioma = original()): { bloques: Bloq
       .replace(/<a href="([^"]*)"([^>]*)>([\s\S]*?)<\/a>/g, (todo, href: string, resto: string, txt: string) => {
         if (/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(href)) return todo;
         const archivo = href.split("#")[0];
-        const destino = examinadores.includes(archivo) ? "#examinador" : listas.includes(archivo) ? "#lista-cotejo" : propios.includes(archivo) ? "#casos" : m.repo ? `https://github.com/${m.repo}/blob/HEAD/${unirRuta(carpeta, href)}` : null;
+        const destino = esReadme(archivo) ? "#regla" : examinadores.includes(archivo) ? "#examinador" : listas.includes(archivo) ? "#lista-cotejo" : propios.includes(archivo) ? "#casos" : m.repo ? `https://github.com/${m.repo}/blob/HEAD/${unirRuta(carpeta, href)}` : null;
         return destino === null ? txt : `<a href="${destino}"${resto}>${txt}</a>`;
       });
   const bloques: BloqueCasos[] = partesDeCasos(texto, ids).map((b: any) => {
@@ -572,7 +577,35 @@ export function reglaEvaluacion(m: Materia): ReglaEvaluacion | undefined {
     esenciales,
     desafios: numerosDeDesafios(m),
     ...(tramoDe(m) ? { clases: tramoDe(m) } : {}),
+    ...(coberturaDe(m).listaFuera.length ? { fuera: coberturaDe(m).listaFuera } : {}),
   };
+}
+
+/** Si la materia tiene alguna clase publicada (con carpeta). */
+export const tieneClases = (m: Materia) => m.clases.some((c) => c.carpeta);
+
+/**
+ * Qué de la evaluación ya se enseñó (ver cobertura.ts), con los nombres de lo que queda afuera en el idioma de la página.
+ * Sin evaluación, «completa».
+ */
+export function coberturaDe(m: Materia, idioma = original()): Cobertura {
+  const ev = m.evaluacion;
+  const plan = m.clases.map((c) => c.numero);
+  const publicadas = m.clases.filter((c) => c.carpeta).map((c) => c.numero);
+  if (!ev) return cobertura({ plan, publicadas, vf: [], lista: [] });
+  const vfOriginal = verdaderoFalso(m);
+  const lista = estructuraEvaluacion(m).criterios.map((c) => c.titulo);
+  const c = cobertura({ plan, publicadas, tramo: ev.clases, vf: vfOriginal?.criterios ?? [], lista });
+  if (c.modo !== "parcial" || idioma === original()) return c;
+  // Los nombres, traducidos: los de la prueba por prefijo y los de la lista por posición.
+  const vf = verdaderoFalso(m, idioma);
+  const titulos = titulosDeCriterios(m, idioma);
+  const deLaPrueba = new Set((vfOriginal?.criterios ?? []).filter((x) => c.vfFuera.includes(x.prefijo)).map((x) => nombreNormal(x.nombre)));
+  const nombres = [
+    ...c.vfFuera.map((p) => vf?.criterios.find((x) => x.prefijo === p)?.nombre ?? p),
+    ...c.listaFuera.filter((i) => !deLaPrueba.has(nombreNormal(lista[i]))).map((i) => nombreLimpio(titulos[i] ?? lista[i])),
+  ];
+  return { ...c, nombresFuera: [...new Set(nombres)] };
 }
 
 /**
@@ -659,6 +692,8 @@ export interface MateriaParaRepaso {
   materia: string;
   titulo: string;
   href: string;
+  /** La página de su evaluación (casos, lista y la regla). */
+  evaluarte: string;
   /**
    * Si tiene verdadero o falso: su página, el mínimo por criterio (para saber qué criterios quedaron flojos) y sus
    * criterios, con las clases que repasar si quedan flojos (las de materia.json, con enlace si ya están escritas).
@@ -690,6 +725,7 @@ export function catalogoRepaso(idioma = original(), quitar: string[] = [], texto
         materia: m.id,
         titulo: m.titulo,
         href: url(c, "materias", m.id),
+        evaluarte: url(c, "materias", m.id, "evaluarte"),
         ...(vf
           ? {
               vf: {

@@ -5,10 +5,10 @@
 // errores en la consola.
 // Comprueba que el avance quede guardado en el navegador con el ámbito de la clase: el id de la carrera o, en una
 // materia común (las de las bases de carreras.json), el de su base, que es lo que hace que cuente en todas las carreras.
-// En las materias con evaluación (evaluacion en materia.json) prueba la sección «Evaluarte»: copiar el examinador; los casos,
+// En las materias con evaluación (evaluacion en materia.json) prueba su página de evaluación (…/evaluarte/): copiar el examinador; los casos,
 // con «Para comparar» oculto hasta anotar la confianza y decir que respondió; la lista por intento (casillas con su frase,
 // guardadas en el navegador y, con sesión, en la API), y que con el verdadero o falso aprobado y un caso y su variante en
-// días distintos la materia cuente como aprobada para vos en la página y en Mi avance (si la evaluación cubre un tramo de
+// días distintos la materia cuente como aprobada para vos en la página (antes, lo que falta, como lista con un enlace a cada cosa) y en Mi avance (si la evaluación cubre un tramo de
 // clases, el tramo y las demás clases salen del plan de la materia, no de una lista fija); y el verdadero o falso: que cada intento sortee la misma cantidad
 // de cada criterio, que no corrija sin responder todo, el puntaje (+1, −1 y 0), las explicaciones, «Otro intento» y que
 // con sesión mande el resultado a la API como una autoevaluación de <materia>/evaluacion. En una materia que además tiene
@@ -295,12 +295,14 @@ async function probarPie(page) {
   return `pie con ${repos.length} repos y tema ${otro}`;
 }
 
-/** La sección «Evaluarte» de la página de la materia: copiar el examinador y las casillas guardadas. */
+/** La página de la evaluación de una materia: copiar el examinador y las casillas guardadas. */
 async function probarEvaluarte(page, api) {
   const hecho = [];
   const raiz = page.locator("#evaluarte");
   const { ambito, materia } = await raiz.evaluate((el) => ({ ambito: el.dataset.ambito, materia: el.dataset.materia }));
   if (await page.locator("#examinador-copiar").count()) {
+    // El texto del examen va cerrado: una línea lo presenta y se abre para copiarlo.
+    await page.locator("#examinador summary").click();
     await page.locator("#examinador-copiar").click();
     await assertTexto(page.locator("#examinador-estado"), /./);
     const copiado = await page.evaluate(() => navigator.clipboard.readText());
@@ -398,6 +400,9 @@ async function probarEvaluarte(page, api) {
       if (regla.verdaderoFalso) {
         await assertTexto(page.locator("#evaluarte-estado"), /./);
         assert.equal(await page.locator("#evaluarte-estado").evaluate((el) => el.classList.contains("ok")), false);
+        // Lo que falta va en una lista, con un enlace a cada cosa: la prueba de la materia, a su página.
+        const faltan = await page.locator("#evaluarte-estado li a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+        assert.ok(faltan.length > 0 && faltan.some((h) => conVerdaderoFalso.includes(h)), `lo que falta no lleva a la prueba de la materia: ${faltan}`);
       }
 
       // La variante, hoy y con sesión: el intento va también a la API.
@@ -492,11 +497,21 @@ async function probarEvaluarte(page, api) {
       await page.goBack({ waitUntil: "load" });
     }
   }
-  const link = page.locator(".gufa-vf-link a.gufa-boton");
+  const link = page.locator(".gufa-vf-link a.gufa-boton").first();
   if (await link.count()) {
-    const href = await link.getAttribute("href");
-    assert.ok(conVerdaderoFalso.includes(href), `el link al verdadero o falso (${href}) no lleva a una página del sitio`);
-    hecho.push("link al verdadero o falso");
+    const href = (await link.getAttribute("href")).split("?")[0];
+    assert.ok(conVerdaderoFalso.includes(href), `el link a la prueba de la materia (${href}) no lleva a una página del sitio`);
+    hecho.push("link a la prueba de la materia");
+  }
+  // La evaluación estaba en la página de la materia: un enlace viejo a un caso lleva a esta página, con el caso abierto.
+  const materiaHref = await page.locator("main p a").first().getAttribute("href");
+  const caso = await page.locator("details.gufa-caso").first().getAttribute("data-caso").catch(() => null);
+  if (caso) {
+    const aqui = new URL(page.url());
+    await page.goto(new URL(`${materiaHref}#caso-${caso}`, aqui).href, { waitUntil: "load" });
+    await page.waitForURL((u) => u.pathname === aqui.pathname && u.hash === `#caso-${caso}`, { timeout: 5000 });
+    await page.locator(`details#caso-${caso}[open]`).waitFor({ timeout: 5000 });
+    hecho.push("enlace viejo a un caso redirigido");
   }
   return hecho.join(", ");
 }
@@ -516,8 +531,8 @@ async function probarVerdaderoFalso(page, api) {
   await assertTexto(page.locator("#vf-requisito"), literal(datos.requisito));
   {
     const vuelta = page.url();
-    await page.goto(new URL(datos.volver, vuelta).href, { waitUntil: "load" });
-    assert.equal(await page.locator(".gufa-vf-link").getAttribute("data-requisito"), datos.requisito, "la página de la materia dice otro requisito");
+    await page.goto(new URL(datos.evaluarte, vuelta).href, { waitUntil: "load" });
+    assert.equal(await page.locator(".gufa-vf-link").getAttribute("data-requisito"), datos.requisito, "la página de la evaluación dice otro requisito");
     await assertTexto(page.locator(".gufa-vf-link"), literal(datos.requisito));
     if (await page.locator(".gufa-regla").count()) await assertTexto(page.locator(".gufa-regla"), literal(datos.requisito));
     await page.goto(vuelta, { waitUntil: "load" });

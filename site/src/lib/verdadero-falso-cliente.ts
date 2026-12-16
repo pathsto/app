@@ -11,6 +11,8 @@
 // Cada intento guarda también cómo le fue en cada afirmación (repaso-cliente.ts), para la cola de repaso de Mi avance.
 // Con ?repaso=<criterio> la página es un repaso: unas pocas afirmaciones de ese criterio, primero las que no respondió
 // nunca. Un repaso no es un intento: no cuenta para aprobar el verdadero o falso.
+// Si la materia todavía no tiene todas las clases que cubre la prueba, cada intento pregunta solo los criterios ya
+// enseñados y no aprueba (data-fuera); con ?completa es la prueba entera, que sí aprueba.
 import { api, ErrorApi, yo } from "./api";
 import { tPagina, prefijoPagina } from "./textos";
 import { claveEvaluacion, intentosLocales, textoIntento, type Intento } from "./evaluarte-cliente";
@@ -35,8 +37,16 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
   const minimoPorCriterio = Number(raiz.dataset.minimoPorCriterio);
   const requisito = raiz.dataset.requisito ?? "";
   const volver = raiz.dataset.volver ?? "";
-  const criterios: { prefijo: string; nombre: string; clases: number[]; repasar: { texto: string; href?: string }[] }[] = JSON.parse(raiz.dataset.criterios ?? "[]");
-  const reglasDelIntento = { aprueba, minimoPorCriterio, criterios };
+  const todosLosCriterios: { prefijo: string; nombre: string; clases: number[]; repasar: { texto: string; href?: string }[] }[] = JSON.parse(raiz.dataset.criterios ?? "[]");
+  // Si las clases que cubre la prueba no están todas publicadas, cada intento pregunta solo lo que ya se enseñó (ver
+  // cobertura.ts): no aprueba la materia, que pide la prueba completa (?completa).
+  const fuera: string[] = JSON.parse(raiz.dataset.fuera ?? "[]");
+  const params = new URLSearchParams(location.search);
+  const parcial = fuera.length > 0 && !params.has("completa") && todosLosCriterios.some((c) => !fuera.includes(c.prefijo));
+  const criterios = parcial ? todosLosCriterios.filter((c) => !fuera.includes(c.prefijo)) : todosLosCriterios;
+  const apruebaIntento = parcial ? Number(raiz.dataset.apruebaParcial) : aprueba;
+  const requisitoIntento = parcial ? (raiz.dataset.requisitoParcial ?? requisito) : requisito;
+  const reglasDelIntento = { aprueba: apruebaIntento, minimoPorCriterio, criterios };
   const clase = `${materia}/evaluacion`;
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
 
@@ -44,7 +54,8 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
   const ol = $<HTMLOListElement>("#vf-afirmaciones");
   const items = [...ol.querySelectorAll<HTMLLIElement>(".gufa-vf-afirmacion")];
   const porId = new Map(items.map((li) => [li.dataset.id!, li]));
-  const banco = items.map((li) => ({ id: li.dataset.id!, correcta: Number(li.dataset.correcta) }));
+  const bancoEntero = items.map((li) => ({ id: li.dataset.id!, correcta: Number(li.dataset.correcta) }));
+  const banco = bancoEntero.filter((q) => criterios.some((c) => c.prefijo === criterioDe(q.id)) || !todosLosCriterios.some((c) => c.prefijo === criterioDe(q.id)));
   const faltan = $("#vf-faltan");
   const resultado = $("#vf-resultado");
   const guardado = $("#vf-guardado");
@@ -55,7 +66,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
 
   // Un repaso: el criterio de ?repaso=, si es de este banco. Para elegir afirmaciones distintas de las que ya respondió
   // se juntan las respuestas de este navegador y, con sesión, las de la cuenta.
-  const repaso = criterios.find((c) => c.prefijo === new URLSearchParams(location.search).get("repaso"));
+  const repaso = todosLosCriterios.find((c) => c.prefijo === params.get("repaso"));
   let deCuenta: RespuestasVf[] = [];
   if (repaso && (await yo())) {
     try {
@@ -68,7 +79,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
   const enCola = () => colaDeRepaso(resultadosVf(todasLasRespuestas())).find((r) => r.tipo === "vf" && r.criterio === repaso?.prefijo);
   const elegirRepaso = (prefijo: string) => {
     const deEste = resultadosVf(todasLasRespuestas()).filter((r) => r.criterio === prefijo);
-    const ids = banco.filter((q) => criterioDe(q.id) === prefijo).map((q) => q.id);
+    const ids = items.map((li) => li.dataset.id!).filter((id) => criterioDe(id) === prefijo);
     return proponer(ids, { vistos: deEste.flatMap((r) => r.vistos), fallados: deEste.flatMap((r) => r.fallados) }, AFIRMACIONES_POR_REPASO);
   };
   if (repaso) {
@@ -79,6 +90,19 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
       avance: `${prefijoPagina()}/mi-avance/`,
       completo: location.pathname,
     });
+    aviso.hidden = false;
+  }
+  if (!repaso && fuera.length) {
+    // Parcial: el aviso, lo que queda afuera y el link a la otra prueba; las reglas, con lo que pide este intento.
+    const aviso = $("#vf-parcial");
+    const nombres = new Intl.ListFormat(idioma, { type: "conjunction" }).format(todosLosCriterios.filter((c) => fuera.includes(c.prefijo)).map((c) => c.nombre));
+    if (parcial) {
+      aviso.innerHTML = `${escapar(t("vf.parcial.aviso"))} ${escapar(t("vf.parcial.fuera", { lista: nombres }))} <a href="?completa">${escapar(t("vf.parcial.completa"))}</a>`;
+      $("#vf-sorteo").textContent = t("vf.reglas.sorteo", { n: criterios.length * porCriterio, por: porCriterio });
+      $("#vf-requisito").replaceChildren(Object.assign(document.createElement("strong"), { textContent: t("vf.reglas.alcanza", { requisito: requisitoIntento }) }));
+    } else if (todosLosCriterios.some((c) => !fuera.includes(c.prefijo))) {
+      aviso.innerHTML = t("vf.parcial.esCompleta", { href: location.pathname });
+    } else aviso.textContent = `${t("vf.parcial.fuera", { lista: nombres })}`;
     aviso.hidden = false;
   }
   const mostrarUltimo = (i: Intento | undefined) => {
@@ -174,7 +198,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
     faltan.hidden = true;
     const respuestas: Record<string, number> = Object.fromEntries(elegidas.map((id) => [id, Number(elegida(porId.get(id)!)!.value)]));
     const r = puntuar(
-      elegidas.map((id) => banco.find((q) => q.id === id)!),
+      elegidas.map((id) => bancoEntero.find((q) => q.id === id)!),
       respuestas,
     );
 
@@ -240,9 +264,14 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
     // El resumen, arriba: puntaje, si aprobó (el total y el mínimo en cada criterio) y, por criterio, si quedó flojo y
     // qué repasar.
     const total = elegidas.length;
-    const { aprobado, flojos } = evaluar(reglasDelIntento, r);
-    $("#vf-puntaje").textContent = t(aprobado ? "vf.aprobado" : "vf.todaviaNo", { puntaje: r.puntaje, total, requisito });
-    $("#vf-puntaje").className = `gufa-vf-puntaje ${aprobado ? "ok" : "mal"}`;
+    const evaluado = evaluar(reglasDelIntento, r);
+    const flojos = evaluado.flojos;
+    // Una parcial no aprueba la prueba: dice cómo le fue en lo que ya se enseñó.
+    const aprobado = evaluado.aprobado && !parcial;
+    $("#vf-puntaje").textContent = parcial
+      ? t("vf.parcial.resultado", { puntaje: r.puntaje, total })
+      : t(aprobado ? "vf.aprobado" : "vf.todaviaNo", { puntaje: r.puntaje, total, requisito: requisitoIntento });
+    $("#vf-puntaje").className = `gufa-vf-puntaje ${evaluado.aprobado ? "ok" : "mal"}`;
     $("#vf-detalle").textContent = t("vf.detalle", { aciertos: r.aciertos, errores: r.errores, noSe: r.noSe });
     const avisoFlojos = $("#vf-flojos");
     avisoFlojos.hidden = flojos.length === 0;
@@ -282,7 +311,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
     resultado.focus();
     resultado.scrollIntoView({ block: "start" });
 
-    await guardar({ fecha: new Date().toISOString(), puntaje: r.puntaje, total, aprueba, aprobado }, respuestas, r.porCriterio, flojos);
+    await guardar({ fecha: new Date().toISOString(), puntaje: r.puntaje, total, aprueba: apruebaIntento, aprobado, ...(parcial ? { parcial: true } : {}) }, respuestas, r.porCriterio, flojos);
   });
 
   for (const b of raiz.querySelectorAll<HTMLButtonElement>("[data-accion=otro]")) {

@@ -60,7 +60,7 @@ const comun = materia.comun
 // Evaluarte (evaluacion en materia.json): el link al verdadero o falso, los casos con «Para comparar» oculto hasta que
 // quien estudia dice que respondió, la lista que se guarda por intento (con la frase de cada casilla) y el examinador
 // opcional para pegar en un chat. Arriba, la regla para que la materia cuente como aprobada para vos.
-const marcasEsencial = [...new Set(["es", "en"].map((i) => traductor(i)("evaluarte.lista.esencial")))];
+const marcasEsencial = [...new Set(idiomas().map((i) => traductor(i)("evaluarte.lista.esencial")))];
 const examinador = leerExaminador(materia, idioma);
 const lista = listaDeCasillas(materia, idioma, {
   rotuloFrase: (i) => t("evaluarte.lista.frase", { n: i + 1 }),

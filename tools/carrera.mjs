@@ -1,26 +1,36 @@
 // Dónde están los repos de las carreras y los de las materias comunes (las bases). Lo usan el validador, el sitio y el
-// build de Docker. La lista sale de carreras.json, en la raíz de este repo: "carreras" y "bases". Tres variables la reemplazan:
+// build de Docker. La lista sale de carreras.json, en la raíz de este repo: "carreras" y "bases". CARRERAS_JSON usa otro
+// archivo con la misma forma (lo usa la prueba de sumar una carrera, tools/fixtures/sumar-carrera/). Tres variables
+// reemplazan la lista por carpetas sueltas:
 //   CARRERAS     varias carpetas de carreras separadas por comas
 //   CONTENT_DIR  una sola carpeta de carrera (la forma de siempre, la usan los tests con tools/ejemplo)
 //   BASES        las carpetas de las bases separadas por comas (vacía: ninguna). Si no está, las de carreras.json.
-// Las rutas relativas se toman desde la raíz de este repo.
+// Los dir de carreras.json se toman desde la carpeta de ese archivo (la raíz de este repo, para el de siempre); las rutas
+// de las variables, desde la raíz de este repo.
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-const ARCHIVO = join(raiz, "carreras.json");
-const repoADir = ({ repo, dir, rama }) => ({ repo, rama: rama ?? "main", dir: resolve(raiz, dir ?? join("..", basename(repo))) });
+/** El archivo con la lista: CARRERAS_JSON (desde la raíz de este repo) o carreras.json. */
+export const archivoConfig = (env = process.env) => resolve(raiz, env.CARRERAS_JSON || "carreras.json");
+
+const leerConfig = (archivo) => {
+  const config = JSON.parse(readFileSync(archivo, "utf8"));
+  const desde = dirname(archivo);
+  const repoADir = ({ repo, dir, rama }) => ({ repo, rama: rama ?? "main", dir: resolve(desde, dir ?? join("..", basename(repo))) });
+  return { carreras: (config.carreras ?? []).map(repoADir), bases: (config.bases ?? []).map(repoADir) };
+};
 
 /** Lo que dice carreras.json en "carreras": [{ repo, dir, rama }], con dir absoluto. */
-export function configuradas(archivo = ARCHIVO) {
-  return JSON.parse(readFileSync(archivo, "utf8")).carreras.map(repoADir);
+export function configuradas(archivo = archivoConfig()) {
+  return leerConfig(archivo).carreras;
 }
 
 /** Lo que dice carreras.json en "bases", los repos de materias comunes: [{ repo, dir, rama }], con dir absoluto. */
-export function basesConfiguradas(archivo = ARCHIVO) {
-  return (JSON.parse(readFileSync(archivo, "utf8")).bases ?? []).map(repoADir);
+export function basesConfiguradas(archivo = archivoConfig()) {
+  return leerConfig(archivo).bases;
 }
 
 const carpetas = (lista) => lista.split(",").map((d) => d.trim()).filter(Boolean).map((d) => ({ dir: resolve(raiz, d) }));
@@ -29,13 +39,13 @@ const carpetas = (lista) => lista.split(",").map((d) => d.trim()).filter(Boolean
 export function carreras(env = process.env) {
   const lista = env.CARRERAS || env.CONTENT_DIR;
   if (lista) return carpetas(lista);
-  return configuradas();
+  return configuradas(archivoConfig(env));
 }
 
 /** Las bases a leer: [{ dir, repo? }]. BASES, aunque esté vacía, reemplaza a las de carreras.json. */
 export function bases(env = process.env) {
   if (env.BASES !== undefined) return carpetas(env.BASES);
-  return basesConfiguradas();
+  return basesConfiguradas(archivoConfig(env));
 }
 
 /** Ids que no puede usar una carrera: las direcciones de la app. */

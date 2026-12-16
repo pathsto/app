@@ -1,0 +1,18 @@
+{
+  "id": "regar/01",
+  "titulo": "Cuánta agua lleva una maceta",
+  "version": "0.1.0",
+  "estado": "borrador",
+  "objetivos": ["Estimar cuánta agua lleva una maceta antes de regarla"],
+  "minutos": 10,
+  "bibliografia": [{ "ref": "planilla-riego", "grupo": "base", "para_que": "La planilla que se usa en la clase." }],
+  "pasos": [
+    { "id": "previa", "tipo": "pregunta_previa", "titulo": "Antes de leer", "texto": "¿Cómo sabés si una maceta necesita agua?", "sin_ia": true },
+    { "id": "lectura", "tipo": "lectura", "titulo": "Lectura", "archivo": "lectura.md" },
+    { "id": "planilla", "tipo": "recurso", "titulo": "La planilla", "ref": "planilla-riego", "para_que": "Ver cómo se anota un riego." },
+    { "id": "medir", "tipo": "practica", "titulo": "Práctica: medir", "archivo": "practica.md", "entrega": true },
+    { "id": "error", "tipo": "error_plantado", "titulo": "Error plantado", "archivo": "error.md", "solucion": "error-solucion.md" },
+    { "id": "autoevaluacion", "tipo": "autoevaluacion", "titulo": "Autoevaluación", "archivo": "autoevaluacion.json", "sin_ia": true },
+    { "id": "entrega", "tipo": "entrega", "titulo": "Entrega", "plantilla": "entrega.md", "va_a": "progreso" }
+  ]
+}

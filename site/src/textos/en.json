@@ -8,7 +8,8 @@
     "contribuir": "How to contribute",
     "licencias": "Licenses",
     "material": "Material:",
-    "codigo": "App code:"
+    "codigo": "App code:",
+    "metricas": "Site metrics"
   },
   "portada": {
     "titulo": "GUFA · Universal Open Learning Guide",
@@ -849,5 +850,43 @@
   },
   "encabezado": {
     "avance": "My progress"
+  },
+  "metricas": {
+    "titulo": "Site metrics",
+    "intro": "To improve GUFA we count weekly totals: which pages are read, which steps of each lesson are completed, how each question is answered and how long pages take to load.",
+    "noSe": "We use no cookies and store nothing about who you are, your IP or your browser. So that nobody can be recognized, only finished weeks are shown and any number below 10 appears as “fewer than 10”.",
+    "semana": "Week of",
+    "cargando": "Loading…",
+    "sinDatos": "There is no finished week with data yet.",
+    "error": "The metrics could not be loaded.",
+    "menos": "fewer than 10",
+    "vistas": "Most read pages",
+    "pagina": "Page",
+    "veces": "Views",
+    "pasos": "How far people get in each lesson",
+    "pasosIntro": "How many times each step was completed for the first time in a browser, and what share of the first step that is. A big drop from one step to the next shows where people give up.",
+    "paso": "Step",
+    "completados": "Completed",
+    "delPrimero": "Of the first",
+    "preguntas": "Most missed questions",
+    "preguntasIntro": "Lesson self-assessments and true or false (vf). “Missed” is wrong plus “I don't know” over the total, shown only when all its numbers reach 10.",
+    "pregunta": "Question",
+    "bien": "Right",
+    "mal": "Wrong",
+    "noSeResp": "I don't know",
+    "aMedias": "Partly",
+    "fallas": "Missed",
+    "velocidad": "Speed",
+    "velocidadIntro": "How long it takes for the page to show (LCP) and to respond to a tap or click (INP), counting page loads.",
+    "lcp": "Page shows",
+    "inp": "Responds to a tap",
+    "tactil": "Touch screen",
+    "puntero": "Mouse",
+    "hasta-2.5s": "up to 2.5 s",
+    "hasta-4s": "up to 4 s",
+    "hasta-200ms": "up to 200 ms",
+    "hasta-500ms": "up to 500 ms",
+    "mas": "more",
+    "nada": "Nothing this week."
   }
 }

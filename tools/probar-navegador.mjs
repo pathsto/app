@@ -19,6 +19,8 @@
 // acierta, lo pasa a dentro de 7 días; y «Lo demostrado» muestra el criterio.
 // En la portada y en una clase, en cada idioma, mira el pie: que sea el contentinfo de la página, que enlace el repo de la
 // app y el de cada carrera y cada base que usa el build (carreras.json), y que el tema elegido ahí quede guardado.
+// Las métricas: que al salir de una clase se mande un solo pedido sin la cookie de sesión, con la vista y el paso, y que
+// /metricas/ muestre los totales con «menos de 10».
 // Uso: npm run build && npm run probar:navegador  (o node tools/probar-navegador.mjs [carpeta del sitio])
 // Necesita Chromium para Playwright: npx playwright install --only-shell chromium
 import assert from "node:assert/strict";
@@ -49,8 +51,20 @@ function paginas(dir, marca) {
 /** Las páginas de clase: las que tienen pasos con pregunta previa (las redirecciones no). */
 const clases = (dir) => paginas(dir, /data-tipo="pregunta_previa"/);
 
+/** Los pedidos de métricas que llegan al servidor de prueba (los de pagehide no pasan por page.route de Playwright). */
+const metricasRecibidas = [];
+
 function servidor() {
   const s = createServer((req, res) => {
+    if (req.method === "POST" && req.url === "/api/metricas") {
+      let cuerpo = "";
+      req.on("data", (d) => (cuerpo += d));
+      req.on("end", () => {
+        metricasRecibidas.push({ desde: req.headers.referer ?? "", cookie: req.headers.cookie ?? null, cuerpo: JSON.parse(cuerpo || "{}") });
+        res.writeHead(204).end();
+      });
+      return;
+    }
     let ruta = join(DIST, decodeURIComponent(new URL(req.url, "http://x").pathname));
     if (!ruta.startsWith(DIST)) return res.writeHead(403).end();
     if (existsSync(ruta) && statSync(ruta).isDirectory()) ruta = join(ruta, "index.html");
@@ -192,9 +206,76 @@ try {
   for (const ruta of conVerdaderoFalso) await probarPagina(ruta, probarRepaso);
   for (const ruta of conDesafio) await probarPagina(ruta, probarPruebasDesafio);
   for (const ruta of ["/", "/en/", castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarPie);
+  await probarMetricas(castellano[0]);
 } finally {
   await navegador.close();
   srv.close();
+}
+
+// --- Métricas sin mirar personas (docs/metricas.md)
+
+/**
+ * Con una cookie de sesión puesta, completa el primer paso de una clase y se va a /metricas/: al salir, la clase manda
+ * un solo pedido sin la cookie, con la vista y el paso. /metricas/ muestra los totales que da la API, con «menos de 10».
+ */
+async function probarMetricas(ruta) {
+  const contexto = await navegador.newContext();
+  await contexto.addCookies([{ name: "gufa_sesion", value: "de-prueba", url: base }]);
+  const page = await contexto.newPage();
+  page.setDefaultTimeout(10_000);
+  metricasRecibidas.length = 0;
+  let cookieDeYo = null;
+  await contexto.route("**/*", async (r) => {
+    const url = new URL(r.request().url());
+    if (url.origin !== base) return r.fulfill({ status: 204, body: "" });
+    const cabeceras = await r.request().allHeaders();
+    if (url.pathname === "/api/yo") cookieDeYo = cabeceras.cookie ?? null;
+    if (url.pathname === "/api/metricas" && r.request().method() === "POST") return r.continue();
+    if (url.pathname === "/api/metricas") {
+      const datos = {
+        semana: "2026-12-07",
+        semanas: ["2026-12-07", "2026-11-30"],
+        vistas: [{ clave: ruta, n: 42 }, { clave: "/poco/", n: "<10" }],
+        pasos: [{ clase: "ejemplo/contar/01", pasos: [{ paso: "01-previa", n: 20 }, { paso: "02-lectura", n: 10 }] }],
+        preguntas: [{ clave: "ejemplo/contar/vf#a", respuestas: { bien: 12, mal: "<10" }, fallas: null }],
+        velocidad: { lcp: { tactil: { "hasta-2.5s": 30, mas: "<10" } }, inp: {} },
+      };
+      return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(datos) });
+    }
+    if (url.pathname.startsWith("/api/")) return r.fulfill({ status: 401, contentType: "application/json", body: '{"error":"sin sesión"}' });
+    return r.continue();
+  });
+  try {
+    await page.goto(base + ruta, { waitUntil: "load" });
+    await page.locator(".gufa-paso.actual").first().waitFor({ timeout: 5000 });
+    const primero = await page.locator(".gufa-paso.actual").getAttribute("data-paso");
+    assert.ok(await completarActual(page), "no pudo completar el primer paso");
+    await page.waitForFunction((p) => document.querySelector(`.gufa-paso[data-paso="${p}"]`)?.classList.contains("completo"), primero);
+    const { ambito, clase } = await page.locator("#clase").evaluate((el) => ({ ambito: el.dataset.carrera, clase: el.dataset.clase }));
+    assert.equal(metricasRecibidas.length, 0, "mandó métricas antes de salir de la página");
+    await page.goto(`${base}/metricas/`, { waitUntil: "load" });
+    await page.waitForFunction(() => !document.getElementById("met-datos").hidden);
+    for (let i = 0; i < 20 && !metricasRecibidas.length; i++) await page.waitForTimeout(100);
+    const deLaClase = metricasRecibidas.filter((e) => e.desde.endsWith(ruta));
+    assert.equal(deLaClase.length, 1, `la clase mandó ${deLaClase.length} pedidos de métricas, no uno`);
+    assert.ok(cookieDeYo?.includes("gufa_sesion"), "la prueba no puso la cookie de sesión");
+    assert.equal(deLaClase[0].cookie, null, "el pedido de métricas llevó la cookie");
+    const eventos = deLaClase[0].cuerpo.eventos;
+    assert.deepEqual(eventos[0], ["vista", ruta]);
+    assert.ok(eventos.some((e) => e[0] === "paso" && e[1] === `${ambito}/${clase}#01-${primero}`), `falta el paso: ${JSON.stringify(eventos)}`);
+    assert.ok(eventos.every((e) => !JSON.stringify(e).includes("Respuesta de prueba")), "mandó el texto de una respuesta");
+    const texto = await page.locator("#met-datos").innerText();
+    assert.match(texto, /menos de 10/);
+    assert.match(texto, /42/);
+    assert.match(texto, /50 %/, "el paso 2 es la mitad del primero");
+    assert.equal(await page.locator("#met-semana option").count(), 2);
+    console.log(`ok métricas: un pedido sin cookie al salir de ${ruta}, y /metricas/ con «menos de 10»`);
+  } catch (e) {
+    fallas.push(`métricas ${ruta}`);
+    console.error(`FALLA métricas ${ruta}: ${e.message}`);
+  } finally {
+    await contexto.close();
+  }
 }
 
 // --- Evaluación de las materias

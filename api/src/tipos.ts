@@ -33,6 +33,8 @@ export interface Config {
   segundosFormulario: number;
   /** Clave con la que la API firma la hora en que se cargó el formulario. */
   secretoFormulario: string;
+  /** Pedidos de métricas por minuto, para todo el sitio: pasado eso se descartan (POST /api/metricas). */
+  maxMetricasPorMinuto: number;
   /** Cloudflare Turnstile: solo si están la clave del sitio y la secreta. */
   turnstile: { clave: string; secreto: string } | null;
 }
@@ -61,6 +63,7 @@ export function leerConfig(env: Record<string, string | undefined>): Config {
     // Sin LOGIN_FORM_SECRET se usa DATABASE_URL, que ya es secreta y es la misma en todas las instancias de la API.
     // Si tampoco está (los tests), una al azar: anda mientras viva el proceso.
     secretoFormulario: env.LOGIN_FORM_SECRET || env.DATABASE_URL || crypto.randomUUID(),
+    maxMetricasPorMinuto: numero(env.METRICS_MAX_PER_MINUTE, 600),
     turnstile:
       env.TURNSTILE_SITE_KEY?.trim() && env.TURNSTILE_SECRET?.trim()
         ? { clave: env.TURNSTILE_SITE_KEY.trim(), secreto: env.TURNSTILE_SECRET.trim() }

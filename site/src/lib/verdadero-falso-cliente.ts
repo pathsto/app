@@ -11,6 +11,8 @@
 // Cada intento guarda también cómo le fue en cada afirmación (repaso-cliente.ts), para la cola de repaso de Mi avance.
 // Con ?repaso=<criterio> la página es un repaso: unas pocas afirmaciones de ese criterio, primero las que no respondió
 // nunca. Un repaso no es un intento: no cuenta para aprobar el verdadero o falso.
+import { contar } from "./metricas-cliente";
+import { claveDePregunta } from "./metricas";
 import { api, ErrorApi, yo } from "./api";
 import { tPagina, prefijoPagina } from "./textos";
 import { claveEvaluacion, intentosLocales, textoIntento, type Intento } from "./evaluarte-cliente";
@@ -205,6 +207,9 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
         elegidas.map((id): [string, RespuestaVf] => [id, respuestas[id] === NO_SE ? "no-se" : respuestas[id] === Number(porId.get(id)!.dataset.correcta) ? "bien" : "mal"]),
       ),
     };
+
+    // Para las métricas: cómo le fue en cada afirmación, sin nada de quién respondió.
+    for (const [id, r] of Object.entries(registro.respuestas)) contar("pregunta", claveDePregunta(ambito, `${materia}/vf`, id), r);
 
     if (repaso) {
       // Un repaso: cuántas bien y cuándo vuelve el criterio. No se guarda como intento del verdadero o falso.

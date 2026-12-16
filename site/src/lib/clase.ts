@@ -5,6 +5,8 @@ import { api, claveLocal as claveDeClase, ErrorApi, yo } from "./api";
 import { duracion, unos } from "./recorrido";
 import { iniciarLectura } from "./lectura-cliente";
 import { tPagina, prefijoPagina } from "./textos";
+import { contar } from "./metricas-cliente";
+import { claveDePaso, claveDePregunta, valorDeRespuesta } from "./metricas";
 
 interface Estado {
   completos: string[];
@@ -104,12 +106,18 @@ export async function iniciarClase(raiz: HTMLElement) {
   }
   async function completar(paso: string) {
     if (alumno) await api("/pasos", { body: { carrera, clase, paso, version } });
-    if (!estado.completos.includes(paso)) estado.completos.push(paso);
+    if (!estado.completos.includes(paso)) {
+      // Para las métricas, solo la primera vez: repetir la clase no infla cuántos llegaron a cada paso.
+      contar("paso", claveDePaso(carrera, clase, pasos.findIndex((li) => li.dataset.paso === paso), paso));
+      estado.completos.push(paso);
+    }
     estado.fechas[paso] ??= new Date().toISOString();
     guardarLocal();
   }
   async function guardarRespuesta(pregunta: string, respuesta: string, correcta: boolean | null) {
     if (alumno) await api("/autoevaluaciones", { body: { carrera, clase, pregunta, version, respuesta, correcta } });
+    // Para las métricas, cómo le fue la primera vez (nunca el texto de la respuesta).
+    if (!(pregunta in estado.autoev)) contar("pregunta", claveDePregunta(carrera, clase, pregunta), valorDeRespuesta(correcta));
     estado.autoev[pregunta] = { respuesta, correcta };
     guardarLocal();
   }

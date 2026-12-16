@@ -1,10 +1,12 @@
 ---
-// Portada de GUFA. Los textos están en src/textos/<idioma>.json; las carreras salen de carreras.json y de sus repos, y se
-// agrupan por la vertical que declara cada una en su carrera.json (tools/verticales.mjs). Con una sola carrera, su tarjeta
-// muestra el detalle (qué se puede cursar, qué tiene programa, cómo se arma el plan); con varias, una tarjeta corta por carrera.
+// Portada de GUFA, en el estilo Taller: arriba la carrera (o la guía, con varias), después los problemas para resolver
+// (la decisión antes de leer de la primera clase de cada materia, que sale del contenido: docs/decision.md), el plan
+// completo plegado, las carreras agrupadas por la vertical de su carrera.json (tools/verticales.mjs), cómo funciona y
+// cómo contribuir. Los textos están en src/textos/<idioma>.json; las carreras salen del índice de cada repo.
 import Pagina from "../../layouts/Pagina.astro";
 import MapaPlan from "../../components/MapaPlan.astro";
-import { idiomas, parametroIdioma, urlEn, md } from "../../lib/contenido";
+import { idiomas, parametroIdioma, urlEn, md, mdLinea, claseDelPlan } from "../../lib/contenido";
+import { decisionDe } from "../../lib/decision";
 import { planesDeCarreras, clasesDelPlan, enOrden, type PlanDeCarrera } from "../../lib/indice";
 import { esFinal } from "../../lib/grafo";
 import { traductor } from "../../lib/textos";
@@ -76,46 +78,203 @@ const plan = (r: Resumen) => t("portada.carreras.plan", { n: r.materiasPlan }) +
 const nombresIdiomas = enLista(idioma, idiomas().map((i) => nombreIdioma(i, idioma)));
 const PUNTOS = ["gratis", "abierta", "repos", "demostrar", "escuchar", ...(idiomas().length > 1 ? ["idiomas"] : [])];
 const repos = todas.filter((r) => r.carrera.repo);
+
+// Los problemas para resolver: la primera clase de cada materia con clases, con su decisión antes de leer si la tiene
+// (si no, el título de la clase). Hasta seis, en el orden del plan de cada carrera.
+const CASOS = 6;
+const todosLosCasos = todas.flatMap((r) =>
+  enOrden(r.carrera.materias)
+    .filter((m) => m.conMaterial && m.clases.some((x) => x.carpeta))
+    .map((m) => {
+      const primeraClase = m.clases.find((x) => x.carpeta)!;
+      const decision = decisionDe(claseDelPlan(r.carrera, m, primeraClase.carpeta!, idioma));
+      const clases = m.clases.filter((x) => x.carpeta).length;
+      return {
+        carrera: r.carrera,
+        materia: m.titulo,
+        numero: m.numero,
+        clases,
+        clase: primeraClase,
+        decision,
+        href: ir(r.carrera, "materias", m.id, String(primeraClase.numero).padStart(2, "0")),
+      };
+    }),
+);
+const casos = todosLosCasos.slice(0, CASOS);
+const titulo = primera ? primera.carrera.titulo : t("portada.nombre");
+const bajada = primera ? t("portada.bajadaUna", { plan: plan(primera) }) : t("portada.bajada");
+const explorar = casos.length ? { href: "#resolver", texto: t("portada.explorar") } : principal;
+const dos = (n: number) => String(n).padStart(2, "0");
 ---
 
-<Pagina titulo={t("portada.titulo")} tituloPestana={t("portada.titulo")} idioma={idioma} descripcion={t("sitio.descripcion")} cabecera={false} sinVecinas>
-  <div class="gufa-portada not-content">
-    <section class="gufa-hero" aria-labelledby="gufa-titulo">
-      <div class="gufa-hero-texto">
-        <h1 id="gufa-titulo">{t("portada.nombre")}</h1>
-        <p class="gufa-bajada">{t("portada.bajada")}</p>
-        <div class="gufa-acciones">
-          <a class="gufa-accion principal" href={principal.href}>{principal.texto}</a>
-          {secundario && <a class="gufa-accion" href={secundario.href}>{secundario.texto}</a>}
-        </div>
-      </div>
+<Pagina titulo={titulo} tituloPestana={t("portada.titulo")} idioma={idioma} descripcion={t("sitio.descripcion")} cabecera="hero" rotulo={t(una ? "portada.rotuloUna" : "portada.rotuloVarias")} sinVecinas>
+  <Fragment slot="bajada">
+    <p class="bajada">{bajada}</p>
+    <div class="acciones">
+      <a class="btn" href={explorar.href}>{explorar.texto} {explorar.href === "#resolver" ? "↓" : "→"}</a>
+      {casos.length > 0 && principal.href !== "#carreras" ? <a class="btn secundario" href={principal.href}>{principal.texto}</a> : secundario && <a class="btn secundario" href={secundario.href}>{secundario.texto}</a>}
+    </div>
+  </Fragment>
+  <img slot="arte" class="arte" src="/ilustraciones/portada.svg" alt="" width="460" height="300" />
 
-      {
-        enMapa.length > 0 && (
-          <figure class="gufa-hero-mapa">
-            {enMapa.map((r) => (
-              <div class="gufa-hero-plan">
-                <p class="gufa-hero-plan-titulo">
-                  <a href={ir(r.carrera)}>{t("portada.mapa.titulo", { carrera: r.carrera.titulo })}</a>
+  <div class="gufa-portada">
+    {
+      casos.length > 0 && (
+        <section class="seccion" id="resolver" aria-labelledby="resolver-titulo">
+          <h2 id="resolver-titulo">{t("portada.resolver.titulo")}</h2>
+          <p class="lead">{t("portada.resolver.texto")}</p>
+          <ul class="tarjetas gufa-casos">
+            {casos.map((c, i) => (
+              <li class:list={["tarjeta", { activa: i === 0 }]}>
+                <span class="num sol" aria-hidden="true">{dos(c.numero ?? i + 1)}</span>
+                <h3 class="tarjeta-titulo">
+                  <a class="tarjeta-link" href={c.href} lang={c.decision?.idioma}>
+                    {c.decision ? <Fragment set:html={mdLinea(c.decision.enunciado)} /> : c.clase.titulo}
+                  </a>
+                </h3>
+                {c.decision && <p class="tarjeta-texto">{t("portada.resolver.clase", { titulo: c.clase.titulo })}</p>}
+                <p class="tarjeta-pie">
+                  {c.materia} · {t("portada.carreras.clasesN", { n: c.clases })}
+                  {todas.length > 1 && <span class="gufa-casos-carrera"> · {c.carrera.titulo}</span>}
                 </p>
-                <MapaPlan carrera={r.carrera} idioma={idioma} paso={(n) => t("inicio.paso", { n })} />
-              </div>
+                <span class="ir" aria-hidden="true">↗</span>
+              </li>
             ))}
-            <figcaption>
-              <span>{t("portada.mapa.explica")}</span>
-              <span class="gufa-leyenda">
-                <span><span class="gufa-cuadro clases" aria-hidden="true" />{t("portada.mapa.clases")}</span>
-                <span><span class="gufa-cuadro material" aria-hidden="true" />{t("portada.mapa.material")}</span>
-                <span><span class="gufa-cuadro plan" aria-hidden="true" />{t("portada.mapa.plan")}</span>
-              </span>
-              {todas.length > MAPAS && <span>{t("portada.mapa.mas", { n: todas.length - MAPAS })}</span>}
-            </figcaption>
-          </figure>
+          </ul>
+          {todosLosCasos.length > CASOS && <p class="gufa-nota gufa-casos-mas">{t("portada.resolver.mas", { n: todosLosCasos.length - CASOS })}</p>}
+        </section>
+      )
+    }
+
+    <details class="plegable gufa-plan-completo" id="plan">
+      <summary>{t("portada.planCompleto")}</summary>
+      {
+        enMapa.map((r) => (
+          <div class="gufa-plan-carrera">
+            <p class="gufa-plan-titulo">
+              <a href={ir(r.carrera)}>{t("portada.mapa.titulo", { carrera: r.carrera.titulo })}</a>
+            </p>
+            <figure class="gufa-plan-mapa">
+              <MapaPlan carrera={r.carrera} idioma={idioma} paso={(n) => t("inicio.paso", { n })} />
+              <figcaption>
+                <span>{t("portada.mapa.explica")}</span>
+                <span class="gufa-leyenda">
+                  <span><span class="gufa-cuadro clases" aria-hidden="true" />{t("portada.mapa.clases")}</span>
+                  <span><span class="gufa-cuadro material" aria-hidden="true" />{t("portada.mapa.material")}</span>
+                  <span><span class="gufa-cuadro plan" aria-hidden="true" />{t("portada.mapa.plan")}</span>
+                </span>
+              </figcaption>
+            </figure>
+            <div class="gufa-plan-listas">
+              {r.paraCursar.length > 0 && (
+                <div>
+                  <h3 class="gufa-detalle-titulo">{t("portada.carreras.paraCursar")}</h3>
+                  <ul class="gufa-materias">
+                    {r.paraCursar.map((m) => (
+                      <li>
+                        <span class="gufa-cuadro clases" aria-hidden="true" />
+                        <a href={ir(r.carrera, "materias", m.id)}>{m.titulo}</a>
+                        <span class="gufa-nota">{t("portada.carreras.clasesN", { n: m.clases })}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {r.conPrograma.length > 0 && (
+                <div>
+                  <h3 class="gufa-detalle-titulo">{t("portada.carreras.conPrograma")}</h3>
+                  <ul class="gufa-materias">
+                    {r.conPrograma.map((m) => (
+                      <li>
+                        <span class="gufa-cuadro material" aria-hidden="true" />
+                        <a href={ir(r.carrera, "materias", m.id)}>{m.titulo}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {r.bloques.length > 1 && (
+                <div>
+                  <h3 class="gufa-detalle-titulo">{t("portada.carreras.bloques")}</h3>
+                  <ul class="gufa-materias">
+                    {r.bloques.map(([nombre, n]) => (
+                      <li>
+                        <span>{nombre}</span>
+                        <span class="gufa-nota">{t("portada.carreras.plan", { n })}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+            <p>
+              <a href={ir(r.carrera, "correlatividades")}>{t("portada.carreras.correlatividades")}</a>
+            </p>
+          </div>
+        ))
+      }
+      {todas.length > MAPAS && <p class="gufa-nota">{t("portada.mapa.mas", { n: todas.length - MAPAS })}</p>}
+    </details>
+
+    <section class="seccion" id="carreras" aria-labelledby="carreras-titulo">
+      <h2 id="carreras-titulo">{t("portada.carreras.titulo")}</h2>
+      <p class="lead">{una ? t("portada.carreras.una") : t("portada.carreras.varias", { cantidad: todas.length })}</p>
+      {
+        grupos.length > 1 && (
+          <nav class="gufa-areas" aria-label={t("portada.carreras.areas")}>
+            <ul>
+              {grupos.map((g) => (
+                <li>
+                  <a href={`#${anclaGrupo(g)}`}>
+                    {nombreGrupo(g)} <span class="gufa-nota">({g.carreras.length})</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
         )
+      }
+      {
+        grupos.map((g) => (
+          <section class="gufa-area" id={conTitulo ? anclaGrupo(g) : undefined} aria-label={conTitulo ? nombreGrupo(g) : undefined}>
+            {conTitulo && <h3 class="k gufa-area-titulo">{nombreGrupo(g)}</h3>}
+            <ul class="tarjetas gufa-carreras">
+              {g.carreras.map((r) => (
+                <li class="tarjeta">
+                  <HCarrera class="tarjeta-titulo">
+                    <a href={ir(r.carrera)} data-carrera>{r.carrera.titulo}</a>
+                  </HCarrera>
+                  {r.carrera.descripcion && <p class="tarjeta-texto">{r.carrera.descripcion}</p>}
+                  <p class="gufa-nota">
+                    {plan(r)} {estado(r)}
+                  </p>
+                  <ul class="gufa-enlaces">
+                    {r.clases[0] && (
+                      <li>
+                        <a href={r.clases[0].href}>{t("portada.empezar")}</a>
+                      </li>
+                    )}
+                    <li>
+                      <a href={ir(r.carrera)}>{t("portada.carreras.entrar")}</a>
+                    </li>
+                    <li>
+                      <a href={ir(r.carrera, "correlatividades")}>{t("portada.carreras.correlatividades")}</a>
+                    </li>
+                    {r.carrera.repo && (
+                      <li>
+                        <a href={`https://github.com/${r.carrera.repo}`}>{t("portada.carreras.repo")}</a>
+                      </li>
+                    )}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
       }
     </section>
 
-    <section class="gufa-seccion" aria-labelledby="como-funciona">
+    <section class="seccion" aria-labelledby="como-funciona">
       <h2 id="como-funciona">{t("portada.como.titulo")}</h2>
       <ul class="gufa-puntos">
         {
@@ -130,149 +289,9 @@ const repos = todas.filter((r) => r.carrera.repo);
       <div class="gufa-cuenta" set:html={md(t("portada.como.cuenta"))} />
     </section>
 
-    <section class="gufa-seccion" id="carreras" aria-labelledby="carreras-titulo">
-      <h2 id="carreras-titulo">{t("portada.carreras.titulo")}</h2>
-      <p class="gufa-intro">{una ? t("portada.carreras.una") : t("portada.carreras.varias", { cantidad: todas.length })}</p>
-      {
-        grupos.length > 1 && (
-          <nav class="gufa-areas" aria-label={t("portada.carreras.areas")}>
-            <ul>
-              {grupos.map((g) => (
-                <li>
-                  <a href={`#${anclaGrupo(g)}`}>
-                    {nombreGrupo(g)} <span class="gufa-cuenta-area">({g.carreras.length})</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )
-      }
-
-      {
-        grupos.map((g) => (
-          <section class="gufa-area" id={conTitulo ? anclaGrupo(g) : undefined} aria-label={conTitulo ? nombreGrupo(g) : undefined}>
-            {conTitulo && <h3 class="gufa-area-titulo">{nombreGrupo(g)}</h3>}
-            {una ? (
-              g.carreras.map((r) => (
-                <article class="gufa-carrera-grande">
-                  <div class="gufa-carrera-principal">
-                    <HCarrera class="gufa-carrera-nombre">
-                      <a href={ir(r.carrera)} data-carrera>{r.carrera.titulo}</a>
-                    </HCarrera>
-                    {r.carrera.descripcion && <p class="gufa-carrera-desc">{r.carrera.descripcion}</p>}
-                    <p class="gufa-carrera-cifras">
-                      {plan(r)} {estado(r)}
-                    </p>
-                    <div class="gufa-acciones">
-                      {r.clases[0] ? (
-                        <a class="gufa-accion principal" href={r.clases[0].href}>
-                          {t("portada.empezar")}
-                        </a>
-                      ) : (
-                        <a class="gufa-accion principal" href={ir(r.carrera)}>
-                          {t("portada.carreras.entrar")}
-                        </a>
-                      )}
-                      {r.clases[0] && (
-                        <a class="gufa-accion" href={ir(r.carrera)}>
-                          {t("portada.carreras.entrar")}
-                        </a>
-                      )}
-                    </div>
-                    <ul class="gufa-enlaces">
-                      <li>
-                        <a href={ir(r.carrera, "correlatividades")}>{t("portada.carreras.correlatividades")}</a>
-                      </li>
-                      {r.carrera.repo && (
-                        <li>
-                          <a href={`https://github.com/${r.carrera.repo}`}>{t("portada.carreras.repo")}</a>
-                        </li>
-                      )}
-                    </ul>
-                  </div>
-                  <div class="gufa-carrera-detalle">
-                    {r.paraCursar.length > 0 && (
-                      <div>
-                        <p class="gufa-detalle-titulo">{t("portada.carreras.paraCursar")}</p>
-                        <ul class="gufa-materias">
-                          {r.paraCursar.map((m) => (
-                            <li class="clases">
-                              <span class="gufa-cuadro clases" aria-hidden="true" />
-                              <a href={ir(r.carrera, "materias", m.id)}>{m.titulo}</a>
-                              <span class="gufa-nota-materia">{t("portada.carreras.clasesN", { n: m.clases })}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                    {r.conPrograma.length > 0 && (
-                      <div>
-                        <p class="gufa-detalle-titulo">{t("portada.carreras.conPrograma")}</p>
-                        <ul class="gufa-materias">
-                          {r.conPrograma.map((m) => (
-                            <li>
-                              <span class="gufa-cuadro material" aria-hidden="true" />
-                              <a href={ir(r.carrera, "materias", m.id)}>{m.titulo}</a>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                    {r.bloques.length > 1 && (
-                      <div>
-                        <p class="gufa-detalle-titulo">{t("portada.carreras.bloques")}</p>
-                        <ul class="gufa-bloques">
-                          {r.bloques.map(([nombre, n]) => (
-                            <li>
-                              <span>{nombre}</span>
-                              <span class="gufa-nota-materia">{t("portada.carreras.plan", { n })}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </div>
-                </article>
-              ))
-            ) : (
-              <ul class="gufa-tarjetas">
-                {g.carreras.map((r) => (
-                  <li class="gufa-tarjeta">
-                    <HCarrera class="gufa-carrera-nombre">
-                      <a href={ir(r.carrera)} data-carrera>{r.carrera.titulo}</a>
-                    </HCarrera>
-                    {r.carrera.descripcion && <p class="gufa-carrera-desc">{r.carrera.descripcion}</p>}
-                    <p class="gufa-carrera-cifras">
-                      {plan(r)} {estado(r)}
-                    </p>
-                    <ul class="gufa-enlaces">
-                      {r.clases[0] && (
-                        <li>
-                          <a href={r.clases[0].href}>{t("portada.empezar")}</a>
-                        </li>
-                      )}
-                      <li>
-                        <a href={ir(r.carrera, "correlatividades")}>{t("portada.carreras.correlatividades")}</a>
-                      </li>
-                      {r.carrera.repo && (
-                        <li>
-                          <a href={`https://github.com/${r.carrera.repo}`}>{t("portada.carreras.repo")}</a>
-                        </li>
-                      )}
-                    </ul>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        ))
-      }
-    </section>
-
-    <section class="gufa-seccion gufa-aportar" aria-labelledby="como-contribuir">
+    <section class="seccion gufa-aportar" aria-labelledby="como-contribuir">
       <h2 id="como-contribuir">{t("portada.aportar.titulo")}</h2>
-      <p>{t("portada.aportar.texto")}</p>
+      <p class="lead">{t("portada.aportar.texto")}</p>
       <ul class="gufa-enlaces">
         {
           repos.map((r) => (
@@ -290,14 +309,6 @@ const repos = todas.filter((r) => r.carrera.repo);
 </Pagina>
 
 <style is:global>
-  /* La portada usa el ancho de la ventana: sin barra lateral (template splash) y con un contenedor más ancho. */
-  :root[data-has-hero] {
-    --ancho: 76rem;
-  }
-  :root[data-has-hero] .content-panel {
-    padding-block: 0;
-  }
-
   .gufa-cuadro {
     display: block;
     aspect-ratio: 1;
@@ -313,120 +324,55 @@ const repos = todas.filter((r) => r.carrera.repo);
     border-color: var(--acento);
     background: var(--acento);
   }
-</style>
 
-<style>
-  .gufa-portada {
-    --gufa-hueco: clamp(3rem, 7vw, 6rem);
-    color: var(--suave);
-    padding-bottom: var(--gufa-hueco);
+  .gufa-portada .gufa-casos,
+  .gufa-portada .gufa-carreras {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   }
-  .gufa-portada a {
-    color: var(--acento);
-    text-underline-offset: 0.2em;
+  .gufa-portada .lead + .tarjetas,
+  .gufa-portada .lead + .gufa-area,
+  .gufa-portada .lead + .gufa-areas {
+    margin-top: 1.5rem;
   }
-  .gufa-portada :focus-visible {
-    outline: 2px solid var(--acento);
-    outline-offset: 3px;
-  }
-  .gufa-portada h2,
-  .gufa-portada h3,
-  .gufa-portada h4 {
-    color: var(--tinta);
-    margin: 0;
-  }
-  .gufa-portada p {
-    margin: 0;
-  }
-  .gufa-portada ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  /* Arriba: qué es GUFA como titular y, al lado, el plan de cada carrera. */
-  .gufa-hero {
-    display: grid;
-    gap: 2.5rem;
-    padding-block: clamp(2rem, 6vw, 5rem) var(--gufa-hueco);
-    align-items: center;
-  }
-  @media (min-width: 60rem) {
-    .gufa-hero {
-      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-      gap: 4rem;
-    }
-  }
-  /* El encabezado del sitio ya dice GUFA: el titular dice qué es, en grande, sin repetir la marca. */
-  .gufa-hero h1 {
-    margin: 0;
-    max-width: 14ch;
-    color: var(--tinta);
-    font-size: clamp(2.5rem, 6vw, 4.75rem);
-    font-weight: 700;
-    line-height: 1.02;
-    letter-spacing: -0.035em;
-    text-wrap: balance;
-  }
-  .gufa-bajada {
-    margin-top: 1.5rem !important;
+  .gufa-portada .gufa-casos .tarjeta-titulo {
+    padding-inline-end: 1.5rem;
     font-size: var(--t-lg);
-    line-height: 1.55;
-    max-width: 34rem;
+    line-height: 1.3;
   }
-  .gufa-acciones {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
+  .gufa-portada .gufa-casos .tarjeta-titulo p {
+    margin: 0;
+  }
+  .gufa-casos-mas {
+    margin-top: 1rem;
+  }
+  .gufa-plan-completo {
     margin-top: 2rem;
   }
-  .gufa-accion {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.875rem;
-    padding: 0.6rem 1.25rem;
-    border-radius: 0.4rem;
-    border: 2px solid var(--acento);
-    font-weight: 600;
-    text-decoration: none;
+  .gufa-plan-carrera {
+    display: grid;
+    gap: 1.25rem;
+    padding-bottom: 1.5rem;
   }
-  .gufa-portada .gufa-accion.principal {
-    background: var(--acento);
-    color: var(--sobre-acento);
+  .gufa-plan-carrera + .gufa-plan-carrera {
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--linea);
   }
-  .gufa-accion:hover {
-    background: var(--panel);
+  .gufa-plan-titulo {
+    font-weight: 800;
+    font-size: var(--t-lg);
   }
-  .gufa-portada .gufa-accion.principal:hover {
-    background: var(--acento-hondo);
-    border-color: var(--acento-hondo);
+  .gufa-plan-titulo a {
+    color: var(--tinta);
   }
-  .gufa-hero-mapa {
+  .gufa-plan-mapa {
     margin: 0;
+    max-width: 40rem;
     display: grid;
-    gap: 1.75rem;
+    gap: 0.75rem;
   }
-  .gufa-hero-plan {
+  .gufa-plan-mapa figcaption {
     display: grid;
-    gap: 0.25rem;
-  }
-  .gufa-hero-plan-titulo {
-    font-size: var(--t-sm);
-    font-weight: 600;
-  }
-  .gufa-hero-plan-titulo a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    color: var(--tinta) !important;
-    text-decoration: none;
-  }
-  .gufa-hero-plan-titulo a:hover {
-    text-decoration: underline;
-  }
-  .gufa-hero-mapa figcaption {
-    display: grid;
-    gap: 0.6rem;
+    gap: 0.5rem;
     font-size: var(--t-sm);
     color: var(--suave);
   }
@@ -438,202 +384,116 @@ const repos = todas.filter((r) => r.carrera.repo);
   .gufa-leyenda > span {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.5rem;
   }
   .gufa-leyenda .gufa-cuadro,
   .gufa-materias .gufa-cuadro {
     width: 0.85rem;
     flex: none;
   }
-
-  /* Secciones */
-  .gufa-seccion {
-    padding-top: var(--gufa-hueco);
-    border-top: 1px solid var(--linea);
-  }
-  .gufa-seccion + .gufa-seccion {
-    margin-top: var(--gufa-hueco);
-  }
-  .gufa-seccion h2 {
-    font-size: clamp(1.75rem, 3.5vw, 2.5rem);
-    letter-spacing: -0.02em;
-    line-height: 1.1;
-  }
-  .gufa-intro {
-    margin-top: 0.75rem !important;
-    font-size: var(--t-lg);
-  }
-
-  .gufa-puntos {
+  .gufa-plan-listas {
     display: grid;
-    gap: 2rem 3rem;
-    margin-top: 2.5rem !important;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 1.5rem 2.5rem;
   }
-  @media (min-width: 40rem) {
-    .gufa-puntos {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+  .gufa-detalle-titulo {
+    margin-bottom: 0.5rem;
+    font-size: var(--t-xs);
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--acento);
   }
-  @media (min-width: 64rem) {
-    .gufa-puntos {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
+  .gufa-materias {
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  .gufa-puntos h3 {
-    font-size: var(--t-lg);
-    line-height: 1.3;
+  .gufa-materias li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    gap: 0 0.6rem;
+    padding: 0.3rem 0;
   }
-  .gufa-puntos p {
-    margin-top: 0.4rem;
-    line-height: 1.6;
+  .gufa-materias .gufa-cuadro {
+    align-self: start;
+    margin-top: 0.35rem;
   }
-  .gufa-cuenta {
-    margin-top: 2.5rem;
-    max-width: 44rem;
+  .gufa-materias .gufa-nota {
+    grid-column: 2;
+  }
+  .gufa-materias a {
+    font-weight: 650;
   }
 
-  /* Carreras */
   .gufa-areas ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
-    margin-top: 1.5rem;
+    gap: 0.5rem 1.25rem;
+    margin: 0 0 1.5rem;
+    padding: 0;
+    list-style: none;
   }
   .gufa-areas a {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
-    font-weight: 600;
+    font-weight: 700;
   }
-  .gufa-cuenta-area {
-    font-weight: 400;
-    color: var(--suave);
-  }
-  .gufa-area {
-    margin-top: 2.5rem;
+  .gufa-area + .gufa-area {
+    margin-top: 2rem;
   }
   .gufa-area-titulo {
-    font-size: var(--t-sm);
-    font-weight: 600;
-    color: var(--suave) !important;
-    margin-bottom: 1rem !important;
+    margin-bottom: 0.9rem;
   }
-  .gufa-carrera-nombre {
-    font-size: var(--t-2xl);
-    line-height: 1.2;
-    letter-spacing: -0.015em;
-  }
-  .gufa-carrera-nombre a {
-    color: var(--tinta) !important;
+  .gufa-carreras .tarjeta-titulo a {
+    color: var(--tinta);
     text-decoration: none;
   }
-  .gufa-carrera-nombre a:hover {
+  .gufa-carreras .tarjeta-titulo a:hover {
+    color: var(--acento);
     text-decoration: underline;
-  }
-  .gufa-carrera-desc {
-    margin-top: 0.75rem !important;
-    line-height: 1.6;
-    max-width: 40rem;
-  }
-  .gufa-carrera-cifras {
-    margin-top: 1rem !important;
-    color: var(--tinta);
-    font-weight: 500;
-    max-width: 40rem;
   }
   .gufa-enlaces {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 1.5rem;
-    margin-top: 1rem !important;
+    gap: 0.25rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
   .gufa-enlaces a {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
+    font-weight: 700;
   }
-
-  /* Una sola carrera: la tarjeta grande, con el detalle al lado. */
-  .gufa-carrera-grande {
+  .gufa-puntos {
     display: grid;
-    gap: 2.5rem;
-    padding: clamp(1.25rem, 4vw, 2.5rem);
-    border: 1px solid var(--linea);
-    border-radius: 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gufa-puntos li {
+    padding: 1.25rem 1.4rem;
+    border-radius: var(--radio-grande);
     background: var(--panel-2);
   }
-  @media (min-width: 60rem) {
-    .gufa-carrera-grande {
-      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-      gap: 3.5rem;
-    }
+  .gufa-puntos h3 {
+    margin-bottom: 0.4rem;
+    font-size: 1.125rem;
   }
-  .gufa-carrera-detalle {
-    display: grid;
-    gap: 1.75rem;
-    align-content: start;
-  }
-  .gufa-detalle-titulo {
-    font-size: var(--t-sm);
-    font-weight: 600;
-    color: var(--tinta);
-    margin-bottom: 0.4rem !important;
-  }
-  .gufa-materias li,
-  .gufa-bloques li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.15rem 0.6rem;
-    padding-block: 0.15rem;
-    border-bottom: 1px solid var(--linea);
-  }
-  .gufa-materias a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    flex: 1 1 12rem;
-  }
-  .gufa-bloques li {
-    justify-content: space-between;
-    min-height: 2.75rem;
-  }
-  .gufa-nota-materia {
-    font-size: var(--t-sm);
+  .gufa-puntos p {
     color: var(--suave);
-    white-space: nowrap;
   }
-
-  /* Varias carreras: tarjetas cortas, que se acomodan solas en columnas. */
-  .gufa-tarjetas {
-    display: grid;
-    gap: 1.25rem;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  .gufa-cuenta {
+    margin-top: 1.25rem;
+    color: var(--suave);
   }
-  .gufa-tarjeta {
-    padding: 1.5rem;
-    border: 1px solid var(--linea);
-    border-radius: 0.6rem;
-  }
-  .gufa-tarjeta .gufa-carrera-nombre {
-    font-size: var(--t-xl);
-  }
-  .gufa-tarjeta .gufa-carrera-desc {
-    display: -webkit-box;
-    -webkit-line-clamp: 4;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  .gufa-aportar p {
-    margin-top: 1rem !important;
-    max-width: 44rem;
-    line-height: 1.6;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .gufa-accion {
-      transition: background-color 0.15s;
-    }
+  .gufa-aportar .gufa-enlaces {
+    margin-top: 1rem;
   }
 </style>

@@ -103,6 +103,20 @@
       "texto": "Todo se mejora en GitHub: cada cambio entra por un pull request que otra persona revisa y aprueba. ¿Encontraste un error? Cada clase y cada desafío tiene un enlace para avisarlo.",
       "carrera": "Repo de {carrera}",
       "app": "Repo de la app y de este sitio"
+    },
+    "rotuloUna": "Carrera abierta y gratuita",
+    "rotuloVarias": "Carreras abiertas y gratuitas",
+    "bajadaUna": "{plan} Estudiás a tu ritmo, sin cuatrimestres: avanzás cuando demostrás lo que sabés.",
+    "explorar": "Explorar los casos",
+    "planCompleto": "Plan completo",
+    "resolver": {
+      "titulo": "¿Qué querés resolver?",
+      "texto": "Cada materia arranca con un problema. Elegí uno: antes de leer, la clase te pide decidir con lo que sabés hoy.",
+      "clase": "Primera clase: {titulo}",
+      "mas": {
+        "one": "Y una materia más con clases, en el plan completo.",
+        "other": "Y {n} materias más con clases, en el plan completo."
+      }
     }
   },
   "inicio": {

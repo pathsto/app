@@ -103,6 +103,20 @@
       "texto": "Everything gets better on GitHub: every change goes in through a pull request that another person reviews and approves. Found an error? Every class and every challenge has a link to report it.",
       "carrera": "{carrera} repo",
       "app": "Repo of the app and this site"
+    },
+    "rotuloUna": "Open and free degree",
+    "rotuloVarias": "Open and free degrees",
+    "bajadaUna": "{plan} Study at your own pace, with no terms: you move on when you show what you know.",
+    "explorar": "Explore the cases",
+    "planCompleto": "Full plan",
+    "resolver": {
+      "titulo": "What do you want to solve?",
+      "texto": "Each course starts with a problem. Pick one: before reading, the class asks you to decide with what you know today.",
+      "clase": "First class: {titulo}",
+      "mas": {
+        "one": "And one more course with classes, in the full plan.",
+        "other": "And {n} more courses with classes, in the full plan."
+      }
     }
   },
   "inicio": {

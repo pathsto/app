@@ -1134,6 +1134,14 @@
     "progresoAca": {
       "one": "{aca} de {total} · {n} leída",
       "other": "{aca} de {total} · {n} leídas"
-    }
+    },
+    "ejemplo": "Ejemplo",
+    "dialogo": "Diálogo",
+    "mensaje": "Mensaje",
+    "premisas": "Premisas",
+    "porLoTanto": "Por lo tanto",
+    "si": "Si",
+    "entonces": "entonces",
+    "tarjetas": "Tarjeta {n} de {total}"
   }
 }

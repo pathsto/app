@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { cambios, revisarRedirects, revisarSitio, reposDeContenido, LIMITES } from "./desplegar.mjs";
+import { cambios, decidir, leerDesplegada, revisarRedirects, revisarSitio, reposDeContenido, LIMITES } from "./desplegar.mjs";
 import { raiz } from "./carrera.mjs";
 
 const A = "a".repeat(40), B = "b".repeat(40), C = "c".repeat(40);
@@ -16,8 +16,29 @@ test("cambios: nada si lo desplegado es lo de ahora; si no, qué cambió", () =>
   assert.deepEqual(cambios({ app: A, repos: { "x/camino": C, "x/base": C } }, ahora), ["x/camino: ccccccc → bbbbbbb"]);
   assert.deepEqual(cambios({ app: B, repos: ahora.repos }, ahora), ["app: bbbbbbb → aaaaaaa"]);
   assert.deepEqual(cambios({ app: A, repos: { "x/camino": B } }, ahora), ["x/base: nada → ccccccc"], "un repo nuevo en caminos.json");
-  assert.deepEqual(cambios(null, ahora), ["no hay una version.json desplegada"]);
-  assert.deepEqual(cambios("<html>", ahora), ["no hay una version.json desplegada"]);
+});
+
+test("leerDesplegada: «no se pudo leer» es distinto de una version.json", async () => {
+  const con = (respuesta) => async () => respuesta;
+  const version = { app: A, repos: { "x/camino": B } };
+  assert.deepEqual(await leerDesplegada("u", con(Response.json(version))), { ok: true, version });
+  assert.deepEqual(await leerDesplegada("u", con(new Response("prohibido", { status: 403 }))), { ok: false, motivo: "u respondió 403" });
+  assert.deepEqual(await leerDesplegada("u", con(new Response("no", { status: 404 }))), { ok: false, motivo: "u respondió 404" });
+  assert.deepEqual(await leerDesplegada("u", con(new Response("<html>desafío</html>"))), { ok: false, motivo: "u no es JSON" });
+  assert.deepEqual(await leerDesplegada("u", con(Response.json({ hola: 1 }))), { ok: false, motivo: "u no tiene la forma de version.json" });
+  const sinRed = async () => {
+    throw new Error("ENOTFOUND");
+  };
+  assert.deepEqual(await leerDesplegada("u", sinRed), { ok: false, motivo: "no pude leer u: ENOTFOUND" });
+});
+
+test("decidir: si no se pudo leer, el cron avisa y no despliega aunque los commits coincidan o no", () => {
+  const ahora = { app: A, repos: { "x/camino": B } };
+  const d = decidir({ ok: false, motivo: "u respondió 403" }, ahora);
+  assert.equal(d.cambio, false);
+  assert.match(d.aviso, /403.*no despliego/);
+  assert.deepEqual(decidir({ ok: true, version: ahora }, ahora), { cambio: false, motivo: "nada cambió" });
+  assert.deepEqual(decidir({ ok: true, version: { app: A, repos: { "x/camino": C } } }, ahora), { cambio: true, motivo: "x/camino: ccccccc → bbbbbbb" });
 });
 
 test("revisarRedirects: el formato y los límites de Workers", () => {

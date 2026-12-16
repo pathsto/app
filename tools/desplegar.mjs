@@ -8,7 +8,8 @@
 //   node tools/desplegar.mjs comparar <url de version.json>
 //       Compara lo desplegado (la version.json publicada) con el último commit de la rama de cada repo de caminos.json
 //       (git ls-remote, sin tokens: los repos son públicos) y con el de la app (GITHUB_SHA o HEAD). Escribe
-//       cambio=true|false y motivo=… en $GITHUB_OUTPUT (o en la salida, sin Actions).
+//       cambio=true|false y motivo=… en $GITHUB_OUTPUT (o en la salida, sin Actions). Si no puede leer la version.json
+//       publicada (sin red, 403, 404, algo que no es JSON), avisa y dice cambio=false: no es lo mismo que «cambió».
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -85,14 +86,46 @@ export function versionActual(lista = reposDeContenido()) {
   return { app: process.env.GITHUB_SHA || git(["-C", raiz, "rev-parse", "HEAD"]), repos };
 }
 
-/** Por qué hay que volver a desplegar: [] si lo desplegado es lo de ahora. desplegada puede ser null (no se pudo leer). */
+/**
+ * La version.json publicada: { ok: true, version } o, si no se pudo leer (sin red, un 403 o un 404, algo que no es JSON
+ * o no tiene la forma de version.json), { ok: false, motivo }. «No se pudo leer» no es «cambió»: ver decidir().
+ */
+export async function leerDesplegada(url, buscar = fetch) {
+  let r;
+  try {
+    r = await buscar(url, { headers: { "cache-control": "no-cache" } });
+  } catch (e) {
+    return { ok: false, motivo: `no pude leer ${url}: ${e.message}` };
+  }
+  if (!r.ok) return { ok: false, motivo: `${url} respondió ${r.status}` };
+  let version;
+  try {
+    version = await r.json();
+  } catch {
+    return { ok: false, motivo: `${url} no es JSON` };
+  }
+  if (!version || typeof version !== "object" || typeof version.repos !== "object" || !version.repos) return { ok: false, motivo: `${url} no tiene la forma de version.json` };
+  return { ok: true, version };
+}
+
+/** Por qué hay que volver a desplegar: [] si lo desplegado es lo de ahora. */
 export function cambios(desplegada, actual) {
-  if (!desplegada || typeof desplegada !== "object" || !desplegada.repos) return ["no hay una version.json desplegada"];
   const motivos = [];
   if (desplegada.app !== actual.app) motivos.push(`app: ${corto(desplegada.app)} → ${corto(actual.app)}`);
   for (const [repo, commit] of Object.entries(actual.repos))
     if (desplegada.repos[repo] !== commit) motivos.push(`${repo}: ${corto(desplegada.repos[repo])} → ${corto(commit)}`);
   return motivos;
+}
+
+/**
+ * Qué hace el cron: { cambio, motivo, aviso? }. Si no se pudo leer lo desplegado, no despliega y avisa: un error que dura
+ * (un 403 de una regla de la zona, el sitio caído) no tiene que redesplegar cada 15 minutos. Un push o una corrida a mano
+ * despliegan igual.
+ */
+export function decidir(lectura, actual) {
+  if (!lectura.ok) return { cambio: false, motivo: "no se pudo leer lo desplegado", aviso: `${lectura.motivo}; no despliego desde el cron (un push o Run workflow despliegan igual)` };
+  const motivos = cambios(lectura.version, actual);
+  return { cambio: motivos.length > 0, motivo: motivos.join("; ") || "nada cambió" };
 }
 const corto = (commit) => (commit ? String(commit).slice(0, 7) : "nada");
 
@@ -120,16 +153,9 @@ async function main(args) {
   if (orden === "comparar") {
     const url = resto[0];
     if (!url) throw new Error("falta la dirección de version.json");
-    let desplegada = null;
-    try {
-      const r = await fetch(url, { headers: { "cache-control": "no-cache" } });
-      if (r.ok) desplegada = await r.json();
-      else console.error(`${url} respondió ${r.status}`);
-    } catch (e) {
-      console.error(`no pude leer ${url}: ${e.message}`);
-    }
-    const motivos = cambios(desplegada, versionActual());
-    salida({ cambio: motivos.length > 0, motivo: motivos.join("; ") || "nada cambió" });
+    const { cambio, motivo, aviso } = decidir(await leerDesplegada(url), versionActual());
+    if (aviso) console.error(`::warning title=No pude leer version.json::${aviso}`);
+    salida({ cambio, motivo });
     return;
   }
   console.error("uso: node tools/desplegar.mjs preparar [--dist site/dist] | comparar <url de version.json>");

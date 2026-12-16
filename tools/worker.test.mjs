@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import worker from "../deploy/worker.mjs";
-import { aLaApi, cookieParaElSitio, redireccionWww, ENCABEZADO_IP, ENCABEZADO_SECRETO } from "../deploy/sitio.mjs";
+import { aLaApi, cookieParaElSitio, redireccionHttps, redireccionWww, ENCABEZADO_IP, ENCABEZADO_SECRETO } from "../deploy/sitio.mjs";
 import { raiz } from "./carrera.mjs";
 
 const ENV = { SITE_URL: "https://pathsto.org", API_ORIGIN: "https://gufa.msenatori.com" };
@@ -15,6 +15,19 @@ test("www.pathsto.org → https://pathsto.org con un 301, con la ruta y la query
   assert.equal(r.headers.get("location"), "https://pathsto.org/ciberseguridad/tramos/?x=1");
   assert.equal(redireccionWww(new Request("https://pathsto.org/"), ENV), null);
   assert.equal(redireccionWww(new Request("https://www.otro.org/"), ENV), null);
+});
+
+test("http://pathsto.org → https://pathsto.org con un 301, también para /api; wrangler dev (127.0.0.1) no", async () => {
+  for (const ruta of ["/", "/ciberseguridad/tramos/?x=1", "/api/yo"]) {
+    const r = await worker.fetch(new Request(`http://pathsto.org${ruta}`), ENV);
+    assert.equal(r.status, 301, ruta);
+    assert.equal(r.headers.get("location"), `https://pathsto.org${ruta}`);
+  }
+  assert.equal(redireccionHttps(new Request("https://pathsto.org/"), ENV), null);
+  assert.equal(redireccionHttps(new Request("http://127.0.0.1:8787/"), ENV), null);
+  assert.equal(redireccionHttps(new Request("http://localhost:8080/"), { SITE_URL: "http://localhost:8080" }), null);
+  const www = await worker.fetch(new Request("http://www.pathsto.org/a"), ENV);
+  assert.equal(www.headers.get("location"), "https://pathsto.org/a", "www por http va directo a https://pathsto.org");
 });
 
 test("lo que no es /api va a los archivos estáticos", async () => {
@@ -91,10 +104,12 @@ test("/api/*: sin API_ORIGIN, 503; si la API no responde, 502", async () => {
   assert.deepEqual(await r.json(), { error: "la API no responde" });
 });
 
-test("wrangler.toml: sitio en pathsto.org, el Worker solo para /api y la API en momo", () => {
+test("wrangler.toml: sitio en pathsto.org, el Worker primero para las páginas y /api, y la API en momo", () => {
   const toml = readFileSync(join(raiz, "wrangler.toml"), "utf8");
   assert.match(toml, /^directory = "site\/dist"$/m);
-  assert.match(toml, /^run_worker_first = \["\/api", "\/api\/\*"\]$/m);
+  // El Worker corre primero para las páginas (para redirigir http a https) y la API; los archivos que piden las páginas no.
+  const primero = JSON.parse(toml.match(/^run_worker_first = (\[.*\])$/m)[1]);
+  assert.deepEqual(primero, ["/*", "!/_astro/*", "!/medios/*", "!/ilustraciones/*", "!/favicon.svg"]);
   assert.match(toml, /pattern = "pathsto\.org\/\*", zone_name = "pathsto\.org"/);
   assert.match(toml, /^SITE_URL = "https:\/\/pathsto\.org"$/m);
   assert.match(toml, /^API_ORIGIN = "https:\/\/gufa\.msenatori\.com"$/m);

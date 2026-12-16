@@ -73,4 +73,17 @@ export function redireccionWww(req, env) {
   return Response.redirect(`${sitio}${url.pathname}${url.search}`, 301);
 }
 
+/**
+ * http://<sitio> → https://<sitio>, con un 301, misma ruta y misma query. null si ya es https o es otro host (como
+ * 127.0.0.1 en wrangler dev). Así el sitio no se sirve por http aunque la zona tenga apagado «Always Use HTTPS».
+ */
+export function redireccionHttps(req, env) {
+  const sitio = origenSitio(env);
+  if (!sitio) return null;
+  const url = new URL(req.url);
+  const { hostname, protocol } = new URL(sitio);
+  if (protocol !== "https:" || url.protocol !== "http:" || url.hostname !== hostname) return null;
+  return Response.redirect(`${sitio}${url.pathname}${url.search}`, 301);
+}
+
 export const esDeLaApi = (pathname) => pathname === "/api" || pathname.startsWith("/api/");

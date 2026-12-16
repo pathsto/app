@@ -8,7 +8,7 @@ El sitio sale en `https://pathsto.org` desde Cloudflare y sigue andando aunque m
 
 Por qué así:
 
-- **Worker con archivos estáticos y no Pages.** Un solo despliegue y un solo `wrangler.toml`; sitio y API en el mismo origen, así la cookie de sesión es de primera parte; y cuesta lo mismo: los pedidos a archivos estáticos son gratis y sin límite, y con `run_worker_first` solo para `/api/*` el Worker corre únicamente para la API.
+- **Worker con archivos estáticos y no Pages.** Un solo despliegue y un solo `wrangler.toml`; sitio y API en el mismo origen, así la cookie de sesión es de primera parte; y cuesta lo mismo: los pedidos a archivos estáticos son gratis y sin límite, y los archivos que piden las páginas (`/_astro`, `/medios`, las ilustraciones) salen sin pasar por el Worker.
 - **Neon y no D1.** Neon es Postgres, no se pausa por falta de uso y `worker.ts` ya lo usa. D1 es SQLite: habría que reescribir casi todas las consultas (`unnest` con arreglos, `jsonb`, `xmax`, `make_interval`, `timestamptz`, `generated always as identity`, el *advisory lock* de `migrar.ts`) y las pruebas de la API. Supabase pausa el proyecto tras una semana sin uso y no tiene respaldos en el plan gratis.
 - **Resend y no el Email Service de Cloudflare.** Resend Free manda 100 mails por día (3.000 por mes) a cualquier dirección y ya está programado. El Email Service, con Workers Free, solo manda a direcciones verificadas, y está en beta.
 
@@ -16,24 +16,26 @@ Por qué así:
 
 | Pieza | Dónde | Qué hace |
 |---|---|---|
-| Worker del sitio | `wrangler.toml`, `deploy/worker.mjs`, `deploy/sitio.mjs` | Sirve `site/dist` en `pathsto.org` como archivos estáticos. El Worker corre solo para `/api` y `/api/*` (`run_worker_first`): hace de proxy a `API_ORIGIN`. Sin dirección `*.workers.dev` ni de vista previa, para que el sitio no quede en otro origen. |
-| `www` | `deploy/www/wrangler.toml` (mismo código) | `www.pathsto.org/<ruta>?<query>` → `https://pathsto.org/<ruta>?<query>`, con un 301. Va en un Worker aparte porque `run_worker_first` mira la ruta y no el host: en el Worker del sitio, un pedido a `www` saldría de los archivos sin pasar por el código. |
+| Worker del sitio | `wrangler.toml`, `deploy/worker.mjs`, `deploy/sitio.mjs` | Sirve `site/dist` en `pathsto.org` como archivos estáticos. El Worker corre primero para las páginas y `/api` (`run_worker_first`, menos `/_astro/*`, `/medios/*`, `/ilustraciones/*` y `/favicon.svg`): redirige `http://` a `https://` con un 301, hace de proxy de `/api/*` a `API_ORIGIN` y pasa lo demás a los archivos con `env.ASSETS`, que aplica igual `_redirects`, `_headers`, las barras finales y la página 404. Sin dirección `*.workers.dev` ni de vista previa, para que el sitio no quede en otro origen. |
+| `www` | `deploy/www/wrangler.toml` (mismo código) | `www.pathsto.org/<ruta>?<query>` → `https://pathsto.org/<ruta>?<query>`, con un 301. Va en un Worker aparte, sin archivos, así un pedido a `www` nunca sale de los archivos del sitio (por ejemplo `/_astro/*`, que no pasa por el código). |
 | Direcciones viejas | `site/dist/_redirects`, que arma `site/astro.config.mjs` | Los archivos estáticos de Workers leen `_redirects` y responden un 301 de verdad, antes de buscar el archivo («Redirects are always followed, regardless of whether or not an asset matches»). Hoy son 144 líneas; el tope es 2.000 fijas y 100 con comodines, y `tools/desplegar.mjs preparar` falla si se pasan. Las páginas con *meta refresh* siguen en el sitio, de respaldo para momo. |
-| Encabezados | `site/public/_headers` | Los mismos que pone Caddy en momo (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`), `/_astro/*` en caché para siempre (llevan su huella en el nombre) y `/version.json` sin caché. |
+| Encabezados | `site/public/_headers` | Los mismos que pone Caddy en momo (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`), `Strict-Transport-Security` de un año (sin subdominios), `/_astro/*` en caché para siempre (llevan su huella en el nombre) y `/version.json` sin caché. |
 | `version.json` | `tools/desplegar.mjs preparar` | Se publica en `https://pathsto.org/version.json` con el commit de la app y el de cada repo de `caminos.json` con que se armó el sitio. Antes revisa que el sitio entre en los límites de Workers (archivos, tamaño, `_redirects`). |
 | Despliegue | `.github/workflows/deploy.yml` | En cada push a `main`, a mano (Actions → Deploy → Run workflow) y cada 15 minutos si algo cambió (abajo). Clona los repos de `caminos.json`, valida y arma el sitio con `SITE_URL=https://pathsto.org` (direcciones canónicas y `sitemap.xml`), revisa el peso por página (`tools/peso.mjs`) y despliega los dos Workers con `wrangler deploy`. |
 | IP de quien pide | `api/src/proteccion.ts`, `API_PROXY_SECRET` | Con un secreto compartido entre el Worker y la API de momo, el límite de pedidos de link por IP ve la IP de cada persona y no la del Worker (abajo). |
+| http → https | `deploy/sitio.mjs` → `redireccionHttps` | `http://pathsto.org/<ruta>?<query>` → `https://pathsto.org/<ruta>?<query>`, con un 301, desde el Worker: no depende de «Always Use HTTPS» en la zona (abajo, el ajuste recomendado igual). |
 | Producción | `wrangler.toml` `[vars]`, `deploy.yml` | `SITE_URL=https://pathsto.org`. |
 
 ### Cómo se rearma solo cuando cambia un camino
 
-Sin tokens entre repos y sin tocar los repos de contenido: el workflow corre cada 15 minutos un trabajo chico (sin `npm ci`) que hace `node tools/desplegar.mjs comparar https://pathsto.org/version.json`. Compara lo desplegado con el último commit de la rama de cada repo de `caminos.json` (con `git ls-remote`, que en repos públicos no pide token) y con el último de la app. Si algo cambió, o si no puede leer `version.json`, arma y despliega; si no, termina ahí. En el resumen de la corrida queda por qué desplegó.
+Sin tokens entre repos y sin tocar los repos de contenido: el workflow corre cada 15 minutos un trabajo chico (sin `npm ci`) que hace `node tools/desplegar.mjs comparar https://pathsto.org/version.json`. Compara lo desplegado con el último commit de la rama de cada repo de `caminos.json` (con `git ls-remote`, que en repos públicos no pide token) y con el último de la app. Si algo cambió, arma y despliega; si no, termina ahí. En el resumen de la corrida queda por qué desplegó. Si no puede leer `version.json` (sin red, un 403 de una regla de la zona, un 404, algo que no es JSON), no lo toma como un cambio: deja un aviso y no despliega, así un error que dura no redespliega cada 15 minutos. Por eso el primer despliegue lo hace un push a `main` o una corrida a mano, no el cron.
 
 Cosas a saber del cron de GitHub:
 
 - Puede atrasarse unos minutos en horas de mucho uso.
 - En un repo público, GitHub lo apaga si el repo pasa 60 días sin actividad. Se vuelve a prender desde Actions → Deploy → *Enable workflow*.
-- Si un despliegue falla, el siguiente cron lo vuelve a intentar (lo desplegado sigue sin coincidir): falla cada 15 minutos hasta que se arregle, con el mail de aviso de GitHub.
+- Primero se despliega `www` y después el sitio, que lleva `version.json`: la versión nueva se publica solo si salieron los dos. Si falla cualquiera, el siguiente cron lo vuelve a intentar (lo desplegado sigue sin coincidir): falla cada 15 minutos hasta que se arregle, con el mail de aviso de GitHub.
+- El token y el id de la cuenta llegan solo al control de los secretos y a los dos `wrangler deploy`, no a `npm ci` ni al armado: los scripts de instalación de las dependencias no los ven.
 - Mientras falten los secretos, el cron no falla: deja un aviso y no despliega. Un push a `main` o una corrida a mano sí fallan, con «Falta CLOUDFLARE_API_TOKEN» (o el id de la cuenta) y el comando para cargarlo.
 
 ### La sesión en pathsto.org
@@ -73,6 +75,8 @@ Las rutas de un Worker necesitan un registro DNS con proxy (nube naranja) para c
 | `AAAA` | `www` | `100::` | Proxied |
 
 `100::` es una dirección que no lleva a ningún lado: todo lo atiende el Worker antes de llegar ahí. Los registros de mail que pida Resend después (MX, SPF, DKIM) no chocan con estos.
+
+Ajustes recomendados de la zona, aunque el Worker ya redirige http a https por su cuenta: **SSL/TLS → Edge Certificates → Always Use HTTPS: On** (Cloudflare redirige antes de llegar al Worker, también para `/_astro/*` y lo demás que sale directo de los archivos) y **Minimum TLS Version: TLS 1.2**. El sitio ya manda `Strict-Transport-Security` de un año desde `_headers`; no hace falta prender HSTS en la zona, y conviene no sumar `includeSubDomains` ni `preload` mientras haya otros subdominios en duda.
 
 ### 2. El token de Cloudflare
 
@@ -132,6 +136,7 @@ Al mergear el PR a `main` despliega solo; también se puede correr a mano en **A
 - `https://pathsto.org` abre la portada, y `https://pathsto.org/version.json` dice los commits desplegados.
 - `curl -sI https://pathsto.org/materias/programacion` responde `301` con `location: /ciberseguridad/tramos/programacion/`.
 - `curl -sI https://www.pathsto.org/acerca/` responde `301` con `location: https://pathsto.org/acerca/`.
+- `curl -sI http://pathsto.org/acerca/` responde `301` con `location: https://pathsto.org/acerca/`.
 - `curl -s https://pathsto.org/api/auth/formulario` devuelve el formulario (llega a momo).
 - Entrar con un mail habilitado: el link del mail lleva a `pathsto.org/entrar/`, y en las herramientas del navegador la cookie `gufa_sesion` es de `pathsto.org`, `HttpOnly`, `Secure` y `SameSite=Lax`.
 
@@ -144,17 +149,17 @@ node tools/traer-carreras.mjs ..                  # los repos de caminos.json, a
 SITE_URL=https://pathsto.org node tools/peso.mjs --armar
 node tools/desplegar.mjs preparar                 # version.json y límites
 npx wrangler deploy --dry-run                     # y: npx wrangler deploy --dry-run -c deploy/www/wrangler.toml
-npx wrangler dev --var API_ORIGIN:http://127.0.0.1:3000   # el sitio, los 301 y /api contra una API local
+npx wrangler dev --local-protocol https --var API_ORIGIN:http://127.0.0.1:3000   # el sitio, los 301 y /api contra una API local
 node --test tools/worker.test.mjs tools/desplegar.test.mjs
 ```
 
-`wrangler dev` corre el mismo motor que Cloudflare, con `_redirects` y `_headers`.
+`wrangler dev` corre el mismo motor que Cloudflare, con `_redirects` y `_headers`. Va con `--local-protocol https` porque le pasa al Worker los pedidos con el host de la ruta (`pathsto.org`): por http, el Worker los redirigiría a `https://pathsto.org`, como en producción.
 
 ## Límites del plan gratis frente a lo que Paths To usa
 
 | Límite (plan gratis) | Valor | Lo que usa Paths To | ¿Alcanza? |
 |---|---|---|---|
-| Pedidos al Worker | 100.000 por día | Solo los de `/api` (sesión, progreso, pasos) y los de `www` | Sí, de sobra |
+| Pedidos al Worker | 100.000 por día | Las páginas (uno por página abierta), los de `/api` (sesión, progreso, pasos) y los de `www`. Los de `/_astro`, `/medios` y las ilustraciones no cuentan | Sí, para miles de personas por día. Si un día no alcanza, sacar del Worker más rutas en `run_worker_first` y dejar el http → https a «Always Use HTTPS» |
 | CPU por pedido | 10 ms | Hoy el Worker solo reenvía. Con la API adentro: hashes, firmas y JSON | Sí. Con la API, medirlo en las métricas del Worker |
 | Subpedidos por invocación | 50 | Hoy uno (el proxy). Con Neon por HTTP, cada consulta es uno: `exportar` hace 8 | Sí |
 | Archivos estáticos | 20.000 por versión, 25 MiB cada uno | 219 archivos, 6 MB, con ciberseguridad, base y pensamiento | Sí |

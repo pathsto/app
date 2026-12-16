@@ -15,6 +15,7 @@ const ir = prefijo(idioma);
   <p id="sin-sesion" hidden set:html={t("cuenta.sinSesion", { href: `${ir}/entrar/?volver=${ir}/cuenta/` })} />
   <section id="con-sesion" hidden>
     <p set:html={t("cuenta.entraste")} />
+    <p>{t("cuenta.nombreIntro")} <button id="otro-nombre" type="button">{t("cuenta.otroNombre")}</button></p>
 
     <h2>{t("cuenta.datos")}</h2>
     <p>{t("cuenta.exportarIntro")}</p>
@@ -30,25 +31,34 @@ const ir = prefijo(idioma);
 </StarlightPage>
 
 <script>
-  import { api, yo } from "../../lib/api";
+  import { api, borrarCuenta, yo } from "../../lib/api";
   import { tPagina, prefijoPagina } from "../../lib/textos";
   const t = tPagina();
   const alumno = await yo();
   if (!alumno) {
     document.getElementById("sin-sesion")!.hidden = false;
   } else {
-    document.getElementById("email")!.textContent = alumno.email;
+    document.getElementById("nombre")!.textContent = alumno.nombre;
     document.getElementById("alta")!.textContent = new Date(alumno.alta).toLocaleDateString(t.idioma === "es" ? "es-AR" : t.idioma);
     document.getElementById("con-sesion")!.hidden = false;
   }
+  document.getElementById("otro-nombre")?.addEventListener("click", async (e) => {
+    const boton = e.currentTarget as HTMLButtonElement;
+    boton.disabled = true;
+    try {
+      const { nombre } = await api<{ nombre: string }>("/nombre", { body: {} });
+      document.getElementById("nombre")!.textContent = nombre;
+    } finally {
+      boton.disabled = false;
+    }
+  });
   document.getElementById("salir")?.addEventListener("click", async () => {
     await api("/auth/salir", { body: {} });
     location.href = `${prefijoPagina()}/`;
   });
   document.getElementById("borrar")?.addEventListener("click", async () => {
     if (!confirm(t("cuenta.confirmar"))) return;
-    await api("/cuenta", { metodo: "DELETE" });
-    for (const k of Object.keys(localStorage)) if (k.startsWith("gufa:")) localStorage.removeItem(k);
+    await borrarCuenta();
     const m = document.getElementById("mensaje")!;
     m.textContent = t("cuenta.borrada");
     m.hidden = false;

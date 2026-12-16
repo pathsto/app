@@ -26,7 +26,7 @@
 }
 .gufa-clase .gufa-md :is(p, ul, ol, blockquote) { margin-block: 0 1em; }
 .gufa-clase .gufa-md li + li { margin-top: .35em; }
-.gufa-clase .gufa-md :is(h1, h2, h3) { line-height: 1.3; margin-block: 1.6em .5em; scroll-margin-top: calc(var(--alto-nav, 3.5rem) + 4.5rem); }
+.gufa-clase .gufa-md :is(h1, h2, h3) { line-height: 1.3; margin-block: 1.6em .5em; scroll-margin-top: 4.5rem; }
 .gufa-clase .gufa-md h1 { font-size: 1.5em; margin-top: 1em; }
 .gufa-clase .gufa-md h2 { font-size: 1.25em; }
 .gufa-clase .gufa-md h3 { font-size: 1.1em; }
@@ -35,9 +35,10 @@
 /* Un poco más de aire que un párrafo arriba y abajo, para que lo que sigue no quede pegado a la última fila. */
 .gufa-clase .gufa-md > .gufa-tabla { margin-block: 1.25em 1.5em; }
 
-/* --- Barra de la lectura: tiempo, letra, voz y avance. Queda a la vista mientras se lee. */
+/* --- Barra de la lectura: tiempo, letra, voz y avance. Queda a la vista mientras se lee, pegada al borde de arriba: el
+   encabezado del sitio no es fijo, así que no hay que dejarle lugar (con un desplazamiento, el texto pasaba por arriba). */
 .gufa-lectura-barra {
-  position: sticky; top: var(--alto-nav, 3.5rem); z-index: 5;
+  position: sticky; top: 0; z-index: 5;
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .75rem;
   margin: 0 -1rem; padding: .4rem 1rem .55rem;
   background: var(--fondo); border-bottom: 1px solid var(--linea);
@@ -105,19 +106,17 @@
 
 /* --- Imprimir o guardar como PDF: solo el texto de la clase, completo, con los links a la vista */
 @media print {
-  .encabezado, .gufa-navegacion, .gufa-pagina-vecinas, .saltar, footer, .gufa-progreso, .gufa-resto, .gufa-seguir-fijo, #aviso-sesion,
-  .gufa-lectura-barra, .gufa-clase button, .gufa-clase textarea, .gufa-error, .gufa-video, .gufa-video-portada {
+  .encabezado, .gufa-navegacion, .gufa-pagina-vecinas, .saltar, footer, .gufa-progreso, .gufa-paso-nav, #aviso-sesion, #fin,
+  .gufa-lectura-barra, .gufa-clase button, .gufa-clase textarea, .gufa-error, .gufa-video, .gufa-video-portada, .gufa-decision-arte {
     display: none !important;
   }
-  /* Todo el recorrido abierto, también lo bloqueado y lo plegado (las soluciones siguen ocultas). */
-  .gufa-clase .gufa-bloque[hidden], .gufa-clase .gufa-pasos[hidden], .gufa-clase .gufa-paso-cuerpo[hidden] { display: block !important; }
-  .gufa-clase .gufa-paso-cabecera { display: grid !important; padding: .3rem 0; }
-  .gufa-clase .gufa-bloque-boton { display: flex !important; padding: 0; }
-  .gufa-paso-estado, .gufa-bloque-estado { display: none !important; }
-  .gufa-paso, .gufa-paso.actual { border: 0; box-shadow: none; break-inside: auto; }
-  .gufa-paso-cuerpo { border: 0; padding: 0; }
-  .gufa-bloque-titulo { break-after: avoid; }
-  .gufa-bloque-nombre::before { display: none; }
+  /* Todos los pasos seguidos, también los bloqueados, como en «Ver todo junto» (las soluciones siguen ocultas). */
+  .gufa-clase .gufa-pantalla.gufa-paso[hidden], .gufa-clase[data-vista] .gufa-paso { display: block !important; }
+  .gufa-clase .gufa-pantalla.gufa-decision[hidden], .gufa-clase[data-vista] .gufa-decision { display: flex !important; }
+  .gufa-clase .gufa-pantalla + .gufa-pantalla { margin-top: 1.5rem !important; }
+  .gufa-paso-estado { display: none !important; }
+  .gufa-paso { break-inside: auto; }
+  .gufa-paso-cabecera { break-after: avoid; margin-bottom: .6rem; padding-bottom: .4rem; border-bottom-width: 1px; }
   .gufa-clase .gufa-md { --gufa-medida: none; font-size: 11pt; line-height: 1.5; }
   .gufa-tabla { overflow: visible; }
   .gufa-clase .gufa-md a[href^="http"]::after, .gufa-recurso a[href^="http"]::after, .gufa-obra a[href^="http"]::after {

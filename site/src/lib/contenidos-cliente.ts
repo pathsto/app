@@ -2,21 +2,25 @@
 //   · Marca las clases hechas con el progreso guardado: el de este navegador y, con sesión, el de la cuenta.
 //   · En la clase actual, copia el estado de cada paso (hecho, bloqueado, el que se ve) de la clase misma, que lo dibuja
 //     src/lib/clase.ts; los enlaces #paso-<id> los atiende la clase, como los de «Elegir otro paso».
-//   · En compu se esconde y vuelve, y lo recuerda (gufa:contenidos; un script en la cabeza lo aplica antes de pintar). En
-//     celu es un panel: lo abre el botón «Contenidos», lo cierran Escape, tocar afuera o elegir un enlace.
-import { claveLocal } from "./api";
+//   · En compu ancha (80rem o más) se esconde y vuelve, y lo recuerda (gufa:contenidos; un script en la cabeza lo aplica
+//     antes de pintar). Más angosto es un panel: lo abre el botón «Contenidos» (un enlace a la barra, desde el HTML), lo
+//     cierran Escape, tocar el fondo (que no toca lo de atrás) o elegir un enlace.
+//   · Con sesión, las clases hechas de la cuenta. Sin sesión no pide nada: pregunta a la cuenta solo si este navegador vio
+//     una sesión o si la clase, que sí pregunta, se entera de que hay una (haySesion y gufa:sesion en api.ts).
+import { claveLocal, haySesion, recordarSesion } from "./api";
 
 const CLAVE = "gufa:contenidos";
 
 export function iniciarContenidos(nav: HTMLElement) {
   const caja = nav.closest<HTMLElement>(".con-contenidos");
-  const abrir = document.querySelector<HTMLButtonElement>(".gufa-contenidos-abrir");
+  const abrir = document.querySelector<HTMLAnchorElement>(".gufa-contenidos-abrir");
   const cerrar = nav.querySelector<HTMLButtonElement>(".gufa-contenidos-cerrar");
   if (!caja || !abrir || !cerrar) return;
   const raiz = document.documentElement;
-  const compu = matchMedia("(min-width: 64rem)");
+  const compu = matchMedia("(min-width: 80rem)");
   caja.dataset.listo = "";
-  cerrar.hidden = false;
+  // Con JS, el enlace a la barra es un botón que la abre.
+  abrir.setAttribute("role", "button");
 
   // --- Esconder en compu, panel en celu.
   const guardar = (oculta: boolean) => {
@@ -44,12 +48,22 @@ export function iniciarContenidos(nav: HTMLElement) {
     expandido();
     if (foco) abrir!.focus();
   }
-  abrir.addEventListener("click", () => {
+  const actuar = () => {
     if (!compu.matches) return abrirPanel();
     delete raiz.dataset.contenidos;
     guardar(false);
     expandido();
-    nav.querySelector<HTMLElement>("a[aria-current], a")?.focus();
+    // El foco, a lo que se está viendo: el paso, la clase o el desafío.
+    (nav.querySelector<HTMLElement>('a[aria-current="step"]') ?? nav.querySelector<HTMLElement>('a[aria-current="page"]') ?? nav.querySelector("a"))?.focus();
+  };
+  abrir.addEventListener("click", (e) => {
+    e.preventDefault();
+    actuar();
+  });
+  abrir.addEventListener("keydown", (e) => {
+    if (e.key !== " ") return;
+    e.preventDefault();
+    actuar();
   });
   cerrar.addEventListener("click", () => {
     if (!compu.matches) return cerrarPanel(true);
@@ -61,9 +75,12 @@ export function iniciarContenidos(nav: HTMLElement) {
   addEventListener("keydown", (e) => {
     if (e.key === "Escape" && abierta()) cerrarPanel(true);
   });
-  document.addEventListener("pointerdown", (e) => {
-    const donde = e.target as Node;
-    if (abierta() && !nav.contains(donde) && !abrir.contains(donde)) cerrarPanel(true);
+  // El fondo es la propia caja (su ::before tapa la página): tocarlo solo cierra. Se espera al click, no al primer
+  // contacto, así el fondo sigue ahí cuando llega el click y no lo recibe lo de atrás.
+  caja.addEventListener("click", (e) => {
+    if (!abierta() || e.target !== caja) return;
+    e.preventDefault();
+    cerrarPanel(true);
   });
   nav.addEventListener("click", (e) => {
     if ((e.target as HTMLElement).closest("a")) cerrarPanel(false);
@@ -106,17 +123,29 @@ export function iniciarContenidos(nav: HTMLElement) {
     }
   }
   marcar();
-  // Sin sesión la API contesta 401 y queda lo de este navegador.
-  fetch(`/api/progreso?carrera=${encodeURIComponent(ambito)}`, { credentials: "same-origin" })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((r: { clases?: { clase: string; pasos: number }[] } | null) => {
-      for (const c of r?.clases ?? []) hechos.set(c.clase, Math.max(hechos.get(c.clase) ?? 0, c.pasos));
-      marcar();
-    })
-    .catch(() => {});
+  // Con sesión, lo de la cuenta. Sin preguntarle a la API: si este navegador vio una sesión, o cuando otro script de la
+  // página (la clase) se entera de que hay una.
+  let pedido = false;
+  const deLaCuenta = () => {
+    if (pedido) return;
+    pedido = true;
+    fetch(`/api/progreso?carrera=${encodeURIComponent(ambito)}`, { credentials: "same-origin" })
+      .then((r) => {
+        if (r.status === 401) recordarSesion(false);
+        return r.ok ? r.json() : null;
+      })
+      .then((r: { clases?: { clase: string; pasos: number }[] } | null) => {
+        for (const c of r?.clases ?? []) hechos.set(c.clase, Math.max(hechos.get(c.clase) ?? 0, c.pasos));
+        marcar();
+      })
+      .catch(() => {});
+  };
+  if (haySesion()) deLaCuenta();
+  addEventListener("gufa:sesion", (e) => (e as CustomEvent<boolean>).detail && deLaCuenta());
+
+  const clase = document.getElementById("clase");
 
   // --- Los pasos de la clase actual, como los dibuja la clase.
-  const clase = document.getElementById("clase");
   const pasos = [...nav.querySelectorAll<HTMLElement>(".gufa-contenidos-pasos > li")];
   if (!clase || !pasos.length) return;
   const actual = nav.querySelector<HTMLElement>("li[data-clase].actual");
@@ -130,7 +159,8 @@ export function iniciarContenidos(nav: HTMLElement) {
       const completo = pantalla.classList.contains("completo");
       li.classList.toggle("completo", completo);
       li.classList.toggle("bloqueado", pantalla.classList.contains("bloqueado"));
-      estado(li, completo ? nav.dataset.hecho! : "");
+      const bloqueado = pantalla.classList.contains("bloqueado");
+      estado(li, completo ? nav.dataset.hecho! : bloqueado ? nav.dataset.bloqueado! : "");
       const a = li.querySelector("a")!;
       if (deAUno && !pantalla.hidden) a.setAttribute("aria-current", "step");
       else a.removeAttribute("aria-current");

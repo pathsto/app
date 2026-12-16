@@ -44,7 +44,7 @@ Medido con `tools/peso.mjs` sobre la clase más pesada, `intro-seguridad/02` en 
 
 ## La barra de contenidos de una clase
 
-En una clase o un desafío, la barra de contenidos muestra solo su materia: sus clases, los pasos de la actual, sus desafíos y su evaluación. Reemplaza la lista plegada «En esta materia» de la navegación y cuenta en la fila de la barra del desglose. En la clase más pesada (`intro-seguridad/08` en inglés, `gufa_ciberseguridad` en `f5d2067`, `gufa_base` en `cc959cf`) la página pasó de 100,1 KB a 103,6 KB: la navegación con la barra pesa 4,9 KB. Crece con las clases de la materia y los pasos de la clase, no con la carrera. Su script (marcar lo hecho, esconder y el panel de celu) va en su archivo.
+En una clase o un desafío, la barra de contenidos muestra solo su materia: sus clases, los pasos de la actual, sus desafíos y su evaluación. Reemplaza la lista plegada «En esta materia» de la navegación y cuenta en la fila de la barra del desglose. En la clase más pesada (`intro-seguridad/08` en inglés, `gufa_ciberseguridad` en `f5d2067`, `gufa_base` en `cc959cf`) la página pasó de 100,1 KB a 103,7 KB: la navegación con la barra pesa 4,9 KB. Crece con las clases de la materia y los pasos de la clase, no con la carrera. Su script (marcar lo hecho, esconder y el panel de celu) y su CSS (5 KB) van en sus archivos, que cargan solo las clases y los desafíos.
 
 ## Cómo escala
 

@@ -26,10 +26,37 @@ export async function api<T = any>(ruta: string, opciones: { metodo?: string; bo
  */
 export async function yo(): Promise<{ nombre: string; alta: string } | null> {
   try {
-    return await api("/yo");
-  } catch {
+    const a = await api<{ nombre: string; alta: string }>("/yo");
+    recordarSesion(true);
+    return a;
+  } catch (e) {
+    if (e instanceof ErrorApi && e.estado === 401) recordarSesion(false);
     return null;
   }
+}
+
+/**
+ * Si este navegador vio una sesión la última vez que preguntó (/api/yo). Sirve para no pedirle nada a la API sin
+ * sesión en páginas que no preguntan por ella. No es la sesión: la cookie la sabe solo la API. Cada respuesta de yo()
+ * la actualiza y avisa con el evento gufa:sesion.
+ */
+const SESION = "gufa:sesion";
+export function haySesion(): boolean {
+  try {
+    return localStorage.getItem(SESION) === "1";
+  } catch {
+    return false;
+  }
+}
+export function recordarSesion(hay: boolean) {
+  try {
+    if (hay) localStorage.setItem(SESION, "1");
+    else localStorage.removeItem(SESION);
+  } catch {
+    // Sin localStorage, sin recuerdo.
+  }
+  // Para los scripts de la página que esperan saber si hay sesión sin preguntarle a la API (la barra de contenidos).
+  dispatchEvent(new CustomEvent("gufa:sesion", { detail: hay }));
 }
 
 /** Borra la cuenta con todo su progreso y lo que este navegador guardaba, así no vuelve a subirse al entrar. */

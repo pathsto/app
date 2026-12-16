@@ -290,9 +290,8 @@
     "nav": "Class steps",
     "falta": "Finish this step to continue.",
     "seguirA": "Next: {paso}",
-    "faltaDecision": "To continue, choose an option. If you have no idea, “I don't know yet” counts too.",
+    "faltaDecision": "Choose the one that seems most likely: getting it wrong before reading helps too. If you truly have no idea, “I don't know yet”.",
     "esperaPaso": "Still to do: <a href=\"{href}\">{paso}</a>.",
-    "esperaPrevia": "Shown after you <a href=\"{href}\">answer the question before reading</a>.",
     "esperaDecision": "Shown after you <a href=\"{href}\">decide before reading</a>."
   },
   "paso": {
@@ -1042,7 +1041,7 @@
     "ayuda": "Choose with what you know today, without looking it up: it isn't graded. The question comes back in step {n}, after reading, and you compare there.",
     "opciones": "Your answer before reading",
     "elegiste": "You chose “{opcion}”. You can change it until you reach step {n}.",
-    "elegisteNoSe": "You noted you don't know yet: that counts too. You can change it until you reach step {n}.",
+    "elegisteNoSe": "You noted you don't know yet. Next time, take a guess: even if you're wrong, trying before reading helps you remember. You can change it until you reach step {n}.",
     "noSe": "I don't know yet",
     "noSabiaBien": "Before reading you didn't know, and now you got it right. What in the reading made it clear?",
     "noSabiaMal": "Before reading you didn't know, and this one still wasn't right. Go back to the reading before you continue.",

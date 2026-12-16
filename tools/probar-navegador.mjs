@@ -330,6 +330,10 @@ async function probarTodoAntesDePensar(ruta) {
     // El aviso lleva a lo que falta, y atrás y adelante llevan la pantalla hasta el paso.
     const enVista = (id) => page.evaluate((id) => { const r = document.querySelector(`#${id}`).getBoundingClientRect(); return r.top >= -2 && r.top < innerHeight; }, id);
     const ultimo = despues.at(-1).id;
+    // El aviso dice el tipo del paso que falta: «Falta: Pregunta previa.».
+    const textosAviso = JSON.parse(readFileSync(join(raizRepo, `site/src/textos/${ruta.startsWith("/en/") ? "en" : "es"}.json`), "utf8"));
+    const tipoPrevia = await page.locator(`#${orden[previa].id}`).getAttribute("data-tipo-nombre");
+    assert.equal(await page.locator(`#${ultimo} .gufa-espera`).textContent(), textosAviso.recorrido.esperaPaso.replace(/<[^>]+>/g, "").replace("{paso}", tipoPrevia), "con la previa sin responder, el aviso no dice «Falta: Pregunta previa»");
     await page.locator(`#${ultimo} .gufa-espera a`).click();
     await page.waitForFunction((id) => location.hash === `#${id}`, orden[previa].id);
     for (let i = 0; i < 20 && !(await enVista(orden[previa].id)); i++) await page.waitForTimeout(100);
@@ -351,7 +355,8 @@ async function probarTodoAntesDePensar(ruta) {
       // decisión dice qué falta y enlaza a eso, no a la decisión cerrada.
       for (const p of orden.slice(previa + 1, k)) {
         const aviso = page.locator(`#${tras.id} .gufa-espera`);
-        const nombre = await page.locator(`#${p.id}`).evaluate((el) => el.dataset.titulo || el.dataset.tipoNombre);
+        // El tipo del paso («Repaso»), no su título.
+        const nombre = await page.locator(`#${p.id}`).evaluate((el) => el.dataset.tipoNombre);
         const textos = JSON.parse(readFileSync(join(raizRepo, `site/src/textos/${ruta.startsWith("/en/") ? "en" : "es"}.json`), "utf8"));
         assert.equal(await aviso.textContent(), textos.recorrido.esperaPaso.replace(/<[^>]+>/g, "").replace("{paso}", nombre), `con ${p.id} sin hacer, el aviso no dice qué falta`);
         assert.equal(await aviso.locator("a").getAttribute("href"), `#${p.id}`, `con ${p.id} sin hacer, el aviso no enlaza a ${p.id}`);
@@ -1434,6 +1439,9 @@ async function probarSeguirDesdeDecision(page, api) {
     return JSON.parse(localStorage.getItem(`gufa:${c.dataset.carrera}:${c.dataset.clase}`)).autoev[d.dataset.decision];
   });
   assert.deepEqual(guardada, { respuesta: "nose", correcta: null }, "«Todavía no sé» no se guardó como elección sin nota");
+  // La devolución invita a arriesgar la próxima vez (equivocarse antes de leer también ayuda).
+  const n = await page.locator("#decision").evaluate((d) => Number(document.querySelector(`.gufa-paso[data-paso="${d.dataset.paso}"]`).dataset.i) + 1);
+  assert.equal(await page.locator("#decision .gufa-decision-elegida").textContent(), textos.decision.elegisteNoSe.replace("{n}", n), "al elegir «Todavía no sé», la devolución no invita a arriesgar");
   if (despues) {
     const esperado = `${textos.recorrido.seguirA.replace("{paso}", tituloDespues)} →`;
     assert.equal((await seguir.textContent()).trim().replace(/\s+/g, " "), esperado, "Seguir desde la decisión no nombra el paso siguiente");

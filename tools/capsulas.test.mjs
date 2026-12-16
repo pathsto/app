@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validarContenido } from "./validar.mjs";
 import { capsulas, faltaCapsulas, RESERVADAS } from "./carrera.mjs";
-import { avisosDeOpciones, avisosDeRitmo, contarPalabras, PALABRAS_CAPSULA, REPASO } from "./capsulas.mjs";
+import { avisosDeOpciones, avisosDeRitmo, contarPalabras, PALABRAS_CAPSULA, PALABRAS_TARJETA, partesDe, REPASO } from "./capsulas.mjs";
 import { estadoTraducciones, unidadesDeTraduccion } from "./idiomas.mjs";
 import { claveRepaso, dia, leerClaveRepaso, etapa, intercalar, juntar, leerEstado, pendientes, retomar, todasRespondidas, vacio } from "../site/src/lib/capsulas-repaso.ts";
 
@@ -43,13 +43,25 @@ test("el curso en cápsulas de ejemplo es válido", () => {
 
 test("rechaza una cápsula de más de 450 palabras, y una integración puede ser más larga", () =>
   conCopia((dir) => {
-    writeFileSync(join(dir, capsula1, "texto.md"), "palabra ".repeat(PALABRAS_CAPSULA + 1));
-    assert.match(errores(dir), /tiene 451 palabras y una cápsula tiene como mucho 450/);
+    // En secciones de 100 palabras, para que cada tarjeta entre en la pantalla: 5 × 100 = 500.
+    const secciones = (n) => Array.from({ length: n }, (_, i) => `## Parte ${i}\n\n${"palabra ".repeat(98)}`).join("\n\n");
+    writeFileSync(join(dir, capsula1, "texto.md"), secciones(5));
+    assert.match(errores(dir), /tiene 500 palabras y una cápsula tiene como mucho 450/);
     editar(dir, "capsulas.json", (c) => {
       c.unidades[0].capsulas[0].tipo = "integracion";
       return c;
     });
     assert.doesNotMatch(errores(dir), /palabras/);
+  }));
+
+test("cada tarjeta de texto (una sección «## ») entra en una pantalla de celular", () =>
+  conCopia((dir) => {
+    writeFileSync(join(dir, capsula1, "texto.md"), `Comienzo corto.\n\n## Larga\n\n${"palabra ".repeat(PALABRAS_TARJETA + 5)}`);
+    assert.match(errores(dir), /la tarjeta 2 \(«Larga»\) tiene \d+ palabras/);
+    assert.deepEqual(
+      partesDe("Uno.\n\n## Dos\n\nTexto.").map((p) => p.titulo),
+      [null, "Dos"],
+    );
   }));
 
 test("rechaza más de dos preguntas en una cápsula", () =>

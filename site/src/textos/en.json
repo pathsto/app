@@ -23,7 +23,7 @@
       "titulo": "The plan of {carrera}",
       "explica": "Each square is a course, in columns by step.",
       "clases": "with classes to take",
-      "material": "with a syllabus",
+      "material": "with a syllabus, no classes yet",
       "plan": "in the plan",
       "mas": {
         "one": "And one more program.",
@@ -84,7 +84,7 @@
       },
       "sinClases": "There are no classes to take yet.",
       "paraCursar": "Ready to take",
-      "conPrograma": "With a syllabus",
+      "conPrograma": "No classes yet",
       "bloques": "How the plan is organized",
       "correlatividades": "See prerequisites",
       "repo": "See the repo on GitHub",

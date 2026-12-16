@@ -1,0 +1,15 @@
+{
+  "id": "huerta",
+  "titulo": "Huerta en casa (ficticia)",
+  "version": "0.1.0",
+  "descripcion": "Carrera inventada para probar que una carrera se suma solo por config. No es una carrera de GUFA.",
+  "vertical": { "id": "oficios", "nombre": "Oficios ficticios" },
+  "idiomas": ["es"],
+  "licencia": "CC-BY-4.0",
+  "repo": "ejemplo/huerta-ficticia",
+  "materias": [
+    { "id": "regar", "titulo": "Regar una maceta (ficticia)", "paso": 1, "requiere": [] },
+    { "id": "leer", "titulo": "Leer con atención (ficticia, común)", "paso": 1, "requiere": [], "desde": "ejemplo/base-ficticia" },
+    { "id": "cosechar", "titulo": "Cosechar (ficticia, solo en el plan)", "paso": 2, "requiere": ["regar", "leer"] }
+  ]
+}

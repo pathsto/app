@@ -8,3 +8,4 @@ dist/
 tools/ejemplo/materias/*/labs/*/trabajo/
 tools/ejemplo/materias/*/desafios/*/trabajo/
 tools/ejemplo/materias/*/desafios/*/resultado.json
+site/dist-prueba-*/

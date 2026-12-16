@@ -6,15 +6,16 @@
 import ThemeSelect from "@astrojs/starlight/components/ThemeSelect.astro";
 import { carreras, bases, prefijo } from "../lib/contenido";
 import { traductor } from "../lib/textos";
-import { reposDelPie } from "../../../tools/pie.mjs";
+import { reposDelPie, licenciasDelMaterial, REPO_APP } from "../../../tools/pie.mjs";
 
 const idioma = Astro.locals.starlightRoute.lang;
 const t = traductor(idioma);
 const inicio = `${prefijo(idioma)}/`;
 const repos = reposDelPie({ carreras: carreras(idioma), bases: bases(idioma), configuradas: JSON.parse(process.env.GUFA_REPOS ?? "[]") });
 const nombre = (r: (typeof repos)[number]) => (r.tipo === "app" ? t("pie.app") : r.titulo);
-const CC = `https://creativecommons.org/licenses/by-sa/4.0/deed.${idioma === "en" ? "en" : "es"}`;
-const MIT = "https://github.com/msenatori/gufa/blob/main/LICENSE";
+// La licencia del material es la de cada carrera y cada base (su json o su LICENSE): la app no supone ninguna.
+const material = licenciasDelMaterial([...carreras(idioma), ...bases(idioma)], idioma);
+const MIT = `https://github.com/${REPO_APP}/blob/main/LICENSE`;
 ---
 
 <footer class="gufa-pie">
@@ -41,7 +42,20 @@ const MIT = "https://github.com/msenatori/gufa/blob/main/LICENSE";
     <div class="gufa-pie-columna">
       <h2>{t("pie.licencias")}</h2>
       <ul>
-        <li>{t("pie.material")} <a href={CC} hreflang={idioma === "en" ? "en" : "es"}>CC BY-SA 4.0</a></li>
+        {
+          (material.licencias.length > 0 || material.sinDato) && (
+            <li>
+              {t("pie.material")}{" "}
+              {material.licencias.map((l, i) => (
+                <>
+                  {i > 0 && " · "}
+                  {l.url ? <a href={l.url} hreflang={idioma}>{l.nombre}</a> : <span>{l.nombre}</span>}
+                </>
+              ))}
+              {material.sinDato && <span>{material.licencias.length ? ` · ${t("pie.materialOtras")}` : t("pie.materialRepo")}</span>}
+            </li>
+          )
+        }
         <li>{t("pie.codigo")} <a href={MIT}>MIT</a></li>
       </ul>
     </div>

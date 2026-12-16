@@ -8,13 +8,18 @@ import { migrar } from "../src/migrar.ts";
 import { leerConfig } from "../src/tipos.ts";
 import type { Db, Mail } from "../src/tipos.ts";
 import { firmarFormulario, revisarFormulario, SITEVERIFY } from "../src/proteccion.ts";
+import { huellaDeMail } from "../src/cripto.ts";
+import { mailerLog } from "../src/mail.ts";
+import { RE_NOMBRE } from "../src/nombres.ts";
 
 const url = process.env.TEST_DATABASE_URL;
 const SITIO = "http://gufa.test";
 const skip = !url && "falta TEST_DATABASE_URL";
 
 const SECRETO = "secreto-de-prueba";
-const ENV = { SITE_URL: SITIO, ALLOWED_EMAILS: "yo@ejemplo.com,otra@ejemplo.com", LOGIN_FORM_SECRET: SECRETO };
+const SECRETO_MAIL = "clave-de-huellas-de-prueba";
+const ENV = { SITE_URL: SITIO, ALLOWED_EMAILS: "yo@ejemplo.com,otra@ejemplo.com", LOGIN_FORM_SECRET: SECRETO, EMAIL_HASH_SECRET: SECRETO_MAIL };
+const huella = (email: string) => huellaDeMail(SECRETO_MAIL, email);
 
 let pool: pg.Pool;
 let db: Db;
@@ -129,7 +134,9 @@ test("login por link: el mail trae un link al sitio, sirve una vez y deja una co
 
   const yo = await pedir("/yo", { cookie });
   assert.equal(yo.status, 200);
-  assert.equal((await leer(yo)).email, "yo@ejemplo.com");
+  const datos = await leer(yo);
+  assert.match(datos.nombre, RE_NOMBRE, "la cuenta se muestra con un nombre generado");
+  assert.ok(!JSON.stringify(datos).includes("ejemplo"), "la API no devuelve el mail");
 
   // Segundo uso del mismo link: no.
   assert.equal((await pedir("/auth/verificar", { body: { token } })).status, 400);
@@ -139,7 +146,7 @@ test("un link vencido no sirve", { skip }, async () => {
   buzon = [];
   await pedirLink("otra@ejemplo.com");
   const token = tokenDelMail(buzon[0]);
-  await pool.query("update tokens_login set expira = now() - interval '1 minute' where email = 'otra@ejemplo.com'");
+  await pool.query("update tokens_login set expira = now() - interval '1 minute' where huella = $1", [await huella("otra@ejemplo.com")]);
   assert.equal((await pedir("/auth/verificar", { body: { token } })).status, 400);
 });
 
@@ -151,8 +158,8 @@ test("un mail no habilitado recibe la misma respuesta pero no le llega nada", { 
   assert.equal(extrano.status, 200);
   assert.deepEqual(await leer(extrano), await leer(habilitado));
   assert.deepEqual(buzon.map((m) => m.para), ["yo@ejemplo.com"]);
-  const { rows } = await pool.query("select email from tokens_login");
-  assert.deepEqual(rows.map((f) => f.email), ["yo@ejemplo.com"], "un mail no habilitado no deja nada en la base");
+  const { rows } = await pool.query("select huella from tokens_login");
+  assert.deepEqual(rows.map((f) => f.huella), [await huella("yo@ejemplo.com")], "un mail no habilitado no deja nada en la base");
 });
 
 test("límite por mail: igual para un mail habilitado que para uno que no, y no guarda el mail en claro", { skip }, async () => {
@@ -453,7 +460,8 @@ test("fusionar: el avance del navegador se suma a la cuenta sin pisar nada, y re
   const r2 = await leer(pedir("/progreso/fusionar", { body: local, cookie }));
   assert.deepEqual(r2.agregados, { pasos: 0, fechas: 0, entregas: 0, autoevaluaciones: 0, intentos: 0, desafios: 0, respuestasVf: 0 });
   const { rows } = await pool.query(
-    "select count(*)::int as n from entregas e join alumnos a on a.id = e.alumno_id where a.email = 'otra@ejemplo.com' and e.clase = 'intro-seguridad/02'",
+    "select count(*)::int as n from entregas e join alumnos a on a.id = e.alumno_id where a.huella = $1 and e.clase = 'intro-seguridad/02'",
+    [await huella("otra@ejemplo.com")],
   );
   assert.equal(rows[0].n, 2);
 
@@ -744,18 +752,129 @@ test("exportar y borrar la cuenta", { skip }, async () => {
   assert.equal(ex.status, 200);
   assert.match(ex.headers.get("content-disposition") ?? "", /attachment/);
   const datos = await leer(ex);
-  assert.equal(datos.alumno.email, "otra@ejemplo.com");
+  assert.match(datos.alumno.nombre, RE_NOMBRE);
+  assert.ok(!JSON.stringify(datos).includes("otra@ejemplo.com"), "el export no tiene el mail: la base no lo tiene");
   assert.ok(datos.entregas.some((e: { contenido: string }) => e.contenido === "mi informe"));
 
   assert.equal((await pedir("/cuenta", { metodo: "DELETE", cookie })).status, 200);
   assert.equal((await pedir("/yo", { cookie })).status, 401);
-  const { rows } = await pool.query("select count(*)::int as n from entregas e join alumnos a on a.id = e.alumno_id where a.email = 'otra@ejemplo.com'");
+  const { rows } = await pool.query("select count(*)::int as n from entregas e join alumnos a on a.id = e.alumno_id where a.huella = $1", [await huella("otra@ejemplo.com")]);
   assert.equal(rows[0].n, 0);
-  assert.equal((await pool.query("select 1 from alumnos where email = 'otra@ejemplo.com'")).rowCount, 0);
+  assert.equal((await pool.query("select 1 from alumnos where huella = $1", [await huella("otra@ejemplo.com")])).rowCount, 0);
 });
 
 test("salir cierra la sesión", { skip }, async () => {
   const cookie = await entrar("yo@ejemplo.com");
   assert.equal((await pedir("/auth/salir", { body: {}, cookie })).status, 200);
   assert.equal((await pedir("/yo", { cookie })).status, 401);
+});
+
+/** Cuántas filas de cada tabla de la base tienen el texto adentro, en cualquier columna. */
+async function tablasCon(texto: string): Promise<Record<string, number>> {
+  const { rows: tablas } = await pool.query<{ t: string }>(
+    "select table_name as t from information_schema.tables where table_schema = current_schema() and table_type = 'BASE TABLE' order by 1",
+  );
+  assert.ok(tablas.some((x) => x.t === "alumnos") && tablas.some((x) => x.t === "tokens_login"), "mira las tablas de la API");
+  const con: Record<string, number> = {};
+  for (const { t } of tablas) {
+    const { rows } = await pool.query(`select count(*)::int as n from "${t}" x where position(lower($1) in lower(x::text)) > 0`, [texto]);
+    if (rows[0].n) con[t] = rows[0].n;
+  }
+  return con;
+}
+
+test("ninguna tabla tiene el mail en claro después de registrarse, entrar y usar la cuenta, y los logs tampoco", { skip }, async () => {
+  const email = "Privada.Persona@Ejemplo.org";
+  const log: string[] = [];
+  const conLog = crearApp({
+    db,
+    // El mailer de desarrollo, que escribe el mail en el log: tampoco tiene que escribir la dirección.
+    mailer: mailerLog((s) => {
+      log.push(s);
+      buzon.push({ para: "", asunto: "", texto: s, html: "" });
+    }),
+    config: leerConfig({ ...ENV, ALLOWED_EMAILS: "privada.persona@ejemplo.org" }),
+    log: (s) => log.push(s),
+    segundoPlano: (_c, tarea) => void pendientes.push(tarea),
+  });
+  // Primera vez (registrarse) y otra más (entrar), con el mail escrito distinto: es la misma cuenta.
+  const cookie = await entrar(email, conLog);
+  const { nombre } = await leer(pedir("/yo", { cookie, en: conLog }));
+  await pedir("/pasos", { body: { carrera: "ciberseguridad", clase: "intro-seguridad/01", paso: "previa", version: "0.1.0" }, cookie, en: conLog });
+  await pedir("/entregas", { body: { carrera: "ciberseguridad", clase: "intro-seguridad/01", paso: "previa", version: "0.1.0", contenido: "algo" }, cookie, en: conLog });
+  const otra = await entrar("  privada.persona@ejemplo.ORG ", conLog);
+  assert.equal((await leer(pedir("/yo", { cookie: otra, en: conLog }))).nombre, nombre, "mismo mail, misma cuenta");
+  // Un pedido de link más, que queda pendiente en tokens_login y en los contadores.
+  await pedirLink(email, {}, { en: conLog });
+  assert.ok(log.some((l) => l.includes("/entrar/?token=")), "el log de desarrollo tiene el link");
+
+  for (const texto of [email, "privada.persona", "persona@ejemplo"]) {
+    assert.deepEqual(await tablasCon(texto), {}, `ninguna tabla tiene «${texto}»`);
+    assert.ok(!log.some((l) => l.toLowerCase().includes(texto.toLowerCase())), `ningún log tiene «${texto}»`);
+  }
+  // Lo que sí queda: la huella, en la cuenta y en el link pendiente.
+  const h = await huella(email);
+  assert.equal((await pool.query("select 1 from alumnos where huella = $1", [h])).rowCount, 1);
+  assert.ok((await pool.query("select 1 from tokens_login where huella = $1", [h])).rowCount! >= 1);
+  assert.equal((await pool.query("select 1 from limites_login where clave = $1", [`mail:${h}`])).rowCount, 1);
+});
+
+test("el link va al mail que se escribió, y una cuenta nueva recibe un nombre generado y único", { skip }, async () => {
+  const conTodos = armarApp({ ...ENV, ALLOWED_EMAILS: "" });
+  buzon = [];
+  await limpiarLimites();
+  await pedirLink(" Nueva@Ejemplo.com", {}, { en: conTodos });
+  assert.deepEqual(buzon.map((m) => m.para), ["nueva@ejemplo.com"]);
+  const nombres = new Set<string>();
+  for (const m of ["n1@ejemplo.com", "n2@ejemplo.com", "n3@ejemplo.com"]) {
+    const n = (await leer(pedir("/yo", { cookie: await entrar(m, conTodos), en: conTodos }))).nombre;
+    assert.match(n, RE_NOMBRE);
+    nombres.add(n);
+  }
+  assert.equal(nombres.size, 3);
+});
+
+test("si el nombre al azar ya es de otra cuenta, la cuenta nueva recibe otro", { skip }, async () => {
+  // Se ocupan todas las combinaciones sin número: la cuenta nueva tiene que salir con número.
+  const { SERES, COSAS } = await import("../src/nombres.ts");
+  await pool.query(
+    `insert into alumnos (huella, nombre) select 'relleno-' || s || '-' || c, s || '-' || c from unnest($1::text[]) s, unnest($2::text[]) c on conflict do nothing`,
+    [SERES, COSAS],
+  );
+  try {
+    const conTodos = armarApp({ ...ENV, ALLOWED_EMAILS: "" });
+    const n = (await leer(pedir("/yo", { cookie: await entrar("con-numero@ejemplo.com", conTodos), en: conTodos }))).nombre;
+    assert.match(n, /^[a-z]+-[a-z]+-[0-9]{2,3}$/);
+  } finally {
+    await pool.query("delete from alumnos where huella like 'relleno-%'");
+  }
+});
+
+test("otro nombre al azar: cambia el nombre, no la cuenta", { skip }, async () => {
+  const cookie = await entrar("yo@ejemplo.com");
+  const antes = (await leer(pedir("/yo", { cookie }))).nombre;
+  const r = await pedir("/nombre", { body: {}, cookie });
+  assert.equal(r.status, 200);
+  const { nombre } = await leer(r);
+  assert.match(nombre, RE_NOMBRE);
+  assert.notEqual(nombre, antes);
+  assert.equal((await leer(pedir("/yo", { cookie }))).nombre, nombre);
+  assert.equal((await pedir("/nombre", { body: {} })).status, 401);
+  assert.equal((await pedir("/nombre", { body: {}, cookie, origen: "https://malo.example" })).status, 403);
+});
+
+test("borrar la cuenta borra también sus links pendientes, y al volver a entrar es una cuenta nueva", { skip }, async () => {
+  const cookie = await entrar("otra@ejemplo.com");
+  await pedir("/pasos", { body: { carrera: "ciberseguridad", clase: "intro-seguridad/01", paso: "previa", version: "0.1.0" }, cookie });
+  await pedirLink("otra@ejemplo.com");
+  const h = await huella("otra@ejemplo.com");
+  assert.ok((await pool.query("select 1 from tokens_login where huella = $1", [h])).rowCount! > 0);
+  assert.equal((await pedir("/cuenta", { metodo: "DELETE", cookie })).status, 200);
+  assert.equal((await pool.query("select 1 from tokens_login where huella = $1", [h])).rowCount, 0);
+  const nueva = await entrar("otra@ejemplo.com");
+  assert.deepEqual((await leer(pedir("/progreso", { cookie: nueva }))).clases, [], "sin el progreso de antes");
+});
+
+test("sin EMAIL_HASH_SECRET la API no arranca", { skip }, () => {
+  assert.throws(() => armarApp({ ...ENV, EMAIL_HASH_SECRET: "" }), /EMAIL_HASH_SECRET/);
 });

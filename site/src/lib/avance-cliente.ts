@@ -86,7 +86,7 @@ const ULTIMA = "gufa-fusion";
  * Si lo que hay es igual a lo último que se subió desde este navegador, no manda nada.
  * Devuelve cuánto agregó la cuenta (0 si no había nada nuevo).
  */
-export async function fusionarConCuenta(catalogo: Catalogo, email: string, evaluaciones: CatalogoEvaluaciones = []): Promise<number> {
+export async function fusionarConCuenta(catalogo: Catalogo, cuenta: string, evaluaciones: CatalogoEvaluaciones = []): Promise<number> {
   const deClases = cuerpoFusion(catalogo, (ambito, clase) => {
     const antes = catalogo.find((c) => c.ambito === ambito && c.clase === clase && c.antes)?.antes;
     return estadoLocal(ambito, clase, antes);
@@ -99,7 +99,7 @@ export async function fusionarConCuenta(catalogo: Catalogo, email: string, evalu
     ...(ev.respuestasVf.length ? { respuestasVf: ev.respuestasVf } : {}),
   };
   if (!cuerpo.clases.length && !ev.intentos.length && !ev.desafios.length && !ev.respuestasVf.length) return 0;
-  const firma = `${email} ${JSON.stringify(cuerpo)}`;
+  const firma = `${cuenta} ${JSON.stringify(cuerpo)}`;
   try {
     if (sessionStorage.getItem(ULTIMA) === firma) return 0;
   } catch {

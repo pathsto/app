@@ -1,3 +1,5 @@
+import { normalizarMail } from "./cripto.ts";
+
 // Lo que la app necesita del mundo. Cada entorno (Node en momo, Worker en Cloudflare)
 // arma estas piezas a su manera y se las pasa a crearApp.
 
@@ -33,6 +35,11 @@ export interface Config {
   segundosFormulario: number;
   /** Clave con la que la API firma la hora en que se cargó el formulario. */
   secretoFormulario: string;
+  /**
+   * Clave de las huellas de mail (EMAIL_HASH_SECRET): la base guarda HMAC-SHA256(clave, mail) y nunca el mail. Si cambia,
+   * nadie encuentra su cuenta: se elige una vez y no se toca. Sin ella la API no arranca.
+   */
+  secretoMail: string;
   /** Cloudflare Turnstile: solo si están la clave del sitio y la secreta. */
   turnstile: { clave: string; secreto: string } | null;
 }
@@ -50,7 +57,7 @@ export function leerConfig(env: Record<string, string | undefined>): Config {
     cookieSegura: env.COOKIE_SECURE ? env.COOKIE_SECURE === "true" : siteUrl.startsWith("https://"),
     mailsPermitidos: (env.ALLOWED_EMAILS ?? "")
       .split(",")
-      .map((m) => m.trim().toLowerCase())
+      .map(normalizarMail)
       .filter(Boolean),
     minutosLink: numero(env.LINK_MINUTES, 15),
     diasSesion: numero(env.SESSION_DAYS, 30),
@@ -61,6 +68,7 @@ export function leerConfig(env: Record<string, string | undefined>): Config {
     // Sin LOGIN_FORM_SECRET se usa DATABASE_URL, que ya es secreta y es la misma en todas las instancias de la API.
     // Si tampoco está (los tests), una al azar: anda mientras viva el proceso.
     secretoFormulario: env.LOGIN_FORM_SECRET || env.DATABASE_URL || crypto.randomUUID(),
+    secretoMail: env.EMAIL_HASH_SECRET?.trim() ?? "",
     turnstile:
       env.TURNSTILE_SITE_KEY?.trim() && env.TURNSTILE_SECRET?.trim()
         ? { clave: env.TURNSTILE_SITE_KEY.trim(), secreto: env.TURNSTILE_SECRET.trim() }

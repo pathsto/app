@@ -194,6 +194,7 @@ try {
   for (const ruta of conVerdaderoFalso) await probarPagina(ruta, probarRepaso);
   for (const ruta of conDesafio) await probarPagina(ruta, probarPruebasDesafio);
   for (const ruta of ["/", "/en/", castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarPie);
+  for (const ruta of ["/mi-avance/", "/en/mi-avance/"]) await probarPagina(ruta, probarBorrarCuenta);
 } finally {
   await navegador.close();
   srv.close();
@@ -213,7 +214,7 @@ async function probarPagina(ruta, probar) {
   await contexto.route("**/*", async (r) => {
     const url = new URL(r.request().url());
     if (url.origin !== base) return r.fulfill({ status: 204, body: "" });
-    if (url.pathname === "/api/yo" && api.sesion) return r.fulfill({ status: 200, contentType: "application/json", body: '{"email":"prueba@ejemplo.com","alta":"2026-01-01"}' });
+    if (url.pathname === "/api/yo" && api.sesion) return r.fulfill({ status: 200, contentType: "application/json", body: '{"nombre":"puma-cobalto","alta":"2026-01-01"}' });
     if (url.pathname === "/api/autoevaluaciones" && api.sesion) {
       api.guardadas.push(JSON.parse(r.request().postData() ?? "{}"));
       return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
@@ -229,6 +230,11 @@ async function probarPagina(ruta, probar) {
     if (url.pathname === "/api/desafios" && api.sesion) {
       if (r.request().method() === "DELETE") api.desmarcados.push(Object.fromEntries(url.searchParams));
       else api.desafios.push(JSON.parse(r.request().postData() ?? "{}"));
+      return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
+    }
+    if (url.pathname === "/api/cuenta" && api.sesion && r.request().method() === "DELETE") {
+      api.borrada = true;
+      api.sesion = false;
       return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
     }
     if (url.pathname === "/api/evaluaciones" && api.sesion) return r.fulfill({ status: 200, contentType: "application/json", body: '{"verdaderoFalso":[],"intentos":[],"desafios":[]}' });
@@ -248,6 +254,30 @@ async function probarPagina(ruta, probar) {
   } finally {
     await contexto.close();
   }
+}
+
+/**
+ * Borrar la cuenta desde Mi avance: sin sesión no aparece; con sesión pide confirmar, «Cancelar» no borra nada y
+ * «Sí, borrar todo» llama a DELETE /api/cuenta y borra lo que guardaba este navegador.
+ */
+async function probarBorrarCuenta(page, api) {
+  assert.equal(await page.locator("#borrar-cuenta").isVisible(), false, "sin sesión no se ofrece borrar la cuenta");
+  api.sesion = true;
+  await page.evaluate(() => localStorage.setItem("gufa:ejemplo:contar/01", JSON.stringify({ completos: ["previa"] })));
+  await page.reload({ waitUntil: "load" });
+  await page.locator("#borrar-cuenta").waitFor({ state: "visible" });
+  await page.locator("#borrar-pedir").click();
+  assert.match(await page.locator("#borrar-pregunta").textContent(), /puma-cobalto/, "la confirmación nombra la cuenta");
+  await page.locator("#borrar-no").click();
+  assert.equal(await page.locator("#borrar-confirmar").isVisible(), false);
+  assert.ok(!api.borrada, "cancelar no borra");
+  await page.locator("#borrar-pedir").click();
+  await page.locator("#borrar-si").click();
+  await page.locator("#borrar-hecho").waitFor({ state: "visible" });
+  assert.ok(api.borrada, "llamó a DELETE /api/cuenta");
+  const quedan = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("gufa:")));
+  assert.deepEqual(quedan, [], "borró lo que guardaba este navegador");
+  return "confirmar, cancelar y borrar";
 }
 
 /** El pie: contentinfo, los repos de carreras.json y el selector de tema, que se recuerda como el del encabezado. */

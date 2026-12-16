@@ -13,19 +13,29 @@
     {
       "numero": 2,
       "titulo": "Una clase planificada"
+    },
+    {
+      "numero": 3,
+      "titulo": "Figuras, fórmulas y diagramas: una clase de prueba",
+      "practica": "Dibujar el diagrama de un conteo",
+      "carpeta": "03-figuras-y-formulas"
     }
   ],
   "desafios": [
     {
       "numero": 1,
       "titulo": "Contar los registros de un taller (ficticio)",
-      "clases": [1],
+      "clases": [
+        1
+      ],
       "carpeta": "01-contar-registros"
     },
     {
       "numero": 2,
       "titulo": "Un desafío planificado",
-      "clases": [2]
+      "clases": [
+        2
+      ]
     }
   ]
 }

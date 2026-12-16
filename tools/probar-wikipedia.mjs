@@ -18,6 +18,9 @@ const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", "
 const CLASES = [
   { ruta: "/ejemplo/materias/contar/01/", articulo: "https://es.wikipedia.org/wiki/Nueva_l%C3%ADnea", resumen: /nueva línea es un carácter especial/, cerrar: "Cerrar" },
   { ruta: "/en/ejemplo/materias/contar/01/", articulo: "https://en.wikipedia.org/wiki/Newline", resumen: /newline is a control character/, cerrar: "Close" },
+  // La clase de prueba de imágenes, fórmulas y diagramas (docs/medios.md): la palabra clave va en el mismo párrafo que una fórmula.
+  { ruta: "/ejemplo/materias/contar/03/", articulo: "https://es.wikipedia.org/wiki/Nueva_l%C3%ADnea", resumen: /nueva línea es un carácter especial/, cerrar: "Cerrar" },
+  { ruta: "/en/ejemplo/materias/contar/03/", articulo: "https://en.wikipedia.org/wiki/Newline", resumen: /newline is a control character/, cerrar: "Close" },
 ];
 
 const srv = createServer((req, res) => {

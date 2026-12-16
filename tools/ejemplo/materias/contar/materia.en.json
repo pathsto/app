@@ -1,13 +1,26 @@
 {
-  "original": "ca352b68197c",
+  "original": "117f0df6bca0",
   "titulo": "Counting things (fictional)",
   "objetivo": "Test how a course with one complete class looks.",
   "clases": {
-    "1": { "titulo": "Counting lines: an example class", "practica": "Count the lines of a file" },
-    "2": { "titulo": "A planned class" }
+    "1": {
+      "titulo": "Counting lines: an example class",
+      "practica": "Count the lines of a file"
+    },
+    "2": {
+      "titulo": "A planned class"
+    },
+    "3": {
+      "titulo": "Figures, formulas and diagrams: a test class",
+      "practica": "Draw the diagram of a count"
+    }
   },
   "desafios": {
-    "1": { "titulo": "Counting a workshop's records (fictional)" },
-    "2": { "titulo": "A planned challenge" }
+    "1": {
+      "titulo": "Counting a workshop's records (fictional)"
+    },
+    "2": {
+      "titulo": "A planned challenge"
+    }
   }
 }

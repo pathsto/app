@@ -112,13 +112,8 @@ export interface Materia {
   desafios?: DesafioEnMateria[];
 }
 /** Una correlativa de un tramo o de una clase, para armar «Qué conviene saber antes» si no está escrito. */
-export interface Correlativa {
-  titulo: string;
-  /** Su página, si tiene. */
-  href?: string;
-  /** Su «qué vas a entender», si lo escribe. */
-  entender?: string[];
-}
+import type { Correlativa } from "./saber-antes";
+export type { Correlativa };
 /** Las tres preguntas de un tramo o una clase, todas opcionales. */
 export interface TresPreguntas {
   saber_antes?: string[];

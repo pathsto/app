@@ -68,6 +68,7 @@ Dónde se ven:
 - `construir` sin texto no se muestra.
 - Un tramo o una clase en el formato de antes, sin las tres preguntas, muestra lo que se puede armar: «Qué conviene saber antes» desde las correlativas, y los objetivos de la clase (o de las clases del tramo) bajo «Al terminar vas a poder», porque están escritos en infinitivo.
 - Armado desde las correlativas, cada título va entre comillas (muchos tienen dos puntos): en la línea de la clase, lo que se entiende va entre paréntesis («Antes de empezar: «Contar renglones: una clase de ejemplo» (qué cuenta wc -l…); lo que se ve en «Una clase planificada».»); en la página del tramo, una correlativa por renglón.
+- En la línea de la clase, con más de dos correlativas van solo sus títulos enlazados («Antes de empezar: lo que se ve en «…», «…» y «…».»): el detalle de cada una está en su página y en la del tramo. Con una o dos, cada título con su «qué vas a entender». Al unir las frases se saca el signo final de cada una, para que no quede «sin permiso.; por qué». Lo arma `site/src/lib/saber-antes.ts`, con sus pruebas en `tools/saber-antes.test.mjs`.
 
 ## Direcciones viejas
 

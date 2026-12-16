@@ -90,7 +90,7 @@ function mapaDelSitio() {
 export default defineConfig({
   site: process.env.SITE_URL,
   redirects: redirecciones(),
-  // Las direcciones terminan en / (/ciberseguridad/), como siempre.
+  // Las direcciones terminan en / (/<carrera>/), como siempre.
   trailingSlash: "ignore",
   integrations: [mapaDelSitio()],
   vite: {

@@ -54,7 +54,8 @@ export function desglose(html) {
   return {
     total: bytes(html),
     contenido: bytes(main),
-    barra: bytes(elemento(html, /<(div) class="gufa-navegacion\b[^>]*>/)),
+    // La navegación de la carrera y, en una clase o un desafío, la barra de contenidos de su materia.
+    barra: bytes(elemento(html, /<(div) class="gufa-navegacion\b[^>]*>/)) + bytes(elemento(html, /<(nav) class="gufa-contenidos\b[^>]*>/)),
     encabezado: bytes(elemento(html, /<(header) class="encabezado\b[^>]*>/)),
     pie: bytes(elemento(html, /<(footer) class="gufa-pie\b[^>]*>/)),
     cabeza: bytes(elemento(html, /<(head)>/)),

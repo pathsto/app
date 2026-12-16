@@ -1,10 +1,9 @@
-// La decisión antes de leer: una pregunta de opción que la clase ya trae, que el sitio muestra arriba de todo para que
-// quien estudia elija una respuesta antes de leer, y que vuelve a ver en su chequeo después de la lectura (práctica de
-// recuperación y efecto del pretest). Nunca la inventa la app: sale del contenido.
+// La decisión antes de leer: una pregunta de opción que la clase ya trae, que el sitio muestra antes de la primera lectura
+// para que quien estudia elija una respuesta antes de leer, y que vuelve a ver en su chequeo después de la lectura (efecto
+// del pretest). Nunca la inventa la app ni la elige sola: la declara quien escribe la clase.
 //   · Si clase.json dice "decision": { "paso", "pregunta" }, es esa pregunta de ese paso de autoevaluación.
-//   · Si dice "decision": false, la clase arranca sin decisión.
-//   · Si no dice nada, es la primera pregunta de opción del primer paso de autoevaluación que viene después de una lectura.
-//   · Si no hay ninguna, la clase arranca normal, sin decisión.
+//   · Si dice "decision": false, la clase no tiene decisión (quien la escribió lo pensó y no hay una pregunta que sirva).
+//   · Si no dice nada, tampoco tiene. No hay regla automática: no toda pregunta de un chequeo se entiende sin haber leído.
 // La usan el validador (tools/validar.mjs) y el sitio (la clase, la materia, la portada y Mi avance). Ver docs/decision.md.
 
 /** El prefijo con que se guarda la elección, como una respuesta más de la clase: antes-<id de la pregunta>. */
@@ -19,19 +18,11 @@ export const LARGO_MAXIMO = 64 - PREFIJO.length;
  */
 export function elegirDecision(clase, preguntasDe) {
   const { pasos = [], decision } = clase;
-  if (decision === false) return null;
-  if (decision && typeof decision === "object") {
-    const i = pasos.findIndex((p) => p.id === decision.paso);
-    if (i < 0 || pasos[i].tipo !== "autoevaluacion") return null;
-    const pregunta = (preguntasDe(pasos[i].archivo) ?? []).find((q) => q.id === decision.pregunta);
-    return pregunta?.tipo === "opcion" ? { paso: pasos[i], pregunta, i } : null;
-  }
-  const lectura = pasos.findIndex((p) => p.tipo === "lectura");
-  if (lectura < 0) return null;
-  const i = pasos.findIndex((p, k) => k > lectura && p.tipo === "autoevaluacion");
-  if (i < 0) return null;
-  const pregunta = (preguntasDe(pasos[i].archivo) ?? []).find((q) => q.tipo === "opcion" && Array.isArray(q.opciones));
-  return pregunta ? { paso: pasos[i], pregunta, i } : null;
+  if (!decision || typeof decision !== "object") return null;
+  const i = pasos.findIndex((p) => p.id === decision.paso);
+  if (i < 0 || pasos[i].tipo !== "autoevaluacion") return null;
+  const pregunta = (preguntasDe(pasos[i].archivo) ?? []).find((q) => q.id === decision.pregunta);
+  return pregunta?.tipo === "opcion" ? { paso: pasos[i], pregunta, i } : null;
 }
 
 /**
@@ -54,4 +45,37 @@ export function erroresDeDecision(clase, preguntasDe) {
   if (q.id.length > LARGO_MAXIMO) errores.push(`la decisión apunta a la pregunta ${d.pregunta}: su id pasa de ${LARGO_MAXIMO} caracteres y la elección no se podría guardar`);
   if (!pasos.slice(0, i).some((p) => p.tipo === "lectura")) errores.push(`la decisión apunta al paso ${d.paso}, que no viene después de ninguna lectura: no se vuelve a ver después de leer`);
   return errores;
+}
+
+// Para comparar textos: sin Markdown, sin el rótulo «Caso ficticio.», sin signos ni mayúsculas, con espacios simples.
+const normalizar = (texto) =>
+  quitarRotulo(String(texto ?? ""))
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[`*_[\]()¿?¡!.,;:«»"“”'’-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/**
+ * Las afirmaciones de la Prueba de la materia (el banco de verdadero o falso) que repiten la pregunta de una decisión:
+ * el mismo id, el mismo texto o un texto que contiene al otro. La prueba tiene que medir lo aprendido con preguntas que
+ * quien estudia no vio antes de leer; si repite la de la decisión, mide si se acuerda de esa respuesta.
+ */
+export function reusosEnPrueba(pregunta, banco) {
+  const texto = normalizar(pregunta.enunciado);
+  return (banco ?? []).filter((q) => {
+    if (q.id === pregunta.id) return true;
+    const otro = normalizar(q.enunciado);
+    if (!otro || !texto) return false;
+    return otro === texto || (Math.min(otro.length, texto.length) >= 40 && (otro.includes(texto) || texto.includes(otro)));
+  });
+}
+
+/**
+ * El enunciado sin el rótulo «Caso ficticio.» (o «Fictional case.») del principio, para mostrarlo como titular: el rótulo
+ * está para la clase, donde se lee como parte de la pregunta, no para una tarjeta.
+ */
+export function quitarRotulo(enunciado) {
+  return enunciado.replace(/^\s*(?:\*\*|_)?\s*(?:caso ficticio|caso inventado|fictional case|fictitious case|made-up case)\s*[.:]\s*(?:\*\*|_)?\s*/i, "");
 }

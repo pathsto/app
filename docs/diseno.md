@@ -44,9 +44,9 @@ Commissioner, un solo archivo variable del 400 al 800, con el latín básico y e
 
 ## Qué muestra cada página
 
-- **Portada**: la carrera (o la guía, con varias), «¿Qué querés resolver?» con la decisión antes de leer de la primera clase de cada materia, el plan completo plegado, las carreras por vertical, cómo funciona y cómo contribuir.
-- **Materia**: las primeras clases como casos para resolver (con su decisión, si la tienen) y el programa, los contenidos y lo que viene más adelante, plegados. Sin clases, el programa queda abierto y la evaluación al final, para probarse igual.
-- **Clase**: arriba de los pasos, la decisión antes de leer en la tarjeta amarilla ([decision.md](decision.md)); los pasos, el resumen del recorrido y los chequeos están en `gufa.css`.
+- **Portada**: la carrera (o la guía, con varias), «¿Qué querés resolver?» con un caso por materia: la primera clase con decisión declarada, con su título y la pregunta debajo, el plan completo plegado, las carreras por vertical, cómo funciona y cómo contribuir.
+- **Materia**: las primeras clases, con su decisión debajo del título si la declaran y el programa, los contenidos y lo que viene más adelante, plegados. Sin clases, el programa queda abierto y la evaluación al final, para probarse igual.
+- **Clase**: un paso por pantalla, como la maqueta. Cada paso tiene su dirección (`#paso-<id>`), Anterior y Seguir; «Ver todo junto» muestra todos seguidos para imprimir o buscar, y sin JS se ven todos seguidos. La decisión antes de leer es un paso más, en la tarjeta amarilla, después de la previa y del repaso ([decision.md](decision.md)). Los pasos, el resumen del recorrido y los chequeos están en `gufa.css`.
 - **Mi avance**: «Seguí donde dejaste» y «Decisiones para revisar» arriba; después repaso, actividad, lo demostrado y el mapa de cada carrera.
 
 Todo lo que se toca mide 44 px o más. El foco se ve con un borde de 3 px del acento.

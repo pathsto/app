@@ -29,8 +29,8 @@ You sign in with your email and a link that works only once. The database keeps 
 
 ## Languages
 
-Everything is written in Spanish and translated into English in the same repository, file by file. If a part isn't translated yet, you see the Spanish original with a notice. Your progress is the same in both languages.
+Each program is written in its original language and translated in its own repository, file by file. If a part isn't translated yet, you see the original with a notice. Your progress is the same in every language.
 
 ## The content
 
-Classes are JSON and Markdown files versioned on GitHub, in each program's repository, under the free license that repository states. Subjects that serve several programs, such as logic or programming, live in a common subjects repository and appear inside every program that uses them: the progress you make in one of them counts in all of them. The app's code is under the MIT license. Anyone can read them, copy them and propose changes: every change goes in through a pull request that another person reviews and approves.
+Classes are JSON and Markdown files versioned on GitHub, in each program's repository, under the free license that repository states. Subjects that serve several programs live in a common subjects repository and appear inside every program that uses them: the progress you make in one of them counts in all of them. The app's code is under the MIT license. Anyone can read them, copy them and propose changes: every change goes in through a pull request that another person reviews and approves.

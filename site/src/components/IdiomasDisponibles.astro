@@ -8,7 +8,7 @@ interface Props {
   idiomas: { idioma: string; cobertura: Cobertura }[];
   /** El idioma de la página. */
   idioma: string;
-  /** La ruta sin prefijo de idioma, por ejemplo /materias/intro-seguridad/01/. */
+  /** La ruta sin prefijo de idioma, por ejemplo /<carrera>/materias/<materia>/01/. */
   ruta: string;
 }
 const { idiomas, idioma, ruta } = Astro.props;

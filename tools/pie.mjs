@@ -2,7 +2,7 @@
 // orden de carreras.json. Nada está escrito acá salvo la app: sumar una carrera o una base a carreras.json la suma al pie.
 // El repo de cada una es el que dice su carrera.json o base.json; si no lo dice, el de su línea en carreras.json.
 // Lo usan el sitio (src/components/Pie.astro), la prueba de navegador y tools/pie.test.mjs.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { carreras as carpetasCarreras, bases as carpetasBases } from "./carrera.mjs";
 
@@ -42,4 +42,47 @@ export function reposDelBuild(env = process.env) {
     bases: bs.map(({ dir }) => ({ dir, ...leer(dir, "base.json") })),
     configuradas: [...cs, ...bs],
   });
+}
+
+// La licencia del material: la dice cada carrera y cada base en su carrera.json o base.json ("licencia", SPDX) o, si no,
+// la primera línea de su LICENSE. La app no supone ninguna.
+const POR_TITULO = [
+  [/^Creative Commons Attribution-ShareAlike (\d\.\d)/i, "CC-BY-SA-$1"],
+  [/^Creative Commons Attribution-NonCommercial-ShareAlike (\d\.\d)/i, "CC-BY-NC-SA-$1"],
+  [/^Creative Commons Attribution-NonCommercial-NoDerivatives (\d\.\d)/i, "CC-BY-NC-ND-$1"],
+  [/^Creative Commons Attribution-NonCommercial (\d\.\d)/i, "CC-BY-NC-$1"],
+  [/^Creative Commons Attribution-NoDerivatives (\d\.\d)/i, "CC-BY-ND-$1"],
+  [/^Creative Commons Attribution (\d\.\d)/i, "CC-BY-$1"],
+  [/^(Creative Commons )?CC0 1\.0/i, "CC0-1.0"],
+  [/^MIT License/i, "MIT"],
+];
+
+/** El identificador SPDX de la licencia de una carrera o base: el de su json o el que se reconoce en su LICENSE; si no, null. */
+export function licenciaDelRepo(dir, declarada) {
+  if (declarada) return declarada;
+  for (const nombre of ["LICENSE", "LICENSE.md", "LICENSE.txt"]) {
+    const ruta = join(dir, nombre);
+    if (!existsSync(ruta)) continue;
+    const primera = readFileSync(ruta, "utf8").split("\n").map((l) => l.trim()).find(Boolean) ?? "";
+    for (const [re, id] of POR_TITULO) if (re.test(primera)) return primera.replace(re, id).match(/^[A-Za-z0-9.+-]+/)[0];
+    return null;
+  }
+  return null;
+}
+
+/** "CC-BY-SA-4.0" → { id, nombre: "CC BY-SA 4.0", url } (url al texto de Creative Commons en el idioma, o null). */
+export function licenciaEnlazable(id, idioma = "es") {
+  const cc = /^CC-(BY(?:-[A-Z]{2})*)-(\d\.\d)$/.exec(id);
+  if (cc) return { id, nombre: `CC ${cc[1]} ${cc[2]}`, url: `https://creativecommons.org/licenses/${cc[1].toLowerCase()}/${cc[2]}/deed.${idioma}` };
+  if (id === "CC0-1.0") return { id, nombre: "CC0 1.0", url: `https://creativecommons.org/publicdomain/zero/1.0/deed.${idioma}` };
+  return { id, nombre: id, url: null };
+}
+
+/**
+ * Las licencias del material del sitio, sin repetir: [{ id, nombre, url }], y sinDato si alguna carrera o base no dice
+ * la suya (el pie lo aclara). lista: [{ dir, licencia? }], lo leído de cada carrera y cada base.
+ */
+export function licenciasDelMaterial(lista, idioma = "es") {
+  const ids = lista.map(({ dir, licencia }) => licenciaDelRepo(dir, licencia));
+  return { licencias: [...new Set(ids.filter(Boolean))].map((id) => licenciaEnlazable(id, idioma)), sinDato: ids.some((id) => !id) };
 }

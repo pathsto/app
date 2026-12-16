@@ -29,8 +29,8 @@ Entrás con tu mail y un link que sirve una sola vez. La base guarda solo tu mai
 
 ## Idiomas
 
-Todo se escribe en castellano y se traduce al inglés en el mismo repo, archivo por archivo. Si una parte todavía no está traducida, ves el original en castellano con un aviso. Tu progreso es el mismo en los dos idiomas.
+Cada carrera se escribe en su idioma original y se traduce en su mismo repo, archivo por archivo. Si una parte todavía no está traducida, ves el original con un aviso. Tu progreso es el mismo en todos los idiomas.
 
 ## El contenido
 
-Las clases son archivos JSON y Markdown versionados en GitHub, en el repo de cada carrera, con la licencia libre que dice ese repo. Las materias que sirven para varias carreras, como lógica o programación, están en un repo de materias comunes y aparecen dentro de cada carrera que las usa: lo que avanzás en una de ellas cuenta en todas. El código de la app va con licencia MIT. Cualquiera puede leerlas, copiarlas y proponer cambios: cada cambio entra por un pull request que otra persona revisa y aprueba.
+Las clases son archivos JSON y Markdown versionados en GitHub, en el repo de cada carrera, con la licencia libre que dice ese repo. Las materias que sirven para varias carreras están en un repo de materias comunes y aparecen dentro de cada carrera que las usa: lo que avanzás en una de ellas cuenta en todas. El código de la app va con licencia MIT. Cualquiera puede leerlas, copiarlas y proponer cambios: cada cambio entra por un pull request que otra persona revisa y aprueba.

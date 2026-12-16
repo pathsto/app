@@ -1,0 +1,93 @@
+// Sumar una carrera es nombrar su repo en carreras.json y nada más.
+// 1. Arma el sitio con tools/fixtures/sumar-carrera/carreras.json (CARRERAS_JSON), que suma una carrera ficticia, huerta,
+//    a la carrera y la base de ejemplo, y mira que aparezca con sus materias y sus clases: portada, barra lateral, inicio,
+//    mapa, materia, clase, la materia común de la base y el pie con su repo y su licencia.
+// 2. Mira que el código de la app no nombre ninguna carrera ni base: ni las de carreras.json ni la ficticia.
+// El armado tarda unos segundos; no necesita las carreras de carreras.json clonadas (las usa si están, para el punto 2).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { basename, join, relative } from "node:path";
+import { raiz, configuradas, basesConfiguradas } from "./carrera.mjs";
+
+const CONFIG = "tools/fixtures/sumar-carrera/carreras.json";
+const FICTICIA = JSON.parse(readFileSync(join(raiz, "tools/fixtures/sumar-carrera/huerta/carrera.json"), "utf8"));
+
+test("una carrera sumada solo en carreras.json aparece en el sitio armado con sus materias y sus clases", { timeout: 240_000 }, () => {
+  // Dentro de site/ y no en /tmp: Astro mueve archivos con rename, que no cruza discos.
+  const dist = mkdtempSync(join(raiz, "site", "dist-prueba-"));
+  try {
+    const env = { ...process.env, CARRERAS_JSON: CONFIG };
+    for (const v of ["CARRERAS", "CONTENT_DIR", "BASES"]) delete env[v]; // la lista sale solo del archivo
+    // npm run build -w site corre antes el validador (prebuild), con la misma config.
+    execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", dist], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
+    const pagina = (ruta) => {
+      const archivo = join(dist, ruta, "index.html");
+      assert.ok(existsSync(archivo), `falta la página /${ruta}/`);
+      return readFileSync(archivo, "utf8");
+    };
+
+    const portada = pagina("");
+    assert.match(portada, /href="\/huerta\/"/, "la portada enlaza la carrera");
+    assert.match(portada, /Huerta en casa \(ficticia\)/);
+    assert.match(portada, />Oficios ficticios</, "la portada agrupa por la vertical de su carrera.json");
+    assert.match(portada, /href="\/ejemplo\/"/, "las otras carreras siguen");
+
+    const inicio = pagina("huerta");
+    assert.match(inicio, /Huerta-de-prueba-presentación/, "el inicio sale de su INICIO.md");
+    assert.match(inicio, /href="\/huerta\/materias\/regar\/"/);
+    assert.match(inicio, /Cosechar \(ficticia, solo en el plan\)/, "la materia que solo está en el plan figura");
+    pagina("huerta/correlatividades");
+
+    const materia = pagina("huerta/materias/regar");
+    assert.match(materia, /Cuánta agua lleva una maceta/);
+    assert.match(materia, /href="\/huerta\/materias\/regar\/01\/"/);
+
+    const clase = pagina("huerta/materias/regar/01");
+    assert.match(clase, /data-tipo="pregunta_previa"/, "la clase tiene sus pasos");
+    assert.match(clase, /data-carrera="huerta"/, "el avance se guarda con el id de la carrera");
+    assert.match(clase, /Huerta en casa \(ficticia\)/, "la barra lateral la lista");
+    assert.match(clase, /href="https:\/\/github\.com\/ejemplo\/huerta-ficticia"/, "el pie enlaza su repo");
+    assert.match(clase, /creativecommons\.org\/licenses\/by\/4\.0\//, "el pie muestra la licencia que dice su carrera.json");
+
+    const comun = pagina("huerta/materias/leer/01");
+    assert.match(comun, /data-carrera="comunes-ficticias"/, "la materia común sale de la base y guarda con su id");
+  } finally {
+    rmSync(dist, { recursive: true, force: true });
+  }
+});
+
+// Lo que es de la app: el sitio, la API, los esquemas, las herramientas y el despliegue. No entran las pruebas, los
+// contenidos de ejemplo, la documentación ni las migraciones ya aplicadas (cuentan lo que pasó con los datos).
+const DE_LA_APP = ["site/src", "site/astro.config.mjs", "api/src", "schemas", "tools", "deploy", "Dockerfile", "docker-compose.yml", ".env.example", ".github"];
+const FUERA = [/\.test\.(mjs|ts)$/, /^tools\/(ejemplo|ejemplo-base|fixtures)\//];
+
+function archivos(ruta) {
+  const abs = join(raiz, ruta);
+  if (!existsSync(abs)) return [];
+  if (!statSync(abs).isDirectory()) return [ruta];
+  return readdirSync(abs).flatMap((n) => archivos(join(ruta, n)));
+}
+
+test("el código de la app no nombra ninguna carrera ni base", () => {
+  const nombres = new Set(["huerta", "huerta-ficticia"]);
+  for (const { repo, dir } of configuradas()) {
+    nombres.add(repo).add(basename(repo));
+    try {
+      nombres.add(JSON.parse(readFileSync(join(dir, "carrera.json"), "utf8")).id); // si está clonada
+    } catch {}
+  }
+  for (const { repo } of basesConfiguradas()) nombres.add(repo).add(basename(repo));
+  const re = new RegExp(`(?<![\\w-])(${[...nombres].map((n) => n.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")).join("|")})(?![\\w-])`);
+  const hallados = [];
+  for (const archivo of DE_LA_APP.flatMap(archivos)) {
+    const rel = relative(raiz, join(raiz, archivo)).split("\\").join("/");
+    if (FUERA.some((f) => f.test(rel))) continue;
+    readFileSync(join(raiz, rel), "utf8").split("\n").forEach((linea, i) => {
+      const m = re.exec(linea);
+      if (m) hallados.push(`${rel}:${i + 1}: ${m[1]}`);
+    });
+  }
+  assert.deepEqual(hallados, [], "la app nombra carreras o bases; tienen que salir de carreras.json y de sus repos");
+});

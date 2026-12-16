@@ -4,7 +4,7 @@ Todo corre en momo con Docker Compose: el sitio, la API, Postgres y Mailpit, que
 
 ## La primera vez
 
-Las carreras y las bases de materias comunes están en `carreras.json`. Si una carrera está clonada al lado de la app y `.env` la indica en `CARRERA_LOCAL` (o en `CONTENT_DIR`, como antes), el build usa esa copia y no clona nada; lo mismo con la base de materias comunes en `BASE_LOCAL`. Las que no estén las clona de GitHub.
+Las carreras y las bases de materias comunes están en `carreras.json`. Si una carrera está clonada al lado de la app y `.env` la indica en `CARRERA_LOCAL` (o en `CONTENT_DIR`, como antes), el build usa esa copia y no clona nada; lo mismo con la base de materias comunes en `BASE_LOCAL`. Cada una puede ser también una carpeta con varios repos adentro, uno por subcarpeta: se reconocen por el `repo` de su `carrera.json` o `base.json`. Las que no estén las clona de GitHub.
 
 ```sh
 git clone https://github.com/msenatori/gufa_ciberseguridad   # opcional: sin esto, el build la clona

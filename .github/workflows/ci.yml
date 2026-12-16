@@ -74,7 +74,7 @@ jobs:
           for f in site/dist/ejemplo/materias/contar/03/index.html site/dist/en/ejemplo/materias/contar/03/index.html; do
             grep -q 'src="/medios/img/[0-9a-f]*\.webp"[^>]* width="1440" height="480" loading="lazy"' $f
             grep -q 'class="katex"' $f && grep -q 'href="/medios/katex/' $f
-            grep -q '<figure class="gufa-diagrama"><svg' $f
+            grep -q '<figure class="gufa-diagrama"[^>]*><svg' $f
           done
           ! grep -q '/medios/katex/' site/dist/ejemplo/materias/contar/01/index.html   # sin fórmulas, sin la hoja de KaTeX
           ls site/dist/medios/img/*.webp site/dist/medios/img/*.svg

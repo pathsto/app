@@ -775,8 +775,46 @@ async function probarMedios(page, api) {
     const caja = await svg.boundingBox();
     assert.ok(caja && caja.width > 50 && caja.height > 20, "un diagrama que no se ve");
   }
+  // En celu la letra de los diagramas no baja de 12 px (la figura se desplaza de costado), y en claro y en oscuro cada
+  // texto del diagrama llega a 4,5:1 contra el fondo.
+  let contrasteMinimo = Infinity;
+  if (await diagramas.count()) {
+    await page.setViewportSize({ width: 360, height: 800 });
+    const letra = await diagramas.first().evaluate((svg) => {
+      const escala = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+      return Math.min(...[...svg.querySelectorAll("text")].map((t) => Number(t.getAttribute("font-size")) * escala));
+    });
+    assert.ok(letra >= 11.99, `en celu la letra del diagrama se ve a ${letra.toFixed(1)} px`);
+    for (const tema of ["light", "dark"]) {
+      await page.evaluate((t) => (document.documentElement.dataset.theme = t), tema);
+      const ratio = await diagramas.first().evaluate((svg) => {
+        const rgb = (c) => {
+          const n = c.match(/[\d.]+/g).map(Number);
+          return { v: n.slice(0, 3), a: n[3] ?? 1 };
+        };
+        const lum = ([r, g, b]) => {
+          const f = (x) => ((x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+          return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+        };
+        let fondo = null;
+        for (let el = svg; el && !fondo; el = el.parentElement) {
+          const c = rgb(getComputedStyle(el).backgroundColor);
+          if (c.a > 0.5) fondo = c.v;
+        }
+        fondo ??= [255, 255, 255];
+        return Math.min(
+          ...[...svg.querySelectorAll("text")].map((t) => {
+            const [a, b] = [lum(rgb(getComputedStyle(t).fill).v), lum(fondo)];
+            return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+          }),
+        );
+      });
+      assert.ok(ratio >= 4.5, `en tema ${tema === "light" ? "claro" : "oscuro"} un texto del diagrama tiene contraste ${ratio.toFixed(2)}:1`);
+      contrasteMinimo = Math.min(contrasteMinimo, ratio);
+    }
+  }
   assert.deepEqual(api.afuera, [], "pidió cosas a otro sitio");
-  return `${await imagenes.count()} imagen(es), ${formulas} fórmula(s) y ${await diagramas.count()} diagrama(s), sin pedir nada afuera`;
+  return `${await imagenes.count()} imagen(es), ${formulas} fórmula(s) y ${await diagramas.count()} diagrama(s)${contrasteMinimo < Infinity ? ` (contraste ${contrasteMinimo.toFixed(1)}:1 o más)` : ""}, sin pedir nada afuera`;
 }
 
 async function assertTexto(locator, re, como = "texto") {

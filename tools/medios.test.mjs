@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { Marked } from "marked";
 import { validarContenido } from "./validar.mjs";
 import { RESERVADAS } from "./carrera.mjs";
-import { extensionesMedios, medidas, conImagenes, diagrama, imagenServida, imagenesDeContenido, revisarMedios, riesgosDeSvg, TOPE_IMAGEN_KB, ANCHO_MAXIMO } from "./medios.mjs";
+import { extensionesMedios, medidas, conImagenes, diagrama, imagenServida, imagenesDeContenido, revisarMedios, riesgosDeSvg, TOPE_IMAGEN_KB, ANCHO_MAXIMO, TEXTO_MINIMO } from "./medios.mjs";
 
 const tools = dirname(fileURLToPath(import.meta.url));
 const contenido = join(tools, "ejemplo");
@@ -64,7 +64,7 @@ const casos = [
   [
     "un SVG con código",
     (d) => (writeFileSync(join(d, "img/malo.svg"), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><script>alert(1)</script></svg>'), conLectura("![Algo](img/malo.svg)")(d)),
-    /malo\.svg: el SVG trae <script>/,
+    /malo\.svg: el SVG trae un elemento script/,
   ],
   [
     "un SVG sin medidas",
@@ -135,6 +135,35 @@ test("lee las medidas de PNG, WebP, JPEG y SVG sin decodificarlos", () => {
   assert.equal(medidas(Buffer.from("cualquier cosa"), ".png"), null);
 });
 
+test("el SVG no puede traer código con prefijo de espacio de nombres ni escondido con entidades", () => {
+  const malos = [
+    ["<svg:script>alert(1)</svg:script>", /elemento script/],
+    ['<svg xmlns:x="http://www.w3.org/2000/svg"><x:script href="a.js"/></svg>', /elemento script/],
+    ["<SVG:Script>x</SVG:Script>", /elemento script/],
+    ["<svg:foreignObject><div/></svg:foreignObject>", /elemento foreignObject/],
+    ['<handler type="application/ecmascript">x()</handler>', /handler o listener/],
+    ['<svg ev:onclick="x()">', /atributos on…/],
+    ['<svg xlink:onload="x()">', /atributos on…/],
+    ["<svg/onload=x>", /atributos on…/],
+    ['<a xlink:href="javascript:alert(1)">', /javascript:/],
+    ['<a href="java&#x09;script:alert(1)">', /javascript:/],
+    ['<a href="&#106;avascript:x()">', /javascript:/],
+    ['<a href="jav&#x61;script&colon;x()">', /javascript:/],
+    ['<a svg:href=" JaVaScRiPt:x()">', /javascript:/],
+    ['<set attributeName="href" to="javascript:x()"/>', /javascript:/],
+    ['<a href="data:text/html,<b>x</b>">', /data:text\/html/],
+    ['<image xlink:href="https://rastreo.example/p.gif"/>', /otro sitio/],
+  ];
+  for (const [svg, esperado] of malos) assert.match(riesgosDeSvg(svg).join(" | "), esperado, svg);
+  // Lo que no es código pasa: un texto que nombra JavaScript, un id que empieza con «on», un href interno.
+  assert.deepEqual(riesgosDeSvg('<svg viewBox="0 0 1 1"><text id="onda">javascript es un lenguaje</text><use href="#a"/></svg>'), []);
+});
+
+test("el validador rechaza un SVG con svg:script", () => {
+  const { errores } = validarCon((d) => (writeFileSync(join(d, "img/ns.svg"), '<svg xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><svg:script>alert(1)</svg:script></svg>'), conLectura("![Algo](img/ns.svg)")(d)));
+  assert.match(errores, /ns\.svg: el SVG trae un elemento script/);
+});
+
 test("el SVG no puede traer código ni pedir cosas afuera", () => {
   assert.deepEqual(riesgosDeSvg(readFileSync(join(contenido, clase3, "img/renglones.svg"), "utf8")), []);
   assert.equal(riesgosDeSvg('<svg onload="x()">').length, 1);
@@ -185,7 +214,7 @@ test("un precio, un $ escapado y el código quedan como están", () => {
 
 test("un diagrama sale como SVG dentro de la página, con nombre, los colores del tema y sin pedir nada afuera", () => {
   const html = md.parse("```mermaid\nflowchart LR\n  accTitle: Dos pasos\n  accDescr: A lleva a B.\n  A --> B\n```");
-  assert.match(html, /^<figure class="gufa-diagrama"><svg id="gufa-diagrama-[0-9a-f]{10}" role="img" aria-label="Dos pasos\. A lleva a B\."/);
+  assert.match(html, /^<figure class="gufa-diagrama"[^>]*><svg id="gufa-diagrama-[0-9a-f]{10}" role="img" aria-label="Dos pasos\. A lleva a B\."/);
   assert.doesNotMatch(html, /@import|googleapis|accTitle|data-label/);
   assert.match(html, /var\(--sl-color-text/);
   // Los ids del SVG llevan el del diagrama, y el estilo queda dentro de él: dos diagramas en la misma página no chocan.
@@ -195,6 +224,19 @@ test("un diagrama sale como SVG dentro de la página, con nombre, los colores de
   assert.match(html, new RegExp(`#${id} text \\{ font-family: inherit; \\}`));
   assert.doesNotMatch(html, /^\s*svg \{/m);
   assert.notEqual(id, /<svg id="([^"]+)"/.exec(diagrama("flowchart LR\n  accTitle: Otro\n  A --> C"))[1]);
+});
+
+test("en un diagrama, el texto no baja de 12 px y el secundario tiene el color del texto", () => {
+  // Un diagrama entidad-relación tiene letra de 9 px: se muestra a 12/9 de su ancho, y la figura se desplaza si no entra.
+  const html = diagrama("erDiagram\n  accTitle: Dos tablas\n  A ||--o{ B : tiene\n  A {\n    string nombre PK\n  }");
+  const ancho = Number(/<svg\b[^>]*\swidth="([\d.]+)"/.exec(html)[1]);
+  const minimo = Math.min(...[...html.matchAll(/font-size="([\d.]+)"/g)].map((m) => Number(m[1])));
+  assert.ok(minimo < TEXTO_MINIMO, "el ejemplo tiene que traer letra chica");
+  const mostrado = Number(/width:(\d+)px;max-width:none;height:auto/.exec(html)[1]);
+  assert.ok((minimo * mostrado) / ancho >= TEXTO_MINIMO, `la letra se ve a ${(minimo * mostrado) / ancho} px`);
+  assert.match(html, /^<figure class="gufa-diagrama" tabindex="0" style="overflow-x:auto">/);
+  assert.doesNotMatch(html.match(/<text\b[^>]*>/g).join(""), /var\(--_text-(?:sec|muted|faint)\)/);
+  assert.doesNotMatch(html, /@import|display=swap|wght@/, "nada queda de la fuente de afuera");
 });
 
 test("un diagrama que no se puede dibujar queda como código", () => {
@@ -207,7 +249,7 @@ test("el mismo Markdown en otro idioma arma lo mismo", () => {
   const en = conImagenes(md.parse(readFileSync(join(dir, "lectura.en.md"), "utf8").replace(/^---[\s\S]*?---\n/, "")), dir, "lectura.md");
   for (const html of [es, en]) {
     assert.equal(html.match(/<img src="\/medios\/img\//g).length, 2);
-    assert.equal(html.match(/<figure class="gufa-diagrama">/g).length, 1);
+    assert.equal(html.match(/<figure class="gufa-diagrama"/g).length, 1);
     assert.ok(html.match(/class="katex"/g).length >= 3);
   }
   assert.match(en, /aria-label="How a line is counted\./);

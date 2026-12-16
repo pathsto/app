@@ -40,6 +40,11 @@ export interface Config {
    * nadie encuentra su cuenta: se elige una vez y no se toca. Sin ella la API no arranca.
    */
   secretoMail: string;
+  /**
+   * API_PROXY_SECRET: con la API detrás del Worker de pathsto.org (en momo, mientras no pase a Neon), el secreto con que el
+   * Worker firma la IP de quien pide. Vacío: se usa CF-Connecting-IP, como siempre.
+   */
+  secretoProxy: string;
   /** Cloudflare Turnstile: solo si están la clave del sitio y la secreta. */
   turnstile: { clave: string; secreto: string } | null;
 }
@@ -69,6 +74,7 @@ export function leerConfig(env: Record<string, string | undefined>): Config {
     // Si tampoco está (los tests), una al azar: anda mientras viva el proceso.
     secretoFormulario: env.LOGIN_FORM_SECRET || env.DATABASE_URL || crypto.randomUUID(),
     secretoMail: env.EMAIL_HASH_SECRET?.trim() ?? "",
+    secretoProxy: env.API_PROXY_SECRET?.trim() ?? "",
     turnstile:
       env.TURNSTILE_SITE_KEY?.trim() && env.TURNSTILE_SECRET?.trim()
         ? { clave: env.TURNSTILE_SITE_KEY.trim(), secreto: env.TURNSTILE_SECRET.trim() }

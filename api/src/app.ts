@@ -228,7 +228,7 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
     if (formulario === "rapido") return c.json({ error: "Esperá unos segundos y probá de nuevo.", codigo: "rapido" }, 400);
 
     const ventana = ventanaDe(config.minutosLimite);
-    const ip = ipDelPedido(c);
+    const ip = ipDelPedido(c, config.secretoProxy);
     // Las claves de los contadores son HMAC con la clave de las huellas: un sha256 solo de la IP o del mail se adivina
     // probando, y así no se puede.
     if ((await contarPedido(db, `ip:${await hmac(config.secretoMail, `ip:${ip}`)}`, ventana)) > config.maxPorIp) {

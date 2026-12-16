@@ -187,7 +187,7 @@ El esquema completo está en `schemas/clase.schema.json`. Para sumar una clase, 
 
 ## API
 
-Todo bajo `/api`, en el mismo origen que el sitio (en momo lo hace Caddy, en producción una ruta del Worker).
+Todo bajo `/api`, en el mismo origen que el sitio (en momo lo hace Caddy, en producción el Worker de `wrangler.toml`).
 
 | Método y ruta | Qué hace |
 |---|---|
@@ -216,18 +216,13 @@ Seguridad: los tokens de link y de sesión se guardan como hash SHA-256; la cook
 
 Contra el abuso del formulario de entrada (en `api/src/proteccion.ts`): un campo trampa oculto, un tiempo mínimo entre que se carga el formulario y se manda (la API firma la hora de carga con HMAC), un límite de pedidos por IP y por mail guardado en Postgres (`limites_login`, con HMAC y no los valores en claro) y Cloudflare Turnstile si están sus claves. El mail se manda después de responder, así ni la respuesta ni su demora dicen si un mail está habilitado. Detalle y pasos para Turnstile en [docs/momo.md](docs/momo.md#el-formulario-de-entrada-y-los-bots).
 
-Variables: `DATABASE_URL`, `EMAIL_HASH_SECRET` (obligatoria; elegila una vez y no la cambies), `SITE_URL`, `ALLOWED_EMAILS`, `COOKIE_SECURE`, `MAILER` (`log`, `mailpit` o `resend`), `MAILPIT_URL`, `MAIL_FROM`, `RESEND_API_KEY`, `LINK_MINUTES`, `SESSION_DAYS`, `LOGIN_MAX_PER_EMAIL` (antes `MAX_LINKS`), `LOGIN_MAX_PER_IP`, `LOGIN_WINDOW_MINUTES`, `LOGIN_FORM_MIN_SECONDS`, `LOGIN_FORM_SECRET` (si falta, se usa `DATABASE_URL`), `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET`, `PORT`, `MIGRATE_ON_START`.
+Variables: `DATABASE_URL`, `EMAIL_HASH_SECRET` (obligatoria; elegila una vez y no la cambies), `SITE_URL`, `ALLOWED_EMAILS`, `COOKIE_SECURE`, `MAILER` (`log`, `mailpit` o `resend`), `MAILPIT_URL`, `MAIL_FROM`, `RESEND_API_KEY`, `LINK_MINUTES`, `SESSION_DAYS`, `LOGIN_MAX_PER_EMAIL` (antes `MAX_LINKS`), `LOGIN_MAX_PER_IP`, `LOGIN_WINDOW_MINUTES`, `LOGIN_FORM_MIN_SECONDS`, `LOGIN_FORM_SECRET` (si falta, se usa `DATABASE_URL`), `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET`, `API_PROXY_SECRET` (con la API detrás del Worker de pathsto.org: el secreto con que el Worker le pasa la IP de quien pide), `PORT`, `MIGRATE_ON_START`.
 
-## Producción (pendiente)
+## Producción
 
-El código ya tiene las dos entradas: `api/src/node.ts` para momo y `api/src/worker.ts` para Cloudflare Workers con Neon (`api/wrangler.toml`). Falta lo que piden cuentas:
+El sitio va en Cloudflare, en `https://pathsto.org`: un Worker (`wrangler.toml`, `deploy/worker.mjs`) sirve `site/dist` como archivos estáticos y pasa `/api/*` a la API, que por ahora sigue en momo (`API_ORIGIN`); `www.pathsto.org` redirige a `pathsto.org` (`deploy/www/wrangler.toml`). Lo despliega `.github/workflows/deploy.yml` en cada push a `main`, a mano, y cada 15 minutos si cambió algún repo de `caminos.json` (compara con `https://pathsto.org/version.json`). Necesita dos secretos del repo, `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`; cómo crearlos, el DNS, lo que hay que cambiar en el `.env` de momo y los pasos para pasar la API a Neon y Resend (`api/src/worker.ts`, `api/wrangler.toml`) están en [docs/cloudflare.md](docs/cloudflare.md).
 
-1. Dominio (pathsto.org), y cuentas de Cloudflare, Neon y Resend.
-2. Base en Neon: `DATABASE_URL=<neon>?sslmode=require EMAIL_HASH_SECRET=<la clave> npm run migrar -w api`.
-3. Worker: `npx wrangler secret put DATABASE_URL`, `EMAIL_HASH_SECRET` (la misma de la migración) y `RESEND_API_KEY` (y `TURNSTILE_SECRET` si se usa Turnstile), descomentar `SITE_URL`, `MAIL_FROM` y la ruta `pathsto.org/api/*` en `wrangler.toml`, `npm run deploy -w api`.
-4. Sitio en Cloudflare Pages: comando `env $(node tools/traer-carreras.mjs ../carreras) npm run build` (escribe `CAMINOS=…`, `BASES=…` y `CAPSULAS=…`), salida `site/dist`, variable `SITE_URL=https://pathsto.org`.
-
-`SITE_URL` es la única dirección absoluta del sitio: de ahí salen el link del mail de entrada (en la API), las direcciones canónicas, el mapa del sitio y el link de «avisar un error» (en el sitio). La de momo no está en el repo (va en su `.env`), y la de producción solo aparece en los ejemplos comentados de `api/wrangler.toml` y en esta guía: cambiar de dirección es cambiar `SITE_URL` y nada más.
+`SITE_URL` es la única dirección absoluta del sitio: de ahí salen el link del mail de entrada (en la API), las direcciones canónicas, el mapa del sitio y el link de «avisar un error» (en el sitio). La de momo no está en el repo (va en su `.env`), y la de producción está en `wrangler.toml` y en `.github/workflows/deploy.yml`: cambiar de dirección es cambiar `SITE_URL` y nada más.
 
 ## Del nombre de antes
 

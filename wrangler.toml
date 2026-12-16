@@ -1,0 +1,29 @@
+# Paths To en Cloudflare: el sitio armado (site/dist) como archivos estáticos de un Worker en pathsto.org, y /api/* por el
+# mismo Worker (deploy/worker.mjs). Lo despliega .github/workflows/deploy.yml; www.pathsto.org lo atiende el Worker de
+# deploy/www/wrangler.toml. Cómo se arma todo, el token y lo que falta: docs/cloudflare.md.
+name = "pathsto"
+main = "deploy/worker.mjs"
+compatibility_date = "2026-12-01"
+send_metrics = false
+# Solo el dominio: sin la dirección *.workers.dev ni las de vista previa, que publicarían el sitio en otro origen.
+workers_dev = false
+preview_urls = false
+
+# Necesita registros DNS con proxy (nube naranja) para pathsto.org y www.pathsto.org (docs/cloudflare.md, «DNS»).
+routes = [{ pattern = "pathsto.org/*", zone_name = "pathsto.org" }]
+
+[assets]
+directory = "site/dist"
+binding = "ASSETS"
+# El Worker corre solo para la API; lo demás sale directo de los archivos, sin gastar pedidos del Worker.
+run_worker_first = ["/api", "/api/*"]
+# Las carpetas con index.html se abren con y sin la barra del final (como el try_files de Caddy en momo).
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"
+
+[vars]
+SITE_URL = "https://pathsto.org"
+# La API, mientras corra en momo detrás del túnel de Cloudflare. Cuando pase a Neon, el Worker la sirve él mismo y esta
+# variable se va (docs/cloudflare.md, «Pasos siguientes»).
+API_ORIGIN = "https://gufa.msenatori.com"
+# API_PROXY_SECRET va como secreto, no acá: npx wrangler secret put API_PROXY_SECRET (el mismo valor que en el .env de momo).

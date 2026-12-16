@@ -1,0 +1,105 @@
+// El Worker de pathsto.org (deploy/worker.mjs y deploy/sitio.mjs, wrangler.toml, docs/cloudflare.md): www, el proxy a la API y las cookies.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import worker from "../deploy/worker.mjs";
+import { aLaApi, cookieParaElSitio, redireccionWww, ENCABEZADO_IP, ENCABEZADO_SECRETO } from "../deploy/sitio.mjs";
+import { raiz } from "./carrera.mjs";
+
+const ENV = { SITE_URL: "https://pathsto.org", API_ORIGIN: "https://gufa.msenatori.com" };
+
+test("www.pathsto.org → https://pathsto.org con un 301, con la ruta y la query", async () => {
+  const r = await worker.fetch(new Request("https://www.pathsto.org/ciberseguridad/tramos/?x=1"), ENV);
+  assert.equal(r.status, 301);
+  assert.equal(r.headers.get("location"), "https://pathsto.org/ciberseguridad/tramos/?x=1");
+  assert.equal(redireccionWww(new Request("https://pathsto.org/"), ENV), null);
+  assert.equal(redireccionWww(new Request("https://www.otro.org/"), ENV), null);
+});
+
+test("lo que no es /api va a los archivos estáticos", async () => {
+  const pedidos = [];
+  const ASSETS = { fetch: (req) => (pedidos.push(new URL(req.url).pathname), new Response("sitio")) };
+  assert.equal(await (await worker.fetch(new Request("https://pathsto.org/apis/"), { ...ENV, ASSETS })).text(), "sitio");
+  assert.deepEqual(pedidos, ["/apis/"]);
+});
+
+test("/api/*: el mismo pedido a API_ORIGIN, sin el host ni IPs que mande el cliente", async () => {
+  let visto;
+  const buscar = async (url, init) => ((visto = { url, ...init }), new Response('{"ok":true}', { status: 201, headers: { "content-type": "application/json" } }));
+  const req = new Request("https://pathsto.org/api/auth/link?a=b", {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: "https://pathsto.org", cookie: "gufa_sesion=t", "cf-connecting-ip": "5.6.7.8", [ENCABEZADO_IP]: "9.9.9.9", [ENCABEZADO_SECRETO]: "inventado" },
+    body: '{"email":"x@y.z"}',
+  });
+  const r = await aLaApi(req, ENV, buscar);
+  assert.equal(r.status, 201);
+  assert.equal(visto.url, "https://gufa.msenatori.com/api/auth/link?a=b");
+  assert.equal(visto.method, "POST");
+  assert.equal(visto.redirect, "manual");
+  assert.equal(visto.headers.get("origin"), "https://pathsto.org", "el Origin del sitio llega tal cual (la API lo compara con su SITE_URL)");
+  assert.equal(visto.headers.get("cookie"), "gufa_sesion=t");
+  assert.equal(visto.headers.get("x-forwarded-host"), "pathsto.org");
+  assert.equal(visto.headers.get("host"), null);
+  assert.equal(visto.headers.get(ENCABEZADO_IP), null, "sin API_PROXY_SECRET no se pasa la IP");
+  assert.equal(visto.headers.get(ENCABEZADO_SECRETO), null, "y lo que inventa el cliente se borra");
+  assert.equal(await new Response(visto.body).text(), '{"email":"x@y.z"}');
+});
+
+test("/api/*: con API_PROXY_SECRET, la IP de quien pide firmada", async () => {
+  let visto;
+  const buscar = async (url, init) => ((visto = init), new Response("{}"));
+  await aLaApi(new Request("https://pathsto.org/api/sesion", { headers: { "cf-connecting-ip": "5.6.7.8" } }), { ...ENV, API_PROXY_SECRET: "s" }, buscar);
+  assert.equal(visto.headers.get(ENCABEZADO_IP), "5.6.7.8");
+  assert.equal(visto.headers.get(ENCABEZADO_SECRETO), "s");
+  assert.equal(visto.body, undefined, "un GET va sin cuerpo");
+  assert.equal(visto.headers.get("cf-access-client-id"), null, "sin token de Access, nada de Access");
+});
+
+test("/api/*: con un token de servicio de Cloudflare Access, sus dos encabezados", async () => {
+  let visto;
+  const buscar = async (url, init) => ((visto = init), new Response("{}"));
+  const env = { ...ENV, CF_ACCESS_CLIENT_ID: "id.access", CF_ACCESS_CLIENT_SECRET: "secreto" };
+  await aLaApi(new Request("https://pathsto.org/api/yo", { headers: { "cf-access-client-id": "otro" } }), env, buscar);
+  assert.equal(visto.headers.get("cf-access-client-id"), "id.access");
+  assert.equal(visto.headers.get("cf-access-client-secret"), "secreto");
+  await aLaApi(new Request("https://pathsto.org/api/yo", { headers: { "cf-access-client-id": "otro" } }), ENV, buscar);
+  assert.equal(visto.headers.get("cf-access-client-id"), null, "el cliente no los puede mandar");
+});
+
+test("deploy/worker.mjs exporta solo su handler (el runtime de Workers no acepta otra cosa)", async () => {
+  assert.deepEqual(Object.keys(await import("../deploy/worker.mjs")), ["default"]);
+});
+
+test("/api/*: la cookie de sesión queda de pathsto.org, Secure, y las redirecciones vuelven al sitio", async () => {
+  const h = new Headers({ location: "https://gufa.msenatori.com/api/otra" });
+  h.append("set-cookie", "gufa_sesion=abc; Max-Age=2592000; Domain=gufa.msenatori.com; Path=/; HttpOnly; SameSite=Lax");
+  h.append("set-cookie", "otra=1; Path=/; Secure");
+  const r = await aLaApi(new Request("https://pathsto.org/api/auth/entrar"), ENV, async () => new Response(null, { status: 302, headers: h }));
+  assert.deepEqual(r.headers.getSetCookie(), ["gufa_sesion=abc; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax; Secure", "otra=1; Path=/; Secure"]);
+  assert.equal(r.headers.get("location"), "https://pathsto.org/api/otra");
+  assert.equal(cookieParaElSitio("a=1; Path=/", false), "a=1; Path=/", "por http (wrangler dev) no se fuerza Secure");
+});
+
+test("/api/*: sin API_ORIGIN, 503; si la API no responde, 502", async () => {
+  assert.equal((await aLaApi(new Request("https://pathsto.org/api/salud"), { SITE_URL: ENV.SITE_URL })).status, 503);
+  const caida = async () => {
+    throw new Error("ECONNREFUSED");
+  };
+  const r = await aLaApi(new Request("https://pathsto.org/api/salud"), ENV, caida);
+  assert.equal(r.status, 502);
+  assert.deepEqual(await r.json(), { error: "la API no responde" });
+});
+
+test("wrangler.toml: sitio en pathsto.org, el Worker solo para /api y la API en momo", () => {
+  const toml = readFileSync(join(raiz, "wrangler.toml"), "utf8");
+  assert.match(toml, /^directory = "site\/dist"$/m);
+  assert.match(toml, /^run_worker_first = \["\/api", "\/api\/\*"\]$/m);
+  assert.match(toml, /pattern = "pathsto\.org\/\*", zone_name = "pathsto\.org"/);
+  assert.match(toml, /^SITE_URL = "https:\/\/pathsto\.org"$/m);
+  assert.match(toml, /^API_ORIGIN = "https:\/\/gufa\.msenatori\.com"$/m);
+  assert.match(toml, /^workers_dev = false$/m);
+  const www = readFileSync(join(raiz, "deploy/www/wrangler.toml"), "utf8");
+  assert.match(www, /pattern = "www\.pathsto\.org\/\*", zone_name = "pathsto\.org"/);
+  assert.doesNotMatch(www, /\[assets\]/, "www no sirve archivos: redirige todo");
+});

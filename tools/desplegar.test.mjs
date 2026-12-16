@@ -1,0 +1,51 @@
+// El despliegue en Cloudflare (tools/desplegar.mjs, docs/cloudflare.md): cuándo hay que volver a desplegar y si el sitio
+// entra en los límites de los archivos estáticos de Workers.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { cambios, revisarRedirects, revisarSitio, reposDeContenido, LIMITES } from "./desplegar.mjs";
+import { raiz } from "./carrera.mjs";
+
+const A = "a".repeat(40), B = "b".repeat(40), C = "c".repeat(40);
+
+test("cambios: nada si lo desplegado es lo de ahora; si no, qué cambió", () => {
+  const ahora = { app: A, repos: { "x/camino": B, "x/base": C } };
+  assert.deepEqual(cambios({ ...ahora, armado: "2026-12-16T00:00:00Z" }, ahora), []);
+  assert.deepEqual(cambios({ app: A, repos: { "x/camino": C, "x/base": C } }, ahora), ["x/camino: ccccccc → bbbbbbb"]);
+  assert.deepEqual(cambios({ app: B, repos: ahora.repos }, ahora), ["app: bbbbbbb → aaaaaaa"]);
+  assert.deepEqual(cambios({ app: A, repos: { "x/camino": B } }, ahora), ["x/base: nada → ccccccc"], "un repo nuevo en caminos.json");
+  assert.deepEqual(cambios(null, ahora), ["no hay una version.json desplegada"]);
+  assert.deepEqual(cambios("<html>", ahora), ["no hay una version.json desplegada"]);
+});
+
+test("revisarRedirects: el formato y los límites de Workers", () => {
+  assert.deepEqual(revisarRedirects("# comentario\n/materias/a /c/tramos/a/ 301\n/materias/a/ /c/tramos/a/ 301\n"), []);
+  assert.match(revisarRedirects("/a /b 200\n").join(), /no entiende/);
+  const muchas = Array.from({ length: LIMITES.redireccionesFijas + 1 }, (_, i) => `/v/${i} /n/${i}/ 301`).join("\n");
+  assert.match(revisarRedirects(muchas).join(), /2001 redirecciones fijas/);
+  assert.deepEqual(revisarRedirects("/blog/* /posts/:splat 301\n"), [], "las dinámicas cuentan aparte");
+});
+
+test("revisarSitio: un sitio chico pasa; el _redirects que arma astro.config.mjs tiene la forma que lee Workers", () => {
+  const dir = mkdtempSync(join(tmpdir(), "desplegar-"));
+  try {
+    mkdirSync(join(dir, "a"));
+    writeFileSync(join(dir, "a/index.html"), "<p>hola</p>");
+    writeFileSync(join(dir, "_redirects"), "# Las direcciones de antes\n/materias/x /c/tramos/x/ 301\n/materias/x/ /c/tramos/x/ 301\n");
+    assert.deepEqual(revisarSitio(dir), []);
+    writeFileSync(join(dir, "_redirects"), "/materias/x\n");
+    assert.equal(revisarSitio(dir).length, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("reposDeContenido: los caminos, las bases y los cursos de caminos.json, con su rama", () => {
+  const config = JSON.parse(readFileSync(join(raiz, "caminos.json"), "utf8"));
+  const esperados = [...config.caminos, ...config.bases, ...config.capsulas].map((x) => x.repo);
+  const lista = reposDeContenido();
+  assert.deepEqual(lista.map((x) => x.repo), esperados);
+  for (const x of lista) assert.ok(x.rama, `${x.repo} tiene rama`);
+});

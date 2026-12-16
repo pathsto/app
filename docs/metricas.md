@@ -1,6 +1,6 @@
 # Métricas para mejorar el sitio, sin mirar personas
 
-Diseño, no código (FRA-1200). La idea es saber qué mejorar sin seguir a nadie: nada de cookies ni ids de persona, nada que se pueda juntar para saber qué hizo alguien. Solo totales.
+Diseño y cómo quedó construido (FRA-1200). La idea es saber qué mejorar sin seguir a nadie: nada de cookies ni ids de persona, nada que se pueda juntar para saber qué hizo alguien. Solo totales.
 
 ## Recomendación
 
@@ -40,27 +40,40 @@ Cloudflare Web Analytics es muy bueno para velocidad y no pide código, pero no 
 
 ### En la base
 
-Una tabla de totales, sin nada de las personas (va en una migración nueva cuando se construya):
+Una tabla de totales, sin nada de las personas (migración `api/migrations/011_metricas.sql`):
 
 ```sql
 create table metricas (
   semana  date not null,          -- el lunes de la semana
   tipo    text not null,          -- 'vista', 'paso', 'pregunta', 'lcp', 'inp'
-  clave   text not null,          -- '/ciberseguridad/materias/redes/03/', 'redes/03#p4', 'vf-rec-07'
-  valor   text not null default '',  -- 'bien' | 'mal' | 'no-se' en preguntas, la franja en velocidad
+  clave   text not null,          -- ver «Claves», abajo
+  valor   text not null default '',  -- 'bien' | 'mal' | 'no-se' | 'a-medias' en preguntas, la franja en velocidad
   n       integer not null default 0,
   primary key (semana, tipo, clave, valor)
 );
 ```
 
-Cada evento suma uno: `insert … on conflict do update set n = metricas.n + 1`. No hay filas por visita: no existe nada que se pueda cruzar después. Se agrupa por semana y no por día, así una clase que una sola persona hizo un martes no queda a la vista.
+Cada evento suma uno: `insert … on conflict do update set n = metricas.n + 1`. La semana es la del momento en que llega el pedido, en UTC. No hay filas por visita: no existe nada que se pueda cruzar después. Se agrupa por semana y no por día, así una clase que una sola persona hizo un martes no queda a la vista.
+
+### Claves
+
+| Tipo | Clave | Valor |
+|---|---|---|
+| `vista` | La dirección de la página, con barra al final y sin `?consulta`: `/ciberseguridad/materias/redes/03/` | — |
+| `paso` | `<ámbito>/<materia>/<NN>#<número de paso>-<id del paso>`: `ciberseguridad/redes/03#04-autoevaluacion`. El ámbito es la carrera o, en una materia común, su base; el número ordena los pasos | — |
+| `pregunta` | Autoevaluación: `<ámbito>/<materia>/<NN>#<pregunta>`. Verdadero o falso: `<ámbito>/<materia>/vf#<afirmación>` | `bien`, `mal`, `no-se` (verdadero o falso) o `a-medias` (abierta autocorregida así) |
+| `lcp`, `inp` | `tactil` o `puntero` (si la pantalla es táctil, casi siempre un teléfono) | `hasta-2.5s`, `hasta-4s`, `mas`; `hasta-200ms`, `hasta-500ms`, `mas` |
+
+Las arma `site/src/lib/metricas.ts` y las controla `api/src/metricas.ts`; `tools/metricas.test.mjs` prueba que lo que arma el sitio la API lo acepte.
 
 ### En el navegador
+
+`site/src/lib/metricas-cliente.ts`, unos 1,3 KB sin comprimir. Lo carga el pie de todas las páginas.
 
 - **Vista**: una por página.
 - **Paso**: solo la primera vez que se completa un paso en ese navegador. El sitio ya guarda qué pasos completaste (`gufa:<carrera>:<clase>` en localStorage), así que no hace falta ningún id: repetir la clase no infla los números.
 - **Pregunta**: la respuesta de una autoevaluación (la primera vez) y cada respuesta del verdadero o falso, como bien, mal o «No sé». Nunca el texto de una respuesta abierta.
-- **Velocidad**: LCP e INP con `PerformanceObserver`, que trae el navegador, puestos en franjas (por ejemplo «hasta 2,5 s», «hasta 4 s», «más»). Nada de librerías.
+- **Velocidad**: LCP e INP con `PerformanceObserver`, que trae el navegador, puestos en franjas (los cortes de «bueno» y «a mejorar» de web.dev: 2,5 s y 4 s; 200 ms y 500 ms). INP se aproxima con la interacción más lenta de la página. Nada de librerías.
 
 Todo se junta en memoria y se manda **un** pedido al salir de la página (`pagehide`), con `fetch(…, { keepalive: true, credentials: "omit" })`. `credentials: "omit"` hace que no viaje la cookie de sesión: el contador no sabe si la persona tiene cuenta. No se usa `sendBeacon` porque manda la cookie.
 
@@ -68,16 +81,25 @@ Todo se junta en memoria y se manda **un** pedido al salir de la página (`pageh
 
 `POST /api/metricas` con una lista corta de eventos:
 
-- No mira la sesión ni guarda la IP. Responde 204 y no devuelve nada.
-- Acepta solo formas conocidas: tipos fijos, claves con el patrón de una dirección del sitio o un id de pregunta, como mucho 50 eventos por pedido.
-- Tope por IP en una ventana, con la tabla que ya existe para eso (`limites_login`, clave `met:` + hash de la IP; las ventanas viejas se borran solas). Algo de ruido se tolera: son métricas, no notas.
-- Borra las semanas de más de 13 meses.
+- No mira la sesión ni guarda la IP, ni siquiera con hash. Responde 204 y no devuelve nada.
+- Acepta solo formas conocidas (las de «Claves»), como mucho 50 eventos por pedido, y cada evento cuenta una vez por pedido aunque venga repetido: un pedido es una página vista.
+- Frenos sin mirar quién pide: además de lo anterior, un tope de pedidos por minuto para todo el sitio (`METRICS_MAX_PER_MINUTE`, 600 por defecto), contado en `limites_login` con una sola clave, `met`. Pasado el tope, los pedidos se descartan y la respuesta es la misma. Quien quiera inflar un contador puede hacerlo de a un pedido por evento hasta el tope: algo de ruido se tolera, son métricas, no notas.
+- Una vez por minuto borra las semanas de más de 13 meses y los minutos ya pasados del tope.
 
 Los datos de las cuentas (`respuestas_vf`, `pasos`) **no** se usan para métricas, aunque ya digan qué preguntas se fallan: se guardaron para el avance de cada persona, no para esto, y además dejarían afuera a quien estudia sin cuenta.
 
 ### Para leerlo
 
-Al principio, unas consultas SQL escritas en este documento o un script `tools/metricas.mjs`. Después, si sirve, una página pública con los totales: lo que se cuenta queda a la vista de todos. Esa página muestra un número solo si es 5 o más.
+Los totales son públicos: lo que se cuenta queda a la vista de todos, en `/metricas/` (y `/en/metricas/`), enlazada desde el pie. La página pide `GET /api/metricas?semana=<lunes>` y muestra una semana por vez, con las páginas más leídas, los pasos de cada clase con qué parte del primero llega a cada uno, las preguntas que más se fallan y las franjas de velocidad.
+
+Para que no se pueda reconocer a nadie cuando hay poca gente:
+
+- Solo semanas terminadas. La semana en curso no se ve: mirarla crecer día a día diría qué se hizo cada día.
+- Todo número menor a 10 sale como `"<10"` ya desde la API, y la página lo muestra como «menos de 10». Lo que se podría despejar de otros números tampoco va: la parte de fallas de una pregunta se calcula solo si todos sus números llegan a 10, y la parte del primer paso, solo si los dos llegan.
+- El orden no delata: lo que tiene menos de 10 va al final, ordenado por clave.
+- Un valor que no aparece en una pregunta (por ejemplo, nadie respondió «No sé») es cero.
+
+Quien administra puede mirar la tabla directo en la base si necesita los números chicos; el sitio no los muestra.
 
 ### Costo
 

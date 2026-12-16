@@ -1,7 +1,7 @@
 ---
 // El pie de todas las páginas, la portada incluida (lo pone ContenidoConPie.astro, fuera de <main>, así es el contentinfo
 // de la página). Qué es GUFA, los repos (la app, cada carrera y cada base de carreras.json: tools/pie.mjs), cómo
-// contribuir, las licencias y el selector de tema, que en celu la portada no tiene en ningún otro lado.
+// contribuir, las métricas del sitio, las licencias y el selector de tema, que en celu la portada no tiene en ningún otro lado.
 // En impresión no sale.
 import ThemeSelect from "@astrojs/starlight/components/ThemeSelect.astro";
 import { carreras, bases, prefijo } from "../lib/contenido";
@@ -36,6 +36,7 @@ const MIT = "https://github.com/msenatori/gufa/blob/main/LICENSE";
         }
       </ul>
       <p><a href={`${inicio}#como-contribuir`}>{t("pie.contribuir")}</a></p>
+      <p><a href={`${inicio}metricas/`}>{t("pie.metricas")}</a></p>
     </nav>
 
     <div class="gufa-pie-columna">
@@ -49,6 +50,13 @@ const MIT = "https://github.com/msenatori/gufa/blob/main/LICENSE";
     <div class="gufa-pie-base gufa-pie-tema"><ThemeSelect /></div>
   </div>
 </footer>
+
+<script>
+  // Las métricas sin mirar personas (docs/metricas.md): la vista de esta página, su velocidad y lo que sumen la clase y
+  // el verdadero o falso, en un solo pedido sin cookies al salir.
+  import { iniciarMetricas } from "../lib/metricas-cliente";
+  iniciarMetricas();
+</script>
 
 <style>
   .gufa-pie {

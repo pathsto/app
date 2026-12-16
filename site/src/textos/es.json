@@ -8,7 +8,8 @@
     "contribuir": "Cómo contribuir",
     "licencias": "Licencias",
     "material": "Material:",
-    "codigo": "Código de la app:"
+    "codigo": "Código de la app:",
+    "metricas": "Métricas del sitio"
   },
   "portada": {
     "titulo": "GUFA · Guía Universal de Formación Abierta",
@@ -849,5 +850,43 @@
   },
   "encabezado": {
     "avance": "Mi avance"
+  },
+  "metricas": {
+    "titulo": "Métricas del sitio",
+    "intro": "Para mejorar GUFA contamos totales por semana: qué páginas se leen, qué pasos de cada clase se completan, cómo se responde cada pregunta y cuánto tarda en cargar la página.",
+    "noSe": "No usamos cookies ni guardamos quién sos, tu IP ni tu navegador. Para que no se pueda reconocer a nadie, solo se ven semanas terminadas y cualquier número menor a 10 aparece como «menos de 10».",
+    "semana": "Semana del",
+    "cargando": "Cargando…",
+    "sinDatos": "Todavía no hay ninguna semana terminada con datos.",
+    "error": "No se pudieron cargar las métricas.",
+    "menos": "menos de 10",
+    "vistas": "Páginas más leídas",
+    "pagina": "Página",
+    "veces": "Vistas",
+    "pasos": "Hasta dónde se llega en cada clase",
+    "pasosIntro": "Cuántas veces se completó cada paso por primera vez en un navegador, y qué parte es del primer paso. Si un paso baja mucho respecto del anterior, ahí se abandona.",
+    "paso": "Paso",
+    "completados": "Completados",
+    "delPrimero": "Del primero",
+    "preguntas": "Preguntas que más se fallan",
+    "preguntasIntro": "Autoevaluaciones de las clases y verdadero o falso (vf). «Fallas» es mal más «No sé» sobre el total, y se calcula solo si todos sus números llegan a 10.",
+    "pregunta": "Pregunta",
+    "bien": "Bien",
+    "mal": "Mal",
+    "noSeResp": "No sé",
+    "aMedias": "A medias",
+    "fallas": "Fallas",
+    "velocidad": "Velocidad",
+    "velocidadIntro": "En cuánto tiempo se ve la página (LCP) y responde a un toque o clic (INP), contando cargas.",
+    "lcp": "Se ve la página",
+    "inp": "Responde a un toque",
+    "tactil": "Pantalla táctil",
+    "puntero": "Con mouse",
+    "hasta-2.5s": "hasta 2,5 s",
+    "hasta-4s": "hasta 4 s",
+    "hasta-200ms": "hasta 200 ms",
+    "hasta-500ms": "hasta 500 ms",
+    "mas": "más",
+    "nada": "Nada esta semana."
   }
 }

@@ -37,38 +37,38 @@ const planes = [
 ];
 
 test("en una clase: solo su materia, las clases publicadas en orden y la actual marcada", () => {
-  const c = contenidosDePagina("/huerta/materias/regar/02/", "es", planes, t);
-  assert.deepEqual(c.materia, { titulo: "Materia regar", href: "/huerta/materias/regar/" }, "arriba, el enlace a la materia");
+  const c = contenidosDePagina("/huerta/tramos/regar/02/", "es", planes, t);
+  assert.deepEqual(c.materia, { titulo: "Materia regar", href: "/huerta/tramos/regar/" }, "arriba, el enlace a la materia");
   assert.equal(c.ambito, "huerta");
   assert.equal(c.antes, undefined);
   assert.deepEqual(
     c.clases.map((x) => [x.id, x.numero, x.titulo, x.href, x.pasos, x.actual]),
     [
-      ["regar/01", 1, "Cuánta agua", "/huerta/materias/regar/01/", 6, false],
-      ["regar/02", 2, "Cuándo regar", "/huerta/materias/regar/02/", 4, true],
+      ["regar/01", 1, "Cuánta agua", "/huerta/tramos/regar/01/", 6, false],
+      ["regar/02", 2, "Cuándo regar", "/huerta/tramos/regar/02/", 4, true],
     ],
     "sin la clase planificada ni las de otras materias",
   );
-  assert.deepEqual(c.desafios, [{ titulo: "Desafío 1", href: "/huerta/materias/regar/desafios/01/", actual: false }], "solo los desafíos escritos");
-  assert.deepEqual(c.evaluacion, { titulo: "Evaluación", href: "/huerta/materias/regar/evaluarte/", actual: false });
+  assert.deepEqual(c.desafios, [{ titulo: "Desafío 1", href: "/huerta/tramos/regar/desafios/01/", actual: false }], "solo los desafíos escritos");
+  assert.deepEqual(c.evaluacion, { titulo: "Evaluación", href: "/huerta/tramos/regar/evaluarte/", actual: false });
   const todo = JSON.stringify(c);
   assert.doesNotMatch(todo, /podar|leer|cosechar|Huerta/, "nada de otras materias ni de la carrera");
 });
 
 test("en un desafío, el desafío es el actual; sin barra en la materia, la carrera y las demás páginas", () => {
-  const c = contenidosDePagina("/huerta/materias/regar/desafios/01", "es", planes, t);
+  const c = contenidosDePagina("/huerta/tramos/regar/desafios/01", "es", planes, t);
   assert.equal(c.desafios[0].actual, true);
   assert.ok(c.clases.every((x) => !x.actual));
-  for (const ruta of ["/huerta/materias/regar/", "/huerta/materias/regar/evaluarte/", "/huerta/materias/regar/evaluacion/", "/huerta/", "/huerta/correlatividades/", "/mi-avance/", "/huerta/materias/cosechar/01/", "/otra/materias/regar/01/"]) {
+  for (const ruta of ["/huerta/tramos/regar/", "/huerta/tramos/regar/evaluarte/", "/huerta/tramos/regar/evaluacion/", "/huerta/", "/huerta/correlatividades/", "/mi-avance/", "/huerta/tramos/cosechar/01/", "/otra/materias/regar/01/"]) {
     assert.equal(contenidosDePagina(ruta, "es", planes, t), null, ruta);
   }
 });
 
 test("en inglés, con el prefijo; en una materia común, el avance va con el id de la base", () => {
-  const en = contenidosDePagina("/en/huerta/materias/regar/01/", "en", planes, t);
-  assert.equal(en.materia.href, "/en/huerta/materias/regar/");
-  assert.deepEqual(en.clases.map((x) => [x.href, x.actual]), [["/en/huerta/materias/regar/01/", true], ["/en/huerta/materias/regar/02/", false]]);
-  const comun = contenidosDePagina("/huerta/materias/leer/01/", "es", planes, t);
+  const en = contenidosDePagina("/en/huerta/tramos/regar/01/", "en", planes, t);
+  assert.equal(en.materia.href, "/en/huerta/tramos/regar/");
+  assert.deepEqual(en.clases.map((x) => [x.href, x.actual]), [["/en/huerta/tramos/regar/01/", true], ["/en/huerta/tramos/regar/02/", false]]);
+  const comun = contenidosDePagina("/huerta/tramos/leer/01/", "es", planes, t);
   assert.equal(comun.ambito, "comunes");
   assert.equal(comun.antes, "huerta", "la clave vieja del navegador era la de la carrera");
   assert.equal(comun.evaluacion, undefined);

@@ -1,7 +1,13 @@
 {
-  "original": "117f0df6bca0",
+  "original": "232f7d5595f9",
   "titulo": "Counting things (fictional)",
-  "objetivo": "Test how a course with one complete class looks.",
+  "objetivo": "Test how a stage with one complete class looks.",
+  "saber_antes": ["Opening a terminal and moving between folders"],
+  "entender": ["What counts as a line and why the last one may not count", "How to check a count without trusting a single tool"],
+  "construir": {
+    "que": "A script that counts the lines of every file in a folder",
+    "comprobar": "Compare its result with wc -l on three files, one without a final newline"
+  },
   "clases": {
     "1": {
       "titulo": "Counting lines: an example class",

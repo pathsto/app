@@ -1,0 +1,62 @@
+---
+// Las tres preguntas de un tramo o de una clase (docs/formato.md): qué conviene saber antes, qué vas a entender y qué podés
+// construir para mostrar que lo entendiste, con cómo comprobar que anda. Cada una va plegada y solo si hay algo para decir.
+// «Qué conviene saber antes» lo arma SaberAntes (escrito, o desde las correlativas); en una clase no va acá sino arriba,
+// antes de la previa (conAntes={false}). Si «Qué vas a entender» no está escrito (el formato de antes), se muestra lo que
+// haya, con un rótulo que se lea bien: los objetivos (de la clase, o de las clases del tramo), que van en infinitivo, con
+// «Al terminar vas a poder».
+import type { Correlativa, TresPreguntas } from "../lib/contenido";
+import { traductor } from "../lib/textos";
+import SaberAntes from "./SaberAntes.astro";
+
+interface Props {
+  preguntas: TresPreguntas;
+  /** El idioma de la página. */
+  idioma: string;
+  /** Si no dice qué vas a entender: los objetivos de la clase o de las clases del tramo, en infinitivo. */
+  objetivos?: string[];
+  /** Si no dice qué conviene saber antes: sus correlativas. */
+  correlativas?: Correlativa[];
+  /** Si muestra «Qué conviene saber antes» (en una clase va arriba, aparte). */
+  conAntes?: boolean;
+  /** Cómo se ven: como los plegables de la página del tramo o como la lista de «Sobre esta clase». */
+  estilo?: "plegable" | "objetivos";
+}
+const { preguntas: p, idioma, objetivos = [], correlativas = [], conAntes = true, estilo = "objetivos" } = Astro.props;
+const clase = estilo === "plegable" ? "plegable gufa-pregunta" : "gufa-objetivos gufa-pregunta";
+const t = traductor(idioma);
+const [rotuloEntender, entender] = p.entender?.length
+  ? [t("preguntas.entender"), p.entender]
+  : [t("preguntas.alTerminar"), objetivos];
+const construir = p.construir;
+---
+
+{conAntes && <SaberAntes idioma={idioma} escrito={p.saber_antes} correlativas={correlativas} estilo={estilo} />}
+{
+  entender.length > 0 && (
+    <details class={clase} data-pregunta="entender">
+      <summary>{rotuloEntender}</summary>
+      <ul>
+        {entender.map((x) => (
+          <li>{x}</li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+{
+  construir && (
+    <details class={clase} data-pregunta="construir">
+      <summary>{t("preguntas.construir")}</summary>
+      <ul>
+        <li>
+          {construir.que}
+          <br />
+          <span class="gufa-comprobar">
+            <strong>{t("preguntas.comprobar")}</strong> {construir.comprobar}
+          </span>
+        </li>
+      </ul>
+    </details>
+  )
+}

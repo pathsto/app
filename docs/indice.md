@@ -1,12 +1,12 @@
 # El índice de cada repo de contenido
 
-Cada carrera y cada base de materias comunes tiene un índice: un JSON con el árbol del repo (el plan, sus materias y las clases de cada una) y los títulos en cada idioma. Con él el sitio arma la barra lateral, los mapas, el inicio de cada carrera y la portada sin abrir el `materia.json` ni el `clase.json` de nadie. Las páginas de una materia, una clase o un desafío siguen leyendo sus propios archivos.
+Cada camino y cada base de tramos comunes tiene un índice: un JSON con el árbol del repo (el plan, sus tramos y las clases de cada una) y los títulos en cada idioma. Con él el sitio arma la barra lateral, los mapas, el inicio de cada camino y la portada sin abrir el `tramo.json` ni el `clase.json` de nadie. Las páginas de un tramo, una clase o un desafío siguen leyendo sus propios archivos.
 
 Lo genera `tools/indice.mjs` y lo valida [`schemas/indice.schema.json`](../schemas/indice.schema.json). No se escribe a mano.
 
 ## Cómo se genera hoy
 
-Al armar el sitio. El validador (`npm run validar`, que corre antes de cada build) genera el índice de cada carrera y cada base y revisa que cumpla el esquema. El sitio (`site/src/lib/indice.ts`) lo vuelve a generar en memoria, una vez por repo: lee los JSON del plan, de las materias y de las clases, y los bytes de cada carpeta de clase para la huella. No convierte ningún Markdown, así que tarda poco aunque la carrera crezca.
+Al armar el sitio. El validador (`npm run validar`, que corre antes de cada build) genera el índice de cada camino y cada base y revisa que cumpla el esquema. El sitio (`site/src/lib/indice.ts`) lo vuelve a generar en memoria, una vez por repo: lee los JSON del plan, de los tramos y de las clases, y los bytes de cada carpeta de clase para la huella. No convierte ningún Markdown, así que tarda poco aunque el camino crezca.
 
 Los repos de contenido todavía no lo commitean. Si uno lo trae (`indice.json` en su raíz), el validador revisa que cumpla el esquema y avisa, sin fallar, si quedó viejo: el sitio arma el suyo igual.
 
@@ -14,7 +14,7 @@ Los repos de contenido todavía no lo commitean. Si uno lo trae (`indice.json` e
 npm run indice -- ../gufa_ciberseguridad              # escribe ../gufa_ciberseguridad/indice.json
 npm run indice -- --salida - ../gufa_base             # lo imprime
 npm run indice -- --revisar ../gufa_ciberseguridad    # falla si el indice.json del repo no está al día
-npm run indice                                         # cada base y cada carrera de carreras.json
+npm run indice                                         # cada base y cada carrera de caminos.json
 ```
 
 ## El formato
@@ -27,7 +27,7 @@ npm run indice                                         # cada base y cada carrer
   "repo": "ejemplo/carrera-ficticia",
   "commit": "4808b8f…",
   "idiomas": ["es", "en"],
-  "titulos": { "es": "Carrera de ejemplo (ficticia)", "en": "Example program (fictional)" },
+  "titulos": { "es": "Camino de ejemplo (ficticio)", "en": "Example path (fictional)" },
   "descripciones": { "es": "…", "en": "…" },
   "vertical": { "id": "pruebas", "nombres": { "es": "Pruebas", "en": "Testing" } },
   "materias": [
@@ -49,32 +49,32 @@ npm run indice                                         # cada base y cada carrer
 | Campo | Qué es |
 |---|---|
 | `formato` | La versión del formato. Cambia solo si un cambio rompe a quien lo lee. Hoy, `1`. |
-| `tipo` | `carrera` (el repo tiene `carrera.json`) o `base` (`base.json`, materias comunes). |
-| `id`, `repo` | Los del archivo del plan. `repo` sale de `carreras.json` si el plan no lo dice, y es `null` si no se sabe. |
+| `tipo` | `carrera` (el repo tiene `camino.json`) o `base` (`base.json`, tramos comunes). |
+| `id`, `repo` | Los del archivo del plan. `repo` sale de `caminos.json` si el plan no lo dice, y es `null` si no se sabe. |
 | `commit` | El último commit que tocó la carpeta del contenido (en un repo de contenido, su `HEAD`). `null` fuera de git. |
 | `idiomas` | Los del repo; el primero es el del original. |
 | `titulos`, `descripciones`, `vertical.nombres` | Un texto por idioma. Si falta la traducción, va el original. |
 | `materias` | Las del plan, en el orden del archivo del plan. |
 
-Cada materia trae `id`, `requiere`, `titulos` y, en una carrera, `paso`; también `numero`, `junto_con` y `bloques` si el plan los dice. Después, una de tres formas:
+Cada tramo trae `id`, `requiere`, `titulos` y, en un camino, `paso`; también `numero`, `junto_con` y `bloques` si el plan los dice. Después, una de tres formas:
 
 - **Común** (`desde`): el repo de la base de donde sale. Sus clases no se repiten: están en el índice de esa base. El sitio junta los dos.
-- **Con material** (`material: true`): tiene carpeta con su `materia.json`. Trae su `version`, `evaluacion: true` si declara una, sus `clases` y sus `desafios`.
+- **Con material** (`material: true`): tiene carpeta con su `tramo.json`. Trae su `version`, `evaluacion: true` si declara una, sus `clases` y sus `desafios`.
 - **Planificada**: solo lo del plan.
 
 Cada clase trae `numero` y `titulos`. Si está escrita, también su `carpeta`, la `version` de su `clase.json`, cuántos `pasos` tiene (para calcular el avance sin abrirla) y una `huella`: 16 caracteres del SHA-256 de todos los archivos de su carpeta (ruta y bytes, en orden). Cambia si cambia cualquier archivo de la clase, la traducción incluida; sirve para saber qué clase volver a armar o a revisar sin mirar su contenido.
 
 ## Cómo lo usa el sitio
 
-- **Barra lateral** (`site/src/lib/barra.ts`, puesta en cada página por `site/src/barra-ruta.ts`): en una materia, una clase, un desafío o la evaluación, la carrera (su presentación y el mapa) y la materia actual con sus páginas. En la presentación y el mapa de una carrera, sus materias con material por paso. En una clase o un desafío, la lista plegada de la materia la reemplaza la barra de contenidos (`contenidosDePagina`), con las clases de la materia y los pasos de la actual. En Entrar, Mi avance, Mi cuenta y Cómo funciona no hay barra. Los enlaces de página anterior y siguiente siguen el recorrido completo de la carrera, como antes.
-- **Página de la carrera**: el plan con cada materia y, debajo, sus clases, sus desafíos y su evaluación. Es el árbol completo que antes estaba en la barra de cada página.
-- **Portada, mapas** (el de la portada, el de correlatividades y el de Mi avance) **e inicio de cada carrera**: qué materias tienen material y qué clases están publicadas.
+- **Barra lateral** (`site/src/lib/barra.ts`, puesta en cada página por `site/src/barra-ruta.ts`): en un tramo, una clase, un desafío o la evaluación, el camino (su presentación y el mapa) y el tramo actual con sus páginas. En la presentación y el mapa de un camino, sus tramos con material por paso. En una clase o un desafío, la lista plegada del tramo la reemplaza la barra de contenidos (`contenidosDePagina`), con las clases del tramo y los pasos de la actual. En Entrar, Mi avance, Mi cuenta y Cómo funciona no hay barra. Los enlaces de página anterior y siguiente siguen el recorrido completo del camino, como antes.
+- **Página del camino**: el plan con cada tramo y, debajo, sus clases, sus desafíos y su evaluación. Es el árbol completo que antes estaba en la barra de cada página.
+- **Portada, mapas** (el de la portada, el de correlatividades y el de Mi avance) **e inicio de cada camino**: qué tramos tienen material y qué clases están publicadas.
 
-Antes la barra lateral de cada página traía todas las carreras con todas sus materias y clases: crecía con cada clase nueva y se repetía en cada página. Con una carrera de 30 materias y 10 clases cada una, la barra pesaba 85 KB en cada clase; ahora, unos 6 KB. Lo que pesa cada página y el tope que controla el CI: [peso.md](peso.md).
+Antes la barra lateral de cada página traía todos los caminos con todos sus tramos y clases: crecía con cada clase nueva y se repetía en cada página. Con un camino de 30 tramos y 10 clases cada una, la barra pesaba 85 KB en cada clase; ahora, unos 6 KB. Lo que pesa cada página y el tope que controla el CI: [peso.md](peso.md).
 
 ## Cómo lo generaría el CI de cada repo
 
-Cuando los repos de contenido publiquen su índice, el sitio podrá leerlo en vez de generarlo, y más adelante armar los menús y la portada bajando solo los índices. La propuesta, para el repo de cada carrera y de la base: un workflow que, en cada push a `main`, valida el contenido con el validador de la app, genera `indice.json` y lo commitea si cambió.
+Cuando los repos de contenido publiquen su índice, el sitio podrá leerlo en vez de generarlo, y más adelante armar los menús y la portada bajando solo los índices. La propuesta, para el repo de cada camino y de la base: un workflow que, en cada push a `main`, valida el contenido con el validador de la app, genera `indice.json` y lo commitea si cambió.
 
 ```yaml
 # .github/workflows/indice.yml en el repo de la carrera (o de la base)

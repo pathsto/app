@@ -4,7 +4,7 @@
 // escala, y que la tira de actividad cuente esos pasos hoy (el navegador guarda la fecha de cada paso). Falla si hay
 // errores en la consola.
 // Comprueba que el avance quede guardado en el navegador con el ámbito de la clase: el id de la carrera o, en una
-// materia común (las de las bases de carreras.json), el de su base, que es lo que hace que cuente en todas las carreras.
+// materia común (las de las bases de caminos.json), el de su base, que es lo que hace que cuente en todas las carreras.
 // En las materias con evaluación (evaluacion en materia.json) prueba su página de evaluación (…/evaluarte/): copiar el examinador; los casos,
 // con «Para comparar» oculto hasta anotar la confianza y decir que respondió; la lista por intento (casillas con su frase,
 // guardadas en el navegador y, con sesión, en la API), y que con el verdadero o falso aprobado y un caso y su variante en
@@ -19,7 +19,7 @@
 // enlace al repaso, que trae afirmaciones de ese criterio distintas de la que tuvo mal, no cuenta como intento y, si las
 // acierta, lo pasa a dentro de 7 días; y «Lo demostrado» muestra el criterio.
 // En la portada y en una clase, en cada idioma, mira el pie: que sea el contentinfo de la página, que enlace el repo de la
-// app y el de cada carrera y cada base que usa el build (carreras.json), y que el tema elegido ahí quede guardado.
+// app y el de cada carrera y cada base que usa el build (caminos.json), y que el tema elegido ahí quede guardado.
 // En las páginas con imágenes, fórmulas o diagramas (tools/medios.mjs) mira que las imágenes carguen con medidas y carga
 // diferida, que las fórmulas tengan la hoja de estilos de KaTeX, que los diagramas se vean y tengan nombre, y que nada pida
 // cosas a otro sitio.
@@ -758,7 +758,7 @@ async function probarBorrarCuenta(page, api) {
   return "confirmar, cancelar y borrar";
 }
 
-/** El pie: contentinfo, los repos de carreras.json y el selector de tema, que se recuerda como el del encabezado. */
+/** El pie: contentinfo, los repos de caminos.json y el selector de tema, que se recuerda como el del encabezado. */
 async function probarPie(page) {
   const pie = page.getByRole("contentinfo");
   assert.equal(await pie.count(), 1, "la página no tiene un solo contentinfo");
@@ -1584,6 +1584,31 @@ async function probarFeed(ruta) {
 }
 
 /**
+ * Espera a que la página termine de desplazarse: primero a que empiece (hasta 2 segundos, por si ya estaba donde iba) y
+ * después a que scrollY quede igual durante 300 ms seguidos (como mucho, 10 segundos en total).
+ */
+async function quieto(page, desde) {
+  await page.evaluate(
+    (inicial) =>
+      new Promise((listo) => {
+        const empezo = Date.now();
+        let antes = scrollY;
+        let igual = 0;
+        let movio = scrollY !== inicial;
+        const mirar = () => {
+          movio ||= scrollY !== inicial || Date.now() - empezo > 2000;
+          igual = movio && scrollY === antes ? igual + 1 : 0;
+          antes = scrollY;
+          if (igual >= 6 || Date.now() - empezo > 10_000) listo();
+          else setTimeout(mirar, 50);
+        };
+        setTimeout(mirar, 50);
+      }),
+    desde,
+  );
+}
+
+/**
  * Cómo se ven las tarjetas (docs/capsulas.md): cada cápsula abre con su portada (el número y el título), cada tarjeta
  * lleva la barra de la cápsula con un segmento por tarjeta, lleno hasta la suya, y las marcas del texto no quedan a la
  * vista (los diagramas están dibujados, la frase clave resaltada, los títulos sin {tipo}). El color de la unidad llega a
@@ -1731,16 +1756,16 @@ async function probarPlegado(ruta) {
       return;
     }
     // La tecla Fin, desde arriba: al final de la página, sin plegar nada en el camino.
+    // El desplazamiento suave de una página larga (en inglés, más) puede seguir en marcha un rato: se mide cuando para.
+    const desde = await page.evaluate(() => scrollY);
     await page.locator("body").press("End");
-    // El desplazamiento de la tecla Fin es animado y tarda más cuanto más larga es la unidad: se espera a que llegue.
-    const llego = () => page.evaluate(() => Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 2);
-    for (let i = 0; i < 20 && !(await llego()); i++) await page.waitForTimeout(250);
-    await page.waitForTimeout(300);
-    const alFinal = await llego();
-    assert.ok(alFinal, "la tecla Fin llega al final de la página");
+    await quieto(page, desde);
+    const fin = await page.evaluate(() => ({ y: Math.ceil(scrollY), alto: innerHeight, total: document.documentElement.scrollHeight }));
+    assert.ok(fin.y + fin.alto >= fin.total - 2, `la tecla Fin llega al final de la página (scrollY ${fin.y}, innerHeight ${fin.alto}, scrollHeight ${fin.total})`);
     assert.deepEqual(await plegadas(), [], "la tecla Fin no pliega los textos que cruza");
+    const abajo = await page.evaluate(() => scrollY);
     await page.locator("body").press("Home");
-    await page.waitForTimeout(800);
+    await quieto(page, abajo);
     // Contestada la primera, un gesto fuerte desde su última pregunta deja la siguiente sin plegar, en su texto.
     const primera = capsulas.nth(0);
     const segunda = capsulas.nth(1);
@@ -1994,8 +2019,8 @@ if (fallas.length) {
   console.error(`\n${fallas.length} de ${todas} páginas fallaron.`);
   process.exit(1);
 }
-console.log(`\n${lista.length} clases recorridas sin errores${comunes ? `, ${comunes} de materias comunes` : ""}.`);
-if (conEvaluarte.length) console.log(`${conEvaluarte.length} páginas de materia con «Evaluarte» y ${conVerdaderoFalso.length} de verdadero o falso, sin errores.`);
+console.log(`\n${lista.length} clases recorridas sin errores${comunes ? `, ${comunes} de tramos comunes` : ""}.`);
+if (conEvaluarte.length) console.log(`${conEvaluarte.length} páginas de tramo con «Evaluarte» y ${conVerdaderoFalso.length} de verdadero o falso, sin errores.`);
 if (conDesafio.length) console.log(`${conDesafio.length} páginas de desafío con «Pasé las pruebas», sin errores.`);
 if (conDecision.length) console.log(`${conDecision.length} clase(s) con decisión antes de leer, sin errores.`);
 if (conMedios.length) console.log(`${conMedios.length} página(s) con imágenes, fórmulas o diagramas, sin errores.`);

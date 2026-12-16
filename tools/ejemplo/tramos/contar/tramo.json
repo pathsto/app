@@ -2,7 +2,13 @@
   "id": "contar",
   "titulo": "Contar cosas (ficticia)",
   "version": "0.1.0",
-  "objetivo": "Probar cómo se ve una materia con una clase completa.",
+  "objetivo": "Probar cómo se ve un tramo con una clase completa.",
+  "saber_antes": ["Abrir una terminal y moverte entre carpetas"],
+  "entender": ["Qué cuenta como un renglón y por qué el último puede no contar", "Cómo comprobar un conteo sin confiar en una sola herramienta"],
+  "construir": {
+    "que": "Un script que cuente los renglones de todos los archivos de una carpeta",
+    "comprobar": "Compará su resultado con wc -l en tres archivos, uno sin salto de línea al final"
+  },
   "clases": [
     {
       "numero": 1,

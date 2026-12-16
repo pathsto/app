@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gufa.dev/schemas/camino.schema.json",
+  "title": "Camino",
+  "description": "El plan del camino (camino.json; con el nombre de antes, carrera.json): sus tramos en orden hacia un objetivo. El material de cada tramo está en tramos/<id>/ (antes materias/<id>/); si esa carpeta no existe, el tramo está planificado. Un tramo con desde es común: su material está en el repo de esa base. Los tramos van en \"tramos\" o, con el nombre de antes, en \"materias\" (docs/formato.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "titulo", "version"],
+  "oneOf": [{ "required": ["tramos"] }, { "required": ["materias"] }],
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "titulo": { "type": "string" },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "descripcion": { "type": "string" },
+    "objetivo": { "type": "string", "minLength": 3, "description": "Adónde lleva el camino: lo que vas a poder hacer al final. La página del camino lo muestra arriba; si falta, muestra la descripción." },
+    "idiomas": {
+      "type": "array",
+      "description": "Idiomas del material. El primero es el del original y los demás, traducciones: lectura.en.md al lado de lectura.md, clase.en.json al lado de clase.json. Si falta, es y en. Sumar un idioma es agregarlo acá y traducir los archivos.",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z]{2,3}$" }
+    },
+    "vertical": {
+      "type": "object",
+      "description": "El área del camino, para agruparlo en la portada con otros del mismo área. El id agrupa (dos caminos con el mismo id van juntos) y el nombre es el que se muestra, y se traduce en camino.<idioma>.json como los demás textos. Sin vertical, el camino va al grupo de otros caminos.",
+      "additionalProperties": false,
+      "required": ["id", "nombre"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "nombre": { "type": "string", "minLength": 1 }
+      }
+    },
+    "licencia": { "type": "string", "pattern": "^[A-Za-z0-9.+-]+$", "description": "La licencia del material del camino, como identificador SPDX (CC-BY-SA-4.0, CC-BY-4.0, CC0-1.0…). El pie del sitio la muestra. Si falta, el sitio la lee de la primera línea del LICENSE del repo." },
+    "repo": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", "description": "Repo de GitHub del camino (owner/nombre). El sitio lo usa para enlazar los laboratorios." },
+    "materias": { "$ref": "#/properties/tramos", "description": "El nombre de antes de \"tramos\". Se acepta por ahora, con un aviso del validador." },
+    "tramos": {
+      "type": "array",
+      "description": "Los tramos del camino. El sitio los numera y los recorre en orden: por paso y, dentro del paso, en el orden de este archivo.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "titulo", "paso", "requiere"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "numero": { "type": "integer" },
+          "titulo": { "type": "string" },
+          "bloque": { "type": "string" },
+          "paso": { "type": "integer", "minimum": 1 },
+          "requiere": { "type": "array", "items": { "type": "string" } },
+          "junto_con": { "type": "string" },
+          "desde": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", "description": "Si el tramo es común: el repo de la base de donde sale (owner/nombre, el repo de su base.json). Su material está en ese repo y no en tramos/ del camino; el paso y las correlativas los pone el camino." }
+        }
+      }
+    }
+  }
+}

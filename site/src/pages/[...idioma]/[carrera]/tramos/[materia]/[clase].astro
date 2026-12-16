@@ -20,6 +20,7 @@ import {
   estadoTraduccion,
   archivosDeClase,
   idiomasDeClase,
+  correlativasDeClase,
   type Clase,
   type Materia,
   type Paso,
@@ -36,6 +37,8 @@ import Md from "../../../../../components/Md.astro";
 import AvisoIdioma from "../../../../../components/AvisoIdioma.astro";
 import IdiomasDisponibles from "../../../../../components/IdiomasDisponibles.astro";
 import FichaRecurso from "../../../../../components/FichaRecurso.astro";
+import TresPreguntas from "../../../../../components/TresPreguntas.astro";
+import SaberAntes from "../../../../../components/SaberAntes.astro";
 import "../../../../../styles/lectura.css";
 import "../../../../../styles/contenidos.css";
 
@@ -81,13 +84,17 @@ const total = clase.pasos.length;
 const horas = clase.minutos >= 60 ? t("tiempo.horas", { n: Math.round(clase.minutos / 60) }) : t("tiempo.minutos", { n: clase.minutos });
 const s = (p: Paso, k: string) => p[k] as string;
 const ficha = (p: Paso) => fichas.get(s(p, "ref"))!;
+// «Qué conviene saber antes», si la clase no lo escribe: las clases que requiere (clase.json → requiere), con su enlace y
+// su «qué vas a entender». Va arriba, antes de la previa; las otras dos preguntas van al final, en «Sobre esta clase»,
+// porque arriba adelantarían la respuesta de la previa y de la decisión.
+const correlativas = correlativasDeClase(materia, clase.requiere ?? [], idioma);
 const obras = clase.bibliografia ?? [];
-const avisar = linkError(materia, clase.titulo, Astro.site ? new URL(Astro.url.pathname, Astro.site).href : Astro.url.pathname, `materias/${materia.id}/clases/${clase.dir.split("/").at(-1)}/`);
+const avisar = linkError(materia, clase.titulo, Astro.site ? new URL(Astro.url.pathname, Astro.site).href : Astro.url.pathname, `${materia.ruta}/clases/${clase.dir.split("/").at(-1)}/`);
 const grupos = [
   { titulo: t("biblio.base"), obras: obras.filter((o) => o.grupo === "base") },
   { titulo: t("biblio.profundizar"), obras: obras.filter((o) => o.grupo === "profundizar") },
 ].filter((g) => g.obras.length);
-const ruta = url(materia.carrera, "materias", materia.id, clase.id.split("/")[1]);
+const ruta = url(materia.carrera, "tramos", materia.id, clase.id.split("/")[1]);
 const estado = estadoTraduccion(clase.dir, archivosDeClase(clase), idioma);
 const entrar = `${prefijo(idioma)}/entrar/`;
 // Un Markdown de la clase, con el idioma en que quedó.
@@ -108,7 +115,7 @@ const pasosBarra = [
   ...enOrden.flatMap((x) => [...(conDecision(x.paso.id) ? [{ id: "decision", titulo: t("decision.rotulo") }] : []), { id: `paso-${x.paso.id}`, numero: x.i + 1, titulo: x.titulo }]),
   ...(decision && decision.antesDe === null ? [{ id: "decision", titulo: t("decision.rotulo") }] : []),
 ];
-const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "materias", materia.id)}">${escapar(materia.titulo)}</a> · ${escapar(t("clase.meta", { n: clase.id.split("/")[1] }))}`;
+const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}">${escapar(materia.titulo)}</a> · ${escapar(t("clase.meta", { n: clase.id.split("/")[1] }))}`;
 ---
 
 <Pagina titulo={clase.titulo} idioma={idioma} rotulo={rotulo} ancho="lectura" descripcion={descripcion} pasos={pasosBarra}>
@@ -162,6 +169,8 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "materias", materia.id
     </nav>
 
     <p id="aviso-sesion" class="gufa-aviso" hidden set:html={t("clase.avisoSesion", { href: entrar })} />
+
+    <SaberAntes idioma={idioma} escrito={clase.saber_antes} correlativas={correlativas} />
 
     <div class="gufa-pantallas" id="pasos">
       {enOrden.map(({ paso: p, i, tipo, titulo, minutos, bloque }) => (
@@ -277,9 +286,9 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "materias", materia.id
                     <p class="gufa-nota">
                       {t("practica.lab")}{" "}
                       {linkRepo(materia, s(p, "lab")) ? (
-                        <a href={linkRepo(materia, s(p, "lab"))} target="_blank" rel="noopener noreferrer"><code>materias/{materia.id}/{s(p, "lab")}</code></a>
+                        <a href={linkRepo(materia, s(p, "lab"))} target="_blank" rel="noopener noreferrer"><code>{materia.ruta}/{s(p, "lab")}</code></a>
                       ) : (
-                        <code>materias/{materia.id}/{s(p, "lab")}</code>
+                        <code>{materia.ruta}/{s(p, "lab")}</code>
                       )}{t("practica.enRepo")} <code>{s(p, "verifica").split("/").at(-1)}</code>.
                     </p>
                   )}
@@ -401,10 +410,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "materias", materia.id
 
     <section class="gufa-sobre-clase" aria-labelledby="sobre-clase">
       <h2 id="sobre-clase" class="gufa-sobre-titulo">{t("clase.sobre")}</h2>
-      <details class="gufa-objetivos">
-        <summary>{t("clase.objetivos")}</summary>
-        <ul>{clase.objetivos.map((o) => <li>{o}</li>)}</ul>
-      </details>
+      <TresPreguntas preguntas={clase} idioma={idioma} objetivos={clase.objetivos} conAntes={false} />
     {
       obras.length > 0 && (
         <details class="gufa-bibliografia">

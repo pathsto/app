@@ -6,6 +6,12 @@
   "objetivos": [
     "Contar los renglones de un archivo y mostrar cómo se comprobó"
   ],
+  "saber_antes": ["Abrir una terminal y mostrar un archivo con cat"],
+  "entender": ["Qué cuenta wc -l y por qué un archivo sin salto final da un renglón menos"],
+  "construir": {
+    "que": "Un comando que cuente los renglones de un archivo largo",
+    "comprobar": "Compará con grep -c '' (cuenta renglones, no saltos de línea) en un archivo cuyo último renglón no termina en salto: un comando que solo cuente saltos da uno menos"
+  },
   "minutos": 15,
   "decision": { "paso": "autoevaluacion", "pregunta": "opcion-uno" },
   "bibliografia": [

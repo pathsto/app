@@ -13,7 +13,7 @@ const tools = dirname(fileURLToPath(import.meta.url));
 const contenido = join(tools, "ejemplo");
 // La carrera de ejemplo usa materias comunes de la base de ejemplo: el validador las busca en BASES.
 process.env.BASES = join(tools, "ejemplo-base");
-const clase1 = "materias/contar/clases/01-contar-renglones";
+const clase1 = "tramos/contar/clases/01-contar-renglones";
 
 function copia() {
   const dir = mkdtempSync(join(tmpdir(), "gufa-"));
@@ -52,8 +52,8 @@ test("rechaza un recurso sin ficha", () => {
 
 test("rechaza un ciclo de correlativas", () => {
   const dir = copia();
-  editar(dir, "carrera.json", (c) => {
-    c.materias.find((m) => m.id === "contar").requiere = ["comparar"];
+  editar(dir, "camino.json", (c) => {
+    c.tramos.find((m) => m.id === "contar").requiere = ["comparar"];
     return c;
   });
   assert.match(validarContenido(dir).errores.join("\n"), /ciclo/);
@@ -69,7 +69,7 @@ test("rechaza una opción correcta fuera de rango", () => {
 
 // Reglas de COMO-ARMAR-UNA-CLASE.md. Cada caso rompe una sola cosa en una copia del contenido
 // y espera el error de esa regla, no cualquier error.
-const materia1 = "materias/contar";
+const materia1 = "tramos/contar";
 const lab1 = `${materia1}/labs/01-contar-renglones`;
 const paso = (c, tipo) => c.pasos.find((p) => p.tipo === tipo);
 const mover = (c, tipo, destino) => {
@@ -79,8 +79,8 @@ const mover = (c, tipo, destino) => {
 
 const enClase = (cambiar) => (dir) => editar(dir, `${clase1}/clase.json`, (c) => (cambiar(c), c));
 const enAutoevaluacion = (cambiar) => (dir) => editar(dir, `${clase1}/autoevaluacion.json`, (a) => (cambiar(a), a));
-const enMateria = (cambiar) => (dir) => editar(dir, `${materia1}/materia.json`, (m) => (cambiar(m), m));
-const enCarrera = (cambiar) => (dir) => editar(dir, "carrera.json", (c) => (cambiar(c), c));
+const enMateria = (cambiar) => (dir) => editar(dir, `${materia1}/tramo.json`, (m) => (cambiar(m), m));
+const enCarrera = (cambiar) => (dir) => editar(dir, "camino.json", (c) => (cambiar(c), c));
 const enRecursos = (cambiar) => (dir) => editar(dir, `${materia1}/recursos.json`, (r) => (cambiar(r), r));
 const borrar = (ruta) => (dir) => rmSync(join(dir, ruta), { recursive: true });
 const desafio1 = `${materia1}/desafios/01-contar-registros`;
@@ -134,16 +134,16 @@ const casos = [
   ["una carpeta sin clase.json", borrar(`${clase1}/clase.json`), /que no tiene clase\.json/],
   ["un id de materia distinto al de su carpeta", enMateria((m) => { m.id = "otra"; }), /su carpeta se llama contar/],
 
-  ["una carpeta de materia que no está en el plan", (dir) => mkdirSync(join(dir, "materias/otra")), /existe materias\/otra pero ninguna materia tiene ese id/],
-  ["una materia sin materia.json", borrar("materias/medir/materia.json"), /materias\/medir\/materia\.json: no existe/],
-  ["una correlativa que no está en el plan", enCarrera((c) => { c.materias.find((m) => m.id === "contar").requiere = ["nada"]; }), /contar requiere nada, que no está en la carrera/],
+  ["una carpeta de tramo que no está en el plan", (dir) => mkdirSync(join(dir, "tramos/otra")), /existe tramos\/otra pero ningún tramo tiene ese id/],
+  ["un tramo sin tramo.json", borrar("tramos/medir/tramo.json"), /tramos\/medir\/tramo\.json: no existe/],
+  ["una correlativa que no está en el plan", enCarrera((c) => { c.tramos.find((m) => m.id === "contar").requiere = ["nada"]; }), /contar requiere nada, que no está en el camino/],
 
   // Materias comunes: la carrera las nombra con "desde" y su material está en la base (tools/ejemplo-base).
-  ["una materia común con carpeta en la carrera", crear("materias/leer"), /existe materias\/leer, pero leer es una materia común de ejemplo\/base-ficticia: su material va en ese repo$/],
-  ["una materia común de una base que no está", enCarrera((c) => { c.materias.find((m) => m.id === "leer").desde = "alguien/otra_base"; }), /leer es una materia común de alguien\/otra_base, y esa base no está \(bases leídas: ejemplo\/base-ficticia\)/],
-  ["una materia común que su base no tiene", enCarrera((c) => { c.materias.push({ id: "escribir", titulo: "Escribir", paso: 3, requiere: [], desde: "ejemplo/base-ficticia" }); }), /escribir es una materia común de ejemplo\/base-ficticia, pero su base\.json no la tiene$/],
-  ["una materia común sin la correlativa que tiene en la base", enCarrera((c) => { c.materias.find((m) => m.id === "resumir").requiere = ["contar"]; }), /resumir requiere leer en ejemplo\/base-ficticia; en la carrera también tiene que pedirla/],
-  ["una materia común cuya correlativa de la base no está en la carrera", enCarrera((c) => { c.materias = c.materias.filter((m) => m.id !== "leer"); c.materias.find((m) => m.id === "resumir").requiere = []; }), /resumir requiere leer en ejemplo\/base-ficticia, y leer no está en la carrera$/],
+  ["un tramo común con carpeta en el camino", crear("tramos/leer"), /existe tramos\/leer, pero leer es un tramo común de ejemplo\/base-ficticia: su material va en ese repo$/],
+  ["una materia común de una base que no está", enCarrera((c) => { c.tramos.find((m) => m.id === "leer").desde = "alguien/otra_base"; }), /leer es un tramo común de alguien\/otra_base, y esa base no está \(bases leídas: ejemplo\/base-ficticia\)/],
+  ["una materia común que su base no tiene", enCarrera((c) => { c.tramos.push({ id: "escribir", titulo: "Escribir", paso: 3, requiere: [], desde: "ejemplo/base-ficticia" }); }), /escribir es un tramo común de ejemplo\/base-ficticia, pero su base\.json no lo tiene$/],
+  ["una materia común sin la correlativa que tiene en la base", enCarrera((c) => { c.tramos.find((m) => m.id === "resumir").requiere = ["contar"]; }), /resumir requiere leer en ejemplo\/base-ficticia; en el camino también tiene que pedirlo/],
+  ["una materia común cuya correlativa de la base no está en la carrera", enCarrera((c) => { c.tramos = c.tramos.filter((m) => m.id !== "leer"); c.tramos.find((m) => m.id === "resumir").requiere = []; }), /resumir requiere leer en ejemplo\/base-ficticia, y leer no está en el camino$/],
   ["una carrera con el id de una base", enCarrera((c) => { c.id = "comunes-ficticias"; }), /el id comunes-ficticias es el de la base ejemplo\/base-ficticia/],
 
   ["una obra de la bibliografía sin ficha", enClase((c) => { c.bibliografia[0].ref = "fantasma"; }), /la bibliografía cita el recurso fantasma, que no está en recursos\.json$/],
@@ -253,7 +253,7 @@ test("rechaza dos pasos autoevaluacion que usan el mismo archivo", () => {
 test("el mismo id de pregunta en clases distintas es válido", () => {
   const dir = copia();
   try {
-    const clase2 = "materias/contar/clases/02-contar-otra-vez";
+    const clase2 = "tramos/contar/clases/02-contar-otra-vez";
     cpSync(join(dir, clase1), join(dir, clase2), { recursive: true });
     editar(dir, `${clase2}/clase.json`, (c) => ({ ...c, id: "contar/02" }));
     enMateria((m) => { m.clases[1] = { ...m.clases[0], numero: 2, carpeta: "02-contar-otra-vez" }; })(dir);
@@ -306,8 +306,8 @@ test("una materia sin desafíos es válida", () => {
 test("avisa, sin fallar, si un desafío no cubre de tres a cinco clases", () => {
   const { errores, avisos } = validarContenido(contenido);
   assert.deepEqual(errores, []);
-  assert.ok(avisos.some((a) => a.endsWith("materia.json: el desafío 1 cubre 1 clase(s), y un desafío cubre de tres a cinco")), avisos.join("\n"));
-  assert.ok(avisos.some((a) => a.endsWith("materia.json: el desafío 2 cubre 1 clase(s), y un desafío cubre de tres a cinco")), avisos.join("\n"));
+  assert.ok(avisos.some((a) => a.endsWith("tramo.json: el desafío 1 cubre 1 clase(s), y un desafío cubre de tres a cinco")), avisos.join("\n"));
+  assert.ok(avisos.some((a) => a.endsWith("tramo.json: el desafío 2 cubre 1 clase(s), y un desafío cubre de tres a cinco")), avisos.join("\n"));
 });
 
 test("un desafío planificado no necesita carpeta, y sus clases pueden estar sin escribir", () => {
@@ -375,17 +375,17 @@ test("una carrera donde ninguna materia tiene clases es válida", () => {
 
 test("el $schema de un archivo no cambia el resultado", () => {
   const dir = copia();
-  for (const ruta of ["carrera.json", `${materia1}/materia.json`, `${clase1}/clase.json`]) editar(dir, ruta, (d) => ({ $schema: "../no/existe.json", ...d }));
+  for (const ruta of ["camino.json", `${materia1}/tramo.json`, `${clase1}/clase.json`]) editar(dir, ruta, (d) => ({ $schema: "../no/existe.json", ...d }));
   assert.deepEqual(validarContenido(dir).errores, []);
   rmSync(dir, { recursive: true });
 });
 
 test("si falta la carpeta de CONTENT_DIR, dice cuál falta", () => {
   const dir = mkdtempSync(join(tmpdir(), "gufa-"));
-  const r = spawnSync(process.execPath, [join(tools, "validar.mjs")], { env: { ...process.env, CARRERAS: "", CONTENT_DIR: join(dir, "nada") }, encoding: "utf8" });
+  const r = spawnSync(process.execPath, [join(tools, "validar.mjs")], { env: { ...process.env, CAMINOS: "", CARRERAS: "", CONTENT_DIR: join(dir, "nada") }, encoding: "utf8" });
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /falta .*nada\/carrera\.json/);
-  assert.match(r.stderr, /CONTENT_DIR o CARRERAS/);
+  assert.match(r.stderr, /falta .*nada\/camino\.json/);
+  assert.match(r.stderr, /CONTENT_DIR o CAMINOS/);
   rmSync(dir, { recursive: true });
 });
 
@@ -414,8 +414,8 @@ test("dos carreras con el mismo id no pasan el validador", () => {
 
 test("una carrera no puede llamarse como una dirección de la app", () => {
   const dir = copia();
-  editar(dir, "carrera.json", (d) => ({ ...d, id: "materias" }));
-  assert.ok(validarContenido(dir).errores.some((e) => e.includes("el id materias es una dirección de la app")));
+  editar(dir, "camino.json", (d) => ({ ...d, id: "tramos" }));
+  assert.ok(validarContenido(dir).errores.some((e) => e.includes("el id tramos es una dirección de la app")));
   rmSync(dir, { recursive: true });
 });
 
@@ -461,7 +461,7 @@ test("una materia de la base valida su material igual que en una carrera", () =>
     mkdirSync(join(dir, "materias/otra"));
     const { errores } = validarContenido(dir);
     assert.ok(errores.some((e) => /falta un paso de tipo error_plantado$/.test(e)), errores.join("\n"));
-    assert.ok(errores.some((e) => /existe materias\/otra pero ninguna materia tiene ese id/.test(e)), errores.join("\n"));
+    assert.ok(errores.some((e) => /existe materias\/otra pero ningún tramo tiene ese id/.test(e)), errores.join("\n"));
   } finally {
     rmSync(dir, { recursive: true });
   }
@@ -470,9 +470,9 @@ test("una materia de la base valida su material igual que en una carrera", () =>
 test("la carrera puede pedir la correlativa de la base a través de otra materia", () => {
   const dir = copia();
   try {
-    editar(dir, "carrera.json", (c) => {
-      c.materias.find((m) => m.id === "contar").requiere = ["leer"];
-      c.materias.find((m) => m.id === "resumir").requiere = ["medir"];
+    editar(dir, "camino.json", (c) => {
+      c.tramos.find((m) => m.id === "contar").requiere = ["leer"];
+      c.tramos.find((m) => m.id === "resumir").requiere = ["medir"];
       return c;
     });
     assert.deepEqual(validarContenido(dir).errores, []);
@@ -493,8 +493,8 @@ test("sin carpeta, el validador lee primero las bases y después las carreras, y
 test("una base que no está es un aviso, y el error lo da la carrera que usa sus materias", () => {
   const r = spawnSync(process.execPath, [join(tools, "validar.mjs")], { env: { ...process.env, CARRERAS: "", CONTENT_DIR: "tools/ejemplo", BASES: join(tmpdir(), "no-existe-gufa-base") }, encoding: "utf8" });
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /aviso: no encuentro las materias comunes/);
-  assert.match(r.stderr, /error: .*leer es una materia común de ejemplo\/base-ficticia, y esa base no está/);
+  assert.match(r.stderr, /aviso: no encuentro los tramos comunes/);
+  assert.match(r.stderr, /error: .*leer es un tramo común de ejemplo\/base-ficticia, y esa base no está/);
 });
 
 test("si falta una base de carreras.json, dice qué repo clonar", () => {

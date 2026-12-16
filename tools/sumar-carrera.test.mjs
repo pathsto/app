@@ -11,6 +11,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { raiz, configuradas, basesConfiguradas, capsulasConfiguradas } from "./carrera.mjs";
+import { rutaPlan } from "./formato.mjs";
 
 const CONFIG = "tools/fixtures/sumar-carrera/carreras.json";
 const CACHE = "tools/fixtures/sumar-carrera/wikipedia.json";
@@ -23,7 +24,7 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     // Las palabras clave de Wikipedia salen de la caché del fixture, sin pedir nada a la red ni tocar site/wikipedia.json.
     const env = { ...process.env, CARRERAS_JSON: CONFIG, WIKIPEDIA_CACHE: CACHE, WIKIPEDIA: "no" };
     const cacheSitio = readFileSync(join(raiz, "site/wikipedia.json"), "utf8");
-    for (const v of ["CARRERAS", "CONTENT_DIR", "BASES", "CAPSULAS"]) delete env[v]; // la lista sale solo del archivo
+    for (const v of ["CAMINOS", "CARRERAS", "CONTENT_DIR", "BASES", "CAPSULAS"]) delete env[v]; // la lista sale solo del archivo
     // npm run build -w site corre antes el validador (prebuild), con la misma config.
     execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", dist], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
     const pagina = (ruta) => {
@@ -43,31 +44,97 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
 
     const inicio = pagina("huerta");
     assert.match(inicio, /Huerta-de-prueba-presentación/, "el inicio sale de su INICIO.md");
-    assert.match(inicio, /href="\/huerta\/materias\/regar\/"/);
+    assert.match(inicio, /href="\/huerta\/tramos\/regar\/"/);
     assert.match(inicio, /Cosechar \(ficticia, solo en el plan\)/, "la materia que solo está en el plan figura");
     pagina("huerta/correlatividades");
 
-    const materia = pagina("huerta/materias/regar");
+    const materia = pagina("huerta/tramos/regar");
     assert.match(materia, /Cuánta agua lleva una maceta/);
-    assert.match(materia, /href="\/huerta\/materias\/regar\/01\/"/);
+    assert.match(materia, /href="\/huerta\/tramos\/regar\/01\/"/);
 
-    const clase = pagina("huerta/materias/regar/01");
+    const clase = pagina("huerta/tramos/regar/01");
     assert.match(clase, /data-tipo="pregunta_previa"/, "la clase tiene sus pasos");
     assert.match(clase, /data-carrera="huerta"/, "el avance se guarda con el id de la carrera");
     assert.match(clase, /Huerta en casa \(ficticia\)/, "la barra lateral la lista");
-    assert.match(clase, /<nav class="gufa-contenidos" id="contenidos" aria-label="Contenidos de la materia"/, "la clase tiene la barra de contenidos de su materia");
-    assert.match(clase, /<a href="\/huerta\/materias\/regar\/01\/" aria-current="page"/, "con la clase actual marcada");
+    assert.match(clase, /<nav class="gufa-contenidos" id="contenidos" aria-label="Contenidos del tramo"/, "la clase tiene la barra de contenidos de su materia");
+    assert.match(clase, /<a href="\/huerta\/tramos\/regar\/01\/" aria-current="page"/, "con la clase actual marcada");
     assert.match(estilos(clase), /\.gufa-contenidos/, "la clase carga el CSS de la barra");
     assert.match(clase, /<a class="gufa-contenidos-abrir" href="#contenidos"/, "el botón «Contenidos» está desde el HTML, como enlace a la barra");
-    assert.doesNotMatch(clase.slice(clase.indexOf('id="contenidos"'), clase.indexOf("</nav>", clase.indexOf('id="contenidos"'))), /materias\/leer\//, "y sin otras materias");
+    assert.doesNotMatch(clase.slice(clase.indexOf('id="contenidos"'), clase.indexOf("</nav>", clase.indexOf('id="contenidos"'))), /tramos\/leer\//, "y sin otras materias");
     assert.match(clase, /href="https:\/\/github\.com\/ejemplo\/huerta-ficticia"/, "el pie enlaza su repo");
     assert.match(clase, /creativecommons\.org\/licenses\/by\/4\.0\//, "el pie muestra la licencia que dice su carrera.json");
     assert.match(clase, /<button type="button" class="gufa-wiki" popovertarget="[^"]+"[^>]*>regar<\/button>/, "la palabra clave de su lectura es un botón");
     assert.match(clase, /class="gufa-wiki-extracto" lang="es">El riego consiste en aportar agua/, "su ficha trae el resumen de Wikipedia");
     assert.equal(readFileSync(join(raiz, "site/wikipedia.json"), "utf8"), cacheSitio, "la prueba no toca la caché del sitio");
 
-    const comun = pagina("huerta/materias/leer/01");
+    const comun = pagina("huerta/tramos/leer/01");
     assert.match(comun, /data-carrera="comunes-ficticias"/, "la materia común sale de la base y guarda con su id");
+
+    // Caminos y tramos (docs/formato.md). huerta está escrito con los nombres de antes (carrera.json, materias/,
+    // materia.json) y ejemplo con los nuevos: los dos se arman igual.
+    assert.ok(existsSync(join(raiz, "tools/fixtures/sumar-carrera/huerta/carrera.json")), "huerta sigue en el formato de antes");
+    assert.ok(existsSync(join(raiz, "tools/ejemplo/camino.json")), "ejemplo está en el formato nuevo");
+    // Las direcciones con materias/ redirigen a tramos/, en los dos idiomas, sin servidor.
+    for (const [vieja, nueva] of [
+      ["ejemplo/materias/contar/01", "/ejemplo/tramos/contar/01/"],
+      ["en/ejemplo/materias/contar/01", "/en/ejemplo/tramos/contar/01/"],
+      ["ejemplo/materias/contar", "/ejemplo/tramos/contar/"],
+      ["ejemplo/materias/contar/desafios/01", "/ejemplo/tramos/contar/desafios/01/"],
+      ["huerta/materias/regar/01", "/huerta/tramos/regar/01/"],
+      ["en/huerta/materias/regar", "/en/huerta/tramos/regar/"],
+    ]) {
+      const html = pagina(vieja);
+      assert.match(html, new RegExp(`http-equiv="refresh" content="0;url=${nueva.replaceAll("/", "\\/")}"`), `/${vieja}/ redirige a ${nueva}`);
+      assert.ok(html.includes(`location.replace(${JSON.stringify(nueva)} + location.search + location.hash)`), `/${vieja}/ conserva el #paso y la query`);
+      assert.ok(html.indexOf("location.replace") < html.indexOf("http-equiv"), "el script va antes del meta refresh de respaldo");
+    }
+    // _redirects, para Cloudflare Pages: un 301 por dirección vieja, con y sin la barra del final.
+    const redirects = readFileSync(join(dist, "_redirects"), "utf8");
+    assert.match(redirects, /^\/ejemplo\/materias\/contar\/01 \/ejemplo\/tramos\/contar\/01\/ 301$/m);
+    assert.match(redirects, /^\/en\/huerta\/materias\/regar\/ \/en\/huerta\/tramos\/regar\/ 301$/m);
+    // La página del camino: su objetivo arriba, los tramos en orden y numerados, y uno solo con «Seguí por acá».
+    const camino = pagina("ejemplo");
+    assert.match(camino, /Adónde lleva este camino<\/p><p class="bajada gufa-camino-objetivo">Contar, medir y comparar/, "el objetivo de camino.json, arriba");
+    const tramos = [...camino.matchAll(/<li class="fila gufa-camino-tramo[^"]*" data-tramo="([^"]+)"[\s\S]*?Tramo (\d+)<\/span>/g)];
+    assert.deepEqual(tramos.map((m) => Number(m[2])), tramos.map((_, i) => i + 1), "los tramos van numerados en orden");
+    assert.deepEqual(tramos.slice(0, 3).map((m) => m[1]), ["leer", "contar", "medir"]);
+    assert.equal(camino.match(/gufa-camino-tramo[^"]* siguiente"/g)?.length, 1, "uno solo es el siguiente");
+    assert.match(camino, /<span class="gufa-seguir-aca">Seguí por acá<\/span>/);
+    assert.doesNotMatch(camino, /Por dónde empezar|elegí|elegir/i, "nada sugiere elegir un recorrido");
+    // Las tres preguntas en la página del tramo, al lado de su bibliografía, y en «Sobre esta clase».
+    const contar = pagina("ejemplo/tramos/contar");
+    for (const p of ["saber-antes", "entender", "construir"]) assert.match(contar, new RegExp(`data-pregunta="${p}"`), `el tramo muestra ${p}`);
+    assert.match(contar, /Cómo comprobar que anda:<\/strong> Compará su resultado con wc -l/);
+    assert.match(contar, /Bibliografía del tramo/);
+    assert.match(
+      pagina("ejemplo/tramos/medir"),
+      /data-pregunta="saber-antes"><summary>Qué conviene saber antes<\/summary><ul><li>«<a href="\/ejemplo\/tramos\/contar\/">Contar cosas \(ficticia\)<\/a>»: qué cuenta como un renglón/,
+      "sin saber_antes, sale de las correlativas: su enlace y su «qué vas a entender»",
+    );
+    // En la clase, «Qué conviene saber antes» va arriba, antes de la previa, en una línea; las otras dos, al final.
+    const clase1 = pagina("ejemplo/tramos/contar/01");
+    const antes = clase1.indexOf('<p class="gufa-saber-antes"');
+    assert.ok(antes > 0 && antes < clase1.indexOf('id="paso-previa"'), "«Antes de empezar» va antes de la previa");
+    assert.match(clase1, /<strong>Antes de empezar:<\/strong> Abrir una terminal y mostrar un archivo con cat\.<\/p>/);
+    assert.equal(clase1.match(/data-pregunta="saber-antes"/g).length, 1, "y no se repite al final");
+    const sobre = clase1.indexOf('id="sobre-clase"');
+    assert.ok(sobre > clase1.indexOf('id="paso-previa"') && clase1.indexOf('data-pregunta="entender"') > sobre && clase1.indexOf('data-pregunta="construir"') > sobre, "entender y construir, al final");
+    assert.match(clase1, /data-pregunta="entender"><summary>Qué vas a entender<\/summary>/);
+    assert.match(clase1, /Cómo comprobar que anda:<\/strong> Compará con grep -c/);
+    assert.doesNotMatch(clase1, /Qué vas a poder hacer al terminar/);
+    const clase3 = pagina("ejemplo/tramos/contar/03");
+    assert.match(clase3, /data-pregunta="entender"><summary>Al terminar vas a poder<\/summary><ul><li>Probar cómo se ven/, "sin entender, muestra los objetivos, con un rótulo para el infinitivo");
+    assert.match(
+      clase3,
+      /<strong>Antes de empezar:<\/strong> «<a href="\/ejemplo\/tramos\/contar\/01\/">Contar renglones: una clase de ejemplo<\/a>» \(qué cuenta wc -l[^<)]*\); lo que se ve en «Una clase planificada»\.<\/p>/,
+      "desde requiere: enlace y «qué vas a entender» de la que lo escribe, «lo que se ve en» de la que no",
+    );
+    const clase1En = pagina("en/ejemplo/tramos/contar/01");
+    assert.match(clase1En, /<strong>Before you start:<\/strong> Open a terminal/);
+    assert.match(clase1En, /What you(&#39;|')ll understand[\s\S]*What you can build to show you(&#39;|')ve got it[\s\S]*How to check it works:/, "en inglés, con su traducción");
+    assert.match(pagina("en/ejemplo/tramos/contar/03"), /Before you start:<\/strong> “<a href="\/en\/ejemplo\/tramos\/contar\/01\/">Counting lines: an example class<\/a>” \(what wc -l counts/);
+    // Un tramo en el formato de antes, sin las tres preguntas, muestra lo que se puede armar: los objetivos de sus clases.
+    assert.match(pagina("huerta/tramos/regar"), /data-pregunta="entender"><summary>Al terminar vas a poder<\/summary><ul><li>Estimar cuánta agua lleva una maceta/);
 
     // El curso en cápsulas, sumado con una línea en "capsulas".
     assert.match(portada, /href="\/capsulas\/capsulas-ficticias\/"/, "la portada enlaza el curso en cápsulas");
@@ -103,7 +170,7 @@ test("el código de la app no nombra ninguna carrera, base ni curso en cápsulas
   for (const { repo, dir } of configuradas()) {
     nombres.add(repo).add(basename(repo));
     try {
-      nombres.add(JSON.parse(readFileSync(join(dir, "carrera.json"), "utf8")).id); // si está clonada
+      nombres.add(JSON.parse(readFileSync(rutaPlan(dir), "utf8")).id); // si está clonado
     } catch {}
   }
   for (const { repo } of basesConfiguradas()) nombres.add(repo).add(basename(repo));

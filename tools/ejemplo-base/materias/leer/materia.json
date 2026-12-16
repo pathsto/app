@@ -2,7 +2,7 @@
   "id": "leer",
   "titulo": "Leer con atención (ficticia, común)",
   "version": "0.1.0",
-  "objetivo": "Probar cómo se ve una materia común dentro de una carrera.",
+  "objetivo": "Probar cómo se ve un tramo común dentro de un camino.",
   "evaluacion": {
     "carpeta": "evaluacion",
     "examinador": "examinador.md",

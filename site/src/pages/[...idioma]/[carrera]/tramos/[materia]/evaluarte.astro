@@ -37,7 +37,7 @@ export function getStaticPaths() {
 const { materia, idioma } = Astro.props as { materia: Materia; idioma: string };
 const t = traductor(idioma);
 const ir = urlEn(idioma);
-const volver = ir(materia.carrera, "materias", materia.id);
+const volver = ir(materia.carrera, "tramos", materia.id);
 const marcasEsencial = [...new Set(idiomas().map((i) => traductor(i)("evaluarte.lista.esencial")))];
 const examinador = leerExaminador(materia, idioma);
 const lista = listaDeCasillas(materia, idioma, {
@@ -55,7 +55,7 @@ const soloCasos = casos ? casos.bloques.filter((b) => b.tipo === "caso") : [];
 const datosCasos = soloCasos.map((c) => ({ id: c.id, preguntas: c.preguntas, ...(c.tipo === "caso" && c.de ? { de: c.de } : {}) }));
 const sinTraducir = (en: string) => t("idioma.sinTraducir", { original: nombreDeIdioma(en, idioma) });
 const cob = coberturaDe(materia, idioma);
-const hrefVf = ir(materia.carrera, "materias", materia.id, "evaluacion");
+const hrefVf = ir(materia.carrera, "tramos", materia.id, "evaluacion");
 // En una parcial, la prueba de lo dado: hasta 8 afirmaciones de cada criterio enseñado y la misma proporción para que alcance.
 const vfParcial =
   vf && cob.modo === "parcial"
@@ -76,7 +76,7 @@ const faltaLinks = {
 // Cada desafío escrito, con su página: lo que falta lleva a los que todavía no tienen las pruebas marcadas.
 const desafiosLinks = (materia.desafios ?? [])
   .filter((d) => d.carpeta)
-  .map((d) => ({ numero: d.numero, texto: t("materia.desafio", { n: d.numero }), href: ir(materia.carrera, "materias", materia.id, "desafios", String(d.numero).padStart(2, "0")) }));
+  .map((d) => ({ numero: d.numero, texto: t("materia.desafio", { n: d.numero }), href: ir(materia.carrera, "tramos", materia.id, "desafios", String(d.numero).padStart(2, "0")) }));
 ---
 
 <Pagina titulo={t("evaluarte.tituloPagina", { materia: materia.titulo })} idioma={idioma} descripcion={t("evaluarte.descripcion", { materia: materia.titulo, objetivo: materia.objetivo })}>

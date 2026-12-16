@@ -1,8 +1,9 @@
 {
   "id": "ejemplo",
-  "titulo": "Carrera de ejemplo (ficticia)",
+  "titulo": "Camino de ejemplo (ficticio)",
   "version": "0.1.0",
-  "descripcion": "Contenido inventado para probar la app. No es una carrera de GUFA.",
+  "descripcion": "Contenido inventado para probar la app. No es un camino de GUFA.",
+  "objetivo": "Contar, medir y comparar cosas de un archivo, y explicar cómo lo comprobaste.",
   "vertical": {
     "id": "pruebas",
     "nombre": "Pruebas"
@@ -12,7 +13,7 @@
     "en"
   ],
   "repo": "ejemplo/carrera-ficticia",
-  "materias": [
+  "tramos": [
     {
       "id": "leer",
       "titulo": "Leer con atención (ficticia, común)",

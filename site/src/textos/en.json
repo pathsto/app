@@ -1,6 +1,13 @@
 {
+  "terminos": {
+    "$comentario": "Las palabras de la escalera en inglés. Los textos las nombran con {{camino}}, {{tramos}}… ({{Tramo}} con mayúscula): cambiarlas acá las cambia en todo el sitio.",
+    "camino": "path",
+    "caminos": "paths",
+    "tramo": "stage",
+    "tramos": "stages"
+  },
   "sitio": {
-    "descripcion": "Universal Open Learning Guide: open and free degree programs, made of repos.",
+    "descripcion": "Universal Open Learning Guide: open and free {{caminos}}, made of repos.",
     "saltar": "Skip to content",
     "vecinas": "Previous and next page",
     "anterior": "Previous",
@@ -23,19 +30,19 @@
   "portada": {
     "titulo": "GUFA · Universal Open Learning Guide",
     "nombre": "Universal Open Learning Guide",
-    "bajada": "Complete, free programs, with all the material in public repos. You study at your own pace and move on when you show what you know.",
+    "bajada": "Complete, free {{caminos}}, with all the material in public repos. You study at your own pace and move on when you show what you know.",
     "empezar": "Start the first class",
-    "verCarrera": "See the program",
-    "elegir": "Choose a program",
+    "verCarrera": "See the {{camino}}",
+    "elegir": "Choose a {{camino}}",
     "mapa": {
       "titulo": "The plan of {carrera}",
-      "explica": "Each square is a course, in columns by step.",
+      "explica": "Each square is a {{tramo}}, in columns by step.",
       "clases": "with classes to take",
       "material": "with a syllabus, no classes yet",
       "plan": "in the plan",
       "mas": {
-        "one": "And one more program.",
-        "other": "And {n} more programs."
+        "one": "And one more {{camino}}.",
+        "other": "And {n} more {{caminos}}."
       }
     },
     "como": {
@@ -50,11 +57,11 @@
       },
       "repos": {
         "titulo": "In public repos",
-        "texto": "Each program is a GitHub repo with its plan, its classes and its challenges. This site reads and shows them."
+        "texto": "Each {{camino}} is a GitHub repo with its plan, its classes and its challenges. This site reads and shows them."
       },
       "demostrar": {
         "titulo": "You move on by showing what you know",
-        "texto": "No semesters, no dates: you go to the next course when you show what you know about the previous one."
+        "texto": "No semesters, no dates: you go to the next {{tramo}} when you show what you know about the previous one."
       },
       "escuchar": {
         "titulo": "Easy to listen to and read",
@@ -67,14 +74,14 @@
       "cuenta": "You can read without an account. If you sign in with your email, your progress is saved. More detail in [How GUFA works](/en/acerca/)."
     },
     "carreras": {
-      "titulo": "Programs",
-      "una": "For now there is one program.",
-      "varias": "There are {cantidad} programs.",
-      "otras": "Other programs",
+      "titulo": "{{Caminos}}",
+      "una": "For now there is one {{camino}}.",
+      "varias": "There are {cantidad} {{caminos}}.",
+      "otras": "Other {{caminos}}",
       "areas": "Areas",
       "plan": {
-        "one": "{n} course",
-        "other": "{n} courses"
+        "one": "{n} {{tramo}}",
+        "other": "{n} {{tramos}}"
       },
       "yProyecto": " and a final project",
       "enPasos": {
@@ -83,8 +90,8 @@
       },
       "estado": "{material} with a syllabus and {clases} to take today.",
       "conMaterial": {
-        "one": "{n} course",
-        "other": "{n} courses"
+        "one": "{n} {{tramo}}",
+        "other": "{n} {{tramos}}"
       },
       "clasesN": {
         "one": "one class",
@@ -94,9 +101,9 @@
       "paraCursar": "Ready to take",
       "conPrograma": "No classes yet",
       "bloques": "How the plan is organized",
-      "correlatividades": "See prerequisites",
+      "correlatividades": "See the order of the stages",
       "repo": "See the repo on GitHub",
-      "entrar": "See the program"
+      "entrar": "See the {{camino}}"
     },
     "aportar": {
       "titulo": "How to contribute",
@@ -104,8 +111,8 @@
       "carrera": "{carrera} repo",
       "app": "Repo of the app and this site"
     },
-    "rotuloUna": "Open and free degree",
-    "rotuloVarias": "Open and free degrees",
+    "rotuloUna": "Open and free {{camino}}",
+    "rotuloVarias": "Open and free {{caminos}}",
     "bajadaUna": "{plan} Study at your own pace, with no terms: you move on when you show what you know.",
     "explorar": "Explore the cases",
     "planCompleto": "Full plan",
@@ -113,32 +120,44 @@
       "titulo": "What do you want to solve?",
       "texto": "Classes that start with a question: before reading, you decide with what you know today, and after reading you compare.",
       "mas": {
-        "one": "And one more class with a question to decide, in its course.",
-        "other": "And {n} more classes with a question to decide, in their courses."
+        "one": "And one more class with a question to decide, in its {{tramo}}.",
+        "other": "And {n} more classes with a question to decide, in their {{tramos}}."
       },
       "decidi": "Before reading, decide"
     }
   },
   "inicio": {
+    "rotulo": "Open and free {{camino}}",
+    "objetivo": "Where this {{camino}} leads",
+    "tramos": {
+      "one": "One {{tramo}}.",
+      "other": "{n} {{tramos}}, one after the other."
+    },
+    "tramosTitulo": "The {{tramos}}, in order",
+    "tramosLead": "One {{tramo}} after the other, up to the goal. If you want to look at one further ahead, you can still open it.",
+    "tramoN": "{{Tramo}} {n}",
+    "seguiPorAca": "Continue here",
+    "tramoHecho": "Done",
+    "sinClases": "no classes yet",
     "empezar": {
       "titulo": "Where to start",
-      "paso": "Start with step {paso}. These courses are the beginning of the program:",
+      "paso": "Start with the first {{tramo}} of the {{camino}}:",
       "clase": "The first class to take is",
       "sinClases": "no classes yet"
     },
     "mapa": {
-      "titulo": "Prerequisites map",
-      "texto": "Which course you need to pass before each one and what opens up afterwards.",
-      "link": "See the prerequisites map"
+      "titulo": "Order of the stages",
+      "texto": "Which {{tramo}} is best passed before each one and what opens up afterwards.",
+      "link": "See the order of the stages"
     },
     "plan": "Study plan",
-    "repo": "All the material of this program is in",
+    "repo": "All the material of this {{camino}} is in",
     "materias": {
-      "one": "{n} course",
-      "other": "{n} courses"
+      "one": "{n} {{tramo}}",
+      "other": "{n} {{tramos}}"
     },
     "yProyecto": " and a final project",
-    "enPasos": ", in {n} steps. A step is the suggested order, not a time period: you move on to the next course when you pass the previous one.",
+    "enPasos": ", in {n} steps. A step is the suggested order, not a time period: you move on to the next {{tramo}} when you pass the previous one.",
     "clases0": "There are no classes to take yet.",
     "clasesDeMateria": {
       "one": "{n} class",
@@ -161,7 +180,7 @@
   "barra": {
     "inicio": "Home",
     "carrera": "Overview",
-    "correlatividades": "Prerequisites",
+    "correlatividades": "Order of the stages",
     "paso": "Step {paso}",
     "primer_paso": "Step {paso} · start here",
     "programa": "Syllabus",
@@ -205,7 +224,7 @@
   },
   "clase": {
     "meta": "class {n}",
-    "objetivos": "What you'll be able to do by the end",
+    "objetivos": "What you'll understand",
     "bibliografia": "Class bibliography",
     "obras": {
       "one": "{n} work",
@@ -218,6 +237,16 @@
       "other": "{n} steps · {t}. Each step opens when you finish the one before."
     },
     "sobre": "About this class"
+  },
+  "preguntas": {
+    "saberAntes": "What helps to know first",
+    "entender": "What you'll understand",
+    "construir": "What you can build to show you've got it",
+    "comprobar": "How to check it works:",
+    "alTerminar": "By the end you will be able to",
+    "cita": "“{t}”",
+    "loQueSeVe": "what is covered in {lista}",
+    "titulo": "Before you start"
   },
   "biblio": {
     "base": "To start",
@@ -342,7 +371,7 @@
   },
   "practica": {
     "lab": "Lab:",
-    "enRepo": ", in the program's repository. It's checked with",
+    "enRepo": ", in the {{camino}}'s repository. It's checked with",
     "resultado": "Your result",
     "placeholder": "Paste your result here. No passwords or other people's data."
   },
@@ -383,10 +412,11 @@
     "horas": "About {n} hours of work in total.",
     "unidades": "Units",
     "clases": "Classes",
-    "sinClases": "There are no classes to take in this course yet. This is the plan.",
+    "sinClases": "There are no classes to take in this {{tramo}} yet. This is the plan.",
     "unidadesIntro": "Each unit groups a few classes and ends with a challenge: a real problem, in an environment that runs on your machine, with automated tests and a written part. Passing it shows you've mastered the unit.",
     "unidad": "Unit {n}",
     "desafio": "Challenge {n}",
+    "bibliografia": "{{Tramo}} bibliography",
     "contenidos": "Contents",
     "proyecto": "Project",
     "evaluacion": "Final assessment",
@@ -395,8 +425,8 @@
     "masAdelanteIntro": "You can't do this on the site yet. This is the plan:",
     "aprobar": {
       "titulo": "How to pass",
-      "ir": "Go to the subject's assessment",
-      "vf": "pass the subject quiz",
+      "ir": "Go to the {{tramo}}'s assessment",
+      "vf": "pass the {{tramo}} quiz",
       "casos": "solve a practice case and, on another day, its variant (another situation that measures the same thing)",
       "desafios": "pass the tests of its challenges",
       "resumen": "To pass it you need to:",
@@ -407,9 +437,9 @@
     },
     "probarte": {
       "titulo": "Already know this topic? You can test yourself anyway",
-      "texto": "This subject has no classes yet. If you already know the topic, you can check it with the assessment: if you pass, it counts."
+      "texto": "This {{tramo}} has no classes yet. If you already know the topic, you can check it with the assessment: if you pass, it counts."
     },
-    "numero": "Course {n}",
+    "numero": "{{Tramo}} {n}",
     "clasesN": {
       "one": "one class",
       "other": "{n} classes"
@@ -422,8 +452,8 @@
     "empezar": "Start class {n}",
     "casos": "Cases to solve",
     "antesDeLeer": "Before reading, decide",
-    "programa": "The whole program: {clases}",
-    "programaConDesafios": "The whole program: {clases} and {desafios}"
+    "programa": "The whole syllabus: {clases}",
+    "programaConDesafios": "The whole syllabus: {clases} and {desafios}"
   },
   "rango": {
     "una": "class {n}",
@@ -444,23 +474,23 @@
     "aprobar": "You pass when all the automated tests pass and the written part reaches \"achieved\" on every rubric criterion. You can try as many times as you want: each attempt brings a different instance. It doesn't teach anything new; it shows whether the classes stuck.",
     "clases": "Classes it covers",
     "floja": "If any of them feels shaky, go back to it before you start.",
-    "otraMateria": "another course",
+    "otraMateria": "another {{tramo}}",
     "consigna": "Assignment",
     "practicar": "How to practice it on your machine",
     "necesitas": "You need <a href=\"https://docs.docker.com/get-started/get-docker/\" target=\"_blank\" rel=\"noopener noreferrer\">Docker</a> and bash. From the root of the repository you cloned, <code>desafiar.sh</code> generates an instance with a random seed, starts the environment {sinRed}and leaves you working in <code>trabajo/</code>.",
     "entornoSinRed": "without a network ",
     "comentario": "# when you're done, from the same folder:",
-    "noCuenta": "What happens on your machine tells you whether you are on track, and that is how it counts in My progress. It is not enough for the programme, because everything there can be changed: attempts that count, with an assigned seed and graded on the server, are not available on the site yet.",
+    "noCuenta": "What happens on your machine tells you whether you are on track, and that is how it counts in My progress. It is not enough for the {{camino}}, because everything there can be changed: attempts that count, with an assigned seed and graded on the server, are not available on the site yet.",
     "parteEscrita": "Written part",
     "escritaIntro": "Up to {n} words, written by you: what matters is how you explain it. Two peers grade it with this rubric.",
     "solucion": "Reference solution",
-    "solucionAviso": "Try it before looking. The solution solves any instance, but copying it won't let you explain what you did, and that's what the written part and the course's oral exam ask for.",
-    "verSolucion": "See the solution in the program's repository",
+    "solucionAviso": "Try it before looking. The solution solves any instance, but copying it won't let you explain what you did, and that's what the written part and the {{tramo}}'s oral exam ask for.",
+    "verSolucion": "See the solution in the {{camino}}'s repository",
     "verCarpeta": "See the challenge's whole folder",
     "carpetaResto": ": environment, tests and traps.",
     "pruebas": {
       "titulo": "Your tests",
-      "intro": "When <code>bash desafiar.sh --verificar</code> passes every test on your machine, mark it here. It counts toward the subject being passed for you in My progress.",
+      "intro": "When <code>bash desafiar.sh --verificar</code> passes every test on your machine, mark it here. It counts toward the {{tramo}} being passed for you in My progress.",
       "introSin": "When <code>bash desafiar.sh --verificar</code> passes every test on your machine, mark it here and you will see it in My progress.",
       "salida": "The test output (optional)",
       "salidaAyuda": "If you want, paste what the check printed: it is saved along with your mark.",
@@ -475,33 +505,33 @@
     }
   },
   "correl": {
-    "titulo": "Prerequisites",
-    "descripcion": "Which courses each course of {carrera} needs and which ones it unlocks.",
-    "lead": "Which course you need to pass before each one and what opens up next, step by step. A step is the suggested order, not a time period.",
+    "titulo": "Order of the stages",
+    "descripcion": "Which {{tramos}} each {{tramo}} of {carrera} needs and which ones it unlocks.",
+    "lead": "Which {{tramo}} is best passed before each one and what opens up next. The {{camino}} is a single one: this map shows where each {{tramo}} comes from.",
     "mapa": "Map",
-    "srMapa": "The map shows the {n} courses as links. The same information, with what each one needs and unlocks, is in the Course by course list.",
-    "ayuda": "Each row is a step of the plan and each column, a block. Hover or focus a course to highlight what it needs and what it unlocks.",
+    "srMapa": "The map shows the {n} {{tramos}} as links. The same information, with what each one needs and unlocks, is in the {{Tramo}} by {{tramo}} list.",
+    "ayuda": "Each row is a step of the plan and each column, a block. Hover or focus a {{tramo}} to highlight what it needs and what it unlocks.",
     "saltar": "Skip to the list",
     "referencias": "Map legend",
     "leyCon": "Has a syllabus: the link opens it",
     "leySin": "Planned, no content yet",
-    "leyFlecha": "Must be passed first",
+    "leyFlecha": "Best passed first",
     "leyJunta": "Taken together",
     "paso": "Step {n}",
-    "requiereTodas": "Requires all previous courses",
+    "requiereTodas": "Requires all previous {{tramos}}",
     "verPrograma": "See syllabus",
-    "etiquetaFinal": "{t}. Requires all previous courses.",
+    "etiquetaFinal": "{t}. Requires all previous {{tramos}}.",
     "etiqueta": "{t}. Step {n}. {estado}",
     "tienePrograma": "Has a syllabus: open.",
     "planificadaSin": "Planned, no content yet.",
-    "lista": "Course by course",
+    "lista": "{{Tramo}} by {{tramo}}",
     "irPaso": "Go to step",
     "necesita": "Needs:",
-    "todasAnteriores": "all previous courses.",
+    "todasAnteriores": "all previous {{tramos}}.",
     "ninguna": "none, you can start right away.",
     "habilita": "Unlocks:",
     "junto": "Taken together with:",
-    "comun": "Common subject ({base})",
+    "comun": "Common {{tramo}} ({base})",
     "terminada": "✓ Finished",
     "alDia": "✓ Up to date with what's published",
     "enCurso": "In progress · {listos} of {total} steps",
@@ -514,12 +544,12 @@
       "one": "In progress: {listos} of {total} steps, {terminadas} of {n} published class finished.",
       "other": "In progress: {listos} of {total} steps, {terminadas} of {n} published classes finished."
     },
-    "avanceCuenta": "Your progress, from your account, appears on each course.",
-    "sinPasos": "You haven't completed any steps yet. Start with a course in step 1.",
-    "avanceNavegador": "Your progress in this browser appears on each course. <a href=\"{href}\">Sign in with your email</a> to save it."
+    "avanceCuenta": "Your progress, from your account, appears on each {{tramo}}.",
+    "sinPasos": "You haven't completed any steps yet. Start with a {{tramo}} in step 1.",
+    "avanceNavegador": "Your progress in this browser appears on each {{tramo}}. <a href=\"{href}\">Sign in with your email</a> to save it."
   },
   "grafo": {
-    "sinBloque": "Other courses"
+    "sinBloque": "Other {{tramos}}"
   },
   "cuenta": {
     "titulo": "My account",
@@ -562,7 +592,7 @@
   },
   "evaluarte": {
     "titulo": "Assessment",
-    "intro": "Here you check on your own what you learned in the subject, without a teacher. Everything is marked in your browser.",
+    "intro": "Here you check on your own what you learned in the {{tramo}}, without a teacher. Everything is marked in your browser.",
     "examinador": {
       "titulo": "A practice oral exam (optional)",
       "instrucciones": "A text to paste into your own assistant if you want it to give you a practice oral exam. It is optional and does not decide whether you passed.",
@@ -614,26 +644,26 @@
         "one": "{n} of {total} box with its sentence.",
         "other": "{n} of {total} boxes with their sentence."
       },
-      "suficienteParcial": "What has been taught so far is at “achieved” or “outstanding”. To pass the subject, the criteria that have no classes yet count too.",
+      "suficienteParcial": "What has been taught so far is at “achieved” or “outstanding”. To pass the {{tramo}}, the criteria that have no classes yet count too.",
       "fuera": "no classes yet"
     },
     "vf": {
-      "titulo": "Subject quiz",
+      "titulo": "{{Tramo}} quiz",
       "intro": "{n} statements, different in each attempt. You get 1 point for a right answer, lose 1 for a wrong one, and “I don't know” neither adds nor takes away. To pass you need to {requisito}.",
-      "ir": "Take the subject quiz",
+      "ir": "Take the {{tramo}} quiz",
       "formato": "Statements to mark as true or false.",
-      "introParcial": "{n} statements about what already has classes, different in each attempt. You get 1 point for a right answer, lose 1 for a wrong one, and “I don't know” neither adds nor takes away. It is enough to {requisito}. It is for practice: to pass the subject, the full quiz is what counts."
+      "introParcial": "{n} statements about what already has classes, different in each attempt. You get 1 point for a right answer, lose 1 for a wrong one, and “I don't know” neither adds nor takes away. It is enough to {requisito}. It is for practice: to pass the {{tramo}}, the full quiz is what counts."
     },
     "regla": {
-      "titulo": "What you need to do to pass this subject",
+      "titulo": "What you need to do to pass this {{tramo}}",
       "intro": "You need all of this:",
-      "vf": "Pass the subject quiz: {requisito}.",
+      "vf": "Pass the {{tramo}} quiz: {requisito}.",
       "casos": "Solve a practice case and, on another day, its variant (another situation that measures the same thing). Both times, check your answer with the checklist and meet everything essential.",
-      "desafios": "Pass the tests of each of the subject's challenges on your computer and mark it on the challenge's page.",
-      "nota": "Each part counts on its own: doing very well in one does not make up for another one you are missing. This pass is for you, to know whether you are ready to move on: it is not a degree and it does not pass the programme.",
-      "aprobada": "You have done it all: the subject counts as passed for you.",
-      "falta": "To pass this subject you still need to:",
-      "faltaVf": "pass the subject quiz",
+      "desafios": "Pass the tests of each of the {{tramo}}'s challenges on your computer and mark it on the challenge's page.",
+      "nota": "Each part counts on its own: doing very well in one does not make up for another one you are missing. This pass is for you, to know whether you are ready to move on: it is not a degree and it does not pass the {{camino}}.",
+      "aprobada": "You have done it all: the {{tramo}} counts as passed for you.",
+      "falta": "To pass this {{tramo}} you still need to:",
+      "faltaVf": "pass the {{tramo}} quiz",
       "faltaCasos": "solve a practice case and, on another day, its variant (another situation that measures the same thing), meeting everything essential on the checklist both times",
       "faltaDesafios": "pass the tests of each challenge and mark them on its page"
     },
@@ -652,8 +682,8 @@
         "other": "classes {clases}"
       },
       "nota": {
-        "one": "This assessment covers only class {clases}: passing it does not pass the whole subject. To pass the subject, you also need to finish the other classes in its programme.",
-        "other": "This assessment covers only classes {clases}: passing them does not pass the whole subject. To pass the subject, you also need to finish the other classes in its programme."
+        "one": "This assessment covers only class {clases}: passing it does not pass the whole {{tramo}}. To pass the {{tramo}}, you also need to finish the other classes in its syllabus.",
+        "other": "This assessment covers only classes {clases}: passing them does not pass the whole {{tramo}}. To pass the {{tramo}}, you also need to finish the other classes in its syllabus."
       },
       "falta": {
         "one": "To pass class {clases} you still need to:",
@@ -679,7 +709,7 @@
     },
     "tituloPagina": "Assessment: {materia}",
     "volver": "Back to {materia}",
-    "sinClases": "This subject has no classes yet. If you already know the topic, you can test yourself anyway: if you pass, it counts.",
+    "sinClases": "This {{tramo}} has no classes yet. If you already know the topic, you can test yourself anyway: if you pass, it counts.",
     "parcial": {
       "titulo": "For now, only what you can already study",
       "clases": {
@@ -688,19 +718,19 @@
       },
       "fuera": "Until there are more classes, practice leaves out these criteria:",
       "nada": "Until there are more classes, practice has no criteria that have been taught yet.",
-      "aprobar": "To pass the subject, every criterion still counts: if you already know it all, you can take the full quiz."
+      "aprobar": "To pass the {{tramo}}, every criterion still counts: if you already know it all, you can take the full quiz."
     },
     "descripcion": "Assessment for {materia}: check on your own what you learned, without a teacher. {objetivo}"
   },
   "vf": {
-    "titulo": "Subject quiz: {materia}",
+    "titulo": "{{Tramo}} quiz: {materia}",
     "volver": "Back to the assessment of {materia}",
     "reglas": {
       "sorteo": "There are {n} statements to mark as true or false, picked at random in each attempt: {por} from each criterion. A criterion is something you need to be able to do.",
       "puntaje": "You get 1 point for a right answer, lose 1 for a wrong one, and “I don't know” neither adds nor takes away. Guessing doesn't pay: on average it adds nothing.",
       "aprueba": "To pass you need to {requisito}. If one criterion goes badly, the others don't make up for it.",
       "despues": "When you finish, you see the answer and the explanation for the ones you got wrong or answered “I don't know”. The ones you got right are marked, without an explanation, so another attempt doesn't show you everything solved.",
-      "validarte": "Passing it is part of what the subject asks for to count as passed for you. It is marked in this browser. If you signed in with your email, the result is saved to your account.",
+      "validarte": "Passing it is part of what the {{tramo}} asks for to count as passed for you. It is marked in this browser. If you signed in with your email, the result is saved to your account.",
       "alcanza": "It is enough to {requisito}. If one criterion goes badly, the others don't make up for it.",
       "sorteoParcial": "There are {n} statements to mark as true or false, picked at random in each attempt: up to {por} from each criterion already taught (all of them, if it has fewer). A criterion is something you need to be able to do."
     },
@@ -727,7 +757,7 @@
     "alcanza": "Enough.",
     "repasarClases": "Review {clases}.",
     "clase": "class {n}, “{titulo}”",
-    "repasarMateria": "Review the classes of the subject that cover this criterion.",
+    "repasarMateria": "Review the classes of the {{tramo}} that cover this criterion.",
     "repasarNota": "A criterion is weak if it adds up to less than {min}.",
     "bien": "You got it right.",
     "mal": "No: it was “{correcta}”.",
@@ -743,7 +773,7 @@
     },
     "numero": "Statement {i} of {n}",
     "repaso": {
-      "intro": "Review of “{criterio}”: a few statements from this criterion, starting with the ones you haven't answered yet. It isn't an attempt: it doesn't count towards passing the quiz. <a href=\"{completo}\">Take the subject quiz</a> · <a href=\"{avance}\">Back to My progress</a>",
+      "intro": "Review of “{criterio}”: a few statements from this criterion, starting with the ones you haven't answered yet. It isn't an attempt: it doesn't count towards passing the quiz. <a href=\"{completo}\">Take the {{tramo}} quiz</a> · <a href=\"{avance}\">Back to My progress</a>",
       "resultado": "Review of “{criterio}”: {bien} of {n} right.",
       "sale": "You got it right in every review: this criterion leaves your review list.",
       "sinCola": "This criterion wasn't on your review list.",
@@ -759,19 +789,19 @@
       "noGuardado": "It couldn't be saved to your account. It's saved in this browser and will be added when you sign in again."
     },
     "parcial": {
-      "aviso": "For now the quiz only asks about what already has classes. It is for practice: to pass the subject, the full quiz is what counts.",
+      "aviso": "For now the quiz only asks about what already has classes. It is for practice: to pass the {{tramo}}, the full quiz is what counts.",
       "fuera": "Left out until there are more classes: {lista}.",
       "completa": "Take the full quiz",
       "esCompleta": "This is the full quiz, with every criterion, even those that have no classes yet. <a href=\"{href}\">Back to the quiz on what has been taught</a>",
-      "resultado": "{puntaje} out of {total} on what has been taught. To pass the subject, the full quiz is what counts."
+      "resultado": "{puntaje} out of {total} on what has been taught. To pass the {{tramo}}, the full quiz is what counts."
     },
-    "sinClases": "This subject has no classes yet: the quiz asks about the whole topic, for those who already know it.",
+    "sinClases": "This {{tramo}} has no classes yet: the quiz asks about the whole topic, for those who already know it.",
     "descripcion": "True-or-false test for {materia}, graded in your browser. Criteria: {criterios}."
   },
   "avance": {
     "titulo": "My progress",
-    "descripcion": "What to review today, how far you've gone and what you've shown in each course of each program.",
-    "lead": "Each square is a course, at its step in the plan: the more steps of its lessons you complete, the stronger it gets. Tap it to see what's left.",
+    "descripcion": "What to review today, how far you've gone and what you've shown in each {{tramo}} of each {{camino}}.",
+    "lead": "Each square is a {{tramo}}, at its step in the plan: the more steps of its lessons you complete, the stronger it gets. Tap it to see what's left.",
     "dondeCargando": "Looking for your progress…",
     "dondeCuenta": "We save which steps of each class you completed, your answers and your submissions, in your account ({nombre}). You see the same on any device.",
     "borrar": {
@@ -788,20 +818,20 @@
     "avisoNavegador": "Your progress is saved in this browser. <a href=\"{href}\">Sign in with your email</a> to keep it and see it on other devices.",
     "errorCuenta": "We couldn't load the progress in your account. We're showing the one in this browser; try again in a while.",
     "fusionado": "We added the progress you had in this browser to your account.",
-    "sinJs": "To show your progress, this page needs JavaScript. Your progress in each subject is also on its page.",
-    "carreras": "Your programs",
+    "sinJs": "To show your progress, this page needs JavaScript. Your progress in each {{tramo}} is also on its page.",
+    "carreras": "Your {{caminos}}",
     "referencias": "What each square means",
     "estado": {
       "aprobada": "Passed for you",
       "en-curso": "In progress",
       "disponible": "You can take it",
-      "bloqueada": "Locked",
+      "bloqueada": "Later on",
       "sin-clases": "No classes yet"
     },
     "ley": {
       "menos": "Less",
       "mas": "More",
-      "escala": "From nothing to the whole course: stronger, more steps completed.",
+      "escala": "From nothing to the whole {{tramo}}: stronger, more steps completed.",
       "niveles": [
         "Nothing",
         "A little (under 40% of the steps)",
@@ -818,8 +848,8 @@
         "texto": "you already passed its prerequisites."
       },
       "bloqueada": {
-        "marca": "padlock and dotted border",
-        "texto": "you still need to pass a prerequisite."
+        "marca": "dotted border",
+        "texto": "it's best to pass an earlier {{tramo}} first. You can still open it and read it."
       },
       "sinClases": {
         "marca": "thin border",
@@ -840,15 +870,15 @@
         "other": "{n} ready to take"
       },
       "bloqueada": {
-        "one": "{n} locked",
-        "other": "{n} locked"
+        "one": "{n} for later",
+        "other": "{n} for later"
       },
       "sin-clases": {
         "one": "{n} with no classes yet",
         "other": "{n} with no classes yet"
       }
     },
-    "ayuda": "Subjects are grouped by step of the plan, from first to last. Subjects in the same step can be taken in parallel.",
+    "ayuda": "{{Tramos}} go in the order of the {{camino}}, from first to last.",
     "detalleAyuda": "Point at or tap a square to see how far you've gone and what it still needs.",
     "cargando": "{t}, step {n}.",
     "cargandoCorto": "Looking for your progress…",
@@ -880,20 +910,20 @@
         "one": "To pass class {clases} you still need to: {lista}.",
         "other": "To pass classes {clases} you still need to: {lista}."
       },
-      "faltaResto": "To pass the whole subject, finish the other classes in its programme.",
+      "faltaResto": "To pass the whole {{tramo}}, finish the other classes in its syllabus.",
       "restoTerminado": "You finished the other classes.",
       "sinClases": "it has no classes to study yet."
     },
     "faltan": "you still need to pass {lista}.",
-    "faltanN": "you still need to pass {n} subjects.",
+    "faltanN": "you still need to pass {n} {{tramos}}.",
     "sinClases": "No classes published yet.",
     "publicadas": {
       "one": "{n} of {total} classes is published.",
       "other": "{n} of {total} classes are published."
     },
-    "lista": "See the list, subject by subject",
+    "lista": "See the list, {{tramo}} by {{tramo}}",
     "detalleIr": "Go to {t}",
-    "materias": "Your subjects",
+    "materias": "Your {{tramos}}",
     "actividad": {
       "titulo": "How far you've gone",
       "total": {
@@ -921,14 +951,14 @@
       },
       "nada": "No dated steps in the last year yet. Every step you complete from now on adds a square.",
       "sinFecha": {
-        "one": "{n} earlier step has no saved date: it counts in your subjects, but it doesn't show up in this strip.",
-        "other": "{n} earlier steps have no saved date: they count in your subjects, but they don't show up in this strip."
+        "one": "{n} earlier step has no saved date: it counts in your {{tramos}}, but it doesn't show up in this strip.",
+        "other": "{n} earlier steps have no saved date: they count in your {{tramos}}, but they don't show up in this strip."
       },
       "cargando": "Looking for your activity…",
       "diaNinguno": "No steps on {fecha}",
       "lead": "The steps you completed each day. They show how much you studied, not what you can show: that's in “What you've shown”."
     },
-    "paraVos": "“Passed for you” is for yourself: it says you are ready to move on, without supervision. It is not a degree or the pass for the programme, which asks for challenges, a project and a final assessment with people.",
+    "paraVos": "“Passed for you” is for yourself: it says you are ready to move on, without supervision. It is not a degree or the pass for the {{camino}}, which asks for challenges, a project and a final assessment with people.",
     "repaso": {
       "titulo": "To review today",
       "cargando": "Looking for what to review…",
@@ -939,21 +969,21 @@
       },
       "vf": "Review “{criterio}”",
       "caso": "Solve case {caso}: “{criterio}”",
-      "detalleVf": "{materia}, subject quiz: statements you haven't answered yet.",
+      "detalleVf": "{materia}, {{tramo}} quiz: statements you haven't answered yet.",
       "detalleCaso": "{materia}, practice cases: a different case from the one that stayed at “not yet”. Then save the attempt in the checklist.",
       "tocaba": "It was due on {fecha}.",
       "despues": {
         "one": "Later: {n} criterion, on {fecha}.",
         "other": "Later: {n} criteria; the next one on {fecha}."
       },
-      "como": "When you get something wrong or choose “I don't know” in a subject quiz, or a criterion stays at “not yet” in a practice case, that criterion comes back here another day with other questions. If you get it right, it comes back later; if not, sooner.",
+      "como": "When you get something wrong or choose “I don't know” in a {{tramo}} quiz, or a criterion stays at “not yet” in a practice case, that criterion comes back here another day with other questions. If you get it right, it comes back later; if not, sooner.",
       "antes": "First, review"
     },
     "demostrado": {
       "titulo": "What you've shown",
-      "lead": "What you answered and when, criterion by criterion, in the subject quiz, the practice cases and the challenges. Completing steps does not count here, and getting it right once does not mean you know it for ever: that is why reviews come back.",
-      "nada": "Nothing here yet: it shows up when you answer a subject quiz, save an attempt of a practice case or mark that you passed a challenge's tests.",
-      "vf": "Subject quiz",
+      "lead": "What you answered and when, criterion by criterion, in the {{tramo}} quiz, the practice cases and the challenges. Completing steps does not count here, and getting it right once does not mean you know it for ever: that is why reviews come back.",
+      "nada": "Nothing here yet: it shows up when you answer a {{tramo}} quiz, save an attempt of a practice case or mark that you passed a challenge's tests.",
+      "vf": "{{Tramo}} quiz",
       "casos": "Practice cases",
       "desafios": "Challenges",
       "criterio": "Criterion",
@@ -1007,19 +1037,19 @@
     "avance": "My progress",
     "nav": "Main",
     "inicio": "GUFA, home",
-    "materia": "Course",
-    "carrera": "Program"
+    "materia": "{{Tramo}}",
+    "carrera": "{{Camino}}"
   },
   "navegacion": {
-    "materia": "In this course",
-    "carrera": "Courses in this program",
+    "materia": "In this {{tramo}}",
+    "carrera": "{{Tramos}} in this {{camino}}",
     "migas": "You are here",
-    "verCarrera": "The whole program: {carrera}"
+    "verCarrera": "The whole {{camino}}: {carrera}"
   },
   "contenidos": {
-    "nombre": "Course contents",
+    "nombre": "{{Tramo}} contents",
     "boton": "Contents",
-    "volver": "Back to the course",
+    "volver": "Back to the {{tramo}}",
     "clases": "Classes",
     "desafios": "Challenges",
     "desafiosYEvaluacion": "Challenges and assessment",
@@ -1033,7 +1063,7 @@
   "error404": {
     "rotulo": "Error 404",
     "titulo": "This page doesn't exist",
-    "texto": "The address changed or has a typo. The home page links to every program.",
+    "texto": "The address changed or has a typo. The home page links to every {{camino}}.",
     "portada": "Go to the home page"
   },
   "decision": {

@@ -14,6 +14,7 @@ import { join, resolve, relative, dirname, extname, sep, isAbsolute } from "node
 import { Marked } from "marked";
 import katex from "katex";
 import { renderMermaidSVG } from "beautiful-mermaid";
+import { carpetaTramos } from "./formato.mjs";
 
 /** Los formatos que se aceptan y su tipo. Otros (GIF, BMP, TIFF) pesan de más para lo que muestran. */
 export const FORMATOS_IMAGEN = { ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml" };
@@ -284,7 +285,7 @@ export function conImagenes(html, raiz, archivo) {
 export function imagenesDeContenido(dirs) {
   const porNombre = new Map();
   for (const dir of dirs) {
-    const dirMaterias = join(dir, "materias");
+    const dirMaterias = join(dir, carpetaTramos(dir));
     if (!existsSync(dirMaterias)) continue;
     for (const m of readdirSync(dirMaterias)) {
       for (const tipo of ["clases", "desafios"]) {

@@ -154,7 +154,7 @@ test("el validador revisa los links a Wikipedia sin pedir nada con WIKIPEDIA=no"
   const { spawnSync } = await import("node:child_process");
   const dir = mkdtempSync(join(tmpdir(), "gufa-wiki-"));
   cpSync(new URL("./ejemplo", import.meta.url).pathname, dir, { recursive: true });
-  const lectura = join(dir, "materias/contar/clases/01-contar-renglones/lectura.md");
+  const lectura = join(dir, "tramos/contar/clases/01-contar-renglones/lectura.md");
   writeFileSync(lectura, `${readFileSync(lectura, "utf8")}\nUn [término](https://en.wikipedia.org/wiki/Newline) en otro idioma.\n`);
   const antes = existsSync(RUTA_CACHE) ? readFileSync(RUTA_CACHE, "utf8") : null;
   const r = spawnSync(process.execPath, [new URL("./validar.mjs", import.meta.url).pathname, dir], { encoding: "utf8", env: { ...process.env, WIKIPEDIA: "no", BASES: new URL("./ejemplo-base", import.meta.url).pathname } });

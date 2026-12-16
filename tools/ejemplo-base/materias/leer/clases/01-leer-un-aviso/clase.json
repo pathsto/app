@@ -33,7 +33,7 @@
       "tipo": "recurso",
       "titulo": "El aviso",
       "ref": "aviso-ficticio",
-      "para_que": "Probar cómo se muestra la ficha de un recurso de una materia común."
+      "para_que": "Probar cómo se muestra la ficha de un recurso de un tramo común."
     },
     {
       "id": "separar",

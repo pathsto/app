@@ -12,6 +12,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { join, resolve, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { carreras, bases, capsulas, faltaCarrera, faltaBase, faltaCapsulas } from "./carrera.mjs";
+import { esCamino } from "./formato.mjs";
 import { idiomasDe, leerRaiz, estadoTraducciones, nombreIdioma, extraer, tipoJson, huellaDe, rutaTraduccion, frontmatter } from "./idiomas.mjs";
 
 /** Los textos del original que la traducción de un JSON todavía no tiene: ["pasos.previa.texto", …]. */
@@ -98,7 +99,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const lista = resto[0] ? [{ dir: resolve(resto[0]) }] : [...bases().map((b) => ({ ...b, esBase: true })), ...carreras(), ...capsulas().map((c) => ({ ...c, esCurso: true }))];
   let pendientes = 0;
   for (const { dir, repo, esBase, esCurso } of lista) {
-    const comoBase = esBase || (existsSync(join(dir, "base.json")) && !existsSync(join(dir, "carrera.json")));
+    const comoBase = esBase || (existsSync(join(dir, "base.json")) && !esCamino(dir));
     const comoCurso = esCurso || existsSync(join(dir, "capsulas.json"));
     const falta = comoCurso ? faltaCapsulas(dir, repo) : comoBase ? faltaBase(dir, repo) : faltaCarrera(dir, repo);
     // Una base de carreras.json sin clonar no frena el informe de las demás (el validador dice si alguna carrera la usa).

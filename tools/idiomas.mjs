@@ -7,6 +7,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { normalizarPlan, dirTramo, archivoTramo } from "./formato.mjs";
 
 /** Idiomas por defecto si carrera.json no dice otros. El primero es el del original. */
 export const IDIOMAS = ["es", "en"];
@@ -42,7 +43,20 @@ const normalizar = (texto) => texto.replace(/\r\n/g, "\n");
 export const huellaMd = (texto) => sha(normalizar(texto));
 
 /** Huella de un JSON original: solo de sus textos traducibles, así cambiar la versión o el estado no deja vieja la traducción. */
-export const huellaJson = (tipo, datos) => sha(JSON.stringify(extraer(tipo, datos)));
+// En un plan, "tramos" cuenta como "materias" (el nombre de antes): pasar un repo a los nombres nuevos no deja vieja su
+// traducción.
+const PLANES = new Set(["carrera", "base"]);
+export const huellaJson = (tipo, datos) => sha(JSON.stringify(extraer(tipo, PLANES.has(tipo) ? normalizarPlan(datos) : datos)));
+
+/** Una traducción de un plan con la clave de sus tramos como la del original ("tramos" o "materias"). */
+function comoElOriginal(tipo, original, traduccion) {
+  if (!PLANES.has(tipo) || !traduccion || typeof traduccion !== "object") return traduccion;
+  const clave = original && "tramos" in original ? "tramos" : "materias";
+  const otra = clave === "tramos" ? "materias" : "tramos";
+  if (!(otra in traduccion) || clave in traduccion) return traduccion;
+  const { [otra]: tramos, ...resto } = traduccion;
+  return { ...resto, [clave]: tramos };
+}
 
 /** Separa el frontmatter (--- ... ---) del cuerpo. Solo claves simples "clave: valor", que es lo que usa una traducción. */
 export function frontmatter(md) {
@@ -63,10 +77,23 @@ const TEXTO = "texto";
 const LISTA = "lista";
 const porId = (campo, forma) => ({ porId: campo, forma });
 
+// Las tres preguntas de un tramo o de una clase (docs/formato.md): qué conviene saber antes, qué vas a entender y qué podés
+// construir para probarlo, con cómo comprobar que anda.
+const TRES_PREGUNTAS = { saber_antes: LISTA, entender: LISTA, construir: { que: TEXTO, comprobar: TEXTO } };
+
+// Un plan trae sus tramos en "tramos" o, con el nombre de antes, en "materias" (tools/formato.mjs): se traducen igual.
 export const TEXTOS = {
-  carrera: { titulo: TEXTO, descripcion: TEXTO, vertical: { nombre: TEXTO }, materias: porId("id", { titulo: TEXTO, bloque: TEXTO }) },
-  base: { titulo: TEXTO, descripcion: TEXTO, materias: porId("id", { titulo: TEXTO }) },
+  carrera: {
+    titulo: TEXTO,
+    descripcion: TEXTO,
+    vertical: { nombre: TEXTO },
+    objetivo: TEXTO,
+    tramos: porId("id", { titulo: TEXTO, bloque: TEXTO }),
+    materias: porId("id", { titulo: TEXTO, bloque: TEXTO }),
+  },
+  base: { titulo: TEXTO, descripcion: TEXTO, tramos: porId("id", { titulo: TEXTO }), materias: porId("id", { titulo: TEXTO }) },
   materia: {
+    ...TRES_PREGUNTAS,
     titulo: TEXTO,
     objetivo: TEXTO,
     contenidos: LISTA,
@@ -80,6 +107,7 @@ export const TEXTOS = {
   clase: {
     titulo: TEXTO,
     objetivos: LISTA,
+    ...TRES_PREGUNTAS,
     bibliografia: porId("ref", { para_que: TEXTO }),
     pasos: porId("id", { titulo: TEXTO, texto: TEXTO, pista: TEXTO, para_que: TEXTO }),
   },
@@ -96,10 +124,14 @@ export const TEXTOS = {
   },
 };
 
-/** Qué esquema le toca a un JSON por su nombre: clase.json → clase, chequeo-1.json → autoevaluacion. */
+// Los nombres nuevos tienen los textos de los de antes: camino.json es un carrera.json y tramo.json un materia.json.
+const ALIAS = { camino: "carrera", tramo: "materia" };
+
+/** Qué esquema le toca a un JSON por su nombre: clase.json → clase, chequeo-1.json → autoevaluacion, camino.json → carrera. */
 export const tipoJson = (archivo) => {
   const base = archivo.split("/").at(-1).replace(/\.json$/, "");
-  return base in TEXTOS ? base : "autoevaluacion";
+  const tipo = ALIAS[base] ?? base;
+  return tipo in TEXTOS ? tipo : "autoevaluacion";
 };
 
 function extraerForma(forma, datos) {
@@ -144,7 +176,7 @@ function aplicarForma(forma, original, trad) {
 }
 
 /** El original con los textos de la traducción encima. Lo que la traducción no trae queda como en el original. */
-export const aplicar = (tipo, original, traduccion) => aplicarForma(TEXTOS[tipo], original, traduccion);
+export const aplicar = (tipo, original, traduccion) => aplicarForma(TEXTOS[tipo], original, comoElOriginal(tipo, original, traduccion));
 
 function revisarForma(forma, original, trad, camino, errores, avisos) {
   if (typeof trad !== "object" || trad === null || Array.isArray(trad)) return errores.push(`${camino || "la traducción"} tendría que ser un objeto`);
@@ -181,7 +213,7 @@ function revisarForma(forma, original, trad, camino, errores, avisos) {
 export function revisar(tipo, original, traduccion) {
   const errores = [];
   const avisos = [];
-  const { original: _huella, ...textos } = traduccion ?? {};
+  const { original: _huella, ...textos } = comoElOriginal(tipo, original, traduccion) ?? {};
   revisarForma(TEXTOS[tipo], original, textos, "", errores, avisos);
   return { errores, avisos };
 }
@@ -203,11 +235,10 @@ const leerJson = (ruta) => {
  * ninguno que se pueda leer.
  */
 export function leerRaiz(contentDir) {
-  for (const tipo of ["carrera", "base", "capsulas"]) {
-    const archivo = `${tipo}.json`;
+  for (const [tipo, archivo] of [["carrera", "camino.json"], ["carrera", "carrera.json"], ["base", "base.json"], ["capsulas", "capsulas.json"]]) {
     if (!esArchivo(join(contentDir, archivo))) continue;
     const datos = leerJson(join(contentDir, archivo));
-    return datos ? { tipo, archivo, datos } : null;
+    return datos ? { tipo, archivo, datos: normalizarPlan(datos) } : null;
   }
   return null;
 }
@@ -226,10 +257,11 @@ export function unidadesDeTraduccion(contentDir) {
   unidades.push({ id: r.tipo, tipo: r.tipo, dir: contentDir, archivos: [r.archivo, ...extra] });
   for (const m of r.datos.materias ?? []) {
     if (m.desde) continue;
-    const base = join(contentDir, "materias", m.id);
-    const materia = leerJson(join(base, "materia.json"));
+    const base = dirTramo(contentDir, m.id);
+    const archivoMateria = archivoTramo(base);
+    const materia = leerJson(join(base, archivoMateria));
     if (!materia) continue;
-    unidades.push({ id: m.id, tipo: "materia", dir: base, archivos: ["materia.json", ...(esArchivo(join(base, "recursos.json")) ? ["recursos.json"] : [])] });
+    unidades.push({ id: m.id, tipo: "materia", dir: base, archivos: [archivoMateria, ...(esArchivo(join(base, "recursos.json")) ? ["recursos.json"] : [])] });
     for (const c of materia.clases ?? []) {
       if (!c.carpeta) continue;
       const dir = join(base, "clases", c.carpeta);

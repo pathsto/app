@@ -1,0 +1,79 @@
+# Caminos y tramos: el formato del contenido
+
+GUFA ordena el material en una escalera: **camino → tramo → clase → paso**. Un camino es un recorrido en orden hacia un objetivo; sus tramos van numerados, uno detrás de otro, y nada se bloquea: cualquier tramo se puede abrir y leer. Antes se llamaban «carrera» y «materia». El sitio ya usa los nombres nuevos y los repos de contenido pueden pasarse cuando quieran: los nombres de antes se aceptan por ahora, con un aviso del validador.
+
+## Equivalencias
+
+| Ahora | Antes | Dónde |
+| --- | --- | --- |
+| `camino.json` | `carrera.json` | raíz del repo de un camino |
+| `"tramos": [...]` | `"materias": [...]` | dentro de `camino.json` y de `base.json` |
+| `tramos/<id>/` | `materias/<id>/` | carpeta de cada tramo, en un camino o en una base |
+| `tramo.json` | `materia.json` | dentro de la carpeta de cada tramo |
+| `camino.en.json`, `tramo.en.json` | `carrera.en.json`, `materia.en.json` | traducciones, al lado del original |
+| `caminos.json`, clave `"caminos"` | `carreras.json`, clave `"carreras"` | la config de esta app |
+| `CAMINOS`, `CAMINOS_JSON` | `CARRERAS`, `CARRERAS_JSON` | variables de entorno |
+| `schemas/camino.schema.json`, `schemas/tramo.schema.json` | `carrera.schema.json`, `materia.schema.json` | esquemas |
+| `/<camino>/tramos/<tramo>/…` | `/<camino>/materias/<tramo>/…` | direcciones del sitio |
+
+Si un repo tiene los dos archivos (por ejemplo `camino.json` y `carrera.json`), vale el nuevo y el validador avisa. Un camino puede estar a medias: `camino.json` con la carpeta `materias/`, o `tramo.json` en unos tramos y `materia.json` en otros. El validador avisa una vez por cosa, con el nombre nuevo, y el repo sigue siendo válido. Un camino entero en el formato de antes da:
+
+```
+../gufa_x/carrera.json: formato de antes, renombralo a camino.json (docs/formato.md; los nombres de antes se aceptan por ahora)
+../gufa_x/carrera.json: usa "materias"; el nombre nuevo es "tramos" (…)
+../gufa_x/materias: carpeta de antes, renombrala a tramos/ (…)
+../gufa_x/materias: contar, medir con materia.json; el nombre nuevo es tramo.json (…)
+```
+
+Por dentro, la app lee los dos formatos con `tools/formato.mjs` y los pasa a una sola forma; el resto del código no se entera. Para pasar un repo: `git mv carrera.json camino.json`, `git mv materias tramos`, `git mv` de cada `materia.json` (y `.en.json`) a `tramo.json`, y cambiar `"materias"` por `"tramos"` en el plan. La huella de las traducciones ([idiomas.md](idiomas.md)) se calcula sobre el plan ya pasado a la forma nueva, así que renombrar no deja ninguna traducción vieja.
+
+En la API y la base no cambia nada: el progreso se guarda por ids (`gufa:<camino o base>:<clase>` en el navegador; las columnas `carrera` y `materia` en la base), y los ids de cada camino y tramo siguen siendo los mismos. No hace falta migración. Los nombres de campos de la API (`carrera`, `materia`) quedan como están, porque son parte del protocolo.
+
+## El objetivo del camino
+
+`camino.json` puede decir `"objetivo"`: adónde lleva el camino, en una frase. La página del camino lo muestra arriba; si falta, muestra la descripción. Debajo van los tramos en orden, numerados, y el siguiente que te toca lleva «Seguí por acá» (el primero con clases que no terminaste, según el avance guardado en el navegador o en la cuenta). Se traduce en `camino.en.json` como los demás textos.
+
+## Las tres preguntas
+
+`tramo.json` y `clase.json` pueden tener tres campos más, todos opcionales:
+
+| Campo | Qué es | Forma |
+| --- | --- | --- |
+| `saber_antes` | Qué conviene saber antes | lista de textos |
+| `entender` | Qué vas a entender | lista de textos |
+| `construir` | Qué podés construir para probarlo, y cómo comprobar que anda | `{ "que": "…", "comprobar": "…" }` |
+
+```json
+"saber_antes": ["Abrir una terminal y moverte entre carpetas"],
+"entender": ["Qué cuenta como un renglón y por qué el último puede no contar"],
+"construir": {
+  "que": "Un script que cuente los renglones de todos los archivos de una carpeta",
+  "comprobar": "Compará su resultado con wc -l en tres archivos, uno sin salto de línea al final"
+}
+```
+
+Cómo escribirlas:
+
+- **`saber_antes`** lista capacidades, no temas: lo que conviene saber *hacer* antes de empezar («Abrir una terminal y moverte entre carpetas»), no «Terminal» ni «Archivos». Si falta, el sitio lo arma con las correlativas (ver abajo), así que solo hace falta escribirlo cuando lo que pide no está en un tramo o una clase anterior.
+- **`entender`** dice qué vas a entender al terminar, en frases que se puedan comprobar.
+- **`construir.que`** es algo que se puede hacer para mostrar que se entendió, y **`construir.comprobar`** cómo saber que anda sin confiar en lo construido: tiene que comparar con **una referencia distinta de lo construido** (otra herramienta, un cálculo a mano de otra forma, un resultado conocido) y nombrar **un caso donde una versión mal hecha falle**. «Contá a mano un archivo corto y compará» no alcanza: un archivo corto con salto de línea al final deja pasar el error del último renglón. Mejor: «Compará con `grep -c ''` (cuenta renglones, no saltos de línea) en un archivo cuyo último renglón no termina en salto: un comando que solo cuente saltos da uno menos».
+
+Cada idioma tiene su versión en la traducción de al lado (`tramo.en.json`, `clase.en.json`), con los mismos campos, como cualquier otro texto ([idiomas.md](idiomas.md)); `npm run traducir` los lista si faltan.
+
+Dónde se ven:
+
+- En una clase, «Qué conviene saber antes» va **arriba, antes de la previa**, en una línea («Antes de empezar: …»): es lo único que sirve antes de hacerla. «Qué vas a entender» y «Qué podés construir» van al final, plegadas en «Sobre esta clase», porque arriba adelantarían la respuesta de la previa y de la decisión. «Qué vas a entender» reemplaza a «Qué vas a poder hacer al terminar»: si la clase no tiene `entender`, muestra sus `objetivos`.
+- En la página del tramo, las tres plegadas, al lado de la bibliografía del tramo (su `recursos.json`).
+- Si falta `saber_antes`, se arma con las correlativas (las del plan del camino para un tramo; `requiere` de `clase.json` para una clase): el título de cada una como enlace y, si la correlativa escribe su `entender`, eso; si no, «lo que se ve en …». Una correlativa todavía sin página va sin enlace. Sin correlativas, no se muestra. Lo arma `site/src/components/SaberAntes.astro`.
+- `construir` sin texto no se muestra.
+- Un tramo o una clase en el formato de antes, sin las tres preguntas, muestra lo que se puede armar: «Qué conviene saber antes» desde las correlativas, y los objetivos de la clase (o de las clases del tramo) bajo «Al terminar vas a poder», porque están escritos en infinitivo.
+- Armado desde las correlativas, cada título va entre comillas (muchos tienen dos puntos): en la línea de la clase, lo que se entiende va entre paréntesis («Antes de empezar: «Contar renglones: una clase de ejemplo» (qué cuenta wc -l…); lo que se ve en «Una clase planificada».»); en la página del tramo, una correlativa por renglón.
+- En la línea de la clase, con más de dos correlativas van solo sus títulos enlazados («Antes de empezar: lo que se ve en «…», «…» y «…».»): el detalle de cada una está en su página y en la del tramo. Con una o dos, cada título con su «qué vas a entender». Al unir las frases se saca el signo final de cada una, para que no quede «sin permiso.; por qué». Lo arma `site/src/lib/saber-antes.ts`, con sus pruebas en `tools/saber-antes.test.mjs`.
+
+## Direcciones viejas
+
+Las páginas de antes siguen andando: el build arma una página que redirige (sin servidor) desde cada `/<camino>/materias/<tramo>/…` a `/<camino>/tramos/<tramo>/…`, en todos los idiomas (`/en/…`), para el tramo, sus clases, sus desafíos, su evaluación y su prueba. Las de antes de que hubiera varios caminos (`/materias/…`, `/correlatividades/`) van al primer camino que tiene ese tramo. La página redirige con un script que conserva el `#paso` y la query de la dirección vieja (`location.replace`), y deja un meta refresh de respaldo para quien no tiene JavaScript. El build escribe además `site/dist/_redirects` con un 301 por dirección (con y sin la barra del final), que Cloudflare Pages usa antes que esas páginas ([cloudflare.md](cloudflare.md)); Caddy no lo lee y sirve las páginas, que redirigen con el script: para un 301 real en momo hay que sumar esas reglas a `deploy/Caddyfile` (un `redir <vieja> <nueva> permanent` por línea de `_redirects`); todavía no está hecho. Todo sale de `redirecciones()` en `site/astro.config.mjs`, y el sitemap no las lista.
+
+## Los nombres en la interfaz
+
+Los textos del sitio dicen camino y tramo. En inglés, *path* y *stage*: están en `terminos` de `site/src/textos/en.json`, y los textos los usan como `{{camino}}`, `{{caminos}}`, `{{tramo}}`, `{{tramos}}` (con mayúscula, `{{Tramo}}`), así que cambiarlos es cambiar esas cuatro palabras.

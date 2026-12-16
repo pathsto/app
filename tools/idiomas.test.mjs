@@ -15,7 +15,7 @@ const tools = dirname(fileURLToPath(import.meta.url));
 const ejemplo = join(tools, "ejemplo");
 // La carrera de ejemplo usa materias comunes de la base de ejemplo: el validador las busca en BASES.
 process.env.BASES = join(tools, "ejemplo-base");
-const clase1 = "materias/contar/clases/01-contar-renglones";
+const clase1 = "tramos/contar/clases/01-contar-renglones";
 
 function copia() {
   const dir = mkdtempSync(join(tmpdir(), "gufa-idiomas-"));
@@ -88,7 +88,7 @@ test("extraer da la plantilla de traducción, y sinTraducir lo que falta en una 
   const textos = extraer("clase", c);
   assert.equal(textos.pasos.previa.texto, c.pasos[0].texto);
   assert.equal(textos.pasos.lectura.archivo, undefined, "los nombres de archivo no se traducen");
-  assert.deepEqual(sinTraducir(textos, { titulo: "x", pasos: { previa: { titulo: "y" } } }).slice(0, 3), ["objetivos", "bibliografia.articulo-ficticio.para_que", "bibliografia.manual-ficticio.para_que"]);
+  assert.deepEqual(sinTraducir(textos, { titulo: "x", pasos: { previa: { titulo: "y" } } }).slice(0, 3), ["objetivos", "saber_antes", "entender"]);
   const p = JSON.parse(plantilla(join(ejemplo, clase1, "clase.json")));
   assert.equal(p.original, huellaJson("clase", c));
   assert.match(plantilla(join(ejemplo, clase1, "lectura.md")), /^---\noriginal: [0-9a-f]{12}\n---\n/);
@@ -117,7 +117,7 @@ test("el validador avisa lo que falta traducir y lista el estado por clase, sin 
 
 test("sin ninguna traducción el contenido sigue válido, con un aviso por unidad", () => {
   const dir = copia();
-  for (const f of ["carrera.en.json", "materias/contar/materia.en.json", "materias/contar/recursos.en.json", `${clase1}/clase.en.json`, `${clase1}/lectura.en.md`, `${clase1}/practica.en.md`, `${clase1}/autoevaluacion.en.json`]) unlinkSync(join(dir, f));
+  for (const f of ["camino.en.json", "tramos/contar/tramo.en.json", "tramos/contar/recursos.en.json", `${clase1}/clase.en.json`, `${clase1}/lectura.en.md`, `${clase1}/practica.en.md`, `${clase1}/autoevaluacion.en.json`]) unlinkSync(join(dir, f));
   const { errores, avisos } = validarContenido(dir);
   assert.deepEqual(errores, []);
   assert.equal(avisos.filter((a) => a.endsWith("falta la traducción al inglés (en)")).length, 5);
@@ -158,9 +158,9 @@ test("una traducción sin huella o que no se puede leer es un error", () => {
   rmSync(dir, { recursive: true });
 });
 
-test("sumar un idioma es una línea en carrera.json: aparece en el estado sin tocar código", () => {
+test("sumar un idioma es una línea en camino.json: aparece en el estado sin tocar código", () => {
   const dir = copia();
-  const ruta = join(dir, "carrera.json");
+  const ruta = join(dir, "camino.json");
   writeFileSync(ruta, JSON.stringify({ ...JSON.parse(readFileSync(ruta, "utf8")), idiomas: ["es", "en", "pt"] }));
   const { errores, avisos } = validarContenido(dir);
   assert.deepEqual(errores, []);
@@ -170,7 +170,7 @@ test("sumar un idioma es una línea en carrera.json: aparece en el estado sin to
 
 test("subtítulos: lista de idiomas; en un recurso que no es video, aviso", () => {
   const dir = copia();
-  const ruta = join(dir, "materias/contar/recursos.json");
+  const ruta = join(dir, "tramos/contar/recursos.json");
   const r = JSON.parse(readFileSync(ruta, "utf8"));
   r.recursos[0].subtitulos = ["en"];
   writeFileSync(ruta, JSON.stringify(r));
@@ -197,8 +197,9 @@ test("la interfaz: árbol de textos con plurales, listas y respaldo en castellan
   const t = crearTraductor("en", { ...en, barra: { inicio: "Home" } }, es);
   assert.equal(t("barra.inicio"), "Home");
   assert.equal(crearTraductor("pt", {}, es)("barra.inicio"), "Inicio", "un idioma sin diccionario usa el castellano");
-  assert.equal(t("inicio.materias", { n: 1 }), "1 course");
-  assert.equal(t("inicio.materias", { n: 3 }), "3 courses");
+  assert.equal(t("inicio.materias", { n: 1 }), "1 stage", "las palabras de la escalera salen de terminos");
+  assert.equal(t("inicio.materias", { n: 3 }), "3 stages");
+  assert.equal(crearTraductor("en", { terminos: { tramo: "unit" }, a: "{{Tramo}} by {{tramo}}" })("a"), "Unit by unit", "cambiar un término lo cambia en todos los textos");
   const conLista = crearTraductor("en", { a: { b: ["uno", "dos"] } }, { a: { b: ["x"] }, c: ["y"] });
   assert.deepEqual(conLista.lista("a.b"), ["uno", "dos"]);
   assert.deepEqual(conLista.lista("c"), ["y"], "una lista que falta sale del respaldo");
@@ -221,39 +222,41 @@ test("la barra lateral de cada página: solo la carrera y la materia actuales, e
   const enlaces = (entradas) => entradas.flatMap((e) => (e.type === "link" ? [e.href] : enlaces(e.entries)));
 
   // En una clase: la carrera y su materia, abierta, con su programa, sus clases y su desafío. Las otras materias no están.
-  const clase = barra("/ejemplo/materias/contar/01/");
+  const clase = barra("/ejemplo/tramos/contar/01/");
   assert.equal(clase.barra[0].label, "Inicio");
   const carrera = clase.barra[1];
-  assert.equal(carrera.label, "Carrera de ejemplo (ficticia)");
-  assert.deepEqual(carrera.entries.slice(0, 2).map((e) => e.label), ["Presentación", "Correlatividades"]);
+  assert.equal(carrera.label, "Camino de ejemplo (ficticio)");
+  assert.deepEqual(carrera.entries.slice(0, 2).map((e) => e.label), ["Presentación", "Orden de los tramos"]);
   const materia = carrera.entries[2];
   assert.equal(materia.label, "Contar cosas (ficticia)");
   assert.equal(materia.collapsed, false);
-  assert.deepEqual(materia.entries[0], { type: "link", label: "Programa", href: "/ejemplo/materias/contar/", isCurrent: false, badge: undefined, attrs: {} });
-  assert.ok(materia.entries.some((e) => e.href === "/ejemplo/materias/contar/01/" && e.isCurrent), "la clase actual queda marcada");
-  assert.ok(!enlaces(clase.barra).some((h) => h.includes("/materias/leer/")), "las otras materias no están en la barra");
+  assert.deepEqual(materia.entries[0], { type: "link", label: "Programa", href: "/ejemplo/tramos/contar/", isCurrent: false, badge: undefined, attrs: {} });
+  assert.ok(materia.entries.some((e) => e.href === "/ejemplo/tramos/contar/01/" && e.isCurrent), "la clase actual queda marcada");
+  assert.ok(!enlaces(clase.barra).some((h) => h.includes("/tramos/leer/")), "las otras materias no están en la barra");
   assert.deepEqual(clase.barra.slice(-2).map((e) => e.label), ["Mi cuenta", "Cómo funciona"]);
   // Página anterior y siguiente: las del recorrido completo de la carrera, como antes.
   const { prev, next } = anteriorYSiguiente(clase.recorrido);
-  assert.equal(prev.href, "/ejemplo/materias/contar/");
-  assert.equal(next.href, "/ejemplo/materias/contar/03/");
+  assert.equal(prev.href, "/ejemplo/tramos/contar/");
+  assert.equal(next.href, "/ejemplo/tramos/contar/03/");
 
   // En inglés: los rótulos de la traducción y las direcciones con /en.
-  const enIngles = barra("/en/ejemplo/materias/contar/01/", "en");
+  const enIngles = barra("/en/ejemplo/tramos/contar/01/", "en");
   assert.equal(enIngles.barra[0].href, "/en/");
   assert.equal(enIngles.barra[1].entries[2].entries[0].label, "Syllabus");
-  assert.equal(enIngles.barra[1].entries[2].entries[0].href, "/en/ejemplo/materias/contar/");
+  assert.equal(enIngles.barra[1].entries[2].entries[0].href, "/en/ejemplo/tramos/contar/");
 
   // Una materia común: sus clases salen del índice de la base.
-  const comun = barra("/ejemplo/materias/leer/01/");
-  assert.ok(enlaces(comun.barra).includes("/ejemplo/materias/leer/01/"));
-  assert.ok(!enlaces(comun.barra).some((h) => h.includes("/materias/contar/")));
+  const comun = barra("/ejemplo/tramos/leer/01/");
+  assert.ok(enlaces(comun.barra).includes("/ejemplo/tramos/leer/01/"));
+  assert.ok(!enlaces(comun.barra).some((h) => h.includes("/tramos/contar/")));
 
-  // En la presentación de la carrera: las materias con material por paso, sin sus clases (están en la página).
+  // En la presentación del camino: los tramos con material en el orden del camino, numerados por su lugar, sin agrupar
+  // por paso ni sus clases (están en la página).
   const inicio = barra("/ejemplo/");
   assert.deepEqual(rotulos(inicio.barra[1].entries).slice(2), [
-    { "Paso 1 · empezá acá": ["Leer con atención (ficticia, común)", "Contar cosas (ficticia)"] },
-    { "Paso 2": ["Medir cosas (ficticia, sin clases todavía) · todavía sin clases"] },
+    "1. Leer con atención (ficticia, común)",
+    "2. Contar cosas (ficticia)",
+    "3. Medir cosas (ficticia, sin clases todavía) · todavía sin clases",
   ]);
   assert.ok(!enlaces(inicio.barra).some((h) => /\/\d{2}\/$/.test(h)), "ninguna clase en la barra de la carrera");
 

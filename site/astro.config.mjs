@@ -1,12 +1,14 @@
 // @ts-check
 import { defineConfig } from "astro/config";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { carreras as configuradas, bases as basesConfiguradas, capsulas as capsulasConfiguradas, faltaCarrera, faltaBase, faltaCapsulas, RESERVADAS } from "../tools/carrera.mjs";
 import { idiomasDe } from "../tools/idiomas.mjs";
+import { rutaPlan } from "../tools/formato.mjs";
 import { RUTA_CACHE } from "../tools/wikipedia.mjs";
 
-// Las carreras y las bases de materias comunes salen de carreras.json (o de CARRERAS / CONTENT_DIR y BASES).
-// La app no tiene ninguna escrita en el código.
+// Los caminos y las bases de tramos comunes salen de caminos.json (o de CAMINOS / CARRERAS / CONTENT_DIR y BASES).
+// La app no tiene ninguno escrito en el código. Adentro del código los caminos se siguen llamando «carreras» y los tramos
+// «materias» (tools/formato.mjs).
 const lista = configuradas();
 for (const { dir, repo } of lista) {
   const falta = faltaCarrera(dir, repo);
@@ -32,11 +34,11 @@ process.env.GUFA_WIKIPEDIA_CACHE = RUTA_CACHE; // la caché de las palabras clav
 
 const leerJson = (/** @type {string} */ ruta) => JSON.parse(readFileSync(ruta, "utf8"));
 
-// Idiomas: los dice cada carrera (carrera.json → idiomas; si no, es y en). El primero es el original y va en la raíz;
+// Idiomas: los dice cada camino (camino.json → idiomas; si no, es y en). El primero es el original y va en la raíz;
 // los demás, en /<idioma>/. El sitio tiene los idiomas de todas sus carreras. Sumar un idioma es sumarlo ahí y traducir
 // los archivos; la interfaz usa src/textos/<idioma>.json si existe, y si no, castellano.
 // Las bases dicen los suyos igual, en base.json; su original tiene que ser el mismo que el de las carreras.
-const porCarrera = lista.map(({ dir }) => idiomasDe(leerJson(`${dir}/carrera.json`)));
+const porCarrera = lista.map(({ dir }) => idiomasDe(leerJson(rutaPlan(dir))));
 const ORIGINAL = porCarrera[0]?.[0] ?? "es";
 for (const [i, ids] of porCarrera.entries())
   if (ids[0] !== ORIGINAL) throw new Error(`${lista[i].dir}: el original está en ${ids[0]} y el de las otras carreras en ${ORIGINAL}`);
@@ -57,25 +59,61 @@ for (const { carrera } of leidas) {
   if (IDIOMAS.includes(carrera.id)) throw new Error(`la carrera ${carrera.id} usa el código de un idioma: chocaría con /${carrera.id}/`);
 }
 
-// Las direcciones de antes de que hubiera varias carreras (/materias/…, /correlatividades/) siguen andando:
-// llevan a la primera carrera que tiene esa materia.
+// Las direcciones de antes siguen andando, como redirecciones armadas con el sitio (sin servidor):
+// - las de antes de que hubiera varias carreras (/materias/…, /correlatividades/) llevan al primer camino que tiene ese tramo;
+// - las de antes de que «materia» pasara a «tramo» (/<camino>/materias/<tramo>/…, y /en/… igual) llevan a /<camino>/tramos/<tramo>/….
 function redirecciones() {
   /** @type {Record<string, string>} */
   const r = {};
   if (leidas[0]) r["/correlatividades"] = url(leidas[0].carrera, "correlatividades");
+  /** Las páginas de un tramo, como partes de su dirección después de /<camino>/tramos/<tramo>/. */
+  const paginas = (/** @type {any} */ m) => [
+    [],
+    ...m.clases.filter((/** @type {any} */ x) => x.carpeta).map((/** @type {any} */ c) => [numero(c)]),
+    ...(m.desafios ?? []).filter((/** @type {any} */ x) => x.carpeta).map((/** @type {any} */ d) => ["desafios", String(d.numero).padStart(2, "0")]),
+    ...(m.evaluacion ? [["evaluarte"]] : []),
+    ...(m.evaluacion?.verdadero_falso ? [["evaluacion"]] : []),
+  ];
   for (const { carrera, materias: ms } of leidas) {
     for (const m of ms) {
-      const viejo = `/materias/${m.id}`;
-      if (r[viejo]) continue;
-      r[viejo] = url(carrera, "materias", m.id);
-      for (const c of m.clases.filter((x) => x.carpeta)) r[`${viejo}/${numero(c)}`] = url(carrera, "materias", m.id, numero(c));
-      for (const d of (m.desafios ?? []).filter((x) => x.carpeta)) {
-        const n = String(d.numero).padStart(2, "0");
-        r[`${viejo}/desafios/${n}`] = url(carrera, "materias", m.id, "desafios", n);
+      for (const partes of paginas(m)) {
+        const viejo = ["", "materias", m.id, ...partes].join("/");
+        if (!r[viejo] && partes[0] !== "evaluarte" && partes[0] !== "evaluacion") r[viejo] = url(carrera, "tramos", m.id, ...partes);
+        for (const idioma of IDIOMAS) {
+          const pre = idioma === ORIGINAL ? "" : `/${idioma}`;
+          r[`${pre}/${carrera.id}/materias/${[m.id, ...partes].join("/")}`] = pre + url(carrera, "tramos", m.id, ...partes);
+        }
       }
     }
   }
   return r;
+}
+
+// Las páginas de las redirecciones: Astro arma un meta refresh, que pierde el #paso y la query de la dirección vieja. Acá
+// se reescriben con un script que los agrega (location.replace), y el meta refresh queda de respaldo sin JS. Se escribe
+// también _redirects con un 301 por dirección, para cuando el sitio esté en Cloudflare Pages (docs/formato.md).
+const escaparHtml = (/** @type {string} */ x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/** @param {string} nueva */
+export function paginaDeRedireccion(nueva) {
+  const h = escaparHtml(nueva);
+  return `<!doctype html><meta charset="utf-8"><title>${h}</title><meta name="robots" content="noindex"><link rel="canonical" href="${h}"><script>location.replace(${JSON.stringify(nueva).replace(/</g, "\\u003c")} + location.search + location.hash)</script><meta http-equiv="refresh" content="0;url=${h}"><a href="${h}">${h}</a>\n`;
+}
+/** @returns {import("astro").AstroIntegration} */
+function redireccionesConHash() {
+  return {
+    name: "gufa-redirecciones",
+    hooks: {
+      "astro:build:done": ({ dir }) => {
+        const r = Object.entries(redirecciones());
+        for (const [vieja, nueva] of r) {
+          const archivo = new URL(`.${vieja}/index.html`, dir);
+          if (existsSync(archivo)) writeFileSync(archivo, paginaDeRedireccion(nueva));
+        }
+        const lineas = r.flatMap(([vieja, nueva]) => [`${vieja} ${nueva} 301`, `${vieja}/ ${nueva} 301`]);
+        writeFileSync(new URL("_redirects", dir), `# Las direcciones de antes (docs/formato.md), armadas por astro.config.mjs.\n${lineas.join("\n")}\n`);
+      },
+    },
+  };
 }
 
 // El mapa del sitio para los buscadores (sitemap.xml), solo si se conoce la dirección del sitio (SITE_URL): todas las
@@ -102,7 +140,7 @@ export default defineConfig({
   redirects: redirecciones(),
   // Las direcciones terminan en / (/<carrera>/), como siempre.
   trailingSlash: "ignore",
-  integrations: [mapaDelSitio()],
+  integrations: [mapaDelSitio(), redireccionesConHash()],
   vite: {
     // Los scripts y las hojas de estilo van siempre en su archivo, nunca copiados dentro de cada página: el navegador los
     // baja una vez y los guarda en caché (Astro copia en la página los de menos de 4 KB). Lo demás, como siempre.

@@ -4,7 +4,7 @@
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import AvisoIdioma from "../../../../../components/AvisoIdioma.astro";
 import { idiomas, parametroIdioma, urlEn, todasLasMaterias, verdaderoFalso, estadoEvaluacion, md, mdLinea, nombreDeIdioma, numero, coberturaDe, type Materia } from "../../../../../lib/contenido";
-import { apruebaParcial } from "../../../../../lib/cobertura";
+import { pruebaParcial } from "../../../../../lib/cobertura";
 import { traductor } from "../../../../../lib/textos";
 import { textoRequisito } from "../../../../../lib/verdadero-falso";
 import { criterioDe } from "../../../../../../../tools/verdadero-falso.mjs";
@@ -24,9 +24,11 @@ const volver = urlEn(idioma)(materia.carrera, "materias", materia.id, "evaluarte
 const requisito = textoRequisito(t, vf);
 // Lo que todavía no se enseñó (ver lib/cobertura.ts): una parcial pregunta solo lo demás, con el puntaje en proporción.
 const cob = coberturaDe(materia, idioma);
-const dados = vf.criterios.length - cob.vfFuera.length;
-const aprueba = apruebaParcial(vf.aprueba, vf.criterios.length, dados);
-const requisitoParcial = textoRequisito(t, { aprueba, total: dados * vf.porCriterio, minimoPorCriterio: vf.minimoPorCriterio });
+const parcial = pruebaParcial(
+  vf,
+  vf.criterios.filter((c) => !cob.vfFuera.includes(c.prefijo)).map((c) => vf.preguntas.filter((q) => criterioDe(q.id) === c.prefijo).length),
+);
+const requisitoParcial = textoRequisito(t, { ...parcial, minimoPorCriterio: vf.minimoPorCriterio });
 // Qué repasar de cada criterio si queda flojo: sus clases de materia.json, con link si la clase ya está escrita.
 const criterios = vf.criterios.map((c) => ({
   ...c,
@@ -52,7 +54,9 @@ const criterios = vf.criterios.map((c) => ({
     data-volver={urlEn(idioma)(materia.carrera, "materias", materia.id)}
     data-evaluarte={volver}
     data-fuera={cob.modo === "parcial" ? JSON.stringify(cob.vfFuera) : undefined}
-    data-aprueba-parcial={cob.modo === "parcial" ? aprueba : undefined}
+    data-aprueba-parcial={cob.modo === "parcial" ? parcial.aprueba : undefined}
+    data-por-criterio-parcial={cob.modo === "parcial" ? parcial.porCriterio : undefined}
+    data-total-parcial={cob.modo === "parcial" ? parcial.total : undefined}
     data-requisito-parcial={cob.modo === "parcial" ? requisitoParcial : undefined}
     data-criterios={JSON.stringify(criterios)}
   >

@@ -2,7 +2,7 @@
 // publicadas, la materia sin clases deja probarse igual, y aprobar sigue pidiendo todo.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { apruebaParcial, cobertura, nombreNormal } from "../site/src/lib/cobertura.ts";
+import { POR_CRITERIO_PARCIAL, cobertura, nombreNormal, pruebaParcial } from "../site/src/lib/cobertura.ts";
 import { intentoSuficiente, intentoSuficienteEnLoDado } from "../site/src/lib/aprobacion.ts";
 import { resultadosCasos } from "../site/src/lib/repaso.ts";
 
@@ -52,11 +52,13 @@ test("nombreNormal: el número, la marca y el formato no cambian el criterio", (
   assert.equal(nombreNormal("Pesar la evidencia"), "pesar la evidencia");
 });
 
-test("apruebaParcial: el puntaje en proporción, redondeado para arriba", () => {
-  assert.equal(apruebaParcial(16, 5, 5), 16);
-  assert.equal(apruebaParcial(16, 5, 2), 7);
-  assert.equal(apruebaParcial(16, 5, 1), 4);
-  assert.equal(apruebaParcial(16, 0, 0), 16);
+test("pruebaParcial: hasta 8 afirmaciones por criterio (todas si hay menos) y la misma proporción que la completa, sin redondear", () => {
+  assert.equal(POR_CRITERIO_PARCIAL, 8);
+  // Completa: 16 de 20 (80 %). Dos criterios enseñados, con 10 y 5 afirmaciones en el banco: 8 + 5 = 13.
+  assert.deepEqual(pruebaParcial({ aprueba: 16, total: 20 }, [10, 5]), { porCriterio: 8, total: 13, aprueba: 10.4 });
+  // Un criterio con 12: 8, y 6,4 para que alcance (no 7).
+  assert.deepEqual(pruebaParcial({ aprueba: 16, total: 20 }, [12]), { porCriterio: 8, total: 8, aprueba: 6.4 });
+  assert.equal(pruebaParcial({ aprueba: 23, total: 28 }, [8, 8]).aprueba, (23 * 16) / 28);
 });
 
 test("la lista: lo que no tiene clases no cuenta en la devolución ni en el repaso, pero aprobar sigue pidiendo todo", () => {

@@ -66,8 +66,15 @@ export function cobertura(d: DatosCobertura): Cobertura {
   return { modo: "parcial", cubiertas, publicadas, vfFuera: vfFuera.map((c) => c.prefijo), listaFuera, nombresFuera: [...nombres.values()] };
 }
 
+/** Cuántas afirmaciones de cada criterio enseñado sortea una prueba parcial (todas, si el criterio tiene menos). */
+export const POR_CRITERIO_PARCIAL = 8;
+
 /**
- * Lo que pide una prueba parcial: el mismo puntaje en proporción a los criterios que entran (redondeado para arriba) y el
- * mismo mínimo por criterio.
+ * Una prueba parcial: POR_CRITERIO_PARCIAL afirmaciones de cada criterio enseñado (o todas las que tenga), y para que
+ * alcance, la misma proporción del total que pide la completa, sin redondear (aprueba puede no ser entero). El mínimo por
+ * criterio es el mismo. cuantas: cuántas afirmaciones tiene el banco de cada criterio enseñado.
  */
-export const apruebaParcial = (aprueba: number, criterios: number, dados: number) => (criterios ? Math.ceil((aprueba * dados) / criterios) : aprueba);
+export function pruebaParcial(completa: { aprueba: number; total: number }, cuantas: number[]): { porCriterio: number; total: number; aprueba: number } {
+  const total = cuantas.reduce((n, c) => n + Math.min(POR_CRITERIO_PARCIAL, c), 0);
+  return { porCriterio: POR_CRITERIO_PARCIAL, total, aprueba: completa.total ? (completa.aprueba * total) / completa.total : completa.aprueba };
+}

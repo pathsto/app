@@ -45,6 +45,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
   const parcial = fuera.length > 0 && !params.has("completa") && todosLosCriterios.some((c) => !fuera.includes(c.prefijo));
   const criterios = parcial ? todosLosCriterios.filter((c) => !fuera.includes(c.prefijo)) : todosLosCriterios;
   const apruebaIntento = parcial ? Number(raiz.dataset.apruebaParcial) : aprueba;
+  const porCriterioIntento = parcial ? Number(raiz.dataset.porCriterioParcial) : porCriterio;
   const requisitoIntento = parcial ? (raiz.dataset.requisitoParcial ?? requisito) : requisito;
   const reglasDelIntento = { aprueba: apruebaIntento, minimoPorCriterio, criterios };
   const clase = `${materia}/evaluacion`;
@@ -98,7 +99,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
     const nombres = new Intl.ListFormat(idioma, { type: "conjunction" }).format(todosLosCriterios.filter((c) => fuera.includes(c.prefijo)).map((c) => c.nombre));
     if (parcial) {
       aviso.innerHTML = `${escapar(t("vf.parcial.aviso"))} ${escapar(t("vf.parcial.fuera", { lista: nombres }))} <a href="?completa">${escapar(t("vf.parcial.completa"))}</a>`;
-      $("#vf-sorteo").textContent = t("vf.reglas.sorteo", { n: criterios.length * porCriterio, por: porCriterio });
+      $("#vf-sorteo").textContent = t("vf.reglas.sorteoParcial", { n: Number(raiz.dataset.totalParcial), por: porCriterioIntento });
       $("#vf-requisito").replaceChildren(Object.assign(document.createElement("strong"), { textContent: t("vf.reglas.alcanza", { requisito: requisitoIntento }) }));
     } else if (todosLosCriterios.some((c) => !fuera.includes(c.prefijo))) {
       aviso.innerHTML = t("vf.parcial.esCompleta", { href: location.pathname });
@@ -133,7 +134,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
   }
 
   function nuevoIntento() {
-    elegidas = repaso ? elegirRepaso(repaso.prefijo) : sortear(banco, porCriterio);
+    elegidas = repaso ? elegirRepaso(repaso.prefijo) : sortear(banco, porCriterioIntento);
     for (const li of items) {
       li.hidden = true;
       li.classList.remove("corregida");

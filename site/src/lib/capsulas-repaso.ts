@@ -3,11 +3,12 @@
 //
 // Cada cápsula guarda su avance como una clase, con la misma forma y la misma API (docs/capsulas.md): carrera = el id
 // del curso, clase = <unidad>/<NN>, un solo paso («leida», que se completa al contestar todas sus preguntas) y las
-// respuestas como autoevaluaciones. Las de repaso se guardan como la pregunta repaso-<días>-<id>.
+// respuestas como autoevaluaciones. Las de repaso se guardan como la pregunta repaso-<días>-<intento>-<id>.
 //
-// El repaso: a los días que dice el curso (por defecto 1, 3 y 7) de haber leído una cápsula, vuelve una de sus preguntas,
-// intercalada con las cápsulas nuevas. Si pasaron varios de esos días sin repasar, vuelve una sola vez, la del último que
-// pasó. Nunca más de un repaso por cápsula en el mismo día.
+// El repaso: a los días que dice el curso (por defecto 1, 3, 7 y 21) de haber leído una cápsula, vuelve una de sus
+// preguntas de repaso (o, si no tiene, de las suyas), intercalada con las cápsulas nuevas. Si pasaron varios de esos días
+// sin repasar, vuelve una sola vez, la del último que pasó. Si la respuesta estuvo mal, la misma pregunta vuelve al día
+// siguiente, hasta acertarla. Nunca más de un repaso por cápsula en el mismo día.
 
 export const LEIDA = "leida";
 export const PREFIJO_REPASO = "repaso-";
@@ -46,8 +47,13 @@ export function leerEstado(texto: string | null): EstadoCapsula {
   }
 }
 
-export const claveRepaso = (dias: number, pregunta: string) => `${PREFIJO_REPASO}${dias}-${pregunta}`;
+export const claveRepaso = (dias: number, intento: number, pregunta: string) => `${PREFIJO_REPASO}${dias}-${intento}-${pregunta}`;
 export const esRepaso = (clave: string) => clave.startsWith(PREFIJO_REPASO);
+/** Lo que dice una clave de repaso: { dias, intento, pregunta }, o null si no es una. */
+export function leerClaveRepaso(clave: string): { dias: number; intento: number; pregunta: string } | null {
+  const m = /^repaso-(\d+)-(\d+)-(.+)$/.exec(clave);
+  return m ? { dias: Number(m[1]), intento: Number(m[2]), pregunta: m[3] } : null;
+}
 
 const dosCifras = (n: number) => String(n).padStart(2, "0");
 /** El día de una fecha en la zona horaria de quien lee: "2026-12-16". */
@@ -82,14 +88,17 @@ export function etapa(leidaEl: string, dias: number[], hoy: Date): number | null
 export interface Pendiente {
   id: string;
   dias: number;
+  /** 1 la primera vez; 2, 3… si las anteriores estuvieron mal. */
+  intento: number;
   pregunta: string;
   leidaEl: string;
 }
 
 /**
  * Los repasos que tocan hoy, de las cápsulas leídas más antes a las más recientes. Por cápsula, a lo sumo uno: el del
- * último día de repaso que ya pasó, si todavía no lo contestó y no repasó esa cápsula hoy. La pregunta va rotando entre
- * las de la cápsula (la primera el primer día, la segunda el segundo, y así).
+ * último día de repaso que ya pasó, si todavía no lo contestó bien y no repasó esa cápsula hoy. La pregunta va rotando
+ * entre las de repaso de la cápsula (la primera el primer día, la segunda el segundo, y así); si la contestó mal, vuelve
+ * la misma al día siguiente.
  */
 export function pendientes(entradas: { id: string; estado: EstadoCapsula; preguntas: string[] }[], dias: number[], hoy: Date): Pendiente[] {
   const orden = [...dias].sort((a, b) => a - b);
@@ -99,9 +108,14 @@ export function pendientes(entradas: { id: string; estado: EstadoCapsula; pregun
     if (!leida(estado) || !leidaEl || !preguntas.length) continue;
     const d = etapa(leidaEl, orden, hoy);
     if (d === null) continue;
-    if (Object.keys(estado.autoev).some((k) => k.startsWith(`${PREFIJO_REPASO}${d}-`))) continue;
     if (Object.values(estado.repasos).some((f) => dia(f) === dia(hoy))) continue;
-    lista.push({ id, dias: d, pregunta: preguntas[orden.indexOf(d) % preguntas.length], leidaEl });
+    const intentos = Object.keys(estado.autoev)
+      .map((k) => ({ k, c: leerClaveRepaso(k) }))
+      .filter((x) => x.c?.dias === d)
+      .sort((a, b) => b.c!.intento - a.c!.intento);
+    const ultimo = intentos[0];
+    if (!ultimo) lista.push({ id, dias: d, intento: 1, pregunta: preguntas[orden.indexOf(d) % preguntas.length], leidaEl });
+    else if (estado.autoev[ultimo.k].correcta === false) lista.push({ id, dias: d, intento: ultimo.c!.intento + 1, pregunta: ultimo.c!.pregunta, leidaEl });
   }
   return lista.sort((a, b) => a.leidaEl.localeCompare(b.leidaEl));
 }

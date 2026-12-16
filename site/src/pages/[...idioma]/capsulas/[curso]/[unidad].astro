@@ -1,7 +1,8 @@
 ---
 // Una unidad de un curso en cápsulas (docs/capsulas.md): el mazo de cápsulas en orden, una por pantalla, para leer
 // deslizando hacia abajo. Arriba, el hilo: el curso, la unidad y cuántas leíste. Cada cápsula termina con sus preguntas
-// de memoria, que se contestan en la misma tarjeta, y un enlace a la siguiente. El navegador (capsulas-cliente.ts) guarda
+// de memoria, que se contestan en la misma tarjeta tras «Ya leí, preguntame» (que pliega el texto), y un enlace a la
+// siguiente, que aparece al contestar. El navegador (capsulas-cliente.ts) guarda
 // el avance, lleva a la primera sin leer e intercala las tarjetas de repaso de las cápsulas leídas días atrás.
 // Sin JS se leen todas en fila, y cada pregunta tiene su respuesta en un plegable.
 import Pagina from "../../../../layouts/Pagina.astro";
@@ -35,7 +36,7 @@ const datos = {
   entrar: `${idioma === idiomas()[0] ? "" : `/${idioma}`}/entrar/`,
   catalogo: catalogoDelCurso(curso, idioma).map(({ id, version }) => ({ id, version })),
   textos: Object.fromEntries(
-    ["bien", "mal", "laRespuesta", "respuestaModelo", "elegi", "escribiAlgo", "anotado", "repaso", "repasoVolver", "error", "progreso", "comprobar", "verRespuesta", "tuRespuesta", "comoTeFue", "laSabia", "noDelTodo"].map((k) => [k, t(`capsulas.${k}`)]),
+    ["bien", "mal", "laRespuesta", "respuestaModelo", "elegi", "escribiAlgo", "anotado", "repaso", "repasoVolver", "error", "progreso", "progresoAca", "comprobar", "verRespuesta", "tuRespuesta", "comoTeFue", "laSabia", "noDelTodo"].map((k) => [k, t(`capsulas.${k}`)]),
   ),
   // El rótulo de un repaso, con {titulo} y {n} para que los complete el navegador: en singular y en plural.
   repasoDe: { one: t("capsulas.repasoDe", { n: 1, titulo: "{titulo}" }), other: t("capsulas.repasoDe", { n: "{n}", titulo: "{titulo}" }) },
@@ -55,29 +56,58 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
         <span data-progreso-texto>{t("capsulas.progreso", { n: 0, total })}</span>
       </span>
     </nav>
+    <h1 class="sr-only">{hilo} · {curso.titulo}</h1>
     <p class="cap-sesion gufa-nota" hidden data-sesion>{t("capsulas.sesion")} <a href={datos.entrar}>{t("capsulas.entrar")}</a></p>
 
     <ol class="cap-mazo" data-mazo>
       {
         lista.map((c, i) => {
           const id = idCapsula(unidad, c);
+          const a = ancla(c.numero);
           const sig = lista[i + 1];
           const fuentes = fuentesDe(c.fuentes);
+          const preguntas = c.preguntas.map(preguntaHtml);
+          const donde = (
+            <p class="cap-donde">
+              <span>{c.tipo === "integracion" ? t("capsulas.integracion") : t("capsulas.unidad", { n: unidad.numero })}</span>
+              <span>{t("capsulas.posicion", { n: c.numero, total: unidad.capsulas.length })}</span>
+              <span>{t("capsulas.minutos", { n: c.minutos })}</span>
+              <span class="cap-leida" hidden data-leida>✓</span>
+            </p>
+          );
           return (
-            <li class:list={["cap-tarjeta", { "cap-integracion": c.tipo === "integracion" }]} id={ancla(c.numero)} data-id={id} data-version={c.version} data-preguntas={c.preguntas.map((q) => q.id).join(" ")} tabindex="-1" aria-labelledby={`${ancla(c.numero)}-titulo`}>
+            <li class:list={["cap-capsula", { "cap-integracion": c.tipo === "integracion" }]} id={a} data-id={id} data-version={c.version} data-numero={c.numero} data-preguntas={c.preguntas.map((q) => q.id).join(" ")} tabindex="-1" aria-labelledby={`${a}-titulo`}>
               <article>
-                <p class="cap-donde">
-                  <span>{c.tipo === "integracion" ? t("capsulas.integracion") : t("capsulas.unidad", { n: unidad.numero })}</span>
-                  <span>{t("capsulas.posicion", { n: c.numero, total: unidad.capsulas.length })}</span>
-                  <span>{t("capsulas.minutos", { n: c.minutos })}</span>
-                  <span class="cap-leida" hidden data-leida>✓</span>
-                </p>
-                <h2 id={`${ancla(c.numero)}-titulo`}>{c.titulo}</h2>
-                <Md html={c.html} idioma={c.idiomaTexto} pagina={idioma} class="cap-texto" />
-                <section class="cap-preguntas" aria-labelledby={`${ancla(c.numero)}-memoria`}>
-                  <h3 id={`${ancla(c.numero)}-memoria`}>{t("capsulas.deMemoria")}</h3>
-                  <p class="gufa-nota">{t("capsulas.deMemoriaBajada")}</p>
-                  {c.preguntas.map(preguntaHtml).map((q) => (
+                {c.partes.map((parte, j) => (
+                  <section class="cap-tarjeta cap-parte" data-texto aria-label={j === 0 ? undefined : `${c.titulo}: ${parte.titulo}`}>
+                    {j === 0 ? (
+                      <>
+                        {donde}
+                        <h2 id={`${a}-titulo`}>{c.titulo}</h2>
+                      </>
+                    ) : (
+                      <p class="cap-donde cap-donde-sigue">
+                        <span>{c.titulo}</span>
+                      </p>
+                    )}
+                    {parte.titulo && <h3 class="cap-seccion" set:html={mdLinea(parte.titulo)} />}
+                    <Md html={parte.html} idioma={c.idiomaTexto} pagina={idioma} class="cap-texto" />
+                    {j === c.partes.length - 1 && (
+                      <div class="cap-ya" hidden data-ya>
+                        <button type="button" class="btn" data-preguntame>{t("capsulas.yaLei")}</button>
+                        <p class="gufa-nota">{t("capsulas.yaLeiBajada")}</p>
+                      </div>
+                    )}
+                  </section>
+                ))}
+                {preguntas.map((q, k) => (
+                  <section class="cap-tarjeta cap-preguntas" data-pregunta-tarjeta aria-labelledby={`${a}-memoria-${k}`}>
+                    {k === 0 && <p class="cap-plegado gufa-nota" hidden data-plegado>{t("capsulas.plegado")}</p>}
+                    <p class="cap-donde">
+                      <span>{t("capsulas.deMemoria")}</span>
+                      {preguntas.length > 1 && <span>{t("capsulas.posicion", { n: k + 1, total: preguntas.length })}</span>}
+                    </p>
+                    <h3 id={`${a}-memoria-${k}`} class="sr-only" tabindex="-1">{t("capsulas.deMemoriaDe", { titulo: c.titulo })}</h3>
                     <form class="cap-pregunta" data-pregunta={q.id} data-tipo={q.tipo} data-correcta={q.correcta}>
                       <fieldset>
                         <legend set:html={q.enunciado} />
@@ -100,7 +130,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                       <div class="cap-acciones" hidden data-acciones>
                         <button type="submit" class="btn">{q.tipo === "opcion" ? t("capsulas.comprobar") : t("capsulas.verRespuesta")}</button>
                       </div>
-                      <p class="cap-devolucion" role="status" aria-live="polite" data-devolucion />
+                      <p class="cap-devolucion" role="status" aria-live="polite" tabindex="-1" data-devolucion />
                       <details class="cap-respuesta">
                         <summary>{t("capsulas.verRespuesta")}</summary>
                         <p>
@@ -117,29 +147,27 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                         )}
                       </details>
                     </form>
-                  ))}
-                </section>
-                {fuentes.length > 0 && (
-                  <details class="cap-fuentes">
-                    <summary>{t("capsulas.fuentes")}</summary>
-                    <ul>
-                      {fuentes.map(({ ficha, para_que }) => (
-                        <li>
-                          <a href={ficha!.url} hreflang={ficha!.idioma}>{ficha!.titulo ?? ficha!.url}</a>, {ficha!.autor}.{para_que && <> <span set:html={mdLinea(para_que)} /></>}
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
-                {sig ? (
-                  <a class="cap-siguiente" href={`#${ancla(sig.numero)}`}>
-                    {t("capsulas.siguiente")}: {sig.titulo} ↓
-                  </a>
-                ) : (
-                  <a class="cap-siguiente" href="#cap-fin">
-                    {t("capsulas.siguiente")} ↓
-                  </a>
-                )}
+                    {k === preguntas.length - 1 && (
+                      <div class="cap-pie">
+                        {fuentes.length > 0 && (
+                          <details class="cap-fuentes">
+                            <summary>{t("capsulas.fuentes")}</summary>
+                            <ul>
+                              {fuentes.map(({ ficha, para_que }) => (
+                                <li>
+                                  <a href={ficha!.url} hreflang={ficha!.idioma}>{ficha!.titulo ?? ficha!.url}</a>, {ficha!.autor}.{para_que && <> <span set:html={mdLinea(para_que)} /></>}
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        )}
+                        <a class="cap-siguiente" href={sig ? `#${ancla(sig.numero)}` : "#cap-fin"}>
+                          {t("capsulas.siguiente")}{sig && `: ${sig.titulo}`} ↓
+                        </a>
+                      </div>
+                    )}
+                  </section>
+                ))}
               </article>
             </li>
           );

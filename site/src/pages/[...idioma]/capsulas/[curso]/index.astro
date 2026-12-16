@@ -1,12 +1,12 @@
 ---
 // La página de un curso en cápsulas (docs/capsulas.md): qué es, por dónde seguir y sus unidades en orden, cada una
 // plegada con sus cápsulas. Sale de capsulas.json e INICIO.md del repo del curso. El navegador cambia «Empezar» por la
-// primera cápsula sin leer y cuenta las leídas de cada unidad.
+// primera cápsula sin leer, cuenta las leídas de cada unidad y, si hoy toca repasar, lleva a la página de repaso.
 import Pagina from "../../../../layouts/Pagina.astro";
 import Md from "../../../../components/Md.astro";
 import "../../../../styles/capsulas.css";
 import { idiomas, parametroIdioma } from "../../../../lib/contenido";
-import { cursos, conMaterial, escritas, inicio, urlCurso, ancla, idCapsula, tipoDe, catalogoDelCurso, type Curso } from "../../../../lib/capsulas";
+import { cursos, conMaterial, escritas, inicio, urlCurso, ancla, idCapsula, tipoDe, catalogoDelCurso, repasoDe, type Curso } from "../../../../lib/capsulas";
 import { traductor } from "../../../../lib/textos";
 
 export function getStaticPaths() {
@@ -17,7 +17,7 @@ const t = traductor(idioma);
 const presentacion = inicio(curso, idioma);
 const catalogo = catalogoDelCurso(curso, idioma);
 const primera = catalogo[0];
-const datos = { curso: curso.id, catalogo: catalogo.map(({ id, titulo, href }) => ({ id, titulo, href })), seguir: t("capsulas.seguir", { titulo: "{titulo}" }), terminado: t("capsulas.terminado"), leidas: t("capsulas.leidas", { n: "{n}", total: "{total}" }) };
+const datos = { curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("capsulas.repasar", { n: 1 }), other: t("capsulas.repasar", { n: "{n}" }) }, catalogo: catalogo.map(({ id, titulo, href }) => ({ id, titulo, href })), seguir: t("capsulas.seguir", { titulo: "{titulo}" }), terminado: t("capsulas.terminado"), leidas: t("capsulas.leidas", { n: "{n}", total: "{total}" }) };
 ---
 
 <Pagina titulo={curso.titulo} idioma={idioma} descripcion={curso.descripcion} cabecera="hero" rotulo={t("capsulas.rotuloCurso")}>
@@ -30,6 +30,7 @@ const datos = { curso: curso.id, catalogo: catalogo.map(({ id, titulo, href }) =
           <a class="btn" href={primera.href} data-seguir>
             {t("capsulas.empezar")} →
           </a>
+          <a class="btn secundario" href={`${urlCurso(idioma, curso)}repaso/`} hidden data-repasar></a>
         </div>
       )
     }
@@ -74,19 +75,36 @@ const datos = { curso: curso.id, catalogo: catalogo.map(({ id, titulo, href }) =
   // Con lo leído en este navegador y, con sesión, en la cuenta: «Seguir» lleva a la primera sin leer y cada unidad dice
   // cuántas leíste.
   import { api, claveLocal, yo } from "../../../../lib/api";
-  import { leerEstado, leida, retomar } from "../../../../lib/capsulas-repaso";
+  import { LEIDA, juntar, leerEstado, leida, pendientes, retomar, type EstadoCapsula } from "../../../../lib/capsulas-repaso";
   const el = document.querySelector("[data-curso-datos]");
   if (el) {
-    const d = JSON.parse(el.textContent ?? "{}") as { curso: string; catalogo: { id: string; titulo: string; href: string }[]; seguir: string; terminado: string; leidas: string };
-    const enNavegador = (id: string) => {
-      try {
-        return leida(leerEstado(localStorage.getItem(claveLocal(d.curso, id))));
-      } catch {
-        return false;
-      }
+    const d = JSON.parse(el.textContent ?? "{}") as {
+      curso: string;
+      repaso: number[];
+      repasar: { one: string; other: string };
+      catalogo: { id: string; titulo: string; href: string }[];
+      seguir: string;
+      terminado: string;
+      leidas: string;
     };
-    const leidas = new Set(d.catalogo.filter((c) => enNavegador(c.id)).map((c) => c.id));
+    const estados = new Map<string, EstadoCapsula>(
+      d.catalogo.map((c) => {
+        try {
+          return [c.id, leerEstado(localStorage.getItem(claveLocal(d.curso, c.id)))];
+        } catch {
+          return [c.id, leerEstado(null)];
+        }
+      }),
+    );
+    const leidas = new Set(d.catalogo.filter((c) => leida(estados.get(c.id)!)).map((c) => c.id));
     const dibujar = () => {
+      // Los repasos de hoy, con lo que se sabe acá (la página de repaso trae además las respuestas de la cuenta).
+      const n = pendientes(d.catalogo.map((c) => ({ id: c.id, estado: estados.get(c.id)!, preguntas: ["?"] })), d.repaso, new Date()).length;
+      const repasar = document.querySelector<HTMLAnchorElement>("[data-repasar]");
+      if (repasar && n) {
+        repasar.textContent = `${(n === 1 ? d.repasar.one : d.repasar.other).replace("{n}", String(n))} →`;
+        repasar.hidden = false;
+      }
       if (!leidas.size) return;
       const sigue = retomar(d.catalogo, (id) => leidas.has(id));
       const boton = document.querySelector<HTMLAnchorElement>("[data-seguir]");
@@ -104,8 +122,12 @@ const datos = { curso: curso.id, catalogo: catalogo.map(({ id, titulo, href }) =
     void yo().then(async (alumno) => {
       if (!alumno) return;
       try {
-        const r = await api<{ clases?: { clase: string }[] }>(`/progreso?carrera=${encodeURIComponent(d.curso)}`);
-        for (const c of r.clases ?? []) if (d.catalogo.some((x) => x.id === c.clase)) leidas.add(c.clase);
+        const r = await api<{ clases?: { clase: string; ultimo?: string | null }[] }>(`/progreso?carrera=${encodeURIComponent(d.curso)}`);
+        for (const c of r.clases ?? []) {
+          if (!estados.has(c.clase)) continue;
+          leidas.add(c.clase);
+          estados.set(c.clase, juntar(estados.get(c.clase)!, { completos: [LEIDA], fechas: c.ultimo ? { [LEIDA]: c.ultimo } : {} }));
+        }
         dibujar();
       } catch {
         // Queda lo de este navegador.

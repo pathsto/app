@@ -4,15 +4,38 @@
   "version": "0.1.0",
   "estado": "publicada",
   "minutos": 2,
-  "fuentes": [{ "ref": "manual-ficticio", "para_que": "El capítulo inventado sobre una idea por vez." }],
+  "fuentes": [
+    {
+      "ref": "manual-ficticio",
+      "para_que": "El capítulo inventado sobre una idea por vez."
+    }
+  ],
   "preguntas": [
     {
       "id": "cuantas",
       "tipo": "opcion",
       "enunciado": "¿Cuántas ideas lleva una cápsula?",
-      "opciones": ["Una", "Tres", "Todas las que entren"],
+      "opciones": [
+        "Una",
+        "Tres",
+        "Todas las que entren"
+      ],
       "correcta": 0,
       "explicacion": "Una sola, para que se lea en dos o tres minutos y se pueda recordar."
+    }
+  ],
+  "repaso": [
+    {
+      "id": "otra-vez",
+      "tipo": "opcion",
+      "enunciado": "Una cápsula trae dos ideas distintas. ¿Qué conviene hacer?",
+      "opciones": [
+        "Dejarla así, si se lee rápido.",
+        "Partirla en dos cápsulas, una por idea.",
+        "Sacarle el ejemplo para que entre."
+      ],
+      "correcta": 1,
+      "explicacion": "Cada cápsula lleva una sola idea: con dos, se parte."
     }
   ]
 }

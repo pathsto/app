@@ -132,7 +132,8 @@ const conVerdaderoFalso = paginas(DIST, /id="vf"/);
 const conDesafio = paginas(DIST, /id="pruebas-desafio"/);
 const conMedios = paginas(DIST, /class="gufa-diagrama"|class="katex"|src="\/medios\/img\//);
 const conDecision = paginas(DIST, /id="decision"/);
-const conCapsulas = paginas(DIST, /data-capsulas-datos/);
+const conCapsulas = paginas(DIST, /data-preguntame/);
+const conRepasoCapsulas = paginas(DIST, /cap-mazo-repaso/);
 
 const srv = await servidor();
 const base = `http://127.0.0.1:${srv.address().port}`;
@@ -232,6 +233,8 @@ try {
   for (const ruta of conDecision) await probarPagina(ruta, probarDecision);
   for (const ruta of conCapsulas) await probarPagina(ruta, probarCapsulas);
   for (const ruta of conCapsulas) await probarPagina(ruta, probarRepasoCapsulas);
+  for (const ruta of conRepasoCapsulas) await probarPagina(ruta, probarPaginaRepaso);
+  for (const ruta of conCapsulas) await probarFeed(ruta);
   for (const ruta of conCapsulas.slice(0, 1)) await probarCapsulasSinJs(ruta);
 } finally {
   await navegador.close();
@@ -1113,18 +1116,39 @@ async function probarDecision(page, api) {
 // --- Cursos en cápsulas
 
 /** Contesta todas las preguntas de una tarjeta: en las de opción, la primera opción; en las abiertas, «La sabía». */
-async function contestarTarjeta(tarjeta) {
+/**
+ * Contesta las preguntas de una tarjeta. En una cápsula, primero «Ya leí, preguntame»: el texto se pliega mientras
+ * contesta y vuelve, con «Siguiente», al terminar. bien: elegir la correcta (o «La sabía»); si no, una incorrecta.
+ */
+async function contestarTarjeta(tarjeta, bien = true) {
+  const boton = tarjeta.locator("[data-preguntame]");
+  const esCapsula = (await boton.count()) > 0;
+  if (esCapsula) {
+    assert.ok(await boton.isVisible(), "antes de contestar, se ofrece «Ya leí, preguntame»");
+    assert.ok(!(await boton.evaluate((b) => b.closest(".cap-tarjeta").matches("[data-pregunta-tarjeta]"))), "la pregunta va en su propia tarjeta, no debajo del texto");
+    assert.ok(!(await tarjeta.locator(".cap-siguiente").isVisible()), "«Siguiente» aparece recién al contestar");
+    await boton.click();
+    assert.ok(!(await tarjeta.locator("[data-texto]").first().isVisible()), "al pasar a las preguntas, el texto se pliega");
+    assert.ok(await tarjeta.locator("[data-plegado]").isVisible(), "y lo dice");
+    await tarjeta.page().waitForFunction(() => document.activeElement?.matches("[data-pregunta-tarjeta] h3"), null, { timeout: 3000 });
+  }
   for (const form of await tarjeta.locator("form.cap-pregunta").all()) {
     if ((await form.getAttribute("data-tipo")) === "opcion") {
-      await form.locator("input[type=radio]").first().check();
+      const correcta = Number(await form.getAttribute("data-correcta"));
+      await form.locator("input[type=radio]").nth(bien ? correcta : correcta === 0 ? 1 : 0).check();
       await form.locator("[type=submit]").click();
     } else {
       await form.locator("textarea").fill("Lo que recuerdo.");
       await form.locator("[type=submit]").click();
-      await form.locator('[data-sabia="si"]').click();
+      await form.locator(`[data-sabia="${bien ? "si" : "no"}"]`).click();
     }
     await assertTexto(form.locator("[data-devolucion]"), /\S/);
+    await form.locator("[data-devolucion]").evaluate((d) => new Promise((ok, mal) => { let n = 0; const ver = () => (document.activeElement === d ? ok() : ++n > 30 ? mal(new Error(`al contestar, el foco va a la devolución (está en ${document.activeElement?.outerHTML.slice(0, 80)})`)) : setTimeout(ver, 50)); ver(); }));
     assert.ok(await form.locator(".cap-respuesta").evaluate((d) => d.open), "contestada, se ve la respuesta");
+  }
+  if (esCapsula) {
+    await tarjeta.locator("[data-texto]").first().waitFor({ state: "visible", timeout: 3000 });
+    assert.ok(await tarjeta.locator(".cap-siguiente").isVisible(), "contestada, aparece «Siguiente»");
   }
 }
 
@@ -1141,6 +1165,7 @@ async function probarCapsulas(page, api) {
   // Sin elegir nada: pide elegir y no muestra la respuesta.
   const opcion = primera.locator('form.cap-pregunta[data-tipo="opcion"]').first();
   if (await opcion.count()) {
+    await primera.locator("[data-preguntame]").click();
     await opcion.locator("[type=submit]").click();
     await assertTexto(opcion.locator("[data-devolucion]"), new RegExp(datos.textos.elegi.slice(0, 10)));
     assert.ok(!(await opcion.locator(".cap-respuesta").evaluate((d) => d.open)), "sin contestar, la respuesta sigue cerrada");
@@ -1166,7 +1191,10 @@ async function probarCapsulas(page, api) {
   return `${await tarjetas.count()} cápsula(s), ${id} leída, en el navegador y en la API`;
 }
 
-/** Una cápsula del curso leída hace 3 días trae su tarjeta de repaso, que se contesta y queda guardada como repaso-3-<pregunta>. */
+/**
+ * Una cápsula del curso leída hace 3 días trae su tarjeta de repaso, que se contesta (mal) y queda guardada como
+ * repaso-3-1-<pregunta>. No vuelve el mismo día; al otro día vuelve la misma pregunta como repaso-3-2-<pregunta>.
+ */
 async function probarRepasoCapsulas(page) {
   const datos = JSON.parse(await page.locator("[data-capsulas-datos]").textContent());
   const id = datos.catalogo[0].id;
@@ -1178,14 +1206,106 @@ async function probarRepasoCapsulas(page) {
   const repaso = page.locator(".cap-repaso").first();
   await repaso.waitFor({ timeout: 5000 });
   assert.match((await repaso.locator("[data-repaso-titulo]").textContent()) ?? "", /3/, "dice hace cuántos días la leyó");
-  await contestarTarjeta(repaso);
+  await contestarTarjeta(repaso, false);
   const guardado = await page.evaluate(([c, i]) => JSON.parse(localStorage.getItem(`gufa:${c}:${i}`)), [datos.curso, id]);
-  assert.ok(Object.keys(guardado.autoev).some((k) => k.startsWith("repaso-3-")), "el repaso queda guardado como repaso-3-<pregunta>");
+  const primera = Object.keys(guardado.autoev).find((k) => k.startsWith("repaso-3-1-"));
+  assert.ok(primera, "el repaso queda guardado como repaso-3-1-<pregunta>");
   await page.reload({ waitUntil: "load" });
   await page.locator("[data-progreso-texto]").waitFor();
   await new Promise((ok) => setTimeout(ok, 300));
   assert.equal(await page.locator(".cap-repaso").count(), 0, "contestado, no vuelve el mismo día");
-  return "repaso de hace 3 días intercalado y guardado";
+  // Un día después (todo corrido un día para atrás): el que salió mal vuelve, con la misma pregunta.
+  await page.evaluate(([c, i]) => {
+    const e = JSON.parse(localStorage.getItem(`gufa:${c}:${i}`));
+    const antes = (f) => new Date(new Date(f).getTime() - 86_400_000).toISOString();
+    e.fechas.leida = antes(e.fechas.leida);
+    for (const k of Object.keys(e.repasos)) e.repasos[k] = antes(e.repasos[k]);
+    localStorage.setItem(`gufa:${c}:${i}`, JSON.stringify(e));
+  }, [datos.curso, id]);
+  await page.reload({ waitUntil: "load" });
+  await page.locator(".cap-repaso").first().waitFor({ timeout: 5000 });
+  await contestarTarjeta(page.locator(".cap-repaso").first(), true);
+  const despues = await page.evaluate(([c, i]) => JSON.parse(localStorage.getItem(`gufa:${c}:${i}`)), [datos.curso, id]);
+  assert.ok(primera.replace("repaso-3-1-", "repaso-3-2-") in despues.autoev, "al otro día vuelve la misma pregunta, segundo intento");
+  return "repaso de hace 3 días intercalado; mal contestado, vuelve al otro día";
+}
+
+/** La página de repaso: sin nada leído, dice que no hay; con una cápsula leída hace un día, trae su repaso. */
+async function probarPaginaRepaso(page) {
+  const datos = JSON.parse(await page.locator("[data-capsulas-datos]").textContent());
+  await page.locator("[data-sin-repasos]").waitFor({ state: "visible", timeout: 5000 });
+  const id = datos.catalogo[0].id;
+  await page.evaluate(([c, i]) => {
+    const hace = new Date(Date.now() - 86_400_000).toISOString();
+    localStorage.setItem(`gufa:${c}:${i}`, JSON.stringify({ completos: ["leida"], fechas: { leida: hace }, entregas: {}, autoev: {}, repasos: {} }));
+  }, [datos.curso, id]);
+  // El inicio del curso lo ofrece: «Hoy tenés 1 para repasar», a esta página.
+  const repasoUrl = page.url();
+  await page.goto(new URL(datos.preguntas.replace("preguntas.json", ""), page.url()).href, { waitUntil: "load" });
+  const repasar = page.locator("[data-repasar]");
+  await repasar.waitFor({ state: "visible", timeout: 5000 });
+  assert.match((await repasar.textContent()) ?? "", /1/);
+  assert.ok((await repasar.getAttribute("href")).endsWith("/repaso/"));
+  await page.goto(repasoUrl, { waitUntil: "load" });
+  await page.locator(".cap-repaso").first().waitFor({ timeout: 5000 });
+  assert.ok(await page.locator("[data-con-repasos]").isVisible(), "con repasos, la tarjeta del final");
+  assert.ok(!(await page.locator("[data-sin-repasos]").isVisible()));
+  await contestarTarjeta(page.locator(".cap-repaso").first());
+  return "repaso de hoy, solo, ofrecido desde el inicio del curso";
+}
+
+/**
+ * El feed en un celular de 390 × 844: cada tarjeta entra entera en la pantalla (debajo del hilo), antes y después de
+ * contestar, y un gesto fuerte de la rueda avanza una sola tarjeta.
+ */
+async function probarFeed(ruta) {
+  const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const page = await contexto.newPage();
+  await contexto.route("**/api/**", (r) => r.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  try {
+    await page.goto(base + ruta, { waitUntil: "load" });
+    await page.locator("[data-progreso-texto]").waitFor();
+    const noEntran = () =>
+      page.evaluate(() => {
+        const disponible = innerHeight - document.querySelector(".cap-hilo").offsetHeight;
+        return [...document.querySelectorAll(".cap-mazo .cap-tarjeta")]
+          .filter((t) => !t.hidden && t.offsetParent !== null)
+          .map((t) => ({ id: t.closest("li").id, alto: Math.round(t.getBoundingClientRect().height), disponible }))
+          .filter((x) => x.alto > x.disponible + 1);
+      });
+    const antes = await noEntran();
+    assert.deepEqual(antes, [], `tarjetas que no entran en 390 × 844: ${JSON.stringify(antes)}`);
+    // Contestadas (la respuesta y su explicación a la vista), siguen entrando.
+    for (const li of await page.locator(".cap-mazo > li[data-id]").all()) await contestarTarjeta(li);
+    const despues = await noEntran();
+    assert.deepEqual(despues, [], `contestadas, tarjetas que no entran: ${JSON.stringify(despues)}`);
+    // Un gesto fuerte avanza una tarjeta: desde la primera, un desplazamiento de tres pantallas de una vez (el gesto de
+    // Chromium que imita la rueda o el trackpad; el del dedo no anda en el navegador sin pantalla) deja la segunda arriba.
+    await page.evaluate(() => document.querySelector(".cap-mazo .cap-tarjeta").scrollIntoView({ block: "start" }));
+    await page.waitForTimeout(300);
+    await page.evaluate(() => {
+      const lista = [...document.querySelectorAll(".cap-mazo .cap-tarjeta")].filter((t) => t.offsetParent !== null);
+      lista[1].dataset.prueba = "siguiente";
+    });
+    const cdp = await contexto.newCDPSession(page);
+    await cdp.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -3 * 844, speed: 6000, gestureSourceType: "mouse" });
+    await page.waitForTimeout(1500);
+    const quedo = await page.evaluate(() => {
+      const hilo = document.querySelector(".cap-hilo").offsetHeight;
+      const arriba = [...document.querySelectorAll(".cap-mazo .cap-tarjeta")].find((t) => t.offsetParent !== null && Math.abs(t.getBoundingClientRect().top - hilo) < 4);
+      return arriba?.dataset.prueba ?? `${arriba?.className} ${arriba?.closest("li")?.id} [${[...document.querySelectorAll(".cap-mazo .cap-tarjeta")].map((t) => Math.round(t.getBoundingClientRect().top))}] y=${scrollY}`;
+    });
+    assert.equal(quedo, "siguiente", `un gesto fuerte avanza una sola tarjeta (quedó arriba: ${quedo})`);
+    assert.deepEqual(errores, []);
+    console.log(`ok ${ruta} (feed en 390 × 844: cada tarjeta entra, de a una)`);
+  } catch (e) {
+    fallas.push(`${ruta} (feed)`);
+    console.error(`FALLA ${ruta} feed: ${e.message}`);
+  } finally {
+    await contexto.close();
+  }
 }
 
 /** Sin JS: todas las cápsulas en fila, cada pregunta con su respuesta en un plegable. */
@@ -1198,6 +1318,8 @@ async function probarCapsulasSinJs(ruta) {
     assert.ok(tarjetas > 0);
     for (const t of await page.locator(".cap-mazo > li[data-id]").all()) assert.ok(await t.isVisible(), "sin JS se ven todas");
     assert.ok(await page.locator(".cap-respuesta > summary").first().isVisible(), "sin JS, la respuesta está en un plegable");
+    assert.ok(await page.locator(".cap-preguntas").first().isVisible(), "sin JS, las preguntas se ven debajo del texto");
+    assert.ok(!(await page.locator("[data-preguntame]").first().isVisible()), "sin JS no hay «Ya leí, preguntame»");
     console.log(`ok ${ruta} (sin JS: ${tarjetas} cápsulas en fila)`);
   } catch (e) {
     fallas.push(`${ruta} (sin JS)`);
@@ -1214,7 +1336,7 @@ async function assertTexto(locator, re, como = "texto") {
   assert.match((await leer()) ?? "", re);
 }
 
-const todas = lista.length + conEvaluarte.length + conVerdaderoFalso.length + conDesafio.length + conMedios.length + conDecision.length + conCapsulas.length;
+const todas = lista.length + conEvaluarte.length + conVerdaderoFalso.length + conDesafio.length + conMedios.length + conDecision.length + 2 * conCapsulas.length + conRepasoCapsulas.length;
 if (fallas.length) {
   console.error(`\n${fallas.length} de ${todas} páginas fallaron.`);
   process.exit(1);
@@ -1224,4 +1346,4 @@ if (conEvaluarte.length) console.log(`${conEvaluarte.length} páginas de materia
 if (conDesafio.length) console.log(`${conDesafio.length} páginas de desafío con «Pasé las pruebas», sin errores.`);
 if (conDecision.length) console.log(`${conDecision.length} clase(s) con decisión antes de leer, sin errores.`);
 if (conMedios.length) console.log(`${conMedios.length} página(s) con imágenes, fórmulas o diagramas, sin errores.`);
-if (conCapsulas.length) console.log(`${conCapsulas.length} unidad(es) de cursos en cápsulas, sin errores.`);
+if (conCapsulas.length) console.log(`${conCapsulas.length} unidad(es) de cursos en cápsulas y ${conRepasoCapsulas.length} página(s) de repaso, sin errores.`);

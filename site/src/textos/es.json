@@ -1074,8 +1074,8 @@
     "empezar": "Empezar",
     "seguir": "Seguir con «{titulo}»",
     "repasar": {
-      "one": "Hoy tenés 1 repaso.",
-      "other": "Hoy tenés {n} repasos."
+      "one": "Hoy tenés 1 para repasar",
+      "other": "Hoy tenés {n} para repasar"
     },
     "terminado": "Leíste todas las cápsulas publicadas.",
     "unidades": "Las unidades",
@@ -1096,6 +1096,17 @@
     },
     "portadaTitulo": "Cápsulas: aprender algo cada día",
     "portadaBajada": "Cursos cortos para leer en el celular: una idea por pantalla, en 2 o 3 minutos, con preguntas de memoria y repasos que vuelven a los pocos días.",
-    "verCurso": "Ver el curso"
+    "verCurso": "Ver el curso",
+    "yaLei": "Ya leí, preguntame",
+    "yaLeiBajada": "El texto se pliega mientras contestás, para que sea de memoria.",
+    "plegado": "El texto está plegado mientras contestás. Vuelve a abrirse cuando termines.",
+    "repasoTitulo": "Repaso de hoy",
+    "repasoBajada": "Preguntas de cápsulas que leíste hace unos días. Contestá de memoria: si una sale mal, vuelve mañana.",
+    "sinRepasos": "Hoy no tenés nada para repasar. Lo que leas vuelve al día siguiente, a los 3 días, a la semana y a las 3 semanas.",
+    "conRepasos": "Listo el repaso de hoy.",
+    "seguirLeyendo": "Seguir leyendo el curso",
+    "repasoSinJs": "El repaso se arma en el navegador y necesita JavaScript. Sin él, las preguntas de cada cápsula están en su unidad.",
+    "deMemoriaDe": "De memoria: {titulo}",
+    "progresoAca": "{aca} de {total} · {n} leídas"
   }
 }

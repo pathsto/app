@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { marked } from "marked";
 import { conImagenes } from "../../../tools/medios.mjs";
-import { carpetaUnidad, idCapsula, repasoDe, tipoDe } from "../../../tools/capsulas.mjs";
+import { carpetaUnidad, idCapsula, partesDe, repasoDe, tipoDe } from "../../../tools/capsulas.mjs";
 import { estadoTraduccion, leerEn, leerMd, md, mdLinea, original, prefijo, type Cobertura, type Pregunta, type Recurso } from "./contenido.ts";
 
 const carpetas = (): string[] => JSON.parse(process.env.GUFA_CAPSULAS ?? "[]");
@@ -47,11 +47,15 @@ export interface Capsula {
   minutos: number;
   fuentes: Fuente[];
   preguntas: Pregunta[];
+  /** Preguntas solo para el repaso; sin ellas, el repaso usa las de la cápsula. */
+  repaso?: Pregunta[];
   tipo: "capsula" | "integracion";
   numero: number;
   dir: string;
   /** El texto ya convertido y el idioma en que quedó (el original, si falta la traducción). */
   html: string;
+  /** Las tarjetas de texto: texto.md cortado en cada «## » (tools/capsulas.mjs, partesDe). */
+  partes: { titulo: string | null; html: string }[];
   idiomaTexto: string;
   /** Cuánto de la cápsula está traducido al idioma pedido. */
   cobertura: Cobertura;
@@ -84,7 +88,7 @@ const dirDe = (c: Curso, u: Unidad, k: CapsulaDelPlan) => join(c.dir, "unidades"
 /** Una cápsula escrita, en un idioma, con su texto convertido. */
 export function capsula(c: Curso, u: Unidad, k: CapsulaDelPlan, idioma = original()): Capsula {
   const dir = dirDe(c, u, k);
-  const datos = leerEn<Omit<Capsula, "dir" | "html" | "idiomaTexto" | "tipo" | "numero" | "cobertura">>(join(dir, "capsula.json"), idioma);
+  const datos = leerEn<Omit<Capsula, "dir" | "html" | "partes" | "idiomaTexto" | "tipo" | "numero" | "cobertura">>(join(dir, "capsula.json"), idioma);
   const { texto, idioma: idiomaTexto } = leerMd(dir, "texto.md", idioma);
   return {
     ...datos,
@@ -92,6 +96,7 @@ export function capsula(c: Curso, u: Unidad, k: CapsulaDelPlan, idioma = origina
     numero: k.numero,
     dir,
     html: conImagenes(marked.parse(texto, { async: false }), dir, "texto.md"),
+    partes: partesDe(texto).map((p) => ({ titulo: p.titulo, html: conImagenes(marked.parse(p.cuerpo, { async: false }), dir, "texto.md") })),
     idiomaTexto,
     cobertura: estadoTraduccion(dir, ["capsula.json", "texto.md"], idioma).cobertura,
   };
@@ -134,12 +139,13 @@ export const preguntaHtml = (q: Pregunta): PreguntaHtml => ({
  * Lo que necesita el repaso de todo el curso, para el archivo preguntas.json: por cada cápsula escrita, su título, de
  * dónde es, su versión y sus preguntas. El navegador lo baja solo cuando le toca repasar algo.
  */
+// En preguntas.json, «preguntas» son las del repaso de cada cápsula: las suyas de repaso o, si no tiene, las de la cápsula.
 export function preguntasDelCurso(c: Curso, idioma = original()) {
   const capsulas: Record<string, { titulo: string; unidad: number; numero: number; href: string; version: string; preguntas: PreguntaHtml[] }> = {};
   for (const u of conMaterial(c)) {
     for (const k of escritas(u)) {
       const x = capsula(c, u, k, idioma);
-      capsulas[idCapsula(u, k)] = { titulo: x.titulo, unidad: u.numero, numero: k.numero, href: `${urlCurso(idioma, c, u.id)}#${ancla(k.numero)}`, version: x.version, preguntas: x.preguntas.map(preguntaHtml) };
+      capsulas[idCapsula(u, k)] = { titulo: x.titulo, unidad: u.numero, numero: k.numero, href: `${urlCurso(idioma, c, u.id)}#${ancla(k.numero)}`, version: x.version, preguntas: (x.repaso?.length ? x.repaso : x.preguntas).map(preguntaHtml) };
     }
   }
   return { curso: c.id, repaso: repasoDe(c), capsulas };

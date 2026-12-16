@@ -972,6 +972,32 @@
       "declarado": "declaraste que pasaron las pruebas el {fecha}",
       "noDeclarado": "todavía no declaraste que pasaron las pruebas",
       "desafiosNota": "Es lo que declaraste vos: las pruebas las corrés en tu máquina y el sitio no las comprueba."
+    },
+    "arriba": {
+      "rotulo": "Tu recorrido",
+      "empezar": "Todavía no completaste ningún paso. Arrancá por «{clase}»: cada clase empieza con una decisión antes de leer.",
+      "sinClases": "Todavía no hay clases para cursar.",
+      "seguir": "Seguí donde dejaste: «{clase}», en {materia}.",
+      "botonEmpezar": "Empezar la primera clase",
+      "botonSeguir": "Seguir con esa clase"
+    },
+    "decisiones": {
+      "titulo": "Decisiones para revisar",
+      "lead": "Lo que elegiste antes de leer. Volvé a la clase y comparalo con lo que respondiste después de leer.",
+      "cargando": "Buscando tus decisiones…",
+      "ninguna": "Todavía no tomaste ninguna decisión antes de leer. Cada clase arranca con una.",
+      "pendientes": {
+        "one": "Tenés una decisión para comparar.",
+        "other": "Tenés {n} decisiones para comparar."
+      },
+      "todas": "Ya comparaste todas tus decisiones.",
+      "pendiente": "Elegiste «{opcion}». La pregunta vuelve en el paso {n}: ahí comparás.",
+      "igual": "Antes de leer elegiste «{opcion}» y después respondiste lo mismo.",
+      "otra": "Antes de leer elegiste «{opcion}»; después respondiste «{despues}».",
+      "mas": {
+        "one": "Y una más.",
+        "other": "Y {n} más."
+      }
     }
   },
   "encabezado": {

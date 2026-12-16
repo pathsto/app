@@ -884,7 +884,15 @@ async function probarDecision(page, api) {
   assert.ok(await radios.nth(0).isDisabled(), "respondida en el chequeo, la decisión ya no se cambia");
   const antes = page.locator(`.gufa-pregunta[data-pregunta="${pregunta}"] .gufa-antes`);
   await assertTexto(antes, /\S/);
-  return `decisión ${id}`;
+
+  // Mi avance la muestra entre las decisiones tomadas, ya comparada, con un link a la clase; y la clase, para seguir.
+  const ruta = new URL(page.url()).pathname;
+  await page.goto(new URL(`${ruta.startsWith("/en/") ? "/en" : ""}/mi-avance/`, page.url()).href, { waitUntil: "load" });
+  const tarjeta = page.locator(`[data-decisiones-lista] a[href="${ruta}#decision"]`);
+  await tarjeta.waitFor({ state: "attached", timeout: 5000 });
+  assert.equal(await tarjeta.locator("xpath=ancestor::li").locator(".num.ok").count(), 1, "ya comparada en su chequeo");
+  await assertTexto(page.locator("#avance-seguir-texto"), /\S/);
+  return `decisión ${id}, también en Mi avance`;
 }
 
 async function assertTexto(locator, re, como = "texto") {

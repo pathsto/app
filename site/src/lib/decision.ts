@@ -3,7 +3,7 @@
 // donde vuelve y en qué idioma quedó el texto. Nunca se inventa: sin una pregunta en el contenido, no hay decisión.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { preguntas, idiomaDeArchivo, type Clase, type Pregunta } from "./contenido.ts";
+import { preguntas, idiomaDeArchivo, carreras, materias, clase as leerClase, numero, mdLinea, urlEn, original, type Clase, type Pregunta } from "./contenido.ts";
 import { elegirDecision, PREFIJO } from "../../../tools/decision.mjs";
 
 export { PREFIJO };
@@ -37,4 +37,49 @@ export function decisionDe(clase: Clase): Decision | null {
     paso: { id: paso.id, numero: i + 1, titulo: paso.titulo },
     idioma: idiomaDeArchivo(clase.dir, paso.archivo, clase.idioma),
   };
+}
+
+/** Una decisión antes de leer en el catálogo de Mi avance: dónde se guarda, qué pregunta y adónde lleva. */
+export interface DecisionDelCatalogo {
+  ambito: string;
+  clase: string;
+  id: string;
+  pregunta: string;
+  /** El enunciado en HTML de una línea (sale del contenido, armado en el build). */
+  enunciado: string;
+  opciones: string[];
+  /** El número del paso donde vuelve. */
+  paso: number;
+  titulo: string;
+  materia: string;
+  href: string;
+}
+
+/**
+ * Las decisiones antes de leer de todas las clases publicadas, una vez por clase (una materia común, con el link de la
+ * primera carrera que la usa). Mi avance las cruza con lo que respondió quien estudia.
+ */
+export function catalogoDecisiones(idioma = original()): DecisionDelCatalogo[] {
+  const vistas = new Map<string, DecisionDelCatalogo>();
+  for (const c of carreras(idioma))
+    for (const m of materias(c, idioma))
+      for (const x of m.clases.filter((x) => x.carpeta)) {
+        const clase = `${m.id}/${numero(x)}`;
+        if (vistas.has(`${m.ambito} ${clase}`)) continue;
+        const d = decisionDe(leerClase(m, x, idioma));
+        if (!d) continue;
+        vistas.set(`${m.ambito} ${clase}`, {
+          ambito: m.ambito,
+          clase,
+          id: d.id,
+          pregunta: d.pregunta,
+          enunciado: mdLinea(d.enunciado),
+          opciones: d.opciones,
+          paso: d.paso.numero,
+          titulo: x.titulo,
+          materia: m.titulo,
+          href: urlEn(idioma)(c, "materias", m.id, numero(x)),
+        });
+      }
+  return [...vistas.values()];
 }

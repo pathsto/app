@@ -1,0 +1,35 @@
+// Mi avance: las decisiones antes de leer que tomó quien estudia (docs/decision.md), cruzadas con lo que respondió
+// después en el chequeo, y la última clase que tocó. Sin navegador ni API: lo usan mi-avance.astro y tools/decisiones.test.mjs.
+import type { DecisionDelCatalogo } from "./decision";
+
+export type Respuestas = Record<string, { respuesta: string; correcta: boolean | null }>;
+
+export interface DecisionTomada extends DecisionDelCatalogo {
+  /** La opción que eligió antes de leer (su índice, como texto). */
+  elegida: string;
+  /** Lo que respondió después, en el chequeo; sin esto, la decisión está para revisar. */
+  despues?: { respuesta: string; correcta: boolean | null };
+}
+
+/**
+ * Las decisiones que tomó, en el orden del catálogo: primero las que todavía no comparó (eligió antes de leer y no
+ * respondió la pregunta en su chequeo), después las ya comparadas. respuestasDe da las respuestas guardadas de una clase.
+ */
+export function decisionesTomadas(catalogo: DecisionDelCatalogo[], respuestasDe: (ambito: string, clase: string) => Respuestas | null): DecisionTomada[] {
+  const tomadas: DecisionTomada[] = [];
+  for (const d of catalogo) {
+    const r = respuestasDe(d.ambito, d.clase);
+    const antes = r?.[d.id];
+    if (!antes || typeof antes.respuesta !== "string" || !(Number(antes.respuesta) in d.opciones)) continue;
+    const despues = r?.[d.pregunta];
+    tomadas.push({ ...d, elegida: antes.respuesta, ...(despues ? { despues } : {}) });
+  }
+  return [...tomadas.filter((d) => !d.despues), ...tomadas.filter((d) => d.despues)];
+}
+
+/** La clave ("<ámbito> <clase>") de la clase tocada más recientemente, o null. ultimas: clave → fecha ISO. */
+export function ultimaClase(ultimas: Iterable<[string, string | null | undefined]>): string | null {
+  let mejor: [string, string] | null = null;
+  for (const [clave, fecha] of ultimas) if (fecha && (!mejor || fecha > mejor[1])) mejor = [clave, fecha];
+  return mejor?.[0] ?? null;
+}

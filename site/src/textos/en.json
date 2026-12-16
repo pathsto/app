@@ -972,6 +972,32 @@
       "declarado": "you reported the tests passed on {fecha}",
       "noDeclarado": "you haven't reported the tests passed yet",
       "desafiosNota": "This is what you reported: you run the tests on your machine and the site doesn't check them."
+    },
+    "arriba": {
+      "rotulo": "Your path",
+      "empezar": "You haven't completed any step yet. Start with “{clase}”: every class begins with a decision before reading.",
+      "sinClases": "There are no classes to take yet.",
+      "seguir": "Pick up where you left off: “{clase}”, in {materia}.",
+      "botonEmpezar": "Start the first class",
+      "botonSeguir": "Continue that class"
+    },
+    "decisiones": {
+      "titulo": "Decisions to review",
+      "lead": "What you chose before reading. Go back to the class and compare it with what you answered after reading.",
+      "cargando": "Looking for your decisions…",
+      "ninguna": "You haven't made any decision before reading yet. Every class starts with one.",
+      "pendientes": {
+        "one": "You have one decision to compare.",
+        "other": "You have {n} decisions to compare."
+      },
+      "todas": "You've compared all your decisions.",
+      "pendiente": "You chose “{opcion}”. The question comes back in step {n}: compare there.",
+      "igual": "Before reading you chose “{opcion}” and afterwards you answered the same.",
+      "otra": "Before reading you chose “{opcion}”; afterwards you answered “{despues}”.",
+      "mas": {
+        "one": "And one more.",
+        "other": "And {n} more."
+      }
     }
   },
   "encabezado": {

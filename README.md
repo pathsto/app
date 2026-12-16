@@ -2,7 +2,7 @@
 
 Formación abierta que se arma de a una carrera por vez. Cada carrera vive en su propio repo de GitHub.
 
-Este repo es la app: el sitio, la API, los esquemas JSON y el validador. La app solo lee repos: todo el material de una carrera (su presentación, el plan, las materias, las clases y los laboratorios) está en el repo de esa carrera, y la app no tiene nada de ninguna escrito en el código. Las materias que sirven para varias carreras viven en un repo de materias comunes, [gufa_base](https://github.com/msenatori/gufa_base), y cada carrera las suma a su plan. Las carreras y las bases que muestra están en [`carreras.json`](carreras.json).
+Este repo es la app: el sitio, la API, los esquemas JSON y el validador. La app solo lee repos: todo el material de una carrera (su presentación, el plan, las materias, las clases y los laboratorios) está en el repo de esa carrera, y la app no tiene nada de ninguna escrito en el código. Las materias que sirven para varias carreras viven en un repo de materias comunes, [gufa_base](https://github.com/msenatori/gufa_base), y cada carrera las suma a su plan. Además de carreras, la app lee cursos en cápsulas: una idea por día, en 2 o 3 minutos, cada curso en su repo, como [gufa_capsula_pensamiento](https://github.com/msenatori/gufa_capsula_pensamiento). Las carreras, las bases y los cursos que muestra están en [`carreras.json`](carreras.json).
 
 Es una prueba de concepto: lo mínimo para estudiar una clase con progreso guardado, corriendo en momo con Docker Compose.
 
@@ -18,6 +18,7 @@ Es una prueba de concepto: lo mínimo para estudiar una clase con progreso guard
 | Imágenes, fórmulas y diagramas de los Markdown: lo que controla el validador y cómo los arma el sitio | `tools/medios.mjs` | marked, KaTeX, beautiful-mermaid, sharp |
 | Palabras clave con su resumen de Wikipedia, traído al validar y guardado en el repo | `tools/wikipedia.mjs`, `site/wikipedia.json` | Node, API REST de Wikipedia |
 | Carrera ficticia mínima y su base de materias comunes, para los tests y para probar el sitio; una config con otra carrera ficticia más, para probar que una carrera se suma solo por config | `tools/ejemplo/`, `tools/ejemplo-base/`, `tools/fixtures/sumar-carrera/` | JSON + Markdown |
+| Cursos en cápsulas: esquemas, validador, curso ficticio de ejemplo y la vista de tarjetas con repaso espaciado ([docs/capsulas.md](docs/capsulas.md)) | `schemas/capsulas.schema.json`, `schemas/capsula.schema.json`, `tools/capsulas.mjs`, `tools/ejemplo-capsulas/`, `site/src/lib/capsulas*.ts` | Node + Ajv, Astro |
 | Sitio estático que muestra la clase paso a paso, con plantillas propias en el estilo Taller ([docs/diseno.md](docs/diseno.md)) | `site/` | Astro |
 | API: login por link al mail, progreso, entregas, sumar a la cuenta el avance del navegador, exportar y borrar cuenta | `api/` | Hono en TypeScript, Postgres |
 | Despliegue en momo | `docker-compose.yml`, `Dockerfile`, `deploy/Caddyfile` | Postgres 16, Caddy, Mailpit |
@@ -39,20 +40,34 @@ base.json                    las materias comunes y sus correlativas internas
 materias/<id>/materia.json, recursos.json, clases/, labs/, desafios/
 ```
 
-La lista de carreras y de bases está en `carreras.json`, en la raíz de este repo:
+Un curso en cápsulas tiene su plan en `capsulas.json` y una carpeta por cápsula ([docs/capsulas.md](docs/capsulas.md)):
+
+```
+capsulas.json                el plan: unidades y cápsulas en orden
+INICIO.md                    la presentación del curso
+recursos.json                la bibliografía
+unidades/<NN>-<unidad>/<NN>-<nombre>/capsula.json, texto.md
+```
+
+La lista de carreras, bases y cursos está en `carreras.json`, en la raíz de este repo:
 
 ```json
 {
   "carreras": [{ "repo": "msenatori/gufa_ciberseguridad" }],
-  "bases": [{ "repo": "msenatori/gufa_base" }]
+  "bases": [{ "repo": "msenatori/gufa_base" }],
+  "capsulas": [{ "repo": "msenatori/gufa_capsula_pensamiento" }]
 }
 ```
 
-Cada carrera y cada base puede decir también `dir` (dónde está clonada; por defecto `../<nombre del repo>`, al lado de esta carpeta) y `rama` (la que clona Docker; por defecto `main`). Para probar con otras carpetas sin tocar el archivo: `CARRERAS=<carpeta>,<carpeta>` o, para una sola, `CONTENT_DIR=<carpeta>`, y `BASES=<carpeta>,<carpeta>` (vacía, ninguna). Los `dir` se toman desde la carpeta de `carreras.json`, y las rutas de las variables desde la raíz de este repo. `CARRERAS_JSON=<archivo>` usa otro archivo con la misma forma en lugar de `carreras.json`. Si falta una carrera, o una base que alguna carrera usa, el validador y el build dicen qué clonar.
+Cada carrera y cada base puede decir también `dir` (dónde está clonada; por defecto `../<nombre del repo>`, al lado de esta carpeta) y `rama` (la que clona Docker; por defecto `main`). Para probar con otras carpetas sin tocar el archivo: `CARRERAS=<carpeta>,<carpeta>` o, para una sola, `CONTENT_DIR=<carpeta>`, y `BASES=<carpeta>,<carpeta>` (vacía, ninguna), y `CAPSULAS=<carpeta>,<carpeta>` para los cursos (vacía, ninguno; con `CARRERAS` o `CONTENT_DIR` y sin `CAPSULAS`, ninguno). Los `dir` se toman desde la carpeta de `carreras.json`, y las rutas de las variables desde la raíz de este repo. `CARRERAS_JSON=<archivo>` usa otro archivo con la misma forma en lugar de `carreras.json`. Si falta una carrera, o una base que alguna carrera usa, el validador y el build dicen qué clonar.
 
 ### Materias comunes
 
 Una carrera usa una materia común nombrándola en su `carrera.json` con su paso y sus correlativas, como cualquier otra, y `"desde": "msenatori/gufa_base"`. La materia aparece dentro de la carrera, en su paso y en su mapa, con el material del repo de la base. El avance en ella se guarda con el id de la base, así cuenta en todas las carreras que la usan. El formato, qué controla el validador y cómo se migró el avance que ya había: [docs/materias-comunes.md](docs/materias-comunes.md).
+
+### Cursos en cápsulas
+
+Un curso en cápsulas se lee de a una tarjeta por pantalla, deslizando hacia abajo: cada cápsula es una idea con un ejemplo y una o dos preguntas que se contestan en la misma tarjeta, con la corrección enseguida. Las preguntas de las cápsulas ya leídas vuelven al día, a los tres días y a la semana, intercaladas con las nuevas, y cada unidad cierra con una pieza de integración. El avance se guarda con la misma API que el de una clase (el curso como carrera, cada cápsula como clase con un solo paso, las respuestas como autoevaluaciones), sin tablas nuevas. Sumar un curso es nombrar su repo en `capsulas` de `carreras.json`. El formato, qué controla el validador, las páginas y el repaso: [docs/capsulas.md](docs/capsulas.md).
 
 ### Sumar una carrera
 
@@ -76,6 +91,7 @@ Una materia puede declarar en `materia.json` una carpeta de evaluación con caso
 | Inicio de una carrera (sale de su `INICIO.md` y su `carrera.json`) | `/<carrera>/` |
 | Mapa de correlatividades | `/<carrera>/correlatividades/` |
 | Materia, clase, desafío, evaluación y prueba de la materia (verdadero o falso) | `/<carrera>/materias/<materia>/`, `…/<NN>/`, `…/desafios/<NN>/`, `…/evaluarte/`, `…/evaluacion/` |
+| Inicio de un curso en cápsulas, una unidad (el mazo de tarjetas) y sus preguntas para el repaso | `/capsulas/<curso>/`, `/capsulas/<curso>/<unidad>/`, `/capsulas/<curso>/preguntas.json` |
 | Mi avance: la tira de actividad del último año (pasos por día) y el mapa de cada carrera, con cada materia pintada según cuánto avanzaste | `/mi-avance/` |
 
 Las direcciones de antes (`/materias/…`, `/correlatividades/`) redirigen a la primera carrera que tiene esa materia. Una materia común tiene sus páginas dentro de cada carrera que la usa (`/ciberseguridad/materias/logica/`), las mismas que tenía cuando era de una sola carrera.
@@ -113,6 +129,7 @@ Node 22.23.4 o más nuevo (la API corre TypeScript directo, sin compilar).
 ```sh
 git clone https://github.com/msenatori/gufa_ciberseguridad ../gufa_ciberseguridad
 git clone https://github.com/msenatori/gufa_base ../gufa_base
+git clone https://github.com/msenatori/gufa_capsula_pensamiento ../gufa_capsula_pensamiento
 npm install
 npm run validar                     # valida cada base y cada carrera de carreras.json; acepta otra carpeta: npm run validar -- <carpeta>
 npm run traducir                    # qué falta traducir o quedó viejo, con la huella a anotar (docs/idiomas.md)
@@ -120,7 +137,7 @@ DATABASE_URL=postgres://… EMAIL_HASH_SECRET=dev npm run dev -w api   # API en 
 npm run dev -w site                 # sitio en :4321, pasa /api a :3000
 ```
 
-Para probar el sitio con una clase completa sin depender de la carrera: `CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base npm run dev -w site` (la carrera de ejemplo usa una materia común de la base de ejemplo).
+Para probar el sitio con una clase completa sin depender de la carrera: `CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base npm run dev -w site` (la carrera de ejemplo usa una materia común de la base de ejemplo). Con `CAPSULAS=tools/ejemplo-capsulas` suma también un curso en cápsulas ficticio.
 
 Tests (no necesitan el repo de la carrera):
 

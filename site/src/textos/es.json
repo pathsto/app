@@ -1091,8 +1091,8 @@
       "other": "{n} unidades, una idea por día en 2 o 3 minutos."
     },
     "publicadas": {
-      "one": "1 cápsula publicada",
-      "other": "{n} cápsulas publicadas"
+      "one": "1 cápsula lista para leer",
+      "other": "{n} cápsulas listas para leer"
     },
     "portadaTitulo": "Cápsulas: aprender algo cada día",
     "portadaBajada": "Cursos cortos para leer en el celular: una idea por pantalla, en 2 o 3 minutos, con preguntas de memoria y repasos que vuelven a los pocos días.",

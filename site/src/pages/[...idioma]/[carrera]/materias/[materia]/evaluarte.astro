@@ -23,7 +23,8 @@ import {
 import { traductor } from "../../../../../lib/textos";
 import { textoRequisito } from "../../../../../lib/verdadero-falso";
 import { textoTramo } from "../../../../../lib/aprobacion";
-import { apruebaParcial, nombreLimpio } from "../../../../../lib/cobertura";
+import { pruebaParcial, nombreLimpio } from "../../../../../lib/cobertura";
+import { criterioDe } from "../../../../../../../tools/verdadero-falso.mjs";
 import { enLista } from "../../../../../lib/traductor";
 
 export function getStaticPaths() {
@@ -55,9 +56,17 @@ const datosCasos = soloCasos.map((c) => ({ id: c.id, preguntas: c.preguntas, ...
 const sinTraducir = (en: string) => t("idioma.sinTraducir", { original: nombreDeIdioma(en, idioma) });
 const cob = coberturaDe(materia, idioma);
 const hrefVf = ir(materia.carrera, "materias", materia.id, "evaluacion");
-// En una parcial, la prueba de lo dado: los criterios enseñados y el puntaje en proporción.
-const vfDados = vf ? vf.criterios.filter((c) => !cob.vfFuera.includes(c.prefijo)).length : 0;
-const vfParcial = vf && cob.modo === "parcial" ? { n: vfDados * vf.porCriterio, requisito: textoRequisito(t, { ...vf, total: vfDados * vf.porCriterio, aprueba: apruebaParcial(vf.aprueba, vf.criterios.length, vfDados) }) } : null;
+// En una parcial, la prueba de lo dado: hasta 8 afirmaciones de cada criterio enseñado y la misma proporción para que alcance.
+const vfParcial =
+  vf && cob.modo === "parcial"
+    ? (() => {
+        const p = pruebaParcial(
+          vf,
+          vf.criterios.filter((c) => !cob.vfFuera.includes(c.prefijo)).map((c) => vf.preguntas.filter((q) => criterioDe(q.id) === c.prefijo).length),
+        );
+        return { n: p.total, requisito: textoRequisito(t, { ...p, minimoPorCriterio: vf.minimoPorCriterio }) };
+      })()
+    : null;
 // Los textos de lo que falta, con el link a cada cosa, para la lista de «Te falta».
 const faltaLinks = {
   "verdadero-falso": { texto: t("evaluarte.regla.faltaVf"), href: hrefVf },

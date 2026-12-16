@@ -373,7 +373,7 @@
       "titulo": "Cómo se aprueba",
       "ir": "Ir a la evaluación de la materia",
       "vf": "aprobar la prueba de la materia",
-      "casos": "resolver un caso práctico y, otro día, una versión parecida del mismo caso",
+      "casos": "resolver un caso práctico y, otro día, su variante (otra situación que mide lo mismo)",
       "desafios": "pasar las pruebas de sus desafíos",
       "resumen": "Para aprobarla tenés que:",
       "tramo": {
@@ -524,8 +524,8 @@
     "titulo": "Evaluación",
     "intro": "Acá comprobás por tu cuenta lo que aprendiste en la materia, sin profesor. Todo se corrige en tu navegador.",
     "examinador": {
-      "titulo": "Un examen con tu propio asistente (opcional)",
-      "instrucciones": "Un texto para pegar en tu propio asistente si querés que te tome examen; es opcional y no cuenta para aprobar.",
+      "titulo": "Un oral de práctica (opcional)",
+      "instrucciones": "Un texto para pegar en tu propio asistente si querés que te tome un oral de práctica. Es opcional y no decide si aprobaste.",
       "rotulo": "Texto para pegar en el chat",
       "copiar": "Copiar el texto",
       "copiado": "Copiado. Pegalo en un chat nuevo de tu asistente.",
@@ -588,13 +588,13 @@
       "titulo": "Qué tenés que hacer para aprobar esta materia",
       "intro": "Tenés que cumplir todo esto:",
       "vf": "Aprobar la prueba de la materia: {requisito}.",
-      "casos": "Resolver un caso práctico y, otro día, una versión parecida del mismo caso. En los dos, revisá tu respuesta con la lista y cumplí todo lo esencial.",
+      "casos": "Resolver un caso práctico y, otro día, su variante (otra situación que mide lo mismo). En los dos, revisá tu respuesta con la lista y cumplí todo lo esencial.",
       "desafios": "Pasar en tu máquina las pruebas de cada desafío de la materia y marcarlo en la página del desafío.",
       "nota": "Cada cosa cuenta por separado: si te va muy bien en una, no compensa otra que te falta. Esta aprobación es para vos, para saber si estás listo para seguir: no es un título ni aprueba la carrera.",
       "aprobada": "Ya cumpliste todo: la materia cuenta como aprobada para vos.",
       "falta": "Para aprobar esta materia te falta:",
       "faltaVf": "aprobar la prueba de la materia",
-      "faltaCasos": "resolver un caso práctico y, otro día, una versión parecida del mismo caso, con todo lo esencial de la lista cumplido en los dos",
+      "faltaCasos": "resolver un caso práctico y, otro día, su variante (otra situación que mide lo mismo), con todo lo esencial de la lista cumplido en los dos",
       "faltaDesafios": "pasar las pruebas de cada desafío y marcarlas en su página"
     },
     "tramo": {
@@ -623,8 +623,8 @@
     "casos": {
       "titulo": "Casos prácticos",
       "intro": "Cada caso es una situación nueva con preguntas. Respondé sin apuntes, sin buscar y sin ayuda, y anotá tu respuesta. Antes de ver «Para comparar», marcá qué tan seguro estás de cada respuesta.",
-      "variante": "Es la versión parecida del caso {caso}: hacela otro día, sin mirar lo que respondiste.",
-      "tieneVariante": "Otro día, hacé su versión parecida: el caso {variante}.",
+      "variante": "Es la variante del caso {caso}: otra situación que mide lo mismo. Hacela otro día, sin mirar lo que respondiste.",
+      "tieneVariante": "Otro día, hacé su variante (otra situación que mide lo mismo): el caso {variante}.",
       "confianza": "Qué tan seguro estás de cada respuesta, de 1 (poco) a 5 (mucho)",
       "pregunta": "Pregunta {n}",
       "revelar": "Ya respondí: mostrar «Para comparar»",
@@ -660,7 +660,8 @@
       "aprueba": "Para aprobar hay que {requisito}. Si te va mal en un criterio, no lo compensan los demás.",
       "despues": "Al terminar ves la respuesta y la explicación de las que erraste o respondiste «No sé». Las que acertaste quedan marcadas, sin explicación, así otro intento no te muestra todo resuelto.",
       "validarte": "Aprobarla es parte de lo que pide la materia para contar como aprobada para vos. Se corrige en este navegador. Si entraste con tu mail, el resultado se guarda en tu cuenta.",
-      "alcanza": "Te alcanza con {requisito}. Si te va mal en un criterio, no lo compensan los demás."
+      "alcanza": "Te alcanza con {requisito}. Si te va mal en un criterio, no lo compensan los demás.",
+      "sorteoParcial": "Son {n} afirmaciones para marcar como verdaderas o falsas, elegidas al azar en cada intento: hasta {por} de cada criterio ya enseñado (todas, si tiene menos). Un criterio es algo que tenés que saber hacer."
     },
     "sinJs": "Esta página necesita JavaScript para sortear y corregir las afirmaciones.",
     "corregir": "Corregir",

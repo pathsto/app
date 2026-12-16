@@ -373,7 +373,7 @@
       "titulo": "How to pass",
       "ir": "Go to the subject's assessment",
       "vf": "pass the subject quiz",
-      "casos": "solve a practice case and, on another day, a similar version of the same case",
+      "casos": "solve a practice case and, on another day, its variant (another situation that measures the same thing)",
       "desafios": "pass the tests of its challenges",
       "resumen": "To pass it you need to:",
       "tramo": {
@@ -524,8 +524,8 @@
     "titulo": "Assessment",
     "intro": "Here you check on your own what you learned in the subject, without a teacher. Everything is marked in your browser.",
     "examinador": {
-      "titulo": "An exam with your own assistant (optional)",
-      "instrucciones": "A text to paste into your own assistant if you want it to examine you; it is optional and does not count towards passing.",
+      "titulo": "A practice oral exam (optional)",
+      "instrucciones": "A text to paste into your own assistant if you want it to give you a practice oral exam. It is optional and does not decide whether you passed.",
       "rotulo": "Text to paste into the chat",
       "copiar": "Copy the text",
       "copiado": "Copied. Paste it into a new chat with your assistant.",
@@ -588,13 +588,13 @@
       "titulo": "What you need to do to pass this subject",
       "intro": "You need all of this:",
       "vf": "Pass the subject quiz: {requisito}.",
-      "casos": "Solve a practice case and, on another day, a similar version of the same case. Both times, check your answer with the checklist and meet everything essential.",
+      "casos": "Solve a practice case and, on another day, its variant (another situation that measures the same thing). Both times, check your answer with the checklist and meet everything essential.",
       "desafios": "Pass the tests of each of the subject's challenges on your computer and mark it on the challenge's page.",
       "nota": "Each part counts on its own: doing very well in one does not make up for another one you are missing. This pass is for you, to know whether you are ready to move on: it is not a degree and it does not pass the programme.",
       "aprobada": "You have done it all: the subject counts as passed for you.",
       "falta": "To pass this subject you still need to:",
       "faltaVf": "pass the subject quiz",
-      "faltaCasos": "solve a practice case and, on another day, a similar version of the same case, meeting everything essential on the checklist both times",
+      "faltaCasos": "solve a practice case and, on another day, its variant (another situation that measures the same thing), meeting everything essential on the checklist both times",
       "faltaDesafios": "pass the tests of each challenge and mark them on its page"
     },
     "tramo": {
@@ -623,8 +623,8 @@
     "casos": {
       "titulo": "Practice cases",
       "intro": "Each case is a new situation with questions. Answer without notes, without searching and without help, and write your answer down. Before you see “To compare”, mark how sure you are of each answer.",
-      "variante": "It is the similar version of case {caso}: do it on another day, without looking at what you answered.",
-      "tieneVariante": "On another day, do its similar version: case {variante}.",
+      "variante": "It is the variant of case {caso}: another situation that measures the same thing. Do it on another day, without looking at what you answered.",
+      "tieneVariante": "On another day, do its variant (another situation that measures the same thing): case {variante}.",
       "confianza": "How sure you are of each answer, from 1 (not much) to 5 (very)",
       "pregunta": "Question {n}",
       "revelar": "I have answered: show “To compare”",
@@ -660,7 +660,8 @@
       "aprueba": "To pass you need to {requisito}. If one criterion goes badly, the others don't make up for it.",
       "despues": "When you finish, you see the answer and the explanation for the ones you got wrong or answered “I don't know”. The ones you got right are marked, without an explanation, so another attempt doesn't show you everything solved.",
       "validarte": "Passing it is part of what the subject asks for to count as passed for you. It is marked in this browser. If you signed in with your email, the result is saved to your account.",
-      "alcanza": "It is enough to {requisito}. If one criterion goes badly, the others don't make up for it."
+      "alcanza": "It is enough to {requisito}. If one criterion goes badly, the others don't make up for it.",
+      "sorteoParcial": "There are {n} statements to mark as true or false, picked at random in each attempt: up to {por} from each criterion already taught (all of them, if it has fewer). A criterion is something you need to be able to do."
     },
     "sinJs": "This page needs JavaScript to draw and mark the statements.",
     "corregir": "Mark my answers",

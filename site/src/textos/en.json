@@ -288,7 +288,9 @@
     "verDeAUno": "One step at a time",
     "pasoDe": "Step {i} of {n}",
     "nav": "Class steps",
-    "falta": "Finish this step to continue."
+    "falta": "Finish this step to continue.",
+    "esperaPrevia": "Shown after you answer the question before reading.",
+    "esperaDecision": "Shown after you decide before reading."
   },
   "paso": {
     "duraUnos": "takes about",
@@ -1022,7 +1024,7 @@
     "elegiste": "You chose “{opcion}”. You can change it until you reach step {n}.",
     "yaRespondiste": "Before reading you chose “{opcion}”. You already answered it <a href=\"{href}\">in step {n}</a>.",
     "bienBien": "Before reading you had already chosen this one, “{opcion}”, and it was right. What in the reading confirms that idea?",
-    "bienMal": "Before reading you had chosen “{opcion}”, which was right. What in the reading changed your mind?",
+    "bienMal": "Before reading you had chosen “{opcion}”, which was the right one. Go back to the reading: what made you doubt it?",
     "malBien": "Before reading you had chosen “{opcion}”, which wasn't right. What in the reading changed your mind?",
     "malIgual": "Before reading you had chosen the same, “{opcion}”, and it wasn't right. Go back to the reading: what part doesn't fit that idea?",
     "malOtra": "Before reading you had chosen “{opcion}”, which wasn't right either. Go back to the reading before you continue."

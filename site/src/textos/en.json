@@ -198,7 +198,11 @@
       "other": "{n} works"
     },
     "avisoSesion": "You're not signed in: your progress is saved only in this browser. <a id=\"link-entrar\" href=\"{href}\">Sign in with your email</a> to save it to your account.",
-    "fin": "You finished the class. Review it in a few days: what you review spaced out, you forget less."
+    "fin": "You finished the class. Review it in a few days: what you review spaced out, you forget less.",
+    "bajada": {
+      "one": "{n} step · {t}. Each step opens when you finish the one before.",
+      "other": "{n} steps · {t}. Each step opens when you finish the one before."
+    }
   },
   "biblio": {
     "base": "To start",
@@ -959,5 +963,14 @@
     "titulo": "This page doesn't exist",
     "texto": "The address changed or has a typo. The home page links to every program.",
     "portada": "Go to the home page"
+  },
+  "decision": {
+    "rotulo": "Before reading, decide",
+    "ayuda": "Choose with what you know today, without looking it up: it isn't graded. The question comes back in step {n}, after reading, and you compare there.",
+    "opciones": "Your answer before reading",
+    "elegiste": "You chose “{opcion}”. You can change it until you reach step {n}.",
+    "yaRespondiste": "Before reading you chose “{opcion}”. You already answered it <a href=\"{href}\">in step {n}</a>.",
+    "antesIgual": "Before reading you had chosen the same: “{opcion}”. What in the reading confirms that idea?",
+    "antesOtra": "Before reading you had chosen “{opcion}”. What in the reading changed your mind?"
   }
 }

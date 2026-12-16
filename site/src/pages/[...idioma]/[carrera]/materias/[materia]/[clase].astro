@@ -25,6 +25,8 @@ import {
   type Paso,
 } from "../../../../../lib/contenido";
 import { armarRecorrido, duracion, unos } from "../../../../../lib/recorrido";
+import { decisionDe } from "../../../../../lib/decision";
+import { mdLinea, urlEn } from "../../../../../lib/contenido";
 import { indexar } from "../../../../../lib/lectura";
 import { traductor } from "../../../../../lib/textos";
 import { tramoVideo } from "../../../../../lib/video";
@@ -92,16 +94,42 @@ const doc = (archivo: string) => html(clase, archivo);
 const tramo = (p: Paso) => tramoVideo(p.desde as string | undefined, p.hasta as string | undefined, ficha(p).minutos, idioma);
 const mayuscula = (x: string) => x.charAt(0).toLocaleUpperCase(idioma) + x.slice(1);
 const langPreguntas = (archivo: string) => (idiomaDeArchivo(clase.dir, archivo, idioma) !== idioma ? original() : undefined);
+// La decisión antes de leer: una pregunta de opción de un chequeo de la clase (lib/decision.ts). Sin una, no hay.
+const decision = decisionDe(clase);
+const escapar = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "materias", materia.id)}">${escapar(materia.titulo)}</a> · ${escapar(t("clase.meta", { n: clase.id.split("/")[1] }))}`;
 ---
 
-<Pagina titulo={clase.titulo} idioma={idioma}>
+<Pagina titulo={clase.titulo} idioma={idioma} rotulo={rotulo} ancho="lectura">
+  <p slot="bajada" class="bajada gufa-clase-bajada">
+    {t("clase.bajada", { n: total, t: horas })}
+    {clase.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${clase.estado ?? "borrador"}`)}</span>}
+  </p>
   <div class="gufa-clase" id="clase" data-carrera={materia.ambito} data-antes={materia.ambito !== materia.carrera ? materia.carrera : undefined} data-clase={clase.id} data-version={clase.version}>
-    <p class="gufa-meta">
-      {materia.titulo} · {t("clase.meta", { n: clase.id.split("/")[1] })} · {horas}
-      {clase.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${clase.estado ?? "borrador"}`)}</span>}
-    </p>
     <IdiomasDisponibles idiomas={disponibles} idioma={idioma} ruta={ruta} />
     <AvisoIdioma estado={estado} idioma={idioma} />
+
+    {
+      decision && (
+        <section class="caso gufa-decision" id="decision" data-decision={decision.id} data-pregunta={decision.pregunta} data-paso={decision.paso.id} aria-labelledby="decision-titulo">
+          <div class="gufa-decision-texto">
+            <p class="gufa-decision-rotulo">{t("decision.rotulo")}</p>
+            <h2 id="decision-titulo" class="gufa-decision-enunciado" lang={decision.idioma !== idioma ? decision.idioma : undefined} set:html={mdLinea(decision.enunciado)} />
+            <p class="gufa-decision-ayuda">{t("decision.ayuda", { n: decision.paso.numero })}</p>
+            <fieldset class="gufa-decision-opciones" lang={decision.idioma !== idioma ? decision.idioma : undefined}>
+              <legend class="sr-only">{t("decision.opciones")}</legend>
+              {decision.opciones.map((o, k) => (
+                <label>
+                  <input type="radio" name="decision" value={k} /> <span>{o}</span>
+                </label>
+              ))}
+            </fieldset>
+            <p class="gufa-decision-elegida" role="status" />
+          </div>
+          <img class="gufa-decision-arte" src="/ilustraciones/decision.svg" alt="" width="150" height="125" />
+        </section>
+      )
+    }
 
     <details class="gufa-objetivos">
       <summary>{t("clase.objetivos")}</summary>
@@ -317,6 +345,7 @@ const langPreguntas = (archivo: string) => (idiomaDeArchivo(clase.dir, archivo, 
                         <button type="button" class="gufa-responder" lang={idioma}>{t("autoev.responder")}</button>
                         <div class="gufa-devolucion" hidden>
                           <p class="gufa-resultado" />
+                          {decision && q.id === decision.pregunta && <p class="gufa-antes" lang={idioma} hidden />}
                           {q.respuesta_modelo && (
                             <div class="gufa-modelo">
                               <strong lang={idioma}>{t("autoev.modelo")}</strong> <span set:html={md(q.respuesta_modelo)} />

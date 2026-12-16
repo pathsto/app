@@ -112,6 +112,7 @@ export async function iniciarClase(raiz: HTMLElement) {
     if (alumno) await api("/autoevaluaciones", { body: { carrera, clase, pregunta, version, respuesta, correcta } });
     estado.autoev[pregunta] = { respuesta, correcta };
     guardarLocal();
+    raiz.dispatchEvent(new CustomEvent("gufa:respuesta", { detail: pregunta }));
   }
 
   // --- Dibujo: completos plegados, el actual abierto, los siguientes bloqueados.
@@ -365,6 +366,56 @@ export async function iniciarClase(raiz: HTMLElement) {
     });
 
     if (tipo === "autoevaluacion") iniciarAutoevaluacion(li, paso);
+  }
+  iniciarDecision();
+
+  // --- La decisión antes de leer (lib/decision.ts): una pregunta de un chequeo, arriba de todo. Se elige sin ver la
+  // respuesta, se guarda como una respuesta más de la clase (antes-<pregunta>, con correcta en null: no es nota) y se puede
+  // cambiar hasta responder esa pregunta en su chequeo; ahí el chequeo recuerda qué se había elegido.
+  function iniciarDecision() {
+    const caja = raiz.querySelector<HTMLElement>("#decision");
+    if (!caja) return;
+    const id = caja.dataset.decision!;
+    const pregunta = caja.dataset.pregunta!;
+    const liPaso = raiz.querySelector<HTMLLIElement>(`.gufa-paso[data-paso="${CSS.escape(caja.dataset.paso!)}"]`);
+    const numero = liPaso ? Number(liPaso.dataset.i) + 1 : 0;
+    const radios = [...caja.querySelectorAll<HTMLInputElement>("input[name=decision]")];
+    const estadoTexto = caja.querySelector<HTMLElement>(".gufa-decision-elegida")!;
+    const texto = (k: string) => radios.find((r) => r.value === k)?.parentElement?.textContent?.trim() ?? "";
+    const pintar = () => {
+      const elegida = estado.autoev[id]?.respuesta;
+      const respondida = pregunta in estado.autoev;
+      for (const r of radios) {
+        r.checked = r.value === elegida;
+        r.disabled = respondida;
+      }
+      caja.classList.toggle("elegida", elegida !== undefined);
+      estadoTexto.innerHTML =
+        elegida === undefined
+          ? ""
+          : respondida
+            ? t("decision.yaRespondiste", { opcion: texto(elegida), href: `#${liPaso?.id ?? "clase"}`, n: numero })
+            : t("decision.elegiste", { opcion: texto(elegida), n: numero });
+      // En el chequeo, junto a la devolución de esa pregunta: qué había elegido antes de leer.
+      const antes = raiz.querySelector<HTMLElement>(`.gufa-pregunta[data-pregunta="${CSS.escape(pregunta)}"] .gufa-antes`);
+      if (antes) {
+        antes.hidden = elegida === undefined;
+        if (elegida !== undefined) antes.textContent = t(elegida === estado.autoev[pregunta]?.respuesta ? "decision.antesIgual" : "decision.antesOtra", { opcion: texto(elegida) });
+      }
+    };
+    for (const r of radios)
+      r.addEventListener("change", async () => {
+        try {
+          await guardarRespuesta(id, r.value, null);
+        } catch (e) {
+          estadoTexto.textContent = e instanceof Error ? t("guardar.error", { msg: e.message }) : t("guardar.errorSolo");
+          return;
+        }
+        pintar();
+      });
+    // Al responder la pregunta en su chequeo, la decisión se cierra y el chequeo la recuerda.
+    raiz.addEventListener("gufa:respuesta", pintar);
+    pintar();
   }
 
   function iniciarAutoevaluacion(li: HTMLLIElement, paso: string) {

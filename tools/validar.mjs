@@ -37,6 +37,7 @@ import { avisosDeVerticales } from "./verticales.mjs";
 import { erroresDeBanco } from "./verdadero-falso.mjs";
 import { erroresDeCasos, erroresDeEsenciales, estructuraDeLista } from "./casos.mjs";
 import { revisarMedios } from "./medios.mjs";
+import { erroresDeDecision } from "./decision.mjs";
 import { revisarWikipedia } from "./wikipedia.mjs";
 import { generarIndice, revisarIndice } from "./indice.mjs";
 
@@ -254,6 +255,9 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
           }
         }
       }
+      // La decisión antes de leer, si la clase la declara: una pregunta de opción de un chequeo que viene después de leer.
+      const preguntasDe = (archivo) => (archivo && existsSync(join(dirClase, archivo)) ? leer(join(dirClase, archivo)).preguntas ?? null : null);
+      for (const e of erroresDeDecision(clase, preguntasDe)) errores.push(`${rutaClase}: ${e}`);
       if (clase.estado !== "publicada") avisos.push(`${rutaClase}: estado ${clase.estado ?? "borrador"}, falta revisión`);
     }
 

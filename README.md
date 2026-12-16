@@ -82,7 +82,7 @@ Las direcciones de antes (`/materias/…`, `/correlatividades/`) redirigen a la 
 
 Los textos de GUFA que no son de ninguna carrera (la portada, los títulos del inicio de cada carrera, la barra lateral) están en `site/src/textos/es.json` y `en.json`; sumar un idioma a la interfaz es sumar su archivo.
 
-La barra lateral de cada página muestra solo lo suyo: en una materia, una clase o un desafío, la carrera y la materia actual; en la presentación y el mapa de una carrera, sus materias por paso. El árbol completo, con las clases de cada materia, está en la página de la carrera. Entrar, Mi avance, Mi cuenta y Cómo funciona van sin barra. La arma `site/src/lib/barra.ts` con el índice de la carrera ([docs/indice.md](docs/indice.md)).
+La navegación de cada página (las migas y «En esta materia» arriba) muestra solo lo suyo: en una materia, una clase o un desafío, la carrera y la materia actual; en la presentación y el mapa de una carrera, sus materias por paso. El árbol completo, con las clases de cada materia, está en la página de la carrera. Entrar, Mi avance, Mi cuenta y Cómo funciona van sin barra. La arma `site/src/lib/barra.ts` con el índice de la carrera ([docs/indice.md](docs/indice.md)).
 
 El material de cada carrera está en castellano y en inglés en su mismo repo: cada traducción va al lado de su original (`lectura.en.md`, `clase.en.json`) y anota de qué versión del original sale. El sitio pone el inglés en `/en/` (por ejemplo `/en/ciberseguridad/`) y, si algo no está traducido, muestra el original con un aviso. El formato, cómo sumar un idioma y qué controla el validador: [docs/idiomas.md](docs/idiomas.md).
 
@@ -157,6 +157,8 @@ Una clase es una carpeta con `clase.json` y sus Markdown. `clase.json` es una li
 Un paso se abre cuando se completa el anterior. Sin entrar, el progreso queda en el navegador; al entrar se sube a la cuenta.
 
 Los Markdown de una clase pueden traer imágenes de su carpeta (con texto alternativo y hasta 300 KB cada una), fórmulas en LaTeX (`$…$` y `$$…$$`) y diagramas en bloques `mermaid`. Todo se arma al construir el sitio, sin JavaScript en el navegador: las imágenes se sirven en WebP con medidas y carga diferida, las fórmulas con KaTeX y los diagramas como SVG. Qué controla el validador y por qué Mermaid se dibuja con beautiful-mermaid y no con un navegador: [docs/medios.md](docs/medios.md).
+
+Cada clase puede arrancar con una decisión antes de leer: una pregunta de opción que la clase ya trae en un chequeo, para elegir una respuesta sin buscar y compararla después de leer, cuando vuelve en su chequeo. El sitio nunca la inventa: por defecto es la primera pregunta de opción del primer chequeo después de una lectura, y `clase.json` puede elegir otra o sacarla con el campo opcional `decision`. Se guarda como una respuesta más (`antes-<pregunta>`, sin nota). Detalle en [docs/decision.md](docs/decision.md).
 
 Una palabra de cualquier Markdown puede llevar su definición de Wikipedia: se enlaza a su artículo con un link común (`[contraseña](https://es.wikipedia.org/wiki/Contrase%C3%B1a)`, y en inglés en `.en.md`). El sitio la muestra resaltada y, al tocarla, una ficha con el resumen, la atribución y la licencia. Los resúmenes se traen al validar y quedan en `site/wikipedia.json`; nada se pide a Wikipedia cuando alguien lee. Detalle en [docs/wikipedia.md](docs/wikipedia.md).
 

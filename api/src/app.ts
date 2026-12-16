@@ -14,7 +14,8 @@ const RE_CLASE = /^[a-z0-9-]+\/[0-9]{2}$/;
 // Una autoevaluación puede ser de una clase o de la evaluación de la materia (<materia>/evaluacion: el verdadero o falso
 // para validarse uno mismo). La de la materia no es una clase: no tiene pasos ni entregas y no cuenta para aprobar.
 const RE_CLASE_AUTOEVALUACION = /^[a-z0-9-]+\/(?:[0-9]{2}|evaluacion)$/;
-// El id de la carrera, el de su carrera.json: el progreso de dos carreras no se mezcla aunque repitan un id de materia.
+// El id del camino (el campo se sigue llamando carrera), el de su camino.json: el progreso de dos caminos no se mezcla
+// aunque repitan un id de tramo.
 const RE_CARRERA = /^[a-z0-9-]{1,64}$/;
 const RE_ID = /^[a-z0-9-]{1,64}$/;
 const RE_VERSION = /^[0-9]+\.[0-9]+\.[0-9]+$/;

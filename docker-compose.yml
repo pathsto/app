@@ -60,7 +60,7 @@ services:
     build:
       context: .
       target: web
-      # Las carreras y las bases de materias comunes salen de carreras.json. Si una carrera está clonada en esta
+      # Los caminos y las bases de tramos comunes salen de caminos.json. Si un camino está clonado en esta
       # máquina, se indica con CARRERA_LOCAL (o CONTENT_DIR, como antes), y las bases con BASE_LOCAL; cada una puede ser
       # una carpeta con varios repos, uno por subcarpeta. El build usa esas copias y clona de GitHub las demás.
       additional_contexts:

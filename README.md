@@ -223,7 +223,7 @@ El código ya tiene las dos entradas: `api/src/node.ts` para momo y `api/src/wor
 1. Dominio, y cuentas de Cloudflare, Neon y Resend.
 2. Base en Neon: `DATABASE_URL=<neon>?sslmode=require EMAIL_HASH_SECRET=<la clave> npm run migrar -w api`.
 3. Worker: `npx wrangler secret put DATABASE_URL`, `EMAIL_HASH_SECRET` (la misma de la migración) y `RESEND_API_KEY` (y `TURNSTILE_SECRET` si se usa Turnstile), completar `SITE_URL`, `MAIL_FROM` y la ruta `DOMINIO/api/*` en `wrangler.toml`, `npm run deploy -w api`.
-4. Sitio en Cloudflare Pages: comando `env $(node tools/traer-carreras.mjs ../carreras) npm run build` (escribe `CARRERAS=…` y `BASES=…`), salida `site/dist`, variable `SITE_URL`.
+4. Sitio en Cloudflare Pages: comando `env $(node tools/traer-carreras.mjs ../carreras) npm run build` (escribe `CAMINOS=…`, `BASES=…` y `CAPSULAS=…`), salida `site/dist`, variable `SITE_URL`.
 
 ## Licencias
 

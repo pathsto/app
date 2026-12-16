@@ -13,7 +13,7 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# La app se clona en gufa/ y cada carrera y cada base de materias comunes de carreras.json al lado, como pide el
+# La app se clona en gufa/ y cada camino y cada base de tramos comunes de caminos.json al lado, como pide el
 # README (tools/traer-carreras.mjs ..): así quedan donde las busca por defecto.
 defaults:
   run:
@@ -50,7 +50,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Chromium para la prueba de navegador
         run: npx playwright install --with-deps --only-shell chromium
-      - name: Clonar las carreras, las bases y los cursos de carreras.json
+      - name: Clonar los caminos, las bases y los cursos de caminos.json
         run: node tools/traer-carreras.mjs ..
       - name: Tipos de la API
         run: npm run typecheck -w api
@@ -58,28 +58,31 @@ jobs:
         run: npm test
         env:
           TEST_DATABASE_URL: postgres://gufa:gufa@localhost:5432/gufa_test
-      - name: Validador y sitio con la carrera y la base de ejemplo
+      - name: Validador y sitio con el camino y la base de ejemplo
         run: |
           # Arma el sitio (npm run build), dice cuánto tardó y cuánto pesa, y falla si una página pasa el tope (tools/peso.mjs).
           node tools/peso.mjs --armar
-          ! grep -q 'materias/leer/01/' site/dist/ejemplo/materias/contar/01/index.html   # la navegación de una clase no lista las otras materias
-          ! grep -q '<starlight-\|sl-markdown-content' site/dist/ejemplo/materias/contar/01/index.html   # plantillas propias, sin Starlight
-          test -s site/dist/ejemplo/materias/contar/01/index.html
-          test -s site/dist/ejemplo/materias/leer/01/index.html     # materia común, leída de tools/ejemplo-base
-          grep -q 'data-carrera="comunes-ficticias"' site/dist/ejemplo/materias/leer/01/index.html   # su avance va con el id de la base
+          ! grep -q 'tramos/leer/01/' site/dist/ejemplo/tramos/contar/01/index.html   # la navegación de una clase no lista los otros tramos
+          ! grep -q '<starlight-\|sl-markdown-content' site/dist/ejemplo/tramos/contar/01/index.html   # plantillas propias, sin Starlight
+          test -s site/dist/ejemplo/tramos/contar/01/index.html
+          test -s site/dist/ejemplo/tramos/leer/01/index.html     # tramo común, leída de tools/ejemplo-base
+          grep -q 'data-carrera="comunes-ficticias"' site/dist/ejemplo/tramos/leer/01/index.html   # su avance va con el id de la base
           test -s site/dist/materias/contar/01/index.html   # la dirección vieja redirige
-          test -s site/dist/en/ejemplo/materias/contar/01/index.html
-          grep -q 'lang="en"' site/dist/en/ejemplo/materias/contar/01/index.html
-          grep -q 'gufa-sin-traducir' site/dist/en/ejemplo/materias/contar/01/index.html
-          grep -q '>Pruebas<' site/dist/index.html      # la portada agrupa por la vertical de carrera.json
+          # Las direcciones con materias/ redirigen a tramos/, en los dos idiomas (docs/formato.md)
+          grep -q 'url=/ejemplo/tramos/contar/01/' site/dist/ejemplo/materias/contar/01/index.html
+          grep -q 'url=/en/ejemplo/tramos/contar/01/' site/dist/en/ejemplo/materias/contar/01/index.html
+          test -s site/dist/en/ejemplo/tramos/contar/01/index.html
+          grep -q 'lang="en"' site/dist/en/ejemplo/tramos/contar/01/index.html
+          grep -q 'gufa-sin-traducir' site/dist/en/ejemplo/tramos/contar/01/index.html
+          grep -q '>Pruebas<' site/dist/index.html      # la portada agrupa por la vertical de camino.json
           grep -q '>Testing<' site/dist/en/index.html   # y la traduce
           # Imágenes, fórmulas y diagramas armados en el build (tools/medios.mjs): la clase de prueba contar/03, en los dos idiomas
-          for f in site/dist/ejemplo/materias/contar/03/index.html site/dist/en/ejemplo/materias/contar/03/index.html; do
+          for f in site/dist/ejemplo/tramos/contar/03/index.html site/dist/en/ejemplo/tramos/contar/03/index.html; do
             grep -q 'src="/medios/img/[0-9a-f]*\.webp"[^>]* width="1440" height="480" loading="lazy"' $f
             grep -q 'class="katex"' $f && grep -q 'href="/medios/katex/' $f
             grep -q '<figure class="gufa-diagrama"[^>]*><svg' $f
           done
-          ! grep -q '/medios/katex/' site/dist/ejemplo/materias/contar/01/index.html   # sin fórmulas, sin la hoja de KaTeX
+          ! grep -q '/medios/katex/' site/dist/ejemplo/tramos/contar/01/index.html   # sin fórmulas, sin la hoja de KaTeX
           ls site/dist/medios/img/*.webp site/dist/medios/img/*.svg
           # Cursos en cápsulas (docs/capsulas.md): el inicio, la unidad escrita en los dos idiomas, las preguntas del repaso,
           # la tarjeta en la portada y ninguna página para una unidad sin cápsulas escritas
@@ -96,9 +99,9 @@ jobs:
           CONTENT_DIR: tools/ejemplo
           BASES: tools/ejemplo-base
           CAPSULAS: tools/ejemplo-capsulas
-      - name: Traducciones de las carreras y las bases de carreras.json
+      - name: Traducciones de los caminos y las bases de caminos.json
         run: npm run traducir
-      - name: Validador y sitio con las carreras y las bases de carreras.json
+      - name: Validador y sitio con los caminos y las bases de caminos.json
         run: |
           node tools/peso.mjs --armar
           node tools/probar-navegador.mjs

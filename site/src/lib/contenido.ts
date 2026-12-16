@@ -394,7 +394,7 @@ export function unidades(clases: ClaseEnMateria[], desafios: DesafioEnMateria[] 
   return tramos;
 }
 
-/** Las dos cifras del desafío: "01" para intro-seguridad/desafio-01. */
+/** Las dos cifras del desafío: "01" para <materia>/desafio-01. */
 export const numeroDesafio = (d: Desafio) => d.carpeta.slice(0, 2);
 
 /** Un Markdown en un idioma, sin el frontmatter de la traducción. Si no está traducido, el original. */

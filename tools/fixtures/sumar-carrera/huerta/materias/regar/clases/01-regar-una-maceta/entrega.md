@@ -1,0 +1,3 @@
+- Maceta (tamaño):
+- Mililitros hasta que salió agua:
+- Cómo lo verifiqué:

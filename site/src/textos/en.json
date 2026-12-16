@@ -1091,8 +1091,8 @@
       "other": "{n} units, one idea a day in 2 or 3 minutes."
     },
     "publicadas": {
-      "one": "1 published capsule",
-      "other": "{n} published capsules"
+      "one": "1 capsule ready to read",
+      "other": "{n} capsules ready to read"
     },
     "portadaTitulo": "Capsules: learn something every day",
     "portadaBajada": "Short courses to read on your phone: one idea per screen, in 2 or 3 minutes, with questions from memory and reviews that come back a few days later.",

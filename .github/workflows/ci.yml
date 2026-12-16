@@ -50,7 +50,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Chromium para la prueba de navegador
         run: npx playwright install --with-deps --only-shell chromium
-      - name: Clonar las carreras y las bases de carreras.json
+      - name: Clonar las carreras, las bases y los cursos de carreras.json
         run: node tools/traer-carreras.mjs ..
       - name: Tipos de la API
         run: npm run typecheck -w api
@@ -81,11 +81,20 @@ jobs:
           done
           ! grep -q '/medios/katex/' site/dist/ejemplo/materias/contar/01/index.html   # sin fórmulas, sin la hoja de KaTeX
           ls site/dist/medios/img/*.webp site/dist/medios/img/*.svg
-          node tools/probar-navegador.mjs
+          # Cursos en cápsulas (docs/capsulas.md): el inicio, la unidad escrita en los dos idiomas, las preguntas del repaso,
+          # la tarjeta en la portada y ninguna página para una unidad sin cápsulas escritas
+          test -s site/dist/capsulas/capsulas-ficticias/index.html
+          grep -q 'data-capsulas-datos' site/dist/capsulas/capsulas-ficticias/mirar/index.html
+          grep -q 'lang="en"' site/dist/en/capsulas/capsulas-ficticias/mirar/index.html
+          grep -q '"mirar/02"' site/dist/capsulas/capsulas-ficticias/preguntas.json
+          grep -q 'href="/capsulas/capsulas-ficticias/"' site/dist/index.html
+          test ! -e site/dist/capsulas/capsulas-ficticias/juntar/index.html
+          node tools/probar-navegador.mjs   # también contesta y repasa cápsulas, y las lee sin JavaScript
           node tools/probar-wikipedia.mjs   # la palabra clave de la clase de ejemplo y su ficha
         env:
           CONTENT_DIR: tools/ejemplo
           BASES: tools/ejemplo-base
+          CAPSULAS: tools/ejemplo-capsulas
       - name: Traducciones de las carreras y las bases de carreras.json
         run: npm run traducir
       - name: Validador y sitio con las carreras y las bases de carreras.json

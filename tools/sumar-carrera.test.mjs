@@ -99,7 +99,6 @@ test("el código de la app no nombra ninguna carrera, base ni curso en cápsulas
     } catch {}
   }
   for (const { repo } of basesConfiguradas()) nombres.add(repo).add(basename(repo));
-  nombres.add("capsulas-ficticias");
   for (const { repo, dir } of capsulasConfiguradas()) {
     nombres.add(repo).add(basename(repo));
     try {

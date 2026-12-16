@@ -117,7 +117,8 @@ test("la carrera de ejemplo tiene sus artículos en la caché del repo, en cada 
   const { enlaces, avisos } = enlacesDeContenido(new URL("./ejemplo", import.meta.url).pathname);
   assert.deepEqual(avisos, []);
   const cache = leerCache(RUTA_CACHE);
-  assert.deepEqual(enlaces.map((e) => e.clave).sort(), ["en:Newline", "es:Nueva_línea"]);
+  // contar/01 y contar/03 enlazan los mismos dos artículos.
+  assert.deepEqual([...new Set(enlaces.map((e) => e.clave))].sort(), ["en:Newline", "es:Nueva_línea"]);
   for (const e of enlaces) assert.ok(cache[e.clave]?.extracto, `falta ${e.clave} en site/wikipedia.json`);
 });
 

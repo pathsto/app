@@ -20,6 +20,9 @@
 // acierta, lo pasa a dentro de 7 días; y «Lo demostrado» muestra el criterio.
 // En la portada y en una clase, en cada idioma, mira el pie: que sea el contentinfo de la página, que enlace el repo de la
 // app y el de cada carrera y cada base que usa el build (carreras.json), y que el tema elegido ahí quede guardado.
+// En las páginas con imágenes, fórmulas o diagramas (tools/medios.mjs) mira que las imágenes carguen con medidas y carga
+// diferida, que las fórmulas tengan la hoja de estilos de KaTeX, que los diagramas se vean y tengan nombre, y que nada pida
+// cosas a otro sitio.
 // Uso: npm run build && npm run probar:navegador  (o node tools/probar-navegador.mjs [carpeta del sitio])
 // Necesita Chromium para Playwright: npx playwright install --only-shell chromium
 import assert from "node:assert/strict";
@@ -104,6 +107,7 @@ assert.ok(castellano.length > 0 && lista.length > castellano.length, "faltan cla
 const conEvaluarte = paginas(DIST, /id="evaluarte"/);
 const conVerdaderoFalso = paginas(DIST, /id="vf"/);
 const conDesafio = paginas(DIST, /id="pruebas-desafio"/);
+const conMedios = paginas(DIST, /class="gufa-diagrama"|class="katex"|src="\/medios\/img\//);
 
 const srv = await servidor();
 const base = `http://127.0.0.1:${srv.address().port}`;
@@ -195,6 +199,7 @@ try {
   for (const ruta of conDesafio) await probarPagina(ruta, probarPruebasDesafio);
   for (const ruta of ["/", "/en/", castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarPie);
   for (const ruta of ["/mi-avance/", "/en/mi-avance/"]) await probarPagina(ruta, probarBorrarCuenta);
+  for (const ruta of conMedios) await probarPagina(ruta, probarMedios);
 } finally {
   await navegador.close();
   srv.close();
@@ -210,10 +215,13 @@ async function probarPagina(ruta, probar) {
   const errores = [];
   page.on("pageerror", (e) => errores.push(`pageerror: ${e.message}`));
   page.on("console", (m) => m.type() === "error" && errores.push(`console: ${m.text()}`));
-  const api = { sesion: false, guardadas: [], intentos: [], desafios: [], desmarcados: [], respuestas: [] };
+  const api = { sesion: false, guardadas: [], intentos: [], desafios: [], desmarcados: [], respuestas: [], afuera: [] };
   await contexto.route("**/*", async (r) => {
     const url = new URL(r.request().url());
-    if (url.origin !== base) return r.fulfill({ status: 204, body: "" });
+    if (url.origin !== base) {
+      api.afuera.push(url.href);
+      return r.fulfill({ status: 204, body: "" });
+    }
     if (url.pathname === "/api/yo" && api.sesion) return r.fulfill({ status: 200, contentType: "application/json", body: '{"nombre":"puma-cobalto","alta":"2026-01-01"}' });
     if (url.pathname === "/api/autoevaluaciones" && api.sesion) {
       api.guardadas.push(JSON.parse(r.request().postData() ?? "{}"));
@@ -742,6 +750,88 @@ async function probarPruebasDesafio(page, api) {
   return `desafío ${numero} marcado y desmarcado, con y sin sesión, contado en Mi avance`;
 }
 
+// --- Imágenes, fórmulas y diagramas (tools/medios.mjs)
+
+/**
+ * Una página con imágenes, fórmulas o diagramas: cada imagen carga desde /medios/img/ con su ancho y alto y carga
+ * diferida, las fórmulas tienen la hoja de estilos de KaTeX (y sus fuentes), los diagramas se dibujan como SVG con
+ * nombre, y nada de eso pide algo a otro sitio.
+ */
+async function probarMedios(page, api) {
+  // En una clase, el script de la página cierra los pasos que no son el actual (y los tramos lejanos) al arrancar y cada
+  // vez que se vuelve a dibujar: se espera a que arranque y, antes de mirar cada cosa, se abre todo lo que la tapa.
+  if (await page.locator("#clase").count()) await page.locator(".gufa-paso.actual").first().waitFor({ timeout: 5000 });
+  const mostrar = async (loc) => {
+    await loc.evaluate((el) => {
+      for (let x = el.closest("[hidden]"); x; x = el.closest("[hidden]")) x.hidden = false;
+    });
+    await loc.scrollIntoViewIfNeeded();
+  };
+  const imagenes = page.locator('.gufa-md img[src^="/medios/img/"]');
+  for (const img of await imagenes.all()) {
+    await mostrar(img);
+    assert.equal(await img.getAttribute("loading"), "lazy");
+    assert.ok(Number(await img.getAttribute("width")) > 0 && Number(await img.getAttribute("height")) > 0, "una imagen sin medidas");
+    assert.ok((await img.getAttribute("alt"))?.trim(), "una imagen sin texto alternativo");
+    await page.waitForFunction((el) => el.complete && el.naturalWidth > 0, await img.elementHandle(), { timeout: 5000 });
+  }
+  const formulas = await page.locator(".katex").count();
+  if (formulas) {
+    const hoja = await page.evaluate(() => [...document.styleSheets].find((s) => s.href?.includes("/medios/katex/"))?.cssRules.length ?? 0);
+    assert.ok(hoja > 0, "la página tiene fórmulas y no cargó la hoja de estilos de KaTeX");
+    await mostrar(page.locator(".katex").first());
+    await page.waitForFunction(() => document.fonts.check('16px "KaTeX_Main"') || document.fonts.check('16px "KaTeX_Math"'), null, { timeout: 5000 });
+  }
+  const diagramas = page.locator("figure.gufa-diagrama > svg");
+  for (const svg of await diagramas.all()) {
+    assert.equal(await svg.getAttribute("role"), "img");
+    assert.ok((await svg.getAttribute("aria-label"))?.trim(), "un diagrama sin nombre");
+    await mostrar(svg);
+    const caja = await svg.boundingBox();
+    assert.ok(caja && caja.width > 50 && caja.height > 20, "un diagrama que no se ve");
+  }
+  // En celu la letra de los diagramas no baja de 12 px (la figura se desplaza de costado), y en claro y en oscuro cada
+  // texto del diagrama llega a 4,5:1 contra el fondo.
+  let contrasteMinimo = Infinity;
+  if (await diagramas.count()) {
+    await page.setViewportSize({ width: 360, height: 800 });
+    const letra = await diagramas.first().evaluate((svg) => {
+      const escala = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+      return Math.min(...[...svg.querySelectorAll("text")].map((t) => Number(t.getAttribute("font-size")) * escala));
+    });
+    assert.ok(letra >= 11.99, `en celu la letra del diagrama se ve a ${letra.toFixed(1)} px`);
+    for (const tema of ["light", "dark"]) {
+      await page.evaluate((t) => (document.documentElement.dataset.theme = t), tema);
+      const ratio = await diagramas.first().evaluate((svg) => {
+        const rgb = (c) => {
+          const n = c.match(/[\d.]+/g).map(Number);
+          return { v: n.slice(0, 3), a: n[3] ?? 1 };
+        };
+        const lum = ([r, g, b]) => {
+          const f = (x) => ((x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+          return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+        };
+        let fondo = null;
+        for (let el = svg; el && !fondo; el = el.parentElement) {
+          const c = rgb(getComputedStyle(el).backgroundColor);
+          if (c.a > 0.5) fondo = c.v;
+        }
+        fondo ??= [255, 255, 255];
+        return Math.min(
+          ...[...svg.querySelectorAll("text")].map((t) => {
+            const [a, b] = [lum(rgb(getComputedStyle(t).fill).v), lum(fondo)];
+            return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+          }),
+        );
+      });
+      assert.ok(ratio >= 4.5, `en tema ${tema === "light" ? "claro" : "oscuro"} un texto del diagrama tiene contraste ${ratio.toFixed(2)}:1`);
+      contrasteMinimo = Math.min(contrasteMinimo, ratio);
+    }
+  }
+  assert.deepEqual(api.afuera, [], "pidió cosas a otro sitio");
+  return `${await imagenes.count()} imagen(es), ${formulas} fórmula(s) y ${await diagramas.count()} diagrama(s)${contrasteMinimo < Infinity ? ` (contraste ${contrasteMinimo.toFixed(1)}:1 o más)` : ""}, sin pedir nada afuera`;
+}
+
 async function assertTexto(locator, re, como = "texto") {
   await locator.waitFor({ state: "attached" });
   const leer = () => (como === "html" ? locator.innerHTML() : locator.textContent());
@@ -749,7 +839,7 @@ async function assertTexto(locator, re, como = "texto") {
   assert.match((await leer()) ?? "", re);
 }
 
-const todas = lista.length + conEvaluarte.length + conVerdaderoFalso.length + conDesafio.length;
+const todas = lista.length + conEvaluarte.length + conVerdaderoFalso.length + conDesafio.length + conMedios.length;
 if (fallas.length) {
   console.error(`\n${fallas.length} de ${todas} páginas fallaron.`);
   process.exit(1);
@@ -757,3 +847,4 @@ if (fallas.length) {
 console.log(`\n${lista.length} clases recorridas sin errores${comunes ? `, ${comunes} de materias comunes` : ""}.`);
 if (conEvaluarte.length) console.log(`${conEvaluarte.length} páginas de materia con «Evaluarte» y ${conVerdaderoFalso.length} de verdadero o falso, sin errores.`);
 if (conDesafio.length) console.log(`${conDesafio.length} páginas de desafío con «Pasé las pruebas», sin errores.`);
+if (conMedios.length) console.log(`${conMedios.length} página(s) con imágenes, fórmulas o diagramas, sin errores.`);

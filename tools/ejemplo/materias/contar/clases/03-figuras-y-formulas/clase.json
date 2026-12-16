@@ -1,0 +1,54 @@
+{
+  "id": "contar/03",
+  "titulo": "Figuras, fórmulas y diagramas: una clase de prueba",
+  "version": "0.1.0",
+  "estado": "borrador",
+  "objetivos": [
+    "Probar cómo se ven una imagen, una fórmula y un diagrama en una clase"
+  ],
+  "minutos": 10,
+  "pasos": [
+    {
+      "id": "previa",
+      "tipo": "pregunta_previa",
+      "titulo": "Antes de leer",
+      "texto": "Si un archivo tiene tres renglones, ¿cuántos saltos de línea tiene?",
+      "sin_ia": true
+    },
+    {
+      "id": "lectura",
+      "tipo": "lectura",
+      "titulo": "Lectura",
+      "archivo": "lectura.md"
+    },
+    {
+      "id": "practica",
+      "tipo": "practica",
+      "titulo": "Práctica: dibujar",
+      "archivo": "practica.md",
+      "entrega": true
+    },
+    {
+      "id": "error",
+      "tipo": "error_plantado",
+      "titulo": "Error plantado",
+      "archivo": "error.md",
+      "pista": "Mirá la fórmula con un archivo de un solo renglón.",
+      "solucion": "error-solucion.md"
+    },
+    {
+      "id": "autoevaluacion",
+      "tipo": "autoevaluacion",
+      "titulo": "Autoevaluación",
+      "archivo": "autoevaluacion.json",
+      "sin_ia": true
+    },
+    {
+      "id": "entrega",
+      "tipo": "entrega",
+      "titulo": "Entrega",
+      "plantilla": "entrega.md",
+      "va_a": "progreso"
+    }
+  ]
+}

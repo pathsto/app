@@ -111,7 +111,7 @@ test("el validador avisa lo que falta traducir y lista el estado por clase, sin 
   assert.ok(avisos.includes("contar/01: faltan en inglés (en) solucion-practica.md, error.md, error-solucion.md, entrega.md"), avisos.join("\n"));
   assert.ok(avisos.includes("contar/desafio-01: falta la traducción al inglés (en)"), avisos.join("\n"));
   const resumen = resumenTraducciones(traducciones).join("\n");
-  assert.match(resumen, /Traducciones al inglés \(en\): 2 de 5 al día\./);
+  assert.match(resumen, /Traducciones al inglés \(en\): 2 de 6 al día\./);
   assert.match(resumen, /contar\/01\s+4 de 8 al día · 4 faltan/);
 });
 

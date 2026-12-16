@@ -21,7 +21,7 @@ Qué controla el validador (`npm run validar`), con error:
 | Formatos: `.webp`, `.svg`, `.png`, `.jpg` o `.jpeg` | GIF, BMP y TIFF pesan de más para lo que muestran |
 | Hasta **300 KB** por archivo | Una foto en WebP de 1440 px de ancho entra con holgura; un PNG que no entra conviene pasarlo a WebP |
 | Las medidas se pueden leer (un SVG dice `viewBox`, o `width` y `height`) | El sitio reserva el lugar de la imagen y la página no salta al cargarla |
-| Un SVG no trae `<script>`, atributos `on…`, `javascript:`, `<foreignObject>` ni pide cosas a otro sitio | Se sirve desde el mismo origen que el sitio: abierto suelto, correría su código |
+| Un SVG no trae elementos `script`, `foreignObject`, `handler` ni `listener`, atributos `on…`, links `javascript:` o `data:text/html`, ni pide cosas a otro sitio, con o sin prefijo (`svg:script`, `ev:onclick`, `xlink:href`) y aunque esté escrito con entidades (`java&#x09;script:`) | Se sirve desde el mismo origen que el sitio: abierto suelto, correría su código |
 
 Avisa, sin fallar, si una imagen de la carpeta no la usa ningún Markdown (ni el original ni las traducciones).
 
@@ -59,7 +59,7 @@ flowchart LR
 ```
 ````
 
-Se convierten a SVG al armar el sitio con [beautiful-mermaid](https://github.com/lukilabs/beautiful-mermaid), que entiende la sintaxis de Mermaid y dibuja sin navegador. El SVG va dentro de la página, con los colores del tema (claro u oscuro) y la letra del sitio.
+Se convierten a SVG al armar el sitio con [beautiful-mermaid](https://github.com/lukilabs/beautiful-mermaid), que entiende la sintaxis de Mermaid y dibuja sin navegador. El SVG va dentro de la página, con los colores del tema (claro u oscuro) y la letra del sitio. Todo su texto, también las etiquetas de las flechas, va con el color del texto de la página, que llega a contraste 4,5:1 en los dos temas. La letra no se ve nunca a menos de 12 px: el diagrama se muestra al ancho que hace falta para eso y, si no entra en la columna (en celu), se desplaza de costado.
 
 Tipos que se dibujan: `flowchart` (o `graph`), `stateDiagram`, `sequenceDiagram`, `classDiagram`, `erDiagram` y `xychart`. Otros (`pie`, `gantt`, `mindmap`…) dan error en el validador; en el sitio quedarían como código.
 

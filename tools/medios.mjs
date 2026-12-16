@@ -21,6 +21,8 @@ export const FORMATOS_IMAGEN = { ".webp": "image/webp", ".png": "image/png", ".j
 export const TOPE_IMAGEN_KB = 300;
 /** Ancho máximo con el que se sirve una imagen que no es SVG: la columna de lectura, al doble para pantallas densas. */
 export const ANCHO_MAXIMO = 1440;
+/** El tamaño de letra más chico, en px, con que se muestra el texto de un diagrama. */
+export const TEXTO_MINIMO = 12;
 /** Dónde sirve el sitio las imágenes y la hoja de estilos de KaTeX (una dirección reservada: ninguna carrera puede llamarse así). */
 export const DIR_MEDIOS = "medios";
 
@@ -67,14 +69,23 @@ export function diagrama(fuenteCompleta) {
   const id = `gufa-diagrama-${huella(fuenteCompleta, 10)}`;
   const ids = new Set([...svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
   let limpio = svg
-    .replace(/^[ \t]*@import[^;]*;[ \t]*\n?/gm, "") // la fuente de Google Fonts: ni pedidos afuera ni rastro de quien lee
+    .replace(/^[ \t]*@import\b.*\n?/gm, "") // la fuente de Google Fonts: ni pedidos afuera ni rastro de quien lee
     .replace(/^([ \t]*)text \{[^}]*\}/m, `$1#${id} text { font-family: inherit; }`)
     .replace(/^([ \t]*)svg \{/m, `$1#${id} {`)
     .replace(/\sdata-[a-z-]+="[^"]*"/g, "");
   for (const x of ids) limpio = limpio.replaceAll(`id="${x}"`, `id="${id}-${x}"`).replaceAll(`url(#${x})`, `url(#${id}-${x})`).replaceAll(`href="#${x}"`, `href="#${id}-${x}"`);
+  // El texto secundario (etiquetas de las flechas, notas, tipos) va con el color del texto y no con una mezcla con el
+  // fondo, que no llega a contraste 4,5:1 ni en claro ni en oscuro.
+  limpio = limpio.replace(/(<text\b[^>]*\sfill=")var\(--_text-(?:sec|muted|faint)\)"/g, '$1var(--_text)"');
+  // La letra más chica del diagrama no baja de TEXTO_MINIMO px: el SVG se muestra a ese ancho y, si no entra en la
+  // columna (en celu), se desplaza de costado en vez de achicarse.
+  const tamanos = [...limpio.matchAll(/font-size="([\d.]+)"/g)].map((m) => Number(m[1]));
+  const escala = Math.max(1, TEXTO_MINIMO / Math.min(TEXTO_MINIMO, ...tamanos));
+  const ancho = Math.ceil(Number(/^<svg\b[^>]*\swidth="([\d.]+)"/.exec(limpio)?.[1] ?? 0) * escala);
   const nombre = [titulo, descripcion].filter(Boolean).join(". ");
   limpio = limpio.replace(/^<svg\b/, `<svg id="${id}" role="img"${nombre ? ` aria-label="${atributo(nombre)}"` : ""}`);
-  return `<figure class="gufa-diagrama">${limpio.trim()}</figure>\n`;
+  if (ancho) limpio = limpio.replace(/^(<svg\b[^>]*\sstyle=")([^"]*)"/, `$1$2;width:${ancho}px;max-width:none;height:auto"`);
+  return `<figure class="gufa-diagrama" tabindex="0" style="overflow-x:auto">${limpio.trim()}</figure>\n`;
 }
 
 // Dónde puede empezar un bloque: después de un salto de renglón (marked pregunta desde el segundo carácter del texto que
@@ -182,14 +193,34 @@ export function medidas(datos, ext) {
   return null;
 }
 
-/** Lo que un SVG no puede traer: se sirve desde el mismo origen que el sitio, y abierto solo correría su código. */
+// Las entidades de XML (&#106;, &#x6A;, &colon;…) se leen como el carácter que son, para que no escondan nada.
+const ENTIDADES = { colon: ":", tab: "\t", newline: "\n", lt: "<", gt: ">", amp: "&", quot: '"', apos: "'", sol: "/", lpar: "(", rpar: ")" };
+const sinEntidades = (t) =>
+  t.replace(/&(?:#x([0-9a-f]+)|#(\d+)|([a-z]+));?/gi, (todo, hex, dec, nombre) => {
+    if (hex || dec) {
+      const n = parseInt(hex ?? dec, hex ? 16 : 10);
+      return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : "";
+    }
+    return ENTIDADES[nombre.toLowerCase()] ?? todo;
+  });
+
+/**
+ * Lo que un SVG no puede traer: se sirve desde el mismo origen que el sitio, y abierto solo correría su código. Se mira
+ * cada elemento y cada atributo sin importar su prefijo de espacio de nombres (svg:script, xlink:href, ev:onclick), y las
+ * direcciones con las entidades ya leídas y sin espacios ni caracteres de control en el medio (java&#x09;script:).
+ */
 export function riesgosDeSvg(texto) {
   const riesgos = [];
-  if (/<script\b/i.test(texto)) riesgos.push("trae <script>");
-  if (/\son[a-z]+\s*=/i.test(texto)) riesgos.push("trae atributos on… (código que corre al tocarlo)");
-  if (/javascript:/i.test(texto)) riesgos.push("trae un link javascript:");
-  if (/<foreignObject\b/i.test(texto)) riesgos.push("trae <foreignObject>");
-  if (/(?:href|src)\s*=\s*["']\s*(?:https?:)?\/\//i.test(texto) || /@import|url\(\s*["']?\s*(?:https?:)?\/\//i.test(texto)) riesgos.push("pide algo a otro sitio");
+  const pre = "(?:[\\w.-]+:)?"; // un prefijo de espacio de nombres, si hay
+  const elemento = (nombre) => new RegExp(`<\\s*${pre}${nombre}(?=[\\s/>])`, "i");
+  if (elemento("script").test(texto)) riesgos.push("trae un elemento script");
+  if (elemento("foreignObject").test(texto)) riesgos.push("trae un elemento foreignObject");
+  if (elemento("(?:handler|listener)").test(texto)) riesgos.push("trae un elemento handler o listener (código que corre con un evento)");
+  if (new RegExp(`[\\s"'/]${pre}on[a-z]+\\s*=`, "i").test(texto)) riesgos.push("trae atributos on… (código que corre al tocarlo)");
+  const leido = sinEntidades(texto).replace(/[\u0000-\u0020\u007f-\u009f\u00ad\u200b-\u200f\u2028\u2029\ufeff]+/g, "");
+  if (/(?:java|vb)script:/i.test(leido)) riesgos.push("trae un link javascript:");
+  if (/data:text\/html/i.test(leido)) riesgos.push("trae un link data:text/html");
+  if (/(?:href|src)=["'](?:https?:)?\/\//i.test(leido) || /@import|url\(["']?(?:https?:)?\/\//i.test(leido)) riesgos.push("pide algo a otro sitio");
   return riesgos;
 }
 

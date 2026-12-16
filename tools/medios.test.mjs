@@ -216,7 +216,7 @@ test("un diagrama sale como SVG dentro de la página, con nombre, los colores de
   const html = md.parse("```mermaid\nflowchart LR\n  accTitle: Dos pasos\n  accDescr: A lleva a B.\n  A --> B\n```");
   assert.match(html, /^<figure class="gufa-diagrama"[^>]*><svg id="gufa-diagrama-[0-9a-f]{10}" role="img" aria-label="Dos pasos\. A lleva a B\."/);
   assert.doesNotMatch(html, /@import|googleapis|accTitle|data-label/);
-  assert.match(html, /var\(--sl-color-text/);
+  assert.match(html, /var\(--tinta/);
   // Los ids del SVG llevan el del diagrama, y el estilo queda dentro de él: dos diagramas en la misma página no chocan.
   const id = /<svg id="([^"]+)"/.exec(html)[1];
   assert.match(html, new RegExp(`id="${id}-arrowhead"`));

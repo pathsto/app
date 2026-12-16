@@ -1,0 +1,170 @@
+---
+// La plantilla de todas las páginas del sitio: la cabeza, el encabezado (marca, la materia o la carrera de la página,
+// Mi avance y los idiomas), la navegación de la carrera (dónde estás y las otras páginas de la materia, plegadas), el
+// contenido, los enlaces a la página anterior y la siguiente, y el pie. El estilo está en src/styles/taller.css.
+//
+// Cada página dice su título y su idioma. Con `cabecera`, la plantilla dibuja arriba el título de la página: en un panel
+// (hero, con su rótulo, la bajada y, si hay, una ilustración) o simple, sin panel; sin `cabecera` la página dibuja el suyo.
+import "../styles/taller.css";
+import "../styles/gufa.css";
+import Encabezado from "../components/Encabezado.astro";
+import Navegacion from "../components/Navegacion.astro";
+import Pie from "../components/Pie.astro";
+import { idiomas, prefijo } from "../lib/contenido";
+import { traductor } from "../lib/textos";
+import { barraDePagina, anteriorYSiguiente } from "../lib/barra";
+import { planesDeCarreras } from "../lib/indice";
+import fuente from "../fuentes/commissioner.woff2?url";
+
+interface Props {
+  titulo: string;
+  idioma: string;
+  descripcion?: string;
+  /** El título en la pestaña, si no es «<titulo> · GUFA». */
+  tituloPestana?: string;
+  /** Cómo dibuja la plantilla el título: en un panel («hero»), simple o nada (la página lo dibuja). */
+  cabecera?: "hero" | "simple" | false;
+  /** El rótulo chico arriba del título. Acepta HTML (un enlace a la materia, por ejemplo). */
+  rotulo?: string;
+  /** El ancho del contenido: el del sitio o el de una lectura. */
+  ancho?: "sitio" | "lectura";
+  /** Sin los enlaces a la página anterior y la siguiente. */
+  sinVecinas?: boolean;
+}
+const { titulo, idioma, descripcion, tituloPestana, cabecera = "simple", rotulo, ancho = "sitio", sinVecinas = false } = Astro.props;
+const t = traductor(idioma);
+const ruta = Astro.url.pathname;
+const { barra, recorrido } = barraDePagina(ruta, idioma, planesDeCarreras(idioma), t);
+const { prev, next } = sinVecinas ? {} : anteriorYSiguiente(recorrido);
+const caja = ancho === "lectura" ? "caja-lectura" : "caja";
+// Las otras versiones de esta página, para los buscadores: la ruta sin el prefijo del idioma, con el de cada uno.
+const pref = prefijo(idioma);
+const sinPrefijo = pref && ruta.startsWith(pref) ? ruta.slice(pref.length) || "/" : ruta;
+const alternas = idiomas().map((i) => ({ idioma: i, href: `${prefijo(i)}${sinPrefijo}` }));
+const absoluta = (href: string) => (Astro.site ? new URL(href, Astro.site).href : href);
+const conArte = Astro.slots.has("arte");
+---
+
+<!doctype html>
+<html lang={idioma} dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloPestana ?? `${titulo} · GUFA`}</title>
+    {descripcion && <meta name="description" content={descripcion} />}
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={fuente} as="font" type="font/woff2" crossorigin />
+    {Astro.site && <link rel="canonical" href={absoluta(ruta)} />}
+    {alternas.length > 1 && alternas.map((a) => <link rel="alternate" hreflang={a.idioma} href={absoluta(a.href)} />)}
+    {/* El tema antes de dibujar, para que no parpadee: el que eligió la persona en el pie o el del sistema. */}
+    <script is:inline>
+      (() => {
+        let t = localStorage.getItem("gufa-tema") ?? localStorage.getItem("starlight-theme");
+        if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="saltar" href="#main">{t("sitio.saltar")}</a>
+    <Encabezado idioma={idioma} ruta={ruta} barra={barra} />
+    <main id="main">
+      {barra.length > 0 && <Navegacion idioma={idioma} barra={barra} caja={caja} />}
+      {
+        cabecera === "hero" && (
+          <section class="hero">
+            <div class:list={["hero-dentro", caja, { "con-arte": conArte }]}>
+              <div>
+                {rotulo && <p class="k" set:html={rotulo} />}
+                <h1>{titulo}</h1>
+                <slot name="bajada" />
+              </div>
+              <slot name="arte" />
+            </div>
+          </section>
+        )
+      }
+      {
+        cabecera === "simple" && (
+          <header class:list={["cabecera", caja]}>
+            {rotulo && <p class="k" set:html={rotulo} />}
+            <h1>{titulo}</h1>
+            <slot name="bajada" />
+          </header>
+        )
+      }
+      <div class:list={["contenido", caja]}>
+        <slot />
+      </div>
+      {
+        (prev || next) && (
+          <nav class:list={["gufa-pagina-vecinas", caja]} aria-label={t("sitio.vecinas")}>
+            {prev ? (
+              <a href={prev.href} rel="prev">
+                <span class="gufa-nota">{t("sitio.anterior")}</span>
+                <span>← {prev.label}</span>
+              </a>
+            ) : (
+              <span />
+            )}
+            {next && (
+              <a href={next.href} rel="next" class="siguiente">
+                <span class="gufa-nota">{t("sitio.siguiente")}</span>
+                <span>{next.label} →</span>
+              </a>
+            )}
+          </nav>
+        )
+      }
+    </main>
+    <Pie idioma={idioma} />
+  </body>
+</html>
+
+<style is:global>
+  .contenido {
+    padding-bottom: 1rem;
+  }
+  .hero + .contenido,
+  .cabecera + .contenido {
+    margin-top: clamp(1.75rem, 4vw, 2.75rem);
+  }
+  .gufa-pagina-vecinas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 3rem;
+  }
+  .gufa-pagina-vecinas a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-height: 3.25rem;
+    padding: 0.9rem 1.1rem;
+    border: 2px solid var(--linea);
+    border-radius: var(--radio);
+    font-weight: 750;
+    text-decoration: none;
+    color: var(--tinta);
+  }
+  .gufa-pagina-vecinas a:hover {
+    border-color: var(--acento);
+    color: var(--acento);
+  }
+  .gufa-pagina-vecinas .siguiente {
+    text-align: end;
+    grid-column: 2;
+  }
+  @media (max-width: 30rem) {
+    .gufa-pagina-vecinas {
+      grid-template-columns: 1fr;
+    }
+    .gufa-pagina-vecinas .siguiente {
+      grid-column: 1;
+    }
+    .gufa-pagina-vecinas > span {
+      display: none;
+    }
+  }
+</style>

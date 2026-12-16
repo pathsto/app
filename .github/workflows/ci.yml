@@ -62,9 +62,8 @@ jobs:
         run: |
           # Arma el sitio (npm run build), dice cuánto tardó y cuánto pesa, y falla si una página pasa el tope (tools/peso.mjs).
           node tools/peso.mjs --armar
-          test -s site/dist/medios/iconos/*.svg   # los íconos de la interfaz, en un archivo compartido (src/lib/iconos.ts)
-          ! grep -q '<path d="m14.83 11.29' site/dist/ejemplo/materias/contar/01/index.html   # el triángulo de la barra no va en línea
-          ! grep -q 'materias/leer/01/' site/dist/ejemplo/materias/contar/01/index.html   # la barra de una clase no lista las otras materias
+          ! grep -q 'materias/leer/01/' site/dist/ejemplo/materias/contar/01/index.html   # la navegación de una clase no lista las otras materias
+          ! grep -q '<starlight-\|sl-markdown-content' site/dist/ejemplo/materias/contar/01/index.html   # plantillas propias, sin Starlight
           test -s site/dist/ejemplo/materias/contar/01/index.html
           test -s site/dist/ejemplo/materias/leer/01/index.html     # materia común, leída de tools/ejemplo-base
           grep -q 'data-carrera="comunes-ficticias"' site/dist/ejemplo/materias/leer/01/index.html   # su avance va con el id de la base

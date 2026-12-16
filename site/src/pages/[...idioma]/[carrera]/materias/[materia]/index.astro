@@ -1,5 +1,5 @@
 ---
-import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import Pagina from "../../../../../layouts/Pagina.astro";
 import ClaseDelPlan from "../../../../../components/ClaseDelPlan.astro";
 import AvisoIdioma from "../../../../../components/AvisoIdioma.astro";
 import {
@@ -63,7 +63,7 @@ const partesRegla = regla
 const resumenRegla = partesRegla.length ? t("materia.aprobar.resumen") : null;
 ---
 
-<StarlightPage frontmatter={{ title: materia.titulo, tableOfContents: false }}>
+<Pagina titulo={materia.titulo} idioma={idioma}>
   {hrefEvaluarte && <span hidden data-evaluarte={hrefEvaluarte} />}
   <AvisoIdioma estado={estadoMateria(materia, idioma)} idioma={idioma} />
   <p class="gufa-lead">{materia.objetivo}</p>
@@ -153,7 +153,7 @@ const resumenRegla = partesRegla.length ? t("materia.aprobar.resumen") : null;
       <p><a class="gufa-boton" href={hrefEvaluarte}>{t("materia.aprobar.ir")}</a></p>
     </details>
   )}
-</StarlightPage>
+</Pagina>
 
 <script>
   // La evaluación estaba en esta página: un enlace viejo a una de sus secciones lleva a la página de la evaluación.

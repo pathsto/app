@@ -1,6 +1,6 @@
 ---
 // Inicio de una carrera: su presentación (INICIO.md del repo de la carrera, o INICIO.en.md), por dónde empezar, el mapa y el plan.
-import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import Pagina from "../../../layouts/Pagina.astro";
 import AvisoIdioma from "../../../components/AvisoIdioma.astro";
 import Md from "../../../components/Md.astro";
 import { idiomas, parametroIdioma, urlEn, inicio, estadoCarrera } from "../../../lib/contenido";
@@ -49,7 +49,7 @@ const resumen =
   (clases.length === 0 ? t("inicio.clases0") : t("inicio.clases", { n: clases.length }));
 ---
 
-<StarlightPage frontmatter={{ title: carrera.titulo, description: carrera.descripcion, tableOfContents: false }}>
+<Pagina titulo={carrera.titulo} idioma={idioma} descripcion={carrera.descripcion}>
   <AvisoIdioma estado={estadoCarrera(carrera, idioma)} idioma={idioma} />
   {presentacion ? <Md html={presentacion.html} idioma={presentacion.idioma} pagina={idioma} class="gufa-inicio" /> : <p class="gufa-lead">{carrera.descripcion}</p>}
 
@@ -132,7 +132,7 @@ const resumen =
       </p>
     )
   }
-</StarlightPage>
+</Pagina>
 
 <script>
   import { api, yo } from "../../../lib/api";

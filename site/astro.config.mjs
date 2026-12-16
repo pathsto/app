@@ -1,9 +1,8 @@
 // @ts-check
 import { defineConfig } from "astro/config";
-import starlight from "@astrojs/starlight";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { carreras as configuradas, bases as basesConfiguradas, faltaCarrera, faltaBase, RESERVADAS } from "../tools/carrera.mjs";
-import { idiomasDe, autonimo } from "../tools/idiomas.mjs";
+import { idiomasDe } from "../tools/idiomas.mjs";
 import { RUTA_CACHE } from "../tools/wikipedia.mjs";
 
 // Las carreras y las bases de materias comunes salen de carreras.json (o de CARRERAS / CONTENT_DIR y BASES).
@@ -39,38 +38,9 @@ for (const { dir } of listaBases) {
   if (original !== ORIGINAL) throw new Error(`${dir}: el original de las materias comunes está en ${original} y el de las carreras en ${ORIGINAL}`);
 }
 const IDIOMAS = [...new Set([ORIGINAL, ...porCarrera.flat()])];
-const TRADUCCIONES = IDIOMAS.slice(1);
 process.env.GUFA_IDIOMAS = JSON.stringify(IDIOMAS);
 
-// Los dibujos de los íconos de Starlight que se comparten en un archivo (src/lib/iconos.ts). Starlight no exporta su lista,
-// así que se lee de su carpeta; si un día no está, los íconos quedan en línea como antes.
-const { ICONOS_COMPARTIDOS } = await import("./src/lib/iconos.ts");
-try {
-  const { Icons } = await import(new URL("./components-internals/Icons.js", import.meta.resolve("@astrojs/starlight")).href);
-  process.env.GUFA_ICONOS = JSON.stringify(Object.fromEntries(ICONOS_COMPARTIDOS.filter((n) => Icons[n]).map((n) => [n, Icons[n]])));
-} catch (e) {
-  console.warn(`aviso: los íconos quedan en línea en cada página (no se pudieron leer los de Starlight: ${e instanceof Error ? e.message : e})`);
-}
-
 const { carreras, materias, numero, url } = await import("./src/lib/contenido.ts");
-const { crearTraductor } = await import("./src/lib/traductor.ts");
-
-// Los textos de la interfaz, leídos del disco (textos.ts usa import.meta.glob, que es de Vite y no corre acá).
-const dirTextos = new URL("./src/textos/", import.meta.url);
-/** @type {Record<string, any>} */
-const diccionarios = Object.fromEntries(readdirSync(dirTextos).filter((f) => f.endsWith(".json")).map((f) => [f.slice(0, -5), leerJson(new URL(f, dirTextos).pathname)]));
-const tDe = (/** @type {string} */ idioma) => crearTraductor(idioma, diccionarios[idioma] ?? {}, diccionarios.es);
-const t = tDe(ORIGINAL);
-
-// Los enlaces del sitio en la barra de la configuración, con el rótulo del original y los demás idiomas en translations.
-function barraDelSitio(/** @type {string[]} */ idiomas, /** @type {(i: string) => (k: string) => string} */ tDe) {
-  return [["barra.inicio", "/"], ["barra.cuenta", "/cuenta/"], ["barra.acerca", "/acerca/"]].map(([clave, link]) => ({
-    label: tDe(idiomas[0])(clave),
-    link,
-    translations: Object.fromEntries(idiomas.slice(1).map((i) => [i, tDe(i)(clave)])),
-  }));
-}
-
 const leidas = carreras().map((carrera) => ({ carrera, materias: materias(carrera) }));
 for (const { carrera } of leidas) {
   if (RESERVADAS.includes(carrera.id)) throw new Error(`la carrera ${carrera.id} usa una dirección de la app`);
@@ -98,36 +68,31 @@ function redirecciones() {
   return r;
 }
 
+// El mapa del sitio para los buscadores (sitemap.xml), solo si se conoce la dirección del sitio (SITE_URL): todas las
+// páginas armadas menos las redirecciones de las direcciones viejas y la de error.
+/** @returns {import("astro").AstroIntegration} */
+function mapaDelSitio() {
+  return {
+    name: "gufa-mapa-del-sitio",
+    hooks: {
+      "astro:build:done": ({ dir, pages }) => {
+        const site = process.env.SITE_URL;
+        if (!site) return;
+        const viejas = new Set(Object.keys(redirecciones()).map((r) => r.replace(/^\//, "") + "/"));
+        const rutas = pages.map((p) => p.pathname).filter((r) => r !== "404/" && !viejas.has(r));
+        const urls = rutas.map((r) => `<url><loc>${new URL(r, site).href}</loc></url>`).join("");
+        writeFileSync(new URL("sitemap.xml", dir), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>\n`);
+      },
+    },
+  };
+}
+
 export default defineConfig({
   site: process.env.SITE_URL,
   redirects: redirecciones(),
-  integrations: [
-    starlight({
-      title: "GUFA",
-      description: t("sitio.descripcion"),
-      defaultLocale: "root",
-      locales: {
-        root: { label: autonimo(ORIGINAL), lang: ORIGINAL },
-        ...Object.fromEntries(TRADUCCIONES.map((i) => [i, { label: autonimo(i), lang: i }])),
-      },
-      // La barra de cada página la arma src/barra-ruta.ts con el índice de su carrera (src/lib/barra.ts), o la saca fuera de
-      // una carrera. Acá van solo los enlaces del sitio, para que Starlight no arme nada grande que después se descarta.
-      sidebar: barraDelSitio(IDIOMAS, tDe),
-      routeMiddleware: "./src/barra-ruta.ts",
-      // En el lugar del buscador (pagefind está apagado), el enlace a Mi avance y los idiomas como links cortos, visibles también en celu.
-      // La portada usa este mismo encabezado; su hero lo arma la página (ver src/components/Hero.astro).
-      // El pie del sitio va debajo del contenido de cada página, fuera de <main> (ver src/components/ContenidoConPie.astro).
-      // El pie del menú de celu queda vacío: sus selectores de tema e idioma ya están en el pie y en el encabezado (src/components/MenuCelu.astro).
-      components: {
-        Search: "./src/components/Encabezado.astro",
-        Hero: "./src/components/Hero.astro",
-        TwoColumnContent: "./src/components/ContenidoConPie.astro",
-        MobileMenuFooter: "./src/components/MenuCelu.astro",
-      },
-      customCss: ["./src/styles/gufa.css"],
-      pagefind: false,
-    }),
-  ],
+  // Las direcciones terminan en / (/ciberseguridad/), como siempre.
+  trailingSlash: "ignore",
+  integrations: [mapaDelSitio()],
   vite: {
     // Los scripts y las hojas de estilo van siempre en su archivo, nunca copiados dentro de cada página: el navegador los
     // baja una vez y los guarda en caché (Astro copia en la página los de menos de 4 KB). Lo demás, como siempre.

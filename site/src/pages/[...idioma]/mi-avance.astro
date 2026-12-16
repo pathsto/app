@@ -14,7 +14,7 @@
 // «aprobada para vos»: para eso se leen el verdadero o falso y los intentos de la lista, del navegador o de la cuenta
 // (/api/evaluaciones). Las demás se aprueban terminando todas sus clases.
 // El build deja el plan, las clases y sus pasos; el navegador calcula y dibuja.
-import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import Pagina from "../../layouts/Pagina.astro";
 import MapaPlan from "../../components/MapaPlan.astro";
 import { idiomas, parametroIdioma, prefijo, planConAvance, catalogoAvance, catalogoEvaluaciones, catalogoRepaso } from "../../lib/contenido";
 import { planesDeCarreras } from "../../lib/indice";
@@ -41,7 +41,7 @@ const candado =
 const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 ---
 
-<StarlightPage frontmatter={{ title: t("avance.titulo"), description: t("avance.descripcion"), tableOfContents: false }}>
+<Pagina titulo={t("avance.titulo")} idioma={idioma} descripcion={t("avance.descripcion")}>
   <div class="gufa-avance" data-catalogo={JSON.stringify(catalogo)} data-evaluaciones={JSON.stringify(evaluaciones)} data-repaso={JSON.stringify(repasos)} data-entrar={`${ir}/entrar/?volver=${ir}/mi-avance/`}>
     <p id="avance-donde" class="gufa-avance-donde">{t("avance.dondeCargando")}</p>
     <p id="avance-aviso" class="gufa-aviso" hidden></p>
@@ -188,7 +188,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     </section>
     <p id="borrar-hecho" class="gufa-aviso" role="status" hidden>{t("avance.borrar.hecho")}</p>
   </div>
-</StarlightPage>
+</Pagina>
 
 <style is:global>
   /* Los tonos: una escala de un solo color (el acento de GUFA), del fondo al más fuerte. Nada (0) es el fondo con borde
@@ -196,20 +196,20 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
      en claro, más oscuro. */
   :root {
     --gufa-nivel-0: transparent;
-    --gufa-nivel-1: color-mix(in oklab, var(--sl-color-accent) 38%, var(--sl-color-black));
-    --gufa-nivel-2: color-mix(in oklab, var(--sl-color-accent) 68%, var(--sl-color-black));
-    --gufa-nivel-3: var(--sl-color-accent);
-    --gufa-nivel-4: var(--sl-color-accent-high);
-    --gufa-nivel-borde: var(--sl-color-gray-3);
-    --gufa-dia-0: var(--sl-color-gray-6);
+    --gufa-nivel-1: color-mix(in oklab, var(--acento) 38%, var(--sobre-acento));
+    --gufa-nivel-2: color-mix(in oklab, var(--acento) 68%, var(--sobre-acento));
+    --gufa-nivel-3: var(--acento);
+    --gufa-nivel-4: var(--acento-hondo);
+    --gufa-nivel-borde: var(--tenue);
+    --gufa-dia-0: var(--panel-2);
   }
   :root[data-theme="light"] {
-    --gufa-nivel-1: color-mix(in oklab, var(--sl-color-accent) 28%, var(--sl-color-black));
-    --gufa-nivel-2: color-mix(in oklab, var(--sl-color-accent) 58%, var(--sl-color-black));
-    --gufa-nivel-3: var(--sl-color-accent);
-    --gufa-nivel-4: var(--sl-color-accent-high);
-    --gufa-nivel-borde: var(--sl-color-gray-3);
-    --gufa-dia-0: var(--sl-color-gray-7, var(--sl-color-gray-6));
+    --gufa-nivel-1: color-mix(in oklab, var(--acento) 28%, var(--sobre-acento));
+    --gufa-nivel-2: color-mix(in oklab, var(--acento) 58%, var(--sobre-acento));
+    --gufa-nivel-3: var(--acento);
+    --gufa-nivel-4: var(--acento-hondo);
+    --gufa-nivel-borde: var(--tenue);
+    --gufa-dia-0: var(--panel-2, var(--panel-2));
   }
 
   /* Los cuadrados de las materias. El nivel no depende solo del color: lo dicen el aria-label, el detalle y la lista. */
@@ -217,7 +217,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     border-radius: 0.3rem;
     border: 2px solid transparent;
     background: var(--gufa-nivel-0);
-    color: var(--sl-color-black);
+    color: var(--sobre-acento);
   }
   .gufa-avance .gufa-cuadro.nivel-0 {
     border: 1px solid var(--gufa-nivel-borde);
@@ -242,12 +242,12 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   }
   /* Podés cursarla: borde lleno y grueso, del color del acento. */
   .gufa-avance .gufa-cuadro.disponible {
-    border: 3px solid var(--sl-color-text-accent);
+    border: 3px solid var(--acento);
   }
   /* Bloqueada: borde punteado y candado. */
   .gufa-avance .gufa-cuadro.bloqueada {
     border: 2px dashed var(--gufa-nivel-borde);
-    color: var(--sl-color-gray-2);
+    color: var(--suave);
   }
   .gufa-avance .gufa-cuadro svg {
     width: 1rem;
@@ -266,7 +266,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   }
   .gufa-avance a.gufa-cuadro:hover,
   .gufa-avance a.gufa-cuadro.elegido {
-    box-shadow: 0 0 0 2px var(--sl-color-bg), 0 0 0 4px var(--sl-color-gray-2);
+    box-shadow: 0 0 0 2px var(--fondo), 0 0 0 4px var(--suave);
   }
 
   /* Los días de la tira. */
@@ -300,8 +300,8 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     align-items: center;
     gap: 0.4rem;
     margin: 0;
-    font-size: var(--sl-text-xs);
-    color: var(--sl-color-gray-2);
+    font-size: var(--t-xs);
+    color: var(--suave);
   }
   .gufa-avance .gufa-escala-tonos {
     display: inline-flex;
@@ -311,8 +311,8 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
 <style>
   .gufa-avance-donde {
-    font-size: var(--sl-text-sm);
-    color: var(--sl-color-gray-2);
+    font-size: var(--t-sm);
+    color: var(--suave);
   }
 
   .gufa-borrar-cuenta {
@@ -323,17 +323,17 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   .gufa-repaso {
     margin-top: 1.5rem;
     padding: 0.75rem 1rem;
-    border: 1px solid var(--sl-color-gray-5);
-    border-inline-start: 4px solid var(--sl-color-text-accent);
+    border: 1px solid var(--linea);
+    border-inline-start: 4px solid var(--acento);
     border-radius: 0.5rem;
   }
   .gufa-repaso h2 {
     margin-top: 0;
-    font-size: var(--sl-text-h3);
+    font-size: var(--t-h3);
   }
   .gufa-repaso-estado {
     font-weight: 600;
-    color: var(--sl-color-white);
+    color: var(--tinta);
   }
   .gufa-repaso-lista {
     padding: 0;
@@ -355,8 +355,8 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   }
   .gufa-repaso-lista :global(.detalle) {
     display: block;
-    font-size: var(--sl-text-sm);
-    color: var(--sl-color-gray-2);
+    font-size: var(--t-sm);
+    color: var(--suave);
   }
 
   /* --- Lo demostrado */
@@ -364,23 +364,23 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     margin-top: 2.5rem;
   }
   .gufa-demostrado h2 {
-    font-size: var(--sl-text-h3);
+    font-size: var(--t-h3);
   }
   .gufa-demostrado :global(h3) {
-    font-size: var(--sl-text-h4);
+    font-size: var(--t-h4);
   }
   .gufa-demostrado :global(h4) {
-    font-size: var(--sl-text-base);
+    font-size: var(--t-base);
   }
   .gufa-demostrado :global(table) {
-    font-size: var(--sl-text-sm);
+    font-size: var(--t-sm);
   }
   .gufa-demostrado :global(.gufa-etiqueta) {
     margin-inline-start: 0.4rem;
   }
   .gufa-actividad-lead {
-    font-size: var(--sl-text-sm);
-    color: var(--sl-color-gray-2);
+    font-size: var(--t-sm);
+    color: var(--suave);
   }
 
   /* --- Tira de actividad */
@@ -388,16 +388,16 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     margin-top: 1.5rem;
   }
   .gufa-actividad h2 {
-    font-size: var(--sl-text-h3);
+    font-size: var(--t-h3);
   }
   .gufa-actividad-total {
     font-weight: 600;
-    color: var(--sl-color-white);
+    color: var(--tinta);
   }
   .gufa-actividad-marco {
     margin-top: 0.75rem;
     padding: 0.75rem 0.75rem 0.5rem;
-    border: 1px solid var(--sl-color-gray-5);
+    border: 1px solid var(--linea);
     border-radius: 0.5rem;
   }
   /* Si no entra (celu), la tira se desplaza dentro de su caja, empezando por hoy; la página no. */
@@ -417,9 +417,9 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     grid-template-rows: auto repeat(7, var(--celda));
     gap: var(--hueco);
     width: max-content;
-    font-size: var(--sl-text-xs);
+    font-size: var(--t-xs);
     line-height: 1;
-    color: var(--sl-color-gray-2);
+    color: var(--suave);
   }
   @container (max-width: 40rem) {
     .gufa-tira {
@@ -445,8 +445,8 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     display: flex;
     align-items: center;
     padding-inline-start: 3px;
-    background: var(--sl-color-bg);
-    box-shadow: var(--hueco) 0 0 var(--sl-color-bg);
+    background: var(--fondo);
+    box-shadow: var(--hueco) 0 0 var(--fondo);
     font-size: 0.7rem;
   }
   .gufa-tira :global(.esquina) {
@@ -455,18 +455,18 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     z-index: 2;
     grid-row: 1;
     grid-column: 1;
-    background: var(--sl-color-bg);
-    box-shadow: var(--hueco) 0 0 var(--sl-color-bg);
+    background: var(--fondo);
+    box-shadow: var(--hueco) 0 0 var(--fondo);
   }
   .gufa-tira :global([role="gridcell"]) {
     cursor: default;
   }
   .gufa-tira :global([role="gridcell"]:focus-visible) {
-    outline: 2px solid var(--sl-color-text-accent);
+    outline: 2px solid var(--acento);
     outline-offset: 1px;
   }
   .gufa-tira :global([role="gridcell"].elegido) {
-    outline: 2px solid var(--sl-color-white);
+    outline: 2px solid var(--tinta);
     outline-offset: 1px;
   }
   .gufa-actividad-pie {
@@ -480,18 +480,18 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   .gufa-actividad-detalle {
     min-height: 1.5rem;
     margin: 0;
-    font-size: var(--sl-text-sm);
-    color: var(--sl-color-gray-2);
+    font-size: var(--t-sm);
+    color: var(--suave);
   }
   .gufa-actividad-detalle.activo {
-    color: var(--sl-color-white);
+    color: var(--tinta);
   }
   .gufa-actividad-pie .gufa-escala {
     margin-inline-start: auto;
   }
   .gufa-actividad-resumen {
-    font-size: var(--sl-text-sm);
-    color: var(--sl-color-gray-2);
+    font-size: var(--t-sm);
+    color: var(--suave);
   }
 
   /* --- Materias */
@@ -517,7 +517,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     margin-top: 1.25rem;
   }
   .gufa-avance-leyenda .gufa-escala {
-    font-size: var(--sl-text-sm);
+    font-size: var(--t-sm);
   }
   .gufa-avance-leyenda ul {
     display: grid;
@@ -526,11 +526,11 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     padding: 0;
     margin: 1rem 0 0;
     list-style: none;
-    font-size: var(--sl-text-sm);
+    font-size: var(--t-sm);
   }
   .gufa-avance-para-vos {
-    font-size: var(--sl-text-sm);
-    color: var(--sl-color-gray-2);
+    font-size: var(--t-sm);
+    color: var(--suave);
   }
   .gufa-avance-leyenda li {
     display: flex;
@@ -540,29 +540,29 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   }
   .gufa-avance-carrera {
     margin-top: 2.5rem;
-    scroll-margin-top: calc(var(--sl-nav-height, 3.5rem) + 1rem);
+    scroll-margin-top: calc(var(--alto-nav, 3.5rem) + 1rem);
   }
   .gufa-avance-carrera h3 {
-    font-size: var(--sl-text-h2);
+    font-size: var(--t-h2);
   }
   .gufa-avance-resumen {
     font-weight: 600;
-    color: var(--sl-color-white);
+    color: var(--tinta);
   }
   .gufa-avance-resumen:empty {
     display: none;
   }
   .gufa-avance-ayuda {
-    font-size: var(--sl-text-sm);
-    color: var(--sl-color-gray-2);
+    font-size: var(--t-sm);
+    color: var(--suave);
   }
   .gufa-avance-detalle {
     min-height: 3rem;
     margin-top: 0.75rem;
     padding: 0.5rem 0.75rem;
-    border-inline-start: 3px solid var(--sl-color-gray-5);
-    font-size: var(--sl-text-sm);
-    color: var(--sl-color-gray-2);
+    border-inline-start: 3px solid var(--linea);
+    font-size: var(--t-sm);
+    color: var(--suave);
   }
   .gufa-avance-detalle p {
     margin: 0;
@@ -585,19 +585,19 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     font-weight: 600;
   }
   .gufa-avance-detalle.activo {
-    border-color: var(--sl-color-text-accent);
-    color: var(--sl-color-white);
+    border-color: var(--acento);
+    color: var(--tinta);
   }
   .gufa-avance-lista summary {
     display: flex;
     align-items: center;
     min-height: 2.75rem;
     cursor: pointer;
-    color: var(--sl-color-text-accent);
+    color: var(--acento);
     font-weight: 600;
   }
   .gufa-avance-lista h4 {
-    font-size: var(--sl-text-base);
+    font-size: var(--t-base);
   }
   .gufa-avance-lista li {
     margin: 0.25rem 0;
@@ -608,8 +608,8 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   }
   .gufa-avance-lista .estado {
     display: block;
-    font-size: var(--sl-text-sm);
-    color: var(--sl-color-gray-2);
+    font-size: var(--t-sm);
+    color: var(--suave);
   }
   @media (min-width: 40rem) {
     .gufa-avance-lista .estado {

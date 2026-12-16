@@ -186,7 +186,7 @@ export function iniciarVoz(raiz: HTMLElement, t: T): Voz {
 
   function aLaVista(t: Tramo) {
     const r = rango(t, t.inicio, t.fin).getBoundingClientRect();
-    const arriba = 160; // header de Starlight y barra de lectura
+    const arriba = 160; // encabezado y barra de lectura
     if (r.top < arriba || r.bottom > innerHeight - 80) {
       const suave = !matchMedia("(prefers-reduced-motion: reduce)").matches;
       scrollBy({ top: r.top - innerHeight / 3, behavior: suave ? "smooth" : "auto" });

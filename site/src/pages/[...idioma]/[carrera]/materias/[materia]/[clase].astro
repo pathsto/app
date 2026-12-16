@@ -1,5 +1,5 @@
 ---
-import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import Pagina from "../../../../../layouts/Pagina.astro";
 import {
   idiomas,
   original,
@@ -94,7 +94,7 @@ const mayuscula = (x: string) => x.charAt(0).toLocaleUpperCase(idioma) + x.slice
 const langPreguntas = (archivo: string) => (idiomaDeArchivo(clase.dir, archivo, idioma) !== idioma ? original() : undefined);
 ---
 
-<StarlightPage frontmatter={{ title: clase.titulo, tableOfContents: false }}>
+<Pagina titulo={clase.titulo} idioma={idioma}>
   <div class="gufa-clase" id="clase" data-carrera={materia.ambito} data-antes={materia.ambito !== materia.carrera ? materia.carrera : undefined} data-clase={clase.id} data-version={clase.version}>
     <p class="gufa-meta">
       {materia.titulo} · {t("clase.meta", { n: clase.id.split("/")[1] })} · {horas}
@@ -368,7 +368,7 @@ const langPreguntas = (archivo: string) => (idiomaDeArchivo(clase.dir, archivo, 
       <a class="gufa-boton" href="#clase"><span>{t("progreso.seguir")}</span> <span id="seguir-fijo-titulo" class="gufa-seguir-fijo-titulo" /></a>
     </div>
   </div>
-</StarlightPage>
+</Pagina>
 
 <script>
   import { iniciarClase } from "../../../../../lib/clase";

@@ -2,7 +2,7 @@
 // Portada de GUFA. Los textos están en src/textos/<idioma>.json; las carreras salen de carreras.json y de sus repos, y se
 // agrupan por la vertical que declara cada una en su carrera.json (tools/verticales.mjs). Con una sola carrera, su tarjeta
 // muestra el detalle (qué se puede cursar, qué tiene programa, cómo se arma el plan); con varias, una tarjeta corta por carrera.
-import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import Pagina from "../../layouts/Pagina.astro";
 import MapaPlan from "../../components/MapaPlan.astro";
 import { idiomas, parametroIdioma, urlEn, md } from "../../lib/contenido";
 import { planesDeCarreras, clasesDelPlan, enOrden, type PlanDeCarrera } from "../../lib/indice";
@@ -78,7 +78,7 @@ const PUNTOS = ["gratis", "abierta", "repos", "demostrar", "escuchar", ...(idiom
 const repos = todas.filter((r) => r.carrera.repo);
 ---
 
-<StarlightPage frontmatter={{ title: t("portada.titulo"), description: t("sitio.descripcion"), template: "splash", hero: { title: t("portada.titulo") }, prev: false, next: false }}>
+<Pagina titulo={t("portada.titulo")} tituloPestana={t("portada.titulo")} idioma={idioma} descripcion={t("sitio.descripcion")} cabecera={false} sinVecinas>
   <div class="gufa-portada not-content">
     <section class="gufa-hero" aria-labelledby="gufa-titulo">
       <div class="gufa-hero-texto">
@@ -287,12 +287,12 @@ const repos = todas.filter((r) => r.carrera.repo);
       </ul>
     </section>
   </div>
-</StarlightPage>
+</Pagina>
 
 <style is:global>
   /* La portada usa el ancho de la ventana: sin barra lateral (template splash) y con un contenedor más ancho. */
   :root[data-has-hero] {
-    --sl-content-width: 76rem;
+    --ancho: 76rem;
   }
   :root[data-has-hero] .content-panel {
     padding-block: 0;
@@ -302,37 +302,37 @@ const repos = todas.filter((r) => r.carrera.repo);
     display: block;
     aspect-ratio: 1;
     border-radius: 0.2rem;
-    border: 2px solid var(--sl-color-gray-3);
+    border: 2px solid var(--tenue);
     background: transparent;
   }
   .gufa-cuadro.material {
-    border-color: var(--sl-color-text-accent);
-    background: var(--sl-color-accent-low);
+    border-color: var(--acento);
+    background: var(--panel);
   }
   .gufa-cuadro.clases {
-    border-color: var(--sl-color-text-accent);
-    background: var(--sl-color-text-accent);
+    border-color: var(--acento);
+    background: var(--acento);
   }
 </style>
 
 <style>
   .gufa-portada {
     --gufa-hueco: clamp(3rem, 7vw, 6rem);
-    color: var(--sl-color-gray-2);
+    color: var(--suave);
     padding-bottom: var(--gufa-hueco);
   }
   .gufa-portada a {
-    color: var(--sl-color-text-accent);
+    color: var(--acento);
     text-underline-offset: 0.2em;
   }
   .gufa-portada :focus-visible {
-    outline: 2px solid var(--sl-color-text-accent);
+    outline: 2px solid var(--acento);
     outline-offset: 3px;
   }
   .gufa-portada h2,
   .gufa-portada h3,
   .gufa-portada h4 {
-    color: var(--sl-color-white);
+    color: var(--tinta);
     margin: 0;
   }
   .gufa-portada p {
@@ -361,7 +361,7 @@ const repos = todas.filter((r) => r.carrera.repo);
   .gufa-hero h1 {
     margin: 0;
     max-width: 14ch;
-    color: var(--sl-color-white);
+    color: var(--tinta);
     font-size: clamp(2.5rem, 6vw, 4.75rem);
     font-weight: 700;
     line-height: 1.02;
@@ -370,7 +370,7 @@ const repos = todas.filter((r) => r.carrera.repo);
   }
   .gufa-bajada {
     margin-top: 1.5rem !important;
-    font-size: var(--sl-text-lg);
+    font-size: var(--t-lg);
     line-height: 1.55;
     max-width: 34rem;
   }
@@ -386,20 +386,20 @@ const repos = todas.filter((r) => r.carrera.repo);
     min-height: 2.875rem;
     padding: 0.6rem 1.25rem;
     border-radius: 0.4rem;
-    border: 2px solid var(--sl-color-text-accent);
+    border: 2px solid var(--acento);
     font-weight: 600;
     text-decoration: none;
   }
   .gufa-portada .gufa-accion.principal {
-    background: var(--sl-color-text-accent);
-    color: var(--sl-color-black);
+    background: var(--acento);
+    color: var(--sobre-acento);
   }
   .gufa-accion:hover {
-    background: var(--sl-color-accent-low);
+    background: var(--panel);
   }
   .gufa-portada .gufa-accion.principal:hover {
-    background: var(--sl-color-accent-high);
-    border-color: var(--sl-color-accent-high);
+    background: var(--acento-hondo);
+    border-color: var(--acento-hondo);
   }
   .gufa-hero-mapa {
     margin: 0;
@@ -411,14 +411,14 @@ const repos = todas.filter((r) => r.carrera.repo);
     gap: 0.25rem;
   }
   .gufa-hero-plan-titulo {
-    font-size: var(--sl-text-sm);
+    font-size: var(--t-sm);
     font-weight: 600;
   }
   .gufa-hero-plan-titulo a {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
-    color: var(--sl-color-white) !important;
+    color: var(--tinta) !important;
     text-decoration: none;
   }
   .gufa-hero-plan-titulo a:hover {
@@ -427,8 +427,8 @@ const repos = todas.filter((r) => r.carrera.repo);
   .gufa-hero-mapa figcaption {
     display: grid;
     gap: 0.6rem;
-    font-size: var(--sl-text-sm);
-    color: var(--sl-color-gray-2);
+    font-size: var(--t-sm);
+    color: var(--suave);
   }
   .gufa-leyenda {
     display: flex;
@@ -449,7 +449,7 @@ const repos = todas.filter((r) => r.carrera.repo);
   /* Secciones */
   .gufa-seccion {
     padding-top: var(--gufa-hueco);
-    border-top: 1px solid var(--sl-color-hairline);
+    border-top: 1px solid var(--linea);
   }
   .gufa-seccion + .gufa-seccion {
     margin-top: var(--gufa-hueco);
@@ -461,7 +461,7 @@ const repos = todas.filter((r) => r.carrera.repo);
   }
   .gufa-intro {
     margin-top: 0.75rem !important;
-    font-size: var(--sl-text-lg);
+    font-size: var(--t-lg);
   }
 
   .gufa-puntos {
@@ -480,7 +480,7 @@ const repos = todas.filter((r) => r.carrera.repo);
     }
   }
   .gufa-puntos h3 {
-    font-size: var(--sl-text-lg);
+    font-size: var(--t-lg);
     line-height: 1.3;
   }
   .gufa-puntos p {
@@ -507,24 +507,24 @@ const repos = todas.filter((r) => r.carrera.repo);
   }
   .gufa-cuenta-area {
     font-weight: 400;
-    color: var(--sl-color-gray-2);
+    color: var(--suave);
   }
   .gufa-area {
     margin-top: 2.5rem;
   }
   .gufa-area-titulo {
-    font-size: var(--sl-text-sm);
+    font-size: var(--t-sm);
     font-weight: 600;
-    color: var(--sl-color-gray-2) !important;
+    color: var(--suave) !important;
     margin-bottom: 1rem !important;
   }
   .gufa-carrera-nombre {
-    font-size: var(--sl-text-2xl);
+    font-size: var(--t-2xl);
     line-height: 1.2;
     letter-spacing: -0.015em;
   }
   .gufa-carrera-nombre a {
-    color: var(--sl-color-white) !important;
+    color: var(--tinta) !important;
     text-decoration: none;
   }
   .gufa-carrera-nombre a:hover {
@@ -537,7 +537,7 @@ const repos = todas.filter((r) => r.carrera.repo);
   }
   .gufa-carrera-cifras {
     margin-top: 1rem !important;
-    color: var(--sl-color-white);
+    color: var(--tinta);
     font-weight: 500;
     max-width: 40rem;
   }
@@ -558,9 +558,9 @@ const repos = todas.filter((r) => r.carrera.repo);
     display: grid;
     gap: 2.5rem;
     padding: clamp(1.25rem, 4vw, 2.5rem);
-    border: 1px solid var(--sl-color-gray-5);
+    border: 1px solid var(--linea);
     border-radius: 0.75rem;
-    background: var(--sl-color-bg-nav);
+    background: var(--panel-2);
   }
   @media (min-width: 60rem) {
     .gufa-carrera-grande {
@@ -574,9 +574,9 @@ const repos = todas.filter((r) => r.carrera.repo);
     align-content: start;
   }
   .gufa-detalle-titulo {
-    font-size: var(--sl-text-sm);
+    font-size: var(--t-sm);
     font-weight: 600;
-    color: var(--sl-color-white);
+    color: var(--tinta);
     margin-bottom: 0.4rem !important;
   }
   .gufa-materias li,
@@ -586,7 +586,7 @@ const repos = todas.filter((r) => r.carrera.repo);
     align-items: center;
     gap: 0.15rem 0.6rem;
     padding-block: 0.15rem;
-    border-bottom: 1px solid var(--sl-color-hairline);
+    border-bottom: 1px solid var(--linea);
   }
   .gufa-materias a {
     display: inline-flex;
@@ -599,8 +599,8 @@ const repos = todas.filter((r) => r.carrera.repo);
     min-height: 2.75rem;
   }
   .gufa-nota-materia {
-    font-size: var(--sl-text-sm);
-    color: var(--sl-color-gray-2);
+    font-size: var(--t-sm);
+    color: var(--suave);
     white-space: nowrap;
   }
 
@@ -612,11 +612,11 @@ const repos = todas.filter((r) => r.carrera.repo);
   }
   .gufa-tarjeta {
     padding: 1.5rem;
-    border: 1px solid var(--sl-color-gray-5);
+    border: 1px solid var(--linea);
     border-radius: 0.6rem;
   }
   .gufa-tarjeta .gufa-carrera-nombre {
-    font-size: var(--sl-text-xl);
+    font-size: var(--t-xl);
   }
   .gufa-tarjeta .gufa-carrera-desc {
     display: -webkit-box;

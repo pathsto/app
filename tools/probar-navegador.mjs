@@ -294,7 +294,7 @@ async function probarPie(page) {
   assert.equal(await pie.count(), 1, "la página no tiene un solo contentinfo");
   const repos = reposDelBuild();
   for (const { repo } of repos) assert.equal(await pie.locator(`a[href="https://github.com/${repo}"]`).count(), 1, `el pie no enlaza ${repo}`);
-  const tema = pie.locator("starlight-theme-select select");
+  const tema = pie.locator("select[data-tema]");
   const otro = (await page.evaluate(() => document.documentElement.dataset.theme)) === "dark" ? "light" : "dark";
   await tema.selectOption(otro);
   await page.reload({ waitUntil: "load" });

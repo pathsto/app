@@ -1,6 +1,6 @@
 // @ts-check
 import { defineConfig } from "astro/config";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { carreras as configuradas, bases as basesConfiguradas, capsulas as capsulasConfiguradas, faltaCarrera, faltaBase, faltaCapsulas, RESERVADAS } from "../tools/carrera.mjs";
 import { idiomasDe } from "../tools/idiomas.mjs";
 import { rutaPlan } from "../tools/formato.mjs";
@@ -89,6 +89,33 @@ function redirecciones() {
   return r;
 }
 
+// Las páginas de las redirecciones: Astro arma un meta refresh, que pierde el #paso y la query de la dirección vieja. Acá
+// se reescriben con un script que los agrega (location.replace), y el meta refresh queda de respaldo sin JS. Se escribe
+// también _redirects con un 301 por dirección, para cuando el sitio esté en Cloudflare Pages (docs/formato.md).
+const escaparHtml = (/** @type {string} */ x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/** @param {string} nueva */
+export function paginaDeRedireccion(nueva) {
+  const h = escaparHtml(nueva);
+  return `<!doctype html><meta charset="utf-8"><title>${h}</title><meta name="robots" content="noindex"><link rel="canonical" href="${h}"><script>location.replace(${JSON.stringify(nueva).replace(/</g, "\\u003c")} + location.search + location.hash)</script><meta http-equiv="refresh" content="0;url=${h}"><a href="${h}">${h}</a>\n`;
+}
+/** @returns {import("astro").AstroIntegration} */
+function redireccionesConHash() {
+  return {
+    name: "gufa-redirecciones",
+    hooks: {
+      "astro:build:done": ({ dir }) => {
+        const r = Object.entries(redirecciones());
+        for (const [vieja, nueva] of r) {
+          const archivo = new URL(`.${vieja}/index.html`, dir);
+          if (existsSync(archivo)) writeFileSync(archivo, paginaDeRedireccion(nueva));
+        }
+        const lineas = r.flatMap(([vieja, nueva]) => [`${vieja} ${nueva} 301`, `${vieja}/ ${nueva} 301`]);
+        writeFileSync(new URL("_redirects", dir), `# Las direcciones de antes (docs/formato.md), armadas por astro.config.mjs.\n${lineas.join("\n")}\n`);
+      },
+    },
+  };
+}
+
 // El mapa del sitio para los buscadores (sitemap.xml), solo si se conoce la dirección del sitio (SITE_URL): todas las
 // páginas armadas menos las redirecciones de las direcciones viejas y la de error.
 /** @returns {import("astro").AstroIntegration} */
@@ -113,7 +140,7 @@ export default defineConfig({
   redirects: redirecciones(),
   // Las direcciones terminan en / (/<carrera>/), como siempre.
   trailingSlash: "ignore",
-  integrations: [mapaDelSitio()],
+  integrations: [mapaDelSitio(), redireccionesConHash()],
   vite: {
     // Los scripts y las hojas de estilo van siempre en su archivo, nunca copiados dentro de cada página: el navegador los
     // baja una vez y los guarda en caché (Astro copia en la página los de menos de 4 KB). Lo demás, como siempre.

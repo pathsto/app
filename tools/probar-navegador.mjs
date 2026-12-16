@@ -1582,6 +1582,31 @@ async function probarFeed(ruta) {
 }
 
 /**
+ * Espera a que la página termine de desplazarse: primero a que empiece (hasta 2 segundos, por si ya estaba donde iba) y
+ * después a que scrollY quede igual durante 300 ms seguidos (como mucho, 10 segundos en total).
+ */
+async function quieto(page, desde) {
+  await page.evaluate(
+    (inicial) =>
+      new Promise((listo) => {
+        const empezo = Date.now();
+        let antes = scrollY;
+        let igual = 0;
+        let movio = scrollY !== inicial;
+        const mirar = () => {
+          movio ||= scrollY !== inicial || Date.now() - empezo > 2000;
+          igual = movio && scrollY === antes ? igual + 1 : 0;
+          antes = scrollY;
+          if (igual >= 6 || Date.now() - empezo > 10_000) listo();
+          else setTimeout(mirar, 50);
+        };
+        setTimeout(mirar, 50);
+      }),
+    desde,
+  );
+}
+
+/**
  * El texto se pliega solo con «Ya leí» o al pararse en la primera pregunta después de haber parado en la última tarjeta
  * de texto: un gesto fuerte desde la última pregunta de una cápsula no pliega la siguiente ni la saltea, y la tecla Fin
  * llega al final sin plegar nada.
@@ -1602,13 +1627,16 @@ async function probarPlegado(ruta) {
       return;
     }
     // La tecla Fin, desde arriba: al final de la página, sin plegar nada en el camino.
+    // El desplazamiento suave de una página larga (en inglés, más) puede seguir en marcha un rato: se mide cuando para.
+    const desde = await page.evaluate(() => scrollY);
     await page.locator("body").press("End");
-    await page.waitForTimeout(1500);
-    const alFinal = await page.evaluate(() => Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 2);
-    assert.ok(alFinal, "la tecla Fin llega al final de la página");
+    await quieto(page, desde);
+    const fin = await page.evaluate(() => ({ y: Math.ceil(scrollY), alto: innerHeight, total: document.documentElement.scrollHeight }));
+    assert.ok(fin.y + fin.alto >= fin.total - 2, `la tecla Fin llega al final de la página (scrollY ${fin.y}, innerHeight ${fin.alto}, scrollHeight ${fin.total})`);
     assert.deepEqual(await plegadas(), [], "la tecla Fin no pliega los textos que cruza");
+    const abajo = await page.evaluate(() => scrollY);
     await page.locator("body").press("Home");
-    await page.waitForTimeout(800);
+    await quieto(page, abajo);
     // Contestada la primera, un gesto fuerte desde su última pregunta deja la siguiente sin plegar, en su texto.
     const primera = capsulas.nth(0);
     const segunda = capsulas.nth(1);

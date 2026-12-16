@@ -101,7 +101,7 @@
       "paraCursar": "Ready to take",
       "conPrograma": "No classes yet",
       "bloques": "How the plan is organized",
-      "correlatividades": "See prerequisites",
+      "correlatividades": "See the order of the stages",
       "repo": "See the repo on GitHub",
       "entrar": "See the {{camino}}"
     },
@@ -146,9 +146,9 @@
       "sinClases": "no classes yet"
     },
     "mapa": {
-      "titulo": "Prerequisites map",
+      "titulo": "Order of the stages",
       "texto": "Which {{tramo}} is best passed before each one and what opens up afterwards.",
-      "link": "See the prerequisites map"
+      "link": "See the order of the stages"
     },
     "plan": "Study plan",
     "repo": "All the material of this {{camino}} is in",
@@ -180,7 +180,7 @@
   "barra": {
     "inicio": "Home",
     "carrera": "Overview",
-    "correlatividades": "Prerequisites",
+    "correlatividades": "Order of the stages",
     "paso": "Step {paso}",
     "primer_paso": "Step {paso} · start here",
     "programa": "Syllabus",
@@ -243,6 +243,8 @@
     "entender": "What you'll understand",
     "construir": "What you can build to show you've got it",
     "comprobar": "How to check it works:",
+    "alTerminar": "By the end you will be able to",
+    "cita": "“{t}”",
     "loQueSeVe": "what is covered in {lista}",
     "titulo": "Before you start"
   },
@@ -450,8 +452,8 @@
     "empezar": "Start class {n}",
     "casos": "Cases to solve",
     "antesDeLeer": "Before reading, decide",
-    "programa": "The whole program: {clases}",
-    "programaConDesafios": "The whole program: {clases} and {desafios}"
+    "programa": "The whole syllabus: {clases}",
+    "programaConDesafios": "The whole syllabus: {clases} and {desafios}"
   },
   "rango": {
     "una": "class {n}",
@@ -478,7 +480,7 @@
     "necesitas": "You need <a href=\"https://docs.docker.com/get-started/get-docker/\" target=\"_blank\" rel=\"noopener noreferrer\">Docker</a> and bash. From the root of the repository you cloned, <code>desafiar.sh</code> generates an instance with a random seed, starts the environment {sinRed}and leaves you working in <code>trabajo/</code>.",
     "entornoSinRed": "without a network ",
     "comentario": "# when you're done, from the same folder:",
-    "noCuenta": "What happens on your machine tells you whether you are on track, and that is how it counts in My progress. It is not enough for the programme, because everything there can be changed: attempts that count, with an assigned seed and graded on the server, are not available on the site yet.",
+    "noCuenta": "What happens on your machine tells you whether you are on track, and that is how it counts in My progress. It is not enough for the {{camino}}, because everything there can be changed: attempts that count, with an assigned seed and graded on the server, are not available on the site yet.",
     "parteEscrita": "Written part",
     "escritaIntro": "Up to {n} words, written by you: what matters is how you explain it. Two peers grade it with this rubric.",
     "solucion": "Reference solution",
@@ -503,7 +505,7 @@
     }
   },
   "correl": {
-    "titulo": "Prerequisites",
+    "titulo": "Order of the stages",
     "descripcion": "Which {{tramos}} each {{tramo}} of {carrera} needs and which ones it unlocks.",
     "lead": "Which {{tramo}} is best passed before each one and what opens up next. The {{camino}} is a single one: this map shows where each {{tramo}} comes from.",
     "mapa": "Map",
@@ -680,8 +682,8 @@
         "other": "classes {clases}"
       },
       "nota": {
-        "one": "This assessment covers only class {clases}: passing it does not pass the whole {{tramo}}. To pass the {{tramo}}, you also need to finish the other classes in its programme.",
-        "other": "This assessment covers only classes {clases}: passing them does not pass the whole {{tramo}}. To pass the {{tramo}}, you also need to finish the other classes in its programme."
+        "one": "This assessment covers only class {clases}: passing it does not pass the whole {{tramo}}. To pass the {{tramo}}, you also need to finish the other classes in its syllabus.",
+        "other": "This assessment covers only classes {clases}: passing them does not pass the whole {{tramo}}. To pass the {{tramo}}, you also need to finish the other classes in its syllabus."
       },
       "falta": {
         "one": "To pass class {clases} you still need to:",
@@ -908,7 +910,7 @@
         "one": "To pass class {clases} you still need to: {lista}.",
         "other": "To pass classes {clases} you still need to: {lista}."
       },
-      "faltaResto": "To pass the whole {{tramo}}, finish the other classes in its programme.",
+      "faltaResto": "To pass the whole {{tramo}}, finish the other classes in its syllabus.",
       "restoTerminado": "You finished the other classes.",
       "sinClases": "it has no classes to study yet."
     },

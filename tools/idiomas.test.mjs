@@ -225,8 +225,8 @@ test("la barra lateral de cada página: solo la carrera y la materia actuales, e
   const clase = barra("/ejemplo/tramos/contar/01/");
   assert.equal(clase.barra[0].label, "Inicio");
   const carrera = clase.barra[1];
-  assert.equal(carrera.label, "Carrera de ejemplo (ficticia)");
-  assert.deepEqual(carrera.entries.slice(0, 2).map((e) => e.label), ["Presentación", "Correlatividades"]);
+  assert.equal(carrera.label, "Camino de ejemplo (ficticio)");
+  assert.deepEqual(carrera.entries.slice(0, 2).map((e) => e.label), ["Presentación", "Orden de los tramos"]);
   const materia = carrera.entries[2];
   assert.equal(materia.label, "Contar cosas (ficticia)");
   assert.equal(materia.collapsed, false);

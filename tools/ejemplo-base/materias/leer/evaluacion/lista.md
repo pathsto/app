@@ -1,6 +1,6 @@
 # Lista para cotejar el oral de Leer con atención
 
-La misma rúbrica que usa el [examinador](examinador.md), en casillas. Los criterios salen de la [materia](../materia.json). Se usa después de responder un caso de [casos.md](casos.md).
+La misma rúbrica que usa el [examinador](examinador.md), en casillas. Los criterios salen del [tramo](../materia.json). Se usa después de responder un caso de [casos.md](casos.md).
 
 ## 1. Separar lo que dice de lo que supone
 

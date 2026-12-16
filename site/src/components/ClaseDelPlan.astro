@@ -1,6 +1,6 @@
 ---
 // Un renglón del plan de la materia: la clase con su link si está escrita, o su título y "por escribir".
-// Si la clase se puede leer en más de un idioma, los nombra.
+// Los idiomas se nombran solo si alguno está a medias: que esté en todos no hace falta repetirlo en cada clase.
 import { numero, urlEn, type ClaseEnMateria, type Cobertura, type Materia } from "../lib/contenido";
 import { traductor } from "../lib/textos";
 import { autonimo } from "../../../tools/idiomas.mjs";
@@ -21,6 +21,6 @@ const enIdiomas = idiomas.map((x) => (x.cobertura === "parcial" ? `${autonimo(x.
 <li value={c.numero} class={c.carpeta ? "disponible" : "planificada"}>
   {c.carpeta ? <a href={urlEn(idioma)(materia.carrera, "materias", materia.id, numero(c))}>{c.titulo}</a> : <span>{c.titulo}</span>}
   {c.practica && <div class="gufa-nota">{t("plan.practica", { p: c.practica })}</div>}
-  {idiomas.length > 1 && <div class="gufa-nota gufa-idiomas">{t("idioma.disponible")} {enIdiomas}</div>}
+  {idiomas.some((x) => x.cobertura === "parcial") && <div class="gufa-nota gufa-idiomas">{t("idioma.disponible")} {enIdiomas}</div>}
   {!c.carpeta && <span class="gufa-etiqueta">{t("etiqueta.porEscribir")}</span>}
 </li>

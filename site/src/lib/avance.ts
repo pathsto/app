@@ -31,7 +31,7 @@ export interface MateriaDelPlan {
   desafios?: number[];
 }
 
-export type Estado = "aprobada" | "en-curso" | "disponible" | "bloqueada";
+export type Estado = "aprobada" | "en-curso" | "disponible" | "sin-clases" | "bloqueada";
 
 export interface AvanceMateria {
   estado: Estado;
@@ -72,7 +72,8 @@ export type Evaluaciones = (ambito: string, materia: string) => DatosEvaluacion 
  * En una materia con evaluación, en cambio, aprobada es cumplir la regla de aprobacion.ts («aprobada para vos»). Si la
  * evaluación cubre un tramo, la regla aprueba esas clases y las demás tienen que estar terminadas.
  * En curso: completó algún paso (o hizo algo de la evaluación, o pasó las pruebas de un desafío) y todavía no la aprobó.
- * Disponible: no empezó y tiene aprobadas sus correlativas.
+ * Disponible: no empezó, tiene aprobadas sus correlativas y alguna clase publicada.
+ * Sin clases: como disponible, pero todavía no tiene ninguna clase publicada.
  * Bloqueada: no empezó y le falta alguna correlativa.
  */
 export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaciones: Evaluaciones = () => undefined): Map<string, AvanceMateria> {
@@ -108,7 +109,8 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
   for (const m of plan) {
     const p = propio.get(m.id)!;
     const faltan = m.requiere.filter((r) => !propio.get(r)?.aprobada);
-    const estado: Estado = p.aprobada ? "aprobada" : p.algo ? "en-curso" : faltan.length === 0 ? "disponible" : "bloqueada";
+    // Una materia sin clases publicadas no se cuenta como para cursar: todavía no hay nada que cursar.
+    const estado: Estado = p.aprobada ? "aprobada" : p.algo ? "en-curso" : faltan.length > 0 ? "bloqueada" : m.clases.length ? "disponible" : "sin-clases";
     // El cuadrado mide lo recorrido: los pasos de las clases publicadas. Lo demostrado (el verdadero o falso, los casos y
     // los desafíos) se muestra aparte, por criterio (ver repaso.ts). Aprobada se pinta completa.
     const nivelMateria = p.aprobada ? 4 : nivel(p.pasosPublicados ? p.pasosHechos / p.pasosPublicados : 0);
@@ -150,7 +152,7 @@ export function nivel(fraccion: number): Nivel {
 
 /** Cuántas materias hay en cada estado. */
 export function contar(avance: Map<string, AvanceMateria>): Record<Estado, number> {
-  const n: Record<Estado, number> = { aprobada: 0, "en-curso": 0, disponible: 0, bloqueada: 0 };
+  const n: Record<Estado, number> = { aprobada: 0, "en-curso": 0, disponible: 0, "sin-clases": 0, bloqueada: 0 };
   for (const a of avance.values()) n[a.estado]++;
   return n;
 }

@@ -185,8 +185,9 @@ export function resultadosVf(registros: RespuestasVf[], minimoPorCriterio?: numb
   return out;
 }
 
-/** Los criterios de la lista que cuentan para repasar: los esenciales o, si la materia no los marca, todos. */
-const criteriosDeRepaso = (r: ReglaEvaluacion) => (r.esenciales.length ? r.esenciales : r.criterios.map((_, n) => n)).filter((n) => r.criterios[n]);
+/** Los criterios de la lista que cuentan para repasar: los esenciales o, si la materia no los marca, todos; sin los que todavía no tienen clases. */
+const criteriosDeRepaso = (r: ReglaEvaluacion) =>
+  (r.esenciales.length ? r.esenciales : r.criterios.map((_, n) => n)).filter((n) => r.criterios[n] && !r.fuera?.includes(n));
 
 /**
  * Los resultados por criterio de los intentos de la lista, solo de los casos de la materia (la práctica no cuenta): uno

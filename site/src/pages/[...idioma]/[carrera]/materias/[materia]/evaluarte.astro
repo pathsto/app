@@ -1,0 +1,258 @@
+---
+// La evaluación de una materia (evaluacion en materia.json), en una página propia: la regla para aprobarla (una sola vez),
+// el link a la prueba de la materia, los casos prácticos con «Para comparar» oculto hasta que quien estudia dice que
+// respondió, la lista que se guarda por intento (con la frase de cada casilla) y el examen opcional para pegar en un chat.
+// Si las clases que cubre todavía no están todas publicadas, dice qué queda afuera (ver lib/cobertura.ts).
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import Md from "../../../../../components/Md.astro";
+import {
+  idiomas,
+  parametroIdioma,
+  urlEn,
+  todasLasMaterias,
+  examinador as leerExaminador,
+  listaDeCasillas,
+  verdaderoFalso,
+  casosDeMateria,
+  reglaEvaluacion,
+  titulosDeCriterios,
+  nombreDeIdioma,
+  coberturaDe,
+  type Materia,
+} from "../../../../../lib/contenido";
+import { traductor } from "../../../../../lib/textos";
+import { textoRequisito } from "../../../../../lib/verdadero-falso";
+import { textoTramo } from "../../../../../lib/aprobacion";
+import { pruebaParcial, nombreLimpio } from "../../../../../lib/cobertura";
+import { criterioDe } from "../../../../../../../tools/verdadero-falso.mjs";
+import { enLista } from "../../../../../lib/traductor";
+
+export function getStaticPaths() {
+  return idiomas().flatMap((idioma) =>
+    todasLasMaterias(idioma)
+      .filter((m) => m.evaluacion)
+      .map((m) => ({ params: { idioma: parametroIdioma(idioma), carrera: m.carrera, materia: m.id }, props: { materia: m, idioma } })),
+  );
+}
+const { materia, idioma } = Astro.props as { materia: Materia; idioma: string };
+const t = traductor(idioma);
+const ir = urlEn(idioma);
+const volver = ir(materia.carrera, "materias", materia.id);
+const marcasEsencial = [...new Set(idiomas().map((i) => traductor(i)("evaluarte.lista.esencial")))];
+const examinador = leerExaminador(materia, idioma);
+const lista = listaDeCasillas(materia, idioma, {
+  rotuloFrase: (i) => t("evaluarte.lista.frase", { n: i + 1 }),
+  marcaEsencial: t("evaluarte.lista.esencial"),
+  quitarMarca: marcasEsencial,
+});
+const vf = verdaderoFalso(materia, idioma);
+const requisitoVf = vf ? textoRequisito(t, vf) : "";
+const casos = casosDeMateria(materia, idioma);
+const regla = reglaEvaluacion(materia);
+const conRegla = !!regla && (regla.verdaderoFalso || regla.pares.length > 0);
+const titulosCriterios = titulosDeCriterios(materia, idioma, marcasEsencial);
+const soloCasos = casos ? casos.bloques.filter((b) => b.tipo === "caso") : [];
+const datosCasos = soloCasos.map((c) => ({ id: c.id, preguntas: c.preguntas, ...(c.tipo === "caso" && c.de ? { de: c.de } : {}) }));
+const sinTraducir = (en: string) => t("idioma.sinTraducir", { original: nombreDeIdioma(en, idioma) });
+const cob = coberturaDe(materia, idioma);
+const hrefVf = ir(materia.carrera, "materias", materia.id, "evaluacion");
+// En una parcial, la prueba de lo dado: hasta 8 afirmaciones de cada criterio enseñado y la misma proporción para que alcance.
+const vfParcial =
+  vf && cob.modo === "parcial"
+    ? (() => {
+        const p = pruebaParcial(
+          vf,
+          vf.criterios.filter((c) => !cob.vfFuera.includes(c.prefijo)).map((c) => vf.preguntas.filter((q) => criterioDe(q.id) === c.prefijo).length),
+        );
+        return { n: p.total, requisito: textoRequisito(t, { ...p, minimoPorCriterio: vf.minimoPorCriterio }) };
+      })()
+    : null;
+// Los textos de lo que falta, con el link a cada cosa, para la lista de «Te falta».
+const faltaLinks = {
+  "verdadero-falso": { texto: t("evaluarte.regla.faltaVf"), href: hrefVf },
+  casos: { texto: t("evaluarte.regla.faltaCasos"), href: "#casos" },
+  desafios: { texto: t("evaluarte.regla.faltaDesafios"), href: `${volver}#clases` },
+};
+// Cada desafío escrito, con su página: lo que falta lleva a los que todavía no tienen las pruebas marcadas.
+const desafiosLinks = (materia.desafios ?? [])
+  .filter((d) => d.carpeta)
+  .map((d) => ({ numero: d.numero, texto: t("materia.desafio", { n: d.numero }), href: ir(materia.carrera, "materias", materia.id, "desafios", String(d.numero).padStart(2, "0")) }));
+---
+
+<StarlightPage frontmatter={{ title: t("evaluarte.tituloPagina", { materia: materia.titulo }), tableOfContents: false }}>
+  <p><a href={volver}>{t("evaluarte.volver", { materia: materia.titulo })}</a></p>
+  <section
+    class="gufa-evaluarte"
+    id="evaluarte"
+    aria-label={t("evaluarte.titulo")}
+    data-ambito={materia.ambito}
+    data-materia={materia.id}
+    data-version={materia.version}
+    data-regla={regla ? JSON.stringify(regla) : undefined}
+    data-casos={JSON.stringify(datosCasos)}
+    data-criterios={JSON.stringify(titulosCriterios)}
+    data-falta={JSON.stringify(faltaLinks)}
+    data-desafios={JSON.stringify(desafiosLinks)}
+    data-falta-titulo={regla?.clases ? textoTramo(t, "evaluarte.tramo.falta", regla.clases) : t("evaluarte.regla.falta")}
+  >
+    <p class="gufa-lead">{t("evaluarte.intro")}</p>
+    {cob.modo === "sin-clases" && <p class="gufa-aviso">{t("evaluarte.sinClases")}</p>}
+    {conRegla && regla && (
+      <section class="gufa-regla" id="regla" aria-labelledby="regla-titulo">
+        <h2 id="regla-titulo">{regla.clases ? textoTramo(t, "evaluarte.tramo.titulo", regla.clases) : t("evaluarte.regla.titulo")}</h2>
+        <p>{t("evaluarte.regla.intro")}</p>
+        <ul>
+          {regla.verdaderoFalso && vf && <li>{t("evaluarte.regla.vf", { requisito: requisitoVf })}</li>}
+          {regla.pares.length > 0 && <li>{t("evaluarte.regla.casos")}</li>}
+          {regla.desafios.length > 0 && <li>{t("evaluarte.regla.desafios")}</li>}
+        </ul>
+        {regla.clases && <p class="gufa-nota gufa-tramo">{textoTramo(t, "evaluarte.tramo.nota", regla.clases)}</p>}
+        <p class="gufa-nota">{t("evaluarte.regla.nota")}</p>
+        <div id="evaluarte-estado" class="gufa-evaluarte-estado" role="status" hidden />
+      </section>
+    )}
+    {cob.modo === "parcial" && (
+      <section class="gufa-parcial gufa-aviso" id="parcial" aria-labelledby="parcial-titulo">
+        <h2 id="parcial-titulo">{t("evaluarte.parcial.titulo")}</h2>
+        <p>
+          {t("evaluarte.parcial.clases", {
+            n: cob.publicadas.length,
+            clases: textoTramo(t, "evaluarte.tramo.nombre", cob.cubiertas),
+            escritas: textoTramo(t, "evaluarte.tramo.nombre", cob.publicadas),
+          })}
+        </p>
+        {cob.nombresFuera.length ? (
+          <>
+            <p>{t("evaluarte.parcial.fuera")}</p>
+            <ul>{cob.nombresFuera.map((n) => <li>{n}</li>)}</ul>
+          </>
+        ) : (
+          <p>{t("evaluarte.parcial.nada")}</p>
+        )}
+        <p class="gufa-nota">{t("evaluarte.parcial.aprobar")}</p>
+      </section>
+    )}
+    {vf && (
+      <section class="gufa-vf-link" id="prueba" aria-labelledby="vf-link-titulo" data-requisito={requisitoVf}>
+        <h2 id="vf-link-titulo">{t("evaluarte.vf.titulo")}</h2>
+        <p class="gufa-nota">{t("evaluarte.vf.formato")}</p>
+        {vfParcial && vfParcial.n > 0 ? (
+          <>
+            <p>{t("evaluarte.vf.introParcial", { n: vfParcial.n, requisito: vfParcial.requisito })}</p>
+            <p>
+              <a class="gufa-boton" href={hrefVf}>{t("evaluarte.vf.ir")}</a>{" "}
+              <a class="gufa-boton gufa-secundario" href={`${hrefVf}?completa`}>{t("vf.parcial.completa")}</a>
+            </p>
+          </>
+        ) : (
+          <>
+            <p>{t("evaluarte.vf.intro", { n: vf.total, requisito: requisitoVf })}</p>
+            <p><a class="gufa-boton" href={vfParcial ? `${hrefVf}?completa` : hrefVf}>{t("evaluarte.vf.ir")}</a></p>
+          </>
+        )}
+        <p id="vf-ultimo" class="gufa-nota" hidden />
+      </section>
+    )}
+    {casos && (
+      <section class="gufa-casos" id="casos" aria-labelledby="casos-titulo">
+        <h2 id="casos-titulo">{t("evaluarte.casos.titulo")}</h2>
+        <p>{t("evaluarte.casos.intro")}</p>
+        {cob.modo === "parcial" && regla?.fuera?.length ? (
+          <p class="gufa-aviso">{t("evaluarte.casos.fuera", { lista: enLista(idioma, regla.fuera.map((i) => nombreLimpio(titulosCriterios[i] ?? String(i + 1)))) })}</p>
+        ) : null}
+        {casos.idioma !== idioma && <p class="gufa-nota gufa-sin-traducir">{sinTraducir(casos.idioma)}</p>}
+        <noscript>
+          <p class="gufa-aviso">{t("evaluarte.casos.sinJs")}</p>
+          <style>{`.gufa-comparar[hidden]{display:block!important}`}</style>
+        </noscript>
+        {casos.bloques.map((b) =>
+          b.tipo === "md" ? (
+            <Md html={b.html} idioma={casos.idioma} pagina={idioma} />
+          ) : (
+            <details class="gufa-caso" data-caso={b.id} id={`caso-${b.id}`}>
+              <summary>{b.titulo}</summary>
+              <p class="gufa-nota">{b.de ? t("evaluarte.casos.variante", { caso: b.de }) : b.variante ? t("evaluarte.casos.tieneVariante", { variante: b.variante }) : ""}</p>
+              <Md html={b.enunciado} idioma={casos.idioma} pagina={idioma} />
+              <fieldset class="gufa-confianza" data-confianza={b.id}>
+                <legend>{t("evaluarte.casos.confianza")}</legend>
+                {Array.from({ length: b.preguntas }, (_, q) => (
+                  <div class="gufa-confianza-fila" role="radiogroup" aria-label={t("evaluarte.casos.pregunta", { n: q + 1 })}>
+                    <span class="gufa-confianza-rotulo" aria-hidden="true">{t("evaluarte.casos.pregunta", { n: q + 1 })}</span>
+                    {[1, 2, 3, 4, 5].map((v) => (
+                      <label>
+                        <input type="radio" name={`confianza-${b.id}-${q}`} value={v} data-pregunta={q} />
+                        <span>{v}</span>
+                      </label>
+                    ))}
+                  </div>
+                ))}
+              </fieldset>
+              <button type="button" class="gufa-boton" data-revelar={b.id}>{t("evaluarte.casos.revelar")}</button>
+              <p class="gufa-nota" data-estado-caso={b.id} role="status" />
+              <div class="gufa-comparar" data-comparar={b.id} hidden role="region" aria-label={t("evaluarte.casos.comparar")}>
+                <h4>{t("evaluarte.casos.comparar")}</h4>
+                <Md html={b.comparar} idioma={casos.idioma} pagina={idioma} />
+              </div>
+            </details>
+          ),
+        )}
+      </section>
+    )}
+    {lista && (
+      <section class="gufa-cotejo" id="lista-cotejo" aria-labelledby="lista-titulo">
+        <h2 id="lista-titulo">{t("evaluarte.lista.titulo")}</h2>
+        <p>{t("evaluarte.lista.intro")}</p>
+        <p class="gufa-lista-caso">
+          <label class="gufa-label" for="lista-caso">{t("evaluarte.lista.caso")}</label>
+          <select id="lista-caso" class="gufa-select">
+            {soloCasos.length > 0 && <option value="">{t("evaluarte.lista.elegir")}</option>}
+            {soloCasos.map((c) => (
+              <option value={c.id}>{c.tipo === "caso" && c.de ? t("evaluarte.lista.opcionVariante", { caso: c.id, de: c.de }) : t("evaluarte.lista.opcionCaso", { caso: c.id })}</option>
+            ))}
+            <option value="practica">{t("evaluarte.lista.practica")}</option>
+          </select>
+        </p>
+        <Md html={lista.html} idioma={lista.idioma} pagina={idioma} />
+        <p id="lista-cuenta" class="gufa-nota" role="status">{t("evaluarte.lista.marcadas", { n: 0, total: lista.casillas })}</p>
+        <p class="gufa-botones">
+          <button type="button" class="gufa-boton" id="lista-guardar">{t("evaluarte.lista.guardar")}</button>
+          <button type="button" class="gufa-boton gufa-secundario" id="lista-vaciar">{t("evaluarte.lista.vaciar")}</button>
+        </p>
+        <p id="lista-guardado" class="gufa-nota" role="status" />
+        <div id="lista-resultado" class="gufa-lista-resultado" tabindex="-1" hidden>
+          <p id="lista-resultado-titulo" class="gufa-lista-resultado-titulo" />
+          <table class="gufa-vf-tabla">
+            <thead>
+              <tr><th scope="col">{t("evaluarte.lista.criterio")}</th><th scope="col">{t("evaluarte.lista.nivel.titulo")}</th><th scope="col">{t("evaluarte.lista.confianza")}</th></tr>
+            </thead>
+            <tbody id="lista-niveles" />
+          </table>
+          <p id="lista-resultado-veredicto" />
+        </div>
+        <div id="lista-historial" hidden>
+          <h3>{t("evaluarte.lista.intentos")}</h3>
+          <ul id="lista-intentos" />
+        </div>
+      </section>
+    )}
+    {examinador && (
+      <section class="gufa-examinador" id="examinador" aria-labelledby="examinador-titulo">
+        <h2 id="examinador-titulo">{t("evaluarte.examinador.titulo")}</h2>
+        <p>{t("evaluarte.examinador.instrucciones")}</p>
+        {examinador.idioma !== idioma && <p class="gufa-nota gufa-sin-traducir">{sinTraducir(examinador.idioma)}</p>}
+        <details>
+          <summary>{t("evaluarte.examinador.rotulo")}</summary>
+          <textarea id="examinador-texto" class="gufa-texto" readonly rows="10" spellcheck="false" aria-label={t("evaluarte.examinador.rotulo")} lang={examinador.idioma !== idioma ? examinador.idioma : undefined}>{examinador.texto}</textarea>
+          <button type="button" class="gufa-boton" id="examinador-copiar">{t("evaluarte.examinador.copiar")}</button>
+          <p id="examinador-estado" class="gufa-nota" role="status" />
+        </details>
+      </section>
+    )}
+  </section>
+</StarlightPage>
+
+<script>
+  import { iniciarEvaluarte } from "../../../../../lib/evaluarte-cliente";
+  const raiz = document.getElementById("evaluarte");
+  if (raiz) iniciarEvaluarte(raiz);
+</script>

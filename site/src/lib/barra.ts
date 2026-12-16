@@ -12,19 +12,26 @@ export type Leidas = { carrera: Carrera; materias: Materia[] }[];
 
 const dos = (n: number) => String(n).padStart(2, "0");
 
+const conClases = (m: Materia) => m.clases.some((x) => x.carpeta);
+
 function grupoMateria(c: Carrera, m: Materia, t: T): Grupo {
   return {
-    label: m.titulo,
+    // Una materia sin clases lo dice en su rótulo; su evaluación no aparece en la barra hasta que tenga clases.
+    label: conClases(m) ? m.titulo : t("barra.sinClases", { t: m.titulo }),
     collapsed: true,
     items: [
       { label: t("barra.programa"), link: url(c, "materias", m.id) },
       ...m.clases.filter((x) => x.carpeta).map((x) => ({ label: `${x.numero}. ${x.titulo.split(":")[0]}`, link: url(c, "materias", m.id, numero(x)) })),
       ...(m.desafios ?? []).filter((d) => d.carpeta).map((d) => ({ label: t("barra.desafio", { numero: d.numero }), link: url(c, "materias", m.id, "desafios", dos(d.numero)) })),
+      ...(m.evaluacion && conClases(m) ? [{ label: t("barra.evaluacion"), link: url(c, "materias", m.id, "evaluarte") }] : []),
     ],
   };
 }
 
-/** Los ítems de una carrera: su presentación, el mapa y un grupo por paso con las materias que ya tienen material. */
+/**
+ * Los ítems de una carrera: su presentación, el mapa y un grupo por paso con las materias que ya tienen material; en cada
+ * paso, primero las que tienen clases.
+ */
 export function itemsCarrera(c: Carrera, conMaterial: Materia[], t: T): Item[] {
   const porId = new Map(conMaterial.map((m) => [m.id, m]));
   const orden = enOrden(c.materias).filter((m) => porId.has(m.id));
@@ -35,7 +42,11 @@ export function itemsCarrera(c: Carrera, conMaterial: Materia[], t: T): Item[] {
     { label: t("barra.correlatividades"), link: url(c, "correlatividades") },
     ...pasos.map((p) => ({
       label: t(p === primero ? "barra.primer_paso" : "barra.paso", { paso: p }),
-      items: orden.filter((m) => m.paso === p).map((m) => grupoMateria(c, porId.get(m.id)!, t)),
+      items: orden
+        .filter((m) => m.paso === p)
+        .map((m) => porId.get(m.id)!)
+        .sort((a, b) => Number(conClases(b)) - Number(conClases(a)))
+        .map((m) => grupoMateria(c, m, t)),
     })),
   ];
 }

@@ -36,10 +36,11 @@ const datos = {
   entrar: `${idioma === idiomas()[0] ? "" : `/${idioma}`}/entrar/`,
   catalogo: catalogoDelCurso(curso, idioma).map(({ id, version }) => ({ id, version })),
   textos: Object.fromEntries(
-    ["bien", "mal", "laRespuesta", "respuestaModelo", "elegi", "escribiAlgo", "anotado", "repaso", "repasoVolver", "error", "progreso", "progresoAca", "comprobar", "verRespuesta", "tuRespuesta", "comoTeFue", "laSabia", "noDelTodo"].map((k) => [k, t(`capsulas.${k}`)]),
+    ["bien", "mal", "laRespuesta", "respuestaModelo", "elegi", "escribiAlgo", "anotado", "repaso", "repasoVolver", "error", "progreso", "comprobar", "verRespuesta", "tuRespuesta", "comoTeFue", "laSabia", "noDelTodo"].map((k) => [k, t(`capsulas.${k}`)]),
   ),
   // El rótulo de un repaso, con {titulo} y {n} para que los complete el navegador: en singular y en plural.
   repasoDe: { one: t("capsulas.repasoDe", { n: 1, titulo: "{titulo}" }), other: t("capsulas.repasoDe", { n: "{n}", titulo: "{titulo}" }) },
+  progresoAca: { one: t("capsulas.progresoAca", { n: 1, aca: "{aca}", total: "{total}" }), other: t("capsulas.progresoAca", { n: "{n}", aca: "{aca}", total: "{total}" }) },
 };
 const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
   refs.map((f) => ({ ficha: fichas.get(f.ref), para_que: f.para_que })).filter((x) => x.ficha);
@@ -107,7 +108,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                       <span>{t("capsulas.deMemoria")}</span>
                       {preguntas.length > 1 && <span>{t("capsulas.posicion", { n: k + 1, total: preguntas.length })}</span>}
                     </p>
-                    <h3 id={`${a}-memoria-${k}`} class="sr-only" tabindex="-1">{t("capsulas.deMemoriaDe", { titulo: c.titulo })}</h3>
+                    <h3 id={`${a}-memoria-${k}`} class="sr-only" tabindex="-1">{preguntas.length > 1 ? t("capsulas.deMemoriaDeN", { titulo: c.titulo, n: k + 1, total: preguntas.length }) : t("capsulas.deMemoriaDe", { titulo: c.titulo })}</h3>
                     <form class="cap-pregunta" data-pregunta={q.id} data-tipo={q.tipo} data-correcta={q.correcta}>
                       <fieldset>
                         <legend set:html={q.enunciado} />

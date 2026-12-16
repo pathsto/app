@@ -1130,6 +1130,10 @@
     "seguirLeyendo": "Keep reading the course",
     "repasoSinJs": "The review is put together in the browser and needs JavaScript. Without it, each capsule's questions are in its unit.",
     "deMemoriaDe": "From memory: {titulo}",
-    "progresoAca": "{aca} of {total} · {n} read"
+    "deMemoriaDeN": "From memory: {titulo}, {n} of {total}",
+    "progresoAca": {
+      "one": "{aca} of {total} · {n} read",
+      "other": "{aca} of {total} · {n} read"
+    }
   }
 }

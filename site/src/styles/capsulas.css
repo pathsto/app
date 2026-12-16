@@ -22,6 +22,19 @@ html:has(.cap-mazo) .gufa-pie {
     --alto-hilo: 3.25rem;
   }
 }
+/* Con letra grande o zoom, si una tarjeta no entra en la pantalla (lo mide el script) o la pantalla es muy baja, el encaje
+   pasa a ser suave: se puede leer la tarjeta entera deslizando, sin que el snap la corte. */
+html:has(.cap-mazo)[data-snap-libre] {
+  scroll-snap-type: y proximity;
+}
+html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
+  scroll-snap-stop: normal;
+}
+@media (max-height: 30rem) {
+  html:has(.cap-mazo) {
+    scroll-snap-type: y proximity;
+  }
+}
 
 /* --- El hilo: de qué curso y qué unidad es, y cuántas leíste. Queda arriba mientras se desliza. */
 .cap-hilo {
@@ -316,6 +329,37 @@ html:has(.cap-mazo) .gufa-pie {
 .cap-acciones[hidden] {
   display: none;
 }
+/* Contestada, las opciones que no eran ni la correcta ni la elegida quedan más chicas, y el pie (fuentes y Seguir) va en
+   una línea: la tarjeta entra en pantallas bajas (360 × 740, o con la barra del navegador a la vista) y Seguir se ve. */
+.cap-opciones:has(input:disabled) label:not(.cap-correcta):not(.cap-incorrecta) {
+  min-height: 0;
+  padding: 0.3rem 0.8rem;
+  font-size: var(--t-sm);
+  color: var(--suave);
+}
+.cap-pregunta:has([data-devolucion].cap-bien, [data-devolucion].cap-mal) {
+  margin-bottom: 0.5rem;
+}
+.cap-abierta:has(textarea:disabled) > .gufa-nota {
+  display: none;
+}
+.cap-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+.cap-pie .cap-fuentes {
+  margin-top: 0;
+}
+.cap-pie .cap-fuentes[open] {
+  flex-basis: 100%;
+}
+.cap-pie .cap-siguiente {
+  order: -1;
+  margin: 0;
+}
 /* Contestada, el botón ya no sirve y la respuesta escrita se achica a lo que ocupa: la tarjeta sigue entrando en la pantalla. */
 .cap-acciones:has(> button:disabled) {
   display: none;
@@ -377,6 +421,29 @@ html:has(.cap-mazo) .gufa-pie {
 /* Con JS, la respuesta se abre al contestar: el plegable no se ofrece antes. */
 [data-listo] .cap-respuesta > summary {
   display: none;
+}
+/* En una de opción, con JS la correcta ya está marcada entre las opciones: no se repite, queda solo la explicación. */
+[data-listo] .cap-pregunta[data-tipo="opcion"] .cap-respuesta > :is(p, div:not(.cap-explicacion)) {
+  display: none;
+}
+[data-listo] .cap-pregunta[data-tipo="opcion"] .cap-explicacion {
+  margin-top: 0;
+}
+/* Pantallas bajas (360 × 740, o con la barra del navegador a la vista): menos aire y la explicación un poco más chica. */
+@media (max-height: 48rem) {
+  .cap-tarjeta {
+    padding: 0.75rem 0;
+  }
+  .cap-explicacion,
+  .cap-respuesta > div:not(.cap-explicacion) {
+    font-size: var(--t-sm);
+  }
+  .cap-pregunta legend {
+    margin-bottom: 0.4rem;
+  }
+  .cap-opciones {
+    gap: 0.35rem;
+  }
 }
 
 /* --- Fuentes y el paso a la siguiente. */

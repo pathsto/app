@@ -24,6 +24,9 @@
 
 /* Plan de la carrera y lista de clases */
 .gufa-paso-plan ul, .gufa-clases { padding-inline-start: 1.2rem; }
+.gufa-plan-paginas { margin-top: .25rem; font-size: var(--sl-text-sm); }
+.gufa-plan-paginas summary { cursor: pointer; color: var(--sl-color-gray-2); }
+.gufa-plan-paginas ul { margin-top: .25rem; }
 .planificada > span:first-child { color: var(--sl-color-gray-3); }
 
 /* Formularios */

@@ -11,6 +11,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { raiz, configuradas, basesConfiguradas, capsulasConfiguradas } from "./carrera.mjs";
+import { rutaPlan } from "./formato.mjs";
 
 const CONFIG = "tools/fixtures/sumar-carrera/carreras.json";
 const CACHE = "tools/fixtures/sumar-carrera/wikipedia.json";
@@ -43,30 +44,30 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
 
     const inicio = pagina("huerta");
     assert.match(inicio, /Huerta-de-prueba-presentación/, "el inicio sale de su INICIO.md");
-    assert.match(inicio, /href="\/huerta\/materias\/regar\/"/);
+    assert.match(inicio, /href="\/huerta\/tramos\/regar\/"/);
     assert.match(inicio, /Cosechar \(ficticia, solo en el plan\)/, "la materia que solo está en el plan figura");
     pagina("huerta/correlatividades");
 
-    const materia = pagina("huerta/materias/regar");
+    const materia = pagina("huerta/tramos/regar");
     assert.match(materia, /Cuánta agua lleva una maceta/);
-    assert.match(materia, /href="\/huerta\/materias\/regar\/01\/"/);
+    assert.match(materia, /href="\/huerta\/tramos\/regar\/01\/"/);
 
-    const clase = pagina("huerta/materias/regar/01");
+    const clase = pagina("huerta/tramos/regar/01");
     assert.match(clase, /data-tipo="pregunta_previa"/, "la clase tiene sus pasos");
     assert.match(clase, /data-carrera="huerta"/, "el avance se guarda con el id de la carrera");
     assert.match(clase, /Huerta en casa \(ficticia\)/, "la barra lateral la lista");
-    assert.match(clase, /<nav class="gufa-contenidos" id="contenidos" aria-label="Contenidos de la materia"/, "la clase tiene la barra de contenidos de su materia");
-    assert.match(clase, /<a href="\/huerta\/materias\/regar\/01\/" aria-current="page"/, "con la clase actual marcada");
+    assert.match(clase, /<nav class="gufa-contenidos" id="contenidos" aria-label="Contenidos del tramo"/, "la clase tiene la barra de contenidos de su materia");
+    assert.match(clase, /<a href="\/huerta\/tramos\/regar\/01\/" aria-current="page"/, "con la clase actual marcada");
     assert.match(estilos(clase), /\.gufa-contenidos/, "la clase carga el CSS de la barra");
     assert.match(clase, /<a class="gufa-contenidos-abrir" href="#contenidos"/, "el botón «Contenidos» está desde el HTML, como enlace a la barra");
-    assert.doesNotMatch(clase.slice(clase.indexOf('id="contenidos"'), clase.indexOf("</nav>", clase.indexOf('id="contenidos"'))), /materias\/leer\//, "y sin otras materias");
+    assert.doesNotMatch(clase.slice(clase.indexOf('id="contenidos"'), clase.indexOf("</nav>", clase.indexOf('id="contenidos"'))), /tramos\/leer\//, "y sin otras materias");
     assert.match(clase, /href="https:\/\/github\.com\/ejemplo\/huerta-ficticia"/, "el pie enlaza su repo");
     assert.match(clase, /creativecommons\.org\/licenses\/by\/4\.0\//, "el pie muestra la licencia que dice su carrera.json");
     assert.match(clase, /<button type="button" class="gufa-wiki" popovertarget="[^"]+"[^>]*>regar<\/button>/, "la palabra clave de su lectura es un botón");
     assert.match(clase, /class="gufa-wiki-extracto" lang="es">El riego consiste en aportar agua/, "su ficha trae el resumen de Wikipedia");
     assert.equal(readFileSync(join(raiz, "site/wikipedia.json"), "utf8"), cacheSitio, "la prueba no toca la caché del sitio");
 
-    const comun = pagina("huerta/materias/leer/01");
+    const comun = pagina("huerta/tramos/leer/01");
     assert.match(comun, /data-carrera="comunes-ficticias"/, "la materia común sale de la base y guarda con su id");
 
     // El curso en cápsulas, sumado con una línea en "capsulas".
@@ -103,7 +104,7 @@ test("el código de la app no nombra ninguna carrera, base ni curso en cápsulas
   for (const { repo, dir } of configuradas()) {
     nombres.add(repo).add(basename(repo));
     try {
-      nombres.add(JSON.parse(readFileSync(join(dir, "carrera.json"), "utf8")).id); // si está clonada
+      nombres.add(JSON.parse(readFileSync(rutaPlan(dir), "utf8")).id); // si está clonado
     } catch {}
   }
   for (const { repo } of basesConfiguradas()) nombres.add(repo).add(basename(repo));

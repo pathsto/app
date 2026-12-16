@@ -347,7 +347,7 @@ test("rangosDeClases y textoTramo: «Clases 1 a 7», «Clase 4», «Clases 1 a 3
   assert.equal(textoTramo(es, "evaluarte.tramo.aprobada", [1, 2, 3, 4, 5, 6, 7]), "Clases 1 a 7: aprobadas para vos.");
   assert.equal(textoTramo(es, "evaluarte.tramo.aprobada", [4]), "Clase 4: aprobada para vos.");
   assert.equal(textoTramo(es, "evaluarte.tramo.aprobada", [1, 2, 3, 5]), "Clases 1 a 3 y 5: aprobadas para vos.");
-  assert.equal(textoTramo(es, "avance.largo.faltaTramo", [1, 2], { lista: es("evaluarte.regla.faltaVf") }), "Para aprobar las clases 1 y 2 te falta: aprobar la prueba de la materia.");
+  assert.equal(textoTramo(es, "avance.largo.faltaTramo", [1, 2], { lista: es("evaluarte.regla.faltaVf") }), "Para aprobar las clases 1 y 2 te falta: aprobar la prueba del tramo.");
   assert.equal(textoTramo(es, "evaluarte.tramo.falta", [1, 2, 3]), "Para aprobar las clases 1 a 3 te falta:");
   assert.equal(textoTramo(en, "evaluarte.tramo.falta", [4]), "To pass class 4 you still need to:");
   assert.equal(textoTramo(en, "evaluarte.tramo.aprobada", [1, 2, 3, 4, 5, 6, 7]), "Classes 1 to 7: passed for you.");

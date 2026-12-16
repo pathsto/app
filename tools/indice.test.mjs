@@ -86,7 +86,7 @@ test("el esquema rechaza un índice mal formado", () => {
 test("la huella de una clase cambia con cualquiera de sus archivos, también una traducción", () => {
   const dir = copia(ejemplo);
   try {
-    const clase = join(dir, "materias/contar/clases/01-contar-renglones");
+    const clase = join(dir, "tramos/contar/clases/01-contar-renglones");
     const antes = huellaCarpeta(clase);
     assert.equal(huellaCarpeta(clase), antes, "la misma carpeta, la misma huella");
     appendFileSync(join(clase, "lectura.en.md"), "\nUna línea más.\n");
@@ -108,7 +108,7 @@ test("sin git, commit va en null; si el indice.json de un repo quedó viejo, el 
     assert.equal(revisarIndice(dir), null);
     assert.deepEqual(validarContenido(dir, undefined, basesDeEjemplo).errores, []);
     // Cambia una clase: el índice queda viejo.
-    appendFileSync(join(dir, "materias/contar/clases/01-contar-renglones/lectura.md"), "\nOtra línea.\n");
+    appendFileSync(join(dir, "tramos/contar/clases/01-contar-renglones/lectura.md"), "\nOtra línea.\n");
     assert.match(revisarIndice(dir), /no está al día/);
     const { errores, avisos } = validarContenido(dir, undefined, basesDeEjemplo);
     assert.deepEqual(errores, [], "el sitio arma su propio índice: uno viejo no rompe el armado");

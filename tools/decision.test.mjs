@@ -10,7 +10,7 @@ import { validarContenido } from "./validar.mjs";
 
 const tools = dirname(fileURLToPath(import.meta.url));
 process.env.BASES = join(tools, "ejemplo-base");
-const clase1 = "materias/contar/clases/01-contar-renglones";
+const clase1 = "tramos/contar/clases/01-contar-renglones";
 
 const chequeo = [
   { id: "abierta", tipo: "abierta" },

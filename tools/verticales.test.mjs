@@ -51,7 +51,7 @@ test("el id agrupa: con otro nombre va al mismo grupo, con el nombre de la prime
 function conVertical(vertical) {
   const dir = mkdtempSync(join(tmpdir(), "gufa-vertical-"));
   cpSync(ejemplo, dir, { recursive: true });
-  const ruta = join(dir, "carrera.json");
+  const ruta = join(dir, "camino.json");
   const c = JSON.parse(readFileSync(ruta, "utf8"));
   if (vertical === undefined) delete c.vertical;
   else c.vertical = vertical;
@@ -70,14 +70,14 @@ test("el esquema acepta una vertical con id y nombre, y una carrera sin vertical
 test("el esquema rechaza una vertical como texto, sin nombre o con un id que no sirve de dirección", () => {
   for (const v of ["Tecnología", { id: "tecnologia" }, { id: "Tecnología", nombre: "Tecnología" }, { id: "x", nombre: "" }, { ...tec, color: "azul" }]) {
     const dir = conVertical(v);
-    assert.match(validarContenido(dir).errores.join("\n"), /carrera\.json\/vertical/, JSON.stringify(v));
+    assert.match(validarContenido(dir).errores.join("\n"), /camino\.json\/vertical/, JSON.stringify(v));
     rmSync(dir, { recursive: true });
   }
 });
 
-test("el nombre de la vertical se traduce como los demás textos de carrera.json, y el id no", () => {
-  const c = JSON.parse(readFileSync(join(ejemplo, "carrera.json"), "utf8"));
-  const en = JSON.parse(readFileSync(join(ejemplo, "carrera.en.json"), "utf8"));
+test("el nombre de la vertical se traduce como los demás textos de camino.json, y el id no", () => {
+  const c = JSON.parse(readFileSync(join(ejemplo, "camino.json"), "utf8"));
+  const en = JSON.parse(readFileSync(join(ejemplo, "camino.en.json"), "utf8"));
   assert.deepEqual(aplicar("carrera", c, en).vertical, { id: "pruebas", nombre: "Testing" });
   // cambiar el nombre deja vieja la traducción; cambiar el id no
   assert.notEqual(huellaJson("carrera", c), huellaJson("carrera", { ...c, vertical: { ...c.vertical, nombre: "Otra" } }));

@@ -120,7 +120,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(1);
   }
   const sitio = medirSitio(dist);
-  const clases = sitio.paginas.filter((p) => /\/materias\/[^/]+\/\d{2}\/$/.test(p.ruta));
+  const clases = sitio.paginas.filter((p) => /\/tramos\/[^/]+\/\d{2}\/$/.test(p.ruta));
   const elegida = valor("--pagina") ? sitio.paginas.find((p) => p.ruta === valor("--pagina")) : (clases[0] ?? sitio.paginas[0]);
   console.log("");
   if (segundos !== null) console.log(`Tiempo de armado (validador y sitio): ${segundos.toFixed(1)} s`);

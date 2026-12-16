@@ -414,7 +414,22 @@
     "probarte": {
       "titulo": "Already know this topic? You can test yourself anyway",
       "texto": "This subject has no classes yet. If you already know the topic, you can check it with the assessment: if you pass, it counts."
-    }
+    },
+    "numero": "Course {n}",
+    "clasesN": {
+      "one": "one class",
+      "other": "{n} classes"
+    },
+    "desafiosN": {
+      "one": "one challenge",
+      "other": "{n} challenges"
+    },
+    "horasCorto": "{n} h",
+    "empezar": "Start class {n}",
+    "casos": "Cases to solve",
+    "antesDeLeer": "Before reading, decide",
+    "programa": "The whole program: {clases}",
+    "programaConDesafios": "The whole program: {clases} and {desafios}"
   },
   "rango": {
     "una": "class {n}",

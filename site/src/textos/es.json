@@ -414,7 +414,22 @@
     "probarte": {
       "titulo": "¿Ya sabés de este tema? Podés probarte igual",
       "texto": "Esta materia todavía no tiene clases. Si ya sabés del tema, podés comprobarlo con la evaluación: si la aprobás, cuenta."
-    }
+    },
+    "numero": "Materia {n}",
+    "clasesN": {
+      "one": "una clase",
+      "other": "{n} clases"
+    },
+    "desafiosN": {
+      "one": "un desafío",
+      "other": "{n} desafíos"
+    },
+    "horasCorto": "{n} h",
+    "empezar": "Empezar clase {n}",
+    "casos": "Casos para resolver",
+    "antesDeLeer": "Antes de leer, decidí",
+    "programa": "Todo el programa: {clases}",
+    "programaConDesafios": "Todo el programa: {clases} y {desafios}"
   },
   "rango": {
     "una": "clase {n}",

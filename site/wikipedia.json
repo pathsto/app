@@ -1,0 +1,18 @@
+{
+  "en:Newline": {
+    "titulo": "Newline",
+    "extracto": "A newline is a control character or sequence of control characters in character encoding specifications such as ASCII, EBCDIC, Unicode, etc. A newline is used to signify the end of a line of text and the start of a new one.",
+    "url": "https://en.wikipedia.org/wiki/Newline",
+    "idioma": "en",
+    "revision": "1389561764",
+    "consultado": "2026-12-16"
+  },
+  "es:Nueva_línea": {
+    "titulo": "Nueva línea",
+    "extracto": "En informática, nueva línea es un carácter especial, o secuencia de caracteres, que indica el final de una línea de texto y el paso a la siguiente. Se le llama así porque el carácter a la derecha del nueva línea aparecerá en la línea de debajo de los caracteres que había a la izquierda, por tanto en una línea nueva.",
+    "url": "https://es.wikipedia.org/wiki/Nueva_l%C3%ADnea",
+    "idioma": "es",
+    "revision": "163657258",
+    "consultado": "2026-12-16"
+  }
+}

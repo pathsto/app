@@ -8,7 +8,7 @@
 // El progreso va por carrera (o base, en una materia común), id de clase, de paso y de pregunta, que son los mismos en todos los idiomas: cambiar de idioma no lo pierde.
 import { api, claveLocal as claveDeClase, ErrorApi, yo } from "./api";
 import { unos } from "./recorrido";
-import { comparar } from "./decisiones";
+import { comparar, NO_SE } from "./decisiones";
 import { iniciarLectura } from "./lectura-cliente";
 import { tPagina, prefijoPagina } from "./textos";
 
@@ -111,11 +111,21 @@ export async function iniciarClase(raiz: HTMLElement) {
     estado.entregas[paso] = contenido;
     guardarLocal();
   }
-  async function completar(paso: string) {
-    if (alumno) await api("/pasos", { body: { carrera, clase, paso, version } });
-    if (!estado.completos.includes(paso)) estado.completos.push(paso);
-    estado.fechas[paso] ??= new Date().toISOString();
-    guardarLocal();
+  // Un paso se completa una vez: con doble toque, o con su botón y Seguir a la vez, el segundo pedido espera al primero y
+  // no manda otro POST /pasos.
+  const completando = new Map<string, Promise<void>>();
+  function completar(paso: string): Promise<void> {
+    if (estado.completos.includes(paso)) return Promise.resolve();
+    const enCurso = completando.get(paso);
+    if (enCurso) return enCurso;
+    const p = (async () => {
+      if (alumno) await api("/pasos", { body: { carrera, clase, paso, version } });
+      if (!estado.completos.includes(paso)) estado.completos.push(paso);
+      estado.fechas[paso] ??= new Date().toISOString();
+      guardarLocal();
+    })().finally(() => completando.delete(paso));
+    completando.set(paso, p);
+    return p;
   }
   async function guardarRespuesta(pregunta: string, respuesta: string, correcta: boolean | null) {
     if (alumno) await api("/autoevaluaciones", { body: { carrera, clase, pregunta, version, respuesta, correcta } });
@@ -201,6 +211,14 @@ export async function iniciarClase(raiz: HTMLElement) {
     }
   }
 
+  // La decisión está tomada si se eligió (también «Todavía no sé») o si ya se respondió su pregunta en el chequeo.
+  function decidida(caja: HTMLElement) {
+    return caja.dataset.decision! in estado.autoev || caja.dataset.pregunta! in estado.autoev;
+  }
+  function escapar(x: string) {
+    return x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
   // Lo que se ve es el paso actual y no tiene nada que contestar (una lectura o un recurso): Seguir lo completa.
   function seguirCompleta() {
     const actual = pasos[actualIndice()];
@@ -232,6 +250,7 @@ export async function iniciarClase(raiz: HTMLElement) {
     // En «Ver todo junto», lo que viene después de la pregunta previa o de la decisión sin hacer se ve solo por su título:
     // así no se lee antes de pensar. Al imprimir y sin JS se ve todo (gufa.css lo aplica solo en pantalla).
     // La decisión cuenta como hecha si se eligió o si ya se respondió su pregunta en el chequeo (ahí queda cerrada).
+    // Si lo que falta es la decisión pero todavía está cerrada (falta el repaso), el aviso nombra y enlaza el paso que falta.
     const tope = pantallas.findIndex((p) =>
       p.id === "decision"
         ? !(p.dataset.decision! in estado.autoev) && !(p.dataset.pregunta! in estado.autoev)
@@ -254,8 +273,15 @@ export async function iniciarClase(raiz: HTMLElement) {
         if (texto) texto.append(aviso);
         else p.querySelector(".gufa-paso-cabecera")!.after(aviso);
       }
-      const falta = pantallas[tope];
-      aviso.innerHTML = t(falta.id === "decision" ? "recorrido.esperaDecision" : "recorrido.esperaPrevia", { href: `#${falta.id}` });
+      let falta = pantallas[tope];
+      if (falta.id === "decision" && falta.classList.contains("bloqueado"))
+        falta = pantallas.slice(0, tope).find((x) => x.classList.contains("gufa-paso") && !estado.completos.includes(x.dataset.paso!)) ?? falta;
+      aviso.innerHTML =
+        falta.id === "decision"
+          ? t("recorrido.esperaDecision", { href: "#decision" })
+          : falta.dataset.tipo === "pregunta_previa"
+            ? t("recorrido.esperaPrevia", { href: `#${falta.id}` })
+            : t("recorrido.esperaPaso", { href: `#${falta.id}`, paso: escapar(falta.dataset.titulo || falta.dataset.tipoNombre!) });
       aviso.hidden = false;
     });
     const nav = $("#paso-nav");
@@ -269,13 +295,22 @@ export async function iniciarClase(raiz: HTMLElement) {
     if (anterior) ant.href = `#${anterior.id}`;
     // Seguir lleva a la pantalla siguiente si ya se abrió, o si lo que se ve es una lectura o un recurso por terminar (Seguir
     // lo completa). Si no, y el paso actual viene más adelante, lleva hasta él; nunca hacia atrás. Si lo que se ve es el
-    // paso actual y tiene algo que contestar, falta terminarlo.
+    // paso actual y tiene algo que contestar, falta terminarlo. La decisión es algo para contestar: sin elegir (o «Todavía
+    // no sé»), Seguir no aparece.
     const seguir = $<HTMLAnchorElement>("#paso-seguir");
     const actual = pasos[actualIndice()];
-    const destino =
-      siguiente && (abierta(siguiente) || seguirCompleta()) ? siguiente : actual && siguiente && pantallas.indexOf(actual) > k ? actual : null;
+    const sinDecidir = visible.id === "decision" && !decidida(visible);
+    const destino = sinDecidir
+      ? null
+      : siguiente && (abierta(siguiente) || seguirCompleta())
+        ? siguiente
+        : actual && siguiente && pantallas.indexOf(actual) > k
+          ? actual
+          : null;
     seguir.hidden = !destino;
-    $("#paso-falta").hidden = !!destino || !siguiente;
+    const falta = $("#paso-falta");
+    falta.hidden = !!destino || !siguiente;
+    falta.textContent = t(sinDecidir ? "recorrido.faltaDecision" : "recorrido.falta");
     if (destino) {
       seguir.href = `#${destino.id}`;
       const nombre = destino.id === "decision" ? t("decision.rotulo") : destino.dataset.titulo || destino.dataset.tipoNombre!;
@@ -330,7 +365,8 @@ export async function iniciarClase(raiz: HTMLElement) {
   pantallas.forEach((p) => p.querySelector("h2")?.setAttribute("tabindex", "-1"));
 
   // Anterior, Seguir y el índice de pasos: sin recargar, con historia. Seguir desde una lectura o un recurso por terminar
-  // primero lo completa, como su botón.
+  // primero lo completa, como su botón; un segundo toque mientras guarda no hace nada.
+  let siguiendo = false;
   for (const a of raiz.querySelectorAll<HTMLAnchorElement>("#paso-anterior, #paso-seguir, .gufa-indice-pasos a")) {
     a.addEventListener("click", async (e) => {
       const destino = document.getElementById(a.getAttribute("href")!.slice(1));
@@ -339,12 +375,16 @@ export async function iniciarClase(raiz: HTMLElement) {
       if (a.getAttribute("aria-disabled") === "true") return;
       a.closest("details")?.removeAttribute("open");
       if (a.id === "paso-seguir" && seguirCompleta()) {
+        if (siguiendo) return;
+        siguiendo = true;
         const li = visible!;
         try {
           await completar(li.dataset.paso!);
         } catch (err) {
           mostrarError(li, err);
           return;
+        } finally {
+          siguiendo = false;
         }
         dibujar();
       }
@@ -459,7 +499,9 @@ export async function iniciarClase(raiz: HTMLElement) {
           ? caja.classList.contains("bloqueado") ? t("paso.seAbre") : ""
           : respondida
             ? t("decision.yaRespondiste", { opcion: texto(elegida), href: `#${liPaso?.id ?? "clase"}`, n: numero })
-            : t("decision.elegiste", { opcion: texto(elegida), n: numero });
+            : elegida === NO_SE
+              ? t("decision.elegisteNoSe", { n: numero })
+              : t("decision.elegiste", { opcion: texto(elegida), n: numero });
       // En el chequeo, junto a la devolución de esa pregunta: qué había elegido antes de leer.
       // Dice si lo elegido antes era la correcta: coincidir con la respuesta de después no es acertar.
       const q = raiz.querySelector<HTMLElement>(`.gufa-pregunta[data-pregunta="${CSS.escape(pregunta)}"]`);
@@ -478,7 +520,7 @@ export async function iniciarClase(raiz: HTMLElement) {
           return;
         }
         pintar();
-        mostrar(); // con la decisión tomada, «Ver todo junto» ya muestra lo que viene después
+        mostrar(); // con la decisión tomada, aparece Seguir y «Ver todo junto» ya muestra lo que viene después
       });
     // Al responder la pregunta en su chequeo, la decisión se cierra y el chequeo la recuerda.
     raiz.addEventListener("gufa:respuesta", pintar);
@@ -495,6 +537,13 @@ export async function iniciarClase(raiz: HTMLElement) {
       }
     };
 
+    // Después de Responder (o de autocorregirse), el foco va a la devolución: el botón queda deshabilitado u oculto y, si
+    // no, el foco caería en la página.
+    const enfocar = (q: HTMLLIElement) => {
+      const dev = q.querySelector<HTMLElement>(".gufa-devolucion")!;
+      dev.tabIndex = -1;
+      dev.focus();
+    };
     const mostrarDevolucion = (q: HTMLLIElement, respuesta: string, correcta: boolean | null, autocorregida: boolean) => {
       q.classList.add("respondida");
       q.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>("input, textarea, .gufa-responder").forEach((el) => (el.disabled = true));
@@ -530,12 +579,14 @@ export async function iniciarClase(raiz: HTMLElement) {
             const correcta = elegida.value === q.dataset.correcta;
             await guardarRespuesta(id, elegida.value, correcta);
             mostrarDevolucion(q, elegida.value, correcta, true);
+            enfocar(q);
             await revisarFin();
           } else {
             const t = q.querySelector<HTMLTextAreaElement>("textarea")!.value.trim();
             if (t.length < 5) return;
             // Primero muestra la respuesta modelo; se guarda cuando el alumno se autocorrige.
             mostrarDevolucion(q, t, null, false);
+            enfocar(q);
           }
         } catch (e) {
           mostrarError(li, e);
@@ -549,6 +600,7 @@ export async function iniciarClase(raiz: HTMLElement) {
           try {
             await guardarRespuesta(id, t, correcta);
             mostrarDevolucion(q, t, correcta, true);
+            enfocar(q);
             await revisarFin();
           } catch (e) {
             mostrarError(li, e);

@@ -263,6 +263,7 @@ try {
   for (const ruta of conRepasoCapsulas) await probarPagina(ruta, probarPaginaRepaso);
   for (const ruta of conCapsulas) await probarFeed(ruta);
   for (const ruta of conCapsulas) await probarTarjetas(ruta);
+  for (const ruta of conCapsulas) await probarChipConZoom(ruta);
   for (const ruta of conCapsulas) await probarPlegado(ruta);
   for (const ruta of conCapsulas) await probarPantallaBaja(ruta);
   for (const ruta of conCapsulas.slice(0, 1)) await probarCapsulasSinJs(ruta);
@@ -1587,7 +1588,8 @@ async function probarFeed(ruta) {
  * lleva la barra de la cápsula con un segmento por tarjeta, lleno hasta la suya, y las marcas del texto no quedan a la
  * vista (los diagramas están dibujados, la frase clave resaltada, los títulos sin {tipo}). El color de la unidad llega a
  * 4,5:1 contra el fondo de la portada y el texto del cierre contra el acento, en claro y en oscuro. Con
- * prefers-reduced-motion no hay animaciones.
+ * prefers-reduced-motion no hay animaciones; sin él, el texto entra y la frase clave se resalta al llegar. Un chat de un
+ * solo globo se rotula «Mensaje».
  */
 async function probarTarjetas(ruta) {
   for (const tema of ["light", "dark"]) {
@@ -1625,6 +1627,11 @@ async function probarTarjetas(ruta) {
           const texto = [...li.querySelectorAll("[data-texto]")].map((t) => t.textContent).join(" ");
           if (/==|\{(idea|ejemplo|dialogo|llevarte)\}/.test(texto)) problemas.push(`${li.id}: quedan marcas del texto a la vista`);
           if (li.querySelector("code.language-argumento, code.language-condicional")) problemas.push(`${li.id}: un diagrama sin dibujar`);
+          for (const d of li.querySelectorAll(".cap-t-dialogo")) {
+            const globos = d.querySelectorAll(".cap-globo").length;
+            const rotulo = d.querySelector(".cap-tipo use")?.getAttribute("href");
+            if (rotulo !== (globos > 1 ? "#cap-i-dialogo" : "#cap-i-mensaje")) problemas.push(`${li.id}: un chat de ${globos} globo(s) rotulado ${rotulo}`);
+          }
           const portada = tarjetas[0];
           const fondo = getComputedStyle(portada).backgroundColor;
           minimo = Math.min(minimo, contraste(getComputedStyle(portada.querySelector(".cap-numero")).color, fondo));
@@ -1646,6 +1653,60 @@ async function probarTarjetas(ruta) {
     } finally {
       await contexto.close();
     }
+  }
+  // Sin prefers-reduced-motion, las transiciones de llegada tienen que estar en el CSS armado tal como las lee el
+  // navegador: si el armado junta animation y animation-timeline en un atajo, Chrome lo descarta y no queda ninguna.
+  const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
+  const page = await contexto.newPage();
+  await contexto.route("**/api/**", (r) => r.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
+  try {
+    await page.goto(base + ruta, { waitUntil: "load" });
+    await page.locator("[data-progreso-texto]").waitFor();
+    const r = await page.evaluate(() => {
+      const de = (sel) => {
+        const x = document.querySelector(sel);
+        if (!x) return null;
+        const c = getComputedStyle(x);
+        return { nombre: c.animationName, linea: c.animationTimeline, corriendo: x.getAnimations().filter((a) => a.timeline instanceof ViewTimeline).length };
+      };
+      return { soporta: CSS.supports("animation-timeline: view()"), texto: de(".cap-mazo .cap-texto > *"), clave: de(".cap-mazo .cap-clave") };
+    });
+    assert.ok(r.soporta, "el navegador de la prueba entiende animation-timeline");
+    assert.deepEqual(r.texto, { nombre: "cap-entra", linea: "view()", corriendo: 1 }, "el texto de las tarjetas entra al llegar");
+    if (r.clave) assert.deepEqual(r.clave, { nombre: "cap-resalta", linea: "view()", corriendo: 1 }, "la frase clave se resalta al llegar");
+    console.log(`ok ${ruta} (transiciones de llegada en el CSS armado${r.clave ? ", con la frase clave" : ""})`);
+  } catch (e) {
+    fallas.push(`${ruta} (transiciones)`);
+    console.error(`FALLA ${ruta} transiciones: ${e.message}`);
+  } finally {
+    await contexto.close();
+  }
+}
+
+/** Con zoom 200 % en un celu de 390 (195 px de ancho), el rótulo de la unidad de cada portada sigue en un renglón. */
+async function probarChipConZoom(ruta) {
+  const contexto = await navegador.newContext({ viewport: { width: 195, height: 422 } });
+  const page = await contexto.newPage();
+  await contexto.route("**/api/**", (r) => r.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
+  try {
+    await page.goto(base + ruta, { waitUntil: "load" });
+    await page.locator("[data-progreso-texto]").waitFor();
+    const partidos = await page.evaluate(() =>
+      [...document.querySelectorAll(".cap-mazo .cap-chip")]
+        .filter((c) => {
+          const cs = getComputedStyle(c);
+          const renglon = parseFloat(cs.fontSize) * 1.6 + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+          return c.getBoundingClientRect().height > renglon;
+        })
+        .map((c) => `${c.closest("li").id}: ${c.textContent}`),
+    );
+    assert.deepEqual(partidos, [], "rótulos de unidad partidos en dos renglones con zoom 200 %");
+    console.log(`ok ${ruta} (zoom 200 %: el rótulo de la unidad en un renglón)`);
+  } catch (e) {
+    fallas.push(`${ruta} (zoom 200 %)`);
+    console.error(`FALLA ${ruta} zoom 200 %: ${e.message}`);
+  } finally {
+    await contexto.close();
   }
 }
 
@@ -1715,11 +1776,11 @@ async function probarPlegado(ruta) {
 }
 
 /**
- * Pantallas bajas: en 360 × 740 cada tarjeta contestada entra; con la barra del navegador a la vista (360 × 684), al
+ * Pantallas bajas: en 360 × 740 y en 390 × 664 cada tarjeta contestada entra; con la barra del navegador a la vista (360 × 684), al
  * terminar cada cápsula «Seguir» queda a la vista.
  */
 async function probarPantallaBaja(ruta) {
-  for (const [ancho, alto, todo] of [[360, 740, true], [360, 684, false]]) {
+  for (const [ancho, alto, todo] of [[360, 740, true], [390, 664, true], [360, 684, false]]) {
     const contexto = await navegador.newContext({ viewport: { width: ancho, height: alto } });
     const page = await contexto.newPage();
     await contexto.route("**/api/**", (r) => r.fulfill({ status: 401, contentType: "application/json", body: "{}" }));

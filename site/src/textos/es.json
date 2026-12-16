@@ -1135,9 +1135,9 @@
       "one": "{aca} de {total} · {n} leída",
       "other": "{aca} de {total} · {n} leídas"
     },
-    "capsula": "Cápsula {n}",
     "ejemplo": "Ejemplo",
     "dialogo": "Diálogo",
+    "mensaje": "Mensaje",
     "premisas": "Premisas",
     "porLoTanto": "Por lo tanto",
     "si": "Si",

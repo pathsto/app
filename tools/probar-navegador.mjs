@@ -1272,7 +1272,7 @@ async function probarFeed(ruta) {
         const disponible = innerHeight - document.querySelector(".cap-hilo").offsetHeight;
         return [...document.querySelectorAll(".cap-mazo .cap-tarjeta")]
           .filter((t) => !t.hidden && t.offsetParent !== null)
-          .map((t) => ({ id: t.closest("li").id, alto: Math.round(t.getBoundingClientRect().height), disponible }))
+          .map((t) => ({ id: `${t.closest("li").id}${t.matches("[data-texto]") ? " texto" : " pregunta"} ${[...t.parentElement.children].filter((x) => !x.hidden).indexOf(t) + 1}`, alto: Math.round(t.getBoundingClientRect().height), disponible }))
           .filter((x) => x.alto > x.disponible + 1);
       });
     const antes = await noEntran();

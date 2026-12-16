@@ -87,6 +87,22 @@
     "revision": "1390746632",
     "consultado": "2026-12-16"
   },
+  "en:Modus_ponens": {
+    "titulo": "Modus ponens",
+    "extracto": "In propositional logic, modus ponens, also known as modus ponendo ponens, conditional elimination, implication elimination, or affirming the antecedent, is a deductive argument form and rule of inference. It can be summarized as \"P implies Q. P is true. Therefore, Q must also be true.\"",
+    "url": "https://en.wikipedia.org/wiki/Modus_ponens",
+    "idioma": "en",
+    "revision": "1384244741",
+    "consultado": "2026-12-16"
+  },
+  "en:Modus_tollens": {
+    "titulo": "Modus tollens",
+    "extracto": "In propositional logic, modus tollens (MT), also known as modus tollendo tollens and denying the consequent, is a deductive argument form and a rule of inference. Modus tollens is a mixed hypothetical syllogism that takes the form of \"If P, then Q. Not Q. Therefore, not P.\" It is an application of the general truth that if a statement is true, then so is its contrapositive. The form shows that inference from P implies Q to the negation of Q implies the negation of P is a valid argument.",
+    "url": "https://en.wikipedia.org/wiki/Modus_tollens",
+    "idioma": "en",
+    "revision": "1377904918",
+    "consultado": "2026-12-16"
+  },
   "en:Newline": {
     "titulo": "Newline",
     "extracto": "A newline is a control character or sequence of control characters in character encoding specifications such as ASCII, EBCDIC, Unicode, etc. A newline is used to signify the end of a line of text and the start of a new one.",
@@ -111,12 +127,28 @@
     "revision": "1377204257",
     "consultado": "2026-12-16"
   },
+  "en:Spaced_repetition": {
+    "titulo": "Spaced repetition",
+    "extracto": "Spaced repetition is an evidence-based learning technique that is usually performed with flashcards. Newly introduced and more difficult flashcards are shown more frequently, while older and less difficult flashcards are shown less frequently in order to exploit the psychological spacing effect. The use of spaced repetition has been proven to increase the rate of learning.",
+    "url": "https://en.wikipedia.org/wiki/Spaced_repetition",
+    "idioma": "en",
+    "revision": "1383252775",
+    "consultado": "2026-12-16"
+  },
   "en:Straw_man": {
     "titulo": "Straw man",
     "extracto": "A straw man fallacy is the informal fallacy of refuting an argument different from the one actually under discussion, while not recognizing or acknowledging the distinction. One who engages in this fallacy is said to be \"attacking a straw man\".",
     "url": "https://en.wikipedia.org/wiki/Straw_man",
     "idioma": "en",
     "revision": "1383750267",
+    "consultado": "2026-12-16"
+  },
+  "en:Testing_effect": {
+    "titulo": "Testing effect",
+    "extracto": "The testing effect suggests long-term memory is increased when part of the learning period is devoted to retrieving information from memory. It is different from the more general practice effect, defined in the APA Dictionary of Psychology as \"any change or improvement that results from practice or repetition of task items or activities.\"",
+    "url": "https://en.wikipedia.org/wiki/Testing_effect",
+    "idioma": "en",
+    "revision": "1386002470",
     "consultado": "2026-12-16"
   },
   "en:Validity_(logic)": {
@@ -207,6 +239,22 @@
     "revision": "169856222",
     "consultado": "2026-12-16"
   },
+  "es:Modus_ponendo_ponens": {
+    "titulo": "Modus ponendo ponens",
+    "extracto": "El modus ponendo ponens es una forma de argumento válido y una de las reglas de inferencia en lógica proposicional. Se puede resumir como «si P implica Q; y si P es verdad; entonces Q también es verdad». La historia del modus ponendo ponens se remonta a la antigüedad.",
+    "url": "https://es.wikipedia.org/wiki/Modus_ponendo_ponens",
+    "idioma": "es",
+    "revision": "163862784",
+    "consultado": "2026-12-16"
+  },
+  "es:Modus_tollendo_tollens": {
+    "titulo": "Modus tollendo tollens",
+    "extracto": "El modus tollendo tollens es una forma de argumento válida y una regla de inferencia en lógica proposicional. Se puede resumir como \"Si P implica Q, y Q no es cierto, entonces P no es cierto\".",
+    "url": "https://es.wikipedia.org/wiki/Modus_tollendo_tollens",
+    "idioma": "es",
+    "revision": "166039572",
+    "consultado": "2026-12-16"
+  },
   "es:Negación_del_antecedente": {
     "titulo": "Negación del antecedente",
     "extracto": "En lógica, la negación del antecedente, también llamado error inverso, es una falacia formal. Esta se comete al tomar una afirmación condicional verdadera, e incorrectamente afirmar su inversa. Esto es un error, porque el consecuente B puede tener otras razones para ocurrir aparte de A.",
@@ -253,6 +301,14 @@
     "url": "https://es.wikipedia.org/wiki/Razonamiento_inductivo",
     "idioma": "es",
     "revision": "175325997",
+    "consultado": "2026-12-16"
+  },
+  "es:Repaso_espaciado": {
+    "titulo": "Repaso espaciado",
+    "extracto": "El repaso espaciado o sistema de repetición por espacios se refiere a un conjunto de técnicas de aprendizaje diseñadas para mejorar la retención a largo plazo mediante la distribución de sesiones de repaso en intervalos específicos y progresivamente espaciados en el tiempo.",
+    "url": "https://es.wikipedia.org/wiki/Repaso_espaciado",
+    "idioma": "es",
+    "revision": "173937597",
     "consultado": "2026-12-16"
   },
   "es:Validez_(lógica)": {

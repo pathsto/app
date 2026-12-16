@@ -54,11 +54,11 @@ Si el build se queja de que no puede clonar un camino o una base, revisá su lí
 
 ## Al pasar a Paths To
 
-Cuando GUFA pasó a llamarse Paths To y los repos se mudaron a `pathsto/`, en momo no hace falta tocar la base ni el `.env`:
+Cuando GUFA pasó a llamarse Paths To y los repos se mudaron a `pathsto/`, en momo no hace falta tocar la base, y del `.env` cambia solo el nombre del remitente:
 
-1. Apuntar cada copia al repo nuevo (GitHub redirige las viejas, pero mejor no depender de eso): `git remote set-url origin https://github.com/pathsto/app` en la app, y `pathsto/ciberseguridad` y `pathsto/base` en las copias locales, si las hay. Las carpetas pueden seguir con su nombre de antes: `CARRERA_LOCAL` y `BASE_LOCAL` dicen dónde están.
-2. `SITE_URL` queda como está (la dirección con la que se abre el sitio en momo). El proyecto de Compose, la base y su usuario se siguen llamando `gufa`, así los datos quedan en el mismo volumen.
-3. `git pull` y `docker compose up -d --build`, con `CARRERAS_VERSION=$(date +%s)` si los caminos se clonan de GitHub. Si en el `.env` hay un `MAIL_FROM` con «GUFA», cambiale el nombre a «Paths To».
+1. Apuntar cada copia al repo nuevo (GitHub redirige las viejas, pero mejor no depender de eso): `git remote set-url origin https://github.com/pathsto/app` en la app, y `pathsto/ciberseguridad`, `pathsto/base` y `pathsto/capsulas-pensamiento` en las copias locales que haya (sin copia local, el build clona cada uno de GitHub con su nombre nuevo). Las carpetas pueden seguir con su nombre de antes: `CARRERA_LOCAL` y `BASE_LOCAL` dicen dónde están.
+2. En el `.env` de momo, `MAIL_FROM` pasa a nombrar Paths To (por ejemplo `MAIL_FROM=Paths To <entrar@…>`, con la misma dirección de antes): es el nombre con que llega el mail de entrada. `SITE_URL` queda como está (la dirección con la que se abre el sitio en momo). El proyecto de Compose, la base y su usuario se siguen llamando `gufa`, así los datos quedan en el mismo volumen.
+3. `git pull` y `docker compose up -d --build`, con `CARRERAS_VERSION=$(date +%s)` si los caminos se clonan de GitHub.
 
 El avance guardado en los navegadores sigue ahí: las claves (`gufa:…`) y la cookie de sesión no cambiaron.
 

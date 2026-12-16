@@ -22,7 +22,7 @@ interface Props {
   titulo: string;
   idioma: string;
   descripcion?: string;
-  /** El título en la pestaña, si no es «<titulo> · Paths To» (MARCA, src/lib/marca.ts). */
+  /** El título en la pestaña, si no es «<titulo> · Paths To» (MARCA, src/lib/marca.ts; si el título ya la nombra, va solo). */
   tituloPestana?: string;
   /** Cómo dibuja la plantilla el título: en un panel («hero»), simple o nada (la página lo dibuja). */
   cabecera?: "hero" | "simple" | false;
@@ -65,7 +65,7 @@ const resumen = (() => {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{tituloPestana ?? `${titulo} · ${MARCA}`}</title>
+    <title>{tituloPestana ?? (titulo.includes(MARCA) ? titulo : `${titulo} · ${MARCA}`)}</title>
     {resumen && <meta name="description" content={resumen} />}
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

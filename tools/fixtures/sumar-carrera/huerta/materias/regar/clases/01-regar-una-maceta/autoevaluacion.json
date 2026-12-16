@@ -1,0 +1,7 @@
+{
+  "preguntas": [
+    { "id": "humeda", "tipo": "opcion", "enunciado": "Si la tierra está húmeda a dos dedos, ¿regás?", "opciones": ["Sí", "No"], "correcta": 1, "explicacion": "Todavía tiene agua: conviene esperar." },
+    { "id": "agujero", "tipo": "opcion", "enunciado": "¿Para qué sirve el agujero de abajo de la maceta?", "opciones": ["Para que salga el agua que sobra", "Para que entre aire frío"], "correcta": 0, "explicacion": "Sin salida, el agua se junta abajo y pudre las raíces." },
+    { "id": "abierta", "tipo": "abierta", "enunciado": "¿Cómo sabés que una maceta recibió agua suficiente?", "respuesta_modelo": "Porque el agua empieza a salir por el agujero de abajo.", "explicacion": "Es la señal de que la tierra ya no absorbe más." }
+  ]
+}

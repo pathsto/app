@@ -1,0 +1,15 @@
+{
+  "id": "regar",
+  "titulo": "Regar una maceta (ficticia)",
+  "version": "0.1.0",
+  "objetivo": "Probar que una carrera sumada solo por config muestra sus materias y sus clases.",
+  "clases": [
+    {
+      "numero": 1,
+      "titulo": "Cuánta agua lleva una maceta",
+      "practica": "Medir el agua de un riego",
+      "carpeta": "01-regar-una-maceta"
+    },
+    { "numero": 2, "titulo": "Regar en verano (planificada)" }
+  ]
+}

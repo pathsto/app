@@ -1012,6 +1012,19 @@
     "migas": "Dónde estás",
     "verCarrera": "Toda la carrera: {carrera}"
   },
+  "contenidos": {
+    "nombre": "Contenidos de la materia",
+    "boton": "Contenidos",
+    "volver": "Volver a la materia",
+    "clases": "Clases",
+    "desafios": "Desafíos",
+    "desafiosYEvaluacion": "Desafíos y evaluación",
+    "pasos": "Pasos de esta clase",
+    "esconder": "Esconder",
+    "cerrar": "Cerrar",
+    "hecha": "hecha",
+    "hecho": "hecho"
+  },
   "error404": {
     "rotulo": "Error 404",
     "titulo": "Esta página no existe",

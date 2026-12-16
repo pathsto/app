@@ -2,7 +2,8 @@
 // Debajo del encabezado, en las páginas de una carrera: dónde estás (la carrera y la materia, como enlaces) y, plegadas,
 // las otras páginas de la materia (su programa, sus clases, sus desafíos y su evaluación) o, en la presentación y el
 // mapa de la carrera, sus materias por paso. Lo arma src/lib/barra.ts con el índice de la carrera: no repite el árbol de
-// todas las carreras en cada página. Se abre sin JavaScript (<details>).
+// todas las carreras en cada página. Se abre sin JavaScript (<details>). En una clase o un desafío, en lugar de esa lista
+// va el botón «Contenidos», que abre la barra de contenidos de la materia (src/components/Contenidos.astro).
 import { traductor } from "../lib/textos";
 import type { Entrada, Grupo } from "../lib/barra";
 
@@ -10,8 +11,10 @@ interface Props {
   idioma: string;
   barra: Entrada[];
   caja: string;
+  /** La página tiene barra de contenidos: va su botón en lugar de la lista plegada. */
+  conContenidos?: boolean;
 }
-const { idioma, barra, caja } = Astro.props;
+const { idioma, barra, caja, conContenidos = false } = Astro.props;
 const t = traductor(idioma);
 const carrera = barra.find((e): e is Grupo => e.type === "group");
 if (!carrera) return;
@@ -39,38 +42,46 @@ const abierta = (e: Entrada): boolean => (e.type === "link" ? e.isCurrent : e.en
       }
     </ol>
   </nav>
-  <details class="indice">
-    <summary>{titulo}</summary>
-    <ul>
-      {
-        lista.map((e) =>
-          e.type === "link" ? (
-            <li>
-              <a href={e.href} aria-current={e.isCurrent ? "page" : undefined}>{e.label}</a>
+  {
+    conContenidos ? (
+      <button type="button" class="gufa-contenidos-abrir" aria-controls="contenidos" aria-expanded="false">
+        {t("contenidos.boton")}
+      </button>
+    ) : (
+      <details class="indice">
+        <summary>{titulo}</summary>
+        <ul>
+          {
+            lista.map((e) =>
+              e.type === "link" ? (
+                <li>
+                  <a href={e.href} aria-current={e.isCurrent ? "page" : undefined}>{e.label}</a>
+                </li>
+              ) : (
+                <li class="grupo">
+                  <span class="grupo-titulo">{e.label}</span>
+                  <ul>
+                    {e.entries.map((x) =>
+                      x.type === "link" ? (
+                        <li>
+                          <a href={x.href} aria-current={x.isCurrent ? "page" : undefined}>{x.label}</a>
+                        </li>
+                      ) : null,
+                    )}
+                  </ul>
+                </li>
+              ),
+            )
+          }
+          {materia && presentacion.type === "link" && (
+            <li class="otra">
+              <a href={presentacion.href}>{t("navegacion.verCarrera", { carrera: carrera.label })}</a>
             </li>
-          ) : (
-            <li class="grupo">
-              <span class="grupo-titulo">{e.label}</span>
-              <ul>
-                {e.entries.map((x) =>
-                  x.type === "link" ? (
-                    <li>
-                      <a href={x.href} aria-current={x.isCurrent ? "page" : undefined}>{x.label}</a>
-                    </li>
-                  ) : null,
-                )}
-              </ul>
-            </li>
-          ),
-        )
-      }
-      {materia && presentacion.type === "link" && (
-        <li class="otra">
-          <a href={presentacion.href}>{t("navegacion.verCarrera", { carrera: carrera.label })}</a>
-        </li>
-      )}
-    </ul>
-  </details>
+          )}
+        </ul>
+      </details>
+    )
+  }
 </div>
 
 <style is:global>
@@ -111,6 +122,31 @@ const abierta = (e: Entrada): boolean => (e.type === "link" ? e.isCurrent : e.en
   .gufa-navegacion .migas a:hover {
     color: var(--acento);
     text-decoration: underline;
+  }
+  .gufa-contenidos-abrir {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 2.75rem;
+    padding: 0 0.9rem;
+    border: 2px solid var(--linea);
+    border-radius: var(--radio);
+    background: var(--fondo);
+    color: var(--acento);
+    font: inherit;
+    font-weight: 750;
+    cursor: pointer;
+  }
+  .gufa-contenidos-abrir:hover {
+    border-color: var(--acento);
+  }
+  /* Tres rayitas, dibujadas con bordes y sin ícono. */
+  .gufa-contenidos-abrir::before {
+    content: "";
+    width: 1rem;
+    height: 0.7rem;
+    border-block: 2px solid currentColor;
+    background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
   }
   .gufa-navegacion .indice > summary {
     display: inline-flex;

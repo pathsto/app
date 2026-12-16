@@ -1,0 +1,330 @@
+---
+// La barra de contenidos de una clase o un desafío: solo su materia. Arriba, el enlace para volver a la materia; después
+// sus clases en orden (la actual marcada y, debajo, sus pasos con enlace a cada uno), sus desafíos y su evaluación. Las
+// hechas las marca el navegador con el progreso guardado (src/lib/contenidos-cliente.ts). La arma src/lib/barra.ts al
+// armar el sitio. En compu es una columna angosta a la izquierda que se puede esconder (y lo recuerda); en celu, un
+// panel que abre el botón «Contenidos» de la navegación. Sin JS se ve la lista entera; al imprimir no sale.
+import { traductor } from "../lib/textos";
+import type { Contenidos } from "../lib/barra";
+
+/** Un paso de la clase actual: a qué pantalla lleva (#paso-<id> o #decision), su número y su título. */
+export interface PasoContenidos {
+  id: string;
+  numero?: number;
+  titulo: string;
+}
+
+interface Props {
+  idioma: string;
+  contenidos: Contenidos;
+  pasos?: PasoContenidos[];
+}
+const { idioma, contenidos: c, pasos = [] } = Astro.props;
+const t = traductor(idioma);
+const otros = [...c.desafios, ...(c.evaluacion ? [c.evaluacion] : [])];
+const rotuloOtros = c.desafios.length && c.evaluacion ? t("contenidos.desafiosYEvaluacion") : c.desafios.length ? t("contenidos.desafios") : t("barra.evaluacion");
+---
+
+<nav class="gufa-contenidos" id="contenidos" aria-label={t("contenidos.nombre")} data-ambito={c.ambito} data-antes={c.antes} data-hecha={t("contenidos.hecha")} data-hecho={t("contenidos.hecho")}>
+  <div class="gufa-contenidos-cabeza">
+    <a class="gufa-contenidos-materia" href={c.materia.href}>
+      <span class="gufa-contenidos-volver">← {t("contenidos.volver")}</span>
+      <span class="gufa-contenidos-nombre">{c.materia.titulo}</span>
+    </a>
+    <button type="button" class="gufa-contenidos-cerrar" aria-controls="contenidos" hidden>
+      <span class="solo-compu">{t("contenidos.esconder")}</span><span class="solo-celu">{t("contenidos.cerrar")}</span>
+    </button>
+  </div>
+  {
+    c.clases.length > 0 && (
+      <>
+        <p class="gufa-contenidos-rotulo" id="contenidos-clases">{t("contenidos.clases")}</p>
+        <ol class="gufa-contenidos-lista" aria-labelledby="contenidos-clases">
+          {c.clases.map((x) => (
+            <li data-clase={x.id} data-pasos={x.pasos} class:list={{ actual: x.actual }}>
+              <a href={x.href} aria-current={x.actual ? "page" : undefined}><span class="n">{x.numero}</span><span>{x.titulo}</span></a>
+              {x.actual && pasos.length > 0 && (
+                <ol class="gufa-contenidos-pasos" aria-label={t("contenidos.pasos")}>
+                  {pasos.map((p) => (
+                    <li><a href={`#${p.id}`}><span class="n">{p.numero ?? "·"}</span><span>{p.titulo}</span></a></li>
+                  ))}
+                </ol>
+              )}
+            </li>
+          ))}
+        </ol>
+      </>
+    )
+  }
+  {
+    otros.length > 0 && (
+      <>
+        <p class="gufa-contenidos-rotulo" id="contenidos-otros">{rotuloOtros}</p>
+        <ul class="gufa-contenidos-lista otros" aria-labelledby="contenidos-otros">
+          {otros.map((x) => (
+            <li class:list={{ actual: x.actual }}>
+              <a href={x.href} aria-current={x.actual ? "page" : undefined}><span class="n" /><span>{x.titulo}</span></a>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  }
+</nav>
+
+<script>
+  import { iniciarContenidos } from "../lib/contenidos-cliente";
+  iniciarContenidos(document.getElementById("contenidos")!);
+</script>
+
+<style is:global>
+  .gufa-contenidos {
+    font-size: var(--t-sm);
+    line-height: 1.3;
+  }
+  .gufa-contenidos ol,
+  .gufa-contenidos ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gufa-contenidos a {
+    color: var(--tinta);
+    text-decoration: none;
+  }
+  .gufa-contenidos a:hover {
+    color: var(--acento);
+  }
+  .gufa-contenidos-cabeza {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--linea);
+  }
+  .gufa-contenidos-materia {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.15rem;
+    min-height: 2.75rem;
+  }
+  .gufa-contenidos-volver {
+    font-size: var(--t-xs);
+    font-weight: 700;
+    color: var(--acento);
+  }
+  .gufa-contenidos-nombre {
+    font-weight: 800;
+  }
+  .gufa-contenidos-materia:hover .gufa-contenidos-nombre {
+    text-decoration: underline;
+  }
+  .gufa-contenidos-cerrar {
+    flex: none;
+    min-height: 2.75rem;
+    padding: 0 0.6rem;
+    border: 0;
+    background: none;
+    color: var(--suave);
+    font: inherit;
+    font-size: var(--t-xs);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .gufa-contenidos-cerrar:hover {
+    color: var(--acento);
+    text-decoration: underline;
+  }
+  .gufa-contenidos-rotulo {
+    margin: 1.1rem 0 0.25rem;
+    font-size: var(--t-xs);
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--suave);
+  }
+  .gufa-contenidos-lista > li > a {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    padding-block: 0.2rem;
+  }
+  /* El número de cada clase en su pastilla: amarilla la actual, verde con tilde la hecha. */
+  .gufa-contenidos-lista > li > a > .n {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border: 2px solid var(--linea);
+    border-radius: 50%;
+    font-size: var(--t-xs);
+    font-weight: 800;
+    color: var(--suave);
+  }
+  .gufa-contenidos .otros .n {
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-inline: 0.5rem;
+    background: var(--linea);
+    border: 0;
+  }
+  .gufa-contenidos-lista > li.actual > a {
+    font-weight: 800;
+    color: var(--acento);
+  }
+  .gufa-contenidos-lista > li.actual > a > .n {
+    background: var(--sol);
+    border-color: var(--sol);
+    color: var(--sobre-sol);
+  }
+  .gufa-contenidos .otros li.actual .n {
+    background: var(--acento);
+  }
+  .gufa-contenidos-lista > li.hecha > a > .n {
+    border-color: var(--ok);
+    background: var(--ok);
+    color: var(--fondo);
+    font-size: 0;
+  }
+  .gufa-contenidos-lista > li.hecha > a > .n::before {
+    content: "✓";
+    font-size: var(--t-sm);
+  }
+  /* Los pasos de la clase actual, colgados de ella con una línea. */
+  .gufa-contenidos-pasos {
+    margin: 0.1rem 0 0.5rem 0.75rem !important;
+    padding-left: 0.6rem !important;
+    border-left: 2px solid var(--linea);
+  }
+  .gufa-contenidos-pasos a {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0.15rem 0.4rem;
+    border-radius: var(--radio);
+    color: var(--suave);
+    font-size: var(--t-xs);
+    line-height: 1.25;
+  }
+  .gufa-contenidos-pasos .n {
+    flex: none;
+    min-width: 1.1rem;
+    font-weight: 800;
+    color: var(--tenue);
+    text-align: end;
+  }
+  .gufa-contenidos-pasos .completo .n {
+    color: var(--ok);
+    font-size: 0;
+  }
+  .gufa-contenidos-pasos .completo .n::before {
+    content: "✓";
+    font-size: var(--t-sm);
+  }
+  .gufa-contenidos-pasos .bloqueado a {
+    color: var(--tenue);
+  }
+  .gufa-contenidos-pasos a[aria-current="step"] {
+    background: var(--panel);
+    color: var(--acento);
+    font-weight: 800;
+  }
+  .gufa-contenidos .solo-celu {
+    display: none;
+  }
+
+  /* La página con barra: en compu, dos columnas; la de lectura sigue con su ancho cómodo. */
+  @media (min-width: 64rem) {
+    .con-contenidos {
+      display: grid;
+      grid-template-columns: 15rem minmax(0, 1fr);
+      column-gap: 2.5rem;
+      align-items: start;
+      width: min(var(--ancho), 100% - 2 * var(--margen));
+      margin-inline: auto;
+    }
+    .con-contenidos > main .caja {
+      width: 100%;
+    }
+    .con-contenidos > main .caja-lectura {
+      width: min(var(--ancho-lectura), 100%);
+    }
+    .gufa-contenidos {
+      position: sticky;
+      top: 0;
+      max-height: 100vh;
+      overflow-y: auto;
+      padding: 1.25rem 0.25rem 2rem 0;
+      scrollbar-width: thin;
+    }
+    :root[data-contenidos="oculta"] .con-contenidos {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    :root[data-contenidos="oculta"] .gufa-contenidos,
+    :root:not([data-contenidos="oculta"]) .gufa-contenidos-abrir {
+      display: none;
+    }
+  }
+
+  /* En celu: sin JS, la lista va debajo de la página; con JS, es un panel que abre el botón «Contenidos». */
+  @media (max-width: 63.99rem) {
+    .con-contenidos {
+      display: flex;
+      flex-direction: column;
+    }
+    .con-contenidos > .gufa-contenidos {
+      order: 2;
+      width: min(var(--ancho-lectura), 100% - 2 * var(--margen));
+      margin: 2rem auto 0;
+    }
+    .con-contenidos[data-listo] > .gufa-contenidos {
+      display: none;
+    }
+    .con-contenidos[data-listo][data-abierta] > .gufa-contenidos {
+      display: block;
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 60;
+      width: min(22rem, 88vw);
+      margin: 0;
+      padding: 0.75rem 1.25rem 2rem;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      background: var(--fondo);
+      border-right: 1px solid var(--linea);
+      box-shadow: 0 0 2.5rem rgb(8 14 34 / 0.35);
+    }
+    .con-contenidos[data-abierta]::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 59;
+      background: rgb(8 14 34 / 0.45);
+    }
+    .con-contenidos:not([data-listo]) .gufa-contenidos-abrir {
+      display: none;
+    }
+    .gufa-contenidos .solo-compu {
+      display: none;
+    }
+    .gufa-contenidos .solo-celu {
+      display: inline;
+    }
+  }
+
+  @media print {
+    .gufa-contenidos,
+    .gufa-contenidos-abrir {
+      display: none !important;
+    }
+    .con-contenidos {
+      display: block !important;
+      width: auto !important;
+    }
+  }
+</style>

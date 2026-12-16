@@ -115,3 +115,51 @@ export function anteriorYSiguiente(recorrido: Enlace[]): { prev?: Enlace; next?:
   if (i < 0) return {};
   return { prev: recorrido[i - 1], next: recorrido[i + 1] };
 }
+
+/** Un renglón de la barra de contenidos: una clase, un desafío o la evaluación de la materia. */
+export interface RenglonContenidos {
+  titulo: string;
+  href: string;
+  actual: boolean;
+}
+/** Una clase en la barra de contenidos: con su id y cuántos pasos tiene, para marcarla hecha en el navegador. */
+export interface ClaseContenidos extends RenglonContenidos {
+  id: string;
+  numero: number;
+  pasos: number;
+}
+/** La barra de contenidos de una clase o un desafío: solo su materia (docs/diseno.md). */
+export interface Contenidos {
+  materia: { titulo: string; href: string };
+  /** Con qué id se guarda el avance (la carrera o, en una materia común, su base) y, si es otro, el de la carrera. */
+  ambito: string;
+  antes?: string;
+  clases: ClaseContenidos[];
+  desafios: RenglonContenidos[];
+  evaluacion?: RenglonContenidos;
+}
+
+/**
+ * La barra de contenidos de una página: en una clase o un desafío, las clases publicadas de su materia en orden, sus
+ * desafíos y su evaluación, con la página actual marcada. En cualquier otra página, null: ni la materia, ni la carrera,
+ * ni Mi avance la llevan. Los pasos de la clase actual los pone la página de la clase (los sabe ella).
+ */
+export function contenidosDePagina(ruta: string, idioma: string, planes: PlanDeCarrera[], t: T): Contenidos | null {
+  const actual = ruta.endsWith("/") ? ruta : `${ruta}/`;
+  const { carrera: c, materia: m } = ubicacion(actual, idioma, planes);
+  if (!c || !m || !m.ambito) return null;
+  const ir = (...partes: string[]) => prefijo(idioma) + url(c, "materias", m.id, ...partes);
+  const resto = actual.slice(ir().length);
+  if (!/^(\d{2}|desafios\/\d{2})\/$/.test(resto)) return null;
+  const renglon = (titulo: string, href: string): RenglonContenidos => ({ titulo, href, actual: href === actual });
+  return {
+    materia: { titulo: m.titulo, href: ir() },
+    ambito: m.ambito,
+    ...(m.ambito !== c.id ? { antes: c.id } : {}),
+    clases: m.clases
+      .filter((x) => x.carpeta)
+      .map((x) => ({ ...renglon(x.titulo.split(":")[0], ir(dos(x.numero))), id: `${m.id}/${dos(x.numero)}`, numero: x.numero, pasos: x.pasos ?? 0 })),
+    desafios: m.desafios.filter((d) => d.carpeta).map((d) => renglon(t("barra.desafio", { numero: d.numero }), ir("desafios", dos(d.numero)))),
+    ...(m.evaluacion && conClases(m) ? { evaluacion: renglon(t("barra.evaluacion"), ir("evaluarte")) } : {}),
+  };
+}

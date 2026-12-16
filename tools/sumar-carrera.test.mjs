@@ -51,6 +51,9 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     assert.match(clase, /data-tipo="pregunta_previa"/, "la clase tiene sus pasos");
     assert.match(clase, /data-carrera="huerta"/, "el avance se guarda con el id de la carrera");
     assert.match(clase, /Huerta en casa \(ficticia\)/, "la barra lateral la lista");
+    assert.match(clase, /<nav class="gufa-contenidos" id="contenidos" aria-label="Contenidos de la materia"/, "la clase tiene la barra de contenidos de su materia");
+    assert.match(clase, /<a href="\/huerta\/materias\/regar\/01\/" aria-current="page"/, "con la clase actual marcada");
+    assert.doesNotMatch(clase.slice(clase.indexOf('id="contenidos"'), clase.indexOf("</nav>", clase.indexOf('id="contenidos"'))), /materias\/leer\//, "y sin otras materias");
     assert.match(clase, /href="https:\/\/github\.com\/ejemplo\/huerta-ficticia"/, "el pie enlaza su repo");
     assert.match(clase, /creativecommons\.org\/licenses\/by\/4\.0\//, "el pie muestra la licencia que dice su carrera.json");
     assert.match(clase, /<button type="button" class="gufa-wiki" popovertarget="[^"]+"[^>]*>regar<\/button>/, "la palabra clave de su lectura es un botón");

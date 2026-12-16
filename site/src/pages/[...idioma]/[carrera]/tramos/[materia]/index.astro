@@ -23,6 +23,7 @@ import {
   numero,
   mdLinea,
   recursos as leerRecursos,
+  correlativasDeTramo,
   type Materia,
   type ClaseEnMateria,
 } from "../../../../../lib/contenido";
@@ -82,8 +83,8 @@ const plan = planDeCarrera(materia.carrera, idioma);
 const enElPlan = plan ? enOrden(plan.materias) : [];
 const lugar = enElPlan.findIndex((m) => m.id === materia.id);
 const numeroMateria = lugar >= 0 ? lugar + 1 : undefined;
-// «Qué conviene saber antes», si el tramo no lo escribe: los títulos de sus correlativas en el camino.
-const antesDesde = (enElPlan[lugar]?.requiere ?? []).flatMap((id) => enElPlan.filter((m) => m.id === id).map((m) => m.titulo));
+// «Qué conviene saber antes», si el tramo no lo escribe: sus correlativas en el camino, con su enlace y su «qué vas a entender».
+const correlativas = correlativasDeTramo(materia, enElPlan[lugar]?.requiere ?? [], idioma);
 // La bibliografía del tramo: las fichas de su recursos.json, al lado de las tres preguntas.
 const bibliografia = [...leerRecursos(materia, idioma).values()];
 const rotulo = [
@@ -183,7 +184,7 @@ const programa = desafiosN ? t("materia.programaConDesafios", { clases: t("mater
         )
       }
     </details>
-    <TresPreguntas preguntas={materia} idioma={idioma} antesDesde={antesDesde} estilo="plegable" />
+    <TresPreguntas preguntas={materia} idioma={idioma} correlativas={correlativas} estilo="plegable" />
     {
       bibliografia.length > 0 && (
         <details class="plegable gufa-bibliografia-tramo">

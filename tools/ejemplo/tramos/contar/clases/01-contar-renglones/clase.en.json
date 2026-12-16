@@ -1,9 +1,10 @@
 {
-  "original": "877f04034470",
+  "original": "3a5ee44a18bb",
   "titulo": "Counting lines: an example class",
   "objetivos": ["Count the lines of a file and show how you checked it"],
+  "saber_antes": ["Open a terminal and show a file with cat"],
   "entender": ["What wc -l counts and why a file without a final newline gives one line less"],
-  "construir": { "que": "A command that counts the lines of a long file", "comprobar": "Count the lines of a short file by hand and compare" },
+  "construir": { "que": "A command that counts the lines of a long file", "comprobar": "Compare with grep -c '' (it counts lines, not newlines) on a file whose last line has no final newline: a command that only counts newlines gives one less" },
   "bibliografia": {
     "articulo-ficticio": { "para_que": "The reading comes from here: how a line is counted and what happens with the last one." },
     "manual-ficticio": { "para_que": "The options of the tool the practice uses, to look up while you do it." },

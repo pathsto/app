@@ -1,11 +1,11 @@
 ---
 // Las tres preguntas de un tramo o de una clase (docs/formato.md): qué conviene saber antes, qué vas a entender y qué podés
-// construir para probarlo, con cómo comprobar que anda. Cada una va plegada, como los objetivos de antes, y solo si hay algo
-// para decir. «Qué conviene saber antes», si no está escrito, se arma con las correlativas (antesDesde: sus títulos);
-// «Qué vas a entender», si no está escrito, usa los objetivos (en una clase).
-import type { TresPreguntas } from "../lib/contenido";
+// construir para mostrar que lo entendiste, con cómo comprobar que anda. Cada una va plegada y solo si hay algo para decir.
+// «Qué conviene saber antes» lo arma SaberAntes (escrito, o desde las correlativas); en una clase no va acá sino arriba,
+// antes de la previa (conAntes={false}). «Qué vas a entender», si no está escrito, usa los objetivos (en una clase).
+import type { Correlativa, TresPreguntas } from "../lib/contenido";
 import { traductor } from "../lib/textos";
-import { enLista } from "../lib/traductor";
+import SaberAntes from "./SaberAntes.astro";
 
 interface Props {
   preguntas: TresPreguntas;
@@ -13,31 +13,21 @@ interface Props {
   idioma: string;
   /** Si no dice qué vas a entender: los objetivos de la clase. */
   objetivos?: string[];
-  /** Si no dice qué conviene saber antes: los títulos de sus correlativas. */
-  antesDesde?: string[];
+  /** Si no dice qué conviene saber antes: sus correlativas. */
+  correlativas?: Correlativa[];
+  /** Si muestra «Qué conviene saber antes» (en una clase va arriba, aparte). */
+  conAntes?: boolean;
   /** Cómo se ven: como los plegables de la página del tramo o como la lista de «Sobre esta clase». */
   estilo?: "plegable" | "objetivos";
 }
-const { preguntas: p, idioma, objetivos = [], antesDesde = [], estilo = "objetivos" } = Astro.props;
+const { preguntas: p, idioma, objetivos = [], correlativas = [], conAntes = true, estilo = "objetivos" } = Astro.props;
 const clase = estilo === "plegable" ? "plegable gufa-pregunta" : "gufa-objetivos gufa-pregunta";
 const t = traductor(idioma);
-const antes = p.saber_antes?.length ? p.saber_antes : antesDesde.length ? [t("preguntas.deCorrelativas", { lista: enLista(idioma, antesDesde) })] : [];
 const entender = p.entender?.length ? p.entender : objetivos;
 const construir = p.construir;
 ---
 
-{
-  antes.length > 0 && (
-    <details class={clase} data-pregunta="saber-antes">
-      <summary>{t("preguntas.saberAntes")}</summary>
-      <ul>
-        {antes.map((x) => (
-          <li>{x}</li>
-        ))}
-      </ul>
-    </details>
-  )
-}
+{conAntes && <SaberAntes idioma={idioma} escrito={p.saber_antes} correlativas={correlativas} estilo={estilo} />}
 {
   entender.length > 0 && (
     <details class={clase} data-pregunta="entender">

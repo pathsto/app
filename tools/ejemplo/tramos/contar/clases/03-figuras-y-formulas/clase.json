@@ -3,6 +3,7 @@
   "titulo": "Figuras, fórmulas y diagramas: una clase de prueba",
   "version": "0.1.0",
   "estado": "borrador",
+  "requiere": ["contar/01", "contar/02"],
   "objetivos": [
     "Probar cómo se ven una imagen, una fórmula y un diagrama en una clase"
   ],

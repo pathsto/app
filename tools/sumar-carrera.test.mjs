@@ -99,12 +99,33 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     for (const p of ["saber-antes", "entender", "construir"]) assert.match(contar, new RegExp(`data-pregunta="${p}"`), `el tramo muestra ${p}`);
     assert.match(contar, /Cómo comprobar que anda:<\/strong> Compará su resultado con wc -l/);
     assert.match(contar, /Bibliografía del tramo/);
-    assert.match(pagina("ejemplo/tramos/medir"), /Lo que se ve en Contar cosas \(ficticia\)\./, "sin saber_antes, sale de las correlativas");
+    assert.match(
+      pagina("ejemplo/tramos/medir"),
+      /data-pregunta="saber-antes"><summary>Qué conviene saber antes<\/summary><ul><li><a href="\/ejemplo\/tramos\/contar\/">Contar cosas \(ficticia\)<\/a>: Qué cuenta como un renglón/,
+      "sin saber_antes, sale de las correlativas: su enlace y su «qué vas a entender»",
+    );
+    // En la clase, «Qué conviene saber antes» va arriba, antes de la previa, en una línea; las otras dos, al final.
     const clase1 = pagina("ejemplo/tramos/contar/01");
+    const antes = clase1.indexOf('<p class="gufa-saber-antes"');
+    assert.ok(antes > 0 && antes < clase1.indexOf('id="paso-previa"'), "«Antes de empezar» va antes de la previa");
+    assert.match(clase1, /<strong>Antes de empezar:<\/strong> Abrir una terminal y mostrar un archivo con cat\.<\/p>/);
+    assert.equal(clase1.match(/data-pregunta="saber-antes"/g).length, 1, "y no se repite al final");
+    const sobre = clase1.indexOf('id="sobre-clase"');
+    assert.ok(sobre > clase1.indexOf('id="paso-previa"') && clase1.indexOf('data-pregunta="entender"') > sobre && clase1.indexOf('data-pregunta="construir"') > sobre, "entender y construir, al final");
     assert.match(clase1, /data-pregunta="entender"><summary>Qué vas a entender<\/summary>/);
+    assert.match(clase1, /Cómo comprobar que anda:<\/strong> Compará con grep -c/);
     assert.doesNotMatch(clase1, /Qué vas a poder hacer al terminar/);
-    assert.match(pagina("ejemplo/tramos/contar/03"), /data-pregunta="entender"><summary>Qué vas a entender<\/summary><ul><li>Probar cómo se ven/, "sin entender, muestra los objetivos");
-    assert.match(pagina("en/ejemplo/tramos/contar/01"), /What you(&#39;|')ll understand[\s\S]*How to check it works:/, "en inglés, con su traducción");
+    const clase3 = pagina("ejemplo/tramos/contar/03");
+    assert.match(clase3, /data-pregunta="entender"><summary>Qué vas a entender<\/summary><ul><li>Probar cómo se ven/, "sin entender, muestra los objetivos");
+    assert.match(
+      clase3,
+      /<strong>Antes de empezar:<\/strong> <a href="\/ejemplo\/tramos\/contar\/01\/">Contar renglones: una clase de ejemplo<\/a>: Qué cuenta wc -l[^<]*; lo que se ve en Una clase planificada\.<\/p>/,
+      "desde requiere: enlace y «qué vas a entender» de la que lo escribe, «lo que se ve en» de la que no",
+    );
+    const clase1En = pagina("en/ejemplo/tramos/contar/01");
+    assert.match(clase1En, /<strong>Before you start:<\/strong> Open a terminal/);
+    assert.match(clase1En, /What you(&#39;|')ll understand[\s\S]*What you can build to show you(&#39;|')ve got it[\s\S]*How to check it works:/, "en inglés, con su traducción");
+    assert.match(pagina("en/ejemplo/tramos/contar/03"), /Before you start:<\/strong> <a href="\/en\/ejemplo\/tramos\/contar\/01\/">/);
 
     // El curso en cápsulas, sumado con una línea en "capsulas".
     assert.match(portada, /href="\/capsulas\/capsulas-ficticias\/"/, "la portada enlaza el curso en cápsulas");

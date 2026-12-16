@@ -84,8 +84,11 @@ function tramos(md: HTMLElement, idioma: string): Tramo[] {
   const els = [...md.querySelectorAll(BLOQUES)].filter((el) => !el.querySelector(BLOQUES) && !el.closest("pre, .gufa-sin-traducir"));
   return els.flatMap((el) => {
     const nodos: Text[] = [];
-    // Lo que va en un popover (la ficha de una palabra clave de Wikipedia) no es parte de la lectura.
-    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement?.closest("[popover]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    // De una fórmula se lee su MathML, no el dibujo de KaTeX ni el LaTeX de la anotación (ver tools/medios.mjs). Lo que va
+    // en un popover (la ficha de una palabra clave de Wikipedia) no es parte de la lectura.
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (n.parentElement?.closest(".katex-html, annotation, [popover]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
     while (w.nextNode()) nodos.push(w.currentNode as Text);
     const texto = nodos.map((n) => n.data).join("");
     return oraciones(texto, idioma).map(([inicio, fin]) => ({ el, nodos, inicio, fin }));

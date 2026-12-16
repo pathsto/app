@@ -1,0 +1,26 @@
+{
+  "original": "528d58ba4c56",
+  "preguntas": {
+    "saltos": {
+      "enunciado": "A file with $n = 3$ lines ends with a break. How many breaks does it have?",
+      "opciones": [
+        "Two",
+        "Three"
+      ],
+      "explicacion": "Every line ends with a break, so $s = n = 3$."
+    },
+    "ultimo": {
+      "enunciado": "If the last line doesn't end with a break, which formula gives the breaks?",
+      "opciones": [
+        "One less than the lines",
+        "One more than the lines"
+      ],
+      "explicacion": "The last line's break is missing: $s = n - 1$."
+    },
+    "abierta": {
+      "enunciado": "What does the diagram in the reading show?",
+      "respuesta_modelo": "That the file goes through wc -l, which counts the breaks and gives a number.",
+      "explicacion": "The diagram has three steps: file, command and number."
+    }
+  }
+}

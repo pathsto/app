@@ -8,6 +8,8 @@
     "contribuir": "Cómo contribuir",
     "licencias": "Licencias",
     "material": "Material:",
+    "materialRepo": "la que dice cada repo",
+    "materialOtras": "y la que dice cada repo",
     "codigo": "Código de la app:",
     "metricas": "Métricas del sitio"
   },
@@ -52,8 +54,8 @@
         "texto": "Cada lectura se puede escuchar en voz alta, y la letra se agranda a tu gusto."
       },
       "idiomas": {
-        "titulo": "En castellano e inglés",
-        "texto": "El material se escribe para leerse en los dos idiomas, con la traducción al lado del original."
+        "titulo": "En {idiomas}",
+        "texto": "El material se escribe para leerse en todos ellos, con la traducción al lado del original."
       },
       "cuenta": "Podés leer sin cuenta. Si entrás con tu mail, tu progreso queda guardado. Más detalle en [Cómo funciona GUFA](/acerca/)."
     },

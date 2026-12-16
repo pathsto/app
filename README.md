@@ -14,7 +14,7 @@ Es una prueba de concepto: lo mínimo para estudiar una clase con progreso guard
 | Validador (el build del sitio falla si el contenido no cumple) | `tools/validar.mjs` | Node + Ajv |
 | Idiomas: huellas de las traducciones y qué falta traducir | `tools/idiomas.mjs`, `tools/traducir.mjs` | Node |
 | Palabras clave con su resumen de Wikipedia, traído al validar y guardado en el repo | `tools/wikipedia.mjs`, `site/wikipedia.json` | Node, API REST de Wikipedia |
-| Carrera ficticia mínima y su base de materias comunes, para los tests y para probar el sitio | `tools/ejemplo/`, `tools/ejemplo-base/` | JSON + Markdown |
+| Carrera ficticia mínima y su base de materias comunes, para los tests y para probar el sitio; una config con otra carrera ficticia más, para probar que una carrera se suma solo por config | `tools/ejemplo/`, `tools/ejemplo-base/`, `tools/fixtures/sumar-carrera/` | JSON + Markdown |
 | Sitio estático que muestra la clase paso a paso | `site/` | Astro Starlight |
 | API: login por link al mail, progreso, entregas, sumar a la cuenta el avance del navegador, exportar y borrar cuenta, y métricas sin mirar personas | `api/` | Hono en TypeScript, Postgres |
 | Despliegue en momo | `docker-compose.yml`, `Dockerfile`, `deploy/Caddyfile` | Postgres 16, Caddy, Mailpit |
@@ -45,7 +45,7 @@ La lista de carreras y de bases está en `carreras.json`, en la raíz de este re
 }
 ```
 
-Cada carrera y cada base puede decir también `dir` (dónde está clonada; por defecto `../<nombre del repo>`, al lado de esta carpeta) y `rama` (la que clona Docker; por defecto `main`). Para probar con otras carpetas sin tocar el archivo: `CARRERAS=<carpeta>,<carpeta>` o, para una sola, `CONTENT_DIR=<carpeta>`, y `BASES=<carpeta>,<carpeta>` (vacía, ninguna). Las rutas relativas se toman desde la raíz de este repo. Si falta una carrera, o una base que alguna carrera usa, el validador y el build dicen qué clonar.
+Cada carrera y cada base puede decir también `dir` (dónde está clonada; por defecto `../<nombre del repo>`, al lado de esta carpeta) y `rama` (la que clona Docker; por defecto `main`). Para probar con otras carpetas sin tocar el archivo: `CARRERAS=<carpeta>,<carpeta>` o, para una sola, `CONTENT_DIR=<carpeta>`, y `BASES=<carpeta>,<carpeta>` (vacía, ninguna). Los `dir` se toman desde la carpeta de `carreras.json`, y las rutas de las variables desde la raíz de este repo. `CARRERAS_JSON=<archivo>` usa otro archivo con la misma forma en lugar de `carreras.json`. Si falta una carrera, o una base que alguna carrera usa, el validador y el build dicen qué clonar.
 
 ### Materias comunes
 
@@ -53,15 +53,13 @@ Una carrera usa una materia común nombrándola en su `carrera.json` con su paso
 
 ### Sumar una carrera
 
-1. Que su repo tenga `carrera.json` (con un `id` propio, que va en las direcciones: `/<id>/`), `INICIO.md` y `materias/`, y que pase `npm run validar -- <carpeta>`.
-   Para que la portada la agrupe con otras del mismo área, `carrera.json` dice su vertical: `"vertical": { "id": "tecnologia", "nombre": "Tecnología" }`. El `id` agrupa y el `nombre` se muestra (y se traduce en `carrera.en.json`, como el título). Sin vertical, va a «Otras carreras».
-2. Si usa materias comunes, nombrarlas en su `carrera.json` con su `paso`, su `bloque` y sus correlativas y `"desde": "msenatori/gufa_base"`, sin copiar su carpeta: el material sale del repo de la base. Tiene que pedir las correlativas que la materia tiene en `base.json`. Las materias que sirvan para otras carreras se proponen en [gufa_base](https://github.com/msenatori/gufa_base).
-3. Agregar una línea en `carreras.json` con su `repo`.
-4. Clonarla al lado de esta carpeta para desarrollar (`git clone https://github.com/<repo>`), junto con las bases que use. Docker las clona solas.
+Sumar una carrera es nombrar su repo en `carreras.json` y nada más:
 
-Nada más: la portada, la barra lateral, el inicio de la carrera, el mapa de correlatividades y las páginas de materias, clases y desafíos salen de su repo y de las bases.
+1. Su repo tiene `carrera.json` (con un `id` propio, que va en las direcciones: `/<id>/`), `INICIO.md` y `materias/`, y pasa `npm run validar -- <carpeta>`. En `carrera.json` puede decir también su vertical, para que la portada la agrupe (`"vertical": { "id": "tecnologia", "nombre": "Tecnología" }`; sin vertical va a «Otras carreras»), y la licencia del material (`"licencia": "CC-BY-SA-4.0"`; si no, el pie la lee del `LICENSE` del repo).
+2. Las materias comunes que use se nombran en su `carrera.json` con su `paso`, sus correlativas y `"desde": "<repo de la base>"`, sin copiar su carpeta. La base tiene que estar en `bases` de `carreras.json`.
+3. Una línea en `carreras` de `carreras.json` con su `repo`. Para desarrollar, se clona al lado de esta carpeta; Docker la clona solo.
 
-Sumar una base es igual: su repo con `base.json` y `materias/`, que pase `npm run validar -- <carpeta>`, y una línea en `bases` de `carreras.json`.
+La portada, la barra lateral, el pie, el inicio de la carrera, el mapa y las páginas de materias, clases y desafíos salen de su repo; ni el sitio, ni la API, ni el despliegue nombran ninguna carrera. Una base se suma igual, con `base.json` y una línea en `bases`. Lo prueba `tools/sumar-carrera.test.mjs`: arma el sitio con [`tools/fixtures/sumar-carrera/carreras.json`](tools/fixtures/sumar-carrera/carreras.json), que suma una carrera ficticia solo por config, busca sus páginas y revisa que el código de la app no nombre ninguna carrera ni base.
 
 ### Evaluarte
 
@@ -123,7 +121,7 @@ Para probar el sitio con una clase completa sin depender de la carrera: `CONTENT
 Tests (no necesitan el repo de la carrera):
 
 ```sh
-node --test tools/*.test.mjs                            # validador
+node --test tools/*.test.mjs                            # validador, y sumar una carrera solo por config (arma el sitio)
 TEST_DATABASE_URL=postgres://…/gufa_test npm test -w api   # API contra un Postgres real (lo vacía)
 npm run typecheck -w api
 ```

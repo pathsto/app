@@ -7,3 +7,4 @@ node_modules
 .wrangler
 tools/ejemplo
 tools/ejemplo-base
+tools/fixtures

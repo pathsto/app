@@ -3,9 +3,9 @@
 
 export const MAX_EVENTOS = 50;
 
-// La dirección de una página del sitio, siempre con barra al final y sin ?consulta: /ciberseguridad/materias/redes/03/.
+// La dirección de una página del sitio, siempre con barra al final y sin ?consulta: /<carrera>/materias/<materia>/03/.
 const RE_VISTA = /^\/(?:[a-z0-9-]{1,64}\/){0,8}$/;
-// <ámbito>/<materia>/<NN>#<número de paso, de 01>-<id del paso>: ciberseguridad/redes/03#04-autoevaluacion. El número
+// <ámbito>/<materia>/<NN>#<número de paso, de 01>-<id del paso>: <carrera>/<materia>/03#04-autoevaluacion. El número
 // ordena los pasos para ver dónde se abandona; el id dice cuál es aunque la clase cambie de orden.
 const RE_PASO = /^[a-z0-9-]{1,64}\/[a-z0-9-]{1,64}\/[0-9]{2}#[0-9]{2}-[a-z0-9-]{1,64}$/;
 // Una pregunta de autoevaluación (<ámbito>/<materia>/<NN>#<pregunta>) o una afirmación del verdadero o falso

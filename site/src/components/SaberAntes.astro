@@ -1,0 +1,54 @@
+---
+// «Qué conviene saber antes» de un tramo o de una clase (docs/formato.md). Si está escrito (saber_antes), se muestra tal
+// cual: una lista de capacidades. Si no, se arma con las correlativas: un enlace a cada una y, si la correlativa escribe
+// su «qué vas a entender», eso; si no, «Lo que se ve en …». Sin nada para decir, no se muestra.
+// En una clase va arriba, antes de la previa, en una línea (estilo "linea"): es lo único de las tres preguntas que sirve
+// antes de hacerla. En la página del tramo va plegado, con las otras dos.
+import { traductor } from "../lib/textos";
+import { enLista } from "../lib/traductor";
+import type { Correlativa } from "../lib/contenido";
+
+interface Props {
+  idioma: string;
+  /** Lo escrito a mano (saber_antes). */
+  escrito?: string[];
+  /** Si no hay nada escrito: las correlativas, con su dirección y su «qué vas a entender» si los tienen. */
+  correlativas?: Correlativa[];
+  estilo?: "linea" | "plegable" | "objetivos";
+}
+const { idioma, escrito = [], correlativas = [], estilo = "linea" } = Astro.props;
+const t = traductor(idioma);
+const escapar = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const enlace = (c: Correlativa) => (c.href ? `<a href="${escapar(c.href)}">${escapar(c.titulo)}</a>` : escapar(c.titulo));
+const punto = (x: string) => (/[.!?…]$/.test(x) ? x : `${x}.`);
+// Cada cosa para saber, en HTML: lo escrito, o una por correlativa con su «qué vas a entender», y las demás juntas.
+const conEntender = correlativas.filter((c) => c.entender?.length);
+const sinEntender = correlativas.filter((c) => !c.entender?.length);
+const cosas = escrito.length
+  ? escrito.map(escapar)
+  : [
+      ...conEntender.map((c) => `${enlace(c)}: ${c.entender!.map(escapar).join("; ")}`),
+      ...(sinEntender.length ? [t("preguntas.loQueSeVe", { lista: enLista(idioma, sinEntender.map(enlace)) })] : []),
+    ];
+const clase = estilo === "plegable" ? "plegable gufa-pregunta" : "gufa-objetivos gufa-pregunta";
+---
+
+{
+  cosas.length > 0 && estilo === "linea" && (
+    <p class="gufa-saber-antes" data-pregunta="saber-antes">
+      <strong>{t("preguntas.titulo")}:</strong> <Fragment set:html={punto(cosas.join("; "))} />
+    </p>
+  )
+}
+{
+  cosas.length > 0 && estilo !== "linea" && (
+    <details class={clase} data-pregunta="saber-antes">
+      <summary>{t("preguntas.saberAntes")}</summary>
+      <ul>
+        {cosas.map((x) => (
+          <li set:html={x.charAt(0).toLocaleUpperCase(idioma) + x.slice(1)} />
+        ))}
+      </ul>
+    </details>
+  )
+}

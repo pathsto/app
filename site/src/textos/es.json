@@ -243,7 +243,7 @@
     "entender": "Qué vas a entender",
     "construir": "Qué podés construir para probarlo",
     "comprobar": "Cómo comprobar que anda:",
-    "deCorrelativas": "Lo que se ve en {lista}.",
+    "loQueSeVe": "lo que se ve en {lista}",
     "titulo": "Antes de empezar"
   },
   "biblio": {

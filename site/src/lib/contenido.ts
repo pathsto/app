@@ -111,6 +111,14 @@ export interface Materia {
   /** Las unidades: cada desafío dice qué clases del plan cubre. Sin carpeta, está planificado. */
   desafios?: DesafioEnMateria[];
 }
+/** Una correlativa de un tramo o de una clase, para armar «Qué conviene saber antes» si no está escrito. */
+export interface Correlativa {
+  titulo: string;
+  /** Su página, si tiene. */
+  href?: string;
+  /** Su «qué vas a entender», si lo escribe. */
+  entender?: string[];
+}
 /** Las tres preguntas de un tramo o una clase, todas opcionales. */
 export interface TresPreguntas {
   saber_antes?: string[];
@@ -809,5 +817,37 @@ export function planConAvance(c: Carrera, idioma = original()): import("./avance
       ...(e && reglaEvaluacion(e) ? { evaluacion: reglaEvaluacion(e) } : {}),
       ...(e && numerosDeDesafios(e).length ? { desafios: numerosDeDesafios(e) } : {}),
     };
+  });
+}
+
+/**
+ * Las correlativas de un tramo (ids del plan del camino), para «Qué conviene saber antes» si no está escrito: su título,
+ * su página si tiene material y su «qué vas a entender» si lo escribe.
+ */
+export function correlativasDeTramo(materia: Materia, requiere: string[], idioma = original()): Correlativa[] {
+  const c = carreras(idioma).find((x) => x.id === materia.carrera);
+  if (!c) return [];
+  const conMaterial = materias(c, idioma);
+  return requiere.flatMap((id) => {
+    const delPlan = c.materias.find((m) => m.id === id);
+    if (!delPlan) return [];
+    const m = conMaterial.find((x) => x.id === id);
+    return [{ titulo: m?.titulo ?? delPlan.titulo, href: m ? urlEn(idioma)(c, "tramos", id) : undefined, entender: m?.entender }];
+  });
+}
+
+/** Las correlativas de una clase («<tramo>/<número>», de clase.json → requiere), como las de un tramo. */
+export function correlativasDeClase(materia: Materia, requiere: string[], idioma = original()): Correlativa[] {
+  const c = carreras(idioma).find((x) => x.id === materia.carrera);
+  if (!c) return [];
+  const conMaterial = materias(c, idioma);
+  return requiere.flatMap((id) => {
+    const [mid, n] = id.split("/");
+    const m = conMaterial.find((x) => x.id === mid);
+    const cl = m?.clases.find((x) => x.numero === Number(n));
+    if (!m || !cl) return [];
+    if (!cl.carpeta) return [{ titulo: cl.titulo }];
+    const leida = clase(m, cl, idioma);
+    return [{ titulo: leida.titulo, href: urlEn(idioma)(c, "tramos", mid, numero(cl)), entender: leida.entender }];
   });
 }

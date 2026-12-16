@@ -241,9 +241,9 @@
   "preguntas": {
     "saberAntes": "What helps to know first",
     "entender": "What you'll understand",
-    "construir": "What you can build to try it",
+    "construir": "What you can build to show you've got it",
     "comprobar": "How to check it works:",
-    "deCorrelativas": "What is covered in {lista}.",
+    "loQueSeVe": "what is covered in {lista}",
     "titulo": "Before you start"
   },
   "biblio": {

@@ -179,6 +179,9 @@
 
 /* --- Sobre esta clase: los objetivos y la bibliografía, al final */
 .gufa-sobre-clase { margin-top: 3rem; }
+/* «Antes de empezar» en una clase: una línea arriba, antes de la previa (components/SaberAntes.astro). */
+.gufa-saber-antes { margin: 1rem 0 0; font-size: var(--t-sm); color: var(--suave); }
+.gufa-saber-antes strong { color: var(--tinta); }
 .gufa-sobre-titulo { margin: 0 0 .5rem; font-size: var(--t-xs); font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: var(--acento); }
 .gufa-avisar { margin-top: 1rem; }
 

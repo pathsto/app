@@ -20,6 +20,7 @@ import {
   estadoTraduccion,
   archivosDeClase,
   idiomasDeClase,
+  correlativasDeClase,
   type Clase,
   type Materia,
   type Paso,
@@ -37,7 +38,7 @@ import AvisoIdioma from "../../../../../components/AvisoIdioma.astro";
 import IdiomasDisponibles from "../../../../../components/IdiomasDisponibles.astro";
 import FichaRecurso from "../../../../../components/FichaRecurso.astro";
 import TresPreguntas from "../../../../../components/TresPreguntas.astro";
-import { planDeCarrera } from "../../../../../lib/indice";
+import SaberAntes from "../../../../../components/SaberAntes.astro";
 import "../../../../../styles/lectura.css";
 import "../../../../../styles/contenidos.css";
 
@@ -83,13 +84,10 @@ const total = clase.pasos.length;
 const horas = clase.minutos >= 60 ? t("tiempo.horas", { n: Math.round(clase.minutos / 60) }) : t("tiempo.minutos", { n: clase.minutos });
 const s = (p: Paso, k: string) => p[k] as string;
 const ficha = (p: Paso) => fichas.get(s(p, "ref"))!;
-// «Qué conviene saber antes», si la clase no lo escribe: los títulos de las clases que requiere (clase.json → requiere).
-const delPlan = planDeCarrera(materia.carrera, idioma);
-const antesDesde = (clase.requiere ?? []).flatMap((id) => {
-  const [m, n] = id.split("/");
-  const c = delPlan?.materias.find((x) => x.id === m)?.clases.find((x) => x.numero === Number(n));
-  return c ? [c.titulo] : [];
-});
+// «Qué conviene saber antes», si la clase no lo escribe: las clases que requiere (clase.json → requiere), con su enlace y
+// su «qué vas a entender». Va arriba, antes de la previa; las otras dos preguntas van al final, en «Sobre esta clase»,
+// porque arriba adelantarían la respuesta de la previa y de la decisión.
+const correlativas = correlativasDeClase(materia, clase.requiere ?? [], idioma);
 const obras = clase.bibliografia ?? [];
 const avisar = linkError(materia, clase.titulo, Astro.site ? new URL(Astro.url.pathname, Astro.site).href : Astro.url.pathname, `${materia.ruta}/clases/${clase.dir.split("/").at(-1)}/`);
 const grupos = [
@@ -171,6 +169,8 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
     </nav>
 
     <p id="aviso-sesion" class="gufa-aviso" hidden set:html={t("clase.avisoSesion", { href: entrar })} />
+
+    <SaberAntes idioma={idioma} escrito={clase.saber_antes} correlativas={correlativas} />
 
     <div class="gufa-pantallas" id="pasos">
       {enOrden.map(({ paso: p, i, tipo, titulo, minutos, bloque }) => (
@@ -410,7 +410,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
 
     <section class="gufa-sobre-clase" aria-labelledby="sobre-clase">
       <h2 id="sobre-clase" class="gufa-sobre-titulo">{t("clase.sobre")}</h2>
-      <TresPreguntas preguntas={clase} idioma={idioma} objetivos={clase.objetivos} antesDesde={antesDesde} />
+      <TresPreguntas preguntas={clase} idioma={idioma} objetivos={clase.objetivos} conAntes={false} />
     {
       obras.length > 0 && (
         <details class="gufa-bibliografia">

@@ -88,7 +88,7 @@ test("extraer da la plantilla de traducción, y sinTraducir lo que falta en una 
   const textos = extraer("clase", c);
   assert.equal(textos.pasos.previa.texto, c.pasos[0].texto);
   assert.equal(textos.pasos.lectura.archivo, undefined, "los nombres de archivo no se traducen");
-  assert.deepEqual(sinTraducir(textos, { titulo: "x", pasos: { previa: { titulo: "y" } } }).slice(0, 3), ["objetivos", "entender", "construir.que"]);
+  assert.deepEqual(sinTraducir(textos, { titulo: "x", pasos: { previa: { titulo: "y" } } }).slice(0, 3), ["objetivos", "saber_antes", "entender"]);
   const p = JSON.parse(plantilla(join(ejemplo, clase1, "clase.json")));
   assert.equal(p.original, huellaJson("clase", c));
   assert.match(plantilla(join(ejemplo, clase1, "lectura.md")), /^---\noriginal: [0-9a-f]{12}\n---\n/);

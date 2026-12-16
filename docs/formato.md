@@ -52,13 +52,19 @@ En la API y la base no cambia nada: el progreso se guarda por ids (`gufa:<camino
 }
 ```
 
+Cómo escribirlas:
+
+- **`saber_antes`** lista capacidades, no temas: lo que conviene saber *hacer* antes de empezar («Abrir una terminal y moverte entre carpetas»), no «Terminal» ni «Archivos». Si falta, el sitio lo arma con las correlativas (ver abajo), así que solo hace falta escribirlo cuando lo que pide no está en un tramo o una clase anterior.
+- **`entender`** dice qué vas a entender al terminar, en frases que se puedan comprobar.
+- **`construir.que`** es algo que se puede hacer para mostrar que se entendió, y **`construir.comprobar`** cómo saber que anda sin confiar en lo construido: tiene que comparar con **una referencia distinta de lo construido** (otra herramienta, un cálculo a mano de otra forma, un resultado conocido) y nombrar **un caso donde una versión mal hecha falle**. «Contá a mano un archivo corto y compará» no alcanza: un archivo corto con salto de línea al final deja pasar el error del último renglón. Mejor: «Compará con `grep -c ''` (cuenta renglones, no saltos de línea) en un archivo cuyo último renglón no termina en salto: un comando que solo cuente saltos da uno menos».
+
 Cada idioma tiene su versión en la traducción de al lado (`tramo.en.json`, `clase.en.json`), con los mismos campos, como cualquier otro texto ([idiomas.md](idiomas.md)); `npm run traducir` los lista si faltan.
 
 Dónde se ven:
 
-- En una clase, en «Sobre esta clase», plegadas. «Qué vas a entender» reemplaza a «Qué vas a poder hacer al terminar»: si la clase no tiene `entender`, muestra sus `objetivos`.
-- En la página del tramo, plegadas, al lado de la bibliografía del tramo (su `recursos.json`).
-- Si falta `saber_antes`, se arma con las correlativas: «Lo que se ve en …» con los títulos de los tramos (o clases) que pide. Sin correlativas, no se muestra.
+- En una clase, «Qué conviene saber antes» va **arriba, antes de la previa**, en una línea («Antes de empezar: …»): es lo único que sirve antes de hacerla. «Qué vas a entender» y «Qué podés construir» van al final, plegadas en «Sobre esta clase», porque arriba adelantarían la respuesta de la previa y de la decisión. «Qué vas a entender» reemplaza a «Qué vas a poder hacer al terminar»: si la clase no tiene `entender`, muestra sus `objetivos`.
+- En la página del tramo, las tres plegadas, al lado de la bibliografía del tramo (su `recursos.json`).
+- Si falta `saber_antes`, se arma con las correlativas (las del plan del camino para un tramo; `requiere` de `clase.json` para una clase): un enlace a cada una y, si la correlativa escribe su `entender`, eso («Contar cosas: Qué cuenta como un renglón…», con «Contar cosas» como enlace); si no, «lo que se ve en …», también con enlace. Una correlativa todavía sin página va sin enlace. Sin correlativas, no se muestra. Lo arma `site/src/components/SaberAntes.astro`.
 - `construir` sin texto no se muestra.
 
 ## Direcciones viejas

@@ -30,4 +30,4 @@ const conPalabras = palabrasClave(conTablas, cacheWikipedia as Record<string, En
 const nota = otro ? `<p class="gufa-nota gufa-sin-traducir not-content" lang="${pagina}">${traductor(pagina)("idioma.sinTraducir", { original: nombreDeIdioma(idioma, pagina) })}</p>` : "";
 ---
 
-<div class:list={["sl-markdown-content gufa-md", clase]} lang={otro ? idioma : undefined} hidden={hidden} set:html={nota + conPalabras} />
+<div class:list={["gufa-md", clase]} lang={otro ? idioma : undefined} hidden={hidden} set:html={nota + conPalabras} />

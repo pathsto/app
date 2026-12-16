@@ -43,7 +43,7 @@ function elemento(html, re) {
 const todos = (html, re) => [...html.matchAll(re)].map((m) => m[0]);
 
 /**
- * Qué ocupa una página, en bytes. contenido: <main>; barra: la barra lateral (con su pie en celu); encabezado y pie: los
+ * Qué ocupa una página, en bytes. contenido: <main>; barra: la navegación de la carrera (dentro de <main>); encabezado y pie: los
  * del sitio; cabeza: <head>. Las demás son transversales (se superponen con las de arriba): iconos, los <svg> en línea
  * fuera del contenido (de la interfaz, no de la clase), con cuántos son; scripts y estilos en línea.
  */
@@ -54,8 +54,8 @@ export function desglose(html) {
   return {
     total: bytes(html),
     contenido: bytes(main),
-    barra: bytes(elemento(html, /<(nav) class="sidebar\b[^>]*>/)),
-    encabezado: bytes(elemento(html, /<(header) class="header\b[^>]*>/)),
+    barra: bytes(elemento(html, /<(div) class="gufa-navegacion\b[^>]*>/)),
+    encabezado: bytes(elemento(html, /<(header) class="encabezado\b[^>]*>/)),
     pie: bytes(elemento(html, /<(footer) class="gufa-pie\b[^>]*>/)),
     cabeza: bytes(elemento(html, /<(head)>/)),
     iconos: iconos.reduce((n, s) => n + bytes(s), 0),
@@ -93,7 +93,7 @@ export function lineasDesglose(d) {
   return [
     fila("total", d.total),
     fila("contenido (<main>)", d.contenido),
-    fila("barra lateral", d.barra),
+    fila("navegación de la carrera", d.barra),
     fila("encabezado", d.encabezado),
     fila("pie", d.pie),
     fila("<head>", d.cabeza),

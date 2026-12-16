@@ -355,6 +355,12 @@ export function clase(materia: Materia, c: ClaseEnMateria, idioma = original()):
   return { ...leerEn<Omit<Clase, "dir" | "idioma">>(join(dir, "clase.json"), idioma), dir, idioma };
 }
 
+/** Una clase de una materia del plan, leída sin abrir el materia.json (la portada la usa para su decisión antes de leer). */
+export function claseDelPlan(c: Carrera, m: MateriaEnCarrera, carpeta: string, idioma = original()): Clase {
+  const dir = join(ubicar(c, m, idioma).dir, "clases", carpeta);
+  return { ...leerEn<Omit<Clase, "dir" | "idioma">>(join(dir, "clase.json"), idioma), dir, idioma };
+}
+
 /** Link a una carpeta de la materia en su repo (el de la carrera o el de su base), si se sabe cuál es. */
 export function linkRepo(materia: Materia, ruta: string): string | null {
   return materia.repo ? `https://github.com/${materia.repo}/tree/HEAD/materias/${materia.id}/${ruta}` : null;

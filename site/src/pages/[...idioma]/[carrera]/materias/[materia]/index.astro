@@ -1,5 +1,9 @@
 ---
-import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+// La página de una materia, en el estilo Taller: arriba la materia con su ilustración y el botón para empezar; después,
+// las primeras clases como casos para resolver (con la decisión antes de leer de cada una, si la declara: docs/decision.md);
+// el programa entero (unidades, clases y desafíos), los contenidos y lo que viene más adelante, plegados; y cómo se
+// aprueba. Si todavía no tiene clases, el programa queda a la vista y la evaluación, al final, para probarse igual.
+import Pagina from "../../../../../layouts/Pagina.astro";
 import ClaseDelPlan from "../../../../../components/ClaseDelPlan.astro";
 import AvisoIdioma from "../../../../../components/AvisoIdioma.astro";
 import {
@@ -14,12 +18,17 @@ import {
   carrerasQueUsan,
   reglaEvaluacion,
   tieneClases,
+  clase as leerClase,
+  numero,
+  mdLinea,
   type Materia,
   type ClaseEnMateria,
 } from "../../../../../lib/contenido";
 import { traductor } from "../../../../../lib/textos";
 import { enLista } from "../../../../../lib/traductor";
 import { textoTramo } from "../../../../../lib/aprobacion";
+import { decisionDe, quitarRotulo } from "../../../../../lib/decision";
+import { planDeCarrera } from "../../../../../lib/indice";
 
 export function getStaticPaths() {
   return idiomas().flatMap((idioma) =>
@@ -61,99 +70,174 @@ const partesRegla = regla
     )
   : [];
 const resumenRegla = partesRegla.length ? t("materia.aprobar.resumen") : null;
+// Los casos para resolver: las primeras clases escritas, con su decisión antes de leer si la tienen.
+const CASOS = 3;
+const escritas = materia.clases.filter((c) => c.carpeta);
+const casos = escritas.slice(0, CASOS).map((c) => ({ clase: c, decision: decisionDe(leerClase(materia, c, idioma)) }));
+const hrefClase = (c: ClaseEnMateria) => urlEn(idioma)(materia.carrera, "materias", materia.id, numero(c));
+const numeroMateria = planDeCarrera(materia.carrera, idioma)?.materias.find((m) => m.id === materia.id)?.numero;
+const rotulo = [
+  numeroMateria !== undefined ? t("materia.numero", { n: numeroMateria }) : null,
+  t("materia.clasesN", { n: materia.clases.length }),
+  materia.horas ? t("materia.horasCorto", { n: materia.horas }) : null,
+]
+  .filter(Boolean)
+  .join(" · ");
+const desafiosN = (materia.desafios ?? []).length;
+const programa = desafiosN ? t("materia.programaConDesafios", { clases: t("materia.clasesN", { n: materia.clases.length }), desafios: t("materia.desafiosN", { n: desafiosN }) }) : t("materia.programa", { clases: t("materia.clasesN", { n: materia.clases.length }) });
 ---
 
-<StarlightPage frontmatter={{ title: materia.titulo, tableOfContents: false }}>
+<Pagina titulo={materia.titulo} idioma={idioma} cabecera="hero" rotulo={escapar(rotulo)} descripcion={materia.objetivo}>
+  <Fragment slot="bajada">
+    <p class="bajada">{materia.objetivo}</p>
+    {comun && <p class="gufa-nota gufa-materia-comun" set:html={comun} />}
+    {
+      (escritas[0] || (hrefEvaluarte && conClases)) && (
+        <div class="acciones">
+          {escritas[0] && <a class="btn" href={hrefClase(escritas[0])}>{t("materia.empezar", { n: numero(escritas[0]) })} →</a>}
+          {hrefEvaluarte && conClases && <a class="btn secundario" href="#aprobar">{t("materia.aprobar.titulo")}</a>}
+        </div>
+      )
+    }
+  </Fragment>
+  <img slot="arte" class="arte" src="/ilustraciones/bici.svg" alt="" width="460" height="300" />
+
   {hrefEvaluarte && <span hidden data-evaluarte={hrefEvaluarte} />}
   <AvisoIdioma estado={estadoMateria(materia, idioma)} idioma={idioma} />
-  <p class="gufa-lead">{materia.objetivo}</p>
-  {materia.horas && <p>{t("materia.horas", { n: materia.horas })}</p>}
-  {comun && <p class="gufa-nota" set:html={comun} />}
 
-  <h2 id="clases">{t(hayUnidades ? "materia.unidades" : "materia.clases")}</h2>
-  {!materia.clases.some((c) => c.carpeta) && <p>{t("materia.sinClases")}</p>}
-  {hayUnidades && <p>{t("materia.unidadesIntro")}</p>}
   {
-    tramos.map((tr) =>
-      tr.tipo === "unidad" ? (
-        <section class="gufa-unidad" aria-labelledby={`unidad-${tr.desafio.numero}`}>
-          <h3 class="gufa-unidad-titulo" id={`unidad-${tr.desafio.numero}`}>
-            {t("materia.unidad", { n: tr.desafio.numero })} <span class="gufa-nota">· {rango(tr.clases)}</span>
-          </h3>
-          <ol class="gufa-clases">
-            {tr.clases.map((c) => <ClaseDelPlan materia={materia} clase={c} idioma={idioma} idiomas={enIdiomas(c)} />)}
-          </ol>
-          <div class={`gufa-unidad-desafio ${tr.escrito ? "disponible" : "planificada"}`}>
-            <span class="gufa-unidad-rotulo">{t("materia.desafio", { n: tr.desafio.numero })}</span>
-            {tr.escrito ? (
-              <a href={urlEn(idioma)(materia.carrera, "materias", materia.id, "desafios", String(tr.desafio.numero).padStart(2, "0"))}>{tr.desafio.titulo}</a>
-            ) : (
-              <span>{tr.desafio.titulo}</span>
-            )}
-            {!tr.escrito && <span class="gufa-etiqueta">{t("etiqueta.porEscribir")}</span>}
-            {tr.escrito && tr.escrito.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${tr.escrito.estado ?? "borrador"}`)}</span>}
-            {tr.escrito && <span class="gufa-nota"> · {tiempo(tr.escrito.minutos)}</span>}
-          </div>
-        </section>
-      ) : (
-        <ol class="gufa-clases">
-          {tr.clases.map((c) => <ClaseDelPlan materia={materia} clase={c} idioma={idioma} idiomas={enIdiomas(c)} />)}
-        </ol>
-      ),
+    casos.length > 0 ? (
+      <section class="seccion gufa-materia-casos" aria-labelledby="clases">
+        <h2 id="clases">{t("materia.casos")}</h2>
+        <ul class="tarjetas gufa-casos">
+          {casos.map(({ clase: c, decision }, i) => (
+            <li class:list={["tarjeta", { activa: i === 0 }]}>
+              <span class="num sol" aria-hidden="true">{numero(c)}</span>
+              <h3 class="tarjeta-titulo">
+                <a class="tarjeta-link" href={hrefClase(c)}>{c.titulo}</a>
+              </h3>
+              {decision ? (
+                <p class="tarjeta-texto">
+                  <span class="gufa-casos-antes">{t("materia.antesDeLeer")}</span> <span lang={decision.idioma !== idioma ? decision.idioma : undefined} set:html={mdLinea(quitarRotulo(decision.enunciado))} />
+                </p>
+              ) : (
+                c.practica && <p class="tarjeta-texto">{c.practica}</p>
+              )}
+              <span class="ir" aria-hidden="true">↗</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : (
+      <section class="seccion" aria-labelledby="clases">
+        <h2 id="clases">{t(hayUnidades ? "materia.unidades" : "materia.clases")}</h2>
+        <p class="lead">{t("materia.sinClases")}</p>
+      </section>
     )
   }
 
-  {materia.contenidos && (
-    <>
-      <h2>{t("materia.contenidos")}</h2>
-      <ul>{materia.contenidos.map((x) => <li>{x}</li>)}</ul>
-    </>
-  )}
-  {hrefEvaluarte && conClases && (
-    <section class="gufa-aprobar" id="aprobar" aria-labelledby="aprobar-titulo">
-      <h2 id="aprobar-titulo">{t("materia.aprobar.titulo")}</h2>
-      {resumenRegla && (
-        <>
-          <p>{resumenRegla}</p>
-          <ul>{partesRegla.map((x) => <li>{x}</li>)}</ul>
-        </>
-      )}
-      {regla?.clases && <p class="gufa-nota">{textoTramo(t, "materia.aprobar.tramo", regla.clases)}</p>}
-      <p><a class="gufa-boton" href={hrefEvaluarte}>{t("materia.aprobar.ir")}</a></p>
-    </section>
-  )}
-  {(materia.proyecto || materia.evaluacion_sin_ia) && (
-    <section class="gufa-mas-adelante" aria-labelledby="mas-adelante-titulo">
-      <h2 id="mas-adelante-titulo">{t("materia.masAdelante")}</h2>
-      <p class="gufa-nota">{t("materia.masAdelanteIntro")}</p>
-      {materia.proyecto && (
-        <>
-          <h3>{t("materia.proyecto")}</h3>
-          <p>{materia.proyecto}</p>
-        </>
-      )}
-      {materia.evaluacion_sin_ia && (
-        <>
-          <h3>{t("materia.evaluacion")}</h3>
-          <p>{materia.evaluacion_sin_ia}</p>
-        </>
-      )}
-    </section>
-  )}
-  {hrefEvaluarte && !conClases && (
-    <details class="gufa-probarte" id="probarte">
-      <summary>{t("materia.probarte.titulo")}</summary>
-      <p>{t("materia.probarte.texto")}</p>
-      {resumenRegla && (
-        <>
-          <p>{resumenRegla}</p>
-          <ul>{partesRegla.map((x) => <li>{x}</li>)}</ul>
-        </>
-      )}
-      <p><a class="gufa-boton" href={hrefEvaluarte}>{t("materia.aprobar.ir")}</a></p>
+  <div class="gufa-materia-plegables">
+    <details class="plegable gufa-programa" id="programa" open={casos.length === 0 ? true : undefined}>
+      <summary>{programa}</summary>
+      {hayUnidades && <p class="gufa-nota">{t("materia.unidadesIntro")}</p>}
+      {
+        tramos.map((tr) =>
+          tr.tipo === "unidad" ? (
+            <section class="gufa-unidad" aria-labelledby={`unidad-${tr.desafio.numero}`}>
+              <h3 class="gufa-unidad-titulo" id={`unidad-${tr.desafio.numero}`}>
+                {t("materia.unidad", { n: tr.desafio.numero })} <span class="gufa-nota">· {rango(tr.clases)}</span>
+              </h3>
+              <ol class="filas gufa-clases">
+                {tr.clases.map((c) => <ClaseDelPlan materia={materia} clase={c} idioma={idioma} idiomas={enIdiomas(c)} />)}
+                <li class={`fila gufa-unidad-desafio ${tr.escrito ? "disponible" : "planificada"}`}>
+                  <span class="num sol" aria-hidden="true">D{tr.desafio.numero}</span>
+                  <span class="fila-cuerpo">
+                    <span class="gufa-unidad-rotulo">{t("materia.desafio", { n: tr.desafio.numero })}</span>
+                    {tr.escrito ? (
+                      <a class="fila-titulo" href={urlEn(idioma)(materia.carrera, "materias", materia.id, "desafios", String(tr.desafio.numero).padStart(2, "0"))}>{tr.desafio.titulo}</a>
+                    ) : (
+                      <span class="fila-titulo">{tr.desafio.titulo}</span>
+                    )}
+                    {tr.escrito && <span class="fila-nota">{tiempo(tr.escrito.minutos)}</span>}
+                    {!tr.escrito && <span class="gufa-etiqueta">{t("etiqueta.porEscribir")}</span>}
+                    {tr.escrito && tr.escrito.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${tr.escrito.estado ?? "borrador"}`)}</span>}
+                  </span>
+                </li>
+              </ol>
+            </section>
+          ) : (
+            <ol class="filas gufa-clases">
+              {tr.clases.map((c) => <ClaseDelPlan materia={materia} clase={c} idioma={idioma} idiomas={enIdiomas(c)} />)}
+            </ol>
+          ),
+        )
+      }
     </details>
-  )}
-</StarlightPage>
+    {
+      materia.contenidos && (
+        <details class="plegable">
+          <summary>{t("materia.contenidos")}</summary>
+          <ul>{materia.contenidos.map((x) => <li>{x}</li>)}</ul>
+        </details>
+      )
+    }
+    {
+      materia.proyecto && (
+        <details class="plegable gufa-mas-adelante">
+          <summary>{t("materia.proyecto")}</summary>
+          <p class="gufa-nota">{t("materia.masAdelanteIntro")}</p>
+          <p>{materia.proyecto}</p>
+        </details>
+      )
+    }
+    {
+      materia.evaluacion_sin_ia && (
+        <details class="plegable gufa-mas-adelante">
+          <summary>{t("materia.evaluacion")}</summary>
+          <p class="gufa-nota">{t("materia.masAdelanteIntro")}</p>
+          <p>{materia.evaluacion_sin_ia}</p>
+        </details>
+      )
+    }
+    {
+      hrefEvaluarte && !conClases && (
+        <details class="plegable gufa-probarte" id="probarte">
+          <summary>{t("materia.probarte.titulo")}</summary>
+          <p>{t("materia.probarte.texto")}</p>
+          {resumenRegla && (
+            <>
+              <p>{resumenRegla}</p>
+              <ul>{partesRegla.map((x) => <li>{x}</li>)}</ul>
+            </>
+          )}
+          <p>
+            <a class="btn" href={hrefEvaluarte}>{t("materia.aprobar.ir")} →</a>
+          </p>
+        </details>
+      )
+    }
+  </div>
+
+  {
+    hrefEvaluarte && conClases && (
+      <section class="seccion gufa-aprobar caso" id="aprobar" aria-labelledby="aprobar-titulo">
+        <div>
+          <h2 id="aprobar-titulo">{t("materia.aprobar.titulo")}</h2>
+          {resumenRegla && (
+            <>
+              <p>{resumenRegla}</p>
+              <ul>{partesRegla.map((x) => <li>{x}</li>)}</ul>
+            </>
+          )}
+          {regla?.clases && <p>{textoTramo(t, "materia.aprobar.tramo", regla.clases)}</p>}
+          <p>
+            <a class="btn" href={hrefEvaluarte}>{t("materia.aprobar.ir")} →</a>
+          </p>
+        </div>
+      </section>
+    )
+  }
+</Pagina>
 
 <script>
   // La evaluación estaba en esta página: un enlace viejo a una de sus secciones lleva a la página de la evaluación.
@@ -161,3 +245,66 @@ const resumenRegla = partesRegla.length ? t("materia.aprobar.resumen") : null;
   const destino = document.querySelector<HTMLElement>("[data-evaluarte]")?.dataset.evaluarte;
   if (destino && viejas.test(location.hash)) location.replace(destino + (location.hash === "#evaluarte" ? "" : location.hash));
 </script>
+
+<style is:global>
+  .gufa-materia-comun {
+    margin-top: 0.75rem;
+  }
+  .gufa-materia-casos .gufa-casos {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  }
+  .gufa-casos-antes {
+    display: block;
+    margin-bottom: 0.2rem;
+    font-size: var(--t-xs);
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--acento);
+  }
+  .gufa-casos .tarjeta-texto p {
+    display: inline;
+  }
+  .gufa-materia-plegables {
+    margin-top: 2rem;
+  }
+  .gufa-materia-plegables .plegable:last-child {
+    border-bottom: 1px solid var(--linea);
+  }
+  .gufa-programa > .gufa-nota {
+    max-width: 65ch;
+    margin-bottom: 1rem;
+  }
+  .gufa-unidad + .gufa-unidad,
+  .gufa-unidad + .gufa-clases {
+    margin-top: 1.5rem;
+  }
+  .gufa-unidad-titulo {
+    margin-bottom: 0.4rem;
+    font-size: var(--t-lg);
+  }
+  .gufa-unidad-rotulo {
+    display: block;
+    font-size: var(--t-xs);
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--acento);
+  }
+  .gufa-clases .gufa-etiqueta {
+    margin: 0.35rem 0 0;
+  }
+  .gufa-aprobar {
+    align-items: flex-start;
+  }
+  .gufa-aprobar h2 {
+    margin-bottom: 0.6rem;
+  }
+  .gufa-aprobar ul {
+    margin: 0.4rem 0 0.75rem;
+    padding-inline-start: 1.2rem;
+  }
+  .gufa-aprobar .btn {
+    margin-top: 0.5rem;
+  }
+</style>

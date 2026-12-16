@@ -12,9 +12,8 @@ import { desglose, medirSitio, pasadas, TOPE_KB } from "./peso.mjs";
 const tools = dirname(fileURLToPath(import.meta.url));
 
 const pagina = (relleno = "") => `<!doctype html><html><head><title>x</title><style>a{}</style></head><body>
-<header class="header"><svg viewBox="0 0 24 24"><use href="/medios/iconos/x.svg#bars"></use></svg></header>
-<nav class="sidebar print:hidden" aria-label="Main"><ul><li><a href="/">Inicio</a></li><li><nav>adentro</nav></li></ul></nav>
-<main><h1>Clase</h1><svg class="diagrama"><g></g></svg><p>${relleno}</p></main>
+<header class="encabezado"><svg viewBox="0 0 32 32"><path d="M1 1h13v13H1z"></path></svg></header>
+<main><div class="gufa-navegacion caja"><nav class="migas"><a href="/">Inicio</a></nav><div>adentro</div></div><h1>Clase</h1><svg class="diagrama"><g></g></svg><p>${relleno}</p></main>
 <footer class="gufa-pie">pie</footer><script>1</script></body></html>`;
 
 test("el desglose separa contenido, barra, encabezado y pie, y cuenta los íconos fuera del contenido", () => {
@@ -22,7 +21,7 @@ test("el desglose separa contenido, barra, encabezado y pie, y cuenta los ícono
   const d = desglose(html);
   assert.equal(d.total, Buffer.byteLength(html));
   assert.ok(d.contenido > 0 && d.contenido < d.total);
-  assert.match(html.slice(html.indexOf('<nav class="sidebar'), html.indexOf('<nav class="sidebar') + d.barra), /<\/nav>$/, "la barra termina en su propio cierre, no en el de un <nav> de adentro");
+  assert.match(html.slice(html.indexOf('<div class="gufa-navegacion'), html.indexOf('<div class="gufa-navegacion') + d.barra), /<\/div>$/, "la navegación termina en su propio cierre, no en el de un <div> de adentro");
   assert.ok(d.barra > 100);
   assert.equal(d.cantidadIconos, 1, "el SVG del contenido (un diagrama) no cuenta como ícono");
   assert.ok(d.encabezado > 0 && d.pie > 0 && d.cabeza > 0 && d.scripts > 0 && d.estilos > 0);

@@ -65,7 +65,7 @@ const huella = (datos, largo = 16) => createHash("sha256").update(datos).digest(
  */
 export function diagrama(fuenteCompleta) {
   const { titulo, descripcion, fuente } = accesibilidadDeDiagrama(fuenteCompleta);
-  const svg = renderMermaidSVG(fuente, { bg: "var(--sl-color-bg, #fff)", fg: "var(--sl-color-text, #27272a)", transparent: true });
+  const svg = renderMermaidSVG(fuente, { bg: "var(--fondo, #fff)", fg: "var(--tinta, #27272a)", transparent: true });
   const id = `gufa-diagrama-${huella(fuenteCompleta, 10)}`;
   const ids = new Set([...svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
   let limpio = svg

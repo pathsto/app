@@ -1,6 +1,7 @@
 ---
-// Inicio de una carrera: su presentación (INICIO.md del repo de la carrera, o INICIO.en.md), por dónde empezar, el mapa y el plan.
-import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+// Inicio de una carrera, en el estilo Taller: arriba la carrera; después por dónde empezar (las materias del primer paso),
+// su presentación (INICIO.md del repo de la carrera, o INICIO.en.md), el mapa y el plan por paso, con las páginas de cada materia.
+import Pagina from "../../../layouts/Pagina.astro";
 import AvisoIdioma from "../../../components/AvisoIdioma.astro";
 import Md from "../../../components/Md.astro";
 import { idiomas, parametroIdioma, urlEn, inicio, estadoCarrera } from "../../../lib/contenido";
@@ -47,92 +48,130 @@ const resumen =
   t("inicio.enPasos", { n: pasos.length }) +
   " " +
   (clases.length === 0 ? t("inicio.clases0") : t("inicio.clases", { n: clases.length }));
+const primeraClase = clases[0];
 ---
 
-<StarlightPage frontmatter={{ title: carrera.titulo, description: carrera.descripcion, tableOfContents: false }}>
+<Pagina titulo={carrera.titulo} idioma={idioma} descripcion={carrera.descripcion} cabecera="hero" rotulo={t("portada.rotuloUna")}>
+  <Fragment slot="bajada">
+    <p class="bajada">{resumen}</p>
+    <div class="acciones">
+      {primeraClase && <a class="btn" href={primeraClase.href}>{t("portada.empezar")} →</a>}
+      <a class:list={["btn", { secundario: !!primeraClase }]} href={ir(carrera, "correlatividades")}>{t("inicio.mapa.link")}</a>
+    </div>
+  </Fragment>
+  <img slot="arte" class="arte" src="/ilustraciones/portada.svg" alt="" width="460" height="300" />
+
   <AvisoIdioma estado={estadoCarrera(carrera, idioma)} idioma={idioma} />
-  {presentacion ? <Md html={presentacion.html} idioma={presentacion.idioma} pagina={idioma} class="gufa-inicio" /> : <p class="gufa-lead">{carrera.descripcion}</p>}
+  <div id="seguir" class="gufa-aviso" data-clases={JSON.stringify(Object.fromEntries(clases.map((c) => [`${c.ambito} ${c.id}`, c.href])))} hidden></div>
 
-  <div
-    id="seguir"
-    class="gufa-aviso"
-    data-clases={JSON.stringify(Object.fromEntries(clases.map((c) => [`${c.ambito} ${c.id}`, c.href])))}
-    hidden
-  >
-  </div>
-
-  <h2>{t("inicio.empezar.titulo")}</h2>
-  <p>{t("inicio.empezar.paso", { paso: pasos[0] })}</p>
-  <ul class="gufa-empezar">
+  <section class="seccion" aria-labelledby="empezar">
+    <h2 id="empezar">{t("inicio.empezar.titulo")}</h2>
+    <p class="lead">{t("inicio.empezar.paso", { paso: pasos[0] })}</p>
+    <ul class="tarjetas gufa-empezar">
+      {
+        primerPaso.map((m, i) => (
+          <li class:list={["tarjeta", { activa: i === 0 && conClases(m.id) }]}>
+            <span class:list={["num", { sol: conClases(m.id) }]} aria-hidden="true">{m.numero !== undefined ? dos(m.numero) : "·"}</span>
+            <h3 class="tarjeta-titulo">{escritas.has(m.id) ? <a class="tarjeta-link" href={ir(carrera, "materias", m.id)}>{m.titulo}</a> : m.titulo}</h3>
+            <p class="tarjeta-pie">
+              {conClases(m.id) ? t("inicio.clasesDeMateria", { n: publicadas(m.id) }) : escritas.has(m.id) ? t("inicio.empezar.sinClases") : t("etiqueta.planificada")}
+            </p>
+            {escritas.has(m.id) && <span class="ir" aria-hidden="true">↗</span>}
+          </li>
+        ))
+      }
+    </ul>
     {
-      primerPaso.map((m) => (
-        <li class={escritas.has(m.id) ? "disponible" : "planificada"}>
-          {escritas.has(m.id) ? <a href={ir(carrera, "materias", m.id)}>{m.titulo}</a> : <span>{m.titulo}</span>}
-          {!escritas.has(m.id) && <span class="gufa-etiqueta">{t("etiqueta.planificada")}</span>}
-          {escritas.has(m.id) && !conClases(m.id) && <span class="gufa-etiqueta">{t("inicio.empezar.sinClases")}</span>}
-        </li>
+      primeraClase && (
+        <p class="gufa-carrera-primera">
+          {t("inicio.empezar.clase")} <a href={primeraClase.href}>{primeraClase.titulo}</a>.
+        </p>
+      )
+    }
+  </section>
+
+  {presentacion ? <Md html={presentacion.html} idioma={presentacion.idioma} pagina={idioma} class="gufa-inicio seccion" /> : <p class="lead seccion">{carrera.descripcion}</p>}
+
+  <section class="seccion" aria-labelledby="plan">
+    <h2 id="plan">{t("inicio.plan")}</h2>
+    <p class="lead">
+      {t("inicio.mapa.texto")} <a href={ir(carrera, "correlatividades")}>{t("inicio.mapa.link")}</a>.
+    </p>
+    {
+      pasos.map((p) => (
+        <section class="gufa-paso-plan" aria-labelledby={`paso-${p}`}>
+          <h3 class="k" id={`paso-${p}`}>{t("inicio.paso", { n: p })}</h3>
+          <ul class="filas">
+            {plan
+              .filter((m) => m.paso === p)
+              .map((m) => (
+                <li class:list={["fila", escritas.has(m.id) ? "disponible" : "planificada"]}>
+                  <span class:list={["num", { sol: conClases(m.id) }]} aria-hidden="true">{m.numero !== undefined ? dos(m.numero) : "·"}</span>
+                  <span class="fila-cuerpo">
+                    {escritas.has(m.id) ? <a class="fila-titulo" href={ir(carrera, "materias", m.id)}>{m.titulo}</a> : <span class="fila-titulo">{m.titulo}</span>}
+                    {(m.junto_con || m.requiere.length > 0) && (
+                      <span class="fila-nota">
+                        {m.junto_con && t("inicio.juntoCon", { m: titulos.get(m.junto_con)! }).replace(/^ · /, "")}
+                        {m.junto_con && m.requiere.length > 0 && m !== final && " · "}
+                        {m.requiere.length > 0 && m !== final && t("inicio.necesita", { lista: enLista(idioma, m.requiere.map((r) => titulos.get(r)!)) }).replace(/^ · /, "")}
+                        {m === final && t("inicio.necesitaTodas").replace(/^ · /, "")}
+                      </span>
+                    )}
+                    {!escritas.has(m.id) && <span class="gufa-etiqueta">{t("etiqueta.planificada")}</span>}
+                    {escritas.has(m.id) && !conClases(m.id) && <span class="gufa-etiqueta">{t("inicio.empezar.sinClases")}</span>}
+                    {paginasDe(m.id).length > 0 && (
+                      <details class="gufa-plan-paginas">
+                        <summary>{t("inicio.clasesDeMateria", { n: publicadas(m.id) })}</summary>
+                        <ul>
+                          {paginasDe(m.id).map((x) => (
+                            <li>
+                              <a href={x.href}>{x.texto}</a>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                  </span>
+                </li>
+              ))}
+          </ul>
+        </section>
       ))
     }
-  </ul>
-  {
-    clases[0] && (
-      <p>
-        {t("inicio.empezar.clase")} <a href={clases[0].href}>{clases[0].titulo}</a>.
-      </p>
-    )
-  }
-
-  <h2>{t("inicio.mapa.titulo")}</h2>
-  <p>
-    {t("inicio.mapa.texto")} <a href={ir(carrera, "correlatividades")}>{t("inicio.mapa.link")}</a>.
-  </p>
-
-  <h2>{t("inicio.plan")}</h2>
-  <p>{resumen}</p>
-
-  {
-    pasos.map((p) => (
-      <section class="gufa-paso-plan">
-        <h3>{t("inicio.paso", { n: p })}</h3>
-        <ul>
-          {plan
-            .filter((m) => m.paso === p)
-            .map((m) => (
-              <li class={escritas.has(m.id) ? "disponible" : "planificada"}>
-                {escritas.has(m.id) ? <a href={ir(carrera, "materias", m.id)}>{m.titulo}</a> : <span>{m.titulo}</span>}
-                {m.junto_con && <span class="gufa-nota">{t("inicio.juntoCon", { m: titulos.get(m.junto_con)! })}</span>}
-                {m.requiere.length > 0 && m !== final && (
-                  <span class="gufa-nota">{t("inicio.necesita", { lista: enLista(idioma, m.requiere.map((r) => titulos.get(r)!)) })}</span>
-                )}
-                {m === final && <span class="gufa-nota">{t("inicio.necesitaTodas")}</span>}
-                {!escritas.has(m.id) && <span class="gufa-etiqueta">{t("etiqueta.planificada")}</span>}
-                {paginasDe(m.id).length > 0 && (
-                  <details class="gufa-plan-paginas">
-                    <summary>{t("inicio.clasesDeMateria", { n: publicadas(m.id) })}</summary>
-                    <ul>
-                      {paginasDe(m.id).map((x) => (
-                        <li>
-                          <a href={x.href}>{x.texto}</a>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
-              </li>
-            ))}
-        </ul>
-      </section>
-    ))
-  }
+  </section>
 
   {
     carrera.repo && (
-      <p class="gufa-nota">
+      <p class="gufa-nota gufa-carrera-repo">
         {t("inicio.repo")} <a href={`https://github.com/${carrera.repo}`}>{carrera.repo}</a>.
       </p>
     )
   }
-</StarlightPage>
+</Pagina>
+
+<style is:global>
+  .gufa-empezar {
+    margin-top: 1.5rem;
+  }
+  .gufa-carrera-primera {
+    margin-top: 1.25rem;
+  }
+  .gufa-inicio {
+    max-width: var(--ancho-lectura);
+  }
+  .gufa-paso-plan {
+    margin-top: 2rem;
+  }
+  .gufa-paso-plan > h3 {
+    margin-bottom: 0.25rem;
+  }
+  .gufa-paso-plan .gufa-etiqueta {
+    margin: 0.35rem 0 0;
+  }
+  .gufa-carrera-repo {
+    margin-top: 2.5rem;
+  }
+</style>
 
 <script>
   import { api, yo } from "../../../lib/api";

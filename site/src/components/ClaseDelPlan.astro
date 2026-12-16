@@ -1,6 +1,6 @@
 ---
-// Un renglón del plan de la materia: la clase con su link si está escrita, o su título y "por escribir".
-// Los idiomas se nombran solo si alguno está a medias: que esté en todos no hace falta repetirlo en cada clase.
+// Un renglón del programa de la materia: el número, la clase con su link si está escrita (o su título y «por escribir»),
+// su práctica y, si alguno está a medias, en qué idiomas se lee (que esté en todos no hace falta repetirlo en cada clase).
 import { numero, urlEn, type ClaseEnMateria, type Cobertura, type Materia } from "../lib/contenido";
 import { traductor } from "../lib/textos";
 import { autonimo } from "../../../tools/idiomas.mjs";
@@ -18,9 +18,12 @@ const t = traductor(idioma);
 const enIdiomas = idiomas.map((x) => (x.cobertura === "parcial" ? `${autonimo(x.idioma)} (${t("idioma.enParte")})` : autonimo(x.idioma))).join(" · ");
 ---
 
-<li value={c.numero} class={c.carpeta ? "disponible" : "planificada"}>
-  {c.carpeta ? <a href={urlEn(idioma)(materia.carrera, "materias", materia.id, numero(c))}>{c.titulo}</a> : <span>{c.titulo}</span>}
-  {c.practica && <div class="gufa-nota">{t("plan.practica", { p: c.practica })}</div>}
-  {idiomas.some((x) => x.cobertura === "parcial") && <div class="gufa-nota gufa-idiomas">{t("idioma.disponible")} {enIdiomas}</div>}
-  {!c.carpeta && <span class="gufa-etiqueta">{t("etiqueta.porEscribir")}</span>}
+<li value={c.numero} class:list={["fila", c.carpeta ? "disponible" : "planificada"]}>
+  <span class="num" aria-hidden="true">{numero(c)}</span>
+  <span class="fila-cuerpo">
+    {c.carpeta ? <a class="fila-titulo" href={urlEn(idioma)(materia.carrera, "materias", materia.id, numero(c))}>{c.titulo}</a> : <span class="fila-titulo">{c.titulo}</span>}
+    {c.practica && <span class="fila-nota">{t("plan.practica", { p: c.practica })}</span>}
+    {idiomas.some((x) => x.cobertura === "parcial") && <span class="fila-nota gufa-idiomas">{t("idioma.disponible")} {enIdiomas}</span>}
+    {!c.carpeta && <span class="gufa-etiqueta">{t("etiqueta.porEscribir")}</span>}
+  </span>
 </li>

@@ -101,10 +101,15 @@ const escapar = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").re
 const enOrden = bloques.flatMap((b) => b.pasos.map((x) => ({ ...x, bloque: b.titulo })));
 const conDecision = (id: string) => decision !== null && decision.antesDe === id;
 const descripcion = clase.objetivos.length ? `${clase.titulo}: ${clase.objetivos.join("; ")}.`.replace(/\.\.$/, ".") : t("clase.bajada", { n: total, t: horas });
+// Los pasos para la barra de contenidos, en el orden de la clase y con la decisión antes de leer donde va.
+const pasosBarra = [
+  ...enOrden.flatMap((x) => [...(conDecision(x.paso.id) ? [{ id: "decision", titulo: t("decision.rotulo") }] : []), { id: `paso-${x.paso.id}`, numero: x.i + 1, titulo: x.titulo }]),
+  ...(decision && decision.antesDe === null ? [{ id: "decision", titulo: t("decision.rotulo") }] : []),
+];
 const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "materias", materia.id)}">${escapar(materia.titulo)}</a> · ${escapar(t("clase.meta", { n: clase.id.split("/")[1] }))}`;
 ---
 
-<Pagina titulo={clase.titulo} idioma={idioma} rotulo={rotulo} ancho="lectura" descripcion={descripcion}>
+<Pagina titulo={clase.titulo} idioma={idioma} rotulo={rotulo} ancho="lectura" descripcion={descripcion} pasos={pasosBarra}>
   <p slot="bajada" class="bajada gufa-clase-bajada">
     {t("clase.bajada", { n: total, t: horas })}
     {clase.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${clase.estado ?? "borrador"}`)}</span>}

@@ -10,9 +10,10 @@ import "../styles/gufa.css";
 import Encabezado from "../components/Encabezado.astro";
 import Navegacion from "../components/Navegacion.astro";
 import Pie from "../components/Pie.astro";
+import Contenidos, { type PasoContenidos } from "../components/Contenidos.astro";
 import { idiomas, prefijo } from "../lib/contenido";
 import { traductor } from "../lib/textos";
-import { barraDePagina, anteriorYSiguiente } from "../lib/barra";
+import { barraDePagina, anteriorYSiguiente, contenidosDePagina } from "../lib/barra";
 import { planesDeCarreras } from "../lib/indice";
 import fuente from "../fuentes/commissioner.woff2?url";
 
@@ -30,11 +31,15 @@ interface Props {
   ancho?: "sitio" | "lectura";
   /** Sin los enlaces a la página anterior y la siguiente. */
   sinVecinas?: boolean;
+  /** En una clase: sus pasos, para la barra de contenidos (debajo de la clase actual). */
+  pasos?: PasoContenidos[];
 }
-const { titulo, idioma, descripcion, tituloPestana, cabecera = "simple", rotulo, ancho = "sitio", sinVecinas = false } = Astro.props;
+const { titulo, idioma, descripcion, tituloPestana, cabecera = "simple", rotulo, ancho = "sitio", sinVecinas = false, pasos } = Astro.props;
 const t = traductor(idioma);
 const ruta = Astro.url.pathname;
 const { barra, recorrido } = barraDePagina(ruta, idioma, planesDeCarreras(idioma), t);
+// En una clase o un desafío, la barra de contenidos de su materia (a la izquierda en compu, en un panel en celu).
+const contenidos = contenidosDePagina(ruta, idioma, planesDeCarreras(idioma), t);
 const { prev, next } = sinVecinas ? {} : anteriorYSiguiente(recorrido);
 const caja = ancho === "lectura" ? "caja-lectura" : "caja";
 // Las otras versiones de esta página, para los buscadores: la ruta sin el prefijo del idioma, con el de cada uno.
@@ -72,61 +77,65 @@ const resumen = (() => {
         let t = localStorage.getItem("gufa-tema") ?? localStorage.getItem("starlight-theme");
         if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         document.documentElement.dataset.theme = t;
+        if (localStorage.getItem("gufa:contenidos") === "oculta") document.documentElement.dataset.contenidos = "oculta";
       })();
     </script>
   </head>
   <body>
     <a class="saltar" href="#main">{t("sitio.saltar")}</a>
     <Encabezado idioma={idioma} ruta={ruta} barra={barra} />
-    <main id="main">
-      {barra.length > 0 && <Navegacion idioma={idioma} barra={barra} caja={caja} />}
-      {
-        cabecera === "hero" && (
-          <section class="hero">
-            <div class:list={["hero-dentro", caja, { "con-arte": conArte }]}>
-              <div>
-                {rotulo && <p class="k" set:html={rotulo} />}
-                <h1>{titulo}</h1>
-                <slot name="bajada" />
+    <div class:list={{ "con-contenidos": contenidos }}>
+      {contenidos && <Contenidos idioma={idioma} contenidos={contenidos} pasos={pasos} />}
+      <main id="main">
+        {barra.length > 0 && <Navegacion idioma={idioma} barra={barra} caja={caja} conContenidos={!!contenidos} />}
+        {
+          cabecera === "hero" && (
+            <section class="hero">
+              <div class:list={["hero-dentro", caja, { "con-arte": conArte }]}>
+                <div>
+                  {rotulo && <p class="k" set:html={rotulo} />}
+                  <h1>{titulo}</h1>
+                  <slot name="bajada" />
+                </div>
+                <slot name="arte" />
               </div>
-              <slot name="arte" />
-            </div>
-          </section>
-        )
-      }
-      {
-        cabecera === "simple" && (
-          <header class:list={["cabecera", caja]}>
-            {rotulo && <p class="k" set:html={rotulo} />}
-            <h1>{titulo}</h1>
-            <slot name="bajada" />
-          </header>
-        )
-      }
-      <div class:list={["contenido", caja]}>
-        <slot />
-      </div>
-      {
-        (prev || next) && (
-          <nav class:list={["gufa-pagina-vecinas", caja]} aria-label={t("sitio.vecinas")}>
-            {prev ? (
-              <a href={prev.href} rel="prev">
-                <span class="gufa-nota">{t("sitio.anterior")}</span>
-                <span>← {prev.label}</span>
-              </a>
-            ) : (
-              <span />
-            )}
-            {next && (
-              <a href={next.href} rel="next" class="siguiente">
-                <span class="gufa-nota">{t("sitio.siguiente")}</span>
-                <span>{next.label} →</span>
-              </a>
-            )}
-          </nav>
-        )
-      }
-    </main>
+            </section>
+          )
+        }
+        {
+          cabecera === "simple" && (
+            <header class:list={["cabecera", caja]}>
+              {rotulo && <p class="k" set:html={rotulo} />}
+              <h1>{titulo}</h1>
+              <slot name="bajada" />
+            </header>
+          )
+        }
+        <div class:list={["contenido", caja]}>
+          <slot />
+        </div>
+        {
+          (prev || next) && (
+            <nav class:list={["gufa-pagina-vecinas", caja]} aria-label={t("sitio.vecinas")}>
+              {prev ? (
+                <a href={prev.href} rel="prev">
+                  <span class="gufa-nota">{t("sitio.anterior")}</span>
+                  <span>← {prev.label}</span>
+                </a>
+              ) : (
+                <span />
+              )}
+              {next && (
+                <a href={next.href} rel="next" class="siguiente">
+                  <span class="gufa-nota">{t("sitio.siguiente")}</span>
+                  <span>{next.label} →</span>
+                </a>
+              )}
+            </nav>
+          )
+        }
+      </main>
+    </div>
     <Pie idioma={idioma} />
   </body>
 </html>

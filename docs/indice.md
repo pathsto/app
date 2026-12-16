@@ -66,7 +66,7 @@ Cada clase trae `numero` y `titulos`. Si está escrita, también su `carpeta`, l
 
 ## Cómo lo usa el sitio
 
-- **Barra lateral** (`site/src/lib/barra.ts`, puesta en cada página por `site/src/barra-ruta.ts`): en una materia, una clase, un desafío o la evaluación, la carrera (su presentación y el mapa) y la materia actual con sus páginas. En la presentación y el mapa de una carrera, sus materias con material por paso. En Entrar, Mi avance, Mi cuenta y Cómo funciona no hay barra. Los enlaces de página anterior y siguiente siguen el recorrido completo de la carrera, como antes.
+- **Barra lateral** (`site/src/lib/barra.ts`, puesta en cada página por `site/src/barra-ruta.ts`): en una materia, una clase, un desafío o la evaluación, la carrera (su presentación y el mapa) y la materia actual con sus páginas. En la presentación y el mapa de una carrera, sus materias con material por paso. En una clase o un desafío, la lista plegada de la materia la reemplaza la barra de contenidos (`contenidosDePagina`), con las clases de la materia y los pasos de la actual. En Entrar, Mi avance, Mi cuenta y Cómo funciona no hay barra. Los enlaces de página anterior y siguiente siguen el recorrido completo de la carrera, como antes.
 - **Página de la carrera**: el plan con cada materia y, debajo, sus clases, sus desafíos y su evaluación. Es el árbol completo que antes estaba en la barra de cada página.
 - **Portada, mapas** (el de la portada, el de correlatividades y el de Mi avance) **e inicio de cada carrera**: qué materias tienen material y qué clases están publicadas.
 

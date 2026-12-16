@@ -1,0 +1,33 @@
+{
+  "preguntas": [
+    {
+      "id": "saltos",
+      "tipo": "opcion",
+      "enunciado": "Un archivo de $n = 3$ renglones termina con un salto. ¿Cuántos saltos tiene?",
+      "opciones": [
+        "Dos",
+        "Tres"
+      ],
+      "correcta": 1,
+      "explicacion": "Cada renglón termina con un salto, así que $s = n = 3$."
+    },
+    {
+      "id": "ultimo",
+      "tipo": "opcion",
+      "enunciado": "Si el último renglón no termina con salto, ¿qué fórmula da los saltos?",
+      "opciones": [
+        "Uno menos que los renglones",
+        "Uno más que los renglones"
+      ],
+      "correcta": 0,
+      "explicacion": "Falta el salto del último renglón: $s = n - 1$."
+    },
+    {
+      "id": "abierta",
+      "tipo": "abierta",
+      "enunciado": "¿Qué muestra el diagrama de la lectura?",
+      "respuesta_modelo": "Que el archivo pasa por wc -l, que cuenta los saltos y da un número.",
+      "explicacion": "El diagrama tiene tres pasos: archivo, comando y número."
+    }
+  ]
+}

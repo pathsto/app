@@ -39,7 +39,7 @@ export function bases(env = process.env) {
 }
 
 /** Ids que no puede usar una carrera: las direcciones de la app. */
-export const RESERVADAS = ["api", "entrar", "cuenta", "acerca", "materias", "correlatividades", "_astro"];
+export const RESERVADAS = ["api", "entrar", "cuenta", "acerca", "materias", "correlatividades", "_astro", "medios"];
 
 /** null si en dir hay una carrera; si no, qué hacer para tenerla. */
 export function faltaCarrera(dir, repo) {

@@ -9,11 +9,15 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { marked } from "marked";
+import { extensionesMedios, conImagenes } from "../../../tools/medios.mjs";
 import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
 import { reglas } from "../../../tools/verdadero-falso.mjs";
 import { prepararLista, unirRuta, type OpcionesLista } from "./evaluacion.ts";
 import { partesDeCasos, estructuraDeLista } from "../../../tools/casos.mjs";
 import type { ReglaEvaluacion } from "./aprobacion.ts";
+
+// Fórmulas ($…$, $$…$$) y diagramas (```mermaid) se convierten al armar el sitio; las imágenes, en html() y htmlDesafio().
+marked.use(extensionesMedios);
 
 // astro.config.mjs deja acá las carpetas de las carreras, en orden, y las de las bases, como JSON.
 const carpetas = (): string[] => JSON.parse(process.env.GUFA_CARRERAS ?? "[]");
@@ -407,7 +411,7 @@ function leerMd(dir: string, archivo: string, idioma: string): { texto: string; 
 /** El HTML de un Markdown del desafío y en qué idioma quedó. Las tablas las envuelve Md.astro. */
 export function htmlDesafio(d: Desafio, archivo: string): { html: string; idioma: string } {
   const { texto, idioma } = leerMd(d.dir, archivo, d.idioma);
-  return { html: marked.parse(texto, { async: false }), idioma };
+  return { html: conImagenes(marked.parse(texto, { async: false }), d.dir, archivo), idioma };
 }
 
 export const numero = (c: ClaseEnMateria) => String(c.numero).padStart(2, "0");
@@ -419,7 +423,7 @@ export function texto(clase: Clase, archivo: string): string {
 /** El HTML de un Markdown de la clase y en qué idioma quedó: el de la clase, o el original si falta la traducción. */
 export function html(clase: Clase, archivo: string): { html: string; idioma: string } {
   const { texto, idioma } = leerMd(clase.dir, archivo, clase.idioma);
-  return { html: marked.parse(texto, { async: false }), idioma };
+  return { html: conImagenes(marked.parse(texto, { async: false }), clase.dir, archivo), idioma };
 }
 
 export function md(s: string): string {

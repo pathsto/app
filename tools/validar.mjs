@@ -4,6 +4,9 @@
 // y no tengan ciclos, que cada recurso citado tenga ficha, que los ids de paso no se repitan,
 // que los ids de pregunta no se repitan en toda la clase, aunque estén en autoevaluaciones distintas, que los pasos estén todos y en orden, y que los laboratorios estén completos.
 // Avisa, sin fallar, si un Markdown de una clase pega un <iframe>.
+// De las imágenes, fórmulas y diagramas de los Markdown de cada clase y cada desafío (tools/medios.mjs, docs/medios.md)
+// chequea que las imágenes estén en su carpeta, en un formato liviano, con texto alternativo y hasta el tope de tamaño,
+// que las fórmulas sean LaTeX que KaTeX entienda y que los diagramas se puedan dibujar y tengan texto alternativo.
 // De los desafíos chequea el plan en materia.json (número, clases del plan, una clase en un solo desafío) y, si tienen carpeta,
 // sus archivos obligatorios (con la solución de referencia y al menos una trampa) y que las clases que cubren estén escritas.
 // De la evaluación de una materia (evaluacion en materia.json: examinador, casos, lista y verdadero o falso) chequea que los
@@ -30,6 +33,7 @@ import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura } from "./idioma
 import { avisosDeVerticales } from "./verticales.mjs";
 import { erroresDeBanco } from "./verdadero-falso.mjs";
 import { erroresDeCasos, erroresDeEsenciales, estructuraDeLista } from "./casos.mjs";
+import { revisarMedios } from "./medios.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const schemasDir = join(raiz, "schemas");
@@ -208,6 +212,9 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
         obras.add(o.ref);
       }
       for (const a of avisosDeIframe(dirClase)) avisos.push(a);
+      const medios = revisarMedios(dirClase);
+      errores.push(...medios.errores);
+      avisos.push(...medios.avisos);
 
       const idsPaso = new Set();
       // El progreso guarda cada respuesta por clase e id de pregunta: entre todas las autoevaluaciones
@@ -338,6 +345,9 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
         continue;
       }
       for (const f of ARCHIVOS_DESAFIO) if (!esArchivo(join(dir, f))) errores.push(`${dir}: falta ${f}`);
+      const medios = revisarMedios(dir);
+      errores.push(...medios.errores);
+      avisos.push(...medios.avisos);
       if (!trampas(dir).length) errores.push(`${dir}: falta al menos una trampa en trampas/, un script .sh con un atajo que tiene que fallar`);
       const ruta = join(dir, "desafio.json");
       if (!esArchivo(ruta)) continue;

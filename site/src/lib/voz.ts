@@ -84,7 +84,10 @@ function tramos(md: HTMLElement, idioma: string): Tramo[] {
   const els = [...md.querySelectorAll(BLOQUES)].filter((el) => !el.querySelector(BLOQUES) && !el.closest("pre, .gufa-sin-traducir"));
   return els.flatMap((el) => {
     const nodos: Text[] = [];
-    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    // De una fórmula se lee su MathML, no el dibujo de KaTeX ni el LaTeX de la anotación (ver tools/medios.mjs).
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (n.parentElement?.closest(".katex-html, annotation") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
     while (w.nextNode()) nodos.push(w.currentNode as Text);
     const texto = nodos.map((n) => n.data).join("");
     return oraciones(texto, idioma).map(([inicio, fin]) => ({ el, nodos, inicio, fin }));

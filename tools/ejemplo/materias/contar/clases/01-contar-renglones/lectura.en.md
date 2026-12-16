@@ -1,7 +1,7 @@
 ---
-original: d23f951a1d3b
+original: 722dedcfb42e
 ---
-Fictional text to test the site. The `wc -l` command counts the line breaks in a file.
+Fictional text to test the site. The `wc -l` command counts the [line breaks](https://en.wikipedia.org/wiki/Newline) in a file.
 
 ## Takeaways
 

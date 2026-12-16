@@ -222,6 +222,8 @@ try {
   for (const ruta of ["/mi-avance/", "/en/mi-avance/"]) await probarPagina(ruta, probarBorrarCuenta);
   for (const ruta of conMedios) await probarPagina(ruta, probarMedios);
   await probarSinJs(castellano[0]);
+  for (const ruta of lista) await probarTodoAntesDePensar(ruta);
+  for (const ruta of conDecision) await probarDecisionCerradaEnTodo(ruta);
   for (const ruta of conDecision) await probarPagina(ruta, probarDecision);
 } finally {
   await navegador.close();
@@ -238,6 +240,12 @@ async function probarPantallas(page) {
   const antes = await page.locator(".gufa-pantalla:not([hidden])").getAttribute("id");
   assert.notEqual(antes, actual, "Anterior no cambió de pantalla");
   assert.equal(new URL(page.url()).hash, `#${antes}`);
+  await page.goBack();
+  await page.locator(`#${actual}:not([hidden])`).waitFor({ timeout: 5000 });
+  // Con atrás del navegador, el foco va al título del paso, como con Seguir.
+  await page.waitForFunction((id) => document.activeElement === document.querySelector(`#${id} h2`), actual, { timeout: 5000 });
+  await page.goForward();
+  await page.waitForFunction((id) => document.activeElement === document.querySelector(`#${id} h2`), antes, { timeout: 5000 });
   await page.goBack();
   await page.locator(`#${actual}:not([hidden])`).waitFor({ timeout: 5000 });
   // Un paso bloqueado no se abre por su dirección: lleva al actual.
@@ -257,6 +265,113 @@ async function probarPantallas(page) {
   }
   await page.locator("#ver-todo").click();
   assert.equal(await page.locator(".gufa-pantalla:not([hidden])").count(), 1);
+}
+
+/**
+ * «Ver todo junto» se recuerda para todas las clases. En una clase nueva, con la pregunta previa sin responder, lo que
+ * viene después se ve solo por su título; al imprimir, todo. Al responder la previa (y elegir en la decisión) se abre.
+ */
+async function probarTodoAntesDePensar(ruta) {
+  const contexto = await navegador.newContext();
+  try {
+    await contexto.route("**/*", (r) => {
+      const url = new URL(r.request().url());
+      if (url.origin !== base) return r.fulfill({ status: 204, body: "" });
+      if (url.pathname.startsWith("/api/")) return r.fulfill({ status: 401, contentType: "application/json", body: "{}" });
+      return r.continue();
+    });
+    await contexto.addInitScript(() => localStorage.setItem("gufa:vista", "todo"));
+    const page = await contexto.newPage();
+    await page.goto(base + ruta, { waitUntil: "load" });
+    await page.locator("#clase[data-vista=todo]").waitFor({ state: "attached", timeout: 5000 });
+    const orden = await page.evaluate(() => [...document.querySelectorAll(".gufa-pantalla")].map((p) => ({ id: p.id, tipo: p.id === "decision" ? "decision" : p.dataset.tipo })));
+    const previa = orden.findIndex((p) => p.tipo === "pregunta_previa");
+    if (previa === -1) return console.log(`ok ${ruta}: sin pregunta previa, todo junto se ve entero`);
+    const despues = orden.slice(previa + 1).filter((p) => p.tipo !== "decision");
+    const cuerpo = (id) => page.locator(`#${id} .gufa-paso-cuerpo`);
+    assert.ok(await cuerpo(orden[previa].id).isVisible(), "la pregunta previa no se ve");
+    for (const p of despues) {
+      assert.ok(await cuerpo(p.id).isHidden(), `con la previa sin responder, ${p.id} se ve entero`);
+      assert.ok(await page.locator(`#${p.id} .gufa-paso-titulo`).isVisible(), `${p.id} no muestra su título`);
+    }
+    await page.emulateMedia({ media: "print" });
+    for (const p of despues) assert.ok(await cuerpo(p.id).isVisible(), `al imprimir, ${p.id} no se ve`);
+    assert.ok(await page.locator(".gufa-espera").first().isHidden(), "al imprimir se ve el aviso de lo que falta");
+    await page.emulateMedia({ media: "screen" });
+    // El aviso lleva a lo que falta, y atrás y adelante llevan la pantalla hasta el paso.
+    const enVista = (id) => page.evaluate((id) => { const r = document.querySelector(`#${id}`).getBoundingClientRect(); return r.top >= -2 && r.top < innerHeight; }, id);
+    const ultimo = despues.at(-1).id;
+    await page.locator(`#${ultimo} .gufa-espera a`).click();
+    await page.waitForFunction((id) => location.hash === `#${id}`, orden[previa].id);
+    for (let i = 0; i < 20 && !(await enVista(orden[previa].id)); i++) await page.waitForTimeout(100);
+    assert.ok(await enVista(orden[previa].id), "el enlace del aviso no lleva a la pregunta previa");
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    await page.goBack();
+    await page.goForward();
+    await page.waitForFunction((id) => document.activeElement === document.querySelector(`#${id} h2`), orden[previa].id, { timeout: 5000 });
+    assert.ok(await enVista(orden[previa].id), "con adelante, la pantalla no llega al paso");
+    // Responde la previa: se abre hasta la decisión, si hay; al elegir, el resto.
+    await page.locator(`#${orden[previa].id} textarea.gufa-texto`).fill("Una respuesta de prueba, antes de leer nada todavía.");
+    await page.locator(`#${orden[previa].id} [data-accion=entregar]`).click();
+    const k = orden.findIndex((p) => p.tipo === "decision");
+    const siguiente = orden.find((p, i) => i > previa && p.tipo !== "decision" && (k === -1 || i < k));
+    if (siguiente) await cuerpo(siguiente.id).waitFor({ state: "visible", timeout: 5000 });
+    if (k !== -1) {
+      const tras = orden.slice(k + 1)[0];
+      assert.ok(await cuerpo(tras.id).isHidden(), "sin decidir, lo que viene después de la decisión se ve entero");
+      await page.locator("#decision input[name=decision]").first().check();
+      await cuerpo(tras.id).waitFor({ state: "visible", timeout: 5000 });
+    }
+    console.log(`ok ${ruta}: todo junto espera la previa${k !== -1 ? " y la decisión" : ""}`);
+  } catch (e) {
+    fallas.push(`${ruta} todo junto`);
+    console.error(`FALLA ${ruta} todo junto: ${e.message}`);
+  } finally {
+    await contexto.close();
+  }
+}
+
+/**
+ * Una decisión salteada cuya pregunta ya se respondió en el chequeo queda cerrada y cuenta como hecha: «Ver todo junto»
+ * no esconde lo que sigue (antes la clase quedaba trabada, con el paso actual escondido).
+ */
+async function probarDecisionCerradaEnTodo(ruta) {
+  const contexto = await navegador.newContext();
+  try {
+    await contexto.route("**/*", (r) => {
+      const url = new URL(r.request().url());
+      if (url.origin !== base) return r.fulfill({ status: 204, body: "" });
+      if (url.pathname.startsWith("/api/")) return r.fulfill({ status: 401, contentType: "application/json", body: "{}" });
+      return r.continue();
+    });
+    const page = await contexto.newPage();
+    await page.goto(base + ruta, { waitUntil: "load" });
+    // Completos todos los pasos hasta el chequeo de la decisión, con su pregunta respondida, y sin elegir antes de leer.
+    await page.evaluate(() => {
+      const c = document.querySelector("#clase");
+      const d = document.querySelector("#decision");
+      const pasos = [...document.querySelectorAll(".gufa-paso")].map((p) => p.dataset.paso);
+      const hasta = pasos.indexOf(d.dataset.paso);
+      const q = document.querySelector(`.gufa-pregunta[data-pregunta="${d.dataset.pregunta}"]`);
+      localStorage.setItem(`gufa:${c.dataset.carrera}:${c.dataset.clase}`, JSON.stringify({
+        completos: pasos.slice(0, hasta + 1), fechas: {}, entregas: {},
+        autoev: { [d.dataset.pregunta]: { respuesta: q.dataset.correcta, correcta: true } },
+      }));
+      localStorage.setItem("gufa:vista", "todo");
+    });
+    await page.reload({ waitUntil: "load" });
+    await page.locator("#clase[data-vista=todo]").waitFor({ state: "attached", timeout: 5000 });
+    assert.ok(await page.locator("#decision input[name=decision]").first().isDisabled(), "la decisión no quedó cerrada");
+    assert.equal(await page.locator("[data-espera]").count(), 0, "con la decisión cerrada, «Ver todo junto» sigue escondiendo pasos");
+    const actual = page.locator(".gufa-paso.actual .gufa-paso-cuerpo");
+    if (await actual.count()) assert.ok(await actual.isVisible(), "el paso actual quedó escondido");
+    console.log(`ok ${ruta}: decisión cerrada en el chequeo, todo junto no traba la clase`);
+  } catch (e) {
+    fallas.push(`${ruta} decisión cerrada`);
+    console.error(`FALLA ${ruta} decisión cerrada: ${e.message}`);
+  } finally {
+    await contexto.close();
+  }
 }
 
 /** Sin JS se ven todos los pasos seguidos, con su contenido (el script en línea tampoco corre). */

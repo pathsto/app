@@ -6,7 +6,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { marked } from "marked";
 import { conImagenes } from "../../../tools/medios.mjs";
-import { carpetaUnidad, idCapsula, partesDe, repasoDe, tipoDe } from "../../../tools/capsulas.mjs";
+import { carpetaUnidad, colorDe, iconoDe, idCapsula, leerDiagrama, partesDe, repasoDe, tipoDe } from "../../../tools/capsulas.mjs";
+import { traductor } from "./textos.ts";
 import { estadoTraduccion, leerEn, leerMd, md, mdLinea, original, prefijo, type Cobertura, type Pregunta, type Recurso } from "./contenido.ts";
 
 const carpetas = (): string[] => JSON.parse(process.env.GUFA_CAPSULAS ?? "[]");
@@ -21,6 +22,8 @@ export interface Unidad {
   id: string;
   numero: number;
   titulo: string;
+  color?: string;
+  icono?: string;
   capsulas: CapsulaDelPlan[];
 }
 export interface Curso {
@@ -55,10 +58,18 @@ export interface Capsula {
   /** El texto ya convertido y el idioma en que quedó (el original, si falta la traducción). */
   html: string;
   /** Las tarjetas de texto: texto.md cortado en cada «## » (tools/capsulas.mjs, partesDe). */
-  partes: { titulo: string | null; html: string }[];
+  partes: Parte[];
   idiomaTexto: string;
   /** Cuánto de la cápsula está traducido al idioma pedido. */
   cobertura: Cobertura;
+}
+
+/** El tipo de una tarjeta de texto: la portada de la cápsula o el que marca su título (tools/capsulas.mjs, TIPOS_TARJETA). */
+export type TipoTarjeta = "portada" | "idea" | "ejemplo" | "dialogo" | "llevarte";
+export interface Parte {
+  titulo: string | null;
+  tipo: TipoTarjeta;
+  html: string;
 }
 
 /** Los cursos configurados, en el orden de carreras.json, en un idioma. */
@@ -77,7 +88,56 @@ export const dos = (n: number) => String(n).padStart(2, "0");
 export const urlCurso = (idioma: string, c: { id: string }, ...partes: string[]) => `${prefijo(idioma)}/${["capsulas", c.id, ...partes].join("/")}/`;
 /** El ancla de una cápsula en la página de su unidad. */
 export const ancla = (numero: number) => `c-${dos(numero)}`;
-export { idCapsula, repasoDe, tipoDe };
+export { colorDe, iconoDe, idCapsula, repasoDe, tipoDe };
+
+const desescapar = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+
+/**
+ * El HTML de una tarjeta, con lo que la hace tarjeta: la frase clave (==así==) resaltada, los diagramas (```argumento,
+ * ```condicional) dibujados con HTML y CSS, sin imágenes, y en un diálogo, un globo por cada «**Nombre:** lo que dice».
+ * Se arma al construir el sitio; el formato está en docs/capsulas.md.
+ */
+export function tarjetaHtml(html: string, tipo: TipoTarjeta, idioma: string): string {
+  const t = traductor(idioma);
+  let salida = html.replace(/<pre><code class="language-(argumento|condicional)">([\s\S]*?)<\/code><\/pre>/g, (todo, cual: string, cuerpo: string) => {
+    const d = leerDiagrama(cual, desescapar(cuerpo));
+    if (d.error) return todo;
+    if (cual === "argumento")
+      return (
+        `<figure class="cap-diagrama cap-argumento"><ol class="cap-premisas" aria-label="${t("capsulas.premisas")}">${d.antes.map((l: string) => `<li>${mdLinea(l)}</li>`).join("")}</ol>` +
+        `<p class="cap-conclusion"><span class="cap-rotulo">${t("capsulas.porLoTanto")}</span> ${mdLinea(d.despues[0])}</p></figure>`
+      );
+    return (
+      `<figure class="cap-diagrama cap-condicional"><p class="cap-si"><span class="cap-rotulo">${t("capsulas.si")}</span> ${mdLinea(d.antes[0])}</p>` +
+      `<p class="cap-entonces"><span class="cap-rotulo">${t("capsulas.entonces")}</span> ${mdLinea(d.despues[0])}</p></figure>`
+    );
+  });
+  // La frase clave: cada «==» del texto (nunca de una etiqueta, así no toca atributos ni direcciones) abre o cierra el
+  // resaltado, aunque adentro haya una negrita o un enlace. El validador pide que vayan de a pares.
+  let abierta = false;
+  salida = salida.replace(/(^|>)([^<]+)/g, (_, a: string, texto: string) =>
+    a +
+    texto.replace(/==/g, () => {
+      abierta = !abierta;
+      return abierta ? '<mark class="cap-clave">' : "</mark>";
+    }),
+  );
+  if (tipo === "dialogo") {
+    const quienes: string[] = [];
+    // Un chat citado con «>» también vale: los globos ya marcan que son mensajes.
+    salida = salida.replace(/<\/?blockquote>\s*/g, "");
+    salida = salida.replace(/<p><strong>([^<]{1,40}):<\/strong>\s*([\s\S]*?)<\/p>/g, (_, quien: string, dice: string) => {
+      if (!quienes.includes(quien)) quienes.push(quien);
+      const lado = quienes.indexOf(quien) % 2 ? "b" : "a";
+      return `<div class="cap-globo cap-globo-${lado}"><p><strong class="cap-quien">${quien}:</strong> ${dice}</p></div>`;
+    });
+  }
+  return salida;
+}
+
+/** El rótulo de una tarjeta de ejemplo o de diálogo: un diálogo de un solo globo se rotula «Mensaje». */
+export const rotuloDe = (p: Parte): "ejemplo" | "dialogo" | "mensaje" =>
+  p.tipo === "dialogo" ? ((p.html.match(/class="cap-globo /g) ?? []).length > 1 ? "dialogo" : "mensaje") : "ejemplo";
 
 /** Las cápsulas escritas de una unidad, o de todo el curso. */
 export const escritas = (u: Unidad) => u.capsulas.filter((c) => c.carpeta);
@@ -96,7 +156,7 @@ export function capsula(c: Curso, u: Unidad, k: CapsulaDelPlan, idioma = origina
     numero: k.numero,
     dir,
     html: conImagenes(marked.parse(texto, { async: false }), dir, "texto.md"),
-    partes: partesDe(texto).map((p) => ({ titulo: p.titulo, html: conImagenes(marked.parse(p.cuerpo, { async: false }), dir, "texto.md") })),
+    partes: partesDe(texto).map((p) => ({ titulo: p.titulo, tipo: p.tipo as TipoTarjeta, html: tarjetaHtml(conImagenes(marked.parse(p.cuerpo, { async: false }), dir, "texto.md"), p.tipo as TipoTarjeta, idioma) })),
     idiomaTexto,
     cobertura: estadoTraduccion(dir, ["capsula.json", "texto.md"], idioma).cobertura,
   };

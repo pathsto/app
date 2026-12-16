@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validarContenido } from "./validar.mjs";
 import { capsulas, faltaCapsulas, RESERVADAS } from "./carrera.mjs";
-import { avisosDeOpciones, avisosDeRitmo, contarPalabras, PALABRAS_CAPSULA, PALABRAS_TARJETA, partesDe, REPASO } from "./capsulas.mjs";
+import { avisosDeOpciones, avisosDeRitmo, colorDe, COLORES_UNIDAD, contarPalabras, iconoDe, ICONOS_UNIDAD, leerDiagrama, PALABRAS_CAPSULA, PALABRAS_TARJETA, partesDe, REPASO, revisarTarjetas } from "./capsulas.mjs";
 import { estadoTraducciones, unidadesDeTraduccion } from "./idiomas.mjs";
 import { claveRepaso, dia, leerClaveRepaso, etapa, intercalar, juntar, leerEstado, pendientes, retomar, todasRespondidas, vacio } from "../site/src/lib/capsulas-repaso.ts";
 
@@ -63,6 +63,80 @@ test("cada tarjeta de texto (una sección «## ») entra en una pantalla de celu
       [null, "Dos"],
     );
   }));
+
+// --- Los tipos de tarjeta, la frase clave, los diagramas y el color de la unidad
+
+test("partesDe: la primera es la portada; las demás, idea salvo la marca de su título, que no queda en el título", () => {
+  const md = "Comienzo.\n\n## Una idea\n\nTexto.\n\n## Dos ejemplos {ejemplo}\n\nA.\n\n## Charla {dialogo}\n\n**Ana:** Hola.\n\n## Para llevarte {llevarte}\n\nEso.";
+  assert.deepEqual(
+    partesDe(md).map((p) => [p.titulo, p.tipo]),
+    [[null, "portada"], ["Una idea", "idea"], ["Dos ejemplos", "ejemplo"], ["Charla", "dialogo"], ["Para llevarte", "llevarte"]],
+  );
+  // Sin marcas, el texto se corta como siempre: el contenido que ya había no cambia.
+  assert.deepEqual(partesDe("Uno.\n\n## Dos\n\nTexto.").map((p) => p.tipo), ["portada", "idea"]);
+  // Una marca desconocida queda como idea, y el validador la rechaza.
+  assert.deepEqual(partesDe("Uno.\n\n## Dos {escena}\n\nT.").map((p) => [p.titulo, p.tipo, p.marca]).at(-1), ["Dos", "idea", "escena"]);
+});
+
+test("revisarTarjetas: marcas que no existen, el cierre que no es el último, frases clave sin cerrar y diagramas mal armados", () => {
+  const r = (md) => revisarTarjetas(partesDe(md));
+  assert.deepEqual(r("Uno ==clave==.\n\n## Dos {ejemplo}\n\nT.\n\n## Fin {llevarte}\n\nEso."), { errores: [], avisos: [] });
+  assert.match(r("Uno.\n\n## Dos {escena}\n\nT.").errores.join(), /dice \{escena\}/);
+  assert.match(r("Uno.\n\n## Fin {llevarte}\n\nEso.\n\n## Otra\n\nT.").errores.join(), /tiene que ser la última/);
+  assert.match(r("Uno ==sin cerrar.").errores.join(), /no la cierra/);
+  assert.match(r("Uno.\n\n```argumento\nA.\nB.\n```").errores.join(), /le falta la línea «---»/);
+  assert.match(r("Uno.\n\n```condicional\nA\nB\n---\nC\n```").errores.join(), /una línea antes de «---»/);
+  assert.match(r("Uno.\n\n## Charla {dialogo}\n\nNadie habla.").avisos.join(), /no tiene ningún párrafo/);
+  assert.deepEqual(r("Uno.\n\n## Chat {dialogo}\n\n> **Ana:** Hola.").avisos, [], "un chat citado con «>» también vale");
+});
+
+test("leerDiagrama: premisas y conclusión, o si y entonces", () => {
+  assert.deepEqual(leerDiagrama("argumento", "- Llueve.\nLa calle se inunda.\n---\nNo vengas."), { antes: ["Llueve.", "La calle se inunda."], despues: ["No vengas."] });
+  assert.deepEqual(leerDiagrama("condicional", "está desenchufado\n---\nno arranca\n"), { antes: ["está desenchufado"], despues: ["no arranca"] });
+  assert.match(leerDiagrama("argumento", "A\nB\nC\nD\nE\n---\nF").error, /de 1 a 4 premisas/);
+  assert.match(leerDiagrama("argumento", "A\n---\nB\nC").error, /una conclusión/);
+});
+
+test("las palabras de un diagrama cuentan (se leen en la tarjeta); las de otro bloque de código, no", () => {
+  assert.equal(contarPalabras("Hola.\n\n```argumento\nUna premisa.\n---\nLa conclusión.\n```"), 5);
+  assert.equal(contarPalabras("Hola.\n\n```mermaid\ngraph TD; A-->B\n```"), 1);
+});
+
+test("el validador revisa las marcas de las tarjetas, y el cierre «para llevarte» no cuenta como tarjeta de más", () =>
+  conCopia((dir) => {
+    writeFileSync(join(dir, capsula1, "texto.md"), "Uno.\n\n## Dos {escena}\n\nT.");
+    assert.match(errores(dir), /texto\.md: la tarjeta 2 \(«Dos»\) dice \{escena\}/);
+    writeFileSync(join(dir, capsula1, "texto.md"), "Uno.\n\n## Dos\n\nT.\n\n## Tres\n\nT.\n\n## Para llevarte {llevarte}\n\nEso.");
+    const { errores: e, avisos } = validarContenido(dir);
+    assert.deepEqual(e, []);
+    assert.doesNotMatch(avisos.join("\n"), /tarjetas de texto/);
+    assert.match(avisos.join("\n"), /texto\.en\.md: sus tarjetas no tienen los mismos tipos/);
+    writeFileSync(join(dir, capsula1, "texto.md"), "Uno.\n\n```condicional\nsolo una línea\n```");
+    assert.match(errores(dir), /el diagrama condicional le falta la línea/);
+  }));
+
+test("el color y el ícono de una unidad: los de capsulas.json, o por su número; el esquema acepta solo los que dibuja el sitio", () => {
+  assert.equal(colorDe({ numero: 1 }), "azul");
+  assert.equal(colorDe({ numero: 3 }), "coral");
+  assert.equal(colorDe({ numero: COLORES_UNIDAD.length + 1 }), "azul");
+  assert.equal(colorDe({ numero: 1, color: "verde" }), "verde");
+  assert.equal(iconoDe({ numero: 2 }), "flechas");
+  const esquema = JSON.parse(readFileSync(join(tools, "../schemas/capsulas.schema.json"), "utf8")).properties.unidades.items.properties;
+  assert.deepEqual(esquema.color.enum, COLORES_UNIDAD);
+  assert.deepEqual(esquema.icono.enum, ICONOS_UNIDAD);
+  // Cada color y cada ícono existen en el sitio: el CSS de la unidad y el dibujo de la portada.
+  const css = readFileSync(join(tools, "../site/src/styles/capsulas.css"), "utf8");
+  const dibujos = readFileSync(join(tools, "../site/src/components/CapsulasDibujos.astro"), "utf8");
+  for (const c of COLORES_UNIDAD) assert.equal((css.match(new RegExp(`\\.cap-u-${c} \\{`, "g")) ?? []).length, 3, `el color ${c}, en claro y en oscuro (con y sin data-theme)`);
+  for (const i of ICONOS_UNIDAD) assert.match(dibujos, new RegExp(`id="cap-d-${i}"`));
+  conCopia((dir) => {
+    editar(dir, "capsulas.json", (c) => {
+      c.unidades[0].color = "fucsia";
+      return c;
+    });
+    assert.match(errores(dir), /color: must be equal to one of the allowed values/);
+  });
+});
 
 test("rechaza más de dos preguntas en una cápsula", () =>
   conCopia((dir) => {

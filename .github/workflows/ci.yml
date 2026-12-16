@@ -23,7 +23,7 @@ jobs:
   app:
     name: Tests y sitio
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20 # tests, dos armados del sitio y dos recorridos de navegador
     services:
       postgres:
         image: postgres:16-alpine

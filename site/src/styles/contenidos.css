@@ -1,0 +1,298 @@
+/* La barra de contenidos de una clase o un desafío (src/components/Contenidos.astro) y su botón en la navegación.
+   Solo la importan las páginas de clase y de desafío, así no pesa en las demás. */
+.gufa-contenidos-abrir {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 2px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--fondo);
+  color: var(--acento);
+  font: inherit;
+  font-weight: 750;
+  text-decoration: none;
+  cursor: pointer;
+}
+.gufa-contenidos-abrir:hover {
+  border-color: var(--acento);
+}
+/* Tres rayitas, dibujadas con bordes y sin ícono. */
+.gufa-contenidos-abrir::before {
+  content: "";
+  width: 1rem;
+  height: 0.7rem;
+  border-block: 2px solid currentColor;
+  background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
+}
+
+.gufa-contenidos {
+  font-size: var(--t-sm);
+  line-height: 1.3;
+}
+.gufa-contenidos ol,
+.gufa-contenidos ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gufa-contenidos a {
+  color: var(--tinta);
+  text-decoration: none;
+}
+.gufa-contenidos a:hover {
+  color: var(--acento);
+}
+.gufa-contenidos-cabeza {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--linea);
+}
+.gufa-contenidos-materia {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.15rem;
+  min-height: 2.75rem;
+}
+.gufa-contenidos-volver {
+  font-size: var(--t-xs);
+  font-weight: 700;
+  color: var(--acento);
+}
+.gufa-contenidos-nombre {
+  font-weight: 800;
+}
+.gufa-contenidos-materia:hover .gufa-contenidos-nombre {
+  text-decoration: underline;
+}
+.gufa-contenidos-cerrar {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+  border: 0;
+  background: none;
+  color: var(--suave);
+  font: inherit;
+  font-size: var(--t-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+.con-contenidos:not([data-listo]) .gufa-contenidos-cerrar {
+  visibility: hidden;
+}
+.gufa-contenidos-cerrar:hover {
+  color: var(--acento);
+  text-decoration: underline;
+}
+.gufa-contenidos-rotulo {
+  margin: 1.1rem 0 0.25rem;
+  font-size: var(--t-xs);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--suave);
+}
+.gufa-contenidos-lista > li > a {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding-block: 0.2rem;
+}
+/* El número de cada clase en su pastilla: amarilla la actual, verde con tilde la hecha. */
+.gufa-contenidos-lista > li > a > .n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 2px solid var(--linea);
+  border-radius: 50%;
+  font-size: var(--t-xs);
+  font-weight: 800;
+  color: var(--suave);
+}
+.gufa-contenidos .otros .n {
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-inline: 0.5rem;
+  background: var(--linea);
+  border: 0;
+}
+.gufa-contenidos-lista > li.actual > a {
+  font-weight: 800;
+  color: var(--acento);
+}
+.gufa-contenidos-lista > li.actual > a > .n {
+  background: var(--sol);
+  border-color: var(--sol);
+  color: var(--sobre-sol);
+}
+.gufa-contenidos .otros li.actual .n {
+  background: var(--acento);
+}
+.gufa-contenidos-lista > li.hecha > a > .n {
+  border-color: var(--ok);
+  background: var(--ok);
+  color: var(--fondo);
+  font-size: 0;
+}
+.gufa-contenidos-lista > li.hecha > a > .n::before {
+  content: "✓";
+  font-size: var(--t-sm);
+}
+/* Los pasos de la clase actual, colgados de ella con una línea. */
+.gufa-contenidos-pasos {
+  margin: 0.1rem 0 0.5rem 0.75rem !important;
+  padding-left: 0.6rem !important;
+  border-left: 2px solid var(--linea);
+}
+.gufa-contenidos-pasos a {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: var(--radio);
+  color: var(--suave);
+  font-size: var(--t-xs);
+  line-height: 1.25;
+}
+/* Una caja fija: el número, la tilde y el candado ocupan lo mismo y no corren el texto al cambiar. */
+.gufa-contenidos-pasos .n {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 1.1rem;
+  height: 1.1rem;
+  font-weight: 800;
+  color: var(--tenue);
+}
+.gufa-contenidos-pasos .completo .n {
+  color: var(--ok);
+  font-size: 0;
+}
+.gufa-contenidos-pasos .completo .n::before {
+  content: "✓";
+  font-size: var(--t-sm);
+}
+/* El paso que todavía no se abrió: un candado en lugar del número (y «bloqueado» para el lector de pantalla). */
+.gufa-contenidos-pasos .bloqueado .n {
+  font-size: 0;
+}
+.gufa-contenidos-pasos .bloqueado .n::before {
+  content: "";
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.85rem;
+  background: var(--suave);
+  -webkit-mask: var(--candado) center / contain no-repeat;
+  mask: var(--candado) center / contain no-repeat;
+}
+.gufa-contenidos {
+  --candado: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'%3E%3Cpath d='M3 6V4a3 3 0 0 1 6 0v2h1a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm1.5 0h3V4a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E");
+}
+.gufa-contenidos-pasos a[aria-current="step"] {
+  background: var(--panel);
+  color: var(--acento);
+  font-weight: 800;
+}
+.gufa-contenidos .solo-celu {
+  display: none;
+}
+
+/* La página con barra: en compu, dos columnas; la de lectura sigue con su ancho cómodo. */
+/* En compu ancha, dos columnas: la barra y la lectura con su ancho de siempre (lectura.css). Desde 80rem entran las
+   dos con los márgenes del sitio sin achicar la lectura; más angosto, la barra es un panel, como en celu. */
+@media (min-width: 80rem) {
+  .con-contenidos {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    column-gap: 2rem;
+    align-items: start;
+    width: min(16rem + var(--ancho-lectura), 100% - 2 * var(--margen));
+    margin-inline: auto;
+  }
+  .con-contenidos > main .caja {
+    width: 100%;
+  }
+  .con-contenidos > main .caja-lectura {
+    width: min(var(--ancho-lectura), 100%);
+  }
+  .gufa-contenidos {
+    position: sticky;
+    top: 0;
+    max-height: 100vh;
+    overflow-y: auto;
+    padding: 1.25rem 0.25rem 2rem 0;
+    scrollbar-width: thin;
+  }
+  :root[data-contenidos="oculta"] .con-contenidos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root[data-contenidos="oculta"] .gufa-contenidos,
+  :root:not([data-contenidos="oculta"]) .gufa-contenidos-abrir {
+    display: none;
+  }
+}
+
+/* Más angosto: el botón «Contenidos» está desde el HTML (no empuja la página al cargar). Sin JS es un enlace a la lista,
+   que va debajo de la página; con JS abre un panel. */
+@media (max-width: 79.99rem) {
+  .con-contenidos {
+    display: flex;
+    flex-direction: column;
+  }
+  .con-contenidos > .gufa-contenidos {
+    order: 2;
+    width: min(var(--ancho-lectura), 100% - 2 * var(--margen));
+    margin: 2rem auto 0;
+  }
+  .con-js .con-contenidos > .gufa-contenidos {
+    display: none;
+  }
+  .con-js .con-contenidos[data-abierta] > .gufa-contenidos {
+    display: block;
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 60;
+    width: min(22rem, 88vw);
+    margin: 0;
+    padding: 0.75rem 1.25rem 2rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--fondo);
+    border-right: 1px solid var(--linea);
+    box-shadow: 0 0 2.5rem rgb(8 14 34 / 0.35);
+  }
+  .con-contenidos[data-abierta]::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 59;
+    background: rgb(8 14 34 / 0.45);
+  }
+  .gufa-contenidos .solo-compu {
+    display: none;
+  }
+  .gufa-contenidos .solo-celu {
+    display: inline;
+  }
+}
+
+@media print {
+  .gufa-contenidos,
+  .gufa-contenidos-abrir {
+    display: none !important;
+  }
+  .con-contenidos {
+    display: block !important;
+    width: auto !important;
+  }
+}

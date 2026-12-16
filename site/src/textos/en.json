@@ -289,6 +289,7 @@
     "pasoDe": "Step {i} of {n}",
     "nav": "Class steps",
     "falta": "Finish this step to continue.",
+    "seguirA": "Next: {paso}",
     "esperaPrevia": "Shown after you <a href=\"{href}\">answer the question before reading</a>.",
     "esperaDecision": "Shown after you <a href=\"{href}\">decide before reading</a>."
   },

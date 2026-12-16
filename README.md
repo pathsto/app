@@ -154,7 +154,7 @@ Una clase es una carpeta con `clase.json` y sus Markdown. `clase.json` es una li
 | `autoevaluacion` | Las respuestas y explicaciones aparecen después de contestar. Las abiertas se autocorrigen contra una respuesta modelo. |
 | `entrega` | Campo con la plantilla, incluido el informe de verificación. Guarda cada versión. |
 
-Un paso se abre cuando se completa el anterior. Sin entrar, el progreso queda en el navegador; al entrar se sube a la cuenta.
+Un paso se abre cuando se completa el anterior. Queda hecho con su botón: en una lectura o un recurso, «Terminé de leer» o «Listo», o Seguir, porque no hay nada que contestar; en los que piden escribir, al guardar; en un chequeo, al responder todas sus preguntas. En la vista de a un paso, Seguir solo lleva hacia adelante y dice adónde («Seguir: <paso>»); en un paso con algo que contestar no aparece hasta contestarlo. Sin entrar, el progreso queda en el navegador; al entrar se sube a la cuenta.
 
 Los Markdown de una clase pueden traer imágenes de su carpeta (con texto alternativo y hasta 300 KB cada una), fórmulas en LaTeX (`$…$` y `$$…$$`) y diagramas en bloques `mermaid`. Todo se arma al construir el sitio, sin JavaScript en el navegador: las imágenes se sirven en WebP con medidas y carga diferida, las fórmulas con KaTeX y los diagramas como SVG. Qué controla el validador y por qué Mermaid se dibuja con beautiful-mermaid y no con un navegador: [docs/medios.md](docs/medios.md).
 

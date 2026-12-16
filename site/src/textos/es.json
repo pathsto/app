@@ -289,6 +289,7 @@
     "pasoDe": "Paso {i} de {n}",
     "nav": "Pasos de la clase",
     "falta": "Para seguir, terminá este paso.",
+    "seguirA": "Seguir: {paso}",
     "esperaPrevia": "Se ve después de <a href=\"{href}\">responder la pregunta previa</a>.",
     "esperaDecision": "Se ve después de <a href=\"{href}\">decidir antes de leer</a>."
   },

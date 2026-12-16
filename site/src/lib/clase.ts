@@ -1,5 +1,8 @@
 // Recorrido de una clase en el navegador, de a un paso por pantalla. Un paso se abre cuando se completa el anterior.
 // Cada pantalla (un paso o la decisión antes de leer) tiene su dirección (#paso-<id>, #decision), Anterior y Seguir.
+// Seguir solo lleva hacia adelante y dice adónde («Seguir: <paso>»). La decisión se abre al terminar la pregunta previa y
+// el repaso, que van antes. Un paso queda hecho con su botón (en una lectura o un recurso, también con Seguir: no hay
+// nada que contestar), al guardar lo escrito o al responder todas las preguntas de un chequeo.
 // «Ver todo junto» muestra todos los pasos seguidos, para imprimir o buscar; sin JS se ven así.
 // Con sesión, el progreso se guarda en la API; sin sesión, solo en este navegador.
 // El progreso va por carrera (o base, en una materia común), id de clase, de paso y de pregunta, que son los mismos en todos los idiomas: cambiar de idioma no lo pierde.
@@ -121,7 +124,9 @@ export async function iniciarClase(raiz: HTMLElement) {
     raiz.dispatchEvent(new CustomEvent("gufa:respuesta", { detail: pregunta }));
   }
 
-  // --- Dibujo: los pasos completos y el actual se pueden ver; los siguientes, bloqueados. La decisión, siempre.
+  // --- Dibujo: los pasos completos y el actual se pueden ver; los siguientes, bloqueados. La decisión, cuando están hechos
+  // todos los pasos que van antes (la pregunta previa y el repaso): si no, Seguir llevaría a una pantalla que no se puede
+  // pasar y que vuelve atrás.
   // Declaradas como function para que existan desde el primer dibujar(), que corre antes de llegar a estas líneas.
   function actualIndice() {
     return pasos.findIndex((li) => !estado.completos.includes(li.dataset.paso!));
@@ -171,8 +176,35 @@ export async function iniciarClase(raiz: HTMLElement) {
       seg.className = estado.completos.includes(seg.dataset.paso!) ? "hecho" : i === actual ? "actual" : "";
     });
     $("#fin").hidden = actual !== -1;
+    dibujarDecision();
     if (!visible || !abierta(visible)) visible = inicial();
     mostrar();
+  }
+
+  function dibujarDecision() {
+    const caja = raiz.querySelector<HTMLElement>("#decision");
+    if (!caja) return;
+    const antes = pantallas.slice(0, pantallas.indexOf(caja)).filter((p) => p.classList.contains("gufa-paso"));
+    const bloqueada = !antes.every((li) => estado.completos.includes(li.dataset.paso!));
+    caja.classList.toggle("bloqueado", bloqueada);
+    // Hasta responder su pregunta en el chequeo se puede cambiar; bloqueada, todavía no se puede elegir.
+    const respondida = caja.dataset.pregunta! in estado.autoev;
+    for (const r of caja.querySelectorAll<HTMLInputElement>("input[name=decision]")) r.disabled = bloqueada || respondida;
+    const aviso = caja.querySelector<HTMLElement>(".gufa-decision-elegida")!;
+    if (!(caja.dataset.decision! in estado.autoev)) aviso.textContent = bloqueada ? t("paso.seAbre") : "";
+    const enIndice = raiz.querySelector<HTMLElement>(".gufa-indice-pasos li.gufa-indice-decision");
+    if (enIndice) {
+      enIndice.classList.toggle("bloqueado", bloqueada);
+      const a = enIndice.querySelector("a")!;
+      if (bloqueada) a.setAttribute("aria-disabled", "true");
+      else a.removeAttribute("aria-disabled");
+    }
+  }
+
+  // Lo que se ve es el paso actual y no tiene nada que contestar (una lectura o un recurso): Seguir lo completa.
+  function seguirCompleta() {
+    const actual = pasos[actualIndice()];
+    return !!actual && actual === visible && (actual.dataset.tipo === "lectura" || actual.dataset.tipo === "recurso");
   }
 
   // La pantalla con que arranca: la del paso actual o, si la decisión va justo antes y todavía no se eligió, la decisión.
@@ -235,16 +267,19 @@ export async function iniciarClase(raiz: HTMLElement) {
     const ant = $<HTMLAnchorElement>("#paso-anterior");
     ant.hidden = !anterior;
     if (anterior) ant.href = `#${anterior.id}`;
-    // Seguir lleva a la pantalla siguiente si ya se abrió. Si no, y lo que se ve no es el paso actual (la decisión, antes
-    // de terminar la pregunta previa), lleva al paso actual; si lo que se ve es el actual, falta terminarlo.
+    // Seguir lleva a la pantalla siguiente si ya se abrió, o si lo que se ve es una lectura o un recurso por terminar (Seguir
+    // lo completa). Si no, y el paso actual viene más adelante, lleva hasta él; nunca hacia atrás. Si lo que se ve es el
+    // paso actual y tiene algo que contestar, falta terminarlo.
     const seguir = $<HTMLAnchorElement>("#paso-seguir");
     const actual = pasos[actualIndice()];
-    const destino = siguiente && abierta(siguiente) ? siguiente : actual && actual !== visible && siguiente ? actual : null;
+    const destino =
+      siguiente && (abierta(siguiente) || seguirCompleta()) ? siguiente : actual && siguiente && pantallas.indexOf(actual) > k ? actual : null;
     seguir.hidden = !destino;
     $("#paso-falta").hidden = !!destino || !siguiente;
     if (destino) {
       seguir.href = `#${destino.id}`;
-      $("#paso-seguir-texto").textContent = destino.id === "decision" ? t("decision.rotulo") : `${destino.dataset.tipoNombre}: ${destino.dataset.titulo}`;
+      const nombre = destino.id === "decision" ? t("decision.rotulo") : destino.dataset.titulo || destino.dataset.tipoNombre!;
+      $("#paso-seguir-texto").textContent = t("recorrido.seguirA", { paso: nombre });
     }
     raiz.querySelectorAll<HTMLElement>(".gufa-indice-pasos li").forEach((li) => {
       const a = li.querySelector("a")!;
@@ -294,14 +329,25 @@ export async function iniciarClase(raiz: HTMLElement) {
   addEventListener("hashchange", () => desdeDireccion(false, true));
   pantallas.forEach((p) => p.querySelector("h2")?.setAttribute("tabindex", "-1"));
 
-  // Anterior, Seguir y el índice de pasos: sin recargar, con historia.
+  // Anterior, Seguir y el índice de pasos: sin recargar, con historia. Seguir desde una lectura o un recurso por terminar
+  // primero lo completa, como su botón.
   for (const a of raiz.querySelectorAll<HTMLAnchorElement>("#paso-anterior, #paso-seguir, .gufa-indice-pasos a")) {
-    a.addEventListener("click", (e) => {
+    a.addEventListener("click", async (e) => {
       const destino = document.getElementById(a.getAttribute("href")!.slice(1));
       if (!destino || !pantallas.includes(destino)) return;
       e.preventDefault();
       if (a.getAttribute("aria-disabled") === "true") return;
       a.closest("details")?.removeAttribute("open");
+      if (a.id === "paso-seguir" && seguirCompleta()) {
+        const li = visible!;
+        try {
+          await completar(li.dataset.paso!);
+        } catch (err) {
+          mostrarError(li, err);
+          return;
+        }
+        dibujar();
+      }
       ir(destino);
     });
   }
@@ -404,12 +450,13 @@ export async function iniciarClase(raiz: HTMLElement) {
       const respondida = pregunta in estado.autoev;
       for (const r of radios) {
         r.checked = r.value === elegida;
-        r.disabled = respondida;
+        r.disabled = respondida || caja.classList.contains("bloqueado");
       }
       caja.classList.toggle("elegida", elegida !== undefined);
+      // Cerrada hasta terminar lo de antes (se ve así en «Ver todo junto»): lo dice.
       estadoTexto.innerHTML =
         elegida === undefined
-          ? ""
+          ? caja.classList.contains("bloqueado") ? t("paso.seAbre") : ""
           : respondida
             ? t("decision.yaRespondiste", { opcion: texto(elegida), href: `#${liPaso?.id ?? "clase"}`, n: numero })
             : t("decision.elegiste", { opcion: texto(elegida), n: numero });

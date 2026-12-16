@@ -16,7 +16,7 @@ const skip = !base && "falta TEST_DATABASE_URL";
 const migraciones = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");
 const sql = (archivo: string) => readFileSync(join(migraciones, archivo), "utf8");
 // Las que vienen después de cada una: 009 y 010 cambian el mail de cada cuenta por su huella y necesitan la clave.
-const NUEVAS = ["009_cuentas_anonimas.sql", "010_sin_mail.sql"];
+const NUEVAS = ["009_cuentas_anonimas.sql", "010_sin_mail.sql", "012_foro.sql"];
 const OPCIONES = { secretoMail: "secreto-de-prueba" };
 
 function conEsquema(url: string, esquema: string) {
@@ -273,6 +273,42 @@ test("009 y 010: cada mail guardado pasa a ser su huella, cada cuenta recibe un 
     assert.deepEqual(await migrar(url, () => {}, OPCIONES), [], "no corre dos veces");
   } finally {
     await c.query("drop schema if exists migracion_009 cascade").catch(() => {});
+    await c.end();
+  }
+});
+
+test("012: el foro solo agrega tablas, no toca lo guardado, se puede correr de nuevo y al borrar una cuenta deja el lugar", { skip }, async () => {
+  const url = conEsquema(base!, "migracion_012");
+  const c = new pg.Client({ connectionString: url });
+  await c.connect();
+  try {
+    await c.query("drop schema if exists migracion_012 cascade; create schema migracion_012;");
+    await c.query("create table migraciones (nombre text primary key, aplicada timestamptz not null default now())");
+    for (const m of readdirSync(migraciones).filter((f) => f.endsWith(".sql") && f < "012").sort()) {
+      await c.query(sql(m));
+      await c.query("insert into migraciones (nombre) values ($1)", [m]);
+    }
+    const [{ id }] = (await c.query("insert into alumnos (huella, nombre) values ('h1', 'condor-cobalto') returning id::text as id")).rows;
+    await c.query("insert into pasos (alumno_id, carrera, clase, paso, version) values ($1, 'ciberseguridad', 'redes/01', 'previa', '0.1.0')", [id]);
+    await c.query("insert into limites_login (clave, ventana) values ('mail:0123', 1)");
+    const contar = async () =>
+      (await c.query("select (select count(*) from alumnos)::int as alumnos, (select count(*) from pasos)::int as pasos, (select count(*) from limites_login)::int as limites")).rows[0];
+    const antes = await contar();
+
+    assert.deepEqual(await migrar(url, () => {}, OPCIONES), ["012_foro.sql"]);
+    assert.deepEqual(await contar(), antes, "no toca ninguna fila");
+    await c.query(sql("012_foro.sql"));
+    assert.deepEqual(await contar(), antes, "correrla de nuevo no rompe nada");
+
+    const [{ hilo }] = (await c.query("insert into foro_hilos (carrera, materia, titulo) values ('ciberseguridad', 'redes', 'Duda') returning id as hilo")).rows;
+    await c.query("insert into foro_mensajes (hilo_id, autor_id, texto) values ($1, $2, 'hola')", [hilo, id]);
+    await assert.rejects(c.query("insert into foro_mensajes (hilo_id, texto, estado) values ($1, 'x', 'raro')", [hilo]), /check/);
+    await assert.rejects(c.query("insert into foro_reportes (mensaje_id, alumno_id, motivo) values (1, $1, 'inventado')", [id]), /check/);
+    await c.query("delete from alumnos where id = $1", [id]);
+    const { rows } = await c.query("select autor_id, texto from foro_mensajes");
+    assert.deepEqual(rows, [{ autor_id: null, texto: "hola" }], "la fila queda sin autor (la API además vacía el texto en la misma consulta)");
+  } finally {
+    await c.query("drop schema if exists migracion_012 cascade").catch(() => {});
     await c.end();
   }
 });

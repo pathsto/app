@@ -878,3 +878,225 @@ test("borrar la cuenta borra también sus links pendientes, y al volver a entrar
 test("sin EMAIL_HASH_SECRET la API no arranca", { skip }, () => {
   assert.throws(() => armarApp({ ...ENV, EMAIL_HASH_SECRET: "" }), /EMAIL_HASH_SECRET/);
 });
+
+// ── Foro por materia (docs/foro.md) ──────────────────────────────────────────────────────────────────────────────────
+
+const ENV_FORO = { ...ENV, ALLOWED_EMAILS: "", MODERADORES: "Mod@Ejemplo.com" };
+let foroApp: ReturnType<typeof crearApp>;
+/** Una cuenta del foro con su alta de hace dos días, así puede poner links. */
+async function cuentaForo(email: string, { vieja = true } = {}) {
+  foroApp ??= armarApp(ENV_FORO);
+  const cookie = await entrar(email, foroApp);
+  if (vieja) await pool.query("update alumnos set alta = now() - interval '2 days' where huella = $1", [await huella(email)]);
+  return cookie;
+}
+const enForo = (ruta: string, opts: Opciones = {}) => pedir(ruta, { en: foroApp, ...opts });
+const formularioForo = () => firmarFormulario(SECRETO, Date.now() - 10_000);
+async function abrirHilo(cookie: string, extra: Record<string, unknown> = {}) {
+  return enForo("/foro/hilos", { cookie, body: { carrera: "ciberseguridad", materia: "redes", clase: 3, titulo: "¿Qué es un puerto?", texto: "No entiendo.", formulario: await formularioForo(), ...extra } });
+}
+async function responder(cookie: string, hilo: number, texto: string) {
+  return enForo(`/foro/hilos/${hilo}/mensajes`, { cookie, body: { texto, formulario: await formularioForo() } });
+}
+async function limpiarForo() {
+  await pool.query("delete from foro_hilos; delete from foro_moderacion; delete from limites_login where clave like 'foro-%'");
+}
+
+test("foro: leer sin sesión, escribir con sesión; hilos de la clase primero y el total de la materia; el texto vuelve tal cual", { skip }, async () => {
+  const cookie = await cuentaForo("foro1@ejemplo.com");
+  await limpiarForo();
+  assert.equal((await abrirHilo("")).status, 401, "escribir pide sesión");
+  const texto = 'Mirá <script>alert(1)</script> y **esto**\n```\nnc -l 80\n```';
+  const r = await abrirHilo(cookie, { texto });
+  assert.equal(r.status, 200);
+  const { id } = await leer(r);
+  assert.equal((await abrirHilo(cookie, { clase: undefined, titulo: "General", texto: "otra cosa" })).status, 200);
+
+  const lista = await enForo("/foro?carrera=ciberseguridad&materia=redes&clase=3");
+  assert.equal(lista.status, 200);
+  assert.match(lista.headers.get("x-robots-tag") ?? "", /noindex/);
+  const datos = await leer(lista);
+  assert.equal(datos.total, 2);
+  assert.equal(datos.hilos.length, 1);
+  assert.equal(datos.hilos[0].titulo, "¿Qué es un puerto?");
+  const nombre = (await leer(enForo("/yo", { cookie }))).nombre;
+  assert.equal(datos.hilos[0].autor, nombre, "se muestra el nombre generado");
+  assert.equal((await leer(enForo("/foro?carrera=ciberseguridad&materia=redes"))).hilos.length, 2);
+  assert.equal((await leer(enForo("/foro?carrera=otra&materia=redes"))).total, 0, "cada ámbito tiene sus hilos");
+
+  const otra = await cuentaForo("foro2@ejemplo.com");
+  assert.equal((await responder(otra, id, "Es un número que identifica un servicio.")).status, 200);
+  const hilo = await leer(enForo(`/foro/hilos/${id}`));
+  assert.equal(hilo.mensajes.length, 2);
+  assert.equal(hilo.mensajes[0].texto, texto, "la API guarda el texto tal cual: el sitio lo muestra como texto");
+  assert.equal(hilo.mensajes[0].mio, false, "sin sesión nada es propio");
+  assert.equal((await leer(enForo(`/foro/hilos/${id}`, { cookie }))).mensajes[0].mio, true);
+  assert.equal((await leer(enForo("/foro?carrera=ciberseguridad&materia=redes&clase=3"))).hilos[0].respuestas, 1);
+  assert.equal((await enForo("/foro/hilos/999999")).status, 404);
+  assert.equal((await responder(otra, 999999, "hola")).status, 404);
+});
+
+test("foro: valida lo que recibe y pide el formulario firmado con unos segundos", { skip }, async () => {
+  const cookie = await cuentaForo("foro1@ejemplo.com");
+  await limpiarForo();
+  assert.equal((await enForo("/foro?carrera=Mala&materia=redes")).status, 400);
+  assert.equal((await enForo("/foro?carrera=ciberseguridad&materia=redes&clase=0")).status, 400);
+  assert.equal((await leer(abrirHilo(cookie, { texto: "   " }))).codigo, "vacio");
+  assert.equal((await leer(abrirHilo(cookie, { texto: "x".repeat(4001) }))).codigo, "largo");
+  assert.equal((await leer(abrirHilo(cookie, { titulo: "x".repeat(121) }))).codigo, "largo");
+  assert.equal((await leer(abrirHilo(cookie, { formulario: undefined }))).codigo, "formulario");
+  assert.equal((await leer(abrirHilo(cookie, { formulario: await firmarFormulario(SECRETO) }))).codigo, "rapido");
+  assert.equal((await abrirHilo(cookie, { clase: 100 })).status, 400);
+  assert.equal((await abrirHilo(cookie, { texto: "x".repeat(4000) })).status, 200);
+});
+
+test("foro: límites por cuenta, links de cuentas nuevas y textos repetidos", { skip }, async () => {
+  const cookie = await cuentaForo("foro1@ejemplo.com");
+  await limpiarForo();
+  for (let i = 0; i < 3; i++) assert.equal((await abrirHilo(cookie, { titulo: `Hilo ${i}`, texto: `texto ${i}` })).status, 200);
+  const cuarto = await abrirHilo(cookie, { titulo: "Hilo 4", texto: "texto 4" });
+  assert.equal(cuarto.status, 429);
+  assert.equal((await leer(cuarto)).codigo, "limite");
+  // Un intento rechazado por otra cosa no gasta el límite: otra cuenta, con texto repetido, después responde 20 veces.
+  const otra = await cuentaForo("foro2@ejemplo.com");
+  const [{ id }] = (await pool.query("select id::int from foro_hilos limit 1")).rows;
+  assert.equal((await responder(otra, id, "lo mismo")).status, 200);
+  assert.equal((await leer(responder(otra, id, "lo mismo"))).codigo, "repetido");
+  for (let i = 1; i < 20; i++) assert.equal((await responder(otra, id, `respuesta ${i}`)).status, 200, `respuesta ${i}`);
+  assert.equal((await responder(otra, id, "una más")).status, 429);
+  // Las ventanas del foro son por día: pedir links de entrada (que limpia las ventanas viejas) no las borra.
+  await pedirLink("yo@ejemplo.com");
+  assert.ok((await pool.query("select 1 from limites_login where clave like 'foro-%'")).rowCount! > 0);
+
+  await limpiarForo();
+  const nueva = await cuentaForo("foro3@ejemplo.com", { vieja: false });
+  assert.equal((await leer(abrirHilo(nueva, { texto: "mirá https://ejemplo.com" }))).codigo, "links-nueva");
+  assert.equal((await leer(abrirHilo(nueva, { texto: "o www.ejemplo.com" }))).codigo, "links-nueva");
+  assert.equal((await abrirHilo(nueva, { texto: "sin links" })).status, 200);
+  assert.equal((await leer(abrirHilo(cookie, { texto: "https://a.com https://b.com https://c.com" }))).codigo, "links");
+  assert.equal((await abrirHilo(cookie, { texto: "https://a.com y https://b.com" })).status, 200);
+});
+
+test("foro: tres reportes de cuentas distintas ocultan el mensaje; quien lo escribió ve por qué, los demás solo el lugar", { skip }, async () => {
+  const autor = await cuentaForo("foro1@ejemplo.com");
+  await limpiarForo();
+  const { id } = await leer(abrirHilo(autor, { titulo: "Compro seguidores", texto: "spam spam" }));
+  const [m] = (await leer(enForo(`/foro/hilos/${id}`))).mensajes;
+  const reportar = (cookie: string, motivo = "spam") => enForo(`/foro/mensajes/${m.id}/reportes`, { cookie, body: { motivo } });
+  assert.equal((await reportar("")).status, 401);
+  assert.equal((await leer(reportar(autor))).codigo, "propio");
+  const r1 = await cuentaForo("foro2@ejemplo.com");
+  assert.equal((await reportar(r1, "inventado")).status, 400);
+  assert.deepEqual(await leer(reportar(r1)), { ok: true, nuevo: true, oculto: false });
+  assert.equal((await leer(reportar(r1))).nuevo, false, "una vez por cuenta");
+  assert.equal((await leer(reportar(await cuentaForo("foro3@ejemplo.com"), "agresion"))).oculto, false);
+  assert.equal((await leer(reportar(await cuentaForo("foro4@ejemplo.com")))).oculto, true, "el tercero lo oculta");
+
+  const ajeno = await leer(enForo(`/foro/hilos/${id}`, { cookie: r1 }));
+  assert.equal(ajeno.mensajes[0].estado, "oculto");
+  assert.equal(ajeno.mensajes[0].texto, "");
+  assert.equal(ajeno.mensajes[0].autor, null);
+  assert.equal(ajeno.hilo.titulo, "", "el título tampoco se ve");
+  assert.equal((await leer(enForo("/foro?carrera=ciberseguridad&materia=redes"))).hilos[0].titulo, null);
+  const propio = await leer(enForo(`/foro/hilos/${id}`, { cookie: autor }));
+  assert.equal(propio.mensajes[0].texto, "spam spam");
+  assert.equal(propio.mensajes[0].motivo, "reportes");
+  const [registro] = (await pool.query("select * from foro_moderacion where mensaje_id = $1", [m.id])).rows;
+  assert.equal(registro.accion, "ocultar");
+  assert.ok(!JSON.stringify(registro).includes("spam spam"), "el registro no guarda el texto");
+});
+
+test("foro: moderación por MODERADORES: lista lo reportado, oculta, vuelve a mostrar, suspende y lo anota", { skip }, async () => {
+  const autor = await cuentaForo("foro1@ejemplo.com");
+  await limpiarForo();
+  const { id } = await leer(abrirHilo(autor, { titulo: "Duda", texto: "un insulto" }));
+  const [m] = (await leer(enForo(`/foro/hilos/${id}`))).mensajes;
+  const r1 = await cuentaForo("foro2@ejemplo.com");
+  await enForo(`/foro/mensajes/${m.id}/reportes`, { cookie: r1, body: { motivo: "agresion" } });
+
+  assert.equal((await enForo("/foro/moderacion", { cookie: r1 })).status, 403);
+  assert.equal((await leer(enForo("/yo", { cookie: r1 }))).moderador, undefined);
+  const mod = await cuentaForo("mod@ejemplo.com");
+  assert.equal((await leer(enForo("/yo", { cookie: mod }))).moderador, true);
+  const lista = await leer(enForo("/foro/moderacion", { cookie: mod }));
+  assert.equal(lista.mensajes.length, 1);
+  assert.equal(lista.mensajes[0].texto, "un insulto");
+  assert.equal(lista.mensajes[0].reportes, 1);
+  assert.deepEqual(lista.mensajes[0].motivos, ["agresion"]);
+
+  const moderar = (body: Record<string, unknown>) => enForo("/foro/moderacion", { cookie: mod, body });
+  assert.equal((await moderar({ mensaje: m.id, accion: "borrar", motivo: "x" })).status, 400);
+  assert.equal((await moderar({ mensaje: m.id, accion: "ocultar", motivo: "" })).status, 400);
+  assert.equal((await moderar({ mensaje: m.id, accion: "ocultar", motivo: "Agresión" })).status, 200);
+  assert.equal((await leer(enForo(`/foro/hilos/${id}`, { cookie: autor }))).mensajes[0].motivo, "Agresión");
+  assert.equal((await moderar({ mensaje: m.id, accion: "mostrar", motivo: "Era una cita del texto" })).status, 200);
+  assert.equal((await leer(enForo(`/foro/hilos/${id}`))).mensajes[0].texto, "un insulto");
+  assert.equal((await leer(enForo("/foro/moderacion", { cookie: mod }))).mensajes.length, 0, "mostrar descarta los reportes que había");
+
+  assert.equal((await moderar({ mensaje: m.id, accion: "suspender", motivo: "Insiste", dias: 0 })).status, 400);
+  assert.equal((await moderar({ mensaje: m.id, accion: "suspender", motivo: "Insiste", dias: 7 })).status, 200);
+  const r = await responder(autor, id, "otra vez");
+  assert.equal(r.status, 403);
+  const error = await leer(r);
+  assert.equal(error.codigo, "suspendido");
+  assert.ok(Date.parse(error.hasta) > Date.now() + 6 * 86_400_000);
+  assert.equal((await responder(r1, id, "yo sí puedo")).status, 200);
+
+  const { registro } = await leer(enForo("/foro/moderacion", { cookie: mod }));
+  assert.deepEqual(registro.map((x: { accion: string }) => x.accion), ["suspender", "mostrar", "ocultar"]);
+  assert.equal(registro[0].hecha_por, (await leer(enForo("/yo", { cookie: mod }))).nombre);
+  assert.equal(registro[0].alumno, (await leer(enForo("/yo", { cookie: autor }))).nombre);
+});
+
+test("foro: «Me sirvió» solo lo marca quien abrió el hilo, y esa respuesta sube", { skip }, async () => {
+  const autor = await cuentaForo("foro1@ejemplo.com");
+  await limpiarForo();
+  const { id } = await leer(abrirHilo(autor));
+  const otra = await cuentaForo("foro2@ejemplo.com");
+  const { id: r1 } = await leer(responder(otra, id, "primera"));
+  const { id: r2 } = await leer(responder(otra, id, "segunda"));
+  const marcar = (cookie: string, mensaje: number | null) => enForo(`/foro/hilos/${id}/resuelto`, { cookie, body: { mensaje } });
+  assert.equal((await marcar(otra, r2)).status, 403);
+  const [primero] = (await leer(enForo(`/foro/hilos/${id}`))).mensajes;
+  assert.equal((await marcar(autor, primero.id)).status, 403, "el primer mensaje no es una respuesta");
+  assert.equal((await marcar(autor, r2)).status, 200);
+  const hilo = await leer(enForo(`/foro/hilos/${id}`));
+  assert.equal(hilo.hilo.resuelto, r2);
+  assert.deepEqual(hilo.mensajes.map((m: { id: number }) => m.id), [primero.id, r2, r1]);
+  assert.equal((await leer(enForo("/foro?carrera=ciberseguridad&materia=redes"))).hilos[0].resuelto, true);
+  assert.equal((await marcar(autor, null)).status, 200);
+  assert.equal((await leer(enForo(`/foro/hilos/${id}`))).hilo.resuelto, null);
+});
+
+test("foro: exportar suma lo escrito; borrar la cuenta borra el texto, deja el lugar y borra entero un hilo sin respuestas", { skip }, async () => {
+  const yo = await cuentaForo("foro1@ejemplo.com");
+  await limpiarForo();
+  const otra = await cuentaForo("foro2@ejemplo.com");
+  const { id: conRespuestas } = await leer(abrirHilo(yo, { titulo: "Mi pregunta secreta", texto: "texto secreto uno" }));
+  const { id: solo } = await leer(abrirHilo(yo, { titulo: "Nadie respondió", texto: "texto secreto dos" }));
+  await responder(yo, solo, "texto secreto tres");
+  await responder(otra, conRespuestas, "La respuesta de otra");
+  const { id: ajeno } = await leer(abrirHilo(otra, { titulo: "Hilo de otra", texto: "pregunta de otra" }));
+  await responder(yo, ajeno, "texto secreto cuatro");
+  const [suyo] = (await leer(enForo(`/foro/hilos/${ajeno}`))).mensajes;
+  await enForo(`/foro/mensajes/${suyo.id}/reportes`, { cookie: yo, body: { motivo: "otro" } });
+
+  const ex = await leer(enForo("/exportar", { cookie: yo }));
+  assert.deepEqual(ex.foro.hilos.map((h: { titulo: string }) => h.titulo), ["Mi pregunta secreta", "Nadie respondió"]);
+  assert.equal(ex.foro.mensajes.length, 4);
+
+  assert.equal((await enForo("/cuenta", { metodo: "DELETE", cookie: yo })).status, 200);
+  assert.equal((await enForo(`/foro/hilos/${solo}`)).status, 404, "el hilo sin respuestas de nadie más se borra entero");
+  const hilo = await leer(enForo(`/foro/hilos/${conRespuestas}`));
+  assert.equal(hilo.hilo.titulo, "");
+  assert.deepEqual(hilo.mensajes.map((m: { estado: string; texto: string; autor: string | null }) => [m.estado, m.texto, m.autor === null]), [
+    ["borrado", "", true],
+    ["visible", "La respuesta de otra", false],
+  ]);
+  const enAjeno = (await leer(enForo(`/foro/hilos/${ajeno}`))).mensajes;
+  assert.equal(enAjeno.length, 2);
+  assert.equal(enAjeno[1].estado, "borrado");
+  const volcado = JSON.stringify((await pool.query("select * from foro_hilos h full join foro_mensajes m on m.hilo_id = h.id")).rows);
+  assert.ok(!/secret/.test(volcado), "no queda copia del texto ni del título");
+  assert.equal((await pool.query("select 1 from foro_reportes")).rowCount, 0, "sus reportes se van con la cuenta");
+});

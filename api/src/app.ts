@@ -6,6 +6,7 @@ import { hmac, huellaDeMail, normalizarMail, sha256, tokenAleatorio } from "./cr
 import { nombreAlAzar } from "./nombres.ts";
 import { mailDeEntrada } from "./mail.ts";
 import { contarPedido, firmarFormulario, ipDelPedido, revisarFormulario, ventanaDe, verificarTurnstile } from "./proteccion.ts";
+import { CTE_BORRAR_FORO, MINUTOS_DIA, rutasForo } from "./foro.ts";
 
 export const COOKIE = "gufa_sesion";
 
@@ -107,8 +108,8 @@ function leerFecha(v: unknown): string | null | false {
 }
 
 // La cuenta no tiene el mail: se la encuentra por su huella y se la muestra por su nombre (api/src/nombres.ts).
-type Alumno = { id: string; nombre: string };
-type Env = { Variables: { alumno: Alumno } };
+export type Alumno = { id: string; nombre: string };
+export type Env = { Variables: { alumno: Alumno } };
 
 export interface Deps {
   db: Db;
@@ -257,7 +258,9 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
     try {
       await db.query(`delete from tokens_login where expira < now() - interval '1 day'`);
       await db.query(`delete from sesiones where expira < now()`);
-      await db.query(`delete from limites_login where ventana < $1`, [ventana]);
+      // Los contadores del foro van por día (foro-hilo:, foro-resp:): sus ventanas se cuentan en días, no en minutosLimite.
+      await db.query(`delete from limites_login where ventana < $1 and clave not like 'foro-%'`, [ventana]);
+      await db.query(`delete from limites_login where ventana < $1 and clave like 'foro-%'`, [ventanaDe(MINUTOS_DIA)]);
       if (!para) return;
       const token = tokenAleatorio();
       await db.query(
@@ -319,10 +322,12 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
     return c.json({ ok: true });
   });
 
+  const foro = rutasForo(app, { db, config, conSesion, cuerpo, cookie: COOKIE });
+
   app.get("/yo", conSesion, async (c) => {
     const a = c.get("alumno");
     const [fila] = await db.query<{ alta: string }>(`select alta from alumnos where id = $1`, [a.id]);
-    return c.json({ nombre: a.nombre, alta: fila.alta });
+    return c.json({ nombre: a.nombre, alta: fila.alta, ...((await foro.esModerador(a)) ? { moderador: true } : {}) });
   });
 
   // Otro nombre al azar, si no le gusta el que le tocó. No lo elige: sale de las mismas listas.
@@ -696,7 +701,7 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
   // Tus datos son tuyos: exportar todo y borrar la cuenta.
   app.get("/exportar", conSesion, async (c) => {
     const a = c.get("alumno");
-    const [alumno, pasos, entregas, autoevaluaciones, intentos, desafios, respuestasVf] = await Promise.all([
+    const [alumno, pasos, entregas, autoevaluaciones, intentos, desafios, respuestasVf, hilos, mensajes] = await Promise.all([
       db.query(`select nombre, alta from alumnos where id = $1`, [a.id]),
       db.query(`select carrera, clase, paso, version, completado from pasos where alumno_id = $1 order by carrera, clase, completado`, [a.id]),
       db.query(`select carrera, clase, paso, version, contenido, creada from entregas where alumno_id = $1 order by carrera, clase, creada`, [a.id]),
@@ -710,16 +715,24 @@ export function crearApp({ db, mailer, config, log = console.log, fetch: buscar 
       ),
       db.query(`select carrera, materia, desafio, version, fecha, salida, creado from pruebas_desafios where alumno_id = $1 order by carrera, materia, desafio`, [a.id]),
       db.query(`select carrera, materia, id, version, fecha, repaso, respuestas, creado from respuestas_vf where alumno_id = $1 order by carrera, materia, fecha`, [a.id]),
+      // Del foro: los hilos que abrió (su primer mensaje es suyo) y todos sus mensajes.
+      db.query(
+        `select h.id::int as id, h.carrera, h.materia, h.clase, h.titulo, h.creado from foro_hilos h
+         where (select autor_id from foro_mensajes where hilo_id = h.id order by id limit 1) = $1 order by h.creado`,
+        [a.id],
+      ),
+      db.query(`select hilo_id::int as hilo, texto, estado, creado from foro_mensajes where autor_id = $1 order by creado`, [a.id]),
     ]);
     c.header("content-disposition", `attachment; filename="gufa-${new Date().toISOString().slice(0, 10)}.json"`);
-    return c.json({ exportado: new Date().toISOString(), alumno: alumno[0], pasos, entregas, autoevaluaciones, intentos, desafios, respuestasVf });
+    return c.json({ exportado: new Date().toISOString(), alumno: alumno[0], pasos, entregas, autoevaluaciones, intentos, desafios, respuestasVf, foro: { hilos, mensajes } });
   });
 
   app.delete("/cuenta", conSesion, async (c) => {
     const a = c.get("alumno");
-    // Con la cuenta se va todo su progreso (on delete cascade) y sus sesiones; los links pendientes, por su huella.
+    // Con la cuenta se va todo su progreso (on delete cascade) y sus sesiones; los links pendientes, por su huella. En el
+    // foro, sus mensajes quedan en su lugar sin texto ni nombre, en la misma consulta que borra la cuenta (foro.ts).
     await db.query(`delete from tokens_login where huella = (select huella from alumnos where id = $1)`, [a.id]);
-    await db.query(`delete from alumnos where id = $1`, [a.id]);
+    await db.query(`with ${CTE_BORRAR_FORO} delete from alumnos where id = $1`, [a.id]);
     deleteCookie(c, COOKIE, { path: "/" });
     return c.json({ ok: true });
   });

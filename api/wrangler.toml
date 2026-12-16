@@ -21,6 +21,11 @@ MAILER = "resend"
 # LOGIN_FORM_MIN_SECONDS = "3"
 # Turnstile (opcional): la clave del sitio es pública y puede ir acá; la secreta va como secreto.
 # TURNSTILE_SITE_KEY = "0x..."
+# Foro (docs/foro.md): mails de quienes moderan y límites por cuenta y por día (estos son los valores por defecto).
+# MODERADORES = "tu@mail"
+# FORO_HILOS_POR_DIA = "3"
+# FORO_RESPUESTAS_POR_DIA = "20"
+# FORO_FORM_MIN_SECONDS = "5"
 
 # Secretos (no van acá): npx wrangler secret put DATABASE_URL / EMAIL_HASH_SECRET / RESEND_API_KEY / TURNSTILE_SECRET
 # EMAIL_HASH_SECRET tiene que ser la misma con la que se migró la base (npm run migrar -w api).

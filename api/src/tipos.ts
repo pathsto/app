@@ -42,6 +42,12 @@ export interface Config {
   secretoMail: string;
   /** Cloudflare Turnstile: solo si están la clave del sitio y la secreta. */
   turnstile: { clave: string; secreto: string } | null;
+  /** Foro (docs/foro.md): los mails de quienes moderan (MODERADORES). La API compara sus huellas, no guarda los mails. */
+  moderadores: string[];
+  /** Hilos y respuestas que una cuenta puede escribir por día, y segundos mínimos entre abrir el formulario y mandarlo. */
+  foroHilosPorDia: number;
+  foroRespuestasPorDia: number;
+  foroSegundos: number;
 }
 
 /** Un número de .env, o el valor por defecto si falta o no es un número >= 0. */
@@ -73,5 +79,12 @@ export function leerConfig(env: Record<string, string | undefined>): Config {
       env.TURNSTILE_SITE_KEY?.trim() && env.TURNSTILE_SECRET?.trim()
         ? { clave: env.TURNSTILE_SITE_KEY.trim(), secreto: env.TURNSTILE_SECRET.trim() }
         : null,
+    moderadores: (env.MODERADORES ?? "")
+      .split(",")
+      .map(normalizarMail)
+      .filter(Boolean),
+    foroHilosPorDia: numero(env.FORO_HILOS_POR_DIA, 3),
+    foroRespuestasPorDia: numero(env.FORO_RESPUESTAS_POR_DIA, 20),
+    foroSegundos: numero(env.FORO_FORM_MIN_SECONDS, 5),
   };
 }

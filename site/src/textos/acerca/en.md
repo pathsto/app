@@ -35,4 +35,4 @@ Each program is written in its original language and translated in its own repos
 
 ## The content
 
-Classes are JSON and Markdown files versioned on GitHub, in each program's repository, under the free license that repository states. Subjects that serve several programs live in a common subjects repository and appear inside every program that uses them: the progress you make in one of them counts in all of them. The app's code is under the MIT license. Anyone can read them, copy them and propose changes: every change goes in through a pull request that another person reviews and approves.
+Classes are JSON and Markdown files versioned on GitHub, in each program's repository, under the free license that repository states. Subjects that serve several programs live in a common subjects repository and appear inside every program that uses them: the progress you make in one of them counts in all of them. The app's code is under the MIT license. Anyone can read them, copy them and propose changes: every change goes in through a public pull request that anyone can read and comment on before it goes in.

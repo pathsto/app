@@ -40,7 +40,7 @@ const criterios = vf.criterios.map((c) => ({
 }));
 ---
 
-<Pagina titulo={t("vf.titulo", { materia: materia.titulo })} idioma={idioma}>
+<Pagina titulo={t("vf.titulo", { materia: materia.titulo })} idioma={idioma} descripcion={t("vf.descripcion", { materia: materia.titulo, criterios: criterios.map((c) => c.nombre).join("; ") })}>
   <div
     id="vf"
     class="gufa-vf"

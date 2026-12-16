@@ -66,7 +66,7 @@ const escapar = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").re
 const rotulo = `<a href="${ir(carrera, "materias", materia.id)}">${escapar(materia.titulo)}</a> · ${escapar(t("desafio.meta", { n: numeroDesafio(desafio) }))}`;
 ---
 
-<Pagina titulo={desafio.titulo} idioma={idioma} rotulo={rotulo} ancho="lectura">
+<Pagina titulo={desafio.titulo} idioma={idioma} rotulo={rotulo} ancho="lectura" descripcion={`${desafio.titulo}: ${desafio.objetivos.join("; ")}`}>
   {
     desafio.estado !== "publicada" && (
       <p slot="bajada" class="bajada">

@@ -1,12 +1,12 @@
 ---
 // Portada de GUFA, en el estilo Taller: arriba la carrera (o la guía, con varias), después los problemas para resolver
-// (la decisión antes de leer de la primera clase de cada materia, que sale del contenido: docs/decision.md), el plan
+// (por materia, la primera clase que declara una decisión antes de leer: docs/decision.md), el plan
 // completo plegado, las carreras agrupadas por la vertical de su carrera.json (tools/verticales.mjs), cómo funciona y
 // cómo contribuir. Los textos están en src/textos/<idioma>.json; las carreras salen del índice de cada repo.
 import Pagina from "../../layouts/Pagina.astro";
 import MapaPlan from "../../components/MapaPlan.astro";
 import { idiomas, parametroIdioma, urlEn, md, mdLinea, claseDelPlan } from "../../lib/contenido";
-import { decisionDe } from "../../lib/decision";
+import { decisionDe, quitarRotulo } from "../../lib/decision";
 import { planesDeCarreras, clasesDelPlan, enOrden, type PlanDeCarrera } from "../../lib/indice";
 import { esFinal } from "../../lib/grafo";
 import { traductor } from "../../lib/textos";
@@ -79,25 +79,32 @@ const nombresIdiomas = enLista(idioma, idiomas().map((i) => nombreIdioma(i, idio
 const PUNTOS = ["gratis", "abierta", "repos", "demostrar", "escuchar", ...(idiomas().length > 1 ? ["idiomas"] : [])];
 const repos = todas.filter((r) => r.carrera.repo);
 
-// Los problemas para resolver: la primera clase de cada materia con clases, con su decisión antes de leer si la tiene
-// (si no, el título de la clase). Hasta seis, en el orden del plan de cada carrera.
+// Los problemas para resolver: por materia, la primera clase que declara una decisión antes de leer. Solo decisiones
+// declaradas, nunca una pregunta elegida sola, y la pregunta va debajo del título de la clase, no como titular (sin el
+// rótulo «Caso ficticio.» del principio). Hasta seis, en el orden del plan de cada carrera.
 const CASOS = 6;
 const todosLosCasos = todas.flatMap((r) =>
   enOrden(r.carrera.materias)
     .filter((m) => m.conMaterial && m.clases.some((x) => x.carpeta))
-    .map((m) => {
-      const primeraClase = m.clases.find((x) => x.carpeta)!;
-      const decision = decisionDe(claseDelPlan(r.carrera, m, primeraClase.carpeta!, idioma));
-      const clases = m.clases.filter((x) => x.carpeta).length;
-      return {
-        carrera: r.carrera,
-        materia: m.titulo,
-        numero: m.numero,
-        clases,
-        clase: primeraClase,
-        decision,
-        href: ir(r.carrera, "materias", m.id, String(primeraClase.numero).padStart(2, "0")),
-      };
+    .flatMap((m) => {
+      const conClase = m.clases.filter((x) => x.carpeta);
+      for (const x of conClase) {
+        const decision = decisionDe(claseDelPlan(r.carrera, m, x.carpeta!, idioma));
+        if (!decision) continue;
+        return [
+          {
+            carrera: r.carrera,
+            materia: m.titulo,
+            numero: m.numero,
+            clases: conClase.length,
+            clase: x,
+            decision,
+            pregunta: mdLinea(quitarRotulo(decision.enunciado)),
+            href: ir(r.carrera, "materias", m.id, String(x.numero).padStart(2, "0")),
+          },
+        ];
+      }
+      return [];
     }),
 );
 const casos = todosLosCasos.slice(0, CASOS);
@@ -128,11 +135,12 @@ const dos = (n: number) => String(n).padStart(2, "0");
               <li class:list={["tarjeta", { activa: i === 0 }]}>
                 <span class="num sol" aria-hidden="true">{dos(c.numero ?? i + 1)}</span>
                 <h3 class="tarjeta-titulo">
-                  <a class="tarjeta-link" href={c.href} lang={c.decision?.idioma}>
-                    {c.decision ? <Fragment set:html={mdLinea(c.decision.enunciado)} /> : c.clase.titulo}
-                  </a>
+                  <a class="tarjeta-link" href={c.href}>{c.clase.titulo}</a>
                 </h3>
-                {c.decision && <p class="tarjeta-texto">{t("portada.resolver.clase", { titulo: c.clase.titulo })}</p>}
+                <p class="tarjeta-texto gufa-caso-pregunta">
+                  <span class="gufa-caso-rotulo">{t("portada.resolver.decidi")}</span>{" "}
+                  <span lang={c.decision.idioma !== idioma ? c.decision.idioma : undefined} set:html={c.pregunta} />
+                </p>
                 <p class="tarjeta-pie">
                   {c.materia} · {t("portada.carreras.clasesN", { n: c.clases })}
                   {todas.length > 1 && <span class="gufa-casos-carrera"> · {c.carrera.titulo}</span>}
@@ -339,8 +347,14 @@ const dos = (n: number) => String(n).padStart(2, "0");
     font-size: var(--t-lg);
     line-height: 1.3;
   }
-  .gufa-portada .gufa-casos .tarjeta-titulo p {
-    margin: 0;
+  .gufa-caso-rotulo {
+    display: block;
+    margin-bottom: 0.2rem;
+    font-size: var(--t-xs);
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--acento);
   }
   .gufa-casos-mas {
     margin-top: 1rem;

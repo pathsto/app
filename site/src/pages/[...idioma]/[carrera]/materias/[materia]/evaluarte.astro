@@ -79,7 +79,7 @@ const desafiosLinks = (materia.desafios ?? [])
   .map((d) => ({ numero: d.numero, texto: t("materia.desafio", { n: d.numero }), href: ir(materia.carrera, "materias", materia.id, "desafios", String(d.numero).padStart(2, "0")) }));
 ---
 
-<Pagina titulo={t("evaluarte.tituloPagina", { materia: materia.titulo })} idioma={idioma}>
+<Pagina titulo={t("evaluarte.tituloPagina", { materia: materia.titulo })} idioma={idioma} descripcion={t("evaluarte.descripcion", { materia: materia.titulo, objetivo: materia.objetivo })}>
   <p><a href={volver}>{t("evaluarte.volver", { materia: materia.titulo })}</a></p>
   <section
     class="gufa-evaluarte"

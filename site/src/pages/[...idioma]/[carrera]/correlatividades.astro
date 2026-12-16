@@ -1,5 +1,5 @@
 ---
-import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import Pagina from "../../../layouts/Pagina.astro";
 import { idiomas, parametroIdioma, urlEn } from "../../../lib/contenido";
 import { planesDeCarreras, type PlanDeCarrera } from "../../../lib/indice";
 import { calcularGrafo, type Nodo } from "../../../lib/grafo";
@@ -46,13 +46,7 @@ const primerRenglon = (n: Nodo) => {
 };
 ---
 
-<StarlightPage
-  frontmatter={{
-    title: t("correl.titulo"),
-    description: t("correl.descripcion", { carrera: carrera.titulo }),
-    tableOfContents: false,
-  }}
->
+<Pagina titulo={t("correl.titulo")} idioma={idioma} descripcion={t("correl.descripcion", { carrera: carrera.titulo })}>
   <div class="gufa-correl" data-carrera={carrera.id} data-avance={JSON.stringify(avance)}>
     <p class="gufa-lead">{t("correl.lead")}</p>
     <p id="correl-avance" class="gufa-aviso" role="status" hidden></p>
@@ -213,12 +207,12 @@ const primerRenglon = (n: Nodo) => {
       ))
     }
   </div>
-</StarlightPage>
+</Pagina>
 
 <style is:global>
   /* El mapa necesita más ancho que el texto corrido. */
   :root:has(.gufa-correl) {
-    --sl-content-width: 68rem;
+    --ancho: 68rem;
   }
   .gufa-correl {
     container-type: inline-size;
@@ -245,7 +239,7 @@ const primerRenglon = (n: Nodo) => {
     }
   }
   .gufa-saltar {
-    font-size: var(--sl-text-sm);
+    font-size: var(--t-sm);
   }
   .gufa-leyenda {
     display: flex;
@@ -253,8 +247,8 @@ const primerRenglon = (n: Nodo) => {
     gap: 0.4rem 1.5rem;
     list-style: none;
     padding: 0;
-    font-size: var(--sl-text-sm);
-    color: var(--sl-color-gray-2);
+    font-size: var(--t-sm);
+    color: var(--suave);
   }
   .gufa-leyenda li {
     display: flex;
@@ -268,55 +262,55 @@ const primerRenglon = (n: Nodo) => {
     height: auto;
     max-width: 100%;
     margin-top: 1rem;
-    font-family: var(--sl-font);
+    font-family: var(--letra);
   }
   .gufa-grafo .carril {
-    fill: var(--sl-color-gray-6);
+    fill: var(--panel-2);
     opacity: 0.45;
   }
   .gufa-grafo .carril-nombre {
-    fill: var(--sl-color-gray-2);
+    fill: var(--suave);
     font-size: 13px;
     font-weight: 600;
   }
   .gufa-grafo .paso-nombre {
-    fill: var(--sl-color-gray-2);
+    fill: var(--suave);
     font-size: 12px;
   }
   .gufa-correl .flecha {
     fill: none;
-    stroke: var(--sl-color-gray-3);
+    stroke: var(--tenue);
     stroke-width: 1.25;
     transition: opacity 0.15s;
   }
   .gufa-correl .punta {
-    fill: var(--sl-color-gray-3);
+    fill: var(--tenue);
   }
   .gufa-correl .punta-on {
-    fill: var(--sl-color-accent-high);
+    fill: var(--acento-hondo);
   }
   .gufa-correl .junta {
     fill: none;
-    stroke: var(--sl-color-orange-high);
+    stroke: var(--aviso);
     stroke-width: 2;
     stroke-dasharray: 5 4;
   }
   .gufa-grafo .caja {
-    fill: var(--sl-color-bg);
-    stroke: var(--sl-color-gray-3);
+    fill: var(--fondo);
+    stroke: var(--tenue);
     stroke-width: 1.25;
     stroke-dasharray: 4 3;
   }
   .gufa-grafo .con .caja,
   .gufa-correl .ley-con {
-    fill: var(--sl-color-accent-low);
-    stroke: var(--sl-color-accent-high);
+    fill: var(--panel);
+    stroke: var(--acento-hondo);
     stroke-width: 2;
     stroke-dasharray: none;
   }
   .gufa-correl .ley-sin {
-    fill: var(--sl-color-bg);
-    stroke: var(--sl-color-gray-3);
+    fill: var(--fondo);
+    stroke: var(--tenue);
     stroke-dasharray: 4 3;
   }
   .gufa-grafo .final .caja {
@@ -324,24 +318,24 @@ const primerRenglon = (n: Nodo) => {
     stroke-width: 1.5;
   }
   .gufa-grafo .titulo {
-    fill: var(--sl-color-white);
+    fill: var(--tinta);
     font-size: 13px;
   }
   .gufa-grafo .con .titulo {
     font-weight: 600;
   }
   .gufa-grafo .estado {
-    fill: var(--sl-color-accent-high);
+    fill: var(--acento-hondo);
     font-size: 12px;
   }
   .gufa-grafo .final .estado {
-    fill: var(--sl-color-gray-2);
+    fill: var(--suave);
   }
   .gufa-grafo .nodo.hecha .caja {
-    stroke: var(--sl-color-green-high);
+    stroke: var(--ok);
   }
   .gufa-grafo .nodo.hecha .estado {
-    fill: var(--sl-color-green-high);
+    fill: var(--ok);
   }
   .gufa-grafo .anillo {
     fill: none;
@@ -352,7 +346,7 @@ const primerRenglon = (n: Nodo) => {
     outline: none;
   }
   .gufa-grafo .nodo:focus-visible .anillo {
-    stroke: var(--sl-color-white);
+    stroke: var(--tinta);
   }
   .gufa-grafo .nodo:hover .caja {
     stroke-width: 2.5;
@@ -381,7 +375,7 @@ const primerRenglon = (n: Nodo) => {
   }
   .gufa-grafo.resaltando .flecha.on {
     opacity: 1;
-    stroke: var(--sl-color-accent-high);
+    stroke: var(--acento-hondo);
     stroke-width: 2.25;
   }
   .gufa-grafo.resaltando .nodo.previa .caja,
@@ -413,13 +407,13 @@ const primerRenglon = (n: Nodo) => {
     place-items: center;
     min-width: 2.75rem;
     min-height: 2.75rem;
-    border: 1px solid var(--sl-color-gray-5);
+    border: 1px solid var(--linea);
     border-radius: 0.4rem;
     text-decoration: none;
     font-variant-numeric: tabular-nums;
   }
   .gufa-ir-paso a:hover {
-    border-color: var(--sl-color-accent);
+    border-color: var(--acento);
   }
   .gufa-correl-lista {
     list-style: none;
@@ -438,20 +432,20 @@ const primerRenglon = (n: Nodo) => {
   .gufa-correl-materia {
     margin: 0.75rem 0;
     padding: 0.6rem 0.9rem;
-    border: 1px dashed var(--sl-color-gray-4);
+    border: 1px dashed var(--tenue);
     border-radius: 0.6rem;
     overflow-wrap: anywhere;
-    scroll-margin-top: calc(var(--sl-nav-height, 3.5rem) + 1rem);
+    scroll-margin-top: calc(var(--alto-nav, 3.5rem) + 1rem);
   }
   .gufa-correl-materia.con {
-    border: 2px solid var(--sl-color-accent);
+    border: 2px solid var(--acento);
   }
   .gufa-correl-materia.hecha {
-    border-color: var(--sl-color-green-high);
+    border-color: var(--ok);
   }
   .gufa-correl-materia:target {
-    box-shadow: 0 0 0 3px var(--sl-color-accent-low);
-    border-color: var(--sl-color-accent-high);
+    box-shadow: 0 0 0 3px var(--panel);
+    border-color: var(--acento-hondo);
   }
   .gufa-correl-materia p {
     margin: 0.2rem 0 0;
@@ -460,17 +454,17 @@ const primerRenglon = (n: Nodo) => {
     font-weight: 600;
   }
   .gufa-correl-materia .rel {
-    font-size: var(--sl-text-base);
+    font-size: var(--t-base);
     line-height: 1.6;
   }
   @container (min-width: 880px) {
     .gufa-correl-materia .rel {
-      font-size: var(--sl-text-sm);
+      font-size: var(--t-sm);
     }
   }
   .gufa-correl-materia.hecha .estado-avance {
-    border-color: var(--sl-color-green-high);
-    color: var(--sl-color-green-high);
+    border-color: var(--ok);
+    color: var(--ok);
   }
 </style>
 

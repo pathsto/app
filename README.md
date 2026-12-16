@@ -18,7 +18,7 @@ Es una prueba de concepto: lo mínimo para estudiar una clase con progreso guard
 | Imágenes, fórmulas y diagramas de los Markdown: lo que controla el validador y cómo los arma el sitio | `tools/medios.mjs` | marked, KaTeX, beautiful-mermaid, sharp |
 | Palabras clave con su resumen de Wikipedia, traído al validar y guardado en el repo | `tools/wikipedia.mjs`, `site/wikipedia.json` | Node, API REST de Wikipedia |
 | Carrera ficticia mínima y su base de materias comunes, para los tests y para probar el sitio; una config con otra carrera ficticia más, para probar que una carrera se suma solo por config | `tools/ejemplo/`, `tools/ejemplo-base/`, `tools/fixtures/sumar-carrera/` | JSON + Markdown |
-| Sitio estático que muestra la clase paso a paso | `site/` | Astro Starlight |
+| Sitio estático que muestra la clase paso a paso, con plantillas propias en el estilo Taller ([docs/diseno.md](docs/diseno.md)) | `site/` | Astro |
 | API: login por link al mail, progreso, entregas, sumar a la cuenta el avance del navegador, exportar y borrar cuenta | `api/` | Hono en TypeScript, Postgres |
 | Despliegue en momo | `docker-compose.yml`, `Dockerfile`, `deploy/Caddyfile` | Postgres 16, Caddy, Mailpit |
 

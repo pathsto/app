@@ -1,83 +1,145 @@
 ---
-// En el encabezado, en el lugar del buscador (que el sitio no usa): el enlace a Mi avance, en compu y en celu, y los
-// idiomas como links cortos (IdiomaEncabezado, que en compu se esconde porque está el selector de Starlight).
-import IdiomaEncabezado from "./IdiomaEncabezado.astro";
-import { prefijo } from "../lib/contenido";
+// El encabezado de todas las páginas: la marca (lleva a la portada), la carrera o la materia de la página (si es de una),
+// Mi avance y los otros idiomas como enlaces cortos («EN»), que llevan a la misma página en ese idioma.
+import { idiomas, prefijo } from "../lib/contenido";
 import { traductor } from "../lib/textos";
+import { autonimo } from "../../../tools/idiomas.mjs";
+import type { Entrada, Grupo } from "../lib/barra";
 
-const idioma = Astro.locals.starlightRoute.lang;
+interface Props {
+  idioma: string;
+  ruta: string;
+  /** La barra de la página (src/lib/barra.ts): de ahí salen la carrera y la materia. */
+  barra: Entrada[];
+}
+const { idioma, ruta, barra } = Astro.props;
 const t = traductor(idioma);
-const href = `${prefijo(idioma)}/mi-avance/`;
-const aca = Astro.url.pathname === href || Astro.url.pathname === href.slice(0, -1);
+const inicio = `${prefijo(idioma)}/`;
+const avance = `${prefijo(idioma)}/mi-avance/`;
+const aca = (href: string) => ruta === href || `${ruta}/` === href;
+// La carrera es el grupo de la barra; adentro, su presentación es el primer enlace y la materia, si hay, un grupo.
+const carrera = barra.find((e): e is Grupo => e.type === "group");
+const materia = carrera?.entries.find((e): e is Grupo => e.type === "group" && e.entries.some((x) => x.type === "link" && x.label === t("barra.programa")));
+const presentacion = carrera?.entries.find((e) => e.type === "link");
+const programa = materia?.entries.find((e) => e.type === "link");
+const contexto =
+  materia && programa?.type === "link"
+    ? { href: programa.href, texto: t("encabezado.materia"), titulo: materia.label }
+    : carrera && presentacion?.type === "link"
+      ? { href: presentacion.href, texto: t("encabezado.carrera"), titulo: carrera.label }
+      : null;
+// Los otros idiomas: la ruta sin el prefijo del actual, con el de cada uno.
+const pref = prefijo(idioma);
+const sinPrefijo = pref && ruta.startsWith(pref) ? ruta.slice(pref.length) || "/" : ruta;
+const otros = idiomas().filter((i) => i !== idioma);
 ---
 
-<div class="gufa-encabezado">
-  <a class="gufa-mi-avance" href={href} aria-current={aca ? "page" : undefined}>
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
-      <rect x="3" y="13" width="5" height="8" rx="1"></rect>
-      <rect x="10" y="8" width="5" height="13" rx="1"></rect>
-      <rect x="17" y="3" width="5" height="18" rx="1" fill="currentColor"></rect>
-    </svg>
-    <span>{t("encabezado.avance")}</span>
-  </a>
-  <IdiomaEncabezado />
-</div>
+<header class="encabezado">
+  <nav class="caja" aria-label={t("encabezado.nav")}>
+    <a class="marca" href={inicio} aria-label={t("encabezado.inicio")}>
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M1 1h13v13H1zm17 0h13v13H18zM1 18h13v13H1z"></path><circle cx="24" cy="24" r="7" fill="#ffa522"></circle></svg>
+      GUFA
+    </a>
+    <div class="enlaces">
+      {
+        contexto && (
+          <a href={contexto.href} title={contexto.titulo} aria-current={aca(contexto.href) ? "page" : undefined}>
+            {contexto.texto}
+          </a>
+        )
+      }
+      <a href={avance} aria-current={aca(avance) ? "page" : undefined}>{t("encabezado.avance")}</a>
+      {
+        otros.map((i) => (
+          <a class="idioma" href={`${prefijo(i)}${sinPrefijo}`} lang={i} hreflang={i} title={autonimo(i)} aria-label={autonimo(i)}>
+            {i.toUpperCase()}
+          </a>
+        ))
+      }
+    </div>
+  </nav>
+</header>
 
-<style>
-  .gufa-encabezado {
+<style is:global>
+  .encabezado {
+    border-bottom: 1px solid var(--linea);
+    background: var(--fondo);
+  }
+  .encabezado nav {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: 0.5rem;
-    width: 100%;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: var(--alto-nav);
+    font-weight: 700;
+    font-size: 1rem;
   }
-  .gufa-mi-avance {
-    position: relative;
+  .encabezado .marca {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.55rem;
     min-height: 2.75rem;
-    padding: 0 0.25rem;
-    font-size: var(--sl-text-sm);
-    font-weight: 600;
-    color: var(--sl-color-white);
+    font-size: 1.7rem;
+    font-weight: 800;
+    letter-spacing: -0.06em;
+    color: var(--tinta);
+    text-decoration: none;
+  }
+  .encabezado .marca svg {
+    color: var(--acento);
+    flex: none;
+  }
+  .encabezado .enlaces {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem 1.25rem;
+  }
+  .encabezado .enlaces a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    color: var(--tinta);
     text-decoration: none;
     white-space: nowrap;
   }
-  .gufa-mi-avance svg {
-    color: var(--sl-color-text-accent);
-    flex: none;
-  }
-  /* En celu chico el título GUFA no tiene que recortarse: el enlace queda solo con su texto. */
-  @media (max-width: 25rem) {
-    .gufa-mi-avance svg {
-      display: none;
-    }
-    .gufa-encabezado {
-      gap: 0.25rem;
-    }
-  }
-  /* Más angosto todavía (320 px): solo el ícono, con el texto para lectores de pantalla. */
-  @media (max-width: 21rem) {
-    .gufa-mi-avance {
-      min-width: 2.75rem;
-      justify-content: center;
-    }
-    .gufa-mi-avance svg {
-      display: block;
-    }
-    .gufa-mi-avance span {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-  }
-  .gufa-mi-avance:hover span,
-  .gufa-mi-avance[aria-current="page"] span {
+  .encabezado .enlaces a:hover,
+  .encabezado .enlaces a[aria-current="page"] {
     text-decoration: underline;
-    text-underline-offset: 0.25em;
+    text-underline-offset: 0.3em;
+    text-decoration-thickness: 2px;
+  }
+  .encabezado .enlaces .idioma {
+    width: 2.9rem;
+    height: 2.9rem;
+    border: 1px solid var(--linea);
+    border-radius: 50%;
+    font-size: var(--t-sm);
+  }
+  .encabezado .enlaces .idioma:hover {
+    border-color: var(--acento);
+    text-decoration: none;
+  }
+  @media (max-width: 47rem) {
+    .encabezado nav {
+      font-size: 0.875rem;
+    }
+    .encabezado .marca {
+      font-size: 1.4rem;
+      gap: 0.4rem;
+    }
+    .encabezado .marca svg {
+      width: 25px;
+      height: 25px;
+    }
+    .encabezado .enlaces {
+      gap: 0.25rem 0.75rem;
+    }
+    .encabezado .enlaces .idioma {
+      width: 2.75rem;
+      height: 2.75rem;
+      font-size: 0.8125rem;
+    }
   }
 </style>

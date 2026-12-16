@@ -4,32 +4,32 @@
 /* La palabra: un subrayado punteado y un fondo apenas marcado, como texto que se puede tocar. */
 .gufa-md button.gufa-wiki {
   display: inline; margin: 0; padding: 0 .1em; border: 0; border-radius: .2em; font: inherit; color: inherit; cursor: help;
-  background: color-mix(in srgb, var(--sl-color-accent-low) 55%, transparent);
-  text-decoration: underline dotted var(--sl-color-text-accent); text-decoration-thickness: 1.5px; text-underline-offset: .2em;
+  background: color-mix(in srgb, var(--panel) 55%, transparent);
+  text-decoration: underline dotted var(--acento); text-decoration-thickness: 1.5px; text-underline-offset: .2em;
   -webkit-tap-highlight-color: transparent;
 }
-.gufa-md button.gufa-wiki:hover { background: var(--sl-color-accent-low); }
-.gufa-md button.gufa-wiki:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 1px; }
+.gufa-md button.gufa-wiki:hover { background: var(--panel); }
+.gufa-md button.gufa-wiki:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
 
 /* La ficha: un popover nativo, centrado en compu y abajo, a lo ancho, en celu. Sin soporte de popover queda oculta. */
 .gufa-wiki-ficha { display: none; }
 .gufa-wiki-ficha:popover-open {
   display: flex; flex-direction: column; gap: .6rem;
   margin: auto; width: min(32rem, calc(100vw - 2rem)); max-height: min(70vh, 32rem); overflow: auto;
-  padding: 1rem 1.15rem; border: 1px solid var(--sl-color-gray-5); border-radius: .6rem;
-  background: var(--sl-color-bg); color: var(--sl-color-text); box-shadow: 0 .5rem 2rem rgb(0 0 0 / .3);
-  font-size: var(--sl-text-sm); line-height: 1.55; text-align: start;
+  padding: 1rem 1.15rem; border: 1px solid var(--linea); border-radius: .6rem;
+  background: var(--fondo); color: var(--tinta); box-shadow: 0 .5rem 2rem rgb(0 0 0 / .3);
+  font-size: var(--t-sm); line-height: 1.55; text-align: start;
 }
 /* Sin fondo oscurecido: no es un modal. Tocar afuera la cierra y además hace lo que haya ahí, como cualquier popover. */
 .gufa-wiki-cabeza { display: flex; align-items: start; justify-content: space-between; gap: 1rem; }
-.gufa-wiki-cabeza strong { font-size: var(--sl-text-base); }
+.gufa-wiki-cabeza strong { font-size: var(--t-base); }
 .gufa-md .gufa-wiki-ficha button.gufa-wiki-cerrar {
   flex: none; margin: -.35rem -.5rem 0 0; padding: .1rem .55rem; border: 0; border-radius: .4rem; cursor: pointer;
-  font: inherit; font-size: 1.4rem; line-height: 1; background: transparent; color: var(--sl-color-gray-2);
+  font: inherit; font-size: 1.4rem; line-height: 1; background: transparent; color: var(--suave);
 }
-.gufa-md .gufa-wiki-ficha button.gufa-wiki-cerrar:hover { background: var(--sl-color-gray-6); color: var(--sl-color-text); }
+.gufa-md .gufa-wiki-ficha button.gufa-wiki-cerrar:hover { background: var(--panel-2); color: var(--tinta); }
 .gufa-wiki-leer { align-self: start; }
-.gufa-wiki-fuente { color: var(--sl-color-gray-3); font-size: var(--sl-text-xs); }
+.gufa-wiki-fuente { color: var(--tenue); font-size: var(--t-xs); }
 
 /* En compu, pegada a la palabra (el botón que la abre es su ancla), donde entre. Sin anchor positioning, centrada. */
 @media (min-width: 50.0625rem) {

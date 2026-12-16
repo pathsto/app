@@ -1,7 +1,7 @@
 ---
 // El verdadero o falso de una materia (evaluacion.verdadero_falso en materia.json). La página trae todo el banco; el
 // navegador sortea cada intento, lo corrige y muestra las explicaciones (ver lib/verdadero-falso-cliente.ts).
-import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import Pagina from "../../../../../layouts/Pagina.astro";
 import AvisoIdioma from "../../../../../components/AvisoIdioma.astro";
 import { idiomas, parametroIdioma, urlEn, todasLasMaterias, verdaderoFalso, estadoEvaluacion, md, mdLinea, nombreDeIdioma, numero, coberturaDe, type Materia } from "../../../../../lib/contenido";
 import { pruebaParcial } from "../../../../../lib/cobertura";
@@ -40,7 +40,7 @@ const criterios = vf.criterios.map((c) => ({
 }));
 ---
 
-<StarlightPage frontmatter={{ title: t("vf.titulo", { materia: materia.titulo }), tableOfContents: false }}>
+<Pagina titulo={t("vf.titulo", { materia: materia.titulo })} idioma={idioma}>
   <div
     id="vf"
     class="gufa-vf"
@@ -119,7 +119,7 @@ const criterios = vf.criterios.map((c) => ({
       <button type="button" id="vf-otro-abajo" class="gufa-boton" data-accion="otro" hidden>{t("vf.otro")}</button>
     </form>
   </div>
-</StarlightPage>
+</Pagina>
 
 <script>
   import { iniciarVerdaderoFalso } from "../../../../../lib/verdadero-falso-cliente";

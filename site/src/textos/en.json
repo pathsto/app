@@ -1,6 +1,10 @@
 {
   "sitio": {
-    "descripcion": "Universal Open Learning Guide: open and free degree programs, made of repos."
+    "descripcion": "Universal Open Learning Guide: open and free degree programs, made of repos.",
+    "saltar": "Skip to content",
+    "vecinas": "Previous and next page",
+    "anterior": "Previous",
+    "siguiente": "Next"
   },
   "pie": {
     "repos": "Repos on GitHub",
@@ -10,7 +14,11 @@
     "material": "Material:",
     "materialRepo": "the one in each repository",
     "materialOtras": "and the one in each repository",
-    "codigo": "App code:"
+    "codigo": "App code:",
+    "tema": "Theme",
+    "temaAuto": "Automatic",
+    "temaClaro": "Light",
+    "temaOscuro": "Dark"
   },
   "portada": {
     "titulo": "GUFA · Universal Open Learning Guide",
@@ -934,6 +942,22 @@
     }
   },
   "encabezado": {
-    "avance": "My progress"
+    "avance": "My progress",
+    "nav": "Main",
+    "inicio": "GUFA, home",
+    "materia": "Course",
+    "carrera": "Program"
+  },
+  "navegacion": {
+    "materia": "In this course",
+    "carrera": "Courses in this program",
+    "migas": "You are here",
+    "verCarrera": "The whole program: {carrera}"
+  },
+  "error404": {
+    "rotulo": "Error 404",
+    "titulo": "This page doesn't exist",
+    "texto": "The address changed or has a typo. The home page links to every program.",
+    "portada": "Go to the home page"
   }
 }

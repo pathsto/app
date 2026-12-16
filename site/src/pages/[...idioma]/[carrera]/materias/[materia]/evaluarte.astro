@@ -3,7 +3,7 @@
 // el link a la prueba de la materia, los casos prácticos con «Para comparar» oculto hasta que quien estudia dice que
 // respondió, la lista que se guarda por intento (con la frase de cada casilla) y el examen opcional para pegar en un chat.
 // Si las clases que cubre todavía no están todas publicadas, dice qué queda afuera (ver lib/cobertura.ts).
-import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import Pagina from "../../../../../layouts/Pagina.astro";
 import Md from "../../../../../components/Md.astro";
 import {
   idiomas,
@@ -79,7 +79,7 @@ const desafiosLinks = (materia.desafios ?? [])
   .map((d) => ({ numero: d.numero, texto: t("materia.desafio", { n: d.numero }), href: ir(materia.carrera, "materias", materia.id, "desafios", String(d.numero).padStart(2, "0")) }));
 ---
 
-<StarlightPage frontmatter={{ title: t("evaluarte.tituloPagina", { materia: materia.titulo }), tableOfContents: false }}>
+<Pagina titulo={t("evaluarte.tituloPagina", { materia: materia.titulo })} idioma={idioma}>
   <p><a href={volver}>{t("evaluarte.volver", { materia: materia.titulo })}</a></p>
   <section
     class="gufa-evaluarte"
@@ -249,7 +249,7 @@ const desafiosLinks = (materia.desafios ?? [])
       </section>
     )}
   </section>
-</StarlightPage>
+</Pagina>
 
 <script>
   import { iniciarEvaluarte } from "../../../../../lib/evaluarte-cliente";

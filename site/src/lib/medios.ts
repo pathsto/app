@@ -14,11 +14,11 @@ export const HOJA_KATEX = `/medios/katex/${VERSION_KATEX}/katex.min.css`;
 /**
  * La hoja de estilos de KaTeX como la sirve el sitio: solo con WOFF2, que entienden todos los navegadores de hoy, y con
  * dos arreglos: una fórmula aparte muy larga se desplaza en vez de ensanchar la página en celu, y los SVG de KaTeX
- * (raíces, flechas) no toman el estilo que Starlight les pone a las imágenes del Markdown.
+ * (raíces, flechas) no toman el estilo que el sitio les pone a las imágenes del Markdown.
  */
 export const cssKatex = () =>
   readFileSync(join(DIST_KATEX, "katex.min.css"), "utf8").replace(/,\s*url\([^)]*\.woff\)\s*format\("woff"\)|,\s*url\([^)]*\.ttf\)\s*format\("truetype"\)/g, "") +
-  "\n.katex-display{overflow-x:auto;overflow-y:hidden;padding-block:.25em}.sl-markdown-content .katex svg{display:block;max-width:none}\n";
+  "\n.katex-display{overflow-x:auto;overflow-y:hidden;padding-block:.25em}.gufa-md .katex svg{display:block;max-width:none}\n";
 
 /** Si la página tiene alguna fórmula, le suma en el <head> el link a la hoja de estilos de KaTeX. Si no, la deja igual. */
 export function conHojaDeFormulas(html: string): string {

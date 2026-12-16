@@ -7,12 +7,13 @@
 //   · En el resto (Entrar, Mi avance, Mi cuenta, Cómo funciona): ninguna barra (barra vacía); se llega desde el encabezado.
 // También da el recorrido completo de la carrera (todas sus páginas en el orden de antes) para los enlaces de página
 // anterior y siguiente, que así no cambian aunque la barra muestre menos.
-// La usa src/barra-ruta.ts, el middleware de rutas de Starlight, que la pone en cada página.
+// La usa la plantilla de las páginas (src/layouts/Pagina.astro): el encabezado, la navegación de la carrera y los enlaces
+// a la página anterior y la siguiente.
 import { prefijo, url } from "./contenido.ts";
 import { enOrden, conClases, type PlanDeCarrera, type MateriaDelPlanIndice } from "./indice.ts";
 import type { T } from "./traductor.ts";
 
-/** Un enlace y un grupo con la forma que Starlight usa en su barra (starlightRoute.sidebar). */
+/** Un enlace y un grupo de la navegación. */
 export interface Enlace {
   type: "link";
   label: string;

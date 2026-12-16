@@ -1,6 +1,10 @@
 {
   "sitio": {
-    "descripcion": "Guía Universal de Formación Abierta: carreras abiertas y gratuitas, hechas de repos."
+    "descripcion": "Guía Universal de Formación Abierta: carreras abiertas y gratuitas, hechas de repos.",
+    "saltar": "Ir al contenido",
+    "vecinas": "Página anterior y siguiente",
+    "anterior": "Anterior",
+    "siguiente": "Siguiente"
   },
   "pie": {
     "repos": "Repos en GitHub",
@@ -10,7 +14,11 @@
     "material": "Material:",
     "materialRepo": "la que dice cada repo",
     "materialOtras": "y la que dice cada repo",
-    "codigo": "Código de la app:"
+    "codigo": "Código de la app:",
+    "tema": "Tema",
+    "temaAuto": "Automático",
+    "temaClaro": "Claro",
+    "temaOscuro": "Oscuro"
   },
   "portada": {
     "titulo": "GUFA · Guía Universal de Formación Abierta",
@@ -934,6 +942,22 @@
     }
   },
   "encabezado": {
-    "avance": "Mi avance"
+    "avance": "Mi avance",
+    "nav": "Principal",
+    "inicio": "GUFA, inicio",
+    "materia": "Materia",
+    "carrera": "Carrera"
+  },
+  "navegacion": {
+    "materia": "En esta materia",
+    "carrera": "Materias de la carrera",
+    "migas": "Dónde estás",
+    "verCarrera": "Toda la carrera: {carrera}"
+  },
+  "error404": {
+    "rotulo": "Error 404",
+    "titulo": "Esta página no existe",
+    "texto": "La dirección cambió o tiene un error. Desde la portada llegás a todas las carreras.",
+    "portada": "Ir a la portada"
   }
 }

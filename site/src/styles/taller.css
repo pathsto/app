@@ -576,8 +576,14 @@ a.tarjeta:hover .tarjeta-titulo {
   background: var(--sol);
   color: var(--sobre-sol);
 }
-.caso a {
+.caso a:not(.btn) {
   color: var(--sobre-sol);
+}
+/* En la tarjeta amarilla, el botón es azul también en oscuro (el amarillo no cambia). */
+.caso .btn {
+  background: #2349ce;
+  border-color: #2349ce;
+  color: #fff;
 }
 .caso :focus-visible {
   outline-color: var(--sobre-sol);

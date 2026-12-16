@@ -99,7 +99,16 @@ async function completarActual(page) {
   } else if (await completar.count()) {
     await completar.click();
   } else if ((await li.getAttribute("data-tipo")) === "autoevaluacion") {
-    // Cada pregunta: la primera opción, o una respuesta abierta y «bien» en la autocorrección.
+    await responderChequeo(page, li);
+  } else {
+    return false;
+  }
+  return true;
+}
+
+/** Responde cada pregunta de un chequeo: la primera opción, o una respuesta abierta y «bien» en la autocorrección. */
+async function responderChequeo(page, li) {
+  {
     for (const q of await li.locator(".gufa-pregunta").all()) {
       if ((await q.getAttribute("data-tipo")) === "opcion") {
         await q.locator("input[type=radio]").first().check();
@@ -112,10 +121,7 @@ async function completarActual(page) {
       // Al responder la última, el paso se completa y se pliega: se espera la marca, no que se vea.
       await q.and(page.locator(".respondida")).waitFor({ state: "attached", timeout: 5000 });
     }
-  } else {
-    return false;
   }
-  return true;
 }
 
 const lista = clases(DIST);
@@ -225,6 +231,7 @@ try {
   for (const ruta of lista) await probarTodoAntesDePensar(ruta);
   for (const ruta of conDecision) await probarDecisionCerradaEnTodo(ruta);
   for (const ruta of conDecision) await probarPagina(ruta, probarDecision);
+  for (const ruta of conDecision) await probarPagina(ruta, probarSeguirDesdeDecision);
 } finally {
   await navegador.close();
   srv.close();
@@ -317,6 +324,14 @@ async function probarTodoAntesDePensar(ruta) {
     const siguiente = orden.find((p, i) => i > previa && p.tipo !== "decision" && (k === -1 || i < k));
     if (siguiente) await cuerpo(siguiente.id).waitFor({ state: "visible", timeout: 5000 });
     if (k !== -1) {
+      // La decisión se abre con el repaso hecho, que va antes.
+      for (const p of orden.slice(previa + 1, k)) {
+        assert.ok(await page.locator("#decision input[name=decision]").first().isDisabled(), `con ${p.id} sin hacer, la decisión se puede elegir`);
+        await assertTexto(page.locator("#decision .gufa-decision-elegida"), /\S/, "aviso de la decisión cerrada");
+        if (p.tipo === "autoevaluacion") await responderChequeo(page, page.locator(`#${p.id}`));
+        else await page.locator(`#${p.id} [data-accion=completar]`).click();
+        await page.locator(`#${p.id}.completo`).waitFor({ state: "attached", timeout: 5000 });
+      }
       const tras = orden.slice(k + 1)[0];
       assert.ok(await cuerpo(tras.id).isHidden(), "sin decidir, lo que viene después de la decisión se ve entero");
       await page.locator("#decision input[name=decision]").first().check();
@@ -403,7 +418,7 @@ async function probarPagina(ruta, probar) {
   const errores = [];
   page.on("pageerror", (e) => errores.push(`pageerror: ${e.message}`));
   page.on("console", (m) => m.type() === "error" && errores.push(`console: ${m.text()}`));
-  const api = { sesion: false, guardadas: [], intentos: [], desafios: [], desmarcados: [], respuestas: [], afuera: [] };
+  const api = { sesion: false, pasos: [], guardadas: [], intentos: [], desafios: [], desmarcados: [], respuestas: [], afuera: [] };
   await contexto.route("**/*", async (r) => {
     const url = new URL(r.request().url());
     if (url.origin !== base) {
@@ -431,6 +446,10 @@ async function probarPagina(ruta, probar) {
     if (url.pathname === "/api/cuenta" && api.sesion && r.request().method() === "DELETE") {
       api.borrada = true;
       api.sesion = false;
+      return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
+    }
+    if (url.pathname === "/api/pasos" && api.sesion) {
+      api.pasos.push(JSON.parse(r.request().postData() ?? "{}"));
       return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
     }
     if (url.pathname === "/api/progreso" && api.sesion) return r.fulfill({ status: 200, contentType: "application/json", body: '{"pasos":[],"entregas":[],"autoevaluaciones":[]}' });
@@ -1035,7 +1054,16 @@ async function probarDecision(page, api) {
   const k = orden.indexOf("decision");
   assert.ok(orden.slice(0, k).every((t) => t === "pregunta_previa" || t === "autoevaluacion"), `la decisión no va después de la previa y el repaso: ${orden.join(", ")}`);
   assert.ok(k === orden.length - 1 || !["pregunta_previa", "autoevaluacion"].includes(orden[k + 1]), `la decisión no va antes de la apertura o la lectura: ${orden.join(", ")}`);
-  // Es una pantalla, con su dirección (la usa Mi avance).
+  // Es una pantalla, con su dirección (la usa Mi avance). Se abre con la previa y el repaso hechos.
+  await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
+  await page.evaluate(() => {
+    const c = document.querySelector("#clase");
+    const pantallas = [...document.querySelectorAll(".gufa-pantalla")];
+    const antes = pantallas.slice(0, pantallas.indexOf(document.querySelector("#decision"))).map((p) => p.dataset.paso);
+    localStorage.setItem(`gufa:${c.dataset.carrera}:${c.dataset.clase}`, JSON.stringify({ completos: antes, fechas: {}, entregas: {}, autoev: {} }));
+  });
+  await page.reload({ waitUntil: "load" });
+  await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
   await page.evaluate(() => (location.hash = "decision"));
   await caja.waitFor({ state: "visible", timeout: 5000 });
   const { id, pregunta, clave } = await caja.evaluate((el) => {
@@ -1095,6 +1123,108 @@ async function probarDecision(page, api) {
   assert.equal(await tarjeta.locator("xpath=ancestor::li").locator(".num.ok").count(), 1, "ya comparada en su chequeo, y bien respondida después");
   await assertTexto(page.locator("#avance-seguir-texto"), /\S/);
   return `decisión ${id}, también en Mi avance`;
+}
+
+/**
+ * El orden y Seguir alrededor de la decisión: previa → repaso → decisión → lo demás. Mientras falte la previa o el repaso,
+ * la decisión está cerrada (ni Seguir ni su dirección llevan ahí), así Seguir nunca lleva a una pantalla que vuelve
+ * atrás. Desde la decisión, Seguir dice «Seguir: <título del paso siguiente>» y lleva a ese paso. Desde una lectura o un
+ * recurso, Seguir lo da por hecho: el contador y la barra suben, el tiempo que queda baja y queda así al recargar, sin
+ * sesión (en el navegador) y con sesión (POST /api/pasos).
+ */
+async function probarSeguirDesdeDecision(page, api) {
+  const idioma = new URL(page.url()).pathname.startsWith("/en/") ? "en" : "es";
+  const textos = JSON.parse(readFileSync(join(raizRepo, `site/src/textos/${idioma}.json`), "utf8"));
+  const visible = () => page.locator(".gufa-pantalla:not([hidden])").getAttribute("id");
+  const seguir = page.locator("#paso-seguir");
+  const cifras = () =>
+    page.evaluate(() => ({
+      hechos: Number(document.querySelector("#progreso-hechos").textContent.match(/\d+/)[0]),
+      // Los minutos que quedan: los de los pasos sin hacer (el texto los redondea).
+      minutos: [...document.querySelectorAll(".gufa-paso:not(.completo)")].reduce((a, p) => a + Number(p.dataset.min ?? 0), 0),
+      resta: document.querySelector("#progreso-resta").textContent,
+      barra: document.querySelectorAll(".gufa-progreso-barra span.hecho").length,
+    }));
+  await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
+  const { antes, despues, tituloDespues, tipoDespues } = await page.evaluate(() => {
+    const pantallas = [...document.querySelectorAll(".gufa-pantalla")];
+    const k = pantallas.findIndex((p) => p.id === "decision");
+    const sig = pantallas[k + 1];
+    return { antes: pantallas.slice(0, k).map((p) => p.id), despues: sig?.id ?? null, tituloDespues: sig?.dataset.titulo || sig?.dataset.tipoNombre, tipoDespues: sig?.dataset.tipo };
+  });
+  assert.ok(antes.length > 0, "la decisión no tiene una pregunta previa antes");
+
+  // Con la previa sin hacer: Seguir no se ofrece (no hay adónde avanzar), y la decisión no se abre por su dirección ni por el índice.
+  assert.equal(await visible(), antes[0], "la clase no arranca en la pregunta previa");
+  assert.ok(await seguir.isHidden(), `con la previa sin hacer, Seguir se ofrece: «${await seguir.textContent()}»`);
+  assert.ok(await page.locator("#paso-falta").isVisible(), "con la previa sin hacer, no dice que falta terminarla");
+  assert.equal(await page.locator(".gufa-indice-decision a").getAttribute("aria-disabled"), "true", "en el índice, la decisión se abre antes de la previa");
+  await page.evaluate(() => (location.hash = "decision"));
+  await page.waitForFunction(() => location.hash !== "#decision", null, { timeout: 5000 });
+  assert.equal(await visible(), antes[0], "la decisión se abrió por su dirección antes de la previa");
+
+  // Previa y repaso hechos, con su botón: recién ahí aparece la decisión, y el contador cuenta cada uno.
+  for (let i = 0; i < antes.length; i++) {
+    const id = antes[i];
+    assert.equal(await visible(), id, `el paso ${id} no se ve en su turno`);
+    assert.ok(await seguir.isHidden(), `con ${id} sin hacer, Seguir se ofrece: «${await seguir.textContent()}»`);
+    assert.ok(await completarActual(page), `no sé completar ${id}`);
+    await page.locator(`#${id}.completo`).waitFor({ state: "attached", timeout: 5000 });
+    assert.equal((await cifras()).hechos, i + 1, `el contador no subió al hacer ${id}`);
+    // Un chequeo se queda en su devolución: Seguir lleva a lo que viene.
+    if ((await visible()) === id) await seguir.click();
+  }
+  await page.locator("#decision:not([hidden])").waitFor({ timeout: 5000 });
+  assert.ok(await page.locator("#decision input[name=decision]").first().isEnabled(), "con la previa y el repaso hechos, la decisión sigue cerrada");
+
+  // Desde la decisión: Anterior vuelve al último paso de antes y Seguir dice adónde avanza, sin rótulos de pasos de antes.
+  assert.equal(await page.locator("#paso-anterior").getAttribute("href"), `#${antes.at(-1)}`);
+  if (despues) {
+    const esperado = `${textos.recorrido.seguirA.replace("{paso}", tituloDespues)} →`;
+    assert.equal((await seguir.textContent()).trim().replace(/\s+/g, " "), esperado, "Seguir desde la decisión no nombra el paso siguiente");
+    assert.equal(await seguir.getAttribute("href"), `#${despues}`, "Seguir desde la decisión no lleva al paso siguiente");
+    assert.ok(!(await seguir.textContent()).includes(textos.tipo.pregunta_previa), "Seguir desde la decisión nombra la pregunta previa");
+    await page.locator("#decision input[name=decision]").first().check();
+    await seguir.click();
+    await page.locator(`#${despues}:not([hidden])`).waitFor({ timeout: 5000 });
+  }
+
+  // Seguir en una lectura o un recurso lo da por hecho, al momento y después de recargar.
+  if (despues && (tipoDespues === "lectura" || tipoDespues === "recurso")) {
+    const antesDe = await cifras();
+    assert.ok(await seguir.isVisible(), `en ${tipoDespues}, Seguir no se ofrece`);
+    await seguir.click();
+    await page.locator(`#${despues}.completo`).waitFor({ state: "attached", timeout: 5000 });
+    const ahora = await cifras();
+    assert.equal(ahora.hechos, antesDe.hechos + 1, "Seguir en una lectura no subió el contador");
+    assert.equal(ahora.barra, antesDe.barra + 1, "Seguir en una lectura no avanzó la barra");
+    const min = Number(await page.locator(`#${despues}`).getAttribute("data-min"));
+    assert.equal(ahora.minutos, antesDe.minutos - min, "Seguir en una lectura no bajó el tiempo que queda");
+    await page.reload({ waitUntil: "load" });
+    await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
+    assert.deepEqual(await cifras(), ahora, "al recargar, el progreso no quedó");
+
+    // Con sesión: lo del navegador sube a la cuenta y Seguir en la lectura siguiente va a la API.
+    api.sesion = true;
+    await page.reload({ waitUntil: "load" });
+    await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
+    assert.equal((await cifras()).hechos, ahora.hechos, "con sesión, el contador no muestra lo hecho en el navegador");
+    assert.ok(api.pasos.some((p) => `paso-${p.paso}` === despues), "con sesión, lo hecho en el navegador no subió a la cuenta");
+    const otra = await page.evaluate(() => {
+      const a = document.querySelector(".gufa-paso.actual");
+      return a && (a.dataset.tipo === "lectura" || a.dataset.tipo === "recurso") ? a.id : null;
+    });
+    if (otra) {
+      await irAlActual(page);
+      const n = api.pasos.length;
+      await seguir.click();
+      await page.locator(`#${otra}.completo`).waitFor({ state: "attached", timeout: 5000 });
+      assert.equal(api.pasos.length, n + 1, "con sesión, Seguir en una lectura no guardó el paso en la API");
+      assert.equal((await cifras()).hechos, ahora.hechos + 1, "con sesión, Seguir en una lectura no subió el contador");
+    }
+    api.sesion = false;
+  }
+  return `orden ${antes.length} paso(s) → decisión → ${despues}, Seguir nombra lo que viene`;
 }
 
 async function assertTexto(locator, re, como = "texto") {

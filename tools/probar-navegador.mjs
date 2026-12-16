@@ -411,6 +411,8 @@ async function probarEvaluarte(page, api) {
         // Lo que falta va en una lista, con un enlace a cada cosa: la prueba de la materia, a su página.
         const faltan = await page.locator("#evaluarte-estado li a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
         assert.ok(faltan.length > 0 && faltan.some((h) => conVerdaderoFalso.includes(h)), `lo que falta no lleva a la prueba de la materia: ${faltan}`);
+        // Y los desafíos, a la página de cada uno.
+        if (regla.desafios.length) assert.ok(faltan.some((h) => /\/desafios\/\d{2}\/$/.test(h)), `lo que falta no lleva a cada desafío: ${faltan}`);
       }
 
       // La variante, hoy y con sesión: el intento va también a la API.

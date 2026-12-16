@@ -73,6 +73,10 @@ const faltaLinks = {
   casos: { texto: t("evaluarte.regla.faltaCasos"), href: "#casos" },
   desafios: { texto: t("evaluarte.regla.faltaDesafios"), href: `${volver}#clases` },
 };
+// Cada desafío escrito, con su página: lo que falta lleva a los que todavía no tienen las pruebas marcadas.
+const desafiosLinks = (materia.desafios ?? [])
+  .filter((d) => d.carpeta)
+  .map((d) => ({ numero: d.numero, texto: t("materia.desafio", { n: d.numero }), href: ir(materia.carrera, "materias", materia.id, "desafios", String(d.numero).padStart(2, "0")) }));
 ---
 
 <StarlightPage frontmatter={{ title: t("evaluarte.tituloPagina", { materia: materia.titulo }), tableOfContents: false }}>
@@ -88,6 +92,7 @@ const faltaLinks = {
     data-casos={JSON.stringify(datosCasos)}
     data-criterios={JSON.stringify(titulosCriterios)}
     data-falta={JSON.stringify(faltaLinks)}
+    data-desafios={JSON.stringify(desafiosLinks)}
     data-falta-titulo={regla?.clases ? textoTramo(t, "evaluarte.tramo.falta", regla.clases) : t("evaluarte.regla.falta")}
   >
     <p class="gufa-lead">{t("evaluarte.intro")}</p>

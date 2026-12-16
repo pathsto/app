@@ -67,7 +67,7 @@ const cuentaParaAprobar = usaEvaluacion(reglaEvaluacion(materia));
 <StarlightPage frontmatter={{ title: desafio.titulo, tableOfContents: false }}>
   <div class="gufa-desafio">
   <p class="gufa-meta">
-    <a href={ir(carrera, "materias", materia.id)}>{materia.titulo}</a> · {t("desafio.meta", { n: numeroDesafio(desafio) })} · {t("version", { v: desafio.version })}
+    <a href={ir(carrera, "materias", materia.id)}>{materia.titulo}</a> · {t("desafio.meta", { n: numeroDesafio(desafio) })}
     {desafio.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${desafio.estado ?? "borrador"}`)}</span>}
   </p>
   <AvisoIdioma estado={estado} idioma={idioma} />

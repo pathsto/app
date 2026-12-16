@@ -159,12 +159,25 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       const p = document.createElement("p");
       p.textContent = raiz.dataset.faltaTitulo ?? "";
       const ul = document.createElement("ul");
+      // Los desafíos: un enlace a cada uno que todavía no tiene las pruebas marcadas.
+      const paginas: { numero: number; texto: string; href: string }[] = JSON.parse(raiz.dataset.desafios ?? "[]");
+      const pendientes = paginas.filter((d) => !desafios.some((p) => p.desafio === d.numero));
       for (const f of falta) {
         const li = document.createElement("li");
-        const a = document.createElement("a");
-        a.href = links[f]?.href ?? "#";
-        a.textContent = links[f]?.texto ?? f;
-        li.append(a);
+        if (f === "desafios" && pendientes.length) {
+          li.append(`${links[f]?.texto ?? f}: `);
+          pendientes.forEach((d, i) => {
+            const a = document.createElement("a");
+            a.href = d.href;
+            a.textContent = d.texto;
+            li.append(...(i ? [", ", a] : [a]));
+          });
+        } else {
+          const a = document.createElement("a");
+          a.href = links[f]?.href ?? "#";
+          a.textContent = links[f]?.texto ?? f;
+          li.append(a);
+        }
         ul.append(li);
       }
       estado.replaceChildren(p, ul);

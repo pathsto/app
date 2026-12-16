@@ -23,7 +23,7 @@
       "titulo": "El plan de {carrera}",
       "explica": "Cada cuadrado es una materia, en columnas por paso.",
       "clases": "con clases para cursar",
-      "material": "con programa armado",
+      "material": "con programa, todavía sin clases",
       "plan": "en el plan",
       "mas": {
         "one": "Y una carrera más.",
@@ -84,7 +84,7 @@
       },
       "sinClases": "Todavía no hay clases para cursar.",
       "paraCursar": "Para cursar ya",
-      "conPrograma": "Con programa armado",
+      "conPrograma": "Todavía sin clases",
       "bloques": "Cómo se arma el plan",
       "correlatividades": "Ver correlatividades",
       "repo": "Ver el repo en GitHub",

@@ -190,7 +190,7 @@ export const nombreDeIdioma = (codigo: string, en: string): string => nombreIdio
 export const idiomasDeCarrera = (c: Carrera): string[] => idiomasDe(c);
 
 /** Un JSON en un idioma: el original con los textos de su traducción encima, si la hay. */
-function leerEn<T>(ruta: string, idioma: string): T {
+export function leerEn<T>(ruta: string, idioma: string): T {
   const datos = leerJson<T>(ruta);
   if (idioma === original()) return datos;
   const trad = rutaTraduccion(ruta, idioma);
@@ -409,7 +409,7 @@ export function unidades(clases: ClaseEnMateria[], desafios: DesafioEnMateria[] 
 export const numeroDesafio = (d: Desafio) => d.carpeta.slice(0, 2);
 
 /** Un Markdown en un idioma, sin el frontmatter de la traducción. Si no está traducido, el original. */
-function leerMd(dir: string, archivo: string, idioma: string): { texto: string; idioma: string } {
+export function leerMd(dir: string, archivo: string, idioma: string): { texto: string; idioma: string } {
   const en = idiomaDeArchivo(dir, archivo, idioma);
   const ruta = join(dir, en === original() ? archivo : rutaTraduccion(archivo, en));
   return { texto: frontmatter(readFileSync(ruta, "utf8")).cuerpo, idioma: en };

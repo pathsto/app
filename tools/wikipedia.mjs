@@ -84,9 +84,9 @@ function markdowns(dir, lista = []) {
   return lista;
 }
 
-/** Los links a Wikipedia de una carrera o base: [{ archivo, idioma (el del archivo), titulo, clave, texto, avisos }]. */
+/** Los links a Wikipedia de una carrera, una base o un curso en cápsulas: [{ archivo, idioma (el del archivo), titulo, clave, texto, avisos }]. */
 export function enlacesDeContenido(dir) {
-  const raizJson = ["carrera.json", "base.json"].map((n) => join(dir, n)).find(existsSync);
+  const raizJson = ["carrera.json", "base.json", "capsulas.json"].map((n) => join(dir, n)).find(existsSync);
   const idiomas = idiomasDe(raizJson ? JSON.parse(readFileSync(raizJson, "utf8")) : null);
   const enlaces = [];
   const avisos = [];

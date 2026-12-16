@@ -1051,5 +1051,89 @@
     "malBien": "Antes de leer habías elegido «{opcion}», que no era la correcta. ¿Qué de la lectura te hizo cambiar?",
     "malIgual": "Antes de leer habías elegido lo mismo, «{opcion}», y no era la correcta. Volvé a la lectura: ¿qué parte no encaja con esa idea?",
     "malOtra": "Antes de leer habías elegido «{opcion}», que tampoco era la correcta. Volvé a la lectura antes de seguir."
+  },
+  "capsulas": {
+    "rotulo": "Cápsulas",
+    "rotuloCurso": "Curso en cápsulas",
+    "unidad": "Unidad {n}",
+    "hilo": "Unidad {n} · {titulo}",
+    "posicion": "{n} de {total}",
+    "integracion": "Integración",
+    "minutos": "{n} min",
+    "deMemoria": "De memoria",
+    "deMemoriaBajada": "Sin volver a mirar arriba. Después ves la respuesta.",
+    "comprobar": "Comprobar",
+    "verRespuesta": "Ver la respuesta",
+    "tuRespuesta": "Tu respuesta",
+    "bien": "¡Bien!",
+    "mal": "No era esa.",
+    "laRespuesta": "La respuesta:",
+    "respuestaModelo": "Una respuesta posible:",
+    "comoTeFue": "¿Cómo te fue?",
+    "laSabia": "La sabía",
+    "noDelTodo": "No del todo",
+    "anotado": "Anotado.",
+    "elegi": "Elegí una opción.",
+    "escribiAlgo": "Escribí algo antes de mirar, aunque sea una palabra.",
+    "fuentes": "Fuentes",
+    "siguiente": "Seguir",
+    "repaso": "Repaso",
+    "repasoDe": {
+      "one": "De «{titulo}», que leíste hace 1 día",
+      "other": "De «{titulo}», que leíste hace {n} días"
+    },
+    "repasoVolver": "Volver a la cápsula",
+    "fin": "Fin de la unidad {n}",
+    "finBajada": "Lo que leíste vuelve en los próximos días, mezclado con lo nuevo, para que quede.",
+    "seguirUnidad": "Seguir con la unidad {n}: {titulo}",
+    "enPreparacion": "La unidad {n}, {titulo}, está en preparación.",
+    "vienen": "En esta unidad vienen después:",
+    "alCurso": "Todas las unidades",
+    "progreso": "{n} de {total} leídas",
+    "progresoNombre": "Leídas en esta unidad",
+    "sesion": "Tu avance queda en este navegador.",
+    "entrar": "Entrá para guardarlo en tu cuenta.",
+    "error": "No se pudo guardar en tu cuenta. Quedó en este navegador.",
+    "empezar": "Empezar",
+    "seguir": "Seguir con «{titulo}»",
+    "repasar": {
+      "one": "Hoy tenés 1 para repasar",
+      "other": "Hoy tenés {n} para repasar"
+    },
+    "terminado": "Leíste todas las cápsulas publicadas.",
+    "unidades": "Las unidades",
+    "unidadesBajada": "En orden. Cada una termina con una integración, un caso chico que junta sus ideas.",
+    "planificada": "en preparación",
+    "cuenta": {
+      "one": "1 cápsula",
+      "other": "{n} cápsulas"
+    },
+    "leidas": "{n} de {total} leídas",
+    "resumen": {
+      "one": "Una unidad, una idea por día en 2 o 3 minutos.",
+      "other": "{n} unidades, una idea por día en 2 o 3 minutos."
+    },
+    "publicadas": {
+      "one": "1 cápsula lista para leer",
+      "other": "{n} cápsulas listas para leer"
+    },
+    "portadaTitulo": "Cápsulas: aprender algo cada día",
+    "portadaBajada": "Cursos cortos para leer en el celular: una idea por pantalla, en 2 o 3 minutos, con preguntas de memoria y repasos que vuelven a los pocos días.",
+    "verCurso": "Ver el curso",
+    "yaLei": "Ya leí, preguntame",
+    "yaLeiBajada": "El texto se pliega mientras contestás, para que sea de memoria.",
+    "plegado": "El texto está plegado mientras contestás. Vuelve a abrirse cuando termines.",
+    "repasoTitulo": "Repaso de hoy",
+    "repasoBajada": "Preguntas de cápsulas que leíste hace unos días. Contestá de memoria: si una sale mal, vuelve mañana.",
+    "sinRepasos": "Hoy no tenés nada para repasar. Lo que leas vuelve al día siguiente, a los 3 días, a la semana y a las 3 semanas.",
+    "conRepasos": "Listo el repaso de hoy.",
+    "seguirLeyendo": "Seguir leyendo el curso",
+    "repasoSinJs": "El repaso se arma en el navegador y necesita JavaScript. Sin él, las preguntas de cada cápsula están en su unidad.",
+    "deMemoriaDe": "De memoria: {titulo}",
+    "deMemoriaDeN": "De memoria: {titulo}, {n} de {total}",
+    "progresoAca": {
+      "one": "{aca} de {total} · {n} leída",
+      "other": "{aca} de {total} · {n} leídas"
+    }
   }
 }

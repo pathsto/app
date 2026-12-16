@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gufa.dev/schemas/capsula.schema.json",
+  "title": "Cápsula",
+  "description": "Una cápsula: una sola idea en texto.md, sus fuentes y las preguntas para contestar de memoria al terminar de leerla. El sitio muestra la respuesta recién después de contestar, y vuelve a las preguntas en los días de repaso del curso.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "titulo", "version", "minutos", "fuentes", "preguntas"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+/[0-9]{2}$", "description": "<unidad>/<NN>: el id de la unidad y el número de la cápsula. Con él se guarda el avance." },
+    "titulo": { "type": "string", "minLength": 3 },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "estado": { "enum": ["borrador", "revision", "publicada"] },
+    "minutos": { "type": "integer", "minimum": 1, "maximum": 8, "description": "Minutos de lectura: 2 o 3 en una cápsula, un poco más en una integración." },
+    "fuentes": {
+      "type": "array",
+      "minItems": 1,
+      "description": "De dónde sale lo que dice la cápsula: fichas de recursos.json, en la raíz del repo.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref"],
+        "properties": {
+          "ref": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "para_que": { "type": "string", "minLength": 5, "description": "Qué parte de la obra respalda la cápsula." }
+        }
+      }
+    },
+    "preguntas": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "description": "Una o dos en una cápsula; hasta cuatro en una integración. Mismo formato que una autoevaluación de clase.",
+      "items": { "$ref": "autoevaluacion.schema.json#/properties/preguntas/items" }
+    },
+    "repaso": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "description": "Preguntas solo para el repaso: no aparecen al leer la cápsula, vuelven en los días de repaso del curso (de a una, rotando). Conviene que sean un caso nuevo con la misma idea. Sin este campo, el repaso usa las preguntas de la cápsula.",
+      "items": { "$ref": "autoevaluacion.schema.json#/properties/preguntas/items" }
+    }
+  }
+}

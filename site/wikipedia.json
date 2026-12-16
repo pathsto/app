@@ -1,4 +1,108 @@
 {
+  "en:Ad_hominem": {
+    "titulo": "Ad hominem",
+    "extracto": "Ad hominem, short for argumentum ad hominem, is a rhetorical tactic of attacking the character, motive, or some other attribute of the person making an argument rather than the substance of the argument itself. This avoids genuine debate by creating a diversion often using a totally irrelevant, but often highly charged attribute of the opponent's character or background. The most common form of this fallacy is \"A\" makes a claim of \"fact\", to which \"B\" asserts that \"A\" has a personal trait, quality or physical attribute that is repugnant thereby going off-topic, and hence \"B\" concludes that \"A\" has their \"fact\" wrong – without ever addressing the point of the debate.",
+    "url": "https://en.wikipedia.org/wiki/Ad_hominem",
+    "idioma": "en",
+    "revision": "1390666421",
+    "consultado": "2026-12-16"
+  },
+  "en:Affirming_the_consequent": {
+    "titulo": "Affirming the consequent",
+    "extracto": "In propositional logic, affirming the consequent is a formal fallacy that is committed when, in the context of an indicative conditional statement, it is stated that because the consequent is true, therefore the antecedent is true. It takes on the following form:If P, then Q.\nQ.\nTherefore, P.",
+    "url": "https://en.wikipedia.org/wiki/Affirming_the_consequent",
+    "idioma": "en",
+    "revision": "1383661718",
+    "consultado": "2026-12-16"
+  },
+  "en:Argument": {
+    "titulo": "Argument",
+    "extracto": "An argument is one or more premises—sentences, statements, or propositions—directed towards arriving at a logical conclusion. The purpose of an argument is to give reasons for one's thinking and understanding via justification, explanation, or persuasion. As a series of logical steps, arguments are intended to determine or show the degree of truth or acceptability of a logical conclusion.",
+    "url": "https://en.wikipedia.org/wiki/Argument",
+    "idioma": "en",
+    "revision": "1387468675",
+    "consultado": "2026-12-16"
+  },
+  "en:Argument_from_authority": {
+    "titulo": "Argument from authority",
+    "extracto": "An argument from authority is a form of argument in which the opinion of an authority figure is used as evidence to support an argument. While most sources agree this is not a valid form of logical proof and therefore obtaining knowledge in this way is fallible, there is disagreement on the general extent to which it is fallible. Historically, opinion on the appeal to authority has been divided: it is listed as a non-fallacious argument as often as a fallacious argument in various sources.",
+    "url": "https://en.wikipedia.org/wiki/Argument_from_authority",
+    "idioma": "en",
+    "revision": "1390176617",
+    "consultado": "2026-12-16"
+  },
+  "en:Deductive_reasoning": {
+    "titulo": "Deductive reasoning",
+    "extracto": "Deductive reasoning is the process of drawing valid inferences. An inference is valid if its conclusion follows logically from its premises, meaning that it is impossible for the premises to be true and the conclusion to be false. For example, the inference from the premises \"all men are mortal\" and \"Socrates is a man\" to the conclusion \"Socrates is mortal\" is deductively valid. An argument is sound if it is valid and all its premises are true. One approach defines deduction in terms of the intentions of the author: they have to intend for the premises to offer deductive support to the conclusion. With the help of this modification, it is possible to distinguish valid from invalid deductive reasoning: it is invalid if the author's belief about the deductive support is false, but even invalid deductive reasoning is a form of deductive reasoning.",
+    "url": "https://en.wikipedia.org/wiki/Deductive_reasoning",
+    "idioma": "en",
+    "revision": "1387494832",
+    "consultado": "2026-12-16"
+  },
+  "en:Denying_the_antecedent": {
+    "titulo": "Denying the antecedent",
+    "extracto": "Denying the antecedent is a formal fallacy of inferring the inverse from an original statement. Phrased another way, denying the antecedent occurs in the context of an indicative conditional statement and assumes that the negation of the antecedent implies the negation of the consequent. It is a type of mixed hypothetical syllogism that takes on the following form:If P, then Q.\nNot P.\nTherefore, not Q.",
+    "url": "https://en.wikipedia.org/wiki/Denying_the_antecedent",
+    "idioma": "en",
+    "revision": "1382987984",
+    "consultado": "2026-12-16"
+  },
+  "en:Enthymeme": {
+    "titulo": "Enthymeme",
+    "extracto": "An enthymeme is an argument with a hidden premise. Enthymemes are usually developed from premises that accord with the audience's view of the world and what is taken to be common sense. However, where the general premise of a syllogism is supposed to be true, making the subsequent deduction necessary, the general premise of an enthymeme is merely probable, which leads only to a tentative conclusion. Originally theorized by Aristotle, there are four types of enthymeme, at least two of which are described in Aristotle's work.",
+    "url": "https://en.wikipedia.org/wiki/Enthymeme",
+    "idioma": "en",
+    "revision": "1378848895",
+    "consultado": "2026-12-16"
+  },
+  "en:Fallacy": {
+    "titulo": "Fallacy",
+    "extracto": "A fallacy is the use of invalid or otherwise faulty reasoning in the construction of an argument that may appear to be well-reasoned if unnoticed. The term was introduced in the Western intellectual tradition by the Aristotelian De Sophisticis Elenchis.",
+    "url": "https://en.wikipedia.org/wiki/Fallacy",
+    "idioma": "en",
+    "revision": "1386301164",
+    "consultado": "2026-12-16"
+  },
+  "en:False_dilemma": {
+    "titulo": "False dilemma",
+    "extracto": "A false dilemma, also referred to as false dichotomy or false binary, is an informal fallacy based on a premise that erroneously limits what options are available. The source of the fallacy lies not in an invalid form of inference but in a false premise. This premise has the form of a disjunctive claim: it asserts that one among a number of alternatives must be true. This disjunction is problematic because it oversimplifies the choice by excluding viable alternatives, presenting the interlocutor with only two absolute choices when in fact there could be many.",
+    "url": "https://en.wikipedia.org/wiki/False_dilemma",
+    "idioma": "en",
+    "revision": "1370550098",
+    "consultado": "2026-12-16"
+  },
+  "en:Faulty_generalization": {
+    "titulo": "Faulty generalization",
+    "extracto": "A faulty generalization is an informal fallacy wherein a conclusion is drawn about all or many instances of a phenomenon on the basis of one or a few instances of that phenomenon. It is similar to a proof by example in mathematics. It is an example of jumping to conclusions. For example, one may generalize about all people or all members of a group from what one knows about just one or a few people:If one meets a rude person from a given country X, one may suspect that most people in country X are rude.\nIf one sees only white swans, one may suspect that all swans are white.",
+    "url": "https://en.wikipedia.org/wiki/Faulty_generalization",
+    "idioma": "en",
+    "revision": "1385952996",
+    "consultado": "2026-12-16"
+  },
+  "en:Inductive_reasoning": {
+    "titulo": "Inductive reasoning",
+    "extracto": "Inductive reasoning refers to a variety of methods of reasoning in which the conclusion of an argument is supported with some degree of probability, but not deductive certainty. Unlike deductive reasoning, where the conclusion is certain, given the premises are correct, inductive reasoning produces conclusions that are at best probable, given the premises provided.",
+    "url": "https://en.wikipedia.org/wiki/Inductive_reasoning",
+    "idioma": "en",
+    "revision": "1390746632",
+    "consultado": "2026-12-16"
+  },
+  "en:Modus_ponens": {
+    "titulo": "Modus ponens",
+    "extracto": "In propositional logic, modus ponens, also known as modus ponendo ponens, conditional elimination, implication elimination, or affirming the antecedent, is a deductive argument form and rule of inference. It can be summarized as \"P implies Q. P is true. Therefore, Q must also be true.\"",
+    "url": "https://en.wikipedia.org/wiki/Modus_ponens",
+    "idioma": "en",
+    "revision": "1384244741",
+    "consultado": "2026-12-16"
+  },
+  "en:Modus_tollens": {
+    "titulo": "Modus tollens",
+    "extracto": "In propositional logic, modus tollens (MT), also known as modus tollendo tollens and denying the consequent, is a deductive argument form and a rule of inference. Modus tollens is a mixed hypothetical syllogism that takes the form of \"If P, then Q. Not Q. Therefore, not P.\" It is an application of the general truth that if a statement is true, then so is its contrapositive. The form shows that inference from P implies Q to the negation of Q implies the negation of P is a valid argument.",
+    "url": "https://en.wikipedia.org/wiki/Modus_tollens",
+    "idioma": "en",
+    "revision": "1377904918",
+    "consultado": "2026-12-16"
+  },
   "en:Newline": {
     "titulo": "Newline",
     "extracto": "A newline is a control character or sequence of control characters in character encoding specifications such as ASCII, EBCDIC, Unicode, etc. A newline is used to signify the end of a line of text and the start of a new one.",
@@ -7,12 +111,212 @@
     "revision": "1389561764",
     "consultado": "2026-12-16"
   },
+  "en:Principle_of_charity": {
+    "titulo": "Principle of charity",
+    "extracto": "In philosophy and rhetoric, the principle of charity or charitable interpretation requires interpreting a speaker's statements in the most rational way possible and, in the case of any argument, considering its best, strongest possible interpretation. In its narrowest sense, the goal of this methodological principle is to avoid attributing irrationality, logical fallacies, or falsehoods to the others' statements when a coherent, rational interpretation of the statements is available. According to Simon Blackburn, \"it constrains the interpreter to maximize the truth or rationality in the subject's sayings.\"",
+    "url": "https://en.wikipedia.org/wiki/Principle_of_charity",
+    "idioma": "en",
+    "revision": "1387144024",
+    "consultado": "2026-12-16"
+  },
+  "en:Slippery_slope": {
+    "titulo": "Slippery slope",
+    "extracto": "In a slippery-slope argument, a course of action is rejected because the slippery slope advocate believes it will lead to a chain reaction resulting in an undesirable end or ends. The core of the slippery slope argument is that a specific decision under debate is likely to result in unintended consequences. The strength of such an argument depends on whether the small step really is likely to lead to the effect. This is quantified in terms of what is known as the warrant.",
+    "url": "https://en.wikipedia.org/wiki/Slippery_slope",
+    "idioma": "en",
+    "revision": "1377204257",
+    "consultado": "2026-12-16"
+  },
+  "en:Spaced_repetition": {
+    "titulo": "Spaced repetition",
+    "extracto": "Spaced repetition is an evidence-based learning technique that is usually performed with flashcards. Newly introduced and more difficult flashcards are shown more frequently, while older and less difficult flashcards are shown less frequently in order to exploit the psychological spacing effect. The use of spaced repetition has been proven to increase the rate of learning.",
+    "url": "https://en.wikipedia.org/wiki/Spaced_repetition",
+    "idioma": "en",
+    "revision": "1383252775",
+    "consultado": "2026-12-16"
+  },
+  "en:Straw_man": {
+    "titulo": "Straw man",
+    "extracto": "A straw man fallacy is the informal fallacy of refuting an argument different from the one actually under discussion, while not recognizing or acknowledging the distinction. One who engages in this fallacy is said to be \"attacking a straw man\".",
+    "url": "https://en.wikipedia.org/wiki/Straw_man",
+    "idioma": "en",
+    "revision": "1383750267",
+    "consultado": "2026-12-16"
+  },
+  "en:Testing_effect": {
+    "titulo": "Testing effect",
+    "extracto": "The testing effect suggests long-term memory is increased when part of the learning period is devoted to retrieving information from memory. It is different from the more general practice effect, defined in the APA Dictionary of Psychology as \"any change or improvement that results from practice or repetition of task items or activities.\"",
+    "url": "https://en.wikipedia.org/wiki/Testing_effect",
+    "idioma": "en",
+    "revision": "1386002470",
+    "consultado": "2026-12-16"
+  },
+  "en:Validity_(logic)": {
+    "titulo": "Validity (logic)",
+    "extracto": "\nIn logic, specifically in deductive reasoning, an argument is valid if and only if it takes a form that makes it impossible for the premises to be true and the conclusion nevertheless to be false. It is not required for a valid argument to have premises that are actually true, but to have premises that, if they were true, would guarantee the truth of the argument's conclusion. Valid arguments must be clearly expressed by means of sentences called well-formed formulas.",
+    "url": "https://en.wikipedia.org/wiki/Validity_(logic)",
+    "idioma": "en",
+    "revision": "1377255321",
+    "consultado": "2026-12-16"
+  },
+  "es:Acertijo_del_puente_y_la_antorcha": {
+    "titulo": "Acertijo del puente y la antorcha",
+    "extracto": "El problema del puente y la antorcha es un acertijo lógico de la categoría de acertijos de cruzar el río, en el que un número de personajes debe cruzar un río cumpliendo una serie de restricciones.",
+    "url": "https://es.wikipedia.org/wiki/Acertijo_del_puente_y_la_antorcha",
+    "idioma": "es",
+    "revision": "175038162",
+    "consultado": "2026-12-16"
+  },
+  "es:Afirmación_del_consecuente": {
+    "titulo": "Afirmación del consecuente",
+    "extracto": "En lógica, la afirmación del consecuente, también llamado error recíproco o error converso, es una falacia formal. Esta se comete al tomar una afirmación condicional verdadera \"Si A, entonces B\", e incorrectamente afirmar su recíproca o conversa \"Si B, entonces A\". Esto es un error, porque el consecuente B puede tener otras razones para ocurrir aparte de A.",
+    "url": "https://es.wikipedia.org/wiki/Afirmaci%C3%B3n_del_consecuente",
+    "idioma": "es",
+    "revision": "160735966",
+    "consultado": "2026-12-16"
+  },
+  "es:Argumento": {
+    "titulo": "Argumento",
+    "extracto": "Un argumento es la expresión oral o escrita de un razonamiento o idea mediante el cual se intenta probar, validar, refutar o justificar una proposición o tesis.\nLas cualidades fundamentales de un argumento son la consistencia y coherencia; entendiendo por tal el hecho de que el contenido de la expresión, discurso u obra adquiera un sentido o significado que se dirige a un interlocutor con finalidades diferentes:Como contenido de verdad: consistencia y coherencia con otras verdades admitidas, o con referencia a un hecho o situación que haga verdadero o falso dicho contenido.\nComo esquema lógico-formal: consistencia y coherencia con un sistema que no admite contradicción.\nComo función lógico-matemática: consistencia y coherencia con el hecho de «ser algo real» frente a una mera posibilidad lógica que define un mundo o una situación posible en un determinado marco teórico que justifica la función.\nComo discurso dirigido a la persuasión como motivación para promover o proponer una determinada acción.\nComo finalidad de acción: consistencia o coherencia con otros intereses o motivaciones del individuo o individuos receptores del contenido como motivación a actuar de determinada manera.",
+    "url": "https://es.wikipedia.org/wiki/Argumento",
+    "idioma": "es",
+    "revision": "175747675",
+    "consultado": "2026-12-16"
+  },
+  "es:Argumento_ad_hominem": {
+    "titulo": "Argumento ad hominem",
+    "extracto": "\nEn lógica, se denominan como argumento ad hominem o falacia ad hominem varios tipos de argumentos, muchos de los cuales considerados falacias informales, que consisten en refutar una afirmación en función del carácter o de algún atributo del emisor de la afirmación, en lugar de analizar el contenido sustancial del argumento en sí mismo. Generalmente sigue la siguiente estructura: «A afirma x; B afirma que A tiene algo cuestionable; luego, por extensión, B afirma que x es cuestionable». La conclusión también suele indicar que lo que afirma A no merece ser tenido en cuenta.",
+    "url": "https://es.wikipedia.org/wiki/Argumento_ad_hominem",
+    "idioma": "es",
+    "revision": "176341060",
+    "consultado": "2026-12-16"
+  },
+  "es:Argumento_ad_verecundiam": {
+    "titulo": "Argumento ad verecundiam",
+    "extracto": "Un argumentum ad verecundiam, argumento de autoridad o magister dixit es una forma de falacia. Consiste en defender algo como verdadero porque quien es citado en el argumento tiene autoridad en la materia.",
+    "url": "https://es.wikipedia.org/wiki/Argumento_ad_verecundiam",
+    "idioma": "es",
+    "revision": "174560456",
+    "consultado": "2026-12-16"
+  },
+  "es:Entimema": {
+    "titulo": "Entimema",
+    "extracto": "En lógica, entimema es el nombre que recibe un silogismo en el que se ha suprimido alguna de las premisas o la conclusión, por considerarse obvias o implícitas en el enunciado. Al entimema se le conoce también como silogismo truncado.",
+    "url": "https://es.wikipedia.org/wiki/Entimema",
+    "idioma": "es",
+    "revision": "159721252",
+    "consultado": "2026-12-16"
+  },
+  "es:Falacia": {
+    "titulo": "Falacia",
+    "extracto": "En lógica, una falacia es un argumento que parece válido, pero no lo es. Algunas falacias se cometen intencionadamente para persuadir o manipular a los demás, mientras que otras se cometen sin intención debido a descuidos o ignorancia. En ocasiones las falacias pueden ser muy sutiles y persuasivas, por lo que se debe poner mucha atención para detectarlas.",
+    "url": "https://es.wikipedia.org/wiki/Falacia",
+    "idioma": "es",
+    "revision": "176696194",
+    "consultado": "2026-12-16"
+  },
+  "es:Falacia_del_hombre_de_paja": {
+    "titulo": "Falacia del hombre de paja",
+    "extracto": "La falacia del hombre de paja, del espantapájaros o del monigote es una forma de argumento y una falacia informal por la que se da la impresión de refutar un argumento, pero se hace a través de una idea que no va en la línea de argumentación de la discusión, por lo que no se refuta debidamente el tema de fondo. Se dice que quienes se involucran en esta falacia, en realidad están «atacando a un hombre de paja». El nombre proviene de los monigotes medievales para entrenamiento militar, donde el argumento falaz es figurativamente colocado como un oponente más fácil de vencer que el argumento original.",
+    "url": "https://es.wikipedia.org/wiki/Falacia_del_hombre_de_paja",
+    "idioma": "es",
+    "revision": "174560457",
+    "consultado": "2026-12-16"
+  },
+  "es:Falso_dilema": {
+    "titulo": "Falso dilema",
+    "extracto": "La falacia informal del falso dilema involucra una situación en la que se presentan dos puntos de vista como las únicas opciones posibles, cuando en realidad existen una o más opciones alternativas que no han sido consideradas. Las dos alternativas son con frecuencia, aunque no siempre, los puntos de vista más extremos dentro de un espectro de posibilidades. En vez de tales simplificaciones extremistas suele ser más apropiado considerar el rango completo de opciones, como en la lógica difusa. El falso dilema también es conocido como dilema falsificado, falacia del tercero excluido, falsa dicotomía, falsa oposición, falsa dualidad, falso correlativo o bifurcación.",
+    "url": "https://es.wikipedia.org/wiki/Falso_dilema",
+    "idioma": "es",
+    "revision": "161886275",
+    "consultado": "2026-12-16"
+  },
+  "es:Generalización_apresurada": {
+    "titulo": "Generalización apresurada",
+    "extracto": "En lógica, la generalización apresurada, generalización indebida, Según quien o inducción indebida es una falacia informal que se comete al inferir una conclusión general a partir de una prueba insuficiente. Una generalización apresurada puede dar lugar a una mala inducción y por tanto a una conclusión errónea. Por ejemplo, considérese el siguiente argumento:Juan es alto y es rápido.\nMaría es alta y es rápida.\nMatías es alto y es rápido.\nPor lo tanto, todas las personas altas son rápidas.",
+    "url": "https://es.wikipedia.org/wiki/Generalizaci%C3%B3n_apresurada",
+    "idioma": "es",
+    "revision": "169856222",
+    "consultado": "2026-12-16"
+  },
+  "es:Modus_ponendo_ponens": {
+    "titulo": "Modus ponendo ponens",
+    "extracto": "El modus ponendo ponens es una forma de argumento válido y una de las reglas de inferencia en lógica proposicional. Se puede resumir como «si P implica Q; y si P es verdad; entonces Q también es verdad». La historia del modus ponendo ponens se remonta a la antigüedad.",
+    "url": "https://es.wikipedia.org/wiki/Modus_ponendo_ponens",
+    "idioma": "es",
+    "revision": "163862784",
+    "consultado": "2026-12-16"
+  },
+  "es:Modus_tollendo_tollens": {
+    "titulo": "Modus tollendo tollens",
+    "extracto": "El modus tollendo tollens es una forma de argumento válida y una regla de inferencia en lógica proposicional. Se puede resumir como \"Si P implica Q, y Q no es cierto, entonces P no es cierto\".",
+    "url": "https://es.wikipedia.org/wiki/Modus_tollendo_tollens",
+    "idioma": "es",
+    "revision": "166039572",
+    "consultado": "2026-12-16"
+  },
+  "es:Negación_del_antecedente": {
+    "titulo": "Negación del antecedente",
+    "extracto": "En lógica, la negación del antecedente, también llamado error inverso, es una falacia formal. Esta se comete al tomar una afirmación condicional verdadera, e incorrectamente afirmar su inversa. Esto es un error, porque el consecuente B puede tener otras razones para ocurrir aparte de A.",
+    "url": "https://es.wikipedia.org/wiki/Negaci%C3%B3n_del_antecedente",
+    "idioma": "es",
+    "revision": "159577952",
+    "consultado": "2026-12-16"
+  },
   "es:Nueva_línea": {
     "titulo": "Nueva línea",
     "extracto": "En informática, nueva línea es un carácter especial, o secuencia de caracteres, que indica el final de una línea de texto y el paso a la siguiente. Se le llama así porque el carácter a la derecha del nueva línea aparecerá en la línea de debajo de los caracteres que había a la izquierda, por tanto en una línea nueva.",
     "url": "https://es.wikipedia.org/wiki/Nueva_l%C3%ADnea",
     "idioma": "es",
     "revision": "163657258",
+    "consultado": "2026-12-16"
+  },
+  "es:Pendiente_resbaladiza": {
+    "titulo": "Pendiente resbaladiza",
+    "extracto": "En debate o retórica, la pendiente resbaladiza es una de las teorías informales clásicas. Sugiere que una acción iniciará una cadena de eventos que culminarán en un evento posterior predecible, sin establecer o cuantificar las contingencias relevantes. El argumento se conoce también como el efecto dominó. Para evitar caer en la falacia se deben aportar argumentos para la conexión entre los sucesos y tener en cuenta que a medida que se desencadenan más sucesos la probabilidad de que estos ocurran es siempre menor.",
+    "url": "https://es.wikipedia.org/wiki/Pendiente_resbaladiza",
+    "idioma": "es",
+    "revision": "164380980",
+    "consultado": "2026-12-16"
+  },
+  "es:Principio_de_caridad": {
+    "titulo": "Principio de caridad",
+    "extracto": "En filosofía y retórica, el principio de caridad demanda que las declaraciones del interlocutor sean interpretadas como racionales y, en caso de disputa, que se considere su interpretación más sólida. En su sentido más estricto, el objetivo de este principio metodológico es evitar atribuir irracionalidad, falacias lógicas o falsedades a las declaraciones de los demás, cuando es posible realizar una interpretación coherente y racional de las mismas. Según Simon Blackburn «limita al intérprete a maximizar la verdad o racionalidad en los dichos de la otra persona».",
+    "url": "https://es.wikipedia.org/wiki/Principio_de_caridad",
+    "idioma": "es",
+    "revision": "161932257",
+    "consultado": "2026-12-16"
+  },
+  "es:Razonamiento_deductivo": {
+    "titulo": "Razonamiento deductivo",
+    "extracto": "El razonamiento deductivo o deducción es el proceso lógico que consiste en obtener inferencias deductivas. Una inferencia es deductivamente válida si su conclusión se sigue lógicamente de sus premisas, es decir, si es imposible que las premisas sean verdaderas y la conclusión falsa. Por ejemplo, la inferencia de las premisas \"todos los hombres son mortales\" y \"Sócrates es hombre\" a la conclusión \"Sócrates es mortal\" es deductivamente válida. Un argumento es sólido si es válido y todas sus premisas son verdaderas. Algunos teóricos definen la deducción en términos de las intenciones del autor para facilitar la distinción entre el razonamiento deductivo válido y el inválido.",
+    "url": "https://es.wikipedia.org/wiki/Razonamiento_deductivo",
+    "idioma": "es",
+    "revision": "170836092",
+    "consultado": "2026-12-16"
+  },
+  "es:Razonamiento_inductivo": {
+    "titulo": "Razonamiento inductivo",
+    "extracto": "El razonamiento inductivo o inducción es una forma de razonamiento en que la verdad de las premisas apoyan la conclusión, pero no la garantizan.",
+    "url": "https://es.wikipedia.org/wiki/Razonamiento_inductivo",
+    "idioma": "es",
+    "revision": "175325997",
+    "consultado": "2026-12-16"
+  },
+  "es:Repaso_espaciado": {
+    "titulo": "Repaso espaciado",
+    "extracto": "El repaso espaciado o sistema de repetición por espacios se refiere a un conjunto de técnicas de aprendizaje diseñadas para mejorar la retención a largo plazo mediante la distribución de sesiones de repaso en intervalos específicos y progresivamente espaciados en el tiempo.",
+    "url": "https://es.wikipedia.org/wiki/Repaso_espaciado",
+    "idioma": "es",
+    "revision": "173937597",
+    "consultado": "2026-12-16"
+  },
+  "es:Validez_(lógica)": {
+    "titulo": "Validez (lógica)",
+    "extracto": "En lógica, la validez es una propiedad que tienen los argumentos cuando las premisas implican la conclusión. Si la conclusión es una consecuencia lógica de las premisas, se dice que el argumento es deductivamente válido. Algunos consideran estas dos nociones idénticas y usan ambos términos indistintamente. Otros, sin embargo, consideran que puede haber argumentos que no sean deductivamente válidos, como las inducciones. En cualquier caso, de las inducciones a veces se dice que son buenas o malas, en vez de válidas o inválidas.",
+    "url": "https://es.wikipedia.org/wiki/Validez_(l%C3%B3gica)",
+    "idioma": "es",
+    "revision": "173940979",
     "consultado": "2026-12-16"
   }
 }

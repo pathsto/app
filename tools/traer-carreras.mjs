@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Junta en una carpeta cada carrera y cada base de materias comunes de carreras.json, y escribe en la salida dos líneas,
-// CARRERAS=… y BASES=…, con las carpetas separadas por comas: se pasan tal cual con env $(…). Lo usan el build de Docker y el CI.
+// CARRERAS=…, BASES=… y CAPSULAS=… (los cursos en cápsulas), con las carpetas separadas por comas: se pasan tal cual con env $(…). Lo usan el build de Docker y el CI.
 // Si se pasa --local <carpeta> (una o varias veces) y ahí hay una carrera o una base (o varias, una por subcarpeta) cuyo
 // carrera.json o base.json dice el mismo repo, se copia esa y no se clona nada. Las demás se clonan por HTTPS, solo la
 // última versión de su rama.
@@ -8,7 +8,7 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { configuradas, basesConfiguradas } from "./carrera.mjs";
+import { configuradas, basesConfiguradas, capsulasConfiguradas } from "./carrera.mjs";
 
 const args = process.argv.slice(2);
 const locales = [];
@@ -22,7 +22,7 @@ function copiasLocales(dirs) {
     if (!existsSync(dir)) continue;
     const candidatas = [dir, ...readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => join(dir, e.name))];
     for (const c of candidatas) {
-      for (const archivo of ["carrera.json", "base.json"]) {
+      for (const archivo of ["carrera.json", "base.json", "capsulas.json"]) {
         const ruta = join(c, archivo);
         if (!existsSync(ruta)) continue;
         const { repo } = JSON.parse(readFileSync(ruta, "utf8"));
@@ -49,7 +49,9 @@ const traer = ({ repo, rama }) => {
 };
 const carreras = configuradas().map(traer);
 const bases = basesConfiguradas().map(traer);
-const usados = new Set([...configuradas(), ...basesConfiguradas()].map((c) => c.repo));
+const cursos = capsulasConfiguradas().map(traer);
+const usados = new Set([...configuradas(), ...basesConfiguradas(), ...capsulasConfiguradas()].map((c) => c.repo));
 for (const repo of disponibles.keys()) if (!usados.has(repo)) console.error(`aviso: la copia local de ${repo} no está en carreras.json; no se usa`);
 console.log(`CARRERAS=${carreras.join(",")}`);
 console.log(`BASES=${bases.join(",")}`);
+console.log(`CAPSULAS=${cursos.join(",")}`);

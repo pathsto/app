@@ -1,9 +1,12 @@
 {
-  "$comentario": "Las carreras que muestra el sitio, en este orden, y las bases: los repos de materias comunes que las carreras suman a su plan. Cada una vive en su propio repo de GitHub. Sumar una carrera es agregar una línea en carreras: repo es owner/nombre; dir, dónde está clonada (por defecto ../nombre, al lado de esta carpeta); rama, cuál usa Docker (por defecto main). Las bases van igual, en bases.",
+  "$comentario": "Las carreras que muestra el sitio, en este orden, y las bases: los repos de materias comunes que las carreras suman a su plan. Cada una vive en su propio repo de GitHub. Sumar una carrera es agregar una línea en carreras: repo es owner/nombre; dir, dónde está clonada (por defecto ../nombre, al lado de esta carpeta); rama, cuál usa Docker (por defecto main). Las bases van igual, en bases. Los cursos en cápsulas (docs/capsulas.md) van igual, en capsulas.",
   "carreras": [
     { "repo": "msenatori/gufa_ciberseguridad" }
   ],
   "bases": [
     { "repo": "msenatori/gufa_base" }
+  ],
+  "capsulas": [
+    { "repo": "msenatori/gufa_capsula_pensamiento" }
   ]
 }

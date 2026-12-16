@@ -1,0 +1,137 @@
+# Cursos en cápsulas
+
+Un curso en cápsulas es otra forma de material, al lado de las carreras: una idea por día, que se lee en 2 o 3 minutos, con una o dos preguntas de memoria al final. En el sitio se lee como un mazo de tarjetas de una pantalla cada una, de arriba abajo, y de cada cápsula leída vuelve una pregunta de repaso a los días que diga el curso, mezclada con las nuevas.
+
+Como una carrera, cada curso vive en su propio repo y se suma nombrándolo en `carreras.json`; la app no tiene nada de ningún curso escrito en el código. El primero es [gufa_capsula_pensamiento](https://github.com/msenatori/gufa_capsula_pensamiento).
+
+## El repo de un curso
+
+```
+capsulas.json                                   el plan: unidades y cápsulas en orden
+INICIO.md                                       la presentación, arriba del programa
+recursos.json                                   la bibliografía, con la forma de siempre (schemas/recursos.schema.json)
+unidades/<NN>-<unidad>/<NN>-<nombre>/capsula.json   título, versión, estado, minutos, fuentes, preguntas y repaso
+unidades/<NN>-<unidad>/<NN>-<nombre>/texto.md       el texto, partido en secciones «##», que son las tarjetas
+```
+
+Cada archivo puede tener su traducción al lado (`capsulas.en.json`, `texto.en.md`), con la huella del original, como en las carreras ([idiomas.md](idiomas.md)).
+
+### capsulas.json
+
+```json
+{
+  "id": "pensamiento-critico",
+  "titulo": "Pensamiento crítico en cápsulas",
+  "version": "0.2.0",
+  "repo": "msenatori/gufa_capsula_pensamiento",
+  "idiomas": ["es", "en"],
+  "licencia": "CC-BY-SA-4.0",
+  "repaso": [1, 3, 7, 21],
+  "unidades": [
+    {
+      "id": "argumentos", "numero": 1, "titulo": "Argumentos",
+      "capsulas": [
+        { "numero": 1, "titulo": "Qué es un argumento", "carpeta": "01-que-es-un-argumento" },
+        { "numero": 7, "tipo": "integracion", "titulo": "Integración: los tapones de la cancha" }
+      ]
+    }
+  ]
+}
+```
+
+- `id` va en las direcciones (`/capsulas/<id>/`) y en el avance: no se cambia.
+- `repaso`: a cuántos días de leer una cápsula vuelve una de sus preguntas. Por defecto, 1, 3, 7 y 21.
+- Los ids de unidad `repaso` y `preguntas` están reservados: son direcciones del curso.
+- Una cápsula con `carpeta` está escrita; sin `carpeta`, está planeada y el sitio la lista como «en preparación».
+- `tipo: "integracion"` marca una pieza de integración: un caso que junta las ideas de la unidad, más larga y con hasta cuatro preguntas.
+
+Esquemas: `schemas/capsulas.schema.json` y `schemas/capsula.schema.json`. Las preguntas tienen la misma forma que las de las autoevaluaciones de una clase (`opcion` con `opciones` y `correcta`, o `abierta` con `respuesta_modelo`, y las dos con `explicacion`).
+
+En `capsula.json`, `preguntas` son las que se contestan al leer, y `repaso` (opcional, de una a cuatro) las que solo aparecen en los repasos, días después; si no hay, el repaso usa las de `preguntas`. Así el repaso no repite lo que se acaba de contestar.
+
+### Las tarjetas
+
+El texto se corta en tarjetas al armar el sitio (`partesDe` en `tools/capsulas.mjs`): lo que va antes del primer `##` es la primera tarjeta, con el título de la cápsula, y cada sección `##` es otra, con su título. Después va una tarjeta por pregunta. No hace falta marcar nada más: quien escribe parte el texto con las secciones de siempre. Cada tarjeta tiene que entrar en una pantalla de celular (390 × 844), así que el validador pone un tope de palabras por tarjeta.
+
+## Qué controla el validador
+
+`npm run validar -- <carpeta>` reconoce un curso por su `capsulas.json` (`validarCapsulas` en `tools/capsulas.mjs`). Son errores:
+
+- que un JSON no cumpla su esquema, o que el `id` del curso esté reservado (`capsulas`, `en`, …);
+- unidades con ids repetidos o números que no van en orden; cápsulas con números que no van en orden;
+- una `carpeta` que no empieza con el número de la cápsula, o que no existe; una carpeta en `unidades/` que el plan no nombra;
+- un `capsula.json` cuyo `id` no es `<unidad>/<NN>`;
+- un `texto.md` de más de 450 palabras (900 en una integración), o una tarjeta de texto de más de 120;
+- más de dos preguntas (cuatro en una integración), ids repetidos (entre `preguntas` y `repaso` juntas), una `correcta` fuera de las opciones, un id que empieza con `repaso-` (ese prefijo es del repaso) o un id tan largo que la clave del repaso pasaría de 64 caracteres;
+- una unidad con id `repaso` o `preguntas`;
+- una fuente que nombra un recurso que no está en `recursos.json`, o el mismo recurso dos veces;
+- imágenes, fórmulas o diagramas mal armados ([medios.md](medios.md)).
+
+Y avisos: más de tres tarjetas de texto en una cápsula; una opción correcta mucho más larga que las otras (más de 1,5 veces el largo promedio), porque se adivina por la forma; en una unidad con cuatro o más preguntas de opción, la correcta en la misma posición en más de la mitad; falta `INICIO.md`, el título de una cápsula no coincide con el del plan, una cápsula de más de 3 minutos, un texto sin secciones o con título propio, una cápsula que no está publicada, un recurso que nadie revisó, el ritmo (más de siete cápsulas, o menos de cinco, entre dos integraciones), los enlaces a Wikipedia que no llevan a un artículo en el idioma del archivo, y las traducciones que faltan o quedaron viejas. Una traducción que pasa el tope de palabras (del texto, o de una tarjeta hasta 130) es un aviso, no un error: el inglés suele quedar algo más largo o más corto.
+
+El build no se arma si un curso de `carreras.json` falta o no es válido.
+
+## Las páginas
+
+| Página | Dirección |
+|---|---|
+| Inicio del curso: presentación (`INICIO.md`), botón para empezar o seguir, y el programa por unidades | `/capsulas/<curso>/` |
+| Una unidad: el mazo de tarjetas | `/capsulas/<curso>/<unidad>/` |
+| Los repasos del día, solos | `/capsulas/<curso>/repaso/` |
+| Las preguntas de todo el curso, para el repaso | `/capsulas/<curso>/preguntas.json` |
+
+En inglés, con `/en/` adelante. La portada de GUFA tiene una sección «Cursos en cápsulas» con una tarjeta por curso.
+
+La página de una unidad es una lista ordenada (`ol.cap-mazo`) con una entrada por cápsula escrita, y cada cápsula es una serie de tarjetas (`section.cap-tarjeta`): las de texto y una por pregunta. Cada tarjeta mide una pantalla menos la línea fija de arriba (`100dvh`), y la página usa `scroll-snap-type: y mandatory` con `scroll-snap-stop: always`, así que cada deslizada deja una tarjeta entera. Como Chromium no respeta `scroll-snap-stop` con la rueda o el trackpad, el script limita un gesto a una tarjeta: al terminar el desplazamiento (`scrollend`), si un gesto pasó de largo, vuelve a la siguiente de la que salió. Si alguna tarjeta no entra en la pantalla (letra al doble, zoom de 200 %, o una pantalla de menos de 30rem de alto), el encaje pasa a `proximity` (`html[data-snap-libre]`) y no se corrige ningún gesto, para que se pueda leer la tarjeta entera. En pantallas bajas (360 × 740, o con la barra del navegador a la vista) la tarjeta contestada se compacta: en una de opción no se repite la correcta (ya está marcada), las opciones que no eran ni la correcta ni la elegida se achican y el pie va en una línea; si igual no entra, al terminar la cápsula «Siguiente» se trae a la vista. Arriba queda fija una línea con el curso, la unidad, en qué tarjeta estás y el avance (`nav.cap-hilo`, con un `<progress>`). La última tarjeta de texto tiene el botón «Ya leí, preguntame»; la última pregunta, las fuentes plegadas y un link a la siguiente cápsula, que aparece recién al contestar. La última cápsula lleva a la unidad que sigue o, si no está escrita, lista lo que viene.
+
+- **Leer y después contestar:** al tocar «Ya leí, preguntame», o al pararse en la primera pregunta después de haberse parado en la última tarjeta de texto, las tarjetas de texto de esa cápsula se pliegan (con una nota que lo dice) y quedan solo las preguntas: se contestan de memoria. Contestadas todas, el texto vuelve a abrirse. Lo que se cruza sin parar (un gesto fuerte, la tecla Fin) no pliega nada: nunca se saltea texto sin leer. «Parar» es el fin del desplazamiento (`scrollend`, o 150 ms sin desplazarse donde no existe).
+- **Las preguntas:** una de opción se comprueba y dice enseguida si está bien, con la explicación; una abierta muestra la respuesta modelo y quien contesta se autoevalúa («La sabía» o «No del todo»). Al contestar, el foco va a la devolución.
+- **Teclado y lector de pantalla:** la página tiene su `h1`; las preguntas son formularios con `fieldset` y `legend`, la devolución está en una región `role="status"`, cada tarjeta de preguntas es una región con nombre («De memoria: <cápsula>»), y Tab recorre todo en orden. El link «Siguiente» lleva el foco a la próxima cápsula.
+- **Sin JavaScript** las cápsulas se leen igual, el texto y las preguntas una debajo de otra, sin el botón ni el plegado, y cada respuesta está en un `<details>` que se abre a mano. El script solo agrega el plegado, la corrección, el avance, el repaso y el retomar.
+- **Celu primero:** en compu, la misma columna centrada, con cada tarjeta como un panel. Usa las fuentes y variables del estilo Taller ([diseno.md](diseno.md)); el CSS está en `site/src/styles/capsulas.css`. `npm run probar:navegador` revisa en 390 × 844 que cada tarjeta entre, antes y después de contestar, y que un gesto fuerte avance una sola; que ni un gesto fuerte ni la tecla Fin plieguen texto sin leer; que en 360 × 740 las contestadas entren y que en 360 × 684 «Siguiente» quede a la vista.
+
+El texto de cada cápsula se arma al construir el sitio; en el navegador solo corre `site/src/lib/capsulas-cliente.ts`, sin librerías.
+
+## El avance
+
+Cada cápsula guarda su avance como si fuera una clase de una carrera, con la misma API y la misma tabla, así que **no hace falta ninguna migración**:
+
+| En la API | En un curso en cápsulas |
+|---|---|
+| `carrera` | el `id` del curso |
+| `clase` | `<unidad>/<NN>`, por ejemplo `argumentos/03` |
+| paso | uno solo, `leida`, que se completa al contestar todas las preguntas de la cápsula (`POST /api/pasos`) |
+| autoevaluaciones | cada respuesta (`POST /api/autoevaluaciones`), con la `version` de la cápsula |
+| respuestas de repaso | autoevaluaciones con pregunta `repaso-<días>-<intento>-<id>`, por ejemplo `repaso-3-1-detectar` (el intento cuenta las veces que volvió ese repaso por haberse errado) |
+
+Sin entrar, todo queda en el navegador, en `gufa:<curso>:<unidad>/<NN>` de localStorage, con la forma de siempre (`completos`, `fechas`, `entregas`, `autoev`) más `repasos`: cuándo se contestó cada repaso. Con sesión, la página pide el resumen del curso (`GET /api/progreso?carrera=<curso>`, una sola consulta), sube lo que el navegador tiene y la cuenta no, y pide el detalle solo de las cápsulas que lo necesitan: las de la unidad con preguntas sin contestar en este navegador y las que tienen un repaso pendiente. Sin sesión, la página avisa que el avance queda en este navegador y ofrece entrar.
+
+El login no sube el avance de los cursos (la fusión de `entrar` trabaja con el catálogo de las carreras): lo sube la página de cada unidad la primera vez que se abre con sesión. Mi avance todavía no muestra los cursos en cápsulas; el avance de un curso se ve en su inicio («n de m leídas» y las ✓).
+
+Como los pasos y las autoevaluaciones ya se exportan y se borran con la cuenta, un curso en cápsulas entra en «Exportar» y «Borrar cuenta» sin cambios.
+
+## El repaso
+
+La lógica está en `site/src/lib/capsulas-repaso.ts`, sin DOM, y la prueba `tools/capsulas.test.mjs`.
+
+- Una cápsula se da por leída el día en que se contestaron todas sus preguntas.
+- A los días de `repaso` (por defecto 1, 3, 7 y 21), vuelve una pregunta de su lista `repaso` (o, si no tiene, de `preguntas`). La pregunta va rotando de un repaso al siguiente.
+- Si pasaron varios de esos días sin entrar, vuelve una sola vez, la del último día que pasó: no se acumulan.
+- Si el último intento de un repaso se erró (o se marcó «No del todo») y no fue hoy, la misma pregunta vuelve al día siguiente, con el intento siguiente en la clave, hasta acertarla.
+- A lo sumo un repaso por cápsula por día.
+- Los repasos se intercalan en el mazo de la unidad que se está leyendo, uno antes de cada cápsula nueva desde donde se retoma; los que sobran van antes de la tarjeta final. Así lo viejo vuelve mezclado con lo nuevo.
+- Con todo leído, los repasos de todo el curso están en `/capsulas/<curso>/repaso/`, solos. El inicio del curso dice «Hoy tenés n para repasar» y lleva ahí; sin repasos pendientes, la página lo dice y vuelve al curso.
+- El archivo de preguntas del curso (`preguntas.json`, con la lista de repaso de cada cápsula) se pide solo si hay algún repaso pendiente.
+
+Los días se cuentan en la zona horaria de quien lee.
+
+## Retomar
+
+Al abrir una unidad sin `#c-NN` en la dirección, si ya leyó alguna cápsula de esa unidad, la página baja a la primera sin leer (o al repaso que va justo antes). El inicio del curso muestra «Seguir con…» y lleva a esa tarjeta, y marca con ✓ las cápsulas leídas.
+
+## Sumar un curso
+
+1. Su repo tiene `capsulas.json` (con un `id` propio), `INICIO.md`, `recursos.json` y `unidades/`, y pasa `npm run validar -- <carpeta>`.
+2. Una línea en `capsulas` de `carreras.json` con su `repo` (y, si hace falta, `dir` y `rama`, como las carreras).
+
+Para probar con otra carpeta sin tocar el archivo: `CAPSULAS=<carpeta>,<carpeta>` (vacía, ninguno). Con `CARRERAS` o `CONTENT_DIR` y sin `CAPSULAS`, no se lee ningún curso. `tools/ejemplo-capsulas/` es un curso ficticio mínimo para los tests y para probar el sitio: `CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base CAPSULAS=tools/ejemplo-capsulas npm run dev -w site`. `tools/sumar-carrera.test.mjs` arma el sitio con uno sumado solo por config y revisa que el código no lo nombre.

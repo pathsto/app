@@ -233,6 +233,10 @@ async function desplegar(args) {
   process.env.CAMINOS_JSON = caminos;
   process.env.SITE_URL = SITIO;
   for (const v of ["CAMINOS", "CARRERAS", "CONTENT_DIR", "BASES", "CAPSULAS"]) delete process.env[v];
+  // La caché de Wikipedia se completa al armar: una copia aparte, así el checkout queda limpio para el próximo despliegue.
+  const cache = join(carpeta, "wikipedia.json");
+  if (!existsSync(cache)) writeFileSync(cache, readFileSync(join(raiz, "site/wikipedia.json")));
+  process.env.WIKIPEDIA_CACHE = cache;
 
   correr(process.execPath, ["tools/peso.mjs", "--armar"]); // validador, sitio y tope de peso
   const dist = join(raiz, "site/dist");

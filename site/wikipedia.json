@@ -15,14 +15,6 @@
     "revision": "1383661718",
     "consultado": "2026-12-16"
   },
-  "en:Anchoring_effect": {
-    "titulo": "Anchoring effect",
-    "extracto": "The anchoring effect is a psychological phenomenon in which an individual's judgments or decisions are influenced by a reference point or \"anchor\" which can be completely irrelevant.",
-    "url": "https://en.wikipedia.org/wiki/Anchoring_effect",
-    "idioma": "en",
-    "revision": "1391385278",
-    "consultado": "2026-12-17"
-  },
   "en:Argument": {
     "titulo": "Argument",
     "extracto": "An argument is one or more premises—sentences, statements, or propositions—directed towards arriving at a logical conclusion. The purpose of an argument is to give reasons for one's thinking and understanding via justification, explanation, or persuasion. As a series of logical steps, arguments are intended to determine or show the degree of truth or acceptability of a logical conclusion.",
@@ -38,14 +30,6 @@
     "idioma": "en",
     "revision": "1390176617",
     "consultado": "2026-12-16"
-  },
-  "en:Cognitive_bias": {
-    "titulo": "Cognitive bias",
-    "extracto": "A cognitive bias is a systematic pattern of deviation from the norm or rationality in judgment. Individuals create their own \"subjective reality\" from their perception of the input. An individual's construction of reality, not the objective input, may dictate their behavior in the world. Thus, cognitive biases may sometimes lead to perceptual distortion, inaccurate judgment, illogical interpretation, and irrationality.",
-    "url": "https://en.wikipedia.org/wiki/Cognitive_bias",
-    "idioma": "en",
-    "revision": "1390572403",
-    "consultado": "2026-12-17"
   },
   "en:Deductive_reasoning": {
     "titulo": "Deductive reasoning",
@@ -95,14 +79,6 @@
     "revision": "1385952996",
     "consultado": "2026-12-16"
   },
-  "en:Framing_effect_(psychology)": {
-    "titulo": "Framing effect (psychology)",
-    "extracto": "Framing effect is a cognitive bias where people's decisions change depending on how options or statements are framed, even when they are logically identical. Studies show that when both choices are framed positively as gains, the majority of people prefer a certain gain over a probable gain. On the other hand, when both choices are framed negatively as losses, people tend to choose an uncertain loss over an inevitable loss. Though the choices across the positive and negative framing conditions are logically equivalent, people in different conditions make different decisions. Gain and loss are defined within the scenario as outcomes, for example, lives lost or saved, patients treated or not treated, monetary gains or losses.",
-    "url": "https://en.wikipedia.org/wiki/Framing_effect_(psychology)",
-    "idioma": "en",
-    "revision": "1388864321",
-    "consultado": "2026-12-17"
-  },
   "en:Inductive_reasoning": {
     "titulo": "Inductive reasoning",
     "extracto": "Inductive reasoning refers to a variety of methods of reasoning in which the conclusion of an argument is supported with some degree of probability, but not deductive certainty. Unlike deductive reasoning, where the conclusion is certain, given the premises are correct, inductive reasoning produces conclusions that are at best probable, given the premises provided.",
@@ -143,14 +119,6 @@
     "revision": "1387144024",
     "consultado": "2026-12-16"
   },
-  "en:Replication_crisis": {
-    "titulo": "Replication crisis",
-    "extracto": "The replication crisis, also known as the reproducibility crisis or replicability crisis, is a widespread phenomenon in which published scientific results cannot be reproduced. Because the reproducibility of empirical results is the cornerstone of the scientific method, such failures undermine the credibility of theories and challenge substantial parts of scientific knowledge.",
-    "url": "https://en.wikipedia.org/wiki/Replication_crisis",
-    "idioma": "en",
-    "revision": "1390374381",
-    "consultado": "2026-12-17"
-  },
   "en:Slippery_slope": {
     "titulo": "Slippery slope",
     "extracto": "In a slippery-slope argument, a course of action is rejected because the slippery slope advocate believes it will lead to a chain reaction resulting in an undesirable end or ends. The core of the slippery slope argument is that a specific decision under debate is likely to result in unintended consequences. The strength of such an argument depends on whether the small step really is likely to lead to the effect. This is quantified in terms of what is known as the warrant.",
@@ -174,14 +142,6 @@
     "idioma": "en",
     "revision": "1383750267",
     "consultado": "2026-12-16"
-  },
-  "en:Sunk_cost": {
-    "titulo": "Sunk cost",
-    "extracto": "In economics and business decision-making, a sunk cost is a cost that has already been incurred and cannot be recovered. Sunk costs are contrasted with prospective costs, which are future costs that may be avoided if action is taken. In other words, a sunk cost is a sum paid in the past that should no longer be relevant to decisions about the future. Even though economists argue that sunk costs are no longer relevant to future rational decision-making, people in everyday life often take previous expenditures in situations, such as repairing a car or house, into their future decisions regarding those properties.",
-    "url": "https://en.wikipedia.org/wiki/Sunk_cost",
-    "idioma": "en",
-    "revision": "1380727336",
-    "consultado": "2026-12-17"
   },
   "en:Testing_effect": {
     "titulo": "Testing effect",
@@ -238,38 +198,6 @@
     "idioma": "es",
     "revision": "174560456",
     "consultado": "2026-12-16"
-  },
-  "es:Costo_hundido": {
-    "titulo": "Costo hundido",
-    "extracto": "En el ámbito de la economía y la toma de decisiones de negocios, se denomina costo hundido a aquellos costos retrospectivos, que han sido incurridos en el pasado y que no pueden ser recuperados. A veces se contraponen los costos hundidos con los costos prospectivos, que son aquellos costos a futuro que pueden ser incurridos o modificados como consecuencia de decisiones o acciones. Tanto los costos retrospectivos como prospectivos pueden ser costos fijos o costos variables. Sin embargo, es de notar que muchos economistas consideran que es un error clasificar a los costos hundidos como \"fijos\" o \"variables.\" Por ejemplo, si una empresa incurre en un gasto de $1 millón en la instalación de un determinado software de gestión empresarial, dicho costo es \"hundido” porque fue un gasto unitario que no puede ser recuperado una vez realizado. Un costo \"fijo\" sería el caso de pagos mensuales realizados como parte de un contrato de servicios o licenciamiento con la compañía que proveyó el software. El pago por adelantado irrecuperable de la instalación no debe ser considerado un costo \"fijo\", con su costo distribuido a lo largo del tiempo. Los costos fijos deben ser considerados en forma separada. Los \"costos variables\" de este proyecto podrían incluir el uso de energía eléctrica por parte del centro de datos, etc.",
-    "url": "https://es.wikipedia.org/wiki/Costo_hundido",
-    "idioma": "es",
-    "revision": "174492738",
-    "consultado": "2026-12-17"
-  },
-  "es:Crisis_de_replicación": {
-    "titulo": "Crisis de replicación",
-    "extracto": "La crisis de replicación se refiere a una crisis metodológica en las ciencias causada por las dificultades encontradas por los investigadores para replicar los resultados de muchos de los experimentos científicos en investigaciones posteriores, bien por investigadores independientes o bien por los investigadores originales de estos estudios. Aunque la crisis ha estado presente a lo largo del tiempo, la frase fue acuñada a inicios de la década de 2010 como parte de una mayor concienciación sobre el problema. La crisis de replicación representa un tema de investigación importante en el campo de la metaciencia.",
-    "url": "https://es.wikipedia.org/wiki/Crisis_de_replicaci%C3%B3n",
-    "idioma": "es",
-    "revision": "176529005",
-    "consultado": "2026-12-17"
-  },
-  "es:Efecto_de_anclaje": {
-    "titulo": "Efecto de anclaje",
-    "extracto": "El efecto de anclaje o efecto de focalismo es un sesgo cognitivo que describe la tendencia humana común a confiar demasiado en la primera información ofrecida al tomar decisiones. Durante la toma de decisiones, el anclaje ocurre cuando las personas usan una información inicial para emitir juicios posteriores.",
-    "url": "https://es.wikipedia.org/wiki/Efecto_de_anclaje",
-    "idioma": "es",
-    "revision": "171362981",
-    "consultado": "2026-12-17"
-  },
-  "es:Efecto_marco": {
-    "titulo": "Efecto marco",
-    "extracto": "El efecto marco es un sesgo cognitivo por el que las preferencias de una persona ante un problema de decisión dependen de cómo se presente este, esto es, de su “marco”. Los efectos marco en las preferencias de un individuo pueden compararse con los efectos de la perspectiva en la percepción sensorial de un paisaje. Hay tres elementos que pueden variar en el marco: alternativas, probabilidades y consecuencias.",
-    "url": "https://es.wikipedia.org/wiki/Efecto_marco",
-    "idioma": "es",
-    "revision": "160977755",
-    "consultado": "2026-12-17"
   },
   "es:Entimema": {
     "titulo": "Entimema",
@@ -382,14 +310,6 @@
     "idioma": "es",
     "revision": "173937597",
     "consultado": "2026-12-16"
-  },
-  "es:Sesgo_cognitivo": {
-    "titulo": "Sesgo cognitivo",
-    "extracto": "Un sesgo cognitivo es un efecto psicológico que produce una desviación en el procesamiento mental, lo que lleva a una distorsión, juicio inexacto, interpretación ilógica o, dicho en términos generales, irracionalismo que se da sobre la base de la interpretación de la información disponible, aunque los datos no sean lógicos o no estén relacionados entre sí. Los sesgos sociales se denominan generalmente sesgos atribucionales y afectan a nuestras interacciones sociales de cada día, también están presentes en la probabilidad y toma de decisiones. Ante un estado de confusión, es importante precisar y destacar los mecanismos netamente cognitivos de los intelectivos, ya que estos últimos corresponden en la intuición a sesgos preceptivos conocidos comúnmente como falacias.",
-    "url": "https://es.wikipedia.org/wiki/Sesgo_cognitivo",
-    "idioma": "es",
-    "revision": "176345128",
-    "consultado": "2026-12-17"
   },
   "es:Validez_(lógica)": {
     "titulo": "Validez (lógica)",

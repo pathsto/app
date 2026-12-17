@@ -34,6 +34,13 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     };
 
     const portada = pagina("");
+    for (const html of [portada, pagina("en")]) {
+      const metodo = html.indexOf('id="como-funciona"');
+      const oferta = html.indexOf('id="oferta"');
+      assert.ok(metodo > 0 && metodo < oferta, "la portada explica el método antes de la oferta");
+      assert.ok(html.indexOf("data-carrera") > oferta && html.indexOf("data-curso") > oferta, "la oferta reúne caminos y cápsulas");
+      assert.match(html.slice(0, metodo), /href="#oferta"/, "se puede saltar a la oferta");
+    }
     assert.match(portada, /href="\/huerta\/"/, "la portada enlaza la carrera");
     assert.match(portada, /Huerta en casa \(ficticia\)/);
     assert.match(portada, />Oficios ficticios</, "la portada agrupa por la vertical de su carrera.json");

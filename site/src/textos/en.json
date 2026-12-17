@@ -30,11 +30,10 @@
   },
   "portada": {
     "titulo": "Paths To · Open learning",
-    "nombre": "Paths To",
-    "bajada": "Complete, free {{caminos}}, with all the material in public repos. You study at your own pace and move on when you show what you know.",
+    "nombre": "Free and open learning",
+    "bajada": "Paths To is for anyone who wants to study at their own pace. All the material lives in public GitHub repositories that anyone can read and improve.",
     "empezar": "Start the first class",
-    "verCarrera": "See the {{camino}}",
-    "elegir": "Choose a {{camino}}",
+    "elegir": "Explore what to study",
     "mapa": {
       "titulo": "The plan of {carrera}",
       "explica": "Each square is a {{tramo}}, in columns by step.",
@@ -47,47 +46,29 @@
       }
     },
     "como": {
-      "titulo": "How it works",
-      "gratis": {
-        "titulo": "Free",
-        "texto": "You don't pay to study or to take the challenges."
+      "titulo": "How you learn",
+      "cuenta": "You can read without an account. If you sign in with your email, your progress is saved. More detail in [How Paths To works](/en/acerca/).",
+      "recordar": {
+        "titulo": "Recall the idea",
+        "texto": "After reading, put the text away and explain the idea in your own words. Remembering it is part of the practice."
       },
-      "abierta": {
-        "titulo": "Open",
-        "texto": "You can read, copy and improve everything: the material and the app's code have a free license."
+      "comparar": {
+        "titulo": "Check your answer",
+        "texto": "You get an explanation as soon as you answer. What would you change about your first decision?"
       },
-      "repos": {
-        "titulo": "In public repos",
-        "texto": "Each {{camino}} is a GitHub repo with its plan, its classes and its challenges. This site reads and shows them."
+      "repasar": {
+        "titulo": "Revisit it later",
+        "texto": "Questions come back at longer intervals so you can practise before you forget."
       },
-      "demostrar": {
-        "titulo": "You move on by showing what you know",
-        "texto": "No semesters, no dates: you go to the next {{tramo}} when you show what you know about the previous one."
-      },
-      "escuchar": {
-        "titulo": "Easy to listen to and read",
-        "texto": "Every reading can be read aloud to you, and you can make the text as large as you like."
-      },
-      "idiomas": {
-        "titulo": "In {idiomas}",
-        "texto": "The material is written to be read in all of them, with the translation next to the original."
-      },
-      "cuenta": "You can read without an account. If you sign in with your email, your progress is saved. More detail in [How Paths To works](/en/acerca/)."
+      "metodo": "To help you remember a month from now, we use three techniques backed by learning science."
     },
     "carreras": {
       "titulo": "{{Caminos}}",
-      "una": "For now there is one {{camino}}.",
-      "varias": "There are {cantidad} {{caminos}}.",
       "otras": "Other {{caminos}}",
       "areas": "Areas",
       "plan": {
         "one": "{n} {{tramo}}",
         "other": "{n} {{tramos}}"
-      },
-      "yProyecto": " and a final project",
-      "enPasos": {
-        "one": ", in one step.",
-        "other": ", in {n} steps."
       },
       "estado": "{material} with a syllabus and {clases} to take today.",
       "conMaterial": {
@@ -104,28 +85,28 @@
       "bloques": "How the plan is organized",
       "correlatividades": "See the order of the stages",
       "repo": "See the repo on GitHub",
-      "entrar": "See the {{camino}}"
+      "entrar": "See the {{camino}}",
+      "bajada": "A plan in {{tramos}}, with classes and challenges."
     },
     "aportar": {
-      "titulo": "How to contribute",
-      "texto": "Everything gets better on GitHub: every change is a public pull request that anyone can read and comment on before it goes in. Found an error? Every class and every challenge has a link to report it.",
-      "carrera": "{carrera} repo",
-      "app": "Repo of the app and this site"
+      "titulo": "Help improve the material",
+      "texto": "Each {{camino}} has its own GitHub repository. Different {{caminos}} can share {{tramos}} from a common base. If you spot a mistake, report it from the class or suggest a correction in the repository.",
+      "guia": "Contribution guide",
+      "url": "https://github.com/pathsto/.github/blob/main/CONTRIBUTING.md#english"
     },
-    "rotuloUna": "Open and free {{camino}}",
-    "rotuloVarias": "Open and free {{caminos}}",
-    "bajadaUna": "{plan} Study at your own pace, with no terms: you move on when you show what you know.",
-    "explorar": "Explore the cases",
     "planCompleto": "Full plan",
     "resolver": {
-      "titulo": "What do you want to solve?",
-      "texto": "Classes that start with a question: before reading, you decide with what you know today, and after reading you compare.",
+      "titulo": "More questions to tackle before reading",
       "mas": {
         "one": "And one more class with a question to decide, in its {{tramo}}.",
         "other": "And {n} more classes with a question to decide, in their {{tramos}}."
       },
       "decidi": "Before reading, decide"
-    }
+    },
+    "idiomas": "In {idiomas}",
+    "avance": "No semesters, grades or degrees. You move on when you show what you know.",
+    "pregunta": "Every class starts with a question. How would you answer with what you know today?",
+    "probar": "Try this class"
   },
   "inicio": {
     "rotulo": "Open and free {{camino}}",
@@ -1148,8 +1129,8 @@
       "one": "1 capsule ready to read",
       "other": "{n} capsules ready to read"
     },
-    "portadaTitulo": "Capsules: learn something every day",
-    "portadaBajada": "Short courses to read on your phone: one idea per screen, in 2 or 3 minutes, with questions from memory and reviews that come back a few days later.",
+    "portadaTitulo": "Capsules",
+    "portadaBajada": "Short courses to study one idea a day.",
     "verCurso": "See the course",
     "yaLei": "I've read it, quiz me",
     "yaLeiBajada": "The text folds away while you answer, so it's from memory.",

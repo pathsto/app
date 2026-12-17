@@ -30,11 +30,10 @@
   },
   "portada": {
     "titulo": "Paths To · Formación abierta",
-    "nombre": "Paths To",
-    "bajada": "Caminos completos y gratuitos, con todo el material en repos públicos. Estudiás a tu ritmo y avanzás cuando demostrás lo que sabés.",
+    "nombre": "Formación abierta y gratuita",
+    "bajada": "Paths To es para quienes quieren estudiar a su ritmo. Todo el material está en repositorios públicos de GitHub que cualquiera puede leer y mejorar.",
     "empezar": "Empezar la primera clase",
-    "verCarrera": "Ver el camino",
-    "elegir": "Elegir un camino",
+    "elegir": "Ver qué estudiar",
     "mapa": {
       "titulo": "El plan de {carrera}",
       "explica": "Cada cuadrado es un tramo, en columnas por paso.",
@@ -47,47 +46,29 @@
       }
     },
     "como": {
-      "titulo": "Cómo funciona",
-      "gratis": {
-        "titulo": "Gratis",
-        "texto": "No pagás para estudiar ni para rendir."
+      "titulo": "Cómo aprendés",
+      "cuenta": "Podés leer sin cuenta. Si entrás con tu mail, tu progreso queda guardado. Más detalle en [Cómo funciona Paths To](/acerca/).",
+      "recordar": {
+        "titulo": "Hacé memoria",
+        "texto": "Después de leer, cerrá el texto e intentá explicar la idea con tus palabras. Recordarla es parte de la práctica."
       },
-      "abierta": {
-        "titulo": "Abierta",
-        "texto": "Podés leer, copiar y mejorar todo: el material y el código de la app tienen licencia libre."
+      "comparar": {
+        "titulo": "Compará tu respuesta",
+        "texto": "Al responder, ves enseguida la explicación. ¿Qué cambiarías de tu primera decisión?"
       },
-      "repos": {
-        "titulo": "En repos públicos",
-        "texto": "Cada camino es un repo de GitHub con su plan, sus clases y sus desafíos. Este sitio los lee y los muestra."
+      "repasar": {
+        "titulo": "Volvé unos días después",
+        "texto": "Las preguntas vuelven cada vez más espaciadas para que practiques antes de olvidarte."
       },
-      "demostrar": {
-        "titulo": "Avanzás demostrando lo que sabés",
-        "texto": "No hay cuatrimestres ni fechas: pasás al tramo siguiente cuando demostrás lo que sabés del anterior."
-      },
-      "escuchar": {
-        "titulo": "Para escuchar y leer cómodo",
-        "texto": "Cada lectura se puede escuchar en voz alta, y la letra se agranda a tu gusto."
-      },
-      "idiomas": {
-        "titulo": "En {idiomas}",
-        "texto": "El material se escribe para leerse en todos ellos, con la traducción al lado del original."
-      },
-      "cuenta": "Podés leer sin cuenta. Si entrás con tu mail, tu progreso queda guardado. Más detalle en [Cómo funciona Paths To](/acerca/)."
+      "metodo": "Estas tres técnicas de la ciencia del aprendizaje te ayudan a recordar lo que estudiás."
     },
     "carreras": {
       "titulo": "Caminos",
-      "una": "Por ahora hay un camino.",
-      "varias": "Hay {cantidad} caminos.",
       "otras": "Otros caminos",
       "areas": "Áreas",
       "plan": {
         "one": "{n} tramo",
         "other": "{n} tramos"
-      },
-      "yProyecto": " y un proyecto final",
-      "enPasos": {
-        "one": ", en un paso.",
-        "other": ", en {n} pasos."
       },
       "estado": "{material} con programa armado y {clases} para cursar hoy.",
       "conMaterial": {
@@ -104,28 +85,28 @@
       "bloques": "Cómo se arma el plan",
       "correlatividades": "Ver el orden de los tramos",
       "repo": "Ver el repo en GitHub",
-      "entrar": "Ver el camino"
+      "entrar": "Ver el camino",
+      "bajada": "Un plan por tramos, con clases y desafíos."
     },
     "aportar": {
-      "titulo": "Cómo contribuir",
-      "texto": "Todo se mejora en GitHub: cada cambio es un pull request público, que cualquiera puede leer y comentar antes de que entre. ¿Encontraste un error? Cada clase y cada desafío tiene un enlace para avisarlo.",
-      "carrera": "Repo de {carrera}",
-      "app": "Repo de la app y de este sitio"
+      "titulo": "Sumate a mejorar el material",
+      "texto": "Cada camino tiene su propio repositorio en GitHub. Varios caminos pueden compartir tramos de una base común. Si encontrás un error, podés avisar desde la clase o proponer una corrección en el repositorio.",
+      "guia": "Guía para contribuir",
+      "url": "https://github.com/pathsto/.github/blob/main/CONTRIBUTING.md#español"
     },
-    "rotuloUna": "Camino abierto y gratuito",
-    "rotuloVarias": "Caminos abiertos y gratuitos",
-    "bajadaUna": "{plan} Estudiás a tu ritmo, sin cuatrimestres: avanzás cuando demostrás lo que sabés.",
-    "explorar": "Explorar los casos",
     "planCompleto": "Plan completo",
     "resolver": {
-      "titulo": "¿Qué querés resolver?",
-      "texto": "Clases que empiezan con una pregunta: antes de leer, decidís con lo que sabés hoy, y después de leer comparás.",
+      "titulo": "Más preguntas para decidir antes de leer",
       "mas": {
         "one": "Y una clase más con una pregunta para decidir, en su tramo.",
         "other": "Y {n} clases más con una pregunta para decidir, en sus tramos."
       },
       "decidi": "Antes de leer, decidí"
-    }
+    },
+    "idiomas": "En {idiomas}",
+    "avance": "Sin cuatrimestres, notas ni títulos. Avanzás cuando demostrás lo que sabés.",
+    "pregunta": "Cada clase empieza con una pregunta. ¿Qué responderías con lo que sabés hoy?",
+    "probar": "Probar esta clase"
   },
   "inicio": {
     "rotulo": "Camino abierto y gratuito",
@@ -1148,8 +1129,8 @@
       "one": "1 cápsula lista para leer",
       "other": "{n} cápsulas listas para leer"
     },
-    "portadaTitulo": "Cápsulas: aprender algo cada día",
-    "portadaBajada": "Cursos cortos para leer en el celular: una idea por pantalla, en 2 o 3 minutos, con preguntas de memoria y repasos que vuelven a los pocos días.",
+    "portadaTitulo": "Cápsulas",
+    "portadaBajada": "Cursos cortos para estudiar de a una idea por día.",
     "verCurso": "Ver el curso",
     "yaLei": "Ya leí, preguntame",
     "yaLeiBajada": "El texto se pliega mientras contestás, para que sea de memoria.",

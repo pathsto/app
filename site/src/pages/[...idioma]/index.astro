@@ -1,19 +1,14 @@
 ---
-// Portada del sitio, en el estilo Taller: arriba la carrera (o la guía, con varias), después los problemas para resolver
-// (por materia, la primera clase que declara una decisión antes de leer: docs/decision.md), el plan
-// completo plegado, las carreras agrupadas por la vertical de su carrera.json (tools/verticales.mjs), cómo funciona y
-// cómo contribuir. Si hay cursos en cápsulas (docs/capsulas.md), van después de las carreras. Los textos están en src/textos/<idioma>.json; las carreras salen del índice de cada repo.
+// La presentación y el método son comunes a todos los caminos. El ejemplo y la oferta salen de los repos.
 import Pagina from "../../layouts/Pagina.astro";
 import MapaPlan from "../../components/MapaPlan.astro";
 import { idiomas, parametroIdioma, urlEn, md, mdLinea, claseDelPlan } from "../../lib/contenido";
 import { decisionDe, quitarRotulo } from "../../lib/decision";
 import { planesDeCarreras, clasesDelPlan, enOrden, type PlanDeCarrera } from "../../lib/indice";
-import { esFinal } from "../../lib/grafo";
 import { traductor } from "../../lib/textos";
 import { enLista } from "../../lib/traductor";
 import { agruparPorVertical } from "../../../../tools/verticales.mjs";
 import { nombreIdioma } from "../../../../tools/idiomas.mjs";
-import { REPO_APP } from "../../../../tools/pie.mjs";
 import { cursos, catalogoDelCurso, urlCurso } from "../../lib/capsulas";
 
 export function getStaticPaths() {
@@ -22,14 +17,13 @@ export function getStaticPaths() {
 const { idioma } = Astro.props as { idioma: string };
 const t = traductor(idioma);
 const ir = urlEn(idioma);
-// Los cursos en cápsulas de carreras.json, con su primera cápsula para empezar.
+// Los cursos en cápsulas de caminos.json, con su primera cápsula para empezar.
 const deCapsulas = cursos(idioma).map((c) => ({ curso: c, primera: catalogoDelCurso(c, idioma)[0] }));
 
 // Lo que se muestra de cada carrera, calculado en el build desde el índice de su repo (src/lib/indice.ts).
 function resumen(c: PlanDeCarrera) {
   const conMaterial = c.materias.filter((m) => m.conMaterial);
   const clases = clasesDelPlan(c, idioma);
-  const final = c.materias.find((m) => esFinal(m, c));
   const plan = enOrden(c.materias);
   const titulo = new Map(c.materias.map((m) => [m.id, m.titulo]));
   const clasesPorMateria = new Map<string, number>();
@@ -38,9 +32,6 @@ function resumen(c: PlanDeCarrera) {
   for (const m of plan) if (m.bloque) bloques.set(m.bloque, (bloques.get(m.bloque) ?? 0) + 1);
   return {
     carrera: c,
-    materiasPlan: c.materias.filter((m) => m !== final).length,
-    final: Boolean(final),
-    pasos: new Set(c.materias.map((m) => m.paso)).size,
     conMaterial: conMaterial.length,
     clases,
     paraCursar: plan.filter((m) => clasesPorMateria.has(m.id)).map((m) => ({ id: m.id, titulo: titulo.get(m.id)!, clases: clasesPorMateria.get(m.id)! })),
@@ -52,23 +43,12 @@ type Resumen = ReturnType<typeof resumen>;
 
 const todas = planesDeCarreras(idioma).map(resumen);
 const grupos = agruparPorVertical(todas.map((r) => ({ ...r, id: r.carrera.id, vertical: r.carrera.vertical })));
-const una = todas.length === 1;
 // El nombre de un grupo: el de su vertical, o «Otras carreras». Si todas están en un solo grupo sin vertical, no lleva título.
 const conTitulo = grupos.length > 1 || grupos[0]?.id !== null;
 const nombreGrupo = (g: (typeof grupos)[number]) => g.nombre ?? t("portada.carreras.otras");
 const anclaGrupo = (g: (typeof grupos)[number]) => `area-${g.id ?? "otras"}`;
 const HCarrera = conTitulo ? "h4" : "h3";
 
-// El botón principal: con una carrera, su primera clase para cursar (o la carrera si todavía no hay); con varias, la lista.
-const primera = una ? todas[0] : null;
-const principal = primera
-  ? primera.clases[0]
-    ? { href: primera.clases[0].href, texto: t("portada.empezar") }
-    : { href: ir(primera.carrera), texto: t("portada.verCarrera") }
-  : { href: "#carreras", texto: t("portada.elegir") };
-const secundario = primera?.clases[0] ? { href: ir(primera.carrera), texto: t("portada.verCarrera") } : null;
-
-// El mapa del plan, arriba: el de cada carrera, hasta tres.
 const MAPAS = 3;
 const enMapa = todas.slice(0, MAPAS);
 
@@ -76,11 +56,8 @@ const estado = (r: Resumen) =>
   r.clases.length
     ? t("portada.carreras.estado", { material: t("portada.carreras.conMaterial", { n: r.conMaterial }), clases: t("portada.carreras.clasesN", { n: r.clases.length }) })
     : t("portada.carreras.sinClases");
-const plan = (r: Resumen) => t("portada.carreras.plan", { n: r.materiasPlan }) + (r.final ? t("portada.carreras.yProyecto") : "") + t("portada.carreras.enPasos", { n: r.pasos });
-// Los idiomas son los de las carreras (carrera.json → idiomas), nombrados en el de la página. Con uno solo, el punto no va.
 const nombresIdiomas = enLista(idioma, idiomas().map((i) => nombreIdioma(i, idioma)));
-const PUNTOS = ["gratis", "abierta", "repos", "demostrar", "escuchar", ...(idiomas().length > 1 ? ["idiomas"] : [])];
-const repos = todas.filter((r) => r.carrera.repo);
+const PUNTOS = ["recordar", "comparar", "repasar"];
 
 // Los problemas para resolver: por materia, la primera clase que declara una decisión antes de leer. Solo decisiones
 // declaradas, nunca una pregunta elegida sola, y la pregunta va debajo del título de la clase, no como titular (sin el
@@ -110,53 +87,141 @@ const todosLosCasos = todas.flatMap((r) =>
       return [];
     }),
 );
-const casos = todosLosCasos.slice(0, CASOS);
-const titulo = primera ? primera.carrera.titulo : t("portada.nombre");
-const bajada = primera ? t("portada.bajadaUna", { plan: plan(primera) }) : t("portada.bajada");
-const explorar = casos.length ? { href: "#resolver", texto: t("portada.explorar") } : principal;
+const [ejemplo, ...casos] = todosLosCasos.slice(0, CASOS);
 const dos = (n: number) => String(n).padStart(2, "0");
 ---
 
-<Pagina titulo={titulo} tituloPestana={t("portada.titulo")} idioma={idioma} descripcion={t("sitio.descripcion")} cabecera="hero" rotulo={t(una ? "portada.rotuloUna" : "portada.rotuloVarias")} sinVecinas>
+<Pagina titulo={t("portada.nombre")} tituloPestana={t("portada.titulo")} idioma={idioma} descripcion={t("sitio.descripcion")} cabecera="hero" rotulo={idiomas().length > 1 ? t("portada.idiomas", { idiomas: nombresIdiomas }) : undefined} sinVecinas>
   <Fragment slot="bajada">
-    <p class="bajada">{bajada}</p>
+    <p class="bajada">{t("portada.bajada")}</p>
+    <p class="bajada regla">{t("portada.avance")}</p>
     <div class="acciones">
-      <a class="btn" href={explorar.href}>{explorar.texto} {explorar.href === "#resolver" ? "↓" : "→"}</a>
-      {casos.length > 0 && principal.href !== "#carreras" ? <a class="btn secundario" href={principal.href}>{principal.texto}</a> : secundario && <a class="btn secundario" href={secundario.href}>{secundario.texto}</a>}
+      <a class="btn" href="#oferta">{t("portada.elegir")} ↓</a>
+      <a href="#como-funciona">{t("portada.como.titulo")}</a>
     </div>
   </Fragment>
-  <img slot="arte" class="arte" src="/ilustraciones/portada.svg" alt="" width="460" height="300" />
+  <Fragment slot="arte">
+    <div class="tarjeta ejemplo" id="resolver">
+      <span class="k">{t("portada.resolver.decidi")}</span>
+      <p class="tarjeta-titulo">{t("portada.pregunta")}</p>
+      {ejemplo && (
+        <div class="muestra">
+          <h2>{ejemplo.clase.titulo}</h2>
+          <p lang={ejemplo.decision.idioma !== idioma ? ejemplo.decision.idioma : undefined} set:html={ejemplo.pregunta} />
+          <a href={ejemplo.href}>{t("portada.probar")} →</a>
+        </div>
+      )}
+    </div>
+  </Fragment>
 
   <div class="gufa-portada">
-    {
-      casos.length > 0 && (
-        <section class="seccion" id="resolver" aria-labelledby="resolver-titulo">
-          <h2 id="resolver-titulo">{t("portada.resolver.titulo")}</h2>
-          <p class="lead">{t("portada.resolver.texto")}</p>
-          <ul class="tarjetas gufa-casos">
-            {casos.map((c, i) => (
-              <li class:list={["tarjeta", { activa: i === 0 }]}>
-                <span class="num sol" aria-hidden="true">{dos(c.numero ?? i + 1)}</span>
-                <h3 class="tarjeta-titulo">
-                  <a class="tarjeta-link" href={c.href}>{c.clase.titulo}</a>
-                </h3>
-                <p class="tarjeta-texto gufa-caso-pregunta">
-                  <span class="gufa-caso-rotulo">{t("portada.resolver.decidi")}</span>{" "}
-                  <span lang={c.decision.idioma !== idioma ? c.decision.idioma : undefined} set:html={c.pregunta} />
-                </p>
-                <p class="tarjeta-pie">
-                  {c.materia} · {t("portada.carreras.clasesN", { n: c.clases })}
-                  {todas.length > 1 && <span class="gufa-casos-carrera"> · {c.carrera.titulo}</span>}
-                </p>
-                <span class="ir" aria-hidden="true">↗</span>
-              </li>
-            ))}
-          </ul>
-          {todosLosCasos.length > CASOS && <p class="gufa-nota gufa-casos-mas">{t("portada.resolver.mas", { n: todosLosCasos.length - CASOS })}</p>}
-        </section>
-      )
-    }
+    <section class="seccion" aria-labelledby="como-funciona">
+      <h2 id="como-funciona">{t("portada.como.titulo")}</h2>
+      <p class="metodo">{t("portada.como.metodo")}</p>
+      <ol class="gufa-puntos">
+        {PUNTOS.map((k, i) => (
+          <li>
+            <span class="num sol" aria-hidden="true">{dos(i + 1)}</span>
+            <h3>{t(`portada.como.${k}.titulo`)}</h3>
+            <p>{t(`portada.como.${k}.texto`)}</p>
+          </li>
+        ))}
+      </ol>
+      <div class="gufa-cuenta" set:html={md(t("portada.como.cuenta"))} />
+    </section>
 
+    <div class="oferta seccion" id="oferta">
+      <section id="carreras" aria-labelledby="carreras-titulo">
+        <h2 id="carreras-titulo">{t("portada.carreras.titulo")}</h2>
+        <p class="lead">{t("portada.carreras.bajada")}</p>
+        {
+          grupos.length > 1 && (
+            <nav class="gufa-areas" aria-label={t("portada.carreras.areas")}>
+              <ul>
+                {grupos.map((g) => (
+                  <li>
+                    <a href={`#${anclaGrupo(g)}`}>
+                      {nombreGrupo(g)} <span class="gufa-nota">({g.carreras.length})</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )
+        }
+        {
+          grupos.map((g) => (
+            <section class="gufa-area" id={conTitulo ? anclaGrupo(g) : undefined} aria-label={conTitulo ? nombreGrupo(g) : undefined}>
+              {conTitulo && <h3 class="k gufa-area-titulo">{nombreGrupo(g)}</h3>}
+              <ul class="tarjetas gufa-carreras">
+                {g.carreras.map((r) => (
+                  <li class="tarjeta">
+                    <HCarrera class="tarjeta-titulo">
+                      <a href={ir(r.carrera)} data-carrera>{r.carrera.titulo}</a>
+                    </HCarrera>
+                    {r.carrera.descripcion && <p class="tarjeta-texto">{r.carrera.descripcion}</p>}
+                    <p class="gufa-nota">
+                      {estado(r)}
+                    </p>
+                    <ul class="gufa-enlaces">
+                      {r.clases[0] && (
+                        <li>
+                          <a href={r.clases[0].href}>{t("portada.empezar")}</a>
+                        </li>
+                      )}
+                      <li>
+                        <a href={ir(r.carrera)}>{t("portada.carreras.entrar")}</a>
+                      </li>
+                      <li>
+                        <a href={ir(r.carrera, "correlatividades")}>{t("portada.carreras.correlatividades")}</a>
+                      </li>
+                      {r.carrera.repo && (
+                        <li>
+                          <a href={`https://github.com/${r.carrera.repo}`}>{t("portada.carreras.repo")}</a>
+                        </li>
+                      )}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))
+        }
+      </section>
+
+      {
+        deCapsulas.length > 0 && (
+          <section id="capsulas" aria-labelledby="capsulas-titulo">
+            <h2 id="capsulas-titulo">{t("capsulas.portadaTitulo")}</h2>
+            <p class="lead">{t("capsulas.portadaBajada")}</p>
+            <ul class="tarjetas gufa-carreras">
+              {deCapsulas.map(({ curso, primera }) => (
+                <li class="tarjeta">
+                  <h3 class="tarjeta-titulo">
+                    <a href={urlCurso(idioma, curso)} data-curso>{curso.titulo}</a>
+                  </h3>
+                  {curso.descripcion && <p class="tarjeta-texto">{curso.descripcion}</p>}
+                  <ul class="gufa-enlaces">
+                    {primera && (
+                      <li>
+                        <a href={primera.href}>{t("capsulas.empezar")}</a>
+                      </li>
+                    )}
+                    <li>
+                      <a href={urlCurso(idioma, curso)}>{t("capsulas.verCurso")}</a>
+                    </li>
+                    <li>
+                      <a href={`https://github.com/${curso.repo}`}>{t("portada.carreras.repo")}</a>
+                    </li>
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+
+    </div>
     <details class="plegable gufa-plan-completo" id="plan">
       <summary>{t("portada.planCompleto")}</summary>
       {
@@ -227,124 +292,30 @@ const dos = (n: number) => String(n).padStart(2, "0");
       {todas.length > MAPAS && <p class="gufa-nota">{t("portada.mapa.mas", { n: todas.length - MAPAS })}</p>}
     </details>
 
-    <section class="seccion" id="carreras" aria-labelledby="carreras-titulo">
-      <h2 id="carreras-titulo">{t("portada.carreras.titulo")}</h2>
-      <p class="lead">{una ? t("portada.carreras.una") : t("portada.carreras.varias", { cantidad: todas.length })}</p>
-      {
-        grupos.length > 1 && (
-          <nav class="gufa-areas" aria-label={t("portada.carreras.areas")}>
-            <ul>
-              {grupos.map((g) => (
-                <li>
-                  <a href={`#${anclaGrupo(g)}`}>
-                    {nombreGrupo(g)} <span class="gufa-nota">({g.carreras.length})</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )
-      }
-      {
-        grupos.map((g) => (
-          <section class="gufa-area" id={conTitulo ? anclaGrupo(g) : undefined} aria-label={conTitulo ? nombreGrupo(g) : undefined}>
-            {conTitulo && <h3 class="k gufa-area-titulo">{nombreGrupo(g)}</h3>}
-            <ul class="tarjetas gufa-carreras">
-              {g.carreras.map((r) => (
-                <li class="tarjeta">
-                  <HCarrera class="tarjeta-titulo">
-                    <a href={ir(r.carrera)} data-carrera>{r.carrera.titulo}</a>
-                  </HCarrera>
-                  {r.carrera.descripcion && <p class="tarjeta-texto">{r.carrera.descripcion}</p>}
-                  <p class="gufa-nota">
-                    {plan(r)} {estado(r)}
-                  </p>
-                  <ul class="gufa-enlaces">
-                    {r.clases[0] && (
-                      <li>
-                        <a href={r.clases[0].href}>{t("portada.empezar")}</a>
-                      </li>
-                    )}
-                    <li>
-                      <a href={ir(r.carrera)}>{t("portada.carreras.entrar")}</a>
-                    </li>
-                    <li>
-                      <a href={ir(r.carrera, "correlatividades")}>{t("portada.carreras.correlatividades")}</a>
-                    </li>
-                    {r.carrera.repo && (
-                      <li>
-                        <a href={`https://github.com/${r.carrera.repo}`}>{t("portada.carreras.repo")}</a>
-                      </li>
-                    )}
-                  </ul>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
-      }
-    </section>
-
-    {
-      deCapsulas.length > 0 && (
-        <section class="seccion" id="capsulas" aria-labelledby="capsulas-titulo">
-          <h2 id="capsulas-titulo">{t("capsulas.portadaTitulo")}</h2>
-          <p class="lead">{t("capsulas.portadaBajada")}</p>
-          <ul class="tarjetas gufa-carreras">
-            {deCapsulas.map(({ curso, primera }) => (
-              <li class="tarjeta">
-                <h3 class="tarjeta-titulo">
-                  <a href={urlCurso(idioma, curso)} data-curso>{curso.titulo}</a>
-                </h3>
-                {curso.descripcion && <p class="tarjeta-texto">{curso.descripcion}</p>}
-                <ul class="gufa-enlaces">
-                  {primera && (
-                    <li>
-                      <a href={primera.href}>{t("capsulas.empezar")}</a>
-                    </li>
-                  )}
-                  <li>
-                    <a href={urlCurso(idioma, curso)}>{t("capsulas.verCurso")}</a>
-                  </li>
-                  <li>
-                    <a href={`https://github.com/${curso.repo}`}>{t("portada.carreras.repo")}</a>
-                  </li>
-                </ul>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )
-    }
-
-    <section class="seccion" aria-labelledby="como-funciona">
-      <h2 id="como-funciona">{t("portada.como.titulo")}</h2>
-      <ul class="gufa-puntos">
-        {
-          PUNTOS.map((k) => (
-            <li>
-              <h3>{t(`portada.como.${k}.titulo`, { idiomas: nombresIdiomas })}</h3>
-              <p>{t(`portada.como.${k}.texto`)}</p>
+    {casos.length > 0 && (
+      <details class="plegable">
+        <summary>{t("portada.resolver.titulo")}</summary>
+        <ul class="tarjetas gufa-casos">
+          {casos.map((c, i) => (
+            <li class="tarjeta">
+              <span class="num sol" aria-hidden="true">{dos(c.numero ?? i + 1)}</span>
+              <h3 class="tarjeta-titulo"><a class="tarjeta-link" href={c.href}>{c.clase.titulo}</a></h3>
+              <p class="tarjeta-texto" lang={c.decision.idioma !== idioma ? c.decision.idioma : undefined} set:html={c.pregunta} />
+              <p class="tarjeta-pie">{c.materia} · {t("portada.carreras.clasesN", { n: c.clases })}{todas.length > 1 && ` · ${c.carrera.titulo}`}</p>
+              <span class="ir" aria-hidden="true">↗</span>
             </li>
-          ))
-        }
-      </ul>
-      <div class="gufa-cuenta" set:html={md(t("portada.como.cuenta"))} />
-    </section>
+          ))}
+        </ul>
+        {todosLosCasos.length > CASOS && <p class="gufa-nota gufa-casos-mas">{t("portada.resolver.mas", { n: todosLosCasos.length - CASOS })}</p>}
+      </details>
+    )}
 
     <section class="seccion gufa-aportar" aria-labelledby="como-contribuir">
       <h2 id="como-contribuir">{t("portada.aportar.titulo")}</h2>
       <p class="lead">{t("portada.aportar.texto")}</p>
       <ul class="gufa-enlaces">
-        {
-          repos.map((r) => (
-            <li>
-              <a href={`https://github.com/${r.carrera.repo}`}>{t("portada.aportar.carrera", { carrera: r.carrera.titulo })}</a>
-            </li>
-          ))
-        }
         <li>
-          <a href={`https://github.com/${REPO_APP}`}>{t("portada.aportar.app")}</a>
+          <a href={t("portada.aportar.url")}>{t("portada.aportar.guia")} →</a>
         </li>
       </ul>
     </section>
@@ -381,15 +352,6 @@ const dos = (n: number) => String(n).padStart(2, "0");
     padding-inline-end: 1.5rem;
     font-size: var(--t-lg);
     line-height: 1.3;
-  }
-  .gufa-caso-rotulo {
-    display: block;
-    margin-bottom: 0.2rem;
-    font-size: var(--t-xs);
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--acento);
   }
   .gufa-casos-mas {
     margin-top: 1rem;
@@ -518,22 +480,63 @@ const dos = (n: number) => String(n).padStart(2, "0");
     min-height: 2.75rem;
     font-weight: 700;
   }
+  .hero .regla {
+    margin-top: 0.85rem;
+  }
+  .ejemplo {
+    border: none;
+    border-top: 0.4rem solid var(--sol);
+  }
+  .ejemplo .muestra {
+    border-top: 1px solid var(--linea);
+    padding-top: 1rem;
+    display: grid;
+    gap: 0.6rem;
+  }
+  .muestra h2 {
+    font-size: var(--t-base);
+  }
+  .muestra a {
+    font-weight: 700;
+  }
+  .oferta {
+    border-top: 1px solid var(--linea);
+    padding-top: 2rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+    gap: 2rem;
+  }
+  .oferta h2 {
+    margin-bottom: 0.5rem;
+  }
+  .gufa-portada .metodo {
+    margin-bottom: 1.5rem;
+    color: var(--suave);
+  }
   .gufa-puntos {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-    gap: 1rem;
+    gap: 1.5rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
   .gufa-puntos li {
-    padding: 1.25rem 1.4rem;
-    border-radius: var(--radio-grande);
-    background: var(--panel-2);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 0.5rem 0.8rem;
   }
-  .gufa-puntos h3 {
-    margin-bottom: 0.4rem;
-    font-size: 1.125rem;
+  .gufa-puntos p {
+    grid-column: 2;
+  }
+  @media (min-width: 52rem) {
+    .gufa-puntos {
+      grid-template-columns: repeat(3, 1fr);
+      align-items: start;
+    }
+    .gufa-puntos p {
+      grid-column: 1 / -1;
+    }
   }
   .gufa-puntos p {
     color: var(--suave);

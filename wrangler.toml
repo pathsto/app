@@ -1,0 +1,32 @@
+# Paths To en Cloudflare: el sitio armado (site/dist) como archivos estáticos de un Worker en pathsto.org, y /api/* por el
+# mismo Worker (deploy/worker.mjs). Lo despliega npm run desplegar (tools/desplegar.mjs) o .github/workflows/deploy.yml; www.pathsto.org lo atiende el Worker de
+# deploy/www/wrangler.toml. Cómo se arma todo, el token y lo que falta: docs/cloudflare.md.
+name = "pathsto"
+main = "deploy/worker.mjs"
+compatibility_date = "2026-12-01"
+send_metrics = false
+# Solo el dominio: sin la dirección *.workers.dev ni las de vista previa, que publicarían el sitio en otro origen.
+workers_dev = false
+preview_urls = false
+
+# Dominio propio de Workers (Custom Domain): al desplegar, Cloudflare crea solo el registro DNS y el certificado de
+# pathsto.org. No hace falta tocar el DNS a mano (y no tiene que haber otro registro para pathsto.org).
+routes = [{ pattern = "pathsto.org", custom_domain = true }]
+
+[assets]
+directory = "site/dist"
+binding = "ASSETS"
+# El Worker corre primero para las páginas y la API: redirige http a https (sin depender de «Always Use HTTPS» en la
+# zona) y hace de proxy de /api. Los archivos que piden las páginas (ya por https) salen directo, sin gastar pedidos del
+# Worker. Con env.ASSETS siguen valiendo _redirects, _headers, las barras finales y la página 404.
+run_worker_first = ["/*", "!/_astro/*", "!/medios/*", "!/ilustraciones/*", "!/favicon.svg"]
+# Las carpetas con index.html se abren con y sin la barra del final (como el try_files de Caddy en momo).
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"
+
+[vars]
+SITE_URL = "https://pathsto.org"
+# La API, mientras corra en momo detrás del túnel de Cloudflare. Cuando pase a Neon, el Worker la sirve él mismo y esta
+# variable se va (docs/cloudflare.md, «Pasos siguientes»).
+API_ORIGIN = "https://gufa.msenatori.com"
+# API_PROXY_SECRET va como secreto, no acá: npx wrangler secret put API_PROXY_SECRET (el mismo valor que en el .env de momo).

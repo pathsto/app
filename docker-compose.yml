@@ -52,6 +52,7 @@ services:
       LOGIN_FORM_MIN_SECONDS: ${LOGIN_FORM_MIN_SECONDS:-3}
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
       TURNSTILE_SECRET: ${TURNSTILE_SECRET:-}
+      API_PROXY_SECRET: ${API_PROXY_SECRET:-}
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/salud"]
       interval: 10s

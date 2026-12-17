@@ -32,12 +32,24 @@ export async function revisarFormulario(
   return "ok";
 }
 
+/** Los encabezados con que el Worker de pathsto.org pasa la IP de quien pide cuando la API corre en otra máquina (momo). */
+export const ENCABEZADO_IP_PROXY = "x-pathsto-ip";
+export const ENCABEZADO_SECRETO_PROXY = "x-pathsto-proxy";
+
 /**
  * La IP de quien pide. Detrás de Cloudflare, CF-Connecting-IP (la pone Cloudflare y no se puede falsear desde afuera).
  * En momo la pone Caddy, que pisa la que mande el cliente. Si no viene, la del socket (Node).
  * Por eso la API no tiene que quedar expuesta directo: solo detrás de Cloudflare o del Caddy del compose.
+ * Con el sitio en Cloudflare y la API en momo, el Worker hace de proxy y CF-Connecting-IP llega con la IP del Worker,
+ * la misma para todos: con secretoProxy (API_PROXY_SECRET, igual en el Worker y en la API) se usa la IP que manda el
+ * Worker en x-pathsto-ip, solo si x-pathsto-proxy trae ese secreto (docs/cloudflare.md).
  */
-export function ipDelPedido(c: Context): string {
+export function ipDelPedido(c: Context, secretoProxy = ""): string {
+  if (secretoProxy) {
+    const ip = c.req.header(ENCABEZADO_IP_PROXY)?.trim();
+    const secreto = c.req.header(ENCABEZADO_SECRETO_PROXY) ?? "";
+    if (ip && iguales(secreto, secretoProxy)) return ip.slice(0, 64);
+  }
   const cf = c.req.header("cf-connecting-ip")?.trim();
   if (cf) return cf.slice(0, 64);
   const env = c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined;

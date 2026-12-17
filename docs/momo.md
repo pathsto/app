@@ -167,3 +167,7 @@ Con un túnel o un proxy adelante, Caddy ve a todos con la IP del túnel y el l�
 	}
 }
 ```
+
+## Detrás de pathsto.org
+
+Con el sitio en Cloudflare, el Worker de `pathsto.org` le pasa `/api/*` a la API de momo por su dirección pública del túnel (`API_ORIGIN` en `wrangler.toml`). Para eso el `.env` de momo lleva `SITE_URL=https://pathsto.org`, `COOKIE_SECURE=true` y `API_PROXY_SECRET`, el mismo secreto que el Worker, para que el límite por IP vea la IP de cada persona. Los pasos y el porqué están en [cloudflare.md](cloudflare.md#3-momo-para-la-api-detrás-de-pathstoorg).

@@ -1,0 +1,13 @@
+# www.pathsto.org → https://pathsto.org con un 301, misma ruta y misma query. Es aparte del Worker del sitio porque ese
+# sirve sus archivos sin correr código (run_worker_first solo mira la ruta, no el host). Mismo código: deploy/worker.mjs.
+name = "pathsto-www"
+main = "../worker.mjs"
+compatibility_date = "2026-12-01"
+send_metrics = false
+workers_dev = false
+preview_urls = false
+# Dominio propio de Workers: Cloudflare crea solo el registro DNS y el certificado de www.pathsto.org.
+routes = [{ pattern = "www.pathsto.org", custom_domain = true }]
+
+[vars]
+SITE_URL = "https://pathsto.org"

@@ -1,0 +1,129 @@
+name: Deploy
+
+# Arma el sitio con los repos de caminos.json y lo despliega en Cloudflare (pathsto.org), con wrangler. docs/cloudflare.md.
+# - push a main: siempre.
+# - cada 15 minutos: solo si cambió el último commit de main de algún repo de contenido (o el de la app) respecto del que
+#   dice https://pathsto.org/version.json, la que escribe tools/desplegar.mjs en cada despliegue. Sin tokens entre repos:
+#   los repos son públicos y alcanza con git ls-remote.
+# - a mano (Actions → Deploy → Run workflow): siempre.
+# Secretos del repo: CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID (cómo crearlos: docs/cloudflare.md). Sin ellos, avisa y
+# termina en verde sin desplegar: hoy se despliega a mano con npm run desplegar (la sesión de wrangler de una máquina).
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un despliegue a la vez, y el que espera no se cancela: el último push siempre llega.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  SITE_URL: https://pathsto.org
+
+defaults:
+  run:
+    working-directory: app
+
+jobs:
+  revisar:
+    name: ¿Hay algo nuevo?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      desplegar: ${{ steps.decidir.outputs.desplegar }}
+      motivo: ${{ steps.decidir.outputs.motivo }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          path: app
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22.23.4
+      - name: Comparar lo desplegado con los repos
+        id: decidir
+        env:
+          EVENTO: ${{ github.event_name }}
+          HAY_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: |
+          # Sin los secretos no se despliega desde acá (se despliega a mano con npm run desplegar, docs/cloudflare.md):
+          # el job avisa y termina en verde, en push, a mano y en el cron, así main no queda en rojo.
+          if [ "$HAY_TOKEN" != "true" ]; then
+            echo "::warning title=Sin secretos de Cloudflare::Faltan CLOUDFLARE_API_TOKEN o CLOUDFLARE_ACCOUNT_ID: no se despliega desde GitHub. Se despliega a mano con npm run desplegar; para que lo haga este workflow, ver docs/cloudflare.md"
+            echo "desplegar=false" >> "$GITHUB_OUTPUT"
+            echo "motivo=faltan los secretos de Cloudflare" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$EVENTO" != "schedule" ]; then
+            echo "desplegar=true" >> "$GITHUB_OUTPUT"
+            echo "motivo=$EVENTO" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node tools/desplegar.mjs comparar "$SITE_URL/version.json" > comparacion.txt
+          cat comparacion.txt
+          cambio=$(sed -n 's/^cambio=//p' comparacion.txt)
+          echo "desplegar=$cambio" >> "$GITHUB_OUTPUT"
+          sed -n 's/^motivo=/motivo=/p' comparacion.txt >> "$GITHUB_OUTPUT"
+
+  desplegar:
+    name: Armar y desplegar
+    needs: revisar
+    if: needs.revisar.outputs.desplegar == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # El token y el id de la cuenta van solo a los pasos que los usan (los dos wrangler deploy), nunca al
+    # job entero: así npm ci, los scripts de instalación de las dependencias y el armado del sitio no los ven.
+    env:
+      WRANGLER_SEND_METRICS: "false"
+      WRANGLER_HIDE_BANNER: "true"
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          path: app
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22.23.4
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Clonar los caminos, las bases y los cursos de caminos.json
+        run: node tools/traer-carreras.mjs ..
+      - name: Validar y armar el sitio
+        # npm run build (el validador y Astro) y el tope de peso por página (tools/peso.mjs), con SITE_URL de producción:
+        # las direcciones canónicas y sitemap.xml salen con https://pathsto.org.
+        run: node tools/peso.mjs --armar
+      - name: version.json y límites de Workers
+        run: node tools/desplegar.mjs preparar
+      # www primero: version.json viaja con el sitio, así que solo se publica si los dos despliegues salieron. Si falla
+      # cualquiera, la version.json publicada sigue siendo la de antes y el próximo cron lo vuelve a intentar.
+      - name: Desplegar www.pathsto.org (redirige a pathsto.org)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy -c deploy/www/wrangler.toml
+      - name: Desplegar pathsto.org (con version.json)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy
+      - name: Resumen
+        env:
+          MOTIVO: ${{ needs.revisar.outputs.motivo }}
+        run: |
+          {
+            echo "### Desplegado en $SITE_URL"
+            echo
+            echo "Por qué: $MOTIVO"
+            echo
+            echo '```json'
+            cat site/dist/version.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

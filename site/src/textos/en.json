@@ -120,6 +120,53 @@
     },
     "capsulas": {
       "titulo": "Courses in capsules"
+    },
+    "idea": {
+      "titulo": "The idea",
+      "texto": "To look for new ways of learning, with many people and in the open.",
+      "cambia": {
+        "titulo": "Material that changes",
+        "texto": "It isn't a fixed syllabus: the content is meant to change over time and adapt quickly to a time when AI agents are changing work."
+      },
+      "juntos": {
+        "titulo": "With many people",
+        "texto": "Anyone can suggest a better explanation, a new exercise or a correction, and try out with others what helps people learn."
+      },
+      "libre": {
+        "titulo": "Free",
+        "texto": "The material and the code have free licenses: you can copy them, change them and run them on another site, following each repo's license."
+      },
+      "todos": {
+        "titulo": "For everyone, without exposing yourself",
+        "texto": "You can study without an account. If you create one, the site shows you with a randomly chosen name and doesn't store your email, only a fingerprint that can find your account but can't tell which email it is. None of this costs anything."
+      }
+    },
+    "esquema": {
+      "arma": {
+        "titulo": "How it's put together",
+        "camino": "Repo of a {{camino}}",
+        "caminoNota": "its plan, its classes and its challenges",
+        "otro": "Repo of another {{camino}}",
+        "base": "Base repo",
+        "baseNota": "the shared {{tramos}}, used by several {{caminos}}",
+        "comparte": "share {{tramos}}",
+        "sitio": "This site",
+        "sitioNota": "reads the repos and builds the classes",
+        "texto": "Each {{camino}} lives in its own repo, a public folder of files with its history of changes. What several {{caminos}} use is kept once, in the base repo."
+      },
+      "cambia": {
+        "titulo": "How it changes",
+        "propone": "Someone suggests a change",
+        "proponeNota": "with a pull request: a public change request that anyone can read and comment on",
+        "revisa": "It gets reviewed",
+        "revisaNota": "it's discussed, fixed and passes the repo's checks",
+        "entra": "It goes into the repo",
+        "entraNota": "and stays in its history",
+        "sitio": "The site rebuilds itself",
+        "sitioNota": "on its own, with the change",
+        "fork": "Fork",
+        "forkNota": "a copy of the whole repo, to take the material and run it somewhere else."
+      }
     }
   },
   "inicio": {

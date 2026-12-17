@@ -120,6 +120,53 @@
     },
     "capsulas": {
       "titulo": "Cursos en cápsulas"
+    },
+    "idea": {
+      "titulo": "La idea",
+      "texto": "Buscar formas nuevas de aprender, entre muchos y a la vista de todos.",
+      "cambia": {
+        "titulo": "Un material que cambia",
+        "texto": "No es un temario fijo: el contenido está pensado para cambiar con el tiempo y adaptarse rápido a una época en que los agentes de IA cambian el trabajo."
+      },
+      "juntos": {
+        "titulo": "Entre muchos",
+        "texto": "Cualquiera puede proponer una explicación mejor, un ejercicio nuevo o una corrección, y probar con otros qué ayuda a aprender."
+      },
+      "libre": {
+        "titulo": "Libre",
+        "texto": "El material y el código tienen licencia libre: se pueden copiar, cambiar y levantar en otro sitio, respetando la licencia de cada repo."
+      },
+      "todos": {
+        "titulo": "Para todos y sin exponerte",
+        "texto": "Podés estudiar sin cuenta. Si creás una, el sitio te muestra con un nombre puesto al azar y no guarda tu mail, solo una huella que sirve para encontrar tu cuenta y no para saber cuál es. Nada de esto se paga."
+      }
+    },
+    "esquema": {
+      "arma": {
+        "titulo": "Cómo se arma",
+        "camino": "Repo de un camino",
+        "caminoNota": "su plan, sus clases y sus desafíos",
+        "otro": "Repo de otro camino",
+        "base": "Repo base",
+        "baseNota": "los tramos comunes, que usan varios caminos",
+        "comparte": "comparten tramos",
+        "sitio": "Este sitio",
+        "sitioNota": "lee los repos y arma las clases",
+        "texto": "Cada camino vive en su propio repo, una carpeta pública de archivos con su historia de cambios. Lo que sirve para varios caminos está una sola vez, en el repo base."
+      },
+      "cambia": {
+        "titulo": "Cómo cambia",
+        "propone": "Alguien propone un cambio",
+        "proponeNota": "con un pull request: un pedido de cambio público, que cualquiera puede leer y comentar",
+        "revisa": "Se revisa",
+        "revisaNota": "se comenta, se corrige y pasa las pruebas del repo",
+        "entra": "Entra al repo",
+        "entraNota": "y queda en su historia",
+        "sitio": "El sitio se vuelve a armar",
+        "sitioNota": "solo, con el cambio",
+        "fork": "Fork",
+        "forkNota": "una copia del repo entero, para llevarte el material y levantarlo en otro lado."
+      }
     }
   },
   "inicio": {

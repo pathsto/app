@@ -31,53 +31,61 @@
   "portada": {
     "titulo": "Paths To · Formación abierta",
     "nombre": "Paths To",
-    "bajada": "Caminos completos y gratuitos, con todo el material en repos públicos. Estudiás a tu ritmo y avanzás cuando demostrás lo que sabés.",
+    "h1": "Aprender en serio, gratis y toda la vida",
+    "bajada": "Paths To es formación abierta: caminos y cursos cortos para aprender a fondo, a tu ritmo, con material que cualquiera puede leer y mejorar.",
+    "verOferta": "Ver qué se puede estudiar",
+    "probar": "Ver una clase",
     "empezar": "Empezar la primera clase",
-    "verCarrera": "Ver el camino",
-    "elegir": "Elegir un camino",
-    "mapa": {
-      "titulo": "El plan de {carrera}",
-      "explica": "Cada cuadrado es un tramo, en columnas por paso.",
-      "clases": "con clases para cursar",
-      "material": "con programa, todavía sin clases",
-      "plan": "en el plan",
-      "mas": {
-        "one": "Y un camino más.",
-        "other": "Y {n} caminos más."
+    "distinto": {
+      "titulo": "En qué es distinto",
+      "abierto": {
+        "titulo": "Gratuita y abierta",
+        "texto": "El material está en repos públicos que cualquiera puede leer. No se paga para estudiar ni para rendir."
+      },
+      "sinNotas": {
+        "titulo": "Sin cuatrimestres, notas ni títulos",
+        "texto": "No hay fechas ni inscripción. Pasás al tramo siguiente cuando la evaluación del tramo te muestra que lo sabés."
+      },
+      "pregunta": {
+        "titulo": "Muchas clases empiezan con una pregunta",
+        "texto": "En las clases que la traen, antes de leer elegís una respuesta con lo que sabés; después de leer, la misma pregunta vuelve y comparás."
       }
     },
+    "quien": {
+      "titulo": "Para quién es",
+      "texto": "Para cualquier persona que quiera estudiar estos temas. No hay requisitos de inscripción; cada camino dice qué conviene saber antes de empezar."
+    },
     "como": {
-      "titulo": "Cómo funciona",
-      "gratis": {
-        "titulo": "Gratis",
-        "texto": "No pagás para estudiar ni para rendir."
+      "titulo": "Cómo se aprende",
+      "texto": "Las clases y las cápsulas se arman sobre todo con tres técnicas que estudia la psicología del aprendizaje.",
+      "recuperacion": {
+        "titulo": "Práctica de recuperación",
+        "texto": "Acordarse sin mirar, en vez de releer: después de cada lectura, los chequeos y la autoevaluación piden responder de memoria, y la respuesta se ve después de contestar.",
+        "fuente": "Fuente: [Roediger y Karpicke, 2006](https://doi.org/10.1111/j.1467-9280.2006.01693.x)."
       },
-      "abierta": {
-        "titulo": "Abierta",
-        "texto": "Podés leer, copiar y mejorar todo: el material y el código de la app tienen licencia libre."
+      "espaciado": {
+        "titulo": "Práctica espaciada",
+        "texto": "Volver sobre lo estudiado días después: las clases empiezan con un repaso de las anteriores, Mi avance trae de vuelta lo errado o marcado con «No sé» a 1, 7 y 21 días, y las cápsulas repiten preguntas a 1, 3, 7 y 21 días.",
+        "fuente": "Fuente: [Cepeda y otros, 2006](https://doi.org/10.1037/0033-2909.132.3.354)."
       },
-      "repos": {
-        "titulo": "En repos públicos",
-        "texto": "Cada camino es un repo de GitHub con su plan, sus clases y sus desafíos. Este sitio los lee y los muestra."
+      "devolucion": {
+        "titulo": "Devolución que explica",
+        "texto": "Al responder un chequeo ves enseguida la respuesta esperada y por qué; en las preguntas de opción, también si acertaste. La pregunta de antes de leer se corrige cuando vuelve, después de la lectura.",
+        "fuente": "Fuente: [Hattie y Timperley, 2007](https://doi.org/10.3102/003465430298487)."
       },
-      "demostrar": {
-        "titulo": "Avanzás demostrando lo que sabés",
-        "texto": "No hay cuatrimestres ni fechas: pasás al tramo siguiente cuando demostrás lo que sabés del anterior."
-      },
-      "escuchar": {
-        "titulo": "Para escuchar y leer cómodo",
-        "texto": "Cada lectura se puede escuchar en voz alta, y la letra se agranda a tu gusto."
-      },
-      "idiomas": {
-        "titulo": "En {idiomas}",
-        "texto": "El material se escribe para leerse en todos ellos, con la traducción al lado del original."
-      },
-      "cuenta": "Podés leer sin cuenta. Si entrás con tu mail, tu progreso queda guardado. Más detalle en [Cómo funciona Paths To](/acerca/)."
+      "ejemplo": "Ejemplo: el comienzo de una clase",
+      "decidi": "Antes de leer, decidí",
+      "irClase": "Ir a la clase",
+      "escuchar": "Cada lectura se puede escuchar en voz alta y la letra se puede agrandar. Más detalle en [Cómo funciona Paths To](/acerca/)."
+    },
+    "oferta": {
+      "titulo": "Qué se puede estudiar",
+      "texto": "Caminos completos, de muchos tramos, y cursos cortos en cápsulas. Cada uno está en su propio repo de GitHub."
     },
     "carreras": {
       "titulo": "Caminos",
-      "una": "Por ahora hay un camino.",
-      "varias": "Hay {cantidad} caminos.",
+      "una": "Un recorrido completo, tramo por tramo, con clases, desafíos y evaluaciones.",
+      "varias": "Recorridos completos, tramo por tramo, con clases, desafíos y evaluaciones. Hay {cantidad}.",
       "otras": "Otros caminos",
       "areas": "Áreas",
       "plan": {
@@ -99,9 +107,6 @@
         "other": "{n} clases"
       },
       "sinClases": "Todavía no hay clases para cursar.",
-      "paraCursar": "Para cursar ya",
-      "conPrograma": "Todavía sin clases",
-      "bloques": "Cómo se arma el plan",
       "correlatividades": "Ver el orden de los tramos",
       "repo": "Ver el repo en GitHub",
       "entrar": "Ver el camino"
@@ -112,19 +117,61 @@
       "carrera": "Repo de {carrera}",
       "app": "Repo de la app y de este sitio"
     },
-    "rotuloUna": "Camino abierto y gratuito",
-    "rotuloVarias": "Caminos abiertos y gratuitos",
-    "bajadaUna": "{plan} Estudiás a tu ritmo, sin cuatrimestres: avanzás cuando demostrás lo que sabés.",
-    "explorar": "Explorar los casos",
-    "planCompleto": "Plan completo",
-    "resolver": {
-      "titulo": "¿Qué querés resolver?",
-      "texto": "Clases que empiezan con una pregunta: antes de leer, decidís con lo que sabés hoy, y después de leer comparás.",
-      "mas": {
-        "one": "Y una clase más con una pregunta para decidir, en su tramo.",
-        "other": "Y {n} clases más con una pregunta para decidir, en sus tramos."
+    "capsulas": {
+      "titulo": "Cursos en cápsulas"
+    },
+    "idea": {
+      "titulo": "La idea",
+      "texto": "Un material de estudio que se hace y se mejora a la vista de todos.",
+      "cambia": {
+        "titulo": "Un material que cambia",
+        "texto": "No es un temario fijo: se corrige y se amplía cuando cambia el tema o aparece una forma mejor de explicarlo. El trabajo cambia rápido con los agentes, y el material tiene que poder seguirle el ritmo. Cada cambio queda en la historia del repo."
       },
-      "decidi": "Antes de leer, decidí"
+      "juntos": {
+        "titulo": "Entre muchos",
+        "texto": "Cualquiera puede proponer una explicación mejor, un ejercicio nuevo o una corrección, y comentar lo que proponen otros."
+      },
+      "libre": {
+        "titulo": "Libre",
+        "texto": "El material y el código tienen licencia libre: cualquiera puede llevárselos, cambiarlos y levantarlos en otro sitio, respetando la licencia de cada repo."
+      },
+      "formas": {
+        "titulo": "Formas nuevas de aprender",
+        "texto": "Probar maneras de explicar y de practicar, ver con quienes estudian cuáles ayudan y quedarse con esas."
+      }
+    },
+    "esquema": {
+      "arma": {
+        "titulo": "Cómo se arma",
+        "camino": "Repo de un camino",
+        "caminoNota": "un repo es una carpeta pública de archivos con su historia de cambios; este tiene el plan, las clases y los desafíos del camino",
+        "base": "Repo base",
+        "baseNota": "los tramos comunes, que usan varios caminos",
+        "comparte": "usa tramos del repo base",
+        "sitio": "Este sitio",
+        "sitioNota": "lee los repos y arma las clases",
+        "texto": "Al armarse, el sitio lee todos los repos. Lo que sirve para varios caminos está una sola vez, en el repo base.",
+        "capsulas": "Repo de un curso en cápsulas",
+        "capsulasNota": "sus cápsulas, una idea por pantalla, y sus repasos"
+      },
+      "cambia": {
+        "titulo": "Cómo cambia",
+        "propone": "Alguien propone un cambio",
+        "proponeNota": "con un pull request: un pedido de cambio público, que cualquiera puede leer y comentar",
+        "revisa": "Se discute y se prueba",
+        "revisaNota": "pasan las pruebas automáticas, cualquiera puede comentar mientras está abierto, y quien cuida el repo lo acepta o pide cambios",
+        "entra": "Entra al repo",
+        "entraNota": "y queda en su historia",
+        "sitio": "El sitio se vuelve a armar",
+        "sitioNota": "solo, con el cambio",
+        "fork": "Copiarlo entero (fork):",
+        "forkNota": "cualquiera puede hacer una copia del repo, llevarse el material y levantarlo en otro lado."
+      }
+    },
+    "datos": {
+      "titulo": "Estudiar sin dar tus datos",
+      "texto": "Podés estudiar sin cuenta: el avance queda en tu navegador. Si entrás con tu mail, el mail sirve para mandarte el link de entrada y no se guarda: se guarda una huella que encuentra tu cuenta sin decir cuál es el mail. La cuenta lleva un nombre puesto al azar, y lo que hacés no se muestra a otros.",
+      "github": "Proponer cambios es otra cosa: se hace en GitHub, con una cuenta de GitHub, y lo que proponés es público."
     }
   },
   "inicio": {

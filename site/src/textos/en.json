@@ -31,53 +31,61 @@
   "portada": {
     "titulo": "Paths To · Open learning",
     "nombre": "Paths To",
-    "bajada": "Complete, free {{caminos}}, with all the material in public repos. You study at your own pace and move on when you show what you know.",
+    "h1": "Learn for real, for free, all your life",
+    "bajada": "Paths To is open learning: {{caminos}} and short courses to learn in depth, at your own pace, with material anyone can read and improve.",
+    "verOferta": "See what you can study",
+    "probar": "See a class",
     "empezar": "Start the first class",
-    "verCarrera": "See the {{camino}}",
-    "elegir": "Choose a {{camino}}",
-    "mapa": {
-      "titulo": "The plan of {carrera}",
-      "explica": "Each square is a {{tramo}}, in columns by step.",
-      "clases": "with classes to take",
-      "material": "with a syllabus, no classes yet",
-      "plan": "in the plan",
-      "mas": {
-        "one": "And one more {{camino}}.",
-        "other": "And {n} more {{caminos}}."
+    "distinto": {
+      "titulo": "How it's different",
+      "abierto": {
+        "titulo": "Free and open",
+        "texto": "The material is in public repos that anyone can read. You don't pay to study or to take the assessments."
+      },
+      "sinNotas": {
+        "titulo": "No terms, grades or degrees",
+        "texto": "No dates, no enrollment. You move to the next {{tramo}} when the {{tramo}}'s assessment shows you know it."
+      },
+      "pregunta": {
+        "titulo": "Many classes start with a question",
+        "texto": "In the classes that have one, you choose an answer with what you know before reading; after reading, the same question comes back and you compare."
       }
     },
+    "quien": {
+      "titulo": "Who it's for",
+      "texto": "For anyone who wants to study these subjects. There are no enrollment requirements; each {{camino}} says what's worth knowing before you start."
+    },
     "como": {
-      "titulo": "How it works",
-      "gratis": {
-        "titulo": "Free",
-        "texto": "You don't pay to study or to take the challenges."
+      "titulo": "How you learn",
+      "texto": "Classes and capsules are built mostly on three techniques studied in the psychology of learning.",
+      "recuperacion": {
+        "titulo": "Retrieval practice",
+        "texto": "Remembering without looking, instead of rereading: after each reading, the checks and the self-assessment ask you to answer from memory, and you see the answer after replying.",
+        "fuente": "Source: [Roediger and Karpicke, 2006](https://doi.org/10.1111/j.1467-9280.2006.01693.x)."
       },
-      "abierta": {
-        "titulo": "Open",
-        "texto": "You can read, copy and improve everything: the material and the app's code have a free license."
+      "espaciado": {
+        "titulo": "Spaced practice",
+        "texto": "Coming back to what you studied days later: classes start with a review of the earlier ones, My progress brings back what you got wrong or marked “I don't know” after 1, 7 and 21 days, and capsules repeat questions after 1, 3, 7 and 21 days.",
+        "fuente": "Source: [Cepeda et al., 2006](https://doi.org/10.1037/0033-2909.132.3.354)."
       },
-      "repos": {
-        "titulo": "In public repos",
-        "texto": "Each {{camino}} is a GitHub repo with its plan, its classes and its challenges. This site reads and shows them."
+      "devolucion": {
+        "titulo": "Feedback that explains",
+        "texto": "When you answer a check you see right away the expected answer and why; in multiple-choice questions, also whether you got it right. The question before reading is corrected when it comes back, after the reading.",
+        "fuente": "Source: [Hattie and Timperley, 2007](https://doi.org/10.3102/003465430298487)."
       },
-      "demostrar": {
-        "titulo": "You move on by showing what you know",
-        "texto": "No semesters, no dates: you go to the next {{tramo}} when you show what you know about the previous one."
-      },
-      "escuchar": {
-        "titulo": "Easy to listen to and read",
-        "texto": "Every reading can be read aloud to you, and you can make the text as large as you like."
-      },
-      "idiomas": {
-        "titulo": "In {idiomas}",
-        "texto": "The material is written to be read in all of them, with the translation next to the original."
-      },
-      "cuenta": "You can read without an account. If you sign in with your email, your progress is saved. More detail in [How Paths To works](/en/acerca/)."
+      "ejemplo": "Example: the start of a class",
+      "decidi": "Before reading, decide",
+      "irClase": "Go to the class",
+      "escuchar": "Every reading can be read aloud to you, and the text can be made larger. More detail in [How Paths To works](/en/acerca/)."
+    },
+    "oferta": {
+      "titulo": "What you can study",
+      "texto": "Complete {{caminos}}, made of many {{tramos}}, and short courses in capsules. Each one is in its own GitHub repo."
     },
     "carreras": {
       "titulo": "{{Caminos}}",
-      "una": "For now there is one {{camino}}.",
-      "varias": "There are {cantidad} {{caminos}}.",
+      "una": "A complete route, {{tramo}} by {{tramo}}, with classes, challenges and assessments.",
+      "varias": "Complete routes, {{tramo}} by {{tramo}}, with classes, challenges and assessments. There are {cantidad}.",
       "otras": "Other {{caminos}}",
       "areas": "Areas",
       "plan": {
@@ -99,10 +107,7 @@
         "other": "{n} classes"
       },
       "sinClases": "There are no classes to take yet.",
-      "paraCursar": "Ready to take",
-      "conPrograma": "No classes yet",
-      "bloques": "How the plan is organized",
-      "correlatividades": "See the order of the stages",
+      "correlatividades": "See the order of the {{tramos}}",
       "repo": "See the repo on GitHub",
       "entrar": "See the {{camino}}"
     },
@@ -112,19 +117,61 @@
       "carrera": "{carrera} repo",
       "app": "Repo of the app and this site"
     },
-    "rotuloUna": "Open and free {{camino}}",
-    "rotuloVarias": "Open and free {{caminos}}",
-    "bajadaUna": "{plan} Study at your own pace, with no terms: you move on when you show what you know.",
-    "explorar": "Explore the cases",
-    "planCompleto": "Full plan",
-    "resolver": {
-      "titulo": "What do you want to solve?",
-      "texto": "Classes that start with a question: before reading, you decide with what you know today, and after reading you compare.",
-      "mas": {
-        "one": "And one more class with a question to decide, in its {{tramo}}.",
-        "other": "And {n} more classes with a question to decide, in their {{tramos}}."
+    "capsulas": {
+      "titulo": "Courses in capsules"
+    },
+    "idea": {
+      "titulo": "The idea",
+      "texto": "Study material that is made and improved in the open.",
+      "cambia": {
+        "titulo": "Material that changes",
+        "texto": "It isn't a fixed syllabus: it gets corrected and expanded when the subject changes or a better way to explain it comes up. Work is changing fast with agents, and the material has to be able to keep up. Every change stays in the repo's history."
       },
-      "decidi": "Before reading, decide"
+      "juntos": {
+        "titulo": "With many people",
+        "texto": "Anyone can suggest a better explanation, a new exercise or a correction, and comment on what others suggest."
+      },
+      "libre": {
+        "titulo": "Free",
+        "texto": "The material and the code have free licenses: anyone can take them, change them and run them on another site, following each repo's license."
+      },
+      "formas": {
+        "titulo": "New ways of learning",
+        "texto": "Trying out ways of explaining and practicing, seeing with the people who study which ones help, and keeping those."
+      }
+    },
+    "esquema": {
+      "arma": {
+        "titulo": "How it's put together",
+        "camino": "Repo of a {{camino}}",
+        "caminoNota": "a repo is a public folder of files with its history of changes; this one has the {{camino}}'s plan, classes and challenges",
+        "base": "Base repo",
+        "baseNota": "the shared {{tramos}}, used by several {{caminos}}",
+        "comparte": "uses {{tramos}} from the base repo",
+        "sitio": "This site",
+        "sitioNota": "reads the repos and builds the classes",
+        "texto": "When it's built, the site reads all the repos. What several {{caminos}} use is kept once, in the base repo.",
+        "capsulas": "Repo of a capsule course",
+        "capsulasNota": "its capsules, one idea per screen, and its reviews"
+      },
+      "cambia": {
+        "titulo": "How it changes",
+        "propone": "Someone suggests a change",
+        "proponeNota": "with a pull request: a public change request that anyone can read and comment on",
+        "revisa": "It's discussed and tested",
+        "revisaNota": "the automatic checks run, anyone can comment while it's open, and whoever looks after the repo accepts it or asks for changes",
+        "entra": "It goes into the repo",
+        "entraNota": "and stays in its history",
+        "sitio": "The site rebuilds itself",
+        "sitioNota": "on its own, with the change",
+        "fork": "Copy it whole (fork):",
+        "forkNota": "anyone can make a copy of the repo, take the material and run it somewhere else."
+      }
+    },
+    "datos": {
+      "titulo": "Study without giving your data",
+      "texto": "You can study without an account: your progress stays in your browser. If you sign in with your email, it's used to send you the sign-in link and isn't stored: what's stored is a fingerprint that finds your account without revealing the email. The account has a randomly chosen name, and what you do isn't shown to others.",
+      "github": "Suggesting changes is different: it happens on GitHub, with a GitHub account, and what you suggest is public."
     }
   },
   "inicio": {

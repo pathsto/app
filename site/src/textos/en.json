@@ -32,7 +32,7 @@
     "titulo": "Paths To · Open learning",
     "nombre": "Paths To",
     "h1": "Learn for real, for free, for life",
-    "bajada": "Paths To is open learning: complete {{caminos}} and short courses to learn in depth and at your own pace, with material anyone can read and improve.",
+    "bajada": "Paths To is open learning: {{caminos}} and short courses to learn in depth, at your own pace, with material anyone can read and improve.",
     "verOferta": "See what you can study",
     "probar": "See a class",
     "empezar": "Start the first class",
@@ -40,7 +40,7 @@
       "titulo": "How it's different",
       "abierto": {
         "titulo": "Free and open",
-        "texto": "The material is in public repos: anyone can read it, copy it and suggest changes. You don't pay to study or to take the challenges."
+        "texto": "The material is in public repos: anyone can read it, copy it and suggest changes. You don't pay to study or to take the assessments."
       },
       "sinNotas": {
         "titulo": "No terms, grades or degrees",
@@ -61,17 +61,17 @@
       "texto": "Classes and capsules are built mostly on three techniques studied in the psychology of learning.",
       "recuperacion": {
         "titulo": "Retrieval practice",
-        "texto": "Answering from memory before going back to the text: the review, the checks and the self-assessment, whose answer you see after replying.",
+        "texto": "Remembering without looking, instead of rereading: after each reading, the checks and the self-assessment ask you to answer from memory, and you see the answer after replying.",
         "fuente": "Source: [Roediger and Karpicke, 2006](https://doi.org/10.1111/j.1467-9280.2006.01693.x)."
       },
       "espaciado": {
         "titulo": "Spaced practice",
-        "texto": "Coming back to what you studied days later: classes start with a review of the earlier ones, My progress shows what's due for review, and capsules repeat questions.",
+        "texto": "Coming back to what you studied days later: classes start with a review of the earlier ones, My progress brings back what you got wrong or marked “I don't know” after 1, 7 and 21 days, and capsules repeat questions after 1, 3, 7 and 21 days.",
         "fuente": "Source: [Cepeda et al., 2006](https://doi.org/10.1037/0033-2909.132.3.354)."
       },
       "devolucion": {
         "titulo": "Feedback that explains",
-        "texto": "Every multiple-choice or true/false check shows, once you answer it, whether the answer is right and why.",
+        "texto": "When you answer a check you see right away the expected answer and why; in multiple-choice questions, also whether you got it right. The question before reading is corrected when it comes back, after the reading.",
         "fuente": "Source: [Hattie and Timperley, 2007](https://doi.org/10.3102/003465430298487)."
       },
       "ejemplo": "Example: the start of a class",

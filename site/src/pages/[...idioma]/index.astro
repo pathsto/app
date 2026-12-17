@@ -78,7 +78,8 @@ const ejemplo = (() => {
 })();
 // «Probar una clase»: la del ejemplo o, si no hay, la primera clase del primer camino que tenga una.
 const probar = ejemplo?.href ?? todas.find((r) => r.clases[0])?.clases[0].href;
-const DISTINTO = ["abierto", "sinNotas", "pregunta"];
+// En este orden también en celu: lo que más distingue a una clase de acá, primero.
+const DISTINTO = ["pregunta", "sinNotas", "abierto"];
 const COMO = ["recuperacion", "espaciado", "devolucion"];
 const IDEA = ["cambia", "juntos", "libre", "todos"];
 const CAMBIA = ["propone", "revisa", "entra", "sitio"];
@@ -346,6 +347,19 @@ const CAMBIA = ["propone", "revisa", "entra", "sitio"];
   .hero h1 {
     max-width: 18ch;
   }
+  /* En celu, que el primer pantallazo llegue a la primera caja de «En qué es distinto». */
+  @media (max-width: 30rem) {
+    .hero h1 {
+      margin: 0 0 0.75rem;
+      font-size: clamp(1.9rem, 8.5vw, 2.4rem);
+    }
+    .hero .bajada {
+      font-size: var(--t-base);
+    }
+    .hero .acciones {
+      margin-top: 1.1rem;
+    }
+  }
 
   /* En qué es distinto: en compu, la columna derecha del panel de arriba; en celu, debajo del texto. */
   .gufa-distinto > .k {
@@ -365,7 +379,7 @@ const CAMBIA = ["propone", "revisa", "entra", "sitio"];
     border-radius: var(--radio);
     background: var(--fondo);
   }
-  .gufa-distinto li:last-child {
+  .gufa-distinto li:first-child {
     border-inline-start-color: var(--sol);
   }
   .gufa-distinto h3 {
@@ -389,6 +403,7 @@ const CAMBIA = ["propone", "revisa", "entra", "sitio"];
     margin-bottom: 1.25rem;
   }
   .gufa-quien-notas {
+    max-width: 60ch;
     display: grid;
     gap: 0.75rem;
     padding: 1.25rem 1.4rem;

@@ -203,7 +203,7 @@ test("la interfaz: árbol de textos con plurales, listas y respaldo en castellan
   const conLista = crearTraductor("en", { a: { b: ["uno", "dos"] } }, { a: { b: ["x"] }, c: ["y"] });
   assert.deepEqual(conLista.lista("a.b"), ["uno", "dos"]);
   assert.deepEqual(conLista.lista("c"), ["y"], "una lista que falta sale del respaldo");
-  assert.equal(t("portada.como.gratis.titulo"), "Free");
+  assert.equal(t("portada.distinto.abierto.titulo"), "Free and open");
   assert.equal(t.hay("recurso.tipo.podcast"), false);
   assert.throws(() => t("no.existe"), /falta el texto no\.existe/);
 });

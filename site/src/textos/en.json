@@ -31,53 +31,60 @@
   "portada": {
     "titulo": "Paths To · Open learning",
     "nombre": "Paths To",
-    "bajada": "Complete, free {{caminos}}, with all the material in public repos. You study at your own pace and move on when you show what you know.",
+    "rotulo": "Open, free learning",
+    "h1": "Learn for real, free and at your own pace",
+    "bajada": "Paths To builds complete {{caminos}} and short courses with all the material in public GitHub repos, in Spanish and English. You can study all of it without paying, and anyone can improve it.",
+    "verOferta": "See what you can study",
+    "probar": "Try a class",
     "empezar": "Start the first class",
-    "verCarrera": "See the {{camino}}",
-    "elegir": "Choose a {{camino}}",
-    "mapa": {
-      "titulo": "The plan of {carrera}",
-      "explica": "Each square is a {{tramo}}, in columns by step.",
-      "clases": "with classes to take",
-      "material": "with a syllabus, no classes yet",
-      "plan": "in the plan",
-      "mas": {
-        "one": "And one more {{camino}}.",
-        "other": "And {n} more {{caminos}}."
+    "distinto": {
+      "titulo": "How it's different",
+      "abierto": {
+        "titulo": "Free and open",
+        "texto": "All the material is in public repos: you read it, copy it and suggest improvements. You don't pay to study or to take the challenges."
+      },
+      "sinNotas": {
+        "titulo": "No terms, grades or degrees",
+        "texto": "No dates, no enrollment. You move to the next {{tramo}} when you show what you know about the previous one."
+      },
+      "pregunta": {
+        "titulo": "Every class starts with a question",
+        "texto": "Before reading, you decide with what you know today. After reading, you compare and see what changed."
       }
     },
+    "quien": {
+      "titulo": "Who it's for",
+      "texto": "For anyone who wants to learn a subject in depth without paying or asking permission: if you work and study in your spare time, if you come from another field, or if you want to put order into what you learned here and there. Each {{camino}} says what's worth knowing before you start.",
+      "cuenta": "You can read without an account. If you sign in with your email, your progress is saved and follows you in any language."
+    },
     "como": {
-      "titulo": "How it works",
-      "gratis": {
-        "titulo": "Free",
-        "texto": "You don't pay to study or to take the challenges."
+      "titulo": "How you learn",
+      "texto": "Classes use techniques that learning science has tested, not just reading.",
+      "recuperacion": {
+        "titulo": "Answer before you look",
+        "texto": "Retrieval practice: questions before and after reading, whose answer you only see once you've replied. Trying to remember sticks better than rereading."
       },
-      "abierta": {
-        "titulo": "Open",
-        "texto": "You can read, copy and improve everything: the material and the app's code have a free license."
+      "espaciado": {
+        "titulo": "Come back a few days later",
+        "texto": "Spacing: My progress brings back what's worth reviewing, and capsules repeat questions days later."
       },
-      "repos": {
-        "titulo": "In public repos",
-        "texto": "Each {{camino}} is a GitHub repo with its plan, its classes and its challenges. This site reads and shows them."
+      "devolucion": {
+        "titulo": "Know why right away",
+        "texto": "Immediate feedback: every answer tells you whether it was right and why, on the spot."
       },
-      "demostrar": {
-        "titulo": "You move on by showing what you know",
-        "texto": "No semesters, no dates: you go to the next {{tramo}} when you show what you know about the previous one."
-      },
-      "escuchar": {
-        "titulo": "Easy to listen to and read",
-        "texto": "Every reading can be read aloud to you, and you can make the text as large as you like."
-      },
-      "idiomas": {
-        "titulo": "In {idiomas}",
-        "texto": "The material is written to be read in all of them, with the translation next to the original."
-      },
-      "cuenta": "You can read without an account. If you sign in with your email, your progress is saved. More detail in [How Paths To works](/en/acerca/)."
+      "ejemplo": "This is how a real class starts",
+      "decidi": "Before reading, decide",
+      "irClase": "Go to the class",
+      "escuchar": "Every reading can be read aloud to you, and you can make the text as large as you like. More detail in [How Paths To works](/en/acerca/)."
+    },
+    "oferta": {
+      "titulo": "What you can study",
+      "texto": "Complete {{caminos}}, made of many {{tramos}}, and short courses in capsules. Each one lives in its own GitHub repo."
     },
     "carreras": {
       "titulo": "{{Caminos}}",
-      "una": "For now there is one {{camino}}.",
-      "varias": "There are {cantidad} {{caminos}}.",
+      "una": "A complete route, {{tramo}} by {{tramo}}, with classes, challenges and assessments.",
+      "varias": "Complete routes, {{tramo}} by {{tramo}}, with classes, challenges and assessments. There are {cantidad}.",
       "otras": "Other {{caminos}}",
       "areas": "Areas",
       "plan": {
@@ -99,32 +106,15 @@
         "other": "{n} classes"
       },
       "sinClases": "There are no classes to take yet.",
-      "paraCursar": "Ready to take",
-      "conPrograma": "No classes yet",
-      "bloques": "How the plan is organized",
-      "correlatividades": "See the order of the stages",
+      "correlatividades": "See the order of the {{tramos}}",
       "repo": "See the repo on GitHub",
       "entrar": "See the {{camino}}"
     },
     "aportar": {
-      "titulo": "How to contribute",
+      "titulo": "Made by everyone",
       "texto": "Everything gets better on GitHub: every change is a public pull request that anyone can read and comment on before it goes in. Found an error? Every class and every challenge has a link to report it.",
       "carrera": "{carrera} repo",
       "app": "Repo of the app and this site"
-    },
-    "rotuloUna": "Open and free {{camino}}",
-    "rotuloVarias": "Open and free {{caminos}}",
-    "bajadaUna": "{plan} Study at your own pace, with no terms: you move on when you show what you know.",
-    "explorar": "Explore the cases",
-    "planCompleto": "Full plan",
-    "resolver": {
-      "titulo": "What do you want to solve?",
-      "texto": "Classes that start with a question: before reading, you decide with what you know today, and after reading you compare.",
-      "mas": {
-        "one": "And one more class with a question to decide, in its {{tramo}}.",
-        "other": "And {n} more classes with a question to decide, in their {{tramos}}."
-      },
-      "decidi": "Before reading, decide"
     }
   },
   "inicio": {

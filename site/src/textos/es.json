@@ -31,53 +31,60 @@
   "portada": {
     "titulo": "Paths To · Formación abierta",
     "nombre": "Paths To",
-    "bajada": "Caminos completos y gratuitos, con todo el material en repos públicos. Estudiás a tu ritmo y avanzás cuando demostrás lo que sabés.",
+    "rotulo": "Formación abierta y gratuita",
+    "h1": "Aprender en serio, gratis y a tu ritmo",
+    "bajada": "Paths To arma caminos completos y cursos cortos con todo el material en repos públicos de GitHub, en español e inglés. Lo podés estudiar entero sin pagar, y cualquiera puede mejorarlo.",
+    "verOferta": "Ver qué se puede estudiar",
+    "probar": "Probar una clase",
     "empezar": "Empezar la primera clase",
-    "verCarrera": "Ver el camino",
-    "elegir": "Elegir un camino",
-    "mapa": {
-      "titulo": "El plan de {carrera}",
-      "explica": "Cada cuadrado es un tramo, en columnas por paso.",
-      "clases": "con clases para cursar",
-      "material": "con programa, todavía sin clases",
-      "plan": "en el plan",
-      "mas": {
-        "one": "Y un camino más.",
-        "other": "Y {n} caminos más."
+    "distinto": {
+      "titulo": "En qué es distinto",
+      "abierto": {
+        "titulo": "Gratis y abierto",
+        "texto": "Todo el material está en repos públicos: lo leés, lo copiás y proponés mejoras. No pagás para estudiar ni para rendir."
+      },
+      "sinNotas": {
+        "titulo": "Sin cuatrimestres, notas ni títulos",
+        "texto": "No hay fechas ni inscripción. Pasás al tramo siguiente cuando demostrás lo que sabés del anterior."
+      },
+      "pregunta": {
+        "titulo": "Cada clase arranca con una pregunta",
+        "texto": "Antes de leer, decidís con lo que sabés hoy. Después de leer, comparás y ves qué cambió."
       }
     },
+    "quien": {
+      "titulo": "Para quién es",
+      "texto": "Para cualquiera que quiera aprender un tema a fondo sin pagar ni pedir permiso: si trabajás y estudiás en los ratos libres, si venís de otra área o si querés ordenar lo que aprendiste suelto. Cada camino dice qué conviene saber antes de empezar.",
+      "cuenta": "Podés leer sin cuenta. Si entrás con tu mail, tu progreso queda guardado y te sigue en cualquier idioma."
+    },
     "como": {
-      "titulo": "Cómo funciona",
-      "gratis": {
-        "titulo": "Gratis",
-        "texto": "No pagás para estudiar ni para rendir."
+      "titulo": "Cómo se aprende",
+      "texto": "Las clases usan técnicas que la ciencia del aprendizaje probó, no solo lectura.",
+      "recuperacion": {
+        "titulo": "Responder antes de mirar",
+        "texto": "Práctica de recuperación: preguntas antes y después de leer, cuya respuesta ves recién cuando contestaste. Tratar de recordar fija más que releer."
       },
-      "abierta": {
-        "titulo": "Abierta",
-        "texto": "Podés leer, copiar y mejorar todo: el material y el código de la app tienen licencia libre."
+      "espaciado": {
+        "titulo": "Volver a los pocos días",
+        "texto": "Espaciado: Mi avance te trae de vuelta lo que conviene repasar, y las cápsulas repiten preguntas días después."
       },
-      "repos": {
-        "titulo": "En repos públicos",
-        "texto": "Cada camino es un repo de GitHub con su plan, sus clases y sus desafíos. Este sitio los lee y los muestra."
+      "devolucion": {
+        "titulo": "Saber enseguida por qué",
+        "texto": "Devolución inmediata: cada respuesta te dice si estuvo bien y por qué, en el momento."
       },
-      "demostrar": {
-        "titulo": "Avanzás demostrando lo que sabés",
-        "texto": "No hay cuatrimestres ni fechas: pasás al tramo siguiente cuando demostrás lo que sabés del anterior."
-      },
-      "escuchar": {
-        "titulo": "Para escuchar y leer cómodo",
-        "texto": "Cada lectura se puede escuchar en voz alta, y la letra se agranda a tu gusto."
-      },
-      "idiomas": {
-        "titulo": "En {idiomas}",
-        "texto": "El material se escribe para leerse en todos ellos, con la traducción al lado del original."
-      },
-      "cuenta": "Podés leer sin cuenta. Si entrás con tu mail, tu progreso queda guardado. Más detalle en [Cómo funciona Paths To](/acerca/)."
+      "ejemplo": "Así empieza una clase de verdad",
+      "decidi": "Antes de leer, decidí",
+      "irClase": "Ir a la clase",
+      "escuchar": "Cada lectura se puede escuchar en voz alta y la letra se agranda a tu gusto. Más detalle en [Cómo funciona Paths To](/acerca/)."
+    },
+    "oferta": {
+      "titulo": "Qué podés estudiar",
+      "texto": "Caminos completos, de muchos tramos, y cursos cortos en cápsulas. Cada uno vive en su propio repo de GitHub."
     },
     "carreras": {
       "titulo": "Caminos",
-      "una": "Por ahora hay un camino.",
-      "varias": "Hay {cantidad} caminos.",
+      "una": "Un recorrido completo, tramo por tramo, con clases, desafíos y evaluaciones.",
+      "varias": "Recorridos completos, tramo por tramo, con clases, desafíos y evaluaciones. Hay {cantidad}.",
       "otras": "Otros caminos",
       "areas": "Áreas",
       "plan": {
@@ -99,32 +106,15 @@
         "other": "{n} clases"
       },
       "sinClases": "Todavía no hay clases para cursar.",
-      "paraCursar": "Para cursar ya",
-      "conPrograma": "Todavía sin clases",
-      "bloques": "Cómo se arma el plan",
       "correlatividades": "Ver el orden de los tramos",
       "repo": "Ver el repo en GitHub",
       "entrar": "Ver el camino"
     },
     "aportar": {
-      "titulo": "Cómo contribuir",
+      "titulo": "Hecho entre todos",
       "texto": "Todo se mejora en GitHub: cada cambio es un pull request público, que cualquiera puede leer y comentar antes de que entre. ¿Encontraste un error? Cada clase y cada desafío tiene un enlace para avisarlo.",
       "carrera": "Repo de {carrera}",
       "app": "Repo de la app y de este sitio"
-    },
-    "rotuloUna": "Camino abierto y gratuito",
-    "rotuloVarias": "Caminos abiertos y gratuitos",
-    "bajadaUna": "{plan} Estudiás a tu ritmo, sin cuatrimestres: avanzás cuando demostrás lo que sabés.",
-    "explorar": "Explorar los casos",
-    "planCompleto": "Plan completo",
-    "resolver": {
-      "titulo": "¿Qué querés resolver?",
-      "texto": "Clases que empiezan con una pregunta: antes de leer, decidís con lo que sabés hoy, y después de leer comparás.",
-      "mas": {
-        "one": "Y una clase más con una pregunta para decidir, en su tramo.",
-        "other": "Y {n} clases más con una pregunta para decidir, en sus tramos."
-      },
-      "decidi": "Antes de leer, decidí"
     }
   },
   "inicio": {

@@ -90,7 +90,6 @@ const COMO = ["recuperacion", "espaciado", "devolucion"];
       {probar && <a class="btn secundario" href={probar}>{t("portada.probar")}</a>}
     </div>
   </Fragment>
-  <img slot="arte" class="arte" src="/ilustraciones/portada.svg" alt="" width="460" height="300" />
 
   <div class="gufa-portada">
     <section class="gufa-distinto" aria-labelledby="distinto-titulo">
@@ -125,6 +124,7 @@ const COMO = ["recuperacion", "espaciado", "devolucion"];
                 <div>
                   <h3>{t(`portada.como.${k}.titulo`)}</h3>
                   <p>{t(`portada.como.${k}.texto`)}</p>
+                  <p class="gufa-fuente" set:html={mdLinea(t(`portada.como.${k}.fuente`))} />
                 </div>
               </li>
             ))
@@ -220,7 +220,7 @@ const COMO = ["recuperacion", "espaciado", "devolucion"];
       {
         deCapsulas.length > 0 && (
           <section class="gufa-oferta-parte" id="capsulas" aria-labelledby="capsulas-titulo">
-            <h3 id="capsulas-titulo">{t("capsulas.portadaTitulo")}</h3>
+            <h3 id="capsulas-titulo">{t("portada.capsulas.titulo")}</h3>
             <p class="gufa-oferta-bajada">{t("capsulas.portadaBajada")}</p>
             <ul class="tarjetas gufa-carreras">
               {deCapsulas.map(({ curso, primera }) => (
@@ -336,6 +336,14 @@ const COMO = ["recuperacion", "espaciado", "devolucion"];
   }
   .gufa-tecnicas p {
     color: var(--suave);
+  }
+  .gufa-tecnicas .gufa-fuente {
+    margin-top: 0.25rem;
+    font-size: var(--t-sm);
+  }
+  .gufa-tecnicas .gufa-fuente a {
+    display: inline-block;
+    min-height: 1.5rem;
   }
   .gufa-ejemplo {
     margin: 0;

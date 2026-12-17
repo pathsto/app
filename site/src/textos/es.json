@@ -31,55 +31,58 @@
   "portada": {
     "titulo": "Paths To · Formación abierta",
     "nombre": "Paths To",
-    "rotulo": "Formación abierta y gratuita",
-    "h1": "Aprender en serio, gratis y a tu ritmo",
-    "bajada": "Paths To arma caminos completos y cursos cortos con todo el material en repos públicos de GitHub, en español e inglés. Lo podés estudiar entero sin pagar, y cualquiera puede mejorarlo.",
+    "rotulo": "Paths To",
+    "h1": "Formación abierta y gratuita, hecha en repos públicos",
+    "bajada": "Caminos completos y cursos cortos, con todo el material en repos públicos de GitHub, en español e inglés. Se estudia sin pagar y a tu ritmo, y cualquiera puede proponer cambios al material.",
     "verOferta": "Ver qué se puede estudiar",
-    "probar": "Probar una clase",
+    "probar": "Ver una clase",
     "empezar": "Empezar la primera clase",
     "distinto": {
       "titulo": "En qué es distinto",
       "abierto": {
-        "titulo": "Gratis y abierto",
-        "texto": "Todo el material está en repos públicos: lo leés, lo copiás y proponés mejoras. No pagás para estudiar ni para rendir."
+        "titulo": "Gratuita y abierta",
+        "texto": "El material está en repos públicos: se puede leer, copiar y proponer cambios. No se paga para estudiar ni para rendir."
       },
       "sinNotas": {
         "titulo": "Sin cuatrimestres, notas ni títulos",
         "texto": "No hay fechas ni inscripción. Pasás al tramo siguiente cuando demostrás lo que sabés del anterior."
       },
       "pregunta": {
-        "titulo": "Cada clase arranca con una pregunta",
-        "texto": "Antes de leer, decidís con lo que sabés hoy. Después de leer, comparás y ves qué cambió."
+        "titulo": "Cada clase empieza con una pregunta",
+        "texto": "Antes de leer, elegís una respuesta con lo que sabés. Después de leer, la misma pregunta vuelve y comparás."
       }
     },
     "quien": {
       "titulo": "Para quién es",
-      "texto": "Para cualquiera que quiera aprender un tema a fondo sin pagar ni pedir permiso: si trabajás y estudiás en los ratos libres, si venís de otra área o si querés ordenar lo que aprendiste suelto. Cada camino dice qué conviene saber antes de empezar.",
-      "cuenta": "Podés leer sin cuenta. Si entrás con tu mail, tu progreso queda guardado y te sigue en cualquier idioma."
+      "texto": "Para cualquier persona que quiera estudiar estos temas. No hay requisitos de inscripción; cada camino dice qué conviene saber antes de empezar.",
+      "cuenta": "Se puede leer sin cuenta. Con una cuenta, entrando con tu mail, el progreso queda guardado."
     },
     "como": {
       "titulo": "Cómo se aprende",
-      "texto": "Las clases usan técnicas que la ciencia del aprendizaje probó, no solo lectura.",
+      "texto": "Las clases y las cápsulas se arman con tres técnicas que estudia la psicología del aprendizaje.",
       "recuperacion": {
-        "titulo": "Responder antes de mirar",
-        "texto": "Práctica de recuperación: preguntas antes y después de leer, cuya respuesta ves recién cuando contestaste. Tratar de recordar fija más que releer."
+        "titulo": "Práctica de recuperación",
+        "texto": "Responder de memoria antes de volver al texto: la pregunta previa, los chequeos y la autoevaluación, cuya respuesta se ve después de contestar.",
+        "fuente": "Fuente: [Roediger y Karpicke, 2006](https://doi.org/10.1111/j.1467-9280.2006.01693.x)."
       },
       "espaciado": {
-        "titulo": "Volver a los pocos días",
-        "texto": "Espaciado: Mi avance te trae de vuelta lo que conviene repasar, y las cápsulas repiten preguntas días después."
+        "titulo": "Práctica espaciada",
+        "texto": "Volver sobre lo estudiado días después: Mi avance muestra lo que toca repasar y las cápsulas repiten preguntas.",
+        "fuente": "Fuente: [Cepeda y otros, 2006](https://doi.org/10.1037/0033-2909.132.3.354)."
       },
       "devolucion": {
-        "titulo": "Saber enseguida por qué",
-        "texto": "Devolución inmediata: cada respuesta te dice si estuvo bien y por qué, en el momento."
+        "titulo": "Devolución inmediata",
+        "texto": "Cada respuesta muestra en el momento si es correcta y por qué.",
+        "fuente": "Fuente: [Hattie y Timperley, 2007](https://doi.org/10.3102/003465430298487)."
       },
-      "ejemplo": "Así empieza una clase de verdad",
+      "ejemplo": "Ejemplo: el comienzo de una clase",
       "decidi": "Antes de leer, decidí",
       "irClase": "Ir a la clase",
-      "escuchar": "Cada lectura se puede escuchar en voz alta y la letra se agranda a tu gusto. Más detalle en [Cómo funciona Paths To](/acerca/)."
+      "escuchar": "Cada lectura se puede escuchar en voz alta y la letra se puede agrandar. Más detalle en [Cómo funciona Paths To](/acerca/)."
     },
     "oferta": {
-      "titulo": "Qué podés estudiar",
-      "texto": "Caminos completos, de muchos tramos, y cursos cortos en cápsulas. Cada uno vive en su propio repo de GitHub."
+      "titulo": "Qué se puede estudiar",
+      "texto": "Caminos completos, de muchos tramos, y cursos cortos en cápsulas. Cada uno está en su propio repo de GitHub."
     },
     "carreras": {
       "titulo": "Caminos",
@@ -111,10 +114,13 @@
       "entrar": "Ver el camino"
     },
     "aportar": {
-      "titulo": "Hecho entre todos",
+      "titulo": "Cómo contribuir",
       "texto": "Todo se mejora en GitHub: cada cambio es un pull request público, que cualquiera puede leer y comentar antes de que entre. ¿Encontraste un error? Cada clase y cada desafío tiene un enlace para avisarlo.",
       "carrera": "Repo de {carrera}",
       "app": "Repo de la app y de este sitio"
+    },
+    "capsulas": {
+      "titulo": "Cursos en cápsulas"
     }
   },
   "inicio": {

@@ -31,17 +31,17 @@
   "portada": {
     "titulo": "Paths To · Open learning",
     "nombre": "Paths To",
-    "rotulo": "Open, free learning",
-    "h1": "Learn for real, free and at your own pace",
-    "bajada": "Paths To builds complete {{caminos}} and short courses with all the material in public GitHub repos, in Spanish and English. You can study all of it without paying, and anyone can improve it.",
+    "rotulo": "Paths To",
+    "h1": "Open, free learning, made in public repos",
+    "bajada": "Complete {{caminos}} and short courses, with all the material in public GitHub repos, in Spanish and English. You study without paying and at your own pace, and anyone can suggest changes to the material.",
     "verOferta": "See what you can study",
-    "probar": "Try a class",
+    "probar": "See a class",
     "empezar": "Start the first class",
     "distinto": {
       "titulo": "How it's different",
       "abierto": {
         "titulo": "Free and open",
-        "texto": "All the material is in public repos: you read it, copy it and suggest improvements. You don't pay to study or to take the challenges."
+        "texto": "The material is in public repos: anyone can read it, copy it and suggest changes. You don't pay to study or to take the challenges."
       },
       "sinNotas": {
         "titulo": "No terms, grades or degrees",
@@ -49,37 +49,40 @@
       },
       "pregunta": {
         "titulo": "Every class starts with a question",
-        "texto": "Before reading, you decide with what you know today. After reading, you compare and see what changed."
+        "texto": "Before reading, you choose an answer with what you know. After reading, the same question comes back and you compare."
       }
     },
     "quien": {
       "titulo": "Who it's for",
-      "texto": "For anyone who wants to learn a subject in depth without paying or asking permission: if you work and study in your spare time, if you come from another field, or if you want to put order into what you learned here and there. Each {{camino}} says what's worth knowing before you start.",
-      "cuenta": "You can read without an account. If you sign in with your email, your progress is saved and follows you in any language."
+      "texto": "For anyone who wants to study these subjects. There are no enrollment requirements; each {{camino}} says what's worth knowing before you start.",
+      "cuenta": "You can read without an account. With an account, signing in with your email, your progress is saved."
     },
     "como": {
       "titulo": "How you learn",
-      "texto": "Classes use techniques that learning science has tested, not just reading.",
+      "texto": "Classes and capsules are built on three techniques studied in the psychology of learning.",
       "recuperacion": {
-        "titulo": "Answer before you look",
-        "texto": "Retrieval practice: questions before and after reading, whose answer you only see once you've replied. Trying to remember sticks better than rereading."
+        "titulo": "Retrieval practice",
+        "texto": "Answering from memory before going back to the text: the question before reading, the checks and the self-assessment, whose answer you see after replying.",
+        "fuente": "Source: [Roediger and Karpicke, 2006](https://doi.org/10.1111/j.1467-9280.2006.01693.x)."
       },
       "espaciado": {
-        "titulo": "Come back a few days later",
-        "texto": "Spacing: My progress brings back what's worth reviewing, and capsules repeat questions days later."
+        "titulo": "Spaced practice",
+        "texto": "Coming back to what you studied days later: My progress shows what's due for review, and capsules repeat questions.",
+        "fuente": "Source: [Cepeda et al., 2006](https://doi.org/10.1037/0033-2909.132.3.354)."
       },
       "devolucion": {
-        "titulo": "Know why right away",
-        "texto": "Immediate feedback: every answer tells you whether it was right and why, on the spot."
+        "titulo": "Immediate feedback",
+        "texto": "Every answer shows right away whether it's correct and why.",
+        "fuente": "Source: [Hattie and Timperley, 2007](https://doi.org/10.3102/003465430298487)."
       },
-      "ejemplo": "This is how a real class starts",
+      "ejemplo": "Example: the start of a class",
       "decidi": "Before reading, decide",
       "irClase": "Go to the class",
-      "escuchar": "Every reading can be read aloud to you, and you can make the text as large as you like. More detail in [How Paths To works](/en/acerca/)."
+      "escuchar": "Every reading can be read aloud to you, and the text can be made larger. More detail in [How Paths To works](/en/acerca/)."
     },
     "oferta": {
       "titulo": "What you can study",
-      "texto": "Complete {{caminos}}, made of many {{tramos}}, and short courses in capsules. Each one lives in its own GitHub repo."
+      "texto": "Complete {{caminos}}, made of many {{tramos}}, and short courses in capsules. Each one is in its own GitHub repo."
     },
     "carreras": {
       "titulo": "{{Caminos}}",
@@ -111,10 +114,13 @@
       "entrar": "See the {{camino}}"
     },
     "aportar": {
-      "titulo": "Made by everyone",
+      "titulo": "How to contribute",
       "texto": "Everything gets better on GitHub: every change is a public pull request that anyone can read and comment on before it goes in. Found an error? Every class and every challenge has a link to report it.",
       "carrera": "{carrera} repo",
       "app": "Repo of the app and this site"
+    },
+    "capsulas": {
+      "titulo": "Courses in capsules"
     }
   },
   "inicio": {

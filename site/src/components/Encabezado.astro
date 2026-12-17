@@ -1,5 +1,5 @@
 ---
-// El encabezado de todas las páginas: la marca (lleva a la portada), la carrera o la materia de la página (si es de una),
+// El encabezado de todas las páginas: la marca (el sendero que se angosta hacia el sol y el nombre; lleva a la portada), la carrera o la materia de la página (si es de una),
 // Mi avance y los otros idiomas como enlaces cortos («EN»), que llevan a la misma página en ese idioma.
 import { idiomas, prefijo } from "../lib/contenido";
 import { traductor } from "../lib/textos";
@@ -39,7 +39,7 @@ const otros = idiomas().filter((i) => i !== idioma);
 <header class="encabezado">
   <nav class="caja" aria-label={t("encabezado.nav")}>
     <a class="marca" href={inicio} aria-label={t("encabezado.inicio")}>
-      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M1 1h13v13H1zm17 0h13v13H18zM1 18h13v13H1z"></path><circle cx="24" cy="24" r="7" fill="#ffa522"></circle></svg>
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M1 31C2 21 25 22 17 18C8 14 4 10 17 6Q20 5 18 7C7 13 31 13 28 21C27 25 16 26 15 31Z"></path><circle cx="25" cy="6" r="5" fill="var(--marca-sol)"></circle></svg>
       {MARCA}
     </a>
     <div class="enlaces">

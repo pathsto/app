@@ -1,7 +1,7 @@
 // El Worker de Cloudflare de pathsto.org (wrangler.toml en la raíz; docs/cloudflare.md).
 //
-// wrangler.toml pide el Worker primero para las páginas y /api/*; los archivos de /_astro, /medios, /ilustraciones y el
-// favicon (los que piden las páginas, ya por https) salen directo, sin gastar pedidos del Worker. Este código hace:
+// wrangler.toml pide el Worker primero para las páginas y /api/*; los archivos de /_astro, /medios, /ilustraciones y los
+// íconos de la marca (los que piden las páginas, ya por https) salen directo, sin gastar pedidos del Worker. Este código hace:
 // - www.pathsto.org → https://pathsto.org, con un 301 (lo usa el Worker de deploy/www/wrangler.toml, que no tiene archivos);
 // - http://pathsto.org → https://pathsto.org, con un 301, sin depender de «Always Use HTTPS» en la zona;
 // - /api/* → la API. Mientras la API corra en momo (sin cuentas de Neon ni de Resend todavía), es un proxy a API_ORIGIN;

@@ -31,9 +31,8 @@
   "portada": {
     "titulo": "Paths To · Formación abierta",
     "nombre": "Paths To",
-    "rotulo": "Paths To",
-    "h1": "Formación abierta y gratuita, hecha en repos públicos",
-    "bajada": "Caminos completos y cursos cortos, con todo el material en repos públicos de GitHub, en español e inglés. Se estudia sin pagar y a tu ritmo, y cualquiera puede proponer cambios al material.",
+    "h1": "Aprender en serio, gratis y toda la vida",
+    "bajada": "Paths To es formación abierta: caminos completos y cursos cortos para aprender a fondo y a tu ritmo, con un material que cualquiera puede leer y mejorar.",
     "verOferta": "Ver qué se puede estudiar",
     "probar": "Ver una clase",
     "empezar": "Empezar la primera clase",
@@ -45,11 +44,11 @@
       },
       "sinNotas": {
         "titulo": "Sin cuatrimestres, notas ni títulos",
-        "texto": "No hay fechas ni inscripción. Pasás al tramo siguiente cuando demostrás lo que sabés del anterior."
+        "texto": "No hay fechas ni inscripción. Pasás al tramo siguiente cuando la evaluación del tramo te muestra que lo sabés."
       },
       "pregunta": {
-        "titulo": "Cada clase empieza con una pregunta",
-        "texto": "Antes de leer, elegís una respuesta con lo que sabés. Después de leer, la misma pregunta vuelve y comparás."
+        "titulo": "Muchas clases empiezan con una pregunta",
+        "texto": "En las clases que la traen, antes de leer elegís una respuesta con lo que sabés; después de leer, la misma pregunta vuelve y comparás."
       }
     },
     "quien": {
@@ -59,20 +58,20 @@
     },
     "como": {
       "titulo": "Cómo se aprende",
-      "texto": "Las clases y las cápsulas se arman con tres técnicas que estudia la psicología del aprendizaje.",
+      "texto": "Las clases y las cápsulas se arman sobre todo con tres técnicas que estudia la psicología del aprendizaje.",
       "recuperacion": {
         "titulo": "Práctica de recuperación",
-        "texto": "Responder de memoria antes de volver al texto: la pregunta previa, los chequeos y la autoevaluación, cuya respuesta se ve después de contestar.",
+        "texto": "Responder de memoria antes de volver al texto: el repaso, los chequeos y la autoevaluación, cuya respuesta se ve después de contestar.",
         "fuente": "Fuente: [Roediger y Karpicke, 2006](https://doi.org/10.1111/j.1467-9280.2006.01693.x)."
       },
       "espaciado": {
         "titulo": "Práctica espaciada",
-        "texto": "Volver sobre lo estudiado días después: Mi avance muestra lo que toca repasar y las cápsulas repiten preguntas.",
+        "texto": "Volver sobre lo estudiado días después: las clases empiezan con un repaso de las anteriores, Mi avance muestra lo que toca repasar y las cápsulas repiten preguntas.",
         "fuente": "Fuente: [Cepeda y otros, 2006](https://doi.org/10.1037/0033-2909.132.3.354)."
       },
       "devolucion": {
-        "titulo": "Devolución inmediata",
-        "texto": "Cada respuesta muestra en el momento si es correcta y por qué.",
+        "titulo": "Devolución que explica",
+        "texto": "Cada chequeo de opción múltiple o de verdadero o falso muestra, al contestarlo, si la respuesta es correcta y por qué.",
         "fuente": "Fuente: [Hattie y Timperley, 2007](https://doi.org/10.3102/003465430298487)."
       },
       "ejemplo": "Ejemplo: el comienzo de una clase",

@@ -82,7 +82,7 @@ const DISTINTO = ["abierto", "sinNotas", "pregunta"];
 const COMO = ["recuperacion", "espaciado", "devolucion"];
 ---
 
-<Pagina titulo={t("portada.h1")} tituloPestana={t("portada.titulo")} idioma={idioma} descripcion={t("sitio.descripcion")} cabecera="hero" rotulo={t("portada.rotulo")} sinVecinas>
+<Pagina titulo={t("portada.h1")} tituloPestana={t("portada.titulo")} idioma={idioma} descripcion={t("sitio.descripcion")} cabecera="hero" sinVecinas>
   <Fragment slot="bajada">
     <p class="bajada">{t("portada.bajada")}</p>
     <div class="acciones">
@@ -90,26 +90,30 @@ const COMO = ["recuperacion", "espaciado", "devolucion"];
       {probar && <a class="btn secundario" href={probar}>{t("portada.probar")}</a>}
     </div>
   </Fragment>
+  <section slot="arte" class="gufa-distinto" aria-labelledby="distinto-titulo">
+    <h2 id="distinto-titulo" class="k">{t("portada.distinto.titulo")}</h2>
+    <ul>
+      {
+        DISTINTO.map((k) => (
+          <li>
+            <h3>{t(`portada.distinto.${k}.titulo`)}</h3>
+            <p>{t(`portada.distinto.${k}.texto`)}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
 
   <div class="gufa-portada">
-    <section class="gufa-distinto" aria-labelledby="distinto-titulo">
-      <h2 id="distinto-titulo" class="k">{t("portada.distinto.titulo")}</h2>
-      <ul>
-        {
-          DISTINTO.map((k) => (
-            <li>
-              <h3>{t(`portada.distinto.${k}.titulo`)}</h3>
-              <p>{t(`portada.distinto.${k}.texto`)}</p>
-            </li>
-          ))
-        }
-      </ul>
-    </section>
-
     <section class="seccion gufa-quien" aria-labelledby="quien-titulo">
-      <h2 id="quien-titulo">{t("portada.quien.titulo")}</h2>
-      <p class="lead">{t("portada.quien.texto")}</p>
-      <p class="gufa-nota-portada">{t("portada.quien.cuenta")}</p>
+      <div>
+        <h2 id="quien-titulo">{t("portada.quien.titulo")}</h2>
+        <p class="lead">{t("portada.quien.texto")}</p>
+      </div>
+      <div class="gufa-quien-notas">
+        <p>{t("portada.quien.cuenta")}</p>
+        <div set:html={md(t("portada.como.escuchar"))} />
+      </div>
     </section>
 
     <section class="seccion" aria-labelledby="como-titulo">
@@ -152,13 +156,12 @@ const COMO = ["recuperacion", "espaciado", "devolucion"];
           )
         }
       </div>
-      <div class="gufa-nota-portada" set:html={md(t("portada.como.escuchar"))} />
     </section>
 
     <section class="seccion gufa-oferta" id="oferta" aria-labelledby="oferta-titulo">
       <h2 id="oferta-titulo">{t("portada.oferta.titulo")}</h2>
       <p class="lead">{t("portada.oferta.texto")}</p>
-
+      <div class="gufa-oferta-partes">
       <section class="gufa-oferta-parte" id="carreras" aria-labelledby="carreras-titulo">
         <h3 id="carreras-titulo">{t("portada.carreras.titulo")}</h3>
         <p class="gufa-oferta-bajada">{todas.length === 1 ? t("portada.carreras.una") : t("portada.carreras.varias", { cantidad: todas.length })}</p>
@@ -248,11 +251,14 @@ const COMO = ["recuperacion", "espaciado", "devolucion"];
           </section>
         )
       }
+      </div>
     </section>
 
     <section class="seccion gufa-aportar" aria-labelledby="como-contribuir">
-      <h2 id="como-contribuir">{t("portada.aportar.titulo")}</h2>
-      <p class="lead">{t("portada.aportar.texto")}</p>
+      <div>
+        <h2 id="como-contribuir">{t("portada.aportar.titulo")}</h2>
+        <p class="lead">{t("portada.aportar.texto")}</p>
+      </div>
       <ul class="gufa-enlaces">
         {
           repos.map((r) => (
@@ -270,35 +276,76 @@ const COMO = ["recuperacion", "espaciado", "devolucion"];
 </Pagina>
 
 <style is:global>
-  /* En qué es distinto: lo primero debajo del panel, tres cajas en una fila (una debajo de otra en celu). */
+  /* La portada usa más ancho que el resto del sitio (encabezado y pie incluidos, para que todo quede alineado): las
+     secciones van en grillas de dos columnas en compu y los párrafos guardan su largo de línea (.lead, 60ch). */
+  :root:has(.gufa-portada) {
+    --ancho: 92rem;
+  }
+  .hero h1 {
+    max-width: 18ch;
+  }
+
+  /* En qué es distinto: en compu, la columna derecha del panel de arriba; en celu, debajo del texto. */
   .gufa-distinto > .k {
-    margin-bottom: 0.9rem;
+    margin-bottom: 0.75rem;
   }
   .gufa-distinto ul {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-    gap: 1rem;
+    gap: 0.75rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
   .gufa-distinto li {
-    padding: 1.25rem 1.4rem 1.35rem;
+    padding: 1rem 1.25rem 1.1rem;
     border: 2px solid var(--linea);
-    border-top: 6px solid var(--acento);
-    border-radius: var(--radio-grande);
+    border-inline-start: 6px solid var(--acento);
+    border-radius: var(--radio);
     background: var(--fondo);
   }
   .gufa-distinto li:last-child {
-    border-top-color: var(--sol);
+    border-inline-start-color: var(--sol);
   }
   .gufa-distinto h3 {
-    margin-bottom: 0.4rem;
+    margin-bottom: 0.3rem;
     font-size: var(--t-lg);
     line-height: 1.25;
   }
   .gufa-distinto p {
     color: var(--suave);
+  }
+
+  /* Para quién es y Cómo contribuir: el texto a la izquierda y lo práctico a la derecha. */
+  .gufa-quien,
+  .gufa-aportar {
+    display: grid;
+    gap: 1.5rem 4rem;
+    align-items: start;
+  }
+  .gufa-quien h2,
+  .gufa-aportar h2 {
+    margin-bottom: 1.25rem;
+  }
+  .gufa-quien-notas {
+    display: grid;
+    gap: 0.75rem;
+    padding: 1.25rem 1.4rem;
+    border-radius: var(--radio-grande);
+    background: var(--panel-2);
+    color: var(--suave);
+  }
+  @media (min-width: 60rem) {
+    .gufa-quien,
+    .gufa-aportar {
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    }
+    .gufa-quien-notas,
+    .gufa-aportar .gufa-enlaces {
+      margin-top: 4rem;
+    }
+    .gufa-aportar .gufa-enlaces {
+      flex-direction: column;
+    }
   }
 
   .gufa-nota-portada {
@@ -314,8 +361,14 @@ const COMO = ["recuperacion", "espaciado", "devolucion"];
     margin-top: 1.5rem;
     align-items: start;
   }
-  .gufa-como.con-ejemplo {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  @media (min-width: 60rem) {
+    .gufa-como.con-ejemplo {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 1.5rem 4rem;
+    }
+  }
+  .gufa-tecnicas p {
+    max-width: 70ch;
   }
   .gufa-tecnicas {
     display: grid;
@@ -402,8 +455,16 @@ const COMO = ["recuperacion", "espaciado", "devolucion"];
     padding-top: clamp(2rem, 4vw, 3rem);
     border-top: 2px solid var(--linea);
   }
+  .gufa-oferta-partes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+    gap: 0 4rem;
+  }
   .gufa-oferta-parte {
     margin-top: 2rem;
+  }
+  .gufa-oferta-parte .gufa-carreras {
+    grid-template-columns: 1fr;
   }
   .gufa-oferta-parte > h3 {
     font-size: var(--t-h3);
@@ -413,9 +474,6 @@ const COMO = ["recuperacion", "espaciado", "devolucion"];
     color: var(--suave);
     max-width: 60ch;
     margin-bottom: 1.25rem;
-  }
-  .gufa-portada .gufa-carreras {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   }
   .gufa-areas ul {
     display: flex;

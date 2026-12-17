@@ -31,9 +31,8 @@
   "portada": {
     "titulo": "Paths To · Open learning",
     "nombre": "Paths To",
-    "rotulo": "Paths To",
-    "h1": "Open, free learning, made in public repos",
-    "bajada": "Complete {{caminos}} and short courses, with all the material in public GitHub repos, in Spanish and English. You study without paying and at your own pace, and anyone can suggest changes to the material.",
+    "h1": "Learn for real, for free, for life",
+    "bajada": "Paths To is open learning: complete {{caminos}} and short courses to learn in depth and at your own pace, with material anyone can read and improve.",
     "verOferta": "See what you can study",
     "probar": "See a class",
     "empezar": "Start the first class",
@@ -45,11 +44,11 @@
       },
       "sinNotas": {
         "titulo": "No terms, grades or degrees",
-        "texto": "No dates, no enrollment. You move to the next {{tramo}} when you show what you know about the previous one."
+        "texto": "No dates, no enrollment. You move to the next {{tramo}} when the {{tramo}}'s assessment shows you know it."
       },
       "pregunta": {
-        "titulo": "Every class starts with a question",
-        "texto": "Before reading, you choose an answer with what you know. After reading, the same question comes back and you compare."
+        "titulo": "Many classes start with a question",
+        "texto": "In the classes that have one, you choose an answer with what you know before reading; after reading, the same question comes back and you compare."
       }
     },
     "quien": {
@@ -59,20 +58,20 @@
     },
     "como": {
       "titulo": "How you learn",
-      "texto": "Classes and capsules are built on three techniques studied in the psychology of learning.",
+      "texto": "Classes and capsules are built mostly on three techniques studied in the psychology of learning.",
       "recuperacion": {
         "titulo": "Retrieval practice",
-        "texto": "Answering from memory before going back to the text: the question before reading, the checks and the self-assessment, whose answer you see after replying.",
+        "texto": "Answering from memory before going back to the text: the review, the checks and the self-assessment, whose answer you see after replying.",
         "fuente": "Source: [Roediger and Karpicke, 2006](https://doi.org/10.1111/j.1467-9280.2006.01693.x)."
       },
       "espaciado": {
         "titulo": "Spaced practice",
-        "texto": "Coming back to what you studied days later: My progress shows what's due for review, and capsules repeat questions.",
+        "texto": "Coming back to what you studied days later: classes start with a review of the earlier ones, My progress shows what's due for review, and capsules repeat questions.",
         "fuente": "Source: [Cepeda et al., 2006](https://doi.org/10.1037/0033-2909.132.3.354)."
       },
       "devolucion": {
-        "titulo": "Immediate feedback",
-        "texto": "Every answer shows right away whether it's correct and why.",
+        "titulo": "Feedback that explains",
+        "texto": "Every multiple-choice or true/false check shows, once you answer it, whether the answer is right and why.",
         "fuente": "Source: [Hattie and Timperley, 2007](https://doi.org/10.3102/003465430298487)."
       },
       "ejemplo": "Example: the start of a class",

@@ -1,6 +1,6 @@
 # Paths To en Cloudflare: el sitio armado (site/dist) como archivos estáticos de un Worker en pathsto.org, y /api/* por el
-# mismo Worker (deploy/worker.mjs). Lo despliega npm run desplegar (tools/desplegar.mjs) o .github/workflows/deploy.yml; www.pathsto.org lo atiende el Worker de
-# deploy/www/wrangler.toml. Cómo se arma todo, el token y lo que falta: docs/cloudflare.md.
+# mismo Worker (deploy/worker.mjs). Lo arma y despliega Cloudflare Workers Builds (npm run armar:cloudflare y npx wrangler deploy), o a mano npm run
+# desplegar (tools/desplegar.mjs); www.pathsto.org lo atiende el Worker de deploy/www/wrangler.toml. Cómo se arma todo y lo que falta: docs/cloudflare.md.
 name = "pathsto"
 main = "deploy/worker.mjs"
 compatibility_date = "2026-12-01"

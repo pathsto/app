@@ -40,7 +40,7 @@
       "titulo": "En qué es distinto",
       "abierto": {
         "titulo": "Gratuita y abierta",
-        "texto": "El material está en repos públicos: se puede leer, copiar y proponer cambios. No se paga para estudiar ni para rendir."
+        "texto": "El material está en repos públicos que cualquiera puede leer. No se paga para estudiar ni para rendir."
       },
       "sinNotas": {
         "titulo": "Sin cuatrimestres, notas ni títulos",
@@ -53,8 +53,7 @@
     },
     "quien": {
       "titulo": "Para quién es",
-      "texto": "Para cualquier persona que quiera estudiar estos temas. No hay requisitos de inscripción; cada camino dice qué conviene saber antes de empezar.",
-      "cuenta": "Se puede leer sin cuenta. Con una cuenta, entrando con tu mail, el progreso queda guardado."
+      "texto": "Para cualquier persona que quiera estudiar estos temas. No hay requisitos de inscripción; cada camino dice qué conviene saber antes de empezar."
     },
     "como": {
       "titulo": "Cómo se aprende",
@@ -123,50 +122,56 @@
     },
     "idea": {
       "titulo": "La idea",
-      "texto": "Buscar formas nuevas de aprender, entre muchos y a la vista de todos.",
+      "texto": "Un material de estudio que se hace y se mejora a la vista de todos.",
       "cambia": {
         "titulo": "Un material que cambia",
-        "texto": "No es un temario fijo: el contenido está pensado para cambiar con el tiempo y adaptarse rápido a una época en que los agentes de IA cambian el trabajo."
+        "texto": "No es un temario fijo: se corrige y se amplía cuando cambia el tema o aparece una forma mejor de explicarlo. El trabajo cambia rápido con los agentes, y el material tiene que poder seguirle el ritmo. Cada cambio queda en la historia del repo."
       },
       "juntos": {
         "titulo": "Entre muchos",
-        "texto": "Cualquiera puede proponer una explicación mejor, un ejercicio nuevo o una corrección, y probar con otros qué ayuda a aprender."
+        "texto": "Cualquiera puede proponer una explicación mejor, un ejercicio nuevo o una corrección, y comentar lo que proponen otros."
       },
       "libre": {
         "titulo": "Libre",
-        "texto": "El material y el código tienen licencia libre: se pueden copiar, cambiar y levantar en otro sitio, respetando la licencia de cada repo."
+        "texto": "El material y el código tienen licencia libre: cualquiera puede llevárselos, cambiarlos y levantarlos en otro sitio, respetando la licencia de cada repo."
       },
-      "todos": {
-        "titulo": "Para todos y sin exponerte",
-        "texto": "Podés estudiar sin cuenta. Si creás una, el sitio te muestra con un nombre puesto al azar y no guarda tu mail, solo una huella que sirve para encontrar tu cuenta y no para saber cuál es. Nada de esto se paga."
+      "formas": {
+        "titulo": "Formas nuevas de aprender",
+        "texto": "Probar maneras de explicar y de practicar, ver con quienes estudian cuáles ayudan y quedarse con esas."
       }
     },
     "esquema": {
       "arma": {
         "titulo": "Cómo se arma",
         "camino": "Repo de un camino",
-        "caminoNota": "su plan, sus clases y sus desafíos",
-        "otro": "Repo de otro camino",
+        "caminoNota": "un repo es una carpeta pública de archivos con su historia de cambios; este tiene el plan, las clases y los desafíos del camino",
         "base": "Repo base",
         "baseNota": "los tramos comunes, que usan varios caminos",
-        "comparte": "comparten tramos",
+        "comparte": "usa tramos del repo base",
         "sitio": "Este sitio",
         "sitioNota": "lee los repos y arma las clases",
-        "texto": "Cada camino vive en su propio repo, una carpeta pública de archivos con su historia de cambios. Lo que sirve para varios caminos está una sola vez, en el repo base."
+        "texto": "Al armarse, el sitio lee todos los repos. Lo que sirve para varios caminos está una sola vez, en el repo base.",
+        "capsulas": "Repo de un curso en cápsulas",
+        "capsulasNota": "sus cápsulas, una idea por pantalla, y sus repasos"
       },
       "cambia": {
         "titulo": "Cómo cambia",
         "propone": "Alguien propone un cambio",
         "proponeNota": "con un pull request: un pedido de cambio público, que cualquiera puede leer y comentar",
-        "revisa": "Se revisa",
-        "revisaNota": "se comenta, se corrige y pasa las pruebas del repo",
+        "revisa": "Se discute y se prueba",
+        "revisaNota": "pasan las pruebas automáticas, cualquiera puede comentar mientras está abierto, y quien cuida el repo lo acepta o pide cambios",
         "entra": "Entra al repo",
         "entraNota": "y queda en su historia",
         "sitio": "El sitio se vuelve a armar",
         "sitioNota": "solo, con el cambio",
-        "fork": "Fork",
-        "forkNota": "una copia del repo entero, para llevarte el material y levantarlo en otro lado."
+        "fork": "Copiarlo entero (fork):",
+        "forkNota": "cualquiera puede hacer una copia del repo, llevarse el material y levantarlo en otro lado."
       }
+    },
+    "datos": {
+      "titulo": "Estudiar sin dar tus datos",
+      "texto": "Podés estudiar sin cuenta: el avance queda en tu navegador. Si entrás con tu mail, el mail sirve para mandarte el link de entrada y no se guarda: se guarda una huella que encuentra tu cuenta sin decir cuál es el mail. La cuenta lleva un nombre puesto al azar, y lo que hacés no se muestra a otros.",
+      "github": "Proponer cambios es otra cosa: se hace en GitHub, con una cuenta de GitHub, y lo que proponés es público."
     }
   },
   "inicio": {

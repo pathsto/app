@@ -31,7 +31,7 @@
   "portada": {
     "titulo": "Paths To · Open learning",
     "nombre": "Paths To",
-    "h1": "Learn for real, for free, for life",
+    "h1": "Learn for real, for free, all your life",
     "bajada": "Paths To is open learning: {{caminos}} and short courses to learn in depth, at your own pace, with material anyone can read and improve.",
     "verOferta": "See what you can study",
     "probar": "See a class",
@@ -40,7 +40,7 @@
       "titulo": "How it's different",
       "abierto": {
         "titulo": "Free and open",
-        "texto": "The material is in public repos: anyone can read it, copy it and suggest changes. You don't pay to study or to take the assessments."
+        "texto": "The material is in public repos that anyone can read. You don't pay to study or to take the assessments."
       },
       "sinNotas": {
         "titulo": "No terms, grades or degrees",
@@ -53,8 +53,7 @@
     },
     "quien": {
       "titulo": "Who it's for",
-      "texto": "For anyone who wants to study these subjects. There are no enrollment requirements; each {{camino}} says what's worth knowing before you start.",
-      "cuenta": "You can read without an account. With an account, signing in with your email, your progress is saved."
+      "texto": "For anyone who wants to study these subjects. There are no enrollment requirements; each {{camino}} says what's worth knowing before you start."
     },
     "como": {
       "titulo": "How you learn",
@@ -123,50 +122,56 @@
     },
     "idea": {
       "titulo": "The idea",
-      "texto": "To look for new ways of learning, with many people and in the open.",
+      "texto": "Study material that is made and improved in the open.",
       "cambia": {
         "titulo": "Material that changes",
-        "texto": "It isn't a fixed syllabus: the content is meant to change over time and adapt quickly to a time when AI agents are changing work."
+        "texto": "It isn't a fixed syllabus: it gets corrected and expanded when the subject changes or a better way to explain it comes up. Work is changing fast with AI agents, and the material has to be able to keep up. Every change stays in the repo's history."
       },
       "juntos": {
         "titulo": "With many people",
-        "texto": "Anyone can suggest a better explanation, a new exercise or a correction, and try out with others what helps people learn."
+        "texto": "Anyone can suggest a better explanation, a new exercise or a correction, and comment on what others suggest."
       },
       "libre": {
         "titulo": "Free",
-        "texto": "The material and the code have free licenses: you can copy them, change them and run them on another site, following each repo's license."
+        "texto": "The material and the code have free licenses: anyone can take them, change them and run them on another site, following each repo's license."
       },
-      "todos": {
-        "titulo": "For everyone, without exposing yourself",
-        "texto": "You can study without an account. If you create one, the site shows you with a randomly chosen name and doesn't store your email, only a fingerprint that can find your account but can't tell which email it is. None of this costs anything."
+      "formas": {
+        "titulo": "New ways of learning",
+        "texto": "Trying out ways of explaining and practicing, seeing with the people who study which ones help, and keeping those."
       }
     },
     "esquema": {
       "arma": {
         "titulo": "How it's put together",
         "camino": "Repo of a {{camino}}",
-        "caminoNota": "its plan, its classes and its challenges",
-        "otro": "Repo of another {{camino}}",
+        "caminoNota": "a repo is a public folder of files with its history of changes; this one has the {{camino}}'s plan, classes and challenges",
         "base": "Base repo",
         "baseNota": "the shared {{tramos}}, used by several {{caminos}}",
-        "comparte": "share {{tramos}}",
+        "comparte": "uses {{tramos}} from the base repo",
         "sitio": "This site",
         "sitioNota": "reads the repos and builds the classes",
-        "texto": "Each {{camino}} lives in its own repo, a public folder of files with its history of changes. What several {{caminos}} use is kept once, in the base repo."
+        "texto": "When it's built, the site reads all the repos. What several {{caminos}} use is kept once, in the base repo.",
+        "capsulas": "Repo of a capsule course",
+        "capsulasNota": "its capsules, one idea per screen, and its reviews"
       },
       "cambia": {
         "titulo": "How it changes",
         "propone": "Someone suggests a change",
         "proponeNota": "with a pull request: a public change request that anyone can read and comment on",
-        "revisa": "It gets reviewed",
-        "revisaNota": "it's discussed, fixed and passes the repo's checks",
+        "revisa": "It's discussed and tested",
+        "revisaNota": "the automatic checks run, anyone can comment while it's open, and whoever looks after the repo accepts it or asks for changes",
         "entra": "It goes into the repo",
         "entraNota": "and stays in its history",
         "sitio": "The site rebuilds itself",
         "sitioNota": "on its own, with the change",
-        "fork": "Fork",
-        "forkNota": "a copy of the whole repo, to take the material and run it somewhere else."
+        "fork": "Copy it whole (fork):",
+        "forkNota": "anyone can make a copy of the repo, take the material and run it somewhere else."
       }
+    },
+    "datos": {
+      "titulo": "Study without giving your data",
+      "texto": "You can study without an account: your progress stays in your browser. If you sign in with your email, it's used to send you the sign-in link and isn't stored: what's stored is a fingerprint that finds your account without revealing the email. The account has a randomly chosen name, and what you do isn't shown to others.",
+      "github": "Suggesting changes is different: it happens on GitHub, with a GitHub account, and what you suggest is public."
     }
   },
   "inicio": {

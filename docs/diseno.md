@@ -24,21 +24,22 @@ Los colores son variables CSS con el mismo nombre en claro y en oscuro; `data-th
 | `--fondo`, `--panel`, `--panel-2`, `--linea` | Fondo, el panel de arriba y las cajas, uno más leve, y las líneas |
 | `--acento`, `--acento-hondo`, `--sobre-acento` | Enlaces y botones, su estado al pasar, y el texto sobre un botón |
 | `--sol`, `--sobre-sol` | La tarjeta amarilla de una decisión o un caso, y su texto |
-| `--marca-sol` | El sol de la marca, en el encabezado (`#ff891c` en claro, `#ffab38` en oscuro) |
+| `--marca-sol` | El sol de la marca, en el encabezado (`#e56a00` en claro, `#ffc35c` en oscuro) |
 | `--ok`, `--ok-fondo`, `--mal`, `--mal-fondo`, `--aviso` | Bien, mal y atención |
 | `--t-xs` … `--t-2xl` | Tamaños de letra (13, 15, 17, 20, 24 y 32 px) |
 | `--ancho`, `--ancho-lectura`, `--margen` | El ancho del sitio, el de una lectura y el margen a los costados |
 
 ## Marca
 
-Sendero: un camino que se angosta hacia un sol, la meta a la vista desde el primer paso. La curva va en el acento (`#2349ce` en claro, `#93b1ff` en oscuro) y el sol en naranja (`#ff891c` en claro, `#ffab38` en oscuro, un poco más claro para distinguirse sobre el azul de noche). El nombre va al lado, en Commissioner.
+Sendero: un camino que se angosta hacia un sol, la meta a la vista desde el primer paso. La curva va en el acento (`#2349ce` en claro, `#93b1ff` en oscuro) y el sol en naranja: `#e56a00` en claro, que llega a 3:1 contra el blanco como pide un gráfico (WCAG 1.4.11), y `#ffc35c` en oscuro, más claro que la curva para que no se confundan en luminancia (1,3:1 entre los dos; 11:1 contra el fondo). El nombre va al lado, en Commissioner.
 
 | Dónde | Archivo |
 |---|---|
 | Los dibujos de referencia: el símbolo solo y la marca con el nombre en trazados, para fondo claro y oscuro | `docs/marca/` |
 | Encabezado: el símbolo en línea, con `--acento` y `--marca-sol`, así sigue al tema elegido en el pie | `site/src/components/Encabezado.astro` |
 | Favicon: el símbolo, con los colores del oscuro cuando el sistema está en oscuro; a 16 px se distinguen la curva y el sol | `site/public/favicon.svg` |
-| Ícono de la pantalla de inicio (180 px, sobre blanco) y vista previa al compartir (1200 × 630, `og:image`) | `site/public/apple-touch-icon.png`, `site/public/og.png`, dibujados con `npm run marca` (`tools/marca.mjs`) |
+| Favicon de respaldo (32 × 32) para los navegadores que no leen SVG | `site/public/favicon.ico`, dibujado con `npm run marca` |
+| Ícono de la pantalla de inicio (180 px, sobre blanco) y vista previa al compartir (1200 × 630, `og:image`, con la marca de 560 px en el medio para que entre entera en los recortes cuadrados) | `site/public/apple-touch-icon.png`, `site/public/og.png`, dibujados con `npm run marca` (`tools/marca.mjs`) |
 
 ## Letra
 

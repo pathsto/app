@@ -109,7 +109,7 @@ test("wrangler.toml: sitio en pathsto.org, el Worker primero para las páginas y
   assert.match(toml, /^directory = "site\/dist"$/m);
   // El Worker corre primero para las páginas (para redirigir http a https) y la API; los archivos que piden las páginas no.
   const primero = JSON.parse(toml.match(/^run_worker_first = (\[.*\])$/m)[1]);
-  assert.deepEqual(primero, ["/*", "!/_astro/*", "!/medios/*", "!/ilustraciones/*", "!/favicon.svg", "!/apple-touch-icon.png", "!/og.png"]);
+  assert.deepEqual(primero, ["/*", "!/_astro/*", "!/medios/*", "!/ilustraciones/*", "!/favicon.svg", "!/favicon.ico", "!/apple-touch-icon.png", "!/og.png"]);
   assert.match(toml, /^routes = \[\{ pattern = "pathsto\.org", custom_domain = true \}\]$/m, "dominio propio: Cloudflare crea el DNS y el certificado");
   assert.match(toml, /^SITE_URL = "https:\/\/pathsto\.org"$/m);
   assert.match(toml, /^API_ORIGIN = "https:\/\/gufa\.msenatori\.com"$/m);

@@ -69,6 +69,7 @@ const resumen = (() => {
     <title>{pestana}</title>
     {resumen && <meta name="description" content={resumen} />}
     <meta name="color-scheme" content="light dark" />
+    <link rel="icon" sizes="32x32" href="/favicon.ico" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     {/* La vista previa al compartir un enlace: la marca (public/og.png, tools/marca.mjs). Necesita la dirección absoluta. */}
@@ -83,7 +84,7 @@ const resumen = (() => {
           <meta property="og:image" content={absoluta("/og.png")} />
           <meta property="og:image:width" content="1200" />
           <meta property="og:image:height" content="630" />
-          <meta property="og:image:alt" content={MARCA} />
+          <meta property="og:image:alt" content={t("sitio.imagen")} />
           <meta name="twitter:card" content="summary_large_image" />
         </>
       )

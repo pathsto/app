@@ -19,7 +19,8 @@
     "probar:navegador": "node tools/probar-navegador.mjs",
     "peso": "node tools/peso.mjs",
     "indice": "node tools/indice.mjs",
-    "desplegar": "node tools/desplegar.mjs desplegar"
+    "desplegar": "node tools/desplegar.mjs desplegar",
+    "armar:cloudflare": "node tools/desplegar.mjs armar"
   },
   "dependencies": {
     "ajv": "^8.20.0",

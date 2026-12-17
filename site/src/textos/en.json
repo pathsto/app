@@ -8,6 +8,7 @@
   },
   "sitio": {
     "descripcion": "Open learning: complete, free {{caminos}}, made of repos.",
+    "imagen": "The Paths To logo: a blue path narrowing toward an orange sun, next to the name, on light blue.",
     "saltar": "Skip to content",
     "vecinas": "Previous and next page",
     "anterior": "Previous",

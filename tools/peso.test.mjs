@@ -12,7 +12,7 @@ import { desglose, medirSitio, pasadas, TOPE_KB } from "./peso.mjs";
 const tools = dirname(fileURLToPath(import.meta.url));
 
 const pagina = (relleno = "") => `<!doctype html><html><head><title>x</title><style>a{}</style></head><body>
-<header class="encabezado"><svg viewBox="0 0 32 32"><path d="M1 1h13v13H1z"></path></svg></header>
+<header class="encabezado"><svg viewBox="0 0 32 32"><path d="M1 31C2 21 25 22 17 18Z"></path></svg></header>
 <main><div class="gufa-navegacion caja"><nav class="migas"><a href="/">Inicio</a></nav><div>adentro</div></div><h1>Clase</h1><svg class="diagrama"><g></g></svg><p>${relleno}</p></main>
 <footer class="gufa-pie">pie</footer><script>1</script></body></html>`;
 

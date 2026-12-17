@@ -18,6 +18,7 @@
     "traducir": "node tools/traducir.mjs",
     "probar:navegador": "node tools/probar-navegador.mjs",
     "peso": "node tools/peso.mjs",
+    "marca": "node tools/marca.mjs",
     "indice": "node tools/indice.mjs",
     "desplegar": "node tools/desplegar.mjs desplegar",
     "armar:cloudflare": "node tools/desplegar.mjs armar"

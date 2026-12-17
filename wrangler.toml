@@ -1,5 +1,5 @@
 # Paths To en Cloudflare: el sitio armado (site/dist) como archivos estáticos de un Worker en pathsto.org, y /api/* por el
-# mismo Worker (deploy/worker.mjs). Lo despliega .github/workflows/deploy.yml; www.pathsto.org lo atiende el Worker de
+# mismo Worker (deploy/worker.mjs). Lo despliega npm run desplegar (tools/desplegar.mjs) o .github/workflows/deploy.yml; www.pathsto.org lo atiende el Worker de
 # deploy/www/wrangler.toml. Cómo se arma todo, el token y lo que falta: docs/cloudflare.md.
 name = "pathsto"
 main = "deploy/worker.mjs"
@@ -9,8 +9,9 @@ send_metrics = false
 workers_dev = false
 preview_urls = false
 
-# Necesita registros DNS con proxy (nube naranja) para pathsto.org y www.pathsto.org (docs/cloudflare.md, «DNS»).
-routes = [{ pattern = "pathsto.org/*", zone_name = "pathsto.org" }]
+# Dominio propio de Workers (Custom Domain): al desplegar, Cloudflare crea solo el registro DNS y el certificado de
+# pathsto.org. No hace falta tocar el DNS a mano (y no tiene que haber otro registro para pathsto.org).
+routes = [{ pattern = "pathsto.org", custom_domain = true }]
 
 [assets]
 directory = "site/dist"

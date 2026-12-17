@@ -1,6 +1,6 @@
 # Paths To en Cloudflare
 
-El sitio sale en `https://pathsto.org` desde Cloudflare y sigue andando aunque momo esté apagada. La API todavía corre en momo: no hay cuentas de Neon ni de Resend, así que el Worker de pathsto.org le pasa `/api/*` a la API de momo (`https://gufa.msenatori.com`) hasta que la base pase a Neon. El despliegue lo hace GitHub Actions con dos secretos que carga Marcos (FRA-1201).
+El sitio sale en `https://pathsto.org` desde Cloudflare y sigue andando aunque momo esté apagada. La API todavía corre en momo: no hay cuentas de Neon ni de Resend, así que el Worker de pathsto.org le pasa `/api/*` a la API de momo (`https://gufa.msenatori.com`) hasta que la base pase a Neon. Por ahora se despliega a mano con un solo comando, `npm run desplegar`, desde una máquina con la sesión de wrangler de la cuenta (FRA-1201); la misma máquina lo puede correr cada 15 minutos para traer las clases nuevas. GitHub Actions queda listo para cuando haya secretos de Cloudflare en el repo: sin ellos avisa y termina en verde.
 
 ## Recomendación
 
@@ -21,22 +21,24 @@ Por qué así:
 | Direcciones viejas | `site/dist/_redirects`, que arma `site/astro.config.mjs` | Los archivos estáticos de Workers leen `_redirects` y responden un 301 de verdad, antes de buscar el archivo («Redirects are always followed, regardless of whether or not an asset matches»). Hoy son 144 líneas; el tope es 2.000 fijas y 100 con comodines, y `tools/desplegar.mjs preparar` falla si se pasan. Las páginas con *meta refresh* siguen en el sitio, de respaldo para momo. |
 | Encabezados | `site/public/_headers` | Los mismos que pone Caddy en momo (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`), `Strict-Transport-Security` de un año (sin subdominios), `/_astro/*` en caché para siempre (llevan su huella en el nombre) y `/version.json` sin caché. |
 | `version.json` | `tools/desplegar.mjs preparar` | Se publica en `https://pathsto.org/version.json` con el commit de la app y el de cada repo de `caminos.json` con que se armó el sitio. Antes revisa que el sitio entre en los límites de Workers (archivos, tamaño, `_redirects`). |
-| Despliegue | `.github/workflows/deploy.yml` | En cada push a `main`, a mano (Actions → Deploy → Run workflow) y cada 15 minutos si algo cambió (abajo). Clona los repos de `caminos.json`, valida y arma el sitio con `SITE_URL=https://pathsto.org` (direcciones canónicas y `sitemap.xml`), revisa el peso por página (`tools/peso.mjs`) y despliega los dos Workers con `wrangler deploy`. |
+| Despliegue a mano | `npm run desplegar` (`tools/desplegar.mjs desplegar`) | Desde un checkout limpio de `main` con la sesión de wrangler: clona los repos de `caminos.json` en `.desplegar/repos`, valida y arma el sitio con `SITE_URL=https://pathsto.org`, escribe `version.json` y despliega `www` y después el sitio. Con `--si-cambio`, solo si algo cambió frente a `https://pathsto.org/version.json` (abajo). |
+| Dominios | `routes` con `custom_domain = true` en los dos `wrangler.toml` | Dominios propios de Workers: al desplegar, Cloudflare crea solo el registro DNS y el certificado de `pathsto.org` y de `www.pathsto.org`. No hay que tocar el DNS a mano. |
+| Despliegue desde GitHub | `.github/workflows/deploy.yml` | Solo con los secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`; sin ellos avisa y termina en verde, también en push y a mano, así `main` no queda en rojo. Con ellos: en cada push a `main`, a mano (Actions → Deploy → Run workflow) y cada 15 minutos si algo cambió (abajo). Clona los repos de `caminos.json`, valida y arma el sitio con `SITE_URL=https://pathsto.org` (direcciones canónicas y `sitemap.xml`), revisa el peso por página (`tools/peso.mjs`) y despliega los dos Workers con `wrangler deploy`. |
 | IP de quien pide | `api/src/proteccion.ts`, `API_PROXY_SECRET` | Con un secreto compartido entre el Worker y la API de momo, el límite de pedidos de link por IP ve la IP de cada persona y no la del Worker (abajo). |
 | http → https | `deploy/sitio.mjs` → `redireccionHttps` | `http://pathsto.org/<ruta>?<query>` → `https://pathsto.org/<ruta>?<query>`, con un 301, desde el Worker: no depende de «Always Use HTTPS» en la zona (abajo, el ajuste recomendado igual). |
 | Producción | `wrangler.toml` `[vars]`, `deploy.yml` | `SITE_URL=https://pathsto.org`. |
 
 ### Cómo se rearma solo cuando cambia un camino
 
-Sin tokens entre repos y sin tocar los repos de contenido: el workflow corre cada 15 minutos un trabajo chico (sin `npm ci`) que hace `node tools/desplegar.mjs comparar https://pathsto.org/version.json`. Compara lo desplegado con el último commit de la rama de cada repo de `caminos.json` (con `git ls-remote`, que en repos públicos no pide token) y con el último de la app. Si algo cambió, arma y despliega; si no, termina ahí. En el resumen de la corrida queda por qué desplegó. Si no puede leer `version.json` (sin red, un 403 de una regla de la zona, un 404, algo que no es JSON), no lo toma como un cambio: deja un aviso y no despliega, así un error que dura no redespliega cada 15 minutos. Por eso el primer despliegue lo hace un push a `main` o una corrida a mano, no el cron.
+Sin tokens entre repos y sin tocar los repos de contenido, de dos maneras que hacen lo mismo: hoy, `npm run desplegar -- --si-cambio --actualizar` cada 15 minutos desde la máquina con wrangler (paso 2, abajo); cuando haya secretos en GitHub, el workflow, que corre cada 15 minutos un trabajo chico (sin `npm ci`) con `node tools/desplegar.mjs comparar https://pathsto.org/version.json`. Compara lo desplegado con el último commit de la rama de cada repo de `caminos.json` (con `git ls-remote`, que en repos públicos no pide token) y con el último de la app. Si algo cambió, arma y despliega; si no, termina ahí. Cada corrida dice por qué desplegó. Si no puede leer `version.json` (sin red, un 403 de una regla de la zona, un 404, algo que no es JSON), no lo toma como un cambio: deja un aviso y no despliega, así un error que dura no redespliega cada 15 minutos. Por eso el primer despliegue es uno normal (`npm run desplegar`), sin `--si-cambio`.
 
-Cosas a saber del cron de GitHub:
+Cosas a saber del cron de GitHub (cuando haya secretos):
 
 - Puede atrasarse unos minutos en horas de mucho uso.
 - En un repo público, GitHub lo apaga si el repo pasa 60 días sin actividad. Se vuelve a prender desde Actions → Deploy → *Enable workflow*.
 - Primero se despliega `www` y después el sitio, que lleva `version.json`: la versión nueva se publica solo si salieron los dos. Si falla cualquiera, el siguiente cron lo vuelve a intentar (lo desplegado sigue sin coincidir): falla cada 15 minutos hasta que se arregle, con el mail de aviso de GitHub.
-- El token y el id de la cuenta llegan solo al control de los secretos y a los dos `wrangler deploy`, no a `npm ci` ni al armado: los scripts de instalación de las dependencias no los ven.
-- Mientras falten los secretos, el cron no falla: deja un aviso y no despliega. Un push a `main` o una corrida a mano sí fallan, con «Falta CLOUDFLARE_API_TOKEN» (o el id de la cuenta) y el comando para cargarlo.
+- El token y el id de la cuenta llegan solo a los dos `wrangler deploy`, no a `npm ci` ni al armado: los scripts de instalación de las dependencias no los ven.
+- Mientras falten los secretos, ninguna corrida falla (push, a mano ni cron): deja el aviso «Sin secretos de Cloudflare» y no despliega.
 
 ### La sesión en pathsto.org
 
@@ -63,55 +65,44 @@ Por eso el Worker manda la IP de quien pide en `x-pathsto-ip`, junto con un secr
 
 ## Ponerlo en marcha
 
-Una sola vez, en este orden. Todo es en la cuenta de Cloudflare donde está la zona `pathsto.org`.
+Una sola vez, en este orden, desde la máquina que tiene la sesión de wrangler de la cuenta donde está la zona `pathsto.org`.
 
-### 1. DNS
+### 1. Desplegar a mano
 
-Las rutas de un Worker necesitan un registro DNS con proxy (nube naranja) para cada nombre; hoy `pathsto.org` no tiene ninguno. En **dash.cloudflare.com → pathsto.org → DNS → Records → Add record**, dos veces:
+En un checkout de `pathsto/app` en `main`, sin cambios, con Node 22:
 
-| Type | Name | IPv6 address | Proxy status |
-|---|---|---|---|
-| `AAAA` | `@` | `100::` | Proxied |
-| `AAAA` | `www` | `100::` | Proxied |
+```sh
+git switch main && git pull --ff-only
+npm ci
+npx wrangler whoami          # la sesión de la cuenta de pathsto.org; si no hay, npx wrangler login
+npm run desplegar
+```
 
-`100::` es una dirección que no lleva a ningún lado: todo lo atiende el Worker antes de llegar ahí. Los registros de mail que pida Resend después (MX, SPF, DKIM) no chocan con estos.
+`npm run desplegar` hace todo, y falla antes de subir nada si algo no está bien:
+
+1. Revisa que el checkout esté en `main` y limpio (lo publicado tiene que ser un commit de `main`) y que haya sesión de wrangler.
+2. Clona de GitHub cada repo de `caminos.json` (su rama, por defecto `main`) en `.desplegar/repos`, de cero, aunque haya copias locales al lado.
+3. Valida y arma el sitio con `SITE_URL=https://pathsto.org` y revisa el peso por página (`tools/peso.mjs --armar`).
+4. Revisa los límites de Workers y escribe `site/dist/version.json` con los commits usados.
+5. `wrangler deploy` del Worker de `www` y después el del sitio, que lleva `version.json`: si falla cualquiera, la `version.json` publicada sigue siendo la de antes.
+
+Otras formas: `npm run desplegar -- --dry-run` hace todo menos subir (`wrangler deploy --dry-run`); `--si-cambio` despliega solo si algo cambió (paso 2); `--actualizar` hace antes `git pull --ff-only` (y `npm ci` si cambió `package-lock.json`). Si ya hay otro despliegue andando en esa máquina, no hace nada.
+
+La primera vez, `wrangler deploy` crea los dominios propios: los registros DNS de `pathsto.org` y `www.pathsto.org` y sus certificados, que pueden tardar unos minutos. No tiene que haber otro registro DNS para esos dos nombres (un CNAME lo impide); hoy no hay ninguno.
 
 Ajustes recomendados de la zona, aunque el Worker ya redirige http a https por su cuenta: **SSL/TLS → Edge Certificates → Always Use HTTPS: On** (Cloudflare redirige antes de llegar al Worker, también para `/_astro/*` y lo demás que sale directo de los archivos) y **Minimum TLS Version: TLS 1.2**. El sitio ya manda `Strict-Transport-Security` de un año desde `_headers`; no hace falta prender HSTS en la zona, y conviene no sumar `includeSubDomains` ni `preload` mientras haya otros subdominios en duda.
 
-### 2. El token de Cloudflare
+### 2. Cada 15 minutos, desde la misma máquina
 
-Con los permisos mínimos para `wrangler deploy` con rutas:
+Para que una clase nueva en un repo de contenido llegue sola al sitio, sin tokens en GitHub: en `crontab -e` de esa máquina (con la ruta del checkout y un `bash -lc` para que encuentre `node` y `npx`):
 
-1. Entrá a [dash.cloudflare.com](https://dash.cloudflare.com), arriba a la derecha el ícono de la cuenta → **My Profile** → **API Tokens** (o, en el menú de la cuenta, **Manage Account → Account API Tokens**).
-2. **Create Token** → abajo, **Custom token → Get started**.
-3. **Token name**: `GitHub Actions pathsto.org`.
-4. **Permissions**, una fila por permiso (**+ Add more** para la segunda):
-   - `Account` · `Workers Scripts` · `Edit`
-   - `Zone` · `Workers Routes` · `Edit`
-5. **Account Resources**: `Include` · la cuenta donde está pathsto.org.
-6. **Zone Resources**: `Include` · `Specific zone` · `pathsto.org`.
-7. **Client IP Address Filtering**: nada (los runners de GitHub cambian de IP). **TTL**: sin vencimiento, o una fecha si preferís rotarlo.
-8. **Continue to summary** → **Create Token**. Copiá el token: Cloudflare lo muestra una sola vez.
-
-Si el primer despliegue falla con un error de autenticación al buscar la zona o la cuenta (`Authentication error [code: 10000]` en `/zones` o `/memberships`), editá el token y sumá `Account` · `Account Settings` · `Read` y `Zone` · `Zone` · `Read`, que son de lectura. Con `CLOUDFLARE_ACCOUNT_ID` cargado y las rutas con `zone_name`, no deberían hacer falta.
-
-### 3. El id de la cuenta
-
-En el dashboard, **Workers & Pages**: el **Account ID** está en la columna de la derecha. También es lo que sigue a `dash.cloudflare.com/` en la dirección. No es secreto, pero va como secreto para no escribirlo en el repo.
-
-### 4. Cargar los secretos en GitHub
-
-Desde cualquier máquina con `gh` y permiso de administrador en `pathsto/app`:
-
-```sh
-gh secret set CLOUDFLARE_API_TOKEN --repo pathsto/app       # pide el valor: pegá el token y Enter
-gh secret set CLOUDFLARE_ACCOUNT_ID --repo pathsto/app --body "<el Account ID>"
-gh secret list --repo pathsto/app                           # tienen que aparecer los dos
+```
+*/15 * * * * bash -lc 'cd ~/pathsto/app && npm run desplegar -- --si-cambio --actualizar' >> ~/pathsto-desplegar.log 2>&1
 ```
 
-Sin `gh`: GitHub → `pathsto/app` → **Settings → Secrets and variables → Actions → New repository secret**, con esos dos nombres.
+Cada corrida trae `main` de la app, compara `https://pathsto.org/version.json` con el último commit de cada repo de `caminos.json` y de la app, y solo si algo cambió arma y despliega (unos minutos). Si no puede leer `version.json`, avisa en el log y no despliega. Si la sesión de wrangler vence, `wrangler whoami` falla antes de armar y queda en el log: `npx wrangler login` de nuevo. Si la máquina está apagada, el sitio sigue andando y solo se atrasa la próxima clase.
 
-### 5. momo, para la API detrás de pathsto.org
+### 3. momo, para la API detrás de pathsto.org
 
 En el `.env` de momo:
 
@@ -127,11 +118,10 @@ y `docker compose up -d --build`. Desde ese momento el link del mail de entrada 
 npx wrangler secret put API_PROXY_SECRET     # con `npx wrangler login` antes, o con CLOUDFLARE_API_TOKEN en el entorno
 ```
 
-o en el dashboard: **Workers & Pages → pathsto → Settings → Variables and Secrets → Add → Secret**. Hasta que exista el Worker (paso 6), este comando no tiene dónde guardarlo: hacelo después del primer despliegue.
+o en el dashboard: **Workers & Pages → pathsto → Settings → Variables and Secrets → Add → Secret**. Hasta que exista el Worker (paso 1), este comando no tiene dónde guardarlo: hacelo después del primer despliegue.
 
-### 6. Primer despliegue y qué mirar
+### 4. Qué mirar después del primer despliegue
 
-Al mergear el PR a `main` despliega solo; también se puede correr a mano en **Actions → Deploy → Run workflow**. Después:
 
 - `https://pathsto.org` abre la portada, y `https://pathsto.org/version.json` dice los commits desplegados.
 - `curl -sI https://pathsto.org/materias/programacion` responde `301` con `location: /ciberseguridad/tramos/programacion/`.
@@ -140,15 +130,43 @@ Al mergear el PR a `main` despliega solo; también se puede correr a mano en **A
 - `curl -s https://pathsto.org/api/auth/formulario` devuelve el formulario (llega a momo).
 - Entrar con un mail habilitado: el link del mail lleva a `pathsto.org/entrar/`, y en las herramientas del navegador la cookie `gufa_sesion` es de `pathsto.org`, `HttpOnly`, `Secure` y `SameSite=Lax`.
 
+### Más adelante: desplegar desde GitHub
+
+Cuando se quiera que despliegue GitHub Actions (en cada push a `main` y con su propio cron), hacen falta dos secretos en el repo. Con ellos, `deploy.yml` hace lo mismo que `npm run desplegar`; sin ellos, avisa y termina en verde.
+
+**El token**, con los permisos mínimos:
+
+1. Entrá a [dash.cloudflare.com](https://dash.cloudflare.com), arriba a la derecha el ícono de la cuenta → **My Profile** → **API Tokens** (o, en el menú de la cuenta, **Manage Account → Account API Tokens**).
+2. **Create Token** → abajo, **Custom token → Get started**.
+3. **Token name**: `GitHub Actions pathsto.org`.
+4. **Permissions**, una fila por permiso (**+ Add more** para la segunda):
+   - `Account` · `Workers Scripts` · `Edit`
+   - `Zone` · `Workers Routes` · `Edit`
+5. **Account Resources**: `Include` · la cuenta donde está pathsto.org.
+6. **Zone Resources**: `Include` · `Specific zone` · `pathsto.org`.
+7. **Client IP Address Filtering**: nada (los runners de GitHub cambian de IP). **TTL**: sin vencimiento, o una fecha si preferís rotarlo.
+8. **Continue to summary** → **Create Token**. Copiá el token: Cloudflare lo muestra una sola vez.
+
+Los dominios propios ya los habrá creado el primer despliegue a mano; volver a desplegar no los toca. Si un despliegue desde GitHub falla con un error de autenticación (`Authentication error [code: 10000]`) al buscar la zona, la cuenta o el dominio, editá el token y sumá `Account` · `Account Settings` · `Read` y `Zone` · `Zone` · `Read`, y si es al crear el dominio, `Zone` · `DNS` · `Edit`.
+
+**El id de la cuenta**: en el dashboard, **Workers & Pages**, el **Account ID** está en la columna de la derecha (también es lo que sigue a `dash.cloudflare.com/` en la dirección). No es secreto, pero va como secreto para no escribirlo en el repo.
+
+**Cargarlos**, desde una máquina con `gh` y permiso de administrador en `pathsto/app`:
+
+```sh
+gh secret set CLOUDFLARE_API_TOKEN --repo pathsto/app       # pide el valor: pegá el token y Enter
+gh secret set CLOUDFLARE_ACCOUNT_ID --repo pathsto/app --body "<el Account ID>"
+gh secret list --repo pathsto/app                           # tienen que aparecer los dos
+```
+
+Sin `gh`: GitHub → `pathsto/app` → **Settings → Secrets and variables → Actions → New repository secret**, con esos dos nombres. Después, sacar la línea del cron de la máquina (paso 2), para no desplegar dos veces.
+
 ## Probarlo sin cuenta
 
 Lo que se puede sin tocar Cloudflare (así se probó esta rama):
 
 ```sh
-node tools/traer-carreras.mjs ..                  # los repos de caminos.json, al lado de la app
-SITE_URL=https://pathsto.org node tools/peso.mjs --armar
-node tools/desplegar.mjs preparar                 # version.json y límites
-npx wrangler deploy --dry-run                     # y: npx wrangler deploy --dry-run -c deploy/www/wrangler.toml
+npm run desplegar -- --dry-run                    # todo: clonar, armar, version.json y wrangler deploy --dry-run de los dos
 npx wrangler dev --local-protocol https --var API_ORIGIN:http://127.0.0.1:3000   # el sitio, los 301 y /api contra una API local
 node --test tools/worker.test.mjs tools/desplegar.test.mjs
 ```
@@ -191,12 +209,12 @@ Cuando Marcos cree las cuentas. La base de momo es chica: el `pg_dump` se hace y
 
 ## Fuentes
 
-Consultadas el 16 de diciembre de 2026 (las de Neon, Supabase, D1, Resend, Email Service y Turnstile, el 15), solo páginas oficiales:
+Consultadas el 16 de diciembre de 2026 (la de dominios propios, el 17; las de Neon, Supabase, D1, Resend, Email Service y Turnstile, el 15), solo páginas oficiales:
 
 - Archivos estáticos de Workers, `run_worker_first` y el binding `ASSETS`: <https://developers.cloudflare.com/workers/static-assets/binding/>
 - `_redirects` en archivos estáticos (2.000 fijas y 100 dinámicas; «Redirects are always followed, regardless of whether or not an asset matches»; no se aplican a lo que responde el Worker): <https://developers.cloudflare.com/workers/static-assets/redirects/>
 - `_headers` en archivos estáticos: <https://developers.cloudflare.com/workers/static-assets/headers/>
-- Rutas de Workers (piden un registro DNS con proxy): <https://developers.cloudflare.com/workers/configuration/routing/routes/>
+- Dominios propios de Workers (Cloudflare crea el registro DNS y el certificado; no se puede sobre un CNAME existente): <https://developers.cloudflare.com/workers/configuration/routing/custom-domains/>
 - Desplegar desde GitHub Actions (`CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`): <https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/>
 - Permisos de los tokens (Workers Scripts, Workers Routes, Account Settings): <https://developers.cloudflare.com/fundamentals/api/reference/permissions/>
 - Configuración de wrangler (`workers_dev`, `preview_urls`, `routes`, `assets`): <https://developers.cloudflare.com/workers/wrangler/configuration/>

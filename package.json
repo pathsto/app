@@ -18,7 +18,8 @@
     "traducir": "node tools/traducir.mjs",
     "probar:navegador": "node tools/probar-navegador.mjs",
     "peso": "node tools/peso.mjs",
-    "indice": "node tools/indice.mjs"
+    "indice": "node tools/indice.mjs",
+    "desplegar": "node tools/desplegar.mjs desplegar"
   },
   "dependencies": {
     "ajv": "^8.20.0",

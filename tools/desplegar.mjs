@@ -10,11 +10,22 @@
 //       (git ls-remote, sin tokens: los repos son públicos) y con el de la app (GITHUB_SHA o HEAD). Escribe
 //       cambio=true|false y motivo=… en $GITHUB_OUTPUT (o en la salida, sin Actions). Si no puede leer la version.json
 //       publicada (sin red, 403, 404, algo que no es JSON), avisa y dice cambio=false: no es lo mismo que «cambió».
-import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+//   npm run desplegar [-- --si-cambio] [--actualizar] [--dry-run]
+//       (node tools/desplegar.mjs desplegar …) Todo el despliegue a mano, desde un checkout limpio de main con la sesión
+//       de wrangler (npx wrangler login): clona los repos de caminos.json en .desplegar/repos, valida y arma el sitio con
+//       SITE_URL=https://pathsto.org, escribe version.json y despliega www y después el sitio (que lleva version.json).
+//       --si-cambio  solo si cambió algo frente a https://pathsto.org/version.json (para correrlo cada 15 minutos)
+//       --actualizar antes, git pull --ff-only (y npm ci si cambió package-lock.json)
+//       --dry-run    todo menos subir: wrangler deploy --dry-run
+import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { configuradas, basesConfiguradas, capsulasConfiguradas, raiz } from "./carrera.mjs";
+
+/** La dirección del sitio en producción. */
+export const SITIO = "https://pathsto.org";
 
 /** Límites de los archivos estáticos de Workers (docs/cloudflare.md, «Fuentes»). */
 export const LIMITES = { archivos: 20_000, bytesPorArchivo: 25 * 1024 * 1024, redireccionesFijas: 2_000, redireccionesDinamicas: 100, caracteresPorRedireccion: 1_000 };
@@ -123,7 +134,7 @@ export function cambios(desplegada, actual) {
  * despliegan igual.
  */
 export function decidir(lectura, actual) {
-  if (!lectura.ok) return { cambio: false, motivo: "no se pudo leer lo desplegado", aviso: `${lectura.motivo}; no despliego desde el cron (un push o Run workflow despliegan igual)` };
+  if (!lectura.ok) return { cambio: false, motivo: "no se pudo leer lo desplegado", aviso: `${lectura.motivo}; no despliego en el modo «solo si cambió» (un despliegue normal despliega igual)` };
   const motivos = cambios(lectura.version, actual);
   return { cambio: motivos.length > 0, motivo: motivos.join("; ") || "nada cambió" };
 }
@@ -134,6 +145,115 @@ function salida(pares) {
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, texto);
   process.stdout.write(texto);
 }
+
+/** Corre un comando a la vista; falla si falla. */
+function correr(cmd, args, opciones = {}) {
+  console.error(`\n$ ${[cmd, ...args].join(" ")}`);
+  const r = spawnSync(cmd, args, { stdio: "inherit", cwd: raiz, ...opciones });
+  if (r.status !== 0) throw new Error(`${cmd} ${args.join(" ")} terminó con ${r.status ?? r.signal}`);
+}
+
+/** Los argumentos de desplegar sin --actualizar (para volver a correr el código recién traído). */
+export const sinActualizar = (args) => args.filter((a) => a !== "--actualizar");
+
+/** Un caminos.json igual al del repo pero con cada dir en la carpeta donde se clonó (traer-carreras: <destino>/<nombre>). */
+export function caminosClonados(config, destino) {
+  const conDir = (lista = []) => lista.map((x) => ({ ...x, dir: join(destino, x.repo.split("/")[1]) }));
+  return { ...config, caminos: conDir(config.caminos ?? config.carreras), bases: conDir(config.bases), capsulas: conDir(config.capsulas), carreras: undefined };
+}
+
+/** Un solo despliegue a la vez en esta máquina (un cron cada 15 minutos puede pisarse con uno a mano). */
+function tomarCandado(carpeta) {
+  const candado = join(carpeta, "candado");
+  mkdirSync(carpeta, { recursive: true });
+  try {
+    mkdirSync(candado);
+  } catch {
+    let pid = 0;
+    try {
+      pid = Number(readFileSync(join(candado, "pid"), "utf8"));
+      process.kill(pid, 0);
+      return null; // hay otro despliegue andando
+    } catch {
+      // el que lo tomó ya no existe: el candado quedó de una corrida cortada
+    }
+  }
+  writeFileSync(join(candado, "pid"), String(process.pid));
+  const soltar = () => rmSync(candado, { recursive: true, force: true });
+  process.on("exit", soltar);
+  return soltar;
+}
+
+async function desplegar(args) {
+  const prueba = args.includes("--dry-run");
+  const siCambio = args.includes("--si-cambio");
+  if (args.includes("--actualizar")) {
+    const huella = () => createHash("sha256").update(readFileSync(join(raiz, "package-lock.json"))).digest("hex");
+    const antes = huella();
+    correr("git", ["pull", "--ff-only", "--quiet"]);
+    if (huella() !== antes) correr("npm", ["ci", "--no-audit", "--no-fund"]);
+    // El código de este archivo pudo cambiar con el pull: sigue el de ahora.
+    const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "desplegar", ...sinActualizar(args)], { stdio: "inherit", cwd: raiz });
+    process.exit(r.status ?? 1);
+  }
+
+  const carpeta = join(raiz, ".desplegar");
+  if (!tomarCandado(carpeta)) {
+    console.error("Ya hay un despliegue andando en esta máquina; no hago nada.");
+    return;
+  }
+
+  const rama = git(["-C", raiz, "rev-parse", "--abbrev-ref", "HEAD"]);
+  const sucio = git(["-C", raiz, "status", "--porcelain"]);
+  if (rama !== "main" || sucio) {
+    const problema = `el checkout está en ${rama}${sucio ? ", con cambios sin commitear" : ""}; se despliega desde main limpio (lo publicado tiene que ser un commit de main)`;
+    if (!prueba) throw new Error(problema);
+    console.error(`aviso: ${problema}. Sigo porque es --dry-run.`);
+  }
+
+  if (siCambio) {
+    const { cambio, motivo, aviso } = decidir(await leerDesplegada(`${SITIO}/version.json`), versionActual());
+    if (aviso) console.error(`aviso: ${aviso}`);
+    if (!cambio) {
+      console.error(`Nada para desplegar: ${motivo}.`);
+      return;
+    }
+    console.error(`Hay que desplegar: ${motivo}.`);
+  }
+
+  if (!prueba) correr("npx", ["wrangler", "whoami"]); // sin sesión, que falle antes de armar nada
+
+  // Los repos de contenido, recién clonados de GitHub (la rama de caminos.json): nunca una copia local con cambios.
+  const repos = join(carpeta, "repos");
+  rmSync(repos, { recursive: true, force: true });
+  correr(process.execPath, ["tools/traer-carreras.mjs", repos], { stdio: ["ignore", "ignore", "inherit"] });
+  const config = JSON.parse(readFileSync(archivoConfigDelRepo(), "utf8"));
+  const caminos = join(carpeta, "caminos.json");
+  writeFileSync(caminos, `${JSON.stringify(caminosClonados(config, repos), null, 2)}\n`);
+  process.env.CAMINOS_JSON = caminos;
+  process.env.SITE_URL = SITIO;
+  for (const v of ["CAMINOS", "CARRERAS", "CONTENT_DIR", "BASES", "CAPSULAS"]) delete process.env[v];
+
+  correr(process.execPath, ["tools/peso.mjs", "--armar"]); // validador, sitio y tope de peso
+  const dist = join(raiz, "site/dist");
+  const problemas = revisarSitio(dist);
+  if (problemas.length) throw new Error(problemas.join("\n"));
+  const version = { ...versionArmada(), armado: new Date().toISOString() };
+  writeFileSync(join(dist, "version.json"), `${JSON.stringify(version, null, 2)}\n`);
+  console.error(`version.json: app ${corto(version.app)}, ${Object.entries(version.repos).map(([r, c]) => `${r} ${corto(c)}`).join(", ")}`);
+
+  // www primero: version.json viaja con el sitio, así solo se publica si salieron los dos.
+  const extra = prueba ? ["--dry-run"] : [];
+  correr("npx", ["wrangler", "deploy", "-c", "deploy/www/wrangler.toml", ...extra]);
+  correr("npx", ["wrangler", "deploy", ...extra]);
+  console.error(prueba ? "\nListo (--dry-run: no se subió nada)." : `\nDesplegado en ${SITIO}.`);
+}
+
+/** caminos.json del repo (el de verdad, no el de CAMINOS_JSON). */
+const archivoConfigDelRepo = () => {
+  const nuevo = join(raiz, "caminos.json");
+  return existsSync(nuevo) ? nuevo : join(raiz, "carreras.json");
+};
 
 async function main(args) {
   const [orden, ...resto] = args;
@@ -158,7 +278,8 @@ async function main(args) {
     salida({ cambio, motivo });
     return;
   }
-  console.error("uso: node tools/desplegar.mjs preparar [--dist site/dist] | comparar <url de version.json>");
+  if (orden === "desplegar") return desplegar(resto);
+  console.error("uso: node tools/desplegar.mjs preparar [--dist site/dist] | comparar <url de version.json> | desplegar [--si-cambio] [--actualizar] [--dry-run]");
   process.exit(2);
 }
 

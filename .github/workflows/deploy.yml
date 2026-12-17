@@ -6,7 +6,8 @@ name: Deploy
 #   dice https://pathsto.org/version.json, la que escribe tools/desplegar.mjs en cada despliegue. Sin tokens entre repos:
 #   los repos son públicos y alcanza con git ls-remote.
 # - a mano (Actions → Deploy → Run workflow): siempre.
-# Secretos del repo: CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID (cómo crearlos: docs/cloudflare.md).
+# Secretos del repo: CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID (cómo crearlos: docs/cloudflare.md). Sin ellos, avisa y
+# termina en verde sin desplegar: hoy se despliega a mano con npm run desplegar (la sesión de wrangler de una máquina).
 
 on:
   push:
@@ -52,16 +53,17 @@ jobs:
           EVENTO: ${{ github.event_name }}
           HAY_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
         run: |
+          # Sin los secretos no se despliega desde acá (se despliega a mano con npm run desplegar, docs/cloudflare.md):
+          # el job avisa y termina en verde, en push, a mano y en el cron, así main no queda en rojo.
+          if [ "$HAY_TOKEN" != "true" ]; then
+            echo "::warning title=Sin secretos de Cloudflare::Faltan CLOUDFLARE_API_TOKEN o CLOUDFLARE_ACCOUNT_ID: no se despliega desde GitHub. Se despliega a mano con npm run desplegar; para que lo haga este workflow, ver docs/cloudflare.md"
+            echo "desplegar=false" >> "$GITHUB_OUTPUT"
+            echo "motivo=faltan los secretos de Cloudflare" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ "$EVENTO" != "schedule" ]; then
             echo "desplegar=true" >> "$GITHUB_OUTPUT"
             echo "motivo=$EVENTO" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          # Sin los secretos, el cron no falla cada 15 minutos: avisa y espera. Un push o una corrida a mano sí fallan.
-          if [ "$HAY_TOKEN" != "true" ]; then
-            echo "::warning::Faltan los secretos CLOUDFLARE_API_TOKEN o CLOUDFLARE_ACCOUNT_ID: no se despliega. Cómo cargarlos: docs/cloudflare.md"
-            echo "desplegar=false" >> "$GITHUB_OUTPUT"
-            echo "motivo=faltan los secretos de Cloudflare" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           node tools/desplegar.mjs comparar "$SITE_URL/version.json" > comparacion.txt
@@ -76,28 +78,12 @@ jobs:
     if: needs.revisar.outputs.desplegar == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # El token y el id de la cuenta van solo a los pasos que los usan (este control y los dos wrangler deploy), nunca al
+    # El token y el id de la cuenta van solo a los pasos que los usan (los dos wrangler deploy), nunca al
     # job entero: así npm ci, los scripts de instalación de las dependencias y el armado del sitio no los ven.
     env:
       WRANGLER_SEND_METRICS: "false"
       WRANGLER_HIDE_BANNER: "true"
     steps:
-      - name: Secretos de Cloudflare
-        working-directory: .
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          falta=0
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::error title=Falta CLOUDFLARE_API_TOKEN::Cargá el token de Cloudflare como secreto del repo: gh secret set CLOUDFLARE_API_TOKEN --repo pathsto/app (cómo crearlo: docs/cloudflare.md)"
-            falta=1
-          fi
-          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error title=Falta CLOUDFLARE_ACCOUNT_ID::Cargá el id de la cuenta de Cloudflare como secreto del repo: gh secret set CLOUDFLARE_ACCOUNT_ID --repo pathsto/app (docs/cloudflare.md)"
-            falta=1
-          fi
-          exit $falta
       - uses: actions/checkout@v7.0.1
         with:
           path: app

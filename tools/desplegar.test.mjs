@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { cambios, decidir, leerDesplegada, revisarRedirects, revisarSitio, reposDeContenido, LIMITES } from "./desplegar.mjs";
+import { caminosClonados, sinActualizar, cambios, decidir, leerDesplegada, revisarRedirects, revisarSitio, reposDeContenido, LIMITES } from "./desplegar.mjs";
 import { raiz } from "./carrera.mjs";
 
 const A = "a".repeat(40), B = "b".repeat(40), C = "c".repeat(40);
@@ -69,4 +69,17 @@ test("reposDeContenido: los caminos, las bases y los cursos de caminos.json, con
   const lista = reposDeContenido();
   assert.deepEqual(lista.map((x) => x.repo), esperados);
   for (const x of lista) assert.ok(x.rama, `${x.repo} tiene rama`);
+});
+
+test("desplegar: los repos van donde los clona traer-carreras, y --actualizar no se repite", () => {
+  const config = { caminos: [{ repo: "x/camino", antes: ["y/viejo"] }], bases: [{ repo: "x/base", rama: "otra" }], capsulas: [] };
+  const c = caminosClonados(config, "/tmp/repos");
+  assert.deepEqual(c.caminos, [{ repo: "x/camino", antes: ["y/viejo"], dir: "/tmp/repos/camino" }]);
+  assert.deepEqual(c.bases, [{ repo: "x/base", rama: "otra", dir: "/tmp/repos/base" }]);
+  assert.deepEqual(caminosClonados({ carreras: [{ repo: "x/viejo" }] }, "/r").caminos, [{ repo: "x/viejo", dir: "/r/viejo" }], "el formato de antes");
+  assert.deepEqual(sinActualizar(["--si-cambio", "--actualizar", "--dry-run"]), ["--si-cambio", "--dry-run"]);
+});
+
+test("package.json: npm run desplegar", () => {
+  assert.equal(JSON.parse(readFileSync(join(raiz, "package.json"), "utf8")).scripts.desplegar, "node tools/desplegar.mjs desplegar");
 });

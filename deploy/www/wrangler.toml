@@ -6,7 +6,8 @@ compatibility_date = "2026-12-01"
 send_metrics = false
 workers_dev = false
 preview_urls = false
-routes = [{ pattern = "www.pathsto.org/*", zone_name = "pathsto.org" }]
+# Dominio propio de Workers: Cloudflare crea solo el registro DNS y el certificado de www.pathsto.org.
+routes = [{ pattern = "www.pathsto.org", custom_domain = true }]
 
 [vars]
 SITE_URL = "https://pathsto.org"

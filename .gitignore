@@ -3,6 +3,7 @@ dist/
 .astro/
 .env
 .wrangler/
+.desplegar/
 .dev.vars
 .DS_Store
 tools/ejemplo/materias/*/labs/*/trabajo/

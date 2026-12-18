@@ -1,4 +1,12 @@
 {
+  "en:Accumulator_(computing)": {
+    "titulo": "Accumulator (computing)",
+    "extracto": "In a computer's central processing unit (CPU), the accumulator is a register in which intermediate arithmetic logic unit results are stored.",
+    "url": "https://en.wikipedia.org/wiki/Accumulator_(computing)",
+    "idioma": "en",
+    "revision": "1355725447",
+    "consultado": "2026-12-18"
+  },
   "en:Ad_hominem": {
     "titulo": "Ad hominem",
     "extracto": "Ad hominem, short for argumentum ad hominem, is a rhetorical tactic of attacking the character, motive, or some other attribute of the person making an argument rather than the substance of the argument itself. This avoids genuine debate by creating a diversion often using a totally irrelevant, but often highly charged attribute of the opponent's character or background. The most common form of this fallacy is \"A\" makes a claim of \"fact\", to which \"B\" asserts that \"A\" has a personal trait, quality or physical attribute that is repugnant thereby going off-topic, and hence \"B\" concludes that \"A\" has their \"fact\" wrong – without ever addressing the point of the debate.",
@@ -15,6 +23,14 @@
     "revision": "1383661718",
     "consultado": "2026-12-16"
   },
+  "en:Anchoring_effect": {
+    "titulo": "Anchoring effect",
+    "extracto": "The anchoring effect is a psychological phenomenon in which an individual's judgments or decisions are influenced by a reference point or \"anchor\" which can be completely irrelevant.",
+    "url": "https://en.wikipedia.org/wiki/Anchoring_effect",
+    "idioma": "en",
+    "revision": "1391385278",
+    "consultado": "2026-12-18"
+  },
   "en:Argument": {
     "titulo": "Argument",
     "extracto": "An argument is one or more premises—sentences, statements, or propositions—directed towards arriving at a logical conclusion. The purpose of an argument is to give reasons for one's thinking and understanding via justification, explanation, or persuasion. As a series of logical steps, arguments are intended to determine or show the degree of truth or acceptability of a logical conclusion.",
@@ -30,6 +46,22 @@
     "idioma": "en",
     "revision": "1390176617",
     "consultado": "2026-12-16"
+  },
+  "en:Buffer_overflow": {
+    "titulo": "Buffer overflow",
+    "extracto": "In programming and application security, a buffer overflow or buffer overrun is a bug whereby a program writes data to a buffer beyond the buffer's allocated memory, overwriting adjacent memory locations.",
+    "url": "https://en.wikipedia.org/wiki/Buffer_overflow",
+    "idioma": "en",
+    "revision": "1390929478",
+    "consultado": "2026-12-18"
+  },
+  "en:Cognitive_bias": {
+    "titulo": "Cognitive bias",
+    "extracto": "A cognitive bias is a systematic pattern of deviation from the norm or rationality in judgment. Individuals create their own \"subjective reality\" from their perception of the input. An individual's construction of reality, not the objective input, may dictate their behavior in the world. Thus, cognitive biases may sometimes lead to perceptual distortion, inaccurate judgment, illogical interpretation, and irrationality.",
+    "url": "https://en.wikipedia.org/wiki/Cognitive_bias",
+    "idioma": "en",
+    "revision": "1390572403",
+    "consultado": "2026-12-18"
   },
   "en:Deductive_reasoning": {
     "titulo": "Deductive reasoning",
@@ -79,6 +111,14 @@
     "revision": "1385952996",
     "consultado": "2026-12-16"
   },
+  "en:Framing_effect_(psychology)": {
+    "titulo": "Framing effect (psychology)",
+    "extracto": "Framing effect is a cognitive bias where people's decisions change depending on how options or statements are framed, even when they are logically identical. Studies show that when both choices are framed positively as gains, the majority of people prefer a certain gain over a probable gain. On the other hand, when both choices are framed negatively as losses, people tend to choose an uncertain loss over an inevitable loss. Though the choices across the positive and negative framing conditions are logically equivalent, people in different conditions make different decisions. Gain and loss are defined within the scenario as outcomes, for example, lives lost or saved, patients treated or not treated, monetary gains or losses.",
+    "url": "https://en.wikipedia.org/wiki/Framing_effect_(psychology)",
+    "idioma": "en",
+    "revision": "1388864321",
+    "consultado": "2026-12-18"
+  },
   "en:Inductive_reasoning": {
     "titulo": "Inductive reasoning",
     "extracto": "Inductive reasoning refers to a variety of methods of reasoning in which the conclusion of an argument is supported with some degree of probability, but not deductive certainty. Unlike deductive reasoning, where the conclusion is certain, given the premises are correct, inductive reasoning produces conclusions that are at best probable, given the premises provided.",
@@ -103,6 +143,14 @@
     "revision": "1377904918",
     "consultado": "2026-12-16"
   },
+  "en:NX_bit": {
+    "titulo": "NX bit",
+    "extracto": "The NX bit is a processor feature that separates areas of a virtual address space into sections for storing data or program instructions. An operating system supporting the NX bit can mark certain areas of the virtual address space as non-executable, preventing the processor from running any code stored there. This technique, known as executable-space protection or Write XOR Execute, protects computers from malicious software that attempts to insert harmful code into another program’s data storage area and execute it, such as in a buffer overflow attack.",
+    "url": "https://en.wikipedia.org/wiki/NX_bit",
+    "idioma": "en",
+    "revision": "1353877081",
+    "consultado": "2026-12-18"
+  },
   "en:Newline": {
     "titulo": "Newline",
     "extracto": "A newline is a control character or sequence of control characters in character encoding specifications such as ASCII, EBCDIC, Unicode, etc. A newline is used to signify the end of a line of text and the start of a new one.",
@@ -111,6 +159,14 @@
     "revision": "1389561764",
     "consultado": "2026-12-16"
   },
+  "en:Opcode": {
+    "titulo": "Opcode",
+    "extracto": "In computing, an opcode is an enumerated value that specifies the operation to be performed. Opcodes are employed in hardware devices such as arithmetic logic units (ALUs), central processing units (CPUs), and software instruction sets. In ALUs, the opcode is directly applied to circuitry via an input signal bus. In contrast, in CPUs, the opcode is the portion of a machine language instruction that specifies the operation to be performed.",
+    "url": "https://en.wikipedia.org/wiki/Opcode",
+    "idioma": "en",
+    "revision": "1390034461",
+    "consultado": "2026-12-18"
+  },
   "en:Principle_of_charity": {
     "titulo": "Principle of charity",
     "extracto": "In philosophy and rhetoric, the principle of charity or charitable interpretation requires interpreting a speaker's statements in the most rational way possible and, in the case of any argument, considering its best, strongest possible interpretation. In its narrowest sense, the goal of this methodological principle is to avoid attributing irrationality, logical fallacies, or falsehoods to the others' statements when a coherent, rational interpretation of the statements is available. According to Simon Blackburn, \"it constrains the interpreter to maximize the truth or rationality in the subject's sayings.\"",
@@ -118,6 +174,22 @@
     "idioma": "en",
     "revision": "1387144024",
     "consultado": "2026-12-16"
+  },
+  "en:Program_counter": {
+    "titulo": "Program counter",
+    "extracto": "A program counter (PC) is a register that stores where a computer program is being executed by a processor. It is also commonly called the instruction pointer (IP) in Intel x86 and Itanium microprocessors, and sometimes called the instruction address register (IAR), the instruction counter, or just part of the instruction sequencer.",
+    "url": "https://en.wikipedia.org/wiki/Program_counter",
+    "idioma": "en",
+    "revision": "1352557684",
+    "consultado": "2026-12-18"
+  },
+  "en:Replication_crisis": {
+    "titulo": "Replication crisis",
+    "extracto": "The replication crisis, also known as the reproducibility crisis or replicability crisis, is a widespread phenomenon in which published scientific results cannot be reproduced. Because the reproducibility of empirical results is the cornerstone of the scientific method, such failures undermine the credibility of theories and challenge substantial parts of scientific knowledge.",
+    "url": "https://en.wikipedia.org/wiki/Replication_crisis",
+    "idioma": "en",
+    "revision": "1390374381",
+    "consultado": "2026-12-18"
   },
   "en:Slippery_slope": {
     "titulo": "Slippery slope",
@@ -143,6 +215,14 @@
     "revision": "1383750267",
     "consultado": "2026-12-16"
   },
+  "en:Sunk_cost": {
+    "titulo": "Sunk cost",
+    "extracto": "In economics and business decision-making, a sunk cost is a cost that has already been incurred and cannot be recovered. Sunk costs are contrasted with prospective costs, which are future costs that may be avoided if action is taken. In other words, a sunk cost is a sum paid in the past that should no longer be relevant to decisions about the future. Even though economists argue that sunk costs are no longer relevant to future rational decision-making, people in everyday life often take previous expenditures in situations, such as repairing a car or house, into their future decisions regarding those properties.",
+    "url": "https://en.wikipedia.org/wiki/Sunk_cost",
+    "idioma": "en",
+    "revision": "1380727336",
+    "consultado": "2026-12-18"
+  },
   "en:Testing_effect": {
     "titulo": "Testing effect",
     "extracto": "The testing effect suggests long-term memory is increased when part of the learning period is devoted to retrieving information from memory. It is different from the more general practice effect, defined in the APA Dictionary of Psychology as \"any change or improvement that results from practice or repetition of task items or activities.\"",
@@ -159,6 +239,14 @@
     "revision": "1377255321",
     "consultado": "2026-12-16"
   },
+  "en:Von_Neumann_architecture": {
+    "titulo": "Von Neumann architecture",
+    "extracto": "The von Neumann architecture—also known as the von Neumann model or Princeton architecture—is a computer architecture based on the First Draft of a Report on the EDVAC, written by John von Neumann in 1945, describing designs by John Mauchly and J. Presper Eckert at the University of Pennsylvania's Moore School of Electrical Engineering. The document describes a design architecture for an electronic digital computer made of \"organs\" that were later understood to have these components:A central arithmetic unit to perform arithmetic operations;\nA central control unit to sequence operations performed by the machine;\nMemory that stores data and instructions;\nAn \"outside recording medium\" to store input to and output from the machine;\nInput and output mechanisms to transfer data between the memory and the outside recording medium.",
+    "url": "https://en.wikipedia.org/wiki/Von_Neumann_architecture",
+    "idioma": "en",
+    "revision": "1391646602",
+    "consultado": "2026-12-18"
+  },
   "es:Acertijo_del_puente_y_la_antorcha": {
     "titulo": "Acertijo del puente y la antorcha",
     "extracto": "El problema del puente y la antorcha es un acertijo lógico de la categoría de acertijos de cruzar el río, en el que un número de personajes debe cruzar un río cumpliendo una serie de restricciones.",
@@ -166,6 +254,14 @@
     "idioma": "es",
     "revision": "175038162",
     "consultado": "2026-12-16"
+  },
+  "es:Acumulador_(informática)": {
+    "titulo": "Acumulador (informática)",
+    "extracto": "En una CPU de computadora, el acumulador es un registro en el que son almacenados temporalmente los resultados aritméticos y lógicos intermedios que serán tratados por el circuito operacional de la unidad aritmético-lógica (ALU).",
+    "url": "https://es.wikipedia.org/wiki/Acumulador_(inform%C3%A1tica)",
+    "idioma": "es",
+    "revision": "168638134",
+    "consultado": "2026-12-18"
   },
   "es:Afirmación_del_consecuente": {
     "titulo": "Afirmación del consecuente",
@@ -198,6 +294,78 @@
     "idioma": "es",
     "revision": "174560456",
     "consultado": "2026-12-16"
+  },
+  "es:Arquitectura_de_von_Neumann": {
+    "titulo": "Arquitectura de Von Neumann",
+    "extracto": "La arquitectura Von Neumann, también conocida como modelo de Von Neumann o arquitectura Princeton, es una arquitectura de computadoras basada en la descrita en 1945 por el matemático y físico John von Neumann y otros, en el primer borrador de un informe sobre el EDVAC. Este describe una arquitectura de diseño para un computador digital electrónico con partes que constan de una unidad de procesamiento que contiene una unidad aritmético lógica y registros del procesador, una unidad de control que contiene un registro de instrucciones y un contador de programa, una memoria para almacenar tanto datos como instrucciones, almacenamiento masivo externo, y mecanismos de entrada y salida. El concepto ha evolucionado para convertirse en un computador de programa almacenado en el cual no pueden darse simultáneamente una búsqueda de instrucciones y una operación de datos, ya que comparten un bus en común. Esto se conoce como el cuello de botella Von Neumann, y muchas veces limita el rendimiento del sistema.",
+    "url": "https://es.wikipedia.org/wiki/Arquitectura_de_Von_Neumann",
+    "idioma": "es",
+    "revision": "175684057",
+    "consultado": "2026-12-18"
+  },
+  "es:Bit_NX": {
+    "titulo": "Bit NX",
+    "extracto": "NX significa No eXecute. Es una tecnología utilizada en CPUs para separar las áreas de memoria usadas para albergar las instrucciones del procesador (código) y las de almacenamiento de datos. Cualquier sección de memoria designada con el atributo NX significa que sólo se usa para datos, por lo tanto las instrucciones del procesador no pueden ni deben residir ahí. Es una técnica utilizada para prevenir que cierto tipo de software malicioso tome el control de la máquina insertando su código en el área de almacenamiento de datos de otro programa y ejecute su propio código desde dentro de esta sección; esto se conoce como desbordamiento de búfer, y NX puede prevenirlo.",
+    "url": "https://es.wikipedia.org/wiki/Bit_NX",
+    "idioma": "es",
+    "revision": "173685273",
+    "consultado": "2026-12-18"
+  },
+  "es:Contador_de_programa": {
+    "titulo": "Contador de programa",
+    "extracto": "El contador de programa, también llamado contador de eventos, parte de la unidad central de proceso en algunas computadoras, es un registro del procesador de un computador que indica la posición donde está el procesador en su secuencia de instrucciones. Dependiendo de los detalles de la máquina particular, contiene o la dirección de la instrucción que es ejecutada, o la dirección de la próxima instrucción a ser ejecutada. El contador de programa es incrementado automáticamente en cada ciclo de instrucción de tal manera que las instrucciones son leídas en secuencia desde la memoria. Ciertas instrucciones, tales como las bifurcaciones y las llamadas y retornos de subrutinas, interrumpen la secuencia al colocar un nuevo valor en el contador de programa.",
+    "url": "https://es.wikipedia.org/wiki/Contador_de_programa",
+    "idioma": "es",
+    "revision": "137717501",
+    "consultado": "2026-12-18"
+  },
+  "es:Costo_hundido": {
+    "titulo": "Costo hundido",
+    "extracto": "En el ámbito de la economía y la toma de decisiones de negocios, se denomina costo hundido a aquellos costos retrospectivos, que han sido incurridos en el pasado y que no pueden ser recuperados. A veces se contraponen los costos hundidos con los costos prospectivos, que son aquellos costos a futuro que pueden ser incurridos o modificados como consecuencia de decisiones o acciones. Tanto los costos retrospectivos como prospectivos pueden ser costos fijos o costos variables. Sin embargo, es de notar que muchos economistas consideran que es un error clasificar a los costos hundidos como \"fijos\" o \"variables.\" Por ejemplo, si una empresa incurre en un gasto de $1 millón en la instalación de un determinado software de gestión empresarial, dicho costo es \"hundido” porque fue un gasto unitario que no puede ser recuperado una vez realizado. Un costo \"fijo\" sería el caso de pagos mensuales realizados como parte de un contrato de servicios o licenciamiento con la compañía que proveyó el software. El pago por adelantado irrecuperable de la instalación no debe ser considerado un costo \"fijo\", con su costo distribuido a lo largo del tiempo. Los costos fijos deben ser considerados en forma separada. Los \"costos variables\" de este proyecto podrían incluir el uso de energía eléctrica por parte del centro de datos, etc.",
+    "url": "https://es.wikipedia.org/wiki/Costo_hundido",
+    "idioma": "es",
+    "revision": "174492738",
+    "consultado": "2026-12-18"
+  },
+  "es:Crisis_de_replicación": {
+    "titulo": "Crisis de replicación",
+    "extracto": "La crisis de replicación se refiere a una crisis metodológica en las ciencias causada por las dificultades encontradas por los investigadores para replicar los resultados de muchos de los experimentos científicos en investigaciones posteriores, bien por investigadores independientes o bien por los investigadores originales de estos estudios. Aunque la crisis ha estado presente a lo largo del tiempo, la frase fue acuñada a inicios de la década de 2010 como parte de una mayor concienciación sobre el problema. La crisis de replicación representa un tema de investigación importante en el campo de la metaciencia.",
+    "url": "https://es.wikipedia.org/wiki/Crisis_de_replicaci%C3%B3n",
+    "idioma": "es",
+    "revision": "176529005",
+    "consultado": "2026-12-18"
+  },
+  "es:Código_de_operación": {
+    "titulo": "Código de operación",
+    "extracto": "En informática, un código de operación u opcode es la porción de una instrucción de lenguaje de máquina que especifica la operación a ser realizada. Su especificación y formato serán determinados por la arquitectura del conjunto de instrucciones (ISA) del componente de hardware de computador - normalmente un CPU, pero posiblemente una unidad más especializada.",
+    "url": "https://es.wikipedia.org/wiki/C%C3%B3digo_de_operaci%C3%B3n",
+    "idioma": "es",
+    "revision": "166491519",
+    "consultado": "2026-12-18"
+  },
+  "es:Desbordamiento_de_búfer": {
+    "titulo": "Desbordamiento de búfer",
+    "extracto": "En seguridad informática y programación, un desbordamiento de búfer es un error de software que se produce cuando un programa no controla adecuadamente la cantidad de datos que se copian sobre un área de memoria reservada a tal efecto (buffer): Si dicha cantidad es superior a la capacidad preasignada, los bytes sobrantes se almacenan en zonas de memoria adyacentes, sobrescribiendo su contenido original, que probablemente pertenecían a datos o código almacenados en memoria. Esto constituye un fallo de programación.",
+    "url": "https://es.wikipedia.org/wiki/Desbordamiento_de_b%C3%BAfer",
+    "idioma": "es",
+    "revision": "175731136",
+    "consultado": "2026-12-18"
+  },
+  "es:Efecto_de_anclaje": {
+    "titulo": "Efecto de anclaje",
+    "extracto": "El efecto de anclaje o efecto de focalismo es un sesgo cognitivo que describe la tendencia humana común a confiar demasiado en la primera información ofrecida al tomar decisiones. Durante la toma de decisiones, el anclaje ocurre cuando las personas usan una información inicial para emitir juicios posteriores.",
+    "url": "https://es.wikipedia.org/wiki/Efecto_de_anclaje",
+    "idioma": "es",
+    "revision": "171362981",
+    "consultado": "2026-12-18"
+  },
+  "es:Efecto_marco": {
+    "titulo": "Efecto marco",
+    "extracto": "El efecto marco es un sesgo cognitivo por el que las preferencias de una persona ante un problema de decisión dependen de cómo se presente este, esto es, de su “marco”. Los efectos marco en las preferencias de un individuo pueden compararse con los efectos de la perspectiva en la percepción sensorial de un paisaje. Hay tres elementos que pueden variar en el marco: alternativas, probabilidades y consecuencias.",
+    "url": "https://es.wikipedia.org/wiki/Efecto_marco",
+    "idioma": "es",
+    "revision": "160977755",
+    "consultado": "2026-12-18"
   },
   "es:Entimema": {
     "titulo": "Entimema",
@@ -238,6 +406,14 @@
     "idioma": "es",
     "revision": "169856222",
     "consultado": "2026-12-16"
+  },
+  "es:Little_man_computer": {
+    "titulo": "Little man computer",
+    "extracto": "El Little Man Computer es un modelo educativo de computadora, creado por Stuart Madnick en 1965. El LMC se utiliza normalmente en la enseñanza porque modela una computadora sencilla que utiliza la arquitectura de von Neumann, que tiene todas las características básicas de una computadora moderna. Puede ser programada con código máquina o con código ensamblador.",
+    "url": "https://es.wikipedia.org/wiki/Little_man_computer",
+    "idioma": "es",
+    "revision": "173327704",
+    "consultado": "2026-12-18"
   },
   "es:Modus_ponendo_ponens": {
     "titulo": "Modus ponendo ponens",
@@ -310,6 +486,14 @@
     "idioma": "es",
     "revision": "173937597",
     "consultado": "2026-12-16"
+  },
+  "es:Sesgo_cognitivo": {
+    "titulo": "Sesgo cognitivo",
+    "extracto": "Un sesgo cognitivo es un efecto psicológico que produce una desviación en el procesamiento mental, lo que lleva a una distorsión, juicio inexacto, interpretación ilógica o, dicho en términos generales, irracionalismo que se da sobre la base de la interpretación de la información disponible, aunque los datos no sean lógicos o no estén relacionados entre sí. Los sesgos sociales se denominan generalmente sesgos atribucionales y afectan a nuestras interacciones sociales de cada día, también están presentes en la probabilidad y toma de decisiones. Ante un estado de confusión, es importante precisar y destacar los mecanismos netamente cognitivos de los intelectivos, ya que estos últimos corresponden en la intuición a sesgos preceptivos conocidos comúnmente como falacias.",
+    "url": "https://es.wikipedia.org/wiki/Sesgo_cognitivo",
+    "idioma": "es",
+    "revision": "176345128",
+    "consultado": "2026-12-18"
   },
   "es:Validez_(lógica)": {
     "titulo": "Validez (lógica)",

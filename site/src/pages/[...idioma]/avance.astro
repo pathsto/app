@@ -1,0 +1,325 @@
+---
+// Llevar tu avance (docs/llevar-avance.md). No hay cuentas: el avance queda en el navegador y, para llevarlo a otro
+// dispositivo, el navegador lo cifra con una llave al azar y sube solo el bulto cifrado (api/src/app.ts). La llave es un
+// link, /avance/#<clave>: lo que va después del # no llega al servidor. Desde acá se crea la llave, se recupera con el
+// link (pegándolo o abriéndolo, también desde el QR), se muestra (link y QR, solo si se pide), se sincroniza, se baja y
+// se sube el avance como archivo, se sale de este dispositivo y se borra lo guardado en el servidor.
+// Sin JS no hay cifrado: la página lo dice y el resto del sitio sigue andando con el avance en el navegador.
+// En compu aprovecha el ancho: las tarjetas van en dos o tres columnas, y «Lo que hay que saber» al costado.
+import Pagina from "../../layouts/Pagina.astro";
+import { idiomas, parametroIdioma, prefijo } from "../../lib/contenido";
+import { traductor } from "../../lib/textos";
+
+export function getStaticPaths() {
+  return idiomas().map((idioma) => ({ params: { idioma: parametroIdioma(idioma) }, props: { idioma } }));
+}
+const { idioma } = Astro.props as { idioma: string };
+const t = traductor(idioma);
+const ir = prefijo(idioma);
+// Las dos formas de un plural, con {n} y {nombre} para llenar en el navegador.
+const plural = (k: string) => ({ one: t(k, { n: 1, nombre: "{nombre}" }), other: t(k, { n: "{n}", nombre: "{nombre}" }) });
+const textos = {
+  ...Object.fromEntries(
+    [
+      "crear.creando",
+      "crear.lista",
+      "crear.robot",
+      "recuperar.invalido",
+      "recuperar.cortado",
+      "recuperar.trayendo",
+      "recuperar.otraLlave",
+      "llave.nombre",
+      "llave.mostrar",
+      "llave.ocultar",
+      "llave.copiado",
+      "llave.qr",
+      "sincro.ultima",
+      "sincro.alDia",
+      "sincro.subido",
+      "archivo.nada",
+      "archivo.invalido",
+      "salir.pregunta",
+      "salir.sinSincronizar",
+      "salir.igual",
+      "salir.hecho",
+      "borrar.pregunta",
+      "borrar.hecho",
+      "noDisponible",
+    ].map((k) => [k, t(`llevar.${k}`)]),
+  ),
+  ...Object.fromEntries(["no-existe", "red", "limite", "turnstile", "grande", "llave", "version", "servidor"].map((k) => [`errores.${k}`, t(`llevar.errores.${k}`)])),
+};
+const datos = { textos, hecho: plural("llevar.recuperar.hecho"), sumado: plural("llevar.archivo.sumado"), prefijo: ir };
+---
+
+<Pagina titulo={t("llevar.titulo")} idioma={idioma} descripcion={t("llevar.descripcion")}>
+  <div class="llevar" data-llevar>
+    {/* Antes de pintar: con llave, sin llave o con el link de una llave abierto, así las tarjetas aparecen en su lugar y
+        la página no se corre al cargar. Sin JS no hay data-llave y solo se ve el aviso. */}
+    <script is:inline>
+      (() => {
+        const raiz = document.currentScript.parentElement;
+        let g = null;
+        try {
+          g = localStorage.getItem("gufa-llave");
+        } catch {}
+        raiz.dataset.llave = g ? "si" : /^#[A-Za-z0-9_-]{22}$/.test(location.hash) ? "link" : "no";
+      })();
+    </script>
+    <script type="application/json" data-llevar-datos set:html={JSON.stringify(datos)} />
+    <p class="gufa-lead">{t("llevar.lead")}</p>
+    <noscript><p class="gufa-aviso">{t("llevar.sinJs")}</p></noscript>
+    <p class="gufa-aviso estado" role="status" data-estado></p>
+
+    <div class="gufa-aviso desde-link" data-desde-link>
+      <p>{t("llevar.recuperar.desdeLink")}</p>
+      <p><button type="button" class="btn" data-desde-link-si>{t("llevar.recuperar.si")}</button></p>
+    </div>
+
+    <div class="llevar-grilla">
+      <div class="llevar-tarjetas">
+        <section class="llevar-tarjeta" id="crear" data-sin-llave aria-labelledby="crear-titulo">
+          <h2 id="crear-titulo">{t("llevar.crear.titulo")}</h2>
+          <p>{t("llevar.crear.intro")}</p>
+          <div class="turnstile" data-turnstile hidden></div>
+          <p><button type="button" class="btn" data-crear>{t("llevar.crear.boton")}</button></p>
+        </section>
+
+        <section class="llevar-tarjeta" id="recuperar" data-sin-llave aria-labelledby="recuperar-titulo">
+          <h2 id="recuperar-titulo">{t("llevar.recuperar.titulo")}</h2>
+          <p>{t("llevar.recuperar.intro")}</p>
+          <form data-recuperar>
+            <label class="gufa-label" for="recuperar-link">{t("llevar.recuperar.campo")}</label>
+            <input id="recuperar-link" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" required />
+            <p><button type="submit" class="btn">{t("llevar.recuperar.boton")}</button></p>
+          </form>
+          <p class="gufa-nota">{t("llevar.recuperar.qr")}</p>
+        </section>
+
+        <section class="llevar-tarjeta ancha" id="llave" data-con-llave aria-labelledby="llave-titulo">
+          <h2 id="llave-titulo">{t("llevar.llave.titulo")}</h2>
+          <p data-llave-nombre></p>
+          {/* El nombre de la llave, antes de pintar (como en el menú de arriba): el párrafo llega con su largo y no corre la página. */}
+          <script is:inline define:vars={{ plantilla: t("llevar.llave.nombre") }}>
+            (() => {
+              let g = null;
+              try {
+                g = JSON.parse(localStorage.getItem("gufa-llave") ?? "null");
+              } catch {}
+              if (!g || typeof g.nombre !== "string") return;
+              const nombre = g.nombre.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+              document.querySelector("[data-llave-nombre]").innerHTML = plantilla.replace("{nombre}", nombre);
+            })();
+          </script>
+          <p><button type="button" class="btn secundario" data-mostrar aria-expanded="false" aria-controls="llave-a-la-vista">{t("llevar.llave.mostrar")}</button></p>
+          <div id="llave-a-la-vista" class="llave-a-la-vista" data-a-la-vista hidden>
+            <p class="gufa-nota">{t("llevar.llave.aviso")}</p>
+            <div class="llave-link-y-qr">
+              <div>
+                <label class="gufa-label" for="llave-link">{t("llevar.llave.link")}</label>
+                <input id="llave-link" type="text" readonly data-link />
+                <p><button type="button" class="btn secundario" data-copiar>{t("llevar.llave.copiar")}</button> <span class="gufa-nota" role="status" data-copiado></span></p>
+              </div>
+              <div class="qr" data-qr role="img" aria-label={t("llevar.llave.qr")}></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="llevar-tarjeta" id="sincro" data-con-llave aria-labelledby="sincro-titulo">
+          <h2 id="sincro-titulo">{t("llevar.sincro.titulo")}</h2>
+          <p>{t("llevar.sincro.intro")}</p>
+          <p class="gufa-nota" data-ultima></p>
+          <p><button type="button" class="btn" data-sincronizar>{t("llevar.sincro.boton")}</button></p>
+        </section>
+
+        <section class="llevar-tarjeta" id="archivo" aria-labelledby="archivo-titulo">
+          <h2 id="archivo-titulo">{t("llevar.archivo.titulo")}</h2>
+          <p>{t("llevar.archivo.intro")}</p>
+          <p class="gufa-nota">{t("llevar.archivo.aviso")}</p>
+          <p class="botones">
+            <button type="button" class="btn secundario" data-bajar>{t("llevar.archivo.bajar")}</button>
+            <label class="btn secundario subir">
+              {t("llevar.archivo.subir")}
+              <input type="file" accept="application/json,.json" data-subir />
+            </label>
+          </p>
+        </section>
+
+        <section class="llevar-tarjeta" id="salir" data-con-llave aria-labelledby="salir-titulo">
+          <h2 id="salir-titulo">{t("llevar.salir.titulo")}</h2>
+          <p>{t("llevar.salir.intro")}</p>
+          <p><button type="button" class="btn secundario gufa-peligro" data-pedir="salir">{t("llevar.salir.boton")}</button></p>
+          <div class="gufa-aviso" role="alertdialog" aria-labelledby="salir-pregunta" data-confirmar="salir" hidden>
+            <p id="salir-pregunta" data-pregunta></p>
+            <p class="botones">
+              <button type="button" class="btn gufa-peligro" data-si>{t("llevar.salir.si")}</button>
+              <button type="button" class="btn secundario" data-no>{t("llevar.salir.no")}</button>
+            </p>
+          </div>
+        </section>
+
+        <section class="llevar-tarjeta" id="borrar" data-con-llave aria-labelledby="borrar-titulo">
+          <h2 id="borrar-titulo">{t("llevar.borrar.titulo")}</h2>
+          <p>{t("llevar.borrar.intro")}</p>
+          <p><button type="button" class="btn secundario gufa-peligro" data-pedir="borrar">{t("llevar.borrar.boton")}</button></p>
+          <div class="gufa-aviso" role="alertdialog" aria-labelledby="borrar-pregunta" data-confirmar="borrar" hidden>
+            <p id="borrar-pregunta" data-pregunta></p>
+            <p class="botones">
+              <button type="button" class="btn gufa-peligro" data-si>{t("llevar.borrar.si")}</button>
+              <button type="button" class="btn secundario" data-no>{t("llevar.borrar.no")}</button>
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <aside class="llevar-saber" aria-labelledby="saber-titulo">
+        <h2 id="saber-titulo">{t("llevar.saber.titulo")}</h2>
+        <ul>
+          <li>{t("llevar.saber.link")}</li>
+          <li>{t("llevar.saber.cifrado")}</li>
+          <li>{t("llevar.saber.perder")}</li>
+          <li>{t("llevar.saber.sincro")}</li>
+          <li>{t("llevar.saber.vence")}</li>
+        </ul>
+      </aside>
+    </div>
+  </div>
+</Pagina>
+
+<style is:global>
+  /* Como la portada, más ancho que el resto del sitio: las tarjetas van en dos o tres columnas y «Lo que hay que saber» al costado. */
+  :root:has(.llevar) {
+    --ancho: 92rem;
+  }
+</style>
+
+<style>
+  .llevar > * + * {
+    margin-top: 1.25rem;
+  }
+  .llevar [hidden],
+  .llevar:not([data-llave]) [data-sin-llave],
+  .llevar:not([data-llave="si"]) [data-con-llave],
+  .llevar[data-llave="si"] [data-sin-llave],
+  .llevar[data-llave="link"] [data-sin-llave],
+  .llevar:not([data-listo]):not([data-llave="link"]) [data-desde-link] {
+    display: none !important;
+  }
+  /* Lo que llena el script con llave (el nombre, la última sincronización) tiene su renglón desde antes: no corre la página. */
+  .llevar [data-llave-nombre],
+  .llevar [data-ultima] {
+    min-height: 1lh;
+  }
+  /* La región de los avisos está siempre (para que se anuncie lo que diga); vacía no ocupa lugar. */
+  .llevar .estado:empty {
+    padding: 0;
+    border: 0;
+    margin: 0;
+  }
+  .llevar-grilla {
+    display: grid;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  .llevar-tarjetas {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  }
+  .llevar-tarjeta {
+    padding: 1.25rem 1.4rem;
+    border: 1px solid var(--linea);
+    border-radius: var(--radio);
+    background: var(--panel);
+  }
+  .llevar-tarjeta.ancha {
+    grid-column: 1 / -1;
+  }
+  .llevar-tarjeta h2 {
+    margin: 0 0 0.5rem;
+    font-size: var(--t-xl);
+  }
+  .llevar-tarjeta > * + * {
+    margin-top: 0.75rem;
+  }
+  .llevar-tarjeta input[type="text"] {
+    width: 100%;
+    margin-top: 0.4rem;
+  }
+  .llevar-tarjeta input[readonly] {
+    font-family: var(--mono);
+    font-size: var(--t-sm);
+  }
+  .botones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+  }
+  .subir {
+    position: relative;
+    cursor: pointer;
+  }
+  .subir input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .subir:focus-within {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+  }
+  .llave-link-y-qr {
+    display: grid;
+    gap: 1.25rem;
+    align-items: start;
+  }
+  .qr {
+    width: min(100%, 14rem);
+    padding: 0.6rem;
+    border-radius: 0.5rem;
+    background: #fff;
+    line-height: 0;
+  }
+  .qr :global(svg) {
+    width: 100%;
+    height: auto;
+  }
+  .llevar-saber {
+    padding: 1.25rem 1.4rem;
+    border-inline-start: 4px solid var(--acento);
+    background: var(--panel);
+    border-radius: var(--radio);
+  }
+  .llevar-saber h2 {
+    margin: 0 0 0.5rem;
+    font-size: var(--t-lg);
+  }
+  .llevar-saber ul {
+    margin: 0;
+    padding-inline-start: 1.1rem;
+  }
+  .llevar-saber li + li {
+    margin-top: 0.6rem;
+  }
+  @media (min-width: 48rem) {
+    .llave-link-y-qr {
+      grid-template-columns: 1fr auto;
+    }
+  }
+  @media (min-width: 64rem) {
+    .llevar-grilla {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+    }
+    .llevar-saber {
+      position: sticky;
+      top: 1rem;
+    }
+  }
+</style>
+
+<script>
+  import { iniciarLlevar } from "../../lib/llevar-pagina";
+  iniciarLlevar(document.querySelector<HTMLElement>("[data-llevar]")!);
+</script>

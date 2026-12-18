@@ -1,26 +1,33 @@
-// Entrada para Cloudflare Workers (producción). Habla con Neon por su driver HTTP.
-// Las migraciones no corren acá: se aplican con `npm run migrar -w api` apuntando a Neon.
-import { neon } from "@neondatabase/serverless";
-import { crearApp } from "./app.ts";
-import { elegirMailer } from "./mail.ts";
+// La API dentro del Worker de pathsto.org (deploy/worker.mjs le pasa /api/avance y /api/salud). Usa el binding de D1
+// (DB) y los de Rate Limiting (LIMITE, LIMITE_CREAR) de wrangler.toml. Las migraciones de D1 (api/migrations) se aplican
+// con `npx wrangler d1 migrations apply DB --remote`, no acá (docs/cloudflare.md).
+import { crearApp, limpiarBultos } from "./app.ts";
+import { dbDeD1 } from "./d1.ts";
 import { leerConfig } from "./tipos.ts";
-import type { Db } from "./tipos.ts";
+import type { Limitador } from "./tipos.ts";
 
-type Bindings = Record<string, string | undefined> & { DATABASE_URL: string };
+export type EnvApi = Record<string, unknown> & { DB?: D1Database; LIMITE?: Limitador; LIMITE_CREAR?: Limitador };
 
-let app: ReturnType<typeof crearApp> | undefined;
+let armada: { env: EnvApi; app: ReturnType<typeof crearApp> } | undefined;
 
-export default {
-  fetch(req: Request, env: Bindings, ctx: ExecutionContext) {
-    if (!app) {
-      const sql = neon(env.DATABASE_URL);
-      const db: Db = {
-        async query<T>(texto: string, params: unknown[] = []) {
-          return (await sql.query(texto, params)) as T[];
-        },
-      };
-      app = crearApp({ db, mailer: elegirMailer(env), config: leerConfig(env) });
-    }
-    return app.fetch(req, env, ctx);
-  },
-};
+const sinBase = () =>
+  new Response(JSON.stringify({ error: "la API no está configurada (falta la base D1)" }), {
+    status: 503,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+
+/** Atiende un pedido a /api con la app de la API, armada una vez por instancia del Worker. */
+export function apiDelWorker(req: Request, env: EnvApi, ctx?: ExecutionContext): Response | Promise<Response> {
+  if (!env.DB) return sinBase();
+  if (armada?.env !== env) {
+    armada = { env, app: crearApp({ db: dbDeD1(env.DB), config: leerConfig(env), limite: env.LIMITE, limiteCrear: env.LIMITE_CREAR }) };
+  }
+  return armada.app.fetch(req, env, ctx);
+}
+
+/** El cron del Worker: borra los bultos que nadie usó en AVANCE_DIAS_SIN_USO días (365 por defecto). */
+export async function limpiar(env: EnvApi): Promise<void> {
+  if (!env.DB) return;
+  const n = await limpiarBultos(dbDeD1(env.DB), leerConfig(env).diasSinUso);
+  if (n) console.log(`[avance] ${n} avance(s) sin usar borrado(s)`);
+}

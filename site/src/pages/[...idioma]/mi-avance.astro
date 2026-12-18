@@ -8,12 +8,12 @@
 // publicadas completaste. Los cinco niveles y sus cortes están en lib/avance.ts (nivel()). Lo que falta de correlativas
 // (bloqueada, «más adelante») y lo que ya se puede cursar no son un tono: se ven con borde punteado, o con borde lleno.
 // Sin candado: nada se bloquea, todo se puede abrir y leer.
-// No hay perfil: con sesión, el avance sale de la cuenta (/api/progreso y /api/progreso/actividad); sin sesión, de lo
-// que guardó este navegador (gufa:<ámbito>:<clase>, ver clase.ts). Al entrar con sesión, lo que este navegador tenga y la
-// cuenta no se suma a la cuenta, con la fecha de cada paso si la sabe (/api/progreso/fusionar).
+// No hay perfil ni cuenta: el avance sale de lo que guardó este navegador (gufa:<ámbito>:<clase>, ver clase.ts). Con una
+// llave de «Llevar mi avance» (docs/llevar-avance.md), lo de los otros dispositivos ya se juntó acá; si llega algo nuevo
+// mientras la página está abierta, se vuelve a dibujar.
 // Una materia con evaluación (verdadero o falso o casos) se aprueba con la regla de lib/aprobacion.ts y se muestra como
-// «aprobada para vos»: para eso se leen el verdadero o falso y los intentos de la lista, del navegador o de la cuenta
-// (/api/evaluaciones). Las demás se aprueban terminando todas sus clases.
+// «aprobada para vos»: para eso se leen el verdadero o falso y los intentos de la lista. Las demás se aprueban terminando
+// todas sus clases.
 // Arriba de todo, «Seguí donde dejaste» (la última clase con un paso completado) y «Decisiones para revisar»: lo que eligió
 // antes de leer en cada clase (docs/decision.md) y si ya lo comparó con lo que respondió en el chequeo (lib/decisiones.ts).
 // El build deja el plan, las clases y sus pasos; el navegador calcula y dibuja.
@@ -64,7 +64,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     }
   </Fragment>
   <img slot="arte" class="arte" src="/ilustraciones/bici.svg" alt="" width="460" height="300" />
-  <div class="gufa-avance" data-clases={JSON.stringify(clasesPublicadas)} data-decisiones={JSON.stringify(decisiones)} data-catalogo={JSON.stringify(catalogo)} data-evaluaciones={JSON.stringify(evaluaciones)} data-repaso={JSON.stringify(repasos)} data-entrar={`${ir}/entrar/?volver=${ir}/mi-avance/`}>
+  <div class="gufa-avance" data-clases={JSON.stringify(clasesPublicadas)} data-decisiones={JSON.stringify(decisiones)} data-catalogo={JSON.stringify(catalogo)} data-evaluaciones={JSON.stringify(evaluaciones)} data-repaso={JSON.stringify(repasos)} data-llevar={`${ir}/avance/`}>
     <p id="avance-donde" class="gufa-avance-donde">{t("avance.dondeCargando")}</p>
     <p id="avance-aviso" class="gufa-aviso" hidden></p>
     <p id="avance-estado" class="gufa-aviso" role="status" hidden></p>
@@ -208,19 +208,6 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       ))
     }
 
-    <section id="borrar-cuenta" class="gufa-borrar-cuenta" aria-labelledby="titulo-borrar" hidden>
-      <h2 id="titulo-borrar">{t("avance.borrar.titulo")}</h2>
-      <p>{t("avance.borrar.intro")}</p>
-      <p><button id="borrar-pedir" type="button" class="gufa-peligro">{t("avance.borrar.boton")}</button></p>
-      <div id="borrar-confirmar" class="gufa-aviso" role="alertdialog" aria-labelledby="borrar-pregunta" hidden>
-        <p id="borrar-pregunta"></p>
-        <p>
-          <button id="borrar-si" type="button" class="gufa-peligro">{t("avance.borrar.si")}</button>
-          <button id="borrar-no" type="button">{t("avance.borrar.no")}</button>
-        </p>
-      </div>
-    </section>
-    <p id="borrar-hecho" class="gufa-aviso" role="status" hidden>{t("avance.borrar.hecho")}</p>
   </div>
 </Pagina>
 
@@ -347,10 +334,6 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   .gufa-avance-donde {
     font-size: var(--t-sm);
     color: var(--suave);
-  }
-
-  .gufa-borrar-cuenta {
-    margin-top: 3rem;
   }
 
   /* --- Decisiones para revisar */
@@ -671,18 +654,17 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 </style>
 
 <script>
-  import { api, borrarCuenta, yo } from "../../lib/api";
+  import { llaveGuardada } from "../../lib/sesion-cliente";
   import { actividad, avanceDeCarrera, contar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
-  import { estadoLocal, evaluacionesLocales, fechasLocales, fusionarConCuenta, pasosLocales, type Catalogo, type CatalogoEvaluaciones } from "../../lib/avance-cliente";
+  import { estadoLocal, evaluacionesLocales, fechasLocales, pasosLocales, type Catalogo, type CatalogoEvaluaciones } from "../../lib/avance-cliente";
   import { bienDespues, comparar, decisionesTomadas, ultimaClase, NO_SE, type Respuestas } from "../../lib/decisiones";
   import type { DecisionDelCatalogo } from "../../lib/decision";
-  import { leerIntento, leerPruebaDesafio, sinDatos, textoTramo, type DatosEvaluacion, type IntentoLista } from "../../lib/aprobacion";
-  import type { PruebaDeCuenta } from "../../lib/desafio-cliente";
+  import { textoTramo } from "../../lib/aprobacion";
   import { tPagina } from "../../lib/textos";
   import { enLista } from "../../lib/traductor";
   import type { MateriaParaRepaso } from "../../lib/contenido";
-  import { colaDeRepaso, dia, evidenciaCasos, evidenciaVf, juntarRespuestas, proponer, repartir, resultadosCasos, resultadosVf, type Repaso, type RespuestasVf } from "../../lib/repaso";
-  import { deLaMateria, respuestasVfLocales, type RespuestasDeCuenta } from "../../lib/repaso-cliente";
+  import { colaDeRepaso, dia, evidenciaCasos, evidenciaVf, proponer, repartir, resultadosCasos, resultadosVf, type Repaso, type RespuestasVf } from "../../lib/repaso";
+  import { respuestasVfLocales } from "../../lib/repaso-cliente";
 
   const t = tPagina();
   const raiz = document.querySelector<HTMLElement>(".gufa-avance")!;
@@ -700,59 +682,20 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   const svg = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const TILDE = svg('<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="3"/>');
 
-  // --- De dónde sale el avance
-  const alumno = await yo();
-  let hechos = pasosLocales(catalogo);
-  let evaluaciones = evaluacionesLocales(catalogoEv);
-  let fechas: Promise<{ fechas: string[]; sinFecha: number }> = Promise.resolve(fechasLocales(catalogo));
-  let respuestasCuenta: RespuestasDeCuenta[] = [];
-  // Cuándo tocó cada clase por última vez: "<ámbito> <clase>" → fecha (de la cuenta o de este navegador).
-  let ultimas = new Map<string, string | null>(catalogo.map(({ ambito, clase, antes }) => [`${ambito} ${clase}`, ultimaFecha(estadoLocal(ambito, clase, antes))]));
-  if (alumno) {
-    try {
-      const agregados = await fusionarConCuenta(catalogo, alumno.nombre, catalogoEv);
-      if (agregados > 0) mostrar("avance-estado", t("avance.fusionado"));
-    } catch {
-      // Si no se pudo subir ahora, se intenta la próxima vez; el avance del navegador sigue ahí.
-    }
-    try {
-      const [{ clases }, act, ev] = await Promise.all([
-        api<{ clases: { carrera: string; clase: string; pasos: number; ultimo: string | null }[] }>("/progreso"),
-        api<{ fechas: string[]; sinFecha: number }>("/progreso/actividad"),
-        catalogoEv.length
-          ? api<{ verdaderoFalso: { carrera: string; materia: string }[]; intentos: (IntentoLista & { carrera: string; materia: string })[]; desafios?: PruebaDeCuenta[]; respuestasVf?: RespuestasDeCuenta[] }>(
-              "/evaluaciones",
-            )
-          : { verdaderoFalso: [], intentos: [], desafios: [], respuestasVf: [] },
-      ]);
-      hechos = new Map(clases.map((c) => [`${c.carrera} ${c.clase}`, c.pasos]));
-      ultimas = new Map(clases.map((c) => [`${c.carrera} ${c.clase}`, c.ultimo]));
-      // Lo de la cuenta, que ya tiene lo que este navegador acaba de sumarle.
-      const deCuenta = new Map<string, DatosEvaluacion>(catalogoEv.map(({ ambito, materia }) => [`${ambito} ${materia}`, sinDatos()]));
-      for (const v of ev.verdaderoFalso) {
-        const d = deCuenta.get(`${v.carrera} ${v.materia}`);
-        if (d) d.verdaderoFalso = true;
-      }
-      for (const i of ev.intentos) {
-        const leido = leerIntento(i);
-        if (leido) deCuenta.get(`${i.carrera} ${i.materia}`)?.intentos.push(leido);
-      }
-      for (const p of ev.desafios ?? []) {
-        const leida = leerPruebaDesafio(p);
-        if (leida) deCuenta.get(`${p.carrera} ${p.materia}`)?.desafios.push(leida);
-      }
-      evaluaciones = deCuenta;
-      respuestasCuenta = ev.respuestasVf ?? [];
-      fechas = Promise.resolve(act);
-      $("avance-donde").textContent = t("avance.dondeCuenta", { nombre: alumno.nombre });
-    } catch {
-      $("avance-donde").textContent = t("avance.dondeNavegador");
-      mostrar("avance-aviso", t("avance.errorCuenta"));
-    }
-  } else {
+  // --- De dónde sale el avance: de este navegador (con lo que haya traído la llave, si hay una).
+  const hechos = pasosLocales(catalogo);
+  const evaluaciones = evaluacionesLocales(catalogoEv);
+  const fechas = Promise.resolve(fechasLocales(catalogo));
+  // Cuándo tocó cada clase por última vez: "<ámbito> <clase>" → fecha.
+  const ultimas = new Map<string, string | null>(catalogo.map(({ ambito, clase, antes }) => [`${ambito} ${clase}`, ultimaFecha(estadoLocal(ambito, clase, antes))]));
+  const llave = llaveGuardada();
+  if (llave) $("avance-donde").textContent = t("avance.dondeLlave", { nombre: llave.nombre });
+  else {
     $("avance-donde").textContent = t("avance.dondeNavegador");
-    mostrar("avance-aviso", t("avance.avisoNavegador", { href: raiz.dataset.entrar! }));
+    mostrar("avance-aviso", t("avance.avisoNavegador", { href: raiz.dataset.llevar! }));
   }
+  // Si la llave trae avance de otro dispositivo con la página abierta, se vuelve a dibujar todo.
+  addEventListener("gufa:avance", () => location.reload());
 
   // --- Seguí donde dejaste: la clase con el paso completado más nuevo.
   function ultimaFecha(e: { fechas: Record<string, string> } | null): string | null {
@@ -771,8 +714,8 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     }
   }
 
-  // --- Decisiones para revisar: las de este navegador y, con sesión, las de la cuenta (de las clases con pasos hechos).
-  async function dibujarDecisiones() {
+  // --- Decisiones para revisar: las de este navegador.
+  function dibujarDecisiones() {
     const seccion = raiz.querySelector<HTMLElement>(".gufa-decisiones");
     if (!seccion) return;
     const catalogoDec: DecisionDelCatalogo[] = JSON.parse(raiz.dataset.decisiones ?? "[]");
@@ -781,23 +724,6 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     for (const d of catalogoDec) {
       const e = estadoLocal(d.ambito, d.clase, antesDe.get(`${d.ambito} ${d.clase}`));
       if (e) respuestas.set(`${d.ambito} ${d.clase}`, { ...e.autoev });
-    }
-    if (alumno) {
-      const conPasos = catalogoDec.filter((d) => (hechos.get(`${d.ambito} ${d.clase}`) ?? 0) > 0).slice(0, 24);
-      await Promise.all(
-        conPasos.map(async (d) => {
-          try {
-            const p = await api<{ autoevaluaciones: { pregunta: string; respuesta: string; correcta: boolean | null }[] }>(
-              `/progreso?carrera=${encodeURIComponent(d.ambito)}&clase=${encodeURIComponent(d.clase)}`,
-            );
-            const r = respuestas.get(`${d.ambito} ${d.clase}`) ?? {};
-            for (const a of p.autoevaluaciones) r[a.pregunta] = { respuesta: a.respuesta, correcta: a.correcta };
-            respuestas.set(`${d.ambito} ${d.clase}`, r);
-          } catch {
-            // Sin esa clase de la cuenta, queda lo de este navegador.
-          }
-        }),
-      );
     }
     const tomadas = decisionesTomadas(catalogoDec, (ambito, clase) => respuestas.get(`${ambito} ${clase}`) ?? null);
     const estado = seccion.querySelector<HTMLElement>("[data-decisiones-estado]")!;
@@ -839,33 +765,6 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     if (tomadas.length > MAXIMO) mas.textContent = t("avance.decisiones.mas", { n: tomadas.length - MAXIMO });
   }
 
-  // --- Borrar la cuenta: con sesión, al pie. Pide confirmar antes de borrar.
-  if (alumno) {
-    $("borrar-cuenta").hidden = false;
-    $("borrar-pedir").addEventListener("click", () => {
-      $("borrar-pregunta").textContent = t("avance.borrar.pregunta", { nombre: alumno.nombre });
-      $("borrar-confirmar").hidden = false;
-      $("borrar-no").focus();
-    });
-    $("borrar-no").addEventListener("click", () => {
-      $("borrar-confirmar").hidden = true;
-      $("borrar-pedir").focus();
-    });
-    $("borrar-si").addEventListener("click", async (e) => {
-      const boton = e.currentTarget as HTMLButtonElement;
-      boton.disabled = true;
-      try {
-        await borrarCuenta();
-        $("borrar-cuenta").hidden = true;
-        $("borrar-hecho").hidden = false;
-        setTimeout(() => location.reload(), 2500);
-      } catch {
-        boton.disabled = false;
-        $("borrar-pregunta").textContent = t("avance.borrar.error");
-      }
-    });
-  }
-
   // --- Para repasar hoy y lo demostrado por criterio
   const materiasRepaso: MateriaParaRepaso[] = JSON.parse(raiz.dataset.repaso ?? "[]");
   const fechaLarga = (d: string) => new Intl.DateTimeFormat(t.idioma, { dateStyle: "long" }).format(new Date(d.length === 10 ? `${d}T12:00:00` : d));
@@ -877,7 +776,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   };
   /** Lo de cada materia: sus respuestas del verdadero o falso, sus intentos de la lista y su cola de repaso. */
   const datosRepaso = materiasRepaso.map((m) => {
-    const respuestas: RespuestasVf[] = juntarRespuestas(respuestasVfLocales(m.ambito, m.materia), deLaMateria(respuestasCuenta, m.ambito, m.materia));
+    const respuestas: RespuestasVf[] = respuestasVfLocales(m.ambito, m.materia);
     const intentos = evaluaciones.get(`${m.ambito} ${m.materia}`)?.intentos ?? [];
     const desafios = evaluaciones.get(`${m.ambito} ${m.materia}`)?.desafios ?? [];
     const resultados = [...(m.vf ? resultadosVf(respuestas, m.vf.minimoPorCriterio) : []), ...(m.casos && m.regla ? resultadosCasos(m.regla, intentos) : [])];
@@ -1041,7 +940,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   }
   dibujarRepaso();
   dibujarDemostrado();
-  void dibujarDecisiones();
+  dibujarDecisiones();
 
   // --- La tira de actividad
   function dibujarTira({ fechas, sinFecha }: { fechas: string[]; sinFecha: number }) {

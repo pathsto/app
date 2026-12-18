@@ -1,5 +1,7 @@
 # Métricas para mejorar el sitio, sin mirar personas
 
+> **Nota (diciembre de 2026): ya no hay cuentas ni Postgres.** La API corre en el Worker con D1 ([cloudflare.md](cloudflare.md)). Lo de abajo sigue valiendo: las métricas son anónimas y agregadas, y nada de la llave de «Llevar mi avance» ni de su id viaja en ellas. Cambian dos detalles: no hay cookie de sesión que evitar, y el tope por IP iría con el Rate Limiting de Workers en vez de `limites_login`. Los conteos, en D1 o en Workers Analytics Engine.
+
 Diseño, no código (FRA-1200). La idea es saber qué mejorar sin seguir a nadie: nada de cookies ni ids de persona, nada que se pueda juntar para saber qué hizo alguien. Solo totales.
 
 ## Recomendación

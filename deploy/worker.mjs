@@ -4,21 +4,29 @@
 // íconos de la marca (los que piden las páginas, ya por https) salen directo, sin gastar pedidos del Worker. Este código hace:
 // - www.pathsto.org → https://pathsto.org, con un 301 (lo usa el Worker de deploy/www/wrangler.toml, que no tiene archivos);
 // - http://pathsto.org → https://pathsto.org, con un 301, sin depender de «Always Use HTTPS» en la zona;
-// - /api/* → la API. Mientras la API corra en momo (sin cuentas de Neon ni de Resend todavía), es un proxy a API_ORIGIN;
+// - /api/avance y /api/salud → la API (api/src/worker.ts), con la base en D1: los bultos cifrados de «Llevar mi avance»;
+// - el resto de /api/* → la API vieja de momo (proxy a API_ORIGIN) mientras API_ORIGIN esté en wrangler.toml, para que
+//   quien tenía cuenta baje lo suyo con /api/exportar hasta el corte. Sin API_ORIGIN, 404;
 // - lo demás → los archivos estáticos por env.ASSETS, que aplica igual las redirecciones de las direcciones viejas
 //   (site/dist/_redirects), los encabezados (_headers), las barras finales y la página 404.
+// Y una vez por día (triggers.crons de wrangler.toml), borra los avances que nadie usó en un año.
 
-import { aLaApi, esDeLaApi, redireccionHttps, redireccionWww } from "./sitio.mjs";
+import { aLaApi, esDeLaApi, esDeLaApiNueva, redireccionHttps, redireccionWww, sinApiVieja } from "./sitio.mjs";
+import { apiDelWorker, limpiar } from "../api/src/worker.ts";
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const www = redireccionWww(req, env);
     if (www) return www;
     const https = redireccionHttps(req, env);
     if (https) return https;
     const url = new URL(req.url);
-    if (esDeLaApi(url.pathname)) return aLaApi(req, env);
+    if (esDeLaApiNueva(url.pathname)) return apiDelWorker(req, env, ctx);
+    if (esDeLaApi(url.pathname)) return env.API_ORIGIN ? aLaApi(req, env) : sinApiVieja();
     if (env.ASSETS) return env.ASSETS.fetch(req);
     return new Response("no encontrado", { status: 404 });
+  },
+  async scheduled(_evento, env, ctx) {
+    ctx.waitUntil(limpiar(env));
   },
 };

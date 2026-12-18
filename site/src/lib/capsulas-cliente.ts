@@ -3,13 +3,13 @@
 //   · cada tarjeta muestra primero el texto y el botón «Ya leí, preguntame», que lo pliega y muestra las preguntas: se
 //     contestan de memoria, sin el texto a la vista, con la devolución enseguida; al contestarlas todas, el texto vuelve
 //     y aparece «Siguiente» (sin JS se lee todo, y la respuesta de cada pregunta está en un plegable);
-//   · al contestar todas las preguntas de una cápsula, queda leída: se guarda en este navegador y, con sesión, en la
-//     cuenta, con la misma API que el avance de una clase (carrera = el curso, clase = <unidad>/<NN>, paso «leida»);
+//   · al contestar todas las preguntas de una cápsula, queda leída: se guarda en este navegador, como el avance de una
+//     clase (gufa:<curso>:<unidad>/<NN>, paso «leida»), y viaja con la llave de «Llevar mi avance» si hay una;
 //   · se ve cuántas leíste en la unidad, y al entrar la página lleva a la primera sin leer;
 //   · los repasos que tocan hoy (capsulas-repaso.ts) aparecen intercalados con las cápsulas nuevas, a partir de ahí; en la
 //     página de repaso del curso (soloRepaso), solos.
-import { api, claveLocal, yo } from "./api";
-import { LEIDA, claveRepaso, esRepaso, intercalar, juntar, leerEstado, leida, pendientes, todasRespondidas, type EstadoCapsula, type Pendiente } from "./capsulas-repaso";
+import { claveLocal, hayLlave } from "./local";
+import { LEIDA, claveRepaso, esRepaso, intercalar, leerEstado, leida, pendientes, todasRespondidas, type EstadoCapsula, type Pendiente } from "./capsulas-repaso";
 
 interface PreguntaHtml {
   id: string;
@@ -40,7 +40,6 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   const { curso, textos } = datos;
   const mazo = raiz.querySelector<HTMLOListElement>("[data-mazo]")!;
   const tarjetas = [...mazo.querySelectorAll<HTMLLIElement>("li[data-id]")];
-  const versiones = new Map(datos.catalogo.map((c) => [c.id, c.version]));
   raiz.dataset.listo = "";
 
   // --- El avance, en este navegador: gufa:<curso>:<unidad>/<NN>, como el de una clase.
@@ -66,27 +65,11 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     }
   };
 
-  let alumno: { nombre: string } | null = null;
-  let avisoError = false;
-  const enCuenta = async (ruta: string, body: Record<string, unknown>) => {
-    if (!alumno) return;
-    try {
-      await api(ruta, { body: { carrera: curso, ...body } });
-    } catch {
-      if (avisoError) return;
-      avisoError = true;
-      const aviso = raiz.querySelector<HTMLElement>("[data-sesion]")!;
-      aviso.textContent = textos.error;
-      aviso.hidden = false;
-    }
-  };
-
   async function responder(id: string, pregunta: string, respuesta: string, correcta: boolean | null) {
     const e = estado(id);
     e.autoev[pregunta] = { respuesta, correcta };
     if (esRepaso(pregunta)) e.repasos[pregunta] = new Date().toISOString();
     guardarLocal(id);
-    await enCuenta("/autoevaluaciones", { clase: id, pregunta, version: versiones.get(id) ?? "0.0.0", respuesta, correcta });
   }
 
   async function completar(id: string) {
@@ -96,7 +79,6 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     e.fechas[LEIDA] ??= new Date().toISOString();
     guardarLocal(id);
     dibujarAvance();
-    await enCuenta("/pasos", { clase: id, paso: LEIDA, version: versiones.get(id) ?? "0.0.0" });
   }
 
   // --- Una pregunta en su tarjeta. El HTML ya está (lo arma la página o, en un repaso, armarPregunta).
@@ -307,27 +289,11 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   const primera = tarjetaALaVista();
   if (primera) llegoA(primera);
 
-  // --- La cuenta: si hay sesión, se junta lo de los dos lados (ver juntarConCuenta).
-  alumno = await yo();
-  if (!alumno) {
+  // --- Sin llave, el aviso de que se guarda en este navegador, con el enlace a «Llevar mi avance».
+  if (!hayLlave()) {
     const aviso = raiz.querySelector<HTMLElement>("[data-sesion]")!;
-    aviso.querySelector<HTMLAnchorElement>("a")!.href = `${datos.entrar}?volver=${encodeURIComponent(location.pathname)}`;
+    aviso.querySelector<HTMLAnchorElement>("a")!.href = datos.entrar;
     aviso.hidden = false;
-  } else {
-    await juntarConCuenta().catch(() => {});
-    for (const li of tarjetas) {
-      for (const form of li.querySelectorAll<HTMLFormElement>("form.cap-pregunta")) {
-        // Lo que trajo la cuenta y esta página todavía no mostraba.
-        const previa = estado(li.dataset.id!).autoev[form.dataset.pregunta!];
-        if (previa && !form.querySelector("[type=submit]:disabled")) {
-          const nuevo = form.cloneNode(true) as HTMLFormElement;
-          form.replaceWith(nuevo);
-          prepararPregunta(nuevo, li.dataset.id!, nuevo.dataset.pregunta!, () => terminar(li));
-        }
-      }
-      if (li.dataset.fase === "leyendo") faseSegunEstado(li);
-    }
-    dibujarAvance();
   }
 
   // --- Retomar: sin dirección de una tarjeta, a la primera sin leer de la unidad (si ya leyó alguna).
@@ -425,43 +391,4 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     return form;
   }
 
-  /**
-   * Con sesión: lo que este navegador tiene y la cuenta no, sube (la API no duplica nada), y lo que la cuenta tiene y este
-   * navegador no, baja. El resumen del curso es un solo pedido; las respuestas se piden por cápsula solo donde hacen
-   * falta: las de esta unidad que la cuenta tiene leídas, y las que podrían tener un repaso hoy.
-   */
-  async function juntarConCuenta() {
-    const r = await api<{ clases: { clase: string; ultimo: string | null }[] }>(`/progreso?carrera=${encodeURIComponent(curso)}`);
-    const enLaCuenta = new Map((r.clases ?? []).map((c) => [c.clase, c.ultimo]));
-    const subir: Promise<unknown>[] = [];
-    for (const { id, version } of datos.catalogo) {
-      const e = estado(id);
-      if (leida(e) && !enLaCuenta.has(id)) {
-        subir.push(enCuenta("/pasos", { clase: id, paso: LEIDA, version, completado: e.fechas[LEIDA] ?? null }));
-        for (const [pregunta, a] of Object.entries(e.autoev)) subir.push(enCuenta("/autoevaluaciones", { clase: id, pregunta, version, ...a }));
-      } else if (!leida(e) && enLaCuenta.has(id)) {
-        estados.set(id, juntar(e, { completos: [LEIDA], fechas: enLaCuenta.get(id) ? { [LEIDA]: enLaCuenta.get(id)! } : {} }));
-        guardarLocal(id);
-      }
-    }
-    await Promise.all(subir);
-    const deEstaUnidad = new Set(tarjetas.map((li) => li.dataset.id!));
-    const posibles = new Set(pendientes(datos.catalogo.map(({ id }) => ({ id, estado: estado(id), preguntas: ["?"] })), datos.repaso, new Date()).map((p) => p.id));
-    const pedir = datos.catalogo.filter(({ id }) => enLaCuenta.has(id) && ((deEstaUnidad.has(id) && !todasLasDeLaTarjeta(id)) || posibles.has(id)));
-    await Promise.all(
-      pedir.map(async ({ id }) => {
-        const p = await api<{ autoevaluaciones: { pregunta: string; respuesta: string; correcta: boolean | null; creada: string }[] }>(
-          `/progreso?carrera=${encodeURIComponent(curso)}&clase=${encodeURIComponent(id)}`,
-        );
-        const autoev = Object.fromEntries((p.autoevaluaciones ?? []).map((a) => [a.pregunta, { respuesta: a.respuesta, correcta: a.correcta }]));
-        const repasos = Object.fromEntries((p.autoevaluaciones ?? []).filter((a) => esRepaso(a.pregunta)).map((a) => [a.pregunta, a.creada]));
-        estados.set(id, juntar(estado(id), { autoev, repasos }));
-        guardarLocal(id);
-      }),
-    );
-  }
-  function todasLasDeLaTarjeta(id: string) {
-    const li = tarjetas.find((x) => x.dataset.id === id);
-    return todasRespondidas(estado(id), (li?.dataset.preguntas ?? "").split(" ").filter(Boolean));
-  }
 }

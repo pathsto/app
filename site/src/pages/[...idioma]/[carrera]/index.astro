@@ -168,34 +168,31 @@ const primeraClase = clases[0];
 </style>
 
 <script>
-  import { api, yo, claveLocal } from "../../../lib/api";
+  import { claveLocal, hayLlave } from "../../../lib/local";
   import { leerEstadoLocal } from "../../../lib/avance";
   import { tPagina, prefijoPagina } from "../../../lib/textos";
   const t = tPagina();
   const caja = document.getElementById("seguir")!;
-  const alumno = await yo();
 
   // «Seguí por acá»: el primer tramo, en orden, que tiene clases y no terminaste (todos los pasos de todas sus clases).
-  // El avance es el de la cuenta o, sin sesión, el de este navegador. Sin avance queda el primero con clases.
+  // El avance es el de este navegador. Sin avance queda el primero con clases.
   const filas = [...document.querySelectorAll<HTMLElement>(".gufa-camino-tramo")];
   const deTramo = (f: HTMLElement): [string, number][] => JSON.parse(f.dataset.clases ?? "[]");
-  let hechos = new Map<string, number>();
-  if (alumno) {
+  // "<ámbito> <id de la clase>" → su dirección en el idioma de la página (solo las clases de esta carrera).
+  const publicadas: Record<string, string> = JSON.parse(caja.dataset.clases!);
+  const hechos = new Map<string, number>();
+  // La clase con el paso completado más nuevo: para «Seguí donde quedaste».
+  let ultima: { k: string; fecha: string; pasos: number } | null = null;
+  for (const k of new Set([...filas.flatMap(deTramo).map(([k]) => k), ...Object.keys(publicadas)])) {
+    const [ambito, clase] = k.split(" ");
     try {
-      const { clases } = await api<{ clases: { carrera: string; clase: string; pasos: number }[] }>("/progreso");
-      hechos = new Map(clases.map((c) => [`${c.carrera} ${c.clase}`, c.pasos]));
+      const e = leerEstadoLocal(localStorage.getItem(claveLocal(ambito, clase)));
+      if (!e) continue;
+      hechos.set(k, e.completos.length);
+      const fecha = Object.values(e.fechas).sort().at(-1) ?? "";
+      if (k in publicadas && (!ultima || fecha > ultima.fecha)) ultima = { k, fecha, pasos: e.completos.length };
     } catch {
-      // sin la cuenta, queda el primero con clases
-    }
-  } else {
-    for (const [k] of filas.flatMap(deTramo)) {
-      const [ambito, clase] = k.split(" ");
-      try {
-        const e = leerEstadoLocal(localStorage.getItem(claveLocal(ambito, clase)));
-        if (e) hechos.set(k, e.completos.length);
-      } catch {
-        // sin acceso al almacenamiento del navegador: queda el primero con clases
-      }
+      // sin acceso al almacenamiento del navegador: queda el primero con clases
     }
   }
   const terminado = (f: HTMLElement) => {
@@ -212,18 +209,7 @@ const primeraClase = clases[0];
     }
   }
 
-  if (!alumno) {
-    caja.innerHTML = t("inicio.entrar", { href: `${prefijoPagina()}/entrar/?volver=${encodeURIComponent(location.pathname)}` });
-  } else {
-    // Solo las clases de esta carrera: "<ámbito> <id de la clase>" → su dirección (en el idioma de la página). El ámbito es
-    // la carrera o, en una materia común, su base: el avance se pide de todas y se queda el de las clases de esta carrera.
-    const publicadas: Record<string, string> = JSON.parse(caja.dataset.clases!);
-    const { clases: todas } = await api<{ clases: { carrera: string; clase: string; pasos: number; ultimo: string }[] }>("/progreso");
-    const clases = todas.filter((c) => `${c.carrera} ${c.clase}` in publicadas);
-    if (clases.length > 0) {
-      const ultima = [...clases].sort((a, b) => b.ultimo.localeCompare(a.ultimo))[0];
-      caja.innerHTML = t("inicio.seguiDonde", { href: publicadas[`${ultima.carrera} ${ultima.clase}`], clase: ultima.clase, n: ultima.pasos });
-    }
-  }
+  if (ultima) caja.innerHTML = t("inicio.seguiDonde", { href: publicadas[ultima.k], clase: ultima.k.split(" ")[1], n: ultima.pasos });
+  else if (!hayLlave()) caja.innerHTML = t("inicio.entrar", { href: `${prefijoPagina()}/avance/` });
   caja.hidden = !caja.innerHTML;
 </script>

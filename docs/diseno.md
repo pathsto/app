@@ -10,7 +10,7 @@ El sitio usa plantillas propias de Astro, sin Starlight, con el estilo «Taller�
 | Encabezado: marca, el tramo o el camino de la página, Mi avance y los otros idiomas | `site/src/components/Encabezado.astro` |
 | Navegación del camino: dónde estás y, plegadas, las otras páginas del tramo (o los tramos del camino) | `site/src/components/Navegacion.astro`, con `site/src/lib/barra.ts` |
 | Barra de contenidos de una clase o un desafío: solo su tramo | `site/src/components/Contenidos.astro`, con `contenidosDePagina` en `site/src/lib/barra.ts` y `site/src/lib/contenidos-cliente.ts` |
-| Pie: qué es Paths To, Cómo funciona, Mi cuenta, los repos, las licencias y el tema | `site/src/components/Pie.astro` |
+| Pie: qué es Paths To, Cómo funciona, Llevar mi avance, los repos, las licencias y el tema | `site/src/components/Pie.astro` |
 | Tokens (color, letra, espacio) y componentes que se repiten | `site/src/styles/taller.css` |
 | Componentes de la clase, los desafíos y la evaluación | `site/src/styles/gufa.css`, `site/src/styles/lectura.css` |
 
@@ -53,7 +53,7 @@ Commissioner, un solo archivo variable del 400 al 800, con el latín básico y e
 - **Plegables** (`.plegable`): un `+` que pasa a `−`, para lo que no hace falta ver de entrada.
 - **Caso o decisión** (`.caso`): la tarjeta amarilla.
 - **Botones** (`.btn`, `.btn.secundario`), avisos (`.gufa-aviso`), etiquetas (`.gufa-etiqueta`).
-- **Trámite** (`.gufa-tramite`): la tarjeta de Entrar y Mi cuenta, con el formulario.
+- **Llevar tu avance** (`/avance/`): tarjetas en una grilla que en compu usa dos o tres columnas, con «Lo que hay que saber» al costado.
 - **Tarjetas de un curso en cápsulas** (`site/src/styles/capsulas.css`): una pantalla por tarjeta, con un tipo que se reconoce (portada con el número grande, idea con la frase clave resaltada, ejemplo en recuadro, diálogo en globos, diagramas de premisas → conclusión y si… entonces, cierre «para llevarte» sobre el acento lleno, pregunta con su devolución), un color por unidad con contraste AA en claro y oscuro y la barra de la cápsula arriba. Los dibujos de la portada siguen el trazo de las ilustraciones de abajo y están una vez por página, como símbolos (`site/src/components/CapsulasDibujos.astro`). Ver [capsulas.md](capsulas.md#las-tarjetas).
 - **Ilustraciones** (`site/public/ilustraciones/`): `portada.svg` (la página de un camino; la portada va sin ilustración: arriba importa decir qué es), `bici.svg` (tramo y Mi avance) y `decision.svg` (la decisión antes de leer). Son decorativas (`alt=""`) y en celu van arriba, más chicas.
 

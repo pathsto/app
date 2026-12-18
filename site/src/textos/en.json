@@ -170,7 +170,7 @@
     },
     "datos": {
       "titulo": "Study without giving your data",
-      "texto": "You can study without an account: your progress stays in your browser. If you sign in with your email, it's used to send you the sign-in link and isn't stored: what's stored is a fingerprint that finds your account without revealing the email. The account has a randomly chosen name, and what you do isn't shown to others.",
+      "texto": "There are no accounts and no emails: your progress stays in your browser. If you want to continue on another device, you create a key and your progress travels encrypted: only someone with that key's link can open it, and we can't.",
       "github": "Suggesting changes is different: it happens on GitHub, with a GitHub account, and what you suggest is public."
     }
   },
@@ -219,7 +219,7 @@
     "juntoCon": " · together with {m}",
     "necesita": " · needs {lista}",
     "necesitaTodas": " · needs all the previous ones",
-    "entrar": "<a href=\"{href}\">Sign in with your email</a> to save your progress. You can read without signing in.",
+    "entrar": "Your progress stays in this browser. <a href=\"{href}\">Take it to another device</a> with a key.",
     "seguiDonde": {
       "one": "Pick up where you left off: <a href=\"{href}\">{clase}</a> ({n} step done).",
       "other": "Pick up where you left off: <a href=\"{href}\">{clase}</a> ({n} steps done)."
@@ -233,7 +233,7 @@
     "primer_paso": "Step {paso} · start here",
     "programa": "Syllabus",
     "desafio": "Challenge {numero}",
-    "cuenta": "My account",
+    "cuenta": "Take my progress",
     "acerca": "How it works",
     "sinClases": "{t} · no classes yet",
     "evaluacion": "Assessment"
@@ -278,7 +278,7 @@
       "one": "{n} work",
       "other": "{n} works"
     },
-    "avisoSesion": "You're not signed in: your progress is saved only in this browser. <a id=\"link-entrar\" href=\"{href}\">Sign in with your email</a> to save it to your account.",
+    "avisoSesion": "Your progress is saved in this browser. <a id=\"link-entrar\" href=\"{href}\">Take it to another device</a> with a key.",
     "fin": "You finished the class. Review it in a few days: what you review spaced out, you forget less.",
     "bajada": {
       "one": "{n} step · {t}. Each step opens when you finish the one before.",
@@ -441,7 +441,6 @@
     "boton": "Submit"
   },
   "guardar": {
-    "sesion": "Your session expired. <a href=\"{href}\">Sign in again</a>; what you wrote stays saved in this browser.",
     "error": "Couldn't save: {msg}",
     "errorSolo": "Couldn't save.",
     "masTexto": "Write a bit more (at least {n} characters). What matters is that you think it through yourself."
@@ -547,9 +546,7 @@
       "verSalida": "The output you pasted",
       "desmarcar": "Unmark",
       "desmarcado": "It is no longer marked.",
-      "guardadoLocal": "Saved only in this browser. <a href=\"{href}\">Sign in with your email</a> to add it to your account.",
-      "guardadoCuenta": "Saved in your account and in this browser.",
-      "noGuardado": "It could not be saved in your account ({msg}). It is saved in this browser and will be added when you sign in again."
+      "guardadoLocal": "Saved in this browser."
     }
   },
   "correl": {
@@ -592,51 +589,11 @@
       "one": "In progress: {listos} of {total} steps, {terminadas} of {n} published class finished.",
       "other": "In progress: {listos} of {total} steps, {terminadas} of {n} published classes finished."
     },
-    "avanceCuenta": "Your progress, from your account, appears on each {{tramo}}.",
     "sinPasos": "You haven't completed any steps yet. Start with a {{tramo}} in step 1.",
-    "avanceNavegador": "Your progress in this browser appears on each {{tramo}}. <a href=\"{href}\">Sign in with your email</a> to save it."
+    "avanceNavegador": "Your progress in this browser shows on each {{tramo}}."
   },
   "grafo": {
     "sinBloque": "Other {{tramos}}"
-  },
-  "cuenta": {
-    "titulo": "My account",
-    "sinSesion": "You're not signed in. <a href=\"{href}\">Sign in with your email</a>.",
-    "entraste": "You're signed in as <strong id=\"nombre\"></strong>, since <span id=\"alta\"></span>.",
-    "nombreIntro": "Paths To picked that name at random: it's the only thing we show about you. Your email isn't stored; to find your account we keep a fingerprint that can't be turned back into your email.",
-    "otroNombre": "Give me another random name",
-    "datos": "Your data is yours",
-    "exportarIntro": "Export everything we keep about you (steps, answers and submissions) as a JSON file.",
-    "exportar": "Export my data",
-    "borrarIntro": "Deleting your account removes your account and all your progress. It can't be undone.",
-    "borrar": "Delete my account",
-    "sesion": "Session",
-    "salir": "Sign out in this browser",
-    "confirmar": "Delete your account and all your progress? It can't be undone.",
-    "borrada": "Done, your account and your progress were deleted.",
-    "descripcion": "Your Paths To account: the random name you appear with, exporting everything we keep about you, or deleting the account."
-  },
-  "entrar": {
-    "titulo": "Sign in",
-    "intro": "Type your email and we'll send you a link to sign in. No passwords.",
-    "mail": "Email",
-    "pedir": "Send me the link",
-    "abriste": "You opened the sign-in link. Press the button to sign in on this browser.",
-    "boton": "Sign in",
-    "enviado": "If the email is allowed, you'll get a link to sign in. Check your inbox (and the spam folder). The link expires in a few minutes.",
-    "noSePudo": "Couldn't sign in. Try again.",
-    "noLink": "Couldn't request the link. Is the API running?",
-    "trampa": "Leave this field empty",
-    "esperando": "One moment…",
-    "turnstileFalta": "Wait for the check below to finish and try again.",
-    "errores": {
-      "mail": "That email doesn't look valid.",
-      "formulario": "The form expired. Try again.",
-      "rapido": "Wait a few seconds and try again.",
-      "turnstile": "We couldn't verify you're not a robot. Try again.",
-      "limite-ip": "Too many requests from your connection. Try again later.",
-      "limite-mail": "Several links were already requested for this email. Use the latest one you got or try again later."
-    }
   },
   "evaluarte": {
     "titulo": "Assessment",
@@ -667,9 +624,7 @@
       "guardar": "Save this attempt",
       "faltaCaso": "Choose which case the attempt is for.",
       "nada": "Tick at least one box, with its sentence.",
-      "guardadoCuenta": "Attempt saved in your account and in this browser.",
-      "guardadoLocal": "Attempt saved only in this browser. <a href=\"{href}\">Sign in with your email</a> to add it to your account.",
-      "noGuardado": "It could not be saved in your account ({msg}). It is saved in this browser and will be added when you sign in again.",
+      "guardadoLocal": "Attempt saved in this browser.",
       "resultado": "Your last attempt: {caso}, on {fecha}.",
       "suficiente": "You met everything essential: every essential criterion is at “achieved” or “outstanding”.",
       "insuficiente": "Some essential criterion is at “not yet”: review and try another case.",
@@ -778,7 +733,7 @@
       "puntaje": "You get 1 point for a right answer, lose 1 for a wrong one, and “I don't know” neither adds nor takes away. Guessing doesn't pay: on average it adds nothing.",
       "aprueba": "To pass you need to {requisito}. If one criterion goes badly, the others don't make up for it.",
       "despues": "When you finish, you see the answer and the explanation for the ones you got wrong or answered “I don't know”. The ones you got right are marked, without an explanation, so another attempt doesn't show you everything solved.",
-      "validarte": "Passing it is part of what the {{tramo}} asks for to count as passed for you. It is marked in this browser. If you signed in with your email, the result is saved to your account.",
+      "validarte": "Passing it is part of what the {{tramo}} asks to count as passed for you. It's graded and saved in this browser.",
       "alcanza": "It is enough to {requisito}. If one criterion goes badly, the others don't make up for it.",
       "sorteoParcial": "There are {n} statements to mark as true or false, picked at random in each attempt: up to {por} from each criterion already taught (all of them, if it has fewer). A criterion is something you need to be able to do."
     },
@@ -811,9 +766,7 @@
     "mal": "No: it was “{correcta}”.",
     "noSe": "You chose “I don't know”: it was “{correcta}”.",
     "otro": "Another attempt",
-    "guardadoCuenta": "Saved to your account and in this browser.",
-    "guardadoLocal": "Saved only in this browser. <a href=\"{href}\">Sign in with your email</a> to save it to your account too.",
-    "noGuardado": "Couldn't save it to your account ({msg}). It is saved in this browser.",
+    "guardadoLocal": "Saved in this browser.",
     "ultimo": {
       "aprobado": "Your last attempt, on {fecha}: {puntaje} out of {total}, passed.",
       "todaviaNo": "Your last attempt, on {fecha}: {puntaje} out of {total}, not yet.",
@@ -833,8 +786,7 @@
         "one": "Right: it comes back later, in {n} day, on {fecha}.",
         "other": "Right: it comes back later, in {n} days, on {fecha}."
       },
-      "todaviaNo": "It wasn't due yet: it stays for {fecha}.",
-      "noGuardado": "It couldn't be saved to your account. It's saved in this browser and will be added when you sign in again."
+      "todaviaNo": "It wasn't due yet: it stays for {fecha}."
     },
     "parcial": {
       "aviso": "For now the quiz only asks about what already has classes. It is for practice: to pass the {{tramo}}, the full quiz is what counts.",
@@ -851,21 +803,8 @@
     "descripcion": "What to review today, how far you've gone and what you've shown in each {{tramo}} of each {{camino}}.",
     "lead": "Each square is a {{tramo}}, at its step in the plan: the more steps of its lessons you complete, the stronger it gets. Tap it to see what's left.",
     "dondeCargando": "Looking for your progress…",
-    "dondeCuenta": "We save which steps of each class you completed, your answers and your submissions, in your account ({nombre}). You see the same on any device.",
-    "borrar": {
-      "titulo": "Delete your account",
-      "intro": "Deletes your account and all the progress saved in it: steps, answers, submissions, attempts and what this browser kept. It can't be undone.",
-      "boton": "Delete my account",
-      "pregunta": "Are you sure you want to delete the account {nombre} and all its progress? It can't be undone.",
-      "si": "Yes, delete everything",
-      "no": "Cancel",
-      "hecho": "Done, your account and your progress were deleted.",
-      "error": "We couldn't delete the account. Try again in a while."
-    },
-    "dondeNavegador": "We save which steps of each class you completed, your answers and your submissions, only in this browser.",
-    "avisoNavegador": "Your progress is saved in this browser. <a href=\"{href}\">Sign in with your email</a> to keep it and see it on other devices.",
-    "errorCuenta": "We couldn't load the progress in your account. We're showing the one in this browser; try again in a while.",
-    "fusionado": "We added the progress you had in this browser to your account.",
+    "dondeNavegador": "We save which steps of each class you completed, your answers and your submissions, in this browser.",
+    "avisoNavegador": "Your progress is saved only in this browser. <a href=\"{href}\">Create a key</a> to take it to other devices, or download it as a file.",
     "sinJs": "To show your progress, this page needs JavaScript. Your progress in each {{tramo}} is also on its page.",
     "carreras": "Your {{caminos}}",
     "referencias": "What each square means",
@@ -1050,7 +989,7 @@
     },
     "arriba": {
       "rotulo": "Your path",
-      "empezar": "You haven't completed any step yet. Start with “{clase}”: every class begins with a decision before reading.",
+      "empezar": "You haven't completed any step yet. Start with “{clase}”: a class goes one step at a time, and some ask you to decide something before reading.",
       "sinClases": "There are no classes to take yet.",
       "seguir": "Pick up where you left off: “{clase}”, in {materia}.",
       "botonEmpezar": "Start the first class",
@@ -1079,14 +1018,16 @@
       "malOtra": "Before reading you chose “{opcion}” and afterwards “{despues}”; neither was right: it was “{correcta}”.",
       "noSabiaBien": "Before reading you didn't know; afterwards you answered “{despues}”, the right one.",
       "noSabiaMal": "Before reading you didn't know; afterwards you answered “{despues}”, and the right one was “{correcta}”."
-    }
+    },
+    "dondeLlave": "We save which steps of each class you completed, your answers and your submissions, in this browser and, encrypted, with your key {nombre}: you see the same on your other devices."
   },
   "encabezado": {
     "avance": "My progress",
     "nav": "Main",
     "inicio": "Paths To, home",
     "materia": "{{Tramo}}",
-    "carrera": "{{Camino}}"
+    "carrera": "{{Camino}}",
+    "sesion": "My progress and the key"
   },
   "navegacion": {
     "materia": "In this {{tramo}}",
@@ -1170,8 +1111,7 @@
     "progreso": "{n} of {total} read",
     "progresoNombre": "Read in this unit",
     "sesion": "Your progress stays in this browser.",
-    "entrar": "Sign in to keep it in your account.",
-    "error": "It couldn't be saved to your account. It stayed in this browser.",
+    "entrar": "Take it to another device.",
     "empezar": "Start",
     "seguir": "Continue with “{titulo}”",
     "repasar": {
@@ -1221,5 +1161,122 @@
     "si": "If",
     "entonces": "then",
     "tarjetas": "Card {n} of {total}"
+  },
+  "sesion": {
+    "llave": "My progress, key {nombre}",
+    "miAvance": "See my progress",
+    "llevar": "Take my progress",
+    "recuperar": "Recover my progress",
+    "mostrar": "Show the key",
+    "bajar": "Download my progress",
+    "sincronizar": "Sync now",
+    "salir": "Leave this device",
+    "borrar": "Delete from the server",
+    "sincronizando": "Syncing…",
+    "alDia": "Up to date.",
+    "subido": "Saved with your key.",
+    "error": "Couldn't sync. Your progress is still in this browser."
+  },
+  "llevar": {
+    "titulo": "Take your progress",
+    "descripcion": "Your progress stays in your browser. With a key you take it, encrypted, to other devices, with no account and no email.",
+    "lead": "There are no accounts. What you study stays in this browser. To continue on another device, create a key: your progress is saved encrypted and only opens with it.",
+    "sinJs": "This page needs JavaScript: encryption happens in your browser. Your progress is still saved in this browser.",
+    "noDisponible": "Saving with a key isn't available right now. Your progress is still in this browser, and you can download it as a file.",
+    "saber": {
+      "titulo": "What you need to know",
+      "link": "The key is a link. Anyone who has it can see, change and delete your progress.",
+      "cifrado": "We can't open it: your progress is saved encrypted, and the part of the link that opens it (what comes after the #) never reaches the server.",
+      "perder": "If you lose the key, no one can recover what's saved with it, not even us: keep it in a password manager, written on paper or in a message to yourself. Without a key, your progress is only in this browser, and if you clear its data it's lost.",
+      "sincro": "With the key, this browser saves your changes on its own, every so often, while you study.",
+      "vence": "If no one uses the key for a year, what was saved with it is deleted. What's in your browser stays."
+    },
+    "crear": {
+      "titulo": "Create your key",
+      "intro": "It saves your progress from this browser, encrypted, and gives you the link to open it on another device.",
+      "boton": "Create my key",
+      "creando": "Creating your key…",
+      "lista": "Done, this is your key. Save it now: without it you won't be able to recover your progress on another device.",
+      "robot": "Before creating it, wait for the check below to finish."
+    },
+    "recuperar": {
+      "titulo": "Recover your progress",
+      "intro": "Paste your key's link. What it brings is added to what this browser has: nothing is overwritten.",
+      "campo": "Your key's link",
+      "boton": "Recover",
+      "qr": "On your phone, you can also scan your key's QR code with the camera and open the link.",
+      "desdeLink": "You opened a key's link. Add the progress saved with it to this browser?",
+      "si": "Yes, recover my progress",
+      "invalido": "That doesn't look like a key's link. Copy all of it, including what comes after the #.",
+      "cortado": "The key's link arrived cut off: a piece is missing. Copy it whole, with everything after the #, and open it again or paste it here.",
+      "trayendo": "Bringing your progress…",
+      "hecho": {
+        "one": "Done. This browser now uses the key {nombre}, and {n} part of your progress was added.",
+        "other": "Done. This browser now uses the key {nombre}, and {n} parts of your progress were added."
+      },
+      "otraLlave": "This browser already uses another key, {nombre}. To open the one in the link, first leave this device (what's here stays saved with {nombre}) and then open the link again."
+    },
+    "llave": {
+      "titulo": "Your key",
+      "nombre": "This browser uses the key <strong>{nombre}</strong>. The name helps you recognize it; it isn't the key.",
+      "mostrar": "Show the key",
+      "ocultar": "Hide the key",
+      "aviso": "Anyone who sees this link or this code can open, change and delete your progress. Show it only where no one else is looking.",
+      "link": "Your key's link",
+      "copiar": "Copy the link",
+      "copiado": "Copied.",
+      "qr": "QR code with your key's link"
+    },
+    "sincro": {
+      "titulo": "Sync",
+      "intro": "This browser saves your changes on its own, every so often. If you're about to switch devices, sync first.",
+      "ultima": "Last time: {cuando}.",
+      "boton": "Sync now",
+      "alDia": "Up to date: this browser and what's saved with your key are the same.",
+      "subido": "Done, your progress was saved with your key."
+    },
+    "archivo": {
+      "titulo": "Backup file",
+      "intro": "Download your progress as a file to keep it apart, with no server. If you upload it in another browser, it's added to what's there. The file you used to download from the old account works too.",
+      "aviso": "The file isn't encrypted: anyone who has it sees your progress.",
+      "bajar": "Download my progress",
+      "subir": "Upload a file",
+      "sumado": {
+        "one": "{n} part of your progress was added.",
+        "other": "{n} parts of your progress were added."
+      },
+      "nada": "That file had nothing new.",
+      "invalido": "That file isn't Paths To progress."
+    },
+    "salir": {
+      "titulo": "Leave this device",
+      "intro": "First it syncs, so the last thing you did here is saved; then it deletes the key and your progress from this browser. What's saved with the key stays: you recover it with the link.",
+      "boton": "Leave this device",
+      "pregunta": "Before leaving: did you save the link of your key {nombre}? Without it you won't be able to recover your progress.",
+      "si": "Yes, leave",
+      "sinSincronizar": "Couldn't save the latest with your key. {error} If you leave now, what you did in this browser since last time is lost. To keep it, cancel and try later, or download your progress as a file.",
+      "igual": "Leave anyway and lose it",
+      "no": "Cancel",
+      "hecho": "Done. This browser no longer has your key or your progress."
+    },
+    "borrar": {
+      "titulo": "Delete from the server",
+      "intro": "Deletes what's saved with your key. This browser keeps its progress, without a key, and the link stops working.",
+      "boton": "Delete from the server",
+      "pregunta": "Delete what's saved with the key {nombre}? It can't be undone.",
+      "si": "Yes, delete",
+      "no": "Cancel",
+      "hecho": "Done, it was deleted from the server. Your progress is still in this browser."
+    },
+    "errores": {
+      "no-existe": "Nothing is saved with that key. It may have been deleted, or the link may be incomplete.",
+      "red": "Couldn't connect. Check your connection and try again.",
+      "limite": "Too many requests from your connection. Try again in a while.",
+      "turnstile": "We couldn't verify you're not a robot. Try again.",
+      "grande": "Your progress is too big to save this way. Download it as a file.",
+      "llave": "That key doesn't open what's saved. Check that the link is complete.",
+      "version": "Another device changed your progress at the same time. Try again.",
+      "servidor": "Something failed on the server side. Try again in a while."
+    }
   }
 }

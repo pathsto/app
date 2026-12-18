@@ -2,12 +2,10 @@
 // quien estudia dice que respondió y la confianza anotada antes), la lista que se guarda por intento (caso, fecha, la
 // frase de cada casilla y la confianza), el último intento del verdadero o falso, copiar el examinador y si la materia ya
 // cuenta como aprobada para vos (con las pruebas de los desafíos que marcó en la página de cada uno).
-// Todo queda en este navegador; con sesión, cada intento de la lista va también a la cuenta (POST /api/intentos). Lo que
-// se guardó sin cuenta se suma al entrar (avance-cliente.ts).
-import { api, ErrorApi, yo } from "./api";
-import { tPagina, prefijoPagina } from "./textos";
-import { faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, leerIntento, leerPruebaDesafio, nivelDeCriterio, textoTramo, usaEvaluacion, type IntentoLista, type PruebaDesafio, type ReglaEvaluacion } from "./aprobacion";
-import { pruebasLocales, type PruebaDeCuenta } from "./desafio-cliente";
+// Todo queda en este navegador y viaja con la llave de «Llevar mi avance» si hay una (llevar.ts).
+import { tPagina } from "./textos";
+import { faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, leerIntento, nivelDeCriterio, textoTramo, usaEvaluacion, type IntentoLista, type ReglaEvaluacion } from "./aprobacion";
+import { pruebasLocales } from "./desafio-cliente";
 
 /** Dónde guarda este navegador lo de la evaluación de una materia: gufa:<ámbito>:<materia>/evaluacion[:parte]. */
 export const claveEvaluacion = (ambito: string, materia: string, parte?: string) => `gufa:${ambito}:${materia}/evaluacion${parte ? `:${parte}` : ""}`;
@@ -100,7 +98,7 @@ interface Borrador {
 export function iniciarEvaluarte(raiz: HTMLElement) {
   const t = tPagina();
   const idioma = document.documentElement.lang || "es";
-  const { ambito, materia, version } = raiz.dataset as Record<string, string>;
+  const { ambito, materia } = raiz.dataset as Record<string, string>;
   const regla: ReglaEvaluacion | undefined = raiz.dataset.regla ? JSON.parse(raiz.dataset.regla) : undefined;
   const casos: { id: string; preguntas: number; de?: string }[] = JSON.parse(raiz.dataset.casos ?? "[]");
   const titulos: string[] = JSON.parse(raiz.dataset.criterios ?? "[]");
@@ -142,14 +140,13 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     escribir(claveBorrador, vacio ? null : borrador);
   };
 
-  // --- Si ya cuenta como aprobada para vos: con lo de este navegador y, con sesión, lo de la cuenta.
+  // --- Si ya cuenta como aprobada para vos, con lo de este navegador.
   const estado = raiz.querySelector<HTMLElement>("#evaluarte-estado");
-  let deCuenta: { vf: boolean; intentos: IntentoLista[]; desafios: PruebaDesafio[] } = { vf: false, intentos: [], desafios: [] };
   const mostrarEstado = () => {
     if (!estado || !usaEvaluacion(regla)) return;
-    const intentos = [...intentosListaLocales(ambito, materia), ...deCuenta.intentos];
-    const desafios = [...pruebasLocales(ambito, materia), ...deCuenta.desafios];
-    const falta = faltaParaAprobar(regla, { verdaderoFalso: vfAprobadoLocal(ambito, materia) || deCuenta.vf, intentos, desafios });
+    const intentos = intentosListaLocales(ambito, materia);
+    const desafios = pruebasLocales(ambito, materia);
+    const falta = faltaParaAprobar(regla, { verdaderoFalso: vfAprobadoLocal(ambito, materia), intentos, desafios });
     // Con un tramo, cumplir la regla aprueba esas clases y no la materia entera.
     const aprobada = regla.clases?.length ? textoTramo(t, "evaluarte.tramo.aprobada", regla.clases) : t("evaluarte.regla.aprobada");
     if (!falta.length) estado.textContent = aprobada;
@@ -321,7 +318,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       resultado.hidden = false;
     };
     const mostrarHistorial = () => {
-      const todos = [...new Map([...deCuenta.intentos, ...intentosListaLocales(ambito, materia)].map((i) => [i.id, i])).values()].sort((a, b) => a.fecha.localeCompare(b.fecha));
+      const todos = [...new Map(intentosListaLocales(ambito, materia).map((i) => [i.id, i])).values()].sort((a, b) => a.fecha.localeCompare(b.fecha));
       const ul = lista.querySelector<HTMLElement>("#lista-intentos")!;
       const total = regla?.esenciales.length ?? 0;
       ul.replaceChildren(
@@ -336,7 +333,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       return todos;
     };
 
-    lista.querySelector<HTMLButtonElement>("#lista-guardar")!.addEventListener("click", async () => {
+    lista.querySelector<HTMLButtonElement>("#lista-guardar")!.addEventListener("click", () => {
       const caso = selectCaso?.value ?? "practica";
       if (!caso) {
         guardado.textContent = t("evaluarte.lista.faltaCaso");
@@ -361,17 +358,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       mostrarHistorial();
       mostrarEstado();
       resultado.focus();
-      const alumno = await yo();
-      if (!alumno) {
-        guardado.innerHTML = t("evaluarte.lista.guardadoLocal", { href: `${prefijoPagina()}/entrar/?volver=${encodeURIComponent(location.pathname)}` });
-        return;
-      }
-      try {
-        await api("/intentos", { body: { carrera: ambito, materia, version, ...intento } });
-        guardado.textContent = t("evaluarte.lista.guardadoCuenta");
-      } catch (e) {
-        guardado.textContent = t("evaluarte.lista.noGuardado", { msg: e instanceof ErrorApi || e instanceof Error ? e.message : String(e) });
-      }
+      guardado.textContent = t("evaluarte.lista.guardadoLocal");
     });
 
     contar();
@@ -380,25 +367,11 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     refrescarHistorial = () => void mostrarHistorial();
   }
 
-  // Con sesión, también los intentos y el verdadero o falso de la cuenta.
-  if (usaEvaluacion(regla))
-    void (async () => {
-      if (!(await yo())) return;
-      try {
-        const ev = await api<{ verdaderoFalso: { carrera: string; materia: string }[]; intentos: (IntentoLista & { carrera: string; materia: string })[]; desafios?: PruebaDeCuenta[] }>(
-          "/evaluaciones",
-        );
-        deCuenta = {
-          vf: ev.verdaderoFalso.some((x) => x.carrera === ambito && x.materia === materia),
-          intentos: ev.intentos.filter((x) => x.carrera === ambito && x.materia === materia).map(leerIntento).filter((x): x is IntentoLista => x !== null),
-          desafios: (ev.desafios ?? []).filter((x) => x.carrera === ambito && x.materia === materia).map(leerPruebaDesafio).filter((x): x is PruebaDesafio => x !== null),
-        };
-        refrescarHistorial();
-        mostrarEstado();
-      } catch {
-        // Sin la cuenta se ve lo de este navegador.
-      }
-    })();
+  // Si la llave trajo algo de otro dispositivo, se vuelve a mirar.
+  addEventListener("gufa:avance", () => {
+    refrescarHistorial();
+    mostrarEstado();
+  });
   mostrarEstado();
 
   // Un enlace a un caso (#caso-A2, desde «Para repasar hoy» en Mi avance) lo abre.

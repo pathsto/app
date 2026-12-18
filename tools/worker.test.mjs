@@ -1,4 +1,5 @@
-// El Worker de pathsto.org (deploy/worker.mjs y deploy/sitio.mjs, wrangler.toml, docs/cloudflare.md): www, el proxy a la API y las cookies.
+// El Worker de pathsto.org (deploy/worker.mjs y deploy/sitio.mjs, wrangler.toml, docs/cloudflare.md): www, la API de
+// avances en el Worker, el proxy a la API vieja hasta el corte y las cookies.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -104,7 +105,17 @@ test("/api/*: sin API_ORIGIN, 503; si la API no responde, 502", async () => {
   assert.deepEqual(await r.json(), { error: "la API no responde" });
 });
 
-test("wrangler.toml: sitio en pathsto.org, el Worker primero para las páginas y /api, y la API en momo", () => {
+test("/api/avance y /api/salud van a la API del Worker; el resto de /api, a momo solo mientras haya API_ORIGIN", async () => {
+  const sinBase = await worker.fetch(new Request("https://pathsto.org/api/salud"), ENV);
+  assert.equal(sinBase.status, 503, "sin la D1 (binding DB) la API dice que no está, no va a momo");
+  assert.equal((await sinBase.json()).error.length > 0, true);
+  assert.equal((await worker.fetch(new Request("https://pathsto.org/api/avance/AAAAAAAAAAAAAAAAAAAAAA"), ENV)).status, 503);
+  // Después del corte (sin API_ORIGIN), lo de la API vieja no existe.
+  const despues = { SITE_URL: ENV.SITE_URL };
+  for (const ruta of ["/api/exportar", "/api/yo", "/api/auth/entrar"]) assert.equal((await worker.fetch(new Request(`https://pathsto.org${ruta}`), despues)).status, 404, ruta);
+});
+
+test("wrangler.toml: sitio en pathsto.org, el Worker primero, la D1 de los avances y la API vieja hasta el corte", () => {
   const toml = readFileSync(join(raiz, "wrangler.toml"), "utf8");
   assert.match(toml, /^directory = "site\/dist"$/m);
   // El Worker corre primero para las páginas (para redirigir http a https) y la API; los archivos que piden las páginas no.
@@ -114,6 +125,10 @@ test("wrangler.toml: sitio en pathsto.org, el Worker primero para las páginas y
   assert.match(toml, /^SITE_URL = "https:\/\/pathsto\.org"$/m);
   assert.match(toml, /^API_ORIGIN = "https:\/\/gufa\.msenatori\.com"$/m);
   assert.match(toml, /^workers_dev = false$/m);
+  assert.match(toml, /^binding = "DB"$/m);
+  assert.match(toml, /^migrations_dir = "api\/migrations"$/m);
+  assert.match(toml, /^crons = \["[^"]+"\]$/m, "la limpieza diaria de los avances sin uso");
+  assert.doesNotMatch(toml, /^database_id/m, "sin database_id: wrangler busca la base por nombre");
   const www = readFileSync(join(raiz, "deploy/www/wrangler.toml"), "utf8");
   assert.match(www, /^routes = \[\{ pattern = "www\.pathsto\.org", custom_domain = true \}\]$/m);
   assert.doesNotMatch(www, /\[assets\]/, "www no sirve archivos: redirige todo");

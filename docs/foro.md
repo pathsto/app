@@ -1,5 +1,7 @@
 # Foro por tramo, anónimo y que ayude
 
+> **Nota (diciembre de 2026): ya no hay cuentas.** El avance queda en el navegador y viaja cifrado con una llave ([llevar-avance.md](llevar-avance.md)), y la API corre en el Worker con D1, sin Postgres. Lo de abajo se escribió con cuentas y sigue valiendo para la forma del foro (cerrado por defecto, moderación, límites); cambia de dónde sale la autoría. Sin cuentas, quien escribe se identifica con su llave: el nombre corto (`zorro-azul-42`) ya sale de un hash de ella, y para firmar alcanza con derivar otra clave de la misma llave (otra etiqueta de HKDF) y probar que se la tiene, sin mostrar el id del bulto. Sin llave, un token al azar guardado en el navegador. Las tablas irían en D1, los límites por llave o por token con el Rate Limiting de Workers, y «borrar la cuenta» pasa a «borrar lo que escribí con esta llave».
+
 Diseño, no código (FRA-1199). Un lugar por tramo para preguntar y ayudarse, con el nombre de usuario que pone el sistema (dos o tres palabras al azar, como «condor-cobalto»; lo construye en paralelo el trabajo de cuentas anónimas). Tiene que ayudar sin molestar.
 
 ## Recomendación

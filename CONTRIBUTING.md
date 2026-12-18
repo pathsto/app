@@ -20,13 +20,13 @@ CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base CAPSULAS=tools/ejemplo-capsul
 npm run typecheck -w api
 ```
 
-Los tests de la API piden un Postgres real (`TEST_DATABASE_URL`) y las pruebas de navegador, Chromium: el README explica cómo. GitHub Actions corre todo en cada pull request, con los caminos de ejemplo y con el `main` de cada repo de contenido.
+Los tests de la API usan una D1 local de wrangler (sin Docker ni cuentas) y las pruebas de navegador, Chromium: el README explica cómo. GitHub Actions corre todo en cada pull request, con los caminos de ejemplo y con el `main` de cada repo de contenido.
 
 ## Reglas propias de la app
 
 - **Sin IA dentro del sitio.** Ni el sitio ni la API usan modelos, agentes ni APIs pagas: nada genera, traduce, corrige ni responde con un modelo.
 - **La app no nombra ningún camino.** Todo lo de un camino sale de su repo; `tools/sumar-carrera.test.mjs` lo controla.
-- **No rompas el avance guardado.** Las claves del navegador (`gufa:…`), la cookie de sesión, los ids y las direcciones de las páginas se mantienen; un cambio en la base va con su migración.
+- **No rompas el avance guardado.** Las claves del navegador (`gufa:…`, `gufa-llave`), el formato del avance cifrado ([docs/llevar-avance.md](docs/llevar-avance.md)), los ids y las direcciones de las páginas se mantienen; un cambio en la base va con su migración.
 - **Liviana y accesible.** Cada página tiene un tope de peso ([docs/peso.md](docs/peso.md)), todo lo que se toca mide 44 px o más, el foco se ve y el sitio se lee sin JS ([docs/diseno.md](docs/diseno.md)).
 - Si cambiás algo que describe el README o `docs/`, actualizalo en el mismo pull request.
 
@@ -36,6 +36,6 @@ Los tests de la API piden un Postgres real (`TEST_DATABASE_URL`) y las pruebas d
 
 This repository follows the [Paths To contribution guide](https://github.com/pathsto/.github/blob/main/CONTRIBUTING.md#english). Content is not here: it is proposed in each path's repository. The README and `docs/` are in Spanish.
 
-Run `npm ci` and `node --test tools/*.test.mjs` (no content repositories needed), and see the site with the example path: `CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base CAPSULAS=tools/ejemplo-capsulas npm run dev -w site`. API tests need Postgres; the README explains how.
+Run `npm ci` and `node --test tools/*.test.mjs` (no content repositories needed), and see the site with the example path: `CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base CAPSULAS=tools/ejemplo-capsulas npm run dev -w site`. API tests use a local wrangler D1 (no Docker); the README explains how.
 
 The rules: no AI inside the site or the API; the app never names a specific path; do not break saved progress (browser keys, ids, page addresses); keep pages within their weight limit and accessible; update the README or `docs/` when you change what they describe.

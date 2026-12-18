@@ -189,22 +189,6 @@ export function leerEstadoLocal(texto: string | null): EstadoLocal | null {
   }
 }
 
-/** El cuerpo para POST /api/progreso/fusionar: cada clase con algo guardado en el navegador, con su versión. */
-export function cuerpoFusion(
-  catalogo: { ambito: string; clase: string; version: string }[],
-  local: (ambito: string, clase: string) => EstadoLocal | null,
-): { clases: ({ carrera: string; clase: string; version: string } & EstadoLocal)[] } {
-  const clases = [];
-  const vistas = new Set<string>();
-  for (const { ambito, clase, version } of catalogo) {
-    if (vistas.has(`${ambito} ${clase}`)) continue;
-    vistas.add(`${ambito} ${clase}`);
-    const e = local(ambito, clase);
-    if (e) clases.push({ carrera: ambito, clase, version, ...e });
-  }
-  return { clases };
-}
-
 // --- Actividad por día (la tira de arriba de Mi avance)
 
 /** El día de una fecha en la zona horaria de quien mira (la del navegador): "2026-12-15". */

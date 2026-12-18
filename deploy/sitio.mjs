@@ -21,7 +21,11 @@ export function cookieParaElSitio(cookie, segura) {
   return partes.join("; ");
 }
 
-/** El pedido a /api/* reenviado a la API de API_ORIGIN, y su respuesta con las cookies y las redirecciones del sitio. */
+/**
+ * El pedido a /api/* reenviado a la API vieja de API_ORIGIN (momo), solo hasta el corte: así quien tenía cuenta baja lo
+ * suyo con /api/exportar. Después del corte se va API_ORIGIN y con él esta función (docs/cloudflare.md, «El corte»).
+ * Devuelve su respuesta con las cookies y las redirecciones del sitio.
+ */
 export async function aLaApi(req, env, buscar = fetch) {
   const api = (env.API_ORIGIN ?? "").trim().replace(/\/+$/, "");
   if (!api) return json(503, { error: "la API no está configurada (falta API_ORIGIN)" });
@@ -87,3 +91,9 @@ export function redireccionHttps(req, env) {
 }
 
 export const esDeLaApi = (pathname) => pathname === "/api" || pathname.startsWith("/api/");
+
+/** Lo que atiende la API de este Worker (api/src/worker.ts): los avances cifrados y la salud. */
+export const esDeLaApiNueva = (pathname) => pathname === "/api/salud" || pathname === "/api/avance" || pathname.startsWith("/api/avance/");
+
+/** El resto de /api sin la API vieja de momo (sin API_ORIGIN): ya no existe. */
+export const sinApiVieja = () => json(404, { error: "no existe" });

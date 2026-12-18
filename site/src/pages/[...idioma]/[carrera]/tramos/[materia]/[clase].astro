@@ -96,7 +96,7 @@ const grupos = [
 ].filter((g) => g.obras.length);
 const ruta = url(materia.carrera, "tramos", materia.id, clase.id.split("/")[1]);
 const estado = estadoTraduccion(clase.dir, archivosDeClase(clase), idioma);
-const entrar = `${prefijo(idioma)}/entrar/`;
+const llevar = `${prefijo(idioma)}/avance/`;
 // Un Markdown de la clase, con el idioma en que quedó.
 const doc = (archivo: string) => html(clase, archivo);
 // El tramo parcial de un video ("watch from 1:10 to 2:32") va junto al para qué; el entero lo dice la ficha.
@@ -168,7 +168,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
       </div>
     </nav>
 
-    <p id="aviso-sesion" class="gufa-aviso" hidden set:html={t("clase.avisoSesion", { href: entrar })} />
+    <p id="aviso-sesion" class="gufa-aviso" hidden set:html={t("clase.avisoSesion", { href: llevar })} />
 
     <SaberAntes idioma={idioma} escrito={clase.saber_antes} correlativas={correlativas} />
 

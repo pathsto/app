@@ -58,7 +58,7 @@ Con eso:
 
 ## El avance cuenta en todos los caminos
 
-El avance en un tramo común se guarda con el `id` de la base, no con el del camino: la API recibe `"carrera": "base"` para sus clases. Por eso lo que alguien hizo en `logica/01` desde un camino aparece hecho en todas las que usan Lógica, en la clase, en el inicio de cada camino y en el mapa. Sin cuenta, el navegador guarda igual: `gufa:base:logica/01`.
+El avance en un tramo común se guarda con el `id` de la base, no con el del camino: el navegador guarda `gufa:base:logica/01`. Por eso lo que alguien hizo en `logica/01` desde un camino aparece hecho en todas las que usan Lógica, en la clase, en el inicio de cada camino y en el mapa.
 
 La migración `api/migrations/003_materias_comunes.sql` pasó a `base` lo guardado en los cuatro tramos que salieron de ciberseguridad (pensamiento-critico, logica, escritura y programacion), sin borrar filas. En el navegador, lo guardado como `gufa:ciberseguridad:logica/01` pasa solo a la clave nueva la primera vez que se abre la clase o el mapa.
 

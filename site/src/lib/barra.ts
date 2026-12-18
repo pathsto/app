@@ -4,7 +4,7 @@
 //     abierta, con su programa, sus clases publicadas, sus desafíos y su evaluación.
 //   · En la presentación y el mapa de un camino: sus tramos con material, en el orden del camino y numerados por su lugar
 //     en él, sin agrupar por paso (el camino es uno solo). Las clases de cada uno están en la página del camino.
-//   · En el resto (Entrar, Mi avance, Mi cuenta, Cómo funciona): ninguna barra (barra vacía); se llega desde el encabezado.
+//   · En el resto (Mi avance, Llevar mi avance, Cómo funciona): ninguna barra (barra vacía); se llega desde el encabezado.
 // También da el recorrido completo de la carrera (todas sus páginas en el orden de antes) para los enlaces de página
 // anterior y siguiente, que así no cambian aunque la barra muestre menos.
 // La usa la plantilla de las páginas (src/layouts/Pagina.astro): el encabezado, la navegación de la carrera y los enlaces
@@ -59,7 +59,7 @@ function enOrdenDelCamino(c: PlanDeCarrera): { n: number; materia: MateriaDelPla
 /** Lo que va arriba y abajo de la barra en todas las páginas. */
 const delSitio = (idioma: string, t: T) => ({
   arriba: [enlace(t("barra.inicio"), `${prefijo(idioma)}/`)],
-  abajo: [enlace(t("barra.cuenta"), `${prefijo(idioma)}/cuenta/`), enlace(t("barra.acerca"), `${prefijo(idioma)}/acerca/`)],
+  abajo: [enlace(t("barra.cuenta"), `${prefijo(idioma)}/avance/`), enlace(t("barra.acerca"), `${prefijo(idioma)}/acerca/`)],
 });
 
 /** De qué carrera y qué materia es una dirección: /<carrera>/…, /<carrera>/materias/<materia>/… (con /en delante en inglés). */

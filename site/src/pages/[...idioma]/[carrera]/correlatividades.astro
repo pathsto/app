@@ -476,8 +476,8 @@ const primerRenglon = (n: Nodo) => {
 </style>
 
 <script>
-  import { api, claveLocal, yo } from "../../../lib/api";
-  import { tPagina, prefijoPagina } from "../../../lib/textos";
+  import { claveLocal } from "../../../lib/local";
+  import { tPagina } from "../../../lib/textos";
   const t = tPagina();
 
   const raiz = document.querySelector<HTMLElement>(".gufa-correl")!;
@@ -515,7 +515,7 @@ const primerRenglon = (n: Nodo) => {
     if (!svg.contains(e.relatedTarget as Node | null)) resaltar(null);
   });
 
-  // --- Avance: con sesión, el de la cuenta; sin sesión, el que quedó en este navegador.
+  // --- Avance: el que quedó en este navegador.
   // El ámbito de cada materia es la carrera o, si es común, su base: con ese id se guarda su avance.
   type Avance = Record<string, { ambito: string; clasesEnPrograma: number; clases: { id: string; pasos: number }[] }>;
   const avance: Avance = JSON.parse(raiz.dataset.avance!);
@@ -529,17 +529,7 @@ const primerRenglon = (n: Nodo) => {
     }
   };
 
-  const alumno = await yo();
-  let hechos: (ambito: string, clase: string) => number = enNavegador;
-  if (alumno) {
-    try {
-      const { clases } = await api<{ clases: { carrera: string; clase: string; pasos: number }[] }>("/progreso");
-      const porClase = new Map(clases.map((c) => [`${c.carrera} ${c.clase}`, c.pasos]));
-      hechos = (ambito, clase) => porClase.get(`${ambito} ${clase}`) ?? 0;
-    } catch {
-      // Si la API falla, queda el avance del navegador.
-    }
-  }
+  const hechos = enNavegador;
 
   let conAvance = 0;
   for (const [materia, { ambito, clasesEnPrograma, clases }] of Object.entries(avance)) {
@@ -572,11 +562,9 @@ const primerRenglon = (n: Nodo) => {
     }
   }
 
-  if (conAvance > 0 || alumno) {
+  if (conAvance > 0) {
     const aviso = raiz.querySelector<HTMLElement>("#correl-avance")!;
-    aviso.innerHTML = alumno
-      ? t(conAvance > 0 ? "correl.avanceCuenta" : "correl.sinPasos")
-      : t("correl.avanceNavegador", { href: `${prefijoPagina()}/entrar/?volver=${encodeURIComponent(location.pathname)}` });
+    aviso.textContent = t("correl.avanceNavegador");
     aviso.hidden = false;
   }
 </script>

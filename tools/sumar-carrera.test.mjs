@@ -155,7 +155,7 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
 
 // Lo que es de la app: el sitio, la API, los esquemas, las herramientas y el despliegue. No entran las pruebas, los
 // contenidos de ejemplo, la documentación ni las migraciones ya aplicadas (cuentan lo que pasó con los datos).
-const DE_LA_APP = ["site/src", "site/astro.config.mjs", "api/src", "schemas", "tools", "deploy", "Dockerfile", "docker-compose.yml", ".env.example", ".github"];
+const DE_LA_APP = ["site/src", "site/astro.config.mjs", "api/src", "schemas", "tools", "deploy", "wrangler.toml", ".github"];
 const FUERA = [/\.test\.(mjs|ts)$/, /^tools\/(ejemplo|ejemplo-base|ejemplo-capsulas|fixtures)\//];
 
 function archivos(ruta) {

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { actividad, avanceDeCarrera, contar, cuerpoFusion, diaLocal, DIAS_ACTIVIDAD, fechasDeEstados, leerEstadoLocal, nivel } from "../site/src/lib/avance.ts";
+import { actividad, avanceDeCarrera, contar, diaLocal, DIAS_ACTIVIDAD, fechasDeEstados, leerEstadoLocal, nivel } from "../site/src/lib/avance.ts";
 import { rangosDeClases, textoTramo } from "../site/src/lib/aprobacion.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
 
@@ -90,18 +90,6 @@ test("leerEstadoLocal tolera lo que no tiene forma y no devuelve estados vacíos
   // Las fechas: solo de pasos completos y que se puedan leer.
   const conFechas = leerEstadoLocal(JSON.stringify({ completos: ["a", "b", "c"], fechas: { a: "2026-12-01T10:00:00.000Z", b: "ayer", z: "2026-12-02T10:00:00.000Z" } }));
   assert.deepEqual(conFechas.fechas, { a: "2026-12-01T10:00:00.000Z" });
-});
-
-test("cuerpoFusion: una vez por clase, con su versión y el ámbito como carrera, solo lo que tiene algo", () => {
-  const catalogo = [
-    { ambito: "base", clase: "logica/01", version: "0.2.0", antes: "una" },
-    { ambito: "base", clase: "logica/01", version: "0.2.0", antes: "otra" },
-    { ambito: "una", clase: "redes/01", version: "1.0.0" },
-  ];
-  const fechas = { previa: "2026-12-01T10:00:00.000Z" };
-  const guardado = { "base logica/01": { completos: ["previa"], fechas, entregas: { previa: "hola" }, autoev: {} } };
-  const cuerpo = cuerpoFusion(catalogo, (a, c) => guardado[`${a} ${c}`] ?? null);
-  assert.deepEqual(cuerpo, { clases: [{ carrera: "base", clase: "logica/01", version: "0.2.0", completos: ["previa"], fechas, entregas: { previa: "hola" }, autoev: {} }] });
 });
 
 // --- Intensidad de los cuadrados

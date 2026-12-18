@@ -53,4 +53,4 @@ El validador (`npm run validar`) falla si `decision` apunta a un paso que no exi
 
 ## Dónde se guarda
 
-Como una respuesta más de la clase, con lo que ya existe: en el navegador (`gufa:<camino o base>:<clase>`, dentro de `autoev`) y, con sesión, en la API (`POST /api/autoevaluaciones`) con `pregunta: "antes-<id>"` y `correcta: null`, porque no es nota. No hizo falta una migración ni una tabla nueva. Al entrar con el mail, lo elegido sin sesión se suma a la cuenta como cualquier otro respuesta.
+Como una respuesta más de la clase, con lo que ya existe: en el navegador (`gufa:<camino o base>:<clase>`, dentro de `autoev`) con `pregunta: "antes-<id>"` y `correcta: null`, porque no es nota. Viaja con la llave de «Llevar mi avance» como cualquier otra respuesta.

@@ -2,10 +2,9 @@
 // porCriterio afirmaciones de cada criterio, las corrige acá mismo (+1, −1 y 0 por «No sé») y muestra la explicación
 // de las erradas y las «No sé» (las acertadas, solo marcadas) y, por criterio, si quedó flojo y qué clases repasar. Aprueba con el requisito de tools/verdadero-falso.mjs:
 // el total y el mínimo en cada criterio. Sin servicios externos.
-// El resultado se guarda en este navegador y, si quien estudia entró con su mail, en su cuenta, como una autoevaluación
-// de la clase <materia>/evaluacion (pregunta «verdadero-falso», el último intento; y «verdadero-falso-aprobado», el último
-// aprobado, que no se pierde si después reprueba otro). Aprobarlo es una de las tres cosas que pide la materia para
-// contar como aprobada para vos (ver aprobacion.ts).
+// El resultado se guarda en este navegador (gufa:<ámbito>:<materia>/evaluacion) y viaja con la llave de «Llevar mi
+// avance» si hay una (llevar.ts). Aprobarlo es una de las tres cosas que pide la materia para contar como aprobada para
+// vos (ver aprobacion.ts).
 // Las respuestas viajan en la página: alcanza para validarse uno mismo. Si algún día cuenta para aprobar, la corrección
 // tiene que ir al servidor.
 // Cada intento guarda también cómo le fue en cada afirmación (repaso-cliente.ts), para la cola de repaso de Mi avance.
@@ -13,25 +12,21 @@
 // nunca. Un repaso no es un intento: no cuenta para aprobar el verdadero o falso.
 // Si la materia todavía no tiene todas las clases que cubre la prueba, cada intento pregunta solo los criterios ya
 // enseñados y no aprueba (data-fuera); con ?completa es la prueba entera, que sí aprueba.
-import { api, ErrorApi, yo } from "./api";
 import { tPagina, prefijoPagina } from "./textos";
 import { claveEvaluacion, intentosLocales, textoIntento, type Intento } from "./evaluarte-cliente";
 import { NO_SE, criterioDe, evaluar, puntuar, sortear } from "../../../tools/verdadero-falso.mjs";
-import { AFIRMACIONES_POR_REPASO, colaDeRepaso, dia, diasEntre, juntarRespuestas, proponer, resultadosVf, type RespuestaVf, type RespuestasVf } from "./repaso";
-import { deLaMateria, guardarRespuestasVf, nuevoId, respuestasVfLocales, type RespuestasDeCuenta } from "./repaso-cliente";
+import { AFIRMACIONES_POR_REPASO, colaDeRepaso, dia, diasEntre, proponer, resultadosVf, type RespuestaVf, type RespuestasVf } from "./repaso";
+import { guardarRespuestasVf, nuevoId, respuestasVfLocales } from "./repaso-cliente";
 
 /** Cuántos intentos guarda este navegador. */
 const INTENTOS = 20;
-/** La «pregunta» con que se guarda el resultado en la API, y la del último aprobado. */
-const PREGUNTA = "verdadero-falso";
-const PREGUNTA_APROBADO = "verdadero-falso-aprobado";
 
 const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
   const t = tPagina();
   const idioma = document.documentElement.lang || "es";
-  const { ambito, materia, version } = raiz.dataset as Record<string, string>;
+  const { ambito, materia } = raiz.dataset as Record<string, string>;
   const porCriterio = Number(raiz.dataset.porCriterio);
   const aprueba = Number(raiz.dataset.aprueba);
   const minimoPorCriterio = Number(raiz.dataset.minimoPorCriterio);
@@ -48,7 +43,6 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
   const porCriterioIntento = parcial ? Number(raiz.dataset.porCriterioParcial) : porCriterio;
   const requisitoIntento = parcial ? (raiz.dataset.requisitoParcial ?? requisito) : requisito;
   const reglasDelIntento = { aprueba: apruebaIntento, minimoPorCriterio, criterios };
-  const clase = `${materia}/evaluacion`;
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
 
   const form = $<HTMLFormElement>("#vf-form");
@@ -66,17 +60,9 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
   let elegidas: string[] = [];
 
   // Un repaso: el criterio de ?repaso=, si es de este banco. Para elegir afirmaciones distintas de las que ya respondió
-  // se juntan las respuestas de este navegador y, con sesión, las de la cuenta.
+  // se miran las respuestas de este navegador.
   const repaso = todosLosCriterios.find((c) => c.prefijo === params.get("repaso"));
-  let deCuenta: RespuestasVf[] = [];
-  if (repaso && (await yo())) {
-    try {
-      deCuenta = deLaMateria((await api<{ respuestasVf?: RespuestasDeCuenta[] }>("/evaluaciones")).respuestasVf, ambito, materia);
-    } catch {
-      // Sin la cuenta, con lo de este navegador.
-    }
-  }
-  const todasLasRespuestas = () => juntarRespuestas(respuestasVfLocales(ambito, materia), deCuenta);
+  const todasLasRespuestas = () => respuestasVfLocales(ambito, materia);
   const enCola = () => colaDeRepaso(resultadosVf(todasLasRespuestas())).find((r) => r.tipo === "vf" && r.criterio === repaso?.prefijo);
   const elegirRepaso = (prefijo: string) => {
     const deEste = resultadosVf(todasLasRespuestas()).filter((r) => r.criterio === prefijo);
@@ -158,28 +144,15 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
     otroAbajo.hidden = true;
   }
 
-  async function guardar(intento: Intento, respuestas: Record<string, number>, porCrit: Record<string, number>, flojos: string[]) {
-    // Primero en este navegador, que no falla por red.
+  function guardar(intento: Intento) {
     try {
       const intentos = [...intentosLocales(ambito, materia), intento].slice(-INTENTOS);
       localStorage.setItem(claveEvaluacion(ambito, materia), JSON.stringify({ intentos }));
+      guardado.textContent = t("vf.guardadoLocal");
     } catch {
-      // Sin localStorage queda solo en la cuenta, si hay sesión.
+      guardado.textContent = "";
     }
     mostrarUltimo(intento);
-    const alumno = await yo();
-    if (!alumno) {
-      guardado.innerHTML = t("vf.guardadoLocal", { href: `${prefijoPagina()}/entrar/?volver=${encodeURIComponent(location.pathname)}` });
-      return;
-    }
-    const respuesta = JSON.stringify({ ...intento, minimoPorCriterio, criterios: porCrit, flojos, respuestas });
-    try {
-      await api("/autoevaluaciones", { body: { carrera: ambito, clase, pregunta: PREGUNTA, version, respuesta, correcta: intento.aprobado } });
-      if (intento.aprobado) await api("/autoevaluaciones", { body: { carrera: ambito, clase, pregunta: PREGUNTA_APROBADO, version, respuesta, correcta: true } });
-      guardado.textContent = t("vf.guardadoCuenta");
-    } catch (e) {
-      guardado.textContent = t("vf.noGuardado", { msg: e instanceof ErrorApi || e instanceof Error ? e.message : String(e) });
-    }
   }
 
   form.addEventListener("submit", async (ev) => {
@@ -245,7 +218,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
       resultado.hidden = false;
       resultado.focus();
       resultado.scrollIntoView({ block: "start" });
-      const donde = await guardarRespuestasVf(ambito, materia, version, registro);
+      const pudo = guardarRespuestasVf(ambito, materia, registro);
       const despues = enCola();
       const hoy = dia(new Date());
       const cuando = (d: string) => new Intl.DateTimeFormat(idioma, { dateStyle: "long" }).format(new Date(`${d}T12:00:00`));
@@ -256,11 +229,10 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
           : antes && antes.fase === despues.fase
             ? t("vf.repaso.todaviaNo", { fecha: cuando(despues.proxima) })
             : t("vf.repaso.espacia", { n: diasEntre(hoy, despues.proxima), fecha: cuando(despues.proxima) });
-      if (donde === "navegador") guardado.innerHTML = t("vf.guardadoLocal", { href: `${prefijoPagina()}/entrar/?volver=${encodeURIComponent(location.pathname + location.search)}` });
-      else guardado.textContent = t(donde === "cuenta" ? "vf.guardadoCuenta" : "vf.repaso.noGuardado");
+      guardado.textContent = pudo ? t("vf.guardadoLocal") : "";
       return;
     }
-    void guardarRespuestasVf(ambito, materia, version, registro);
+    guardarRespuestasVf(ambito, materia, registro);
 
     // El resumen, arriba: puntaje, si aprobó (el total y el mínimo en cada criterio) y, por criterio, si quedó flojo y
     // qué repasar.
@@ -312,7 +284,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
     resultado.focus();
     resultado.scrollIntoView({ block: "start" });
 
-    await guardar({ fecha: new Date().toISOString(), puntaje: r.puntaje, total, aprueba: apruebaIntento, aprobado, ...(parcial ? { parcial: true } : {}) }, respuestas, r.porCriterio, flojos);
+    guardar({ fecha: new Date().toISOString(), puntaje: r.puntaje, total, aprueba: apruebaIntento, aprobado, ...(parcial ? { parcial: true } : {}) });
   });
 
   for (const b of raiz.querySelectorAll<HTMLButtonElement>("[data-accion=otro]")) {

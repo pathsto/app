@@ -1,32 +1,33 @@
 # Paths To en Cloudflare
 
-El sitio sale en `https://pathsto.org` desde Cloudflare y sigue andando aunque momo esté apagada. La API todavía corre en momo: no hay cuentas de Neon ni de Resend, así que el Worker de pathsto.org le pasa `/api/*` a la API de momo (`https://gufa.msenatori.com`) hasta que la base pase a Neon. Lo arma y lo despliega Cloudflare Workers Builds, por evento y no por reloj: en cada push a `main` de la app, y cada vez que un repo de contenido avisa, después de pasar sus validaciones, con un POST a un Deploy Hook del Worker. Los ajustes del panel están en [Ponerlo en marcha](#ponerlo-en-marcha). `npm run desplegar` queda para desplegar a mano desde una máquina con la sesión de wrangler (el primer despliegue, o si Workers Builds no anda).
+El sitio sale en `https://pathsto.org` desde Cloudflare y sigue andando aunque momo esté apagada. La API también corre ahí, dentro del mismo Worker: `/api/avance` guarda en D1 los avances cifrados de «Llevar mi avance» ([llevar-avance.md](llevar-avance.md)). No hay cuentas, mail ni datos por persona en el servidor. Hasta el corte (abajo, [El corte](#el-corte-apagar-la-api-de-momo)), el resto de `/api/*` sigue yendo a la API vieja de momo (`https://gufa.msenatori.com`) para que quien tenía cuenta baje lo suyo con `/api/exportar`. Lo arma y lo despliega Cloudflare Workers Builds, por evento y no por reloj: en cada push a `main` de la app, y cada vez que un repo de contenido avisa, después de pasar sus validaciones, con un POST a un Deploy Hook del Worker. Los ajustes del panel están en [Ponerlo en marcha](#ponerlo-en-marcha). `npm run desplegar` queda para desplegar a mano desde una máquina con la sesión de wrangler (el primer despliegue, o si Workers Builds no anda).
 
 ## Recomendación
 
-**Un solo Worker de Cloudflare que sirve el sitio armado como archivos estáticos y la API bajo `/api`, la base en Neon (Postgres gratis) y los mails con Resend.** La primera parte ya está hecha: el Worker sirve el sitio y hace de proxy a momo para `/api`. La segunda (Neon y Resend) espera las cuentas; el código de la API ya está listo para eso (`api/src/worker.ts` habla con Neon y `api/src/mail.ts` con Resend), y los pasos están abajo, en [Pasos siguientes](#pasos-siguientes-neon-y-resend).
+**Un solo Worker de Cloudflare que sirve el sitio armado como archivos estáticos y la API de avances bajo `/api`, con los bultos cifrados en D1.**
 
 Por qué así:
 
-- **Worker con archivos estáticos y no Pages.** Un solo despliegue y un solo `wrangler.toml`; sitio y API en el mismo origen, así la cookie de sesión es de primera parte; y cuesta lo mismo: los pedidos a archivos estáticos son gratis y sin límite, y los archivos que piden las páginas (`/_astro`, `/medios`, las ilustraciones) salen sin pasar por el Worker.
-- **Neon y no D1.** Neon es Postgres, no se pausa por falta de uso y `worker.ts` ya lo usa. D1 es SQLite: habría que reescribir casi todas las consultas (`unnest` con arreglos, `jsonb`, `xmax`, `make_interval`, `timestamptz`, `generated always as identity`, el *advisory lock* de `migrar.ts`) y las pruebas de la API. Supabase pausa el proyecto tras una semana sin uso y no tiene respaldos en el plan gratis.
-- **Resend y no el Email Service de Cloudflare.** Resend Free manda 100 mails por día (3.000 por mes) a cualquier dirección y ya está programado. El Email Service, con Workers Free, solo manda a direcciones verificadas, y está en beta.
+- **Worker con archivos estáticos y no Pages.** Un solo despliegue y un solo `wrangler.toml`; sitio y API en el mismo origen; y cuesta lo mismo: los pedidos a archivos estáticos son gratis y sin límite, y los archivos que piden las páginas (`/_astro`, `/medios`, las ilustraciones) salen sin pasar por el Worker.
+- **D1 y no Neon.** Sin cuentas, la base guarda una sola cosa: un bulto cifrado por llave (`api/migrations/0001_bultos.sql`). Eso entra cómodo en SQLite, D1 va en la misma cuenta de Cloudflare, sin otra cuenta ni otra credencial, y el Worker le habla por un binding, sin red. Las consultas de Postgres que hacían falta antes (las de las cuentas) se fueron con las cuentas.
+- **Sin mail.** La llave es el link: no hay que mandarle nada a nadie, así que no hace falta Resend ni el Email Service.
 
 ## Qué quedó hecho
 
 | Pieza | Dónde | Qué hace |
 |---|---|---|
-| Worker del sitio | `wrangler.toml`, `deploy/worker.mjs`, `deploy/sitio.mjs` | Sirve `site/dist` en `pathsto.org` como archivos estáticos. El Worker corre primero para las páginas y `/api` (`run_worker_first`, menos `/_astro/*`, `/medios/*`, `/ilustraciones/*` y los íconos de la marca: `/favicon.svg`, `/favicon.ico`, `/apple-touch-icon.png` y `/og.png`): redirige `http://` a `https://` con un 301, hace de proxy de `/api/*` a `API_ORIGIN` y pasa lo demás a los archivos con `env.ASSETS`, que aplica igual `_redirects`, `_headers`, las barras finales y la página 404. Sin dirección `*.workers.dev` ni de vista previa, para que el sitio no quede en otro origen. |
+| Worker del sitio | `wrangler.toml`, `deploy/worker.mjs`, `deploy/sitio.mjs` | Sirve `site/dist` en `pathsto.org` como archivos estáticos. El Worker corre primero para las páginas y `/api` (`run_worker_first`, menos `/_astro/*`, `/medios/*`, `/ilustraciones/*` y los íconos de la marca: `/favicon.svg`, `/favicon.ico`, `/apple-touch-icon.png` y `/og.png`): redirige `http://` a `https://` con un 301, atiende `/api/salud` y `/api/avance*` con la API (`api/src/worker.ts`, D1 en el binding `DB`), hace de proxy del resto de `/api/*` a `API_ORIGIN` mientras exista (hasta el corte; sin él, 404) y pasa lo demás a los archivos con `env.ASSETS`, que aplica igual `_redirects`, `_headers`, las barras finales y la página 404. Sin dirección `*.workers.dev` ni de vista previa, para que el sitio no quede en otro origen. |
 | `www` | `deploy/www/wrangler.toml` (mismo código) | `www.pathsto.org/<ruta>?<query>` → `https://pathsto.org/<ruta>?<query>`, con un 301. Va en un Worker aparte, sin archivos, así un pedido a `www` nunca sale de los archivos del sitio (por ejemplo `/_astro/*`, que no pasa por el código). |
-| Direcciones viejas | `site/dist/_redirects`, que arma `site/astro.config.mjs` | Los archivos estáticos de Workers leen `_redirects` y responden un 301 de verdad, antes de buscar el archivo («Redirects are always followed, regardless of whether or not an asset matches»). Hoy son 144 líneas; el tope es 2.000 fijas y 100 con comodines, y `tools/desplegar.mjs preparar` falla si se pasan. Las páginas con *meta refresh* siguen en el sitio, de respaldo para momo. |
-| Encabezados | `site/public/_headers` | Los mismos que pone Caddy en momo (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`), `Strict-Transport-Security` de un año (sin subdominios), `/_astro/*` en caché para siempre (llevan su huella en el nombre) y `/version.json` sin caché. |
+| Direcciones viejas | `site/dist/_redirects`, que arma `site/astro.config.mjs` | Los archivos estáticos de Workers leen `_redirects` y responden un 301 de verdad, antes de buscar el archivo («Redirects are always followed, regardless of whether or not an asset matches»). Hoy son 144 líneas; el tope es 2.000 fijas y 100 con comodines, y `tools/desplegar.mjs preparar` falla si se pasan. Las páginas con *meta refresh* siguen en el sitio, de respaldo. |
+| API de avances | `api/src/app.ts`, `api/migrations/`, `[[d1_databases]]`, `[[ratelimits]]` y `[triggers]` en `wrangler.toml` | Crear, leer, reemplazar y borrar un bulto cifrado por llave, con tope de tamaño (1 MiB), límite de pedidos por IP con el Rate Limiting de Workers (60 por minuto en todo `/api/avance`, 5 por minuto para crear), Turnstile al crear si se cargan sus claves, sin guardar IPs ni dejarlas en los logs. Una vez por día borra los bultos que nadie usó en un año. Detalle en [llevar-avance.md](llevar-avance.md). |
+| Encabezados | `site/public/_headers` | `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Strict-Transport-Security` de un año (sin subdominios), `/_astro/*` en caché para siempre (llevan su huella en el nombre) y `/version.json` sin caché. |
 | `version.json` | `tools/desplegar.mjs armar` (y `preparar`) | Se publica en `https://pathsto.org/version.json` con el commit de la app y el de cada repo de `caminos.json` con que se armó el sitio. Antes revisa que el sitio entre en los límites de Workers (archivos, tamaño, `_redirects`). |
 | Armado | `npm run armar:cloudflare` (`tools/desplegar.mjs armar`) | Lo que corre Workers Builds como *build command*: clona los repos de `caminos.json` en `.desplegar/repos`, valida y arma el sitio con `SITE_URL=https://pathsto.org`, revisa el peso por página y los límites de Workers y escribe `site/dist/version.json`. No sube nada ni necesita secretos. Después, el *deploy command* es `npx wrangler deploy`. |
 | Despliegue a mano | `npm run desplegar` (`tools/desplegar.mjs desplegar`) | Desde un checkout limpio de `main` con la sesión de wrangler: el mismo armado, y despliega `www` y después el sitio. Para el primer despliegue o si Workers Builds no anda. |
 | Dominios | `routes` con `custom_domain = true` en los dos `wrangler.toml` | Dominios propios de Workers: al desplegar, Cloudflare crea solo el registro DNS y el certificado de `pathsto.org` y de `www.pathsto.org`. No hay que tocar el DNS a mano. |
 | Despliegue por evento | Workers Builds (en el panel de Cloudflare), `.node-version` | El Worker `pathsto` conectado a `pathsto/app`, rama `main`: Cloudflare arma y despliega en cada push a `main`, y cuando alguien hace POST a su Deploy Hook. Node 22.23.4, de `.node-version` (Astro no arranca con menos). No hay workflow de despliegue en GitHub: un solo camino. |
 | Aviso de los repos de contenido | `.github/workflows/avisar-al-sitio.yml` en cada repo de contenido | En push a `main`, cuando pasaron sus validaciones, POST al Deploy Hook, cuya dirección está en el secreto de la organización `PATHSTO_DEPLOY_HOOK`. Sin ese secreto, avisa y termina en verde. |
-| IP de quien pide | `api/src/proteccion.ts`, `API_PROXY_SECRET` | Con un secreto compartido entre el Worker y la API de momo, el límite de pedidos de link por IP ve la IP de cada persona y no la del Worker (abajo). |
+| IP de quien pide (hasta el corte) | `deploy/sitio.mjs`, `API_PROXY_SECRET` | Con un secreto compartido entre el Worker y la API de momo, la API vieja ve la IP de cada persona y no la del Worker (abajo). Se va con el corte. |
 | http → https | `deploy/sitio.mjs` → `redireccionHttps` | `http://pathsto.org/<ruta>?<query>` → `https://pathsto.org/<ruta>?<query>`, con un 301, desde el Worker: no depende de «Always Use HTTPS» en la zona (abajo, el ajuste recomendado igual). |
 | Producción | `wrangler.toml` `[vars]`, `tools/desplegar.mjs` (`SITIO`) | `SITE_URL=https://pathsto.org`. |
 
@@ -46,7 +47,10 @@ Lo que conviene saber:
 - «Avisar al sitio» corre con `workflow_run`, que solo existe en `main` y con el código de `main` del repo de contenido: los PRs (también los de forks) no lo disparan y nunca ven el secreto.
 - Un repo de contenido nuevo en `caminos.json`: se le copia `.github/workflows/avisar-al-sitio.yml` (con los nombres de sus workflows de validación en `workflows:` y en el paso que los revisa) y se lo suma a los repos que pueden leer `PATHSTO_DEPLOY_HOOK`.
 
-### La sesión en pathsto.org
+### La sesión en pathsto.org (hasta el corte)
+
+Esto vale solo para la API vieja de momo, que sigue detrás de `/api/*` hasta el corte para que quien tenía cuenta pueda bajar lo suyo con `/api/exportar`. La API nueva no usa cookies.
+
 
 El navegador habla solo con `pathsto.org`; el Worker le pasa el pedido a momo y le devuelve la respuesta. La cookie `gufa_sesion` queda así:
 
@@ -56,14 +60,14 @@ El navegador habla solo con `pathsto.org`; el Worker le pasa el pedido a momo y 
 
 Para que entrar ande, en el `.env` de momo hacen falta dos cosas (paso 4, abajo): `SITE_URL=https://pathsto.org`, porque de ahí sale el link del mail de entrada y porque la API rechaza los pedidos que cambian algo si su `Origin` no es el de `SITE_URL`; y `COOKIE_SECURE=true`.
 
-### gufa.msenatori.com: qué tiene adelante
+### gufa.msenatori.com: qué tiene adelante (hasta el corte)
 
-Revisado el 16 de diciembre de 2026: responde a cualquiera, por Cloudflare (el túnel de momo), **sin Cloudflare Access ni ningún otro control de acceso**. `GET /` devuelve el sitio de momo y `GET /api/auth/formulario` devuelve el formulario firmado y la clave de Turnstile. `docs/momo.md` no dice nada de esa dirección. Por eso el Worker la puede usar sin credenciales. Lo que eso implica:
+Revisado el 16 de diciembre de 2026: responde a cualquiera, por Cloudflare (el túnel de momo), **sin Cloudflare Access ni ningún otro control de acceso**. `GET /` devuelve el sitio de momo y `GET /api/auth/formulario` devuelve el formulario firmado y la clave de Turnstile. Por eso el Worker la puede usar sin credenciales. Lo que eso implica:
 
 - Cualquiera puede hablarle a la API de momo sin pasar por pathsto.org. No es peor que hoy: los pedidos que cambian algo piden JSON y un `Origin` igual al de `SITE_URL`, y el formulario de entrada tiene sus defensas (campo trampa, tiempo mínimo, límites por mail y por IP, Turnstile).
 - Para cerrarla, si se quiere: una aplicación de Cloudflare Access sobre `gufa.msenatori.com` con un token de servicio (Zero Trust → Access → Service credentials), y sus dos valores como secretos del Worker, `CF_ACCESS_CLIENT_ID` y `CF_ACCESS_CLIENT_SECRET` (`npx wrangler secret put …`). El Worker ya los manda si están (`deploy/sitio.mjs`). Ojo: con Access delante, el sitio de momo en esa dirección también queda cerrado.
 
-### La IP de quien pide
+### La IP de quien pide en la API vieja (hasta el corte)
 
 La API limita los pedidos de link por IP (20 por hora) y la lee de `CF-Connecting-IP`. Cuando un Worker le pide algo a otra zona de Cloudflare, ese encabezado llega con la IP del Worker, la misma para todos, y además el Caddy de momo lo pisa con la IP que ve. Sin más, todas las personas compartirían un solo cupo de 20 pedidos por hora.
 
@@ -110,7 +114,7 @@ Por qué así:
 
 - **`SKIP_DEPENDENCY_INSTALL=1` y `npm ci` en el build command**: así la instalación es la de siempre, con `package-lock.json` y los dos workspaces, y no depende de cómo detecte Cloudflare el gestor de paquetes. `npx wrangler deploy` usa el wrangler de `package-lock.json`.
 - **Node**: Workers Builds lee `.node-version` de la raíz: 22.23.4, el mínimo de `engines` en `package.json`. No hace falta `NODE_VERSION`; si un día se quiere otra, se cambia `.node-version` (y `engines`).
-- **Sin secretos en el build**: el armado solo clona repos públicos por HTTPS y lee Wikipedia. Los secretos del Worker (`API_PROXY_SECRET`, y después los de Neon y Resend) son del Worker, no del build, y `wrangler deploy` no los toca: un secreto sigue entre despliegues salvo que `[vars]` traiga una variable con el mismo nombre, y `wrangler.toml` solo tiene `SITE_URL` y `API_ORIGIN`. Las variables de texto que se carguen a mano en el panel, en cambio, las pisa cada despliegue: todo lo que no es secreto va en `wrangler.toml`.
+- **Sin secretos en el build**: el armado solo clona repos públicos por HTTPS y lee Wikipedia. Los secretos del Worker (`API_PROXY_SECRET` hasta el corte, y `TURNSTILE_SECRET` si se usa Turnstile) son del Worker, no del build, y `wrangler deploy` no los toca: un secreto sigue entre despliegues salvo que `[vars]` traiga una variable con el mismo nombre, y `wrangler.toml` no tiene variables con esos nombres. Las variables de texto que se carguen a mano en el panel, en cambio, las pisa cada despliegue: todo lo que no es secreto va en `wrangler.toml`.
 - **El commit de la app** en `version.json` sale de `WORKERS_CI_COMMIT_SHA`, la variable que pone Workers Builds.
 - **Tiempos**: el plan gratis da 3.000 minutos de build por mes, uno a la vez y hasta 20 minutos cada uno; un armado tarda unos pocos minutos.
 
@@ -133,7 +137,7 @@ Para probarlo: **Deployments** → el último build, o un push a `main` de la ap
 
 Después, si había un cron en alguna máquina corriendo `npm run desplegar -- --si-cambio`, sacarlo: ese modo ya no existe.
 
-### 4. momo, para la API detrás de pathsto.org
+### 4. momo, para la API vieja detrás de pathsto.org (ya hecho; hasta el corte)
 
 En el `.env` de momo:
 
@@ -157,61 +161,69 @@ o en el dashboard: **Workers & Pages → pathsto → Settings → Variables and 
 - `curl -sI https://pathsto.org/materias/programacion` responde `301` con `location: /ciberseguridad/tramos/programacion/`.
 - `curl -sI https://www.pathsto.org/acerca/` responde `301` con `location: https://pathsto.org/acerca/`.
 - `curl -sI http://pathsto.org/acerca/` responde `301` con `location: https://pathsto.org/acerca/`.
-- `curl -s https://pathsto.org/api/auth/formulario` devuelve el formulario (llega a momo).
-- Entrar con un mail habilitado: el link del mail lleva a `pathsto.org/entrar/`, y en las herramientas del navegador la cookie `gufa_sesion` es de `pathsto.org`, `HttpOnly`, `Secure` y `SameSite=Lax`.
+- `curl -s https://pathsto.org/api/salud` responde `{"ok":true}` (la API del Worker, con la D1). Si responde 503, falta la base o sus migraciones (abajo, [La base D1](#la-base-d1)).
+- En `https://pathsto.org/avance/`, crear una llave, abrir su link en otro navegador y ver el mismo avance. Después, «Borrar del servidor».
 
 ## Probarlo sin cuenta
 
 Lo que se puede sin tocar Cloudflare (así se probó esta rama):
 
 ```sh
+npm test                                          # incluye la API contra una D1 local de wrangler (api/test/base.ts)
 npm run armar:cloudflare                          # lo que corre Workers Builds antes de npx wrangler deploy
-npx wrangler deploy --dry-run                     # lo que subiría el deploy command
+npx wrangler deploy --dry-run                     # lo que subiría el deploy command, con los bindings
 npm run desplegar -- --dry-run                    # el despliegue a mano entero, con wrangler deploy --dry-run de los dos
-npx wrangler dev --local-protocol https --var API_ORIGIN:http://127.0.0.1:3000   # el sitio, los 301 y /api contra una API local
-node --test tools/worker.test.mjs tools/desplegar.test.mjs
+npm run local                                     # el Worker en http://localhost:8787, con una D1 local y sin la API vieja
+node tools/probar-local.mjs                       # lo que corre el job «Docker Compose» de CI: wrangler dev de punta a punta
 ```
 
-`wrangler dev` corre el mismo motor que Cloudflare, con `_redirects` y `_headers`. Va con `--local-protocol https` porque le pasa al Worker los pedidos con el host de la ruta (`pathsto.org`): por http, el Worker los redirigiría a `https://pathsto.org`, como en producción.
+`wrangler dev` corre el mismo motor que Cloudflare, con `_redirects`, `_headers`, D1 y el Rate Limiting simulados en la máquina. Va con `--local-upstream`, porque si no le pasa al Worker los pedidos con el host de la ruta (`pathsto.org`) y les cambia el `Origin`, y la API rechaza lo que cambia algo desde otro origen.
 
 ## Límites del plan gratis frente a lo que Paths To usa
 
 | Límite (plan gratis) | Valor | Lo que usa Paths To | ¿Alcanza? |
 |---|---|---|---|
-| Pedidos al Worker | 100.000 por día | Las páginas (uno por página abierta), los de `/api` (sesión, progreso, pasos) y los de `www`. Los de `/_astro`, `/medios` y las ilustraciones no cuentan | Sí, para miles de personas por día. Si un día no alcanza, sacar del Worker más rutas en `run_worker_first` y dejar el http → https a «Always Use HTTPS» |
-| CPU por pedido | 10 ms | Hoy el Worker solo reenvía. Con la API adentro: hashes, firmas y JSON | Sí. Con la API, medirlo en las métricas del Worker |
-| Subpedidos por invocación | 50 | Hoy uno (el proxy). Con Neon por HTTP, cada consulta es uno: `exportar` hace 8 | Sí |
+| Pedidos al Worker | 100.000 por día | Las páginas (uno por página abierta), los de `/api/avance` (con llave: uno al abrir una página si cambió algo, y como mucho uno cada dos minutos mientras se estudia) y los de `www`. Los de `/_astro`, `/medios` y las ilustraciones no cuentan | Sí, para miles de personas por día. Si un día no alcanza, sacar del Worker más rutas en `run_worker_first` y dejar el http → https a «Always Use HTTPS» |
+| CPU por pedido | 10 ms | Un SHA-256 del token y una consulta a D1; el cifrado lo hace el navegador | Sí |
+| Subpedidos por invocación | 50 | Ninguno (D1 va por binding); uno al crear si hay Turnstile | Sí |
 | Archivos estáticos | 20.000 por versión, 25 MiB cada uno | 219 archivos, 6 MB, con ciberseguridad, base y pensamiento | Sí |
 | `_redirects` | 2.000 fijas y 100 con comodines | 144 | Sí |
 | Workers Builds | 3.000 minutos de build por mes, uno a la vez, 20 minutos cada uno | Un armado de unos minutos por push a `main` de la app o de un repo de contenido | Sí, para cientos de pushes por mes |
 | GitHub Actions (avisos) | Gratis en repos públicos | Unos segundos por push a `main` de un repo de contenido | Sí |
-| Neon (después) | 1 GB, 100 CU-hora por mes, 5 GB de transferencia | KB; se apaga a los 5 min sin uso | Con poco uso, sí. Es el primer límite a mirar |
-| Resend (después) | 100 mails por día, 3.000 por mes | Uno por cada entrada | Sí por ahora. El segundo a mirar |
+| D1 | 500 MB por base, 5 millones de filas leídas y 100.000 escritas por día; una fila hasta 2 MB | Un bulto por llave, de pocos KB (tope 1 MiB); cada sincronización lee una fila y escribe una | Sí para miles de llaves. Es el primer límite a mirar: si alguien llenara la base de bultos, el límite por IP, el tope y Turnstile lo frenan |
 
-Si un límite se queda corto, el paso natural es Workers Paid (5 USD por mes): más pedidos y CPU, y el envío de mails de Cloudflare a cualquier dirección.
+Si un límite se queda corto, el paso natural es Workers Paid (5 USD por mes): más pedidos, CPU y D1 (10 GB por base).
 
-## Pasos siguientes: Neon y Resend
+## La base D1
 
-Cuando Marcos cree las cuentas. La base de momo es chica: el `pg_dump` se hace y se restaura en segundos; lo que hay que cuidar es que nadie escriba en momo entre el respaldo y el cambio.
+`wrangler.toml` declara la base sin `database_id`: `binding = "DB"`, `database_name = "pathsto"`, `migrations_dir = "api/migrations"`. Así wrangler la busca por nombre en la cuenta, y si no existe, el primer `wrangler deploy` la crea vacía (sin las tablas). Las tablas las pone `wrangler d1 migrations apply`, que anota lo aplicado en la tabla `d1_migrations` de la misma base y no repite nada.
 
-1. **Cuentas**: Neon (proyecto en la región más cerca de la gente que lo usa) y Resend, con el dominio `pathsto.org` verificado (sus registros DNS van en la misma zona).
-2. **Código** (un PR, sin desplegar):
-   - `deploy/worker.mjs`: para `/api/*`, en vez de `aLaApi`, la app de `api/src/worker.ts` (importarla y llamar a su `fetch`). `API_ORIGIN`, `API_PROXY_SECRET` y `deploy/sitio.mjs` → `aLaApi` se van; `api/wrangler.toml` también.
-   - `wrangler.toml`: `compatibility_flags = ["nodejs_compat"]` y en `[vars]` lo que hoy tiene `api/wrangler.toml`: `MAILER = "resend"`, `MAIL_FROM = "Paths To <entrar@pathsto.org>"`, `ALLOWED_EMAILS` si sigue cerrado, y `TURNSTILE_SITE_KEY`.
-   - Workers Builds: el **Deploy command** pasa a `npm run migrar -w api && npx wrangler deploy`, con `DATABASE_URL` y `EMAIL_HASH_SECRET` como secretos del build (**Build variables and secrets**, marcados como secreto; la migración necesita la clave de las huellas).
-3. **Secretos del Worker**, una vez: `npx wrangler secret put DATABASE_URL`, `EMAIL_HASH_SECRET` (la misma de momo: con otra nadie encuentra su cuenta), `RESEND_API_KEY` y `TURNSTILE_SECRET`.
-4. **Ensayo**: restaurar un respaldo de momo en un proyecto de Neon de prueba, `npm run migrar -w api` (tiene que decir «La base ya estaba al día»), y probar entrar, completar un paso, exportar y borrar una cuenta de prueba con `wrangler dev` apuntado a esa base (lo que hace `tools/probar-compose.mjs`).
-5. **Corte** (unos minutos):
-   1. En momo, `docker compose stop api`. El sitio sigue en pie desde Cloudflare; `/api` responde 502 y lo que se guarda sin sesión queda en el navegador y se sube al volver.
-   2. `docker compose exec -T db pg_dump -U gufa gufa > respaldo-corte.sql`.
-   3. `psql "$NEON_URL" < respaldo-corte.sql` en el proyecto definitivo (vacío), y comparar cuántas filas tiene cada tabla en las dos bases.
-   4. Mergear el PR del paso 2: el Worker pasa a servir la API con Neon. Las sesiones viajan en la tabla `sesiones`: quien tenía sesión sigue adentro.
-6. **Respaldo**: momo queda una semana con la base del corte, apagada. Si algo falla, se vuelve a desplegar la versión con el proxy (`git revert`) y se levanta la API de momo. Después, un `pg_dump` diario de Neon (Neon Free guarda solo 6 horas de historia) bajado por una máquina propia: no como artefacto de Actions, que en un repo público cualquiera baja.
-7. **Más adelante**, si las consultas por HTTP se sienten lentas: Hyperdrive delante de Neon (gratis, 100.000 consultas por día).
+Una vez, antes o después del merge (lo hace GUFA):
+
+```sh
+npx wrangler d1 create pathsto                       # opcional: si no, la crea el primer deploy
+npx wrangler d1 migrations apply DB --remote         # crea la tabla bultos
+```
+
+Para que cada migración nueva se aplique sola, el **Deploy command** de Workers Builds puede pasar a `npx wrangler d1 migrations apply DB --remote && npx wrangler deploy`. Hace falta que el token de Workers Builds tenga permiso de D1 (el que crea Cloudflare suele tenerlo; si falla con un error de permisos, editarlo en **My Profile → API Tokens** y sumar **D1: Edit**).
+
+Turnstile, opcional: si se cargan `TURNSTILE_SITE_KEY` (en `[vars]`) y el secreto `TURNSTILE_SECRET` (`npx wrangler secret put TURNSTILE_SECRET`), la API pide la comprobación al crear una llave y la página la muestra. Sin las dos, se crea sin comprobar, con el límite por IP.
+
+## El corte: apagar la API de momo
+
+La única cuenta que había es la de Marcos. Los pasos, en orden:
+
+1. **Antes de mergear**, Marcos baja su avance de la cuenta: con la sesión abierta en pathsto.org, `https://pathsto.org/api/exportar` (baja un JSON). Conviene hacerlo antes, porque después del merge ya no está la página para entrar con el link del mail; `/api/exportar` sigue andando mientras haya `API_ORIGIN`.
+2. Crear la base y aplicar las migraciones (arriba). Mergear: Workers Builds despliega el Worker con la API de avances.
+3. Marcos abre `https://pathsto.org/avance/`, sube el archivo de `/api/exportar` en «Archivo de respaldo» (se suma a lo del navegador) y, si quiere, crea su llave.
+4. Borrar la línea `API_ORIGIN` de `wrangler.toml` (un PR chico) y el secreto: `npx wrangler secret delete API_PROXY_SECRET`. Desde ahí, `/api/*` que no sea de avances responde 404.
+5. Apagar la API de momo. **No** actualizar momo con el `main` nuevo: ya no tiene Dockerfile ni docker-compose.yml, y momo deja de servir el sitio.
+
+Si algo falla antes del paso 4, se revierte el merge y todo queda como antes: el proxy a momo sigue ahí.
 
 ## Fuentes
 
-Consultadas el 16 de diciembre de 2026 (la de dominios propios y las de Workers Builds, el 17; las de Neon, Supabase, D1, Resend, Email Service y Turnstile, el 15), solo páginas oficiales:
+Consultadas el 16 de diciembre de 2026 (la de dominios propios y las de Workers Builds, el 17; las de D1 y Rate Limiting, el 18; la de Turnstile, el 15), solo páginas oficiales:
 
 - Archivos estáticos de Workers, `run_worker_first` y el binding `ASSETS`: <https://developers.cloudflare.com/workers/static-assets/binding/>
 - `_redirects` en archivos estáticos (2.000 fijas y 100 dinámicas; «Redirects are always followed, regardless of whether or not an asset matches»; no se aplican a lo que responde el Worker): <https://developers.cloudflare.com/workers/static-assets/redirects/>
@@ -227,11 +239,8 @@ Consultadas el 16 de diciembre de 2026 (la de dominios propios y las de Workers 
 - Workers, límites (100.000 pedidos por día, 10 ms de CPU, 50 subpedidos, 20.000 archivos estáticos): <https://developers.cloudflare.com/workers/platform/limits/>
 - Workers, precios (archivos estáticos gratis y sin límite, Paid desde 5 USD por mes): <https://developers.cloudflare.com/workers/platform/pricing/>
 - Hyperdrive: <https://developers.cloudflare.com/hyperdrive/platform/pricing/>
-- D1: <https://developers.cloudflare.com/d1/platform/limits/>
-- Neon: <https://neon.com/pricing> y <https://neon.com/docs/introduction/plans>
-- Supabase: <https://supabase.com/pricing>
-- Resend: <https://resend.com/pricing>
-- Cloudflare Email Service (en Free solo a direcciones verificadas): <https://developers.cloudflare.com/email-service/platform/pricing/>
+- D1, límites (500 MB por base y 5 GB por cuenta en Free, 10 bases, filas de hasta 2 MB) y precios (5 millones de filas leídas y 100.000 escritas por día en Free): <https://developers.cloudflare.com/d1/platform/limits/> y <https://developers.cloudflare.com/d1/platform/pricing/>
+- Rate Limiting de Workers (`[[ratelimits]]`, `namespace_id`, `simple` con `period` de 10 o 60 segundos, contadores por ubicación): <https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/>
 - Turnstile: <https://developers.cloudflare.com/turnstile/plans/>
 - `workflow_run` de GitHub Actions (solo con el workflow de la rama por defecto): <https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#workflow_run>
 - Secretos de organización: <https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions#creating-secrets-for-an-organization>

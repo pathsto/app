@@ -1,0 +1,234 @@
+// La llave de «Llevar mi avance» en este navegador (docs/llevar-avance.md): crearla, recuperar con ella el avance de otro
+// dispositivo, sincronizar solo mientras se estudia, bajar y subir el archivo, salir y borrar lo guardado en el servidor.
+// La llave queda en localStorage como gufa-llave (sin «:», así no viaja con el avance ni la borra «Salir» por error).
+import { cifrar, derivar, descifrar, nuevaClave, type Llave } from "./llave";
+import { archivoDe, avanceDe, esDelAvance, firma, juntar, leerArchivo, type Avance } from "./llevar";
+import { CLAVE_LLAVE } from "./local";
+
+export interface Guardada {
+  clave: string;
+  nombre: string;
+  /** La versión del bulto en el servidor sobre la que está este navegador. */
+  version: number;
+  /** La firma del avance la última vez que este navegador y el servidor quedaron iguales. */
+  firma: string | null;
+  /** Cuándo se sincronizó por última vez (ms). */
+  cuando: number;
+}
+
+/** Qué falló, para mostrarlo en el idioma de la página. */
+export type CodigoError = "no-existe" | "red" | "limite" | "turnstile" | "grande" | "llave" | "version" | "servidor";
+export class ErrorLlave extends Error {
+  constructor(public codigo: CodigoError, mensaje = codigo) {
+    super(mensaje);
+  }
+}
+
+/** Avisa a las otras partes de la página (el menú de arriba, /avance) que la llave o el avance cambiaron. */
+const avisar = (evento: "gufa:llave" | "gufa:avance", detalle?: unknown) => dispatchEvent(new CustomEvent(evento, { detail: detalle }));
+
+export function llaveGuardada(): Guardada | null {
+  try {
+    const g = JSON.parse(localStorage.getItem(CLAVE_LLAVE) ?? "null");
+    return g && typeof g.clave === "string" && typeof g.nombre === "string" ? g : null;
+  } catch {
+    return null;
+  }
+}
+
+function guardarLlave(g: Guardada | null) {
+  try {
+    if (g) localStorage.setItem(CLAVE_LLAVE, JSON.stringify(g));
+    else localStorage.removeItem(CLAVE_LLAVE);
+  } catch {
+    // Sin localStorage no hay llave que recordar.
+  }
+  avisar("gufa:llave", g);
+}
+
+/** El avance de este navegador. */
+export function avanceLocal(): Avance {
+  try {
+    return avanceDe(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)]));
+  } catch {
+    return {};
+  }
+}
+
+/** Junta un avance con el de este navegador y escribe lo que cambió. Devuelve el avance junto y cuántas claves cambiaron. */
+export function juntarConLocal(remoto: Avance): { avance: Avance; cambiadas: number } {
+  const { avance, cambiadas } = juntar(avanceLocal(), remoto);
+  for (const k of cambiadas) {
+    try {
+      localStorage.setItem(k, avance[k]);
+    } catch {
+      throw new ErrorLlave("grande", "no entra en este navegador");
+    }
+  }
+  if (cambiadas.length) avisar("gufa:avance", cambiadas.length);
+  return { avance, cambiadas: cambiadas.length };
+}
+
+// --- La API (api/src/app.ts)
+
+async function pedir(llave: Llave, metodo: string, cuerpo?: Uint8Array<ArrayBuffer>, extra: Record<string, string> = {}): Promise<Response> {
+  let r: Response;
+  try {
+    r = await fetch(`/api/avance/${llave.id}`, {
+      method: metodo,
+      headers: { authorization: `Bearer ${llave.token}`, ...(cuerpo ? { "content-type": "application/octet-stream" } : {}), ...extra },
+      body: cuerpo,
+      cache: "no-store",
+      // Un avance chico sigue subiendo aunque la pestaña se cierre (el navegador acepta hasta 64 KB así).
+      keepalive: !!cuerpo && cuerpo.byteLength < 60_000,
+    });
+  } catch {
+    throw new ErrorLlave("red");
+  }
+  if (r.ok) return r;
+  const datos = (await r.json().catch(() => ({}))) as { codigo?: string; error?: string };
+  if (r.status === 404) throw new ErrorLlave("no-existe", datos.error);
+  if (r.status === 409 && datos.codigo === "version") throw new ErrorLlave("version", datos.error);
+  if (r.status === 429) throw new ErrorLlave("limite", datos.error);
+  if (r.status === 413) throw new ErrorLlave("grande", datos.error);
+  if (datos.codigo === "turnstile") throw new ErrorLlave("turnstile", datos.error);
+  throw new ErrorLlave("servidor", datos.error ?? `error ${r.status}`);
+}
+
+/** Lo que dice la API antes de crear: el tope y la clave de Turnstile (null si no hace falta). */
+export async function configApi(): Promise<{ maxBytes: number; turnstile: string | null }> {
+  try {
+    const r = await fetch("/api/avance", { cache: "no-store" });
+    if (!r.ok) throw new ErrorLlave("servidor");
+    return r.json();
+  } catch (e) {
+    throw e instanceof ErrorLlave ? e : new ErrorLlave("red");
+  }
+}
+
+const empaquetar = (llave: Llave, avance: Avance) => cifrar(llave, JSON.stringify(archivoDe(avance)));
+
+async function bajar(llave: Llave): Promise<{ avance: Avance; version: number }> {
+  const r = await pedir(llave, "GET");
+  const bulto = new Uint8Array(await r.arrayBuffer());
+  let avance: Avance | null;
+  try {
+    avance = leerArchivo(await descifrar(llave, bulto));
+  } catch {
+    throw new ErrorLlave("llave");
+  }
+  if (!avance) throw new ErrorLlave("llave");
+  return { avance, version: Number(r.headers.get("x-version")) || 1 };
+}
+
+/** Crea una llave para el avance de este navegador y sube la primera copia cifrada. */
+export async function crearLlave(turnstile?: string): Promise<Guardada> {
+  const llave = await derivar(nuevaClave());
+  const avance = avanceLocal();
+  await pedir(llave, "POST", await empaquetar(llave, avance), turnstile ? { "x-turnstile": turnstile } : {});
+  const g: Guardada = { clave: llave.clave, nombre: llave.nombre, version: 1, firma: firma(avance), cuando: Date.now() };
+  guardarLlave(g);
+  return g;
+}
+
+/**
+ * Recupera con una llave el avance guardado: lo baja, lo descifra y lo junta con el de este navegador, que queda con la
+ * llave y sigue sincronizando. Si este navegador tenía algo que el servidor no, lo sube. Devuelve cuántas cosas sumó.
+ */
+export async function recuperar(clave: string): Promise<{ nombre: string; sumadas: number }> {
+  const llave = await derivar(clave);
+  const { avance, version } = await bajar(llave);
+  const junto = juntarConLocal(avance);
+  const g: Guardada = { clave, nombre: llave.nombre, version, firma: firma(avance), cuando: Date.now() };
+  guardarLlave(g);
+  if (firma(junto.avance) !== g.firma) await sincronizar().catch(() => {});
+  return { nombre: llave.nombre, sumadas: junto.cambiadas };
+}
+
+/**
+ * Trae lo del servidor, lo junta con lo de este navegador y, si quedó distinto de lo que había allá, sube el avance junto.
+ * Si otro dispositivo escribió en el medio (409), vuelve a empezar una vez.
+ */
+export async function sincronizar(): Promise<"al-dia" | "subido"> {
+  const g = llaveGuardada();
+  if (!g) return "al-dia";
+  const llave = await derivar(g.clave);
+  for (let intento = 0; ; intento++) {
+    const remoto = await bajar(llave);
+    const { avance } = juntarConLocal(remoto.avance);
+    const nueva = firma(avance);
+    if (nueva === firma(remoto.avance)) {
+      guardarLlave({ ...g, version: remoto.version, firma: nueva, cuando: Date.now() });
+      return "al-dia";
+    }
+    try {
+      const r = await pedir(llave, "PUT", await empaquetar(llave, avance), { "x-version": String(remoto.version) });
+      const { version } = (await r.json()) as { version: number };
+      guardarLlave({ ...g, version, firma: nueva, cuando: Date.now() });
+      return "subido";
+    } catch (e) {
+      if (!(e instanceof ErrorLlave && e.codigo === "version") || intento >= 1) throw e;
+    }
+  }
+}
+
+/** Cada cuánto se fija si hay algo nuevo en el servidor, aunque acá no haya cambiado nada. */
+const TRAER_CADA = 5 * 60_000;
+/** Lo mínimo entre dos subidas, mientras se estudia. */
+const SUBIR_CADA = 60_000;
+
+/**
+ * Sincroniza solo si hace falta: si cambió el avance de acá (no más de una vez por minuto; al irse de la página, enseguida)
+ * o si pasaron 5 minutos, por si otro dispositivo subió algo.
+ */
+export async function sincronizarSiHaceFalta(alIrse = false): Promise<void> {
+  const g = llaveGuardada();
+  if (!g) return;
+  const pasaron = Date.now() - (g.cuando ?? 0);
+  const cambio = firma(avanceLocal()) !== g.firma;
+  if ((cambio && (alIrse || pasaron >= SUBIR_CADA)) || (!alIrse && pasaron >= TRAER_CADA)) await sincronizar();
+}
+
+/** Borra el avance del servidor. Este navegador se queda con su avance, sin llave. */
+export async function borrarDelServidor(): Promise<void> {
+  const g = llaveGuardada();
+  if (!g) return;
+  try {
+    await pedir(await derivar(g.clave), "DELETE");
+  } catch (e) {
+    if (!(e instanceof ErrorLlave && e.codigo === "no-existe")) throw e;
+  }
+  guardarLlave(null);
+}
+
+/** Sale de este dispositivo: borra la llave y el avance de este navegador (las preferencias quedan). */
+export function salir(): void {
+  try {
+    for (const k of Object.keys(localStorage)) if (esDelAvance(k)) localStorage.removeItem(k);
+  } catch {
+    // Sin localStorage no hay nada que borrar.
+  }
+  guardarLlave(null);
+  avisar("gufa:avance", 0);
+}
+
+/** Baja el avance de este navegador como archivo (sin cifrar: es tuyo y queda en tu dispositivo). */
+export function bajarArchivo(): void {
+  const blob = new Blob([JSON.stringify(archivoDe(avanceLocal()), null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `pathsto-avance-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+}
+
+/** Suma un archivo de avance (el de «Bajar mi avance» o el de la cuenta vieja). Devuelve cuántas cosas sumó; null si no es un avance. */
+export async function subirArchivo(archivo: File): Promise<number | null> {
+  const avance = leerArchivo(await archivo.text());
+  if (!avance) return null;
+  const { cambiadas } = juntarConLocal(avance);
+  if (cambiadas && llaveGuardada()) await sincronizar().catch(() => {});
+  return cambiadas;
+}

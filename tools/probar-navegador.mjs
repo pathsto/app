@@ -1,20 +1,20 @@
 // Prueba en navegador del recorrido de las clases, contra el sitio ya compilado (site/dist).
 // Abre cada clase, en castellano y en los demás idiomas, completa la pregunta previa y avanza
-// al menos dos pasos más, sin sesión (la API contesta 401), y mira que Mi avance la muestre empezada, con un tono de la
+// al menos dos pasos más (todo queda en el navegador, sin pedirle nada a la API), y mira que Mi avance la muestre empezada, con un tono de la
 // escala, y que la tira de actividad cuente esos pasos hoy (el navegador guarda la fecha de cada paso). Falla si hay
 // errores en la consola.
 // Comprueba que el avance quede guardado en el navegador con el ámbito de la clase: el id de la carrera o, en una
 // materia común (las de las bases de caminos.json), el de su base, que es lo que hace que cuente en todas las carreras.
 // En las materias con evaluación (evaluacion en materia.json) prueba su página de evaluación (…/evaluarte/): copiar el examinador; los casos,
 // con «Para comparar» oculto hasta anotar la confianza y decir que respondió; la lista por intento (casillas con su frase,
-// guardadas en el navegador y, con sesión, en la API), y que con el verdadero o falso aprobado y un caso y su variante en
+// guardadas en el navegador), y que con el verdadero o falso aprobado y un caso y su variante en
 // días distintos la materia cuente como aprobada para vos en la página (antes, lo que falta, como lista con un enlace a cada cosa) y en Mi avance (si la evaluación cubre un tramo de
 // clases, el tramo y las demás clases salen del plan de la materia, no de una lista fija); y el verdadero o falso: que cada intento sortee la misma cantidad
 // de cada criterio, que no corrija sin responder todo, el puntaje (+1, −1 y 0), las explicaciones, «Otro intento» y que
-// con sesión mande el resultado a la API como una autoevaluación de <materia>/evaluacion. En una materia que además tiene
+// quede guardado en el navegador. En una materia que además tiene
 // desafíos, que no cuente como aprobada para vos hasta marcar las pruebas de cada uno.
-// En cada página de desafío prueba «Pasé las pruebas»: marcar con la salida pegada, que quede en el navegador y, con
-// sesión, en la API; desmarcar; y que Mi avance muestre la materia empezada con el desafío contado.
+// En cada página de desafío prueba «Pasé las pruebas»: marcar con la salida pegada, que quede en el navegador;
+// desmarcar; y que Mi avance muestre la materia empezada con el desafío contado.
 // El repaso: con un error de hace dos días en el verdadero o falso, Mi avance lo muestra en «Para repasar hoy» con un
 // enlace al repaso, que trae afirmaciones de ese criterio distintas de la que tuvo mal, no cuenta como intento y, si las
 // acierta, lo pasa a dentro de 7 días; y «Lo demostrado» muestra el criterio.
@@ -24,9 +24,10 @@
 // diferida, que las fórmulas tengan la hoja de estilos de KaTeX, que los diagramas se vean y tengan nombre, y que nada pida
 // cosas a otro sitio.
 // En cada unidad de un curso en cápsulas (docs/capsulas.md), en cada idioma: que las preguntas de memoria se contesten en
-// la tarjeta con su devolución, que al contestarlas la cápsula quede leída en el navegador con el id del curso (y, con
-// sesión, en la API como un paso y sus autoevaluaciones), que el hilo cuente las leídas, que al volver lleve a la primera
+// la tarjeta con su devolución, que al contestarlas la cápsula quede leída en el navegador con el id del curso, que el hilo cuente las leídas, que al volver lleve a la primera
 // sin leer, que una cápsula leída hace días traiga su tarjeta de repaso intercalada y que sin JS se lean todas en fila.
+// «Llevar mi avance» (/avance/), con dos navegadores y una API de avances falsa: crear la llave, recuperar con el link,
+// sincronizar en los dos sentidos, el menú de arriba con el nombre de la llave, el archivo, salir y borrar del servidor.
 // Uso: npm run build && npm run probar:navegador  (o node tools/probar-navegador.mjs [carpeta del sitio])
 // Necesita Chromium para Playwright: npx playwright install --only-shell chromium
 import assert from "node:assert/strict";
@@ -173,14 +174,14 @@ try {
     const errores = [];
     page.on("pageerror", (e) => errores.push(`pageerror: ${e.message}`));
     page.on("console", (m) => m.type() === "error" && errores.push(`console: ${m.text()}`));
-    // Sin sesión: la API dice 401. Lo de afuera (videos, fuentes) no se pide, para no depender de la red.
+    // Sin llave no se le pide nada a la API (si pasara, 401). Lo de afuera (videos, fuentes) no se pide, para no depender de la red.
     await contexto.route("**/*", (r) => {
       const url = new URL(r.request().url());
       if (url.origin !== base) return r.fulfill({ status: 204, body: "" });
       if (url.pathname.startsWith("/api/")) return r.fulfill({ status: 401, contentType: "application/json", body: '{"error":"sin sesión"}' });
       return r.continue();
     });
-    // El 401 de /api/yo es esperado y el navegador lo anota como error de recurso: no cuenta.
+    // Un 401 de la API lo anota el navegador como error de recurso: no cuenta.
     const reales = () => errores.filter((e) => !/Failed to load resource: the server responded with a status of 401/.test(e));
 
     try {
@@ -249,7 +250,7 @@ try {
   for (const ruta of conVerdaderoFalso) await probarPagina(ruta, probarRepaso);
   for (const ruta of conDesafio) await probarPagina(ruta, probarPruebasDesafio);
   for (const ruta of ["/", "/en/", castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarPie);
-  for (const ruta of ["/mi-avance/", "/en/mi-avance/"]) await probarPagina(ruta, probarBorrarCuenta);
+  for (const ruta of ["/avance/", "/en/avance/"]) await probarLlevar(ruta);
   for (const ruta of conMedios) await probarPagina(ruta, probarMedios);
   await probarSinJs(castellano[0]);
   for (const ruta of [castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarContenidos);
@@ -509,12 +510,12 @@ async function probarSinJs(ruta) {
  * abre el panel, que se cierra con Escape, tocando afuera o eligiendo un paso. Marca la clase hecha con lo guardado en el
  * navegador, y al imprimir no sale.
  */
-async function probarContenidos(page, api) {
-  // Sin sesión, a la API solo va el /api/yo de la clase (uno, compartido con la barra).
+async function probarContenidos(page) {
+  // Sin llave, la página no le pide nada a la API.
   const alApi = [];
   page.on("request", (r) => new URL(r.url()).pathname.startsWith("/api/") && alApi.push(new URL(r.url()).pathname));
   await page.reload({ waitUntil: "networkidle" });
-  assert.deepEqual(alApi, ["/api/yo"], `sin sesión, pedidos de más a la API: ${alApi.join(", ")}`);
+  assert.deepEqual(alApi, [], `sin llave, pedidos a la API: ${alApi.join(", ")}`);
   const nav = page.locator("nav#contenidos");
   const abrir = page.locator(".gufa-contenidos-abrir");
   const cerrar = nav.locator(".gufa-contenidos-cerrar");
@@ -597,12 +598,7 @@ async function probarContenidos(page, api) {
   await page.emulateMedia({ media: "print" });
   assert.ok(!(await nav.isVisible()), "al imprimir no sale");
   await page.emulateMedia({ media: "screen" });
-  // Con sesión, pide el progreso de la cuenta una vez, cuando la clase se entera de que hay sesión.
-  api.sesion = true;
-  alApi.length = 0;
-  await page.reload({ waitUntil: "networkidle" });
-  assert.equal(alApi.filter((x) => x === "/api/progreso").length, 2, `con sesión: ${alApi.join(", ")}`);
-  assert.equal(await page.evaluate(() => localStorage.getItem("gufa:sesion")), "1");
+  assert.deepEqual(alApi, [], `sin llave, pedidos a la API: ${alApi.join(", ")}`);
   return `barra de contenidos: ${pasos.length} pasos`;
 }
 
@@ -657,12 +653,12 @@ async function probarSinSalto(ruta) {
   }
 }
 
-/** En un desafío: la barra con el desafío actual, y sin sesión no le pide el progreso a la API. */
+/** En un desafío: la barra con el desafío actual, y sin llave no le pide nada a la API. */
 async function probarContenidosDesafio(page) {
   const alApi = [];
   page.on("request", (r) => new URL(r.url()).pathname.startsWith("/api/") && alApi.push(new URL(r.url()).pathname));
   await page.reload({ waitUntil: "networkidle" });
-  assert.ok(!alApi.includes("/api/progreso"), `sin sesión, la barra le pidió el progreso a la API: ${alApi.join(", ")}`);
+  assert.deepEqual(alApi, [], `sin llave, pedidos a la API: ${alApi.join(", ")}`);
   const actual = page.locator("nav#contenidos a[aria-current=page]");
   assert.equal(new URL(await actual.evaluate((a) => a.href)).pathname, new URL(page.url()).pathname, "el desafío es el actual");
   return "barra de contenidos en un desafío";
@@ -670,7 +666,51 @@ async function probarContenidosDesafio(page) {
 
 // --- Evaluación de las materias
 
-/** Abre una página en un contexto nuevo, sin sesión salvo que la prueba la pida, y falla si hay errores en la consola. */
+/**
+ * Una API de avances falsa, en memoria (como api/src/app.ts: un bulto por id, con su token y su versión), para uno o
+ * varios navegadores a la vez. Lo demás de /api no existe.
+ */
+function apiFalsa() {
+  const api = { bultos: new Map(), pedidos: [], afuera: [] };
+  api.atender = async (r) => {
+    const url = new URL(r.request().url());
+    if (url.origin !== base) {
+      api.afuera.push(url.href);
+      return r.fulfill({ status: 204, body: "" });
+    }
+    if (!url.pathname.startsWith("/api/")) return r.continue();
+    const metodo = r.request().method();
+    api.pedidos.push(`${metodo} ${url.pathname}`);
+    const json = (status, cuerpo, headers = {}) => r.fulfill({ status, contentType: "application/json", headers, body: JSON.stringify(cuerpo) });
+    if (url.pathname === "/api/avance") return json(200, { maxBytes: 1_048_576, turnstile: null });
+    const m = /^\/api\/avance\/([A-Za-z0-9_-]{22})$/.exec(url.pathname);
+    if (!m) return json(404, { error: "no existe" });
+    const token = (r.request().headers().authorization ?? "").replace(/^Bearer /, "");
+    const fila = api.bultos.get(m[1]);
+    if (metodo === "POST") {
+      if (fila) return json(409, { error: "ya existe", codigo: "existe" });
+      api.bultos.set(m[1], { token, datos: r.request().postDataBuffer(), version: 1 });
+      return json(201, { ok: true, version: 1 });
+    }
+    if (!fila) return json(404, { error: "no hay", codigo: "no-existe" });
+    if (fila.token !== token) return json(403, { error: "llave equivocada" });
+    if (metodo === "GET") return r.fulfill({ status: 200, contentType: "application/octet-stream", headers: { "x-version": String(fila.version) }, body: fila.datos });
+    if (metodo === "PUT") {
+      if (Number(r.request().headers()["x-version"]) !== fila.version) return json(409, { error: "cambió", codigo: "version", version: fila.version });
+      fila.datos = r.request().postDataBuffer();
+      fila.version++;
+      return json(200, { ok: true, version: fila.version });
+    }
+    if (metodo === "DELETE") {
+      api.bultos.delete(m[1]);
+      return json(200, { ok: true });
+    }
+    return json(405, { error: "método" });
+  };
+  return api;
+}
+
+/** Abre una página en un contexto nuevo, sin llave, y falla si hay errores en la consola. */
 async function probarPagina(ruta, probar) {
   const contexto = await navegador.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
   const page = await contexto.newPage();
@@ -678,84 +718,152 @@ async function probarPagina(ruta, probar) {
   const errores = [];
   page.on("pageerror", (e) => errores.push(`pageerror: ${e.message}`));
   page.on("console", (m) => m.type() === "error" && errores.push(`console: ${m.text()}`));
-  const api = { sesion: false, pasos: [], guardadas: [], intentos: [], desafios: [], desmarcados: [], respuestas: [], afuera: [] };
-  await contexto.route("**/*", async (r) => {
-    const url = new URL(r.request().url());
-    if (url.origin !== base) {
-      api.afuera.push(url.href);
-      return r.fulfill({ status: 204, body: "" });
-    }
-    if (url.pathname === "/api/yo" && api.sesion) return r.fulfill({ status: 200, contentType: "application/json", body: '{"nombre":"puma-cobalto","alta":"2026-01-01"}' });
-    if (url.pathname === "/api/autoevaluaciones" && api.sesion) {
-      api.guardadas.push(JSON.parse(r.request().postData() ?? "{}"));
-      return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
-    }
-    if (url.pathname === "/api/respuestas-vf" && api.sesion) {
-      api.respuestas.push(JSON.parse(r.request().postData() ?? "{}"));
-      return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true,"nuevo":true}' });
-    }
-    if (url.pathname === "/api/intentos" && api.sesion) {
-      api.intentos.push(JSON.parse(r.request().postData() ?? "{}"));
-      return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true,"nuevo":true}' });
-    }
-    if (url.pathname === "/api/desafios" && api.sesion) {
-      if (r.request().method() === "DELETE") api.desmarcados.push(Object.fromEntries(url.searchParams));
-      else api.desafios.push(JSON.parse(r.request().postData() ?? "{}"));
-      return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
-    }
-    if (url.pathname === "/api/cuenta" && api.sesion && r.request().method() === "DELETE") {
-      api.borrada = true;
-      api.sesion = false;
-      return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
-    }
-    if (url.pathname === "/api/pasos" && api.sesion) {
-      if (api.demoraPasos) await new Promise((ok) => setTimeout(ok, api.demoraPasos));
-      (api.pasos ??= []).push(JSON.parse(r.request().postData() ?? "{}"));
-      return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
-    }
-    if (url.pathname === "/api/progreso" && api.sesion && !url.searchParams.has("clase")) return r.fulfill({ status: 200, contentType: "application/json", body: '{"clases":[]}' });
-    if (url.pathname === "/api/progreso" && api.sesion) return r.fulfill({ status: 200, contentType: "application/json", body: '{"pasos":[],"entregas":[],"autoevaluaciones":[]}' });
-    if (url.pathname === "/api/evaluaciones" && api.sesion) return r.fulfill({ status: 200, contentType: "application/json", body: '{"verdaderoFalso":[],"intentos":[],"desafios":[]}' });
-    if (url.pathname.startsWith("/api/")) return r.fulfill({ status: 401, contentType: "application/json", body: '{"error":"sin sesión"}' });
-    return r.continue();
-  });
-  const reales = () => errores.filter((e) => !/Failed to load resource: the server responded with a status of 401/.test(e));
+  const api = apiFalsa();
+  await contexto.route("**/*", api.atender);
   try {
     await page.goto(base + ruta, { waitUntil: "load" });
     const detalle = await probar(page, api);
-    assert.deepEqual(reales(), [], "errores en la consola");
+    assert.deepEqual(errores, [], "errores en la consola");
     console.log(`ok ${ruta} (${detalle})`);
   } catch (e) {
     fallas.push(ruta);
     console.error(`FALLA ${ruta}: ${e.message}`);
-    for (const x of reales()) console.error(`  ${x}`);
+    for (const x of errores) console.error(`  ${x}`);
   } finally {
     await contexto.close();
   }
 }
 
 /**
- * Borrar la cuenta desde Mi avance: sin sesión no aparece; con sesión pide confirmar, «Cancelar» no borra nada y
- * «Sí, borrar todo» llama a DELETE /api/cuenta y borra lo que guardaba este navegador.
+ * «Llevar mi avance» de punta a punta, con dos navegadores (una compu y un celu) y la API falsa: crear la llave en uno
+ * (el bulto sube cifrado y la llave no está a la vista hasta pedirla), abrir su link en el otro y recuperar, que los
+ * cambios de cada lado lleguen al otro al sincronizar, el menú de arriba con el nombre de la llave, bajar y subir el
+ * archivo, salir de un dispositivo (con confirmación) y borrar del servidor.
  */
-async function probarBorrarCuenta(page, api) {
-  assert.equal(await page.locator("#borrar-cuenta").isVisible(), false, "sin sesión no se ofrece borrar la cuenta");
-  api.sesion = true;
-  await page.evaluate(() => localStorage.setItem("gufa:ejemplo:contar/01", JSON.stringify({ completos: ["previa"] })));
-  await page.reload({ waitUntil: "load" });
-  await page.locator("#borrar-cuenta").waitFor({ state: "visible" });
-  await page.locator("#borrar-pedir").click();
-  assert.match(await page.locator("#borrar-pregunta").textContent(), /puma-cobalto/, "la confirmación nombra la cuenta");
-  await page.locator("#borrar-no").click();
-  assert.equal(await page.locator("#borrar-confirmar").isVisible(), false);
-  assert.ok(!api.borrada, "cancelar no borra");
-  await page.locator("#borrar-pedir").click();
-  await page.locator("#borrar-si").click();
-  await page.locator("#borrar-hecho").waitFor({ state: "visible" });
-  assert.ok(api.borrada, "llamó a DELETE /api/cuenta");
-  const quedan = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("gufa:")));
-  assert.deepEqual(quedan, [], "borró lo que guardaba este navegador");
-  return "confirmar, cancelar y borrar";
+async function probarLlevar(ruta) {
+  const api = apiFalsa();
+  const errores = [];
+  const abrir = async (opciones = {}) => {
+    const contexto = await navegador.newContext({ permissions: ["clipboard-read", "clipboard-write"], acceptDownloads: true, ...opciones });
+    const page = await contexto.newPage();
+    page.setDefaultTimeout(10_000);
+    page.on("pageerror", (e) => errores.push(`pageerror: ${e.message}`));
+    page.on("console", (m) => m.type() === "error" && errores.push(`console: ${m.text()}`));
+    await contexto.route("**/*", api.atender);
+    return { contexto, page };
+  };
+  const compu = await abrir();
+  const celu = await abrir({ viewport: { width: 320, height: 640 } });
+  const claves = (page) => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("gufa:")).sort());
+  const nombre = (page) => page.locator("[data-sesion-nombre]").textContent();
+  try {
+    const A = compu.page;
+    const B = celu.page;
+    const en = ruta.startsWith("/en/");
+    // La compu tiene avance y una preferencia (la barra de contenidos), que no viaja.
+    await A.goto(base + ruta, { waitUntil: "load" });
+    await A.evaluate(() => {
+      localStorage.setItem("gufa:ejemplo:contar/01", JSON.stringify({ completos: ["previa"], fechas: { previa: "2026-12-01T10:00:00.000Z" }, entregas: {}, autoev: {} }));
+      localStorage.setItem("gufa:contenidos", "oculta");
+    });
+    await A.reload({ waitUntil: "load" });
+    assert.equal((await nombre(A)).trim(), en ? "My progress" : "Mi avance", "sin llave, el menú dice Mi avance");
+    await A.locator("#crear").waitFor({ state: "visible" });
+    assert.ok(await A.locator("#llave").isHidden(), "sin llave no hay llave que mostrar");
+
+    // Crear: sube un bulto cifrado; la página muestra la llave para guardarla.
+    await A.locator("[data-crear]").click();
+    await A.locator("#llave").waitFor({ state: "visible" });
+    assert.equal(api.bultos.size, 1, "no subió el bulto");
+    const [[id, bulto]] = api.bultos;
+    assert.ok(!bulto.datos.toString("latin1").includes("previa") && !bulto.datos.toString("latin1").includes("contar"), "el bulto no va cifrado");
+    const link = await A.locator("[data-link]").inputValue();
+    assert.match(link, new RegExp(`^${base}${en ? "/en" : ""}/avance/#[A-Za-z0-9_-]{22}$`));
+    assert.ok(!link.includes(id), "el id del servidor sale de la llave, pero no es la llave");
+    await A.locator("[data-qr] svg").waitFor({ state: "attached" });
+    const nombreA = (await nombre(A)).trim();
+    assert.match(nombreA, /^[a-z]+-[a-z]+-[0-9]{2}$/, `el menú no muestra el nombre de la llave: «${nombreA}»`);
+    assert.ok(!(await A.locator(".encabezado").textContent()).includes(link.split("#")[1]), "la llave quedó a la vista en el encabezado");
+    // Al recargar, la llave no se muestra hasta pedirla.
+    await A.reload({ waitUntil: "load" });
+    await A.locator("#llave").waitFor({ state: "visible" });
+    assert.ok(await A.locator("[data-a-la-vista]").isHidden(), "la llave se ve sin pedirla");
+    assert.equal(await A.locator("[data-link]").inputValue(), "");
+
+    // El celu abre el link (como desde el QR): la llave sale de la barra de direcciones y pregunta antes de sumar.
+    await B.goto(link, { waitUntil: "load" });
+    await B.locator("[data-desde-link]").waitFor({ state: "visible" });
+    assert.ok(!B.url().includes("#"), "la llave quedó en la barra de direcciones");
+    await B.locator("[data-desde-link-si]").click();
+    await B.waitForFunction(() => localStorage.getItem("gufa:ejemplo:contar/01"));
+    assert.deepEqual(await claves(B), ["gufa:ejemplo:contar/01"], "trajo de más (las preferencias no viajan)");
+    await B.locator("#llave").waitFor({ state: "visible" });
+    assert.equal((await nombre(B)).trim(), nombreA, "el celu no muestra la misma llave");
+    // En 320 px el nombre entra cortado, sin desbordar el encabezado.
+    assert.ok(await B.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "a 320 px el encabezado desborda");
+
+    // El celu avanza y sincroniza; la compu sincroniza desde el menú de arriba y lo recibe.
+    await B.evaluate(() => localStorage.setItem("gufa:ejemplo:contar/02", JSON.stringify({ completos: ["previa"], fechas: {}, entregas: {}, autoev: {} })));
+    await B.locator("[data-sincronizar]").click();
+    for (let i = 0; i < 50 && api.bultos.get(id).version < 2; i++) await B.waitForTimeout(100);
+    assert.equal(api.bultos.get(id).version, 2, "el celu no subió su avance");
+    await A.locator("[data-sesion-menu] summary").click();
+    await A.locator("[data-sesion-accion=sincronizar]").click();
+    await A.waitForFunction(() => localStorage.getItem("gufa:ejemplo:contar/02"));
+    assert.deepEqual(await claves(A), ["gufa:contenidos", "gufa:ejemplo:contar/01", "gufa:ejemplo:contar/02"]);
+
+    // El archivo: se baja sin servidor y se vuelve a subir.
+    const [descarga] = await Promise.all([A.waitForEvent("download"), A.locator("[data-bajar]").click()]);
+    const archivo = JSON.parse(readFileSync(await descarga.path(), "utf8"));
+    assert.equal(archivo.formato, "pathsto-avance");
+
+    // Salir de la compu: pide confirmar nombrando la llave; cancelar no borra; salir borra la llave y el avance, no las
+    // preferencias, y lo del servidor queda.
+    await A.goto(`${base}${en ? "/en" : ""}/avance/#salir`, { waitUntil: "load" });
+    const confirmar = A.locator("[data-confirmar=salir]");
+    await confirmar.waitFor({ state: "visible" });
+    assert.ok((await confirmar.textContent()).includes(nombreA), "la confirmación no nombra la llave");
+    await confirmar.locator("[data-no]").click();
+    assert.ok(await confirmar.isHidden());
+    assert.equal((await claves(A)).length, 3, "cancelar borró algo");
+    await A.locator("[data-pedir=salir]").click();
+    await confirmar.locator("[data-si]").click();
+    await A.locator("#crear").waitFor({ state: "visible" });
+    assert.deepEqual(await claves(A), ["gufa:contenidos"], "salir no borró el avance de este navegador");
+    assert.equal(await A.evaluate(() => localStorage.getItem("gufa-llave")), null, "salir no borró la llave");
+    assert.equal((await nombre(A)).trim(), en ? "My progress" : "Mi avance");
+    assert.equal(api.bultos.size, 1, "salir borró lo del servidor");
+    // El archivo bajado lo devuelve.
+    await A.locator("[data-subir]").setInputFiles(await descarga.path());
+    await A.waitForFunction(() => localStorage.getItem("gufa:ejemplo:contar/02"));
+
+    // Borrar del servidor, desde el celu: el bulto se va y el celu queda con su avance, sin llave.
+    await B.goto(`${base}${en ? "/en" : ""}/avance/#borrar`, { waitUntil: "load" });
+    await B.locator("[data-confirmar=borrar] [data-si]").click();
+    await B.locator("#crear").waitFor({ state: "visible" });
+    assert.equal(api.bultos.size, 0, "no borró del servidor");
+    assert.deepEqual(await claves(B), ["gufa:ejemplo:contar/01", "gufa:ejemplo:contar/02"]);
+    // Y el link ya no abre nada.
+    await A.goto(link, { waitUntil: "load" });
+    const antes = api.pedidos.length;
+    await A.locator("[data-desde-link-si]").click();
+    for (let i = 0; i < 50 && api.pedidos.length === antes; i++) await A.waitForTimeout(100);
+    await A.waitForTimeout(200);
+    assert.equal(await A.evaluate(() => localStorage.getItem("gufa-llave")), null);
+    assert.ok(await A.locator("[data-desde-link]").isVisible(), "con un link que ya no abre nada, sigue ofreciendo recuperar");
+
+    const reales = errores.filter((e) => !/status of 404/.test(e));
+    assert.deepEqual(reales, [], "errores en la consola");
+    assert.deepEqual(api.afuera, [], "pidió cosas a otro sitio");
+    console.log(`ok ${ruta} (llave ${nombreA}: crear, recuperar con el link, sincronizar, archivo, salir y borrar)`);
+  } catch (e) {
+    fallas.push(`${ruta} llevar`);
+    console.error(`FALLA ${ruta} llevar: ${e.message}`);
+    for (const x of errores) console.error(`  ${x}`);
+  } finally {
+    await compu.contexto.close();
+    await celu.contexto.close();
+  }
 }
 
 /** El pie: contentinfo, los repos de caminos.json y el selector de tema, que se recuerda como el del encabezado. */
@@ -774,7 +882,7 @@ async function probarPie(page) {
 }
 
 /** La página de la evaluación de una materia: copiar el examinador y las casillas guardadas. */
-async function probarEvaluarte(page, api) {
+async function probarEvaluarte(page) {
   const hecho = [];
   const raiz = page.locator("#evaluarte");
   const { ambito, materia } = await raiz.evaluate((el) => ({ ambito: el.dataset.ambito, materia: el.dataset.materia }));
@@ -862,7 +970,7 @@ async function probarEvaluarte(page, api) {
       await resolverCaso(primero.id, primero.preguntas);
       await marcarTodo();
       await guardarIntento();
-      await assertTexto(page.locator("#lista-guardado"), /\/entrar\//, "html");
+      await assertTexto(page.locator("#lista-guardado"), /navegador|browser/);
       const [i] = (await leer(clave("intentos"))).intentos;
       assert.equal(i.caso, primero.id);
       assert.equal(i.confianza.length, primero.preguntas);
@@ -885,24 +993,21 @@ async function probarEvaluarte(page, api) {
         if (regla.desafios.length) assert.ok(faltan.some((h) => /\/desafios\/\d{2}\/$/.test(h)), `lo que falta no lleva a cada desafío: ${faltan}`);
       }
 
-      // La variante, hoy y con sesión: el intento va también a la API.
-      api.sesion = true;
+      // La variante, hoy.
       await page.reload({ waitUntil: "load" });
       await resolverCaso(variante.id, variante.preguntas);
       await marcarTodo();
       await guardarIntento();
-      assert.equal(api.intentos.length, 1, "con sesión, el intento no llegó a la API");
-      const enviado = api.intentos[0];
-      assert.deepEqual([enviado.carrera, enviado.materia, enviado.caso], [ambito, materia, variante.id]);
-      assert.ok(enviado.id && enviado.version && enviado.fecha);
-      assert.equal((await leer(clave("intentos"))).intentos.length, 2);
+      const intentos = (await leer(clave("intentos"))).intentos;
+      assert.equal(intentos.length, 2);
+      assert.equal(intentos[1].caso, variante.id);
+      assert.ok(intentos[1].id && intentos[1].fecha);
       await assertTexto(page.locator("#lista-intentos"), new RegExp(`${variante.id}[\\s\\S]*${primero.id}`));
 
       // Con el verdadero o falso aprobado, cuenta como aprobada para vos, acá y en Mi avance.
       if (regla.verdaderoFalso) {
         await page.evaluate(([k]) => localStorage.setItem(k, JSON.stringify({ intentos: [{ fecha: new Date().toISOString(), puntaje: 20, total: 20, aprueba: 16, aprobado: true }] })), [clave()]);
       }
-      api.sesion = false;
       await page.reload({ waitUntil: "load" });
       // Con desafíos, falta marcar sus pruebas; marcadas (como lo deja la página de cada desafío), ya cuenta.
       if (regla.desafios.length) {
@@ -997,7 +1102,7 @@ async function probarEvaluarte(page, api) {
 }
 
 /** El verdadero o falso: sorteo, corrección, puntaje, explicaciones, otro intento y el resultado guardado. */
-async function probarVerdaderoFalso(page, api) {
+async function probarVerdaderoFalso(page) {
   const raiz = page.locator("#vf");
   await page.locator("#vf.listo").waitFor({ state: "attached" });
   const datos = await raiz.evaluate((el) => ({ ...el.dataset, criterios: JSON.parse(el.dataset.criterios) }));
@@ -1070,11 +1175,10 @@ async function probarVerdaderoFalso(page, api) {
   const local = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "{}"), clave);
   assert.equal(local.intentos?.length, 1, "el intento no quedó guardado en el navegador");
   assert.deepEqual([local.intentos[0].puntaje, local.intentos[0].total, local.intentos[0].aprobado], [puntaje, total, aprobado]);
-  await assertTexto(page.locator("#vf-guardado"), /\/entrar\//, "html");
+  await assertTexto(page.locator("#vf-guardado"), /navegador|browser/);
   await assertTexto(page.locator("#vf-ultimo"), new RegExp(`\\b${puntaje}\\b`));
 
-  // Otro intento, ahora con sesión: vuelve a sortear, sin respuestas, y el resultado va a la API.
-  api.sesion = true;
+  // Otro intento: vuelve a sortear, sin respuestas, y el resultado queda en el navegador.
   await page.locator("#vf-resultado [data-accion=otro]").click();
   assert.ok(await page.locator("#vf-resultado").isHidden());
   await sorteo();
@@ -1083,20 +1187,16 @@ async function probarVerdaderoFalso(page, api) {
   await page.locator("#vf-corregir").click();
   await assertTexto(page.locator("#vf-puntaje"), new RegExp(`^0\\D+${total}\\b`));
   await page.waitForFunction(() => document.querySelector("#vf-guardado")?.textContent?.trim());
-  assert.equal(api.guardadas.length, 1, "con sesión, el resultado no llegó a la API");
-  const g = api.guardadas[0];
-  assert.deepEqual([g.carrera, g.clase, g.pregunta, g.version, g.correcta], [datos.ambito, `${datos.materia}/evaluacion`, "verdadero-falso", datos.version, false]);
-  assert.equal(JSON.parse(g.respuesta).puntaje, 0);
-  assert.equal((await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), clave)).intentos.length, 2);
-  // Cada intento guarda cómo le fue en cada afirmación, para la cola de repaso; con sesión, también en la API.
+  const intentos = (await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), clave)).intentos;
+  assert.equal(intentos.length, 2);
+  assert.deepEqual([intentos[1].puntaje, intentos[1].aprobado], [0, false]);
+  // Cada intento guarda cómo le fue en cada afirmación, para la cola de repaso.
   const respuestas = (await page.evaluate((k) => JSON.parse(localStorage.getItem(`${k}:respuestas`) ?? "{}"), clave)).respuestas ?? [];
   assert.equal(respuestas.length, 2, "las respuestas de cada intento no quedaron en el navegador");
   assert.deepEqual([respuestas[0].respuestas[primero[0].id], respuestas[0].respuestas[primero[1].id], respuestas[0].respuestas[primero[2].id]], ["mal", "no-se", "bien"]);
-  for (let i = 0; i < 50 && !api.respuestas.length; i++) await new Promise((ok) => setTimeout(ok, 100));
-  assert.equal(api.respuestas.length, 1, "con sesión, las respuestas no llegaron a la API");
-  assert.equal(api.respuestas[0].repaso, false);
-  assert.deepEqual(JSON.parse(g.respuesta).flojos, datos.criterios.map((c) => c.prefijo), "con todo «No sé», todos los criterios quedan flojos");
-  return `${total} afirmaciones, ${porCriterio} por criterio, mínimo ${minimo} en cada uno; ${puntaje} de ${total} con ${flojos.length} flojo(s) y otro intento guardado en la API`;
+  assert.equal(respuestas[1].repaso, false);
+  await assertTexto(page.locator("#vf-flojos"), new RegExp(`\\b${datos.criterios.length}\\b`));
+  return `${total} afirmaciones, ${porCriterio} por criterio, mínimo ${minimo} en cada uno; ${puntaje} de ${total} con ${flojos.length} flojo(s) y otro intento`;
 }
 
 /**
@@ -1147,10 +1247,10 @@ async function probarRepaso(page) {
   return `repaso de ${prefijo} desde Mi avance: ${visibles.length} afirmación(es) nuevas, vuelve en 7 días`;
 }
 
-/** «Pasé las pruebas» en la página de un desafío: marcar, desmarcar, con y sin sesión, y lo que muestra Mi avance. */
-async function probarPruebasDesafio(page, api) {
+/** «Pasé las pruebas» en la página de un desafío: marcar, desmarcar y lo que muestra Mi avance. */
+async function probarPruebasDesafio(page) {
   const raiz = page.locator("#pruebas-desafio");
-  const { ambito, materia, version, desafio } = await raiz.evaluate((el) => ({ ...el.dataset }));
+  const { ambito, materia, desafio } = await raiz.evaluate((el) => ({ ...el.dataset }));
   const numero = Number(desafio);
   const clave = `gufa:${ambito}:${materia}/desafios`;
   const leer = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null"), clave);
@@ -1160,13 +1260,13 @@ async function probarPruebasDesafio(page, api) {
   assert.ok(await formulario.isVisible() && (await hecho.isHidden()), "arranca sin marcar");
   assert.ok(((await raiz.locator("label[for=prueba-salida]").textContent()) ?? "").trim().length > 5, "el campo de la salida no tiene label");
 
-  // Sin sesión: queda en el navegador, con la salida, y ofrece entrar.
+  // Queda en el navegador, con la salida.
   await raiz.locator("#prueba-salida").fill(salida);
   await formulario.locator("button[type=submit]").click();
   await hecho.waitFor({ state: "visible" });
   assert.ok(await formulario.isHidden());
-  await assertTexto(raiz.locator("[data-aviso]"), /\/entrar\//, "html");
-  let guardado = await leer();
+  await assertTexto(raiz.locator("[data-aviso]"), /navegador|browser/);
+  const guardado = await leer();
   assert.deepEqual(guardado.pasadas.map((p) => [p.desafio, p.salida]), [[numero, salida]]);
   await page.reload({ waitUntil: "load" });
   await hecho.waitFor({ state: "visible" });
@@ -1177,27 +1277,11 @@ async function probarPruebasDesafio(page, api) {
   await formulario.waitFor({ state: "visible" });
   assert.equal(await leer(), null, "desmarcar no lo borró del navegador");
 
-  // Con sesión: va también a la API, y desmarcar también.
-  api.sesion = true;
+  // Marcado otra vez, sin salida: Mi avance muestra la materia empezada y el desafío contado.
   await page.reload({ waitUntil: "load" });
   await formulario.locator("button[type=submit]").click();
   await hecho.waitFor({ state: "visible" });
-  await page.waitForFunction(() => document.querySelector("#pruebas-desafio [data-aviso]")?.textContent?.trim());
-  assert.equal(api.desafios.length, 1, "con sesión, no llegó a la API");
-  const enviado = api.desafios[0];
-  assert.deepEqual([enviado.carrera, enviado.materia, enviado.version, enviado.desafio, enviado.salida], [ambito, materia, version, numero, ""]);
-  assert.ok(enviado.fecha);
   assert.ok(await raiz.locator("[data-evidencia]").isHidden(), "sin salida pegada no hay nada que mostrar");
-  await raiz.locator("[data-desmarcar]").click();
-  await formulario.waitFor({ state: "visible" });
-  for (let i = 0; i < 50 && !api.desmarcados.length; i++) await new Promise((ok) => setTimeout(ok, 100));
-  assert.deepEqual(api.desmarcados, [{ carrera: ambito, materia, desafio }]);
-
-  // Sin sesión otra vez, marcado: Mi avance muestra la materia empezada y el desafío contado.
-  api.sesion = false;
-  await page.reload({ waitUntil: "load" });
-  await formulario.locator("button[type=submit]").click();
-  await hecho.waitFor({ state: "visible" });
   const prefijo = new URL(page.url()).pathname.startsWith("/en/") ? "/en" : "";
   await page.goto(`${base}${prefijo}/mi-avance/`, { waitUntil: "load" });
   await page.locator(".gufa-avance-carrera a.gufa-cuadro:not(.cargando)").first().waitFor({ timeout: 5000 });
@@ -1219,7 +1303,7 @@ async function probarPruebasDesafio(page, api) {
     assert.match(clases, /\ben-curso\b/, `marcar el desafío no empieza ${materia}: «${clases}»`);
     assert.ok(estado.includes(t("avance.largo.desafios", { n: total, pasados: 1 })), `Mi avance no cuenta el desafío: «${estado}»`);
   }
-  return `desafío ${numero} marcado y desmarcado, con y sin sesión, contado en Mi avance`;
+  return `desafío ${numero} marcado y desmarcado, contado en Mi avance`;
 }
 
 // --- Imágenes, fórmulas y diagramas (tools/medios.mjs)
@@ -1309,7 +1393,7 @@ async function probarMedios(page, api) {
  * navegador y, con sesión, en la API), se puede cambiar, y se cierra cuando la pregunta ya se respondió en su chequeo,
  * que recuerda qué se había elegido.
  */
-async function probarDecision(page, api) {
+async function probarDecision(page) {
   const caja = page.locator("#decision");
   // Va después de la pregunta previa y del repaso, antes de la apertura o de la primera lectura.
   const orden = await page.evaluate(() => [...document.querySelectorAll(".gufa-pantalla")].map((p) => (p.id === "decision" ? "decision" : p.dataset.tipo)));
@@ -1344,18 +1428,11 @@ async function probarDecision(page, api) {
   await assertTexto(caja.locator(".gufa-decision-elegida"), /\S/);
   assert.deepEqual(await leer(), { respuesta: "1", correcta: null });
 
-  // Con sesión, la elección va a la API como una respuesta más de la clase.
-  api.sesion = true;
+  // Al volver sigue marcada, y se puede cambiar mientras no se respondió el chequeo.
   await page.reload({ waitUntil: "load" });
-  // La clase marca la elección cuando terminó de juntar lo de este navegador con lo de la cuenta.
   await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
   assert.ok(await radios.nth(1).isChecked(), "al volver, la elección sigue marcada");
   await radios.nth(0).check();
-  for (let i = 0; i < 50 && !api.guardadas.length; i++) await page.waitForTimeout(100);
-  assert.equal(api.guardadas.at(-1)?.pregunta, id);
-  assert.equal(api.guardadas.at(-1)?.respuesta, "0");
-  assert.equal(api.guardadas.at(-1)?.correcta, null);
-  // La API respondió; el navegador guarda su copia después.
   for (let i = 0; i < 50 && (await leer())?.respuesta !== "0"; i++) await page.waitForTimeout(100);
   assert.deepEqual(await leer(), { respuesta: "0", correcta: null });
 
@@ -1367,7 +1444,6 @@ async function probarDecision(page, api) {
     v.autoev[q] = { respuesta: c, correcta: true };
     localStorage.setItem(k, JSON.stringify(v));
   }, [clave, pregunta, correcta]);
-  api.sesion = false;
   await page.reload({ waitUntil: "load" });
   await assertTexto(caja.locator(".gufa-decision-elegida"), /\S/);
   assert.ok(await radios.nth(0).isDisabled(), "respondida en el chequeo, la decisión ya no se cambia");
@@ -1431,7 +1507,7 @@ async function contestarTarjeta(tarjeta, bien = true) {
  * la cápsula queda leída (el ✓, el hilo y gufa:<curso>:<id> en el navegador) y, con sesión, la API recibe el paso «leida»
  * y cada respuesta con el id del curso. Al volver, la página lleva a la primera sin leer.
  */
-async function probarCapsulas(page, api) {
+async function probarCapsulas(page) {
   const datos = JSON.parse(await page.locator("[data-capsulas-datos]").textContent());
   const tarjetas = page.locator(".cap-mazo > li[data-id]");
   const primera = tarjetas.first();
@@ -1445,24 +1521,25 @@ async function probarCapsulas(page, api) {
     assert.ok(!(await opcion.locator(".cap-respuesta").evaluate((d) => d.open)), "sin contestar, la respuesta sigue cerrada");
     assert.ok(!(await opcion.locator(".cap-respuesta > summary").isVisible()), "con JS, la respuesta no se ofrece antes de contestar");
   }
-  api.sesion = true;
+  // Sin llave, el aviso de que queda en este navegador lleva a «Llevar mi avance».
+  const aviso = page.locator("[data-sesion]");
+  await aviso.waitFor({ state: "visible" });
+  assert.match(await aviso.locator("a").getAttribute("href"), /\/avance\/$/);
   await page.reload({ waitUntil: "load" });
   await page.locator("[data-progreso-texto]").waitFor();
   await contestarTarjeta(tarjetas.first());
   await page.waitForFunction(([c, i]) => JSON.parse(localStorage.getItem(`gufa:${c}:${i}`) ?? "{}").completos?.includes("leida"), [datos.curso, id]);
   assert.ok(await primera.locator("[data-leida]").isVisible(), "la cápsula leída muestra su ✓");
   await assertTexto(page.locator("[data-progreso-texto]"), /\b1\b/);
-  for (let i = 0; i < 20 && !(api.pasos ?? []).length; i++) await new Promise((ok) => setTimeout(ok, 100));
-  assert.ok((api.pasos ?? []).some((p) => p.carrera === datos.curso && p.clase === id && p.paso === "leida"), "con sesión, la API recibe el paso leida con el id del curso");
   const preguntas = (await primera.getAttribute("data-preguntas")).split(" ");
-  for (const q of preguntas) assert.ok(api.guardadas.some((g) => g.carrera === datos.curso && g.clase === id && g.pregunta === q), `con sesión, la API recibe la respuesta ${q}`);
+  const autoev = await page.evaluate(([c, i]) => JSON.parse(localStorage.getItem(`gufa:${c}:${i}`)).autoev, [datos.curso, id]);
+  for (const q of preguntas) assert.ok(q in autoev, `la respuesta ${q} no quedó en el navegador`);
   // Al volver sin dirección, la página lleva a la primera sin leer (si hay otra).
-  api.sesion = false;
   if ((await tarjetas.count()) > 1) {
     await page.goto(page.url().split("#")[0], { waitUntil: "load" });
     await page.waitForFunction(() => scrollY > 100, null, { timeout: 5000 });
   }
-  return `${await tarjetas.count()} cápsula(s), ${id} leída, en el navegador y en la API`;
+  return `${await tarjetas.count()} cápsula(s), ${id} leída, en el navegador`;
 }
 
 /**
@@ -1865,9 +1942,9 @@ async function probarCapsulasSinJs(ruta) {
  * la decisión está cerrada (ni Seguir ni su dirección llevan ahí), así Seguir nunca lleva a una pantalla que vuelve
  * atrás. Desde la decisión, Seguir dice «Seguir: <título del paso siguiente>» y lleva a ese paso. Desde una lectura o un
  * recurso, Seguir lo da por hecho: el contador y la barra suben, el tiempo que queda baja y queda así al recargar, sin
- * sesión (en el navegador) y con sesión (POST /api/pasos).
+ * en el navegador. Un doble toque en Seguir cuenta un solo paso.
  */
-async function probarSeguirDesdeDecision(page, api) {
+async function probarSeguirDesdeDecision(page) {
   const idioma = new URL(page.url()).pathname.startsWith("/en/") ? "en" : "es";
   const textos = JSON.parse(readFileSync(join(raizRepo, `site/src/textos/${idioma}.json`), "utf8"));
   const visible = () => page.locator(".gufa-pantalla:not([hidden])").getAttribute("id");
@@ -1955,29 +2032,18 @@ async function probarSeguirDesdeDecision(page, api) {
     await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
     assert.deepEqual(await cifras(), ahora, "al recargar, el progreso no quedó");
 
-    // Con sesión: lo del navegador sube a la cuenta y Seguir en la lectura siguiente va a la API.
-    api.sesion = true;
-    await page.reload({ waitUntil: "load" });
-    await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
-    assert.equal((await cifras()).hechos, ahora.hechos, "con sesión, el contador no muestra lo hecho en el navegador");
-    assert.ok(api.pasos.some((p) => `paso-${p.paso}` === despues), "con sesión, lo hecho en el navegador no subió a la cuenta");
+    // Un doble toque en Seguir, en la lectura siguiente: un solo paso más.
     const otra = await page.evaluate(() => {
       const a = document.querySelector(".gufa-paso.actual");
       return a && (a.dataset.tipo === "lectura" || a.dataset.tipo === "recurso") ? a.id : null;
     });
     if (otra) {
       await irAlActual(page);
-      const n = api.pasos.length;
-      // Doble toque mientras la API tarda en responder: un solo POST /pasos.
-      api.demoraPasos = 400;
       await seguir.dblclick();
       await page.locator(`#${otra}.completo`).waitFor({ state: "attached", timeout: 5000 });
-      await page.waitForTimeout(600);
-      api.demoraPasos = 0;
-      assert.equal(api.pasos.length, n + 1, `con sesión, Seguir con doble toque mandó ${api.pasos.length - n} POST /pasos (tiene que ser uno)`);
-      assert.equal((await cifras()).hechos, ahora.hechos + 1, "con sesión, Seguir en una lectura no subió el contador");
+      await page.waitForTimeout(300);
+      assert.equal((await cifras()).hechos, ahora.hechos + 1, "Seguir con doble toque no contó un solo paso");
     }
-    api.sesion = false;
   }
 
   // En el chequeo donde vuelve la pregunta, «Todavía no sé» se compara como «no sabías»; Mi avance también lo dice.

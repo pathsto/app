@@ -1,13 +1,13 @@
 // La barra de contenidos en el navegador (src/components/Contenidos.astro):
-//   · Marca las clases hechas con el progreso guardado: el de este navegador y, con sesión, el de la cuenta.
+//   · Marca las clases hechas con el progreso guardado en este navegador.
 //   · En la clase actual, copia el estado de cada paso (hecho, bloqueado, el que se ve) de la clase misma, que lo dibuja
 //     src/lib/clase.ts; los enlaces #paso-<id> los atiende la clase, como los de «Elegir otro paso».
 //   · En compu ancha (80rem o más) se esconde y vuelve, y lo recuerda (gufa:contenidos; un script en la cabeza lo aplica
 //     antes de pintar). Más angosto es un panel: lo abre el botón «Contenidos» (un enlace a la barra, desde el HTML), lo
 //     cierran Escape, tocar el fondo (que no toca lo de atrás) o elegir un enlace.
-//   · Con sesión, las clases hechas de la cuenta. Sin sesión no pide nada: pregunta a la cuenta solo si este navegador vio
-//     una sesión o si la clase, que sí pregunta, se entera de que hay una (haySesion y gufa:sesion en api.ts).
-import { claveLocal, haySesion, recordarSesion } from "./api";
+//   · No le pide nada a la API: el avance está en este navegador. Si llega avance de otro dispositivo (la llave de «Llevar
+//     mi avance» sincroniza sola, sesion-cliente.ts), vuelve a marcar.
+import { claveLocal } from "./local";
 
 const CLAVE = "gufa:contenidos";
 
@@ -91,7 +91,7 @@ export function iniciarContenidos(nav: HTMLElement) {
   });
   expandido();
 
-  // --- Las clases hechas: todos sus pasos completos, en este navegador o en la cuenta.
+  // --- Las clases hechas: todos sus pasos completos, en este navegador.
   const ambito = nav.dataset.ambito!;
   const clases = [...nav.querySelectorAll<HTMLElement>("li[data-clase]")];
   const hechos = new Map<string, number>();
@@ -114,34 +114,19 @@ export function iniciarContenidos(nav: HTMLElement) {
       estado(li, hecha ? nav.dataset.hecha! : "");
     }
   };
-  for (const li of clases) {
-    try {
-      const e = JSON.parse(localStorage.getItem(claveLocal(ambito, li.dataset.clase!, nav.dataset.antes)) ?? "null");
-      if (Array.isArray(e?.completos)) hechos.set(li.dataset.clase!, e.completos.length);
-    } catch {
-      // Lo que no tenga forma no cuenta.
+  const leerHechos = () => {
+    for (const li of clases) {
+      try {
+        const e = JSON.parse(localStorage.getItem(claveLocal(ambito, li.dataset.clase!, nav.dataset.antes)) ?? "null");
+        if (Array.isArray(e?.completos)) hechos.set(li.dataset.clase!, e.completos.length);
+      } catch {
+        // Lo que no tenga forma no cuenta.
+      }
     }
-  }
-  marcar();
-  // Con sesión, lo de la cuenta. Sin preguntarle a la API: si este navegador vio una sesión, o cuando otro script de la
-  // página (la clase) se entera de que hay una.
-  let pedido = false;
-  const deLaCuenta = () => {
-    if (pedido) return;
-    pedido = true;
-    fetch(`/api/progreso?carrera=${encodeURIComponent(ambito)}`, { credentials: "same-origin" })
-      .then((r) => {
-        if (r.status === 401) recordarSesion(false);
-        return r.ok ? r.json() : null;
-      })
-      .then((r: { clases?: { clase: string; pasos: number }[] } | null) => {
-        for (const c of r?.clases ?? []) hechos.set(c.clase, Math.max(hechos.get(c.clase) ?? 0, c.pasos));
-        marcar();
-      })
-      .catch(() => {});
+    marcar();
   };
-  if (haySesion()) deLaCuenta();
-  addEventListener("gufa:sesion", (e) => (e as CustomEvent<boolean>).detail && deLaCuenta());
+  leerHechos();
+  addEventListener("gufa:avance", leerHechos);
 
   const clase = document.getElementById("clase");
 

@@ -72,10 +72,9 @@ const datos = { curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("cap
 </Pagina>
 
 <script>
-  // Con lo leído en este navegador y, con sesión, en la cuenta: «Seguir» lleva a la primera sin leer y cada unidad dice
-  // cuántas leíste.
-  import { api, claveLocal, yo } from "../../../../lib/api";
-  import { LEIDA, juntar, leerEstado, leida, pendientes, retomar, type EstadoCapsula } from "../../../../lib/capsulas-repaso";
+  // Con lo leído en este navegador: «Seguir» lleva a la primera sin leer y cada unidad dice cuántas leíste.
+  import { claveLocal } from "../../../../lib/local";
+  import { leerEstado, leida, pendientes, retomar, type EstadoCapsula } from "../../../../lib/capsulas-repaso";
   const el = document.querySelector("[data-curso-datos]");
   if (el) {
     const d = JSON.parse(el.textContent ?? "{}") as {
@@ -98,7 +97,7 @@ const datos = { curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("cap
     );
     const leidas = new Set(d.catalogo.filter((c) => leida(estados.get(c.id)!)).map((c) => c.id));
     const dibujar = () => {
-      // Los repasos de hoy, con lo que se sabe acá (la página de repaso trae además las respuestas de la cuenta).
+      // Los repasos de hoy, con lo que se sabe en este navegador.
       const n = pendientes(d.catalogo.map((c) => ({ id: c.id, estado: estados.get(c.id)!, preguntas: ["?"] })), d.repaso, new Date()).length;
       const repasar = document.querySelector<HTMLAnchorElement>("[data-repasar]");
       if (repasar && n) {
@@ -119,19 +118,5 @@ const datos = { curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("cap
       }
     };
     dibujar();
-    void yo().then(async (alumno) => {
-      if (!alumno) return;
-      try {
-        const r = await api<{ clases?: { clase: string; ultimo?: string | null }[] }>(`/progreso?carrera=${encodeURIComponent(d.curso)}`);
-        for (const c of r.clases ?? []) {
-          if (!estados.has(c.clase)) continue;
-          leidas.add(c.clase);
-          estados.set(c.clase, juntar(estados.get(c.clase)!, { completos: [LEIDA], fechas: c.ultimo ? { [LEIDA]: c.ultimo } : {} }));
-        }
-        dibujar();
-      } catch {
-        // Queda lo de este navegador.
-      }
-    });
   }
 </script>

@@ -170,7 +170,7 @@
     },
     "datos": {
       "titulo": "Estudiar sin dar tus datos",
-      "texto": "Podés estudiar sin cuenta: el avance queda en tu navegador. Si entrás con tu mail, el mail sirve para mandarte el link de entrada y no se guarda: se guarda una huella que encuentra tu cuenta sin decir cuál es el mail. La cuenta lleva un nombre puesto al azar, y lo que hacés no se muestra a otros.",
+      "texto": "No hay cuentas ni mails: el avance queda en tu navegador. Si querés seguir en otro dispositivo, creás una llave y tu avance viaja cifrado: solo lo abre quien tenga el link de esa llave, y nosotros no.",
       "github": "Proponer cambios es otra cosa: se hace en GitHub, con una cuenta de GitHub, y lo que proponés es público."
     }
   },
@@ -219,7 +219,7 @@
     "juntoCon": " · junto con {m}",
     "necesita": " · necesita {lista}",
     "necesitaTodas": " · necesita todas las anteriores",
-    "entrar": "<a href=\"{href}\">Entrá con tu mail</a> para guardar tu progreso. Podés leer igual sin entrar.",
+    "entrar": "Tu avance queda en este navegador. <a href=\"{href}\">Llevalo a otro dispositivo</a> con una llave.",
     "seguiDonde": {
       "one": "Seguí donde quedaste: <a href=\"{href}\">{clase}</a> ({n} paso completo).",
       "other": "Seguí donde quedaste: <a href=\"{href}\">{clase}</a> ({n} pasos completos)."
@@ -233,7 +233,7 @@
     "primer_paso": "Paso {paso} · empezá acá",
     "programa": "Programa",
     "desafio": "Desafío {numero}",
-    "cuenta": "Mi cuenta",
+    "cuenta": "Llevar mi avance",
     "acerca": "Cómo funciona",
     "sinClases": "{t} · todavía sin clases",
     "evaluacion": "Evaluación"
@@ -278,7 +278,7 @@
       "one": "{n} obra",
       "other": "{n} obras"
     },
-    "avisoSesion": "No entraste: tu progreso se guarda solo en este navegador. <a id=\"link-entrar\" href=\"{href}\">Entrá con tu mail</a> para guardarlo en tu cuenta.",
+    "avisoSesion": "Tu progreso se guarda en este navegador. <a id=\"link-entrar\" href=\"{href}\">Llevalo a otro dispositivo</a> con una llave.",
     "fin": "Terminaste la clase. Repasala en unos días: lo que se repasa espaciado se olvida menos.",
     "bajada": {
       "one": "{n} paso · {t}. Cada paso se abre cuando terminás el anterior.",
@@ -441,7 +441,6 @@
     "boton": "Entregar"
   },
   "guardar": {
-    "sesion": "Tu sesión venció. <a href=\"{href}\">Entrá de nuevo</a>; lo que escribiste queda guardado en este navegador.",
     "error": "No se pudo guardar: {msg}",
     "errorSolo": "No se pudo guardar.",
     "masTexto": "Escribí un poco más (al menos {n} caracteres). Lo que importa es que lo pienses vos."
@@ -547,9 +546,7 @@
       "verSalida": "La salida que pegaste",
       "desmarcar": "Desmarcar",
       "desmarcado": "Quedó sin marcar.",
-      "guardadoLocal": "Guardado solo en este navegador. <a href=\"{href}\">Entrá con tu mail</a> para que se sume a tu cuenta.",
-      "guardadoCuenta": "Guardado en tu cuenta y en este navegador.",
-      "noGuardado": "No se pudo guardar en tu cuenta ({msg}). Quedó guardado en este navegador y se suma cuando vuelvas a entrar."
+      "guardadoLocal": "Guardado en este navegador."
     }
   },
   "correl": {
@@ -592,51 +589,11 @@
       "one": "En curso: {listos} de {total} pasos, {terminadas} de {n} clase publicada terminada.",
       "other": "En curso: {listos} de {total} pasos, {terminadas} de {n} clases publicadas terminadas."
     },
-    "avanceCuenta": "Tu avance según tu cuenta aparece en cada tramo.",
     "sinPasos": "Todavía no completaste pasos. Empezá por un tramo del paso 1.",
-    "avanceNavegador": "Tu avance en este navegador aparece en cada tramo. <a href=\"{href}\">Entrá con tu mail</a> para guardarlo."
+    "avanceNavegador": "Tu avance en este navegador aparece en cada tramo."
   },
   "grafo": {
     "sinBloque": "Otros tramos"
-  },
-  "cuenta": {
-    "titulo": "Mi cuenta",
-    "sinSesion": "No entraste. <a href=\"{href}\">Entrá con tu mail</a>.",
-    "entraste": "Entraste como <strong id=\"nombre\"></strong>, desde el <span id=\"alta\"></span>.",
-    "nombreIntro": "Ese nombre lo puso Paths To al azar: es lo único que mostramos de vos. Tu mail no se guarda; para encontrar tu cuenta guardamos una huella que no se puede volver a convertir en tu mail.",
-    "otroNombre": "Darme otro nombre al azar",
-    "datos": "Tus datos son tuyos",
-    "exportarIntro": "Exportá todo lo que guardamos de vos (pasos, respuestas y entregas) en un archivo JSON.",
-    "exportar": "Exportar mis datos",
-    "borrarIntro": "Borrar la cuenta elimina tu cuenta y todo tu progreso. No se puede deshacer.",
-    "borrar": "Borrar mi cuenta",
-    "sesion": "Sesión",
-    "salir": "Salir en este navegador",
-    "confirmar": "¿Borrar tu cuenta y todo tu progreso? No se puede deshacer.",
-    "borrada": "Listo, tu cuenta y tu progreso se borraron.",
-    "descripcion": "Tu cuenta en Paths To: el nombre al azar con que aparecés, exportar todo lo que guardamos de vos o borrar la cuenta."
-  },
-  "entrar": {
-    "titulo": "Entrar",
-    "intro": "Escribí tu mail y te mandamos un link para entrar. Sin contraseñas.",
-    "mail": "Mail",
-    "pedir": "Mandame el link",
-    "abriste": "Abriste el link de entrada. Tocá el botón para entrar en este navegador.",
-    "boton": "Entrar",
-    "enviado": "Si el mail está habilitado, te llega un link para entrar. Revisá tu correo (y la carpeta de spam). El link vence en unos minutos.",
-    "noSePudo": "No se pudo entrar. Probá de nuevo.",
-    "noLink": "No se pudo pedir el link. ¿Está andando la API?",
-    "trampa": "No completes este campo",
-    "esperando": "Un momento…",
-    "turnstileFalta": "Esperá a que termine la comprobación de abajo y probá de nuevo.",
-    "errores": {
-      "mail": "Ese mail no parece válido.",
-      "formulario": "El formulario venció. Probá de nuevo.",
-      "rapido": "Esperá unos segundos y probá de nuevo.",
-      "turnstile": "No se pudo comprobar que no sos un robot. Probá de nuevo.",
-      "limite-ip": "Hubo demasiados pedidos desde tu conexión. Probá más tarde.",
-      "limite-mail": "Ya se pidieron varios links para este mail. Usá el último que te llegó o probá más tarde."
-    }
   },
   "evaluarte": {
     "titulo": "Evaluación",
@@ -667,9 +624,7 @@
       "guardar": "Guardar este intento",
       "faltaCaso": "Elegí de qué caso es el intento.",
       "nada": "Marcá al menos una casilla, con su frase.",
-      "guardadoCuenta": "Intento guardado en tu cuenta y en este navegador.",
-      "guardadoLocal": "Intento guardado solo en este navegador. <a href=\"{href}\">Entrá con tu mail</a> para que se sume a tu cuenta.",
-      "noGuardado": "No se pudo guardar en tu cuenta ({msg}). Quedó guardado en este navegador y se suma cuando vuelvas a entrar.",
+      "guardadoLocal": "Intento guardado en este navegador.",
       "resultado": "Tu último intento: {caso}, el {fecha}.",
       "suficiente": "Cumpliste todo lo esencial: cada criterio esencial quedó en «logrado» o «destacado».",
       "insuficiente": "Algún criterio esencial quedó en «todavía no»: repasá y probá con otro caso.",
@@ -778,7 +733,7 @@
       "puntaje": "Sumás 1 punto por acierto, restás 1 por error y «No sé» no suma ni resta. Adivinar no conviene: en promedio no suma nada.",
       "aprueba": "Para aprobar hay que {requisito}. Si te va mal en un criterio, no lo compensan los demás.",
       "despues": "Al terminar ves la respuesta y la explicación de las que erraste o respondiste «No sé». Las que acertaste quedan marcadas, sin explicación, así otro intento no te muestra todo resuelto.",
-      "validarte": "Aprobarla es parte de lo que pide el tramo para contar como aprobado para vos. Se corrige en este navegador. Si entraste con tu mail, el resultado se guarda en tu cuenta.",
+      "validarte": "Aprobarla es parte de lo que pide el tramo para contar como aprobado para vos. Se corrige y se guarda en este navegador.",
       "alcanza": "Te alcanza con {requisito}. Si te va mal en un criterio, no lo compensan los demás.",
       "sorteoParcial": "Son {n} afirmaciones para marcar como verdaderas o falsas, elegidas al azar en cada intento: hasta {por} de cada criterio ya enseñado (todas, si tiene menos). Un criterio es algo que tenés que saber hacer."
     },
@@ -811,9 +766,7 @@
     "mal": "No: era «{correcta}».",
     "noSe": "Elegiste «No sé»: era «{correcta}».",
     "otro": "Otro intento",
-    "guardadoCuenta": "Guardado en tu cuenta y en este navegador.",
-    "guardadoLocal": "Guardado solo en este navegador. <a href=\"{href}\">Entrá con tu mail</a> para que se guarde también en tu cuenta.",
-    "noGuardado": "No se pudo guardar en tu cuenta ({msg}). Quedó guardado en este navegador.",
+    "guardadoLocal": "Guardado en este navegador.",
     "ultimo": {
       "aprobado": "Tu último intento, el {fecha}: {puntaje} de {total}, aprobado.",
       "todaviaNo": "Tu último intento, el {fecha}: {puntaje} de {total}, todavía no.",
@@ -833,8 +786,7 @@
         "one": "Bien: vuelve más adelante, en {n} día, el {fecha}.",
         "other": "Bien: vuelve más adelante, en {n} días, el {fecha}."
       },
-      "todaviaNo": "Todavía no tocaba repasarlo: sigue para el {fecha}.",
-      "noGuardado": "No se pudo guardar en tu cuenta. Quedó guardado en este navegador y se suma cuando vuelvas a entrar."
+      "todaviaNo": "Todavía no tocaba repasarlo: sigue para el {fecha}."
     },
     "parcial": {
       "aviso": "Por ahora la prueba pregunta solo sobre lo que ya tiene clases. Sirve para practicar: para aprobar el tramo vale la prueba completa.",
@@ -851,21 +803,8 @@
     "descripcion": "Qué te toca repasar hoy, cuánto recorriste y qué demostraste en cada tramo de cada camino.",
     "lead": "Cada cuadrado es un tramo, en el paso del plan donde va: cuantos más pasos de sus clases completás, más fuerte se pinta. Tocalo para ver cuánto te falta.",
     "dondeCargando": "Buscando tu avance…",
-    "dondeCuenta": "Se guarda qué pasos de cada clase completaste, tus respuestas y tus entregas, en tu cuenta ({nombre}). Lo ves igual en cualquier dispositivo.",
-    "borrar": {
-      "titulo": "Borrar tu cuenta",
-      "intro": "Borra tu cuenta y todo tu progreso guardado en ella: pasos, respuestas, entregas, intentos y lo de este navegador. No se puede deshacer.",
-      "boton": "Borrar mi cuenta",
-      "pregunta": "¿Seguro que querés borrar la cuenta {nombre} y todo su progreso? No se puede deshacer.",
-      "si": "Sí, borrar todo",
-      "no": "Cancelar",
-      "hecho": "Listo, tu cuenta y tu progreso se borraron.",
-      "error": "No se pudo borrar la cuenta. Probá de nuevo en un rato."
-    },
-    "dondeNavegador": "Se guarda qué pasos de cada clase completaste, tus respuestas y tus entregas, solo en este navegador.",
-    "avisoNavegador": "Tu avance se guarda en este navegador. <a href=\"{href}\">Entrá con tu mail</a> para no perderlo y verlo en otros dispositivos.",
-    "errorCuenta": "No pudimos traer el avance de tu cuenta. Te mostramos el de este navegador; probá de nuevo en un rato.",
-    "fusionado": "Sumamos a tu cuenta el avance que tenías en este navegador.",
+    "dondeNavegador": "Se guarda qué pasos de cada clase completaste, tus respuestas y tus entregas, en este navegador.",
+    "avisoNavegador": "Tu avance se guarda solo en este navegador. <a href=\"{href}\">Creá una llave</a> para llevarlo a otros dispositivos o bajalo como archivo.",
     "sinJs": "Para ver tu avance, esta página necesita JavaScript. Tu avance de cada tramo también está en su página.",
     "carreras": "Tus caminos",
     "referencias": "Qué quiere decir cada cuadrado",
@@ -1079,14 +1018,16 @@
       "malOtra": "Antes de leer elegiste «{opcion}» y después «{despues}»; ninguna era la correcta: era «{correcta}».",
       "noSabiaBien": "Antes de leer no sabías; después respondiste «{despues}», la correcta.",
       "noSabiaMal": "Antes de leer no sabías; después respondiste «{despues}», y la correcta era «{correcta}»."
-    }
+    },
+    "dondeLlave": "Se guarda qué pasos de cada clase completaste, tus respuestas y tus entregas, en este navegador y, cifrado, con tu llave {nombre}: lo ves igual en tus otros dispositivos."
   },
   "encabezado": {
     "avance": "Mi avance",
     "nav": "Principal",
     "inicio": "Paths To, inicio",
     "materia": "Tramo",
-    "carrera": "Camino"
+    "carrera": "Camino",
+    "sesion": "Tu avance y tu llave"
   },
   "navegacion": {
     "materia": "En este tramo",
@@ -1170,8 +1111,7 @@
     "progreso": "{n} de {total} leídas",
     "progresoNombre": "Leídas en esta unidad",
     "sesion": "Tu avance queda en este navegador.",
-    "entrar": "Entrá para guardarlo en tu cuenta.",
-    "error": "No se pudo guardar en tu cuenta. Quedó en este navegador.",
+    "entrar": "Llevalo a otro dispositivo.",
     "empezar": "Empezar",
     "seguir": "Seguir con «{titulo}»",
     "repasar": {
@@ -1221,5 +1161,120 @@
     "si": "Si",
     "entonces": "entonces",
     "tarjetas": "Tarjeta {n} de {total}"
+  },
+  "sesion": {
+    "llave": "Llave {nombre}",
+    "miAvance": "Ver mi avance",
+    "llevar": "Llevar mi avance",
+    "recuperar": "Recuperar mi avance",
+    "mostrar": "Mostrar la llave",
+    "bajar": "Bajar mi avance",
+    "sincronizar": "Sincronizar ahora",
+    "salir": "Salir de este dispositivo",
+    "borrar": "Borrar del servidor",
+    "sincronizando": "Sincronizando…",
+    "alDia": "Al día.",
+    "subido": "Guardado con tu llave.",
+    "error": "No se pudo sincronizar. Tu avance sigue en este navegador."
+  },
+  "llevar": {
+    "titulo": "Llevar tu avance",
+    "descripcion": "Tu avance queda en tu navegador. Con una llave lo llevás cifrado a otros dispositivos, sin cuenta y sin mail.",
+    "lead": "No hay cuentas. Lo que estudiás queda en este navegador. Para seguir en otro dispositivo, creá una llave: tu avance se guarda cifrado y solo se abre con ella.",
+    "sinJs": "Esta página necesita JavaScript: el cifrado se hace en tu navegador. Tu avance sigue guardado en este navegador.",
+    "cargando": "Mirando si este navegador tiene una llave…",
+    "noDisponible": "Ahora no se puede guardar con llave. Tu avance sigue en este navegador, y podés bajarlo como archivo.",
+    "saber": {
+      "titulo": "Lo que hay que saber",
+      "link": "La llave es un link. Quien lo tenga puede ver, cambiar y borrar tu avance.",
+      "cifrado": "Nosotros no podemos abrirlo: tu avance se guarda cifrado, y la parte del link que lo abre (lo que va después del #) nunca llega al servidor.",
+      "perder": "Si perdés la llave, nadie puede recuperar lo guardado con ella, tampoco nosotros. Guardala bien: en un gestor de contraseñas, anotada en papel o en un mensaje para vos.",
+      "sincro": "Con la llave, este navegador guarda tus cambios solo, cada tanto, mientras estudiás.",
+      "vence": "Si nadie usa la llave en un año, lo guardado con ella se borra. Lo de tu navegador queda."
+    },
+    "crear": {
+      "titulo": "Crear tu llave",
+      "intro": "Guarda tu avance de este navegador, cifrado, y te da el link para abrirlo en otro dispositivo.",
+      "boton": "Crear mi llave",
+      "creando": "Creando tu llave…",
+      "lista": "Listo, esta es tu llave. Guardala ahora: sin ella no vas a poder recuperar tu avance en otro dispositivo.",
+      "robot": "Antes de crearla, esperá a que termine la comprobación de abajo."
+    },
+    "recuperar": {
+      "titulo": "Recuperar tu avance",
+      "intro": "Pegá el link de tu llave. Lo que traiga se suma a lo de este navegador: no se pisa nada.",
+      "campo": "Link de tu llave",
+      "boton": "Recuperar",
+      "qr": "Desde el celu, también podés escanear el código QR de tu llave con la cámara y abrir el link.",
+      "desdeLink": "Abriste el link de una llave. ¿Sumar a este navegador el avance guardado con ella?",
+      "si": "Sí, recuperar mi avance",
+      "invalido": "Eso no parece el link de una llave. Copialo entero, con lo que va después del #.",
+      "trayendo": "Trayendo tu avance…",
+      "hecho": {
+        "one": "Listo. Este navegador usa ahora la llave {nombre}, y se sumó {n} parte de tu avance.",
+        "other": "Listo. Este navegador usa ahora la llave {nombre}, y se sumaron {n} partes de tu avance."
+      },
+      "otraLlave": "Este navegador ya usa otra llave ({nombre}). Para recuperar con otra, primero salí de este dispositivo."
+    },
+    "llave": {
+      "titulo": "Tu llave",
+      "nombre": "Este navegador usa la llave <strong>{nombre}</strong>. El nombre sirve para reconocerla; no es la llave.",
+      "mostrar": "Mostrar la llave",
+      "ocultar": "Ocultar la llave",
+      "aviso": "Quien vea este link o este código puede abrir tu avance. Mostralo solo donde nadie mire.",
+      "link": "Link de tu llave",
+      "copiar": "Copiar el link",
+      "copiado": "Copiado.",
+      "qr": "Código QR con el link de tu llave"
+    },
+    "sincro": {
+      "titulo": "Sincronizar",
+      "intro": "Este navegador guarda tus cambios solo, cada tanto. Si vas a cambiar de dispositivo, sincronizá antes.",
+      "ultima": "Última vez: {cuando}.",
+      "boton": "Sincronizar ahora",
+      "alDia": "Al día: este navegador y lo guardado con tu llave son iguales.",
+      "subido": "Listo, tu avance quedó guardado con tu llave."
+    },
+    "archivo": {
+      "titulo": "Archivo de respaldo",
+      "intro": "Bajá tu avance como archivo para tenerlo aparte, sin servidor. Si lo subís en otro navegador, se suma a lo que haya. También sirve el archivo que bajabas de la cuenta de antes.",
+      "aviso": "El archivo no va cifrado: quien lo tenga ve tu avance.",
+      "bajar": "Bajar mi avance",
+      "subir": "Subir un archivo",
+      "sumado": {
+        "one": "Se sumó {n} parte de tu avance.",
+        "other": "Se sumaron {n} partes de tu avance."
+      },
+      "nada": "Ese archivo no traía nada nuevo.",
+      "invalido": "Ese archivo no es un avance de Paths To."
+    },
+    "salir": {
+      "titulo": "Salir de este dispositivo",
+      "intro": "Borra de este navegador la llave y tu avance. Lo guardado con la llave queda: con el link lo recuperás.",
+      "boton": "Salir de este dispositivo",
+      "pregunta": "Antes de salir: ¿guardaste el link de tu llave {nombre}? Sin él no vas a poder recuperar tu avance.",
+      "si": "Sí, salir",
+      "no": "Cancelar",
+      "hecho": "Listo. Este navegador ya no tiene tu llave ni tu avance."
+    },
+    "borrar": {
+      "titulo": "Borrar del servidor",
+      "intro": "Borra lo guardado con tu llave. Este navegador se queda con su avance, sin llave, y el link deja de servir.",
+      "boton": "Borrar del servidor",
+      "pregunta": "¿Borrar lo guardado con la llave {nombre}? No se puede deshacer.",
+      "si": "Sí, borrar",
+      "no": "Cancelar",
+      "hecho": "Listo, se borró del servidor. Tu avance sigue en este navegador."
+    },
+    "errores": {
+      "no-existe": "No hay nada guardado con esa llave. Puede que se haya borrado o que el link esté incompleto.",
+      "red": "No se pudo conectar. Revisá tu conexión y probá de nuevo.",
+      "limite": "Hubo demasiados pedidos desde tu conexión. Probá en un rato.",
+      "turnstile": "No se pudo comprobar que no sos un robot. Probá de nuevo.",
+      "grande": "Tu avance es demasiado grande para guardarlo así. Bajalo como archivo.",
+      "llave": "Esa llave no abre lo guardado. Revisá que el link esté completo.",
+      "version": "Otro dispositivo cambió tu avance al mismo tiempo. Probá de nuevo.",
+      "servidor": "Algo falló del lado del servidor. Probá de nuevo en un rato."
+    }
   }
 }

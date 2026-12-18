@@ -1,9 +1,8 @@
 // Las pruebas de los desafíos, en el navegador: quien estudia corre el desafío en su máquina y marca en la página del
 // desafío que pasó las pruebas, con la salida de la prueba si quiere. El sitio no corre ni comprueba nada.
-// Se guarda en este navegador (gufa:<ámbito>:<materia>/desafios) y, con sesión, en la cuenta (POST /api/desafios). Lo que
-// se marcó sin cuenta se suma al entrar (avance-cliente.ts). Mi avance lo usa para «aprobada para vos» (aprobacion.ts).
-import { api, ErrorApi, yo } from "./api";
-import { tPagina, prefijoPagina } from "./textos";
+// Se guarda en este navegador (gufa:<ámbito>:<materia>/desafios) y viaja con la llave de «Llevar mi avance» si hay una
+// (llevar.ts). Mi avance lo usa para «aprobada para vos» (aprobacion.ts).
+import { tPagina } from "./textos";
 import { leerPruebaDesafio, MAX_SALIDA, type PruebaDesafio } from "./aprobacion";
 
 /** Dónde guarda este navegador las pruebas de los desafíos de una materia. */
@@ -40,14 +39,11 @@ export function borrarPruebaLocal(ambito: string, materia: string, desafio: numb
   escribir(ambito, materia, pruebasLocales(ambito, materia).filter((x) => x.desafio !== desafio));
 }
 
-/** Las pruebas de la cuenta, como las devuelve GET /api/evaluaciones. */
-export type PruebaDeCuenta = PruebaDesafio & { carrera: string; materia: string };
-
 /** El control «Pasé las pruebas» de la página de un desafío. */
 export function iniciarPruebasDesafio(raiz: HTMLElement) {
   const t = tPagina();
   const idioma = document.documentElement.lang || "es";
-  const { ambito, materia, version } = raiz.dataset as Record<string, string>;
+  const { ambito, materia } = raiz.dataset as Record<string, string>;
   const desafio = Number(raiz.dataset.desafio);
   const formulario = raiz.querySelector<HTMLFormElement>("[data-marcar]")!;
   const salida = raiz.querySelector<HTMLTextAreaElement>("#prueba-salida")!;
@@ -59,8 +55,7 @@ export function iniciarPruebasDesafio(raiz: HTMLElement) {
   const fecha = (iso: string) => new Intl.DateTimeFormat(idioma, { dateStyle: "long" }).format(new Date(iso));
   salida.maxLength = MAX_SALIDA;
 
-  let deCuenta: PruebaDesafio | null = null;
-  const actual = () => pruebasLocales(ambito, materia).find((p) => p.desafio === desafio) ?? deCuenta;
+  const actual = () => pruebasLocales(ambito, materia).find((p) => p.desafio === desafio);
   const mostrar = () => {
     const p = actual();
     formulario.hidden = !!p;
@@ -71,53 +66,24 @@ export function iniciarPruebasDesafio(raiz: HTMLElement) {
     evidenciaTexto.textContent = p.salida;
   };
 
-  formulario.addEventListener("submit", async (e) => {
+  formulario.addEventListener("submit", (e) => {
     e.preventDefault();
     const p: PruebaDesafio = { desafio, fecha: new Date().toISOString(), salida: salida.value.trim().slice(0, MAX_SALIDA) };
     guardarPruebaLocal(ambito, materia, p);
     salida.value = "";
     mostrar();
     raiz.querySelector<HTMLElement>("[data-cuando]")?.focus();
-    const alumno = await yo();
-    if (!alumno) {
-      aviso.innerHTML = t("desafio.pruebas.guardadoLocal", { href: `${prefijoPagina()}/entrar/?volver=${encodeURIComponent(location.pathname)}` });
-      return;
-    }
-    try {
-      await api("/desafios", { body: { carrera: ambito, materia, version, ...p } });
-      deCuenta = p;
-      aviso.textContent = t("desafio.pruebas.guardadoCuenta");
-    } catch (err) {
-      aviso.textContent = t("desafio.pruebas.noGuardado", { msg: err instanceof ErrorApi || err instanceof Error ? err.message : String(err) });
-    }
+    aviso.textContent = t("desafio.pruebas.guardadoLocal");
   });
 
-  raiz.querySelector<HTMLButtonElement>("[data-desmarcar]")!.addEventListener("click", async () => {
+  raiz.querySelector<HTMLButtonElement>("[data-desmarcar]")!.addEventListener("click", () => {
     borrarPruebaLocal(ambito, materia, desafio);
-    const habia = deCuenta;
-    deCuenta = null;
     mostrar();
     salida.focus();
     aviso.textContent = t("desafio.pruebas.desmarcado");
-    if (!habia && !(await yo())) return;
-    try {
-      await api(`/desafios?${new URLSearchParams({ carrera: ambito, materia, desafio: String(desafio) })}`, { metodo: "DELETE" });
-    } catch (err) {
-      if (!(err instanceof ErrorApi && err.estado === 401)) aviso.textContent = t("desafio.pruebas.noGuardado", { msg: err instanceof Error ? err.message : String(err) });
-    }
   });
 
   mostrar();
-  // Con sesión, también lo de la cuenta (puede haberlo marcado en otro navegador).
-  void (async () => {
-    if (!(await yo())) return;
-    try {
-      const ev = await api<{ desafios?: PruebaDeCuenta[] }>("/evaluaciones");
-      const p = (ev.desafios ?? []).find((x) => x.carrera === ambito && x.materia === materia && x.desafio === desafio);
-      deCuenta = p ? leerPruebaDesafio(p) : null;
-      mostrar();
-    } catch {
-      // Sin la cuenta se ve lo de este navegador.
-    }
-  })();
+  // Si la llave trajo algo de otro dispositivo, se vuelve a mirar.
+  addEventListener("gufa:avance", mostrar);
 }

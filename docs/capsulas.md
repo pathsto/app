@@ -148,19 +148,17 @@ El texto de cada cápsula se arma al construir el sitio; en el navegador solo co
 
 Cada cápsula guarda su avance como si fuera una clase de un camino, con la misma API y la misma tabla, así que **no hace falta ninguna migración**:
 
-| En la API | En un curso en cápsulas |
+Todo queda en el navegador, en `gufa:<curso>:<unidad>/<NN>` de localStorage, con la misma forma que el avance de una clase (`completos`, `fechas`, `entregas`, `autoev`) más `repasos`: cuándo se contestó cada repaso.
+
+| En el avance de una clase | En un curso en cápsulas |
 |---|---|
-| `carrera` | el `id` del curso |
-| `clase` | `<unidad>/<NN>`, por ejemplo `argumentos/03` |
-| paso | uno solo, `leida`, que se completa al contestar todas las preguntas de la cápsula (`POST /api/pasos`) |
-| autoevaluaciones | cada respuesta (`POST /api/autoevaluaciones`), con la `version` de la cápsula |
+| el ámbito (camino o base) | el `id` del curso |
+| la clase | `<unidad>/<NN>`, por ejemplo `argumentos/03` |
+| paso | uno solo, `leida`, que se completa al contestar todas las preguntas de la cápsula |
+| autoevaluaciones | cada respuesta |
 | respuestas de repaso | autoevaluaciones con pregunta `repaso-<días>-<intento>-<id>`, por ejemplo `repaso-3-1-detectar` (el intento cuenta las veces que volvió ese repaso por haberse errado) |
 
-Sin entrar, todo queda en el navegador, en `gufa:<curso>:<unidad>/<NN>` de localStorage, con la forma de siempre (`completos`, `fechas`, `entregas`, `autoev`) más `repasos`: cuándo se contestó cada repaso. Con sesión, la página pide el resumen del curso (`GET /api/progreso?carrera=<curso>`, una sola consulta), sube lo que el navegador tiene y la cuenta no, y pide el detalle solo de las cápsulas que lo necesitan: las de la unidad con preguntas sin contestar en este navegador y las que tienen un repaso pendiente. Sin sesión, la página avisa que el avance queda en este navegador y ofrece entrar.
-
-El login no sube el avance de los cursos (la fusión de `entrar` trabaja con el catálogo de los caminos): lo sube la página de cada unidad la primera vez que se abre con sesión. Mi avance todavía no muestra los cursos en cápsulas; el avance de un curso se ve en su inicio («n de m leídas» y las ✓).
-
-Como los pasos y las autoevaluaciones ya se exportan y se borran con la cuenta, un curso en cápsulas entra en «Exportar» y «Borrar cuenta» sin cambios.
+Con una llave de «Llevar mi avance», viaja cifrado como el resto ([llevar-avance.md](llevar-avance.md)). Sin llave, la página avisa que el avance queda en este navegador y lleva a «Llevar mi avance». Mi avance todavía no muestra los cursos en cápsulas; el avance de un curso se ve en su inicio («n de m leídas» y las ✓).
 
 ## El repaso
 

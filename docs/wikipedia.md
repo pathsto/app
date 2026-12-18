@@ -27,7 +27,7 @@ Nada se pide a Wikipedia cuando alguien lee: el resumen queda escrito en el HTML
 - `node tools/wikipedia.mjs` hace solo esa parte (sin validar lo demás), de las carpetas que se le pasen o de las de `caminos.json`. Con `--renovar` vuelve a pedir todos los artículos enlazados, por ejemplo para traer resúmenes que cambiaron.
 - Con `WIKIPEDIA=no`, o sin red, no se pide nada.
 - `WIKIPEDIA_CACHE=<archivo>` usa otra caché en lugar de `site/wikipedia.json`, para el validador y para el sitio. La usa la prueba de sumar un camino (`tools/fixtures/sumar-carrera/wikipedia.json`), que arma el sitio sin red y sin tocar la caché del sitio.
-- Después de sumar palabras clave a un camino, conviene validar y commitear `site/wikipedia.json` en este repo. Si no está, el build de Docker o de producción lo trae igual, si tiene red.
+- Después de sumar palabras clave a un camino, conviene validar y commitear `site/wikipedia.json` en este repo. Si no está, el build de producción lo trae igual, si tiene red.
 
 ## Qué controla el validador
 

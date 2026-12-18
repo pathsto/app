@@ -62,10 +62,15 @@ for (const { carrera } of leidas) {
 
 // Las direcciones de antes siguen andando, como redirecciones armadas con el sitio (sin servidor):
 // - las de antes de que hubiera varias carreras (/materias/…, /correlatividades/) llevan al primer camino que tiene ese tramo;
-// - las de antes de que «materia» pasara a «tramo» (/<camino>/materias/<tramo>/…, y /en/… igual) llevan a /<camino>/tramos/<tramo>/….
+// - las de antes de que «materia» pasara a «tramo» (/<camino>/materias/<tramo>/…, y /en/… igual) llevan a /<camino>/tramos/<tramo>/…;
+// - las de las cuentas, que ya no existen (/entrar/ y /cuenta/, y /en/… igual), llevan a /avance/ («Llevar mi avance»).
 function redirecciones() {
   /** @type {Record<string, string>} */
   const r = {};
+  for (const idioma of IDIOMAS) {
+    const pre = idioma === ORIGINAL ? "" : `/${idioma}`;
+    for (const vieja of ["entrar", "cuenta"]) r[`${pre}/${vieja}`] = `${pre}/avance/`;
+  }
   if (leidas[0]) r["/correlatividades"] = url(leidas[0].carrera, "correlatividades");
   /** Las páginas de un tramo, como partes de su dirección después de /<camino>/tramos/<tramo>/. */
   const paginas = (/** @type {any} */ m) => [
@@ -146,7 +151,7 @@ export default defineConfig({
     // Los scripts y las hojas de estilo van siempre en su archivo, nunca copiados dentro de cada página: el navegador los
     // baja una vez y los guarda en caché (Astro copia en la página los de menos de 4 KB). Lo demás, como siempre.
     build: { assetsInlineLimit: (/** @type {string} */ archivo) => (/\.(js|css)$/.test(archivo) ? false : undefined) },
-    // En desarrollo (`npm run dev -w site`) la API corre aparte en :3000.
-    server: { proxy: { "/api": process.env.API_URL ?? "http://localhost:3000" } },
+    // En desarrollo (`npm run dev -w site`) la API es la del Worker, levantado aparte con `npm run local` en :8787.
+    server: { proxy: { "/api": process.env.API_URL ?? "http://localhost:8787" } },
   },
 });

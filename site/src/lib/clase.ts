@@ -4,13 +4,14 @@
 // el repaso, que van antes. Un paso queda hecho con su botón (en una lectura o un recurso, también con Seguir: no hay
 // nada que contestar), al guardar lo escrito o al responder todas las preguntas de un chequeo.
 // «Ver todo junto» muestra todos los pasos seguidos, para imprimir o buscar; sin JS se ven así.
-// Con sesión, el progreso se guarda en la API; sin sesión, solo en este navegador.
+// El progreso se guarda en este navegador. Con una llave de «Llevar mi avance», viaja cifrado a los otros dispositivos
+// (sesion-cliente.ts, que lo sincroniza solo).
 // El progreso va por carrera (o base, en una materia común), id de clase, de paso y de pregunta, que son los mismos en todos los idiomas: cambiar de idioma no lo pierde.
-import { api, claveLocal as claveDeClase, ErrorApi, yo } from "./api";
+import { claveLocal as claveDeClase, hayLlave } from "./local";
 import { unos } from "./recorrido";
 import { comparar, NO_SE } from "./decisiones";
 import { iniciarLectura } from "./lectura-cliente";
-import { tPagina, prefijoPagina } from "./textos";
+import { tPagina } from "./textos";
 
 interface Estado {
   completos: string[];
@@ -26,7 +27,6 @@ export async function iniciarClase(raiz: HTMLElement) {
   // data-carrera es el ámbito del avance: la carrera o, en una materia común, su base (la API lo guarda como carrera).
   const carrera = raiz.dataset.carrera!;
   const clase = raiz.dataset.clase!;
-  const version = raiz.dataset.version!;
   const claveLocal = claveDeClase(carrera, clase, raiz.dataset.antes);
   const pasos = [...raiz.querySelectorAll<HTMLElement>(".gufa-paso")];
   // Las pantallas en orden: los pasos y, entre ellos, la decisión antes de leer.
@@ -40,7 +40,6 @@ export async function iniciarClase(raiz: HTMLElement) {
   let visible: HTMLElement | null = null;
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
   const t = tPagina();
-  const entrar = () => `${prefijoPagina()}/entrar/?volver=${encodeURIComponent(location.pathname)}`;
 
   const local = (): Estado => {
     try {
@@ -55,71 +54,28 @@ export async function iniciarClase(raiz: HTMLElement) {
 
   let estado: Estado = local();
   const voz = iniciarLectura(raiz);
-  // Primero se dibuja con lo que hay en este navegador, para no esperar a la API. Si la dirección nombra un paso, ese.
+  // Se dibuja con lo que hay en este navegador. Si la dirección nombra un paso, ese.
   dibujar();
   desdeDireccion(false);
-  const alumno = await yo();
+  if (!hayLlave()) raiz.querySelector<HTMLElement>("#aviso-sesion")!.hidden = false;
+  // Si llega avance de otro dispositivo (la llave sincroniza sola), se suma a lo que se ve.
+  addEventListener("gufa:avance", () => {
+    estado = local();
+    dibujar();
+  });
 
-  if (!alumno) {
-    raiz.querySelector<HTMLElement>("#aviso-sesion")!.hidden = false;
-    raiz.querySelector<HTMLAnchorElement>("#link-entrar")!.href = entrar();
-  } else {
-    const p = await api<{
-      pasos: { paso: string; completado: string | null }[];
-      entregas: { paso: string; contenido: string }[];
-      autoevaluaciones: { pregunta: string; respuesta: string; correcta: boolean | null }[];
-    }>(`/progreso?carrera=${encodeURIComponent(carrera)}&clase=${encodeURIComponent(clase)}`);
-    const remoto: Estado = {
-      completos: p.pasos.map((x) => x.paso),
-      fechas: Object.fromEntries(p.pasos.filter((x) => x.completado).map((x) => [x.paso, x.completado!])),
-      entregas: Object.fromEntries(p.entregas.map((e) => [e.paso, e.contenido])),
-      autoev: Object.fromEntries(p.autoevaluaciones.map((a) => [a.pregunta, { respuesta: a.respuesta, correcta: a.correcta }])),
-    };
-    // Si estudió sin sesión en este navegador, sube lo que la cuenta todavía no tiene.
-    for (const [id, contenido] of Object.entries(estado.entregas)) {
-      if (!(id in remoto.entregas)) {
-        await api("/entregas", { body: { carrera, clase, paso: id, version, contenido } }).catch(() => {});
-        remoto.entregas[id] = contenido;
-      }
-    }
-    for (const [id, a] of Object.entries(estado.autoev)) {
-      if (!(id in remoto.autoev)) {
-        await api("/autoevaluaciones", { body: { carrera, clase, pregunta: id, version, ...a } }).catch(() => {});
-        remoto.autoev[id] = a;
-      }
-    }
-    // Con la fecha en que lo completó en este navegador; sin fecha (null) si es de antes de que se guardara.
-    for (const id of estado.completos) {
-      const fecha = estado.fechas[id] ?? null;
-      if (!remoto.completos.includes(id)) {
-        await api("/pasos", { body: { carrera, clase, paso: id, version, completado: fecha } }).catch(() => {});
-        remoto.completos.push(id);
-        if (fecha) remoto.fechas[id] = fecha;
-      } else if (fecha && !remoto.fechas[id]) {
-        // La cuenta lo tiene sin fecha y este navegador sabe cuándo fue: la completa (la API no pisa una fecha que ya tenga).
-        await api("/pasos", { body: { carrera, clase, paso: id, version, completado: fecha } }).catch(() => {});
-        remoto.fechas[id] = fecha;
-      }
-    }
-    estado = remoto;
-    guardarLocal();
-  }
-
-  // --- Guardado: primero la API (si hay sesión), después el espejo local.
+  // --- Guardado, en este navegador.
   async function guardarEntrega(paso: string, contenido: string) {
-    if (alumno) await api("/entregas", { body: { carrera, clase, paso, version, contenido } });
     estado.entregas[paso] = contenido;
     guardarLocal();
   }
-  // Un paso se completa una vez: con doble toque, o con su botón y Seguir a la vez, el segundo pedido espera al primero y
-  // no manda otro POST /pasos.
+  // Un paso se completa una vez: con doble toque, o con su botón y Seguir a la vez, el segundo espera al primero.
   const completando = new Map<string, Promise<void>>();
   function completar(paso: string): Promise<void> {
     if (estado.completos.includes(paso)) return Promise.resolve();
     const enCurso = completando.get(paso);
     if (enCurso) return enCurso;
     const p = (async () => {
-      if (alumno) await api("/pasos", { body: { carrera, clase, paso, version } });
       if (!estado.completos.includes(paso)) estado.completos.push(paso);
       estado.fechas[paso] ??= new Date().toISOString();
       guardarLocal();
@@ -128,7 +84,6 @@ export async function iniciarClase(raiz: HTMLElement) {
     return p;
   }
   async function guardarRespuesta(pregunta: string, respuesta: string, correcta: boolean | null) {
-    if (alumno) await api("/autoevaluaciones", { body: { carrera, clase, pregunta, version, respuesta, correcta } });
     estado.autoev[pregunta] = { respuesta, correcta };
     guardarLocal();
     raiz.dispatchEvent(new CustomEvent("gufa:respuesta", { detail: pregunta }));
@@ -401,11 +356,7 @@ export async function iniciarClase(raiz: HTMLElement) {
 
   const mostrarError = (li: HTMLElement, e: unknown) => {
     const el = li.querySelector<HTMLElement>(".gufa-error")!;
-    if (e instanceof ErrorApi && e.estado === 401) {
-      el.innerHTML = t("guardar.sesion", { href: entrar() });
-    } else {
-      el.textContent = e instanceof Error ? t("guardar.error", { msg: e.message }) : t("guardar.errorSolo");
-    }
+    el.textContent = e instanceof Error ? t("guardar.error", { msg: e.message }) : t("guardar.errorSolo");
     el.hidden = false;
   };
 

@@ -115,7 +115,7 @@ test("/api/avance y /api/salud van a la API del Worker; el resto de /api, a momo
   for (const ruta of ["/api/exportar", "/api/yo", "/api/auth/entrar"]) assert.equal((await worker.fetch(new Request(`https://pathsto.org${ruta}`), despues)).status, 404, ruta);
 });
 
-test("wrangler.toml: sitio en pathsto.org, el Worker primero, la D1 de los avances y la API vieja hasta el corte", () => {
+test("wrangler.toml: sitio en pathsto.org, el Worker primero, la D1 de los avances y sin la API vieja (corte hecho)", () => {
   const toml = readFileSync(join(raiz, "wrangler.toml"), "utf8");
   assert.match(toml, /^directory = "site\/dist"$/m);
   // El Worker corre primero para las páginas (para redirigir http a https) y la API; los archivos que piden las páginas no.
@@ -123,7 +123,7 @@ test("wrangler.toml: sitio en pathsto.org, el Worker primero, la D1 de los avanc
   assert.deepEqual(primero, ["/*", "!/_astro/*", "!/medios/*", "!/ilustraciones/*", "!/favicon.svg", "!/favicon.ico", "!/apple-touch-icon.png", "!/og.png"]);
   assert.match(toml, /^routes = \[\{ pattern = "pathsto\.org", custom_domain = true \}\]$/m, "dominio propio: Cloudflare crea el DNS y el certificado");
   assert.match(toml, /^SITE_URL = "https:\/\/pathsto\.org"$/m);
-  assert.match(toml, /^API_ORIGIN = "https:\/\/gufa\.msenatori\.com"$/m);
+  assert.doesNotMatch(toml, /^API_ORIGIN\s*=/m);
   assert.match(toml, /^workers_dev = false$/m);
   assert.match(toml, /^binding = "DB"$/m);
   assert.match(toml, /^migrations_dir = "api\/migrations"$/m);

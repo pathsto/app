@@ -28,10 +28,6 @@ not_found_handling = "404-page"
 
 [vars]
 SITE_URL = "https://pathsto.org"
-# La API vieja de momo, solo hasta el corte: el Worker le pasa lo de /api que no es /api/avance ni /api/salud (así quien
-# tenía cuenta baja lo suyo con /api/exportar). El corte es borrar esta línea (docs/cloudflare.md, «El corte»).
-# API_PROXY_SECRET va como secreto, no acá, y se borra con ella.
-API_ORIGIN = "https://gufa.msenatori.com"
 # Tope del avance cifrado (bytes) y días sin usarse después de los cuales se borra solo (estos son los de por defecto).
 AVANCE_MAX_BYTES = "1048576"
 AVANCE_DIAS_SIN_USO = "365"

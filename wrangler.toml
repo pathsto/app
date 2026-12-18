@@ -1,6 +1,8 @@
 # Paths To en Cloudflare: el sitio armado (site/dist) como archivos estáticos de un Worker en pathsto.org, y /api/* por el
-# mismo Worker (deploy/worker.mjs). Lo arma y despliega Cloudflare Workers Builds (npm run armar:cloudflare y npx wrangler deploy), o a mano npm run
-# desplegar (tools/desplegar.mjs); www.pathsto.org lo atiende el Worker de deploy/www/wrangler.toml. Cómo se arma todo y lo que falta: docs/cloudflare.md.
+# mismo Worker (deploy/worker.mjs), con los avances cifrados de «Llevar mi avance» en D1 (api/, docs/llevar-avance.md).
+# Lo arma y despliega Cloudflare Workers Builds (npm run armar:cloudflare y npx wrangler deploy), o a mano npm run
+# desplegar (tools/desplegar.mjs); www.pathsto.org lo atiende el Worker de deploy/www/wrangler.toml. Cómo se arma todo y
+# lo que falta: docs/cloudflare.md.
 name = "pathsto"
 main = "deploy/worker.mjs"
 compatibility_date = "2026-12-01"
@@ -17,16 +19,45 @@ routes = [{ pattern = "pathsto.org", custom_domain = true }]
 directory = "site/dist"
 binding = "ASSETS"
 # El Worker corre primero para las páginas y la API: redirige http a https (sin depender de «Always Use HTTPS» en la
-# zona) y hace de proxy de /api. Los archivos que piden las páginas (ya por https) salen directo, sin gastar pedidos del
+# zona) y atiende /api. Los archivos que piden las páginas (ya por https) salen directo, sin gastar pedidos del
 # Worker. Con env.ASSETS siguen valiendo _redirects, _headers, las barras finales y la página 404.
 run_worker_first = ["/*", "!/_astro/*", "!/medios/*", "!/ilustraciones/*", "!/favicon.svg", "!/favicon.ico", "!/apple-touch-icon.png", "!/og.png"]
-# Las carpetas con index.html se abren con y sin la barra del final (como el try_files de Caddy en momo).
+# Las carpetas con index.html se abren con y sin la barra del final .
 html_handling = "auto-trailing-slash"
 not_found_handling = "404-page"
 
 [vars]
 SITE_URL = "https://pathsto.org"
-# La API, mientras corra en momo detrás del túnel de Cloudflare. Cuando pase a Neon, el Worker la sirve él mismo y esta
-# variable se va (docs/cloudflare.md, «Pasos siguientes»).
+# La API vieja de momo, solo hasta el corte: el Worker le pasa lo de /api que no es /api/avance ni /api/salud (así quien
+# tenía cuenta baja lo suyo con /api/exportar). El corte es borrar esta línea (docs/cloudflare.md, «El corte»).
+# API_PROXY_SECRET va como secreto, no acá, y se borra con ella.
 API_ORIGIN = "https://gufa.msenatori.com"
-# API_PROXY_SECRET va como secreto, no acá: npx wrangler secret put API_PROXY_SECRET (el mismo valor que en el .env de momo).
+# Tope del avance cifrado (bytes) y días sin usarse después de los cuales se borra solo (estos son los de por defecto).
+AVANCE_MAX_BYTES = "1048576"
+AVANCE_DIAS_SIN_USO = "365"
+# Turnstile al crear un avance (opcional): la clave del sitio es pública y va acá; la secreta, como secreto
+# (npx wrangler secret put TURNSTILE_SECRET). Con las dos, crear pide el widget; con una sola, no.
+# TURNSTILE_SITE_KEY = "0x..."
+
+# La base: los avances cifrados (api/migrations). Sin database_id: wrangler la busca por nombre en la cuenta, y si no
+# existe, el primer despliegue la crea vacía. Las migraciones se aplican aparte: npx wrangler d1 migrations apply DB --remote
+[[d1_databases]]
+binding = "DB"
+database_name = "pathsto"
+migrations_dir = "api/migrations"
+
+# Límites por IP en memoria (Rate Limiting de Workers, gratis): no guardan la IP. namespace_id es un número propio de la
+# cuenta, cualquiera que no use otro Worker.
+[[ratelimits]]
+name = "LIMITE"
+namespace_id = "7201"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "LIMITE_CREAR"
+namespace_id = "7202"
+simple = { limit = 5, period = 60 }
+
+# Una vez por día, borrar los avances que nadie usó en AVANCE_DIAS_SIN_USO días.
+[triggers]
+crons = ["17 7 * * *"]

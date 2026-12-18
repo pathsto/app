@@ -1,0 +1,65 @@
+---
+// El aviso para guardar el avance (lib/avisos.ts, docs/llevar-avance.md): sin llave y después del primer logro, una línea
+// discreta en el flujo de la página (no tapa nada) con «Guardar mi avance» (lleva a crear la llave) y «Ahora no» (o Esc).
+// Si se descarta, vuelve recién con más logros. Mientras la tarjeta del alias ofrece la llave, espera.
+// Al cargar, qué se ve lo decide un script en línea antes de pintar, así la página no se corre. En una clase hay dos:
+// - entrePasos, arriba de los pasos: se decide al cargar como los demás y además puede aparecer en la pausa entre dos
+//   pasos (clase.ts, al pasar a otra pantalla después de completar un paso).
+// - alTerminar, al final: no aparece al cargar; lo muestra clase.ts al terminar la clase en esta visita, debajo de
+//   «Terminaste la clase», si el de arriba no está a la vista.
+// Cuando aparece sin recargar, lo dice una región viva (role="status"); no toma el foco.
+import { prefijo } from "../lib/contenido";
+import { traductor } from "../lib/textos";
+import { CADA } from "../lib/avisos";
+import "../styles/avisos.css";
+
+interface Props {
+  idioma: string;
+  alTerminar?: boolean;
+  entrePasos?: boolean;
+}
+const { idioma, alTerminar = false, entrePasos = false } = Astro.props;
+const t = traductor(idioma);
+const crear = `${prefijo(idioma)}/avance/#crear`;
+const id = `aviso-guardar${alTerminar ? "-fin" : entrePasos ? "-pasos" : ""}`;
+---
+
+<div class="aviso-guardar-lugar">
+  <aside
+    class="aviso-avance aviso-guardar"
+    id={id}
+    data-aviso-guardar
+    data-al-terminar={alTerminar ? "" : undefined}
+    data-entre-pasos={entrePasos ? "" : undefined}
+    aria-label={t("avisos.guardar.rotulo")}
+    hidden
+  >
+    <div class="aviso-avance-fila">
+      <p class="aviso-avance-texto">{t("avisos.guardar.texto")}</p>
+      <div class="aviso-avance-acciones">
+        <a class="btn" href={crear}>{t("avisos.guardar.boton")}</a>
+        <button type="button" class="btn secundario" data-aviso-ahora-no>{t("avisos.guardar.ahoraNo")}</button>
+      </div>
+    </div>
+    {/* Antes de pintar. Repite tocaGuardar (lib/avisos.ts). */}
+    <script is:inline define:vars={{ cada: CADA }}>
+      (() => {
+        const el = document.currentScript.parentElement;
+        if ("alTerminar" in el.dataset) return;
+        try {
+          if (localStorage.getItem("gufa-llave") !== null) return;
+          const a = JSON.parse(localStorage.getItem("gufa-avisos") ?? "null") ?? {};
+          const n = Array.isArray(a.logros) ? a.logros.length : 0;
+          if (n < 1 || (Number.isInteger(a.descartado) && n < a.descartado + cada)) return;
+          el.hidden = false;
+        } catch {}
+      })();
+    </script>
+  </aside>
+  <p class="sr-only" role="status" data-aviso-voz={id}></p>
+</div>
+
+<script>
+  import { iniciarAvisos } from "../lib/avisos-cliente";
+  iniciarAvisos();
+</script>

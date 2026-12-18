@@ -219,7 +219,6 @@
     "juntoCon": " · junto con {m}",
     "necesita": " · necesita {lista}",
     "necesitaTodas": " · necesita todas las anteriores",
-    "entrar": "Tu avance queda en este navegador. <a href=\"{href}\">Llevalo a otro dispositivo</a> con una llave.",
     "seguiDonde": {
       "one": "Seguí donde quedaste: <a href=\"{href}\">{clase}</a> ({n} paso completo).",
       "other": "Seguí donde quedaste: <a href=\"{href}\">{clase}</a> ({n} pasos completos)."
@@ -278,7 +277,6 @@
       "one": "{n} obra",
       "other": "{n} obras"
     },
-    "avisoSesion": "Tu progreso se guarda en este navegador. <a id=\"link-entrar\" href=\"{href}\">Llevalo a otro dispositivo</a> con una llave.",
     "fin": "Terminaste la clase. Repasala en unos días: lo que se repasa espaciado se olvida menos.",
     "bajada": {
       "one": "{n} paso · {t}. Cada paso se abre cuando terminás el anterior.",
@@ -1175,7 +1173,11 @@
     "sincronizando": "Sincronizando…",
     "alDia": "Al día.",
     "subido": "Guardado con tu llave.",
-    "error": "No se pudo sincronizar. Tu avance sigue en este navegador."
+    "error": "No se pudo sincronizar. Tu avance sigue en este navegador.",
+    "alias": "Cómo te llamamos",
+    "conAlias": "Mi avance, {alias}",
+    "conAliasLlave": "Mi avance, {alias}, llave {nombre}",
+    "deLlave": "Llave {nombre}"
   },
   "llevar": {
     "titulo": "Llevar tu avance",
@@ -1277,6 +1279,31 @@
       "llave": "Esa llave no abre lo guardado. Revisá que el link esté completo.",
       "version": "Otro dispositivo cambió tu avance al mismo tiempo. Probá de nuevo.",
       "servidor": "Algo falló del lado del servidor. Probá de nuevo en un rato."
+    }
+  },
+  "avisos": {
+    "alias": {
+      "rotulo": "Cómo te llamamos",
+      "pregunta": "¿Cómo querés que te llamemos?",
+      "titulo": "Cómo te llamamos",
+      "opcional": "(opcional)",
+      "nota": "No hace falta tu nombre real: alcanza con un apodo. Queda en este navegador y, si guardás tu avance con una llave, viaja cifrado con él.",
+      "guardar": "Guardar",
+      "saltear": "Saltear",
+      "borrar": "Borrar",
+      "listo": "Listo, te llamamos {alias}.",
+      "listoConLlave": "Listo, te llamamos {alias}. Viaja cifrado con tu llave.",
+      "ofrecer": "Tu avance está solo en este navegador. Con una llave podés recuperarlo y seguir en otro dispositivo, si guardás el link.",
+      "crear": "Crear mi llave",
+      "cerrar": "Cerrar",
+      "guardado": "Guardado.",
+      "borrado": "Borraste tu alias."
+    },
+    "guardar": {
+      "rotulo": "Guardar tu avance",
+      "texto": "Tu avance está solo en este navegador. Con una llave podés recuperarlo y seguir en otro dispositivo, si guardás el link.",
+      "boton": "Guardar mi avance",
+      "ahoraNo": "Ahora no"
     }
   }
 }

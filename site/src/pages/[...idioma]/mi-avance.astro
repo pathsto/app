@@ -16,9 +16,11 @@
 // todas sus clases.
 // Arriba de todo, «Seguí donde dejaste» (la última clase con un paso completado) y «Decisiones para revisar»: lo que eligió
 // antes de leer en cada clase (docs/decision.md) y si ya lo comparó con lo que respondió en el chequeo (lib/decisiones.ts).
+// Debajo de dónde está el avance, cómo te llamamos (el alias, PreguntaAlias.astro): cambiarlo o borrarlo.
 // El build deja el plan, las clases y sus pasos; el navegador calcula y dibuja.
 import Pagina from "../../layouts/Pagina.astro";
 import MapaPlan from "../../components/MapaPlan.astro";
+import PreguntaAlias from "../../components/PreguntaAlias.astro";
 import { idiomas, parametroIdioma, prefijo, planConAvance, catalogoAvance, catalogoEvaluaciones, catalogoRepaso } from "../../lib/contenido";
 import { planesDeCarreras, clasesDelPlan } from "../../lib/indice";
 import { catalogoDecisiones } from "../../lib/decision";
@@ -50,7 +52,7 @@ const niveles = t.lista("avance.ley.niveles");
 const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 ---
 
-<Pagina titulo={t("avance.titulo")} idioma={idioma} descripcion={t("avance.descripcion")} cabecera="hero" rotulo={t("avance.arriba.rotulo")}>
+<Pagina titulo={t("avance.titulo")} idioma={idioma} descripcion={t("avance.descripcion")} cabecera="hero" rotulo={t("avance.arriba.rotulo")} avisos={false}>
   <Fragment slot="bajada">
     <p class="bajada" id="avance-seguir-texto">{primeraClase ? t("avance.arriba.empezar", { clase: primeraClase.titulo }) : t("avance.arriba.sinClases")}</p>
     {
@@ -69,6 +71,8 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     <p id="avance-aviso" class="gufa-aviso" hidden></p>
     <p id="avance-estado" class="gufa-aviso" role="status" hidden></p>
     <noscript><p class="gufa-aviso">{t("avance.sinJs")}</p></noscript>
+    {/* Cómo te llamamos: cambiarlo o borrarlo (el menú de arriba lleva acá). */}
+    <PreguntaAlias idioma={idioma} modo="editar" />
 
     {
       decisiones.length > 0 && (

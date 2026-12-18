@@ -1,0 +1,99 @@
+/* La pregunta del alias y el aviso para guardar (PreguntaAlias.astro, AvisoGuardar.astro). Una franja en el flujo de la
+   página, nunca encima del contenido. En compu usa el ancho: el texto a la izquierda y los botones a la derecha, en un
+   renglón; en celu, uno debajo del otro, con los botones a todo el ancho. Los colores son los del tema (claro y oscuro). */
+.aviso-avance[hidden],
+.aviso-avance [hidden] {
+  display: none !important;
+}
+.aviso-avance {
+  margin: 0 0 1.5rem;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid var(--linea);
+  border-inline-start: 4px solid var(--acento);
+  border-radius: var(--radio);
+  background: var(--panel);
+  color: var(--tinta);
+}
+.aviso-guardar,
+.aviso-alias[data-editar-alias] {
+  margin: 1.5rem 0;
+}
+.aviso-avance-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+}
+.aviso-avance-texto {
+  flex: 1 1 22rem;
+  min-width: 0;
+  margin: 0;
+}
+.aviso-avance-titulo {
+  display: block;
+  outline-offset: 0.2rem;
+  margin: 0;
+  font-weight: 750;
+}
+.aviso-avance-opcional {
+  font-weight: 400;
+  color: var(--suave);
+}
+.aviso-avance-nota {
+  margin: 0.2rem 0 0;
+  font-size: var(--t-sm);
+  color: var(--suave);
+}
+.aviso-avance-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 1 auto;
+}
+/* Más específico que los botones de las páginas de estudio (.gufa-clase button, gufa.css), que llevan margen arriba. */
+.aviso-avance .aviso-avance-acciones .btn {
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0 1rem;
+  font-size: var(--t-sm);
+  white-space: nowrap;
+}
+.aviso-avance .aviso-avance-acciones input {
+  border-color: var(--suave); /* el borde del campo se distingue del fondo (3:1 o más), en claro y en oscuro */
+  flex: 1 1 12rem;
+  width: 14rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  margin: 0;
+}
+.aviso-avance .aviso-avance-acciones input:focus {
+  border-color: var(--acento);
+}
+.aviso-avance-estado {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--suave);
+}
+.aviso-avance-estado:empty {
+  display: none;
+}
+@media (max-width: 40rem) {
+  .aviso-avance-acciones {
+    flex: 1 1 100%;
+  }
+  .aviso-avance .aviso-avance-acciones input {
+    flex-basis: 100%;
+    width: 100%;
+  }
+  .aviso-avance .aviso-avance-acciones .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+@media print {
+  .aviso-avance {
+    display: none !important;
+  }
+}

@@ -17,6 +17,7 @@ import { claveEvaluacion, intentosLocales, textoIntento, type Intento } from "./
 import { NO_SE, criterioDe, evaluar, puntuar, sortear } from "../../../tools/verdadero-falso.mjs";
 import { AFIRMACIONES_POR_REPASO, colaDeRepaso, dia, diasEntre, proponer, resultadosVf, type RespuestaVf, type RespuestasVf } from "./repaso";
 import { guardarRespuestasVf, nuevoId, respuestasVfLocales } from "./repaso-cliente";
+import { logro } from "./avisos";
 
 /** Cuántos intentos guarda este navegador. */
 const INTENTOS = 20;
@@ -219,6 +220,8 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
       resultado.focus();
       resultado.scrollIntoView({ block: "start" });
       const pudo = guardarRespuestasVf(ambito, materia, registro);
+      // Un repaso hecho y un intento corregido son logros (avisos.ts).
+      if (pudo) logro(`repaso:${ambito}:${materia}:${registro.id}`);
       const despues = enCola();
       const hoy = dia(new Date());
       const cuando = (d: string) => new Intl.DateTimeFormat(idioma, { dateStyle: "long" }).format(new Date(`${d}T12:00:00`));
@@ -232,7 +235,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
       guardado.textContent = pudo ? t("vf.guardadoLocal") : "";
       return;
     }
-    guardarRespuestasVf(ambito, materia, registro);
+    if (guardarRespuestasVf(ambito, materia, registro)) logro(`intento:${ambito}:${materia}:${registro.id}`);
 
     // El resumen, arriba: puntaje, si aprobó (el total y el mínimo en cada criterio) y, por criterio, si quedó flojo y
     // qué repasar.

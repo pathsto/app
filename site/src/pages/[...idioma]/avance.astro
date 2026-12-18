@@ -52,7 +52,7 @@ const textos = {
 const datos = { textos, hecho: plural("llevar.recuperar.hecho"), sumado: plural("llevar.archivo.sumado"), prefijo: ir };
 ---
 
-<Pagina titulo={t("llevar.titulo")} idioma={idioma} descripcion={t("llevar.descripcion")}>
+<Pagina titulo={t("llevar.titulo")} idioma={idioma} descripcion={t("llevar.descripcion")} avisos={false}>
   <div class="llevar" data-llevar>
     {/* Antes de pintar: con llave, sin llave o con el link de una llave abierto, así las tarjetas aparecen en su lugar y
         la página no se corre al cargar. Sin JS no hay data-llave y solo se ve el aviso. */}
@@ -79,7 +79,7 @@ const datos = { textos, hecho: plural("llevar.recuperar.hecho"), sumado: plural(
     <div class="llevar-grilla">
       <div class="llevar-tarjetas">
         <section class="llevar-tarjeta" id="crear" data-sin-llave aria-labelledby="crear-titulo">
-          <h2 id="crear-titulo">{t("llevar.crear.titulo")}</h2>
+          <h2 id="crear-titulo" tabindex="-1">{t("llevar.crear.titulo")}</h2>
           <p>{t("llevar.crear.intro")}</p>
           <div class="turnstile" data-turnstile hidden></div>
           <p><button type="button" class="btn" data-crear>{t("llevar.crear.boton")}</button></p>
@@ -97,7 +97,7 @@ const datos = { textos, hecho: plural("llevar.recuperar.hecho"), sumado: plural(
         </section>
 
         <section class="llevar-tarjeta ancha" id="llave" data-con-llave aria-labelledby="llave-titulo">
-          <h2 id="llave-titulo">{t("llevar.llave.titulo")}</h2>
+          <h2 id="llave-titulo" tabindex="-1">{t("llevar.llave.titulo")}</h2>
           <p data-llave-nombre></p>
           {/* El nombre de la llave, antes de pintar (como en el menú de arriba): el párrafo llega con su largo y no corre la página. */}
           <script is:inline define:vars={{ plantilla: t("llevar.llave.nombre") }}>

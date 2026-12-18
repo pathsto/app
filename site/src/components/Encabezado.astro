@@ -2,8 +2,9 @@
 // El encabezado de todas las páginas: la marca (el sendero que se angosta hacia el sol y el nombre; lleva a la portada), la carrera o la materia de la página (si es de una),
 // el menú de tu avance y los otros idiomas como enlaces cortos («EN»), que llevan a la misma página en ese idioma.
 // El menú (docs/llevar-avance.md): sin llave dice «Mi avance» y ofrece verlo, llevarlo y recuperarlo; con llave muestra el
-// nombre corto que sale de ella (nunca la llave) y ofrece verla, bajar el avance, sincronizar, salir y borrar. Sin JS
-// queda la variante sin llave, con enlaces que andan.
+// nombre corto que sale de ella (nunca la llave) y ofrece verla, bajar el avance, sincronizar, salir y borrar. Si la
+// persona puso un alias (lib/avisos.ts), muestra el alias en lugar de «Mi avance» o del nombre de la llave, que pasa adentro
+// del menú. Sin JS queda la variante sin llave, con enlaces que andan.
 import { idiomas, prefijo } from "../lib/contenido";
 import { traductor } from "../lib/textos";
 import { MARCA } from "../lib/marca";
@@ -58,7 +59,7 @@ const otros = idiomas().filter((i) => i !== idioma);
         class="sesion"
         data-sesion-menu
         data-textos={JSON.stringify({
-          ...Object.fromEntries(["sincronizando", "alDia", "subido", "error", "llave"].map((k) => [k, t(`sesion.${k}`)])),
+          ...Object.fromEntries(["sincronizando", "alDia", "subido", "error", "llave", "conAlias", "conAliasLlave", "deLlave"].map((k) => [k, t(`sesion.${k}`)])),
           sinLlave: t("encabezado.avance"),
           etiqueta: t("encabezado.sesion"),
         })}
@@ -67,8 +68,10 @@ const otros = idiomas().filter((i) => i !== idioma);
           <span class="sesion-nombre" data-sesion-nombre>{t("encabezado.avance")}</span>
         </summary>
         <div class="sesion-panel">
+          <p class="sesion-llave" data-sesion-llave hidden></p>
           <ul>
             <li><a href={avance} aria-current={aca(avance) ? "page" : undefined}>{t("sesion.miAvance")}</a></li>
+            <li><a href={`${avance}#alias`}>{t("sesion.alias")}</a></li>
             <li class="sin-llave"><a href={llevar}>{t("sesion.llevar")}</a></li>
             <li class="sin-llave"><a href={`${llevar}#recuperar`}>{t("sesion.recuperar")}</a></li>
             <li class="con-llave"><a href={`${llevar}#llave`}>{t("sesion.mostrar")}</a></li>
@@ -81,18 +84,32 @@ const otros = idiomas().filter((i) => i !== idioma);
           <p class="sesion-estado" role="status" data-sesion-estado></p>
         </div>
       </details>
-      {/* Antes de pintar: con llave, el nombre corto y la otra variante del menú, sin parpadeo. */}
-      <script is:inline define:vars={{ etiqueta: t("sesion.llave") }}>
+      {/* Antes de pintar: el alias o, con llave, el nombre corto, y la otra variante del menú, sin parpadeo. Repite lo que
+          hace dibujar() en lib/sesion-menu.ts. */}
+      <script is:inline define:vars={{ etiquetas: { llave: t("sesion.llave"), conAlias: t("sesion.conAlias"), conAliasLlave: t("sesion.conAliasLlave"), deLlave: t("sesion.deLlave") } }}>
         (() => {
           let g = null;
+          let alias = "";
           try {
             g = JSON.parse(localStorage.getItem("gufa-llave") ?? "null");
+            const a = JSON.parse(localStorage.getItem("gufa:alias") ?? "null");
+            if (a && typeof a.alias === "string") alias = a.alias.replace(/\s+/g, " ").trim().slice(0, 40);
           } catch {}
-          if (!g || typeof g.nombre !== "string") return;
+          if (!g || typeof g.nombre !== "string") g = null;
+          if (!g && !alias) return;
           const menu = document.querySelector("[data-sesion-menu]");
-          menu.dataset.llave = "";
-          menu.querySelector("[data-sesion-nombre]").textContent = g.nombre;
-          menu.querySelector("summary").setAttribute("aria-label", etiqueta.replace("{nombre}", g.nombre));
+          const llena = (x) => x.replace("{nombre}", g ? g.nombre : "").replace("{alias}", alias);
+          if (g) menu.dataset.llave = "";
+          if (alias) {
+            menu.dataset.alias = "";
+            if (g) {
+              const p = menu.querySelector("[data-sesion-llave]");
+              p.textContent = llena(etiquetas.deLlave);
+              p.hidden = false;
+            }
+          }
+          menu.querySelector("[data-sesion-nombre]").textContent = alias || g.nombre;
+          menu.querySelector("summary").setAttribute("aria-label", llena(alias ? (g ? etiquetas.conAliasLlave : etiquetas.conAlias) : etiquetas.llave));
         })();
       </script>
       {
@@ -136,15 +153,25 @@ const otros = idiomas().filter((i) => i !== idioma);
     color: var(--tinta);
     text-decoration: none;
     white-space: nowrap; /* «Paths To» en un renglón, también a 320 px */
+    flex: none;
   }
   .encabezado .marca svg {
     color: var(--acento);
     flex: none;
   }
+  /* min-width: 0 en .enlaces y en .sesion: con un alias largo, el menú se achica (el nombre se corta con «…») en vez de
+     empujar el idioma afuera de la pantalla. */
   .encabezado .enlaces {
     display: flex;
     align-items: center;
     gap: 0.25rem 1.25rem;
+    min-width: 0;
+  }
+  .encabezado .enlaces > * {
+    flex: none;
+  }
+  .encabezado .enlaces > .sesion {
+    flex: 0 1 auto;
   }
   .encabezado .enlaces a {
     display: inline-flex;
@@ -176,13 +203,14 @@ const otros = idiomas().filter((i) => i !== idioma);
   /* El menú de tu avance: un desplegable que se abre debajo, a la derecha. */
   .encabezado .sesion {
     position: relative;
+    min-width: 0;
   }
   .encabezado .sesion summary {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
     min-height: 2.75rem;
-    max-width: 11rem;
+    max-width: min(11rem, 100%);
     cursor: pointer;
     list-style: none;
     white-space: nowrap;
@@ -208,10 +236,11 @@ const otros = idiomas().filter((i) => i !== idioma);
     text-decoration-thickness: 2px;
   }
   .encabezado .sesion-nombre {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .encabezado .sesion[data-llave] .sesion-nombre {
+  .encabezado .sesion[data-llave]:not([data-alias]) .sesion-nombre {
     font-family: var(--mono, ui-monospace, monospace);
     font-weight: 600;
   }
@@ -265,6 +294,16 @@ const otros = idiomas().filter((i) => i !== idioma);
   .encabezado .sesion[data-llave] .con-llave {
     display: block;
   }
+  .encabezado .sesion-llave {
+    margin: 0.25rem 0.75rem 0.4rem;
+    font-size: var(--t-sm);
+    color: var(--suave);
+    font-family: var(--mono, ui-monospace, monospace);
+    overflow-wrap: anywhere;
+  }
+  .encabezado .sesion-llave[hidden] {
+    display: none;
+  }
   .encabezado .sesion-estado {
     margin: 0.25rem 0.75rem 0.4rem;
     font-size: var(--t-sm);
@@ -276,12 +315,12 @@ const otros = idiomas().filter((i) => i !== idioma);
   /* En compu ancha, el nombre más largo de una llave («golondrina-jacaranda-99») entra entero. */
   @media (min-width: 80rem) {
     .encabezado .sesion summary {
-      max-width: 16rem;
+      max-width: min(16rem, 100%);
     }
   }
   @media (max-width: 47rem) {
     .encabezado .sesion summary {
-      max-width: 8.5rem;
+      max-width: min(8.5rem, 100%);
     }
     .encabezado nav {
       font-size: 0.875rem;
@@ -310,7 +349,7 @@ const otros = idiomas().filter((i) => i !== idioma);
       gap: 0.5rem;
     }
     .encabezado .sesion summary {
-      max-width: 6.5rem;
+      max-width: min(6.5rem, 100%);
     }
     .encabezado .marca {
       font-size: 1.25rem;

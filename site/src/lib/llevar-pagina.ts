@@ -122,6 +122,8 @@ export function iniciarLlevar(raiz: HTMLElement) {
       avisar(tx("crear.lista"));
       mostrarLlave();
       $("#llave").scrollIntoView({ block: "start" });
+      // El botón se fue con su tarjeta: el foco pasa al título de la llave, que es lo que sigue.
+      $("#llave-titulo").focus({ preventScroll: true });
     }),
   );
 
@@ -289,6 +291,20 @@ export function iniciarLlevar(raiz: HTMLElement) {
       // Un link de llave cortado (el pedazo de clave no alcanza): se saca de la barra igual y se avisa.
       history.replaceState(null, "", location.pathname + location.search);
       avisar(tx("recuperar.cortado"));
+      return;
+    }
+    // #crear (desde el aviso para guardar o la tarjeta del alias): el foco va al título, no al botón, así un Enter de más
+    // no crea la llave. Si ya hay llave, al título de la llave.
+    if (hash === "crear" && destino) {
+      const tarjeta = destino.hidden ? $("#llave") : destino;
+      if (tarjeta.hidden) return;
+      const enfocar = () => {
+        tarjeta.scrollIntoView({ block: "start" });
+        tarjeta.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+      };
+      // Al llegar, el navegador va al # después de cargar la página y ahí suelta el foco: se enfoca después de eso.
+      if (document.readyState === "complete") enfocar();
+      else addEventListener("load", () => setTimeout(enfocar), { once: true });
       return;
     }
     if (!destino || !raiz.contains(destino) || destino.hidden) return;

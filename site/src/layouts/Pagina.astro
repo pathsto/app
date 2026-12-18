@@ -11,6 +11,8 @@ import Encabezado from "../components/Encabezado.astro";
 import Navegacion from "../components/Navegacion.astro";
 import Pie from "../components/Pie.astro";
 import Contenidos, { type PasoContenidos } from "../components/Contenidos.astro";
+import PreguntaAlias from "../components/PreguntaAlias.astro";
+import AvisoGuardar from "../components/AvisoGuardar.astro";
 import { idiomas, prefijo } from "../lib/contenido";
 import { traductor } from "../lib/textos";
 import { MARCA } from "../lib/marca";
@@ -34,8 +36,15 @@ interface Props {
   sinVecinas?: boolean;
   /** En una clase: sus pasos, para la barra de contenidos (debajo de la clase actual). */
   pasos?: PasoContenidos[];
+  /**
+   * Arriba del contenido, el aviso para guardar el avance (AvisoGuardar.astro: sin llave y después del primer logro). Sin
+   * él, las páginas que lo ponen en otro lugar (una clase) o que ya hablan del avance (/avance/, Mi avance).
+   */
+  avisos?: boolean;
+  /** Arriba del contenido, la pregunta del alias (PreguntaAlias.astro): en la página de un camino, al empezar. */
+  preguntarAlias?: boolean;
 }
-const { titulo, idioma, descripcion, tituloPestana, cabecera = "simple", rotulo, ancho = "sitio", sinVecinas = false, pasos } = Astro.props;
+const { titulo, idioma, descripcion, tituloPestana, cabecera = "simple", rotulo, ancho = "sitio", sinVecinas = false, pasos, avisos = true, preguntarAlias = false } = Astro.props;
 const t = traductor(idioma);
 const ruta = Astro.url.pathname;
 const { barra, recorrido } = barraDePagina(ruta, idioma, planesDeCarreras(idioma), t);
@@ -136,6 +145,8 @@ const resumen = (() => {
           )
         }
         <div class:list={["contenido", caja]}>
+          {preguntarAlias && <PreguntaAlias idioma={idioma} modo="empezar" />}
+          {avisos && <AvisoGuardar idioma={idioma} />}
           <slot />
         </div>
         {
@@ -167,6 +178,9 @@ const resumen = (() => {
 <style is:global>
   .contenido {
     padding-bottom: 1rem;
+  }
+  .contenido > .aviso-guardar-lugar:first-child > .aviso-guardar {
+    margin-top: 0;
   }
   .hero + .contenido,
   .cabecera + .contenido {

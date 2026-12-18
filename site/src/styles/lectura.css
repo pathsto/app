@@ -106,7 +106,7 @@
 
 /* --- Imprimir o guardar como PDF: solo el texto de la clase, completo, con los links a la vista */
 @media print {
-  .encabezado, .gufa-navegacion, .gufa-pagina-vecinas, .saltar, footer, .gufa-progreso, .gufa-paso-nav, #aviso-sesion, #fin,
+  .encabezado, .gufa-navegacion, .gufa-pagina-vecinas, .saltar, footer, .gufa-progreso, .gufa-paso-nav, .aviso-avance, #fin,
   .gufa-lectura-barra, .gufa-clase button, .gufa-clase textarea, .gufa-error, .gufa-video, .gufa-video-portada, .gufa-decision-arte {
     display: none !important;
   }

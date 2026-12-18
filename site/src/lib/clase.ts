@@ -86,7 +86,9 @@ export async function iniciarClase(raiz: HTMLElement) {
       if (!estado.completos.includes(paso)) estado.completos.push(paso);
       estado.fechas[paso] ??= new Date().toISOString();
       guardarLocal();
-      // El primer paso completo de una clase ya es un logro (avisos.ts): una clase puede llevar días.
+      // El primer paso completo de una clase ya es un logro (avisos.ts): una clase puede llevar días. La pregunta previa
+      // no: contestar lo que uno cree antes de leer todavía no es aprender, y no saca la pregunta del alias.
+      if (pasos.find((li) => li.dataset.paso === paso)?.dataset.tipo === "pregunta_previa") return;
       pasoEnEstaVisita = true;
       logro(`empezada:${claveLocal}`);
     })().finally(() => completando.delete(paso));

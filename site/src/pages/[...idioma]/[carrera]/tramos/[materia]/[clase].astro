@@ -4,7 +4,6 @@ import {
   idiomas,
   original,
   parametroIdioma,
-  prefijo,
   url,
   todasLasMaterias,
   linkError,
@@ -39,6 +38,8 @@ import IdiomasDisponibles from "../../../../../components/IdiomasDisponibles.ast
 import FichaRecurso from "../../../../../components/FichaRecurso.astro";
 import TresPreguntas from "../../../../../components/TresPreguntas.astro";
 import SaberAntes from "../../../../../components/SaberAntes.astro";
+import PreguntaAlias from "../../../../../components/PreguntaAlias.astro";
+import AvisoGuardar from "../../../../../components/AvisoGuardar.astro";
 import "../../../../../styles/lectura.css";
 import "../../../../../styles/contenidos.css";
 
@@ -96,7 +97,6 @@ const grupos = [
 ].filter((g) => g.obras.length);
 const ruta = url(materia.carrera, "tramos", materia.id, clase.id.split("/")[1]);
 const estado = estadoTraduccion(clase.dir, archivosDeClase(clase), idioma);
-const llevar = `${prefijo(idioma)}/avance/`;
 // Un Markdown de la clase, con el idioma en que quedó.
 const doc = (archivo: string) => html(clase, archivo);
 // El tramo parcial de un video ("watch from 1:10 to 2:32") va junto al para qué; el entero lo dice la ficha.
@@ -118,11 +118,13 @@ const pasosBarra = [
 const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}">${escapar(materia.titulo)}</a> · ${escapar(t("clase.meta", { n: clase.id.split("/")[1] }))}`;
 ---
 
-<Pagina titulo={clase.titulo} idioma={idioma} rotulo={rotulo} ancho="lectura" descripcion={descripcion} pasos={pasosBarra}>
+<Pagina titulo={clase.titulo} idioma={idioma} rotulo={rotulo} ancho="lectura" descripcion={descripcion} pasos={pasosBarra} avisos={false}>
   <p slot="bajada" class="bajada gufa-clase-bajada">
     {t("clase.bajada", { n: total, t: horas })}
     {clase.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${clase.estado ?? "borrador"}`)}</span>}
   </p>
+  {/* Al empezar: cómo querés que te llamemos (opcional). El aviso para guardar va al final, al terminar la clase. */}
+  <PreguntaAlias idioma={idioma} modo="empezar" />
   <div class="gufa-clase" id="clase" data-carrera={materia.ambito} data-antes={materia.ambito !== materia.carrera ? materia.carrera : undefined} data-clase={clase.id} data-version={clase.version}>
     {/* Con JS, la clase se ve de a un paso por pantalla; sin JS (o con «Ver todo junto», o al imprimir), todos seguidos. */}
     <script is:inline>
@@ -167,8 +169,6 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
         <button type="button" id="ver-todo" class="gufa-ver-todo" aria-pressed="false" hidden>{t("recorrido.verTodo")}</button>
       </div>
     </nav>
-
-    <p id="aviso-sesion" class="gufa-aviso" hidden set:html={t("clase.avisoSesion", { href: llevar })} />
 
     <SaberAntes idioma={idioma} escrito={clase.saber_antes} correlativas={correlativas} />
 
@@ -407,6 +407,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
     </nav>
 
     <p id="fin" class="gufa-aviso" hidden>{t("clase.fin")}</p>
+    <AvisoGuardar idioma={idioma} alTerminar />
 
     <section class="gufa-sobre-clase" aria-labelledby="sobre-clase">
       <h2 id="sobre-clase" class="gufa-sobre-titulo">{t("clase.sobre")}</h2>

@@ -1,0 +1,91 @@
+---
+// El alias (lib/avisos.ts, docs/llevar-avance.md): cómo quiere que la llamemos la persona que estudia, opcional.
+// - «empezar» (en la página de un camino y arriba de una clase): una pregunta chica que se puede saltear. Aparece si nunca
+//   se escribió un alias (ni se borró) y no se salteó en este dispositivo. Al guardarlo, ofrece ahí mismo crear la llave
+//   (un botón que lleva a crearla en /avance/, no se crea sola).
+// - «editar» (en Mi avance): cambiarlo o borrarlo.
+// Qué se ve lo decide un script en línea antes de pintar, así la página no se corre. Sin JS no se ve: sin JS no hay avance.
+import { prefijo } from "../lib/contenido";
+import { traductor } from "../lib/textos";
+import { LARGO_ALIAS } from "../lib/avisos";
+import "../styles/avisos.css";
+
+interface Props {
+  idioma: string;
+  modo: "empezar" | "editar";
+}
+const { idioma, modo } = Astro.props;
+const t = traductor(idioma);
+const crear = `${prefijo(idioma)}/avance/#crear`;
+const campo = `alias-${modo}`;
+const textos = Object.fromEntries(["listo", "listoConLlave", "guardado", "borrado"].map((k) => [k, t(`avisos.alias.${k}`)]));
+---
+
+<section
+  class="aviso-avance aviso-alias"
+  id={modo === "editar" ? "alias" : undefined}
+  data-pregunta-alias={modo === "empezar" ? "" : undefined}
+  data-editar-alias={modo === "editar" ? "" : undefined}
+  data-textos={JSON.stringify(textos)}
+  aria-label={t(modo === "editar" ? "avisos.alias.titulo" : "avisos.alias.rotulo")}
+  hidden
+>
+  <form class="aviso-avance-fila" data-alias-form>
+    <div class="aviso-avance-texto">
+      <label class="aviso-avance-titulo" for={campo}>
+        {t(modo === "editar" ? "avisos.alias.titulo" : "avisos.alias.pregunta")} <span class="aviso-avance-opcional">{t("avisos.alias.opcional")}</span>
+      </label>
+      <p class="aviso-avance-nota">{t("avisos.alias.nota")}</p>
+    </div>
+    <div class="aviso-avance-acciones">
+      <input id={campo} type="text" maxlength={LARGO_ALIAS} autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done" data-alias-campo />
+      <button type="submit" class="btn">{t("avisos.alias.guardar")}</button>
+      {
+        modo === "empezar" ? (
+          <button type="button" class="btn secundario" data-alias-saltear>{t("avisos.alias.saltear")}</button>
+        ) : (
+          <button type="button" class="btn secundario" data-alias-borrar>{t("avisos.alias.borrar")}</button>
+        )
+      }
+    </div>
+    {modo === "editar" && <p class="aviso-avance-estado" role="status" data-alias-estado></p>}
+  </form>
+  {
+    modo === "empezar" && (
+      <div class="aviso-avance-fila" data-alias-listo hidden>
+        <div class="aviso-avance-texto">
+          <p class="aviso-avance-titulo" role="status" data-alias-listo-texto />
+          <p class="aviso-avance-nota" data-alias-ofrecer>{t("avisos.alias.ofrecer")}</p>
+        </div>
+        <div class="aviso-avance-acciones">
+          <a class="btn" href={crear} data-alias-crear>{t("avisos.alias.crear")}</a>
+          <button type="button" class="btn secundario" data-alias-cerrar>{t("avisos.alias.cerrar")}</button>
+        </div>
+      </div>
+    )
+  }
+  {/* Antes de pintar. Repite tocaPreguntar (lib/avisos.ts). */}
+  <script is:inline>
+    (() => {
+      const el = document.currentScript.parentElement;
+      try {
+        const alias = localStorage.getItem("gufa:alias");
+        if ("editarAlias" in el.dataset) {
+          const a = JSON.parse(alias ?? "null");
+          if (a && typeof a.alias === "string") el.querySelector("[data-alias-campo]").value = a.alias;
+          el.hidden = false;
+          return;
+        }
+        if (alias !== null) return;
+        const avisos = JSON.parse(localStorage.getItem("gufa-avisos") ?? "null");
+        if (avisos && avisos.alias === "salteado") return;
+        el.hidden = false;
+      } catch {}
+    })();
+  </script>
+</section>
+
+<script>
+  import { iniciarAvisos } from "../lib/avisos-cliente";
+  iniciarAvisos();
+</script>

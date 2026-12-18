@@ -50,7 +50,7 @@ const resumen =
 const primeraClase = clases[0];
 ---
 
-<Pagina titulo={carrera.titulo} idioma={idioma} descripcion={objetivo} cabecera="hero" rotulo={t("inicio.rotulo")}>
+<Pagina titulo={carrera.titulo} idioma={idioma} descripcion={objetivo} cabecera="hero" rotulo={t("inicio.rotulo")} preguntarAlias>
   <Fragment slot="bajada">
     {objetivo && <p class="k gufa-camino-objetivo-k">{t("inicio.objetivo")}</p>}
     {objetivo && <p class="bajada gufa-camino-objetivo">{objetivo}</p>}
@@ -168,9 +168,9 @@ const primeraClase = clases[0];
 </style>
 
 <script>
-  import { claveLocal, hayLlave } from "../../../lib/local";
+  import { claveLocal } from "../../../lib/local";
   import { leerEstadoLocal } from "../../../lib/avance";
-  import { tPagina, prefijoPagina } from "../../../lib/textos";
+  import { tPagina } from "../../../lib/textos";
   const t = tPagina();
   const caja = document.getElementById("seguir")!;
 
@@ -209,7 +209,7 @@ const primeraClase = clases[0];
     }
   }
 
+  // Sin avance no dice nada: el aviso para guardar aparece recién después del primer logro (AvisoGuardar.astro).
   if (ultima) caja.innerHTML = t("inicio.seguiDonde", { href: publicadas[ultima.k], clase: ultima.k.split(" ")[1], n: ultima.pasos });
-  else if (!hayLlave()) caja.innerHTML = t("inicio.entrar", { href: `${prefijoPagina()}/avance/` });
   caja.hidden = !caja.innerHTML;
 </script>

@@ -219,7 +219,6 @@
     "juntoCon": " · together with {m}",
     "necesita": " · needs {lista}",
     "necesitaTodas": " · needs all the previous ones",
-    "entrar": "Your progress stays in this browser. <a href=\"{href}\">Take it to another device</a> with a key.",
     "seguiDonde": {
       "one": "Pick up where you left off: <a href=\"{href}\">{clase}</a> ({n} step done).",
       "other": "Pick up where you left off: <a href=\"{href}\">{clase}</a> ({n} steps done)."
@@ -278,7 +277,6 @@
       "one": "{n} work",
       "other": "{n} works"
     },
-    "avisoSesion": "Your progress is saved in this browser. <a id=\"link-entrar\" href=\"{href}\">Take it to another device</a> with a key.",
     "fin": "You finished the class. Review it in a few days: what you review spaced out, you forget less.",
     "bajada": {
       "one": "{n} step · {t}. Each step opens when you finish the one before.",
@@ -1175,7 +1173,11 @@
     "sincronizando": "Syncing…",
     "alDia": "Up to date.",
     "subido": "Saved with your key.",
-    "error": "Couldn't sync. Your progress is still in this browser."
+    "error": "Couldn't sync. Your progress is still in this browser.",
+    "alias": "What we call you",
+    "conAlias": "My progress, {alias}",
+    "conAliasLlave": "My progress, {alias}, key {nombre}",
+    "deLlave": "Key {nombre}"
   },
   "llevar": {
     "titulo": "Take your progress",
@@ -1277,6 +1279,31 @@
       "llave": "That key doesn't open what's saved. Check that the link is complete.",
       "version": "Another device changed your progress at the same time. Try again.",
       "servidor": "Something failed on the server side. Try again in a while."
+    }
+  },
+  "avisos": {
+    "alias": {
+      "rotulo": "What we call you",
+      "pregunta": "What should we call you?",
+      "titulo": "What we call you",
+      "opcional": "(optional)",
+      "nota": "You don't need your real name: a nickname is fine. It stays in this browser and, if you save your progress with a key, it travels encrypted with it.",
+      "guardar": "Save",
+      "saltear": "Skip",
+      "borrar": "Delete",
+      "listo": "Done, we'll call you {alias}.",
+      "listoConLlave": "Done, we'll call you {alias}. It travels encrypted with your key.",
+      "ofrecer": "Your progress is only in this browser. With a key you won't lose it and can continue on another device.",
+      "crear": "Create my key",
+      "cerrar": "Close",
+      "guardado": "Saved.",
+      "borrado": "Done, no name."
+    },
+    "guardar": {
+      "rotulo": "Save your progress",
+      "texto": "Your progress is only in this browser. Save it with a key so you don't lose it and can continue on another device.",
+      "boton": "Save my progress",
+      "ahoraNo": "Not now"
     }
   }
 }

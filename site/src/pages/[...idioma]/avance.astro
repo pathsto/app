@@ -52,7 +52,7 @@ const textos = {
 const datos = { textos, hecho: plural("llevar.recuperar.hecho"), sumado: plural("llevar.archivo.sumado"), prefijo: ir };
 ---
 
-<Pagina titulo={t("llevar.titulo")} idioma={idioma} descripcion={t("llevar.descripcion")}>
+<Pagina titulo={t("llevar.titulo")} idioma={idioma} descripcion={t("llevar.descripcion")} avisos={false}>
   <div class="llevar" data-llevar>
     {/* Antes de pintar: con llave, sin llave o con el link de una llave abierto, así las tarjetas aparecen en su lugar y
         la página no se corre al cargar. Sin JS no hay data-llave y solo se ve el aviso. */}

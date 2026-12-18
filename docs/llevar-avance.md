@@ -9,6 +9,7 @@ Paths To no tiene cuentas. Lo que estudiás (los pasos de cada clase, tus respue
 | El nombre corto de la llave | `site/src/lib/nombres.ts` (tests en `tools/nombres.test.mjs`) |
 | Crear, recuperar, sincronizar, salir, borrar, bajar y subir | `site/src/lib/sesion-cliente.ts` |
 | El menú de arriba | `site/src/components/Encabezado.astro`, `site/src/lib/sesion-menu.ts` |
+| El alias y el aviso para guardar | `site/src/lib/avisos.ts` (tests en `tools/avisos.test.mjs`), `site/src/lib/avisos-cliente.ts`, `site/src/components/PreguntaAlias.astro`, `site/src/components/AvisoGuardar.astro` |
 | La página | `site/src/pages/[...idioma]/avance.astro`, `site/src/lib/llevar-pagina.ts` |
 | La API | `api/src/app.ts`, `api/migrations/0001_bultos.sql`, en el Worker de pathsto.org ([cloudflare.md](cloudflare.md)) |
 
@@ -29,6 +30,20 @@ El bulto es: un byte de versión, un byte que dice si va comprimido con gzip, el
 **El nombre.** El menú de arriba muestra un nombre corto, como `zorro-azul-42`, que sale del id (y el id, de la clave): sirve para reconocer la llave sin mostrarla. Dos dispositivos con la misma llave muestran el mismo nombre. La llave completa solo se ve si se pide, en «Tu llave», con el link y un código QR.
 
 **Sin frase de palabras.** La llave se guarda y se recupera con el link, el QR o el archivo de respaldo. No hay frase de 12 palabras.
+
+## El alias y el aviso para guardar
+
+**El alias.** Al empezar un camino (en su página y arriba de cada clase) aparece una pregunta chica: «¿Cómo querés que te llamemos? (opcional)», con una línea que aclara que no hace falta el nombre real. Se puede saltear (no vuelve a preguntar en ese navegador) y no aparece si ya hay un alias, también si se borró. Si hay alias, el menú de arriba lo muestra en lugar de «Mi avance» o del nombre de la llave, que pasa adentro del menú («Llave zorro-azul-42»). Se cambia o se borra en Mi avance (`/mi-avance/#alias`; el menú lleva ahí con «Cómo te llamamos»).
+
+El alias es avance: se guarda en `gufa:alias` como `{alias, fecha}` y, con una llave, viaja cifrado en el bulto como lo demás; el servidor no lo ve. Al juntar gana el escrito más nuevo, también un borrado (alias vacío con su fecha): borrarlo en un dispositivo lo borra en los otros. Hasta 40 caracteres, sin caracteres de control ni de dirección. Con llave, cambiarlo sincroniza enseguida.
+
+Al guardar el alias, la misma tarjeta ofrece crear la llave: un botón que lleva a «Crear tu llave» en `/avance/#crear`, donde se ve el link y el QR para guardarlos. La llave no se crea sola: hace falta guardar el link, y crearla puede pedir Turnstile.
+
+**El aviso para guardar.** Sin llave y después del primer logro aparece una franja: «Tu avance está solo en este navegador. Guardalo con una llave para no perderlo y seguir en otro dispositivo», con «Guardar mi avance» (lleva a `/avance/#crear`) y «Ahora no». Antes de aprender algo no aparece. Son logros terminar una clase, leer una unidad de cápsulas, hacer un repaso (de cápsulas o del verdadero o falso) y corregir un intento del verdadero o falso; cada uno cuenta una vez. «Ahora no» lo saca hasta tener 3 logros más.
+
+Dónde: al final de una clase, debajo de «Terminaste la clase», cuando se termina; en las otras páginas, arriba del contenido, decidido antes de pintar (no corre la página). Una franja arriba nunca aparece en medio de la lectura ni de un ejercicio: si el logro pasa en esa página, se ve en la próxima. No está en `/avance/` ni en Mi avance, que ya hablan del avance, y espera si en la página está la pregunta del alias, que ya ofrece la llave.
+
+Lo que hace falta para el aviso es de ese navegador y no viaja: `gufa-avisos` (sin «:»), con los logros, cuántos había al descartar y si se salteó la pregunta del alias.
 
 ## Sincronizar
 

@@ -11,7 +11,7 @@
 // (cada entrega guarda cuándo se escribió, en «entregadas»); de un repaso de cápsulas, la fecha más nueva. De una
 // respuesta que está en los dos lados, la de este navegador. Las listas con id (intentos, respuestas del verdadero o
 // falso) se juntan sin repetir; de la prueba de un desafío, la más nueva, y desmarcar un desafío deja una marca con fecha
-// («desmarcadas») que viaja y le gana a una prueba más vieja. Por eso se puede juntar las veces que haga falta: la
+// («desmarcadas») que viaja y le gana a una prueba más vieja. Del alias (gufa:alias, avisos.ts), el escrito más nuevo. Por eso se puede juntar las veces que haga falta: la
 // segunda vez no cambia nada.
 
 /** Las preferencias de este dispositivo: empiezan con gufa: pero no son avance y no viajan. */
@@ -168,6 +168,8 @@ function juntarValor(clave: string, local: string, remoto: string): string {
   if (l === undefined) return r === undefined ? local : remoto;
   if (r === undefined) return local;
   const lo = objeto(l), ro = objeto(r);
+  // El alias (avisos.ts): gana el escrito más nuevo, también si se borró.
+  if (clave === "gufa:alias") return ganaRemoto(lo.fecha, ro.fecha) ? remoto : local;
   let junto: unknown = l;
   if (/\/evaluacion$/.test(clave)) {
     // Los intentos del verdadero o falso: sin id; uno es el mismo que otro si tiene la misma fecha.

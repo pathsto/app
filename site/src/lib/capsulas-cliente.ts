@@ -9,6 +9,7 @@
 //   · los repasos que tocan hoy (capsulas-repaso.ts) aparecen intercalados con las cápsulas nuevas, a partir de ahí; en la
 //     página de repaso del curso (soloRepaso), solos.
 import { claveLocal, hayLlave } from "./local";
+import { logro } from "./avisos";
 import { LEIDA, claveRepaso, esRepaso, intercalar, leerEstado, leida, pendientes, todasRespondidas, type EstadoCapsula, type Pendiente } from "./capsulas-repaso";
 
 interface PreguntaHtml {
@@ -70,6 +71,8 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     e.autoev[pregunta] = { respuesta, correcta };
     if (esRepaso(pregunta)) e.repasos[pregunta] = new Date().toISOString();
     guardarLocal(id);
+    // Un repaso hecho es un logro (avisos.ts): sin llave, puede aparecer el aviso para guardar.
+    if (esRepaso(pregunta)) logro(`repaso:${clave(id)}:${pregunta}:${e.repasos[pregunta].slice(0, 10)}`);
   }
 
   async function completar(id: string) {
@@ -78,6 +81,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     e.completos.push(LEIDA);
     e.fechas[LEIDA] ??= new Date().toISOString();
     guardarLocal(id);
+    logro(`capsula:${clave(id)}`);
     dibujarAvance();
   }
 

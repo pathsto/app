@@ -1,7 +1,9 @@
 // El menú de tu avance, arriba en todas las páginas (Encabezado.astro). Liviano: sin llave no hace nada más que cerrarse
 // solo (con Escape, al tocar afuera o al salir con Tab); con llave carga sesion-cliente.ts y sincroniza al abrir la página, cada dos minutos mientras se ve y al irse a
 // otra pestaña o cerrarla. El nombre y la variante del menú los pone antes un script en línea, para que no parpadee.
+// El nombre es el alias, si la persona puso uno (avisos.ts); si no, con llave, el nombre corto de la llave.
 import { CLAVE_LLAVE } from "./local";
+import { aliasActual, CLAVE_ALIAS } from "./avisos";
 
 const CADA = 2 * 60_000;
 
@@ -11,6 +13,7 @@ export function iniciarMenuSesion() {
   const textos = JSON.parse(menu.dataset.textos ?? "{}") as Record<string, string>;
   const estado = menu.querySelector<HTMLElement>("[data-sesion-estado]")!;
   const nombre = menu.querySelector<HTMLElement>("[data-sesion-nombre]")!;
+  const deLlave = menu.querySelector<HTMLElement>("[data-sesion-llave]")!;
   const resumen = menu.querySelector("summary")!;
 
   // Se cierra con Escape o al tocar afuera, como cualquier menú.
@@ -38,22 +41,23 @@ export function iniciarMenuSesion() {
   };
   const cliente = () => import("./sesion-cliente");
 
-  // Si la llave cambia (en /avance o en otra pestaña), el menú se pone al día.
+  // Si la llave o el alias cambian (en /avance, en Mi avance, en otra pestaña o al sincronizar), el menú se pone al día.
   const dibujar = async () => {
     const g = conLlave() ? (await cliente()).llaveGuardada() : null;
-    if (g) {
-      menu.dataset.llave = "";
-      nombre.textContent = g.nombre;
-      resumen.setAttribute("aria-label", textos.llave.replace("{nombre}", g.nombre));
-    } else {
-      delete menu.dataset.llave;
-      nombre.textContent = textos.sinLlave;
-      resumen.setAttribute("aria-label", textos.etiqueta);
-    }
+    const alias = aliasActual();
+    const llena = (x: string) => x.replace("{nombre}", g?.nombre ?? "").replace("{alias}", alias);
+    if (g) menu.dataset.llave = "";
+    else delete menu.dataset.llave;
+    if (alias) menu.dataset.alias = "";
+    else delete menu.dataset.alias;
+    deLlave.hidden = !(g && alias);
+    deLlave.textContent = g && alias ? llena(textos.deLlave) : "";
+    nombre.textContent = alias || g?.nombre || textos.sinLlave;
+    resumen.setAttribute("aria-label", alias ? llena(g ? textos.conAliasLlave : textos.conAlias) : g ? llena(textos.llave) : textos.etiqueta);
   };
-  addEventListener("gufa:llave", () => void dibujar());
+  for (const evento of ["gufa:llave", "gufa:alias", "gufa:avance"]) addEventListener(evento, () => void dibujar());
   addEventListener("storage", (e) => {
-    if (e.key === CLAVE_LLAVE || e.key === null) void dibujar();
+    if (e.key === CLAVE_LLAVE || e.key === CLAVE_ALIAS || e.key === null) void dibujar();
   });
 
   let enCurso = false;

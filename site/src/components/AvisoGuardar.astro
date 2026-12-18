@@ -1,0 +1,49 @@
+---
+// El aviso para guardar el avance (lib/avisos.ts, docs/llevar-avance.md): sin llave y después del primer logro, una línea
+// discreta en el flujo de la página (no tapa nada) con «Guardar mi avance» (lleva a crear la llave) y «Ahora no». Si se
+// descarta, vuelve recién con más logros. Si en la página está la pregunta del alias, esa va primero (ya ofrece la llave).
+// Qué se ve lo decide un script en línea antes de pintar, así la página no se corre. Con alTerminar (al final de una
+// clase) no aparece al cargar: lo muestra clase.ts al terminarla, debajo de «Terminaste la clase».
+import { prefijo } from "../lib/contenido";
+import { traductor } from "../lib/textos";
+import { CADA } from "../lib/avisos";
+import "../styles/avisos.css";
+
+interface Props {
+  idioma: string;
+  alTerminar?: boolean;
+}
+const { idioma, alTerminar = false } = Astro.props;
+const t = traductor(idioma);
+const crear = `${prefijo(idioma)}/avance/#crear`;
+---
+
+<aside class="aviso-avance aviso-guardar" data-aviso-guardar data-al-terminar={alTerminar ? "" : undefined} aria-label={t("avisos.guardar.rotulo")} hidden>
+  <div class="aviso-avance-fila">
+    <p class="aviso-avance-texto">{t("avisos.guardar.texto")}</p>
+    <div class="aviso-avance-acciones">
+      <a class="btn" href={crear}>{t("avisos.guardar.boton")}</a>
+      <button type="button" class="btn secundario" data-aviso-ahora-no>{t("avisos.guardar.ahoraNo")}</button>
+    </div>
+  </div>
+  {/* Antes de pintar. Repite tocaGuardar (lib/avisos.ts). */}
+  <script is:inline define:vars={{ cada: CADA }}>
+    (() => {
+      const el = document.currentScript.parentElement;
+      if ("alTerminar" in el.dataset) return;
+      try {
+        if (localStorage.getItem("gufa-llave") !== null) return;
+        const a = JSON.parse(localStorage.getItem("gufa-avisos") ?? "null") ?? {};
+        const n = Array.isArray(a.logros) ? a.logros.length : 0;
+        if (n < 1 || (Number.isInteger(a.descartado) && n < a.descartado + cada)) return;
+        if (document.querySelector("[data-pregunta-alias]:not([hidden])")) return;
+        el.hidden = false;
+      } catch {}
+    })();
+  </script>
+</aside>
+
+<script>
+  import { iniciarAvisos } from "../lib/avisos-cliente";
+  iniciarAvisos();
+</script>

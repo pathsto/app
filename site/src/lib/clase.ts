@@ -7,7 +7,9 @@
 // El progreso se guarda en este navegador. Con una llave de «Llevar mi avance», viaja cifrado a los otros dispositivos
 // (sesion-cliente.ts, que lo sincroniza solo).
 // El progreso va por carrera (o base, en una materia común), id de clase, de paso y de pregunta, que son los mismos en todos los idiomas: cambiar de idioma no lo pierde.
-import { claveLocal as claveDeClase, hayLlave } from "./local";
+import { claveLocal as claveDeClase } from "./local";
+import { logro } from "./avisos";
+import { actualizarAvisos } from "./avisos-cliente";
 import { unos } from "./recorrido";
 import { comparar, NO_SE } from "./decisiones";
 import { iniciarLectura } from "./lectura-cliente";
@@ -59,7 +61,6 @@ export async function iniciarClase(raiz: HTMLElement) {
   // Se dibuja con lo que hay en este navegador. Si la dirección nombra un paso, ese.
   dibujar();
   desdeDireccion(false);
-  if (!hayLlave()) raiz.querySelector<HTMLElement>("#aviso-sesion")!.hidden = false;
   // Si llega avance de otro dispositivo (la llave sincroniza sola), se suma a lo que se ve.
   addEventListener("gufa:avance", () => {
     estado = local();
@@ -144,9 +145,18 @@ export async function iniciarClase(raiz: HTMLElement) {
       seg.className = estado.completos.includes(seg.dataset.paso!) ? "hecho" : i === actual ? "actual" : "";
     });
     $("#fin").hidden = actual !== -1;
+    // Terminar la clase es un logro: sin llave, debajo aparece el aviso para guardar el avance (AvisoGuardar.astro).
+    if (actual === -1) terminada();
     dibujarDecision();
     if (!visible || !abierta(visible)) visible = inicial();
     mostrar();
+  }
+
+  function terminada() {
+    const aviso = raiz.querySelector<HTMLElement>("[data-aviso-guardar]");
+    if (aviso) aviso.dataset.terminada = "";
+    logro(`clase:${claveLocal}`);
+    actualizarAvisos();
   }
 
   function dibujarDecision() {

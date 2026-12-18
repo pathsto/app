@@ -28,6 +28,10 @@
 // sin leer, que una cápsula leída hace días traiga su tarjeta de repaso intercalada y que sin JS se lean todas en fila.
 // «Llevar mi avance» (/avance/), con dos navegadores y una API de avances falsa: crear la llave, recuperar con el link,
 // sincronizar en los dos sentidos, el menú de arriba con el nombre de la llave, el archivo, salir y borrar del servidor.
+// El alias (cómo querés que te llamemos): la pregunta al empezar un camino, el menú con el alias, crear la llave desde
+// ahí, que viaje cifrado y que cambiarlo o borrarlo en un navegador llegue al otro al sincronizar. El aviso para guardar:
+// que no aparezca antes del primer logro, sí al terminar una clase, sin correr la página, y que «Ahora no» lo saque hasta
+// tener más avance.
 // Uso: npm run build && npm run probar:navegador  (o node tools/probar-navegador.mjs [carpeta del sitio])
 // Necesita Chromium para Playwright: npx playwright install --only-shell chromium
 import assert from "node:assert/strict";
@@ -251,6 +255,8 @@ try {
   for (const ruta of conDesafio) await probarPagina(ruta, probarPruebasDesafio);
   for (const ruta of ["/", "/en/", castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarPie);
   for (const ruta of ["/avance/", "/en/avance/"]) await probarLlevar(ruta);
+  for (const prefijo of ["", "/en"]) await probarAlias(prefijo);
+  for (const ruta of [castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarAvisoGuardar(ruta);
   for (const ruta of conMedios) await probarPagina(ruta, probarMedios);
   await probarSinJs(castellano[0]);
   for (const ruta of [castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarContenidos);
@@ -885,6 +891,285 @@ async function probarLlevar(ruta) {
   } finally {
     await compu.contexto.close();
     await celu.contexto.close();
+  }
+}
+
+// --- El alias y el aviso para guardar (site/src/lib/avisos.ts)
+
+/** Un contexto nuevo con la API falsa, que anota los errores de la consola. */
+async function abrirConApi(api, errores, opciones = {}) {
+  const contexto = await navegador.newContext({ ...opciones });
+  const page = await contexto.newPage();
+  page.setDefaultTimeout(10_000);
+  page.on("pageerror", (e) => errores.push(`pageerror: ${e.message}`));
+  page.on("console", (m) => m.type() === "error" && errores.push(`console: ${m.text()}`));
+  await contexto.route("**/*", api.atender);
+  return { contexto, page };
+}
+
+/**
+ * Lo que se corre al cargar (layout-shift sin un toque reciente) en el contenido, anotado desde antes de pintar. Sin la
+ * fuente (cuando llega, cambia el ancho de las letras y eso es otra cosa) y sin el encabezado, que mira probarSinSalto.
+ */
+async function anotarSaltos(page) {
+  await page.route("**/*.woff2", (r) => r.fulfill({ status: 404, body: "" }));
+  await page.addInitScript(() => {
+    window.__saltos = [];
+    new PerformanceObserver((l) =>
+      l.getEntries().forEach((e) => {
+        if (e.hadRecentInput) return;
+        for (const x of e.sources) {
+          const el = x.node?.nodeType === 1 ? x.node : x.node?.parentElement;
+          if (el && !el.closest(".encabezado")) window.__saltos.push(`${el.tagName}.${el.className}`);
+        }
+      }),
+    ).observe({ type: "layout-shift", buffered: true });
+  });
+}
+
+/**
+ * El alias de punta a punta, con dos navegadores (una compu y un celu) y la API falsa. En la página del camino aparece la
+ * pregunta (opcional, que aclara que no hace falta el nombre real), sin correr la página; al guardar, el menú muestra el
+ * alias y la tarjeta ofrece crear la llave con un botón (no se crea sola). Con la llave, el alias viaja cifrado (el
+ * servidor no lo ve): el celu lo recibe con el link y ya no pregunta; un cambio en Mi avance del celu llega a la compu al
+ * sincronizar, y borrarlo en la compu lo borra en el celu, que vuelve a mostrar el nombre de la llave. Saltear no vuelve a
+ * preguntar en ese dispositivo.
+ */
+async function probarAlias(prefijo) {
+  const api = apiFalsa();
+  const errores = [];
+  const compu = await abrirConApi(api, errores, { viewport: { width: 1440, height: 900 } });
+  const celu = await abrirConApi(api, errores, { viewport: { width: 320, height: 640 } });
+  const en = prefijo === "/en";
+  const camino = `${base}${prefijo}/ejemplo/`;
+  const nombre = async (page) => (await page.locator("[data-sesion-nombre]").textContent()).trim();
+  const esperarNombre = (page, valor) => page.waitForFunction((v) => document.querySelector("[data-sesion-nombre]")?.textContent.trim() === v, valor);
+  try {
+    const A = compu.page;
+    const B = celu.page;
+    await anotarSaltos(A);
+    await A.goto(camino, { waitUntil: "load" });
+    const pregunta = A.locator("[data-pregunta-alias]");
+    await pregunta.waitFor({ state: "visible" });
+    await assertTexto(pregunta, en ? /What should we call you\?.*\(optional\).*real name/s : /¿Cómo querés que te llamemos\?.*\(opcional\).*nombre real/s);
+    assert.ok(await A.locator("[data-aviso-guardar]").first().isHidden(), "antes de aprender nada no hay aviso para guardar");
+    // En compu, el texto y el campo van en un renglón (usa el ancho); en el celu, uno debajo del otro.
+    const [texto, campo] = await Promise.all([pregunta.locator("[data-alias-form] .aviso-avance-texto").boundingBox(), pregunta.locator("[data-alias-campo]").boundingBox()]);
+    assert.ok(campo.x > texto.x + texto.width - 1, "en compu, el campo no va al lado del texto");
+    await A.waitForTimeout(200);
+    assert.deepEqual(await A.evaluate(() => window.__saltos), [], "la pregunta corre la página al cargar");
+
+    // Guardar el alias: el menú lo muestra, la tarjeta ofrece crear la llave con un botón, y no se creó ninguna.
+    await pregunta.locator("[data-alias-campo]").fill("  Ana   María ");
+    await pregunta.locator("button[type=submit]").click();
+    await assertTexto(pregunta.locator("[data-alias-listo-texto]"), /Ana María/);
+    assert.equal(await nombre(A), "Ana María", "el menú no muestra el alias");
+    const crear = pregunta.locator("[data-alias-crear]");
+    assert.ok(await crear.isVisible(), "no ofrece crear la llave");
+    assert.ok(await crear.evaluate((a) => a === document.activeElement), "el foco no pasó al botón de la llave");
+    assert.equal(api.bultos.size, 0, "creó la llave sin pedirla");
+    assert.equal(JSON.parse(await A.evaluate(() => localStorage.getItem("gufa:alias"))).alias, "Ana María");
+    // Al volver, ya no pregunta.
+    await A.reload({ waitUntil: "load" });
+    assert.ok(await A.locator("[data-pregunta-alias]").isHidden(), "con alias, vuelve a preguntar");
+    assert.equal(await nombre(A), "Ana María");
+
+    // El botón lleva a crear la llave; el alias sube cifrado.
+    await A.goto(camino, { waitUntil: "load" });
+    await A.evaluate(() => localStorage.removeItem("gufa:alias"));
+    await A.reload({ waitUntil: "load" });
+    await A.locator("[data-pregunta-alias] [data-alias-campo]").fill("Ana María");
+    await A.locator("[data-pregunta-alias] button[type=submit]").click();
+    await A.locator("[data-alias-crear]").click();
+    await A.waitForURL(/\/avance\/#crear$/);
+    await A.locator("#crear").waitFor({ state: "visible" });
+    assert.equal(api.bultos.size, 0, "el botón creó la llave sin pedirla en /avance/");
+    await A.locator("[data-crear]").click();
+    await A.locator("#llave").waitFor({ state: "visible" });
+    const [[id, bulto]] = api.bultos;
+    assert.ok(!bulto.datos.toString("latin1").includes("Ana"), "el alias viaja sin cifrar");
+    const link = await A.locator("[data-link]").inputValue();
+    assert.equal(await nombre(A), "Ana María", "con llave, el menú no muestra el alias");
+    await A.locator("[data-sesion-menu] summary").click();
+    const llave = (await A.locator("[data-sesion-llave]").textContent()).trim();
+    assert.match(llave, en ? /^Key [a-z]+-[a-z]+-[0-9]{2}$/ : /^Llave [a-z]+-[a-z]+-[0-9]{2}$/, "adentro del menú no está el nombre de la llave");
+    const nombreLlave = llave.split(" ")[1];
+    await A.locator("[data-sesion-menu] summary").click();
+
+    // El celu recupera con el link: trae el alias y ya no pregunta.
+    await B.goto(link, { waitUntil: "load" });
+    await B.locator("[data-desde-link-si]").click();
+    await esperarNombre(B, "Ana María");
+    await B.goto(camino, { waitUntil: "load" });
+    assert.ok(await B.locator("[data-pregunta-alias]").isHidden(), "el celu pregunta el alias aunque ya vino con la llave");
+    assert.equal(await nombre(B), "Ana María");
+    assert.ok(await B.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "a 320 px, con alias, el encabezado desborda");
+
+    // El celu lo cambia en Mi avance (el menú lleva ahí); sube solo. La compu lo recibe al sincronizar.
+    await B.locator("[data-sesion-menu] summary").click();
+    await B.locator(`[data-sesion-menu] a[href$="/mi-avance/#alias"]`).click();
+    const editar = B.locator("#alias");
+    await editar.waitFor({ state: "visible" });
+    assert.equal(await editar.locator("[data-alias-campo]").inputValue(), "Ana María");
+    const version = api.bultos.get(id).version;
+    await editar.locator("[data-alias-campo]").fill("Anita");
+    await editar.locator("button[type=submit]").click();
+    await assertTexto(editar.locator("[data-alias-estado]"), en ? /Saved/ : /Guardado/);
+    await esperarNombre(B, "Anita");
+    for (let i = 0; i < 50 && api.bultos.get(id).version === version; i++) await B.waitForTimeout(100);
+    assert.equal(api.bultos.get(id).version, version + 1, "el alias nuevo no subió");
+    await A.locator("[data-sesion-menu] summary").click();
+    await A.locator("[data-sesion-accion=sincronizar]").click();
+    await esperarNombre(A, "Anita");
+
+    // La compu lo borra; el celu, al sincronizar, vuelve al nombre de la llave (y no vuelve a preguntar).
+    await A.goto(`${base}${prefijo}/mi-avance/#alias`, { waitUntil: "load" });
+    await A.locator("#alias [data-alias-borrar]").click();
+    await assertTexto(A.locator("#alias [data-alias-estado]"), en ? /no name/ : /sin nombre/);
+    await esperarNombre(A, nombreLlave);
+    assert.equal(await A.locator("#alias [data-alias-campo]").inputValue(), "");
+    for (let i = 0; i < 50 && api.bultos.get(id).version === version + 1; i++) await A.waitForTimeout(100);
+    await B.locator("[data-sesion-menu] summary").click();
+    await B.locator("[data-sesion-accion=sincronizar]").click();
+    await esperarNombre(B, nombreLlave);
+    await B.goto(camino, { waitUntil: "load" });
+    assert.ok(await B.locator("[data-pregunta-alias]").isHidden(), "borrado el alias, vuelve a preguntar");
+
+    // Saltear, en un navegador nuevo: no vuelve a preguntar acá, y el menú sigue diciendo Mi avance.
+    const otro = await abrirConApi(api, errores);
+    try {
+      await otro.page.goto(camino, { waitUntil: "load" });
+      await otro.page.locator("[data-pregunta-alias] [data-alias-saltear]").click();
+      assert.ok(await otro.page.locator("[data-pregunta-alias]").isHidden());
+      await otro.page.reload({ waitUntil: "load" });
+      assert.ok(await otro.page.locator("[data-pregunta-alias]").isHidden(), "salteada, vuelve a preguntar");
+      assert.equal(await nombre(otro.page), en ? "My progress" : "Mi avance");
+      assert.equal(await otro.page.evaluate(() => localStorage.getItem("gufa:alias")), null, "saltear guardó un alias");
+    } finally {
+      await otro.contexto.close();
+    }
+
+    const reales = errores.filter((e) => !/status of (404|503)/.test(e));
+    assert.deepEqual(reales, [], "errores en la consola");
+    assert.deepEqual(api.afuera, [], "pidió cosas a otro sitio");
+    console.log(`ok ${prefijo || "/"} alias (preguntar, menú, crear la llave, viaja cifrado, cambiar y borrar entre dos navegadores, saltear)`);
+  } catch (e) {
+    fallas.push(`${prefijo || "/"} alias`);
+    console.error(`FALLA ${prefijo || "/"} alias: ${e.message}`);
+    for (const x of errores) console.error(`  ${x}`);
+  } finally {
+    await compu.contexto.close();
+    await celu.contexto.close();
+  }
+}
+
+/**
+ * El aviso para guardar, en una clase: no aparece antes del primer logro (ni al empezar ni a mitad de la clase); al
+ * terminarla aparece debajo de «Terminaste la clase», en el flujo (no tapa nada). Después está arriba de las otras páginas
+ * desde antes de pintar (no corre la página), en compu y en celu. «Ahora no» lo saca y no vuelve con menos de 3 logros
+ * nuevos; con 3, sí. Con llave, nunca. «Guardar mi avance» lleva a crear la llave.
+ */
+async function probarAvisoGuardar(ruta) {
+  const api = apiFalsa();
+  const errores = [];
+  const { contexto, page } = await abrirConApi(api, errores, { viewport: { width: 1280, height: 800 } });
+  const prefijo = ruta.startsWith("/en/") ? "/en" : "";
+  const logros = () => page.evaluate(() => JSON.parse(localStorage.getItem("gufa-avisos") ?? "{}").logros ?? []);
+  try {
+    await page.goto(base + ruta, { waitUntil: "load" });
+    await page.locator(".gufa-paso.actual").first().waitFor();
+    // La pregunta del alias aparece al empezar la clase; se saltea para mirar el aviso solo.
+    await page.locator("[data-pregunta-alias]").waitFor({ state: "visible" });
+    await page.locator("[data-pregunta-alias] [data-alias-saltear]").click();
+    const aviso = page.locator("[data-aviso-guardar]");
+    assert.equal(await aviso.count(), 1, "una clase tiene un solo aviso para guardar, al final");
+    // Un paso hecho no es un logro todavía.
+    await completarActual(page);
+    await page.waitForFunction(() => document.querySelectorAll(".gufa-paso.completo").length >= 1);
+    assert.ok(await aviso.isHidden(), "el aviso aparece antes de terminar la clase");
+    assert.deepEqual(await logros(), [], "un paso suelto contó como logro");
+    // Terminar la clase: todos los pasos menos el último hechos, y el último con su botón.
+    const { clave, pasos } = await page.locator("#clase").evaluate((el) => ({ clave: `gufa:${el.dataset.carrera}:${el.dataset.clase}`, pasos: [...el.querySelectorAll(".gufa-paso")].map((p) => p.dataset.paso) }));
+    await page.evaluate(([clave, completos]) => {
+      const e = JSON.parse(localStorage.getItem(clave) ?? "{}");
+      localStorage.setItem(clave, JSON.stringify({ ...e, completos, fechas: Object.fromEntries(completos.map((p) => [p, new Date().toISOString()])) }));
+    }, [clave, pasos.slice(0, -1)]);
+    await page.reload({ waitUntil: "load" });
+    await page.locator(".gufa-paso.actual").first().waitFor({ state: "attached" });
+    assert.ok(await aviso.isHidden(), "el aviso aparece con la clase sin terminar");
+    // El último paso ya está abierto: se va directo, por su dirección.
+    await page.evaluate((id) => (location.hash = id), `paso-${pasos.at(-1)}`);
+    await page.locator(`#paso-${pasos.at(-1)}:not([hidden])`).waitFor();
+    if (!(await completarActual(page))) {
+      // Un último paso que esta prueba no sabe completar: se da por hecho y se recarga (también cuenta al abrir la clase).
+      await page.evaluate(([clave, completos]) => localStorage.setItem(clave, JSON.stringify({ ...JSON.parse(localStorage.getItem(clave)), completos })), [clave, pasos]);
+      await page.reload({ waitUntil: "load" });
+    }
+    await page.locator("#fin").waitFor({ state: "visible" });
+    await aviso.waitFor({ state: "visible" });
+    await assertTexto(aviso, prefijo ? /only in this browser.*Save my progress.*Not now/s : /solo en este navegador.*Guardar mi avance.*Ahora no/s);
+    assert.ok(!/reclam|claim|cuenta|account/i.test(await aviso.textContent()), "el aviso habla de cuentas");
+    assert.deepEqual(await logros(), [`clase:${clave}`]);
+    const [fin, caja] = await Promise.all([page.locator("#fin").boundingBox(), aviso.boundingBox()]);
+    assert.ok(caja.y >= fin.y + fin.height, "el aviso no va debajo de «Terminaste la clase»");
+    assert.equal(await aviso.evaluate((el) => getComputedStyle(el).position), "static", "el aviso flota sobre el contenido");
+    assert.equal(await aviso.locator("a.btn").getAttribute("href"), `${prefijo}/avance/#crear`);
+
+    // En las otras páginas, arriba, desde antes de pintar: sin correr la página, en compu y en celu, claro y oscuro.
+    await anotarSaltos(page);
+    for (const [ancho, alto, tema] of [[1280, 800, "light"], [390, 844, "dark"]]) {
+      await page.setViewportSize({ width: ancho, height: alto });
+      await page.evaluate((t) => localStorage.setItem("gufa-tema", t), tema);
+      await page.goto(`${base}${prefijo}/`, { waitUntil: "load" });
+      const arriba = page.locator("[data-aviso-guardar]");
+      assert.ok(await arriba.isVisible(), `a ${ancho}px el aviso no está en la portada`);
+      await page.waitForTimeout(200);
+      assert.deepEqual(await page.evaluate(() => window.__saltos), [], `a ${ancho}px el aviso corre la página al cargar`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `a ${ancho}px el aviso desborda`);
+      const { fondo, letra } = await arriba.evaluate((el) => ({ fondo: getComputedStyle(el).backgroundColor, letra: getComputedStyle(el).color }));
+      assert.notEqual(fondo, letra, `en tema ${tema} el aviso no se lee`);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // «Ahora no»: se va y no vuelve con 1 o 2 logros nuevos; con 3, sí.
+    await page.locator("[data-aviso-guardar] [data-aviso-ahora-no]").click();
+    assert.ok(await page.locator("[data-aviso-guardar]").isHidden(), "«Ahora no» no lo sacó");
+    await page.reload({ waitUntil: "load" });
+    assert.ok(await page.locator("[data-aviso-guardar]").isHidden(), "descartado, vuelve al recargar");
+    const sumar = (id) => page.evaluate((id) => {
+      const a = JSON.parse(localStorage.getItem("gufa-avisos"));
+      a.logros.push(id);
+      localStorage.setItem("gufa-avisos", JSON.stringify(a));
+    }, id);
+    for (const id of ["clase:otra/01", "clase:otra/02"]) {
+      await sumar(id);
+      await page.reload({ waitUntil: "load" });
+      assert.ok(await page.locator("[data-aviso-guardar]").isHidden(), `descartado, vuelve con ${id}`);
+    }
+    await sumar("clase:otra/03");
+    await page.reload({ waitUntil: "load" });
+    assert.ok(await page.locator("[data-aviso-guardar]").isVisible(), "con 3 logros más, no vuelve");
+
+    // «Guardar mi avance» lleva a crear la llave; con llave, el aviso no está en ningún lado.
+    await page.locator("[data-aviso-guardar] a.btn").click();
+    await page.waitForURL(/\/avance\/#crear$/);
+    await page.locator("[data-crear]").click();
+    await page.locator("#llave").waitFor({ state: "visible" });
+    for (const r of [`${prefijo}/`, ruta]) {
+      await page.goto(base + r, { waitUntil: "load" });
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("[data-aviso-guardar]:visible").count(), 0, `con llave, el aviso sigue en ${r}`);
+    }
+
+    const reales = errores.filter((e) => !/status of (404|503)/.test(e));
+    assert.deepEqual(reales, [], "errores en la consola");
+    console.log(`ok ${ruta} aviso para guardar (no antes del logro, al terminar la clase, arriba sin salto, «Ahora no» hasta 3 logros más, con llave no)`);
+  } catch (e) {
+    fallas.push(`${ruta} aviso`);
+    console.error(`FALLA ${ruta} aviso: ${e.message}`);
+    for (const x of errores) console.error(`  ${x}`);
+  } finally {
+    await contexto.close();
   }
 }
 

@@ -199,11 +199,11 @@ const otros = idiomas().filter((i) => i !== idioma);
     }
   }
   /* En los celus más angostos (320 a 350 px) la marca, Tramo o Camino, tu avance y el idioma entran en un renglón: el
-     alias se corta con «…»; «Mi avance» («My progress») entra entero, con menos espacio entre las cosas y a los costados. */
+     alias se corta con «…»; «Mi avance» («My progress») entra entero, con menos espacio entre las cosas y a los costados
+     (--margen baja a 0.75rem en todo el sitio, taller.css: el logo sigue alineado con el contenido). */
   @media (max-width: 22rem) {
     .encabezado nav {
       gap: 0.375rem;
-      width: calc(100% - 1.5rem);
     }
     .encabezado .marca {
       font-size: 1.25rem;

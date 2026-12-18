@@ -27,7 +27,7 @@ Los colores son variables CSS con el mismo nombre en claro y en oscuro; `data-th
 | `--marca-sol` | El sol de la marca, en el encabezado (`#e56a00` en claro, `#ffc35c` en oscuro) |
 | `--ok`, `--ok-fondo`, `--mal`, `--mal-fondo`, `--aviso` | Bien, mal y atención |
 | `--t-xs` … `--t-2xl` | Tamaños de letra (13, 15, 17, 20, 24 y 32 px) |
-| `--ancho`, `--ancho-lectura`, `--margen` | El ancho del sitio (92rem, el mismo en todas las páginas: el encabezado, el pie y el contenido arrancan donde el logo), la medida de una lectura adentro de ese ancho y el margen a los costados |
+| `--ancho`, `--ancho-lectura`, `--margen` | El ancho del sitio (92rem, el mismo en todas las páginas: el encabezado, el pie y el contenido arrancan donde el logo), la medida de una lectura, que va centrada adentro de ese ancho (una clase, un desafío, una cápsula, Cómo funciona; también Anterior / Siguiente), y el margen a los costados (0.75rem hasta 22rem, para que entre el encabezado en un renglón, y el logo sigue alineado con el contenido) |
 
 ## Marca
 

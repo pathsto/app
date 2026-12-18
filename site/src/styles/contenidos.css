@@ -220,11 +220,8 @@
     width: min(var(--ancho), 100% - 2 * var(--margen));
     margin-inline: auto;
   }
-  .con-contenidos > main .caja {
-    width: 100%;
-  }
-  .con-contenidos > main .caja-lectura {
-    width: 100%;
+  .con-contenidos > main :is(.caja, .caja-lectura) {
+    --caja: 100%;
   }
   .gufa-contenidos {
     position: sticky;

@@ -32,7 +32,8 @@
 // ahí, que viaje cifrado y que cambiarlo o borrarlo en un navegador llegue al otro al sincronizar. El aviso para guardar:
 // que no aparezca antes del primer logro, sí al terminar una clase, sin correr la página, y que «Ahora no» lo saque hasta
 // tener más avance.
-// Un solo ancho: en todas las páginas, el logo, el encabezado, el contenedor y el pie quedan alineados.
+// Un solo ancho: en todas las páginas, el logo, el encabezado, el contenedor y el pie quedan alineados, y lo que se lee
+// (el primer texto, la columna de lectura, Anterior / Siguiente, el hilo de una cápsula) en su lugar.
 // Uso: npm run build && npm run probar:navegador  (o node tools/probar-navegador.mjs [carpeta del sitio])
 // Necesita Chromium para Playwright: npx playwright install --only-shell chromium
 import assert from "node:assert/strict";
@@ -261,7 +262,7 @@ try {
   for (const ruta of ["/", "/en/", castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarPie);
   for (const ruta of ["/mi-avance/", "/en/mi-avance/"]) await probarLlevar(ruta);
   await probarMiAvanceSinSalto();
-  await probarAnchoUnico([...new Set(["/", "/en/", "/mi-avance/", "/acerca/", caminoDelBuild, `${caminoDelBuild}correlatividades/`, tramoDelBuild, claseDelBuild, ...conDesafio.slice(0, 1)])].filter((r) => existsSync(join(DIST, r, "index.html"))));
+  await probarAnchoUnico([...new Set(["/", "/en/", "/mi-avance/", "/acerca/", caminoDelBuild, `${caminoDelBuild}correlatividades/`, tramoDelBuild, claseDelBuild, ...conDesafio.slice(0, 1), ...conCapsulas.slice(0, 1)])].filter((r) => existsSync(join(DIST, r, "index.html"))));
   for (const prefijo of ["", "/en"]) await probarAlias(prefijo);
   for (const ruta of [castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarAvisoGuardar(ruta);
   for (const ruta of conMedios) await probarPagina(ruta, probarMedios);
@@ -980,14 +981,19 @@ async function probarMiAvanceSinSalto() {
 /**
  * Un solo ancho en todo el sitio (--ancho, taller.css): en cada página, el logo arranca en el mismo lugar y el contenedor
  * (la caja del contenido o, en una clase con la barra al costado, la grilla de las dos) tiene el mismo borde izquierdo y el
- * mismo ancho que el encabezado y el pie. En celu, en una compu angosta, en una de 1440 y en una ancha.
+ * mismo ancho que el encabezado y el pie. En celu (también a 320 px), en una compu angosta, en una de 1440 y en una ancha.
+ * Además mira lo que se lee, no solo las cajas (un padding o un margen de adentro puede correrlo): el primer bloque de
+ * texto, su columna (el hijo de la caja que lo tiene), Anterior / Siguiente y, en una cápsula, el hilo de arriba.
+ * - En una página del ancho del sitio, el texto arranca donde el logo.
+ * - En una lectura (una clase, un desafío, una cápsula, Cómo funciona), la columna va centrada en la caja, el texto queda
+ *   adentro de la columna, Anterior / Siguiente ocupa lo mismo que la columna y el hilo de la cápsula queda centrado.
  */
 async function probarAnchoUnico(rutas) {
   const contexto = await navegador.newContext();
   try {
     const page = await contexto.newPage();
     await contexto.route("**/*", (r) => (new URL(r.request().url()).origin !== base ? r.fulfill({ status: 204, body: "" }) : new URL(r.request().url()).pathname.startsWith("/api/") ? r.fulfill({ status: 401, contentType: "application/json", body: "{}" }) : r.continue()));
-    for (const ancho of [390, 1100, 1440, 1920]) {
+    for (const ancho of [320, 390, 1100, 1440, 1920]) {
       await page.setViewportSize({ width: ancho, height: 900 });
       let primera = null;
       for (const ruta of rutas) {
@@ -997,18 +1003,56 @@ async function probarAnchoUnico(rutas) {
             const b = el.getBoundingClientRect();
             return { izq: Math.round(b.left), ancho: Math.round(b.width) };
           };
+          const bordes = (el) => {
+            const b = el.getBoundingClientRect();
+            return { izq: Math.round(b.left), der: Math.round(b.right) };
+          };
           const grilla = document.querySelector(".con-contenidos");
           const contenedor = grilla && getComputedStyle(grilla).display === "grid" ? grilla : document.querySelector("main :is(.caja, .caja-lectura)");
-          return { logo: Math.round(document.querySelector(".encabezado .marca").getBoundingClientRect().left), encabezado: caja(document.querySelector(".encabezado .caja")), contenedor: caja(contenedor), pie: caja(document.querySelector(".gufa-pie .caja")) };
+          // El primer bloque de texto que se ve en <main>, fuera de la navegación.
+          const visible = (e) => {
+            const b = e.getBoundingClientRect();
+            return b.width > 0 && b.height > 0 && e.textContent.trim() && !e.closest("nav, .gufa-navegacion, [hidden], .sr-only");
+          };
+          const texto = [...document.querySelectorAll("main :is(p, h1, h2, h3, li)")].find(visible);
+          const suCaja = texto.closest(".caja, .caja-lectura");
+          const columna = [...suCaja.children].find((c) => c.contains(texto));
+          const vecinas = [...document.querySelectorAll(".gufa-pagina-vecinas > a")];
+          const hilo = document.querySelector(".cap-hilo");
+          return {
+            logo: Math.round(document.querySelector(".encabezado .marca").getBoundingClientRect().left),
+            encabezado: caja(document.querySelector(".encabezado .caja")),
+            contenedor: caja(contenedor),
+            pie: caja(document.querySelector(".gufa-pie .caja")),
+            lectura: suCaja.classList.contains("caja-lectura"),
+            texto: { que: `<${texto.tagName.toLowerCase()} class="${texto.className}">`, ...bordes(texto) },
+            caja: bordes(suCaja),
+            columna: bordes(columna),
+            vecinas: vecinas.length ? { izq: Math.min(...vecinas.map((a) => bordes(a).izq)), der: Math.max(...vecinas.map((a) => bordes(a).der)) } : null,
+            hilo: hilo && bordes(hilo),
+          };
         });
         assert.deepEqual(m.contenedor, m.encabezado, `a ${ancho}px, en ${ruta} el contenedor no está alineado con el encabezado`);
         assert.deepEqual(m.pie, m.encabezado, `a ${ancho}px, en ${ruta} el pie no está alineado con el encabezado`);
         primera ??= { ruta, ...m };
         assert.equal(m.logo, primera.logo, `a ${ancho}px, el logo está en ${m.logo}px en ${ruta} y en ${primera.logo}px en ${primera.ruta}`);
         assert.deepEqual(m.encabezado, primera.encabezado, `a ${ancho}px, el encabezado de ${ruta} no mide lo mismo que el de ${primera.ruta}`);
+        assert.equal(m.logo, m.encabezado.izq, `a ${ancho}px, en ${ruta} el logo (${m.logo}px) no arranca donde el encabezado y el contenido (${m.encabezado.izq}px)`);
+        const dondeTexto = `el primer texto (${m.texto.que}, de ${m.texto.izq} a ${m.texto.der}px)`;
+        assert.ok(m.texto.izq >= m.caja.izq && m.texto.der <= m.caja.der, `a ${ancho}px, en ${ruta} ${dondeTexto} se sale de su caja (de ${m.caja.izq} a ${m.caja.der}px)`);
+        if (m.lectura) {
+          const centrado = (b) => Math.abs(b.izq - m.caja.izq - (m.caja.der - b.der)) <= 2;
+          assert.ok(centrado(m.columna), `a ${ancho}px, en ${ruta} la columna de lectura (de ${m.columna.izq} a ${m.columna.der}px) no está centrada en su caja (de ${m.caja.izq} a ${m.caja.der}px)`);
+          assert.ok(m.texto.izq >= m.columna.izq && m.texto.der <= m.columna.der, `a ${ancho}px, en ${ruta} ${dondeTexto} se sale de su columna (de ${m.columna.izq} a ${m.columna.der}px)`);
+          if (m.vecinas) assert.deepEqual(m.vecinas, { izq: m.columna.izq, der: m.columna.der }, `a ${ancho}px, en ${ruta} Anterior / Siguiente no ocupa lo mismo que la columna de lectura`);
+          if (m.hilo) assert.ok(centrado(m.hilo) && m.hilo.izq >= 0, `a ${ancho}px, en ${ruta} el hilo de la cápsula (de ${m.hilo.izq} a ${m.hilo.der}px) no está centrado en la caja (de ${m.caja.izq} a ${m.caja.der}px)`);
+        } else {
+          assert.equal(m.texto.izq, m.caja.izq, `a ${ancho}px, en ${ruta} ${dondeTexto} no arranca donde el logo y su caja (${m.caja.izq}px)`);
+          if (m.vecinas) assert.deepEqual(m.vecinas, m.caja, `a ${ancho}px, en ${ruta} Anterior / Siguiente no ocupa lo mismo que la caja`);
+        }
       }
     }
-    console.log(`ok un solo ancho (${rutas.length} páginas, de 390 a 1920 px: el logo, el encabezado, el contenedor y el pie alineados)`);
+    console.log(`ok un solo ancho (${rutas.length} páginas, de 320 a 1920 px: el logo, el encabezado, el contenedor y el pie alineados; el texto, la columna de lectura y Anterior / Siguiente en su lugar)`);
   } catch (e) {
     fallas.push("un solo ancho");
     console.error(`FALLA un solo ancho: ${e.message}`);

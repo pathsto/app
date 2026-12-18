@@ -56,6 +56,13 @@
   --radio: 0.6rem;
   --radio-grande: 1rem;
 }
+/* En los celus más angostos (320 a 350 px), menos margen a los costados en todo el sitio: así entra el encabezado en un
+   renglón (Encabezado.astro) y el logo, el contenido y el pie siguen alineados. */
+@media (max-width: 22rem) {
+  :root {
+    --margen: 0.75rem;
+  }
+}
 /* Oscuro: el mismo azul de noche que la tinta del claro, de fondo; el acento se aclara para leerse sobre él. */
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -228,12 +235,19 @@ hr {
   top: 1rem;
 }
 
-/* --- Caja: el ancho de cada página, el mismo en todas. En una lectura (una clase, Cómo funciona) la caja es igual, así
-   arranca donde arranca el logo, y lo de adentro guarda un largo de renglón cómodo, pegado a la izquierda. */
+/* --- Caja: el ancho de cada página, el mismo en todas. En una lectura (una clase, un desafío, una cápsula, Cómo
+   funciona) la caja es igual, alineada con el encabezado y el pie, y lo de adentro va centrado con un largo de renglón
+   cómodo (--ancho-lectura): la caja lleva a cada lado el padding que sobra. Con padding y no con el margen de cada hijo,
+   un hijo que tiene su propio margen (margin: 0 0 1rem) no se corre a la izquierda. --caja es el ancho de la caja: en
+   una clase con la barra al costado, el de su columna (contenidos.css). */
 .caja,
 .caja-lectura {
-  width: min(var(--ancho), 100% - 2 * var(--margen));
+  --caja: min(var(--ancho), 100% - 2 * var(--margen));
+  width: var(--caja);
   margin-inline: auto;
+}
+.caja-lectura {
+  padding-inline: max(0px, (var(--caja) - var(--ancho-lectura)) / 2);
 }
 .caja-lectura > * {
   max-width: var(--ancho-lectura);

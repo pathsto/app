@@ -177,6 +177,8 @@ Una clase es una carpeta con `clase.json` y sus Markdown. `clase.json` es una li
 | `recurso` | Muestra la ficha de `recursos.json`: link, licencia, tramo y para qué. Embebe YouTube (sin cookies) solo si la ficha dice `embebible`. |
 | `practica` | Consigna en Markdown y, si `entrega: true`, un campo para el resultado. Puede tener un laboratorio local y una `solucion`, que se muestra recién después de escribir. |
 | `error_plantado` | Pide escribir qué encontraste y recién ahí muestra la solución. |
+
+Las soluciones (la de la práctica con entrega y la del error plantado) van cada una en su propia página, `…/tramos/<tramo>/<clase>/solucion/<paso>/`, y no dentro de la clase. La clase la trae cuando el navegador está libre y la deja adentro, oculta hasta entregar, así se ve aunque después se corte la señal. Sin JS, o si no se pudo traer, queda un enlace a esa página. Ver [docs/peso.md](docs/peso.md#las-soluciones).
 | `autoevaluacion` | Las respuestas y explicaciones aparecen después de contestar. Las abiertas se autocorrigen contra una respuesta modelo. |
 | `entrega` | Campo con la plantilla, incluido el informe de verificación. Guarda cada versión. |
 

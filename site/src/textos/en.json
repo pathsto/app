@@ -282,7 +282,11 @@
       "one": "{n} step · {t}. Each step opens when you finish the one before.",
       "other": "{n} steps · {t}. Each step opens when you finish the one before."
     },
-    "sobre": "About this class"
+    "sobre": "About this class",
+    "solucion": "Solution",
+    "solucionVer": "See the solution",
+    "solucionNoCarga": "The solution could not be loaded.",
+    "solucionVolver": "Back to the class"
   },
   "preguntas": {
     "saberAntes": "What helps to know first",
@@ -1199,7 +1203,7 @@
       "nombre": "This browser uses the key <strong>{nombre}</strong>.",
       "mostrar": "Show link and QR",
       "ocultar": "Hide link and QR",
-        "link": "Your key's link",
+      "link": "Your key's link",
       "copiar": "Copy the link",
       "copiado": "Copied.",
       "qr": "QR code with your key's link"

@@ -273,6 +273,7 @@ try {
   for (const ruta of lista) await probarTodoAntesDePensar(ruta);
   for (const ruta of conDecision) await probarDecisionCerradaEnTodo(ruta);
   for (const ruta of conDecision) await probarPagina(ruta, probarDecision);
+  await probarSoluciones(lista);
   for (const ruta of conCapsulas) await probarPagina(ruta, probarCapsulas);
   for (const ruta of conCapsulas) await probarPagina(ruta, probarRepasoCapsulas);
   for (const ruta of conRepasoCapsulas) await probarPagina(ruta, probarPaginaRepaso);
@@ -979,6 +980,110 @@ async function probarMiAvanceSinSalto() {
 }
 
 /**
+ * Las soluciones (de la práctica con entrega y del error plantado) van cada una en su propia página (site/src/lib/soluciones.ts).
+ * - Cada una existe como archivo, con la solución adentro, y la clase deja el enlace (también sin JS) y ninguna en línea.
+ * - En cada clase con soluciones, con esos pasos hechos, cada una se ve con su texto y sin el aviso de que no llegó.
+ * - En una, entregar con la señal cortada muestra la solución igual: el navegador ya la había traído, oculta.
+ */
+async function probarSoluciones(rutas) {
+  let archivos = 0;
+  const conSoluciones = [];
+  try {
+    for (const ruta of rutas) {
+      const html = readFileSync(join(DIST, ruta, "index.html"), "utf8");
+      const hrefs = [...html.matchAll(/data-solucion="([^"]+)"/g)].map((m) => m[1]);
+      assert.equal((html.match(/class="gufa-md gufa-solucion"/g) ?? []).length, hrefs.length, `${ruta}: hay una solución en línea, sin su página`);
+      for (const href of hrefs) {
+        const archivo = join(DIST, href, "index.html");
+        assert.ok(existsSync(archivo), `${ruta}: falta la página de la solución ${href}`);
+        assert.match(readFileSync(archivo, "utf8"), /<div class="gufa-md gufa-solucion"[^>]*>\s*<[a-z]/, `${href} no tiene la solución`);
+        assert.ok(html.includes(`<noscript><p class="gufa-nota"><a href="${href}">`), `${ruta}: sin JS no queda el enlace a ${href}`);
+        archivos++;
+      }
+      if (hrefs.length) conSoluciones.push(ruta);
+    }
+    const abrir = async () => {
+      const contexto = await navegador.newContext();
+      await contexto.route("**/*", (r) => (new URL(r.request().url()).origin !== base ? r.fulfill({ status: 204, body: "" }) : new URL(r.request().url()).pathname.startsWith("/api/") ? r.fulfill({ status: 401, contentType: "application/json", body: "{}" }) : r.continue()));
+      const page = await contexto.newPage();
+      page.setDefaultTimeout(10_000);
+      return { contexto, page };
+    };
+    // El estado de la clase con estos pasos hechos (y la decisión contestada, si la hay).
+    const conHechos = (page, hasta) =>
+      page.evaluate((hasta) => {
+        const c = document.querySelector("#clase");
+        const pasos = [...c.querySelectorAll(".gufa-paso")].map((p) => p.dataset.paso);
+        const completos = hasta === null ? [...c.querySelectorAll(".gufa-solucion[data-solucion]")].map((s) => s.closest(".gufa-paso").dataset.paso) : pasos.slice(0, pasos.indexOf(hasta));
+        const decision = document.querySelector("#decision")?.dataset.decision;
+        localStorage.setItem(`gufa:${c.dataset.carrera}:${c.dataset.clase}`, JSON.stringify({ completos, autoev: decision ? { [decision]: { respuesta: "nose", correcta: null } } : {} }));
+      }, hasta);
+    const vistas = (page) =>
+      page.evaluate(() =>
+        [...document.querySelectorAll(".gufa-solucion[data-solucion]")].map((s) => ({ href: s.dataset.solucion, cargada: s.dataset.cargada !== undefined, oculta: s.hidden, texto: s.textContent.replace(/\s+/g, " ").trim(), error: !!s.querySelector(".gufa-error") })),
+      );
+    // El texto de cada solución en su página.
+    const esperados = (page) =>
+      page.evaluate(async () => {
+        const salida = {};
+        for (const s of document.querySelectorAll(".gufa-solucion[data-solucion]")) {
+          const doc = new DOMParser().parseFromString(await (await fetch(s.dataset.solucion)).text(), "text/html");
+          salida[s.dataset.solucion] = doc.querySelector("main .gufa-solucion").textContent.replace(/\s+/g, " ").trim();
+        }
+        return salida;
+      });
+    const bien = (v, esperado, ruta) => {
+      assert.ok(!v.oculta && v.cargada && !v.error, `${ruta}: la solución ${v.href} no se ve (${JSON.stringify({ ...v, texto: v.texto.slice(0, 80) })})`);
+      assert.ok(esperado.length > 0 && v.texto === esperado, `${ruta}: la solución ${v.href} no tiene el texto de su página`);
+    };
+    for (const ruta of conSoluciones) {
+      const { contexto, page } = await abrir();
+      try {
+        await page.goto(base + ruta, { waitUntil: "load" });
+        await page.locator("#clase[data-listo]").waitFor({ state: "attached" });
+        await conHechos(page, null);
+        await page.reload({ waitUntil: "load" });
+        await page.waitForFunction(() => [...document.querySelectorAll(".gufa-solucion[data-solucion]")].every((s) => s.dataset.cargada !== undefined));
+        const textos = await esperados(page);
+        for (const v of await vistas(page)) bien(v, textos[v.href], ruta);
+      } finally {
+        await contexto.close();
+      }
+    }
+    // Sin señal al entregar: la solución ya estaba en la clase, oculta.
+    if (conSoluciones.length) {
+      const ruta = conSoluciones[0];
+      const { contexto, page } = await abrir();
+      try {
+        await page.goto(base + ruta, { waitUntil: "load" });
+        await page.locator("#clase[data-listo]").waitFor({ state: "attached" });
+        const paso = await page.locator(".gufa-solucion[data-solucion]").first().evaluate((s) => s.closest(".gufa-paso").dataset.paso);
+        await conHechos(page, paso);
+        await page.reload({ waitUntil: "load" });
+        await page.waitForFunction(() => [...document.querySelectorAll(".gufa-solucion[data-solucion]")].every((s) => s.dataset.cargada !== undefined), null, { timeout: 8000 });
+        assert.ok((await vistas(page)).every((v) => v.oculta), "la solución precargada se ve antes de entregar");
+        const textos = await esperados(page);
+        await contexto.setOffline(true);
+        await irAlActual(page);
+        const li = page.locator(`.gufa-paso[data-paso="${paso}"]`);
+        const area = li.locator("textarea.gufa-texto");
+        await area.fill("Respuesta de prueba, entregada sin señal. ".repeat(Math.ceil(Number((await area.getAttribute("data-min")) ?? 1) / 40) + 1));
+        await li.locator("[data-accion=entregar]").click();
+        await li.locator(".gufa-solucion:not([hidden])").waitFor({ timeout: 5000 });
+        const v = (await vistas(page)).find((x) => x.href.endsWith(`/solucion/${paso}/`));
+        bien(v, textos[v.href], `${ruta} (sin señal)`);
+      } finally {
+        await contexto.close();
+      }
+    }
+    console.log(`ok soluciones (${archivos} en su página, con el enlace en la clase; se ven en ${conSoluciones.length} clases y al entregar sin señal)`);
+  } catch (e) {
+    fallas.push("soluciones");
+    console.error(`FALLA soluciones: ${e.message}`);
+  }
+}
+
+/**
  * Un solo ancho en todo el sitio (--ancho, taller.css): en cada página, el logo arranca en el mismo lugar y el contenedor
  * (la caja del contenido o, en una clase con la barra al costado, la grilla de las dos) tiene el mismo borde izquierdo y el
  * mismo ancho que el encabezado y el pie. En celu (también a 320 px), en una compu angosta, en una de 1440 y en una ancha.
@@ -986,18 +1091,33 @@ async function probarMiAvanceSinSalto() {
  * texto, su columna (el hijo de la caja que lo tiene), Anterior / Siguiente y, en una cápsula, el hilo de arriba.
  * - En una página del ancho del sitio, el texto arranca donde el logo.
  * - En una lectura (una clase, un desafío, una cápsula, Cómo funciona), la columna va centrada en la caja, el texto queda
- *   adentro de la columna, Anterior / Siguiente ocupa lo mismo que la columna y el hilo de la cápsula queda centrado.
+ *   adentro de la columna, Anterior / Siguiente ocupa lo mismo que la columna y, en una cápsula, el mazo de tarjetas y
+ *   el hilo quedan centrados.
+ * - Ninguna página se corre de costado (nada más ancho que la pantalla). La clase se mira con todos los pasos a la vista
+ *   («Ver todo junto»), así entran la barra de la lectura y lo demás que no está en el primer paso.
  */
 async function probarAnchoUnico(rutas) {
   const contexto = await navegador.newContext();
   try {
     const page = await contexto.newPage();
+    await contexto.addInitScript(() => localStorage.setItem("gufa:vista", "todo"));
     await contexto.route("**/*", (r) => (new URL(r.request().url()).origin !== base ? r.fulfill({ status: 204, body: "" }) : new URL(r.request().url()).pathname.startsWith("/api/") ? r.fulfill({ status: 401, contentType: "application/json", body: "{}" }) : r.continue()));
-    for (const ancho of [320, 390, 1100, 1440, 1920]) {
+    for (const ancho of [320, 352, 390, 1100, 1440, 1920]) {
       await page.setViewportSize({ width: ancho, height: 900 });
       let primera = null;
       for (const ruta of rutas) {
         await page.goto(base + ruta, { waitUntil: "load" });
+        // En una clase, con la pregunta previa y la decisión hechas, para que se vea la barra de la lectura (sale hasta el margen).
+        const hechos = await page.evaluate(() => {
+          const c = document.querySelector(".gufa-clase[data-clase]");
+          const barra = c?.querySelector(".gufa-lectura-barra");
+          if (!barra || barra.checkVisibility()) return false;
+          const previas = [...c.querySelectorAll('.gufa-paso[data-tipo="pregunta_previa"]')].map((p) => p.dataset.paso);
+          const decision = c.querySelector("#decision")?.dataset.decision;
+          localStorage.setItem(`gufa:${c.dataset.carrera}:${c.dataset.clase}`, JSON.stringify({ completos: previas, fechas: {}, entregas: {}, autoev: decision ? { [decision]: { respuesta: "nose", correcta: null } } : {} }));
+          return true;
+        });
+        if (hechos) await page.reload({ waitUntil: "load" });
         const m = await page.evaluate(() => {
           const caja = (el) => {
             const b = el.getBoundingClientRect();
@@ -1019,6 +1139,7 @@ async function probarAnchoUnico(rutas) {
           const columna = [...suCaja.children].find((c) => c.contains(texto));
           const vecinas = [...document.querySelectorAll(".gufa-pagina-vecinas > a")];
           const hilo = document.querySelector(".cap-hilo");
+          const mazo = document.querySelector(".cap-mazo");
           return {
             logo: Math.round(document.querySelector(".encabezado .marca").getBoundingClientRect().left),
             encabezado: caja(document.querySelector(".encabezado .caja")),
@@ -1030,8 +1151,14 @@ async function probarAnchoUnico(rutas) {
             columna: bordes(columna),
             vecinas: vecinas.length ? { izq: Math.min(...vecinas.map((a) => bordes(a).izq)), der: Math.max(...vecinas.map((a) => bordes(a).der)) } : null,
             hilo: hilo && bordes(hilo),
+            mazo: mazo && bordes(mazo),
+            barra: [...document.querySelectorAll(".gufa-lectura-barra")].filter((e) => e.checkVisibility()).map(bordes),
+            desborde: document.documentElement.scrollWidth - innerWidth,
           };
         });
+        assert.ok(!hechos || m.barra.length, `a ${ancho}px, en ${ruta} no se ve la barra de la lectura`);
+        assert.ok(m.desborde <= 0, `a ${ancho}px, ${ruta} se corre ${m.desborde}px de costado`);
+        for (const barra of m.barra) assert.ok(barra.izq >= 0 && barra.der <= ancho, `a ${ancho}px, en ${ruta} la barra de la lectura (de ${barra.izq} a ${barra.der}px) se sale de la pantalla`);
         assert.deepEqual(m.contenedor, m.encabezado, `a ${ancho}px, en ${ruta} el contenedor no está alineado con el encabezado`);
         assert.deepEqual(m.pie, m.encabezado, `a ${ancho}px, en ${ruta} el pie no está alineado con el encabezado`);
         primera ??= { ruta, ...m };
@@ -1045,6 +1172,7 @@ async function probarAnchoUnico(rutas) {
           assert.ok(centrado(m.columna), `a ${ancho}px, en ${ruta} la columna de lectura (de ${m.columna.izq} a ${m.columna.der}px) no está centrada en su caja (de ${m.caja.izq} a ${m.caja.der}px)`);
           assert.ok(m.texto.izq >= m.columna.izq && m.texto.der <= m.columna.der, `a ${ancho}px, en ${ruta} ${dondeTexto} se sale de su columna (de ${m.columna.izq} a ${m.columna.der}px)`);
           if (m.vecinas) assert.deepEqual(m.vecinas, { izq: m.columna.izq, der: m.columna.der }, `a ${ancho}px, en ${ruta} Anterior / Siguiente no ocupa lo mismo que la columna de lectura`);
+          if (m.mazo) assert.ok(centrado(m.mazo) && m.mazo.izq >= m.caja.izq && m.mazo.der <= m.caja.der, `a ${ancho}px, en ${ruta} el mazo de tarjetas (de ${m.mazo.izq} a ${m.mazo.der}px) no está centrado en su caja (de ${m.caja.izq} a ${m.caja.der}px)`);
           if (m.hilo) assert.ok(centrado(m.hilo) && m.hilo.izq >= 0, `a ${ancho}px, en ${ruta} el hilo de la cápsula (de ${m.hilo.izq} a ${m.hilo.der}px) no está centrado en la caja (de ${m.caja.izq} a ${m.caja.der}px)`);
         } else {
           assert.equal(m.texto.izq, m.caja.izq, `a ${ancho}px, en ${ruta} ${dondeTexto} no arranca donde el logo y su caja (${m.caja.izq}px)`);
@@ -1052,7 +1180,7 @@ async function probarAnchoUnico(rutas) {
         }
       }
     }
-    console.log(`ok un solo ancho (${rutas.length} páginas, de 320 a 1920 px: el logo, el encabezado, el contenedor y el pie alineados; el texto, la columna de lectura y Anterior / Siguiente en su lugar)`);
+    console.log(`ok un solo ancho (${rutas.length} páginas, de 320 a 1920 px: el logo, el encabezado, el contenedor y el pie alineados; el texto, la columna y la barra de lectura, Anterior / Siguiente y el mazo de una cápsula en su lugar; nada se corre de costado)`);
   } catch (e) {
     fallas.push("un solo ancho");
     console.error(`FALLA un solo ancho: ${e.message}`);

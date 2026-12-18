@@ -36,11 +36,14 @@
 .gufa-clase .gufa-md > .gufa-tabla { margin-block: 1.25em 1.5em; }
 
 /* --- Barra de la lectura: tiempo, letra, voz y avance. Queda a la vista mientras se lee, pegada al borde de arriba: el
-   encabezado del sitio no es fijo, así que no hay que dejarle lugar (con un desplazamiento, el texto pasaba por arriba). */
+   encabezado del sitio no es fijo, así que no hay que dejarle lugar (con un desplazamiento, el texto pasaba por arriba).
+   Sale 1rem a cada lado del texto, o lo que haya de margen si es menos (0.75rem hasta 22rem): si no, la página se corre
+   de costado en los celus más angostos. */
 .gufa-lectura-barra {
+  --sale: min(1rem, var(--margen));
   position: sticky; top: 0; z-index: 5;
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .75rem;
-  margin: 0 -1rem; padding: .4rem 1rem .55rem;
+  margin: 0 calc(-1 * var(--sale)); padding: .4rem var(--sale) .55rem;
   background: var(--fondo); border-bottom: 1px solid var(--linea);
 }
 .gufa-lectura-tiempo { margin: 0; font-size: var(--t-sm); color: var(--suave); }

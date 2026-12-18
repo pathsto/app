@@ -30,6 +30,29 @@ beautiful-mermaid escribe las coordenadas con hasta 16 decimales (`442.887499999
 
 Con esto y los estilos de subíndices, superíndices y fracciones sumados a `ESTILOS_KATEX` (las 193 fórmulas de los repos siguen idénticas), `arquitectura-so/02` pasa de 205,8 KB a 198,3 KB (`ciberseguridad` en `a6a6f67`).
 
+## Las soluciones
+
+Las dos soluciones de una clase, la de la práctica con entrega y la del error plantado, venían dentro de la página, ocultas hasta entregar. En `arquitectura-so/02` eran 48 KB de 198: la de la práctica, 40 KB, con 23 fórmulas y un diagrama de flujo. Ahora cada una tiene su página estática, `…/tramos/<tramo>/<clase>/solucion/<paso>/` (`site/src/lib/soluciones.ts`), y la clase deja en su lugar un enlace:
+
+- el navegador la trae cuando está libre (`requestIdleCallback`) y la mete en la clase, oculta: al entregar se ve al momento, también si después se cortó la señal;
+- si no se pudo traer, al mostrarla lo intenta otra vez y, si tampoco, avisa y deja el enlace a su página;
+- sin JS, el enlace va en un `<noscript>`.
+
+La prueba en navegador mira que cada solución exista como archivo, que la clase no tenga ninguna en línea, que se vea con su texto en cada clase y que entregar sin señal la muestre igual.
+
+Pesos con los repos de hoy (`ciberseguridad` en `a6a6f67`, `base` en `06d0d64`), en castellano y en inglés:
+
+| Clase | Antes de este cambio | Ahora |
+|---|---:|---:|
+| `arquitectura-so/01` | 155,2 / 146,4 KB | 139,2 / 130,6 KB |
+| `arquitectura-so/02` | 198,3 / 196,3 KB | 150,1 / 148,7 KB |
+| `arquitectura-so/03` | 132,0 / 132,7 KB | 117,4 / 117,9 KB |
+| `logica/01` | 123,8 / 124,3 KB | 103,3 / 103,6 KB |
+| `logica/02` | 126,1 / 126,6 KB | 107,1 / 107,4 KB |
+| `logica/03` | 108,4 / 108,2 KB | 99,8 / 99,4 KB |
+
+La página de solución más pesada es la de la práctica de `arquitectura-so/02`, con 46,5 KB.
+
 ## Qué ocupaba una clase y qué se sacó
 
 Medido con `tools/peso.mjs` sobre la clase más pesada, `intro-seguridad/02` en inglés, armada con los caminos de `caminos.json` (`ciberseguridad` en `232d5cd`, `base` en `eae3fb6`), antes (`main` en `4808b8f`) y después de este cambio:

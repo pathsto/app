@@ -282,7 +282,11 @@
       "one": "{n} paso · {t}. Cada paso se abre cuando terminás el anterior.",
       "other": "{n} pasos · {t}. Cada paso se abre cuando terminás el anterior."
     },
-    "sobre": "Sobre esta clase"
+    "sobre": "Sobre esta clase",
+    "solucion": "Solución",
+    "solucionVer": "Ver la solución",
+    "solucionNoCarga": "No se pudo traer la solución.",
+    "solucionVolver": "Volver a la clase"
   },
   "preguntas": {
     "saberAntes": "Qué conviene saber antes",
@@ -1199,7 +1203,7 @@
       "nombre": "Este navegador usa la llave <strong>{nombre}</strong>.",
       "mostrar": "Mostrar link y QR",
       "ocultar": "Ocultar link y QR",
-        "link": "Link de tu llave",
+      "link": "Link de tu llave",
       "copiar": "Copiar el link",
       "copiado": "Copiado.",
       "qr": "Código QR con el link de tu llave"

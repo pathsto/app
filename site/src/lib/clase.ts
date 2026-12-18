@@ -388,6 +388,42 @@ export async function iniciarClase(raiz: HTMLElement) {
     el.hidden = false;
   };
 
+  // --- Las soluciones, cada una en su propia página (lib/soluciones.ts). Se traen cuando el navegador está libre y quedan
+  // dentro de la clase, ocultas hasta entregar: así se ven al momento, también si después se corta la señal. Si no se
+  // pudieron traer, al mostrarla se intenta de nuevo y, si tampoco, queda el aviso con el enlace a su página.
+  const cargas = new Map<HTMLElement, Promise<void>>();
+  const traerSolucion = (el: HTMLElement): Promise<void> => {
+    if (!el.dataset.solucion || el.dataset.cargada !== undefined) return Promise.resolve();
+    if (!cargas.has(el)) {
+      const carga = (async () => {
+        const r = await fetch(el.dataset.solucion!);
+        if (!r.ok) throw new Error(String(r.status));
+        const doc = new DOMParser().parseFromString(await r.text(), "text/html");
+        const traida = doc.querySelector<HTMLElement>("main .gufa-solucion");
+        if (!traida) throw new Error("sin solución");
+        // La hoja de KaTeX, si la solución tiene fórmulas y la clase no la pedía.
+        const hoja = doc.querySelector<HTMLLinkElement>('link[rel="stylesheet"][href*="/medios/katex/"]');
+        if (hoja && !document.querySelector(`link[href="${hoja.getAttribute("href")}"]`)) document.head.append(hoja.cloneNode());
+        if (traida.lang) el.lang = traida.lang;
+        el.innerHTML = traida.innerHTML;
+        el.dataset.cargada = "";
+      })();
+      carga.catch(() => cargas.delete(el));
+      cargas.set(el, carga);
+    }
+    return cargas.get(el)!;
+  };
+  const mostrarSolucion = (el: HTMLElement) => {
+    el.hidden = false;
+    traerSolucion(el).catch(() => {
+      if (!el.querySelector(".gufa-error")) el.insertAdjacentHTML("afterbegin", `<p class="gufa-error" role="alert"></p>`);
+      el.querySelector(".gufa-error")!.textContent = t("clase.solucionNoCarga");
+    });
+  };
+  const precargar = () => raiz.querySelectorAll<HTMLElement>(".gufa-solucion[data-solucion]").forEach((el) => traerSolucion(el).catch(() => {}));
+  if ("requestIdleCallback" in window) requestIdleCallback(precargar, { timeout: 4000 });
+  else setTimeout(precargar, 1500);
+
   // --- Cada paso
   for (const li of pasos) {
     const paso = li.dataset.paso!;
@@ -402,7 +438,7 @@ export async function iniciarClase(raiz: HTMLElement) {
     }
 
     const solucion = li.querySelector<HTMLElement>(".gufa-solucion");
-    if (solucion && estado.completos.includes(paso)) solucion.hidden = false;
+    if (solucion && estado.completos.includes(paso)) mostrarSolucion(solucion);
 
     li.querySelector<HTMLButtonElement>("[data-accion=completar]")?.addEventListener("click", async (e) => {
       const b = e.currentTarget as HTMLButtonElement;
@@ -436,7 +472,7 @@ export async function iniciarClase(raiz: HTMLElement) {
         localStorage.removeItem(`gufa:borrador:${carrera}:${clase}:${paso}`);
         localStorage.removeItem(`gufa:borrador:${clase}:${paso}`);
         dibujar();
-        if (solucion) solucion.hidden = false; // muestra la solución y se queda en el paso para leerla; Seguir ya se ve
+        if (solucion) mostrarSolucion(solucion); // muestra la solución y se queda en el paso para leerla; Seguir ya se ve
         else avanzar();
         if (tipo === "entrega") li.querySelector(".gufa-paso-estado")!.textContent = t("paso.entregada");
       } catch (er) {

@@ -2,7 +2,7 @@
 // se ve: qué tarjetas mostrar con llave o sin ella, el link de una llave abierto en esta página, mostrar la llave (link y
 // QR) solo si se pide, confirmar antes de salir o borrar, y los mensajes.
 // Turnstile (la comprobación de que no es un robot) se carga solo si la API lo pide al crear una llave.
-import { ErrorLlave, bajarArchivo, borrarDelServidor, configApi, crearLlave, llaveGuardada, recuperar, salir, sincronizar, subirArchivo } from "./sesion-cliente";
+import { ErrorLlave, SinSincronizar, bajarArchivo, borrarDelServidor, configApi, crearLlave, llaveGuardada, recuperar, salir, sincronizar, subirArchivo } from "./sesion-cliente";
 import { claveDeTexto, linkDe } from "./llave";
 
 interface Datos {
@@ -18,6 +18,9 @@ declare global {
   }
 }
 
+/** Lo que queda después del # cuando un link de llave se cortó: un pedazo de base64url, ni la clave entera ni una parte de la página. */
+const RE_PEDAZO = /^[A-Za-z0-9_-]{6,}$/;
+
 const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export function iniciarLlevar(raiz: HTMLElement) {
@@ -29,9 +32,9 @@ export function iniciarLlevar(raiz: HTMLElement) {
   const estado = $("[data-estado]");
   const idioma = document.documentElement.lang || "es";
 
+  // La región viva está desde el principio (vacía no ocupa lugar: avance.astro), así un lector de pantalla anuncia cada aviso.
   const avisar = (texto: string) => {
     estado.textContent = texto;
-    estado.hidden = !texto;
     if (texto) estado.scrollIntoView({ block: "nearest" });
   };
   const textoError = (e: unknown) => (e instanceof ErrorLlave ? tx(`errores.${e.codigo}`) : tx("errores.servidor"));
@@ -47,10 +50,13 @@ export function iniciarLlevar(raiz: HTMLElement) {
     }
   };
 
-  // --- Qué se ve: con llave o sin ella.
+  // --- Qué se ve: con llave o sin ella. Antes de pintar, un script en línea (avance.astro) ya puso data-llave en la raíz,
+  // así las tarjetas aparecen en su lugar sin correr la página; esto lo mantiene al día. Mientras se ofrece recuperar con
+  // el link que se abrió, Crear y Recuperar no se ven.
   const dibujar = () => {
     const g = llaveGuardada();
-    for (const el of raiz.querySelectorAll<HTMLElement>("[data-sin-llave]")) el.hidden = !!g || sinApi;
+    raiz.dataset.llave = g ? "si" : conLink ? "link" : "no";
+    for (const el of raiz.querySelectorAll<HTMLElement>("[data-sin-llave]")) el.hidden = !!g || sinApi || conLink;
     for (const el of raiz.querySelectorAll<HTMLElement>("[data-con-llave]")) el.hidden = !g;
     if (g) {
       $("[data-llave-nombre]").innerHTML = tx("llave.nombre", { nombre: escapar(g.nombre) });
@@ -61,6 +67,8 @@ export function iniciarLlevar(raiz: HTMLElement) {
   addEventListener("storage", (e) => {
     if (e.key === "gufa-llave" || e.key === null) dibujar();
   });
+
+  let conLink = false;
 
   // --- La API: si no está (sin base, por ejemplo), no se puede crear ni recuperar; el archivo sí anda.
   let sinApi = false;
@@ -125,11 +133,19 @@ export function iniciarLlevar(raiz: HTMLElement) {
       if (g && g.clave === clave) return avisar(tx("sincro.alDia"));
       if (g) return avisar(tx("recuperar.otraLlave", { nombre: g.nombre }));
       avisar(tx("recuperar.trayendo"));
-      const { nombre, sumadas } = await recuperar(clave);
-      campo.value = "";
-      $("[data-desde-link]").hidden = true;
-      dibujar();
-      avisar(plural(datos.hecho, sumadas, { nombre }));
+      try {
+        const { nombre, sumadas } = await recuperar(clave);
+        campo.value = "";
+        $("[data-desde-link]").hidden = true;
+        conLink = false;
+        dibujar();
+        avisar(plural(datos.hecho, sumadas, { nombre }));
+      } catch (e) {
+        // Si el link no abre nada, vuelven Crear y Recuperar (y se puede probar el link otra vez).
+        conLink = false;
+        dibujar();
+        throw e;
+      }
     });
   $<HTMLFormElement>("[data-recuperar]").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -207,14 +223,20 @@ export function iniciarLlevar(raiz: HTMLElement) {
     }).finally(() => (subir.value = ""));
   });
 
-  // --- Salir y borrar, con confirmación.
-  const confirmar = (cual: "salir" | "borrar", accion: () => Promise<void> | void, hecho: string) => {
+  // --- Salir y borrar, con confirmación. Salir sincroniza antes; si no puede y acá hay algo sin subir, vuelve a preguntar.
+  const confirmar = (cual: "salir" | "borrar", accion: (igual: boolean) => Promise<void>, hecho: string) => {
     const caja = $(`[data-confirmar=${cual}]`);
     const pedir = $<HTMLButtonElement>(`[data-pedir=${cual}]`);
+    const pregunta = caja.querySelector<HTMLElement>("[data-pregunta]")!;
+    const si = caja.querySelector<HTMLButtonElement>("[data-si]")!;
+    const textoSi = si.textContent;
+    let igual = false;
     const abrir = () => {
       const g = llaveGuardada();
       if (!g) return;
-      caja.querySelector<HTMLElement>("[data-pregunta]")!.textContent = tx(`${cual}.pregunta`, { nombre: g.nombre });
+      igual = false;
+      si.textContent = textoSi;
+      pregunta.textContent = tx(`${cual}.pregunta`, { nombre: g.nombre });
       caja.hidden = false;
       caja.querySelector<HTMLButtonElement>("[data-no]")!.focus();
     };
@@ -223,10 +245,18 @@ export function iniciarLlevar(raiz: HTMLElement) {
       caja.hidden = true;
       pedir.focus();
     });
-    const si = caja.querySelector<HTMLButtonElement>("[data-si]")!;
     si.addEventListener("click", () =>
       conBoton(si, async () => {
-        await accion();
+        try {
+          await accion(igual);
+        } catch (e) {
+          if (!(e instanceof SinSincronizar)) throw e;
+          igual = true;
+          pregunta.textContent = tx("salir.sinSincronizar", { error: textoError(e.causa) });
+          si.textContent = tx("salir.igual");
+          caja.querySelector<HTMLButtonElement>("[data-no]")!.focus();
+          return;
+        }
         caja.hidden = true;
         dibujar();
         avisar(hecho);
@@ -235,7 +265,7 @@ export function iniciarLlevar(raiz: HTMLElement) {
     return abrir;
   };
   const abrirSalir = confirmar("salir", salir, tx("salir.hecho"));
-  const abrirBorrar = confirmar("borrar", borrarDelServidor, tx("borrar.hecho"));
+  const abrirBorrar = confirmar("borrar", () => borrarDelServidor(), tx("borrar.hecho"));
 
   // --- Lo que viene después del #: una llave, o a qué parte ir (desde el menú de arriba).
   const segunHash = () => {
@@ -248,11 +278,19 @@ export function iniciarLlevar(raiz: HTMLElement) {
       if (g?.clave === clave) return avisar(tx("sincro.alDia"));
       if (g) return avisar(tx("recuperar.otraLlave", { nombre: g.nombre }));
       desdeLink = clave;
+      conLink = true;
+      dibujar();
       $("[data-desde-link]").hidden = false;
       $<HTMLButtonElement>("[data-desde-link-si]").focus();
       return;
     }
     const destino = document.getElementById(hash);
+    if (!destino && RE_PEDAZO.test(hash)) {
+      // Un link de llave cortado (el pedazo de clave no alcanza): se saca de la barra igual y se avisa.
+      history.replaceState(null, "", location.pathname + location.search);
+      avisar(tx("recuperar.cortado"));
+      return;
+    }
     if (!destino || !raiz.contains(destino) || destino.hidden) return;
     destino.scrollIntoView({ block: "start" });
     if (hash === "recuperar") campo.focus();
@@ -261,8 +299,9 @@ export function iniciarLlevar(raiz: HTMLElement) {
     else destino.querySelector<HTMLElement>("button, input")?.focus();
   };
 
+  $("[data-desde-link]").hidden = true;
+  raiz.dataset.listo = "";
   dibujar();
-  avisar("");
   segunHash();
   addEventListener("hashchange", segunHash);
 }

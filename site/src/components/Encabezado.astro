@@ -77,6 +77,7 @@ const otros = idiomas().filter((i) => i !== idioma);
             <li class="con-llave"><a href={`${llevar}#salir`}>{t("sesion.salir")}</a></li>
             <li class="con-llave"><a href={`${llevar}#borrar`}>{t("sesion.borrar")}</a></li>
           </ul>
+          {/* La región viva está siempre (vacía no ocupa lugar), así se anuncia lo que diga al sincronizar. */}
           <p class="sesion-estado" role="status" data-sesion-estado></p>
         </div>
       </details>
@@ -270,7 +271,13 @@ const otros = idiomas().filter((i) => i !== idioma);
     color: var(--suave);
   }
   .encabezado .sesion-estado:empty {
-    display: none;
+    margin: 0;
+  }
+  /* En compu ancha, el nombre más largo de una llave («golondrina-jacaranda-99») entra entero. */
+  @media (min-width: 80rem) {
+    .encabezado .sesion summary {
+      max-width: 16rem;
+    }
   }
   @media (max-width: 47rem) {
     .encabezado .sesion summary {

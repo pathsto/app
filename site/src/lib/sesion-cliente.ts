@@ -201,8 +201,27 @@ export async function borrarDelServidor(): Promise<void> {
   guardarLlave(null);
 }
 
-/** Sale de este dispositivo: borra la llave y el avance de este navegador (las preferencias quedan). */
-export function salir(): void {
+/** No se pudo sincronizar antes de salir y este navegador tiene avance que el servidor quizá no tiene. */
+export class SinSincronizar extends Error {
+  constructor(public causa: unknown) {
+    super("sin-sincronizar");
+  }
+}
+
+/**
+ * Sale de este dispositivo: primero sincroniza, así lo último que se hizo acá queda guardado con la llave; después borra
+ * la llave y el avance de este navegador (las preferencias quedan). Si no se pudo sincronizar y acá hay algo que no se
+ * subió, no borra nada y tira SinSincronizar: la página pregunta y, si sigue, llama con igual = true.
+ */
+export async function salir(igual = false): Promise<void> {
+  const g = llaveGuardada();
+  if (g && !igual) {
+    try {
+      await sincronizar();
+    } catch (e) {
+      if (firma(avanceLocal()) !== g.firma) throw new SinSincronizar(e);
+    }
+  }
   try {
     for (const k of Object.keys(localStorage)) if (esDelAvance(k)) localStorage.removeItem(k);
   } catch {

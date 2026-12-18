@@ -61,8 +61,61 @@ test("juntar cápsulas, intentos, respuestas, desafíos y borradores", () => {
   assert.deepEqual(leer("gufa:e:contar/evaluacion").intentos.map((i) => i.puntaje), [5, 8]);
   assert.deepEqual(leer("gufa:e:contar/evaluacion:intentos").intentos.map((i) => i.id), ["bbbbbbbb", "aaaaaaaa"]);
   assert.deepEqual(leer("gufa:e:contar/evaluacion:respuestas").respuestas.map((r) => r.id), ["r2", "r1"]);
-  assert.deepEqual(leer("gufa:e:contar/desafios").pasadas, [{ desafio: 1, fecha: "2026-05-01T00:00:00.000Z", salida: "" }, { desafio: 2, fecha: "2026-05-02T00:00:00.000Z", salida: "mía" }]);
+  assert.deepEqual(leer("gufa:e:contar/desafios").pasadas, [{ desafio: 1, fecha: "2026-05-01T00:00:00.000Z", salida: "" }, { desafio: 2, fecha: "2026-05-03T00:00:00.000Z", salida: "otra" }], "de cada desafío, la prueba más nueva");
   assert.deepEqual(juntar(avance, remoto).cambiadas, []);
+});
+
+test("entregas: de dos distintas queda la más nueva, aunque sea la de allá; sin fecha, gana la que la tiene", () => {
+  const clase = (entregas, entregadas) => J({ completos: ["p"], fechas: {}, entregas, ...(entregadas ? { entregadas } : {}), autoev: {} });
+  // Este navegador tiene la v1 vieja; el servidor, la v2. Juntar no puede volver a la v1.
+  const v1 = clase({ p: "v1", q: "solo acá" }, { p: "2026-05-01T00:00:00.000Z", q: "2026-05-01T00:00:00.000Z" });
+  const v2 = clase({ p: "v2" }, { p: "2026-05-02T00:00:00.000Z" });
+  let r = juntar({ "gufa:e:x/01": v1 }, { "gufa:e:x/01": v2 });
+  let e = JSON.parse(r.avance["gufa:e:x/01"]);
+  assert.deepEqual(e.entregas, { p: "v2", q: "solo acá" });
+  assert.deepEqual(e.entregadas, { p: "2026-05-02T00:00:00.000Z", q: "2026-05-01T00:00:00.000Z" });
+  assert.deepEqual(juntar(r.avance, { "gufa:e:x/01": v2 }).cambiadas, [], "se puede repetir");
+  // Al revés: la nueva está acá y la vieja allá; queda la de acá y al servidor sube la nueva.
+  e = JSON.parse(juntar({ "gufa:e:x/01": v2 }, { "gufa:e:x/01": v1 }).avance["gufa:e:x/01"]);
+  assert.equal(e.entregas.p, "v2");
+  // Una entrega de antes (sin fecha) pierde contra una con fecha, de cualquier lado; sin fecha en los dos, la de acá.
+  assert.equal(JSON.parse(juntar({ "gufa:e:x/01": clase({ p: "vieja" }) }, { "gufa:e:x/01": v2 }).avance["gufa:e:x/01"]).entregas.p, "v2");
+  assert.equal(JSON.parse(juntar({ "gufa:e:x/01": v2 }, { "gufa:e:x/01": clase({ p: "vieja" }) }).avance["gufa:e:x/01"]).entregas.p, "v2");
+  assert.equal(JSON.parse(juntar({ "gufa:e:x/01": clase({ p: "acá" }) }, { "gufa:e:x/01": clase({ p: "allá" }) }).avance["gufa:e:x/01"]).entregas.p, "acá");
+  // Misma fecha: la de acá.
+  const empate = clase({ p: "otra" }, { p: "2026-05-02T00:00:00.000Z" });
+  assert.equal(JSON.parse(juntar({ "gufa:e:x/01": v2 }, { "gufa:e:x/01": empate }).avance["gufa:e:x/01"]).entregas.p, "v2");
+});
+
+test("repasos de cápsulas: de cada uno, la fecha más nueva y su respuesta", () => {
+  const unidad = (fecha, respuesta) => J({ completos: ["leer"], fechas: {}, entregas: {}, autoev: { "repaso-1-0-p": { respuesta, correcta: null } }, repasos: { "repaso-1-0-p": fecha } });
+  const viejo = unidad("2026-05-01T00:00:00.000Z", "antes");
+  const nuevo = unidad("2026-05-08T00:00:00.000Z", "después");
+  for (const [local, remoto] of [[viejo, nuevo], [nuevo, viejo]]) {
+    const { avance } = juntar({ "gufa:c:mirar/01": local }, { "gufa:c:mirar/01": remoto });
+    const e = JSON.parse(avance["gufa:c:mirar/01"]);
+    assert.equal(e.repasos["repaso-1-0-p"], "2026-05-08T00:00:00.000Z");
+    assert.equal(e.autoev["repaso-1-0-p"].respuesta, "después");
+    assert.deepEqual(juntar(avance, { "gufa:c:mirar/01": remoto }).cambiadas, []);
+  }
+});
+
+test("desmarcar un desafío viaja: la marca con fecha le gana a una prueba más vieja, y una prueba más nueva le gana a la marca", () => {
+  const k = "gufa:e:contar/desafios";
+  const pasado = J({ pasadas: [{ desafio: 1, fecha: "2026-05-01T00:00:00.000Z", salida: "ok" }, { desafio: 2, fecha: "2026-05-01T00:00:00.000Z", salida: "" }] });
+  const desmarcado = J({ pasadas: [{ desafio: 2, fecha: "2026-05-01T00:00:00.000Z", salida: "" }], desmarcadas: [{ desafio: 1, fecha: "2026-05-02T00:00:00.000Z" }] });
+  for (const [local, remoto] of [[pasado, desmarcado], [desmarcado, pasado]]) {
+    const { avance } = juntar({ [k]: local }, { [k]: remoto });
+    const d = JSON.parse(avance[k]);
+    assert.deepEqual(d.pasadas.map((p) => p.desafio), [2], "el desmarcado no llegó");
+    assert.deepEqual(d.desmarcadas, [{ desafio: 1, fecha: "2026-05-02T00:00:00.000Z" }], "la marca tiene que seguir viajando");
+    assert.deepEqual(juntar(avance, { [k]: remoto }).cambiadas, []);
+  }
+  // Volver a marcarlo después: la prueba nueva gana y la marca se va.
+  const otraVez = J({ pasadas: [{ desafio: 1, fecha: "2026-05-03T00:00:00.000Z", salida: "de nuevo" }, { desafio: 2, fecha: "2026-05-01T00:00:00.000Z", salida: "" }] });
+  const d = JSON.parse(juntar({ [k]: desmarcado }, { [k]: otraVez }).avance[k]);
+  assert.deepEqual(d.pasadas.map((p) => [p.desafio, p.salida]), [[1, "de nuevo"], [2, ""]]);
+  assert.ok(!("desmarcadas" in d));
 });
 
 test("lo que no se puede leer no rompe nada: queda lo de acá, o lo de allá si acá está roto", () => {
@@ -111,6 +164,7 @@ test("el archivo de la cuenta vieja (/api/exportar) queda como lo guarda este na
   assert.deepEqual(clase.completos, ["previa", "practica"]);
   assert.deepEqual(clase.fechas, { previa: "2026-03-01T10:00:00.000Z" });
   assert.deepEqual(clase.entregas, { practica: "segunda" }, "de las entregas, la última");
+  assert.deepEqual(clase.entregadas, { practica: "2026-03-02T00:00:00.000Z" }, "con su fecha, para juntarla con otra");
   assert.deepEqual(clase.autoev, { q1: { respuesta: "1", correcta: true } });
   assert.deepEqual(JSON.parse(a["gufa:ejemplo:contar/evaluacion"]), { intentos: [{ fecha: "2026-03-05T00:00:00.000Z", puntaje: 9, total: 10, aprueba: 8, aprobado: true }] });
   assert.deepEqual(JSON.parse(a["gufa:ejemplo:contar/evaluacion:intentos"]), { intentos: [{ id: "aaaaaaaa-1", caso: "A1", fecha: "2026-03-06T00:00:00.000Z", casillas: { 1: "porque" }, confianza: [3] }] });

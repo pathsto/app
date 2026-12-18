@@ -41,9 +41,9 @@ Cuándo (`sesion-menu.ts`, en todas las páginas, y solo si hay llave):
 - al irse a otra pestaña o cerrar, si cambió algo (un avance chico sube con `keepalive`);
 - con «Sincronizar ahora», en el menú o en la página.
 
-Juntar no pisa nada: de los pasos completos queda la unión y de cada fecha la más vieja; los intentos, las respuestas y las pruebas de desafíos se unen por id; en entregas, respuestas de una clase y borradores, si los dos lados tienen algo distinto queda lo de acá. Las preferencias del dispositivo (tema, letra, la barra de contenidos, la voz) no viajan.
+Juntar no pierde nada: de los pasos completos queda la unión y de cada fecha la más vieja; los intentos y las respuestas del verdadero o falso se unen por id. De una entrega que está distinta en los dos lados queda la más nueva: cada entrega guarda cuándo se escribió (`entregadas`), así una versión vieja de otro dispositivo no pisa la nueva en el servidor (una entrega de antes, sin fecha, pierde contra una con fecha; sin fecha en los dos, queda la de acá). De un repaso de cápsulas queda la fecha más nueva, con su respuesta; de la prueba de un desafío, la más nueva. En las otras respuestas de una clase y en los borradores, si los dos lados tienen algo distinto queda lo de acá. Las preferencias del dispositivo (tema, letra, la barra de contenidos, la voz) no viajan.
 
-**Lo que no hace:** un borrado no viaja. Si desmarcás un desafío en un dispositivo, al sincronizar vuelve desde el otro. Para un avance que solo crece está bien; si hiciera falta, la salida es guardar el último avance sincronizado y juntar de a tres.
+**Desmarcar viaja.** Desmarcar un desafío deja una marca con fecha (`desmarcadas` en `gufa:<ámbito>:<materia>/desafios`). Al juntar, de cada desafío gana lo más nuevo: la marca borra una prueba más vieja, y volver a marcarlo después borra la marca. Los otros datos solo crecen: no hay otra forma de borrar algo de una clase.
 
 ## Lo que se puede hacer
 
@@ -53,7 +53,7 @@ En `/avance/` (el menú de arriba lleva a cada parte):
 - **Recuperar tu avance**: pegar el link, o abrirlo (también desde el QR con la cámara del celu). La página saca la clave de la barra de direcciones apenas la lee y pregunta antes de sumar. Lo que trae se suma a lo de acá.
 - **Tu llave**: el nombre siempre; el link y el QR solo si se pide.
 - **Archivo de respaldo**: bajar el avance como JSON (sin cifrar, sin servidor) y subirlo en otro navegador, que lo suma. También acepta el archivo de `/api/exportar` de la cuenta de antes.
-- **Salir de este dispositivo**: borra de este navegador la llave y el avance (no las preferencias), después de preguntar si guardaste el link. Lo del servidor queda.
+- **Salir de este dispositivo**: después de preguntar si guardaste el link, sincroniza y recién ahí borra de este navegador la llave y el avance (no las preferencias). Si no puede sincronizar y acá hay algo que no se subió, no borra nada: avisa que eso se perdería y ofrece cancelar (o bajar el archivo) o salir igual. Lo del servidor queda.
 - **Borrar del servidor**: borra el bulto. Este navegador se queda con su avance, sin llave, y el link deja de servir.
 
 ## La API

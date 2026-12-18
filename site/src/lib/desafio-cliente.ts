@@ -8,21 +8,33 @@ import { leerPruebaDesafio, MAX_SALIDA, type PruebaDesafio } from "./aprobacion"
 /** Dónde guarda este navegador las pruebas de los desafíos de una materia. */
 export const claveDesafios = (ambito: string, materia: string) => `gufa:${ambito}:${materia}/desafios`;
 
-/** Las pruebas pasadas guardadas en este navegador, una por desafío. */
-export function pruebasLocales(ambito: string, materia: string): PruebaDesafio[] {
+interface Guardado {
+  pasadas: PruebaDesafio[];
+  /** Los desafíos que se desmarcaron y cuándo: así el desmarcado viaja con la llave y le gana a una prueba más vieja (llevar.ts). */
+  desmarcadas: { desafio: number; fecha: string }[];
+}
+
+function leer(ambito: string, materia: string): Guardado {
   try {
-    const v = JSON.parse(localStorage.getItem(claveDesafios(ambito, materia)) ?? "null") as { pasadas?: unknown } | null;
+    const v = JSON.parse(localStorage.getItem(claveDesafios(ambito, materia)) ?? "null") as { pasadas?: unknown; desmarcadas?: unknown } | null;
     const leidas = Array.isArray(v?.pasadas) ? v.pasadas.map(leerPruebaDesafio).filter((p): p is PruebaDesafio => p !== null) : [];
-    return [...new Map(leidas.map((p) => [p.desafio, p])).values()];
+    const desmarcadas = Array.isArray(v?.desmarcadas)
+      ? v.desmarcadas.filter((d): d is { desafio: number; fecha: string } => !!d && Number.isInteger(d.desafio) && typeof d.fecha === "string").map(({ desafio, fecha }) => ({ desafio, fecha }))
+      : [];
+    return { pasadas: [...new Map(leidas.map((p) => [p.desafio, p])).values()], desmarcadas };
   } catch {
-    return [];
+    return { pasadas: [], desmarcadas: [] };
   }
 }
 
-function escribir(ambito: string, materia: string, pasadas: PruebaDesafio[]) {
+/** Las pruebas pasadas guardadas en este navegador, una por desafío. */
+export const pruebasLocales = (ambito: string, materia: string): PruebaDesafio[] => leer(ambito, materia).pasadas;
+
+function escribir(ambito: string, materia: string, { pasadas, desmarcadas }: Guardado) {
   try {
     const clave = claveDesafios(ambito, materia);
-    if (pasadas.length) localStorage.setItem(clave, JSON.stringify({ pasadas: [...pasadas].sort((a, b) => a.desafio - b.desafio) }));
+    const orden = <T extends { desafio: number }>(xs: T[]) => [...xs].sort((a, b) => a.desafio - b.desafio);
+    if (pasadas.length || desmarcadas.length) localStorage.setItem(clave, JSON.stringify({ pasadas: orden(pasadas), ...(desmarcadas.length ? { desmarcadas: orden(desmarcadas) } : {}) }));
     else localStorage.removeItem(clave);
   } catch {
     // Sin localStorage la página anda igual, solo que no queda guardado.
@@ -31,12 +43,17 @@ function escribir(ambito: string, materia: string, pasadas: PruebaDesafio[]) {
 
 /** Marca un desafío como pasado en este navegador (si ya estaba, le pone la fecha y la salida nuevas). */
 export function guardarPruebaLocal(ambito: string, materia: string, p: PruebaDesafio) {
-  escribir(ambito, materia, [...pruebasLocales(ambito, materia).filter((x) => x.desafio !== p.desafio), p]);
+  const g = leer(ambito, materia);
+  escribir(ambito, materia, { pasadas: [...g.pasadas.filter((x) => x.desafio !== p.desafio), p], desmarcadas: g.desmarcadas.filter((x) => x.desafio !== p.desafio) });
 }
 
-/** Desmarca un desafío en este navegador. */
-export function borrarPruebaLocal(ambito: string, materia: string, desafio: number) {
-  escribir(ambito, materia, pruebasLocales(ambito, materia).filter((x) => x.desafio !== desafio));
+/** Desmarca un desafío en este navegador, con la fecha, para que el desmarcado llegue a los otros dispositivos. */
+export function borrarPruebaLocal(ambito: string, materia: string, desafio: number, ahora = new Date()) {
+  const g = leer(ambito, materia);
+  escribir(ambito, materia, {
+    pasadas: g.pasadas.filter((x) => x.desafio !== desafio),
+    desmarcadas: [...g.desmarcadas.filter((x) => x.desafio !== desafio), { desafio, fecha: ahora.toISOString() }],
+  });
 }
 
 /** El control «Pasé las pruebas» de la página de un desafío. */

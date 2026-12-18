@@ -1,5 +1,5 @@
 // El menú de tu avance, arriba en todas las páginas (Encabezado.astro). Liviano: sin llave no hace nada más que cerrarse
-// solo; con llave carga sesion-cliente.ts y sincroniza al abrir la página, cada dos minutos mientras se ve y al irse a
+// solo (con Escape, al tocar afuera o al salir con Tab); con llave carga sesion-cliente.ts y sincroniza al abrir la página, cada dos minutos mientras se ve y al irse a
 // otra pestaña o cerrarla. El nombre y la variante del menú los pone antes un script en línea, para que no parpadee.
 import { CLAVE_LLAVE } from "./local";
 
@@ -22,6 +22,11 @@ export function iniciarMenuSesion() {
       menu.open = false;
       resumen.focus();
     }
+  });
+  // Y al salir de él con Tab: el foco no queda detrás de un panel abierto.
+  menu.addEventListener("focusout", (e) => {
+    const a = e.relatedTarget as Node | null;
+    if (menu.open && a && !menu.contains(a)) menu.open = false;
   });
 
   const conLlave = () => {

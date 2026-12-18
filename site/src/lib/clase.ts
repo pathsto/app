@@ -18,6 +18,8 @@ interface Estado {
   /** Cuándo completó cada paso (ISO 8601), para la tira de actividad de Mi avance. Los pasos de antes no tienen. */
   fechas: Record<string, string>;
   entregas: Record<string, string>;
+  /** Cuándo se guardó cada entrega (ISO 8601): al llevar el avance, de dos entregas distintas queda la más nueva. */
+  entregadas?: Record<string, string>;
   autoev: Record<string, { respuesta: string; correcta: boolean | null }>;
 }
 
@@ -67,6 +69,7 @@ export async function iniciarClase(raiz: HTMLElement) {
   // --- Guardado, en este navegador.
   async function guardarEntrega(paso: string, contenido: string) {
     estado.entregas[paso] = contenido;
+    estado.entregadas = { ...estado.entregadas, [paso]: new Date().toISOString() };
     guardarLocal();
   }
   // Un paso se completa una vez: con doble toque, o con su botón y Seguir a la vez, el segundo espera al primero.
@@ -319,8 +322,12 @@ export async function iniciarClase(raiz: HTMLElement) {
   pantallas.forEach((p) => p.querySelector("h2")?.setAttribute("tabindex", "-1"));
 
   // Anterior, Seguir y el índice de pasos: sin recargar, con historia. Seguir desde una lectura o un recurso por terminar
-  // primero lo completa, como su botón; un segundo toque mientras guarda no hace nada.
+  // primero lo completa, como su botón; un segundo toque mientras guarda no hace nada. Guardar es al instante, así que el
+  // segundo toque de un doble toque llega con la pantalla siguiente ya a la vista: si esa también es una lectura, Seguir
+  // no la completa por un momento, así un doble toque cuenta un solo paso.
   let siguiendo = false;
+  let completoHasta = 0;
+  const CALMA_SEGUIR = 500;
   for (const a of raiz.querySelectorAll<HTMLAnchorElement>("#paso-anterior, #paso-seguir, .gufa-indice-pasos a")) {
     a.addEventListener("click", async (e) => {
       const destino = document.getElementById(a.getAttribute("href")!.slice(1));
@@ -329,8 +336,9 @@ export async function iniciarClase(raiz: HTMLElement) {
       if (a.getAttribute("aria-disabled") === "true") return;
       a.closest("details")?.removeAttribute("open");
       if (a.id === "paso-seguir" && seguirCompleta()) {
-        if (siguiendo) return;
+        if (siguiendo || e.detail > 1 || performance.now() < completoHasta) return;
         siguiendo = true;
+        completoHasta = performance.now() + CALMA_SEGUIR;
         const li = visible!;
         try {
           await completar(li.dataset.paso!);

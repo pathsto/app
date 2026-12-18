@@ -989,7 +989,7 @@
     },
     "arriba": {
       "rotulo": "Tu recorrido",
-      "empezar": "Todavía no completaste ningún paso. Arrancá por «{clase}»: cada clase empieza con una decisión antes de leer.",
+      "empezar": "Todavía no completaste ningún paso. Arrancá por «{clase}»: una clase va de a un paso, y algunas te piden decidir algo antes de leer.",
       "sinClases": "Todavía no hay clases para cursar.",
       "seguir": "Seguí donde dejaste: «{clase}», en {materia}.",
       "botonEmpezar": "Empezar la primera clase",
@@ -1027,7 +1027,7 @@
     "inicio": "Paths To, inicio",
     "materia": "Tramo",
     "carrera": "Camino",
-    "sesion": "Tu avance y tu llave"
+    "sesion": "Mi avance y la llave"
   },
   "navegacion": {
     "materia": "En este tramo",
@@ -1163,7 +1163,7 @@
     "tarjetas": "Tarjeta {n} de {total}"
   },
   "sesion": {
-    "llave": "Llave {nombre}",
+    "llave": "Mi avance, llave {nombre}",
     "miAvance": "Ver mi avance",
     "llevar": "Llevar mi avance",
     "recuperar": "Recuperar mi avance",
@@ -1182,13 +1182,12 @@
     "descripcion": "Tu avance queda en tu navegador. Con una llave lo llevás cifrado a otros dispositivos, sin cuenta y sin mail.",
     "lead": "No hay cuentas. Lo que estudiás queda en este navegador. Para seguir en otro dispositivo, creá una llave: tu avance se guarda cifrado y solo se abre con ella.",
     "sinJs": "Esta página necesita JavaScript: el cifrado se hace en tu navegador. Tu avance sigue guardado en este navegador.",
-    "cargando": "Mirando si este navegador tiene una llave…",
     "noDisponible": "Ahora no se puede guardar con llave. Tu avance sigue en este navegador, y podés bajarlo como archivo.",
     "saber": {
       "titulo": "Lo que hay que saber",
       "link": "La llave es un link. Quien lo tenga puede ver, cambiar y borrar tu avance.",
       "cifrado": "Nosotros no podemos abrirlo: tu avance se guarda cifrado, y la parte del link que lo abre (lo que va después del #) nunca llega al servidor.",
-      "perder": "Si perdés la llave, nadie puede recuperar lo guardado con ella, tampoco nosotros. Guardala bien: en un gestor de contraseñas, anotada en papel o en un mensaje para vos.",
+      "perder": "Si perdés la llave, nadie puede recuperar lo guardado con ella, tampoco nosotros: guardala en un gestor de contraseñas, anotada en papel o en un mensaje para vos. Sin llave, tu avance está solo en este navegador, y si borrás sus datos se pierde.",
       "sincro": "Con la llave, este navegador guarda tus cambios solo, cada tanto, mientras estudiás.",
       "vence": "Si nadie usa la llave en un año, lo guardado con ella se borra. Lo de tu navegador queda."
     },
@@ -1209,19 +1208,20 @@
       "desdeLink": "Abriste el link de una llave. ¿Sumar a este navegador el avance guardado con ella?",
       "si": "Sí, recuperar mi avance",
       "invalido": "Eso no parece el link de una llave. Copialo entero, con lo que va después del #.",
+      "cortado": "El link de la llave llegó cortado: le falta un pedazo. Copialo entero, con todo lo que va después del #, y abrilo de nuevo o pegalo acá.",
       "trayendo": "Trayendo tu avance…",
       "hecho": {
         "one": "Listo. Este navegador usa ahora la llave {nombre}, y se sumó {n} parte de tu avance.",
         "other": "Listo. Este navegador usa ahora la llave {nombre}, y se sumaron {n} partes de tu avance."
       },
-      "otraLlave": "Este navegador ya usa otra llave ({nombre}). Para recuperar con otra, primero salí de este dispositivo."
+      "otraLlave": "Este navegador ya usa otra llave, {nombre}. Para abrir la del link, primero salí de este dispositivo (lo de acá queda guardado con {nombre}) y después abrí el link de nuevo."
     },
     "llave": {
       "titulo": "Tu llave",
       "nombre": "Este navegador usa la llave <strong>{nombre}</strong>. El nombre sirve para reconocerla; no es la llave.",
       "mostrar": "Mostrar la llave",
       "ocultar": "Ocultar la llave",
-      "aviso": "Quien vea este link o este código puede abrir tu avance. Mostralo solo donde nadie mire.",
+      "aviso": "Quien vea este link o este código puede abrir, cambiar y borrar tu avance. Mostralo solo donde nadie más mire.",
       "link": "Link de tu llave",
       "copiar": "Copiar el link",
       "copiado": "Copiado.",
@@ -1250,10 +1250,12 @@
     },
     "salir": {
       "titulo": "Salir de este dispositivo",
-      "intro": "Borra de este navegador la llave y tu avance. Lo guardado con la llave queda: con el link lo recuperás.",
+      "intro": "Primero sincroniza, así lo último que hiciste acá queda guardado; después borra de este navegador la llave y tu avance. Lo guardado con la llave queda: con el link lo recuperás.",
       "boton": "Salir de este dispositivo",
       "pregunta": "Antes de salir: ¿guardaste el link de tu llave {nombre}? Sin él no vas a poder recuperar tu avance.",
       "si": "Sí, salir",
+      "sinSincronizar": "No se pudo guardar lo último con tu llave. {error} Si salís ahora, lo que hiciste en este navegador desde la última vez se pierde. Para no perderlo, cancelá y probá más tarde, o bajá tu avance como archivo.",
+      "igual": "Salir igual y perderlo",
       "no": "Cancelar",
       "hecho": "Listo. Este navegador ya no tiene tu llave ni tu avance."
     },

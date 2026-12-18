@@ -671,7 +671,8 @@ async function probarContenidosDesafio(page) {
  * varios navegadores a la vez. Lo demás de /api no existe.
  */
 function apiFalsa() {
-  const api = { bultos: new Map(), pedidos: [], afuera: [] };
+  // caida: la API de avances no responde (503), para probar qué pasa sin poder sincronizar.
+  const api = { bultos: new Map(), pedidos: [], afuera: [], caida: false };
   api.atender = async (r) => {
     const url = new URL(r.request().url());
     if (url.origin !== base) {
@@ -685,6 +686,7 @@ function apiFalsa() {
     if (url.pathname === "/api/avance") return json(200, { maxBytes: 1_048_576, turnstile: null });
     const m = /^\/api\/avance\/([A-Za-z0-9_-]{22})$/.exec(url.pathname);
     if (!m) return json(404, { error: "no existe" });
+    if (api.caida) return json(503, { error: "caída" });
     const token = (r.request().headers().authorization ?? "").replace(/^Bearer /, "");
     const fila = api.bultos.get(m[1]);
     if (metodo === "POST") {
@@ -790,10 +792,17 @@ async function probarLlevar(ruta) {
     assert.ok(await A.locator("[data-a-la-vista]").isHidden(), "la llave se ve sin pedirla");
     assert.equal(await A.locator("[data-link]").inputValue(), "");
 
-    // El celu abre el link (como desde el QR): la llave sale de la barra de direcciones y pregunta antes de sumar.
+    // Un link cortado: el pedazo de clave sale de la barra de direcciones y la página avisa.
+    await B.goto(`${base}${ruta}#${link.split("#")[1].slice(0, 12)}`, { waitUntil: "load" });
+    await assertTexto(B.locator("[data-estado]"), en ? /cut off/ : /cortado/);
+    assert.ok(!B.url().includes("#"), "el pedazo de la llave quedó en la barra de direcciones");
+
+    // El celu abre el link (como desde el QR): la llave sale de la barra de direcciones y pregunta antes de sumar, sin
+    // ofrecer crear otra llave ni pegar un link.
     await B.goto(link, { waitUntil: "load" });
     await B.locator("[data-desde-link]").waitFor({ state: "visible" });
     assert.ok(!B.url().includes("#"), "la llave quedó en la barra de direcciones");
+    assert.ok((await B.locator("#crear").isHidden()) && (await B.locator("#recuperar").isHidden()), "con el link abierto, ofrece crear o recuperar");
     await B.locator("[data-desde-link-si]").click();
     await B.waitForFunction(() => localStorage.getItem("gufa:ejemplo:contar/01"));
     assert.deepEqual(await claves(B), ["gufa:ejemplo:contar/01"], "trajo de más (las preferencias no viajan)");
@@ -826,9 +835,22 @@ async function probarLlevar(ruta) {
     await confirmar.locator("[data-no]").click();
     assert.ok(await confirmar.isHidden());
     assert.equal((await claves(A)).length, 3, "cancelar borró algo");
+    // Sin poder sincronizar y con algo sin subir, salir no borra nada: avisa y ofrece salir igual.
+    await A.evaluate(() => localStorage.setItem("gufa:ejemplo:contar/03", JSON.stringify({ completos: ["previa"], fechas: {}, entregas: {}, autoev: {} })));
+    api.caida = true;
+    await A.locator("[data-pedir=salir]").click();
+    await confirmar.locator("[data-si]").click();
+    await assertTexto(confirmar.locator("[data-pregunta]"), en ? /Couldn't save the latest/ : /No se pudo guardar lo último/);
+    assert.equal((await claves(A)).length, 4, "sin poder sincronizar, salir borró el avance");
+    assert.ok(await A.evaluate(() => localStorage.getItem("gufa-llave")), "sin poder sincronizar, salir borró la llave");
+    await confirmar.locator("[data-no]").click();
+    api.caida = false;
+    // Con la API de vuelta, salir sube primero lo que faltaba y recién después borra.
+    const version = api.bultos.get(id).version;
     await A.locator("[data-pedir=salir]").click();
     await confirmar.locator("[data-si]").click();
     await A.locator("#crear").waitFor({ state: "visible" });
+    assert.equal(api.bultos.get(id).version, version + 1, "salir no sincronizó antes de borrar");
     assert.deepEqual(await claves(A), ["gufa:contenidos"], "salir no borró el avance de este navegador");
     assert.equal(await A.evaluate(() => localStorage.getItem("gufa-llave")), null, "salir no borró la llave");
     assert.equal((await nombre(A)).trim(), en ? "My progress" : "Mi avance");
@@ -852,7 +874,7 @@ async function probarLlevar(ruta) {
     assert.equal(await A.evaluate(() => localStorage.getItem("gufa-llave")), null);
     assert.ok(await A.locator("[data-desde-link]").isVisible(), "con un link que ya no abre nada, sigue ofreciendo recuperar");
 
-    const reales = errores.filter((e) => !/status of 404/.test(e));
+    const reales = errores.filter((e) => !/status of (404|503)/.test(e));
     assert.deepEqual(reales, [], "errores en la consola");
     assert.deepEqual(api.afuera, [], "pidió cosas a otro sitio");
     console.log(`ok ${ruta} (llave ${nombreA}: crear, recuperar con el link, sincronizar, archivo, salir y borrar)`);
@@ -1275,7 +1297,10 @@ async function probarPruebasDesafio(page) {
   // Desmarcar.
   await raiz.locator("[data-desmarcar]").click();
   await formulario.waitFor({ state: "visible" });
-  assert.equal(await leer(), null, "desmarcar no lo borró del navegador");
+  // Queda la marca de que se desmarcó, con fecha, para que viaje con la llave (llevar.ts); la prueba ya no está.
+  const desmarcado = await leer();
+  assert.deepEqual(desmarcado?.pasadas, [], "desmarcar no lo borró del navegador");
+  assert.deepEqual(desmarcado?.desmarcadas?.map((d) => d.desafio), [numero], "desmarcar no dejó la marca que viaja a los otros dispositivos");
 
   // Marcado otra vez, sin salida: Mi avance muestra la materia empezada y el desafío contado.
   await page.reload({ waitUntil: "load" });

@@ -8,7 +8,7 @@
 export type Plural = Record<string, string>;
 export type Arbol = { [k: string]: string | string[] | Arbol };
 export type Vars = Record<string, string | number>;
-export type T = ((clave: string, vars?: Vars) => string) & { idioma: string; lista: (clave: string) => string[]; hay: (clave: string) => boolean };
+export type T = ((clave: string, vars?: Vars) => string) & { idioma: string; lista: (clave: string) => string[]; hay: (clave: string) => boolean; formas: (clave: string) => Plural };
 
 const FORMAS = new Set(["zero", "one", "two", "few", "many", "other"]);
 const esPlural = (v: object) => !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every((k) => FORMAS.has(k));
@@ -58,7 +58,13 @@ export function crearTraductor(idioma: string, dic: Arbol, respaldo: Arbol = {})
   };
   /** Si existe la clave, para textos que dependen de un dato (el tipo de un recurso). */
   const hay = (clave: string) => clave in propio || clave in otro;
-  return Object.assign(t, { idioma, lista, hay });
+  /** Las formas de plural de un texto, sin reemplazar las variables: para un script en línea que elige con Intl.PluralRules. */
+  const formas = (clave: string): Plural => {
+    const v = buscar(clave);
+    if (Array.isArray(v)) throw new Error(`${clave} es una lista`);
+    return typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, conTerminos(x, terminos)])) : { other: conTerminos(v, terminos) };
+  };
+  return Object.assign(t, { idioma, lista, hay, formas });
 }
 
 /** "a, b y c" en el idioma: Intl.ListFormat. */

@@ -31,6 +31,7 @@
 }
 .aviso-avance-titulo {
   display: block;
+  outline-offset: 0.2rem;
   margin: 0;
   font-weight: 750;
 }
@@ -59,11 +60,15 @@
   white-space: nowrap;
 }
 .aviso-avance .aviso-avance-acciones input {
+  border-color: var(--suave); /* el borde del campo se distingue del fondo (3:1 o más), en claro y en oscuro */
   flex: 1 1 12rem;
   width: 14rem;
   min-width: 0;
   min-height: 2.75rem;
   margin: 0;
+}
+.aviso-avance .aviso-avance-acciones input:focus {
+  border-color: var(--acento);
 }
 .aviso-avance-estado {
   flex-basis: 100%;

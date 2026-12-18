@@ -2,31 +2,83 @@
 // avisos.ts). Lo que se ve al cargar ya lo decidieron sus scripts en línea; esto atiende los botones y lo pone al día
 // cuando llega un logro (clase.ts, capsulas-cliente.ts, verdadero-falso-cliente.ts), cuando cambia la llave o cuando la
 // sincronización trae un alias de otro dispositivo.
+//
+// El foco nunca se pierde ni se lo lleva un aviso: al aparecer, el aviso no toma el foco (lo anuncia una región viva); al
+// irse uno que lo tenía («Ahora no», «Saltear», «Cerrar», Esc), pasa a lo que sigue en la página, como con Tab.
 import { aliasActual, avisosGuardados, CLAVE_ALIAS, CLAVE_AVISOS, descartarAviso, guardarAlias, saltearAlias, tocaGuardar } from "./avisos";
 import { CLAVE_LLAVE, hayLlave } from "./local";
 
 let iniciado = false;
+
+/** La tarjeta del alias ofreciendo crear la llave, a la vista: mientras esté, el aviso para guardar espera. */
+const OFERTA = "[data-pregunta-alias]:not([hidden]) [data-alias-listo]:not([hidden]) [data-alias-crear]:not([hidden])";
+const ENFOCABLES = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
 /** Con llave, el alias nuevo sube enseguida (el menú y los otros dispositivos lo ven al sincronizar). */
 const subir = () => {
   if (hayLlave()) void import("./sesion-cliente").then((c) => c.sincronizar()).catch(() => {});
 };
 
+const visible = (el: Element) => el.getClientRects().length > 0;
+
 /**
- * Pone al día los avisos para guardar. Uno al final de una clase (alTerminar) aparece al terminarla (clase.ts le pone
- * data-terminada), justo debajo de lo que se acaba de hacer. Los de arriba de la página solo se van (al descartarlos o al
- * crear la llave): aparecer en medio de la página correría lo que se está leyendo; lo decide al cargar su script en
- * línea. Si la pregunta del alias se ve o se contestó en esta página, el aviso espera: ahí ya se ofreció la llave.
+ * Esconde una tarjeta. Si tenía el foco, lo pasa a lo que sigue en la página (lo que daría Tab), así no cae al principio
+ * de la página.
+ */
+function ocultar(el: HTMLElement) {
+  const tenia = el.contains(document.activeElement);
+  const siguiente = tenia
+    ? [...document.querySelectorAll<HTMLElement>(ENFOCABLES)].find((x) => !el.contains(x) && el.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING && visible(x))
+    : undefined;
+  el.hidden = true;
+  if (tenia) siguiente?.focus();
+}
+
+/** La región viva del aviso: dice el texto cuando aparece sin recargar (se ve abajo de lo que se está haciendo). */
+const voz = (el: HTMLElement) => el.parentElement?.querySelector<HTMLElement>(`[data-aviso-voz="${el.id}"]`);
+
+function mostrarAviso(el: HTMLElement) {
+  el.hidden = false;
+  const v = voz(el);
+  if (v) v.textContent = el.querySelector(".aviso-avance-texto")?.textContent?.trim() ?? "";
+}
+
+function ocultarAviso(el: HTMLElement) {
+  ocultar(el);
+  const v = voz(el);
+  if (v) v.textContent = "";
+}
+
+/**
+ * Pone al día los avisos para guardar. Los de arriba de la página los decide al cargar su script en línea; acá solo se
+ * van (al descartarlos, al crear la llave): aparecer en medio de la lectura correría lo que se está leyendo. Los que la
+ * página deja aparecer después (data-puede: en una clase, el de entre pasos al pasar a otra pantalla y el del final al
+ * terminarla en esta visita) aparecen cuando tocan, de a uno. Mientras la tarjeta del alias ofrece la llave, esperan.
  */
 export function actualizarAvisos() {
-  const toca = tocaGuardar(avisosGuardados(), hayLlave());
-  const conAlias = !!document.querySelector("[data-pregunta-alias]:not([hidden]), [data-pregunta-alias][data-respondida]");
-  for (const el of document.querySelectorAll<HTMLElement>("[data-aviso-guardar]")) {
-    const alTerminar = "alTerminar" in el.dataset;
-    const ver = toca && !conAlias && (!alTerminar || "terminada" in el.dataset);
-    if (!ver) el.hidden = true;
-    else if (alTerminar) el.hidden = false;
-  }
+  const toca = tocaGuardar(avisosGuardados(), hayLlave()) && !document.querySelector(OFERTA);
+  const avisos = [...document.querySelectorAll<HTMLElement>("[data-aviso-guardar]")];
+  for (const el of avisos) if (!toca && !el.hidden) ocultarAviso(el);
+  if (!toca || avisos.some((el) => !el.hidden)) return;
+  const nuevo = avisos.find((el) => "puede" in el.dataset);
+  if (nuevo) mostrarAviso(nuevo);
+}
+
+/**
+ * La pausa entre dos pasos de una clase (clase.ts, al pasar a otra pantalla después de completar un paso en esta visita):
+ * el momento para el aviso para guardar, arriba de la pantalla que viene. La pregunta del alias, si nadie la contestó, se
+ * va: es para el principio.
+ */
+export function pausaEntrePasos() {
+  for (const el of document.querySelectorAll<HTMLElement>("[data-pregunta-alias]:not([hidden]):not([data-respondida])")) ocultar(el);
+  for (const el of document.querySelectorAll<HTMLElement>("[data-aviso-guardar][data-entre-pasos]")) el.dataset.puede = "";
+  actualizarAvisos();
+}
+
+/** El final de una clase terminada en esta visita: el aviso de abajo puede aparecer (si no hay otro a la vista). */
+export function claseTerminada(raiz: HTMLElement) {
+  for (const el of raiz.querySelectorAll<HTMLElement>("[data-aviso-guardar][data-al-terminar]")) el.dataset.puede = "";
+  actualizarAvisos();
 }
 
 function prepararPregunta(el: HTMLElement) {
@@ -45,6 +97,13 @@ function prepararPregunta(el: HTMLElement) {
     addEventListener("storage", (e) => e.key === CLAVE_ALIAS && alDia());
   }
 
+  const saltear = () => {
+    saltearAlias();
+    el.dataset.respondida = "";
+    ocultar(el);
+    actualizarAvisos();
+  };
+
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     if (editar) {
@@ -54,36 +113,31 @@ function prepararPregunta(el: HTMLElement) {
       return;
     }
     const alias = campo.value.trim() ? guardarAlias(campo.value) : "";
+    // Guardar sin escribir nada es saltear.
+    if (!alias) return saltear();
     el.dataset.respondida = "";
-    if (!alias) {
-      // Guardar sin escribir nada es saltear.
-      saltearAlias();
-      el.hidden = true;
-      actualizarAvisos();
-      return;
-    }
     subir();
-    // Listo: dice cómo la vamos a llamar y, sin llave, ofrece crearla ahí mismo.
+    // Listo: dice cómo la vamos a llamar. Ofrece crear la llave solo si ya hay algo que guardar (un logro) y no hay llave:
+    // antes de aprender nada, no.
     const listo = el.querySelector<HTMLElement>("[data-alias-listo]")!;
     const conLlave = hayLlave();
+    const ofrecer = tocaGuardar(avisosGuardados(), conLlave);
     const texto = listo.querySelector<HTMLElement>("[data-alias-listo-texto]")!;
     texto.textContent = (conLlave ? textos.listoConLlave : textos.listo).replace("{alias}", alias);
-    listo.querySelector<HTMLElement>("[data-alias-ofrecer]")!.hidden = conLlave;
-    listo.querySelector<HTMLElement>("[data-alias-crear]")!.hidden = conLlave;
+    listo.querySelector<HTMLElement>("[data-alias-ofrecer]")!.hidden = !ofrecer;
+    listo.querySelector<HTMLElement>("[data-alias-crear]")!.hidden = !ofrecer;
     form.hidden = true;
     listo.hidden = false;
-    // El foco estaba en el formulario, que ya no se ve: pasa al botón que sigue.
-    listo.querySelector<HTMLElement>(conLlave ? "[data-alias-cerrar]" : "[data-alias-crear]")!.focus();
-  });
-
-  el.querySelector("[data-alias-saltear]")?.addEventListener("click", () => {
-    saltearAlias();
-    el.dataset.respondida = "";
-    el.hidden = true;
+    // El foco estaba en el formulario, que ya no se ve: pasa al texto de «Listo» (no a un botón: un Enter de más no hace
+    // nada).
+    texto.focus();
     actualizarAvisos();
   });
+
+  el.querySelector("[data-alias-saltear]")?.addEventListener("click", saltear);
   el.querySelector("[data-alias-cerrar]")?.addEventListener("click", () => {
-    el.hidden = true;
+    ocultar(el);
+    actualizarAvisos();
   });
   el.querySelector("[data-alias-borrar]")?.addEventListener("click", () => {
     campo.value = guardarAlias("");
@@ -97,10 +151,17 @@ export function iniciarAvisos() {
   if (iniciado) return;
   iniciado = true;
   for (const el of document.querySelectorAll<HTMLElement>("[data-pregunta-alias], [data-editar-alias]")) prepararPregunta(el);
-  for (const boton of document.querySelectorAll<HTMLButtonElement>("[data-aviso-ahora-no]")) {
-    boton.addEventListener("click", () => {
+  for (const aviso of document.querySelectorAll<HTMLElement>("[data-aviso-guardar]")) {
+    const ahoraNo = () => {
       descartarAviso();
       actualizarAvisos();
+    };
+    aviso.querySelector("[data-aviso-ahora-no]")?.addEventListener("click", ahoraNo);
+    // Esc, con el foco en el aviso, es «Ahora no».
+    aviso.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      ahoraNo();
     });
   }
   addEventListener("gufa:logro", actualizarAvisos);

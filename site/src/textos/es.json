@@ -1293,15 +1293,15 @@
       "borrar": "Borrar",
       "listo": "Listo, te llamamos {alias}.",
       "listoConLlave": "Listo, te llamamos {alias}. Viaja cifrado con tu llave.",
-      "ofrecer": "Tu avance está solo en este navegador. Con una llave no lo perdés y seguís en otro dispositivo.",
+      "ofrecer": "Tu avance está solo en este navegador. Con una llave podés recuperarlo y seguir en otro dispositivo, si guardás el link.",
       "crear": "Crear mi llave",
       "cerrar": "Cerrar",
       "guardado": "Guardado.",
-      "borrado": "Listo, sin nombre."
+      "borrado": "Borraste tu alias."
     },
     "guardar": {
       "rotulo": "Guardar tu avance",
-      "texto": "Tu avance está solo en este navegador. Guardalo con una llave para no perderlo y seguir en otro dispositivo.",
+      "texto": "Tu avance está solo en este navegador. Con una llave podés recuperarlo y seguir en otro dispositivo, si guardás el link.",
       "boton": "Guardar mi avance",
       "ahoraNo": "Ahora no"
     }

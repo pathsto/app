@@ -63,6 +63,33 @@ const primeraClase = clases[0];
 
   <AvisoIdioma estado={estadoCarrera(carrera, idioma)} idioma={idioma} />
   <div id="seguir" class="gufa-aviso" data-clases={JSON.stringify(Object.fromEntries(clases.map((c) => [`${c.ambito} ${c.id}`, c.href])))} hidden></div>
+  {/* «Seguí donde quedaste», antes de pintar: así la caja llega con su texto y no corre la página. Repite lo que hace el
+      script de abajo (que además migra claves viejas y, si hace falta, corrige). */}
+  <script is:inline define:vars={{ formas: t.formas("inicio.seguiDonde") }}>
+    (() => {
+      const caja = document.getElementById("seguir");
+      try {
+        const publicadas = JSON.parse(caja.dataset.clases);
+        let ultima = null;
+        for (const k of Object.keys(publicadas)) {
+          const [ambito, clase] = k.split(" ");
+          const e = JSON.parse(localStorage.getItem(`gufa:${ambito}:${clase}`) ?? "null");
+          if (!e || typeof e !== "object") continue;
+          const completos = [...new Set(Array.isArray(e.completos) ? e.completos.filter((x) => typeof x === "string") : [])];
+          const hay = (o) => o && typeof o === "object" && Object.keys(o).length > 0;
+          if (!completos.length && !hay(e.entregas) && !hay(e.autoev)) continue;
+          const f = e.fechas && typeof e.fechas === "object" ? e.fechas : {};
+          const fecha = completos.map((p) => f[p]).filter((x) => typeof x === "string" && Number.isFinite(Date.parse(x))).sort().at(-1) ?? "";
+          if (!ultima || fecha > ultima.fecha) ultima = { k, fecha, pasos: completos.length };
+        }
+        if (!ultima) return;
+        const forma = formas[new Intl.PluralRules(document.documentElement.lang || "es").select(ultima.pasos)] ?? formas.other;
+        const vars = { href: publicadas[ultima.k], clase: ultima.k.split(" ")[1], n: ultima.pasos };
+        caja.innerHTML = forma.replace(/\{(\w+)\}/g, (todo, x) => (x in vars ? String(vars[x]) : todo));
+        caja.hidden = false;
+      } catch {}
+    })();
+  </script>
 
   <section class="seccion" aria-labelledby="tramos">
     <h2 id="tramos">{t("inicio.tramosTitulo")}</h2>
@@ -181,19 +208,24 @@ const primeraClase = clases[0];
   // "<ámbito> <id de la clase>" → su dirección en el idioma de la página (solo las clases de esta carrera).
   const publicadas: Record<string, string> = JSON.parse(caja.dataset.clases!);
   const hechos = new Map<string, number>();
-  // La clase con el paso completado más nuevo: para «Seguí donde quedaste».
-  let ultima: { k: string; fecha: string; pasos: number } | null = null;
-  for (const k of new Set([...filas.flatMap(deTramo).map(([k]) => k), ...Object.keys(publicadas)])) {
+  const fechas = new Map<string, string>();
+  for (const k of new Set([...Object.keys(publicadas), ...filas.flatMap(deTramo).map(([k]) => k)])) {
     const [ambito, clase] = k.split(" ");
     try {
       const e = leerEstadoLocal(localStorage.getItem(claveLocal(ambito, clase)));
       if (!e) continue;
       hechos.set(k, e.completos.length);
-      const fecha = Object.values(e.fechas).sort().at(-1) ?? "";
-      if (k in publicadas && (!ultima || fecha > ultima.fecha)) ultima = { k, fecha, pasos: e.completos.length };
+      fechas.set(k, Object.values(e.fechas).sort().at(-1) ?? "");
     } catch {
       // sin acceso al almacenamiento del navegador: queda el primero con clases
     }
+  }
+  // La clase con el paso completado más nuevo: para «Seguí donde quedaste». En el orden de publicadas, como el script en
+  // línea de arriba, así con un empate eligen la misma.
+  let ultima: { k: string; fecha: string; pasos: number } | null = null;
+  for (const k of Object.keys(publicadas)) {
+    const fecha = fechas.get(k);
+    if (fecha !== undefined && (!ultima || fecha > ultima.fecha)) ultima = { k, fecha, pasos: hechos.get(k)! };
   }
   const terminado = (f: HTMLElement) => {
     const cs = deTramo(f);

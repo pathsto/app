@@ -5,8 +5,8 @@
 // lo ve. Guarda la fecha en que se escribió, así al juntar dos avances gana el más nuevo, también si se borró (alias
 // vacío): borrarlo en un dispositivo lo borra en los otros.
 //
-// El aviso para guardar aparece sin llave y después del primer logro (una clase terminada, un repaso, un intento), nunca
-// antes de aprender nada. Si se descarta, vuelve recién con CADA logros más. Lo que hace falta para eso (los logros y si
+// El aviso para guardar aparece sin llave y después del primer logro (el primer paso completo de una clase, una clase
+// terminada, un repaso, un intento), nunca antes de aprender nada. Si se descarta, vuelve recién con CADA logros más. Lo que hace falta para eso (los logros y si
 // se descartó o se salteó la pregunta del alias) es de este dispositivo: gufa-avisos, sin «:», no viaja.
 //
 // Las funciones puras se prueban con node --test (tools/avisos.test.mjs). Los scripts en línea de PreguntaAlias.astro y
@@ -39,15 +39,17 @@ export interface Avisos {
   descartado?: number;
 }
 
-/** Un alias limpio: sin caracteres de control ni de dirección, espacios simples, hasta LARGO_ALIAS caracteres. */
+// Invisibles que no suman nada a un nombre: los de formato (\p{Cf}: ancho cero, dirección, guion blando, etiquetas) y los
+// rellenos que se ven en blanco. El unidor de ancho cero (U+200D) se queda solo entre dos caracteres: arma emojis como 🧑‍💻.
+const INVISIBLES = /(?!\u200D)[\p{Cf}\u034F\u115F\u1160\u2800\u3164\uFFA0]/gu;
+const UNIDOR_SUELTO = /^\u200D+|\u200D+$|\u200D+(?=\s)|(?<=\s)\u200D+/g;
+
+/** Un alias limpio: sin caracteres de control ni invisibles, espacios simples, hasta LARGO_ALIAS caracteres. */
 export function limpiarAlias(x: unknown): string {
   if (typeof x !== "string") return "";
-  const plano = x
-    .normalize("NFC")
-    .replace(/[\p{Cc}‎‏‪-‮⁦-⁩]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return [...plano].slice(0, LARGO_ALIAS).join("").trim();
+  const recortar = (y: string) => y.replace(/\s+/g, " ").trim().replace(UNIDOR_SUELTO, "").trim();
+  const plano = recortar(x.normalize("NFC").replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, " ").replace(INVISIBLES, ""));
+  return recortar([...plano].slice(0, LARGO_ALIAS).join(""));
 }
 
 /** El alias guardado (de localStorage o de un bulto). null si no hay o no se entiende. */
@@ -77,8 +79,12 @@ export function leerAvisos(texto: string | null | undefined): Avisos {
   }
 }
 
-/** Si toca preguntar el alias: nunca se escribió (ni se borró) y no se salteó en este dispositivo. */
-export const tocaPreguntar = (alias: Alias | null, avisos: Avisos): boolean => alias === null && avisos.alias !== "salteado";
+/**
+ * Si toca preguntar el alias: nunca se escribió (ni se borró), no se salteó en este dispositivo y todavía no hay logros.
+ * Es una pregunta para el principio: si nadie la contestó hasta el primer paso completo, no vuelve a aparecer (se cambia
+ * en Mi avance).
+ */
+export const tocaPreguntar = (alias: Alias | null, avisos: Avisos): boolean => alias === null && avisos.alias !== "salteado" && avisos.logros.length === 0;
 
 /** Si toca el aviso para guardar: sin llave, con al menos un logro y, si se descartó, con CADA logros más desde entonces. */
 export const tocaGuardar = (avisos: Avisos, conLlave: boolean): boolean =>

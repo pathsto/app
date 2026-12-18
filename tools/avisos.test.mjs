@@ -7,7 +7,13 @@ import { esDelAvance, juntar } from "../site/src/lib/llevar.ts";
 
 test("limpiar el alias: espacios simples, sin caracteres de control ni de dirección, hasta el largo máximo", () => {
   assert.equal(limpiarAlias("  Mar   cos \n"), "Mar cos");
-  assert.equal(limpiarAlias("a‮b\u0000c"), "a b c");
+  assert.equal(limpiarAlias("a‮b\u0000c"), "ab c", "sin caracteres de dirección ni de control");
+  // Los de ancho cero y los rellenos en blanco no pasan: un alias que se ve vacío queda vacío.
+  assert.equal(limpiarAlias("A\u200Bn\u2060a\uFEFF\u00AD"), "Ana");
+  assert.equal(limpiarAlias("\u200B\u200C\u200D\u3164\u2800"), "");
+  assert.equal(limpiarAlias(" \u200DAna\u200D "), "Ana", "un unidor suelto, en la punta, no queda");
+  assert.equal(limpiarAlias("Ana 🧑‍💻"), "Ana 🧑‍💻", "el unidor de un emoji queda");
+  assert.equal(limpiarAlias(`${"x".repeat(LARGO_ALIAS - 1)}🧑‍💻`), `${"x".repeat(LARGO_ALIAS - 1)}🧑`, "cortado en el unidor, no queda colgando");
   assert.equal(limpiarAlias("Ñandú 🌱"), "Ñandú 🌱");
   assert.equal([...limpiarAlias("x".repeat(100))].length, LARGO_ALIAS);
   assert.equal([...limpiarAlias("🌱".repeat(100))].length, LARGO_ALIAS, "cuenta caracteres, no unidades de UTF-16");
@@ -46,9 +52,10 @@ test("juntar el alias: gana el más nuevo, de cualquier lado; también un borrad
   assert.deepEqual(juntar(avance, { [CLAVE_ALIAS]: nuevo }).cambiadas, []);
 });
 
-test("preguntar el alias: solo si nunca se escribió ni se borró y no se salteó acá", () => {
+test("preguntar el alias: solo si nunca se escribió ni se borró, no se salteó acá y todavía no hay logros", () => {
   const sin = { logros: [] };
   assert.ok(tocaPreguntar(null, sin));
+  assert.ok(!tocaPreguntar(null, { logros: ["empezada:gufa:a:b/01"] }), "después del primer paso, sin contestar, ya no pregunta");
   assert.ok(!tocaPreguntar(null, { ...sin, alias: "salteado" }));
   assert.ok(!tocaPreguntar({ alias: "Ana", fecha: "2026-12-01T10:00:00.000Z" }, sin));
   assert.ok(!tocaPreguntar({ alias: "", fecha: "2026-12-01T10:00:00.000Z" }, sin), "si lo borró, no vuelve a preguntar");

@@ -1293,15 +1293,15 @@
       "borrar": "Delete",
       "listo": "Done, we'll call you {alias}.",
       "listoConLlave": "Done, we'll call you {alias}. It travels encrypted with your key.",
-      "ofrecer": "Your progress is only in this browser. With a key you won't lose it and can continue on another device.",
+      "ofrecer": "Your progress is only in this browser. With a key you can get it back and continue on another device, as long as you keep the link.",
       "crear": "Create my key",
       "cerrar": "Close",
       "guardado": "Saved.",
-      "borrado": "Done, no name."
+      "borrado": "You deleted your alias."
     },
     "guardar": {
       "rotulo": "Save your progress",
-      "texto": "Your progress is only in this browser. Save it with a key so you don't lose it and can continue on another device.",
+      "texto": "Your progress is only in this browser. With a key you can get it back and continue on another device, as long as you keep the link.",
       "boton": "Save my progress",
       "ahoraNo": "Not now"
     }

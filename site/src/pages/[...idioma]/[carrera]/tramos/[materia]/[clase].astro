@@ -123,7 +123,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
     {t("clase.bajada", { n: total, t: horas })}
     {clase.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${clase.estado ?? "borrador"}`)}</span>}
   </p>
-  {/* Al empezar: cómo querés que te llamemos (opcional). El aviso para guardar va al final, al terminar la clase. */}
+  {/* Al empezar: cómo querés que te llamemos (opcional). El aviso para guardar va entre los pasos y al final. */}
   <PreguntaAlias idioma={idioma} modo="empezar" />
   <div class="gufa-clase" id="clase" data-carrera={materia.ambito} data-antes={materia.ambito !== materia.carrera ? materia.carrera : undefined} data-clase={clase.id} data-version={clase.version}>
     {/* Con JS, la clase se ve de a un paso por pantalla; sin JS (o con «Ver todo junto», o al imprimir), todos seguidos. */}
@@ -169,6 +169,9 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
         <button type="button" id="ver-todo" class="gufa-ver-todo" aria-pressed="false" hidden>{t("recorrido.verTodo")}</button>
       </div>
     </nav>
+
+    {/* El aviso para guardar: arriba de los pasos, en la pausa entre dos (o al abrir la clase, si ya toca). */}
+    <AvisoGuardar idioma={idioma} entrePasos />
 
     <SaberAntes idioma={idioma} escrito={clase.saber_antes} correlativas={correlativas} />
 

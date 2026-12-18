@@ -153,15 +153,25 @@ const otros = idiomas().filter((i) => i !== idioma);
     color: var(--tinta);
     text-decoration: none;
     white-space: nowrap; /* «Paths To» en un renglón, también a 320 px */
+    flex: none;
   }
   .encabezado .marca svg {
     color: var(--acento);
     flex: none;
   }
+  /* min-width: 0 en .enlaces y en .sesion: con un alias largo, el menú se achica (el nombre se corta con «…») en vez de
+     empujar el idioma afuera de la pantalla. */
   .encabezado .enlaces {
     display: flex;
     align-items: center;
     gap: 0.25rem 1.25rem;
+    min-width: 0;
+  }
+  .encabezado .enlaces > * {
+    flex: none;
+  }
+  .encabezado .enlaces > .sesion {
+    flex: 0 1 auto;
   }
   .encabezado .enlaces a {
     display: inline-flex;
@@ -193,13 +203,14 @@ const otros = idiomas().filter((i) => i !== idioma);
   /* El menú de tu avance: un desplegable que se abre debajo, a la derecha. */
   .encabezado .sesion {
     position: relative;
+    min-width: 0;
   }
   .encabezado .sesion summary {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
     min-height: 2.75rem;
-    max-width: 11rem;
+    max-width: min(11rem, 100%);
     cursor: pointer;
     list-style: none;
     white-space: nowrap;
@@ -225,6 +236,7 @@ const otros = idiomas().filter((i) => i !== idioma);
     text-decoration-thickness: 2px;
   }
   .encabezado .sesion-nombre {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -303,12 +315,12 @@ const otros = idiomas().filter((i) => i !== idioma);
   /* En compu ancha, el nombre más largo de una llave («golondrina-jacaranda-99») entra entero. */
   @media (min-width: 80rem) {
     .encabezado .sesion summary {
-      max-width: 16rem;
+      max-width: min(16rem, 100%);
     }
   }
   @media (max-width: 47rem) {
     .encabezado .sesion summary {
-      max-width: 8.5rem;
+      max-width: min(8.5rem, 100%);
     }
     .encabezado nav {
       font-size: 0.875rem;
@@ -337,7 +349,7 @@ const otros = idiomas().filter((i) => i !== idioma);
       gap: 0.5rem;
     }
     .encabezado .sesion summary {
-      max-width: 6.5rem;
+      max-width: min(6.5rem, 100%);
     }
     .encabezado .marca {
       font-size: 1.25rem;

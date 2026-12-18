@@ -1,10 +1,8 @@
 ---
 // El encabezado de todas las páginas: la marca (el sendero que se angosta hacia el sol y el nombre; lleva a la portada), la carrera o la materia de la página (si es de una),
-// el menú de tu avance y los otros idiomas como enlaces cortos («EN»), que llevan a la misma página en ese idioma.
-// El menú (docs/llevar-avance.md): sin llave dice «Mi avance» y ofrece verlo, llevarlo y recuperarlo; con llave muestra el
-// nombre corto que sale de ella (nunca la llave) y ofrece verla, bajar el avance, sincronizar, salir y borrar. Si la
-// persona puso un alias (lib/avisos.ts), muestra el alias en lugar de «Mi avance» o del nombre de la llave, que pasa adentro
-// del menú. Sin JS queda la variante sin llave, con enlaces que andan.
+// el enlace a tu avance y los otros idiomas como enlaces cortos («EN»), que llevan a la misma página en ese idioma.
+// El enlace a tu avance (docs/llevar-avance.md) lleva a Mi avance, donde está todo: lo que hiciste, el alias, la llave y
+// recuperar. Dice «Mi avance» o, si la persona puso un alias (lib/avisos.ts), el alias. Nunca la llave ni su nombre.
 import { idiomas, prefijo } from "../lib/contenido";
 import { traductor } from "../lib/textos";
 import { MARCA } from "../lib/marca";
@@ -21,7 +19,6 @@ const { idioma, ruta, barra } = Astro.props;
 const t = traductor(idioma);
 const inicio = `${prefijo(idioma)}/`;
 const avance = `${prefijo(idioma)}/mi-avance/`;
-const llevar = `${prefijo(idioma)}/avance/`;
 const aca = (href: string) => ruta === href || `${ruta}/` === href;
 // La carrera es el grupo de la barra; adentro, su presentación es el primer enlace y la materia, si hay, un grupo.
 const carrera = barra.find((e): e is Grupo => e.type === "group");
@@ -55,61 +52,28 @@ const otros = idiomas().filter((i) => i !== idioma);
           </a>
         )
       }
-      <details
+      <a
         class="sesion"
-        data-sesion-menu
-        data-textos={JSON.stringify({
-          ...Object.fromEntries(["sincronizando", "alDia", "subido", "error", "llave", "conAlias", "conAliasLlave", "deLlave"].map((k) => [k, t(`sesion.${k}`)])),
-          sinLlave: t("encabezado.avance"),
-          etiqueta: t("encabezado.sesion"),
-        })}
+        href={avance}
+        aria-current={aca(avance) ? "page" : undefined}
+        data-sesion-enlace
+        data-textos={JSON.stringify({ sinAlias: t("encabezado.avance"), conAlias: t("sesion.conAlias") })}
       >
-        <summary aria-label={t("encabezado.sesion")}>
-          <span class="sesion-nombre" data-sesion-nombre>{t("encabezado.avance")}</span>
-        </summary>
-        <div class="sesion-panel">
-          <p class="sesion-llave" data-sesion-llave hidden></p>
-          <ul>
-            <li><a href={avance} aria-current={aca(avance) ? "page" : undefined}>{t("sesion.miAvance")}</a></li>
-            <li><a href={`${avance}#alias`}>{t("sesion.alias")}</a></li>
-            <li class="sin-llave"><a href={llevar}>{t("sesion.llevar")}</a></li>
-            <li class="sin-llave"><a href={`${llevar}#recuperar`}>{t("sesion.recuperar")}</a></li>
-            <li class="con-llave"><a href={`${llevar}#llave`}>{t("sesion.mostrar")}</a></li>
-            <li class="con-llave"><button type="button" data-sesion-accion="bajar">{t("sesion.bajar")}</button></li>
-            <li class="con-llave"><button type="button" data-sesion-accion="sincronizar">{t("sesion.sincronizar")}</button></li>
-            <li class="con-llave"><a href={`${llevar}#salir`}>{t("sesion.salir")}</a></li>
-            <li class="con-llave"><a href={`${llevar}#borrar`}>{t("sesion.borrar")}</a></li>
-          </ul>
-          {/* La región viva está siempre (vacía no ocupa lugar), así se anuncia lo que diga al sincronizar. */}
-          <p class="sesion-estado" role="status" data-sesion-estado></p>
-        </div>
-      </details>
-      {/* Antes de pintar: el alias o, con llave, el nombre corto, y la otra variante del menú, sin parpadeo. Repite lo que
-          hace dibujar() en lib/sesion-menu.ts. */}
-      <script is:inline define:vars={{ etiquetas: { llave: t("sesion.llave"), conAlias: t("sesion.conAlias"), conAliasLlave: t("sesion.conAliasLlave"), deLlave: t("sesion.deLlave") } }}>
+        <span class="sesion-nombre" data-sesion-nombre>{t("encabezado.avance")}</span>
+      </a>
+      {/* Antes de pintar: el alias, sin parpadeo. Repite lo que hace dibujar() en lib/sesion-sincro.ts. */}
+      <script is:inline define:vars={{ conAlias: t("sesion.conAlias") }}>
         (() => {
-          let g = null;
           let alias = "";
           try {
-            g = JSON.parse(localStorage.getItem("gufa-llave") ?? "null");
             const a = JSON.parse(localStorage.getItem("gufa:alias") ?? "null");
             if (a && typeof a.alias === "string") alias = a.alias.replace(/\s+/g, " ").trim().slice(0, 40);
           } catch {}
-          if (!g || typeof g.nombre !== "string") g = null;
-          if (!g && !alias) return;
-          const menu = document.querySelector("[data-sesion-menu]");
-          const llena = (x) => x.replace("{nombre}", g ? g.nombre : "").replace("{alias}", alias);
-          if (g) menu.dataset.llave = "";
-          if (alias) {
-            menu.dataset.alias = "";
-            if (g) {
-              const p = menu.querySelector("[data-sesion-llave]");
-              p.textContent = llena(etiquetas.deLlave);
-              p.hidden = false;
-            }
-          }
-          menu.querySelector("[data-sesion-nombre]").textContent = alias || g.nombre;
-          menu.querySelector("summary").setAttribute("aria-label", llena(alias ? (g ? etiquetas.conAliasLlave : etiquetas.conAlias) : etiquetas.llave));
+          if (!alias) return;
+          const enlace = document.querySelector("[data-sesion-enlace]");
+          enlace.dataset.alias = "";
+          enlace.querySelector("[data-sesion-nombre]").textContent = alias;
+          enlace.setAttribute("aria-label", conAlias.replace("{alias}", alias));
         })();
       </script>
       {
@@ -124,8 +88,8 @@ const otros = idiomas().filter((i) => i !== idioma);
 </header>
 
 <script>
-  import { iniciarMenuSesion } from "../lib/sesion-menu";
-  iniciarMenuSesion();
+  import { iniciarSesion } from "../lib/sesion-sincro";
+  iniciarSesion();
 </script>
 
 <style is:global>
@@ -159,7 +123,7 @@ const otros = idiomas().filter((i) => i !== idioma);
     color: var(--acento);
     flex: none;
   }
-  /* min-width: 0 en .enlaces y en .sesion: con un alias largo, el menú se achica (el nombre se corta con «…») en vez de
+  /* min-width: 0 en .enlaces y en .sesion: con un alias largo, el enlace se achica (el alias se corta con «…») en vez de
      empujar el idioma afuera de la pantalla. */
   .encabezado .enlaces {
     display: flex;
@@ -170,12 +134,10 @@ const otros = idiomas().filter((i) => i !== idioma);
   .encabezado .enlaces > * {
     flex: none;
   }
-  .encabezado .enlaces > .sesion {
+  /* Con alias puede ser largo: se achica. Sin alias dice «Mi avance», que es corto: entero, sin cortarse. */
+  .encabezado .enlaces > .sesion[data-alias] {
     flex: 0 1 auto;
-  }
-  /* Sin alias ni llave dice «Mi avance», que es corto: entero, sin cortarse. */
-  .encabezado .enlaces > .sesion:not([data-alias]):not([data-llave]) {
-    flex: none;
+    min-width: 0;
   }
   .encabezado .enlaces a {
     display: inline-flex;
@@ -204,126 +166,16 @@ const otros = idiomas().filter((i) => i !== idioma);
     border-color: var(--acento);
     text-decoration: none;
   }
-  /* El menú de tu avance: un desplegable que se abre debajo, a la derecha. */
-  .encabezado .sesion {
-    position: relative;
-    min-width: 0;
-  }
-  .encabezado .sesion summary {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    min-height: 2.75rem;
-    max-width: min(11rem, 100%);
-    cursor: pointer;
-    list-style: none;
-    white-space: nowrap;
-  }
-  .encabezado .sesion summary::-webkit-details-marker {
-    display: none;
-  }
-  .encabezado .sesion summary::after {
-    content: "";
-    flex: none;
-    width: 0.45em;
-    height: 0.45em;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: translateY(-0.15em) rotate(45deg);
-  }
-  .encabezado .sesion[open] summary::after {
-    transform: translateY(0.1em) rotate(225deg);
-  }
-  .encabezado .sesion summary:hover .sesion-nombre {
-    text-decoration: underline;
-    text-underline-offset: 0.3em;
-    text-decoration-thickness: 2px;
+  .encabezado .sesion[data-alias] {
+    max-width: min(16rem, 100%);
   }
   .encabezado .sesion-nombre {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .encabezado .sesion[data-llave]:not([data-alias]) .sesion-nombre {
-    font-family: var(--mono, ui-monospace, monospace);
-    font-weight: 600;
-  }
-  .encabezado .sesion-panel {
-    position: absolute;
-    right: 0;
-    top: 100%;
-    z-index: 20;
-    min-width: 15rem;
-    max-width: calc(100vw - 2rem);
-    padding: 0.4rem;
-    border: 1px solid var(--linea);
-    border-radius: 0.5rem;
-    background: var(--fondo);
-    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.15);
-    font-weight: 400;
-  }
-  .encabezado .sesion-panel ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .encabezado .sesion-panel li {
-    margin: 0;
-  }
-  .encabezado .sesion-panel a,
-  .encabezado .sesion-panel button {
-    display: flex;
-    justify-content: flex-start;
-    width: 100%;
-    min-height: 2.75rem;
-    padding: 0 0.75rem;
-    border: 0;
-    border-radius: 0.35rem;
-    background: none;
-    color: var(--tinta);
-    font: inherit;
-    text-align: left;
-    text-decoration: none;
-    cursor: pointer;
-  }
-  .encabezado .sesion-panel a:hover,
-  .encabezado .sesion-panel button:hover {
-    background: var(--linea);
-    text-decoration: none;
-  }
-  .encabezado .sesion .con-llave,
-  .encabezado .sesion[data-llave] .sin-llave {
-    display: none;
-  }
-  .encabezado .sesion[data-llave] .con-llave {
-    display: block;
-  }
-  .encabezado .sesion-llave {
-    margin: 0.25rem 0.75rem 0.4rem;
-    font-size: var(--t-sm);
-    color: var(--suave);
-    font-family: var(--mono, ui-monospace, monospace);
-    overflow-wrap: anywhere;
-  }
-  .encabezado .sesion-llave[hidden] {
-    display: none;
-  }
-  .encabezado .sesion-estado {
-    margin: 0.25rem 0.75rem 0.4rem;
-    font-size: var(--t-sm);
-    color: var(--suave);
-  }
-  .encabezado .sesion-estado:empty {
-    margin: 0;
-  }
-  /* En compu ancha, el nombre más largo de una llave («golondrina-jacaranda-99») entra entero. */
-  @media (min-width: 80rem) {
-    .encabezado .sesion summary {
-      max-width: min(16rem, 100%);
-    }
-  }
   @media (max-width: 47rem) {
-    .encabezado .sesion summary {
+    .encabezado .sesion[data-alias] {
       max-width: min(8.5rem, 100%);
     }
     .encabezado nav {
@@ -346,16 +198,12 @@ const otros = idiomas().filter((i) => i !== idioma);
       font-size: 0.8125rem;
     }
   }
-  /* En los celus más angostos (320 a 350 px) la marca, Tramo o Camino, el menú de tu avance y el idioma entran en un
-     renglón: el nombre de la llave o el alias se cortan con «…»; «Mi avance» («My progress») entra entero, con menos
-     espacio entre las cosas y a los costados. */
+  /* En los celus más angostos (320 a 350 px) la marca, Tramo o Camino, tu avance y el idioma entran en un renglón: el
+     alias se corta con «…»; «Mi avance» («My progress») entra entero, con menos espacio entre las cosas y a los costados. */
   @media (max-width: 22rem) {
     .encabezado nav {
       gap: 0.375rem;
       width: calc(100% - 1.5rem);
-    }
-    .encabezado .sesion summary {
-      max-width: min(6.5rem, 100%);
     }
     .encabezado .marca {
       font-size: 1.25rem;

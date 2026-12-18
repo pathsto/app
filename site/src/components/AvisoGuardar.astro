@@ -20,7 +20,7 @@ interface Props {
 }
 const { idioma, alTerminar = false, entrePasos = false } = Astro.props;
 const t = traductor(idioma);
-const crear = `${prefijo(idioma)}/avance/#crear`;
+const crear = `${prefijo(idioma)}/mi-avance/#guardar`;
 const id = `aviso-guardar${alTerminar ? "-fin" : entrePasos ? "-pasos" : ""}`;
 ---
 

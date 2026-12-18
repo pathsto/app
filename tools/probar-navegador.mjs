@@ -26,9 +26,9 @@
 // En cada unidad de un curso en cápsulas (docs/capsulas.md), en cada idioma: que las preguntas de memoria se contesten en
 // la tarjeta con su devolución, que al contestarlas la cápsula quede leída en el navegador con el id del curso, que el hilo cuente las leídas, que al volver lleve a la primera
 // sin leer, que una cápsula leída hace días traiga su tarjeta de repaso intercalada y que sin JS se lean todas en fila.
-// «Llevar mi avance» (/avance/), con dos navegadores y una API de avances falsa: crear la llave, recuperar con el link,
-// sincronizar en los dos sentidos, el menú de arriba con el nombre de la llave, el archivo, salir y borrar del servidor.
-// El alias (cómo querés que te llamemos): la pregunta al empezar un camino, el menú con el alias, crear la llave desde
+// La llave en Mi avance (/mi-avance/, al final), con dos navegadores y una API de avances falsa: crear la llave, recuperar
+// con el link, sincronizar en los dos sentidos, el archivo, salir y borrar del servidor; arriba, «Mi avance» es un enlace.
+// El alias (cómo querés que te llamemos): la pregunta al empezar un camino, el enlace de arriba con el alias, crear la llave desde
 // ahí, que viaje cifrado y que cambiarlo o borrarlo en un navegador llegue al otro al sincronizar. El aviso para guardar:
 // que no aparezca antes del primer logro, sí al terminar una clase, sin correr la página, y que «Ahora no» lo saque hasta
 // tener más avance.
@@ -258,7 +258,8 @@ try {
   for (const ruta of conVerdaderoFalso) await probarPagina(ruta, probarRepaso);
   for (const ruta of conDesafio) await probarPagina(ruta, probarPruebasDesafio);
   for (const ruta of ["/", "/en/", castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarPie);
-  for (const ruta of ["/avance/", "/en/avance/"]) await probarLlevar(ruta);
+  for (const ruta of ["/mi-avance/", "/en/mi-avance/"]) await probarLlevar(ruta);
+  await probarMiAvanceSinSalto();
   for (const prefijo of ["", "/en"]) await probarAlias(prefijo);
   for (const ruta of [castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarAvisoGuardar(ruta);
   for (const ruta of conMedios) await probarPagina(ruta, probarMedios);
@@ -747,10 +748,11 @@ async function probarPagina(ruta, probar) {
 }
 
 /**
- * «Llevar mi avance» de punta a punta, con dos navegadores (una compu y un celu) y la API falsa: crear la llave en uno
+ * La llave en Mi avance de punta a punta, con dos navegadores (una compu y un celu) y la API falsa: crear la llave en uno
  * (el bulto sube cifrado y la llave no está a la vista hasta pedirla), abrir su link en el otro y recuperar, que los
- * cambios de cada lado lleguen al otro al sincronizar, el menú de arriba con el nombre de la llave, bajar y subir el
- * archivo, salir de un dispositivo (con confirmación) y borrar del servidor.
+ * cambios de cada lado lleguen al otro al sincronizar, bajar y subir el archivo, salir de un dispositivo (con
+ * confirmación) y borrar del servidor. Arriba, «Mi avance» es un solo enlace, sin menú, que nunca muestra la llave. Lo que
+ * cambia el avance de este navegador recarga la página y deja su mensaje.
  */
 async function probarLlevar(ruta) {
   const api = apiFalsa();
@@ -767,11 +769,19 @@ async function probarLlevar(ruta) {
   const compu = await abrir();
   const celu = await abrir({ viewport: { width: 320, height: 640 } });
   const claves = (page) => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("gufa:")).sort());
-  const nombre = (page) => page.locator("[data-sesion-nombre]").textContent();
+  const nombre = async (page) => (await page.locator("[data-sesion-nombre]").textContent()).trim();
+  const nombreLlave = async (page) => (await page.locator("[data-llave-nombre] strong").textContent()).trim();
+  /** Hace algo que recarga la página y espera a que termine de cargar. */
+  const recargando = async (page, accion) => {
+    const carga = page.waitForEvent("load");
+    await accion();
+    await carga;
+  };
   try {
     const A = compu.page;
     const B = celu.page;
     const en = ruta.startsWith("/en/");
+    const miAvance = en ? "My progress" : "Mi avance";
     // La compu tiene avance y una preferencia (la barra de contenidos), que no viaja.
     await A.goto(base + ruta, { waitUntil: "load" });
     await A.evaluate(() => {
@@ -779,56 +789,70 @@ async function probarLlevar(ruta) {
       localStorage.setItem("gufa:contenidos", "oculta");
     });
     await A.reload({ waitUntil: "load" });
-    assert.equal((await nombre(A)).trim(), en ? "My progress" : "Mi avance", "sin llave, el menú dice Mi avance");
-    await A.locator("#crear").waitFor({ state: "visible" });
-    assert.ok(await A.locator("#llave").isHidden(), "sin llave no hay llave que mostrar");
+    // Arriba, un solo enlace a esta página: sin menú.
+    const enlace = A.locator(".encabezado [data-sesion-enlace]");
+    assert.equal(await enlace.evaluate((a) => a.tagName), "A", "«Mi avance» no es un enlace");
+    assert.match(await enlace.getAttribute("href"), new RegExp(`^${en ? "/en" : ""}/mi-avance/$`));
+    assert.equal(await A.locator(".encabezado details, .encabezado summary").count(), 0, "arriba queda un menú desplegable");
+    assert.equal(await nombre(A), miAvance, "sin alias, arriba no dice Mi avance");
+    // Sin llave: guardar (crear la llave) y recuperar (pegar el link o subir el archivo), sin lo de la llave.
+    await A.locator("[data-crear]").waitFor({ state: "visible" });
+    assert.ok(await A.locator("[data-recuperar]").isVisible(), "sin llave no se puede pegar un link");
+    assert.ok(await A.locator("[data-mostrar]").isHidden(), "sin llave no hay llave que mostrar");
+    assert.ok(await A.locator("[data-pedir=salir]").isHidden(), "sin llave no hay de dónde salir");
+    // En compu, el alias, la llave y recuperar van en una fila.
+    const tarjetas = await Promise.all(["#alias", "#guardar", "#recuperar"].map((id) => A.locator(id).boundingBox()));
+    assert.ok(tarjetas[0].x < tarjetas[1].x && tarjetas[1].x < tarjetas[2].x && Math.abs(tarjetas[0].y - tarjetas[2].y) < 2, "en compu, las tarjetas no van en tres columnas");
 
     // Crear: sube un bulto cifrado; la página muestra la llave para guardarla.
     await A.locator("[data-crear]").click();
-    await A.locator("#llave").waitFor({ state: "visible" });
+    await A.locator("[data-a-la-vista]").waitFor({ state: "visible" });
     assert.equal(api.bultos.size, 1, "no subió el bulto");
     const [[id, bulto]] = api.bultos;
     assert.ok(!bulto.datos.toString("latin1").includes("previa") && !bulto.datos.toString("latin1").includes("contar"), "el bulto no va cifrado");
     const link = await A.locator("[data-link]").inputValue();
-    assert.match(link, new RegExp(`^${base}${en ? "/en" : ""}/avance/#[A-Za-z0-9_-]{22}$`));
+    assert.match(link, new RegExp(`^${base}${en ? "/en" : ""}/mi-avance/#[A-Za-z0-9_-]{22}$`));
     assert.ok(!link.includes(id), "el id del servidor sale de la llave, pero no es la llave");
     await A.locator("[data-qr] svg").waitFor({ state: "attached" });
-    const nombreA = (await nombre(A)).trim();
-    assert.match(nombreA, /^[a-z]+-[a-z]+-[0-9]{2}$/, `el menú no muestra el nombre de la llave: «${nombreA}»`);
+    const nombreA = await nombreLlave(A);
+    assert.match(nombreA, /^[a-z]+-[a-z]+-[0-9]{2}$/, `la página no muestra el nombre de la llave: «${nombreA}»`);
+    assert.equal(await nombre(A), miAvance, "con llave, arriba cambió");
     assert.ok(!(await A.locator(".encabezado").textContent()).includes(link.split("#")[1]), "la llave quedó a la vista en el encabezado");
+    assert.match(await A.locator("#avance-donde").textContent(), new RegExp(nombreA), "arriba de la página no dice que está con la llave");
     // Al recargar, la llave no se muestra hasta pedirla.
     await A.reload({ waitUntil: "load" });
-    await A.locator("#llave").waitFor({ state: "visible" });
+    await A.locator("[data-mostrar]").waitFor({ state: "visible" });
     assert.ok(await A.locator("[data-a-la-vista]").isHidden(), "la llave se ve sin pedirla");
+    assert.ok(await A.locator("[data-crear]").isHidden(), "con llave, ofrece crear otra");
     assert.equal(await A.locator("[data-link]").inputValue(), "");
 
     // Un link cortado: el pedazo de clave sale de la barra de direcciones y la página avisa.
     await B.goto(`${base}${ruta}#${link.split("#")[1].slice(0, 12)}`, { waitUntil: "load" });
-    await assertTexto(B.locator("[data-estado]"), en ? /cut off/ : /cortado/);
+    await assertTexto(B.locator("[data-estado-arriba]"), en ? /cut off/ : /cortado/);
     assert.ok(!B.url().includes("#"), "el pedazo de la llave quedó en la barra de direcciones");
 
-    // El celu abre el link (como desde el QR): la llave sale de la barra de direcciones y pregunta antes de sumar, sin
-    // ofrecer crear otra llave ni pegar un link.
+    // El celu abre el link (como desde el QR): la llave sale de la barra de direcciones y pregunta antes de sumar, arriba,
+    // sin ofrecer crear otra llave ni pegar un link. Al sumar, la página recarga y lo dice.
+    await B.goto(`${base}/`, { waitUntil: "load" });
     await B.goto(link, { waitUntil: "load" });
     await B.locator("[data-desde-link]").waitFor({ state: "visible" });
     assert.ok(!B.url().includes("#"), "la llave quedó en la barra de direcciones");
-    assert.ok((await B.locator("#crear").isHidden()) && (await B.locator("#recuperar").isHidden()), "con el link abierto, ofrece crear o recuperar");
-    await B.locator("[data-desde-link-si]").click();
-    await B.waitForFunction(() => localStorage.getItem("gufa:ejemplo:contar/01"));
+    assert.ok((await B.locator("[data-crear]").isHidden()) && (await B.locator("[data-recuperar]").isHidden()), "con el link abierto, ofrece crear o pegar un link");
+    await recargando(B, () => B.locator("[data-desde-link-si]").click());
+    await assertTexto(B.locator("[data-estado-arriba]"), new RegExp(nombreA));
+    assert.ok(await B.locator("[data-desde-link]").isHidden(), "después de recuperar, sigue preguntando");
     assert.deepEqual(await claves(B), ["gufa:ejemplo:contar/01"], "trajo de más (las preferencias no viajan)");
-    await B.locator("#llave").waitFor({ state: "visible" });
-    assert.equal((await nombre(B)).trim(), nombreA, "el celu no muestra la misma llave");
-    // En 320 px el nombre entra cortado, sin desbordar el encabezado.
-    assert.ok(await B.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "a 320 px el encabezado desborda");
+    await B.locator("[data-mostrar]").waitFor({ state: "visible" });
+    assert.equal(await nombreLlave(B), nombreA, "el celu no muestra la misma llave");
+    // En 320 px no desborda.
+    assert.ok(await B.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "a 320 px la página desborda");
 
-    // El celu avanza y sincroniza; la compu sincroniza desde el menú de arriba y lo recibe.
+    // El celu avanza y sincroniza; la compu sincroniza y lo recibe (la página recarga).
     await B.evaluate(() => localStorage.setItem("gufa:ejemplo:contar/02", JSON.stringify({ completos: ["previa"], fechas: {}, entregas: {}, autoev: {} })));
     await B.locator("[data-sincronizar]").click();
     for (let i = 0; i < 50 && api.bultos.get(id).version < 2; i++) await B.waitForTimeout(100);
     assert.equal(api.bultos.get(id).version, 2, "el celu no subió su avance");
-    await A.locator("[data-sesion-menu] summary").click();
-    await A.locator("[data-sesion-accion=sincronizar]").click();
-    await A.waitForFunction(() => localStorage.getItem("gufa:ejemplo:contar/02"));
+    await recargando(A, () => A.locator("[data-sincronizar]").click());
     assert.deepEqual(await claves(A), ["gufa:contenidos", "gufa:ejemplo:contar/01", "gufa:ejemplo:contar/02"]);
 
     // El archivo: se baja sin servidor y se vuelve a subir.
@@ -838,8 +862,8 @@ async function probarLlevar(ruta) {
 
     // Salir de la compu: pide confirmar nombrando la llave; cancelar no borra; salir borra la llave y el avance, no las
     // preferencias, y lo del servidor queda.
-    await A.goto(`${base}${en ? "/en" : ""}/avance/#salir`, { waitUntil: "load" });
     const confirmar = A.locator("[data-confirmar=salir]");
+    await A.locator("[data-pedir=salir]").click();
     await confirmar.waitFor({ state: "visible" });
     assert.ok((await confirmar.textContent()).includes(nombreA), "la confirmación no nombra la llave");
     await confirmar.locator("[data-no]").click();
@@ -855,27 +879,32 @@ async function probarLlevar(ruta) {
     assert.ok(await A.evaluate(() => localStorage.getItem("gufa-llave")), "sin poder sincronizar, salir borró la llave");
     await confirmar.locator("[data-no]").click();
     api.caida = false;
-    // Con la API de vuelta, salir sube primero lo que faltaba y recién después borra.
+    // Con la API de vuelta, salir sube primero lo que faltaba y recién después borra; la página recarga y lo dice.
     const version = api.bultos.get(id).version;
     await A.locator("[data-pedir=salir]").click();
-    await confirmar.locator("[data-si]").click();
-    await A.locator("#crear").waitFor({ state: "visible" });
+    await recargando(A, () => confirmar.locator("[data-si]").click());
+    await A.locator("[data-crear]").waitFor({ state: "visible" });
+    await assertTexto(A.locator("[data-estado-guardar]"), en ? /no longer has your key/ : /ya no tiene tu llave/);
     assert.equal(api.bultos.get(id).version, version + 1, "salir no sincronizó antes de borrar");
     assert.deepEqual(await claves(A), ["gufa:contenidos"], "salir no borró el avance de este navegador");
     assert.equal(await A.evaluate(() => localStorage.getItem("gufa-llave")), null, "salir no borró la llave");
-    assert.equal((await nombre(A)).trim(), en ? "My progress" : "Mi avance");
+    assert.equal(await nombre(A), miAvance);
     assert.equal(api.bultos.size, 1, "salir borró lo del servidor");
-    // El archivo bajado lo devuelve.
-    await A.locator("[data-subir]").setInputFiles(await descarga.path());
-    await A.waitForFunction(() => localStorage.getItem("gufa:ejemplo:contar/02"));
+    // El archivo bajado lo devuelve, desde recuperar.
+    const rutaArchivo = await descarga.path();
+    await recargando(A, () => A.locator("[data-subir]").setInputFiles(rutaArchivo));
+    await assertTexto(A.locator("[data-estado-recuperar]"), /\b2\b/);
+    assert.ok(await A.evaluate(() => localStorage.getItem("gufa:ejemplo:contar/02")), "el archivo no devolvió el avance");
 
     // Borrar del servidor, desde el celu: el bulto se va y el celu queda con su avance, sin llave.
-    await B.goto(`${base}${en ? "/en" : ""}/avance/#borrar`, { waitUntil: "load" });
+    await B.reload({ waitUntil: "load" });
+    await B.locator("[data-pedir=borrar]").click();
     await B.locator("[data-confirmar=borrar] [data-si]").click();
-    await B.locator("#crear").waitFor({ state: "visible" });
+    await B.locator("[data-crear]").waitFor({ state: "visible" });
     assert.equal(api.bultos.size, 0, "no borró del servidor");
     assert.deepEqual(await claves(B), ["gufa:ejemplo:contar/01", "gufa:ejemplo:contar/02"]);
     // Y el link ya no abre nada.
+    await A.goto(`${base}/`, { waitUntil: "load" });
     await A.goto(link, { waitUntil: "load" });
     const antes = api.pedidos.length;
     await A.locator("[data-desde-link-si]").click();
@@ -895,6 +924,45 @@ async function probarLlevar(ruta) {
   } finally {
     await compu.contexto.close();
     await celu.contexto.close();
+  }
+}
+
+/**
+ * Mi avance no se corre al cargar, sin llave y con llave, en compu y en celu: ni las tarjetas del final (alias, llave,
+ * recuperar), ni el renglón de dónde está el avance, ni el pie. Tampoco al llegar con #guardar o #alias (desde el aviso
+ * para guardar o la tarjeta del alias): la página va a la tarjeta recién cuando cargó, y el # vuelve a la dirección.
+ */
+async function probarMiAvanceSinSalto() {
+  const api = apiFalsa();
+  const errores = [];
+  try {
+    for (const [ancho, alto] of [[1440, 900], [390, 844]]) {
+      for (const llave of [false, true]) {
+        for (const hash of ["", "#guardar", "#alias"]) {
+          const { contexto, page } = await abrirConApi(api, errores, { viewport: { width: ancho, height: alto } });
+          try {
+            await page.goto(`${base}/`, { waitUntil: "load" });
+            if (llave) await page.evaluate(() => localStorage.setItem("gufa-llave", JSON.stringify({ clave: "AAAAAAAAAAAAAAAAAAAAAA", nombre: "zorro-azul-42", version: 1, firma: null, cuando: Date.now() })));
+            await anotarSaltos(page);
+            await page.goto(`${base}/mi-avance/${hash}`, { waitUntil: "load" });
+            await page.waitForTimeout(400);
+            const nuestros = await page.evaluate(() => window.__saltosNuestros);
+            assert.deepEqual(nuestros, [], `a ${ancho}px, ${llave ? "con" : "sin"} llave${hash ? ` y ${hash}` : ""}, se corre al cargar: ${nuestros.join(", ")}`);
+            if (hash) {
+              assert.ok(page.url().endsWith(hash), `al llegar con ${hash}, el # no volvió a la dirección`);
+              const arriba = await page.locator(hash).evaluate((el) => Math.round(el.getBoundingClientRect().top));
+              assert.ok(arriba >= -1 && arriba < 60, `al llegar con ${hash}, la tarjeta no queda arriba (${arriba}px)`);
+            }
+          } finally {
+            await contexto.close();
+          }
+        }
+      }
+    }
+    console.log("ok /mi-avance/ sin salto (sin y con llave, con #guardar y #alias, compu y celu)");
+  } catch (e) {
+    fallas.push("/mi-avance/ sin salto");
+    console.error(`FALLA /mi-avance/ sin salto: ${e.message}`);
   }
 }
 
@@ -919,12 +987,14 @@ async function anotarSaltos(page) {
   await page.route("**/*.woff2", (r) => r.fulfill({ status: 404, body: "" }));
   await page.addInitScript(() => {
     window.__saltos = [];
+    window.__saltosNuestros = [];
     new PerformanceObserver((l) =>
       l.getEntries().forEach((e) => {
         if (e.hadRecentInput) return;
         for (const x of e.sources) {
           const el = x.node?.nodeType === 1 ? x.node : x.node?.parentElement;
           if (el && !el.closest(".encabezado")) window.__saltos.push(`${el.tagName}.${el.className}`);
+          if (el?.closest(".llevar-grilla, .gufa-pie, #avance-donde, .desde-link")) window.__saltosNuestros.push(`${el.tagName}.${el.className}`);
         }
       }),
     ).observe({ type: "layout-shift", buffered: true });
@@ -933,12 +1003,12 @@ async function anotarSaltos(page) {
 
 /**
  * El alias de punta a punta, con dos navegadores (una compu y un celu) y la API falsa. En la página del camino aparece la
- * pregunta (opcional, que aclara que no hace falta el nombre real), sin correr la página; al guardar, el menú muestra el
- * alias y el foco pasa al «Listo» (un Enter de más no hace nada). Antes de aprender nada, la tarjeta no ofrece la llave;
- * con un logro, sí, con un botón (no se crea sola) que lleva a /avance/#crear con el foco en el título. Con la llave, el
- * alias viaja cifrado (el servidor no lo ve): el celu lo recibe con el link y ya no pregunta; un cambio en Mi avance del
- * celu llega a la compu al sincronizar, y borrarlo en la compu lo borra en el celu, que vuelve a mostrar el nombre de la
- * llave. Saltear no vuelve a preguntar en ese dispositivo ni pierde el foco. A 320 px, un alias largo no desborda el
+ * pregunta (opcional, que aclara que no hace falta el nombre real), sin correr la página; al guardar, el enlace de arriba
+ * muestra el alias y el foco pasa al «Listo» (un Enter de más no hace nada). Antes de aprender nada, la tarjeta no ofrece
+ * la llave; con un logro, sí, con un botón (no se crea sola) que lleva a /mi-avance/#guardar con el foco en el título. Con
+ * la llave, el alias viaja cifrado (el servidor no lo ve): el celu lo recibe con el link y ya no pregunta; un cambio en Mi
+ * avance del celu llega a la compu al sincronizar, y borrarlo en la compu lo borra en el celu, que vuelve a decir «Mi
+ * avance». Saltear no vuelve a preguntar en ese dispositivo ni pierde el foco. A 320 px, un alias largo no desborda el
  * encabezado en el camino, un tramo y una clase.
  */
 async function probarAlias(prefijo) {
@@ -950,7 +1020,20 @@ async function probarAlias(prefijo) {
   // El camino de la primera clase del build (/ejemplo/ con el de ejemplo; el que sea con los de caminos.json).
   const camino = `${base}${prefijo}${caminoDelBuild}`;
   const nombre = async (page) => (await page.locator("[data-sesion-nombre]").textContent()).trim();
-  const esperarNombre = (page, valor) => page.waitForFunction((v) => document.querySelector("[data-sesion-nombre]")?.textContent.trim() === v, valor);
+  // Sigue esperando aunque la página recargue en el medio (Mi avance recarga cuando el avance cambia).
+  const esperarNombre = async (page, valor) => {
+    let visto = null;
+    for (let i = 0; i < 100; i++) {
+      try {
+        visto = await page.evaluate(() => document.querySelector("[data-sesion-nombre]")?.textContent.trim());
+        if (visto === valor) return;
+      } catch {
+        // Recargando.
+      }
+      await page.waitForTimeout(100);
+    }
+    assert.equal(visto, valor, "el enlace de arriba no se puso al día");
+  };
   const conFoco = (page) => page.evaluate(() => (document.activeElement && document.activeElement !== document.body ? document.activeElement.outerHTML.slice(0, 80) : null));
   try {
     const A = compu.page;
@@ -977,7 +1060,7 @@ async function probarAlias(prefijo) {
     await campoAlias.press("Enter");
     const listo = pregunta.locator("[data-alias-listo-texto]");
     await assertTexto(listo, /Ana María/);
-    assert.equal(await nombre(A), "Ana María", "el menú no muestra el alias");
+    assert.equal(await nombre(A), "Ana María", "el enlace de arriba no muestra el alias");
     assert.ok(await pregunta.locator("[data-alias-crear]").isHidden(), "ofrece la llave antes de aprender nada");
     assert.ok(await listo.evaluate((p) => p === document.activeElement), "el foco no pasó al «Listo»");
     const antes = A.url();
@@ -1007,35 +1090,33 @@ async function probarAlias(prefijo) {
     assert.equal(await A.locator("[data-aviso-guardar]:visible").count(), 0, "el aviso para guardar no espera a la tarjeta que ofrece la llave");
     assert.ok(!(await crear.evaluate((a) => a === document.activeElement)), "el botón de la llave se llevó el foco");
     await crear.click();
-    await A.waitForURL(/\/avance\/#crear$/);
-    await A.locator("#crear").waitFor({ state: "visible" });
-    await A.waitForFunction(() => document.activeElement?.id === "crear-titulo");
-    assert.equal(api.bultos.size, 0, "el botón creó la llave sin pedirla en /avance/");
+    await A.waitForURL(/\/mi-avance\/#guardar$/);
+    await A.locator("[data-crear]").waitFor({ state: "visible" });
+    await A.waitForFunction(() => document.activeElement?.id === "guardar-titulo");
+    assert.equal(api.bultos.size, 0, "el botón creó la llave sin pedirla en Mi avance");
+    await A.evaluate(() => document.activeElement.blur());
     await A.locator("[data-crear]").click();
-    await A.locator("#llave").waitFor({ state: "visible" });
-    await A.waitForFunction(() => document.activeElement?.id === "llave-titulo");
+    await A.locator("[data-mostrar]").waitFor({ state: "visible" });
+    await A.waitForFunction(() => document.activeElement?.id === "guardar-titulo");
     const [[id, bulto]] = api.bultos;
     assert.ok(!bulto.datos.toString("latin1").includes("Ana"), "el alias viaja sin cifrar");
     const link = await A.locator("[data-link]").inputValue();
-    assert.equal(await nombre(A), "Ana María", "con llave, el menú no muestra el alias");
-    await A.locator("[data-sesion-menu] summary").click();
-    const llave = (await A.locator("[data-sesion-llave]").textContent()).trim();
-    assert.match(llave, en ? /^Key [a-z]+-[a-z]+-[0-9]{2}$/ : /^Llave [a-z]+-[a-z]+-[0-9]{2}$/, "adentro del menú no está el nombre de la llave");
-    const nombreLlave = llave.split(" ")[1];
-    await A.locator("[data-sesion-menu] summary").click();
+    assert.equal(await nombre(A), "Ana María", "con llave, el enlace de arriba no muestra el alias");
+    assert.match((await A.locator("[data-llave-nombre]").textContent()).trim(), /[a-z]+-[a-z]+-[0-9]{2}/, "la tarjeta no muestra el nombre de la llave");
 
     // El celu recupera con el link: trae el alias y ya no pregunta.
     await B.goto(link, { waitUntil: "load" });
     await B.locator("[data-desde-link-si]").click();
     await esperarNombre(B, "Ana María");
+    await B.waitForLoadState("load");
     await B.goto(camino, { waitUntil: "load" });
     assert.ok(await B.locator("[data-pregunta-alias]").isHidden(), "el celu pregunta el alias aunque ya vino con la llave");
     assert.equal(await nombre(B), "Ana María");
     assert.ok(await B.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "a 320 px, con alias, el encabezado desborda");
 
-    // El celu lo cambia en Mi avance (el menú lleva ahí); sube solo. La compu lo recibe al sincronizar.
-    await B.locator("[data-sesion-menu] summary").click();
-    await B.locator(`[data-sesion-menu] a[href$="/mi-avance/#alias"]`).click();
+    // El celu lo cambia en Mi avance (el enlace de arriba lleva ahí); sube solo. La compu lo recibe al sincronizar.
+    await B.locator(".encabezado [data-sesion-enlace]").click();
+    await B.waitForURL(/\/mi-avance\/$/);
     const editar = B.locator("#alias");
     await editar.waitFor({ state: "visible" });
     assert.equal(await editar.locator("[data-alias-campo]").inputValue(), "Ana María");
@@ -1046,20 +1127,22 @@ async function probarAlias(prefijo) {
     await esperarNombre(B, "Anita");
     for (let i = 0; i < 50 && api.bultos.get(id).version === version; i++) await B.waitForTimeout(100);
     assert.equal(api.bultos.get(id).version, version + 1, "el alias nuevo no subió");
-    await A.locator("[data-sesion-menu] summary").click();
-    await A.locator("[data-sesion-accion=sincronizar]").click();
+    await A.locator("[data-sincronizar]").click();
     await esperarNombre(A, "Anita");
 
-    // La compu lo borra; el celu, al sincronizar, vuelve al nombre de la llave (y no vuelve a preguntar).
+    // La compu lo borra; el celu, al sincronizar, vuelve a «Mi avance» (y no vuelve a preguntar).
+    const miAvance = en ? "My progress" : "Mi avance";
+    await A.goto(`${base}${prefijo}/`, { waitUntil: "load" });
     await A.goto(`${base}${prefijo}/mi-avance/#alias`, { waitUntil: "load" });
+    await A.waitForFunction(() => document.activeElement?.id === "alias-titulo");
     await A.locator("#alias [data-alias-borrar]").click();
     await assertTexto(A.locator("#alias [data-alias-estado]"), en ? /You deleted your alias/ : /Borraste tu alias/);
-    await esperarNombre(A, nombreLlave);
+    await esperarNombre(A, miAvance);
     assert.equal(await A.locator("#alias [data-alias-campo]").inputValue(), "");
     for (let i = 0; i < 50 && api.bultos.get(id).version === version + 1; i++) await A.waitForTimeout(100);
-    await B.locator("[data-sesion-menu] summary").click();
-    await B.locator("[data-sesion-accion=sincronizar]").click();
-    await esperarNombre(B, nombreLlave);
+    await B.locator("[data-sincronizar]").click();
+    await esperarNombre(B, miAvance);
+    await B.waitForLoadState("load");
     await B.goto(camino, { waitUntil: "load" });
     assert.ok(await B.locator("[data-pregunta-alias]").isHidden(), "borrado el alias, vuelve a preguntar");
 
@@ -1211,7 +1294,7 @@ async function probarAvisoGuardar(ruta) {
       assert.ok((await avisos()).logros.includes(`clase:${clave}`));
       const [fin, cajaFin] = await Promise.all([page.locator("#fin").boundingBox(), abajo.boundingBox()]);
       assert.ok(cajaFin.y >= fin.y + fin.height, "el aviso no va debajo de «Terminaste la clase»");
-      assert.equal(await abajo.locator("a.btn").getAttribute("href"), `${prefijo}/avance/#crear`);
+      assert.equal(await abajo.locator("a.btn").getAttribute("href"), `${prefijo}/mi-avance/#guardar`);
     } else {
       // Un último paso que esta prueba no sabe completar: se da por hecho.
       await page.evaluate(([clave, completos]) => localStorage.setItem(clave, JSON.stringify({ ...JSON.parse(localStorage.getItem(clave)), completos })), [clave, pasos]);
@@ -1270,11 +1353,12 @@ async function probarAvisoGuardar(ruta) {
 
     // «Guardar mi avance» lleva a crear la llave, con el foco en el título; con llave, el aviso no está en ningún lado.
     await page.locator("[data-aviso-guardar] a.btn").click();
-    await page.waitForURL(/\/avance\/#crear$/);
-    await page.waitForFunction(() => document.activeElement?.id === "crear-titulo");
+    await page.waitForURL(/\/mi-avance\/#guardar$/);
+    await page.waitForFunction(() => document.activeElement?.id === "guardar-titulo");
+    await page.evaluate(() => document.activeElement.blur());
     await page.locator("[data-crear]").click();
-    await page.locator("#llave").waitFor({ state: "visible" });
-    await page.waitForFunction(() => document.activeElement?.id === "llave-titulo");
+    await page.locator("[data-mostrar]").waitFor({ state: "visible" });
+    await page.waitForFunction(() => document.activeElement?.id === "guardar-titulo");
     for (const r of [`${prefijo}/`, ruta]) {
       await page.goto(base + r, { waitUntil: "load" });
       await page.waitForTimeout(100);
@@ -1951,10 +2035,10 @@ async function probarCapsulas(page) {
     assert.ok(!(await opcion.locator(".cap-respuesta").evaluate((d) => d.open)), "sin contestar, la respuesta sigue cerrada");
     assert.ok(!(await opcion.locator(".cap-respuesta > summary").isVisible()), "con JS, la respuesta no se ofrece antes de contestar");
   }
-  // Sin llave, el aviso de que queda en este navegador lleva a «Llevar mi avance».
-  const aviso = page.locator("[data-sesion]");
+  // Sin llave, el aviso de que queda en este navegador lleva a guardarlo, en Mi avance.
+  const aviso = page.locator(".cap-sesion[data-sesion]");
   await aviso.waitFor({ state: "visible" });
-  assert.match(await aviso.locator("a").getAttribute("href"), /\/avance\/$/);
+  assert.match(await aviso.locator("a").getAttribute("href"), /\/mi-avance\/#guardar$/);
   await page.reload({ waitUntil: "load" });
   await page.locator("[data-progreso-texto]").waitFor();
   await contestarTarjeta(tarjetas.first());

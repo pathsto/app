@@ -158,7 +158,7 @@ Todo queda en el navegador, en `gufa:<curso>:<unidad>/<NN>` de localStorage, con
 | autoevaluaciones | cada respuesta |
 | respuestas de repaso | autoevaluaciones con pregunta `repaso-<días>-<intento>-<id>`, por ejemplo `repaso-3-1-detectar` (el intento cuenta las veces que volvió ese repaso por haberse errado) |
 
-Con una llave de «Llevar mi avance», viaja cifrado como el resto ([llevar-avance.md](llevar-avance.md)). Sin llave, la página avisa que el avance queda en este navegador y lleva a «Llevar mi avance». Mi avance todavía no muestra los cursos en cápsulas; el avance de un curso se ve en su inicio («n de m leídas» y las ✓).
+Con una llave de «Llevar mi avance», viaja cifrado como el resto ([llevar-avance.md](llevar-avance.md)). Sin llave, la página avisa que el avance queda en este navegador y lleva a guardarlo, en Mi avance (`/mi-avance/#guardar`). Mi avance todavía no muestra los cursos en cápsulas; el avance de un curso se ve en su inicio («n de m leídas» y las ✓).
 
 ## El repaso
 

@@ -14,8 +14,7 @@
   background: var(--panel);
   color: var(--tinta);
 }
-.aviso-guardar,
-.aviso-alias[data-editar-alias] {
+.aviso-guardar {
   margin: 1.5rem 0;
 }
 .aviso-avance-fila {

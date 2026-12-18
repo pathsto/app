@@ -63,13 +63,13 @@ for (const { carrera } of leidas) {
 // Las direcciones de antes siguen andando, como redirecciones armadas con el sitio (sin servidor):
 // - las de antes de que hubiera varias carreras (/materias/…, /correlatividades/) llevan al primer camino que tiene ese tramo;
 // - las de antes de que «materia» pasara a «tramo» (/<camino>/materias/<tramo>/…, y /en/… igual) llevan a /<camino>/tramos/<tramo>/…;
-// - las de las cuentas, que ya no existen (/entrar/ y /cuenta/, y /en/… igual), llevan a /avance/ («Llevar mi avance»).
+// - las de las cuentas, que ya no existen (/entrar/ y /cuenta/, y /en/… igual), llevan a /mi-avance/.
 function redirecciones() {
   /** @type {Record<string, string>} */
   const r = {};
   for (const idioma of IDIOMAS) {
     const pre = idioma === ORIGINAL ? "" : `/${idioma}`;
-    for (const vieja of ["entrar", "cuenta"]) r[`${pre}/${vieja}`] = `${pre}/avance/`;
+    for (const vieja of ["entrar", "cuenta"]) r[`${pre}/${vieja}`] = `${pre}/mi-avance/`;
   }
   if (leidas[0]) r["/correlatividades"] = url(leidas[0].carrera, "correlatividades");
   /** Las páginas de un tramo, como partes de su dirección después de /<camino>/tramos/<tramo>/. */

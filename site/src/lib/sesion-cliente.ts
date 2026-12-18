@@ -24,7 +24,7 @@ export class ErrorLlave extends Error {
   }
 }
 
-/** Avisa a las otras partes de la página (el menú de arriba, /avance) que la llave o el avance cambiaron. */
+/** Avisa a las otras partes de la página (el enlace de arriba, Mi avance) que la llave o el avance cambiaron. */
 const avisar = (evento: "gufa:llave" | "gufa:avance", detalle?: unknown) => dispatchEvent(new CustomEvent(evento, { detail: detalle }));
 
 export function llaveGuardada(): Guardada | null {

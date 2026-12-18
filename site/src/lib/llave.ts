@@ -1,5 +1,5 @@
 // La llave de «Llevar mi avance» (docs/llevar-avance.md): una clave al azar de 128 bits que vive solo en el navegador y
-// en el link (https://pathsto.org/avance/#<clave>: lo que va después del # no viaja al servidor). De ella salen, con HKDF:
+// en el link (https://pathsto.org/mi-avance/#<clave>: lo que va después del # no viaja al servidor). De ella salen, con HKDF:
 // - el id del bulto en el servidor (16 bytes),
 // - el token de escritura (32 bytes; el servidor guarda solo su sha256),
 // - la clave AES-GCM con que se cifra el avance,
@@ -85,7 +85,7 @@ export async function descifrar(llave: Pick<Llave, "clave" | "id">, bulto: Uint8
 }
 
 /** El link de la llave: la página para recuperar el avance, con la clave después del #. */
-export const linkDe = (origen: string, prefijo: string, clave: string) => `${origen}${prefijo}/avance/#${clave}`;
+export const linkDe = (origen: string, prefijo: string, clave: string) => `${origen}${prefijo}/mi-avance/#${clave}`;
 
 /**
  * La clave de lo que pegó quien estudia: el link entero (de cualquier idioma) o la clave sola. null si no hay una.

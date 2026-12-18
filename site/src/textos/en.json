@@ -798,11 +798,10 @@
   },
   "avance": {
     "titulo": "My progress",
-    "descripcion": "What to review today, how far you've gone and what you've shown in each {{tramo}} of each {{camino}}.",
+    "descripcion": "What to review today, how far you've gone, what you've shown and how to save your progress to continue on another device.",
     "lead": "Each square is a {{tramo}}, at its step in the plan: the more steps of its lessons you complete, the stronger it gets. Tap it to see what's left.",
     "dondeCargando": "Looking for your progress…",
-    "dondeNavegador": "We save which steps of each class you completed, your answers and your submissions, in this browser.",
-    "avisoNavegador": "Your progress is saved only in this browser. <a href=\"{href}\">Create a key</a> to take it to other devices, or download it as a file.",
+    "dondeNavegador": "Your progress is only in this browser. <a href=\"#guardar\">Save it with a key</a> to continue on another device.",
     "sinJs": "To show your progress, this page needs JavaScript. Your progress in each {{tramo}} is also on its page.",
     "carreras": "Your {{caminos}}",
     "referencias": "What each square means",
@@ -1017,15 +1016,14 @@
       "noSabiaBien": "Before reading you didn't know; afterwards you answered “{despues}”, the right one.",
       "noSabiaMal": "Before reading you didn't know; afterwards you answered “{despues}”, and the right one was “{correcta}”."
     },
-    "dondeLlave": "We save which steps of each class you completed, your answers and your submissions, in this browser and, encrypted, with your key {nombre}: you see the same on your other devices."
+    "dondeLlave": "Your progress is in this browser and, encrypted, with your key {nombre}: you see the same on your other devices."
   },
   "encabezado": {
     "avance": "My progress",
     "nav": "Main",
     "inicio": "Paths To, home",
     "materia": "{{Tramo}}",
-    "carrera": "{{Camino}}",
-    "sesion": "My progress and the key"
+    "carrera": "{{Camino}}"
   },
   "navegacion": {
     "materia": "In this {{tramo}}",
@@ -1161,52 +1159,30 @@
     "tarjetas": "Card {n} of {total}"
   },
   "sesion": {
-    "llave": "My progress, key {nombre}",
-    "miAvance": "See my progress",
-    "llevar": "Take my progress",
-    "recuperar": "Recover my progress",
-    "mostrar": "Show the key",
-    "bajar": "Download my progress",
-    "sincronizar": "Sync now",
-    "salir": "Leave this device",
-    "borrar": "Delete from the server",
-    "sincronizando": "Syncing…",
-    "alDia": "Up to date.",
-    "subido": "Saved with your key.",
-    "error": "Couldn't sync. Your progress is still in this browser.",
-    "alias": "What we call you",
-    "conAlias": "My progress, {alias}",
-    "conAliasLlave": "My progress, {alias}, key {nombre}",
-    "deLlave": "Key {nombre}"
+    "conAlias": "My progress, {alias}"
   },
   "llevar": {
-    "titulo": "Take your progress",
-    "descripcion": "Your progress stays in your browser. With a key you take it, encrypted, to other devices, with no account and no email.",
-    "lead": "There are no accounts. What you study stays in this browser. To continue on another device, create a key: your progress is saved encrypted and only opens with it.",
-    "sinJs": "This page needs JavaScript: encryption happens in your browser. Your progress is still saved in this browser.",
     "noDisponible": "Saving with a key isn't available right now. Your progress is still in this browser, and you can download it as a file.",
     "saber": {
-      "titulo": "What you need to know",
-      "link": "The key is a link. Anyone who has it can see, change and delete your progress.",
-      "cifrado": "We can't open it: your progress is saved encrypted, and the part of the link that opens it (what comes after the #) never reaches the server.",
-      "perder": "If you lose the key, no one can recover what's saved with it, not even us: keep it in a password manager, written on paper or in a message to yourself. Without a key, your progress is only in this browser, and if you clear its data it's lost.",
-      "sincro": "With the key, this browser saves your changes on its own, every so often, while you study.",
-      "vence": "If no one uses the key for a year, what was saved with it is deleted. What's in your browser stays."
+      "link": "Anyone with the link can see, change and delete your progress. We can't open it: it's encrypted.",
+      "perder": "If you lose the link, or no one uses it for a year, what's saved is lost. Keep it in a password manager or in a message to yourself.",
+      "archivo": "The backup file isn't encrypted and doesn't go through the server."
     },
     "crear": {
-      "titulo": "Create your key",
-      "intro": "It saves your progress from this browser, encrypted, and gives you the link to open it on another device.",
+      "titulo": "Save your progress",
+      "intro": "Your progress is only in this browser. With a key it's saved, encrypted, and you open it on another device with a link.",
       "boton": "Create my key",
       "creando": "Creating your key…",
-      "lista": "Done, this is your key. Save it now: without it you won't be able to recover your progress on another device.",
+      "lista": "Done. Save the link or the QR code now: without them you won't be able to recover your progress.",
       "robot": "Before creating it, wait for the check below to finish."
     },
     "recuperar": {
       "titulo": "Recover your progress",
-      "intro": "Paste your key's link. What it brings is added to what this browser has: nothing is overwritten.",
+      "intro": "Paste your key's link or upload a backup file. What it brings is added to what this browser has.",
+      "introConLlave": "Upload a backup file: what it brings is added to what this browser has.",
       "campo": "Your key's link",
       "boton": "Recover",
-      "qr": "On your phone, you can also scan your key's QR code with the camera and open the link.",
+      "qr": "On your phone you can also scan the QR code with the camera.",
       "desdeLink": "You opened a key's link. Add the progress saved with it to this browser?",
       "si": "Yes, recover my progress",
       "invalido": "That doesn't look like a key's link. Copy all of it, including what comes after the #.",
@@ -1220,29 +1196,24 @@
     },
     "llave": {
       "titulo": "Your key",
-      "nombre": "This browser uses the key <strong>{nombre}</strong>. The name helps you recognize it; it isn't the key.",
-      "mostrar": "Show the key",
-      "ocultar": "Hide the key",
-      "aviso": "Anyone who sees this link or this code can open, change and delete your progress. Show it only where no one else is looking.",
+      "nombre": "This browser uses the key <strong>{nombre}</strong>.",
+      "mostrar": "Show link and QR",
+      "ocultar": "Hide link and QR",
+      "aviso": "Anyone with this link or this QR code can open, change and delete your progress.",
       "link": "Your key's link",
       "copiar": "Copy the link",
       "copiado": "Copied.",
       "qr": "QR code with your key's link"
     },
     "sincro": {
-      "titulo": "Sync",
-      "intro": "This browser saves your changes on its own, every so often. If you're about to switch devices, sync first.",
-      "ultima": "Last time: {cuando}.",
+      "ultima": "Last synced: {cuando}.",
       "boton": "Sync now",
       "alDia": "Up to date: this browser and what's saved with your key are the same.",
       "subido": "Done, your progress was saved with your key."
     },
     "archivo": {
-      "titulo": "Backup file",
-      "intro": "Download your progress as a file to keep it apart, with no server. If you upload it in another browser, it's added to what's there. The file you used to download from the old account works too.",
-      "aviso": "The file isn't encrypted: anyone who has it sees your progress.",
-      "bajar": "Download my progress",
-      "subir": "Upload a file",
+      "bajar": "Download file",
+      "subir": "Upload file",
       "sumado": {
         "one": "{n} part of your progress was added.",
         "other": "{n} parts of your progress were added."
@@ -1251,10 +1222,8 @@
       "invalido": "That file isn't Paths To progress."
     },
     "salir": {
-      "titulo": "Leave this device",
-      "intro": "First it syncs, so the last thing you did here is saved; then it deletes the key and your progress from this browser. What's saved with the key stays: you recover it with the link.",
       "boton": "Leave this device",
-      "pregunta": "Before leaving: did you save the link of your key {nombre}? Without it you won't be able to recover your progress.",
+      "pregunta": "Did you save the link of your key {nombre}? Leaving deletes the key and your progress from this browser; you recover it with the link.",
       "si": "Yes, leave",
       "sinSincronizar": "Couldn't save the latest with your key. {error} If you leave now, what you did in this browser since last time is lost. To keep it, cancel and try later, or download your progress as a file.",
       "igual": "Leave anyway and lose it",
@@ -1262,10 +1231,8 @@
       "hecho": "Done. This browser no longer has your key or your progress."
     },
     "borrar": {
-      "titulo": "Delete from the server",
-      "intro": "Deletes what's saved with your key. This browser keeps its progress, without a key, and the link stops working.",
       "boton": "Delete from the server",
-      "pregunta": "Delete what's saved with the key {nombre}? It can't be undone.",
+      "pregunta": "Delete what's saved with the key {nombre}? The link stops working and it can't be undone. This browser keeps its progress.",
       "si": "Yes, delete",
       "no": "Cancel",
       "hecho": "Done, it was deleted from the server. Your progress is still in this browser."
@@ -1286,6 +1253,7 @@
       "rotulo": "What we call you",
       "pregunta": "What should we call you?",
       "titulo": "What we call you",
+      "campo": "Your alias",
       "opcional": "(optional)",
       "nota": "You don't need your real name: a nickname is fine. It stays in this browser and, if you save your progress with a key, it travels encrypted with it.",
       "guardar": "Save",

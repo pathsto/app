@@ -162,7 +162,7 @@ o en el dashboard: **Workers & Pages → pathsto → Settings → Variables and 
 - `curl -sI https://www.pathsto.org/acerca/` responde `301` con `location: https://pathsto.org/acerca/`.
 - `curl -sI http://pathsto.org/acerca/` responde `301` con `location: https://pathsto.org/acerca/`.
 - `curl -s https://pathsto.org/api/salud` responde `{"ok":true}` (la API del Worker, con la D1). Si responde 503, falta la base o sus migraciones (abajo, [La base D1](#la-base-d1)).
-- En `https://pathsto.org/avance/`, crear una llave, abrir su link en otro navegador y ver el mismo avance. Después, «Borrar del servidor».
+- En `https://pathsto.org/mi-avance/`, crear una llave, abrir su link en otro navegador y ver el mismo avance. Después, «Borrar del servidor».
 
 ## Probarlo sin cuenta
 
@@ -215,7 +215,7 @@ La única cuenta que había es la de Marcos. Los pasos, en orden:
 
 1. **Antes de mergear**, Marcos baja su avance de la cuenta: con la sesión abierta en pathsto.org, `https://pathsto.org/api/exportar` (baja un JSON). Conviene hacerlo antes, porque después del merge ya no está la página para entrar con el link del mail; `/api/exportar` sigue andando mientras haya `API_ORIGIN`.
 2. Crear la base y aplicar las migraciones (arriba). Mergear: Workers Builds despliega el Worker con la API de avances.
-3. Marcos abre `https://pathsto.org/avance/`, sube el archivo de `/api/exportar` en «Archivo de respaldo» (se suma a lo del navegador) y, si quiere, crea su llave.
+3. Marcos abre `https://pathsto.org/mi-avance/`, sube el archivo de `/api/exportar` en «Recuperar tu avance» (se suma a lo del navegador) y, si quiere, crea su llave.
 4. Borrar la línea `API_ORIGIN` de `wrangler.toml` (un PR chico) y el secreto: `npx wrangler secret delete API_PROXY_SECRET`. Desde ahí, `/api/*` que no sea de avances responde 404.
 5. Apagar la API de momo. **No** actualizar momo con el `main` nuevo: ya no tiene Dockerfile ni docker-compose.yml, y momo deja de servir el sitio.
 

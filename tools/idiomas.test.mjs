@@ -261,7 +261,7 @@ test("la barra lateral de cada página: solo la carrera y la materia actuales, e
   assert.ok(!enlaces(inicio.barra).some((h) => /\/\d{2}\/$/.test(h)), "ninguna clase en la barra de la carrera");
 
   // Fuera de una carrera, ninguna barra.
-  for (const ruta of ["/avance/", "/mi-avance/", "/acerca/", "/en/avance/", "/en/mi-avance/"]) assert.deepEqual(barra(ruta, ruta.startsWith("/en/") ? "en" : "es").barra, [], ruta);
+  for (const ruta of ["/mi-avance/", "/acerca/", "/en/mi-avance/"]) assert.deepEqual(barra(ruta, ruta.startsWith("/en/") ? "en" : "es").barra, [], ruta);
 });
 
 test("las materias comunes se traducen en su base, y base.json se traduce como carrera.json", () => {

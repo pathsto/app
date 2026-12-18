@@ -40,7 +40,7 @@ const datos = {
   curso: curso.id,
   repaso: repasoDe(curso),
   preguntas: `${alCurso}preguntas.json`,
-  entrar: `${idioma === idiomas()[0] ? "" : `/${idioma}`}/avance/`,
+  entrar: `${idioma === idiomas()[0] ? "" : `/${idioma}`}/mi-avance/#guardar`,
   catalogo: catalogoDelCurso(curso, idioma).map(({ id, version }) => ({ id, version })),
   textos: Object.fromEntries(
     ["bien", "mal", "laRespuesta", "respuestaModelo", "elegi", "escribiAlgo", "anotado", "repaso", "repasoVolver", "progreso", "comprobar", "verRespuesta", "tuRespuesta", "comoTeFue", "laSabia", "noDelTodo"].map((k) => [k, t(`capsulas.${k}`)]),

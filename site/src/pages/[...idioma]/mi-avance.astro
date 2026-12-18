@@ -16,7 +16,10 @@
 // todas sus clases.
 // Arriba de todo, «Seguí donde dejaste» (la última clase con un paso completado) y «Decisiones para revisar»: lo que eligió
 // antes de leer en cada clase (docs/decision.md) y si ya lo comparó con lo que respondió en el chequeo (lib/decisiones.ts).
-// Debajo de dónde está el avance, cómo te llamamos (el alias, PreguntaAlias.astro): cambiarlo o borrarlo.
+// Al final, en tres columnas en compu: cómo te llamamos (el alias, PreguntaAlias.astro), guardar y llevar tu avance con una
+// llave (crearla, mostrar el link y el QR, sincronizar, bajar el archivo, salir, borrar) y recuperarlo (pegar el link o
+// subir el archivo). La lógica está en lib/llevar-pagina.ts y lib/sesion-cliente.ts; el porqué, en docs/llevar-avance.md.
+// El link de una llave es esta página con la clave después del #.
 // El build deja el plan, las clases y sus pasos; el navegador calcula y dibuja.
 import Pagina from "../../layouts/Pagina.astro";
 import MapaPlan from "../../components/MapaPlan.astro";
@@ -49,6 +52,43 @@ for (const { carrera } of lista)
 const primeraClase = Object.values(clasesPublicadas)[0];
 const etiqueta = (m: { titulo: string; paso: number }) => t("avance.cargando", { t: m.titulo, n: m.paso });
 const niveles = t.lista("avance.ley.niveles");
+// Lo que necesita lib/llevar-pagina.ts: los textos, con las dos formas de un plural ({n} y {nombre} se llenan en el navegador).
+const plural = (k: string) => ({ one: t(k, { n: 1, nombre: "{nombre}" }), other: t(k, { n: "{n}", nombre: "{nombre}" }) });
+const datosLlevar = {
+  textos: {
+    ...Object.fromEntries(
+      [
+        "crear.creando",
+        "crear.lista",
+        "crear.robot",
+        "recuperar.invalido",
+        "recuperar.cortado",
+        "recuperar.trayendo",
+        "recuperar.otraLlave",
+        "llave.nombre",
+        "llave.mostrar",
+        "llave.ocultar",
+        "llave.copiado",
+        "sincro.ultima",
+        "sincro.alDia",
+        "sincro.subido",
+        "archivo.nada",
+        "archivo.invalido",
+        "salir.pregunta",
+        "salir.sinSincronizar",
+        "salir.igual",
+        "salir.hecho",
+        "borrar.pregunta",
+        "borrar.hecho",
+        "noDisponible",
+      ].map((k) => [k, t(`llevar.${k}`)]),
+    ),
+    ...Object.fromEntries(["no-existe", "red", "limite", "turnstile", "grande", "llave", "version", "servidor"].map((k) => [`errores.${k}`, t(`llevar.errores.${k}`)])),
+  },
+  hecho: plural("llevar.recuperar.hecho"),
+  sumado: plural("llevar.archivo.sumado"),
+  prefijo: ir,
+};
 const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 ---
 
@@ -66,13 +106,47 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     }
   </Fragment>
   <img slot="arte" class="arte" src="/ilustraciones/bici.svg" alt="" width="460" height="300" />
-  <div class="gufa-avance" data-clases={JSON.stringify(clasesPublicadas)} data-decisiones={JSON.stringify(decisiones)} data-catalogo={JSON.stringify(catalogo)} data-evaluaciones={JSON.stringify(evaluaciones)} data-repaso={JSON.stringify(repasos)} data-llevar={`${ir}/avance/`}>
+  <div class="gufa-avance" data-llevar data-clases={JSON.stringify(clasesPublicadas)} data-decisiones={JSON.stringify(decisiones)} data-catalogo={JSON.stringify(catalogo)} data-evaluaciones={JSON.stringify(evaluaciones)} data-repaso={JSON.stringify(repasos)}>
+    {/* Antes de pintar: con llave, sin llave o con el link de una llave abierto, así lo que depende de eso aparece en su
+        lugar y la página no se corre al cargar. Sin JS no hay data-llave y la parte de la llave no se ve.
+        Con #alias, #guardar o #recuperar, el navegador saltaría a la tarjeta antes de que se dibuje lo de arriba, y la
+        tarjeta se correría: el # sale de la dirección hasta que la página cargó, y ahí lib/llevar-pagina.ts va a la
+        tarjeta y lo vuelve a poner. */}
+    <script is:inline>
+      (() => {
+        const raiz = document.currentScript.parentElement;
+        let g = null;
+        try {
+          g = localStorage.getItem("gufa-llave");
+        } catch {}
+        raiz.dataset.llave = g ? "si" : /^#[A-Za-z0-9_-]{22}$/.test(location.hash) ? "link" : "no";
+        const ir = /^#(alias|guardar|recuperar)$/.exec(location.hash);
+        if (ir) {
+          raiz.dataset.ir = ir[1];
+          history.replaceState(history.state, "", location.pathname + location.search);
+        }
+      })();
+    </script>
+    <script type="application/json" data-llevar-datos set:html={JSON.stringify(datosLlevar)} />
     <p id="avance-donde" class="gufa-avance-donde">{t("avance.dondeCargando")}</p>
-    <p id="avance-aviso" class="gufa-aviso" hidden></p>
-    <p id="avance-estado" class="gufa-aviso" role="status" hidden></p>
+    {/* Dónde está el avance, antes de pintar (repite donde() del script de abajo): el renglón llega con su largo. */}
+    <script is:inline define:vars={{ conLlave: t("avance.dondeLlave"), sinLlave: t("avance.dondeNavegador") }}>
+      (() => {
+        let g = null;
+        try {
+          g = JSON.parse(localStorage.getItem("gufa-llave") ?? "null");
+        } catch {}
+        const p = document.getElementById("avance-donde");
+        if (g && typeof g.nombre === "string") p.textContent = conLlave.replace("{nombre}", g.nombre);
+        else p.innerHTML = sinLlave;
+      })();
+    </script>
+    <p id="avance-estado" class="gufa-aviso estado" role="status" data-estado-arriba></p>
+    <div class="gufa-aviso desde-link" data-desde-link>
+      <p>{t("llevar.recuperar.desdeLink")}</p>
+      <p><button type="button" class="btn" data-desde-link-si>{t("llevar.recuperar.si")}</button></p>
+    </div>
     <noscript><p class="gufa-aviso">{t("avance.sinJs")}</p></noscript>
-    {/* Cómo te llamamos: cambiarlo o borrarlo (el menú de arriba lleva acá). */}
-    <PreguntaAlias idioma={idioma} modo="editar" />
 
     {
       decisiones.length > 0 && (
@@ -212,6 +286,88 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       ))
     }
 
+    {/* Cómo te llamamos, guardar y llevar tu avance (la llave) y recuperarlo (docs/llevar-avance.md). En compu, tres
+        columnas; en celu, una debajo de la otra. */}
+    <div class="llevar-grilla">
+      <PreguntaAlias idioma={idioma} modo="editar" />
+
+      <section class="llevar-tarjeta" id="guardar" aria-labelledby="guardar-titulo">
+        <h2 id="guardar-titulo" tabindex="-1"><span data-sin-llave>{t("llevar.crear.titulo")}</span><span data-con-llave>{t("llevar.llave.titulo")}</span></h2>
+        <p data-sin-llave>{t("llevar.crear.intro")}</p>
+        <p data-con-llave data-llave-nombre></p>
+        {/* El nombre de la llave, antes de pintar: el párrafo llega con su largo y no corre la página. */}
+        <script is:inline define:vars={{ plantilla: t("llevar.llave.nombre") }}>
+          (() => {
+            let g = null;
+            try {
+              g = JSON.parse(localStorage.getItem("gufa-llave") ?? "null");
+            } catch {}
+            if (!g || typeof g.nombre !== "string") return;
+            const nombre = g.nombre.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+            document.querySelector("[data-llave-nombre]").innerHTML = plantilla.replace("{nombre}", nombre);
+          })();
+        </script>
+        <p class="gufa-nota" data-con-llave data-ultima></p>
+        <div class="turnstile" data-turnstile hidden></div>
+        <p class="botones">
+          <button type="button" class="btn" data-crear data-sin-llave>{t("llevar.crear.boton")}</button>
+          <button type="button" class="btn" data-mostrar data-con-llave aria-expanded="false" aria-controls="llave-a-la-vista">{t("llevar.llave.mostrar")}</button>
+          <button type="button" class="btn secundario" data-sincronizar data-con-llave>{t("llevar.sincro.boton")}</button>
+          <button type="button" class="btn secundario" data-bajar>{t("llevar.archivo.bajar")}</button>
+        </p>
+        <div id="llave-a-la-vista" class="llave-a-la-vista" data-a-la-vista hidden>
+          <p class="gufa-nota">{t("llevar.llave.aviso")}</p>
+          <label class="gufa-label" for="llave-link">{t("llevar.llave.link")}</label>
+          <input id="llave-link" type="text" readonly data-link />
+          <p class="botones"><button type="button" class="btn secundario" data-copiar>{t("llevar.llave.copiar")}</button> <span class="gufa-nota" role="status" data-copiado></span></p>
+          <div class="qr" data-qr role="img" aria-label={t("llevar.llave.qr")}></div>
+        </div>
+        <p class="gufa-aviso estado" role="status" data-estado-guardar></p>
+        <ul class="saber">
+          <li>{t("llevar.saber.link")}</li>
+          <li>{t("llevar.saber.perder")}</li>
+          <li>{t("llevar.saber.archivo")}</li>
+        </ul>
+        <p class="botones" data-con-llave>
+          <button type="button" class="btn secundario gufa-peligro" data-pedir="salir">{t("llevar.salir.boton")}</button>
+          <button type="button" class="btn secundario gufa-peligro" data-pedir="borrar">{t("llevar.borrar.boton")}</button>
+        </p>
+        {
+          ["salir", "borrar"].map((cual) => (
+            <div class="gufa-aviso" role="alertdialog" aria-labelledby={`${cual}-pregunta`} data-confirmar={cual} hidden>
+              <p id={`${cual}-pregunta`} data-pregunta />
+              <p class="botones">
+                <button type="button" class="btn gufa-peligro" data-si>
+                  {t(`llevar.${cual}.si`)}
+                </button>
+                <button type="button" class="btn secundario" data-no>
+                  {t(`llevar.${cual}.no`)}
+                </button>
+              </p>
+            </div>
+          ))
+        }
+      </section>
+
+      <section class="llevar-tarjeta" id="recuperar" aria-labelledby="recuperar-titulo">
+        <h2 id="recuperar-titulo" tabindex="-1">{t("llevar.recuperar.titulo")}</h2>
+        <p data-sin-llave>{t("llevar.recuperar.intro")}</p>
+        <p data-con-llave>{t("llevar.recuperar.introConLlave")}</p>
+        <form data-recuperar data-sin-llave>
+          <label class="gufa-label" for="recuperar-link">{t("llevar.recuperar.campo")}</label>
+          <input id="recuperar-link" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" required />
+          <p class="gufa-nota">{t("llevar.recuperar.qr")}</p>
+          <p class="botones"><button type="submit" class="btn">{t("llevar.recuperar.boton")}</button></p>
+        </form>
+        <p class="botones">
+          <label class="btn secundario subir">
+            {t("llevar.archivo.subir")}
+            <input type="file" accept="application/json,.json" data-subir />
+          </label>
+        </p>
+        <p class="gufa-aviso estado" role="status" data-estado-recuperar></p>
+      </section>
+    </div>
   </div>
 </Pagina>
 
@@ -331,6 +487,137 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   .gufa-avance .gufa-escala-tonos {
     display: inline-flex;
     gap: 3px;
+  }
+  /* --- Cómo te llamamos, guardar y llevar, recuperar (tres tarjetas al final). Qué se ve con llave o sin ella lo decide
+     data-llave, que pone un script en línea antes de pintar: nada aparece ni se va al cargar. */
+  .gufa-avance [hidden],
+  .gufa-avance:not([data-llave]) .llevar-grilla > :not(#alias),
+  .gufa-avance:not([data-llave="si"]) [data-con-llave],
+  .gufa-avance[data-llave="si"] [data-sin-llave],
+  .gufa-avance[data-sin-api] :is([data-crear], [data-recuperar]),
+  .gufa-avance[data-llave="link"] :is([data-crear], [data-recuperar]),
+  .gufa-avance:not([data-listo]):not([data-llave="link"]) [data-desde-link] {
+    display: none !important;
+  }
+  .gufa-avance .estado:empty {
+    padding: 0;
+    border: 0;
+    margin: 0;
+  }
+  .gufa-avance .desde-link > * + * {
+    margin-top: 0.75rem;
+  }
+  .gufa-avance .llevar-grilla {
+    display: grid;
+    gap: 1.25rem;
+    align-items: start;
+    margin-top: clamp(2.5rem, 5vw, 3.5rem);
+  }
+  .gufa-avance .llevar-tarjeta {
+    min-width: 0;
+    padding: 1.25rem 1.4rem;
+    border: 1px solid var(--linea);
+    border-radius: var(--radio);
+    background: var(--panel);
+  }
+  .gufa-avance .llevar-tarjeta > * + *,
+  .gufa-avance .llevar-tarjeta form > * + * {
+    margin-top: 0.75rem;
+  }
+  .gufa-avance .llevar-tarjeta h2 {
+    margin: 0;
+    font-size: var(--t-xl);
+  }
+  .gufa-avance .llevar-tarjeta .gufa-label {
+    margin-top: 0;
+  }
+  .gufa-avance .llevar-tarjeta .opcional {
+    font-weight: 400;
+    color: var(--suave);
+  }
+  .gufa-avance .llevar-tarjeta input[type="text"] {
+    width: 100%;
+    margin-top: 0.4rem;
+  }
+  .gufa-avance .llevar-tarjeta input[readonly] {
+    font-family: var(--mono);
+    font-size: var(--t-sm);
+  }
+  .gufa-avance .llevar-tarjeta .botones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+  }
+  .gufa-avance .llevar-tarjeta .botones .btn {
+    margin: 0;
+    padding-inline: 1rem;
+    font-size: var(--t-sm);
+  }
+  /* Lo que llena el script con llave (el nombre, la última sincronización) tiene su renglón desde antes. */
+  .gufa-avance [data-llave-nombre],
+  .gufa-avance [data-ultima] {
+    min-height: 1lh;
+  }
+  .gufa-avance [data-ultima] {
+    margin-top: 0.25rem;
+  }
+  .gufa-avance .saber {
+    margin-bottom: 0;
+    padding-inline-start: 1.1rem;
+    font-size: var(--t-sm);
+    color: var(--suave);
+  }
+  .gufa-avance .saber li + li {
+    margin-top: 0.35rem;
+  }
+  .gufa-avance .subir {
+    position: relative;
+    cursor: pointer;
+  }
+  .gufa-avance .subir input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .gufa-avance .subir:focus-within {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+  }
+  .gufa-avance .qr {
+    width: min(100%, 13rem);
+    padding: 0.6rem;
+    border-radius: 0.5rem;
+    background: #fff;
+    line-height: 0;
+  }
+  .gufa-avance .qr svg {
+    width: 100%;
+    height: auto;
+  }
+  /* En compu, una fila de tres: el alias y recuperar a los costados, la llave (que tiene más) en el medio, más ancha. */
+  @media (min-width: 64rem) {
+    .gufa-avance .llevar-grilla {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+    }
+  }
+  /* Entre el celu y la compu, dos columnas: el alias y, debajo, recuperar; la llave a la derecha. */
+  @media (min-width: 40rem) and (max-width: 63.99rem) {
+    .gufa-avance .llevar-grilla {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+      grid-template-rows: auto 1fr;
+      grid-template-areas: "alias guardar" "recuperar guardar";
+    }
+    .gufa-avance #alias {
+      grid-area: alias;
+    }
+    .gufa-avance #guardar {
+      grid-area: guardar;
+    }
+    .gufa-avance #recuperar {
+      grid-area: recuperar;
+    }
   }
 </style>
 
@@ -659,6 +946,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
 <script>
   import { llaveGuardada } from "../../lib/sesion-cliente";
+  import { iniciarLlevar } from "../../lib/llevar-pagina";
   import { actividad, avanceDeCarrera, contar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
   import { estadoLocal, evaluacionesLocales, fechasLocales, pasosLocales, type Catalogo, type CatalogoEvaluaciones } from "../../lib/avance-cliente";
   import { bienDespues, comparar, decisionesTomadas, ultimaClase, NO_SE, type Respuestas } from "../../lib/decisiones";
@@ -675,10 +963,6 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   const catalogo: Catalogo = JSON.parse(raiz.dataset.catalogo!);
   const catalogoEv: CatalogoEvaluaciones = JSON.parse(raiz.dataset.evaluaciones ?? "[]");
   const $ = (id: string) => document.getElementById(id)!;
-  const mostrar = (id: string, html: string) => {
-    $(id).innerHTML = html;
-    $(id).hidden = false;
-  };
   // Si el último toque fue con el dedo: el primer toque en un cuadrado muestra su detalle en vez de seguir el enlace.
   let conDedo = false;
   addEventListener("pointerdown", (e) => (conDedo = e.pointerType === "touch"), { capture: true });
@@ -692,14 +976,21 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   const fechas = Promise.resolve(fechasLocales(catalogo));
   // Cuándo tocó cada clase por última vez: "<ámbito> <clase>" → fecha.
   const ultimas = new Map<string, string | null>(catalogo.map(({ ambito, clase, antes }) => [`${ambito} ${clase}`, ultimaFecha(estadoLocal(ambito, clase, antes))]));
-  const llave = llaveGuardada();
-  if (llave) $("avance-donde").textContent = t("avance.dondeLlave", { nombre: llave.nombre });
-  else {
-    $("avance-donde").textContent = t("avance.dondeNavegador");
-    mostrar("avance-aviso", t("avance.avisoNavegador", { href: raiz.dataset.llevar! }));
-  }
-  // Si la llave trae avance de otro dispositivo con la página abierta, se vuelve a dibujar todo.
-  addEventListener("gufa:avance", () => location.reload());
+  // Dónde está: con llave, su nombre; sin llave, un enlace a guardarlo (abajo, en esta página). Al cambiar la llave
+  // (crearla, salir, borrar), se pone al día.
+  const donde = () => {
+    const llave = llaveGuardada();
+    if (llave) $("avance-donde").textContent = t("avance.dondeLlave", { nombre: llave.nombre });
+    else $("avance-donde").innerHTML = t("avance.dondeNavegador");
+  };
+  donde();
+  addEventListener("gufa:llave", donde);
+  // Si la llave trae avance de otro dispositivo con la página abierta, se vuelve a dibujar todo. Lo que se hace abajo
+  // (recuperar, subir un archivo, salir) recarga solo al terminar, con su mensaje (lib/llevar-pagina.ts).
+  addEventListener("gufa:avance", () => {
+    if (!("ocupado" in raiz.dataset)) location.reload();
+  });
+  iniciarLlevar(raiz);
 
   // --- Seguí donde dejaste: la clase con el paso completado más nuevo.
   function ultimaFecha(e: { fechas: Record<string, string> } | null): string | null {

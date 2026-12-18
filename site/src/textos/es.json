@@ -798,11 +798,10 @@
   },
   "avance": {
     "titulo": "Mi avance",
-    "descripcion": "Qué te toca repasar hoy, cuánto recorriste y qué demostraste en cada tramo de cada camino.",
+    "descripcion": "Qué te toca repasar hoy, cuánto recorriste, qué demostraste y cómo guardar tu avance para seguir en otro dispositivo.",
     "lead": "Cada cuadrado es un tramo, en el paso del plan donde va: cuantos más pasos de sus clases completás, más fuerte se pinta. Tocalo para ver cuánto te falta.",
     "dondeCargando": "Buscando tu avance…",
-    "dondeNavegador": "Se guarda qué pasos de cada clase completaste, tus respuestas y tus entregas, en este navegador.",
-    "avisoNavegador": "Tu avance se guarda solo en este navegador. <a href=\"{href}\">Creá una llave</a> para llevarlo a otros dispositivos o bajalo como archivo.",
+    "dondeNavegador": "Tu avance está solo en este navegador. <a href=\"#guardar\">Guardalo con una llave</a> para seguir en otro dispositivo.",
     "sinJs": "Para ver tu avance, esta página necesita JavaScript. Tu avance de cada tramo también está en su página.",
     "carreras": "Tus caminos",
     "referencias": "Qué quiere decir cada cuadrado",
@@ -1017,15 +1016,14 @@
       "noSabiaBien": "Antes de leer no sabías; después respondiste «{despues}», la correcta.",
       "noSabiaMal": "Antes de leer no sabías; después respondiste «{despues}», y la correcta era «{correcta}»."
     },
-    "dondeLlave": "Se guarda qué pasos de cada clase completaste, tus respuestas y tus entregas, en este navegador y, cifrado, con tu llave {nombre}: lo ves igual en tus otros dispositivos."
+    "dondeLlave": "Tu avance está en este navegador y, cifrado, con tu llave {nombre}: lo ves igual en tus otros dispositivos."
   },
   "encabezado": {
     "avance": "Mi avance",
     "nav": "Principal",
     "inicio": "Paths To, inicio",
     "materia": "Tramo",
-    "carrera": "Camino",
-    "sesion": "Mi avance y la llave"
+    "carrera": "Camino"
   },
   "navegacion": {
     "materia": "En este tramo",
@@ -1161,52 +1159,30 @@
     "tarjetas": "Tarjeta {n} de {total}"
   },
   "sesion": {
-    "llave": "Mi avance, llave {nombre}",
-    "miAvance": "Ver mi avance",
-    "llevar": "Llevar mi avance",
-    "recuperar": "Recuperar mi avance",
-    "mostrar": "Mostrar la llave",
-    "bajar": "Bajar mi avance",
-    "sincronizar": "Sincronizar ahora",
-    "salir": "Salir de este dispositivo",
-    "borrar": "Borrar del servidor",
-    "sincronizando": "Sincronizando…",
-    "alDia": "Al día.",
-    "subido": "Guardado con tu llave.",
-    "error": "No se pudo sincronizar. Tu avance sigue en este navegador.",
-    "alias": "Cómo te llamamos",
-    "conAlias": "Mi avance, {alias}",
-    "conAliasLlave": "Mi avance, {alias}, llave {nombre}",
-    "deLlave": "Llave {nombre}"
+    "conAlias": "Mi avance, {alias}"
   },
   "llevar": {
-    "titulo": "Llevar tu avance",
-    "descripcion": "Tu avance queda en tu navegador. Con una llave lo llevás cifrado a otros dispositivos, sin cuenta y sin mail.",
-    "lead": "No hay cuentas. Lo que estudiás queda en este navegador. Para seguir en otro dispositivo, creá una llave: tu avance se guarda cifrado y solo se abre con ella.",
-    "sinJs": "Esta página necesita JavaScript: el cifrado se hace en tu navegador. Tu avance sigue guardado en este navegador.",
     "noDisponible": "Ahora no se puede guardar con llave. Tu avance sigue en este navegador, y podés bajarlo como archivo.",
     "saber": {
-      "titulo": "Lo que hay que saber",
-      "link": "La llave es un link. Quien lo tenga puede ver, cambiar y borrar tu avance.",
-      "cifrado": "Nosotros no podemos abrirlo: tu avance se guarda cifrado, y la parte del link que lo abre (lo que va después del #) nunca llega al servidor.",
-      "perder": "Si perdés la llave, nadie puede recuperar lo guardado con ella, tampoco nosotros: guardala en un gestor de contraseñas, anotada en papel o en un mensaje para vos. Sin llave, tu avance está solo en este navegador, y si borrás sus datos se pierde.",
-      "sincro": "Con la llave, este navegador guarda tus cambios solo, cada tanto, mientras estudiás.",
-      "vence": "Si nadie usa la llave en un año, lo guardado con ella se borra. Lo de tu navegador queda."
+      "link": "Quien tenga el link puede ver, cambiar y borrar tu avance. Nosotros no podemos abrirlo: va cifrado.",
+      "perder": "Si perdés el link, o nadie lo usa en un año, lo guardado se pierde. Guardalo en un gestor de contraseñas o en un mensaje para vos.",
+      "archivo": "El archivo de respaldo no va cifrado y no pasa por el servidor."
     },
     "crear": {
-      "titulo": "Crear tu llave",
-      "intro": "Guarda tu avance de este navegador, cifrado, y te da el link para abrirlo en otro dispositivo.",
+      "titulo": "Guardar tu avance",
+      "intro": "Tu avance está solo en este navegador. Con una llave queda guardado, cifrado, y lo abrís en otro dispositivo con un link.",
       "boton": "Crear mi llave",
       "creando": "Creando tu llave…",
-      "lista": "Listo, esta es tu llave. Guardala ahora: sin ella no vas a poder recuperar tu avance en otro dispositivo.",
+      "lista": "Listo. Guardá el link o el QR ahora: sin ellos no vas a poder recuperar tu avance.",
       "robot": "Antes de crearla, esperá a que termine la comprobación de abajo."
     },
     "recuperar": {
       "titulo": "Recuperar tu avance",
-      "intro": "Pegá el link de tu llave. Lo que traiga se suma a lo de este navegador: no se pisa nada.",
+      "intro": "Pegá el link de tu llave o subí un archivo de respaldo. Lo que traiga se suma a lo de este navegador.",
+      "introConLlave": "Subí un archivo de respaldo: lo que traiga se suma a lo de este navegador.",
       "campo": "Link de tu llave",
       "boton": "Recuperar",
-      "qr": "Desde el celu, también podés escanear el código QR de tu llave con la cámara y abrir el link.",
+      "qr": "En el celu también podés escanear el QR con la cámara.",
       "desdeLink": "Abriste el link de una llave. ¿Sumar a este navegador el avance guardado con ella?",
       "si": "Sí, recuperar mi avance",
       "invalido": "Eso no parece el link de una llave. Copialo entero, con lo que va después del #.",
@@ -1220,29 +1196,24 @@
     },
     "llave": {
       "titulo": "Tu llave",
-      "nombre": "Este navegador usa la llave <strong>{nombre}</strong>. El nombre sirve para reconocerla; no es la llave.",
-      "mostrar": "Mostrar la llave",
-      "ocultar": "Ocultar la llave",
-      "aviso": "Quien vea este link o este código puede abrir, cambiar y borrar tu avance. Mostralo solo donde nadie más mire.",
+      "nombre": "Este navegador usa la llave <strong>{nombre}</strong>.",
+      "mostrar": "Mostrar link y QR",
+      "ocultar": "Ocultar link y QR",
+      "aviso": "Quien tenga este link o este QR puede abrir, cambiar y borrar tu avance.",
       "link": "Link de tu llave",
       "copiar": "Copiar el link",
       "copiado": "Copiado.",
       "qr": "Código QR con el link de tu llave"
     },
     "sincro": {
-      "titulo": "Sincronizar",
-      "intro": "Este navegador guarda tus cambios solo, cada tanto. Si vas a cambiar de dispositivo, sincronizá antes.",
-      "ultima": "Última vez: {cuando}.",
+      "ultima": "Última sincronización: {cuando}.",
       "boton": "Sincronizar ahora",
       "alDia": "Al día: este navegador y lo guardado con tu llave son iguales.",
       "subido": "Listo, tu avance quedó guardado con tu llave."
     },
     "archivo": {
-      "titulo": "Archivo de respaldo",
-      "intro": "Bajá tu avance como archivo para tenerlo aparte, sin servidor. Si lo subís en otro navegador, se suma a lo que haya. También sirve el archivo que bajabas de la cuenta de antes.",
-      "aviso": "El archivo no va cifrado: quien lo tenga ve tu avance.",
-      "bajar": "Bajar mi avance",
-      "subir": "Subir un archivo",
+      "bajar": "Bajar archivo",
+      "subir": "Subir archivo",
       "sumado": {
         "one": "Se sumó {n} parte de tu avance.",
         "other": "Se sumaron {n} partes de tu avance."
@@ -1251,10 +1222,8 @@
       "invalido": "Ese archivo no es un avance de Paths To."
     },
     "salir": {
-      "titulo": "Salir de este dispositivo",
-      "intro": "Primero sincroniza, así lo último que hiciste acá queda guardado; después borra de este navegador la llave y tu avance. Lo guardado con la llave queda: con el link lo recuperás.",
       "boton": "Salir de este dispositivo",
-      "pregunta": "Antes de salir: ¿guardaste el link de tu llave {nombre}? Sin él no vas a poder recuperar tu avance.",
+      "pregunta": "¿Guardaste el link de tu llave {nombre}? Al salir se borran de este navegador la llave y tu avance; con el link lo recuperás.",
       "si": "Sí, salir",
       "sinSincronizar": "No se pudo guardar lo último con tu llave. {error} Si salís ahora, lo que hiciste en este navegador desde la última vez se pierde. Para no perderlo, cancelá y probá más tarde, o bajá tu avance como archivo.",
       "igual": "Salir igual y perderlo",
@@ -1262,10 +1231,8 @@
       "hecho": "Listo. Este navegador ya no tiene tu llave ni tu avance."
     },
     "borrar": {
-      "titulo": "Borrar del servidor",
-      "intro": "Borra lo guardado con tu llave. Este navegador se queda con su avance, sin llave, y el link deja de servir.",
       "boton": "Borrar del servidor",
-      "pregunta": "¿Borrar lo guardado con la llave {nombre}? No se puede deshacer.",
+      "pregunta": "¿Borrar lo guardado con la llave {nombre}? El link deja de servir y no se puede deshacer. Este navegador se queda con su avance.",
       "si": "Sí, borrar",
       "no": "Cancelar",
       "hecho": "Listo, se borró del servidor. Tu avance sigue en este navegador."
@@ -1286,6 +1253,7 @@
       "rotulo": "Cómo te llamamos",
       "pregunta": "¿Cómo querés que te llamemos?",
       "titulo": "Cómo te llamamos",
+      "campo": "Tu alias",
       "opcional": "(opcional)",
       "nota": "No hace falta tu nombre real: alcanza con un apodo. Queda en este navegador y, si guardás tu avance con una llave, viaja cifrado con él.",
       "guardar": "Guardar",

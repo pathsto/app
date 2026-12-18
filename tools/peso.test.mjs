@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
-import { desglose, medirSitio, pasadas, TOPE_KB } from "./peso.mjs";
+import { desglose, marcosPasados, medirSitio, pasadas, TOPE_KB } from "./peso.mjs";
 
 const tools = dirname(fileURLToPath(import.meta.url));
 
@@ -28,6 +28,8 @@ test("el desglose separa contenido, barra, encabezado y pie, y cuenta los ícono
   const conContenidos = desglose(html.replace("<main>", `${barraContenidos}<main>`));
   assert.equal(conContenidos.barra, d.barra + Buffer.byteLength(barraContenidos), "la barra de contenidos de una clase cuenta como barra, entera");
   assert.ok(d.encabezado > 0 && d.pie > 0 && d.cabeza > 0 && d.scripts > 0 && d.estilos > 0);
+  assert.equal(d.marco, d.total - d.contenido + d.barra, "el marco es todo menos <main>, con la navegación de la carrera");
+  assert.equal(desglose(pagina("x".repeat(5000))).marco, d.marco, "el marco no crece con el contenido");
 });
 
 test("el total del sitio, las páginas de la más pesada a la más liviana, sin las redirecciones, y el tope", () => {
@@ -45,10 +47,13 @@ test("el total del sitio, las páginas de la más pesada a la más liviana, sin 
     assert.ok(sitio.total > sitio.html);
     assert.deepEqual(pasadas(sitio.paginas, 3).map((p) => p.ruta), ["/a/"]);
     assert.deepEqual(pasadas(sitio.paginas), [], `con el tope de ${TOPE_KB} KB ninguna`);
+    assert.deepEqual(marcosPasados(sitio.paginas, 0.1).map((p) => p.ruta), ["/a/", "/"], "el marco de las dos pasa un tope chico");
+    assert.deepEqual(marcosPasados(sitio.paginas), []);
     // La herramienta falla si alguna página pasa el tope, e imprime el total del sitio.
     const salida = execFileSync(process.execPath, [join(tools, "peso.mjs"), "--dist", dist], { encoding: "utf8" });
     assert.match(salida, /Total del sitio: .* KB en 4 archivos; 2 páginas HTML/);
     assert.throws(() => execFileSync(process.execPath, [join(tools, "peso.mjs"), "--dist", dist, "--tope", "3"], { stdio: "pipe" }), /pesa .* más que el tope de 3 KB/);
+    assert.throws(() => execFileSync(process.execPath, [join(tools, "peso.mjs"), "--dist", dist, "--tope-marco", "0.1"], { stdio: "pipe" }), /el marco de \/a\/ .* pesa .* más que el tope de 0.1 KB/);
   } finally {
     rmSync(dist, { recursive: true, force: true });
   }

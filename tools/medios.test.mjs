@@ -7,9 +7,10 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Marked } from "marked";
+import katex from "katex";
 import { validarContenido } from "./validar.mjs";
 import { RESERVADAS } from "./carrera.mjs";
-import { extensionesMedios, medidas, conImagenes, diagrama, imagenServida, imagenesDeContenido, revisarMedios, riesgosDeSvg, TOPE_IMAGEN_KB, ANCHO_MAXIMO, TEXTO_MINIMO } from "./medios.mjs";
+import { extensionesMedios, medidas, conImagenes, diagrama, imagenServida, imagenesDeContenido, revisarMedios, riesgosDeSvg, TOPE_IMAGEN_KB, ANCHO_MAXIMO, TEXTO_MINIMO, formula, compactarKatex, cssEstilosKatex, ESTILOS_KATEX } from "./medios.mjs";
 
 const tools = dirname(fileURLToPath(import.meta.url));
 const contenido = join(tools, "ejemplo");
@@ -201,9 +202,26 @@ const md = new Marked(extensionesMedios);
 test("las fórmulas salen armadas del build, en el renglón y aparte", () => {
   const html = md.parse("La energía es $E = mc^2$.\n\n$$\n\\frac{a}{b}\n$$\n\nY $$x$$ aparte en el párrafo.");
   assert.match(html, /<p>La energía es <span class="katex"><span class="katex-mathml"><math/);
-  assert.match(html, /<annotation encoding="application\/x-tex">E = mc\^2<\/annotation>/);
+  assert.match(html, /<math><mi>E<\/mi><mo>=<\/mo><mi>m<\/mi><msup><mi>c<\/mi><mn>2<\/mn><\/msup><\/math>/, "el MathML, sin el TeX ni el <mrow> de afuera");
   assert.match(html, /<div class="gufa-formula"><span class="katex-display">/);
   assert.match(html, /<p>Y <span class="katex-display">/);
+});
+
+test("el HTML de KaTeX pierde lo que no se ve ni se lee, y los estilos repetidos pasan a clases de la hoja", () => {
+  const original = katex.renderToString("\\neg(A \\lor B) = M[xx]", { throwOnError: false, strict: "ignore", output: "htmlAndMathml" });
+  const html = formula("\\neg(A \\lor B) = M[xx]", false);
+  assert.ok(html.length < original.length * 0.7, `de ${original.length} a ${html.length} bytes`);
+  for (const fuera of ["xmlns=", "<annotation", "<semantics>", 'stretchy="false"', 'style="height:1em;vertical-align:-0.25em;"']) assert.ok(!html.includes(fuera), fuera);
+  assert.match(html, /<span class="mbin m0">∨<\/span>/, "el operador con su espacio a cada lado, en un solo elemento");
+  assert.match(html, /<span class="mord mathnormal k[0-9a-z]+">M<\/span>/, "la corrección de itálica, como clase");
+  // Las reglas de esas clases están en la hoja, con los mismos valores.
+  const css = cssEstilosKatex();
+  for (const estilo of ESTILOS_KATEX) assert.ok(css.includes(`{${estilo.replace(/;$/, "")}}`), estilo);
+  assert.match(css, /\.katex \.m0\{margin-inline:0\.2222em\}/);
+  // Un estilo que no está en la lista queda en línea, y el texto de la fórmula no cambia.
+  assert.equal(compactarKatex('<span class="mord" style="margin-right:0.5em;">x</span>'), '<span class="mord" style="margin-right:0.5em;">x</span>');
+  const texto = (h) => h.replace(/<[^>]+>/g, "");
+  assert.equal(texto(html), texto(original).replace("\\neg(A \\lor B) = M[xx]", ""));
 });
 
 test("un precio, un $ escapado y el código quedan como están", () => {

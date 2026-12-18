@@ -158,7 +158,7 @@ npm run typecheck -w api
 
 Con el sitio armado con el camino de ejemplo, `node tools/probar-wikipedia.mjs` abre la palabra clave de su clase en compu y en celu, en cada idioma, y prueba la ficha: que se abra al tocarla o con el teclado y se cierre con Escape, con su botón o tocando afuera.
 
-Después de `npm run build`, `npm run peso` dice cuánto pesa el sitio y qué ocupa la clase más pesada, y falla si alguna página pasa el tope de 128 KB ([docs/peso.md](docs/peso.md)); con `-- --armar` arma el sitio antes y dice cuánto tardó.
+Después de `npm run build`, `npm run peso` dice cuánto pesa el sitio y qué ocupa la clase más pesada, y falla si alguna página pasa los topes: 32 KB de marco (lo que se repite en cada página) y 176 KB la página entera ([docs/peso.md](docs/peso.md)); con `-- --armar` arma el sitio antes y dice cuánto tardó.
 
 Después de `npm run build`, `npm run probar:navegador` abre cada clase del sitio compilado en Chromium, en cada idioma, contesta la pregunta previa y avanza dos pasos más, y falla si hay errores en la consola o si el avance no quedó guardado con el id que corresponde (el de la base, en un tramo común). También prueba la llave en Mi avance de punta a punta con dos navegadores y una API falsa, el alias (que viaje cifrado y que cambiarlo en un navegador llegue al otro) y el aviso para guardar (que aparezca después del primer logro y no antes, entre pasos sin llevarse el foco, y que «Ahora no» o Esc lo saquen). La primera vez instalá el navegador con `npx playwright install --only-shell chromium`.
 

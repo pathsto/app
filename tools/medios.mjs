@@ -69,6 +69,28 @@ export const ESTILOS_KATEX = [
   "margin-right:0.0359em;",
   "margin-right:0.0077em;",
   "margin-right:0.0278em;",
+  // Subíndices, superíndices y fracciones: la altura de la columna (vlist), su puntal (pstrut), dónde va cada pedazo
+  // (top) y el grosor de la raya de la fracción. Constantes de KaTeX, iguales en todas las fórmulas.
+  "height:2.7em;",
+  "height:3em;",
+  "top:-3.063em;margin-right:0.05em;",
+  "top:-2.55em;margin-left:0em;margin-right:0.05em;",
+  "top:-3.113em;margin-right:0.05em;",
+  "top:-2.655em;",
+  "top:-3.394em;",
+  "top:-3.23em;",
+  "top:-3em;",
+  "height:0.15em;",
+  "border-bottom-width:0.04em;",
+  "height:0.8389em;vertical-align:-0.1944em;",
+  "height:0.7651em;vertical-align:-0.15em;",
+  "height:1.1901em;vertical-align:-0.345em;",
+  "height:0.6667em;vertical-align:-0.0833em;",
+  "height:0.1514em;",
+  "height:0.3361em;",
+  "height:0.8451em;",
+  "height:0.345em;",
+  "margin-right:0.1076em;",
 ];
 const CLASE_ESTILO = new Map(ESTILOS_KATEX.map((estilo, i) => [estilo, `k${i.toString(36)}`]));
 /**
@@ -95,7 +117,8 @@ export const compactarKatex = (html) =>
     .replace(/<semantics>([\s\S]*?)<annotation encoding="application\/x-tex">[^<]*<\/annotation><\/semantics>/g, "$1")
     .replace(/<math([^>]*)><mrow>([\s\S]*?)<\/mrow><\/math>/g, (todo, atributos, dentro) => (equilibrado(dentro) ? `<math${atributos}>${dentro}</math>` : todo))
     .replaceAll(' stretchy="false"', "")
-    .replace(/ class="(mspace|katex-strut|mord(?: [a-z]+)*)" style="([^"]*)"/g, (todo, clase, estilo) => (CLASE_ESTILO.has(estilo) ? ` class="${clase} ${CLASE_ESTILO.get(estilo)}"` : todo))
+    .replace(/ class="(mspace|katex-strut|mord(?: [a-z]+)*|vlist|pstrut|frac-line)" style="([^"]*)"/g, (todo, clase, estilo) => (CLASE_ESTILO.has(estilo) ? ` class="${clase} ${CLASE_ESTILO.get(estilo)}"` : todo))
+    .replace(/<span style="([^"]*)">/g, (todo, estilo) => (CLASE_ESTILO.has(estilo) ? `<span class="${CLASE_ESTILO.get(estilo)}">` : todo))
     .replace(/<span class="mspace k([0-2])"><\/span><span class="(mbin|mrel)">([^<]*)<\/span><span class="mspace k\1"><\/span>/g, '<span class="$2 m$1">$3</span>');
 
 /** Si las etiquetas mrow de un pedazo de MathML abren y cierran parejas (para sacar la de afuera sin romper nada). */
@@ -156,7 +179,28 @@ export function diagrama(fuenteCompleta) {
   const nombre = [titulo, descripcion].filter(Boolean).join(". ");
   limpio = limpio.replace(/^<svg\b/, `<svg id="${id}" role="img"${nombre ? ` aria-label="${atributo(nombre)}"` : ""}`);
   if (ancho) limpio = limpio.replace(/^(<svg\b[^>]*\sstyle=")([^"]*)"/, `$1$2;width:${ancho}px;max-width:none;height:auto"`);
-  return `<figure class="gufa-diagrama" tabindex="0" style="overflow-x:auto">${limpio.trim()}</figure>\n`;
+  return `<figure class="gufa-diagrama" tabindex="0" style="overflow-x:auto">${compactarSvg(limpio.trim())}</figure>\n`;
+}
+
+/** Los atributos de geometría de un diagrama: posiciones, medidas, recorridos. */
+const GEOMETRIA = /(\s(?:points|x|y|x1|y1|x2|y2|cx|cy|r|rx|ry|width|height|dx|dy|d|transform|viewBox|refX|refY|markerWidth|markerHeight)=")([^"]*)"/g;
+/** Un número con más de cinco decimales. */
+const DECIMALES_DE_MAS = /-?\d+\.\d{6,}/g;
+
+/**
+ * El SVG de un diagrama sin lo que no se ve: beautiful-mermaid escribe las coordenadas con hasta 16 decimales
+ * (442.88749999999993) y sangra cada elemento. Las coordenadas van con cinco decimales, sin los espacios entre
+ * etiquetas (los <text> no llevan <tspan>, así que no se junta nada que se lea) y la hoja de estilos de adentro, sin
+ * comentarios ni sangría: un 14 % menos, y los 18 diagramas de los repos se ven igual, píxel a píxel en Chromium. Con dos
+ * o tres decimales ya cambia el suavizado de algunos bordes y letras.
+ */
+export function compactarSvg(svg) {
+  const redondear = (n) => String(Math.round(Number(n) * 1e5) / 1e5);
+  return svg
+    .replace(GEOMETRIA, (_, atributo, valor) => `${atributo}${valor.replace(DECIMALES_DE_MAS, redondear)}"`)
+    .replace(/<style>([\s\S]*?)<\/style>/g, (_, css) => `<style>${css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").replace(/\s*([{};:,])\s*/g, "$1").trim()}</style>`)
+    .replace(/>\s+</g, "><")
+    .replace(/\s+\/>/g, "/>");
 }
 
 // Dónde puede empezar un bloque: después de un salto de renglón (marked pregunta desde el segundo carácter del texto que

@@ -24,6 +24,12 @@ Si una página pasa un tope, el CI dice cuál, cuánto pesa y cuál de los dos p
 
 KaTeX arma cada fórmula dos veces: en HTML, la que se ve, y en MathML, la que leen el lector de pantalla y «Escuchar». En `logica/01`, con 80 fórmulas, eran 65 KB de los 153 de la página. Al armar el sitio, `compactarKatex` (`tools/medios.mjs`) les saca lo que no cambia nada en la pantalla ni en el lector: el `xmlns` de `<math>`, el TeX original en `<annotation>`, el `<mrow>` de afuera, `stretchy="false"`, y pasa los estilos en línea que se repiten en casi cada fórmula (los espacios, la altura de los renglones, la corrección de itálica de las letras más usadas) a clases cortas de la hoja de estilos de KaTeX, que se baja una vez y queda en caché. Un operador con el mismo espacio a cada lado, que eran tres elementos, queda en uno. Las fórmulas pesan un 41 % menos y se ven igual: comparadas píxel a píxel en Chromium, las 113 fórmulas distintas de los repos, a 900 y a 260 px de ancho. `logica/01` pasó de 153,3 KB a 124,5 KB, `logica/02` de 153,0 KB a 126,0 KB y `arquitectura-so/01`, de 170,6 KB a 156,0 KB (en inglés, de 162,1 KB a 147,3 KB) (`ciberseguridad` en `8339d4c`, `base` en `9bf6142`).
 
+## Los diagramas
+
+beautiful-mermaid escribe las coordenadas con hasta 16 decimales (`442.88749999999993`) y sangra cada elemento. `compactarSvg` (`tools/medios.mjs`) deja cinco decimales, saca los espacios entre etiquetas y la sangría y los comentarios de la hoja de estilos de adentro: un 14 % menos, y los 18 diagramas de los repos se ven igual, píxel a píxel en Chromium. Con dos o tres decimales ya cambia el suavizado de algunos bordes y letras.
+
+Con esto y los estilos de subíndices, superíndices y fracciones sumados a `ESTILOS_KATEX` (las 193 fórmulas de los repos siguen idénticas), `arquitectura-so/02` pasa de 205,8 KB a 198,3 KB (`ciberseguridad` en `a6a6f67`).
+
 ## Qué ocupaba una clase y qué se sacó
 
 Medido con `tools/peso.mjs` sobre la clase más pesada, `intro-seguridad/02` en inglés, armada con los caminos de `caminos.json` (`ciberseguridad` en `232d5cd`, `base` en `eae3fb6`), antes (`main` en `4808b8f`) y después de este cambio:

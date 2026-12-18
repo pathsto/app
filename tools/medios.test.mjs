@@ -10,7 +10,7 @@ import { Marked } from "marked";
 import katex from "katex";
 import { validarContenido } from "./validar.mjs";
 import { RESERVADAS } from "./carrera.mjs";
-import { extensionesMedios, medidas, conImagenes, diagrama, imagenServida, imagenesDeContenido, revisarMedios, riesgosDeSvg, TOPE_IMAGEN_KB, ANCHO_MAXIMO, TEXTO_MINIMO, formula, compactarKatex, cssEstilosKatex, ESTILOS_KATEX } from "./medios.mjs";
+import { extensionesMedios, medidas, conImagenes, diagrama, imagenServida, imagenesDeContenido, revisarMedios, riesgosDeSvg, TOPE_IMAGEN_KB, ANCHO_MAXIMO, TEXTO_MINIMO, formula, compactarKatex, cssEstilosKatex, ESTILOS_KATEX, compactarSvg } from "./medios.mjs";
 
 const tools = dirname(fileURLToPath(import.meta.url));
 const contenido = join(tools, "ejemplo");
@@ -239,7 +239,10 @@ test("un diagrama sale como SVG dentro de la página, con nombre, los colores de
   const id = /<svg id="([^"]+)"/.exec(html)[1];
   assert.match(html, new RegExp(`id="${id}-arrowhead"`));
   assert.match(html, new RegExp(`url\\(#${id}-arrowhead\\)`));
-  assert.match(html, new RegExp(`#${id} text \\{ font-family: inherit; \\}`));
+  assert.match(html, new RegExp(`#${id} text\\{font-family:inherit;\\}`));
+  // Compacto: sin sangría ni comentarios, y las coordenadas con hasta cinco decimales.
+  assert.doesNotMatch(html, />\s+<|\/\*/);
+  assert.equal(compactarSvg('<svg viewBox="0 0 10.123456789 5"><polyline points="442.88749999999993,76.9 1,2"/>\n  <text x="3.1234567">π 3.14159265</text></svg>'), '<svg viewBox="0 0 10.12346 5"><polyline points="442.8875,76.9 1,2"/><text x="3.12346">π 3.14159265</text></svg>', "el texto que se lee no se toca");
   assert.doesNotMatch(html, /^\s*svg \{/m);
   assert.notEqual(id, /<svg id="([^"]+)"/.exec(diagrama("flowchart LR\n  accTitle: Otro\n  A --> C"))[1]);
 });

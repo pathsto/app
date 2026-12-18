@@ -2,7 +2,7 @@
 
 Paths To ya no corre en momo. El sitio y la API de avances están en el Worker de Cloudflare de pathsto.org ([cloudflare.md](cloudflare.md)), sin cuentas: el avance queda en el navegador y viaja cifrado con una llave ([llevar-avance.md](llevar-avance.md)). Este repo ya no tiene `Dockerfile`, `docker-compose.yml`, `.env.example` ni `deploy/Caddyfile`.
 
-Lo único que queda en momo es la API vieja, con su Postgres, que sigue detrás de `pathsto.org/api/*` mientras `API_ORIGIN` esté en `wrangler.toml`. Sirve para una sola cosa: que quien tenía cuenta (la única es la de Marcos) baje lo suyo con `https://pathsto.org/api/exportar` y lo suba en `/avance/`.
+Hecho el corte (2026-12-18): `API_ORIGIN` salió de `wrangler.toml`, el resto de `/api/*` da 404 y la API vieja de momo, con su Postgres, está apagada. Su último respaldo queda en momo.
 
 ## Hasta el corte
 

@@ -5,8 +5,8 @@
 // lo ve. Guarda la fecha en que se escribió, así al juntar dos avances gana el más nuevo, también si se borró (alias
 // vacío): borrarlo en un dispositivo lo borra en los otros.
 //
-// El aviso para guardar aparece sin llave y después del primer logro (el primer paso completo de una clase, una clase
-// terminada, un repaso, un intento), nunca antes de aprender nada. Si se descarta, vuelve recién con CADA logros más. Lo que hace falta para eso (los logros y si
+// El aviso para guardar aparece sin llave y después del primer logro (el primer paso completo de una clase que no sea la
+// pregunta previa, una clase terminada, un repaso, un intento), nunca antes de aprender nada. Si se descarta, vuelve recién con CADA logros más. Lo que hace falta para eso (los logros y si
 // se descartó o se salteó la pregunta del alias) es de este dispositivo: gufa-avisos, sin «:», no viaja.
 //
 // Las funciones puras se prueban con node --test (tools/avisos.test.mjs). Los scripts en línea de PreguntaAlias.astro y

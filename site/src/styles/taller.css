@@ -21,6 +21,8 @@
   --panel: #edf3ff;
   --panel-2: #f6f8fe;
   --linea: #c2cee7;
+  /* El borde de los campos y los botones secundarios: 3:1 sobre el fondo y el panel (--linea es para separar, no llega). */
+  --borde-control: #7486b3;
   --acento: #2349ce;
   --acento-hondo: #18338f;
   --sobre-acento: #ffffff;
@@ -45,8 +47,9 @@
   --t-h2: 2rem;
   --t-h3: 1.5rem;
   --t-h4: 1.25rem;
-  /* Espacio y medidas */
-  --ancho: 70rem;
+  /* Espacio y medidas. --ancho es el de todo el sitio, acá y en ningún otro lado: encabezado, pie y contenido quedan
+     alineados en todas las páginas. La lectura larga guarda su medida adentro (--ancho-lectura, .caja-lectura). */
+  --ancho: 92rem;
   --ancho-lectura: 49rem;
   --margen: max(1.25rem, 5vw);
   --alto-nav: 5.5rem;
@@ -63,6 +66,7 @@
   --panel: #18234a;
   --panel-2: #131c3c;
   --linea: #33416e;
+  --borde-control: #6a7db8;
   --acento: #93b1ff;
   --acento-hondo: #c6d5ff;
   --sobre-acento: #0e1630;
@@ -85,6 +89,7 @@
     --panel: #18234a;
     --panel-2: #131c3c;
     --linea: #33416e;
+    --borde-control: #6a7db8;
     --acento: #93b1ff;
     --acento-hondo: #c6d5ff;
     --sobre-acento: #0e1630;
@@ -223,14 +228,19 @@ hr {
   top: 1rem;
 }
 
-/* --- Caja: el ancho de cada página. La lectura de una clase usa una más angosta. */
-.caja {
+/* --- Caja: el ancho de cada página, el mismo en todas. En una lectura (una clase, Cómo funciona) la caja es igual, así
+   arranca donde arranca el logo, y lo de adentro guarda un largo de renglón cómodo, pegado a la izquierda. */
+.caja,
+.caja-lectura {
   width: min(var(--ancho), 100% - 2 * var(--margen));
   margin-inline: auto;
 }
-.caja-lectura {
-  width: min(var(--ancho-lectura), 100% - 2 * var(--margen));
-  margin-inline: auto;
+.caja-lectura > * {
+  max-width: var(--ancho-lectura);
+}
+/* Los párrafos sueltos tampoco se estiran a todo el ancho. */
+.caja :where(p) {
+  max-width: 75ch;
 }
 
 /* --- Rótulo chico arriba del título: «Materia 14 · 16 clases» */
@@ -281,7 +291,7 @@ hr {
 .gufa-boton.gufa-secundario {
   background: var(--fondo);
   color: var(--acento);
-  border-color: var(--linea);
+  border-color: var(--borde-control);
 }
 .btn.secundario:hover,
 .gufa-boton.gufa-secundario:hover {
@@ -647,7 +657,7 @@ select {
   font: inherit;
   color: var(--tinta);
   background: var(--fondo);
-  border: 1px solid var(--linea);
+  border: 1px solid var(--borde-control);
   border-radius: 0.5rem;
 }
 input[type="email"],

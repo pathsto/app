@@ -232,7 +232,7 @@
     "primer_paso": "Step {paso} · start here",
     "programa": "Syllabus",
     "desafio": "Challenge {numero}",
-    "cuenta": "Take my progress",
+    "cuenta": "Save my progress",
     "acerca": "How it works",
     "sinClases": "{t} · no classes yet",
     "evaluacion": "Assessment"
@@ -1165,15 +1165,15 @@
     "noDisponible": "Saving with a key isn't available right now. Your progress is still in this browser, and you can download it as a file.",
     "saber": {
       "link": "Anyone with the link can see, change and delete your progress. We can't open it: it's encrypted.",
-      "perder": "If you lose the link, or no one uses it for a year, what's saved is lost. Keep it in a password manager or in a message to yourself.",
+      "perder": "If you lose the link or no one uses it for a year, what's saved with it is deleted; what's in this browser stays. Keep it in a password manager or in a message to yourself.",
       "archivo": "The backup file isn't encrypted and doesn't go through the server."
     },
     "crear": {
       "titulo": "Save your progress",
-      "intro": "Your progress is only in this browser. With a key it's saved, encrypted, and you open it on another device with a link.",
+      "intro": "With a key you can open it on another device. It's encrypted.",
       "boton": "Create my key",
       "creando": "Creating your key…",
-      "lista": "Done. Save the link or the QR code now: without them you won't be able to recover your progress.",
+      "lista": "Done. Save the link or the QR code now.",
       "robot": "Before creating it, wait for the check below to finish."
     },
     "recuperar": {
@@ -1199,8 +1199,7 @@
       "nombre": "This browser uses the key <strong>{nombre}</strong>.",
       "mostrar": "Show link and QR",
       "ocultar": "Hide link and QR",
-      "aviso": "Anyone with this link or this QR code can open, change and delete your progress.",
-      "link": "Your key's link",
+        "link": "Your key's link",
       "copiar": "Copy the link",
       "copiado": "Copied.",
       "qr": "QR code with your key's link"
@@ -1255,7 +1254,7 @@
       "titulo": "What we call you",
       "campo": "Your alias",
       "opcional": "(optional)",
-      "nota": "You don't need your real name: a nickname is fine. It stays in this browser and, if you save your progress with a key, it travels encrypted with it.",
+      "nota": "A nickname is fine. It stays in this browser and, with a key, travels encrypted.",
       "guardar": "Save",
       "saltear": "Skip",
       "borrar": "Delete",

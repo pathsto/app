@@ -233,7 +233,7 @@ test("la barra lateral de cada página: solo la carrera y la materia actuales, e
   assert.deepEqual(materia.entries[0], { type: "link", label: "Programa", href: "/ejemplo/tramos/contar/", isCurrent: false, badge: undefined, attrs: {} });
   assert.ok(materia.entries.some((e) => e.href === "/ejemplo/tramos/contar/01/" && e.isCurrent), "la clase actual queda marcada");
   assert.ok(!enlaces(clase.barra).some((h) => h.includes("/tramos/leer/")), "las otras materias no están en la barra");
-  assert.deepEqual(clase.barra.slice(-2).map((e) => e.label), ["Llevar mi avance", "Cómo funciona"]);
+  assert.deepEqual(clase.barra.slice(-2).map((e) => e.label), ["Guardar mi avance", "Cómo funciona"]);
   // Página anterior y siguiente: las del recorrido completo de la carrera, como antes.
   const { prev, next } = anteriorYSiguiente(clase.recorrido);
   assert.equal(prev.href, "/ejemplo/tramos/contar/");

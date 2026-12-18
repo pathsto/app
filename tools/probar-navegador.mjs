@@ -32,6 +32,7 @@
 // ahí, que viaje cifrado y que cambiarlo o borrarlo en un navegador llegue al otro al sincronizar. El aviso para guardar:
 // que no aparezca antes del primer logro, sí al terminar una clase, sin correr la página, y que «Ahora no» lo saque hasta
 // tener más avance.
+// Un solo ancho: en todas las páginas, el logo, el encabezado, el contenedor y el pie quedan alineados.
 // Uso: npm run build && npm run probar:navegador  (o node tools/probar-navegador.mjs [carpeta del sitio])
 // Necesita Chromium para Playwright: npx playwright install --only-shell chromium
 import assert from "node:assert/strict";
@@ -260,6 +261,7 @@ try {
   for (const ruta of ["/", "/en/", castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarPie);
   for (const ruta of ["/mi-avance/", "/en/mi-avance/"]) await probarLlevar(ruta);
   await probarMiAvanceSinSalto();
+  await probarAnchoUnico([...new Set(["/", "/en/", "/mi-avance/", "/acerca/", caminoDelBuild, `${caminoDelBuild}correlatividades/`, tramoDelBuild, claseDelBuild, ...conDesafio.slice(0, 1)])].filter((r) => existsSync(join(DIST, r, "index.html"))));
   for (const prefijo of ["", "/en"]) await probarAlias(prefijo);
   for (const ruta of [castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarAvisoGuardar(ruta);
   for (const ruta of conMedios) await probarPagina(ruta, probarMedios);
@@ -928,41 +930,90 @@ async function probarLlevar(ruta) {
 }
 
 /**
- * Mi avance no se corre al cargar, sin llave y con llave, en compu y en celu: ni las tarjetas del final (alias, llave,
- * recuperar), ni el renglón de dónde está el avance, ni el pie. Tampoco al llegar con #guardar o #alias (desde el aviso
- * para guardar o la tarjeta del alias): la página va a la tarjeta recién cuando cargó, y el # vuelve a la dirección.
+ * Mi avance no se corre al cargar, sin llave y con llave, en compu y en celu (390 y 320 px): ni las tarjetas del final
+ * (alias, llave, recuperar), ni el renglón de dónde está el avance, ni el pie. Tampoco al llegar con #guardar o #alias
+ * (desde el aviso para guardar o la tarjeta del alias): la página va a la tarjeta recién cuando cargó y llegó la fuente, y
+ * el # vuelve a la dirección. La fuente llega en tres momentos (nunca, a los 150 ms y a los 400 ms, cerca de load):
+ * si la página fuera a la tarjeta en el mismo cuadro en que cambia la fuente, la tarjeta se correría a la vista. Con la
+ * fuente bloqueada solamente, la prueba pasaba de casualidad.
  */
 async function probarMiAvanceSinSalto() {
   const api = apiFalsa();
   const errores = [];
   try {
-    for (const [ancho, alto] of [[1440, 900], [390, 844]]) {
+    for (const [ancho, alto] of [[1440, 900], [390, 844], [320, 640]]) {
       for (const llave of [false, true]) {
         for (const hash of ["", "#guardar", "#alias"]) {
-          const { contexto, page } = await abrirConApi(api, errores, { viewport: { width: ancho, height: alto } });
-          try {
-            await page.goto(`${base}/`, { waitUntil: "load" });
-            if (llave) await page.evaluate(() => localStorage.setItem("gufa-llave", JSON.stringify({ clave: "AAAAAAAAAAAAAAAAAAAAAA", nombre: "zorro-azul-42", version: 1, firma: null, cuando: Date.now() })));
-            await anotarSaltos(page);
-            await page.goto(`${base}/mi-avance/${hash}`, { waitUntil: "load" });
-            await page.waitForTimeout(400);
-            const nuestros = await page.evaluate(() => window.__saltosNuestros);
-            assert.deepEqual(nuestros, [], `a ${ancho}px, ${llave ? "con" : "sin"} llave${hash ? ` y ${hash}` : ""}, se corre al cargar: ${nuestros.join(", ")}`);
-            if (hash) {
-              assert.ok(page.url().endsWith(hash), `al llegar con ${hash}, el # no volvió a la dirección`);
-              const arriba = await page.locator(hash).evaluate((el) => Math.round(el.getBoundingClientRect().top));
-              assert.ok(arriba >= -1 && arriba < 60, `al llegar con ${hash}, la tarjeta no queda arriba (${arriba}px)`);
+          for (const fuente of [null, 150, 400]) {
+            const { contexto, page } = await abrirConApi(api, errores, { viewport: { width: ancho, height: alto } });
+            const caso = `a ${ancho}px, ${llave ? "con" : "sin"} llave${hash ? ` y ${hash}` : ""}, ${fuente === null ? "sin fuente" : `con la fuente a los ${fuente} ms`}`;
+            try {
+              await page.goto(`${base}/`, { waitUntil: "load" });
+              if (llave) await page.evaluate(() => localStorage.setItem("gufa-llave", JSON.stringify({ clave: "AAAAAAAAAAAAAAAAAAAAAA", nombre: "zorro-azul-42", version: 1, firma: null, cuando: Date.now() })));
+              await anotarSaltos(page, { fuente });
+              await page.goto(`${base}/mi-avance/${hash}`, { waitUntil: "load" });
+              await page.waitForTimeout(fuente === null ? 400 : fuente + 400);
+              // Con la fuente, lo de arriba (el renglón de dónde está el avance) se corre cuando llega, como en cualquier
+              // página: se mira lo de abajo, que es lo que se ve después de ir a la tarjeta.
+              const nuestros = await page.evaluate((f) => (f === null ? window.__saltosNuestros : window.__saltosAbajo), fuente);
+              assert.deepEqual(nuestros, [], `${caso}, se corre al cargar: ${nuestros.join(", ")}`);
+              if (hash) {
+                assert.ok(page.url().endsWith(hash), `${caso}, el # no volvió a la dirección`);
+                // Arriba, o tan arriba como se puede: en compu la grilla está cerca del final y la página no baja más.
+                const [arriba, alFinal] = await page.locator(hash).evaluate((el) => [Math.round(el.getBoundingClientRect().top), scrollY + innerHeight >= document.documentElement.scrollHeight - 1]);
+                assert.ok(arriba >= -1 && (arriba < 60 || alFinal), `${caso}, la tarjeta no queda arriba (${arriba}px)`);
+              }
+            } finally {
+              await contexto.close();
             }
-          } finally {
-            await contexto.close();
           }
         }
       }
     }
-    console.log("ok /mi-avance/ sin salto (sin y con llave, con #guardar y #alias, compu y celu)");
+    console.log("ok /mi-avance/ sin salto (sin y con llave, con #guardar y #alias, a 1440, 390 y 320 px, con la fuente antes y después de load)");
   } catch (e) {
     fallas.push("/mi-avance/ sin salto");
     console.error(`FALLA /mi-avance/ sin salto: ${e.message}`);
+  }
+}
+
+/**
+ * Un solo ancho en todo el sitio (--ancho, taller.css): en cada página, el logo arranca en el mismo lugar y el contenedor
+ * (la caja del contenido o, en una clase con la barra al costado, la grilla de las dos) tiene el mismo borde izquierdo y el
+ * mismo ancho que el encabezado y el pie. En celu, en una compu angosta, en una de 1440 y en una ancha.
+ */
+async function probarAnchoUnico(rutas) {
+  const contexto = await navegador.newContext();
+  try {
+    const page = await contexto.newPage();
+    await contexto.route("**/*", (r) => (new URL(r.request().url()).origin !== base ? r.fulfill({ status: 204, body: "" }) : new URL(r.request().url()).pathname.startsWith("/api/") ? r.fulfill({ status: 401, contentType: "application/json", body: "{}" }) : r.continue()));
+    for (const ancho of [390, 1100, 1440, 1920]) {
+      await page.setViewportSize({ width: ancho, height: 900 });
+      let primera = null;
+      for (const ruta of rutas) {
+        await page.goto(base + ruta, { waitUntil: "load" });
+        const m = await page.evaluate(() => {
+          const caja = (el) => {
+            const b = el.getBoundingClientRect();
+            return { izq: Math.round(b.left), ancho: Math.round(b.width) };
+          };
+          const grilla = document.querySelector(".con-contenidos");
+          const contenedor = grilla && getComputedStyle(grilla).display === "grid" ? grilla : document.querySelector("main :is(.caja, .caja-lectura)");
+          return { logo: Math.round(document.querySelector(".encabezado .marca").getBoundingClientRect().left), encabezado: caja(document.querySelector(".encabezado .caja")), contenedor: caja(contenedor), pie: caja(document.querySelector(".gufa-pie .caja")) };
+        });
+        assert.deepEqual(m.contenedor, m.encabezado, `a ${ancho}px, en ${ruta} el contenedor no está alineado con el encabezado`);
+        assert.deepEqual(m.pie, m.encabezado, `a ${ancho}px, en ${ruta} el pie no está alineado con el encabezado`);
+        primera ??= { ruta, ...m };
+        assert.equal(m.logo, primera.logo, `a ${ancho}px, el logo está en ${m.logo}px en ${ruta} y en ${primera.logo}px en ${primera.ruta}`);
+        assert.deepEqual(m.encabezado, primera.encabezado, `a ${ancho}px, el encabezado de ${ruta} no mide lo mismo que el de ${primera.ruta}`);
+      }
+    }
+    console.log(`ok un solo ancho (${rutas.length} páginas, de 390 a 1920 px: el logo, el encabezado, el contenedor y el pie alineados)`);
+  } catch (e) {
+    fallas.push("un solo ancho");
+    console.error(`FALLA un solo ancho: ${e.message}`);
+  } finally {
+    await contexto.close();
   }
 }
 
@@ -980,14 +1031,21 @@ async function abrirConApi(api, errores, opciones = {}) {
 }
 
 /**
- * Lo que se corre al cargar (layout-shift sin un toque reciente) en el contenido, anotado desde antes de pintar. Sin la
- * fuente (cuando llega, cambia el ancho de las letras y eso es otra cosa) y sin el encabezado, que mira probarSinSalto.
+ * Lo que se corre al cargar (layout-shift sin un toque reciente) en el contenido, anotado desde antes de pintar. Sin el
+ * encabezado, que mira probarSinSalto. Por defecto sin la fuente (cuando llega, cambia el ancho de las letras y eso es
+ * otra cosa); con fuente, la fuente llega a esos milisegundos, para probar que nada nuestro se corre cuando llega.
  */
-async function anotarSaltos(page) {
-  await page.route("**/*.woff2", (r) => r.fulfill({ status: 404, body: "" }));
+async function anotarSaltos(page, { fuente = null } = {}) {
+  // Sin la fuente, o con la fuente que tarda esos milisegundos (para probar lo que pasa cuando llega).
+  await page.route("**/*.woff2", async (r) => {
+    if (fuente === null) return r.fulfill({ status: 404, body: "" });
+    await new Promise((ok) => setTimeout(ok, fuente));
+    return r.continue();
+  });
   await page.addInitScript(() => {
     window.__saltos = [];
     window.__saltosNuestros = [];
+    window.__saltosAbajo = [];
     new PerformanceObserver((l) =>
       l.getEntries().forEach((e) => {
         if (e.hadRecentInput) return;
@@ -995,6 +1053,7 @@ async function anotarSaltos(page) {
           const el = x.node?.nodeType === 1 ? x.node : x.node?.parentElement;
           if (el && !el.closest(".encabezado")) window.__saltos.push(`${el.tagName}.${el.className}`);
           if (el?.closest(".llevar-grilla, .gufa-pie, #avance-donde, .desde-link")) window.__saltosNuestros.push(`${el.tagName}.${el.className}`);
+          if (el?.closest(".llevar-grilla, .gufa-pie")) window.__saltosAbajo.push(`${el.tagName}.${el.className}`);
         }
       }),
     ).observe({ type: "layout-shift", buffered: true });
@@ -1003,7 +1062,7 @@ async function anotarSaltos(page) {
 
 /**
  * El alias de punta a punta, con dos navegadores (una compu y un celu) y la API falsa. En la página del camino aparece la
- * pregunta (opcional, que aclara que no hace falta el nombre real), sin correr la página; al guardar, el enlace de arriba
+ * pregunta (opcional, que aclara que puede ser un apodo), sin correr la página; al guardar, el enlace de arriba
  * muestra el alias y el foco pasa al «Listo» (un Enter de más no hace nada). Antes de aprender nada, la tarjeta no ofrece
  * la llave; con un logro, sí, con un botón (no se crea sola) que lleva a /mi-avance/#guardar con el foco en el título. Con
  * la llave, el alias viaja cifrado (el servidor no lo ve): el celu lo recibe con el link y ya no pregunta; un cambio en Mi
@@ -1042,7 +1101,7 @@ async function probarAlias(prefijo) {
     await A.goto(camino, { waitUntil: "load" });
     const pregunta = A.locator("[data-pregunta-alias]");
     await pregunta.waitFor({ state: "visible" });
-    await assertTexto(pregunta, en ? /What should we call you\?.*\(optional\).*real name/s : /¿Cómo querés que te llamemos\?.*\(opcional\).*nombre real/s);
+    await assertTexto(pregunta, en ? /What should we call you\?.*\(optional\).*nickname/s : /¿Cómo querés que te llamemos\?.*\(opcional\).*apodo/s);
     assert.ok(await A.locator("[data-aviso-guardar]").first().isHidden(), "antes de aprender nada no hay aviso para guardar");
     const campoAlias = pregunta.locator("[data-alias-campo]");
     assert.equal(await campoAlias.getAttribute("autocomplete"), "nickname");

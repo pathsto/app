@@ -331,16 +331,28 @@ export function iniciarLlevar(raiz: HTMLElement) {
     }
     if (!destino || !["alias", "guardar", "recuperar"].includes(hash)) return;
     // El foco va al título de la tarjeta, no a un botón: un Enter de más no crea la llave. En recuperar, sin llave, al
-    // campo del link. Se hace después de que la página terminó de cargar y de dibujar lo de arriba (que corre la tarjeta).
-    const enfocar = () => {
+    // campo del link. Se hace cuando la página ya no se mueve (asentada()): si se fuera a la tarjeta antes, lo que cambia
+    // arriba o en la tarjeta en ese momento (la fuente que llega, el aviso de que la API no está) la correría a la vista.
+    void asentada().then(() => {
       if (diferido) history.replaceState(history.state, "", `${location.pathname}${location.search}#${hash}`);
       destino.scrollIntoView({ block: "start" });
       const objetivo = hash === "recuperar" && !llaveGuardada() && !conLink ? campo : destino.querySelector<HTMLElement>("h2");
       objetivo?.focus({ preventScroll: true });
-    };
-    if (document.readyState === "complete") enfocar();
-    else addEventListener("load", () => setTimeout(enfocar), { once: true });
+    });
   };
+
+  /**
+   * Cuando la página terminó de moverse: cargó (load), llegó la fuente (que cambia el ancho de las letras y, con eso, el
+   * alto de todo) y la API contestó si está o no (sin API, la tarjeta de la llave cambia). A la API se la espera hasta
+   * 1,5 s. Después, dos cuadros: lo último que cambió ya se dibujó y el desplazamiento cae en un cuadro propio.
+   */
+  async function asentada() {
+    if (document.readyState !== "complete") await new Promise((ok) => addEventListener("load", ok, { once: true }));
+    // Recién después de load: antes, la fuente puede no haber empezado a cargar y fonts.ready ya estaría resuelto.
+    await document.fonts?.ready;
+    await Promise.race([lista, new Promise((ok) => setTimeout(ok, 1500))]);
+    await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+  }
 
   $("[data-desde-link]").hidden = true;
   raiz.dataset.listo = "";

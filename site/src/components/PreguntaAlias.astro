@@ -33,7 +33,7 @@ const textos = Object.fromEntries(["listo", "listoConLlave", "guardado", "borrad
         </label>
         <input id={campo} type="text" maxlength={LARGO_ALIAS} autocomplete="nickname" aria-describedby={nota} autocapitalize="words" spellcheck="false" enterkeyhint="done" data-alias-campo />
         <p class="gufa-nota" id={nota}>{t("avisos.alias.nota")}</p>
-        <p class="botones">
+        <p class="botones al-pie">
           <button type="submit" class="btn">{t("avisos.alias.guardar")}</button>
           <button type="button" class="btn secundario" data-alias-borrar>{t("avisos.alias.borrar")}</button>
         </p>

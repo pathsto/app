@@ -287,7 +287,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     }
 
     {/* Cómo te llamamos, guardar y llevar tu avance (la llave) y recuperarlo (docs/llevar-avance.md). En compu, tres
-        columnas; en celu, una debajo de la otra. */}
+        columnas iguales, de la misma altura y con los botones al pie; en tablet, dos; en celu, una debajo de la otra. */}
     <div class="llevar-grilla">
       <PreguntaAlias idioma={idioma} modo="editar" />
 
@@ -308,26 +308,26 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
           })();
         </script>
         <p class="gufa-nota" data-con-llave data-ultima></p>
+        {/* Lo que hay que saber, antes de los botones: se lee antes de crear la llave. */}
+        <ul class="saber">
+          <li>{t("llevar.saber.link")}</li>
+          <li>{t("llevar.saber.perder")}</li>
+          <li>{t("llevar.saber.archivo")}</li>
+        </ul>
         <div class="turnstile" data-turnstile hidden></div>
-        <p class="botones">
+        <p class="botones al-pie">
           <button type="button" class="btn" data-crear data-sin-llave>{t("llevar.crear.boton")}</button>
           <button type="button" class="btn" data-mostrar data-con-llave aria-expanded="false" aria-controls="llave-a-la-vista">{t("llevar.llave.mostrar")}</button>
           <button type="button" class="btn secundario" data-sincronizar data-con-llave>{t("llevar.sincro.boton")}</button>
           <button type="button" class="btn secundario" data-bajar>{t("llevar.archivo.bajar")}</button>
         </p>
         <div id="llave-a-la-vista" class="llave-a-la-vista" data-a-la-vista hidden>
-          <p class="gufa-nota">{t("llevar.llave.aviso")}</p>
           <label class="gufa-label" for="llave-link">{t("llevar.llave.link")}</label>
           <input id="llave-link" type="text" readonly data-link />
           <p class="botones"><button type="button" class="btn secundario" data-copiar>{t("llevar.llave.copiar")}</button> <span class="gufa-nota" role="status" data-copiado></span></p>
           <div class="qr" data-qr role="img" aria-label={t("llevar.llave.qr")}></div>
         </div>
         <p class="gufa-aviso estado" role="status" data-estado-guardar></p>
-        <ul class="saber">
-          <li>{t("llevar.saber.link")}</li>
-          <li>{t("llevar.saber.perder")}</li>
-          <li>{t("llevar.saber.archivo")}</li>
-        </ul>
         <p class="botones" data-con-llave>
           <button type="button" class="btn secundario gufa-peligro" data-pedir="salir">{t("llevar.salir.boton")}</button>
           <button type="button" class="btn secundario gufa-peligro" data-pedir="borrar">{t("llevar.borrar.boton")}</button>
@@ -359,7 +359,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
           <p class="gufa-nota">{t("llevar.recuperar.qr")}</p>
           <p class="botones"><button type="submit" class="btn">{t("llevar.recuperar.boton")}</button></p>
         </form>
-        <p class="botones">
+        <p class="botones al-pie">
           <label class="btn secundario subir">
             {t("llevar.archivo.subir")}
             <input type="file" accept="application/json,.json" data-subir />
@@ -514,6 +514,8 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     margin-top: clamp(2.5rem, 5vw, 3.5rem);
   }
   .gufa-avance .llevar-tarjeta {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     padding: 1.25rem 1.4rem;
     border: 1px solid var(--linea);
@@ -521,7 +523,8 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     background: var(--panel);
   }
   .gufa-avance .llevar-tarjeta > * + *,
-  .gufa-avance .llevar-tarjeta form > * + * {
+  .gufa-avance .llevar-tarjeta form > * + *,
+  .gufa-avance .llave-a-la-vista > * + * {
     margin-top: 0.75rem;
   }
   .gufa-avance .llevar-tarjeta h2 {
@@ -596,14 +599,27 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     width: 100%;
     height: auto;
   }
-  /* En compu, una fila de tres: el alias y recuperar a los costados, la llave (que tiene más) en el medio, más ancha. */
-  @media (min-width: 64rem) {
+  /* En compu, una fila de tres columnas iguales (unos 45 caracteres por renglón con la página a 92rem), de la misma
+     altura. */
+  @media (min-width: 72rem) {
     .gufa-avance .llevar-grilla {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: stretch;
+    }
+    /* Los botones principales, al pie: quedan a la misma altura en las tres. El padding deja el mismo aire que el margen
+       de siempre en la tarjeta más alta, que no tiene lugar de más. */
+    .gufa-avance .llevar-tarjeta .al-pie {
+      margin-top: auto;
+      padding-top: 0.75rem;
+    }
+    .gufa-avance #alias form {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
     }
   }
   /* Entre el celu y la compu, dos columnas: el alias y, debajo, recuperar; la llave a la derecha. */
-  @media (min-width: 40rem) and (max-width: 63.99rem) {
+  @media (min-width: 40rem) and (max-width: 71.99rem) {
     .gufa-avance .llevar-grilla {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
       grid-template-rows: auto 1fr;

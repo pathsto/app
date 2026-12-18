@@ -343,11 +343,8 @@ const CAMBIA = ["propone", "revisa", "entra", "sitio"];
 </Pagina>
 
 <style is:global>
-  /* La portada usa más ancho que el resto del sitio (encabezado y pie incluidos, para que todo quede alineado): las
-     secciones van en grillas de dos columnas en compu y los párrafos guardan su largo de línea (.lead, 60ch). */
-  :root:has(.gufa-portada) {
-    --ancho: 92rem;
-  }
+  /* La portada usa el ancho del sitio (--ancho, taller.css): las secciones van en grillas de dos columnas en compu y los
+     párrafos guardan su largo de línea (.lead, 60ch). */
   .hero h1 {
     max-width: 18ch;
   }

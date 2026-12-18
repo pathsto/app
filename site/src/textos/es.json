@@ -232,7 +232,7 @@
     "primer_paso": "Paso {paso} · empezá acá",
     "programa": "Programa",
     "desafio": "Desafío {numero}",
-    "cuenta": "Llevar mi avance",
+    "cuenta": "Guardar mi avance",
     "acerca": "Cómo funciona",
     "sinClases": "{t} · todavía sin clases",
     "evaluacion": "Evaluación"
@@ -1165,15 +1165,15 @@
     "noDisponible": "Ahora no se puede guardar con llave. Tu avance sigue en este navegador, y podés bajarlo como archivo.",
     "saber": {
       "link": "Quien tenga el link puede ver, cambiar y borrar tu avance. Nosotros no podemos abrirlo: va cifrado.",
-      "perder": "Si perdés el link, o nadie lo usa en un año, lo guardado se pierde. Guardalo en un gestor de contraseñas o en un mensaje para vos.",
+      "perder": "Si perdés el link o nadie lo usa en un año, se borra lo guardado con él; lo de este navegador queda. Guardalo en un gestor de contraseñas o en un mensaje para vos.",
       "archivo": "El archivo de respaldo no va cifrado y no pasa por el servidor."
     },
     "crear": {
       "titulo": "Guardar tu avance",
-      "intro": "Tu avance está solo en este navegador. Con una llave queda guardado, cifrado, y lo abrís en otro dispositivo con un link.",
+      "intro": "Con una llave lo abrís en otro dispositivo. Va cifrado.",
       "boton": "Crear mi llave",
       "creando": "Creando tu llave…",
-      "lista": "Listo. Guardá el link o el QR ahora: sin ellos no vas a poder recuperar tu avance.",
+      "lista": "Listo. Guardá el link o el QR ahora.",
       "robot": "Antes de crearla, esperá a que termine la comprobación de abajo."
     },
     "recuperar": {
@@ -1199,8 +1199,7 @@
       "nombre": "Este navegador usa la llave <strong>{nombre}</strong>.",
       "mostrar": "Mostrar link y QR",
       "ocultar": "Ocultar link y QR",
-      "aviso": "Quien tenga este link o este QR puede abrir, cambiar y borrar tu avance.",
-      "link": "Link de tu llave",
+        "link": "Link de tu llave",
       "copiar": "Copiar el link",
       "copiado": "Copiado.",
       "qr": "Código QR con el link de tu llave"
@@ -1255,7 +1254,7 @@
       "titulo": "Cómo te llamamos",
       "campo": "Tu alias",
       "opcional": "(opcional)",
-      "nota": "No hace falta tu nombre real: alcanza con un apodo. Queda en este navegador y, si guardás tu avance con una llave, viaja cifrado con él.",
+      "nota": "Puede ser un apodo. Queda en este navegador y, con una llave, viaja cifrado.",
       "guardar": "Guardar",
       "saltear": "Saltear",
       "borrar": "Borrar",

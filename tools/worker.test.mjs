@@ -129,7 +129,7 @@ test("wrangler.toml: sitio en pathsto.org, el Worker primero, la D1 de los avanc
   assert.match(toml, /^binding = "DB"$/m);
   assert.match(toml, /^migrations_dir = "api\/migrations"$/m);
   assert.match(toml, /^crons = \["[^"]+"\]$/m, "la limpieza diaria de los avances sin uso");
-  for (const nombre of ["LIMITE", "LIMITE_CREAR", "LIMITE_FORO"]) assert.match(toml, new RegExp(`^name = "${nombre}"$`, "m"), `el límite ${nombre}`);
+  for (const nombre of ["LIMITE", "LIMITE_CREAR", "LIMITE_FORO", "LIMITE_FORO_IP"]) assert.match(toml, new RegExp(`^name = "${nombre}"$`, "m"), `el límite ${nombre}`);
   assert.doesNotMatch(toml, /^FORO_ADMIN_TOKEN\s*=/m, "el token del dueño del foro es un secreto, no una variable");
   assert.doesNotMatch(toml, /^database_id/m, "sin database_id: wrangler busca la base por nombre");
   const www = readFileSync(join(raiz, "deploy/www/wrangler.toml"), "utf8");

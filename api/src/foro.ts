@@ -4,8 +4,8 @@
 //   POST   /api/foro                    escribir: {hilo, texto, alias?}
 //   POST   /api/foro/:id/reportes       reportar: {motivo}
 //   DELETE /api/foro/:id                borrar: quien lo escribió (con su llave) o el dueño (con FORO_ADMIN_TOKEN)
-//   GET    /api/foro/reportados         el dueño: lo reportado, con el texto de lo oculto
-//   POST   /api/foro/:id/mostrar        el dueño: volver a mostrar un mensaje oculto y olvidar sus reportes
+//   GET    /api/foro/reportados         el dueño: lo reportado, con su texto y sus motivos
+//   POST   /api/foro/:id/mostrar        el dueño: volver a abrir un mensaje plegado y olvidar sus reportes
 //
 // Escribir, reportar y borrar lo propio piden la llave de «Llevar mi avance»: «Authorization: Bearer <token>» y
 // «x-avance: <id del bulto>», los mismos que usa el navegador para sincronizar. La API comprueba que el bulto exista y que
@@ -22,51 +22,61 @@ import { MOTIVOS, autorDe, esHilo, limpiarMensaje, nombreParaMostrar, problemaDe
 
 /** Cuántos mensajes trae cada pedido. */
 export const PAGINA = 50;
+/**
+ * Desde cuántas horas de vida de la llave (bultos.creado) un reporte cuenta para plegar un mensaje. Crear llaves es
+ * gratis: sin esto, tres llaves recién hechas pliegan cualquier mensaje. El avance no sirve de medida (va cifrado y subir
+ * una versión nueva no cuesta nada); el tiempo sí, porque no se apura. El reporte de una llave más nueva se guarda igual y
+ * lo ve el dueño.
+ */
+export const HORAS_PARA_CONTAR = 24;
 /** El cuerpo más grande que se lee de un pedido del foro (un mensaje de 2000 caracteres en UTF-8 entra de sobra). */
 const MAX_CUERPO = 16 * 1024;
 
 export interface DepsForo {
   db: Db;
   config: Config;
-  /** Límite por IP, el mismo de /api/avance. */
-  limite?: Limitador;
+  /** Límite por IP de todo el foro (el binding LIMITE_FORO_IP), aparte del de /api/avance. */
+  limiteIp?: Limitador;
   /** Límite por autor para escribir y reportar (el binding LIMITE_FORO). */
   limiteForo?: Limitador;
 }
 
 type Fila = { id: number; nombre: string; texto: string; estado: string; creado: string; reportes?: number; hilo?: string };
 
-/** Un mensaje como lo ve quien lee: de lo oculto y lo borrado, solo el lugar. */
+/**
+ * Un mensaje como lo ve quien lee. Lo plegado va entero (la página lo muestra cerrado, con «Ver igual»); de lo borrado,
+ * solo el lugar.
+ */
 const publico = (f: Fila) =>
-  f.estado === "visible" ? { id: f.id, nombre: f.nombre, texto: f.texto, creado: f.creado, estado: f.estado } : { id: f.id, nombre: "", texto: "", creado: f.creado, estado: f.estado };
+  f.estado === "borrado" ? { id: f.id, nombre: "", texto: "", creado: f.creado, estado: f.estado } : { id: f.id, nombre: f.nombre, texto: f.texto, creado: f.creado, estado: f.estado };
 
 const MENSAJES_ERROR = {
   limite: "Escribiste muchos mensajes seguidos. Probá en un rato.",
   dia: "Llegaste al límite de mensajes por hoy. Mañana podés seguir.",
 } as const;
 
-export function crearForo({ db, config, limite, limiteForo }: DepsForo) {
+export function crearForo({ db, config, limiteIp, limiteForo }: DepsForo) {
   const foro = new Hono();
   const noIndexar = (c: Context) => c.header("x-robots-tag", "noindex");
 
   foro.use("*", async (c, next) => {
     noIndexar(c);
-    if (limite && !(await limite.limit({ key: ipDelPedido(c) })).success) {
+    if (limiteIp && !(await limiteIp.limit({ key: ipDelPedido(c) })).success) {
       return json(c, { error: "Hubo demasiados pedidos desde tu conexión. Probá en un rato.", codigo: "limite" }, 429);
     }
     await next();
   });
 
-  /** El autor del pedido, si trae una llave que existe; si no, la respuesta de error. */
-  const autorDelPedido = async (c: Context): Promise<string | Response> => {
+  /** El autor del pedido y desde cuándo existe su llave, si trae una que existe; si no, la respuesta de error. */
+  const autorDelPedido = async (c: Context): Promise<{ autor: string; desde: string } | Response> => {
     const m = /^Bearer ([A-Za-z0-9_-]+)$/.exec(c.req.header("authorization") ?? "");
     const id = c.req.header("x-avance") ?? "";
     if (!m || !RE_TOKEN.test(m[1]) || !RE_ID.test(id)) return json(c, { error: "Para escribir hace falta guardar tu avance con una llave.", codigo: "sin-llave" }, 401);
-    const [fila] = await db.query<{ token_hash: string }>(`select token_hash from bultos where id = ?1`, [id]);
+    const [fila] = await db.query<{ token_hash: string; creado: string }>(`select token_hash, creado from bultos where id = ?1`, [id]);
     if (!fila || !iguales(fila.token_hash, await sha256(m[1]))) {
       return json(c, { error: "La llave de este navegador ya no está guardada. Creá otra en Mi avance.", codigo: "sin-llave" }, 403);
     }
-    return autorDe(id);
+    return { autor: await autorDe(id), desde: fila.creado };
   };
 
   /** Si el pedido trae el token del dueño. Sin FORO_ADMIN_TOKEN configurado, nunca. */
@@ -114,8 +124,9 @@ export function crearForo({ db, config, limite, limiteForo }: DepsForo) {
     const texto = limpiarMensaje(cuerpo.texto);
     const problema = problemaDelMensaje(texto);
     if (problema) return json(c, { error: `el mensaje no se puede publicar (${problema})`, codigo: problema }, 400);
-    const autor = await autorDelPedido(c);
-    if (autor instanceof Response) return autor;
+    const quien = await autorDelPedido(c);
+    if (quien instanceof Response) return quien;
+    const { autor } = quien;
     if (limiteForo && !(await limiteForo.limit({ key: `m:${autor}` })).success) return json(c, { error: MENSAJES_ERROR.limite, codigo: "limite" }, 429);
     const ayer = new Date(Date.now() - 86_400_000).toISOString();
     const [hoy] = await db.query<{ n: number; repetido: number }>(
@@ -134,10 +145,15 @@ export function crearForo({ db, config, limite, limiteForo }: DepsForo) {
   // Lo del dueño va antes de /:id para que «reportados» no se lea como un id.
   foro.get("/reportados", async (c) => {
     if (!(await esDueno(c))) return json(c, { error: "no autorizado" }, 401);
-    const filas = await db.query<Fila & { motivos: string | null }>(
+    // Todo lo que tiene algún reporte, aunque sean de llaves nuevas que no cuentan: reportes son los que cuentan y
+    // pliegan; todos, los que hay.
+    const filas = await db.query<Fila & { motivos: string | null; todos: number }>(
       `select m.id, m.hilo, m.nombre, m.texto, m.estado, m.creado, m.reportes,
+              (select count(*) from foro_reportes r where r.mensaje_id = m.id) as todos,
               (select group_concat(motivo) from foro_reportes r where r.mensaje_id = m.id) as motivos
-       from foro_mensajes m where m.reportes > 0 and m.estado != 'borrado' order by m.reportes desc, m.id desc limit 200`,
+       from foro_mensajes m
+       where m.estado != 'borrado' and exists (select 1 from foro_reportes r where r.mensaje_id = m.id)
+       order by m.reportes desc, todos desc, m.id desc limit 200`,
     );
     return json(c, { mensajes: filas.map((f) => ({ ...f, motivos: f.motivos ? f.motivos.split(",") : [] })) }, 200);
   });
@@ -160,24 +176,27 @@ export function crearForo({ db, config, limite, limiteForo }: DepsForo) {
     const cuerpo = await leerJson(c);
     if (cuerpo instanceof Response) return cuerpo;
     if (!MOTIVOS.includes(cuerpo.motivo as never)) return json(c, { error: "motivo inválido" }, 400);
-    const autor = await autorDelPedido(c);
-    if (autor instanceof Response) return autor;
+    const quien = await autorDelPedido(c);
+    if (quien instanceof Response) return quien;
+    const { autor, desde } = quien;
     if (limiteForo && !(await limiteForo.limit({ key: `r:${autor}` })).success) return json(c, { error: MENSAJES_ERROR.limite, codigo: "limite" }, 429);
     const [m] = await db.query<{ autor: string; estado: string }>(`select autor, estado from foro_mensajes where id = ?1`, [id]);
     if (!m || m.estado === "borrado") return json(c, { error: "no existe" }, 404);
     if (m.autor === autor) return json(c, { error: "No podés reportar tu propio mensaje.", codigo: "propio" }, 400);
+    const cuenta = Date.now() - Date.parse(desde) >= HORAS_PARA_CONTAR * 3_600_000 ? 1 : 0;
     const [nuevo] = await db.query(
-      `insert into foro_reportes (mensaje_id, autor, motivo) values (?1, ?2, ?3) on conflict do nothing returning mensaje_id`,
-      [id, autor, cuerpo.motivo],
+      `insert into foro_reportes (mensaje_id, autor, motivo, cuenta) values (?1, ?2, ?3, ?4) on conflict do nothing returning mensaje_id`,
+      [id, autor, cuerpo.motivo, cuenta],
     );
-    if (!nuevo) return json(c, { ok: true, oculto: m.estado === "oculto", ya: true }, 200);
+    if (!nuevo) return json(c, { ok: true, plegado: m.estado === "plegado", ya: true }, 200);
+    if (!cuenta) return json(c, { ok: true, plegado: m.estado === "plegado" }, 200);
     const [fila] = await db.query<{ estado: string }>(
       `update foro_mensajes set reportes = reportes + 1,
-         estado = case when estado = 'visible' and reportes + 1 >= ?2 then 'oculto' else estado end
+         estado = case when estado = 'visible' and reportes + 1 >= ?2 then 'plegado' else estado end
        where id = ?1 returning estado`,
       [id, config.foroReportes],
     );
-    return json(c, { ok: true, oculto: fila?.estado === "oculto" }, 200);
+    return json(c, { ok: true, plegado: fila?.estado === "plegado" }, 200);
   });
 
   foro.delete("/:id", async (c) => {
@@ -186,10 +205,10 @@ export function crearForo({ db, config, limite, limiteForo }: DepsForo) {
     let condicion = "";
     const params: unknown[] = [id];
     if (!(await esDueno(c))) {
-      const autor = await autorDelPedido(c);
-      if (autor instanceof Response) return autor;
+      const quien = await autorDelPedido(c);
+      if (quien instanceof Response) return quien;
       condicion = " and autor = ?2";
-      params.push(autor);
+      params.push(quien.autor);
     }
     const [, [fila]] = await db.batch([
       { sql: `delete from foro_reportes where mensaje_id = ?1 and exists (select 1 from foro_mensajes where id = ?1${condicion})`, params },

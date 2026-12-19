@@ -123,7 +123,7 @@ try {
   const lista = await (await foro(`?hilo=${hilo}`)).json();
   assert.deepEqual(lista.mensajes.map((m) => m.texto), ["¿Cómo se cuenta hasta tres?"]);
   r = await foro(`/${mensaje.id}/reportes`, conLlave(beto, { motivo: "spam" }));
-  assert.deepEqual(await r.json(), { ok: true, oculto: false });
+  assert.deepEqual(await r.json(), { ok: true, plegado: false }, "una llave recién creada reporta, pero no pliega");
   r = await foro("/reportados", { headers: { authorization: `Bearer ${DUENO}` } });
   assert.equal((await r.json()).mensajes[0].id, mensaje.id, "el dueño ve lo reportado");
   r = await foro(`/${mensaje.id}`, conLlave(beto, null, "DELETE"));

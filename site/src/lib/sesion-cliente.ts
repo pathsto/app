@@ -3,7 +3,7 @@
 // La llave queda en localStorage como gufa-llave (sin «:», así no viaja con el avance ni la borra «Salir» por error).
 import { cifrar, derivar, descifrar, nuevaClave, type Llave } from "./llave";
 import { archivoDe, avanceDe, esDelAvance, firma, juntar, leerArchivo, type Avance } from "./llevar";
-import { CLAVE_LLAVE } from "./local";
+import { CLAVE_FORO_MIOS, CLAVE_LLAVE } from "./local";
 
 export interface Guardada {
   clave: string;
@@ -39,7 +39,11 @@ export function llaveGuardada(): Guardada | null {
 function guardarLlave(g: Guardada | null) {
   try {
     if (g) localStorage.setItem(CLAVE_LLAVE, JSON.stringify(g));
-    else localStorage.removeItem(CLAVE_LLAVE);
+    else {
+      localStorage.removeItem(CLAVE_LLAVE);
+      // Los mensajes del foro de esta llave dejan de ser «de este navegador».
+      localStorage.removeItem(CLAVE_FORO_MIOS);
+    }
   } catch {
     // Sin localStorage no hay llave que recordar.
   }

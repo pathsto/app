@@ -97,19 +97,47 @@ const hilo = hiloDe(idioma, ambito, materia, clase);
   .gufa-foro-acciones {
     margin: 0.25rem 0 0;
   }
-  .gufa-foro-accion {
+  /* Reportar, Borrar y Ver igual: secundarios y chicos. Con .gufa-foro delante, para ganarle a los botones de las
+     páginas de estudio (.gufa-clase button, gufa.css), que son el primario azul. */
+  .gufa-foro .gufa-foro-accion {
+    display: inline-flex;
+    align-items: center;
     min-height: 2.75rem;
-    padding: 0 0.25rem;
-    border: 0;
-    background: none;
+    margin: 0;
+    padding: 0 0.8rem;
+    border: 1px solid var(--borde-control);
+    border-radius: 0.45rem;
+    background: transparent;
     color: var(--suave);
     font: inherit;
     font-size: var(--t-sm);
-    text-decoration: underline;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
     cursor: pointer;
+    filter: none;
   }
-  .gufa-foro-accion:hover {
+  .gufa-foro .gufa-foro-accion:hover {
+    border-color: var(--acento);
     color: var(--acento);
+    filter: none;
+  }
+  .gufa-foro .gufa-foro-accion:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  /* Los demás botones del foro van en fila, sin el margen de arriba de .gufa-clase button. */
+  .gufa-foro .gufa-foro-botones button,
+  .gufa-foro [data-foro-cuerpo] > button {
+    margin-top: 0;
+  }
+  .gufa-foro-aviso {
+    margin: 0.4rem 0 0;
+    max-width: 65ch;
+  }
+  .gufa-foro-aviso:focus {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
   }
   .gufa-foro-reporte fieldset {
     margin: 0.5rem 0 0;
@@ -138,6 +166,13 @@ const hilo = hiloDe(idioma, ambito, materia, clase);
   .gufa-foro-campo {
     width: 100%;
     min-height: 6rem;
+  }
+  /* El borde del campo se distingue del fondo (3:1 o más, en claro y en oscuro); --linea no llega. */
+  .gufa-foro .gufa-foro-campo {
+    border-color: var(--borde-control);
+  }
+  .gufa-foro .gufa-foro-campo:focus {
+    border-color: var(--acento);
   }
   .gufa-foro-escribir .gufa-nota {
     max-width: 65ch;

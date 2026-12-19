@@ -207,7 +207,7 @@ npx wrangler d1 migrations apply DB --remote         # crea las tablas: bultos y
 
 Para que cada migración nueva se aplique sola, el **Deploy command** de Workers Builds puede pasar a `npx wrangler d1 migrations apply DB --remote && npx wrangler deploy`. Hace falta que el token de Workers Builds tenga permiso de D1 (el que crea Cloudflare suele tenerlo; si falla con un error de permisos, editarlo en **My Profile → API Tokens** y sumar **D1: Edit**).
 
-El foro ([foro.md](foro.md)): sus tablas vienen en `api/migrations/0002_foro.sql`, así que antes de desplegarlo hay que aplicar las migraciones como arriba. Para que el dueño pueda borrar y volver a mostrar mensajes, el secreto `FORO_ADMIN_TOKEN` (`npx wrangler secret put FORO_ADMIN_TOKEN`, 32 caracteres o más); sin él, el foro anda igual, con los reportes que ocultan solos.
+El foro ([foro.md](foro.md)): sus tablas vienen en `api/migrations/0002_foro.sql`, así que antes de desplegarlo hay que aplicar las migraciones como arriba. Para que el dueño pueda borrar y volver a abrir mensajes plegados, el secreto `FORO_ADMIN_TOKEN` (`npx wrangler secret put FORO_ADMIN_TOKEN`, 32 caracteres o más); sin él, el foro anda igual, con los reportes que pliegan solos. Los límites por IP del foro (`LIMITE_FORO_IP`) y por autor (`LIMITE_FORO`) están en `wrangler.toml`.
 
 Turnstile, opcional: si se cargan `TURNSTILE_SITE_KEY` (en `[vars]`) y el secreto `TURNSTILE_SECRET` (`npx wrangler secret put TURNSTILE_SECRET`), la API pide la comprobación al crear una llave y la página la muestra. Sin las dos, se crea sin comprobar, con el límite por IP.
 

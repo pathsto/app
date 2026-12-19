@@ -30,11 +30,11 @@ export interface Config {
   diasSinUso: number;
   /** Cloudflare Turnstile al crear un bulto: solo si están la clave del sitio y la secreta. */
   turnstile: { clave: string; secreto: string } | null;
-  /** Con cuántos reportes de personas distintas un mensaje del foro se oculta solo. */
+  /** Con cuántos reportes que cuentan (de llaves de un día o más, personas distintas) un mensaje del foro se pliega solo. */
   foroReportes: number;
   /** Cuántos mensajes puede escribir una llave en el foro en 24 horas. */
   foroPorDia: number;
-  /** El token del dueño para borrar y volver a mostrar (FORO_ADMIN_TOKEN, un secreto). null si no está o es corto. */
+  /** El token del dueño para borrar y volver a abrir lo plegado (FORO_ADMIN_TOKEN, un secreto). null si no está o es corto. */
   foroAdmin: string | null;
 }
 

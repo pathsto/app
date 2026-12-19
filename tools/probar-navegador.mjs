@@ -730,24 +730,32 @@ function apiFalsa() {
     }
     return json(405, { error: "método" });
   };
-  // El foro (api/src/foro.ts), en memoria: escribir pide la llave (sin comprobar el bulto); el nombre es el alias o uno fijo.
+  // El foro (api/src/foro.ts), en memoria y de a api.paginaForo mensajes: escribir pide la llave (sin comprobar el bulto);
+  // el nombre es el alias o uno fijo; lo plegado va entero y lo borrado, sin texto ni nombre; el reporte que diga
+  // api.pliegaForo pliega.
   api.foro = [];
+  api.paginaForo = 50;
   api.atenderForo = (r, url, metodo, json) => {
     const conLlave = /^Bearer [A-Za-z0-9_-]{43}$/.test(r.request().headers().authorization ?? "") && /^[A-Za-z0-9_-]{22}$/.test(r.request().headers()["x-avance"] ?? "");
-    const publico = (m) => (m.estado === "visible" ? m : { ...m, nombre: "", texto: "" });
+    const publico = (m) => (m.estado === "borrado" ? { ...m, nombre: "", texto: "" } : m);
     if (url.pathname === "/api/foro" && metodo === "GET") {
-      return json(200, { hilo: url.searchParams.get("hilo"), mensajes: api.foro.filter((m) => m.hilo === url.searchParams.get("hilo")).map(publico), mas: false });
+      const antes = Number(url.searchParams.get("antes")) || Infinity;
+      const del = api.foro.filter((m) => m.hilo === url.searchParams.get("hilo") && m.id < antes).sort((a, b) => a.id - b.id);
+      return json(200, { hilo: url.searchParams.get("hilo"), mensajes: del.slice(-api.paginaForo).map(publico), mas: del.length > api.paginaForo });
     }
     if (!conLlave) return json(401, { error: "sin llave", codigo: "sin-llave" });
     const cuerpo = r.request().postData() ? JSON.parse(r.request().postData()) : {};
     if (url.pathname === "/api/foro" && metodo === "POST") {
-      const m = { id: api.foro.length + 1, hilo: cuerpo.hilo, nombre: cuerpo.alias || "puma-cobalto-42", texto: cuerpo.texto, creado: new Date().toISOString(), estado: "visible" };
+      const m = { id: Math.max(0, ...api.foro.map((x) => x.id)) + 1, hilo: cuerpo.hilo, nombre: cuerpo.alias || "puma-cobalto-42", texto: cuerpo.texto, creado: new Date().toISOString(), estado: "visible" };
       api.foro.push(m);
       return json(201, { mensaje: m });
     }
     const m = api.foro.find((x) => x.id === Number(url.pathname.split("/")[3]));
     if (!m) return json(404, { error: "no existe" });
-    if (metodo === "POST" && url.pathname.endsWith("/reportes")) return json(200, { ok: true, oculto: false });
+    if (metodo === "POST" && url.pathname.endsWith("/reportes")) {
+      if (api.pliegaForo === m.id) m.estado = "plegado";
+      return json(200, { ok: true, plegado: m.estado === "plegado" });
+    }
     if (metodo === "DELETE") {
       m.estado = "borrado";
       return json(200, { ok: true });
@@ -783,63 +791,125 @@ async function probarPagina(ruta, probar) {
 
 /**
  * El foro al final de un tramo o de una clase (docs/foro.md): cerrado, no pide nada a la API hasta abrirlo; sin llave se
- * lee y dice cómo escribir; con llave publica con el alias, ofrece «Borrar» (con confirmación, en el lugar) en lo propio y
- * «Reportar» (con un motivo, en el lugar) en lo ajeno. Con #foro se abre solo. A 320 px no corre nada de costado.
+ * lee y dice cómo escribir; lo plegado por reportes queda cerrado con «Ver igual»; con llave publica con el alias, ofrece
+ * «Borrar» (con confirmación, en el lugar) en lo propio y «Reportar» (con un motivo, en el lugar) en lo ajeno, como
+ * botones secundarios. Los mensajes propios de otra llave no son «(vos)». El foco no se pierde: va al mensaje publicado,
+ * al aviso del reporte (al lado del mensaje), al primer mensaje anterior que llegó y al mensaje abierto con «Ver igual».
+ * El borde del campo tiene 3:1 o más. Con #foro se abre solo. A 320 px no corre nada de costado.
  */
 async function probarForo(page, api) {
   const en = new URL(page.url()).pathname.startsWith("/en/");
   const foro = page.locator("[data-foro]");
+  const mensaje = (id) => foro.locator(`.gufa-foro-mensaje[data-id="${id}"]`);
+  const enfocado = () => page.evaluate(() => {
+    const e = document.activeElement;
+    return e?.closest(".gufa-foro-mensaje") ? `${e.closest(".gufa-foro-mensaje").dataset.id}${e.classList.contains("gufa-foro-aviso") ? ":aviso" : ""}` : e?.tagName;
+  });
   await foro.scrollIntoViewIfNeeded();
   assert.equal(await foro.getAttribute("open"), null, "cerrado");
   assert.ok(!api.pedidos.some((x) => x.includes("/api/foro")), "cerrado no pide nada a la API");
   const hilo = await foro.getAttribute("data-hilo");
   assert.match(hilo, en ? /^en\// : /^es\//, "cada idioma tiene su conversación");
-  api.foro.push({ id: 100, hilo, nombre: "Beto", texto: "¿Alguien hizo el ejercicio 2?\nNo me sale.", creado: "2026-12-18T10:00:00.000Z", estado: "visible" });
+  const de = (id, nombre, texto, estado = "visible") => ({ id, hilo, nombre, texto, creado: `2026-12-${String(id % 28 || 1).padStart(2, "0")}T10:00:00.000Z`, estado });
+  api.foro.push(de(90, "Dani", "Viejo uno"), de(91, "Dani", "Viejo dos"), de(92, "Eli", "Viejo tres"), de(95, "Caro", "Esto lo reportaron", "plegado"));
+  api.foro.push(de(100, "Beto", "¿Alguien hizo el ejercicio 2?\nNo me sale."));
+  api.paginaForo = 3;
   await foro.locator("summary").click();
-  await foro.locator(".gufa-foro-mensaje").first().waitFor();
-  assert.equal(await foro.locator(".gufa-foro-nombre").first().textContent(), "Beto");
-  assert.match(await foro.locator(".gufa-foro-texto").first().innerText(), /ejercicio 2\?\nNo me sale/, "los saltos de línea se ven");
+  await mensaje(100).waitFor();
+  assert.equal(await mensaje(100).locator(".gufa-foro-nombre").textContent(), "Beto");
+  assert.match(await mensaje(100).locator(".gufa-foro-texto").innerText(), /ejercicio 2\?\nNo me sale/, "los saltos de línea se ven");
   assert.equal(await foro.locator("textarea").count(), 0, "sin llave no hay formulario");
   assert.match(await foro.locator(".gufa-foro-escribir a").getAttribute("href"), /\/mi-avance\/#guardar$/);
-  assert.equal(await foro.locator(".gufa-foro-accion").count(), 0, "sin llave no se reporta");
+  assert.equal(await foro.locator(".gufa-foro-accion").count(), 1, "sin llave no se reporta: solo «Ver igual» en lo plegado");
 
-  // Con llave y alias, y con #foro en la dirección: se abre solo.
+  // Lo plegado: cerrado, sin nombre ni texto, con «Ver igual»; al tocarlo se abre y el foco va al mensaje.
+  assert.doesNotMatch(await mensaje(95).innerText(), /Esto lo reportaron|Caro/, "lo plegado no se ve de entrada");
+  assert.match(await mensaje(95).innerText(), en ? /collapsed/ : /plegado/);
+  await mensaje(95).locator(".gufa-foro-accion").click();
+  await assertTexto(mensaje(95), /Esto lo reportaron/);
+  assert.equal(await enfocado(), "95", "con «Ver igual», el foco va al mensaje");
+
+  // Los anteriores: llegan arriba y el foco va al primero (el botón desaparece si no hay más).
+  const anteriores = foro.locator("[data-foro-cuerpo] > button", { hasText: en ? /earlier/ : /anteriores/ });
+  await anteriores.click();
+  await mensaje(90).waitFor();
+  assert.equal(await enfocado(), "90", "con «Ver mensajes anteriores», el foco va al primero que llegó");
+  assert.ok(await anteriores.isHidden(), "no hay más");
+
+  // Con llave y alias, y con #foro en la dirección: se abre solo. gufa-foro-mios de otra llave no cuenta.
   await page.evaluate(() => {
     localStorage.setItem("gufa-llave", JSON.stringify({ clave: "AAECAwQFBgcICQoLDA0ODw", nombre: "x", version: 1, firma: null, cuando: Date.now() }));
     localStorage.setItem("gufa:alias", JSON.stringify({ alias: "Ana", fecha: new Date().toISOString() }));
+    localStorage.setItem("gufa-foro-mios", JSON.stringify({ autor: "0".repeat(64), ids: [100] }));
   });
   const conHash = page.url().replace(/#.*$/, "") + "#foro";
   await page.goto("about:blank"); // si no, cambiar solo el # no vuelve a cargar la página
   await page.goto(conHash, { waitUntil: "load" });
   await foro.locator("textarea").waitFor();
   assert.notEqual(await foro.getAttribute("open"), null, "con #foro se abre solo");
+  assert.equal(await mensaje(100).locator(".gufa-foro-vos").count(), 0, "lo de otra llave no es «(vos)»");
+  assert.match(await mensaje(100).locator(".gufa-foro-accion").textContent(), en ? /Report/ : /Reportar/, "ni se puede borrar");
   assert.match(await foro.locator(".gufa-foro-escribir").innerText(), /Ana/, "dice con qué nombre se publica");
+
+  // Reportar y Borrar son secundarios, no el primario azul de .gufa-clase button; el campo tiene borde de 3:1 o más.
+  const estilo = await page.evaluate(() => {
+    const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const lum = (c) => { const [r, g, b] = rgb(c).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const contraste = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    const b = getComputedStyle(document.querySelector(".gufa-foro-accion"));
+    const area = getComputedStyle(document.querySelector(".gufa-foro-campo"));
+    return { fondo: b.backgroundColor, peso: Number(b.fontWeight), borde: contraste(area.borderTopColor, getComputedStyle(document.body).backgroundColor) };
+  });
+  assert.equal(estilo.fondo, "rgba(0, 0, 0, 0)", "«Reportar» sin fondo azul");
+  assert.ok(estilo.peso < 700, "«Reportar» no es el primario");
+  assert.ok(estilo.borde >= 3, `el borde del campo tiene ${estilo.borde.toFixed(2)}:1`);
+
+  // Publicar: el foco va al mensaje nuevo, que queda como propio de esta llave.
   await foro.locator("textarea").fill("Yo lo hice: contá de a uno.");
   await foro.locator("button[type=submit]").click();
-  const mio = foro.locator(".gufa-foro-mensaje").nth(1);
-  await mio.locator(".gufa-foro-vos").waitFor();
+  const mio = foro.locator(".gufa-foro-mensaje").filter({ has: page.locator(".gufa-foro-vos") });
+  await mio.waitFor();
   assert.equal(await mio.locator(".gufa-foro-nombre").textContent(), "Ana");
   assert.equal(await foro.locator("textarea").inputValue(), "", "el campo queda vacío");
   assert.equal(api.foro.at(-1).texto, "Yo lo hice: contá de a uno.");
+  assert.equal(await enfocado(), String(api.foro.at(-1).id), "al publicar, el foco va al mensaje nuevo");
+  const mios = await page.evaluate(() => JSON.parse(localStorage.getItem("gufa-foro-mios")));
+  assert.match(mios.autor, /^[0-9a-f]{64}$/);
+  assert.notEqual(mios.autor, "0".repeat(64), "atado a la llave de ahora");
+  assert.deepEqual(mios.ids, [api.foro.at(-1).id]);
 
-  // Reportar lo ajeno, en el lugar.
-  const ajeno = foro.locator(".gufa-foro-mensaje").first();
-  await ajeno.locator(".gufa-foro-accion").click();
-  await ajeno.locator("input[type=radio][value=spam]").check();
-  await ajeno.locator("button[type=submit]").click();
-  await ajeno.locator(".gufa-foro-reporte").waitFor({ state: "detached" });
-  assert.match(await foro.locator(".gufa-foro-estado").textContent(), en ? /Thanks/ : /Gracias/);
+  // Reportar lo ajeno, en el lugar: la confirmación queda al lado del mensaje y se lleva el foco.
+  const reportar = async (id) => {
+    await mensaje(id).locator(".gufa-foro-accion").click();
+    await mensaje(id).locator("input[type=radio][value=spam]").check();
+    await mensaje(id).locator("button[type=submit]").click();
+    await mensaje(id).locator(".gufa-foro-aviso").waitFor();
+  };
+  await reportar(100);
+  assert.equal(await mensaje(100).locator(".gufa-foro-reporte").count(), 0);
+  assert.match(await mensaje(100).locator(".gufa-foro-aviso").textContent(), en ? /Report sent/ : /Reporte enviado/);
+  assert.doesNotMatch(await mensaje(100).locator(".gufa-foro-aviso").textContent(), /revis|review/i, "no promete una revisión que no hay");
+  assert.equal(await enfocado(), "100:aviso", "al reportar, el foco va al aviso");
+  // Con el reporte que pliega: queda plegado, con su aviso.
+  api.pliegaForo = 95;
+  await mensaje(95).locator(".gufa-foro-accion").click(); // «Ver igual»
+  await reportar(95);
+  assert.match(await mensaje(95).locator(".gufa-foro-aviso").textContent(), en ? /collapsed/ : /plegado/);
+  assert.equal(await mensaje(95).locator(".gufa-foro-accion").textContent(), en ? "Show anyway" : "Ver igual");
+  assert.equal(await enfocado(), "95:aviso");
 
   // Borrar lo propio: el primer toque pide confirmar.
   await mio.locator(".gufa-foro-accion").click();
   assert.match(await mio.locator(".gufa-foro-accion").textContent(), en ? /Yes/ : /Sí/);
+  const idMio = api.foro.at(-1).id;
   await mio.locator(".gufa-foro-accion").click();
-  await foro.locator(".gufa-foro-mensaje.gufa-foro-quieto").waitFor();
+  await foro.locator(`.gufa-foro-mensaje.gufa-foro-quieto[data-id="${idMio}"]`).waitFor();
   assert.equal(api.foro.at(-1).estado, "borrado");
+  assert.equal(await enfocado(), `${idMio}:aviso`, "al borrar, el foco va al aviso");
 
   await page.setViewportSize({ width: 320, height: 640 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "a 320 px no corre de costado");
-  return "foro: leer, escribir con alias, reportar y borrar";
+  return "foro: leer, plegado con «Ver igual», anteriores, escribir con alias, reportar y borrar, con el foco en su lugar";
 }
 
 /**
@@ -956,7 +1026,8 @@ async function probarLlevar(ruta) {
     assert.equal(archivo.formato, "pathsto-avance");
 
     // Salir de la compu: pide confirmar nombrando la llave; cancelar no borra; salir borra la llave y el avance, no las
-    // preferencias, y lo del servidor queda.
+    // preferencias, y lo del servidor queda. También qué mensajes del foro eran de esta llave (gufa-foro-mios).
+    await A.evaluate(() => localStorage.setItem("gufa-foro-mios", JSON.stringify({ autor: "x".repeat(64), ids: [1] })));
     const confirmar = A.locator("[data-confirmar=salir]");
     await A.locator("[data-pedir=salir]").click();
     await confirmar.waitFor({ state: "visible" });
@@ -983,6 +1054,7 @@ async function probarLlevar(ruta) {
     assert.equal(api.bultos.get(id).version, version + 1, "salir no sincronizó antes de borrar");
     assert.deepEqual(await claves(A), ["gufa:contenidos"], "salir no borró el avance de este navegador");
     assert.equal(await A.evaluate(() => localStorage.getItem("gufa-llave")), null, "salir no borró la llave");
+    assert.equal(await A.evaluate(() => localStorage.getItem("gufa-foro-mios")), null, "salir no borró los mensajes del foro de la llave");
     assert.equal(await nombre(A), miAvance);
     assert.equal(api.bultos.size, 1, "salir borró lo del servidor");
     // El archivo bajado lo devuelve, desde recuperar.

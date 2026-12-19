@@ -1,12 +1,12 @@
 // Tests del foro por tramo (api/src/foro.ts) contra una D1 local (api/test/base.ts): leer sin nada, escribir con la llave
-// de «Llevar mi avance», el nombre que se muestra, los límites, los reportes que ocultan solos y el borrado.
+// de «Llevar mi avance», el nombre que se muestra, los límites, los reportes que pliegan solos y el borrado.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { crearApp } from "../src/app.ts";
 import { dbDeD1 } from "../src/d1.ts";
 import { leerConfig } from "../src/tipos.ts";
 import type { Db, Limitador } from "../src/tipos.ts";
-import { PAGINA } from "../src/foro.ts";
+import { HORAS_PARA_CONTAR, PAGINA } from "../src/foro.ts";
 import { autorDe, nombreGenerado } from "../../site/src/lib/foro.ts";
 import { baseDePrueba } from "./base.ts";
 // @ts-expect-error: deploy/worker.mjs es JavaScript, sin tipos
@@ -33,8 +33,8 @@ after(async () => {
   await cerrar?.();
 });
 
-function armar(opciones: { env?: Record<string, string>; limite?: Limitador; limiteForo?: Limitador } = {}) {
-  return crearApp({ db, config: leerConfig({ ...ENV, ...opciones.env }), limite: opciones.limite, limiteForo: opciones.limiteForo, log: () => {} });
+function armar(opciones: { env?: Record<string, string>; limite?: Limitador; limiteForo?: Limitador; limiteForoIp?: Limitador } = {}) {
+  return crearApp({ db, config: leerConfig({ ...ENV, ...opciones.env }), limite: opciones.limite, limiteForo: opciones.limiteForo, limiteForoIp: opciones.limiteForoIp, log: () => {} });
 }
 
 const b64 = (n: number) => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(n)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -52,6 +52,13 @@ async function llave(): Promise<{ id: string; token: string }> {
 }
 
 type Llave = { id: string; token: string };
+
+/** Una llave creada hace `horas` horas (por defecto, más que HORAS_PARA_CONTAR: sus reportes cuentan). */
+async function llaveVieja(horas = HORAS_PARA_CONTAR + 1): Promise<Llave> {
+  const k = await llave();
+  await db.query("update bultos set creado = ?2 where id = ?1", [k.id, new Date(Date.now() - horas * 3_600_000).toISOString()]);
+  return k;
+}
 type Pedido = { metodo?: string; con?: Llave | null; dueno?: string; cuerpo?: unknown; origen?: string | null; en?: ReturnType<typeof crearApp> };
 
 function pedir(ruta: string, p: Pedido = {}) {
@@ -158,8 +165,10 @@ test("límites: por autor en el binding, por día en la base y por IP para todo 
   await db.query("update foro_mensajes set creado = ?2 where autor = ?1", [await autorDe(k.id), new Date(Date.now() - 2 * 86_400_000).toISOString()]);
   await escribir(k, "al otro día, sí");
 
-  const porIp = armar({ limite: { limit: async ({ key }) => ({ success: key !== IP }) } });
+  const porIp = armar({ limiteForoIp: { limit: async ({ key }) => ({ success: key !== IP }) } });
   assert.equal((await pedir(`?hilo=${HILO}`, { en: porIp })).status, 429, "leer también cuenta por IP");
+  const avanceAgotado = armar({ limite: no });
+  assert.equal((await pedir(`?hilo=${HILO}`, { en: avanceAgotado })).status, 200, "el límite del avance no frena al foro: cada uno tiene el suyo");
 });
 
 test("de a PAGINA mensajes, los últimos primero; con antes, los anteriores", async () => {
@@ -176,20 +185,20 @@ test("de a PAGINA mensajes, los últimos primero; con antes, los anteriores", as
   assert.equal(antes.mas, false);
 });
 
-test("reportes: con llave, una vez por persona, no el propio; con FORO_REPORTES se oculta y deja el lugar", async () => {
+test("reportes: con llave, una vez por persona, no el propio; con FORO_REPORTES se pliega y sigue ahí", async () => {
   const autora = await llave();
   const m = await escribir(autora, "Esto es spam spam spam");
   const reportar = (k: Llave | null, motivo = "spam") => pedir(`/${m.id}/reportes`, { metodo: "POST", con: k, cuerpo: { motivo } });
   assert.equal((await reportar(null)).status, 401);
   assert.equal((await reportar(autora)).status, 400, "el propio no");
-  const [a, b, c] = [await llave(), await llave(), await llave()];
+  const [a, b, c] = [await llaveVieja(), await llaveVieja(), await llaveVieja()];
   assert.equal((await reportar(a, "otra cosa")).status, 400, "motivo de la lista");
-  assert.deepEqual(await leer(await reportar(a)), { ok: true, oculto: false });
-  assert.deepEqual(await leer(await reportar(a)), { ok: true, oculto: false, ya: true }, "dos veces cuenta una");
-  assert.deepEqual(await leer(await reportar(b, "agresion")), { ok: true, oculto: false });
-  assert.deepEqual(await leer(await reportar(c, "datos")), { ok: true, oculto: true });
+  assert.deepEqual(await leer(await reportar(a)), { ok: true, plegado: false });
+  assert.deepEqual(await leer(await reportar(a)), { ok: true, plegado: false, ya: true }, "dos veces cuenta una");
+  assert.deepEqual(await leer(await reportar(b, "agresion")), { ok: true, plegado: false });
+  assert.deepEqual(await leer(await reportar(c, "datos")), { ok: true, plegado: true });
   const visto = (await leer(await pedir(`?hilo=${HILO}`))).mensajes.find((x: any) => x.id === m.id);
-  assert.deepEqual(visto, { id: m.id, nombre: "", texto: "", creado: m.creado, estado: "oculto" });
+  assert.deepEqual(visto, { id: m.id, nombre: m.nombre, texto: m.texto, creado: m.creado, estado: "plegado" }, "plegado, pero entero: la página ofrece «Ver igual»");
   assert.equal((await pedir("/999999/reportes", { metodo: "POST", con: a, cuerpo: { motivo: "spam" } })).status, 404);
 
   // El dueño lo ve y lo vuelve a mostrar; los reportes se olvidan.
@@ -199,11 +208,28 @@ test("reportes: con llave, una vez por persona, no el propio; con FORO_REPORTES 
   const enLista = lista.mensajes.find((x: any) => x.id === m.id);
   assert.equal(enLista.texto, "Esto es spam spam spam");
   assert.equal(enLista.reportes, 3);
+  assert.equal(enLista.todos, 3);
   assert.deepEqual(enLista.motivos.sort(), ["agresion", "datos", "spam"]);
   assert.equal((await pedir(`/${m.id}/mostrar`, { metodo: "POST", con: a })).status, 401, "con una llave no");
   assert.equal((await pedir(`/${m.id}/mostrar`, { metodo: "POST", dueno: DUENO })).status, 200);
   assert.equal((await leer(await pedir(`?hilo=${HILO}`))).mensajes.find((x: any) => x.id === m.id).estado, "visible");
-  assert.deepEqual(await leer(await reportar(a)), { ok: true, oculto: false }, "se puede volver a reportar");
+  assert.deepEqual(await leer(await reportar(a)), { ok: true, plegado: false }, "se puede volver a reportar");
+});
+
+test(`reportes de llaves con menos de ${HORAS_PARA_CONTAR} horas: se guardan, pero no pliegan`, async () => {
+  const autora = await llave();
+  const m = await escribir(autora, "Un mensaje que a alguien no le gusta");
+  const reportar = (k: Llave) => pedir(`/${m.id}/reportes`, { metodo: "POST", con: k, cuerpo: { motivo: "otro" } });
+  for (let i = 0; i < 3; i++) assert.deepEqual(await leer(await reportar(await llaveVieja(HORAS_PARA_CONTAR - 1))), { ok: true, plegado: false }, "tres llaves nuevas no alcanzan");
+  assert.equal((await leer(await pedir(`?hilo=${HILO}`))).mensajes.find((x: any) => x.id === m.id).estado, "visible");
+  const enLista = (await leer(await pedir("/reportados", { dueno: DUENO }))).mensajes.find((x: any) => x.id === m.id);
+  assert.deepEqual([enLista.reportes, enLista.todos], [0, 3], "el dueño los ve igual");
+  const filas = await db.query<{ cuenta: number }>("select cuenta from foro_reportes where mensaje_id = ?1", [m.id]);
+  assert.deepEqual(filas.map((f) => f.cuenta), [0, 0, 0]);
+  // Con dos llaves viejas más, todavía no; con la tercera, sí.
+  await reportar(await llaveVieja());
+  await reportar(await llaveVieja());
+  assert.deepEqual(await leer(await reportar(await llaveVieja())), { ok: true, plegado: true });
 });
 
 test("borrar: quien lo escribió con su llave, o el dueño con su token; queda el lugar sin texto ni nombre", async () => {

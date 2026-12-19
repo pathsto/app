@@ -4,11 +4,15 @@
 // Leer no pide nada. Para escribir, reportar y borrar lo propio hace falta la llave de «Llevar mi avance»: con ella
 // el navegador manda el id del bulto y su token (los mismos con que sincroniza), y la API saca de ahí el autor. El nombre
 // que se muestra es el alias, si hay, o uno generado (foro.ts). Los mensajes se muestran como texto (textContent): sin
-// HTML ni links que se puedan tocar. Qué mensajes escribió este navegador queda en gufa-foro-mios (sin «:», no viaja):
-// alcanza para ofrecer «Borrar» en los propios.
+// HTML ni links que se puedan tocar. Qué mensajes escribió este navegador queda en gufa-foro-mios (sin «:», no viaja),
+// atado al autor de la llave actual: alcanza para ofrecer «Borrar» en los propios, y otra llave en el mismo navegador
+// (después de salir, o recuperando otra) no ve como suyos los de la anterior.
+//
+// El foco nunca se pierde en el body: al publicar va al mensaje nuevo; al reportar, al aviso que queda al lado del
+// mensaje; con «Ver mensajes anteriores», al primero que llegó; con «Ver igual», al mensaje abierto.
 import { derivar, type Llave } from "./llave";
 import { aliasActual } from "./avisos";
-import { CLAVE_LLAVE } from "./local";
+import { CLAVE_FORO_MIOS, CLAVE_LLAVE } from "./local";
 import { tPagina, prefijoPagina } from "./textos";
 import { LARGO_MENSAJE, MOTIVOS, autorDe, largo, limpiarMensaje, nombreParaMostrar, problemaDelMensaje } from "./foro";
 
@@ -17,23 +21,23 @@ interface Mensaje {
   nombre: string;
   texto: string;
   creado: string;
-  estado: "visible" | "oculto" | "borrado";
+  estado: "visible" | "plegado" | "borrado";
 }
 
-const MIOS = "gufa-foro-mios";
 const t = tPagina();
 
-function leerMios(): number[] {
+/** Los mensajes que escribió en este navegador la llave de este autor. Lo de otra llave (o sin autor) no cuenta. */
+function leerMios(autor: string): number[] {
   try {
-    const x = JSON.parse(localStorage.getItem(MIOS) ?? "[]");
-    return Array.isArray(x) ? x.filter(Number.isInteger) : [];
+    const x = JSON.parse(localStorage.getItem(CLAVE_FORO_MIOS) ?? "null");
+    return x && x.autor === autor && Array.isArray(x.ids) ? x.ids.filter(Number.isInteger) : [];
   } catch {
     return [];
   }
 }
-function sumarMio(id: number) {
+function sumarMio(autor: string, id: number) {
   try {
-    localStorage.setItem(MIOS, JSON.stringify([...leerMios(), id].slice(-500)));
+    localStorage.setItem(CLAVE_FORO_MIOS, JSON.stringify({ autor, ids: [...leerMios(autor), id].slice(-500) }));
   } catch {
     // Sin localStorage, no se ofrece borrar: se puede pedir al dueño.
   }
@@ -99,7 +103,8 @@ export async function abrirForo(raiz: HTMLElement) {
   const idioma = document.documentElement.lang || "es";
   const fecha = new Intl.DateTimeFormat(idioma, { dateStyle: "medium", timeStyle: "short" });
   const llave = await llaveDeEsteNavegador();
-  const mios = new Set(leerMios());
+  const autor = llave ? await autorDe(llave.id) : null;
+  const mios = new Set(autor ? leerMios(autor) : []);
 
   const estado = el("p", "gufa-nota gufa-foro-estado");
   estado.setAttribute("role", "status");
@@ -108,11 +113,13 @@ export async function abrirForo(raiz: HTMLElement) {
   anteriores.hidden = true;
   let primero: number | null = null;
 
-  function dibujar(m: Mensaje): HTMLLIElement {
-    const li = el("li", `gufa-foro-mensaje${m.estado !== "visible" ? " gufa-foro-quieto" : ""}`);
+  /** El mensaje como se ve. Lo plegado, cerrado con «Ver igual», salvo que se haya pedido verlo (abierto). */
+  function dibujar(m: Mensaje, abierto = false): HTMLLIElement {
+    const cerrado = m.estado === "borrado" || (m.estado === "plegado" && !abierto);
+    const li = el("li", `gufa-foro-mensaje${cerrado ? " gufa-foro-quieto" : ""}`);
     li.dataset.id = String(m.id);
     const meta = el("p", "gufa-foro-meta");
-    if (m.estado === "visible") {
+    if (!cerrado) {
       meta.append(el("strong", "gufa-foro-nombre", m.nombre));
       if (mios.has(m.id)) meta.append(" ", el("span", "gufa-foro-vos", t("foro.vos")));
       meta.append(" · ");
@@ -121,10 +128,20 @@ export async function abrirForo(raiz: HTMLElement) {
     cuando.dateTime = m.creado;
     meta.append(cuando);
     li.append(meta);
-    if (m.estado !== "visible") {
-      li.append(el("p", "gufa-foro-texto gufa-nota", t(m.estado === "oculto" ? "foro.oculto" : "foro.borrado")));
+    if (m.estado === "borrado") {
+      li.append(el("p", "gufa-foro-texto gufa-nota", t("foro.borrado")));
       return li;
     }
+    if (cerrado) {
+      li.append(el("p", "gufa-foro-texto gufa-nota", t("foro.plegado")));
+      const ver = boton(t("foro.verIgual"), "gufa-foro-accion");
+      ver.addEventListener("click", () => enfocar(reemplazar(li, m, true)));
+      const acciones = el("p", "gufa-foro-acciones");
+      acciones.append(ver);
+      li.append(acciones);
+      return li;
+    }
+    if (m.estado === "plegado") li.append(el("p", "gufa-foro-texto gufa-nota", t("foro.plegado")));
     li.append(el("p", "gufa-foro-texto", m.texto));
     if (llave) {
       const acciones = el("p", "gufa-foro-acciones");
@@ -135,10 +152,25 @@ export async function abrirForo(raiz: HTMLElement) {
     return li;
   }
 
-  function reemplazar(li: HTMLLIElement, m: Mensaje) {
-    const nuevo = dibujar(m);
+  function reemplazar(li: HTMLLIElement, m: Mensaje, abierto = false) {
+    const nuevo = dibujar(m, abierto);
     li.replaceWith(nuevo);
     return nuevo;
+  }
+
+  /** Lleva el foco a algo que no es un control (un mensaje, un aviso): lo hace enfocable sin sumarlo al tabulador. */
+  function enfocar(e: HTMLElement) {
+    e.tabIndex = -1;
+    e.focus();
+  }
+
+  /** Un aviso al lado de un mensaje (que se reportó, o un error): reemplaza al anterior y se lleva el foco. */
+  function avisarEn(li: HTMLLIElement, texto: string) {
+    li.querySelector(".gufa-foro-aviso")?.remove();
+    const aviso = el("p", "gufa-nota gufa-foro-aviso", texto);
+    aviso.setAttribute("role", "status");
+    li.append(aviso);
+    enfocar(aviso);
   }
 
   // Reportar: en el lugar, sin ventanas. Un motivo de la lista y «Enviar».
@@ -178,15 +210,15 @@ export async function abrirForo(raiz: HTMLElement) {
         enviar.disabled = true;
         try {
           const r = await api(`/${m.id}/reportes`, { metodo: "POST", cuerpo: { motivo }, llave });
-          estado.textContent = t("foro.reportado");
-          if (r.oculto) reemplazar(li, { ...m, estado: "oculto", nombre: "", texto: "" });
+          if (r.plegado) avisarEn(reemplazar(li, { ...m, estado: "plegado" }), t("foro.reportadoPlegado"));
           else {
             form.remove();
             b.remove();
+            avisarEn(li, t("foro.reportado"));
           }
         } catch (err) {
           enviar.disabled = false;
-          estado.textContent = (err as Error).message;
+          avisarEn(li, (err as Error).message);
         }
       });
     });
@@ -205,13 +237,10 @@ export async function abrirForo(raiz: HTMLElement) {
       b.disabled = true;
       try {
         await api(`/${m.id}`, { metodo: "DELETE", llave });
-        const nuevo = reemplazar(li, { ...m, estado: "borrado", nombre: "", texto: "" });
-        estado.textContent = t("foro.borradoListo");
-        nuevo.tabIndex = -1;
-        nuevo.focus();
+        avisarEn(reemplazar(li, { ...m, estado: "borrado", nombre: "", texto: "" }), t("foro.borradoListo"));
       } catch (err) {
         b.disabled = false;
-        estado.textContent = (err as Error).message;
+        avisarEn(li, (err as Error).message);
       }
     });
     b.addEventListener("blur", () => {
@@ -223,15 +252,18 @@ export async function abrirForo(raiz: HTMLElement) {
     return b;
   }
 
-  async function traer(antes?: number) {
+  /** Trae los últimos mensajes (o, con antes, los anteriores a ese id). Devuelve los elementos que dibujó. */
+  async function traer(antes?: number): Promise<HTMLLIElement[]> {
     const r = await api(`?hilo=${encodeURIComponent(hilo)}${antes ? `&antes=${antes}` : ""}`);
     const mensajes = r.mensajes as Mensaje[];
-    if (antes) lista.prepend(...mensajes.map(dibujar));
-    else lista.replaceChildren(...mensajes.map(dibujar));
+    const nuevos = mensajes.map((m) => dibujar(m));
+    if (antes) lista.prepend(...nuevos);
+    else lista.replaceChildren(...nuevos);
     if (mensajes.length) primero = mensajes[0].id;
     anteriores.hidden = !r.mas;
     lista.hidden = lista.children.length === 0;
     vacio.hidden = lista.children.length > 0;
+    return nuevos;
   }
 
   const vacio = el("p", "gufa-nota", t("foro.vacio"));
@@ -239,11 +271,14 @@ export async function abrirForo(raiz: HTMLElement) {
   anteriores.addEventListener("click", async () => {
     anteriores.disabled = true;
     try {
-      await traer(primero ?? undefined);
+      const nuevos = await traer(primero ?? undefined);
+      anteriores.disabled = false;
+      // El botón puede desaparecer (no hay más): el foco va al primer mensaje que llegó, no al body.
+      if (nuevos.length) enfocar(nuevos[0]);
     } catch (err) {
+      anteriores.disabled = false;
       estado.textContent = (err as Error).message;
     }
-    anteriores.disabled = false;
   });
 
   cuerpo.replaceChildren(estado);
@@ -271,7 +306,6 @@ export async function abrirForo(raiz: HTMLElement) {
       caja.append(p);
       return caja;
     }
-    const autor = await autorDe(llave.id);
     const form = el("form");
     const id = `foro-texto-${hilo.replace(/\W/g, "-")}`;
     const label = el("label", "gufa-label", t("foro.campo"));
@@ -285,7 +319,7 @@ export async function abrirForo(raiz: HTMLElement) {
     como.id = `${id}-como`;
     const dibujarComo = () => {
       const alias = aliasActual();
-      const nombre = nombreParaMostrar(alias, autor);
+      const nombre = nombreParaMostrar(alias, autor!);
       como.replaceChildren(t(alias && nombre === alias ? "foro.comoAlias" : "foro.comoGenerado", { nombre }) + " ");
       const cambiar = el("a", undefined, t(alias ? "foro.cambiarAlias" : "foro.elegirAlias"));
       cambiar.href = `${prefijoPagina()}/mi-avance/#alias`;
@@ -321,17 +355,26 @@ export async function abrirForo(raiz: HTMLElement) {
       estado.textContent = t("foro.publicando");
       try {
         const r = await api("", { metodo: "POST", cuerpo: { hilo, texto, alias: aliasActual() }, llave });
-        sumarMio(r.mensaje.id);
+        sumarMio(autor!, r.mensaje.id);
         mios.add(r.mensaje.id);
         area.value = "";
         actualizar();
         // Con lo que escribieron otros mientras tanto.
-        await traer().catch(() => lista.append(dibujar(r.mensaje)));
+        await traer().catch(() => {
+          lista.append(dibujar(r.mensaje));
+          lista.hidden = false;
+          vacio.hidden = true;
+        });
         estado.textContent = t("foro.publicado");
+        publicar.disabled = false;
+        // El foco, al mensaje recién publicado (si no, se va al body cuando la lista se vuelve a dibujar).
+        const nuevo = lista.querySelector<HTMLLIElement>(`[data-id="${r.mensaje.id}"]`);
+        if (nuevo) enfocar(nuevo);
       } catch (err) {
+        publicar.disabled = false;
         estado.textContent = (err as Error).message;
+        area.focus();
       }
-      publicar.disabled = false;
     });
     caja.append(form);
     return caja;

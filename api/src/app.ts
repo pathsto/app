@@ -30,8 +30,9 @@ export interface Deps {
   /** Límite de pedidos por IP para todo /api/avance, y otro más corto para crear. Sin ellos, sin límite (desarrollo). */
   limite?: Limitador;
   limiteCrear?: Limitador;
-  /** Límite por autor para escribir y reportar en el foro. */
+  /** Límite por autor para escribir y reportar en el foro, y otro por IP para todo el foro (aparte del de los avances). */
   limiteForo?: Limitador;
+  limiteForoIp?: Limitador;
   log?: (s: string) => void;
   /** Para hablar con Turnstile. Los tests pasan uno falso. */
   fetch?: typeof fetch;
@@ -53,7 +54,7 @@ export async function limpiarBultos(db: Db, dias: number, ahora = new Date()): P
   return (await db.query(`delete from bultos where usado < ?1 returning id`, [limite])).length;
 }
 
-export function crearApp({ db, config, limite, limiteCrear, limiteForo, log = console.log, fetch: buscar = fetch }: Deps) {
+export function crearApp({ db, config, limite, limiteCrear, limiteForo, limiteForoIp, log = console.log, fetch: buscar = fetch }: Deps) {
   const app = new Hono().basePath("/api");
   const origenSitio = new URL(config.siteUrl).origin;
 
@@ -80,7 +81,7 @@ export function crearApp({ db, config, limite, limiteCrear, limiteForo, log = co
     return json(c, { ok: true }, 200);
   });
 
-  app.route("/foro", crearForo({ db, config, limite, limiteForo }));
+  app.route("/foro", crearForo({ db, config, limiteIp: limiteForoIp, limiteForo }));
 
   app.get("/avance", (c) => json(c, { maxBytes: config.maxBytes, turnstile: config.turnstile?.clave ?? null }, 200));
 

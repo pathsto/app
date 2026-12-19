@@ -34,8 +34,8 @@ AVANCE_DIAS_SIN_USO = "365"
 # Turnstile al crear un avance (opcional): la clave del sitio es pública y va acá; la secreta, como secreto
 # (npx wrangler secret put TURNSTILE_SECRET). Con las dos, crear pide el widget; con una sola, no.
 # TURNSTILE_SITE_KEY = "0x..."
-# El foro (docs/foro.md): con cuántos reportes se oculta solo un mensaje y cuántos puede escribir una llave por día. Para
-# borrar y volver a mostrar, el dueño usa un token secreto: npx wrangler secret put FORO_ADMIN_TOKEN (32 caracteres o más).
+# El foro (docs/foro.md): con cuántos reportes (de llaves de un día o más) se pliega solo un mensaje y cuántos puede escribir una llave por día. Para
+# borrar y volver a abrir, el dueño usa un token secreto: npx wrangler secret put FORO_ADMIN_TOKEN (32 caracteres o más).
 FORO_REPORTES = "3"
 FORO_POR_DIA = "30"
 
@@ -63,6 +63,12 @@ simple = { limit = 5, period = 60 }
 name = "LIMITE_FORO"
 namespace_id = "7203"
 simple = { limit = 4, period = 60 }
+
+# Todo /api/foro, también leer, por IP: aparte de LIMITE, así el foro no gasta lo que necesita sincronizar el avance.
+[[ratelimits]]
+name = "LIMITE_FORO_IP"
+namespace_id = "7204"
+simple = { limit = 30, period = 60 }
 
 # Una vez por día, borrar los avances que nadie usó en AVANCE_DIAS_SIN_USO días.
 [triggers]

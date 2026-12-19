@@ -202,6 +202,22 @@
 .gufa-md .gufa-tabla table { display: table; overflow: visible; margin: 0; }
 .gufa-tabla :is(th, td) { overflow-wrap: normal; word-break: normal; hyphens: manual; }
 .gufa-solucion { margin-top: 1.25rem; padding: .75rem 1.1rem; border-radius: var(--radio); border-inline-start: 4px solid var(--ok); background: var(--ok-fondo); }
+/* Mientras llega (se entregó antes de la precarga): el aviso, en el alto que va a ocupar la solución, así lo de abajo
+   no salta al llegar (--alto y --alto-celu los calcula la clase, lib/soluciones.ts). Si no llega: qué pasó y «Probar de
+   nuevo». */
+.gufa-solucion[data-estado="cargando"] { min-height: var(--alto-celu, auto); }
+@media (min-width: 30rem) {
+  .gufa-solucion[data-estado="cargando"] { min-height: var(--alto, auto); }
+}
+.gufa-solucion-cargando, .gufa-solucion-falla { display: none; }
+.gufa-solucion[data-estado="cargando"] .gufa-solucion-cargando { display: block; margin: 0; color: var(--suave); animation: gufa-latido 1.6s ease-in-out infinite; }
+.gufa-solucion[data-estado="error"] .gufa-solucion-falla { display: block; }
+.gufa-solucion-motivo { margin-top: 0; color: var(--mal); font-weight: 600; }
+.gufa-solucion-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 0; }
+@keyframes gufa-latido { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) {
+  .gufa-solucion-cargando { animation: none !important; }
+}
 .gufa-pista { margin-top: 1rem; }
 .gufa-pista > summary { display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; font-weight: 700; color: var(--acento); }
 .gufa-video { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radio); }

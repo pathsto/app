@@ -39,7 +39,7 @@ s = n - 1
 $$
 ```
 
-Las convierte KaTeX al armar el sitio, a HTML y a MathML (que leen los lectores de pantalla y «Escuchar»). La página que tiene alguna fórmula carga la hoja de estilos de KaTeX (`/medios/katex/<versión>/katex.min.css`, unos 23 KB, y las fuentes WOFF2 que use); las demás no la piden. El validador da error si una fórmula no es LaTeX que KaTeX entienda.
+Las convierte KaTeX al armar el sitio, a HTML y a MathML (que leen los lectores de pantalla y «Escuchar»). La página que tiene alguna fórmula carga la hoja de estilos de KaTeX (`/medios/katex/<versión>/katex-<huella>.css`, unos 23 KB, y las fuentes WOFF2 que use; la huella cambia con su contenido). Al armar, el HTML de cada fórmula pierde lo que no se ve ni se lee y sus estilos repetidos pasan a esa hoja ([peso.md](peso.md#las-fórmulas)); las demás no la piden. El validador da error si una fórmula no es LaTeX que KaTeX entienda.
 
 Andan en los Markdown y en los textos de las autoevaluaciones que el sitio muestra como Markdown (el enunciado, la explicación y la respuesta modelo). No en los textos cortos de `clase.json` (el título o la consigna de la pregunta previa) ni en las opciones, que se muestran tal cual.
 

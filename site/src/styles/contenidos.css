@@ -208,22 +208,20 @@
 }
 
 /* La página con barra: en compu, dos columnas; la de lectura sigue con su ancho cómodo. */
-/* En compu ancha, dos columnas: la barra y la lectura con su ancho de siempre (lectura.css). Desde 80rem entran las
-   dos con los márgenes del sitio sin achicar la lectura; más angosto, la barra es un panel, como en celu. */
+/* En compu ancha, dos columnas en el ancho del sitio (alineadas con el encabezado): la barra y la lectura, con su
+   medida de siempre (lectura.css). Desde 80rem entran las dos sin achicar la lectura; más angosto, la barra es un
+   panel, como en celu. */
 @media (min-width: 80rem) {
   .con-contenidos {
     display: grid;
     grid-template-columns: 14rem minmax(0, 1fr);
     column-gap: 2rem;
     align-items: start;
-    width: min(16rem + var(--ancho-lectura), 100% - 2 * var(--margen));
+    width: min(var(--ancho), 100% - 2 * var(--margen));
     margin-inline: auto;
   }
-  .con-contenidos > main .caja {
-    width: 100%;
-  }
-  .con-contenidos > main .caja-lectura {
-    width: min(var(--ancho-lectura), 100%);
+  .con-contenidos > main :is(.caja, .caja-lectura) {
+    --caja: 100%;
   }
   .gufa-contenidos {
     position: sticky;
@@ -251,7 +249,7 @@
   }
   .con-contenidos > .gufa-contenidos {
     order: 2;
-    width: min(var(--ancho-lectura), 100% - 2 * var(--margen));
+    width: min(var(--ancho), 100% - 2 * var(--margen));
     margin: 2rem auto 0;
   }
   .con-js .con-contenidos > .gufa-contenidos {

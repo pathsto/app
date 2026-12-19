@@ -27,7 +27,7 @@ Las reglas: primero a mano; si usás IA, que te dé pistas y no respuestas; todo
 
 ## Tus datos
 
-No hay cuentas ni mail. Lo que estudiás (los pasos que completaste, tus respuestas, lo que escribiste) queda en tu navegador, en este dispositivo, y lo ves en [Mi avance](/mi-avance/). Para seguir en otro dispositivo, creá una [llave](/avance/): tu navegador cifra el avance y sube solo el bulto cifrado; la llave es un link que nunca llega al servidor, así que el servidor no puede leerlo. Quien tenga el link puede abrir, cambiar y borrar ese avance. Sin llave, si borrás los datos del navegador, tu avance se pierde; también podés bajarlo como archivo y subirlo en otro navegador. Desde la misma página salís de un dispositivo o borrás lo guardado en el servidor.
+Lo que estudiás (los pasos que completaste, tus respuestas, lo que escribiste) queda en tu navegador, en este dispositivo, y lo ves en [Mi avance](/mi-avance/). Para seguir en otro dispositivo, creá una [llave](/mi-avance/#guardar): tu navegador cifra el avance y sube solo el bulto cifrado; la llave es un link que nunca llega al servidor, así que el servidor no puede leerlo. Quien tenga el link puede abrir, cambiar y borrar ese avance. Sin llave, si borrás los datos del navegador, tu avance se pierde; también podés bajarlo como archivo y subirlo en otro navegador. Desde Mi avance también salís de un dispositivo o borrás lo guardado en el servidor.
 
 ## Idiomas
 

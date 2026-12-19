@@ -47,13 +47,13 @@ try {
     if (Date.now() > fin) throw new Error(`wrangler dev no respondió a tiempo:\n${salida}`);
   }
 
-  // Las páginas: la portada y la de llevar el avance, en los dos idiomas.
-  for (const ruta of ["/", "/avance/", "/en/avance/", "/mi-avance/"]) {
+  // Las páginas: la portada y Mi avance (con la llave), en los dos idiomas.
+  for (const ruta of ["/", "/mi-avance/", "/en/mi-avance/"]) {
     const r = await fetch(`${SITIO}${ruta}`);
     assert.equal(r.status, 200, `GET ${ruta}`);
     assert.match(await r.text(), /<html/);
   }
-  assert.match(await (await fetch(`${SITIO}/avance/`)).text(), /data-llevar/);
+  assert.match(await (await fetch(`${SITIO}/mi-avance/`)).text(), /data-llevar/);
 
   // La API nueva.
   assert.deepEqual(await (await fetch(`${SITIO}/api/salud`)).json(), { ok: true });

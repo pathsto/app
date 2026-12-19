@@ -38,13 +38,15 @@ interface Props {
   pasos?: PasoContenidos[];
   /**
    * Arriba del contenido, el aviso para guardar el avance (AvisoGuardar.astro: sin llave y después del primer logro). Sin
-   * él, las páginas que lo ponen en otro lugar (una clase) o que ya hablan del avance (/avance/, Mi avance).
+   * él, las páginas que lo ponen en otro lugar (una clase) o que ya hablan del avance (Mi avance).
    */
   avisos?: boolean;
   /** Arriba del contenido, la pregunta del alias (PreguntaAlias.astro): en la página de un camino, al empezar. */
   preguntarAlias?: boolean;
+  /** Fuera de los buscadores (<meta name="robots" content="noindex">): una página que no tiene que salir sola, como una solución. */
+  sinIndexar?: boolean;
 }
-const { titulo, idioma, descripcion, tituloPestana, cabecera = "simple", rotulo, ancho = "sitio", sinVecinas = false, pasos, avisos = true, preguntarAlias = false } = Astro.props;
+const { titulo, idioma, descripcion, tituloPestana, cabecera = "simple", rotulo, ancho = "sitio", sinVecinas = false, pasos, avisos = true, preguntarAlias = false, sinIndexar = false } = Astro.props;
 const t = traductor(idioma);
 const ruta = Astro.url.pathname;
 const { barra, recorrido } = barraDePagina(ruta, idioma, planesDeCarreras(idioma), t);
@@ -77,6 +79,7 @@ const resumen = (() => {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pestana}</title>
     {resumen && <meta name="description" content={resumen} />}
+    {sinIndexar && <meta name="robots" content="noindex" />}
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" sizes="32x32" href="/favicon.ico" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

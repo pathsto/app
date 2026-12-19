@@ -1,6 +1,6 @@
 ---
 // El pie de todas las páginas, la portada incluida, fuera de <main>: es el contentinfo de la página. Qué es el sitio, las
-// páginas del sitio que no son de una carrera (Cómo funciona, Llevar mi avance), los repos (la app, cada carrera, cada base y
+// páginas del sitio que no son de una carrera (Cómo funciona, Llevar mi avance, que es la parte de la llave en Mi avance), los repos (la app, cada carrera, cada base y
 // cada curso en cápsulas de carreras.json: tools/pie.mjs), cómo contribuir, las licencias y el tema (claro, oscuro o el del sistema), que se
 // guarda en este navegador. En impresión no sale.
 import { carreras, bases, prefijo } from "../lib/contenido";
@@ -29,7 +29,7 @@ const MIT = `https://github.com/${REPO_APP}/blob/main/LICENSE`;
       <p>{t("sitio.descripcion")}</p>
       <ul class="sitio">
         <li><a href={`${prefijo(idioma)}/acerca/`}>{t("barra.acerca")}</a></li>
-        <li><a href={`${prefijo(idioma)}/avance/`}>{t("barra.cuenta")}</a></li>
+        <li><a href={`${prefijo(idioma)}/mi-avance/#guardar`}>{t("barra.cuenta")}</a></li>
       </ul>
     </div>
 

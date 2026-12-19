@@ -26,6 +26,7 @@ import {
 } from "../../../../../lib/contenido";
 import { armarRecorrido, duracion, unos } from "../../../../../lib/recorrido";
 import { decisionDe } from "../../../../../lib/decision";
+import { altoSolucion, urlSolucion } from "../../../../../lib/soluciones";
 import { NO_SE } from "../../../../../lib/decisiones";
 import { mdLinea, urlEn } from "../../../../../lib/contenido";
 import { indexar } from "../../../../../lib/lectura";
@@ -105,6 +106,24 @@ const mayuscula = (x: string) => x.charAt(0).toLocaleUpperCase(idioma) + x.slice
 const langPreguntas = (archivo: string) => (idiomaDeArchivo(clase.dir, archivo, idioma) !== idioma ? original() : undefined);
 // La decisión antes de leer: una pregunta de opción de un chequeo de la clase (lib/decision.ts). Sin una, no hay.
 const decision = decisionDe(clase);
+// La solución de un paso: en su propia página (lib/soluciones.ts). Acá, el lugar donde la clase la mete al precargarla,
+// oculto hasta entregar; sin JS, el enlace. Si se entrega antes de que llegue, «Trayendo la solución…» con el alto que
+// va a ocupar (en lh, en compu y en celu: lo de abajo no salta al llegar); si no llega, qué pasó, «Probar de nuevo» y
+// el enlace a su página.
+const lugarSolucion = (p: Paso) => {
+  const href = urlSolucion(idioma, materia, clase, p);
+  const enlace = `<a href="${href}">${t("clase.solucionVer")}</a>`;
+  const doc = html(clase, p.solucion as string);
+  const alto = altoSolucion(doc.html);
+  const nota = doc.idioma !== idioma ? 1.6 : 0; // el aviso de que falta la traducción
+  return (
+    `<div class="gufa-md gufa-solucion" hidden data-solucion="${href}" data-estado="cargando" style="--alto:${alto.compu + nota}lh;--alto-celu:${alto.celu + nota}lh">` +
+    `<p class="gufa-solucion-cargando" role="status">${t("clase.solucionCargando")}</p>` +
+    `<div class="gufa-solucion-falla"><p class="gufa-solucion-motivo" role="alert"></p>` +
+    `<p class="gufa-solucion-acciones"><button type="button" class="secundario" data-accion="reintentar">${t("clase.solucionReintentar")}</button> ${enlace}</p></div>` +
+    `</div><noscript><p class="gufa-nota">${enlace}</p></noscript>`
+  );
+};
 const escapar = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 // Los pasos en orden, cada uno con el nombre de su bloque, y dónde va la decisión: después de la previa y del repaso.
 const enOrden = bloques.flatMap((b) => b.pasos.map((x) => ({ ...x, bloque: b.titulo })));
@@ -300,7 +319,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
                       <label class="gufa-label">{t("practica.resultado")}</label>
                       <textarea class="gufa-texto" rows="14" data-min="40" placeholder={t("practica.placeholder")} />
                       <button type="button" class="gufa-guardar" data-accion="entregar">{t(p.solucion ? "boton.guardarSolucion" : "boton.guardarSeguir")}</button>
-                      {p.solucion && <Md {...doc(s(p, "solucion"))} pagina={idioma} class="gufa-solucion" hidden />}
+                      {p.solucion && <Fragment set:html={lugarSolucion(p)} />}
                     </>
                   ) : (
                     <button type="button" data-accion="completar">{t("boton.laHice")}</button>
@@ -320,7 +339,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
                   <label class="gufa-label">{t("error.encontraste")}</label>
                   <textarea class="gufa-texto" rows="8" data-min="20" placeholder={t("error.placeholder")} />
                   <button type="button" class="gufa-guardar" data-accion="entregar">{t("boton.guardarSolucion")}</button>
-                  <Md {...doc(s(p, "solucion"))} pagina={idioma} class="gufa-solucion" hidden />
+                  <Fragment set:html={lugarSolucion(p)} />
                 </>
               )}
 

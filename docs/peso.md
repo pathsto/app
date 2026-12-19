@@ -6,14 +6,54 @@ El sitio se cuida de ser liviano: mucha gente lo va a leer en celu, con datos m�
 npm run peso                                   # mide site/dist (armalo antes con npm run build)
 npm run peso -- --armar                        # arma el sitio (validador y sitio), dice cuánto tardó y lo mide
 npm run peso -- --pagina /ciberseguridad/      # el desglose de otra página
-npm run peso -- --tope 90                      # otro tope, en KB (también PESO_TOPE_KB)
+npm run peso -- --tope 200                     # otro tope para la página entera, en KB (también PESO_TOPE_KB)
+npm run peso -- --tope-marco 20                # otro tope para el marco (también PESO_TOPE_MARCO_KB)
 ```
 
 El peso es el del HTML sin comprimir: es el que crece con el contenido y con lo que se repite en cada página. Los archivos compartidos (las hojas de estilo, los scripts, los íconos) se bajan una vez y quedan en caché. Las redirecciones de las direcciones viejas no cuentan.
 
-## El tope: 128 KB por página
+## Los topes: 32 KB de marco y 176 KB la página entera
 
-La clase más pesada de hoy pesa 100 KB (casi todo, su contenido; ver abajo). 128 KB deja lugar para clases más largas, y lo que no tiene que volver a pasar lo cruza enseguida: una barra lateral con todos los caminos sumaba 85 KB a cada clase de un camino de 30 tramos con 10 clases cada una. Si una página pasa el tope, el CI dice cuál y cuánto pesa; con `--pagina` se ve qué la ocupa. El número está en `TOPE_KB`, en `tools/peso.mjs`.
+**El marco** es lo que rodea el contenido y se repite en todas las páginas: el `<head>`, el encabezado, la navegación de la carrera y la barra de contenidos, el pie y los scripts fuera de `<main>`. Hoy pesa como mucho unos 15 KB. Es lo que no tiene que volver a pasar, y con 32 KB lo cruza enseguida: una barra lateral con todos los caminos sumaba 85 KB a cada clase de un camino de 30 tramos con 10 clases cada una. El número está en `TOPE_MARCO_KB`, en `tools/peso.mjs`.
+
+**La página entera** tiene un tope de 176 KB (`TOPE_KB`). Hasta diciembre de 2026 era uno solo, de 128 KB, que cuidaba las dos cosas, cuando la clase más pesada pesaba 100 KB. La más larga de ahora, `arquitectura-so/01`, pesa 156 KB, y 146 KB son la clase misma: unos 62 KB de texto (el doble de la que era la más larga) y 46 fórmulas. Bajarla de 128 KB era sacarle contenido. Con 176 KB entra una lectura más, y una página de datos que crece con el camino (Mi avance, las correlatividades) lo sigue cruzando.
+
+Si una página pasa un tope, el CI dice cuál, cuánto pesa y cuál de los dos pasó; con `--pagina` se ve qué la ocupa.
+
+## Las fórmulas
+
+KaTeX arma cada fórmula dos veces: en HTML, la que se ve, y en MathML, la que leen el lector de pantalla y «Escuchar». En `logica/01`, con 80 fórmulas, eran 65 KB de los 153 de la página. Al armar el sitio, `compactarKatex` (`tools/medios.mjs`) les saca lo que no cambia nada en la pantalla ni en el lector: el `xmlns` de `<math>`, el TeX original en `<annotation>`, el `<mrow>` de afuera, `stretchy="false"`, y pasa los estilos en línea que se repiten en casi cada fórmula (los espacios, la altura de los renglones, la corrección de itálica de las letras más usadas) a clases cortas de la hoja de estilos de KaTeX, que se baja una vez y queda en caché. Un operador con el mismo espacio a cada lado, que eran tres elementos, queda en uno. Las fórmulas pesan un 41 % menos y se ven igual: comparadas píxel a píxel en Chromium, las 113 fórmulas distintas de los repos, a 900 y a 260 px de ancho. `logica/01` pasó de 153,3 KB a 124,5 KB, `logica/02` de 153,0 KB a 126,0 KB y `arquitectura-so/01`, de 170,6 KB a 156,0 KB (en inglés, de 162,1 KB a 147,3 KB) (`ciberseguridad` en `8339d4c`, `base` en `9bf6142`).
+
+## Los diagramas
+
+beautiful-mermaid escribe las coordenadas con hasta 16 decimales (`442.88749999999993`) y sangra cada elemento. `compactarSvg` (`tools/medios.mjs`) deja cinco decimales, saca los espacios entre etiquetas y la sangría y los comentarios de la hoja de estilos de adentro: un 14 % menos, y los 18 diagramas de los repos se ven igual, píxel a píxel en Chromium. Con dos o tres decimales ya cambia el suavizado de algunos bordes y letras.
+
+Con esto y los estilos de subíndices, superíndices y fracciones sumados a `ESTILOS_KATEX` (las 193 fórmulas de los repos siguen idénticas), `arquitectura-so/02` pasa de 205,8 KB a 198,3 KB (`ciberseguridad` en `a6a6f67`).
+
+## Las soluciones
+
+Las dos soluciones de una clase, la de la práctica con entrega y la del error plantado, venían dentro de la página, ocultas hasta entregar. En `arquitectura-so/02` eran 48 KB de 198: la de la práctica, 40 KB, con 23 fórmulas y un diagrama de flujo. Ahora cada una tiene su página estática, `…/tramos/<tramo>/<clase>/solucion/<paso>/` (`site/src/lib/soluciones.ts`), y la clase deja en su lugar un enlace:
+
+- el navegador la trae cuando está libre (`requestIdleCallback`) y la mete en la clase, oculta: al entregar se ve al momento, también si después se cortó la señal;
+- si se entrega antes de que llegue (red lenta), dice «Trayendo la solución…» en el alto que va a ocupar: el build lo estima desde el HTML de la solución, en líneas (`lh`) para compu y para celu (`altoSolucion`, unos 5 % de error con las de los caminos), así al llegar no corre lo de abajo;
+- si no se pudo traer, al mostrarla lo intenta otra vez y, si tampoco, dice qué pasó (sin señal, que la entrega quedó guardada y que se trae sola al volver), con «Probar de nuevo» y el enlace a su página; al volver la señal (`online`) la vuelve a pedir;
+- sin JS, el enlace va en un `<noscript>`;
+- la página de la solución lleva `<meta name="robots" content="noindex">` y no entra en `sitemap.xml`.
+
+La prueba en navegador mira que cada solución exista como archivo, que la clase no tenga ninguna en línea, que se vea con su texto en cada clase, que entregar sin señal la muestre igual, que con la red lenta (la solución tarda 2 s) se vea «Trayendo…» sin el enlace suelto y el CLS quede por debajo de 0,1, y que sin señal desde antes de precargar avise y «Probar de nuevo» la traiga.
+
+Pesos con los repos de hoy (`ciberseguridad` en `a6a6f67`, `base` en `06d0d64`), en castellano y en inglés:
+
+| Clase | Antes de este cambio | Ahora |
+|---|---:|---:|
+| `arquitectura-so/01` | 155,2 / 146,4 KB | 139,2 / 130,6 KB |
+| `arquitectura-so/02` | 198,3 / 196,3 KB | 150,1 / 148,7 KB |
+| `arquitectura-so/03` | 132,0 / 132,7 KB | 117,4 / 117,9 KB |
+| `logica/01` | 123,8 / 124,3 KB | 103,3 / 103,6 KB |
+| `logica/02` | 126,1 / 126,6 KB | 107,1 / 107,4 KB |
+| `logica/03` | 108,4 / 108,2 KB | 99,8 / 99,4 KB |
+
+La página de solución más pesada es la de la práctica de `arquitectura-so/02`, con 46,5 KB.
 
 ## Qué ocupaba una clase y qué se sacó
 

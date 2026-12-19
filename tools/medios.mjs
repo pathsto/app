@@ -38,8 +38,101 @@ const FORMULA_BLOQUE = /^ {0,3}\$\$([\s\S]+?)\$\$[ \t]*(?:\n+|$)/;
 // fórmula en el renglón no cruza un código (`…`) ni un \$, que es un signo de pesos escrito a propósito.
 const FORMULA_EN_LINEA = /^\$\$((?:\\[^$]|[^\\$`])+?)\$\$|^\$(?![\s$])((?:\\[^$]|[^\\$\n`])+?)(?<!\s)\$(?!\d)/;
 
+/**
+ * Los estilos en línea que KaTeX repite en casi cada fórmula: los espacios entre símbolos (mspace), las correcciones de
+ * itálica de las letras más usadas (mord) y la altura de los renglones más comunes (katex-strut). Cada uno pasa a una
+ * clase corta de la hoja de estilos de KaTeX que sirve el sitio (cssKatex, en site/src/lib/medios.ts), que se baja una
+ * vez y queda en caché: la fórmula se ve igual y pesa menos en cada página. Los que no están acá quedan en línea.
+ */
+export const ESTILOS_KATEX = [
+  "margin-right:0.2222em;",
+  "margin-right:0.2778em;",
+  "margin-right:0.1667em;",
+  "height:0.6833em;",
+  "height:1em;vertical-align:-0.25em;",
+  "height:0.6444em;",
+  "height:0.4306em;",
+  "height:0.6944em;",
+  "height:0.75em;vertical-align:-0.1944em;",
+  "height:0.625em;vertical-align:-0.1944em;",
+  "height:0.8889em;vertical-align:-0.1944em;",
+  "height:0.8778em;vertical-align:-0.1944em;",
+  "height:0.7278em;vertical-align:-0.0833em;",
+  "height:0.7667em;vertical-align:-0.0833em;",
+  "height:0.8141em;",
+  "margin-right:0.0502em;",
+  "margin-right:0.0576em;",
+  "margin-right:0.0715em;",
+  "margin-right:0.1389em;",
+  "margin-right:0.109em;",
+  "margin-right:0.0785em;",
+  "margin-right:0.0359em;",
+  "margin-right:0.0077em;",
+  "margin-right:0.0278em;",
+  // Subíndices, superíndices y fracciones: la altura de la columna (vlist), su puntal (pstrut), dónde va cada pedazo
+  // (top) y el grosor de la raya de la fracción. Constantes de KaTeX, iguales en todas las fórmulas.
+  "height:2.7em;",
+  "height:3em;",
+  "top:-3.063em;margin-right:0.05em;",
+  "top:-2.55em;margin-left:0em;margin-right:0.05em;",
+  "top:-3.113em;margin-right:0.05em;",
+  "top:-2.655em;",
+  "top:-3.394em;",
+  "top:-3.23em;",
+  "top:-3em;",
+  "height:0.15em;",
+  "border-bottom-width:0.04em;",
+  "height:0.8389em;vertical-align:-0.1944em;",
+  "height:0.7651em;vertical-align:-0.15em;",
+  "height:1.1901em;vertical-align:-0.345em;",
+  "height:0.6667em;vertical-align:-0.0833em;",
+  "height:0.1514em;",
+  "height:0.3361em;",
+  "height:0.8451em;",
+  "height:0.345em;",
+  "margin-right:0.1076em;",
+];
+const CLASE_ESTILO = new Map(ESTILOS_KATEX.map((estilo, i) => [estilo, `k${i.toString(36)}`]));
+/**
+ * Un operador o una relación con el mismo espacio a cada lado (« ∧ », « = ») KaTeX lo arma con tres elementos: un mspace,
+ * el símbolo y otro mspace. Con los espacios de ESTILOS_KATEX (los tres primeros), queda uno: el símbolo con ese margen a
+ * los dos lados (m0, m1, m2), que ocupa lo mismo.
+ */
+const ESPACIOS_A_LOS_LADOS = ESTILOS_KATEX.slice(0, 3);
+/** Las reglas de esas clases, para la hoja de estilos de KaTeX. */
+export const cssEstilosKatex = () =>
+  ESTILOS_KATEX.map((estilo, i) => `.katex .k${i.toString(36)}{${estilo.replace(/;$/, "")}}`).join("") +
+  ESPACIOS_A_LOS_LADOS.map((estilo, i) => `.katex .m${i}{margin-inline:${estilo.match(/:(.*);/)[1]}}`).join("");
+
+/**
+ * El HTML de KaTeX sin lo que no cambia nada en la pantalla ni en el lector: el xmlns de <math> (en HTML el navegador ya
+ * lo pone en MathML), el TeX original que KaTeX guarda en <annotation> (no se muestra ni se lee), el <mrow> que envuelve
+ * todo (<math> ya agrupa), stretchy="false" (el MathML no se ve: lo leen el lector de pantalla y «Escuchar») y los
+ * estilos repetidos, pasados a clases (ESTILOS_KATEX, ESPACIOS_A_LOS_LADOS). Una clase con muchas fórmulas pesaba en
+ * esto casi la mitad de la página.
+ */
+export const compactarKatex = (html) =>
+  html
+    .replaceAll(' xmlns="http://www.w3.org/1998/Math/MathML"', "")
+    .replace(/<semantics>([\s\S]*?)<annotation encoding="application\/x-tex">[^<]*<\/annotation><\/semantics>/g, "$1")
+    .replace(/<math([^>]*)><mrow>([\s\S]*?)<\/mrow><\/math>/g, (todo, atributos, dentro) => (equilibrado(dentro) ? `<math${atributos}>${dentro}</math>` : todo))
+    .replaceAll(' stretchy="false"', "")
+    .replace(/ class="(mspace|katex-strut|mord(?: [a-z]+)*|vlist|pstrut|frac-line)" style="([^"]*)"/g, (todo, clase, estilo) => (CLASE_ESTILO.has(estilo) ? ` class="${clase} ${CLASE_ESTILO.get(estilo)}"` : todo))
+    .replace(/<span style="([^"]*)">/g, (todo, estilo) => (CLASE_ESTILO.has(estilo) ? `<span class="${CLASE_ESTILO.get(estilo)}">` : todo))
+    .replace(/<span class="mspace k([0-2])"><\/span><span class="(mbin|mrel)">([^<]*)<\/span><span class="mspace k\1"><\/span>/g, '<span class="$2 m$1">$3</span>');
+
+/** Si las etiquetas mrow de un pedazo de MathML abren y cierran parejas (para sacar la de afuera sin romper nada). */
+function equilibrado(mathml) {
+  let nivel = 0;
+  for (const [etiqueta] of mathml.matchAll(/<\/?mrow\b/g)) {
+    nivel += etiqueta.startsWith("</") ? -1 : 1;
+    if (nivel < 0) return false;
+  }
+  return nivel === 0;
+}
+
 /** La fórmula como HTML de KaTeX (con MathML para los lectores de pantalla). */
-export const formula = (tex, aparte) => katex.renderToString(tex.trim(), { ...OPCIONES_KATEX, displayMode: aparte });
+export const formula = (tex, aparte) => compactarKatex(katex.renderToString(tex.trim(), { ...OPCIONES_KATEX, displayMode: aparte }));
 
 // --- Diagramas
 
@@ -86,7 +179,28 @@ export function diagrama(fuenteCompleta) {
   const nombre = [titulo, descripcion].filter(Boolean).join(". ");
   limpio = limpio.replace(/^<svg\b/, `<svg id="${id}" role="img"${nombre ? ` aria-label="${atributo(nombre)}"` : ""}`);
   if (ancho) limpio = limpio.replace(/^(<svg\b[^>]*\sstyle=")([^"]*)"/, `$1$2;width:${ancho}px;max-width:none;height:auto"`);
-  return `<figure class="gufa-diagrama" tabindex="0" style="overflow-x:auto">${limpio.trim()}</figure>\n`;
+  return `<figure class="gufa-diagrama" tabindex="0" style="overflow-x:auto">${compactarSvg(limpio.trim())}</figure>\n`;
+}
+
+/** Los atributos de geometría de un diagrama: posiciones, medidas, recorridos. */
+const GEOMETRIA = /(\s(?:points|x|y|x1|y1|x2|y2|cx|cy|r|rx|ry|width|height|dx|dy|d|transform|viewBox|refX|refY|markerWidth|markerHeight)=")([^"]*)"/g;
+/** Un número con más de cinco decimales. */
+const DECIMALES_DE_MAS = /-?\d+\.\d{6,}/g;
+
+/**
+ * El SVG de un diagrama sin lo que no se ve: beautiful-mermaid escribe las coordenadas con hasta 16 decimales
+ * (442.88749999999993) y sangra cada elemento. Las coordenadas van con cinco decimales, sin los espacios entre
+ * etiquetas (los <text> no llevan <tspan>, así que no se junta nada que se lea) y la hoja de estilos de adentro, sin
+ * comentarios ni sangría: un 14 % menos, y los 18 diagramas de los repos se ven igual, píxel a píxel en Chromium. Con dos
+ * o tres decimales ya cambia el suavizado de algunos bordes y letras.
+ */
+export function compactarSvg(svg) {
+  const redondear = (n) => String(Math.round(Number(n) * 1e5) / 1e5);
+  return svg
+    .replace(GEOMETRIA, (_, atributo, valor) => `${atributo}${valor.replace(DECIMALES_DE_MAS, redondear)}"`)
+    .replace(/<style>([\s\S]*?)<\/style>/g, (_, css) => `<style>${css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").replace(/\s*([{};:,])\s*/g, "$1").trim()}</style>`)
+    .replace(/>\s+</g, "><")
+    .replace(/\s+\/>/g, "/>");
 }
 
 // Dónde puede empezar un bloque: después de un salto de renglón (marked pregunta desde el segundo carácter del texto que

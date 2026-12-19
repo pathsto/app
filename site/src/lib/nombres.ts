@@ -1,5 +1,5 @@
 // El nombre corto de una llave de «Llevar mi avance» (llave.ts): dos palabras de estas listas y un número
-// («condor-cobalto-37»), sacados del hash de la llave. Se muestra en el menú de arriba para reconocer la llave sin
+// («condor-cobalto-37»), sacados del hash de la llave. Se muestra en Mi avance para reconocer la llave sin
 // mostrarla. La persona no lo elige.
 //
 // Las listas son propias y cortas a propósito: animales de América y cosas de la naturaleza o del cielo, en castellano,

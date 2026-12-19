@@ -293,7 +293,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   const primera = tarjetaALaVista();
   if (primera) llegoA(primera);
 
-  // --- Sin llave, el aviso de que se guarda en este navegador, con el enlace a «Llevar mi avance».
+  // --- Sin llave, el aviso de que se guarda en este navegador, con el enlace a guardarlo en Mi avance.
   if (!hayLlave()) {
     const aviso = raiz.querySelector<HTMLElement>("[data-sesion]")!;
     aviso.querySelector<HTMLAnchorElement>("a")!.href = datos.entrar;

@@ -27,7 +27,7 @@ The rules: by hand first; if you use AI, it gives you hints, not answers; every 
 
 ## Your data
 
-There are no accounts and no email. What you study (the steps you completed, your answers, what you wrote) stays in your browser, on this device, and you see it in [My progress](/en/mi-avance/). To keep going on another device, create a [key](/en/avance/): your browser encrypts your progress and uploads only the encrypted bundle; the key is a link that never reaches the server, so the server can't read it. Anyone with the link can open, change and delete that progress. Without a key, if you clear your browser data, your progress is lost; you can also download it as a file and upload it in another browser. From the same page you leave a device or delete what's saved on the server.
+What you study (the steps you completed, your answers, what you wrote) stays in your browser, on this device, and you see it in [My progress](/en/mi-avance/). To keep going on another device, create a [key](/en/mi-avance/#guardar): your browser encrypts your progress and uploads only the encrypted bundle; the key is a link that never reaches the server, so the server can't read it. Anyone with the link can open, change and delete that progress. Without a key, if you clear your browser data, your progress is lost; you can also download it as a file and upload it in another browser. From My progress you can also leave a device or delete what's saved on the server.
 
 ## Languages
 

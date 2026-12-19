@@ -211,10 +211,10 @@ test("cifrar y descifrar: solo con la misma llave, y el bulto no deja ver nada",
 test("el link: la clave va después del #, y se lee del link entero, con espacios o sola", () => {
   const clave = "AbCdEfGhIjKlMnOpQrStUv";
   const link = linkDe("https://pathsto.org", "/en", clave);
-  assert.equal(link, `https://pathsto.org/en/avance/#${clave}`);
+  assert.equal(link, `https://pathsto.org/en/mi-avance/#${clave}`);
   assert.equal(claveDeTexto(link), clave);
-  assert.equal(claveDeTexto(`  https://pathsto.org/avance/#${clave.slice(0, 10)}\n${clave.slice(10)} `), clave);
+  assert.equal(claveDeTexto(`  https://pathsto.org/mi-avance/#${clave.slice(0, 10)}\n${clave.slice(10)} `), clave);
   assert.equal(claveDeTexto(clave), clave);
-  assert.equal(claveDeTexto("https://pathsto.org/avance/"), null);
-  assert.equal(claveDeTexto(`https://pathsto.org/avance/#${clave}x`), null);
+  assert.equal(claveDeTexto("https://pathsto.org/mi-avance/"), null);
+  assert.equal(claveDeTexto(`https://pathsto.org/mi-avance/#${clave}x`), null);
 });

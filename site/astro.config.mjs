@@ -63,13 +63,13 @@ for (const { carrera } of leidas) {
 // Las direcciones de antes siguen andando, como redirecciones armadas con el sitio (sin servidor):
 // - las de antes de que hubiera varias carreras (/materias/…, /correlatividades/) llevan al primer camino que tiene ese tramo;
 // - las de antes de que «materia» pasara a «tramo» (/<camino>/materias/<tramo>/…, y /en/… igual) llevan a /<camino>/tramos/<tramo>/…;
-// - las de las cuentas, que ya no existen (/entrar/ y /cuenta/, y /en/… igual), llevan a /avance/ («Llevar mi avance»).
+// - las de las cuentas, que ya no existen (/entrar/ y /cuenta/, y /en/… igual), llevan a /mi-avance/.
 function redirecciones() {
   /** @type {Record<string, string>} */
   const r = {};
   for (const idioma of IDIOMAS) {
     const pre = idioma === ORIGINAL ? "" : `/${idioma}`;
-    for (const vieja of ["entrar", "cuenta"]) r[`${pre}/${vieja}`] = `${pre}/avance/`;
+    for (const vieja of ["entrar", "cuenta"]) r[`${pre}/${vieja}`] = `${pre}/mi-avance/`;
   }
   if (leidas[0]) r["/correlatividades"] = url(leidas[0].carrera, "correlatividades");
   /** Las páginas de un tramo, como partes de su dirección después de /<camino>/tramos/<tramo>/. */
@@ -123,7 +123,7 @@ function redireccionesConHash() {
 }
 
 // El mapa del sitio para los buscadores (sitemap.xml), solo si se conoce la dirección del sitio (SITE_URL): todas las
-// páginas armadas menos las redirecciones de las direcciones viejas y la de error.
+// páginas armadas menos las redirecciones de las direcciones viejas, la de error y las soluciones (van con noindex).
 /** @returns {import("astro").AstroIntegration} */
 function mapaDelSitio() {
   return {
@@ -133,7 +133,7 @@ function mapaDelSitio() {
         const site = process.env.SITE_URL;
         if (!site) return;
         const viejas = new Set(Object.keys(redirecciones()).map((r) => r.replace(/^\//, "") + "/"));
-        const rutas = pages.map((p) => p.pathname).filter((r) => r !== "404/" && !viejas.has(r));
+        const rutas = pages.map((p) => p.pathname).filter((r) => r !== "404/" && !viejas.has(r) && !/\/solucion\/[^/]+\/$/.test(r));
         const urls = rutas.map((r) => `<url><loc>${new URL(r, site).href}</loc></url>`).join("");
         writeFileSync(new URL("sitemap.xml", dir), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>\n`);
       },

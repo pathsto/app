@@ -233,7 +233,7 @@ test("la barra lateral de cada página: solo la carrera y la materia actuales, e
   assert.deepEqual(materia.entries[0], { type: "link", label: "Programa", href: "/ejemplo/tramos/contar/", isCurrent: false, badge: undefined, attrs: {} });
   assert.ok(materia.entries.some((e) => e.href === "/ejemplo/tramos/contar/01/" && e.isCurrent), "la clase actual queda marcada");
   assert.ok(!enlaces(clase.barra).some((h) => h.includes("/tramos/leer/")), "las otras materias no están en la barra");
-  assert.deepEqual(clase.barra.slice(-2).map((e) => e.label), ["Llevar mi avance", "Cómo funciona"]);
+  assert.deepEqual(clase.barra.slice(-2).map((e) => e.label), ["Guardar mi avance", "Cómo funciona"]);
   // Página anterior y siguiente: las del recorrido completo de la carrera, como antes.
   const { prev, next } = anteriorYSiguiente(clase.recorrido);
   assert.equal(prev.href, "/ejemplo/tramos/contar/");
@@ -261,7 +261,7 @@ test("la barra lateral de cada página: solo la carrera y la materia actuales, e
   assert.ok(!enlaces(inicio.barra).some((h) => /\/\d{2}\/$/.test(h)), "ninguna clase en la barra de la carrera");
 
   // Fuera de una carrera, ninguna barra.
-  for (const ruta of ["/avance/", "/mi-avance/", "/acerca/", "/en/avance/", "/en/mi-avance/"]) assert.deepEqual(barra(ruta, ruta.startsWith("/en/") ? "en" : "es").barra, [], ruta);
+  for (const ruta of ["/mi-avance/", "/acerca/", "/en/mi-avance/"]) assert.deepEqual(barra(ruta, ruta.startsWith("/en/") ? "en" : "es").barra, [], ruta);
 });
 
 test("las materias comunes se traducen en su base, y base.json se traduce como carrera.json", () => {

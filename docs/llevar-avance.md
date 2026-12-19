@@ -8,14 +8,14 @@ Paths To no tiene cuentas. Lo que estudiás (los pasos de cada clase, tus respue
 | La llave: derivar, cifrar, descifrar, el link | `site/src/lib/llave.ts` |
 | El nombre corto de la llave | `site/src/lib/nombres.ts` (tests en `tools/nombres.test.mjs`) |
 | Crear, recuperar, sincronizar, salir, borrar, bajar y subir | `site/src/lib/sesion-cliente.ts` |
-| El menú de arriba | `site/src/components/Encabezado.astro`, `site/src/lib/sesion-menu.ts` |
+| «Mi avance» arriba y sincronizar solo | `site/src/components/Encabezado.astro`, `site/src/lib/sesion-sincro.ts` |
 | El alias y el aviso para guardar | `site/src/lib/avisos.ts` (tests en `tools/avisos.test.mjs`), `site/src/lib/avisos-cliente.ts`, `site/src/components/PreguntaAlias.astro`, `site/src/components/AvisoGuardar.astro` |
-| La página | `site/src/pages/[...idioma]/avance.astro`, `site/src/lib/llevar-pagina.ts` |
+| La página (Mi avance, al final) | `site/src/pages/[...idioma]/mi-avance.astro`, `site/src/lib/llevar-pagina.ts` |
 | La API | `api/src/app.ts`, `api/migrations/0001_bultos.sql`, en el Worker de pathsto.org ([cloudflare.md](cloudflare.md)) |
 
 ## La llave
 
-Una llave es una clave al azar de 128 bits, escrita en base64url (22 caracteres). El link es `https://pathsto.org/avance/#<clave>`: lo que va después del `#` no viaja en ningún pedido, así que el servidor nunca la ve.
+Una llave es una clave al azar de 128 bits, escrita en base64url (22 caracteres). El link es `https://pathsto.org/mi-avance/#<clave>`: lo que va después del `#` no viaja en ningún pedido, así que el servidor nunca la ve.
 
 De la clave salen, con HKDF-SHA256 (sal `pathsto-avance`), tres cosas:
 
@@ -27,21 +27,21 @@ El bulto es: un byte de versión, un byte que dice si va comprimido con gzip, el
 
 **Por qué id y token salen de la clave.** Así el link solo alcanza para todo: abrir, seguir sincronizando y borrar, desde cualquier dispositivo, sin guardar nada más. La otra opción, un token de escritura aparte que se queda en el dispositivo que creó la llave, deja al otro dispositivo solo leyendo, o obliga a pasar dos cosas. El costo: quien tenga el link también puede cambiar y borrar. La página lo dice así, sin vueltas.
 
-**El nombre.** El menú de arriba muestra un nombre corto, como `zorro-azul-42`, que sale del id (y el id, de la clave): sirve para reconocer la llave sin mostrarla. Dos dispositivos con la misma llave muestran el mismo nombre. La llave completa solo se ve si se pide, en «Tu llave», con el link y un código QR.
+**El nombre.** Mi avance muestra un nombre corto, como `zorro-azul-42`, que sale del id (y el id, de la clave): sirve para reconocer la llave sin mostrarla. Dos dispositivos con la misma llave muestran el mismo nombre. La llave completa solo se ve si se pide, en «Tu llave», con «Mostrar link y QR».
 
 **Sin frase de palabras.** La llave se guarda y se recupera con el link, el QR o el archivo de respaldo. No hay frase de 12 palabras.
 
 ## El alias y el aviso para guardar
 
-**El alias.** Al empezar un camino (en su página y arriba de cada clase) aparece una pregunta chica: «¿Cómo querés que te llamemos? (opcional)», con una línea que aclara que no hace falta el nombre real. Se puede saltear (no vuelve a preguntar en ese navegador) y no aparece si ya hay un alias, también si se borró. Es una pregunta para el principio: aparece mientras ese navegador no tiene logros y, si nadie la contesta, se va en la pausa después del primer logro de la clase y no vuelve. Si hay alias, el menú de arriba lo muestra en lugar de «Mi avance» o del nombre de la llave, que pasa adentro del menú («Llave zorro-azul-42»). Se cambia o se borra en Mi avance (`/mi-avance/#alias`; el menú lleva ahí con «Cómo te llamamos»).
+**El alias.** Al empezar un camino (en su página y arriba de cada clase) aparece una pregunta chica: «¿Cómo querés que te llamemos? (opcional)», con una línea que aclara que no hace falta el nombre real. Se puede saltear (no vuelve a preguntar en ese navegador) y no aparece si ya hay un alias, también si se borró. Es una pregunta para el principio: aparece mientras ese navegador no tiene logros y, si nadie la contesta, se va en la pausa después del primer logro de la clase y no vuelve. Si hay alias, el enlace de arriba lo muestra en lugar de «Mi avance». Se cambia o se borra en Mi avance, en «Cómo te llamamos».
 
 El alias es avance: se guarda en `gufa:alias` como `{alias, fecha}` y, con una llave, viaja cifrado en el bulto como lo demás; el servidor no lo ve. Al juntar gana el escrito más nuevo, también un borrado (alias vacío con su fecha): borrarlo en un dispositivo lo borra en los otros. Hasta 40 caracteres, sin caracteres de control, de dirección ni invisibles (los de ancho cero; el unidor que arma un emoji queda). Con llave, cambiarlo sincroniza enseguida.
 
-Al guardar el alias, si ya hay un logro y no hay llave, la misma tarjeta ofrece crear la llave: un botón que lleva a «Crear tu llave» en `/avance/#crear`, donde se ve el link y el QR para guardarlos. Antes de aprender algo no la ofrece. El foco pasa al «Listo» de la tarjeta, no al botón: un Enter de más no saca de la página. La llave no se crea sola: hace falta guardar el link, y crearla puede pedir Turnstile. Al llegar a `/avance/#crear`, el foco va al título de la tarjeta (no al botón); al crearla, al título de «Tu llave».
+Al guardar el alias, si ya hay un logro y no hay llave, la misma tarjeta ofrece crear la llave: un botón que lleva a «Guardar tu avance» en Mi avance (`/mi-avance/#guardar`), donde se crea y se ve el link y el QR para guardarlos. Antes de aprender algo no la ofrece. El foco pasa al «Listo» de la tarjeta, no al botón: un Enter de más no saca de la página. La llave no se crea sola: hace falta guardar el link, y crearla puede pedir Turnstile. Al llegar a `/mi-avance/#guardar`, el foco va al título de la tarjeta (no al botón); al crearla, al mismo título, que pasa a decir «Tu llave».
 
-**El aviso para guardar.** Sin llave y después del primer logro aparece una franja: «Tu avance está solo en este navegador. Con una llave podés recuperarlo y seguir en otro dispositivo, si guardás el link», con «Guardar mi avance» (lleva a `/avance/#crear`) y «Ahora no» (o Esc, con el foco en el aviso). Antes de aprender algo no aparece. Son logros completar el primer paso de una clase (una clase puede llevar días; la pregunta previa y la decisión antes de leer no cuentan: todavía no es aprender), terminarla, leer una unidad de cápsulas, hacer un repaso (de cápsulas o del verdadero o falso) y corregir un intento del verdadero o falso; cada uno cuenta una vez. «Ahora no» lo saca hasta tener 3 logros más.
+**El aviso para guardar.** Sin llave y después del primer logro aparece una franja: «Tu avance está solo en este navegador. Con una llave podés recuperarlo y seguir en otro dispositivo, si guardás el link», con «Guardar mi avance» (lleva a `/mi-avance/#guardar`) y «Ahora no» (o Esc, con el foco en el aviso). Antes de aprender algo no aparece. Son logros completar el primer paso de una clase (una clase puede llevar días; la pregunta previa y la decisión antes de leer no cuentan: todavía no es aprender), terminarla, leer una unidad de cápsulas, hacer un repaso (de cápsulas o del verdadero o falso) y corregir un intento del verdadero o falso; cada uno cuenta una vez. «Ahora no» lo saca hasta tener 3 logros más.
 
-Dónde: en una clase, arriba de los pasos, en la pausa entre dos (al pasar a la pantalla siguiente después de completar un paso) o al abrirla, si ya toca; y al final, debajo de «Terminaste la clase», cuando se termina en esa visita (al abrir una clase ya terminada no aparece abajo: correría la página). Se ve uno a la vez. En las otras páginas, arriba del contenido, decidido antes de pintar (no corre la página). Una franja arriba nunca aparece en medio de la lectura ni de un ejercicio: si el logro pasa en esa página, se ve en la próxima. No está en `/avance/` ni en Mi avance, que ya hablan del avance, y espera mientras la tarjeta del alias ofrece la llave. Cuando aparece sin recargar no se lleva el foco: lo dice una región viva (`role="status"`). Si se va con el foco adentro («Ahora no», Esc, o «Saltear» y «Cerrar» en la tarjeta del alias), el foco pasa a lo que sigue en la página.
+Dónde: en una clase, arriba de los pasos, en la pausa entre dos (al pasar a la pantalla siguiente después de completar un paso) o al abrirla, si ya toca; y al final, debajo de «Terminaste la clase», cuando se termina en esa visita (al abrir una clase ya terminada no aparece abajo: correría la página). Se ve uno a la vez. En las otras páginas, arriba del contenido, decidido antes de pintar (no corre la página). Una franja arriba nunca aparece en medio de la lectura ni de un ejercicio: si el logro pasa en esa página, se ve en la próxima. No está en Mi avance, que ya habla del avance, y espera mientras la tarjeta del alias ofrece la llave. Cuando aparece sin recargar no se lleva el foco: lo dice una región viva (`role="status"`). Si se va con el foco adentro («Ahora no», Esc, o «Saltear» y «Cerrar» en la tarjeta del alias), el foco pasa a lo que sigue en la página.
 
 Lo que hace falta para el aviso es de ese navegador y no viaja: `gufa-avisos` (sin «:»), con los logros, cuántos había al descartar y si se salteó la pregunta del alias.
 
@@ -49,12 +49,12 @@ Lo que hace falta para el aviso es de ese navegador y no viaja: `gufa-avisos` (s
 
 Con llave, el navegador trae lo del servidor, lo junta con lo de acá (`juntar` en `llevar.ts`) y, si quedó distinto de lo que había allá, sube el avance junto con `PUT` y la versión que leyó (`x-version`). Si otro dispositivo escribió en el medio, la API responde 409 y el navegador vuelve a empezar una vez.
 
-Cuándo (`sesion-menu.ts`, en todas las páginas, y solo si hay llave):
+Cuándo (`sesion-sincro.ts`, en todas las páginas, y solo si hay llave):
 
 - al abrir una página, si el avance cambió desde la última vez y pasó al menos un minuto, o si pasaron cinco minutos (para traer lo de otro dispositivo);
 - cada dos minutos mientras la página está a la vista, con la misma regla;
 - al irse a otra pestaña o cerrar, si cambió algo (un avance chico sube con `keepalive`);
-- con «Sincronizar ahora», en el menú o en la página.
+- con «Sincronizar ahora», en Mi avance.
 
 Juntar no pierde nada: de los pasos completos queda la unión y de cada fecha la más vieja; los intentos y las respuestas del verdadero o falso se unen por id. De una entrega que está distinta en los dos lados queda la más nueva: cada entrega guarda cuándo se escribió (`entregadas`), así una versión vieja de otro dispositivo no pisa la nueva en el servidor (una entrega de antes, sin fecha, pierde contra una con fecha; sin fecha en los dos, queda la de acá). De un repaso de cápsulas queda la fecha más nueva, con su respuesta; de la prueba de un desafío, la más nueva. En las otras respuestas de una clase y en los borradores, si los dos lados tienen algo distinto queda lo de acá. Las preferencias del dispositivo (tema, letra, la barra de contenidos, la voz) no viajan.
 
@@ -62,14 +62,20 @@ Juntar no pierde nada: de los pasos completos queda la unión y de cada fecha la
 
 ## Lo que se puede hacer
 
-En `/avance/` (el menú de arriba lleva a cada parte):
+Todo está en una sola página, Mi avance (`/mi-avance/`). Arriba, en todas las páginas, «Mi avance» es un solo enlace, sin menú: dice el alias si hay uno y nunca muestra la llave ni su nombre. En la página, primero lo que hiciste (seguir, repasar, la actividad, lo demostrado, los tramos), con un renglón que dice si el avance está solo en este navegador (con un enlace a guardarlo) o también con la llave; y al final, en tres tarjetas (tres columnas en compu, una debajo de la otra en el celu):
 
-- **Crear tu llave**: sube la primera copia y muestra el link y el QR para guardarlos. Si la API pide Turnstile, la página muestra la comprobación antes.
-- **Recuperar tu avance**: pegar el link, o abrirlo (también desde el QR con la cámara del celu). La página saca la clave de la barra de direcciones apenas la lee y pregunta antes de sumar. Lo que trae se suma a lo de acá.
-- **Tu llave**: el nombre siempre; el link y el QR solo si se pide.
-- **Archivo de respaldo**: bajar el avance como JSON (sin cifrar, sin servidor) y subirlo en otro navegador, que lo suma. También acepta el archivo de `/api/exportar` de la cuenta de antes.
+- **Cómo te llamamos** (`#alias`): cambiar o borrar el alias.
+- **Guardar tu avance** (`#guardar`). Sin llave: «Crear mi llave», que sube la primera copia y muestra el link y el QR para guardarlos (si la API pide Turnstile, la comprobación aparece antes), y «Bajar archivo». Con llave, la tarjeta pasa a «Tu llave»: el nombre y la última sincronización; «Mostrar link y QR» (solo si se pide), «Sincronizar ahora» y «Bajar archivo»; y abajo, «Salir de este dispositivo» y «Borrar del servidor». Arriba de los botones, tres renglones dicen lo que hay que saber: quien tenga el link puede ver, cambiar y borrar; si se pierde o nadie lo usa en un año, se borra lo guardado con él (lo de este navegador queda); el archivo no va cifrado.
+- **Recuperar tu avance** (`#recuperar`): pegar el link (sin llave) o subir un archivo de respaldo, que se suma a lo de acá. También acepta el archivo de `/api/exportar` de la cuenta de antes.
+
+Detalles:
+
+- **El link abierto** (también desde el QR con la cámara del celu): la página saca la clave de la barra de direcciones apenas la lee y pregunta arriba de todo antes de sumar. Mientras pregunta, no ofrece crear otra llave ni pegar un link.
 - **Salir de este dispositivo**: después de preguntar si guardaste el link, sincroniza y recién ahí borra de este navegador la llave y el avance (no las preferencias). Si no puede sincronizar y acá hay algo que no se subió, no borra nada: avisa que eso se perdería y ofrece cancelar (o bajar el archivo) o salir igual. Lo del servidor queda.
 - **Borrar del servidor**: borra el bulto. Este navegador se queda con su avance, sin llave, y el link deja de servir.
+- **Lo que cambia el avance de este navegador** (recuperar, subir un archivo, salir, o una sincronización que trae algo) vuelve a dibujar la página: la recarga, y el mensaje de lo que pasó se muestra después.
+- **Sin saltos.** Qué tarjetas y qué botones se ven con llave o sin ella lo decide un script en línea antes de pintar. Al llegar con `#alias`, `#guardar` o `#recuperar`, el navegador saltaría a la tarjeta antes de que se dibuje lo de arriba, y la tarjeta se correría: ese `#` sale de la dirección hasta que la página carga, y ahí la página va a la tarjeta, le pasa el foco al título (al campo del link, en recuperar) y lo vuelve a poner.
+- No hay más direcciones aparte: la página `/avance/` de antes no existe y no redirige (nadie la usaba todavía).
 
 ## La API
 

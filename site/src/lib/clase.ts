@@ -348,6 +348,23 @@ export async function iniciarClase(raiz: HTMLElement) {
   let siguiendo = false;
   let completoHasta = 0;
   const CALMA_SEGUIR = 500;
+  // Al pasar de pantalla, lo que queda bajo el dedo es otra cosa (Seguir hacia otro paso o, en una pantalla corta,
+  // «Siguiente», el enlace a la clase que viene). Dentro de la calma, el toque que el navegador cuenta como doble, o uno
+  // en el mismo lugar que cae en otra cosa que Seguir, es el segundo de un doble toque y no hace nada. Seguir otra vez
+  // sí anda (completar dos veces ya no puede: CALMA_SEGUIR, abajo), y un toque en otro lugar también.
+  let calma = { hasta: 0, x: 0, y: 0 };
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (performance.now() >= calma.hasta) return;
+      const enSeguir = e.target instanceof Element && !!e.target.closest("#paso-seguir");
+      const mismoLugar = Math.hypot(e.clientX - calma.x, e.clientY - calma.y) <= 24;
+      if (e.detail < 2 && (enSeguir || !mismoLugar)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    { capture: true },
+  );
   for (const a of raiz.querySelectorAll<HTMLAnchorElement>("#paso-anterior, #paso-seguir, .gufa-indice-pasos a")) {
     a.addEventListener("click", async (e) => {
       const destino = document.getElementById(a.getAttribute("href")!.slice(1));
@@ -355,6 +372,8 @@ export async function iniciarClase(raiz: HTMLElement) {
       e.preventDefault();
       if (a.getAttribute("aria-disabled") === "true") return;
       a.closest("details")?.removeAttribute("open");
+      // Con el teclado (detail 0) no hay dedo que se quede: sin calma.
+      if (a.id === "paso-seguir" && e.detail > 0) calma = { hasta: performance.now() + CALMA_SEGUIR, x: e.clientX, y: e.clientY };
       if (a.id === "paso-seguir" && seguirCompleta()) {
         if (siguiendo || e.detail > 1 || performance.now() < completoHasta) return;
         siguiendo = true;
@@ -388,6 +407,56 @@ export async function iniciarClase(raiz: HTMLElement) {
     el.hidden = false;
   };
 
+  // --- Las soluciones, cada una en su propia página (lib/soluciones.ts). Se traen cuando el navegador está libre y quedan
+  // dentro de la clase, ocultas hasta entregar: así se ven al momento, también si después se corta la señal. Si se entrega
+  // antes de que lleguen, «Trayendo la solución…» ocupa el alto que van a tener (data-estado="cargando"); si no se pueden
+  // traer (sin señal, por ejemplo), dice qué pasó, con «Probar de nuevo» y el enlace a su página, y vuelve a intentar
+  // sola cuando vuelve la señal.
+  const cargas = new Map<HTMLElement, Promise<void>>();
+  const traerSolucion = (el: HTMLElement): Promise<void> => {
+    if (!el.dataset.solucion || el.dataset.cargada !== undefined) return Promise.resolve();
+    if (!cargas.has(el)) {
+      const carga = (async () => {
+        const r = await fetch(el.dataset.solucion!);
+        if (!r.ok) throw new Error(String(r.status));
+        const doc = new DOMParser().parseFromString(await r.text(), "text/html");
+        const traida = doc.querySelector<HTMLElement>("main .gufa-solucion");
+        if (!traida) throw new Error("sin solución");
+        // La hoja de KaTeX, si la solución tiene fórmulas y la clase no la pedía.
+        const hoja = doc.querySelector<HTMLLinkElement>('link[rel="stylesheet"][href*="/medios/katex/"]');
+        if (hoja && !document.querySelector(`link[href="${hoja.getAttribute("href")}"]`)) document.head.append(hoja.cloneNode());
+        if (traida.lang) el.lang = traida.lang;
+        el.innerHTML = traida.innerHTML;
+        el.dataset.cargada = "";
+        delete el.dataset.estado;
+      })();
+      carga.catch(() => cargas.delete(el));
+      cargas.set(el, carga);
+    }
+    return cargas.get(el)!;
+  };
+  const mostrarSolucion = (el: HTMLElement) => {
+    el.hidden = false;
+    if (el.dataset.cargada !== undefined) return;
+    el.dataset.estado = "cargando";
+    traerSolucion(el).catch(() => {
+      if (el.dataset.cargada !== undefined) return;
+      el.dataset.estado = "error";
+      el.querySelector(".gufa-solucion-motivo")!.textContent = t(navigator.onLine ? "clase.solucionFalla" : "clase.solucionSinSenal");
+    });
+  };
+  const soluciones = [...raiz.querySelectorAll<HTMLElement>(".gufa-solucion[data-solucion]")];
+  for (const el of soluciones) {
+    el.addEventListener("click", (e) => {
+      if ((e.target as Element).closest("[data-accion=reintentar]")) mostrarSolucion(el);
+    });
+  }
+  const precargar = () => soluciones.forEach((el) => traerSolucion(el).catch(() => {}));
+  if ("requestIdleCallback" in window) requestIdleCallback(precargar, { timeout: 4000 });
+  else setTimeout(precargar, 1500);
+  // Al volver la señal: lo que no llegó, de nuevo (la que está a la vista, con su «Trayendo…»).
+  addEventListener("online", () => soluciones.forEach((el) => (el.hidden ? traerSolucion(el).catch(() => {}) : mostrarSolucion(el))));
+
   // --- Cada paso
   for (const li of pasos) {
     const paso = li.dataset.paso!;
@@ -402,7 +471,7 @@ export async function iniciarClase(raiz: HTMLElement) {
     }
 
     const solucion = li.querySelector<HTMLElement>(".gufa-solucion");
-    if (solucion && estado.completos.includes(paso)) solucion.hidden = false;
+    if (solucion && estado.completos.includes(paso)) mostrarSolucion(solucion);
 
     li.querySelector<HTMLButtonElement>("[data-accion=completar]")?.addEventListener("click", async (e) => {
       const b = e.currentTarget as HTMLButtonElement;
@@ -436,7 +505,7 @@ export async function iniciarClase(raiz: HTMLElement) {
         localStorage.removeItem(`gufa:borrador:${carrera}:${clase}:${paso}`);
         localStorage.removeItem(`gufa:borrador:${clase}:${paso}`);
         dibujar();
-        if (solucion) solucion.hidden = false; // muestra la solución y se queda en el paso para leerla; Seguir ya se ve
+        if (solucion) mostrarSolucion(solucion); // muestra la solución y se queda en el paso para leerla; Seguir ya se ve
         else avanzar();
         if (tipo === "entrega") li.querySelector(".gufa-paso-estado")!.textContent = t("paso.entregada");
       } catch (er) {

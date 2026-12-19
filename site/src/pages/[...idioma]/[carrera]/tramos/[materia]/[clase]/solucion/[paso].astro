@@ -1,0 +1,41 @@
+---
+// La solución de un paso de una clase, en su propia página (ver lib/soluciones.ts). La clase la precarga y la muestra al
+// entregar; esta página es la que abre el enlace sin JS o si no se pudo traer. Fuera de los buscadores: alguien que
+// busca el tema tiene que llegar a la clase, no a la respuesta.
+import Pagina from "../../../../../../../layouts/Pagina.astro";
+import Md from "../../../../../../../components/Md.astro";
+import { idiomas, parametroIdioma, urlEn, todasLasMaterias, numero, html, clase as leerClase, type Clase, type Materia, type Paso } from "../../../../../../../lib/contenido";
+import { pasosConSolucion } from "../../../../../../../lib/soluciones";
+import { traductor } from "../../../../../../../lib/textos";
+import "../../../../../../../styles/lectura.css";
+
+export function getStaticPaths() {
+  return idiomas().flatMap((idioma) =>
+    todasLasMaterias(idioma).flatMap((m) =>
+      m.clases
+        .filter((c) => c.carpeta)
+        .flatMap((c) => {
+          const clase = leerClase(m, c, idioma);
+          return pasosConSolucion(clase).map((paso) => ({
+            params: { idioma: parametroIdioma(idioma), carrera: m.carrera, materia: m.id, clase: numero(c), paso: paso.id },
+            props: { materia: m, clase, paso },
+          }));
+        }),
+    ),
+  );
+}
+
+const { materia, clase, paso } = Astro.props as { materia: Materia; clase: Clase; paso: Paso };
+const idioma = clase.idioma;
+const t = traductor(idioma);
+const volver = `${urlEn(idioma)(materia.carrera, "tramos", materia.id, clase.id.split("/")[1])}#paso-${paso.id}`;
+const escapar = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const rotulo = `<a href="${volver}">${escapar(clase.titulo)}</a>`;
+---
+
+<Pagina titulo={t("clase.solucion")} tituloPestana={`${t("clase.solucion")} · ${clase.titulo}`} idioma={idioma} rotulo={rotulo} ancho="lectura" avisos={false} sinVecinas sinIndexar>
+  <div class="gufa-clase">
+    <Md {...html(clase, paso.solucion as string)} pagina={idioma} class="gufa-solucion" />
+    <p><a href={volver}>← {t("clase.solucionVolver")}</a></p>
+  </div>
+</Pagina>

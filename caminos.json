@@ -1,7 +1,8 @@
 {
   "$comentario": "Los caminos que muestra el sitio, en este orden, y las bases: los repos de tramos comunes que los caminos suman a su plan. Cada uno vive en su propio repo de GitHub. Sumar un camino es agregar una línea en caminos: repo es owner/nombre; dir, dónde está clonado (por defecto ../nombre, al lado de esta carpeta); rama, cuál usa Docker (por defecto main); antes, los nombres que tuvo el repo, si se mudó (un repo de contenido que todavía dice uno de esos nombres sigue andando, con un aviso del validador). Las bases van igual, en bases. Los cursos en cápsulas (docs/capsulas.md) van igual, en capsulas. Antes este archivo se llamaba carreras.json, con carreras en vez de caminos: la app acepta los dos (docs/formato.md).",
   "caminos": [
-    { "repo": "pathsto/ciberseguridad", "antes": ["msenatori/gufa_ciberseguridad"] }
+    { "repo": "pathsto/ciberseguridad", "antes": ["msenatori/gufa_ciberseguridad"] },
+    { "repo": "pathsto/working-with-agents" }
   ],
   "bases": [
     { "repo": "pathsto/base", "antes": ["msenatori/gufa_base"] }

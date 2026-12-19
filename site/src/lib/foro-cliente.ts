@@ -11,6 +11,10 @@
 // conversación se vuelve a cargar con la nueva, y antes de publicar, reportar o borrar se vuelve a mirar; si cambió, no se
 // manda nada.
 //
+// El borrador de cada hilo queda en sessionStorage (gufa-foro-borrador/<hilo>) mientras se escribe: no se pierde si el
+// foro se vuelve a cargar (porque la llave cambió en otra pestaña, o porque se salió y no hay con qué escribir hasta
+// tener otra llave) ni si se recarga la página. Es de esta pestaña y se borra al publicar.
+//
 // El foco nunca se pierde en el body: al publicar va al mensaje nuevo; al reportar, al aviso que queda al lado del
 // mensaje; con «Ver mensajes anteriores», al primero que llegó; con «Ver igual», al mensaje abierto.
 import { derivar, type Llave } from "./llave";
@@ -47,8 +51,30 @@ let escuchando = false;
 
 /** Vuelve a armar un foro abierto con la llave de ahora, sin perder lo que se estaba escribiendo. */
 function rehacer(raiz: HTMLElement, aviso: string, enfocarAviso = false) {
-  const texto = raiz.querySelector<HTMLTextAreaElement>(".gufa-foro-campo")?.value ?? "";
-  return abrirForo(raiz, { texto, aviso, enfocarAviso });
+  const campo = raiz.querySelector<HTMLTextAreaElement>(".gufa-foro-campo");
+  if (campo) guardarBorrador(raiz.dataset.hilo!, campo.value);
+  return abrirForo(raiz, { aviso, enfocarAviso });
+}
+
+const claveBorrador = (hilo: string) => `gufa-foro-borrador/${hilo}`;
+
+/** El borrador de un hilo en esta pestaña, o "". */
+function leerBorrador(hilo: string): string {
+  try {
+    return sessionStorage.getItem(claveBorrador(hilo)) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/** Guarda el borrador de un hilo en esta pestaña; vacío (o solo blancos), lo borra. */
+function guardarBorrador(hilo: string, texto: string) {
+  try {
+    if (texto.trim()) sessionStorage.setItem(claveBorrador(hilo), texto);
+    else sessionStorage.removeItem(claveBorrador(hilo));
+  } catch {
+    // Sin sessionStorage, el borrador vive solo en el campo.
+  }
 }
 
 function escucharLaLlave() {
@@ -121,7 +147,7 @@ async function api(ruta: string, opciones: { metodo?: string; cuerpo?: unknown; 
  * Arma el foro dentro del plegable. Lo llama Foro.astro la primera vez que se abre, y este archivo otra vez si cambia la
  * llave (con lo que se estaba escribiendo y un aviso).
  */
-export async function abrirForo(raiz: HTMLElement, previo: { texto?: string; aviso?: string; enfocarAviso?: boolean } = {}) {
+export async function abrirForo(raiz: HTMLElement, previo: { aviso?: string; enfocarAviso?: boolean } = {}) {
   const vuelta = String(Number(raiz.dataset.foroVuelta ?? 0) + 1);
   raiz.dataset.foroVuelta = vuelta;
   abiertos.add(raiz);
@@ -359,6 +385,8 @@ export async function abrirForo(raiz: HTMLElement, previo: { texto?: string; avi
       a.href = `${prefijoPagina()}/mi-avance/#guardar`;
       p.append(a);
       caja.append(p);
+      // Si quedó algo escrito (por ejemplo, se salió en otra pestaña mientras se escribía), decir que no se perdió.
+      if (leerBorrador(hilo)) caja.append(el("p", "gufa-nota gufa-foro-borrador", t("foro.borradorGuardado")));
       return caja;
     }
     const form = el("form");
@@ -369,7 +397,7 @@ export async function abrirForo(raiz: HTMLElement, previo: { texto?: string; avi
     area.id = id;
     area.rows = 4;
     area.maxLength = LARGO_MENSAJE * 2; // en UTF-16; el tope de verdad lo cuenta en caracteres
-    area.value = previo.texto ?? "";
+    area.value = leerBorrador(hilo);
     area.setAttribute("aria-describedby", `${id}-como ${id}-normas`);
     const como = el("p", "gufa-nota");
     como.id = `${id}-como`;
@@ -396,7 +424,11 @@ export async function abrirForo(raiz: HTMLElement, previo: { texto?: string; avi
       const n = largo(limpiarMensaje(area.value));
       cuenta.textContent = n > LARGO_MENSAJE - 200 ? t("foro.cuenta", { n, max: LARGO_MENSAJE }) : "";
     };
-    area.addEventListener("input", actualizar);
+    area.addEventListener("input", () => {
+      actualizar();
+      guardarBorrador(hilo, area.value);
+    });
+    actualizar();
     form.append(label, area, como, normas, fila);
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -413,6 +445,7 @@ export async function abrirForo(raiz: HTMLElement, previo: { texto?: string; avi
       try {
         const r = await api("", { metodo: "POST", cuerpo: { hilo, texto, alias: aliasActual() }, llave });
         area.value = "";
+        guardarBorrador(hilo, "");
         actualizar();
         // Con lo que escribieron otros mientras tanto.
         await traer().catch(() => {

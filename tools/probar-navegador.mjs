@@ -943,9 +943,29 @@ async function probarForo(page, api) {
   assert.match(await foro.locator(".gufa-foro-escribir a").getAttribute("href"), /\/mi-avance\/#guardar$/, "sin llave, el camino para tenerla");
   assert.equal(await foro.locator(".gufa-foro-vos").count(), 0, "sin llave nada es «(vos)»");
 
+  // El borrador no se pierde: sin llave se dice que quedó guardado; cuando otra pestaña vuelve a poner una llave, vuelve
+  // al campo; sigue ahí si se recarga la página, y se borra al publicar.
+  const clave = `gufa-foro-borrador/${hilo}`;
+  assert.match(await foro.locator(".gufa-foro-borrador").textContent(), en ? /saved in this tab/ : /quedó guardado/);
+  assert.equal(await page.evaluate((k) => sessionStorage.getItem(k), clave), "Con la llave de antes");
+  const otraMas = await page.context().newPage();
+  await otraMas.goto(page.url().replace(/#.*$/, ""), { waitUntil: "load" });
+  await otraMas.evaluate(() => localStorage.setItem("gufa-llave", JSON.stringify({ clave: "AgICAgICAgICAgICAgICAg", nombre: "z", version: 1, firma: null, cuando: Date.now() })));
+  await otraMas.close();
+  await foro.locator("textarea").waitFor();
+  assert.equal(await foro.locator("textarea").inputValue(), "Con la llave de antes", "con otra llave, el borrador vuelve al campo");
+  await page.goto("about:blank");
+  await page.goto(conHash, { waitUntil: "load" });
+  await foro.locator("textarea").waitFor();
+  assert.equal(await foro.locator("textarea").inputValue(), "Con la llave de antes", "y sigue al recargar la página");
+  await foro.locator("button[type=submit]").click();
+  await assertTexto(foro.locator(".gufa-foro-estado"), en ? /Posted/ : /Publicado/);
+  assert.equal(await foro.locator("textarea").inputValue(), "", "al publicar, el campo queda vacío");
+  assert.equal(await page.evaluate((k) => sessionStorage.getItem(k), clave), null, "y el borrador se borra");
+
   await page.setViewportSize({ width: 320, height: 640 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "a 320 px no corre de costado");
-  return "foro: leer, plegado con «Ver igual», anteriores, escribir con alias, lo propio desde la API, reportar, borrar, la llave de ahora en cada pestaña y el foco en su lugar";
+  return "foro: leer, plegado con «Ver igual», anteriores, escribir con alias, lo propio desde la API, reportar, borrar, la llave de ahora en cada pestaña, el borrador que no se pierde y el foco en su lugar";
 }
 
 /**

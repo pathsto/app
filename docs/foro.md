@@ -1,137 +1,176 @@
 # Foro por tramo, anónimo y que ayude
 
-> **Nota (diciembre de 2026): ya no hay cuentas.** El avance queda en el navegador y viaja cifrado con una llave ([llevar-avance.md](llevar-avance.md)), y la API corre en el Worker con D1, sin Postgres. Lo de abajo se escribió con cuentas y sigue valiendo para la forma del foro (cerrado por defecto, moderación, límites); cambia de dónde sale la autoría. Sin cuentas, quien escribe se identifica con su llave: el nombre corto (`zorro-azul-42`) ya sale de un hash de ella, y para firmar alcanza con derivar otra clave de la misma llave (otra etiqueta de HKDF) y probar que se la tiene, sin mostrar el id del bulto. Sin llave, un token al azar guardado en el navegador. Las tablas irían en D1, los límites por llave o por token con el Rate Limiting de Workers, y «borrar la cuenta» pasa a «borrar lo que escribí con esta llave».
+Un lugar por tramo (y otro por clase) para preguntar y darse una mano, en cada idioma. Sin cuentas ni mails: para escribir alcanza con haber guardado el avance con una llave ([llevar-avance.md](llevar-avance.md)), y el nombre que se ve es el alias, si se eligió, o uno generado. Tiene que ayudar sin molestar.
 
-Diseño, no código (FRA-1199). Un lugar por tramo para preguntar y ayudarse, con el nombre de usuario que pone el sistema (dos o tres palabras al azar, como «condor-cobalto»; lo construye en paralelo el trabajo de cuentas anónimas). Tiene que ayudar sin molestar.
+Este documento reemplaza al diseño de diciembre de 2026 (FRA-1199), que suponía cuentas y la API vieja en Postgres (Hono + Postgres en momo). Esa API ya no existe; de aquel diseño quedan la forma (cerrado por defecto, texto plano, reportes que pliegan solos) y el código de conducta.
 
 ## Recomendación
 
-**Tablas propias en nuestra Postgres, detrás de la API que ya existe.** Ningún servicio gratuito deja escribir con nuestro nombre generado sin pedir otra cuenta (GitHub, Google o una propia), y casi todos cargan un script pesado de otro dominio. Con tablas propias el foro usa la misma sesión, el mismo nombre, el mismo borrado de cuenta y se ve como el resto del sitio. Arrancar chico: hilos por tramo, respuestas, reportes y un moderador.
+**Tablas propias en la D1 del Worker de pathsto.org, detrás de `/api/foro`, con la llave de «Llevar mi avance» como permiso para escribir.** Ningún servicio gratuito deja escribir sin otra cuenta (GitHub, Google o una propia) y casi todos cargan un script pesado de otro dominio (abajo, [Dónde vive](#dónde-vive)). Con tablas propias el foro usa la misma llave y el mismo alias que el resto del sitio, se ve igual y no suma servidores ni servicios: vive en la misma base que los bultos cifrados.
 
-## Dónde vive
+## Qué ve quien estudia
 
-| Opción | ¿Anónimo con nuestro nombre? | Costo | Peso en la página | Problema |
-|---|---|---|---|---|
-| **Tablas propias** (Postgres + Hono) | Sí | Nada extra | Lo que programemos: un poco de JS que carga solo al abrir el foro | Moderación y freno al spam los hacemos nosotros |
-| giscus | No: hay que entrar con GitHub | Gratis | Un iframe con su script | Saca a quien no tiene GitHub y muestra su usuario real |
-| Utterances | No: hay que entrar con GitHub | Gratis | Un iframe | Lo mismo que giscus |
-| Discourse | No: cuentas propias | Plan gratis alojado: 2 personas de staff, 500.000 vistas por mes, 10 categorías. Pago desde 100 USD por mes | Pesado, es otro sitio | 10 categorías no alcanzan para una por tramo. Instalarlo uno mismo pide un servidor con 1 GB de RAM como mínimo |
-| Remark42 | Tiene entrada anónima, pero con sus propias cuentas | Gratis, solo instalándolo uno mismo | Liviano | Necesita una máquina propia corriendo, que es justo lo que queremos dejar ([docs/cloudflare.md](cloudflare.md)) |
-| Cusdis | No se pudo ver: su sitio no respondía | — | — | — |
-| Durable Objects (Cloudflare) | Sí, programándolo | Gratis con SQLite: 100.000 pedidos y 100.000 filas escritas por día | Lo que programemos | Una segunda base además de Postgres, sin ninguna ventaja para este tamaño |
+- **Al final de la página, cerrado.** En la página del tramo, el último plegable: «Conversación del tramo». En cada clase, después de «Sobre esta clase»: «Conversación de esta clase», con un enlace a la del tramo. Es un `<details>`: hasta que alguien lo abre no se pide nada a la API ni se baja el código del foro. Sin ventanas emergentes ni avisos. Con `#foro` en la dirección se abre solo.
+- **Una conversación, no hilos.** Los mensajes en orden, sin títulos ni respuestas anidadas: es lo más simple que sirve para un tramo. Se ven los últimos 50 y, si hay más, «Ver mensajes anteriores».
+- **Cada idioma tiene la suya.** La de `/en/…` es otra que la de la página en castellano: cada quien escribe en su idioma.
+- **Un tramo común** (el de una base que usan varios caminos) tiene una sola conversación en todos los caminos, como el avance: el hilo usa el ámbito del tramo, no el camino.
+- **Leer** no pide nada. **Escribir** pide la llave. Sin llave, en lugar del formulario dice «Para escribir hace falta guardar tu avance con una llave» con un enlace a Mi avance (`#guardar`).
+- **El nombre**: arriba del botón dice con qué nombre se publica («Se publica con tu alias, Ana» o «con un nombre al azar, puma-cobalto-42») y lleva a cambiar el alias en Mi avance. El mensaje queda con el nombre que tenía al escribirse.
+- **Texto plano.** Se muestra con `textContent` y `white-space: pre-wrap`: los saltos de línea se ven, el HTML queda como texto y los links no se pueden tocar. Hasta 2000 caracteres (en caracteres, no en bytes: un emoji cuenta uno) y hasta dos links.
+- **Lo propio**: los mensajes de este navegador dicen «(vos)» y tienen «Borrar», que pide un segundo toque («Sí, borrar») en el mismo lugar. Cuáles son los propios lo recuerda `gufa-foro-mios` (sin «:», no viaja con el avance), atado al autor de la llave actual: `{autor, ids}`. Salir o borrar del servidor lo borra, y si otra llave entra en el mismo navegador (después de salir, o recuperando otra) no ve como suyos los mensajes de la anterior.
+- **Reportar** lo ajeno: «Reportar» abre, en el mismo lugar, los cuatro motivos (spam o publicidad, agresión o discriminación, datos personales, otra cosa) y «Enviar reporte». La confirmación queda al lado del mensaje: «Reporte enviado. Si lo reportan varias personas, el mensaje queda plegado…», o «Con este, el mensaje quedó plegado».
+- **Lo plegado** (abajo, [Reportes](#reportes)) queda en su lugar, cerrado: «Mensaje plegado: lo reportaron varias personas» y «Ver igual», que lo abre ahí mismo. No se promete una revisión: nadie revisa cada reporte. El dueño puede borrarlo o volver a abrirlo ([Moderar](#moderar)) si lo mira.
+- **Lo borrado** deja su lugar: «Mensaje borrado», así la conversación se sigue entendiendo.
+- **El foco** no se pierde en la página: al publicar va al mensaje nuevo; al reportar o borrar, al aviso al lado del mensaje; con «Ver mensajes anteriores», al primero que llegó (el botón desaparece si no hay más); con «Ver igual», al mensaje abierto.
+- **Sin notificaciones ni mails**: se vuelve a mirar cuando uno quiere.
+- **No se indexa**: la conversación se carga con JS y la API responde con `x-robots-tag: noindex`.
 
-Las tablas propias además se llevan bien con el plan de Cloudflare: viven en la misma base (Neon) y pasan con el mismo `pg_dump`.
+Lo que se toca mide 44 px de alto (los botones de reportar y borrar, cada motivo). «Reportar», «Borrar» y «Ver igual» son botones secundarios chicos (borde, sin fondo), no el primario azul de las páginas de estudio. El borde del campo de texto usa `--borde-control` (3:1 o más sobre el fondo, en claro y en oscuro). A 320 px no corre nada de costado.
 
-## Cómo se ve
+### Código de conducta (al lado del botón)
 
-- **Cerrado por defecto.** Al pie de cada clase, un renglón: «Preguntas sobre este tramo (12)», hecho con `<details>`. Hasta que alguien lo abre no se pide nada a la API ni se carga el código del foro: la clase pesa lo mismo que hoy.
-- **En la página del tramo**, una sección «Foro» con todos los hilos del tramo. Desde una clase, se ven primero los hilos de esa clase y abajo un link a los demás.
-- **Leer** no pide cuenta. **Escribir** pide sesión: el nombre generado sale de ahí. El mail nunca se muestra.
-- Un **hilo** tiene título, texto y, si se abrió desde una clase, el número de la clase. Las **respuestas** van en orden, sin anidar. Quien abrió el hilo puede marcar una respuesta como «Me sirvió»: el hilo queda resuelto y esa respuesta sube.
-- **Texto plano**: saltos de línea y bloques de código con tres comillas invertidas, nada más. Se muestra con `textContent`, sin HTML. Los links se ven como texto con `rel="nofollow ugc"`. Sin imágenes ni archivos. Hasta 4.000 caracteres.
-- **Sin notificaciones ni mails** en la primera versión: se vuelve a mirar cuando uno quiere. Si después hace falta, un «avisarme si responden» que se apague solo.
-- No se indexa en buscadores: se carga con JS y además va `noindex` en lo que devuelve la API.
+> Preguntá sin vergüenza y respondé como te gustaría que te respondan. Sin datos personales tuyos ni de nadie, sin pasar las respuestas de las evaluaciones y sin publicidad. Lo que rompe esto se puede reportar, y lo que reportan varias personas queda plegado.
 
-## Moderación y reportes
+## Quién escribe
 
-- **Reportar**: cualquiera con sesión, una vez por mensaje, con un motivo de una lista corta (spam, agresión, datos personales, otro). Con **3 reportes de cuentas distintas** el mensaje se oculta solo hasta que lo mire un moderador.
-- **Moderadores**: una lista de mails en la configuración (`MODERADORES`, como `ALLOWED_EMAILS`). Tienen una página con lo reportado y pueden ocultar, volver a mostrar y suspender a una cuenta de escribir en el foro por un tiempo.
-- **Registro**: toda acción de moderación queda anotada (quién, qué, cuándo y por qué). Quien escribió ve que su mensaje se ocultó y por qué.
-- Un mensaje oculto deja su lugar: «Mensaje oculto por moderación», así el hilo se sigue entendiendo.
-- **Anonimato honesto**: el nombre esconde a la persona de los demás estudiantes, no de quien administra la base. El código de conducta lo dice.
+La llave del navegador ya da, con HKDF, el id del bulto y su token ([llevar-avance.md](llevar-avance.md), «La llave»). Para escribir, reportar o borrar lo propio el navegador manda los mismos dos que usa para sincronizar: `Authorization: Bearer <token>` y `x-avance: <id>`. La API comprueba que el bulto exista y que el token sea el suyo, y de ahí saca el **autor**: `sha256("foro:" + id)`. Guarda solo eso, nunca el id ni el token.
 
-## Código de conducta (borrador para mostrar al lado del botón de escribir)
+- **Por qué la llave y no un token suelto.** Crear una llave ya pasa por el límite por IP (5 por minuto) y, si está configurado, Turnstile: es el freno al spam de cuentas descartables, sin sumar otro. Y quien escribe desde dos dispositivos con la misma llave es la misma persona, con el mismo nombre generado y pudiendo borrar lo suyo desde los dos.
+- **El nombre generado** sale del autor con las listas de `nombres.ts` (dos palabras y un número), no del id: no es el nombre de la llave que se ve en Mi avance, así no sirve para reconocerla. Lo calculan igual el navegador (para decirlo antes de escribir) y la API (que manda).
+- **El alias** lo manda el navegador al escribir: el servidor no lo conoce de otra forma, porque en el bulto va cifrado. La API lo limpia como Mi avance (`limpiarAlias`: 40 caracteres, sin control, dirección ni invisibles). Un alias con la forma exacta de un nombre generado que no es el propio (`puma-cobalto-42`) no pasa y se publica con el generado: sería hacerse pasar por otra persona. Dos personas pueden elegir el mismo alias; el foro no lo impide.
+- **Si se borra el bulto** («Borrar del servidor») o se pierde la llave, lo escrito queda, pero ya no se puede borrar desde el navegador: lo borra el dueño. Una llave nueva es otro autor, con otro nombre generado.
+- **Anonimato honesto.** El nombre esconde a la persona de quienes leen, no de quien administra la base: en D1, el autor de cada mensaje y el id de cada bulto están en tablas vecinas, y quien tenga la base puede ver qué bulto escribió qué. Lo que no hay es nada que diga quién es: ni mails, ni IPs, ni cookies, ni el contenido del bulto, que va cifrado.
 
-> Este foro es para aprender. Preguntá sin vergüenza y respondé como te gustaría que te respondan.
->
-> - Tratá bien a todos. Nada de insultos, burlas ni discriminación.
-> - No publiques datos personales tuyos ni de nadie: mails, teléfonos, nombres reales, direcciones.
-> - No pases las respuestas de las autoevaluaciones ni de las evaluaciones: explicá el camino, no el resultado.
-> - Nada de publicidad ni de links a cosas que no tengan que ver con el tramo.
-> - Tu nombre es anónimo para los demás, pero el foro no es un lugar sin reglas: lo que rompe estas reglas se oculta, y quien insiste deja de poder escribir.
+## Moderación mínima
 
-## Freno al spam, sin captchas
+| Qué | Cómo |
+|---|---|
+| Largo | De 2 a 2000 caracteres, hasta dos links (`http://`, `https://` o `www.`). El texto se limpia antes: NFC, sin caracteres de control ni invisibles, sin blancos al final de cada renglón, una línea en blanco seguida como mucho |
+| Seguidos | 4 por minuto por autor, entre mensajes y reportes, con el Rate Limiting de Workers (binding `LIMITE_FORO`, clave `m:<autor>` o `r:<autor>`): cuenta en memoria y no guarda nada |
+| Por día | `FORO_POR_DIA` mensajes (30) por autor en 24 horas, contados en la base |
+| Repetidos | El mismo texto del mismo autor dos veces en 24 horas no se publica |
+| Por IP | Todo `/api/foro`, también leer, con su propio límite: `LIMITE_FORO_IP`, 30 por minuto, aparte del de `/api/avance` (`LIMITE`), así leer el foro no gasta lo que hace falta para sincronizar. La IP no se guarda |
+| Reportes | Con llave, uno por persona y por mensaje, nunca el propio. Con `FORO_REPORTES` reportes (3) que cuentan, de personas distintas, el mensaje se pliega solo (abajo) |
+| Borrar lo propio | Con la misma llave que lo escribió |
+| El dueño | Con un token secreto, sin panel (abajo, [Moderar](#moderar)) |
 
-Escribir pide sesión, y para entrar ya hay campo trampa, tiempo mínimo, límite por IP y por mail y Turnstile si está configurado (`api/src/proteccion.ts`). Encima de eso:
+### Reportes
 
-- **Límite por cuenta**: hasta 3 hilos y 20 respuestas por día. Con la tabla que ya existe para los límites (`limites_login`, claves `foro-hilo:` y `foro-resp:` + id de la cuenta), así anda igual en Workers.
-- **Cuentas nuevas**: las primeras 24 horas no pueden poner links, y como mucho 2 links por mensaje después.
-- **Repetidos**: el mismo texto (por su hash) dos veces en 24 horas no se publica.
-- **Tiempo mínimo** para mandar desde que se abrió el formulario, firmado como en la entrada.
-- Los 3 reportes que ocultan solos hacen el resto sin esperar a un moderador.
+Crear una llave no cuesta nada (5 por minuto por IP y, si está, Turnstile): si cualquier reporte contara, con tres llaves recién hechas se podría hacer desaparecer cualquier mensaje. Por eso:
 
-Nada de esto se ve para quien escribe normal.
+- **Solo cuentan los reportes de llaves con un día o más** (`HORAS_PARA_CONTAR`, 24 horas desde `bultos.creado`). Se decidió por antigüedad y no por avance: el avance va cifrado, el servidor no lo ve, y subir una versión nueva (`bultos.version`) no cuesta nada; el tiempo no se puede apurar. Quien recién empieza puede reportar igual: su reporte se guarda (`foro_reportes.cuenta = 0`) y el dueño lo ve en `/reportados`, pero no pliega.
+- **Plegar, no esconder.** Con `FORO_REPORTES` (3) reportes que cuentan, el mensaje pasa a `plegado`: la API lo sigue mandando entero y la página lo muestra cerrado con «Ver igual». Así, aunque alguien junte tres llaves viejas, lo peor que logra es que haya que tocar un botón para leer un mensaje. El dueño lo borra (`DELETE`) o lo vuelve a abrir y olvida sus reportes (`/mostrar`).
 
-## Qué pasa con los datos al borrar la cuenta
+Desde otro sitio no se escribe: todo lo que cambia algo pide `Origin` del sitio (si el navegador lo manda), cuerpo `application/json` y los encabezados de la llave, así que el navegador pregunta antes (CORS) y la API no contesta que sí.
 
-- **Exportar** (`GET /exportar`) suma los hilos y las respuestas de la persona.
-- **Borrar la cuenta** borra el **texto** de todo lo que escribió (y sus reportes). Los mensajes quedan en su lugar como «Mensaje borrado por quien lo escribió», sin nombre, para que las respuestas de otros sigan teniendo sentido. Un hilo suyo sin respuestas se borra entero.
-- En la base: `autor_id` con `on delete set null` y el texto se vacía en la misma consulta que borra la cuenta. No queda copia.
-- El registro de moderación guarda qué se hizo y por qué, pero no el texto del mensaje.
+## Moderar
 
-## Las tablas (para cuando se construya)
+No hay panel ni moderadores con cuenta: el dueño usa un token, guardado como secreto del Worker.
 
-Van en una migración nueva con el número que siga cuando se haga (hoy la última es la 008, y la de cuentas anónimas puede tomar la próxima). Solo agrega tablas: no toca nada de lo guardado.
+```sh
+npx wrangler secret put FORO_ADMIN_TOKEN        # 32 caracteres o más; uno al azar: openssl rand -base64 32
+```
+
+Sin el secreto (o con uno de menos de 32 caracteres) no hay dueño: nadie puede borrar lo ajeno ni volver a abrir lo plegado. Con él, desde cualquier lado con `curl`:
+
+```sh
+T=…                                                         # el token
+curl -s https://pathsto.org/api/foro/reportados -H "authorization: Bearer $T"          # lo reportado (también por llaves nuevas): texto, motivos, reportes que cuentan y todos
+curl -s -X DELETE https://pathsto.org/api/foro/123 -H "authorization: Bearer $T"       # borrar el mensaje 123
+curl -s -X POST https://pathsto.org/api/foro/123/mostrar -H "authorization: Bearer $T" # volver a abrirlo y olvidar sus reportes
+```
+
+Para mirar o arreglar algo más, la base misma: `npx wrangler d1 execute DB --remote --command "select …"`.
+
+## La API
+
+Bajo `/api/foro`, en el mismo Worker y la misma D1 que los avances (`api/src/foro.ts`, lo que comparten el navegador y la API en `site/src/lib/foro.ts`).
+
+| Pedido | Qué hace |
+|---|---|
+| `GET /api/foro?hilo=<hilo>[&antes=<id>]` | Los últimos 50 mensajes del hilo, en orden, y `mas` si hay anteriores (con `antes`, los anteriores a ese id). Lo plegado va entero, con `estado: "plegado"`; de lo borrado, solo el lugar: id, fecha y estado |
+| `POST /api/foro` | Escribir: `{hilo, texto, alias}`, con la llave. 201 con el mensaje |
+| `POST /api/foro/:id/reportes` | Reportar: `{motivo}`, con la llave. Dice si quedó plegado (`plegado`) |
+| `DELETE /api/foro/:id` | Borrar: con la llave que lo escribió o con el token del dueño. Vacía el texto y el nombre y deja el lugar |
+| `GET /api/foro/reportados` | El dueño: lo que tiene algún reporte, con texto, motivos, `reportes` (los que cuentan) y `todos` |
+| `POST /api/foro/:id/mostrar` | El dueño: volver a abrir lo plegado y olvidar los reportes |
+
+El hilo es `<idioma>/<ámbito>/<tramo>` o `<idioma>/<ámbito>/<tramo>/<clase>` (`es/base/logica`, `en/base/logica/01`). La API controla la forma (idioma `es` o `en`, ids en minúsculas con guiones, la clase con dos cifras), no que el tramo exista: un hilo de un tramo que no existe no lo muestra ninguna página.
+
+Errores con `codigo`, que el navegador traduce: `corto`, `largo`, `links`, `repetido` (409), `limite` y `dia` (429), `sin-llave` (401 sin llave, 403 si el bulto ya no está), `propio`.
+
+## Las tablas
+
+`api/migrations/0002_foro.sql`. Solo agrega tablas: no toca `bultos`.
 
 ```sql
-create table foro_hilos (
-  id        bigint generated always as identity primary key,
-  carrera   text not null,              -- el ámbito, como en las demás tablas (la base, si la materia es común)
-  materia   text not null,
-  clase     smallint,                   -- si se abrió desde una clase
-  titulo    text not null,
-  resuelto  bigint,                     -- id de la respuesta que «me sirvió»
-  creado    timestamptz not null default now(),
-  actividad timestamptz not null default now()
-);
-create index on foro_hilos (carrera, materia, actividad desc);
-
 create table foro_mensajes (
-  id        bigint generated always as identity primary key,
-  hilo_id   bigint not null references foro_hilos (id) on delete cascade,
-  autor_id  bigint references alumnos (id) on delete set null,
-  texto     text not null,              -- '' cuando lo borró quien lo escribió
-  estado    text not null default 'visible' check (estado in ('visible', 'oculto', 'borrado')),
-  creado    timestamptz not null default now(),
-  editado   timestamptz
+  id        integer primary key autoincrement,
+  hilo      text not null,                 -- es/base/logica[/01]
+  autor     text not null,                 -- sha256("foro:" + id del bulto); nunca se muestra
+  nombre    text not null,                 -- el alias o el generado, como era al escribir
+  texto     text not null,                 -- '' si se borró
+  estado    text not null default 'visible' check (estado in ('visible', 'plegado', 'borrado')),
+  reportes  integer not null default 0,     -- los reportes que cuentan
+  creado    text not null default (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
 create table foro_reportes (
-  mensaje_id bigint not null references foro_mensajes (id) on delete cascade,
-  alumno_id  bigint not null references alumnos (id) on delete cascade,
-  motivo     text not null,
-  creado     timestamptz not null default now(),
-  primary key (mensaje_id, alumno_id)
-);
-
-create table foro_moderacion (
-  id         bigint generated always as identity primary key,
-  mensaje_id bigint references foro_mensajes (id) on delete set null,
-  alumno_id  bigint references alumnos (id) on delete set null,  -- a quién afecta (suspensión)
-  accion     text not null,             -- 'ocultar', 'mostrar', 'suspender'
-  motivo     text not null,
-  hecha_por  text not null,             -- el nombre generado del moderador
-  creada     timestamptz not null default now()
+  mensaje_id integer not null references foro_mensajes (id) on delete cascade,
+  autor      text not null,
+  motivo     text not null check (motivo in ('spam', 'agresion', 'datos', 'otro')),
+  cuenta     integer not null default 1 check (cuenta in (0, 1)),  -- 1 si la llave tenía un día o más
+  creado     text not null default (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  primary key (mensaje_id, autor)
 );
 ```
 
-El primer mensaje del hilo es su texto. El nombre se muestra con un `join` a la cuenta, así siempre es el actual.
+Con índices por hilo (para leer), por autor y fecha (para el límite por día y los repetidos) y uno parcial de lo reportado. Antes de desplegar, la migración: `npx wrangler d1 migrations apply DB --remote` ([cloudflare.md](cloudflare.md), «La base D1»).
 
-## En qué orden
+## Peso
 
-1. Las cuentas anónimas con nombre generado (es requisito).
-2. Leer y escribir hilos y respuestas, cerrado al pie de la clase y en el tramo, con límites por cuenta.
-3. Reportes, ocultado automático y página de moderación.
-4. Exportar y borrar cuenta, con pruebas de la API contra Postgres como las que ya hay.
-5. Abrirlo en un tramo, mirar un mes y recién ahí en todas.
+El plegable suma unos 460 bytes de HTML por página y un script de unos 400 bytes que se baja una vez. El código del foro (`foro-cliente.ts`, unos 7 KB sin comprimir) se baja recién al abrirlo, con lo que comparte con el resto del sitio (la llave, los textos), que en una clase ya está en caché. Ninguna librería nueva. Medido con `tools/peso.mjs` en el camino de ejemplo: ninguna página pasa los topes ([peso.md](peso.md)).
+
+## Cómo se prueba
+
+```sh
+node --test tools/foro.test.mjs        # el hilo, limpiar el mensaje, links, autor y nombre, los textos en los dos idiomas
+npm test -w api                        # la API del foro contra una D1 local (api/test/foro.test.ts)
+CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base npm run build
+node tools/probar-local.mjs            # el Worker en wrangler dev con D1 local: leer, escribir, reportar y borrar de verdad
+CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base node tools/probar-navegador.mjs   # el plegable, con una API falsa
+```
+
+A mano: `npm run local`, crear una llave en `http://localhost:8787/mi-avance/`, abrir un tramo y su «Conversación del tramo» al final. Para moderar en local, `npm run local -- --var FORO_ADMIN_TOKEN:<32 caracteres o más>`.
+
+## Lo que queda afuera, a propósito
+
+- Respuestas anidadas, «Me sirvió», hilos con título: si la conversación de un tramo crece mucho, se puede sumar después sin cambiar lo guardado.
+- Editar un mensaje: se borra y se escribe de nuevo.
+- Suspender a alguien: con el token del dueño se borra lo que escribió; un autor que insiste se puede frenar a mano en la base. Si hace falta seguido, una tabla de autores frenados.
+- Avisos cuando responden.
+
+## Dónde vive
+
+Las opciones que se miraron en diciembre de 2026, con cuentas, siguen valiendo sin ellas:
+
+| Opción | ¿Sin otra cuenta? | Costo | Peso en la página | Problema |
+|---|---|---|---|---|
+| **Tablas propias** (D1 en el Worker) | Sí, con la llave | Nada extra | Lo que programemos, y solo al abrir el foro | Moderación y freno al spam los hacemos nosotros |
+| giscus | No: hay que entrar con GitHub | Gratis | Un iframe con su script | Saca a quien no tiene GitHub y muestra su usuario real |
+| Utterances | No: hay que entrar con GitHub | Gratis | Un iframe | Lo mismo que giscus |
+| Discourse | No: cuentas propias | Plan gratis alojado: 2 personas de staff, 500.000 vistas por mes, 10 categorías. Pago desde 100 USD por mes | Pesado, es otro sitio | 10 categorías no alcanzan para una por tramo |
+| Remark42 | Tiene entrada anónima, pero con sus propias cuentas | Gratis, instalándolo uno mismo | Liviano | Necesita una máquina propia corriendo, justo lo que se dejó ([cloudflare.md](cloudflare.md)) |
+| Durable Objects (Cloudflare) | Sí, programándolo | Gratis con SQLite | Lo que programemos | Una segunda base además de D1, sin ventaja para este tamaño |
 
 ## Fuentes
 
-Consultadas el 15 de diciembre de 2026:
+Consultadas el 15 de diciembre de 2026 (las de Rate Limiting y D1, el 18):
 
 - giscus: <https://giscus.app/>
 - Utterances: <https://utteranc.es/>
-- Discourse, precios e instalación: <https://www.discourse.org/pricing> y <https://github.com/discourse/discourse/blob/main/docs/INSTALL.md>
-- Remark42: <https://remark42.com/> y <https://remark42.com/docs/getting-started/installation/>
-- Cusdis: <https://cusdis.com/> (no respondía)
+- Discourse, precios: <https://www.discourse.org/pricing>
+- Remark42: <https://remark42.com/>
 - Durable Objects, precios: <https://developers.cloudflare.com/durable-objects/platform/pricing/>
+- Rate Limiting de Workers: <https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/>
+- D1, límites: <https://developers.cloudflare.com/d1/platform/limits/>

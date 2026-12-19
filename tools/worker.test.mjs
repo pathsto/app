@@ -105,11 +105,12 @@ test("/api/*: sin API_ORIGIN, 503; si la API no responde, 502", async () => {
   assert.deepEqual(await r.json(), { error: "la API no responde" });
 });
 
-test("/api/avance y /api/salud van a la API del Worker; el resto de /api, a momo solo mientras haya API_ORIGIN", async () => {
+test("/api/avance, /api/foro y /api/salud van a la API del Worker; el resto de /api, a momo solo mientras haya API_ORIGIN", async () => {
   const sinBase = await worker.fetch(new Request("https://pathsto.org/api/salud"), ENV);
   assert.equal(sinBase.status, 503, "sin la D1 (binding DB) la API dice que no está, no va a momo");
   assert.equal((await sinBase.json()).error.length > 0, true);
   assert.equal((await worker.fetch(new Request("https://pathsto.org/api/avance/AAAAAAAAAAAAAAAAAAAAAA"), ENV)).status, 503);
+  for (const ruta of ["/api/foro?hilo=es/base/logica", "/api/foro/1/reportes"]) assert.equal((await worker.fetch(new Request(`https://pathsto.org${ruta}`), ENV)).status, 503, ruta);
   // Después del corte (sin API_ORIGIN), lo de la API vieja no existe.
   const despues = { SITE_URL: ENV.SITE_URL };
   for (const ruta of ["/api/exportar", "/api/yo", "/api/auth/entrar"]) assert.equal((await worker.fetch(new Request(`https://pathsto.org${ruta}`), despues)).status, 404, ruta);
@@ -128,6 +129,8 @@ test("wrangler.toml: sitio en pathsto.org, el Worker primero, la D1 de los avanc
   assert.match(toml, /^binding = "DB"$/m);
   assert.match(toml, /^migrations_dir = "api\/migrations"$/m);
   assert.match(toml, /^crons = \["[^"]+"\]$/m, "la limpieza diaria de los avances sin uso");
+  for (const nombre of ["LIMITE", "LIMITE_CREAR", "LIMITE_FORO", "LIMITE_FORO_IP"]) assert.match(toml, new RegExp(`^name = "${nombre}"$`, "m"), `el límite ${nombre}`);
+  assert.doesNotMatch(toml, /^FORO_ADMIN_TOKEN\s*=/m, "el token del dueño del foro es un secreto, no una variable");
   assert.doesNotMatch(toml, /^database_id/m, "sin database_id: wrangler busca la base por nombre");
   const www = readFileSync(join(raiz, "deploy/www/wrangler.toml"), "utf8");
   assert.match(www, /^routes = \[\{ pattern = "www\.pathsto\.org", custom_domain = true \}\]$/m);

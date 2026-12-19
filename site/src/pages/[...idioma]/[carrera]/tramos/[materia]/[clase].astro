@@ -41,6 +41,7 @@ import TresPreguntas from "../../../../../components/TresPreguntas.astro";
 import SaberAntes from "../../../../../components/SaberAntes.astro";
 import PreguntaAlias from "../../../../../components/PreguntaAlias.astro";
 import AvisoGuardar from "../../../../../components/AvisoGuardar.astro";
+import Foro from "../../../../../components/Foro.astro";
 import "../../../../../styles/lectura.css";
 import "../../../../../styles/contenidos.css";
 
@@ -97,6 +98,8 @@ const grupos = [
   { titulo: t("biblio.profundizar"), obras: obras.filter((o) => o.grupo === "profundizar") },
 ].filter((g) => g.obras.length);
 const ruta = url(materia.carrera, "tramos", materia.id, clase.id.split("/")[1]);
+// El número de la clase para su conversación («01»); si no tiene esa forma, la clase no tiene una propia.
+const numeroClase = /^[0-9]{2}$/.test(clase.id.split("/")[1] ?? "") ? clase.id.split("/")[1] : undefined;
 const estado = estadoTraduccion(clase.dir, archivosDeClase(clase), idioma);
 // Un Markdown de la clase, con el idioma en que quedó.
 const doc = (archivo: string) => html(clase, archivo);
@@ -462,6 +465,9 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
     }
       {avisar && <p class="gufa-nota gufa-avisar"><a href={avisar} target="_blank" rel="noopener noreferrer">{t("error.link")}</a></p>}
     </section>
+
+    {/* La conversación de esta clase, al final y cerrada (docs/foro.md). */}
+    {numeroClase && <Foro idioma={idioma} ambito={materia.ambito} materia={materia.id} clase={numeroClase} hrefTramo={urlEn(idioma)(materia.carrera, "tramos", materia.id)} />}
   </div>
 </Pagina>
 

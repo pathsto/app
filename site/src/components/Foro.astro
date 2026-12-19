@@ -1,0 +1,184 @@
+---
+// El foro de un tramo o de una clase (docs/foro.md): un plegable al final de la página, cerrado. Hasta que alguien lo abre
+// no se pide nada a la API ni se baja el código del foro (lib/foro-cliente.ts): la página pesa casi lo mismo. Con
+// #foro en la dirección se abre solo (lo usa el enlace de una clase a la conversación del tramo).
+// Leer no pide nada; escribir pide la llave de «Llevar mi avance». Cada idioma tiene su conversación. Sin JS, una línea.
+import { traductor } from "../lib/textos";
+import { hiloDe } from "../lib/foro";
+
+interface Props {
+  idioma: string;
+  /** El ámbito del tramo: el de la carrera o, en un tramo común, el de su base (como el avance). */
+  ambito: string;
+  materia: string;
+  /** El número de la clase («01»). Sin él, la conversación es la del tramo. */
+  clase?: string;
+  /** En una clase, el enlace a la conversación del tramo. */
+  hrefTramo?: string;
+}
+const { idioma, ambito, materia, clase, hrefTramo } = Astro.props;
+const t = traductor(idioma);
+const hilo = hiloDe(idioma, ambito, materia, clase);
+---
+
+<details class="plegable gufa-foro" id="foro" data-foro data-hilo={hilo}>
+  <summary>{t(clase ? "foro.tituloClase" : "foro.tituloTramo")}</summary>
+  <p class="gufa-nota gufa-foro-intro">
+    {t(clase ? "foro.introClase" : "foro.introTramo")}
+    {hrefTramo && <> <a href={`${hrefTramo}#foro`}>{t("foro.irAlTramo")}</a></>}
+  </p>
+  <div data-foro-cuerpo></div>
+  <noscript><p class="gufa-nota">{t("foro.sinJs")}</p></noscript>
+</details>
+
+<script>
+  const foro = document.querySelector<HTMLDetailsElement>("[data-foro]");
+  if (foro) {
+    let abierto = false;
+    const abrir = () => {
+      if (!foro.open || abierto) return;
+      abierto = true;
+      import("../lib/foro-cliente").then((m) => m.abrirForo(foro));
+    };
+    foro.addEventListener("toggle", abrir);
+    if (location.hash === "#foro") {
+      foro.open = true;
+      abrir();
+    }
+  }
+</script>
+
+<style is:global>
+  .gufa-foro {
+    margin-top: 2.5rem;
+  }
+  .gufa-foro > .gufa-foro-intro {
+    max-width: 65ch;
+    margin-bottom: 1rem;
+  }
+  .gufa-foro-lista {
+    list-style: none;
+    margin: 0 0 1rem;
+    padding: 0;
+  }
+  .gufa-foro-mensaje {
+    padding: 0.75rem 0 0.75rem 0.9rem;
+    border-inline-start: 3px solid var(--linea);
+  }
+  .gufa-foro-mensaje + .gufa-foro-mensaje {
+    margin-top: 0.5rem;
+  }
+  .gufa-foro-mensaje:focus {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+  }
+  .gufa-foro-meta {
+    margin: 0;
+    font-size: var(--t-sm);
+    color: var(--suave);
+  }
+  .gufa-foro-nombre {
+    color: var(--tinta);
+    overflow-wrap: anywhere;
+  }
+  .gufa-foro-vos {
+    font-size: var(--t-xs);
+    font-weight: 700;
+  }
+  .gufa-foro-texto {
+    margin: 0.25rem 0 0;
+    max-width: 65ch;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .gufa-foro-quieto .gufa-foro-texto {
+    font-style: italic;
+  }
+  .gufa-foro-acciones {
+    margin: 0.25rem 0 0;
+  }
+  /* Reportar, Borrar y Ver igual: secundarios y chicos. Con .gufa-foro delante, para ganarle a los botones de las
+     páginas de estudio (.gufa-clase button, gufa.css), que son el primario azul. */
+  .gufa-foro .gufa-foro-accion {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin: 0;
+    padding: 0 0.8rem;
+    border: 1px solid var(--borde-control);
+    border-radius: 0.45rem;
+    background: transparent;
+    color: var(--suave);
+    font: inherit;
+    font-size: var(--t-sm);
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    filter: none;
+  }
+  .gufa-foro .gufa-foro-accion:hover {
+    border-color: var(--acento);
+    color: var(--acento);
+    filter: none;
+  }
+  .gufa-foro .gufa-foro-accion:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  /* Los demás botones del foro van en fila, sin el margen de arriba de .gufa-clase button. */
+  .gufa-foro .gufa-foro-botones button,
+  .gufa-foro [data-foro-cuerpo] > button {
+    margin-top: 0;
+  }
+  .gufa-foro-aviso {
+    margin: 0.4rem 0 0;
+    max-width: 65ch;
+  }
+  .gufa-foro-aviso:focus {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+  }
+  .gufa-foro-reporte fieldset {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    border: 0;
+  }
+  .gufa-foro-reporte legend {
+    font-weight: 700;
+  }
+  .gufa-foro-reporte label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+  }
+  .gufa-foro-botones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin: 0.75rem 0 0;
+  }
+  .gufa-foro-escribir {
+    max-width: 45rem;
+  }
+  .gufa-foro-campo {
+    width: 100%;
+    min-height: 6rem;
+  }
+  /* El borde del campo se distingue del fondo (3:1 o más, en claro y en oscuro); --linea no llega. */
+  .gufa-foro .gufa-foro-campo {
+    border-color: var(--borde-control);
+  }
+  .gufa-foro .gufa-foro-campo:focus {
+    border-color: var(--acento);
+  }
+  .gufa-foro-escribir .gufa-nota {
+    max-width: 65ch;
+    margin: 0.4rem 0 0;
+  }
+  .gufa-foro-estado:empty {
+    display: none;
+  }
+</style>

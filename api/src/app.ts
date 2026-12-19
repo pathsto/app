@@ -9,6 +9,7 @@
 //   GET    /api/avance/:id        bajarlo
 //   PUT    /api/avance/:id        reemplazarlo; x-version dice sobre qué versión se armó (si cambió, 409)
 //   DELETE /api/avance/:id        borrarlo
+//   /api/foro…                    el foro por tramo (foro.ts, docs/foro.md)
 //
 // Los cuatro de /api/avance/:id piden «Authorization: Bearer <token>». El cuerpo de POST y PUT es el bulto tal cual,
 // application/octet-stream. Ninguna ruta guarda ni escribe en el log la IP de quien pide: el límite por IP es el binding de
@@ -18,11 +19,10 @@ import type { Context } from "hono";
 import type { Config, Db, Limitador } from "./tipos.ts";
 import { iguales, sha256 } from "./cripto.ts";
 import { ipDelPedido, verificarTurnstile } from "./proteccion.ts";
+import { RE_ID, RE_TOKEN, json } from "./comun.ts";
+import { crearForo } from "./foro.ts";
 
-/** El id del bulto: 16 bytes en base64url, sin relleno. */
-export const RE_ID = /^[A-Za-z0-9_-]{22}$/;
-/** El token de escritura: 32 bytes en base64url, sin relleno. */
-export const RE_TOKEN = /^[A-Za-z0-9_-]{43}$/;
+export { RE_ID, RE_TOKEN };
 
 export interface Deps {
   db: Db;
@@ -30,15 +30,13 @@ export interface Deps {
   /** Límite de pedidos por IP para todo /api/avance, y otro más corto para crear. Sin ellos, sin límite (desarrollo). */
   limite?: Limitador;
   limiteCrear?: Limitador;
+  /** Límite por autor para escribir y reportar en el foro, y otro por IP para todo el foro (aparte del de los avances). */
+  limiteForo?: Limitador;
+  limiteForoIp?: Limitador;
   log?: (s: string) => void;
   /** Para hablar con Turnstile. Los tests pasan uno falso. */
   fetch?: typeof fetch;
 }
-
-const json = (c: Context, cuerpo: unknown, estado: number) => {
-  c.header("cache-control", "no-store");
-  return c.json(cuerpo, estado as 200);
-};
 
 /** Un BLOB de D1 (llega como lista de números, o como ArrayBuffer según el driver) como bytes. */
 function bytes(v: unknown): Uint8Array<ArrayBuffer> {
@@ -56,7 +54,7 @@ export async function limpiarBultos(db: Db, dias: number, ahora = new Date()): P
   return (await db.query(`delete from bultos where usado < ?1 returning id`, [limite])).length;
 }
 
-export function crearApp({ db, config, limite, limiteCrear, log = console.log, fetch: buscar = fetch }: Deps) {
+export function crearApp({ db, config, limite, limiteCrear, limiteForo, limiteForoIp, log = console.log, fetch: buscar = fetch }: Deps) {
   const app = new Hono().basePath("/api");
   const origenSitio = new URL(config.siteUrl).origin;
 
@@ -82,6 +80,8 @@ export function crearApp({ db, config, limite, limiteCrear, log = console.log, f
     await db.query("select 1");
     return json(c, { ok: true }, 200);
   });
+
+  app.route("/foro", crearForo({ db, config, limiteIp: limiteForoIp, limiteForo }));
 
   app.get("/avance", (c) => json(c, { maxBytes: config.maxBytes, turnstile: config.turnstile?.clave ?? null }, 200));
 

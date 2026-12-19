@@ -268,6 +268,7 @@ try {
   await probarMiAvanceSinSalto();
   await probarAnchoUnico([...new Set(["/", "/en/", "/mi-avance/", "/acerca/", caminoDelBuild, `${caminoDelBuild}correlatividades/`, tramoDelBuild, claseDelBuild, ...conDesafio.slice(0, 1), ...conCapsulas.slice(0, 1)])].filter((r) => existsSync(join(DIST, r, "index.html"))));
   for (const prefijo of ["", "/en"]) await probarAlias(prefijo);
+  for (const ruta of [tramoDelBuild, `/en${claseDelBuild}`]) if (existsSync(join(DIST, ruta, "index.html"))) await probarPagina(ruta, probarForo);
   for (const ruta of [castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarAvisoGuardar(ruta);
   for (const ruta of conMedios) await probarPagina(ruta, probarMedios);
   await probarSinJs(castellano[0]);
@@ -703,6 +704,7 @@ function apiFalsa() {
     api.pedidos.push(`${metodo} ${url.pathname}`);
     const json = (status, cuerpo, headers = {}) => r.fulfill({ status, contentType: "application/json", headers, body: JSON.stringify(cuerpo) });
     if (url.pathname === "/api/avance") return json(200, { maxBytes: 1_048_576, turnstile: null });
+    if (url.pathname === "/api/foro" || url.pathname.startsWith("/api/foro/")) return api.atenderForo(r, url, metodo, json);
     const m = /^\/api\/avance\/([A-Za-z0-9_-]{22})$/.exec(url.pathname);
     if (!m) return json(404, { error: "no existe" });
     if (api.caida) return json(503, { error: "caída" });
@@ -724,6 +726,30 @@ function apiFalsa() {
     }
     if (metodo === "DELETE") {
       api.bultos.delete(m[1]);
+      return json(200, { ok: true });
+    }
+    return json(405, { error: "método" });
+  };
+  // El foro (api/src/foro.ts), en memoria: escribir pide la llave (sin comprobar el bulto); el nombre es el alias o uno fijo.
+  api.foro = [];
+  api.atenderForo = (r, url, metodo, json) => {
+    const conLlave = /^Bearer [A-Za-z0-9_-]{43}$/.test(r.request().headers().authorization ?? "") && /^[A-Za-z0-9_-]{22}$/.test(r.request().headers()["x-avance"] ?? "");
+    const publico = (m) => (m.estado === "visible" ? m : { ...m, nombre: "", texto: "" });
+    if (url.pathname === "/api/foro" && metodo === "GET") {
+      return json(200, { hilo: url.searchParams.get("hilo"), mensajes: api.foro.filter((m) => m.hilo === url.searchParams.get("hilo")).map(publico), mas: false });
+    }
+    if (!conLlave) return json(401, { error: "sin llave", codigo: "sin-llave" });
+    const cuerpo = r.request().postData() ? JSON.parse(r.request().postData()) : {};
+    if (url.pathname === "/api/foro" && metodo === "POST") {
+      const m = { id: api.foro.length + 1, hilo: cuerpo.hilo, nombre: cuerpo.alias || "puma-cobalto-42", texto: cuerpo.texto, creado: new Date().toISOString(), estado: "visible" };
+      api.foro.push(m);
+      return json(201, { mensaje: m });
+    }
+    const m = api.foro.find((x) => x.id === Number(url.pathname.split("/")[3]));
+    if (!m) return json(404, { error: "no existe" });
+    if (metodo === "POST" && url.pathname.endsWith("/reportes")) return json(200, { ok: true, oculto: false });
+    if (metodo === "DELETE") {
+      m.estado = "borrado";
       return json(200, { ok: true });
     }
     return json(405, { error: "método" });
@@ -753,6 +779,67 @@ async function probarPagina(ruta, probar) {
   } finally {
     await contexto.close();
   }
+}
+
+/**
+ * El foro al final de un tramo o de una clase (docs/foro.md): cerrado, no pide nada a la API hasta abrirlo; sin llave se
+ * lee y dice cómo escribir; con llave publica con el alias, ofrece «Borrar» (con confirmación, en el lugar) en lo propio y
+ * «Reportar» (con un motivo, en el lugar) en lo ajeno. Con #foro se abre solo. A 320 px no corre nada de costado.
+ */
+async function probarForo(page, api) {
+  const en = new URL(page.url()).pathname.startsWith("/en/");
+  const foro = page.locator("[data-foro]");
+  await foro.scrollIntoViewIfNeeded();
+  assert.equal(await foro.getAttribute("open"), null, "cerrado");
+  assert.ok(!api.pedidos.some((x) => x.includes("/api/foro")), "cerrado no pide nada a la API");
+  const hilo = await foro.getAttribute("data-hilo");
+  assert.match(hilo, en ? /^en\// : /^es\//, "cada idioma tiene su conversación");
+  api.foro.push({ id: 100, hilo, nombre: "Beto", texto: "¿Alguien hizo el ejercicio 2?\nNo me sale.", creado: "2026-12-18T10:00:00.000Z", estado: "visible" });
+  await foro.locator("summary").click();
+  await foro.locator(".gufa-foro-mensaje").first().waitFor();
+  assert.equal(await foro.locator(".gufa-foro-nombre").first().textContent(), "Beto");
+  assert.match(await foro.locator(".gufa-foro-texto").first().innerText(), /ejercicio 2\?\nNo me sale/, "los saltos de línea se ven");
+  assert.equal(await foro.locator("textarea").count(), 0, "sin llave no hay formulario");
+  assert.match(await foro.locator(".gufa-foro-escribir a").getAttribute("href"), /\/mi-avance\/#guardar$/);
+  assert.equal(await foro.locator(".gufa-foro-accion").count(), 0, "sin llave no se reporta");
+
+  // Con llave y alias, y con #foro en la dirección: se abre solo.
+  await page.evaluate(() => {
+    localStorage.setItem("gufa-llave", JSON.stringify({ clave: "AAECAwQFBgcICQoLDA0ODw", nombre: "x", version: 1, firma: null, cuando: Date.now() }));
+    localStorage.setItem("gufa:alias", JSON.stringify({ alias: "Ana", fecha: new Date().toISOString() }));
+  });
+  const conHash = page.url().replace(/#.*$/, "") + "#foro";
+  await page.goto("about:blank"); // si no, cambiar solo el # no vuelve a cargar la página
+  await page.goto(conHash, { waitUntil: "load" });
+  await foro.locator("textarea").waitFor();
+  assert.notEqual(await foro.getAttribute("open"), null, "con #foro se abre solo");
+  assert.match(await foro.locator(".gufa-foro-escribir").innerText(), /Ana/, "dice con qué nombre se publica");
+  await foro.locator("textarea").fill("Yo lo hice: contá de a uno.");
+  await foro.locator("button[type=submit]").click();
+  const mio = foro.locator(".gufa-foro-mensaje").nth(1);
+  await mio.locator(".gufa-foro-vos").waitFor();
+  assert.equal(await mio.locator(".gufa-foro-nombre").textContent(), "Ana");
+  assert.equal(await foro.locator("textarea").inputValue(), "", "el campo queda vacío");
+  assert.equal(api.foro.at(-1).texto, "Yo lo hice: contá de a uno.");
+
+  // Reportar lo ajeno, en el lugar.
+  const ajeno = foro.locator(".gufa-foro-mensaje").first();
+  await ajeno.locator(".gufa-foro-accion").click();
+  await ajeno.locator("input[type=radio][value=spam]").check();
+  await ajeno.locator("button[type=submit]").click();
+  await ajeno.locator(".gufa-foro-reporte").waitFor({ state: "detached" });
+  assert.match(await foro.locator(".gufa-foro-estado").textContent(), en ? /Thanks/ : /Gracias/);
+
+  // Borrar lo propio: el primer toque pide confirmar.
+  await mio.locator(".gufa-foro-accion").click();
+  assert.match(await mio.locator(".gufa-foro-accion").textContent(), en ? /Yes/ : /Sí/);
+  await mio.locator(".gufa-foro-accion").click();
+  await foro.locator(".gufa-foro-mensaje.gufa-foro-quieto").waitFor();
+  assert.equal(api.foro.at(-1).estado, "borrado");
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "a 320 px no corre de costado");
+  return "foro: leer, escribir con alias, reportar y borrar";
 }
 
 /**

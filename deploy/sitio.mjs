@@ -92,8 +92,9 @@ export function redireccionHttps(req, env) {
 
 export const esDeLaApi = (pathname) => pathname === "/api" || pathname.startsWith("/api/");
 
-/** Lo que atiende la API de este Worker (api/src/worker.ts): los avances cifrados y la salud. */
-export const esDeLaApiNueva = (pathname) => pathname === "/api/salud" || pathname === "/api/avance" || pathname.startsWith("/api/avance/");
+/** Lo que atiende la API de este Worker (api/src/worker.ts): los avances cifrados, el foro y la salud. */
+export const esDeLaApiNueva = (pathname) =>
+  pathname === "/api/salud" || pathname === "/api/avance" || pathname.startsWith("/api/avance/") || pathname === "/api/foro" || pathname.startsWith("/api/foro/");
 
 /** El resto de /api sin la API vieja de momo (sin API_ORIGIN): ya no existe. */
 export const sinApiVieja = () => json(404, { error: "no existe" });

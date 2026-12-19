@@ -7,6 +7,7 @@ import Pagina from "../../../../../layouts/Pagina.astro";
 import ClaseDelPlan from "../../../../../components/ClaseDelPlan.astro";
 import TresPreguntas from "../../../../../components/TresPreguntas.astro";
 import AvisoIdioma from "../../../../../components/AvisoIdioma.astro";
+import Foro from "../../../../../components/Foro.astro";
 import {
   idiomas,
   parametroIdioma,
@@ -270,6 +271,9 @@ const programa = desafiosN ? t("materia.programaConDesafios", { clases: t("mater
       </section>
     )
   }
+
+  {/* La conversación del tramo, al final y cerrada (docs/foro.md). */}
+  <Foro idioma={idioma} ambito={materia.ambito} materia={materia.id} />
 </Pagina>
 
 <script>

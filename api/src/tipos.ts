@@ -30,6 +30,12 @@ export interface Config {
   diasSinUso: number;
   /** Cloudflare Turnstile al crear un bulto: solo si están la clave del sitio y la secreta. */
   turnstile: { clave: string; secreto: string } | null;
+  /** Con cuántos reportes de personas distintas un mensaje del foro se oculta solo. */
+  foroReportes: number;
+  /** Cuántos mensajes puede escribir una llave en el foro en 24 horas. */
+  foroPorDia: number;
+  /** El token del dueño para borrar y volver a mostrar (FORO_ADMIN_TOKEN, un secreto). null si no está o es corto. */
+  foroAdmin: string | null;
 }
 
 /** Tope por defecto del bulto: 1 MiB. Un avance comprimido y cifrado ocupa mucho menos (unos KB). */
@@ -50,5 +56,9 @@ export function leerConfig(env: Record<string, unknown>): Config {
     maxBytes: Math.min(numero(texto("AVANCE_MAX_BYTES"), MAX_BYTES), 1_900_000), // una fila de D1 entra en 2 MB
     diasSinUso: numero(texto("AVANCE_DIAS_SIN_USO"), 365),
     turnstile: clave && secreto ? { clave, secreto } : null,
+    foroReportes: Math.floor(numero(texto("FORO_REPORTES"), 3)),
+    foroPorDia: Math.floor(numero(texto("FORO_POR_DIA"), 30)),
+    // Un token corto se adivina: menos de 32 caracteres es como no tenerlo.
+    foroAdmin: texto("FORO_ADMIN_TOKEN").length >= 32 ? texto("FORO_ADMIN_TOKEN") : null,
   };
 }

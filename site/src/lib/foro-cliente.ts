@@ -1,0 +1,339 @@
+// El foro por tramo en el navegador (docs/foro.md, components/Foro.astro). Lo carga el plegable recién cuando alguien lo
+// abre: hasta entonces la página no pide nada a la API ni baja este código.
+//
+// Leer no pide nada. Para escribir, reportar y borrar lo propio hace falta la llave de «Llevar mi avance»: con ella
+// el navegador manda el id del bulto y su token (los mismos con que sincroniza), y la API saca de ahí el autor. El nombre
+// que se muestra es el alias, si hay, o uno generado (foro.ts). Los mensajes se muestran como texto (textContent): sin
+// HTML ni links que se puedan tocar. Qué mensajes escribió este navegador queda en gufa-foro-mios (sin «:», no viaja):
+// alcanza para ofrecer «Borrar» en los propios.
+import { derivar, type Llave } from "./llave";
+import { aliasActual } from "./avisos";
+import { CLAVE_LLAVE } from "./local";
+import { tPagina, prefijoPagina } from "./textos";
+import { LARGO_MENSAJE, MOTIVOS, autorDe, largo, limpiarMensaje, nombreParaMostrar, problemaDelMensaje } from "./foro";
+
+interface Mensaje {
+  id: number;
+  nombre: string;
+  texto: string;
+  creado: string;
+  estado: "visible" | "oculto" | "borrado";
+}
+
+const MIOS = "gufa-foro-mios";
+const t = tPagina();
+
+function leerMios(): number[] {
+  try {
+    const x = JSON.parse(localStorage.getItem(MIOS) ?? "[]");
+    return Array.isArray(x) ? x.filter(Number.isInteger) : [];
+  } catch {
+    return [];
+  }
+}
+function sumarMio(id: number) {
+  try {
+    localStorage.setItem(MIOS, JSON.stringify([...leerMios(), id].slice(-500)));
+  } catch {
+    // Sin localStorage, no se ofrece borrar: se puede pedir al dueño.
+  }
+}
+
+async function llaveDeEsteNavegador(): Promise<Llave | null> {
+  try {
+    const g = JSON.parse(localStorage.getItem(CLAVE_LLAVE) ?? "null");
+    return g && typeof g.clave === "string" ? await derivar(g.clave) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Un elemento con clase y texto. */
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, clase?: string, texto?: string): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (clase) e.className = clase;
+  if (texto !== undefined) e.textContent = texto;
+  return e;
+}
+function boton(texto: string, clase = "btn secundario"): HTMLButtonElement {
+  const b = el("button", clase, texto);
+  b.type = "button";
+  return b;
+}
+
+/** El mensaje de error de la API en el idioma de la página. */
+function textoDeError(codigo: string | undefined, estado: number): string {
+  const conocidos = ["corto", "largo", "links", "repetido", "limite", "dia", "sin-llave", "propio"];
+  if (codigo && conocidos.includes(codigo)) return t(`foro.error.${codigo}`, { n: LARGO_MENSAJE });
+  return estado === 0 ? t("foro.error.red") : t("foro.error.servidor");
+}
+
+class ErrorForo extends Error {
+  constructor(public estado: number, public codigo?: string) {
+    super(textoDeError(codigo, estado));
+  }
+}
+
+async function api(ruta: string, opciones: { metodo?: string; cuerpo?: unknown; llave?: Llave | null } = {}): Promise<any> {
+  const headers: Record<string, string> = {};
+  if (opciones.cuerpo !== undefined) headers["content-type"] = "application/json";
+  if (opciones.llave) {
+    headers.authorization = `Bearer ${opciones.llave.token}`;
+    headers["x-avance"] = opciones.llave.id;
+  }
+  let r: Response;
+  try {
+    r = await fetch(`/api/foro${ruta}`, { method: opciones.metodo ?? "GET", headers, body: opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo), cache: "no-store" });
+  } catch {
+    throw new ErrorForo(0);
+  }
+  const datos = await r.json().catch(() => ({}));
+  if (!r.ok) throw new ErrorForo(r.status, datos.codigo);
+  return datos;
+}
+
+/** Arma el foro dentro del plegable. Lo llama Foro.astro la primera vez que se abre. */
+export async function abrirForo(raiz: HTMLElement) {
+  const hilo = raiz.dataset.hilo!;
+  const cuerpo = raiz.querySelector<HTMLElement>("[data-foro-cuerpo]")!;
+  const idioma = document.documentElement.lang || "es";
+  const fecha = new Intl.DateTimeFormat(idioma, { dateStyle: "medium", timeStyle: "short" });
+  const llave = await llaveDeEsteNavegador();
+  const mios = new Set(leerMios());
+
+  const estado = el("p", "gufa-nota gufa-foro-estado");
+  estado.setAttribute("role", "status");
+  const lista = el("ol", "gufa-foro-lista");
+  const anteriores = boton(t("foro.anteriores"));
+  anteriores.hidden = true;
+  let primero: number | null = null;
+
+  function dibujar(m: Mensaje): HTMLLIElement {
+    const li = el("li", `gufa-foro-mensaje${m.estado !== "visible" ? " gufa-foro-quieto" : ""}`);
+    li.dataset.id = String(m.id);
+    const meta = el("p", "gufa-foro-meta");
+    if (m.estado === "visible") {
+      meta.append(el("strong", "gufa-foro-nombre", m.nombre));
+      if (mios.has(m.id)) meta.append(" ", el("span", "gufa-foro-vos", t("foro.vos")));
+      meta.append(" · ");
+    }
+    const cuando = el("time", undefined, fecha.format(new Date(m.creado)));
+    cuando.dateTime = m.creado;
+    meta.append(cuando);
+    li.append(meta);
+    if (m.estado !== "visible") {
+      li.append(el("p", "gufa-foro-texto gufa-nota", t(m.estado === "oculto" ? "foro.oculto" : "foro.borrado")));
+      return li;
+    }
+    li.append(el("p", "gufa-foro-texto", m.texto));
+    if (llave) {
+      const acciones = el("p", "gufa-foro-acciones");
+      if (mios.has(m.id)) acciones.append(botonBorrar(m, li));
+      else acciones.append(botonReportar(m, li));
+      li.append(acciones);
+    }
+    return li;
+  }
+
+  function reemplazar(li: HTMLLIElement, m: Mensaje) {
+    const nuevo = dibujar(m);
+    li.replaceWith(nuevo);
+    return nuevo;
+  }
+
+  // Reportar: en el lugar, sin ventanas. Un motivo de la lista y «Enviar».
+  function botonReportar(m: Mensaje, li: HTMLLIElement): HTMLButtonElement {
+    const b = boton(t("foro.reportar"), "gufa-foro-accion");
+    b.addEventListener("click", () => {
+      b.hidden = true;
+      const form = el("form", "gufa-foro-reporte");
+      const grupo = el("fieldset");
+      grupo.append(el("legend", undefined, t("foro.porQue")));
+      for (const motivo of MOTIVOS) {
+        const label = el("label");
+        const radio = el("input");
+        radio.type = "radio";
+        radio.name = `motivo-${m.id}`;
+        radio.value = motivo;
+        radio.required = true;
+        label.append(radio, " ", t(`foro.motivo.${motivo}`));
+        grupo.append(label);
+      }
+      const enviar = el("button", "btn", t("foro.enviarReporte"));
+      enviar.type = "submit";
+      const cancelar = boton(t("foro.cancelar"));
+      const fila = el("p", "gufa-foro-botones");
+      fila.append(enviar, cancelar);
+      form.append(grupo, fila);
+      b.after(form);
+      grupo.querySelector("input")!.focus();
+      cancelar.addEventListener("click", () => {
+        form.remove();
+        b.hidden = false;
+        b.focus();
+      });
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const motivo = new FormData(form).get(`motivo-${m.id}`);
+        enviar.disabled = true;
+        try {
+          const r = await api(`/${m.id}/reportes`, { metodo: "POST", cuerpo: { motivo }, llave });
+          estado.textContent = t("foro.reportado");
+          if (r.oculto) reemplazar(li, { ...m, estado: "oculto", nombre: "", texto: "" });
+          else {
+            form.remove();
+            b.remove();
+          }
+        } catch (err) {
+          enviar.disabled = false;
+          estado.textContent = (err as Error).message;
+        }
+      });
+    });
+    return b;
+  }
+
+  // Borrar lo propio: un segundo botón confirma, en el lugar.
+  function botonBorrar(m: Mensaje, li: HTMLLIElement): HTMLButtonElement {
+    const b = boton(t("foro.borrar"), "gufa-foro-accion");
+    b.addEventListener("click", async () => {
+      if (b.dataset.seguro !== "si") {
+        b.dataset.seguro = "si";
+        b.textContent = t("foro.borrarSeguro");
+        return;
+      }
+      b.disabled = true;
+      try {
+        await api(`/${m.id}`, { metodo: "DELETE", llave });
+        const nuevo = reemplazar(li, { ...m, estado: "borrado", nombre: "", texto: "" });
+        estado.textContent = t("foro.borradoListo");
+        nuevo.tabIndex = -1;
+        nuevo.focus();
+      } catch (err) {
+        b.disabled = false;
+        estado.textContent = (err as Error).message;
+      }
+    });
+    b.addEventListener("blur", () => {
+      if (b.dataset.seguro === "si" && !b.disabled) {
+        delete b.dataset.seguro;
+        b.textContent = t("foro.borrar");
+      }
+    });
+    return b;
+  }
+
+  async function traer(antes?: number) {
+    const r = await api(`?hilo=${encodeURIComponent(hilo)}${antes ? `&antes=${antes}` : ""}`);
+    const mensajes = r.mensajes as Mensaje[];
+    if (antes) lista.prepend(...mensajes.map(dibujar));
+    else lista.replaceChildren(...mensajes.map(dibujar));
+    if (mensajes.length) primero = mensajes[0].id;
+    anteriores.hidden = !r.mas;
+    lista.hidden = lista.children.length === 0;
+    vacio.hidden = lista.children.length > 0;
+  }
+
+  const vacio = el("p", "gufa-nota", t("foro.vacio"));
+  vacio.hidden = true;
+  anteriores.addEventListener("click", async () => {
+    anteriores.disabled = true;
+    try {
+      await traer(primero ?? undefined);
+    } catch (err) {
+      estado.textContent = (err as Error).message;
+    }
+    anteriores.disabled = false;
+  });
+
+  cuerpo.replaceChildren(estado);
+  estado.textContent = t("foro.cargando");
+  try {
+    await traer();
+    estado.textContent = "";
+  } catch (err) {
+    estado.textContent = (err as Error).message;
+    const otra = boton(t("foro.reintentar"));
+    otra.addEventListener("click", () => abrirForo(raiz));
+    cuerpo.append(otra);
+    return;
+  }
+  cuerpo.replaceChildren(anteriores, lista, vacio, await formulario(), estado);
+
+  async function formulario(): Promise<HTMLElement> {
+    const caja = el("div", "gufa-foro-escribir");
+    if (!llave) {
+      // Sin llave: decirlo una vez, en el lugar del formulario, con el camino para tenerla.
+      const p = el("p", "gufa-nota", t("foro.sinLlave") + " ");
+      const a = el("a", undefined, t("foro.sinLlaveEnlace"));
+      a.href = `${prefijoPagina()}/mi-avance/#guardar`;
+      p.append(a);
+      caja.append(p);
+      return caja;
+    }
+    const autor = await autorDe(llave.id);
+    const form = el("form");
+    const id = `foro-texto-${hilo.replace(/\W/g, "-")}`;
+    const label = el("label", "gufa-label", t("foro.campo"));
+    label.htmlFor = id;
+    const area = el("textarea", "gufa-texto gufa-foro-campo");
+    area.id = id;
+    area.rows = 4;
+    area.maxLength = LARGO_MENSAJE * 2; // en UTF-16; el tope de verdad lo cuenta en caracteres
+    area.setAttribute("aria-describedby", `${id}-como ${id}-normas`);
+    const como = el("p", "gufa-nota");
+    como.id = `${id}-como`;
+    const dibujarComo = () => {
+      const alias = aliasActual();
+      const nombre = nombreParaMostrar(alias, autor);
+      como.replaceChildren(t(alias && nombre === alias ? "foro.comoAlias" : "foro.comoGenerado", { nombre }) + " ");
+      const cambiar = el("a", undefined, t(alias ? "foro.cambiarAlias" : "foro.elegirAlias"));
+      cambiar.href = `${prefijoPagina()}/mi-avance/#alias`;
+      como.append(cambiar);
+    };
+    dibujarComo();
+    // El alias puede cambiar en otra parte de la página o llegar al sincronizar.
+    addEventListener("gufa:alias", dibujarComo);
+    addEventListener("gufa:avance", dibujarComo);
+    const normas = el("p", "gufa-nota", t("foro.normas"));
+    normas.id = `${id}-normas`;
+    const cuenta = el("span", "gufa-nota gufa-foro-cuenta");
+    const publicar = el("button", "btn", t("foro.publicar"));
+    publicar.type = "submit";
+    const fila = el("p", "gufa-foro-botones");
+    fila.append(publicar, cuenta);
+    const actualizar = () => {
+      const n = largo(limpiarMensaje(area.value));
+      cuenta.textContent = n > LARGO_MENSAJE - 200 ? t("foro.cuenta", { n, max: LARGO_MENSAJE }) : "";
+    };
+    area.addEventListener("input", actualizar);
+    form.append(label, area, como, normas, fila);
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const texto = limpiarMensaje(area.value);
+      const problema = problemaDelMensaje(texto);
+      if (problema) {
+        estado.textContent = textoDeError(problema, 400);
+        area.focus();
+        return;
+      }
+      publicar.disabled = true;
+      estado.textContent = t("foro.publicando");
+      try {
+        const r = await api("", { metodo: "POST", cuerpo: { hilo, texto, alias: aliasActual() }, llave });
+        sumarMio(r.mensaje.id);
+        mios.add(r.mensaje.id);
+        area.value = "";
+        actualizar();
+        // Con lo que escribieron otros mientras tanto.
+        await traer().catch(() => lista.append(dibujar(r.mensaje)));
+        estado.textContent = t("foro.publicado");
+      } catch (err) {
+        estado.textContent = (err as Error).message;
+      }
+      publicar.disabled = false;
+    });
+    caja.append(form);
+    return caja;
+  }
+}

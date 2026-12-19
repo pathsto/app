@@ -1,12 +1,12 @@
-// La API dentro del Worker de pathsto.org (deploy/worker.mjs le pasa /api/avance y /api/salud). Usa el binding de D1
-// (DB) y los de Rate Limiting (LIMITE, LIMITE_CREAR) de wrangler.toml. Las migraciones de D1 (api/migrations) se aplican
+// La API dentro del Worker de pathsto.org (deploy/worker.mjs le pasa /api/avance, /api/foro y /api/salud). Usa el binding
+// de D1 (DB) y los de Rate Limiting (LIMITE, LIMITE_CREAR, LIMITE_FORO) de wrangler.toml. Las migraciones de D1 (api/migrations) se aplican
 // con `npx wrangler d1 migrations apply DB --remote`, no acá (docs/cloudflare.md).
 import { crearApp, limpiarBultos } from "./app.ts";
 import { dbDeD1 } from "./d1.ts";
 import { leerConfig } from "./tipos.ts";
 import type { Limitador } from "./tipos.ts";
 
-export type EnvApi = Record<string, unknown> & { DB?: D1Database; LIMITE?: Limitador; LIMITE_CREAR?: Limitador };
+export type EnvApi = Record<string, unknown> & { DB?: D1Database; LIMITE?: Limitador; LIMITE_CREAR?: Limitador; LIMITE_FORO?: Limitador };
 
 let armada: { env: EnvApi; app: ReturnType<typeof crearApp> } | undefined;
 
@@ -20,7 +20,7 @@ const sinBase = () =>
 export function apiDelWorker(req: Request, env: EnvApi, ctx?: ExecutionContext): Response | Promise<Response> {
   if (!env.DB) return sinBase();
   if (armada?.env !== env) {
-    armada = { env, app: crearApp({ db: dbDeD1(env.DB), config: leerConfig(env), limite: env.LIMITE, limiteCrear: env.LIMITE_CREAR }) };
+    armada = { env, app: crearApp({ db: dbDeD1(env.DB), config: leerConfig(env), limite: env.LIMITE, limiteCrear: env.LIMITE_CREAR, limiteForo: env.LIMITE_FORO }) };
   }
   return armada.app.fetch(req, env, ctx);
 }

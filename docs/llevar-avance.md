@@ -12,6 +12,7 @@ Paths To no tiene cuentas. Lo que estudiás (los pasos de cada clase, tus respue
 | El alias y el aviso para guardar | `site/src/lib/avisos.ts` (tests en `tools/avisos.test.mjs`), `site/src/lib/avisos-cliente.ts`, `site/src/components/PreguntaAlias.astro`, `site/src/components/AvisoGuardar.astro` |
 | La página (Mi avance, al final) | `site/src/pages/[...idioma]/mi-avance.astro`, `site/src/lib/llevar-pagina.ts` |
 | La API | `api/src/app.ts`, `api/migrations/0001_bultos.sql`, en el Worker de pathsto.org ([cloudflare.md](cloudflare.md)) |
+| El foro, que escribe con la llave | `site/src/lib/foro.ts`, `site/src/lib/foro-cliente.ts`, `site/src/components/Foro.astro`, `api/src/foro.ts`, `api/migrations/0002_foro.sql` ([foro.md](foro.md)) |
 
 ## La llave
 
@@ -35,7 +36,7 @@ El bulto es: un byte de versión, un byte que dice si va comprimido con gzip, el
 
 **El alias.** Al empezar un camino (en su página y arriba de cada clase) aparece una pregunta chica: «¿Cómo querés que te llamemos? (opcional)», con una línea que aclara que no hace falta el nombre real. Se puede saltear (no vuelve a preguntar en ese navegador) y no aparece si ya hay un alias, también si se borró. Es una pregunta para el principio: aparece mientras ese navegador no tiene logros y, si nadie la contesta, se va en la pausa después del primer logro de la clase y no vuelve. Si hay alias, el enlace de arriba lo muestra en lugar de «Mi avance». Se cambia o se borra en Mi avance, en «Cómo te llamamos».
 
-El alias es avance: se guarda en `gufa:alias` como `{alias, fecha}` y, con una llave, viaja cifrado en el bulto como lo demás; el servidor no lo ve. Al juntar gana el escrito más nuevo, también un borrado (alias vacío con su fecha): borrarlo en un dispositivo lo borra en los otros. Hasta 40 caracteres, sin caracteres de control, de dirección ni invisibles (los de ancho cero; el unidor que arma un emoji queda). Con llave, cambiarlo sincroniza enseguida.
+El alias es avance: se guarda en `gufa:alias` como `{alias, fecha}` y, con una llave, viaja cifrado en el bulto como lo demás; el servidor no lo ve. La excepción es el foro: al escribir un mensaje, el alias se publica con él, y el formulario lo dice antes ([foro.md](foro.md)). Al juntar gana el escrito más nuevo, también un borrado (alias vacío con su fecha): borrarlo en un dispositivo lo borra en los otros. Hasta 40 caracteres, sin caracteres de control, de dirección ni invisibles (los de ancho cero; el unidor que arma un emoji queda). Con llave, cambiarlo sincroniza enseguida.
 
 Al guardar el alias, si ya hay un logro y no hay llave, la misma tarjeta ofrece crear la llave: un botón que lleva a «Guardar tu avance» en Mi avance (`/mi-avance/#guardar`), donde se crea y se ve el link y el QR para guardarlos. Antes de aprender algo no la ofrece. El foco pasa al «Listo» de la tarjeta, no al botón: un Enter de más no saca de la página. La llave no se crea sola: hace falta guardar el link, y crearla puede pedir Turnstile. Al llegar a `/mi-avance/#guardar`, el foco va al título de la tarjeta (no al botón); al crearla, al mismo título, que pasa a decir «Tu llave».
 
@@ -94,5 +95,5 @@ Protecciones: el tope de 1 MiB por bulto (413); el límite de pedidos por IP del
 
 ## El foro y las métricas
 
-- **Foro** ([foro.md](foro.md)): sin cuentas, la autoría puede salir de la llave. El nombre corto ya es estable y sale de un hash; para firmar mensajes alcanza con derivar otra clave de la misma llave (otra etiqueta de HKDF) y mandar una prueba de que se la tiene, sin mostrar el id del bulto. Sin llave, un token al azar guardado en el navegador sirve igual, aunque se pierde al borrar los datos del navegador.
+- **Foro** ([foro.md](foro.md)): para escribir hace falta la llave. El navegador manda el id del bulto y su token, como al sincronizar; la API comprueba que el bulto exista y guarda solo un hash del id como autor. El nombre que se ve es el alias, si hay, o uno generado de ese hash (no el nombre de la llave).
 - **Métricas** ([metricas.md](metricas.md)): siguen siendo anónimas y agregadas. Nada de la llave ni del id viaja en ellas.

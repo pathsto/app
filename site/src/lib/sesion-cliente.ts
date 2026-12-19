@@ -41,7 +41,7 @@ function guardarLlave(g: Guardada | null) {
     if (g) localStorage.setItem(CLAVE_LLAVE, JSON.stringify(g));
     else {
       localStorage.removeItem(CLAVE_LLAVE);
-      // Los mensajes del foro de esta llave dejan de ser «de este navegador».
+      // Lo que haya quedado de cuando el foro recordaba acá los mensajes propios (local.ts).
       localStorage.removeItem(CLAVE_FORO_MIOS);
     }
   } catch {

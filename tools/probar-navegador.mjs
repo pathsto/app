@@ -735,9 +735,14 @@ function apiFalsa() {
   // api.pliegaForo pliega.
   api.foro = [];
   api.paginaForo = 50;
+  // Con la llave, cada mensaje trae tuyo si lo escribió esa llave (m.llave, el id del bulto). Un mensaje con llave
+  // "vista" es de la primera llave que leyó: como uno escrito en otro navegador con la misma llave.
   api.atenderForo = (r, url, metodo, json) => {
     const conLlave = /^Bearer [A-Za-z0-9_-]{43}$/.test(r.request().headers().authorization ?? "") && /^[A-Za-z0-9_-]{22}$/.test(r.request().headers()["x-avance"] ?? "");
-    const publico = (m) => (m.estado === "borrado" ? { ...m, nombre: "", texto: "" } : m);
+    const quien = conLlave ? r.request().headers()["x-avance"] : null;
+    if (quien) api.llaveVista ??= quien;
+    const deQuien = (m) => m.estado !== "borrado" && (m.llave === quien || (m.llave === "vista" && quien === api.llaveVista));
+    const publico = ({ llave, ...m }) => ({ ...(m.estado === "borrado" ? { ...m, nombre: "", texto: "" } : m), ...(quien ? { tuyo: deQuien({ llave, ...m }) } : {}) });
     if (url.pathname === "/api/foro" && metodo === "GET") {
       const antes = Number(url.searchParams.get("antes")) || Infinity;
       const del = api.foro.filter((m) => m.hilo === url.searchParams.get("hilo") && m.id < antes).sort((a, b) => a.id - b.id);
@@ -746,9 +751,9 @@ function apiFalsa() {
     if (!conLlave) return json(401, { error: "sin llave", codigo: "sin-llave" });
     const cuerpo = r.request().postData() ? JSON.parse(r.request().postData()) : {};
     if (url.pathname === "/api/foro" && metodo === "POST") {
-      const m = { id: Math.max(0, ...api.foro.map((x) => x.id)) + 1, hilo: cuerpo.hilo, nombre: cuerpo.alias || "puma-cobalto-42", texto: cuerpo.texto, creado: new Date().toISOString(), estado: "visible" };
+      const m = { id: Math.max(0, ...api.foro.map((x) => x.id)) + 1, hilo: cuerpo.hilo, nombre: cuerpo.alias || "puma-cobalto-42", texto: cuerpo.texto, creado: new Date().toISOString(), estado: "visible", llave: quien };
       api.foro.push(m);
-      return json(201, { mensaje: m });
+      return json(201, { mensaje: publico(m) });
     }
     const m = api.foro.find((x) => x.id === Number(url.pathname.split("/")[3]));
     if (!m) return json(404, { error: "no existe" });
@@ -793,7 +798,9 @@ async function probarPagina(ruta, probar) {
  * El foro al final de un tramo o de una clase (docs/foro.md): cerrado, no pide nada a la API hasta abrirlo; sin llave se
  * lee y dice cómo escribir; lo plegado por reportes queda cerrado con «Ver igual»; con llave publica con el alias, ofrece
  * «Borrar» (con confirmación, en el lugar) en lo propio y «Reportar» (con un motivo, en el lugar) en lo ajeno, como
- * botones secundarios. Los mensajes propios de otra llave no son «(vos)». El foco no se pierde: va al mensaje publicado,
+ * botones secundarios. Cuáles son los propios lo dice la API al leer con la llave: lo escrito con la misma llave en otro
+ * navegador es «(vos)», lo de otra llave no. Cada pestaña usa la llave de ahora: si cambia en otra pestaña, el foro se
+ * vuelve a cargar; si cambia sin aviso, al publicar no se manda nada. El foco no se pierde: va al mensaje publicado,
  * al aviso del reporte (al lado del mensaje), al primer mensaje anterior que llegó y al mensaje abierto con «Ver igual».
  * El borde del campo tiene 3:1 o más. Con #foro se abre solo. A 320 px no corre nada de costado.
  */
@@ -812,6 +819,7 @@ async function probarForo(page, api) {
   assert.match(hilo, en ? /^en\// : /^es\//, "cada idioma tiene su conversación");
   const de = (id, nombre, texto, estado = "visible") => ({ id, hilo, nombre, texto, creado: `2026-12-${String(id % 28 || 1).padStart(2, "0")}T10:00:00.000Z`, estado });
   api.foro.push(de(90, "Dani", "Viejo uno"), de(91, "Dani", "Viejo dos"), de(92, "Eli", "Viejo tres"), de(95, "Caro", "Esto lo reportaron", "plegado"));
+  api.foro.push({ ...de(98, "Ana", "Esto lo escribí en la compu"), llave: "vista" });
   api.foro.push(de(100, "Beto", "¿Alguien hizo el ejercicio 2?\nNo me sale."));
   api.paginaForo = 3;
   await foro.locator("summary").click();
@@ -835,8 +843,11 @@ async function probarForo(page, api) {
   await mensaje(90).waitFor();
   assert.equal(await enfocado(), "90", "con «Ver mensajes anteriores», el foco va al primero que llegó");
   assert.ok(await anteriores.isHidden(), "no hay más");
+  api.paginaForo = 50; // de acá en adelante, todos a la vista
 
-  // Con llave y alias, y con #foro en la dirección: se abre solo. gufa-foro-mios de otra llave no cuenta.
+  assert.equal(await mensaje(98).locator(".gufa-foro-vos").count(), 0, "sin llave nada es «(vos)»");
+
+  // Con llave y alias, y con #foro en la dirección: se abre solo. Lo que quedó de gufa-foro-mios no cuenta y se borra.
   await page.evaluate(() => {
     localStorage.setItem("gufa-llave", JSON.stringify({ clave: "AAECAwQFBgcICQoLDA0ODw", nombre: "x", version: 1, firma: null, cuando: Date.now() }));
     localStorage.setItem("gufa:alias", JSON.stringify({ alias: "Ana", fecha: new Date().toISOString() }));
@@ -849,6 +860,9 @@ async function probarForo(page, api) {
   assert.notEqual(await foro.getAttribute("open"), null, "con #foro se abre solo");
   assert.equal(await mensaje(100).locator(".gufa-foro-vos").count(), 0, "lo de otra llave no es «(vos)»");
   assert.match(await mensaje(100).locator(".gufa-foro-accion").textContent(), en ? /Report/ : /Reportar/, "ni se puede borrar");
+  assert.equal(await mensaje(98).locator(".gufa-foro-vos").count(), 1, "lo escrito con esta llave en otro navegador es «(vos)»");
+  assert.match(await mensaje(98).locator(".gufa-foro-accion").textContent(), en ? /Delete/ : /Borrar/, "y se puede borrar");
+  assert.equal(await page.evaluate(() => localStorage.getItem("gufa-foro-mios")), null, "gufa-foro-mios ya no se usa");
   assert.match(await foro.locator(".gufa-foro-escribir").innerText(), /Ana/, "dice con qué nombre se publica");
 
   // Reportar y Borrar son secundarios, no el primario azul de .gufa-clase button; el campo tiene borde de 3:1 o más.
@@ -867,16 +881,13 @@ async function probarForo(page, api) {
   // Publicar: el foco va al mensaje nuevo, que queda como propio de esta llave.
   await foro.locator("textarea").fill("Yo lo hice: contá de a uno.");
   await foro.locator("button[type=submit]").click();
-  const mio = foro.locator(".gufa-foro-mensaje").filter({ has: page.locator(".gufa-foro-vos") });
-  await mio.waitFor();
+  await foro.locator(".gufa-foro-vos").nth(1).waitFor();
+  const mio = mensaje(api.foro.at(-1).id);
+  assert.equal(await mio.locator(".gufa-foro-vos").count(), 1, "lo recién publicado es «(vos)» (lo dice la API)");
   assert.equal(await mio.locator(".gufa-foro-nombre").textContent(), "Ana");
   assert.equal(await foro.locator("textarea").inputValue(), "", "el campo queda vacío");
   assert.equal(api.foro.at(-1).texto, "Yo lo hice: contá de a uno.");
   assert.equal(await enfocado(), String(api.foro.at(-1).id), "al publicar, el foco va al mensaje nuevo");
-  const mios = await page.evaluate(() => JSON.parse(localStorage.getItem("gufa-foro-mios")));
-  assert.match(mios.autor, /^[0-9a-f]{64}$/);
-  assert.notEqual(mios.autor, "0".repeat(64), "atado a la llave de ahora");
-  assert.deepEqual(mios.ids, [api.foro.at(-1).id]);
 
   // Reportar lo ajeno, en el lugar: la confirmación queda al lado del mensaje y se lleva el foco.
   const reportar = async (id) => {
@@ -907,9 +918,34 @@ async function probarForo(page, api) {
   assert.equal(api.foro.at(-1).estado, "borrado");
   assert.equal(await enfocado(), `${idMio}:aviso`, "al borrar, el foco va al aviso");
 
+  // La llave cambia en esta pestaña sin aviso (como si se perdiera el evento): al publicar se vuelve a mirar, no se manda
+  // nada, el texto queda y el foro se vuelve a cargar con la llave nueva, con la que lo de la anterior ya no es «(vos)».
+  const posts = () => api.pedidos.filter((x) => x === "POST /api/foro").length;
+  const antesDePublicar = posts();
+  await foro.locator("textarea").fill("Con la llave de antes");
+  await page.evaluate(() => localStorage.setItem("gufa-llave", JSON.stringify({ clave: "AQEBAQEBAQEBAQEBAQEBAQ", nombre: "y", version: 1, firma: null, cuando: Date.now() })));
+  await foro.locator("button[type=submit]").click();
+  await assertTexto(foro.locator(".gufa-foro-estado"), en ? /nothing was sent/ : /no se mandó nada/);
+  assert.equal(posts(), antesDePublicar, "con la llave cambiada no se publicó");
+  assert.equal(await foro.locator("textarea").inputValue(), "Con la llave de antes", "lo escrito queda");
+  assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("gufa-foro-estado")), true, "el foco, al aviso");
+  await mensaje(98).waitFor();
+  assert.equal(await mensaje(98).locator(".gufa-foro-vos").count(), 0, "con la otra llave, lo de la anterior no es «(vos)»");
+  assert.match(await mensaje(98).locator(".gufa-foro-accion").textContent(), en ? /Report/ : /Reportar/);
+
+  // Otra pestaña sale (borra la llave): esta se entera (storage) y deja de ofrecer escribir.
+  const otra = await page.context().newPage();
+  await otra.goto(page.url().replace(/#.*$/, ""), { waitUntil: "load" });
+  await otra.evaluate(() => localStorage.removeItem("gufa-llave"));
+  await otra.close();
+  await foro.locator("textarea").waitFor({ state: "detached" });
+  await assertTexto(foro.locator(".gufa-foro-estado"), en ? /changed in another tab/ : /cambió en otra pestaña/);
+  assert.match(await foro.locator(".gufa-foro-escribir a").getAttribute("href"), /\/mi-avance\/#guardar$/, "sin llave, el camino para tenerla");
+  assert.equal(await foro.locator(".gufa-foro-vos").count(), 0, "sin llave nada es «(vos)»");
+
   await page.setViewportSize({ width: 320, height: 640 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "a 320 px no corre de costado");
-  return "foro: leer, plegado con «Ver igual», anteriores, escribir con alias, reportar y borrar, con el foco en su lugar";
+  return "foro: leer, plegado con «Ver igual», anteriores, escribir con alias, lo propio desde la API, reportar, borrar, la llave de ahora en cada pestaña y el foco en su lugar";
 }
 
 /**

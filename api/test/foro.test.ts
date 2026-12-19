@@ -129,6 +129,25 @@ test("escribir y leer: el nombre es el alias o uno generado; no se guarda el id 
   assert.equal((await leer(await pedir("?hilo=en/base/nombres"))).mensajes.length, 0, "cada idioma tiene su conversación");
 });
 
+test("leer con la llave: cada mensaje dice si es de quien pide, desde cualquier navegador; con una llave que no es, se lee igual", async () => {
+  const hilo = "es/base/tuyo";
+  const ana = await llave();
+  const beto = await llave();
+  const a = await escribir(ana, "Lo escribió Ana", {}, hilo);
+  assert.equal((a as any).tuyo, true, "al escribir, el mensaje es tuyo");
+  const b = await escribir(beto, "Lo escribió Beto", {}, hilo);
+  const borrado = await escribir(ana, "Ana lo borra", {}, hilo);
+  await pedir(`/${borrado.id}`, { metodo: "DELETE", con: ana });
+  const tuyos = async (k: Llave | null) => Object.fromEntries((await leer(await pedir(`?hilo=${hilo}`, { con: k }))).mensajes.map((m: any) => [m.id, m.tuyo]));
+  // La misma llave en otro navegador manda lo mismo (id y token): no hay nada guardado en el navegador que haga falta.
+  assert.deepEqual(await tuyos(ana), { [a.id]: true, [b.id]: false, [borrado.id]: false }, "lo borrado no es de nadie");
+  assert.deepEqual(await tuyos(beto), { [a.id]: false, [b.id]: true, [borrado.id]: false });
+  assert.deepEqual(await tuyos(null), { [a.id]: undefined, [b.id]: undefined, [borrado.id]: undefined }, "sin llave, sin tuyo");
+  const mala = await pedir(`?hilo=${hilo}`, { con: { id: ana.id, token: b64(32) } });
+  assert.equal(mala.status, 200, "una llave que no es no impide leer");
+  assert.ok((await leer(mala)).mensajes.every((m: any) => !("tuyo" in m)));
+});
+
 test("largo, links, repetidos y cuerpo", async () => {
   const k = await llave();
   const mal = async (cuerpo: unknown, estado: number, codigo?: string) => {

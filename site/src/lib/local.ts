@@ -5,9 +5,9 @@
 export const CLAVE_LLAVE = "gufa-llave";
 
 /**
- * Qué mensajes del foro escribió este navegador, con el autor de la llave con que se escribieron (foro-cliente.ts): sin
- * «:», no viaja con el avance. Se borra cuando la llave se va (salir o borrar del servidor), y si queda de otra llave no
- * vale, así nadie ve «(vos)» ni «Borrar» en lo de la persona que usó el navegador antes.
+ * Dónde recordaba este navegador qué mensajes del foro había escrito. Ya no se usa: cuáles son los propios lo dice la API
+ * al leer con la llave (foro-cliente.ts). Queda el nombre para borrar lo que haya quedado (al abrir el foro y cuando la
+ * llave se va).
  */
 export const CLAVE_FORO_MIOS = "gufa-foro-mios";
 

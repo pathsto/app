@@ -348,6 +348,23 @@ export async function iniciarClase(raiz: HTMLElement) {
   let siguiendo = false;
   let completoHasta = 0;
   const CALMA_SEGUIR = 500;
+  // Al pasar de pantalla, lo que queda bajo el dedo es otra cosa (Seguir hacia otro paso o, en una pantalla corta,
+  // «Siguiente», el enlace a la clase que viene). Dentro de la calma, el toque que el navegador cuenta como doble, o uno
+  // en el mismo lugar que cae en otra cosa que Seguir, es el segundo de un doble toque y no hace nada. Seguir otra vez
+  // sí anda (completar dos veces ya no puede: CALMA_SEGUIR, abajo), y un toque en otro lugar también.
+  let calma = { hasta: 0, x: 0, y: 0 };
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (performance.now() >= calma.hasta) return;
+      const enSeguir = e.target instanceof Element && !!e.target.closest("#paso-seguir");
+      const mismoLugar = Math.hypot(e.clientX - calma.x, e.clientY - calma.y) <= 24;
+      if (e.detail < 2 && (enSeguir || !mismoLugar)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    { capture: true },
+  );
   for (const a of raiz.querySelectorAll<HTMLAnchorElement>("#paso-anterior, #paso-seguir, .gufa-indice-pasos a")) {
     a.addEventListener("click", async (e) => {
       const destino = document.getElementById(a.getAttribute("href")!.slice(1));
@@ -355,6 +372,8 @@ export async function iniciarClase(raiz: HTMLElement) {
       e.preventDefault();
       if (a.getAttribute("aria-disabled") === "true") return;
       a.closest("details")?.removeAttribute("open");
+      // Con el teclado (detail 0) no hay dedo que se quede: sin calma.
+      if (a.id === "paso-seguir" && e.detail > 0) calma = { hasta: performance.now() + CALMA_SEGUIR, x: e.clientX, y: e.clientY };
       if (a.id === "paso-seguir" && seguirCompleta()) {
         if (siguiendo || e.detail > 1 || performance.now() < completoHasta) return;
         siguiendo = true;
@@ -389,8 +408,10 @@ export async function iniciarClase(raiz: HTMLElement) {
   };
 
   // --- Las soluciones, cada una en su propia página (lib/soluciones.ts). Se traen cuando el navegador está libre y quedan
-  // dentro de la clase, ocultas hasta entregar: así se ven al momento, también si después se corta la señal. Si no se
-  // pudieron traer, al mostrarla se intenta de nuevo y, si tampoco, queda el aviso con el enlace a su página.
+  // dentro de la clase, ocultas hasta entregar: así se ven al momento, también si después se corta la señal. Si se entrega
+  // antes de que lleguen, «Trayendo la solución…» ocupa el alto que van a tener (data-estado="cargando"); si no se pueden
+  // traer (sin señal, por ejemplo), dice qué pasó, con «Probar de nuevo» y el enlace a su página, y vuelve a intentar
+  // sola cuando vuelve la señal.
   const cargas = new Map<HTMLElement, Promise<void>>();
   const traerSolucion = (el: HTMLElement): Promise<void> => {
     if (!el.dataset.solucion || el.dataset.cargada !== undefined) return Promise.resolve();
@@ -407,6 +428,7 @@ export async function iniciarClase(raiz: HTMLElement) {
         if (traida.lang) el.lang = traida.lang;
         el.innerHTML = traida.innerHTML;
         el.dataset.cargada = "";
+        delete el.dataset.estado;
       })();
       carga.catch(() => cargas.delete(el));
       cargas.set(el, carga);
@@ -415,14 +437,25 @@ export async function iniciarClase(raiz: HTMLElement) {
   };
   const mostrarSolucion = (el: HTMLElement) => {
     el.hidden = false;
+    if (el.dataset.cargada !== undefined) return;
+    el.dataset.estado = "cargando";
     traerSolucion(el).catch(() => {
-      if (!el.querySelector(".gufa-error")) el.insertAdjacentHTML("afterbegin", `<p class="gufa-error" role="alert"></p>`);
-      el.querySelector(".gufa-error")!.textContent = t("clase.solucionNoCarga");
+      if (el.dataset.cargada !== undefined) return;
+      el.dataset.estado = "error";
+      el.querySelector(".gufa-solucion-motivo")!.textContent = t(navigator.onLine ? "clase.solucionFalla" : "clase.solucionSinSenal");
     });
   };
-  const precargar = () => raiz.querySelectorAll<HTMLElement>(".gufa-solucion[data-solucion]").forEach((el) => traerSolucion(el).catch(() => {}));
+  const soluciones = [...raiz.querySelectorAll<HTMLElement>(".gufa-solucion[data-solucion]")];
+  for (const el of soluciones) {
+    el.addEventListener("click", (e) => {
+      if ((e.target as Element).closest("[data-accion=reintentar]")) mostrarSolucion(el);
+    });
+  }
+  const precargar = () => soluciones.forEach((el) => traerSolucion(el).catch(() => {}));
   if ("requestIdleCallback" in window) requestIdleCallback(precargar, { timeout: 4000 });
   else setTimeout(precargar, 1500);
+  // Al volver la señal: lo que no llegó, de nuevo (la que está a la vista, con su «Trayendo…»).
+  addEventListener("online", () => soluciones.forEach((el) => (el.hidden ? traerSolucion(el).catch(() => {}) : mostrarSolucion(el))));
 
   // --- Cada paso
   for (const li of pasos) {

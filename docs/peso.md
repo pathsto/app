@@ -35,10 +35,12 @@ Con esto y los estilos de subíndices, superíndices y fracciones sumados a `EST
 Las dos soluciones de una clase, la de la práctica con entrega y la del error plantado, venían dentro de la página, ocultas hasta entregar. En `arquitectura-so/02` eran 48 KB de 198: la de la práctica, 40 KB, con 23 fórmulas y un diagrama de flujo. Ahora cada una tiene su página estática, `…/tramos/<tramo>/<clase>/solucion/<paso>/` (`site/src/lib/soluciones.ts`), y la clase deja en su lugar un enlace:
 
 - el navegador la trae cuando está libre (`requestIdleCallback`) y la mete en la clase, oculta: al entregar se ve al momento, también si después se cortó la señal;
-- si no se pudo traer, al mostrarla lo intenta otra vez y, si tampoco, avisa y deja el enlace a su página;
-- sin JS, el enlace va en un `<noscript>`.
+- si se entrega antes de que llegue (red lenta), dice «Trayendo la solución…» en el alto que va a ocupar: el build lo estima desde el HTML de la solución, en líneas (`lh`) para compu y para celu (`altoSolucion`, unos 5 % de error con las de los caminos), así al llegar no corre lo de abajo;
+- si no se pudo traer, al mostrarla lo intenta otra vez y, si tampoco, dice qué pasó (sin señal, que la entrega quedó guardada y que se trae sola al volver), con «Probar de nuevo» y el enlace a su página; al volver la señal (`online`) la vuelve a pedir;
+- sin JS, el enlace va en un `<noscript>`;
+- la página de la solución lleva `<meta name="robots" content="noindex">` y no entra en `sitemap.xml`.
 
-La prueba en navegador mira que cada solución exista como archivo, que la clase no tenga ninguna en línea, que se vea con su texto en cada clase y que entregar sin señal la muestre igual.
+La prueba en navegador mira que cada solución exista como archivo, que la clase no tenga ninguna en línea, que se vea con su texto en cada clase, que entregar sin señal la muestre igual, que con la red lenta (la solución tarda 2 s) se vea «Trayendo…» sin el enlace suelto y el CLS quede por debajo de 0,1, y que sin señal desde antes de precargar avise y «Probar de nuevo» la traiga.
 
 Pesos con los repos de hoy (`ciberseguridad` en `a6a6f67`, `base` en `06d0d64`), en castellano y en inglés:
 

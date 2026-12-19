@@ -123,7 +123,7 @@ function redireccionesConHash() {
 }
 
 // El mapa del sitio para los buscadores (sitemap.xml), solo si se conoce la dirección del sitio (SITE_URL): todas las
-// páginas armadas menos las redirecciones de las direcciones viejas y la de error.
+// páginas armadas menos las redirecciones de las direcciones viejas, la de error y las soluciones (van con noindex).
 /** @returns {import("astro").AstroIntegration} */
 function mapaDelSitio() {
   return {
@@ -133,7 +133,7 @@ function mapaDelSitio() {
         const site = process.env.SITE_URL;
         if (!site) return;
         const viejas = new Set(Object.keys(redirecciones()).map((r) => r.replace(/^\//, "") + "/"));
-        const rutas = pages.map((p) => p.pathname).filter((r) => r !== "404/" && !viejas.has(r));
+        const rutas = pages.map((p) => p.pathname).filter((r) => r !== "404/" && !viejas.has(r) && !/\/solucion\/[^/]+\/$/.test(r));
         const urls = rutas.map((r) => `<url><loc>${new URL(r, site).href}</loc></url>`).join("");
         writeFileSync(new URL("sitemap.xml", dir), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>\n`);
       },

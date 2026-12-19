@@ -177,10 +177,10 @@ Una clase es una carpeta con `clase.json` y sus Markdown. `clase.json` es una li
 | `recurso` | Muestra la ficha de `recursos.json`: link, licencia, tramo y para qué. Embebe YouTube (sin cookies) solo si la ficha dice `embebible`. |
 | `practica` | Consigna en Markdown y, si `entrega: true`, un campo para el resultado. Puede tener un laboratorio local y una `solucion`, que se muestra recién después de escribir. |
 | `error_plantado` | Pide escribir qué encontraste y recién ahí muestra la solución. |
-
-Las soluciones (la de la práctica con entrega y la del error plantado) van cada una en su propia página, `…/tramos/<tramo>/<clase>/solucion/<paso>/`, y no dentro de la clase. La clase la trae cuando el navegador está libre y la deja adentro, oculta hasta entregar, así se ve aunque después se corte la señal. Sin JS, o si no se pudo traer, queda un enlace a esa página. Ver [docs/peso.md](docs/peso.md#las-soluciones).
 | `autoevaluacion` | Las respuestas y explicaciones aparecen después de contestar. Las abiertas se autocorrigen contra una respuesta modelo. |
 | `entrega` | Campo con la plantilla, incluido el informe de verificación. Guarda cada versión. |
+
+Las soluciones (la de la práctica con entrega y la del error plantado) van cada una en su propia página, `…/tramos/<tramo>/<clase>/solucion/<paso>/`, y no dentro de la clase; esa página lleva `noindex` y no está en el mapa del sitio, para que quien busca el tema llegue a la clase y no a la respuesta. La clase la trae cuando el navegador está libre y la deja adentro, oculta hasta entregar, así se ve aunque después se corte la señal. Si se entrega antes de que llegue, dice «Trayendo la solución…» en el alto que va a ocupar (lo estima el build, así lo de abajo no salta); si no se pudo traer, dice qué pasó, con «Probar de nuevo» y el enlace a su página, y la trae sola al volver la señal. Sin JS queda el enlace. Ver [docs/peso.md](docs/peso.md#las-soluciones).
 
 Un paso se abre cuando se completa el anterior. Queda hecho con su botón: en una lectura o un recurso, «Terminé de leer» o «Listo», o Seguir, porque no hay nada que contestar; en los que piden escribir, al guardar; en un chequeo, al responder todas sus preguntas. En la vista de a un paso, Seguir solo lleva hacia adelante y dice adónde («Seguir: <paso>»); en un paso con algo que contestar no aparece hasta contestarlo. El progreso queda en el navegador y, con una llave, viaja cifrado a los otros dispositivos.
 

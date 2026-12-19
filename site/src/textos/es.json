@@ -285,7 +285,10 @@
     "sobre": "Sobre esta clase",
     "solucion": "Solución",
     "solucionVer": "Ver la solución",
-    "solucionNoCarga": "No se pudo traer la solución.",
+    "solucionCargando": "Trayendo la solución…",
+    "solucionSinSenal": "No hay conexión y la solución no llegó a bajarse. Tu entrega quedó guardada en este navegador: cuando vuelva la señal, se trae sola, o probá de nuevo.",
+    "solucionFalla": "No se pudo traer la solución. Tu entrega quedó guardada: probá de nuevo o abrila en su página.",
+    "solucionReintentar": "Probar de nuevo",
     "solucionVolver": "Volver a la clase"
   },
   "preguntas": {

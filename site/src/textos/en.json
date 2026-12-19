@@ -285,7 +285,10 @@
     "sobre": "About this class",
     "solucion": "Solution",
     "solucionVer": "See the solution",
-    "solucionNoCarga": "The solution could not be loaded.",
+    "solucionCargando": "Loading the solution…",
+    "solucionSinSenal": "You're offline and the solution hadn't been downloaded yet. Your answer is saved in this browser: it will load by itself when you're back online, or try again.",
+    "solucionFalla": "The solution could not be loaded. Your answer is saved: try again or open it on its own page.",
+    "solucionReintentar": "Try again",
     "solucionVolver": "Back to the class"
   },
   "preguntas": {

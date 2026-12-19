@@ -48,6 +48,7 @@ import { textoTramo } from "../site/src/lib/aprobacion.ts";
 
 const DIST = resolve(process.argv[2] ?? join(raizRepo, "site/dist"));
 const PASOS = 3; // la pregunta previa y dos más
+const MEDIODIA = new Date(2026, 5, 15, 12); // el reloj fijo del recorrido de las clases: un lunes, lejos de la medianoche
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".xml": "application/xml", ".txt": "text/plain" };
 
 /** Las páginas cuyo HTML cumple marca, como direcciones. */
@@ -179,6 +180,9 @@ let comunes = 0;
 try {
   for (const ruta of lista) {
     const contexto = await navegador.newContext();
+    // La fecha de cada paso y «hoy» en Mi avance salen del reloj del navegador: con uno fijo, al mediodía, la prueba no
+    // falla si la medianoche cae entre guardar los pasos y mirar la tira (los timers siguen andando).
+    await contexto.clock.setFixedTime(MEDIODIA);
     const page = await contexto.newPage();
     page.setDefaultTimeout(10_000);
     const errores = [];
@@ -984,6 +988,10 @@ async function probarMiAvanceSinSalto() {
  * - Cada una existe como archivo, con la solución adentro, y la clase deja el enlace (también sin JS) y ninguna en línea.
  * - En cada clase con soluciones, con esos pasos hechos, cada una se ve con su texto y sin el aviso de que no llegó.
  * - En una, entregar con la señal cortada muestra la solución igual: el navegador ya la había traído, oculta.
+ * - Con la red lenta, entregar antes de que llegue: «Trayendo la solución…» con el alto reservado y, al llegar, la página
+ *   casi no se corre (CLS por debajo de 0,1).
+ * - Sin señal desde antes de precargar: al entregar, un mensaje que dice qué pasó y «Probar de nuevo», que la trae al
+ *   volver la señal.
  */
 async function probarSoluciones(rutas) {
   let archivos = 0;
@@ -1020,7 +1028,7 @@ async function probarSoluciones(rutas) {
       }, hasta);
     const vistas = (page) =>
       page.evaluate(() =>
-        [...document.querySelectorAll(".gufa-solucion[data-solucion]")].map((s) => ({ href: s.dataset.solucion, cargada: s.dataset.cargada !== undefined, oculta: s.hidden, texto: s.textContent.replace(/\s+/g, " ").trim(), error: !!s.querySelector(".gufa-error") })),
+        [...document.querySelectorAll(".gufa-solucion[data-solucion]")].map((s) => ({ href: s.dataset.solucion, cargada: s.dataset.cargada !== undefined, oculta: s.hidden, texto: s.textContent.replace(/\s+/g, " ").trim(), error: s.dataset.estado === "error" })),
       );
     // El texto de cada solución en su página.
     const esperados = (page) =>
@@ -1072,6 +1080,77 @@ async function probarSoluciones(rutas) {
         await li.locator(".gufa-solucion:not([hidden])").waitFor({ timeout: 5000 });
         const v = (await vistas(page)).find((x) => x.href.endsWith(`/solucion/${paso}/`));
         bien(v, textos[v.href], `${ruta} (sin señal)`);
+      } finally {
+        await contexto.close();
+      }
+    }
+    // Entregar la primera solución de la clase sin que haya llegado (el paso anterior hecho, en esa pantalla).
+    const entregarPrimera = async (page) => {
+      const paso = await page.locator(".gufa-solucion[data-solucion]").first().evaluate((s) => s.closest(".gufa-paso").dataset.paso);
+      await conHechos(page, paso);
+      await page.reload({ waitUntil: "load" });
+      await page.locator("#clase[data-listo]").waitFor({ state: "attached" });
+      await irAlActual(page);
+      const li = page.locator(`.gufa-paso[data-paso="${paso}"]`);
+      const area = li.locator("textarea.gufa-texto");
+      await area.fill("Respuesta de prueba, entregada antes de que llegue la solución. ".repeat(Math.ceil(Number((await area.getAttribute("data-min")) ?? 1) / 40) + 1));
+      await li.locator("[data-accion=entregar]").click();
+      return li.locator(".gufa-solucion");
+    };
+    // Red lenta: la solución tarda 2 s en llegar.
+    if (conSoluciones.length) {
+      const ruta = conSoluciones[0];
+      const { contexto, page } = await abrir();
+      try {
+        await page.goto(base + ruta, { waitUntil: "load" });
+        await page.locator("#clase[data-listo]").waitFor({ state: "attached" });
+        await page.route("**/solucion/**", async (r) => {
+          await new Promise((ok) => setTimeout(ok, 2000));
+          await r.continue().catch(() => {});
+        });
+        await page.addInitScript(() => {
+          window.__cls = 0;
+          new PerformanceObserver((l) => l.getEntries().forEach((e) => !e.hadRecentInput && (window.__cls += e.value))).observe({ type: "layout-shift", buffered: true });
+        });
+        const sol = await entregarPrimera(page);
+        await sol.locator(".gufa-solucion-cargando").waitFor({ timeout: 2000 });
+        assert.equal(await sol.getAttribute("data-estado"), "cargando", "con la red lenta, la solución no dice que se está trayendo");
+        assert.ok(!(await sol.locator('a[href*="/solucion/"]').isVisible()), "con la red lenta, mientras llega se ve el enlace suelto");
+        const reservado = (await sol.boundingBox()).height;
+        await page.waitForFunction(() => document.querySelector(".gufa-solucion[data-solucion]:not([hidden])")?.dataset.cargada !== undefined, null, { timeout: 8000 });
+        await page.waitForTimeout(300);
+        const final = (await sol.boundingBox()).height;
+        const cls = await page.evaluate(() => window.__cls);
+        assert.ok(cls < 0.1, `con la red lenta, la página salta al llegar la solución: CLS ${cls.toFixed(3)} (reservado ${Math.round(reservado)} px, llegó ${Math.round(final)} px)`);
+        console.log(`ok solución con la red lenta en ${ruta}: reservado ${Math.round(reservado)} px, llegó ${Math.round(final)} px, CLS ${cls.toFixed(3)}`);
+      } finally {
+        await contexto.close();
+      }
+    }
+    // Sin señal desde antes de precargar.
+    if (conSoluciones.length) {
+      const ruta = conSoluciones[0];
+      const { contexto, page } = await abrir();
+      try {
+        await page.goto(base + ruta, { waitUntil: "load" });
+        await page.locator("#clase[data-listo]").waitFor({ state: "attached" });
+        let corte = true;
+        await page.route("**/solucion/**", (r) => (corte ? r.abort("internetdisconnected") : r.continue()));
+        await page.evaluate(() => Object.defineProperty(Navigator.prototype, "onLine", { get: () => false, configurable: true }));
+        await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "onLine", { get: () => false, configurable: true }));
+        const sol = await entregarPrimera(page);
+        await page.waitForFunction(() => document.querySelector(".gufa-solucion[data-solucion]:not([hidden])")?.dataset.estado === "error", null, { timeout: 8000 });
+        const idioma = ruta.startsWith("/en/") ? "en" : "es";
+        const tx = JSON.parse(readFileSync(join(raizRepo, `site/src/textos/${idioma}.json`), "utf8"));
+        assert.equal((await sol.locator(".gufa-solucion-motivo").textContent()).trim(), tx.clase.solucionSinSenal, "sin señal, no dice qué pasó");
+        const reintentar = sol.locator("[data-accion=reintentar]");
+        assert.ok(await reintentar.isVisible(), "sin señal, no hay «Probar de nuevo»");
+        assert.ok(await sol.locator('a[href*="/solucion/"]').isVisible(), "sin señal, no queda el enlace a su página");
+        corte = false;
+        await reintentar.click();
+        await page.waitForFunction(() => document.querySelector(".gufa-solucion[data-solucion]:not([hidden])")?.dataset.cargada !== undefined, null, { timeout: 8000 });
+        assert.ok(!(await sol.locator(".gufa-solucion-motivo").count()), "al volver la señal, sigue el aviso");
+        console.log(`ok solución sin señal antes de precargar en ${ruta}: avisa, y «Probar de nuevo» la trae`);
       } finally {
         await contexto.close();
       }

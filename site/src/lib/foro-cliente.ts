@@ -4,9 +4,12 @@
 // Leer no pide nada. Para escribir, reportar y borrar lo propio hace falta la llave de «Llevar mi avance»: con ella
 // el navegador manda el id del bulto y su token (los mismos con que sincroniza), y la API saca de ahí el autor. El nombre
 // que se muestra es el alias, si hay, o uno generado (foro.ts). Los mensajes se muestran como texto (textContent): sin
-// HTML ni links que se puedan tocar. Qué mensajes escribió este navegador queda en gufa-foro-mios (sin «:», no viaja),
-// atado al autor de la llave actual: alcanza para ofrecer «Borrar» en los propios, y otra llave en el mismo navegador
-// (después de salir, o recuperando otra) no ve como suyos los de la anterior.
+// HTML ni links que se puedan tocar. Cuáles son los propios lo dice la API (tuyo), porque el navegador lee con la llave:
+// así se ofrece «Borrar» en lo propio también en otro navegador que recuperó la llave, y nunca en lo de otra llave.
+//
+// Cada pestaña usa siempre la llave de ahora: si cambia (salir, crear o recuperar otra, acá o en otra pestaña), la
+// conversación se vuelve a cargar con la nueva, y antes de publicar, reportar o borrar se vuelve a mirar; si cambió, no se
+// manda nada.
 //
 // El foco nunca se pierde en el body: al publicar va al mensaje nuevo; al reportar, al aviso que queda al lado del
 // mensaje; con «Ver mensajes anteriores», al primero que llegó; con «Ver igual», al mensaje abierto.
@@ -22,25 +25,43 @@ interface Mensaje {
   texto: string;
   creado: string;
   estado: "visible" | "plegado" | "borrado";
+  /** Si lo escribió la llave con que se leyó (solo viene leyendo con llave). */
+  tuyo?: boolean;
 }
 
 const t = tPagina();
 
-/** Los mensajes que escribió en este navegador la llave de este autor. Lo de otra llave (o sin autor) no cuenta. */
-function leerMios(autor: string): number[] {
+/** La clave guardada en este navegador ahora, sin derivar nada (para ver si cambió). */
+function claveGuardada(): string | null {
   try {
-    const x = JSON.parse(localStorage.getItem(CLAVE_FORO_MIOS) ?? "null");
-    return x && x.autor === autor && Array.isArray(x.ids) ? x.ids.filter(Number.isInteger) : [];
+    const g = JSON.parse(localStorage.getItem(CLAVE_LLAVE) ?? "null");
+    return g && typeof g.clave === "string" ? g.clave : null;
   } catch {
-    return [];
+    return null;
   }
 }
-function sumarMio(autor: string, id: number) {
-  try {
-    localStorage.setItem(CLAVE_FORO_MIOS, JSON.stringify({ autor, ids: [...leerMios(autor), id].slice(-500) }));
-  } catch {
-    // Sin localStorage, no se ofrece borrar: se puede pedir al dueño.
-  }
+
+/** Los foros abiertos en esta pestaña, para volver a cargarlos si la llave cambia. */
+const abiertos = new Set<HTMLElement>();
+let escuchando = false;
+
+/** Vuelve a armar un foro abierto con la llave de ahora, sin perder lo que se estaba escribiendo. */
+function rehacer(raiz: HTMLElement, aviso: string, enfocarAviso = false) {
+  const texto = raiz.querySelector<HTMLTextAreaElement>(".gufa-foro-campo")?.value ?? "";
+  return abrirForo(raiz, { texto, aviso, enfocarAviso });
+}
+
+function escucharLaLlave() {
+  if (escuchando) return;
+  escuchando = true;
+  const siCambio = () => {
+    for (const raiz of abiertos) if (raiz.dataset.foroClave !== (claveGuardada() ?? "")) rehacer(raiz, t("foro.otraLlave"));
+  };
+  // En otra pestaña (storage) o en esta (gufa:llave, de sesion-cliente.ts).
+  addEventListener("storage", (e) => {
+    if (e.key === CLAVE_LLAVE || e.key === null) siCambio();
+  });
+  addEventListener("gufa:llave", siCambio);
 }
 
 async function llaveDeEsteNavegador(): Promise<Llave | null> {
@@ -96,15 +117,38 @@ async function api(ruta: string, opciones: { metodo?: string; cuerpo?: unknown; 
   return datos;
 }
 
-/** Arma el foro dentro del plegable. Lo llama Foro.astro la primera vez que se abre. */
-export async function abrirForo(raiz: HTMLElement) {
+/**
+ * Arma el foro dentro del plegable. Lo llama Foro.astro la primera vez que se abre, y este archivo otra vez si cambia la
+ * llave (con lo que se estaba escribiendo y un aviso).
+ */
+export async function abrirForo(raiz: HTMLElement, previo: { texto?: string; aviso?: string; enfocarAviso?: boolean } = {}) {
+  const vuelta = String(Number(raiz.dataset.foroVuelta ?? 0) + 1);
+  raiz.dataset.foroVuelta = vuelta;
+  abiertos.add(raiz);
+  escucharLaLlave();
+  try {
+    localStorage.removeItem(CLAVE_FORO_MIOS); // lo de antes de que la API dijera cuáles son los propios
+  } catch {
+    // Sin localStorage, nada que borrar.
+  }
   const hilo = raiz.dataset.hilo!;
   const cuerpo = raiz.querySelector<HTMLElement>("[data-foro-cuerpo]")!;
   const idioma = document.documentElement.lang || "es";
   const fecha = new Intl.DateTimeFormat(idioma, { dateStyle: "medium", timeStyle: "short" });
+  raiz.dataset.foroClave = claveGuardada() ?? "";
   const llave = await llaveDeEsteNavegador();
   const autor = llave ? await autorDe(llave.id) : null;
-  const mios = new Set(autor ? leerMios(autor) : []);
+  /** Si otra vuelta (por un cambio de llave) ya reemplazó a esta. */
+  const vieja = () => raiz.dataset.foroVuelta !== vuelta;
+  /**
+   * Antes de mandar algo con la llave: si en este navegador ya hay otra (o ninguna), no se manda y se vuelve a cargar
+   * con la de ahora. true si cambió.
+   */
+  const cambioLaLlave = (): boolean => {
+    if ((claveGuardada() ?? "") === (llave?.clave ?? "")) return false;
+    rehacer(raiz, t("foro.otraLlaveNada"), true);
+    return true;
+  };
 
   const estado = el("p", "gufa-nota gufa-foro-estado");
   estado.setAttribute("role", "status");
@@ -121,7 +165,7 @@ export async function abrirForo(raiz: HTMLElement) {
     const meta = el("p", "gufa-foro-meta");
     if (!cerrado) {
       meta.append(el("strong", "gufa-foro-nombre", m.nombre));
-      if (mios.has(m.id)) meta.append(" ", el("span", "gufa-foro-vos", t("foro.vos")));
+      if (m.tuyo) meta.append(" ", el("span", "gufa-foro-vos", t("foro.vos")));
       meta.append(" · ");
     }
     const cuando = el("time", undefined, fecha.format(new Date(m.creado)));
@@ -145,7 +189,7 @@ export async function abrirForo(raiz: HTMLElement) {
     li.append(el("p", "gufa-foro-texto", m.texto));
     if (llave) {
       const acciones = el("p", "gufa-foro-acciones");
-      if (mios.has(m.id)) acciones.append(botonBorrar(m, li));
+      if (m.tuyo) acciones.append(botonBorrar(m, li));
       else acciones.append(botonReportar(m, li));
       li.append(acciones);
     }
@@ -207,6 +251,7 @@ export async function abrirForo(raiz: HTMLElement) {
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
         const motivo = new FormData(form).get(`motivo-${m.id}`);
+        if (cambioLaLlave()) return;
         enviar.disabled = true;
         try {
           const r = await api(`/${m.id}/reportes`, { metodo: "POST", cuerpo: { motivo }, llave });
@@ -234,6 +279,7 @@ export async function abrirForo(raiz: HTMLElement) {
         b.textContent = t("foro.borrarSeguro");
         return;
       }
+      if (cambioLaLlave()) return;
       b.disabled = true;
       try {
         await api(`/${m.id}`, { metodo: "DELETE", llave });
@@ -254,7 +300,8 @@ export async function abrirForo(raiz: HTMLElement) {
 
   /** Trae los últimos mensajes (o, con antes, los anteriores a ese id). Devuelve los elementos que dibujó. */
   async function traer(antes?: number): Promise<HTMLLIElement[]> {
-    const r = await api(`?hilo=${encodeURIComponent(hilo)}${antes ? `&antes=${antes}` : ""}`);
+    // Con la llave, si hay: la API dice cuáles son de quien lee.
+    const r = await api(`?hilo=${encodeURIComponent(hilo)}${antes ? `&antes=${antes}` : ""}`, { llave });
     const mensajes = r.mensajes as Mensaje[];
     const nuevos = mensajes.map((m) => dibujar(m));
     if (antes) lista.prepend(...nuevos);
@@ -285,15 +332,23 @@ export async function abrirForo(raiz: HTMLElement) {
   estado.textContent = t("foro.cargando");
   try {
     await traer();
-    estado.textContent = "";
+    if (vieja()) return;
+    estado.textContent = previo.aviso ?? "";
   } catch (err) {
+    if (vieja()) return;
     estado.textContent = (err as Error).message;
     const otra = boton(t("foro.reintentar"));
     otra.addEventListener("click", () => abrirForo(raiz));
     cuerpo.append(otra);
     return;
   }
-  cuerpo.replaceChildren(anteriores, lista, vacio, await formulario(), estado);
+  const escribir = await formulario();
+  if (vieja()) return;
+  cuerpo.replaceChildren(anteriores, lista, vacio, escribir, estado);
+  if (previo.enfocarAviso) {
+    estado.tabIndex = -1;
+    estado.focus();
+  }
 
   async function formulario(): Promise<HTMLElement> {
     const caja = el("div", "gufa-foro-escribir");
@@ -314,6 +369,7 @@ export async function abrirForo(raiz: HTMLElement) {
     area.id = id;
     area.rows = 4;
     area.maxLength = LARGO_MENSAJE * 2; // en UTF-16; el tope de verdad lo cuenta en caracteres
+    area.value = previo.texto ?? "";
     area.setAttribute("aria-describedby", `${id}-como ${id}-normas`);
     const como = el("p", "gufa-nota");
     como.id = `${id}-como`;
@@ -351,12 +407,11 @@ export async function abrirForo(raiz: HTMLElement) {
         area.focus();
         return;
       }
+      if (cambioLaLlave()) return;
       publicar.disabled = true;
       estado.textContent = t("foro.publicando");
       try {
         const r = await api("", { metodo: "POST", cuerpo: { hilo, texto, alias: aliasActual() }, llave });
-        sumarMio(autor!, r.mensaje.id);
-        mios.add(r.mensaje.id);
         area.value = "";
         actualizar();
         // Con lo que escribieron otros mientras tanto.

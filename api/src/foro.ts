@@ -1,6 +1,7 @@
 // El foro por tramo (docs/foro.md): una conversación por tramo y otra por clase, en cada idioma, sin cuentas.
 //
-//   GET    /api/foro?hilo=es/base/logica[/01][&antes=<id>]   los últimos mensajes del hilo (de a PAGINA); leer no pide nada
+//   GET    /api/foro?hilo=es/base/logica[/01][&antes=<id>]   los últimos mensajes del hilo (de a PAGINA); leer no pide nada,
+//                                       y con la llave cada mensaje dice si es de quien pide (tuyo)
 //   POST   /api/foro                    escribir: {hilo, texto, alias?}
 //   POST   /api/foro/:id/reportes       reportar: {motivo}
 //   DELETE /api/foro/:id                borrar: quien lo escribió (con su llave) o el dueño (con FORO_ADMIN_TOKEN)
@@ -41,7 +42,7 @@ export interface DepsForo {
   limiteForo?: Limitador;
 }
 
-type Fila = { id: number; nombre: string; texto: string; estado: string; creado: string; reportes?: number; hilo?: string };
+type Fila = { id: number; nombre: string; texto: string; estado: string; creado: string; reportes?: number; hilo?: string; autor?: string };
 
 /**
  * Un mensaje como lo ve quien lee. Lo plegado va entero (la página lo muestra cerrado, con «Ver igual»); de lo borrado,
@@ -49,6 +50,12 @@ type Fila = { id: number; nombre: string; texto: string; estado: string; creado:
  */
 const publico = (f: Fila) =>
   f.estado === "borrado" ? { id: f.id, nombre: "", texto: "", creado: f.creado, estado: f.estado } : { id: f.id, nombre: f.nombre, texto: f.texto, creado: f.creado, estado: f.estado };
+
+/**
+ * Lo mismo, para quien pide con su llave: con tuyo, si lo escribió esa llave (desde cualquier navegador). Así la página
+ * ofrece «Borrar» y no «Reportar» en lo propio sin tener que recordarlo. El autor no sale de la API: solo el sí o el no.
+ */
+const paraAutor = (f: Fila, autor: string) => ({ ...publico(f), tuyo: f.estado !== "borrado" && f.autor === autor });
 
 const MENSAJES_ERROR = {
   limite: "Escribiste muchos mensajes seguidos. Probá en un rato.",
@@ -109,12 +116,16 @@ export function crearForo({ db, config, limiteIp, limiteForo }: DepsForo) {
     const hilo = c.req.query("hilo");
     if (!esHilo(hilo)) return json(c, { error: "hilo inválido" }, 400);
     const antes = Number(c.req.query("antes") ?? NaN);
+    // Leer no pide la llave; si viene y es buena, se usa para decir qué es de quien pide. Si no es buena, se lee igual.
+    const quien = c.req.header("x-avance") ? await autorDelPedido(c) : null;
+    const autor = quien && !(quien instanceof Response) ? quien.autor : null;
     const filas = await db.query<Fila>(
-      `select id, nombre, texto, estado, creado from foro_mensajes where hilo = ?1 and id < ?2 order by id desc limit ?3`,
+      `select id, nombre, texto, estado, creado, autor from foro_mensajes where hilo = ?1 and id < ?2 order by id desc limit ?3`,
       [hilo, Number.isSafeInteger(antes) && antes > 0 ? antes : Number.MAX_SAFE_INTEGER, PAGINA + 1],
     );
     const mas = filas.length > PAGINA;
-    return json(c, { hilo, mensajes: filas.slice(0, PAGINA).reverse().map(publico), mas }, 200);
+    const ver = (f: Fila) => (autor ? paraAutor(f, autor) : publico(f));
+    return json(c, { hilo, mensajes: filas.slice(0, PAGINA).reverse().map(ver), mas }, 200);
   });
 
   foro.post("/", async (c) => {
@@ -139,7 +150,7 @@ export function crearForo({ db, config, limiteIp, limiteForo }: DepsForo) {
       `insert into foro_mensajes (hilo, autor, nombre, texto, creado) values (?1, ?2, ?3, ?4, ?5) returning id, nombre, texto, estado, creado`,
       [cuerpo.hilo, autor, nombreParaMostrar(cuerpo.alias, autor), texto, new Date().toISOString()],
     );
-    return json(c, { mensaje: publico(fila) }, 201);
+    return json(c, { mensaje: { ...publico(fila), tuyo: true } }, 201);
   });
 
   // Lo del dueño va antes de /:id para que «reportados» no se lea como un id.

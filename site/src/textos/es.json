@@ -1032,6 +1032,7 @@
     "rotuloCurso": "Curso en cápsulas",
     "unidad": "Unidad {n}",
     "hilo": "Unidad {n} · {titulo}",
+    "alComienzo": "volver al comienzo",
     "posicion": "{n} de {total}",
     "integracion": "Integración",
     "minutos": "{n} min",

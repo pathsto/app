@@ -1284,3 +1284,162 @@ body:has(.cap-continua) .gufa-pie { overflow-wrap: anywhere; }
 .cap:has(.cap-continua) .cap-hilo-avance { max-width: 100%; }
 .cap:has(.cap-continua) .cap-hilo progress { min-width: 0; flex-shrink: 1; }
 body:has(.cap-continua) .aviso-avance .aviso-avance-acciones .btn { white-space: normal; overflow-wrap: anywhere; }
+
+/* --- Las unidades de un atajo ([data-atajo]), en lectura continua y en tarjetas. Un curso en cápsulas no cambia.
+   Arriba, el atajo (con su enlace) y el título de la unidad, una vez cada uno. El hilo, que acompaña la lectura, lleva el
+   número de la unidad, que vuelve al comienzo, y el avance, en un renglón. */
+.cap[data-atajo] {
+  --alto-hilo: 3.5rem;
+}
+html:has(.cap-mazo):has(.cap[data-atajo]) {
+  --alto-hilo: 3.5rem;
+}
+.cap-cabeza {
+  padding-block: clamp(0.25rem, 1vw, 1rem) clamp(0.5rem, 1vw, 1rem);
+}
+.cap-cabeza p a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: max(var(--t-sm), 0.85em);
+  font-weight: 750;
+}
+.cap-cabeza h1 {
+  font-size: clamp(1.75rem, 1.25rem + 2vw, 3.125rem);
+  letter-spacing: -0.035em;
+}
+.cap[data-atajo] .cap-hilo {
+  flex-wrap: nowrap;
+  padding-block: 0;
+}
+.cap[data-atajo] a.cap-hilo-unidad {
+  flex: 0 0 auto;
+  max-width: 60%;
+  min-height: 44px;
+  line-height: 44px;
+  font-weight: 750;
+  color: var(--acento);
+}
+.cap[data-atajo] .cap-hilo-avance {
+  flex: 1 1 0;
+  justify-content: flex-end;
+  min-width: 0;
+}
+/* Si no entra todo, se achica la barra antes que el texto. */
+.cap[data-atajo] .cap-hilo progress {
+  flex: 0 1000 clamp(5.5rem, 14vw, 16rem);
+  min-width: 0;
+}
+.cap[data-atajo] [data-progreso-texto] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* En compu la letra crece con la pantalla y la columna se mide con esa letra, así el renglón queda siempre en unos 60 a 80
+   caracteres y la columna, centrada. En rem más vw: sigue sumando al zoom y a la letra del navegador. */
+@media (min-width: 48rem) {
+  :root:has(.cap[data-atajo]) {
+    --letra-atajo: clamp(var(--t-base), 0.5rem + 0.8333vw, 1.5rem);
+  }
+  .cap[data-atajo] {
+    font-size: var(--letra-atajo);
+  }
+  .cap[data-atajo] :is(.cap-hilo, .cap-sesion, .cap-tipo, .cap-fuentes, .gufa-nota) {
+    font-size: max(var(--t-sm), 0.8em);
+  }
+  .cap[data-atajo] .cap-donde {
+    font-size: max(var(--t-xs), 0.7em);
+  }
+  .cap[data-atajo] .cap-pregunta legend {
+    font-size: max(var(--t-lg), 1.1em);
+  }
+  .cap[data-atajo] .btn {
+    font-size: max(1rem, 0.85em);
+  }
+  .cap[data-atajo] .gufa-tabla table {
+    width: 100%;
+    font-size: max(var(--t-sm), 0.85em);
+  }
+
+  /* Lectura continua: todo lo que se lee comparte la columna. El código, las tablas y los fondos salen de ella por igual a
+     los dos lados (--sale); el código o la tabla que no entra sale más, hasta --sale-max, y después se desplaza en su caja. */
+  :root:has(.cap[data-atajo] > .cap-continua) {
+    --ancho-lectura: calc(33.5 * var(--letra-atajo));
+    --sale-max: clamp(0rem, (100vw - 2 * var(--margen) - var(--ancho-lectura)) / 2 - 0.5rem, 6 * var(--letra-atajo));
+    --sale: min(3 * var(--letra-atajo), var(--sale-max));
+  }
+  .cap-continua .gufa-md > :is(p, ul, ol, blockquote),
+  .cap-continua .cap-pregunta,
+  .cap-continua .cap-practica summary {
+    max-width: none;
+  }
+  .cap-continua .gufa-md > :is(pre, .gufa-tabla) {
+    box-sizing: border-box;
+    width: max-content;
+    min-width: calc(100% + 2 * var(--sale));
+    max-width: calc(100% + 2 * var(--sale-max));
+    margin-inline-start: 50%;
+    transform: translateX(-50%);
+  }
+  .cap-continua > li {
+    padding-block: 2.25em;
+  }
+  .cap-continua h2 {
+    font-size: clamp(1.6rem, 1.6em, 2.375rem);
+  }
+  .cap-continua .cap-practica > h3 {
+    font-size: 1.2em;
+  }
+  /* Adentro de la práctica, el repaso y el final, el texto sigue alineado con el de afuera. */
+  .cap-continua :is(.cap-practica, .cap-fin, .cap-repaso) {
+    margin-inline: calc(-1 * var(--sale));
+    padding: 1.5em var(--sale);
+  }
+  .cap-continua .cap-practica .gufa-md > :is(pre, .gufa-tabla) {
+    min-width: 100%;
+    max-width: calc(100% + 1.5 * var(--sale));
+  }
+  .cap-continua .cap-practica pre {
+    font-size: max(0.95rem, 0.85em);
+  }
+
+  /* Tarjetas: cada una entra en la pantalla, así que la letra también mira el alto. La diapositiva mide el renglón más su
+     margen de adentro (3.5rem por lado) y nunca es más angosta que antes. Tablas y código usan parte de ese margen. */
+  :root:has(.cap[data-atajo] > .cap-mazo) {
+    --letra-atajo: clamp(var(--t-base), min(0.5rem + 0.8333vw, 2.3svh), 1.5rem);
+    --ancho-lectura: max(49rem, 34 * var(--letra-atajo) + 7rem);
+  }
+  .cap[data-atajo] .cap-t-portada h2 {
+    font-size: clamp(2.5rem, 2.4em, 3.5rem);
+  }
+  .cap[data-atajo] .cap-seccion {
+    font-size: max(var(--t-2xl), 1.6em);
+  }
+  .cap[data-atajo] .cap-t-llevarte .cap-texto {
+    font-size: max(2.1rem, 1.7em);
+  }
+  .cap[data-atajo] :is(.cap-t-portada, .cap-t-idea) .cap-texto {
+    font-size: max(var(--t-lg), 1em);
+  }
+  .cap[data-atajo] .cap-t-ejemplo .cap-texto:has(pre, table) {
+    margin-inline: -1.75rem;
+  }
+  .cap[data-atajo] .cap-t-ejemplo .cap-texto:has(pre, table) > p {
+    max-width: calc(32.5 * var(--letra-atajo));
+  }
+  /* La sombra de la tabla, sobre el fondo del recuadro. */
+  .cap[data-atajo] .cap-t-ejemplo .gufa-tabla {
+    --fondo: var(--panel-2);
+  }
+  .cap[data-atajo] .cap-texto > pre {
+    margin-inline: -1.25rem;
+  }
+  .cap[data-atajo] .cap-t-ejemplo .cap-texto > pre {
+    margin-inline: 0;
+  }
+}
+@media (min-width: 48rem) and (max-height: 50rem) {
+  .cap[data-atajo] :is(.cap-t-portada, .cap-t-idea) .cap-texto {
+    font-size: 1em;
+  }
+}

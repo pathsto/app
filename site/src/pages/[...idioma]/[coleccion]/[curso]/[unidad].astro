@@ -1,6 +1,7 @@
 ---
 // Una unidad de un curso en cápsulas (docs/capsulas.md): el mazo de cápsulas en orden, una por pantalla, para leer
-// deslizando hacia abajo. Arriba, el hilo: el curso, la unidad y cuántas leíste. Cada cápsula termina con sus preguntas
+// deslizando hacia abajo. Arriba, el hilo: el curso, la unidad y cuántas leíste. En un atajo, el nombre del atajo (con su
+// enlace) y el título de la unidad van antes del hilo, que queda con el número de la unidad. Cada cápsula termina con sus preguntas
 // de memoria, que se contestan en la misma tarjeta tras «Ya leí, preguntame» (que pliega el texto), y un enlace a la
 // siguiente, que aparece al contestar. El navegador (capsulas-cliente.ts) guarda
 // el avance, lleva a la primera sin leer e intercala las tarjetas de repaso de las cápsulas leídas días atrás.
@@ -34,6 +35,7 @@ const siguiente = curso.unidades.find((u) => u.numero === unidad.numero + 1);
 const siguienteConMaterial = siguiente && escritas(siguiente).length > 0;
 const alCurso = urlCurso(idioma, curso);
 const hilo = t("capsulas.hilo", { n: unidad.numero, titulo: unidad.titulo });
+const atajo = curso.coleccion === "atajos";
 // El acento y el dibujo de la unidad (capsulas.json, o por su número: tools/capsulas.mjs).
 const color = colorDe(unidad);
 const icono = iconoDe(unidad);
@@ -56,17 +58,30 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
 ---
 
 <Pagina titulo={`${unidad.titulo} · ${curso.titulo}`} tituloPestana={`${unidad.titulo} · ${curso.titulo} · ${MARCA}`} idioma={idioma} descripcion={curso.descripcion} cabecera={false} ancho="lectura" sinVecinas>
-  <div class:list={["cap", `cap-u-${color}`]} data-capsulas data-atajo={curso.coleccion === "atajos" ? true : undefined}>
+  <div class:list={["cap", `cap-u-${color}`]} data-capsulas data-atajo={atajo ? true : undefined}>
     <script type="application/json" data-capsulas-datos set:html={JSON.stringify(datos)} />
+    {atajo && (
+      <header class="cap-cabeza" id="cap-inicio">
+        <p><a href={alCurso}>{curso.titulo}</a></p>
+        {/* Espacios duros a los lados del punto: no queda solo al final ni al principio de un renglón. */}
+        <h1>{hilo.replaceAll(" · ", "\u00a0·\u00a0")}</h1>
+      </header>
+    )}
     <nav class="cap-hilo" aria-label={hilo}>
-      <a href={alCurso} class="cap-hilo-curso">{curso.titulo}</a>
-      <span class="cap-hilo-unidad">{hilo}</span>
+      {atajo ? (
+        <a href="#cap-inicio" class="cap-hilo-unidad"><span aria-hidden="true">↑ </span>{t("capsulas.unidad", { n: unidad.numero })}<span class="sr-only">: {t("capsulas.alComienzo")}</span></a>
+      ) : (
+        <>
+          <a href={alCurso} class="cap-hilo-curso">{curso.titulo}</a>
+          <span class="cap-hilo-unidad">{hilo}</span>
+        </>
+      )}
       <span class="cap-hilo-avance" hidden>
         <progress max={total} value="0" aria-label={t("capsulas.progresoNombre")} data-progreso></progress>
         <span data-progreso-texto>{t("capsulas.progreso", { n: 0, total })}</span>
       </span>
     </nav>
-    <h1 class={lecciones ? undefined : "sr-only"}>{hilo} · {curso.titulo}</h1>
+    {!atajo && <h1 class="sr-only">{hilo} · {curso.titulo}</h1>}
     <p class="cap-sesion gufa-nota" hidden data-sesion>{t("capsulas.sesion")} <a href={datos.entrar}>{t("capsulas.entrar")}</a></p>
 
     <Dibujos />

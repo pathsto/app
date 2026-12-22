@@ -1032,6 +1032,7 @@
     "rotuloCurso": "Capsule course",
     "unidad": "Unit {n}",
     "hilo": "Unit {n} · {titulo}",
+    "alComienzo": "back to the top",
     "posicion": "{n} of {total}",
     "integracion": "Integration",
     "minutos": "{n} min",

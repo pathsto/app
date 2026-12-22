@@ -331,7 +331,14 @@ async function probarRecorrido(page, ruta, width) {
   assert.ok(bordes.letra >= bordes.cuerpo, "ningún subtítulo baja del cuerpo");
   assert.deepEqual(bordes.bajos, [], "controles de menos de 44 px");
   const secciones = await page.locator("[data-seccion]").evaluateAll((as) => as.map((a) => ({ href: a.getAttribute("href"), seccion: a.dataset.seccion, nombre: a.textContent, id: a.closest("[data-parte]").dataset.parte })));
-  for (const s of secciones) {
+  // Todas llevan a algo de la página, en el orden en que se lee.
+  assert.equal(await page.evaluate((hrefs) => {
+    const destinos = hrefs.map((h) => document.getElementById(h.slice(1)));
+    return destinos.every((el, i) => el && (!i || destinos[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
+  }, secciones.map((s) => s.href)), true, "las secciones existen y van en orden");
+  // Salen de la misma plantilla: se salta a la primera de cada tipo y a la última de la unidad.
+  const visitas = secciones.filter((s, i) => i === secciones.length - 1 || secciones.findIndex((x) => x.seccion === s.seccion) === i);
+  for (const s of visitas) {
     await page.goto(base + ruta + s.href);
     await page.waitForFunction((href) => document.querySelector("[data-seccion][aria-current=step]")?.getAttribute("href") === href, s.href);
     assert.equal(await page.locator("[data-seccion][aria-current]").count(), 1);
@@ -413,6 +420,15 @@ async function probarContinua(ruta) {
         assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType), "none");
         await irPorContenidos(page, "#" + await lista.first().getAttribute("id"));
         if (width < 1280 && javaScriptEnabled) assert.equal(await page.locator(".recorrido-panel").isVisible(), false, "al elegir, el panel se cierra");
+        if (width < 1280 && !javaScriptEnabled) {
+          // Sin JS sigue abierto: no tapa el destino, y el mismo botón lo cierra. (El panel sigue al hilo un cuadro después.)
+          await page.waitForTimeout(100);
+          const panel = await page.locator(".recorrido-panel").boundingBox();
+          const titulo = await lista.first().locator("h2").first().boundingBox();
+          assert.ok(titulo.y >= panel.y + panel.height - 1 && titulo.y + titulo.height <= 800, `sin JS, el panel tapa el destino (${titulo.y}, ${panel.y + panel.height})`);
+          await page.locator(".recorrido-boton").click();
+          assert.equal(await page.locator(".recorrido-panel").isVisible(), false, "sin JS, el botón cierra el panel");
+        }
         assert.equal(new URL(page.url()).hash, "#" + await lista.first().getAttribute("id"));
         await page.goBack();
         assert.equal(new URL(page.url()).hash, "#" + pregunta);
@@ -507,7 +523,7 @@ async function probarPrivacidadIdioma() {
 
 async function probarCursos() {
   await probarPrivacidadIdioma();
-  for (const ruta of continuas) await probarContinua(ruta);
+  await deADos(continuas, probarContinua);
   for (const ruta of continuas) await probarPagina(ruta, probarRepasoCapsulas);
   for (const ruta of conCapsulas) await probarPagina(ruta, probarCapsulas);
   for (const ruta of conCapsulas) await probarPagina(ruta, probarRepasoCapsulas);

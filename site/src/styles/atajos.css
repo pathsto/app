@@ -162,6 +162,11 @@ main:has(> .contenido > [data-atajo]) .hero h1,
       max-height: 100%;
     }
   }
+  /* Sin JS, el panel sigue abierto al elegir: ocupa hasta media pantalla y el destino queda debajo, a la vista.
+     El margen le hace lugar a la primera parte, que está casi arriba de todo y no puede bajar más. */
+  html:not(.con-js) .recorrido-panel { max-height: 50vh; }
+  html:not(.con-js):has(.recorrido-panel:popover-open) { scroll-padding-top: calc(var(--alto-hilo) + 50vh); }
+  html:not(.con-js) .recorrido:has(.recorrido-panel:popover-open) { margin-bottom: 50vh; }
   /* Un navegador sin popover muestra los contenidos en la página, antes de la lectura, y el hilo no queda fijo. */
   @supports not selector(:popover-open) {
     .recorrido { position: static; flex-wrap: wrap; height: auto; }

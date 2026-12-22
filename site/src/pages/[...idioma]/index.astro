@@ -1,10 +1,11 @@
 ---
-// Portada del sitio, en el estilo Taller. Primero, qué es Paths To: el panel de arriba, en qué es distinto de un curso
-// común (gratis y abierto, sin cuatrimestres ni notas, cada clase arranca con una pregunta), para quién es y cómo se
-// aprende, con una clase real de ejemplo (la primera que declara una decisión antes de leer: docs/decision.md). Después,
-// en la misma página (#oferta), lo que se puede estudiar: los caminos agrupados por la vertical de su camino.json
-// (tools/verticales.mjs) y los cursos en cápsulas (docs/capsulas.md). Al final, cómo contribuir. Los textos están en
-// src/textos/<idioma>.json; los caminos y los cursos salen de caminos.json y del índice de cada repo.
+// Portada del sitio, en el estilo Taller. Arriba, qué es Paths To y en qué es distinto de un curso común (una pregunta
+// antes de leer, sin fechas ni notas, abierta y gratuita). Enseguida (#oferta), qué se puede estudiar: los caminos
+// agrupados por la vertical de su camino.json (tools/verticales.mjs), los atajos si hay y los cursos en cápsulas
+// (docs/capsulas.md), con por dónde empezar arriba de las tarjetas. Después, cómo se aprende, con una clase real de
+// ejemplo (la primera que declara una decisión antes de leer: docs/decision.md), y al final cómo contribuir. Los textos
+// están en src/textos/<idioma>.json; los caminos, los atajos y los cursos salen de caminos.json y del índice de cada
+// repo.
 import Pagina from "../../layouts/Pagina.astro";
 import { idiomas, parametroIdioma, prefijo, urlEn, md, mdLinea, claseDelPlan } from "../../lib/contenido";
 import { decisionDe, quitarRotulo } from "../../lib/decision";
@@ -84,7 +85,6 @@ const probar = ejemplo?.href ?? todas.find((r) => r.clases[0])?.clases[0].href;
 // En este orden también en celu: lo que más distingue a una clase de acá, primero.
 const DISTINTO = ["pregunta", "sinNotas", "abierto"];
 const COMO = ["recuperacion", "espaciado", "devolucion"];
-const IDEA = ["cambia", "formas", "juntos", "libre"];
 const CAMBIA = ["propone", "revisa", "entra", "sitio"];
 ---
 
@@ -111,79 +111,16 @@ const CAMBIA = ["propone", "revisa", "entra", "sitio"];
   </section>
 
   <div class="gufa-portada">
-    <section class="seccion gufa-idea" aria-labelledby="idea-titulo">
-      <h2 id="idea-titulo">{t("portada.idea.titulo")}</h2>
-      <p class="lead">{t("portada.idea.texto")}</p>
-      <ul class="gufa-idea-puntos">
-        {
-          IDEA.map((k) => (
-            <li>
-              <h3>{t(`portada.idea.${k}.titulo`)}</h3>
-              <p>{t(`portada.idea.${k}.texto`)}</p>
-            </li>
-          ))
-        }
-      </ul>
-    </section>
-
-    <section class="seccion gufa-quien" aria-labelledby="quien-titulo">
-      <div>
-        <h2 id="quien-titulo">{t("portada.quien.titulo")}</h2>
-        <p class="lead">{t("portada.quien.texto")}</p>
-      </div>
-      <div class="gufa-quien-notas">
-        <h3>{t("portada.datos.titulo")}</h3>
-        <p>{t("portada.datos.texto")}</p>
-        <p>{t("portada.datos.github")}</p>
-        <div set:html={md(t("portada.como.escuchar"))} />
-      </div>
-    </section>
-
-    <section class="seccion" aria-labelledby="como-titulo">
-      <h2 id="como-titulo">{t("portada.como.titulo")}</h2>
-      <p class="lead">{t("portada.como.texto")}</p>
-      <div class:list={["gufa-como", { "con-ejemplo": ejemplo }]}>
-        <ol class="gufa-tecnicas">
-          {
-            COMO.map((k, i) => (
-              <li>
-                <span class="num" aria-hidden="true">{i + 1}</span>
-                <div>
-                  <h3>{t(`portada.como.${k}.titulo`)}</h3>
-                  <p>{t(`portada.como.${k}.texto`)}</p>
-                  <p class="gufa-fuente" set:html={mdLinea(t(`portada.como.${k}.fuente`))} />
-                </div>
-              </li>
-            ))
-          }
-        </ol>
-        {
-          ejemplo && (
-            <figure class="gufa-ejemplo">
-              <figcaption class="gufa-ejemplo-rotulo">{t("portada.como.ejemplo")}</figcaption>
-              <div class="gufa-ejemplo-caso">
-                <p class="gufa-ejemplo-clase">
-                  {ejemplo.clase.titulo}
-                  <span>
-                    {ejemplo.materia}
-                    {todas.length > 1 && <> · {ejemplo.carrera.titulo}</>}
-                  </span>
-                </p>
-                <p class="gufa-ejemplo-pregunta">
-                  <span class="gufa-caso-rotulo">{t("portada.como.decidi")}</span>{" "}
-                  <span lang={ejemplo.decision.idioma !== idioma ? ejemplo.decision.idioma : undefined} set:html={ejemplo.pregunta} />
-                </p>
-                <a class="btn" href={ejemplo.href}>{t("portada.como.irClase")} →</a>
-              </div>
-            </figure>
-          )
-        }
-      </div>
-    </section>
-
     <section class="seccion gufa-oferta" id="oferta" aria-labelledby="oferta-titulo">
       <h2 id="oferta-titulo">{t("portada.oferta.titulo")}</h2>
       <p class="lead">{t(hayAtajos ? "atajos.oferta" : "portada.oferta.texto")}</p>
+      <div class="gufa-empezar">
+        <h3 id="por-donde-empezar">{t("portada.porDonde.titulo")}</h3>
+        <p>{t("portada.porDonde.texto")}</p>
+        {hayAtajos && <p>{t("portada.porDonde.atajo")}</p>}
+        <p>{t("portada.porDonde.datos")}</p>
+        <p class="gufa-mas" set:html={mdLinea(t("portada.porDonde.datosMas"))} />
+      </div>
       <div class="gufa-oferta-partes">
       <section class="gufa-oferta-parte" id="carreras" aria-labelledby="carreras-titulo">
         <h3 id="carreras-titulo">{t("portada.carreras.titulo")}</h3>
@@ -296,11 +233,58 @@ const CAMBIA = ["propone", "revisa", "entra", "sitio"];
       </div>
     </section>
 
+    <section class="seccion" aria-labelledby="como-titulo">
+      <h2 id="como-titulo">{t("portada.como.titulo")}</h2>
+      <p class="lead">{t("portada.como.texto")}</p>
+      <div class:list={["gufa-como", { "con-ejemplo": ejemplo }]}>
+        <ol class="gufa-tecnicas">
+          {
+            COMO.map((k, i) => (
+              <li>
+                <span class="num" aria-hidden="true">{i + 1}</span>
+                <div>
+                  <h3>{t(`portada.como.${k}.titulo`)}</h3>
+                  <p>{t(`portada.como.${k}.texto`)}</p>
+                  <p class="gufa-fuente" set:html={mdLinea(t(`portada.como.${k}.fuente`))} />
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+        {
+          ejemplo && (
+            <figure class="gufa-ejemplo">
+              <figcaption class="gufa-ejemplo-rotulo">{t("portada.como.ejemplo")}</figcaption>
+              <div class="gufa-ejemplo-caso">
+                <p class="gufa-ejemplo-clase">
+                  {ejemplo.clase.titulo}
+                  <span>
+                    {ejemplo.materia}
+                    {todas.length > 1 && <> · {ejemplo.carrera.titulo}</>}
+                  </span>
+                </p>
+                <p class="gufa-ejemplo-pregunta">
+                  <span class="gufa-caso-rotulo">{t("portada.como.decidi")}</span>{" "}
+                  <span lang={ejemplo.decision.idioma !== idioma ? ejemplo.decision.idioma : undefined} set:html={ejemplo.pregunta} />
+                </p>
+                <a class="btn" href={ejemplo.href}>{t("portada.como.irClase")} →</a>
+              </div>
+            </figure>
+          )
+        }
+      </div>
+      <div class="gufa-como-nota">
+        <p>{t("portada.como.escuchar")}</p>
+        <p class="gufa-mas" set:html={mdLinea(t("portada.como.escucharMas"))} />
+      </div>
+    </section>
+
     <section class="seccion" aria-labelledby="como-contribuir">
       <div class="gufa-aportar">
         <div>
           <h2 id="como-contribuir">{t("portada.aportar.titulo")}</h2>
           <p class="lead">{t("portada.aportar.texto")}</p>
+          <p class="gufa-aportar-nota">{t("portada.aportar.github")}</p>
         </div>
         <ul class="gufa-enlaces">
           {
@@ -420,79 +404,63 @@ const CAMBIA = ["propone", "revisa", "entra", "sitio"];
     color: var(--suave);
   }
 
-  /* Para quién es y Cómo contribuir: el texto a la izquierda y lo práctico a la derecha. */
-  .gufa-quien,
+  /* Cómo colaborar: el texto a la izquierda y los repos a la derecha. */
   .gufa-aportar {
     display: grid;
     gap: 1.5rem 4rem;
     align-items: start;
   }
-  .gufa-quien h2,
   .gufa-aportar h2 {
     margin-bottom: 1.25rem;
   }
-  .gufa-quien-notas h3 {
-    font-size: var(--t-lg);
-    color: var(--tinta);
-  }
-  .gufa-quien-notas {
+  .gufa-aportar-nota {
     max-width: 60ch;
+    margin-top: 0.75rem;
+    color: var(--suave);
+  }
+  @media (min-width: 60rem) {
+    .gufa-aportar {
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    }
+    .gufa-aportar .gufa-enlaces {
+      margin-top: 4rem;
+      flex-direction: column;
+    }
+  }
+
+  /* Por dónde empezar: debajo de la bajada de la oferta, antes de todas las tarjetas, a todo el ancho y con la misma caja
+     en celu y en compu; los párrafos guardan su largo de línea. Y la nota de Cómo se aprende. */
+  .gufa-empezar {
     display: grid;
     gap: 0.75rem;
+    margin-top: 1.5rem;
     padding: 1.25rem 1.4rem;
     border-radius: var(--radio-grande);
     background: var(--panel-2);
     color: var(--suave);
   }
-  @media (min-width: 60rem) {
-    .gufa-quien,
-    .gufa-aportar {
-      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-    }
-    .gufa-quien-notas,
-    .gufa-aportar .gufa-enlaces {
-      margin-top: 4rem;
-    }
-    .gufa-aportar .gufa-enlaces {
-      flex-direction: column;
-    }
+  .gufa-empezar h3 {
+    font-size: var(--t-lg);
+    color: var(--tinta);
   }
-
-
-  /* La idea: cuatro puntos en grilla y los dos esquemas de los repos, hechos con cajas de HTML (el texto se traduce y se
-     acomoda solo) y los colores del sitio, así se leen en claro y en oscuro. */
-  .gufa-idea-puntos {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1rem 2.5rem;
-    margin: 1.5rem 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  @media (min-width: 40rem) {
-    .gufa-idea-puntos {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  @media (min-width: 80rem) {
-    .gufa-idea-puntos {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
-  .gufa-idea-puntos p {
+  .gufa-empezar p {
     max-width: 70ch;
   }
-  .gufa-idea-puntos li {
-    padding-top: 0.9rem;
-    border-top: 2px solid var(--linea);
+  /* Los enlaces a más detalle van solos en su renglón, con los 44 px de todo lo que se toca. */
+  .gufa-mas a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 700;
   }
-  .gufa-idea-puntos h3 {
-    margin-bottom: 0.35rem;
-    font-size: var(--t-lg);
-  }
-  .gufa-idea-puntos p {
+  .gufa-como-nota {
+    max-width: 60ch;
+    margin-top: 1.5rem;
     color: var(--suave);
   }
+
+  /* Los dos esquemas de los repos, hechos con cajas de HTML (el texto se traduce y se acomoda solo) y los colores del
+     sitio, así se leen en claro y en oscuro. */
   .gufa-esquemas {
     display: grid;
     gap: 1.5rem;
@@ -694,8 +662,9 @@ const CAMBIA = ["propone", "revisa", "entra", "sitio"];
     font-size: var(--t-sm);
   }
   .gufa-tecnicas .gufa-fuente a {
-    display: inline-block;
-    min-height: 1.5rem;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
   }
   .gufa-ejemplo {
     margin: 0;
@@ -749,11 +718,7 @@ const CAMBIA = ["propone", "revisa", "entra", "sitio"];
     outline-color: var(--sobre-sol);
   }
 
-  /* La oferta: separada de lo de arriba por una línea, con caminos y cápsulas como dos partes. */
-  .gufa-oferta {
-    padding-top: clamp(2rem, 4vw, 3rem);
-    border-top: 2px solid var(--linea);
-  }
+  /* La oferta: caminos y cápsulas como dos partes, enseguida del panel de arriba. */
   .gufa-oferta-partes {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
@@ -802,7 +767,13 @@ const CAMBIA = ["propone", "revisa", "entra", "sitio"];
   .gufa-carreras .gufa-nota {
     max-width: 70ch;
   }
+  /* El nombre de cada tarjeta es un enlace: su área llega a 44 × 44 px sin mover el texto ni agrandar la letra, también
+     con un nombre corto (el ancho depende del texto del repo). */
   .gufa-carreras .tarjeta-titulo a {
+    display: inline-block;
+    min-width: 2.75rem;
+    padding-block: 0.6rem;
+    margin-block: -0.6rem;
     color: var(--tinta);
     text-decoration: none;
   }
@@ -821,7 +792,9 @@ const CAMBIA = ["propone", "revisa", "entra", "sitio"];
   .gufa-enlaces a {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     min-height: 2.75rem;
+    min-width: 2.75rem;
     font-weight: 700;
   }
   .gufa-aportar .gufa-enlaces {

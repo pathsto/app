@@ -7,7 +7,7 @@
     "tramos": "stages"
   },
   "sitio": {
-    "descripcion": "Open learning: complete, free {{caminos}}, made of repos.",
+    "descripcion": "Open learning: {{caminos}} and capsules, made in public repos.",
     "imagen": "The Paths To logo: a blue path narrowing toward an orange sun, next to the name, on light blue.",
     "saltar": "Skip to content",
     "vecinas": "Previous and next page",
@@ -32,28 +32,24 @@
     "titulo": "Paths To · Open learning",
     "nombre": "Paths To",
     "h1": "Learn for free, all your life",
-    "bajada": "Paths To is open learning: {{caminos}} and short courses to learn in depth, at your own pace, with material anyone can read and improve.",
+    "bajada": "Paths To is open learning: long {{caminos}}, studied {{tramo}} by {{tramo}}, and short capsules. All the material is in public repos that anyone can read and improve.",
     "verOferta": "See what you can study",
     "probar": "See a class",
     "empezar": "Start the first class",
     "distinto": {
       "titulo": "How it's different",
       "abierto": {
-        "titulo": "Free and open",
-        "texto": "The material is in public repos that anyone can read. You don't pay to study or to take the assessments."
+        "titulo": "Open, with free licenses",
+        "texto": "The material and the code are in public repos. You don't pay to study or to take the assessments."
       },
       "sinNotas": {
-        "titulo": "No terms, grades or degrees",
-        "texto": "No dates, no enrollment. You move to the next {{tramo}} when the {{tramo}}'s assessment shows you know it."
+        "titulo": "No dates, grades or degrees",
+        "texto": "There are no terms: you move to the next {{tramo}} when its assessment shows you know it."
       },
       "pregunta": {
         "titulo": "Many classes start with a question",
-        "texto": "In the classes that have one, you choose an answer with what you know before reading; after reading, the same question comes back and you compare."
+        "texto": "Before reading, you choose an answer with what you know; after reading, the same question comes back and you compare."
       }
-    },
-    "quien": {
-      "titulo": "Who it's for",
-      "texto": "For anyone who wants to study these subjects. There are no enrollment requirements; each {{camino}} says what's worth knowing before you start."
     },
     "como": {
       "titulo": "How you learn",
@@ -76,16 +72,17 @@
       "ejemplo": "Example: the start of a class",
       "decidi": "Before reading, decide",
       "irClase": "Go to the class",
-      "escuchar": "Every reading can be read aloud to you, and the text can be made larger. More detail in [How Paths To works](/en/acerca/)."
+      "escuchar": "Readings can be read aloud to you, and the text can be made larger.",
+      "escucharMas": "[More in How Paths To works](/en/acerca/#how-you-study)"
     },
     "oferta": {
       "titulo": "What you can study",
-      "texto": "Complete {{caminos}}, made of many {{tramos}}, and short courses in capsules. Each one is in its own GitHub repo."
+      "texto": "There are {{caminos}} and courses in capsules, each one in its own GitHub repo. Each {{camino}} says how much material it has today."
     },
     "carreras": {
       "titulo": "{{Caminos}}",
-      "una": "A complete route, {{tramo}} by {{tramo}}, with classes, challenges and assessments.",
-      "varias": "Complete routes, {{tramo}} by {{tramo}}, with classes, challenges and assessments. There are {cantidad}.",
+      "una": "A long plan, with {{tramos}} that have classes, challenges and assessments.",
+      "varias": "Long plans, with {{tramos}} that have classes, challenges and assessments. There are {cantidad}.",
       "otras": "Other {{caminos}}",
       "areas": "Areas",
       "plan": {
@@ -113,32 +110,13 @@
     },
     "aportar": {
       "titulo": "How to contribute",
-      "texto": "Everything gets better on GitHub: every change is a public pull request that anyone can read and comment on before it goes in. Found an error? Every class and every challenge has a link to report it.",
+      "texto": "The material isn't a fixed syllabus: it gets corrected and expanded when the subject changes or a better way to explain it comes up. Anyone can suggest an explanation, an exercise or a correction, and comment on what others suggest. To report an error, every class and every challenge has a link. Since work is changing with agents, the material also has to be able to adapt to that change.",
       "carrera": "{carrera} repo",
-      "app": "Repo of the app and this site"
+      "app": "Repo of the app and this site",
+      "github": "Suggesting changes takes a GitHub account, and what you suggest is public."
     },
     "capsulas": {
       "titulo": "Courses in capsules"
-    },
-    "idea": {
-      "titulo": "The idea",
-      "texto": "Study material that is made and improved in the open.",
-      "cambia": {
-        "titulo": "Material that changes",
-        "texto": "It isn't a fixed syllabus: it gets corrected and expanded when the subject changes or a better way to explain it comes up. Work is changing fast with agents, and the material has to be able to keep up. Every change stays in the repo's history."
-      },
-      "juntos": {
-        "titulo": "With many people",
-        "texto": "Anyone can suggest a better explanation, a new exercise or a correction, and comment on what others suggest."
-      },
-      "libre": {
-        "titulo": "Free",
-        "texto": "The material and the code have free licenses: anyone can take them, change them and run them on another site, following each repo's license."
-      },
-      "formas": {
-        "titulo": "New ways of learning",
-        "texto": "Trying out ways of explaining and practicing, seeing with the people who study which ones help, and keeping those."
-      }
     },
     "esquema": {
       "arma": {
@@ -168,10 +146,12 @@
         "forkNota": "anyone can make a copy of the repo, take the material and run it somewhere else."
       }
     },
-    "datos": {
-      "titulo": "Study without giving your data",
-      "texto": "There are no accounts and no emails: your progress stays in your browser. If you want to continue on another device, you create a key and your progress travels encrypted: only someone with that key's link can open it, and we can't.",
-      "github": "Suggesting changes is different: it happens on GitHub, with a GitHub account, and what you suggest is public."
+    "porDonde": {
+      "titulo": "Where to start",
+      "texto": "You don't need to enroll to start. In a {{camino}}, start with its first class; the {{camino}}'s page says what's worth knowing before. In a capsule course, start with the first capsule.",
+      "datos": "There are no accounts and no emails: your progress stays in your browser, and to continue on another device you can create a key.",
+      "datosMas": "[More about your data](/en/acerca/#your-data)",
+      "atajo": "A shortcut is a short course on one specific question: pick one in “See all shortcuts” and start with its first capsule."
     }
   },
   "inicio": {
@@ -1079,7 +1059,7 @@
     "titulo": "Shortcuts",
     "rotulo": "Shortcut",
     "descripcion": "Short courses that answer one specific question. Each capsule has a reading and review questions.",
-    "oferta": "Complete {{caminos}} with many {{tramos}}, shortcuts on a specific question, and short courses in capsules.",
+    "oferta": "There are {{caminos}}, shortcuts and courses in capsules, each one in its own GitHub repo. Each {{camino}} says how much material it has today.",
     "ver": "See all shortcuts",
     "repo": "Shortcuts repo",
     "orden": "You can read them in any order. The last one brings the cases together.",

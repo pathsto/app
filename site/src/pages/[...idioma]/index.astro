@@ -23,7 +23,8 @@ const t = traductor(idioma);
 const ir = urlEn(idioma);
 // Los cursos en cápsulas de caminos.json, con su primera cápsula para empezar.
 const todos = cursos(idioma);
-const hayAtajos = todos.some((c) => c.coleccion === "atajos");
+const atajos = todos.filter((c) => c.coleccion === "atajos");
+const hayAtajos = atajos.length > 0;
 const deCapsulas = todos.filter((c) => c.coleccion === "capsulas").map((c) => ({ curso: c, primera: catalogoDelCurso(c, idioma)[0] }));
 
 // Lo que se muestra de cada camino, calculado en el build desde el índice de su repo (src/lib/indice.ts).
@@ -247,6 +248,16 @@ const CAMBIA = ["propone", "revisa", "entra", "sitio"];
           <section class="gufa-oferta-parte" id="atajos" aria-labelledby="atajos-titulo">
             <h3 id="atajos-titulo">{t("atajos.titulo")}</h3>
             <p class="gufa-oferta-bajada">{t("atajos.descripcion")}</p>
+            <ul class="tarjetas gufa-carreras">
+              {atajos.map((curso) => (
+                <li class="tarjeta">
+                  <h4 class="tarjeta-titulo">
+                    <a href={urlCurso(idioma, curso)}>{curso.titulo}</a>
+                  </h4>
+                  {curso.descripcion && <p class="tarjeta-texto">{curso.descripcion}</p>}
+                </li>
+              ))}
+            </ul>
             <a class="btn secundario" href={`${prefijo(idioma)}/atajos/`}>{t("atajos.ver")} →</a>
           </section>
         )
@@ -754,6 +765,7 @@ const CAMBIA = ["propone", "revisa", "entra", "sitio"];
   .gufa-oferta-parte .gufa-carreras {
     grid-template-columns: 1fr;
   }
+  #atajos .tarjetas { margin-bottom: 1.25rem; }
   .gufa-oferta-parte > h3 {
     font-size: var(--t-h3);
     margin-bottom: 0.4rem;

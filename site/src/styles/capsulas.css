@@ -955,6 +955,49 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   }
 }
 
+/* Las tablas y las listas de los ejemplos necesitan el ancho de la tarjeta para reducir los saltos de línea. */
+@media (max-width: 30rem) {
+  .cap-t-ejemplo .cap-texto:has(table, ol, ul) {
+    padding: 0.5rem;
+  }
+  .cap-texto table {
+    font-size: var(--t-sm);
+    line-height: 1.35;
+    border-collapse: collapse;
+  }
+  .cap-texto :is(th, td) {
+    padding: 0.3rem 0.2rem;
+    border-bottom: 1px solid var(--linea);
+    text-align: start;
+  }
+  .cap-t-ejemplo .cap-texto :is(ol, ul) {
+    margin-block: 0.5rem 0;
+    padding-inline-start: 1.25rem;
+    line-height: 1.35;
+  }
+  .cap-t-ejemplo .cap-texto li {
+    margin-block: 0.25rem;
+  }
+}
+
+@media (max-width: 30rem) and (max-height: 48rem) {
+  .cap-tarjeta.cap-t-ejemplo:has(ol, ul) {
+    padding-inline: 0.5rem;
+    font-size: 0.9375rem;
+  }
+}
+
+/* Al responder ya no se pueden tocar las opciones. Se conserva el tamaño del texto. */
+@media (max-height: 48rem) {
+  .cap-opciones:has(input:disabled) label {
+    padding-block: 0.25rem;
+    line-height: 1.35;
+  }
+  .cap-preguntas .cap-pregunta:has(input:disabled) {
+    margin-block: 0.25rem 0;
+  }
+}
+
 /* --- Fuentes y el paso a la siguiente. */
 .cap-fuentes {
   margin-top: 1.25rem;

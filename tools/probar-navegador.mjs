@@ -185,7 +185,7 @@ async function deADos(rutas, probar) {
   }
 }
 
-try {
+async function probarClases() {
   await deADos(lista, async (ruta) => {
     const contexto = await navegador.newContext();
     // La fecha de cada paso y «hoy» en Mi avance salen del reloj del navegador: con uno fijo, al mediodía, la prueba no
@@ -287,6 +287,11 @@ try {
   for (const ruta of conDecision) await probarDecisionCerradaEnTodo(ruta);
   for (const ruta of conDecision) await probarPagina(ruta, probarDecision);
   await probarSoluciones(lista);
+  await deADos(conDecision, (ruta) => probarPagina(ruta, probarSeguirDesdeDecision));
+  for (const ruta of conDecision) await probarSeguirEnCelu(ruta);
+}
+
+async function probarCursos() {
   for (const ruta of conCapsulas) await probarPagina(ruta, probarCapsulas);
   for (const ruta of conCapsulas) await probarPagina(ruta, probarRepasoCapsulas);
   for (const ruta of conRepasoCapsulas) await probarPagina(ruta, probarPaginaRepaso);
@@ -296,8 +301,12 @@ try {
   for (const ruta of conCapsulas) await probarPlegado(ruta);
   for (const ruta of conCapsulas) await probarPantallaBaja(ruta);
   for (const ruta of conCapsulas.slice(0, 1)) await probarCapsulasSinJs(ruta);
-  await deADos(conDecision, (ruta) => probarPagina(ruta, probarSeguirDesdeDecision));
-  for (const ruta of conDecision) await probarSeguirEnCelu(ruta);
+}
+
+// Cada recorrido abre contextos independientes. Las esperas de una clase y de una
+// tarjeta pueden transcurrir a la vez, incluso al sumar más unidades al catálogo.
+try {
+  await Promise.all([probarClases(), probarCursos()]);
 } finally {
   await navegador.close();
   srv.close();

@@ -8,7 +8,7 @@ Formación abierta que se arma de a un camino por vez. Cada camino vive en su pr
 
 Antes se llamaba GUFA (Guía Universal de Formación Abierta) y los repos eran de `msenatori` (`gufa`, `gufa_ciberseguridad`, `gufa_base`, `gufa_capsula_pensamiento`). Qué cambió con el nombre y qué no: [Del nombre de antes](#del-nombre-de-antes).
 
-Este repo es la app: el sitio, la API, los esquemas JSON y el validador. La app solo lee repos: todo el material de un camino (su presentación, el plan, los tramos, las clases y los laboratorios) está en el repo de ese camino, y la app no tiene nada de ninguno escrito en el código. Los tramos que sirven para varios caminos viven en un repo de tramos comunes, [pathsto/base](https://github.com/pathsto/base), y cada camino los suma a su plan. Además de caminos, la app lee cursos en cápsulas: una idea por día, en 2 o 3 minutos, cada curso en su repo, como [pathsto/capsulas-pensamiento](https://github.com/pathsto/capsulas-pensamiento). Los [atajos](docs/capsulas.md#atajos) son cursos cortos que comparten un repo, [pathsto/atajos](https://github.com/pathsto/atajos). Se suma uno por carpeta. Los caminos, las bases y los cursos que muestra están en [`caminos.json`](caminos.json).
+Este repo es la app: el sitio, la API, los esquemas JSON y el validador. La app solo lee repos: todo el material de un camino (su presentación, el plan, los tramos, las clases y los laboratorios) está en el repo de ese camino, y la app no tiene nada de ninguno escrito en el código. Los tramos que sirven para varios caminos viven en un repo de tramos comunes, [pathsto/base](https://github.com/pathsto/base), y cada camino los suma a su plan. Además de caminos, la app lee cursos en cápsulas: una idea por día, en 2 o 3 minutos, cada curso en su repo, como [pathsto/capsulas-pensamiento](https://github.com/pathsto/capsulas-pensamiento). Los [atajos](docs/capsulas.md#atajos) son cursos cortos. Pueden compartir [pathsto/atajos](https://github.com/pathsto/atajos), con uno por carpeta, o tener su propio repo. Los caminos, las bases y los cursos que muestra están en [`caminos.json`](caminos.json).
 
 Es una prueba de concepto: lo mínimo para estudiar una clase con el progreso guardado en el navegador, en un Worker de Cloudflare. No hay cuentas.
 
@@ -61,12 +61,16 @@ La lista de caminos, bases y cursos está en `caminos.json`, en la raíz de este
 {
   "caminos": [{ "repo": "pathsto/ciberseguridad", "antes": ["msenatori/gufa_ciberseguridad"] }],
   "bases": [{ "repo": "pathsto/base", "antes": ["msenatori/gufa_base"] }],
-  "atajos": [{ "repo": "pathsto/atajos" }],
+  "atajos": [
+    { "repo": "pathsto/atajos" },
+    { "repo": "pathsto/shortcuts_agent_evals" },
+    { "repo": "pathsto/shortcuts_langchain" }
+  ],
   "capsulas": [{ "repo": "pathsto/capsulas-pensamiento", "antes": ["msenatori/gufa_capsula_pensamiento"] }]
 }
 ```
 
-Cada camino y cada base puede decir también `dir` (dónde está clonado; por defecto `../<nombre del repo>`, al lado de esta carpeta) `rama` (la que clona el armado; por defecto `main`) y `antes` (los nombres que tuvo el repo, si se mudó: un repo de contenido que todavía dice uno de esos nombres en su `repo` o en el `desde` de un tramo común sigue andando, la app usa el de ahora y el validador avisa qué cambiar). Para probar con otras carpetas sin tocar el archivo: `CAMINOS=<carpeta>,<carpeta>` o, para una sola, `CONTENT_DIR=<carpeta>`, y `BASES=<carpeta>,<carpeta>` (vacía, ninguna), y `CAPSULAS=<carpeta>,<carpeta>` para los cursos (vacía, ninguno; con `CAMINOS` o `CONTENT_DIR` y sin `CAPSULAS`, ninguno). Para los atajos, `ATAJOS=../atajos` indica la raíz de la colección y `ATAJOS=` la deja vacía. Los `dir` se toman desde la carpeta de `caminos.json`, y las rutas de las variables desde la raíz de este repo. `CAMINOS_JSON=<archivo>` usa otro archivo con la misma forma en lugar de `caminos.json`. Los nombres de antes (`CARRERAS`, `CARRERAS_JSON`, `carreras.json`) se aceptan por ahora ([docs/formato.md](docs/formato.md)). Si falta un camino, o una base que algún camino usa, el validador y el build dicen qué clonar.
+Cada camino y cada base puede decir también `dir` (dónde está clonado; por defecto `../<nombre del repo>`, al lado de esta carpeta) `rama` (la que clona el armado; por defecto `main`) y `antes` (los nombres que tuvo el repo, si se mudó: un repo de contenido que todavía dice uno de esos nombres en su `repo` o en el `desde` de un tramo común sigue andando, la app usa el de ahora y el validador avisa qué cambiar). Para probar con otras carpetas sin tocar el archivo: `CAMINOS=<carpeta>,<carpeta>` o, para una sola, `CONTENT_DIR=<carpeta>`, y `BASES=<carpeta>,<carpeta>` (vacía, ninguna), y `CAPSULAS=<carpeta>,<carpeta>` para los cursos (vacía, ninguno; con `CAMINOS` o `CONTENT_DIR` y sin `CAPSULAS`, ninguno). Para los atajos, `ATAJOS=../atajos,../shortcuts_agent_evals,../shortcuts_langchain` indica las raíces de la colección y de los repos individuales. Con `ATAJOS=` se omiten todos. Los `dir` se toman desde la carpeta de `caminos.json`, y las rutas de las variables desde la raíz de este repo. `CAMINOS_JSON=<archivo>` usa otro archivo con la misma forma en lugar de `caminos.json`. Los nombres de antes (`CARRERAS`, `CARRERAS_JSON`, `carreras.json`) se aceptan por ahora ([docs/formato.md](docs/formato.md)). Si falta un camino, o una base que algún camino usa, el validador y el build dicen qué clonar.
 
 ### Tramos comunes
 
@@ -139,8 +143,11 @@ Node 22.23.4 o más nuevo (los tests corren TypeScript directo, sin compilar).
 
 ```sh
 git clone https://github.com/pathsto/ciberseguridad ../ciberseguridad
+git clone https://github.com/pathsto/working-with-agents ../working-with-agents
 git clone https://github.com/pathsto/base ../base
 git clone https://github.com/pathsto/atajos ../atajos
+git clone https://github.com/pathsto/shortcuts_agent_evals ../shortcuts_agent_evals
+git clone https://github.com/pathsto/shortcuts_langchain ../shortcuts_langchain
 git clone https://github.com/pathsto/capsulas-pensamiento ../capsulas-pensamiento
 npm install
 npm run validar                     # valida cada base y cada camino de caminos.json; acepta otra carpeta: npm run validar -- <carpeta>
@@ -220,7 +227,7 @@ El sitio va en Cloudflare, en `https://pathsto.org`: un Worker (`wrangler.toml`,
 
 ## Del nombre de antes
 
-El nombre visible es «Paths To» en todo el sitio, en castellano y en inglés (encabezado, pie, título de cada pestaña, Cómo funciona). Sale de `site/src/lib/marca.ts`. Los repos están en `pathsto/`: `app` (este), `ciberseguridad`, `base` y `capsulas-pensamiento`. GitHub redirige las direcciones viejas, pero nada de la app depende de eso: `caminos.json` nombra los repos nuevos y lleva los viejos en `antes`.
+El nombre visible es «Paths To» en todo el sitio, en castellano y en inglés (encabezado, pie, título de cada pestaña, Cómo funciona). Sale de `site/src/lib/marca.ts`. La app y los repos de contenido están en `pathsto/`. GitHub redirige las direcciones viejas, pero nada de la app depende de eso: `caminos.json` nombra los repos nuevos y lleva los viejos en `antes`.
 
 Lo que no cambió, a propósito, para no perder nada de nadie:
 

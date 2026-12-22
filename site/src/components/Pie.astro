@@ -14,10 +14,11 @@ interface Props {
 }
 const { idioma } = Astro.props;
 const t = traductor(idioma);
+const portada = Astro.url.pathname === `${prefijo(idioma)}/`;
 const inicio = `${prefijo(idioma)}/`;
 const cursosDelSitio = cursos(idioma);
 const hayAtajos = cursosDelSitio.some((c) => c.coleccion === "atajos");
-const cursosDelPie = cursosDelSitio.map((c) => c.coleccion === "atajos" && !c.individual ? { ...c, titulo: t("atajos.repo") } : c);
+const cursosDelPie = cursosDelSitio.map((c) => c.coleccion === "atajos" && !c.individual ? { ...c, titulo: t(portada ? "portada.coleccion" : "atajos.repo") } : c);
 const repos = reposDelPie({ carreras: carreras(idioma), bases: bases(idioma), capsulas: cursosDelPie, configuradas: JSON.parse(process.env.GUFA_REPOS ?? "[]") });
 const nombre = (r: (typeof repos)[number]) => (r.tipo === "app" ? t("pie.app") : r.titulo);
 // La licencia del material es la de cada carrera y cada base (su json o su LICENSE): la app no supone ninguna.
@@ -29,7 +30,7 @@ const MIT = `https://github.com/${REPO_APP}/blob/main/LICENSE`;
   <div class="caja dentro">
     <div class="marca">
       <p class="nombre"><a href={inicio}>{MARCA}</a></p>
-      <p>{t(hayAtajos ? "sitio.descripcionAtajos" : "sitio.descripcion")}</p>
+      <p>{t(portada ? (hayAtajos ? "portada.pie" : "portada.pieSimple") : hayAtajos ? "sitio.descripcionAtajos" : "sitio.descripcion")}</p>
       <ul class="sitio">
         {hayAtajos && <li><a href={`${inicio}atajos/`}>{t("atajos.titulo")}</a></li>}
         <li><a href={`${prefijo(idioma)}/acerca/`}>{t("barra.acerca")}</a></li>
@@ -38,7 +39,7 @@ const MIT = `https://github.com/${REPO_APP}/blob/main/LICENSE`;
     </div>
 
     <nav class="columna" aria-labelledby="gufa-pie-repos">
-      <h2 id="gufa-pie-repos">{t("pie.repos")}</h2>
+      <h2 id="gufa-pie-repos">{t(portada ? "portada.fuentes" : "pie.repos")}</h2>
       <ul>
         {
           repos.map((r) => (
@@ -64,7 +65,7 @@ const MIT = `https://github.com/${REPO_APP}/blob/main/LICENSE`;
                   {l.url ? <a href={l.url} hreflang={idioma}>{l.nombre}</a> : <span>{l.nombre}</span>}
                 </>
               ))}
-              {material.sinDato && <span>{material.licencias.length ? ` · ${t("pie.materialOtras")}` : t("pie.materialRepo")}</span>}
+              {material.sinDato && <span>{material.licencias.length ? ` · ${t(portada ? "portada.otras" : "pie.materialOtras")}` : t(portada ? "portada.licencia" : "pie.materialRepo")}</span>}
             </li>
           )
         }

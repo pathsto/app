@@ -47,7 +47,7 @@ const datos = { curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("cap
     }
   </Fragment>
 
-  {atajo && <nav class="atajo-volver"><a href={`${prefijo(idioma)}/atajos/`}>← {t("atajos.titulo")}</a></nav>}
+  {atajo && <p class="atajo-volver"><a href={`${prefijo(idioma)}/atajos/`}>← {t("atajos.titulo")}</a></p>}
   <script type="application/json" data-curso-datos set:html={JSON.stringify(datos)} />
 
   <div class:list={{ "atajo-plan": atajo && presentacion }}>
@@ -124,9 +124,13 @@ const datos = { curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("cap
   .atajo-lateral ul { padding-inline-start: 1.25rem; }
   .atajo-lateral li + li { margin-top: 0.75rem; }
   .atajo-unidad { padding-block: 0.25rem 0.75rem; border-block-start: 1px solid var(--linea); }
+  .atajo-plan :global(a[href$="-pregunta-1"]), .atajo-plan :global(a[href="#fuentes"]) { white-space: nowrap; }
   @media (min-width: 64rem) {
-    .atajo-plan { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: clamp(2rem, 4vw, 4rem); }
-    .atajo-lateral { justify-self: end; width: 100%; border-inline-start: 1px solid var(--linea); padding-inline-start: 1.5rem; }
+    .atajo-plan :global(a[href="#fuentes"]) { display: none; }
+    /* La columna más corta acompaña a la otra al desplazarse, hasta el final del plan. */
+    .atajo-plan > :global(.lectura), .atajo-plan > .atajo-lateral { position: sticky; top: 1rem; }
+    .atajo-plan { grid-template-columns: minmax(0, 35rem) minmax(0, 36rem); align-items: start; gap: clamp(2rem, 4vw, 4rem); }
+    .atajo-lateral { width: 100%; border-inline-start: 1px solid var(--linea); padding-inline-start: 1.5rem; }
   }
 </style>
 

@@ -252,6 +252,7 @@ test("sumar carpetas al repo de atajos crea el índice, el curso y el repaso en 
       assert.match(suelto, /&lt;!--literal--&gt;/);
       for (const id of ["corto-uno", "corto-dos", "independiente"]) {
         const ruta = base + id + "/";
+        assert.ok(portada.includes(`href="${ruta}"`));
         assert.ok(indice.includes(`href="${ruta}"`));
         assert.ok(leer(ruta + "index.html").includes(`href="${ruta}mirar/#c-01"`));
         assert.ok(leer(ruta + "index.html").includes(`href="${ruta}mirar/#c-01-pregunta-1"`));

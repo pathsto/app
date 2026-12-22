@@ -236,7 +236,9 @@ export function inicio(c: Curso, idioma = original()) {
     },
   });
   const html = presentacion.parse(cuerpo, { async: false });
-  return { html, idioma: en, resumen, lecturas };
+  // El separador forma parte del enlace que se oculta junto a las fuentes en escritorio.
+  const contenido = c.coleccion === "atajos" ? html.replaceAll(' · <a href="#fuentes">', ' <a href="#fuentes"><span aria-hidden="true">· </span>') : html;
+  return { html: contenido, idioma: en, resumen, lecturas };
 }
 
 /** Una pregunta con sus textos ya en HTML, para la tarjeta y para el repaso. */

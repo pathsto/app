@@ -25,7 +25,7 @@ Para rearmar el sitio al publicar, copiá en `pathsto/atajos` el workflow `.gith
 
 ### Lectura continua por unidad (piloto de atajos)
 
-Para ofrecer un caso resuelto y practicar en la misma página, agregá `lecciones.json` al lado del `capsulas.json` del atajo, tanto en un repo individual como en `atajos/<id>/` de una colección. El archivo es opcional y único para ambos idiomas. El sitio solo lo consulta en `/atajos/`. Mantené fuera del archivo la introducción y las demás unidades que quieras seguir mostrando como mazo.
+Para ofrecer un caso resuelto y practicar en la misma página, agregá `lecciones.json` al lado del `capsulas.json` del atajo, tanto en un repo individual como en `atajos/<id>/` de una colección. El archivo es opcional y único para ambos idiomas. El sitio solo lo consulta para los atajos. Si existe, la portada, el índice y el plan muestran la cantidad de partes sin estimar la duración del atajo. Los minutos de cada ficha se siguen mostrando en las unidades que conservan el mazo. Mantené fuera del archivo la introducción y las demás unidades que quieras seguir mostrando como mazo.
 
 ```json
 {

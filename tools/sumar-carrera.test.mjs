@@ -241,6 +241,9 @@ test("sumar carpetas al repo de atajos crea el índice, el curso y el repaso en 
     cpSync(join(raiz, "tools/fixtures/atajo"), copia, { recursive: true });
     const archivo = join(copia, "capsulas.json");
     writeFileSync(archivo, JSON.stringify({ ...JSON.parse(readFileSync(archivo)), id: "otro-taller" }));
+    // Sin lecciones, estos minutos darían un rango de 2 a 3 en el plan.
+    const ficha = join(copia, "unidades/02-contar/01-paso/capsula.json");
+    writeFileSync(ficha, JSON.stringify({ ...JSON.parse(readFileSync(ficha)), minutos: 3 }));
     const ids = ["corto-dos", "corto-uno", "independiente", "sin-traduccion", "retirada"];
     for (const id of ids) {
       const dir = id === "independiente" ? individual : join(tmp, "atajos", id);
@@ -294,9 +297,21 @@ test("sumar carpetas al repo de atajos crea el índice, el curso y el repaso en 
       assert.ok(indice.indexOf("corto-uno/") < indice.indexOf("corto-dos/"));
       assert.match(indice, pre === "/" ? /Borrador/ : /Draft/);
       assert.match(indice, pre === "/" ? /Cápsulas de ejemplo/ : /Example capsules/);
+      assert.doesNotMatch(indice.match(/<p class="bajada"[^>]*>(.*?)<\/p>/)?.[1] ?? "", /curso|course|cápsula|capsule/i);
       for (const id of ["otro-taller", "taller-ficticio"]) {
         const ruta = base + id + "/";
+        const partes = pre === "/" ? "4 partes" : "4 parts";
+        for (const lista of [atajos, indice]) {
+          const tarjeta = lista.split(`href="${ruta}"`)[1].split("</li>")[0];
+          assert.ok(tarjeta.includes(partes));
+          assert.doesNotMatch(tarjeta, /\bmin/);
+        }
+        const resumen = leer(ruta + "index.html").split("atajo-resumen")[1].split("</p>")[0];
+        assert.ok(resumen.includes(partes));
+        assert.doesNotMatch(resumen, /\bmin/);
+        assert.match(leer(ruta + "entrada/index.html"), />2 min</);
         const pagina = leer(ruta + "contar/index.html");
+        assert.doesNotMatch(pagina, />[23] min</);
         assert.match(pagina, /data-continua/);
         assert.doesNotMatch(pagina, /cap-mazo|data-preguntame|Agrupá las visitas|Group visits/);
         assert.match(pagina, pre === "/" ? /color == &quot;roja&quot; or tamaño == &quot;grande&quot;/ : /color == &quot;red&quot; or size == &quot;large&quot;/);

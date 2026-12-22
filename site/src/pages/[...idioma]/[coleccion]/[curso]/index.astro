@@ -6,7 +6,7 @@ import Pagina from "../../../../layouts/Pagina.astro";
 import Md from "../../../../components/Md.astro";
 import "../../../../styles/capsulas.css";
 import { idiomas, mdLinea, parametroIdioma, prefijo } from "../../../../lib/contenido";
-import { cursos, conMaterial, escritas, inicio, recursos, urlCurso, ancla, idCapsula, tipoDe, catalogoDelCurso, repasoDe, type Curso } from "../../../../lib/capsulas";
+import { cursos, tieneLecciones, conMaterial, escritas, inicio, recursos, urlCurso, ancla, idCapsula, tipoDe, catalogoDelCurso, repasoDe, type Curso } from "../../../../lib/capsulas";
 import { traductor } from "../../../../lib/textos";
 
 export function getStaticPaths() {
@@ -22,7 +22,8 @@ const primera = catalogo[0];
 const otros = atajo ? cursos(idioma).filter((c) => c.coleccion === "atajos" && c.id !== curso.id) : [];
 const tiempos = catalogo.map((c) => c.minutos);
 const cantidad = t("capsulas.cuenta", { n: catalogo.length });
-const resumen = !curso.individual && Math.max(...tiempos) - Math.min(...tiempos) === 1
+const resumen = tieneLecciones(curso) ? t("atajos.partes", { n: catalogo.length })
+  : !curso.individual && Math.max(...tiempos) - Math.min(...tiempos) === 1
   ? t("atajos.duracion", { cantidad, min: Math.min(...tiempos), max: Math.max(...tiempos) })
   : presentacion?.resumen || cantidad;
 const datos = { curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("capsulas.repasar", { n: 1 }), other: t("capsulas.repasar", { n: "{n}" }) }, catalogo: catalogo.map(({ id, titulo, href }) => ({ id, titulo, href })), seguir: t("capsulas.seguir", { titulo: "{titulo}" }), terminado: t("capsulas.terminado"), leidas: t("capsulas.leidas", { n: "{n}", total: "{total}" }) };

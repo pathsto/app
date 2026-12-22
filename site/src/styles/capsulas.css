@@ -1216,3 +1216,71 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
 .cap-repasar[hidden], [data-repasar][hidden] {
   display: none;
 }
+
+/* Atajos con lecciones: el hilo acompaña la lectura, sin encaje ni paneles de pantalla entera. */
+.cap:has(.cap-continua) {
+  --alto-hilo: 5.75rem;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 48rem) {
+  .cap:has(.cap-continua) { --alto-hilo: 4rem; }
+}
+.cap:has(.cap-continua) .cap-hilo-curso {
+  min-height: 44px;
+  line-height: 44px;
+}
+.cap-indice ol {
+  padding-inline-start: 1.5rem;
+  color: var(--u);
+}
+.cap-indice a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 650;
+}
+.cap-continua {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cap-continua :is([id], :focus) { scroll-margin-top: calc(var(--alto-hilo) + 1rem); }
+.cap-continua > li {
+  padding-block: 1.5rem;
+  border-top: 2px solid var(--linea);
+}
+/* La letra proporcional admite más caracteres por línea que ceros. Dejamos
+   todo el ancho disponible para los bloques de código y las tablas. */
+.cap-continua .gufa-md > :is(p, ul, ol, blockquote),
+.cap-continua .cap-pregunta,
+.cap-continua .cap-practica summary {
+  max-width: min(var(--ancho-lectura), 50ch);
+}
+.cap-continua :is(h2, h3, h4) { margin-bottom: 1rem; }
+.cap-continua .gufa-md > p > a:only-child {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.cap-continua h2 { margin-top: 0; color: var(--u); }
+.cap-continua .cap-preguntas { margin-top: 2rem; }
+.cap-continua :is(.cap-practica, .cap-fin, .cap-repaso) {
+  margin-block: 1.5rem;
+  padding: clamp(0.85rem, 3vw, 1.5rem);
+  background: var(--u-fondo);
+  border-radius: var(--radio);
+}
+.cap-practica h3 { margin-top: 0; }
+.cap-practica summary {
+  padding-block: 0.75rem;
+  cursor: pointer;
+  color: var(--u);
+  font-weight: 750;
+  border-top: 1px solid var(--u);
+}
+/* Aun con letra doble en 320 px, la cabecera y el selector de tema pueden ocupar dos filas. */
+body:has(.cap-continua) :is(.encabezado nav, .encabezado .enlaces, .gufa-pie .tema) { flex-wrap: wrap; }
+body:has(.cap-continua) .gufa-pie { overflow-wrap: anywhere; }
+.cap:has(.cap-continua) .cap-hilo-avance { max-width: 100%; }
+.cap:has(.cap-continua) .cap-hilo progress { min-width: 0; flex-shrink: 1; }
+body:has(.cap-continua) .aviso-avance .aviso-avance-acciones .btn { white-space: normal; overflow-wrap: anywhere; }

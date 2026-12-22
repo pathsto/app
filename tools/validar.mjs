@@ -36,6 +36,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { basename, join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { carreras, bases, cursos, leerBases, faltaCarrera, faltaBase, faltaCapsulas, RESERVADAS, conReposVigentes, avisosDeRepos } from "./carrera.mjs";
+import { leerLecciones } from "./lecciones.mjs";
 import { validarCapsulas } from "./capsulas.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura } from "./idiomas.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
@@ -141,15 +142,23 @@ function erroresDeComun(m, carrera, ids, ruta, basesDisponibles, errores) {
  * Valida una carrera o una base. basesDisponibles son las bases contra las que se chequean las materias comunes de una
  * carrera: [{ dir, repo, base }], como las da leerBases().
  */
-export function validarContenido(contentDir, repo, basesDisponibles = leerBases()) {
+export function validarContenido(contentDir, repo, basesDisponibles = leerBases(), conLecciones = true) {
   if (existsSync(join(contentDir, "capsulas.json")) && !esCamino(contentDir)) {
     const ajv = new Ajv2020({ allErrors: true, strict: false, discriminator: true });
     for (const n of ["autoevaluacion", "recursos", "capsulas", "capsula"]) ajv.addSchema(JSON.parse(readFileSync(join(schemasDir, `${n}.schema.json`), "utf8")), n);
-    return validarCapsulas(contentDir, {
+    const resultado = validarCapsulas(contentDir, {
       compilar: (n) => ajv.getSchema(n),
       reservadas: RESERVADAS,
-      traducciones: (idiomas, errores, avisos) => validarTraducciones(contentDir, idiomas, errores, avisos),
+      traducciones: (idiomas, errores, avisos) => validarTraducciones(contentDir, idiomas, errores, avisos, conLecciones),
     });
+    if (conLecciones && !resultado.errores.length) {
+      try {
+        leerLecciones({ ...JSON.parse(readFileSync(join(contentDir, "capsulas.json"), "utf8")), dir: contentDir });
+      } catch (e) {
+        resultado.errores.push(`${contentDir}/lecciones.json: ${e.message}`);
+      }
+    }
+    return resultado;
   }
   const esBase = !esCamino(contentDir) && existsSync(join(contentDir, "base.json"));
   const falta = esBase ? null : faltaCarrera(contentDir, repo);
@@ -489,8 +498,8 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
 
 // Una traducción que falta o quedó vieja es un aviso: el sitio muestra el original. Una que no se puede leer, o que no
 // dice de qué versión del original sale, es un error: así nunca queda una traducción que nadie sabe si está al día.
-function validarTraducciones(contentDir, idiomas, errores, avisos) {
-  const estado = estadoTraducciones(contentDir, idiomas);
+function validarTraducciones(contentDir, idiomas, errores, avisos, conLecciones) {
+  const estado = estadoTraducciones(contentDir, idiomas, conLecciones);
   for (const u of estado) {
     const idioma = `${nombreIdioma(u.idioma, "es")} (${u.idioma})`;
     for (const a of u.archivos) {
@@ -549,7 +558,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       fallo = true;
       continue;
     }
-    const { errores, avisos, traducciones } = validarContenido(dir, repo);
+    const { errores, avisos, traducciones } = validarContenido(dir, repo, undefined, !esCurso || !!atajo);
     if (existsSync(dir)) conContenido.push(dir);
     // Cada carrera tiene su dirección en el sitio, y cada carrera, cada base y cada curso en cápsulas guardan el avance con su
     // id: no se pueden repetir.

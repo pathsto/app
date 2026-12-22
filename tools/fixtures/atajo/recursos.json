@@ -1,0 +1,15 @@
+{
+  "recursos": [
+    {
+      "id": "manual-ficticio",
+      "titulo": "Manual ficticio de ejemplo",
+      "autor": "Nadie, es una prueba",
+      "url": "https://example.org/manual-ficticio",
+      "licencia": "CC-BY-4.0",
+      "idioma": "es",
+      "tipo": "documento",
+      "revisado": "2026-12-16",
+      "por_que": "Una ficha inventada para probar las fuentes de una cápsula."
+    }
+  ]
+}

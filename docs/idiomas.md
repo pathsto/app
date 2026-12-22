@@ -31,6 +31,12 @@ The `wc -l` command counts the line breaks in a file.
 
 `original` es la huella de `lectura.md` en el momento de traducirla: los primeros 12 caracteres del SHA-256 del archivo. No hace falta calcularla a mano: `npm run traducir` la muestra.
 
+### Lecciones de atajos
+
+El piloto de [lectura continua](capsulas.md#lectura-continua-por-unidad-piloto-de-atajos) exige pares completos en español e inglés. Para cada ruta de `lecciones.json`, por ejemplo `hacer/reto.md`, creá `hacer/reto.en.md` con la huella del original completo. Podés empezar con `npm run traducir -- --plantilla tools/fixtures/atajo/hacer/reto.md` desde la app y adaptar la ruta a tu archivo. El informe agrupa los archivos bajo `lecciones`. Una traducción ausente, vacía o sin huella hexadecimal de 12 caracteres impide el build. Si la huella quedó vieja, el validador avisa para que revises el par. Los demás idiomas muestran el español con aviso. El manifiesto se comparte entre idiomas.
+
+En un ejemplo inventado, traducí juntos los nombres de variables, los valores de muestra, los encabezados y las celdas de la tabla. Usá los mismos términos en la consigna y la solución. Por ejemplo, en Python `tamaño == "grande"` pasa a `size == "large"`. Conservá la sintaxis del lenguaje (`if`, `or`, `==`), los nombres de la API y cualquier clave o valor que exija un sistema real. Comprobá que el resultado sea el mismo en ambos idiomas.
+
 ## JSON: un archivo hermano solo con los textos
 
 `clase.json` → `clase.en.json`, `autoevaluacion.json` → `autoevaluacion.en.json`, `tramo.json` → `tramo.en.json`, y también `camino.json`, `base.json`, `recursos.json` y `desafio.json`.
@@ -110,6 +116,8 @@ Un camino sin ninguna traducción es válido: solo tiene avisos.
 - Cada clase dice en qué idiomas está ("Disponible en Español · English (en parte)"). La página del tramo lo repite al lado de una clase solo si alguna traducción está a medias: que esté en todos no hace falta decirlo en cada renglón.
 - Si a una clase, un desafío o un tramo le falta la traducción, se ve el original con un aviso arriba, y cada parte sin traducir lleva una nota y `lang="es"`. Si el original cambió después de traducirla, también avisa.
 - «Escuchar» lee con una voz del idioma de la lectura: inglés en `/en/`, o castellano si esa lectura todavía no está traducida.
+
+En una unidad de un atajo, con JavaScript, el selector conserva el ancla de la dirección si existe en la unidad y apunta a una lectura (`#c-03`), una pregunta (`#c-03-pregunta-1`), una práctica (`#c-03-practica`) o el final (`#cap-fin`). No copia parámetros ni otros fragmentos. Desplazarse sin cambiar el ancla no guarda una posición nueva. Sin JavaScript funcionan los enlaces directos con ancla en ambos idiomas. El selector estático lleva a la unidad porque el fragmento de la dirección solo lo conoce el navegador.
 
 ## Recursos: idioma y subtítulos
 

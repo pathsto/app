@@ -4,6 +4,7 @@
 // La estructura (ids, orden, tipos, archivos) vive solo en el original. Una traducción que falta o quedó vieja no rompe
 // nada: el sitio muestra el original y el validador avisa.
 // Lo usan el validador, el comando traducir y el sitio. Sin dependencias.
+import { manifiesto } from "./manifiesto-lecciones.mjs";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -248,11 +249,11 @@ export function leerRaiz(contentDir) {
  * Lee lo que haya sin validarlo: lo que no se puede leer simplemente no aparece (el validador ya da el error).
  * Las materias comunes de una carrera (las que tienen "desde") se traducen en su base, no en la carrera.
  */
-export function unidadesDeTraduccion(contentDir) {
+export function unidadesDeTraduccion(contentDir, conLecciones = true) {
   const unidades = [];
   const r = leerRaiz(contentDir);
   if (!r) return unidades;
-  if (r.tipo === "capsulas") return unidadesDeCapsulas(contentDir, r);
+  if (r.tipo === "capsulas") return unidadesDeCapsulas(contentDir, r, conLecciones);
   const extra = r.tipo === "carrera" && esArchivo(join(contentDir, "INICIO.md")) ? ["INICIO.md"] : [];
   unidades.push({ id: r.tipo, tipo: r.tipo, dir: contentDir, archivos: [r.archivo, ...extra] });
   for (const m of r.datos.materias ?? []) {
@@ -294,9 +295,17 @@ export function unidadesDeTraduccion(contentDir) {
  * Las unidades de traducción de un curso en cápsulas: el curso (capsulas.json, INICIO.md y recursos.json) y cada cápsula
  * escrita (capsula.json y texto.md), con su id <unidad>/<NN>.
  */
-function unidadesDeCapsulas(contentDir, r) {
+function unidadesDeCapsulas(contentDir, r, conLecciones) {
   const raiz = ["capsulas.json", "INICIO.md", "recursos.json"].filter((a) => esArchivo(join(contentDir, a)));
   const unidades = [{ id: "capsulas", tipo: "capsulas", dir: contentDir, archivos: raiz }];
+  if (conLecciones) {
+    try {
+      const { archivos } = manifiesto(contentDir, r.datos);
+      if (archivos.size) unidades.push({ id: "lecciones", tipo: "lecciones", dir: contentDir, archivos: [...archivos.keys()] });
+    } catch {
+      // El validador informa el error de contrato. Nunca enumerar rutas sin validar.
+    }
+  }
   for (const u of r.datos.unidades ?? []) {
     for (const c of u.capsulas ?? []) {
       if (typeof c.carpeta !== "string") continue;
@@ -359,10 +368,10 @@ export function estadoArchivo(dir, archivo, idioma) {
 }
 
 /** Estado de cada unidad en cada idioma que no es el original. */
-export function estadoTraducciones(contentDir, idiomas) {
+export function estadoTraducciones(contentDir, idiomas, conLecciones = true) {
   const lista = idiomas ?? idiomasDe(leerRaiz(contentDir)?.datos);
-  return unidadesDeTraduccion(contentDir).flatMap((u) =>
-    lista.slice(1).map((idioma) => {
+  return unidadesDeTraduccion(contentDir, conLecciones).flatMap((u) =>
+    lista.slice(1).filter((i) => u.tipo !== "lecciones" || i === "en").map((idioma) => {
       const archivos = u.archivos.map((a) => estadoArchivo(u.dir, a, idioma));
       const cuenta = (e) => archivos.filter((a) => a.estado === e).length;
       return { ...u, idioma, archivos, alDia: cuenta("al-dia"), desactualizadas: cuenta("desactualizada") + cuenta("sin-huella"), faltan: cuenta("falta") };

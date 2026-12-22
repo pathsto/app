@@ -1,0 +1,33 @@
+{
+  "original": "f57ef0535abe",
+  "titulo": "A counting workshop",
+  "unidades": {
+    "entrada": {
+      "titulo": "Before counting",
+      "capsulas": {
+        "1": {
+          "titulo": "The list"
+        }
+      }
+    },
+    "contar": {
+      "titulo": "Counting visits",
+      "capsulas": {
+        "1": {
+          "titulo": "Choose a rule"
+        },
+        "2": {
+          "titulo": "Test the rule"
+        }
+      }
+    },
+    "cierre": {
+      "titulo": "Review the count",
+      "capsulas": {
+        "1": {
+          "titulo": "The check"
+        }
+      }
+    }
+  }
+}

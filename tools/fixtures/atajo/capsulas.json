@@ -1,0 +1,53 @@
+{
+  "id": "taller-ficticio",
+  "titulo": "Un taller de conteo",
+  "version": "1.0.0",
+  "repo": "ejemplo/taller",
+  "idiomas": [
+    "es",
+    "en"
+  ],
+  "unidades": [
+    {
+      "id": "entrada",
+      "numero": 1,
+      "titulo": "Antes de contar",
+      "capsulas": [
+        {
+          "numero": 1,
+          "titulo": "La lista",
+          "carpeta": "01-paso"
+        }
+      ]
+    },
+    {
+      "id": "contar",
+      "numero": 2,
+      "titulo": "Contar visitas",
+      "capsulas": [
+        {
+          "numero": 1,
+          "titulo": "Elegir una regla",
+          "carpeta": "01-paso"
+        },
+        {
+          "numero": 2,
+          "titulo": "Probar la regla",
+          "carpeta": "02-paso"
+        }
+      ]
+    },
+    {
+      "id": "cierre",
+      "numero": 3,
+      "titulo": "Revisar la cuenta",
+      "capsulas": [
+        {
+          "numero": 1,
+          "titulo": "El control",
+          "carpeta": "01-paso"
+        }
+      ]
+    }
+  ]
+}

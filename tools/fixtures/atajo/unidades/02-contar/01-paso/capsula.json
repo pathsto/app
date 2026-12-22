@@ -1,0 +1,26 @@
+{
+  "id": "contar/01",
+  "titulo": "Elegir una regla",
+  "version": "1.0.0",
+  "estado": "publicada",
+  "minutos": 2,
+  "fuentes": [
+    {
+      "ref": "manual-ficticio"
+    }
+  ],
+  "preguntas": [
+    {
+      "id": "fila",
+      "tipo": "opcion",
+      "enunciado": "Contá los paquetes frágiles o pesados. Uno es solo frágil, otro es solo pesado, otro es frágil y pesado y el último no es ninguna de las dos cosas. ¿Cuántos contás?",
+      "opciones": [
+        "Tres",
+        "Dos",
+        "Cuatro"
+      ],
+      "correcta": 0,
+      "explicacion": "Alcanza con cumplir una condición. Los dos primeros paquetes cuentan y el tercero suma uno aunque cumpla las dos. El cuarto no cumple ninguna."
+    }
+  ]
+}

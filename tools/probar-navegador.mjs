@@ -169,6 +169,7 @@ const conDesafio = paginas(DIST, /id="pruebas-desafio"/);
 const conMedios = paginas(DIST, /class="gufa-diagrama"|class="katex"|src="\/medios\/img\//);
 const conDecision = paginas(DIST, /id="decision"/);
 const conCapsulas = paginas(DIST, /data-preguntame/);
+const continuas = paginas(DIST, /data-continua[ =>]/);
 const conRepasoCapsulas = paginas(DIST, /cap-mazo-repaso/);
 
 const srv = await servidor();
@@ -292,7 +293,125 @@ async function probarClases() {
   for (const ruta of conDecision) await probarSeguirEnCelu(ruta);
 }
 
+async function probarContinua(ruta) {
+  for (const width of [1280, 320]) {
+    for (const javaScriptEnabled of [true, false]) {
+      const contexto = await navegador.newContext({
+        javaScriptEnabled, viewport: { width, height: 800 }, colorScheme: width === 320 ? "dark" : "light",
+      });
+      const page = await contexto.newPage();
+      page.setDefaultTimeout(6000);
+      const errores = [];
+      page.on("pageerror", (e) => errores.push(e.message));
+      await contexto.route("**/*", apiFalsa().atender);
+      try {
+        await page.goto(base + ruta);
+        await page.evaluate(() => document.fonts.ready);
+        for (const enlace of await page.locator(".cap-continua .gufa-md > p > a:only-child").all()) {
+          assert.ok((await enlace.boundingBox()).height >= 44, "el enlace de práctica mide al menos 44 px");
+        }
+        const pregunta = await page.locator("[data-pregunta-tarjeta]").first().getAttribute("id");
+        await page.goto(base + ruta + "#" + pregunta);
+        const lista = page.locator("[data-continua] > li[data-id]");
+        assert.equal(await page.locator(".cap-mazo, .cap-tarjeta, [data-preguntame]").count(), 0);
+        assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType), "none");
+        await page.locator(".cap-indice a").first().click();
+        assert.equal(new URL(page.url()).hash, "#" + await lista.first().getAttribute("id"));
+        await page.goBack();
+        assert.equal(new URL(page.url()).hash, "#" + pregunta);
+        const curso = JSON.parse(await page.locator("[data-capsulas-datos]").textContent()).curso;
+        const avance = () => page.evaluate((c) => Object.keys(localStorage).filter((k) => k.startsWith(`gufa:${c}:`)), curso);
+        for (const d of await page.locator(".cap-practica details").all()) {
+          assert.equal(await d.evaluate((x) => x.open), false);
+          const boton = d.locator("summary");
+          await boton.focus();
+          await page.keyboard.press("Enter");
+          assert.ok(await d.locator(".gufa-md").isVisible());
+          assert.equal(await d.locator("input, textarea, form").count(), 0);
+          assert.ok((await boton.boundingBox()).height >= 44);
+          await page.keyboard.press("Space");
+          assert.equal(await d.evaluate((x) => x.open), false);
+        }
+        assert.deepEqual(await avance(), []);
+        const sinDesborde = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+        assert.ok(await sinDesborde());
+        if (javaScriptEnabled) {
+          for (const li of await lista.all()) {
+            await contestarTarjeta(li);
+            assert.ok(await li.locator("[data-leida]").isVisible());
+          }
+          assert.equal((await avance()).length, await lista.count());
+          await page.reload();
+          await page.locator("[data-progreso-texto]").waitFor();
+          assert.equal(await page.locator("[data-leida]:visible").count(), await lista.count());
+          assert.equal(await page.locator(".cap-practica details[open]").count(), 0);
+          const idioma = page.locator(".encabezado a.idioma").first();
+          if (await idioma.count()) {
+            const n = await lista.count();
+            await idioma.click();
+            await page.locator("[data-progreso-texto]").waitFor();
+            assert.equal(new URL(page.url()).hash, "#" + pregunta);
+            assert.equal(await page.locator("[data-leida]:visible").count(), n);
+            await page.goBack();
+          }
+        } else {
+          await lista.first().locator(".cap-respuesta summary").first().click();
+          assert.ok(await lista.first().locator(".cap-respuesta").first().evaluate((x) => x.open));
+        }
+        await lista.last().locator(".cap-siguiente").click();
+        assert.equal(new URL(page.url()).hash, "#cap-fin");
+        await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+        assert.ok(await sinDesborde(), "desborde al duplicar la letra");
+        assert.deepEqual(errores, []);
+        console.log(`ok ${ruta} (lectura continua, ${width}px, ${javaScriptEnabled ? "con" : "sin"} JS)`);
+      } catch (e) {
+        fallas.push(ruta);
+        console.error(`FALLA ${ruta} (${width}px, JS=${javaScriptEnabled}): ${e.stack}`);
+      } finally {
+        await contexto.close();
+      }
+    }
+  }
+}
+
+// En el taller de ejemplo, cambiar de idioma no debe enviar la consulta ni siquiera en Referer.
+async function probarPrivacidadIdioma() {
+  const taller = JSON.parse(readFileSync(join(raizRepo, "tools/fixtures/atajo/capsulas.json"), "utf8"));
+  const inicio = `/atajos/${taller.id}/`;
+  if (!existsSync(join(DIST, inicio)) && !process.env.ATAJOS?.split(",").includes("tools/fixtures/atajo")) return;
+
+  for (const javaScriptEnabled of [true, false]) {
+    const page = await navegador.newPage({ javaScriptEnabled });
+    try {
+      page.setDefaultTimeout(5000);
+      await page.route("**/*", (r) => new URL(r.request().url()).origin === base ? r.continue() : r.abort());
+      for (const unidad of [...taller.unidades.slice(0, 2).map((u) => u.id), "repaso"]) {
+        for (const en of [false, true]) {
+          const ruta = `${inicio}${unidad}/`;
+          const origen = base + (en ? "/en" : "") + ruta;
+          const destino = base + (en ? "" : "/en") + ruta;
+          await page.goto(origen + "?privada=mock#c-01");
+          const [peticion] = await Promise.all([
+            page.waitForRequest((r) => r.isNavigationRequest() && r.frame() === page.mainFrame()),
+            page.locator(`.encabezado a.idioma[hreflang="${en ? "es" : "en"}"]`).click(),
+          ]);
+          assert.equal(peticion.url(), destino, "la petición debe ir al otro idioma sin consulta");
+          assert.equal((await peticion.response())?.status(), 200, "el destino debe existir");
+          assert.equal(await peticion.headerValue("referer"), null, `Referer desde ${origen} con JS=${javaScriptEnabled}`);
+          assert.equal(page.url().split("#")[0], destino);
+          console.log(`ok ${origen} (idioma sin consulta ni Referer, JS=${javaScriptEnabled})`);
+        }
+      }
+    } finally {
+      await page.close();
+    }
+  }
+}
+
 async function probarCursos() {
+  await probarPrivacidadIdioma();
+  for (const ruta of continuas) await probarContinua(ruta);
+  for (const ruta of continuas) await probarPagina(ruta, probarRepasoCapsulas);
   for (const ruta of conCapsulas) await probarPagina(ruta, probarCapsulas);
   for (const ruta of conCapsulas) await probarPagina(ruta, probarRepasoCapsulas);
   for (const ruta of conRepasoCapsulas) await probarPagina(ruta, probarPaginaRepaso);
@@ -3267,17 +3386,37 @@ async function probarCapsulas(page) {
  */
 async function probarRepasoCapsulas(page) {
   const datos = JSON.parse(await page.locator("[data-capsulas-datos]").textContent());
-  const id = datos.catalogo[0].id;
-  await page.evaluate(([c, i]) => {
-    const hace = new Date(Date.now() - 3 * 86_400_000).toISOString();
-    localStorage.setItem(`gufa:${c}:${i}`, JSON.stringify({ completos: ["leida"], fechas: { leida: hace }, entregas: {}, autoev: {}, repasos: {} }));
-  }, [datos.curso, id]);
+  const continuas = page.locator("[data-continua] > li[data-id]");
+  // Reproducir el avance del mazo anterior, sin depender del guardado de la vista nueva.
+  const heredado = (await continuas.count()) >= 2;
+  const id = heredado ? await continuas.first().getAttribute("data-id") : datos.catalogo[0].id;
+  const respuestas = heredado ? await continuas.first().locator("form.cap-pregunta").evaluateAll((forms) =>
+    Object.fromEntries(forms.map(({ dataset }) => [dataset.pregunta, { respuesta: dataset.correcta ?? "OK", correcta: true }]))) : {};
+  const anterior = await page.evaluate(([c, i, autoev]) => {
+    const clave = `gufa:${c}:${i}`;
+    const estado = { completos: ["leida"], fechas: {}, entregas: {}, autoev, repasos: {} };
+    const fecha = new Date();
+    fecha.setDate(fecha.getDate() - 3);
+    estado.fechas.leida = fecha.toISOString();
+    localStorage.setItem(clave, JSON.stringify(estado));
+    return estado;
+  }, [datos.curso, id, respuestas]);
   await page.reload({ waitUntil: "load" });
   const repaso = page.locator(".cap-repaso").first();
   await repaso.waitFor({ timeout: 5000 });
+  if (heredado) {
+    assert.ok(await continuas.first().locator("[data-leida]").isVisible());
+    assert.ok(await continuas.nth(1).locator("[data-leida]").isHidden());
+    assert.equal(await page.locator("[data-continua] > li[data-id] + .cap-repaso + li[data-id]").getAttribute("data-id"),
+      await continuas.nth(1).getAttribute("data-id"), "el repaso va entre la leída y la primera pendiente");
+  }
   assert.match((await repaso.locator("[data-repaso-titulo]").textContent()) ?? "", /3/, "dice hace cuántos días la leyó");
   await contestarTarjeta(repaso, false);
   const guardado = await page.evaluate(([c, i]) => JSON.parse(localStorage.getItem(`gufa:${c}:${i}`)), [datos.curso, id]);
+  if (heredado) {
+    assert.equal(guardado.fechas.leida, anterior.fechas.leida);
+    for (const [pregunta, respuesta] of Object.entries(anterior.autoev)) assert.deepEqual(guardado.autoev[pregunta], respuesta);
+  }
   const primera = Object.keys(guardado.autoev).find((k) => k.startsWith("repaso-3-1-"));
   assert.ok(primera, "el repaso queda guardado como repaso-3-1-<pregunta>");
   await page.reload({ waitUntil: "load" });
@@ -3799,7 +3938,7 @@ async function assertTexto(locator, re, como = "texto") {
   assert.match((await leer()) ?? "", re);
 }
 
-const todas = lista.length + conEvaluarte.length + conVerdaderoFalso.length + conDesafio.length + conMedios.length + conDecision.length + 2 * conCapsulas.length + conRepasoCapsulas.length;
+const todas = lista.length + conEvaluarte.length + conVerdaderoFalso.length + conDesafio.length + conMedios.length + conDecision.length + 5 * continuas.length + 2 * conCapsulas.length + conRepasoCapsulas.length;
 if (fallas.length) {
   console.error(`\n${fallas.length} de ${todas} páginas fallaron.`);
   process.exit(1);

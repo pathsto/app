@@ -215,10 +215,14 @@ test("sumar carpetas al repo de atajos crea el índice, el curso y el repaso en 
   const tmp = mkdtempSync(join(raiz, "site", "dist-prueba-"));
   const dist = join(tmp, "salida");
   const individual = join(tmp, "otro-nombre-de-clon");
-  const env = { ...process.env, CAMINOS_JSON: CONFIG, ATAJOS: [tmp, individual].join(","), WIKIPEDIA_CACHE: CACHE, WIKIPEDIA: "no" };
+  const env = { ...process.env, CAMINOS_JSON: CONFIG, ATAJOS: [tmp, individual, "tools/fixtures/atajo"].join(","), WIKIPEDIA_CACHE: CACHE, WIKIPEDIA: "no" };
   for (const v of ["CAMINOS", "CARRERAS", "CONTENT_DIR", "BASES", "CAPSULAS"]) delete env[v];
   try {
     writeFileSync(join(tmp, "atajos.json"), JSON.stringify({ atajos: [{ id: "corto-uno", carpeta: "corto-uno", estado: "publicado", titulo: "Cápsulas de ejemplo (ficticias)" }] }));
+    const copia = join(tmp, "atajos", "otro-taller");
+    cpSync(join(raiz, "tools/fixtures/atajo"), copia, { recursive: true });
+    const archivo = join(copia, "capsulas.json");
+    writeFileSync(archivo, JSON.stringify({ ...JSON.parse(readFileSync(archivo)), id: "otro-taller" }));
     const ids = ["corto-dos", "corto-uno", "independiente", "sin-traduccion", "retirada"];
     for (const id of ids) {
       const dir = id === "independiente" ? individual : join(tmp, "atajos", id);
@@ -269,6 +273,31 @@ test("sumar carpetas al repo de atajos crea el índice, el curso y el repaso en 
       assert.ok(indice.indexOf("corto-uno/") < indice.indexOf("corto-dos/"));
       assert.match(indice, pre === "/" ? /Borrador/ : /Draft/);
       assert.match(indice, pre === "/" ? /Cápsulas de ejemplo/ : /Example capsules/);
+      for (const id of ["otro-taller", "taller-ficticio"]) {
+        const ruta = base + id + "/";
+        const pagina = leer(ruta + "contar/index.html");
+        assert.match(pagina, /data-continua/);
+        assert.doesNotMatch(pagina, /cap-mazo|data-preguntame|Agrupá las visitas|Group visits/);
+        assert.match(pagina, pre === "/" ? /color == &quot;roja&quot; or tamaño == &quot;grande&quot;/ : /color == &quot;red&quot; or size == &quot;large&quot;/);
+        assert.match(pagina, pre === "/" ? /paquetes frágiles o pesados/ : /packages that are fragile or heavy/);
+        assert.doesNotMatch(pagina, /Qué representa una fila|What does one row represent/);
+        assert.match(pagina, /href="#c-02-practica"/);
+        assert.match(pagina, /cap-fuentes/);
+        assert.match(pagina, pre === "/" ? /Una fila puede cumplir/ : /A row can meet/);
+        for (const texto of pre === "/" ? ["Ejemplo resuelto", "Llegan tres", "El total es tres"] : ["Worked example", "Three tags", "The total is three"]) {
+          assert.equal(pagina.split(texto).length, 2);
+          for (const f of ["entrada/index.html", "cierre/index.html", "repaso/index.html", "preguntas.json"]) assert.ok(!leer(ruta + f).includes(texto));
+        }
+        const inicio = leer(ruta + "index.html");
+        for (const ancla of ["c-01", "c-01-pregunta-1"]) assert.ok(inicio.includes(`href="${ruta}contar/#${ancla}"`));
+        for (const c of Object.values(JSON.parse(leer(ruta + "preguntas.json")).capsulas)) {
+          const [url, ancla] = c.href.split("#");
+          const html = leer(url + "index.html");
+          for (const a of [ancla, ancla + "-pregunta-1"]) assert.equal(html.split(` id="${a}"`).length, 2);
+          if (html !== pagina) assert.match(html, /class="cap-mazo"/);
+        }
+        for (const u of ["entrada", "cierre"]) assert.ok(pagina.includes(`href="${ruta}${u}/"`));
+      }
       const suelto = leer(base + "independiente/index.html");
       assert.ok(suelto.includes(`href="https://github.com/ejemplo/curso_suelto/blob/main/proyecto/guia${pre === "/" ? "" : ".en"}.md"`));
       assert.match(suelto, /href="https:\/\/github.com\/ejemplo\/curso_suelto\/tree\/main\/proyecto\/codigo\/"/);

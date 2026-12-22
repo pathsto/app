@@ -12,7 +12,8 @@
     "saltar": "Skip to content",
     "vecinas": "Previous and next page",
     "anterior": "Previous",
-    "siguiente": "Next"
+    "siguiente": "Next",
+    "descripcionAtajos": "Open learning: {{caminos}}, shortcuts and capsules, made in public repos."
   },
   "pie": {
     "repos": "Repos on GitHub",
@@ -30,128 +31,52 @@
   },
   "portada": {
     "titulo": "Paths To · Open learning",
-    "nombre": "Paths To",
-    "h1": "Learn for free, all your life",
-    "bajada": "Paths To is open learning: long {{caminos}}, studied {{tramo}} by {{tramo}}, and short capsules. All the material is in public repos that anyone can read and improve.",
-    "verOferta": "See what you can study",
-    "probar": "See a class",
+    "h1": "What do you want to study?",
+    "bajada": "Paths To is a place to study for free without an account, using open materials anyone can improve.",
     "empezar": "Start the first class",
-    "distinto": {
-      "titulo": "How it's different",
-      "abierto": {
-        "titulo": "Open, with free licenses",
-        "texto": "The material and the code are in public repos. You don't pay to study or to take the assessments."
-      },
-      "sinNotas": {
-        "titulo": "No dates, grades or degrees",
-        "texto": "There are no terms: you move to the next {{tramo}} when its assessment shows you know it."
-      },
-      "pregunta": {
-        "titulo": "Many classes start with a question",
-        "texto": "Before reading, you choose an answer with what you know; after reading, the same question comes back and you compare."
-      }
-    },
-    "como": {
-      "titulo": "How you learn",
-      "texto": "Classes and capsules are built mostly on three techniques studied in the psychology of learning.",
-      "recuperacion": {
-        "titulo": "Retrieval practice",
-        "texto": "Remembering without looking, instead of rereading: after each reading, the checks and the self-assessment ask you to answer from memory, and you see the answer after replying.",
-        "fuente": "Source: [Roediger and Karpicke, 2006](https://doi.org/10.1111/j.1467-9280.2006.01693.x)."
-      },
-      "espaciado": {
-        "titulo": "Spaced practice",
-        "texto": "Coming back to what you studied days later: classes start with a review of the earlier ones, My progress brings back what you got wrong or marked “I don't know” after 1, 7 and 21 days, and capsules repeat questions after 1, 3, 7 and 21 days.",
-        "fuente": "Source: [Cepeda et al., 2006](https://doi.org/10.1037/0033-2909.132.3.354)."
-      },
-      "devolucion": {
-        "titulo": "Feedback that explains",
-        "texto": "When you answer a check you see right away the expected answer and why; in multiple-choice questions, also whether you got it right. The question before reading is corrected when it comes back, after the reading.",
-        "fuente": "Source: [Hattie and Timperley, 2007](https://doi.org/10.3102/003465430298487)."
-      },
-      "ejemplo": "Example: the start of a class",
-      "decidi": "Before reading, decide",
-      "irClase": "Go to the class",
-      "escuchar": "Readings can be read aloud to you, and the text can be made larger.",
-      "escucharMas": "[More in How Paths To works](/en/acerca/#how-you-study)"
-    },
-    "oferta": {
-      "titulo": "What you can study",
-      "texto": "There are {{caminos}} and courses in capsules, each one in its own GitHub repo. Each {{camino}} says how much material it has today."
+    "clase": "First class",
+    "primeraClase": "First class in {tema}",
+    "capsula": "First capsule",
+    "primeraCapsula": "First capsule in {tema}",
+    "duracion": {
+      "one": "1 capsule · {min} min of reading and questions",
+      "other": "{n} capsules · {min} min of reading and questions"
     },
     "carreras": {
       "titulo": "{{Caminos}}",
-      "una": "A long plan, with {{tramos}} that have classes, challenges and assessments.",
-      "varias": "Long plans, with {{tramos}} that have classes, challenges and assessments. There are {cantidad}.",
+      "texto": "Study {{tramo}} by {{tramo}} with classes, challenges and assessments.",
       "otras": "Other {{caminos}}",
-      "areas": "Areas",
-      "plan": {
-        "one": "{n} {{tramo}}",
-        "other": "{n} {{tramos}}"
+      "disponibles": {
+        "one": "1 class available",
+        "other": "{n} classes available"
       },
-      "yProyecto": " and a final project",
-      "enPasos": {
-        "one": ", in one step.",
-        "other": ", in {n} steps."
-      },
-      "estado": "{material} with a syllabus and {clases} to take today.",
-      "conMaterial": {
-        "one": "{n} {{tramo}}",
-        "other": "{n} {{tramos}}"
-      },
-      "clasesN": {
-        "one": "one class",
-        "other": "{n} classes"
-      },
-      "sinClases": "There are no classes to take yet.",
-      "correlatividades": "See the order of the {{tramos}}",
-      "repo": "See the repo on GitHub",
-      "entrar": "See the {{camino}}"
+      "sinClases": "No classes available yet."
     },
-    "aportar": {
-      "titulo": "How to contribute",
-      "texto": "The material isn't a fixed syllabus: it gets corrected and expanded when the subject changes or a better way to explain it comes up. Anyone can suggest an explanation, an exercise or a correction, and comment on what others suggest. To report an error, every class and every challenge has a link. Since work is changing with agents, the material also has to be able to adapt to that change.",
-      "carrera": "{carrera} repo",
-      "app": "Repo of the app and this site",
-      "github": "Suggesting changes takes a GitHub account, and what you suggest is public."
+    "atajos": {
+      "titulo": "Shortcuts",
+      "texto": "Answer a specific question. Allow more time for any extra practice.",
+      "duracion": {
+        "one": "1 part · {min} min of reading and questions",
+        "other": "{n} parts · {min} min of reading and questions"
+      },
+      "empezar": "Start",
+      "inicio": "Start {tema}"
     },
     "capsulas": {
-      "titulo": "Courses in capsules"
+      "titulo": "Capsules",
+      "texto": "Learn one idea in a few minutes and come back another day to review it."
     },
-    "esquema": {
-      "arma": {
-        "titulo": "How it's put together",
-        "camino": "Repo of a {{camino}}",
-        "caminoNota": "a repo is a public folder of files with its history of changes; this one has the {{camino}}'s plan, classes and challenges",
-        "base": "Base repo",
-        "baseNota": "the shared {{tramos}}, used by several {{caminos}}",
-        "comparte": "uses {{tramos}} from the base repo",
-        "sitio": "This site",
-        "sitioNota": "reads the repos and builds the classes",
-        "texto": "When it's built, the site reads all the repos. What several {{caminos}} use is kept once, in the base repo.",
-        "capsulas": "Repo of a capsule course",
-        "capsulasNota": "its capsules, one idea per screen, and its reviews"
-      },
-      "cambia": {
-        "titulo": "How it changes",
-        "propone": "Someone suggests a change",
-        "proponeNota": "with a pull request: a public change request that anyone can read and comment on",
-        "revisa": "It's discussed and tested",
-        "revisaNota": "the automatic checks run, anyone can comment while it's open, and whoever looks after the repo accepts it or asks for changes",
-        "entra": "It goes into the repo",
-        "entraNota": "and stays in its history",
-        "sitio": "The site rebuilds itself",
-        "sitioNota": "on its own, with the change",
-        "fork": "Copy it whole (fork):",
-        "forkNota": "anyone can make a copy of the repo, take the material and run it somewhere else."
-      }
+    "como": {
+      "titulo": "How you learn",
+      "texto": "Many classes start with a question. After reading, you compare your answer and review what you found difficult. With JavaScript enabled, your browser saves your progress.",
+      "url": "/en/acerca/#how-you-study",
+      "datos": "Your data",
+      "urlDatos": "/en/acerca/#your-data"
     },
-    "porDonde": {
-      "titulo": "Where to start",
-      "texto": "You don't need to enroll to start. In a {{camino}}, start with its first class; the {{camino}}'s page says what's worth knowing before. In a capsule course, start with the first capsule.",
-      "datos": "There are no accounts and no emails: your progress stays in your browser, and to continue on another device you can create a key.",
-      "datosMas": "[More about your data](/en/acerca/#your-data)",
-      "atajo": "A shortcut is a short course on one specific question: pick one in “See all shortcuts” and start with its first capsule."
+    "aportar": {
+      "texto": "You can correct an example or suggest new material on GitHub. As agents change how we work, we update the examples too.",
+      "mas": "How the material changes",
+      "url": "/en/acerca/#the-content"
     }
   },
   "inicio": {

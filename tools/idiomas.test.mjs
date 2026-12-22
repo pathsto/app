@@ -190,6 +190,20 @@ test("ordenarVoces elige voces del idioma de la página y saca las de efectos", 
   assert.deepEqual(ordenarVoces(voces).map((x) => x.name), ["Paulina"], "sin idioma, castellano como antes");
 });
 
+test("la portada cuenta solo los minutos de lectura y preguntas", async () => {
+  const { crearTraductor } = await import("../site/src/lib/traductor.ts");
+  for (const idioma of ["es", "en"]) {
+    const t = crearTraductor(idioma, JSON.parse(readFileSync(join(tools, `../site/src/textos/${idioma}.json`), "utf8")));
+    for (const clave of ["portada.duracion", "portada.atajos.duracion"]) {
+      for (const n of [1, 3]) {
+        const texto = t(clave, { n, min: 7 });
+        assert.doesNotMatch(texto, /min (?:en )?total/i);
+        assert.match(texto, idioma === "es" ? /7 min de lectura y preguntas$/ : /7 min of reading and questions$/);
+      }
+    }
+  }
+});
+
 test("la interfaz: árbol de textos con plurales, listas y respaldo en castellano", async () => {
   const { crearTraductor } = await import("../site/src/lib/traductor.ts");
   const es = JSON.parse(readFileSync(join(tools, "../site/src/textos/es.json"), "utf8"));
@@ -203,7 +217,7 @@ test("la interfaz: árbol de textos con plurales, listas y respaldo en castellan
   const conLista = crearTraductor("en", { a: { b: ["uno", "dos"] } }, { a: { b: ["x"] }, c: ["y"] });
   assert.deepEqual(conLista.lista("a.b"), ["uno", "dos"]);
   assert.deepEqual(conLista.lista("c"), ["y"], "una lista que falta sale del respaldo");
-  assert.equal(t("portada.distinto.abierto.titulo"), "Open, with free licenses");
+  assert.equal(t("portada.como.titulo"), "How you learn");
   assert.equal(t.hay("recurso.tipo.podcast"), false);
   assert.throws(() => t("no.existe"), /falta el texto no\.existe/);
 });

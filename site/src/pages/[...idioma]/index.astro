@@ -5,7 +5,7 @@ import { idiomas, parametroIdioma, prefijo, urlEn } from "../../lib/contenido";
 import { planesDeCarreras, clasesDelPlan, ejemploCompartido } from "../../lib/indice";
 import { traductor } from "../../lib/textos";
 import { agruparPorVertical } from "../../../../tools/verticales.mjs";
-import { cursos, catalogoDelCurso, preguntaDePortada, urlCurso } from "../../lib/capsulas";
+import { cursos, tieneLecciones, catalogoDelCurso, preguntaDePortada, urlCurso } from "../../lib/capsulas";
 
 export function getStaticPaths() {
   return idiomas().map((idioma) => ({ params: { idioma: parametroIdioma(idioma) }, props: { idioma } }));
@@ -26,6 +26,7 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
     pregunta: id === "atajos" ? preguntaDePortada(c, idioma) : undefined,
     borrador: c.borrador,
     href: urlCurso(idioma, c),
+    conLecciones: tieneLecciones(c),
     lecturas: catalogoDelCurso(c, idioma),
   })),
 })).filter(({ temas }) => temas.length);
@@ -88,7 +89,7 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
           <h3 id={`${id}-titulo`}>{t(`portada.${id}.titulo`)}</h3>
           <p>{t(`portada.${id}.texto`)}</p>
           <ul class="gufa-carreras">
-            {temas.map(({ titulo, pregunta, borrador, href, lecturas }) => (
+            {temas.map(({ titulo, pregunta, borrador, href, lecturas, conLecciones }) => (
               <li>
                 <h4 class="tarjeta-titulo"><a href={href}>{titulo}</a></h4>
                 {pregunta && <p>{pregunta}</p>}
@@ -96,7 +97,7 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
                   <>
                     <p class="duracion">
                       {borrador && <strong>{t("atajos.borrador")} · </strong>}
-                      {t(id === "atajos" ? "portada.atajos.duracion" : "portada.duracion", {
+                      {conLecciones ? t("atajos.partes", { n: lecturas.length }) : t(id === "atajos" ? "portada.atajos.duracion" : "portada.duracion", {
                         n: lecturas.length,
                         min: lecturas.reduce((s, l) => s + l.minutos, 0),
                       })}

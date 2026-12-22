@@ -1016,7 +1016,11 @@
     "borrador": "Borrador",
     "titulo": "Atajos",
     "rotulo": "Atajo",
-    "descripcion": "Cursos cortos que responden una pregunta concreta. Cada cápsula tiene una lectura y preguntas para repasar.",
+    "descripcion": "Cada atajo responde una pregunta concreta. Explorá ejemplos, poné a prueba lo que aprendiste y volvé a repasar.",
+    "partes": {
+      "one": "1 parte",
+      "other": "{n} partes"
+    },
     "oferta": "Hay caminos, atajos y cursos en cápsulas, cada uno en su propio repo de GitHub. Cada camino dice cuánto material tiene hoy.",
     "ver": "Ver los atajos",
     "repo": "Repo de atajos",

@@ -303,6 +303,11 @@ export function catalogoDelCurso(c: Curso, idioma = original()) {
   );
 }
 
+/** Los minutos de las fichas no cubren las lecciones del atajo. */
+export function tieneLecciones(c: Curso) {
+  return c.coleccion === "atajos" && existsSync(join(c.dir, "lecciones.json"));
+}
+
 /** Solo una unidad declarada de un atajo cambia de presentación. */
 export function leccionesDe(c: Curso, u: Unidad, idioma: string) {
   if (c.coleccion !== "atajos") return null;

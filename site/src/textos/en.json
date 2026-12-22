@@ -1016,7 +1016,11 @@
     "borrador": "Draft",
     "titulo": "Shortcuts",
     "rotulo": "Shortcut",
-    "descripcion": "Short courses that answer one specific question. Each capsule has a reading and review questions.",
+    "descripcion": "Each shortcut answers a specific question. Explore examples, test what you’ve learned and come back to review.",
+    "partes": {
+      "one": "1 part",
+      "other": "{n} parts"
+    },
     "oferta": "There are {{caminos}}, shortcuts and courses in capsules, each one in its own GitHub repo. Each {{camino}} says how much material it has today.",
     "ver": "See all shortcuts",
     "repo": "Shortcuts repo",

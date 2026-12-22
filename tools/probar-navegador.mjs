@@ -177,8 +177,16 @@ const navegador = await chromium.launch();
 const fallas = [];
 let comunes = 0;
 
+// Cada clase tiene su propio contexto, reloj y avance. Probar dos a la vez permite recorrer
+// todos los caminos en CI sin que la espera de una interacción frene la otra clase.
+async function deADos(rutas, probar) {
+  for (let i = 0; i < rutas.length; i += 2) {
+    await Promise.all(rutas.slice(i, i + 2).map((ruta) => probar(ruta)));
+  }
+}
+
 try {
-  for (const ruta of lista) {
+  await deADos(lista, async (ruta) => {
     const contexto = await navegador.newContext();
     // La fecha de cada paso y «hoy» en Mi avance salen del reloj del navegador: con uno fijo, al mediodía, la prueba no
     // falla si la medianoche cae entre guardar los pasos y mirar la tira (los timers siguen andando).
@@ -257,7 +265,7 @@ try {
     } finally {
       await contexto.close();
     }
-  }
+  });
 
   for (const ruta of conEvaluarte) await probarPagina(ruta, probarEvaluarte);
   for (const ruta of conVerdaderoFalso) await probarPagina(ruta, probarVerdaderoFalso);
@@ -288,7 +296,7 @@ try {
   for (const ruta of conCapsulas) await probarPlegado(ruta);
   for (const ruta of conCapsulas) await probarPantallaBaja(ruta);
   for (const ruta of conCapsulas.slice(0, 1)) await probarCapsulasSinJs(ruta);
-  for (const ruta of conDecision) await probarPagina(ruta, probarSeguirDesdeDecision);
+  await deADos(conDecision, (ruta) => probarPagina(ruta, probarSeguirDesdeDecision));
   for (const ruta of conDecision) await probarSeguirEnCelu(ruta);
 } finally {
   await navegador.close();

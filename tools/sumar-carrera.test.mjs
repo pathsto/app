@@ -208,9 +208,15 @@ test("sumar carpetas al repo de atajos crea el índice, el curso y el repaso en 
   const env = { ...process.env, CAMINOS_JSON: CONFIG, ATAJOS: tmp, WIKIPEDIA_CACHE: CACHE, WIKIPEDIA: "no" };
   for (const v of ["CAMINOS", "CARRERAS", "CONTENT_DIR", "BASES", "CAPSULAS"]) delete env[v];
   try {
+    writeFileSync(join(tmp, "atajos.json"), JSON.stringify({ atajos: [{ id: "corto-uno", carpeta: "corto-uno", estado: "publicado", titulo: "Cápsulas de ejemplo (ficticias)" }] }));
     for (const id of ["corto-dos", "corto-uno"]) {
-      const dir = join(tmp, id);
+      const dir = join(tmp, "atajos", id);
       cpSync(join(raiz, "tools/ejemplo-capsulas"), dir, { recursive: true });
+      for (const sufijo of ["", ".en"]) {
+        const archivo = join(dir, `INICIO${sufijo}.md`);
+        const ruta = "./unidades/01-mirar/01-una-sola-idea/";
+        writeFileSync(archivo, readFileSync(archivo, "utf8") + `\n[T](${ruta}texto${sufijo}.md) [P](${ruta}capsula${sufijo}.json) [F](recursos${sufijo}.json)\n`);
+      }
       const plan = join(dir, "capsulas.json");
       writeFileSync(plan, JSON.stringify({ ...JSON.parse(readFileSync(plan, "utf8")), id, repo: "ejemplo/cortos" }));
     }
@@ -220,18 +226,23 @@ test("sumar carpetas al repo de atajos crea el índice, el curso y el repaso en 
       const base = pre + "atajos/";
       assert.ok(leer(pre + "index.html").includes(`href="${base}"`));
       const indice = leer(base + "index.html");
+      assert.ok(indice.indexOf("corto-uno/") < indice.indexOf("corto-dos/"));
+      assert.match(indice, pre === "/" ? /Borrador/ : /Draft/);
       assert.match(indice, pre === "/" ? /Cápsulas de ejemplo/ : /Example capsules/);
       for (const id of ["corto-uno", "corto-dos"]) {
         const ruta = base + id + "/";
         assert.ok(indice.includes(`href="${ruta}"`));
         assert.ok(leer(ruta + "index.html").includes(`href="${ruta}mirar/#c-01"`));
+        assert.ok(leer(ruta + "index.html").includes(`href="${ruta}mirar/#c-01-pregunta-1"`));
+        assert.match(leer(ruta + "index.html"), /href="#fuentes"/);
+        assert.match(leer(ruta + "mirar/index.html"), /id="c-01-pregunta-1"/);
         assert.ok(leer(ruta + "mirar/index.html").includes(`"curso":"${id}"`));
         assert.match(leer(ruta + "repaso/index.html"), /cap-mazo-repaso/);
         assert.equal(JSON.parse(leer(ruta + "preguntas.json")).capsulas["mirar/01"].href, ruta + "mirar/#c-01");
         assert.ok(!existsSync(join(dist, pre, "capsulas", id)));
       }
     }
-    cpSync(join(tmp, "corto-uno"), join(tmp, "otro"), { recursive: true });
+    cpSync(join(tmp, "atajos", "corto-uno"), join(tmp, "atajos", "otro"), { recursive: true });
     assert.throws(() => execFileSync(process.execPath, ["tools/validar.mjs"], { cwd: raiz, env, stdio: "pipe" }), /el id corto-uno ya lo usa/);
   } finally {
     rmSync(tmp, { recursive: true, force: true });

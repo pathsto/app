@@ -1075,6 +1075,7 @@
     "malOtra": "Before reading you had chosen “{opcion}”, which wasn't right either. Go back to the reading before you continue."
   },
   "atajos": {
+    "borrador": "Draft",
     "titulo": "Shortcuts",
     "rotulo": "Shortcut",
     "descripcion": "Short courses on a single topic. Each capsule includes a reading and review questions.",

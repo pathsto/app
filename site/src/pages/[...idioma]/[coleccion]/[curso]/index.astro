@@ -5,8 +5,8 @@
 import Pagina from "../../../../layouts/Pagina.astro";
 import Md from "../../../../components/Md.astro";
 import "../../../../styles/capsulas.css";
-import { idiomas, parametroIdioma, prefijo } from "../../../../lib/contenido";
-import { cursos, conMaterial, escritas, inicio, urlCurso, ancla, idCapsula, tipoDe, catalogoDelCurso, repasoDe, type Curso } from "../../../../lib/capsulas";
+import { idiomas, mdLinea, parametroIdioma, prefijo } from "../../../../lib/contenido";
+import { cursos, conMaterial, escritas, inicio, recursos, urlCurso, ancla, idCapsula, tipoDe, catalogoDelCurso, repasoDe, type Curso } from "../../../../lib/capsulas";
 import { traductor } from "../../../../lib/textos";
 
 export function getStaticPaths() {
@@ -16,6 +16,7 @@ const { curso, idioma } = Astro.props as { curso: Curso; idioma: string };
 const t = traductor(idioma);
 const atajo = curso.coleccion === "atajos";
 const presentacion = inicio(curso, idioma);
+const fuentes = atajo ? [...recursos(curso, idioma).values()] : [];
 const catalogo = catalogoDelCurso(curso, idioma);
 const primera = catalogo[0];
 const datos = { curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("capsulas.repasar", { n: 1 }), other: t("capsulas.repasar", { n: "{n}" }) }, catalogo: catalogo.map(({ id, titulo, href }) => ({ id, titulo, href })), seguir: t("capsulas.seguir", { titulo: "{titulo}" }), terminado: t("capsulas.terminado"), leidas: t("capsulas.leidas", { n: "{n}", total: "{total}" }) };
@@ -24,7 +25,7 @@ const datos = { curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("cap
 <Pagina titulo={curso.titulo} idioma={idioma} descripcion={curso.descripcion} cabecera="hero" rotulo={t(atajo ? "atajos.rotulo" : "capsulas.rotuloCurso")}>
   <Fragment slot="bajada">
     {curso.descripcion && <p class="bajada">{curso.descripcion}</p>}
-    <p class="gufa-nota">{t("capsulas.resumen", { n: curso.unidades.length })} {t("capsulas.publicadas", { n: catalogo.length })}.</p>
+    <p class="gufa-nota">{t("capsulas.resumen", { n: curso.unidades.length })} {t(atajo ? "capsulas.cuenta" : "capsulas.publicadas", { n: catalogo.length })}.</p>
     {
       primera && (
         <div class="acciones" data-curso-acciones>
@@ -71,6 +72,16 @@ const datos = { curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("cap
       })
     }
   </section>
+  {fuentes.length > 0 && (
+    <section class="seccion lectura" aria-labelledby="fuentes">
+      <h2 id="fuentes">{t("capsulas.fuentes")}</h2>
+      <ul>
+        {fuentes.map((r) => (
+          <li><a href={r.url} hreflang={r.idioma}>{r.titulo ?? r.url}</a>, {r.autor}. <span set:html={mdLinea(r.por_que)} /></li>
+        ))}
+      </ul>
+    </section>
+  )}
 </Pagina>
 
 <script>

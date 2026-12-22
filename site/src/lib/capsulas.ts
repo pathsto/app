@@ -11,7 +11,7 @@ import { carpetaUnidad, colorDe, iconoDe, idCapsula, leerDiagrama, partesDe, rep
 import { traductor } from "./textos.ts";
 import { estadoTraduccion, leerEn, leerMd, md, mdLinea, original, prefijo, type Cobertura, type Pregunta, type Recurso } from "./contenido.ts";
 
-const carpetas = (): { dir: string; atajo?: boolean }[] => JSON.parse(process.env.GUFA_CAPSULAS ?? "[]");
+const carpetas = (): { dir: string; atajo?: "borrador" | "publicado" }[] => JSON.parse(process.env.GUFA_CAPSULAS ?? "[]");
 
 export interface CapsulaDelPlan {
   numero: number;
@@ -28,6 +28,7 @@ export interface Unidad {
   capsulas: CapsulaDelPlan[];
 }
 export interface Curso {
+  borrador: boolean;
   coleccion: "capsulas" | "atajos";
   id: string;
   titulo: string;
@@ -76,10 +77,10 @@ export interface Parte {
 
 /** Los cursos configurados, en el orden de carreras.json, en un idioma. */
 export function cursos(idioma = original()): Curso[] {
-  type Plan = Omit<Curso, "dir" | "coleccion">;
+  type Plan = Omit<Curso, "dir" | "coleccion" | "borrador">;
   return carpetas().map(({ dir, atajo }) => {
     const plan = leerEn<Plan>(join(dir, "capsulas.json"), idioma);
-    return { ...(conReposVigentes(plan) as Plan), dir, coleccion: atajo ? "atajos" : "capsulas" };
+    return { ...(conReposVigentes(plan) as Plan), dir, borrador: atajo === "borrador", coleccion: atajo ? "atajos" : "capsulas" };
   });
 }
 
@@ -179,7 +180,25 @@ export function recursos(c: Curso, idioma = original()): Map<string, Recurso> {
 export function inicio(c: Curso, idioma = original()): { html: string; idioma: string } | null {
   if (!existsSync(join(c.dir, "INICIO.md"))) return null;
   const { texto, idioma: en } = leerMd(c.dir, "INICIO.md", idioma);
-  return { html: marked.parse(texto.replace(/<!--[\s\S]*?-->/g, "").replace(/^\s*# .*\n/, ""), { async: false }), idioma: en };
+  let html = marked.parse(texto.replace(/<!--[\s\S]*?-->/g, "").replace(/^\s*# .*\n/, ""), { async: false });
+  if (c.coleccion === "atajos") {
+    // En GitHub los enlaces de INICIO abren archivos. En el sitio llevan a su tarjeta o a las fuentes.
+    const enlaces = new Map<string, string>();
+    for (const u of conMaterial(c)) {
+      for (const k of escritas(u)) {
+        const ruta = `unidades/${carpetaUnidad(u)}/${k.carpeta}/`;
+        const destino = `${urlCurso(idioma, c, u.id)}#${ancla(k.numero)}`;
+        enlaces.set(ruta + "texto.md", destino);
+        enlaces.set(ruta + "capsula.json", destino + "-pregunta-1");
+      }
+    }
+    enlaces.set("recursos.json", "#fuentes");
+    html = html.replace(/href="(?:\.\/)?([^"]+)"/g, (todo, ruta: string) => {
+      const destino = enlaces.get(ruta.replace(/\.[a-z]{2,3}\.(md|json)$/, ".$1"));
+      return destino ? `href="${destino}"` : todo;
+    });
+  }
+  return { html, idioma: en };
 }
 
 /** Una pregunta con sus textos ya en HTML, para la tarjeta y para el repaso. */

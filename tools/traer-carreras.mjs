@@ -35,10 +35,10 @@ function copiasLocales(dirs) {
 }
 
 const disponibles = copiasLocales(locales);
-// La colección no tiene plan en la raíz. Una copia local se identifica por el nombre del repo.
+// Una copia local de la colección se reconoce por su índice o, si está vacía, por el nombre del repo.
 for (const { repo } of atajosConfigurados()) {
   const nombre = basename(repo);
-  const copia = locales.map((dir) => basename(dir) === nombre ? dir : join(dir, nombre)).find((dir) => existsSync(dir));
+  const copia = locales.map((dir) => basename(dir) === nombre || existsSync(join(dir, "atajos.json")) ? dir : join(dir, nombre)).find((dir) => existsSync(dir));
   if (copia) disponibles.set(repo, copia);
 }
 mkdirSync(destino, { recursive: true });

@@ -326,17 +326,22 @@ test("avisos de opciones: la correcta mucho más larga, o casi siempre en el mis
   assert.deepEqual(avisosDeOpciones({ id: "u" }, [{ ruta: "c.json", q: { id: "x", tipo: "abierta" } }]), []);
 });
 
-test("una colección puede estar vacía y solo se leen las carpetas con plan en el primer nivel", () => {
+test("una colección puede estar vacía y solo se leen las carpetas con plan en atajos/", () => {
   const dir = mkdtempSync(join(tmpdir(), "atajos-"));
   try {
     const config = join(dir, "caminos.json");
     writeFileSync(config, JSON.stringify({ atajos: [{ repo: "ejemplo/cortos", dir }] }));
     const env = { CAMINOS_JSON: config };
     assert.deepEqual(cursos(env), []);
-    cpSync(ejemplo, join(dir, ".oculto"), { recursive: true });
-    cpSync(ejemplo, join(dir, "docs", "modelo"), { recursive: true });
-    cpSync(ejemplo, join(dir, "visible"), { recursive: true });
-    assert.deepEqual(cursos(env), [{ dir: join(dir, "visible"), repo: "ejemplo/cortos", atajo: true }]);
+    cpSync(ejemplo, join(dir, "atajos", ".oculto"), { recursive: true });
+    cpSync(ejemplo, join(dir, "atajos", "docs", "modelo"), { recursive: true });
+    cpSync(ejemplo, join(dir, "atajos", "visible"), { recursive: true });
+    assert.deepEqual(cursos(env), [{ dir: join(dir, "atajos", "visible"), repo: "ejemplo/cortos", atajo: "borrador" }]);
+    const indice = join(dir, "atajos.json");
+    writeFileSync(indice, JSON.stringify({ atajos: [{ id: "visible", carpeta: "visible", estado: "publicado" }] }));
+    assert.equal(cursos(env)[0].atajo, "publicado");
+    writeFileSync(indice, JSON.stringify({ atajos: [{ id: "otro", carpeta: "otro", estado: "publicado" }] }));
+    assert.throws(() => cursos(env), /falta atajos\/otro\/capsulas.json/);
     assert.deepEqual(cursos({ ...env, ATAJOS: "" }), []);
     assert.deepEqual(cursos({ ...env, CONTENT_DIR: "tools/ejemplo" }), []);
     assert.ok(RESERVADAS.includes("atajos"));

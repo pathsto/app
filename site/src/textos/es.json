@@ -1075,6 +1075,7 @@
     "malOtra": "Antes de leer habías elegido «{opcion}», que tampoco era la correcta. Volvé a la lectura antes de seguir."
   },
   "atajos": {
+    "borrador": "Borrador",
     "titulo": "Atajos",
     "rotulo": "Atajo",
     "descripcion": "Cursos cortos sobre un tema. Cada cápsula incluye una lectura y preguntas para repasar.",

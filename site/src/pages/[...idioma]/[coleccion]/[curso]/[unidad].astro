@@ -143,7 +143,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                   </section>
                 ))}
                 {preguntas.map((q, k) => (
-                  <section class="cap-tarjeta cap-preguntas" data-pregunta-tarjeta aria-labelledby={`${a}-memoria-${k}`}>
+                  <section id={`${a}-pregunta-${k + 1}`} class="cap-tarjeta cap-preguntas" data-pregunta-tarjeta aria-labelledby={`${a}-memoria-${k}`}>
                     <div class="cap-panel">
                     {pasos(c.partes.length + k + 1)}
                     {k === 0 && <p class="cap-plegado gufa-nota" hidden data-plegado>{t("capsulas.plegado")}</p>}

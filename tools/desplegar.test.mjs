@@ -32,16 +32,17 @@ test("revisarSitio: un sitio chico pasa; el _redirects que arma astro.config.mjs
 
 test("reposDeContenido: los caminos, las bases y los cursos de caminos.json, con su rama", () => {
   const config = JSON.parse(readFileSync(join(raiz, "caminos.json"), "utf8"));
-  const esperados = [...config.caminos, ...config.bases, ...config.capsulas].map((x) => x.repo);
+  const esperados = [...config.caminos, ...config.bases, ...config.capsulas, ...config.atajos].map((x) => x.repo);
   const lista = reposDeContenido();
   assert.deepEqual(lista.map((x) => x.repo), esperados);
   for (const x of lista) assert.ok(x.rama, `${x.repo} tiene rama`);
 });
 
 test("desplegar: los repos van donde los clona traer-carreras", () => {
-  const config = { caminos: [{ repo: "x/camino", antes: ["y/viejo"] }], bases: [{ repo: "x/base", rama: "otra" }], capsulas: [] };
+  const config = { caminos: [{ repo: "x/camino", antes: ["y/viejo"] }], bases: [{ repo: "x/base", rama: "otra" }], capsulas: [], atajos: [{ repo: "x/cortos" }] };
   const c = caminosClonados(config, "/tmp/repos");
   assert.deepEqual(c.caminos, [{ repo: "x/camino", antes: ["y/viejo"], dir: "/tmp/repos/camino" }]);
+  assert.equal(c.atajos[0].dir, "/tmp/repos/cortos");
   assert.deepEqual(c.bases, [{ repo: "x/base", rama: "otra", dir: "/tmp/repos/base" }]);
   assert.deepEqual(caminosClonados({ carreras: [{ repo: "x/viejo" }] }, "/r").caminos, [{ repo: "x/viejo", dir: "/r/viejo" }], "el formato de antes");
 });

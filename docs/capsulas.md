@@ -2,7 +2,24 @@
 
 Un curso en cápsulas es otra forma de material, al lado de los caminos: una idea por día, que se lee en 2 o 3 minutos, con una o dos preguntas de memoria al final. En el sitio se lee como un mazo de tarjetas de una pantalla cada una, de arriba abajo, y de cada cápsula leída vuelve una pregunta de repaso a los días que diga el curso, mezclada con las nuevas.
 
-Como un camino, cada curso vive en su propio repo y se suma nombrándolo en `caminos.json`; la app no tiene nada de ningún curso escrito en el código. El primero es [pathsto/capsulas-pensamiento](https://github.com/pathsto/capsulas-pensamiento).
+Un curso puede vivir en su propio repo y sumarse nombrándolo en `caminos.json`; la app no tiene nada de ningún curso escrito en el código. El primero es [pathsto/capsulas-pensamiento](https://github.com/pathsto/capsulas-pensamiento).
+
+## Atajos
+
+Un atajo es un curso corto. Todos viven en [pathsto/atajos](https://github.com/pathsto/atajos), configurado una sola vez en `atajos` de `caminos.json`. Para sumar uno, agregá una carpeta en la raíz con los mismos archivos de un curso que se detallan abajo. Por ejemplo, `mi-tema/capsulas.json`, `mi-tema/INICIO.md`, `mi-tema/recursos.json` y `mi-tema/unidades/…`, con las traducciones al lado (`capsulas.en.json`, `INICIO.en.md`, etc.). En el plan poné `"repo": "pathsto/atajos"` y un `id` estable y único entre caminos, bases, cursos y atajos. El plan y las cápsulas usan los mismos esquemas y el mismo validador que un curso.
+
+La app toma las carpetas visibles de primer nivel que tienen `capsulas.json`, en orden de nombre de carpeta. El índice está en `/atajos/` y `/en/atajos/`. Cada atajo usa `/atajos/<id>/` con las mismas páginas de unidad, repaso y preguntas del curso. Si todavía no hay ninguno, queda el índice vacío y la portada oculta el enlace.
+
+Desde la app, para validar un atajo o armar el sitio con la colección completa y el camino de ejemplo:
+
+```sh
+npm run validar -- ../atajos/mi-tema
+CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base ATAJOS=../atajos npm run build -w site
+```
+
+`ATAJOS` reemplaza la raíz configurada. Vacía omite los atajos. Con caminos sueltos y sin esa variable se omiten también.
+
+Para rearmar el sitio al publicar, copiá en `pathsto/atajos` el workflow `.github/workflows/avisar-al-sitio.yml` de `pathsto/capsulas-pensamiento` y adaptá la validación para revisar cada carpeta. Habilitá el secreto de organización `PATHSTO_DEPLOY_HOOK` para el repo. El workflow debe hacer POST solo al pasar las validaciones del último commit de `main`. Los detalles están en [Cloudflare](cloudflare.md).
 
 ## El repo de un curso
 

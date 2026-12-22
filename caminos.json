@@ -7,6 +7,9 @@
   "bases": [
     { "repo": "pathsto/base", "antes": ["msenatori/gufa_base"] }
   ],
+  "atajos": [
+    { "repo": "pathsto/atajos" }
+  ],
   "capsulas": [
     { "repo": "pathsto/capsulas-pensamiento", "antes": ["msenatori/gufa_capsula_pensamiento"] }
   ]

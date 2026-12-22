@@ -12,7 +12,7 @@ import { traductor } from "../../../../lib/textos";
 import { MARCA } from "../../../../lib/marca";
 
 export function getStaticPaths() {
-  return idiomas().flatMap((idioma) => cursos(idioma).map((curso) => ({ params: { idioma: parametroIdioma(idioma), curso: curso.id }, props: { curso, idioma } })));
+  return idiomas().flatMap((idioma) => cursos(idioma).map((curso) => ({ params: { idioma: parametroIdioma(idioma), coleccion: curso.coleccion, curso: curso.id }, props: { curso, idioma } })));
 }
 const { curso, idioma } = Astro.props as { curso: Curso; idioma: string };
 const t = traductor(idioma);

@@ -5,7 +5,7 @@ import { idiomas, parametroIdioma } from "../../../../lib/contenido";
 import { cursos, preguntasDelCurso, type Curso } from "../../../../lib/capsulas";
 
 export function getStaticPaths() {
-  return idiomas().flatMap((idioma) => cursos(idioma).map((curso) => ({ params: { idioma: parametroIdioma(idioma), curso: curso.id }, props: { curso, idioma } })));
+  return idiomas().flatMap((idioma) => cursos(idioma).map((curso) => ({ params: { idioma: parametroIdioma(idioma), coleccion: curso.coleccion, curso: curso.id }, props: { curso, idioma } })));
 }
 
 export const GET: APIRoute = ({ props }) => {

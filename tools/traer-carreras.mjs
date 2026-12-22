@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Junta en una carpeta cada camino y cada base de tramos comunes de caminos.json, y escribe en la salida tres líneas,
-// CAMINOS=…, BASES=… y CAPSULAS=… (los cursos en cápsulas), con las carpetas separadas por comas: se pasan tal cual con env $(…). Lo usan el build de Docker y el CI.
+// Junta en una carpeta cada camino y cada base de tramos comunes de caminos.json, y escribe en la salida cuatro líneas,
+// CAMINOS=…, BASES=…, ATAJOS=… y CAPSULAS=… (los cursos en cápsulas), con las carpetas separadas por comas: se pasan tal cual con env $(…). Lo usan el build de Docker y el CI.
 // Si se pasa --local <carpeta> (una o varias veces) y ahí hay un camino o una base (o varios, uno por subcarpeta) cuyo
 // camino.json (o carrera.json) o base.json dice el mismo repo, se copia esa y no se clona nada. Las demás se clonan por HTTPS, solo la
 // última versión de su rama.
@@ -8,7 +8,7 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { configuradas, basesConfiguradas, capsulasConfiguradas, repoVigente } from "./carrera.mjs";
+import { configuradas, basesConfiguradas, capsulasConfiguradas, atajosConfigurados, repoVigente } from "./carrera.mjs";
 
 const args = process.argv.slice(2);
 const locales = [];
@@ -35,6 +35,12 @@ function copiasLocales(dirs) {
 }
 
 const disponibles = copiasLocales(locales);
+// La colección no tiene plan en la raíz. Una copia local se identifica por el nombre del repo.
+for (const { repo } of atajosConfigurados()) {
+  const nombre = basename(repo);
+  const copia = locales.map((dir) => basename(dir) === nombre ? dir : join(dir, nombre)).find((dir) => existsSync(dir));
+  if (copia) disponibles.set(repo, copia);
+}
 mkdirSync(destino, { recursive: true });
 const traer = ({ repo, rama }) => {
   const dir = join(destino, basename(repo));
@@ -51,8 +57,10 @@ const traer = ({ repo, rama }) => {
 const carreras = configuradas().map(traer);
 const bases = basesConfiguradas().map(traer);
 const cursos = capsulasConfiguradas().map(traer);
-const usados = new Set([...configuradas(), ...basesConfiguradas(), ...capsulasConfiguradas()].map((c) => c.repo));
+const atajos = atajosConfigurados().map(traer);
+const usados = new Set([...configuradas(), ...basesConfiguradas(), ...capsulasConfiguradas(), ...atajosConfigurados()].map((c) => c.repo));
 for (const repo of disponibles.keys()) if (!usados.has(repo)) console.error(`aviso: la copia local de ${repo} no está en carreras.json; no se usa`);
 console.log(`CAMINOS=${carreras.join(",")}`);
 console.log(`BASES=${bases.join(",")}`);
 console.log(`CAPSULAS=${cursos.join(",")}`);
+console.log(`ATAJOS=${atajos.join(",")}`);

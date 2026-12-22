@@ -8,10 +8,11 @@
 //   BASES        las carpetas de las bases separadas por comas (vacía: ninguna). Si no está, las de caminos.json.
 //   CAPSULAS     las carpetas de los cursos en cápsulas separadas por comas (vacía: ninguno). Si no está, los de caminos.json
 //                (o ninguno, si están CAMINOS, CARRERAS o CONTENT_DIR).
+//   ATAJOS       las raíces de las colecciones de atajos, con las mismas reglas que CAPSULAS.
 // Los dir de caminos.json se toman desde la carpeta de ese archivo (la raíz de este repo, para el de siempre); las rutas
 // de las variables, desde la raíz de este repo.
 // Adentro de la app los caminos se siguen llamando «carreras» y los tramos «materias»: son los nombres del código.
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CONFIG, CONFIG_VIEJA, esCamino, rutaPlan, normalizarConfig, normalizarPlan } from "./formato.mjs";
@@ -32,7 +33,7 @@ const leerConfig = (archivo) => {
   const config = normalizarConfig(JSON.parse(readFileSync(archivo, "utf8")));
   const desde = dirname(archivo);
   const repoADir = ({ repo, dir, rama }) => ({ repo, rama: rama ?? "main", dir: resolve(desde, dir ?? join("..", basename(repo))) });
-  return { carreras: (config.carreras ?? []).map(repoADir), bases: (config.bases ?? []).map(repoADir), capsulas: (config.capsulas ?? []).map(repoADir) };
+  return { carreras: (config.carreras ?? []).map(repoADir), bases: (config.bases ?? []).map(repoADir), capsulas: (config.capsulas ?? []).map(repoADir), atajos: (config.atajos ?? []).map(repoADir) };
 };
 
 /**
@@ -56,7 +57,7 @@ export function renombres(archivo) {
   if (hecho && hecho.mtime === mtime) return hecho.mapa;
   const config = normalizarConfig(JSON.parse(readFileSync(archivo, "utf8")));
   const mapa = new Map();
-  for (const x of [...(config.carreras ?? []), ...(config.bases ?? []), ...(config.capsulas ?? [])])
+  for (const x of [...(config.carreras ?? []), ...(config.bases ?? []), ...(config.capsulas ?? []), ...(config.atajos ?? [])])
     for (const viejo of x.antes ?? []) mapa.set(viejo, x.repo);
   cacheRenombres.set(archivo, { mtime, mapa });
   return mapa;
@@ -125,6 +126,25 @@ export function capsulas(env = process.env) {
   return capsulasConfiguradas(archivoConfig(env));
 }
 
+export function atajosConfigurados(archivo = archivoConfig()) {
+  return leerConfig(archivo).atajos;
+}
+
+/** Un repo de atajos puede estar vacío. Solo cuentan las carpetas de primer nivel con un plan. */
+export function descubrirAtajos({ dir, repo }) {
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && !e.name.startsWith(".") && existsSync(join(dir, e.name, "capsulas.json")))
+    .map((e) => e.name)
+    .sort()
+    .map((nombre) => ({ dir: join(dir, nombre), repo, atajo: true }));
+}
+
+/** Cada atajo usa el mismo plan, validador y lector de traducciones que un curso en cápsulas. */
+export function cursos(env = process.env) {
+  const repos = env.ATAJOS !== undefined ? carpetas(env.ATAJOS) : sueltas(env) ? [] : atajosConfigurados(archivoConfig(env));
+  return [...capsulas(env), ...repos.flatMap(descubrirAtajos)];
+}
+
 /** null si en dir hay un curso en cápsulas; si no, qué hacer para tenerlo. */
 export function faltaCapsulas(dir, repo) {
   if (existsSync(join(dir, "capsulas.json"))) return null;
@@ -136,7 +156,7 @@ export function faltaCapsulas(dir, repo) {
 }
 
 /** Ids que no puede usar una carrera: las direcciones de la app. */
-export const RESERVADAS = ["api", "entrar", "cuenta", "acerca", "materias", "tramos", "correlatividades", "_astro", "medios", "capsulas"];
+export const RESERVADAS = ["api", "entrar", "cuenta", "acerca", "materias", "tramos", "correlatividades", "_astro", "medios", "capsulas", "atajos"];
 
 /** null si en dir hay un camino (camino.json o, de antes, carrera.json); si no, qué hacer para tenerlo. */
 export function faltaCarrera(dir, repo) {

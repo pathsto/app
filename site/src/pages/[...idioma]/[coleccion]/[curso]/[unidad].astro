@@ -19,7 +19,7 @@ import { enLista } from "../../../../lib/traductor";
 
 export function getStaticPaths() {
   return idiomas().flatMap((idioma) =>
-    cursos(idioma).flatMap((curso) => conMaterial(curso).map((unidad) => ({ params: { idioma: parametroIdioma(idioma), curso: curso.id, unidad: unidad.id }, props: { curso, unidad, idioma } }))),
+    cursos(idioma).flatMap((curso) => conMaterial(curso).map((unidad) => ({ params: { idioma: parametroIdioma(idioma), coleccion: curso.coleccion, curso: curso.id, unidad: unidad.id }, props: { curso, unidad, idioma } }))),
   );
 }
 const { curso, unidad, idioma } = Astro.props as { curso: Curso; unidad: Unidad; idioma: string };

@@ -5,22 +5,23 @@
 import Pagina from "../../../../layouts/Pagina.astro";
 import Md from "../../../../components/Md.astro";
 import "../../../../styles/capsulas.css";
-import { idiomas, parametroIdioma } from "../../../../lib/contenido";
+import { idiomas, parametroIdioma, prefijo } from "../../../../lib/contenido";
 import { cursos, conMaterial, escritas, inicio, urlCurso, ancla, idCapsula, tipoDe, catalogoDelCurso, repasoDe, type Curso } from "../../../../lib/capsulas";
 import { traductor } from "../../../../lib/textos";
 
 export function getStaticPaths() {
-  return idiomas().flatMap((idioma) => cursos(idioma).map((curso) => ({ params: { idioma: parametroIdioma(idioma), curso: curso.id }, props: { curso, idioma } })));
+  return idiomas().flatMap((idioma) => cursos(idioma).map((curso) => ({ params: { idioma: parametroIdioma(idioma), coleccion: curso.coleccion, curso: curso.id }, props: { curso, idioma } })));
 }
 const { curso, idioma } = Astro.props as { curso: Curso; idioma: string };
 const t = traductor(idioma);
+const atajo = curso.coleccion === "atajos";
 const presentacion = inicio(curso, idioma);
 const catalogo = catalogoDelCurso(curso, idioma);
 const primera = catalogo[0];
 const datos = { curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("capsulas.repasar", { n: 1 }), other: t("capsulas.repasar", { n: "{n}" }) }, catalogo: catalogo.map(({ id, titulo, href }) => ({ id, titulo, href })), seguir: t("capsulas.seguir", { titulo: "{titulo}" }), terminado: t("capsulas.terminado"), leidas: t("capsulas.leidas", { n: "{n}", total: "{total}" }) };
 ---
 
-<Pagina titulo={curso.titulo} idioma={idioma} descripcion={curso.descripcion} cabecera="hero" rotulo={t("capsulas.rotuloCurso")}>
+<Pagina titulo={curso.titulo} idioma={idioma} descripcion={curso.descripcion} cabecera="hero" rotulo={t(atajo ? "atajos.rotulo" : "capsulas.rotuloCurso")}>
   <Fragment slot="bajada">
     {curso.descripcion && <p class="bajada">{curso.descripcion}</p>}
     <p class="gufa-nota">{t("capsulas.resumen", { n: curso.unidades.length })} {t("capsulas.publicadas", { n: catalogo.length })}.</p>
@@ -36,6 +37,7 @@ const datos = { curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("cap
     }
   </Fragment>
 
+  {atajo && <p><a href={`${prefijo(idioma)}/atajos/`}>← {t("atajos.titulo")}</a></p>}
   <script type="application/json" data-curso-datos set:html={JSON.stringify(datos)} />
 
   {presentacion && <Md html={presentacion.html} idioma={presentacion.idioma} pagina={idioma} class="lectura" />}

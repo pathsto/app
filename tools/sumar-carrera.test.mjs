@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { cpSync, writeFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { raiz, configuradas, basesConfiguradas, capsulasConfiguradas } from "./carrera.mjs";
 import { rutaPlan } from "./formato.mjs";
@@ -22,7 +22,7 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
   const dist = mkdtempSync(join(raiz, "site", "dist-prueba-"));
   try {
     // Las palabras clave de Wikipedia salen de la caché del fixture, sin pedir nada a la red ni tocar site/wikipedia.json.
-    const env = { ...process.env, CARRERAS_JSON: CONFIG, WIKIPEDIA_CACHE: CACHE, WIKIPEDIA: "no" };
+    const env = { ...process.env, ATAJOS: "", CARRERAS_JSON: CONFIG, WIKIPEDIA_CACHE: CACHE, WIKIPEDIA: "no" };
     const cacheSitio = readFileSync(join(raiz, "site/wikipedia.json"), "utf8");
     for (const v of ["CAMINOS", "CARRERAS", "CONTENT_DIR", "BASES", "CAPSULAS"]) delete env[v]; // la lista sale solo del archivo
     // npm run build -w site corre antes el validador (prebuild), con la misma config.
@@ -34,6 +34,8 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     };
 
     const portada = pagina("");
+    assert.match(pagina("atajos"), /Todavía no hay atajos publicados/);
+    assert.doesNotMatch(portada, /href="\/atajos\/"/);
     assert.match(portada, /href="\/huerta\/"/, "la portada enlaza la carrera");
     assert.match(portada, /Huerta en casa \(ficticia\)/);
     assert.match(portada, />Oficios ficticios</, "la portada agrupa por la vertical de su carrera.json");
@@ -198,4 +200,40 @@ test("el código de la app no nombra ninguna carrera, base ni curso en cápsulas
     });
   }
   assert.deepEqual(hallados, [], "la app nombra carreras, bases o cursos; tienen que salir de carreras.json y de sus repos");
+});
+
+test("sumar carpetas al repo de atajos crea el índice, el curso y el repaso en los dos idiomas", { timeout: 240_000 }, () => {
+  const tmp = mkdtempSync(join(raiz, "site", "dist-prueba-"));
+  const dist = join(tmp, "salida");
+  const env = { ...process.env, CAMINOS_JSON: CONFIG, ATAJOS: tmp, WIKIPEDIA_CACHE: CACHE, WIKIPEDIA: "no" };
+  for (const v of ["CAMINOS", "CARRERAS", "CONTENT_DIR", "BASES", "CAPSULAS"]) delete env[v];
+  try {
+    for (const id of ["corto-dos", "corto-uno"]) {
+      const dir = join(tmp, id);
+      cpSync(join(raiz, "tools/ejemplo-capsulas"), dir, { recursive: true });
+      const plan = join(dir, "capsulas.json");
+      writeFileSync(plan, JSON.stringify({ ...JSON.parse(readFileSync(plan, "utf8")), id, repo: "ejemplo/cortos" }));
+    }
+    execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", dist], { cwd: raiz, env });
+    const leer = (ruta) => readFileSync(join(dist, ruta), "utf8");
+    for (const pre of ["/", "/en/"]) {
+      const base = pre + "atajos/";
+      assert.ok(leer(pre + "index.html").includes(`href="${base}"`));
+      const indice = leer(base + "index.html");
+      assert.match(indice, pre === "/" ? /Cápsulas de ejemplo/ : /Example capsules/);
+      for (const id of ["corto-uno", "corto-dos"]) {
+        const ruta = base + id + "/";
+        assert.ok(indice.includes(`href="${ruta}"`));
+        assert.ok(leer(ruta + "index.html").includes(`href="${ruta}mirar/#c-01"`));
+        assert.ok(leer(ruta + "mirar/index.html").includes(`"curso":"${id}"`));
+        assert.match(leer(ruta + "repaso/index.html"), /cap-mazo-repaso/);
+        assert.equal(JSON.parse(leer(ruta + "preguntas.json")).capsulas["mirar/01"].href, ruta + "mirar/#c-01");
+        assert.ok(!existsSync(join(dist, pre, "capsulas", id)));
+      }
+    }
+    cpSync(join(tmp, "corto-uno"), join(tmp, "otro"), { recursive: true });
+    assert.throws(() => execFileSync(process.execPath, ["tools/validar.mjs"], { cwd: raiz, env, stdio: "pipe" }), /el id corto-uno ya lo usa/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });

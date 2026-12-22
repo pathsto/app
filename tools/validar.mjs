@@ -35,7 +35,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { carreras, bases, capsulas, leerBases, faltaCarrera, faltaBase, faltaCapsulas, RESERVADAS, conReposVigentes, avisosDeRepos } from "./carrera.mjs";
+import { carreras, bases, cursos, leerBases, faltaCarrera, faltaBase, faltaCapsulas, RESERVADAS, conReposVigentes, avisosDeRepos } from "./carrera.mjs";
 import { validarCapsulas } from "./capsulas.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura } from "./idiomas.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
@@ -530,7 +530,7 @@ export function resumenTraducciones(traducciones) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // Primero las bases, después las carreras, que pueden usar sus materias.
-  const lista = process.argv[2] ? [{ dir: resolve(process.argv[2]) }] : [...bases().map((b) => ({ ...b, esBase: true })), ...carreras(), ...capsulas().map((c) => ({ ...c, esCurso: true }))];
+  const lista = process.argv[2] ? [{ dir: resolve(process.argv[2]) }] : [...bases().map((b) => ({ ...b, esBase: true })), ...carreras(), ...cursos().map((c) => ({ ...c, esCurso: true }))];
   let fallo = false;
   const vistos = new Map();
   const validas = [];

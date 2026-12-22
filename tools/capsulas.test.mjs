@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validarContenido } from "./validar.mjs";
-import { capsulas, faltaCapsulas, RESERVADAS } from "./carrera.mjs";
+import { cursos, capsulas, faltaCapsulas, RESERVADAS } from "./carrera.mjs";
 import { avisosDeOpciones, avisosDeRitmo, colorDe, COLORES_UNIDAD, contarPalabras, iconoDe, ICONOS_UNIDAD, leerDiagrama, PALABRAS_CAPSULA, PALABRAS_TARJETA, partesDe, REPASO, revisarTarjetas } from "./capsulas.mjs";
 import { estadoTraducciones, unidadesDeTraduccion } from "./idiomas.mjs";
 import { claveRepaso, dia, leerClaveRepaso, etapa, intercalar, juntar, leerEstado, pendientes, retomar, todasRespondidas, vacio } from "../site/src/lib/capsulas-repaso.ts";
@@ -324,4 +324,23 @@ test("avisos de opciones: la correcta mucho más larga, o casi siempre en el mis
   assert.deepEqual(avisosDeOpciones({ id: "u" }, [q("a", 0), q("b", 1), q("c", 2), q("d", 1)]), []);
   assert.match(avisosDeOpciones({ id: "u" }, [q("a", 1), q("b", 1), q("c", 1), q("d", 0)]).join("\n"), /la opción 2 en 3 de 4/);
   assert.deepEqual(avisosDeOpciones({ id: "u" }, [{ ruta: "c.json", q: { id: "x", tipo: "abierta" } }]), []);
+});
+
+test("una colección puede estar vacía y solo se leen las carpetas con plan en el primer nivel", () => {
+  const dir = mkdtempSync(join(tmpdir(), "atajos-"));
+  try {
+    const config = join(dir, "caminos.json");
+    writeFileSync(config, JSON.stringify({ atajos: [{ repo: "ejemplo/cortos", dir }] }));
+    const env = { CAMINOS_JSON: config };
+    assert.deepEqual(cursos(env), []);
+    cpSync(ejemplo, join(dir, ".oculto"), { recursive: true });
+    cpSync(ejemplo, join(dir, "docs", "modelo"), { recursive: true });
+    cpSync(ejemplo, join(dir, "visible"), { recursive: true });
+    assert.deepEqual(cursos(env), [{ dir: join(dir, "visible"), repo: "ejemplo/cortos", atajo: true }]);
+    assert.deepEqual(cursos({ ...env, ATAJOS: "" }), []);
+    assert.deepEqual(cursos({ ...env, CONTENT_DIR: "tools/ejemplo" }), []);
+    assert.ok(RESERVADAS.includes("atajos"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

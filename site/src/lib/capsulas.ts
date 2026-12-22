@@ -1,5 +1,5 @@
 // Lee los cursos en cápsulas desde su repo al armar el sitio (docs/capsulas.md). Como las carreras, la app no tiene
-// ninguno escrito: salen de "capsulas" en carreras.json (o de CAPSULAS), y astro.config.mjs deja sus carpetas en
+// ninguno escrito: salen de "capsulas" y "atajos" en caminos.json (o de CAPSULAS y ATAJOS), y astro.config.mjs deja sus carpetas en
 // GUFA_CAPSULAS. El contenido ya pasó por el validador, así que acá se confía en su forma.
 // Cada lector recibe el idioma de la página: con traducción (capsula.en.json, texto.en.md) se usa, y si no, el original.
 import { existsSync, readFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import { carpetaUnidad, colorDe, iconoDe, idCapsula, leerDiagrama, partesDe, rep
 import { traductor } from "./textos.ts";
 import { estadoTraduccion, leerEn, leerMd, md, mdLinea, original, prefijo, type Cobertura, type Pregunta, type Recurso } from "./contenido.ts";
 
-const carpetas = (): string[] => JSON.parse(process.env.GUFA_CAPSULAS ?? "[]");
+const carpetas = (): { dir: string; atajo?: boolean }[] => JSON.parse(process.env.GUFA_CAPSULAS ?? "[]");
 
 export interface CapsulaDelPlan {
   numero: number;
@@ -28,6 +28,7 @@ export interface Unidad {
   capsulas: CapsulaDelPlan[];
 }
 export interface Curso {
+  coleccion: "capsulas" | "atajos";
   id: string;
   titulo: string;
   version: string;
@@ -75,7 +76,11 @@ export interface Parte {
 
 /** Los cursos configurados, en el orden de carreras.json, en un idioma. */
 export function cursos(idioma = original()): Curso[] {
-  return carpetas().map((dir) => ({ ...(conReposVigentes(leerEn<Omit<Curso, "dir">>(join(dir, "capsulas.json"), idioma)) as Omit<Curso, "dir">), dir }));
+  type Plan = Omit<Curso, "dir" | "coleccion">;
+  return carpetas().map(({ dir, atajo }) => {
+    const plan = leerEn<Plan>(join(dir, "capsulas.json"), idioma);
+    return { ...(conReposVigentes(plan) as Plan), dir, coleccion: atajo ? "atajos" : "capsulas" };
+  });
 }
 
 export function curso(id: string, idioma = original()): Curso {
@@ -85,8 +90,8 @@ export function curso(id: string, idioma = original()): Curso {
 }
 
 export const dos = (n: number) => String(n).padStart(2, "0");
-/** La dirección de un curso o de una de sus unidades: /capsulas/<curso>/[<unidad>/], con /en delante en inglés. */
-export const urlCurso = (idioma: string, c: { id: string }, ...partes: string[]) => `${prefijo(idioma)}/${["capsulas", c.id, ...partes].join("/")}/`;
+/** La dirección de un curso o de una de sus unidades: /<coleccion>/<curso>/[<unidad>/], con /en delante en inglés. */
+export const urlCurso = (idioma: string, c: Pick<Curso, "id" | "coleccion">, ...partes: string[]) => `${prefijo(idioma)}/${[c.coleccion, c.id, ...partes].join("/")}/`;
 /** El ancla de una cápsula en la página de su unidad. */
 export const ancla = (numero: number) => `c-${dos(numero)}`;
 export { colorDe, iconoDe, idCapsula, repasoDe, tipoDe };

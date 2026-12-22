@@ -6,7 +6,7 @@
 // (tools/verticales.mjs) y los cursos en cápsulas (docs/capsulas.md). Al final, cómo contribuir. Los textos están en
 // src/textos/<idioma>.json; los caminos y los cursos salen de caminos.json y del índice de cada repo.
 import Pagina from "../../layouts/Pagina.astro";
-import { idiomas, parametroIdioma, urlEn, md, mdLinea, claseDelPlan } from "../../lib/contenido";
+import { idiomas, parametroIdioma, prefijo, urlEn, md, mdLinea, claseDelPlan } from "../../lib/contenido";
 import { decisionDe, quitarRotulo } from "../../lib/decision";
 import { planesDeCarreras, clasesDelPlan, enOrden, type PlanDeCarrera } from "../../lib/indice";
 import { esFinal } from "../../lib/grafo";
@@ -22,7 +22,8 @@ const { idioma } = Astro.props as { idioma: string };
 const t = traductor(idioma);
 const ir = urlEn(idioma);
 // Los cursos en cápsulas de caminos.json, con su primera cápsula para empezar.
-const deCapsulas = cursos(idioma).map((c) => ({ curso: c, primera: catalogoDelCurso(c, idioma)[0] }));
+const todos = cursos(idioma);
+const deCapsulas = todos.filter((c) => c.coleccion === "capsulas").map((c) => ({ curso: c, primera: catalogoDelCurso(c, idioma)[0] }));
 
 // Lo que se muestra de cada camino, calculado en el build desde el índice de su repo (src/lib/indice.ts).
 function resumen(c: PlanDeCarrera) {
@@ -240,6 +241,14 @@ const CAMBIA = ["propone", "revisa", "entra", "sitio"];
         }
       </section>
 
+      {
+        todos.some((c) => c.coleccion === "atajos") && (
+          <section class="gufa-oferta-parte" id="atajos" aria-labelledby="atajos-titulo">
+            <h3 id="atajos-titulo"><a href={`${prefijo(idioma)}/atajos/`}>{t("atajos.titulo")}</a></h3>
+            <p class="gufa-oferta-bajada">{t("atajos.descripcion")}</p>
+          </section>
+        )
+      }
       {
         deCapsulas.length > 0 && (
           <section class="gufa-oferta-parte" id="capsulas" aria-labelledby="capsulas-titulo">

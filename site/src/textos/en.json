@@ -1074,6 +1074,12 @@
     "malIgual": "Before reading you had chosen the same, “{opcion}”, and it wasn't right. Go back to the reading: what part doesn't fit that idea?",
     "malOtra": "Before reading you had chosen “{opcion}”, which wasn't right either. Go back to the reading before you continue."
   },
+  "atajos": {
+    "titulo": "Shortcuts",
+    "rotulo": "Shortcut",
+    "descripcion": "Short courses on a single topic. Each capsule includes a reading and review questions.",
+    "vacio": "No shortcuts have been published yet."
+  },
   "capsulas": {
     "rotulo": "Capsules",
     "rotuloCurso": "Capsule course",

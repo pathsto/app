@@ -1,7 +1,7 @@
 // @ts-check
 import { defineConfig } from "astro/config";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { carreras as configuradas, bases as basesConfiguradas, capsulas as capsulasConfiguradas, faltaCarrera, faltaBase, faltaCapsulas, RESERVADAS, renombres } from "../tools/carrera.mjs";
+import { carreras as configuradas, bases as basesConfiguradas, cursos, faltaCarrera, faltaBase, faltaCapsulas, RESERVADAS, renombres } from "../tools/carrera.mjs";
 import { idiomasDe } from "../tools/idiomas.mjs";
 import { rutaPlan } from "../tools/formato.mjs";
 import { RUTA_CACHE } from "../tools/wikipedia.mjs";
@@ -21,12 +21,12 @@ const listaBases = basesConfiguradas().filter(({ dir, repo }) => {
   return !falta;
 });
 // Los cursos en cápsulas (docs/capsulas.md): uno de carreras.json que no está es un error, como una carrera.
-const listaCapsulas = capsulasConfiguradas();
+const listaCapsulas = cursos();
 for (const { dir, repo } of listaCapsulas) {
   const falta = faltaCapsulas(dir, repo);
   if (falta) throw new Error(falta);
 }
-process.env.GUFA_CAPSULAS = JSON.stringify(listaCapsulas.map((c) => c.dir));
+process.env.GUFA_CAPSULAS = JSON.stringify(listaCapsulas.map(({ dir, atajo }) => ({ dir, atajo })));
 process.env.GUFA_CARRERAS = JSON.stringify(lista.map((c) => c.dir)); // las páginas (src/lib/contenido.ts) leen las rutas de acá
 process.env.GUFA_BASES = JSON.stringify(listaBases.map((b) => b.dir));
 process.env.GUFA_REPOS = JSON.stringify([...lista, ...listaBases, ...listaCapsulas].filter((x) => x.repo).map(({ dir, repo }) => ({ dir, repo }))); // los de carreras.json, para el pie

@@ -68,14 +68,14 @@
     },
     "como": {
       "titulo": "How you learn",
-      "texto": "Many classes start with a question. For example, if the street is wet, must it have rained?",
+      "texto": "Many classes start with a question. Two people hear the same recording and recognize your voice. Does that prove you recorded it?",
       "url": "/en/acerca/#how-you-study",
       "datos": "Your data",
       "urlDatos": "/en/acerca/#your-data",
-      "intento": "Before you read, decide how you’d answer and why.",
-      "contraste": "Compare your answer with the explanation. Rain makes streets wet, but someone could have washed the street.",
-      "practica": "Try another case. If the grass is wet, what else might explain it?",
-      "repaso": "A few days later, answer the first question again from memory and explain your reasoning."
+      "intento": "Before you read, decide how you’d answer and explain why.",
+      "contraste": "No. Someone else could have pieced together a sentence from earlier recordings. Recognizing your voice doesn’t prove you said the whole sentence.",
+      "practica": "You get a screenshot of a message with your name on it. What would you check before sharing it?",
+      "repaso": "A few days later, answer the first question again from memory."
     },
     "aportar": {
       "titulo": "How we build Paths To",

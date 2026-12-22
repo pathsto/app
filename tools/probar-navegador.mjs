@@ -3659,16 +3659,27 @@ async function probarChipConZoom(ruta) {
   try {
     await page.goto(base + ruta, { waitUntil: "load" });
     await page.locator("[data-progreso-texto]").waitFor();
-    const partidos = await page.evaluate(() =>
-      [...document.querySelectorAll(".cap-mazo .cap-chip")]
-        .filter((c) => {
-          const cs = getComputedStyle(c);
-          const renglon = parseFloat(cs.fontSize) * 1.6 + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-          return c.getBoundingClientRect().height > renglon;
-        })
-        .map((c) => `${c.closest("li").id}: ${c.textContent}`),
-    );
-    assert.deepEqual(partidos, [], "rótulos de unidad partidos en dos renglones con zoom 200 %");
+    const problemas = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const chips = [...document.querySelectorAll(".cap-mazo .cap-chip")];
+      if (!chips.length) return ["faltan los rótulos"];
+      return chips.flatMap((c) => {
+        // Medir el texto, no inferir renglones del alto de la pastilla. Una línea puede tener varios fragmentos.
+        const rango = document.createRange();
+        rango.selectNodeContents(c);
+        const rects = [...rango.getClientRects()].filter((r) => r.width && r.height);
+        const caja = c.getBoundingClientRect();
+        const id = `${c.closest("li").id}: ${c.textContent}`;
+        if (!rects.length) return [`${id} sin texto visible`];
+        if (rects.some((r) => r.top >= rects[0].bottom || r.bottom <= rects[0].top)) return [`${id} en varios renglones`];
+        if (c.scrollWidth > c.clientWidth || c.scrollHeight > c.clientHeight ||
+            rects.some((r) => r.left < caja.left || r.right > caja.right || r.top < caja.top || r.bottom > caja.bottom))
+          return [`${id} texto fuera de la pastilla`];
+        if (caja.left < 0 || caja.right > document.documentElement.clientWidth) return [`${id} fuera del ancho visible`];
+        return [];
+      });
+    });
+    assert.deepEqual(problemas, [], "rótulos de unidad con zoom 200 %");
     console.log(`ok ${ruta} (zoom 200 %: el rótulo de la unidad en un renglón)`);
   } catch (e) {
     fallas.push(`${ruta} (zoom 200 %)`);

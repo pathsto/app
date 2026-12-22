@@ -234,7 +234,10 @@ test("sumar carpetas al repo de atajos crea el índice, el curso y el repaso en 
     const leer = (ruta) => readFileSync(join(dist, ruta), "utf8");
     for (const pre of ["/", "/en/"]) {
       const base = pre + "atajos/";
-      assert.ok(leer(pre + "index.html").includes(`href="${base}"`));
+      const portada = leer(pre + "index.html");
+      assert.ok(portada.includes(`href="${base}"`));
+      assert.ok(portada.slice(portada.indexOf("<footer")).includes(`href="${base}"`));
+      assert.match(portada, pre === "/" ? /Ver los atajos/ : /See all shortcuts/);
       const indice = leer(base + "index.html");
       assert.ok(indice.indexOf("corto-uno/") < indice.indexOf("corto-dos/"));
       assert.match(indice, pre === "/" ? /Borrador/ : /Draft/);
@@ -242,7 +245,10 @@ test("sumar carpetas al repo de atajos crea el índice, el curso y el repaso en 
       const suelto = leer(base + "independiente/index.html");
       assert.ok(suelto.includes(`href="https://github.com/ejemplo/curso_suelto/blob/main/proyecto/guia${pre === "/" ? "" : ".en"}.md"`));
       assert.match(suelto, /href="https:\/\/github.com\/ejemplo\/curso_suelto\/tree\/main\/proyecto\/codigo\/"/);
-      assert.doesNotMatch(suelto, /comentario privado|html privado/);
+      assert.doesNotMatch(suelto, /comentario privado|html privado|Una unidad, una idea por día|En orden\.|In order\./);
+      assert.match(suelto, pre === "/" ? /aria-label="Pregunta de memoria de «Una sola idea»"/ : /aria-label="Recall question for “A single idea”"/);
+      assert.match(suelto, /class="atajo-plan"/);
+      assert.match(suelto, /class="atajo-lateral"/);
       assert.match(suelto, /&lt;!--literal--&gt;/);
       for (const id of ["corto-uno", "corto-dos", "independiente"]) {
         const ruta = base + id + "/";

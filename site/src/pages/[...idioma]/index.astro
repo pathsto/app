@@ -23,6 +23,7 @@ const t = traductor(idioma);
 const ir = urlEn(idioma);
 // Los cursos en cápsulas de caminos.json, con su primera cápsula para empezar.
 const todos = cursos(idioma);
+const hayAtajos = todos.some((c) => c.coleccion === "atajos");
 const deCapsulas = todos.filter((c) => c.coleccion === "capsulas").map((c) => ({ curso: c, primera: catalogoDelCurso(c, idioma)[0] }));
 
 // Lo que se muestra de cada camino, calculado en el build desde el índice de su repo (src/lib/indice.ts).
@@ -181,7 +182,7 @@ const CAMBIA = ["propone", "revisa", "entra", "sitio"];
 
     <section class="seccion gufa-oferta" id="oferta" aria-labelledby="oferta-titulo">
       <h2 id="oferta-titulo">{t("portada.oferta.titulo")}</h2>
-      <p class="lead">{t("portada.oferta.texto")}</p>
+      <p class="lead">{t(hayAtajos ? "atajos.oferta" : "portada.oferta.texto")}</p>
       <div class="gufa-oferta-partes">
       <section class="gufa-oferta-parte" id="carreras" aria-labelledby="carreras-titulo">
         <h3 id="carreras-titulo">{t("portada.carreras.titulo")}</h3>
@@ -242,10 +243,11 @@ const CAMBIA = ["propone", "revisa", "entra", "sitio"];
       </section>
 
       {
-        todos.some((c) => c.coleccion === "atajos") && (
+        hayAtajos && (
           <section class="gufa-oferta-parte" id="atajos" aria-labelledby="atajos-titulo">
-            <h3 id="atajos-titulo"><a href={`${prefijo(idioma)}/atajos/`}>{t("atajos.titulo")}</a></h3>
+            <h3 id="atajos-titulo">{t("atajos.titulo")}</h3>
             <p class="gufa-oferta-bajada">{t("atajos.descripcion")}</p>
+            <a class="btn secundario" href={`${prefijo(idioma)}/atajos/`}>{t("atajos.ver")} →</a>
           </section>
         )
       }

@@ -948,6 +948,13 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   }
 }
 
+@media (max-width: 30rem) and (max-height: 43rem) {
+  .cap-tarjeta.cap-preguntas:has(textarea:disabled) {
+    padding-block: 0.25rem 0.75rem;
+    padding-inline: 0.875rem;
+  }
+}
+
 /* --- Fuentes y el paso a la siguiente. */
 .cap-fuentes {
   margin-top: 1.25rem;
@@ -1104,8 +1111,8 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   .cap-opciones label:active {
     transform: scale(0.985);
   }
-  [data-plegado]:not([hidden]),
-  .cap-siguiente:not([hidden]) {
+  /* Seguir debe quedar en su posición final en cuanto se mide al contestar. */
+  [data-plegado]:not([hidden]) {
     animation: cap-aparece 0.4s ease-out;
   }
 }

@@ -1078,7 +1078,15 @@
     "borrador": "Borrador",
     "titulo": "Atajos",
     "rotulo": "Atajo",
-    "descripcion": "Cursos cortos sobre un tema. Cada cápsula incluye una lectura y preguntas para repasar.",
+    "descripcion": "Cursos cortos que responden una pregunta concreta. Cada cápsula tiene una lectura y preguntas para repasar.",
+    "oferta": "Caminos completos, de muchos tramos, atajos sobre una pregunta y cursos cortos en cápsulas.",
+    "ver": "Ver los atajos",
+    "repo": "Repo de atajos",
+    "orden": "Podés leerlas en cualquier orden. La última junta los casos.",
+    "pregunta": "Pregunta de memoria",
+    "preguntaDe": "Pregunta de memoria de «{titulo}»",
+    "otros": "Otros atajos",
+    "duracion": "{cantidad} de {min} o {max} minutos.",
     "vacio": "Todavía no hay atajos publicados."
   },
   "capsulas": {

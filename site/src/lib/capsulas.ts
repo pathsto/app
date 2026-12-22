@@ -178,11 +178,25 @@ export function recursos(c: Curso, idioma = original()): Map<string, Recurso> {
 }
 
 /** La presentación del curso: INICIO.md (o su traducción), sin el título ni los comentarios. null si no hay. */
-export function inicio(c: Curso, idioma = original()): { html: string; idioma: string } | null {
+export function inicio(c: Curso, idioma = original()) {
   if (!existsSync(join(c.dir, "INICIO.md"))) return null;
   const { texto, idioma: en } = leerMd(c.dir, "INICIO.md", idioma);
+  const t = traductor(idioma);
   const enlaces = new Map<string, string>();
+  const preguntas = new Map<string, string>();
+  const lecturas = new Set<string>();
+  let cuerpo = texto.replace(/^\s*# .*\n/, "").trim();
+  let resumen = "";
   if (c.coleccion === "atajos") {
+    // En el repo el resumen y la pregunta guía abren INICIO. Acá van en la cabecera.
+    const parrafos = cuerpo.split(/\n{2,}/);
+    const estado = `**${traductor(en)("atajos.borrador")}** · `;
+    if (parrafos[0]?.startsWith(estado)) resumen = parrafos.shift()!.slice(estado.length);
+    if (parrafos[0]?.trim() === c.descripcion?.trim()) parrafos.shift();
+    // Las fichas traducidas reúnen la fuente y sus notas en la misma sección.
+    const ultimo = parrafos.at(-1);
+    if (ultimo) parrafos[parrafos.length - 1] = ultimo.replace(/(\]\(recursos\.json\)) · \[[^\]]+\]\(recursos\.[a-z]{2,3}\.json\)$/, "$1");
+    cuerpo = parrafos.join("\n\n");
     // En GitHub los enlaces de INICIO abren archivos. En el sitio llevan a su tarjeta o a las fuentes.
     for (const u of conMaterial(c)) {
       for (const k of escritas(u)) {
@@ -190,27 +204,39 @@ export function inicio(c: Curso, idioma = original()): { html: string; idioma: s
         const destino = `${urlCurso(idioma, c, u.id)}#${ancla(k.numero)}`;
         enlaces.set(ruta + "texto.md", destino);
         enlaces.set(ruta + "capsula.json", destino + "-pregunta-1");
+        preguntas.set(destino + "-pregunta-1", k.titulo);
       }
     }
     enlaces.set("recursos.json", "#fuentes");
   }
   // Solo Markdown en la presentación. El analizador separa comentarios y HTML del texto y del código.
   const presentacion = new Marked({
-    renderer: { html: () => "" },
+    renderer: {
+      html: () => "",
+      link(token) {
+        if (token.href === "#fuentes" && c.coleccion === "atajos") return `<a href="#fuentes">${t("capsulas.fuentes")}</a>`;
+        const titulo = preguntas.get(token.href);
+        if (!titulo) return false;
+        const etiqueta = t("atajos.preguntaDe", { titulo }).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+        return `<a href="${token.href}" aria-label="${etiqueta}">${t("atajos.pregunta")}</a>`;
+      },
+    },
     walkTokens(token) {
       if (token.type !== "link" || c.coleccion !== "atajos") return;
       const ruta = token.href.replace(/^\.\//, "");
       const destino = enlaces.get(ruta.replace(/\.[a-z]{2,3}\.(md|json)$/, ".$1"));
-      if (destino) token.href = destino;
-      else if (c.individual && /^(?:[\w-]+\/)*(?:[\w-]+(?:\.[a-z]{2,3})?\.md|[\w-]+\/)$/.test(ruta)) {
+      if (destino) {
+        token.href = destino;
+        if (ruta.endsWith(".md")) lecturas.add(destino);
+      } else if (c.individual && /^(?:[\w-]+\/)*(?:[\w-]+(?:\.[a-z]{2,3})?\.md|[\w-]+\/)$/.test(ruta)) {
         // Las guías, las prácticas y el código viven junto al plan, fuera de las tarjetas.
         const vista = ruta.endsWith("/") ? "tree" : "blob";
         token.href = `https://github.com/${c.repo}/${vista}/main/${ruta}`;
       }
     },
   });
-  const html = presentacion.parse(texto.replace(/^\s*# .*\n/, ""), { async: false });
-  return { html, idioma: en };
+  const html = presentacion.parse(cuerpo, { async: false });
+  return { html, idioma: en, resumen, lecturas };
 }
 
 /** Una pregunta con sus textos ya en HTML, para la tarjeta y para el repaso. */
@@ -255,8 +281,8 @@ export function preguntasDelCurso(c: Curso, idioma = original()) {
 export function catalogoDelCurso(c: Curso, idioma = original()) {
   return conMaterial(c).flatMap((u) =>
     escritas(u).map((k) => {
-      const x = leerEn<{ version: string; titulo: string }>(join(dirDe(c, u, k), "capsula.json"), idioma);
-      return { id: idCapsula(u, k), version: x.version, titulo: x.titulo, href: `${urlCurso(idioma, c, u.id)}#${ancla(k.numero)}` };
+      const x = leerEn<{ version: string; titulo: string; minutos: number }>(join(dirDe(c, u, k), "capsula.json"), idioma);
+      return { id: idCapsula(u, k), version: x.version, titulo: x.titulo, minutos: x.minutos, href: `${urlCurso(idioma, c, u.id)}#${ancla(k.numero)}` };
     }),
   );
 }

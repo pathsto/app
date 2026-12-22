@@ -8,11 +8,11 @@
   "required": ["id", "titulo", "version", "repo", "unidades"],
   "properties": {
     "$schema": { "type": "string" },
-    "id": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "Va en la dirección (/capsulas/<id>/) y con él se guarda el avance. No puede ser el de una carrera ni el de una base." },
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "Va en la dirección (/capsulas/<id>/ o /atajos/<id>/) y con él se guarda el avance. Debe ser único entre caminos, bases, cursos y atajos." },
     "titulo": { "type": "string", "minLength": 3 },
     "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
     "descripcion": { "type": "string" },
-    "repo": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", "description": "Repo de GitHub del curso (owner/nombre)." },
+    "repo": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", "description": "Repo de GitHub del curso (owner/nombre). Los atajos comparten el repo de la colección." },
     "idiomas": {
       "type": "array",
       "description": "Igual que en carrera.json: el primero es el del original y los demás, traducciones. Si falta, es y en.",

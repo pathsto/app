@@ -1,0 +1,34 @@
+---
+import Pagina from "../../layouts/Pagina.astro";
+import { idiomas, parametroIdioma } from "../../lib/contenido";
+import { cursos, escritas, urlCurso } from "../../lib/capsulas";
+import { traductor } from "../../lib/textos";
+
+export function getStaticPaths() {
+  return idiomas().map((idioma) => ({ params: { idioma: parametroIdioma(idioma) }, props: { idioma } }));
+}
+
+const { idioma } = Astro.props;
+const t = traductor(idioma);
+const atajos = cursos(idioma).filter((c) => c.coleccion === "atajos");
+---
+
+<Pagina titulo={t("atajos.titulo")} idioma={idioma} descripcion={t("atajos.descripcion")} cabecera="hero">
+  <p slot="bajada" class="bajada">{t("atajos.descripcion")}</p>
+  {atajos.length === 0 ? <p>{t("atajos.vacio")}</p> : (
+    <ul class="tarjetas">
+      {atajos.map((curso) => (
+        <li class="tarjeta">
+          <h2 class="tarjeta-titulo"><a href={urlCurso(idioma, curso)}>{curso.titulo}</a></h2>
+          {curso.descripcion && <p class="tarjeta-texto">{curso.descripcion}</p>}
+          <p class="gufa-nota">{curso.borrador && `${t("atajos.borrador")} · `}{t("capsulas.cuenta", { n: curso.unidades.flatMap(escritas).length })}</p>
+        </li>
+      ))}
+    </ul>
+  )}
+</Pagina>
+
+<style>
+  .bajada { max-width: 38rem; }
+  .tarjeta-texto { max-width: 36rem; }
+</style>

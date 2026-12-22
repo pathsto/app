@@ -129,10 +129,10 @@ Para probarlo: **Deployments** → el último build, o un push a `main` de la ap
 3. Guardala como secreto de la organización en GitHub, solo para los repos de contenido. Con `gh` y permiso de administrador en la organización:
 
    ```sh
-   gh secret set PATHSTO_DEPLOY_HOOK --org pathsto --repos ciberseguridad,base,capsulas-pensamiento   # pide el valor: pegá la dirección y Enter
+   gh secret set PATHSTO_DEPLOY_HOOK --org pathsto --repos ciberseguridad,base,capsulas-pensamiento,working-with-agents,atajos   # pide el valor: pegá la dirección y Enter
    ```
 
-   Sin `gh`: GitHub → organización `pathsto` → **Settings** → **Secrets and variables** → **Actions** → **New organization secret**, **Name** `PATHSTO_DEPLOY_HOOK`, **Repository access** «Selected repositories» con los tres repos de contenido.
+   Sin `gh`: GitHub → organización `pathsto` → **Settings** → **Secrets and variables** → **Actions** → **New organization secret**, **Name** `PATHSTO_DEPLOY_HOOK`, **Repository access** «Selected repositories» con los repos de contenido de `caminos.json`.
 4. Mergear en cada repo de contenido el PR de la rama `avisar-al-sitio` (agrega `.github/workflows/avisar-al-sitio.yml`). Desde el próximo push a `main` de cualquiera, el sitio se rearma solo.
 
 Después, si había un cron en alguna máquina corriendo `npm run desplegar -- --si-cambio`, sacarlo: ese modo ya no existe.

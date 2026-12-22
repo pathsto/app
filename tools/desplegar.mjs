@@ -20,7 +20,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { configuradas, basesConfiguradas, capsulasConfiguradas, raiz } from "./carrera.mjs";
+import { configuradas, basesConfiguradas, capsulasConfiguradas, atajosConfigurados, raiz } from "./carrera.mjs";
 
 /** La dirección del sitio en producción. */
 export const SITIO = "https://pathsto.org";
@@ -29,7 +29,7 @@ export const SITIO = "https://pathsto.org";
 export const LIMITES = { archivos: 20_000, bytesPorArchivo: 25 * 1024 * 1024, redireccionesFijas: 2_000, redireccionesDinamicas: 100, caracteresPorRedireccion: 1_000 };
 
 /** Todos los repos de caminos.json: caminos, bases y cursos en cápsulas, como [{ repo, rama, dir }]. */
-export const reposDeContenido = () => [...configuradas(), ...basesConfiguradas(), ...capsulasConfiguradas()];
+export const reposDeContenido = () => [...configuradas(), ...basesConfiguradas(), ...capsulasConfiguradas(), ...atajosConfigurados()];
 
 const git = (args, opciones = {}) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], ...opciones }).trim();
 
@@ -96,7 +96,7 @@ function correr(cmd, args, opciones = {}) {
 /** Un caminos.json igual al del repo pero con cada dir en la carpeta donde se clonó (traer-carreras: <destino>/<nombre>). */
 export function caminosClonados(config, destino) {
   const conDir = (lista = []) => lista.map((x) => ({ ...x, dir: join(destino, x.repo.split("/")[1]) }));
-  return { ...config, caminos: conDir(config.caminos ?? config.carreras), bases: conDir(config.bases), capsulas: conDir(config.capsulas), carreras: undefined };
+  return { ...config, caminos: conDir(config.caminos ?? config.carreras), bases: conDir(config.bases), capsulas: conDir(config.capsulas), atajos: conDir(config.atajos), carreras: undefined };
 }
 
 /** Un solo armado a la vez en esta carpeta (dos a mano se pisarían .desplegar/repos y site/dist). */
@@ -141,7 +141,7 @@ function armarSitio() {
   writeFileSync(caminos, `${JSON.stringify(caminosClonados(config, repos), null, 2)}\n`);
   process.env.CAMINOS_JSON = caminos;
   process.env.SITE_URL = SITIO;
-  for (const v of ["CAMINOS", "CARRERAS", "CONTENT_DIR", "BASES", "CAPSULAS"]) delete process.env[v];
+  for (const v of ["CAMINOS", "CARRERAS", "CONTENT_DIR", "BASES", "CAPSULAS", "ATAJOS"]) delete process.env[v];
   // La caché de Wikipedia se completa al armar: una copia aparte, así el checkout queda limpio para el próximo despliegue.
   const cache = join(carpeta, "wikipedia.json");
   if (!existsSync(cache)) writeFileSync(cache, readFileSync(join(raiz, "site/wikipedia.json")));

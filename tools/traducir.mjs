@@ -11,7 +11,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join, resolve, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { carreras, bases, capsulas, faltaCarrera, faltaBase, faltaCapsulas } from "./carrera.mjs";
+import { carreras, bases, cursos, faltaCarrera, faltaBase, faltaCapsulas } from "./carrera.mjs";
 import { esCamino } from "./formato.mjs";
 import { idiomasDe, leerRaiz, estadoTraducciones, nombreIdioma, extraer, tipoJson, huellaDe, rutaTraduccion, frontmatter } from "./idiomas.mjs";
 
@@ -96,7 +96,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(0);
   }
 
-  const lista = resto[0] ? [{ dir: resolve(resto[0]) }] : [...bases().map((b) => ({ ...b, esBase: true })), ...carreras(), ...capsulas().map((c) => ({ ...c, esCurso: true }))];
+  const lista = resto[0] ? [{ dir: resolve(resto[0]) }] : [...bases().map((b) => ({ ...b, esBase: true })), ...carreras(), ...cursos().map((c) => ({ ...c, esCurso: true }))];
   let pendientes = 0;
   for (const { dir, repo, esBase, esCurso } of lista) {
     const comoBase = esBase || (existsSync(join(dir, "base.json")) && !esCamino(dir));

@@ -6,7 +6,7 @@
 // (tools/verticales.mjs) y los cursos en cápsulas (docs/capsulas.md). Al final, cómo contribuir. Los textos están en
 // src/textos/<idioma>.json; los caminos y los cursos salen de caminos.json y del índice de cada repo.
 import Pagina from "../../layouts/Pagina.astro";
-import { idiomas, parametroIdioma, urlEn, md, mdLinea, claseDelPlan } from "../../lib/contenido";
+import { idiomas, parametroIdioma, prefijo, urlEn, md, mdLinea, claseDelPlan } from "../../lib/contenido";
 import { decisionDe, quitarRotulo } from "../../lib/decision";
 import { planesDeCarreras, clasesDelPlan, enOrden, type PlanDeCarrera } from "../../lib/indice";
 import { esFinal } from "../../lib/grafo";
@@ -22,7 +22,9 @@ const { idioma } = Astro.props as { idioma: string };
 const t = traductor(idioma);
 const ir = urlEn(idioma);
 // Los cursos en cápsulas de caminos.json, con su primera cápsula para empezar.
-const deCapsulas = cursos(idioma).map((c) => ({ curso: c, primera: catalogoDelCurso(c, idioma)[0] }));
+const todos = cursos(idioma);
+const hayAtajos = todos.some((c) => c.coleccion === "atajos");
+const deCapsulas = todos.filter((c) => c.coleccion === "capsulas").map((c) => ({ curso: c, primera: catalogoDelCurso(c, idioma)[0] }));
 
 // Lo que se muestra de cada camino, calculado en el build desde el índice de su repo (src/lib/indice.ts).
 function resumen(c: PlanDeCarrera) {
@@ -180,7 +182,7 @@ const CAMBIA = ["propone", "revisa", "entra", "sitio"];
 
     <section class="seccion gufa-oferta" id="oferta" aria-labelledby="oferta-titulo">
       <h2 id="oferta-titulo">{t("portada.oferta.titulo")}</h2>
-      <p class="lead">{t("portada.oferta.texto")}</p>
+      <p class="lead">{t(hayAtajos ? "atajos.oferta" : "portada.oferta.texto")}</p>
       <div class="gufa-oferta-partes">
       <section class="gufa-oferta-parte" id="carreras" aria-labelledby="carreras-titulo">
         <h3 id="carreras-titulo">{t("portada.carreras.titulo")}</h3>
@@ -240,6 +242,15 @@ const CAMBIA = ["propone", "revisa", "entra", "sitio"];
         }
       </section>
 
+      {
+        hayAtajos && (
+          <section class="gufa-oferta-parte" id="atajos" aria-labelledby="atajos-titulo">
+            <h3 id="atajos-titulo">{t("atajos.titulo")}</h3>
+            <p class="gufa-oferta-bajada">{t("atajos.descripcion")}</p>
+            <a class="btn secundario" href={`${prefijo(idioma)}/atajos/`}>{t("atajos.ver")} →</a>
+          </section>
+        )
+      }
       {
         deCapsulas.length > 0 && (
           <section class="gufa-oferta-parte" id="capsulas" aria-labelledby="capsulas-titulo">

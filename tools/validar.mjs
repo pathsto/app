@@ -33,9 +33,9 @@
 // carreras.json, o $BASES, $CARRERAS o $CONTENT_DIR y $CAPSULAS)
 import Ajv2020 from "ajv/dist/2020.js";
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
-import { join, resolve, dirname } from "node:path";
+import { basename, join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { carreras, bases, capsulas, leerBases, faltaCarrera, faltaBase, faltaCapsulas, RESERVADAS, conReposVigentes, avisosDeRepos } from "./carrera.mjs";
+import { carreras, bases, cursos, leerBases, faltaCarrera, faltaBase, faltaCapsulas, RESERVADAS, conReposVigentes, avisosDeRepos } from "./carrera.mjs";
 import { validarCapsulas } from "./capsulas.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura } from "./idiomas.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
@@ -530,12 +530,12 @@ export function resumenTraducciones(traducciones) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // Primero las bases, después las carreras, que pueden usar sus materias.
-  const lista = process.argv[2] ? [{ dir: resolve(process.argv[2]) }] : [...bases().map((b) => ({ ...b, esBase: true })), ...carreras(), ...capsulas().map((c) => ({ ...c, esCurso: true }))];
+  const lista = process.argv[2] ? [{ dir: resolve(process.argv[2]) }] : [...bases().map((b) => ({ ...b, esBase: true })), ...carreras(), ...cursos().map((c) => ({ ...c, esCurso: true }))];
   let fallo = false;
   const vistos = new Map();
   const validas = [];
   const conContenido = [];
-  for (const { dir, repo, esBase, esCurso } of lista) {
+  for (const { dir, repo, esBase, esCurso, atajo } of lista) {
     // Una base de carreras.json que no está clonada es un aviso: si una carrera usa sus materias, el error lo da esa carrera.
     const falta = esBase ? faltaBase(dir, repo) : null;
     if (falta) {
@@ -555,6 +555,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     // id: no se pueden repetir.
     const raiz = planDeCamino(dir) ?? (existsSync(join(dir, "capsulas.json")) ? "capsulas.json" : "base.json");
     const id = errores.length ? null : JSON.parse(readFileSync(join(dir, raiz), "utf8")).id;
+    if (atajo && atajo !== "individual" && id && id !== basename(dir)) errores.push(`${dir}: el id ${id} debe coincidir con la carpeta del atajo`);
     if (id && vistos.has(id)) errores.push(`${dir}: el id ${id} ya lo usa ${vistos.get(id)}`);
     if (id) vistos.set(id, dir);
     if (id && planDeCamino(dir) === raiz) validas.push({ dir, vertical: JSON.parse(readFileSync(join(dir, raiz), "utf8")).vertical });

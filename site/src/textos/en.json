@@ -1074,6 +1074,21 @@
     "malIgual": "Before reading you had chosen the same, “{opcion}”, and it wasn't right. Go back to the reading: what part doesn't fit that idea?",
     "malOtra": "Before reading you had chosen “{opcion}”, which wasn't right either. Go back to the reading before you continue."
   },
+  "atajos": {
+    "borrador": "Draft",
+    "titulo": "Shortcuts",
+    "rotulo": "Shortcut",
+    "descripcion": "Short courses that answer one specific question. Each capsule has a reading and review questions.",
+    "oferta": "Complete {{caminos}} with many {{tramos}}, shortcuts on a specific question, and short courses in capsules.",
+    "ver": "See all shortcuts",
+    "repo": "Shortcuts repo",
+    "orden": "You can read them in any order. The last one brings the cases together.",
+    "pregunta": "Recall question",
+    "preguntaDe": "Recall question for “{titulo}”",
+    "otros": "Other shortcuts",
+    "duracion": "{cantidad}, {min}–{max} minutes each.",
+    "vacio": "No shortcuts have been published yet."
+  },
   "capsulas": {
     "rotulo": "Capsules",
     "rotuloCurso": "Capsule course",

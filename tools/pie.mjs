@@ -4,8 +4,8 @@
 // El repo de cada una es el que dice su carrera.json o base.json; si no lo dice, el de su línea en carreras.json.
 // Lo usan el sitio (src/components/Pie.astro), la prueba de navegador y tools/pie.test.mjs.
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { carreras as carpetasCarreras, bases as carpetasBases, capsulas as carpetasCapsulas, repoVigente } from "./carrera.mjs";
+import { dirname, join, resolve } from "node:path";
+import { carreras as carpetasCarreras, bases as carpetasBases, cursos as carpetasCapsulas, repoVigente } from "./carrera.mjs";
 import { planDeCamino } from "./formato.mjs";
 
 /** El repo de la app: este. */
@@ -88,6 +88,6 @@ export function licenciaEnlazable(id, idioma = "es") {
  * la suya (el pie lo aclara). lista: [{ dir, licencia? }], lo leído de cada carrera y cada base.
  */
 export function licenciasDelMaterial(lista, idioma = "es") {
-  const ids = lista.map(({ dir, licencia }) => licenciaDelRepo(dir, licencia));
+  const ids = lista.map(({ dir, licencia, coleccion, individual }) => licenciaDelRepo(coleccion === "atajos" && !individual ? dirname(dirname(dir)) : dir, licencia));
   return { licencias: [...new Set(ids.filter(Boolean))].map((id) => licenciaEnlazable(id, idioma)), sinDato: ids.some((id) => !id) };
 }

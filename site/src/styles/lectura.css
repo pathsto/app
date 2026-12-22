@@ -3,14 +3,12 @@
 
 /* --- Texto cómodo: unas 70 letras por línea, cuerpo de 17 px en compu y 16 px en celu, interlineado 1.65 */
 .gufa-clase .gufa-md {
-  /* 33 veces el cuerpo: unas 70 letras por línea con Inter (ch es el ancho del cero y da líneas más largas).
+  /* 33 veces el cuerpo: unas 70 letras por línea con Commissioner (ch es el ancho del cero y da líneas más largas).
      En rem y no en em para que un h2 o una tabla más chica midan lo mismo que el párrafo. */
-  --gufa-medida: calc(var(--gufa-letra, 1) * 1.0625rem * 33);
-  font-size: calc(var(--gufa-letra, 1) * 1.0625rem);
-  line-height: 1.65;
-}
-@media (max-width: 50rem) {
-  .gufa-clase .gufa-md { --gufa-medida: calc(var(--gufa-letra, 1) * 1rem * 33); font-size: calc(var(--gufa-letra, 1) * 1rem); }
+  --gufa-cuerpo: calc(var(--gufa-letra, 1) * var(--t-lectura));
+  --gufa-medida: calc(var(--gufa-cuerpo) * 33);
+  font-size: var(--gufa-cuerpo);
+  line-height: var(--interlineado-lectura);
 }
 /* El texto corrido se queda en su medida; tablas, código, figuras y diagramas salen de ella y usan
    todo el ancho de la columna de la clase (si aun así no entran, se desplazan dentro de su caja). */

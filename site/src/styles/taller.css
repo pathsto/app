@@ -41,6 +41,8 @@
   --t-xs: 0.8125rem;
   --t-sm: 0.9375rem;
   --t-base: 1.0625rem;
+  --t-lectura: var(--t-base);
+  --interlineado-lectura: 1.65;
   --t-lg: 1.25rem;
   --t-xl: 1.5rem;
   --t-2xl: 2rem;
@@ -55,6 +57,9 @@
   --alto-nav: 5.5rem;
   --radio: 0.6rem;
   --radio-grande: 1rem;
+}
+@media (max-width: 50rem) {
+  :root { --t-lectura: 1rem; }
 }
 /* En los celus más angostos (320 a 350 px), menos margen a los costados en todo el sitio: así entra el encabezado en un
    renglón (Encabezado.astro) y el logo, el contenido y el pie siguen alineados. */

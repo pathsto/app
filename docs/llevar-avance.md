@@ -44,7 +44,7 @@ Al guardar el alias, si ya hay un logro y no hay llave, la misma tarjeta ofrece 
 
 Dónde: en una clase, arriba de los pasos, en la pausa entre dos (al pasar a la pantalla siguiente después de completar un paso) o al abrirla, si ya toca; y al final, debajo de «Terminaste la clase», cuando se termina en esa visita (al abrir una clase ya terminada no aparece abajo: correría la página). Se ve uno a la vez. En las otras páginas, arriba del contenido, decidido antes de pintar (no corre la página). Una franja arriba nunca aparece en medio de la lectura ni de un ejercicio: si el logro pasa en esa página, se ve en la próxima. No está en Mi avance, que ya habla del avance, y espera mientras la tarjeta del alias ofrece la llave. Cuando aparece sin recargar no se lleva el foco: lo dice una región viva (`role="status"`). Si se va con el foco adentro («Ahora no», Esc, o «Saltear» y «Cerrar» en la tarjeta del alias), el foco pasa a lo que sigue en la página.
 
-Lo que hace falta para el aviso es de ese navegador y no viaja: `gufa-avisos` (sin «:»), con los logros, cuántos había al descartar y si se salteó la pregunta del alias.
+Lo que hace falta para el aviso es de ese navegador y no viaja: `gufa-avisos` (sin «:»), con los logros, cuántos había al descartar y si se salteó la pregunta del alias. Tampoco viaja `gufa-lugar-<atajo>`, la sección donde quedó la lectura de un atajo ([capsulas.md](capsulas.md#el-avance)).
 
 ## Sincronizar
 
@@ -72,7 +72,7 @@ Todo está en una sola página, Mi avance (`/mi-avance/`). Arriba, en todas las 
 Detalles:
 
 - **El link abierto** (también desde el QR con la cámara del celu): la página saca la clave de la barra de direcciones apenas la lee y pregunta arriba de todo antes de sumar. Mientras pregunta, no ofrece crear otra llave ni pegar un link.
-- **Salir de este dispositivo**: después de preguntar si guardaste el link, sincroniza y recién ahí borra de este navegador la llave y el avance (no las preferencias). Si no puede sincronizar y acá hay algo que no se subió, no borra nada: avisa que eso se perdería y ofrece cancelar (o bajar el archivo) o salir igual. Lo del servidor queda.
+- **Salir de este dispositivo**: después de preguntar si guardaste el link, sincroniza y recién ahí borra de este navegador la llave, el avance y dónde quedó la lectura de cada atajo (no las preferencias). Si no puede sincronizar y acá hay algo que no se subió, no borra nada: avisa que eso se perdería y ofrece cancelar (o bajar el archivo) o salir igual. Lo del servidor queda.
 - **Borrar del servidor**: borra el bulto. Este navegador se queda con su avance, sin llave, y el link deja de servir.
 - **Lo que cambia el avance de este navegador** (recuperar, subir un archivo, salir, o una sincronización que trae algo) vuelve a dibujar la página: la recarga, y el mensaje de lo que pasó se muestra después.
 - **Sin saltos.** Qué tarjetas y qué botones se ven con llave o sin ella lo decide un script en línea antes de pintar. Al llegar con `#alias`, `#guardar` o `#recuperar`, el navegador saltaría a la tarjeta antes de que se dibuje lo de arriba, y la tarjeta se correría: ese `#` sale de la dirección hasta que la página carga, y ahí la página va a la tarjeta, le pasa el foco al título (al campo del link, en recuperar) y lo vuelve a poner.

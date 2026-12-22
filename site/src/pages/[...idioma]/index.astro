@@ -1,7 +1,8 @@
 ---
+import { REPO_APP } from "../../../../tools/pie.mjs";
 import Pagina from "../../layouts/Pagina.astro";
 import { idiomas, parametroIdioma, prefijo, urlEn } from "../../lib/contenido";
-import { planesDeCarreras, clasesDelPlan } from "../../lib/indice";
+import { planesDeCarreras, clasesDelPlan, ejemploCompartido } from "../../lib/indice";
 import { traductor } from "../../lib/textos";
 import { agruparPorVertical } from "../../../../tools/verticales.mjs";
 import { cursos, catalogoDelCurso, preguntaDePortada, urlCurso } from "../../lib/capsulas";
@@ -12,9 +13,11 @@ export function getStaticPaths() {
 const { idioma } = Astro.props as { idioma: string };
 const t = traductor(idioma);
 const ir = urlEn(idioma);
-const grupos = agruparPorVertical(planesDeCarreras(idioma));
+const planes = planesDeCarreras(idioma);
+const ejemplo = ejemploCompartido(planes, idioma);
+const grupos = agruparPorVertical(planes);
 const conTitulo = grupos.length > 1 || grupos[0]?.id !== null;
-const HCarrera = conTitulo ? "h4" : "h3";
+const HCarrera = conTitulo ? "h5" : "h4";
 const todos = cursos(idioma);
 const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
   id,
@@ -29,19 +32,35 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
 ---
 
 <Pagina titulo={t("portada.h1")} tituloPestana={t("portada.titulo")} idioma={idioma} descripcion={t("portada.bajada")} cabecera={false} sinVecinas>
-  <div class="gufa-portada" id="oferta">
-    <header id="distinto-titulo">
-      <p>{t("portada.bajada")}</p>
-      <h1 id="oferta-titulo">{t("portada.h1")}</h1>
-    </header>
+  <div class="gufa-portada">
+    <div class="presentacion">
+      <header id="distinto-titulo">
+        <h1>{t("portada.h1")}</h1>
+        <p id="quien-titulo">{t("portada.bajada")}</p>
+        <a href="#oferta">{t("portada.verOferta")} <span aria-hidden="true">↓</span></a>
+        <p>{t("portada.ritmo")}</p>
+        <p id="idea-titulo">{t("portada.abierto")}</p>
+      </header>
+      <section aria-labelledby="como-titulo">
+        <h2 id="como-titulo">{t("portada.como.titulo")}</h2>
+        <p>{t("portada.como.texto")}</p>
+        <ol>
+          {["intento", "contraste", "practica", "repaso"].map(paso => <li>{t(`portada.como.${paso}`)}</li>)}
+        </ol>
+        <a href={t("portada.como.url")}>{t("barra.acerca")}</a>
+        <a href={t("portada.como.urlDatos")}>{t("portada.como.datos")}</a>
+      </section>
+    </div>
 
+    <section id="oferta" aria-labelledby="oferta-titulo">
+    <h2 id="oferta-titulo">{t("portada.oferta")}</h2>
     <div class="oferta" id="por-donde-empezar">
       <section id="carreras" aria-labelledby="carreras-titulo">
-        <h2 id="carreras-titulo">{t("portada.carreras.titulo")}</h2>
+        <h3 id="carreras-titulo">{t("portada.carreras.titulo")}</h3>
         <p>{t("portada.carreras.texto")}</p>
         {grupos.map((g) => (
           <div id={conTitulo ? `area-${g.id ?? "otras"}` : undefined}>
-            {conTitulo && <h3 class="k">{g.nombre ?? t("portada.carreras.otras")}</h3>}
+            {conTitulo && <h4 class="k">{g.nombre ?? t("portada.carreras.otras")}</h4>}
             <ul class="gufa-carreras">
               {g.carreras.map((c) => {
                 const clases = clasesDelPlan(c, idioma);
@@ -66,12 +85,12 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
 
       {colecciones.map(({ id, temas }) => (
         <section id={id} aria-labelledby={`${id}-titulo`}>
-          <h2 id={`${id}-titulo`}>{t(`portada.${id}.titulo`)}</h2>
+          <h3 id={`${id}-titulo`}>{t(`portada.${id}.titulo`)}</h3>
           <p>{t(`portada.${id}.texto`)}</p>
           <ul class="gufa-carreras">
             {temas.map(({ titulo, pregunta, borrador, href, lecturas }) => (
               <li>
-                <h3 class="tarjeta-titulo"><a href={href}>{titulo}</a></h3>
+                <h4 class="tarjeta-titulo"><a href={href}>{titulo}</a></h4>
                 {pregunta && <p>{pregunta}</p>}
                 {lecturas.length > 0 && (
                   <>
@@ -95,20 +114,67 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
       ))}
     </div>
 
-    <div class="detalles">
-      <section>
-        <h2 id="como-titulo">{t("portada.como.titulo")}</h2>
-        <p>{t("portada.como.texto")}</p>
-        <a href={t("portada.como.url")}>{t("barra.acerca")}</a>
-        <a href={t("portada.como.urlDatos")}>{t("portada.como.datos")}</a>
-      </section>
-      <section>
-        <h2 id="como-contribuir">{t("pie.contribuir")}</h2>
-        <p>{t("portada.aportar.texto")}</p>
+    </section>
+    <section class="detalles" aria-labelledby="como-contribuir">
+      <h2 id="como-contribuir">{t("portada.aportar.titulo")}</h2>
+      <p>{t("portada.aportar.texto")}</p>
+      <ol class="recorrido" role="list">
+        {(["base", "planes", "sitio"] as const).map((paso, i) => (
+          <li>
+            {i > 0 && <span class="conexion" aria-hidden="true">{t(i === 1 ? "portada.aportar.compartir" : "portada.aportar.armar")}</span>}
+            <svg aria-hidden="true" viewBox="0 0 220 126" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              {paso === "base" && <>
+                <path fill="var(--acento)" d="M39 100V31Q39 24 46 24H84L95 36H176V100Z"/>
+                <g transform="rotate(8 124 60)">
+                  <rect x="85" y="9" width="80" height="95" rx="5" fill="var(--fondo)"/>
+                  <path d="M100 26H141M100 36H150M100 46H125"/>
+                </g>
+                <path fill="var(--sol)" d="M39 107L27 59Q26 54 32 54H96L105 64H181L191 107Z"/>
+                <path stroke="var(--sobre-sol)" d="M55 79H86M57 88H77"/>
+              </>}
+              {paso === "planes" && <>
+                <path stroke="var(--acento)" stroke-width="6" d="M22 63H62C105 63 97 28 139 28H196M62 63C105 63 97 98 139 98H196"/>
+                <g fill="var(--sol)">
+                  <circle cx="62" cy="63" r="10"/><circle cx="139" cy="28" r="8"/><circle cx="139" cy="98" r="8"/>
+                </g>
+                <path d="M185 16L197 28L185 40M185 86L197 98L185 110"/>
+              </>}
+              {paso === "sitio" && <>
+                <rect x="36" y="15" width="148" height="86" rx="7" fill="var(--fondo)"/>
+                <path fill="var(--acento)" d="M20 99H200Q197 111 185 111H35Q23 111 20 99Z"/>
+                <rect x="52" y="31" width="45" height="52" rx="4" fill="var(--sol)"/>
+                <path stroke="var(--sobre-sol)" d="M62 57L71 66L87 46"/>
+                <path d="M110 39H163M110 51H152M110 63H166M110 75H142"/>
+              </>}
+            </svg>
+            <h3>{t(`portada.aportar.${paso}`)}</h3>
+            <p>{paso === "base" && ejemplo
+              ? t("portada.aportar.baseEjemplo", { clase: ejemplo.titulo })
+              : t(`portada.aportar.${paso}Detalle`)}</p>
+          </li>
+        ))}
+      </ol>
+      <div class="mejora">
+        <div>
+          <h3>{t("pie.contribuir")}</h3>
+          <p>{t("portada.aportar.ejemplo")}</p>
+          <p>{t("portada.aportar.licencias")}</p>
+        </div>
+        <dl>
+          <dt>{t("portada.aportar.antes")}</dt>
+          <dd>{t("portada.aportar.confusa")}</dd>
+          <dt>{t("portada.aportar.despues")}</dt>
+          <dd><mark>{t("portada.aportar.clara")}</mark></dd>
+        </dl>
+      </div>
+      <div class="enlaces">
+        {ejemplo && <a href={ejemplo.href}>{t("portada.aportar.material", { clase: ejemplo.titulo })}</a>}
+        <a href={`https://github.com/${REPO_APP}`}>{t("portada.aportar.codigo")}</a>
+        <a href={`https://github.com/pathsto/.github/blob/main/CONTRIBUTING.md#${idioma === "es" ? "español" : "english"}`}>{t("portada.aportar.guia")}</a>
         <a href={t("portada.aportar.url")}>{t("portada.aportar.mas")}</a>
-        <a href="#gufa-pie-repos">{t("pie.repos")}</a>
-      </section>
-    </div>
+        <a href="#gufa-pie-repos">{t("portada.fuentes")}</a>
+      </div>
+    </section>
   </div>
 </Pagina>
 
@@ -126,16 +192,43 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
     color: var(--suave);
     max-width: 65ch;
   }
-  header p {
-    font-size: clamp(1.125rem, 1.7vw, 1.5rem);
-    line-height: 1.4;
-    text-wrap: balance;
+  .presentacion {
+    display: grid;
+    gap: clamp(1.5rem, 4vw, 4rem);
+    align-items: start;
+    margin-bottom: 2.25rem;
+  }
+  @media (min-width: 60rem) {
+    .presentacion { grid-template-columns: 1fr 1fr; }
   }
   h1 {
-    margin-block: 0.65em;
-    font-size: clamp(1.875rem, 3.5vw, 3rem);
+    margin: 0 0 0.45em;
+    font-size: clamp(2.25rem, 4.3vw, 4rem);
+    text-wrap: balance;
   }
-  .oferta, .detalles {
+  header p { font-size: clamp(1.0625rem, 1.45vw, 1.25rem); }
+  header p + p { margin-top: 0.85em; }
+  header a { margin-block: 0.7rem; gap: 0.5em; font-weight: 700; }
+  .presentacion section {
+    padding: clamp(1rem, 2vw, 2rem);
+    background: var(--panel);
+    border-radius: var(--radio-grande);
+  }
+  .presentacion section p {
+    margin: 1rem 0;
+    padding: 1rem;
+    border-radius: 0.75rem;
+    background: var(--sol);
+    color: var(--sobre-sol);
+    font-size: var(--t-lg);
+    font-weight: 600;
+  }
+  ol { padding-left: 1.35rem; margin-block: 0 0.5rem; }
+  ol li { padding-left: 0.35rem; margin-bottom: 0.6rem; }
+  ol li::marker { color: var(--acento); font-weight: 700; }
+  .presentacion section a { margin-right: 1.25rem; }
+  #oferta-titulo { font-size: var(--t-2xl); margin-bottom: 1rem; }
+  .oferta {
     display: grid;
     gap: 1.5rem;
     align-items: start;
@@ -146,7 +239,7 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
     border-radius: 1rem;
     padding: clamp(1rem, 1.6vw, 1.5rem);
   }
-  h2 {
+  h2, .oferta h3 {
     margin-bottom: 0.4rem;
     font-size: var(--t-xl);
   }
@@ -158,7 +251,7 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
     padding: 0;
     margin: 0.75rem 0 0;
   }
-  li {
+  ul li {
     border-top: 1px solid var(--linea);
     padding-block: 0.6rem 0.25rem;
   }
@@ -189,7 +282,58 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
     border-top: 1px solid var(--linea);
     padding-top: 2rem;
   }
-  .detalles a {
-    margin-right: 1.25rem;
+  .detalles h2 { font-size: var(--t-2xl); }
+  .detalles > p { max-width: 50ch; }
+  .recorrido {
+    display: grid;
+    list-style: none;
+    margin: 1.5rem 0 2rem;
+    padding: clamp(1rem, 2vw, 2rem);
+    background: var(--panel);
+    border-radius: var(--radio-grande);
+  }
+  .recorrido li { position: relative; padding: 0; margin: 0; }
+  .recorrido svg { width: 12rem; max-width: 100%; display: block; margin: 0 auto 0.5rem; }
+  .detalles h3 { font-size: var(--t-lg); margin: 0 0 0.5rem; }
+  .recorrido p { font-size: var(--t-base); }
+  .conexion {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin: 1.25rem auto 0.5rem;
+    color: var(--acento);
+    font-weight: 600;
+    font-size: var(--t-sm);
+  }
+  .conexion::after {
+    content: "";
+    background: currentColor;
+    width: 2.5rem;
+    height: 1rem;
+    clip-path: polygon(0 44%, 85% 44%, 70% 10%, 75% 0, 100% 50%, 75% 100%, 70% 90%, 85% 56%, 0 56%);
+    transform: rotate(90deg);
+  }
+  .mejora { display: grid; gap: 1.5rem; }
+  .mejora p + p { margin-top: 0.75rem; }
+  .mejora dl { margin: 0; border-left: 3px solid var(--acento); padding-left: 1.25rem; }
+  .mejora dt { font-size: var(--t-sm); font-weight: 700; color: var(--acento); }
+  .mejora dd { margin: 0; font-size: var(--t-lg); }
+  .mejora dd + dt { margin-top: 0.75rem; }
+  .mejora mark { background: var(--sol); color: var(--sobre-sol); }
+  .enlaces { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: 1.25rem; }
+  @media (min-width: 60rem) {
+    .recorrido { grid-template-columns: repeat(3, 1fr); gap: 4rem; }
+    .conexion {
+      position: absolute;
+      top: 1.75rem;
+      left: -2rem;
+      transform: translateX(-50%);
+      flex-direction: column;
+      margin: 0;
+      gap: 0.25rem;
+    }
+    .conexion::after { transform: none; width: 5rem; }
+    .mejora { grid-template-columns: 1fr 1fr; gap: 4rem; }
   }
 </style>

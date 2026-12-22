@@ -953,12 +953,20 @@ async function probarPortadaTactil() {
           const chicos = (medidas) => medidas.filter((m) => m.ancho < 44 || m.alto < 44);
           const medidas = await medir("a, button, select");
           await page.evaluate(() => document.fonts.ready);
+          const salto = page.locator('a[href="#oferta"]');
+          assert.ok(await salto.isVisible(), `${cuando}: falta el acceso al catálogo`);
+          const acceso = await salto.boundingBox();
+          assert.ok(acceso && acceso.x >= 0 && acceso.x + acceso.width <= viewport.width &&
+            acceso.y >= 0 && acceso.y + acceso.height <= viewport.height, `${cuando}: el acceso al catálogo no entra completo al abrir`);
+          if (celu) await salto.tap();
+          else await salto.click();
+          await page.waitForURL("**/#oferta");
           const primerTema = await page.locator("[data-carrera]").first().boundingBox();
-          assert.ok(primerTema && primerTema.y < viewport.height, `${cuando}: no se ve ningún tema al abrir`);
+          assert.ok(primerTema && primerTema.y >= 0 && primerTema.y < viewport.height, `${cuando}: no se ve ningún tema al saltar a la oferta`);
           const primeraClase = page.locator("#carreras [data-inicio]").first();
           if (await primeraClase.count()) {
             const caja = await primeraClase.boundingBox();
-            assert.ok(caja && caja.y + caja.height <= viewport.height, `${cuando}: no entra la primera acción completa`);
+            assert.ok(caja && caja.y >= 0 && caja.y + caja.height <= viewport.height, `${cuando}: no entra la primera acción completa tras el salto`);
           }
           assert.ok(medidas.length > 0, `${cuando}: no encontré nada para tocar`);
           assert.deepEqual(chicos(medidas), [], `${cuando}: lo que se toca mide menos de 44 px`);

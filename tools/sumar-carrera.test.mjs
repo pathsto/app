@@ -40,7 +40,19 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
       assert.doesNotMatch(inicio.slice(inicio.indexOf("<footer")), /\b(?:atajos|shortcuts)\b/i);
       assert.match(inicio, idioma ? /2 capsules · 4 min of reading and questions/ : /2 cápsulas · 4 min de lectura y preguntas/);
       assert.doesNotMatch(inicio, /id="atajos"|href="(?:\/en)?\/atajos\/"/);
-      assert.ok(inicio.indexOf("data-carrera") > 0 && inicio.indexOf("data-carrera") < inicio.indexOf('id="como-titulo"'));
+      // Esta base usa materias/ y solo tiene título de clase en español.
+      const detalle = inicio.split('id="como-contribuir"')[1].split("</section>")[0];
+      assert.doesNotMatch(detalle, /logica|Lógica|Propositions and connectives|Proposiciones y conectores/i);
+      if (idioma) {
+        assert.doesNotMatch(detalle, /Leer un aviso|github\.com\/ejemplo\/base-ficticia/);
+        assert.match(detalle, /shared repository/);
+      } else {
+        assert.match(detalle, /Leer un aviso: una clase común de ejemplo/);
+        assert.ok(detalle.includes('href="https://github.com/ejemplo/base-ficticia/tree/HEAD/materias/leer/clases/01-leer-un-aviso"'));
+      }
+      const orden = ['id="como-titulo"', 'id="oferta"', "data-carrera", 'id="capsulas"', 'id="como-contribuir"', "<footer"];
+      const posiciones = orden.map((marca) => inicio.indexOf(marca));
+      assert.ok(posiciones.every((pos, i) => pos > 0 && (!i || posiciones[i - 1] < pos)), orden.join(" → "));
       assert.match(inicio, /data-inicio href="(?:\/en)?\/capsulas\/capsulas-ficticias\/mirar\/#c-01"/);
     }
     assert.match(pagina("atajos"), /Todavía no hay atajos publicados/);
@@ -218,6 +230,12 @@ test("sumar carpetas al repo de atajos crea el índice, el curso y el repaso en 
   const env = { ...process.env, CAMINOS_JSON: CONFIG, ATAJOS: [tmp, individual, "tools/fixtures/atajo"].join(","), WIKIPEDIA_CACHE: CACHE, WIKIPEDIA: "no" };
   for (const v of ["CAMINOS", "CARRERAS", "CONTENT_DIR", "BASES", "CAPSULAS"]) delete env[v];
   try {
+    // Una traducción parcial sin título no debe introducir el título español en la portada inglesa.
+    const baseParcial = join(tmp, "base-parcial");
+    cpSync(join(raiz, "tools/ejemplo-base"), baseParcial, { recursive: true });
+    env.BASES = baseParcial;
+    writeFileSync(join(baseParcial, "materias/leer/clases/01-leer-un-aviso/clase.en.json"),
+      JSON.stringify({ original: "abcdef123456", pasos: {} }));
     writeFileSync(join(tmp, "atajos.json"), JSON.stringify({ atajos: [{ id: "corto-uno", carpeta: "corto-uno", estado: "publicado", titulo: "Cápsulas de ejemplo (ficticias)" }] }));
     const copia = join(tmp, "atajos", "otro-taller");
     cpSync(join(raiz, "tools/fixtures/atajo"), copia, { recursive: true });
@@ -259,6 +277,9 @@ test("sumar carpetas al repo de atajos crea el índice, el curso y el repaso en 
     for (const pre of ["/", "/en/"]) {
       const base = pre + "atajos/";
       const portada = leer(pre + "index.html");
+      const detalle = portada.split('id="como-contribuir"')[1].split("</section>")[0];
+      if (pre === "/en/") assert.doesNotMatch(detalle, /Leer un aviso|base-ficticia|\{clase\}/);
+      else assert.match(detalle, /Leer un aviso: una clase común de ejemplo/);
       assert.doesNotMatch(portada, /\b(?:curso|course)s?\b/i);
       assert.ok(portada.includes(`href="${base}"`));
       assert.ok(portada.slice(portada.indexOf("<footer")).includes(`href="${base}"`));
@@ -312,7 +333,7 @@ test("sumar carpetas al repo de atajos crea el índice, el curso y el repaso en 
         assert.ok(ficha, ruta);
         assert.match(ficha, pre === "/" || id === "sin-traduccion" ? /Cápsulas de ejemplo/ : /Example capsules/);
         const pregunta = id === "retirada" ? undefined : pre === "/" ? "¿Qué recordás?" : id === "independiente" ? "What do you remember?" : undefined;
-        assert.equal(ficha.match(/<\/h3>\s*<p(?! class=)[^>]*>(.*?)<\/p>/)?.[1], pregunta, ruta);
+        assert.equal(ficha.match(/<\/h4>\s*<p(?! class=)[^>]*>(.*?)<\/p>/)?.[1], pregunta, ruta);
         if (id === "corto-dos") assert.match(leer(ruta + "index.html"), /¿Qué recordás/);
         assert.ok(portada.includes(`data-inicio href="${ruta}mirar/#c-01"`));
         assert.ok(indice.includes(`href="${ruta}"`));

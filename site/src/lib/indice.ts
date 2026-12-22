@@ -1,12 +1,14 @@
 // El plan de cada carrera tal como lo dice su índice (tools/indice.mjs, docs/indice.md): títulos en el idioma pedido,
 // materias en el orden del plan y, de cada una, si tiene material y sus clases. Las materias comunes («desde») se completan
-// con el índice de su base. Con esto se arman la barra lateral, los mapas, el inicio de cada carrera y la portada sin
-// abrir el materia.json ni el clase.json de nadie; las páginas de una materia o de una clase sí leen sus archivos
-// (contenido.ts).
+// con el índice de su base. Con esto se arman la barra lateral, los mapas, el inicio de cada carrera y el catálogo sin
+// abrir los archivos de cada clase. El ejemplo de la portada consulta solo el archivo de la clase elegida.
 // Por ahora cada índice se genera al armar el sitio, una vez por repo; cuando los repos de contenido lo publiquen, se
 // podrá leer el suyo en vez de generarlo.
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { rutaTraduccion } from "../../../tools/idiomas.mjs";
 import { generarIndice } from "../../../tools/indice.mjs";
-import { planDeCamino } from "../../../tools/formato.mjs";
+import { carpetaTramos, planDeCamino } from "../../../tools/formato.mjs";
 import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { enOrden, original, prefijo, url, type Carrera, type MateriaEnCarrera } from "./contenido.ts";
 
@@ -138,6 +140,27 @@ export function planesDeCarreras(idioma = original()): PlanDeCarrera[] {
   });
   planes.set(idioma, lista);
   return lista;
+}
+
+/** La misma clase en todos los idiomas. El índice completa los títulos ausentes con el
+ * original, así que para este ejemplo opcional leemos el título del archivo localizado. */
+export function ejemploCompartido(planes: PlanDeCarrera[], idioma: string) {
+  const comunes = planes.flatMap((plan) => plan.materias)
+    .filter((m) => m.desde)
+    .map((m) => ({ tramo: m, clases: m.clases.filter((c) => c.carpeta) }))
+    .sort((a, b) => b.clases.length - a.clases.length);
+  const comun = comunes[0];
+  const carpeta = comun?.clases[0]?.carpeta;
+  if (!carpeta) return null;
+  const repo = comun.tramo.desde;
+  const dir = carpetasBases().find((d) => indiceDe(d).repo === repo);
+  if (!dir || !repo) return null;
+  const ruta = [carpetaTramos(dir), comun.tramo.id, "clases", carpeta];
+  const archivo = idioma === original() ? "clase.json" : rutaTraduccion("clase.json", idioma);
+  const fuente = join(dir, ...ruta, archivo);
+  if (!existsSync(fuente)) return null;
+  const titulo = JSON.parse(readFileSync(fuente, "utf8")).titulo?.trim();
+  return titulo ? { titulo, href: `https://github.com/${repo}/tree/HEAD/${ruta.map(encodeURIComponent).join("/")}` } : null;
 }
 
 export function planDeCarrera(id: string, idioma = original()): PlanDeCarrera | undefined {

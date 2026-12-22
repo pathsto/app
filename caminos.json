@@ -8,7 +8,9 @@
     { "repo": "pathsto/base", "antes": ["msenatori/gufa_base"] }
   ],
   "atajos": [
-    { "repo": "pathsto/atajos" }
+    { "repo": "pathsto/atajos" },
+    { "repo": "pathsto/shortcuts_agent_evals" },
+    { "repo": "pathsto/shortcuts_langchain" }
   ],
   "capsulas": [
     { "repo": "pathsto/capsulas-pensamiento", "antes": ["msenatori/gufa_capsula_pensamiento"] }

@@ -78,7 +78,7 @@ const otros = idiomas().filter((i) => i !== idioma);
       </script>
       {
         otros.map((i) => (
-          <a class="idioma" href={`${prefijo(i)}${sinPrefijo}`} lang={i} hreflang={i} title={autonimo(i)} aria-label={autonimo(i)}>
+          <a class="idioma" referrerpolicy="no-referrer" href={`${prefijo(i)}${sinPrefijo}`} lang={i} hreflang={i} title={autonimo(i)} aria-label={autonimo(i)}>
             {i.toUpperCase()}
           </a>
         ))

@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { marked, Marked } from "marked";
 import { rutaTraduccion } from "../../../tools/idiomas.mjs";
+import { leerLecciones } from "../../../tools/lecciones.mjs";
 import { conImagenes } from "../../../tools/medios.mjs";
 import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { carpetaUnidad, colorDe, iconoDe, idCapsula, leerDiagrama, partesDe, repasoDe, tipoDe } from "../../../tools/capsulas.mjs";
@@ -300,4 +301,20 @@ export function catalogoDelCurso(c: Curso, idioma = original()) {
       return { id: idCapsula(u, k), version: x.version, titulo: x.titulo, minutos: x.minutos, href: `${urlCurso(idioma, c, u.id)}#${ancla(k.numero)}` };
     }),
   );
+}
+
+/** Solo una unidad declarada de un atajo cambia de presentación. */
+export function leccionesDe(c: Curso, u: Unidad, idioma: string) {
+  if (c.coleccion !== "atajos") return null;
+  const { unidades, documentos } = leerLecciones(c, c.individual, u.id);
+  if (!Object.hasOwn(unidades, u.id)) return null;
+  const en = idioma === "en" ? "en" : "es";
+  return {
+    idioma: en,
+    de(numero: number) {
+      const partes = unidades[u.id][dos(numero)];
+      const html = (ruta?: string) => ruta ? documentos.get(ruta)[en] : undefined;
+      return { lectura: html(partes?.lectura), practica: html(partes?.practica), solucion: html(partes?.solucion) };
+    },
+  };
 }

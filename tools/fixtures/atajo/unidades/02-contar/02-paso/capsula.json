@@ -1,0 +1,21 @@
+{
+  "id": "contar/02",
+  "titulo": "Probar la regla",
+  "version": "1.0.0",
+  "estado": "publicada",
+  "minutos": 2,
+  "fuentes": [
+    {
+      "ref": "manual-ficticio"
+    }
+  ],
+  "preguntas": [
+    {
+      "id": "regla",
+      "tipo": "abierta",
+      "enunciado": "¿Cómo evitás contar dos veces una visita?",
+      "respuesta_modelo": "Evaluando la regla una vez por fila.",
+      "explicacion": "Una visita ocupa una sola fila."
+    }
+  ]
+}

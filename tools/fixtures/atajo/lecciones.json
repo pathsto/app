@@ -1,0 +1,11 @@
+{
+  "contar": {
+    "01": {
+      "lectura": "caso.md"
+    },
+    "02": {
+      "practica": "hacer/reto.md",
+      "solucion": "hacer/comparar.md"
+    }
+  }
+}

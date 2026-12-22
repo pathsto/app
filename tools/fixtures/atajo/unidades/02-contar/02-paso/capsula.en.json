@@ -1,0 +1,11 @@
+{
+  "original": "c2033e460fa1",
+  "titulo": "Test the rule",
+  "preguntas": {
+    "regla": {
+      "enunciado": "How do you avoid counting a visit twice?",
+      "respuesta_modelo": "Evaluate the rule once per row.",
+      "explicacion": "One visit occupies a single row."
+    }
+  }
+}

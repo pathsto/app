@@ -84,6 +84,7 @@ jobs:
           CONTENT_DIR: tools/ejemplo
           BASES: tools/ejemplo-base
           CAPSULAS: tools/ejemplo-capsulas
+          ATAJOS: tools/fixtures/atajo
       - name: Traducciones de los caminos y las bases de caminos.json
         run: npm run traducir
       - name: Validador y sitio con los caminos y las bases de caminos.json

@@ -1,0 +1,25 @@
+{
+  "id": "entrada/01",
+  "titulo": "La lista",
+  "version": "1.0.0",
+  "estado": "publicada",
+  "minutos": 2,
+  "fuentes": [
+    {
+      "ref": "manual-ficticio"
+    }
+  ],
+  "preguntas": [
+    {
+      "id": "fila",
+      "tipo": "opcion",
+      "enunciado": "¿Qué representa una fila?",
+      "opciones": [
+        "Una visita",
+        "Una semana"
+      ],
+      "correcta": 0,
+      "explicacion": "Por cada visita se agrega una fila."
+    }
+  ]
+}

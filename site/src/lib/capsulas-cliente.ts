@@ -39,9 +39,23 @@ type DelCurso = { capsulas: Record<string, { titulo: string; href: string; versi
 export async function iniciarCapsulas(raiz: HTMLElement) {
   const datos = JSON.parse(raiz.querySelector("[data-capsulas-datos]")!.textContent ?? "{}") as Datos;
   const { curso, textos } = datos;
-  const mazo = raiz.querySelector<HTMLOListElement>("[data-mazo]")!;
+  const mazo = raiz.querySelector<HTMLOListElement>("[data-mazo], [data-continua]")!;
+  const continua = mazo.hasAttribute("data-continua");
   const tarjetas = [...mazo.querySelectorAll<HTMLLIElement>("li[data-id]")];
   raiz.dataset.listo = "";
+  if (raiz.hasAttribute("data-atajo")) {
+    const idiomas = document.querySelectorAll<HTMLAnchorElement>(".encabezado a.idioma");
+    for (const enlace of idiomas) enlace.referrerPolicy = "no-referrer";
+    const conservarAncla = () => {
+      // Solo destinos públicos de esta unidad. Al salir de uno, limpiá el anterior.
+      const id = location.hash.slice(1);
+      const destino = /^(?:c-\d{2}(?:-pregunta-\d+|-practica)?|cap-fin)$/.test(id) && document.getElementById(id);
+      const ancla = destino && mazo.contains(destino) ? destino.id : "";
+      for (const enlace of idiomas) enlace.hash = ancla;
+    };
+    conservarAncla();
+    addEventListener("hashchange", conservarAncla);
+  }
 
   // --- El avance, en este navegador: gufa:<curso>:<unidad>/<NN>, como el de una clase.
   const estados = new Map<string, EstadoCapsula>();
@@ -177,7 +191,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     },
     { rootMargin: "-45% 0px -45% 0px" },
   );
-  for (const x of mazo.querySelectorAll<HTMLElement>("li[data-id] .cap-tarjeta")) enPantalla.observe(x);
+  for (const x of mazo.querySelectorAll<HTMLElement>(continua ? "li[data-id]" : "li[data-id] .cap-tarjeta")) enPantalla.observe(x);
   function dibujarAvance() {
     const leidas = tarjetas.filter((li) => leida(estado(li.dataset.id!))).length;
     for (const li of tarjetas) li.querySelector<HTMLElement>("[data-leida]")!.hidden = !leida(estado(li.dataset.id!));
@@ -217,8 +231,6 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   const empiezaGesto = () => {
     desdeGesto ??= tarjetaALaVista();
   };
-  addEventListener("wheel", empiezaGesto, { passive: true });
-  addEventListener("touchstart", empiezaGesto, { passive: true });
   const visibles = () => [...mazo.querySelectorAll<HTMLElement>(".cap-tarjeta")].filter((x) => x.offsetParent !== null);
   function alParar() {
     const desde = desdeGesto;
@@ -244,24 +256,28 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     if (tarjeta.querySelector("[data-ya]")) li.dataset.visto = "";
     else if (tarjeta === li.querySelector("[data-pregunta-tarjeta]") && "visto" in li.dataset) fase(li, "preguntas");
   }
-  if ("onscrollend" in window) addEventListener("scrollend", alParar);
-  else {
-    let quieto = 0;
-    addEventListener("scroll", () => {
-      clearTimeout(quieto);
-      quieto = window.setTimeout(alParar, 150);
-    }, { passive: true });
-  }
-  // Si alguna tarjeta a la vista no entra en la pantalla (letra al doble, zoom), el snap deja de ser obligatorio.
   function medirSnap() {
     const alto = innerHeight - (raiz.querySelector<HTMLElement>(".cap-hilo")?.offsetHeight ?? 0);
     const noEntra = visibles().some((x) => x.scrollHeight > alto + 2);
     if (noEntra) document.documentElement.dataset.snapLibre = "";
     else delete document.documentElement.dataset.snapLibre;
   }
-  addEventListener("resize", medirSnap);
-  // La letra que cambia (ajustes del sistema, zoom de texto) cambia el alto del mazo sin cambiar la ventana.
-  if ("ResizeObserver" in window) new ResizeObserver(() => medirSnap()).observe(mazo);
+  if (!continua) {
+    addEventListener("wheel", empiezaGesto, { passive: true });
+    addEventListener("touchstart", empiezaGesto, { passive: true });
+    if ("onscrollend" in window) addEventListener("scrollend", alParar);
+    else {
+      let quieto = 0;
+      addEventListener("scroll", () => {
+        clearTimeout(quieto);
+        quieto = window.setTimeout(alParar, 150);
+      }, { passive: true });
+    }
+    // Si alguna tarjeta a la vista no entra en la pantalla (letra al doble, zoom), el snap deja de ser obligatorio.
+    addEventListener("resize", medirSnap);
+    // La letra que cambia (ajustes del sistema, zoom de texto) cambia el alto del mazo sin cambiar la ventana.
+    if ("ResizeObserver" in window) new ResizeObserver(() => medirSnap()).observe(mazo);
+  }
   /** La tarjeta que ocupa la pantalla ahora: la primera cuyo borde de abajo está por debajo del hilo. */
   function tarjetaALaVista(): HTMLElement | null {
     const alto = raiz.querySelector<HTMLElement>(".cap-hilo")?.offsetHeight ?? 0;
@@ -270,28 +286,32 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   const faseSegunEstado = (li: HTMLLIElement) => fase(li, todasRespondidas(estado(li.dataset.id!), preguntasDe(li)) ? "lista" : "leyendo");
   for (const li of tarjetas) {
     const id = li.dataset.id!;
-    const preguntas = preguntasDe(li);
-    faseSegunEstado(li);
-    const primeraPregunta = li.querySelector<HTMLElement>("[data-pregunta-tarjeta]")!;
-    li.querySelector<HTMLButtonElement>("[data-preguntame]")!.addEventListener("click", () => {
-      primeraPregunta.scrollIntoView({ block: "start" });
-      fase(li, "preguntas");
-      primeraPregunta.querySelector<HTMLElement>("h3")!.focus({ preventScroll: true });
-    });
+    if (!continua) {
+      faseSegunEstado(li);
+      const primeraPregunta = li.querySelector<HTMLElement>("[data-pregunta-tarjeta]")!;
+      li.querySelector<HTMLButtonElement>("[data-preguntame]")!.addEventListener("click", () => {
+        primeraPregunta.scrollIntoView({ block: "start" });
+        fase(li, "preguntas");
+        primeraPregunta.querySelector<HTMLElement>("h3")!.focus({ preventScroll: true });
+      });
+    }
     for (const form of li.querySelectorAll<HTMLFormElement>("form.cap-pregunta")) prepararPregunta(form, id, form.dataset.pregunta!, () => terminar(li));
   }
   function terminar(li: HTMLLIElement) {
     if (!todasRespondidas(estado(li.dataset.id!), preguntasDe(li))) return;
     void completar(li.dataset.id!);
+    if (continua) return;
     fase(li, "lista");
     // Si la tarjeta no entra (pantalla baja, letra grande), Seguir queda a la vista igual.
     const seguir = li.querySelector<HTMLElement>(".cap-siguiente")!;
     if (seguir.getBoundingClientRect().bottom > innerHeight) seguir.scrollIntoView({ block: "nearest" });
   }
   dibujarAvance();
-  medirSnap();
-  const primera = tarjetaALaVista();
-  if (primera) llegoA(primera);
+  if (!continua) {
+    medirSnap();
+    const primera = tarjetaALaVista();
+    if (primera) llegoA(primera);
+  }
 
   // --- Sin llave, el aviso de que se guarda en este navegador, con el enlace a guardarlo en Mi avance.
   if (!hayLlave()) {

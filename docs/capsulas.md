@@ -23,6 +23,38 @@ Para probar ambos formatos sin cambiar la configuración, usá `ATAJOS=../atajos
 
 Para rearmar el sitio al publicar, copiá en `pathsto/atajos` el workflow `.github/workflows/avisar-al-sitio.yml` de `pathsto/capsulas-pensamiento` y configurá el aviso para esperar a que pase el workflow «Validar atajos». Habilitá el secreto de organización `PATHSTO_DEPLOY_HOOK` para el repo. El workflow debe hacer POST solo al pasar las validaciones del último commit de `main`. Los detalles están en [Cloudflare](cloudflare.md).
 
+### Lectura continua por unidad (piloto de atajos)
+
+Para ofrecer un caso resuelto y practicar en la misma página, agregá `lecciones.json` al lado del `capsulas.json` del atajo, tanto en un repo individual como en `atajos/<id>/` de una colección. El archivo es opcional y único para ambos idiomas. El sitio solo lo consulta en `/atajos/`. Mantené fuera del archivo la introducción y las demás unidades que quieras seguir mostrando como mazo.
+
+```json
+{
+  "contar": {
+    "01": { "lectura": "caso.md" },
+    "02": { "practica": "hacer/reto.md", "solucion": "hacer/comparar.md" }
+  }
+}
+```
+
+- Cada nivel es un objeto no vacío. La primera clave es el id de una unidad del plan. La segunda es el número de una cápsula escrita de esa unidad, con dos cifras. Una sola entrada activa la vista continua para toda la unidad.
+- Las únicas propiedades admitidas son `lectura`, que reemplaza todo el texto breve, y el par inseparable `practica` y `solucion`. Podés usar las tres juntas. Conservá el `texto.md` y el `capsula.json` originales, sujetos a sus límites habituales. Las cápsulas sin lectura nueva conservan el texto. Se mantienen todas las preguntas y fuentes.
+- Cada ruta identifica un archivo Markdown completo y distinto, relativo a la carpeta del plan. Usá `/` entre componentes, letras ASCII, números, guion y guion bajo. Se permiten puntos después del primer carácter de cada componente. Terminá en `.md` y omití el sufijo de traducción. Se rechazan rutas absolutas, segmentos `.` y `..`, enlaces simbólicos incluso en directorios y traducciones, protocolos, consultas y fragmentos. No hay regiones ni marcadores. Cada archivo necesita su par `.en.md` con huella ([idiomas](idiomas.md)).
+- Escribí Markdown sin HTML crudo, comentarios ni imágenes. Usá `#` para el primer subtítulo del caso (se muestra como `h3`) y bloques de código para ejemplos. Las comparaciones `==` se conservan. Los archivos nuevos no interpretan las marcas del mazo. El sitio no ejecuta los ejemplos.
+- Los enlaces llevan texto y admiten `#c-NN`, `#c-NN-practica` si existe, y `#cap-fin`. También podés enlazar archivos locales desde el Markdown que los menciona, por ejemplo `[Probar](hacer/reto.md)`. Las lecturas y prácticas declaradas llevan a la sección del sitio. Otros archivos existentes llevan a GitHub en la rama `main` del repo del plan. No se admiten enlaces a soluciones declaradas, carpetas, URL externas ni sufijos de consulta o fragmento en rutas de archivo. Reservá las fuentes externas para `recursos.json`.
+- Proponé una variante del ejemplo que se pueda intentar mentalmente o por cuenta propia. Dejá la explicación del resultado en la solución. El plegable «Ya lo intenté, ver solución» funciona también sin JavaScript. El intento es voluntario y la solución ya está en el HTML. La práctica no recoge respuestas, no cambia el avance ni agrega preguntas al repaso. El avance anterior sigue vigente.
+- Para comprobar la transferencia, pedí que apliquen la misma regla en una situación nueva. Por ejemplo, después de contar etiquetas rojas o grandes, preguntá por paquetes frágiles o pesados. Incluí casos que cumplan una condición, ambas o ninguna. En la devolución explicá por qué el «o» inclusivo admite el paquete que cumple ambas y por qué cuenta una sola vez. Conservá el razonamiento y el orden de las opciones al traducir.
+- Revisá las indicaciones y los tiempos de la presentación. El límite de la página incluye las soluciones plegadas (176 KB sin comprimir y 32 KB de marco). Si el caso es largo, enlazá anexos y conservá el razonamiento en la página.
+
+Probá el ejemplo bilingüe desde la raíz de la app con Node y Chromium de Playwright disponibles.
+
+```sh
+npm run validar -- tools/fixtures/atajo
+npm run traducir -- tools/fixtures/atajo --todo
+CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base CAPSULAS=tools/ejemplo-capsulas ATAJOS=tools/fixtures/atajo npm run build -w site
+npm run peso
+npm run probar:navegador
+```
+
 ## El repo de un curso
 
 ```
@@ -146,13 +178,13 @@ El build no se arma si un curso de `caminos.json` falta o no es válido.
 | Página | Dirección |
 |---|---|
 | Inicio del curso: presentación (`INICIO.md`), botón para empezar o seguir, y el programa por unidades | `/capsulas/<curso>/` |
-| Una unidad: el mazo de tarjetas | `/capsulas/<curso>/<unidad>/` |
+| Una unidad en mazo o, en atajos optados, en lectura continua | `/capsulas/<curso>/<unidad>/` |
 | Los repasos del día, solos | `/capsulas/<curso>/repaso/` |
 | Las preguntas de todo el curso, para el repaso | `/capsulas/<curso>/preguntas.json` |
 
 En inglés, con `/en/` adelante. La portada del sitio tiene una sección «Cursos en cápsulas» con una tarjeta por curso.
 
-La página de una unidad es una lista ordenada (`ol.cap-mazo`) con una entrada por cápsula escrita, y cada cápsula es una serie de tarjetas (`section.cap-tarjeta`, con su tipo en `cap-t-<tipo>`): las de texto y una por pregunta. Adentro de cada tarjeta, un panel (`.cap-panel`) lleva arriba la barra de la cápsula, un segmento por tarjeta lleno hasta la que se ve y «2/5» (el lector de pantalla lee «Tarjeta 2 de 5»), y lo demás centrado en el alto que queda. En celu el fondo de cada tipo va de borde a borde; en compu cada tarjeta es una diapositiva: el panel redondeado, del alto de la pantalla. Los dibujos (íconos de 24 y los de la portada, en el trazo de las ilustraciones del sitio) están una sola vez por página, como símbolos (`site/src/components/CapsulasDibujos.astro`), y toman el color de la unidad. Cada tarjeta mide una pantalla menos la línea fija de arriba (`100dvh`), y la página usa `scroll-snap-type: y mandatory` con `scroll-snap-stop: always`, así que cada deslizada deja una tarjeta entera. Como Chromium no respeta `scroll-snap-stop` con la rueda o el trackpad, el script limita un gesto a una tarjeta: al terminar el desplazamiento (`scrollend`), si un gesto pasó de largo, vuelve a la siguiente de la que salió. Si alguna tarjeta no entra en la pantalla (letra al doble, zoom de 200 %, o una pantalla de menos de 30rem de alto), el encaje pasa a `proximity` (`html[data-snap-libre]`) y no se corrige ningún gesto, para que se pueda leer la tarjeta entera. En pantallas bajas (360 × 740, o con la barra del navegador a la vista) la tarjeta contestada se compacta: en una de opción no se repite la correcta (ya está marcada), las opciones que no eran ni la correcta ni la elegida se achican y el pie va en una línea; si igual no entra, al terminar la cápsula «Siguiente» se trae a la vista. Arriba queda fija una línea con el curso, la unidad, en qué tarjeta estás y el avance (`nav.cap-hilo`, con un `<progress>`). La última tarjeta de texto tiene el botón «Ya leí, preguntame»; la última pregunta, las fuentes plegadas y un link a la siguiente cápsula, que aparece recién al contestar. La última cápsula lleva a la unidad que sigue o, si no está escrita, lista lo que viene.
+En el modo de tarjetas, la página de una unidad es una lista ordenada (`ol.cap-mazo`) con una entrada por cápsula escrita, y cada cápsula es una serie de tarjetas (`section.cap-tarjeta`, con su tipo en `cap-t-<tipo>`): las de texto y una por pregunta. Adentro de cada tarjeta, un panel (`.cap-panel`) lleva arriba la barra de la cápsula, un segmento por tarjeta lleno hasta la que se ve y «2/5» (el lector de pantalla lee «Tarjeta 2 de 5»), y lo demás centrado en el alto que queda. En celu el fondo de cada tipo va de borde a borde; en compu cada tarjeta es una diapositiva: el panel redondeado, del alto de la pantalla. Los dibujos (íconos de 24 y los de la portada, en el trazo de las ilustraciones del sitio) están una sola vez por página, como símbolos (`site/src/components/CapsulasDibujos.astro`), y toman el color de la unidad. Cada tarjeta mide una pantalla menos la línea fija de arriba (`100dvh`), y la página usa `scroll-snap-type: y mandatory` con `scroll-snap-stop: always`, así que cada deslizada deja una tarjeta entera. Como Chromium no respeta `scroll-snap-stop` con la rueda o el trackpad, el script limita un gesto a una tarjeta: al terminar el desplazamiento (`scrollend`), si un gesto pasó de largo, vuelve a la siguiente de la que salió. Si alguna tarjeta no entra en la pantalla (letra al doble, zoom de 200 %, o una pantalla de menos de 30rem de alto), el encaje pasa a `proximity` (`html[data-snap-libre]`) y no se corrige ningún gesto, para que se pueda leer la tarjeta entera. En pantallas bajas (360 × 740, o con la barra del navegador a la vista) la tarjeta contestada se compacta: en una de opción no se repite la correcta (ya está marcada), las opciones que no eran ni la correcta ni la elegida se achican y el pie va en una línea; si igual no entra, al terminar la cápsula «Siguiente» se trae a la vista. Arriba queda fija una línea con el curso, la unidad, en qué tarjeta estás y el avance (`nav.cap-hilo`, con un `<progress>`). La última tarjeta de texto tiene el botón «Ya leí, preguntame»; la última pregunta, las fuentes plegadas y un link a la siguiente cápsula, que aparece recién al contestar. La última cápsula lleva a la unidad que sigue o, si no está escrita, lista lo que viene.
 
 - **Leer y después contestar:** al tocar «Ya leí, preguntame», o al pararse en la primera pregunta después de haberse parado en la última tarjeta de texto, las tarjetas de texto de esa cápsula se pliegan (con una nota que lo dice) y quedan solo las preguntas: se contestan de memoria. Contestadas todas, el texto vuelve a abrirse. Lo que se cruza sin parar (un gesto fuerte, la tecla Fin) no pliega nada: nunca se saltea texto sin leer. «Parar» es el fin del desplazamiento (`scrollend`, o 150 ms sin desplazarse donde no existe).
 - **Las preguntas:** una de opción se comprueba y dice enseguida si está bien, con la explicación; una abierta muestra la respuesta modelo y quien contesta se autoevalúa («La sabía» o «No del todo»). Al contestar, el foco va a la devolución.

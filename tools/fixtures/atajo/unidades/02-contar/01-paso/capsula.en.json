@@ -1,0 +1,15 @@
+{
+  "original": "c22d8e5e23f8",
+  "titulo": "Choose a rule",
+  "preguntas": {
+    "fila": {
+      "enunciado": "Count packages that are fragile or heavy. One is fragile only, one is heavy only, one is both and one is neither. How many count?",
+      "opciones": [
+        "Three",
+        "Two",
+        "Four"
+      ],
+      "explicacion": "Either condition is enough. The first two packages count, and the third counts once even though it meets both conditions. The fourth meets neither."
+    }
+  }
+}

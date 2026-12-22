@@ -1,0 +1,14 @@
+{
+  "original": "3101964cc927",
+  "titulo": "The list",
+  "preguntas": {
+    "fila": {
+      "enunciado": "What does one row represent?",
+      "opciones": [
+        "One visit",
+        "One week"
+      ],
+      "explicacion": "Each visit adds a row."
+    }
+  }
+}

@@ -38,12 +38,12 @@ export function plantilla(rutaOriginal) {
 
 const ROTULO = { falta: "falta", desactualizada: "desactualizada", "sin-huella": "sin huella", "al-dia": "al día" };
 
-export function informe(contentDir, { idioma, todo = false } = {}) {
+export function informe(contentDir, { idioma, todo = false, conLecciones = true } = {}) {
   const idiomas = idiomasDe(leerRaiz(contentDir)?.datos);
   const elegidos = idioma ? [idiomas[0], idioma] : idiomas;
   const lineas = [];
   let pendientes = 0;
-  for (const u of estadoTraducciones(contentDir, elegidos)) {
+  for (const u of estadoTraducciones(contentDir, elegidos, conLecciones)) {
     const mostrar = u.archivos.filter((a) => todo || a.estado !== "al-dia" || sinTraducirDe(u, a).length);
     if (!mostrar.length) continue;
     lineas.push(`${u.id} · ${nombreIdioma(u.idioma, "es")} (${u.idioma}) · ${relative(contentDir, u.dir) || "."}`);
@@ -98,7 +98,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
   const lista = resto[0] ? [{ dir: resolve(resto[0]) }] : [...bases().map((b) => ({ ...b, esBase: true })), ...carreras(), ...cursos().map((c) => ({ ...c, esCurso: true }))];
   let pendientes = 0;
-  for (const { dir, repo, esBase, esCurso } of lista) {
+  for (const { dir, repo, esBase, esCurso, atajo } of lista) {
     const comoBase = esBase || (existsSync(join(dir, "base.json")) && !esCamino(dir));
     const comoCurso = esCurso || existsSync(join(dir, "capsulas.json"));
     const falta = comoCurso ? faltaCapsulas(dir, repo) : comoBase ? faltaBase(dir, repo) : faltaCarrera(dir, repo);
@@ -111,7 +111,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       console.error(falta);
       process.exit(1);
     }
-    const r = informe(dir, { idioma, todo });
+    const r = informe(dir, { idioma, todo, conLecciones: !esCurso || !!atajo });
     pendientes += r.pendientes;
     console.log(r.lineas.length ? `${dir}\n${r.lineas.join("\n")}\n` : `${dir}: todo traducido y al día.\n`);
   }

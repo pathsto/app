@@ -4,14 +4,14 @@
 // Cada lector recibe el idioma de la página: con traducción (capsula.en.json, texto.en.md) se usa, y si no, el original.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { marked } from "marked";
+import { marked, Marked } from "marked";
 import { conImagenes } from "../../../tools/medios.mjs";
 import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { carpetaUnidad, colorDe, iconoDe, idCapsula, leerDiagrama, partesDe, repasoDe, tipoDe } from "../../../tools/capsulas.mjs";
 import { traductor } from "./textos.ts";
 import { estadoTraduccion, leerEn, leerMd, md, mdLinea, original, prefijo, type Cobertura, type Pregunta, type Recurso } from "./contenido.ts";
 
-const carpetas = (): { dir: string; atajo?: "borrador" | "publicado" }[] => JSON.parse(process.env.GUFA_CAPSULAS ?? "[]");
+const carpetas = (): { dir: string; atajo?: "borrador" | "publicado" | "individual"; borrador: boolean }[] => JSON.parse(process.env.GUFA_CAPSULAS ?? "[]");
 
 export interface CapsulaDelPlan {
   numero: number;
@@ -28,6 +28,7 @@ export interface Unidad {
   capsulas: CapsulaDelPlan[];
 }
 export interface Curso {
+  individual: boolean;
   borrador: boolean;
   coleccion: "capsulas" | "atajos";
   id: string;
@@ -77,10 +78,10 @@ export interface Parte {
 
 /** Los cursos configurados, en el orden de carreras.json, en un idioma. */
 export function cursos(idioma = original()): Curso[] {
-  type Plan = Omit<Curso, "dir" | "coleccion" | "borrador">;
-  return carpetas().map(({ dir, atajo }) => {
+  type Plan = Omit<Curso, "dir" | "coleccion" | "borrador" | "individual">;
+  return carpetas().map(({ dir, atajo, borrador }) => {
     const plan = leerEn<Plan>(join(dir, "capsulas.json"), idioma);
-    return { ...(conReposVigentes(plan) as Plan), dir, borrador: atajo === "borrador", coleccion: atajo ? "atajos" : "capsulas" };
+    return { ...(conReposVigentes(plan) as Plan), dir, borrador, individual: atajo === "individual", coleccion: atajo ? "atajos" : "capsulas" };
   });
 }
 
@@ -180,10 +181,9 @@ export function recursos(c: Curso, idioma = original()): Map<string, Recurso> {
 export function inicio(c: Curso, idioma = original()): { html: string; idioma: string } | null {
   if (!existsSync(join(c.dir, "INICIO.md"))) return null;
   const { texto, idioma: en } = leerMd(c.dir, "INICIO.md", idioma);
-  let html = marked.parse(texto.replace(/<!--[\s\S]*?-->/g, "").replace(/^\s*# .*\n/, ""), { async: false });
+  const enlaces = new Map<string, string>();
   if (c.coleccion === "atajos") {
     // En GitHub los enlaces de INICIO abren archivos. En el sitio llevan a su tarjeta o a las fuentes.
-    const enlaces = new Map<string, string>();
     for (const u of conMaterial(c)) {
       for (const k of escritas(u)) {
         const ruta = `unidades/${carpetaUnidad(u)}/${k.carpeta}/`;
@@ -193,11 +193,23 @@ export function inicio(c: Curso, idioma = original()): { html: string; idioma: s
       }
     }
     enlaces.set("recursos.json", "#fuentes");
-    html = html.replace(/href="(?:\.\/)?([^"]+)"/g, (todo, ruta: string) => {
-      const destino = enlaces.get(ruta.replace(/\.[a-z]{2,3}\.(md|json)$/, ".$1"));
-      return destino ? `href="${destino}"` : todo;
-    });
   }
+  // Solo Markdown en la presentación. El analizador separa comentarios y HTML del texto y del código.
+  const presentacion = new Marked({
+    renderer: { html: () => "" },
+    walkTokens(token) {
+      if (token.type !== "link" || c.coleccion !== "atajos") return;
+      const ruta = token.href.replace(/^\.\//, "");
+      const destino = enlaces.get(ruta.replace(/\.[a-z]{2,3}\.(md|json)$/, ".$1"));
+      if (destino) token.href = destino;
+      else if (c.individual && /^(?:[\w-]+\/)*(?:[\w-]+(?:\.[a-z]{2,3})?\.md|[\w-]+\/)$/.test(ruta)) {
+        // Las guías, las prácticas y el código viven junto al plan, fuera de las tarjetas.
+        const vista = ruta.endsWith("/") ? "tree" : "blob";
+        token.href = `https://github.com/${c.repo}/${vista}/main/${ruta}`;
+      }
+    },
+  });
+  const html = presentacion.parse(texto.replace(/^\s*# .*\n/, ""), { async: false });
   return { html, idioma: en };
 }
 

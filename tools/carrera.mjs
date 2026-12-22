@@ -134,6 +134,8 @@ export function atajosConfigurados(archivo = archivoConfig()) {
  * Las carpetas nuevas también se descubren antes de agregarlas al índice. */
 export function descubrirAtajos({ dir, repo }) {
   if (!existsSync(dir)) throw new Error(`No encuentro el repo de atajos en ${dir}. Revisá ATAJOS o cloná ${repo ?? "el repo"}.`);
+  // En un repo de un solo atajo, la carpeta del clon puede llamarse distinto del id.
+  if (existsSync(join(dir, "capsulas.json"))) return [{ dir, repo, atajo: "individual" }];
   const raizAtajos = join(dir, "atajos");
   const ruta = join(dir, "atajos.json");
   const indice = existsSync(ruta) ? JSON.parse(readFileSync(ruta, "utf8")).atajos : [];

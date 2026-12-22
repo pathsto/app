@@ -205,20 +205,30 @@ test("el código de la app no nombra ninguna carrera, base ni curso en cápsulas
 test("sumar carpetas al repo de atajos crea el índice, el curso y el repaso en los dos idiomas", { timeout: 240_000 }, () => {
   const tmp = mkdtempSync(join(raiz, "site", "dist-prueba-"));
   const dist = join(tmp, "salida");
-  const env = { ...process.env, CAMINOS_JSON: CONFIG, ATAJOS: tmp, WIKIPEDIA_CACHE: CACHE, WIKIPEDIA: "no" };
+  const individual = join(tmp, "otro-nombre-de-clon");
+  const env = { ...process.env, CAMINOS_JSON: CONFIG, ATAJOS: [tmp, individual].join(","), WIKIPEDIA_CACHE: CACHE, WIKIPEDIA: "no" };
   for (const v of ["CAMINOS", "CARRERAS", "CONTENT_DIR", "BASES", "CAPSULAS"]) delete env[v];
   try {
     writeFileSync(join(tmp, "atajos.json"), JSON.stringify({ atajos: [{ id: "corto-uno", carpeta: "corto-uno", estado: "publicado", titulo: "Cápsulas de ejemplo (ficticias)" }] }));
-    for (const id of ["corto-dos", "corto-uno"]) {
-      const dir = join(tmp, "atajos", id);
+    for (const id of ["corto-dos", "corto-uno", "independiente"]) {
+      const dir = id === "independiente" ? individual : join(tmp, "atajos", id);
       cpSync(join(raiz, "tools/ejemplo-capsulas"), dir, { recursive: true });
       for (const sufijo of ["", ".en"]) {
         const archivo = join(dir, `INICIO${sufijo}.md`);
         const ruta = "./unidades/01-mirar/01-una-sola-idea/";
-        writeFileSync(archivo, readFileSync(archivo, "utf8") + `\n[T](${ruta}texto${sufijo}.md) [P](${ruta}capsula${sufijo}.json) [F](recursos${sufijo}.json)\n`);
+        const extras = dir === individual ? `[Guía](proyecto/guia${sufijo}.md) [Código](proyecto/codigo/)` : "";
+        const contenido = [
+          readFileSync(archivo, "utf8"),
+          "<!-- comentario privado -->",
+          "<div>html privado</div>",
+          "`<!--literal-->`",
+          extras,
+          `[T](${ruta}texto${sufijo}.md) [P](${ruta}capsula${sufijo}.json) [F](recursos${sufijo}.json)`,
+        ];
+        writeFileSync(archivo, contenido.join("\n\n"));
       }
       const plan = join(dir, "capsulas.json");
-      writeFileSync(plan, JSON.stringify({ ...JSON.parse(readFileSync(plan, "utf8")), id, repo: "ejemplo/cortos" }));
+      writeFileSync(plan, JSON.stringify({ ...JSON.parse(readFileSync(plan, "utf8")), id, repo: dir === individual ? "ejemplo/curso_suelto" : "ejemplo/cortos" }));
     }
     execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", dist], { cwd: raiz, env });
     const leer = (ruta) => readFileSync(join(dist, ruta), "utf8");
@@ -229,7 +239,12 @@ test("sumar carpetas al repo de atajos crea el índice, el curso y el repaso en 
       assert.ok(indice.indexOf("corto-uno/") < indice.indexOf("corto-dos/"));
       assert.match(indice, pre === "/" ? /Borrador/ : /Draft/);
       assert.match(indice, pre === "/" ? /Cápsulas de ejemplo/ : /Example capsules/);
-      for (const id of ["corto-uno", "corto-dos"]) {
+      const suelto = leer(base + "independiente/index.html");
+      assert.ok(suelto.includes(`href="https://github.com/ejemplo/curso_suelto/blob/main/proyecto/guia${pre === "/" ? "" : ".en"}.md"`));
+      assert.match(suelto, /href="https:\/\/github.com\/ejemplo\/curso_suelto\/tree\/main\/proyecto\/codigo\/"/);
+      assert.doesNotMatch(suelto, /comentario privado|html privado/);
+      assert.match(suelto, /&lt;!--literal--&gt;/);
+      for (const id of ["corto-uno", "corto-dos", "independiente"]) {
         const ruta = base + id + "/";
         assert.ok(indice.includes(`href="${ruta}"`));
         assert.ok(leer(ruta + "index.html").includes(`href="${ruta}mirar/#c-01"`));

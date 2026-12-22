@@ -555,7 +555,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     // id: no se pueden repetir.
     const raiz = planDeCamino(dir) ?? (existsSync(join(dir, "capsulas.json")) ? "capsulas.json" : "base.json");
     const id = errores.length ? null : JSON.parse(readFileSync(join(dir, raiz), "utf8")).id;
-    if (atajo && id && id !== basename(dir)) errores.push(`${dir}: el id ${id} debe coincidir con la carpeta del atajo`);
+    if (atajo && atajo !== "individual" && id && id !== basename(dir)) errores.push(`${dir}: el id ${id} debe coincidir con la carpeta del atajo`);
     if (id && vistos.has(id)) errores.push(`${dir}: el id ${id} ya lo usa ${vistos.get(id)}`);
     if (id) vistos.set(id, dir);
     if (id && planDeCamino(dir) === raiz) validas.push({ dir, vertical: JSON.parse(readFileSync(join(dir, raiz), "utf8")).vertical });

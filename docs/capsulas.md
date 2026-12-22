@@ -6,7 +6,7 @@ Un curso puede vivir en su propio repo y sumarse nombrándolo en `caminos.json`;
 
 ## Atajos
 
-Un atajo es un curso corto. Todos viven en [pathsto/atajos](https://github.com/pathsto/atajos), configurado una sola vez en `atajos` de `caminos.json`. Para sumar uno, agregá una carpeta en `atajos/<id>/` con los mismos archivos de un curso que se detallan abajo. Por ejemplo, `atajos/mi-tema/capsulas.json`, `atajos/mi-tema/INICIO.md`, `atajos/mi-tema/recursos.json` y `atajos/mi-tema/unidades/…`, con las traducciones al lado (`capsulas.en.json`, `INICIO.en.md`, etc.). En el plan poné `"repo": "pathsto/atajos"` y un `id` estable y único entre caminos, bases, cursos y atajos. El plan y las cápsulas usan los mismos esquemas y el mismo validador que un curso.
+Un atajo es un curso corto. Varios pueden compartir un repo como [pathsto/atajos](https://github.com/pathsto/atajos), configurado una sola vez en `atajos` de `caminos.json`. Para sumar uno, agregá una carpeta en `atajos/<id>/` con los mismos archivos de un curso que se detallan abajo. Por ejemplo, `atajos/mi-tema/capsulas.json`, `atajos/mi-tema/INICIO.md`, `atajos/mi-tema/recursos.json` y `atajos/mi-tema/unidades/…`, con las traducciones al lado (`capsulas.en.json`, `INICIO.en.md`, etc.). En el plan poné `"repo": "pathsto/atajos"` y un `id` estable y único entre caminos, bases, cursos y atajos. El plan y las cápsulas usan los mismos esquemas y el mismo validador que un curso.
 
 La app descubre las carpetas visibles de `atajos/` con `capsulas.json`. El id del plan coincide con el nombre de la carpeta. El índice `atajos.json` de la raíz da el orden y el estado (`borrador` o `publicado`). Una carpeta nueva sin entrada aparece al final como borrador. Para pasar la validación del repo de contenido, agregá la entrada y su traducción en `atajos.en.json`. Los títulos del sitio salen de los planes en cada idioma. Los enlaces de `INICIO.md` a los textos, preguntas y recursos se abren en las tarjetas y fuentes del sitio. El índice está en `/atajos/` y `/en/atajos/`. Cada atajo usa `/atajos/<id>/` con las mismas páginas de unidad, repaso y preguntas del curso. Si todavía no hay ninguno, queda el índice vacío y la portada oculta el enlace.
 
@@ -17,7 +17,9 @@ npm run validar -- ../atajos/atajos/mi-tema
 CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base ATAJOS=../atajos npm run build -w site
 ```
 
-`ATAJOS` reemplaza la raíz configurada. Vacía omite los atajos. Con caminos sueltos y sin esa variable se omiten también.
+También puede vivir un solo atajo en un repo con `capsulas.json` en la raíz. El nombre del clon puede diferir del `id`. Su entrada en `atajos` de `caminos.json` se agrega cuando el contenido está en `main`. Las cápsulas pendientes de publicación lo marcan como borrador. Los enlaces relativos de la presentación a guías Markdown y carpetas del proyecto abren esos materiales en GitHub. En la presentación se admite Markdown y se omite el HTML sin procesar.
+
+Para probar ambos formatos sin cambiar la configuración, usá `ATAJOS=../atajos,../curso-corto,../otro-curso`. La variable reemplaza la lista configurada. Vacía omite los atajos. Con caminos sueltos y sin esa variable se omiten también.
 
 Para rearmar el sitio al publicar, copiá en `pathsto/atajos` el workflow `.github/workflows/avisar-al-sitio.yml` de `pathsto/capsulas-pensamiento` y configurá el aviso para esperar a que pase el workflow «Validar atajos». Habilitá el secreto de organización `PATHSTO_DEPLOY_HOOK` para el repo. El workflow debe hacer POST solo al pasar las validaciones del último commit de `main`. Los detalles están en [Cloudflare](cloudflare.md).
 

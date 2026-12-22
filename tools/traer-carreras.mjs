@@ -8,7 +8,7 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { configuradas, basesConfiguradas, capsulasConfiguradas, atajosConfigurados, repoVigente } from "./carrera.mjs";
+import { configuradas, basesConfiguradas, capsulasConfiguradas, atajosConfigurados, descubrirAtajos, repoVigente } from "./carrera.mjs";
 
 const args = process.argv.slice(2);
 const locales = [];
@@ -22,6 +22,14 @@ function copiasLocales(dirs) {
     if (!existsSync(dir)) continue;
     const candidatas = [dir, ...readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => join(dir, e.name))];
     for (const c of candidatas) {
+      // El índice se comparte entre atajos. Sus planes identifican el repo aunque el clon tenga otro nombre.
+      if (existsSync(join(c, "atajos.json"))) {
+        const [primero] = descubrirAtajos({ dir: c });
+        if (primero) {
+          const { repo } = JSON.parse(readFileSync(join(primero.dir, "capsulas.json"), "utf8"));
+          if (repo) porRepo.set(repoVigente(repo), c);
+        }
+      }
       for (const archivo of ["camino.json", "carrera.json", "base.json", "capsulas.json"]) {
         const ruta = join(c, archivo);
         if (!existsSync(ruta)) continue;
@@ -35,10 +43,11 @@ function copiasLocales(dirs) {
 }
 
 const disponibles = copiasLocales(locales);
-// Una copia local de la colección se reconoce por su índice o, si está vacía, por el nombre del repo.
+// Una colección vacía se reconoce por el nombre del repo.
 for (const { repo } of atajosConfigurados()) {
   const nombre = basename(repo);
-  const copia = locales.map((dir) => basename(dir) === nombre || existsSync(join(dir, "atajos.json")) ? dir : join(dir, nombre)).find((dir) => existsSync(dir));
+  if (disponibles.has(repo)) continue;
+  const copia = locales.map((dir) => basename(dir) === nombre ? dir : join(dir, nombre)).find((dir) => existsSync(dir));
   if (copia) disponibles.set(repo, copia);
 }
 mkdirSync(destino, { recursive: true });

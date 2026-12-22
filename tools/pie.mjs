@@ -88,6 +88,6 @@ export function licenciaEnlazable(id, idioma = "es") {
  * la suya (el pie lo aclara). lista: [{ dir, licencia? }], lo leído de cada carrera y cada base.
  */
 export function licenciasDelMaterial(lista, idioma = "es") {
-  const ids = lista.map(({ dir, licencia, coleccion }) => licenciaDelRepo(coleccion === "atajos" ? dirname(dirname(dir)) : dir, licencia));
+  const ids = lista.map(({ dir, licencia, coleccion, individual }) => licenciaDelRepo(coleccion === "atajos" && !individual ? dirname(dirname(dir)) : dir, licencia));
   return { licencias: [...new Set(ids.filter(Boolean))].map((id) => licenciaEnlazable(id, idioma)), sinDato: ids.some((id) => !id) };
 }

@@ -68,14 +68,14 @@
     },
     "como": {
       "titulo": "Cómo se aprende",
-      "texto": "Muchas clases empiezan con una pregunta. Por ejemplo, si la calle está mojada, ¿seguro que llovió?",
+      "texto": "Muchas clases empiezan con una pregunta. Dos personas escuchan el mismo audio y reconocen tu voz. ¿Eso prueba que lo grabaste vos?",
       "url": "/acerca/#cómo-se-estudia",
       "datos": "Tus datos",
       "urlDatos": "/acerca/#tus-datos",
-      "intento": "Antes de leer, pensá qué responderías y por qué.",
-      "contraste": "Compará tu respuesta con la explicación. La lluvia moja la calle, pero alguien pudo haberla lavado.",
-      "practica": "Probá con otro caso. Si el pasto está mojado, ¿qué otras causas se te ocurren?",
-      "repaso": "Unos días después, volvé a la primera pregunta e intentá responder sin mirar."
+      "intento": "Antes de leer, decidí qué responderías y explicá por qué.",
+      "contraste": "No. Otra persona pudo armar una frase con fragmentos de audios anteriores. Reconocer tu voz no prueba que hayas dicho la frase completa.",
+      "practica": "Te llega una captura de un mensaje con tu nombre. ¿Qué te falta comprobar antes de compartirla?",
+      "repaso": "Unos días después, volvé a la primera pregunta y respondé sin mirar."
     },
     "aportar": {
       "titulo": "Cómo se arma Paths To",

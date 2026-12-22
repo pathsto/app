@@ -1280,10 +1280,10 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
 }
 /* Aun con letra doble en 320 px, la cabecera y el selector de tema pueden ocupar dos filas. */
 body:has(.cap-continua) :is(.encabezado nav, .encabezado .enlaces, .gufa-pie .tema) { flex-wrap: wrap; }
-body:has(.cap-continua) .gufa-pie { overflow-wrap: anywhere; }
+body:has(.cap-continua, [data-atajo]) .gufa-pie { overflow-wrap: anywhere; }
 .cap:has(.cap-continua) .cap-hilo-avance { max-width: 100%; }
 .cap:has(.cap-continua) .cap-hilo progress { min-width: 0; flex-shrink: 1; }
-body:has(.cap-continua) .aviso-avance .aviso-avance-acciones .btn { white-space: normal; overflow-wrap: anywhere; }
+body:has(.cap-continua, [data-atajo]) .aviso-avance .aviso-avance-acciones .btn { white-space: normal; overflow-wrap: anywhere; }
 
 /* --- Las unidades de un atajo ([data-atajo]), en lectura continua y en tarjetas. Un curso en cápsulas no cambia.
    Arriba, el atajo (con su enlace) y el título de la unidad, una vez cada uno. El hilo, que acompaña la lectura, lleva el
@@ -1335,10 +1335,52 @@ html:has(.cap-mazo):has(.cap[data-atajo]) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* En tarjetas, con letra doble en 320 px: un botón, un título o una opción parten la palabra que no entra y el dibujo de la
+   portada se achica. Mientras todo entra no cambia nada. Las tablas y el código quedan afuera: se desplazan en su caja. */
+.cap[data-atajo] .cap-mazo :is(h1, h2, h3, legend, .btn, .cap-opciones span, .cap-donde, .cap-siguiente) {
+  overflow-wrap: anywhere;
+}
+.cap[data-atajo] .cap-opciones span {
+  min-width: 0;
+}
+/* El aire de los lados también cede con la letra agrandada, así «preguntame» entra entera. Con la letra de siempre, desde
+   320 px, ganan los rem: queda igual. */
+.cap[data-atajo] .cap-mazo .btn {
+  padding-inline: min(1.5rem, 12vw - 0.9rem);
+}
+.cap[data-atajo] .cap-ya {
+  padding-inline: min(1.25rem, 6.25vw);
+}
+/* Primero cede el texto de al lado y recién después el dibujo. */
+.cap[data-atajo] .cap-portada-cabeza > :not(.cap-ilustracion) {
+  flex-shrink: 100000;
+}
+.cap[data-atajo] .cap-portada-cabeza .cap-ilustracion {
+  flex-shrink: 1;
+  min-width: 0;
+}
+/* El encabezado pasa a dos renglones solo con la letra agrandada: a 320 px con la letra de siempre son 20rem justos, y ahí
+   un alias largo se sigue cortando con «…». Consulta de contenedor: mide el rem de la página, no el del navegador. */
+body:has([data-atajo]) .encabezado {
+  container: encabezado / inline-size;
+}
+@container encabezado (max-width: 19.9rem) {
+  body:has([data-atajo]) .encabezado :is(nav, .enlaces) {
+    flex-wrap: wrap;
+  }
+}
+body:has([data-atajo]) .gufa-pie .tema {
+  flex-wrap: wrap;
+}
+/* El repaso: el hilo lleva solo el enlace al atajo. */
+.cap[data-atajo] .cap-hilo-curso {
+  min-height: 44px;
+  line-height: 44px;
+}
 /* En compu la letra crece con la pantalla y la columna se mide con esa letra, así el renglón queda siempre en unos 60 a 80
    caracteres y la columna, centrada. En rem más vw: sigue sumando al zoom y a la letra del navegador. */
 @media (min-width: 48rem) {
-  :root:has(.cap[data-atajo]) {
+  :root:has([data-atajo]) {
     --letra-atajo: clamp(var(--t-base), 0.5rem + 0.8333vw, 1.5rem);
   }
   .cap[data-atajo] {
@@ -1420,6 +1462,13 @@ html:has(.cap-mazo):has(.cap[data-atajo]) {
   }
   .cap[data-atajo] :is(.cap-t-portada, .cap-t-idea) .cap-texto {
     font-size: max(var(--t-lg), 1em);
+  }
+  .cap[data-atajo] .cap-mazo-repaso h1 {
+    margin-bottom: 0.35em;
+    font-size: clamp(1.75rem, 1.25rem + 2vw, 3.125rem);
+  }
+  .cap[data-atajo] .cap-mazo-repaso :is(.cap-intro, .cap-fin) p {
+    max-width: calc(33.5 * var(--letra-atajo));
   }
   .cap[data-atajo] .cap-t-ejemplo .cap-texto:has(pre, table) {
     margin-inline: -1.75rem;

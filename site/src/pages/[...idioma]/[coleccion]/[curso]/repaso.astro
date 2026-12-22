@@ -2,7 +2,7 @@
 // El repaso de hoy de un curso en cápsulas (docs/capsulas.md): solo las preguntas de las cápsulas leídas que vuelven hoy,
 // una por tarjeta, sin cápsulas nuevas. La página está vacía al armarse: el navegador (capsulas-cliente.ts, soloRepaso)
 // sabe qué toca con lo guardado en el navegador y en la cuenta, y lo arma con preguntas.json. Sin JS dice que el repaso
-// necesita JavaScript y lleva al curso.
+// necesita JavaScript y lleva al curso. En un atajo, el hilo lleva solo el enlace al atajo: el título va una vez, abajo.
 import Pagina from "../../../../layouts/Pagina.astro";
 import Dibujos from "../../../../components/CapsulasDibujos.astro";
 import "../../../../styles/capsulas.css";
@@ -17,6 +17,7 @@ export function getStaticPaths() {
 const { curso, idioma } = Astro.props as { curso: Curso; idioma: string };
 const t = traductor(idioma);
 const alCurso = urlCurso(idioma, curso);
+const atajo = curso.coleccion === "atajos";
 const datos = {
   curso: curso.id,
   repaso: repasoDe(curso),
@@ -33,11 +34,11 @@ const datos = {
 ---
 
 <Pagina titulo={`${t("capsulas.repasoTitulo")} · ${curso.titulo}`} tituloPestana={`${t("capsulas.repasoTitulo")} · ${curso.titulo} · ${MARCA}`} idioma={idioma} descripcion={curso.descripcion} cabecera={false} ancho="lectura" sinVecinas>
-  <div class="cap" data-capsulas>
+  <div class="cap" data-capsulas data-atajo={atajo ? true : undefined}>
     <script type="application/json" data-capsulas-datos set:html={JSON.stringify(datos)} />
     <nav class="cap-hilo" aria-label={t("capsulas.repasoTitulo")}>
-      <a href={alCurso} class="cap-hilo-curso">{curso.titulo}</a>
-      <span class="cap-hilo-unidad">{t("capsulas.repasoTitulo")}</span>
+      <a href={alCurso} class="cap-hilo-curso">{atajo && <span aria-hidden="true">← </span>}{curso.titulo}</a>
+      {!atajo && <span class="cap-hilo-unidad">{t("capsulas.repasoTitulo")}</span>}
     </nav>
     <p class="cap-sesion gufa-nota" hidden data-sesion>{t("capsulas.sesion")} <a href={datos.entrar}>{t("capsulas.entrar")}</a></p>
     <Dibujos />

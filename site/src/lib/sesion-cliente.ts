@@ -3,7 +3,7 @@
 // La llave queda en localStorage como gufa-llave (sin «:», así no viaja con el avance ni la borra «Salir» por error).
 import { cifrar, derivar, descifrar, nuevaClave, type Llave } from "./llave";
 import { archivoDe, avanceDe, esDelAvance, firma, juntar, leerArchivo, type Avance } from "./llevar";
-import { CLAVE_FORO_MIOS, CLAVE_LLAVE } from "./local";
+import { CLAVE_FORO_MIOS, CLAVE_LLAVE, PREFIJO_BORRADOR } from "./local";
 
 export interface Guardada {
   clave: string;
@@ -230,6 +230,12 @@ export async function salir(igual = false): Promise<void> {
     for (const k of Object.keys(localStorage)) if (esDelAvance(k)) localStorage.removeItem(k);
   } catch {
     // Sin localStorage no hay nada que borrar.
+  }
+  try {
+    // Los borradores del foro de esta pestaña (en otra, el foro los borra cuando ve que la llave se fue).
+    for (const k of Object.keys(sessionStorage)) if (k.startsWith(PREFIJO_BORRADOR)) sessionStorage.removeItem(k);
+  } catch {
+    // Sin sessionStorage no hay borradores.
   }
   guardarLlave(null);
   avisar("gufa:avance", 0);

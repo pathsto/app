@@ -755,7 +755,23 @@ function apiFalsa() {
   api.paginaForo = 50;
   // Con la llave, cada mensaje trae tuyo si lo escribió esa llave (m.llave, el id del bulto). Un mensaje con llave
   // "vista" es de la primera llave que leyó: como uno escrito en otro navegador con la misma llave.
-  api.atenderForo = (r, url, metodo, json) => {
+  // api.foroCaido hace fallar la lectura; api.frenoPublicar (una promesa) demora la respuesta de publicar hasta resolverse,
+  // y api.frenoLeer, la de la próxima lectura (una sola). api.publicarCae hace fallar la publicación frenada y
+  // api.leerCae, la lectura frenada, al soltarlas.
+  api.atenderForo = async (r, url, metodo, json) => {
+    if (api.foroCaido && metodo === "GET") return json(503, { error: "caída" });
+    if (api.frenoLeer && metodo === "GET") {
+      const freno = api.frenoLeer;
+      api.frenoLeer = null;
+      api.alRecibirLeer?.();
+      await freno;
+      if (api.leerCae) return json(503, { error: "caída" });
+    }
+    if (api.frenoPublicar && metodo === "POST" && url.pathname === "/api/foro") {
+      api.alRecibirPublicar?.();
+      await api.frenoPublicar;
+      if (api.publicarCae) return json(503, { error: "caída" });
+    }
     const conLlave = /^Bearer [A-Za-z0-9_-]{43}$/.test(r.request().headers().authorization ?? "") && /^[A-Za-z0-9_-]{22}$/.test(r.request().headers()["x-avance"] ?? "");
     const quien = conLlave ? r.request().headers()["x-avance"] : null;
     if (quien) api.llaveVista ??= quien;
@@ -861,7 +877,8 @@ async function probarPagina(ruta, probar) {
   try {
     await page.goto(base + ruta, { waitUntil: "load" });
     const detalle = await probar(page, api);
-    assert.deepEqual(errores, [], "errores en la consola");
+    // Una prueba puede avisar qué errores provoca a propósito (api.erroresEsperados, una expresión regular).
+    assert.deepEqual(errores.filter((e) => !api.erroresEsperados?.test(e)), [], "errores en la consola");
     console.log(`ok ${ruta} (${detalle})`);
   } catch (e) {
     fallas.push(ruta);
@@ -996,34 +1013,629 @@ async function probarForo(page, api) {
   assert.equal(api.foro.at(-1).estado, "borrado");
   assert.equal(await enfocado(), `${idMio}:aviso`, "al borrar, el foco va al aviso");
 
-  // La llave cambia en esta pestaña sin aviso (como si se perdiera el evento): al publicar se vuelve a mirar, no se manda
-  // nada, el texto queda y el foro se vuelve a cargar con la llave nueva, con la que lo de la anterior ya no es «(vos)».
+  // El borrador es de la llave: queda en sessionStorage con un pedazo del autor (no la llave) y el hilo, sigue al recargar
+  // la página y se puede descartar.
+  const borradores = () => page.evaluate(() => Object.fromEntries(Object.keys(sessionStorage).filter((k) => k.startsWith("gufa-foro-borrador/")).map((k) => [k, JSON.parse(sessionStorage.getItem(k))])));
+  const recargar = async () => {
+    await page.goto("about:blank");
+    await page.goto(conHash, { waitUntil: "load" });
+    await foro.locator("[data-foro-cuerpo] .gufa-foro-escribir").waitFor();
+  };
+  const campo = foro.locator("textarea");
+  await campo.fill("Borrador de A");
+  let guardados = await borradores();
+  assert.equal(Object.keys(guardados).length, 1);
+  const [claveA] = Object.keys(guardados);
+  assert.match(claveA, new RegExp(`^gufa-foro-borrador/[0-9a-f]{16}/${hilo}$`), "por llave (un pedazo del autor) y por hilo");
+  assert.ok(!claveA.includes("AAECAwQFBgcICQoLDA0ODw"), "la llave no va en claro");
+  const dia = 24 * 3_600_000;
+  const ahora = await page.evaluate(() => Date.now());
+  assert.ok(guardados[claveA].hasta > ahora + dia - 60_000 && guardados[claveA].hasta <= ahora + dia, "vence a las 24 horas, ni antes ni después");
+  await page.evaluate(() => new Promise((ok) => setTimeout(ok, 20)));
+  await campo.press("End");
+  await campo.pressSequentially("!");
+  await campo.press("Backspace");
+  const renovado = (await borradores())[claveA];
+  assert.equal(renovado.texto, "Borrador de A");
+  assert.ok(renovado.hasta > guardados[claveA].hasta, "cada edición renueva las 24 horas");
+  await recargar();
+  assert.equal(await campo.inputValue(), "Borrador de A", "con la misma llave, sigue al recargar");
+  const descartar = foro.locator(".gufa-foro-botones .gufa-foro-accion");
+  await descartar.click();
+  assert.equal(await campo.inputValue(), "", "descartar vacía el campo");
+  assert.deepEqual(await borradores(), {}, "y borra el borrador");
+  assert.ok(await descartar.isHidden(), "sin texto no hay qué descartar");
+  await assertTexto(foro.locator(".gufa-foro-estado"), en ? /discarded/ : /descartado/);
+
+  // Vencido: a las 24 horas ya no vuelve, y se borra.
+  await campo.fill("Borrador viejo");
+  await page.evaluate((k) => sessionStorage.setItem(k, JSON.stringify({ ...JSON.parse(sessionStorage.getItem(k)), hasta: Date.now() - 1 })), claveA);
+  await recargar();
+  assert.equal(await campo.inputValue(), "", "un borrador vencido no vuelve");
+  assert.deepEqual(await borradores(), {}, "y se borra");
+
+  // A sale en esta misma pestaña (la llave cambia sin aviso, como si se perdiera el evento): al publicar se vuelve a
+  // mirar, no se manda nada y el foro se vuelve a cargar con la llave nueva (B), sin el borrador de A y sin «(vos)» en
+  // lo de A.
   const posts = () => api.pedidos.filter((x) => x === "POST /api/foro").length;
   const antesDePublicar = posts();
-  await foro.locator("textarea").fill("Con la llave de antes");
+  await campo.fill("Borrador de A");
   await page.evaluate(() => localStorage.setItem("gufa-llave", JSON.stringify({ clave: "AQEBAQEBAQEBAQEBAQEBAQ", nombre: "y", version: 1, firma: null, cuando: Date.now() })));
   await foro.locator("button[type=submit]").click();
-  await assertTexto(foro.locator(".gufa-foro-estado"), en ? /nothing was sent/ : /no se mandó nada/);
+  await assertTexto(foro.locator(".gufa-foro-estado"), en ? /nothing was sent.*previous key was deleted/ : /no se mandó nada.*llave anterior se borró/);
   assert.equal(posts(), antesDePublicar, "con la llave cambiada no se publicó");
-  assert.equal(await foro.locator("textarea").inputValue(), "Con la llave de antes", "lo escrito queda");
+  assert.equal(await campo.inputValue(), "", "el borrador de A no aparece en el campo de B");
+  assert.deepEqual(await borradores(), {}, "ni queda en la pestaña");
   assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("gufa-foro-estado")), true, "el foco, al aviso");
   await mensaje(98).waitFor();
   assert.equal(await mensaje(98).locator(".gufa-foro-vos").count(), 0, "con la otra llave, lo de la anterior no es «(vos)»");
   assert.match(await mensaje(98).locator(".gufa-foro-accion").textContent(), en ? /Report/ : /Reportar/);
 
-  // Otra pestaña sale (borra la llave): esta se entera (storage) y deja de ofrecer escribir.
+  // Carrera: una vuelta del foro con la llave A queda frenada en autorDe (el digest de «foro:<id>») y mientras tanto la
+  // llave vuelve a B y el foro se arma con B. Cuando la de A termina (se espera a que esa vuelta acabe, por
+  // data-foro-hechas), no borra el borrador de B ni toca la página.
+  await campo.fill("Borrador de B");
+  const [claveB] = Object.keys(await borradores());
+  await page.evaluate(() => {
+    const original = crypto.subtle.digest.bind(crypto.subtle);
+    window.__soltar = null;
+    window.__frenar = true;
+    crypto.subtle.digest = async (alg, datos) => {
+      const esDelForo = new TextDecoder().decode(datos).startsWith("foro:");
+      if (window.__frenar && esDelForo) {
+        window.__frenar = false;
+        await new Promise((ok) => (window.__soltar = ok));
+      }
+      return original(alg, datos);
+    };
+  });
+  const ponerLlave = (clave) => page.evaluate((c) => {
+    localStorage.setItem("gufa-llave", JSON.stringify({ clave: c, nombre: "x", version: 1, firma: null, cuando: Date.now() }));
+    dispatchEvent(new CustomEvent("gufa:llave"));
+  }, clave);
+  const hechas = () => foro.evaluate((f) => Number(f.dataset.foroHechas ?? 0));
+  await campo.evaluate((c) => (c.dataset.viejo = "si")); // para reconocer el campo que arma la vuelta de B
+  await ponerLlave("AAECAwQFBgcICQoLDA0ODw"); // A: esta vuelta queda frenada en autorDe
+  await page.waitForFunction(() => typeof window.__soltar === "function");
+  const antesDeB = await hechas();
+  await ponerLlave("AQEBAQEBAQEBAQEBAQEBAQ"); // B otra vez: esta vuelta termina
+  await page.waitForFunction((n) => {
+    const c = document.querySelector("[data-foro] textarea");
+    return Number(document.querySelector("[data-foro]").dataset.foroHechas ?? 0) === n + 1 && c && !c.dataset.viejo && c.value === "Borrador de B";
+  }, antesDeB);
+  await page.evaluate(() => window.__soltar());
+  await page.waitForFunction((n) => Number(document.querySelector("[data-foro]").dataset.foroHechas ?? 0) === n + 2, antesDeB); // terminó la de A
+  assert.deepEqual(Object.keys(await borradores()), [claveB], "la vuelta vieja (A) no borró el borrador de B");
+  assert.equal(await campo.inputValue(), "Borrador de B", "ni tocó la página");
+  assert.equal(await foro.locator("textarea").count(), 1);
+
+  // Publicar lento: con la publicación ya recibida por la API, se descarta y se escribe. Al terminar, lo escrito queda en
+  // el campo y como borrador, sea otro texto o exactamente el mismo (cuenta la edición, no el texto).
+  const publicarLento = async (reescribir) => {
+    let soltarPublicar;
+    api.frenoPublicar = new Promise((ok) => (soltarPublicar = ok));
+    const recibida = new Promise((ok) => (api.alRecibirPublicar = ok));
+    const antes = api.foro.length;
+    const enviado = await campo.inputValue();
+    await foro.locator("button[type=submit]").click();
+    await recibida;
+    await descartar.click();
+    await campo.fill(reescribir);
+    soltarPublicar();
+    api.frenoPublicar = null;
+    api.alRecibirPublicar = null;
+    await assertTexto(foro.locator(".gufa-foro-estado"), en ? /Posted/ : /Publicado/);
+    assert.equal(api.foro.length, antes + 1);
+    assert.equal(api.foro.at(-1).texto, enviado, "se publicó lo que estaba al tocar Publicar");
+    assert.equal(await campo.inputValue(), reescribir, "lo reescrito no se borra");
+    assert.deepEqual(Object.values(await borradores()).map((b) => b.texto), [reescribir], "y sigue como borrador");
+  };
+  await publicarLento("Lo que escribí mientras se publicaba");
+  await campo.fill("Mismo texto");
+  await publicarLento("Mismo texto");
+  await descartar.click();
+
+  // Si al volver a cargar (por la llave) falla la lectura, el aviso de por qué se volvió a cargar queda junto al error.
+  await campo.fill("Borrador que se va con B");
+  api.foroCaido = true;
+  api.erroresEsperados = /status of 503/; // la lectura que falla a propósito
+  await ponerLlave("AwMDAwMDAwMDAwMDAwMDAw");
+  await assertTexto(foro.locator(".gufa-foro-estado"), en ? /key changed and the discussion couldn't be reloaded.*previous key was deleted.*(failed|connection)/ : /llave de este navegador cambió y la conversación no se pudo volver a cargar.*llave anterior se borró.*(falló|conexión)/);
+  assert.doesNotMatch(await foro.locator(".gufa-foro-estado").innerText(), en ? /discussion reloaded/ : /se volvió a cargar/, "si la lectura falló, no dice que se volvió a cargar");
+  api.foroCaido = false;
+  await foro.locator("[data-foro-cuerpo] > button").click(); // «Probar de nuevo»
+  await campo.waitFor();
+  await ponerLlave("AQEBAQEBAQEBAQEBAQEBAQ");
+  await assertTexto(foro.locator(".gufa-foro-estado"), en ? /changed in another tab/ : /cambió en otra pestaña/);
+  await campo.waitFor();
+
+  // Una llave guardada rota (no se puede derivar) no cambia sola: el foro no vuelve a empezar sin fin, no borra
+  // borradores y dice qué pasa, sin formulario.
+  const otroHilo = `gufa-foro-borrador/${claveB.split("/")[1]}/es/otro/tramo`;
+  const sembrado = JSON.stringify({ texto: "En otro tramo", hasta: Date.now() + 3_600_000 });
+  await page.evaluate(([k, v]) => sessionStorage.setItem(k, v), [otroHilo, sembrado]);
+  const vueltasAntes = await foro.evaluate((f) => Number(f.dataset.foroVuelta ?? 0));
+  const hechasAntes = await hechas();
+  // Con límite de tiempo del lado de Node: si el foro reempieza sin fin, la pestaña se cuelga y nada de la página responde.
+  const aTiempo = (promesa, ms, que) => Promise.race([promesa, new Promise((_, no) => setTimeout(() => no(new Error(`con la llave rota, ${que} no respondió en ${ms} ms (¿vueltas sin fin?)`)), ms))]);
+  await aTiempo(ponerLlave("rota"), 5000, "poner la llave");
+  await aTiempo(page.waitForFunction((n) => Number(document.querySelector("[data-foro]").dataset.foroHechas ?? 0) >= n + 1, hechasAntes), 5000, "el foro");
+  await aTiempo(page.evaluate(() => new Promise((ok) => setTimeout(ok, 300))), 5000, "la página");
+  const vueltas = (await aTiempo(foro.evaluate((f) => Number(f.dataset.foroVuelta ?? 0)), 5000, "la página")) - vueltasAntes;
+  assert.ok(vueltas <= 1, `con la llave rota, una sola vuelta (hubo ${vueltas})`);
+  await campo.waitFor({ state: "detached" });
+  assert.match(await foro.locator(".gufa-foro-escribir").innerText(), en ? /can't be read/ : /no se puede leer/);
+  assert.equal(await page.evaluate((k) => sessionStorage.getItem(k), otroHilo), sembrado, "con la llave rota no se borran borradores");
+
+  // Si leer un borrador de sessionStorage falla (no es que esté mal), no se borra: vuelve la llave B y el de otro tramo
+  // sigue ahí. Uno con JSON que no se entiende sí se borra.
+  const malo = `gufa-foro-borrador/${claveB.split("/")[1]}/es/roto/tramo`;
+  await page.evaluate(([k, malo]) => {
+    sessionStorage.setItem(malo, "{no es json");
+    const original = Storage.prototype.getItem;
+    let una = true;
+    Storage.prototype.getItem = function (clave) {
+      if (una && clave === k) {
+        una = false;
+        throw new Error("no se pudo leer");
+      }
+      return original.call(this, clave);
+    };
+  }, [otroHilo, malo]);
+  await ponerLlave("AQEBAQEBAQEBAQEBAQEBAQ");
+  await campo.waitFor();
+  assert.equal(await page.evaluate((k) => sessionStorage.getItem(k), otroHilo), sembrado, "una lectura fallida no borra un borrador que vale");
+  assert.equal(await page.evaluate((k) => sessionStorage.getItem(k), malo), null, "el JSON roto sí se borra");
+  await page.evaluate((k) => sessionStorage.removeItem(k), otroHilo);
+
+  // Lo guardado como llave que no se puede leer no es «sin llave»: JSON roto, clave que no es texto o vacía, o una lectura
+  // de localStorage que falla siempre. No se borra ningún borrador (ni el de este tramo ni el de otro), no hay campo con
+  // el texto anterior y no se avisa un borrado que no hubo. Cuando vuelve la llave, vuelve su borrador.
+  await page.evaluate(() => {
+    const original = Storage.prototype.getItem;
+    window.__llaveIlegible = null; // "siempre" o "una"
+    Storage.prototype.getItem = function (clave) {
+      if (this === localStorage && clave === "gufa-llave" && window.__llaveIlegible) {
+        if (window.__llaveIlegible === "una") window.__llaveIlegible = null;
+        throw new Error("no se pudo leer la llave");
+      }
+      return original.call(this, clave);
+    };
+  });
+  await campo.fill("Borrador de B");
+  await page.evaluate(([k, v]) => sessionStorage.setItem(k, v), [otroHilo, sembrado]);
+  const deB = await borradores();
+  assert.equal(Object.keys(deB).length, 2);
+  const conLimite = (promesa, que) => Promise.race([promesa, new Promise((_, no) => setTimeout(() => no(new Error(`${que}: no respondió en 5000 ms`)), 5000))]);
+  const ilegible = async (que, poner, arg) => {
+    const antes = await hechas();
+    await conLimite(page.evaluate(poner, arg), que);
+    // Lo que se estaba escribiendo se va enseguida, antes de que termine la vuelta.
+    assert.equal(await conLimite(foro.locator("textarea").count(), que), 0, `${que}: sin campo`);
+    await conLimite(page.waitForFunction((n) => Number(document.querySelector("[data-foro]").dataset.foroHechas ?? 0) >= n + 1, antes), `${que} (¿vueltas sin fin?)`);
+    await conLimite(page.evaluate(() => new Promise((ok) => setTimeout(ok, 300))), que);
+    assert.equal(await foro.locator("textarea").count(), 0, `${que}: sin campo`);
+    const cuerpoAhora = await foro.locator("[data-foro-cuerpo]").innerText();
+    assert.match(cuerpoAhora, en ? /can't be read/ : /no se puede leer/, `${que}: dice que no se puede leer (${cuerpoAhora.slice(-300)})`);
+    assert.deepEqual(await borradores(), deB, `${que}: no se borra ningún borrador`);
+    assert.doesNotMatch(await foro.locator(".gufa-foro-estado").innerText(), en ? /previous key was deleted/ : /llave anterior se borró/, `${que}: no avisa un borrado que no hubo`);
+  };
+  const vuelveB = async (que) => {
+    await ponerLlave("AQEBAQEBAQEBAQEBAQEBAQ");
+    await campo.waitFor();
+    assert.equal(await campo.inputValue(), "Borrador de B", `${que}: con B vuelve su borrador`);
+    assert.deepEqual(await borradores(), deB, `${que}: y no se borró nada`);
+  };
+  for (const crudo of ["{", '{"clave":42}', '{"clave":""}']) {
+    await ilegible(`con ${crudo} guardado`, (c) => {
+      localStorage.setItem("gufa-llave", c);
+      dispatchEvent(new CustomEvent("gufa:llave"));
+    }, crudo);
+    await vuelveB(`después de ${crudo}`);
+  }
+  await ilegible("si leer la llave falla siempre", () => {
+    window.__llaveIlegible = "siempre";
+    dispatchEvent(new CustomEvent("gufa:llave"));
+  });
+  await page.evaluate(() => (window.__llaveIlegible = null));
+  await vuelveB("cuando leer la llave vuelve a andar");
+  // Los dos momentos en que el foro lee la llave: al empezar y después de derivar. Si falla una sola vez, en cualquiera,
+  // vuelve a empezar y queda con B y su borrador. Para que la vuelta empiece sin eventos (que también leen la llave) se
+  // usa «Probar de nuevo», que aparece si además falla la lectura de la conversación.
+  const conProbarDeNuevo = async () => {
+    api.foroCaido = true;
+    api.erroresEsperados = /status of 503/;
+    const antes = await hechas();
+    await page.evaluate(() => {
+      window.__llaveIlegible = "siempre";
+      dispatchEvent(new CustomEvent("gufa:llave"));
+    });
+    await page.waitForFunction((n) => Number(document.querySelector("[data-foro]").dataset.foroHechas ?? 0) >= n + 1, antes);
+    await foro.locator("[data-foro-cuerpo] > button").waitFor();
+    await page.evaluate(() => (window.__llaveIlegible = null));
+    api.foroCaido = false;
+  };
+  await conProbarDeNuevo();
+  await conLimite(page.evaluate(() => {
+    window.__llaveIlegible = "una"; // la lectura al empezar
+    document.querySelector("[data-foro-cuerpo] > button").click();
+  }), "falla al empezar");
+  await campo.waitFor();
+  assert.equal(await campo.inputValue(), "Borrador de B", "si leer la llave falla al empezar, vuelve a empezar con B");
+  assert.deepEqual(await borradores(), deB, "y no se borra nada");
+  await conProbarDeNuevo();
+  await page.evaluate(() => {
+    window.__frenar = true; // la derivación queda frenada en autorDe
+    document.querySelector("[data-foro-cuerpo] > button").click();
+  });
+  await page.waitForFunction(() => typeof window.__soltar === "function" && !window.__frenar);
+  await conLimite(page.evaluate(() => {
+    window.__llaveIlegible = "una"; // la lectura después de derivar
+    window.__soltar();
+  }), "falla después de derivar");
+  await campo.waitFor();
+  assert.equal(await campo.inputValue(), "Borrador de B", "si leer la llave falla después de derivar, vuelve a empezar con B");
+  assert.deepEqual(await borradores(), deB, "y no se borra nada");
+
+  // De B a A con la derivación de A frenada: el campo de B (con su texto) se va enseguida, no queda visible ni se puede
+  // publicar mientras tanto. Al soltar, A tiene el campo vacío y el de B se borró, con aviso.
+  await page.evaluate(() => (window.__frenar = true));
+  await ponerLlave("AAECAwQFBgcICQoLDA0ODw");
+  assert.equal(await foro.locator("textarea").count(), 0, "al cambiar de llave, el campo anterior se va antes de esperar");
+  assert.equal(await foro.locator("button[type=submit]").count(), 0, "y no se puede publicar");
+  await page.waitForFunction(() => typeof window.__soltar === "function" && !window.__frenar);
+  assert.equal(await foro.locator("textarea").count(), 0, "tampoco mientras se deriva");
+  const postsAntes = posts();
+  await page.evaluate(() => window.__soltar());
+  await campo.waitFor();
+  assert.equal(await campo.inputValue(), "", "con A, nada de B");
+  await assertTexto(foro.locator(".gufa-foro-estado"), en ? /previous key was deleted/ : /llave anterior se borró/);
+  assert.deepEqual(await borradores(), {}, "los borradores de B se borraron");
+  assert.equal(posts(), postsAntes);
+
+  // La llave cambia sin evento mientras se lee la conversación (la lectura queda frenada en la API): al terminar de leer
+  // se vuelve a mirar la llave antes de armar el campo. Con una ilegible no hay campo y el borrador de A queda; con B, el
+  // campo de B no trae el borrador de A.
+  const conLecturaFrenada = async (que, poner, arg) => {
+    await campo.fill("Borrador de A");
+    let soltar;
+    api.frenoLeer = new Promise((ok) => (soltar = ok));
+    const recibida = new Promise((ok) => (api.alRecibirLeer = ok));
+    await page.goto("about:blank");
+    await page.goto(conHash, { waitUntil: "load" });
+    await conLimite(recibida, `${que}: la lectura`);
+    await page.evaluate(poner, arg); // sin evento
+    soltar();
+    api.alRecibirLeer = null;
+    await conLimite(foro.locator("[data-foro-cuerpo] .gufa-foro-escribir").waitFor(), que);
+  };
+  await conLecturaFrenada("ilegible durante la lectura", () => localStorage.setItem("gufa-llave", "{"));
+  assert.equal(await foro.locator("textarea").count(), 0, "si la llave se vuelve ilegible mientras se lee, no hay campo");
+  assert.match(await foro.locator(".gufa-foro-escribir").innerText(), en ? /can't be read/ : /no se puede leer/);
+  assert.deepEqual(Object.values(await borradores()).map((b) => b.texto), ["Borrador de A"], "y el borrador de A queda");
+  await ponerLlave("AAECAwQFBgcICQoLDA0ODw");
+  await campo.waitFor();
+  assert.equal(await campo.inputValue(), "Borrador de A", "con A otra vez, vuelve");
+  await conLecturaFrenada("B durante la lectura", (c) => localStorage.setItem("gufa-llave", JSON.stringify({ clave: c, nombre: "x", version: 1, firma: null, cuando: Date.now() })), "AQEBAQEBAQEBAQEBAQEBAQ");
+  await campo.waitFor();
+  assert.equal(await campo.inputValue(), "", "si pasa a B mientras se lee, el campo de B no trae el borrador de A");
+  assert.deepEqual(await borradores(), {}, "y el de A se borró");
+  await assertTexto(foro.locator(".gufa-foro-estado"), en ? /previous key was deleted/ : /llave anterior se borró/);
+
+  // La llave cambia sin evento mientras se publica (la publicación frenada y después falla) o mientras se lee después de
+  // publicar bien (la lectura frenada, con texto nuevo escrito entretanto, y después da 200 o falla): al volver de la
+  // espera, el campo de A no queda visible ni con el foco, y no se manda nada más. Con B, lo de A se borra (con aviso);
+  // con una llave ilegible, el borrador de A queda guardado.
+  const LLAVE_A = "AAECAwQFBgcICQoLDA0ODw";
+  const comoLlave = (c) => JSON.stringify({ clave: c, nombre: "x", version: 1, firma: null, cuando: Date.now() });
+  for (const [nombre, crudo] of [["B", comoLlave("AQEBAQEBAQEBAQEBAQEBAQ")], ["ilegible", "{"]]) {
+    for (const modo of ["publicar falla", "leer da 200", "leer falla"]) {
+      const que = `con ${nombre}, ${modo}`;
+      await ponerLlave(LLAVE_A);
+      await campo.waitFor();
+      await campo.fill(`Publicar ${que}`);
+      const mensajesAntes = api.foro.length;
+      const postsAntes = posts();
+      let soltarPublicar, soltarLeer;
+      api.frenoPublicar = new Promise((ok) => (soltarPublicar = ok));
+      const recibida = new Promise((ok) => (api.alRecibirPublicar = ok));
+      api.publicarCae = modo === "publicar falla";
+      api.leerCae = modo === "leer falla";
+      const leida = modo === "publicar falla" ? null : new Promise((ok) => (api.alRecibirLeer = ok));
+      if (leida) api.frenoLeer = new Promise((ok) => (soltarLeer = ok));
+      await foro.locator("button[type=submit]").click();
+      await conLimite(recibida, `${que}: la publicación`);
+      let queda = `Publicar ${que}`; // lo que tiene que seguir guardado como borrador de A
+      if (leida) {
+        soltarPublicar();
+        await conLimite(leida, `${que}: la lectura`);
+        await campo.fill(`Nuevo de A, ${que}`);
+        queda = `Nuevo de A, ${que}`;
+      }
+      await page.evaluate((c) => localStorage.setItem("gufa-llave", c), crudo); // sin evento
+      if (leida) soltarLeer();
+      else soltarPublicar();
+      await conLimite(assertTexto(foro.locator(".gufa-foro-estado"), en ? /changed in another tab/ : /cambió en otra pestaña/), `${que}: el foro no se volvió a cargar con la llave de ahora (sigue el campo de A)`);
+      await conLimite(foro.locator("[data-foro-cuerpo] .gufa-foro-escribir").waitFor(), que);
+      api.frenoPublicar = api.alRecibirPublicar = api.alRecibirLeer = null;
+      api.publicarCae = api.leerCae = false;
+      assert.notEqual(await page.evaluate(() => document.activeElement?.tagName), "TEXTAREA", `${que}: el foco no queda en un campo`);
+      assert.equal(posts(), postsAntes + 1, `${que}: no se mandó nada más`);
+      assert.equal(api.foro.length, mensajesAntes + (modo === "publicar falla" ? 0 : 1));
+      if (nombre === "B") {
+        assert.equal(await campo.inputValue(), "", `${que}: el campo de B no trae nada de A`);
+        assert.deepEqual(await borradores(), {}, `${que}: lo de A se borró`);
+        await assertTexto(foro.locator(".gufa-foro-estado"), en ? /previous key was deleted/ : /llave anterior se borró/);
+      } else {
+        assert.equal(await foro.locator("textarea").count(), 0, `${que}: sin campo`);
+        assert.match(await foro.locator(".gufa-foro-escribir").innerText(), en ? /can't be read/ : /no se puede leer/);
+        assert.deepEqual(Object.values(await borradores()).map((b) => b.texto), [queda], `${que}: el borrador de A queda`);
+      }
+    }
+  }
+  await ponerLlave(LLAVE_A);
+  await campo.waitFor();
+  assert.equal(await campo.inputValue(), "Nuevo de A, con ilegible, leer falla", "con A otra vez, vuelve su borrador");
+  await descartar.click();
+
+  // Lo mismo, pero además falla la lectura del foro vuelto a armar: el aviso dice lo que pasó (publicado o el error), que
+  // la llave cambió y que no se pudo volver a cargar (no que se volvió a cargar), el error una sola vez, y se lleva el
+  // foco. Con B, sin campo y sin lo de A; con una ilegible, sin campo, diciendo que no se puede leer y con el borrador de A.
+  for (const [nombre, crudo] of [["B", comoLlave("AQEBAQEBAQEBAQEBAQEBAQ")], ["ilegible", "{"]]) {
+    for (const modo of ["publicar falla", "leer después de publicar", "ver anteriores"]) {
+      const que = `con ${nombre}, ${modo} y falla volver a leer`;
+      if (modo === "ver anteriores") {
+        // De a 3, para que haya anteriores: con otra llave antes, así A vuelve a armar el foro aunque ya fuera la de ahora.
+        api.paginaForo = 3;
+        await ponerLlave("AgICAgICAgICAgICAgICAg");
+        await campo.waitFor();
+      }
+      await ponerLlave(LLAVE_A);
+      await campo.waitFor();
+      await campo.fill(`Texto de A, ${que}`);
+      let soltarPublicar, soltarLeer;
+      const leida = modo === "publicar falla" ? null : new Promise((ok) => (api.alRecibirLeer = ok));
+      if (leida) api.frenoLeer = new Promise((ok) => (soltarLeer = ok));
+      let queda = `Texto de A, ${que}`;
+      if (modo === "ver anteriores") {
+        await anteriores.click();
+      } else {
+        api.frenoPublicar = new Promise((ok) => (soltarPublicar = ok));
+        const recibida = new Promise((ok) => (api.alRecibirPublicar = ok));
+        api.publicarCae = modo === "publicar falla";
+        await foro.locator("button[type=submit]").click();
+        await conLimite(recibida, `${que}: la publicación`);
+        if (leida) {
+          soltarPublicar();
+          queda = null; // publicado: el borrador se vació
+        }
+      }
+      if (leida) await conLimite(leida, `${que}: la lectura`);
+      await page.evaluate((c) => localStorage.setItem("gufa-llave", c), crudo); // sin evento
+      api.foroCaido = true; // la lectura del foro vuelto a armar
+      if (leida) soltarLeer();
+      else soltarPublicar();
+      const estadoAhora = foro.locator(".gufa-foro-estado");
+      await conLimite(assertTexto(estadoAhora, en ? /key changed.*couldn't be reloaded/ : /cambió.*no se pudo volver a cargar/), `${que}: el aviso no dice que la llave cambió y no se pudo volver a cargar`);
+      await conLimite(foro.locator("[data-foro-cuerpo] > button", { hasText: en ? /Try again/ : /Probar de nuevo/ }).waitFor(), que);
+      api.frenoPublicar = api.alRecibirPublicar = api.alRecibirLeer = null;
+      api.publicarCae = false;
+      api.foroCaido = false;
+      api.paginaForo = 50;
+      const texto = await estadoAhora.innerText();
+      assert.doesNotMatch(texto, en ? /discussion reloaded/ : /se volvió a cargar/, `${que}: no dice que se volvió a cargar`);
+      assert.equal((texto.match(en ? /failed on our side/g : /falló del otro lado/g) ?? []).length, 1, `${que}: el error una sola vez (${texto})`);
+      if (modo === "leer después de publicar") assert.match(texto, en ? /^Posted\./ : /^Publicado\./, `${que}: dice que se publicó`);
+      else assert.doesNotMatch(texto, en ? /Posted/ : /Publicado/, `${que}: no dice que se publicó`);
+      assert.ok(await estadoAhora.evaluate((e) => document.activeElement === e), `${que}: el foco va al aviso`);
+      assert.equal(await foro.locator("textarea").count(), 0, `${que}: sin campo`);
+      if (nombre === "B") {
+        if (queda) assert.match(texto, en ? /previous key was deleted/ : /llave anterior se borró/, `${que}: avisa el borrador borrado`);
+        else assert.doesNotMatch(texto, en ? /previous key was deleted/ : /llave anterior se borró/, `${que}: no avisa un borrado que no hubo`);
+        assert.deepEqual(await borradores(), {}, `${que}: lo de A se borró`);
+      } else {
+        assert.equal(await foro.locator(".gufa-foro-escribir").count(), 1, `${que}: dice que la llave no se puede leer (en el lugar del campo)`);
+        assert.match(await foro.locator(".gufa-foro-escribir").innerText(), en ? /can't be read/ : /no se puede leer/, `${que}: dice que la llave no se puede leer`);
+        assert.deepEqual(Object.values(await borradores()).map((b) => b.texto), queda ? [queda] : [], `${que}: el borrador de A queda`);
+      }
+    }
+  }
+  await ponerLlave(LLAVE_A);
+  await campo.waitFor();
+  assert.equal(await campo.inputValue(), "Texto de A, con ilegible, ver anteriores y falla volver a leer", "con A otra vez, vuelve su borrador");
+  await descartar.click();
+
+  // Lo mismo con un cambio de verdad desde otra pestaña (evento storage nativo) mientras se publica, se lee después de
+  // publicar o se ven los anteriores, con la lectura del foro vuelto a armar fallando: se espera «Probar de nuevo» y
+  // recién ahí se suelta la respuesta retenida. El foco va al aviso (el botón desactivado ya lo soltó), lo que la API
+  // confirmó («Publicado») se dice una vez aunque llegue tarde, no se manda nada más, no hay campo ni texto de A, y lo
+  // ya publicado no queda como borrador (lo no publicado sí, con una llave ilegible).
+  const desdeOtraPestana = async (crudo) => {
+    const otra = await page.context().newPage();
+    await otra.goto(page.url().replace(/#.*$/, ""), { waitUntil: "load" });
+    await otra.evaluate((c) => localStorage.setItem("gufa-llave", c), crudo);
+    await otra.close();
+    await page.bringToFront();
+  };
+  for (const [nombre, crudo] of [["B", comoLlave("AQEBAQEBAQEBAQEBAQEBAQ")], ["ilegible", "{"]]) {
+    for (const modo of ["publicar da bien al final", "publicar falla al final", "leer después de publicar", "ver anteriores"]) {
+      const que = `otra pestaña pone ${nombre}, ${modo}`;
+      if (modo === "ver anteriores") {
+        api.paginaForo = 3;
+        await ponerLlave("AgICAgICAgICAgICAgICAg");
+        await campo.waitFor();
+      }
+      await ponerLlave(LLAVE_A);
+      await campo.waitFor();
+      await campo.fill(`Texto de A, ${que}`);
+      const postsAntes = posts();
+      const publica = modo !== "ver anteriores";
+      const seralPublicado = modo === "publicar da bien al final" || modo === "leer después de publicar";
+      let soltarPublicar, soltarLeer;
+      const retenerLectura = modo === "leer después de publicar" || modo === "ver anteriores";
+      const leida = retenerLectura ? new Promise((ok) => (api.alRecibirLeer = ok)) : null;
+      if (retenerLectura) api.frenoLeer = new Promise((ok) => (soltarLeer = ok));
+      if (publica) {
+        api.frenoPublicar = new Promise((ok) => (soltarPublicar = ok));
+        const recibida = new Promise((ok) => (api.alRecibirPublicar = ok));
+        api.publicarCae = modo === "publicar falla al final";
+        await foro.locator("button[type=submit]").click();
+        await conLimite(recibida, `${que}: la publicación`);
+        if (modo === "leer después de publicar") soltarPublicar();
+      } else {
+        await anteriores.click();
+      }
+      if (leida) await conLimite(leida, `${que}: la lectura`);
+      api.foroCaido = true; // la lectura del foro vuelto a armar
+      await desdeOtraPestana(crudo);
+      await conLimite(foro.locator("[data-foro-cuerpo] > button", { hasText: en ? /Try again/ : /Probar de nuevo/ }).waitFor(), `${que}: el foro no se volvió a armar`);
+      // Recién ahora vuelve la respuesta retenida.
+      const metodo = retenerLectura ? "GET" : "POST";
+      const respondida = page.waitForResponse((r) => r.url().includes("/api/foro") && r.request().method() === metodo);
+      if (retenerLectura) soltarLeer();
+      else soltarPublicar();
+      await conLimite(respondida, `${que}: la respuesta retenida`);
+      await page.evaluate(() => new Promise((ok) => setTimeout(ok, 100)));
+      api.frenoPublicar = api.alRecibirPublicar = api.alRecibirLeer = null;
+      api.publicarCae = false;
+      api.foroCaido = false;
+      api.paginaForo = 50;
+      const estadoAhora = foro.locator(".gufa-foro-estado");
+      const texto = await estadoAhora.innerText();
+      assert.match(texto, en ? /key changed and the discussion couldn't be reloaded/ : /cambió y la conversación no se pudo volver a cargar/, `${que}: el aviso (${texto})`);
+      assert.equal((texto.match(en ? /Posted\./g : /Publicado\./g) ?? []).length, seralPublicado ? 1 : 0, `${que}: «Publicado» ${seralPublicado ? "una vez" : "no"} (${texto})`);
+      assert.equal((texto.match(en ? /failed on our side/g : /falló del otro lado/g) ?? []).length, 1, `${que}: el error una sola vez (${texto})`);
+      assert.ok(await estadoAhora.evaluate((e) => document.activeElement === e), `${que}: el foco va al aviso (está en ${await page.evaluate(() => document.activeElement?.tagName)})`);
+      assert.equal(await foro.locator("textarea").count(), 0, `${que}: sin campo`);
+      assert.equal(posts(), postsAntes + (publica ? 1 : 0), `${que}: no se mandó nada más`);
+      assert.ok(!(await foro.innerText()).includes(`Texto de A, ${que}`) || seralPublicado, `${que}: el texto de A no se muestra`);
+      if (nombre === "B") assert.deepEqual(await borradores(), {}, `${que}: lo de A se borró`);
+      else {
+        assert.match(await foro.locator(".gufa-foro-escribir").innerText(), en ? /can't be read/ : /no se puede leer/, `${que}: dice que la llave no se puede leer`);
+        assert.deepEqual(Object.values(await borradores()).map((b) => b.texto), seralPublicado ? [] : [`Texto de A, ${que}`], `${que}: ${seralPublicado ? "lo publicado no queda como borrador" : "el borrador de A queda"}`);
+      }
+    }
+  }
+  await ponerLlave(LLAVE_A);
+  await campo.waitFor();
+  assert.equal(await campo.inputValue(), "Texto de A, otra pestaña pone ilegible, ver anteriores", "con A otra vez, vuelve su borrador");
+  await descartar.click();
+
+  // A publica y el POST queda retenido; otra pestaña pone una llave ilegible (volver a leer falla) y después vuelve A
+  // (leer anda): el campo de A vuelve con el borrador. Al confirmarse la publicación, ese campo se vacía y el borrador se
+  // borra (es la versión que se mandó), con «Publicado» una vez y sin reenviar; si después de restaurarlo se volvió a
+  // escribir lo mismo, es otra versión y queda.
+  for (const reescribir of [false, true]) {
+    const que = reescribir ? "A restaurada y reescrita igual" : "A restaurada";
+    await ponerLlave(LLAVE_A);
+    await campo.waitFor();
+    const enviado = `Enviado, ${que}`;
+    await campo.fill(enviado);
+    const postsAntes = posts();
+    let soltar;
+    api.frenoPublicar = new Promise((ok) => (soltar = ok));
+    const recibida = new Promise((ok) => (api.alRecibirPublicar = ok));
+    await foro.locator("button[type=submit]").click();
+    await conLimite(recibida, `${que}: la publicación`);
+    api.foroCaido = true;
+    await desdeOtraPestana("{");
+    await conLimite(foro.locator("[data-foro-cuerpo] > button", { hasText: en ? /Try again/ : /Probar de nuevo/ }).waitFor(), `${que}: con la llave ilegible`);
+    api.foroCaido = false;
+    await desdeOtraPestana(comoLlave(LLAVE_A));
+    await conLimite(campo.waitFor(), `${que}: A otra vez`);
+    assert.equal(await campo.inputValue(), enviado, `${que}: vuelve el borrador de A`);
+    if (reescribir) {
+      await campo.fill("");
+      await campo.fill(enviado);
+    }
+    const respondida = page.waitForResponse((r) => r.url().includes("/api/foro") && r.request().method() === "POST");
+    soltar();
+    await conLimite(respondida, `${que}: la respuesta`);
+    await conLimite(assertTexto(foro.locator(".gufa-foro-estado"), en ? /Posted\./ : /Publicado\./), `${que}: «Publicado»`);
+    await page.evaluate(() => new Promise((ok) => setTimeout(ok, 100)));
+    api.frenoPublicar = api.alRecibirPublicar = null;
+    const texto = await foro.locator(".gufa-foro-estado").innerText();
+    assert.equal((texto.match(en ? /Posted\./g : /Publicado\./g) ?? []).length, 1, `${que}: «Publicado» una vez (${texto})`);
+    assert.equal(posts(), postsAntes + 1, `${que}: sin reenviar`);
+    if (reescribir) {
+      assert.equal(await campo.inputValue(), enviado, `${que}: lo reescrito queda en el campo`);
+      assert.deepEqual(Object.values(await borradores()).map((b) => b.texto), [enviado], `${que}: y como borrador`);
+      await descartar.click();
+    } else {
+      assert.equal(await campo.inputValue(), "", `${que}: lo publicado no queda en el campo`);
+      assert.deepEqual(await borradores(), {}, `${que}: ni como borrador`);
+    }
+  }
+
+  // Sin volver a armar el foro: si mientras se espera el foco se va a otro control (un link del encabezado), al terminar
+  // no se lo saca de ahí, ni al ver los anteriores, ni al publicar bien, ni al fallar.
+  const otroControl = page.locator("header a").first();
+  for (const modo of ["ver anteriores", "publicar bien", "publicar falla"]) {
+    const que = `con el foco en otro control, ${modo}`;
+    if (modo === "ver anteriores") {
+      api.paginaForo = 3;
+      await ponerLlave("AgICAgICAgICAgICAgICAg");
+      await campo.waitFor();
+      await ponerLlave(LLAVE_A);
+      await campo.waitFor();
+    }
+    let soltar;
+    const retenido = new Promise((ok) => (soltar = ok));
+    let recibido;
+    if (modo === "ver anteriores") {
+      recibido = new Promise((ok) => (api.alRecibirLeer = ok));
+      api.frenoLeer = retenido;
+      await anteriores.click();
+    } else {
+      await campo.fill(`Foco, ${que}`);
+      recibido = new Promise((ok) => (api.alRecibirPublicar = ok));
+      api.frenoPublicar = retenido;
+      api.publicarCae = modo === "publicar falla";
+      await foro.locator("button[type=submit]").click();
+    }
+    await conLimite(recibido, `${que}: el pedido`);
+    await otroControl.focus();
+    soltar();
+    if (modo === "publicar bien") await conLimite(assertTexto(foro.locator(".gufa-foro-estado"), en ? /Posted\./ : /Publicado\./), que);
+    else if (modo === "publicar falla") await conLimite(assertTexto(foro.locator(".gufa-foro-estado"), en ? /failed on our side/ : /falló del otro lado/), que);
+    else await conLimite(page.waitForFunction(() => !document.querySelector("[data-foro-cuerpo] > button")?.disabled), que);
+    await page.evaluate(() => new Promise((ok) => setTimeout(ok, 100)));
+    api.frenoPublicar = api.frenoLeer = api.alRecibirPublicar = api.alRecibirLeer = null;
+    api.publicarCae = false;
+    api.paginaForo = 50;
+    assert.ok(await otroControl.evaluate((e) => document.activeElement === e), `${que}: el foco sigue en el otro control (está en ${await page.evaluate(() => document.activeElement?.tagName)})`);
+    if (modo === "publicar falla") await descartar.click();
+  }
+
+  // B sale en otra pestaña (borra la llave): esta se entera (storage), deja de ofrecer escribir y borra el borrador de B;
+  // cuando otra pestaña pone una llave C, el campo está vacío.
+  await campo.fill("Borrador de B");
   const otra = await page.context().newPage();
   await otra.goto(page.url().replace(/#.*$/, ""), { waitUntil: "load" });
   await otra.evaluate(() => localStorage.removeItem("gufa-llave"));
   await otra.close();
-  await foro.locator("textarea").waitFor({ state: "detached" });
-  await assertTexto(foro.locator(".gufa-foro-estado"), en ? /changed in another tab/ : /cambió en otra pestaña/);
+  await campo.waitFor({ state: "detached" });
+  await assertTexto(foro.locator(".gufa-foro-estado"), en ? /changed in another tab.*previous key was deleted/ : /cambió en otra pestaña.*llave anterior se borró/);
   assert.match(await foro.locator(".gufa-foro-escribir a").getAttribute("href"), /\/mi-avance\/#guardar$/, "sin llave, el camino para tenerla");
   assert.equal(await foro.locator(".gufa-foro-vos").count(), 0, "sin llave nada es «(vos)»");
+  assert.deepEqual(await borradores(), {}, "el borrador de B se borró de esta pestaña");
+  const otraMas = await page.context().newPage();
+  await otraMas.goto(page.url().replace(/#.*$/, ""), { waitUntil: "load" });
+  await otraMas.evaluate(() => localStorage.setItem("gufa-llave", JSON.stringify({ clave: "AgICAgICAgICAgICAgICAg", nombre: "z", version: 1, firma: null, cuando: Date.now() })));
+  await otraMas.close();
+  await campo.waitFor();
+  assert.equal(await campo.inputValue(), "", "con la llave C, nada de B");
+
+  // Al publicar, el borrador se borra.
+  await campo.fill("Para publicar");
+  await foro.locator("button[type=submit]").click();
+  await assertTexto(foro.locator(".gufa-foro-estado"), en ? /Posted/ : /Publicado/);
+  assert.equal(await campo.inputValue(), "", "al publicar, el campo queda vacío");
+  assert.deepEqual(await borradores(), {}, "y el borrador se borra");
 
   await page.setViewportSize({ width: 320, height: 640 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "a 320 px no corre de costado");
-  return "foro: leer, plegado con «Ver igual», anteriores, escribir con alias, lo propio desde la API, reportar, borrar, la llave de ahora en cada pestaña y el foco en su lugar";
+  return "foro: leer, plegado con «Ver igual», anteriores, escribir con alias, lo propio desde la API, reportar, borrar, la llave de ahora en cada pestaña, el borrador de cada llave (recargar, descartar, vencido, A sale acá o en otra pestaña) y el foco en su lugar";
 }
 
 /**
@@ -1142,6 +1754,7 @@ async function probarLlevar(ruta) {
     // Salir de la compu: pide confirmar nombrando la llave; cancelar no borra; salir borra la llave y el avance, no las
     // preferencias, y lo del servidor queda. También qué mensajes del foro eran de esta llave (gufa-foro-mios).
     await A.evaluate(() => localStorage.setItem("gufa-foro-mios", JSON.stringify({ autor: "x".repeat(64), ids: [1] })));
+    await A.evaluate(() => sessionStorage.setItem("gufa-foro-borrador/0123456789abcdef/es/ejemplo/contar", JSON.stringify({ texto: "a medias", hasta: Date.now() + 3_600_000 })));
     const confirmar = A.locator("[data-confirmar=salir]");
     await A.locator("[data-pedir=salir]").click();
     await confirmar.waitFor({ state: "visible" });
@@ -1169,6 +1782,7 @@ async function probarLlevar(ruta) {
     assert.deepEqual(await claves(A), ["gufa:contenidos"], "salir no borró el avance de este navegador");
     assert.equal(await A.evaluate(() => localStorage.getItem("gufa-llave")), null, "salir no borró la llave");
     assert.equal(await A.evaluate(() => localStorage.getItem("gufa-foro-mios")), null, "salir no borró los mensajes del foro de la llave");
+    assert.equal(await A.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith("gufa-foro-borrador/")).length), 0, "salir no borró los borradores del foro de la pestaña");
     assert.equal(await nombre(A), miAvance);
     assert.equal(api.bultos.size, 1, "salir borró lo del servidor");
     // El archivo bajado lo devuelve, desde recuperar.

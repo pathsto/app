@@ -11,6 +11,12 @@ export const CLAVE_LLAVE = "gufa-llave";
  */
 export const CLAVE_FORO_MIOS = "gufa-foro-mios";
 
+/**
+ * El comienzo de las claves de los borradores del foro en sessionStorage: gufa-foro-borrador/<quién>/<hilo>
+ * (foro-cliente.ts). Salir los borra todos en su pestaña.
+ */
+export const PREFIJO_BORRADOR = "gufa-foro-borrador/";
+
 /** Si este navegador tiene una llave (sin cargar el código del cifrado). */
 export function hayLlave(): boolean {
   try {

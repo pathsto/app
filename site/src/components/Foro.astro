@@ -178,6 +178,15 @@ const hilo = hiloDe(idioma, ambito, materia, clase);
     max-width: 65ch;
     margin: 0.4rem 0 0;
   }
+  .gufa-foro-estado {
+    margin-top: 0.75rem;
+  }
+  /* El anillo de :focus-visible también al recibir el foco después de un clic en Publicar. */
+  .gufa-foro-estado:focus {
+    outline: 3px solid var(--acento);
+    outline-offset: 3px;
+    scroll-margin-block: 6px;
+  }
   .gufa-foro-estado:empty {
     display: none;
   }

@@ -1029,14 +1029,26 @@
     "preguntaDe": "Pregunta de memoria de «{titulo}»",
     "otros": "Otros atajos",
     "duracion": "{cantidad} de {min} o {max} minutos.",
-    "vacio": "Todavía no hay atajos publicados."
+    "vacio": "Todavía no hay atajos publicados.",
+    "plan": "Plan",
+    "planDe": "Plan de {titulo}",
+    "contenidos": "Contenidos de la unidad",
+    "unidadDe": "Unidad {n} de {total}",
+    "leida": "leída",
+    "aca": "Seguí por acá",
+    "seguir": "Seguir: {titulo} · {seccion}",
+    "secciones": {
+      "lectura": "Lectura",
+      "practica": "Práctica",
+      "solucion": "Solución",
+      "memoria": "De memoria"
+    }
   },
   "capsulas": {
     "rotulo": "Cápsulas",
     "rotuloCurso": "Curso en cápsulas",
     "unidad": "Unidad {n}",
     "hilo": "Unidad {n} · {titulo}",
-    "alComienzo": "volver al comienzo",
     "posicion": "{n} de {total}",
     "integracion": "Integración",
     "minutos": "{n} min",

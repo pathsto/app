@@ -1,0 +1,680 @@
+/* El recorrido de un atajo ([data-atajo]): el plan, las unidades (en lectura continua y en tarjetas) y el repaso. Lo
+   comparten todos los atajos, en los dos idiomas. Un curso en cápsulas no lleva data-atajo y no cambia.
+   Una sola grilla, atada al ancho del sitio (.caja, donde arranca el logo): desde 80rem, el recorrido en un riel a la
+   izquierda y la lectura al lado; más angosto, una columna con el hilo fijo arriba. En la lectura todo arranca en el mismo
+   borde izquierdo. La prosa se queda en su medida y el código, las tablas, la línea de cada parte y «Seguir» llegan hasta
+   el borde derecho. Ver docs/diseno.md. */
+:root:has([data-atajo]) {
+  --prosa-atajo: 36rem;
+  --riel: 15rem;
+}
+html:has(.cap[data-atajo]) {
+  --alto-hilo: 3.5rem;
+}
+
+/* --- La escala: el cuerpo de las clases y los títulos del material, de mayor a menor. Ninguno baja del cuerpo. */
+.cap[data-atajo],
+[data-atajo] .gufa-md,
+main:has(> .contenido > [data-atajo]) {
+  font-size: var(--t-lectura);
+  line-height: var(--interlineado-lectura);
+}
+main:has(> .contenido > [data-atajo]) .hero h1,
+.cap-cabeza h1,
+.cap[data-atajo] .cap-mazo-repaso h1 {
+  font-size: var(--t-2xl);
+}
+[data-atajo] .gufa-md :is(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  margin-block: 2em 0.6em;
+}
+[data-atajo] .gufa-md :is(h1, h2) { font-size: var(--t-xl); }
+[data-atajo] .gufa-md h3 { font-size: 1.375rem; }
+[data-atajo] .gufa-md h4 { font-size: var(--t-lg); }
+[data-atajo] .gufa-md h5 { font-size: 1.125rem; font-weight: 800; }
+[data-atajo] .gufa-md h6 { font-size: var(--t-lectura); font-weight: 750; color: var(--suave); }
+[data-atajo] .gufa-md > :first-child,
+[data-atajo] .gufa-md > :is(h3, h4, h5) + :is(h4, h5, h6) { margin-top: 0; }
+[data-atajo] .gufa-md blockquote { font-size: inherit; }
+[data-atajo] .gufa-md table { font-size: 0.9em; }
+
+/* --- La página de una unidad o del repaso */
+.cap[data-atajo] {
+  overflow-wrap: anywhere;
+}
+.cap-cabeza {
+  padding-block: 0.5rem 1.25rem;
+}
+.cap-cabeza h1 {
+  max-width: var(--prosa-atajo);
+  letter-spacing: -0.035em;
+}
+.cap[data-atajo] .cap-sesion {
+  margin: 0;
+  padding-block: 1rem 1.25rem;
+}
+
+/* --- El recorrido. Primero, el hilo: el plan, dónde estás (se corta el final) y los contenidos. */
+.recorrido {
+  container: recorrido / inline-size;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0 1rem;
+  height: var(--alto-hilo);
+  margin-inline: calc(-1 * var(--margen));
+  padding-inline: var(--margen);
+  background: var(--fondo);
+  border-block: 1px solid var(--linea);
+  font-size: var(--t-sm);
+  line-height: 1.3;
+}
+.recorrido-plan,
+.recorrido-boton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--acento);
+  font-weight: 750;
+  white-space: nowrap;
+}
+.recorrido-plan {
+  gap: 0.3em;
+  text-decoration: none;
+}
+.recorrido-plan:hover {
+  text-decoration: underline;
+}
+.recorrido-aca {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--suave);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.recorrido-boton {
+  margin-inline-start: auto;
+  gap: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.recorrido-boton::after {
+  content: "";
+  width: 0.45em;
+  height: 0.45em;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  transform: translateY(-0.15em) rotate(45deg);
+}
+/* Con la letra agrandada en un celu angosto, quedan los dos controles. */
+@container recorrido (max-width: 14rem) {
+  .recorrido-aca,
+  .recorrido-boton::after {
+    display: none;
+  }
+}
+/* El nombre entero del enlace al plan lo dice siempre el lector de pantalla; en el hilo se ve «Plan». */
+@media (width < 80rem) {
+  .recorrido-largo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .recorrido-panel {
+    position: fixed;
+    inset: var(--alto-hilo) 0 auto;
+    box-sizing: border-box;
+    width: auto;
+    max-width: none;
+    max-height: calc(100vh - var(--alto-hilo));
+    max-height: calc(100dvh - var(--alto-hilo));
+    margin: 0;
+    padding: 0.75rem var(--margen) 1rem;
+    overflow: auto;
+    border: 0;
+    border-bottom: 1px solid var(--linea);
+    background: var(--fondo);
+    color: var(--tinta);
+    box-shadow: 0 0.75rem 1.5rem color-mix(in srgb, var(--tinta) 18%, transparent);
+  }
+  /* Arriba de todo el hilo todavía no está pegado: el panel cuelga de él, para no tapar el botón que lo cierra. Con poco
+     lugar abajo, sale hacia arriba. Sin anclas de CSS, queda arriba de la ventana. */
+  @supports (position-area: bottom) {
+    .recorrido { anchor-name: --hilo; }
+    .recorrido-panel {
+      position-anchor: --hilo;
+      position-area: bottom;
+      position-try-fallbacks: flip-block;
+      inset: auto;
+      justify-self: stretch;
+      min-height: min(12rem, 50vh);
+      max-height: 100%;
+    }
+  }
+  /* Un navegador sin popover muestra los contenidos en la página, antes de la lectura, y el hilo no queda fijo. */
+  @supports not selector(:popover-open) {
+    .recorrido { position: static; flex-wrap: wrap; height: auto; }
+    .recorrido-panel { position: static; flex-basis: 100%; padding-inline: 0; box-shadow: none; }
+    .recorrido-boton { display: none; }
+  }
+}
+
+/* Los contenidos: las partes de la unidad y las secciones de cada una. Con JS, solo las de la actual. */
+.recorrido-partes,
+.recorrido-secciones {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.recorrido-parte {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.75rem;
+  padding-block: 0.3rem;
+  color: var(--tinta);
+  font-weight: 600;
+  text-decoration: none;
+}
+.recorrido-parte:hover,
+.recorrido-secciones a:hover {
+  color: var(--acento);
+  text-decoration: underline;
+}
+.recorrido-parte .num {
+  flex: none;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0.2rem;
+  border-radius: 0.55rem;
+  font-size: var(--t-xs);
+}
+[data-hecha] > .recorrido-parte .num {
+  background: var(--ok-fondo);
+  color: var(--ok);
+}
+[data-hecha] > .recorrido-parte .num::before {
+  content: "✓";
+  font-size: var(--t-sm);
+}
+[data-hecha] > .recorrido-parte .num {
+  font-size: 0;
+}
+[data-actual] > .recorrido-parte {
+  font-weight: 800;
+}
+[data-actual] > .recorrido-parte .num {
+  background: var(--sol);
+  color: var(--sobre-sol);
+}
+.recorrido-secciones {
+  margin: 0.1rem 0 0.5rem 1rem;
+  border-inline-start: 2px solid var(--linea);
+}
+.con-js [data-parte]:not([data-actual]) > .recorrido-secciones {
+  display: none;
+}
+.recorrido-secciones a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-inline-start: -2px;
+  padding-inline-start: 1.6rem;
+  border-inline-start: 2px solid transparent;
+  color: var(--suave);
+  text-decoration: none;
+}
+.recorrido-secciones a[aria-current] {
+  border-color: var(--acento);
+  color: var(--acento);
+  font-weight: 750;
+}
+.recorrido-avance {
+  gap: 0.6rem;
+  margin: 0.75rem 0 0;
+}
+.recorrido-avance progress {
+  width: 5.5rem;
+  height: 0.5rem;
+  accent-color: var(--acento);
+}
+
+@media (width >= 80rem) {
+  .cap-cabeza ~ .cap-cuerpo > .cap-sesion {
+    padding-top: 0;
+  }
+  html:has(.cap[data-atajo]) {
+    --alto-hilo: 0rem;
+  }
+  .cap[data-atajo] {
+    display: grid;
+    grid-template: auto 1fr / var(--riel) minmax(0, 1fr);
+    column-gap: 3.5rem;
+  }
+  .cap-cabeza,
+  .cap-cuerpo {
+    grid-column: 2;
+  }
+  .cap[data-atajo]:not(:has(.cap-cabeza)) > .cap-cuerpo {
+    grid-row: 1 / span 2;
+  }
+  .cap-cabeza {
+    grid-row: 1;
+  }
+  /* El riel acompaña la lectura. El margen negativo deja lugar al borde del foco sin correrlo del logo. */
+  .recorrido {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: start;
+    top: 0;
+    display: block;
+    height: auto;
+    max-height: 100vh;
+    margin-inline: -0.5rem 0;
+    padding: 0.5rem 0.5rem 1rem;
+    overflow: auto;
+    border: 0;
+  }
+  .recorrido-plan {
+    white-space: normal;
+  }
+  .recorrido-corto,
+  .recorrido-aca,
+  .recorrido-boton {
+    display: none;
+  }
+  .recorrido-panel {
+    display: block;
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
+    color: inherit;
+  }
+  .recorrido-panel .k {
+    margin: 0.6rem 0 0.4rem;
+  }
+}
+
+/* --- «Seguir»: el mismo al final de cada sección, de cada parte y de la unidad. La solución, que se abre en el lugar,
+   tiene la misma forma. */
+.seguir,
+.cap-practica summary {
+  display: flex;
+  align-items: center;
+  gap: 0 0.4em;
+  box-sizing: border-box;
+  min-height: 3.5rem;
+  margin-top: 2.25rem;
+  padding: 0.6rem 1.25rem;
+  border: 2px solid var(--linea);
+  border-radius: 0.55rem;
+  background: var(--panel);
+  color: var(--acento);
+  font-weight: 750;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.seguir:hover,
+.cap-practica summary:hover {
+  border-color: var(--acento);
+  color: var(--acento-hondo);
+}
+.seguir-k {
+  flex: none;
+  font-weight: 600;
+}
+.seguir-que {
+  min-width: 0;
+}
+.seguir-flecha,
+.cap-practica summary::after {
+  flex: none;
+  margin-inline-start: auto;
+  padding-inline-start: 1rem;
+  font-size: var(--t-lg);
+}
+.cap-practica summary {
+  background: var(--fondo);
+  cursor: pointer;
+  list-style: none;
+}
+.cap-practica summary::-webkit-details-marker {
+  display: none;
+}
+.cap-practica summary::after {
+  content: "+"; content: "+" / "";
+}
+.cap-practica details[open] > summary {
+  margin-bottom: 1.5rem;
+}
+.cap-practica details[open] > summary::after {
+  content: "−"; content: "−" / "";
+}
+
+/* --- La lectura continua: las partes de una unidad, una debajo de otra, cada una con sus secciones. */
+.cap-continua {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cap-continua > li {
+  padding-block: 2.25rem;
+  border-top: 2px solid var(--linea);
+}
+/* Un borde izquierdo y dos derechos: el de la prosa y, para lo demás, el del sitio. */
+.cap-continua .gufa-md > *,
+.cap-continua :is(h2, h3, .cap-pregunta, .cap-fuentes),
+.cap[data-atajo] .cap-fin article > p {
+  max-width: var(--prosa-atajo);
+}
+.cap-continua .gufa-md > :is(pre, .gufa-tabla) {
+  max-width: 100%;
+  margin-block: 1.5rem;
+}
+/* Las partes ya son una lista: sin esto, las viñetas del material salen como las de una lista de adentro. */
+.cap-continua .gufa-md > ul {
+  list-style: disc;
+}
+.cap-continua .gufa-tabla table {
+  width: 100%;
+}
+.cap-continua .gufa-tabla :is(th, td):first-child {
+  padding-inline-start: 0;
+}
+.cap-continua > li > article > h2 {
+  margin: 0 0 1.5rem;
+  font-size: var(--t-xl);
+  line-height: 1.3;
+}
+.cap-continua .gufa-md > p > a:only-child {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.cap-continua :is(.cap-practica, .cap-preguntas) {
+  position: relative;
+  margin-top: 3rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--linea);
+}
+.cap-practica > h3 {
+  margin: 0 0 1.25rem;
+  font-size: 1.375rem;
+}
+/* La práctica y el repaso se marcan en el margen, sin una caja que corra el texto. */
+.cap-practica::before,
+.cap-continua > .cap-repaso::before {
+  content: "";
+  position: absolute;
+  inset-block: 2rem 0;
+  inset-inline-start: calc(-1 * min(1.25rem, var(--margen) - 0.3rem));
+  width: 4px;
+  border-radius: 2px;
+  background: var(--sol);
+}
+.cap-continua > .cap-repaso {
+  position: relative;
+}
+.cap-continua .cap-repaso .cap-preguntas {
+  margin-top: 0;
+}
+.cap-continua .cap-pie {
+  display: block;
+}
+.cap-continua .cap-pie .cap-siguiente {
+  margin-top: 2.25rem;
+}
+.cap-continua .cap-fin,
+.cap-continua .cap-fin > article {
+  background: none;
+}
+/* Una parte recibe el foco al llegar por su dirección, como una cápsula: no es un control y no lleva borde. */
+.cap-continua > li:focus {
+  outline: none;
+}
+.cap-continua .cap-fin h2 {
+  margin-bottom: 0.75rem;
+}
+/* Al saltar a una parte, su borde queda justo bajo el hilo, sin restos de la anterior; a una sección, con 1rem de aire.
+   El 1rem es el scroll-padding-top de la página (taller.css) y los 2px, la línea de arriba de la parte. */
+.cap-continua [id] {
+  scroll-margin-top: var(--alto-hilo);
+}
+.cap-continua > li[id] {
+  scroll-margin-top: calc(var(--alto-hilo) - 1rem - 2px);
+}
+
+/* --- Las tarjetas de una unidad breve o del repaso, en la misma columna. */
+.cap[data-atajo] :is(.cap-t-portada h2, .cap-fin h2, .cap-seccion) {
+  font-size: var(--t-xl);
+  line-height: 1.3;
+}
+.cap[data-atajo] :is(.cap-pasos, .cap-donde) {
+  max-width: none;
+}
+.cap[data-atajo] .cap-mazo-repaso h1 {
+  margin-bottom: 0.35em;
+}
+.cap[data-atajo] .cap-t-llevarte .cap-seccion {
+  font-size: var(--t-sm);
+}
+.cap[data-atajo] .cap-t-llevarte .cap-texto {
+  font-size: var(--t-xl);
+  line-height: 1.3;
+}
+.cap[data-atajo] .cap-t-ejemplo .cap-texto :is(ol, ul) {
+  line-height: var(--interlineado-lectura);
+}
+.cap[data-atajo] .cap-mazo .cap-siguiente {
+  flex: 1 1 auto;
+  min-height: 2.75rem;
+  margin: 0;
+  padding-block: 0.3rem;
+}
+/* Con letra doble en 320 px, un botón, un título o una opción parten la palabra que no entra y el dibujo de la portada se
+   achica: primero cede el texto de al lado. Mientras todo entra no cambia nada. */
+.cap[data-atajo] .cap-opciones span {
+  min-width: 0;
+}
+.cap[data-atajo] .cap-mazo .btn {
+  padding-inline: min(1.5rem, 12vw - 0.9rem);
+}
+.cap[data-atajo] .cap-ya {
+  padding-inline: min(1.25rem, 6.25vw);
+}
+.cap[data-atajo] .cap-portada-cabeza > :not(.cap-ilustracion) {
+  flex-shrink: 100000;
+}
+.cap[data-atajo] .cap-portada-cabeza .cap-ilustracion {
+  flex-shrink: 1;
+  min-width: 0;
+}
+@media (min-width: 48rem) {
+  /* La diapositiva arranca en el borde de la lectura. Adentro, la prosa en su medida y el código y las tablas, enteros. */
+  .cap[data-atajo] .cap-mazo {
+    max-width: 54rem;
+  }
+  .cap[data-atajo] .cap-texto > :not(pre, .gufa-tabla) {
+    max-width: var(--prosa-atajo);
+  }
+  .cap[data-atajo] .cap-texto .gufa-tabla table {
+    width: 100%;
+  }
+  .cap[data-atajo] .cap-numero {
+    font-size: 4rem;
+  }
+  /* La sombra de la tabla, sobre el fondo del recuadro. */
+  .cap[data-atajo] .cap-t-ejemplo .gufa-tabla {
+    --fondo: var(--panel-2);
+  }
+}
+
+/* --- El plan: la presentación y las unidades en orden, cada parte en una fila; al lado, las fuentes y otros atajos. */
+.atajo-plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.75rem 4rem;
+  align-items: start;
+}
+main:has(> .contenido > .atajo-plan) .hero,
+.atajo-plan {
+  overflow-wrap: anywhere;
+}
+.atajo-principal > .lectura,
+.atajo-resumen {
+  max-width: var(--prosa-atajo);
+}
+.atajo-principal > .lectura + .cap-unidades {
+  margin-top: 2.25rem;
+}
+.atajo-principal > .lectura a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.cap-unidades:is(.atajo-principal > *) > h2 {
+  margin-bottom: 0;
+  font-size: var(--t-xl);
+}
+.atajo-unidad {
+  margin-top: 1.75rem;
+}
+.atajo-unidad-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  padding-bottom: 0.4rem;
+}
+.atajo-unidad-cabeza > .gufa-nota {
+  padding-block: 0.6rem;
+}
+.atajo-unidad h3 {
+  line-height: 1.3;
+}
+.atajo-unidad h3 .k {
+  display: block;
+}
+.atajo-unidad h3 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--tinta);
+  text-decoration: none;
+}
+.atajo-unidad h3 a:hover {
+  color: var(--acento);
+  text-decoration: underline;
+}
+.atajo-plan .fila {
+  padding-block: 0.6rem;
+}
+.atajo-plan .fila:last-child {
+  border-bottom: 1px solid var(--linea);
+}
+.atajo-plan .fila .num {
+  margin-block: 0.1rem;
+}
+.atajo-plan .fila-titulo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-inline-end: 0.6rem;
+  font-size: var(--t-lectura);
+}
+.atajo-aca {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font-size: var(--t-sm);
+  font-weight: 650;
+}
+.atajo-secciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-sm);
+}
+.atajo-secciones a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+.atajo-lateral .seccion {
+  margin: 0;
+  max-width: var(--prosa-atajo);
+}
+.atajo-lateral .seccion + .seccion {
+  margin-top: 2rem;
+}
+.atajo-lateral h2 {
+  margin-bottom: 0.75rem;
+  font-size: var(--t-lg);
+}
+.atajo-lateral ul {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+.atajo-lateral li + li {
+  margin-top: 0.75rem;
+}
+@media (min-width: 64rem) {
+  .atajo-plan:has(> .atajo-lateral) {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  }
+  .atajo-principal > .lectura a[href="#fuentes"] {
+    display: none;
+  }
+}
+
+/* --- El resto de la página, con la letra agrandada: el encabezado pasa a dos renglones solo si no entra (a 320 px con la
+   letra de siempre son 20rem justos, y ahí un alias largo se corta con «…»). Consulta de contenedor: mide el rem de la
+   página, no el del navegador. */
+body:has([data-atajo]) .encabezado {
+  container: encabezado / inline-size;
+}
+@container encabezado (max-width: 19.9rem) {
+  body:has([data-atajo]) .encabezado :is(nav, .enlaces) {
+    flex-wrap: wrap;
+  }
+}
+body:has([data-atajo]) .gufa-pie {
+  overflow-wrap: anywhere;
+}
+body:has([data-atajo]) .gufa-pie .tema {
+  flex-wrap: wrap;
+}
+body:has([data-atajo]) .aviso-avance .aviso-avance-acciones .btn {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  .recorrido,
+  .seguir {
+    display: none;
+  }
+}

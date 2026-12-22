@@ -117,7 +117,7 @@ Un camino sin ninguna traducción es válido: solo tiene avisos.
 - Si a una clase, un desafío o un tramo le falta la traducción, se ve el original con un aviso arriba, y cada parte sin traducir lleva una nota y `lang="es"`. Si el original cambió después de traducirla, también avisa.
 - «Escuchar» lee con una voz del idioma de la lectura: inglés en `/en/`, o castellano si esa lectura todavía no está traducida.
 
-En una unidad de un atajo, con JavaScript, el selector conserva el ancla de la dirección si existe en la unidad y apunta a una lectura (`#c-03`), una pregunta (`#c-03-pregunta-1`), una práctica (`#c-03-practica`) o el final (`#cap-fin`). No copia parámetros ni otros fragmentos. Desplazarse sin cambiar el ancla no guarda una posición nueva. Sin JavaScript funcionan los enlaces directos con ancla en ambos idiomas. El selector estático lleva a la unidad porque el fragmento de la dirección solo lo conoce el navegador.
+En una unidad de un atajo, con JavaScript, el selector conserva el ancla de la dirección si existe en la unidad y apunta a una lectura (`#c-03`), una pregunta (`#c-03-pregunta-1`), una práctica (`#c-03-practica`), su solución, que sigue cerrada (`#c-03-solucion`), o el final (`#cap-fin`). No copia parámetros ni otros fragmentos. Desplazarse sin cambiar el ancla no guarda una posición nueva. Sin JavaScript funcionan los enlaces directos con ancla en ambos idiomas. El selector estático lleva a la unidad porque el fragmento de la dirección solo lo conoce el navegador.
 
 ## Recursos: idioma y subtítulos
 

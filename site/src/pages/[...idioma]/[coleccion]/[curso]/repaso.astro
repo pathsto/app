@@ -2,11 +2,14 @@
 // El repaso de hoy de un curso en cápsulas (docs/capsulas.md): solo las preguntas de las cápsulas leídas que vuelven hoy,
 // una por tarjeta, sin cápsulas nuevas. La página está vacía al armarse: el navegador (capsulas-cliente.ts, soloRepaso)
 // sabe qué toca con lo guardado en el navegador y en la cuenta, y lo arma con preguntas.json. Sin JS dice que el repaso
-// necesita JavaScript y lleva al curso. En un atajo, el hilo lleva solo el enlace al atajo: el título va una vez, abajo.
+// necesita JavaScript y lleva al curso. En un atajo, las migas y el recorrido van donde en una unidad, sin contenidos.
 import Pagina from "../../../../layouts/Pagina.astro";
 import Dibujos from "../../../../components/CapsulasDibujos.astro";
+import Recorrido from "../../../../components/RecorridoAtajo.astro";
+import Seguir from "../../../../components/Seguir.astro";
 import "../../../../styles/capsulas.css";
-import { idiomas, parametroIdioma } from "../../../../lib/contenido";
+import "../../../../styles/atajos.css";
+import { idiomas, parametroIdioma, prefijo } from "../../../../lib/contenido";
 import { cursos, urlCurso, catalogoDelCurso, repasoDe, type Curso } from "../../../../lib/capsulas";
 import { traductor } from "../../../../lib/textos";
 import { MARCA } from "../../../../lib/marca";
@@ -18,6 +21,8 @@ const { curso, idioma } = Astro.props as { curso: Curso; idioma: string };
 const t = traductor(idioma);
 const alCurso = urlCurso(idioma, curso);
 const atajo = curso.coleccion === "atajos";
+const migas = atajo ? [{ texto: t("atajos.titulo"), href: `${prefijo(idioma)}/atajos/` }, { texto: curso.titulo, href: alCurso }, { texto: t("capsulas.repasoTitulo") }] : undefined;
+const Cuerpo = atajo ? "div" : Fragment;
 const datos = {
   curso: curso.id,
   repaso: repasoDe(curso),
@@ -33,13 +38,18 @@ const datos = {
 };
 ---
 
-<Pagina titulo={`${t("capsulas.repasoTitulo")} · ${curso.titulo}`} tituloPestana={`${t("capsulas.repasoTitulo")} · ${curso.titulo} · ${MARCA}`} idioma={idioma} descripcion={curso.descripcion} cabecera={false} ancho="lectura" sinVecinas>
+<Pagina titulo={`${t("capsulas.repasoTitulo")} · ${curso.titulo}`} tituloPestana={`${t("capsulas.repasoTitulo")} · ${curso.titulo} · ${MARCA}`} idioma={idioma} descripcion={curso.descripcion} cabecera={false} ancho={atajo ? "sitio" : "lectura"} migas={migas} sinVecinas>
   <div class="cap" data-capsulas data-atajo={atajo ? true : undefined}>
     <script type="application/json" data-capsulas-datos set:html={JSON.stringify(datos)} />
-    <nav class="cap-hilo" aria-label={t("capsulas.repasoTitulo")}>
-      <a href={alCurso} class="cap-hilo-curso">{atajo && <span aria-hidden="true">← </span>}{curso.titulo}</a>
-      {!atajo && <span class="cap-hilo-unidad">{t("capsulas.repasoTitulo")}</span>}
-    </nav>
+    {atajo ? (
+      <Recorrido idioma={idioma} titulo={curso.titulo} plan={alCurso} aca={t("capsulas.repasoTitulo")} />
+    ) : (
+      <nav class="cap-hilo" aria-label={t("capsulas.repasoTitulo")}>
+        <a href={alCurso} class="cap-hilo-curso">{curso.titulo}</a>
+        <span class="cap-hilo-unidad">{t("capsulas.repasoTitulo")}</span>
+      </nav>
+    )}
+    <Cuerpo class="cap-cuerpo">
     <p class="cap-sesion gufa-nota" hidden data-sesion>{t("capsulas.sesion")} <a href={datos.entrar}>{t("capsulas.entrar")}</a></p>
     <Dibujos />
     <ol class="cap-mazo cap-mazo-repaso" data-mazo>
@@ -49,19 +59,24 @@ const datos = {
           <p>{t("capsulas.repasoBajada")}</p>
           <p class="cap-sin-repasos" data-sin-repasos hidden>{t("capsulas.sinRepasos")}</p>
           <noscript><p class="gufa-nota">{t("capsulas.repasoSinJs")}</p></noscript>
-          <p><a href={alCurso}>{t("capsulas.seguirLeyendo")}</a></p>
+          {atajo ? <Seguir idioma={idioma} href={alCurso} que={t("atajos.planDe", { titulo: curso.titulo })} /> : <p><a href={alCurso}>{t("capsulas.seguirLeyendo")}</a></p>}
         </article>
       </li>
       <li class="cap-tarjeta cap-fin" id="cap-fin" tabindex="-1" aria-labelledby="cap-fin-titulo" hidden data-con-repasos>
         <article>
           <h2 id="cap-fin-titulo">{t("capsulas.conRepasos")}</h2>
           <p>{t("capsulas.finBajada")}</p>
-          <div class="acciones">
-            <a class="btn" href={alCurso}>{t("capsulas.seguirLeyendo")}</a>
-          </div>
+          {atajo ? (
+            <Seguir idioma={idioma} href={alCurso} que={t("atajos.planDe", { titulo: curso.titulo })} />
+          ) : (
+            <div class="acciones">
+              <a class="btn" href={alCurso}>{t("capsulas.seguirLeyendo")}</a>
+            </div>
+          )}
         </article>
       </li>
     </ol>
+    </Cuerpo>
 
     <template data-repaso-plantilla>
       <li class="cap-tarjeta cap-repaso" tabindex="-1">

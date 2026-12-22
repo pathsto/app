@@ -1,0 +1,17 @@
+---
+// El siguiente paso de un atajo: el mismo componente al final de cada sección, de cada parte y de la unidad. De la práctica
+// se sigue por el plegable de la solución, que está ahí mismo. Dice a dónde
+// lleva; la flecha, si es más abajo en la misma página (↓) o en otra (→).
+import { traductor } from "../lib/textos";
+
+interface Props {
+  idioma: string;
+  href: string;
+  /** A dónde lleva: el nombre de la sección, de la parte o de la unidad. */
+  que: string;
+  class?: string;
+}
+const { idioma, href, que, class: clase } = Astro.props;
+---
+
+<a class:list={["seguir", clase]} href={href}><span class="seguir-k">{traductor(idioma)("capsulas.siguiente")}:</span> <span class="seguir-que">{que}</span> <span class="seguir-flecha" aria-hidden="true">{href.startsWith("#") ? "↓" : "→"}</span></a>

@@ -1,0 +1,62 @@
+---
+// Dónde estás en un atajo, en una unidad o en su repaso: el enlace al plan, la sección que se está leyendo y los
+// contenidos de la unidad (sus partes y, bajo la actual, sus secciones). Es un solo <nav>: desde 80rem, un riel a la
+// izquierda; más angosto, un hilo fijo arriba, con los contenidos en un panel que abre el botón (popover, también sin JS).
+// Lo mantiene al día lib/atajo-cliente.ts; sin JS se ven las secciones de todas las partes y ninguna resaltada.
+import { traductor } from "../lib/textos";
+import { SUFIJO, type Seccion } from "../lib/lugar";
+
+export interface ParteAtajo {
+  id: string;
+  numero: number;
+  titulo: string;
+  ancla: string;
+  secciones: Seccion[];
+}
+interface Props {
+  idioma: string;
+  /** El atajo y la dirección de su plan. */
+  titulo: string;
+  plan: string;
+  /** Lo que dice el hilo mientras no se está en ninguna sección. */
+  aca: string;
+  /** Las partes de la unidad; sin ellas (el repaso), no hay contenidos. */
+  partes?: ParteAtajo[];
+  /** «Unidad 2 de 3», arriba de los contenidos. */
+  rotulo?: string;
+}
+const { idioma, titulo, plan, aca, partes = [], rotulo } = Astro.props;
+const t = traductor(idioma);
+---
+
+<nav class="recorrido" aria-label={t(partes.length ? "atajos.contenidos" : "atajos.plan")} data-recorrido>
+  <a class="recorrido-plan" href={plan}><span aria-hidden="true">← </span><span class="recorrido-corto" aria-hidden="true">{t("atajos.plan")}</span><span class="recorrido-largo">{t("atajos.planDe", { titulo })}</span></a>
+  <span class="recorrido-aca" data-aca data-comienzo={aca}>{aca}</span>
+  {
+    partes.length > 0 && (
+      <>
+        <button type="button" class="recorrido-boton" popovertarget="recorrido-contenidos">{t("contenidos.boton")}</button>
+        <div class="recorrido-panel" id="recorrido-contenidos" popover>
+          {rotulo && <p class="k">{rotulo}</p>}
+          <ol class="recorrido-partes">
+            {partes.map((p) => (
+              <li data-parte={p.id}>
+                <a class="recorrido-parte" href={`#${p.ancla}`}>
+                  <span class="num" aria-hidden="true">{p.numero}</span>
+                  <span>{p.titulo}<span class="sr-only" hidden data-parte-leida> ({t("atajos.leida")})</span></span>
+                </a>
+                <ul class="recorrido-secciones">
+                  {p.secciones.map((s) => <li><a href={`#${p.ancla}${SUFIJO[s]}`} data-seccion={s}>{t(`atajos.secciones.${s}`)}</a></li>)}
+                </ul>
+              </li>
+            ))}
+          </ol>
+          <p class="recorrido-avance cap-hilo-avance" hidden>
+            <progress max={partes.length} value="0" aria-label={t("capsulas.progresoNombre")} data-progreso></progress>
+            <span data-progreso-texto>{t("capsulas.progreso", { n: 0, total: partes.length })}</span>
+          </p>
+        </div>
+      </>
+    )
+  }
+</nav>

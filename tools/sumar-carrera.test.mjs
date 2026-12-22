@@ -34,6 +34,15 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     };
 
     const portada = pagina("");
+    for (const idioma of ["", "en"]) {
+      const inicio = pagina(idioma);
+      assert.doesNotMatch(inicio, /\b(?:curso|course)s?\b/i);
+      assert.doesNotMatch(inicio.slice(inicio.indexOf("<footer")), /\b(?:atajos|shortcuts)\b/i);
+      assert.match(inicio, idioma ? /2 capsules · 4 min of reading and questions/ : /2 cápsulas · 4 min de lectura y preguntas/);
+      assert.doesNotMatch(inicio, /id="atajos"|href="(?:\/en)?\/atajos\/"/);
+      assert.ok(inicio.indexOf("data-carrera") > 0 && inicio.indexOf("data-carrera") < inicio.indexOf('id="como-titulo"'));
+      assert.match(inicio, /data-inicio href="(?:\/en)?\/capsulas\/capsulas-ficticias\/mirar\/#c-01"/);
+    }
     assert.match(pagina("atajos"), /Todavía no hay atajos publicados/);
     assert.doesNotMatch(portada, /href="\/atajos\/"/);
     assert.match(portada, /href="\/huerta\/"/, "la portada enlaza la carrera");
@@ -210,10 +219,21 @@ test("sumar carpetas al repo de atajos crea el índice, el curso y el repaso en 
   for (const v of ["CAMINOS", "CARRERAS", "CONTENT_DIR", "BASES", "CAPSULAS"]) delete env[v];
   try {
     writeFileSync(join(tmp, "atajos.json"), JSON.stringify({ atajos: [{ id: "corto-uno", carpeta: "corto-uno", estado: "publicado", titulo: "Cápsulas de ejemplo (ficticias)" }] }));
-    for (const id of ["corto-dos", "corto-uno", "independiente"]) {
+    const ids = ["corto-dos", "corto-uno", "independiente", "sin-traduccion", "retirada"];
+    for (const id of ids) {
       const dir = id === "independiente" ? individual : join(tmp, "atajos", id);
       cpSync(join(raiz, "tools/ejemplo-capsulas"), dir, { recursive: true });
       for (const sufijo of ["", ".en"]) {
+        const catalogo = join(dir, `capsulas${sufijo}.json`);
+        // Catálogo parcial (solo título y unidades), descripción vacía, completa o sin archivo.
+        if (sufijo && id === "sin-traduccion") {
+          rmSync(catalogo);
+        } else {
+          const descripcion = id === "retirada" ? (sufijo ? "Is this obsolete?" : undefined) :
+            !sufijo ? "¿Qué recordás?" :
+            id === "corto-dos" ? undefined : id === "corto-uno" ? "" : "What do you remember?";
+          writeFileSync(catalogo, JSON.stringify({ ...JSON.parse(readFileSync(catalogo, "utf8")), descripcion }));
+        }
         const archivo = join(dir, `INICIO${sufijo}.md`);
         const ruta = "./unidades/01-mirar/01-una-sola-idea/";
         const extras = dir === individual ? `[Guía](proyecto/guia${sufijo}.md) [Código](proyecto/codigo/)` : "";
@@ -235,9 +255,16 @@ test("sumar carpetas al repo de atajos crea el índice, el curso y el repaso en 
     for (const pre of ["/", "/en/"]) {
       const base = pre + "atajos/";
       const portada = leer(pre + "index.html");
+      assert.doesNotMatch(portada, /\b(?:curso|course)s?\b/i);
       assert.ok(portada.includes(`href="${base}"`));
       assert.ok(portada.slice(portada.indexOf("<footer")).includes(`href="${base}"`));
       assert.match(portada, pre === "/" ? /Ver los atajos/ : /See all shortcuts/);
+      const atajos = portada.slice(portada.indexOf('id="atajos"'), portada.indexOf('id="capsulas"'));
+      if (pre === "/en/") assert.doesNotMatch(atajos, /¿Qué recordás/);
+      assert.match(atajos, pre === "/" ? /2 partes · 4 min de lectura y preguntas/ : /2 parts · 4 min of reading and questions/);
+      assert.match(atajos, pre === "/" ? /Empezar/ : /Start/);
+      assert.match(atajos, pre === "/" ? /Borrador/ : /Draft/);
+      assert.doesNotMatch(portada, /min (?:en )?total/i);
       const indice = leer(base + "index.html");
       assert.ok(indice.indexOf("corto-uno/") < indice.indexOf("corto-dos/"));
       assert.match(indice, pre === "/" ? /Borrador/ : /Draft/);
@@ -250,9 +277,15 @@ test("sumar carpetas al repo de atajos crea el índice, el curso y el repaso en 
       assert.match(suelto, /class="atajo-plan"/);
       assert.match(suelto, /class="atajo-lateral"/);
       assert.match(suelto, /&lt;!--literal--&gt;/);
-      for (const id of ["corto-uno", "corto-dos", "independiente"]) {
+      for (const id of ids) {
         const ruta = base + id + "/";
-        assert.ok(portada.includes(`href="${ruta}"`));
+        const ficha = atajos.split("</li>").find((html) => html.includes(`href="${ruta}"`));
+        assert.ok(ficha, ruta);
+        assert.match(ficha, pre === "/" || id === "sin-traduccion" ? /Cápsulas de ejemplo/ : /Example capsules/);
+        const pregunta = id === "retirada" ? undefined : pre === "/" ? "¿Qué recordás?" : id === "independiente" ? "What do you remember?" : undefined;
+        assert.equal(ficha.match(/<\/h3>\s*<p(?! class=)[^>]*>(.*?)<\/p>/)?.[1], pregunta, ruta);
+        if (id === "corto-dos") assert.match(leer(ruta + "index.html"), /¿Qué recordás/);
+        assert.ok(portada.includes(`data-inicio href="${ruta}mirar/#c-01"`));
         assert.ok(indice.includes(`href="${ruta}"`));
         assert.ok(leer(ruta + "index.html").includes(`href="${ruta}mirar/#c-01"`));
         assert.ok(leer(ruta + "index.html").includes(`href="${ruta}mirar/#c-01-pregunta-1"`));

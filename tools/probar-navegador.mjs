@@ -805,9 +805,9 @@ function apiFalsa() {
 }
 
 /**
- * La portada, en cada idioma, con y sin JS, en un celu de 375 × 812 y en una compu de 1280 × 800: todo lo que se toca en
- * el contenido (enlaces y botones visibles de <main>) mide 44 × 44 px o más, sin redondear (CONTRIBUTING.md,
- * docs/diseno.md), también los enlaces a más detalle de «Por dónde empezar» y «Cómo se aprende», que van solos en su
+ * La portada, en cada idioma, con y sin JS, a 320, 390 y 1440 px: todo lo que se toca en
+ * la página mide 44 × 44 px o más, sin redondear (CONTRIBUTING.md,
+ * docs/diseno.md), también los enlaces a más detalle de «Cómo se aprende» y «Cómo contribuir», que van solos en su
  * renglón. El ancho del nombre de una tarjeta depende del texto del repo: en la misma página se le pone a cada nombre un
  * título corto de mentira («Git») y uno largo, sin tocar el catálogo, y tienen que seguir midiendo 44 × 44 sin que la
  * página se corra de costado. Al final abre cada enlace a Cómo funciona y mira que su destino exista y se vea.
@@ -816,7 +816,7 @@ async function probarPortadaTactil() {
   const LARGO = "Un título de tarjeta bastante largo para que ocupe dos o tres renglones en un celu";
   for (const js of [true, false])
     for (const ruta of ["/", "/en/"])
-      for (const [pantalla, viewport] of [["celu", { width: 375, height: 812 }], ["compu", { width: 1280, height: 800 }]]) {
+      for (const [pantalla, viewport] of [["celu", { width: 320, height: 568 }], ["celu", { width: 390, height: 844 }], ["compu", { width: 1440, height: 900 }]]) {
         const celu = pantalla === "celu";
         const contexto = await navegador.newContext({ viewport, isMobile: celu, hasTouch: celu, javaScriptEnabled: js });
         const cuando = `${ruta} a ${viewport.width} px ${js ? "con" : "sin"} JS`;
@@ -832,10 +832,18 @@ async function probarPortadaTactil() {
               }),
             );
           const chicos = (medidas) => medidas.filter((m) => m.ancho < 44 || m.alto < 44);
-          const medidas = await medir("main a, main button");
+          const medidas = await medir("a, button, select");
+          await page.evaluate(() => document.fonts.ready);
+          const primerTema = await page.locator("[data-carrera]").first().boundingBox();
+          assert.ok(primerTema && primerTema.y < viewport.height, `${cuando}: no se ve ningún tema al abrir`);
+          const primeraClase = page.locator("#carreras [data-inicio]").first();
+          if (await primeraClase.count()) {
+            const caja = await primeraClase.boundingBox();
+            assert.ok(caja && caja.y + caja.height <= viewport.height, `${cuando}: no entra la primera acción completa`);
+          }
           assert.ok(medidas.length > 0, `${cuando}: no encontré nada para tocar`);
           assert.deepEqual(chicos(medidas), [], `${cuando}: lo que se toca mide menos de 44 px`);
-          const destinos = ruta === "/" ? ["/acerca/#tus-datos", "/acerca/#cómo-se-estudia"] : ["/en/acerca/#your-data", "/en/acerca/#how-you-study"];
+          const destinos = ruta === "/" ? ["/acerca/#tus-datos", "/acerca/#cómo-se-estudia", "/acerca/#el-contenido"] : ["/en/acerca/#your-data", "/en/acerca/#how-you-study", "/en/acerca/#the-content"];
           for (const destino of destinos) assert.ok(medidas.some((m) => m.href && decodeURI(m.href) === destino), `${cuando}: falta el enlace a ${destino}`);
           // Títulos de mentira en los nombres de las tarjetas (caminos y cápsulas), solo en esta página.
           const titulos = await page.$$eval(".gufa-carreras .tarjeta-titulo a", (els) => els.length);

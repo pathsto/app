@@ -5,6 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { marked, Marked } from "marked";
+import { rutaTraduccion } from "../../../tools/idiomas.mjs";
 import { conImagenes } from "../../../tools/medios.mjs";
 import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { carpetaUnidad, colorDe, iconoDe, idCapsula, leerDiagrama, partesDe, repasoDe, tipoDe } from "../../../tools/capsulas.mjs";
@@ -83,6 +84,18 @@ export function cursos(idioma = original()): Curso[] {
     const plan = leerEn<Plan>(join(dir, "capsulas.json"), idioma);
     return { ...(conReposVigentes(plan) as Plan), dir, borrador, individual: atajo === "individual", coleccion: atajo ? "atajos" : "capsulas" };
   });
+}
+
+/** La pregunta de portada es opcional. El plan conserva el original si falta la traducción. */
+export function preguntaDePortada(c: Curso, idioma: string): string | undefined {
+  if (c.descripcion === undefined) return;
+  let descripcion = c.descripcion;
+  if (idioma !== original()) {
+    const archivo = join(c.dir, rutaTraduccion("capsulas.json", idioma));
+    if (!existsSync(archivo)) return;
+    descripcion = JSON.parse(readFileSync(archivo, "utf8")).descripcion;
+  }
+  return descripcion?.trimEnd().endsWith("?") ? descripcion : undefined;
 }
 
 export function curso(id: string, idioma = original()): Curso {

@@ -824,6 +824,7 @@ html:not(.con-js) .atajo-recorridos {
 [data-ver-todas] {
   margin-top: 1rem;
 }
+[data-mas-hechas],
 [data-al-completo] {
   margin-top: 0.6rem;
 }

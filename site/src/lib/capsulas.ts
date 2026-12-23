@@ -112,9 +112,12 @@ export function textosDe(c: Curso | undefined, idioma: string): T {
   return Object.assign((clave: string, vars?: Vars) => t(t.hay(`lecciones.${clave}`) ? `lecciones.${clave}` : clave, vars), t);
 }
 
-/** La pregunta de portada es opcional. El plan conserva el original si falta la traducción. */
-export function preguntaDePortada(c: Curso, idioma: string): string | undefined {
-  if (c.descripcion === undefined) return;
+/**
+ * Lo que dice la tarjeta de un atajo en la portada. Uno con atajo.json, su descripción, la misma que en /atajos/. En los
+ * demás, solo si es una pregunta; es opcional, y el plan conserva el original si falta la traducción.
+ */
+export function textoDePortada(c: Curso, idioma: string): string | undefined {
+  if (c.descripcion === undefined || c.etapas) return c.descripcion;
   let descripcion = c.descripcion;
   if (idioma !== original()) {
     const archivo = join(c.dir, rutaTraduccion(planDeCurso(c.dir)!, idioma));

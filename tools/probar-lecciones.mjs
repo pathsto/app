@@ -49,6 +49,13 @@ for (const [idioma, t] of Object.entries(TEXTOS)) {
   const resumen = portada.split("atajo-resumen")[1].split("</p>")[0];
   assert.match(resumen, idioma === "es" ? /Unas \d+ horas, con un cierre\. Lo optativo suma/ : /About \d+ hours, including one final project\. The optional/);
   if (traducido.nota_tiempo) assert.ok(resumen.endsWith(traducido.nota_tiempo));
+  // La portada del sitio y la lista de atajos lo presentan con la misma descripción.
+  for (const lista of ["", "atajos"]) {
+    const html = readFileSync(join(DIST, idioma === "es" ? "" : idioma, lista, "index.html"), "utf8");
+    const enlace = `href="${idioma === "es" ? "" : "/en"}/atajos/${plan.id}/"`;
+    const tarjeta = html.split("<li").find((li) => li.includes(enlace) && li.includes("tarjeta-titulo"));
+    assert.ok(tarjeta?.includes(`>${traducido.descripcion}</p>`), `${idioma} /${lista}: falta la descripción`);
+  }
   pagina("repaso");
   // Los enlaces de las lecciones llevan a algo que existe, también desde la página de un cierre y hacia ella.
   const revisarEnlaces = (ruta, html) => {

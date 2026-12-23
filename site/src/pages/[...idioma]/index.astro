@@ -5,7 +5,7 @@ import { idiomas, parametroIdioma, prefijo, urlEn } from "../../lib/contenido";
 import { planesDeCarreras, clasesDelPlan, ejemploCompartido } from "../../lib/indice";
 import { traductor } from "../../lib/textos";
 import { agruparPorVertical } from "../../../../tools/verticales.mjs";
-import { cursos, textosDe, tieneLecciones, catalogoDelCurso, preguntaDePortada, urlCurso } from "../../lib/capsulas";
+import { cursos, textosDe, tieneLecciones, catalogoDelCurso, textoDePortada, urlCurso } from "../../lib/capsulas";
 
 export function getStaticPaths() {
   return idiomas().map((idioma) => ({ params: { idioma: parametroIdioma(idioma) }, props: { idioma } }));
@@ -23,7 +23,7 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
   id,
   temas: todos.filter((c) => c.coleccion === id).map((c) => ({
     titulo: c.titulo,
-    pregunta: id === "atajos" ? preguntaDePortada(c, idioma) : undefined,
+    texto: id === "atajos" ? textoDePortada(c, idioma) : undefined,
     borrador: c.borrador,
     href: urlCurso(idioma, c),
     partes: tieneLecciones(c) && textosDe(c, idioma)("atajos.partes", { n: catalogoDelCurso(c, idioma).length }),
@@ -89,10 +89,10 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
           <h3 id={`${id}-titulo`}>{t(`portada.${id}.titulo`)}</h3>
           <p>{t(`portada.${id}.texto`)}</p>
           <ul class="gufa-carreras">
-            {temas.map(({ titulo, pregunta, borrador, href, lecturas, partes }) => (
+            {temas.map(({ titulo, texto, borrador, href, lecturas, partes }) => (
               <li>
                 <h4 class="tarjeta-titulo"><a href={href}>{titulo}</a></h4>
-                {pregunta && <p>{pregunta}</p>}
+                {texto && <p>{texto}</p>}
                 {lecturas.length > 0 && (
                   <>
                     <p class="duracion">
@@ -270,6 +270,8 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
     margin: 0;
     font-size: var(--t-lg);
   }
+  /* Un título de dos renglones llena su caja: sin este margen, el subrayado toca el texto. */
+  #atajos .tarjeta-titulo + p { margin-top: 0.35rem; }
   [data-inicio] {
     gap: 0.5rem;
     text-decoration: none;

@@ -28,7 +28,7 @@ not_found_handling = "404-page"
 
 [vars]
 SITE_URL = "https://pathsto.org"
-# Tope del avance cifrado (bytes) y días sin usarse después de los cuales se borra solo (estos son los de por defecto).
+# Tope del avance cifrado (bytes) y días sin usarse con los que vence (estos son los de por defecto).
 AVANCE_MAX_BYTES = "1048576"
 AVANCE_DIAS_SIN_USO = "365"
 # Turnstile al crear un avance (opcional): la clave del sitio es pública y va acá; la secreta, como secreto
@@ -70,6 +70,7 @@ name = "LIMITE_FORO_IP"
 namespace_id = "7204"
 simple = { limit = 30, period = 60 }
 
-# Una vez por día, borrar los avances que nadie usó en AVANCE_DIAS_SIN_USO días.
+# Sin tareas programadas: la API borra los avances vencidos mientras se usa (api/src/app.ts). La lista va vacía a propósito:
+# si se saca, wrangler deja en Cloudflare la que ya estaba.
 [triggers]
-crons = ["17 7 * * *"]
+crons = []

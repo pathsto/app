@@ -6,7 +6,7 @@
 -- token_hash  sha256 del token de escritura, que también sale de la clave. Sin la clave no se lee, no se cambia ni se borra.
 -- datos       el bulto cifrado (AES-GCM), tal como lo manda el navegador. Tope de tamaño en la API.
 -- version     sube con cada cambio: dos dispositivos que escriben a la vez no se pisan (el segundo recibe 409 y vuelve a leer).
--- usado       último día en que se leyó o se escribió: lo que no se usa en DIAS_SIN_USO días se borra solo (cron del Worker).
+-- usado       último día en que se leyó o se escribió: lo que no se usa en DIAS_SIN_USO días vence y después se borra (api/src/app.ts).
 --
 -- Las fechas van como texto ISO 8601 en UTC con milisegundos («2026-12-18T10:00:00.000Z»), así se comparan como texto.
 -- No hay IPs, nombres ni mails en ninguna parte.

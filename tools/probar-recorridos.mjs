@@ -134,6 +134,52 @@ async function probar(navegador, motor, idioma, width) {
   assert.ok(rapidas.includes(cierre));
   assert.deepEqual(errores, []);
 
+  // Con «Siguiente» y «Seguir» se pasa por las del rápido, en su orden, y se llega a su cierre sin elegir.
+  await con([]);
+  await radio("rapido").check();
+  await page.locator("[data-seguir]").click();
+  const obligatorias = rapidas.filter((id) => id !== cierre);
+  const pasos = [];
+  const aca = () => new URL(page.url()).pathname.slice(inicio.length).replace(/\/$/, "");
+  while (pasos.length < partes.length && aca() !== cierre) {
+    if (new URL(page.url()).hash === "#cap-fin") {
+      await visibles("#cap-fin .seguir").click();
+      continue;
+    }
+    const li = page.locator(`#${new URL(page.url()).hash.slice(1) || "sin-ancla"}`);
+    pasos.push(await li.getAttribute("data-id"));
+    assert.equal(await li.getByText(textos.afuera).count(), 0);
+    await li.locator(".cap-siguiente:visible").click();
+  }
+  assert.deepEqual([pasos, aca()], [obligatorias, cierre]);
+  assert.equal(await page.locator("#cap-inicio").getByRole("link", { name: textos.cambiar, exact: true }).getAttribute("href"), `${inicio}#recorridos`);
+
+  // La preparación está abierta, dice de dónde viene y no marca esa lección. Con esa lección hecha queda plegada, y se abre.
+  const { de } = plan.etapas.flatMap((e) => e.lecciones).find((l) => l.preparacion).preparacion;
+  const preparada = partes.find((p) => p.preparacion).id;
+  const irA = ([etapa, nn]) => page.goto(`${base}${inicio}${etapa}/#c-${nn}`);
+  const antesDe = page.locator(".cap-preparacion");
+  await irA(preparada.split("/"));
+  assert.ok(await antesDe.evaluate((d) => d.open));
+  assert.ok((await antesDe.locator("a").first().getAttribute("href")).includes(`/${de.split("/")[0]}/`));
+  assert.equal(await page.evaluate((k) => localStorage.getItem(k), `gufa:${plan.id}:${de}`), null);
+  await con([de]);
+  await radio("rapido").check();
+  await irA(preparada.split("/"));
+  assert.equal(await antesDe.evaluate((d) => d.open), false);
+  await antesDe.locator("summary").press("Enter");
+  assert.ok(await antesDe.locator(".gufa-md").isVisible());
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "desborde en la etapa");
+
+  // Una lección de afuera lo dice y vuelve a la que sigue del rápido. En el completo no se ve nada de esto.
+  await irA(de.split("/"));
+  const afuera = page.locator(`[data-id="${de}"]`).getByText(textos.afuera);
+  assert.equal(await afuera.isVisible(), true);
+  await con([]);
+  await irA(preparada.split("/"));
+  assert.equal(await visibles(".solo-rapido").count(), 0);
+  assert.deepEqual(errores, []);
+
   // Sin JavaScript es el completo, sin nada del rápido.
   const sinJs = await (await navegador.newContext({ javaScriptEnabled: false, viewport: { width, height: 800 } })).newPage();
   await sinJs.goto(base + inicio);

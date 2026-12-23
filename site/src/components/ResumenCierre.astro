@@ -8,13 +8,14 @@ interface Props {
   idioma: string;
   parte: CapsulaDelPlan;
   nota?: string;
+  claseNota?: string;
   campo: "elegilo_si" | "requisitos";
 }
-const { curso, idioma, parte, nota, campo } = Astro.props;
+const { curso, idioma, parte, nota, claseNota, campo } = Astro.props;
 const t = textosDe(curso, idioma);
 const { minutos, ficha } = parte.leccion!;
 ---
 
 <p class="gufa-nota atajo-tipo">{duracion(minutos)}</p>
-<p class="gufa-nota">{nota}</p>
+<p class:list={["gufa-nota", claseNota]}>{nota}</p>
 {ficha?.[campo] && <dl class="atajo-ficha"><div><dt>{t(`lecciones.${campo}`)}</dt><dd>{ficha[campo]}</dd></div></dl>}

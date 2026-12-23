@@ -14,11 +14,14 @@ import Md from "../../../../components/Md.astro";
 import Dibujos from "../../../../components/CapsulasDibujos.astro";
 import Recorrido, { type ParteAtajo } from "../../../../components/RecorridoAtajo.astro";
 import Seguir from "../../../../components/Seguir.astro";
+import RecorridoElegido from "../../../../components/RecorridoElegido.astro";
 import Resumen from "../../../../components/ResumenCierre.astro";
 import "../../../../styles/capsulas.css";
 import "../../../../styles/atajos.css";
 import { idiomas, parametroIdioma, prefijo, mdLinea } from "../../../../lib/contenido";
-import { textosDe, leccionesDe, cursos, conMaterial, escritas, capsula, recursos, urlCurso, urlParte, ancla, idCapsula, preguntaHtml, catalogoDelCurso, repasoDe, colorDe, iconoDe, rotuloDe, seccionesDe, type Curso, type Unidad } from "../../../../lib/capsulas";
+import { textosDe, leccionesDe, cursos, conMaterial, escritas, capsula, recursos, urlCurso, urlParte, ancla, idCapsula, preguntaHtml, catalogoDelCurso, repasoDe, colorDe, iconoDe, rotuloDe, seccionesDe, type CapsulaDelPlan, type Curso, type Unidad } from "../../../../lib/capsulas";
+import { claveLocal } from "../../../../lib/local";
+import { duracion } from "../../../../lib/recorrido";
 import { SUFIJO, type Seccion } from "../../../../lib/lugar";
 import { MARCA } from "../../../../lib/marca";
 import { enLista } from "../../../../lib/traductor";
@@ -49,23 +52,45 @@ const atajo = curso.coleccion === "atajos";
 const partes: ParteAtajo[] = atajo ? lista.map((c, i) => ({ id: idCapsula(unidad, c), numero: c.posicion, titulo: c.titulo, ancla: ancla(c.numero), href: aparte(i) ? urlParte(idioma, curso, unidad, escritasAca[i]) : undefined, secciones: seccionesDe(lecciones, c.numero, c.preguntas.length > 0) })) : [];
 // «Siguiente» va por el recorrido: saltea las optativas y las que son a elección. Después de la última obligatoria, lleva a
 // elegir el cierre en el plan.
-const enRecorrido = (k: { optativa?: true; grupo?: string }) => !k.optativa && !k.grupo;
+// En el recorrido rápido, por las suyas, y al final a su cierre, sin elegir si es uno solo.
+type Recorrido = "completo" | "rapido";
+const conRapido = curso.unidades.some((u) => u.capsulas.some((k) => k.leccion?.rapida));
+const enRecorrido = (k: CapsulaDelPlan, cual: Recorrido = "completo") => (cual === "rapido" ? !!k.leccion?.rapida : !k.optativa) && !k.grupo;
 const alPlan = { href: alCurso, que: t("atajos.planDe", { titulo: curso.titulo }) };
 const cierre = curso.unidades.flatMap((u) => u.capsulas).find((k) => k.grupo)?.grupo;
 // Los cierres de cada grupo: con uno hecho de cada uno, el navegador cambia «Elegí un cierre» por «Volver al plan».
-const grupos = Object.values(Object.groupBy(curso.unidades.flatMap((u) => u.capsulas.filter((k) => k.grupo).map((k) => ({ grupo: k.grupo!, id: idCapsula(u, k) }))), (x) => x.grupo)).map((xs) => xs!.map((x) => x.id).join(" ")).join(",");
-const alCierre = cierre ? { href: `${alCurso}#eleccion-${cierre}`, que: t("lecciones.elegir"), hecho: { grupos, que: t("lecciones.alPlan") } } : alPlan;
-const masAdelante = curso.unidades.find((u) => u.numero > unidad.numero && escritas(u).some(enRecorrido));
-const alFin = { href: "#cap-fin", que: sola ? t("lecciones.finCierre") : t("capsulas.fin", { n: unidad.numero }) };
-const despuesDe = (i: number) => {
-  if (sola) return alFin;
-  const sig = escritas(unidad).findIndex((k, j) => j > i && enRecorrido(k));
-  if (sig >= 0) return { href: `#${ancla(lista[sig].numero)}`, que: lista[sig].titulo };
-  return curso.etapas && !masAdelante ? alCierre : alFin;
+const alCierre = (cual: Recorrido) => {
+  const suyos = curso.unidades.flatMap((u) => u.capsulas.filter((k) => k.grupo && (cual === "completo" || k.leccion?.rapida)).map((k) => ({ u, k })));
+  const grupos = Object.values(Object.groupBy(suyos, ({ k }) => k.grupo!)).map((xs) => xs!.map(({ u, k }) => idCapsula(u, k)).join(" ")).join(",");
+  if (!cierre) return alPlan;
+  const hecho = { grupos, que: t("lecciones.alPlan") };
+  return suyos.length === 1 ? { href: urlParte(idioma, curso, suyos[0].u, suyos[0].k), que: suyos[0].k.titulo, hecho } : { href: `${alCurso}#eleccion-${cierre}`, que: t("lecciones.elegir"), hecho };
 };
-const despuesDelFin = curso.etapas
-  ? masAdelante ? { href: urlCurso(idioma, curso, masAdelante.id), que: t("capsulas.hilo", { n: masAdelante.numero, titulo: masAdelante.titulo }) } : alCierre
+const masAdelante = (cual: Recorrido) => curso.unidades.find((u) => u.numero > unidad.numero && escritas(u).some((k) => enRecorrido(k, cual)));
+const alFin = { href: "#cap-fin", que: sola ? t("lecciones.finCierre") : t("capsulas.fin", { n: unidad.numero }) };
+const despuesDe = (i: number, cual: Recorrido) => {
+  if (sola) return alFin;
+  const sig = escritas(unidad).findIndex((k, j) => j > i && enRecorrido(k, cual));
+  if (sig >= 0) return { href: `#${ancla(lista[sig].numero)}`, que: lista[sig].titulo };
+  return curso.etapas && !masAdelante(cual) ? alCierre(cual) : alFin;
+};
+/** A la etapa que sigue: en el rápido, a su primera lección, que puede no ser la primera de la etapa. */
+const aEtapa = (u: Unidad, cual: Recorrido) => ({ href: cual === "rapido" ? urlParte(idioma, curso, u, escritas(u).find((k) => enRecorrido(k, cual))!) : urlCurso(idioma, curso, u.id), que: t("capsulas.hilo", { n: u.numero, titulo: u.titulo }) });
+const despuesDelFin = (cual: Recorrido) => curso.etapas
+  ? masAdelante(cual) ? aEtapa(masAdelante(cual)!, cual) : alCierre(cual)
   : siguienteConMaterial ? { href: urlCurso(idioma, curso, siguiente!.id), que: t("capsulas.hilo", { n: siguiente!.numero, titulo: siguiente!.titulo }) } : alPlan;
+/** Lo que sigue: uno, o uno por recorrido si no coinciden (atajos.css muestra el del activo). */
+const siguientes = (de: (cual: Recorrido) => { href: string; que: string; hecho?: { grupos: string; que: string } }) => {
+  const [completo, rapido] = [de("completo"), de("rapido")];
+  return !conRapido || JSON.stringify(completo) === JSON.stringify(rapido) ? [completo] : [{ ...completo, class: "solo-completo" }, { ...rapido, class: "solo-rapido" }];
+};
+/** De una lección que el rápido saltea se vuelve a la suya que sigue. */
+const alRecorrido = (i: number) => {
+  const sigue = despuesDe(i, "rapido");
+  return sigue.href === "#cap-fin" ? despuesDelFin("rapido") : sigue;
+};
+const soloCompleto = conRapido ? "solo-completo" : undefined;
+const deId = (id: string) => curso.unidades.flatMap((u) => u.capsulas.map((k) => ({ u, k }))).find(({ u, k }) => idCapsula(u, k) === id)!;
 // Una optativa lo dice; de las de un grupo, alcanza con una.
 const enElPlan = curso.unidades.flatMap((u) => escritas(u));
 const nota = (numero: number) => {
@@ -111,7 +136,9 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
         <h1 id={sola && `${ancla(sola)}-titulo`} tabindex={sola && -1}>{(sola ? titulo : hilo).replaceAll(" · ", "\u00a0· ")}{sola && <span class="cap-leida" hidden data-leida> ✓</span>}</h1>
         {/* El repaso de otras lecciones va después del cierre: acá, solo cuántas preguntas son (capsulas-cliente.ts). */}
         {sola && <p class="cap-hay-repaso" hidden data-hay-repaso data-uno={t("lecciones.hayRepaso", { n: 1 })} data-varios={t("lecciones.hayRepaso", { n: "{n}" })}><span /> · <a href="#cap-fin">{t("lecciones.repasarAhora")}</a></p>}
-        {sola && <Resumen curso={curso} idioma={idioma} parte={escritasAca[0]} nota={nota(sola)} campo="requisitos" />}
+        {sola && <Resumen curso={curso} idioma={idioma} parte={escritasAca[0]} nota={nota(sola)} claseNota={soloCompleto} campo="requisitos" />}
+        {conRapido && <><RecorridoElegido curso={curso.id} /><p class="gufa-nota solo-rapido">{t("recorridos.nombre")} · <a href={`${alCurso}#recorridos`}>{t("recorridos.cambiar")}</a></p></>}
+        {sola && conRapido && !escritasAca[0].leccion?.rapida && <p class="solo-rapido">{t("recorridos.afuera")} <a href={alCurso}>{t("recorridos.volver")}</a></p>}
       </header>
     )}
     {atajo ? (
@@ -152,12 +179,14 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
             <li class:list={["cap-capsula", "cap-aparte", `cap-u-${color}`]} id={a} data-id={id} data-libre="" tabindex="-1" aria-labelledby={`${a}-titulo`}>
               <article>
                 <h2 id={`${a}-titulo`}>{c.posicion}. {c.titulo} <span class="cap-leida" hidden data-leida>✓</span></h2>
-                <Resumen curso={curso} idioma={idioma} parte={escritasAca[i]} nota={nota(c.numero)} campo="elegilo_si" />
+                <Resumen curso={curso} idioma={idioma} parte={escritasAca[i]} nota={nota(c.numero)} claseNota={soloCompleto} campo="elegilo_si" />
+                {conRapido && !escritasAca[i].leccion?.rapida && <p class="solo-rapido">{t("recorridos.fuera")}</p>}
                 <a class="btn secundario" href={urlParte(idioma, curso, unidad, escritasAca[i])} aria-describedby={`${a}-titulo`}>{t("lecciones.abrirCierre")}</a>
               </article>
             </li>
           );
           const extra = lecciones?.de(c.numero);
+          const { rapida, preparacion } = escritasAca[i].leccion ?? {};
           const sig = lista[i + 1];
           const fuentes = fuentesDe(c.fuentes);
           const preguntas = c.preguntas.map(preguntaHtml);
@@ -190,7 +219,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                 </details>
               )}
               {atajo ? (
-                <Seguir class="cap-siguiente" idioma={idioma} {...despuesDe(i)} />
+                siguientes((cual) => despuesDe(i, cual)).map((s) => <Seguir idioma={idioma} {...s} class={["cap-siguiente", "class" in s && s.class].filter(Boolean).join(" ")} />)
               ) : (
                 <a class="cap-siguiente" href={sig ? `#${ancla(sig.numero)}` : "#cap-fin"}>
                   {t("capsulas.siguiente")}{sig && `: ${sig.titulo}`} ↓
@@ -199,12 +228,28 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
             </div>
           );
           return (
-            <li class:list={["cap-capsula", `cap-u-${color}`, { "cap-integracion": c.tipo === "integracion" }]} id={a} data-id={id} data-version={c.version} data-libre={nota(c.numero) && ""} data-numero={c.numero} data-preguntas={c.preguntas.map((q) => q.id).join(" ")} tabindex="-1" aria-labelledby={`${a}-titulo`}>
+            <li class:list={["cap-capsula", `cap-u-${color}`, { "cap-integracion": c.tipo === "integracion" }]} id={a} data-id={id} data-version={c.version} data-rapida={rapida && !escritasAca[i].grupo ? "" : undefined} data-libre={nota(c.numero) && ""} data-numero={c.numero} data-preguntas={c.preguntas.map((q) => q.id).join(" ")} tabindex="-1" aria-labelledby={`${a}-titulo`}>
               <article>
                 {lecciones && extra ? (
                   <>
                     {sola ? <h2>{nombre("lectura")}</h2> : <h2 id={`${a}-titulo`}>{c.posicion}. {c.titulo} <span class="cap-leida" hidden data-leida>✓</span></h2>}
-                    {!sola && nota(c.numero) && <p class="gufa-nota">{nota(c.numero)}</p>}
+                    {!sola && nota(c.numero) && <p class:list={["gufa-nota", soloCompleto]}>{nota(c.numero)}</p>}
+                    {!sola && conRapido && !escritasAca[i].leccion?.rapida && <p class="solo-rapido">{t("recorridos.afuera")} <a href={alRecorrido(i).href}>{t("recorridos.volver")}</a></p>}
+                    {preparacion && extra.preparacion && (
+                      <>
+                        <details class="cap-preparacion solo-rapido" open>
+                          <summary>{t("recorridos.antes", { min: duracion(preparacion.minutos) })}</summary>
+                          <p class="gufa-nota">{t("recorridos.vieneDe")} <a href={urlParte(idioma, curso, deId(preparacion.de).u, deId(preparacion.de).k)}>{deId(preparacion.de).k.titulo}</a></p>
+                          <Md html={extra.preparacion} idioma={lecciones.idioma} pagina={idioma} />
+                        </details>
+                        {/* Con esa lección ya hecha, la preparación queda plegada, antes de que un enlace directo baje a su lugar. */}
+                        <script is:inline define:vars={{ clave: claveLocal(curso.id, preparacion.de) }}>
+                          try {
+                            if (JSON.parse(localStorage.getItem(clave)).completos.includes("leida")) document.currentScript.previousElementSibling.open = false;
+                          } catch {}
+                        </script>
+                      </>
+                    )}
                     {extra.lectura ? <Md html={extra.lectura} idioma={lecciones.idioma} pagina={idioma} /> : c.partes.map((parte) => (
                       <>
                         {parte.titulo && <h3 set:html={mdLinea(parte.titulo)} />}
@@ -345,10 +390,10 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
           {sola && (
             <div class="acciones">
               <a class="btn" href={alCurso}>{t("lecciones.alPlan")}</a>
-              <a class="btn secundario" href={`${alCurso}#eleccion-${escritasAca[0].grupo}`}>{t("lecciones.otras", { n: enElPlan.filter((k) => k.grupo === escritasAca[0].grupo).length - 1 })}</a>
+              <a class={`btn secundario ${soloCompleto ?? ""}`} href={`${alCurso}#eleccion-${escritasAca[0].grupo}`}>{t("lecciones.otras", { n: enElPlan.filter((k) => k.grupo === escritasAca[0].grupo).length - 1 })}</a>
             </div>
           )}
-          {atajo && !sola && <Seguir idioma={idioma} {...despuesDelFin} />}
+          {atajo && !sola && siguientes(despuesDelFin).map((s) => <Seguir idioma={idioma} {...s} />)}
           {!sola && (!atajo || anterior || siguienteConMaterial) && (
             <div class="acciones">
               {anterior && <a class="btn secundario" href={urlCurso(idioma, curso, anterior.id)}>← {t("sitio.anterior")} · {anterior.titulo}</a>}

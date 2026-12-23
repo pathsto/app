@@ -2,7 +2,7 @@
 // espaciado del navegador (site/src/lib/capsulas-repaso.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,6 +40,12 @@ const conCopia = (fn) => {
 test("el curso en cápsulas de ejemplo es válido", () => {
   assert.deepEqual(validarContenido(ejemplo).errores, []);
 });
+
+test("un original sin permiso de lectura avisa que no se puede leer", { skip: process.getuid?.() === 0 }, () =>
+  conCopia((dir) => {
+    chmodSync(join(dir, "INICIO.md"), 0);
+    assert.match(validarContenido(dir).avisos.join("\n"), /no se puede leer el original INICIO.md/);
+  }));
 
 test("rechaza una cápsula de más de 450 palabras, y una integración puede ser más larga", () =>
   conCopia((dir) => {

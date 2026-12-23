@@ -24,6 +24,26 @@ Cada etapa tiene `id` (ni `repaso` ni `preguntas`), `titulo` y `lecciones`. Un M
 | `lectura` | El Markdown de la lección, sin límite de largo. |
 | `practica`, `solucion` | Opcionales. La solución necesita una práctica. |
 | `preguntas` | Opcionales, con el formato de una autoevaluación. |
+| `optativa` | `true` si no hace falta para terminar el atajo. |
+| `grupo_eleccion` | Un nombre, en minúsculas y con guiones. De las lecciones con el mismo nombre alcanza con completar una. No va junto con `optativa`. |
+
+## Optativas y grupos de elección
+
+Sin `optativa` ni `grupo_eleccion`, una lección es obligatoria. Un grupo tiene dos lecciones o más, que pueden estar en distintas etapas. No pueden ser optativas todas las lecciones del atajo.
+
+```json
+{ "numero": 6, "titulo": "Presentar el proyecto", "minutos": 300, "lectura": "…", "grupo_eleccion": "cierre" }
+```
+
+Los dos campos van solo en `atajo.json`, no en la traducción. Nada sale del título: decir «optativa» ahí no la hace optativa.
+
+- **Seguir** lleva a donde quedó la persona o a la primera obligatoria sin leer. Vuelve a una optativa solo si la empezó: completó un paso o guardó una respuesta. Abrirla no cuenta. Desde ahí se puede volver al recorrido, y «Seguir» deja de proponerla sin borrar lo hecho.
+- **Elegir**: sin obligatorias pendientes, ofrece las lecciones del grupo. Si ya empezó una, vuelve a esa y ofrece las otras. Con varios grupos, va de a uno.
+- **Terminado** es tener completas todas las obligatorias y al menos una de cada grupo, en cualquier orden.
+- **El tiempo** suma las obligatorias y la más larga de cada grupo. No cambia con lo hecho. Las optativas se muestran aparte.
+- **El repaso** trae solo lo que se completó, también de una optativa.
+
+Las reglas están en `site/src/lib/plan-atajo.ts`.
 
 ## Archivos para bajar
 

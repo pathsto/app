@@ -6,7 +6,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, sy
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { unidadesDeTraduccion } from "./idiomas.mjs";
-import { informe, plantilla } from "./traducir.mjs";
+import { informe, plantilla, sinTraducir } from "./traducir.mjs";
 import { validarContenido } from "./validar.mjs";
 
 const pregunta = (id, extra) => ({ id, tipo: "opcion", enunciado: "¿Cuántas entregas salieron tarde?", opciones: ["Una", "Dos"], correcta: 1, explicacion: "La regla cuenta las que pasan de 10 minutos.", ...extra });
@@ -60,12 +60,36 @@ test("lo opcional puede faltar: preguntas, práctica, archivos, INICIO.md y recu
   assert.match(avisos.join(), /falta INICIO.md/);
 });
 
+test("acepta un plan sin obligatorias si tiene un grupo", (t) => {
+  assert.deepEqual(validar(t, (_, l) => l.forEach((x) => (x.grupo_eleccion = "ruta"))).errores, []);
+});
+
+test("acepta lecciones optativas y un grupo de elección entre dos etapas, que no van en la traducción", (t) => {
+  const cambiar = (p, l) => {
+    l[0].grupo_eleccion = "cierre";
+    p.etapas.push({ id: "otra", titulo: "Otra etapa", lecciones: [{ ...l[1], lectura: "tres.md", grupo_eleccion: "cierre" }, { ...l[1], numero: 3, lectura: "cuatro.md", optativa: true }] });
+  };
+  const { errores, avisos, dir } = validar(t, cambiar, (dir, escribir) => {
+    for (const n of ["tres", "cuatro"]) {
+      escribir(`${n}.md`, "Leé.");
+      escribir(`${n}.en.md`, plantilla(join(dir, `${n}.md`)));
+    }
+  });
+  assert.deepEqual([errores, avisos], [[], []]);
+  assert.doesNotMatch(readFileSync(join(dir, "atajo.en.json"), "utf8"), /optativa|grupo_eleccion/);
+});
+
 for (const [nombre, cambiar, esperado] of [
   ["falta un campo", (p) => delete p.licencia, /licencia/],
   ["otro formato", (p) => (p.formato = 2), /formato/],
   ["un campo que no existe", (p) => (p.repaso = [1]), /repaso/],
-  ["lecciones optativas, que el formato todavía no tiene", (_, l) => (l[0].optativa = true), /optativa/],
-  ["grupos de elección, que el formato todavía no tiene", (_, l) => (l[0].grupo_eleccion = "cierre"), /grupo_eleccion/],
+  ["un campo de más en una etapa", (p) => (p.etapas[0].optativa = true), /etapas\/0: .*optativa/],
+  ["optativa que no es true", (_, l) => (l[0].optativa = false), /optativa: must be equal to constant/],
+  ["un grupo sin nombre", (_, l) => l.forEach((x) => (x.grupo_eleccion = "")), /grupo_eleccion/],
+  ["optativa y en un grupo a la vez", (_, l) => l.forEach((x) => Object.assign(x, { optativa: true, grupo_eleccion: "cierre" })), /grupo_eleccion: no puede ir junto con optativa/],
+  ["un grupo con espacios", (_, l) => l.forEach((x) => (x.grupo_eleccion = "el cierre")), /grupo_eleccion/],
+  ["un grupo de una sola lección", (_, l) => (l[0].grupo_eleccion = "cierre"), /cierre tiene una sola lección/],
+  ["todas las lecciones optativas", (_, l) => l.forEach((x) => (x.optativa = true)), /todas las lecciones son optativas/],
   ["un tipo equivocado", (_, l) => (l[0].minutos = "12"), /minutos/],
   ["una versión sin semver", (p) => (p.version = "1.0"), /version/],
   ["otros idiomas", (p) => (p.idiomas = ["es"]), /idiomas/],
@@ -156,8 +180,18 @@ test("un Markdown para bajar también va en los dos idiomas; las otras descargas
     escribir("guia.en.md", plantilla(join(dir, "guia.md")));
     chmodSync(join(dir, "guia.en.md"), 0o755);
   }).join(), /guia.en.md tiene permiso de ejecución/);
-  // Declarar también la traducción no pide la traducción de la traducción.
-  const { dir } = validar(t, (p) => p.archivos.push("guia.md", "guia.en.md", "../fuera.md"), (_, escribir) => ["guia.md", "guia.en.md"].forEach((n) => escribir(n, "Texto.")));
+  assert.match(validar(t, (p) => p.archivos.push("sola.en.md"), (_, escribir) => escribir("sola.en.md", "Text.")).avisos.join(), /sola.en.md es una traducción; declará en archivos su original, sola.md/);
+  assert.match(validar(t, (p) => p.archivos.push("sola.en.md"), (_, escribir) => ["sola.md", "sola.en.md"].forEach((n) => escribir(n, "Texto."))).avisos.join(), /declará en archivos su original, sola.md/);
+  // La traducción de una lección no va en archivos: pedir además su original sería contradictorio.
+  assert.deepEqual(validar(t, (p) => p.archivos.push("uno/solucion.en.md")).avisos, []);
+  // Una ruta mala terminada en .en.md da su error, sin caerse ni pedir además el original.
+  for (const ruta of ["../fuera.en.md", "a\u0000b.en.md", `${"a".repeat(300)}.en.md`]) {
+    const { errores, avisos } = validar(t, (p) => p.archivos.push(ruta));
+    assert.equal(errores.length, 1, ruta);
+    assert.deepEqual(avisos, []);
+  }
+  // Declarar también la traducción no pide la traducción de la traducción. Una ruta que sale de la carpeta no se enumera, aunque exista.
+  const { dir } = validar(t, (p) => p.archivos.push("guia.md", "guia.en.md", "datos/../guia.md"), (_, escribir) => ["guia.md", "guia.en.md"].forEach((n) => escribir(n, "Texto.")));
   assert.deepEqual(unidadesDeTraduccion(dir).find((u) => u.id === "archivos").archivos, ["guia.md"]);
 });
 
@@ -171,6 +205,7 @@ test("una traducción vieja o con un número que no existe es un aviso, y traduc
     pedido.lecciones["02"] = pedido.lecciones["2"];
     delete pedido.lecciones["2"];
     pedido.lecciones["7"].preguntas.tarde.enunciado = " ";
+    pedido.lecciones["7"].preguntas.tarde.opciones = ["One", ""];
   }));
   assert.deepEqual(errores, []);
   assert.match(avisos.join(), /lecciones.02: no hay numero 02/);
@@ -178,6 +213,8 @@ test("una traducción vieja o con un número que no existe es un aviso, y traduc
   const lineas = informe(dir).lineas.join("\n");
   assert.match(lineas, /sin traducir: .*pedido.lecciones.2.titulo/);
   assert.match(lineas, /pedido.lecciones.7.preguntas.tarde.enunciado/);
+  assert.match(lineas, /pedido.lecciones.7.preguntas.tarde.opciones/);
+  assert.deepEqual(sinTraducir({ opciones: ["Una", ""] }, { opciones: ["One", ""] }), [], "lo vacío en el original no falta");
   const r = spawnSync(process.execPath, ["tools/traducir.mjs", dir], { cwd: join(import.meta.dirname, ".."), encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
 });
@@ -194,7 +231,13 @@ test("lo que está mal formado o no se puede leer da un error, sin caerse", (t) 
     assert.match(errores.join(), /must be object/);
     informe(dir);
   }
-  if (process.getuid?.() !== 0) assert.match(validar(t, undefined, (dir) => chmodSync(join(dir, "dos/lectura.en.md"), 0)).errores.join(), /no se puede leer .EACCES/);
+  if (process.getuid?.() !== 0) {
+    assert.match(validar(t, undefined, (dir) => chmodSync(join(dir, "dos/lectura.en.md"), 0)).errores.join(), /no se puede leer .EACCES/);
+    // El original sin permiso es un error, y no además «el original hoy es null».
+    const { errores, avisos } = validar(t, undefined, (dir) => chmodSync(join(dir, "dos/lectura.md"), 0));
+    assert.match(errores.join(), /EACCES.*dos\/lectura.md/);
+    assert.deepEqual(avisos, []);
+  }
   const { dir } = validar(t, undefined, (_, escribir) => escribir("atajo.json", "{"));
   const r = spawnSync(process.execPath, ["tools/traducir.mjs", dir], { cwd: join(import.meta.dirname, ".."), encoding: "utf8" });
   assert.equal(r.status, 1);

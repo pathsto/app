@@ -1,5 +1,5 @@
 {
-  "original": "87f14e0ea73d",
+  "original": "5e49baa6f1c5",
   "titulo": "Deliveries on time",
   "descripcion": "A fictional plant nursery asks for help with its deliveries. Where do you start?",
   "etapas": {
@@ -37,7 +37,24 @@
             }
           }
         },
-        "1": { "titulo": "Announce a delay" }
+        "1": { "titulo": "Announce a delay" },
+        "4": {
+          "titulo": "Draw the route",
+          "preguntas": {
+            "para-que": {
+              "enunciado": "What is drawing a delivery’s route good for?",
+              "respuesta_modelo": "Seeing where the time is lost.",
+              "explicacion": "With the steps in view you can measure each one on its own."
+            }
+          }
+        },
+        "5": { "titulo": "Wrap-up: show the change" }
+      }
+    },
+    "informe": {
+      "titulo": "Write down what happened",
+      "lecciones": {
+        "1": { "titulo": "Wrap-up: write the report" }
       }
     }
   }

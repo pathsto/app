@@ -38,10 +38,19 @@ En `tramo.json`, el campo opcional `evaluacion` dice en qué carpeta del tramo e
 
 Los links relativos de la lista y de los casos entre sí y al examinador llevan a su sección en la misma página; uno al `README.md` de la carpeta de la evaluación, a la regla de la página (`#regla`), que ya la dice; los demás, al archivo en el repo.
 
+## Validar el proyecto
+
+Si en la carpeta de la evaluación está `validar-proyecto.md`, el proyecto del tramo muestra dos cosas de ese archivo. Es opcional, no se declara en `tramo.json` y no cuenta para aprobar.
+
+- **La sección que tiene las casillas** (`- [ ] …`), sin las citas (`> …`). Las marcas no se guardan.
+- **El primer recuadro de código**, para copiarlo y pegarlo en el asistente propio. El sitio solo lo copia: no envía nada.
+
+En otro idioma sale de su traducción (`validar-proyecto.en.md`). Si no está traducido, no se muestra nada.
+
 ## Dónde se ve
 
 - La evaluación tiene su página: `/<camino>/tramos/<tramo>/evaluarte/`. Arriba, la regla (una sola vez) y, debajo, qué falta para cumplirla, como lista con un enlace a cada cosa. Después la prueba del tramo (un link a su página), los casos, la lista y el examinador. La barra lateral la nombra «Evaluación», después de las clases y los desafíos.
-- La página del tramo muestra primero el programa y, después, «Cómo se aprueba»: una lista corta de lo que pide y el link a la evaluación. Lo que el sitio todavía no permite hacer (el proyecto y la evaluación final de `tramo.json`) va al final, bajo «Más adelante».
+- La página del tramo muestra primero el programa y, después, «Cómo se aprueba»: una lista corta de lo que pide y el link a la evaluación. Después va el proyecto y la evaluación final de `tramo.json`: con evaluación, como algo que se hace por cuenta propia; sin evaluación, como lo que todavía no se puede hacer en el sitio.
 - Los enlaces viejos a la evaluación dentro de la página del tramo (`#evaluarte`, `#casos`, `#caso-A2`, `#lista-cotejo`, `#examinador`) llevan a la página de la evaluación, con el caso abierto.
 - Un tramo sin clases publicadas no muestra la evaluación como un paso ni en la barra lateral: al final de su página, cerrado, queda «¿Ya sabés de este tema? Podés probarte igual», con el link. Ahí la prueba es la completa y, si se aprueba todo, cuenta.
 

@@ -3,6 +3,8 @@
   "titulo": "Leer con atención (ficticia, común)",
   "version": "0.1.0",
   "objetivo": "Probar cómo se ve un tramo común dentro de un camino.",
+  "proyecto": "Un aviso real leído con atención: qué dice, qué supone y qué dato lo confirmaría.",
+  "evaluacion_sin_ia": "Sin ayuda, leer un aviso nuevo y separar lo que dice de lo que supone.",
   "evaluacion": {
     "carpeta": "evaluacion",
     "examinador": "examinador.md",

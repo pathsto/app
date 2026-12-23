@@ -422,6 +422,13 @@
     "comun": "Shared by {carreras}. Your progress in it counts in all of them.",
     "masAdelante": "Later on",
     "masAdelanteIntro": "You can't do this on the site yet. This is the plan:",
+    "porTuCuenta": "You do this on your own and check it yourself:",
+    "validar": {
+      "lista": "Check it without an assistant",
+      "listaNota": "The ticks are just for you: they aren't saved and don't count toward passing the {{tramo}}.",
+      "prompt": "Check it with your assistant (optional)",
+      "instrucciones": "A text to paste into a new chat with your own assistant. The site only copies it: nothing is sent. Don't paste personal data, passwords or confidential information. The decision is yours."
+    },
     "aprobar": {
       "titulo": "How to pass",
       "ir": "Go to the {{tramo}}'s assessment",

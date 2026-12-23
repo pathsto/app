@@ -3,6 +3,7 @@
 // frase de cada casilla y la confianza), el último intento del verdadero o falso, copiar el examinador y si la materia ya
 // cuenta como aprobada para vos.
 // Todo queda en este navegador y viaja con la llave de «Llevar mi avance» si hay una (llevar.ts).
+import { copiar } from "./copiar";
 import { tPagina } from "./textos";
 import { faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, leerIntento, nivelDeCriterio, textoTramo, usaEvaluacion, type IntentoLista, type ReglaEvaluacion } from "./aprobacion";
 
@@ -69,22 +70,6 @@ export function textoIntento(i: Intento, idioma: string, t = tPagina()): string 
 
 /** Un id para un intento, que no se repita entre navegadores. */
 const nuevoId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`);
-
-async function copiar(texto: string, area: HTMLTextAreaElement): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(texto);
-    return true;
-  } catch {
-    // Sin permiso para el portapapeles: se selecciona el texto y se prueba a la vieja usanza.
-    area.focus();
-    area.select();
-    try {
-      return document.execCommand("copy");
-    } catch {
-      return false;
-    }
-  }
-}
 
 /** Lo que va armando quien estudia antes de guardar el intento: el caso, la confianza y las casillas con su frase. */
 interface Borrador {

@@ -19,6 +19,7 @@ import {
   idiomasDeClase,
   carrerasQueUsan,
   reglaEvaluacion,
+  validarProyecto,
   tieneClases,
   clase as leerClase,
   numero,
@@ -68,6 +69,9 @@ const comun = materia.comun
 const regla = reglaEvaluacion(materia);
 const conClases = tieneClases(materia);
 const hrefEvaluarte = materia.evaluacion ? urlEn(idioma)(materia.carrera, "tramos", materia.id, "evaluarte") : null;
+// Con evaluación, el proyecto y la evaluación final se hacen y se validan por cuenta propia: hay con qué.
+const introPropia = t(materia.evaluacion ? "materia.porTuCuenta" : "materia.masAdelanteIntro");
+const validar = materia.proyecto ? validarProyecto(materia, idioma) : null;
 const partesRegla = regla
   ? [regla.verdaderoFalso && t("materia.aprobar.vf"), regla.pares.length > 0 && t("materia.aprobar.casos")].filter((x): x is string => !!x)
   : [];
@@ -215,10 +219,29 @@ const programa = desafiosN ? t("materia.programaConDesafios", { clases: t("mater
     }
     {
       materia.proyecto && (
-        <details class="plegable gufa-mas-adelante">
+        <details class="plegable gufa-mas-adelante" id="proyecto" open={!!materia.evaluacion}>
           <summary>{t("materia.proyecto")}</summary>
-          <p class="gufa-nota">{t("materia.masAdelanteIntro")}</p>
+          <p class="gufa-nota">{introPropia}</p>
           <p>{materia.proyecto}</p>
+          {validar?.lista && (
+            <section class="gufa-cotejo" aria-labelledby="proyecto-lista">
+              <h3 id="proyecto-lista">{t("materia.validar.lista")}</h3>
+              <Fragment set:html={validar.lista} />
+              <p class="gufa-nota">{t("materia.validar.listaNota")}</p>
+            </section>
+          )}
+          {validar?.prompt && (
+            <section class="gufa-examinador" aria-labelledby="proyecto-prompt">
+              <h3 id="proyecto-prompt">{t("materia.validar.prompt")}</h3>
+              <p>{t("materia.validar.instrucciones")}</p>
+              <details>
+                <summary>{t("evaluarte.examinador.rotulo")}</summary>
+                <textarea class="gufa-texto" readonly rows="10" spellcheck="false" aria-label={t("evaluarte.examinador.rotulo")} data-consigna>{validar.prompt}</textarea>
+                <button type="button" class="gufa-boton" data-copiar data-si={t("evaluarte.examinador.copiado")} data-no={t("evaluarte.examinador.noCopiado")}>{t("evaluarte.examinador.copiar")}</button>
+                <p class="gufa-nota" role="status" data-copiado />
+              </details>
+            </section>
+          )}
         </details>
       )
     }
@@ -226,7 +249,7 @@ const programa = desafiosN ? t("materia.programaConDesafios", { clases: t("mater
       materia.evaluacion_sin_ia && (
         <details class="plegable gufa-mas-adelante">
           <summary>{t("materia.evaluacion")}</summary>
-          <p class="gufa-nota">{t("materia.masAdelanteIntro")}</p>
+          <p class="gufa-nota">{introPropia}</p>
           <p>{materia.evaluacion_sin_ia}</p>
         </details>
       )
@@ -275,6 +298,15 @@ const programa = desafiosN ? t("materia.programaConDesafios", { clases: t("mater
 </Pagina>
 
 <script>
+  import { copiar } from "../../../../../lib/copiar";
+
+  // La consigna para validar el proyecto con el asistente propio: solo se copia, no se manda a ningún lado.
+  document.querySelector<HTMLButtonElement>("[data-copiar]")?.addEventListener("click", async ({ currentTarget }) => {
+    const boton = currentTarget as HTMLButtonElement;
+    const area = document.querySelector<HTMLTextAreaElement>("[data-consigna]")!;
+    document.querySelector("[data-copiado]")!.textContent = (await copiar(area.value, area)) ? boton.dataset.si! : boton.dataset.no!;
+  });
+
   // La evaluación estaba en esta página: un enlace viejo a una de sus secciones lleva a la página de la evaluación.
   const viejas = /^#(evaluarte|casos|caso-.+|lista-cotejo|examinador)$/;
   const destino = document.querySelector<HTMLElement>("[data-evaluarte]")?.dataset.evaluarte;

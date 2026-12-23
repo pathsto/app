@@ -16,7 +16,7 @@ El peso es el del HTML sin comprimir: es el que crece con el contenido y con lo 
 
 **El marco** es lo que rodea el contenido y se repite en todas las páginas: el `<head>`, el encabezado, la navegación de la carrera y la barra de contenidos, el pie y los scripts fuera de `<main>`. Hoy pesa como mucho unos 15 KB. Es lo que no tiene que volver a pasar, y con 32 KB lo cruza enseguida: una barra lateral con todos los caminos sumaba 85 KB a cada clase de un camino de 30 tramos con 10 clases cada una. El número está en `TOPE_MARCO_KB`, en `tools/peso.mjs`.
 
-**La página entera** tiene un tope de 176 KB (`TOPE_KB`). Hasta diciembre de 2026 era uno solo, de 128 KB, que cuidaba las dos cosas, cuando la clase más pesada pesaba 100 KB. La más larga de ahora, `arquitectura-so/01`, pesa 156 KB, y 146 KB son la clase misma: unos 62 KB de texto (el doble de la que era la más larga) y 46 fórmulas. Bajarla de 128 KB era sacarle contenido. Con 176 KB entra una lectura más, y una página de datos que crece con el camino (Mi avance, las correlatividades) lo sigue cruzando.
+**La página entera** tiene un tope de 176 KB (`TOPE_KB`). Hasta diciembre de 2026 era uno solo, de 128 KB, que cuidaba las dos cosas, cuando la clase más pesada pesaba 100 KB. La más larga de ahora, `arquitectura-so/01`, pesa 156 KB, y 146 KB son la clase misma: unos 62 KB de texto (el doble de la que era la más larga) y 46 fórmulas. Bajarla de 128 KB era sacarle contenido. Con 176 KB entra una lectura más, y una página de datos que crece con el camino (las correlatividades) lo sigue cruzando.
 
 Si una página pasa un tope, el CI dice cuál, cuánto pesa y cuál de los dos pasó; con `--pagina` se ve qué la ocupa.
 
@@ -54,6 +54,27 @@ Pesos con los repos de hoy (`ciberseguridad` en `a6a6f67`, `base` en `06d0d64`),
 | `logica/03` | 108,4 / 108,2 KB | 99,8 / 99,4 KB |
 
 La página de solución más pesada es la de la práctica de `arquitectura-so/02`, con 46,5 KB.
+
+## Los datos de Mi avance
+
+Mi avance calcula en el navegador, con el catálogo de todas las clases: sus títulos, los planes, las preguntas de «Decisiones para revisar» y los criterios de cada evaluación. Iban dentro de la página, cerca de 1 KB por clase y por idioma, y con 117 clases la pasaron del tope (185 KB, 131 de datos). Ahora están en archivos aparte, `/medios/avance/<huella>.json` (`site/src/lib/datos-avance.ts`):
+
+- **Ningún archivo pasa 32 KB** (`TOPE_TROZO_KB`): el build los llena hasta ahí y abre otro. Con más contenido hay más archivos, no archivos más grandes. Si un solo elemento no entrara, el armado falla. En la página queda la lista de sus direcciones, unos 40 bytes por archivo. Como el nombre sale del contenido, se guardan en caché para siempre (`site/public/_headers`).
+- **Son los mismos para todos, y se piden todos siempre**, con avance o sin avance. Pedir solo los de los tramos empezados bajaría menos, pero le diría al servidor qué estudia cada persona, que es lo que [llevar-avance.md](llevar-avance.md) promete que no puede saber. El costo es que lo que se baja sigue creciendo con el catálogo (unos 250 bytes comprimidos por clase).
+- **Si uno no llega**, la página no dibuja nada: con una parte del catálogo, lo que falta se vería como sin empezar. Avisa (`role="alert"`) que no pudo cargar los datos y que lo guardado sigue intacto, con «Probar de nuevo»; también prueba sola al volver la señal, y si los archivos ya no existen porque el sitio se volvió a armar, después de reintentar recarga la página. Mientras llegan, a quien ya empezó no le dice que no completó nada. Guardar, llevar y recuperar el avance andan igual, porque no usan esos datos.
+- **Los mapas y las listas de tramos siguen en el HTML**, para que se vean sin JavaScript. Son lo que todavía crece en la página: de 8 a 21 KB por camino, según cuántos tramos tenga, y nada por cada clase.
+
+Medido con los repos del 22 de diciembre de 2026 (2 caminos, 117 clases) y con los caminos y la base copiados (4 caminos, 234 clases), en castellano; en inglés cambia menos de 1 KB:
+
+| | Antes | Ahora | Antes, el doble | Ahora, el doble |
+|---|---:|---:|---:|---:|
+| La página, sin comprimir | 185,2 KB | 55,5 KB | 347,4 KB | 85,5 KB |
+| Archivos de datos | 0 | 4, el mayor de 32,0 KB | 0 | 9, el mayor de 32,0 KB |
+| Página y datos, sin comprimir | 185,2 KB | 180,8 KB | 347,4 KB | 337,4 KB |
+| Página y datos, con gzip | 38,1 KB | 39,6 KB | 62,6 KB | 68,2 KB |
+| Pedidos de una visita sin caché | 24 | 27 | 24 | 32 |
+
+La prueba en navegador mira que los pedidos sean los mismos con avance y sin avance, que lo guardado con claves viejas se siga leyendo, que mientras cargan no diga que no hay avance, y que sin red, con un 503 o con otra cosa en lugar de un archivo, avise, no muestre ningún número y no cambie lo guardado.
 
 ## Qué ocupaba una clase y qué se sacó
 
@@ -98,4 +119,4 @@ Con un camino sintética de 30 tramos y 10 clases cada una (copias de la clase d
 
 Antes, cada clase nueva sumaba su enlace a la barra de todas las páginas del sitio: el peso total crecía con el cuadrado del contenido. Ahora la barra de una página depende solo de su tramo.
 
-Lo que más pesa en ese camino grande son Mi avance (109 KB en esa medición) y el mapa de correlatividades (91 KB): llevan los datos de todos los tramos para dibujar el avance en el navegador. Después de esa medición, los de Mi avance pasaron a un `<script type="application/json">` porque en los atributos `data-*` cada comilla ocupa seis bytes (`&quot;`). Con más caminos van a ser las primeras en acercarse al tope.
+Lo que más pesa en ese camino grande son Mi avance (109 KB en esa medición) y el mapa de correlatividades (91 KB): llevan los datos de todos los tramos para dibujar el avance en el navegador. Después de esa medición, los de Mi avance pasaron a archivos aparte ([arriba](#los-datos-de-mi-avance)). Con más caminos, el mapa de correlatividades va a ser el primero en acercarse al tope.

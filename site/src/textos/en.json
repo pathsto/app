@@ -748,6 +748,12 @@
     "dondeCargando": "Looking for your progress…",
     "dondeNavegador": "Your progress is only in this browser. <a href=\"#guardar\">Save it with a key</a> to continue on another device.",
     "sinJs": "To show your progress, this page needs JavaScript. Your progress in each {{tramo}} is also on its page.",
+    "sinDatos": {
+      "texto": "We couldn't load the path data, so we can't show how far you've got. What you saved in this browser is still intact. Check your connection and try again.",
+      "boton": "Try again",
+      "corto": "Couldn't load.",
+      "arriba": "We couldn't check where you left off."
+    },
     "carreras": "Your {{caminos}}",
     "referencias": "What each square means",
     "estado": {

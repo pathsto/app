@@ -9,6 +9,10 @@
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Los datos de Mi avance también (site/src/lib/datos-avance-sitio.ts).
+/medios/avance/*
+  Cache-Control: public, max-age=31536000, immutable
+
 # Qué commits se desplegaron (tools/desplegar.mjs): siempre el de ahora.
 /version.json
   Cache-Control: no-cache

@@ -703,31 +703,29 @@ export function embedYoutube(r: Recurso, desde?: string, hasta?: string): string
 // --- Avance (página Mi avance)
 
 /**
- * Cada clase publicada de todas las carreras, una vez: con qué ámbito y id se guarda su avance, su versión y, si es de una
- * materia común, la carrera donde se guardaba antes (para pasar las claves viejas del navegador; ver claveLocal en api.ts).
- * Con esto el navegador sabe qué subir a la cuenta al entrar.
+ * Cada clase publicada de todas las carreras, una vez: con qué ámbito y id se guarda su avance y, si es de una materia
+ * común, la carrera donde se guardaba antes (para pasar las claves viejas del navegador; ver claveLocal en local.ts).
  */
-export function catalogoAvance(idioma = original()): { ambito: string; clase: string; version: string; antes?: string }[] {
-  const vistas = new Map<string, { ambito: string; clase: string; version: string; antes?: string }>();
+export function catalogoAvance(idioma = original()): { ambito: string; clase: string; antes?: string }[] {
+  const vistas = new Map<string, { ambito: string; clase: string; antes?: string }>();
   for (const c of carreras(idioma))
     for (const m of materias(c, idioma))
       for (const x of m.clases.filter((x) => x.carpeta)) {
         const id = `${m.id}/${numero(x)}`;
         if (vistas.has(`${m.ambito} ${id}`)) continue;
-        vistas.set(`${m.ambito} ${id}`, { ambito: m.ambito, clase: id, version: clase(m, x, idioma).version, ...(m.ambito !== c.id ? { antes: c.id } : {}) });
+        vistas.set(`${m.ambito} ${id}`, { ambito: m.ambito, clase: id, ...(m.ambito !== c.id ? { antes: c.id } : {}) });
       }
   return [...vistas.values()];
 }
 
 /**
- * Cada materia con evaluación o con desafíos escritos de todas las carreras, una vez: con qué ámbito se guarda, su id y su
- * versión. Con esto el navegador sabe qué subir a la cuenta (verdadero o falso, intentos y pruebas de los desafíos).
+ * Cada materia con evaluación o con desafíos escritos de todas las carreras, una vez: con qué ámbito se guarda y su id.
  */
-export function catalogoEvaluaciones(idioma = original()): { ambito: string; materia: string; version: string }[] {
-  const vistas = new Map<string, { ambito: string; materia: string; version: string }>();
+export function catalogoEvaluaciones(idioma = original()): { ambito: string; materia: string }[] {
+  const vistas = new Map<string, { ambito: string; materia: string }>();
   for (const c of carreras(idioma))
     for (const m of materias(c, idioma))
-      if ((m.evaluacion || numerosDeDesafios(m).length) && !vistas.has(`${m.ambito} ${m.id}`)) vistas.set(`${m.ambito} ${m.id}`, { ambito: m.ambito, materia: m.id, version: m.version });
+      if ((m.evaluacion || numerosDeDesafios(m).length) && !vistas.has(`${m.ambito} ${m.id}`)) vistas.set(`${m.ambito} ${m.id}`, { ambito: m.ambito, materia: m.id });
   return [...vistas.values()];
 }
 

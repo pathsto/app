@@ -29,7 +29,7 @@ export const TOPE_MARCO_KB = 32;
  * El tope de la página entera, en KB sin comprimir. Antes era 128 KB, y también tenía que cuidar el marco. La clase más
  * larga, arquitectura-so/01, pesa 156 KB: 146 KB son la clase misma (unos 62 KB de texto, el doble de la más larga que
  * había, y 46 fórmulas, ya sin lo que KaTeX repetía). Bajarla de 128 KB era sacarle contenido. 176 KB deja lugar para
- * una lectura más, y una página de datos que crece con el camino (Mi avance, las correlatividades) lo sigue pasando.
+ * una lectura más, y una página de datos que crece con el camino (las correlatividades) lo sigue pasando.
  */
 export const TOPE_KB = 176;
 

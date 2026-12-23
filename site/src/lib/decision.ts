@@ -55,7 +55,6 @@ export interface DecisionDelCatalogo {
   correcta: number;
   /** El número del paso donde vuelve. */
   paso: number;
-  titulo: string;
   materia: string;
   href: string;
 }
@@ -82,7 +81,6 @@ export function catalogoDecisiones(idioma = original()): DecisionDelCatalogo[] {
           opciones: d.opciones,
           correcta: d.correcta,
           paso: d.paso.numero,
-          titulo: x.titulo,
           materia: m.titulo,
           href: urlEn(idioma)(c, "tramos", m.id, numero(x)),
         });

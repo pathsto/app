@@ -30,7 +30,7 @@ type Donde = "arriba" | "guardar" | "recuperar";
 
 const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export function iniciarLlevar(raiz: HTMLElement) {
+export function iniciarLlevar(raiz: HTMLElement, dibujada: Promise<void>) {
   const datos = JSON.parse(raiz.querySelector("[data-llevar-datos]")!.textContent ?? "{}") as Datos;
   const tx = (k: string, vars: Record<string, string | number> = {}) => Object.entries(vars).reduce((s, [v, x]) => s.replaceAll(`{${v}}`, String(x)), datos.textos[k] ?? k);
   const plural = (p: { one: string; other: string }, n: number, vars: Record<string, string | number> = {}) =>
@@ -343,14 +343,15 @@ export function iniciarLlevar(raiz: HTMLElement) {
 
   /**
    * Cuando la página terminó de moverse: cargó (load), llegó la fuente (que cambia el ancho de las letras y, con eso, el
-   * alto de todo) y la API contestó si está o no (sin API, la tarjeta de la llave cambia). A la API se la espera hasta
-   * 1,5 s. Después, dos cuadros: lo último que cambió ya se dibujó y el desplazamiento cae en un cuadro propio.
+   * alto de todo), la API contestó si está o no (sin API, la tarjeta de la llave cambia) y se dibujó lo de arriba. A la
+   * API y al dibujo se los espera hasta 1,5 s. Después, dos cuadros: lo último que cambió ya se dibujó y el
+   * desplazamiento cae en un cuadro propio.
    */
   async function asentada() {
     if (document.readyState !== "complete") await new Promise((ok) => addEventListener("load", ok, { once: true }));
     // Recién después de load: antes, la fuente puede no haber empezado a cargar y fonts.ready ya estaría resuelto.
     await document.fonts?.ready;
-    await Promise.race([lista, new Promise((ok) => setTimeout(ok, 1500))]);
+    await Promise.race([Promise.all([lista, dibujada]), new Promise((ok) => setTimeout(ok, 1500))]);
     await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
   }
 

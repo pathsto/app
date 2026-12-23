@@ -3032,13 +3032,18 @@ async function probarPie(page) {
 async function probarProyecto(page, api) {
   const en = new URL(page.url()).pathname.startsWith("/en/");
   const proyecto = page.locator("#proyecto");
-  if (!(await proyecto.count())) return "sin proyecto";
+  // El tramo de ejemplo tiene todo; uno real puede no tenerlo.
+  const deEjemplo = new URL(page.url()).pathname.endsWith("/ejemplo/tramos/leer/");
+  if (!deEjemplo && !(await proyecto.count())) return "sin proyecto";
   await assertTexto(proyecto, en ? /You do this on your own and check it yourself:/ : /Lo hacés por tu cuenta y lo validás vos:/);
   assert.equal(await page.getByText(en ? /can.t do this on the site yet/ : /todavía no se puede hacer en el sitio/).count(), 0);
   const casillas = proyecto.getByRole("checkbox");
-  if (!(await casillas.count())) return "proyecto sin lista";
+  if (!deEjemplo && !(await casillas.count())) return "proyecto sin lista";
+  if (deEjemplo) assert.equal(await casillas.count(), 2, "las casillas de la lista");
   // Sin nada del prompt ni de las citas, y con los enlaces relativos al repo.
   assert.equal(await proyecto.locator(".gufa-cotejo blockquote, .gufa-cotejo pre").count(), 0);
+  // Qué hacer con lo marcado se dice una sola vez: lo del archivo o, si no lo trae, lo de la página.
+  assert.equal(await proyecto.locator(".gufa-cotejo > ul ~ p").count(), 1);
   for (const a of await proyecto.locator(".gufa-cotejo a").all()) assert.match(await a.getAttribute("href"), /^https:/);
   const antes = await page.evaluate(() => JSON.stringify(localStorage));
   for (const c of await casillas.all()) await c.press("Space");

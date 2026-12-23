@@ -42,7 +42,7 @@ Los links relativos de la lista y de los casos entre sí y al examinador llevan 
 
 Si en la carpeta de la evaluación está `validar-proyecto.md`, el proyecto del tramo muestra dos cosas de ese archivo. Es opcional, no se declara en `tramo.json` y no cuenta para aprobar.
 
-- **La sección que tiene las casillas** (`- [ ] …`), sin las citas (`> …`). Las marcas no se guardan.
+- **La sección que tiene las casillas** (`- [ ] …`), sin las citas (`> …`). Las marcas no se guardan. Si después de la última casilla no hay nada escrito, la página agrega qué hacer con lo que quedó sin marcar.
 - **El primer recuadro de código**, para copiarlo y pegarlo en el asistente propio. El sitio solo lo copia: no envía nada.
 
 En otro idioma sale de su traducción (`validar-proyecto.en.md`). Si no está traducido, no se muestra nada.

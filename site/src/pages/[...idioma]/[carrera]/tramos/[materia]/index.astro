@@ -226,8 +226,9 @@ const programa = desafiosN ? t("materia.programaConDesafios", { clases: t("mater
           {validar?.lista && (
             <section class="gufa-cotejo" aria-labelledby="proyecto-lista">
               <h3 id="proyecto-lista">{t("materia.validar.lista")}</h3>
-              <Fragment set:html={validar.lista} />
               <p class="gufa-nota">{t("materia.validar.listaNota")}</p>
+              <Fragment set:html={validar.lista} />
+              {validar.sinFinal && <p>{t("materia.validar.listaFinal")}</p>}
             </section>
           )}
           {validar?.prompt && (

@@ -495,21 +495,24 @@ export const estadoEvaluacion = (m: Materia, idioma: string) => estadoTraduccion
 /**
  * Cómo valida uno mismo su proyecto: evaluacion/validar-proyecto.md, si está en este idioma. No se declara en ningún lado ni
  * cuenta para aprobar. Sale el prompt (el primer recuadro de código) y la sección que tiene las casillas («Sin agente»), sin
- * las citas: ahí va de dónde sale. null si no hay archivo; una parte que falta, también.
+ * las citas: ahí va de dónde sale. null si no hay archivo; una parte que falta, también. sinFinal: después de la última
+ * casilla no hay nada más escrito, así que falta decir qué hacer con lo marcado y lo pone la página.
  */
-export function validarProyecto(m: Materia, idioma = original()): { prompt: string | null; lista: string | null } | null {
+export function validarProyecto(m: Materia, idioma = original()): { prompt: string | null; lista: string | null; sinFinal: boolean } | null {
   const archivo = "validar-proyecto.md";
   if (!m.evaluacion || !existsSync(join(dirEvaluacion(m), archivo)) || idiomaDeArchivo(dirEvaluacion(m), archivo, idioma) !== idioma) return null;
   const partes = marked.lexer(leerMd(dirEvaluacion(m), archivo, idioma).texto);
   const prompt = partes.find((p) => p.type === "code");
   const casillas = partes.findIndex((p) => p.type === "list" && p.items.some((i: { task: boolean }) => i.task));
-  const desde = partes.findLastIndex((p, i) => i < casillas && p.type === "heading") + 1;
-  const hasta = partes.findIndex((p, i) => i > casillas && p.type === "heading");
+  const desde = partes.findLastIndex((p, i) => i < casillas && p.type === "heading" && p.depth <= 2) + 1;
+  const hasta = partes.findIndex((p, i) => i > casillas && p.type === "heading" && p.depth <= 2);
   const seccion = partes.slice(desde, hasta < 0 ? undefined : hasta).filter((p) => p.type !== "blockquote");
+  const sinFinal = seccion.findLast((p) => p.type !== "space")?.type === "list";
   const enlazar = (href: string) => (m.repo ? `https://github.com/${m.repo}/blob/HEAD/${unirRuta(`${m.ruta}/${m.evaluacion!.carpeta}`, href)}` : null);
   return {
     prompt: prompt?.type === "code" ? prompt.text : null,
     lista: casillas < 0 ? null : prepararLista(marked.parser(seccion), enlazar).html,
+    sinFinal,
   };
 }
 

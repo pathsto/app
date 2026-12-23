@@ -384,8 +384,19 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
         datos.repaso,
         new Date(),
       );
+      // Lo que se está leyendo queda donde estaba: no todos los navegadores compensan lo que entra arriba.
+      const leyendo = loQueSeLee();
+      const antes = leyendo?.getBoundingClientRect().top ?? 0;
       // Si ya leyó toda la unidad, los repasos van desde arriba, entre las cápsulas, y no juntos al fondo.
       intercalarRepasos(lista, delCurso, primeraSinLeer ?? tarjetas.find((li) => !leida(estado(li.dataset.id!))) ?? tarjetas[0] ?? null);
+      // En el mazo, cada tarjeta se acomoda sola en la pantalla (scroll-snap) y sumarle un desplazamiento la correría de más,
+      // salvo que haya una más alta que la pantalla: ahí no se acomodan, y volver al comienzo perdería el renglón.
+      // Va dos veces: en Linux, WebKit suma a la primera su propio encaje, que tenía pendiente, y se pasa una tarjeta. La segunda
+      // sale de la posición ya quieta; donde no hizo falta, no mueve nada. Son seguidas, así que no se llega a ver.
+      for (let vez = 0; leyendo && vez < 2; vez++) {
+        if (continua || "snapLibre" in document.documentElement.dataset) scrollBy({ top: leyendo.getBoundingClientRect().top - antes, behavior: "instant" });
+        else leyendo.scrollIntoView({ block: "start", behavior: "instant" });
+      }
     } catch {
       // Sin el archivo de preguntas no hay repaso hoy; la unidad se lee igual.
     }
@@ -411,6 +422,17 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   }
   mirarRecorrido?.();
 
+  /** El destino del enlace, si sigue arriba, donde lo dejó el salto; si no, lo que cruza el medio de la pantalla. */
+  function loQueSeLee(): HTMLElement | null | undefined {
+    if (scrollY <= 0) return null;
+    const destino = document.getElementById(location.hash.slice(1));
+    const arriba = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    if (continua && destino && mazo.contains(destino) && Math.abs(destino.getBoundingClientRect().top - arriba) < 100) return destino;
+    return [...mazo.querySelectorAll<HTMLElement>(continua ? ":scope > li" : ".cap-tarjeta")].find((el) => {
+      const { top, bottom } = el.getBoundingClientRect();
+      return top <= innerHeight / 2 && bottom > innerHeight / 2;
+    });
+  }
   function intercalarRepasos(lista: Pendiente[], delCurso: DelCurso, desde: HTMLLIElement | null) {
     const plantilla = raiz.querySelector<HTMLTemplateElement>("[data-repaso-plantilla]")!;
     const fin = mazo.querySelector<HTMLLIElement>("#cap-fin")!;

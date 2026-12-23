@@ -37,8 +37,8 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci --no-audit --no-fund
-      - name: Chromium para la prueba de navegador
-        run: npx playwright install --with-deps --only-shell chromium
+      - name: Chromium y WebKit para las pruebas de navegador
+        run: npx playwright install --with-deps --only-shell chromium webkit
       - name: Validador y sitio con el camino y la base de ejemplo
         run: |
           # Arma el sitio (npm run build), dice cuánto tardó y cuánto pesa, y falla si una página pasa el tope (tools/peso.mjs).
@@ -80,6 +80,7 @@ jobs:
           node tools/probar-lecciones.mjs site/dist tools/fixtures/atajo-lecciones/atajos/entregas-a-tiempo
           node tools/probar-eleccion.mjs site/dist tools/fixtures/atajo-lecciones/atajos/entregas-a-tiempo
           node tools/probar-descargas.mjs site/dist tools/fixtures/atajo-lecciones/atajos/entregas-a-tiempo
+          node tools/probar-repaso-enlace.mjs site/dist
         env:
           CONTENT_DIR: tools/ejemplo
           BASES: tools/ejemplo-base

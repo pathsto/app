@@ -35,6 +35,7 @@
   --mal: #b42318;
   --mal-fondo: #fdecea;
   --aviso: #8a4f00;
+  --sombra: 8 14 34;
   /* Letra */
   --letra: "Commissioner", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
@@ -68,49 +69,83 @@
     --margen: 0.75rem;
   }
 }
-/* Oscuro: el mismo azul de noche que la tinta del claro, de fondo; el acento se aclara para leerse sobre él. */
+/* Oscuro: grises neutros, sin tinte, para leer descansado. Tres escalones: el fondo, --panel-2 (código, tarjetas) y --panel
+   (cajas, código en línea, la solución). El color queda para los acentos. El fondo de bien y de mal es la misma
+   caja gris: lo que los distingue es el borde y el texto. Los contrastes están medidos en docs/diseno.md. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --tinta: #eef2ff;
-  --suave: #b8c3df;
-  --tenue: #93a1c6;
-  --fondo: #0e1630;
-  --panel: #18234a;
-  --panel-2: #131c3c;
-  --linea: #33416e;
-  --borde-control: #6a7db8;
+  --tinta: #e6e6e6;
+  --suave: #c4c4c4;
+  --tenue: #a8a8a8;
+  --fondo: #1a1a1a;
+  --panel: #2e2e2e;
+  --panel-2: #242424;
+  --linea: #4d4d4d;
+  --borde-control: #7d7d7d;
   --acento: #93b1ff;
   --acento-hondo: #c6d5ff;
-  --sobre-acento: #0e1630;
+  --sobre-acento: #1a1a1a;
   --sol: #ffd75a;
   --sobre-sol: #162b61;
   --marca-sol: #ffc35c;
   --ok: #74dca0;
-  --ok-fondo: #143528;
+  --ok-fondo: var(--panel);
   --mal: #ff9b8f;
-  --mal-fondo: #3d1b1b;
+  --mal-fondo: var(--panel);
   --aviso: #ffbe5c;
+  --sombra: 0 0 0;
+}
+/* El contorno de lo que se toca o se completa llega a 3:1; --linea queda para separar. */
+:root[data-theme="dark"] :is(a, button, summary, select, textarea, label) {
+  --linea: var(--borde-control);
+}
+/* Las cajas y las flechas de un diagrama también; y, dentro de una caja gris, una tabla se funde
+   con esa caja y el código en línea se separa de ella. */
+:root[data-theme="dark"] .gufa-diagrama {
+  --border: var(--borde-control);
+  --line: var(--tenue);
+}
+:root[data-theme="dark"] :is(.gufa-solucion, .cap-practica) .gufa-tabla {
+  --fondo: var(--panel);
+}
+:root[data-theme="dark"] :is(.gufa-solucion, .cap-practica) :not(pre) > code {
+  background: var(--panel-2);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --tinta: #eef2ff;
-    --suave: #b8c3df;
-    --tenue: #93a1c6;
-    --fondo: #0e1630;
-    --panel: #18234a;
-    --panel-2: #131c3c;
-    --linea: #33416e;
-    --borde-control: #6a7db8;
+    --tinta: #e6e6e6;
+    --suave: #c4c4c4;
+    --tenue: #a8a8a8;
+    --fondo: #1a1a1a;
+    --panel: #2e2e2e;
+    --panel-2: #242424;
+    --linea: #4d4d4d;
+    --borde-control: #7d7d7d;
     --acento: #93b1ff;
     --acento-hondo: #c6d5ff;
-    --sobre-acento: #0e1630;
+    --sobre-acento: #1a1a1a;
+    --sol: #ffd75a;
     --marca-sol: #ffc35c;
     --ok: #74dca0;
-    --ok-fondo: #143528;
+    --ok-fondo: var(--panel);
     --mal: #ff9b8f;
-    --mal-fondo: #3d1b1b;
+    --mal-fondo: var(--panel);
     --aviso: #ffbe5c;
+    --sombra: 0 0 0;
+  }
+  :root:not([data-theme]) :is(a, button, summary, select, textarea, label) {
+    --linea: var(--borde-control);
+  }
+  :root:not([data-theme]) .gufa-diagrama {
+    --border: var(--borde-control);
+    --line: var(--tenue);
+  }
+  :root:not([data-theme]) :is(.gufa-solucion, .cap-practica) .gufa-tabla {
+    --fondo: var(--panel);
+  }
+  :root:not([data-theme]) :is(.gufa-solucion, .cap-practica) :not(pre) > code {
+    background: var(--panel-2);
   }
 }
 @media (max-width: 47rem) {

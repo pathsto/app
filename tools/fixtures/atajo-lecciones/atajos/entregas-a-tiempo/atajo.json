@@ -80,6 +80,42 @@
           "lectura": "lecciones/entrega/01/lectura.md",
           "practica": "lecciones/entrega/01/practica.md",
           "solucion": "lecciones/entrega/01/solucion.md"
+        },
+        {
+          "numero": 4,
+          "titulo": "Dibujar el recorrido",
+          "minutos": 15,
+          "optativa": true,
+          "lectura": "lecciones/entrega/04/lectura.md",
+          "preguntas": [
+            {
+              "id": "para-que",
+              "tipo": "abierta",
+              "enunciado": "¿Para qué sirve dibujar el recorrido de una entrega?",
+              "respuesta_modelo": "Para ver en qué paso se pierde el tiempo.",
+              "explicacion": "Con los pasos a la vista podés medir cada uno por separado."
+            }
+          ]
+        },
+        {
+          "numero": 5,
+          "titulo": "Cierre: mostrar el cambio",
+          "minutos": 30,
+          "grupo_eleccion": "cierre",
+          "lectura": "lecciones/entrega/05/lectura.md"
+        }
+      ]
+    },
+    {
+      "id": "informe",
+      "titulo": "Escribir lo que pasó",
+      "lecciones": [
+        {
+          "numero": 1,
+          "titulo": "Cierre: escribir el informe",
+          "minutos": 45,
+          "grupo_eleccion": "cierre",
+          "lectura": "lecciones/informe/01/lectura.md"
         }
       ]
     }

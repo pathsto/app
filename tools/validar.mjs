@@ -513,7 +513,10 @@ function validarTraducciones(contentDir, idiomas, errores, avisos, conLecciones,
       const ruta = join(u.dir, a.traduccion);
       for (const e of a.errores) errores.push(`${ruta}: ${e}`);
       for (const av of a.avisos) avisos.push(`${ruta}: ${av}`);
-      if (a.estado === "desactualizada") avisos.push(`${ruta}: el original ${a.archivo} cambió después de traducirlo (la traducción dice ${a.dice} y el original hoy es ${a.huella}). Revisá qué cambió y actualizá "original"`);
+      // Sin huella, el original no se pudo leer. En un atajo con lecciones eso ya es un error.
+      if (a.estado === "desactualizada" && !a.huella) {
+        if (!obligatorias) avisos.push(`${ruta}: no se puede leer el original ${a.archivo}`);
+      } else if (a.estado === "desactualizada") avisos.push(`${ruta}: el original ${a.archivo} cambió después de traducirlo (la traducción dice ${a.dice} y el original hoy es ${a.huella}). Revisá qué cambió y actualizá "original"`);
     }
     const c = cobertura(u);
     if (c === "ninguna") (obligatorias ? errores : avisos).push(`${u.id}: falta la traducción al ${idioma}`);

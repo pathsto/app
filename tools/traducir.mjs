@@ -23,7 +23,7 @@ export function sinTraducir(extraido, traduccion, camino = "") {
     const t = traduccion?.[k];
     if (typeof v === "string" || Array.isArray(v)) {
       const vacio = (x) => typeof x === "string" && !x.trim();
-      if (t === undefined || (!vacio(v) && vacio(t)) || (Array.isArray(v) && (!Array.isArray(t) || t.length !== v.length))) out.push(donde);
+      if (t === undefined || (!vacio(v) && vacio(t)) || (Array.isArray(v) && (!Array.isArray(t) || t.length !== v.length || v.some((x, i) => !vacio(x) && vacio(t[i]))))) out.push(donde);
     } else out.push(...sinTraducir(v, t, donde));
   }
   return out;

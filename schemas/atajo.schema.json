@@ -35,10 +35,13 @@
               "additionalProperties": false,
               "required": ["numero", "titulo", "minutos", "lectura"],
               "dependentRequired": { "solucion": ["practica"] },
+              "dependentSchemas": { "optativa": { "properties": { "grupo_eleccion": false } } },
               "properties": {
                 "numero": { "type": "integer", "minimum": 1, "maximum": 99, "description": "Estable y único en la etapa. No es la posición: el orden lo da el array." },
                 "titulo": { "type": "string", "minLength": 3 },
                 "minutos": { "type": "integer", "minimum": 1 },
+                "optativa": { "const": true, "description": "No hace falta para terminar el atajo. No va junto con grupo_eleccion." },
+                "grupo_eleccion": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "De las lecciones del atajo con el mismo nombre alcanza con completar una. No se muestra." },
                 "lectura": { "$ref": "#/$defs/original" },
                 "practica": { "$ref": "#/$defs/original" },
                 "solucion": { "$ref": "#/$defs/original" },

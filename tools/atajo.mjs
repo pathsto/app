@@ -72,7 +72,10 @@ export function validarAtajo(dir, { compilar, traducciones = () => [], reservada
     const datos = intentar(donde, () => ({ valor: JSON.parse(textoLocal(dir, nombre)) }));
     if (!datos) return;
     if (compilar(tipo)(datos.valor)) return datos.valor;
-    for (const e of compilar(tipo).errors) errores.push(`${donde}${e.instancePath}: ${e.message}${e.keyword === "additionalProperties" ? ` (${e.params.additionalProperty})` : ""}`);
+    for (const e of compilar(tipo).errors) {
+      const mensaje = e.instancePath.endsWith("/grupo_eleccion") && e.keyword === "false schema" ? "no puede ir junto con optativa; dejá uno solo" : e.message;
+      errores.push(`${donde}${e.instancePath}: ${mensaje}${e.keyword === "additionalProperties" ? ` (${e.params.additionalProperty})` : ""}`);
+    }
   };
   /** Un Markdown que se muestra: local y con algo escrito. */
   const revisarMd = (donde, md) =>
@@ -114,9 +117,18 @@ export function validarAtajo(dir, { compilar, traducciones = () => [], reservada
     }
   }
 
+  const lecciones = plan.etapas.flatMap((e) => e.lecciones);
+  if (lecciones.every((l) => l.optativa)) errores.push(`${ruta}: todas las lecciones son optativas; tiene que haber alguna que haga falta para terminar`);
+  for (const grupo of new Set(lecciones.flatMap((l) => l.grupo_eleccion ?? [])))
+    if (lecciones.filter((l) => l.grupo_eleccion === grupo).length < 2) errores.push(`${ruta}: el grupo de elección ${grupo} tiene una sola lección; van dos o más`);
+
   for (const descarga of plan.archivos ?? []) {
-    intentar(ruta, () => revisarDescarga(dir, descarga));
-    if (deLecciones.has(descarga.replace(/\.en\.md$/, ".md"))) errores.push(`${ruta}: ${descarga} ya se lee en una lección; sacalo de archivos`);
+    const original = descarga.replace(/\.en\.md$/, ".md");
+    intentar(ruta, () => {
+      revisarDescarga(dir, descarga);
+      if (!plan.archivos.includes(original) && !deLecciones.has(original)) avisos.push(`${ruta}: ${descarga} es una traducción; declará en archivos su original, ${original}`);
+    });
+    if (deLecciones.has(original)) errores.push(`${ruta}: ${descarga} ya se lee en una lección; sacalo de archivos`);
   }
 
   const recursos = existe("recursos.json") && leerJson("recursos.json", "recursos");

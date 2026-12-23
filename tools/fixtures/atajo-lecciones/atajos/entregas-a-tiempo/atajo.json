@@ -7,6 +7,7 @@
   "version": "0.1.0",
   "idiomas": ["es", "en"],
   "licencia": "CC-BY-SA-4.0",
+  "nota_tiempo": "Puede llevar más si es tu primer proyecto.",
   "archivos": [
     "proyecto/LEEME.md",
     "proyecto/contar.py",
@@ -49,6 +50,13 @@
           "titulo": "Escribir el alcance",
           "minutos": 6,
           "lectura": "lecciones/pedido/02/lectura.md"
+        },
+        {
+          "numero": 3,
+          "titulo": "Comparar dos alcances",
+          "minutos": 5,
+          "optativa": true,
+          "lectura": "lecciones/pedido/03/lectura.md"
         }
       ]
     },
@@ -86,6 +94,10 @@
           "titulo": "Dibujar el recorrido",
           "minutos": 15,
           "optativa": true,
+          "ficha": {
+            "para_que": "Encontrar en qué paso se demora una entrega.",
+            "requisitos": "Papel y lápiz."
+          },
           "lectura": "lecciones/entrega/04/lectura.md",
           "preguntas": [
             {
@@ -102,6 +114,11 @@
           "titulo": "Cierre: mostrar el cambio",
           "minutos": 30,
           "grupo_eleccion": "cierre",
+          "ficha": {
+            "elegilo_si": "Preferís mostrar el resultado en una reunión.",
+            "para_que": "Practicar una presentación corta.",
+            "requisitos": "La cuenta de la etapa 2."
+          },
           "lectura": "lecciones/entrega/05/lectura.md"
         }
       ]
@@ -115,6 +132,11 @@
           "titulo": "Cierre: escribir el informe",
           "minutos": 45,
           "grupo_eleccion": "cierre",
+          "ficha": {
+            "elegilo_si": "Preferís dejarlo por escrito.",
+            "para_que": "Practicar un informe de una página.",
+            "requisitos": "La cuenta de la etapa 2."
+          },
           "lectura": "lecciones/informe/01/lectura.md"
         }
       ]

@@ -105,6 +105,7 @@ export function validarAtajo(dir, { compilar, traducciones = () => [], reservada
       const lugar = `${ruta}: ${etapa.id}/${leccion.numero}`;
       if (numeros.has(leccion.numero)) errores.push(`${lugar}: número repetido en la etapa`);
       numeros.add(leccion.numero);
+      if (leccion.ficha?.elegilo_si && !leccion.grupo_eleccion) errores.push(`${lugar}: elegilo_si va solo en una lección con grupo_eleccion`);
       for (const parte of PARTES_LECCION) {
         const md = leccion[parte];
         if (!md) continue;

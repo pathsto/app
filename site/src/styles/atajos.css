@@ -50,11 +50,18 @@ main:has(> .contenido > [data-atajo]) .hero h1,
 .cap-cabeza h1 {
   max-width: var(--prosa-atajo);
   letter-spacing: -0.035em;
+  scroll-margin-top: 3rem;
 }
 .cap-hay-repaso {
   margin: 0.75rem 0 1rem;
 }
-.cap-hay-repaso a {
+.cap-cabeza h1:focus {
+  outline: none;
+}
+.cap-al-comienzo {
+  margin: 0 0 3rem;
+}
+:is(.cap-hay-repaso, .cap-al-comienzo) a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;

@@ -1087,6 +1087,7 @@
       "one": "Tenés {n} pregunta para repasar",
       "other": "Tenés {n} preguntas para repasar"
     },
+    "alComienzo": "Volver al comienzo del cierre",
     "repasarAhora": "Repasar ahora",
     "alPlan": "Volver al plan",
     "volver": "Volver al recorrido",

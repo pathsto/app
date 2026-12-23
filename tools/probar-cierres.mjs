@@ -142,6 +142,11 @@ async function probar(navegador, motor, idioma, width) {
       assert.ok(await form.locator("[data-devolucion]").evaluate((el) => el === document.activeElement), `${caso}: el foco, en la devolución`);
     }
     assert.ok(await aviso.isHidden(), `${caso}: sin nada para repasar, sin aviso`);
+    // Al final del repaso, con el teclado, se vuelve al título del cierre, con el foco ahí; Tab sigue desde arriba.
+    const alComienzo = page.locator("[data-al-comienzo] a");
+    assert.ok(await alComienzo.evaluate((a) => !!([...document.querySelectorAll(".cap-repaso")].at(-1).compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING)), `${caso}: volver al comienzo, después del repaso`);
+    await alComienzo.press("Enter");
+    await page.waitForFunction(() => { const { top, bottom } = document.querySelector("h1").getBoundingClientRect(); return document.activeElement.tagName === "H1" && top >= 0 && bottom <= innerHeight; });
     await page.evaluate(() => localStorage.clear());
   }
   assert.deepEqual(errores, []);

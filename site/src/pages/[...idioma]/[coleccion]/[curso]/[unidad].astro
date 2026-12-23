@@ -108,7 +108,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
       <header class="cap-cabeza" id="cap-inicio">
         {/* El punto va pegado a lo de antes: nunca empieza un renglón. */}
         {sola && <p><a href={urlCurso(idioma, curso, unidad.id)}>{hilo}</a></p>}
-        <h1 id={sola && `${ancla(sola)}-titulo`}>{(sola ? titulo : hilo).replaceAll(" · ", "\u00a0· ")}{sola && <span class="cap-leida" hidden data-leida> ✓</span>}</h1>
+        <h1 id={sola && `${ancla(sola)}-titulo`} tabindex={sola && -1}>{(sola ? titulo : hilo).replaceAll(" · ", "\u00a0· ")}{sola && <span class="cap-leida" hidden data-leida> ✓</span>}</h1>
         {/* El repaso de otras lecciones va después del cierre: acá, solo cuántas preguntas son (capsulas-cliente.ts). */}
         {sola && <p class="cap-hay-repaso" hidden data-hay-repaso data-uno={t("lecciones.hayRepaso", { n: 1 })} data-varios={t("lecciones.hayRepaso", { n: "{n}" })}><span /> · <a href="#cap-fin">{t("lecciones.repasarAhora")}</a></p>}
         {sola && <Resumen curso={curso} idioma={idioma} parte={escritasAca[0]} nota={nota(sola)} campo="requisitos" />}
@@ -360,6 +360,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
         </article>
       </li>
     </ol>
+    {sola && <p class="cap-al-comienzo" hidden data-al-comienzo><a href={`#${ancla(sola)}-titulo`}>{t("lecciones.alComienzo")}</a></p>}
     </Cuerpo>
 
     <template data-repaso-plantilla>

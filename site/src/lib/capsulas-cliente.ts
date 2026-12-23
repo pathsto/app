@@ -486,7 +486,10 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       siguiente = li;
       prepararPregunta(form, x.p.id, claveRepaso(x.p.dias, x.p.intento, x.q.id), repasoListo);
     }
-    if (hayRepaso) repasoListo();
+    if (hayRepaso) {
+      repasoListo();
+      raiz.querySelector<HTMLElement>("[data-al-comienzo]")!.hidden = !repasos.length;
+    }
   }
 
   /** Los controles de una pregunta: solo sirven con JS, así que no viajan en el HTML. */

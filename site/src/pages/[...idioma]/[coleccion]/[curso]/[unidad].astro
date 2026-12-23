@@ -90,6 +90,12 @@ const alRecorrido = (i: number) => {
   return sigue.href === "#cap-fin" ? despuesDelFin("rapido") : sigue;
 };
 const soloCompleto = conRapido ? "solo-completo" : undefined;
+/** La etapa anterior: en el rápido, la última con lecciones suyas; si no hay, ninguna. */
+const antesRapida = conRapido ? curso.unidades.findLast((u) => u.numero < unidad.numero && escritas(u).some((k) => enRecorrido(k, "rapido"))) : undefined;
+const anteriores = [
+  ...(anterior ? [{ href: urlCurso(idioma, curso, anterior.id), titulo: anterior.titulo, class: soloCompleto }] : []),
+  ...(antesRapida ? [{ href: aEtapa(antesRapida, "rapido").href, titulo: antesRapida.titulo, class: "solo-rapido" }] : []),
+];
 const deId = (id: string) => curso.unidades.flatMap((u) => u.capsulas.map((k) => ({ u, k }))).find(({ u, k }) => idCapsula(u, k) === id)!;
 // Una optativa lo dice; de las de un grupo, alcanza con una.
 const enElPlan = curso.unidades.flatMap((u) => escritas(u));
@@ -396,7 +402,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
           {atajo && !sola && siguientes(despuesDelFin).map((s) => <Seguir idioma={idioma} {...s} />)}
           {!sola && (!atajo || anterior || siguienteConMaterial) && (
             <div class="acciones">
-              {anterior && <a class="btn secundario" href={urlCurso(idioma, curso, anterior.id)}>← {t("sitio.anterior")} · {anterior.titulo}</a>}
+              {anteriores.map((a) => <a class:list={["btn secundario", a.class]} href={a.href}>← {t("sitio.anterior")} · {a.titulo}</a>)}
               {!atajo && siguiente && siguienteConMaterial && <a class="btn" href={urlCurso(idioma, curso, siguiente.id)}>{t("capsulas.seguirUnidad", { n: siguiente.numero, titulo: siguiente.titulo })} →</a>}
               {(!atajo || siguienteConMaterial) && <a class:list={["btn", { secundario: siguienteConMaterial }]} href={alCurso}>{atajo ? t("atajos.planDe", { titulo: curso.titulo }) : t("capsulas.alCurso")}</a>}
             </div>

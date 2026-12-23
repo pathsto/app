@@ -2,9 +2,9 @@
 //   lectura.md      → lectura.en.md        (el Markdown entero, con la huella del original en el frontmatter)
 //   clase.json      → clase.en.json        (solo los textos, con la huella del original en "original")
 // La estructura (ids, orden, tipos, archivos) vive solo en el original. Una traducción que falta o quedó vieja no rompe
-// nada: el sitio muestra el original y el validador avisa.
+// nada: el sitio muestra el original y el validador avisa. En un atajo con lecciones, que falte un archivo es un error.
 // Lo usan el validador, el comando traducir y el sitio. Sin dependencias.
-import { manifiesto } from "./manifiesto-lecciones.mjs";
+import { archivoLocal, manifiesto } from "./manifiesto-lecciones.mjs";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -77,6 +77,8 @@ export function frontmatter(md) {
 const TEXTO = "texto";
 const LISTA = "lista";
 const porId = (campo, forma) => ({ porId: campo, forma });
+/** Los objetos de una lista. Lo que no es un objeto lo rechaza el esquema, y acá no se mira. */
+const objetos = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
 
 // Las tres preguntas de un tramo o de una clase (docs/formato.md): qué conviene saber antes, qué vas a entender y qué podés
 // construir para probarlo, con cómo comprobar que anda.
@@ -123,6 +125,15 @@ export const TEXTOS = {
     preguntas: porId("id", { enunciado: TEXTO, explicacion: TEXTO, opciones: LISTA, respuesta_modelo: TEXTO }),
     repaso: porId("id", { enunciado: TEXTO, explicacion: TEXTO, opciones: LISTA, respuesta_modelo: TEXTO }),
   },
+  // Un atajo con lecciones (tools/atajo.mjs): etapas por id, lecciones por número (sin ceros adelante) y preguntas por id.
+  atajo: {
+    titulo: TEXTO,
+    descripcion: TEXTO,
+    etapas: porId("id", {
+      titulo: TEXTO,
+      lecciones: porId("numero", { titulo: TEXTO, preguntas: porId("id", { enunciado: TEXTO, explicacion: TEXTO, opciones: LISTA, respuesta_modelo: TEXTO }) }),
+    }),
+  },
 };
 
 // Los nombres nuevos tienen los textos de los de antes: camino.json es un carrera.json y tramo.json un materia.json.
@@ -144,7 +155,7 @@ function extraerForma(forma, datos) {
     else if (f === LISTA && Array.isArray(v)) out[k] = v.filter((x) => typeof x === "string");
     else if (f.porId && Array.isArray(v)) {
       const items = {};
-      for (const item of v) {
+      for (const item of objetos(v)) {
         const textos = extraerForma(f.forma, item);
         if (Object.keys(textos).length) items[String(item[f.porId])] = textos;
       }
@@ -201,7 +212,7 @@ function revisarForma(forma, original, trad, camino, errores, avisos) {
         errores.push(`${donde} tendría que ser un objeto con un texto por ${f.porId}`);
         continue;
       }
-      const delOriginal = new Map((Array.isArray(o) ? o : []).map((item) => [String(item[f.porId]), item]));
+      const delOriginal = new Map(objetos(o).map((item) => [String(item[f.porId]), item]));
       for (const [id, item] of Object.entries(t)) {
         if (!delOriginal.has(id)) avisos.push(`${donde}.${id}: no hay ${f.porId} ${id} en el original, y se ignora`);
         else revisarForma(f.forma, delOriginal.get(id), item, `${donde}.${id}`, errores, avisos);
@@ -232,11 +243,11 @@ const leerJson = (ruta) => {
 
 /**
  * El archivo principal de un repo de contenido: carrera.json en una carrera, base.json en una base de materias comunes,
- * capsulas.json en un curso en cápsulas. { tipo: "carrera" | "base" | "capsulas", archivo, datos }, o null si no hay
- * ninguno que se pueda leer.
+ * capsulas.json en un curso en cápsulas, atajo.json en un atajo con lecciones.
+ * { tipo: "carrera" | "base" | "capsulas" | "atajo", archivo, datos }, o null si no hay ninguno que se pueda leer.
  */
 export function leerRaiz(contentDir) {
-  for (const [tipo, archivo] of [["carrera", "camino.json"], ["carrera", "carrera.json"], ["base", "base.json"], ["capsulas", "capsulas.json"]]) {
+  for (const [tipo, archivo] of [["atajo", "atajo.json"], ["carrera", "camino.json"], ["carrera", "carrera.json"], ["base", "base.json"], ["capsulas", "capsulas.json"]]) {
     if (!esArchivo(join(contentDir, archivo))) continue;
     const datos = leerJson(join(contentDir, archivo));
     return datos ? { tipo, archivo, datos: normalizarPlan(datos) } : null;
@@ -254,6 +265,7 @@ export function unidadesDeTraduccion(contentDir, conLecciones = true) {
   const r = leerRaiz(contentDir);
   if (!r) return unidades;
   if (r.tipo === "capsulas") return unidadesDeCapsulas(contentDir, r, conLecciones);
+  if (r.tipo === "atajo") return unidadesDeAtajo(contentDir, r.datos);
   const extra = r.tipo === "carrera" && esArchivo(join(contentDir, "INICIO.md")) ? ["INICIO.md"] : [];
   unidades.push({ id: r.tipo, tipo: r.tipo, dir: contentDir, archivos: [r.archivo, ...extra] });
   for (const m of r.datos.materias ?? []) {
@@ -317,12 +329,35 @@ function unidadesDeCapsulas(contentDir, r, conLecciones) {
   return unidades;
 }
 
+/**
+ * Las unidades de traducción de un atajo con lecciones: el plan (atajo.json, INICIO.md y recursos.json), cada lección, con
+ * su id <etapa>/<NN>, y los Markdown que se ofrecen para bajar. Las demás descargas no se traducen: si hay una versión en
+ * inglés, se declara aparte.
+ */
+function unidadesDeAtajo(contentDir, plan) {
+  // Una ruta que no es local, o que ya es una traducción, no se enumera: el error lo da el validador.
+  const locales = (rutas) =>
+    rutas.filter((ruta) => {
+      try {
+        return typeof ruta === "string" && !ruta.endsWith(".en.md") && !!archivoLocal(contentDir, ruta, true);
+      } catch {
+        return false;
+      }
+    });
+  const unidad = (id, tipo, rutas) => ({ id, tipo, dir: contentDir, archivos: locales(rutas) });
+  return [
+    unidad("atajo", "atajo", ["atajo.json", "INICIO.md", "recursos.json"]),
+    ...objetos(plan.etapas).flatMap((e) => objetos(e.lecciones).map((l) => unidad(`${e.id}/${String(l.numero).padStart(2, "0")}`, "leccion", [l.lectura, l.practica, l.solucion]))),
+    unidad("archivos", "archivos", (Array.isArray(plan.archivos) ? plan.archivos : []).filter((a) => /\.md$/.test(a))),
+  ].filter((u) => u.archivos.length);
+}
+
 /** La huella que tendría que tener hoy la traducción de un archivo original. null si el original no se puede leer. */
 export function huellaDe(rutaOriginal) {
   if (!esArchivo(rutaOriginal)) return null;
-  const texto = readFileSync(rutaOriginal, "utf8");
-  if (rutaOriginal.endsWith(".md")) return huellaMd(texto);
   try {
+    const texto = readFileSync(rutaOriginal, "utf8");
+    if (rutaOriginal.endsWith(".md")) return huellaMd(texto);
     return huellaJson(tipoJson(rutaOriginal), JSON.parse(texto));
   } catch {
     return null;
@@ -340,7 +375,12 @@ export function estadoArchivo(dir, archivo, idioma) {
   const huella = huellaDe(original);
   const r = { archivo, traduccion: rutaTraduccion(archivo, idioma), huella, errores: [], avisos: [] };
   if (!esArchivo(traduccion)) return { ...r, estado: "falta" };
-  const texto = readFileSync(traduccion, "utf8");
+  let texto;
+  try {
+    texto = readFileSync(traduccion, "utf8");
+  } catch (e) {
+    return { ...r, estado: "sin-huella", errores: [`no se puede leer (${e.code})`] };
+  }
   let dice;
   if (archivo.endsWith(".md")) {
     dice = frontmatter(texto).datos.original;

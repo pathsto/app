@@ -22,7 +22,8 @@ export function sinTraducir(extraido, traduccion, camino = "") {
     const donde = camino ? `${camino}.${k}` : k;
     const t = traduccion?.[k];
     if (typeof v === "string" || Array.isArray(v)) {
-      if (t === undefined || (Array.isArray(v) && (!Array.isArray(t) || t.length !== v.length))) out.push(donde);
+      const vacio = (x) => typeof x === "string" && !x.trim();
+      if (t === undefined || (!vacio(v) && vacio(t)) || (Array.isArray(v) && (!Array.isArray(t) || t.length !== v.length))) out.push(donde);
     } else out.push(...sinTraducir(v, t, donde));
   }
   return out;
@@ -101,7 +102,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const { dir, repo, esBase, esCurso, atajo } of lista) {
     const comoBase = esBase || (existsSync(join(dir, "base.json")) && !esCamino(dir));
     const comoCurso = esCurso || existsSync(join(dir, "capsulas.json"));
-    const falta = comoCurso ? faltaCapsulas(dir, repo) : comoBase ? faltaBase(dir, repo) : faltaCarrera(dir, repo);
+    const comoAtajo = existsSync(join(dir, "atajo.json"));
+    const falta = comoAtajo ? (leerRaiz(dir) ? null : `no se puede leer ${join(dir, "atajo.json")}: probá npm run validar -- ${dir}`) : comoCurso ? faltaCapsulas(dir, repo) : comoBase ? faltaBase(dir, repo) : faltaCarrera(dir, repo);
     // Una base de carreras.json sin clonar no frena el informe de las demás (el validador dice si alguna carrera la usa).
     if (falta && esBase) {
       console.error(`aviso: ${falta}\n`);

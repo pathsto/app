@@ -150,12 +150,13 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
   if (esAtajo || (existsSync(join(contentDir, "capsulas.json")) && !esCamino(contentDir))) {
     const ajv = new Ajv2020({ allErrors: true, strict: false, discriminator: true });
     for (const n of ["autoevaluacion", "recursos", "capsulas", "capsula", "atajo"]) ajv.addSchema(JSON.parse(readFileSync(join(schemasDir, `${n}.schema.json`), "utf8")), n);
-    if (esAtajo) return { ...validarAtajo(contentDir, { compilar: (n) => ajv.getSchema(n), reservadas: RESERVADAS }), traducciones: [] };
-    const resultado = validarCapsulas(contentDir, {
+    const opciones = {
       compilar: (n) => ajv.getSchema(n),
       reservadas: RESERVADAS,
-      traducciones: (idiomas, errores, avisos) => validarTraducciones(contentDir, idiomas, errores, avisos, conLecciones),
-    });
+      traducciones: (idiomas, errores, avisos) => validarTraducciones(contentDir, idiomas, errores, avisos, conLecciones, esAtajo),
+    };
+    if (esAtajo) return validarAtajo(contentDir, opciones);
+    const resultado = validarCapsulas(contentDir, opciones);
     if (conLecciones && !resultado.errores.length) {
       try {
         leerLecciones({ ...JSON.parse(readFileSync(join(contentDir, "capsulas.json"), "utf8")), dir: contentDir });
@@ -503,7 +504,8 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
 
 // Una traducción que falta o quedó vieja es un aviso: el sitio muestra el original. Una que no se puede leer, o que no
 // dice de qué versión del original sale, es un error: así nunca queda una traducción que nadie sabe si está al día.
-function validarTraducciones(contentDir, idiomas, errores, avisos, conLecciones) {
+// En un atajo con lecciones, obligatorias: que falte una es un error.
+function validarTraducciones(contentDir, idiomas, errores, avisos, conLecciones, obligatorias = false) {
   const estado = estadoTraducciones(contentDir, idiomas, conLecciones);
   for (const u of estado) {
     const idioma = `${nombreIdioma(u.idioma, "es")} (${u.idioma})`;
@@ -514,10 +516,10 @@ function validarTraducciones(contentDir, idiomas, errores, avisos, conLecciones)
       if (a.estado === "desactualizada") avisos.push(`${ruta}: el original ${a.archivo} cambió después de traducirlo (la traducción dice ${a.dice} y el original hoy es ${a.huella}). Revisá qué cambió y actualizá "original"`);
     }
     const c = cobertura(u);
-    if (c === "ninguna") avisos.push(`${u.id}: falta la traducción al ${idioma}`);
+    if (c === "ninguna") (obligatorias ? errores : avisos).push(`${u.id}: falta la traducción al ${idioma}`);
     else if (c === "parcial") {
       const faltan = u.archivos.filter((a) => a.estado === "falta").map((a) => a.archivo);
-      avisos.push(`${u.id}: falta${faltan.length === 1 ? "" : "n"} en ${idioma} ${faltan.join(", ")}`);
+      (obligatorias ? errores : avisos).push(`${u.id}: falta${faltan.length === 1 ? "" : "n"} en ${idioma} ${faltan.join(", ")}`);
     }
   }
   return estado;

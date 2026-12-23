@@ -5,6 +5,8 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { unidadesDeTraduccion } from "./idiomas.mjs";
+import { informe, plantilla } from "./traducir.mjs";
 import { validarContenido } from "./validar.mjs";
 
 const pregunta = (id, extra) => ({ id, tipo: "opcion", enunciado: "¿Cuántas entregas salieron tarde?", opciones: ["Una", "Dos"], correcta: 1, explicacion: "La regla cuenta las que pasan de 10 minutos.", ...extra });
@@ -34,6 +36,8 @@ function validar(t, cambiar = () => {}, romper = () => {}) {
   const plan = structuredClone(PLAN);
   cambiar(plan, plan.etapas[0].lecciones);
   escribir("atajo.json", JSON.stringify(plan));
+  // La plantilla de cada original hace de traducción: tiene su huella y todos los textos.
+  for (const ruta of ["atajo.json", ...Object.keys(ARCHIVOS).filter((r) => r.endsWith(".md"))]) escribir(ruta.replace(/\.(\w+)$/, ".en.$1"), plantilla(join(dir, ruta)));
   romper(dir, escribir);
   return { ...validarContenido(dir), dir };
 }
@@ -114,4 +118,83 @@ test("un solo plan por carpeta, y ni archivos vacíos ni recursos mal formados",
     for (const roto of ["{", "null", "0", '""']) assert.ok(validar(t, undefined, (_, escribir) => escribir(n, roto)).errores.join().includes(n), `${n}: ${roto}`);
   // Con BOM, JSON.parse lo rechaza: no puede pasar por válido.
   assert.match(validar(t, undefined, (dir, escribir) => escribir("atajo.json", `\ufeff${readFileSync(join(dir, "atajo.json"), "utf8")}`)).errores.join(), /atajo.json/);
+});
+
+const enIngles = (cambiar) => (dir, escribir) => {
+  const datos = JSON.parse(readFileSync(join(dir, "atajo.en.json"), "utf8"));
+  cambiar(datos, datos.etapas.pedido);
+  escribir("atajo.en.json", JSON.stringify(datos));
+};
+
+test("cada texto está en los dos idiomas, con la huella de su original", (t) => {
+  for (const [nombre, romper, esperado] of [
+    ["falta el plan en inglés", (dir) => rmSync(join(dir, "atajo.en.json")), /^atajo: falta .*atajo.json/m],
+    ["falta una lección", (dir) => rmSync(join(dir, "uno/solucion.en.md")), /^pedido.07: falta .*uno\/solucion.md/m],
+    ["falta la presentación", (dir) => rmSync(join(dir, "INICIO.en.md")), /^atajo: falta .*INICIO.md/m],
+    ["faltan las fuentes", (_, escribir) => escribir("recursos.json", '{"recursos":[]}'), /^atajo: falta .*recursos.json/m],
+    ["sin huella", (_, escribir) => escribir("dos/lectura.en.md", "Read."), /no dice de qué versión/],
+    ["sin nada escrito", (_, escribir) => escribir("dos/lectura.en.md", "---\noriginal: 000000000000\n---\n"), /dos\/lectura.en.md está vacío/],
+    ["un JSON roto", (_, escribir) => escribir("atajo.en.json", "{"), /no se puede leer como JSON/],
+    ["etapas como lista", enIngles((d) => (d.etapas = [])), /etapas tendría que ser un objeto/],
+    ["un enlace simbólico", (dir) => {
+      renameSync(join(dir, "dos/lectura.en.md"), join(dir, "otro.md"));
+      symlinkSync(join(dir, "otro.md"), join(dir, "dos/lectura.en.md"));
+    }, /simbólico/],
+  ]) assert.match(validar(t, undefined, romper).errores.join("\n"), esperado, nombre);
+});
+
+test("un Markdown para bajar también va en los dos idiomas; las otras descargas, no", (t) => {
+  const con = (romper) => validar(t, (p) => p.archivos.push("guia.md", "datos/salida.txt", "datos/salida.en.txt"), (dir, escribir) => {
+    for (const n of ["guia.md", "datos/salida.txt", "datos/salida.en.txt"]) escribir(n, "Texto.");
+    romper(dir, escribir);
+  }).errores;
+  assert.match(con(() => {}).join(), /archivos: falta .*inglés/);
+  assert.deepEqual(con((dir, escribir) => escribir("guia.en.md", plantilla(join(dir, "guia.md")))), []);
+  assert.match(con((dir, escribir) => {
+    escribir("guia.en.md", plantilla(join(dir, "guia.md")));
+    chmodSync(join(dir, "guia.en.md"), 0o755);
+  }).join(), /guia.en.md tiene permiso de ejecución/);
+  // Declarar también la traducción no pide la traducción de la traducción.
+  const { dir } = validar(t, (p) => p.archivos.push("guia.md", "guia.en.md", "../fuera.md"), (_, escribir) => ["guia.md", "guia.en.md"].forEach((n) => escribir(n, "Texto.")));
+  assert.deepEqual(unidadesDeTraduccion(dir).find((u) => u.id === "archivos").archivos, ["guia.md"]);
+});
+
+test("una traducción vieja o con un número que no existe es un aviso, y traducir dice qué falta", (t) => {
+  const vieja = validar(t, undefined, (_, escribir) => escribir("uno/lectura.md", "Otra cosa."));
+  assert.deepEqual(vieja.errores, []);
+  assert.match(vieja.avisos.join(), /uno\/lectura.md cambió después de traducirlo/);
+  assert.equal(vieja.traducciones.find((u) => u.id === "pedido/07").desactualizadas, 1);
+  // Las lecciones van por número, sin ceros adelante.
+  const { errores, avisos, dir } = validar(t, undefined, enIngles((_, pedido) => {
+    pedido.lecciones["02"] = pedido.lecciones["2"];
+    delete pedido.lecciones["2"];
+    pedido.lecciones["7"].preguntas.tarde.enunciado = " ";
+  }));
+  assert.deepEqual(errores, []);
+  assert.match(avisos.join(), /lecciones.02: no hay numero 02/);
+  assert.match(avisos.join(), /atajo.en.json: sin traducir .*pedido.lecciones.2.titulo/);
+  const lineas = informe(dir).lineas.join("\n");
+  assert.match(lineas, /sin traducir: .*pedido.lecciones.2.titulo/);
+  assert.match(lineas, /pedido.lecciones.7.preguntas.tarde.enunciado/);
+  const r = spawnSync(process.execPath, ["tools/traducir.mjs", dir], { cwd: join(import.meta.dirname, ".."), encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+});
+
+test("lo que está mal formado o no se puede leer da un error, sin caerse", (t) => {
+  const recursos = (_, escribir) => ["recursos.json", "recursos.en.json"].forEach((n) => escribir(n, '{"original":"000000000000","recursos":[null]}'));
+  assert.match(validar(t, undefined, recursos).errores.join(), /recursos.json/);
+  for (const romper of [(p) => (p.etapas = [null]), (p) => (p.etapas[0].lecciones = [null]), (_, l) => (l[0].preguntas = [null])]) {
+    const { errores, dir } = validar(t, undefined, (d, escribir) => {
+      const plan = structuredClone(PLAN);
+      romper(plan, plan.etapas[0].lecciones);
+      escribir("atajo.json", JSON.stringify(plan));
+    });
+    assert.match(errores.join(), /must be object/);
+    informe(dir);
+  }
+  if (process.getuid?.() !== 0) assert.match(validar(t, undefined, (dir) => chmodSync(join(dir, "dos/lectura.en.md"), 0)).errores.join(), /no se puede leer .EACCES/);
+  const { dir } = validar(t, undefined, (_, escribir) => escribir("atajo.json", "{"));
+  const r = spawnSync(process.execPath, ["tools/traducir.mjs", dir], { cwd: join(import.meta.dirname, ".."), encoding: "utf8" });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /no se puede leer .*atajo.json/);
 });

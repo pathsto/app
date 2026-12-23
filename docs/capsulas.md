@@ -142,15 +142,15 @@ Las marcas `{tipo}` no se ven: el título queda sin ellas. La traducción lleva 
 
 En `capsulas.json`, cada unidad puede decir su `color` (`azul`, `verde`, `coral`, `violeta` o `ambar`) y su `icono`, el dibujo de la portada de sus cápsulas (`balanza`, `flechas`, `alerta`, `lupa`, `bombilla` o `brujula`). Si no dicen, van por el número de la unidad, en ese orden: la 1 azul con la balanza, la 2 verde con las flechas, la 3 coral con la alerta. El esquema acepta solo esos valores, que son los que el sitio sabe dibujar.
 
-Cada color trae su acento (`--u`), el fondo teñido de la portada (`--u-fondo`), el resaltado de la frase clave (`--u-marca`) y el texto sobre el acento lleno (`--sobre-u`), en claro y en oscuro (`site/src/styles/capsulas.css`, `.cap-u-<color>`). Todos llegan a 4,5:1 o más:
+Cada color trae su acento (`--u`), el fondo teñido de la portada (`--u-fondo`), el resaltado de la frase clave (`--u-marca`) y el texto sobre el acento lleno (`--sobre-u`), en claro y en oscuro (`site/src/styles/capsulas.css`, `.cap-u-<color>`). En oscuro el fondo de la portada es la caja gris de todo el sitio (`--panel`), igual para los cinco: el color lo llevan el número, las marcas y el resaltado. Todos llegan a 4,5:1 o más:
 
 | Color | Acento sobre el fondo, claro / oscuro | Acento sobre su fondo teñido | Texto sobre el acento |
 |---|---:|---:|---:|
-| azul | 7,2 / 8,5 | 6,4 / 6,9 | 7,2 / 8,5 |
-| verde | 6,4 / 10,4 | 5,6 / 8,2 | 6,4 / 10,4 |
-| coral | 5,7 / 9,1 | 5,0 / 7,4 | 5,7 / 9,1 |
-| violeta | 6,8 / 9,2 | 5,9 / 7,6 | 6,8 / 9,2 |
-| ámbar | 6,4 / 11,2 | 5,7 / 9,0 | 6,4 / 11,2 |
+| azul | 7,2 / 8,3 | 6,4 / 6,4 | 7,2 / 8,3 |
+| verde | 6,4 / 10,2 | 5,6 / 7,9 | 6,4 / 10,2 |
+| coral | 5,7 / 8,9 | 5,0 / 6,9 | 5,7 / 8,9 |
+| violeta | 6,8 / 9,0 | 5,9 / 7,0 | 6,8 / 9,0 |
+| ámbar | 6,4 / 10,9 | 5,7 / 8,5 | 6,4 / 10,9 |
 
 `npm run probar:navegador` lo vuelve a medir en cada unidad armada, en claro y en oscuro.
 

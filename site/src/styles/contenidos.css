@@ -267,14 +267,14 @@
     overscroll-behavior: contain;
     background: var(--fondo);
     border-right: 1px solid var(--linea);
-    box-shadow: 0 0 2.5rem rgb(8 14 34 / 0.35);
+    box-shadow: 0 0 2.5rem rgb(var(--sombra) / 0.35);
   }
   .con-contenidos[data-abierta]::before {
     content: "";
     position: fixed;
     inset: 0;
     z-index: 59;
-    background: rgb(8 14 34 / 0.45);
+    background: rgb(var(--sombra) / 0.45);
   }
   .gufa-contenidos .solo-compu {
     display: none;

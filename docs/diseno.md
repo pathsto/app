@@ -24,11 +24,33 @@ Los colores son variables CSS con el mismo nombre en claro y en oscuro; `data-th
 | `--fondo`, `--panel`, `--panel-2`, `--linea` | Fondo, el panel de arriba y las cajas, uno más leve, y las líneas |
 | `--acento`, `--acento-hondo`, `--sobre-acento` | Enlaces y botones, su estado al pasar, y el texto sobre un botón |
 | `--sol`, `--sobre-sol` | La tarjeta amarilla de una decisión o un caso, y su texto |
+| `--borde-control` | El contorno de lo que se toca o se completa: 3:1 o más; en oscuro lo usan también los controles que piden `--linea` |
+| `--sombra` | El color (r g b) del velo y la sombra de los contenidos abiertos en el celu |
 | `--marca-sol` | El sol de la marca, en el encabezado (`#e56a00` en claro, `#ffc35c` en oscuro) |
 | `--ok`, `--ok-fondo`, `--mal`, `--mal-fondo`, `--aviso` | Bien, mal y atención |
 | `--t-xs` … `--t-2xl` | Tamaños de letra (13, 15, 17, 20, 24 y 32 px) |
 | `--t-lectura`, `--interlineado-lectura` | Cuerpo e interlineado compartidos entre clases y atajos: 1,0625rem (17 px) y 1,65; hasta 50rem, 1rem (16 px). El ajuste de letra de la clase multiplica ese cuerpo. |
 | `--ancho`, `--ancho-lectura`, `--margen` | El ancho del sitio (92rem, el mismo en todas las páginas: el encabezado, el pie y el contenido arrancan donde el logo), la medida de una lectura, que va centrada adentro de ese ancho (una clase, un desafío, una cápsula, Cómo funciona; también Anterior / Siguiente), y el margen a los costados (0.75rem hasta 22rem, para que entre el encabezado en un renglón, y el logo sigue alineado con el contenido) |
+
+### El modo oscuro
+
+Grises neutros, sin tinte (rojo, verde y azul iguales), para leer un rato largo sin que el fondo moleste. Hay tres escalones: el fondo, `--panel-2` (código, tarjetas) y `--panel` (cajas, la solución, la portada de una cápsula). El texto es gris claro y no blanco puro. El color queda para los acentos: `--ok-fondo`, `--mal-fondo` y `--u-fondo` son la misma caja gris, y lo que distingue a cada una es el borde, el ícono y el texto.
+
+Los valores están dos veces en `site/src/styles/taller.css` (tema elegido en el pie y tema del sistema sin JavaScript) y tienen que ser iguales; los de cada unidad, igual, en `site/src/styles/capsulas.css`. Contraste mínimo de WCAG 2.2 AA y el medido:
+
+| Qué | Color | Mínimo | Fondo `#1a1a1a` | `--panel-2` `#242424` | `--panel` `#2e2e2e` |
+|---|---|---:|---:|---:|---:|
+| Texto (`--tinta`), código y tablas | `#e6e6e6` | 4,5 | 13,9 | 12,4 | 10,9 |
+| Texto secundario (`--suave`) | `#c4c4c4` | 4,5 | 10,0 | 8,9 | 7,8 |
+| Texto apagado (`--tenue`), flechas de un diagrama | `#a8a8a8` | 4,5 | 7,3 | 6,5 | 5,7 |
+| Enlaces y foco (`--acento`) | `#93b1ff` | 4,5 y 3 | 8,3 | 7,4 | 6,4 |
+| Bien (`--ok`) | `#74dca0` | 4,5 | 10,3 | 9,2 | 8,1 |
+| Mal (`--mal`) | `#ff9b8f` | 4,5 | 8,6 | 7,6 | 6,7 |
+| Atención (`--aviso`) | `#ffbe5c` | 4,5 | 10,6 | 9,4 | 8,3 |
+| Contorno de controles y de cajas de un diagrama (`--borde-control`) | `#7d7d7d` | 3 | 4,2 | 3,8 | 3,3 |
+| Texto sobre un botón (`--sobre-acento` sobre `--acento`) | `#1a1a1a` | 4,5 | 8,3 | | |
+
+`--linea` (`#4d4d4d`) solo separa: renglones de una tabla, el borde de una caja. No lleva información, así que no tiene mínimo. Los enlaces, además del color, van subrayados dentro del texto.
 
 ## Marca
 

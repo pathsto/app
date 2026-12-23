@@ -71,9 +71,13 @@ test("INICIO enlaza solo lecturas, prácticas, las fuentes y los archivos declar
     writeFileSync(join(dir, nombre), `[algo](${href})`);
     revisarInicio({ ...plan, dir });
   };
-  for (const href of ["./lecciones/pedido/01/lectura.md", "lecciones/pedido/01/practica.en.md", "recursos.json", "#algo", "https://a.org/x.md", "proyecto/LEEME.md"]) con(href)();
+  for (const href of ["./lecciones/pedido/01/lectura.md", "lecciones/pedido/01/practica.en.md", "recursos.json", "#etapas", "#eleccion-cierre", "#fuentes", "https://a.org/x.md", "proyecto/LEEME.md"]) con(href)();
   for (const href of ["lecciones/pedido/01/solucion.md", "proyecto/otro.md"]) assert.throws(con(href), /INICIO.md: .* no está en archivos/);
-  con("#algo")();
+  for (const nombre of ["INICIO.md", "INICIO.en.md"]) {
+    con("#etapas", nombre)();
+    for (const href of ["#algo", "#stages", "#unidades-titulo", "#eleccion-otro", "#"]) assert.throws(con(href, nombre), /no existe en la página; podés enlazar #etapas o #eleccion-cierre o #fuentes/);
+    con("#etapas", nombre)();
+  }
   assert.throws(con("proyecto/otro.md", "INICIO.en.md"), /INICIO.en.md: /);
   cpSync(ejemplo, dir, { recursive: true });
   assert.throws(con("proyecto/otro.md"));

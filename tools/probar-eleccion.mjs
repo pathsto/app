@@ -65,8 +65,8 @@ async function probar(idioma, width) {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "desborde");
     for (const a of await page.locator("[data-curso-acciones] a:visible, .atajo-terminado a:visible").all()) assert.ok((await a.boundingBox()).height >= 43.5);
     // Los cierres, juntos después de las etapas, se ven y se pueden abrir siempre.
-    assert.deepEqual(await page.locator("[id^=eleccion-] .fila-titulo:visible").evaluateAll((as) => as.map((a) => a.pathname + a.hash)), cierres.map((id) => inicio + ancla(id)));
-    assert.equal(await page.locator("[id^=eleccion-] ~ .atajo-unidad:not([id^=eleccion-])").count(), 0);
+    assert.deepEqual(await page.locator("[data-eleccion] .fila-titulo:visible").evaluateAll((as) => as.map((a) => a.pathname + a.hash)), cierres.map((id) => inicio + ancla(id)));
+    assert.equal(await page.locator("[data-eleccion] ~ .atajo-unidad:not([data-eleccion])").count(), 0);
   };
   /** Abre el plan con esas partes leídas hace dos días y otras empezadas. */
   const con = async (leidas, { lugar, empezadas = lugar ? [lugar] : [] } = {}) => {
@@ -99,6 +99,18 @@ async function probar(idioma, width) {
     assert.equal(await fila.locator(".atajo-ficha dd").count(), Object.keys(ficha ?? {}).length, `ficha de ${id}`);
     if (!ficha) assert.equal(await fila.locator(".atajo-ficha").count(), 0);
   }
+
+  // Desde INICIO, #etapas lleva al título de la lista, a la vista y con el foco, en los dos idiomas.
+  const enTitulo = async (id) => {
+    await page.waitForFunction((id) => document.activeElement.id === id && document.activeElement.matches("h2, h3"), id);
+    assert.ok(await page.evaluate(() => {
+      const { x, y, width, height } = document.activeElement.getBoundingClientRect();
+      return y >= 0 && y < innerHeight / 2 && document.elementFromPoint(x + width / 2, y + height / 2) === document.activeElement;
+    }), `${id} queda a la vista`);
+  };
+  const aEtapas = page.locator(".lectura a[href='#etapas']");
+  await (await aEtapas.count() ? aEtapas.press("Enter") : page.goto(`${base}${inicio}#etapas`));
+  await enTitulo("etapas");
 
   // «Seguir» recorre las obligatorias y saltea las optativas y los cierres, también en el final de cada lección y de cada etapa.
   for (let i = 1; i < obligatorias.length; i++) {
@@ -186,8 +198,18 @@ async function probar(idioma, width) {
   await page.waitForFunction(() => document.querySelector("[data-seguir]").getAttribute("href").startsWith("#eleccion-"));
   assert.equal(await volver.isVisible(), false);
   assert.equal(await visibles(".fila[aria-current], [data-aca]"), 0);
+  // El foco queda en «Elegí un cierre», marcado, y con Tab sigue en el primero.
+  const titulo = (await seguir.getAttribute("href")).slice(1);
+  await enTitulo(titulo);
+  assert.notEqual(await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle), "none", "el foco se ve");
   await page.keyboard.press("Tab");
-  assert.ok(await page.evaluate(() => document.activeElement.closest("[id^=eleccion-]")), "el foco sigue en los cierres");
+  assert.equal(await page.evaluate(() => document.activeElement.closest(".fila")?.dataset.id), cierres[0]);
+  // También con «Seguir» y desde el final de la última etapa.
+  await seguir.press("Enter");
+  await enTitulo(titulo);
+  await page.goto(`${base}${inicio}${obligatorias.at(-1).split("/")[0]}/`);
+  await page.locator(`#c-${obligatorias.at(-1).split("/")[1]} .cap-siguiente`).press("Enter");
+  await enTitulo(titulo);
   // Con el botón atrás, el navegador puede mostrar la página guardada: se rearma con lo de ahora.
   await con(obligatorias.slice(0, 1), { lugar: larga });
   await page.evaluate(([c, id]) => {

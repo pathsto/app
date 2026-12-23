@@ -22,6 +22,8 @@ const t = textosDe(curso, idioma);
 const atajo = curso.coleccion === "atajos";
 const Principal = atajo ? "div" : Fragment;
 const presentacion = inicio(curso, idioma);
+// INICIO.md enlaza #etapas en los dos idiomas (tools/lecciones.mjs lo valida): no depende del título.
+const anclaPlan = curso.etapas ? "etapas" : "unidades-titulo";
 const fuentes = atajo ? [...recursos(curso, idioma).values()] : [];
 const catalogo = catalogoDelCurso(curso, idioma);
 const otros = atajo ? cursos(idioma).filter((c) => c.coleccion === "atajos" && c.id !== curso.id) : [];
@@ -60,7 +62,7 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
           <a class="btn" href={primera.href} data-seguir>
             {t("capsulas.empezar")} →
           </a>
-          {partes && <a class="btn secundario" href="#unidades-titulo" hidden data-volver>{t("lecciones.volver")}</a>}
+          {partes && <a class="btn secundario" href="#etapas" hidden data-volver>{t("lecciones.volver")}</a>}
           {cierres.map(({ grupo, suyas }) => <a class="btn secundario" href={`#eleccion-${grupo}`} hidden data-otras={grupo}>{t("lecciones.otras", { n: suyas.length - 1 })}</a>)}
           <a class="btn secundario" href={`${urlCurso(idioma, curso)}repaso/`} hidden data-repasar></a>
         </div>
@@ -73,7 +75,7 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
           <ul>
             <li><a href={`${urlCurso(idioma, curso)}repaso/`}>{t("lecciones.irRepaso")}</a></li>
             {cierres.map(({ grupo, suyas }) => <li data-quedan={grupo}><a href={`#eleccion-${grupo}`}>{t("lecciones.irOtras", { n: suyas.length - 1 })}</a></li>)}
-            {minutos!.optativas > 0 && <li data-quedan=""><a href="#unidades-titulo">{t("lecciones.irOptativas")}</a></li>}
+            {minutos!.optativas > 0 && <li data-quedan=""><a href="#etapas">{t("lecciones.irOptativas")}</a></li>}
           </ul>
         </div>
       )
@@ -85,8 +87,8 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
   <div class:list={{ "atajo-plan": atajo }} data-atajo={atajo ? true : undefined}>
     <Principal class="atajo-principal">
       {presentacion && <Md html={presentacion.html} idioma={presentacion.idioma} pagina={idioma} class="lectura" />}
-      <section class="seccion cap-unidades" aria-labelledby="unidades-titulo">
-        <h2 id="unidades-titulo">{t("capsulas.unidades")}</h2>
+      <section class="seccion cap-unidades" aria-labelledby={anclaPlan}>
+        <h2 id={anclaPlan} tabindex={curso.etapas ? "-1" : undefined}>{t("capsulas.unidades")}</h2>
         {!atajo && <p>{t("capsulas.unidadesBajada")}</p>}
         {atajo && !curso.etapas && curso.unidades.length === 1 && !presentacion?.tieneIndice && <p>{t("atajos.orden")}</p>}
         {
@@ -144,8 +146,8 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
         }
         {
           cierres.map(({ grupo, suyas }) => (
-            <section class="atajo-unidad" id={`eleccion-${grupo}`} aria-labelledby={`eleccion-${grupo}-titulo`}>
-              <div class="atajo-unidad-cabeza"><h3 id={`eleccion-${grupo}-titulo`}>{t("lecciones.elegir")}</h3></div>
+            <section class="atajo-unidad" data-eleccion={grupo} aria-labelledby={`eleccion-${grupo}`}>
+              <div class="atajo-unidad-cabeza"><h3 id={`eleccion-${grupo}`} tabindex="-1">{t("lecciones.elegir")}</h3></div>
               <p class="gufa-nota">{t("lecciones.elegirNota")}</p>
               <ul class="filas">{suyas.map(({ u, k }) => <Fila curso={curso} unidad={u} parte={k} idioma={idioma} lecciones={leccionesDe(curso, u, idioma)} conPreguntas={conPreguntas(idCapsula(u, k))} />)}</ul>
             </section>

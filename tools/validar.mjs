@@ -29,6 +29,8 @@
 // Un curso en cápsulas (capsulas.json, ver tools/capsulas.mjs y docs/capsulas.md) se valida con sus propias reglas: el
 // plan, el largo de cada cápsula, sus fuentes y sus preguntas, y sus traducciones como las de una carrera.
 //
+// Un atajo con lecciones (atajo.json, ver tools/atajo.mjs) también tiene sus propias reglas.
+//
 // Uso: node tools/validar.mjs [carpeta]   (sin carpeta valida cada base, cada carrera y cada curso en cápsulas de
 // carreras.json, o $BASES, $CARRERAS o $CONTENT_DIR y $CAPSULAS)
 import Ajv2020 from "ajv/dist/2020.js";
@@ -38,6 +40,7 @@ import { fileURLToPath } from "node:url";
 import { carreras, bases, cursos, leerBases, faltaCarrera, faltaBase, faltaCapsulas, RESERVADAS, conReposVigentes, avisosDeRepos } from "./carrera.mjs";
 import { leerLecciones } from "./lecciones.mjs";
 import { validarCapsulas } from "./capsulas.mjs";
+import { PLAN_ATAJO, validarAtajo } from "./atajo.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura } from "./idiomas.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
 import { erroresDeBanco } from "./verdadero-falso.mjs";
@@ -143,9 +146,11 @@ function erroresDeComun(m, carrera, ids, ruta, basesDisponibles, errores) {
  * carrera: [{ dir, repo, base }], como las da leerBases().
  */
 export function validarContenido(contentDir, repo, basesDisponibles = leerBases(), conLecciones = true) {
-  if (existsSync(join(contentDir, "capsulas.json")) && !esCamino(contentDir)) {
+  const esAtajo = existsSync(join(contentDir, PLAN_ATAJO));
+  if (esAtajo || (existsSync(join(contentDir, "capsulas.json")) && !esCamino(contentDir))) {
     const ajv = new Ajv2020({ allErrors: true, strict: false, discriminator: true });
-    for (const n of ["autoevaluacion", "recursos", "capsulas", "capsula"]) ajv.addSchema(JSON.parse(readFileSync(join(schemasDir, `${n}.schema.json`), "utf8")), n);
+    for (const n of ["autoevaluacion", "recursos", "capsulas", "capsula", "atajo"]) ajv.addSchema(JSON.parse(readFileSync(join(schemasDir, `${n}.schema.json`), "utf8")), n);
+    if (esAtajo) return { ...validarAtajo(contentDir, { compilar: (n) => ajv.getSchema(n), reservadas: RESERVADAS }), traducciones: [] };
     const resultado = validarCapsulas(contentDir, {
       compilar: (n) => ajv.getSchema(n),
       reservadas: RESERVADAS,
@@ -562,7 +567,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (existsSync(dir)) conContenido.push(dir);
     // Cada carrera tiene su dirección en el sitio, y cada carrera, cada base y cada curso en cápsulas guardan el avance con su
     // id: no se pueden repetir.
-    const raiz = planDeCamino(dir) ?? (existsSync(join(dir, "capsulas.json")) ? "capsulas.json" : "base.json");
+    const raiz = planDeCamino(dir) ?? [PLAN_ATAJO, "capsulas.json"].find((n) => existsSync(join(dir, n))) ?? "base.json";
     const id = errores.length ? null : JSON.parse(readFileSync(join(dir, raiz), "utf8")).id;
     if (atajo && atajo !== "individual" && id && id !== basename(dir)) errores.push(`${dir}: el id ${id} debe coincidir con la carpeta del atajo`);
     if (id && vistos.has(id)) errores.push(`${dir}: el id ${id} ya lo usa ${vistos.get(id)}`);

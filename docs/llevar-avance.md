@@ -87,11 +87,18 @@ Bajo `/api`, en el Worker de pathsto.org, con D1. No guarda nada por persona: un
 | `GET /api/salud` | `{ok: true}` si la base responde |
 | `GET /api/avance` | El tope de tamaño y la clave pública de Turnstile (o `null`) |
 | `POST /api/avance/:id` | Crea el blob (`application/octet-stream`, `Authorization: Bearer <token>`, `x-turnstile` si hace falta). 409 si ya existe |
-| `GET /api/avance/:id` | Devuelve el blob con `x-version`. Anota el uso una vez por día |
+| `GET /api/avance/:id` | Devuelve el blob con `x-version` y renueva su año |
 | `PUT /api/avance/:id` | Lo reemplaza si `x-version` es la de ahora (si no, 409 con la versión) |
-| `DELETE /api/avance/:id` | Lo borra |
+| `DELETE /api/avance/:id` | Lo borra, también si venció y sigue en la base |
 
-Protecciones: el tope de 1 MiB por blob (413); el límite de pedidos por IP del Rate Limiting de Workers, 60 por minuto en todo `/api/avance` y 5 por minuto para crear (429); Turnstile al crear, si se cargan sus claves; los pedidos que cambian algo con `Origin` de otro sitio, rechazados. La IP solo se usa como clave del límite: no se guarda ni sale en los logs. Una vez por día, el cron borra los blobs que nadie leyó ni escribió en un año (`AVANCE_DIAS_SIN_USO`).
+Protecciones: el tope de 1 MiB por blob (413); el límite de pedidos por IP del Rate Limiting de Workers, 60 por minuto en todo `/api/avance` y 5 por minuto para crear (429); Turnstile al crear, si se cargan sus claves; los pedidos que cambian algo con `Origin` de otro sitio, rechazados. La IP solo se usa como clave del límite: no se guarda ni sale en los logs.
+
+**Vencimiento.** La copia del servidor vence al cumplir 365 días (`AVANCE_DIAS_SIN_USO`) sin una lectura ni una escritura que hayan salido bien. Vencer y borrarse son dos momentos:
+
+- Desde que vence, la API responde como si no existiera: 404 al leer y al escribir, y tampoco sirve para el foro. Nada la revive: crear con el mismo id da 409 mientras siga en la base.
+- Se borra después, cuando alguien usa la API: cada lectura, escritura o creación que sale bien borra en segundo plano (`waitUntil`) hasta 20 copias vencidas, las más viejas primero. No hay cron. Si nadie usa el sitio, una copia vencida puede seguir en la base, sin que se pueda abrir.
+- Un pedido que falla (otro token, una versión vieja, un cuerpo inválido) no renueva el año. Usar el foro, tampoco.
+- El avance del navegador no se toca: si la copia venció, sincronizar avisa que no hay nada guardado y todo lo de ese navegador queda. Los mensajes del foro también quedan.
 
 ## El foro y las métricas
 

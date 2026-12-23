@@ -26,7 +26,7 @@ export interface Config {
   siteUrl: string;
   /** Tope del blob cifrado, en bytes. */
   maxBytes: number;
-  /** Días sin leerse ni escribirse después de los cuales un blob se borra solo. */
+  /** Días sin leerse ni escribirse con los que un blob vence: deja de servir y después se borra. */
   diasSinUso: number;
   /** Cloudflare Turnstile al crear un blob: solo si están la clave del sitio y la secreta. */
   turnstile: { clave: string; secreto: string } | null;

@@ -33,8 +33,8 @@ after(async () => {
   await cerrar?.();
 });
 
-function armar(opciones: { env?: Record<string, string>; limite?: Limitador; limiteForo?: Limitador; limiteForoIp?: Limitador } = {}) {
-  return crearApp({ db, config: leerConfig({ ...ENV, ...opciones.env }), limite: opciones.limite, limiteForo: opciones.limiteForo, limiteForoIp: opciones.limiteForoIp, log: () => {} });
+function armar(opciones: { env?: Record<string, string>; limite?: Limitador; limiteForo?: Limitador; limiteForoIp?: Limitador; ahora?: () => Date } = {}) {
+  return crearApp({ db, ahora: opciones.ahora, config: leerConfig({ ...ENV, ...opciones.env }), limite: opciones.limite, limiteForo: opciones.limiteForo, limiteForoIp: opciones.limiteForoIp, log: () => {} });
 }
 
 const b64 = (n: number) => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(n)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -146,6 +146,28 @@ test("leer con la llave: cada mensaje dice si es de quien pide, desde cualquier 
   const mala = await pedir(`?hilo=${hilo}`, { con: { id: ana.id, token: b64(32) } });
   assert.equal(mala.status, 200, "una llave que no es no impide leer");
   assert.ok((await leer(mala)).mensajes.every((m: any) => !("tuyo" in m)));
+});
+
+test("con la llave vencida no se escribe, reporta ni borra; lo escrito queda, y usar el foro no renueva la copia", async () => {
+  const k = await llave();
+  const otra = await llave();
+  const hilo = "es/base/vencida";
+  const { id } = await escribir(k, "Lo que escribí antes de que venza.", {}, hilo);
+  const ajeno = await escribir(otra, "Un mensaje de otra persona.", {}, hilo);
+  const [{ usado }] = await db.query<{ usado: string }>("select usado from bultos where id = ?1", [k.id]);
+  const vence = Date.parse(usado) + 365 * 86_400_000;
+  const antes = armar({ ahora: () => new Date(vence - 1) });
+  assert.equal((await pedir("", { metodo: "POST", con: k, cuerpo: { hilo, texto: "Todavía sirve." }, en: antes })).status, 201);
+  const en = armar({ ahora: () => new Date(vence) });
+  for (const [ruta, metodo, cuerpo] of [["", "POST", { hilo, texto: "Ya no sirve." }], [`/${ajeno.id}/reportes`, "POST", { motivo: "spam" }], [`/${id}`, "DELETE", undefined]] as const) {
+    const r = await pedir(ruta, { metodo, con: k, cuerpo, en });
+    assert.equal(r.status, 403, `${metodo} ${ruta}`);
+    assert.equal((await leer(r)).codigo, "sin-llave");
+  }
+  const { mensajes } = await leer(await pedir(`?hilo=${hilo}`, { con: k, en }));
+  assert.equal(mensajes.length, 3, "los mensajes quedan y se leen igual");
+  assert.ok(mensajes.every((m: { tuyo?: boolean; texto: string }) => !m.tuyo && m.texto));
+  assert.equal((await db.query<{ usado: string }>("select usado from bultos where id = ?1", [k.id]))[0].usado, usado);
 });
 
 test("largo, links, repetidos y cuerpo", async () => {

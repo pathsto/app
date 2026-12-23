@@ -128,7 +128,8 @@ test("wrangler.toml: sitio en pathsto.org, el Worker primero, la D1 de los avanc
   assert.match(toml, /^workers_dev = false$/m);
   assert.match(toml, /^binding = "DB"$/m);
   assert.match(toml, /^migrations_dir = "api\/migrations"$/m);
-  assert.match(toml, /^crons = \["[^"]+"\]$/m, "la limpieza diaria de los avances sin uso");
+  assert.match(toml, /^\[triggers\]\ncrons = \[\]$/m, "sin cron; la lista vacía hace que wrangler saque el que estaba");
+  assert.equal(worker.scheduled, undefined, "el Worker no atiende tareas programadas");
   for (const nombre of ["LIMITE", "LIMITE_CREAR", "LIMITE_FORO", "LIMITE_FORO_IP"]) assert.match(toml, new RegExp(`^name = "${nombre}"$`, "m"), `el límite ${nombre}`);
   assert.doesNotMatch(toml, /^FORO_ADMIN_TOKEN\s*=/m, "el token del dueño del foro es un secreto, no una variable");
   assert.doesNotMatch(toml, /^database_id/m, "sin database_id: wrangler busca la base por nombre");

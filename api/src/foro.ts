@@ -18,7 +18,7 @@ import type { Context } from "hono";
 import type { Config, Db, Limitador } from "./tipos.ts";
 import { iguales, sha256 } from "./cripto.ts";
 import { ipDelPedido } from "./proteccion.ts";
-import { RE_ID, RE_TOKEN, json } from "./comun.ts";
+import { RE_ID, RE_TOKEN, json, limiteDeUso } from "./comun.ts";
 import { MOTIVOS, autorDe, esHilo, limpiarMensaje, nombreParaMostrar, problemaDelMensaje } from "../../site/src/lib/foro.ts";
 
 /** Cuántos mensajes trae cada pedido. */
@@ -40,6 +40,8 @@ export interface DepsForo {
   limiteIp?: Limitador;
   /** Límite por autor para escribir y reportar (el binding LIMITE_FORO). */
   limiteForo?: Limitador;
+  /** El reloj con el que vence una llave. */
+  ahora?: () => Date;
 }
 
 type Fila = { id: number; nombre: string; texto: string; estado: string; creado: string; reportes?: number; hilo?: string; autor?: string };
@@ -62,7 +64,7 @@ const MENSAJES_ERROR = {
   dia: "Llegaste al límite de mensajes por hoy. Mañana podés seguir.",
 } as const;
 
-export function crearForo({ db, config, limiteIp, limiteForo }: DepsForo) {
+export function crearForo({ db, config, limiteIp, limiteForo, ahora = () => new Date() }: DepsForo) {
   const foro = new Hono();
   const noIndexar = (c: Context) => c.header("x-robots-tag", "noindex");
 
@@ -74,12 +76,12 @@ export function crearForo({ db, config, limiteIp, limiteForo }: DepsForo) {
     await next();
   });
 
-  /** El autor del pedido y desde cuándo existe su llave, si trae una que existe; si no, la respuesta de error. */
+  /** El autor del pedido y desde cuándo existe su llave, si trae una que existe y no venció; si no, la respuesta de error. Usar el foro no renueva la copia del avance. */
   const autorDelPedido = async (c: Context): Promise<{ autor: string; desde: string } | Response> => {
     const m = /^Bearer ([A-Za-z0-9_-]+)$/.exec(c.req.header("authorization") ?? "");
     const id = c.req.header("x-avance") ?? "";
     if (!m || !RE_TOKEN.test(m[1]) || !RE_ID.test(id)) return json(c, { error: "Para escribir hace falta guardar tu avance con una llave.", codigo: "sin-llave" }, 401);
-    const [fila] = await db.query<{ token_hash: string; creado: string }>(`select token_hash, creado from bultos where id = ?1`, [id]);
+    const [fila] = await db.query<{ token_hash: string; creado: string }>(`select token_hash, creado from bultos where id = ?1 and usado > ?2`, [id, limiteDeUso(ahora(), config.diasSinUso)]);
     if (!fila || !iguales(fila.token_hash, await sha256(m[1]))) {
       return json(c, { error: "La llave de este navegador ya no está guardada. Creá otra en Mi avance.", codigo: "sin-llave" }, 403);
     }

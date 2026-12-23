@@ -216,7 +216,7 @@ Todo bajo `/api`, en el mismo origen que el sitio, dentro del Worker de `wrangle
 | `PUT /avance/:id` | Lo reemplaza si `x-version` es la de ahora; si no, 409 con la versión. |
 | `DELETE /avance/:id` | Lo borra. |
 
-El id y el token salen de la llave, que nunca llega al servidor (va después del `#` del link). Límites: 1 MiB por blob, 60 pedidos por minuto por IP en `/avance` y 5 para crear (Rate Limiting de Workers), Turnstile al crear si están sus claves. Una vez por día se borran los blobs sin uso en un año. Variables: `SITE_URL`, `AVANCE_MAX_BYTES`, `AVANCE_DIAS_SIN_USO`, `TURNSTILE_SITE_KEY` y el secreto `TURNSTILE_SECRET`. Detalle y decisiones: [docs/llevar-avance.md](docs/llevar-avance.md).
+El id y el token salen de la llave, que nunca llega al servidor (va después del `#` del link). Límites: 1 MiB por blob, 60 pedidos por minuto por IP en `/avance` y 5 para crear (Rate Limiting de Workers), Turnstile al crear si están sus claves. Un blob vence al año sin uso y después se borra, sin cron. Variables: `SITE_URL`, `AVANCE_MAX_BYTES`, `AVANCE_DIAS_SIN_USO`, `TURNSTILE_SITE_KEY` y el secreto `TURNSTILE_SECRET`. Detalle y decisiones: [docs/llevar-avance.md](docs/llevar-avance.md).
 
 Hasta el corte, el resto de `/api/*` va a la API vieja de momo, para que quien tenía cuenta baje lo suyo con `/api/exportar` ([docs/cloudflare.md](docs/cloudflare.md#el-corte-apagar-la-api-de-momo)).
 

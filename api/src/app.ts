@@ -19,7 +19,7 @@ import type { Context } from "hono";
 import type { Config, Db, Limitador } from "./tipos.ts";
 import { iguales, sha256 } from "./cripto.ts";
 import { ipDelPedido, verificarTurnstile } from "./proteccion.ts";
-import { RE_ID, RE_TOKEN, json } from "./comun.ts";
+import { RE_ID, RE_TOKEN, json, limiteDeUso } from "./comun.ts";
 import { crearForo } from "./foro.ts";
 
 export { RE_ID, RE_TOKEN };
@@ -36,6 +36,8 @@ export interface Deps {
   log?: (s: string) => void;
   /** Para hablar con Turnstile. Los tests pasan uno falso. */
   fetch?: typeof fetch;
+  /** El reloj. Los tests pasan uno que controlan. */
+  ahora?: () => Date;
 }
 
 /** Un BLOB de D1 (llega como lista de números, o como ArrayBuffer según el driver) como bytes. */
@@ -45,16 +47,20 @@ function bytes(v: unknown): Uint8Array<ArrayBuffer> {
   throw new Error("el bulto guardado no son bytes");
 }
 
-/** El día de hoy (UTC) como texto ISO a las 00:00, para marcar el uso una vez por día. */
-const hoy = (ahora = new Date()) => `${ahora.toISOString().slice(0, 10)}T00:00:00.000Z`;
+/** Cuántos blobs vencidos borra como mucho cada limpieza. */
+export const TANDA = 20;
 
-/** Borra los blobs que nadie leyó ni escribió en `dias` días. Lo corre el cron del Worker. Devuelve cuántos borró. */
+/**
+ * Borra hasta TANDA blobs vencidos, los más viejos primero, y devuelve cuántos borró. Es una sola consulta: mira la fecha
+ * al borrar, así que no se lleva uno que se acaba de usar. Los mensajes del foro no se tocan.
+ */
 export async function limpiarBultos(db: Db, dias: number, ahora = new Date()): Promise<number> {
-  const limite = new Date(ahora.getTime() - dias * 86_400_000).toISOString();
-  return (await db.query(`delete from bultos where usado < ?1 returning id`, [limite])).length;
+  return (
+    await db.query(`delete from bultos where id in (select id from bultos where usado <= ?1 order by usado limit ?2) returning id`, [limiteDeUso(ahora, dias), TANDA])
+  ).length;
 }
 
-export function crearApp({ db, config, limite, limiteCrear, limiteForo, limiteForoIp, log = console.log, fetch: buscar = fetch }: Deps) {
+export function crearApp({ db, config, limite, limiteCrear, limiteForo, limiteForoIp, log = console.log, fetch: buscar = fetch, ahora = () => new Date() }: Deps) {
   const app = new Hono().basePath("/api");
   const origenSitio = new URL(config.siteUrl).origin;
 
@@ -81,7 +87,7 @@ export function crearApp({ db, config, limite, limiteCrear, limiteForo, limiteFo
     return json(c, { ok: true }, 200);
   });
 
-  app.route("/foro", crearForo({ db, config, limiteIp: limiteForoIp, limiteForo }));
+  app.route("/foro", crearForo({ db, config, limiteIp: limiteForoIp, limiteForo, ahora }));
 
   app.get("/avance", (c) => json(c, { maxBytes: config.maxBytes, turnstile: config.turnstile?.clave ?? null }, 200));
 
@@ -111,18 +117,33 @@ export function crearApp({ db, config, limite, limiteCrear, limiteForo, limiteFo
     return datos;
   };
 
-  /** El blob de este id si el token es el suyo. Si no existe, 404; si el token no es, 403. */
-  type Fila = { token_hash: string; version: number; usado: string; actualizado: string; datos?: unknown };
-  const conToken = async (c: Context, conDatos = false): Promise<Fila | Response> => {
+  const noExiste = (c: Context) => json(c, { error: "No hay un avance guardado con esta llave.", codigo: "no-existe" }, 404);
+  const vence = () => limiteDeUso(ahora(), config.diasSinUso);
+
+  /**
+   * Una respuesta de error si el token no es el del blob de este id: 404 si no existe o si venció, aunque siga en la base;
+   * 403 si el token es otro. Con `vencidos`, los vencidos cuentan como los demás.
+   */
+  const sinPermiso = async (c: Context, vencidos = false): Promise<Response | null> => {
     const token = tokenDe(c);
     if (!token) return json(c, { error: "falta el token" }, 401);
-    const [fila] = await db.query<Fila>(
-      `select token_hash, version, usado, actualizado${conDatos ? ", datos" : ""} from bultos where id = ?1`,
-      [c.req.param("id")],
-    );
-    if (!fila) return json(c, { error: "No hay un avance guardado con esta llave.", codigo: "no-existe" }, 404);
+    const [fila] = await db.query<{ token_hash: string }>(`select token_hash from bultos where id = ?1 and (?3 or usado > ?2)`, [c.req.param("id"), vence(), vencidos]);
+    if (!fila) return noExiste(c);
     if (!iguales(fila.token_hash, await sha256(token))) return json(c, { error: "el token no es el de este avance" }, 403);
-    return fila;
+    return null;
+  };
+
+  /** Después de una actividad válida, en segundo plano: borra una tanda de vencidos. Si falla, el pedido ya se contestó. */
+  const limpiarDespues = (c: Context) => {
+    const tarea = limpiarBultos(db, config.diasSinUso, ahora()).then(
+      (n) => void (n && log(`[avance] ${n} avance(s) vencido(s) borrado(s)`)),
+      (e) => log(`[error] la limpieza de los avances vencidos falló: ${e?.stack ?? e}`),
+    );
+    try {
+      c.executionCtx.waitUntil(tarea);
+    } catch {
+      // Fuera del Worker (los tests) no hay contexto: la tarea corre igual.
+    }
   };
 
   app.post("/avance/:id", async (c) => {
@@ -137,21 +158,28 @@ export function crearApp({ db, config, limite, limiteCrear, limiteForo, limiteFo
     }
     const datos = await leerBulto(c);
     if (datos instanceof Response) return datos;
-    const ahora = new Date().toISOString();
+    const momento = ahora().toISOString();
     const [nuevo] = await db.query(
       `insert into bultos (id, token_hash, datos, creado, actualizado, usado) values (?1, ?2, ?3, ?4, ?4, ?4)
        on conflict (id) do nothing returning version`,
-      [c.req.param("id"), await sha256(token), datos, ahora],
+      [c.req.param("id"), await sha256(token), datos, momento],
     );
+    // También si el que está venció: no se reactiva ni se pisa. El navegador crea siempre con una llave nueva.
     if (!nuevo) return json(c, { error: "Ya hay un avance guardado con esta llave.", codigo: "existe" }, 409);
-    return json(c, { ok: true, version: 1, actualizado: ahora }, 201);
+    limpiarDespues(c);
+    return json(c, { ok: true, version: 1, actualizado: momento }, 201);
   });
 
   app.get("/avance/:id", async (c) => {
-    const fila = await conToken(c, true);
-    if (fila instanceof Response) return fila;
-    // Que se usó, una vez por día: lo que nadie usa en un año se borra solo.
-    if (fila.usado < hoy()) await db.query(`update bultos set usado = ?2 where id = ?1`, [c.req.param("id"), new Date().toISOString()]);
+    const error = await sinPermiso(c);
+    if (error) return error;
+    // Leer renueva el año. En una sola consulta, así un blob que vence o se borra en el medio no se sirve ni se revive.
+    const [fila] = await db.query<{ version: number; actualizado: string; datos: unknown }>(
+      `update bultos set usado = ?2 where id = ?1 and usado > ?3 returning version, actualizado, datos`,
+      [c.req.param("id"), ahora().toISOString(), vence()],
+    );
+    if (!fila) return noExiste(c);
+    limpiarDespues(c);
     const cuerpo = bytes(fila.datos);
     return new Response(cuerpo, {
       headers: {
@@ -164,28 +192,30 @@ export function crearApp({ db, config, limite, limiteCrear, limiteForo, limiteFo
   });
 
   app.put("/avance/:id", async (c) => {
-    const b = await conToken(c);
-    if (b instanceof Response) return b;
+    const error = await sinPermiso(c);
+    if (error) return error;
     const esperada = Number(c.req.header("x-version"));
     if (!Number.isInteger(esperada) || esperada < 1) return json(c, { error: "falta x-version" }, 428);
     const datos = await leerBulto(c);
     if (datos instanceof Response) return datos;
-    const ahora = new Date().toISOString();
+    const momento = ahora().toISOString();
     const [fila] = await db.query<{ version: number }>(
-      `update bultos set datos = ?2, version = version + 1, actualizado = ?4, usado = ?4 where id = ?1 and version = ?3 returning version`,
-      [c.req.param("id"), datos, esperada, ahora],
+      `update bultos set datos = ?2, version = version + 1, actualizado = ?4, usado = ?4 where id = ?1 and version = ?3 and usado > ?5 returning version`,
+      [c.req.param("id"), datos, esperada, momento, vence()],
     );
     if (!fila) {
-      const [actual] = await db.query<{ version: number }>(`select version from bultos where id = ?1`, [c.req.param("id")]);
-      if (!actual) return json(c, { error: "No hay un avance guardado con esta llave.", codigo: "no-existe" }, 404);
+      const [actual] = await db.query<{ version: number }>(`select version from bultos where id = ?1 and usado > ?2`, [c.req.param("id"), vence()]);
+      if (!actual) return noExiste(c);
       return json(c, { error: "El avance cambió desde otro dispositivo.", codigo: "version", version: actual.version }, 409);
     }
-    return json(c, { ok: true, version: fila.version, actualizado: ahora }, 200);
+    limpiarDespues(c);
+    return json(c, { ok: true, version: fila.version, actualizado: momento }, 200);
   });
 
   app.delete("/avance/:id", async (c) => {
-    const b = await conToken(c);
-    if (b instanceof Response) return b;
+    // Borrar sirve también con uno vencido que sigue en la base: quien lo pide quiere que no quede nada.
+    const error = await sinPermiso(c, true);
+    if (error) return error;
     await db.query(`delete from bultos where id = ?1`, [c.req.param("id")]);
     return json(c, { ok: true }, 200);
   });

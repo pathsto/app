@@ -113,6 +113,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   // --- Una pregunta en su tarjeta. El HTML ya está (lo arma la página o, en un repaso, armarPregunta).
   function prepararPregunta(form: HTMLFormElement, id: string, clavePregunta: string, alTerminar: () => void) {
     const tipo = form.dataset.tipo;
+    armarControles(form);
     const devolucion = form.querySelector<HTMLElement>("[data-devolucion]")!;
     const respuesta = form.querySelector<HTMLDetailsElement>(".cap-respuesta")!;
     const autoevaluo = form.querySelector<HTMLElement>("[data-autoevaluo]");
@@ -466,6 +467,14 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     }
   }
 
+  /** Los controles de una pregunta: solo sirven con JS, así que no viajan en el HTML. */
+  function armarControles(form: HTMLFormElement) {
+    const respuesta = form.querySelector(".cap-respuesta")!;
+    const opcion = form.dataset.tipo === "opcion";
+    respuesta.insertAdjacentHTML("beforebegin", `<div class="cap-acciones" hidden data-acciones><button type="submit" class="btn">${opcion ? textos.comprobar : textos.verRespuesta}</button></div><p class="cap-devolucion" role="status" aria-live="polite" tabindex="-1" data-devolucion></p>`);
+    if (!opcion) respuesta.insertAdjacentHTML("beforeend", `<div class="cap-autoevaluo" hidden data-autoevaluo><p>${textos.comoTeFue}</p><button type="button" class="btn secundario" data-sabia="si">${textos.laSabia}</button> <button type="button" class="btn secundario" data-sabia="no">${textos.noDelTodo}</button></div>`);
+  }
+
   /** El formulario de una pregunta, igual al que arma la página, para una tarjeta de repaso. */
   function armarPregunta(q: PreguntaHtml, nombre: string): HTMLFormElement {
     const form = document.createElement("form");
@@ -476,15 +485,9 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       q.tipo === "opcion"
         ? `<div class="cap-opciones">${q.opciones!.map((o, j) => `<label><input type="radio" name="${nombre}" value="${j}"><span>${o}</span></label>`).join("")}</div>`
         : `<label class="cap-abierta"><span class="gufa-nota">${textos.tuRespuesta}</span><textarea rows="3" name="${nombre}"></textarea></label>`;
-    const autoevaluo =
-      q.tipo === "abierta"
-        ? `<div class="cap-autoevaluo" hidden data-autoevaluo><p>${textos.comoTeFue}</p><button type="button" class="btn secundario" data-sabia="si">${textos.laSabia}</button> <button type="button" class="btn secundario" data-sabia="no">${textos.noDelTodo}</button></div>`
-        : "";
     form.innerHTML =
       `<fieldset><legend>${q.enunciado}</legend>${opciones}</fieldset>` +
-      `<div class="cap-acciones" hidden data-acciones><button type="submit" class="btn">${q.tipo === "opcion" ? textos.comprobar : textos.verRespuesta}</button></div>` +
-      `<p class="cap-devolucion" role="status" aria-live="polite" tabindex="-1" data-devolucion></p>` +
-      `<details class="cap-respuesta"><summary>${textos.verRespuesta}</summary><p><strong>${q.tipo === "opcion" ? textos.laRespuesta : textos.respuestaModelo}</strong></p><div>${q.respuesta}</div><div class="cap-explicacion">${q.explicacion}</div>${autoevaluo}</details>`;
+      `<details class="cap-respuesta"><summary>${textos.verRespuesta}</summary><p><strong>${q.tipo === "opcion" ? textos.laRespuesta : textos.respuestaModelo}</strong></p><div>${q.respuesta}</div><div class="cap-explicacion">${q.explicacion}</div></details>`;
     return form;
   }
 

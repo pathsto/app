@@ -53,6 +53,10 @@ for (const [idioma, t] of Object.entries(TEXTOS)) {
   for (const [i, etapa] of plan.etapas.entries()) {
     const html = pagina(etapa.id);
     assert.ok(html.includes(`${t.etapa} ${i + 1}`));
+    // Lo que solo sirve con JavaScript no viaja en la página, y de los dibujos van los que se usan.
+    assert.doesNotMatch(html, /data-(acciones|devolucion|autoevaluo)/, `${etapa.id}: los controles de las preguntas los arma el navegador`);
+    const dibujos = (re) => [...new Set([...html.matchAll(re)].map((m) => m[1]))].sort();
+    assert.deepEqual(dibujos(/<symbol id="([^"]+)"/g), dibujos(/<use href="#([^"]+)"/g), `${etapa.id}: dibujos que van y que se usan`);
     const partes = html.split('<li class="cap-capsula').slice(1);
     assert.equal(partes.length, etapa.lecciones.length);
     // «Siguiente» va por las obligatorias, también desde un cierre en el medio del atajo: al final de la etapa y de ahí a la otra.

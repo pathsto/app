@@ -115,7 +115,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
     <Cuerpo class="cap-cuerpo">
     <p class="cap-sesion gufa-nota" hidden data-sesion>{t("capsulas.sesion")} <a href={datos.entrar}>{t("capsulas.entrar")}</a></p>
 
-    <Dibujos />
+    <Dibujos lecciones={!!lecciones} />
     <ol class={lecciones ? "cap-continua" : "cap-mazo"} data-mazo={lecciones ? undefined : true} data-continua={lecciones ? true : undefined}>
       {
         lista.map((c, i) => {
@@ -258,7 +258,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                     {!lecciones && pasos(c.partes.length + k + 1)}
                     {!lecciones && k === 0 && <p class="cap-plegado gufa-nota" hidden data-plegado>{t("capsulas.plegado")}</p>}
                     <p class="cap-donde cap-donde-pregunta">
-                      <svg class="cap-icono" aria-hidden="true" viewBox="0 0 24 24"><use href="#cap-i-pregunta" /></svg>
+                      {!lecciones && <svg class="cap-icono" aria-hidden="true" viewBox="0 0 24 24"><use href="#cap-i-pregunta" /></svg>}
                       <span>{t("capsulas.deMemoria")}</span>
                       {preguntas.length > 1 && <span>{t("capsulas.posicion", { n: k + 1, total: preguntas.length })}</span>}
                     </p>
@@ -282,10 +282,6 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                           </label>
                         )}
                       </fieldset>
-                      <div class="cap-acciones" hidden data-acciones>
-                        <button type="submit" class="btn">{q.tipo === "opcion" ? t("capsulas.comprobar") : t("capsulas.verRespuesta")}</button>
-                      </div>
-                      <p class="cap-devolucion" role="status" aria-live="polite" tabindex="-1" data-devolucion />
                       <details class="cap-respuesta">
                         <summary>{t("capsulas.verRespuesta")}</summary>
                         <p>
@@ -293,13 +289,6 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                         </p>
                         <div set:html={q.respuesta} />
                         <div class="cap-explicacion" set:html={q.explicacion} />
-                        {q.tipo === "abierta" && (
-                          <div class="cap-autoevaluo" hidden data-autoevaluo>
-                            <p>{t("capsulas.comoTeFue")}</p>
-                            <button type="button" class="btn secundario" data-sabia="si">{t("capsulas.laSabia")}</button>
-                            <button type="button" class="btn secundario" data-sabia="no">{t("capsulas.noDelTodo")}</button>
-                          </div>
-                        )}
                       </details>
                     </form>
                     {k === preguntas.length - 1 && pie}

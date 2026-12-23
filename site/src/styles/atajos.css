@@ -726,3 +726,25 @@ body:has([data-atajo]) .aviso-avance .aviso-avance-acciones .btn {
     display: none;
   }
 }
+
+/* El ícono de cada pregunta va acá, una sola vez, y no en el HTML de cada una. */
+.cap-continua .cap-donde-pregunta::before {
+  content: "";
+  width: 1.6rem;
+  height: 1.6rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M9.3 9.3a2.8 2.8 0 1 1 3.9 2.6c-.7.3-1.2 1-1.2 1.8v.6M12 17.4v.1'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+@media (max-height: 48rem) {
+  .cap-continua .cap-donde-pregunta::before {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+/* En alto contraste, el navegador cambia los fondos y el ícono desaparecería. */
+@media (forced-colors: active) {
+  .cap-continua .cap-donde-pregunta::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}

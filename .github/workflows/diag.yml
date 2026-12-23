@@ -24,9 +24,14 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps --only-shell chromium webkit
+      - if: ${{ matrix.parte <= 2 }}
+        run: git show 51cf27c:site/src/lib/capsulas-cliente.ts > site/src/lib/capsulas-cliente.ts
+      - if: ${{ matrix.parte == 2 }}
+        # El segundo caso, solo: así no lo tapa el primero.
+        run: sed -i '/"cierre\/#c-01"\],$/d' tools/probar-repaso-enlace.mjs
       - run: npm run build -w site
       - run: |
-          for i in 1 2 3 4 5; do node tools/probar-repaso-enlace.mjs site/dist 2>&1 | grep -E "^ok|Error" | tr '\n' ';' || true; echo " FINAL"; done
+          for i in 1 2 3; do node tools/probar-repaso-enlace.mjs site/dist 2>&1 | grep -E "^ok|Error" | tr '\n' ';' || true; echo " FINAL"; done
     env:
       CONTENT_DIR: tools/ejemplo
       BASES: tools/ejemplo-base

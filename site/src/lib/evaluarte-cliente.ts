@@ -1,7 +1,7 @@
 // La sección «Evaluarte» de la página de una materia, en el navegador: los casos (con «Para comparar» oculto hasta que
 // quien estudia dice que respondió y la confianza anotada antes), la lista que se guarda por intento (caso, fecha, la
 // frase de cada casilla y la confianza), el último intento del verdadero o falso, copiar el examinador y si la materia ya
-// cuenta como aprobada para vos (con las pruebas de los desafíos que marcó en la página de cada uno).
+// cuenta como aprobada para vos.
 // Todo queda en este navegador y viaja con la llave de «Llevar mi avance» si hay una (llevar.ts).
 import { tPagina } from "./textos";
 import { faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, leerIntento, nivelDeCriterio, textoTramo, usaEvaluacion, type IntentoLista, type ReglaEvaluacion } from "./aprobacion";

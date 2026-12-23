@@ -297,12 +297,12 @@ test("desafíos: se muestran, pero no cuentan para aprobar", () => {
 });
 
 // Un tramo: la evaluación cubre solo algunas clases (evaluacion.clases). Cumplir la regla aprueba esas clases, no la
-// materia: la materia cuenta como aprobada cuando además terminó las demás clases del programa.
+// materia: la materia cuenta como aprobada cuando además terminó las demás clases del programa. Su desafío, sin marcar, no pide nada.
 test("tramo: la regla aprueba sus clases, y la materia pide además terminar las demás", () => {
   const regla = { verdaderoFalso: true, pares: [], criterios: [], esenciales: [], clases: [1, 2] };
   const clases = [{ id: "seg/01", numero: 1, pasos: 2 }, { id: "seg/02", numero: 2, pasos: 2 }, { id: "seg/03", numero: 3, pasos: 1 }];
   const plan = [
-    materia("seg", 1, [], { ambito: "una", clasesEnPrograma: 4, clases, evaluacion: regla }),
+    materia("seg", 1, [], { ambito: "una", clasesEnPrograma: 4, clases, evaluacion: regla, desafios: [1] }),
     materia("cripto", 2, ["seg"], { ambito: "una", clasesEnPrograma: 1, clases: [{ id: "cripto/01", numero: 1, pasos: 1 }] }),
   ];
   const vf = (ambito, m) => (m === "seg" ? { verdaderoFalso: true, intentos: [], desafios: [] } : undefined);

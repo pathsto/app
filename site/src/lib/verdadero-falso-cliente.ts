@@ -3,7 +3,7 @@
 // de las erradas y las «No sé» (las acertadas, solo marcadas) y, por criterio, si quedó flojo y qué clases repasar. Aprueba con el requisito de tools/verdadero-falso.mjs:
 // el total y el mínimo en cada criterio. Sin servicios externos.
 // El resultado se guarda en este navegador (gufa:<ámbito>:<materia>/evaluacion) y viaja con la llave de «Llevar mi
-// avance» si hay una (llevar.ts). Aprobarlo es una de las tres cosas que pide la materia para contar como aprobada para
+// avance» si hay una (llevar.ts). Aprobarlo es una de las dos cosas que pide la materia para contar como aprobada para
 // vos (ver aprobacion.ts).
 // Las respuestas viajan en la página: alcanza para validarse uno mismo. Si algún día cuenta para aprobar, la corrección
 // tiene que ir al servidor.

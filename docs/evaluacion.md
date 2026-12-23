@@ -102,7 +102,7 @@ Los desafíos corren en la máquina de quien estudia (`bash desafiar.sh` y `bash
 
 - La página de cada desafío tiene la sección «Tus pruebas»: un campo opcional para pegar la salida de la verificación y el botón «Pasé las pruebas». Marcado, muestra la fecha y la salida pegada, y deja desmarcarlo.
 - Se guarda por número de desafío en `gufa:<ámbito>:<tramo>/desafios` (`{ pasadas: [{ desafio, fecha, salida }] }`, uno por desafío); la salida, hasta 20 000 caracteres. Marcar de nuevo cambia la fecha y la salida.
-- Al juntar el avance de dos dispositivos, las pruebas se unen por número de desafío. Desmarcar no viaja: si otro dispositivo lo tenía marcado, vuelve al sincronizar ([llevar-avance.md](llevar-avance.md)).
+- Al juntar el avance de dos dispositivos, las pruebas se unen por número de desafío. Desmarcar también viaja: gana lo más nuevo ([llevar-avance.md](llevar-avance.md)).
 - No cambian si el tramo está aprobado, con evaluación o sin ella. Marcar un desafío pone el tramo en curso y Mi avance lo cuenta.
 - La parte escrita la revisa quien estudia, con la rúbrica del desafío.
 - Mi avance muestra en cada tramo con desafíos escritos cuántos tienen las pruebas pasadas.

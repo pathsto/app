@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 22.23.4
@@ -20,11 +21,10 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps --only-shell chromium webkit
       - run: npm run build -w site
-      - run: node tools/diag.mjs site/dist 20 hoy
-      - if: ${{ !cancelled() }}
-        run: node tools/barrido.mjs site/dist webkit
-      - if: ${{ !cancelled() }}
-        run: for i in 1 2 3; do node tools/probar-repaso-enlace.mjs site/dist; done
+      - run: |
+          cp -r site/dist /tmp/con; git show 51cf27c:site/src/lib/capsulas-cliente.ts > site/src/lib/capsulas-cliente.ts
+          npm run build -w site > /tmp/b.log 2>&1; cp -r site/dist /tmp/sin
+          node tools/diag-c.mjs /tmp/con 10; node tools/diag-c.mjs /tmp/con 10 sin-ancla; echo "=== sin el segundo ajuste"; node tools/diag-c.mjs /tmp/sin 10
     env:
       CONTENT_DIR: tools/ejemplo
       BASES: tools/ejemplo-base

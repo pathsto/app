@@ -42,6 +42,28 @@ export function guardarLugar(curso: string, lugar: Lugar) {
   }
 }
 
+/** Las optativas y a elección que la persona dejó con «Volver al recorrido». Lo hecho en ellas no se toca. */
+const claveApartadas = (curso: string) => `${clave(curso)}/apartadas`;
+export function apartadas(curso: string): Set<string> {
+  try {
+    const x = JSON.parse(localStorage.getItem(claveApartadas(curso)) ?? "[]");
+    return new Set(Array.isArray(x) ? x.filter((id) => typeof id === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+export function apartar(curso: string, id: string, si: boolean) {
+  const ids = apartadas(curso);
+  if (ids.has(id) === si) return;
+  if (si) ids.add(id);
+  else ids.delete(id);
+  try {
+    localStorage.setItem(claveApartadas(curso), JSON.stringify([...ids]));
+  } catch {
+    // Sin localStorage, el plan vuelve a ofrecerla.
+  }
+}
+
 /** Por dónde seguir: donde quedó, si esa parte sigue sin leer; si no, el comienzo de la primera sin leer. null si leyó todo. */
 export function porDondeSeguir(orden: { id: string }[], estaLeida: (id: string) => boolean, lugar: Lugar | null): Lugar | null {
   if (lugar && orden.some((x) => x.id === lugar.id) && !estaLeida(lugar.id)) return lugar;

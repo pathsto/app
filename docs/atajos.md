@@ -44,13 +44,14 @@ Sin `optativa` ni `grupo_eleccion`, una lección es obligatoria. Un grupo tiene 
 
 Los dos campos van solo en `atajo.json`, no en la traducción. Nada sale del título: decir «optativa» ahí no la hace optativa.
 
-- **Seguir** lleva a donde quedó la persona o a la primera obligatoria sin leer. Vuelve a una optativa solo si la empezó: completó un paso o guardó una respuesta. Abrirla no cuenta. Desde ahí se puede volver al recorrido, y «Seguir» deja de proponerla sin borrar lo hecho.
-- **Elegir**: sin obligatorias pendientes, ofrece las lecciones del grupo. Si ya empezó una, vuelve a esa y ofrece las otras. Con varios grupos, va de a uno.
+- **Seguir** lleva a donde quedó la persona o a la primera obligatoria sin leer. Vuelve a una optativa, o a una de un grupo, solo si la empezó: completó un paso o guardó una respuesta. Abrirla no cuenta. Desde ahí se puede volver al recorrido, y «Seguir» deja de proponerla sin borrar lo hecho.
+- **Elegir**: sin obligatorias pendientes, ofrece las lecciones del grupo. Si ya empezó una, vuelve a esa y ofrece las otras. Una de la que se volvió al recorrido se propone de nuevo solo si no hay otra empezada. Con varios grupos, va de a uno.
 - **Terminado** es tener completas todas las obligatorias y al menos una de cada grupo, en cualquier orden.
 - **El tiempo** suma las obligatorias y la más larga de cada grupo. No cambia con lo hecho. Las optativas se muestran aparte. Si hace falta una aclaración, como que lleva más al empezar, va en `nota_tiempo`, en la raíz del plan.
+- **Lo leído de cada etapa** cuenta las obligatorias y las optativas que se completaron. Lo que se salteó no se muestra como algo que falta.
 - **El repaso** trae solo lo que se completó, también de una optativa.
 
-Las reglas están en `site/src/lib/plan-atajo.ts`. La página de cada etapa ya las sigue; en el plan, «Seguir» todavía trata a todas las lecciones como obligatorias.
+Las reglas están en `site/src/lib/plan-atajo.ts`.
 
 Una ficha ayuda a decidir. Si falta, el sitio no deja un hueco:
 

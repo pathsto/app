@@ -1088,16 +1088,30 @@
     },
     "elegir": "Elegí un cierre",
     "elegirNota": "Alcanza con completar uno. Podés abrirlos cuando quieras.",
+    "volver": "Volver al recorrido",
+    "otras": {
+      "one": "Ver el otro cierre",
+      "other": "Ver los otros cierres"
+    },
     "elegilo_si": "Elegilo si",
     "requisitos": "Qué necesitás",
     "para_que": "Para qué",
+    "terminaste": "Terminaste el atajo.",
+    "siQueres": "Si querés, hay más:",
+    "irRepaso": "El repaso",
+    "irOtras": {
+      "one": "El otro cierre",
+      "other": "Los otros cierres"
+    },
+    "irOptativas": "Las optativas",
     "atajos": {
       "partes": {
         "one": "1 lección",
         "other": "{n} lecciones"
       },
       "contenidos": "Contenidos de la etapa",
-      "unidadDe": "Etapa {n} de {total}"
+      "unidadDe": "Etapa {n} de {total}",
+      "seguir": "Seguir: {titulo}"
     },
     "capsulas": {
       "unidad": "Etapa {n}",

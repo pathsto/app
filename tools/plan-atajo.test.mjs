@@ -39,7 +39,7 @@ test("abrir una optativa o un cierre no cuenta; empezados, se retoman y se puede
   // Sin obligatorias pendientes, se vuelve a elegir; con todo hecho, no hay a dónde volver.
   const optativa = [{ id: "entrega/04", seccion: "lectura" }, { empezadas: ["entrega/04"] }];
   assert.deepEqual(ids(seguir(todas, ...optativa).volver.elegir), ["informe/01", "entrega/05"]);
-  assert.deepEqual(seguir(con("informe/01"), ...optativa), en("entrega/04"));
+  assert.deepEqual(seguir(con("informe/01"), ...optativa), en("entrega/04"), "tampoco ofrece otras");
 });
 
 test("sin obligatorias pendientes ofrece elegir; con un cierre hecho, no queda nada", () => {
@@ -58,6 +58,10 @@ test("con un cierre empezado vuelve a ese, aunque después haya mirado otra part
   const los2 = { empezadas: ["entrega/05", "informe/01"] };
   assert.deepEqual(seguir(todas, { id: "informe/01", seccion: "lectura" }, los2).lugar.id, "informe/01");
   assert.deepEqual(seguir(con("entrega/05"), { id: "informe/01", seccion: "lectura" }, los2), en("informe/01"));
+  // Uno apartado queda detrás del otro empezado. Si es el único, se vuelve a ofrecer.
+  const lugar = { id: "informe/01", seccion: "lectura" };
+  assert.equal(seguir(todas, lugar, { ...los2, apartadas: ["informe/01"] }).lugar.id, "entrega/05");
+  assert.equal(seguir(todas, lugar, { empezadas: ["informe/01"], apartadas: ["informe/01"] }).lugar.id, "informe/01");
 });
 
 test("lo leído de una etapa cuenta las obligatorias y lo que se leyó", () => {

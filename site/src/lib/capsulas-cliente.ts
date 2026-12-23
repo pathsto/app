@@ -12,7 +12,7 @@
 import { claveLocal, hayLlave } from "./local";
 import { logro } from "./avisos";
 import { iniciarRecorrido } from "./atajo-cliente";
-import { guardarLugar } from "./lugar";
+import { apartadas, apartar, guardarLugar } from "./lugar";
 import { LEIDA, claveRepaso, empezada, esRepaso, intercalar, leerEstado, leida, pendientes, todasRespondidas, type EstadoCapsula, type Pendiente } from "./capsulas-repaso";
 
 interface PreguntaHtml {
@@ -92,7 +92,10 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     if (esRepaso(pregunta)) e.repasos[pregunta] = new Date().toISOString();
     guardarLocal(id);
     // Al contestar en una optativa o en una a elección, la persona la empezó: desde ahora el plan la propone.
-    if (!esRepaso(pregunta) && esLibre(tarjetaDe(id))) guardarLugar(curso, { id, seccion: "memoria" });
+    if (!esRepaso(pregunta) && esLibre(tarjetaDe(id))) {
+      guardarLugar(curso, { id, seccion: "memoria" });
+      apartar(curso, id, false);
+    }
     // Un repaso hecho es un logro (avisos.ts): sin llave, puede aparecer el aviso para guardar.
     if (esRepaso(pregunta)) logro(`repaso:${clave(id)}:${pregunta}:${e.repasos[pregunta].slice(0, 10)}`);
   }
@@ -369,7 +372,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   const huboLectura = tarjetas.some((li) => leida(estado(li.dataset.id!)));
 
   // --- Dónde está la persona en el atajo. Antes de pedir los repasos, que pueden tardar; con ellos puestos, mira otra vez.
-  const mirarRecorrido = raiz.hasAttribute("data-atajo") ? iniciarRecorrido(raiz, curso, (id) => leida(estado(id)) || (esLibre(tarjetaDe(id)) && !empezada(estado(id)))) : undefined;
+  const mirarRecorrido = raiz.hasAttribute("data-atajo") ? iniciarRecorrido(raiz, curso, (id) => leida(estado(id)) || (esLibre(tarjetaDe(id)) && (!empezada(estado(id)) || apartadas(curso).has(id)))) : undefined;
 
   // --- Los repasos de hoy, intercalados desde ahí.
   const entradas = datos.catalogo.map(({ id, sinPreguntas }) => ({ id, estado: estado(id), preguntas: sinPreguntas ? [] : ["?"] }));

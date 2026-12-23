@@ -634,6 +634,19 @@ main:has(> .contenido > .atajo-plan) .hero,
 .atajo-plan [id^="eleccion-"] {
   scroll-margin-top: 1rem;
 }
+.atajo-terminado {
+  margin-top: 1.25rem;
+}
+.atajo-terminado ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.atajo-terminado a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
 .atajo-aca {
   display: inline-block;
   padding: 0.1rem 0.6rem;

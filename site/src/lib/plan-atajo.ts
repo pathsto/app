@@ -64,7 +64,7 @@ export type Paso =
 /**
  * Por dónde seguir. Una optativa o una de un grupo, solo si es donde quedó, la empezó y no la apartó. Si no, las
  * obligatorias: donde quedó o la primera sin leer. Sin obligatorias pendientes, el primer grupo sin completar: la que ya
- * empezó o, si no empezó ninguna, elegir. null si terminó.
+ * empezó (una apartada, solo si no hay otra) o, si no empezó ninguna, elegir. null si terminó.
  */
 export function seguirEnElPlan(partes: ParteDelPlan[], { leidas, empezadas, apartadas }: Hecho, lugar: Lugar | null): Paso | null {
   const en = (p: ParteDelPlan): Paso => {
@@ -77,7 +77,8 @@ export function seguirEnElPlan(partes: ParteDelPlan[], { leidas, empezadas, apar
     const elegir = grupos(partes).find((opciones) => !opciones.some((p) => leidas.has(p.id)));
     if (!elegir) return null;
     const suyas = elegir.filter((p) => empezadas.has(p.id));
-    const empezada = suyas.find((p) => p.id === lugar?.id) ?? suyas[0];
+    const quedan = suyas.filter((p) => !apartadas.has(p.id));
+    const empezada = quedan.find((p) => p.id === lugar?.id) ?? quedan[0] ?? suyas[0];
     return empezada ? en(empezada) : { elegir };
   };
   const quedo = partes.find((p) => p.id === lugar?.id && (p.optativa || p.grupo) && empezadas.has(p.id) && !leidas.has(p.id) && !apartadas.has(p.id));

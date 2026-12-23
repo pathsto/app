@@ -1083,6 +1083,12 @@
     "elegirNota": "Alcanza con completar uno. Podés abrirlos cuando quieras.",
     "abrirCierre": "Abrir este cierre",
     "finCierre": "Fin del cierre",
+    "hayRepaso": {
+      "one": "Tenés {n} pregunta para repasar",
+      "other": "Tenés {n} preguntas para repasar"
+    },
+    "alComienzo": "Volver al comienzo del cierre",
+    "repasarAhora": "Repasar ahora",
     "alPlan": "Volver al plan",
     "volver": "Volver al recorrido",
     "otras": {

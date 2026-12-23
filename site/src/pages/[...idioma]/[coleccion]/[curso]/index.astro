@@ -57,6 +57,17 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
       : <p class="gufa-nota">{t("capsulas.resumen", { n: curso.unidades.length })} {t("capsulas.publicadas", { n: catalogo.length })}.</p>}
 
     {
+      partes && (
+        <div class="atajo-terminado" hidden data-terminado>
+          <p><strong>{t("lecciones.terminaste")}</strong> <span data-si-queres>{t("lecciones.siQueres")}</span></p>
+          <ul>
+            {cierres.map(({ grupo, suyas }) => <li data-quedan={grupo}><a href={`#eleccion-${grupo}`}>{t("lecciones.irOtras", { n: suyas.length - 1 })}</a></li>)}
+            {minutos!.optativas > 0 && <li data-quedan=""><a href="#etapas">{t("lecciones.irOptativas")}</a></li>}
+          </ul>
+        </div>
+      )
+    }
+    {
       primera && (
         <div class="acciones" data-curso-acciones>
           <a class="btn" href={primera.href} data-seguir>
@@ -65,18 +76,6 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
           {partes && <a class="btn secundario" href="#etapas" hidden data-volver>{t("lecciones.volver")}</a>}
           {cierres.map(({ grupo, suyas }) => <a class="btn secundario" href={`#eleccion-${grupo}`} hidden data-otras={grupo}>{t("lecciones.otras", { n: suyas.length - 1 })}</a>)}
           <a class="btn secundario" href={`${urlCurso(idioma, curso)}repaso/`} hidden data-repasar></a>
-        </div>
-      )
-    }
-    {
-      partes && (
-        <div class="atajo-terminado" hidden data-terminado>
-          <p><strong>{t("lecciones.terminaste")}</strong> {t("lecciones.siQueres")}</p>
-          <ul>
-            <li><a href={`${urlCurso(idioma, curso)}repaso/`}>{t("lecciones.irRepaso")}</a></li>
-            {cierres.map(({ grupo, suyas }) => <li data-quedan={grupo}><a href={`#eleccion-${grupo}`}>{t("lecciones.irOtras", { n: suyas.length - 1 })}</a></li>)}
-            {minutos!.optativas > 0 && <li data-quedan=""><a href="#etapas">{t("lecciones.irOptativas")}</a></li>}
-          </ul>
         </div>
       )
     }
@@ -250,6 +249,7 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
         const fin = document.querySelector<HTMLElement>("[data-terminado]")!;
         fin.hidden = false;
         for (const li of fin.querySelectorAll<HTMLElement>("[data-quedan]")) li.hidden = d.catalogo.every((c) => leidas.has(c.id) || (li.dataset.quedan ? c.grupo !== li.dataset.quedan : !c.optativa));
+        fin.querySelector<HTMLElement>("[data-si-queres]")!.hidden = !fin.querySelector("[data-quedan]:not([hidden])");
         // Con todo hecho, «Empezar» sobra.
         boton.hidden = !paso;
       }

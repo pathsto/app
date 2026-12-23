@@ -748,6 +748,12 @@
     "dondeCargando": "Buscando tu avance…",
     "dondeNavegador": "Tu avance está solo en este navegador. <a href=\"#guardar\">Guardalo con una llave</a> para seguir en otro dispositivo.",
     "sinJs": "Para ver tu avance, esta página necesita JavaScript. Tu avance de cada tramo también está en su página.",
+    "sinDatos": {
+      "texto": "No pudimos cargar los datos de los caminos, así que no podemos mostrar cuánto avanzaste. Lo que guardaste en este navegador sigue intacto. Revisá la conexión y probá de nuevo.",
+      "boton": "Probar de nuevo",
+      "corto": "No se pudo cargar.",
+      "arriba": "No pudimos ver dónde dejaste."
+    },
     "carreras": "Tus caminos",
     "referencias": "Qué quiere decir cada cuadrado",
     "estado": {

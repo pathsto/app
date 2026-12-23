@@ -5,13 +5,14 @@ import { fechasDeEstados, leerEstadoLocal, type EstadoLocal } from "./avance";
 import { intentosListaLocales, intentosLocales } from "./evaluarte-cliente";
 import { pruebasLocales } from "./desafio-cliente";
 import type { DatosEvaluacion } from "./aprobacion";
+import { juntarDatos, type DatosAvance, type Trozo } from "./datos-avance";
 
-export type Catalogo = { ambito: string; clase: string; version: string; antes?: string }[];
+export type Catalogo = { ambito: string; clase: string; antes?: string }[];
 /**
- * Las materias con evaluación o con desafíos escritos: con qué ámbito se guarda, su id y su versión (ver
- * catalogoEvaluaciones en contenido.ts).
+ * Las materias con evaluación o con desafíos escritos: con qué ámbito se guarda y su id (ver catalogoEvaluaciones en
+ * contenido.ts).
  */
-export type CatalogoEvaluaciones = { ambito: string; materia: string; version: string }[];
+export type CatalogoEvaluaciones = { ambito: string; materia: string }[];
 
 /** Lo de la evaluación de cada materia en este navegador: "<ámbito> <materia>" → verdadero o falso, intentos y desafíos. */
 export function evaluacionesLocales(catalogo: CatalogoEvaluaciones): Map<string, DatosEvaluacion> {
@@ -53,4 +54,28 @@ export function fechasLocales(catalogo: Catalogo): { fechas: string[]; sinFecha:
     if (e) estados.push(e);
   }
   return fechasDeEstados(estados);
+}
+
+/**
+ * Los datos de Mi avance, de todos sus trozos (datos-avance.ts). null si alguno no llegó o no es lo que tiene que ser: con
+ * una parte, lo que falta se vería como sin empezar. "viejos" si alguno ya no existe (404): el sitio se volvió a
+ * armar y esta página es la de antes. Son archivos del sitio, iguales para todos; no manda nada.
+ */
+export async function traerDatos(trozos: string[], cache: RequestCache = "default"): Promise<DatosAvance | "viejos" | null> {
+  let viejos = false;
+  try {
+    const llegaron = await Promise.all(
+      trozos.map(async (url) => {
+        const r = await fetch(url, { cache, signal: AbortSignal.timeout(20_000) });
+        if (r.status === 404) viejos = true;
+        if (!r.ok) throw new Error(`${url}: ${r.status}`);
+        const trozo = (await r.json()) as Trozo;
+        if (!Object.values(trozo).length || !Object.values(trozo).every(Array.isArray)) throw new Error(`${url}: no son datos de Mi avance`);
+        return trozo;
+      }),
+    );
+    return juntarDatos(llegaron);
+  } catch {
+    return viejos ? "viejos" : null;
+  }
 }

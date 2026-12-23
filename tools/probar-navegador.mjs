@@ -45,6 +45,7 @@ import { raiz as raizRepo } from "./carrera.mjs";
 import { reposDelBuild } from "./pie.mjs";
 import { HOSTILES } from "./hostiles.mjs";
 import { jsonEnScript } from "../site/src/lib/json-en-script.ts";
+import { juntarDatos, TOPE_TROZO_KB } from "../site/src/lib/datos-avance.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
 import { textoTramo } from "../site/src/lib/aprobacion.ts";
 import { POR_CRITERIO_PARCIAL } from "../site/src/lib/cobertura.ts";
@@ -244,13 +245,12 @@ async function probarClases() {
       const materia = clase.split("/")[0];
       await page.locator(".gufa-avance-carrera a.gufa-cuadro:not(.cargando)").first().waitFor({ timeout: 5000 });
       const enMapa = await page.evaluate(
-        ([materia, ambito]) => {
-          const { planes } = JSON.parse(document.querySelector("[data-avance-datos]").textContent);
+        ([materia, ambito, planes]) => {
           return [...document.querySelectorAll(".gufa-avance-carrera")]
             .filter((s) => planes[s.dataset.carrera].some((m) => m.id === materia && m.ambito === ambito))
             .map((s) => [s.dataset.carrera, s.querySelector(`a.gufa-cuadro[data-id="${materia}"]`).className]);
         },
-        [materia, ambito],
+        [materia, ambito, datosDeMiAvance(prefijo).planes],
       );
       assert.ok(enMapa.some(([c]) => c === enCarrera), `Mi avance no muestra ${materia} en ${enCarrera}`);
       for (const [c, clases] of enMapa) {
@@ -280,6 +280,7 @@ async function probarClases() {
   for (const ruta of ["/", "/en/", castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarPie);
   for (const ruta of ["/mi-avance/", "/en/mi-avance/"]) await probarLlevar(ruta);
   await probarMiAvanceSinSalto();
+  for (const prefijo of ["", "/en"]) await probarDatosDeMiAvance(prefijo);
   await probarJsonEnScript();
   await probarAnchoUnico([...new Set(["/", "/en/", "/mi-avance/", "/acerca/", caminoDelBuild, `${caminoDelBuild}correlatividades/`, tramoDelBuild, claseDelBuild, ...conDesafio.slice(0, 1), ...conCapsulas.slice(0, 1)])].filter((r) => existsSync(join(DIST, r, "index.html"))));
   await probarPortadaTactil();
@@ -3021,8 +3022,7 @@ async function probarEvaluarte(page) {
         await page.locator(".gufa-avance-carrera a.gufa-cuadro:not(.cargando)").first().waitFor({ timeout: 5000 });
         const enMapa = async () =>
           page.evaluate(
-            ([materia, ambito]) => {
-              const { planes } = JSON.parse(document.querySelector("[data-avance-datos]").textContent);
+            ([materia, ambito, planes]) => {
               return [...document.querySelectorAll(".gufa-avance-carrera")]
                 .filter((s) => planes[s.dataset.carrera].some((m) => m.id === materia && m.ambito === ambito))
                 .map((s) => ({
@@ -3031,7 +3031,7 @@ async function probarEvaluarte(page) {
                   estado: s.querySelector(`li[data-id="${materia}"] [data-estado]`)?.textContent ?? "",
                 }));
             },
-            [materia, ambito],
+            [materia, ambito, datosDeMiAvance(prefijo).planes],
           );
         const vistas = await enMapa();
         assert.ok(vistas.length > 0, `Mi avance no muestra ${materia}`);
@@ -3130,12 +3130,170 @@ function fueraDeLaPrueba(page, { ambito, materia, criterios }) {
   return criterios.filter((c) => !c.clases.length || c.clases.some((n) => !escritas.has(n))).map((c) => c.prefijo);
 }
 
-/** Los datos de Mi avance («» o «en»), leídos del sitio armado. Ningún texto de adentro puede traer un «<» sin escapar. */
+/**
+ * Los datos de Mi avance («», «en» o «/en»), leídos del sitio armado: la página dice en qué archivos están
+ * (site/src/lib/datos-avance.ts). Ningún texto de adentro del <script> puede traer un «<» sin escapar, y ni la lista de
+ * archivos ni un archivo pueden volver a crecer con el contenido.
+ */
 function datosDeMiAvance(prefijo) {
   const html = readFileSync(join(DIST, prefijo, "mi-avance/index.html"), "utf8");
   const [, json] = /<script[^>]* data-avance-datos[^>]*>([^]*?)<\/script>/.exec(html);
   assert.ok(!json.includes("<"), `los datos de ${prefijo}/mi-avance/ no van escapados`);
-  return JSON.parse(json);
+  const { trozos } = JSON.parse(json);
+  return juntarDatos(
+    trozos.map((url) => {
+      assert.match(url, /^\/medios\/avance\/[0-9a-f]{16}\.json$/, "la dirección de un archivo de datos no lleva nada más que su huella");
+      const texto = readFileSync(join(DIST, url), "utf8");
+      assert.ok(Buffer.byteLength(texto) <= TOPE_TROZO_KB * 1024, `${url} pasa los ${TOPE_TROZO_KB} KB`);
+      return JSON.parse(texto);
+    }),
+  );
+}
+
+/**
+ * Mi avance con lo guardado de antes: lo de una versión anterior del sitio (también con las claves viejas,
+ * gufa:<clase>) se lee igual. Los pedidos de datos son los mismos con avance y sin avance, y no llevan nada de quien
+ * estudia. Y si un archivo de datos no llega: lo dice en un role="alert", no dibuja progreso en cero, no toca lo
+ * guardado, la llave sigue a mano y «Probar de nuevo» lo dibuja.
+ */
+async function probarDatosDeMiAvance(prefijo) {
+  const nombre = `${prefijo}/mi-avance/ datos`;
+  const api = apiFalsa();
+  const errores = [];
+  try {
+    const { catalogo, planes } = datosDeMiAvance(prefijo);
+    // La primera y otra que antes se guardaba con el camino (un tramo que pasó a ser común), las dos con su clave vieja.
+    const elegidas = [catalogo.find((c) => !c.antes), catalogo.find((c) => c.antes)].filter(Boolean);
+    assert.ok(elegidas.length, "no hay clases en el catálogo");
+    const paso = (id) => ({ completos: [id], fechas: { [id]: "2026-11-02T12:00:00.000Z" }, entregas: { [id]: "lo mío" }, autoev: {} });
+    const claves = elegidas.map((c) => (c.antes ? `gufa:${c.antes}:${c.clase}` : `gufa:${c.clase}`));
+    const guardado = Object.fromEntries(claves.map((k, i) => [k, JSON.stringify(paso(`paso-${i + 1}`))]));
+    const leer = (page) => page.evaluate(() => Object.fromEntries(Object.entries({ ...localStorage }).filter(([k]) => k.startsWith("gufa:")).sort()));
+    const visita = async (conAvance, alAbrir) => {
+      const { contexto, page } = await abrirConApi(api, errores);
+      try {
+        await page.goto(`${base}/`, { waitUntil: "load" });
+        if (conAvance) await page.evaluate((g) => Object.entries(g).forEach(([k, v]) => localStorage.setItem(k, v)), guardado);
+        const pedidos = [];
+        page.on("request", (r) => pedidos.push(`${r.method()} ${r.url()} ${r.postData() ?? ""}`));
+        await alAbrir(page);
+        // Todos, también los repetidos: pedir algo de más solo con avance ya lo delata.
+        return pedidos.sort();
+      } finally {
+        await contexto.close();
+      }
+    };
+    const dibujada = (page) => page.locator(".gufa-avance-carrera a.gufa-cuadro:not(.cargando)").first().waitFor({ timeout: 5000 });
+    const conLoGuardado = async (page) => {
+      await dibujada(page);
+      const pintadas = await page.locator(".gufa-avance-carrera a.gufa-cuadro.en-curso, .gufa-avance-carrera a.gufa-cuadro.aprobada").evaluateAll((xs) => xs.map((x) => x.dataset.id));
+      for (const c of elegidas) assert.ok(pintadas.includes(c.clase.split("/")[0]), `${c.clase} no aparece empezada`);
+      const ahora = await leer(page);
+      assert.deepEqual(Object.values(ahora).sort(), Object.values(guardado).sort(), "lo guardado cambió");
+      elegidas.forEach((c, i) => assert.equal(ahora[`gufa:${c.ambito}:${c.clase}`], guardado[claves[i]], `${claves[i]} no pasó a la clave nueva`));
+    };
+
+    const sin = await visita(false, async (page) => {
+      await page.goto(`${base}${prefijo}/mi-avance/`, { waitUntil: "load" });
+      await dibujada(page);
+    });
+    const con = await visita(true, async (page) => {
+      await page.goto(`${base}${prefijo}/mi-avance/`, { waitUntil: "load" });
+      await conLoGuardado(page);
+    });
+    const deDatos = sin.filter((x) => x.includes("/medios/avance/"));
+    assert.ok(deDatos.length > 0, "no pidió ningún archivo de datos");
+    assert.equal(new Set(deDatos).size, deDatos.length, "pide dos veces un archivo de datos");
+    assert.deepEqual(con, sin, "los pedidos cambian según el avance");
+    const erroresAntes = errores.length;
+    const trozo = new URL(deDatos.at(-1).split(" ")[1]).pathname;
+
+    // Mientras llegan, quien ya empezó no lee que no completó nada.
+    await visita(true, async (page) => {
+      let soltar;
+      const espera = new Promise((ok) => (soltar = ok));
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.route("**/medios/avance/**", (r) => espera.then(() => r.continue()));
+      await page.goto(`${base}${prefijo}/mi-avance/`, { waitUntil: "domcontentloaded" });
+      await page.waitForTimeout(300);
+      const arriba = page.locator("#avance-seguir-texto");
+      const empezar = await arriba.getAttribute("data-empezar");
+      assert.ok(empezar && (await arriba.textContent()) !== empezar, "mientras carga, dice que no completó ningún paso");
+      assert.ok(await page.locator("#avance-seguir").isHidden(), "mientras carga, ofrece empezar");
+      const [alto, antes] = await arriba.evaluate((p) => {
+        const otro = p.cloneNode();
+        otro.removeAttribute("style");
+        otro.textContent = p.dataset.empezar;
+        p.after(otro);
+        const altos = [p.offsetHeight, otro.offsetHeight];
+        otro.remove();
+        return altos;
+      });
+      assert.ok(Math.abs(alto - antes) <= 1, `mientras carga, el texto de arriba cambia de alto (${antes} → ${alto} px) y corre lo de abajo`);
+      soltar();
+      await conLoGuardado(page);
+      assert.notEqual(await arriba.textContent(), empezar, "con los datos, no dice dónde dejó");
+    });
+
+    // La página es de antes de un despliegue y sus archivos ya no están: «Probar de nuevo» trae la nueva.
+    await visita(true, async (page) => {
+      let nueva = false;
+      await page.route(`**${trozo}`, (r) => (nueva ? r.continue() : r.fulfill({ status: 404, headers: { "cache-control": "public, max-age=31536000, immutable" }, body: "" })));
+      await page.goto(`${base}${prefijo}/mi-avance/`, { waitUntil: "load" });
+      const boton = page.locator("[data-sin-datos] button");
+      await boton.waitFor({ timeout: 5000 });
+      assert.deepEqual(await leer(page), guardado, "con un 404: cambió lo guardado");
+      page.on("request", (r) => r.isNavigationRequest() && (nueva = true));
+      await Promise.all([page.waitForEvent("load"), boton.click()]);
+      await conLoGuardado(page);
+    });
+
+    // Un archivo no llega (el último), llega con error, o llega otra cosa (la página de un portal de wifi).
+    for (const [como, falla] of [
+      ["sin red", (r) => r.abort()],
+      ["con un 503", (r) => r.fulfill({ status: 503, body: "" })],
+      ["con un JSON vacío", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" })],
+      ["con otra página", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><p>wifi</p>" })],
+    ]) {
+      await visita(true, async (page) => {
+        await page.route(`**${trozo}`, falla);
+        await page.goto(`${base}${prefijo}/mi-avance/`, { waitUntil: "load" });
+        const aviso = page.locator("[data-sin-datos] [role=alert]");
+        const boton = aviso.locator("button");
+        await boton.waitFor({ state: "visible", timeout: 5000 });
+        const nada = async (cuando) => {
+          assert.deepEqual(await leer(page), guardado, `${como}, ${cuando}: cambió lo guardado`);
+          assert.equal(await page.locator("a.gufa-cuadro:not(.cargando), .gufa-tira [role=gridcell]").count(), 0, `${como}, ${cuando}: dibujó progreso sin los datos`);
+          const estados = await page.locator("[data-total], [data-repaso-estado], [data-demostrado], [data-resumen], .gufa-avance-lista [data-estado]").allTextContents();
+          assert.ok(await page.locator("#avance-seguir").isHidden(), `${como}, ${cuando}: ofrece empezar como si no hubiera avance`);
+          assert.ok(estados.every((x) => !/\d/.test(x)), `${como}, ${cuando}: muestra un número sin los datos: ${estados.find((x) => /\d/.test(x))}`);
+        };
+        await nada("al abrir");
+        assert.ok(await page.locator("#guardar [data-crear]").isVisible(), `${como}: no se puede guardar el avance`);
+        // Otra vez sin suerte: el aviso sigue, con el foco en el botón.
+        await boton.focus();
+        await page.keyboard.press("Enter");
+        await page.waitForFunction(() => document.activeElement?.matches("[data-sin-datos] button:not([aria-disabled])"), null, { timeout: 5000 });
+        await nada("al reintentar");
+        await page.unroute(`**${trozo}`);
+        // Una vez vuelve sola, con la señal; las otras, con el botón.
+        if (como === "sin red") await page.evaluate(() => dispatchEvent(new Event("online")));
+        else await page.keyboard.press("Enter");
+        await conLoGuardado(page);
+        assert.ok(await page.locator("#avance-seguir").isVisible(), `${como}: después de cargar no ofrece seguir`);
+        assert.equal(await boton.count(), 0, `${como}: el aviso queda después de cargar`);
+        assert.ok(await page.evaluate(() => document.activeElement !== document.body), `${como}: se perdió el foco al sacar el aviso`);
+      });
+    }
+    // Los errores de la red provocada se ven en la consola; ningún otro.
+    const raros = errores.slice(erroresAntes).filter((e) => !/Failed to load resource|ERR_FAILED/.test(e));
+    assert.deepEqual([...errores.slice(0, erroresAntes), ...raros], [], "errores en la consola");
+    assert.deepEqual(api.afuera, [], "pidió cosas a otro sitio");
+    console.log(`ok ${nombre} (${deDatos.length} archivos para ${catalogo.length} clases y ${Object.keys(planes).length} camino(s), iguales con avance y sin avance; lo guardado antes se lee; sin un archivo, avisa y no toca nada)`);
+  } catch (e) {
+    fallas.push(nombre);
+    console.error(`FALLA ${nombre}: ${e.message}`);
+  }
 }
 
 /** Una de las dos pruebas: sorteo, corrección, puntaje, explicaciones, otro intento y el resultado guardado. */
@@ -3349,8 +3507,7 @@ async function probarPruebasDesafio(page) {
   const textos = (i) => JSON.parse(readFileSync(join(raizRepo, "site/src/textos", `${i}.json`), "utf8"));
   const t = crearTraductor(idioma, textos(idioma), textos("es"));
   const enMapa = await page.evaluate(
-    ([materia, ambito]) => {
-      const { planes } = JSON.parse(document.querySelector("[data-avance-datos]").textContent);
+    ([materia, ambito, planes]) => {
       return [...document.querySelectorAll(".gufa-avance-carrera")]
         .filter((s) => planes[s.dataset.carrera].some((m) => m.id === materia && m.ambito === ambito))
         .map((s) => {
@@ -3358,7 +3515,7 @@ async function probarPruebasDesafio(page) {
           return { total: m.desafios?.length ?? 0, clases: s.querySelector(`.gufa-cuadro[data-id="${materia}"]`)?.className ?? "", estado: s.querySelector(`li[data-id="${materia}"] [data-estado]`)?.textContent ?? "" };
         });
     },
-    [materia, ambito],
+    [materia, ambito, datosDeMiAvance(prefijo).planes],
   );
   assert.ok(enMapa.length > 0, `Mi avance no muestra ${materia}`);
   for (const { total, clases, estado } of enMapa) {

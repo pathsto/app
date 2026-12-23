@@ -20,13 +20,15 @@
 // llave (crearla, mostrar el link y el QR, sincronizar, bajar el archivo, salir, borrar) y recuperarlo (pegar el link o
 // subir el archivo). La lógica está en lib/llevar-pagina.ts y lib/sesion-cliente.ts; el porqué, en docs/llevar-avance.md.
 // El link de una llave es esta página con la clave después del #.
-// El build deja el plan, las clases y sus pasos; el navegador calcula y dibuja.
+// El build deja el plan, las clases y sus pasos en archivos aparte (lib/datos-avance.ts), los mismos para todos: la página
+// no crece con cada clase nueva. El navegador los trae, calcula y dibuja. Si falta alguno, no dibuja nada a medias: lo
+// dice, con un botón para probar de nuevo, y no toca lo guardado.
 import Pagina from "../../layouts/Pagina.astro";
 import MapaPlan from "../../components/MapaPlan.astro";
 import PreguntaAlias from "../../components/PreguntaAlias.astro";
-import { idiomas, parametroIdioma, prefijo, planConAvance, catalogoAvance, catalogoEvaluaciones, catalogoRepaso } from "../../lib/contenido";
-import { planesDeCarreras, clasesDelPlan } from "../../lib/indice";
-import { catalogoDecisiones } from "../../lib/decision";
+import { idiomas, parametroIdioma, prefijo } from "../../lib/contenido";
+import { planesDeCarreras } from "../../lib/indice";
+import { datosAvance, trozosDeAvance } from "../../lib/datos-avance-sitio";
 import { jsonEnScript } from "../../lib/json-en-script";
 import { traductor } from "../../lib/textos";
 
@@ -36,31 +38,12 @@ export function getStaticPaths() {
 const { idioma } = Astro.props as { idioma: string };
 const t = traductor(idioma);
 const ir = prefijo(idioma);
-const lista = planesDeCarreras(idioma).map((carrera) => ({ carrera, plan: planConAvance(carrera, idioma) }));
-const catalogo = catalogoAvance(idioma);
-const evaluaciones = catalogoEvaluaciones(idioma);
-const repasos = catalogoRepaso(
-  idioma,
-  [...new Set(["es", "en"].map((i) => traductor(i)("evaluarte.lista.esencial")))],
-  (n, titulo) => t("vf.clase", { n, titulo }),
-);
-const decisiones = catalogoDecisiones(idioma);
-// Cada clase publicada: "<ámbito> <clase>" → su título, su materia y su link (el de la primera carrera que la tiene).
-const clasesPublicadas: Record<string, { titulo: string; materia: string; href: string }> = {};
-for (const { carrera } of lista)
-  for (const c of clasesDelPlan(carrera, idioma))
-    clasesPublicadas[`${c.ambito} ${c.id}`] ??= { titulo: c.titulo, materia: carrera.materias.find((m) => m.id === c.materia)!.titulo, href: c.href };
-const primeraClase = Object.values(clasesPublicadas)[0];
-// Lo que lee el script de abajo. En un <script> y no en atributos data-*, donde cada comilla pesa seis bytes (&quot;). Los
-// títulos y enunciados pueden traer HTML: jsonEnScript evita que alguno cierre el <script>.
-const datosAvance = jsonEnScript({
-  catalogo,
-  evaluaciones,
-  clases: clasesPublicadas,
-  decisiones,
-  repasos,
-  planes: Object.fromEntries(lista.map(({ carrera, plan }) => [carrera.id, plan])),
-});
+const datos = datosAvance(idioma);
+const lista = planesDeCarreras(idioma).map((carrera) => ({ carrera, plan: datos.planes[carrera.id] }));
+const primeraClase = Object.values(datos.clases)[0];
+// Lo que lee el script de abajo: dónde están los datos. jsonEnScript evita que algún texto cierre el <script>.
+const trozos = trozosDeAvance(datos).map((x) => x.url);
+const datosAvanceJson = jsonEnScript({ trozos });
 const etiqueta = (m: { titulo: string; paso: number }) => t("avance.cargando", { t: m.titulo, n: m.paso });
 const niveles = t.lista("avance.ley.niveles");
 // Lo que necesita lib/llevar-pagina.ts: los textos, con las dos formas de un plural ({n} y {nombre} se llenan en el navegador).
@@ -115,6 +98,23 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         </div>
       )
     }
+    {/* Antes de pintar: si hay clases empezadas en este navegador, «Todavía no completaste ningún paso» es falso. Cuál fue la
+        última se sabe recién con los datos: hasta ahí dice que la está buscando y el botón deja su lugar vacío. */}
+    <script is:inline define:vars={{ buscando: t("avance.cargandoCorto") }}>
+      (() => {
+        try {
+          if (!Object.keys(localStorage).some((k) => /^gufa:.*\/\d+$/.test(k))) return;
+        } catch {
+          return;
+        }
+        const p = document.getElementById("avance-seguir-texto");
+        p.dataset.empezar = p.textContent;
+        p.style.minHeight = `${p.offsetHeight}px`; // el alto que tenía, así lo de abajo no se corre
+        p.textContent = buscando;
+        const boton = document.getElementById("avance-seguir");
+        if (boton) boton.style.visibility = "hidden";
+      })();
+    </script>
   </Fragment>
   <img slot="arte" class="arte" src="/ilustraciones/bici.svg" alt="" width="460" height="300" />
   <div class="gufa-avance" data-llevar>
@@ -138,7 +138,12 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         }
       })();
     </script>
-    <script type="application/json" data-avance-datos set:html={datosAvance} />
+    <script type="application/json" data-avance-datos set:html={datosAvanceJson} />
+    {/* Los datos se empiezan a bajar ya, sin esperar al módulo. Con un script y no con <link>: sin JS no se usan. */}
+    <script is:inline>
+      for (const url of JSON.parse(document.currentScript.previousElementSibling.textContent).trozos)
+        document.head.append(Object.assign(document.createElement("link"), { rel: "preload", href: url, as: "fetch", crossOrigin: "" }));
+    </script>
     <script type="application/json" data-llevar-datos set:html={JSON.stringify(datosLlevar)} />
     <p id="avance-donde" class="gufa-avance-donde">{t("avance.dondeCargando")}</p>
     {/* Dónde está el avance, antes de pintar (repite donde() del script de abajo): el renglón llega con su largo. */}
@@ -159,9 +164,11 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       <p><button type="button" class="btn" data-desde-link-si>{t("llevar.recuperar.si")}</button></p>
     </div>
     <noscript><p class="gufa-aviso">{t("avance.sinJs")}</p></noscript>
+    {/* Si no llegan los datos: el aviso (role="alert") entra recién ahí, y el lector de pantalla lo lee. */}
+    <div class="sin-datos" data-sin-datos data-texto={t("avance.sinDatos.texto")} data-boton={t("avance.sinDatos.boton")} data-corto={t("avance.sinDatos.corto")} data-arriba={t("avance.sinDatos.arriba")} data-buscando={t("avance.cargandoCorto")}></div>
 
     {
-      decisiones.length > 0 && (
+      datos.decisiones.length > 0 && (
         <section class="seccion gufa-decisiones" aria-labelledby="titulo-decisiones">
           <h2 id="titulo-decisiones">{t("avance.decisiones.titulo")}</h2>
           <p class="lead">{t("avance.decisiones.lead")}</p>
@@ -516,8 +523,12 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     border: 0;
     margin: 0;
   }
-  .gufa-avance .desde-link > * + * {
+  .gufa-avance .desde-link > * + *,
+  .gufa-avance .sin-datos .gufa-aviso > * + * {
     margin-top: 0.75rem;
+  }
+  .gufa-avance .sin-datos .gufa-aviso {
+    margin-top: 1rem;
   }
   .gufa-avance .llevar-grilla {
     display: grid;
@@ -976,9 +987,8 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   import { llaveGuardada } from "../../lib/sesion-cliente";
   import { iniciarLlevar } from "../../lib/llevar-pagina";
   import { actividad, avanceDeCarrera, contar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
-  import { estadoLocal, evaluacionesLocales, fechasLocales, pasosLocales, type Catalogo, type CatalogoEvaluaciones } from "../../lib/avance-cliente";
+  import { estadoLocal, evaluacionesLocales, fechasLocales, pasosLocales, traerDatos } from "../../lib/avance-cliente";
   import { bienDespues, comparar, decisionesTomadas, ultimaClase, NO_SE, type Respuestas } from "../../lib/decisiones";
-  import type { DecisionDelCatalogo } from "../../lib/decision";
   import { textoTramo } from "../../lib/aprobacion";
   import { tPagina } from "../../lib/textos";
   import { enLista } from "../../lib/traductor";
@@ -988,17 +998,6 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
   const t = tPagina();
   const raiz = document.querySelector<HTMLElement>(".gufa-avance")!;
-  const datos: {
-    catalogo: Catalogo;
-    evaluaciones: CatalogoEvaluaciones;
-    /** "<ámbito> <clase>" → su título, su tramo y su enlace. */
-    clases: Record<string, { titulo: string; materia: string; href: string }>;
-    decisiones: DecisionDelCatalogo[];
-    repasos: MateriaParaRepaso[];
-    /** Por id de camino. */
-    planes: Record<string, MateriaDelPlan[]>;
-  } = JSON.parse(raiz.querySelector("[data-avance-datos]")!.textContent!);
-  const { catalogo, evaluaciones: catalogoEv, clases: clasesPublicadas, repasos: materiasRepaso } = datos;
   const $ = (id: string) => document.getElementById(id)!;
   // Si el último toque fue con el dedo: el primer toque en un cuadrado muestra su detalle en vez de seguir el enlace.
   let conDedo = false;
@@ -1007,12 +1006,6 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   const svg = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const TILDE = svg('<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="3"/>');
 
-  // --- De dónde sale el avance: de este navegador (con lo que haya traído la llave, si hay una).
-  const hechos = pasosLocales(catalogo);
-  const evaluaciones = evaluacionesLocales(catalogoEv);
-  const fechas = Promise.resolve(fechasLocales(catalogo));
-  // Cuándo tocó cada clase por última vez: "<ámbito> <clase>" → fecha.
-  const ultimas = new Map<string, string | null>(catalogo.map(({ ambito, clase, antes }) => [`${ambito} ${clase}`, ultimaFecha(estadoLocal(ambito, clase, antes))]));
   // Dónde está: con llave, su nombre; sin llave, un enlace a guardarlo (abajo, en esta página). Al cambiar la llave
   // (crearla, salir, borrar), se pone al día.
   const donde = () => {
@@ -1027,7 +1020,87 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   addEventListener("gufa:avance", () => {
     if (!("ocupado" in raiz.dataset)) location.reload();
   });
-  iniciarLlevar(raiz);
+  // Guardar, llevar y recuperar no necesitan los datos: andan aunque no lleguen. Para ir a una tarjeta (#guardar) se espera
+  // a que lo de arriba esté dibujado.
+  let dibujada = () => {};
+  iniciarLlevar(raiz, new Promise<void>((ok) => (dibujada = ok)));
+
+  // --- El catálogo, que está en archivos aparte. Mientras no llegue entero no se dibuja nada: con una parte, lo que falta
+  // se vería como sin empezar. No se escribe nada en lo guardado.
+  const { trozos } = JSON.parse(raiz.querySelector("[data-avance-datos]")!.textContent!) as { trozos: string[] };
+  const datos = await datosOReintento();
+  const { catalogo, evaluaciones: catalogoEv, clases: clasesPublicadas, repasos: materiasRepaso } = datos;
+
+  /** Trae los datos; si no se puede, lo dice y espera a «Probar de nuevo» o a que vuelva la señal. */
+  async function datosOReintento() {
+    const aviso = raiz.querySelector<HTMLElement>("[data-sin-datos]")!;
+    const esperas = [...raiz.querySelectorAll<HTMLElement>("[data-decisiones-estado], [data-repaso-estado], [data-total], [data-demostrado] > p, .gufa-avance-lista [data-estado]")];
+    const buscando = esperas.map((x) => x.textContent);
+    // Arriba, si hay clases empezadas, el script en línea ya sacó «Todavía no completaste ningún paso» (data-empezar).
+    const arriba = $("avance-seguir-texto");
+    const empezar = arriba.dataset.empezar;
+    const decirArriba = (texto: string) => {
+      if (empezar !== undefined) arriba.textContent = texto;
+    };
+    for (let intento = 0; ; intento++) {
+      // Al reintentar, sin la caché: un 404 de un despliegue a medias podría haber quedado guardado.
+      const llegaron = await traerDatos(trozos, intento ? "reload" : "default");
+      if (llegaron && llegaron !== "viejos") {
+        // Si el foco estaba en el botón, que no se pierda al sacarlo.
+        const conFoco = aviso.contains(document.activeElement);
+        aviso.replaceChildren();
+        decirArriba(empezar!);
+        arriba.style.removeProperty("min-height");
+        document.getElementById("avance-seguir")?.style.removeProperty("visibility");
+        if (conFoco) {
+          const titulo = raiz.querySelector<HTMLElement>("#titulo-repaso")!;
+          titulo.tabIndex = -1;
+          titulo.focus();
+        }
+        return llegaron;
+      }
+      // La página es de antes de un despliegue y sus archivos ya no están: hace falta la nueva. Solo después de un reintento,
+      // así no queda recargándose sola.
+      if (llegaron === "viejos" && intento) {
+        location.reload();
+        await new Promise(() => {});
+      }
+      dibujada();
+      for (const x of esperas) x.textContent = aviso.dataset.corto!;
+      decirArriba(aviso.dataset.arriba!);
+      const caja = document.createElement("div");
+      caja.className = "gufa-aviso";
+      caja.setAttribute("role", "alert");
+      const texto = document.createElement("p");
+      texto.textContent = aviso.dataset.texto!;
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "btn";
+      boton.textContent = aviso.dataset.boton!;
+      const pie = document.createElement("p");
+      pie.append(boton);
+      caja.append(texto, pie);
+      const conFoco = aviso.contains(document.activeElement);
+      aviso.replaceChildren(caja);
+      if (conFoco) boton.focus();
+      await new Promise<void>((ok) => {
+        boton.addEventListener("click", () => ok(), { once: true });
+        addEventListener("online", () => ok(), { once: true });
+      });
+      // aria-disabled y no disabled: con disabled, el foco se perdería.
+      boton.setAttribute("aria-disabled", "true");
+      boton.textContent = aviso.dataset.buscando!;
+      decirArriba(aviso.dataset.buscando!);
+      esperas.forEach((x, i) => (x.textContent = buscando[i]));
+    }
+  }
+
+  // --- De dónde sale el avance: de este navegador (con lo que haya traído la llave, si hay una).
+  const hechos = pasosLocales(catalogo);
+  const evaluaciones = evaluacionesLocales(catalogoEv);
+  const fechas = Promise.resolve(fechasLocales(catalogo));
+  // Cuándo tocó cada clase por última vez: "<ámbito> <clase>" → fecha.
+  const ultimas = new Map<string, string | null>(catalogo.map(({ ambito, clase, antes }) => [`${ambito} ${clase}`, ultimaFecha(estadoLocal(ambito, clase, antes))]));
 
   // --- Seguí donde dejaste: la clase con el paso completado más nuevo.
   function ultimaFecha(e: { fechas: Record<string, string> } | null): string | null {
@@ -1522,4 +1595,5 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       });
     }
   }
+  dibujada();
 </script>

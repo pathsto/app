@@ -326,6 +326,8 @@ html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampli
 .gufa-mas-adelante > :not(summary) { max-width: 36rem; }
 .gufa-mas-adelante > section { padding: 0; }
 .gufa-mas-adelante h3 { margin: 1.75rem 0 .5rem; }
+.gufa-mas-adelante > section > :is(details, .gufa-nota) { margin-bottom: .75rem; }
+.gufa-mas-adelante > section > details { margin-top: .75rem; }
 .gufa-evaluarte .gufa-boton, .gufa-vf .gufa-boton { margin-top: .9rem; }
 .gufa-cotejo { padding-inline-start: 1.2rem; }
 .gufa-cotejo li.gufa-casilla { list-style: none; margin-inline-start: -1.2rem; }

@@ -19,6 +19,7 @@ Es una prueba de concepto: lo mínimo para estudiar una clase con el progreso gu
 | Esquemas de clase, tramo, camino, base de tramos comunes, recursos y autoevaluación | `schemas/` | JSON Schema 2020-12 |
 | Validador (el build del sitio falla si el contenido no cumple) | `tools/validar.mjs` | Node + Ajv |
 | Índice de cada repo de contenido: el árbol del camino o la base, con el que el sitio arma la barra, los mapas y la portada ([docs/indice.md](docs/indice.md)) | `tools/indice.mjs`, `schemas/indice.schema.json` | Node |
+| Reparto del recorrido de navegador en el CI y control de que no falte ninguna prueba ([docs/ci.md](docs/ci.md)) | `tools/partes.mjs` | Node |
 | Peso de cada página del sitio armado y tope que controla el CI ([docs/peso.md](docs/peso.md)) | `tools/peso.mjs` | Node |
 | Idiomas: huellas de las traducciones y qué falta traducir | `tools/idiomas.mjs`, `tools/traducir.mjs` | Node |
 | Imágenes, fórmulas y diagramas de los Markdown: lo que controla el validador y cómo los arma el sitio | `tools/medios.mjs` | marked, KaTeX, beautiful-mermaid, sharp |

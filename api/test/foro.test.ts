@@ -39,7 +39,7 @@ function armar(opciones: { env?: Record<string, string>; limite?: Limitador; lim
 
 const b64 = (n: number) => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(n)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
-/** Una llave con su bulto creado, como la de un navegador que guardó su avance. */
+/** Una llave con su blob creado, como la de un navegador que guardó su avance. */
 async function llave(): Promise<{ id: string; token: string }> {
   const k = { id: b64(16), token: b64(32) };
   const r = await app.request(`/api/avance/${k.id}`, {

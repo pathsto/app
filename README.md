@@ -27,7 +27,7 @@ Es una prueba de concepto: lo mínimo para estudiar una clase con el progreso gu
 | Camino ficticio mínimo y su base de tramos comunes, para los tests y para probar el sitio; una config con otro camino ficticio más, para probar que un camino se suma solo por config | `tools/ejemplo/`, `tools/ejemplo-base/`, `tools/fixtures/sumar-carrera/` | JSON + Markdown |
 | Cursos en cápsulas: esquemas, validador, curso ficticio de ejemplo y la vista de tarjetas con repaso espaciado ([docs/capsulas.md](docs/capsulas.md)) | `schemas/capsulas.schema.json`, `schemas/capsula.schema.json`, `tools/capsulas.mjs`, `tools/ejemplo-capsulas/`, `site/src/lib/capsulas*.ts` | Node + Ajv, Astro |
 | Sitio estático que muestra la clase paso a paso, con plantillas propias en el estilo Taller ([docs/diseno.md](docs/diseno.md)) | `site/` | Astro |
-| Llevar el avance a otro dispositivo: el navegador lo cifra con una llave y la API guarda el bulto cifrado ([docs/llevar-avance.md](docs/llevar-avance.md)) | `site/src/lib/llevar.ts`, `llave.ts`, `sesion-cliente.ts`, `api/` | Web Crypto, Hono en TypeScript, D1 |
+| Llevar el avance a otro dispositivo: el navegador lo cifra con una llave y la API guarda el blob cifrado ([docs/llevar-avance.md](docs/llevar-avance.md)) | `site/src/lib/llevar.ts`, `llave.ts`, `sesion-cliente.ts`, `api/` | Web Crypto, Hono en TypeScript, D1 |
 | Despliegue | `wrangler.toml`, `deploy/` | Worker de Cloudflare con archivos estáticos |
 
 ## De dónde sale el contenido
@@ -119,7 +119,7 @@ El material de cada camino está en castellano y en inglés en su mismo repo: ca
 
 ### Dónde queda el avance
 
-No hay perfil ni cuentas. El sitio guarda en el navegador qué pasos de cada clase completó la persona, sus respuestas y sus entregas (`gufa:<camino o base>:<clase>` en localStorage). Para seguir en otro dispositivo, Mi avance crea una llave: el navegador cifra el avance y la API guarda solo el bulto cifrado; la llave es un link y se recupera con él, con su QR o con el archivo de respaldo ([docs/llevar-avance.md](docs/llevar-avance.md)). Mi avance muestra el del navegador, dice si viaja con una llave y, al final, junta el alias, la llave y recuperar: arriba, en todas las páginas, es un solo enlace. Arriba muestra la última clase en la que completó un paso, para seguir, y las decisiones antes de leer que tomó, primero las que todavía no comparó con su chequeo ([docs/decision.md](docs/decision.md)). Un tramo sin evaluación está aprobado cuando terminó todas las clases de su programa; uno con evaluación, cuando cumple su regla, que incluye las pruebas de sus desafíos marcadas en la página de cada uno ([docs/evaluacion.md](docs/evaluacion.md)), y Mi avance lo muestra como «aprobado para vos». Si su evaluación cubre solo un tramo de clases (`evaluacion.clases`), la regla aprueba esas clases («Clases 1 a 7: aprobadas para vos») y el tramo, cuando además terminó las demás.
+No hay perfil ni cuentas. El sitio guarda en el navegador qué pasos de cada clase completó la persona, sus respuestas y sus entregas (`gufa:<camino o base>:<clase>` en localStorage). Para seguir en otro dispositivo, Mi avance crea una llave: el navegador cifra el avance y la API guarda solo el blob cifrado; la llave es un link y se recupera con él, con su QR o con el archivo de respaldo ([docs/llevar-avance.md](docs/llevar-avance.md)). Mi avance muestra el del navegador, dice si viaja con una llave y, al final, junta el alias, la llave y recuperar: arriba, en todas las páginas, es un solo enlace. Arriba muestra la última clase en la que completó un paso, para seguir, y las decisiones antes de leer que tomó, primero las que todavía no comparó con su chequeo ([docs/decision.md](docs/decision.md)). Un tramo sin evaluación está aprobado cuando terminó todas las clases de su programa; uno con evaluación, cuando cumple su regla, que incluye las pruebas de sus desafíos marcadas en la página de cada uno ([docs/evaluacion.md](docs/evaluacion.md)), y Mi avance lo muestra como «aprobado para vos». Si su evaluación cubre solo un tramo de clases (`evaluacion.clases`), la regla aprueba esas clases («Clases 1 a 7: aprobadas para vos») y el tramo, cuando además terminó las demás.
 
 Mi avance se lee como un gráfico de contribuciones: los cuadrados se pintan más fuerte cuanto más avanzás, en cinco niveles de un mismo tono (`nivel()` en `site/src/lib/avance.ts`): nada (0 %), poco (más de 0 y menos del 40 %), la mitad (desde el 40 %), casi (desde el 70 %) y completa (100 %). En un tramo, el porcentaje es de pasos completos sobre los pasos de sus clases publicadas (aprobado es siempre completo); en la tira de actividad, los pasos de ese día sobre los del día con más pasos del año. Los tramos que se pueden cursar llevan borde lleno, y los que tienen correlativas pendientes, borde punteado («más adelante»; igual se pueden abrir): no son un tono de la escala. Un tramo sin clases publicadas no cuenta como «para cursar»: queda «todavía sin clases», con el borde fino. En la página de cada camino los tramos van numerados en orden y el siguiente lleva «Seguí por acá»; los que todavía no tienen clases lo dicen. Para la tira, cada paso guarda cuándo se completó: en el navegador (`fechas` en `gufa:<camino o base>:<clase>`). Los pasos completados antes de que se guardara la fecha no tienen: cuentan para el avance del tramo y no aparecen en la tira, que dice cuántos son. El navegador agrupa los pasos por día en su zona horaria.
 
@@ -173,7 +173,7 @@ Después de `npm run build`, `npm run peso` dice cuánto pesa el sitio y qué oc
 
 Después de `npm run build`, `npm run probar:navegador` abre cada clase del sitio compilado en Chromium, en cada idioma, contesta la pregunta previa y avanza dos pasos más, y falla si hay errores en la consola o si el avance no quedó guardado con el id que corresponde (el de la base, en un tramo común). También prueba la llave en Mi avance de punta a punta con dos navegadores y una API falsa, el alias (que viaje cifrado y que cambiarlo en un navegador llegue al otro) y el aviso para guardar (que aparezca después del primer logro y no antes, entre pasos sin llevarse el foco, y que «Ahora no» o Esc lo saquen). La primera vez instalá el navegador con `npx playwright install --only-shell chromium`.
 
-Después de `npm run build`, `npm run probar:local` levanta el Worker con `wrangler dev` y una D1 local nueva, y prueba las páginas y la API de avances de punta a punta (crear, leer, reemplazar y borrar un bulto). Es lo que corre el job «Docker Compose» de CI, que conserva el nombre porque es un check requerido.
+Después de `npm run build`, `npm run probar:local` levanta el Worker con `wrangler dev` y una D1 local nueva, y prueba las páginas y la API de avances de punta a punta (crear, leer, reemplazar y borrar un blob). Es lo que corre el job «Docker Compose» de CI, que conserva el nombre porque es un check requerido.
 
 GitHub Actions corre todo esto en cada pull request y en `main` (`.github/workflows/ci.yml`), con el camino y la base de ejemplo y con el `main` de cada camino y cada base. No despliega nada.
 
@@ -205,18 +205,18 @@ El esquema completo está en `schemas/clase.schema.json`. Para sumar una clase, 
 
 ## API
 
-Todo bajo `/api`, en el mismo origen que el sitio, dentro del Worker de `wrangler.toml` (`api/src/app.ts`), con D1. Guarda solo los bultos cifrados de «Llevar mi avance»: una fila por llave, con el hash del token, el bulto y su versión. Nada por persona, ni mail, ni IP.
+Todo bajo `/api`, en el mismo origen que el sitio, dentro del Worker de `wrangler.toml` (`api/src/app.ts`), con D1. Guarda solo los blobs cifrados de «Llevar mi avance»: una fila por llave, con el hash del token, el blob y su versión. Nada por persona, ni mail, ni IP.
 
 | Método y ruta | Qué hace |
 |---|---|
 | `GET /salud` | `{ok: true}` si la base responde. |
 | `GET /avance` | El tope de tamaño (`maxBytes`) y la clave de Turnstile (o `null`). |
-| `POST /avance/:id` | Crea el bulto. `Authorization: Bearer <token>`, `application/octet-stream`, `x-turnstile` si hace falta. 409 si ya existe. |
-| `GET /avance/:id` | El bulto, con su versión en `x-version`. |
+| `POST /avance/:id` | Crea el blob. `Authorization: Bearer <token>`, `application/octet-stream`, `x-turnstile` si hace falta. 409 si ya existe. |
+| `GET /avance/:id` | El blob, con su versión en `x-version`. |
 | `PUT /avance/:id` | Lo reemplaza si `x-version` es la de ahora; si no, 409 con la versión. |
 | `DELETE /avance/:id` | Lo borra. |
 
-El id y el token salen de la llave, que nunca llega al servidor (va después del `#` del link). Límites: 1 MiB por bulto, 60 pedidos por minuto por IP en `/avance` y 5 para crear (Rate Limiting de Workers), Turnstile al crear si están sus claves. Una vez por día se borran los bultos sin uso en un año. Variables: `SITE_URL`, `AVANCE_MAX_BYTES`, `AVANCE_DIAS_SIN_USO`, `TURNSTILE_SITE_KEY` y el secreto `TURNSTILE_SECRET`. Detalle y decisiones: [docs/llevar-avance.md](docs/llevar-avance.md).
+El id y el token salen de la llave, que nunca llega al servidor (va después del `#` del link). Límites: 1 MiB por blob, 60 pedidos por minuto por IP en `/avance` y 5 para crear (Rate Limiting de Workers), Turnstile al crear si están sus claves. Una vez por día se borran los blobs sin uso en un año. Variables: `SITE_URL`, `AVANCE_MAX_BYTES`, `AVANCE_DIAS_SIN_USO`, `TURNSTILE_SITE_KEY` y el secreto `TURNSTILE_SECRET`. Detalle y decisiones: [docs/llevar-avance.md](docs/llevar-avance.md).
 
 Hasta el corte, el resto de `/api/*` va a la API vieja de momo, para que quien tenía cuenta baje lo suyo con `/api/exportar` ([docs/cloudflare.md](docs/cloudflare.md#el-corte-apagar-la-api-de-momo)).
 

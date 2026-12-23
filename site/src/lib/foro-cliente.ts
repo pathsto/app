@@ -2,7 +2,7 @@
 // abre: hasta entonces la página no pide nada a la API ni baja este código.
 //
 // Leer no pide nada. Para escribir, reportar y borrar lo propio hace falta la llave de «Llevar mi avance»: con ella
-// el navegador manda el id del bulto y su token (los mismos con que sincroniza), y la API saca de ahí el autor. El nombre
+// el navegador manda el id del blob y su token (los mismos con que sincroniza), y la API saca de ahí el autor. El nombre
 // que se muestra es el alias, si hay, o uno generado (foro.ts). Los mensajes se muestran como texto (textContent): sin
 // HTML ni links que se puedan tocar. Cuáles son los propios lo dice la API (tuyo), porque el navegador lee con la llave:
 // así se ofrece «Borrar» en lo propio también en otro navegador que recuperó la llave, y nunca en lo de otra llave.
@@ -12,7 +12,7 @@
 // manda nada.
 //
 // El borrador queda en sessionStorage mientras se escribe, por llave y por hilo: gufa-foro-borrador/<quién>/<hilo>, donde
-// quién son los primeros 16 caracteres del autor (sha256 de «foro:<id del bulto>», no la llave) o «sin-llave». Vale 24
+// quién son los primeros 16 caracteres del autor (sha256 de «foro:<id del blob>», no la llave) o «sin-llave». Vale 24
 // horas desde la última vez que se tocó, se puede descartar con un botón y se borra al publicar. En cada pestaña solo
 // vive el de la llave de ahora: al abrir el foro, o si la llave cambia (salir, en esta pestaña o en otra), se borran los
 // de otras llaves y los vencidos, así lo que escribió A nunca aparece en el campo de B. salir() (sesion-cliente.ts)

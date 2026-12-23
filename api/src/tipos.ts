@@ -24,11 +24,11 @@ export interface Limitador {
 export interface Config {
   /** URL pública del sitio, sin barra final. Los pedidos que cambian algo tienen que venir de su origen. */
   siteUrl: string;
-  /** Tope del bulto cifrado, en bytes. */
+  /** Tope del blob cifrado, en bytes. */
   maxBytes: number;
-  /** Días sin leerse ni escribirse después de los cuales un bulto se borra solo. */
+  /** Días sin leerse ni escribirse después de los cuales un blob se borra solo. */
   diasSinUso: number;
-  /** Cloudflare Turnstile al crear un bulto: solo si están la clave del sitio y la secreta. */
+  /** Cloudflare Turnstile al crear un blob: solo si están la clave del sitio y la secreta. */
   turnstile: { clave: string; secreto: string } | null;
   /** Con cuántos reportes que cuentan (de llaves de un día o más, personas distintas) un mensaje del foro se pliega solo. */
   foroReportes: number;
@@ -38,7 +38,7 @@ export interface Config {
   foroAdmin: string | null;
 }
 
-/** Tope por defecto del bulto: 1 MiB. Un avance comprimido y cifrado ocupa mucho menos (unos KB). */
+/** Tope por defecto del blob: 1 MiB. Un avance comprimido y cifrado ocupa mucho menos (unos KB). */
 export const MAX_BYTES = 1024 * 1024;
 
 /** Un número de las variables, o el valor por defecto si falta o no es un número > 0. */

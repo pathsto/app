@@ -1,6 +1,6 @@
 # Evaluarte: verdadero o falso, casos, lista, examinador y pruebas de los desafíos
 
-En el sitio, el verdadero o falso se llama **«Prueba del tramo»** (en inglés, «Subject quiz»), y donde hace falta se aclara en chico que son «afirmaciones para marcar como verdaderas o falsas». En el código y en `tramo.json` sigue siendo `verdadero_falso`, y su página sigue en `…/evaluacion/`.
+En el sitio, el verdadero o falso se llama **«Prueba del tramo»** (en inglés, «Stage quiz»), y donde hace falta se aclara en chico que son «afirmaciones para marcar como verdaderas o falsas». En el código y en `tramo.json` sigue siendo `verdadero_falso`, y su página sigue en `…/evaluacion/`.
 
 Un tramo puede traer piezas para que quien estudia compruebe lo que aprendió y se valide sin profesor. Siguen el kit de validación del autoestudio de la guía (DESAFIOS.md del camino, sección 10). El sitio no usa IA ni pide nada a servicios externos.
 

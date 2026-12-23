@@ -9,7 +9,7 @@
 //   POST   /api/foro/:id/mostrar        el dueño: volver a abrir un mensaje plegado y olvidar sus reportes
 //
 // Escribir, reportar y borrar lo propio piden la llave de «Llevar mi avance»: «Authorization: Bearer <token>» y
-// «x-avance: <id del bulto>», los mismos que usa el navegador para sincronizar. La API comprueba que el bulto exista y que
+// «x-avance: <id del blob>», los mismos que usa el navegador para sincronizar. La API comprueba que el blob exista y que
 // el token sea el suyo, y guarda solo el autor (sha256 de «foro:<id>»), nunca el id ni el token. Lo del dueño pide
 // «Authorization: Bearer <FORO_ADMIN_TOKEN>», un secreto de Cloudflare (npx wrangler secret put FORO_ADMIN_TOKEN): no hay
 // panel; se usa con curl (docs/foro.md, «Moderar»).

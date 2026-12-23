@@ -1,6 +1,6 @@
 // Prueba de punta a punta del Worker como corre en Cloudflare, pero en esta máquina y sin Docker: aplica las migraciones a
 // una D1 local nueva, levanta `wrangler dev` con el sitio ya armado (site/dist) y prueba que las páginas respondan, que la
-// API guarde, lea, reemplace y borre un bulto cifrado, que el foro de un tramo se lea sin nada y se escriba, reporte y
+// API guarde, lea, reemplace y borre un blob cifrado, que el foro de un tramo se lea sin nada y se escriba, reporte y
 // borre con la llave (y con el token del dueño), y que lo de la API vieja ya no exista sin API_ORIGIN.
 // Es lo que corre el job «Docker Compose» de CI (el nombre quedó por ser un check requerido; ver docs/cloudflare.md).
 // Uso: node tools/probar-local.mjs   (antes, npm run build con algún contenido)

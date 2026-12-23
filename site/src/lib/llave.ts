@@ -1,6 +1,6 @@
 // La llave de «Llevar mi avance» (docs/llevar-avance.md): una clave al azar de 128 bits que vive solo en el navegador y
 // en el link (https://pathsto.org/mi-avance/#<clave>: lo que va después del # no viaja al servidor). De ella salen, con HKDF:
-// - el id del bulto en el servidor (16 bytes),
+// - el id del blob en el servidor (16 bytes),
 // - el token de escritura (32 bytes; el servidor guarda solo su sha256),
 // - la clave AES-GCM con que se cifra el avance,
 // - el nombre corto que se muestra arriba («puma-cobalto-42», nombres.ts).
@@ -36,7 +36,7 @@ async function hkdf(clave: string, info: string, bytes: number): Promise<Uint8Ar
 
 export interface Llave {
   clave: string;
-  /** El id del bulto en el servidor. */
+  /** El id del blob en el servidor. */
   id: string;
   /** El token de escritura: va en Authorization. */
   token: string;
@@ -55,7 +55,7 @@ async function claveAes(clave: string): Promise<CryptoKey> {
   return crypto.subtle.importKey("raw", await hkdf(clave, "cifrar", 32), "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 
-/** Primer byte del bulto: el formato. Segundo: 1 si va comprimido con gzip. Después, los 12 bytes del IV y el cifrado. */
+/** Primer byte del blob: el formato. Segundo: 1 si va comprimido con gzip. Después, los 12 bytes del IV y el cifrado. */
 const FORMATO_BULTO = 1;
 
 async function pasarPor(datos: Uint8Array<ArrayBuffer>, t: CompressionStream | DecompressionStream): Promise<Uint8Array<ArrayBuffer>> {
@@ -63,7 +63,7 @@ async function pasarPor(datos: Uint8Array<ArrayBuffer>, t: CompressionStream | D
   return new Uint8Array(await new Response(salida).arrayBuffer());
 }
 
-/** Cifra un texto (el avance en JSON) para el bulto de esta llave. Comprime antes, si el navegador puede. */
+/** Cifra un texto (el avance en JSON) para el blob de esta llave. Comprime antes, si el navegador puede. */
 export async function cifrar(llave: Pick<Llave, "clave" | "id">, texto: string): Promise<Uint8Array<ArrayBuffer>> {
   const comprimir = typeof CompressionStream === "function";
   const claro = comprimir ? await pasarPor(utf8(texto), new CompressionStream("gzip")) : utf8(texto);
@@ -76,7 +76,7 @@ export async function cifrar(llave: Pick<Llave, "clave" | "id">, texto: string):
   return bulto;
 }
 
-/** Descifra un bulto de esta llave. Falla si la llave no es la suya o si el bulto se tocó. */
+/** Descifra un blob de esta llave. Falla si la llave no es la suya o si el blob se tocó. */
 export async function descifrar(llave: Pick<Llave, "clave" | "id">, bulto: Uint8Array<ArrayBuffer>): Promise<string> {
   if (bulto.length < 2 + 12 + 16 || bulto[0] !== FORMATO_BULTO) throw new Error("el avance guardado no tiene el formato esperado");
   const iv = bulto.slice(2, 14);

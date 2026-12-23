@@ -1,17 +1,17 @@
 // La API de Paths To: guarda el avance cifrado de quien quiere llevarlo a otro dispositivo («Llevar mi avance»,
-// docs/llevar-avance.md). No hay cuentas, mails ni sesiones: el avance vive en el navegador, y lo que llega acá es un bulto
+// docs/llevar-avance.md). No hay cuentas, mails ni sesiones: el avance vive en el navegador, y lo que llega acá es un blob
 // cifrado en el navegador con una clave que nunca sale de ahí (va después del # del link). De la clave salen, en el
-// navegador, el id del bulto y su token de escritura; acá se guarda solo el sha256 del token.
+// navegador, el id del blob y su token de escritura; acá se guarda solo el sha256 del token.
 //
 //   GET    /api/salud
 //   GET    /api/avance            lo que el navegador necesita saber antes de subir: el tope y la clave de Turnstile
-//   POST   /api/avance/:id        crear el bulto (con Turnstile si está configurado)
+//   POST   /api/avance/:id        crear el blob (con Turnstile si está configurado)
 //   GET    /api/avance/:id        bajarlo
 //   PUT    /api/avance/:id        reemplazarlo; x-version dice sobre qué versión se armó (si cambió, 409)
 //   DELETE /api/avance/:id        borrarlo
 //   /api/foro…                    el foro por tramo (foro.ts, docs/foro.md)
 //
-// Los cuatro de /api/avance/:id piden «Authorization: Bearer <token>». El cuerpo de POST y PUT es el bulto tal cual,
+// Los cuatro de /api/avance/:id piden «Authorization: Bearer <token>». El cuerpo de POST y PUT es el blob tal cual,
 // application/octet-stream. Ninguna ruta guarda ni escribe en el log la IP de quien pide: el límite por IP es el binding de
 // Rate Limiting de Workers, que cuenta en memoria.
 import { Hono } from "hono";
@@ -48,7 +48,7 @@ function bytes(v: unknown): Uint8Array<ArrayBuffer> {
 /** El día de hoy (UTC) como texto ISO a las 00:00, para marcar el uso una vez por día. */
 const hoy = (ahora = new Date()) => `${ahora.toISOString().slice(0, 10)}T00:00:00.000Z`;
 
-/** Borra los bultos que nadie leyó ni escribió en `dias` días. Lo corre el cron del Worker. Devuelve cuántos borró. */
+/** Borra los blobs que nadie leyó ni escribió en `dias` días. Lo corre el cron del Worker. Devuelve cuántos borró. */
 export async function limpiarBultos(db: Db, dias: number, ahora = new Date()): Promise<number> {
   const limite = new Date(ahora.getTime() - dias * 86_400_000).toISOString();
   return (await db.query(`delete from bultos where usado < ?1 returning id`, [limite])).length;
@@ -100,7 +100,7 @@ export function crearApp({ db, config, limite, limiteCrear, limiteForo, limiteFo
     return m && RE_TOKEN.test(m[1]) ? m[1] : null;
   };
 
-  /** El cuerpo de POST y PUT: los bytes del bulto, o una respuesta de error si no sirve. */
+  /** El cuerpo de POST y PUT: los bytes del blob, o una respuesta de error si no sirve. */
   const leerBulto = async (c: Context): Promise<Uint8Array | Response> => {
     if (!c.req.header("content-type")?.startsWith("application/octet-stream")) return json(c, { error: "se espera application/octet-stream" }, 415);
     const largo = Number(c.req.header("content-length") ?? NaN);
@@ -111,7 +111,7 @@ export function crearApp({ db, config, limite, limiteCrear, limiteForo, limiteFo
     return datos;
   };
 
-  /** El bulto de este id si el token es el suyo. Si no existe, 404; si el token no es, 403. */
+  /** El blob de este id si el token es el suyo. Si no existe, 404; si el token no es, 403. */
   type Fila = { token_hash: string; version: number; usado: string; actualizado: string; datos?: unknown };
   const conToken = async (c: Context, conDatos = false): Promise<Fila | Response> => {
     const token = tokenDe(c);

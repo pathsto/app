@@ -4,12 +4,12 @@ El sitio sale en `https://pathsto.org` desde Cloudflare y sigue andando aunque m
 
 ## Recomendación
 
-**Un solo Worker de Cloudflare que sirve el sitio armado como archivos estáticos y la API de avances bajo `/api`, con los bultos cifrados en D1.**
+**Un solo Worker de Cloudflare que sirve el sitio armado como archivos estáticos y la API de avances bajo `/api`, con los blobs cifrados en D1.**
 
 Por qué así:
 
 - **Worker con archivos estáticos y no Pages.** Un solo despliegue y un solo `wrangler.toml`; sitio y API en el mismo origen; y cuesta lo mismo: los pedidos a archivos estáticos son gratis y sin límite, y los archivos que piden las páginas (`/_astro`, `/medios`, las ilustraciones) salen sin pasar por el Worker.
-- **D1 y no Neon.** Sin cuentas, la base guarda una sola cosa: un bulto cifrado por llave (`api/migrations/0001_bultos.sql`). Eso entra cómodo en SQLite, D1 va en la misma cuenta de Cloudflare, sin otra cuenta ni otra credencial, y el Worker le habla por un binding, sin red. Las consultas de Postgres que hacían falta antes (las de las cuentas) se fueron con las cuentas.
+- **D1 y no Neon.** Sin cuentas, la base guarda una sola cosa: un blob cifrado por llave (`api/migrations/0001_bultos.sql`). Eso entra cómodo en SQLite, D1 va en la misma cuenta de Cloudflare, sin otra cuenta ni otra credencial, y el Worker le habla por un binding, sin red. Las consultas de Postgres que hacían falta antes (las de las cuentas) se fueron con las cuentas.
 - **Sin mail.** La llave es el link: no hay que mandarle nada a nadie, así que no hace falta Resend ni el Email Service.
 
 ## Qué quedó hecho
@@ -19,7 +19,7 @@ Por qué así:
 | Worker del sitio | `wrangler.toml`, `deploy/worker.mjs`, `deploy/sitio.mjs` | Sirve `site/dist` en `pathsto.org` como archivos estáticos. El Worker corre primero para las páginas y `/api` (`run_worker_first`, menos `/_astro/*`, `/medios/*`, `/ilustraciones/*` y los íconos de la marca: `/favicon.svg`, `/favicon.ico`, `/apple-touch-icon.png` y `/og.png`): redirige `http://` a `https://` con un 301, atiende `/api/salud`, `/api/avance*` y `/api/foro*` con la API (`api/src/worker.ts`, D1 en el binding `DB`), hace de proxy del resto de `/api/*` a `API_ORIGIN` mientras exista (hasta el corte; sin él, 404) y pasa lo demás a los archivos con `env.ASSETS`, que aplica igual `_redirects`, `_headers`, las barras finales y la página 404. Sin dirección `*.workers.dev` ni de vista previa, para que el sitio no quede en otro origen. |
 | `www` | `deploy/www/wrangler.toml` (mismo código) | `www.pathsto.org/<ruta>?<query>` → `https://pathsto.org/<ruta>?<query>`, con un 301. Va en un Worker aparte, sin archivos, así un pedido a `www` nunca sale de los archivos del sitio (por ejemplo `/_astro/*`, que no pasa por el código). |
 | Direcciones viejas | `site/dist/_redirects`, que arma `site/astro.config.mjs` | Los archivos estáticos de Workers leen `_redirects` y responden un 301 de verdad, antes de buscar el archivo («Redirects are always followed, regardless of whether or not an asset matches»). Hoy son 144 líneas; el tope es 2.000 fijas y 100 con comodines, y `tools/desplegar.mjs preparar` falla si se pasan. Las páginas con *meta refresh* siguen en el sitio, de respaldo. |
-| API de avances | `api/src/app.ts`, `api/migrations/`, `[[d1_databases]]`, `[[ratelimits]]` y `[triggers]` en `wrangler.toml` | Crear, leer, reemplazar y borrar un bulto cifrado por llave, con tope de tamaño (1 MiB), límite de pedidos por IP con el Rate Limiting de Workers (60 por minuto en todo `/api/avance`, 5 por minuto para crear), Turnstile al crear si se cargan sus claves, sin guardar IPs ni dejarlas en los logs. Una vez por día borra los bultos que nadie usó en un año. Detalle en [llevar-avance.md](llevar-avance.md). |
+| API de avances | `api/src/app.ts`, `api/migrations/`, `[[d1_databases]]`, `[[ratelimits]]` y `[triggers]` en `wrangler.toml` | Crear, leer, reemplazar y borrar un blob cifrado por llave, con tope de tamaño (1 MiB), límite de pedidos por IP con el Rate Limiting de Workers (60 por minuto en todo `/api/avance`, 5 por minuto para crear), Turnstile al crear si se cargan sus claves, sin guardar IPs ni dejarlas en los logs. Una vez por día borra los blobs que nadie usó en un año. Detalle en [llevar-avance.md](llevar-avance.md). |
 | Encabezados | `site/public/_headers` | `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Strict-Transport-Security` de un año (sin subdominios), `/_astro/*` en caché para siempre (llevan su huella en el nombre) y `/version.json` sin caché. |
 | `version.json` | `tools/desplegar.mjs armar` (y `preparar`) | Se publica en `https://pathsto.org/version.json` con el commit de la app y el de cada repo de `caminos.json` con que se armó el sitio. Antes revisa que el sitio entre en los límites de Workers (archivos, tamaño, `_redirects`). |
 | Armado | `npm run armar:cloudflare` (`tools/desplegar.mjs armar`) | Lo que corre Workers Builds como *build command*: clona los repos de `caminos.json` en `.desplegar/repos`, valida y arma el sitio con `SITE_URL=https://pathsto.org`, revisa el peso por página y los límites de Workers y escribe `site/dist/version.json`. No sube nada ni necesita secretos. Después, el *deploy command* es `npx wrangler deploy`. |
@@ -190,7 +190,7 @@ node tools/probar-local.mjs                       # lo que corre el job «Docker
 | `_redirects` | 2.000 fijas y 100 con comodines | 144 | Sí |
 | Workers Builds | 3.000 minutos de build por mes, uno a la vez, 20 minutos cada uno | Un armado de unos minutos por push a `main` de la app o de un repo de contenido | Sí, para cientos de pushes por mes |
 | GitHub Actions (avisos) | Gratis en repos públicos | Unos segundos por push a `main` de un repo de contenido | Sí |
-| D1 | 500 MB por base, 5 millones de filas leídas y 100.000 escritas por día; una fila hasta 2 MB | Un bulto por llave, de pocos KB (tope 1 MiB); cada sincronización lee una fila y escribe una | Sí para miles de llaves. Es el primer límite a mirar: si alguien llenara la base de bultos, el límite por IP, el tope y Turnstile lo frenan |
+| D1 | 500 MB por base, 5 millones de filas leídas y 100.000 escritas por día; una fila hasta 2 MB | Un blob por llave, de pocos KB (tope 1 MiB); cada sincronización lee una fila y escribe una | Sí para miles de llaves. Es el primer límite a mirar: si alguien llenara la base de blobs, el límite por IP, el tope y Turnstile lo frenan |
 
 Si un límite se queda corto, el paso natural es Workers Paid (5 USD por mes): más pedidos, CPU y D1 (10 GB por base).
 

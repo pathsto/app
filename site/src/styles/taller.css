@@ -101,7 +101,7 @@
 }
 /* Las cajas y las flechas de un diagrama también; y, dentro de una caja gris, una tabla se funde
    con esa caja y el código en línea se separa de ella. */
-:root[data-theme="dark"] .gufa-diagrama {
+:root[data-theme="dark"] :is(.gufa-diagrama, .gufa-ampliado-area) {
   --border: var(--borde-control);
   --line: var(--tenue);
 }
@@ -137,7 +137,7 @@
   :root:not([data-theme]) :is(a, button, summary, select, textarea, label) {
     --linea: var(--borde-control);
   }
-  :root:not([data-theme]) .gufa-diagrama {
+  :root:not([data-theme]) :is(.gufa-diagrama, .gufa-ampliado-area) {
     --border: var(--borde-control);
     --line: var(--tenue);
   }

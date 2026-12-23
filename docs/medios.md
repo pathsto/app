@@ -27,6 +27,8 @@ Avisa, sin fallar, si una imagen de la carpeta no la usa ningún Markdown (ni el
 
 Cómo la sirve el sitio: en `/medios/img/<huella>.<formato>`, un nombre que sale del contenido del archivo (si la imagen cambia, cambia la dirección, así se puede guardar en caché para siempre). Las que no son SVG salen en WebP (los PNG sin pérdida, para que el texto de una captura no se borronee; las fotos con calidad 80) y, si miden más de 1440 px de ancho, achicadas a ese ancho. La etiqueta lleva `width` y `height`, `loading="lazy"` y `decoding="async"`.
 
+Un SVG con texto lleva debajo «Ver diagrama completo» si la columna es tan angosta que su letra más chica queda por debajo de 12 px (`anchoLegible`, desde los `font-size` del archivo). Ver [Ampliar](#ampliar).
+
 ## Fórmulas
 
 En LaTeX, como en Pandoc: `$…$` dentro del renglón y `$$…$$` aparte (en uno o en varios renglones).
@@ -59,8 +61,14 @@ flowchart LR
 ```
 ````
 
-Se convierten a SVG al armar el sitio con [beautiful-mermaid](https://github.com/lukilabs/beautiful-mermaid), que entiende la sintaxis de Mermaid y dibuja sin navegador. El SVG va dentro de la página, con los colores del tema (claro u oscuro) y la letra del sitio. Todo su texto, también las etiquetas de las flechas, va con el color del texto de la página, que llega a contraste 4,5:1 en los dos temas. La letra no se ve nunca a menos de 12 px: el diagrama se muestra al ancho que hace falta para eso y, si no entra en la columna (en celu), se desplaza de costado.
+Se convierten a SVG al armar el sitio con [beautiful-mermaid](https://github.com/lukilabs/beautiful-mermaid), que entiende la sintaxis de Mermaid y dibuja sin navegador. El SVG va dentro de la página, con los colores del tema (claro u oscuro) y la letra del sitio. Todo su texto, también las etiquetas de las flechas, va con el color del texto de la página, que llega a contraste 4,5:1 en los dos temas. La letra no se ve nunca a menos de 12 px: el diagrama se muestra al ancho que hace falta para eso y, si no entra en la columna (en celu), se desplaza de costado, con el enlace para [ampliarlo](#ampliar).
 
 Tipos que se dibujan: `flowchart` (o `graph`), `stateDiagram`, `sequenceDiagram`, `classDiagram`, `erDiagram` y `xychart`. Otros (`pie`, `gantt`, `mindmap`…) dan error en el validador; en el sitio quedarían como código.
 
 Por qué no Mermaid mismo: para dibujar necesita medir el texto en un navegador, y en el build eso es Chromium sin cabeza (Puppeteer o Playwright): más de 150 MB en la imagen de Docker y unos segundos por diagrama. beautiful-mermaid estima las medidas sin navegador, es JavaScript puro (con elkjs para ubicar los nodos) y dibuja un diagrama en milisegundos. Lo que se pierde son los tipos de diagrama de la lista de arriba que no soporta.
+
+## Ampliar
+
+«Ver diagrama completo» (`conAmpliar`, en `site/src/lib/lectura.ts`) aparece debajo de un diagrama solo cuando no entra en la columna o su letra queda chica; lo decide una consulta de contenedor, sin JavaScript. Abre el diagrama a tamaño natural en un `<dialog>` (`site/src/lib/ampliar-cliente.ts`), que se cierra con «Cerrar» o Escape y devuelve el foco al enlace. Lleva el mismo texto alternativo y, como lo de atrás queda inerte, se lee una sola vez. Sin JavaScript, el enlace de una imagen abre el archivo y el de un diagrama `mermaid` muestra la figura a pantalla completa, con «Cerrar».
+
+Quien escribe no tiene que hacer nada: alcanza con que el SVG diga el tamaño de su letra (`font-size`) en px o sin unidad. Una imagen que ya es un enlace no lleva este.

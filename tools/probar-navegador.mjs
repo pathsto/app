@@ -3669,8 +3669,47 @@ async function probarMedios(page, api) {
       contrasteMinimo = Math.min(contrasteMinimo, ratio);
     }
   }
+  const ampliados = await probarAmpliar(page, mostrar);
   assert.deepEqual(api.afuera, [], "pidió cosas a otro sitio");
-  return `${await imagenes.count()} imagen(es), ${formulas} fórmula(s) y ${await diagramas.count()} diagrama(s)${contrasteMinimo < Infinity ? ` (contraste ${contrasteMinimo.toFixed(1)}:1 o más)` : ""}, sin pedir nada afuera`;
+  return `${await imagenes.count()} imagen(es), ${formulas} fórmula(s) y ${await diagramas.count()} diagrama(s)${contrasteMinimo < Infinity ? ` (contraste ${contrasteMinimo.toFixed(1)}:1 o más)` : ""}, ${ampliados} para ampliar en celu, sin pedir nada afuera`;
+}
+
+/**
+ * En celu, cada diagrama que no entra o cuya letra
+ * queda chica tiene su enlace, que abre el diagrama a tamaño natural en un diálogo, con su texto alternativo, y al cerrar
+ * con Escape devuelve el foco. Devuelve cuántos enlaces se ven.
+ */
+async function probarAmpliar(page, mostrar) {
+  await page.setViewportSize({ width: 360, height: 800 });
+  let vistos = 0;
+  for (const enlace of await page.locator(".gufa-ampliar > a:not(.gufa-ampliar-cerrar)").all()) {
+    await mostrar(enlace.locator("..").locator("xpath=preceding-sibling::*[1]"));
+    const [ancho, desde] = await enlace.evaluate((a) => [a.parentElement.clientWidth, Number(a.parentElement.dataset.desde)]);
+    assert.equal(await enlace.isVisible(), ancho < desde, `el enlace para ampliar, en ${ancho} px, con un diagrama que se lee desde ${desde}`);
+    if (ancho >= desde) continue;
+    vistos++;
+    assert.ok((await enlace.boundingBox()).height >= 44, "el enlace para ampliar mide menos de 44 px");
+    const trazos = (svg) => [...new Set([...svg.querySelectorAll("rect, polygon, polyline, path, line")].map((x) => getComputedStyle(x).stroke))].join(" ");
+    const original = page.locator(`[id="${(await enlace.getAttribute("href")).slice(1)}"]`);
+    const colores = (await original.count()) ? await original.first().evaluate(trazos) : null;
+    await enlace.focus();
+    await page.keyboard.press("Enter");
+    const dialogo = page.locator("dialog.gufa-ampliado[open]");
+    await dialogo.waitFor({ timeout: 5000 });
+    const vista = await dialogo.evaluate((d) => {
+      const x = d.querySelector("img, svg");
+      const boton = d.querySelector("button").getBoundingClientRect();
+      return { nombre: (x.getAttribute("alt") ?? x.getAttribute("aria-label"))?.trim(), ancho: x.getBoundingClientRect().width, foco: d.contains(document.activeElement), boton: Math.min(boton.width, boton.height) };
+    });
+    assert.ok(vista.nombre, "el diagrama ampliado perdió su texto alternativo");
+    assert.ok(vista.ancho >= desde - 1, `el diagrama ampliado mide ${vista.ancho} px y se lee desde ${desde}`);
+    assert.ok(vista.foco && vista.boton >= 44, "el foco entra en la vista ampliada y su botón mide 44 px");
+    if (colores !== null) assert.equal(await dialogo.locator("svg").evaluate(trazos), colores, "el diagrama ampliado cambia de colores");
+    await page.keyboard.press("Escape");
+    await dialogo.waitFor({ state: "detached", timeout: 5000 });
+    assert.ok(await enlace.evaluate((a) => a === document.activeElement), "al cerrar, el foco vuelve al enlace");
+  }
+  return vistos;
 }
 
 /**

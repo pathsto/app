@@ -198,6 +198,39 @@
     radial-gradient(farthest-side at 0 50%, var(--gufa-sombra), transparent) left / .85rem 100% no-repeat scroll,
     radial-gradient(farthest-side at 100% 50%, var(--gufa-sombra), transparent) right / .85rem 100% no-repeat scroll;
 }
+/* --- Ver un diagrama completo (lib/lectura.ts, conAmpliar): el enlace debajo del diagrama y la vista ampliada. */
+.gufa-ampliar { display: block; container-type: inline-size; }
+.gufa-ampliar > a {
+  display: inline-flex; align-items: center; min-height: 44px; margin-block: -.5em .75em; font-size: var(--t-sm); font-weight: 600;
+}
+.gufa-ampliar > a.gufa-ampliar-cerrar { display: none; }
+.gufa-ampliado {
+  width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0;
+  background: var(--fondo); color: var(--tinta);
+}
+.gufa-ampliado[open] { display: flex; flex-direction: column; }
+.gufa-ampliado-cabeza {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: .5rem var(--margen); border-bottom: 1px solid var(--linea);
+}
+.gufa-ampliado-cabeza h2 { font-size: var(--t-lg); }
+.gufa-ampliado-cabeza button, .gufa-ampliar > a.gufa-ampliar-cerrar {
+  min-width: 44px; min-height: 44px; margin: 0; padding: .3rem 1rem; border: 1.5px solid var(--borde-control); border-radius: .5rem;
+  background: var(--fondo); color: var(--acento); font: inherit; font-weight: 700; cursor: pointer;
+}
+.gufa-ampliado-area { flex: 1; min-height: 0; display: flex; overflow: auto; overscroll-behavior: contain; padding: 1rem; }
+.gufa-ampliado-area:focus-visible { outline: 3px solid var(--acento); outline-offset: -3px; }
+.gufa-ampliado-area > * { flex: none; margin: auto; max-width: none; height: auto; }
+/* Sin JavaScript, el enlace de un diagrama del build lleva a su SVG (:target) y la figura ocupa la pantalla. */
+html:not(.con-js) .gufa-diagrama:has(> svg:target) {
+  position: fixed; inset: 0; z-index: 50; max-width: none; margin: 0; padding: 4.5rem 1rem 1rem; background-color: var(--fondo);
+}
+html:not(.con-js) .gufa-diagrama > svg:target { scroll-margin: 4.5rem 1rem 1rem; }
+html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar { container-type: normal; }
+html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampliar-cerrar {
+  display: inline-flex; position: fixed; top: .75rem; right: 1rem; z-index: 51;
+}
+@media print { .gufa-ampliar { display: none; } }
 .gufa-tabla:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
 .gufa-md .gufa-tabla table { display: table; overflow: visible; margin: 0; }
 .gufa-tabla :is(th, td) { overflow-wrap: normal; word-break: normal; hyphens: manual; }

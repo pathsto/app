@@ -13,7 +13,7 @@
 /* El texto corrido se queda en su medida; tablas, código, figuras y diagramas salen de ella y usan
    todo el ancho de la columna de la clase (si aun así no entran, se desplazan dentro de su caja). */
 .gufa-clase .gufa-md > * { max-width: var(--gufa-medida); }
-.gufa-clase .gufa-md > :is(.gufa-tabla, pre, figure, picture, img, svg, video, iframe, p:has(> img:only-child)) { max-width: 100%; }
+.gufa-clase .gufa-md > :is(.gufa-tabla, .gufa-ampliar, pre, figure, picture, img, svg, video, iframe, p:has(> img:only-child)) { max-width: 100%; }
 /* La clase usa una columna más ancha que el resto del sitio: la medida del texto no cambia, y entra la letra al 150 %
    (unos 53rem) y una tabla o un diagrama anchos. Con 1440 px quedan unos 90 px de margen a cada lado. */
 @media (min-width: 72rem) {

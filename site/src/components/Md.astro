@@ -3,7 +3,7 @@
 // (para el lector de pantalla y para que «Escuchar» use una voz de ese idioma) y lo dice arriba, en el idioma de la página.
 import { nombreDeIdioma } from "../lib/contenido";
 import { traductor } from "../lib/textos";
-import { envolverTablas } from "../lib/lectura";
+import { conAmpliar, envolverTablas } from "../lib/lectura";
 import { palabrasClave, type EntradaWikipedia } from "../lib/wikipedia";
 import { leerCache } from "../../../tools/wikipedia.mjs";
 import "../styles/wikipedia.css";
@@ -20,14 +20,21 @@ interface Props {
 const { html, idioma, pagina, class: clase, hidden } = Astro.props;
 const otro = idioma !== pagina;
 // Cada tabla en una caja que se desplaza sola si no entra, con nombre en el idioma de la página.
-const conTablas = envolverTablas(html, traductor(pagina)("tabla"));
-// Los links a Wikipedia, palabras clave con su ficha (ver lib/wikipedia.ts).
 const tp = traductor(pagina);
+const conTablas = envolverTablas(html, tp("tabla"));
+// Los diagramas que no entran en la columna, con un enlace para verlos aparte a tamaño natural.
+const conDiagramas = conAmpliar(conTablas, { nombre: tp("diagrama.nombre"), ampliar: tp("diagrama.ampliar"), cerrar: tp("diagrama.cerrar") }, otro ? pagina : undefined);
+// Los links a Wikipedia, palabras clave con su ficha (ver lib/wikipedia.ts).
 // La caché que llenó el validador: site/wikipedia.json o WIKIPEDIA_CACHE. La ruta la deja astro.config.mjs (acá, dentro
 // del bundle, no se puede calcular desde la carpeta de tools/wikipedia.mjs).
 const cacheWikipedia = leerCache(process.env.GUFA_WIKIPEDIA_CACHE);
-const conPalabras = palabrasClave(conTablas, cacheWikipedia as Record<string, EntradaWikipedia>, { cerrar: tp("wikipedia.cerrar"), fuente: tp("wikipedia.fuente"), leer: tp("wikipedia.leer") }, pagina);
+const conPalabras = palabrasClave(conDiagramas, cacheWikipedia as Record<string, EntradaWikipedia>, { cerrar: tp("wikipedia.cerrar"), fuente: tp("wikipedia.fuente"), leer: tp("wikipedia.leer") }, pagina);
 const nota = otro ? `<p class="gufa-nota gufa-sin-traducir not-content" lang="${pagina}">${traductor(pagina)("idioma.sinTraducir", { original: nombreDeIdioma(idioma, pagina) })}</p>` : "";
 ---
 
 <div class:list={["gufa-md", clase]} lang={otro ? idioma : undefined} hidden={hidden} set:html={nota + conPalabras} />
+
+<script>
+  import { iniciarAmpliar } from "../lib/ampliar-cliente";
+  iniciarAmpliar();
+</script>

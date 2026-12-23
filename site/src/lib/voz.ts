@@ -81,13 +81,13 @@ const VELOCIDADES = [0.75, 1, 1.25, 1.5, 1.75, 2];
 
 function tramos(md: HTMLElement, idioma: string): Tramo[] {
   // Los elementos de texto más internos: un li con párrafos adentro se lee por sus párrafos.
-  const els = [...md.querySelectorAll(BLOQUES)].filter((el) => !el.querySelector(BLOQUES) && !el.closest("pre, .gufa-sin-traducir"));
+  const els = [...md.querySelectorAll(BLOQUES)].filter((el) => !el.querySelector(BLOQUES) && !el.closest("pre, .gufa-sin-traducir, .gufa-ampliar"));
   return els.flatMap((el) => {
     const nodos: Text[] = [];
     // De una fórmula se lee su MathML, no el dibujo de KaTeX ni el LaTeX de la anotación (ver tools/medios.mjs). Lo que va
-    // en un popover (la ficha de una palabra clave de Wikipedia) no es parte de la lectura.
+    // en un popover (la ficha de una palabra clave de Wikipedia) y el enlace que amplía un diagrama no son parte de la lectura.
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
-      acceptNode: (n) => (n.parentElement?.closest(".katex-html, annotation, [popover]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+      acceptNode: (n) => (n.parentElement?.closest(".katex-html, annotation, [popover], .gufa-ampliar") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
     });
     while (w.nextNode()) nodos.push(w.currentNode as Text);
     const texto = nodos.map((n) => n.data).join("");

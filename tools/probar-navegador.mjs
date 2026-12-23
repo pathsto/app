@@ -45,6 +45,7 @@ import { raiz as raizRepo } from "./carrera.mjs";
 import { reposDelBuild } from "./pie.mjs";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
 import { textoTramo } from "../site/src/lib/aprobacion.ts";
+import { POR_CRITERIO_PARCIAL } from "../site/src/lib/cobertura.ts";
 
 const DIST = resolve(process.argv[2] ?? join(raizRepo, "site/dist"));
 const PASOS = 3; // la pregunta previa y dos más
@@ -2944,24 +2945,51 @@ async function probarEvaluarte(page) {
   return hecho.join(", ");
 }
 
-/** El verdadero o falso: sorteo, corrección, puntaje, explicaciones, otro intento y el resultado guardado. */
+/**
+ * El verdadero o falso. Si el tramo todavía no tiene todas las clases que cubre, la página ofrece dos pruebas: la de lo que
+ * ya se enseñó y, con ?completa, la entera. Se prueban las dos.
+ */
 async function probarVerdaderoFalso(page) {
+  const { parcial, hecho } = await probarIntentosVf(page);
+  if (!parcial) return hecho;
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(new URL("?completa", page.url()).href, { waitUntil: "load" });
+  const completa = await probarIntentosVf(page);
+  assert.equal(completa.parcial, false);
+  return `lo que ya se enseñó: ${hecho}; completa: ${completa.hecho}`;
+}
+
+/** Una de las dos pruebas: sorteo, corrección, puntaje, explicaciones, otro intento y el resultado guardado. */
+async function probarIntentosVf(page) {
   const raiz = page.locator("#vf");
   await page.locator("#vf.listo").waitFor({ state: "attached" });
   const datos = await raiz.evaluate((el) => ({ ...el.dataset, criterios: JSON.parse(el.dataset.criterios) }));
-  const porCriterio = Number(datos.porCriterio);
-  const aprueba = Number(datos.aprueba);
   const minimo = Number(datos.minimoPorCriterio);
-  const total = porCriterio * datos.criterios.length;
+  const fuera = JSON.parse(datos.fuera ?? "[]");
+  const ensenados = datos.criterios.filter((c) => !fuera.includes(c.prefijo));
+  const parcial = fuera.length > 0 && ensenados.length > 0 && !new URL(page.url()).searchParams.has("completa");
+  const criterios = parcial ? ensenados : datos.criterios;
+  // Cuántas afirmaciones de cada criterio: las de la prueba completa o, en la parcial, hasta POR_CRITERIO_PARCIAL de las
+  // que haya. Para que alcance, la parcial pide la misma proporción del total.
+  const enElBanco = (prefijo) => page.locator(`.gufa-vf-afirmacion[data-criterio="${prefijo}"]`).count();
+  const cuantas = {};
+  for (const { prefijo } of criterios) cuantas[prefijo] = parcial ? Math.min(POR_CRITERIO_PARCIAL, await enElBanco(prefijo)) : Number(datos.porCriterio);
+  const total = Object.values(cuantas).reduce((a, n) => a + n, 0);
+  const aprueba = parcial ? (Number(datos.aprueba) * total) / (Number(datos.porCriterio) * datos.criterios.length) : Number(datos.aprueba);
+  const requisito = parcial ? datos.requisitoParcial : datos.requisito;
+  if (parcial) assert.deepEqual([Number(datos.apruebaParcial), Number(datos.totalParcial)], [aprueba, total], "la parcial no pide la misma proporción que la completa");
   // El requisito es el mismo texto en esta página y en la de la materia, y lo dice con el total y el mínimo por criterio.
-  assert.ok(datos.requisito.includes(String(aprueba)) && datos.requisito.includes(String(minimo)), `el requisito «${datos.requisito}» no dice el total y el mínimo`);
+  const enPalabras = new Intl.NumberFormat(await page.evaluate(() => document.documentElement.lang), { maximumFractionDigits: 2 }).format(aprueba);
+  for (const n of [enPalabras, String(total), String(minimo)]) assert.ok(requisito.includes(n), `el requisito «${requisito}» no dice ${n}`);
   const literal = (x) => new RegExp(x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  await assertTexto(page.locator("#vf-requisito"), literal(datos.requisito));
+  await assertTexto(page.locator("#vf-requisito"), literal(requisito));
   {
     const vuelta = page.url();
     await page.goto(new URL(datos.evaluarte, vuelta).href, { waitUntil: "load" });
     assert.equal(await page.locator(".gufa-vf-link").getAttribute("data-requisito"), datos.requisito, "la página de la evaluación dice otro requisito");
-    await assertTexto(page.locator(".gufa-vf-link"), literal(datos.requisito));
+    // Con dos pruebas, la de la materia dice lo que pide la parcial y enlaza las dos. Para aprobar vale la completa.
+    await assertTexto(page.locator(".gufa-vf-link"), literal(fuera.length && ensenados.length ? datos.requisitoParcial : datos.requisito));
+    if (fuera.length && ensenados.length) assert.equal(await page.locator('.gufa-vf-link a[href$="?completa"]').count(), 1, "falta el link a la prueba completa");
     if (await page.locator(".gufa-regla").count()) await assertTexto(page.locator(".gufa-regla"), literal(datos.requisito));
     await page.goto(vuelta, { waitUntil: "load" });
     await page.locator("#vf.listo").waitFor({ state: "attached" });
@@ -2970,7 +2998,7 @@ async function probarVerdaderoFalso(page) {
   const sorteo = async () => {
     const ids = await visibles.evaluateAll((lis) => lis.map((li) => ({ id: li.dataset.id, criterio: li.dataset.criterio, correcta: Number(li.dataset.correcta) })));
     assert.equal(ids.length, total, `el intento muestra ${ids.length} afirmaciones y tendría ${total}`);
-    for (const { prefijo } of datos.criterios) assert.equal(ids.filter((x) => x.criterio === prefijo).length, porCriterio, `del criterio ${prefijo}`);
+    for (const { prefijo } of criterios) assert.equal(ids.filter((x) => x.criterio === prefijo).length, cuantas[prefijo], `del criterio ${prefijo}`);
     return ids;
   };
   const primero = await sorteo();
@@ -2989,14 +3017,15 @@ async function probarVerdaderoFalso(page) {
   await page.locator("#vf-corregir").click();
   await page.locator("#vf-resultado").waitFor({ state: "visible" });
   const puntaje = total - 3;
-  const porCrit = Object.fromEntries(datos.criterios.map((c) => [c.prefijo, porCriterio]));
+  const porCrit = { ...cuantas };
   porCrit[primero[0].criterio] -= 2;
   porCrit[primero[1].criterio] -= 1;
-  const flojos = datos.criterios.filter((c) => porCrit[c.prefijo] < minimo);
-  const aprobado = puntaje >= aprueba && flojos.length === 0;
+  const flojos = criterios.filter((c) => porCrit[c.prefijo] < minimo);
+  const alcanza = puntaje >= aprueba && flojos.length === 0;
+  const aprobado = alcanza && !parcial; // la parcial es para practicar: no aprueba
   await assertTexto(page.locator("#vf-puntaje"), new RegExp(`^${puntaje}\\D+${total}\\b`));
-  assert.equal(await page.locator("#vf-puntaje").evaluate((el, clase) => el.classList.contains(clase), aprobado ? "ok" : "mal"), true, "aprobado o no, según el total y el mínimo por criterio");
-  assert.equal(await page.locator("#vf-criterios tr").count(), datos.criterios.length, "falta el puntaje por criterio");
+  assert.equal(await page.locator("#vf-puntaje").evaluate((el, clase) => el.classList.contains(clase), alcanza ? "ok" : "mal"), true, "alcanza o no, según el total y el mínimo por criterio");
+  assert.equal(await page.locator("#vf-criterios tr").count(), criterios.length, "falta el puntaje por criterio");
   // Cada criterio flojo lleva su marca y qué repasar: sus clases, con link si están escritas.
   assert.deepEqual(await page.locator("#vf-criterios tr.repasar").evaluateAll((trs) => trs.map((tr) => tr.dataset.criterio)), flojos.map((c) => c.prefijo));
   assert.equal(await page.locator("#vf-flojos").isVisible(), flojos.length > 0, "el aviso de criterios flojos no coincide");
@@ -3018,6 +3047,7 @@ async function probarVerdaderoFalso(page) {
   const local = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "{}"), clave);
   assert.equal(local.intentos?.length, 1, "el intento no quedó guardado en el navegador");
   assert.deepEqual([local.intentos[0].puntaje, local.intentos[0].total, local.intentos[0].aprobado], [puntaje, total, aprobado]);
+  assert.equal(!!local.intentos[0].parcial, parcial, "el intento no dice si fue parcial");
   await assertTexto(page.locator("#vf-guardado"), /navegador|browser/);
   await assertTexto(page.locator("#vf-ultimo"), new RegExp(`\\b${puntaje}\\b`));
 
@@ -3038,8 +3068,12 @@ async function probarVerdaderoFalso(page) {
   assert.equal(respuestas.length, 2, "las respuestas de cada intento no quedaron en el navegador");
   assert.deepEqual([respuestas[0].respuestas[primero[0].id], respuestas[0].respuestas[primero[1].id], respuestas[0].respuestas[primero[2].id]], ["mal", "no-se", "bien"]);
   assert.equal(respuestas[1].repaso, false);
-  await assertTexto(page.locator("#vf-flojos"), new RegExp(`\\b${datos.criterios.length}\\b`));
-  return `${total} afirmaciones, ${porCriterio} por criterio, mínimo ${minimo} en cada uno; ${puntaje} de ${total} con ${flojos.length} flojo(s) y otro intento`;
+  // Todos flojos: el aviso los cuenta (con uno solo, en palabras).
+  const idioma = await page.evaluate(() => document.documentElement.lang);
+  const t = crearTraductor(idioma, JSON.parse(readFileSync(join(raizRepo, `site/src/textos/${idioma}.json`), "utf8")));
+  assert.equal(await page.locator("#vf-flojos").textContent(), t("vf.flojos", { n: criterios.length }));
+  const hecho = `${total} afirmaciones, ${[...new Set(Object.values(cuantas))].join(" o ")} por criterio, mínimo ${minimo} en cada uno; ${puntaje} de ${total} con ${flojos.length} flojo(s) y otro intento`;
+  return { parcial, hecho };
 }
 
 /**

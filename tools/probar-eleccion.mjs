@@ -68,8 +68,8 @@ async function probar(idioma, width) {
     assert.deepEqual(await page.locator("[data-eleccion] .fila-titulo:visible").evaluateAll((as) => as.map((a) => a.pathname + a.hash)), cierres.map((id) => inicio + ancla(id)));
     assert.equal(await page.locator("[data-eleccion] ~ .atajo-unidad:not([data-eleccion])").count(), 0);
   };
-  /** Abre el plan con esas partes leídas hace dos días y otras empezadas. */
-  const con = async (leidas, { lugar, empezadas = lugar ? [lugar] : [] } = {}) => {
+  /** Abre el plan con esas partes leídas hace dos días, salvo que se diga otra cosa, y otras empezadas. */
+  const con = async (leidas, { lugar, empezadas = lugar ? [lugar] : [], dias = 2 } = {}) => {
     await page.goto(base + inicio);
     await page.evaluate(([curso, leidas, empezadas, lugar, cuando]) => {
       localStorage.clear();
@@ -77,7 +77,7 @@ async function probar(idioma, width) {
       for (const id of leidas) guardar(id, { completos: ["leida"], fechas: { leida: cuando } });
       for (const id of empezadas) guardar(id, { autoev: { x: { respuesta: "x", correcta: true } } });
       if (lugar) localStorage.setItem(`gufa-lugar-${curso}`, JSON.stringify({ id: lugar, seccion: "lectura" }));
-    }, [plan.id, leidas, empezadas.filter((id) => !leidas.includes(id)), lugar, new Date(Date.now() - 2 * 86_400_000).toISOString()]);
+    }, [plan.id, leidas, empezadas.filter((id) => !leidas.includes(id)), lugar, new Date(Date.now() - dias * 86_400_000).toISOString()]);
     await page.reload();
     await revisar(leidas);
   };
@@ -234,7 +234,18 @@ async function probar(idioma, width) {
     assert.equal(await seguir.isVisible(), false, "terminado, no ofrece empezar");
     assert.equal(await visibles("[data-quedan]:not([data-quedan=''])"), cierres.every((id) => lista.includes(id)) ? 0 : 1);
     assert.equal(await visibles("[data-quedan='']"), optativas.every((id) => lista.includes(id)) ? 0 : 1);
+    // Primero dice que terminó; el repaso va después y una sola vez. «Si querés» aparece solo si queda algo.
+    const repasos = page.locator("a[href$='/repaso/']:visible");
+    assert.equal(await repasos.count(), 1);
+    assert.ok((await page.locator("[data-terminado] strong").boundingBox()).y < (await repasos.boundingBox()).y, "el mensaje va antes del repaso");
+    assert.equal(await visibles("[data-si-queres]"), (await visibles("[data-quedan]")) ? 1 : 0);
   }
+  // Con una optativa empezada, «Seguir» va después del mensaje. Sin nada para repasar hoy, no se ofrece el repaso.
+  await con([...obligatorias, cierres[0]], { lugar: larga, dias: 0 });
+  await termino(true);
+  await sigueEn(larga);
+  assert.ok((await page.locator("[data-terminado] strong").boundingBox()).y < (await seguir.boundingBox()).y);
+  assert.equal(await visibles("a[href$='/repaso/']"), 0);
   // El tiempo no cambia con lo hecho.
   assert.equal(new Set(tiempo).size, 1);
   const { nota_tiempo } = JSON.parse(readFileSync(join(ATAJO, idioma ? "atajo.en.json" : "atajo.json"), "utf8"));

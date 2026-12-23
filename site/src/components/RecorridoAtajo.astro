@@ -3,7 +3,7 @@
 // contenidos de la unidad (sus partes y, bajo la actual, sus secciones). Es un solo <nav>: desde 80rem, un riel a la
 // izquierda; más angosto, un hilo fijo arriba, con los contenidos en un panel que abre el botón (popover, también sin JS).
 // Lo mantiene al día lib/atajo-cliente.ts; sin JS se ven las secciones de todas las partes y ninguna resaltada.
-import { traductor } from "../lib/textos";
+import { textosDe, type Curso } from "../lib/capsulas";
 import { SUFIJO, type Seccion } from "../lib/lugar";
 
 export interface ParteAtajo {
@@ -14,6 +14,7 @@ export interface ParteAtajo {
   secciones: Seccion[];
 }
 interface Props {
+  curso: Curso;
   idioma: string;
   /** El atajo y la dirección de su plan. */
   titulo: string;
@@ -25,8 +26,8 @@ interface Props {
   /** «Unidad 2 de 3», arriba de los contenidos. */
   rotulo?: string;
 }
-const { idioma, titulo, plan, aca, partes = [], rotulo } = Astro.props;
-const t = traductor(idioma);
+const { curso, idioma, titulo, plan, aca, partes = [], rotulo } = Astro.props;
+const t = textosDe(curso, idioma);
 ---
 
 <nav class="recorrido" aria-label={t(partes.length ? "atajos.contenidos" : "atajos.plan")} data-recorrido>

@@ -22,8 +22,7 @@ const listaBases = basesConfiguradas().filter(({ dir, repo }) => {
   return !falta;
 });
 // Los cursos en cápsulas (docs/capsulas.md): uno de carreras.json que no está es un error, como una carrera.
-// Las páginas todavía no leen atajo.json: hasta entonces no se arma ni se enlaza nada de un atajo así.
-const listaCapsulas = cursos().filter(({ dir }) => planDeCurso(dir) !== "atajo.json");
+const listaCapsulas = cursos();
 for (const { dir, repo } of listaCapsulas) {
   const falta = faltaCapsulas(dir, repo);
   if (falta) throw new Error(falta);

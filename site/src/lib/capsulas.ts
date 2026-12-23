@@ -1,17 +1,22 @@
 // Lee los cursos en cápsulas desde su repo al armar el sitio (docs/capsulas.md). Como las carreras, la app no tiene
 // ninguno escrito: salen de "capsulas" y "atajos" en caminos.json (o de CAPSULAS y ATAJOS), y astro.config.mjs deja sus carpetas en
 // GUFA_CAPSULAS. El contenido ya pasó por el validador, así que acá se confía en su forma.
+// Un atajo con lecciones (atajo.json, docs/atajos.md) se lee con la misma forma: cada etapa es una unidad y cada lección, una
+// cápsula en lectura continua, con sus textos («Etapa», «lección») en textosDe.
 // Cada lector recibe el idioma de la página: con traducción (capsula.en.json, texto.en.md) se usa, y si no, el original.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { marked, Marked, type Token, type Tokens } from "marked";
 import { rutaTraduccion } from "../../../tools/idiomas.mjs";
-import { leerLecciones } from "../../../tools/lecciones.mjs";
+import { enlaceArchivo, leerLecciones } from "../../../tools/lecciones.mjs";
+import { comoCurso } from "../../../tools/manifiesto-lecciones.mjs";
+import { planDeCurso } from "../../../tools/formato.mjs";
 import { conImagenes } from "../../../tools/medios.mjs";
 import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { carpetaUnidad, colorDe, iconoDe, idCapsula, leerDiagrama, partesDe, repasoDe, tipoDe } from "../../../tools/capsulas.mjs";
 import { traductor } from "./textos.ts";
-import type { Seccion } from "./lugar.ts";
+import type { T, Vars } from "./traductor.ts";
+import { SECCIONES, SUFIJO, type Seccion } from "./lugar.ts";
 import { estadoTraduccion, leerEn, leerMd, md, mdLinea, original, prefijo, type Cobertura, type Pregunta, type Recurso } from "./contenido.ts";
 
 const carpetas = (): { dir: string; atajo?: "borrador" | "publicado" | "individual"; borrador: boolean }[] => JSON.parse(process.env.GUFA_CAPSULAS ?? "[]");
@@ -21,6 +26,9 @@ export interface CapsulaDelPlan {
   titulo: string;
   tipo?: "capsula" | "integracion";
   carpeta?: string;
+  /** En un atajo con lecciones: su lugar en la etapa, que es lo que se muestra, y la lección del plan. */
+  posicion?: number;
+  leccion?: { titulo: string; minutos: number; lectura: string; practica?: string; preguntas?: Pregunta[] };
 }
 export interface Unidad {
   id: string;
@@ -42,6 +50,9 @@ export interface Curso {
   idiomas?: string[];
   licencia?: string;
   repaso?: number[];
+  /** Solo en un atajo con lecciones (atajo.json). */
+  etapas?: unknown[];
+  archivos?: string[];
   unidades: Unidad[];
   dir: string;
 }
@@ -61,6 +72,8 @@ export interface Capsula {
   repaso?: Pregunta[];
   tipo: "capsula" | "integracion";
   numero: number;
+  /** El número que se muestra. */
+  posicion: number;
   dir: string;
   /** El texto ya convertido y el idioma en que quedó (el original, si falta la traducción). */
   html: string;
@@ -83,9 +96,17 @@ export interface Parte {
 export function cursos(idioma = original()): Curso[] {
   type Plan = Omit<Curso, "dir" | "coleccion" | "borrador" | "individual">;
   return carpetas().map(({ dir, atajo, borrador }) => {
-    const plan = leerEn<Plan>(join(dir, "capsulas.json"), idioma);
+    const leido = leerEn<Plan>(join(dir, planDeCurso(dir)!), idioma);
+    const plan = leido.etapas ? (comoCurso(leido) as Plan) : leido;
     return { ...(conReposVigentes(plan) as Plan), dir, borrador, individual: atajo === "individual", coleccion: atajo ? "atajos" : "capsulas" };
   });
+}
+
+/** Los textos de la interfaz para un curso: en un atajo con lecciones, los de «lecciones» van primero. */
+export function textosDe(c: Curso | undefined, idioma: string): T {
+  const t = traductor(idioma);
+  if (!c?.etapas) return t;
+  return Object.assign((clave: string, vars?: Vars) => t(t.hay(`lecciones.${clave}`) ? `lecciones.${clave}` : clave, vars), t);
 }
 
 /** La pregunta de portada es opcional. El plan conserva el original si falta la traducción. */
@@ -93,7 +114,7 @@ export function preguntaDePortada(c: Curso, idioma: string): string | undefined 
   if (c.descripcion === undefined) return;
   let descripcion = c.descripcion;
   if (idioma !== original()) {
-    const archivo = join(c.dir, rutaTraduccion("capsulas.json", idioma));
+    const archivo = join(c.dir, rutaTraduccion(planDeCurso(c.dir)!, idioma));
     if (!existsSync(archivo)) return;
     descripcion = JSON.parse(readFileSync(archivo, "utf8")).descripcion;
   }
@@ -168,15 +189,23 @@ export const conMaterial = (c: Curso) => c.unidades.filter((u) => escritas(u).le
 
 const dirDe = (c: Curso, u: Unidad, k: CapsulaDelPlan) => join(c.dir, "unidades", carpetaUnidad(u), k.carpeta!);
 
-/** Una cápsula escrita, en un idioma, con su texto convertido. */
+/** Una cápsula escrita, en un idioma, con su texto convertido. El de una lección lo da leccionesDe. */
 export function capsula(c: Curso, u: Unidad, k: CapsulaDelPlan, idioma = original()): Capsula {
+  if (k.leccion) {
+    const { titulo, minutos, preguntas = [], lectura } = k.leccion;
+    return {
+      id: idCapsula(u, k), titulo, version: c.version, minutos, preguntas, fuentes: [], tipo: "capsula", numero: k.numero, posicion: k.posicion!,
+      dir: c.dir, html: "", partes: [], idiomaTexto: idioma, cobertura: estadoTraduccion(c.dir, ["atajo.json", lectura], idioma).cobertura,
+    };
+  }
   const dir = dirDe(c, u, k);
-  const datos = leerEn<Omit<Capsula, "dir" | "html" | "partes" | "idiomaTexto" | "tipo" | "numero" | "cobertura">>(join(dir, "capsula.json"), idioma);
+  const datos = leerEn<Omit<Capsula, "dir" | "html" | "partes" | "idiomaTexto" | "tipo" | "numero" | "posicion" | "cobertura">>(join(dir, "capsula.json"), idioma);
   const { texto, idioma: idiomaTexto } = leerMd(dir, "texto.md", idioma);
   return {
     ...datos,
     tipo: tipoDe(k),
     numero: k.numero,
+    posicion: k.numero,
     dir,
     html: conImagenes(marked.parse(texto, { async: false }), dir, "texto.md"),
     partes: partesDe(texto).map((p) => ({ titulo: p.titulo, tipo: p.tipo as TipoTarjeta, html: tarjetaHtml(conImagenes(marked.parse(p.cuerpo, { async: false }), dir, "texto.md"), p.tipo as TipoTarjeta, idioma) })),
@@ -217,6 +246,11 @@ export function inicio(c: Curso, idioma = original()) {
       for (const k of escritas(u)) {
         const ruta = `unidades/${carpetaUnidad(u)}/${k.carpeta}/`;
         const destino = `${urlCurso(idioma, c, u.id)}#${ancla(k.numero)}`;
+        if (k.leccion) {
+          enlaces.set(k.leccion.lectura, destino);
+          if (k.leccion.practica) enlaces.set(k.leccion.practica, destino + SUFIJO.practica);
+          continue;
+        }
         enlaces.set(ruta + "texto.md", destino);
         enlaces.set(ruta + "capsula.json", destino + "-pregunta-1");
         preguntas.set(destino + "-pregunta-1", k.titulo);
@@ -226,13 +260,13 @@ export function inicio(c: Curso, idioma = original()) {
   }
   const destinoDe = (href: string) => enlaces.get(href.replace(/^\.\//, "").replace(/\.[a-z]{2,3}\.(md|json)$/, ".$1"));
   // El plan arma su propio índice, con las secciones de cada parte y por dónde seguir. Una lista de INICIO que solo repite
-  // ese índice (cada renglón, enlaces a las partes y nada más) no se muestra otra vez, ni el título que la presenta.
+  // ese índice (cada renglón, enlaces a las partes y, en atajo.json, sus minutos y rótulos en negrita) no se muestra otra vez, ni el título que la presenta.
   const esIndice = (token: Token) =>
     token.type === "list" &&
     token.items.every((item: Tokens.ListItem) => {
       const partes = item.tokens.flatMap((x) => ("tokens" in x && x.tokens ? x.tokens : [x]));
       const links = partes.filter((x): x is Tokens.Link => x.type === "link");
-      return links.length > 0 && links.every((x) => destinoDe(x.href)?.includes("#c-")) && partes.every((x) => x.type === "link" || /^[\s·]*$/.test(x.raw));
+      return links.length > 0 && links.every((x) => destinoDe(x.href)?.includes("#c-")) && partes.every((x) => x.type === "link" || /^[\s·]*$/.test(x.raw) || (c.etapas && (x.type === "strong" || /^[\s·]*\d+ min[\s·]*$/.test(x.raw))));
     });
   const sinIndice = (tokens: Token[]) => {
     const quedan: Token[] = [];
@@ -271,6 +305,8 @@ export function inicio(c: Curso, idioma = original()) {
       const destino = destinoDe(token.href);
       if (destino) {
         token.href = destino;
+      } else if (c.etapas) {
+        if (!/^(?:#|\w+:)/.test(ruta)) token.href = enlaceArchivo(c, ruta, idioma, c.individual);
       } else if (c.individual && /^(?:[\w-]+\/)*(?:[\w-]+(?:\.[a-z]{2,3})?\.md|[\w-]+\/)$/.test(ruta)) {
         // Las guías, las prácticas y el código viven junto al plan, fuera de las tarjetas.
         const vista = ruta.endsWith("/") ? "tree" : "blob";
@@ -326,22 +362,24 @@ export function preguntasDelCurso(c: Curso, idioma = original()) {
 export function catalogoDelCurso(c: Curso, idioma = original()) {
   return conMaterial(c).flatMap((u) =>
     escritas(u).map((k) => {
-      const x = leerEn<{ version: string; titulo: string; minutos: number; preguntas: Pregunta[] }>(join(dirDe(c, u, k), "capsula.json"), idioma);
+      const x = k.leccion
+        ? { ...k.leccion, version: c.version, preguntas: k.leccion.preguntas ?? [] }
+        : leerEn<{ version: string; titulo: string; minutos: number; preguntas: Pregunta[] }>(join(dirDe(c, u, k), "capsula.json"), idioma);
       return { id: idCapsula(u, k), version: x.version, titulo: x.titulo, minutos: x.minutos, href: `${urlCurso(idioma, c, u.id)}#${ancla(k.numero)}`, ...(x.preguntas.length ? {} : { sinPreguntas: true }) };
     }),
   );
 }
 
-/** Las secciones de una parte de un atajo, en el orden de la página. La práctica y su solución salen de lecciones.json. */
-export const seccionesDe = (lecciones: ReturnType<typeof leccionesDe>, numero: number, conPreguntas = true): Seccion[] => [
-  "lectura",
-  ...(lecciones?.de(numero).practica ? (["practica", "solucion"] as const) : []),
-  ...(conPreguntas ? (["memoria"] as const) : []),
-];
+/** Las secciones de una parte de un atajo, en el orden de la página. La práctica y su solución salen de las lecciones. */
+export function seccionesDe(lecciones: ReturnType<typeof leccionesDe>, numero: number, conPreguntas = true): Seccion[] {
+  const partes = lecciones?.de(numero);
+  const hay = { lectura: true, practica: partes?.practica, solucion: partes?.solucion, memoria: conPreguntas };
+  return SECCIONES.filter((s) => hay[s]);
+}
 
 /** Los minutos de las fichas no cubren las lecciones del atajo. */
 export function tieneLecciones(c: Curso) {
-  return c.coleccion === "atajos" && existsSync(join(c.dir, "lecciones.json"));
+  return c.coleccion === "atajos" && (!!c.etapas || existsSync(join(c.dir, "lecciones.json")));
 }
 
 /** Solo una unidad declarada de un atajo cambia de presentación. */

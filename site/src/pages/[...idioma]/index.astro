@@ -5,7 +5,7 @@ import { idiomas, parametroIdioma, prefijo, urlEn } from "../../lib/contenido";
 import { planesDeCarreras, clasesDelPlan, ejemploCompartido } from "../../lib/indice";
 import { traductor } from "../../lib/textos";
 import { agruparPorVertical } from "../../../../tools/verticales.mjs";
-import { cursos, tieneLecciones, catalogoDelCurso, preguntaDePortada, urlCurso } from "../../lib/capsulas";
+import { cursos, textosDe, tieneLecciones, catalogoDelCurso, preguntaDePortada, urlCurso } from "../../lib/capsulas";
 
 export function getStaticPaths() {
   return idiomas().map((idioma) => ({ params: { idioma: parametroIdioma(idioma) }, props: { idioma } }));
@@ -26,7 +26,7 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
     pregunta: id === "atajos" ? preguntaDePortada(c, idioma) : undefined,
     borrador: c.borrador,
     href: urlCurso(idioma, c),
-    conLecciones: tieneLecciones(c),
+    partes: tieneLecciones(c) && textosDe(c, idioma)("atajos.partes", { n: catalogoDelCurso(c, idioma).length }),
     lecturas: catalogoDelCurso(c, idioma),
   })),
 })).filter(({ temas }) => temas.length);
@@ -89,7 +89,7 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
           <h3 id={`${id}-titulo`}>{t(`portada.${id}.titulo`)}</h3>
           <p>{t(`portada.${id}.texto`)}</p>
           <ul class="gufa-carreras">
-            {temas.map(({ titulo, pregunta, borrador, href, lecturas, conLecciones }) => (
+            {temas.map(({ titulo, pregunta, borrador, href, lecturas, partes }) => (
               <li>
                 <h4 class="tarjeta-titulo"><a href={href}>{titulo}</a></h4>
                 {pregunta && <p>{pregunta}</p>}
@@ -97,7 +97,7 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
                   <>
                     <p class="duracion">
                       {borrador && <strong>{t("atajos.borrador")} · </strong>}
-                      {conLecciones ? t("atajos.partes", { n: lecturas.length }) : t(id === "atajos" ? "portada.atajos.duracion" : "portada.duracion", {
+                      {partes || t(id === "atajos" ? "portada.atajos.duracion" : "portada.duracion", {
                         n: lecturas.length,
                         min: lecturas.reduce((s, l) => s + l.minutos, 0),
                       })}

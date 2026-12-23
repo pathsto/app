@@ -1,7 +1,7 @@
 ---
 import Pagina from "../../layouts/Pagina.astro";
 import { idiomas, parametroIdioma } from "../../lib/contenido";
-import { cursos, tieneLecciones, escritas, urlCurso } from "../../lib/capsulas";
+import { cursos, textosDe, tieneLecciones, escritas, urlCurso } from "../../lib/capsulas";
 import { traductor } from "../../lib/textos";
 
 export function getStaticPaths() {
@@ -21,7 +21,7 @@ const atajos = cursos(idioma).filter((c) => c.coleccion === "atajos");
         <li class="tarjeta">
           <h2 class="tarjeta-titulo"><a href={urlCurso(idioma, curso)}>{curso.titulo}</a></h2>
           {curso.descripcion && <p class="tarjeta-texto">{curso.descripcion}</p>}
-          <p class="gufa-nota">{curso.borrador && `${t("atajos.borrador")} · `}{t(tieneLecciones(curso) ? "atajos.partes" : "capsulas.cuenta", { n: curso.unidades.flatMap(escritas).length })}</p>
+          <p class="gufa-nota">{curso.borrador && `${t("atajos.borrador")} · `}{textosDe(curso, idioma)(tieneLecciones(curso) ? "atajos.partes" : "capsulas.cuenta", { n: curso.unidades.flatMap(escritas).length })}</p>
         </li>
       ))}
     </ul>

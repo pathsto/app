@@ -1061,6 +1061,29 @@
       "memoria": "From memory"
     }
   },
+  "lecciones": {
+    "atajos": {
+      "partes": {
+        "one": "1 lesson",
+        "other": "{n} lessons"
+      },
+      "contenidos": "Stage contents",
+      "unidadDe": "Stage {n} of {total}"
+    },
+    "capsulas": {
+      "unidad": "Stage {n}",
+      "hilo": "Stage {n} · {titulo}",
+      "unidades": "The stages",
+      "fin": "End of stage {n}",
+      "finBajada": "The questions you answered come back over the next few days, mixed with what’s new, so they stick.",
+      "progresoNombre": "Read in this stage",
+      "terminado": "You’ve finished this shortcut.",
+      "repasoVolver": "Back to the lesson",
+      "repasoBajada": "Questions from lessons you read a few days ago. Answer from memory: if one goes wrong, it comes back tomorrow.",
+      "sinRepasos": "Nothing to review today. The questions you answer come back the next day, after 3 days, after a week and after 3 weeks.",
+      "repasoSinJs": "The review is put together in the browser and needs JavaScript. Without it, each lesson’s questions are in its stage."
+    }
+  },
   "capsulas": {
     "rotulo": "Capsules",
     "rotuloCurso": "Capsule course",

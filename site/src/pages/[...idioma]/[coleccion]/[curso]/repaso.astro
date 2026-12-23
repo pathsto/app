@@ -10,15 +10,14 @@ import Seguir from "../../../../components/Seguir.astro";
 import "../../../../styles/capsulas.css";
 import "../../../../styles/atajos.css";
 import { idiomas, parametroIdioma, prefijo } from "../../../../lib/contenido";
-import { cursos, urlCurso, catalogoDelCurso, repasoDe, type Curso } from "../../../../lib/capsulas";
-import { traductor } from "../../../../lib/textos";
+import { textosDe, cursos, urlCurso, catalogoDelCurso, repasoDe, type Curso } from "../../../../lib/capsulas";
 import { MARCA } from "../../../../lib/marca";
 
 export function getStaticPaths() {
   return idiomas().flatMap((idioma) => cursos(idioma).map((curso) => ({ params: { idioma: parametroIdioma(idioma), coleccion: curso.coleccion, curso: curso.id }, props: { curso, idioma } })));
 }
 const { curso, idioma } = Astro.props as { curso: Curso; idioma: string };
-const t = traductor(idioma);
+const t = textosDe(curso, idioma);
 const alCurso = urlCurso(idioma, curso);
 const atajo = curso.coleccion === "atajos";
 const migas = atajo ? [{ texto: t("atajos.titulo"), href: `${prefijo(idioma)}/atajos/` }, { texto: curso.titulo, href: alCurso }, { texto: t("capsulas.repasoTitulo") }] : undefined;
@@ -42,7 +41,7 @@ const datos = {
   <div class="cap" data-capsulas data-atajo={atajo ? true : undefined}>
     <script type="application/json" data-capsulas-datos set:html={JSON.stringify(datos)} />
     {atajo ? (
-      <Recorrido idioma={idioma} titulo={curso.titulo} plan={alCurso} aca={t("capsulas.repasoTitulo")} />
+      <Recorrido curso={curso} idioma={idioma} titulo={curso.titulo} plan={alCurso} aca={t("capsulas.repasoTitulo")} />
     ) : (
       <nav class="cap-hilo" aria-label={t("capsulas.repasoTitulo")}>
         <a href={alCurso} class="cap-hilo-curso">{curso.titulo}</a>

@@ -1061,6 +1061,29 @@
       "memoria": "De memoria"
     }
   },
+  "lecciones": {
+    "atajos": {
+      "partes": {
+        "one": "1 lección",
+        "other": "{n} lecciones"
+      },
+      "contenidos": "Contenidos de la etapa",
+      "unidadDe": "Etapa {n} de {total}"
+    },
+    "capsulas": {
+      "unidad": "Etapa {n}",
+      "hilo": "Etapa {n} · {titulo}",
+      "unidades": "Las etapas",
+      "fin": "Fin de la etapa {n}",
+      "finBajada": "Las preguntas que contestaste vuelven en los próximos días, mezcladas con lo nuevo, para que queden.",
+      "progresoNombre": "Leídas en esta etapa",
+      "terminado": "Terminaste este atajo.",
+      "repasoVolver": "Volver a la lección",
+      "repasoBajada": "Preguntas de lecciones que leíste hace unos días. Contestá de memoria: si una sale mal, vuelve mañana.",
+      "sinRepasos": "Hoy no tenés nada para repasar. Las preguntas que contestes vuelven al día siguiente, a los 3 días, a la semana y a las 3 semanas.",
+      "repasoSinJs": "El repaso se arma en el navegador y necesita JavaScript. Sin él, las preguntas de cada lección están en su etapa."
+    }
+  },
   "capsulas": {
     "rotulo": "Cápsulas",
     "rotuloCurso": "Curso en cápsulas",

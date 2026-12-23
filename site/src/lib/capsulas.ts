@@ -28,6 +28,8 @@ export interface CapsulaDelPlan {
   carpeta?: string;
   /** En un atajo con lecciones: su lugar en la etapa, que es lo que se muestra, y la lección del plan. */
   posicion?: number;
+  optativa?: true;
+  grupo?: string;
   leccion?: { titulo: string; minutos: number; lectura: string; practica?: string; preguntas?: Pregunta[] };
 }
 export interface Unidad {

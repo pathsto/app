@@ -1062,6 +1062,9 @@
     }
   },
   "lecciones": {
+    "cita": "«{titulo}»",
+    "optativaNota": "Optativa. Podés saltearla.",
+    "eleccionNota": "A elección: alcanza con completar esta o {otras}.",
     "atajos": {
       "partes": {
         "one": "1 lección",

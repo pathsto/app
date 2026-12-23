@@ -1,5 +1,5 @@
 {
-  "original": "a238817c3868",
+  "original": "7215753a1de6",
   "titulo": "Deliveries on time",
   "descripcion": "A fictional plant nursery asks for help with its deliveries. Where do you start?",
   "nota_tiempo": "It may take longer if this is your first project.",
@@ -48,6 +48,11 @@
               "enunciado": "What is drawing a delivery’s route good for?",
               "respuesta_modelo": "Seeing where the time is lost.",
               "explicacion": "With the steps in view you can measure each one on its own."
+            },
+            "quien": {
+              "enunciado": "Who do you show the drawing to?",
+              "respuesta_modelo": "The people who prepare the orders and the people who deliver them.",
+              "explicacion": "They know about steps that aren’t in the data."
             }
           }
         },

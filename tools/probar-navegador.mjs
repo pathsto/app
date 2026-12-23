@@ -407,8 +407,11 @@ async function probarRecorrido(page, ruta, width) {
     const destinos = hrefs.map((h) => document.getElementById(h.slice(1)));
     return destinos.every((el, i) => el && (!i || destinos[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
   }, secciones.map((s) => s.href)), true, "las secciones existen y van en orden");
-  // Salen de la misma plantilla: se salta a la primera de cada tipo y a la última de la unidad.
-  const visitas = secciones.filter((s, i) => i === secciones.length - 1 || secciones.findIndex((x) => x.seccion === s.seccion) === i);
+  // Salen de la misma plantilla: se salta a la primera de cada tipo y a la última de la unidad. Abrir una optativa o un
+  // cierre a elección no cambia por dónde se sigue (tools/probar-eleccion.mjs).
+  const libres = await page.locator("[data-libre]").evaluateAll((lis) => lis.map((li) => li.dataset.id));
+  const propias = secciones.filter((s) => !libres.includes(s.id));
+  const visitas = propias.filter((s, i) => i === propias.length - 1 || propias.findIndex((x) => x.seccion === s.seccion) === i);
   for (const s of visitas) {
     await page.goto(base + ruta + s.href);
     await page.waitForFunction((href) => document.querySelector("[data-seccion][aria-current=step]")?.getAttribute("href") === href, s.href);
@@ -432,7 +435,8 @@ async function probarRecorrido(page, ruta, width) {
   // vuelve a marcar desde el comienzo.
   const lugar = () => page.evaluate((c) => JSON.parse(localStorage.getItem(`gufa-lugar-${c}`) ?? "null"), curso);
   const quieta = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  const ultima = secciones.at(-1);
+  const ultima = propias.at(-1);
+  if (!ultima) return;
   await page.setViewportSize({ width, height: 1300 });
   await page.goto(base + ruta + secciones.find((s) => s.id === ultima.id).href);
   const alto = await page.evaluate(() => document.documentElement.scrollHeight);
@@ -444,7 +448,7 @@ async function probarRecorrido(page, ruta, width) {
   assert.deepEqual(await lugar(), { id: ultima.id, seccion: ultima.seccion }, "el lugar queda en lo último que se leyó");
   await page.setViewportSize({ width, height: 800 });
   // Releer una parte ya leída no borra por dónde iba en la otra.
-  const { id: primera, href } = secciones[0];
+  const { id: primera, href } = propias[0];
   if (primera !== ultima.id) {
     await page.evaluate(([c, id]) => localStorage.setItem(`gufa:${c}:${id}`, JSON.stringify({ completos: ["leida"], fechas: {}, entregas: {}, autoev: {} })), [curso, primera]);
     await page.goto(base + plan);
@@ -547,7 +551,10 @@ async function probarContinua(ruta) {
           await lista.first().locator(".cap-respuesta summary").first().click();
           assert.ok(await lista.first().locator(".cap-respuesta").first().evaluate((x) => x.open));
         }
-        await lista.last().locator(".cap-siguiente").click();
+        // Después de una optativa o de un cierre a elección se sigue por el recorrido, que puede estar en el plan.
+        const sigue = lista.last().locator(".cap-siguiente");
+        if (await lista.last().getAttribute("data-libre") === null) await sigue.click();
+        else await page.goto(base + ruta + "#cap-fin");
         assert.equal(new URL(page.url()).hash, "#cap-fin");
         await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
         assert.ok(await sinDesborde(), "desborde al duplicar la letra");

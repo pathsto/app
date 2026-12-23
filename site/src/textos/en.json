@@ -1062,6 +1062,9 @@
     }
   },
   "lecciones": {
+    "cita": "“{titulo}”",
+    "optativaNota": "Optional. You can skip it.",
+    "eleccionNota": "Your choice: completing this one or {otras} is enough.",
     "atajos": {
       "partes": {
         "one": "1 lesson",

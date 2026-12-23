@@ -35,14 +35,21 @@
 // Un solo ancho: en todas las páginas, el logo, el encabezado, el contenedor y el pie quedan alineados, y lo que se lee
 // (el primer texto, la columna de lectura, Anterior / Siguiente, el hilo de una cápsula) en su lugar.
 // Uso: npm run build && npm run probar:navegador  (o node tools/probar-navegador.mjs [carpeta del sitio])
+// Sin más, hace todas las pruebas. En el CI se reparten entre varios trabajos (docs/ci.md):
+//   --listar <plan.json>       escribe la lista de pruebas de ese sitio, sin abrir el navegador
+//   --plan <plan.json>         exige que la lista sea esa (el mismo sitio y las mismas pruebas)
+//   --parte <n> --de <total>   hace solo las de esa parte
+//   --registro <parte.json>    anota las que hizo, para el control de que entre todas las partes no falte ninguna
 // Necesita Chromium para Playwright: npx playwright install --only-shell chromium
 import assert from "node:assert/strict";
-import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, relative, resolve, sep } from "node:path";
+import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 import { raiz as raizRepo } from "./carrera.mjs";
 import { reposDelBuild } from "./pie.mjs";
+import { huella, repartir, repetidas } from "./partes.mjs";
 import { HOSTILES } from "./hostiles.mjs";
 import { jsonEnScript } from "../site/src/lib/json-en-script.ts";
 import { juntarDatos, TOPE_TROZO_KB } from "../site/src/lib/datos-avance.ts";
@@ -50,7 +57,11 @@ import { crearTraductor } from "../site/src/lib/traductor.ts";
 import { textoTramo } from "../site/src/lib/aprobacion.ts";
 import { POR_CRITERIO_PARCIAL } from "../site/src/lib/cobertura.ts";
 
-const DIST = resolve(process.argv[2] ?? join(raizRepo, "site/dist"));
+const { values: opciones, positionals } = parseArgs({
+  allowPositionals: true,
+  options: { listar: { type: "string" }, plan: { type: "string" }, parte: { type: "string", default: "1" }, de: { type: "string", default: "1" }, registro: { type: "string" } },
+});
+const DIST = resolve(positionals[0] ?? join(raizRepo, "site/dist"));
 const PASOS = 3; // la pregunta previa y dos más
 const MEDIODIA = new Date(2026, 5, 15, 12); // el reloj fijo del recorrido de las clases: un lunes, lejos de la medianoche
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".xml": "application/xml", ".txt": "text/plain" };
@@ -176,128 +187,178 @@ const conCapsulas = paginas(DIST, /data-preguntame/);
 const continuas = paginas(DIST, /data-continua[ =>]/);
 const conRepasoCapsulas = paginas(DIST, /cap-mazo-repaso/);
 
+const hay = (ruta) => existsSync(join(DIST, ruta, "index.html"));
+const enIngles = lista.find((r) => r.startsWith("/en/"));
+const conSoluciones = lista.filter((r) => solucionesDe(r).hrefs.length);
+
+// Todas las pruebas, con su nombre y en un orden fijo. De esta lista salen el recorrido entero, las partes del CI y el
+// control de que no falte ninguna: una prueba nueva va acá. Las dos series van a la vez, cada una en su orden; las que
+// abren contextos propios y esperan mucho (aLaPar) van de a dos.
+const serie = (nombre) => {
+  const pruebas = [];
+  const sumar = (prueba, rutas, correr, aLaPar = false) => {
+    for (const ruta of rutas) pruebas.push({ serie: nombre, prueba, id: `${prueba} ${ruta}`.trim(), correr: () => correr(ruta), aLaPar });
+  };
+  return { pruebas, sumar, enPagina: (prueba, rutas, probar, aLaPar) => sumar(prueba, rutas, (ruta) => probarPagina(ruta, probar), aLaPar) };
+};
+const deClases = serie("clases");
+{
+  const { sumar, enPagina } = deClases;
+  sumar("clase", lista, probarClase, true);
+  enPagina("evaluarte", conEvaluarte, probarEvaluarte);
+  enPagina("verdadero o falso", conVerdaderoFalso, probarVerdaderoFalso);
+  enPagina("repaso", conVerdaderoFalso, probarRepaso);
+  enPagina("desafío", conDesafio, probarPruebasDesafio);
+  enPagina("pie", ["/", "/en/", castellano[0], enIngles], probarPie);
+  sumar("llevar", ["/mi-avance/", "/en/mi-avance/"], probarLlevar);
+  sumar("Mi avance sin salto", [""], probarMiAvanceSinSalto);
+  sumar("datos de Mi avance", ["/", "/en"], (prefijo) => probarDatosDeMiAvance(prefijo === "/" ? "" : prefijo));
+  sumar("JSON en un <script>", [""], probarJsonEnScript);
+  sumar("un solo ancho", [""], () => probarAnchoUnico([...new Set(["/", "/en/", "/mi-avance/", "/acerca/", caminoDelBuild, `${caminoDelBuild}correlatividades/`, tramoDelBuild, claseDelBuild, ...conDesafio.slice(0, 1), ...conCapsulas.slice(0, 1)])].filter(hay)));
+  sumar("portada táctil", [""], probarPortadaTactil);
+  sumar("alias", ["/", "/en"], (prefijo) => probarAlias(prefijo === "/" ? "" : prefijo));
+  enPagina("foro", [tramoDelBuild, `/en${claseDelBuild}`].filter(hay), probarForo);
+  sumar("aviso para guardar", [castellano[0], enIngles], probarAvisoGuardar);
+  enPagina("medios", conMedios, probarMedios);
+  sumar("sin JS", [castellano[0]], probarSinJs);
+  enPagina("contenidos", [castellano[0], enIngles], probarContenidos);
+  sumar("sin salto", [castellano[0], ...conDesafio.slice(0, 1)], probarSinSalto);
+  enPagina("contenidos de un desafío", conDesafio.slice(0, 1), probarContenidosDesafio);
+  sumar("todo junto", lista, probarTodoAntesDePensar);
+  sumar("decisión cerrada", conDecision, probarDecisionCerradaEnTodo);
+  enPagina("decisión", conDecision, probarDecision);
+  sumar("soluciones", lista, probarSoluciones);
+  sumar("soluciones sin red", conSoluciones.slice(0, 1), probarSolucionesSinRed);
+  enPagina("seguir desde la decisión", conDecision, probarSeguirDesdeDecision, true);
+  sumar("seguir en celu", conDecision, probarSeguirEnCelu);
+}
+const deCursos = serie("cursos");
+{
+  const { sumar, enPagina } = deCursos;
+  sumar("privacidad al cambiar de idioma", [""], probarPrivacidadIdioma);
+  sumar("lectura continua", continuas, probarContinua, true);
+  enPagina("repaso intercalado", [...continuas, ...conCapsulas], probarRepasoCapsulas);
+  enPagina("cápsulas", conCapsulas, probarCapsulas);
+  enPagina("página de repaso", conRepasoCapsulas, probarPaginaRepaso);
+  sumar("feed", conCapsulas, probarFeed);
+  sumar("tarjetas", conCapsulas, probarTarjetas);
+  sumar("zoom", conCapsulas, probarChipConZoom);
+  sumar("plegado", conCapsulas, probarPlegado);
+  sumar("pantalla baja", conCapsulas, probarPantallaBaja);
+  sumar("cápsulas sin JS", conCapsulas.slice(0, 1), probarCapsulasSinJs);
+}
+const pruebas = [...deClases.pruebas, ...deCursos.pruebas];
+const ids = pruebas.map((p) => p.id);
+assert.deepEqual(repetidas(ids), [], "hay pruebas con el mismo nombre");
+if (opciones.listar) {
+  // Con los repos que enlaza el pie: así las partes no necesitan los de contenido.
+  writeFileSync(opciones.listar, JSON.stringify({ clases: lista.length, repos: reposDelBuild(), pruebas: ids }, null, 1));
+  console.log(`${ids.length} pruebas de ${lista.length} clases en ${opciones.listar}`);
+  process.exit(0);
+}
+const plan = opciones.plan && JSON.parse(readFileSync(opciones.plan, "utf8"));
+if (plan) assert.deepEqual(ids, plan.pruebas, "las pruebas de este sitio no son las del plan");
+const mias = repartir(pruebas, Number(opciones.parte), Number(opciones.de));
+
 const srv = await servidor();
 const base = `http://127.0.0.1:${srv.address().port}`;
 const navegador = await chromium.launch();
 const fallas = [];
 let comunes = 0;
+const hechas = [];
+const inicio = performance.now();
 
-// Cada clase tiene su propio contexto, reloj y avance. Probar dos a la vez permite recorrer
-// todos los caminos en CI sin que la espera de una interacción frene la otra clase.
-async function deADos(rutas, probar) {
-  for (let i = 0; i < rutas.length; i += 2) {
-    await Promise.all(rutas.slice(i, i + 2).map((ruta) => probar(ruta)));
+/** Hace las pruebas en orden, y de a dos las seguidas del mismo tipo que lo permiten. */
+async function recorrer(serie) {
+  for (let i = 0; i < serie.length; ) {
+    const dos = serie[i].aLaPar && serie[i + 1]?.prueba === serie[i].prueba;
+    const tanda = serie.slice(i, i + (dos ? 2 : 1));
+    await Promise.all(tanda.map((p) => p.correr()));
+    hechas.push(...tanda.map((p) => p.id));
+    i += tanda.length;
   }
 }
 
-async function probarClases() {
-  await deADos(lista, async (ruta) => {
-    const contexto = await navegador.newContext();
-    // La fecha de cada paso y «hoy» en Mi avance salen del reloj del navegador: con uno fijo, al mediodía, la prueba no
-    // falla si la medianoche cae entre guardar los pasos y mirar la tira (los timers siguen andando).
-    await contexto.clock.setFixedTime(MEDIODIA);
-    const page = await contexto.newPage();
-    page.setDefaultTimeout(10_000);
-    const errores = [];
-    page.on("pageerror", (e) => errores.push(`pageerror: ${e.message}`));
-    page.on("console", (m) => m.type() === "error" && errores.push(`console: ${m.text()}`));
-    // Sin llave no se le pide nada a la API (si pasara, 401). Lo de afuera (videos, fuentes) no se pide, para no depender de la red.
-    await contexto.route("**/*", (r) => {
-      const url = new URL(r.request().url());
-      if (url.origin !== base) return r.fulfill({ status: 204, body: "" });
-      if (url.pathname.startsWith("/api/")) return r.fulfill({ status: 401, contentType: "application/json", body: '{"error":"sin sesión"}' });
-      return r.continue();
-    });
-    // Un 401 de la API lo anota el navegador como error de recurso: no cuenta.
-    const reales = () => errores.filter((e) => !/Failed to load resource: the server responded with a status of 401/.test(e));
-
-    try {
-      await page.goto(base + ruta, { waitUntil: "load" });
-      await page.locator(".gufa-paso.actual").first().waitFor({ timeout: 5000 });
-      let hechos = 0;
-      while (hechos < PASOS) {
-        const antes = await page.locator(".gufa-paso.actual").getAttribute("data-paso");
-        if (!(await completarActual(page))) break;
-        await page.waitForFunction((p) => document.querySelector(`.gufa-paso[data-paso="${p}"]`)?.classList.contains("completo"), antes, { timeout: 5000 });
-        hechos++;
-      }
-      assert.ok(hechos >= PASOS, `avanzó ${hechos} pasos de ${PASOS}`);
-      await probarPantallas(page);
-      const progreso = await page.locator("#progreso-hechos").textContent();
-      assert.match(progreso ?? "", new RegExp(`\\b${hechos}\\b`), `el resumen no muestra ${hechos} pasos hechos: «${progreso}»`);
-      // El ámbito: la carrera de la dirección o, si la materia es común, su base.
-      const { ambito, clase, enCarrera, guardados, conFecha } = await page.locator("#clase").evaluate((el) => {
-        const ambito = el.dataset.carrera;
-        const clase = el.dataset.clase;
-        const enCarrera = location.pathname.replace(/^\/en\//, "/").split("/")[1];
-        const guardado = JSON.parse(localStorage.getItem(`gufa:${ambito}:${clase}`) ?? "{}");
-        const hoy = new Date().toDateString();
-        const conFecha = Object.values(guardado.fechas ?? {}).filter((f) => new Date(f).toDateString() === hoy).length;
-        return { ambito, clase, enCarrera, guardados: Array.isArray(guardado.completos) ? guardado.completos.length : 0, conFecha };
-      });
-      assert.equal(guardados, hechos, `el navegador no guardó los ${hechos} pasos en gufa:${ambito}:${clase}`);
-      assert.equal(conFecha, hechos, `el navegador no guardó la fecha de hoy de los ${hechos} pasos`);
-      if (ambito !== enCarrera) comunes++;
-      // Mi avance, en el mismo idioma: la materia aparece empezada en cada carrera que guarda su avance con ese ámbito
-      // (en una común, en todas las que la usan).
-      const prefijo = ruta.startsWith("/en/") ? "/en" : "";
-      await page.goto(`${base}${prefijo}/mi-avance/`, { waitUntil: "load" });
-      const materia = clase.split("/")[0];
-      await page.locator(".gufa-avance-carrera a.gufa-cuadro:not(.cargando)").first().waitFor({ timeout: 5000 });
-      const enMapa = await page.evaluate(
-        ([materia, ambito, planes]) => {
-          return [...document.querySelectorAll(".gufa-avance-carrera")]
-            .filter((s) => planes[s.dataset.carrera].some((m) => m.id === materia && m.ambito === ambito))
-            .map((s) => [s.dataset.carrera, s.querySelector(`a.gufa-cuadro[data-id="${materia}"]`).className]);
-        },
-        [materia, ambito, datosDeMiAvance(prefijo).planes],
-      );
-      assert.ok(enMapa.some(([c]) => c === enCarrera), `Mi avance no muestra ${materia} en ${enCarrera}`);
-      for (const [c, clases] of enMapa) {
-        assert.match(clases, /\b(en-curso|aprobada)\b/, `Mi avance no muestra empezada ${materia} en ${c}: «${clases}»`);
-        assert.match(clases, /\bnivel-[1-4]\b/, `Mi avance no pinta ${materia} en ${c}: «${clases}»`);
-      }
-      // La tira de actividad: hoy (el último día, el que tiene el foco) tiene los pasos de recién.
-      const hoy = page.locator('.gufa-tira [role="gridcell"][tabindex="0"]');
-      await hoy.waitFor({ timeout: 5000 });
-      assert.match((await hoy.getAttribute("aria-label")) ?? "", new RegExp(`^${hechos}\\b`), "la tira no muestra los pasos de hoy");
-      assert.match((await hoy.getAttribute("class")) ?? "", /\bnivel-4\b/, "hoy es el día con más pasos: el tono más fuerte");
-      assert.deepEqual(reales(), [], "errores en la consola");
-      console.log(`ok ${ruta} (${hechos} pasos${ambito !== enCarrera ? `, materia común: avance en ${ambito}` : ""})`);
-    } catch (e) {
-      fallas.push(ruta);
-      console.error(`FALLA ${ruta}: ${e.message}`);
-      for (const x of reales()) console.error(`  ${x}`);
-    } finally {
-      await contexto.close();
-    }
+async function probarClase(ruta) {
+  const contexto = await navegador.newContext();
+  // La fecha de cada paso y «hoy» en Mi avance salen del reloj del navegador: con uno fijo, al mediodía, la prueba no
+  // falla si la medianoche cae entre guardar los pasos y mirar la tira (los timers siguen andando).
+  await contexto.clock.setFixedTime(MEDIODIA);
+  const page = await contexto.newPage();
+  page.setDefaultTimeout(10_000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(`pageerror: ${e.message}`));
+  page.on("console", (m) => m.type() === "error" && errores.push(`console: ${m.text()}`));
+  // Sin llave no se le pide nada a la API (si pasara, 401). Lo de afuera (videos, fuentes) no se pide, para no depender de la red.
+  await contexto.route("**/*", (r) => {
+    const url = new URL(r.request().url());
+    if (url.origin !== base) return r.fulfill({ status: 204, body: "" });
+    if (url.pathname.startsWith("/api/")) return r.fulfill({ status: 401, contentType: "application/json", body: '{"error":"sin sesión"}' });
+    return r.continue();
   });
+  // Un 401 de la API lo anota el navegador como error de recurso: no cuenta.
+  const reales = () => errores.filter((e) => !/Failed to load resource: the server responded with a status of 401/.test(e));
 
-  for (const ruta of conEvaluarte) await probarPagina(ruta, probarEvaluarte);
-  for (const ruta of conVerdaderoFalso) await probarPagina(ruta, probarVerdaderoFalso);
-  for (const ruta of conVerdaderoFalso) await probarPagina(ruta, probarRepaso);
-  for (const ruta of conDesafio) await probarPagina(ruta, probarPruebasDesafio);
-  for (const ruta of ["/", "/en/", castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarPie);
-  for (const ruta of ["/mi-avance/", "/en/mi-avance/"]) await probarLlevar(ruta);
-  await probarMiAvanceSinSalto();
-  for (const prefijo of ["", "/en"]) await probarDatosDeMiAvance(prefijo);
-  await probarJsonEnScript();
-  await probarAnchoUnico([...new Set(["/", "/en/", "/mi-avance/", "/acerca/", caminoDelBuild, `${caminoDelBuild}correlatividades/`, tramoDelBuild, claseDelBuild, ...conDesafio.slice(0, 1), ...conCapsulas.slice(0, 1)])].filter((r) => existsSync(join(DIST, r, "index.html"))));
-  await probarPortadaTactil();
-  for (const prefijo of ["", "/en"]) await probarAlias(prefijo);
-  for (const ruta of [tramoDelBuild, `/en${claseDelBuild}`]) if (existsSync(join(DIST, ruta, "index.html"))) await probarPagina(ruta, probarForo);
-  for (const ruta of [castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarAvisoGuardar(ruta);
-  for (const ruta of conMedios) await probarPagina(ruta, probarMedios);
-  await probarSinJs(castellano[0]);
-  for (const ruta of [castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarContenidos);
-  for (const ruta of [castellano[0], ...conDesafio.slice(0, 1)]) await probarSinSalto(ruta);
-  for (const ruta of conDesafio.slice(0, 1)) await probarPagina(ruta, probarContenidosDesafio);
-  for (const ruta of lista) await probarTodoAntesDePensar(ruta);
-  for (const ruta of conDecision) await probarDecisionCerradaEnTodo(ruta);
-  for (const ruta of conDecision) await probarPagina(ruta, probarDecision);
-  await probarSoluciones(lista);
-  await deADos(conDecision, (ruta) => probarPagina(ruta, probarSeguirDesdeDecision));
-  for (const ruta of conDecision) await probarSeguirEnCelu(ruta);
+  try {
+    await page.goto(base + ruta, { waitUntil: "load" });
+    await page.locator(".gufa-paso.actual").first().waitFor({ timeout: 5000 });
+    let hechos = 0;
+    while (hechos < PASOS) {
+      const antes = await page.locator(".gufa-paso.actual").getAttribute("data-paso");
+      if (!(await completarActual(page))) break;
+      await page.waitForFunction((p) => document.querySelector(`.gufa-paso[data-paso="${p}"]`)?.classList.contains("completo"), antes, { timeout: 5000 });
+      hechos++;
+    }
+    assert.ok(hechos >= PASOS, `avanzó ${hechos} pasos de ${PASOS}`);
+    await probarPantallas(page);
+    const progreso = await page.locator("#progreso-hechos").textContent();
+    assert.match(progreso ?? "", new RegExp(`\\b${hechos}\\b`), `el resumen no muestra ${hechos} pasos hechos: «${progreso}»`);
+    // El ámbito: la carrera de la dirección o, si la materia es común, su base.
+    const { ambito, clase, enCarrera, guardados, conFecha } = await page.locator("#clase").evaluate((el) => {
+      const ambito = el.dataset.carrera;
+      const clase = el.dataset.clase;
+      const enCarrera = location.pathname.replace(/^\/en\//, "/").split("/")[1];
+      const guardado = JSON.parse(localStorage.getItem(`gufa:${ambito}:${clase}`) ?? "{}");
+      const hoy = new Date().toDateString();
+      const conFecha = Object.values(guardado.fechas ?? {}).filter((f) => new Date(f).toDateString() === hoy).length;
+      return { ambito, clase, enCarrera, guardados: Array.isArray(guardado.completos) ? guardado.completos.length : 0, conFecha };
+    });
+    assert.equal(guardados, hechos, `el navegador no guardó los ${hechos} pasos en gufa:${ambito}:${clase}`);
+    assert.equal(conFecha, hechos, `el navegador no guardó la fecha de hoy de los ${hechos} pasos`);
+    if (ambito !== enCarrera) comunes++;
+    // Mi avance, en el mismo idioma: la materia aparece empezada en cada carrera que guarda su avance con ese ámbito
+    // (en una común, en todas las que la usan).
+    const prefijo = ruta.startsWith("/en/") ? "/en" : "";
+    await page.goto(`${base}${prefijo}/mi-avance/`, { waitUntil: "load" });
+    const materia = clase.split("/")[0];
+    await page.locator(".gufa-avance-carrera a.gufa-cuadro:not(.cargando)").first().waitFor({ timeout: 5000 });
+    const enMapa = await page.evaluate(
+      ([materia, ambito, planes]) => {
+        return [...document.querySelectorAll(".gufa-avance-carrera")]
+          .filter((s) => planes[s.dataset.carrera].some((m) => m.id === materia && m.ambito === ambito))
+          .map((s) => [s.dataset.carrera, s.querySelector(`a.gufa-cuadro[data-id="${materia}"]`).className]);
+      },
+      [materia, ambito, datosDeMiAvance(prefijo).planes],
+    );
+    assert.ok(enMapa.some(([c]) => c === enCarrera), `Mi avance no muestra ${materia} en ${enCarrera}`);
+    for (const [c, clases] of enMapa) {
+      assert.match(clases, /\b(en-curso|aprobada)\b/, `Mi avance no muestra empezada ${materia} en ${c}: «${clases}»`);
+      assert.match(clases, /\bnivel-[1-4]\b/, `Mi avance no pinta ${materia} en ${c}: «${clases}»`);
+    }
+    // La tira de actividad: hoy (el último día, el que tiene el foco) tiene los pasos de recién.
+    const hoy = page.locator('.gufa-tira [role="gridcell"][tabindex="0"]');
+    await hoy.waitFor({ timeout: 5000 });
+    assert.match((await hoy.getAttribute("aria-label")) ?? "", new RegExp(`^${hechos}\\b`), "la tira no muestra los pasos de hoy");
+    assert.match((await hoy.getAttribute("class")) ?? "", /\bnivel-4\b/, "hoy es el día con más pasos: el tono más fuerte");
+    assert.deepEqual(reales(), [], "errores en la consola");
+    console.log(`ok ${ruta} (${hechos} pasos${ambito !== enCarrera ? `, materia común: avance en ${ambito}` : ""})`);
+  } catch (e) {
+    fallas.push(ruta);
+    console.error(`FALLA ${ruta}: ${e.message}`);
+    for (const x of reales()) console.error(`  ${x}`);
+  } finally {
+    await contexto.close();
+  }
 }
 
 /** El script ya contó lo leído. En un atajo, en celu, la cuenta está en los contenidos, plegada. */
@@ -528,25 +589,8 @@ async function probarPrivacidadIdioma() {
   }
 }
 
-async function probarCursos() {
-  await probarPrivacidadIdioma();
-  await deADos(continuas, probarContinua);
-  for (const ruta of continuas) await probarPagina(ruta, probarRepasoCapsulas);
-  for (const ruta of conCapsulas) await probarPagina(ruta, probarCapsulas);
-  for (const ruta of conCapsulas) await probarPagina(ruta, probarRepasoCapsulas);
-  for (const ruta of conRepasoCapsulas) await probarPagina(ruta, probarPaginaRepaso);
-  for (const ruta of conCapsulas) await probarFeed(ruta);
-  for (const ruta of conCapsulas) await probarTarjetas(ruta);
-  for (const ruta of conCapsulas) await probarChipConZoom(ruta);
-  for (const ruta of conCapsulas) await probarPlegado(ruta);
-  for (const ruta of conCapsulas) await probarPantallaBaja(ruta);
-  for (const ruta of conCapsulas.slice(0, 1)) await probarCapsulasSinJs(ruta);
-}
-
-// Cada recorrido abre contextos independientes. Las esperas de una clase y de una
-// tarjeta pueden transcurrir a la vez, incluso al sumar más unidades al catálogo.
 try {
-  await Promise.all([probarClases(), probarCursos()]);
+  await Promise.all([recorrer(mias.filter((p) => p.serie === "clases")), recorrer(mias.filter((p) => p.serie === "cursos"))]);
 } finally {
   await navegador.close();
   srv.close();
@@ -2136,76 +2180,51 @@ async function probarMiAvanceSinSalto() {
  *   casi no se corre (CLS por debajo de 0,1).
  * - Sin señal desde antes de precargar: al entregar, un mensaje que dice qué pasó y «Probar de nuevo», que la trae al
  *   volver la señal.
+ * Acá, el HTML de la clase y las direcciones de sus páginas.
  */
-async function probarSoluciones(rutas) {
-  let archivos = 0;
-  const conSoluciones = [];
+function solucionesDe(ruta) {
+  const html = readFileSync(join(DIST, ruta, "index.html"), "utf8");
+  return { html, hrefs: [...html.matchAll(/data-solucion="([^"]+)"/g)].map((m) => m[1]) };
+}
+
+/** Cada solución de la clase está en su página, con el enlace sin JS, y con los pasos hechos se ve en la clase. */
+async function probarSoluciones(ruta) {
   try {
-    for (const ruta of rutas) {
-      const html = readFileSync(join(DIST, ruta, "index.html"), "utf8");
-      const hrefs = [...html.matchAll(/data-solucion="([^"]+)"/g)].map((m) => m[1]);
-      assert.equal((html.match(/class="gufa-md gufa-solucion"/g) ?? []).length, hrefs.length, `${ruta}: hay una solución en línea, sin su página`);
-      for (const href of hrefs) {
-        const archivo = join(DIST, href, "index.html");
-        assert.ok(existsSync(archivo), `${ruta}: falta la página de la solución ${href}`);
-        assert.match(readFileSync(archivo, "utf8"), /<div class="gufa-md gufa-solucion"[^>]*>\s*<[a-z]/, `${href} no tiene la solución`);
-        assert.ok(html.includes(`<noscript><p class="gufa-nota"><a href="${href}">`), `${ruta}: sin JS no queda el enlace a ${href}`);
-        archivos++;
-      }
-      if (hrefs.length) conSoluciones.push(ruta);
+    const { html, hrefs } = solucionesDe(ruta);
+    assert.equal((html.match(/class="gufa-md gufa-solucion"/g) ?? []).length, hrefs.length, `${ruta}: hay una solución en línea, sin su página`);
+    for (const href of hrefs) {
+      const archivo = join(DIST, href, "index.html");
+      assert.ok(existsSync(archivo), `${ruta}: falta la página de la solución ${href}`);
+      assert.match(readFileSync(archivo, "utf8"), /<div class="gufa-md gufa-solucion"[^>]*>\s*<[a-z]/, `${href} no tiene la solución`);
+      assert.ok(html.includes(`<noscript><p class="gufa-nota"><a href="${href}">`), `${ruta}: sin JS no queda el enlace a ${href}`);
     }
-    const abrir = async () => {
-      const contexto = await navegador.newContext();
-      await contexto.route("**/*", (r) => (new URL(r.request().url()).origin !== base ? r.fulfill({ status: 204, body: "" }) : new URL(r.request().url()).pathname.startsWith("/api/") ? r.fulfill({ status: 401, contentType: "application/json", body: "{}" }) : r.continue()));
-      const page = await contexto.newPage();
-      page.setDefaultTimeout(10_000);
-      return { contexto, page };
-    };
-    // El estado de la clase con estos pasos hechos (y la decisión contestada, si la hay).
-    const conHechos = (page, hasta) =>
-      page.evaluate((hasta) => {
-        const c = document.querySelector("#clase");
-        const pasos = [...c.querySelectorAll(".gufa-paso")].map((p) => p.dataset.paso);
-        const completos = hasta === null ? [...c.querySelectorAll(".gufa-solucion[data-solucion]")].map((s) => s.closest(".gufa-paso").dataset.paso) : pasos.slice(0, pasos.indexOf(hasta));
-        const decision = document.querySelector("#decision")?.dataset.decision;
-        localStorage.setItem(`gufa:${c.dataset.carrera}:${c.dataset.clase}`, JSON.stringify({ completos, autoev: decision ? { [decision]: { respuesta: "nose", correcta: null } } : {} }));
-      }, hasta);
-    const vistas = (page) =>
-      page.evaluate(() =>
-        [...document.querySelectorAll(".gufa-solucion[data-solucion]")].map((s) => ({ href: s.dataset.solucion, cargada: s.dataset.cargada !== undefined, oculta: s.hidden, texto: s.textContent.replace(/\s+/g, " ").trim(), error: s.dataset.estado === "error" })),
-      );
-    // El texto de cada solución en su página.
-    const esperados = (page) =>
-      page.evaluate(async () => {
-        const salida = {};
-        for (const s of document.querySelectorAll(".gufa-solucion[data-solucion]")) {
-          const doc = new DOMParser().parseFromString(await (await fetch(s.dataset.solucion)).text(), "text/html");
-          salida[s.dataset.solucion] = doc.querySelector("main .gufa-solucion").textContent.replace(/\s+/g, " ").trim();
-        }
-        return salida;
-      });
-    const bien = (v, esperado, ruta) => {
-      assert.ok(!v.oculta && v.cargada && !v.error, `${ruta}: la solución ${v.href} no se ve (${JSON.stringify({ ...v, texto: v.texto.slice(0, 80) })})`);
-      assert.ok(esperado.length > 0 && v.texto === esperado, `${ruta}: la solución ${v.href} no tiene el texto de su página`);
-    };
-    for (const ruta of conSoluciones) {
-      const { contexto, page } = await abrir();
+    if (hrefs.length) {
+      const { contexto, page } = await abrirClase();
       try {
         await page.goto(base + ruta, { waitUntil: "load" });
         await page.locator("#clase[data-listo]").waitFor({ state: "attached" });
         await conHechos(page, null);
         await page.reload({ waitUntil: "load" });
         await page.waitForFunction(() => [...document.querySelectorAll(".gufa-solucion[data-solucion]")].every((s) => s.dataset.cargada !== undefined));
-        const textos = await esperados(page);
-        for (const v of await vistas(page)) bien(v, textos[v.href], ruta);
+        const textos = await textosDeSoluciones(page);
+        for (const v of await solucionesEnClase(page)) assertSolucion(v, textos[v.href], ruta);
       } finally {
         await contexto.close();
       }
     }
+    console.log(`ok ${ruta} (${hrefs.length} soluciones en su página, con el enlace en la clase, y se ven)`);
+  } catch (e) {
+    fallas.push(`${ruta} soluciones`);
+    console.error(`FALLA ${ruta} soluciones: ${e.message}`);
+  }
+}
+
+/** En una clase con soluciones: al entregar sin señal, con la red lenta y sin señal desde antes de precargar. */
+async function probarSolucionesSinRed(ruta) {
+  try {
     // Sin señal al entregar: la solución ya estaba en la clase, oculta.
-    if (conSoluciones.length) {
-      const ruta = conSoluciones[0];
-      const { contexto, page } = await abrir();
+    {
+      const { contexto, page } = await abrirClase();
       try {
         await page.goto(base + ruta, { waitUntil: "load" });
         await page.locator("#clase[data-listo]").waitFor({ state: "attached" });
@@ -2213,8 +2232,8 @@ async function probarSoluciones(rutas) {
         await conHechos(page, paso);
         await page.reload({ waitUntil: "load" });
         await page.waitForFunction(() => [...document.querySelectorAll(".gufa-solucion[data-solucion]")].every((s) => s.dataset.cargada !== undefined), null, { timeout: 8000 });
-        assert.ok((await vistas(page)).every((v) => v.oculta), "la solución precargada se ve antes de entregar");
-        const textos = await esperados(page);
+        assert.ok((await solucionesEnClase(page)).every((v) => v.oculta), "la solución precargada se ve antes de entregar");
+        const textos = await textosDeSoluciones(page);
         await contexto.setOffline(true);
         await irAlActual(page);
         const li = page.locator(`.gufa-paso[data-paso="${paso}"]`);
@@ -2222,8 +2241,8 @@ async function probarSoluciones(rutas) {
         await area.fill("Respuesta de prueba, entregada sin señal. ".repeat(Math.ceil(Number((await area.getAttribute("data-min")) ?? 1) / 40) + 1));
         await li.locator("[data-accion=entregar]").click();
         await li.locator(".gufa-solucion:not([hidden])").waitFor({ timeout: 5000 });
-        const v = (await vistas(page)).find((x) => x.href.endsWith(`/solucion/${paso}/`));
-        bien(v, textos[v.href], `${ruta} (sin señal)`);
+        const v = (await solucionesEnClase(page)).find((x) => x.href.endsWith(`/solucion/${paso}/`));
+        assertSolucion(v, textos[v.href], `${ruta} (sin señal)`);
       } finally {
         await contexto.close();
       }
@@ -2242,9 +2261,8 @@ async function probarSoluciones(rutas) {
       return li.locator(".gufa-solucion");
     };
     // Red lenta: la solución tarda 2 s en llegar.
-    if (conSoluciones.length) {
-      const ruta = conSoluciones[0];
-      const { contexto, page } = await abrir();
+    {
+      const { contexto, page } = await abrirClase();
       try {
         await page.goto(base + ruta, { waitUntil: "load" });
         await page.locator("#clase[data-listo]").waitFor({ state: "attached" });
@@ -2272,9 +2290,8 @@ async function probarSoluciones(rutas) {
       }
     }
     // Sin señal desde antes de precargar.
-    if (conSoluciones.length) {
-      const ruta = conSoluciones[0];
-      const { contexto, page } = await abrir();
+    {
+      const { contexto, page } = await abrirClase();
       try {
         await page.goto(base + ruta, { waitUntil: "load" });
         await page.locator("#clase[data-listo]").waitFor({ state: "attached" });
@@ -2299,11 +2316,55 @@ async function probarSoluciones(rutas) {
         await contexto.close();
       }
     }
-    console.log(`ok soluciones (${archivos} en su página, con el enlace en la clase; se ven en ${conSoluciones.length} clases y al entregar sin señal)`);
+    console.log(`ok soluciones sin red en ${ruta} (se ven también al entregar sin señal)`);
   } catch (e) {
-    fallas.push("soluciones");
-    console.error(`FALLA soluciones: ${e.message}`);
+    fallas.push(`${ruta} soluciones sin red`);
+    console.error(`FALLA ${ruta} soluciones sin red: ${e.message}`);
   }
+}
+
+/** Una clase en un contexto propio, sin pedir nada afuera ni a la API. */
+async function abrirClase() {
+  const contexto = await navegador.newContext();
+  await contexto.route("**/*", (r) => (new URL(r.request().url()).origin !== base ? r.fulfill({ status: 204, body: "" }) : new URL(r.request().url()).pathname.startsWith("/api/") ? r.fulfill({ status: 401, contentType: "application/json", body: "{}" }) : r.continue()));
+  const page = await contexto.newPage();
+  page.setDefaultTimeout(10_000);
+  return { contexto, page };
+}
+
+/** El estado de la clase con estos pasos hechos (y la decisión contestada, si la hay). */
+function conHechos(page, hasta) {
+  return page.evaluate((hasta) => {
+    const c = document.querySelector("#clase");
+    const pasos = [...c.querySelectorAll(".gufa-paso")].map((p) => p.dataset.paso);
+    const completos = hasta === null ? [...c.querySelectorAll(".gufa-solucion[data-solucion]")].map((s) => s.closest(".gufa-paso").dataset.paso) : pasos.slice(0, pasos.indexOf(hasta));
+    const decision = document.querySelector("#decision")?.dataset.decision;
+    localStorage.setItem(`gufa:${c.dataset.carrera}:${c.dataset.clase}`, JSON.stringify({ completos, autoev: decision ? { [decision]: { respuesta: "nose", correcta: null } } : {} }));
+  }, hasta);
+}
+
+/** Cómo está cada solución en la clase. */
+function solucionesEnClase(page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll(".gufa-solucion[data-solucion]")].map((s) => ({ href: s.dataset.solucion, cargada: s.dataset.cargada !== undefined, oculta: s.hidden, texto: s.textContent.replace(/\s+/g, " ").trim(), error: s.dataset.estado === "error" })),
+  );
+}
+
+/** El texto de cada solución en su página. */
+function textosDeSoluciones(page) {
+  return page.evaluate(async () => {
+    const salida = {};
+    for (const s of document.querySelectorAll(".gufa-solucion[data-solucion]")) {
+      const doc = new DOMParser().parseFromString(await (await fetch(s.dataset.solucion)).text(), "text/html");
+      salida[s.dataset.solucion] = doc.querySelector("main .gufa-solucion").textContent.replace(/\s+/g, " ").trim();
+    }
+    return salida;
+  });
+}
+
+function assertSolucion(v, esperado, ruta) {
+  assert.ok(!v.oculta && v.cargada && !v.error, `${ruta}: la solución ${v.href} no se ve (${JSON.stringify({ ...v, texto: v.texto.slice(0, 80) })})`);
+  assert.ok(esperado.length > 0 && v.texto === esperado, `${ruta}: la solución ${v.href} no tiene el texto de su página`);
 }
 
 /**
@@ -2868,7 +2929,7 @@ async function probarAvisoGuardar(ruta) {
 async function probarPie(page) {
   const pie = page.getByRole("contentinfo");
   assert.equal(await pie.count(), 1, "la página no tiene un solo contentinfo");
-  const repos = reposDelBuild();
+  const repos = plan?.repos ?? reposDelBuild();
   for (const { repo } of repos) assert.equal(await pie.locator(`a[href="https://github.com/${repo}"]`).count(), 1, `el pie no enlaza ${repo}`);
   const tema = pie.locator("select[data-tema]");
   const otro = (await page.evaluate(() => document.documentElement.dataset.theme)) === "dark" ? "light" : "dark";
@@ -4335,10 +4396,16 @@ async function assertTexto(locator, re, como = "texto") {
   assert.match((await leer()) ?? "", re);
 }
 
-const todas = lista.length + conEvaluarte.length + conVerdaderoFalso.length + conDesafio.length + conMedios.length + conDecision.length + 5 * continuas.length + 2 * conCapsulas.length + conRepasoCapsulas.length;
+if (opciones.registro) {
+  writeFileSync(opciones.registro, JSON.stringify({ parte: Number(opciones.parte), de: Number(opciones.de), huella: huella(ids), segundos: Math.round((performance.now() - inicio) / 1000), hechas, fallas }, null, 1));
+}
 if (fallas.length) {
-  console.error(`\n${fallas.length} de ${todas} páginas fallaron.`);
+  console.error(`\nFallaron ${fallas.length} de ${mias.length} pruebas:\n  ${fallas.join("\n  ")}`);
   process.exit(1);
+}
+if (mias.length < pruebas.length) {
+  console.log(`\nParte ${opciones.parte} de ${opciones.de}: ${mias.length} de las ${pruebas.length} pruebas, sin errores.`);
+  process.exit(0);
 }
 console.log(`\n${lista.length} clases recorridas sin errores${comunes ? `, ${comunes} de tramos comunes` : ""}.`);
 if (conEvaluarte.length) console.log(`${conEvaluarte.length} páginas de tramo con «Evaluarte» y ${conVerdaderoFalso.length} de verdadero o falso, sin errores.`);

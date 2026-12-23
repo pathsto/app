@@ -106,6 +106,13 @@
               "enunciado": "¿Para qué sirve dibujar el recorrido de una entrega?",
               "respuesta_modelo": "Para ver en qué paso se pierde el tiempo.",
               "explicacion": "Con los pasos a la vista podés medir cada uno por separado."
+            },
+            {
+              "id": "quien",
+              "tipo": "abierta",
+              "enunciado": "¿A quién le mostrás el dibujo?",
+              "respuesta_modelo": "A quien prepara y a quien reparte.",
+              "explicacion": "Conocen pasos que no figuran en los datos."
             }
           ]
         },

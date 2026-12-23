@@ -3,8 +3,8 @@
 // ahí (lib/lugar.ts). No abre la solución ni cambia lo leído.
 import { guardarLugar, type Seccion } from "./lugar";
 
-/** Devuelve cómo volver a mirar dónde se está, para cuando cambia lo que hay en la página. */
-export function iniciarRecorrido(raiz: HTMLElement, curso: string, estaLeida: (id: string) => boolean): (() => void) | undefined {
+/** noGuardar: en qué partes no se recuerda la sección. Devuelve cómo volver a mirar dónde se está, para cuando cambia lo que hay en la página. */
+export function iniciarRecorrido(raiz: HTMLElement, curso: string, noGuardar: (id: string) => boolean): (() => void) | undefined {
   const nav = raiz.querySelector<HTMLElement>("[data-recorrido]");
   const panel = nav?.querySelector<HTMLElement>(".recorrido-panel");
   const mazo = raiz.querySelector<HTMLElement>("[data-mazo], [data-continua]");
@@ -58,8 +58,8 @@ export function iniciarRecorrido(raiz: HTMLElement, curso: string, estaLeida: (i
     }
     // Primero la sección: si no entra, se corta el nombre de la parte.
     aca.textContent = `${enlace.textContent} · ${parte.querySelector(".recorrido-parte")!.lastElementChild!.firstChild!.textContent}`;
-    // Releer una parte ya leída no borra por dónde iba en la que falta.
-    if (!estaLeida(parte.dataset.parte!)) guardarLugar(curso, { id: parte.dataset.parte!, seccion: enlace.dataset.seccion as Seccion });
+    // Releer una parte ya leída, o solo abrir una optativa, no borra por dónde iba en la que falta.
+    if (!noGuardar(parte.dataset.parte!)) guardarLugar(curso, { id: parte.dataset.parte!, seccion: enlace.dataset.seccion as Seccion });
     // En el riel, que la actual quede a la vista sin mover la página.
     if (!ancho.matches) return;
     const caja = nav!.getBoundingClientRect();

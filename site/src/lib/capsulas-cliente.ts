@@ -12,7 +12,8 @@
 import { claveLocal, hayLlave } from "./local";
 import { logro } from "./avisos";
 import { iniciarRecorrido } from "./atajo-cliente";
-import { LEIDA, claveRepaso, esRepaso, intercalar, leerEstado, leida, pendientes, todasRespondidas, type EstadoCapsula, type Pendiente } from "./capsulas-repaso";
+import { guardarLugar } from "./lugar";
+import { LEIDA, claveRepaso, empezada, esRepaso, intercalar, leerEstado, leida, pendientes, todasRespondidas, type EstadoCapsula, type Pendiente } from "./capsulas-repaso";
 
 interface PreguntaHtml {
   id: string;
@@ -44,6 +45,9 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   const mazo = raiz.querySelector<HTMLOListElement>("[data-mazo], [data-continua]")!;
   const continua = mazo.hasAttribute("data-continua");
   const tarjetas = [...mazo.querySelectorAll<HTMLLIElement>("li[data-id]")];
+  /** Una optativa o una a elección. */
+  const esLibre = (li?: HTMLLIElement) => !!li && "libre" in li.dataset;
+  const tarjetaDe = (id: string) => tarjetas.find((li) => li.dataset.id === id);
   raiz.dataset.listo = "";
   if (raiz.hasAttribute("data-atajo")) {
     const idiomas = document.querySelectorAll<HTMLAnchorElement>(".encabezado a.idioma");
@@ -87,6 +91,8 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     e.autoev[pregunta] = { respuesta, correcta };
     if (esRepaso(pregunta)) e.repasos[pregunta] = new Date().toISOString();
     guardarLocal(id);
+    // Al contestar en una optativa o en una a elección, la persona la empezó: desde ahora el plan la propone.
+    if (!esRepaso(pregunta) && esLibre(tarjetaDe(id))) guardarLugar(curso, { id, seccion: "memoria" });
     // Un repaso hecho es un logro (avisos.ts): sin llave, puede aparecer el aviso para guardar.
     if (esRepaso(pregunta)) logro(`repaso:${clave(id)}:${pregunta}:${e.repasos[pregunta].slice(0, 10)}`);
   }
@@ -206,7 +212,12 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     const avance = raiz.querySelector<HTMLElement>(".cap-hilo-avance");
     if (!avance) return;
     avance.hidden = false;
-    raiz.querySelector<HTMLProgressElement>("[data-progreso]")!.value = leidas;
+    // Una optativa o una a elección cuenta en la barra recién cuando se leyó: saltearla no es una deuda.
+    const barra = raiz.querySelector<HTMLProgressElement>("[data-progreso]")!;
+    const total = tarjetas.filter((li) => !esLibre(li) || leida(estado(li.dataset.id!))).length;
+    barra.hidden = !total;
+    barra.max = total || 1;
+    barra.value = leidas;
     const aca = tarjetas.indexOf(capsulaALaVista ?? tarjetas[0]) + 1;
     raiz.querySelector<HTMLElement>("[data-progreso-texto]")!.textContent = (leidas === 1 ? datos.progresoAca.one : datos.progresoAca.other)
       .replace("{aca}", String(aca))
@@ -353,12 +364,12 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     aviso.hidden = false;
   }
 
-  // --- Retomar: sin dirección de una tarjeta, a la primera sin leer de la unidad (si ya leyó alguna).
-  const primeraSinLeer = tarjetas.find((li) => !leida(estado(li.dataset.id!))) ?? null;
+  // --- Retomar: sin dirección de una tarjeta, a la primera sin leer de la unidad (si ya leyó alguna). Una optativa no se propone.
+  const primeraSinLeer = tarjetas.find((li) => !esLibre(li) && !leida(estado(li.dataset.id!))) ?? null;
   const huboLectura = tarjetas.some((li) => leida(estado(li.dataset.id!)));
 
   // --- Dónde está la persona en el atajo. Antes de pedir los repasos, que pueden tardar; con ellos puestos, mira otra vez.
-  const mirarRecorrido = raiz.hasAttribute("data-atajo") ? iniciarRecorrido(raiz, curso, (id) => leida(estado(id))) : undefined;
+  const mirarRecorrido = raiz.hasAttribute("data-atajo") ? iniciarRecorrido(raiz, curso, (id) => leida(estado(id)) || (esLibre(tarjetaDe(id)) && !empezada(estado(id)))) : undefined;
 
   // --- Los repasos de hoy, intercalados desde ahí.
   const entradas = datos.catalogo.map(({ id, sinPreguntas }) => ({ id, estado: estado(id), preguntas: sinPreguntas ? [] : ["?"] }));
@@ -371,7 +382,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
         new Date(),
       );
       // Si ya leyó toda la unidad, los repasos van desde arriba, entre las cápsulas, y no juntos al fondo.
-      intercalarRepasos(lista, delCurso, primeraSinLeer ?? tarjetas[0] ?? null);
+      intercalarRepasos(lista, delCurso, primeraSinLeer ?? tarjetas.find((li) => !leida(estado(li.dataset.id!))) ?? tarjetas[0] ?? null);
     } catch {
       // Sin el archivo de preguntas no hay repaso hoy; la unidad se lee igual.
     }

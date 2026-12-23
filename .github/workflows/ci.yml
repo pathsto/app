@@ -78,6 +78,7 @@ jobs:
           node tools/probar-wikipedia.mjs   # la palabra clave de la clase de ejemplo y su ficha
           node tools/probar-sin-preguntas.mjs   # arma aparte un atajo con una parte sin preguntas y la marca como leída
           node tools/probar-lecciones.mjs site/dist tools/fixtures/atajo-lecciones/atajos/entregas-a-tiempo
+          node tools/probar-eleccion.mjs site/dist tools/fixtures/atajo-lecciones/atajos/entregas-a-tiempo
         env:
           CONTENT_DIR: tools/ejemplo
           BASES: tools/ejemplo-base

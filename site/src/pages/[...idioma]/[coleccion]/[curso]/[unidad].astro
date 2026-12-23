@@ -42,6 +42,27 @@ const hilo = t("capsulas.hilo", { n: unidad.numero, titulo: unidad.titulo });
 const atajo = curso.coleccion === "atajos";
 // Las secciones de cada parte, en el orden de la página: las mismas en el recorrido, en el plan y al seguir.
 const partes: ParteAtajo[] = atajo ? lista.map((c) => ({ id: idCapsula(unidad, c), numero: c.posicion, titulo: c.titulo, ancla: ancla(c.numero), secciones: seccionesDe(lecciones, c.numero, c.preguntas.length > 0) })) : [];
+// «Siguiente» va por el recorrido: saltea las optativas y las que son a elección. Después de la última obligatoria, al plan.
+const enRecorrido = (k: { optativa?: true; grupo?: string }) => !k.optativa && !k.grupo;
+const alPlan = { href: alCurso, que: t("atajos.planDe", { titulo: curso.titulo }) };
+const masAdelante = curso.unidades.find((u) => u.numero > unidad.numero && escritas(u).some(enRecorrido));
+const alFin = { href: "#cap-fin", que: t("capsulas.fin", { n: unidad.numero }) };
+const despuesDe = (i: number) => {
+  const sig = escritas(unidad).findIndex((k, j) => j > i && enRecorrido(k));
+  if (sig >= 0) return { href: `#${ancla(lista[sig].numero)}`, que: lista[sig].titulo };
+  return curso.etapas && !masAdelante ? alPlan : alFin;
+};
+const despuesDelFin = curso.etapas
+  ? masAdelante ? { href: urlCurso(idioma, curso, masAdelante.id), que: t("capsulas.hilo", { n: masAdelante.numero, titulo: masAdelante.titulo }) } : alPlan
+  : siguienteConMaterial ? { href: urlCurso(idioma, curso, siguiente!.id), que: t("capsulas.hilo", { n: siguiente!.numero, titulo: siguiente!.titulo }) } : alPlan;
+// Una optativa lo dice; de las de un grupo, alcanza con una.
+const enElPlan = curso.unidades.flatMap((u) => escritas(u));
+const nota = (numero: number) => {
+  const { optativa, grupo, leccion } = unidad.capsulas.find((k) => k.numero === numero)!;
+  if (optativa) return t("lecciones.optativaNota");
+  const otras = enElPlan.filter((k) => grupo && k.grupo === grupo && k.leccion !== leccion).map((k) => t("lecciones.cita", { titulo: k.titulo }));
+  return otras.length ? t("lecciones.eleccionNota", { otras: new Intl.ListFormat(idioma, { type: "disjunction" }).format(otras) }) : undefined;
+};
 const nombre = (s: Seccion) => t(`atajos.secciones.${s}`);
 const migas = atajo ? [{ texto: t("atajos.titulo"), href: `${prefijo(idioma)}/atajos/` }, { texto: curso.titulo, href: alCurso }, { texto: t("capsulas.unidad", { n: unidad.numero }) }] : undefined;
 const Cuerpo = atajo ? "div" : Fragment;
@@ -130,7 +151,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                 </details>
               )}
               {atajo ? (
-                <Seguir class="cap-siguiente" idioma={idioma} href={sig ? `#${ancla(sig.numero)}` : "#cap-fin"} que={sig ? sig.titulo : t("capsulas.fin", { n: unidad.numero })} />
+                <Seguir class="cap-siguiente" idioma={idioma} {...despuesDe(i)} />
               ) : (
                 <a class="cap-siguiente" href={sig ? `#${ancla(sig.numero)}` : "#cap-fin"}>
                   {t("capsulas.siguiente")}{sig && `: ${sig.titulo}`} ↓
@@ -139,11 +160,12 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
             </div>
           );
           return (
-            <li class:list={["cap-capsula", `cap-u-${color}`, { "cap-integracion": c.tipo === "integracion" }]} id={a} data-id={id} data-version={c.version} data-numero={c.numero} data-preguntas={c.preguntas.map((q) => q.id).join(" ")} tabindex="-1" aria-labelledby={`${a}-titulo`}>
+            <li class:list={["cap-capsula", `cap-u-${color}`, { "cap-integracion": c.tipo === "integracion" }]} id={a} data-id={id} data-version={c.version} data-libre={nota(c.numero) && ""} data-numero={c.numero} data-preguntas={c.preguntas.map((q) => q.id).join(" ")} tabindex="-1" aria-labelledby={`${a}-titulo`}>
               <article>
                 {lecciones && extra ? (
                   <>
                     <h2 id={`${a}-titulo`}>{c.posicion}. {c.titulo} <span class="cap-leida" hidden data-leida>✓</span></h2>
+                    {nota(c.numero) && <p class="gufa-nota">{nota(c.numero)}</p>}
                     {extra.lectura ? <Md html={extra.lectura} idioma={lecciones.idioma} pagina={idioma} /> : c.partes.map((parte) => (
                       <>
                         {parte.titulo && <h3 set:html={mdLinea(parte.titulo)} />}
@@ -292,7 +314,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
           <h2 id="cap-fin-titulo">{t("capsulas.fin", { n: unidad.numero })}</h2>
           {lista.some((c) => c.preguntas.length > 0) && <p>{t("capsulas.finBajada")}</p>}
           {planificadas.length > 0 && <p class="gufa-nota">{t("capsulas.vienen")} {enLista(idioma, planificadas.map((k) => `«${k.titulo}»`))}.</p>}
-          {atajo && <Seguir idioma={idioma} href={siguienteConMaterial ? urlCurso(idioma, curso, siguiente!.id) : alCurso} que={siguienteConMaterial ? t("capsulas.hilo", { n: siguiente!.numero, titulo: siguiente!.titulo }) : t("atajos.planDe", { titulo: curso.titulo })} />}
+          {atajo && <Seguir idioma={idioma} {...despuesDelFin} />}
           {(!atajo || anterior || siguienteConMaterial) && (
             <div class="acciones">
               {anterior && <a class="btn secundario" href={urlCurso(idioma, curso, anterior.id)}>← {t("sitio.anterior")} · {anterior.titulo}</a>}

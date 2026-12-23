@@ -67,7 +67,7 @@ export const comoCurso = (plan) => ({
     id: e.id,
     numero: i + 1,
     titulo: e.titulo,
-    capsulas: e.lecciones.map((leccion, j) => ({ numero: leccion.numero, posicion: j + 1, titulo: leccion.titulo, carpeta: dosCifras(leccion.numero), leccion })),
+    capsulas: e.lecciones.map((leccion, j) => ({ numero: leccion.numero, posicion: j + 1, titulo: leccion.titulo, carpeta: dosCifras(leccion.numero), optativa: leccion.optativa, grupo: leccion.grupo_eleccion, leccion })),
   })),
 });
 

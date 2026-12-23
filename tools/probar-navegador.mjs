@@ -3765,18 +3765,25 @@ async function probarDesplazar(page) {
   });
   assert.ok(baja.ancho <= 0 && baja.alto > 1, `la primera fórmula del ejemplo tiene que entrar a lo ancho: ${JSON.stringify(baja)}`);
   assert.equal(baja.foco, null, "una fórmula que entra a lo ancho suma una parada de teclado");
+  await page.locator(".katex-display").first().evaluate((el) => (el.style.height = ""));
   // El borde del umbral, con la sombra del CSS y con la del respaldo: justo debajo no se desplaza nada; justo en él, sí.
+  assert.equal(MINIMO, 4, "si cambia el umbral, hay que volver a mirar qué queda sin leer debajo de él");
   for (const reducedMotion of ["reduce", "no-preference"]) {
     await page.emulateMedia({ reducedMotion });
-    for (const px of [1, MINIMO - 1, MINIMO, MINIMO + 1]) {
-      const falta = await page.locator("pre").evaluateAll((lista, px) => {
-        const el = lista.find((x) => x.scrollWidth > x.clientWidth + 100 || x.dataset.justo);
-        el.dataset.justo ??= el.scrollWidth + el.offsetWidth - el.clientWidth;
-        el.style.maxWidth = "none";
-        el.style.width = `${el.dataset.justo - px}px`;
-        return el.scrollWidth - el.clientWidth;
-      }, px);
-      assert.equal(falta, px, "la prueba no pudo dejar el bloque con ese desborde");
+    for (const px of [1, 3, 4, 5]) {
+      for (const tipo of ["pre", ".katex-display"]) {
+        const caja = await page.locator(tipo).evaluateAll(async (lista, px) => {
+          const el = lista.find((x) => x.scrollWidth > x.clientWidth + 20 || x.dataset.justo);
+          el.dataset.justo ??= el.scrollWidth + el.offsetWidth - el.clientWidth;
+          el.style.maxWidth = "none";
+          el.style.width = `${el.dataset.justo - px}px`;
+          for (let n = 0; n < 3; n++) await new Promise((r) => requestAnimationFrame(r));
+          return { falta: el.scrollWidth - el.clientWidth, recorta: getComputedStyle(el).overflowX !== "visible" };
+        }, px);
+        assert.equal(caja.falta, px, `la prueba no pudo dejar ${tipo} con ese desborde`);
+        // Lo que se pasa de una fórmula es texto: sin sombra ni parada, tiene que verse.
+        assert.equal(caja.recorta, tipo === "pre" || px >= MINIMO, `${tipo} con ${px} px de más`);
+      }
       await probarSombras(page);
     }
   }

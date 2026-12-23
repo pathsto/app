@@ -224,6 +224,8 @@
     :is(.gufa-tabla, .gufa-diagrama, .gufa-ampliado-area, .katex-display, pre)[data-entra] { animation-name: none !important; }
   }
 }
+/* Una fórmula que entra, o que se pasa por 3 px o menos (desplazar.ts), no se recorta: no tiene relleno que perder. */
+.katex-display[data-entra] { overflow: visible; }
 [data-mas~="izq"] { --gufa-izq: 1rem; }
 [data-mas~="der"] { --gufa-der: 1rem; }
 .gufa-diagrama { overscroll-behavior-x: contain; }

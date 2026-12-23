@@ -4,7 +4,8 @@
 export const REDONDEO = 1;
 /**
  * Desde cuántos píxeles de más una caja se considera desplazable. Con 4, a mitad de camino quedan 2 de cada lado, más que
- * el redondeo, y la sombra se ve en los dos. Con 3 o menos no hay nada para leer: ni sombra ni parada de teclado.
+ * el redondeo, y la sombra se ve en los dos. Con 3 o menos, ni sombra ni parada de teclado: en una tabla o en el código lo
+ * que se pasa es relleno; una fórmula no tiene, así que se muestra entera, sin recorte (gufa.css, data-entra).
  */
 export const MINIMO = 2 * (REDONDEO + 1);
 export const seDesplaza = (falta: number) => falta >= MINIMO;

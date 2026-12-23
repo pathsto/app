@@ -42,18 +42,21 @@ const hilo = t("capsulas.hilo", { n: unidad.numero, titulo: unidad.titulo });
 const atajo = curso.coleccion === "atajos";
 // Las secciones de cada parte, en el orden de la página: las mismas en el recorrido, en el plan y al seguir.
 const partes: ParteAtajo[] = atajo ? lista.map((c) => ({ id: idCapsula(unidad, c), numero: c.posicion, titulo: c.titulo, ancla: ancla(c.numero), secciones: seccionesDe(lecciones, c.numero, c.preguntas.length > 0) })) : [];
-// «Siguiente» va por el recorrido: saltea las optativas y las que son a elección. Después de la última obligatoria, al plan.
+// «Siguiente» va por el recorrido: saltea las optativas y las que son a elección. Después de la última obligatoria, lleva a
+// elegir el cierre en el plan.
 const enRecorrido = (k: { optativa?: true; grupo?: string }) => !k.optativa && !k.grupo;
 const alPlan = { href: alCurso, que: t("atajos.planDe", { titulo: curso.titulo }) };
+const cierre = curso.unidades.flatMap((u) => u.capsulas).find((k) => k.grupo)?.grupo;
+const alCierre = cierre ? { href: `${alCurso}#eleccion-${cierre}`, que: t("lecciones.elegir") } : alPlan;
 const masAdelante = curso.unidades.find((u) => u.numero > unidad.numero && escritas(u).some(enRecorrido));
 const alFin = { href: "#cap-fin", que: t("capsulas.fin", { n: unidad.numero }) };
 const despuesDe = (i: number) => {
   const sig = escritas(unidad).findIndex((k, j) => j > i && enRecorrido(k));
   if (sig >= 0) return { href: `#${ancla(lista[sig].numero)}`, que: lista[sig].titulo };
-  return curso.etapas && !masAdelante ? alPlan : alFin;
+  return curso.etapas && !masAdelante ? (escritas(unidad)[i].grupo ? alPlan : alCierre) : alFin;
 };
 const despuesDelFin = curso.etapas
-  ? masAdelante ? { href: urlCurso(idioma, curso, masAdelante.id), que: t("capsulas.hilo", { n: masAdelante.numero, titulo: masAdelante.titulo }) } : alPlan
+  ? masAdelante ? { href: urlCurso(idioma, curso, masAdelante.id), que: t("capsulas.hilo", { n: masAdelante.numero, titulo: masAdelante.titulo }) } : alCierre
   : siguienteConMaterial ? { href: urlCurso(idioma, curso, siguiente!.id), que: t("capsulas.hilo", { n: siguiente!.numero, titulo: siguiente!.titulo }) } : alPlan;
 // Una optativa lo dice; de las de un grupo, alcanza con una.
 const enElPlan = curso.unidades.flatMap((u) => escritas(u));

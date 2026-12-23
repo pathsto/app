@@ -42,7 +42,7 @@ const resumen = tieneLecciones(curso) ? t("atajos.partes", { n: catalogo.length 
   ? t("atajos.duracion", { cantidad, min: Math.min(...tiempos), max: Math.max(...tiempos) })
   : presentacion?.resumen || cantidad;
 const migas = atajo ? [{ texto: t("atajos.titulo"), href: `${prefijo(idioma)}/atajos/` }, { texto: curso.titulo }] : undefined;
-const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t(`atajos.secciones.${s}`)])) : undefined, curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("capsulas.repasar", { n: 1 }), other: t("capsulas.repasar", { n: "{n}" }) }, catalogo: catalogo.map(({ id, titulo, href, sinPreguntas }) => ({ id, titulo, href, sinPreguntas, ...deParte(id) })), seguir: atajo ? t("atajos.seguir", { titulo: "{titulo}", seccion: "{seccion}" }) : t("capsulas.seguir", { titulo: "{titulo}" }), terminado: t("capsulas.terminado"), leidas: t("capsulas.leidas", { n: "{n}", total: "{total}" }) };
+const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t(`atajos.secciones.${s}`)])) : undefined, curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("capsulas.repasar", { n: 1 }), other: t("capsulas.repasar", { n: "{n}" }) }, catalogo: catalogo.map(({ id, titulo, href, sinPreguntas }) => ({ id, titulo, href, sinPreguntas, ...deParte(id) })), elegir: partes && t("lecciones.elegir"), seguir: atajo ? t("atajos.seguir", { titulo: "{titulo}", seccion: "{seccion}" }) : t("capsulas.seguir", { titulo: "{titulo}" }), terminado: t("capsulas.terminado"), leidas: t("capsulas.leidas", { n: "{n}", total: "{total}" }) };
 ---
 
 <Pagina titulo={curso.titulo} idioma={idioma} descripcion={curso.descripcion} cabecera="hero" migas={migas} rotulo={t(atajo ? "atajos.rotulo" : "capsulas.rotuloCurso")}>
@@ -60,7 +60,21 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
           <a class="btn" href={primera.href} data-seguir>
             {t("capsulas.empezar")} →
           </a>
+          {partes && <a class="btn secundario" href="#unidades-titulo" hidden data-volver>{t("lecciones.volver")}</a>}
+          {cierres.map(({ grupo, suyas }) => <a class="btn secundario" href={`#eleccion-${grupo}`} hidden data-otras={grupo}>{t("lecciones.otras", { n: suyas.length - 1 })}</a>)}
           <a class="btn secundario" href={`${urlCurso(idioma, curso)}repaso/`} hidden data-repasar></a>
+        </div>
+      )
+    }
+    {
+      partes && (
+        <div class="atajo-terminado" hidden data-terminado>
+          <p><strong>{t("lecciones.terminaste")}</strong> {t("lecciones.siQueres")}</p>
+          <ul>
+            <li><a href={`${urlCurso(idioma, curso)}repaso/`}>{t("lecciones.irRepaso")}</a></li>
+            {cierres.map(({ grupo, suyas }) => <li data-quedan={grupo}><a href={`#eleccion-${grupo}`}>{t("lecciones.irOtras", { n: suyas.length - 1 })}</a></li>)}
+            {minutos!.optativas > 0 && <li data-quedan=""><a href="#unidades-titulo">{t("lecciones.irOptativas")}</a></li>}
+          </ul>
         </div>
       )
     }
@@ -163,9 +177,9 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
 <script>
   // Con lo leído en este navegador: «Seguir» lleva a la primera sin leer y cada unidad dice cuántas leíste.
   import { claveLocal } from "../../../../lib/local";
-  import { SUFIJO, lugarGuardado, porDondeSeguir, type Seccion } from "../../../../lib/lugar";
-  import { cuentanEnLaEtapa, type ParteDelPlan } from "../../../../lib/plan-atajo";
-  import { leerEstado, leida, pendientes, retomar, type EstadoCapsula } from "../../../../lib/capsulas-repaso";
+  import { SUFIJO, apartadas, apartar, lugarGuardado, type Lugar, type Seccion } from "../../../../lib/lugar";
+  import { cuentanEnLaEtapa, seguirEnElPlan, terminado, type ParteDelPlan, type Paso } from "../../../../lib/plan-atajo";
+  import { empezada, leerEstado, leida, pendientes, retomar, type EstadoCapsula } from "../../../../lib/capsulas-repaso";
   const el = document.querySelector("[data-curso-datos]");
   if (el) {
     const d = JSON.parse(el.textContent ?? "{}") as {
@@ -174,6 +188,8 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
       repaso: number[];
       repasar: { one: string; other: string };
       catalogo: (ParteDelPlan & { titulo: string; href: string; sinPreguntas?: true })[];
+      /** Solo en un atajo con lecciones. */
+      elegir?: string;
       seguir: string;
       terminado: string;
       leidas: string;
@@ -187,7 +203,8 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
         }
       }),
     );
-    const leidas = new Set(d.catalogo.filter((c) => leida(estados.get(c.id)!)).map((c) => c.id));
+    const cuales = (si: (e: EstadoCapsula) => boolean) => new Set(d.catalogo.filter((c) => si(estados.get(c.id)!)).map((c) => c.id));
+    const leidas = cuales(leida);
     const dibujar = () => {
       // Los repasos de hoy, con lo que se sabe en este navegador.
       const n = pendientes(d.catalogo.map((c) => ({ id: c.id, estado: estados.get(c.id)!, preguntas: c.sinPreguntas ? [] : ["?"] })), d.repaso, new Date()).length;
@@ -204,7 +221,7 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
       if (boton && sigue && !plan) {
         boton.href = sigue.href;
         boton.textContent = `${d.seguir.replace("{titulo}", sigue.titulo)} →`;
-      } else if (boton && !sigue && !document.querySelector("[data-terminado]")) boton.insertAdjacentHTML("afterend", `<p class="gufa-nota" data-terminado>${d.terminado}</p>`);
+      } else if (boton && !d.elegir && terminado(d.catalogo, leidas) && !document.querySelector("[data-terminado]")) boton.insertAdjacentHTML("afterend", `<p class="gufa-nota" data-terminado>${d.terminado}</p>`);
       for (const li of document.querySelectorAll<HTMLElement>(".cap-unidad-lista li[data-id]")) li.querySelector<HTMLElement>("[data-leida]")!.hidden = !leidas.has(li.dataset.id!);
       for (const s of document.querySelectorAll<HTMLElement>("[data-unidad-leidas]")) {
         const ids = cuentanEnLaEtapa(d.catalogo.filter((c) => c.id.startsWith(`${s.dataset.unidadLeidas}/`)), leidas);
@@ -223,22 +240,60 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
         }
       }
       const lugar = lugarGuardado(d.curso);
-      const sigue = porDondeSeguir(d.catalogo, (id) => leidas.has(id), lugar);
-      if (!sigue || (!leidas.size && !lugar)) return;
-      const fila = plan.querySelector<HTMLElement>(`.fila[data-id="${CSS.escape(sigue.id)}"]`);
+      const paso = seguirEnElPlan(d.catalogo, { leidas, empezadas: cuales(empezada), apartadas: apartadas(d.curso) }, lugar);
       const boton = document.querySelector<HTMLAnchorElement>("[data-seguir]");
-      if (!fila || !boton) return;
-      const titulo = fila.querySelector<HTMLAnchorElement>(".fila-titulo")!;
-      // La solución va con la práctica (el plan no la enlaza). Si la parte ya no tiene esa sección, desde el comienzo.
-      const seccion = fila.querySelector(`[data-seccion="${sigue.seccion === "solucion" ? "practica" : sigue.seccion}"]`) ? sigue.seccion : "lectura";
-      boton.href = titulo.href + SUFIJO[seccion];
-      boton.textContent = `${d.seguir.replace("{titulo}", () => titulo.textContent!).replace("{seccion}", d.secciones[seccion])} →`;
+      if (!boton) return;
+      const cierre = (p: Paso) => ("elegir" in p ? `#eleccion-${p.elegir[0].grupo}` : null);
+      if (d.elegir && terminado(d.catalogo, leidas)) {
+        const fin = document.querySelector<HTMLElement>("[data-terminado]")!;
+        fin.hidden = false;
+        for (const li of fin.querySelectorAll<HTMLElement>("[data-quedan]")) li.hidden = d.catalogo.every((c) => leidas.has(c.id) || (li.dataset.quedan ? c.grupo !== li.dataset.quedan : !c.optativa));
+        // Con todo hecho, «Empezar» sobra.
+        boton.hidden = !paso;
+      }
+      const aElegir = (p: Paso) => {
+        boton.href = cierre(p)!;
+        boton.textContent = `${d.elegir} ↓`;
+      };
+      if (paso && "elegir" in paso) aElegir(paso);
+      if (!paso || !("lugar" in paso) || (!leidas.size && !lugar)) return;
+      const { lugar: sigue, volver, otras } = paso;
+      const fila = filaDe(plan, sigue.id);
+      if (!fila) return;
+      const { href, seccion } = destinoDe(fila, sigue);
+      boton.href = href;
+      boton.textContent = `${d.seguir.replace("{titulo}", () => fila.querySelector(".fila-titulo")!.textContent!).replace("{seccion}", d.secciones[seccion])} →`;
       fila.setAttribute("aria-current", "step");
       fila.querySelector(".num")!.classList.add("sol");
       const aca = fila.querySelector<HTMLElement>("[data-aca]")!;
       aca.textContent = `${aca.textContent}: ${d.secciones[seccion]}`;
       aca.hidden = false;
+      const otra = otras && document.querySelector<HTMLElement>(`[data-otras="${otras[0].grupo}"]`)!;
+      if (otra) otra.hidden = false;
+      if (!volver) return;
+      // «Volver al recorrido» deja esta para después, sin borrar lo hecho.
+      const vuelta = document.querySelector<HTMLAnchorElement>("[data-volver]")!;
+      vuelta.hidden = false;
+      vuelta.href = cierre(volver) ?? destinoDe(filaDe(plan, (volver as { lugar: Lugar }).lugar.id)!, (volver as { lugar: Lugar }).lugar).href;
+      vuelta.addEventListener("click", () => {
+        apartar(d.curso, sigue.id, true);
+        // La elección está en esta misma página: queda como si recién se abriera, sin recargar, para no perder el foco del salto.
+        if (!cierre(volver)) return;
+        aElegir(volver);
+        vuelta.hidden = aca.hidden = true;
+        if (otra) otra.hidden = true;
+        fila.removeAttribute("aria-current");
+        fila.querySelector(".num")!.classList.remove("sol");
+      });
+    };
+    const filaDe = (plan: HTMLElement, id: string) => plan.querySelector<HTMLElement>(`.fila[data-id="${CSS.escape(id)}"]`);
+    // La solución va con la práctica (el plan no la enlaza). Si la parte ya no tiene esa sección, desde el comienzo.
+    const destinoDe = (fila: HTMLElement, x: Lugar) => {
+      const seccion = fila.querySelector(`[data-seccion="${x.seccion === "solucion" ? "practica" : x.seccion}"]`) ? x.seccion : "lectura";
+      return { seccion, href: fila.querySelector<HTMLAnchorElement>(".fila-titulo")!.href + SUFIJO[seccion] };
     };
     dibujar();
+    // Al volver con el botón atrás, el navegador puede mostrar la página como estaba: se rearma con lo hecho desde entonces.
+    if (d.elegir) addEventListener("pageshow", (e) => e.persisted && location.reload());
   }
 </script>

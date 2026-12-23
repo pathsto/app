@@ -426,7 +426,9 @@ async function probarRecorrido(page, ruta, width) {
     await page.goto(base + plan);
     const boton = page.locator("[data-seguir]");
     assert.ok((await boton.getAttribute("href")).endsWith(ruta + s.href), `el plan sigue en ${s.href}`);
-    assert.ok((await boton.textContent()).includes(s.nombre));
+    // En un atajo con lecciones, el botón nombra solo la parte; la sección la dice su fila.
+    const dice = (await page.locator("[data-volver]").count()) ? page.locator("[data-aca]:visible") : boton;
+    assert.ok((await dice.textContent()).includes(s.nombre));
     assert.equal(await page.locator(".fila[aria-current=step]").getAttribute("data-id"), s.id);
     assert.equal(await page.locator("[data-aca]:visible").count(), 1);
   }

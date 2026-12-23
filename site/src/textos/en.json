@@ -1088,16 +1088,30 @@
     },
     "elegir": "Choose a final project",
     "elegirNota": "Completing one is enough. You can open them whenever you like.",
+    "volver": "Back to the main path",
+    "otras": {
+      "one": "See the other final project",
+      "other": "See the other final projects"
+    },
     "elegilo_si": "Choose it if",
     "requisitos": "What you need",
     "para_que": "What it’s for",
+    "terminaste": "You finished the shortcut.",
+    "siQueres": "If you like, there’s more:",
+    "irRepaso": "The review",
+    "irOtras": {
+      "one": "The other final project",
+      "other": "The other final projects"
+    },
+    "irOptativas": "The optional lessons",
     "atajos": {
       "partes": {
         "one": "1 lesson",
         "other": "{n} lessons"
       },
       "contenidos": "Stage contents",
-      "unidadDe": "Stage {n} of {total}"
+      "unidadDe": "Stage {n} of {total}",
+      "seguir": "Continue: {titulo}"
     },
     "capsulas": {
       "unidad": "Stage {n}",

@@ -11,6 +11,8 @@ import { partesDelPlan } from "../site/src/lib/plan-atajo.ts";
 const [DIST, ATAJO] = process.argv.slice(2).map((p) => resolve(p));
 const plan = JSON.parse(readFileSync(join(ATAJO, "atajo.json"), "utf8"));
 const lecciones = new Map(plan.etapas.flatMap((e) => e.lecciones.map((l) => [`${e.id}/${String(l.numero).padStart(2, "0")}`, l])));
+const { lecciones: textos } = JSON.parse(readFileSync(new URL("../site/src/textos/es.json", import.meta.url), "utf8"));
+const { grupo } = partesDelPlan(plan).find((p) => p.grupo);
 const cierres = partesDelPlan(plan).filter((p) => p.grupo).map((p) => p.id);
 assert.ok(cierres.length > 1, "el atajo tiene cierres a elección");
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };
@@ -65,6 +67,7 @@ async function probar(navegador, motor, idioma, width) {
     await page.goBack();
     await page.waitForURL(`${base}${inicio}${etapa}/`);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: desborde en la etapa`);
+    if (!idioma) assert.ok((await page.locator(`#c-${nn}`).innerText()).includes(lecciones.get(id).ficha?.elegilo_si ?? ""), `${caso}: «Elegilo si»`);
     // Desde la tarjeta de la etapa, con el teclado.
     await page.evaluate(() => localStorage.clear());
     await page.locator(`#c-${nn} a.btn`).press("Enter");
@@ -73,6 +76,16 @@ async function probar(navegador, motor, idioma, width) {
     assert.ok(await page.locator("h1").innerText());
     assert.equal(await page.locator("li[data-id]").count(), 1);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: desborde`);
+    // Arriba, lo que hay que saber para empezarlo; las secciones, a la vista en Contenidos y con el mismo nivel de título.
+    const { ficha } = lecciones.get(id);
+    const cabeza = await page.locator("#cap-inicio").innerText();
+    if (!idioma) for (const texto of [ficha?.requisitos, textos.eleccionNota.split("{")[0]]) assert.ok(cabeza.includes(texto ?? ""), `${caso}: falta «${texto}»`);
+    assert.equal(await page.locator("#cap-inicio a").getAttribute("href"), `${inicio}${etapa}/`);
+    assert.equal(await page.locator("#cap-fin .btn.secundario").getAttribute("href"), `${inicio}#eleccion-${grupo}`);
+    if (width === 390) await page.locator(".recorrido-boton").click();
+    assert.ok(await page.locator("[data-seccion=lectura]").isVisible(), `${caso}: las secciones, en Contenidos`);
+    if (width === 390) await page.locator(".recorrido-boton").click();
+    assert.equal(await page.locator("h3.sr-only, .cap-practica > h3").count(), 0);
     // Lo que se contesta queda en la clave de siempre, y se ve como hecho en los tres lados.
     for (const form of await page.locator("form.cap-pregunta").all()) {
       if ((await form.getAttribute("data-tipo")) === "opcion") await form.locator("input").first().check();

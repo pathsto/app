@@ -10,8 +10,10 @@ interface Props {
   /** A dónde lleva: el nombre de la sección, de la parte o de la unidad. */
   que: string;
   class?: string;
+  /** Lo que dice cuando ya hay un cierre hecho de cada grupo: sus ids, y a dónde lleva entonces (el plan, sin ancla). */
+  hecho?: { grupos: string; que: string };
 }
-const { idioma, href, que, class: clase } = Astro.props;
+const { idioma, href, que, class: clase, hecho } = Astro.props;
 ---
 
-<a class:list={["seguir", clase]} href={href}><span class="seguir-k">{traductor(idioma)("capsulas.siguiente")}:</span> <span class="seguir-que">{que}</span> <span class="seguir-flecha" aria-hidden="true">{href.startsWith("#") ? "↓" : "→"}</span></a>
+<a class:list={["seguir", clase]} href={href} data-cierres={hecho?.grupos} data-hecho={hecho?.que}><span class="seguir-k">{traductor(idioma)("capsulas.siguiente")}:</span> <span class="seguir-que">{que}</span> <span class="seguir-flecha" aria-hidden="true">{href.startsWith("#") ? "↓" : "→"}</span></a>

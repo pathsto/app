@@ -52,7 +52,9 @@ const partes: ParteAtajo[] = atajo ? lista.map((c, i) => ({ id: idCapsula(unidad
 const enRecorrido = (k: { optativa?: true; grupo?: string }) => !k.optativa && !k.grupo;
 const alPlan = { href: alCurso, que: t("atajos.planDe", { titulo: curso.titulo }) };
 const cierre = curso.unidades.flatMap((u) => u.capsulas).find((k) => k.grupo)?.grupo;
-const alCierre = cierre ? { href: `${alCurso}#eleccion-${cierre}`, que: t("lecciones.elegir") } : alPlan;
+// Los cierres de cada grupo: con uno hecho de cada uno, el navegador cambia «Elegí un cierre» por «Volver al plan».
+const grupos = Object.values(Object.groupBy(curso.unidades.flatMap((u) => u.capsulas.filter((k) => k.grupo).map((k) => ({ grupo: k.grupo!, id: idCapsula(u, k) }))), (x) => x.grupo)).map((xs) => xs!.map((x) => x.id).join(" ")).join(",");
+const alCierre = cierre ? { href: `${alCurso}#eleccion-${cierre}`, que: t("lecciones.elegir"), hecho: { grupos, que: t("lecciones.alPlan") } } : alPlan;
 const masAdelante = curso.unidades.find((u) => u.numero > unidad.numero && escritas(u).some(enRecorrido));
 const alFin = { href: "#cap-fin", que: sola ? t("lecciones.finCierre") : t("capsulas.fin", { n: unidad.numero }) };
 const despuesDe = (i: number) => {
@@ -72,6 +74,8 @@ const nota = (numero: number) => {
   const otras = enElPlan.filter((k) => grupo && k.grupo === grupo && k.leccion !== leccion).map((k) => t("lecciones.cita", { titulo: k.titulo }));
   return otras.length ? t("lecciones.eleccionNota", { otras: new Intl.ListFormat(idioma, { type: "disjunction" }).format(otras) }) : undefined;
 };
+// En la página de un cierre, sus secciones van a la par de «Lectura», que ahí es h2.
+const H = sola ? "h2" : "h3";
 const nombre = (s: Seccion) => t(`atajos.secciones.${s}`);
 const migas = atajo ? [{ texto: t("atajos.titulo"), href: `${prefijo(idioma)}/atajos/` }, { texto: curso.titulo, href: alCurso }, { texto: t("capsulas.unidad", { n: unidad.numero }), href: sola ? urlCurso(idioma, curso, unidad.id) : undefined }, ...(sola ? [{ texto: lista[0].titulo.split(" · ")[0] }] : [])] : undefined;
 const titulo = sola ? lista[0].titulo : unidad.titulo;
@@ -209,7 +213,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                       <>
                         <Seguir idioma={idioma} href={`#${a}${SUFIJO.practica}`} que={nombre("practica")} />
                         <section class="cap-practica" id={`${a}${SUFIJO.practica}`} aria-labelledby={`${a}-practica-titulo`}>
-                          <h3 id={`${a}-practica-titulo`}>{t("capsulas.practica")}</h3>
+                          <H id={`${a}-practica-titulo`}>{t("capsulas.practica")}</H>
                           <Md html={extra.practica} idioma={lecciones.idioma} pagina={idioma} />
                           {extra.solucion && (
                             <details id={`${a}${SUFIJO.solucion}`}>
@@ -292,7 +296,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                       <span>{t("capsulas.deMemoria")}</span>
                       {preguntas.length > 1 && <span>{t("capsulas.posicion", { n: k + 1, total: preguntas.length })}</span>}
                     </p>
-                    <h3 id={`${a}-memoria-${k}`} class="sr-only" tabindex="-1">{preguntas.length > 1 ? t("capsulas.deMemoriaDeN", { titulo: c.titulo, n: k + 1, total: preguntas.length }) : t("capsulas.deMemoriaDe", { titulo: c.titulo })}</h3>
+                    <H id={`${a}-memoria-${k}`} class="sr-only" tabindex="-1">{preguntas.length > 1 ? t("capsulas.deMemoriaDeN", { titulo: c.titulo, n: k + 1, total: preguntas.length }) : t("capsulas.deMemoriaDe", { titulo: c.titulo })}</H>
                     <form class="cap-pregunta" data-pregunta={q.id} data-tipo={q.tipo} data-correcta={q.correcta}>
                       <fieldset>
                         <legend set:html={q.enunciado} />

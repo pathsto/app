@@ -214,6 +214,13 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       li.toggleAttribute("data-hecha", hecha);
       li.querySelector<HTMLElement>("[data-parte-leida]")!.hidden = !hecha;
     }
+    // Con un cierre hecho de cada grupo no hay nada que elegir: lo que sigue es el plan.
+    for (const a of raiz.querySelectorAll<HTMLAnchorElement>("[data-cierres]")) {
+      if (!a.dataset.cierres!.split(",").every((ids) => ids.split(" ").some((id) => leida(estado(id))))) continue;
+      a.hash = "";
+      a.querySelector<HTMLElement>(".seguir-k")!.hidden = true;
+      a.querySelector(".seguir-que")!.textContent = a.dataset.hecho!;
+    }
     const avance = raiz.querySelector<HTMLElement>(".cap-hilo-avance");
     if (!avance) return;
     avance.hidden = false;
@@ -323,7 +330,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       li.querySelector<HTMLButtonElement>("[data-preguntame]")!.addEventListener("click", () => {
         primeraPregunta.scrollIntoView({ block: "start" });
         fase(li, "preguntas");
-        primeraPregunta.querySelector<HTMLElement>("h3")!.focus({ preventScroll: true });
+        primeraPregunta.querySelector<HTMLElement>("h2, h3")!.focus({ preventScroll: true });
       });
     }
     for (const form of li.querySelectorAll<HTMLFormElement>("form.cap-pregunta")) prepararPregunta(form, id, form.dataset.pregunta!, () => terminar(li));

@@ -384,6 +384,10 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   // --- Dónde está la persona en el atajo. Antes de pedir los repasos, que pueden tardar; con ellos puestos, mira otra vez.
   const mirarRecorrido = raiz.hasAttribute("data-atajo") ? iniciarRecorrido(raiz, curso, (id) => leida(estado(id)) || (esLibre(tarjetaDe(id)) && (!empezada(estado(id)) || apartadas(curso).has(id)))) : undefined;
 
+  // --- Al recargar, sigue donde estaba. El navegador vuelve a una altura que contaba el repaso, que todavía no entró, y WebKit salta al enlace.
+  const volver = prepararVuelta();
+  volver();
+
   // --- Los repasos de hoy, intercalados desde ahí. En la página de un cierre van después de su final, con un aviso arriba.
   const hayRepaso = raiz.querySelector<HTMLElement>("[data-hay-repaso]");
   const entradas = datos.catalogo.map(({ id, sinPreguntas }) => ({ id, estado: estado(id), preguntas: sinPreguntas ? [] : ["?"] }));
@@ -408,6 +412,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
         if (continua || "snapLibre" in document.documentElement.dataset) scrollBy({ top: leyendo.getBoundingClientRect().top - antes, behavior: "instant" });
         else leyendo.scrollIntoView({ block: "start", behavior: "instant" });
       }
+      volver();
     } catch {
       // Sin el archivo de preguntas no hay repaso hoy; la unidad se lee igual.
     }
@@ -443,6 +448,68 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     destino.scrollIntoView({ block: "start" });
   }
   mirarRecorrido?.();
+
+  /**
+   * Guarda qué se estaba leyendo al irse y devuelve cómo volver ahí, que solo hace algo si la página se recargó y la persona no se movió.
+   * Van dos lugares: lo que cruza el medio de la pantalla y la tarjeta que le sigue, por si aquello era un repaso que ya no está.
+   * Antes de la primera tarjeta, el lugar es el comienzo de la página (id vacío). Arriba de todo y sin enlace no se guarda: ahí se retoma.
+   */
+  function prepararVuelta(): () => void {
+    const CLAVE = "gufa-recarga";
+    type Lugar = { id: string; top: number };
+    let lugares: Lugar[] = [];
+    const donde = (id: string) => (id ? document.getElementById(id) : document.body);
+    try {
+      const { ruta, lugares: guardados } = JSON.parse(sessionStorage.getItem(CLAVE) ?? "{}");
+      const [entrada] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+      if (entrada?.type === "reload" && ruta === location.pathname) lugares = guardados;
+    } catch {
+      // Sin sessionStorage, queda donde lo deje el navegador.
+    }
+    addEventListener("pagehide", () => {
+      const conId = [...mazo.querySelectorAll<HTMLElement>("[id]")].filter((el) => el.getClientRects().length);
+      const top = (el: HTMLElement) => el.getBoundingClientRect().top;
+      const leyendo = conId.findLast((el) => top(el) <= innerHeight / 2);
+      const sigue = tarjetas.find((li) => top(li) > innerHeight / 2);
+      const aca = scrollY > 0 && leyendo ? [leyendo, sigue].flatMap((el) => (el ? [{ id: el.id, top: top(el) }] : [])) : scrollY > 0 || location.hash ? [{ id: "", top: top(document.body) }] : [];
+      try {
+        sessionStorage.setItem(CLAVE, JSON.stringify({ ruta: location.pathname, lugares: aca }));
+      } catch {
+        // Lo mismo: sin sessionStorage no se guarda.
+      }
+    });
+    if (!lugares.length) return () => {};
+    const soltar = () => (lugares = []);
+    for (const gesto of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(gesto, soltar, { once: true, passive: true });
+    const volver = () => {
+      const lugar = lugares.find(({ id }) => donde(id));
+      // Dos veces, por lo mismo que al intercalar los repasos.
+      for (let vez = 0; lugar && vez < 2; vez++) scrollBy({ top: donde(lugar.id)!.getBoundingClientRect().top - lugar.top, behavior: "instant" });
+    };
+    // WebKit salta al enlace cuando termina de cargar, a veces más de una vez: mientras eso puede pasar, cada salto se deshace.
+    // Después se espera a que la página quede quieta, porque el mazo termina de acomodar la tarjeta. Desde ahí, si se mueve es
+    // porque la movió la persona, aunque no haya un gesto: un lector de pantalla no da ninguno.
+    const alCargar = () => {
+      volver();
+      addEventListener("scroll", volver, { passive: true });
+      setTimeout(() => {
+        removeEventListener("scroll", volver);
+        let quieta = 0;
+        const esperar = () => {
+          clearTimeout(quieta);
+          quieta = window.setTimeout(() => {
+            removeEventListener("scroll", esperar);
+            addEventListener("scroll", soltar, { once: true, passive: true });
+          }, 150);
+        };
+        addEventListener("scroll", esperar, { passive: true });
+        esperar();
+      }, 300);
+    };
+    if (document.readyState === "complete") alCargar();
+    else addEventListener("load", alCargar, { once: true });
+    return volver;
+  }
 
   /** El destino del enlace, si sigue arriba, donde lo dejó el salto; si no, lo que cruza el medio de la pantalla. */
   function loQueSeLee(): HTMLElement | null | undefined {

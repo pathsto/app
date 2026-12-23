@@ -58,6 +58,7 @@ const datosLlevar = {
         "recuperar.invalido",
         "recuperar.cortado",
         "recuperar.trayendo",
+        "recuperar.si",
         "recuperar.otraLlave",
         "llave.nombre",
         "llave.mostrar",
@@ -70,6 +71,8 @@ const datosLlevar = {
         "archivo.invalido",
         "salir.pregunta",
         "salir.sinSincronizar",
+        "salir.pudoVencer",
+        "salir.sinCopia",
         "salir.igual",
         "salir.hecho",
         "borrar.pregunta",
@@ -77,6 +80,7 @@ const datosLlevar = {
         "noDisponible",
       ].map((k) => [k, t(`llevar.${k}`)]),
     ),
+    "recuperar.deNuevo": t("avance.sinDatos.boton"),
     ...Object.fromEntries(["no-existe", "red", "limite", "turnstile", "grande", "llave", "version", "servidor"].map((k) => [`errores.${k}`, t(`llevar.errores.${k}`)])),
   },
   hecho: plural("llevar.recuperar.hecho"),
@@ -131,6 +135,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         try {
           g = localStorage.getItem("gufa-llave");
         } catch {}
+        raiz.toggleAttribute("data-sin-copia", /"sinCopia":true/.test(g ?? ""));
         raiz.dataset.llave = g ? "si" : /^#[A-Za-z0-9_-]{22}$/.test(location.hash) ? "link" : "no";
         const ir = /^#(alias|guardar|recuperar)$/.exec(location.hash);
         if (ir) {
@@ -155,11 +160,11 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
           g = JSON.parse(localStorage.getItem("gufa-llave") ?? "null");
         } catch {}
         const p = document.getElementById("avance-donde");
-        if (g && typeof g.nombre === "string") p.textContent = conLlave.replace("{nombre}", g.nombre);
+        if (g && typeof g.nombre === "string" && !g.sinCopia) p.textContent = conLlave.replace("{nombre}", g.nombre);
         else p.innerHTML = sinLlave;
       })();
     </script>
-    <p id="avance-estado" class="gufa-aviso estado" role="status" data-estado-arriba></p>
+    <p id="avance-estado" class="gufa-aviso estado" role="status" tabindex="-1" data-estado-arriba></p>
     <div class="gufa-aviso desde-link" data-desde-link>
       <p>{t("llevar.recuperar.desdeLink")}</p>
       <p><button type="button" class="btn" data-desde-link-si>{t("llevar.recuperar.si")}</button></p>
@@ -331,12 +336,15 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         {/* Lo que hay que saber, antes de los botones: se lee antes de crear la llave. */}
         <ul class="saber">
           <li>{t("llevar.saber.link")}</li>
+          <li>{t("llevar.saber.vence")}</li>
           <li>{t("llevar.saber.perder")}</li>
           <li>{t("llevar.saber.archivo")}</li>
         </ul>
+        <div class="gufa-aviso" tabindex="-1" data-con-llave data-aviso-sin-copia><p>{t("llevar.llave.sinCopia")}</p><p>{t("llevar.llave.foroAnterior")}</p></div>
         <div class="turnstile" data-turnstile hidden></div>
         <p class="botones al-pie">
           <button type="button" class="btn" data-crear data-sin-llave>{t("llevar.crear.boton")}</button>
+          <button type="button" class="btn" data-renovar data-con-llave>{t("llevar.llave.renovar")}</button>
           <button type="button" class="btn" data-mostrar data-con-llave aria-expanded="false" aria-controls="llave-a-la-vista">{t("llevar.llave.mostrar")}</button>
           <button type="button" class="btn secundario" data-sincronizar data-con-llave>{t("llevar.sincro.boton")}</button>
           <button type="button" class="btn secundario" data-bajar>{t("llevar.archivo.bajar")}</button>
@@ -528,10 +536,16 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   .gufa-avance:not([data-llave]) .llevar-grilla > :not(#alias),
   .gufa-avance:not([data-llave="si"]) [data-con-llave],
   .gufa-avance[data-llave="si"] [data-sin-llave],
+  .gufa-avance:not([data-sin-copia]) :is([data-aviso-sin-copia], [data-renovar]),
+  .gufa-avance[data-sin-copia] :is([data-mostrar], [data-sincronizar], [data-pedir="borrar"]),
   .gufa-avance[data-sin-api] :is([data-crear], [data-recuperar]),
   .gufa-avance[data-llave="link"] :is([data-crear], [data-recuperar]),
   .gufa-avance:not([data-listo]):not([data-llave="link"]) [data-desde-link] {
     display: none !important;
+  }
+  /* Un aviso recibe el foco cuando se va el botón que se tocó: no es un control y no lleva borde. */
+  .gufa-avance .gufa-aviso:focus {
+    outline: none;
   }
   .gufa-avance .estado:empty {
     padding: 0;
@@ -1025,7 +1039,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   // (crearla, salir, borrar), se pone al día.
   const donde = () => {
     const llave = llaveGuardada();
-    if (llave) $("avance-donde").textContent = t("avance.dondeLlave", { nombre: llave.nombre });
+    if (llave && !llave.sinCopia) $("avance-donde").textContent = t("avance.dondeLlave", { nombre: llave.nombre });
     else $("avance-donde").innerHTML = t("avance.dondeNavegador");
   };
   donde();

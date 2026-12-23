@@ -65,9 +65,18 @@ export function iniciarLlevar(raiz: HTMLElement, dibujada: Promise<void>) {
     try {
       await accion();
     } catch (e) {
-      avisar(textoError(e), donde);
+      if (donde === "guardar" && e instanceof ErrorLlave && e.codigo === "no-existe" && llaveGuardada()?.sinCopia) {
+        // El botón que se tocó ya no se ve: el foco pasa al aviso, que dice qué pasó y qué hacer.
+        avisar("");
+        dibujar();
+        $("[data-aviso-sin-copia]").focus();
+      } else avisar(textoError(e), donde);
     } finally {
-      if (boton) boton.disabled = false;
+      if (boton) {
+        boton.disabled = false;
+        // Al deshabilitarlo, el foco se pudo perder: si nada lo tomó, vuelve al botón.
+        if (document.activeElement === document.body) boton.focus({ preventScroll: true });
+      }
       if (!--ocupadas) {
         delete raiz.dataset.ocupado;
         if (cambio) {
@@ -88,7 +97,12 @@ export function iniciarLlevar(raiz: HTMLElement, dibujada: Promise<void>) {
   let sinApi = false;
   const dibujar = () => {
     const g = llaveGuardada();
-    raiz.dataset.llave = g ? "si" : conLink ? "link" : "no";
+    raiz.dataset.llave = g && !(conLink && g.sinCopia) ? "si" : conLink ? "link" : "no";
+    raiz.toggleAttribute("data-sin-copia", !!g?.sinCopia);
+    if (g?.sinCopia) {
+      ocultarLlave();
+      void lista.then((c) => c?.turnstile && !turnstile && cargarTurnstile(c.turnstile));
+    }
     if (sinApi && !g) raiz.dataset.sinApi = "";
     else delete raiz.dataset.sinApi;
     if (g) {
@@ -133,10 +147,9 @@ export function iniciarLlevar(raiz: HTMLElement, dibujada: Promise<void>) {
     document.head.append(s);
   }
 
-  // --- Crear.
-  const botonCrear = $<HTMLButtonElement>("[data-crear]");
-  botonCrear.addEventListener("click", () =>
-    conBoton(botonCrear, "guardar", async () => {
+  // --- Crear, o crear otra si la copia de la que había ya no está.
+  const crear = (boton: HTMLButtonElement) =>
+    conBoton(boton, "guardar", async () => {
       if (!(await lista)) return avisar(tx("noDisponible"));
       if (turnstile && !turnstile.token) return avisar(tx("crear.robot"));
       avisar(tx("crear.creando"));
@@ -154,14 +167,20 @@ export function iniciarLlevar(raiz: HTMLElement, dibujada: Promise<void>) {
       await mostrarLlave();
       // El botón se fue: el foco pasa al título de la tarjeta («Tu llave»), que es lo que sigue.
       $("#guardar-titulo").focus({ preventScroll: true });
-    }),
-  );
+    });
+  for (const boton of raiz.querySelectorAll<HTMLButtonElement>("[data-crear], [data-renovar]")) boton.addEventListener("click", () => void crear(boton));
+
+  /** La llave de este navegador, salvo que su copia ya no esté: con otro link se puede recuperar igual, sin perder nada. */
+  const llaveVigente = () => {
+    const g = llaveGuardada();
+    return g?.sinCopia ? null : g;
+  };
 
   // --- Recuperar: pegando el link o abriéndolo (también desde el QR).
   const campo = $<HTMLInputElement>("#recuperar-link");
   const recuperarCon = (clave: string, boton: HTMLButtonElement | null, donde: Donde) =>
     conBoton(boton, donde, async () => {
-      const g = llaveGuardada();
+      const g = llaveVigente();
       if (g && g.clave === clave) return avisar(tx("sincro.alDia"), donde);
       if (g) return avisar(tx("recuperar.otraLlave", { nombre: g.nombre }), donde);
       avisar(tx("recuperar.trayendo"), donde);
@@ -173,10 +192,16 @@ export function iniciarLlevar(raiz: HTMLElement, dibujada: Promise<void>) {
         dibujar();
         avisar(plural(datos.hecho, sumadas, { nombre }), donde);
       } catch (e) {
-        // Si el link no abre nada, vuelven crear y pegar un link (y se puede probar el link otra vez, arriba).
+        // Vuelven crear y pegar un link. Si lo que falló puede andar después (la red), el link se puede probar otra vez,
+        // arriba; si no abre nada, queda solo el aviso, con el foco.
         conLink = false;
         dibujar();
-        throw e;
+        if (donde !== "arriba") throw e;
+        const nada = e instanceof ErrorLlave && ["no-existe", "llave"].includes(e.codigo);
+        $("[data-desde-link]").hidden = nada;
+        boton!.textContent = tx("recuperar.deNuevo");
+        avisar(textoError(e), donde);
+        if (nada) regiones.arriba.focus();
       }
     });
   $<HTMLFormElement>("[data-recuperar]").addEventListener("submit", (e) => {
@@ -267,17 +292,19 @@ export function iniciarLlevar(raiz: HTMLElement, dibujada: Promise<void>) {
     pedir.addEventListener("click", () => {
       const g = llaveGuardada();
       if (!g) return;
-      igual = false;
+      igual = !!g.sinCopia;
       otra.hidden = true;
-      si.textContent = textoSi;
-      pregunta.textContent = tx(`${cual}.pregunta`, { nombre: g.nombre });
+      si.textContent = igual ? tx("salir.igual") : textoSi;
+      pregunta.textContent = igual ? tx("salir.sinCopia") : tx(`${cual}.pregunta`, { nombre: g.nombre });
       caja.hidden = false;
       caja.querySelector<HTMLButtonElement>("[data-no]")!.focus();
     });
-    caja.querySelector("[data-no]")!.addEventListener("click", () => {
+    const cancelar = () => {
       caja.hidden = true;
       pedir.focus();
-    });
+    };
+    caja.querySelector("[data-no]")!.addEventListener("click", cancelar);
+    caja.addEventListener("keydown", (e) => e.key === "Escape" && !si.disabled && cancelar());
     si.addEventListener("click", () =>
       conBoton(si, "guardar", async () => {
         try {
@@ -285,7 +312,8 @@ export function iniciarLlevar(raiz: HTMLElement, dibujada: Promise<void>) {
         } catch (e) {
           if (!(e instanceof SinSincronizar)) throw e;
           igual = true;
-          pregunta.textContent = tx("salir.sinSincronizar", { error: textoError(e.causa) });
+          dibujar();
+          pregunta.textContent = llaveGuardada()?.sinCopia ? tx("salir.sinCopia") : tx(e.pudoVencer ? "salir.pudoVencer" : "salir.sinSincronizar", { error: textoError(e.causa) });
           si.textContent = tx("salir.igual");
           caja.querySelector<HTMLButtonElement>("[data-no]")!.focus();
           return;
@@ -312,11 +340,12 @@ export function iniciarLlevar(raiz: HTMLElement, dibujada: Promise<void>) {
     const clave = claveDeTexto(`#${hash}`);
     if (clave) {
       history.replaceState(null, "", location.pathname + location.search);
-      const g = llaveGuardada();
+      const g = llaveVigente();
       if (g?.clave === clave) return avisar(tx("sincro.alDia"), "arriba");
       if (g) return avisar(tx("recuperar.otraLlave", { nombre: g.nombre }), "arriba");
       desdeLink = clave;
       conLink = true;
+      $("[data-desde-link-si]").textContent = tx("recuperar.si");
       dibujar();
       $("[data-desde-link]").hidden = false;
       $<HTMLButtonElement>("[data-desde-link-si]").focus();

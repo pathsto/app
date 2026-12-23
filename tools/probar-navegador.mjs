@@ -1008,7 +1008,7 @@ async function probarContenidosDesafio(page) {
  * varios navegadores a la vez. Lo demás de /api no existe.
  */
 function apiFalsa() {
-  // caida: la API de avances no responde (503), para probar qué pasa sin poder sincronizar.
+  // caida: la API de avances no responde (503, u otro estado o «red» si se dice), para probar qué pasa sin poder sincronizar.
   const api = { bultos: new Map(), pedidos: [], afuera: [], caida: false };
   api.atender = async (r) => {
     const url = new URL(r.request().url());
@@ -1024,7 +1024,8 @@ function apiFalsa() {
     if (url.pathname === "/api/foro" || url.pathname.startsWith("/api/foro/")) return api.atenderForo(r, url, metodo, json);
     const m = /^\/api\/avance\/([A-Za-z0-9_-]{22})$/.exec(url.pathname);
     if (!m) return json(404, { error: "no existe" });
-    if (api.caida) return json(503, { error: "caída" });
+    if (api.caida === "red") return r.abort();
+    if (api.caida) return json(api.caida === true ? 503 : api.caida, { error: "caída" });
     const token = (r.request().headers().authorization ?? "").replace(/^Bearer /, "");
     const fila = api.bultos.get(m[1]);
     if (metodo === "POST") {
@@ -1974,6 +1975,7 @@ async function probarLlevar(ruta) {
   };
   const compu = await abrir();
   const celu = await abrir({ viewport: { width: 320, height: 640 } });
+  const vencida = await abrir();
   const claves = (page) => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("gufa:")).sort());
   const nombre = async (page) => (await page.locator("[data-sesion-nombre]").textContent()).trim();
   const nombreLlave = async (page) => (await page.locator("[data-llave-nombre] strong").textContent()).trim();
@@ -2108,6 +2110,69 @@ async function probarLlevar(ruta) {
     await assertTexto(A.locator("[data-estado-recuperar]"), /\b2\b/);
     assert.ok(await A.evaluate(() => localStorage.getItem("gufa:ejemplo:contar/02")), "el archivo no devolvió el avance");
 
+    // La copia del servidor venció (404): lo de este navegador queda, y la tarjeta lo dice y ofrece un link nuevo en vez de
+    // lo que ya no sirve, también al recargar. Salir avisa que no hay otra copia, con el foco en Cancelar, y Escape cancela.
+    await vencida.contexto.addInitScript(() => localStorage.setItem("gufa:ejemplo:contar/01", JSON.stringify({ completos: ["previa"], fechas: {}, entregas: {}, autoev: {} })));
+    const C = vencida.page;
+    await C.goto(base + ruta, { waitUntil: "load" });
+    await C.locator("[data-crear]").click();
+    await C.locator("[data-a-la-vista]").waitFor({ state: "visible" });
+    const vieja = [...api.bultos.keys()].at(-1);
+    const deAntes = await nombreLlave(C);
+    const avisoSinCopia = C.locator("[data-aviso-sin-copia]");
+    // Un fallo pasajero, o un 404 que no dice que la copia no está, no ofrece cambiar de llave, ni al recargar.
+    for (const caida of ["red", 429, 500, 503, 404]) {
+      api.caida = caida;
+      await C.locator("[data-sincronizar]").click();
+      await C.locator("[data-estado-guardar]:not(:empty)").waitFor();
+      await C.reload({ waitUntil: "load" });
+      await C.locator("[data-sincronizar]").waitFor({ state: "visible" });
+      assert.ok((await avisoSinCopia.isHidden()) && (await C.locator("[data-renovar]").isHidden()), `con un fallo pasajero (${caida}) ofrece un link nuevo`);
+      assert.equal(await nombreLlave(C), deAntes);
+    }
+    // Si no sincroniza hace más de un año y no se puede comprobar que la copia siga, salir no borra nada: avisa que se puede perder todo.
+    const salirC = C.locator("[data-confirmar=salir]");
+    api.caida = true;
+    await C.evaluate((cuando) => localStorage.setItem("gufa-llave", JSON.stringify({ ...JSON.parse(localStorage.getItem("gufa-llave")), cuando })), Date.now() - 400 * 86_400_000);
+    await C.locator("[data-pedir=salir]").click();
+    await salirC.locator("[data-si]").click();
+    await assertTexto(salirC.locator("[data-pregunta]"), en ? /may have expired.*lose all your progress/s : /pudo haber vencido.*perder todo tu avance/s);
+    assert.deepEqual(await claves(C), ["gufa:ejemplo:contar/01"], "con la copia quizá vencida, salir borró el avance");
+    await salirC.locator("[data-no]").click();
+    api.caida = false;
+    api.bultos.delete(vieja);
+    await C.locator("[data-sincronizar]").click();
+    await avisoSinCopia.waitFor({ state: "visible" });
+    await assertTexto(avisoSinCopia, en ? /expired after a year.*still here/s : /venció por pasar un año.*sigue acá/s);
+    await assertTexto(avisoSinCopia, en ? /those posts stay.*won't be able to delete/s : /esos mensajes quedan.*no vas a poder borrarlos/s);
+    assert.ok(await avisoSinCopia.evaluate((el) => el === document.activeElement), "el foco no fue al aviso de la copia vencida");
+    await C.reload({ waitUntil: "load" });
+    await C.locator("[data-renovar]").waitFor({ state: "visible" });
+    for (const s of ["[data-mostrar]", "[data-a-la-vista]", "[data-sincronizar]", "[data-pedir=borrar]", "[data-crear]"]) assert.ok(await C.locator(s).isHidden(), `con la copia vencida se ve ${s}`);
+    await C.locator("[data-pedir=salir]").click();
+    await assertTexto(C.locator("[data-confirmar=salir] [data-pregunta]"), en ? /no copy saved with your key/ : /No hay una copia guardada con tu llave/);
+    assert.ok(await C.locator("[data-confirmar=salir] [data-no]").evaluate((el) => el === document.activeElement), "el foco no fue a Cancelar");
+    await C.keyboard.press("Escape");
+    assert.ok(await C.locator("[data-confirmar=salir]").isHidden(), "Escape no canceló");
+    assert.deepEqual(await claves(C), ["gufa:ejemplo:contar/01"], "con la copia vencida se perdió avance de este navegador");
+    // Si el link nuevo no se puede crear, dice por qué y se puede probar de nuevo.
+    for (const caida of ["red", 503]) {
+      api.caida = caida;
+      await C.locator("[data-renovar]").click();
+      await assertTexto(C.locator("[data-estado-guardar]"), en ? /try again/i : /probá de nuevo/i);
+      assert.ok(await C.locator("[data-renovar]").evaluate((b) => !b.disabled && b === document.activeElement), "no se puede volver a probar, o el foco se perdió");
+      assert.equal(await nombreLlave(C), deAntes);
+      await C.reload({ waitUntil: "load" });
+    }
+    api.caida = false;
+    await C.locator("[data-renovar]").click();
+    await C.locator("[data-a-la-vista]").waitFor({ state: "visible" });
+    assert.ok(!api.bultos.has(vieja) && api.bultos.size === 2, "crear un link nuevo no subió otra copia, con otra llave");
+    assert.notEqual(await nombreLlave(C), deAntes);
+    assert.ok((await avisoSinCopia.isHidden()) && (await C.locator("[data-sincronizar]").isVisible()), "con el link nuevo, la tarjeta no volvió a ser la de siempre");
+    assert.deepEqual(await claves(C), ["gufa:ejemplo:contar/01"]);
+    api.bultos.delete([...api.bultos.keys()].at(-1));
+
     // Borrar del servidor, desde el celu: el blob se va y el celu queda con su avance, sin llave.
     await B.reload({ waitUntil: "load" });
     await B.locator("[data-pedir=borrar]").click();
@@ -2118,14 +2183,19 @@ async function probarLlevar(ruta) {
     // Y el link ya no abre nada.
     await A.goto(`${base}/`, { waitUntil: "load" });
     await A.goto(link, { waitUntil: "load" });
-    const antes = api.pedidos.length;
+    // Sin conexión con la API se puede probar de nuevo; si no hay nada guardado, queda solo el aviso, con el foco.
+    api.caida = true;
     await A.locator("[data-desde-link-si]").click();
-    for (let i = 0; i < 50 && api.pedidos.length === antes; i++) await A.waitForTimeout(100);
-    await A.waitForTimeout(200);
+    await assertTexto(A.locator("[data-desde-link-si]"), en ? /^Try again$/ : /^Probar de nuevo$/);
+    api.caida = false;
+    await A.locator("[data-desde-link-si]").click();
+    await assertTexto(A.locator("[data-estado-arriba]"), en ? /may have expired after a year/ : /haya vencido por pasar un año/);
+    assert.ok(await A.locator("[data-desde-link]").isHidden(), "con un link que ya no abre nada, sigue ofreciendo recuperar");
+    assert.ok(await A.locator("[data-estado-arriba]").evaluate((el) => el === document.activeElement), "el foco se perdió");
+    assert.ok(await A.locator("[data-crear]").isVisible(), "con un link que ya no abre nada, no se puede crear otro");
     assert.equal(await A.evaluate(() => localStorage.getItem("gufa-llave")), null);
-    assert.ok(await A.locator("[data-desde-link]").isVisible(), "con un link que ya no abre nada, sigue ofreciendo recuperar");
 
-    const reales = errores.filter((e) => !/status of (404|503)/.test(e));
+    const reales = errores.filter((e) => !/status of (404|429|500|503)|ERR_FAILED/.test(e));
     assert.deepEqual(reales, [], "errores en la consola");
     assert.deepEqual(api.afuera, [], "pidió cosas a otro sitio");
     console.log(`ok ${ruta} (llave ${nombreA}: crear, recuperar con el link, sincronizar, archivo, salir y borrar)`);
@@ -2136,6 +2206,7 @@ async function probarLlevar(ruta) {
   } finally {
     await compu.contexto.close();
     await celu.contexto.close();
+    await vencida.contexto.close();
   }
 }
 

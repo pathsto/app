@@ -1228,7 +1228,8 @@
     "noDisponible": "Saving with a key isn't available right now. Your progress is still in this browser, and you can download it as a file.",
     "saber": {
       "link": "Anyone with the link can see, change and delete your progress. We can't open it: it's encrypted.",
-      "perder": "If you lose the link or no one uses it for a year, what's saved with it is deleted; what's in this browser stays. Keep it in a password manager or in a message to yourself.",
+      "vence": "If a year goes by and no one uses the link, the saved copy expires: it can't be opened anymore and is deleted later. What's in this browser isn't touched.",
+      "perder": "If you lose the link, there's no way to get it back: keep it in a password manager or in a message to yourself.",
       "archivo": "The backup file isn't encrypted and doesn't go through the server."
     },
     "crear": {
@@ -1265,7 +1266,10 @@
       "link": "Your key's link",
       "copiar": "Copy the link",
       "copiado": "Copied.",
-      "qr": "QR code with your key's link"
+      "qr": "QR code with your key's link",
+      "renovar": "Create a new link",
+      "sinCopia": "The copy saved with your key is gone: it expired after a year without use or it was deleted, and its link doesn't open anything. Your progress in this browser is still here. To have it on another device again, create a new link.",
+      "foroAnterior": "If you posted in the forum with your previous key, those posts stay, but with the new link you won't be able to delete them anymore."
     },
     "sincro": {
       "ultima": "Last synced: {cuando}.",
@@ -1288,6 +1292,8 @@
       "pregunta": "Did you save the link of your key {nombre}? Leaving deletes the key and your progress from this browser; you recover it with the link.",
       "si": "Yes, leave",
       "sinSincronizar": "Couldn't save the latest with your key. {error} If you leave now, what you did in this browser since last time is lost. To keep it, cancel and try later, or download your progress as a file.",
+      "pudoVencer": "We couldn't check whether your copy is still saved: it hasn't synced for a year or more and may have expired. {error} If you leave now, you could lose all your progress. To keep it, cancel and try later, or download your progress as a file.",
+      "sinCopia": "There's no copy saved with your key: it expired or was deleted. If you leave now, your progress is deleted from this browser and you won't be able to recover it. To keep it, cancel and download it as a file.",
       "igual": "Leave anyway and lose it",
       "no": "Cancel",
       "hecho": "Done. This browser no longer has your key or your progress."
@@ -1300,7 +1306,7 @@
       "hecho": "Done, it was deleted from the server. Your progress is still in this browser."
     },
     "errores": {
-      "no-existe": "Nothing is saved with that key. It may have been deleted, or the link may be incomplete.",
+      "no-existe": "Nothing is saved with that key. The copy may have expired after a year without use, it may have been deleted, or the link may be incomplete.",
       "red": "Couldn't connect. Check your connection and try again.",
       "limite": "Too many requests from your connection. Try again in a while.",
       "turnstile": "We couldn't verify you're not a robot. Try again.",

@@ -1,0 +1,44 @@
+{
+  "original": "87f14e0ea73d",
+  "titulo": "Deliveries on time",
+  "descripcion": "A fictional plant nursery asks for help with its deliveries. Where do you start?",
+  "etapas": {
+    "pedido": {
+      "titulo": "From request to problem",
+      "lecciones": {
+        "1": {
+          "titulo": "Ask before you build",
+          "preguntas": {
+            "primer-dato": {
+              "enunciado": "The nursery says “deliveries leave late”. What do you ask for first?",
+              "opciones": ["The model they want to use", "One week of deliveries, with their times", "A list of features"],
+              "explicacion": "With the real times you know how many leave late, and you can compare later."
+            },
+            "medida": {
+              "enunciado": "How will you know whether your change helped?",
+              "respuesta_modelo": "By counting late deliveries again, with the same rule.",
+              "explicacion": "If the rule changes between the two counts, you can’t compare the numbers."
+            }
+          }
+        },
+        "2": { "titulo": "Write the scope" }
+      }
+    },
+    "entrega": {
+      "titulo": "Deliver and keep people posted",
+      "lecciones": {
+        "3": {
+          "titulo": "Count with real data",
+          "preguntas": {
+            "limite": {
+              "enunciado": "A delivery leaves 10 minutes after its time and the rule says “more than 10”. Is it late?",
+              "opciones": ["Yes", "No"],
+              "explicacion": "The rule asks for more than 10, and 10 is not more than 10."
+            }
+          }
+        },
+        "1": { "titulo": "Announce a delay" }
+      }
+    }
+  }
+}

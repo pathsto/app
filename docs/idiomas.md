@@ -37,6 +37,8 @@ El piloto de [lectura continua](capsulas.md#lectura-continua-por-unidad-piloto-d
 
 En un ejemplo inventado, traducí juntos los nombres de variables, los valores de muestra, los encabezados y las celdas de la tabla. Usá los mismos términos en la consigna y la solución. Por ejemplo, en Python `tamaño == "grande"` pasa a `size == "large"`. Conservá la sintaxis del lenguaje (`if`, `or`, `==`), los nombres de la API y cualquier clave o valor que exija un sistema real. Comprobá que el resultado sea el mismo en ambos idiomas.
 
+Un [atajo con lecciones](atajos.md#idiomas) (`atajo.json`) también exige los pares completos.
+
 ## JSON: un archivo hermano solo con los textos
 
 `clase.json` → `clase.en.json`, `autoevaluacion.json` → `autoevaluacion.en.json`, `tramo.json` → `tramo.en.json`, y también `camino.json`, `base.json`, `recursos.json` y `desafio.json`.

@@ -64,6 +64,8 @@ for (const [nombre, cambiar, esperado] of [
   ["falta un campo", (p) => delete p.licencia, /licencia/],
   ["otro formato", (p) => (p.formato = 2), /formato/],
   ["un campo que no existe", (p) => (p.repaso = [1]), /repaso/],
+  ["lecciones optativas, que el formato todavía no tiene", (_, l) => (l[0].optativa = true), /optativa/],
+  ["grupos de elección, que el formato todavía no tiene", (_, l) => (l[0].grupo_eleccion = "cierre"), /grupo_eleccion/],
   ["un tipo equivocado", (_, l) => (l[0].minutos = "12"), /minutos/],
   ["una versión sin semver", (p) => (p.version = "1.0"), /version/],
   ["otros idiomas", (p) => (p.idiomas = ["es"]), /idiomas/],

@@ -148,7 +148,19 @@
             "para_que": "Practicar una presentación corta.",
             "requisitos": "La cuenta de la etapa 3."
           },
-          "lectura": "lecciones/entrega/05/lectura.md"
+          "lectura": "lecciones/entrega/05/lectura.md",
+          "practica": "lecciones/entrega/05/practica.md",
+          "solucion": "lecciones/entrega/05/solucion.md",
+          "preguntas": [
+            {
+              "id": "misma-regla",
+              "tipo": "opcion",
+              "enunciado": "¿Con qué regla contás las entregas de después?",
+              "opciones": ["Con una nueva", "Con la misma de antes"],
+              "correcta": 1,
+              "explicacion": "Si la regla cambia, las dos cuentas no se comparan."
+            }
+          ]
         }
       ]
     }

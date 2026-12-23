@@ -64,7 +64,7 @@ try {
         };
         // Con el repaso arriba, cada enlace deja su destino donde queda sin repaso.
         for (const [inicio, leidas, resto, height = 800] of [
-          [CONTINUA, ["pedido/01"], "informe/#c-01"],
+          [CONTINUA, ["pedido/01"], "informe/01/#c-01"],
           [CONTINUA, ["pedido/01"], "pedido/#c-02"],
           [CONTINUA, ["pedido/01", "entrega/03", "entrega/01"], "entrega/#c-04"],
           [CONTINUA, ["pedido/01"], "entrega/#c-03-practica"],
@@ -87,7 +87,7 @@ try {
           const aca = () => page.evaluate(() => [!!document.activeElement.closest(".cap-repaso"), location.hash]);
           assert.equal(await page.evaluate(() => document.activeElement.id), id, `${caso}: foco`);
           assert.ok(await page.evaluate((id) => {
-            const titulo = document.getElementById(document.getElementById(id).getAttribute("aria-labelledby"));
+            const titulo = document.getElementById(id).querySelector("h2");
             const { x, y, height } = titulo.getBoundingClientRect();
             return titulo.contains(document.elementFromPoint(x + 5, y + height / 2));
           }, id), `${caso}: el título se ve`);

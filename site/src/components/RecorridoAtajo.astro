@@ -11,6 +11,8 @@ export interface ParteAtajo {
   numero: number;
   titulo: string;
   ancla: string;
+  /** Si tiene su propia página, su dirección: acá va sin secciones. */
+  href?: string;
   secciones: Seccion[];
 }
 interface Props {
@@ -25,8 +27,10 @@ interface Props {
   partes?: ParteAtajo[];
   /** «Unidad 2 de 3», arriba de los contenidos. */
   rotulo?: string;
+  /** Cuántas partes leyó. En la página de una sola parte no va. */
+  conAvance?: boolean;
 }
-const { curso, idioma, titulo, plan, aca, partes = [], rotulo } = Astro.props;
+const { curso, idioma, titulo, plan, aca, partes = [], rotulo, conAvance = true } = Astro.props;
 const t = textosDe(curso, idioma);
 ---
 
@@ -42,20 +46,24 @@ const t = textosDe(curso, idioma);
           <ol class="recorrido-partes">
             {partes.map((p) => (
               <li data-parte={p.id}>
-                <a class="recorrido-parte" href={`#${p.ancla}`}>
+                <a class="recorrido-parte" href={p.href ?? `#${p.ancla}`}>
                   <span class="num" aria-hidden="true">{p.numero}</span>
                   <span>{p.titulo}<span class="sr-only" hidden data-parte-leida> ({t("atajos.leida")})</span></span>
                 </a>
-                <ul class="recorrido-secciones">
-                  {p.secciones.map((s) => <li><a href={`#${p.ancla}${SUFIJO[s]}`} data-seccion={s}>{t(`atajos.secciones.${s}`)}</a></li>)}
-                </ul>
+                {!p.href && (
+                  <ul class="recorrido-secciones">
+                    {p.secciones.map((s) => <li><a href={`#${p.ancla}${SUFIJO[s]}`} data-seccion={s}>{t(`atajos.secciones.${s}`)}</a></li>)}
+                  </ul>
+                )}
               </li>
             ))}
           </ol>
-          <p class="recorrido-avance cap-hilo-avance" hidden>
-            <progress max={partes.length} value="0" aria-label={t("capsulas.progresoNombre")} data-progreso></progress>
-            <span data-progreso-texto>{t("capsulas.progreso", { n: 0, total: partes.length })}</span>
-          </p>
+          {conAvance && (
+            <p class="recorrido-avance cap-hilo-avance" hidden>
+              <progress max={partes.length} value="0" aria-label={t("capsulas.progresoNombre")} data-progreso></progress>
+              <span data-progreso-texto>{t("capsulas.progreso", { n: 0, total: partes.length })}</span>
+            </p>
+          )}
         </div>
       </>
     )

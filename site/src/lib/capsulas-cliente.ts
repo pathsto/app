@@ -206,7 +206,8 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   for (const x of mazo.querySelectorAll<HTMLElement>(continua ? "li[data-id]" : "li[data-id] .cap-tarjeta")) enPantalla.observe(x);
   function dibujarAvance() {
     const leidas = tarjetas.filter((li) => leida(estado(li.dataset.id!))).length;
-    for (const li of tarjetas) li.querySelector<HTMLElement>("[data-leida]")!.hidden = !leida(estado(li.dataset.id!));
+    // En la página de una sola parte, la marca va con el título, arriba.
+    for (const li of tarjetas) (li.querySelector<HTMLElement>("[data-leida]") ?? raiz.querySelector<HTMLElement>(".cap-cabeza [data-leida]"))!.hidden = !leida(estado(li.dataset.id!));
     // Y en los contenidos de un atajo.
     for (const li of raiz.querySelectorAll<HTMLElement>("[data-parte]")) {
       const hecha = leida(estado(li.dataset.parte!));
@@ -354,6 +355,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     const seguir = li.querySelector<HTMLElement>(".cap-siguiente")!;
     if (seguir.getBoundingClientRect().bottom > innerHeight) seguir.scrollIntoView({ block: "nearest" });
   }
+  addEventListener("pageshow", (e) => e.persisted && (estados.clear(), dibujarAvance())); // con «atrás», lo hecho en otra página
   dibujarAvance();
   if (!continua) {
     medirSnap();

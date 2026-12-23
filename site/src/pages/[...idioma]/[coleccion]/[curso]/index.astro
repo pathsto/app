@@ -291,8 +291,9 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
     const filaDe = (plan: HTMLElement, id: string) => plan.querySelector<HTMLElement>(`.fila[data-id="${CSS.escape(id)}"]`);
     // La solución va con la práctica (el plan no la enlaza). Si la parte ya no tiene esa sección, desde el comienzo.
     const destinoDe = (fila: HTMLElement, x: Lugar) => {
-      const seccion = fila.querySelector(`[data-seccion="${x.seccion === "solucion" ? "practica" : x.seccion}"]`) ? x.seccion : "lectura";
-      return { seccion, href: fila.querySelector<HTMLAnchorElement>(".fila-titulo")!.href + SUFIJO[seccion] };
+      const enlace = fila.querySelector<HTMLAnchorElement>(`[data-seccion="${x.seccion === "solucion" ? "practica" : x.seccion}"]`);
+      if (!enlace) return { seccion: "lectura" as Seccion, href: fila.querySelector<HTMLAnchorElement>(".fila-titulo")!.href };
+      return { seccion: x.seccion, href: x.seccion === "solucion" ? enlace.href.replace(SUFIJO.practica, SUFIJO.solucion) : enlace.href };
     };
     dibujar();
     // Al volver con el botón atrás, el navegador puede mostrar la página como estaba: se rearma con lo hecho desde entonces.

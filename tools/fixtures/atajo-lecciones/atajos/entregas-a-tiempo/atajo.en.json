@@ -1,5 +1,5 @@
 {
-  "original": "823a839553e4",
+  "original": "d4803a96ff64",
   "titulo": "Deliveries on time",
   "descripcion": "A fictional plant nursery asks for help with its deliveries. Where do you start?",
   "nota_tiempo": "It may take longer if this is your first project.",
@@ -63,6 +63,13 @@
             "elegilo_si": "You’d rather show the result in a meeting.",
             "para_que": "Practice a short presentation.",
             "requisitos": "The count from stage 3."
+          },
+          "preguntas": {
+            "misma-regla": {
+              "enunciado": "Which rule do you use for the later count?",
+              "opciones": ["A new one", "The same one as before"],
+              "explicacion": "If the rule changes, the two counts can’t be compared."
+            }
           }
         }
       }

@@ -1060,7 +1060,7 @@
     "eleccion": "A elección",
     "salteable": "Podés saltearla",
     "optativaNota": "Optativa. Podés saltearla.",
-    "eleccionNota": "A elección: alcanza con completar esta o {otras}.",
+    "eleccionNota": "A elección: alcanza con completar este o {otras}.",
     "tiempo": {
       "minutos": "Unos {n} minutos",
       "horas": {
@@ -1081,6 +1081,9 @@
     },
     "elegir": "Elegí un cierre",
     "elegirNota": "Alcanza con completar uno. Podés abrirlos cuando quieras.",
+    "abrirCierre": "Abrir este cierre",
+    "finCierre": "Fin del cierre",
+    "alPlan": "Volver al plan",
     "volver": "Volver al recorrido",
     "otras": {
       "one": "Ver el otro cierre",

@@ -135,6 +135,11 @@ export const dos = (n: number) => String(n).padStart(2, "0");
 export const urlCurso = (idioma: string, c: Pick<Curso, "id" | "coleccion">, ...partes: string[]) => `${prefijo(idioma)}/${[c.coleccion, c.id, ...partes].join("/")}/`;
 /** El ancla de una cápsula en la página de su unidad. */
 export const ancla = (numero: number) => `c-${dos(numero)}`;
+/** Dónde está una parte, y en ella una sección: en la página de su unidad o, si es de un grupo de elección, en la suya. */
+export function urlParte(idioma: string, c: Pick<Curso, "id" | "coleccion">, u: Pick<Unidad, "id">, k: Pick<CapsulaDelPlan, "numero" | "grupo">, seccion: Seccion = "lectura") {
+  if (!k.grupo) return `${urlCurso(idioma, c, u.id)}#${ancla(k.numero)}${SUFIJO[seccion]}`;
+  return urlCurso(idioma, c, u.id, dos(k.numero)) + (seccion === "lectura" ? "" : `#${ancla(k.numero)}${SUFIJO[seccion]}`);
+}
 export { colorDe, iconoDe, idCapsula, repasoDe, tipoDe };
 
 const desescapar = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
@@ -248,10 +253,10 @@ export function inicio(c: Curso, idioma = original()) {
     for (const u of conMaterial(c)) {
       for (const k of escritas(u)) {
         const ruta = `unidades/${carpetaUnidad(u)}/${k.carpeta}/`;
-        const destino = `${urlCurso(idioma, c, u.id)}#${ancla(k.numero)}`;
+        const destino = urlParte(idioma, c, u, k);
         if (k.leccion) {
           enlaces.set(k.leccion.lectura, destino);
-          if (k.leccion.practica) enlaces.set(k.leccion.practica, destino + SUFIJO.practica);
+          if (k.leccion.practica) enlaces.set(k.leccion.practica, urlParte(idioma, c, u, k, "practica"));
           continue;
         }
         enlaces.set(ruta + "texto.md", destino);
@@ -269,7 +274,7 @@ export function inicio(c: Curso, idioma = original()) {
     token.items.every((item: Tokens.ListItem) => {
       const partes = item.tokens.flatMap((x) => ("tokens" in x && x.tokens ? x.tokens : [x]));
       const links = partes.filter((x): x is Tokens.Link => x.type === "link");
-      return links.length > 0 && links.every((x) => destinoDe(x.href)?.includes("#c-")) && partes.every((x) => x.type === "link" || /^[\s·]*$/.test(x.raw) || (c.etapas && (x.type === "strong" || /^[\s·]*\d+ min[\s·]*$/.test(x.raw))));
+      return links.length > 0 && links.every((x) => ![undefined, "#fuentes"].includes(destinoDe(x.href))) && partes.every((x) => x.type === "link" || /^[\s·]*$/.test(x.raw) || (c.etapas && (x.type === "strong" || /^[\s·]*\d+ min[\s·]*$/.test(x.raw))));
     });
   const sinIndice = (tokens: Token[]) => {
     const quedan: Token[] = [];
@@ -352,7 +357,7 @@ export function preguntasDelCurso(c: Curso, idioma = original()) {
   for (const u of conMaterial(c)) {
     for (const k of escritas(u)) {
       const x = capsula(c, u, k, idioma);
-      capsulas[idCapsula(u, k)] = { titulo: x.titulo, unidad: u.numero, numero: k.numero, href: `${urlCurso(idioma, c, u.id)}#${ancla(k.numero)}`, version: x.version, preguntas: (x.repaso?.length ? x.repaso : x.preguntas).map(preguntaHtml) };
+      capsulas[idCapsula(u, k)] = { titulo: x.titulo, unidad: u.numero, numero: k.numero, href: urlParte(idioma, c, u, k), version: x.version, preguntas: (x.repaso?.length ? x.repaso : x.preguntas).map(preguntaHtml) };
     }
   }
   return { curso: c.id, repaso: repasoDe(c), capsulas };
@@ -368,7 +373,7 @@ export function catalogoDelCurso(c: Curso, idioma = original()) {
       const x = k.leccion
         ? { ...k.leccion, version: c.version, preguntas: k.leccion.preguntas ?? [] }
         : leerEn<{ version: string; titulo: string; minutos: number; preguntas: Pregunta[] }>(join(dirDe(c, u, k), "capsula.json"), idioma);
-      return { id: idCapsula(u, k), version: x.version, titulo: x.titulo, minutos: x.minutos, href: `${urlCurso(idioma, c, u.id)}#${ancla(k.numero)}`, ...(x.preguntas.length ? {} : { sinPreguntas: true }) };
+      return { id: idCapsula(u, k), version: x.version, titulo: x.titulo, minutos: x.minutos, href: urlParte(idioma, c, u, k), ...(x.preguntas.length ? {} : { sinPreguntas: true }) };
     }),
   );
 }

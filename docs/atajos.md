@@ -45,6 +45,7 @@ Sin `optativa` ni `grupo_eleccion`, una lección es obligatoria. Un grupo tiene 
 Los dos campos van solo en `atajo.json`, no en la traducción. Nada sale del título: decir «optativa» ahí no la hace optativa.
 
 - **Seguir** lleva a donde quedó la persona o a la primera obligatoria sin leer. Vuelve a una optativa, o a una de un grupo, solo si la empezó: completó un paso o guardó una respuesta. Abrirla no cuenta. Desde ahí se puede volver al recorrido, y «Seguir» deja de proponerla sin borrar lo hecho.
+- **Cada lección de un grupo tiene su página**, `/atajos/<atajo>/<etapa>/<NN>/`. En la etapa queda una tarjeta con lo necesario para decidir y el enlace. Los enlaces de antes, `<etapa>/#c-NN` y sus secciones, llevan a esa página; sin JavaScript muestran la tarjeta.
 - **Elegir**: sin obligatorias pendientes, ofrece las lecciones del grupo. Si ya empezó una, vuelve a esa y ofrece las otras. Una de la que se volvió al recorrido se propone de nuevo solo si no hay otra empezada. Con varios grupos, va de a uno.
 - **Terminado** es tener completas todas las obligatorias y al menos una de cada grupo, en cualquier orden.
 - **El tiempo** suma las obligatorias y la más larga de cada grupo. No cambia con lo hecho. Las optativas se muestran aparte. Si hace falta una aclaración, como que lleva más al empezar, va en `nota_tiempo`, en la raíz del plan.

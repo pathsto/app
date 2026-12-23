@@ -16,7 +16,8 @@ const obligatorias = ids((p) => !p.optativa && !p.grupo);
 const optativas = ids((p) => p.optativa);
 const cierres = ids((p) => p.grupo);
 const larga = optativas.find((id) => lecciones.get(id).preguntas?.length > 1);
-const ancla = (id) => id.replace("/", "/#c-");
+// Cada cierre tiene su propia página; las demás lecciones, su ancla en la de la etapa.
+const ancla = (id) => (cierres.includes(id) ? `${id}/` : id.replace("/", "/#c-"));
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };
 
 const srv = createServer((req, res) => {

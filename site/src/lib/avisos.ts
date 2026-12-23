@@ -1,7 +1,7 @@
 // El alias y el aviso para guardar el avance (docs/llevar-avance.md, «El alias y el aviso»).
 //
 // El alias es cómo quiere que la llamemos la persona que estudia: opcional, no hace falta el nombre real. Es parte del
-// avance (gufa:alias): queda en este navegador y, con una llave, viaja cifrado en el bulto como lo demás; el servidor no
+// avance (gufa:alias): queda en este navegador y, con una llave, viaja cifrado en el blob como lo demás; el servidor no
 // lo ve. Guarda la fecha en que se escribió, así al juntar dos avances gana el más nuevo, también si se borró (alias
 // vacío): borrarlo en un dispositivo lo borra en los otros.
 //
@@ -52,7 +52,7 @@ export function limpiarAlias(x: unknown): string {
   return recortar([...plano].slice(0, LARGO_ALIAS).join(""));
 }
 
-/** El alias guardado (de localStorage o de un bulto). null si no hay o no se entiende. */
+/** El alias guardado (de localStorage o de un blob). null si no hay o no se entiende. */
 export function leerAlias(texto: string | null | undefined): Alias | null {
   if (typeof texto !== "string") return null;
   try {

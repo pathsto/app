@@ -20,7 +20,7 @@ const PREFERENCIAS = [/^gufa:vista$/, /^gufa:contenidos$/, /^gufa:letra$/, /^guf
 /** Si una clave de localStorage es parte del avance. */
 export const esDelAvance = (clave: string) => clave.startsWith("gufa:") && !PREFERENCIAS.some((re) => re.test(clave));
 
-/** El avance como lo lleva un bulto o un archivo: clave de localStorage → su texto, tal cual. */
+/** El avance como lo lleva un blob o un archivo: clave de localStorage → su texto, tal cual. */
 export type Avance = Record<string, string>;
 
 /** El formato del archivo y de lo que va cifrado en el servidor. */

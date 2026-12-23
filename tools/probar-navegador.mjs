@@ -988,7 +988,7 @@ async function probarContenidosDesafio(page) {
 // --- Evaluación de las materias
 
 /**
- * Una API de avances falsa, en memoria (como api/src/app.ts: un bulto por id, con su token y su versión), para uno o
+ * Una API de avances falsa, en memoria (como api/src/app.ts: un blob por id, con su token y su versión), para uno o
  * varios navegadores a la vez. Lo demás de /api no existe.
  */
 function apiFalsa() {
@@ -1031,12 +1031,12 @@ function apiFalsa() {
     }
     return json(405, { error: "método" });
   };
-  // El foro (api/src/foro.ts), en memoria y de a api.paginaForo mensajes: escribir pide la llave (sin comprobar el bulto);
+  // El foro (api/src/foro.ts), en memoria y de a api.paginaForo mensajes: escribir pide la llave (sin comprobar el blob);
   // el nombre es el alias o uno fijo; lo plegado va entero y lo borrado, sin texto ni nombre; el reporte que diga
   // api.pliegaForo pliega.
   api.foro = [];
   api.paginaForo = 50;
-  // Con la llave, cada mensaje trae tuyo si lo escribió esa llave (m.llave, el id del bulto). Un mensaje con llave
+  // Con la llave, cada mensaje trae tuyo si lo escribió esa llave (m.llave, el id del blob). Un mensaje con llave
   // "vista" es de la primera llave que leyó: como uno escrito en otro navegador con la misma llave.
   // api.foroCaido hace fallar la lectura; api.frenoPublicar (una promesa) demora la respuesta de publicar hasta resolverse,
   // y api.frenoLeer, la de la próxima lectura (una sola). api.publicarCae hace fallar la publicación frenada y
@@ -1939,7 +1939,7 @@ async function probarForo(page, api) {
 
 /**
  * La llave en Mi avance de punta a punta, con dos navegadores (una compu y un celu) y la API falsa: crear la llave en uno
- * (el bulto sube cifrado y la llave no está a la vista hasta pedirla), abrir su link en el otro y recuperar, que los
+ * (el blob sube cifrado y la llave no está a la vista hasta pedirla), abrir su link en el otro y recuperar, que los
  * cambios de cada lado lleguen al otro al sincronizar, bajar y subir el archivo, salir de un dispositivo (con
  * confirmación) y borrar del servidor. Arriba, «Mi avance» es un solo enlace, sin menú, que nunca muestra la llave. Lo que
  * cambia el avance de este navegador recarga la página y deja su mensaje.
@@ -1994,7 +1994,7 @@ async function probarLlevar(ruta) {
     const tarjetas = await Promise.all(["#alias", "#guardar", "#recuperar"].map((id) => A.locator(id).boundingBox()));
     assert.ok(tarjetas[0].x < tarjetas[1].x && tarjetas[1].x < tarjetas[2].x && Math.abs(tarjetas[0].y - tarjetas[2].y) < 2, "en compu, las tarjetas no van en tres columnas");
 
-    // Crear: sube un bulto cifrado; la página muestra la llave para guardarla.
+    // Crear: sube un blob cifrado; la página muestra la llave para guardarla.
     await A.locator("[data-crear]").click();
     await A.locator("[data-a-la-vista]").waitFor({ state: "visible" });
     assert.equal(api.bultos.size, 1, "no subió el bulto");
@@ -2092,7 +2092,7 @@ async function probarLlevar(ruta) {
     await assertTexto(A.locator("[data-estado-recuperar]"), /\b2\b/);
     assert.ok(await A.evaluate(() => localStorage.getItem("gufa:ejemplo:contar/02")), "el archivo no devolvió el avance");
 
-    // Borrar del servidor, desde el celu: el bulto se va y el celu queda con su avance, sin llave.
+    // Borrar del servidor, desde el celu: el blob se va y el celu queda con su avance, sin llave.
     await B.reload({ waitUntil: "load" });
     await B.locator("[data-pedir=borrar]").click();
     await B.locator("[data-confirmar=borrar] [data-si]").click();

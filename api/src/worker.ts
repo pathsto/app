@@ -25,7 +25,7 @@ export function apiDelWorker(req: Request, env: EnvApi, ctx?: ExecutionContext):
   return armada.app.fetch(req, env, ctx);
 }
 
-/** El cron del Worker: borra los bultos que nadie usó en AVANCE_DIAS_SIN_USO días (365 por defecto). */
+/** El cron del Worker: borra los blobs que nadie usó en AVANCE_DIAS_SIN_USO días (365 por defecto). */
 export async function limpiar(env: EnvApi): Promise<void> {
   if (!env.DB) return;
   const n = await limpiarBultos(dbDeD1(env.DB), leerConfig(env).diasSinUso);

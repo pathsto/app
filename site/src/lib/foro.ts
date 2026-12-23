@@ -69,7 +69,7 @@ export function problemaDelMensaje(texto: string): "corto" | "largo" | "links" |
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 /**
- * El autor de los mensajes de una llave: sha256 de «foro:<id del bulto>». No es el id (que dice dónde está el bulto) ni
+ * El autor de los mensajes de una llave: sha256 de «foro:<id del blob>». No es el id (que dice dónde está el blob) ni
  * la clave. El navegador lo calcula para saber su nombre generado antes de escribir; la API, para guardarlo.
  */
 export async function autorDe(idBulto: string): Promise<string> {

@@ -1,4 +1,4 @@
-// Lo que frena el abuso de la API de bultos: la IP del pedido (solo para el límite en memoria, no se guarda) y
+// Lo que frena el abuso de la API de blobs: la IP del pedido (solo para el límite en memoria, no se guarda) y
 // Cloudflare Turnstile al crear. Web Crypto y fetch: anda igual en Node y en Workers.
 import type { Context } from "hono";
 

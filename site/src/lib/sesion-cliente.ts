@@ -9,7 +9,7 @@ import { CLAVE_FORO_MIOS, CLAVE_LLAVE, PREFIJO_BORRADOR } from "./local";
 export interface Guardada {
   clave: string;
   nombre: string;
-  /** La versión del bulto en el servidor sobre la que está este navegador. */
+  /** La versión del blob en el servidor sobre la que está este navegador. */
   version: number;
   /** La firma del avance la última vez que este navegador y el servidor quedaron iguales. */
   firma: string | null;

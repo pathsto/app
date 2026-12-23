@@ -1,6 +1,6 @@
 # Llevar tu avance
 
-Paths To no tiene cuentas. Lo que estudiás (los pasos de cada clase, tus respuestas, tus entregas, los intentos de la evaluación, las cápsulas leídas) queda en el navegador, en `localStorage`, con claves `gufa:*`. Para seguir en otro dispositivo hay una **llave**: el navegador cifra tu avance y sube solo el bulto cifrado; la llave es un link, y quien lo tiene abre el avance. Es la idea de los links de Excalidraw.
+Paths To no tiene cuentas. Lo que estudiás (los pasos de cada clase, tus respuestas, tus entregas, los intentos de la evaluación, las cápsulas leídas) queda en el navegador, en `localStorage`, con claves `gufa:*`. Para seguir en otro dispositivo hay una **llave**: el navegador cifra tu avance y sube solo el blob cifrado, datos que no se pueden leer sin la llave; la llave es un link, y quien lo tiene abre el avance. Es la idea de los links de Excalidraw.
 
 | Pieza | Dónde |
 |---|---|
@@ -20,11 +20,11 @@ Una llave es una clave al azar de 128 bits, escrita en base64url (22 caracteres)
 
 De la clave salen, con HKDF-SHA256 (sal `pathsto-avance`), tres cosas:
 
-- **el id** del bulto en el servidor (16 bytes);
+- **el id** del blob en el servidor (16 bytes);
 - **el token** para escribirlo y borrarlo (32 bytes; el servidor guarda solo su SHA-256);
 - **la clave de cifrado** AES-GCM de 256 bits.
 
-El bulto es: un byte de versión, un byte que dice si va comprimido con gzip, el IV de 12 bytes y el texto cifrado, con `pathsto-avance:<id>` como dato asociado (así un bulto no sirve bajo otro id). Lo que se cifra es el mismo JSON que se baja como archivo (`archivoDe` en `llevar.ts`).
+El blob es: un byte de versión, un byte que dice si va comprimido con gzip, el IV de 12 bytes y el texto cifrado, con `pathsto-avance:<id>` como dato asociado (así un blob no sirve bajo otro id). Lo que se cifra es el mismo JSON que se baja como archivo (`archivoDe` en `llevar.ts`).
 
 **Por qué id y token salen de la clave.** Así el link solo alcanza para todo: abrir, seguir sincronizando y borrar, desde cualquier dispositivo, sin guardar nada más. La otra opción, un token de escritura aparte que se queda en el dispositivo que creó la llave, deja al otro dispositivo solo leyendo, o obliga a pasar dos cosas. El costo: quien tenga el link también puede cambiar y borrar. La página lo dice así, sin vueltas.
 
@@ -36,7 +36,7 @@ El bulto es: un byte de versión, un byte que dice si va comprimido con gzip, el
 
 **El alias.** Al empezar un camino (en su página y arriba de cada clase) aparece una pregunta chica: «¿Cómo querés que te llamemos? (opcional)», con una línea que aclara que no hace falta el nombre real. Se puede saltear (no vuelve a preguntar en ese navegador) y no aparece si ya hay un alias, también si se borró. Es una pregunta para el principio: aparece mientras ese navegador no tiene logros y, si nadie la contesta, se va en la pausa después del primer logro de la clase y no vuelve. Si hay alias, el enlace de arriba lo muestra en lugar de «Mi avance». Se cambia o se borra en Mi avance, en «Cómo te llamamos».
 
-El alias es avance: se guarda en `gufa:alias` como `{alias, fecha}` y, con una llave, viaja cifrado en el bulto como lo demás; el servidor no lo ve. La excepción es el foro: al escribir un mensaje, el alias se publica con él, y el formulario lo dice antes ([foro.md](foro.md)). Al juntar gana el escrito más nuevo, también un borrado (alias vacío con su fecha): borrarlo en un dispositivo lo borra en los otros. Hasta 40 caracteres, sin caracteres de control, de dirección ni invisibles (los de ancho cero; el unidor que arma un emoji queda). Con llave, cambiarlo sincroniza enseguida.
+El alias es avance: se guarda en `gufa:alias` como `{alias, fecha}` y, con una llave, viaja cifrado en el blob como lo demás; el servidor no lo ve. La excepción es el foro: al escribir un mensaje, el alias se publica con él, y el formulario lo dice antes ([foro.md](foro.md)). Al juntar gana el escrito más nuevo, también un borrado (alias vacío con su fecha): borrarlo en un dispositivo lo borra en los otros. Hasta 40 caracteres, sin caracteres de control, de dirección ni invisibles (los de ancho cero; el unidor que arma un emoji queda). Con llave, cambiarlo sincroniza enseguida.
 
 Al guardar el alias, si ya hay un logro y no hay llave, la misma tarjeta ofrece crear la llave: un botón que lleva a «Guardar tu avance» en Mi avance (`/mi-avance/#guardar`), donde se crea y se ve el link y el QR para guardarlos. Antes de aprender algo no la ofrece. El foco pasa al «Listo» de la tarjeta, no al botón: un Enter de más no saca de la página. La llave no se crea sola: hace falta guardar el link, y crearla puede pedir Turnstile. Al llegar a `/mi-avance/#guardar`, el foco va al título de la tarjeta (no al botón); al crearla, al mismo título, que pasa a decir «Tu llave».
 
@@ -73,27 +73,27 @@ Detalles:
 
 - **El link abierto** (también desde el QR con la cámara del celu): la página saca la clave de la barra de direcciones apenas la lee y pregunta arriba de todo antes de sumar. Mientras pregunta, no ofrece crear otra llave ni pegar un link.
 - **Salir de este dispositivo**: después de preguntar si guardaste el link, sincroniza y recién ahí borra de este navegador la llave, el avance y dónde quedó la lectura de cada atajo (no las preferencias). Si no puede sincronizar y acá hay algo que no se subió, no borra nada: avisa que eso se perdería y ofrece cancelar (o bajar el archivo) o salir igual. Lo del servidor queda.
-- **Borrar del servidor**: borra el bulto. Este navegador se queda con su avance, sin llave, y el link deja de servir.
+- **Borrar del servidor**: borra el blob. Este navegador se queda con su avance, sin llave, y el link deja de servir.
 - **Lo que cambia el avance de este navegador** (recuperar, subir un archivo, salir, o una sincronización que trae algo) vuelve a dibujar la página: la recarga, y el mensaje de lo que pasó se muestra después.
 - **Sin saltos.** Qué tarjetas y qué botones se ven con llave o sin ella lo decide un script en línea antes de pintar. Al llegar con `#alias`, `#guardar` o `#recuperar`, el navegador saltaría a la tarjeta antes de que se dibuje lo de arriba, y la tarjeta se correría: ese `#` sale de la dirección hasta que la página carga, y ahí la página va a la tarjeta, le pasa el foco al título (al campo del link, en recuperar) y lo vuelve a poner.
 - No hay más direcciones aparte: la página `/avance/` de antes no existe y no redirige (nadie la usaba todavía).
 
 ## La API
 
-Bajo `/api`, en el Worker de pathsto.org, con D1. No guarda nada por persona: una fila por llave con el id, el hash del token, el bulto, la versión y tres fechas.
+Bajo `/api`, en el Worker de pathsto.org, con D1. No guarda nada por persona: una fila por llave con el id, el hash del token, el blob, la versión y tres fechas.
 
 | Pedido | Qué hace |
 |---|---|
 | `GET /api/salud` | `{ok: true}` si la base responde |
 | `GET /api/avance` | El tope de tamaño y la clave pública de Turnstile (o `null`) |
-| `POST /api/avance/:id` | Crea el bulto (`application/octet-stream`, `Authorization: Bearer <token>`, `x-turnstile` si hace falta). 409 si ya existe |
-| `GET /api/avance/:id` | Devuelve el bulto con `x-version`. Anota el uso una vez por día |
+| `POST /api/avance/:id` | Crea el blob (`application/octet-stream`, `Authorization: Bearer <token>`, `x-turnstile` si hace falta). 409 si ya existe |
+| `GET /api/avance/:id` | Devuelve el blob con `x-version`. Anota el uso una vez por día |
 | `PUT /api/avance/:id` | Lo reemplaza si `x-version` es la de ahora (si no, 409 con la versión) |
 | `DELETE /api/avance/:id` | Lo borra |
 
-Protecciones: el tope de 1 MiB por bulto (413); el límite de pedidos por IP del Rate Limiting de Workers, 60 por minuto en todo `/api/avance` y 5 por minuto para crear (429); Turnstile al crear, si se cargan sus claves; los pedidos que cambian algo con `Origin` de otro sitio, rechazados. La IP solo se usa como clave del límite: no se guarda ni sale en los logs. Una vez por día, el cron borra los bultos que nadie leyó ni escribió en un año (`AVANCE_DIAS_SIN_USO`).
+Protecciones: el tope de 1 MiB por blob (413); el límite de pedidos por IP del Rate Limiting de Workers, 60 por minuto en todo `/api/avance` y 5 por minuto para crear (429); Turnstile al crear, si se cargan sus claves; los pedidos que cambian algo con `Origin` de otro sitio, rechazados. La IP solo se usa como clave del límite: no se guarda ni sale en los logs. Una vez por día, el cron borra los blobs que nadie leyó ni escribió en un año (`AVANCE_DIAS_SIN_USO`).
 
 ## El foro y las métricas
 
-- **Foro** ([foro.md](foro.md)): para escribir hace falta la llave. El navegador manda el id del bulto y su token, como al sincronizar; la API comprueba que el bulto exista y guarda solo un hash del id como autor. El nombre que se ve es el alias, si hay, o uno generado de ese hash (no el nombre de la llave).
+- **Foro** ([foro.md](foro.md)): para escribir hace falta la llave. El navegador manda el id del blob y su token, como al sincronizar; la API comprueba que el blob exista y guarda solo un hash del id como autor. El nombre que se ve es el alias, si hay, o uno generado de ese hash (no el nombre de la llave).
 - **Métricas** ([metricas.md](metricas.md)): siguen siendo anónimas y agregadas. Nada de la llave ni del id viaja en ellas.

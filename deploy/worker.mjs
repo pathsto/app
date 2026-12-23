@@ -4,7 +4,7 @@
 // íconos de la marca (los que piden las páginas, ya por https) salen directo, sin gastar pedidos del Worker. Este código hace:
 // - www.pathsto.org → https://pathsto.org, con un 301 (lo usa el Worker de deploy/www/wrangler.toml, que no tiene archivos);
 // - http://pathsto.org → https://pathsto.org, con un 301, sin depender de «Always Use HTTPS» en la zona;
-// - /api/avance, /api/foro y /api/salud → la API (api/src/worker.ts), con la base en D1: los bultos cifrados de «Llevar mi
+// - /api/avance, /api/foro y /api/salud → la API (api/src/worker.ts), con la base en D1: los blobs cifrados de «Llevar mi
 //   avance» y el foro por tramo;
 // - el resto de /api/* → la API vieja de momo (proxy a API_ORIGIN) mientras API_ORIGIN esté en wrangler.toml, para que
 //   quien tenía cuenta baje lo suyo con /api/exportar hasta el corte. Sin API_ORIGIN, 404;

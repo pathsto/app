@@ -27,6 +27,7 @@ import PreguntaAlias from "../../components/PreguntaAlias.astro";
 import { idiomas, parametroIdioma, prefijo, planConAvance, catalogoAvance, catalogoEvaluaciones, catalogoRepaso } from "../../lib/contenido";
 import { planesDeCarreras, clasesDelPlan } from "../../lib/indice";
 import { catalogoDecisiones } from "../../lib/decision";
+import { jsonEnScript } from "../../lib/json-en-script";
 import { traductor } from "../../lib/textos";
 
 export function getStaticPaths() {
@@ -50,6 +51,16 @@ for (const { carrera } of lista)
   for (const c of clasesDelPlan(carrera, idioma))
     clasesPublicadas[`${c.ambito} ${c.id}`] ??= { titulo: c.titulo, materia: carrera.materias.find((m) => m.id === c.materia)!.titulo, href: c.href };
 const primeraClase = Object.values(clasesPublicadas)[0];
+// Lo que lee el script de abajo. En un <script> y no en atributos data-*, donde cada comilla pesa seis bytes (&quot;). Los
+// títulos y enunciados pueden traer HTML: jsonEnScript evita que alguno cierre el <script>.
+const datosAvance = jsonEnScript({
+  catalogo,
+  evaluaciones,
+  clases: clasesPublicadas,
+  decisiones,
+  repasos,
+  planes: Object.fromEntries(lista.map(({ carrera, plan }) => [carrera.id, plan])),
+});
 const etiqueta = (m: { titulo: string; paso: number }) => t("avance.cargando", { t: m.titulo, n: m.paso });
 const niveles = t.lista("avance.ley.niveles");
 // Lo que necesita lib/llevar-pagina.ts: los textos, con las dos formas de un plural ({n} y {nombre} se llenan en el navegador).
@@ -106,7 +117,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     }
   </Fragment>
   <img slot="arte" class="arte" src="/ilustraciones/bici.svg" alt="" width="460" height="300" />
-  <div class="gufa-avance" data-llevar data-clases={JSON.stringify(clasesPublicadas)} data-decisiones={JSON.stringify(decisiones)} data-catalogo={JSON.stringify(catalogo)} data-evaluaciones={JSON.stringify(evaluaciones)} data-repaso={JSON.stringify(repasos)}>
+  <div class="gufa-avance" data-llevar>
     {/* Antes de pintar: con llave, sin llave o con el link de una llave abierto, así lo que depende de eso aparece en su
         lugar y la página no se corre al cargar. Sin JS no hay data-llave y la parte de la llave no se ve.
         Con #alias, #guardar o #recuperar, el navegador saltaría a la tarjeta antes de que se dibuje lo de arriba, y la
@@ -127,6 +138,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         }
       })();
     </script>
+    <script type="application/json" data-avance-datos set:html={datosAvance} />
     <script type="application/json" data-llevar-datos set:html={JSON.stringify(datosLlevar)} />
     <p id="avance-donde" class="gufa-avance-donde">{t("avance.dondeCargando")}</p>
     {/* Dónde está el avance, antes de pintar (repite donde() del script de abajo): el renglón llega con su largo. */}
@@ -252,7 +264,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
     {
       lista.map(({ carrera, plan }) => (
-        <section class="gufa-avance-carrera" id={`carrera-${carrera.id}`} data-carrera={carrera.id} data-plan={JSON.stringify(plan)} aria-labelledby={`titulo-${carrera.id}`}>
+        <section class="gufa-avance-carrera" id={`carrera-${carrera.id}`} data-carrera={carrera.id} aria-labelledby={`titulo-${carrera.id}`}>
           <h3 id={`titulo-${carrera.id}`}>{carrera.titulo}</h3>
           <p class="gufa-avance-resumen" data-resumen aria-live="polite" />
           <p class="gufa-avance-ayuda">{t("avance.ayuda")}</p>
@@ -976,8 +988,17 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
   const t = tPagina();
   const raiz = document.querySelector<HTMLElement>(".gufa-avance")!;
-  const catalogo: Catalogo = JSON.parse(raiz.dataset.catalogo!);
-  const catalogoEv: CatalogoEvaluaciones = JSON.parse(raiz.dataset.evaluaciones ?? "[]");
+  const datos: {
+    catalogo: Catalogo;
+    evaluaciones: CatalogoEvaluaciones;
+    /** "<ámbito> <clase>" → su título, su tramo y su enlace. */
+    clases: Record<string, { titulo: string; materia: string; href: string }>;
+    decisiones: DecisionDelCatalogo[];
+    repasos: MateriaParaRepaso[];
+    /** Por id de camino. */
+    planes: Record<string, MateriaDelPlan[]>;
+  } = JSON.parse(raiz.querySelector("[data-avance-datos]")!.textContent!);
+  const { catalogo, evaluaciones: catalogoEv, clases: clasesPublicadas, repasos: materiasRepaso } = datos;
   const $ = (id: string) => document.getElementById(id)!;
   // Si el último toque fue con el dedo: el primer toque en un cuadrado muestra su detalle en vez de seguir el enlace.
   let conDedo = false;
@@ -1013,7 +1034,6 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     const fs = Object.values(e?.fechas ?? {}).sort();
     return fs.at(-1) ?? null;
   }
-  const clasesPublicadas: Record<string, { titulo: string; materia: string; href: string }> = JSON.parse(raiz.dataset.clases ?? "{}");
   {
     const clave = ultimaClase([...ultimas].filter(([k]) => k in clasesPublicadas));
     const boton = document.getElementById("avance-seguir") as HTMLAnchorElement | null;
@@ -1029,7 +1049,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   function dibujarDecisiones() {
     const seccion = raiz.querySelector<HTMLElement>(".gufa-decisiones");
     if (!seccion) return;
-    const catalogoDec: DecisionDelCatalogo[] = JSON.parse(raiz.dataset.decisiones ?? "[]");
+    const catalogoDec = datos.decisiones;
     const antesDe = new Map(catalogo.map((c) => [`${c.ambito} ${c.clase}`, c.antes]));
     const respuestas = new Map<string, Respuestas>();
     for (const d of catalogoDec) {
@@ -1077,7 +1097,6 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   }
 
   // --- Para repasar hoy y lo demostrado por criterio
-  const materiasRepaso: MateriaParaRepaso[] = JSON.parse(raiz.dataset.repaso ?? "[]");
   const fechaLarga = (d: string) => new Intl.DateTimeFormat(t.idioma, { dateStyle: "long" }).format(new Date(d.length === 10 ? `${d}T12:00:00` : d));
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, texto?: string, clase?: string) => {
     const x = document.createElement(tag);
@@ -1425,7 +1444,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   };
 
   for (const seccion of raiz.querySelectorAll<HTMLElement>(".gufa-avance-carrera")) {
-    const plan: MateriaDelPlan[] = JSON.parse(seccion.dataset.plan!);
+    const plan = datos.planes[seccion.dataset.carrera!];
     const titulos = new Map(plan.map((m) => [m.id, m.titulo]));
     const avance = avanceDeCarrera(
       plan,

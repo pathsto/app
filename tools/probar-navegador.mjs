@@ -43,6 +43,8 @@ import { extname, join, relative, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 import { raiz as raizRepo } from "./carrera.mjs";
 import { reposDelBuild } from "./pie.mjs";
+import { HOSTILES } from "./hostiles.mjs";
+import { jsonEnScript } from "../site/src/lib/json-en-script.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
 import { textoTramo } from "../site/src/lib/aprobacion.ts";
 import { POR_CRITERIO_PARCIAL } from "../site/src/lib/cobertura.ts";
@@ -242,10 +244,12 @@ async function probarClases() {
       const materia = clase.split("/")[0];
       await page.locator(".gufa-avance-carrera a.gufa-cuadro:not(.cargando)").first().waitFor({ timeout: 5000 });
       const enMapa = await page.evaluate(
-        ([materia, ambito]) =>
-          [...document.querySelectorAll(".gufa-avance-carrera")]
-            .filter((s) => JSON.parse(s.dataset.plan).some((m) => m.id === materia && m.ambito === ambito))
-            .map((s) => [s.dataset.carrera, s.querySelector(`a.gufa-cuadro[data-id="${materia}"]`).className]),
+        ([materia, ambito]) => {
+          const { planes } = JSON.parse(document.querySelector("[data-avance-datos]").textContent);
+          return [...document.querySelectorAll(".gufa-avance-carrera")]
+            .filter((s) => planes[s.dataset.carrera].some((m) => m.id === materia && m.ambito === ambito))
+            .map((s) => [s.dataset.carrera, s.querySelector(`a.gufa-cuadro[data-id="${materia}"]`).className]);
+        },
         [materia, ambito],
       );
       assert.ok(enMapa.some(([c]) => c === enCarrera), `Mi avance no muestra ${materia} en ${enCarrera}`);
@@ -276,6 +280,7 @@ async function probarClases() {
   for (const ruta of ["/", "/en/", castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarPie);
   for (const ruta of ["/mi-avance/", "/en/mi-avance/"]) await probarLlevar(ruta);
   await probarMiAvanceSinSalto();
+  await probarJsonEnScript();
   await probarAnchoUnico([...new Set(["/", "/en/", "/mi-avance/", "/acerca/", caminoDelBuild, `${caminoDelBuild}correlatividades/`, tramoDelBuild, claseDelBuild, ...conDesafio.slice(0, 1), ...conCapsulas.slice(0, 1)])].filter((r) => existsSync(join(DIST, r, "index.html"))));
   await probarPortadaTactil();
   for (const prefijo of ["", "/en"]) await probarAlias(prefijo);
@@ -2185,6 +2190,31 @@ async function probarSoluciones(rutas) {
   }
 }
 
+/** El JSON de un <script> (Mi avance) leído por el navegador: ningún texto lo cierra, agrega HTML ni llega cambiado. */
+async function probarJsonEnScript() {
+  const contexto = await navegador.newContext();
+  try {
+    const page = await contexto.newPage();
+    for (const texto of HOSTILES) {
+      const valor = { [texto]: [texto] };
+      await page.setContent(`<!doctype html><title>x</title><main><script type="application/json" id="datos">${jsonEnScript(valor)}</script><p id="despues">después</p></main>`);
+      const leido = await page.evaluate(() => ({
+        valor: JSON.parse(document.getElementById("datos").textContent),
+        hijos: [...document.querySelector("main").childNodes].map((n) => n.nodeName),
+        cuerpo: document.body.textContent.replace(document.getElementById("datos").textContent, ""),
+        inyectado: "inyectado" in window,
+      }));
+      assert.deepEqual(leido, { valor, hijos: ["SCRIPT", "P"], cuerpo: "después", inyectado: false }, `con ${JSON.stringify(texto)}`);
+    }
+    console.log(`ok JSON en un <script> (${HOSTILES.length} textos que intentan cerrarlo o cambiarlo)`);
+  } catch (e) {
+    fallas.push("JSON en un <script>");
+    console.error(`FALLA JSON en un <script>: ${e.message}`);
+  } finally {
+    await contexto.close();
+  }
+}
+
 /**
  * Un solo ancho en todo el sitio (--ancho, taller.css): en cada página, el logo arranca en el mismo lugar y el contenedor
  * (la caja del contenido o, en una clase con la barra al costado, la grilla de las dos) tiene el mismo borde izquierdo y el
@@ -2868,19 +2898,21 @@ async function probarEvaluarte(page) {
         await page.locator(".gufa-avance-carrera a.gufa-cuadro:not(.cargando)").first().waitFor({ timeout: 5000 });
         const enMapa = async () =>
           page.evaluate(
-            ([materia, ambito]) =>
-              [...document.querySelectorAll(".gufa-avance-carrera")]
-                .filter((s) => JSON.parse(s.dataset.plan).some((m) => m.id === materia && m.ambito === ambito))
+            ([materia, ambito]) => {
+              const { planes } = JSON.parse(document.querySelector("[data-avance-datos]").textContent);
+              return [...document.querySelectorAll(".gufa-avance-carrera")]
+                .filter((s) => planes[s.dataset.carrera].some((m) => m.id === materia && m.ambito === ambito))
                 .map((s) => ({
-                  plan: JSON.parse(s.dataset.plan).find((m) => m.id === materia),
+                  plan: planes[s.dataset.carrera].find((m) => m.id === materia),
                   clases: s.querySelector(`.gufa-cuadro[data-id="${materia}"]`)?.className ?? "",
                   estado: s.querySelector(`li[data-id="${materia}"] [data-estado]`)?.textContent ?? "",
-                })),
+                }));
+            },
             [materia, ambito],
           );
         const vistas = await enMapa();
         assert.ok(vistas.length > 0, `Mi avance no muestra ${materia}`);
-        // El tramo y las clases salen del plan de la materia (data-plan), no de suponerlos: si la evaluación cubre solo
+        // El tramo y las clases salen del plan de la materia (los datos de Mi avance), no de suponerlos: si la evaluación cubre solo
         // algunas clases (evaluacion.clases), la regla aprueba esas, y la materia entera cuando además están terminadas
         // las demás del programa. Las publicadas fuera del tramo se dan por terminadas como lo deja la clase (sus pasos en
         // gufa:<ámbito>:<clase>); si alguna del programa no está publicada, la materia no puede estar aprobada todavía.
@@ -3169,13 +3201,15 @@ async function probarPruebasDesafio(page) {
   const textos = (i) => JSON.parse(readFileSync(join(raizRepo, "site/src/textos", `${i}.json`), "utf8"));
   const t = crearTraductor(idioma, textos(idioma), textos("es"));
   const enMapa = await page.evaluate(
-    ([materia, ambito]) =>
-      [...document.querySelectorAll(".gufa-avance-carrera")]
-        .filter((s) => JSON.parse(s.dataset.plan).some((m) => m.id === materia && m.ambito === ambito))
+    ([materia, ambito]) => {
+      const { planes } = JSON.parse(document.querySelector("[data-avance-datos]").textContent);
+      return [...document.querySelectorAll(".gufa-avance-carrera")]
+        .filter((s) => planes[s.dataset.carrera].some((m) => m.id === materia && m.ambito === ambito))
         .map((s) => {
-          const m = JSON.parse(s.dataset.plan).find((m) => m.id === materia);
+          const m = planes[s.dataset.carrera].find((m) => m.id === materia);
           return { total: m.desafios?.length ?? 0, clases: s.querySelector(`.gufa-cuadro[data-id="${materia}"]`)?.className ?? "", estado: s.querySelector(`li[data-id="${materia}"] [data-estado]`)?.textContent ?? "" };
-        }),
+        });
+    },
     [materia, ambito],
   );
   assert.ok(enMapa.length > 0, `Mi avance no muestra ${materia}`);

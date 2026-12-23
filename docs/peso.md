@@ -98,4 +98,4 @@ Con un camino sintética de 30 tramos y 10 clases cada una (copias de la clase d
 
 Antes, cada clase nueva sumaba su enlace a la barra de todas las páginas del sitio: el peso total crecía con el cuadrado del contenido. Ahora la barra de una página depende solo de su tramo.
 
-Lo que más pesa en ese camino grande son Mi avance (109 KB) y el mapa de correlatividades (91 KB): llevan los datos de todos los tramos para dibujar el avance en el navegador. Con más caminos van a ser las primeras en acercarse al tope.
+Lo que más pesa en ese camino grande son Mi avance (109 KB) y el mapa de correlatividades (91 KB): llevan los datos de todos los tramos para dibujar el avance en el navegador. Mi avance los lleva en un `<script type="application/json">` y no en atributos `data-*`, donde cada comilla ocupa seis bytes (`&quot;`). Con más caminos van a ser las primeras en acercarse al tope.

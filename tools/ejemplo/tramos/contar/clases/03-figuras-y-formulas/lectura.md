@@ -18,7 +18,27 @@ $$
 s = n - 1 \qquad \text{y} \qquad \sum_{i=1}^{n} 1 = n
 $$
 
+Y una larga, que en un celu se desplaza:
+
+$$
+s = \underbrace{1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1}_{n \text{ renglones}} - 1 = \sum_{i=1}^{n} 1 - 1 = n - 1
+$$
+
 Un precio no es una fórmula: de $5 a $10.
+
+## Dos bloques de código
+
+Uno que entra en la columna:
+
+```sh
+wc -l uno.txt
+```
+
+Y uno que no entra, y se desplaza:
+
+```sh
+printf 'uno\ndos\ntres\n' > renglones.txt && wc -l renglones.txt && grep -c '' renglones.txt && awk 'END { print NR }' renglones.txt
+```
 
 ## Un diagrama
 

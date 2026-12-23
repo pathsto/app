@@ -56,6 +56,7 @@ import { juntarDatos, TOPE_TROZO_KB } from "../site/src/lib/datos-avance.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
 import { textoTramo } from "../site/src/lib/aprobacion.ts";
 import { POR_CRITERIO_PARCIAL } from "../site/src/lib/cobertura.ts";
+import { MINIMO, seDesplaza } from "../site/src/lib/desplazar.ts";
 
 const { values: opciones, positionals } = parseArgs({
   allowPositionals: true,
@@ -220,6 +221,7 @@ const deClases = serie("clases");
   enPagina("foro", [tramoDelBuild, `/en${claseDelBuild}`].filter(hay), probarForo);
   sumar("aviso para guardar", [castellano[0], enIngles], probarAvisoGuardar);
   enPagina("medios", conMedios, probarMedios);
+  enPagina("desplazar", ["/ejemplo/tramos/contar/03/", "/en/ejemplo/tramos/contar/03/"].filter(hay), probarDesplazar);
   sumar("sin JS", [castellano[0]], probarSinJs);
   enPagina("contenidos", [castellano[0], enIngles], probarContenidos);
   sumar("sin salto", [castellano[0], ...conDesafio.slice(0, 1)], probarSinSalto);
@@ -3674,22 +3676,148 @@ async function probarMedios(page, api) {
   return `${await imagenes.count()} imagen(es), ${formulas} fórmula(s) y ${await diagramas.count()} diagrama(s)${contrasteMinimo < Infinity ? ` (contraste ${contrasteMinimo.toFixed(1)}:1 o más)` : ""}, ${ampliados} para ampliar en celu, sin pedir nada afuera`;
 }
 
-/** La sombra de cada tabla y cada diagrama, al principio y al final: solo del lado donde queda algo por ver. */
-async function probarSombras(page, mostrar) {
-  for (const caja of await page.locator(".gufa-tabla, .gufa-diagrama").all()) {
-    await mostrar(caja);
-    for (const alFinal of [false, true]) {
-      const { falta, izq, der, nombre, foco } = await caja.evaluate(async (el, alFinal) => {
-        el.scrollLeft = alFinal ? el.scrollWidth : 0;
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        const ancho = (x) => parseFloat(getComputedStyle(el).getPropertyValue(x));
-        return { falta: el.scrollWidth - el.clientWidth, izq: ancho("--gufa-izq"), der: ancho("--gufa-der"), nombre: el.getAttribute("aria-label"), foco: el.tabIndex };
-      }, alFinal);
-      assert.ok(nombre && foco === 0, "lo que se desplaza tiene nombre y se alcanza con el teclado");
-      if (falta === 1) continue; // redondeo: con un píxel da lo mismo
-      assert.deepEqual([izq > 0, der > 0], [falta > 0 && alFinal, falta > 0 && !alFinal], `la sombra de «${nombre}» con ${falta} px por ver, ${alFinal ? "al final" : "al principio"}: ${izq} y ${der}`);
+/**
+ * Lo que se desplaza de costado (tablas, diagramas, código y fórmulas): al principio, en el medio y al final, la sombra
+ * está solo del lado donde queda algo por ver. Si no entra, es una parada de teclado con nombre; si entra, ninguna de las
+ * dos cosas. Devuelve lo que no entra, por tipo.
+ */
+async function probarSombras(page) {
+  await page.evaluate(() => {
+    for (const x of document.querySelectorAll(".gufa-md [hidden], main [hidden]:has(.gufa-md)")) x.hidden = false;
+    for (const x of document.querySelectorAll("main details")) x.open = true;
+  });
+  const CAJAS = ".gufa-tabla, .gufa-diagrama, .katex-display, pre";
+  let desbordan = [];
+  for (const donde of [0, 0.5, 1]) {
+    const cajas = await page.evaluate(async ([CAJAS, donde, minimo]) => {
+      const cuadros = async (n) => { while (n--) await new Promise((r) => requestAnimationFrame(r)); };
+      const lista = [...document.querySelectorAll(CAJAS)].filter((el) => el.getClientRects().length);
+      // Lo que estaba oculto recién ahora pide sus fuentes.
+      await cuadros(3);
+      await document.fonts.ready;
+      await cuadros(3);
+      for (const el of lista) el.scrollLeft = donde * (el.scrollWidth - el.clientWidth);
+      await cuadros(3);
+      const noEntra = (el) => el.scrollWidth - el.clientWidth >= minimo;
+      return lista.map((el) => {
+        const { backgroundImage, backgroundSize, overflowY } = getComputedStyle(el);
+        // Lo que se pinta, no las variables: dos degradados, a la izquierda y a la derecha, con su ancho.
+        const anchos = backgroundImage.split("radial-gradient").length === 3 ? backgroundSize.split(",").map((x) => parseFloat(x)) : [];
+        let afuera = el.parentElement;
+        while (afuera && !(noEntra(afuera) && /auto|scroll/.test(getComputedStyle(afuera).overflowX))) afuera = afuera.parentElement;
+        return {
+          que: `${el.className || el.localName}: ${el.textContent.trim().slice(0, 40)}`, falta: el.scrollWidth - el.clientWidth, alto: overflowY !== "hidden" && el.scrollHeight - el.clientHeight, tipo: el.matches("pre") ? "pre" : el.classList[0],
+          izq: anchos[0] > 0, der: anchos[1] > 0, foco: el.getAttribute("tabindex"), nombre: el.getAttribute("aria-label"), rol: el.getAttribute("role"),
+          figura: el.matches("figure"), doble: noEntra(el) && !!afuera,
+        };
+      });
+    }, [CAJAS, donde, MINIMO]);
+    for (const c of cajas) {
+      const donde_ = `«${c.que}», con ${c.falta} px por ver, desplazado ${donde * 100} %`;
+      const falta = seDesplaza(c.falta);
+      const alto = c.alto !== false && seDesplaza(c.alto);
+      assert.deepEqual([c.izq, c.der], [falta && donde > 0, falta && donde < 1], `la sombra de ${donde_}`);
+      assert.equal(c.foco, falta || alto ? "0" : null, `la parada de teclado de ${donde_}`);
+      if (falta) assert.ok(c.nombre && (c.rol || c.figura), `sin nombre: ${donde_}`);
+      else if (!alto && !c.figura) assert.deepEqual([c.nombre, c.rol], [null, null], `con nombre y sin nada que desplazar: ${donde_}`);
+      assert.ok(!c.doble, `dos cajas que se desplazan, una adentro de la otra: ${donde_}`);
+    }
+    desbordan = cajas.filter((c) => seDesplaza(c.falta)).map((c) => c.tipo);
+  }
+  return desbordan;
+}
+
+/** Con el teclado: a un bloque de código o a una fórmula que no entra se llega una vez, las flechas lo desplazan y Tab sigue de largo. */
+async function probarDesplazarConTeclado(page) {
+  for (const tipo of ["pre", ".katex-display"]) {
+    const caja = page.locator(`${tipo}[tabindex="0"]`).first();
+    if (!(await caja.count())) continue;
+    await caja.evaluate((el) => {
+      el.scrollLeft = 0;
+      el.focus();
+    });
+    const tiene = () => caja.evaluate((el) => el.contains(document.activeElement));
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction((el) => el.scrollLeft > 0, await caja.elementHandle(), { timeout: 5000 });
+    await page.keyboard.press("Tab");
+    assert.equal(await tiene(), false, `${tipo} tiene más de una parada de teclado`);
+    await page.keyboard.press("Shift+Tab");
+    assert.equal(await tiene(), true, `Mayús+Tab no vuelve a ${tipo}`);
+    await page.keyboard.press("Shift+Tab");
+    assert.equal(await tiene(), false, `${tipo} tiene más de una parada de teclado hacia atrás`);
+  }
+}
+
+/**
+ * La lectura del ejemplo, que tiene a propósito un bloque de código y una fórmula que no entran en celu: si dejan de
+ * desbordar, las pruebas de la sombra y del teclado no prueban nada. Y la fuente que llega tarde.
+ */
+async function probarDesplazar(page) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const noEntran = await probarSombras(page);
+  for (const tipo of ["pre", "katex-display"]) assert.ok(noEntran.includes(tipo), `en el ejemplo ya no desborda ningún ${tipo}: ${noEntran}`);
+  await probarDesplazarConTeclado(page);
+  // Una fórmula que entra a lo ancho y a la que se le recorta el alto: no hay nada que recorrer, así que no suma una parada.
+  const baja = await page.locator(".katex-display").first().evaluate(async (el) => {
+    el.style.height = `${el.clientHeight - 12}px`;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+    return { ancho: el.scrollWidth - el.clientWidth, alto: el.scrollHeight - el.clientHeight, foco: el.getAttribute("tabindex") };
+  });
+  assert.ok(baja.ancho <= 0 && baja.alto > 1, `la primera fórmula del ejemplo tiene que entrar a lo ancho: ${JSON.stringify(baja)}`);
+  assert.equal(baja.foco, null, "una fórmula que entra a lo ancho suma una parada de teclado");
+  await page.locator(".katex-display").first().evaluate((el) => (el.style.height = ""));
+  // El borde del umbral, con la sombra del CSS y con la del respaldo: justo debajo no se desplaza nada; justo en él, sí.
+  assert.equal(MINIMO, 4, "si cambia el umbral, hay que volver a mirar qué queda sin leer debajo de él");
+  for (const reducedMotion of ["reduce", "no-preference"]) {
+    await page.emulateMedia({ reducedMotion });
+    for (const px of [1, 3, 4, 5]) {
+      for (const tipo of ["pre", ".katex-display"]) {
+        const caja = await page.locator(tipo).evaluateAll(async (lista, px) => {
+          const el = lista.find((x) => x.scrollWidth > x.clientWidth + 20 || x.dataset.justo);
+          el.dataset.justo ??= el.scrollWidth + el.offsetWidth - el.clientWidth;
+          el.style.maxWidth = "none";
+          el.style.width = `${el.dataset.justo - px}px`;
+          for (let n = 0; n < 3; n++) await new Promise((r) => requestAnimationFrame(r));
+          return { falta: el.scrollWidth - el.clientWidth, recorta: getComputedStyle(el).overflowX !== "visible" };
+        }, px);
+        assert.equal(caja.falta, px, `la prueba no pudo dejar ${tipo} con ese desborde`);
+        // Lo que se pasa de una fórmula es texto: sin sombra ni parada, tiene que verse.
+        assert.equal(caja.recorta, tipo === "pre" || px >= MINIMO, `${tipo} con ${px} px de más`);
+      }
+      await probarSombras(page);
     }
   }
+  await probarFuenteTardia(page);
+  return `${noEntran.length} bloques que no entran, con sombra y una parada de teclado, también si la fuente llega tarde`;
+}
+
+/** Una fórmula que entra con la letra de reserva y no con la suya: cuando la fuente llega, se vuelve a medir. */
+async function probarFuenteTardia(page) {
+  let soltar;
+  const sueltas = new Promise((listo) => (soltar = listo));
+  await page.route("**/medios/katex/**/fonts/**", async (r) => {
+    await sueltas;
+    await r.continue();
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  if (await page.locator("#clase").count()) await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
+  const caja = page.locator(".katex-display").last();
+  const falta = () => caja.evaluate((el) => el.scrollWidth - el.clientWidth);
+  await caja.evaluate(async (el) => {
+    for (let x = el.closest("[hidden]"); x; x = el.closest("[hidden]")) x.hidden = false;
+    // Con el alto fijo cambia solo el ancho de las letras, que ResizeObserver no ve.
+    el.firstElementChild.style.height = `${el.firstElementChild.clientHeight}px`;
+    el.style.width = "0";
+    el.style.width = `${el.scrollWidth}px`;
+    // Oculta ya decía que entra: se espera a que se mida a la vista, antes de soltar la fuente.
+    for (let n = 0; n < 4; n++) await new Promise((r) => requestAnimationFrame(r));
+  });
+  assert.equal(await caja.getAttribute("data-desborda"), "no");
+  assert.equal(await falta(), 0, "la fórmula de la prueba no entra ni con la letra de reserva");
+  soltar();
+  await page.evaluate(() => document.fonts.ready);
+  assert.ok((await falta()) > 1, "la fórmula de la prueba mide lo mismo con las dos letras: no prueba nada");
+  await page.waitForFunction((el) => el.getAttribute("tabindex") === "0" && el.getAttribute("aria-label"), await caja.elementHandle(), { timeout: 5000 });
 }
 
 /**
@@ -3702,8 +3830,11 @@ async function probarAmpliar(page, mostrar) {
   // Con «menos movimiento» no hay animaciones y la sombra la pone desplazar-cliente.ts.
   for (const reducedMotion of ["reduce", "no-preference"]) {
     await page.emulateMedia({ reducedMotion });
-    await probarSombras(page, mostrar);
+    await probarSombras(page);
   }
+  // Donde el navegador tiene animation-timeline, la sombra la hace el CSS solo, sin el respaldo.
+  if (await page.evaluate(() => CSS.supports("animation-timeline: scroll(self inline)"))) assert.equal(await page.locator("[data-mas]").count(), 0, "queda el respaldo de la sombra donde no hace falta");
+  await probarDesplazarConTeclado(page);
   let vistos = 0;
   for (const enlace of await page.locator(".gufa-ampliar > a:not(.gufa-ampliar-cerrar)").all()) {
     await mostrar(enlace.locator("..").locator("xpath=preceding-sibling::*[1]"));

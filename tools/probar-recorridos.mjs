@@ -106,7 +106,15 @@ async function probar(navegador, motor, idioma, width) {
   for (const [cual, dice] of [["rapido", ["1/2"]], ["completo", ["1/2", "2/3"]]]) {
     await radio(cual).check();
     assert.deepEqual(await cuentan(), dice);
-    assert.equal(await page.locator("[data-mas-hechas]").textContent(), textos.masHechas.other.replace("{n}", 2));
+    // Junto al botón de ver todas se dice que lo de afuera sigue hecho, aunque falte terminar el rápido.
+    const mas = page.locator("[data-ver-todas] + [data-mas-hechas]");
+    assert.equal(await mas.isVisible(), cual === "rapido");
+    if (cual !== "rapido") continue;
+    assert.equal(await mas.innerText(), textos.masHechas.other.replace("{n}", 2));
+    await boton.click();
+    assert.equal(await mas.isVisible(), false);
+    await boton.click();
+    assert.ok(await mas.isVisible());
   }
   // El final del rápido: qué falta para el completo, lo hecho de más, y pasar sin perder el foco.
   const fuera = completo.find((id) => !rapidas.includes(id));

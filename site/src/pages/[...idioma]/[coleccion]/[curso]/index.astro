@@ -81,7 +81,6 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
         <div class="atajo-terminado solo-rapido" hidden data-despues-del-rapido>
           <p hidden data-ya-completo>{t("recorridos.yaCompleto")}</p>
           <p hidden data-faltan></p>
-          <p hidden data-mas-hechas></p>
           <button type="button" class="btn secundario" data-al-completo>{t("recorridos.alCompleto")}</button>
         </div>
       )
@@ -109,6 +108,7 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
       <section class="seccion cap-unidades" aria-labelledby={anclaPlan}>
         <h2 id={anclaPlan} tabindex={curso.etapas ? "-1" : undefined}>{t("capsulas.unidades")}</h2>
         {rapidas.length > 0 && <button type="button" class="btn secundario solo-rapido" data-ver-todas data-solo-rapido={t("recorridos.soloRapido")}>{t("recorridos.verTodas", { n: catalogo.length })}</button>}
+        {rapidas.length > 0 && <p class="gufa-nota solo-rapido" hidden data-mas-hechas></p>}
         {!atajo && <p>{t("capsulas.unidadesBajada")}</p>}
         {atajo && !curso.etapas && curso.unidades.length === 1 && !presentacion?.tieneIndice && <p>{t("atajos.orden")}</p>}
         {
@@ -339,7 +339,8 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
         de("[data-ya-completo]").hidden = hechas < total;
         de("[data-faltan]").hidden = !listo || hechas === total;
         de("[data-faltan]").textContent = conNumero(d.faltan!, total - hechas);
-        de("[data-mas-hechas]").hidden = !listo || !mas;
+        // Al ocultar las de afuera, que no parezca que lo hecho se perdió.
+        de("[data-mas-hechas]").hidden = !mas;
         de("[data-mas-hechas]").textContent = conNumero(d.masHechas!, mas);
       };
       const cambiar = (rapido: boolean) => {

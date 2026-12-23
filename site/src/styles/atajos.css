@@ -771,6 +771,7 @@ body:has([data-atajo]) .aviso-avance .aviso-avance-acciones .btn {
 html:not([data-recorrido="rapido"]) .solo-rapido,
 html[data-recorrido="rapido"] .solo-completo,
 html[data-recorrido="rapido"] .atajo-plan:not([data-todas]) [data-fuera],
+.atajo-plan[data-todas] [data-mas-hechas],
 html:not(.con-js) .atajo-recorridos {
   display: none;
 }

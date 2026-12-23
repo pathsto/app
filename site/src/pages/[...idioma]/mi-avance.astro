@@ -109,8 +109,9 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         }
         const p = document.getElementById("avance-seguir-texto");
         p.dataset.empezar = p.textContent;
-        p.style.minHeight = `${p.offsetHeight}px`; // el alto que tenía, así lo de abajo no se corre
-        p.textContent = buscando;
+        const span = document.createElement("span");
+        span.textContent = buscando;
+        p.replaceChildren(span);
         const boton = document.getElementById("avance-seguir");
         if (boton) boton.style.visibility = "hidden";
       })();
@@ -391,6 +392,20 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 </Pagina>
 
 <style is:global>
+  /* Mientras llegan los datos, el texto de siempre guarda el lugar, invisible, y lo de abajo no se corre: con la fuente que
+     haya y en cualquier ancho. Encima va «Buscando tu avance…». */
+  #avance-seguir-texto[data-empezar] {
+    position: relative;
+  }
+  #avance-seguir-texto[data-empezar]::before {
+    content: attr(data-empezar);
+    visibility: hidden;
+  }
+  #avance-seguir-texto[data-empezar] > span {
+    position: absolute;
+    inset: 0;
+  }
+
   /* Los tonos: una escala de un solo color (el acento del sitio), del fondo al más fuerte. Nada (0) es el fondo con borde
      visible; el más fuerte contrasta al menos 3:1 con el fondo en claro y en oscuro. En oscuro, más avance es más claro;
      en claro, más oscuro. */
@@ -1040,7 +1055,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     const arriba = $("avance-seguir-texto");
     const empezar = arriba.dataset.empezar;
     const decirArriba = (texto: string) => {
-      if (empezar !== undefined) arriba.textContent = texto;
+      if (empezar !== undefined) arriba.firstElementChild!.textContent = texto;
     };
     for (let intento = 0; ; intento++) {
       // Al reintentar, sin la caché: un 404 de un despliegue a medias podría haber quedado guardado.
@@ -1049,8 +1064,10 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         // Si el foco estaba en el botón, que no se pierda al sacarlo.
         const conFoco = aviso.contains(document.activeElement);
         aviso.replaceChildren();
-        decirArriba(empezar!);
-        arriba.style.removeProperty("min-height");
+        if (empezar !== undefined) {
+          delete arriba.dataset.empezar;
+          arriba.textContent = empezar;
+        }
         document.getElementById("avance-seguir")?.style.removeProperty("visibility");
         if (conFoco) {
           const titulo = raiz.querySelector<HTMLElement>("#titulo-repaso")!;

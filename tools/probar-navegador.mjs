@@ -3220,16 +3220,21 @@ async function probarDatosDeMiAvance(prefijo) {
       const empezar = await arriba.getAttribute("data-empezar");
       assert.ok(empezar && (await arriba.textContent()) !== empezar, "mientras carga, dice que no completó ningún paso");
       assert.ok(await page.locator("#avance-seguir").isHidden(), "mientras carga, ofrece empezar");
-      const [alto, antes] = await arriba.evaluate((p) => {
-        const otro = p.cloneNode();
-        otro.removeAttribute("style");
-        otro.textContent = p.dataset.empezar;
-        p.after(otro);
-        const altos = [p.offsetHeight, otro.offsetHeight];
-        otro.remove();
-        return altos;
-      });
-      assert.ok(Math.abs(alto - antes) <= 1, `mientras carga, el texto de arriba cambia de alto (${antes} → ${alto} px) y corre lo de abajo`);
+      // Con la letra que haya: la fuente llega después de pintar y puede cambiar en cuántos renglones entra.
+      for (const letra of [null, "0.12em"]) {
+        if (letra) await page.addStyleTag({ content: `#avance-seguir-texto, #avance-seguir-texto ~ p { letter-spacing: ${letra} }` });
+        const [alto, antes] = await arriba.evaluate((p) => {
+          const otro = p.cloneNode();
+          delete otro.dataset.empezar;
+          otro.removeAttribute("style");
+          otro.textContent = p.dataset.empezar;
+          p.after(otro);
+          const altos = [p.offsetHeight, otro.offsetHeight];
+          otro.remove();
+          return altos;
+        });
+        assert.ok(Math.abs(alto - antes) <= 1, `mientras carga, el texto de arriba cambia de alto (${antes} → ${alto} px${letra ? ", con otra letra" : ""}) y corre lo de abajo`);
+      }
       soltar();
       await conLoGuardado(page);
       assert.notEqual(await arriba.textContent(), empezar, "con los datos, no dice dónde dejó");

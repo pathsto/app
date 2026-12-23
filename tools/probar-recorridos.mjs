@@ -74,13 +74,25 @@ async function probar(navegador, motor, idioma, width) {
   // Una etapa entera afuera no deja el título solo. Al ver todas están en su lugar, y dicen que son de afuera.
   for (const s of await page.locator(".atajo-unidad").all()) assert.equal(await s.isVisible(), (await s.locator(".fila:visible").count()) > 0);
   const boton = page.locator("[data-ver-todas]");
+  const contadores = async () => (await page.locator(".atajo-unidad [data-unidad-leidas]").allInnerTexts()).filter(Boolean);
+  const soloElRapido = await contadores();
+  assert.ok(soloElRapido.length);
   assert.equal(await boton.innerText(), textos.verTodas.replace("{n}", partes.length));
   await boton.click();
   assert.deepEqual(await filas(), ids(partes));
   assert.equal(await page.getByText(textos.fuera, { exact: true }).locator("visible=true").count(), partes.length - rapidas.length);
   assert.equal(await boton.innerText(), textos.soloRapido);
+  // Con todas a la vista, el contador de la etapa aclara que cuenta las del rápido. Al volver, y en el completo, queda como estaba.
+  const delRapido = (x) => { const [n, total] = x.match(/\d+/g); return textos.hechas.replace("{n}", n).replace("{total}", total); };
+  assert.deepEqual(await contadores(), soloElRapido.map(delRapido));
   await boton.click();
   assert.deepEqual(await filas(), ids(rapidas));
+  assert.deepEqual(await contadores(), soloElRapido);
+  await boton.click();
+  await radio("completo").check();
+  assert.ok((await contadores()).every((x) => !x.includes(delRapido("0 0").slice(-9))));
+  await radio("rapido").check();
+  assert.deepEqual(await contadores(), soloElRapido);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "desborde");
   // Se recuerda al volver, y no viaja con el avance.
   await page.reload();

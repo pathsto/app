@@ -584,7 +584,7 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
 .cap-preguntas .cap-pregunta {
   margin-top: 0.75rem;
 }
-.cap-preguntas h3 {
+.cap-preguntas :is(h2, h3) {
   margin: 0;
   font-size: var(--t-lg);
 }

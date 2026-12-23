@@ -247,6 +247,21 @@ async function probar(idioma, width) {
   await sigueEn(larga);
   assert.ok((await page.locator("[data-terminado] strong").boundingBox()).y < (await seguir.boundingBox()).y);
   assert.equal(await visibles("a[href$='/repaso/']"), 0);
+  // Después de la última obligatoria se elige un cierre; con uno hecho, se vuelve al plan. También al volver con «atrás».
+  const textos = JSON.parse(readFileSync(new URL(`../site/src/textos/${idioma ? "en" : "es"}.json`, import.meta.url), "utf8")).lecciones;
+  const ultima = page.locator("[data-cierres]");
+  const lleva = async (que, href) => {
+    assert.ok(await ultima.count());
+    for (const a of await ultima.all()) assert.deepEqual([await a.locator(".seguir-que").innerText(), await a.locator(".seguir-k").isVisible(), await a.evaluate((x) => x.href)], [que, que === textos.elegir, href]);
+  };
+  await con(obligatorias);
+  await page.goto(`${base}${inicio}${obligatorias.at(-1).split("/")[0]}/`);
+  await lleva(textos.elegir, `${base}${inicio}#eleccion-${partes.find((p) => p.grupo).grupo}`);
+  await page.evaluate(([c, id]) => {
+    localStorage.setItem(`gufa:${c}:${id}`, JSON.stringify({ completos: ["leida"], fechas: {} }));
+    dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  }, [plan.id, cierres[0]]);
+  await lleva(textos.alPlan, `${base}${inicio}`);
   // El tiempo no cambia con lo hecho.
   assert.equal(new Set(tiempo).size, 1);
   const { nota_tiempo } = JSON.parse(readFileSync(join(ATAJO, idioma ? "atajo.en.json" : "atajo.json"), "utf8"));

@@ -5,14 +5,16 @@ import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, resolve } from "node:path";
 import { chromium, webkit } from "playwright";
-import { enElRapido, partesDelPlan, seguirEnElPlan } from "../site/src/lib/plan-atajo.ts";
+import { cuenta, enElRapido, partesDelPlan, seguirEnElPlan } from "../site/src/lib/plan-atajo.ts";
 
 const [DIST, ATAJO] = process.argv.slice(2).map((p) => resolve(p));
 const plan = JSON.parse(readFileSync(join(ATAJO, "atajo.json"), "utf8"));
 const partes = partesDelPlan(plan);
 const rapidas = partes.filter((p) => p.rapida).map((p) => p.id);
+const cierre = partes.find((p) => p.rapida && p.grupo).id;
 /** El completo, terminado con un cierre que no es el del rápido. */
 const completo = partes.filter((p) => !p.optativa && !p.grupo).map((p) => p.id).concat(partes.find((p) => p.grupo && !p.rapida).id);
+const faltan = (leidas) => { const { hechas, total } = cuenta(partes, new Set(leidas)); return total - hechas; };
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };
 const srv = createServer((req, res) => {
   let ruta = join(DIST, decodeURIComponent(new URL(req.url, "http://x").pathname));
@@ -92,6 +94,7 @@ async function probar(navegador, motor, idioma, width) {
   await radio("rapido").check();
   await sigueEn(enElRapido(partes), completo);
   assert.equal(await page.locator("[data-terminado]").isVisible(), false);
+  assert.ok(await page.locator("[data-ya-completo]").isVisible());
   await radio("completo").check();
   assert.ok(await page.locator("[data-terminado]").isVisible());
   await sigueEn(partes, completo);
@@ -103,12 +106,24 @@ async function probar(navegador, motor, idioma, width) {
   for (const [cual, dice] of [["rapido", ["1/2"]], ["completo", ["1/2", "2/3"]]]) {
     await radio(cual).check();
     assert.deepEqual(await cuentan(), dice);
+    assert.equal(await page.locator("[data-mas-hechas]").textContent(), textos.masHechas.other.replace("{n}", 2));
   }
-  // Con las del rápido hechas, también su cierre, está terminado.
-  await con(rapidas);
-  await radio("rapido").check();
-  assert.equal(await page.locator("[data-terminado] strong").innerText(), textos.terminaste);
-  await sigueEn(enElRapido(partes), rapidas);
+  // El final del rápido: qué falta para el completo, lo hecho de más, y pasar sin perder el foco.
+  const fuera = completo.find((id) => !rapidas.includes(id));
+  for (const leidas of [rapidas, [...rapidas, fuera]]) {
+    await con(leidas);
+    await radio("rapido").check();
+    assert.equal(await page.locator("[data-terminado] strong").innerText(), textos.terminaste);
+    const n = faltan(leidas);
+    assert.equal(await page.locator("[data-faltan]").innerText(), (n === 1 ? textos.faltan.one : textos.faltan.other).replace("{n}", n));
+    assert.equal(await page.locator("[data-mas-hechas]").isVisible(), leidas.includes(fuera));
+    await sigueEn(enElRapido(partes), leidas);
+  }
+  await page.locator("[data-al-completo]").click();
+  assert.ok(await radio("completo").evaluate((x) => x.checked && x === document.activeElement));
+  await sigueEn(partes, [...rapidas, fuera]);
+  assert.equal(await page.locator("[data-despues-del-rapido]").isVisible(), false);
+  assert.ok(rapidas.includes(cierre));
   assert.deepEqual(errores, []);
 
   // Sin JavaScript es el completo, sin nada del rápido.

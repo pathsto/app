@@ -241,7 +241,7 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
       } else if (boton && !d.elegir && terminado(d.catalogo, leidas) && !document.querySelector("[data-terminado]")) boton.insertAdjacentHTML("afterend", `<p class="gufa-nota" data-terminado>${d.terminado}</p>`);
       for (const li of document.querySelectorAll<HTMLElement>(".cap-unidad-lista li[data-id]")) li.querySelector<HTMLElement>("[data-leida]")!.hidden = !leidas.has(li.dataset.id!);
       for (const s of document.querySelectorAll<HTMLElement>("[data-unidad-leidas]")) {
-        const ids = cuentanEnLaEtapa(partes().filter((c) => c.id.startsWith(`${s.dataset.unidadLeidas}/`)), leidas);
+        const ids = cuentanEnLaEtapa(partes().filter((c) => c.id.startsWith(`${s.dataset.unidadLeidas}/`) && (c.rapida || !enRapido())), leidas);
         if (d.rapido) s.textContent = "";
         if (ids.length) s.textContent = d.leidas.replace("{n}", String(ids.filter((c) => leidas.has(c.id)).length)).replace("{total}", String(ids.length));
       }

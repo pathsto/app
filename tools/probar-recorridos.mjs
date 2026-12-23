@@ -1,5 +1,4 @@
-// Prueba en Chromium y WebKit de los dos recorridos de un atajo (docs/atajos.md): elegir uno en el plan cambia qué se ve y
-// por dónde se sigue, sin tocar lo hecho.
+// Prueba en Chromium y WebKit: elegir el recorrido de un atajo (docs/atajos.md) cambia qué se ve y por dónde se sigue, sin tocar lo hecho.
 // Uso: node tools/probar-recorridos.mjs <carpeta del sitio armado> <carpeta del atajo>
 import assert from "node:assert/strict";
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
@@ -24,18 +23,12 @@ const srv = createServer((req, res) => {
 });
 await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
 const base = `http://127.0.0.1:${srv.address().port}`;
-try {
-  await Promise.all([chromium, webkit].map(async (motor) => {
-    const navegador = await motor.launch();
-    try {
-      await Promise.all(["", "/en"].flatMap((idioma) => [390, 1440].map((width) => probar(navegador, motor.name(), idioma, width))));
-    } finally {
-      await navegador.close();
-    }
-  }));
-} finally {
-  srv.close();
-}
+await Promise.all([chromium, webkit].map(async (motor) => {
+  const navegador = await motor.launch();
+  await Promise.all(["", "/en"].flatMap((idioma) => [390, 1440].map((width) => probar(navegador, motor.name(), idioma, width))));
+  await navegador.close();
+}));
+srv.close();
 
 async function probar(navegador, motor, idioma, width) {
   const inicio = `${idioma}/atajos/${plan.id}/`;
@@ -104,6 +97,13 @@ async function probar(navegador, motor, idioma, width) {
   await sigueEn(partes, completo);
   assert.equal(await guardado(), antes);
 
+  // Con una del rápido y dos de afuera leídas, cada etapa cuenta solo las que muestra. En el completo cuentan todas.
+  await con(["entrega/03", "entrega/04", "pedido/01"]);
+  const cuentan = () => page.locator(".atajo-unidad [data-unidad-leidas]").evaluateAll((xs) => xs.map((x) => x.textContent.match(/\d+/g)?.join("/")).filter(Boolean));
+  for (const [cual, dice] of [["rapido", ["1/2"]], ["completo", ["1/2", "2/3"]]]) {
+    await radio(cual).check();
+    assert.deepEqual(await cuentan(), dice);
+  }
   // Con las del rápido hechas, también su cierre, está terminado.
   await con(rapidas);
   await radio("rapido").check();

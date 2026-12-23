@@ -124,6 +124,9 @@ try {
           ]),
           [CAPSULAS, ["mirar/01"], "mirar/#c-02", "cap-fin", 0],
           [CAPSULAS, ["mirar/01"], "mirar/", "c-02", 0],
+          [CAPSULAS, ["mirar/01"], "mirar/", "cap-fin", 0],
+          [CAPSULAS, ["mirar/01"], "mirar/", "repaso-mirar-01", 73],
+          [CAPSULAS, ["mirar/01"], "mirar/#c-02", "repaso-mirar-01", 73],
           [CONTINUA, [], "pedido/#c-02", "c-02", -300],
         ]) {
           await abrir(inicio, leidas, resto);

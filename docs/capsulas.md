@@ -233,7 +233,7 @@ Los días se cuentan en la zona horaria de quien lee.
 
 Al abrir una unidad sin `#c-NN` en la dirección, si ya leyó alguna cápsula de esa unidad, la página baja a la primera sin leer (o al repaso que va justo antes). El inicio del curso muestra «Seguir con…» y lleva a esa tarjeta, y marca con ✓ las cápsulas leídas.
 
-Al recargar, la página vuelve a lo que se estaba leyendo, a la misma altura, aunque los repasos entren después. El lugar se guarda en `gufa-recarga` de sessionStorage: es de esa pestaña y no viaja. Si la persona ya se movió, manda su movimiento.
+Al recargar, la página vuelve a lo que se estaba leyendo, a la misma altura, aunque los repasos entren después. El lugar se guarda en `gufa-recarga` de sessionStorage: es de esa pestaña y no viaja. Si la persona se movió con un gesto o una tecla, manda su movimiento. Sin gesto, como con un lector de pantalla, también, desde que la página termina de acomodarse (cerca de medio segundo después de cargar).
 
 ## Sumar un curso
 

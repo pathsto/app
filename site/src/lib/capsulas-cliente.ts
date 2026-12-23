@@ -487,13 +487,23 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       for (let vez = 0; lugar && vez < 2; vez++) scrollBy({ top: donde(lugar.id)!.getBoundingClientRect().top - lugar.top, behavior: "instant" });
     };
     // WebKit salta al enlace cuando termina de cargar, a veces más de una vez: mientras eso puede pasar, cada salto se deshace.
-    // Después, si la página se mueve es porque la movió la persona, aunque no haya un gesto: un lector de pantalla no da ninguno.
+    // Después se espera a que la página quede quieta, porque el mazo termina de acomodar la tarjeta. Desde ahí, si se mueve es
+    // porque la movió la persona, aunque no haya un gesto: un lector de pantalla no da ninguno.
     const alCargar = () => {
       volver();
       addEventListener("scroll", volver, { passive: true });
       setTimeout(() => {
         removeEventListener("scroll", volver);
-        addEventListener("scroll", soltar, { once: true, passive: true });
+        let quieta = 0;
+        const esperar = () => {
+          clearTimeout(quieta);
+          quieta = window.setTimeout(() => {
+            removeEventListener("scroll", esperar);
+            addEventListener("scroll", soltar, { once: true, passive: true });
+          }, 150);
+        };
+        addEventListener("scroll", esperar, { passive: true });
+        esperar();
       }, 300);
     };
     if (document.readyState === "complete") alCargar();

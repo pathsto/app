@@ -71,7 +71,7 @@ export function diasEntre(desde: string, hasta: string): number {
   return Math.round((ms(hasta) - ms(desde)) / 86_400_000);
 }
 
-/** ¿Está leída? Una cápsula se da por leída al contestar todas sus preguntas. */
+/** ¿Está leída? Una cápsula se da por leída al contestar todas sus preguntas; una parte de un atajo sin preguntas, al marcarla. */
 export const leida = (e: EstadoCapsula) => e.completos.includes(LEIDA);
 /** Contestó todas las preguntas de la cápsula (no las de repaso). */
 export const todasRespondidas = (e: EstadoCapsula, preguntas: string[]) => preguntas.length > 0 && preguntas.every((q) => q in e.autoev);

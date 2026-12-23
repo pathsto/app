@@ -1046,6 +1046,8 @@
     "contenidos": "Contenidos de la unidad",
     "unidadDe": "Unidad {n} de {total}",
     "leida": "leída",
+    "marcar": "Marcar como leída",
+    "marcada": "Marcada como leída.",
     "aca": "Seguí por acá",
     "seguir": "Seguir: {titulo} · {seccion}",
     "secciones": {

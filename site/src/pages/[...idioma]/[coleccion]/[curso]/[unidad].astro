@@ -3,7 +3,8 @@
 // deslizando hacia abajo. Arriba, el hilo: el curso, la unidad y cuántas leíste. En un atajo, en su lugar van las migas y
 // el recorrido (RecorridoAtajo.astro): el plan, las partes de la unidad y sus secciones. Cada cápsula termina con sus preguntas
 // de memoria, que se contestan en la misma tarjeta tras «Ya leí, preguntame» (que pliega el texto), y un enlace a la
-// siguiente, que aparece al contestar. El navegador (capsulas-cliente.ts) guarda
+// siguiente, que aparece al contestar. En una lectura continua, una parte sin preguntas termina con «Marcar como leída».
+// El navegador (capsulas-cliente.ts) guarda
 // el avance, lleva a la primera sin leer e intercala las tarjetas de repaso de las cápsulas leídas días atrás.
 // Sin JS se leen todas en fila, y cada pregunta tiene su respuesta en un plegable.
 // Cada tarjeta tiene su tipo (cap-t-<tipo>: portada, idea, ejemplo, diálogo, para llevarte, pregunta), la barra de la
@@ -41,7 +42,7 @@ const alCurso = urlCurso(idioma, curso);
 const hilo = t("capsulas.hilo", { n: unidad.numero, titulo: unidad.titulo });
 const atajo = curso.coleccion === "atajos";
 // Las secciones de cada parte, en el orden de la página: las mismas en el recorrido, en el plan y al seguir.
-const partes: ParteAtajo[] = atajo ? lista.map((c) => ({ id: idCapsula(unidad, c), numero: c.numero, titulo: c.titulo, ancla: ancla(c.numero), secciones: seccionesDe(lecciones, c.numero) })) : [];
+const partes: ParteAtajo[] = atajo ? lista.map((c) => ({ id: idCapsula(unidad, c), numero: c.numero, titulo: c.titulo, ancla: ancla(c.numero), secciones: seccionesDe(lecciones, c.numero, c.preguntas.length > 0) })) : [];
 const nombre = (s: Seccion) => t(`atajos.secciones.${s}`);
 const migas = atajo ? [{ texto: t("atajos.titulo"), href: `${prefijo(idioma)}/atajos/` }, { texto: curso.titulo, href: alCurso }, { texto: t("capsulas.unidad", { n: unidad.numero }) }] : undefined;
 const Cuerpo = atajo ? "div" : Fragment;
@@ -54,7 +55,7 @@ const datos = {
   repaso: repasoDe(curso),
   preguntas: `${alCurso}preguntas.json`,
   entrar: `${idioma === idiomas()[0] ? "" : `/${idioma}`}/mi-avance/#guardar`,
-  catalogo: catalogoDelCurso(curso, idioma).map(({ id, version }) => ({ id, version })),
+  catalogo: catalogoDelCurso(curso, idioma).map(({ id, version, sinPreguntas }) => ({ id, version, sinPreguntas })),
   textos: Object.fromEntries(
     ["bien", "mal", "laRespuesta", "respuestaModelo", "elegi", "escribiAlgo", "anotado", "repaso", "repasoVolver", "progreso", "comprobar", "verRespuesta", "tuRespuesta", "comoTeFue", "laSabia", "noDelTodo"].map((k) => [k, t(`capsulas.${k}`)]),
   ),
@@ -114,6 +115,30 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
               <span>{c.titulo}</span>
             </p>
           );
+          // Cierra la parte: va con la última pregunta o, si no tiene, con «Marcar como leída».
+          const pie = (
+            <div class="cap-pie">
+              {fuentes.length > 0 && (
+                <details class="cap-fuentes">
+                  <summary>{t("capsulas.fuentes")}</summary>
+                  <ul>
+                    {fuentes.map(({ ficha, para_que }) => (
+                      <li>
+                        <a href={ficha!.url} hreflang={ficha!.idioma}>{ficha!.titulo ?? ficha!.url}</a>, {ficha!.autor}.{para_que && <> <span set:html={mdLinea(para_que)} /></>}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              {atajo ? (
+                <Seguir class="cap-siguiente" idioma={idioma} href={sig ? `#${ancla(sig.numero)}` : "#cap-fin"} que={sig ? sig.titulo : t("capsulas.fin", { n: unidad.numero })} />
+              ) : (
+                <a class="cap-siguiente" href={sig ? `#${ancla(sig.numero)}` : "#cap-fin"}>
+                  {t("capsulas.siguiente")}{sig && `: ${sig.titulo}`} ↓
+                </a>
+              )}
+            </div>
+          );
           return (
             <li class:list={["cap-capsula", `cap-u-${color}`, { "cap-integracion": c.tipo === "integracion" }]} id={a} data-id={id} data-version={c.version} data-numero={c.numero} data-preguntas={c.preguntas.map((q) => q.id).join(" ")} tabindex="-1" aria-labelledby={`${a}-titulo`}>
               <article>
@@ -139,7 +164,17 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                         </section>
                       </>
                     )}
-                    <Seguir idioma={idioma} href={`#${a}${SUFIJO.memoria}`} que={nombre("memoria")} />
+                    {preguntas.length > 0 ? (
+                      <Seguir idioma={idioma} href={`#${a}${SUFIJO.memoria}`} que={nombre("memoria")} />
+                    ) : (
+                      <>
+                        <div class="cap-marcar" hidden data-marcar>
+                          <button type="button" class="btn" aria-describedby={`${a}-titulo`}>{t("atajos.marcar")}</button>
+                          <p class="gufa-nota" role="status" tabindex="-1" data-texto-marcada={t("atajos.marcada")} />
+                        </div>
+                        {pie}
+                      </>
+                    )}
                   </>
                 ) : c.partes.map((parte, j) => (
                   <section class:list={["cap-tarjeta", "cap-parte", `cap-t-${j === 0 ? "portada" : parte.tipo}`]} data-texto aria-label={j === 0 ? undefined : `${c.titulo}: ${parte.titulo}`}>
@@ -241,29 +276,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                         )}
                       </details>
                     </form>
-                    {k === preguntas.length - 1 && (
-                      <div class="cap-pie">
-                        {fuentes.length > 0 && (
-                          <details class="cap-fuentes">
-                            <summary>{t("capsulas.fuentes")}</summary>
-                            <ul>
-                              {fuentes.map(({ ficha, para_que }) => (
-                                <li>
-                                  <a href={ficha!.url} hreflang={ficha!.idioma}>{ficha!.titulo ?? ficha!.url}</a>, {ficha!.autor}.{para_que && <> <span set:html={mdLinea(para_que)} /></>}
-                                </li>
-                              ))}
-                            </ul>
-                          </details>
-                        )}
-                        {atajo ? (
-                          <Seguir class="cap-siguiente" idioma={idioma} href={sig ? `#${ancla(sig.numero)}` : "#cap-fin"} que={sig ? sig.titulo : t("capsulas.fin", { n: unidad.numero })} />
-                        ) : (
-                          <a class="cap-siguiente" href={sig ? `#${ancla(sig.numero)}` : "#cap-fin"}>
-                            {t("capsulas.siguiente")}{sig && `: ${sig.titulo}`} ↓
-                          </a>
-                        )}
-                      </div>
-                    )}
+                    {k === preguntas.length - 1 && pie}
                     </div>
                   </section>
                 ))}
@@ -276,7 +289,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
         <article>
           <svg class="cap-ilustracion" aria-hidden="true" viewBox="0 0 96 96"><use href="#cap-d-meta" /></svg>
           <h2 id="cap-fin-titulo">{t("capsulas.fin", { n: unidad.numero })}</h2>
-          <p>{t("capsulas.finBajada")}</p>
+          {lista.some((c) => c.preguntas.length > 0) && <p>{t("capsulas.finBajada")}</p>}
           {planificadas.length > 0 && <p class="gufa-nota">{t("capsulas.vienen")} {enLista(idioma, planificadas.map((k) => `«${k.titulo}»`))}.</p>}
           {atajo && <Seguir idioma={idioma} href={siguienteConMaterial ? urlCurso(idioma, curso, siguiente!.id) : alCurso} que={siguienteConMaterial ? t("capsulas.hilo", { n: siguiente!.numero, titulo: siguiente!.titulo }) : t("atajos.planDe", { titulo: curso.titulo })} />}
           {(!atajo || anterior || siguienteConMaterial) && (

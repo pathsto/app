@@ -321,20 +321,23 @@ export function preguntasDelCurso(c: Curso, idioma = original()) {
 
 /**
  * Lo que el navegador necesita saber del curso entero en cualquier página: cada cápsula escrita, en orden, con su
- * versión (va con cada respuesta que guarda la API), su título y su dirección.
+ * versión (va con cada respuesta que guarda la API), su título y su dirección. Sin preguntas, lo dice: no entra en el repaso.
  */
 export function catalogoDelCurso(c: Curso, idioma = original()) {
   return conMaterial(c).flatMap((u) =>
     escritas(u).map((k) => {
-      const x = leerEn<{ version: string; titulo: string; minutos: number }>(join(dirDe(c, u, k), "capsula.json"), idioma);
-      return { id: idCapsula(u, k), version: x.version, titulo: x.titulo, minutos: x.minutos, href: `${urlCurso(idioma, c, u.id)}#${ancla(k.numero)}` };
+      const x = leerEn<{ version: string; titulo: string; minutos: number; preguntas: Pregunta[] }>(join(dirDe(c, u, k), "capsula.json"), idioma);
+      return { id: idCapsula(u, k), version: x.version, titulo: x.titulo, minutos: x.minutos, href: `${urlCurso(idioma, c, u.id)}#${ancla(k.numero)}`, ...(x.preguntas.length ? {} : { sinPreguntas: true }) };
     }),
   );
 }
 
 /** Las secciones de una parte de un atajo, en el orden de la página. La práctica y su solución salen de lecciones.json. */
-export const seccionesDe = (lecciones: ReturnType<typeof leccionesDe>, numero: number): Seccion[] =>
-  lecciones?.de(numero).practica ? ["lectura", "practica", "solucion", "memoria"] : ["lectura", "memoria"];
+export const seccionesDe = (lecciones: ReturnType<typeof leccionesDe>, numero: number, conPreguntas = true): Seccion[] => [
+  "lectura",
+  ...(lecciones?.de(numero).practica ? (["practica", "solucion"] as const) : []),
+  ...(conPreguntas ? (["memoria"] as const) : []),
+];
 
 /** Los minutos de las fichas no cubren las lecciones del atajo. */
 export function tieneLecciones(c: Curso) {

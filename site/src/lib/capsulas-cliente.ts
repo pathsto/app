@@ -5,6 +5,7 @@
 //     y aparece «Siguiente» (sin JS se lee todo, y la respuesta de cada pregunta está en un plegable);
 //   · al contestar todas las preguntas de una cápsula, queda leída: se guarda en este navegador, como el avance de una
 //     clase (gufa:<curso>:<unidad>/<NN>, paso «leida»), y viaja con la llave de «Llevar mi avance» si hay una;
+//   · en un atajo, una parte sin preguntas queda leída con «Marcar como leída», y no vuelve en los repasos;
 //   · se ve cuántas leíste en la unidad, y al entrar la página lleva a la primera sin leer;
 //   · los repasos que tocan hoy (capsulas-repaso.ts) aparecen intercalados con las cápsulas nuevas, a partir de ahí; en la
 //     página de repaso del curso (soloRepaso), solos.
@@ -27,7 +28,7 @@ interface Datos {
   repaso: number[];
   preguntas: string;
   entrar: string;
-  catalogo: { id: string; version: string }[];
+  catalogo: { id: string; version: string; sinPreguntas?: true }[];
   textos: Record<string, string>;
   repasoDe: { one: string; other: string };
   /** «3 de 8 · 1 leída» / «… 2 leídas»: con {aca}, {total} y {n}. */
@@ -310,6 +311,24 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       });
     }
     for (const form of li.querySelectorAll<HTMLFormElement>("form.cap-pregunta")) prepararPregunta(form, id, form.dataset.pregunta!, () => terminar(li));
+    const marcar = li.querySelector<HTMLElement>("[data-marcar]");
+    if (marcar) prepararMarcar(marcar, id);
+  }
+  /** «Marcar como leída», en una parte sin preguntas: al tocarlo, en su lugar queda el aviso, que recibe el foco. */
+  function prepararMarcar(caja: HTMLElement, id: string) {
+    const boton = caja.querySelector("button")!;
+    const aviso = caja.querySelector<HTMLElement>("[data-texto-marcada]")!;
+    const marcada = () => {
+      boton.hidden = true;
+      aviso.textContent = aviso.dataset.textoMarcada!;
+    };
+    caja.hidden = false;
+    if (leida(estado(id))) marcada();
+    boton.addEventListener("click", () => {
+      void completar(id);
+      marcada();
+      aviso.focus({ preventScroll: true });
+    });
   }
   function terminar(li: HTMLLIElement) {
     if (!todasRespondidas(estado(li.dataset.id!), preguntasDe(li))) return;
@@ -342,7 +361,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   const mirarRecorrido = raiz.hasAttribute("data-atajo") ? iniciarRecorrido(raiz, curso, (id) => leida(estado(id))) : undefined;
 
   // --- Los repasos de hoy, intercalados desde ahí.
-  const entradas = datos.catalogo.map(({ id }) => ({ id, estado: estado(id), preguntas: ["?"] }));
+  const entradas = datos.catalogo.map(({ id, sinPreguntas }) => ({ id, estado: estado(id), preguntas: sinPreguntas ? [] : ["?"] }));
   if (pendientes(entradas, datos.repaso, new Date()).length) {
     try {
       const delCurso = (await fetch(datos.preguntas).then((r) => r.json())) as DelCurso;

@@ -442,6 +442,18 @@ main:has(> .contenido > [data-atajo]) .hero h1,
 .cap-continua .cap-pie {
   display: block;
 }
+/* «Marcar como leída», en una parte sin preguntas. Sin JS no está. */
+.cap-marcar {
+  margin-top: 2.25rem;
+}
+.cap-marcar[hidden],
+.cap-marcar > [hidden] {
+  display: none;
+}
+.cap-marcar > p {
+  width: fit-content;
+  margin: 0;
+}
 .cap-continua .cap-pie .cap-siguiente {
   margin-top: 2.25rem;
 }

@@ -139,6 +139,11 @@ async function probar(navegador, motor, idioma, width) {
     assert.equal(await page.locator("[data-mas-hechas]").isVisible(), leidas.includes(fuera));
     assert.equal(await page.locator("[data-ya-completo]").isVisible(), n === 0);
     await sigueEn(enElRapido(partes), leidas);
+    // Las hechas de afuera no cuentan como del rápido.
+    await boton.click();
+    const cuentas = (await contadores()).map((x) => x.match(/\d+/g).map(Number));
+    assert.deepEqual(cuentas, soloElRapido.map((x) => Number(x.match(/\d+/g)[1])).map((n) => [n, n]));
+    await boton.click();
     // Con cosas nuevas arriba, la opción que se toca no se corre.
     await radio("rapido").evaluate((x) => x.closest("fieldset").scrollIntoView({ block: "center", behavior: "instant" }));
     for (const cual of ["completo", "rapido"]) {

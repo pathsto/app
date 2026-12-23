@@ -72,7 +72,11 @@ export function iniciarLlevar(raiz: HTMLElement, dibujada: Promise<void>) {
         $("[data-aviso-sin-copia]").focus();
       } else avisar(textoError(e), donde);
     } finally {
-      if (boton) boton.disabled = false;
+      if (boton) {
+        boton.disabled = false;
+        // Al deshabilitarlo, el foco se pudo perder: si nada lo tomó, vuelve al botón.
+        if (document.activeElement === document.body) boton.focus({ preventScroll: true });
+      }
       if (!--ocupadas) {
         delete raiz.dataset.ocupado;
         if (cambio) {

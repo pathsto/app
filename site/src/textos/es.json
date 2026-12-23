@@ -1262,7 +1262,8 @@
       "copiado": "Copiado.",
       "qr": "Código QR con el link de tu llave",
       "renovar": "Crear un link nuevo",
-      "sinCopia": "La copia guardada con tu llave ya no está: venció por pasar un año sin uso o se borró, y su link no abre nada. Tu avance de este navegador sigue acá. Para volver a tenerlo en otro dispositivo, creá un link nuevo."
+      "sinCopia": "La copia guardada con tu llave ya no está: venció por pasar un año sin uso o se borró, y su link no abre nada. Tu avance de este navegador sigue acá. Para volver a tenerlo en otro dispositivo, creá un link nuevo.",
+      "foroAnterior": "Si escribiste en el foro con tu llave anterior, esos mensajes quedan, pero con el link nuevo ya no vas a poder borrarlos."
     },
     "sincro": {
       "ultima": "Última sincronización: {cuando}.",

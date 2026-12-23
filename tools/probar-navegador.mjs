@@ -2144,6 +2144,7 @@ async function probarLlevar(ruta) {
     await C.locator("[data-sincronizar]").click();
     await avisoSinCopia.waitFor({ state: "visible" });
     await assertTexto(avisoSinCopia, en ? /expired after a year.*still here/s : /venció por pasar un año.*sigue acá/s);
+    await assertTexto(avisoSinCopia, en ? /those posts stay.*won't be able to delete/s : /esos mensajes quedan.*no vas a poder borrarlos/s);
     assert.ok(await avisoSinCopia.evaluate((el) => el === document.activeElement), "el foco no fue al aviso de la copia vencida");
     await C.reload({ waitUntil: "load" });
     await C.locator("[data-renovar]").waitFor({ state: "visible" });
@@ -2159,7 +2160,7 @@ async function probarLlevar(ruta) {
       api.caida = caida;
       await C.locator("[data-renovar]").click();
       await assertTexto(C.locator("[data-estado-guardar]"), en ? /try again/i : /probá de nuevo/i);
-      assert.ok(await C.locator("[data-renovar]").isEnabled(), "no se puede volver a probar");
+      assert.ok(await C.locator("[data-renovar]").evaluate((b) => !b.disabled && b === document.activeElement), "no se puede volver a probar, o el foco se perdió");
       assert.equal(await nombreLlave(C), deAntes);
       await C.reload({ waitUntil: "load" });
     }

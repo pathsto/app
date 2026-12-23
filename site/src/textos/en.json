@@ -1262,7 +1262,8 @@
       "copiado": "Copied.",
       "qr": "QR code with your key's link",
       "renovar": "Create a new link",
-      "sinCopia": "The copy saved with your key is gone: it expired after a year without use or it was deleted, and its link doesn't open anything. Your progress in this browser is still here. To have it on another device again, create a new link."
+      "sinCopia": "The copy saved with your key is gone: it expired after a year without use or it was deleted, and its link doesn't open anything. Your progress in this browser is still here. To have it on another device again, create a new link.",
+      "foroAnterior": "If you posted in the forum with your previous key, those posts stay, but with the new link you won't be able to delete them anymore."
     },
     "sincro": {
       "ultima": "Last synced: {cuando}.",

@@ -99,14 +99,10 @@
 :root[data-theme="dark"] :is(a, button, summary, select, textarea, label) {
   --linea: var(--borde-control);
 }
-/* Las cajas y las flechas de un diagrama también; y, dentro de una caja gris, una tabla se funde
-   con esa caja y el código en línea se separa de ella. */
+/* Las cajas y las flechas de un diagrama también; y, dentro de una caja gris, el código en línea se separa de ella. */
 :root[data-theme="dark"] :is(.gufa-diagrama, .gufa-ampliado-area) {
   --border: var(--borde-control);
   --line: var(--tenue);
-}
-:root[data-theme="dark"] :is(.gufa-solucion, .cap-practica) .gufa-tabla {
-  --fondo: var(--panel);
 }
 :root[data-theme="dark"] :is(.gufa-solucion, .cap-practica) :not(pre) > code {
   background: var(--panel-2);
@@ -140,9 +136,6 @@
   :root:not([data-theme]) :is(.gufa-diagrama, .gufa-ampliado-area) {
     --border: var(--borde-control);
     --line: var(--tenue);
-  }
-  :root:not([data-theme]) :is(.gufa-solucion, .cap-practica) .gufa-tabla {
-    --fondo: var(--panel);
   }
   :root:not([data-theme]) :is(.gufa-solucion, .cap-practica) :not(pre) > code {
     background: var(--panel-2);

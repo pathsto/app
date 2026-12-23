@@ -3675,12 +3675,25 @@ async function probarMedios(page, api) {
 }
 
 /**
- * En celu, cada diagrama que no entra o cuya letra
+ * En celu: la sombra de lo que se desplaza está solo si queda algo de ese lado, y cada diagrama que no entra o cuya letra
  * queda chica tiene su enlace, que abre el diagrama a tamaño natural en un diálogo, con su texto alternativo, y al cerrar
  * con Escape devuelve el foco. Devuelve cuántos enlaces se ven.
  */
 async function probarAmpliar(page, mostrar) {
   await page.setViewportSize({ width: 360, height: 800 });
+  for (const caja of await page.locator(".gufa-tabla, .gufa-diagrama").all()) {
+    await mostrar(caja);
+    for (const alFinal of [false, true]) {
+      const { falta, izq, der, nombre, foco } = await caja.evaluate(async (el, alFinal) => {
+        el.scrollLeft = alFinal ? el.scrollWidth : 0;
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const ancho = (x) => parseFloat(getComputedStyle(el).getPropertyValue(x));
+        return { falta: el.scrollWidth - el.clientWidth, izq: ancho("--gufa-izq"), der: ancho("--gufa-der"), nombre: el.getAttribute("aria-label"), foco: el.tabIndex };
+      }, alFinal);
+      assert.deepEqual([izq > 0, der > 0], [falta > 0 && alFinal, falta > 0 && !alFinal], `la sombra de «${nombre}» con ${falta} px por ver, ${alFinal ? "al final" : "al principio"}: ${izq} y ${der}`);
+      assert.ok(nombre && foco === 0, "lo que se desplaza tiene nombre y se alcanza con el teclado");
+    }
+  }
   let vistos = 0;
   for (const enlace of await page.locator(".gufa-ampliar > a:not(.gufa-ampliar-cerrar)").all()) {
     await mostrar(enlace.locator("..").locator("xpath=preceding-sibling::*[1]"));

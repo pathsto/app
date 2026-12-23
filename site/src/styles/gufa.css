@@ -187,17 +187,40 @@
 
 
 .gufa-md table { font-size: var(--t-sm); }
-/* Tablas: nunca parten una palabra (la primera columna toma el ancho de su palabra más larga).
-   Si no entran, se desplazan dentro de su caja y no la página; una sombra marca el lado donde hay más. */
-.gufa-tabla {
-  --gufa-sombra: color-mix(in srgb, var(--tinta) 28%, transparent);
-  max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
-  background:
-    linear-gradient(to right, var(--fondo) 30%, transparent) left / 2.5rem 100% no-repeat local,
-    linear-gradient(to left, var(--fondo) 30%, transparent) right / 2.5rem 100% no-repeat local,
-    radial-gradient(farthest-side at 0 50%, var(--gufa-sombra), transparent) left / .85rem 100% no-repeat scroll,
-    radial-gradient(farthest-side at 100% 50%, var(--gufa-sombra), transparent) right / .85rem 100% no-repeat scroll;
+/* Tablas: nunca parten una palabra (la primera columna toma el ancho de su palabra más larga). Si no entran, se
+   desplazan dentro de su caja y no la página. */
+.gufa-tabla { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+/* Lo que se desplaza de costado (tablas, diagramas y la vista ampliada) lleva una sombra solo del lado donde queda algo
+   por ver. Es un fondo de ancho 0 que se abre con la posición: sin nada que desplazar, la línea de tiempo no corre y no
+   hay sombra. No tapa con un color, así que sirve sobre cualquier fondo. Donde no hay animation-timeline, los lados los
+   marca desplazar-cliente.ts (data-mas). El !important le gana al «sin animaciones» de taller.css: esto no se mueve
+   solo, sigue al dedo. */
+@property --gufa-izq { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --gufa-der { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes gufa-lados {
+  0% { --gufa-izq: 0px; --gufa-der: 1rem; }
+  1%, 99% { --gufa-izq: 1rem; --gufa-der: 1rem; }
+  100% { --gufa-izq: 1rem; --gufa-der: 0px; }
 }
+.gufa-tabla, .gufa-diagrama, .gufa-ampliado-area {
+  --gufa-sombra: color-mix(in srgb, var(--tinta) 38%, transparent);
+  background:
+    radial-gradient(farthest-side at 0 50%, var(--gufa-sombra), transparent) left / var(--gufa-izq) 100% no-repeat,
+    radial-gradient(farthest-side at 100% 50%, var(--gufa-sombra), transparent) right / var(--gufa-der) 100% no-repeat;
+}
+@supports (animation-timeline: scroll(self inline)) {
+  .gufa-tabla, .gufa-diagrama, .gufa-ampliado-area {
+    animation-name: gufa-lados !important;
+    animation-timing-function: linear !important;
+    animation-fill-mode: both !important;
+    animation-timeline: scroll(self inline) !important;
+    animation-range: normal !important;
+  }
+}
+[data-mas~="izq"] { --gufa-izq: 1rem; }
+[data-mas~="der"] { --gufa-der: 1rem; }
+.gufa-diagrama { overscroll-behavior-x: contain; }
+
 /* --- Ver un diagrama completo (lib/lectura.ts, conAmpliar): el enlace debajo del diagrama y la vista ampliada. */
 .gufa-ampliar { display: block; container-type: inline-size; }
 .gufa-ampliar > a {

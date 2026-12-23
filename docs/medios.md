@@ -61,7 +61,7 @@ flowchart LR
 ```
 ````
 
-Se convierten a SVG al armar el sitio con [beautiful-mermaid](https://github.com/lukilabs/beautiful-mermaid), que entiende la sintaxis de Mermaid y dibuja sin navegador. El SVG va dentro de la página, con los colores del tema (claro u oscuro) y la letra del sitio. Todo su texto, también las etiquetas de las flechas, va con el color del texto de la página, que llega a contraste 4,5:1 en los dos temas. La letra no se ve nunca a menos de 12 px: el diagrama se muestra al ancho que hace falta para eso y, si no entra en la columna (en celu), se desplaza de costado, con el enlace para [ampliarlo](#ampliar).
+Se convierten a SVG al armar el sitio con [beautiful-mermaid](https://github.com/lukilabs/beautiful-mermaid), que entiende la sintaxis de Mermaid y dibuja sin navegador. El SVG va dentro de la página, con los colores del tema (claro u oscuro) y la letra del sitio. Todo su texto, también las etiquetas de las flechas, va con el color del texto de la página, que llega a contraste 4,5:1 en los dos temas. La letra no se ve nunca a menos de 12 px: el diagrama se muestra al ancho que hace falta para eso y, si no entra en la columna (en celu), se desplaza de costado, con una sombra del lado donde queda algo por ver y el enlace para [ampliarlo](#ampliar).
 
 Tipos que se dibujan: `flowchart` (o `graph`), `stateDiagram`, `sequenceDiagram`, `classDiagram`, `erDiagram` y `xychart`. Otros (`pie`, `gantt`, `mindmap`…) dan error en el validador; en el sitio quedarían como código.
 

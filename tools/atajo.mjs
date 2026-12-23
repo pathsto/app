@@ -5,7 +5,9 @@ import { lstatSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { largoIdPregunta, PREFIJO_REPASO, REPASO, UNIDADES_RESERVADAS } from "./capsulas.mjs";
 import { avisosDeRepos } from "./carrera.mjs";
+import { extraer, frontmatter, idiomasDe, tipoJson } from "./idiomas.mjs";
 import { archivoLocal } from "./manifiesto-lecciones.mjs";
+import { sinTraducir } from "./traducir.mjs";
 
 export const PLAN_ATAJO = "atajo.json";
 /** Los archivos de una lección, en el orden en que se leen. */
@@ -50,9 +52,10 @@ function revisarDescarga(dir, ruta) {
 
 /**
  * Valida un atajo.json. compilar(tipo) devuelve el validador Ajv del esquema; reservadas, los ids que no puede usar.
+ * traducciones(idiomas, errores, avisos) revisa las traducciones y devuelve su estado (lo da el validador general).
  * Las rutas son locales, desde la carpeta del plan: ni absolutas, ni con «..», ni por enlaces simbólicos.
  */
-export function validarAtajo(dir, { compilar, reservadas = [] }) {
+export function validarAtajo(dir, { compilar, traducciones = () => [], reservadas = [] }) {
   const errores = [];
   const avisos = [];
   const ruta = join(dir, PLAN_ATAJO);
@@ -80,7 +83,7 @@ export function validarAtajo(dir, { compilar, reservadas = [] }) {
 
   for (const n of OTROS_PLANES) if (existe(n)) errores.push(`${dir}: ${PLAN_ATAJO} y ${n} no pueden estar juntos; dejá uno solo`);
   const plan = leerJson(PLAN_ATAJO, "atajo");
-  if (!plan) return { errores, avisos };
+  if (!plan) return { errores, avisos, traducciones: [] };
   if (reservadas.includes(plan.id)) errores.push(`${ruta}: el id ${plan.id} es una dirección de la app; elegí otro`);
   if (/^[a-z]{2,3}$/.test(plan.id)) errores.push(`${ruta}: el id ${plan.id} parece un código de idioma; elegí otro`);
   avisos.push(...avisosDeRepos(ruta, plan));
@@ -123,5 +126,18 @@ export function validarAtajo(dir, { compilar, reservadas = [] }) {
     ids.add(id);
     if (revisado === null) avisos.push(`${dir}/recursos.json: el recurso ${id} todavía no lo revisó una persona`);
   }
-  return { errores, avisos };
+
+  // En un atajo cada archivo con texto está en los dos idiomas: que falte uno es un error. Que haya quedado viejo o le falte
+  // algún texto es un aviso: el sitio muestra el original.
+  const estado = traducciones(idiomasDe(plan), errores, avisos);
+  for (const { tipo, archivo, traduccion, estado: como } of estado.flatMap((u) => u.archivos.map((a) => ({ ...a, tipo: u.tipo }))))
+    if (!["falta", "sin-huella"].includes(como)) intentar(dir, () => {
+      if (tipo === "archivos") revisarDescarga(dir, traduccion);
+      const texto = textoLocal(dir, traduccion);
+      if (!frontmatter(texto).cuerpo.trim()) throw new Error(`${traduccion} está vacío`);
+      if (!archivo.endsWith(".json")) return;
+      const faltan = sinTraducir(extraer(tipoJson(archivo), JSON.parse(textoLocal(dir, archivo))), JSON.parse(texto));
+      if (faltan.length) avisos.push(`${dir}/${traduccion}: sin traducir ${faltan.join(", ")}`);
+    });
+  return { errores, avisos, traducciones: estado };
 }

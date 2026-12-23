@@ -1050,6 +1050,8 @@
     "contenidos": "Unit contents",
     "unidadDe": "Unit {n} of {total}",
     "leida": "read",
+    "marcar": "Mark as read",
+    "marcada": "Marked as read.",
     "aca": "Pick up here",
     "seguir": "Continue: {titulo} · {seccion}",
     "secciones": {

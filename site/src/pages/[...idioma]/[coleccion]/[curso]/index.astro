@@ -31,7 +31,7 @@ const resumen = tieneLecciones(curso) ? t("atajos.partes", { n: catalogo.length 
   ? t("atajos.duracion", { cantidad, min: Math.min(...tiempos), max: Math.max(...tiempos) })
   : presentacion?.resumen || cantidad;
 const migas = atajo ? [{ texto: t("atajos.titulo"), href: `${prefijo(idioma)}/atajos/` }, { texto: curso.titulo }] : undefined;
-const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t(`atajos.secciones.${s}`)])) : undefined, curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("capsulas.repasar", { n: 1 }), other: t("capsulas.repasar", { n: "{n}" }) }, catalogo: catalogo.map(({ id, titulo, href }) => ({ id, titulo, href })), seguir: atajo ? t("atajos.seguir", { titulo: "{titulo}", seccion: "{seccion}" }) : t("capsulas.seguir", { titulo: "{titulo}" }), terminado: t("capsulas.terminado"), leidas: t("capsulas.leidas", { n: "{n}", total: "{total}" }) };
+const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t(`atajos.secciones.${s}`)])) : undefined, curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("capsulas.repasar", { n: 1 }), other: t("capsulas.repasar", { n: "{n}" }) }, catalogo: catalogo.map(({ id, titulo, href, sinPreguntas }) => ({ id, titulo, href, sinPreguntas })), seguir: atajo ? t("atajos.seguir", { titulo: "{titulo}", seccion: "{seccion}" }) : t("capsulas.seguir", { titulo: "{titulo}" }), terminado: t("capsulas.terminado"), leidas: t("capsulas.leidas", { n: "{n}", total: "{total}" }) };
 ---
 
 <Pagina titulo={curso.titulo} idioma={idioma} descripcion={curso.descripcion} cabecera="hero" migas={migas} rotulo={t(atajo ? "atajos.rotulo" : "capsulas.rotuloCurso")}>
@@ -87,7 +87,7 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
                             <span class="sr-only" hidden data-leida> ({t("atajos.leida")})</span>
                             <span class="atajo-aca" hidden data-aca>{t("atajos.aca")}</span>
                             <ul class="atajo-secciones">
-                              {seccionesDe(lecciones, k.numero).filter((s) => s !== "solucion").map((s) => <li><a href={parte + SUFIJO[s]} data-seccion={s} aria-label={`${t(`atajos.secciones.${s}`)}: ${k.titulo}`}>{t(`atajos.secciones.${s}`)}</a></li>)}
+                              {seccionesDe(lecciones, k.numero, !catalogo.find((c) => c.id === idCapsula(u, k))?.sinPreguntas).filter((s) => s !== "solucion").map((s) => <li><a href={parte + SUFIJO[s]} data-seccion={s} aria-label={`${t(`atajos.secciones.${s}`)}: ${k.titulo}`}>{t(`atajos.secciones.${s}`)}</a></li>)}
                             </ul>
                           </div>
                         </li>
@@ -159,7 +159,7 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
       curso: string;
       repaso: number[];
       repasar: { one: string; other: string };
-      catalogo: { id: string; titulo: string; href: string }[];
+      catalogo: { id: string; titulo: string; href: string; sinPreguntas?: true }[];
       seguir: string;
       terminado: string;
       leidas: string;
@@ -176,7 +176,7 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
     const leidas = new Set(d.catalogo.filter((c) => leida(estados.get(c.id)!)).map((c) => c.id));
     const dibujar = () => {
       // Los repasos de hoy, con lo que se sabe en este navegador.
-      const n = pendientes(d.catalogo.map((c) => ({ id: c.id, estado: estados.get(c.id)!, preguntas: ["?"] })), d.repaso, new Date()).length;
+      const n = pendientes(d.catalogo.map((c) => ({ id: c.id, estado: estados.get(c.id)!, preguntas: c.sinPreguntas ? [] : ["?"] })), d.repaso, new Date()).length;
       const repasar = document.querySelector<HTMLAnchorElement>("[data-repasar]");
       if (repasar && n) {
         repasar.textContent = `${(n === 1 ? d.repasar.one : d.repasar.other).replace("{n}", String(n))} →`;

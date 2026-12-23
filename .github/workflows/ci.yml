@@ -76,6 +76,7 @@ jobs:
           test ! -e site/dist/capsulas/capsulas-ficticias/juntar/index.html
           node tools/probar-navegador.mjs   # también contesta y repasa cápsulas, y las lee sin JavaScript
           node tools/probar-wikipedia.mjs   # la palabra clave de la clase de ejemplo y su ficha
+          node tools/probar-sin-preguntas.mjs   # arma aparte un atajo con una parte sin preguntas y la marca como leída
         env:
           CONTENT_DIR: tools/ejemplo
           BASES: tools/ejemplo-base

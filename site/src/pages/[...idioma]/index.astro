@@ -270,6 +270,8 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
     margin: 0;
     font-size: var(--t-lg);
   }
+  /* Un título de dos renglones llena su caja: sin este margen, el subrayado toca el texto. */
+  #atajos .tarjeta-titulo + p { margin-top: 0.35rem; }
   [data-inicio] {
     gap: 0.5rem;
     text-decoration: none;

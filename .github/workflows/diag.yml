@@ -22,9 +22,8 @@ jobs:
       - run: npx playwright install --with-deps --only-shell chromium webkit
       - run: npm run build -w site
       - run: |
-          cp -r site/dist /tmp/con; git show 51cf27c:site/src/lib/capsulas-cliente.ts > site/src/lib/capsulas-cliente.ts
-          npm run build -w site > /tmp/b.log 2>&1; cp -r site/dist /tmp/sin
-          node tools/diag-c.mjs /tmp/con 10; node tools/diag-c.mjs /tmp/con 10 sin-ancla; echo "=== sin el segundo ajuste"; node tools/diag-c.mjs /tmp/sin 10
+          echo "=== como estaba"; for i in 1 2 3 4 5 6; do node tools/diag-viejo.mjs site/dist 2>&1 | grep -E "^ok|Error|DESHECHO" | tr '\n' ';' || true; echo; done
+          echo "=== con la espera"; for i in 1 2 3 4 5 6 7 8; do node tools/probar-repaso-enlace.mjs site/dist 2>&1 | grep -E "^ok|Error" | tr '\n' ';' || true; echo; done
     env:
       CONTENT_DIR: tools/ejemplo
       BASES: tools/ejemplo-base

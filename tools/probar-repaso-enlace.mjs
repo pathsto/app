@@ -47,6 +47,9 @@ try {
             await page.waitForFunction(() => "snapLibre" in document.documentElement.dataset);
           }
           if (mover) {
+            // La persona se mueve con la página ya en el enlace: si no, el salto del navegador deshace su movimiento.
+            const ancla = resto.split("#")[1];
+            if (ancla) await page.waitForFunction((id) => scrollY > 0 && Math.abs(document.getElementById(id).getBoundingClientRect().top) < 100, ancla);
             await mover();
             await page.waitForTimeout(100); // WebKit acomoda la página un momento después de moverla, con repaso o sin él
           }

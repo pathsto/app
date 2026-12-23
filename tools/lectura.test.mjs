@@ -1,7 +1,7 @@
 // Lectura larga, voz y video: lo que se puede probar sin navegador. Node corre el .ts sacándole los tipos.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { indexar, envolverTablas } from "../site/src/lib/lectura.ts";
+import { indexar, envolverTablas, conAmpliar } from "../site/src/lib/lectura.ts";
 import { ordenarVoces, oraciones, puntaje } from "../site/src/lib/voz.ts";
 import { embedVimeo, archivoVideo, reloj, tramoVideo } from "../site/src/lib/video.ts";
 
@@ -90,4 +90,26 @@ test("tramoVideo y envolverTablas en inglés", () => {
   assert.deepEqual(tramoVideo("01:10", "02:32", undefined, "en"), { texto: "watch from 1:10 to 2:32", entero: false });
   assert.deepEqual(tramoVideo("00:00", "02:32", undefined, "en"), { texto: "lasts 2:32", entero: true });
   assert.match(envolverTablas("<table><tr><th>A</th></tr></table>", "Table"), /aria-label="Table: A"/);
+});
+
+const AMPLIAR = { nombre: "Diagrama", ampliar: "Ver diagrama completo", cerrar: "Cerrar" };
+
+test("conAmpliar suma un enlace a cada imagen con texto y deja su alternativo una sola vez", () => {
+  const img = '<img src="/medios/img/a.svg" alt="Dos cajas" width="1200" height="700" data-ampliar="800" loading="lazy">';
+  const html = conAmpliar(`<p>${img}</p><ul><li>Así: ${img}</li></ul><p><img src="/medios/img/b.webp" alt="Foto"></p>`, AMPLIAR);
+  assert.match(html, /^<p><img [^>]*><\/p><div class="gufa-ampliar" data-desde="800"><style>@container \(min-width:800px\)\{\[data-desde="800"\]>a\{display:none\}\}<\/style><a href="\/medios\/img\/a\.svg"[^>]*>Ver diagrama completo<\/a><\/div>/);
+  assert.match(html, /<li>Así: <img [^>]*><span class="gufa-ampliar"/, "dentro de un renglón, sin un div adentro del texto");
+  assert.equal(html.match(/class="gufa-ampliar"/g).length, 2, "la foto no lleva enlace");
+  assert.equal(html.match(/alt="Dos cajas"/g).length, 2);
+  assert.doesNotMatch(html, /data-ampliar/);
+  assert.equal(conAmpliar(`<p><a href="/z">${img}</a></p>`, AMPLIAR), `<p><a href="/z">${img.replace(' data-ampliar="800"', "")}</a></p>`, "una imagen que ya es un enlace no lleva otro adentro");
+});
+
+test("conAmpliar nombra el diagrama del build y lo enlaza a su SVG, con cómo volver sin JavaScript", () => {
+  const figura = '<figure class="gufa-diagrama" tabindex="0" style="overflow-x:auto"><svg id="d1" role="img" aria-label="A lleva a B" style="--bg:x;width:640px;max-width:none;height:auto"><text>A</text></svg></figure>\n';
+  const html = conAmpliar(figura, AMPLIAR, "en");
+  assert.match(html, /^<figure class="gufa-diagrama" aria-label="Diagrama" tabindex="0"/);
+  assert.match(html, /<\/figure><div class="gufa-ampliar" data-desde="640" lang="en" id="d1-ampliar">/);
+  assert.match(html, /<a href="#d1"[^>]*>Ver diagrama completo<\/a><a class="gufa-ampliar-cerrar" href="#d1-ampliar">Cerrar<\/a><\/div>\n$/);
+  assert.equal(html.match(/A lleva a B/g).length, 1);
 });

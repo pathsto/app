@@ -524,10 +524,6 @@ main:has(> .contenido > [data-atajo]) .hero h1,
   .cap[data-atajo] .cap-numero {
     font-size: 4rem;
   }
-  /* La sombra de la tabla, sobre el fondo del recuadro. */
-  .cap[data-atajo] .cap-t-ejemplo .gufa-tabla {
-    --fondo: var(--panel-2);
-  }
 }
 
 /* --- El plan: la presentación y las unidades en orden, cada parte en una fila; al lado, las fuentes y otros atajos. */

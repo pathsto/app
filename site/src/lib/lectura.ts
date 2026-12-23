@@ -42,6 +42,8 @@ export function indexar(html: string, prefijo: string): { html: string; seccione
 
 const atributo = (t: string) => t.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
+const textoHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
 /** Envuelve cada tabla en una caja que se desplaza sola si no entra, alcanzable con el teclado y con nombre: sus encabezados. */
 export function envolverTablas(html: string, etiqueta = "Tabla"): string {
   return html.replace(/<table>[\s\S]*?<\/table>/g, (tabla) => {
@@ -49,4 +51,43 @@ export function envolverTablas(html: string, etiqueta = "Tabla"): string {
     const nombre = encabezados.length ? `${etiqueta}: ${encabezados.join(", ")}` : etiqueta;
     return `<div class="gufa-tabla" role="region" tabindex="0" aria-label="${atributo(nombre)}">${tabla}</div>`;
   });
+}
+
+export interface TextosAmpliar {
+  /** El nombre de la figura que se desplaza y de la vista ampliada. */
+  nombre: string;
+  /** El enlace que abre el diagrama. */
+  ampliar: string;
+  /** El que cierra la vista ampliada. */
+  cerrar: string;
+}
+
+/**
+ * Debajo de cada diagrama que puede no entrar en la columna, un enlace para verlo aparte a tamaño natural: una imagen SVG
+ * con texto (data-ampliar, de conImagenes) o un diagrama dibujado en el build. El enlace se ve solo si la columna es más
+ * angosta que el ancho con que se lee; lo decide el navegador con una consulta de contenedor, que no acepta variables: por
+ * eso cada uno lleva la suya. Con JavaScript abre un diálogo (ampliar-cliente.ts); sin él, el archivo de la imagen o, en
+ * un diagrama del build, la figura a pantalla completa (:target, en gufa.css). El texto alternativo queda donde estaba.
+ */
+export function conAmpliar(html: string, textos: TextosAmpliar, idioma?: string): string {
+  const lang = idioma ? ` lang="${atributo(idioma)}"` : "";
+  const enlace = (etiqueta: "div" | "span", href: string, ancho: string, volver = "") =>
+    `<${etiqueta} class="gufa-ampliar" data-desde="${ancho}"${lang}${volver && ` id="${volver}"`}>` +
+    `<style>@container (min-width:${ancho}px){[data-desde="${ancho}"]>a{display:none}}</style>` +
+    `<a href="${href}" data-nombre="${atributo(textos.nombre)}" data-cerrar="${atributo(textos.cerrar)}">${textoHtml(textos.ampliar)}</a>` +
+    `${volver && `<a class="gufa-ampliar-cerrar" href="#${volver}">${textoHtml(textos.cerrar)}</a>`}</${etiqueta}>`;
+  const deImagen = (etiqueta: "div" | "span", img: string) => {
+    const ancho = /\sdata-ampliar="(\d+)"/.exec(img)?.[1];
+    const src = /\ssrc="([^"]+)"/.exec(img)?.[1];
+    return ancho && src ? enlace(etiqueta, src, ancho) : "";
+  };
+  return html
+    // Lo que ya es un enlace queda como está: un enlace no puede llevar otro adentro.
+    .replace(/<a\b[^>]*>(?:(?!<\/a>)[\s\S])*<\/a>|<p>\s*(<img\b[^>]*\sdata-ampliar="[^>]*>)\s*<\/p>|<img\b[^>]*\sdata-ampliar="[^>]*>/g, (todo, sola?: string) =>
+      todo.replace(/\sdata-ampliar="\d+"/, "") + (sola ? deImagen("div", sola) : todo.startsWith("<a") ? "" : deImagen("span", todo)),
+    )
+    .replace(/<figure class="gufa-diagrama"([^>]*)>(<svg id="([^"]+)"[^>]*>)([\s\S]*?)<\/figure>/g, (_, attrs: string, svg: string, id: string, resto: string) => {
+      const ancho = /;width:(\d+)px;max-width:none/.exec(svg)?.[1];
+      return `<figure class="gufa-diagrama" aria-label="${atributo(textos.nombre)}"${attrs}>${svg}${resto}</figure>${ancho ? enlace("div", `#${id}`, ancho, `${id}-ampliar`) : ""}`;
+    });
 }

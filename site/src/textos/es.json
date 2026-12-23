@@ -347,6 +347,11 @@
     "quedan": " · te quedan unos {n} min"
   },
   "tabla": "Tabla",
+  "diagrama": {
+    "nombre": "Diagrama",
+    "ampliar": "Ver diagrama completo",
+    "cerrar": "Cerrar"
+  },
   "wikipedia": {
     "cerrar": "Cerrar",
     "fuente": "Resumen del artículo {articulo} de Wikipedia, con licencia {licencia}.",

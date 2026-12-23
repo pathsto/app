@@ -347,6 +347,11 @@
     "quedan": " · about {n} min left"
   },
   "tabla": "Table",
+  "diagrama": {
+    "nombre": "Diagram",
+    "ampliar": "View full diagram",
+    "cerrar": "Close"
+  },
   "wikipedia": {
     "cerrar": "Close",
     "fuente": "Summary of the Wikipedia article {articulo}, licensed under {licencia}.",

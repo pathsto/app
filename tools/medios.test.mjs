@@ -10,7 +10,7 @@ import { Marked } from "marked";
 import katex from "katex";
 import { validarContenido } from "./validar.mjs";
 import { RESERVADAS } from "./carrera.mjs";
-import { extensionesMedios, medidas, conImagenes, diagrama, imagenServida, imagenesDeContenido, revisarMedios, riesgosDeSvg, TOPE_IMAGEN_KB, ANCHO_MAXIMO, TEXTO_MINIMO, formula, compactarKatex, cssEstilosKatex, ESTILOS_KATEX, compactarSvg } from "./medios.mjs";
+import { anchoLegible, extensionesMedios, medidas, conImagenes, diagrama, imagenServida, imagenesDeContenido, revisarMedios, riesgosDeSvg, TOPE_IMAGEN_KB, ANCHO_MAXIMO, TEXTO_MINIMO, formula, compactarKatex, cssEstilosKatex, ESTILOS_KATEX, compactarSvg } from "./medios.mjs";
 
 const tools = dirname(fileURLToPath(import.meta.url));
 const contenido = join(tools, "ejemplo");
@@ -190,11 +190,20 @@ test("las imágenes del HTML pasan a la dirección del sitio, con medidas y carg
   const dir = join(contenido, clase3);
   const html = new Marked().parse("![Tres barras](img/renglones.svg)\n\n![Logo](https://ejemplo.com/a.png)\n\n![Fuera](../../x.png)\n");
   const salida = conImagenes(html, dir, "lectura.md");
-  assert.match(salida, /<img src="\/medios\/img\/[0-9a-f]{16}\.svg" alt="Tres barras" width="320" height="160" loading="lazy" decoding="async">/);
+  assert.match(salida, /<img src="\/medios\/img\/[0-9a-f]{16}\.svg" alt="Tres barras" width="320" height="160" data-ampliar="275" loading="lazy" decoding="async">/, "un SVG con texto dice desde qué ancho se lee");
   assert.match(salida, /<img src="https:\/\/ejemplo\.com\/a\.png" alt="Logo">/, "una imagen de afuera queda como estaba (el validador ya la rechazó)");
   assert.match(salida, /<img src="\.\.\/\.\.\/x\.png" alt="Fuera">/);
   // Un Markdown en una subcarpeta busca sus imágenes desde ahí.
   assert.match(conImagenes('<img src="renglones.svg" alt="x">', dir, "img/nota.md"), /src="\/medios\/img\/[0-9a-f]{16}\.svg"/);
+});
+
+test("anchoLegible dice con qué ancho la letra más chica de un SVG llega a 12 px", () => {
+  const svg = (texto, resto = "") => `<svg viewBox="0 0 1200 700" font-size="20"${resto}>${texto}</svg>`;
+  assert.equal(anchoLegible(svg('<text font-size="18">a</text>'), 1200), 800);
+  assert.equal(anchoLegible(svg('<style>text{font-size:16px}</style><text>a</text>'), 1200), 900);
+  assert.equal(anchoLegible(svg("<text>a</text>"), 600), 720, "cuenta en las unidades del viewBox");
+  assert.equal(anchoLegible(svg("<rect/>"), 1200), null, "sin texto no hay nada que ampliar");
+  assert.equal(anchoLegible('<svg viewBox="0 0 9 9"><text>a</text></svg>', 9), null);
 });
 
 const md = new Marked(extensionesMedios);

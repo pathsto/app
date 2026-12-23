@@ -356,6 +356,17 @@ export function imagenServida(ruta) {
   return { nombre, url: `/${DIR_MEDIOS}/img/${nombre}`, ext, salida, ...(medidasSalida ?? {}) };
 }
 
+/**
+ * El ancho, en px, con que la letra más chica de un SVG llega a TEXTO_MINIMO: en una columna más angosta, el sitio ofrece
+ * verlo aparte a tamaño natural (conAmpliar, en site/src/lib/lectura.ts). null si no tiene texto o no dice su tamaño.
+ */
+export function anchoLegible(svg, ancho) {
+  if (!ancho || !/<text\b/i.test(svg)) return null;
+  const caja = /\sviewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)/i.exec(svg);
+  const tamanos = [...svg.matchAll(/font-size\s*[=:]\s*["']?\s*([\d.]+)(?:px)?\s*(?=["';}])/gi)].map((m) => Number(m[1])).filter((n) => n > 0);
+  return tamanos.length ? Math.ceil(((Number(caja?.[1]) || ancho) * TEXTO_MINIMO) / Math.min(...tamanos)) : null;
+}
+
 const atributoDe = (attrs, nombre) => {
   const m = new RegExp(`\\s${nombre}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i").exec(attrs);
   return m ? (m[1] ?? m[2]) : null;
@@ -379,7 +390,8 @@ export function rutaDeImagen(src, dirArchivo, raiz) {
 /**
  * Pasa las imágenes del HTML de un Markdown a las que sirve el sitio: dirección propia, ancho y alto (así la página no
  * salta al cargarlas) y carga diferida. archivo es la ruta del Markdown dentro de raiz, la carpeta de la clase o del
- * desafío: una imagen fuera de esa carpeta, o que no existe, queda como estaba (el validador ya lo marcó).
+ * desafío: una imagen fuera de esa carpeta, o que no existe, queda como estaba (el validador ya lo marcó). Un SVG con
+ * texto lleva además data-ampliar, el ancho desde el que se lee (anchoLegible).
  */
 export function conImagenes(html, raiz, archivo) {
   const dirArchivo = dirname(join(raiz, archivo));
@@ -391,7 +403,8 @@ export function conImagenes(html, raiz, archivo) {
     if (!img) return todo;
     const resto = attrs.replace(/\s(?:src|width|height|loading|decoding)\s*=\s*(?:"[^"]*"|'[^']*')/gi, "");
     const medidasAttrs = img.ancho ? ` width="${img.ancho}" height="${img.alto}"` : "";
-    return `<img src="${img.url}"${resto}${medidasAttrs} loading="lazy" decoding="async">`;
+    const legible = img.salida === "svg" && anchoLegible(readFileSync(ruta, "utf8"), img.ancho);
+    return `<img src="${img.url}"${resto}${medidasAttrs}${legible ? ` data-ampliar="${legible}"` : ""} loading="lazy" decoding="async">`;
   });
 }
 

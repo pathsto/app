@@ -221,6 +221,7 @@
       animation-timeline: scroll(self inline) !important;
       animation-range: normal !important;
     }
+    :is(.gufa-tabla, .gufa-diagrama, .gufa-ampliado-area, .katex-display, pre)[data-entra] { animation-name: none !important; }
   }
 }
 [data-mas~="izq"] { --gufa-izq: 1rem; }

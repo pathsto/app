@@ -3,6 +3,8 @@
 //   · De qué lado queda algo por ver. La sombra es CSS (gufa.css) y sigue a la posición con animation-timeline; acá está
 //     el respaldo para los navegadores que todavía no la tienen y para quien pide menos movimiento, que deja al sitio sin
 //     animaciones: anota los lados en data-mas.
+import { REDONDEO, seDesplaza } from "./desplazar";
+
 const CAJAS = ".gufa-tabla, .gufa-diagrama, .gufa-ampliado-area, .katex-display, pre";
 
 export function iniciarDesplazar() {
@@ -11,11 +13,13 @@ export function iniciarDesplazar() {
   let conLados = haceFalta();
   const medir = (el: HTMLElement) => {
     const falta = el.scrollWidth - el.clientWidth;
-    // Con un píxel de más, por redondeo, no hay nada para ver. Lo que sobra de alto cuenta solo si se puede recorrer: en
-    // las fórmulas queda recortado.
-    alcanzar(el, falta > 1 || (el.scrollHeight - el.clientHeight > 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)));
+    const desborda = seDesplaza(falta);
+    // Lo que sobra de alto cuenta solo si se puede recorrer: en las fórmulas queda recortado.
+    alcanzar(el, desborda || (seDesplaza(el.scrollHeight - el.clientHeight) && /auto|scroll/.test(getComputedStyle(el).overflowY)));
+    // Si no llega a desplazarse, tampoco va la sombra que sigue a la posición (gufa.css).
+    el.toggleAttribute("data-entra", !desborda);
     if (!conLados) return;
-    const lados = [el.scrollLeft > 1 && "izq", el.scrollLeft < falta - 1 && "der"].filter(Boolean).join(" ");
+    const lados = [desborda && el.scrollLeft > REDONDEO && "izq", desborda && falta - el.scrollLeft > REDONDEO && "der"].filter(Boolean).join(" ");
     if (el.getAttribute("data-mas") !== lados) el.setAttribute("data-mas", lados);
   };
   // El tamaño de la caja y el de lo que tiene adentro: cambian al girar el celu, con la letra y al mostrarse un paso.

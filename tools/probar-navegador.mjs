@@ -56,6 +56,7 @@ import { juntarDatos, TOPE_TROZO_KB } from "../site/src/lib/datos-avance.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
 import { textoTramo } from "../site/src/lib/aprobacion.ts";
 import { POR_CRITERIO_PARCIAL } from "../site/src/lib/cobertura.ts";
+import { MINIMO, seDesplaza } from "../site/src/lib/desplazar.ts";
 
 const { values: opciones, positionals } = parseArgs({
   allowPositionals: true,
@@ -3688,7 +3689,7 @@ async function probarSombras(page) {
   const CAJAS = ".gufa-tabla, .gufa-diagrama, .katex-display, pre";
   let desbordan = [];
   for (const donde of [0, 0.5, 1]) {
-    const cajas = await page.evaluate(async ([CAJAS, donde]) => {
+    const cajas = await page.evaluate(async ([CAJAS, donde, minimo]) => {
       const cuadros = async (n) => { while (n--) await new Promise((r) => requestAnimationFrame(r)); };
       const lista = [...document.querySelectorAll(CAJAS)].filter((el) => el.getClientRects().length);
       // Lo que estaba oculto recién ahora pide sus fuentes.
@@ -3697,7 +3698,7 @@ async function probarSombras(page) {
       await cuadros(3);
       for (const el of lista) el.scrollLeft = donde * (el.scrollWidth - el.clientWidth);
       await cuadros(3);
-      const noEntra = (el) => el.scrollWidth - el.clientWidth > 1;
+      const noEntra = (el) => el.scrollWidth - el.clientWidth >= minimo;
       return lista.map((el) => {
         const { backgroundImage, backgroundSize, overflowY } = getComputedStyle(el);
         // Lo que se pinta, no las variables: dos degradados, a la izquierda y a la derecha, con su ancho.
@@ -3705,23 +3706,23 @@ async function probarSombras(page) {
         let afuera = el.parentElement;
         while (afuera && !(noEntra(afuera) && /auto|scroll/.test(getComputedStyle(afuera).overflowX))) afuera = afuera.parentElement;
         return {
-          que: `${el.className || el.localName}: ${el.textContent.trim().slice(0, 40)}`, falta: el.scrollWidth - el.clientWidth, alto: el.scrollHeight - el.clientHeight > 1 && overflowY !== "hidden", tipo: el.matches("pre") ? "pre" : el.classList[0],
+          que: `${el.className || el.localName}: ${el.textContent.trim().slice(0, 40)}`, falta: el.scrollWidth - el.clientWidth, alto: overflowY !== "hidden" && el.scrollHeight - el.clientHeight, tipo: el.matches("pre") ? "pre" : el.classList[0],
           izq: anchos[0] > 0, der: anchos[1] > 0, foco: el.getAttribute("tabindex"), nombre: el.getAttribute("aria-label"), rol: el.getAttribute("role"),
           figura: el.matches("figure"), doble: noEntra(el) && !!afuera,
         };
       });
-    }, [CAJAS, donde]);
+    }, [CAJAS, donde, MINIMO]);
     for (const c of cajas) {
       const donde_ = `«${c.que}», con ${c.falta} px por ver, desplazado ${donde * 100} %`;
-      if (c.falta === 1) continue; // redondeo: con un píxel da lo mismo
-      const falta = c.falta > 0;
+      const falta = seDesplaza(c.falta);
+      const alto = c.alto !== false && seDesplaza(c.alto);
       assert.deepEqual([c.izq, c.der], [falta && donde > 0, falta && donde < 1], `la sombra de ${donde_}`);
-      assert.equal(c.foco, falta || c.alto ? "0" : null, `la parada de teclado de ${donde_}`);
+      assert.equal(c.foco, falta || alto ? "0" : null, `la parada de teclado de ${donde_}`);
       if (falta) assert.ok(c.nombre && (c.rol || c.figura), `sin nombre: ${donde_}`);
-      else if (!c.alto && !c.figura) assert.deepEqual([c.nombre, c.rol], [null, null], `con nombre y sin nada que desplazar: ${donde_}`);
+      else if (!alto && !c.figura) assert.deepEqual([c.nombre, c.rol], [null, null], `con nombre y sin nada que desplazar: ${donde_}`);
       assert.ok(!c.doble, `dos cajas que se desplazan, una adentro de la otra: ${donde_}`);
     }
-    desbordan = cajas.filter((c) => c.falta > 1).map((c) => c.tipo);
+    desbordan = cajas.filter((c) => seDesplaza(c.falta)).map((c) => c.tipo);
   }
   return desbordan;
 }
@@ -3764,6 +3765,21 @@ async function probarDesplazar(page) {
   });
   assert.ok(baja.ancho <= 0 && baja.alto > 1, `la primera fórmula del ejemplo tiene que entrar a lo ancho: ${JSON.stringify(baja)}`);
   assert.equal(baja.foco, null, "una fórmula que entra a lo ancho suma una parada de teclado");
+  // El borde del umbral, con la sombra del CSS y con la del respaldo: justo debajo no se desplaza nada; justo en él, sí.
+  for (const reducedMotion of ["reduce", "no-preference"]) {
+    await page.emulateMedia({ reducedMotion });
+    for (const px of [1, MINIMO - 1, MINIMO, MINIMO + 1]) {
+      const falta = await page.locator("pre").evaluateAll((lista, px) => {
+        const el = lista.find((x) => x.scrollWidth > x.clientWidth + 100 || x.dataset.justo);
+        el.dataset.justo ??= el.scrollWidth + el.offsetWidth - el.clientWidth;
+        el.style.maxWidth = "none";
+        el.style.width = `${el.dataset.justo - px}px`;
+        return el.scrollWidth - el.clientWidth;
+      }, px);
+      assert.equal(falta, px, "la prueba no pudo dejar el bloque con ese desborde");
+      await probarSombras(page);
+    }
+  }
   await probarFuenteTardia(page);
   return `${noEntran.length} bloques que no entran, con sombra y una parada de teclado, también si la fuente llega tarde`;
 }

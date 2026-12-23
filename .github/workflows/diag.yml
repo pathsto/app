@@ -20,9 +20,11 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps --only-shell chromium webkit
       - run: npm run build -w site
-      - run: for v in hoy dos cuadro scrollTo; do node tools/diag.mjs site/dist 12 $v; done
+      - run: node tools/diag.mjs site/dist 20 hoy
       - if: ${{ !cancelled() }}
         run: node tools/barrido.mjs site/dist webkit
+      - if: ${{ !cancelled() }}
+        run: for i in 1 2 3; do node tools/probar-repaso-enlace.mjs site/dist; done
     env:
       CONTENT_DIR: tools/ejemplo
       BASES: tools/ejemplo-base

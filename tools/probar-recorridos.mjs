@@ -179,6 +179,18 @@ async function probar(navegador, motor, idioma, width) {
   }
   assert.deepEqual([pasos, aca()], [obligatorias, cierre]);
   assert.equal(await page.locator("#cap-inicio").getByRole("link", { name: textos.cambiar, exact: true }).getAttribute("href"), `${inicio}#recorridos`);
+  // «Anterior» también saltea las etapas sin lecciones del rápido, y si antes no hay ninguna, no está. En el completo está siempre.
+  const suyas = (e) => obligatorias.filter((id) => id.startsWith(`${e.id}/`));
+  for (const cual of ["completo", "rapido"]) {
+    await page.goto(base + inicio);
+    await radio(cual).check();
+    for (const [i, e] of plan.etapas.entries()) {
+      await page.goto(`${base}${inicio}${e.id}/`);
+      const antes = cual === "completo" ? plan.etapas[i - 1] : plan.etapas.slice(0, i).findLast((x) => suyas(x).length);
+      const va = antes && `${inicio}${antes.id}/${cual === "rapido" ? `#c-${suyas(antes)[0].split("/")[1]}` : ""}`;
+      assert.deepEqual(await visibles("#cap-fin .acciones a").filter({ hasText: "←" }).evaluateAll((as) => as.map((a) => a.getAttribute("href"))), va ? [va] : [], `${cual}, ${e.id}`);
+    }
+  }
 
   // La preparación está abierta, dice de dónde viene y no marca esa lección. Con esa lección hecha queda plegada, y se abre.
   const { de } = plan.etapas.flatMap((e) => e.lecciones).find((l) => l.preparacion).preparacion;

@@ -50,7 +50,7 @@ Los dos campos van solo en `atajo.json`, no en la traducción. Nada sale del tí
 - **El tiempo** suma las obligatorias y la más larga de cada grupo. No cambia con lo hecho. Las optativas se muestran aparte. Si hace falta una aclaración, como que lleva más al empezar, va en `nota_tiempo`, en la raíz del plan.
 - **El repaso** trae solo lo que se completó, también de una optativa.
 
-Las reglas están en `site/src/lib/plan-atajo.ts`. La página de cada etapa ya las sigue; el plan todavía muestra todas las lecciones como obligatorias.
+Las reglas están en `site/src/lib/plan-atajo.ts`. La página de cada etapa ya las sigue; en el plan, «Seguir» todavía trata a todas las lecciones como obligatorias.
 
 Una ficha ayuda a decidir. Si falta, el sitio no deja un hueco:
 

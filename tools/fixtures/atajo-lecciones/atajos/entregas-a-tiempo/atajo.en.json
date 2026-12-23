@@ -1,5 +1,5 @@
 {
-  "original": "7215753a1de6",
+  "original": "823a839553e4",
   "titulo": "Deliveries on time",
   "descripcion": "A fictional plant nursery asks for help with its deliveries. Where do you start?",
   "nota_tiempo": "It may take longer if this is your first project.",
@@ -53,7 +53,8 @@
               "enunciado": "Who do you show the drawing to?",
               "respuesta_modelo": "The people who prepare the orders and the people who deliver them.",
               "explicacion": "They know about steps that aren’t in the data."
-            }
+            },
+            "cuando": { "enunciado": "When do you draw it again?", "respuesta_modelo": "When a step changes.", "explicacion": "An old drawing shows delays that are no longer there." }
           }
         },
         "5": {
@@ -61,7 +62,7 @@
           "ficha": {
             "elegilo_si": "You’d rather show the result in a meeting.",
             "para_que": "Practice a short presentation.",
-            "requisitos": "The count from stage 2."
+            "requisitos": "The count from stage 3."
           }
         }
       }
@@ -74,7 +75,7 @@
           "ficha": {
             "elegilo_si": "You’d rather put it in writing.",
             "para_que": "Practice a one-page report.",
-            "requisitos": "The count from stage 2."
+            "requisitos": "The count from stage 3."
           }
         }
       }

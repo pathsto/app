@@ -612,6 +612,28 @@ main:has(> .contenido > .atajo-plan) .hero,
   margin-inline-end: 0.6rem;
   font-size: var(--t-lectura);
 }
+.atajo-plan .atajo-tipo {
+  margin: 0 0 0.25rem;
+}
+.atajo-ficha {
+  display: grid;
+  gap: 0.35rem;
+  max-width: var(--prosa-atajo);
+  margin: 0.25rem 0 0.4rem;
+}
+.atajo-ficha :is(dt, dd) {
+  display: inline;
+  margin: 0;
+}
+.atajo-ficha dt {
+  font-weight: 700;
+}
+.atajo-ficha dt::after {
+  content: ": ";
+}
+.atajo-plan [id^="eleccion-"] {
+  scroll-margin-top: 1rem;
+}
 .atajo-aca {
   display: inline-block;
   padding: 0.1rem 0.6rem;

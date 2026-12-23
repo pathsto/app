@@ -1063,8 +1063,34 @@
   },
   "lecciones": {
     "cita": "“{titulo}”",
+    "optativa": "Optional",
+    "eleccion": "Your choice",
+    "salteable": "You can skip it",
     "optativaNota": "Optional. You can skip it.",
     "eleccionNota": "Your choice: completing this one or {otras} is enough.",
+    "tiempo": {
+      "minutos": "About {n} minutes",
+      "horas": {
+        "one": "About 1 hour",
+        "other": "About {n} hours"
+      }
+    },
+    "conCierre": {
+      "one": ", including one final project",
+      "other": ", including {n} final projects"
+    },
+    "ademas": {
+      "minutos": "The optional lessons add about {n} more minutes.",
+      "horas": {
+        "one": "The optional lessons add about 1 more hour.",
+        "other": "The optional lessons add about {n} more hours."
+      }
+    },
+    "elegir": "Choose a final project",
+    "elegirNota": "Completing one is enough. You can open them whenever you like.",
+    "elegilo_si": "Choose it if",
+    "requisitos": "What you need",
+    "para_que": "What it’s for",
     "atajos": {
       "partes": {
         "one": "1 lesson",

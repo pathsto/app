@@ -30,7 +30,7 @@ export interface CapsulaDelPlan {
   posicion?: number;
   optativa?: true;
   grupo?: string;
-  leccion?: { titulo: string; minutos: number; lectura: string; practica?: string; preguntas?: Pregunta[] };
+  leccion?: { titulo: string; minutos: number; lectura: string; practica?: string; preguntas?: Pregunta[]; ficha?: Partial<Record<"elegilo_si" | "requisitos" | "para_que", string>> };
 }
 export interface Unidad {
   id: string;
@@ -54,6 +54,7 @@ export interface Curso {
   repaso?: number[];
   /** Solo en un atajo con lecciones (atajo.json). */
   etapas?: unknown[];
+  nota_tiempo?: string;
   archivos?: string[];
   unidades: Unidad[];
   dir: string;

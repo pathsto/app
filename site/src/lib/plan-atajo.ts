@@ -95,3 +95,6 @@ export function minutosDelPlan(partes: ParteDelPlan[]): { paraTerminar: number; 
     optativas: sumar(partes.filter((p) => p.optativa).map((p) => p.minutos)),
   };
 }
+
+/** Las que cuentan en lo leído de una etapa: las obligatorias y lo que se haya leído. Lo que se salteó no se muestra como deuda. */
+export const cuentanEnLaEtapa = (partes: ParteDelPlan[], leidas: Hecho["leidas"]) => partes.filter((p) => (!p.optativa && !p.grupo) || leidas.has(p.id));

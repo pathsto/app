@@ -4062,8 +4062,10 @@ async function probarRepasoCapsulas(page) {
   if (heredado) {
     assert.ok(await continuas.first().locator("[data-leida]").isVisible());
     assert.ok(await continuas.nth(1).locator("[data-leida]").isHidden());
+    // Las optativas y los cierres a elección no son pendientes: se saltean, salvo que en la etapa no quede otra cosa.
+    const [segunda, ...resto] = await continuas.evaluateAll((lis) => lis.slice(1).map((li) => ({ id: li.dataset.id, libre: "libre" in li.dataset })));
     assert.equal(await page.locator("[data-continua] > li[data-id] + .cap-repaso + li[data-id]").getAttribute("data-id"),
-      await continuas.nth(1).getAttribute("data-id"), "el repaso va entre la leída y la primera pendiente");
+      ([segunda, ...resto].find((x) => !x.libre) ?? segunda).id, "el repaso va entre la leída y la primera pendiente");
   }
   assert.match((await repaso.locator("[data-repaso-titulo]").textContent()) ?? "", /3/, "dice hace cuántos días la leyó");
   await contestarTarjeta(repaso, false);

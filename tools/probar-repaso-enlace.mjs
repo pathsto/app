@@ -41,17 +41,19 @@ try {
             for (const id of leidas) localStorage.setItem(`gufa:${curso}:${id}`, JSON.stringify({ completos: ["leida"], fechas: { leida } }));
           }, [inicio.split("/")[2], leidas, new Date(Date.now() - 2 * 86_400_000).toISOString()]);
           await page.goto(base + inicio + resto);
+          // Quien se mueve lo hace con la página ya en el enlace: en Linux, WebKit puede saltar después y deshacer el movimiento.
+          const ancla = resto.split("#")[1];
+          if (mover && ancla) await page.waitForFunction((id) => scrollY > 0 && Math.abs(document.getElementById(id).getBoundingClientRect().top) < 100, ancla);
           if (letra) {
             await page.addStyleTag({ content: `html { font-size: ${letra} }` });
             await page.evaluate(() => dispatchEvent(new Event("resize")));
             await page.waitForFunction(() => "snapLibre" in document.documentElement.dataset);
           }
           if (mover) {
-            // La persona se mueve con la página ya en el enlace: si no, el salto del navegador deshace su movimiento.
-            const ancla = resto.split("#")[1];
-            if (ancla) await page.waitForFunction((id) => scrollY > 0 && Math.abs(document.getElementById(id).getBoundingClientRect().top) < 100, ancla);
             await mover();
+            const y = await page.evaluate(() => scrollY);
             await page.waitForTimeout(100); // WebKit acomoda la página un momento después de moverla, con repaso o sin él
+            assert.ok(Math.abs((await page.evaluate(() => scrollY)) - y) <= 40, `${motor.name()} ${width} ${resto}: se perdió el movimiento de la persona`);
           }
           const antes = mover && (await Promise.all(["c-01", "c-02"].map(top)));
           if (mover) assert.equal(await page.locator(".cap-repaso").count(), 0, "se mide antes del repaso");
@@ -61,7 +63,7 @@ try {
           return antes;
         };
         // Con el repaso arriba, cada enlace deja su destino donde queda sin repaso.
-        for (const [inicio, leidas, resto] of [
+        for (const [inicio, leidas, resto, height = 800] of [
           [CONTINUA, ["pedido/01"], "informe/#c-01"],
           [CONTINUA, ["pedido/01"], "pedido/#c-02"],
           [CONTINUA, ["pedido/01", "entrega/03", "entrega/01"], "entrega/#c-04"],
@@ -70,8 +72,10 @@ try {
           [CAPSULAS, ["mirar/01"], "mirar/#c-02-pregunta-1"],
           [CAPSULAS, ["mirar/01"], "mirar/#cap-fin"],
           [TALLER, ["entrada/01"], "cierre/#c-01"],
+          [TALLER, ["entrada/01"], "cierre/#cap-fin", 860],
         ]) {
           const id = resto.split("#")[1];
+          await page.setViewportSize({ width, height });
           const caso = `${motor.name()} ${width} ${inicio}${resto}`;
           await abrir(inicio, [], resto);
           const donde = await top(id);
@@ -92,6 +96,7 @@ try {
           await page.keyboard.press(`${tecla}Tab`);
           assert.ok(await page.evaluate((id) => document.getElementById(id).contains(document.activeElement), id), `${caso}: de vuelta en la lección`);
         }
+        await page.setViewportSize({ width, height: 800 });
         // Si la persona ya se movió, manda lo que está leyendo: subió a releer la anterior, o bajó sin un enlace.
         const llevar = (id, y) => () => page.evaluate(([id, y]) => scrollBy({ top: document.getElementById(id).getBoundingClientRect().top - y, behavior: "instant" }), [id, y]);
         for (const [resto, mover, i] of [["pedido/#c-02", llevar("c-02", 500), 0], ["pedido/", llevar("c-02", 300), 1], ["pedido/", llevar("c-02", 20), 1]]) {

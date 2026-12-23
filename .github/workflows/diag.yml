@@ -9,6 +9,10 @@ jobs:
   diag:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -22,8 +26,7 @@ jobs:
       - run: npx playwright install --with-deps --only-shell chromium webkit
       - run: npm run build -w site
       - run: |
-          echo "=== como estaba"; for i in 1 2 3 4 5 6; do node tools/diag-viejo.mjs site/dist 2>&1 | grep -E "^ok|Error|DESHECHO" | tr '\n' ';' || true; echo; done
-          echo "=== con la espera"; for i in 1 2 3 4 5 6 7 8; do node tools/probar-repaso-enlace.mjs site/dist 2>&1 | grep -E "^ok|Error" | tr '\n' ';' || true; echo; done
+          for i in 1 2 3 4 5; do node tools/probar-repaso-enlace.mjs site/dist 2>&1 | grep -E "^ok|Error" | tr '\n' ';' || true; echo " FINAL"; done
     env:
       CONTENT_DIR: tools/ejemplo
       BASES: tools/ejemplo-base

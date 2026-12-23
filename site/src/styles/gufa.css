@@ -190,8 +190,8 @@
 /* Tablas: nunca parten una palabra (la primera columna toma el ancho de su palabra más larga). Si no entran, se
    desplazan dentro de su caja y no la página. */
 .gufa-tabla { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
-/* Lo que se desplaza de costado (tablas, diagramas y la vista ampliada) lleva una sombra solo del lado donde queda algo
-   por ver. Es un fondo de ancho 0 que se abre con la posición: sin nada que desplazar, la línea de tiempo no corre y no
+/* Lo que se desplaza de costado (tablas, diagramas, código, fórmulas aparte y la vista ampliada) lleva una sombra solo
+   del lado donde queda algo por ver. Es un fondo de ancho 0 que se abre con la posición: sin nada que desplazar, la línea de tiempo no corre y no
    hay sombra. No tapa con un color, así que sirve sobre cualquier fondo. Donde no hay animation-timeline, o con
    «menos movimiento» (taller.css saca todas las animaciones), los lados los marca desplazar-cliente.ts (data-mas). */
 @property --gufa-izq { syntax: "<length>"; inherits: false; initial-value: 0px; }
@@ -201,16 +201,20 @@
   1%, 99% { --gufa-izq: 1rem; --gufa-der: 1rem; }
   100% { --gufa-izq: 1rem; --gufa-der: 0px; }
 }
-.gufa-tabla, .gufa-diagrama, .gufa-ampliado-area {
+:is(.gufa-tabla, .gufa-diagrama, .gufa-ampliado-area, .katex-display, pre) {
   --gufa-sombra: color-mix(in srgb, var(--tinta) 38%, transparent);
-  background:
-    radial-gradient(farthest-side at 0 50%, var(--gufa-sombra), transparent) left / var(--gufa-izq) 100% no-repeat,
-    radial-gradient(farthest-side at 100% 50%, var(--gufa-sombra), transparent) right / var(--gufa-der) 100% no-repeat;
+  /* Sin el color de fondo, que en el código lo pone taller.css. */
+  background-image:
+    radial-gradient(farthest-side at 0 50%, var(--gufa-sombra), transparent),
+    radial-gradient(farthest-side at 100% 50%, var(--gufa-sombra), transparent);
+  background-position: left, right;
+  background-size: var(--gufa-izq) 100%, var(--gufa-der) 100%;
+  background-repeat: no-repeat;
 }
 /* El !important le gana a la entrada de las tarjetas de una cápsula (capsulas.css), que también es una animación. */
 @supports (animation-timeline: scroll(self inline)) {
   @media (prefers-reduced-motion: no-preference) {
-    .gufa-tabla, .gufa-diagrama, .gufa-ampliado-area {
+    :is(.gufa-tabla, .gufa-diagrama, .gufa-ampliado-area, .katex-display, pre) {
       animation-name: gufa-lados !important;
       animation-timing-function: linear !important;
       animation-fill-mode: both !important;
@@ -255,7 +259,10 @@ html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar { container-t
 html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampliar-cerrar {
   display: inline-flex; position: fixed; top: .75rem; right: 1rem; z-index: 51;
 }
-@media print { .gufa-ampliar { display: none; } }
+@media print {
+  .gufa-ampliar { display: none; }
+  :is(.gufa-tabla, .gufa-diagrama, .katex-display, pre) { background-image: none; }
+}
 .gufa-tabla:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
 .gufa-md .gufa-tabla table { display: table; overflow: visible; margin: 0; }
 .gufa-tabla :is(th, td) { overflow-wrap: normal; word-break: normal; hyphens: manual; }

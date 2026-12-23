@@ -120,7 +120,7 @@ const resumen = (() => {
       })();
     </script>
   </head>
-  <body>
+  <body data-nombre-codigo={t("desplazar.codigo")} data-nombre-formula={t("desplazar.formula")}>
     <a class="saltar" href="#main">{t("sitio.saltar")}</a>
     <Encabezado idioma={idioma} ruta={ruta} barra={barra} />
     <div class:list={{ "con-contenidos": contenidos }}>

@@ -347,6 +347,10 @@
     "quedan": " · about {n} min left"
   },
   "tabla": "Table",
+  "desplazar": {
+    "codigo": "Code",
+    "formula": "Formula"
+  },
   "diagrama": {
     "nombre": "Diagram",
     "ampliar": "View full diagram",

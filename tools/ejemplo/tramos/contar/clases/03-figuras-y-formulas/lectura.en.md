@@ -1,5 +1,5 @@
 ---
-original: a5024308b22e
+original: 9d971d9aef1e
 ---
 # Counting with figures (5 min)
 
@@ -21,7 +21,27 @@ $$
 s = n - 1 \qquad \text{and} \qquad \sum_{i=1}^{n} 1 = n
 $$
 
+And a long one, which scrolls on a phone:
+
+$$
+s = \underbrace{1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1}_{n \text{ lines}} - 1 = \sum_{i=1}^{n} 1 - 1 = n - 1
+$$
+
 A price is not a formula: from $5 to $10.
+
+## Two code blocks
+
+One that fits in the column:
+
+```sh
+wc -l uno.txt
+```
+
+And one that does not fit, and scrolls:
+
+```sh
+printf 'uno\ndos\ntres\n' > renglones.txt && wc -l renglones.txt && grep -c '' renglones.txt && awk 'END { print NR }' renglones.txt
+```
 
 ## A diagram
 

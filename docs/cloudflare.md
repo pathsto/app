@@ -115,7 +115,7 @@ Por qué así:
 - **`SKIP_DEPENDENCY_INSTALL=1` y `npm ci` en el build command**: así la instalación es la de siempre, con `package-lock.json` y los dos workspaces, y no depende de cómo detecte Cloudflare el gestor de paquetes. `npx wrangler deploy` usa el wrangler de `package-lock.json`.
 - **Node**: Workers Builds lee `.node-version` de la raíz: 22.23.4, el mínimo de `engines` en `package.json`. No hace falta `NODE_VERSION`; si un día se quiere otra, se cambia `.node-version` (y `engines`).
 - **Sin secretos en el build**: el armado solo clona repos públicos por HTTPS y lee Wikipedia. Los secretos del Worker (`API_PROXY_SECRET` hasta el corte, y `TURNSTILE_SECRET` si se usa Turnstile) son del Worker, no del build, y `wrangler deploy` no los toca: un secreto sigue entre despliegues salvo que `[vars]` traiga una variable con el mismo nombre, y `wrangler.toml` no tiene variables con esos nombres. Las variables de texto que se carguen a mano en el panel, en cambio, las pisa cada despliegue: todo lo que no es secreto va en `wrangler.toml`.
-- **El commit de la app** en `version.json` sale de `WORKERS_CI_COMMIT_SHA`, la variable que pone Workers Builds.
+- **El commit de la app** en `version.json` sale de `WORKERS_CI_COMMIT_SHA`, la variable que pone Workers Builds. Si el build arranca por un Deploy Hook, esa variable trae la rama y no un commit: ahí se usa el `HEAD` del checkout.
 - **Tiempos**: el plan gratis da 3.000 minutos de build por mes, uno a la vez y hasta 20 minutos cada uno; un armado tarda unos pocos minutos.
 
 Para probarlo: **Deployments** → el último build, o un push a `main` de la app. El log tiene que mostrar el clon de los tres repos, el resumen de `tools/peso.mjs`, `version.json: app …` y el `wrangler deploy`.

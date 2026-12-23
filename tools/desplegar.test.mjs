@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { caminosClonados, revisarRedirects, revisarSitio, reposDeContenido, LIMITES } from "./desplegar.mjs";
+import { caminosClonados, revisarRedirects, revisarSitio, reposDeContenido, LIMITES, commitDeLaApp, versionArmada } from "./desplegar.mjs";
 import { raiz } from "./carrera.mjs";
 
 test("revisarRedirects: el formato y los límites de Workers", () => {
@@ -51,6 +51,25 @@ test("package.json: npm run desplegar (a mano) y npm run armar:cloudflare (el bu
   const { scripts } = JSON.parse(readFileSync(join(raiz, "package.json"), "utf8"));
   assert.equal(scripts.desplegar, "node tools/desplegar.mjs desplegar");
   assert.equal(scripts["armar:cloudflare"], "node tools/desplegar.mjs armar");
+});
+
+test("el commit de la app: el de Workers Builds o GitHub si es un SHA; si dice la rama o falta, el del checkout", () => {
+  const [ci, gh, checkout] = ["a", "b", "c"].map((x) => x.repeat(40));
+  const de = (env) => commitDeLaApp(env, () => checkout);
+  assert.equal(de({ WORKERS_CI_COMMIT_SHA: ci, GITHUB_SHA: gh }), ci);
+  assert.equal(de({ GITHUB_SHA: gh }), gh);
+  for (const v of ["main", "", "a1b2c3d", `${ci}\n`, undefined]) assert.equal(de({ WORKERS_CI_COMMIT_SHA: v }), checkout, String(v));
+  assert.equal(de({ WORKERS_CI_COMMIT_SHA: "main", GITHUB_SHA: gh }), gh);
+  assert.equal(de({}), checkout);
+});
+
+test("version.json dice el commit del checkout si el build trae la rama", (t) => {
+  const antes = { ...process.env };
+  t.after(() => Object.assign(process.env, antes));
+  delete process.env.GITHUB_SHA;
+  process.env.WORKERS_CI_COMMIT_SHA = "main";
+  t.after(() => "WORKERS_CI_COMMIT_SHA" in antes || delete process.env.WORKERS_CI_COMMIT_SHA);
+  assert.match(versionArmada([]).app, /^[0-9a-f]{40}$/);
 });
 
 test("Workers Builds: Node fijo en .node-version, igual que el mínimo de engines (Astro no arranca con menos)", () => {

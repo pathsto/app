@@ -70,6 +70,14 @@ export function revisarSitio(dist) {
   return problemas;
 }
 
+/**
+ * El commit de la app: Workers Builds lo dice en WORKERS_CI_COMMIT_SHA; GitHub Actions, en GITHUB_SHA; a mano, el HEAD del
+ * checkout. Cuando el build arranca por un Deploy Hook, Workers Builds pone ahí la rama («main»): lo que no es un SHA no vale.
+ */
+export function commitDeLaApp(env, head) {
+  return [env.WORKERS_CI_COMMIT_SHA, env.GITHUB_SHA].find((v) => /^[0-9a-f]{40}$/.test(v ?? "")) ?? head();
+}
+
 /** Lo que se armó: { app, repos: { "owner/nombre": commit } }, de los .git de la app y de cada repo clonado. */
 export function versionArmada(lista = reposDeContenido()) {
   const repos = {};
@@ -80,8 +88,7 @@ export function versionArmada(lista = reposDeContenido()) {
       throw new Error(`${repo}: no hay un clon con .git en ${dir}; el despliegue clona los repos con node tools/traer-carreras.mjs ..`);
     }
   }
-  // Workers Builds dice el commit en WORKERS_CI_COMMIT_SHA; GitHub Actions, en GITHUB_SHA; a mano, el HEAD del checkout.
-  return { app: process.env.WORKERS_CI_COMMIT_SHA || process.env.GITHUB_SHA || git(["-C", raiz, "rev-parse", "HEAD"]), repos };
+  return { app: commitDeLaApp(process.env, () => git(["-C", raiz, "rev-parse", "HEAD"])), repos };
 }
 
 const corto = (commit) => (commit ? String(commit).slice(0, 7) : "nada");

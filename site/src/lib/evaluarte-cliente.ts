@@ -5,7 +5,6 @@
 // Todo queda en este navegador y viaja con la llave de «Llevar mi avance» si hay una (llevar.ts).
 import { tPagina } from "./textos";
 import { faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, leerIntento, nivelDeCriterio, textoTramo, usaEvaluacion, type IntentoLista, type ReglaEvaluacion } from "./aprobacion";
-import { pruebasLocales } from "./desafio-cliente";
 
 /** Dónde guarda este navegador lo de la evaluación de una materia: gufa:<ámbito>:<materia>/evaluacion[:parte]. */
 export const claveEvaluacion = (ambito: string, materia: string, parte?: string) => `gufa:${ambito}:${materia}/evaluacion${parte ? `:${parte}` : ""}`;
@@ -145,8 +144,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
   const mostrarEstado = () => {
     if (!estado || !usaEvaluacion(regla)) return;
     const intentos = intentosListaLocales(ambito, materia);
-    const desafios = pruebasLocales(ambito, materia);
-    const falta = faltaParaAprobar(regla, { verdaderoFalso: vfAprobadoLocal(ambito, materia), intentos, desafios });
+    const falta = faltaParaAprobar(regla, { verdaderoFalso: vfAprobadoLocal(ambito, materia), intentos });
     // Con un tramo, cumplir la regla aprueba esas clases y no la materia entera.
     const aprobada = regla.clases?.length ? textoTramo(t, "evaluarte.tramo.aprobada", regla.clases) : t("evaluarte.regla.aprobada");
     if (!falta.length) estado.textContent = aprobada;
@@ -156,25 +154,12 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       const p = document.createElement("p");
       p.textContent = raiz.dataset.faltaTitulo ?? "";
       const ul = document.createElement("ul");
-      // Los desafíos: un enlace a cada uno que todavía no tiene las pruebas marcadas.
-      const paginas: { numero: number; texto: string; href: string }[] = JSON.parse(raiz.dataset.desafios ?? "[]");
-      const pendientes = paginas.filter((d) => !desafios.some((p) => p.desafio === d.numero));
       for (const f of falta) {
         const li = document.createElement("li");
-        if (f === "desafios" && pendientes.length) {
-          li.append(`${links[f]?.texto ?? f}: `);
-          pendientes.forEach((d, i) => {
-            const a = document.createElement("a");
-            a.href = d.href;
-            a.textContent = d.texto;
-            li.append(...(i ? [", ", a] : [a]));
-          });
-        } else {
-          const a = document.createElement("a");
-          a.href = links[f]?.href ?? "#";
-          a.textContent = links[f]?.texto ?? f;
-          li.append(a);
-        }
+        const a = document.createElement("a");
+        a.href = links[f]?.href ?? "#";
+        a.textContent = links[f]?.texto ?? f;
+        li.append(a);
         ul.append(li);
       }
       estado.replaceChildren(p, ul);

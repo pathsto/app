@@ -1,7 +1,7 @@
 // Las pruebas de los desafíos, en el navegador: quien estudia corre el desafío en su máquina y marca en la página del
 // desafío que pasó las pruebas, con la salida de la prueba si quiere. El sitio no corre ni comprueba nada.
 // Se guarda en este navegador (gufa:<ámbito>:<materia>/desafios) y viaja con la llave de «Llevar mi avance» si hay una
-// (llevar.ts). Mi avance lo usa para «aprobada para vos» (aprobacion.ts).
+// (llevar.ts). Mi avance lo muestra; no cuenta para «aprobada para vos» (aprobacion.ts).
 import { tPagina } from "./textos";
 import { leerPruebaDesafio, MAX_SALIDA, type PruebaDesafio } from "./aprobacion";
 

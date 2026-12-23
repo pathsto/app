@@ -1462,7 +1462,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   fechas.then(dibujarTira);
 
   // --- Cada carrera
-  const FALTA = { "verdadero-falso": t("evaluarte.regla.faltaVf"), casos: t("evaluarte.regla.faltaCasos"), desafios: t("evaluarte.regla.faltaDesafios") };
+  const FALTA = { "verdadero-falso": t("evaluarte.regla.faltaVf"), casos: t("evaluarte.regla.faltaCasos") };
   // conFalta: con la frase de lo que le falta de la evaluación (para el aria-label); sin ella, va aparte como lista con
   // un enlace a cada cosa (ver listaFalta).
   const textoEstado = (m: MateriaDelPlan, a: AvanceMateria, titulos: Map<string, string>, conFalta = true): string => {
@@ -1506,23 +1506,13 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   // conLinks: en el detalle del mapa, que es aria-hidden, van sin enlaces (el mapa ya lleva a la materia).
   const listaFalta = (m: MateriaDelPlan, a: AvanceMateria, conLinks = true): HTMLElement | null => {
     if (a.estado !== "en-curso" || !a.faltaEvaluacion?.length) return null;
-    const destino = { "verdadero-falso": `${m.href}evaluacion/`, casos: `${m.href}evaluarte/#casos`, desafios: `${m.href}#clases` };
+    const destino = { "verdadero-falso": `${m.href}evaluacion/`, casos: `${m.href}evaluarte/#casos` };
     const div = el("div", undefined, "gufa-avance-falta");
     div.append(el("p", a.tramo ? textoTramo(t, "evaluarte.tramo.falta", a.tramo.clases) : t("evaluarte.regla.falta")));
     const ul = el("ul");
-    // Los desafíos: un enlace a cada uno que todavía no tiene las pruebas marcadas.
-    const marcados = (m.ambito ? evaluaciones.get(`${m.ambito} ${m.id}`)?.desafios : undefined) ?? [];
-    const pendientes = (m.desafios ?? m.evaluacion?.desafios ?? []).filter((n) => !marcados.some((p) => p.desafio === n));
     for (const f of a.faltaEvaluacion) {
       const li = el("li");
-      if (conLinks && f === "desafios" && pendientes.length) {
-        li.append(`${FALTA[f]}: `);
-        pendientes.forEach((n, i) => {
-          const link = el("a", t("materia.desafio", { n }));
-          link.href = `${m.href}desafios/${String(n).padStart(2, "0")}/`;
-          li.append(...(i ? [", ", link] : [link]));
-        });
-      } else if (conLinks) {
+      if (conLinks) {
         const link = el("a", FALTA[f]);
         link.href = destino[f];
         li.append(link);

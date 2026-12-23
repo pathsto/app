@@ -11,8 +11,7 @@
 // días distintos la materia cuente como aprobada para vos en la página (antes, lo que falta, como lista con un enlace a cada cosa) y en Mi avance (si la evaluación cubre un tramo de
 // clases, el tramo y las demás clases salen del plan de la materia, no de una lista fija); y el verdadero o falso: que cada intento sortee la misma cantidad
 // de cada criterio, que no corrija sin responder todo, el puntaje (+1, −1 y 0), las explicaciones, «Otro intento» y que
-// quede guardado en el navegador. En una materia que además tiene
-// desafíos, que no cuente como aprobada para vos hasta marcar las pruebas de cada uno.
+// quede guardado en el navegador. Los desafíos sin marcar no frenan la aprobación.
 // En cada página de desafío prueba «Pasé las pruebas»: marcar con la salida pegada, que quede en el navegador;
 // desmarcar; y que Mi avance muestre la materia empezada con el desafío contado.
 // El repaso: con un error de hace dos días en el verdadero o falso, Mi avance lo muestra en «Para repasar hoy» con un
@@ -3065,8 +3064,8 @@ async function probarEvaluarte(page) {
         // Lo que falta va en una lista, con un enlace a cada cosa: la prueba de la materia, a su página.
         const faltan = await page.locator("#evaluarte-estado li a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
         assert.ok(faltan.length > 0 && faltan.some((h) => conVerdaderoFalso.includes(h)), `lo que falta no lleva a la prueba de la materia: ${faltan}`);
-        // Y los desafíos, a la página de cada uno.
-        if (regla.desafios.length) assert.ok(faltan.some((h) => /\/desafios\/\d{2}\/$/.test(h)), `lo que falta no lleva a cada desafío: ${faltan}`);
+        // Los desafíos son para practicar: nunca faltan.
+        assert.ok(!faltan.some((h) => h.includes("/desafios/")), `pide un desafío para aprobar: ${faltan}`);
       }
 
       // La variante, hoy.
@@ -3085,14 +3084,8 @@ async function probarEvaluarte(page) {
         await page.evaluate(([k]) => localStorage.setItem(k, JSON.stringify({ intentos: [{ fecha: new Date().toISOString(), puntaje: 20, total: 20, aprueba: 16, aprobado: true }] })), [clave()]);
       }
       await page.reload({ waitUntil: "load" });
-      // Con desafíos, falta marcar sus pruebas; marcadas (como lo deja la página de cada desafío), ya cuenta.
-      if (regla.desafios.length) {
-        await assertTexto(page.locator("#evaluarte-estado"), /./);
-        assert.equal(await page.locator("#evaluarte-estado").evaluate((el) => el.classList.contains("ok")), false, "cuenta como aprobada sin las pruebas de los desafíos");
-        const pasadas = regla.desafios.map((desafio) => ({ desafio, fecha: new Date().toISOString(), salida: "" }));
-        await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify({ pasadas: v })), [`gufa:${ambito}:${materia}/desafios`, pasadas]);
-        await page.reload({ waitUntil: "load" });
-      }
+      // Aunque tenga desafíos sin marcar: no cuentan para aprobar.
+      assert.equal(await leer(`gufa:${ambito}:${materia}/desafios`), null, "se prueba sin desafíos marcados");
       {
         await page.waitForFunction(() => document.querySelector("#evaluarte-estado.ok"));
         const prefijo = new URL(page.url()).pathname.startsWith("/en/") ? "/en" : "";
@@ -3154,7 +3147,7 @@ async function probarEvaluarte(page) {
         const queAprobo = tramo.length
           ? `${textoTramo(tr, "evaluarte.tramo.aprobada", tramo)} ${restoPublicado ? `y las otras ${resto.length} clases terminadas: materia aprobada` : "y la materia en curso (hay clases del programa sin publicar)"}`
           : "aprobada para vos";
-        hecho.push(`casos ${primero.id} y ${variante.id} en días distintos${regla.desafios.length ? ` y ${regla.desafios.length} desafío(s)` : ""}, en Mi avance: ${queAprobo}`);
+        hecho.push(`casos ${primero.id} y ${variante.id} en días distintos${plan.desafios?.length ? `, con ${plan.desafios.length} desafío(s) sin marcar` : ""}, en Mi avance: ${queAprobo}`);
       }
       await page.goBack({ waitUntil: "load" });
     }

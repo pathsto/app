@@ -4,7 +4,7 @@ En el sitio, el verdadero o falso se llama **«Prueba del tramo»** (en inglés,
 
 Un tramo puede traer piezas para que quien estudia compruebe lo que aprendió y se valide sin profesor. Siguen el kit de validación del autoestudio de la guía (DESAFIOS.md del camino, sección 10). El sitio no usa IA ni pide nada a servicios externos.
 
-Con verdadero o falso o casos, Mi avance da el tramo por **aprobado para vos** cuando se cumple la regla de más abajo. Es para uno mismo, sin supervisión: dice si estás listo para seguir. No es un título ni la aprobación del camino, que sigue pidiendo desafíos, proyecto y una evaluación final con personas.
+Con verdadero o falso o casos, Mi avance da el tramo por **aprobado para vos** cuando se cumple la regla de más abajo. Es para uno mismo, sin supervisión: dice si estás listo para seguir. No es un título ni un certificado.
 
 ## Cómo la declara el tramo
 
@@ -58,13 +58,14 @@ No se evalúa lo que ninguna clase publicada enseña todavía (`site/src/lib/cob
 
 ## Cuándo cuenta como aprobado para vos
 
-Las tres cosas a la vez, sin promediar (`site/src/lib/aprobacion.ts`):
+Las dos cosas a la vez, sin promediar (`site/src/lib/aprobacion.ts`):
 
 1. **El verdadero o falso aprobado**, si el tramo tiene: un intento con el total y el mínimo en cada criterio (ver abajo). Alcanza con haberlo aprobado una vez.
 2. **Un caso y su variante, en días distintos**, si el tramo tiene casos. Cada uno, un intento de la lista con todos los criterios esenciales en «logrado» o «destacado». Una casilla cuenta solo con su frase. Los días se comparan en la zona horaria del navegador.
-3. **Las pruebas de cada desafío escrito**, si el tramo tiene (los de `desafios` en `tramo.json` con `carpeta`). Quien estudia las corre en su máquina y marca en la página del desafío que pasaron (ver abajo).
 
-Un criterio en «todavía no» no se compensa con otro en «destacado» ni con el puntaje del verdadero o falso, y los desafíos no compensan lo demás. El examinador no cuenta.
+Los desafíos, publicados o en borrador, son para practicar: no cuentan para aprobar, ni a favor ni en contra. No hace falta otra persona para nada.
+
+Un criterio en «todavía no» no se compensa con otro en «destacado» ni con el puntaje del verdadero o falso. El examinador no cuenta.
 
 Un tramo sin verdadero o falso ni casos sigue con la regla de siempre: aprobada cuando terminó todas las clases de su programa. En una con evaluación, terminar las clases no alcanza ni hace falta. Hacer algo de la evaluación la pone «en curso». El cuadrado de Mi avance mide lo recorrido (los pasos de las clases publicadas) y se pinta completo solo si está aprobada; lo demostrado se ve aparte, por criterio (ver «Repaso y lo demostrado en Mi avance»). Las correlativas se desbloquean con esta aprobación. Mi avance muestra solo esta aprobación y la explica en una línea.
 
@@ -102,7 +103,8 @@ Los desafíos corren en la máquina de quien estudia (`bash desafiar.sh` y `bash
 - La página de cada desafío tiene la sección «Tus pruebas»: un campo opcional para pegar la salida de la verificación y el botón «Pasé las pruebas». Marcado, muestra la fecha y la salida pegada, y deja desmarcarlo.
 - Se guarda por número de desafío en `gufa:<ámbito>:<tramo>/desafios` (`{ pasadas: [{ desafio, fecha, salida }] }`, uno por desafío); la salida, hasta 20 000 caracteres. Marcar de nuevo cambia la fecha y la salida.
 - Al juntar el avance de dos dispositivos, las pruebas se unen por número de desafío. Desmarcar no viaja: si otro dispositivo lo tenía marcado, vuelve al sincronizar ([llevar-avance.md](llevar-avance.md)).
-- En un tramo con verdadero o falso o casos, son parte de la regla de arriba. En una sin evaluación, aprobar sigue siendo terminar las clases: marcar un desafío la pone en curso y Mi avance lo cuenta.
+- No cambian si el tramo está aprobado, con evaluación o sin ella. Marcar un desafío pone el tramo en curso y Mi avance lo cuenta.
+- La parte escrita la revisa quien estudia, con la rúbrica del desafío.
 - Mi avance muestra en cada tramo con desafíos escritos cuántos tienen las pruebas pasadas.
 
 ## El verdadero o falso

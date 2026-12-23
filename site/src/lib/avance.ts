@@ -85,7 +85,7 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       const pasosHechos = m.clases.reduce((n, c) => n + pasos(c), 0);
       const pasosPublicados = m.clases.reduce((n, c) => n + c.pasos, 0);
       const datos = m.ambito ? evaluaciones(m.ambito, m.id) : undefined;
-      const escritos = m.desafios ?? m.evaluacion?.desafios ?? [];
+      const escritos = m.desafios ?? [];
       const desafios = escritos.length ? { pasados: desafiosPasados({ desafios: escritos }, datos), total: escritos.length } : undefined;
       if (usaEvaluacion(m.evaluacion) && m.ambito) {
         const faltaEvaluacion = faltaParaAprobar(m.evaluacion, datos ?? sinDatos());

@@ -1,9 +1,15 @@
 // De qué lado queda algo por ver en lo que se desplaza de costado. La sombra es CSS (gufa.css) y sigue a la posición con
-// animation-timeline; esto es el respaldo para los navegadores que todavía no la tienen: anota los lados en data-mas.
+// animation-timeline; esto es el respaldo para los navegadores que todavía no la tienen y para quien pide menos
+// movimiento, que deja al sitio sin animaciones: anota los lados en data-mas.
 const CAJAS = ".gufa-tabla, .gufa-diagrama, .gufa-ampliado-area";
 
 export function iniciarDesplazar() {
-  if (CSS.supports("animation-timeline: scroll(self inline)")) return;
+  const quieto = matchMedia("(prefers-reduced-motion: reduce)");
+  if (quieto.matches || !CSS.supports("animation-timeline: scroll(self inline)")) marcar();
+  else quieto.addEventListener("change", marcar, { once: true });
+}
+
+function marcar() {
   const medir = (el: Element) => {
     const falta = el.scrollWidth - el.clientWidth;
     const lados = [el.scrollLeft > 1 && "izq", el.scrollLeft < falta - 1 && "der"].filter(Boolean).join(" ");

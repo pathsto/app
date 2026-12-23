@@ -192,9 +192,8 @@
 .gufa-tabla { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
 /* Lo que se desplaza de costado (tablas, diagramas y la vista ampliada) lleva una sombra solo del lado donde queda algo
    por ver. Es un fondo de ancho 0 que se abre con la posición: sin nada que desplazar, la línea de tiempo no corre y no
-   hay sombra. No tapa con un color, así que sirve sobre cualquier fondo. Donde no hay animation-timeline, los lados los
-   marca desplazar-cliente.ts (data-mas). El !important le gana al «sin animaciones» de taller.css: esto no se mueve
-   solo, sigue al dedo. */
+   hay sombra. No tapa con un color, así que sirve sobre cualquier fondo. Donde no hay animation-timeline, o con
+   «menos movimiento» (taller.css saca todas las animaciones), los lados los marca desplazar-cliente.ts (data-mas). */
 @property --gufa-izq { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --gufa-der { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @keyframes gufa-lados {
@@ -208,13 +207,16 @@
     radial-gradient(farthest-side at 0 50%, var(--gufa-sombra), transparent) left / var(--gufa-izq) 100% no-repeat,
     radial-gradient(farthest-side at 100% 50%, var(--gufa-sombra), transparent) right / var(--gufa-der) 100% no-repeat;
 }
+/* El !important le gana a la entrada de las tarjetas de una cápsula (capsulas.css), que también es una animación. */
 @supports (animation-timeline: scroll(self inline)) {
-  .gufa-tabla, .gufa-diagrama, .gufa-ampliado-area {
-    animation-name: gufa-lados !important;
-    animation-timing-function: linear !important;
-    animation-fill-mode: both !important;
-    animation-timeline: scroll(self inline) !important;
-    animation-range: normal !important;
+  @media (prefers-reduced-motion: no-preference) {
+    .gufa-tabla, .gufa-diagrama, .gufa-ampliado-area {
+      animation-name: gufa-lados !important;
+      animation-timing-function: linear !important;
+      animation-fill-mode: both !important;
+      animation-timeline: scroll(self inline) !important;
+      animation-range: normal !important;
+    }
   }
 }
 [data-mas~="izq"] { --gufa-izq: 1rem; }

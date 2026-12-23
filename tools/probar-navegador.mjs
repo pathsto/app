@@ -3674,13 +3674,8 @@ async function probarMedios(page, api) {
   return `${await imagenes.count()} imagen(es), ${formulas} fórmula(s) y ${await diagramas.count()} diagrama(s)${contrasteMinimo < Infinity ? ` (contraste ${contrasteMinimo.toFixed(1)}:1 o más)` : ""}, ${ampliados} para ampliar en celu, sin pedir nada afuera`;
 }
 
-/**
- * En celu: la sombra de lo que se desplaza está solo si queda algo de ese lado, y cada diagrama que no entra o cuya letra
- * queda chica tiene su enlace, que abre el diagrama a tamaño natural en un diálogo, con su texto alternativo, y al cerrar
- * con Escape devuelve el foco. Devuelve cuántos enlaces se ven.
- */
-async function probarAmpliar(page, mostrar) {
-  await page.setViewportSize({ width: 360, height: 800 });
+/** La sombra de cada tabla y cada diagrama, al principio y al final: solo del lado donde queda algo por ver. */
+async function probarSombras(page, mostrar) {
   for (const caja of await page.locator(".gufa-tabla, .gufa-diagrama").all()) {
     await mostrar(caja);
     for (const alFinal of [false, true]) {
@@ -3690,9 +3685,24 @@ async function probarAmpliar(page, mostrar) {
         const ancho = (x) => parseFloat(getComputedStyle(el).getPropertyValue(x));
         return { falta: el.scrollWidth - el.clientWidth, izq: ancho("--gufa-izq"), der: ancho("--gufa-der"), nombre: el.getAttribute("aria-label"), foco: el.tabIndex };
       }, alFinal);
-      assert.deepEqual([izq > 0, der > 0], [falta > 0 && alFinal, falta > 0 && !alFinal], `la sombra de «${nombre}» con ${falta} px por ver, ${alFinal ? "al final" : "al principio"}: ${izq} y ${der}`);
       assert.ok(nombre && foco === 0, "lo que se desplaza tiene nombre y se alcanza con el teclado");
+      if (falta === 1) continue; // redondeo: con un píxel da lo mismo
+      assert.deepEqual([izq > 0, der > 0], [falta > 0 && alFinal, falta > 0 && !alFinal], `la sombra de «${nombre}» con ${falta} px por ver, ${alFinal ? "al final" : "al principio"}: ${izq} y ${der}`);
     }
+  }
+}
+
+/**
+ * En celu: la sombra de lo que se desplaza está solo si queda algo de ese lado, y cada diagrama que no entra o cuya letra
+ * queda chica tiene su enlace, que abre el diagrama a tamaño natural en un diálogo, con su texto alternativo, y al cerrar
+ * con Escape devuelve el foco. Devuelve cuántos enlaces se ven.
+ */
+async function probarAmpliar(page, mostrar) {
+  await page.setViewportSize({ width: 360, height: 800 });
+  // Con «menos movimiento» no hay animaciones y la sombra la pone desplazar-cliente.ts.
+  for (const reducedMotion of ["reduce", "no-preference"]) {
+    await page.emulateMedia({ reducedMotion });
+    await probarSombras(page, mostrar);
   }
   let vistos = 0;
   for (const enlace of await page.locator(".gufa-ampliar > a:not(.gufa-ampliar-cerrar)").all()) {

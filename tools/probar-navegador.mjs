@@ -2073,6 +2073,7 @@ async function probarLlevar(ruta) {
     // preferencias, y lo del servidor queda. También qué mensajes del foro eran de esta llave (gufa-foro-mios).
     await A.evaluate(() => localStorage.setItem("gufa-foro-mios", JSON.stringify({ autor: "x".repeat(64), ids: [1] })));
     await A.evaluate(() => localStorage.setItem("gufa-lugar-taller", JSON.stringify({ id: "contar/01", seccion: "practica" })));
+    await A.evaluate(() => localStorage.setItem("gufa-recorrido-taller", "rapido"));
     await A.evaluate(() => sessionStorage.setItem("gufa-foro-borrador/0123456789abcdef/es/ejemplo/contar", JSON.stringify({ texto: "a medias", hasta: Date.now() + 3_600_000 })));
     const confirmar = A.locator("[data-confirmar=salir]");
     await A.locator("[data-pedir=salir]").click();
@@ -2102,6 +2103,7 @@ async function probarLlevar(ruta) {
     assert.equal(await A.evaluate(() => localStorage.getItem("gufa-llave")), null, "salir no borró la llave");
     assert.equal(await A.evaluate(() => localStorage.getItem("gufa-foro-mios")), null, "salir no borró los mensajes del foro de la llave");
     assert.equal(await A.evaluate(() => localStorage.getItem("gufa-lugar-taller")), null, "salir no borró dónde quedó la lectura de un atajo");
+    assert.equal(await A.evaluate(() => localStorage.getItem("gufa-recorrido-taller")), null, "salir no borró el recorrido elegido");
     assert.equal(await A.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith("gufa-foro-borrador/")).length), 0, "salir no borró los borradores del foro de la pestaña");
     assert.equal(await nombre(A), miAvance);
     assert.equal(api.bultos.size, 1, "salir borró lo del servidor");

@@ -125,7 +125,16 @@ async function probar(navegador, motor, idioma, width) {
     const n = faltan(leidas);
     assert.equal(await page.locator("[data-faltan]").innerText(), (n === 1 ? textos.faltan.one : textos.faltan.other).replace("{n}", n));
     assert.equal(await page.locator("[data-mas-hechas]").isVisible(), leidas.includes(fuera));
+    assert.equal(await page.locator("[data-ya-completo]").isVisible(), n === 0);
     await sigueEn(enElRapido(partes), leidas);
+    // Con cosas nuevas arriba, la opción que se toca no se corre.
+    await radio("rapido").evaluate((x) => x.closest("fieldset").scrollIntoView({ block: "center", behavior: "instant" }));
+    for (const cual of ["completo", "rapido"]) {
+      const top = () => radio(cual).evaluate((x) => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(x.getBoundingClientRect().top)))));
+      const estaba = await top();
+      await radio(cual).check();
+      assert.ok(Math.abs((await top()) - estaba) <= 2, `la opción ${cual} se corrió de ${estaba} a ${await top()}`);
+    }
   }
   await page.locator("[data-al-completo]").click();
   assert.ok(await radio("completo").evaluate((x) => x.checked && x === document.activeElement));
@@ -175,6 +184,36 @@ async function probar(navegador, motor, idioma, width) {
   await irA(de.split("/"));
   const afuera = page.locator(`[data-id="${de}"]`).getByText(textos.afuera);
   assert.equal(await afuera.isVisible(), true);
+  // «Volver al recorrido» y el paso a la etapa que sigue van a su próxima lección, y no al plan ni al comienzo de la etapa.
+  const proxima = `${inicio}${preparada.replace("/", "/#c-")}`;
+  assert.equal(await afuera.getByRole("link").getAttribute("href"), proxima);
+  assert.equal(await visibles("#cap-fin .seguir").getAttribute("href"), proxima);
+  // Ahí la barra cuenta solo lo leído: ninguna de esa etapa es del rápido, así que no se debe nada ni se propone otra.
+  assert.deepEqual(await page.locator("[data-progreso]").evaluate((b) => [b.value, b.max]), [1, 1]);
+  await page.goto(`${base}${inicio}${de.split("/")[0]}/`);
+  assert.equal(await page.evaluate(() => scrollY), 0);
+  // El cierre que no es el suyo lo dice, en la etapa y en su página.
+  const otro = completo.at(-1).split("/");
+  await page.goto(`${base}${inicio}${otro[0]}/`);
+  assert.ok(await page.locator(`#c-${otro[1]}`).getByText(textos.fuera, { exact: true }).isVisible());
+  await page.goto(`${base}${inicio}${otro.join("/")}/`);
+  assert.ok(await page.locator("#cap-inicio").getByText(textos.afuera).isVisible());
+  // Con todo el rápido hecho, lo que sigue es el plan.
+  await con(rapidas);
+  await radio("rapido").check();
+  await irA(rapidas.filter((id) => id !== cierre).at(-1).split("/"));
+  assert.equal(await visibles("#cap-fin .seguir").evaluate((a) => new URL(a.href).pathname + new URL(a.href).hash), inicio);
+  // Si se cambió de recorrido y se vuelve con «atrás» a una página guardada, muestra el de ahora.
+  for (const ahora of [null, "rapido"]) {
+    const nueva = page.waitForEvent("load");
+    await page.evaluate(([clave, ahora]) => {
+      if (ahora) localStorage.setItem(clave, ahora);
+      else localStorage.removeItem(clave);
+      dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    }, [`gufa-recorrido-${plan.id}`, ahora]);
+    await nueva;
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.recorrido ?? null), ahora);
+  }
   await con([]);
   await irA(preparada.split("/"));
   assert.equal(await visibles(".solo-rapido").count(), 0);

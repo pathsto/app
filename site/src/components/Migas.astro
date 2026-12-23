@@ -1,0 +1,23 @@
+---
+// Dónde estás: los niveles de arriba, como enlaces, y la página actual si va. El mismo lugar y el mismo aspecto en un
+// camino (Navegacion.astro) y en un atajo (Pagina.astro, migas). El estilo está en Navegacion.astro.
+import { traductor } from "../lib/textos";
+
+export interface Miga {
+  texto: string;
+  /** Sin dirección, es la página actual. */
+  href?: string;
+}
+interface Props {
+  idioma: string;
+  migas: Miga[];
+}
+const { idioma, migas } = Astro.props;
+const t = traductor(idioma);
+---
+
+<nav class="migas" aria-label={t("navegacion.migas")}>
+  <ol>
+    {migas.map((m) => <li>{m.href ? <a href={m.href}>{m.texto}</a> : <span aria-current="page">{m.texto}</span>}</li>)}
+  </ol>
+</nav>

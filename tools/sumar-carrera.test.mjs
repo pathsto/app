@@ -333,6 +333,18 @@ test("sumar carpetas al repo de atajos crea el índice, el curso y el repaso en 
           if (html !== pagina) assert.match(html, /class="cap-mazo"/);
         }
         for (const u of ["entrada", "cierre"]) assert.ok(pagina.includes(`href="${ruta}${u}/"`));
+        // El recorrido: las mismas secciones en los contenidos de la unidad y en el plan, y un «Seguir» al final de cada una
+        // (en la práctica, después de la solución plegada, que está ahí mismo).
+        const secciones = (html, id) => [...html.split(` data-${id}="contar/02"`)[1].split("</ul>")[0].matchAll(/href="[^"]*(#[^"]+)" data-seccion="(\w+)"/g)].map((m) => m.slice(1).join(" "));
+        assert.deepEqual(secciones(pagina, "parte"), ["#c-02 lectura", "#c-02-practica practica", "#c-02-solucion solucion", "#c-02-pregunta-1 memoria"]);
+        assert.deepEqual(secciones(inicio, "id"), ["#c-02 lectura", "#c-02-practica practica", "#c-02-pregunta-1 memoria"], "el plan no enlaza la solución");
+        assert.deepEqual([...pagina.matchAll(/class="seguir[^"]*" href="([^"]+)"/g)].map((m) => m[1]), ["#c-01-pregunta-1", "#c-02", "#c-02-practica", "#c-02-pregunta-1", "#cap-fin", `${ruta}cierre/`]);
+        assert.match(pagina, /<details id="c-02-solucion">/, "la solución llega cerrada");
+        for (const html of [inicio, pagina, leer(ruta + "entrada/index.html"), leer(ruta + "repaso/index.html")]) {
+          assert.equal(html.split('class="migas"').length, 2);
+          assert.ok(html.includes(`href="${base}"`));
+          assert.equal(html.split("<h1").length, 2);
+        }
       }
       const suelto = leer(base + "independiente/index.html");
       assert.ok(suelto.includes(`href="https://github.com/ejemplo/curso_suelto/blob/main/proyecto/guia${pre === "/" ? "" : ".en"}.md"`));

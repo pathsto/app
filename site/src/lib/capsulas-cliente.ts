@@ -10,6 +10,7 @@
 //     página de repaso del curso (soloRepaso), solos.
 import { claveLocal, hayLlave } from "./local";
 import { logro } from "./avisos";
+import { iniciarRecorrido } from "./atajo-cliente";
 import { LEIDA, claveRepaso, esRepaso, intercalar, leerEstado, leida, pendientes, todasRespondidas, type EstadoCapsula, type Pendiente } from "./capsulas-repaso";
 
 interface PreguntaHtml {
@@ -49,7 +50,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     const conservarAncla = () => {
       // Solo destinos públicos de esta unidad. Al salir de uno, limpiá el anterior.
       const id = location.hash.slice(1);
-      const destino = /^(?:c-\d{2}(?:-pregunta-\d+|-practica)?|cap-fin)$/.test(id) && document.getElementById(id);
+      const destino = /^(?:c-\d{2}(?:-pregunta-\d+|-practica|-solucion)?|cap-fin)$/.test(id) && document.getElementById(id);
       const ancla = destino && mazo.contains(destino) ? destino.id : "";
       for (const enlace of idiomas) enlace.hash = ancla;
     };
@@ -195,6 +196,12 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   function dibujarAvance() {
     const leidas = tarjetas.filter((li) => leida(estado(li.dataset.id!))).length;
     for (const li of tarjetas) li.querySelector<HTMLElement>("[data-leida]")!.hidden = !leida(estado(li.dataset.id!));
+    // Y en los contenidos de un atajo.
+    for (const li of raiz.querySelectorAll<HTMLElement>("[data-parte]")) {
+      const hecha = leida(estado(li.dataset.parte!));
+      li.toggleAttribute("data-hecha", hecha);
+      li.querySelector<HTMLElement>("[data-parte-leida]")!.hidden = !hecha;
+    }
     const avance = raiz.querySelector<HTMLElement>(".cap-hilo-avance");
     if (!avance) return;
     avance.hidden = false;
@@ -217,6 +224,8 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     // Lo que está a la vista se queda a la vista aunque arriba se plieguen o se abran tarjetas.
     const ancla = cual === "leyendo" ? null : tarjetaALaVista();
     for (const x of li.querySelectorAll<HTMLElement>("[data-texto]")) x.hidden = cual === "preguntas";
+    // En un atajo, tampoco se ofrece volver a la lectura mientras está plegada.
+    raiz.querySelector(`[data-parte="${li.dataset.id}"] [data-seccion="lectura"]`)?.parentElement?.toggleAttribute("hidden", cual === "preguntas");
     li.querySelector<HTMLElement>("[data-plegado]")!.hidden = cual !== "preguntas";
     li.querySelector<HTMLElement>("[data-ya]")!.hidden = cual !== "leyendo";
     li.querySelector<HTMLElement>(".cap-siguiente")!.hidden = cual !== "lista";
@@ -256,8 +265,13 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     if (tarjeta.querySelector("[data-ya]")) li.dataset.visto = "";
     else if (tarjeta === li.querySelector("[data-pregunta-tarjeta]") && "visto" in li.dataset) fase(li, "preguntas");
   }
+  /** Lo que tapa arriba la línea fija. En un atajo en compu no hay: el recorrido va al costado. */
+  function altoHilo() {
+    const hilo = raiz.querySelector<HTMLElement>(".cap-hilo, .recorrido");
+    return !hilo || (hilo.matches(".recorrido") && matchMedia("(min-width: 80rem)").matches) ? 0 : hilo.offsetHeight;
+  }
   function medirSnap() {
-    const alto = innerHeight - (raiz.querySelector<HTMLElement>(".cap-hilo")?.offsetHeight ?? 0);
+    const alto = innerHeight - altoHilo();
     const noEntra = visibles().some((x) => x.scrollHeight > alto + 2);
     if (noEntra) document.documentElement.dataset.snapLibre = "";
     else delete document.documentElement.dataset.snapLibre;
@@ -280,7 +294,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   }
   /** La tarjeta que ocupa la pantalla ahora: la primera cuyo borde de abajo está por debajo del hilo. */
   function tarjetaALaVista(): HTMLElement | null {
-    const alto = raiz.querySelector<HTMLElement>(".cap-hilo")?.offsetHeight ?? 0;
+    const alto = altoHilo();
     return [...mazo.querySelectorAll<HTMLElement>(".cap-tarjeta")].find((x) => !x.hidden && x.getBoundingClientRect().bottom > alto + 40) ?? null;
   }
   const faseSegunEstado = (li: HTMLLIElement) => fase(li, todasRespondidas(estado(li.dataset.id!), preguntasDe(li)) ? "lista" : "leyendo");
@@ -324,6 +338,9 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   const primeraSinLeer = tarjetas.find((li) => !leida(estado(li.dataset.id!))) ?? null;
   const huboLectura = tarjetas.some((li) => leida(estado(li.dataset.id!)));
 
+  // --- Dónde está la persona en el atajo. Antes de pedir los repasos, que pueden tardar; con ellos puestos, mira otra vez.
+  const mirarRecorrido = raiz.hasAttribute("data-atajo") ? iniciarRecorrido(raiz, curso, (id) => leida(estado(id))) : undefined;
+
   // --- Los repasos de hoy, intercalados desde ahí.
   const entradas = datos.catalogo.map(({ id }) => ({ id, estado: estado(id), preguntas: ["?"] }));
   if (pendientes(entradas, datos.repaso, new Date()).length) {
@@ -359,6 +376,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     const destino = primeraSinLeer.previousElementSibling?.classList.contains("cap-repaso") ? primeraSinLeer.previousElementSibling : primeraSinLeer;
     destino.scrollIntoView({ block: "start" });
   }
+  mirarRecorrido?.();
 
   function intercalarRepasos(lista: Pendiente[], delCurso: DelCurso, desde: HTMLLIElement | null) {
     const plantilla = raiz.querySelector<HTMLTemplateElement>("[data-repaso-plantilla]")!;

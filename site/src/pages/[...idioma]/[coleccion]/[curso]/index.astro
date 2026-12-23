@@ -1,12 +1,15 @@
 ---
 // La página de un curso en cápsulas (docs/capsulas.md): qué es, por dónde seguir y sus unidades en orden, cada una
 // plegada con sus cápsulas. Sale de capsulas.json e INICIO.md del repo del curso. El navegador cambia «Empezar» por la
-// primera cápsula sin leer, cuenta las leídas de cada unidad y, si hoy toca repasar, lleva a la página de repaso.
+// primera cápsula sin leer, cuenta las leídas de cada unidad y, si hoy toca repasar, lleva a la página de repaso. En un
+// atajo, el plan son filas con los enlaces a cada sección, y se retoma en la sección donde se dejó (lib/lugar.ts).
 import Pagina from "../../../../layouts/Pagina.astro";
 import Md from "../../../../components/Md.astro";
 import "../../../../styles/capsulas.css";
+import "../../../../styles/atajos.css";
 import { idiomas, mdLinea, parametroIdioma, prefijo } from "../../../../lib/contenido";
-import { cursos, tieneLecciones, conMaterial, escritas, inicio, recursos, urlCurso, ancla, idCapsula, tipoDe, catalogoDelCurso, repasoDe, type Curso } from "../../../../lib/capsulas";
+import { SECCIONES, SUFIJO } from "../../../../lib/lugar";
+import { cursos, leccionesDe, seccionesDe, tieneLecciones, conMaterial, escritas, inicio, recursos, urlCurso, ancla, idCapsula, tipoDe, catalogoDelCurso, repasoDe, type Curso } from "../../../../lib/capsulas";
 import { traductor } from "../../../../lib/textos";
 
 export function getStaticPaths() {
@@ -15,6 +18,7 @@ export function getStaticPaths() {
 const { curso, idioma } = Astro.props as { curso: Curso; idioma: string };
 const t = traductor(idioma);
 const atajo = curso.coleccion === "atajos";
+const Principal = atajo ? "div" : Fragment;
 const presentacion = inicio(curso, idioma);
 const fuentes = atajo ? [...recursos(curso, idioma).values()] : [];
 const catalogo = catalogoDelCurso(curso, idioma);
@@ -26,10 +30,11 @@ const resumen = tieneLecciones(curso) ? t("atajos.partes", { n: catalogo.length 
   : !curso.individual && Math.max(...tiempos) - Math.min(...tiempos) === 1
   ? t("atajos.duracion", { cantidad, min: Math.min(...tiempos), max: Math.max(...tiempos) })
   : presentacion?.resumen || cantidad;
-const datos = { curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("capsulas.repasar", { n: 1 }), other: t("capsulas.repasar", { n: "{n}" }) }, catalogo: catalogo.map(({ id, titulo, href }) => ({ id, titulo, href })), seguir: t("capsulas.seguir", { titulo: "{titulo}" }), terminado: t("capsulas.terminado"), leidas: t("capsulas.leidas", { n: "{n}", total: "{total}" }) };
+const migas = atajo ? [{ texto: t("atajos.titulo"), href: `${prefijo(idioma)}/atajos/` }, { texto: curso.titulo }] : undefined;
+const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t(`atajos.secciones.${s}`)])) : undefined, curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("capsulas.repasar", { n: 1 }), other: t("capsulas.repasar", { n: "{n}" }) }, catalogo: catalogo.map(({ id, titulo, href }) => ({ id, titulo, href })), seguir: atajo ? t("atajos.seguir", { titulo: "{titulo}", seccion: "{seccion}" }) : t("capsulas.seguir", { titulo: "{titulo}" }), terminado: t("capsulas.terminado"), leidas: t("capsulas.leidas", { n: "{n}", total: "{total}" }) };
 ---
 
-<Pagina titulo={curso.titulo} idioma={idioma} descripcion={curso.descripcion} cabecera="hero" rotulo={t(atajo ? "atajos.rotulo" : "capsulas.rotuloCurso")}>
+<Pagina titulo={curso.titulo} idioma={idioma} descripcion={curso.descripcion} cabecera="hero" migas={migas} rotulo={t(atajo ? "atajos.rotulo" : "capsulas.rotuloCurso")}>
   <Fragment slot="bajada">
     {curso.descripcion && <p class="bajada">{curso.descripcion}</p>}
     {atajo
@@ -48,26 +53,53 @@ const datos = { curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("cap
     }
   </Fragment>
 
-  {atajo && <p class="atajo-volver"><a href={`${prefijo(idioma)}/atajos/`}>← {t("atajos.titulo")}</a></p>}
   <script type="application/json" data-curso-datos set:html={JSON.stringify(datos)} />
 
-  <div class:list={{ "atajo-plan": atajo && presentacion }} data-atajo={atajo ? true : undefined}>
-    {presentacion && <Md html={presentacion.html} idioma={presentacion.idioma} pagina={idioma} class="lectura" />}
-    <div class:list={{ "atajo-lateral": atajo }}>
+  <div class:list={{ "atajo-plan": atajo }} data-atajo={atajo ? true : undefined}>
+    <Principal class="atajo-principal">
+      {presentacion && <Md html={presentacion.html} idioma={presentacion.idioma} pagina={idioma} class="lectura" />}
       <section class="seccion cap-unidades" aria-labelledby="unidades-titulo">
         <h2 id="unidades-titulo">{t("capsulas.unidades")}</h2>
         {!atajo && <p>{t("capsulas.unidadesBajada")}</p>}
-        {atajo && curso.unidades.length === 1 && !presentacion?.lecturas.size && <p>{t("atajos.orden")}</p>}
+        {atajo && curso.unidades.length === 1 && !presentacion?.tieneIndice && <p>{t("atajos.orden")}</p>}
         {
           curso.unidades.map((u) => {
             const hay = escritas(u).length > 0;
-            // Si el índice ya está en INICIO, alcanza con la unidad y el progreso.
-            if (atajo && hay && u.capsulas.every((k) => presentacion?.lecturas.has(`${urlCurso(idioma, curso, u.id)}#${ancla(k.numero)}`))) {
+            if (atajo) {
+              const lecciones = hay ? leccionesDe(curso, u, idioma) : null;
               return (
-                <div class="atajo-unidad">
-                  <a href={urlCurso(idioma, curso, u.id)}>{u.titulo}</a>
-                  <span class="gufa-nota" data-unidad-leidas={u.id}>{t("capsulas.leidas", { n: 0, total: escritas(u).length })}</span>
-                </div>
+                <section class="atajo-unidad" aria-labelledby={`unidad-${u.id}`}>
+                  <div class="atajo-unidad-cabeza">
+                    <h3 id={`unidad-${u.id}`}>
+                      <span class="k">{t("capsulas.unidad", { n: u.numero })}</span>
+                      {hay ? <a href={urlCurso(idioma, curso, u.id)}>{u.titulo}</a> : u.titulo}
+                    </h3>
+                    <span class="gufa-nota" data-unidad-leidas={hay ? u.id : undefined}>{hay ? t("capsulas.leidas", { n: 0, total: escritas(u).length }) : t("capsulas.planificada")}</span>
+                  </div>
+                  <ol class="filas">
+                    {u.capsulas.map((k) => {
+                      const parte = `${urlCurso(idioma, curso, u.id)}#${ancla(k.numero)}`;
+                      return k.carpeta ? (
+                        <li class="fila" data-id={idCapsula(u, k)}>
+                          <span class="num" aria-hidden="true">{k.numero}</span>
+                          <div class="fila-cuerpo">
+                            <a class="fila-titulo" href={parte}>{k.titulo}</a>
+                            <span class="sr-only" hidden data-leida> ({t("atajos.leida")})</span>
+                            <span class="atajo-aca" hidden data-aca>{t("atajos.aca")}</span>
+                            <ul class="atajo-secciones">
+                              {seccionesDe(lecciones, k.numero).filter((s) => s !== "solucion").map((s) => <li><a href={parte + SUFIJO[s]} data-seccion={s} aria-label={`${t(`atajos.secciones.${s}`)}: ${k.titulo}`}>{t(`atajos.secciones.${s}`)}</a></li>)}
+                            </ul>
+                          </div>
+                        </li>
+                      ) : (
+                        <li class="fila planificada">
+                          <span class="num" aria-hidden="true">{k.numero}</span>
+                          <div class="fila-cuerpo"><span class="fila-titulo">{k.titulo}</span> <span class="fila-nota">{t("capsulas.planificada")}</span></div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </section>
               );
             }
             return (
@@ -93,6 +125,8 @@ const datos = { curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("cap
           })
         }
       </section>
+    </Principal>
+    {(fuentes.length > 0 || otros.length > 0) && <div class="atajo-lateral">
       {fuentes.length > 0 && (
         <section class="seccion lectura" aria-labelledby="fuentes">
           <h2 id="fuentes">{t("capsulas.fuentes")}</h2>
@@ -109,54 +143,19 @@ const datos = { curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("cap
           <ul>{otros.map((c) => <li><a href={urlCurso(idioma, c)}>{c.titulo}</a></li>)}</ul>
         </section>
       )}
-    </div>
+    </div>}
   </div>
 </Pagina>
-
-<style>
-  .atajo-volver { margin-block: 0.5rem 1.25rem; }
-  .atajo-volver a, .atajo-unidad a { display: inline-flex; align-items: center; min-height: 2.75rem; }
-  .atajo-plan, .atajo-lateral, .atajo-unidad { display: grid; align-content: start; }
-  .atajo-plan { gap: 2rem; }
-  .atajo-plan > :global(.lectura), .atajo-resumen { max-width: 35rem; min-width: 0; }
-  .atajo-lateral { gap: 2rem; overflow-wrap: anywhere; min-width: 0; max-width: 36rem; }
-  .atajo-lateral .seccion { margin: 0; }
-  .atajo-lateral h2 { font-size: var(--t-h3); margin-bottom: 0.75rem; }
-  .atajo-lateral ul { padding-inline-start: 1.25rem; }
-  .atajo-lateral li + li { margin-top: 0.75rem; }
-  .atajo-unidad { padding-block: 0.25rem 0.75rem; border-block-start: 1px solid var(--linea); }
-  /* En un renglón mientras entre: con letra muy grande, se parte. */
-  .atajo-plan :global(a[href$="-pregunta-1"]), .atajo-plan :global(a[href="#fuentes"]) { display: inline-block; }
-  :global(main:has(> .contenido > [data-atajo]) .hero), .atajo-plan { overflow-wrap: anywhere; }
-  /* El plan usa la escala de las clases. Solo cambia la distribución al ganar espacio. */
-  :global(main:has(> .contenido > [data-atajo])) {
-    font-size: var(--t-lectura);
-    line-height: var(--interlineado-lectura);
-  }
-  :global(main:has(> .contenido > [data-atajo]) .hero h1) { font-size: var(--t-2xl); }
-  @media (min-width: 48rem) {
-    .atajo-plan > :global(.lectura), .atajo-resumen { max-width: var(--prosa-atajo); }
-    .atajo-lateral { max-width: none; }
-  }
-  @media (min-width: 48rem) and (max-width: 63.99rem) {
-    :global(main:has(> .contenido > [data-atajo])) { --ancho: var(--prosa-atajo); }
-  }
-  @media (min-width: 64rem) {
-    .atajo-plan :global(a[href="#fuentes"]) { display: none; }
-    /* La columna más corta acompaña a la otra al desplazarse, hasta el final del plan. */
-    .atajo-plan > :global(.lectura), .atajo-plan > .atajo-lateral { position: sticky; top: 1rem; }
-    .atajo-plan { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: start; gap: clamp(2rem, 4vw, 4rem); }
-    .atajo-lateral { width: 100%; border-inline-start: 1px solid var(--linea); padding-inline-start: 1.5rem; }
-  }
-</style>
 
 <script>
   // Con lo leído en este navegador: «Seguir» lleva a la primera sin leer y cada unidad dice cuántas leíste.
   import { claveLocal } from "../../../../lib/local";
+  import { SUFIJO, lugarGuardado, porDondeSeguir, type Seccion } from "../../../../lib/lugar";
   import { leerEstado, leida, pendientes, retomar, type EstadoCapsula } from "../../../../lib/capsulas-repaso";
   const el = document.querySelector("[data-curso-datos]");
   if (el) {
     const d = JSON.parse(el.textContent ?? "{}") as {
+      secciones: Record<Seccion, string>;
       curso: string;
       repaso: number[];
       repasar: { one: string; other: string };
@@ -183,18 +182,48 @@ const datos = { curso: curso.id, repaso: repasoDe(curso), repasar: { one: t("cap
         repasar.textContent = `${(n === 1 ? d.repasar.one : d.repasar.other).replace("{n}", String(n))} →`;
         repasar.hidden = false;
       }
+      const plan = document.querySelector<HTMLElement>(".atajo-plan");
+      if (plan) seguirAtajo(plan);
       if (!leidas.size) return;
       const sigue = retomar(d.catalogo, (id) => leidas.has(id));
       const boton = document.querySelector<HTMLAnchorElement>("[data-seguir]");
-      if (boton && sigue) {
+      if (boton && sigue && !plan) {
         boton.href = sigue.href;
         boton.textContent = `${d.seguir.replace("{titulo}", sigue.titulo)} →`;
-      } else if (boton && !document.querySelector("[data-terminado]")) boton.insertAdjacentHTML("afterend", `<p class="gufa-nota" data-terminado>${d.terminado}</p>`);
+      } else if (boton && !sigue && !document.querySelector("[data-terminado]")) boton.insertAdjacentHTML("afterend", `<p class="gufa-nota" data-terminado>${d.terminado}</p>`);
       for (const li of document.querySelectorAll<HTMLElement>(".cap-unidad-lista li[data-id]")) li.querySelector<HTMLElement>("[data-leida]")!.hidden = !leidas.has(li.dataset.id!);
       for (const s of document.querySelectorAll<HTMLElement>("[data-unidad-leidas]")) {
         const ids = d.catalogo.filter((c) => c.id.startsWith(`${s.dataset.unidadLeidas}/`));
         if (ids.length) s.textContent = d.leidas.replace("{n}", String(ids.filter((c) => leidas.has(c.id)).length)).replace("{total}", String(ids.length));
       }
+    };
+    // En un atajo se sigue en la sección donde quedó: lo dicen el botón de arriba y la fila de esa parte.
+    const seguirAtajo = (plan: HTMLElement) => {
+      for (const li of plan.querySelectorAll<HTMLElement>(".fila[data-id]")) {
+        const hecha = leidas.has(li.dataset.id!);
+        li.querySelector<HTMLElement>("[data-leida]")!.hidden = !hecha;
+        if (hecha) {
+          const num = li.querySelector<HTMLElement>(".num")!;
+          num.classList.add("ok");
+          num.textContent = "✓";
+        }
+      }
+      const lugar = lugarGuardado(d.curso);
+      const sigue = porDondeSeguir(d.catalogo, (id) => leidas.has(id), lugar);
+      if (!sigue || (!leidas.size && !lugar)) return;
+      const fila = plan.querySelector<HTMLElement>(`.fila[data-id="${CSS.escape(sigue.id)}"]`);
+      const boton = document.querySelector<HTMLAnchorElement>("[data-seguir]");
+      if (!fila || !boton) return;
+      const titulo = fila.querySelector<HTMLAnchorElement>(".fila-titulo")!;
+      // La solución va con la práctica (el plan no la enlaza). Si la parte ya no tiene esa sección, desde el comienzo.
+      const seccion = fila.querySelector(`[data-seccion="${sigue.seccion === "solucion" ? "practica" : sigue.seccion}"]`) ? sigue.seccion : "lectura";
+      boton.href = titulo.href + SUFIJO[seccion];
+      boton.textContent = `${d.seguir.replace("{titulo}", () => titulo.textContent!).replace("{seccion}", d.secciones[seccion])} →`;
+      fila.setAttribute("aria-current", "step");
+      fila.querySelector(".num")!.classList.add("sol");
+      const aca = fila.querySelector<HTMLElement>("[data-aca]")!;
+      aca.textContent = `${aca.textContent}: ${d.secciones[seccion]}`;
+      aca.hidden = false;
     };
     dibujar();
   }

@@ -299,6 +299,108 @@ async function probarClases() {
   for (const ruta of conDecision) await probarSeguirEnCelu(ruta);
 }
 
+/** El script ya contó lo leído. En un atajo, en celu, la cuenta está en los contenidos, plegada. */
+const avanceDibujado = (page) => page.locator(".cap-hilo-avance:not([hidden])").waitFor({ state: "attached" });
+
+/** Toca un destino de los contenidos de un atajo: en pantallas angostas, abre antes el panel. */
+async function irPorContenidos(page, href) {
+  const boton = page.locator(".recorrido-boton");
+  if (await boton.isVisible()) await boton.click();
+  await page.locator(`.recorrido-secciones a[href="${href}"]`).click();
+}
+
+/**
+ * El recorrido de un atajo: los bordes de la lectura, los destinos de los contenidos justo bajo el hilo, la sección
+ * marcada y el plan, que ofrece seguir desde ahí. Nada de esto abre la solución ni cuenta como leído.
+ */
+async function probarRecorrido(page, ruta, width) {
+  await page.goto(base + ruta);
+  const plan = await page.locator(".recorrido-plan").getAttribute("href");
+  const { curso } = JSON.parse(await page.locator("[data-capsulas-datos]").textContent());
+  assert.equal(await page.locator("h1").count(), 1);
+  assert.equal(await page.locator(".migas [aria-current=page]").count(), 1);
+  const bordes = await page.evaluate(() => {
+    const izquierda = (s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().left));
+    const derecha = (s) => Math.max(...[...document.querySelectorAll(s)].map((e) => Math.round(e.getBoundingClientRect().right)));
+    return {
+      lectura: [...new Set(izquierda(".cap-cabeza h1, .cap-continua > li, .cap-continua .gufa-md > *, .cap-continua :is(h2, h3:not(.sr-only), .cap-pregunta, .seguir, summary)"))],
+      logo: izquierda(".encabezado .marca")[0], plan: izquierda(".recorrido-plan")[0],
+      seguir: derecha(".seguir"), sitio: derecha(".encabezado .caja"),
+      letra: Math.min(...[...document.querySelectorAll(".cap-continua .gufa-md > :is(h1, h2, h3, h4, h5, h6)")].map((e) => parseFloat(getComputedStyle(e).fontSize))),
+      cuerpo: parseFloat(getComputedStyle(document.querySelector(".cap-continua .gufa-md")).fontSize),
+      bajos: [...document.querySelectorAll(".recorrido a, .recorrido button, .seguir, .migas a")].filter((e) => e.getClientRects().length && e.getBoundingClientRect().height < 43.5).map((e) => e.textContent),
+    };
+  });
+  assert.equal(bordes.lectura.length, 1, `la lectura arranca en un solo borde: ${bordes.lectura}`);
+  assert.equal(bordes.plan, bordes.logo, "el enlace al plan, alineado con el logo");
+  assert.equal(bordes.seguir, bordes.sitio, "«Seguir» llega al borde del sitio");
+  assert.ok(bordes.letra >= bordes.cuerpo, "ningún subtítulo baja del cuerpo");
+  assert.deepEqual(bordes.bajos, [], "controles de menos de 44 px");
+  const secciones = await page.locator("[data-seccion]").evaluateAll((as) => as.map((a) => ({ href: a.getAttribute("href"), seccion: a.dataset.seccion, nombre: a.textContent, id: a.closest("[data-parte]").dataset.parte })));
+  // Todas llevan a algo de la página, en el orden en que se lee.
+  assert.equal(await page.evaluate((hrefs) => {
+    const destinos = hrefs.map((h) => document.getElementById(h.slice(1)));
+    return destinos.every((el, i) => el && (!i || destinos[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
+  }, secciones.map((s) => s.href)), true, "las secciones existen y van en orden");
+  // Salen de la misma plantilla: se salta a la primera de cada tipo y a la última de la unidad.
+  const visitas = secciones.filter((s, i) => i === secciones.length - 1 || secciones.findIndex((x) => x.seccion === s.seccion) === i);
+  for (const s of visitas) {
+    await page.goto(base + ruta + s.href);
+    await page.waitForFunction((href) => document.querySelector("[data-seccion][aria-current=step]")?.getAttribute("href") === href, s.href);
+    assert.equal(await page.locator("[data-seccion][aria-current]").count(), 1);
+    if (width < 1280) assert.ok((await page.locator("[data-aca]").textContent()).startsWith(s.nombre), "el hilo dice primero la sección");
+    const { arriba, alFondo } = await page.evaluate((id) => {
+      const hilo = innerWidth < 1280 ? document.querySelector(".recorrido").getBoundingClientRect().bottom : 0;
+      return { arriba: document.getElementById(id).getBoundingClientRect().top - hilo, alFondo: scrollY + innerHeight >= document.documentElement.scrollHeight - 2 };
+    }, s.href.slice(1));
+    assert.ok(alFondo || (arriba >= -3 && arriba <= 20), `${s.href} queda justo bajo el hilo (${arriba})`);
+    assert.equal(await page.locator(".cap-practica details[open]").count(), 0, "llegar a la solución no la abre");
+    await page.goto(base + plan);
+    const boton = page.locator("[data-seguir]");
+    assert.ok((await boton.getAttribute("href")).endsWith(ruta + s.href), `el plan sigue en ${s.href}`);
+    assert.ok((await boton.textContent()).includes(s.nombre));
+    assert.equal(await page.locator(".fila[aria-current=step]").getAttribute("data-id"), s.id);
+    assert.equal(await page.locator("[data-aca]:visible").count(), 1);
+  }
+  assert.deepEqual(await page.evaluate((c) => Object.keys(localStorage).filter((k) => k.startsWith(`gufa:${c}:`)), curso), [], "recorrer no cuenta como leer");
+  // Con el ancla de la última parte en la dirección y una pantalla en la que esa parte asoma, bajar hasta el fondo no la
+  // vuelve a marcar desde el comienzo.
+  const lugar = () => page.evaluate((c) => JSON.parse(localStorage.getItem(`gufa-lugar-${c}`) ?? "null"), curso);
+  const quieta = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const ultima = secciones.at(-1);
+  await page.setViewportSize({ width, height: 1300 });
+  await page.goto(base + ruta + secciones.find((s) => s.id === ultima.id).href);
+  const alto = await page.evaluate(() => document.documentElement.scrollHeight);
+  for (let y = await page.evaluate(() => scrollY); y < alto; y += 150) {
+    await page.evaluate((y) => scrollTo(0, y), y);
+    await quieta();
+  }
+  assert.equal(await page.locator("[data-seccion=lectura][aria-current]").count(), 0, "al fondo no vuelve a la lectura");
+  assert.deepEqual(await lugar(), { id: ultima.id, seccion: ultima.seccion }, "el lugar queda en lo último que se leyó");
+  await page.setViewportSize({ width, height: 800 });
+  // Releer una parte ya leída no borra por dónde iba en la otra.
+  const { id: primera, href } = secciones[0];
+  if (primera !== ultima.id) {
+    await page.evaluate(([c, id]) => localStorage.setItem(`gufa:${c}:${id}`, JSON.stringify({ completos: ["leida"], fechas: {}, entregas: {}, autoev: {} })), [curso, primera]);
+    await page.goto(base + plan);
+    await page.goto(base + ruta + href);
+    await page.waitForFunction((h) => document.querySelector("[data-seccion][aria-current=step]")?.getAttribute("href") === h, href);
+    assert.deepEqual(await lugar(), { id: ultima.id, seccion: ultima.seccion }, "releer no cambia el lugar");
+  }
+  if (width < 1280) {
+    // Arriba de todo, el panel cuelga del hilo y el mismo botón lo cierra.
+    await page.goto(base + plan);
+    await page.goto(base + ruta);
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.locator(".recorrido-boton").click();
+    assert.ok(await page.locator(".recorrido-panel").isVisible());
+    await page.locator(".recorrido-boton").click();
+    assert.equal(await page.locator(".recorrido-panel").isVisible(), false, "el botón cierra el panel");
+  }
+  // Otra vez en la unidad, sin nada guardado: lo que sigue empieza de cero.
+  await page.evaluate(() => localStorage.clear());
+}
+
 async function probarContinua(ruta) {
   for (const width of [1280, 320]) {
     for (const javaScriptEnabled of [true, false]) {
@@ -311,6 +413,7 @@ async function probarContinua(ruta) {
       page.on("pageerror", (e) => errores.push(e.message));
       await contexto.route("**/*", apiFalsa().atender);
       try {
+        if (javaScriptEnabled) await probarRecorrido(page, ruta, width);
         await page.goto(base + ruta);
         await page.evaluate(() => document.fonts.ready);
         for (const enlace of await page.locator(".cap-continua .gufa-md > p > a:only-child").all()) {
@@ -321,7 +424,17 @@ async function probarContinua(ruta) {
         const lista = page.locator("[data-continua] > li[data-id]");
         assert.equal(await page.locator(".cap-mazo, .cap-tarjeta, [data-preguntame]").count(), 0);
         assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType), "none");
-        await page.locator(".cap-indice a").first().click();
+        await irPorContenidos(page, "#" + await lista.first().getAttribute("id"));
+        if (width < 1280 && javaScriptEnabled) assert.equal(await page.locator(".recorrido-panel").isVisible(), false, "al elegir, el panel se cierra");
+        if (width < 1280 && !javaScriptEnabled) {
+          // Sin JS sigue abierto: no tapa el destino, y el mismo botón lo cierra. (El panel sigue al hilo un cuadro después.)
+          await page.waitForTimeout(100);
+          const panel = await page.locator(".recorrido-panel").boundingBox();
+          const titulo = await lista.first().locator("h2").first().boundingBox();
+          assert.ok(titulo.y >= panel.y + panel.height - 1 && titulo.y + titulo.height <= 800, `sin JS, el panel tapa el destino (${titulo.y}, ${panel.y + panel.height})`);
+          await page.locator(".recorrido-boton").click();
+          assert.equal(await page.locator(".recorrido-panel").isVisible(), false, "sin JS, el botón cierra el panel");
+        }
         assert.equal(new URL(page.url()).hash, "#" + await lista.first().getAttribute("id"));
         await page.goBack();
         assert.equal(new URL(page.url()).hash, "#" + pregunta);
@@ -348,14 +461,14 @@ async function probarContinua(ruta) {
           }
           assert.equal((await avance()).length, await lista.count());
           await page.reload();
-          await page.locator("[data-progreso-texto]").waitFor();
+          await avanceDibujado(page);
           assert.equal(await page.locator("[data-leida]:visible").count(), await lista.count());
           assert.equal(await page.locator(".cap-practica details[open]").count(), 0);
           const idioma = page.locator(".encabezado a.idioma").first();
           if (await idioma.count()) {
             const n = await lista.count();
             await idioma.click();
-            await page.locator("[data-progreso-texto]").waitFor();
+            await avanceDibujado(page);
             assert.equal(new URL(page.url()).hash, "#" + pregunta);
             assert.equal(await page.locator("[data-leida]:visible").count(), n);
             await page.goBack();
@@ -416,7 +529,7 @@ async function probarPrivacidadIdioma() {
 
 async function probarCursos() {
   await probarPrivacidadIdioma();
-  for (const ruta of continuas) await probarContinua(ruta);
+  await deADos(continuas, probarContinua);
   for (const ruta of continuas) await probarPagina(ruta, probarRepasoCapsulas);
   for (const ruta of conCapsulas) await probarPagina(ruta, probarCapsulas);
   for (const ruta of conCapsulas) await probarPagina(ruta, probarRepasoCapsulas);
@@ -1895,6 +2008,7 @@ async function probarLlevar(ruta) {
     // Salir de la compu: pide confirmar nombrando la llave; cancelar no borra; salir borra la llave y el avance, no las
     // preferencias, y lo del servidor queda. También qué mensajes del foro eran de esta llave (gufa-foro-mios).
     await A.evaluate(() => localStorage.setItem("gufa-foro-mios", JSON.stringify({ autor: "x".repeat(64), ids: [1] })));
+    await A.evaluate(() => localStorage.setItem("gufa-lugar-taller", JSON.stringify({ id: "contar/01", seccion: "practica" })));
     await A.evaluate(() => sessionStorage.setItem("gufa-foro-borrador/0123456789abcdef/es/ejemplo/contar", JSON.stringify({ texto: "a medias", hasta: Date.now() + 3_600_000 })));
     const confirmar = A.locator("[data-confirmar=salir]");
     await A.locator("[data-pedir=salir]").click();
@@ -1923,6 +2037,7 @@ async function probarLlevar(ruta) {
     assert.deepEqual(await claves(A), ["gufa:contenidos"], "salir no borró el avance de este navegador");
     assert.equal(await A.evaluate(() => localStorage.getItem("gufa-llave")), null, "salir no borró la llave");
     assert.equal(await A.evaluate(() => localStorage.getItem("gufa-foro-mios")), null, "salir no borró los mensajes del foro de la llave");
+    assert.equal(await A.evaluate(() => localStorage.getItem("gufa-lugar-taller")), null, "salir no borró dónde quedó la lectura de un atajo");
     assert.equal(await A.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith("gufa-foro-borrador/")).length), 0, "salir no borró los borradores del foro de la pestaña");
     assert.equal(await nombre(A), miAvance);
     assert.equal(api.bultos.size, 1, "salir borró lo del servidor");
@@ -2225,7 +2340,8 @@ async function probarJsonEnScript() {
  * mismo ancho que el encabezado y el pie. En celu (también a 320 px), en una compu angosta, en una de 1440 y en una ancha.
  * Además mira lo que se lee, no solo las cajas (un padding o un margen de adentro puede correrlo): el primer bloque de
  * texto, su columna (el hijo de la caja que lo tiene), Anterior / Siguiente y, en una cápsula, el hilo de arriba.
- * - En una página del ancho del sitio, el texto arranca donde el logo.
+ * - En una página del ancho del sitio, el texto arranca donde el logo. En la unidad de un atajo con el índice al costado,
+ *   arranca ahí el índice y el texto va a su derecha.
  * - En una lectura (una clase, un desafío, una cápsula, Cómo funciona), la columna va centrada en la caja, el texto queda
  *   adentro de la columna, Anterior / Siguiente ocupa lo mismo que la columna y, en una cápsula, el mazo de tarjetas y
  *   el hilo quedan centrados.
@@ -2276,6 +2392,7 @@ async function probarAnchoUnico(rutas) {
           const vecinas = [...document.querySelectorAll(".gufa-pagina-vecinas > a")];
           const hilo = document.querySelector(".cap-hilo");
           const mazo = document.querySelector(".cap-mazo");
+          const riel = document.querySelector(".cap[data-atajo] .recorrido");
           return {
             logo: Math.round(document.querySelector(".encabezado .marca").getBoundingClientRect().left),
             encabezado: caja(document.querySelector(".encabezado .caja")),
@@ -2288,6 +2405,8 @@ async function probarAnchoUnico(rutas) {
             vecinas: vecinas.length ? { izq: Math.min(...vecinas.map((a) => bordes(a).izq)), der: Math.max(...vecinas.map((a) => bordes(a).der)) } : null,
             hilo: hilo && bordes(hilo),
             mazo: mazo && bordes(mazo),
+            // En la unidad de un atajo, el índice va al costado cuando entra: ahí arrancan en el logo sus enlaces, no el texto.
+            riel: riel && bordes(riel).der <= bordes(texto).izq ? bordes(riel.querySelector(".recorrido-plan")) : null,
             barra: [...document.querySelectorAll(".gufa-lectura-barra")].filter((e) => e.checkVisibility()).map(bordes),
             desborde: document.documentElement.scrollWidth - innerWidth,
           };
@@ -2311,7 +2430,7 @@ async function probarAnchoUnico(rutas) {
           if (m.mazo) assert.ok(centrado(m.mazo) && m.mazo.izq >= m.caja.izq && m.mazo.der <= m.caja.der, `a ${ancho}px, en ${ruta} el mazo de tarjetas (de ${m.mazo.izq} a ${m.mazo.der}px) no está centrado en su caja (de ${m.caja.izq} a ${m.caja.der}px)`);
           if (m.hilo) assert.ok(centrado(m.hilo) && m.hilo.izq >= 0, `a ${ancho}px, en ${ruta} el hilo de la cápsula (de ${m.hilo.izq} a ${m.hilo.der}px) no está centrado en la caja (de ${m.caja.izq} a ${m.caja.der}px)`);
         } else {
-          assert.equal(m.texto.izq, m.caja.izq, `a ${ancho}px, en ${ruta} ${dondeTexto} no arranca donde el logo y su caja (${m.caja.izq}px)`);
+          assert.equal((m.riel ?? m.texto).izq, m.caja.izq, `a ${ancho}px, en ${ruta} ${m.riel ? "el índice del costado" : dondeTexto} no arranca donde el logo y su caja (${m.caja.izq}px)`);
           if (m.vecinas) assert.deepEqual(m.vecinas, m.caja, `a ${ancho}px, en ${ruta} Anterior / Siguiente no ocupa lo mismo que la caja`);
         }
       }
@@ -3469,7 +3588,7 @@ async function probarCapsulas(page) {
   await aviso.waitFor({ state: "visible" });
   assert.match(await aviso.locator("a").getAttribute("href"), /\/mi-avance\/#guardar$/);
   await page.reload({ waitUntil: "load" });
-  await page.locator("[data-progreso-texto]").waitFor();
+  await avanceDibujado(page);
   await contestarTarjeta(tarjetas.first());
   await page.waitForFunction(([c, i]) => JSON.parse(localStorage.getItem(`gufa:${c}:${i}`) ?? "{}").completos?.includes("leida"), [datos.curso, id]);
   assert.ok(await primera.locator("[data-leida]").isVisible(), "la cápsula leída muestra su ✓");
@@ -3525,7 +3644,7 @@ async function probarRepasoCapsulas(page) {
   const primera = Object.keys(guardado.autoev).find((k) => k.startsWith("repaso-3-1-"));
   assert.ok(primera, "el repaso queda guardado como repaso-3-1-<pregunta>");
   await page.reload({ waitUntil: "load" });
-  await page.locator("[data-progreso-texto]").waitFor();
+  await avanceDibujado(page);
   await new Promise((ok) => setTimeout(ok, 300));
   assert.equal(await page.locator(".cap-repaso").count(), 0, "contestado, no vuelve el mismo día");
   // Un día después (todo corrido un día para atrás): el que salió mal vuelve, con la misma pregunta.
@@ -3581,10 +3700,10 @@ async function probarFeed(ruta) {
   page.on("pageerror", (e) => errores.push(e.message));
   try {
     await page.goto(base + ruta, { waitUntil: "load" });
-    await page.locator("[data-progreso-texto]").waitFor();
+    await avanceDibujado(page);
     const noEntran = () =>
       page.evaluate(() => {
-        const disponible = innerHeight - document.querySelector(".cap-hilo").offsetHeight;
+        const disponible = innerHeight - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
         return [...document.querySelectorAll(".cap-mazo .cap-tarjeta")]
           .filter((t) => !t.hidden && t.offsetParent !== null)
           .map((t) => ({ id: `${t.closest("li").id}${t.matches("[data-texto]") ? " texto" : " pregunta"} ${[...t.parentElement.children].filter((x) => !x.hidden).indexOf(t) + 1}`, alto: Math.round(t.getBoundingClientRect().height), disponible }))
@@ -3608,7 +3727,7 @@ async function probarFeed(ruta) {
     await cdp.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -3 * 844, speed: 6000, gestureSourceType: "mouse" });
     await page.waitForTimeout(1500);
     const quedo = await page.evaluate(() => {
-      const hilo = document.querySelector(".cap-hilo").offsetHeight;
+      const hilo = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
       const arriba = [...document.querySelectorAll(".cap-mazo .cap-tarjeta")].find((t) => t.offsetParent !== null && Math.abs(t.getBoundingClientRect().top - hilo) < 4);
       return arriba?.dataset.prueba ?? `${arriba?.className} ${arriba?.closest("li")?.id} [${[...document.querySelectorAll(".cap-mazo .cap-tarjeta")].map((t) => Math.round(t.getBoundingClientRect().top))}] y=${scrollY}`;
     });
@@ -3663,7 +3782,7 @@ async function probarTarjetas(ruta) {
     await contexto.route("**/api/**", (r) => r.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
     try {
       await page.goto(base + ruta, { waitUntil: "load" });
-      await page.locator("[data-progreso-texto]").waitFor();
+      await avanceDibujado(page);
       const r = await page.evaluate(() => {
         const problemas = [];
         const rgb = (c) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
@@ -3726,7 +3845,7 @@ async function probarTarjetas(ruta) {
   await contexto.route("**/api/**", (r) => r.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
   try {
     await page.goto(base + ruta, { waitUntil: "load" });
-    await page.locator("[data-progreso-texto]").waitFor();
+    await avanceDibujado(page);
     const r = await page.evaluate(() => {
       const de = (sel) => {
         const x = document.querySelector(sel);
@@ -3755,7 +3874,7 @@ async function probarChipConZoom(ruta) {
   await contexto.route("**/api/**", (r) => r.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
   try {
     await page.goto(base + ruta, { waitUntil: "load" });
-    await page.locator("[data-progreso-texto]").waitFor();
+    await avanceDibujado(page);
     const problemas = await page.evaluate(async () => {
       await document.fonts.ready;
       const chips = [...document.querySelectorAll(".cap-mazo .cap-chip")];
@@ -3800,7 +3919,7 @@ async function probarPlegado(ruta) {
   const plegadas = () => page.evaluate(() => [...document.querySelectorAll(".cap-mazo [data-texto][hidden]")].map((t) => t.closest("li").id));
   try {
     await page.goto(base + ruta, { waitUntil: "load" });
-    await page.locator("[data-progreso-texto]").waitFor();
+    await avanceDibujado(page);
     const capsulas = page.locator(".cap-mazo > li[data-id]");
     if ((await capsulas.count()) < 2) {
       console.log(`ok ${ruta} (plegado: una sola cápsula, nada que probar)`);
@@ -3829,7 +3948,7 @@ async function probarPlegado(ruta) {
     assert.deepEqual(await plegadas(), [], "un gesto fuerte no pliega el texto de la cápsula siguiente");
     assert.equal(await segunda.getAttribute("data-fase"), "leyendo");
     const arriba = await page.evaluate(() => {
-      const hilo = document.querySelector(".cap-hilo").offsetHeight;
+      const hilo = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
       const t = [...document.querySelectorAll(".cap-mazo .cap-tarjeta")].find((x) => x.offsetParent !== null && Math.abs(x.getBoundingClientRect().top - hilo) < 4);
       return t ? `${t.closest("li")?.id} ${t.matches("[data-texto]") ? "texto" : "otra"}` : "ninguna";
     });
@@ -3864,17 +3983,17 @@ async function probarPantallaBaja(ruta) {
     page.on("pageerror", (e) => errores.push(e.message));
     try {
       await page.goto(base + ruta, { waitUntil: "load" });
-      await page.locator("[data-progreso-texto]").waitFor();
+      await avanceDibujado(page);
       for (const li of await page.locator(".cap-mazo > li[data-id]").all()) {
         await contestarTarjeta(li, false);
         const seguir = li.locator(".cap-siguiente");
         const caja = await seguir.boundingBox();
-        const hilo = await page.evaluate(() => document.querySelector(".cap-hilo").offsetHeight);
+        const hilo = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop));
         assert.ok(caja && caja.y >= hilo - 1 && caja.y + caja.height <= alto + 1, `${await li.getAttribute("id")}: contestada, «Seguir» queda a la vista (y=${caja?.y}, alto=${caja?.height})`);
       }
       if (todo) {
         const noEntran = await page.evaluate(() => {
-          const disponible = innerHeight - document.querySelector(".cap-hilo").offsetHeight;
+          const disponible = innerHeight - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
           return [...document.querySelectorAll(".cap-mazo .cap-tarjeta")].filter((t) => t.offsetParent !== null && t.scrollHeight > disponible + 1).map((t) => t.closest("li").id);
         });
         assert.deepEqual(noEntran, [], `contestadas, tarjetas que no entran en ${ancho} × ${alto}`);

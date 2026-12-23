@@ -1,0 +1,92 @@
+// El recorrido de un atajo en el navegador (components/RecorridoAtajo.astro): marca la parte y la sección que se están
+// leyendo, las nombra en el hilo de las pantallas angostas y recuerda la sección, para que el plan ofrezca seguir desde
+// ahí (lib/lugar.ts). No abre la solución ni cambia lo leído.
+import { guardarLugar, type Seccion } from "./lugar";
+
+/** Devuelve cómo volver a mirar dónde se está, para cuando cambia lo que hay en la página. */
+export function iniciarRecorrido(raiz: HTMLElement, curso: string, estaLeida: (id: string) => boolean): (() => void) | undefined {
+  const nav = raiz.querySelector<HTMLElement>("[data-recorrido]");
+  const panel = nav?.querySelector<HTMLElement>(".recorrido-panel");
+  const mazo = raiz.querySelector<HTMLElement>("[data-mazo], [data-continua]");
+  if (!nav || !panel || !mazo) return;
+  const aca = nav.querySelector<HTMLElement>("[data-aca]")!;
+  const ancho = matchMedia("(min-width: 80rem)");
+
+  // Las paradas de la página, en orden: cada sección con su enlace; un repaso intercalado y el final, sin ninguno.
+  interface Parada {
+    el: HTMLElement;
+    enlace?: HTMLAnchorElement;
+  }
+  const enlaces = new Map<HTMLElement, HTMLAnchorElement>();
+  for (const a of nav.querySelectorAll<HTMLAnchorElement>("[data-seccion]")) {
+    const el = document.getElementById(a.hash.slice(1));
+    if (el) enlaces.set(el, a);
+  }
+  const paradas = (): Parada[] =>
+    [...mazo.querySelectorAll<HTMLElement>("[id], .cap-repaso")]
+      .filter((el) => enlaces.has(el) || el.matches(".cap-repaso, #cap-fin"))
+      .map((el) => ({ el, enlace: enlaces.get(el) }));
+
+  let actual: HTMLElement | null | undefined;
+  function medir() {
+    const alto = ancho.matches ? 0 : nav!.offsetHeight;
+    const lista = paradas().filter(({ el }) => el.getClientRects().length > 0);
+    let parada: Parada | undefined;
+    for (const p of lista) if (p.el.getBoundingClientRect().top <= alto + 96) parada = p;
+    // Al fondo de la página, lo último puede no llegar arriba: vale el destino elegido si su comienzo se ve y no quedó
+    // atrás de lo que se está leyendo; si no, el final.
+    if (scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2) {
+      const elegida = lista.findIndex(({ el }) => el.id && el.id === location.hash.slice(1));
+      const vale = elegida >= 0 && elegida >= (parada ? lista.indexOf(parada) : 0) && lista[elegida].el.getBoundingClientRect().top < innerHeight;
+      parada = vale ? lista[elegida] : lista.at(-1);
+    }
+    if (actual === (parada?.el ?? null)) return;
+    actual = parada?.el ?? null;
+    marcar(parada);
+  }
+
+  function marcar(parada?: Parada) {
+    const enlace = parada?.enlace;
+    const parte = enlace?.closest<HTMLElement>("[data-parte]") ?? null;
+    for (const a of nav!.querySelectorAll("[data-seccion][aria-current]")) if (a !== enlace) a.removeAttribute("aria-current");
+    for (const li of nav!.querySelectorAll<HTMLElement>("[data-parte]")) li.toggleAttribute("data-actual", li === parte);
+    enlace?.setAttribute("aria-current", "step");
+    if (!enlace || !parte) {
+      // El título de lo que se ve (un repaso, el final) o, arriba de todo, la unidad.
+      aca.textContent = parada?.el.querySelector("h2")?.textContent?.trim() || aca.dataset.comienzo!;
+      return;
+    }
+    // Primero la sección: si no entra, se corta el nombre de la parte.
+    aca.textContent = `${enlace.textContent} · ${parte.querySelector(".recorrido-parte")!.lastElementChild!.firstChild!.textContent}`;
+    // Releer una parte ya leída no borra por dónde iba en la que falta.
+    if (!estaLeida(parte.dataset.parte!)) guardarLugar(curso, { id: parte.dataset.parte!, seccion: enlace.dataset.seccion as Seccion });
+    // En el riel, que la actual quede a la vista sin mover la página.
+    if (!ancho.matches) return;
+    const caja = nav!.getBoundingClientRect();
+    const fila = enlace.getBoundingClientRect();
+    if (fila.top < caja.top || fila.bottom > caja.bottom) nav!.scrollTop += fila.top - caja.top - caja.height / 3;
+  }
+
+  let pedido = 0;
+  const pedir = () => {
+    pedido ||= requestAnimationFrame(() => {
+      pedido = 0;
+      medir();
+    });
+  };
+  addEventListener("scroll", pedir, { passive: true });
+  addEventListener("resize", pedir);
+  addEventListener("hashchange", pedir);
+  medir();
+
+  // Al elegir un destino, el panel se cierra. Si la ventana se ensancha con él abierto, vuelve a ser parte del riel.
+  const cerrar = () => {
+    if (panel.matches(":popover-open")) panel.hidePopover();
+  };
+  if ("popover" in HTMLElement.prototype) {
+    panel.addEventListener("click", (e) => (e.target as HTMLElement).closest("a") && cerrar());
+    ancho.addEventListener("change", cerrar);
+  }
+  return pedir;
+}
+

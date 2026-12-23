@@ -4,13 +4,14 @@
 // Cada lector recibe el idioma de la página: con traducción (capsula.en.json, texto.en.md) se usa, y si no, el original.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { marked, Marked } from "marked";
+import { marked, Marked, type Token, type Tokens } from "marked";
 import { rutaTraduccion } from "../../../tools/idiomas.mjs";
 import { leerLecciones } from "../../../tools/lecciones.mjs";
 import { conImagenes } from "../../../tools/medios.mjs";
 import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { carpetaUnidad, colorDe, iconoDe, idCapsula, leerDiagrama, partesDe, repasoDe, tipoDe } from "../../../tools/capsulas.mjs";
 import { traductor } from "./textos.ts";
+import type { Seccion } from "./lugar.ts";
 import { estadoTraduccion, leerEn, leerMd, md, mdLinea, original, prefijo, type Cobertura, type Pregunta, type Recurso } from "./contenido.ts";
 
 const carpetas = (): { dir: string; atajo?: "borrador" | "publicado" | "individual"; borrador: boolean }[] => JSON.parse(process.env.GUFA_CAPSULAS ?? "[]");
@@ -198,7 +199,7 @@ export function inicio(c: Curso, idioma = original()) {
   const t = traductor(idioma);
   const enlaces = new Map<string, string>();
   const preguntas = new Map<string, string>();
-  const lecturas = new Set<string>();
+  let tieneIndice = false;
   let cuerpo = texto.replace(/^\s*# .*\n/, "").trim();
   let resumen = "";
   if (c.coleccion === "atajos") {
@@ -223,8 +224,37 @@ export function inicio(c: Curso, idioma = original()) {
     }
     enlaces.set("recursos.json", "#fuentes");
   }
+  const destinoDe = (href: string) => enlaces.get(href.replace(/^\.\//, "").replace(/\.[a-z]{2,3}\.(md|json)$/, ".$1"));
+  // El plan arma su propio índice, con las secciones de cada parte y por dónde seguir. Una lista de INICIO que solo repite
+  // ese índice (cada renglón, enlaces a las partes y nada más) no se muestra otra vez, ni el título que la presenta.
+  const esIndice = (token: Token) =>
+    token.type === "list" &&
+    token.items.every((item: Tokens.ListItem) => {
+      const partes = item.tokens.flatMap((x) => ("tokens" in x && x.tokens ? x.tokens : [x]));
+      const links = partes.filter((x): x is Tokens.Link => x.type === "link");
+      return links.length > 0 && links.every((x) => destinoDe(x.href)?.includes("#c-")) && partes.every((x) => x.type === "link" || /^[\s·]*$/.test(x.raw));
+    });
+  const sinIndice = (tokens: Token[]) => {
+    const quedan: Token[] = [];
+    for (const token of tokens) {
+      if (!esIndice(token)) {
+        quedan.push(token);
+        continue;
+      }
+      const previo = quedan.findLastIndex((x) => x.type !== "space");
+      if (quedan[previo]?.type === "heading") quedan.length = previo;
+    }
+    return quedan;
+  };
   // Solo Markdown en la presentación. El analizador separa comentarios y HTML del texto y del código.
   const presentacion = new Marked({
+    hooks: {
+      processAllTokens(tokens) {
+        if (c.coleccion !== "atajos") return tokens;
+        tieneIndice = tokens.some(esIndice);
+        return sinIndice(tokens);
+      },
+    },
     renderer: {
       html: () => "",
       link(token) {
@@ -238,10 +268,9 @@ export function inicio(c: Curso, idioma = original()) {
     walkTokens(token) {
       if (token.type !== "link" || c.coleccion !== "atajos") return;
       const ruta = token.href.replace(/^\.\//, "");
-      const destino = enlaces.get(ruta.replace(/\.[a-z]{2,3}\.(md|json)$/, ".$1"));
+      const destino = destinoDe(token.href);
       if (destino) {
         token.href = destino;
-        if (ruta.endsWith(".md")) lecturas.add(destino);
       } else if (c.individual && /^(?:[\w-]+\/)*(?:[\w-]+(?:\.[a-z]{2,3})?\.md|[\w-]+\/)$/.test(ruta)) {
         // Las guías, las prácticas y el código viven junto al plan, fuera de las tarjetas.
         const vista = ruta.endsWith("/") ? "tree" : "blob";
@@ -252,7 +281,7 @@ export function inicio(c: Curso, idioma = original()) {
   const html = presentacion.parse(cuerpo, { async: false });
   // El separador forma parte del enlace que se oculta junto a las fuentes en escritorio.
   const contenido = c.coleccion === "atajos" ? html.replaceAll(' · <a href="#fuentes">', ' <a href="#fuentes"><span aria-hidden="true">· </span>') : html;
-  return { html: contenido, idioma: en, resumen, lecturas };
+  return { html: contenido, idioma: en, resumen, tieneIndice };
 }
 
 /** Una pregunta con sus textos ya en HTML, para la tarjeta y para el repaso. */
@@ -302,6 +331,10 @@ export function catalogoDelCurso(c: Curso, idioma = original()) {
     }),
   );
 }
+
+/** Las secciones de una parte de un atajo, en el orden de la página. La práctica y su solución salen de lecciones.json. */
+export const seccionesDe = (lecciones: ReturnType<typeof leccionesDe>, numero: number): Seccion[] =>
+  lecciones?.de(numero).practica ? ["lectura", "practica", "solucion", "memoria"] : ["lectura", "memoria"];
 
 /** Los minutos de las fichas no cubren las lecciones del atajo. */
 export function tieneLecciones(c: Curso) {

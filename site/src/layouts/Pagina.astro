@@ -9,6 +9,7 @@ import "../styles/taller.css";
 import "../styles/gufa.css";
 import Encabezado from "../components/Encabezado.astro";
 import Navegacion from "../components/Navegacion.astro";
+import Migas, { type Miga } from "../components/Migas.astro";
 import Pie from "../components/Pie.astro";
 import Contenidos, { type PasoContenidos } from "../components/Contenidos.astro";
 import PreguntaAlias from "../components/PreguntaAlias.astro";
@@ -34,6 +35,8 @@ interface Props {
   ancho?: "sitio" | "lectura";
   /** Sin los enlaces a la página anterior y la siguiente. */
   sinVecinas?: boolean;
+  /** Dónde estás, en una página que no es de un camino (un atajo): en el lugar de la navegación del camino. */
+  migas?: Miga[];
   /** En una clase: sus pasos, para la barra de contenidos (debajo de la clase actual). */
   pasos?: PasoContenidos[];
   /**
@@ -46,7 +49,7 @@ interface Props {
   /** Fuera de los buscadores (<meta name="robots" content="noindex">): una página que no tiene que salir sola, como una solución. */
   sinIndexar?: boolean;
 }
-const { titulo, idioma, descripcion, tituloPestana, cabecera = "simple", rotulo, ancho = "sitio", sinVecinas = false, pasos, avisos = true, preguntarAlias = false, sinIndexar = false } = Astro.props;
+const { titulo, idioma, descripcion, tituloPestana, cabecera = "simple", rotulo, ancho = "sitio", sinVecinas = false, migas, pasos, avisos = true, preguntarAlias = false, sinIndexar = false } = Astro.props;
 const t = traductor(idioma);
 const ruta = Astro.url.pathname;
 const { barra, recorrido } = barraDePagina(ruta, idioma, planesDeCarreras(idioma), t);
@@ -123,6 +126,7 @@ const resumen = (() => {
     <div class:list={{ "con-contenidos": contenidos }}>
       {contenidos && <Contenidos idioma={idioma} contenidos={contenidos} pasos={pasos} />}
       <main id="main">
+        {migas && <div class:list={["gufa-navegacion", "caja"]}><Migas idioma={idioma} migas={migas} /></div>}
         {barra.length > 0 && <Navegacion idioma={idioma} barra={barra} caja={caja} conContenidos={!!contenidos} />}
         {
           cabecera === "hero" && (

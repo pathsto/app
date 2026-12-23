@@ -3,6 +3,7 @@
 // La llave queda en localStorage como gufa-llave (sin «:», así no viaja con el avance ni la borra «Salir» por error).
 import { cifrar, derivar, descifrar, nuevaClave, type Llave } from "./llave";
 import { archivoDe, avanceDe, esDelAvance, firma, juntar, leerArchivo, type Avance } from "./llevar";
+import { PREFIJO_LUGAR } from "./lugar";
 import { CLAVE_FORO_MIOS, CLAVE_LLAVE, PREFIJO_BORRADOR } from "./local";
 
 export interface Guardada {
@@ -227,7 +228,7 @@ export async function salir(igual = false): Promise<void> {
     }
   }
   try {
-    for (const k of Object.keys(localStorage)) if (esDelAvance(k)) localStorage.removeItem(k);
+    for (const k of Object.keys(localStorage)) if (esDelAvance(k) || k.startsWith(PREFIJO_LUGAR)) localStorage.removeItem(k);
   } catch {
     // Sin localStorage no hay nada que borrar.
   }

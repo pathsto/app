@@ -7,6 +7,7 @@
 // a la barra desde el HTML, así su lugar está reservado antes de que cargue el JS; con JS abre el panel.
 import { traductor } from "../lib/textos";
 import type { Entrada, Grupo } from "../lib/barra";
+import Migas from "./Migas.astro";
 
 interface Props {
   idioma: string;
@@ -32,17 +33,7 @@ const abierta = (e: Entrada): boolean => (e.type === "link" ? e.isCurrent : e.en
 ---
 
 <div class:list={["gufa-navegacion", caja]}>
-  <nav class="migas" aria-label={t("navegacion.migas")}>
-    <ol>
-      {
-        migas.map((m) => (
-          <li>
-            <a href={m.href}>{m.texto}</a>
-          </li>
-        ))
-      }
-    </ol>
-  </nav>
+  <Migas idioma={idioma} migas={migas} />
   {
     conContenidos ? (
       <a class="gufa-contenidos-abrir" href="#contenidos" aria-controls="contenidos">
@@ -111,6 +102,10 @@ const abierta = (e: Entrada): boolean => (e.type === "link" ? e.isCurrent : e.en
     content: "›";
     padding-inline: 0.5rem;
     color: var(--tenue);
+  }
+  .gufa-navegacion .migas [aria-current] {
+    color: var(--tinta);
+    font-weight: 600;
   }
   .gufa-navegacion .migas a {
     display: inline-flex;

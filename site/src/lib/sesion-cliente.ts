@@ -15,6 +15,8 @@ export interface Guardada {
   firma: string | null;
   /** Cuándo se sincronizó por última vez (ms). */
   cuando: number;
+  /** La copia del servidor ya no está (venció o se borró): el link de esta llave no abre nada. */
+  sinCopia?: true;
 }
 
 /** Qué falló, para mostrarlo en el idioma de la página. */
@@ -92,7 +94,7 @@ async function pedir(llave: Llave, metodo: string, cuerpo?: Uint8Array<ArrayBuff
   }
   if (r.ok) return r;
   const datos = (await r.json().catch(() => ({}))) as { codigo?: string; error?: string };
-  if (r.status === 404) throw new ErrorLlave("no-existe", datos.error);
+  if (r.status === 404 && datos.codigo === "no-existe") throw new ErrorLlave("no-existe", datos.error);
   if (r.status === 409 && datos.codigo === "version") throw new ErrorLlave("version", datos.error);
   if (r.status === 429) throw new ErrorLlave("limite", datos.error);
   if (r.status === 413) throw new ErrorLlave("grande", datos.error);
@@ -126,7 +128,7 @@ async function bajar(llave: Llave): Promise<{ avance: Avance; version: number }>
   return { avance, version: Number(r.headers.get("x-version")) || 1 };
 }
 
-/** Crea una llave para el avance de este navegador y sube la primera copia cifrada. */
+/** Crea una llave para el avance de este navegador y sube la primera copia cifrada. Si había una sin copia, la reemplaza. */
 export async function crearLlave(turnstile?: string): Promise<Guardada> {
   const llave = await derivar(nuevaClave());
   const avance = avanceLocal();
@@ -150,26 +152,37 @@ export async function recuperar(clave: string): Promise<{ nombre: string; sumada
   return { nombre: llave.nombre, sumadas: junto.cambiadas };
 }
 
+/** Sincroniza. Si la copia del servidor ya no está, lo anota en la llave; el avance de este navegador queda como estaba. */
+export async function sincronizar(): Promise<"al-dia" | "subido"> {
+  const g = llaveGuardada();
+  if (!g) return "al-dia";
+  try {
+    return await traerYSubir(g);
+  } catch (e) {
+    const ahora = llaveGuardada();
+    if (e instanceof ErrorLlave && e.codigo === "no-existe" && ahora?.clave === g.clave && !ahora.sinCopia) guardarLlave({ ...ahora, sinCopia: true });
+    throw e;
+  }
+}
+
 /**
  * Trae lo del servidor, lo junta con lo de este navegador y, si quedó distinto de lo que había allá, sube el avance junto.
  * Si otro dispositivo escribió en el medio (409), vuelve a empezar una vez.
  */
-export async function sincronizar(): Promise<"al-dia" | "subido"> {
-  const g = llaveGuardada();
-  if (!g) return "al-dia";
+async function traerYSubir(g: Guardada): Promise<"al-dia" | "subido"> {
   const llave = await derivar(g.clave);
   for (let intento = 0; ; intento++) {
     const remoto = await bajar(llave);
     const { avance } = juntarConLocal(remoto.avance);
     const nueva = firma(avance);
     if (nueva === firma(remoto.avance)) {
-      guardarLlave({ ...g, version: remoto.version, firma: nueva, cuando: Date.now() });
+      guardarLlave({ ...g, version: remoto.version, firma: nueva, cuando: Date.now(), sinCopia: undefined });
       return "al-dia";
     }
     try {
       const r = await pedir(llave, "PUT", await empaquetar(llave, avance), { "x-version": String(remoto.version) });
       const { version } = (await r.json()) as { version: number };
-      guardarLlave({ ...g, version, firma: nueva, cuando: Date.now() });
+      guardarLlave({ ...g, version, firma: nueva, cuando: Date.now(), sinCopia: undefined });
       return "subido";
     } catch (e) {
       if (!(e instanceof ErrorLlave && e.codigo === "version") || intento >= 1) throw e;
@@ -216,7 +229,8 @@ export class SinSincronizar extends Error {
 /**
  * Sale de este dispositivo: primero sincroniza, así lo último que se hizo acá queda guardado con la llave; después borra
  * la llave y el avance de este navegador (las preferencias quedan). Si no se pudo sincronizar y acá hay algo que no se
- * subió, no borra nada y tira SinSincronizar: la página pregunta y, si sigue, llama con igual = true.
+ * subió, o la copia del servidor ya no está o pudo vencer (un año sin sincronizar), no borra nada y tira SinSincronizar: la página pregunta
+ * y, si sigue, llama con igual = true.
  */
 export async function salir(igual = false): Promise<void> {
   const g = llaveGuardada();
@@ -224,7 +238,10 @@ export async function salir(igual = false): Promise<void> {
     try {
       await sincronizar();
     } catch (e) {
-      if (firma(avanceLocal()) !== g.firma) throw new SinSincronizar(e);
+      const local = avanceLocal();
+      const pudoVencer = Date.now() - g.cuando >= 365 * 86_400_000;
+      const sinCopia = pudoVencer || (e instanceof ErrorLlave && e.codigo === "no-existe");
+      if ((sinCopia && Object.keys(local).length > 0) || firma(local) !== g.firma) throw new SinSincronizar(e);
     }
   }
   try {

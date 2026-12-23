@@ -367,10 +367,11 @@ async function probarClase(ruta) {
 const avanceDibujado = (page) => page.locator(".cap-hilo-avance:not([hidden])").waitFor({ state: "attached" });
 
 /** Toca un destino de los contenidos de un atajo: en pantallas angostas, abre antes el panel. */
-async function irPorContenidos(page, href) {
+async function irPorContenidos(page, href, desdeElFinal) {
   const boton = page.locator(".recorrido-boton");
   if (await boton.isVisible()) await boton.click();
-  await page.locator(`.recorrido-secciones a[href="${href}"]`).click();
+  // Con JS, las secciones se ven solo en la parte en curso; desde el final de la unidad queda el enlace de la parte.
+  await page.locator(`${desdeElFinal ? ".recorrido-parte" : ".recorrido-secciones a"}[href="${href}"]`).click();
 }
 
 /**
@@ -439,7 +440,7 @@ async function probarRecorrido(page, ruta, width) {
     await page.evaluate((y) => scrollTo(0, y), y);
     await quieta();
   }
-  assert.equal(await page.locator("[data-seccion=lectura][aria-current]").count(), 0, "al fondo no vuelve a la lectura");
+  if (ultima.seccion !== "lectura") assert.equal(await page.locator("[data-seccion=lectura][aria-current]").count(), 0, "al fondo no vuelve a la lectura");
   assert.deepEqual(await lugar(), { id: ultima.id, seccion: ultima.seccion }, "el lugar queda en lo último que se leyó");
   await page.setViewportSize({ width, height: 800 });
   // Releer una parte ya leída no borra por dónde iba en la otra.
@@ -483,12 +484,15 @@ async function probarContinua(ruta) {
         for (const enlace of await page.locator(".cap-continua .gufa-md > p > a:only-child").all()) {
           assert.ok((await enlace.boundingBox()).height >= 44, "el enlace de práctica mide al menos 44 px");
         }
-        const pregunta = await page.locator("[data-pregunta-tarjeta]").first().getAttribute("id");
+        // En una unidad sin preguntas, el destino es el final: con una sola parte, ella misma es el comienzo.
+        const conPreguntas = page.locator("[data-pregunta-tarjeta]");
+        const hayPreguntas = await page.locator('[data-continua] > li:not([data-preguntas=""])[data-preguntas]').count();
+        const pregunta = hayPreguntas ? await conPreguntas.first().getAttribute("id") : "cap-fin";
         await page.goto(base + ruta + "#" + pregunta);
         const lista = page.locator("[data-continua] > li[data-id]");
         assert.equal(await page.locator(".cap-mazo, .cap-tarjeta, [data-preguntame]").count(), 0);
         assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType), "none");
-        await irPorContenidos(page, "#" + await lista.first().getAttribute("id"));
+        await irPorContenidos(page, "#" + await lista.first().getAttribute("id"), !hayPreguntas);
         if (width < 1280 && javaScriptEnabled) assert.equal(await page.locator(".recorrido-panel").isVisible(), false, "al elegir, el panel se cierra");
         if (width < 1280 && !javaScriptEnabled) {
           // Sin JS sigue abierto: no tapa el destino, y el mismo botón lo cierra. (El panel sigue al hilo un cuadro después.)
@@ -520,7 +524,9 @@ async function probarContinua(ruta) {
         assert.ok(await sinDesborde());
         if (javaScriptEnabled) {
           for (const li of await lista.all()) {
-            await contestarTarjeta(li);
+            const marcar = li.locator("[data-marcar] button");
+            if (await marcar.count()) await marcar.click();
+            else await contestarTarjeta(li);
             assert.ok(await li.locator("[data-leida]").isVisible());
           }
           assert.equal((await avance()).length, await lista.count());
@@ -537,7 +543,7 @@ async function probarContinua(ruta) {
             assert.equal(await page.locator("[data-leida]:visible").count(), n);
             await page.goBack();
           }
-        } else {
+        } else if (hayPreguntas) {
           await lista.first().locator(".cap-respuesta summary").first().click();
           assert.ok(await lista.first().locator(".cap-respuesta").first().evaluate((x) => x.open));
         }

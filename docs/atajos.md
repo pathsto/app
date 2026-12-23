@@ -2,13 +2,19 @@
 
 Un atajo con lecciones se escribe en un solo plan, `atajo.json`, con etapas y lecciones en el orden en que se muestran. Reemplaza a `capsulas.json` y `lecciones.json`, y no puede estar junto a ellos. Los atajos que ya usan esos archivos siguen igual ([capsulas.md](capsulas.md#atajos)).
 
-Por ahora la app lo valida y dice qué falta traducir, si le pasás la carpeta. El sitio todavía no lo muestra: no lo sumes a `atajos.json`, porque `npm run validar` sin carpeta y el armado cortan ahí.
-
-El plan va en `atajos/<id>/atajo.json` dentro de una colección, o en la raíz de un repo propio. Hay un ejemplo completo en `tools/fixtures/atajo-lecciones`:
+El plan va en `atajos/<id>/atajo.json` dentro de una colección, o en la raíz de un repo propio. Cada etapa se lee en una página, con sus lecciones una abajo de la otra. Hay un ejemplo completo en `tools/fixtures/atajo-lecciones`:
 
 ```sh
 npm run validar -- tools/fixtures/atajo-lecciones/atajos/entregas-a-tiempo
 npm run traducir -- tools/fixtures/atajo-lecciones/atajos/entregas-a-tiempo --todo
+```
+
+## Publicarlo
+
+En una colección, lo publica `atajos.json`, como a los demás. Un repo propio lleva `estado` en su línea de `caminos.json`, `borrador` o `publicado`. Si falta, el sitio no se arma. El repo de contenido no puede publicarse solo:
+
+```json
+"atajos": [{ "repo": "pathsto/mi-atajo", "estado": "publicado" }]
 ```
 
 ## El plan
@@ -44,7 +50,7 @@ Los dos campos van solo en `atajo.json`, no en la traducción. Nada sale del tí
 - **El tiempo** suma las obligatorias y la más larga de cada grupo. No cambia con lo hecho. Las optativas se muestran aparte. Si hace falta una aclaración, como que lleva más al empezar, va en `nota_tiempo`, en la raíz del plan.
 - **El repaso** trae solo lo que se completó, también de una optativa.
 
-Las reglas están en `site/src/lib/plan-atajo.ts`.
+Las reglas están en `site/src/lib/plan-atajo.ts`. Las páginas todavía no las aplican: muestran todas las lecciones como obligatorias.
 
 Una ficha ayuda a decidir. Si falta, el sitio no deja un hueco:
 
@@ -61,6 +67,8 @@ Declará solo el original de un Markdown: su `.en.md` se busca al lado. Si otro 
 ```json
 "archivos": ["proyecto/LEEME.md", "datos/entregas.csv", "datos/entregas.en.csv"]
 ```
+
+Las lecciones enlazan estos archivos con una ruta relativa, como en GitHub. En inglés, el enlace lleva a la versión en inglés si está declarada; si no, al original.
 
 ## Idiomas
 

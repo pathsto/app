@@ -9,14 +9,13 @@ import "../../../../styles/capsulas.css";
 import "../../../../styles/atajos.css";
 import { idiomas, mdLinea, parametroIdioma, prefijo } from "../../../../lib/contenido";
 import { SECCIONES, SUFIJO } from "../../../../lib/lugar";
-import { cursos, leccionesDe, seccionesDe, tieneLecciones, conMaterial, escritas, inicio, recursos, urlCurso, ancla, idCapsula, tipoDe, catalogoDelCurso, repasoDe, type Curso } from "../../../../lib/capsulas";
-import { traductor } from "../../../../lib/textos";
+import { textosDe, cursos, leccionesDe, seccionesDe, tieneLecciones, conMaterial, escritas, inicio, recursos, urlCurso, ancla, idCapsula, tipoDe, catalogoDelCurso, repasoDe, type Curso } from "../../../../lib/capsulas";
 
 export function getStaticPaths() {
   return idiomas().flatMap((idioma) => cursos(idioma).map((curso) => ({ params: { idioma: parametroIdioma(idioma), coleccion: curso.coleccion, curso: curso.id }, props: { curso, idioma } })));
 }
 const { curso, idioma } = Astro.props as { curso: Curso; idioma: string };
-const t = traductor(idioma);
+const t = textosDe(curso, idioma);
 const atajo = curso.coleccion === "atajos";
 const Principal = atajo ? "div" : Fragment;
 const presentacion = inicio(curso, idioma);
@@ -61,7 +60,7 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
       <section class="seccion cap-unidades" aria-labelledby="unidades-titulo">
         <h2 id="unidades-titulo">{t("capsulas.unidades")}</h2>
         {!atajo && <p>{t("capsulas.unidadesBajada")}</p>}
-        {atajo && curso.unidades.length === 1 && !presentacion?.tieneIndice && <p>{t("atajos.orden")}</p>}
+        {atajo && !curso.etapas && curso.unidades.length === 1 && !presentacion?.tieneIndice && <p>{t("atajos.orden")}</p>}
         {
           curso.unidades.map((u) => {
             const hay = escritas(u).length > 0;
@@ -81,7 +80,7 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
                       const parte = `${urlCurso(idioma, curso, u.id)}#${ancla(k.numero)}`;
                       return k.carpeta ? (
                         <li class="fila" data-id={idCapsula(u, k)}>
-                          <span class="num" aria-hidden="true">{k.numero}</span>
+                          <span class="num" aria-hidden="true">{k.posicion ?? k.numero}</span>
                           <div class="fila-cuerpo">
                             <a class="fila-titulo" href={parte}>{k.titulo}</a>
                             <span class="sr-only" hidden data-leida> ({t("atajos.leida")})</span>

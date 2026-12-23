@@ -17,8 +17,7 @@ import Seguir from "../../../../components/Seguir.astro";
 import "../../../../styles/capsulas.css";
 import "../../../../styles/atajos.css";
 import { idiomas, parametroIdioma, prefijo, mdLinea } from "../../../../lib/contenido";
-import { leccionesDe, cursos, conMaterial, escritas, capsula, recursos, urlCurso, ancla, idCapsula, preguntaHtml, catalogoDelCurso, repasoDe, colorDe, iconoDe, rotuloDe, seccionesDe, type Curso, type Unidad } from "../../../../lib/capsulas";
-import { traductor } from "../../../../lib/textos";
+import { textosDe, leccionesDe, cursos, conMaterial, escritas, capsula, recursos, urlCurso, ancla, idCapsula, preguntaHtml, catalogoDelCurso, repasoDe, colorDe, iconoDe, rotuloDe, seccionesDe, type Curso, type Unidad } from "../../../../lib/capsulas";
 import { SUFIJO, type Seccion } from "../../../../lib/lugar";
 import { MARCA } from "../../../../lib/marca";
 import { enLista } from "../../../../lib/traductor";
@@ -29,7 +28,7 @@ export function getStaticPaths() {
   );
 }
 const { curso, unidad, idioma } = Astro.props as { curso: Curso; unidad: Unidad; idioma: string };
-const t = traductor(idioma);
+const t = textosDe(curso, idioma);
 const fichas = recursos(curso, idioma);
 const lista = escritas(unidad).map((k) => capsula(curso, unidad, k, idioma));
 const total = lista.length;
@@ -42,7 +41,7 @@ const alCurso = urlCurso(idioma, curso);
 const hilo = t("capsulas.hilo", { n: unidad.numero, titulo: unidad.titulo });
 const atajo = curso.coleccion === "atajos";
 // Las secciones de cada parte, en el orden de la página: las mismas en el recorrido, en el plan y al seguir.
-const partes: ParteAtajo[] = atajo ? lista.map((c) => ({ id: idCapsula(unidad, c), numero: c.numero, titulo: c.titulo, ancla: ancla(c.numero), secciones: seccionesDe(lecciones, c.numero, c.preguntas.length > 0) })) : [];
+const partes: ParteAtajo[] = atajo ? lista.map((c) => ({ id: idCapsula(unidad, c), numero: c.posicion, titulo: c.titulo, ancla: ancla(c.numero), secciones: seccionesDe(lecciones, c.numero, c.preguntas.length > 0) })) : [];
 const nombre = (s: Seccion) => t(`atajos.secciones.${s}`);
 const migas = atajo ? [{ texto: t("atajos.titulo"), href: `${prefijo(idioma)}/atajos/` }, { texto: curso.titulo, href: alCurso }, { texto: t("capsulas.unidad", { n: unidad.numero }) }] : undefined;
 const Cuerpo = atajo ? "div" : Fragment;
@@ -77,7 +76,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
       </header>
     )}
     {atajo ? (
-      <Recorrido idioma={idioma} titulo={curso.titulo} plan={alCurso} partes={partes} aca={t("capsulas.unidad", { n: unidad.numero })} rotulo={t("atajos.unidadDe", { n: unidad.numero, total: curso.unidades.length })} />
+      <Recorrido curso={curso} idioma={idioma} titulo={curso.titulo} plan={alCurso} partes={partes} aca={t("capsulas.unidad", { n: unidad.numero })} rotulo={t("atajos.unidadDe", { n: unidad.numero, total: curso.unidades.length })} />
     ) : (
       <nav class="cap-hilo" aria-label={hilo}>
         <a href={alCurso} class="cap-hilo-curso">{curso.titulo}</a>
@@ -144,7 +143,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
               <article>
                 {lecciones && extra ? (
                   <>
-                    <h2 id={`${a}-titulo`}>{c.numero}. {c.titulo} <span class="cap-leida" hidden data-leida>✓</span></h2>
+                    <h2 id={`${a}-titulo`}>{c.posicion}. {c.titulo} <span class="cap-leida" hidden data-leida>✓</span></h2>
                     {extra.lectura ? <Md html={extra.lectura} idioma={lecciones.idioma} pagina={idioma} /> : c.partes.map((parte) => (
                       <>
                         {parte.titulo && <h3 set:html={mdLinea(parte.titulo)} />}
@@ -157,10 +156,12 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                         <section class="cap-practica" id={`${a}${SUFIJO.practica}`} aria-labelledby={`${a}-practica-titulo`}>
                           <h3 id={`${a}-practica-titulo`}>{t("capsulas.practica")}</h3>
                           <Md html={extra.practica} idioma={lecciones.idioma} pagina={idioma} />
-                          <details id={`${a}${SUFIJO.solucion}`}>
-                            <summary>{t("capsulas.solucion")}</summary>
-                            <Md html={extra.solucion} idioma={lecciones.idioma} pagina={idioma} />
-                          </details>
+                          {extra.solucion && (
+                            <details id={`${a}${SUFIJO.solucion}`}>
+                              <summary>{t("capsulas.solucion")}</summary>
+                              <Md html={extra.solucion} idioma={lecciones.idioma} pagina={idioma} />
+                            </details>
+                          )}
                         </section>
                       </>
                     )}

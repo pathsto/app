@@ -2192,7 +2192,7 @@ async function probarSoluciones(rutas) {
 
 /**
  * El JSON de un <script> (Mi avance) leído por el navegador: ningún texto lo cierra, agrega HTML ni llega cambiado. Y que
- * Mi avance lo use: sus enunciados traen HTML (<code>), así que sin escapar habría algún «<».
+ * Mi avance lo use: sus enunciados suelen traer HTML (<code>), y sin escapar habría algún «<».
  */
 async function probarJsonEnScript() {
   const contexto = await navegador.newContext();
@@ -2209,13 +2209,7 @@ async function probarJsonEnScript() {
       }));
       assert.deepEqual(leido, { valor, hijos: ["SCRIPT", "P"], cuerpo: "después", inyectado: false }, `con ${JSON.stringify(texto)}`);
     }
-    for (const ruta of ["/mi-avance/", "/en/mi-avance/"]) {
-      const archivo = join(DIST, ruta, "index.html");
-      if (!existsSync(archivo)) continue;
-      const [, json] = /<script[^>]* data-avance-datos[^>]*>([^]*?)<\/script>/.exec(readFileSync(archivo, "utf8"));
-      assert.ok(json.includes("\\u003c") && !json.includes("<"), `los datos de ${ruta} no van escapados`);
-      assert.ok(JSON.parse(json).catalogo.length > 0);
-    }
+    for (const prefijo of ["", "en"]) if (existsSync(join(DIST, prefijo, "mi-avance/index.html"))) assert.ok(datosDeMiAvance(prefijo).catalogo.length > 0);
     console.log(`ok JSON en un <script> (${HOSTILES.length} textos que intentan cerrarlo o cambiarlo)`);
   } catch (e) {
     fallas.push("JSON en un <script>");
@@ -3001,6 +2995,30 @@ async function probarVerdaderoFalso(page) {
   return `lo que ya se enseñó: ${hecho}; completa: ${completa.hecho}`;
 }
 
+/**
+ * Los criterios que la prueba tiene que dejar afuera, sin creerle a la página: salen del plan del tramo que lleva Mi avance
+ * (qué clases cubre la evaluación y cuáles están escritas). Con todas o ninguna escrita la prueba es una sola, la completa;
+ * si no, queda afuera cada criterio sin clases o con alguna sin escribir. Es la regla de site/src/lib/cobertura.ts.
+ */
+function fueraDeLaPrueba(page, { ambito, materia, criterios }) {
+  const prefijo = new URL(page.url()).pathname.startsWith("/en/") ? "en" : "";
+  const plan = Object.values(datosDeMiAvance(prefijo).planes).flat().find((m) => m.ambito === ambito && m.id === materia);
+  const escritas = new Set(plan.clases.map((c) => c.numero));
+  const tramo = [...new Set(plan.evaluacion?.clases ?? [])];
+  const cubiertas = tramo.length || plan.clasesEnPrograma;
+  const deEsas = tramo.length ? tramo.filter((n) => escritas.has(n)).length : escritas.size;
+  if (deEsas === 0 || deEsas >= cubiertas) return [];
+  return criterios.filter((c) => !c.clases.length || c.clases.some((n) => !escritas.has(n))).map((c) => c.prefijo);
+}
+
+/** Los datos de Mi avance («» o «en»), leídos del sitio armado. Ningún texto de adentro puede traer un «<» sin escapar. */
+function datosDeMiAvance(prefijo) {
+  const html = readFileSync(join(DIST, prefijo, "mi-avance/index.html"), "utf8");
+  const [, json] = /<script[^>]* data-avance-datos[^>]*>([^]*?)<\/script>/.exec(html);
+  assert.ok(!json.includes("<"), `los datos de ${prefijo}/mi-avance/ no van escapados`);
+  return JSON.parse(json);
+}
+
 /** Una de las dos pruebas: sorteo, corrección, puntaje, explicaciones, otro intento y el resultado guardado. */
 async function probarIntentosVf(page) {
   const raiz = page.locator("#vf");
@@ -3008,11 +3026,7 @@ async function probarIntentosVf(page) {
   const datos = await raiz.evaluate((el) => ({ ...el.dataset, criterios: JSON.parse(el.dataset.criterios) }));
   const minimo = Number(datos.minimoPorCriterio);
   const fuera = JSON.parse(datos.fuera ?? "[]");
-  // Lo que queda afuera no se le cree a la página: sale de las clases de cada criterio y de cuáles están escritas (tienen
-  // enlace). Con todas o con ninguna escrita, la prueba es una sola, la completa.
-  const escritas = datos.criterios.flatMap((c) => c.repasar).map((x) => !!x.href);
-  const sinEnsenar = datos.criterios.filter((c) => !c.clases.length || c.repasar.length < c.clases.length || c.repasar.some((x) => !x.href)).map((c) => c.prefijo);
-  if (escritas.length) assert.deepEqual(fuera, escritas.every(Boolean) || !escritas.some(Boolean) ? [] : sinEnsenar, "lo que queda afuera no coincide con las clases escritas");
+  assert.deepEqual(fuera, fueraDeLaPrueba(page, datos), "lo que queda afuera no coincide con las clases escritas");
   const ensenados = datos.criterios.filter((c) => !fuera.includes(c.prefijo));
   const parcial = fuera.length > 0 && ensenados.length > 0 && !new URL(page.url()).searchParams.has("completa");
   const criterios = parcial ? ensenados : datos.criterios;

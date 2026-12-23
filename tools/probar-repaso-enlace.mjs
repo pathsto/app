@@ -1,0 +1,113 @@
+// Prueba en WebKit y Chromium: con un repaso pendiente, un enlace directo a una lección lleva a esa lección. El repaso entra
+// arriba cuando la página ya saltó al ancla; WebKit no compensa ese cambio y Chromium, a veces.
+// Uso: node tools/probar-repaso-enlace.mjs <carpeta del sitio armado>
+import assert from "node:assert/strict";
+import { createReadStream, existsSync, statSync } from "node:fs";
+import { createServer } from "node:http";
+import { extname, join, resolve } from "node:path";
+import { chromium, webkit } from "playwright";
+
+const DIST = resolve(process.argv[2]);
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };
+const srv = createServer((req, res) => {
+  let ruta = join(DIST, decodeURIComponent(new URL(req.url, "http://x").pathname));
+  if (ruta.startsWith(DIST) && existsSync(ruta) && statSync(ruta).isDirectory()) ruta = join(ruta, "index.html");
+  if (!ruta.startsWith(DIST) || !existsSync(ruta)) return res.writeHead(404).end();
+  res.writeHead(200, { "content-type": TIPOS[extname(ruta)] ?? "application/octet-stream" });
+  // Las preguntas del repaso llegan cuando la página ya está en el ancla.
+  setTimeout(() => createReadStream(ruta).pipe(res), ruta.endsWith("preguntas.json") ? 400 : 0);
+});
+await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
+const base = `http://127.0.0.1:${srv.address().port}`;
+const CONTINUA = "/atajos/entregas-a-tiempo/";
+// En el mazo, cada tarjeta ocupa la pantalla y se acomoda sola.
+const CAPSULAS = "/capsulas/capsulas-ficticias/";
+const TALLER = "/atajos/taller-ficticio/";
+try {
+  await Promise.all([webkit, chromium].map(async (motor) => {
+    const navegador = await motor.launch();
+    // En Mac, WebKit recorre los enlaces y botones con Opción+Tab.
+    const tecla = motor === webkit && process.platform === "darwin" ? "Alt+" : "";
+    try {
+      for (const width of [390, 1280]) {
+        const page = await (await navegador.newContext({ viewport: { width, height: 800 } })).newPage();
+        const top = (id) => page.evaluate((id) => Math.round(document.getElementById(id).getBoundingClientRect().top), id);
+        const quieta = () => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+        /** Abre una dirección con esas lecciones leídas hace dos días. mover: lo que hace la persona antes de que llegue el repaso. */
+        const abrir = async (inicio, leidas, resto, mover, letra) => {
+          await page.goto(base + inicio);
+          await page.evaluate(([curso, leidas, leida]) => {
+            localStorage.clear();
+            for (const id of leidas) localStorage.setItem(`gufa:${curso}:${id}`, JSON.stringify({ completos: ["leida"], fechas: { leida } }));
+          }, [inicio.split("/")[2], leidas, new Date(Date.now() - 2 * 86_400_000).toISOString()]);
+          await page.goto(base + inicio + resto);
+          if (letra) {
+            await page.addStyleTag({ content: `html { font-size: ${letra} }` });
+            await page.evaluate(() => dispatchEvent(new Event("resize")));
+            await page.waitForFunction(() => "snapLibre" in document.documentElement.dataset);
+          }
+          if (mover) {
+            await mover();
+            await page.waitForTimeout(100); // WebKit acomoda la página un momento después de moverla, con repaso o sin él
+          }
+          const antes = mover && (await Promise.all(["c-01", "c-02"].map(top)));
+          if (mover) assert.equal(await page.locator(".cap-repaso").count(), 0, "se mide antes del repaso");
+          if (leidas.length) await page.waitForSelector(".cap-repaso", { state: "attached" });
+          else await page.waitForTimeout(500);
+          await quieta(); // por si el navegador también compensa
+          return antes;
+        };
+        // Con el repaso arriba, cada enlace deja su destino donde queda sin repaso.
+        for (const [inicio, leidas, resto] of [
+          [CONTINUA, ["pedido/01"], "informe/#c-01"],
+          [CONTINUA, ["pedido/01"], "pedido/#c-02"],
+          [CONTINUA, ["pedido/01", "entrega/03", "entrega/01"], "entrega/#c-04"],
+          [CONTINUA, ["pedido/01"], "entrega/#c-03-practica"],
+          [CAPSULAS, ["mirar/01"], "mirar/#c-02"],
+          [CAPSULAS, ["mirar/01"], "mirar/#c-02-pregunta-1"],
+          [CAPSULAS, ["mirar/01"], "mirar/#cap-fin"],
+          [TALLER, ["entrada/01"], "cierre/#c-01"],
+        ]) {
+          const id = resto.split("#")[1];
+          const caso = `${motor.name()} ${width} ${inicio}${resto}`;
+          await abrir(inicio, [], resto);
+          const donde = await top(id);
+          await abrir(inicio, leidas, resto);
+          assert.ok(await page.evaluate((id) => document.querySelector(".cap-repaso").compareDocumentPosition(document.getElementById(id)) & Node.DOCUMENT_POSITION_FOLLOWING, id), `${caso}: el repaso entra arriba`);
+          assert.ok(Math.abs((await top(id)) - donde) <= 2, `${caso}: a ${await top(id)} px, sin repaso queda a ${donde}`);
+          if (inicio !== CONTINUA || !/^c-\d+$/.test(id)) continue;
+          // La lección tiene el foco, nombrada por su título, que se ve. Hacia atrás se llega al repaso, y hacia adelante se vuelve.
+          const aca = () => page.evaluate(() => [!!document.activeElement.closest(".cap-repaso"), location.hash]);
+          assert.equal(await page.evaluate(() => document.activeElement.id), id, `${caso}: foco`);
+          assert.ok(await page.evaluate((id) => {
+            const titulo = document.getElementById(document.getElementById(id).getAttribute("aria-labelledby"));
+            const { x, y, height } = titulo.getBoundingClientRect();
+            return titulo.contains(document.elementFromPoint(x + 5, y + height / 2));
+          }, id), `${caso}: el título se ve`);
+          await page.keyboard.press(`${tecla}Shift+Tab`);
+          assert.deepEqual(await aca(), [true, `#${id}`], `${caso}: al repaso, sin perder el destino`);
+          await page.keyboard.press(`${tecla}Tab`);
+          assert.ok(await page.evaluate((id) => document.getElementById(id).contains(document.activeElement), id), `${caso}: de vuelta en la lección`);
+        }
+        // Si la persona ya se movió, manda lo que está leyendo: subió a releer la anterior, o bajó sin un enlace.
+        const llevar = (id, y) => () => page.evaluate(([id, y]) => scrollBy({ top: document.getElementById(id).getBoundingClientRect().top - y, behavior: "instant" }), [id, y]);
+        for (const [resto, mover, i] of [["pedido/#c-02", llevar("c-02", 500), 0], ["pedido/", llevar("c-02", 300), 1], ["pedido/", llevar("c-02", 20), 1]]) {
+          const antes = await abrir(CONTINUA, ["pedido/01"], resto, mover);
+          const ahora = await top(["c-01", "c-02"][i]);
+          assert.ok(Math.abs(ahora - antes[i]) <= 2, `${motor.name()} ${width} ${resto}, ya se movió: de ${antes[i]} a ${ahora}`);
+        }
+        // En el celular, con letra grande una tarjeta del mazo no entra en la pantalla: quien va por la mitad no vuelve al comienzo.
+        if (width === 390) {
+          const [, antes] = await abrir(CAPSULAS, ["mirar/01"], "mirar/#c-02", llevar("c-02", -900), "200%");
+          assert.ok(antes < -600, `la tarjeta es más alta que la pantalla: ${antes}`);
+          assert.ok(Math.abs((await top("c-02")) - antes) <= 2, `${motor.name()} ${width}, tarjeta alta: de ${antes} a ${await top("c-02")}`);
+        }
+        console.log(`ok ${motor.name()} ${width}px`);
+      }
+    } finally {
+      await navegador.close();
+    }
+  }));
+} finally {
+  srv.close();
+}

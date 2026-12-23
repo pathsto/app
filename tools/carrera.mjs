@@ -15,7 +15,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CONFIG, CONFIG_VIEJA, esCamino, rutaPlan, normalizarConfig, normalizarPlan } from "./formato.mjs";
+import { CONFIG, CONFIG_VIEJA, esCamino, rutaPlan, planDeCurso, normalizarConfig, normalizarPlan } from "./formato.mjs";
 
 export const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -33,7 +33,7 @@ const leerConfig = (archivo) => {
   const config = normalizarConfig(JSON.parse(readFileSync(archivo, "utf8")));
   const desde = dirname(archivo);
   const repoADir = ({ repo, dir, rama }) => ({ repo, rama: rama ?? "main", dir: resolve(desde, dir ?? join("..", basename(repo))) });
-  return { carreras: (config.carreras ?? []).map(repoADir), bases: (config.bases ?? []).map(repoADir), capsulas: (config.capsulas ?? []).map(repoADir), atajos: (config.atajos ?? []).map(repoADir) };
+  return { carreras: (config.carreras ?? []).map(repoADir), bases: (config.bases ?? []).map(repoADir), capsulas: (config.capsulas ?? []).map(repoADir), atajos: (config.atajos ?? []).map((a) => ({ ...repoADir(a), estado: a.estado })) };
 };
 
 /**
@@ -130,41 +130,65 @@ export function atajosConfigurados(archivo = archivoConfig()) {
   return leerConfig(archivo).atajos;
 }
 
+const ESTADOS = ["borrador", "publicado"];
+
 /** El índice da el orden y el estado. Cada plan da los títulos en los distintos idiomas.
  * Las carpetas nuevas también se descubren antes de agregarlas al índice. */
-export function descubrirAtajos({ dir, repo }) {
+export function descubrirAtajos({ dir, repo, estado, enLista }) {
+  const deLaApp = estado && { estado };
+  if (estado !== undefined && !ESTADOS.includes(estado)) throw new Error(`caminos.json: el estado de ${repo ?? basename(dir)} tiene que ser borrador o publicado`);
   if (!existsSync(dir)) throw new Error(`No encuentro el repo de atajos en ${dir}. Revisá ATAJOS o cloná ${repo ?? "el repo"}.`);
   // En un repo de un solo atajo, la carpeta del clon puede llamarse distinto del id.
-  if (existsSync(join(dir, "capsulas.json"))) return [{ dir, repo, atajo: "individual" }];
+  // Con el estado escrito en la app, el repo no puede publicarse después cambiando de archivo.
+  if (enLista && !estado && planDeCurso(dir) === "atajo.json") throw new Error(`caminos.json: ${repo ?? basename(dir)} tiene atajo.json en la raíz. Agregá "estado": "borrador" (o "publicado") en su línea`);
+  if (planDeCurso(dir)) return [{ dir, repo, atajo: "individual", ...deLaApp }];
   const raizAtajos = join(dir, "atajos");
   const ruta = join(dir, "atajos.json");
   const indice = existsSync(ruta) ? JSON.parse(readFileSync(ruta, "utf8")).atajos : [];
   const entradas = new Map();
   for (const item of indice) {
-    if (!/^[a-z0-9-]+$/.test(item.id) || item.carpeta !== item.id || entradas.has(item.id) || !["borrador", "publicado"].includes(item.estado))
+    if (!/^[a-z0-9-]+$/.test(item.id) || item.carpeta !== item.id || entradas.has(item.id) || !ESTADOS.includes(item.estado))
       throw new Error(`${ruta}: entrada inválida o repetida para ${item.id}`);
     entradas.set(item.id, item.estado);
   }
   const carpetas = existsSync(raizAtajos) ? readdirSync(raizAtajos, { withFileTypes: true }) : [];
-  const nombres = carpetas.filter((e) => e.isDirectory() && !e.name.startsWith(".") && existsSync(join(raizAtajos, e.name, "capsulas.json"))).map((e) => e.name).sort();
+  const nombres = carpetas.filter((e) => e.isDirectory() && !e.name.startsWith(".") && planDeCurso(join(raizAtajos, e.name))).map((e) => e.name).sort();
   for (const nombre of entradas.keys())
-    if (!nombres.includes(nombre)) throw new Error(`${ruta}: falta atajos/${nombre}/capsulas.json`);
+    if (!nombres.includes(nombre)) throw new Error(`${ruta}: falta atajos/${nombre}/atajo.json (o capsulas.json)`);
   for (const nombre of nombres)
     if (!entradas.has(nombre)) entradas.set(nombre, "borrador");
-  return [...entradas].map(([nombre, estado]) => ({ dir: join(raizAtajos, nombre), repo, atajo: estado }));
+  return [...entradas].map(([nombre, estado]) => ({ dir: join(raizAtajos, nombre), repo, atajo: estado, ...deLaApp }));
+}
+
+/**
+ * Si un curso que da cursos() se muestra como borrador. Manda el "estado" de su línea en caminos.json: el repo de contenido
+ * no puede publicarse solo. Sin estado, una colección hace caso a su índice; un atajo.json en la raíz de una carpeta suelta,
+ * sin línea, es un borrador. null si lo dicen las cápsulas, en un repo propio con capsulas.json.
+ */
+export function esBorrador({ atajo, estado }, plan) {
+  if (estado === "borrador") return true;
+  if (atajo !== "individual") return atajo === "borrador";
+  return plan.etapas ? estado !== "publicado" : null;
 }
 
 /** Cada atajo usa el mismo plan, validador y lector de traducciones que un curso en cápsulas. */
 export function cursos(env = process.env) {
-  const repos = env.ATAJOS !== undefined ? carpetas(env.ATAJOS) : sueltas(env) ? [] : atajosConfigurados(archivoConfig(env));
-  return [...capsulas(env), ...repos.flatMap(descubrirAtajos)];
+  // De una carpeta suelta, el estado sale de la línea con el nombre de su clon (tools/traer-carreras.mjs), nunca de su plan.
+  const deLaLinea = (dir) => {
+    const linea = atajosConfigurados(archivoConfig(env)).find((a) => basename(a.repo) === basename(dir));
+    return linea && { estado: linea.estado, enLista: true };
+  };
+  const repos = env.ATAJOS !== undefined ? carpetas(env.ATAJOS).map((a) => ({ ...a, ...deLaLinea(a.dir) })) : sueltas(env) ? [] : atajosConfigurados(archivoConfig(env)).map((a) => ({ ...a, enLista: true }));
+  const enCapsulas = capsulas(env);
+  for (const { dir } of enCapsulas) if (planDeCurso(dir) === "atajo.json") throw new Error(`${dir}: un atajo.json va en "atajos" de caminos.json, no en "capsulas"`);
+  return [...enCapsulas, ...repos.flatMap(descubrirAtajos)];
 }
 
 /** null si en dir hay un curso en cápsulas; si no, qué hacer para tenerlo. */
 export function faltaCapsulas(dir, repo) {
-  if (existsSync(join(dir, "capsulas.json"))) return null;
+  if (planDeCurso(dir)) return null;
   return [
-    `no encuentro el curso en cápsulas: falta ${join(dir, "capsulas.json")}.`,
+    `no encuentro el curso: falta ${join(dir, "atajo.json")} (o capsulas.json).`,
     ...(repo ? ["Cloná el repo del curso:", `  git clone https://github.com/${repo} ${dir}`] : []),
     "Los cursos en cápsulas se configuran en caminos.json (\"capsulas\"); para usar otra carpeta, indicala con CAPSULAS.",
   ].join("\n");

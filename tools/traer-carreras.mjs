@@ -9,6 +9,7 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { configuradas, basesConfiguradas, capsulasConfiguradas, atajosConfigurados, descubrirAtajos, repoVigente } from "./carrera.mjs";
+import { planDeCurso } from "./formato.mjs";
 
 const args = process.argv.slice(2);
 const locales = [];
@@ -26,11 +27,11 @@ function copiasLocales(dirs) {
       if (existsSync(join(c, "atajos.json"))) {
         const [primero] = descubrirAtajos({ dir: c });
         if (primero) {
-          const { repo } = JSON.parse(readFileSync(join(primero.dir, "capsulas.json"), "utf8"));
+          const { repo } = JSON.parse(readFileSync(join(primero.dir, planDeCurso(primero.dir)), "utf8"));
           if (repo) porRepo.set(repoVigente(repo), c);
         }
       }
-      for (const archivo of ["camino.json", "carrera.json", "base.json", "capsulas.json"]) {
+      for (const archivo of ["camino.json", "carrera.json", "base.json", "atajo.json", "capsulas.json"]) {
         const ruta = join(c, archivo);
         if (!existsSync(ruta)) continue;
         const { repo } = JSON.parse(readFileSync(ruta, "utf8"));

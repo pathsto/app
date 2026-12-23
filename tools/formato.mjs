@@ -77,6 +77,9 @@ export function normalizarPlan(plan) {
   return { ...resto, materias: tramos };
 }
 
+/** El plan de un atajo o de un curso en cápsulas: atajo.json (docs/atajos.md) o capsulas.json. null si no hay. */
+export const planDeCurso = (dir) => ["atajo.json", "capsulas.json"].find((n) => existsSync(join(dir, n))) ?? null;
+
 /** La lista de la app con los nombres de adentro: "caminos" pasa a "carreras". */
 export function normalizarConfig(config) {
   if (!config || typeof config !== "object" || !("caminos" in config)) return config;

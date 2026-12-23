@@ -1,10 +1,10 @@
 // @ts-check
 import { defineConfig } from "astro/config";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { carreras as configuradas, bases as basesConfiguradas, cursos, faltaCarrera, faltaBase, faltaCapsulas, RESERVADAS, renombres } from "../tools/carrera.mjs";
+import { carreras as configuradas, bases as basesConfiguradas, cursos, faltaCarrera, faltaBase, faltaCapsulas, esBorrador, RESERVADAS, renombres } from "../tools/carrera.mjs";
 import { enOrden } from "../tools/capsulas.mjs";
 import { idiomasDe } from "../tools/idiomas.mjs";
-import { rutaPlan } from "../tools/formato.mjs";
+import { planDeCurso, rutaPlan } from "../tools/formato.mjs";
 import { RUTA_CACHE } from "../tools/wikipedia.mjs";
 
 // Los caminos y las bases de tramos comunes salen de caminos.json (o de CAMINOS / CARRERAS / CONTENT_DIR y BASES).
@@ -22,7 +22,8 @@ const listaBases = basesConfiguradas().filter(({ dir, repo }) => {
   return !falta;
 });
 // Los cursos en cápsulas (docs/capsulas.md): uno de carreras.json que no está es un error, como una carrera.
-const listaCapsulas = cursos();
+// Las páginas todavía no leen atajo.json: hasta entonces no se arma ni se enlaza nada de un atajo así.
+const listaCapsulas = cursos().filter(({ dir }) => planDeCurso(dir) !== "atajo.json");
 for (const { dir, repo } of listaCapsulas) {
   const falta = faltaCapsulas(dir, repo);
   if (falta) throw new Error(falta);
@@ -48,12 +49,11 @@ for (const { dir } of listaBases) {
   const original = idiomasDe(leerJson(`${dir}/base.json`))[0];
   if (original !== ORIGINAL) throw new Error(`${dir}: el original de las materias comunes está en ${original} y el de las carreras en ${ORIGINAL}`);
 }
-const planes = listaCapsulas.map(({ dir }) => leerJson(`${dir}/capsulas.json`));
-process.env.GUFA_CAPSULAS = JSON.stringify(listaCapsulas.map(({ dir, atajo }, i) => {
-  // Sin índice común, las propias cápsulas indican si el atajo sigue en borrador.
-  const borrador = atajo === "individual"
-    ? enOrden(planes[i], dir).some((c) => !c.dir || leerJson(`${c.dir}/capsula.json`).estado !== "publicada")
-    : atajo === "borrador";
+const planes = listaCapsulas.map(({ dir }) => leerJson(`${dir}/${planDeCurso(dir)}`));
+process.env.GUFA_CAPSULAS = JSON.stringify(listaCapsulas.map((entrada, i) => {
+  const { dir, atajo } = entrada;
+  // Sin índice común ni atajo.json, las propias cápsulas indican si el atajo sigue en borrador.
+  const borrador = esBorrador(entrada, planes[i]) ?? enOrden(planes[i], dir).some((c) => !c.dir || leerJson(`${c.dir}/capsula.json`).estado !== "publicada");
   return { dir, atajo, borrador };
 }));
 const porCurso = planes.map((plan) => idiomasDe(plan));

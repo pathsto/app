@@ -38,7 +38,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { basename, join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { carreras, bases, cursos, leerBases, faltaCarrera, faltaBase, faltaCapsulas, RESERVADAS, conReposVigentes, avisosDeRepos } from "./carrera.mjs";
-import { leerLecciones } from "./lecciones.mjs";
+import { leerLecciones, revisarInicio } from "./lecciones.mjs";
 import { validarCapsulas } from "./capsulas.mjs";
 import { PLAN_ATAJO, validarAtajo } from "./atajo.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura } from "./idiomas.mjs";
@@ -49,7 +49,7 @@ import { revisarMedios } from "./medios.mjs";
 import { erroresDeDecision, elegirDecision, reusosEnPrueba } from "./decision.mjs";
 import { revisarWikipedia } from "./wikipedia.mjs";
 import { generarIndice, revisarIndice } from "./indice.mjs";
-import { esCamino, planDeCamino, rutaPlan, normalizarPlan, avisosDeFormato, carpetaTramos, dirTramo, rutaTramo, archivoTramo } from "./formato.mjs";
+import { esCamino, planDeCamino, planDeCurso, rutaPlan, normalizarPlan, avisosDeFormato, carpetaTramos, dirTramo, rutaTramo, archivoTramo } from "./formato.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const schemasDir = join(raiz, "schemas");
@@ -155,13 +155,14 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
       reservadas: RESERVADAS,
       traducciones: (idiomas, errores, avisos) => validarTraducciones(contentDir, idiomas, errores, avisos, conLecciones, esAtajo),
     };
-    if (esAtajo) return validarAtajo(contentDir, opciones);
-    const resultado = validarCapsulas(contentDir, opciones);
+    const resultado = esAtajo ? validarAtajo(contentDir, opciones) : validarCapsulas(contentDir, opciones);
     if (conLecciones && !resultado.errores.length) {
       try {
-        leerLecciones({ ...JSON.parse(readFileSync(join(contentDir, "capsulas.json"), "utf8")), dir: contentDir });
+        const plan = { ...JSON.parse(readFileSync(join(contentDir, planDeCurso(contentDir)), "utf8")), dir: contentDir };
+        leerLecciones(plan);
+        if (esAtajo) revisarInicio(plan);
       } catch (e) {
-        resultado.errores.push(`${contentDir}/lecciones.json: ${e.message}`);
+        resultado.errores.push(`${contentDir}/${esAtajo ? PLAN_ATAJO : "lecciones.json"}: ${e.message}`);
       }
     }
     return resultado;
@@ -572,7 +573,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (existsSync(dir)) conContenido.push(dir);
     // Cada carrera tiene su dirección en el sitio, y cada carrera, cada base y cada curso en cápsulas guardan el avance con su
     // id: no se pueden repetir.
-    const raiz = planDeCamino(dir) ?? [PLAN_ATAJO, "capsulas.json"].find((n) => existsSync(join(dir, n))) ?? "base.json";
+    const raiz = planDeCamino(dir) ?? planDeCurso(dir) ?? "base.json";
     const id = errores.length ? null : JSON.parse(readFileSync(join(dir, raiz), "utf8")).id;
     if (atajo && atajo !== "individual" && id && id !== basename(dir)) errores.push(`${dir}: el id ${id} debe coincidir con la carpeta del atajo`);
     if (id && vistos.has(id)) errores.push(`${dir}: el id ${id} ya lo usa ${vistos.get(id)}`);

@@ -43,8 +43,11 @@ import { extname, join, relative, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 import { raiz as raizRepo } from "./carrera.mjs";
 import { reposDelBuild } from "./pie.mjs";
+import { HOSTILES } from "./hostiles.mjs";
+import { jsonEnScript } from "../site/src/lib/json-en-script.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
 import { textoTramo } from "../site/src/lib/aprobacion.ts";
+import { POR_CRITERIO_PARCIAL } from "../site/src/lib/cobertura.ts";
 
 const DIST = resolve(process.argv[2] ?? join(raizRepo, "site/dist"));
 const PASOS = 3; // la pregunta previa y dos más
@@ -241,10 +244,12 @@ async function probarClases() {
       const materia = clase.split("/")[0];
       await page.locator(".gufa-avance-carrera a.gufa-cuadro:not(.cargando)").first().waitFor({ timeout: 5000 });
       const enMapa = await page.evaluate(
-        ([materia, ambito]) =>
-          [...document.querySelectorAll(".gufa-avance-carrera")]
-            .filter((s) => JSON.parse(s.dataset.plan).some((m) => m.id === materia && m.ambito === ambito))
-            .map((s) => [s.dataset.carrera, s.querySelector(`a.gufa-cuadro[data-id="${materia}"]`).className]),
+        ([materia, ambito]) => {
+          const { planes } = JSON.parse(document.querySelector("[data-avance-datos]").textContent);
+          return [...document.querySelectorAll(".gufa-avance-carrera")]
+            .filter((s) => planes[s.dataset.carrera].some((m) => m.id === materia && m.ambito === ambito))
+            .map((s) => [s.dataset.carrera, s.querySelector(`a.gufa-cuadro[data-id="${materia}"]`).className]);
+        },
         [materia, ambito],
       );
       assert.ok(enMapa.some(([c]) => c === enCarrera), `Mi avance no muestra ${materia} en ${enCarrera}`);
@@ -275,6 +280,7 @@ async function probarClases() {
   for (const ruta of ["/", "/en/", castellano[0], lista.find((r) => r.startsWith("/en/"))]) await probarPagina(ruta, probarPie);
   for (const ruta of ["/mi-avance/", "/en/mi-avance/"]) await probarLlevar(ruta);
   await probarMiAvanceSinSalto();
+  await probarJsonEnScript();
   await probarAnchoUnico([...new Set(["/", "/en/", "/mi-avance/", "/acerca/", caminoDelBuild, `${caminoDelBuild}correlatividades/`, tramoDelBuild, claseDelBuild, ...conDesafio.slice(0, 1), ...conCapsulas.slice(0, 1)])].filter((r) => existsSync(join(DIST, r, "index.html"))));
   await probarPortadaTactil();
   for (const prefijo of ["", "/en"]) await probarAlias(prefijo);
@@ -2300,6 +2306,35 @@ async function probarSoluciones(rutas) {
 }
 
 /**
+ * El JSON de un <script> (Mi avance) leído por el navegador: ningún texto lo cierra, agrega HTML ni llega cambiado. Y que
+ * Mi avance lo use: sus enunciados suelen traer HTML (<code>), y sin escapar habría algún «<».
+ */
+async function probarJsonEnScript() {
+  const contexto = await navegador.newContext();
+  try {
+    const page = await contexto.newPage();
+    for (const texto of HOSTILES) {
+      const valor = { [texto]: [texto] };
+      await page.setContent(`<!doctype html><title>x</title><main><script type="application/json" id="datos">${jsonEnScript(valor)}</script><p id="despues">después</p></main>`);
+      const leido = await page.evaluate(() => ({
+        valor: JSON.parse(document.getElementById("datos").textContent),
+        hijos: [...document.querySelector("main").childNodes].map((n) => n.nodeName),
+        cuerpo: document.body.textContent.replace(document.getElementById("datos").textContent, ""),
+        inyectado: "inyectado" in window,
+      }));
+      assert.deepEqual(leido, { valor, hijos: ["SCRIPT", "P"], cuerpo: "después", inyectado: false }, `con ${JSON.stringify(texto)}`);
+    }
+    for (const prefijo of ["", "en"]) if (existsSync(join(DIST, prefijo, "mi-avance/index.html"))) assert.ok(datosDeMiAvance(prefijo).catalogo.length > 0);
+    console.log(`ok JSON en un <script> (${HOSTILES.length} textos que intentan cerrarlo o cambiarlo)`);
+  } catch (e) {
+    fallas.push("JSON en un <script>");
+    console.error(`FALLA JSON en un <script>: ${e.message}`);
+  } finally {
+    await contexto.close();
+  }
+}
+
+/**
  * Un solo ancho en todo el sitio (--ancho, taller.css): en cada página, el logo arranca en el mismo lugar y el contenedor
  * (la caja del contenido o, en una clase con la barra al costado, la grilla de las dos) tiene el mismo borde izquierdo y el
  * mismo ancho que el encabezado y el pie. En celu (también a 320 px), en una compu angosta, en una de 1440 y en una ancha.
@@ -2986,19 +3021,21 @@ async function probarEvaluarte(page) {
         await page.locator(".gufa-avance-carrera a.gufa-cuadro:not(.cargando)").first().waitFor({ timeout: 5000 });
         const enMapa = async () =>
           page.evaluate(
-            ([materia, ambito]) =>
-              [...document.querySelectorAll(".gufa-avance-carrera")]
-                .filter((s) => JSON.parse(s.dataset.plan).some((m) => m.id === materia && m.ambito === ambito))
+            ([materia, ambito]) => {
+              const { planes } = JSON.parse(document.querySelector("[data-avance-datos]").textContent);
+              return [...document.querySelectorAll(".gufa-avance-carrera")]
+                .filter((s) => planes[s.dataset.carrera].some((m) => m.id === materia && m.ambito === ambito))
                 .map((s) => ({
-                  plan: JSON.parse(s.dataset.plan).find((m) => m.id === materia),
+                  plan: planes[s.dataset.carrera].find((m) => m.id === materia),
                   clases: s.querySelector(`.gufa-cuadro[data-id="${materia}"]`)?.className ?? "",
                   estado: s.querySelector(`li[data-id="${materia}"] [data-estado]`)?.textContent ?? "",
-                })),
+                }));
+            },
             [materia, ambito],
           );
         const vistas = await enMapa();
         assert.ok(vistas.length > 0, `Mi avance no muestra ${materia}`);
-        // El tramo y las clases salen del plan de la materia (data-plan), no de suponerlos: si la evaluación cubre solo
+        // El tramo y las clases salen del plan de la materia (los datos de Mi avance), no de suponerlos: si la evaluación cubre solo
         // algunas clases (evaluacion.clases), la regla aprueba esas, y la materia entera cuando además están terminadas
         // las demás del programa. Las publicadas fuera del tramo se dan por terminadas como lo deja la clase (sus pasos en
         // gufa:<ámbito>:<clase>); si alguna del programa no está publicada, la materia no puede estar aprobada todavía.
@@ -3063,24 +3100,76 @@ async function probarEvaluarte(page) {
   return hecho.join(", ");
 }
 
-/** El verdadero o falso: sorteo, corrección, puntaje, explicaciones, otro intento y el resultado guardado. */
+/**
+ * El verdadero o falso. Si el tramo todavía no tiene todas las clases que cubre, la página ofrece dos pruebas: la de lo que
+ * ya se enseñó y, con ?completa, la entera. Se prueban las dos.
+ */
 async function probarVerdaderoFalso(page) {
+  const { parcial, hecho } = await probarIntentosVf(page);
+  if (!parcial) return hecho;
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(new URL("?completa", page.url()).href, { waitUntil: "load" });
+  const completa = await probarIntentosVf(page);
+  assert.equal(completa.parcial, false);
+  return `lo que ya se enseñó: ${hecho}; completa: ${completa.hecho}`;
+}
+
+/**
+ * Los criterios que la prueba tiene que dejar afuera, sin creerle a la página: salen del plan del tramo que lleva Mi avance
+ * (qué clases cubre la evaluación y cuáles están escritas). Con todas o ninguna escrita la prueba es una sola, la completa;
+ * si no, queda afuera cada criterio sin clases o con alguna sin escribir. Es la regla de site/src/lib/cobertura.ts.
+ */
+function fueraDeLaPrueba(page, { ambito, materia, criterios }) {
+  const prefijo = new URL(page.url()).pathname.startsWith("/en/") ? "en" : "";
+  const plan = Object.values(datosDeMiAvance(prefijo).planes).flat().find((m) => m.ambito === ambito && m.id === materia);
+  const escritas = new Set(plan.clases.map((c) => c.numero));
+  const tramo = [...new Set(plan.evaluacion?.clases ?? [])];
+  const cubiertas = tramo.length || plan.clasesEnPrograma;
+  const deEsas = tramo.length ? tramo.filter((n) => escritas.has(n)).length : escritas.size;
+  if (deEsas === 0 || deEsas >= cubiertas) return [];
+  return criterios.filter((c) => !c.clases.length || c.clases.some((n) => !escritas.has(n))).map((c) => c.prefijo);
+}
+
+/** Los datos de Mi avance («» o «en»), leídos del sitio armado. Ningún texto de adentro puede traer un «<» sin escapar. */
+function datosDeMiAvance(prefijo) {
+  const html = readFileSync(join(DIST, prefijo, "mi-avance/index.html"), "utf8");
+  const [, json] = /<script[^>]* data-avance-datos[^>]*>([^]*?)<\/script>/.exec(html);
+  assert.ok(!json.includes("<"), `los datos de ${prefijo}/mi-avance/ no van escapados`);
+  return JSON.parse(json);
+}
+
+/** Una de las dos pruebas: sorteo, corrección, puntaje, explicaciones, otro intento y el resultado guardado. */
+async function probarIntentosVf(page) {
   const raiz = page.locator("#vf");
   await page.locator("#vf.listo").waitFor({ state: "attached" });
   const datos = await raiz.evaluate((el) => ({ ...el.dataset, criterios: JSON.parse(el.dataset.criterios) }));
-  const porCriterio = Number(datos.porCriterio);
-  const aprueba = Number(datos.aprueba);
   const minimo = Number(datos.minimoPorCriterio);
-  const total = porCriterio * datos.criterios.length;
+  const fuera = JSON.parse(datos.fuera ?? "[]");
+  assert.deepEqual(fuera, fueraDeLaPrueba(page, datos), "lo que queda afuera no coincide con las clases escritas");
+  const ensenados = datos.criterios.filter((c) => !fuera.includes(c.prefijo));
+  const parcial = fuera.length > 0 && ensenados.length > 0 && !new URL(page.url()).searchParams.has("completa");
+  const criterios = parcial ? ensenados : datos.criterios;
+  // Cuántas afirmaciones de cada criterio: las de la prueba completa o, en la parcial, hasta POR_CRITERIO_PARCIAL de las
+  // que haya. Para que alcance, la parcial pide la misma proporción del total.
+  const enElBanco = (prefijo) => page.locator(`.gufa-vf-afirmacion[data-criterio="${prefijo}"]`).count();
+  const cuantas = {};
+  for (const { prefijo } of criterios) cuantas[prefijo] = parcial ? Math.min(POR_CRITERIO_PARCIAL, await enElBanco(prefijo)) : Number(datos.porCriterio);
+  const total = Object.values(cuantas).reduce((a, n) => a + n, 0);
+  const aprueba = parcial ? (Number(datos.aprueba) * total) / (Number(datos.porCriterio) * datos.criterios.length) : Number(datos.aprueba);
+  const requisito = parcial ? datos.requisitoParcial : datos.requisito;
+  if (parcial) assert.deepEqual([Number(datos.apruebaParcial), Number(datos.totalParcial)], [aprueba, total], "la parcial no pide la misma proporción que la completa");
   // El requisito es el mismo texto en esta página y en la de la materia, y lo dice con el total y el mínimo por criterio.
-  assert.ok(datos.requisito.includes(String(aprueba)) && datos.requisito.includes(String(minimo)), `el requisito «${datos.requisito}» no dice el total y el mínimo`);
+  const enPalabras = new Intl.NumberFormat(await page.evaluate(() => document.documentElement.lang), { maximumFractionDigits: 2 }).format(aprueba);
+  for (const n of [enPalabras, String(total), String(minimo)]) assert.ok(requisito.includes(n), `el requisito «${requisito}» no dice ${n}`);
   const literal = (x) => new RegExp(x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  await assertTexto(page.locator("#vf-requisito"), literal(datos.requisito));
+  await assertTexto(page.locator("#vf-requisito"), literal(requisito));
   {
     const vuelta = page.url();
     await page.goto(new URL(datos.evaluarte, vuelta).href, { waitUntil: "load" });
     assert.equal(await page.locator(".gufa-vf-link").getAttribute("data-requisito"), datos.requisito, "la página de la evaluación dice otro requisito");
-    await assertTexto(page.locator(".gufa-vf-link"), literal(datos.requisito));
+    // Con dos pruebas, la de la materia dice lo que pide la parcial y enlaza las dos. Para aprobar vale la completa.
+    await assertTexto(page.locator(".gufa-vf-link"), literal(fuera.length && ensenados.length ? datos.requisitoParcial : datos.requisito));
+    if (fuera.length && ensenados.length) assert.equal(await page.locator('.gufa-vf-link a[href$="?completa"]').count(), 1, "falta el link a la prueba completa");
     if (await page.locator(".gufa-regla").count()) await assertTexto(page.locator(".gufa-regla"), literal(datos.requisito));
     await page.goto(vuelta, { waitUntil: "load" });
     await page.locator("#vf.listo").waitFor({ state: "attached" });
@@ -3089,7 +3178,7 @@ async function probarVerdaderoFalso(page) {
   const sorteo = async () => {
     const ids = await visibles.evaluateAll((lis) => lis.map((li) => ({ id: li.dataset.id, criterio: li.dataset.criterio, correcta: Number(li.dataset.correcta) })));
     assert.equal(ids.length, total, `el intento muestra ${ids.length} afirmaciones y tendría ${total}`);
-    for (const { prefijo } of datos.criterios) assert.equal(ids.filter((x) => x.criterio === prefijo).length, porCriterio, `del criterio ${prefijo}`);
+    for (const { prefijo } of criterios) assert.equal(ids.filter((x) => x.criterio === prefijo).length, cuantas[prefijo], `del criterio ${prefijo}`);
     return ids;
   };
   const primero = await sorteo();
@@ -3108,14 +3197,15 @@ async function probarVerdaderoFalso(page) {
   await page.locator("#vf-corregir").click();
   await page.locator("#vf-resultado").waitFor({ state: "visible" });
   const puntaje = total - 3;
-  const porCrit = Object.fromEntries(datos.criterios.map((c) => [c.prefijo, porCriterio]));
+  const porCrit = { ...cuantas };
   porCrit[primero[0].criterio] -= 2;
   porCrit[primero[1].criterio] -= 1;
-  const flojos = datos.criterios.filter((c) => porCrit[c.prefijo] < minimo);
-  const aprobado = puntaje >= aprueba && flojos.length === 0;
+  const flojos = criterios.filter((c) => porCrit[c.prefijo] < minimo);
+  const alcanza = puntaje >= aprueba && flojos.length === 0;
+  const aprobado = alcanza && !parcial; // la parcial es para practicar: no aprueba
   await assertTexto(page.locator("#vf-puntaje"), new RegExp(`^${puntaje}\\D+${total}\\b`));
-  assert.equal(await page.locator("#vf-puntaje").evaluate((el, clase) => el.classList.contains(clase), aprobado ? "ok" : "mal"), true, "aprobado o no, según el total y el mínimo por criterio");
-  assert.equal(await page.locator("#vf-criterios tr").count(), datos.criterios.length, "falta el puntaje por criterio");
+  assert.equal(await page.locator("#vf-puntaje").evaluate((el, clase) => el.classList.contains(clase), alcanza ? "ok" : "mal"), true, "alcanza o no, según el total y el mínimo por criterio");
+  assert.equal(await page.locator("#vf-criterios tr").count(), criterios.length, "falta el puntaje por criterio");
   // Cada criterio flojo lleva su marca y qué repasar: sus clases, con link si están escritas.
   assert.deepEqual(await page.locator("#vf-criterios tr.repasar").evaluateAll((trs) => trs.map((tr) => tr.dataset.criterio)), flojos.map((c) => c.prefijo));
   assert.equal(await page.locator("#vf-flojos").isVisible(), flojos.length > 0, "el aviso de criterios flojos no coincide");
@@ -3137,6 +3227,7 @@ async function probarVerdaderoFalso(page) {
   const local = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "{}"), clave);
   assert.equal(local.intentos?.length, 1, "el intento no quedó guardado en el navegador");
   assert.deepEqual([local.intentos[0].puntaje, local.intentos[0].total, local.intentos[0].aprobado], [puntaje, total, aprobado]);
+  assert.equal(!!local.intentos[0].parcial, parcial, "el intento no dice si fue parcial");
   await assertTexto(page.locator("#vf-guardado"), /navegador|browser/);
   await assertTexto(page.locator("#vf-ultimo"), new RegExp(`\\b${puntaje}\\b`));
 
@@ -3157,8 +3248,12 @@ async function probarVerdaderoFalso(page) {
   assert.equal(respuestas.length, 2, "las respuestas de cada intento no quedaron en el navegador");
   assert.deepEqual([respuestas[0].respuestas[primero[0].id], respuestas[0].respuestas[primero[1].id], respuestas[0].respuestas[primero[2].id]], ["mal", "no-se", "bien"]);
   assert.equal(respuestas[1].repaso, false);
-  await assertTexto(page.locator("#vf-flojos"), new RegExp(`\\b${datos.criterios.length}\\b`));
-  return `${total} afirmaciones, ${porCriterio} por criterio, mínimo ${minimo} en cada uno; ${puntaje} de ${total} con ${flojos.length} flojo(s) y otro intento`;
+  // Todos flojos: el aviso los cuenta (con uno solo, en palabras).
+  const idioma = await page.evaluate(() => document.documentElement.lang);
+  const t = crearTraductor(idioma, JSON.parse(readFileSync(join(raizRepo, `site/src/textos/${idioma}.json`), "utf8")));
+  assert.equal(await page.locator("#vf-flojos").textContent(), t("vf.flojos", { n: criterios.length }));
+  const hecho = `${total} afirmaciones, ${[...new Set(Object.values(cuantas))].join(" o ")} por criterio, mínimo ${minimo} en cada uno; ${puntaje} de ${total} con ${flojos.length} flojo(s) y otro intento`;
+  return { parcial, hecho };
 }
 
 /**
@@ -3254,13 +3349,15 @@ async function probarPruebasDesafio(page) {
   const textos = (i) => JSON.parse(readFileSync(join(raizRepo, "site/src/textos", `${i}.json`), "utf8"));
   const t = crearTraductor(idioma, textos(idioma), textos("es"));
   const enMapa = await page.evaluate(
-    ([materia, ambito]) =>
-      [...document.querySelectorAll(".gufa-avance-carrera")]
-        .filter((s) => JSON.parse(s.dataset.plan).some((m) => m.id === materia && m.ambito === ambito))
+    ([materia, ambito]) => {
+      const { planes } = JSON.parse(document.querySelector("[data-avance-datos]").textContent);
+      return [...document.querySelectorAll(".gufa-avance-carrera")]
+        .filter((s) => planes[s.dataset.carrera].some((m) => m.id === materia && m.ambito === ambito))
         .map((s) => {
-          const m = JSON.parse(s.dataset.plan).find((m) => m.id === materia);
+          const m = planes[s.dataset.carrera].find((m) => m.id === materia);
           return { total: m.desafios?.length ?? 0, clases: s.querySelector(`.gufa-cuadro[data-id="${materia}"]`)?.className ?? "", estado: s.querySelector(`li[data-id="${materia}"] [data-estado]`)?.textContent ?? "" };
-        }),
+        });
+    },
     [materia, ambito],
   );
   assert.ok(enMapa.length > 0, `Mi avance no muestra ${materia}`);

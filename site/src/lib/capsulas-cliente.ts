@@ -471,8 +471,13 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   function armarControles(form: HTMLFormElement) {
     const respuesta = form.querySelector(".cap-respuesta")!;
     const opcion = form.dataset.tipo === "opcion";
-    respuesta.insertAdjacentHTML("beforebegin", `<div class="cap-acciones" hidden data-acciones><button type="submit" class="btn">${opcion ? textos.comprobar : textos.verRespuesta}</button></div><p class="cap-devolucion" role="status" aria-live="polite" tabindex="-1" data-devolucion></p>`);
-    if (!opcion) respuesta.insertAdjacentHTML("beforeend", `<div class="cap-autoevaluo" hidden data-autoevaluo><p>${textos.comoTeFue}</p><button type="button" class="btn secundario" data-sabia="si">${textos.laSabia}</button> <button type="button" class="btn secundario" data-sabia="no">${textos.noDelTodo}</button></div>`);
+    respuesta.insertAdjacentHTML("beforebegin", `<div class="cap-acciones" hidden data-acciones><button type="submit" class="btn"></button></div><p class="cap-devolucion" role="status" aria-live="polite" tabindex="-1" data-devolucion></p>`);
+    form.querySelector("[type=submit]")!.textContent = opcion ? textos.comprobar : textos.verRespuesta;
+    if (opcion) return;
+    respuesta.insertAdjacentHTML("beforeend", `<div class="cap-autoevaluo" hidden data-autoevaluo><p></p><button type="button" class="btn secundario" data-sabia="si"></button> <button type="button" class="btn secundario" data-sabia="no"></button></div>`);
+    respuesta.querySelector("[data-autoevaluo] p")!.textContent = textos.comoTeFue;
+    respuesta.querySelector("[data-sabia=si]")!.textContent = textos.laSabia;
+    respuesta.querySelector("[data-sabia=no]")!.textContent = textos.noDelTodo;
   }
 
   /** El formulario de una pregunta, igual al que arma la página, para una tarjeta de repaso. */

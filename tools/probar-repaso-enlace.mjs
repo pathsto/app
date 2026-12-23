@@ -1,5 +1,6 @@
 // Prueba en WebKit y Chromium: con un repaso pendiente, un enlace directo a una lección lleva a esa lección. El repaso entra
 // arriba cuando la página ya saltó al ancla; WebKit no compensa ese cambio y Chromium, a veces.
+// También que, al recargar, la persona siga donde estaba: el navegador vuelve a una altura que contaba el repaso, que todavía no entró.
 // Uso: node tools/probar-repaso-enlace.mjs <carpeta del sitio armado>
 import assert from "node:assert/strict";
 import { createReadStream, existsSync, statSync } from "node:fs";
@@ -29,7 +30,7 @@ try {
     // En Mac, WebKit recorre los enlaces y botones con Opción+Tab.
     const tecla = motor === webkit && process.platform === "darwin" ? "Alt+" : "";
     try {
-      for (const width of [390, 1280]) {
+      await Promise.all([390, 1280].map(async (width) => {
         const page = await (await navegador.newContext({ viewport: { width, height: 800 } })).newPage();
         const top = (id) => page.evaluate((id) => Math.round(document.getElementById(id).getBoundingClientRect().top), id);
         const quieta = () => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
@@ -39,7 +40,7 @@ try {
           await page.evaluate(([curso, leidas, leida]) => {
             localStorage.clear();
             for (const id of leidas) localStorage.setItem(`gufa:${curso}:${id}`, JSON.stringify({ completos: ["leida"], fechas: { leida } }));
-          }, [inicio.split("/")[2], leidas, new Date(Date.now() - 2 * 86_400_000).toISOString()]);
+          }, [inicio.split("/").at(-2), leidas, new Date(Date.now() - 2 * 86_400_000).toISOString()]);
           await page.goto(base + inicio + resto);
           // Quien se mueve lo hace con la página ya en el enlace: en Linux, WebKit puede saltar después y deshacer el movimiento.
           const ancla = resto.split("#")[1];
@@ -105,6 +106,54 @@ try {
           const ahora = await top(["c-01", "c-02"][i]);
           assert.ok(Math.abs(ahora - antes[i]) <= 2, `${motor.name()} ${width} ${resto}, ya se movió: de ${antes[i]} a ${ahora}`);
         }
+        // Al recargar, sigue donde eligió, con el repaso o la lección que tenía a la vista. Medido desde `id`, en px.
+        const recargar = async (gesto, hay = true) => {
+          await page.reload();
+          await gesto?.();
+          if (hay) await page.waitForSelector(".cap-repaso", { state: "attached" });
+          await page.waitForTimeout(hay ? 400 : 900); // el salto de WebKit al enlace puede llegar después
+        };
+        for (const [inicio, leidas, resto, id, y] of [
+          ...["", "/en"].flatMap((idioma) => [
+            [idioma + CONTINUA, ["pedido/01"], "pedido/#c-02", "c-02", 54],
+            [idioma + CONTINUA, ["pedido/01"], "pedido/#c-02", "c-02", -300],
+            [idioma + CONTINUA, ["pedido/01"], "pedido/", "c-02", 54],
+            [idioma + CONTINUA, ["pedido/01"], "pedido/", "c-02", -300],
+            [idioma + CONTINUA, ["pedido/01"], "pedido/#c-02", "c-01", -100],
+            [idioma + CONTINUA, ["pedido/01"], "pedido/#c-02", "repaso-pedido-01", 100],
+          ]),
+          [CAPSULAS, ["mirar/01"], "mirar/#c-02", "cap-fin", 0],
+          [CAPSULAS, ["mirar/01"], "mirar/", "c-02", 0],
+          [CONTINUA, [], "pedido/#c-02", "c-02", -300],
+        ]) {
+          await abrir(inicio, leidas, resto);
+          await llevar(id, y)();
+          await page.waitForTimeout(500); // en el mazo, la tarjeta termina de acomodarse
+          const antes = await top(id);
+          await recargar(undefined, leidas.length > 0);
+          const ahora = await top(id);
+          assert.ok(Math.abs(ahora - antes) <= 2, `${motor.name()} ${width} ${inicio}${resto}, recarga: ${id} de ${antes} a ${ahora}`);
+        }
+        // Si contestó el repaso y al recargar ya no está, la lección que le seguía queda donde se veía.
+        await abrir(CONTINUA, ["pedido/01"], "pedido/");
+        await page.locator(".cap-repaso input").first().check();
+        await page.locator(".cap-repaso form button[type=submit]").first().click();
+        await page.waitForSelector(".cap-repaso .cap-bien, .cap-repaso .cap-mal");
+        await llevar("c-02", 700)();
+        const seguia = await top("c-02");
+        await recargar(undefined, false);
+        assert.equal(await page.locator(".cap-repaso").count(), 0, "el repaso contestado ya no entra");
+        assert.ok(Math.abs((await top("c-02")) - seguia) <= 2, `${motor.name()} ${width}, repaso contestado: c-02 de ${seguia} a ${await top("c-02")}`);
+        // Quien toca una tecla y se mueve apenas recarga ya eligió otro lugar: no vuelve al guardado.
+        await abrir(CONTINUA, ["pedido/01"], "pedido/#c-02");
+        await llevar("c-02", -300)();
+        let elegido;
+        await recargar(async () => {
+          await page.keyboard.press("Shift");
+          await llevar("c-02", 300)();
+          elegido = await top("c-02");
+        });
+        assert.ok(Math.abs((await top("c-02")) - elegido) <= 2, `${motor.name()} ${width}: se movió al recargar, c-02 de ${elegido} a ${await top("c-02")}`);
         // En el celular, con letra grande una tarjeta del mazo no entra en la pantalla: quien va por la mitad no vuelve al comienzo.
         if (width === 390) {
           const [, antes] = await abrir(CAPSULAS, ["mirar/01"], "mirar/#c-02", llevar("c-02", -900), "200%");
@@ -112,7 +161,7 @@ try {
           assert.ok(Math.abs((await top("c-02")) - antes) <= 2, `${motor.name()} ${width}, tarjeta alta: de ${antes} a ${await top("c-02")}`);
         }
         console.log(`ok ${motor.name()} ${width}px`);
-      }
+      }));
     } finally {
       await navegador.close();
     }

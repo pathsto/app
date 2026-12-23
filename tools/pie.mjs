@@ -6,7 +6,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { carreras as carpetasCarreras, bases as carpetasBases, cursos as carpetasCapsulas, repoVigente } from "./carrera.mjs";
-import { planDeCamino } from "./formato.mjs";
+import { planDeCamino, planDeCurso } from "./formato.mjs";
 
 /** El repo de la app: este. */
 export const REPO_APP = "pathsto/app";
@@ -44,7 +44,7 @@ export function reposDelBuild(env = process.env) {
   return reposDelPie({
     carreras: cs.map(({ dir }) => ({ dir, ...leer(dir, planDeCamino(dir) ?? "camino.json") })),
     bases: bs.map(({ dir }) => ({ dir, ...leer(dir, "base.json") })),
-    capsulas: ks.map(({ dir }) => ({ dir, ...leer(dir, "capsulas.json") })),
+    capsulas: ks.map(({ dir }) => ({ dir, ...leer(dir, planDeCurso(dir) ?? "capsulas.json") })),
     configuradas: [...cs, ...bs, ...ks],
   });
 }

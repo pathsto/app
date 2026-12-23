@@ -1,10 +1,41 @@
-import { readFileSync } from "node:fs";
-import { posix } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join, posix } from "node:path";
 import { Marked } from "marked";
 import { frontmatter } from "./idiomas.mjs";
-import { archivoLocal, exigir, ingles, manifiesto } from "./manifiesto-lecciones.mjs";
+import { archivoLocal, exigir, comoCurso, ingles, manifiesto, manifiestoDelAtajo } from "./manifiesto-lecciones.mjs";
 
-function destino(href, origen, curso, archivos, individual) {
+/**
+ * A dónde lleva un archivo de un atajo con lecciones: solo los de «archivos». En la página en inglés, al par en inglés si
+ * está declarado (el de un Markdown viene con su original); si no, al mismo archivo.
+ */
+export function enlaceArchivo(curso, ruta, idioma, individual) {
+  const declarados = curso.archivos ?? [];
+  exigir(declarados.includes(ruta) || declarados.includes(ruta.replace(/\.en\.md$/, ".md")), `${ruta} no está en archivos`);
+  const par = ruta.replace(/(?<!\.en)(\.\w+)$/, ".en$1");
+  const elegido = idioma === "en" && (declarados.includes(par) || (ruta.endsWith(".md") && declarados.includes(ruta))) ? par : ruta;
+  return `https://github.com/${curso.repo}/blob/main/${individual ? "" : `atajos/${curso.id}/`}${elegido}`;
+}
+
+/** Corta si INICIO enlaza algo que el sitio no puede mostrar: va a una lectura, una práctica, las fuentes o un archivo de «archivos». */
+export function revisarInicio(curso) {
+  const deLecciones = curso.etapas.flatMap((e) => e.lecciones.flatMap((l) => [l.lectura, l.practica]));
+  for (const [nombre, idioma] of [["INICIO.md", "es"], ["INICIO.en.md", "en"]]) {
+    if (!existsSync(join(curso.dir, nombre))) continue;
+    const walkTokens = ({ type, href }) => {
+      const ruta = type === "link" && !/^(?:#|\w+:)/.test(href) && href.replace(/^\.\//, "");
+      const original = ruta && ruta.replace(/\.en\.(md|json)$/, ".$1");
+      if (!ruta || original === "recursos.json" || deLecciones.includes(original)) return;
+      try {
+        enlaceArchivo(curso, ruta, idioma);
+      } catch (e) {
+        throw new Error(`${nombre}: ${e.message}`);
+      }
+    };
+    new Marked({ walkTokens }).parse(frontmatter(readFileSync(join(curso.dir, nombre), "utf8")).cuerpo);
+  }
+}
+
+function destino(href, origen, curso, archivos, individual, idioma) {
   const { id } = archivos.get(origen);
   if (href === "#cap-fin") return href;
   const ancla = href.match(/^#c-(\d{2})(-practica)?$/);
@@ -20,6 +51,7 @@ function destino(href, origen, curso, archivos, individual) {
     exigir(parte.tipo !== "solucion", "no enlaces la solución");
     return (id === parte.id ? "" : `../${parte.id}/`) + `#c-${parte.nn}` + (parte.tipo === "practica" ? "-practica" : "");
   }
+  if (curso.etapas) return /^recursos(\.en)?\.json$/.test(ruta) ? "../#fuentes" : enlaceArchivo(curso, ruta, idioma, individual);
   archivoLocal(curso.dir, ruta);
   const prefijo = individual ? "" : `atajos/${curso.id}/`;
   return `https://github.com/${curso.repo}/blob/main/${prefijo}${ruta}`;
@@ -27,7 +59,8 @@ function destino(href, origen, curso, archivos, individual) {
 
 // El mismo renderizador valida los dos idiomas y arma la página. No procesa marcas de tarjetas.
 export function leerLecciones(curso, individual = true, unidad = null) {
-  const { unidades, archivos } = manifiesto(curso.dir, curso);
+  if (curso.etapas) curso = comoCurso(curso);
+  const { unidades, archivos } = curso.etapas ? manifiestoDelAtajo(curso) : manifiesto(curso.dir, curso);
   const documentos = new Map();
   for (const [ruta, parte] of archivos) {
     if (unidad && unidad !== parte.id) continue;
@@ -43,7 +76,7 @@ export function leerLecciones(curso, individual = true, unidad = null) {
             if (token.type === "heading") token.depth = Math.min(6, token.depth + (parte.tipo === "lectura" ? 2 : 3));
             if (token.type === "link") {
               exigir(token.text.trim(), "enlace sin nombre");
-              token.href = destino(token.href, ruta, curso, archivos, individual);
+              token.href = destino(token.href, ruta, curso, archivos, individual, idioma);
             }
           },
         });

@@ -6,12 +6,10 @@ import { extname, join } from "node:path";
 import { largoIdPregunta, PREFIJO_REPASO, REPASO, UNIDADES_RESERVADAS } from "./capsulas.mjs";
 import { avisosDeRepos } from "./carrera.mjs";
 import { extraer, frontmatter, idiomasDe, tipoJson } from "./idiomas.mjs";
-import { archivoLocal } from "./manifiesto-lecciones.mjs";
+import { archivoLocal, PARTES_LECCION } from "./manifiesto-lecciones.mjs";
 import { sinTraducir } from "./traducir.mjs";
 
 export const PLAN_ATAJO = "atajo.json";
-/** Los archivos de una lección, en el orden en que se leen. */
-export const PARTES_LECCION = ["lectura", "practica", "solucion"];
 /** Lo que se puede ofrecer para bajar: solo texto, que el sitio nunca ejecuta. */
 export const EXTENSIONES_DESCARGA = [".md", ".txt", ".csv", ".json", ".jsonl", ".py"];
 /** Otros planes: no pueden estar al lado de atajo.json. */

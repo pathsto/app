@@ -74,14 +74,15 @@ jobs:
           grep -q 'cap-mazo-repaso' site/dist/capsulas/capsulas-ficticias/repaso/index.html
           grep -q 'href="/capsulas/capsulas-ficticias/"' site/dist/index.html
           test ! -e site/dist/capsulas/capsulas-ficticias/juntar/index.html
-          node tools/probar-navegador.mjs   # también contesta y repasa cápsulas, y las lee sin JavaScript
+          if grep -rl entregas-a-tiempo site/dist; then exit 1; fi   # un atajo.json no se arma ni se enlaza hasta que las páginas lo lean
+          ATAJOS=tools/fixtures/atajo node tools/probar-navegador.mjs   # también contesta y repasa cápsulas, y las lee sin JavaScript
           node tools/probar-wikipedia.mjs   # la palabra clave de la clase de ejemplo y su ficha
           node tools/probar-sin-preguntas.mjs   # arma aparte un atajo con una parte sin preguntas y la marca como leída
         env:
           CONTENT_DIR: tools/ejemplo
           BASES: tools/ejemplo-base
           CAPSULAS: tools/ejemplo-capsulas
-          ATAJOS: tools/fixtures/atajo
+          ATAJOS: tools/fixtures/atajo,tools/fixtures/atajo-lecciones
 
   armar:
     name: Tests y armado

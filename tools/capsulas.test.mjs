@@ -347,7 +347,7 @@ test("una colección puede estar vacía y solo se leen las carpetas con plan en 
     writeFileSync(indice, JSON.stringify({ atajos: [{ id: "visible", carpeta: "visible", estado: "publicado" }] }));
     assert.equal(cursos(env)[0].atajo, "publicado");
     writeFileSync(indice, JSON.stringify({ atajos: [{ id: "otro", carpeta: "otro", estado: "publicado" }] }));
-    assert.throws(() => cursos(env), /falta atajos\/otro\/capsulas.json/);
+    assert.throws(() => cursos(env), /falta atajos\/otro\/atajo.json/);
     assert.deepEqual(cursos({ ...env, ATAJOS: "" }), []);
     assert.deepEqual(cursos({ ...env, CONTENT_DIR: "tools/ejemplo" }), []);
     assert.ok(RESERVADAS.includes("atajos"));

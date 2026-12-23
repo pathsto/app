@@ -50,3 +50,41 @@ export function manifiesto(dir, plan) {
   }
   return { unidades, archivos };
 }
+
+// --- atajo.json (docs/atajos.md)
+
+/** Los archivos de una lección, en el orden en que se leen. */
+export const PARTES_LECCION = ["lectura", "practica", "solucion"];
+const dosCifras = (n) => String(n).padStart(2, "0");
+
+/**
+ * El plan con la forma que usan las páginas (site/src/lib/capsulas.ts): una etapa ocupa el lugar de una unidad y una
+ * lección, el de una parte. El número de la lección va en su ancla y en el avance; lo que se muestra es la posición.
+ */
+export const comoCurso = (plan) => ({
+  ...plan,
+  unidades: plan.etapas.map((e, i) => ({
+    id: e.id,
+    numero: i + 1,
+    titulo: e.titulo,
+    capsulas: e.lecciones.map((leccion, j) => ({ numero: leccion.numero, posicion: j + 1, titulo: leccion.titulo, carpeta: dosCifras(leccion.numero), leccion })),
+  })),
+});
+
+/** Los archivos de las lecciones, como los da lecciones.json (tools/manifiesto-lecciones.mjs). */
+export function manifiestoDelAtajo(plan) {
+  const archivos = new Map();
+  const unidades = Object.fromEntries(
+    plan.etapas.map(({ id, lecciones }) => [
+      id,
+      Object.fromEntries(
+        lecciones.map((l) => {
+          const partes = PARTES_LECCION.filter((tipo) => l[tipo]).map((tipo) => [tipo, l[tipo]]);
+          for (const [tipo, ruta] of partes) archivos.set(ruta, { id, nn: dosCifras(l.numero), tipo });
+          return [dosCifras(l.numero), Object.fromEntries(partes)];
+        }),
+      ),
+    ]),
+  );
+  return { unidades, archivos };
+}

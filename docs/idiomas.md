@@ -87,7 +87,7 @@ Qué se traduce de cada archivo (lo demás queda como en el original):
 
 Una lista de textos (`objetivos`, `contenidos`, `opciones`) se traduce por posición y tiene que tener el mismo largo que en el original; si no, el sitio usa la del original. La huella de un JSON se calcula solo sobre estos textos: cambiar la versión, el estado o un minuto no deja vieja la traducción.
 
-Una traducción puede ser parcial: lo que no trae se muestra en el original. En la portada se omite la pregunta opcional de un atajo si falta la descripción en el idioma elegido. El título y los enlaces se conservan.
+Una traducción puede ser parcial: lo que no trae se muestra en el original. En la portada, un atajo con `atajo.json` muestra su descripción, igual que en `/atajos/`. En los demás se muestra solo si es una pregunta, y se omite si falta en el idioma elegido. El título y los enlaces se conservan.
 
 Se eligió el archivo hermano y no `{ "es": "...", "en": "..." }` en cada campo porque así el original queda igual de legible, quien traduce toca un solo archivo por idioma, sumar un idioma no cambia ningún archivo existente y cada traducción tiene una sola huella para saber si está al día.
 

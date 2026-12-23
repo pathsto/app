@@ -206,6 +206,7 @@ const deClases = serie("clases");
   const { sumar, enPagina } = deClases;
   sumar("clase", lista, probarClase, true);
   enPagina("evaluarte", conEvaluarte, probarEvaluarte);
+  enPagina("proyecto", conEvaluarte.map((r) => r.replace(/evaluarte\/$/, "")), probarProyecto);
   enPagina("verdadero o falso", conVerdaderoFalso, probarVerdaderoFalso);
   enPagina("repaso", conVerdaderoFalso, probarRepaso);
   enPagina("desafío", conDesafio, probarPruebasDesafio);
@@ -3025,6 +3026,40 @@ async function probarPie(page) {
   assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), otro, "el tema elegido en el pie no quedó guardado");
   assert.equal(await tema.inputValue(), otro, "el selector del pie no muestra el tema guardado");
   return `pie con ${repos.length} repos y tema ${otro}`;
+}
+
+/** El proyecto en la página de un tramo con evaluación (docs/evaluacion.md): la lista para validarlo y la consigna para copiar. */
+async function probarProyecto(page, api) {
+  const en = new URL(page.url()).pathname.startsWith("/en/");
+  const proyecto = page.locator("#proyecto");
+  // El tramo de ejemplo tiene todo; uno real puede no tenerlo.
+  const deEjemplo = new URL(page.url()).pathname.endsWith("/ejemplo/tramos/leer/");
+  if (!deEjemplo && !(await proyecto.count())) return "sin proyecto";
+  await assertTexto(proyecto, en ? /You do this on your own and check it yourself:/ : /Lo hacés por tu cuenta y lo validás vos:/);
+  assert.equal(await page.getByText(en ? /can.t do this on the site yet/ : /todavía no se puede hacer en el sitio/).count(), 0);
+  const casillas = proyecto.getByRole("checkbox");
+  if (!deEjemplo && !(await casillas.count())) return "proyecto sin lista";
+  if (deEjemplo) assert.equal(await casillas.count(), 2, "las casillas de la lista");
+  // Sin nada del prompt ni de las citas, y con los enlaces relativos al repo.
+  assert.equal(await proyecto.locator(".gufa-cotejo blockquote, .gufa-cotejo pre").count(), 0);
+  // Qué hacer con lo marcado se dice una sola vez: lo del archivo o, si no lo trae, lo de la página.
+  assert.equal(await proyecto.locator(".gufa-cotejo > ul ~ p").count(), 1);
+  for (const a of await proyecto.locator(".gufa-cotejo a").all()) assert.match(await a.getAttribute("href"), /^https:/);
+  const antes = await page.evaluate(() => JSON.stringify(localStorage));
+  for (const c of await casillas.all()) await c.press("Space");
+  assert.equal(await proyecto.locator("input:checked").count(), await casillas.count());
+  assert.equal(await page.evaluate(() => JSON.stringify(localStorage)), antes, "las marcas no se guardan");
+  // El texto va plegado, pero el botón está a la vista.
+  assert.equal(await proyecto.locator("textarea").isVisible(), false);
+  const pedidos = api.pedidos.length;
+  await proyecto.locator("[data-copiar]").press("Enter");
+  await assertTexto(proyecto.locator("[data-copiado]"), en ? /Copied/ : /Copiado/);
+  const copiado = await page.evaluate(() => navigator.clipboard.readText());
+  assert.equal(copiado, await proyecto.locator("textarea").inputValue());
+  assert.ok(copiado.length > 100 && !copiado.includes("```"), "se copia solo el recuadro");
+  assert.equal(api.pedidos.length, pedidos, "copiar no envía nada");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "desborde");
+  return `${await casillas.count()} casillas y la consigna copiada`;
 }
 
 /** La página de la evaluación de una materia: copiar el examinador y las casillas guardadas. */

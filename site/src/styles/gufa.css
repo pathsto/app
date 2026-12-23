@@ -322,6 +322,12 @@ html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampli
 .gufa-evaluarte > section { margin-top: 2rem; padding: 1.25rem 1.4rem; border: 2px solid var(--linea); border-radius: var(--radio-grande); }
 .gufa-evaluarte > section > :is(h2, h3) { margin: 0 0 .75rem; }
 .gufa-examinador textarea { min-height: 12rem; resize: vertical; }
+/* «Proyecto» y «Evaluación final», en la página del tramo: el ancho de lectura de las lecciones (--prosa-atajo, atajos.css). */
+.gufa-mas-adelante > :not(summary) { max-width: 36rem; }
+.gufa-mas-adelante > section { padding: 0; }
+.gufa-mas-adelante h3 { margin: 1.75rem 0 .5rem; }
+.gufa-mas-adelante > section > :is(details, .gufa-nota) { margin-bottom: .75rem; }
+.gufa-mas-adelante > section > details { margin-top: .75rem; }
 .gufa-evaluarte .gufa-boton, .gufa-vf .gufa-boton { margin-top: .9rem; }
 .gufa-cotejo { padding-inline-start: 1.2rem; }
 .gufa-cotejo li.gufa-casilla { list-style: none; margin-inline-start: -1.2rem; }

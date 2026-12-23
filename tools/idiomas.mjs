@@ -129,9 +129,10 @@ export const TEXTOS = {
   atajo: {
     titulo: TEXTO,
     descripcion: TEXTO,
+    nota_tiempo: TEXTO,
     etapas: porId("id", {
       titulo: TEXTO,
-      lecciones: porId("numero", { titulo: TEXTO, preguntas: porId("id", { enunciado: TEXTO, explicacion: TEXTO, opciones: LISTA, respuesta_modelo: TEXTO }) }),
+      lecciones: porId("numero", { titulo: TEXTO, ficha: { para_que: TEXTO, requisitos: TEXTO, elegilo_si: TEXTO }, preguntas: porId("id", { enunciado: TEXTO, explicacion: TEXTO, opciones: LISTA, respuesta_modelo: TEXTO }) }),
     }),
   },
 };

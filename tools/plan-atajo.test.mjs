@@ -1,5 +1,6 @@
 // Qué cuenta en un atajo con optativas y un grupo de elección (site/src/lib/plan-atajo.ts), con el ejemplo de docs/atajos.md:
-// obligatorias pedido/01, pedido/02, entrega/03 y entrega/01 (51 min); optativa entrega/04 (15); cierre, entrega/05 (30) o
+// obligatorias pedido/01, pedido/02, entrega/03 y entrega/01 (51 min); optativas entrega/04 (15) y
+// pedido/03 (5); cierre, entrega/05 (30) o
 // informe/01 (45).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -75,7 +76,7 @@ test("terminado: las obligatorias y un cierre; las optativas no suman ni restan"
 });
 
 test("el tiempo: las obligatorias y el cierre más largo; las optativas, aparte", () => {
-  assert.deepEqual(minutosDelPlan(partes), { paraTerminar: 96, optativas: 15 });
+  assert.deepEqual(minutosDelPlan(partes), { paraTerminar: 96, optativas: 20 });
 });
 
 test("con dos grupos y ninguna obligatoria, van de a uno, en el orden del plan, y suman los dos", () => {

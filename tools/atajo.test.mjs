@@ -79,6 +79,27 @@ test("acepta lecciones optativas y un grupo de elección entre dos etapas, que n
   assert.doesNotMatch(readFileSync(join(dir, "atajo.en.json"), "utf8"), /optativa|grupo_eleccion/);
 });
 
+test("la ficha de una lección y la nota del tiempo son opcionales y se traducen en su lugar", (t) => {
+  const cambiar = (p, l) => {
+    p.nota_tiempo = "Puede llevar más.";
+    l[1].ficha = { para_que: "Entender la cuenta." };
+    for (const x of l) x.grupo_eleccion = "cierre";
+    l[0].ficha = { elegilo_si: "Preferís escribir.", requisitos: "Nada." };
+  };
+  const { errores, avisos, dir } = validar(t, cambiar);
+  assert.deepEqual([errores, avisos], [[], []]);
+  const en = JSON.parse(readFileSync(join(dir, "atajo.en.json"), "utf8"));
+  assert.equal(en.nota_tiempo, "Puede llevar más.");
+  assert.deepEqual(en.etapas.pedido.lecciones["7"].ficha, { elegilo_si: "Preferís escribir.", requisitos: "Nada." });
+  // Lo que falta traducir es un aviso, como cualquier texto.
+  const sin = validar(t, cambiar, enIngles((en, pedido) => {
+    delete en.nota_tiempo;
+    delete pedido.lecciones["7"].ficha.requisitos;
+  }));
+  assert.deepEqual(sin.errores, []);
+  assert.match(sin.avisos.join(), /sin traducir nota_tiempo, etapas.pedido.lecciones.7.ficha.requisitos/);
+});
+
 for (const [nombre, cambiar, esperado] of [
   ["falta un campo", (p) => delete p.licencia, /licencia/],
   ["otro formato", (p) => (p.formato = 2), /formato/],
@@ -90,6 +111,14 @@ for (const [nombre, cambiar, esperado] of [
   ["un grupo con espacios", (_, l) => l.forEach((x) => (x.grupo_eleccion = "el cierre")), /grupo_eleccion/],
   ["un grupo de una sola lección", (_, l) => (l[0].grupo_eleccion = "cierre"), /cierre tiene una sola lección/],
   ["todas las lecciones optativas", (_, l) => l.forEach((x) => (x.optativa = true)), /todas las lecciones son optativas/],
+  ["elegilo_si fuera de un grupo", (_, l) => Object.assign(l[0], { optativa: true, ficha: { elegilo_si: "Querés." } }), /pedido\/7: elegilo_si va solo/],
+  ["elegilo_si en una obligatoria", (_, l) => (l[1].ficha = { elegilo_si: "Querés." }), /pedido\/2: elegilo_si va solo/],
+  ["elegilo_si en blanco", (_, l) => l.forEach((x) => Object.assign(x, { grupo_eleccion: "cierre", ficha: { elegilo_si: "" } })), /elegilo_si/],
+  ["requisitos que no son un texto", (_, l) => (l[0].ficha = { requisitos: ["Papel"] }), /requisitos/],
+  ["una ficha vacía", (_, l) => (l[0].ficha = {}), /ficha/],
+  ["una ficha con otro campo", (_, l) => (l[0].ficha = { minutos: "12" }), /ficha: .*minutos/],
+  ["una ficha con un texto en blanco", (_, l) => (l[0].ficha = { para_que: " " }), /para_que/],
+  ["una nota del tiempo en blanco", (p) => (p.nota_tiempo = " "), /nota_tiempo/],
   ["un tipo equivocado", (_, l) => (l[0].minutos = "12"), /minutos/],
   ["una versión sin semver", (p) => (p.version = "1.0"), /version/],
   ["otros idiomas", (p) => (p.idiomas = ["es"]), /idiomas/],

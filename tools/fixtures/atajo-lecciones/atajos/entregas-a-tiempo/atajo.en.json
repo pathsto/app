@@ -1,7 +1,8 @@
 {
-  "original": "5e49baa6f1c5",
+  "original": "a238817c3868",
   "titulo": "Deliveries on time",
   "descripcion": "A fictional plant nursery asks for help with its deliveries. Where do you start?",
+  "nota_tiempo": "It may take longer if this is your first project.",
   "etapas": {
     "pedido": {
       "titulo": "From request to problem",
@@ -21,7 +22,8 @@
             }
           }
         },
-        "2": { "titulo": "Write the scope" }
+        "2": { "titulo": "Write the scope" },
+        "3": { "titulo": "Compare two scopes" }
       }
     },
     "entrega": {
@@ -40,6 +42,7 @@
         "1": { "titulo": "Announce a delay" },
         "4": {
           "titulo": "Draw the route",
+          "ficha": { "para_que": "Find the step where a delivery is held up.", "requisitos": "Pen and paper." },
           "preguntas": {
             "para-que": {
               "enunciado": "What is drawing a delivery’s route good for?",
@@ -48,13 +51,27 @@
             }
           }
         },
-        "5": { "titulo": "Wrap-up: show the change" }
+        "5": {
+          "titulo": "Wrap-up: show the change",
+          "ficha": {
+            "elegilo_si": "You’d rather show the result in a meeting.",
+            "para_que": "Practice a short presentation.",
+            "requisitos": "The count from stage 2."
+          }
+        }
       }
     },
     "informe": {
       "titulo": "Write down what happened",
       "lecciones": {
-        "1": { "titulo": "Wrap-up: write the report" }
+        "1": {
+          "titulo": "Wrap-up: write the report",
+          "ficha": {
+            "elegilo_si": "You’d rather put it in writing.",
+            "para_que": "Practice a one-page report.",
+            "requisitos": "The count from stage 2."
+          }
+        }
       }
     }
   }

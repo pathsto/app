@@ -16,6 +16,7 @@
     "version": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
     "idiomas": { "const": ["es", "en"] },
     "licencia": { "type": "string", "minLength": 2 },
+    "nota_tiempo": { "$ref": "#/$defs/texto", "description": "Una aclaración junto al tiempo total, como quién puede tardar más. El total lo calcula el sitio." },
     "archivos": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 }, "description": "Archivos del proyecto y plantillas para bajar, con rutas desde la carpeta del plan. Nunca se ejecutan." },
     "etapas": {
       "type": "array",
@@ -42,6 +43,17 @@
                 "minutos": { "type": "integer", "minimum": 1 },
                 "optativa": { "const": true, "description": "No hace falta para terminar el atajo. No va junto con grupo_eleccion." },
                 "grupo_eleccion": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "De las lecciones del atajo con el mismo nombre alcanza con completar una. No se muestra." },
+                "ficha": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "minProperties": 1,
+                  "description": "Para decidir antes de abrir la lección. Los minutos salen de minutos: no los repitas.",
+                  "properties": {
+                    "para_que": { "$ref": "#/$defs/texto" },
+                    "requisitos": { "$ref": "#/$defs/texto" },
+                    "elegilo_si": { "$ref": "#/$defs/texto", "description": "Solo en una lección con grupo_eleccion." }
+                  }
+                },
                 "lectura": { "$ref": "#/$defs/original" },
                 "practica": { "$ref": "#/$defs/original" },
                 "solucion": { "$ref": "#/$defs/original" },
@@ -58,6 +70,7 @@
     }
   },
   "$defs": {
+    "texto": { "type": "string", "pattern": "\\S" },
     "original": { "type": "string", "pattern": "\\.md$", "description": "El original en Markdown. Su traducción va al lado, en .en.md, y acá no se nombra." }
   }
 }

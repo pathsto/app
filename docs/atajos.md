@@ -26,6 +26,7 @@ Cada etapa tiene `id` (ni `repaso` ni `preguntas`), `titulo` y `lecciones`. Un M
 | `preguntas` | Opcionales, con el formato de una autoevaluación. |
 | `optativa` | `true` si no hace falta para terminar el atajo. |
 | `grupo_eleccion` | Un nombre, en minúsculas y con guiones. De las lecciones con el mismo nombre alcanza con completar una. No va junto con `optativa`. |
+| `ficha` | Opcional: textos cortos para decidir antes de abrirla. `para_que` y `requisitos` van en cualquier lección; `elegilo_si`, solo con `grupo_eleccion`. No repitas los minutos: salen de `minutos`. |
 
 ## Optativas y grupos de elección
 
@@ -40,10 +41,16 @@ Los dos campos van solo en `atajo.json`, no en la traducción. Nada sale del tí
 - **Seguir** lleva a donde quedó la persona o a la primera obligatoria sin leer. Vuelve a una optativa solo si la empezó: completó un paso o guardó una respuesta. Abrirla no cuenta. Desde ahí se puede volver al recorrido, y «Seguir» deja de proponerla sin borrar lo hecho.
 - **Elegir**: sin obligatorias pendientes, ofrece las lecciones del grupo. Si ya empezó una, vuelve a esa y ofrece las otras. Con varios grupos, va de a uno.
 - **Terminado** es tener completas todas las obligatorias y al menos una de cada grupo, en cualquier orden.
-- **El tiempo** suma las obligatorias y la más larga de cada grupo. No cambia con lo hecho. Las optativas se muestran aparte.
+- **El tiempo** suma las obligatorias y la más larga de cada grupo. No cambia con lo hecho. Las optativas se muestran aparte. Si hace falta una aclaración, como que lleva más al empezar, va en `nota_tiempo`, en la raíz del plan.
 - **El repaso** trae solo lo que se completó, también de una optativa.
 
 Las reglas están en `site/src/lib/plan-atajo.ts`.
+
+Una ficha ayuda a decidir. Si falta, el sitio no deja un hueco:
+
+```json
+"ficha": { "elegilo_si": "Preferís dejarlo por escrito.", "para_que": "Practicar un informe de una página.", "requisitos": "La cuenta de la etapa 2." }
+```
 
 ## Archivos para bajar
 
@@ -57,4 +64,4 @@ Declará solo el original de un Markdown: su `.en.md` se busca al lado. Si otro 
 
 ## Idiomas
 
-Cada Markdown tiene su par `.en.md`, y `atajo.json` y `recursos.json`, su `.en.json`, con la huella del original ([idiomas.md](idiomas.md)). Si falta un par, es un error. En `atajo.en.json` las etapas van por `id`, las lecciones por `numero` sin ceros adelante y las preguntas por `id`.
+Cada Markdown tiene su par `.en.md`, y `atajo.json` y `recursos.json`, su `.en.json`, con la huella del original ([idiomas.md](idiomas.md)). Si falta un par, es un error. En `atajo.en.json` las etapas van por `id`, las lecciones por `numero` sin ceros adelante y las preguntas por `id`. `ficha` y `nota_tiempo` se traducen ahí, con los mismos nombres.

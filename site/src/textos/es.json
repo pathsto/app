@@ -1081,7 +1081,11 @@
     "soloRapido": "Ver solo las del rápido",
     "fuera": "Fuera del recorrido rápido",
     "cierre": "El cierre",
-    "terminaste": "Terminaste el recorrido rápido."
+    "terminaste": "Terminaste el recorrido rápido.",
+    "yaCompleto": "Ya terminaste el recorrido completo.",
+    "faltan": { "one": "Para terminar el completo te falta 1 lección.", "other": "Para terminar el completo te faltan {n} lecciones." },
+    "masHechas": { "one": "Hiciste 1 lección más, fuera del rápido.", "other": "Hiciste {n} lecciones más, fuera del rápido." },
+    "alCompleto": "Pasar al completo"
   },
   "lecciones": {
     "cita": "«{titulo}»",

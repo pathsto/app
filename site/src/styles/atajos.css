@@ -779,6 +779,7 @@ html:not(.con-js) .atajo-recorridos {
   margin: 2rem 0 0;
   padding: 0;
   border: 0;
+  scroll-margin-top: 1rem;
 }
 .atajo-recorridos legend {
   margin-bottom: 0.75rem;
@@ -821,4 +822,7 @@ html:not(.con-js) .atajo-recorridos {
 }
 [data-ver-todas] {
   margin-top: 1rem;
+}
+[data-al-completo] {
+  margin-top: 0.6rem;
 }

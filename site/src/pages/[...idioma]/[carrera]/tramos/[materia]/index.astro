@@ -238,9 +238,9 @@ const programa = desafiosN ? t("materia.programaConDesafios", { clases: t("mater
               <details>
                 <summary>{t("evaluarte.examinador.rotulo")}</summary>
                 <textarea class="gufa-texto" readonly rows="10" spellcheck="false" aria-label={t("evaluarte.examinador.rotulo")} data-consigna>{validar.prompt}</textarea>
-                <button type="button" class="gufa-boton" data-copiar data-si={t("evaluarte.examinador.copiado")} data-no={t("evaluarte.examinador.noCopiado")}>{t("evaluarte.examinador.copiar")}</button>
-                <p class="gufa-nota" role="status" data-copiado />
               </details>
+              <button type="button" class="gufa-boton" data-copiar data-si={t("evaluarte.examinador.copiado")} data-no={t("evaluarte.examinador.noCopiado")}>{t("evaluarte.examinador.copiar")}</button>
+              <p class="gufa-nota" role="status" data-copiado />
             </section>
           )}
         </details>

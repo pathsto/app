@@ -3049,7 +3049,8 @@ async function probarProyecto(page, api) {
   for (const c of await casillas.all()) await c.press("Space");
   assert.equal(await proyecto.locator("input:checked").count(), await casillas.count());
   assert.equal(await page.evaluate(() => JSON.stringify(localStorage)), antes, "las marcas no se guardan");
-  await proyecto.locator(".gufa-examinador summary").press("Enter");
+  // El texto va plegado, pero el botón está a la vista.
+  assert.equal(await proyecto.locator("textarea").isVisible(), false);
   const pedidos = api.pedidos.length;
   await proyecto.locator("[data-copiar]").press("Enter");
   await assertTexto(proyecto.locator("[data-copiado]"), en ? /Copied/ : /Copiado/);

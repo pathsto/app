@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pathsto.org/schemas/atajo.schema.json",
+  "title": "Atajo",
+  "description": "El plan de un atajo con lecciones: etapas y lecciones en el orden en que se muestran. Va en la raíz del repo o en atajos/<id>/, y reemplaza a capsulas.json y lecciones.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["formato", "id", "repo", "titulo", "descripcion", "version", "idiomas", "licencia", "etapas"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "formato": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "repo": { "type": "string", "pattern": "^[\\w.-]+/[\\w.-]+$" },
+    "titulo": { "type": "string", "minLength": 3 },
+    "descripcion": { "type": "string", "minLength": 10 },
+    "version": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+    "idiomas": { "const": ["es", "en"] },
+    "licencia": { "type": "string", "minLength": 2 },
+    "archivos": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 }, "description": "Archivos del proyecto y plantillas para bajar, con rutas desde la carpeta del plan. Nunca se ejecutan." },
+    "etapas": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "titulo", "lecciones"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "Estable: va en la dirección y en el avance." },
+          "titulo": { "type": "string", "minLength": 3 },
+          "lecciones": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["numero", "titulo", "minutos", "lectura"],
+              "dependentRequired": { "solucion": ["practica"] },
+              "properties": {
+                "numero": { "type": "integer", "minimum": 1, "maximum": 99, "description": "Estable y único en la etapa. No es la posición: el orden lo da el array." },
+                "titulo": { "type": "string", "minLength": 3 },
+                "minutos": { "type": "integer", "minimum": 1 },
+                "lectura": { "$ref": "#/$defs/original" },
+                "practica": { "$ref": "#/$defs/original" },
+                "solucion": { "$ref": "#/$defs/original" },
+                "preguntas": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": { "$ref": "autoevaluacion.schema.json#/properties/preguntas/items" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "original": { "type": "string", "pattern": "\\.md$", "description": "El original en Markdown. Su traducción va al lado, en .en.md, y acá no se nombra." }
+  }
+}

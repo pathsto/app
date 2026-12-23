@@ -1,0 +1,120 @@
+// Prueba en Chromium y WebKit de los dos recorridos de un atajo (docs/atajos.md): elegir uno en el plan cambia qué se ve y
+// por dónde se sigue, sin tocar lo hecho.
+// Uso: node tools/probar-recorridos.mjs <carpeta del sitio armado> <carpeta del atajo>
+import assert from "node:assert/strict";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import { createServer } from "node:http";
+import { extname, join, resolve } from "node:path";
+import { chromium, webkit } from "playwright";
+import { enElRapido, partesDelPlan, seguirEnElPlan } from "../site/src/lib/plan-atajo.ts";
+
+const [DIST, ATAJO] = process.argv.slice(2).map((p) => resolve(p));
+const plan = JSON.parse(readFileSync(join(ATAJO, "atajo.json"), "utf8"));
+const partes = partesDelPlan(plan);
+const rapidas = partes.filter((p) => p.rapida).map((p) => p.id);
+/** El completo, terminado con un cierre que no es el del rápido. */
+const completo = partes.filter((p) => !p.optativa && !p.grupo).map((p) => p.id).concat(partes.find((p) => p.grupo && !p.rapida).id);
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };
+const srv = createServer((req, res) => {
+  let ruta = join(DIST, decodeURIComponent(new URL(req.url, "http://x").pathname));
+  if (ruta.startsWith(DIST) && existsSync(ruta) && statSync(ruta).isDirectory()) ruta = join(ruta, "index.html");
+  if (!ruta.startsWith(DIST) || !existsSync(ruta)) return res.writeHead(404).end();
+  res.writeHead(200, { "content-type": TIPOS[extname(ruta)] ?? "application/octet-stream" });
+  createReadStream(ruta).pipe(res);
+});
+await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
+const base = `http://127.0.0.1:${srv.address().port}`;
+try {
+  await Promise.all([chromium, webkit].map(async (motor) => {
+    const navegador = await motor.launch();
+    try {
+      await Promise.all(["", "/en"].flatMap((idioma) => [390, 1440].map((width) => probar(navegador, motor.name(), idioma, width))));
+    } finally {
+      await navegador.close();
+    }
+  }));
+} finally {
+  srv.close();
+}
+
+async function probar(navegador, motor, idioma, width) {
+  const inicio = `${idioma}/atajos/${plan.id}/`;
+  const textos = JSON.parse(readFileSync(new URL(`../site/src/textos/${idioma ? "en" : "es"}.json`, import.meta.url), "utf8")).recorridos;
+  const page = await (await navegador.newContext({ viewport: { width, height: 800 } })).newPage();
+  page.setDefaultTimeout(6000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  const guardado = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k.startsWith("gufa:")).sort()));
+  const con = async (leidas) => {
+    await page.goto(base + inicio);
+    await page.evaluate(([curso, leidas]) => {
+      localStorage.clear();
+      for (const id of leidas) localStorage.setItem(`gufa:${curso}:${id}`, JSON.stringify({ completos: ["leida"], fechas: { leida: new Date().toISOString() } }));
+    }, [plan.id, leidas]);
+    await page.reload();
+  };
+  const radio = (cual) => page.locator(`[name=recorrido][value=${cual}]`);
+  const visibles = (selector) => page.locator(`${selector}:visible`);
+  const filas = () => visibles(".fila").evaluateAll((lis) => lis.map((li) => li.dataset.id).sort());
+  const ids = (lista) => lista.map((p) => p.id ?? p).sort();
+  const sigueEn = async (suyas, leidas) => {
+    const paso = seguirEnElPlan(suyas, { leidas: new Set(leidas), empezadas: new Set(), apartadas: new Set() }, null);
+    if (!paso) return assert.equal(await page.locator("[data-seguir]").isVisible(), false);
+    const [etapa, nn] = (paso.lugar?.id ?? "").split("/");
+    const href = await page.locator("[data-seguir]").getAttribute("href");
+    assert.ok(paso.elegir ? href.startsWith("#eleccion-") : new URL(href, base).pathname + new URL(href, base).hash === (partes.find((p) => p.id === paso.lugar.id).grupo ? `${inicio}${etapa}/${nn}/` : `${inicio}${etapa}/#c-${nn}`), href);
+  };
+
+  // Al entrar es el completo. Con el teclado se pasa al rápido: en el momento, con el foco en la opción y un aviso.
+  await con([]);
+  assert.ok(await radio("completo").isChecked());
+  assert.deepEqual(await filas(), ids(partes));
+  await sigueEn(partes, []);
+  await radio("completo").focus();
+  await page.keyboard.press("ArrowDown");
+  assert.ok(await radio("rapido").evaluate((x) => x.checked && x === document.activeElement));
+  assert.equal(await page.locator("[data-aviso]").textContent(), textos.ahoraRapido);
+  assert.deepEqual(await filas(), ids(rapidas));
+  await sigueEn(enElRapido(partes), []);
+  // Una etapa entera afuera no deja el título solo. Al ver todas están en su lugar, y dicen que son de afuera.
+  for (const s of await page.locator(".atajo-unidad").all()) assert.equal(await s.isVisible(), (await s.locator(".fila:visible").count()) > 0);
+  const boton = page.locator("[data-ver-todas]");
+  assert.equal(await boton.innerText(), textos.verTodas.replace("{n}", partes.length));
+  await boton.click();
+  assert.deepEqual(await filas(), ids(partes));
+  assert.equal(await page.getByText(textos.fuera, { exact: true }).locator("visible=true").count(), partes.length - rapidas.length);
+  assert.equal(await boton.innerText(), textos.soloRapido);
+  await boton.click();
+  assert.deepEqual(await filas(), ids(rapidas));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "desborde");
+  // Se recuerda al volver, y no viaja con el avance.
+  await page.reload();
+  assert.ok(await radio("rapido").isChecked());
+  assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes("recorrido"))), [`gufa-recorrido-${plan.id}`]);
+
+  // Con el completo terminado y el otro cierre, al rápido le falta el suyo. Ir y volver no cambia lo hecho.
+  await con(completo);
+  const antes = await guardado();
+  assert.ok(await page.locator("[data-terminado]").isVisible());
+  await radio("rapido").check();
+  await sigueEn(enElRapido(partes), completo);
+  assert.equal(await page.locator("[data-terminado]").isVisible(), false);
+  await radio("completo").check();
+  assert.ok(await page.locator("[data-terminado]").isVisible());
+  await sigueEn(partes, completo);
+  assert.equal(await guardado(), antes);
+
+  // Con las del rápido hechas, también su cierre, está terminado.
+  await con(rapidas);
+  await radio("rapido").check();
+  assert.equal(await page.locator("[data-terminado] strong").innerText(), textos.terminaste);
+  await sigueEn(enElRapido(partes), rapidas);
+  assert.deepEqual(errores, []);
+
+  // Sin JavaScript es el completo, sin nada del rápido.
+  const sinJs = await (await navegador.newContext({ javaScriptEnabled: false, viewport: { width, height: 800 } })).newPage();
+  await sinJs.goto(base + inicio);
+  assert.equal(await sinJs.locator(".atajo-recorridos:visible, .solo-rapido:visible").count(), 0);
+  assert.equal(await sinJs.locator(".fila:visible").count(), partes.length);
+  console.log(`ok ${motor} ${inicio} (recorridos, ${width}px)`);
+}

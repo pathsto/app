@@ -16,6 +16,21 @@ export const SUFIJO: Record<Seccion, string> = { lectura: "", practica: "-practi
 export const PREFIJO_LUGAR = "gufa-lugar-";
 const clave = (curso: string) => PREFIJO_LUGAR + curso;
 
+/** Con qué recorrido sigue un atajo: «rapido» o, sin nada, el completo. Tampoco viaja, y «Salir de este dispositivo» lo borra. */
+export const PREFIJO_RECORRIDO = "gufa-recorrido-";
+/** El recorrido activo de la página: lo pone RecorridoElegido.astro antes de dibujarla. */
+export const enRapido = () => document.documentElement.dataset.recorrido === "rapido";
+export function elegirRecorrido(curso: string, rapido: boolean) {
+  if (rapido) document.documentElement.dataset.recorrido = "rapido";
+  else delete document.documentElement.dataset.recorrido;
+  try {
+    if (rapido) localStorage.setItem(PREFIJO_RECORRIDO + curso, "rapido");
+    else localStorage.removeItem(PREFIJO_RECORRIDO + curso);
+  } catch {
+    // Sin localStorage, la elección dura lo que dura la página.
+  }
+}
+
 /** Lo guardado, o null si no hay nada o no tiene la forma esperada. */
 export function leerLugar(texto: string | null): Lugar | null {
   try {

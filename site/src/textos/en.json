@@ -1062,6 +1062,27 @@
       "memoria": "From memory"
     }
   },
+  "recorridos": {
+    "titulo": "How do you want to do it?",
+    "nota": "You can switch whenever you like: nothing you’ve done gets erased.",
+    "nombre": "Quick path",
+    "completo": "Full · {tiempo}",
+    "rapido": "Quick · {tiempo}",
+    "minutos": "about {n} min",
+    "horas": "about {n} h",
+    "lecciones": { "one": "1 lesson", "other": "{n} lessons" },
+    "conCierre": { "one": "1 lesson, with the final project you choose", "other": "{n} lessons, with the final project you choose" },
+    "optativas": { "one": "1 more is optional.", "other": "{n} more are optional." },
+    "mismoOrden": "{lecciones} in the same order",
+    "termina": ", ending with the {cierre}",
+    "ahoraCompleto": "You’re now on the full path.",
+    "ahoraRapido": "You’re now on the quick path.",
+    "verTodas": "Show all {n} lessons",
+    "soloRapido": "Show only the quick path",
+    "fuera": "Outside the quick path",
+    "cierre": "The final project",
+    "terminaste": "You finished the quick path."
+  },
   "lecciones": {
     "cita": "“{titulo}”",
     "optativa": "Optional",

@@ -42,7 +42,7 @@ for (const [idioma, t] of Object.entries(TEXTOS)) {
     const [etapa, nn] = f.split('"')[0].split("/");
     const { optativa, grupo_eleccion, minutos, ficha = {} } = plan.etapas.find((e) => e.id === etapa).lecciones.find((l) => l.numero === Number(nn));
     // Todas dicen cuánto llevan; las que no son obligatorias, además qué son.
-    assert.equal(f.split('atajo-tipo">')[1]?.split("</p>")[0], (optativa ? t.optativa : grupo_eleccion ? t.eleccion : "") + duracion(minutos), `${etapa}/${nn}`);
+    assert.equal(f.split('atajo-tipo">')[1]?.split("</p>")[0].replace(/<[^>]+>/g, ""), (optativa ? t.optativa : grupo_eleccion ? t.eleccion : "") + duracion(minutos), `${etapa}/${nn}`);
     assert.deepEqual([veces(f, "<dl"), veces(f, "<dd>")], [Object.keys(ficha).length ? 1 : 0, Object.keys(ficha).length], `ficha de ${etapa}/${nn}`);
   }
   // El tiempo total es fijo y lleva la aclaración del plan.

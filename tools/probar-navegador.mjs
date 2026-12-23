@@ -2130,9 +2130,19 @@ async function probarLlevar(ruta) {
       assert.ok((await avisoSinCopia.isHidden()) && (await C.locator("[data-renovar]").isHidden()), `con un fallo pasajero (${caida}) ofrece un link nuevo`);
       assert.equal(await nombreLlave(C), deAntes);
     }
+    // Si no sincroniza hace más de un año y no se puede comprobar que la copia siga, salir no borra nada: avisa que se puede perder todo.
+    const salirC = C.locator("[data-confirmar=salir]");
+    api.caida = true;
+    await C.evaluate((cuando) => localStorage.setItem("gufa-llave", JSON.stringify({ ...JSON.parse(localStorage.getItem("gufa-llave")), cuando })), Date.now() - 400 * 86_400_000);
+    await C.locator("[data-pedir=salir]").click();
+    await salirC.locator("[data-si]").click();
+    await assertTexto(salirC.locator("[data-pregunta]"), en ? /may have expired.*lose all your progress/s : /pudo haber vencido.*perder todo tu avance/s);
+    assert.deepEqual(await claves(C), ["gufa:ejemplo:contar/01"], "con la copia quizá vencida, salir borró el avance");
+    await salirC.locator("[data-no]").click();
     api.caida = false;
     api.bultos.delete(vieja);
     await C.locator("[data-sincronizar]").click();
+    await avisoSinCopia.waitFor({ state: "visible" });
     await assertTexto(avisoSinCopia, en ? /expired after a year.*still here/s : /venció por pasar un año.*sigue acá/s);
     assert.ok(await avisoSinCopia.evaluate((el) => el === document.activeElement), "el foco no fue al aviso de la copia vencida");
     await C.reload({ waitUntil: "load" });
@@ -2144,6 +2154,16 @@ async function probarLlevar(ruta) {
     await C.keyboard.press("Escape");
     assert.ok(await C.locator("[data-confirmar=salir]").isHidden(), "Escape no canceló");
     assert.deepEqual(await claves(C), ["gufa:ejemplo:contar/01"], "con la copia vencida se perdió avance de este navegador");
+    // Si el link nuevo no se puede crear, dice por qué y se puede probar de nuevo.
+    for (const caida of ["red", 503]) {
+      api.caida = caida;
+      await C.locator("[data-renovar]").click();
+      await assertTexto(C.locator("[data-estado-guardar]"), en ? /try again/i : /probá de nuevo/i);
+      assert.ok(await C.locator("[data-renovar]").isEnabled(), "no se puede volver a probar");
+      assert.equal(await nombreLlave(C), deAntes);
+      await C.reload({ waitUntil: "load" });
+    }
+    api.caida = false;
     await C.locator("[data-renovar]").click();
     await C.locator("[data-a-la-vista]").waitFor({ state: "visible" });
     assert.ok(!api.bultos.has(vieja) && api.bultos.size === 2, "crear un link nuevo no subió otra copia, con otra llave");

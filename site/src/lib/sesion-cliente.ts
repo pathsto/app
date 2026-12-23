@@ -221,7 +221,7 @@ export async function borrarDelServidor(): Promise<void> {
 
 /** No se pudo sincronizar antes de salir y este navegador tiene avance que el servidor quizá no tiene. */
 export class SinSincronizar extends Error {
-  constructor(public causa: unknown) {
+  constructor(public causa: unknown, public pudoVencer = false) {
     super("sin-sincronizar");
   }
 }
@@ -241,7 +241,7 @@ export async function salir(igual = false): Promise<void> {
       const local = avanceLocal();
       const pudoVencer = Date.now() - g.cuando >= 365 * 86_400_000;
       const sinCopia = pudoVencer || (e instanceof ErrorLlave && e.codigo === "no-existe");
-      if ((sinCopia && Object.keys(local).length > 0) || firma(local) !== g.firma) throw new SinSincronizar(e);
+      if ((sinCopia && Object.keys(local).length > 0) || firma(local) !== g.firma) throw new SinSincronizar(e, pudoVencer);
     }
   }
   try {

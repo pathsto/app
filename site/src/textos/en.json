@@ -1285,6 +1285,7 @@
       "pregunta": "Did you save the link of your key {nombre}? Leaving deletes the key and your progress from this browser; you recover it with the link.",
       "si": "Yes, leave",
       "sinSincronizar": "Couldn't save the latest with your key. {error} If you leave now, what you did in this browser since last time is lost. To keep it, cancel and try later, or download your progress as a file.",
+      "pudoVencer": "We couldn't check whether your copy is still saved: it hasn't synced for a year or more and may have expired. {error} If you leave now, you could lose all your progress. To keep it, cancel and try later, or download your progress as a file.",
       "sinCopia": "There's no copy saved with your key: it expired or was deleted. If you leave now, your progress is deleted from this browser and you won't be able to recover it. To keep it, cancel and download it as a file.",
       "igual": "Leave anyway and lose it",
       "no": "Cancel",

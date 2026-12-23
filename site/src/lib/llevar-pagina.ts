@@ -65,7 +65,7 @@ export function iniciarLlevar(raiz: HTMLElement, dibujada: Promise<void>) {
     try {
       await accion();
     } catch (e) {
-      if (donde === "guardar" && llaveGuardada()?.sinCopia) {
+      if (donde === "guardar" && e instanceof ErrorLlave && e.codigo === "no-existe" && llaveGuardada()?.sinCopia) {
         // El botón que se tocó ya no se ve: el foco pasa al aviso, que dice qué pasó y qué hacer.
         avisar("");
         dibujar();
@@ -309,7 +309,7 @@ export function iniciarLlevar(raiz: HTMLElement, dibujada: Promise<void>) {
           if (!(e instanceof SinSincronizar)) throw e;
           igual = true;
           dibujar();
-          pregunta.textContent = llaveGuardada()?.sinCopia ? tx("salir.sinCopia") : tx("salir.sinSincronizar", { error: textoError(e.causa) });
+          pregunta.textContent = llaveGuardada()?.sinCopia ? tx("salir.sinCopia") : tx(e.pudoVencer ? "salir.pudoVencer" : "salir.sinSincronizar", { error: textoError(e.causa) });
           si.textContent = tx("salir.igual");
           caja.querySelector<HTMLButtonElement>("[data-no]")!.focus();
           return;

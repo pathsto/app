@@ -1285,6 +1285,7 @@
       "pregunta": "¿Guardaste el link de tu llave {nombre}? Al salir se borran de este navegador la llave y tu avance; con el link lo recuperás.",
       "si": "Sí, salir",
       "sinSincronizar": "No se pudo guardar lo último con tu llave. {error} Si salís ahora, lo que hiciste en este navegador desde la última vez se pierde. Para no perderlo, cancelá y probá más tarde, o bajá tu avance como archivo.",
+      "pudoVencer": "No pudimos comprobar si tu copia sigue guardada: hace un año o más que no se sincroniza y pudo haber vencido. {error} Si salís ahora, podés perder todo tu avance. Para no perderlo, cancelá y probá más tarde, o bajá tu avance como archivo.",
       "sinCopia": "No hay una copia guardada con tu llave: venció o se borró. Si salís ahora, tu avance se borra de este navegador y no lo vas a poder recuperar. Para no perderlo, cancelá y bajalo como archivo.",
       "igual": "Salir igual y perderlo",
       "no": "Cancelar",

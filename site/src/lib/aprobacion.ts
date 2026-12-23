@@ -1,11 +1,10 @@
-// Cuándo una materia con evaluación cuenta como «aprobada para vos» (DESAFIOS.md de la guía, sección 10): las tres cosas
+// Cuándo una materia con evaluación cuenta como «aprobada para vos» (DESAFIOS.md de la guía, sección 10): las dos cosas
 // a la vez, sin promediar:
 // - el verdadero o falso aprobado, si la materia tiene;
 // - un intento de un caso y otro de su variante, en días distintos, cada uno con todos los criterios esenciales en
-//   «logrado» o «destacado», y con evidencia: una casilla cuenta solo con la frase propia copiada al lado;
-// - las pruebas de cada desafío escrito de la materia, si tiene: quien estudia las corre en su máquina y marca en la
-//   página del desafío que pasaron (con la salida de la prueba si quiere, como evidencia).
-// Es para quien estudia, sin supervisión: no es la aprobación de la carrera (desafíos, proyecto y evaluación final).
+//   «logrado» o «destacado», y con evidencia: una casilla cuenta solo con la frase propia copiada al lado.
+// Los desafíos son para practicar: que pasó sus pruebas se guarda y se muestra, pero no cuenta acá.
+// Es para quien estudia, sin supervisión: no es un título.
 // Una materia puede tener una evaluación que cubre solo algunas clases (evaluacion.clases en materia.json, un tramo):
 // entonces la regla aprueba esas clases y no la materia entera (ver avance.ts).
 // Sin dependencias, así se prueba con node --test (tools/avance.test.mjs).
@@ -21,8 +20,6 @@ export interface ReglaEvaluacion {
   criterios: { logrado: number[]; destacado: number[] }[];
   /** Los criterios esenciales, por su posición en criterios (desde 0). */
   esenciales: number[];
-  /** Los números de sus desafíos escritos. Vacío si no tiene. */
-  desafios: number[];
   /**
    * El tramo: los números de las clases que cubre la evaluación, en orden. Si falta, cubre la materia entera. Cumplir la
    * regla aprueba esas clases, no la materia.
@@ -66,11 +63,14 @@ export interface DatosEvaluacion {
   desafios: PruebaDesafio[];
 }
 
+/** Lo que mira la regla: los desafíos se guardan y se muestran, pero no cuentan para aprobar. */
+type LoQueCuenta = Pick<DatosEvaluacion, "verdaderoFalso" | "intentos">;
+
 /** Sin nada hecho todavía. */
 export const sinDatos = (): DatosEvaluacion => ({ verdaderoFalso: false, intentos: [], desafios: [] });
 
 export type NivelCriterio = "todavia-no" | "logrado" | "destacado";
-export type Falta = "verdadero-falso" | "casos" | "desafios";
+export type Falta = "verdadero-falso" | "casos";
 
 /** La materia sigue esta regla si tiene verdadero o falso o casos; si no, la de terminar las clases (avance.ts). */
 export const usaEvaluacion = (r: ReglaEvaluacion | undefined): r is ReglaEvaluacion => !!r && (r.verdaderoFalso || r.pares.length > 0);
@@ -116,11 +116,10 @@ export function parLogrado(r: ReglaEvaluacion, intentos: IntentoLista[]): { caso
 }
 
 /** Qué le falta para que la materia cuente como aprobada para vos. Vacío: aprobada. */
-export function faltaParaAprobar(r: ReglaEvaluacion, d: DatosEvaluacion): Falta[] {
+export function faltaParaAprobar(r: ReglaEvaluacion, d: LoQueCuenta): Falta[] {
   const falta: Falta[] = [];
   if (r.verdaderoFalso && !d.verdaderoFalso) falta.push("verdadero-falso");
   if (r.pares.length && !parLogrado(r, d.intentos)) falta.push("casos");
-  if (desafiosPasados(r, d) < r.desafios.length) falta.push("desafios");
   return falta;
 }
 
@@ -129,18 +128,16 @@ export const desafiosPasados = (r: { desafios: number[] }, d: { desafios?: Prueb
   r.desafios.filter((n) => d?.desafios?.some((p) => p.desafio === n)).length;
 
 /**
- * Cuánto de la regla cumple, de 0 a 1, para pintar el cuadrado de Mi avance: cada cosa que pide vale lo mismo, los casos
- * valen la mitad con un intento suficiente de un caso o variante, y los desafíos, la parte de los que tienen las pruebas
- * pasadas.
+ * Cuánto de la regla cumple, de 0 a 1, para pintar el cuadrado de Mi avance: cada cosa que pide vale lo mismo, y los
+ * casos valen la mitad con un intento suficiente de un caso o variante.
  */
-export function fraccionEvaluacion(r: ReglaEvaluacion, d: DatosEvaluacion): number {
+export function fraccionEvaluacion(r: ReglaEvaluacion, d: LoQueCuenta): number {
   const partes: number[] = [];
   if (r.verdaderoFalso) partes.push(d.verdaderoFalso ? 1 : 0);
   if (r.pares.length) {
     const ids = new Set(r.pares.flatMap((p) => [p.caso, p.variante]));
     partes.push(parLogrado(r, d.intentos) ? 1 : d.intentos.some((i) => ids.has(i.caso) && intentoSuficiente(r, i)) ? 0.5 : 0);
   }
-  if (r.desafios.length) partes.push(desafiosPasados(r, d) / r.desafios.length);
   return partes.length ? partes.reduce((a, b) => a + b, 0) / partes.length : 0;
 }
 

@@ -71,12 +71,7 @@ const vfParcial =
 const faltaLinks = {
   "verdadero-falso": { texto: t("evaluarte.regla.faltaVf"), href: hrefVf },
   casos: { texto: t("evaluarte.regla.faltaCasos"), href: "#casos" },
-  desafios: { texto: t("evaluarte.regla.faltaDesafios"), href: `${volver}#clases` },
 };
-// Cada desafío escrito, con su página: lo que falta lleva a los que todavía no tienen las pruebas marcadas.
-const desafiosLinks = (materia.desafios ?? [])
-  .filter((d) => d.carpeta)
-  .map((d) => ({ numero: d.numero, texto: t("materia.desafio", { n: d.numero }), href: ir(materia.carrera, "tramos", materia.id, "desafios", String(d.numero).padStart(2, "0")) }));
 ---
 
 <Pagina titulo={t("evaluarte.tituloPagina", { materia: materia.titulo })} idioma={idioma} descripcion={t("evaluarte.descripcion", { materia: materia.titulo, objetivo: materia.objetivo })}>
@@ -92,7 +87,6 @@ const desafiosLinks = (materia.desafios ?? [])
     data-casos={JSON.stringify(datosCasos)}
     data-criterios={JSON.stringify(titulosCriterios)}
     data-falta={JSON.stringify(faltaLinks)}
-    data-desafios={JSON.stringify(desafiosLinks)}
     data-falta-titulo={regla?.clases ? textoTramo(t, "evaluarte.tramo.falta", regla.clases) : t("evaluarte.regla.falta")}
   >
     <p class="gufa-lead">{t("evaluarte.intro")}</p>
@@ -104,7 +98,6 @@ const desafiosLinks = (materia.desafios ?? [])
         <ul>
           {regla.verdaderoFalso && vf && <li>{t("evaluarte.regla.vf", { requisito: requisitoVf })}</li>}
           {regla.pares.length > 0 && <li>{t("evaluarte.regla.casos")}</li>}
-          {regla.desafios.length > 0 && <li>{t("evaluarte.regla.desafios")}</li>}
         </ul>
         {regla.clases && <p class="gufa-nota gufa-tramo">{textoTramo(t, "evaluarte.tramo.nota", regla.clases)}</p>}
         <p class="gufa-nota">{t("evaluarte.regla.nota")}</p>

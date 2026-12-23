@@ -132,18 +132,12 @@ test("parLogrado: un caso y su variante, los dos suficientes y en días distinto
   assert.equal(parLogrado(regla, [intento("x", "A", "2026-12-01T10:00:00", { 0: "x" }), intento("y", "A", "2026-12-04T10:00:00"), a2]) !== null, true, "sirve otro intento del mismo caso");
 });
 
-test("faltaParaAprobar: las tres cosas a la vez, sin promediar", () => {
+test("faltaParaAprobar: las dos cosas a la vez, sin promediar", () => {
   const par = [intento("a", "A", "2026-12-01T10:00:00"), intento("b", "A2", "2026-12-02T10:00:00")];
   assert.deepEqual(faltaParaAprobar(regla, { verdaderoFalso: true, intentos: par, desafios: [] }), []);
   assert.deepEqual(faltaParaAprobar(regla, { verdaderoFalso: false, intentos: par, desafios: [] }), ["verdadero-falso"]);
   assert.deepEqual(faltaParaAprobar(regla, { verdaderoFalso: true, intentos: par.slice(0, 1), desafios: [] }), ["casos"]);
   assert.deepEqual(faltaParaAprobar(regla, { verdaderoFalso: false, intentos: [], desafios: [] }), ["verdadero-falso", "casos"]);
-  const pasada = (desafio) => ({ desafio, fecha: "2026-12-03T10:00:00", salida: "" });
-  assert.deepEqual(faltaParaAprobar({ ...regla, desafios: [1, 2] }, { verdaderoFalso: true, intentos: par, desafios: [] }), ["desafios"]);
-  assert.deepEqual(faltaParaAprobar({ ...regla, desafios: [1, 2] }, { verdaderoFalso: true, intentos: par, desafios: [pasada(1)] }), ["desafios"], "pide las pruebas de cada desafío");
-  assert.deepEqual(faltaParaAprobar({ ...regla, desafios: [1, 2] }, { verdaderoFalso: true, intentos: par, desafios: [pasada(1), pasada(3)] }), ["desafios"], "un desafío que la materia no tiene no cuenta");
-  assert.deepEqual(faltaParaAprobar({ ...regla, desafios: [1, 2] }, { verdaderoFalso: true, intentos: par, desafios: [pasada(2), pasada(1)] }), []);
-  assert.deepEqual(faltaParaAprobar({ ...regla, desafios: [1] }, { verdaderoFalso: false, intentos: [], desafios: [pasada(1)] }), ["verdadero-falso", "casos"], "los desafíos no compensan lo demás");
   assert.deepEqual(faltaParaAprobar({ ...regla, pares: [] }, { verdaderoFalso: true, intentos: [], desafios: [] }), [], "sin casos, alcanza el verdadero o falso");
   assert.deepEqual(faltaParaAprobar({ ...regla, verdaderoFalso: false }, { verdaderoFalso: false, intentos: par, desafios: [] }), [], "sin verdadero o falso, alcanzan los casos");
   assert.equal(usaEvaluacion({ ...regla, verdaderoFalso: false, pares: [] }), false, "solo examinador o lista: la regla de siempre");
@@ -172,11 +166,6 @@ test("fraccionEvaluacion: cuánto de la regla cumple, para pintar el cuadrado", 
   assert.equal(fraccionEvaluacion(regla, { verdaderoFalso: true, intentos: [], desafios: [] }), 0.5);
   assert.equal(fraccionEvaluacion(regla, { verdaderoFalso: false, intentos: [a], desafios: [] }), 0.25);
   assert.equal(fraccionEvaluacion(regla, { verdaderoFalso: true, intentos: [a, intento("b", "A2", "2026-12-02T10:00:00")], desafios: [] }), 1);
-  const par = [a, intento("b", "A2", "2026-12-02T10:00:00")];
-  const pasada = (desafio) => ({ desafio, fecha: "2026-12-03T10:00:00", salida: "ok" });
-  assert.equal(fraccionEvaluacion({ ...regla, desafios: [1] }, { verdaderoFalso: true, intentos: par, desafios: [] }), 2 / 3);
-  assert.equal(fraccionEvaluacion({ ...regla, desafios: [1, 2] }, { verdaderoFalso: true, intentos: par, desafios: [pasada(1)] }), 2.5 / 3, "cada desafío pasado suma su parte");
-  assert.equal(fraccionEvaluacion({ ...regla, desafios: [1, 2] }, { verdaderoFalso: true, intentos: par, desafios: [pasada(1), pasada(2)] }), 1);
 });
 
 test("desafiosPasados y leerPruebaDesafio", async () => {

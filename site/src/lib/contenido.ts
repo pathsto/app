@@ -620,7 +620,6 @@ export function reglaEvaluacion(m: Materia): ReglaEvaluacion | undefined {
     pares: ev.casos?.pares ?? [],
     criterios: criterios.map(({ logrado, destacado }) => ({ logrado, destacado })),
     esenciales,
-    desafios: numerosDeDesafios(m),
     ...(tramoDe(m) ? { clases: tramoDe(m) } : {}),
     ...(coberturaDe(m).listaFuera.length ? { fuera: coberturaDe(m).listaFuera } : {}),
   };

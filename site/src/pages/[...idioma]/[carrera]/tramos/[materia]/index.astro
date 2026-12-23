@@ -69,9 +69,7 @@ const regla = reglaEvaluacion(materia);
 const conClases = tieneClases(materia);
 const hrefEvaluarte = materia.evaluacion ? urlEn(idioma)(materia.carrera, "tramos", materia.id, "evaluarte") : null;
 const partesRegla = regla
-  ? [regla.verdaderoFalso && t("materia.aprobar.vf"), regla.pares.length > 0 && t("materia.aprobar.casos"), regla.desafios.length > 0 && t("materia.aprobar.desafios")].filter(
-      (x): x is string => !!x,
-    )
+  ? [regla.verdaderoFalso && t("materia.aprobar.vf"), regla.pares.length > 0 && t("materia.aprobar.casos")].filter((x): x is string => !!x)
   : [];
 const resumenRegla = partesRegla.length ? t("materia.aprobar.resumen") : null;
 // Los casos para resolver: las primeras clases escritas, con su decisión antes de leer si la tienen.

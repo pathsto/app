@@ -216,7 +216,7 @@ test("fechasDeEstados: una fecha por paso completo con fecha, y cuenta los que n
 // Una materia con evaluación se aprueba con la regla de aprobacion.ts («aprobada para vos»), no terminando las clases,
 // y esa aprobación desbloquea sus correlativas. Las demás siguen con la de terminar las clases.
 test("materia con evaluación: aprobada para vos con verdadero o falso, caso y variante; desbloquea sus correlativas", () => {
-  const regla = { verdaderoFalso: true, pares: [{ caso: "A", variante: "A2" }], criterios: [{ logrado: [0], destacado: [] }], esenciales: [0], desafios: [] };
+  const regla = { verdaderoFalso: true, pares: [{ caso: "A", variante: "A2" }], criterios: [{ logrado: [0], destacado: [] }], esenciales: [0] };
   const plan = [
     materia("pc", 1, [], { ambito: "base", clasesEnPrograma: 2, clases: [{ id: "pc/01", pasos: 2 }], evaluacion: regla }),
     materia("redes", 1, [], { ambito: "una", clasesEnPrograma: 1, clases: [{ id: "redes/01", pasos: 1 }] }),
@@ -253,42 +253,56 @@ test("materia con evaluación: aprobada para vos con verdadero o falso, caso y v
   assert.equal(a.get("pc").estado, "en-curso");
 });
 
-// Las pruebas de los desafíos: en una materia con evaluación son parte de la regla; en las demás, Mi avance las muestra y
-// la ponen en curso, pero aprobar sigue siendo terminar las clases.
-test("desafíos: cuentan para aprobada para vos con evaluación, y se muestran en todas", () => {
-  const regla = { verdaderoFalso: true, pares: [], criterios: [], esenciales: [], desafios: [1, 2] };
+// Los desafíos son para practicar: Mi avance muestra cuántos tienen las pruebas pasadas, y marcar uno pone la materia en
+// curso, pero ninguno hace falta para aprobar, ni con evaluación ni sin ella.
+test("desafíos: se muestran, pero no cuentan para aprobar", () => {
+  const regla = { verdaderoFalso: true, pares: [{ caso: "A", variante: "A2" }], criterios: [{ logrado: [0], destacado: [] }], esenciales: [0] };
   const plan = [
     materia("pc", 1, [], { ambito: "base", clasesEnPrograma: 1, clases: [{ id: "pc/01", pasos: 1 }], evaluacion: regla, desafios: [1, 2] }),
-    materia("redes", 1, [], { ambito: "una", clasesEnPrograma: 2, clases: [{ id: "redes/01", pasos: 1 }], desafios: [1] }),
+    materia("cripto", 2, ["pc"], { ambito: "una", clasesEnPrograma: 1, clases: [{ id: "cripto/01", pasos: 1 }] }),
+    materia("redes", 1, [], { ambito: "una", clasesEnPrograma: 1, clases: [{ id: "redes/01", pasos: 1 }], desafios: [1] }),
     materia("sin", 1, [], { ambito: "una", clasesEnPrograma: 1, clases: [{ id: "sin/01", pasos: 1 }] }),
   ];
   const pasada = (desafio) => ({ desafio, fecha: "2026-12-03T10:00:00", salida: "" });
-  const datos = (pc, redes) => (ambito, m) => (m === "pc" ? pc : m === "redes" ? redes : undefined);
+  const intento = (caso, fecha) => ({ id: caso, caso, fecha, casillas: { 0: "mi frase" }, confianza: [] });
+  const par = [intento("A", "2026-12-01T10:00:00"), intento("A2", "2026-12-02T10:00:00")];
+  const con = (pc, redes, pasos = {}) => avanceDeCarrera(plan, progreso(pasos), (_, m) => (m === "pc" ? pc : m === "redes" ? redes : undefined));
 
-  let a = avanceDeCarrera(plan, progreso({}), datos({ verdaderoFalso: true, intentos: [], desafios: [pasada(1)] }, undefined));
+  // Aprobada con los dos, uno o ningún desafío marcado: quien ya la tenía la conserva, y a quien le faltaba uno ya no.
+  for (const marcados of [[1, 2], [1], []]) {
+    const a = con({ verdaderoFalso: true, intentos: par, desafios: marcados.map(pasada) });
+    assert.equal(a.get("pc").estado, "aprobada", `con ${marcados.length} de 2`);
+    assert.deepEqual(a.get("pc").faltaEvaluacion, []);
+    assert.deepEqual(a.get("pc").desafios, { pasados: marcados.length, total: 2 });
+    assert.equal(a.get("cripto").estado, "disponible", "y desbloquea la que la pide");
+  }
+
+  // La prueba y los casos siguen contando, y los desafíos no los compensan.
+  let a = con({ verdaderoFalso: false, intentos: par, desafios: [pasada(1), pasada(2)] });
   assert.equal(a.get("pc").estado, "en-curso");
-  assert.deepEqual(a.get("pc").faltaEvaluacion, ["desafios"]);
-  assert.deepEqual(a.get("pc").desafios, { pasados: 1, total: 2 });
+  assert.deepEqual(a.get("pc").faltaEvaluacion, ["verdadero-falso"]);
+  a = con({ verdaderoFalso: true, intentos: [par[0]], desafios: [pasada(1), pasada(2)] });
+  assert.deepEqual(a.get("pc").faltaEvaluacion, ["casos"]);
+  assert.equal(a.get("cripto").estado, "bloqueada");
   assert.equal(a.get("pc").nivel, 0, "sin pasos recorridos, el cuadrado no se pinta aunque haya evidencia");
-  assert.deepEqual(a.get("redes").desafios, { pasados: 0, total: 1 });
-  assert.equal(a.get("redes").estado, "disponible");
-  assert.equal(a.get("sin").desafios, undefined, "sin desafíos escritos no muestra nada");
 
-  a = avanceDeCarrera(plan, progreso({}), datos({ verdaderoFalso: true, intentos: [], desafios: [pasada(1), pasada(2)] }, { verdaderoFalso: false, intentos: [], desafios: [pasada(1)] }));
-  assert.equal(a.get("pc").estado, "aprobada");
-  assert.deepEqual(a.get("pc").desafios, { pasados: 2, total: 2 });
+  // Sin evaluación, aprobar es terminar las clases.
+  a = con(undefined, { verdaderoFalso: false, intentos: [], desafios: [pasada(1)] });
   assert.equal(a.get("redes").estado, "en-curso", "pasar un desafío la empieza");
   assert.deepEqual(a.get("redes").desafios, { pasados: 1, total: 1 });
-  assert.equal(a.get("redes").faltaEvaluacion, undefined, "sin evaluación, aprobar sigue siendo terminar las clases");
+  a = con(undefined, undefined, { "una redes/01": 1 });
+  assert.equal(a.get("redes").estado, "aprobada", "con el desafío pendiente");
+  assert.equal(a.get("redes").faltaEvaluacion, undefined);
+  assert.equal(a.get("sin").desafios, undefined, "sin desafíos escritos no muestra nada");
 });
 
 // Un tramo: la evaluación cubre solo algunas clases (evaluacion.clases). Cumplir la regla aprueba esas clases, no la
-// materia: la materia cuenta como aprobada cuando además terminó las demás clases del programa.
+// materia: la materia cuenta como aprobada cuando además terminó las demás clases del programa. Su desafío, sin marcar, no pide nada.
 test("tramo: la regla aprueba sus clases, y la materia pide además terminar las demás", () => {
-  const regla = { verdaderoFalso: true, pares: [], criterios: [], esenciales: [], desafios: [], clases: [1, 2] };
+  const regla = { verdaderoFalso: true, pares: [], criterios: [], esenciales: [], clases: [1, 2] };
   const clases = [{ id: "seg/01", numero: 1, pasos: 2 }, { id: "seg/02", numero: 2, pasos: 2 }, { id: "seg/03", numero: 3, pasos: 1 }];
   const plan = [
-    materia("seg", 1, [], { ambito: "una", clasesEnPrograma: 4, clases, evaluacion: regla }),
+    materia("seg", 1, [], { ambito: "una", clasesEnPrograma: 4, clases, evaluacion: regla, desafios: [1] }),
     materia("cripto", 2, ["seg"], { ambito: "una", clasesEnPrograma: 1, clases: [{ id: "cripto/01", numero: 1, pasos: 1 }] }),
   ];
   const vf = (ambito, m) => (m === "seg" ? { verdaderoFalso: true, intentos: [], desafios: [] } : undefined);

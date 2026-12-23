@@ -412,7 +412,7 @@
     "unidades": "Units",
     "clases": "Classes",
     "sinClases": "There are no classes to take in this {{tramo}} yet. This is the plan.",
-    "unidadesIntro": "Each unit groups a few classes and ends with a challenge: a real problem, in an environment that runs on your machine, with automated tests and a written part. Passing it shows you've mastered the unit.",
+    "unidadesIntro": "Each unit groups a few classes and ends with a challenge for practice: a real problem, in an environment that runs on your machine, with automated tests and a written part you check yourself. You don't need it to move on or to pass the {{tramo}}.",
     "unidad": "Unit {n}",
     "desafio": "Challenge {n}",
     "bibliografia": "{{Tramo}} bibliography",
@@ -427,7 +427,6 @@
       "ir": "Go to the {{tramo}}'s assessment",
       "vf": "pass the {{tramo}} quiz",
       "casos": "solve a practice case and, on another day, its variant (another situation that measures the same thing)",
-      "desafios": "pass the tests of its challenges",
       "resumen": "To pass it you need to:",
       "tramo": {
         "one": "This assessment covers class {clases}.",
@@ -470,7 +469,7 @@
     "conRed": "with a network between containers",
     "sinRed": "no network",
     "escrita": "written part of up to {n} words",
-    "aprobar": "You pass when all the automated tests pass and the written part reaches \"achieved\" on every rubric criterion. You can try as many times as you want: each attempt brings a different instance. It doesn't teach anything new; it shows whether the classes stuck.",
+    "aprobar": "It's for practice: you don't need it to pass the {{tramo}} or to move on. It's solved when all the automated tests pass and the written part reaches at least \"achieved\" on every rubric criterion, which you check yourself. You can try as many times as you want: each attempt brings a different instance. It doesn't teach anything new; it shows whether the classes stuck.",
     "clases": "Classes it covers",
     "floja": "If any of them feels shaky, go back to it before you start.",
     "otraMateria": "another {{tramo}}",
@@ -479,18 +478,17 @@
     "necesitas": "You need <a href=\"https://docs.docker.com/get-started/get-docker/\" target=\"_blank\" rel=\"noopener noreferrer\">Docker</a> and bash. From the root of the repository you cloned, <code>desafiar.sh</code> generates an instance with a random seed, starts the environment {sinRed}and leaves you working in <code>trabajo/</code>.",
     "entornoSinRed": "without a network ",
     "comentario": "# when you're done, from the same folder:",
-    "noCuenta": "What happens on your machine tells you whether you are on track, and that is how it counts in My progress. It is not enough for the {{camino}}, because everything there can be changed: attempts that count, with an assigned seed and graded on the server, are not available on the site yet.",
+    "noCuenta": "What happens on your machine tells you whether you are on track. If you pass the tests, you can note it below and see it in My progress.",
     "parteEscrita": "Written part",
-    "escritaIntro": "Up to {n} words, written by you: what matters is how you explain it. Two peers grade it with this rubric.",
+    "escritaIntro": "Up to {n} words, written by you: what matters is your reasons and the evidence you give, not how good it sounds. You check it yourself with this rubric.",
     "solucion": "Reference solution",
-    "solucionAviso": "Try it before looking. The solution solves any instance, but copying it won't let you explain what you did, and that's what the written part and the {{tramo}}'s oral exam ask for.",
+    "solucionAviso": "Try it before looking. The solution solves any instance, but copying it won't let you explain what you did, and that's what the written part asks for.",
     "verSolucion": "See the solution in the {{camino}}'s repository",
     "verCarpeta": "See the challenge's whole folder",
     "carpetaResto": ": environment, tests and traps.",
     "pruebas": {
       "titulo": "Your tests",
-      "intro": "When <code>bash desafiar.sh --verificar</code> passes every test on your machine, mark it here. It counts toward the {{tramo}} being passed for you in My progress.",
-      "introSin": "When <code>bash desafiar.sh --verificar</code> passes every test on your machine, mark it here and you will see it in My progress.",
+      "intro": "When <code>bash desafiar.sh --verificar</code> passes every test on your machine, mark it here and you will see it in My progress. It's a record for you: it doesn't change whether the {{tramo}} is passed.",
       "salida": "The test output (optional)",
       "salidaAyuda": "If you want, paste what the check printed: it is saved along with your mark.",
       "marcar": "I passed the tests",
@@ -614,13 +612,11 @@
       "intro": "You need all of this:",
       "vf": "Pass the {{tramo}} quiz: {requisito}.",
       "casos": "Solve a practice case and, on another day, its variant (another situation that measures the same thing). Both times, check your answer with the checklist and meet everything essential.",
-      "desafios": "Pass the tests of each of the {{tramo}}'s challenges on your computer and mark it on the challenge's page.",
       "nota": "Each part counts on its own: doing very well in one does not make up for another one you are missing. This pass is for you, to know whether you are ready to move on: it is not a degree and it does not pass the {{camino}}.",
       "aprobada": "You have done it all: the {{tramo}} counts as passed for you.",
       "falta": "To pass this {{tramo}} you still need to:",
       "faltaVf": "pass the {{tramo}} quiz",
-      "faltaCasos": "solve a practice case and, on another day, its variant (another situation that measures the same thing), meeting everything essential on the checklist both times",
-      "faltaDesafios": "pass the tests of each challenge and mark them on its page"
+      "faltaCasos": "solve a practice case and, on another day, its variant (another situation that measures the same thing), meeting everything essential on the checklist both times"
     },
     "tramo": {
       "rango": "{desde} to {hasta}",
@@ -846,10 +842,7 @@
       "bloqueada": "{faltan}",
       "aprobadaEvaluacion": "you did everything it asks for to pass.",
       "faltaEvaluacion": "To pass it you still need to: {lista}.",
-      "desafios": {
-        "one": "{pasados} of {n} challenge with its tests passing.",
-        "other": "{pasados} of {n} challenges with their tests passing."
-      },
+      "desafios": "Challenges for practice: {pasados} of {n} with the tests passed.",
       "faltaTramo": {
         "one": "To pass class {clases} you still need to: {lista}.",
         "other": "To pass classes {clases} you still need to: {lista}."
@@ -902,7 +895,7 @@
       "diaNinguno": "No steps on {fecha}",
       "lead": "The steps you completed each day. They show how much you studied, not what you can show: that's in “What you've shown”."
     },
-    "paraVos": "“Passed for you” is for yourself: it says you are ready to move on, without supervision. It is not a degree or the pass for the {{camino}}, which asks for challenges, a project and a final assessment with people.",
+    "paraVos": "“Passed for you” is for yourself: it says you are ready to move on, without supervision. It is not a degree or a certificate.",
     "repaso": {
       "titulo": "To review today",
       "cargando": "Looking for what to review…",

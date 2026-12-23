@@ -14,14 +14,12 @@ import {
   linkError,
   estadoTraduccion,
   archivosDeDesafio,
-  reglaEvaluacion,
   type Desafio,
   type Materia,
 } from "../../../../../../lib/contenido";
 import { traductor } from "../../../../../../lib/textos";
 import Md from "../../../../../../components/Md.astro";
 import AvisoIdioma from "../../../../../../components/AvisoIdioma.astro";
-import { usaEvaluacion } from "../../../../../../lib/aprobacion";
 import "../../../../../../styles/contenidos.css";
 
 export function getStaticPaths() {
@@ -61,8 +59,6 @@ const linkSolucion = linkRepo(materia, `desafios/${desafio.carpeta}/solucion`);
 const estado = estadoTraduccion(desafio.dir, archivosDeDesafio(desafio), idioma);
 // El número del desafío en materia.json: con él se guarda que pasó las pruebas.
 const numero = Number(numeroDesafio(desafio));
-// Si la materia tiene evaluación, las pruebas cuentan para «aprobada para vos» (aprobacion.ts).
-const cuentaParaAprobar = usaEvaluacion(reglaEvaluacion(materia));
 const escapar = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const rotulo = `<a href="${ir(carrera, "tramos", materia.id)}">${escapar(materia.titulo)}</a> · ${escapar(t("desafio.meta", { n: numeroDesafio(desafio) }))}`;
 ---
@@ -123,7 +119,7 @@ const rotulo = `<a href="${ir(carrera, "tramos", materia.id)}">${escapar(materia
     data-desafio={numero}
   >
     <h2 id="pruebas-titulo">{t("desafio.pruebas.titulo")}</h2>
-    <p set:html={t(cuentaParaAprobar ? "desafio.pruebas.intro" : "desafio.pruebas.introSin")} />
+    <p set:html={t("desafio.pruebas.intro")} />
     <form data-marcar>
       <label class="gufa-label" for="prueba-salida">{t("desafio.pruebas.salida")}</label>
       <span class="gufa-nota" id="prueba-salida-ayuda">{t("desafio.pruebas.salidaAyuda")}</span>

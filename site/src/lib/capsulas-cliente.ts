@@ -452,11 +452,13 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   /**
    * Guarda qué se estaba leyendo al irse y devuelve cómo volver ahí, que solo hace algo si la página se recargó y la persona no se movió.
    * Van dos lugares: lo que cruza el medio de la pantalla y la tarjeta que le sigue, por si aquello era un repaso que ya no está.
+   * Antes de la primera tarjeta, el lugar es el comienzo de la página (id vacío). Arriba de todo y sin enlace no se guarda: ahí se retoma.
    */
   function prepararVuelta(): () => void {
-    const CLAVE = "gufa-lugar";
+    const CLAVE = "gufa-recarga";
     type Lugar = { id: string; top: number };
     let lugares: Lugar[] = [];
+    const donde = (id: string) => (id ? document.getElementById(id) : document.body);
     try {
       const { ruta, lugares: guardados } = JSON.parse(sessionStorage.getItem(CLAVE) ?? "{}");
       const [entrada] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
@@ -469,7 +471,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       const top = (el: HTMLElement) => el.getBoundingClientRect().top;
       const leyendo = conId.findLast((el) => top(el) <= innerHeight / 2);
       const sigue = tarjetas.find((li) => top(li) > innerHeight / 2);
-      const aca = scrollY > 0 && leyendo ? [leyendo, sigue].flatMap((el) => (el ? [{ id: el.id, top: top(el) }] : [])) : [];
+      const aca = scrollY > 0 && leyendo ? [leyendo, sigue].flatMap((el) => (el ? [{ id: el.id, top: top(el) }] : [])) : scrollY > 0 || location.hash ? [{ id: "", top: top(document.body) }] : [];
       try {
         sessionStorage.setItem(CLAVE, JSON.stringify({ ruta: location.pathname, lugares: aca }));
       } catch {
@@ -480,15 +482,19 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     const soltar = () => (lugares = []);
     for (const gesto of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(gesto, soltar, { once: true, passive: true });
     const volver = () => {
-      const lugar = lugares.find(({ id }) => document.getElementById(id));
+      const lugar = lugares.find(({ id }) => donde(id));
       // Dos veces, por lo mismo que al intercalar los repasos.
-      for (let vez = 0; lugar && vez < 2; vez++) scrollBy({ top: document.getElementById(lugar.id)!.getBoundingClientRect().top - lugar.top, behavior: "instant" });
+      for (let vez = 0; lugar && vez < 2; vez++) scrollBy({ top: donde(lugar.id)!.getBoundingClientRect().top - lugar.top, behavior: "instant" });
     };
     // WebKit salta al enlace cuando termina de cargar, a veces más de una vez: mientras eso puede pasar, cada salto se deshace.
+    // Después, si la página se mueve es porque la movió la persona, aunque no haya un gesto: un lector de pantalla no da ninguno.
     const alCargar = () => {
       volver();
       addEventListener("scroll", volver, { passive: true });
-      setTimeout(() => removeEventListener("scroll", volver), 300);
+      setTimeout(() => {
+        removeEventListener("scroll", volver);
+        addEventListener("scroll", soltar, { once: true, passive: true });
+      }, 300);
     };
     if (document.readyState === "complete") alCargar();
     else addEventListener("load", alCargar, { once: true });

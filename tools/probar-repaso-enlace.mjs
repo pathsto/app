@@ -144,16 +144,27 @@ try {
         await recargar(undefined, false);
         assert.equal(await page.locator(".cap-repaso").count(), 0, "el repaso contestado ya no entra");
         assert.ok(Math.abs((await top("c-02")) - seguia) <= 2, `${motor.name()} ${width}, repaso contestado: c-02 de ${seguia} a ${await top("c-02")}`);
-        // Quien toca una tecla y se mueve apenas recarga ya eligió otro lugar: no vuelve al guardado.
+        // Arriba de todo, sigue arriba aunque la dirección tenga un enlace.
         await abrir(CONTINUA, ["pedido/01"], "pedido/#c-02");
-        await llevar("c-02", -300)();
-        let elegido;
-        await recargar(async () => {
-          await page.keyboard.press("Shift");
-          await llevar("c-02", 300)();
-          elegido = await top("c-02");
-        });
-        assert.ok(Math.abs((await top("c-02")) - elegido) <= 2, `${motor.name()} ${width}: se movió al recargar, c-02 de ${elegido} a ${await top("c-02")}`);
+        await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+        await recargar();
+        assert.equal(await page.evaluate(() => scrollY), 0, `${motor.name()} ${width}: recargar arriba de todo, con un enlace`);
+        // Quien se mueve apenas recarga ya eligió otro lugar: con una tecla, o sin ningún gesto, como un lector de pantalla cuando ya cargó.
+        for (const tecla of ["Shift", null]) {
+          await abrir(CONTINUA, ["pedido/01"], "pedido/#c-02");
+          await llevar("c-02", -300)();
+          let elegido;
+          if (!tecla) await page.route("**/preguntas.json", (ruta) => setTimeout(() => ruta.continue(), 1000));
+          await recargar(async () => {
+            if (tecla) await page.keyboard.press(tecla);
+            else await page.waitForTimeout(700);
+            await llevar("c-02", 300)();
+            elegido = await top("c-02");
+            assert.equal(await page.locator(".cap-repaso").count(), 0, "se mueve antes del repaso");
+          });
+          assert.ok(Math.abs((await top("c-02")) - elegido) <= 2, `${motor.name()} ${width}, ${tecla ?? "sin gesto"}: se movió al recargar, c-02 de ${elegido} a ${await top("c-02")}`);
+          await page.unroute("**/preguntas.json");
+        }
         // En el celular, con letra grande una tarjeta del mazo no entra en la pantalla: quien va por la mitad no vuelve al comienzo.
         if (width === 390) {
           const [, antes] = await abrir(CAPSULAS, ["mirar/01"], "mirar/#c-02", llevar("c-02", -900), "200%");

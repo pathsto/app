@@ -1,0 +1,30 @@
+name: Diagnóstico del repaso en WebKit
+# Temporal: rama diag/repaso-webkit. Sin secretos, sin despliegue.
+on:
+  push:
+    branches: [diag/repaso-webkit]
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22.23.4
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps --only-shell chromium webkit
+      - run: npm run build -w site
+      - run: node tools/diag.mjs site/dist 40
+      - if: ${{ !cancelled() }}
+        run: for i in 1 2 3; do node tools/probar-repaso-enlace.mjs site/dist 2>&1 | grep -E "^ok|Error" || true; done
+    env:
+      CONTENT_DIR: tools/ejemplo
+      BASES: tools/ejemplo-base
+      CAPSULAS: tools/ejemplo-capsulas
+      ATAJOS: tools/fixtures/atajo,tools/fixtures/atajo-lecciones

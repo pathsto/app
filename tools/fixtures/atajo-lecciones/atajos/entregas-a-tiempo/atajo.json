@@ -1,0 +1,87 @@
+{
+  "formato": 1,
+  "id": "entregas-a-tiempo",
+  "repo": "pathsto/atajos",
+  "titulo": "Entregas a tiempo",
+  "descripcion": "Un vivero ficticio pide ayuda con sus entregas. ¿Por dónde empezás?",
+  "version": "0.1.0",
+  "idiomas": ["es", "en"],
+  "licencia": "CC-BY-SA-4.0",
+  "archivos": [
+    "proyecto/LEEME.md",
+    "proyecto/contar.py",
+    "datos/entregas.csv",
+    "datos/entregas.en.csv",
+    "plantillas/alcance.md"
+  ],
+  "etapas": [
+    {
+      "id": "pedido",
+      "titulo": "Del pedido al problema",
+      "lecciones": [
+        {
+          "numero": 1,
+          "titulo": "Preguntar antes de armar",
+          "minutos": 12,
+          "lectura": "lecciones/pedido/01/lectura.md",
+          "practica": "lecciones/pedido/01/practica.md",
+          "solucion": "lecciones/pedido/01/solucion.md",
+          "preguntas": [
+            {
+              "id": "primer-dato",
+              "tipo": "opcion",
+              "enunciado": "El vivero dice «las entregas salen tarde». ¿Qué pedís primero?",
+              "opciones": ["El modelo que quieren usar", "Las entregas de una semana, con sus horas", "Una lista de funciones"],
+              "correcta": 1,
+              "explicacion": "Con las horas reales sabés cuántas salen tarde y podés comparar después."
+            },
+            {
+              "id": "medida",
+              "tipo": "abierta",
+              "enunciado": "¿Cómo vas a saber si tu cambio sirvió?",
+              "respuesta_modelo": "Contando de nuevo las entregas tarde, con la misma regla.",
+              "explicacion": "Si la regla cambia entre una cuenta y la otra, los números no se comparan."
+            }
+          ]
+        },
+        {
+          "numero": 2,
+          "titulo": "Escribir el alcance",
+          "minutos": 6,
+          "lectura": "lecciones/pedido/02/lectura.md"
+        }
+      ]
+    },
+    {
+      "id": "entrega",
+      "titulo": "Entregar y avisar",
+      "lecciones": [
+        {
+          "numero": 3,
+          "titulo": "Contar con datos de verdad",
+          "minutos": 25,
+          "lectura": "lecciones/entrega/03/lectura.md",
+          "practica": "lecciones/entrega/03/practica.md",
+          "preguntas": [
+            {
+              "id": "limite",
+              "tipo": "opcion",
+              "enunciado": "Una entrega sale 10 minutos después y la regla dice «más de 10». ¿Cuenta como tarde?",
+              "opciones": ["Sí", "No"],
+              "correcta": 1,
+              "explicacion": "La regla pide más de 10, y 10 no es más que 10."
+            }
+          ]
+        },
+        {
+          "numero": 1,
+          "titulo": "Avisar un atraso",
+          "minutos": 8,
+          "lectura": "lecciones/entrega/01/lectura.md",
+          "practica": "lecciones/entrega/01/practica.md",
+          "solucion": "lecciones/entrega/01/solucion.md"
+        }
+      ]
+    }
+  ]
+}

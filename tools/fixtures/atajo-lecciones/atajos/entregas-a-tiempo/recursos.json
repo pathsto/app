@@ -1,0 +1,15 @@
+{
+  "recursos": [
+    {
+      "id": "csv-python",
+      "tipo": "documento",
+      "titulo": "csv: lectura y escritura de archivos CSV",
+      "autor": "Python Software Foundation",
+      "url": "https://docs.python.org/es/3/library/csv.html",
+      "licencia": "PSF-2.0",
+      "idioma": "es",
+      "por_que": "Explica el módulo que usa el proyecto.",
+      "revisado": null
+    }
+  ]
+}

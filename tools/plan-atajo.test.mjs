@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cuenta, minutosDelPlan, partesDelPlan, seguirEnElPlan, terminado } from "../site/src/lib/plan-atajo.ts";
+import { cuenta, cuentanEnLaEtapa, minutosDelPlan, partesDelPlan, seguirEnElPlan, terminado } from "../site/src/lib/plan-atajo.ts";
 
 const partes = partesDelPlan(JSON.parse(readFileSync(join(import.meta.dirname, "fixtures/atajo-lecciones/atajos/entregas-a-tiempo/atajo.json"), "utf8")));
 const OBLIGATORIAS = ["pedido/01", "pedido/02", "entrega/03", "entrega/01"];
@@ -38,13 +38,13 @@ test("abrir una optativa o un cierre no cuenta; empezados, se retoman y se puede
   }
   // Sin obligatorias pendientes, se vuelve a elegir; con todo hecho, no hay a dónde volver.
   const optativa = [{ id: "entrega/04", seccion: "lectura" }, { empezadas: ["entrega/04"] }];
-  assert.deepEqual(ids(seguir(todas, ...optativa).volver.elegir), ["entrega/05", "informe/01"]);
+  assert.deepEqual(ids(seguir(todas, ...optativa).volver.elegir), ["informe/01", "entrega/05"]);
   assert.deepEqual(seguir(con("informe/01"), ...optativa), en("entrega/04"));
 });
 
 test("sin obligatorias pendientes ofrece elegir; con un cierre hecho, no queda nada", () => {
-  assert.deepEqual(ids(seguir(todas).elegir), ["entrega/05", "informe/01"]);
-  assert.deepEqual(ids(seguir(todas, { id: "informe/01", seccion: "lectura" }).elegir), ["entrega/05", "informe/01"], "abrir uno no lo elige");
+  assert.deepEqual(ids(seguir(todas).elegir), ["informe/01", "entrega/05"]);
+  assert.deepEqual(ids(seguir(todas, { id: "informe/01", seccion: "lectura" }).elegir), ["informe/01", "entrega/05"], "abrir uno no lo elige");
   for (const cierre of [["entrega/05"], ["informe/01"], ["entrega/05", "informe/01"]]) assert.equal(seguir(con(...cierre)), null);
 });
 
@@ -58,6 +58,12 @@ test("con un cierre empezado vuelve a ese, aunque después haya mirado otra part
   const los2 = { empezadas: ["entrega/05", "informe/01"] };
   assert.deepEqual(seguir(todas, { id: "informe/01", seccion: "lectura" }, los2).lugar.id, "informe/01");
   assert.deepEqual(seguir(con("entrega/05"), { id: "informe/01", seccion: "lectura" }, los2), en("informe/01"));
+});
+
+test("lo leído de una etapa cuenta las obligatorias y lo que se leyó", () => {
+  const etapa = partes.filter((p) => p.id.startsWith("entrega/"));
+  assert.deepEqual(ids(cuentanEnLaEtapa(etapa, leidas())), ["entrega/03", "entrega/01"]);
+  assert.deepEqual(ids(cuentanEnLaEtapa(etapa, leidas("entrega/04"))), ["entrega/03", "entrega/01", "entrega/04"]);
 });
 
 test("terminado: las obligatorias y un cierre; las optativas no suman ni restan", () => {

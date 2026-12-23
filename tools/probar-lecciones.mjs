@@ -5,11 +5,14 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { enlaceArchivo } from "./lecciones.mjs";
 import { rutaTraduccion } from "./idiomas.mjs";
+import { partesDelPlan } from "../site/src/lib/plan-atajo.ts";
+import { duracion } from "../site/src/lib/recorrido.ts";
 
 const [DIST, ATAJO] = process.argv.slice(2).map((p) => resolve(p));
 const plan = JSON.parse(readFileSync(join(ATAJO, "atajo.json"), "utf8"));
+const partes = partesDelPlan(plan);
 const veces = (texto, parte) => texto.split(parte).length - 1;
-const TEXTOS = { es: { etapa: "Etapa", borrador: "Borrador", vieja: /c[aá]psula|\bunidad(es)?\b/i }, en: { etapa: "Stage", borrador: "Draft", vieja: /capsule|\bunits?\b/i } };
+const TEXTOS = { es: { etapa: "Etapa", borrador: "Borrador", optativa: "Optativa · Podés saltearla · ", eleccion: "A elección · ", vieja: /c[aá]psula|\bunidad(es)?\b/i }, en: { etapa: "Stage", borrador: "Draft", optativa: "Optional · You can skip it · ", eleccion: "Your choice · ", vieja: /capsule|\bunits?\b/i } };
 
 for (const [idioma, t] of Object.entries(TEXTOS)) {
   const inicio = join(DIST, idioma === "es" ? "" : idioma, "atajos", plan.id);
@@ -30,12 +33,37 @@ for (const [idioma, t] of Object.entries(TEXTOS)) {
   // En inglés, INICIO lleva a la versión en inglés de cada archivo.
   const guia = enlaceArchivo(plan, "proyecto/LEEME.md", idioma, false);
   assert.ok(guia.endsWith(idioma === "en" ? rutaTraduccion("proyecto/LEEME.md", "en") : "proyecto/LEEME.md") && portada.includes(`href="${guia}"`), "enlace de INICIO");
+  // En el plan, cada etapa con sus lecciones y, después de todas, las que son a elección, juntas. Cada una con su ficha, si tiene.
+  const filas = portada.split('<li class="fila" data-id="').slice(1).map((f) => f.split("</li></ul></div></li>")[0]);
+  assert.deepEqual(filas.map((f) => f.split('"')[0]), [...partes.filter((p) => !p.grupo), ...partes.filter((p) => p.grupo)].map((p) => p.id));
+  assert.equal(portada.split('id="eleccion-')[0].split('data-id="').length - 1, partes.filter((p) => !p.grupo).length);
+  const traducido = JSON.parse(readFileSync(join(ATAJO, idioma === "es" ? "atajo.json" : "atajo.en.json"), "utf8"));
+  for (const f of filas) {
+    const [etapa, nn] = f.split('"')[0].split("/");
+    const { optativa, grupo_eleccion, minutos, ficha = {} } = plan.etapas.find((e) => e.id === etapa).lecciones.find((l) => l.numero === Number(nn));
+    // Todas dicen cuánto llevan; las que no son obligatorias, además qué son.
+    assert.equal(f.split('atajo-tipo">')[1]?.split("</p>")[0], (optativa ? t.optativa : grupo_eleccion ? t.eleccion : "") + duracion(minutos), `${etapa}/${nn}`);
+    assert.deepEqual([veces(f, "<dl"), veces(f, "<dd>")], [Object.keys(ficha).length ? 1 : 0, Object.keys(ficha).length], `ficha de ${etapa}/${nn}`);
+  }
+  // El tiempo total es fijo y lleva la aclaración del plan.
+  const resumen = portada.split("atajo-resumen")[1].split("</p>")[0];
+  assert.match(resumen, idioma === "es" ? /Unas \d+ horas, con un cierre\. Lo optativo suma/ : /About \d+ hours, including one final project\. The optional/);
+  if (traducido.nota_tiempo) assert.ok(resumen.endsWith(traducido.nota_tiempo));
   pagina("repaso");
   for (const [i, etapa] of plan.etapas.entries()) {
     const html = pagina(etapa.id);
     assert.ok(html.includes(`${t.etapa} ${i + 1}`));
     const partes = html.split('<li class="cap-capsula').slice(1);
     assert.equal(partes.length, etapa.lecciones.length);
+    // «Siguiente» va por las obligatorias, también desde un cierre en el medio del atajo: al final de la etapa y de ahí a la otra.
+    const obligatoria = (l) => !l.optativa && !l.grupo_eleccion;
+    const otra = plan.etapas.slice(i + 1).find((e) => e.lecciones.some(obligatoria));
+    const siguiente = (parte) => /href="([^"]*)"/.exec(parte.split("<a ").findLast((a) => a.split(">")[0].includes("cap-siguiente")))[1];
+    for (const [j, parte] of partes.entries()) {
+      const sig = etapa.lecciones.slice(j + 1).find(obligatoria);
+      if (sig || otra) assert.equal(siguiente(parte), sig ? `#c-${String(sig.numero).padStart(2, "0")}` : "#cap-fin", `siguiente de ${etapa.id}, ${j + 1}`);
+    }
+    if (otra) assert.match(html.split('id="cap-fin"')[1], new RegExp(`href="[^"]*/atajos/${plan.id}/${otra.id}/"`));
     for (const [j, l] of etapa.lecciones.entries()) {
       const nn = String(l.numero).padStart(2, "0");
       assert.ok(partes[j].includes(`id="c-${nn}" data-id="${etapa.id}/${nn}"`), "el número va en el ancla y en el avance");

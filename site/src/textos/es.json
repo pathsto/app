@@ -1063,8 +1063,34 @@
   },
   "lecciones": {
     "cita": "«{titulo}»",
+    "optativa": "Optativa",
+    "eleccion": "A elección",
+    "salteable": "Podés saltearla",
     "optativaNota": "Optativa. Podés saltearla.",
     "eleccionNota": "A elección: alcanza con completar esta o {otras}.",
+    "tiempo": {
+      "minutos": "Unos {n} minutos",
+      "horas": {
+        "one": "Alrededor de 1 hora",
+        "other": "Unas {n} horas"
+      }
+    },
+    "conCierre": {
+      "one": ", con un cierre",
+      "other": ", con {n} cierres"
+    },
+    "ademas": {
+      "minutos": "Lo optativo suma unos {n} minutos más.",
+      "horas": {
+        "one": "Lo optativo suma alrededor de 1 hora más.",
+        "other": "Lo optativo suma unas {n} horas más."
+      }
+    },
+    "elegir": "Elegí un cierre",
+    "elegirNota": "Alcanza con completar uno. Podés abrirlos cuando quieras.",
+    "elegilo_si": "Elegilo si",
+    "requisitos": "Qué necesitás",
+    "para_que": "Para qué",
     "atajos": {
       "partes": {
         "one": "1 lección",

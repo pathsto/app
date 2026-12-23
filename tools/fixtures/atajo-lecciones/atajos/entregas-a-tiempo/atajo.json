@@ -61,6 +61,24 @@
       ]
     },
     {
+      "id": "informe",
+      "titulo": "Escribir lo que pasó",
+      "lecciones": [
+        {
+          "numero": 1,
+          "titulo": "Cierre: escribir el informe",
+          "minutos": 45,
+          "grupo_eleccion": "cierre",
+          "ficha": {
+            "elegilo_si": "Preferís dejarlo por escrito.",
+            "para_que": "Practicar un informe de una página.",
+            "requisitos": "La cuenta de la etapa 3."
+          },
+          "lectura": "lecciones/informe/01/lectura.md"
+        }
+      ]
+    },
+    {
       "id": "entrega",
       "titulo": "Entregar y avisar",
       "lecciones": [
@@ -113,6 +131,10 @@
               "enunciado": "¿A quién le mostrás el dibujo?",
               "respuesta_modelo": "A quien prepara y a quien reparte.",
               "explicacion": "Conocen pasos que no figuran en los datos."
+            },
+            {
+              "id": "cuando", "tipo": "abierta", "enunciado": "¿Cuándo volvés a dibujarlo?",
+              "respuesta_modelo": "Cuando cambia un paso.", "explicacion": "Un dibujo viejo muestra demoras que ya no están."
             }
           ]
         },
@@ -124,27 +146,9 @@
           "ficha": {
             "elegilo_si": "Preferís mostrar el resultado en una reunión.",
             "para_que": "Practicar una presentación corta.",
-            "requisitos": "La cuenta de la etapa 2."
+            "requisitos": "La cuenta de la etapa 3."
           },
           "lectura": "lecciones/entrega/05/lectura.md"
-        }
-      ]
-    },
-    {
-      "id": "informe",
-      "titulo": "Escribir lo que pasó",
-      "lecciones": [
-        {
-          "numero": 1,
-          "titulo": "Cierre: escribir el informe",
-          "minutos": 45,
-          "grupo_eleccion": "cierre",
-          "ficha": {
-            "elegilo_si": "Preferís dejarlo por escrito.",
-            "para_que": "Practicar un informe de una página.",
-            "requisitos": "La cuenta de la etapa 2."
-          },
-          "lectura": "lecciones/informe/01/lectura.md"
         }
       ]
     }

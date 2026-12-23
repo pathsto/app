@@ -170,6 +170,15 @@ test("rechaza un id que no es el de su lugar en el plan, y una pregunta con el p
     assert.match(e, /empieza con «repaso-»/);
   }));
 
+test("rechaza una unidad con el nombre de las descargas de un atajo", () =>
+  conCopia((dir) => {
+    editar(dir, "capsulas.json", (c) => {
+      c.unidades[0].id = "archivos";
+      return c;
+    });
+    assert.match(errores(dir), /no puede llamarse archivos/);
+  }));
+
 test("rechaza carpetas que el plan no nombra y números fuera de orden", () =>
   conCopia((dir) => {
     mkdirSync(join(dir, "unidades/01-mirar/09-suelta"));

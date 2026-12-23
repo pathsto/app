@@ -12,7 +12,7 @@
 // Los dir de caminos.json se toman desde la carpeta de ese archivo (la raíz de este repo, para el de siempre); las rutas
 // de las variables, desde la raíz de este repo.
 // Adentro de la app los caminos se siguen llamando «carreras» y los tramos «materias»: son los nombres del código.
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CONFIG, CONFIG_VIEJA, esCamino, rutaPlan, planDeCurso, normalizarConfig, normalizarPlan } from "./formato.mjs";
@@ -143,6 +143,7 @@ export function descubrirAtajos({ dir, repo, estado, enLista }) {
   if (enLista && !estado && planDeCurso(dir) === "atajo.json") throw new Error(`caminos.json: ${repo ?? basename(dir)} tiene atajo.json en la raíz. Agregá "estado": "borrador" (o "publicado") en su línea`);
   if (planDeCurso(dir)) return [{ dir, repo, atajo: "individual", ...deLaApp }];
   const raizAtajos = join(dir, "atajos");
+  if (lstatSync(raizAtajos, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error(`${raizAtajos}: no puede ser un enlace simbólico`);
   const ruta = join(dir, "atajos.json");
   const indice = existsSync(ruta) ? JSON.parse(readFileSync(ruta, "utf8")).atajos : [];
   const entradas = new Map();

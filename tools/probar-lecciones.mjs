@@ -31,7 +31,7 @@ for (const [idioma, t] of Object.entries(TEXTOS)) {
   const portada = pagina("");
   assert.ok(portada.includes(`<strong>${t.borrador}`), "sin estado en caminos.json, es un borrador");
   // En inglés, INICIO lleva a la versión en inglés de cada archivo.
-  const guia = enlaceArchivo(plan, "proyecto/LEEME.md", idioma, false);
+  const guia = enlaceArchivo(plan, "proyecto/LEEME.md", idioma);
   assert.ok(guia.endsWith(idioma === "en" ? rutaTraduccion("proyecto/LEEME.md", "en") : "proyecto/LEEME.md") && portada.includes(`href="${guia}"`), "enlace de INICIO");
   // En el plan, cada etapa con sus lecciones y, después de todas, las que son a elección, juntas. Cada una con su ficha, si tiene.
   const filas = portada.split('<li class="fila" data-id="').slice(1).map((f) => f.split("</li></ul></div></li>")[0]);

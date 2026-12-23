@@ -129,6 +129,7 @@ for (const [nombre, cambiar, esperado] of [
   ["número repetido", (_, l) => (l[1].numero = 7), /número repetido/],
   ["etapa repetida", (p, l) => p.etapas.push({ ...p.etapas[0], lecciones: [l[1]] }), /etapa repetida/],
   ["etapa reservada", (p) => (p.etapas[0].id = "repaso"), /no puede llamarse repaso/],
+  ["etapa con el nombre de las descargas", (p) => (p.etapas[0].id = "archivos"), /no puede llamarse archivos/],
   ["solución sin práctica", (_, l) => delete l[0].practica, /practica/],
   ["un archivo en dos partes", (_, l) => (l[1].lectura = "uno/lectura.md"), /ya lo usa otra parte/],
   ["una traducción como original", (_, l) => (l[1].lectura = "dos/lectura.en.md"), /va el original/],

@@ -19,7 +19,7 @@ En una colección, lo publica `atajos.json`, como a los demás. Un repo propio l
 
 ## El plan
 
-El esquema es `schemas/atajo.schema.json`. Son obligatorios `formato` (siempre `1`), `id`, `repo`, `titulo`, `descripcion`, `version`, `idiomas` (`["es", "en"]`), `licencia` y `etapas`. Al lado pueden ir `INICIO.md`, la presentación, y `recursos.json`, las fuentes. El `id` no puede tener dos o tres letras, como un idioma, ni ser una dirección de la app.
+El esquema es `schemas/atajo.schema.json`. Son obligatorios `formato` (siempre `1`), `id`, `repo`, `titulo`, `descripcion`, `version`, `idiomas` (`["es", "en"]`), `licencia` y `etapas`. Al lado pueden ir `INICIO.md`, la presentación, y `recursos.json`, las fuentes. Para llevar desde `INICIO.md` a la lista de etapas, enlazá `#etapas`; a los cierres, `#eleccion-<grupo>`; a las fuentes, `#fuentes`. Son iguales en `INICIO.en.md`. El `id` no puede tener dos o tres letras, como un idioma, ni ser una dirección de la app.
 
 Cada etapa tiene `id` (ni `repaso` ni `preguntas`), `titulo` y `lecciones`. Un Markdown se usa en una sola lección. Cada lección tiene:
 

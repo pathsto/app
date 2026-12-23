@@ -16,12 +16,19 @@ export function enlaceArchivo(curso, ruta, idioma, individual) {
   return `https://github.com/${curso.repo}/blob/main/${individual ? "" : `atajos/${curso.id}/`}${elegido}`;
 }
 
-/** Corta si INICIO enlaza algo que el sitio no puede mostrar: va a una lectura, una práctica, las fuentes o un archivo de «archivos». */
+/**
+ * Corta si INICIO enlaza algo que el sitio no puede mostrar: va a una lectura, una práctica, las fuentes o un archivo de
+ * «archivos». Dentro de la página, a la lista de etapas, a los cierres o a las fuentes: las mismas anclas en todos los idiomas.
+ */
 export function revisarInicio(curso) {
   const deLecciones = curso.etapas.flatMap((e) => e.lecciones.flatMap((l) => [l.lectura, l.practica]));
+  const anclas = ["#etapas", ...new Set(curso.etapas.flatMap((e) => e.lecciones.flatMap((l) => (l.grupo_eleccion ? `#eleccion-${l.grupo_eleccion}` : []))))];
+  const fuentes = join(curso.dir, "recursos.json");
+  if (existsSync(fuentes) && JSON.parse(readFileSync(fuentes, "utf8")).recursos.length) anclas.push("#fuentes");
   for (const [nombre, idioma] of [["INICIO.md", "es"], ["INICIO.en.md", "en"]]) {
     if (!existsSync(join(curso.dir, nombre))) continue;
     const walkTokens = ({ type, href }) => {
+      if (type === "link" && href.startsWith("#")) exigir(anclas.includes(href), `${nombre}: ${href} no existe en la página; podés enlazar ${anclas.join(" o ")}`);
       const ruta = type === "link" && !/^(?:#|\w+:)/.test(href) && href.replace(/^\.\//, "");
       const original = ruta && ruta.replace(/\.en\.(md|json)$/, ".$1");
       if (!ruta || original === "recursos.json" || deLecciones.includes(original)) return;

@@ -130,6 +130,7 @@ export const TEXTOS = {
     titulo: TEXTO,
     descripcion: TEXTO,
     nota_tiempo: TEXTO,
+    nota_rapida: TEXTO,
     etapas: porId("id", {
       titulo: TEXTO,
       lecciones: porId("numero", { titulo: TEXTO, ficha: { para_que: TEXTO, requisitos: TEXTO, elegilo_si: TEXTO }, preguntas: porId("id", { enunciado: TEXTO, explicacion: TEXTO, opciones: LISTA, respuesta_modelo: TEXTO }) }),
@@ -348,7 +349,7 @@ function unidadesDeAtajo(contentDir, plan) {
   const unidad = (id, tipo, rutas) => ({ id, tipo, dir: contentDir, archivos: locales(rutas) });
   return [
     unidad("atajo", "atajo", ["atajo.json", "INICIO.md", "recursos.json"]),
-    ...objetos(plan.etapas).flatMap((e) => objetos(e.lecciones).map((l) => unidad(`${e.id}/${String(l.numero).padStart(2, "0")}`, "leccion", [l.lectura, l.practica, l.solucion]))),
+    ...objetos(plan.etapas).flatMap((e) => objetos(e.lecciones).map((l) => unidad(`${e.id}/${String(l.numero).padStart(2, "0")}`, "leccion", [l.preparacion?.texto, l.lectura, l.practica, l.solucion]))),
     unidad("archivos", "archivos", (Array.isArray(plan.archivos) ? plan.archivos : []).filter((a) => /\.md$/.test(a))),
   ].filter((u) => u.archivos.length);
 }

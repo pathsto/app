@@ -106,6 +106,6 @@ test("en inglés, un archivo lleva a su par solo si está declarado", () => {
 test("las lecciones del ejemplo se leen en los dos idiomas, con sus enlaces", () => {
   const { unidades, documentos } = leerLecciones({ ...plan, dir: ejemplo }, false);
   assert.deepEqual(Object.keys(unidades), plan.etapas.map((e) => e.id));
-  const usados = plan.etapas.flatMap((e) => e.lecciones.flatMap((l) => [l.lectura, l.practica, l.solucion].filter(Boolean)));
+  const usados = plan.etapas.flatMap((e) => e.lecciones.flatMap((l) => [l.preparacion?.texto, l.lectura, l.practica, l.solucion].filter(Boolean)));
   assert.equal(documentos.size, usados.length);
 });

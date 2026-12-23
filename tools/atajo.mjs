@@ -6,7 +6,7 @@ import { extname, join } from "node:path";
 import { largoIdPregunta, PREFIJO_REPASO, REPASO, UNIDADES_RESERVADAS } from "./capsulas.mjs";
 import { avisosDeRepos } from "./carrera.mjs";
 import { extraer, frontmatter, idiomasDe, tipoJson } from "./idiomas.mjs";
-import { archivoLocal, PARTES_LECCION } from "./manifiesto-lecciones.mjs";
+import { archivoDe, archivoLocal, PARTES_LECCION } from "./manifiesto-lecciones.mjs";
 import { sinTraducir } from "./traducir.mjs";
 
 export const PLAN_ATAJO = "atajo.json";
@@ -36,6 +36,24 @@ function erroresDePreguntas(preguntas) {
     if (q.id.startsWith(PREFIJO_REPASO)) errores.push(`la pregunta ${q.id} empieza con «${PREFIJO_REPASO}», que es para guardar los repasos`);
     if (q.id.length > largoIdPregunta(REPASO)) errores.push(`el id de la pregunta ${q.id} es muy largo (hasta ${largoIdPregunta(REPASO)} caracteres)`);
     if (q.tipo === "opcion" && q.correcta >= q.opciones.length) errores.push(`la pregunta ${q.id} marca como correcta una opción que no existe`);
+  }
+  return errores;
+}
+
+/** El recorrido rápido: una parte del completo, que se puede terminar, con lo que le falta de lo que saltea. */
+function erroresDelRapido(plan) {
+  const lecciones = plan.etapas.flatMap((e) => e.lecciones.map((l) => ({ ...l, id: `${e.id}/${String(l.numero).padStart(2, "0")}` })));
+  if (!lecciones.some((l) => l.rapida)) return plan.nota_rapida ? ["nota_rapida va solo si alguna lección tiene rapida"] : [];
+  const errores = [];
+  if (lecciones.every((l) => l.rapida || l.optativa)) errores.push("el recorrido rápido tiene que saltear alguna lección que no sea optativa");
+  for (const grupo of new Set(lecciones.flatMap((l) => l.grupo_eleccion ?? [])))
+    if (!lecciones.some((l) => l.grupo_eleccion === grupo && l.rapida)) errores.push(`del grupo de elección ${grupo} no hay ninguna lección con rapida: el recorrido rápido no se podría terminar`);
+  for (const [i, { id, preparacion }] of lecciones.entries()) {
+    if (!preparacion) continue;
+    const j = lecciones.findIndex((l) => l.id === preparacion.de);
+    if (j < 0) errores.push(`${id}: la preparación viene de ${preparacion.de}, que no existe`);
+    else if (lecciones[j].rapida) errores.push(`${id}: la preparación viene de ${preparacion.de}, que ya está en el recorrido rápido`);
+    else if (j > i) errores.push(`${id}: la preparación viene de ${preparacion.de}, que va después`);
   }
   return errores;
 }
@@ -71,7 +89,7 @@ export function validarAtajo(dir, { compilar, traducciones = () => [], reservada
     if (!datos) return;
     if (compilar(tipo)(datos.valor)) return datos.valor;
     for (const e of compilar(tipo).errors) {
-      const mensaje = e.instancePath.endsWith("/grupo_eleccion") && e.keyword === "false schema" ? "no puede ir junto con optativa; dejá uno solo" : e.message;
+      const mensaje = /\/(grupo_eleccion|rapida)$/.test(e.instancePath) && e.keyword === "false schema" ? "no puede ir junto con optativa; dejá uno solo" : e.message;
       errores.push(`${donde}${e.instancePath}: ${mensaje}${e.keyword === "additionalProperties" ? ` (${e.params.additionalProperty})` : ""}`);
     }
   };
@@ -105,7 +123,7 @@ export function validarAtajo(dir, { compilar, traducciones = () => [], reservada
       numeros.add(leccion.numero);
       if (leccion.ficha?.elegilo_si && !leccion.grupo_eleccion) errores.push(`${lugar}: elegilo_si va solo en una lección con grupo_eleccion`);
       for (const parte of PARTES_LECCION) {
-        const md = leccion[parte];
+        const md = archivoDe(leccion, parte);
         if (!md) continue;
         if (deLecciones.has(md)) errores.push(`${lugar}: ${md} ya lo usa otra parte`);
         deLecciones.add(md);
@@ -120,6 +138,8 @@ export function validarAtajo(dir, { compilar, traducciones = () => [], reservada
   if (lecciones.every((l) => l.optativa)) errores.push(`${ruta}: todas las lecciones son optativas; tiene que haber alguna que haga falta para terminar`);
   for (const grupo of new Set(lecciones.flatMap((l) => l.grupo_eleccion ?? [])))
     if (lecciones.filter((l) => l.grupo_eleccion === grupo).length < 2) errores.push(`${ruta}: el grupo de elección ${grupo} tiene una sola lección; van dos o más`);
+
+  errores.push(...erroresDelRapido(plan).map((e) => `${ruta}: ${e}`));
 
   for (const descarga of plan.archivos ?? []) {
     const original = descarga.replace(/\.en\.md$/, ".md");

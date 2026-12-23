@@ -54,7 +54,9 @@ export function manifiesto(dir, plan) {
 // --- atajo.json (docs/atajos.md)
 
 /** Los archivos de una lección, en el orden en que se leen. */
-export const PARTES_LECCION = ["lectura", "practica", "solucion"];
+export const PARTES_LECCION = ["preparacion", "lectura", "practica", "solucion"];
+/** El de una preparación va con sus otros datos. */
+export const archivoDe = (leccion, parte) => (parte === "preparacion" ? leccion.preparacion?.texto : leccion[parte]);
 const dosCifras = (n) => String(n).padStart(2, "0");
 
 /**
@@ -79,7 +81,7 @@ export function manifiestoDelAtajo(plan) {
       id,
       Object.fromEntries(
         lecciones.map((l) => {
-          const partes = PARTES_LECCION.filter((tipo) => l[tipo]).map((tipo) => [tipo, l[tipo]]);
+          const partes = PARTES_LECCION.filter((tipo) => archivoDe(l, tipo)).map((tipo) => [tipo, archivoDe(l, tipo)]);
           for (const [tipo, ruta] of partes) archivos.set(ruta, { id, nn: dosCifras(l.numero), tipo });
           return [dosCifras(l.numero), Object.fromEntries(partes)];
         }),

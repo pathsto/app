@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cuenta, cuentanEnLaEtapa, minutosDelPlan, partesDelPlan, seguirEnElPlan, terminado } from "../site/src/lib/plan-atajo.ts";
+import { cuenta, cuentanEnLaEtapa, enElRapido, minutosDelPlan, partesDelPlan, seguirEnElPlan, terminado } from "../site/src/lib/plan-atajo.ts";
 
 const partes = partesDelPlan(JSON.parse(readFileSync(join(import.meta.dirname, "fixtures/atajo-lecciones/atajos/entregas-a-tiempo/atajo.json"), "utf8")));
 const OBLIGATORIAS = ["pedido/01", "pedido/02", "entrega/03", "entrega/01"];
@@ -102,4 +102,30 @@ test("sin optativas ni grupos, cuenta todo", () => {
   assert.deepEqual(minutosDelPlan(plan), { paraTerminar: 12, optativas: 0 });
   assert.deepEqual(cuenta(plan, leidas("a/02")), { hechas: 1, total: 2 });
   assert.equal(seguir(leidas("a/01", "a/02"), null, {}, plan), null);
+});
+
+// En el ejemplo, el rápido es entrega/03 (con 4 min de preparación), entrega/01 e informe/01, que está antes en el plan.
+const rapido = enElRapido(partes);
+
+test("el rápido va por sus lecciones y termina en su cierre, sin elegir, aunque esté antes en el plan", () => {
+  const va = (...ids) => seguir(leidas(...ids), null, {}, rapido);
+  assert.deepEqual([va(), va("entrega/03"), va("entrega/03", "entrega/01"), va("entrega/03", "entrega/01", "informe/01")], [en("entrega/03"), en("entrega/01"), en("informe/01"), null]);
+  assert.deepEqual(minutosDelPlan(rapido).paraTerminar, 25 + 4 + 8 + 45);
+  assert.deepEqual(ids(rapido), ids(partes), "las mismas, en el mismo orden");
+});
+
+test("cambiar de recorrido cambia lo que falta, no lo hecho: el otro cierre no termina el rápido", () => {
+  const hecho = con("entrega/05");
+  assert.deepEqual([cuenta(partes, hecho), cuenta(rapido, hecho)], [{ hechas: 5, total: 5 }, { hechas: 2, total: 3 }]);
+  assert.deepEqual(seguir(hecho, null, {}, rapido), en("informe/01"));
+  assert.deepEqual(cuenta(rapido, leidas("entrega/05")), { hechas: 0, total: 3 });
+  assert.equal(terminado(rapido, leidas("entrega/03", "entrega/01", "informe/01")), true);
+  // Una de afuera, empezada, se retoma como una optativa y se puede volver.
+  const paso = seguir(leidas("entrega/03"), { id: "pedido/01", seccion: "practica" }, { empezadas: ["pedido/01"] }, rapido);
+  assert.deepEqual([paso.lugar.id, paso.volver], ["pedido/01", en("entrega/01")]);
+});
+
+test("sin marcas no hay rápido, y el completo no suma las preparaciones", () => {
+  assert.equal(partes.filter((p) => p.rapida).length, 3);
+  assert.equal(minutosDelPlan(partes).paraTerminar, 96);
 });

@@ -60,6 +60,20 @@ Una ficha ayuda a decidir. Si falta, el sitio no deja un hueco:
 "ficha": { "elegilo_si": "Preferís dejarlo por escrito.", "para_que": "Practicar un informe de una página.", "requisitos": "La cuenta de la etapa 2." }
 ```
 
+## Recorrido rápido
+
+Es opcional: una parte del atajo para quien no puede hacerlo completo. Son las mismas lecciones, en el mismo orden y con el mismo avance. Marcá cada una con `"rapida": true`, también el cierre:
+
+```json
+{ "numero": 4, "titulo": "Mirar los datos", "minutos": 75, "lectura": "…", "rapida": true,
+  "preparacion": { "de": "pedido/02", "minutos": 5, "texto": "lecciones/pedido/04/preparacion.md" } }
+```
+
+- El rápido tiene que saltear alguna lección que no sea optativa, no puede incluir optativas y necesita una lección de cada grupo de elección.
+- **`preparacion`** va en una lección del rápido que necesita algo de otra anterior que el rápido saltea. `de` es esa lección y `texto`, un Markdown propio, con su `.en.md` al lado. Sus minutos suman solo en el rápido. No marca la otra lección como hecha.
+- **`nota_rapida`**, en la raíz, dice para quién es, y se traduce como `nota_tiempo`. Los minutos y la cantidad de lecciones los calcula el sitio.
+- Lo que no es del rápido cuenta ahí como optativo. Con un solo cierre, «Seguir» va directo, sin elegir.
+
 ## Archivos para bajar
 
 `archivos` es la lista de lo que se puede bajar: `.md`, `.txt`, `.csv`, `.json`, `.jsonl` y `.py`. Son archivos de texto, sin permiso de ejecución, y nada se ejecuta. No van enlaces simbólicos, rutas que salgan de la carpeta ni nombres que empiecen con punto, como `.gitignore`. En los nombres van letras sin acento, números, `-`, `_` y `.`.
@@ -74,4 +88,4 @@ Las lecciones enlazan estos archivos con una ruta relativa, como en GitHub. En e
 
 ## Idiomas
 
-Cada Markdown tiene su par `.en.md`, y `atajo.json` y `recursos.json`, su `.en.json`, con la huella del original ([idiomas.md](idiomas.md)). Si falta un par, es un error. En `atajo.en.json` las etapas van por `id`, las lecciones por `numero` sin ceros adelante y las preguntas por `id`. `ficha` y `nota_tiempo` se traducen ahí, con los mismos nombres.
+Cada Markdown tiene su par `.en.md`, y `atajo.json` y `recursos.json`, su `.en.json`, con la huella del original ([idiomas.md](idiomas.md)). Si falta un par, es un error. En `atajo.en.json` las etapas van por `id`, las lecciones por `numero` sin ceros adelante y las preguntas por `id`. `ficha`, `nota_tiempo` y `nota_rapida` se traducen ahí, con los mismos nombres.

@@ -384,7 +384,8 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   // --- Dónde está la persona en el atajo. Antes de pedir los repasos, que pueden tardar; con ellos puestos, mira otra vez.
   const mirarRecorrido = raiz.hasAttribute("data-atajo") ? iniciarRecorrido(raiz, curso, (id) => leida(estado(id)) || (esLibre(tarjetaDe(id)) && (!empezada(estado(id)) || apartadas(curso).has(id)))) : undefined;
 
-  // --- Los repasos de hoy, intercalados desde ahí.
+  // --- Los repasos de hoy, intercalados desde ahí. En la página de un cierre van después de su final, con un aviso arriba.
+  const hayRepaso = raiz.querySelector<HTMLElement>("[data-hay-repaso]");
   const entradas = datos.catalogo.map(({ id, sinPreguntas }) => ({ id, estado: estado(id), preguntas: sinPreguntas ? [] : ["?"] }));
   if (pendientes(entradas, datos.repaso, new Date()).length) {
     try {
@@ -398,7 +399,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       const leyendo = loQueSeLee();
       const antes = leyendo?.getBoundingClientRect().top ?? 0;
       // Si ya leyó toda la unidad, los repasos van desde arriba, entre las cápsulas, y no juntos al fondo.
-      intercalarRepasos(lista, delCurso, primeraSinLeer ?? tarjetas.find((li) => !leida(estado(li.dataset.id!))) ?? tarjetas[0] ?? null);
+      intercalarRepasos(lista, delCurso, hayRepaso ? null : primeraSinLeer ?? tarjetas.find((li) => !leida(estado(li.dataset.id!))) ?? tarjetas[0] ?? null);
       // En el mazo, cada tarjeta se acomoda sola en la pantalla (scroll-snap) y sumarle un desplazamiento la correría de más,
       // salvo que haya una más alta que la pantalla: ahí no se acomodan, y volver al comienzo perdería el renglón.
       // Va dos veces: en Linux, WebKit suma a la primera su propio encaje, que tenía pendiente, y se pasa una tarjeta. La segunda
@@ -419,12 +420,23 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   }
   /** «Listo el repaso de hoy», recién cuando se contestaron todos. */
   function repasoListo() {
-    const fin = raiz.querySelector<HTMLElement>("[data-con-repasos]");
-    if (!fin) return;
     const forms = [...mazo.querySelectorAll<HTMLFormElement>(".cap-repaso form.cap-pregunta")];
     const contestada = (f: HTMLFormElement) => !!f.querySelector("[data-devolucion].cap-bien, [data-devolucion].cap-mal");
+    if (hayRepaso) avisarRepaso(forms.filter((f) => !contestada(f)));
+    const fin = raiz.querySelector<HTMLElement>("[data-con-repasos]");
+    if (!fin) return;
     fin.hidden = !forms.length || !forms.every(contestada);
     medirSnap();
+  }
+  /** El aviso de arriba de un cierre: cuántas preguntas quedan y el enlace a la primera. Sin ninguna, se va, y lo que se lee no se mueve. */
+  function avisarRepaso(faltan: HTMLFormElement[]) {
+    const { uno, varios } = hayRepaso!.dataset;
+    const quieto = mazo.querySelector("#cap-fin")!;
+    const antes = quieto.getBoundingClientRect().top;
+    hayRepaso!.hidden = !faltan.length;
+    if (!faltan.length) return scrollBy({ top: quieto.getBoundingClientRect().top - antes, behavior: "instant" });
+    hayRepaso!.querySelector("span")!.textContent = faltan.length === 1 ? uno! : varios!.replace("{n}", String(faltan.length));
+    hayRepaso!.querySelector("a")!.hash = faltan[0].closest("li")!.id;
   }
   if (!location.hash && huboLectura && primeraSinLeer && window.scrollY < 40) {
     const destino = primeraSinLeer.previousElementSibling?.classList.contains("cap-repaso") ? primeraSinLeer.previousElementSibling : primeraSinLeer;
@@ -452,8 +464,8 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       const q = capsula?.preguntas.find((x) => x.id === p.pregunta);
       return capsula && q ? [{ p, capsula, q }] : [];
     });
-    // Un repaso antes de cada cápsula nueva; los que sobran, antes del final de la unidad.
-    let siguiente: HTMLLIElement = fin;
+    // Un repaso antes de cada cápsula nueva; los que sobran, antes del final de la unidad (en un cierre, después).
+    let siguiente: HTMLLIElement | null = hayRepaso ? null : fin;
     const orden = intercalar(nuevas, repasos);
     for (let i = orden.length - 1; i >= 0; i--) {
       const x = orden[i];
@@ -474,6 +486,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       siguiente = li;
       prepararPregunta(form, x.p.id, claveRepaso(x.p.dias, x.p.intento, x.q.id), repasoListo);
     }
+    if (hayRepaso) repasoListo();
   }
 
   /** Los controles de una pregunta: solo sirven con JS, así que no viajan en el HTML. */

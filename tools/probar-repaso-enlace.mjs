@@ -62,7 +62,7 @@ try {
           await quieta(); // por si el navegador también compensa
           return antes;
         };
-        // Con el repaso arriba, cada enlace deja su destino donde queda sin repaso.
+        // Con el repaso arriba (en la página de un cierre, abajo y con un aviso arriba), cada enlace deja su destino donde queda sin repaso.
         for (const [inicio, leidas, resto, height = 800] of [
           [CONTINUA, ["pedido/01"], "informe/01/#c-01"],
           [CONTINUA, ["pedido/01"], "pedido/#c-02"],
@@ -77,12 +77,13 @@ try {
           const id = resto.split("#")[1];
           await page.setViewportSize({ width, height });
           const caso = `${motor.name()} ${width} ${inicio}${resto}`;
+          const cierre = resto.startsWith("informe/01/");
           await abrir(inicio, [], resto);
           const donde = await top(id);
           await abrir(inicio, leidas, resto);
-          assert.ok(await page.evaluate((id) => document.querySelector(".cap-repaso").compareDocumentPosition(document.getElementById(id)) & Node.DOCUMENT_POSITION_FOLLOWING, id), `${caso}: el repaso entra arriba`);
+          assert.ok(await page.evaluate((id) => document.querySelector(".cap-repaso").compareDocumentPosition(document.getElementById(id)) & Node.DOCUMENT_POSITION_FOLLOWING, id) === (cierre ? 0 : 4), `${caso}: el repaso entra ${cierre ? "abajo" : "arriba"}`);
           assert.ok(Math.abs((await top(id)) - donde) <= 2, `${caso}: a ${await top(id)} px, sin repaso queda a ${donde}`);
-          if (inicio !== CONTINUA || !/^c-\d+$/.test(id)) continue;
+          if (cierre || inicio !== CONTINUA || !/^c-\d+$/.test(id)) continue;
           // La lección tiene el foco, nombrada por su título, que se ve. Hacia atrás se llega al repaso, y hacia adelante se vuelve.
           const aca = () => page.evaluate(() => [!!document.activeElement.closest(".cap-repaso"), location.hash]);
           assert.equal(await page.evaluate(() => document.activeElement.id), id, `${caso}: foco`);

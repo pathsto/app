@@ -80,7 +80,7 @@ async function probar(navegador, motor, idioma, width) {
     const { ficha } = lecciones.get(id);
     const cabeza = await page.locator("#cap-inicio").innerText();
     if (!idioma) for (const texto of [ficha?.requisitos, textos.eleccionNota.split("{")[0]]) assert.ok(cabeza.includes(texto ?? ""), `${caso}: falta «${texto}»`);
-    assert.equal(await page.locator("#cap-inicio a").getAttribute("href"), `${inicio}${etapa}/`);
+    assert.equal(await page.locator("#cap-inicio a").first().getAttribute("href"), `${inicio}${etapa}/`);
     assert.equal(await page.locator("#cap-fin .btn.secundario").getAttribute("href"), `${inicio}#eleccion-${grupo}`);
     if (width === 390) await page.locator(".recorrido-boton").click();
     assert.ok(await page.locator("[data-seccion=lectura]").isVisible(), `${caso}: las secciones, en Contenidos`);
@@ -106,11 +106,42 @@ async function probar(navegador, motor, idioma, width) {
     await page.evaluate(() => { localStorage.clear(); dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })); });
     assert.ok(await page.locator(`#c-${nn} [data-leida]`).isHidden(), `${caso}: con «atrás», la etapa se dibuja con lo guardado`);
     if (!preguntas) continue;
-    // Un repaso entra también en la página del cierre, y el del cierre vuelve a su página.
+    // Un repaso entra también en la página del cierre, después de su final, y el del cierre vuelve a su página.
     await page.evaluate(([c, id, leida]) => localStorage.setItem(`gufa:${c}:${id}`, JSON.stringify({ completos: ["leida"], fechas: { leida } })), [plan.id, id, new Date(Date.now() - 2 * 86_400_000).toISOString()]);
     const otro = cierres.find((x) => x !== id);
     await page.goto(`${base}${inicio}${otro}/`);
+    // Arriba, solo cuántas preguntas son y el enlace, que con el teclado baja al repaso; atrás vuelve arriba.
+    const aviso = page.locator("[data-hay-repaso]");
+    await aviso.waitFor();
     assert.equal(await page.locator("[data-repaso-volver]").first().getAttribute("href"), suya, `${caso}: volver del repaso`);
+    const orden = await page.locator("[data-continua] > li").evaluateAll((ls) => ls.map((li) => (li.matches(".cap-repaso") ? "repaso" : li.id === "cap-fin" ? "fin" : "cierre")).join(" "));
+    assert.match(orden, /^cierre fin( repaso)+$/, `${caso}: el repaso, después del cierre`);
+    const cuantas = await page.locator(".cap-repaso form").count();
+    const { one, other } = JSON.parse(readFileSync(new URL(`../site/src/textos/${idioma ? "en" : "es"}.json`, import.meta.url), "utf8")).lecciones.hayRepaso;
+    assert.ok((await aviso.innerText()).startsWith((cuantas === 1 ? one : other).replace("{n}", cuantas)), `${caso}: el aviso`);
+    assert.deepEqual(await page.evaluate(() => [scrollY, document.activeElement.tagName]), [0, "BODY"], `${caso}: el repaso no mueve la página ni el foco`);
+    await aviso.locator("a").press("Enter");
+    const alaVista = () => { const top = document.querySelector(".cap-repaso").getBoundingClientRect().top; return top >= -4 && top < innerHeight / 2; };
+    await page.waitForFunction(alaVista);
+    await page.goBack();
+    await page.waitForFunction(() => scrollY < 5 && !location.hash);
+    // Una dirección con ancla cae en su lugar aunque el aviso entre arriba.
+    const ancla = `c-${otro.split("/")[1]}-pregunta-1`;
+    if (lecciones.get(otro).preguntas) {
+      await page.goto(`${base}${inicio}`);
+      await page.goto(`${base}${inicio}${otro}/#${ancla}`);
+      await aviso.waitFor({ state: "attached" });
+      await page.waitForFunction((id) => { const top = document.getElementById(id).getBoundingClientRect().top; return !document.querySelector("[data-hay-repaso]").hidden && top >= 0 && top < innerHeight / 2; }, ancla);
+    }
+    // Contestadas todas, el aviso se va y el foco queda en la devolución.
+    for (const form of await page.locator(".cap-repaso form").all()) {
+      if ((await form.getAttribute("data-tipo")) === "opcion") await form.locator("input").first().check();
+      else await form.locator("textarea").fill("Una respuesta");
+      await form.locator("[type=submit]").click();
+      if (await form.locator("[data-sabia=si]").count()) await form.locator("[data-sabia=si]").click();
+      assert.ok(await form.locator("[data-devolucion]").evaluate((el) => el === document.activeElement), `${caso}: el foco, en la devolución`);
+    }
+    assert.ok(await aviso.isHidden(), `${caso}: sin nada para repasar, sin aviso`);
     await page.evaluate(() => localStorage.clear());
   }
   assert.deepEqual(errores, []);

@@ -51,6 +51,14 @@ main:has(> .contenido > [data-atajo]) .hero h1,
   max-width: var(--prosa-atajo);
   letter-spacing: -0.035em;
 }
+.cap-hay-repaso {
+  margin: 0.75rem 0 1rem;
+}
+.cap-hay-repaso a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
 .cap[data-atajo] .cap-sesion {
   margin: 0;
   padding-block: 1rem 1.25rem;

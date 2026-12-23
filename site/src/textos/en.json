@@ -469,7 +469,7 @@
     "conRed": "with a network between containers",
     "sinRed": "no network",
     "escrita": "written part of up to {n} words",
-    "aprobar": "It's for practice: you don't need it to pass the {{tramo}} or to move on. It's solved when all the automated tests pass and the written part reaches \"achieved\" on every rubric criterion, which you check yourself. You can try as many times as you want: each attempt brings a different instance. It doesn't teach anything new; it shows whether the classes stuck.",
+    "aprobar": "It's for practice: you don't need it to pass the {{tramo}} or to move on. It's solved when all the automated tests pass and the written part reaches at least \"achieved\" on every rubric criterion, which you check yourself. You can try as many times as you want: each attempt brings a different instance. It doesn't teach anything new; it shows whether the classes stuck.",
     "clases": "Classes it covers",
     "floja": "If any of them feels shaky, go back to it before you start.",
     "otraMateria": "another {{tramo}}",
@@ -480,7 +480,7 @@
     "comentario": "# when you're done, from the same folder:",
     "noCuenta": "What happens on your machine tells you whether you are on track. If you pass the tests, you can note it below and see it in My progress.",
     "parteEscrita": "Written part",
-    "escritaIntro": "Up to {n} words, written by you: what matters is how you explain it. You check it yourself with this rubric.",
+    "escritaIntro": "Up to {n} words, written by you: what matters is your reasons and the evidence you give, not how good it sounds. You check it yourself with this rubric.",
     "solucion": "Reference solution",
     "solucionAviso": "Try it before looking. The solution solves any instance, but copying it won't let you explain what you did, and that's what the written part asks for.",
     "verSolucion": "See the solution in the {{camino}}'s repository",
@@ -842,10 +842,7 @@
       "bloqueada": "{faltan}",
       "aprobadaEvaluacion": "you did everything it asks for to pass.",
       "faltaEvaluacion": "To pass it you still need to: {lista}.",
-      "desafios": {
-        "one": "{pasados} of {n} challenge with its tests passing.",
-        "other": "{pasados} of {n} challenges with their tests passing."
-      },
+      "desafios": "Challenges for practice: {pasados} of {n} with the tests passed.",
       "faltaTramo": {
         "one": "To pass class {clases} you still need to: {lista}.",
         "other": "To pass classes {clases} you still need to: {lista}."

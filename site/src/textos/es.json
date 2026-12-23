@@ -469,7 +469,7 @@
     "conRed": "con red entre contenedores",
     "sinRed": "sin red",
     "escrita": "parte escrita de hasta {n} palabras",
-    "aprobar": "Es para practicar: no hace falta para aprobar el tramo ni para seguir. Está resuelto cuando pasan todas las pruebas automáticas y la parte escrita llega a \"logrado\" en cada criterio de la rúbrica, que revisás vos. Podés intentarlo las veces que quieras: cada intento trae una instancia distinta. No enseña nada nuevo, muestra si lo de las clases quedó.",
+    "aprobar": "Es para practicar: no hace falta para aprobar el tramo ni para seguir. Está resuelto cuando pasan todas las pruebas automáticas y la parte escrita llega al menos a \"logrado\" en cada criterio de la rúbrica, que revisás vos. Podés intentarlo las veces que quieras: cada intento trae una instancia distinta. No enseña nada nuevo, muestra si lo de las clases quedó.",
     "clases": "Clases que cubre",
     "floja": "Si alguna te quedó floja, volvé a ella antes de empezar.",
     "otraMateria": "otro tramo",
@@ -480,7 +480,7 @@
     "comentario": "# cuando termines, desde la misma carpeta:",
     "noCuenta": "Lo que pasa en tu máquina te sirve para saber si vas bien. Si pasás las pruebas, podés anotarlo abajo y verlo en Mi avance.",
     "parteEscrita": "Parte escrita",
-    "escritaIntro": "Hasta {n} palabras, escritas por vos: lo que importa es cómo lo explicás. La revisás vos con esta rúbrica.",
+    "escritaIntro": "Hasta {n} palabras, escritas por vos: importan tus razones y la evidencia que das, no que suene bien. La revisás vos con esta rúbrica.",
     "solucion": "Solución de referencia",
     "solucionAviso": "Intentalo antes de mirarla. La solución resuelve cualquier instancia, pero copiarla no te deja explicar lo que hiciste, y eso es lo que pide la parte escrita.",
     "verSolucion": "Ver la solución en el repo del camino",
@@ -842,10 +842,7 @@
       "bloqueada": "{faltan}",
       "aprobadaEvaluacion": "hiciste todo lo que pide para aprobarlo.",
       "faltaEvaluacion": "Para aprobarlo te falta: {lista}.",
-      "desafios": {
-        "one": "{pasados} de {n} desafío con las pruebas pasadas.",
-        "other": "{pasados} de {n} desafíos con las pruebas pasadas."
-      },
+      "desafios": "Desafíos para practicar: {pasados} de {n} con las pruebas pasadas.",
       "faltaTramo": {
         "one": "Para aprobar la clase {clases} te falta: {lista}.",
         "other": "Para aprobar las clases {clases} te falta: {lista}."

@@ -309,7 +309,7 @@ export function inicio(c: Curso, idioma = original()) {
       if (destino) {
         token.href = destino;
       } else if (c.etapas) {
-        if (!/^(?:#|\w+:)/.test(ruta)) token.href = enlaceArchivo(c, ruta, idioma, c.individual);
+        if (!/^(?:#|\w+:)/.test(ruta)) token.href = enlaceArchivo(c, ruta, idioma);
       } else if (c.individual && /^(?:[\w-]+\/)*(?:[\w-]+(?:\.[a-z]{2,3})?\.md|[\w-]+\/)$/.test(ruta)) {
         // Las guías, las prácticas y el código viven junto al plan, fuera de las tarjetas.
         const vista = ruta.endsWith("/") ? "tree" : "blob";

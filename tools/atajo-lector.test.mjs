@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cursos, descubrirAtajos, esBorrador, faltaCapsulas } from "./carrera.mjs";
@@ -25,6 +25,10 @@ test("un atajo.json se descubre en una colección y en la raíz de su repo", (t)
   cpSync(ejemplo, dir, { recursive: true });
   assert.equal(faltaCapsulas(dir), null);
   assert.deepEqual(descubrirAtajos({ dir, repo: "a/b" }), [{ dir, repo: "a/b", atajo: "individual" }]);
+  // Por un enlace simbólico se publicaría algo de afuera del repo.
+  const afuera = copia(t);
+  symlinkSync(join(coleccion, "atajos"), join(afuera, "atajos"));
+  assert.throws(() => descubrirAtajos({ dir: afuera }), /no puede ser un enlace simbólico/);
 });
 
 test("solo caminos.json publica un atajo.json de la raíz: el repo no puede, ni con el nombre de otro ni con otro archivo", (t) => {
@@ -88,7 +92,7 @@ test("INICIO enlaza solo lecturas, prácticas, las fuentes y los archivos declar
 
 test("en inglés, un archivo lleva a su par solo si está declarado", () => {
   const curso = { id: "corto", repo: "a/b", archivos: ["guia.md", "otra.en.md", "datos.csv", "datos.en.csv", "solo.csv"] };
-  const a = (ruta, idioma = "en") => enlaceArchivo(curso, ruta, idioma, true).replace("https://github.com/a/b/blob/main/", "");
+  const a = (ruta, idioma = "en") => enlaceArchivo(curso, ruta, idioma).replace("/atajos/corto/archivos/", "");
   assert.equal(a("datos.csv"), "datos.en.csv", "con par declarado");
   assert.equal(a("datos.en.csv"), "datos.en.csv", "ya es el par: no se duplica el sufijo");
   assert.equal(a("solo.csv"), "solo.csv", "sin par, queda el original");
@@ -97,7 +101,6 @@ test("en inglés, un archivo lleva a su par solo si está declarado", () => {
   for (const ruta of ["guia.en.md", "otra.en.md"]) assert.equal(a(ruta), ruta);
   for (const ruta of ["guia.md", "datos.csv", "datos.en.csv"]) assert.equal(a(ruta, "es"), ruta);
   assert.throws(() => a("otro.csv"), /no está en archivos/);
-  assert.match(enlaceArchivo(curso, "solo.csv", "es", false), /main\/atajos\/corto\/solo.csv$/);
 });
 
 test("las lecciones del ejemplo se leen en los dos idiomas, con sus enlaces", () => {

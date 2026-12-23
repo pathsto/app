@@ -16,3 +16,8 @@
 # Qué commits se desplegaron (tools/desplegar.mjs): siempre el de ahora.
 /version.json
   Cache-Control: no-cache
+
+# Los archivos para bajar de los atajos (site/src/pages/atajos): siempre como texto y como descarga, sea cual sea su extensión.
+/atajos/:atajo/archivos/*
+  Content-Type: text/plain; charset=utf-8
+  Content-Disposition: attachment

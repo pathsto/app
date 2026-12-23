@@ -21,7 +21,7 @@ En una colección, lo publica `atajos.json`, como a los demás. Un repo propio l
 
 El esquema es `schemas/atajo.schema.json`. Son obligatorios `formato` (siempre `1`), `id`, `repo`, `titulo`, `descripcion`, `version`, `idiomas` (`["es", "en"]`), `licencia` y `etapas`. Al lado pueden ir `INICIO.md`, la presentación, y `recursos.json`, las fuentes. Para llevar desde `INICIO.md` a la lista de etapas, enlazá `#etapas`; a los cierres, `#eleccion-<grupo>`; a las fuentes, `#fuentes`. Son iguales en `INICIO.en.md`. El `id` no puede tener dos o tres letras, como un idioma, ni ser una dirección de la app.
 
-Cada etapa tiene `id` (ni `repaso` ni `preguntas`), `titulo` y `lecciones`. Un Markdown se usa en una sola lección. Cada lección tiene:
+Cada etapa tiene `id` (ni `repaso`, ni `preguntas`, ni `archivos`), `titulo` y `lecciones`. Un Markdown se usa en una sola lección. Cada lección tiene:
 
 | Campo | Qué es |
 |---|---|
@@ -69,7 +69,7 @@ Declará solo el original de un Markdown: su `.en.md` se busca al lado. Si otro 
 "archivos": ["proyecto/LEEME.md", "datos/entregas.csv", "datos/entregas.en.csv"]
 ```
 
-Las lecciones enlazan estos archivos con una ruta relativa, como en GitHub. En inglés, el enlace lleva a la versión en inglés si está declarada; si no, al original.
+Las lecciones enlazan estos archivos con una ruta relativa, como en GitHub. En el sitio, el enlace los baja como texto desde `/atajos/<id>/archivos/`. No hay una lista de descargas ni un `.zip`: enlazá cada archivo donde se usa, y los de una solución, dentro de la solución. En inglés, el enlace lleva a la versión en inglés si está declarada; si no, al original.
 
 ## Idiomas
 

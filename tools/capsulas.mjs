@@ -20,8 +20,8 @@ export const ENTRE_INTEGRACIONES = [5, 7];
 export const REPASO = [1, 3, 7, 21];
 /** Las respuestas de repaso se guardan como preguntas repaso-<días>-<intento>-<id>: una pregunta de la cápsula no puede empezar así. */
 export const PREFIJO_REPASO = "repaso-";
-/** Direcciones del curso que no pueden ser el id de una unidad: /capsulas/<curso>/repaso/ y preguntas.json. */
-export const UNIDADES_RESERVADAS = ["repaso", "preguntas"];
+/** Direcciones del curso que no pueden ser el id de una unidad: /capsulas/<curso>/repaso/ y preguntas.json, y las descargas de un atajo. */
+export const UNIDADES_RESERVADAS = ["repaso", "preguntas", "archivos"];
 /** Lo más largo que puede ser el id de una pregunta para que repaso-<días>-<intento>-<id> entre en los 64 de la API. */
 export const largoIdPregunta = (dias) => 64 - `${PREFIJO_REPASO}${Math.max(...dias)}-99-`.length;
 /** Una correcta más larga que esto, contra el promedio de las otras opciones, se reconoce por el largo. */

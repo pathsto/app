@@ -100,6 +100,26 @@ test("la ficha de una lección y la nota del tiempo son opcionales y se traducen
   assert.match(sin.avisos.join(), /sin traducir nota_tiempo, etapas.pedido.lecciones.7.ficha.requisitos/);
 });
 
+/** Un rápido sano: saltea pedido/7, y pedido/2 trae lo que le falta de ahí. */
+const conRapido = (p, l) => {
+  p.nota_rapida = "Si ya sabés preguntar.";
+  Object.assign(l[1], { rapida: true, preparacion: { de: "pedido/07", minutos: 3, texto: "dos/preparacion.md" } });
+};
+const conPreparacion = (dir, escribir) => {
+  escribir("dos/preparacion.md", "Lo que hace falta.");
+  escribir("dos/preparacion.en.md", plantilla(join(dir, "dos/preparacion.md")));
+};
+
+test("acepta un recorrido rápido, también con el cierre de un grupo; las marcas no van en la traducción", (t) => {
+  const { errores, avisos, dir } = validar(t, conRapido, conPreparacion);
+  assert.deepEqual([errores, avisos], [[], []]);
+  const en = readFileSync(join(dir, "atajo.en.json"), "utf8");
+  assert.match(en, /nota_rapida/);
+  assert.doesNotMatch(en, /"rapida"|preparacion/);
+  assert.deepEqual(validar(t, (p, l) => { l[0].grupo_eleccion = l[1].grupo_eleccion = "cierre"; l[1].rapida = true; }).errores, []);
+  assert.match(validar(t, conRapido, (dir, escribir) => escribir("dos/preparacion.md", "Lo que hace falta.")).errores.join(), /falta en inglés \(en\) dos\/preparacion.md/);
+});
+
 for (const [nombre, cambiar, esperado] of [
   ["falta un campo", (p) => delete p.licencia, /licencia/],
   ["otro formato", (p) => (p.formato = 2), /formato/],
@@ -119,6 +139,17 @@ for (const [nombre, cambiar, esperado] of [
   ["una ficha con otro campo", (_, l) => (l[0].ficha = { minutos: "12" }), /ficha: .*minutos/],
   ["una ficha con un texto en blanco", (_, l) => (l[0].ficha = { para_que: " " }), /para_que/],
   ["una nota del tiempo en blanco", (p) => (p.nota_tiempo = " "), /nota_tiempo/],
+  ["rápida y optativa a la vez", (_, l) => Object.assign(l[1], { rapida: true, optativa: true }), /rapida: no puede ir junto con optativa/],
+  ["rápida que no es true", (_, l) => (l[1].rapida = false), /rapida: must be equal to constant/],
+  ["un rápido que no saltea nada", (_, l) => l.forEach((x) => (x.rapida = true)), /tiene que saltear alguna/],
+  ["un rápido que solo saltea optativas", (_, l) => { l[0].rapida = true; l[1].optativa = true; }, /tiene que saltear alguna/],
+  ["un rápido sin cierre", (p, l) => { conRapido(p, l); p.etapas.push({ id: "fin", titulo: "El final", lecciones: [1, 2].map((numero) => ({ ...l[0], numero, grupo_eleccion: "cierre" })) }); }, /del grupo de elección cierre no hay ninguna/],
+  ["nota_rapida sin rápido", (p) => (p.nota_rapida = "Si ya sabés."), /nota_rapida va solo si/],
+  ["una preparación fuera del rápido", (p, l) => { conRapido(p, l); delete l[1].rapida; }, /rapida/],
+  ...[["pedido/09", /no existe/], ["pedido/02", /ya está en el recorrido rápido/], ["pedido/7", /pattern/]].map(([de, error]) => [`una preparación que viene de ${de}`, (p, l) => { conRapido(p, l); l[1].preparacion.de = de; }, error]),
+  ["una preparación de algo que va después", (p, l) => { conRapido(p, l); l.reverse(); }, /que va después/],
+  ["una preparación con otro campo", (p, l) => { conRapido(p, l); l[1].preparacion.titulo = "Antes"; }, /titulo/],
+  ["una preparación con el texto de otra parte", (p, l) => { conRapido(p, l); l[1].preparacion.texto = "uno/lectura.md"; }, /ya lo usa otra parte/],
   ["un tipo equivocado", (_, l) => (l[0].minutos = "12"), /minutos/],
   ["una versión sin semver", (p) => (p.version = "1.0"), /version/],
   ["otros idiomas", (p) => (p.idiomas = ["es"]), /idiomas/],

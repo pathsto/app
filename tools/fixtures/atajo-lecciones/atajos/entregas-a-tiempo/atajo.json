@@ -8,6 +8,7 @@
   "idiomas": ["es", "en"],
   "licencia": "CC-BY-SA-4.0",
   "nota_tiempo": "Puede llevar más si es tu primer proyecto.",
+  "nota_rapida": "Si ya sabés preguntar por un pedido.",
   "archivos": [
     "proyecto/LEEME.md",
     "proyecto/contar.py",
@@ -67,6 +68,7 @@
         {
           "numero": 1,
           "titulo": "Cierre: escribir el informe",
+          "rapida": true,
           "minutos": 45,
           "grupo_eleccion": "cierre",
           "ficha": {
@@ -85,6 +87,8 @@
         {
           "numero": 3,
           "titulo": "Contar con datos de verdad",
+          "rapida": true,
+          "preparacion": { "de": "pedido/02", "minutos": 4, "texto": "lecciones/entrega/03/preparacion.md" },
           "minutos": 25,
           "lectura": "lecciones/entrega/03/lectura.md",
           "practica": "lecciones/entrega/03/practica.md",
@@ -102,6 +106,7 @@
         {
           "numero": 1,
           "titulo": "Avisar un atraso",
+          "rapida": true,
           "minutos": 8,
           "lectura": "lecciones/entrega/01/lectura.md",
           "practica": "lecciones/entrega/01/practica.md",

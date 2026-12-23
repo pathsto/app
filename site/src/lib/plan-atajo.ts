@@ -10,6 +10,10 @@ export interface ParteDelPlan {
   optativa?: true;
   /** De las partes de un mismo grupo alcanza con completar una. */
   grupo?: string;
+  /** Es parte del recorrido rápido. */
+  rapida?: true;
+  /** Los minutos de lo que necesita de una lección que el rápido saltea. */
+  preparacion?: number;
 }
 /** Lo hecho en este navegador, por id de parte. */
 export interface Hecho {
@@ -21,7 +25,7 @@ export interface Hecho {
 }
 
 interface PlanAtajo {
-  etapas: { id: string; lecciones: { numero: number; minutos: number; optativa?: true; grupo_eleccion?: string }[] }[];
+  etapas: { id: string; lecciones: { numero: number; minutos: number; optativa?: true; grupo_eleccion?: string; rapida?: true; preparacion?: { minutos: number } }[] }[];
 }
 
 export const partesDelPlan = (plan: PlanAtajo): ParteDelPlan[] =>
@@ -31,8 +35,14 @@ export const partesDelPlan = (plan: PlanAtajo): ParteDelPlan[] =>
       minutos: l.minutos,
       ...(l.optativa && { optativa: l.optativa }),
       ...(l.grupo_eleccion && { grupo: l.grupo_eleccion }),
+      ...(l.rapida && { rapida: l.rapida }),
+      ...(l.preparacion && { preparacion: l.preparacion.minutos }),
     })),
   );
+
+/** El plan como cuenta en el recorrido rápido: con sus preparaciones, y todo lo que no es suyo, optativo. Los ids y el orden no cambian. */
+export const enElRapido = <P extends ParteDelPlan>(partes: P[]): P[] =>
+  partes.map((p) => (p.rapida ? { ...p, minutos: p.minutos + (p.preparacion ?? 0) } : { ...p, optativa: true, grupo: undefined }));
 
 const obligatorias = (partes: ParteDelPlan[]) => partes.filter((p) => !p.optativa && !p.grupo);
 /** Los grupos con sus partes, en el orden en que aparecen. */
@@ -79,7 +89,8 @@ export function seguirEnElPlan(partes: ParteDelPlan[], { leidas, empezadas, apar
     const suyas = elegir.filter((p) => empezadas.has(p.id));
     const quedan = suyas.filter((p) => !apartadas.has(p.id));
     const empezada = quedan.find((p) => p.id === lugar?.id) ?? quedan[0] ?? suyas[0];
-    return empezada ? en(empezada) : { elegir };
+    // Con una sola, como en el recorrido rápido, no hay nada que elegir.
+    return empezada ? en(empezada) : elegir.length === 1 ? en(elegir[0]) : { elegir };
   };
   const quedo = partes.find((p) => p.id === lugar?.id && (p.optativa || p.grupo) && empezadas.has(p.id) && !leidas.has(p.id) && !apartadas.has(p.id));
   const volver = recorrido();

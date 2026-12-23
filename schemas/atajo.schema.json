@@ -17,6 +17,7 @@
     "idiomas": { "const": ["es", "en"] },
     "licencia": { "type": "string", "minLength": 2 },
     "nota_tiempo": { "$ref": "#/$defs/texto", "description": "Una aclaración junto al tiempo total, como quién puede tardar más. El total lo calcula el sitio." },
+    "nota_rapida": { "$ref": "#/$defs/texto", "description": "Para quién es el recorrido rápido. Solo si hay lecciones con rapida." },
     "archivos": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 }, "description": "Archivos del proyecto y plantillas para bajar, con rutas desde la carpeta del plan. Nunca se ejecutan." },
     "etapas": {
       "type": "array",
@@ -35,14 +36,26 @@
               "type": "object",
               "additionalProperties": false,
               "required": ["numero", "titulo", "minutos", "lectura"],
-              "dependentRequired": { "solucion": ["practica"] },
-              "dependentSchemas": { "optativa": { "properties": { "grupo_eleccion": false } } },
+              "dependentRequired": { "solucion": ["practica"], "preparacion": ["rapida"] },
+              "dependentSchemas": { "optativa": { "properties": { "grupo_eleccion": false, "rapida": false } } },
               "properties": {
                 "numero": { "type": "integer", "minimum": 1, "maximum": 99, "description": "Estable y único en la etapa. No es la posición: el orden lo da el array." },
                 "titulo": { "type": "string", "minLength": 3 },
                 "minutos": { "type": "integer", "minimum": 1 },
                 "optativa": { "const": true, "description": "No hace falta para terminar el atajo. No va junto con grupo_eleccion." },
                 "grupo_eleccion": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "De las lecciones del atajo con el mismo nombre alcanza con completar una. No se muestra." },
+                "rapida": { "const": true, "description": "Es parte del recorrido rápido. No va junto con optativa." },
+                "preparacion": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["de", "minutos", "texto"],
+                  "description": "Lo que hace falta de una lección que el recorrido rápido saltea. Se muestra antes de la lectura, solo en ese recorrido.",
+                  "properties": {
+                    "de": { "type": "string", "pattern": "^[a-z0-9-]+/[0-9]{2}$", "description": "La lección que se saltea, <etapa>/<NN>." },
+                    "minutos": { "type": "integer", "minimum": 1 },
+                    "texto": { "$ref": "#/$defs/original" }
+                  }
+                },
                 "ficha": {
                   "type": "object",
                   "additionalProperties": false,

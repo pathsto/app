@@ -74,6 +74,7 @@ function destino(href, origen, curso, archivos, individual, idioma) {
   const parte = archivos.get(ruta.replace(/\.en\.md$/, ".md"));
   if (parte) {
     exigir(parte.tipo !== "solucion", "no enlaces la solución");
+    exigir(parte.tipo !== "preparacion", "no enlaces la preparación: se ve solo en el recorrido rápido");
     return aLeccion(curso, desde, parte, parte.tipo === "practica" ? "-practica" : "");
   }
   if (curso.etapas) return /^recursos(\.en)?\.json$/.test(ruta) ? `${aparte(curso, desde) ? "../" : ""}../#fuentes` : enlaceArchivo(curso, ruta, idioma);

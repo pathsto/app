@@ -1,8 +1,9 @@
 {
-  "original": "7e66bf75ffb9",
+  "original": "258844ccf401",
   "titulo": "Deliveries on time",
   "descripcion": "A fictional plant nursery asks for help with its deliveries. Learn to find the problem before you build.",
   "nota_tiempo": "It may take longer if this is your first project.",
+  "nota_rapida": "If you already know how to ask about a request.",
   "etapas": {
     "pedido": {
       "titulo": "From request to problem",

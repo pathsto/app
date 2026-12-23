@@ -428,7 +428,7 @@
       "listaNota": "Las marcas son para vos: no se guardan y no cuentan para aprobar el tramo.",
       "listaFinal": "Si queda alguna sin marcar, corregí eso y volvé a mirar la lista. Si están todas, decidís vos si el proyecto está.",
       "prompt": "Validalo con tu asistente (opcional)",
-      "instrucciones": "Un texto para pegar en una conversación nueva de tu propio asistente. El sitio solo lo copia: no envía nada. No pegues datos personales, contraseñas ni información confidencial. Puede equivocarse: comprobá lo que te diga. La decisión es tuya."
+      "instrucciones": "Un texto para pegar en una conversación nueva de tu propio asistente. El sitio solo lo copia: no envía nada. No pegues datos personales, contraseñas ni información confidencial. Tu asistente puede equivocarse: comprobá lo que te diga. La decisión es tuya."
     },
     "aprobar": {
       "titulo": "Cómo se aprueba",

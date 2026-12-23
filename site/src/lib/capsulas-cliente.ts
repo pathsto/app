@@ -391,8 +391,12 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       intercalarRepasos(lista, delCurso, primeraSinLeer ?? tarjetas.find((li) => !leida(estado(li.dataset.id!))) ?? tarjetas[0] ?? null);
       // En el mazo, cada tarjeta se acomoda sola en la pantalla (scroll-snap) y sumarle un desplazamiento la correría de más,
       // salvo que haya una más alta que la pantalla: ahí no se acomodan, y volver al comienzo perdería el renglón.
-      if ((continua || "snapLibre" in document.documentElement.dataset) && leyendo) scrollBy({ top: leyendo.getBoundingClientRect().top - antes, behavior: "instant" });
-      else leyendo?.scrollIntoView({ block: "start", behavior: "instant" });
+      // Va dos veces: en Linux, WebKit suma a la primera su propio encaje, que tenía pendiente, y se pasa una tarjeta. La segunda
+      // sale de la posición ya quieta; donde no hizo falta, no mueve nada. Son seguidas, así que no se llega a ver.
+      for (let vez = 0; leyendo && vez < 2; vez++) {
+        if (continua || "snapLibre" in document.documentElement.dataset) scrollBy({ top: leyendo.getBoundingClientRect().top - antes, behavior: "instant" });
+        else leyendo.scrollIntoView({ block: "start", behavior: "instant" });
+      }
     } catch {
       // Sin el archivo de preguntas no hay repaso hoy; la unidad se lee igual.
     }

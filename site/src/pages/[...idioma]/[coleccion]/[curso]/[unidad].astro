@@ -14,10 +14,11 @@ import Md from "../../../../components/Md.astro";
 import Dibujos from "../../../../components/CapsulasDibujos.astro";
 import Recorrido, { type ParteAtajo } from "../../../../components/RecorridoAtajo.astro";
 import Seguir from "../../../../components/Seguir.astro";
+import Resumen from "../../../../components/ResumenCierre.astro";
 import "../../../../styles/capsulas.css";
 import "../../../../styles/atajos.css";
 import { idiomas, parametroIdioma, prefijo, mdLinea } from "../../../../lib/contenido";
-import { textosDe, leccionesDe, cursos, conMaterial, escritas, capsula, recursos, urlCurso, ancla, idCapsula, preguntaHtml, catalogoDelCurso, repasoDe, colorDe, iconoDe, rotuloDe, seccionesDe, type Curso, type Unidad } from "../../../../lib/capsulas";
+import { textosDe, leccionesDe, cursos, conMaterial, escritas, capsula, recursos, urlCurso, urlParte, ancla, idCapsula, preguntaHtml, catalogoDelCurso, repasoDe, colorDe, iconoDe, rotuloDe, seccionesDe, type Curso, type Unidad } from "../../../../lib/capsulas";
 import { SUFIJO, type Seccion } from "../../../../lib/lugar";
 import { MARCA } from "../../../../lib/marca";
 import { enLista } from "../../../../lib/traductor";
@@ -27,10 +28,14 @@ export function getStaticPaths() {
     cursos(idioma).flatMap((curso) => conMaterial(curso).map((unidad) => ({ params: { idioma: parametroIdioma(idioma), coleccion: curso.coleccion, curso: curso.id, unidad: unidad.id }, props: { curso, unidad, idioma } }))),
   );
 }
-const { curso, unidad, idioma } = Astro.props as { curso: Curso; unidad: Unidad; idioma: string };
+// Una parte de un grupo de elección, como un cierre, va en su propia página ([unidad]/[parte].astro, que usa esta con
+// «sola»). En la de la unidad queda una tarjeta corta que lleva ahí.
+const { curso, unidad, idioma, sola } = Astro.props as { curso: Curso; unidad: Unidad; idioma: string; sola?: number };
 const t = textosDe(curso, idioma);
 const fichas = recursos(curso, idioma);
-const lista = escritas(unidad).map((k) => capsula(curso, unidad, k, idioma));
+const escritasAca = escritas(unidad).filter((k) => !sola || k.numero === sola);
+const lista = escritasAca.map((k) => capsula(curso, unidad, k, idioma));
+const aparte = (i: number) => !sola && !!escritasAca[i].grupo;
 const total = lista.length;
 const lecciones = leccionesDe(curso, unidad, idioma);
 const anterior = curso.coleccion === "atajos" && curso.unidades.find((u) => u.numero === unidad.numero - 1 && escritas(u).length);
@@ -41,7 +46,7 @@ const alCurso = urlCurso(idioma, curso);
 const hilo = t("capsulas.hilo", { n: unidad.numero, titulo: unidad.titulo });
 const atajo = curso.coleccion === "atajos";
 // Las secciones de cada parte, en el orden de la página: las mismas en el recorrido, en el plan y al seguir.
-const partes: ParteAtajo[] = atajo ? lista.map((c) => ({ id: idCapsula(unidad, c), numero: c.posicion, titulo: c.titulo, ancla: ancla(c.numero), secciones: seccionesDe(lecciones, c.numero, c.preguntas.length > 0) })) : [];
+const partes: ParteAtajo[] = atajo ? lista.map((c, i) => ({ id: idCapsula(unidad, c), numero: c.posicion, titulo: c.titulo, ancla: ancla(c.numero), href: aparte(i) ? urlParte(idioma, curso, unidad, escritasAca[i]) : undefined, secciones: seccionesDe(lecciones, c.numero, c.preguntas.length > 0) })) : [];
 // «Siguiente» va por el recorrido: saltea las optativas y las que son a elección. Después de la última obligatoria, lleva a
 // elegir el cierre en el plan.
 const enRecorrido = (k: { optativa?: true; grupo?: string }) => !k.optativa && !k.grupo;
@@ -49,11 +54,12 @@ const alPlan = { href: alCurso, que: t("atajos.planDe", { titulo: curso.titulo }
 const cierre = curso.unidades.flatMap((u) => u.capsulas).find((k) => k.grupo)?.grupo;
 const alCierre = cierre ? { href: `${alCurso}#eleccion-${cierre}`, que: t("lecciones.elegir") } : alPlan;
 const masAdelante = curso.unidades.find((u) => u.numero > unidad.numero && escritas(u).some(enRecorrido));
-const alFin = { href: "#cap-fin", que: t("capsulas.fin", { n: unidad.numero }) };
+const alFin = { href: "#cap-fin", que: sola ? t("lecciones.finCierre") : t("capsulas.fin", { n: unidad.numero }) };
 const despuesDe = (i: number) => {
+  if (sola) return alFin;
   const sig = escritas(unidad).findIndex((k, j) => j > i && enRecorrido(k));
   if (sig >= 0) return { href: `#${ancla(lista[sig].numero)}`, que: lista[sig].titulo };
-  return curso.etapas && !masAdelante ? (escritas(unidad)[i].grupo ? alPlan : alCierre) : alFin;
+  return curso.etapas && !masAdelante ? alCierre : alFin;
 };
 const despuesDelFin = curso.etapas
   ? masAdelante ? { href: urlCurso(idioma, curso, masAdelante.id), que: t("capsulas.hilo", { n: masAdelante.numero, titulo: masAdelante.titulo }) } : alCierre
@@ -67,7 +73,8 @@ const nota = (numero: number) => {
   return otras.length ? t("lecciones.eleccionNota", { otras: new Intl.ListFormat(idioma, { type: "disjunction" }).format(otras) }) : undefined;
 };
 const nombre = (s: Seccion) => t(`atajos.secciones.${s}`);
-const migas = atajo ? [{ texto: t("atajos.titulo"), href: `${prefijo(idioma)}/atajos/` }, { texto: curso.titulo, href: alCurso }, { texto: t("capsulas.unidad", { n: unidad.numero }) }] : undefined;
+const migas = atajo ? [{ texto: t("atajos.titulo"), href: `${prefijo(idioma)}/atajos/` }, { texto: curso.titulo, href: alCurso }, { texto: t("capsulas.unidad", { n: unidad.numero }), href: sola ? urlCurso(idioma, curso, unidad.id) : undefined }, ...(sola ? [{ texto: lista[0].titulo.split(" · ")[0] }] : [])] : undefined;
+const titulo = sola ? lista[0].titulo : unidad.titulo;
 const Cuerpo = atajo ? "div" : Fragment;
 // El acento y el dibujo de la unidad (capsulas.json, o por su número: tools/capsulas.mjs).
 const color = colorDe(unidad);
@@ -90,17 +97,19 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
   refs.map((f) => ({ ficha: fichas.get(f.ref), para_que: f.para_que })).filter((x) => x.ficha);
 ---
 
-<Pagina titulo={`${unidad.titulo} · ${curso.titulo}`} tituloPestana={`${unidad.titulo} · ${curso.titulo} · ${MARCA}`} idioma={idioma} descripcion={curso.descripcion} cabecera={false} ancho={atajo ? "sitio" : "lectura"} migas={migas} sinVecinas>
+<Pagina titulo={`${titulo} · ${curso.titulo}`} tituloPestana={`${titulo} · ${curso.titulo} · ${MARCA}`} idioma={idioma} descripcion={curso.descripcion} cabecera={false} ancho={atajo ? "sitio" : "lectura"} migas={migas} sinVecinas>
   <div class:list={["cap", `cap-u-${color}`]} data-capsulas data-atajo={atajo ? true : undefined}>
     <script type="application/json" data-capsulas-datos set:html={JSON.stringify(datos)} />
     {atajo && (
       <header class="cap-cabeza" id="cap-inicio">
         {/* El punto va pegado a lo de antes: nunca empieza un renglón. */}
-        <h1>{hilo.replaceAll(" · ", "\u00a0· ")}</h1>
+        {sola && <p><a href={urlCurso(idioma, curso, unidad.id)}>{hilo}</a></p>}
+        <h1 id={sola && `${ancla(sola)}-titulo`}>{(sola ? titulo : hilo).replaceAll(" · ", "\u00a0· ")}{sola && <span class="cap-leida" hidden data-leida> ✓</span>}</h1>
+        {sola && <Resumen curso={curso} idioma={idioma} parte={escritasAca[0]} nota={nota(sola)} campo="requisitos" />}
       </header>
     )}
     {atajo ? (
-      <Recorrido curso={curso} idioma={idioma} titulo={curso.titulo} plan={alCurso} partes={partes} aca={t("capsulas.unidad", { n: unidad.numero })} rotulo={t("atajos.unidadDe", { n: unidad.numero, total: curso.unidades.length })} />
+      <Recorrido curso={curso} idioma={idioma} titulo={curso.titulo} plan={alCurso} partes={partes} aca={t("capsulas.unidad", { n: unidad.numero })} rotulo={t("atajos.unidadDe", { n: unidad.numero, total: curso.unidades.length })} conAvance={!sola} />
     ) : (
       <nav class="cap-hilo" aria-label={hilo}>
         <a href={alCurso} class="cap-hilo-curso">{curso.titulo}</a>
@@ -116,11 +125,32 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
     <p class="cap-sesion gufa-nota" hidden data-sesion>{t("capsulas.sesion")} <a href={datos.entrar}>{t("capsulas.entrar")}</a></p>
 
     <Dibujos lecciones={!!lecciones} />
+    {lista.some((_, i) => aparte(i)) && (
+      <script is:inline define:vars={{ aparte: Object.fromEntries(lista.flatMap((c, i) => (aparte(i) ? [[ancla(c.numero), urlParte(idioma, curso, unidad, escritasAca[i])]] : []))) }}>
+        // Los enlaces de antes a una parte que ahora tiene su página (#c-NN y sus secciones) van a la misma sección, sin sumar
+        // un paso al botón atrás. Sin JS queda la tarjeta, que lleva a la página.
+        const ir = () => {
+          const [ancla, parte, seccion] = /^#(c-\d+)(-.+)?$/.exec(location.hash) ?? [];
+          if (aparte[parte]) location.replace(aparte[parte] + (seccion ? ancla : ""));
+        };
+        ir();
+        addEventListener("hashchange", ir);
+      </script>
+    )}
     <ol class={lecciones ? "cap-continua" : "cap-mazo"} data-mazo={lecciones ? undefined : true} data-continua={lecciones ? true : undefined}>
       {
         lista.map((c, i) => {
           const id = idCapsula(unidad, c);
           const a = ancla(c.numero);
+          if (aparte(i)) return (
+            <li class:list={["cap-capsula", "cap-aparte", `cap-u-${color}`]} id={a} data-id={id} data-libre="" tabindex="-1" aria-labelledby={`${a}-titulo`}>
+              <article>
+                <h2 id={`${a}-titulo`}>{c.posicion}. {c.titulo} <span class="cap-leida" hidden data-leida>✓</span></h2>
+                <Resumen curso={curso} idioma={idioma} parte={escritasAca[i]} nota={nota(c.numero)} campo="elegilo_si" />
+                <a class="btn secundario" href={urlParte(idioma, curso, unidad, escritasAca[i])} aria-describedby={`${a}-titulo`}>{t("lecciones.abrirCierre")}</a>
+              </article>
+            </li>
+          );
           const extra = lecciones?.de(c.numero);
           const sig = lista[i + 1];
           const fuentes = fuentesDe(c.fuentes);
@@ -167,8 +197,8 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
               <article>
                 {lecciones && extra ? (
                   <>
-                    <h2 id={`${a}-titulo`}>{c.posicion}. {c.titulo} <span class="cap-leida" hidden data-leida>✓</span></h2>
-                    {nota(c.numero) && <p class="gufa-nota">{nota(c.numero)}</p>}
+                    {sola ? <h2>{nombre("lectura")}</h2> : <h2 id={`${a}-titulo`}>{c.posicion}. {c.titulo} <span class="cap-leida" hidden data-leida>✓</span></h2>}
+                    {!sola && nota(c.numero) && <p class="gufa-nota">{nota(c.numero)}</p>}
                     {extra.lectura ? <Md html={extra.lectura} idioma={lecciones.idioma} pagina={idioma} /> : c.partes.map((parte) => (
                       <>
                         {parte.titulo && <h3 set:html={mdLinea(parte.titulo)} />}
@@ -303,11 +333,17 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
       <li class:list={[{ "cap-tarjeta": !lecciones }, "cap-fin", `cap-u-${color}`]} id="cap-fin" tabindex="-1" aria-labelledby="cap-fin-titulo">
         <article>
           <svg class="cap-ilustracion" aria-hidden="true" viewBox="0 0 96 96"><use href="#cap-d-meta" /></svg>
-          <h2 id="cap-fin-titulo">{t("capsulas.fin", { n: unidad.numero })}</h2>
+          <h2 id="cap-fin-titulo">{alFin.que}</h2>
           {lista.some((c) => c.preguntas.length > 0) && <p>{t("capsulas.finBajada")}</p>}
           {planificadas.length > 0 && <p class="gufa-nota">{t("capsulas.vienen")} {enLista(idioma, planificadas.map((k) => `«${k.titulo}»`))}.</p>}
-          {atajo && <Seguir idioma={idioma} {...despuesDelFin} />}
-          {(!atajo || anterior || siguienteConMaterial) && (
+          {sola && (
+            <div class="acciones">
+              <a class="btn" href={alCurso}>{t("lecciones.alPlan")}</a>
+              <a class="btn secundario" href={`${alCurso}#eleccion-${escritasAca[0].grupo}`}>{t("lecciones.otras", { n: enElPlan.filter((k) => k.grupo === escritasAca[0].grupo).length - 1 })}</a>
+            </div>
+          )}
+          {atajo && !sola && <Seguir idioma={idioma} {...despuesDelFin} />}
+          {!sola && (!atajo || anterior || siguienteConMaterial) && (
             <div class="acciones">
               {anterior && <a class="btn secundario" href={urlCurso(idioma, curso, anterior.id)}>← {t("sitio.anterior")} · {anterior.titulo}</a>}
               {!atajo && siguiente && siguienteConMaterial && <a class="btn" href={urlCurso(idioma, curso, siguiente.id)}>{t("capsulas.seguirUnidad", { n: siguiente.numero, titulo: siguiente.titulo })} →</a>}

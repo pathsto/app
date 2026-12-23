@@ -1,7 +1,6 @@
 ---
 // Una parte en el plan de un atajo: su título, sus secciones y, en un atajo con lecciones, qué tipo es, sus minutos y su ficha.
-import { textosDe, ancla, idCapsula, seccionesDe, urlCurso, type CapsulaDelPlan, type Curso, type Unidad, type leccionesDe } from "../lib/capsulas";
-import { SUFIJO } from "../lib/lugar";
+import { textosDe, idCapsula, seccionesDe, urlParte, type CapsulaDelPlan, type Curso, type Unidad, type leccionesDe } from "../lib/capsulas";
 import { duracion } from "../lib/recorrido";
 
 interface Props {
@@ -14,7 +13,6 @@ interface Props {
 }
 const { curso, unidad, parte: k, idioma, lecciones, conPreguntas } = Astro.props;
 const t = textosDe(curso, idioma);
-const destino = `${urlCurso(idioma, curso, unidad.id)}#${ancla(k.numero)}`;
 const tipo = k.optativa ? [t("lecciones.optativa"), t("lecciones.salteable")] : k.grupo ? [t("lecciones.eleccion")] : [];
 if (k.leccion) tipo.push(duracion(k.leccion.minutos));
 const ficha = (["elegilo_si", "requisitos", "para_que"] as const).filter((campo) => k.leccion?.ficha?.[campo]);
@@ -23,13 +21,13 @@ const ficha = (["elegilo_si", "requisitos", "para_que"] as const).filter((campo)
 <li class="fila" data-id={idCapsula(unidad, k)}>
   <span class="num" aria-hidden="true">{k.grupo ? "•" : (k.posicion ?? k.numero)}</span>
   <div class="fila-cuerpo">
-    <a class="fila-titulo" href={destino}>{k.titulo}</a>
+    <a class="fila-titulo" href={urlParte(idioma, curso, unidad, k)}>{k.titulo}</a>
     <span class="sr-only" hidden data-leida> ({t("atajos.leida")})</span>
     {tipo.length > 0 && <p class="gufa-nota atajo-tipo">{tipo.join(" · ")}</p>}
     <span class="atajo-aca" hidden data-aca>{t("atajos.aca")}</span>
     {ficha.length > 0 && <dl class="atajo-ficha">{ficha.map((campo) => <div><dt>{t(`lecciones.${campo}`)}</dt><dd>{k.leccion!.ficha![campo]}</dd></div>)}</dl>}
     <ul class="atajo-secciones">
-      {seccionesDe(lecciones, k.numero, conPreguntas).filter((s) => s !== "solucion").map((s) => <li><a href={destino + SUFIJO[s]} data-seccion={s} aria-label={`${t(`atajos.secciones.${s}`)}: ${k.titulo}`}>{t(`atajos.secciones.${s}`)}</a></li>)}
+      {seccionesDe(lecciones, k.numero, conPreguntas).filter((s) => s !== "solucion").map((s) => <li><a href={urlParte(idioma, curso, unidad, k, s)} data-seccion={s} aria-label={`${t(`atajos.secciones.${s}`)}: ${k.titulo}`}>{t(`atajos.secciones.${s}`)}</a></li>)}
     </ul>
   </div>
 </li>

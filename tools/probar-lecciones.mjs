@@ -50,8 +50,18 @@ for (const [idioma, t] of Object.entries(TEXTOS)) {
   assert.match(resumen, idioma === "es" ? /Unas \d+ horas, con un cierre\. Lo optativo suma/ : /About \d+ hours, including one final project\. The optional/);
   if (traducido.nota_tiempo) assert.ok(resumen.endsWith(traducido.nota_tiempo));
   pagina("repaso");
+  // Los enlaces de las lecciones llevan a algo que existe, también desde la página de un cierre y hacia ella.
+  const revisarEnlaces = (ruta, html) => {
+    for (const [, href] of html.split("<main")[1].split("</main>")[0].matchAll(/href="([^"]+)"/g)) {
+      const { origin, pathname, hash } = new URL(href, `https://x/${ruta}/`);
+      if (origin !== "https://x" || pathname.includes("/archivos/")) continue;
+      const destino = readFileSync(join(DIST, pathname, "index.html"), "utf8");
+      assert.ok(!hash || destino.includes(`id="${hash.slice(1)}"`), `${ruta}: ${href} no existe`);
+    }
+  };
   for (const [i, etapa] of plan.etapas.entries()) {
     const html = pagina(etapa.id);
+    revisarEnlaces(`${idioma === "es" ? "" : "en/"}atajos/${plan.id}/${etapa.id}`, html);
     assert.ok(html.includes(`${t.etapa} ${i + 1}`));
     // Lo que solo sirve con JavaScript no viaja en la página, y de los dibujos van los que se usan.
     assert.doesNotMatch(html, /data-(acciones|devolucion|autoevaluo)/, `${etapa.id}: los controles de las preguntas los arma el navegador`);
@@ -65,13 +75,25 @@ for (const [idioma, t] of Object.entries(TEXTOS)) {
     const siguiente = (parte) => /href="([^"]*)"/.exec(parte.split("<a ").findLast((a) => a.split(">")[0].includes("cap-siguiente")))[1];
     for (const [j, parte] of partes.entries()) {
       const sig = etapa.lecciones.slice(j + 1).find(obligatoria);
-      if (sig || otra) assert.equal(siguiente(parte), sig ? `#c-${String(sig.numero).padStart(2, "0")}` : "#cap-fin", `siguiente de ${etapa.id}, ${j + 1}`);
+      if ((sig || otra) && !etapa.lecciones[j].grupo_eleccion) assert.equal(siguiente(parte), sig ? `#c-${String(sig.numero).padStart(2, "0")}` : "#cap-fin", `siguiente de ${etapa.id}, ${j + 1}`);
     }
     if (otra) assert.match(html.split('id="cap-fin"')[1], new RegExp(`href="[^"]*/atajos/${plan.id}/${otra.id}/"`));
     for (const [j, l] of etapa.lecciones.entries()) {
       const nn = String(l.numero).padStart(2, "0");
       assert.ok(partes[j].includes(`id="c-${nn}" data-id="${etapa.id}/${nn}"`), "el número va en el ancla y en el avance");
       assert.match(partes[j], new RegExp(`id="c-${nn}-titulo">${j + 1}\\. `), "se muestra la posición");
+      // Un cierre tiene su propia página; en la etapa, una tarjeta que lleva ahí.
+      let aca = html;
+      if (l.grupo_eleccion) {
+        const ruta = `${etapa.id}/${nn}`;
+        assert.ok(partes[j].includes(`class="btn secundario" href="${idioma === "es" ? "" : "/en"}/atajos/${plan.id}/${ruta}/"`), `la tarjeta de ${ruta}`);
+        assert.doesNotMatch(partes[j], /<form|cap-practica|<details/, "la lección no viaja dos veces");
+        aca = pagina(ruta);
+        revisarEnlaces(`${idioma === "es" ? "" : "en/"}atajos/${plan.id}/${ruta}`, aca);
+        partes[j] = aca.split('<li class="cap-capsula')[1];
+        assert.equal(siguiente(partes[j]), "#cap-fin");
+        assert.ok(aca.split('id="cap-fin"')[1].includes(`class="btn" href="${idioma === "es" ? "" : "/en"}/atajos/${plan.id}/"`), "del cierre se vuelve al plan");
+      }
       assert.equal(veces(partes[j], `id="c-${nn}-practica"`), l.practica ? 1 : 0);
       assert.equal(veces(partes[j], `id="c-${nn}-solucion"`), l.solucion ? 1 : 0);
       if (!l.solucion) continue;
@@ -79,7 +101,7 @@ for (const [idioma, t] of Object.entries(TEXTOS)) {
       const md = readFileSync(join(ATAJO, idioma === "es" ? l.solucion : rutaTraduccion(l.solucion, idioma)), "utf8");
       const frase = md.replace(/^---[\s\S]*?---\n/, "").match(/[\wáéíóúñ ]+/g).sort((a, b) => b.length - a.length)[0].trim();
       const plegada = partes[j].split(`<details id="c-${nn}-solucion"`)[1].split("</details>")[0];
-      assert.deepEqual([veces(plegada, frase), veces(html, frase)], [1, 1], `la solución de ${etapa.id}/${nn}, solo plegada`);
+      assert.deepEqual([veces(plegada, frase), veces(aca, frase)], [1, 1], `la solución de ${etapa.id}/${nn}, solo plegada`);
     }
   }
   console.log(`ok ${idioma} ${plan.id} (${plan.etapas.length} etapas)`);

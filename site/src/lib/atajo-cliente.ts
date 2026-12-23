@@ -12,7 +12,7 @@ export function iniciarRecorrido(raiz: HTMLElement, curso: string, noGuardar: (i
   const aca = nav.querySelector<HTMLElement>("[data-aca]")!;
   const ancho = matchMedia("(min-width: 80rem)");
 
-  // Las paradas de la página, en orden: cada sección con su enlace; un repaso intercalado y el final, sin ninguno.
+  // Las paradas de la página, en orden: cada sección con su enlace; un repaso intercalado, una parte con su propia página y el final, sin ninguno.
   interface Parada {
     el: HTMLElement;
     enlace?: HTMLAnchorElement;
@@ -24,7 +24,7 @@ export function iniciarRecorrido(raiz: HTMLElement, curso: string, noGuardar: (i
   }
   const paradas = (): Parada[] =>
     [...mazo.querySelectorAll<HTMLElement>("[id], .cap-repaso")]
-      .filter((el) => enlaces.has(el) || el.matches(".cap-repaso, #cap-fin"))
+      .filter((el) => enlaces.has(el) || el.matches(".cap-repaso, .cap-aparte, #cap-fin"))
       .map((el) => ({ el, enlace: enlaces.get(el) }));
 
   let actual: HTMLElement | null | undefined;
@@ -52,7 +52,7 @@ export function iniciarRecorrido(raiz: HTMLElement, curso: string, noGuardar: (i
     for (const li of nav!.querySelectorAll<HTMLElement>("[data-parte]")) li.toggleAttribute("data-actual", li === parte);
     enlace?.setAttribute("aria-current", "step");
     if (!enlace || !parte) {
-      // El título de lo que se ve (un repaso, el final) o, arriba de todo, la unidad.
+      // El título de lo que se ve (un repaso, un cierre, el final) o, arriba de todo, la unidad.
       aca.textContent = parada?.el.querySelector("h2")?.textContent?.trim() || aca.dataset.comienzo!;
       return;
     }

@@ -48,23 +48,35 @@ export function revisarInicio(curso) {
   }
 }
 
+/** Las de un grupo de elección tienen su propia página, <unidad>/<NN>/ (site/src/lib/capsulas.ts, urlParte). */
+const aparte = (curso, { id, nn }) => !!curso.unidades.find((u) => u.id === id)?.capsulas.find((c) => c.numero === Number(nn))?.grupo;
+
+/** El enlace de una lección a otra, desde la página en la que está. */
+function aLeccion(curso, desde, hacia, sufijo) {
+  const aUnidad = (aparte(curso, desde) ? "../" : "") + (desde.id === hacia.id ? "" : `../${hacia.id}/`);
+  const ancla = `#c-${hacia.nn}${sufijo}`;
+  if (!aparte(curso, hacia)) return aUnidad + ancla;
+  return desde.id === hacia.id && desde.nn === hacia.nn ? ancla : `${aUnidad}${hacia.nn}/${sufijo && ancla}`;
+}
+
 function destino(href, origen, curso, archivos, individual, idioma) {
-  const { id } = archivos.get(origen);
+  const desde = archivos.get(origen);
+  const { id } = desde;
   if (href === "#cap-fin") return href;
   const ancla = href.match(/^#c-(\d{2})(-practica)?$/);
   if (ancla) {
     const unidad = curso.unidades.find((u) => u.id === id);
     const existe = unidad.capsulas.some((c) => c.carpeta && c.numero === Number(ancla[1]));
-    if (existe && (!ancla[2] || [...archivos.values()].some((x) => x.id === id && x.nn === ancla[1] && x.tipo === "practica"))) return href;
+    if (existe && (!ancla[2] || [...archivos.values()].some((x) => x.id === id && x.nn === ancla[1] && x.tipo === "practica"))) return aLeccion(curso, desde, { id, nn: ancla[1] }, ancla[2] ?? "");
   }
   exigir(/^(?:[\w.-]+\/)*[\w.-]+$/.test(href), `enlace inválido: ${href}`);
   const ruta = posix.join(posix.dirname(origen), href);
   const parte = archivos.get(ruta.replace(/\.en\.md$/, ".md"));
   if (parte) {
     exigir(parte.tipo !== "solucion", "no enlaces la solución");
-    return (id === parte.id ? "" : `../${parte.id}/`) + `#c-${parte.nn}` + (parte.tipo === "practica" ? "-practica" : "");
+    return aLeccion(curso, desde, parte, parte.tipo === "practica" ? "-practica" : "");
   }
-  if (curso.etapas) return /^recursos(\.en)?\.json$/.test(ruta) ? "../#fuentes" : enlaceArchivo(curso, ruta, idioma);
+  if (curso.etapas) return /^recursos(\.en)?\.json$/.test(ruta) ? `${aparte(curso, desde) ? "../" : ""}../#fuentes` : enlaceArchivo(curso, ruta, idioma);
   archivoLocal(curso.dir, ruta);
   const prefijo = individual ? "" : `atajos/${curso.id}/`;
   return `https://github.com/${curso.repo}/blob/main/${prefijo}${ruta}`;

@@ -184,7 +184,7 @@ const conDesafio = paginas(DIST, /id="pruebas-desafio"/);
 const conMedios = paginas(DIST, /class="gufa-diagrama"|class="katex"|src="\/medios\/img\//);
 const conDecision = paginas(DIST, /id="decision"/);
 const conCapsulas = paginas(DIST, /data-preguntame/);
-const continuas = paginas(DIST, /data-continua[ =>]/);
+const continuas = paginas(DIST, /data-continua[ =>][^]*<li class="cap-capsula(?! cap-aparte)/); // con algo para leer ahí
 const conRepasoCapsulas = paginas(DIST, /cap-mazo-repaso/);
 
 const hay = (ruta) => existsSync(join(DIST, ruta, "index.html"));
@@ -363,7 +363,7 @@ async function probarClase(ruta) {
 }
 
 /** El script ya contó lo leído. En un atajo, en celu, la cuenta está en los contenidos, plegada. */
-const avanceDibujado = (page) => page.locator(".cap-hilo-avance:not([hidden])").waitFor({ state: "attached" });
+const avanceDibujado = (page) => page.locator(".cap-hilo-avance:not([hidden]), main:not(:has(.cap-hilo-avance)) :is([data-devolucion], [data-marcar]:not([hidden]))").first().waitFor({ state: "attached" });
 
 /** Toca un destino de los contenidos de un atajo: en pantallas angostas, abre antes el panel. */
 async function irPorContenidos(page, href, desdeElFinal) {
@@ -494,7 +494,7 @@ async function probarContinua(ruta) {
         const hayPreguntas = await page.locator('[data-continua] > li:not([data-preguntas=""])[data-preguntas]').count();
         const pregunta = hayPreguntas ? await conPreguntas.first().getAttribute("id") : "cap-fin";
         await page.goto(base + ruta + "#" + pregunta);
-        const lista = page.locator("[data-continua] > li[data-id]");
+        const lista = page.locator("[data-continua] > li[data-id]:not(.cap-aparte)"); // un cierre va en su página
         assert.equal(await page.locator(".cap-mazo, .cap-tarjeta, [data-preguntame]").count(), 0);
         assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType), "none");
         await irPorContenidos(page, "#" + await lista.first().getAttribute("id"), !hayPreguntas);
@@ -532,7 +532,7 @@ async function probarContinua(ruta) {
             const marcar = li.locator("[data-marcar] button");
             if (await marcar.count()) await marcar.click();
             else await contestarTarjeta(li);
-            assert.ok(await li.locator("[data-leida]").isVisible());
+            assert.ok(await li.or(page.locator("h1")).locator("[data-leida]").isVisible()); // en la de un cierre, va en el título
           }
           assert.equal((await avance()).length, await lista.count());
           await page.reload();
@@ -4034,7 +4034,7 @@ async function probarCapsulas(page) {
  */
 async function probarRepasoCapsulas(page) {
   const datos = JSON.parse(await page.locator("[data-capsulas-datos]").textContent());
-  const continuas = page.locator("[data-continua] > li[data-id]");
+  const continuas = page.locator("[data-continua] > li[data-id]:not(.cap-aparte)");
   // Reproducir el avance del mazo anterior, sin depender del guardado de la vista nueva.
   const heredado = (await continuas.count()) >= 2;
   const id = heredado ? await continuas.first().getAttribute("data-id") : datos.catalogo[0].id;

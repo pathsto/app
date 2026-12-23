@@ -1081,6 +1081,9 @@
     },
     "elegir": "Choose a final project",
     "elegirNota": "Completing one is enough. You can open them whenever you like.",
+    "abrirCierre": "Open this final project",
+    "finCierre": "End of the final project",
+    "alPlan": "Back to the plan",
     "volver": "Back to the main path",
     "otras": {
       "one": "See the other final project",

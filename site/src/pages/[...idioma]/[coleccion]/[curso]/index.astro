@@ -359,7 +359,12 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
       };
       radio(enRapido() ? "rapido" : "completo").checked = true;
       resumir();
-      elegir.addEventListener("change", () => cambiar(radio("rapido").checked));
+      // La opción que se tocó queda donde estaba: no todos los navegadores compensan lo que cambia arriba.
+      elegir.addEventListener("change", () => {
+        const antes = elegir.getBoundingClientRect().top;
+        cambiar(radio("rapido").checked);
+        scrollBy({ top: elegir.getBoundingClientRect().top - antes, behavior: "instant" });
+      });
       verTodas.addEventListener("click", () => mostrarTodas(!plan.hasAttribute("data-todas")));
       de("[data-al-completo]").addEventListener("click", () => {
         cambiar(false);

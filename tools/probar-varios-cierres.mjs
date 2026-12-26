@@ -51,7 +51,7 @@ try {
     const inicio = `${pre}/atajos/entregas-a-tiempo/`;
     const leer = (ruta) => readFileSync(join(dist, inicio, ruta, "index.html"), "utf8");
     /** Los elementos de un recorrido: los suyos y los que valen para los dos. */
-    const de = (html, etiqueta, cual) => [...html.matchAll(new RegExp(`<${etiqueta}\\b([^>]*)>([^]*?)</${etiqueta}>`, "g"))].filter(([, atributos]) => !atributos.includes(cual === "rapido" ? "solo-completo" : "solo-rapido")).map(([, atributos, dentro]) => ({ href: /href="([^"]*)"/.exec(atributos)?.[1], clase: /class="([^"]*)"/.exec(atributos)?.[1] ?? "", texto: dentro.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim() }));
+    const de = (html, etiqueta, cual) => [...html.matchAll(new RegExp(`<${etiqueta}\\b([^>]*)>([^]*?)</${etiqueta}>`, "g"))].filter(([, atributos]) => !atributos.includes(cual === "rapido" ? "solo-completo" : "solo-rapido")).map(([, atributos, dentro]) => ({ href: /href="([^"]*)"/.exec(atributos)?.[1], clase: /class="([^"]*)"/.exec(atributos)?.[1] ?? "", texto: dentro.split(/<[^>]*>/).join("").replace(/\s+/g, " ").trim() }));
     const fin = (html, cual) => de(html.split('id="cap-fin"')[1], "a", cual).filter((a) => /\bseguir\b/.test(a.clase)).map((a) => a.href);
     // Al terminar la última etapa: en el rápido, al único cierre del primer grupo; en el completo, a elegir.
     assert.deepEqual(fin(leer("entrega"), "rapido"), [`${inicio}pedido/03/`]);
@@ -125,6 +125,8 @@ async function siguienteSegunLoHecho(dist, id, casos) {
       assert.equal(await enlace.locator(".seguir-k").isVisible(), destino !== "", `${caso}: «Siguiente», salvo al volver al plan`);
       // Y «Volver al recorrido», en la última lección que el rápido saltea.
       const vuelta = page.locator("#c-04 a[data-cierres]:not(.seguir)");
+      // El recorrido rápido de entregas-a-tiempo la saltea siempre; en las copias puede no haber.
+      if (cual === "rapido" && id === "entregas-a-tiempo") assert.equal(await vuelta.count(), 1, `${caso}: falta «Volver al recorrido»`);
       if (cual === "rapido" && (await vuelta.count())) assert.equal(await vuelta.evaluate((a) => a.href), `${base}/atajos/${id}/${destino}`, `${caso}: volver al recorrido`);
       await contexto.close();
     }

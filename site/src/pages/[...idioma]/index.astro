@@ -3,6 +3,8 @@ import { REPO_APP } from "../../../../tools/pie.mjs";
 import Pagina from "../../layouts/Pagina.astro";
 import { idiomas, parametroIdioma, prefijo, urlEn } from "../../lib/contenido";
 import { planesDeCarreras, clasesDelPlan, ejemploCompartido } from "../../lib/indice";
+import { visibles } from "../../lib/niveles";
+import ProfundizarElegido from "../../components/ProfundizarElegido.astro";
 import { traductor } from "../../lib/textos";
 import { agruparPorVertical } from "../../../../tools/verticales.mjs";
 import { cursos, textosDe, tieneLecciones, catalogoDelCurso, textoDePortada, urlCurso } from "../../lib/capsulas";
@@ -64,18 +66,21 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
             {conTitulo && <h4 class="k">{g.nombre ?? t("portada.carreras.otras")}</h4>}
             <ul class="gufa-carreras">
               {g.carreras.map((c) => {
-                const clases = clasesDelPlan(c, idioma);
+                const todas = clasesDelPlan(c, idioma);
+                const aLaVista = visibles(todas);
+                const versiones = aLaVista.length === todas.length ? [{ clase: undefined, clases: todas }] : [{ clase: "con-profundizar", clases: todas }, { clase: "sin-profundizar", clases: aLaVista }];
                 return (
-                  <li>
+                  <li id={versiones.length > 1 ? `camino-${c.id}` : undefined}>
                     <HCarrera class="tarjeta-titulo"><a href={ir(c)} data-carrera>{c.titulo}</a></HCarrera>
-                    {clases.length ? (
+                    {versiones.length > 1 && <ProfundizarElegido camino={c.id} en={`camino-${c.id}`} />}
+                    {versiones.map(({ clase, clases }) => clases.length ? (
                       <>
-                        <p>{t("portada.carreras.disponibles", { n: clases.length })}</p>
-                        <a data-inicio href={clases[0].href} aria-label={t("portada.primeraClase", { tema: c.titulo })}>
+                        <p class={clase}>{t("portada.carreras.disponibles", { n: clases.length })}</p>
+                        <a class={clase} data-inicio href={(aLaVista[0] ?? clases[0]).href} aria-label={t("portada.primeraClase", { tema: c.titulo })}>
                           {t("portada.clase")} <span aria-hidden="true">→</span>
                         </a>
                       </>
-                    ) : <p>{t("portada.carreras.sinClases")}</p>}
+                    ) : <p class={clase}>{t(clase ? "profundizar.caminoOculto" : "portada.carreras.sinClases")}</p>)}
                   </li>
                 );
               })}

@@ -42,6 +42,7 @@ import { leerLecciones, revisarInicio } from "./lecciones.mjs";
 import { validarCapsulas } from "./capsulas.mjs";
 import { PLAN_ATAJO, validarAtajo } from "./atajo.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura } from "./idiomas.mjs";
+import { erroresDeNivel, NIVELES } from "./niveles.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
 import { erroresDeBanco } from "./verdadero-falso.mjs";
 import { erroresDeCasos, erroresDeEsenciales, estructuraDeLista } from "./casos.mjs";
@@ -70,12 +71,16 @@ const trampas = (dirDesafio) => {
 
 const GRUPOS_BIBLIOGRAFIA = ["base", "profundizar"];
 
-// Ajv explica en inglés: para la bibliografía, que es nueva y la escribe quien arma la clase, va en castellano.
+// Ajv explica en inglés: para lo que elige quien arma la clase (la bibliografía y el nivel), va en castellano.
 function mensajeDeEsquema(ruta, e, datos) {
   const obra = e.instancePath.match(/^\/bibliografia\/(\d+)\/grupo$/);
   if (obra && e.keyword === "enum") {
     const grupo = JSON.stringify(datos.bibliografia[Number(obra[1])].grupo);
     return `${ruta}${e.instancePath}: el grupo de una obra de la bibliografía tiene que ser ${GRUPOS_BIBLIOGRAFIA.map((g) => `"${g}"`).join(" o ")}, y es ${grupo}`;
+  }
+  const clase = e.instancePath.match(/^\/clases\/(\d+)\/nivel$/);
+  if (clase && e.keyword === "enum") {
+    return `${ruta}${e.instancePath}: el nivel de una clase tiene que ser ${NIVELES.map((n) => `"${n}"`).join(" o ")}, y es ${JSON.stringify(datos.clases[Number(clase[1])].nivel)}`;
   }
   return `${ruta}${e.instancePath}: ${e.message}${e.keyword === "const" ? ` (${e.params.allowedValue})` : ""}`;
 }
@@ -141,6 +146,31 @@ function erroresDeComun(m, carrera, ids, ruta, basesDisponibles, errores) {
   }
 }
 
+/** Las clases de los tramos comunes de un camino, para erroresDeNivel. Lo que no se puede leer lo dice la validación de su base. */
+function nivelesDeComunes(carrera, basesDisponibles) {
+  const leerSiSePuede = (ruta) => {
+    try {
+      return JSON.parse(readFileSync(ruta, "utf8"));
+    } catch {
+      return null;
+    }
+  };
+  return carrera.materias.flatMap((m) => {
+    const b = m.desde && basesDisponibles.find((x) => x.repo === m.desde);
+    if (!b) return [];
+    const dir = dirTramo(b.dir, m.id);
+    const ruta = rutaTramo(dir);
+    const clases = leerSiSePuede(ruta)?.clases;
+    // Todavía no pasó por el esquema: lo que no tenga la forma esperada no se usa.
+    return (Array.isArray(clases) ? clases : [])
+      .filter((c) => c && typeof c === "object")
+      .map((c) => {
+        const requiere = typeof c.carpeta === "string" ? leerSiSePuede(join(dir, "clases", c.carpeta, "clase.json"))?.requiere : null;
+        return [`${m.id}/${String(c.numero).padStart(2, "0")}`, { nivel: c.nivel, requiere: Array.isArray(requiere) ? requiere : [], ruta, base: m.desde }];
+      });
+  });
+}
+
 /**
  * Valida una carrera o una base. basesDisponibles son las bases contra las que se chequean las materias comunes de una
  * carrera: [{ dir, repo, base }], como las da leerBases().
@@ -201,6 +231,8 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
   // id de clase → "escrita" o "planificada", de todas las materias. Los desafíos se chequean contra esto al final.
   const clasesDeCarrera = new Map();
   const desafiosPorChequear = [];
+  // id de clase → su nivel y lo que requiere, también de los tramos comunes, para seguir la cadena de requisitos al final.
+  const niveles = new Map();
 
   const validarMateria = (id) => {
     const base = dirTramo(contentDir, id);
@@ -232,6 +264,8 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
       if (numeros.has(c.numero)) errores.push(`${rutaMateria}: clase ${c.numero} repetida`);
       numeros.add(c.numero);
       clasesDeCarrera.set(`${materia.id}/${String(c.numero).padStart(2, "0")}`, c.carpeta ? "escrita" : "planificada");
+      const conNivel = { nivel: c.nivel, requiere: [], ruta: rutaMateria };
+      niveles.set(`${materia.id}/${String(c.numero).padStart(2, "0")}`, conNivel);
       if (!c.carpeta) continue;
       if (Number(c.carpeta.slice(0, 2)) !== c.numero) errores.push(`${rutaMateria}: la carpeta ${c.carpeta} no empieza con el número de la clase ${c.numero}`);
       const dirClase = join(base, "clases", c.carpeta);
@@ -242,6 +276,7 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
       }
       const clase = leer(rutaClase);
       if (!chequear("clase", rutaClase, clase)) continue;
+      conNivel.requiere = clase.requiere ?? [];
       const idEsperado = `${materia.id}/${String(c.numero).padStart(2, "0")}`;
       if (clase.id !== idEsperado) errores.push(`${rutaClase}: el id debería ser ${idEsperado} y es ${clase.id}`);
 
@@ -467,6 +502,10 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
     else if (ids.has(d)) validarMateria(d);
     else errores.push(`${ruta}: existe ${carpeta}/${d} pero ningún tramo tiene ese id`);
   }
+
+  // Una clase que se ve siempre no puede requerir una de profundizar, tampoco una de un tramo común.
+  if (!esBase) for (const [id, clase] of nivelesDeComunes(carrera, basesDisponibles)) niveles.set(id, clase);
+  errores.push(...erroresDeNivel(niveles));
 
   // Las clases que cubre un desafío tienen que estar escritas antes de revisarlo. Un borrador puede adelantarse: se avisa.
   for (const { ruta: rutaDesafio, desafio } of desafiosPorChequear) {

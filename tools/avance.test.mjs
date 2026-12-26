@@ -354,3 +354,143 @@ test("rangosDeClases y textoTramo: «Clases 1 a 7», «Clase 4», «Clases 1 a 3
   assert.equal(textoTramo(en, "evaluarte.tramo.falta", [4]), "To pass class 4 you still need to:");
   assert.equal(textoTramo(en, "evaluarte.tramo.aprobada", [1, 2, 3, 4, 5, 6, 7]), "Classes 1 to 7: passed for you.");
 });
+
+// Las clases para profundizar (docs/formato.md) no cuentan para aprobar ni habilitar, y ocultarlas no cambia ningún estado.
+const conClases = (id, requiere, n, profundizar, extra = {}) =>
+  materia(id, 1, requiere, { ambito: "x", clasesEnPrograma: n, clases: Array.from({ length: n }, (_, i) => ({ id: `${id}/0${i + 1}`, numero: i + 1, pasos: 2 })), ...(profundizar.length ? { profundizar } : {}), ...extra });
+const hechas = (...ids) => Object.fromEntries(ids.map((id) => [`x ${id}`, 2]));
+const conVf = (...ids) => (_, m) => (ids.includes(m) ? { verdaderoFalso: true, intentos: [], desafios: [] } : undefined);
+const REGLA = { verdaderoFalso: true, pares: [], criterios: [], esenciales: [] };
+/** Los estados de un plan, comprobando que sean los mismos con las de profundizar a la vista y ocultas. */
+const estados = (plan, filas, vf) => {
+  const [con, sin] = [false, true].map((x) => Object.fromEntries([...avanceDeCarrera(plan, progreso(filas), vf, x)].map(([id, a]) => [id, a.estado])));
+  assert.deepEqual(sin, con, "ocultarlas no cambia ningún estado");
+  return con;
+};
+
+test("profundizar, mezcladas con esenciales y sin nivel: aprueba y habilita terminar las que no son de profundizar", () => {
+  const plan = [conClases("a", [], 3, [2]), conClases("b", ["a"], 1, [])];
+  assert.deepEqual(estados(plan, {}), { a: "disponible", b: "bloqueada" });
+  assert.deepEqual(estados(plan, hechas("a/01")), { a: "en-curso", b: "bloqueada" });
+  assert.deepEqual(estados(plan, hechas("a/01", "a/02")), { a: "en-curso", b: "bloqueada" }, "la de profundizar no reemplaza a otra");
+  assert.deepEqual(estados(plan, hechas("a/02")), { a: "en-curso", b: "bloqueada" });
+  assert.deepEqual(estados(plan, hechas("a/01", "a/03")), { a: "aprobada", b: "disponible" });
+  assert.deepEqual(estados(plan, hechas("a/01", "a/02", "a/03")), { a: "aprobada", b: "disponible" });
+  // Una de profundizar sin publicar no frena; una de las otras, sí.
+  const sinPublicar = (n) => [{ ...plan[0], clases: plan[0].clases.filter((c) => c.numero !== n) }, plan[1]];
+  assert.equal(estados(sinPublicar(2), hechas("a/01", "a/03")).a, "aprobada");
+  assert.equal(estados(sinPublicar(3), hechas("a/01", "a/02")).a, "en-curso");
+});
+
+test("profundizar: ocultarlas cambia lo que se cuenta", () => {
+  const plan = [conClases("a", [], 3, [2]), conClases("b", [], 1, [1])];
+  const cuenta = (sin, id) => { const a = avanceDeCarrera(plan, progreso(hechas("a/01", "a/02")), undefined, sin).get(id); return [a.clasesHechas, a.clasesPublicadas, a.clasesTotal, a.pasosHechos, a.pasosPublicados, a.nivel, !!a.todoOculto]; };
+  assert.deepEqual(cuenta(false, "a"), [2, 3, 3, 4, 6, 2, false]);
+  assert.deepEqual(cuenta(true, "a"), [1, 2, 2, 2, 4, 2, false]);
+  assert.deepEqual(cuenta(true, "b"), [0, 0, 0, 0, 0, 0, true]);
+});
+
+test("un tramo que es todo para profundizar no frena, y se aprueba recién al terminar todas sus clases", () => {
+  const plan = [conClases("a", [], 2, [1, 2]), conClases("b", ["a"], 1, [])];
+  assert.deepEqual(estados(plan, {}), { a: "disponible", b: "disponible" }, "no se aprueba por no tener nada que contar");
+  assert.deepEqual(estados(plan, hechas("a/01")), { a: "en-curso", b: "disponible" });
+  assert.deepEqual(estados(plan, hechas("a/01", "a/02")), { a: "aprobada", b: "disponible" });
+  const b = (filas) => avanceDeCarrera(plan, progreso(filas)).get("b");
+  assert.deepEqual([b({}).faltan, b({}).sinOptativas, b(hechas("a/01", "a/02")).sinOptativas], [[], true, undefined]);
+  // En una cadena de dos, cuenta la que pide ella: si esa está aprobada, no falta nada de lo que pide.
+  const cadena = [plan[0], conClases("b", ["a"], 1, [1]), conClases("c", ["b"], 1, [])];
+  const c = (filas) => { const x = avanceDeCarrera(cadena, progreso(filas)).get("c"); return [x.estado, x.sinOptativas]; };
+  assert.deepEqual([c({}), c(hechas("a/01", "a/02")), c(hechas("b/01"))], [["disponible", true], ["disponible", true], ["disponible", undefined]]);
+  // Con una sin publicar, todavía no se terminan todas.
+  assert.equal(estados([{ ...plan[0], clases: plan[0].clases.slice(0, 1) }, plan[1]], hechas("a/01")).a, "en-curso");
+  // Un tramo sin clases en su programa no es eso: frena como siempre.
+  assert.deepEqual(estados([materia("a", 1, []), plan[1]], {}), { a: "sin-clases", b: "bloqueada" });
+});
+
+test("todo para profundizar y con evaluación: la aprueba su evaluación, y tampoco frena", () => {
+  const plan = [conClases("a", [], 2, [1, 2], { evaluacion: REGLA }), conClases("b", ["a"], 1, [])];
+  assert.deepEqual(estados(plan, {}), { a: "disponible", b: "disponible" });
+  assert.deepEqual(estados(plan, hechas("a/01", "a/02")), { a: "en-curso", b: "disponible" }, "terminar las clases no alcanza");
+  assert.deepEqual(estados(plan, {}, conVf("a")), { a: "aprobada", b: "disponible" });
+  // Con clases de las otras, la evaluación sigue siendo la que aprueba y la que habilita.
+  const mezcla = [conClases("a", [], 2, [2], { evaluacion: REGLA }), plan[1]];
+  assert.deepEqual(estados(mezcla, hechas("a/01")), { a: "en-curso", b: "bloqueada" });
+  assert.deepEqual(estados(mezcla, {}, conVf("a")), { a: "aprobada", b: "disponible" });
+});
+
+test("la evaluación cubre algunas clases: las de profundizar que quedan afuera no cuentan", () => {
+  const plan = (profundizar) => [conClases("a", [], 4, profundizar, { evaluacion: { ...REGLA, clases: [1, 2] } }), conClases("b", ["a"], 1, [])];
+  assert.deepEqual(estados(plan([4]), {}, conVf("a")), { a: "en-curso", b: "bloqueada" });
+  assert.deepEqual(estados(plan([4]), hechas("a/03"), conVf("a")), { a: "aprobada", b: "disponible" });
+  assert.deepEqual(estados(plan([4]), hechas("a/03")), { a: "en-curso", b: "bloqueada" }, "la evaluación sigue haciendo falta");
+  // Afuera quedan solo de profundizar: alcanza con la evaluación.
+  const a = avanceDeCarrera(plan([3, 4]), progreso({}), conVf("a")).get("a");
+  assert.deepEqual([a.estado, a.tramo], ["aprobada", { clases: [1, 2], aprobado: true, restoTerminado: true, sinResto: true }]);
+});
+
+test("un tramo común en dos caminos, con las de profundizar ocultas en uno solo: el mismo estado en los dos", () => {
+  const comun = conClases("c", [], 2, [2], { ambito: "base" });
+  const filas = { "base c/01": 2, "x propia/01": 0 };
+  const [uno, otro] = [true, false].map((sin) => avanceDeCarrera([comun, conClases("d", ["c"], 1, [])], progreso(filas), undefined, sin));
+  assert.deepEqual([uno.get("c").estado, otro.get("c").estado, uno.get("d").estado, otro.get("d").estado], ["aprobada", "aprobada", "disponible", "disponible"]);
+  assert.deepEqual([uno.get("c").clasesPublicadas, otro.get("c").clasesPublicadas], [1, 2]);
+});
+
+test("lo que pide un tramo que es todo para profundizar lo hereda el que lo pide a él, también en cadena", () => {
+  const cadena = [conClases("a", [], 1, []), conClases("c", ["a"], 1, [1]), conClases("b", ["c"], 1, [])];
+  assert.deepEqual(estados(cadena, {}), { a: "disponible", c: "bloqueada", b: "bloqueada" });
+  assert.deepEqual(avanceDeCarrera(cadena, progreso({})).get("b").faltan, ["a"], "dice lo que hay que aprobar, no el optativo");
+  assert.deepEqual(estados(cadena, hechas("c/01")), { a: "disponible", c: "aprobada", b: "bloqueada" }, "aprobar el optativo no habilita");
+  assert.deepEqual(estados(cadena, hechas("a/01")), { a: "aprobada", c: "disponible", b: "disponible" });
+  // Dos optativos seguidos, uno con evaluación, y otro requisito propio repetido.
+  const dos = [conClases("a", [], 1, []), conClases("c", ["a"], 1, [1]), conClases("d", ["c"], 2, [1, 2], { evaluacion: REGLA }), conClases("b", ["d", "a"], 1, [])];
+  assert.deepEqual(estados(dos, {}), { a: "disponible", c: "bloqueada", d: "bloqueada", b: "bloqueada" });
+  assert.deepEqual(avanceDeCarrera(dos, progreso({})).get("b").faltan, ["a"]);
+  assert.deepEqual(estados(dos, hechas("a/01")), { a: "aprobada", c: "disponible", d: "disponible", b: "disponible" });
+  // Un plan mal armado, con una vuelta entre optativos, no se cuelga.
+  assert.deepEqual(estados([conClases("c", ["d"], 1, [1]), conClases("d", ["c"], 1, [1]), conClases("b", ["d"], 1, [])], {}).b, "disponible");
+});
+
+test("por dónde seguir no depende de las clases para profundizar ni de si se ven", () => {
+  const quedan = (plan, filas, vf) => {
+    const [con, sin] = [false, true].map((x) => [...avanceDeCarrera(plan, progreso(filas), vf, x)].filter(([, a]) => a.quedanClases).map(([id]) => id));
+    assert.deepEqual(con, sin);
+    return con;
+  };
+  const plan = [conClases("a", [], 2, [], { evaluacion: REGLA }), conClases("mixto", [], 3, [2], { evaluacion: REGLA }), conClases("optativo", [], 1, [1]), conClases("z", [], 1, [])];
+  assert.deepEqual(quedan(plan, {}), ["a", "mixto", "z"], "uno todo para profundizar, nunca");
+  assert.deepEqual(quedan(plan, hechas("a/01", "a/02")), ["mixto", "z"], "a espera su evaluación, pero no le quedan clases");
+  assert.deepEqual(quedan(plan, hechas("a/01", "a/02", "mixto/01", "mixto/03")), ["z"], "a mixto solo le queda la de profundizar");
+  assert.deepEqual(quedan(plan, hechas("a/01", "a/02", "mixto/01", "mixto/03", "z/01")), []);
+  assert.deepEqual(quedan(plan, {}, conVf("a")), ["mixto", "z"], "aprobado, aunque no haya hecho las clases");
+});
+
+test("con las clases publicadas terminadas y sin aprobar, dice qué falta", () => {
+  const alDia = (m, filas, vf) => {
+    const [con, sin] = [false, true].map((x) => avanceDeCarrera([m], progreso(filas), vf, x).get("a").alDia);
+    assert.deepEqual(con, sin);
+    return con;
+  };
+  const sinPublicar = (m) => ({ ...m, clases: m.clases.slice(0, 1) });
+  const conEv = conClases("a", [], 2, [], { evaluacion: REGLA });
+  assert.equal(alDia(conEv, hechas("a/01")), undefined, "falta una clase");
+  assert.deepEqual(alDia(conEv, hechas("a/01", "a/02")), { sinPublicar: false, evaluacion: true });
+  assert.equal(alDia(conEv, hechas("a/01", "a/02"), conVf("a")), undefined, "aprobado");
+  assert.deepEqual(alDia(sinPublicar(conEv), hechas("a/01")), { sinPublicar: true, evaluacion: true });
+  assert.deepEqual(alDia(sinPublicar(conClases("a", [], 2, [])), hechas("a/01")), { sinPublicar: true, evaluacion: false });
+  // La de profundizar pendiente no cuenta, y se dice que lo terminado es lo esencial; con esa terminada también, no.
+  const mixto = conClases("a", [], 3, [2], { evaluacion: REGLA });
+  assert.equal(alDia(mixto, hechas("a/01")), undefined, "falta una sin nivel");
+  assert.deepEqual(alDia(mixto, hechas("a/01", "a/03")), { sinPublicar: false, evaluacion: true, quedanProfundizar: true });
+  assert.deepEqual(alDia(mixto, hechas("a/01", "a/02", "a/03")), { sinPublicar: false, evaluacion: true });
+  assert.equal(alDia(mixto, hechas("a/01", "a/03"), conVf("a")), undefined, "aprobado");
+  assert.deepEqual(alDia({ ...mixto, clases: mixto.clases.slice(0, 2) }, hechas("a/01")), { sinPublicar: true, evaluacion: true, quedanProfundizar: true });
+  // Una de profundizar sin publicar también queda pendiente.
+  assert.deepEqual(alDia(sinPublicar(conClases("a", [], 2, [2], { evaluacion: REGLA })), hechas("a/01")), { sinPublicar: false, evaluacion: true, quedanProfundizar: true });
+  // Todo para profundizar: hay que terminarlas todas, y sigue la señal de siempre.
+  const optativo = conClases("a", [], 2, [1, 2], { evaluacion: REGLA });
+  assert.equal(alDia(optativo, hechas("a/01")), undefined);
+  assert.deepEqual(alDia(optativo, hechas("a/01", "a/02")), { sinPublicar: false, evaluacion: true });
+  // Sin nada publicado, no dice nada.
+  assert.equal(alDia({ ...conEv, clases: [] }, {}), undefined);
+});

@@ -72,13 +72,13 @@ Dónde se ven:
 
 ## Clases esenciales y para profundizar
 
-En `tramo.json`, cada clase puede llevar `nivel`, `"esencial"` o `"profundizar"`. Es opcional: una clase sin `nivel` se ve siempre, igual que una esencial.
+En `tramo.json`, cada clase puede llevar `nivel`, `"esencial"` o `"profundizar"`. Una clase sin `nivel` se ve siempre, igual que una esencial. Todo lo de esta sección vale solo en un camino con los niveles prendidos; [apagados](#prender-los-niveles-de-un-camino), el sitio los ignora.
 
 ```json
 { "numero": 4, "titulo": "Contar en paralelo", "carpeta": "04-contar-en-paralelo", "nivel": "profundizar" }
 ```
 
-- **Una clase que se ve siempre no puede requerir una de profundizar**, ni directamente ni a través de otras: quien la oculte se quedaría sin algo que necesita. El validador sigue la cadena de `requiere` de cada `clase.json`, también por los tramos comunes, y muestra por dónde pasa. Una de profundizar puede requerir cualquiera.
+- **Una clase que se ve siempre no puede requerir una de profundizar**, ni directamente ni a través de otras: quien la oculte se quedaría sin algo que necesita. El validador sigue la cadena de `requiere` de cada `clase.json` y muestra por dónde pasa. Dentro de un repo lo mira siempre; por los tramos comunes, con los niveles prendidos. Una de profundizar puede requerir cualquiera.
 - **Es el mismo en todos los idiomas.** Va solo en `tramo.json`: en `tramo.en.json` se ignora, con un aviso. Ponerlo o cambiarlo no deja vieja la traducción.
 
 En el sitio, un camino con clases para profundizar muestra «Mostrar las clases para profundizar» en su página y en la de cada tramo que tiene alguna. Viene activo. La elección vale para todos los tramos de ese camino, también los comunes, y no para otro camino que comparta el tramo.
@@ -102,6 +102,54 @@ Con las clases ocultas:
 - Los enlaces a una clase oculta desde un desafío, la evaluación o el repaso de Mi avance quedan: la abren con su aviso.
 
 Se recuerda en este navegador (`gufa-profundizar-<camino>`) y no viaja con «Llevar mi avance». Sin JavaScript se ven todas. Está en `site/src/lib/niveles.ts` y lo prueba `tools/probar-profundizar.mjs`.
+
+### Prender los niveles de un camino
+
+Los niveles se prenden camino por camino, en su línea de `caminos.json`, y vienen apagados:
+
+```json
+{ "repo": "pathsto/ciberseguridad", "niveles": true }
+```
+
+**Hoy no se puede prender ninguno.** La prueba de cada tramo todavía pregunta por todas las clases, así que `"niveles": true` corta el armado (`EXAMEN_CON_NIVELES`, en `tools/niveles.mjs`).
+
+Apagados, el sitio ignora todo lo de los niveles: no aparece el control, y las aprobaciones, lo que se habilita y «Seguí por acá» son los de siempre. Un tramo común puede estar prendido en un camino y apagado en otro. Una sola función decide qué se lee (`tools/niveles.mjs`).
+
+**Cada tramo declara si está listo**, en su `tramo.json`:
+
+| `"niveles"` | Qué quiere decir |
+|---|---|
+| `"marcados"` | Todas sus clases tienen `nivel` |
+| `"sin-cambios"` | Ninguna lo tiene, a propósito |
+| Falta | Todavía no se miró. En un camino prendido corta el armado, también si el tramo es de la base |
+
+Un tramo que todavía no tiene carpeta no declara nada.
+
+**Los previos pueden cambiar con los niveles.** `requiere_con_niveles` va al lado de `requiere`, en un tramo de `camino.json` o de `base.json` y en un `clase.json`, y tiene su misma forma. Con los niveles prendidos lo reemplaza entero: `[]` es no pedir nada. Si falta, vale `requiere`.
+
+```json
+{ "id": "probabilidad", "requiere": ["logica"], "requiere_con_niveles": [] }
+```
+
+**Qué mira el validador:**
+
+- Siempre, dentro de cada repo: que la declaración coincida con las clases, que ninguna esencial requiera una de profundizar y que los previos alternativos existan y no hagan ciclos.
+- Con los niveles prendidos, además: que ningún tramo del camino quede sin declarar, la cadena de requisitos a través de la base, y que el camino pida lo que la base pide con los niveles.
+
+Para revisar un camino como si estuviera prendido, sin tocar `caminos.json`: `node tools/validar.mjs --con-niveles <carpeta>`.
+
+**Un tramo aprobado sigue aprobado al apagarlos.** En un tramo sin evaluación, terminar las esenciales lo aprueba. Apenas pasa, el navegador lo guarda en `gufa:<camino>:<tramo>/terminado` (`site/src/lib/terminado.ts`): `{ marcas: [{ fecha, clases, programa }] }`, con las clases que pedía y todas las del programa.
+
+- Lo guarda la página de la clase al completar el último paso. También el camino y Mi avance al abrirse, por si las clases se terminaron en dos dispositivos.
+- Va por camino. Las clases hechas se comparten con los demás caminos que usan el tramo, y la aprobación no, porque pueden pedir más.
+- Vale mientras el tramo no pida una clase que antes no pedía. Con los niveles apagados, una clase nueva en el programa vuelve a faltar.
+- No se guarda si el tramo no tiene esenciales, si le quedan esenciales sin publicar o si tiene evaluación: esa tiene [su propia marca](evaluacion.md#cuándo-cuenta-como-aprobado-para-vos).
+- Es parte del avance: viaja con «Llevar mi avance» y se borra al salir. De dos marcas iguales queda la fecha más vieja.
+- Límite: si la evaluación cubre solo algunas clases, lo que queda afuera no tiene marca. Hoy no hay ningún tramo así.
+
+Las preguntas de la prueba de un tramo también pueden llevar `nivel`. El sitio todavía no lo usa.
+
+Lo prueban `tools/niveles.test.mjs`, `tools/terminado.test.mjs`, `tools/probar-activacion.mjs` y, con los contenidos reales, `tools/probar-combinaciones.mjs` ([ci.md](ci.md#las-combinaciones-de-niveles)).
 
 ## Direcciones viejas
 

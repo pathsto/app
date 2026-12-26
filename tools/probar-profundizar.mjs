@@ -199,8 +199,9 @@ async function reglas({ page, ir, caso, avance, hecha, casilla, pasos }) {
     return xs;
   };
   const esperar = async (que, esperado, camino = "niveles") => {
-    // Abrir Mi avance puede guardar que un tramo está aprobado (docs/evaluacion.md), una vez: lo demás no cambia nunca.
-    const sinMarcas = (x) => JSON.parse(x).filter(([k]) => !k.endsWith("/evaluacion:aprobada"));
+    // Abrir el camino o Mi avance puede guardar que un tramo está aprobado (docs/evaluacion.md y docs/formato.md), una vez: lo
+    // demás no cambia nunca.
+    const sinMarcas = (x) => JSON.parse(x).filter(([k]) => !/\/(evaluacion:aprobada|terminado)$/.test(k));
     const antes = await avance();
     let abierto;
     for (const ocultar of [false, true, false]) {

@@ -1,0 +1,54 @@
+// El explorador (docs/explorar.md): la página mínima de cada registro, la búsqueda en la dirección y las palabras que se
+// buscan. Que el índice salga con el sitio y que se pueda usar lo prueba tools/probar-navegador.mjs.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { encontroLoPedido, escribirBusqueda, leerBusqueda, paginaDeRegistro, palabrasDe, TIPOS } from "../site/src/lib/explorar-registro.ts";
+import { raiz, RESERVADAS } from "./carrera.mjs";
+
+const registro = { tipo: "clase", href: "/x/", titulo: "Leer «a < b» & `ls`", lugar: 'El "tramo"', capacidades: ["Leer **bien**.", "Contar"], temas: ["Signos"], cuerpo: "<p>El texto</p>" };
+
+test("un registro lleva su título, su tipo, su orden y su capacidad, con lo de afuera escapado", () => {
+  const html = paginaDeRegistro(registro, "es", 7);
+  assert.match(html, /<html lang="es">/);
+  assert.match(html, /<h1 data-pagefind-meta="title" data-pagefind-ignore>Leer «a &lt; b» &amp; ls<\/h1>/);
+  assert.match(html, /data-pagefind-filter="tipo\[data-v\]" data-v="clase"/);
+  assert.match(html, /data-pagefind-sort="orden\[data-v\]" data-v="7"/);
+  assert.match(html, /data-pagefind-meta="lugar\[data-v\]" data-v="El &quot;tramo&quot;"/);
+  assert.match(html, /data-pagefind-meta="capacidad\[data-v\]" data-v="Leer bien\."/);
+  assert.ok(html.includes("<p>El texto</p>"));
+  assert.doesNotMatch(html, /meta="(?:lengua|borrador)/, "lo que no tiene no se dice");
+  assert.match(paginaDeRegistro({ ...registro, sinTraducir: "es", borrador: true }, "en", 0), /meta="lengua\[data-v\]" data-v="es".*meta="borrador/);
+});
+
+test("la búsqueda va y vuelve por la dirección, y lo raro no rompe", () => {
+  for (const b of [{ q: "leer & contar #1 «ñ»", tipo: "clase" }, { q: "", tipo: "atajo" }, { q: "a+b", tipo: null }]) assert.deepEqual(leerBusqueda(escribirBusqueda(b)), b);
+  assert.equal(escribirBusqueda({ q: "  ", tipo: null }), "");
+  assert.deepEqual(leerBusqueda("#q=x&tipo=otro"), { q: "x", tipo: null });
+  assert.deepEqual(leerBusqueda("#main"), { q: "", tipo: null });
+  assert.equal(leerBusqueda(`#q=${"a".repeat(900)}`).q.length, 200);
+  assert.doesNotThrow(() => leerBusqueda("#q=%E0%A4%A"));
+});
+
+test("se buscan las palabras que dicen algo", () => {
+  assert.equal(palabrasDe("quiero aprender a programar en Python", "es"), "programar Python");
+  assert.equal(palabrasDe("¿Cómo hacer una API?", "es"), "API?");
+  assert.equal(palabrasDe("how to test an agent", "en"), "test agent");
+  assert.equal(palabrasDe("cómo hacer", "es"), "cómo hacer", "si no queda nada, va entera");
+  assert.equal(palabrasDe('"qué es un sesgo"', "es"), '"qué es un sesgo"', "entre comillas va tal cual");
+  assert.equal(palabrasDe("como hacer", "fr"), "como hacer", "un idioma sin lista no pierde nada");
+});
+
+test("lo que se parece solo en unas letras no cuenta como encontrado", () => {
+  for (const [q, hallada] of [["kubernetes", "k"], ["zzqxwv", "z,"], ["xilofon", "ESXi."], ["contraseña kubernetes", "contraseña k"]]) assert.equal(encontroLoPedido(q, [hallada]), false, q);
+  for (const [q, hallada] of [["contrasenia", "Contraseñas:"], ["running", "run"], ["copies", "copy"], ["ia", "IA."], ["programar Python", "programa python"], ["firmar", "«Firmas»"], ["API?", "una API"]]) assert.equal(encontroLoPedido(q, [hallada]), true, q);
+});
+
+test("cada tipo tiene sus textos en los dos idiomas, y ningún camino puede llamarse explorar", () => {
+  for (const idioma of ["es", "en"]) {
+    const { explorar } = JSON.parse(readFileSync(join(raiz, `site/src/textos/${idioma}.json`), "utf8"));
+    for (const tipo of TIPOS) assert.ok(explorar.tipos[tipo] && explorar.filtros[tipo], `${idioma}: ${tipo}`);
+  }
+  assert.ok(RESERVADAS.includes("explorar"));
+});

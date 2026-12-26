@@ -105,6 +105,7 @@
     "ritmo": "Elegís qué estudiar y cuándo volver. En cada camino, las evaluaciones te ayudan a decidir si seguir o practicar un poco más.",
     "abierto": "Los ejemplos y ejercicios pueden cambiar con la forma de trabajar. Podés proponer mejoras o reutilizar el material según su licencia.",
     "pie": "Caminos, atajos y cápsulas para estudiar por tu cuenta.",
+    "explorar": "Buscar en todo el material",
     "verOferta": "Ver qué se puede estudiar",
     "pieSimple": "Caminos y cápsulas para estudiar por tu cuenta.",
     "fuentes": "Material en GitHub",
@@ -979,7 +980,50 @@
     },
     "dondeLlave": "Tu avance está en este navegador y, cifrado, con tu llave {nombre}: lo ves igual en tus otros dispositivos."
   },
+  "explorar": {
+    "titulo": "Explorar",
+    "descripcion": "Buscá por tema o por lo que querés poder hacer, y entrá directo: no hace falta terminar nada antes.",
+    "etiqueta": "¿Qué querés aprender o poder hacer?",
+    "ayuda": "Por ejemplo: «contraseñas», «calcular una probabilidad» o «probar un agente».",
+    "buscar": "Buscar",
+    "tipo": "Tipo de contenido",
+    "todos": "Todo",
+    "filtros": {
+      "camino": "Caminos",
+      "tramo": "Tramos",
+      "clase": "Clases",
+      "desafio": "Desafíos",
+      "atajo": "Atajos",
+      "capsula": "Cápsulas"
+    },
+    "tipos": {
+      "camino": "Camino",
+      "tramo": "Tramo",
+      "clase": "Clase",
+      "desafio": "Desafío",
+      "atajo": "Atajo",
+      "capsula": "Cápsula"
+    },
+    "resultados": "Resultados",
+    "buscando": "Buscando…",
+    "encontrados": {
+      "one": "1 resultado",
+      "other": "{n} resultados"
+    },
+    "nada": "No encontramos nada con esa búsqueda.",
+    "nadaAyuda": "Probá con menos palabras o con otra parecida.",
+    "nadaTipo": "Hay resultados de otro tipo.",
+    "verTodos": "Buscar en todo",
+    "capacidad": "Para poder:",
+    "original": "En {original}, sin traducir",
+    "mas": "Ver más resultados",
+    "error": "No se pudo cargar el buscador. Revisá la conexión.",
+    "reintentar": "Probar de nuevo",
+    "sinJs": "El buscador necesita JavaScript. Sin él podés recorrer todo el material desde acá.",
+    "recorrer": "Recorrer sin buscar"
+  },
   "encabezado": {
+    "explorar": "Explorar",
     "avance": "Mi avance",
     "nav": "Principal",
     "inicio": "Paths To, inicio",

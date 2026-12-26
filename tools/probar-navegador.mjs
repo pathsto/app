@@ -43,6 +43,7 @@
 import assert from "node:assert/strict";
 import { createReadStream, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { gunzipSync } from "node:zlib";
 import { extname, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium } from "playwright";
@@ -238,6 +239,9 @@ const deCursos = serie("cursos");
 {
   const { sumar, enPagina } = deCursos;
   sumar("privacidad al cambiar de idioma", [""], probarPrivacidadIdioma);
+  sumar("índice del explorador", [""], probarIndiceExplorar);
+  enPagina("explorar", ["/explorar/", "/en/explorar/"].filter(hay), probarExplorar);
+  sumar("explorar sin JS", ["/explorar/", "/en/explorar/"].filter(hay), probarExplorarSinJs);
   sumar("lectura continua", continuas, probarContinua, true);
   enPagina("repaso intercalado", [...continuas, ...conCapsulas], probarRepasoCapsulas);
   enPagina("cápsulas", conCapsulas, probarCapsulas);
@@ -832,6 +836,155 @@ async function probarSinJs(ruta) {
     assert.ok(await page.locator(".gufa-paso .gufa-paso-cuerpo").first().isVisible(), "sin JS, el contenido del paso no se ve");
     assert.ok(await page.locator("nav#contenidos li[data-clase] a[aria-current=page]").isVisible(), "sin JS, la barra de contenidos no se ve");
     console.log(`ok ${ruta} sin JS: ${total} pantallas seguidas`);
+  } catch (e) {
+    fallas.push(`${ruta} sin JS`);
+    console.error(`FALLA ${ruta} sin JS: ${e.message}`);
+  } finally {
+    await contexto.close();
+  }
+}
+
+// --- El explorador (docs/explorar.md)
+
+/** Lo que quedó en el índice, por idioma, en el orden de los planes: cada fragmento es un JSON comprimido con una marca adelante. */
+function registrosDelIndice(idioma) {
+  const dir = join(DIST, "medios/pagefind/fragment");
+  return readdirSync(dir)
+    .filter((f) => f.startsWith(`${idioma}_`))
+    .map((f) => JSON.parse(gunzipSync(readFileSync(join(dir, f))).toString("utf8").replace(/^pagefind_dcd/, "")));
+}
+
+/** Cada resultado lleva a una página que existe, y a un ancla que está en ella; ninguno es una solución ni está repetido. */
+async function probarIndiceExplorar() {
+  try {
+    const htmls = new Map();
+    const detalle = ["es", "en"].filter((i) => i === "es" || hay(`/${i}/`)).map((idioma) => {
+      const registros = registrosDelIndice(idioma);
+      const urls = registros.map((r) => r.url);
+      assert.ok(registros.length > 0, `el índice en ${idioma} está vacío`);
+      assert.deepEqual(repetidas(urls), [], "hay direcciones repetidas en el índice");
+      for (const url of urls) {
+        const { pathname, hash } = new URL(url, "http://x");
+        assert.equal(pathname.startsWith("/en/"), idioma === "en", `${url} está en el índice de ${idioma}`);
+        assert.doesNotMatch(pathname, /\/solucion\//);
+        assert.ok(hay(pathname), `${url} no existe`);
+        if (!htmls.has(pathname)) htmls.set(pathname, readFileSync(join(DIST, pathname, "index.html"), "utf8"));
+        assert.ok(!/http-equiv="refresh"/.test(htmls.get(pathname).slice(0, 600)), `${url} es una redirección`);
+        if (hash) assert.ok(htmls.get(pathname).includes(`id="${hash.slice(1)}"`), `${url}: no está el ancla`);
+      }
+      const clasesDelIndice = new Set(registros.filter((r) => r.meta.tipo === "clase").map((r) => r.url));
+      // Las clases de un tramo común están en cada camino que lo usa: en el índice, una sola vez.
+      const comunes = new Set(lista.filter((r) => r.startsWith("/en/") === (idioma === "en")).map((r) => r.replace(/^(\/en)?\/[^/]+/, "")));
+      assert.equal(clasesDelIndice.size >= comunes.size, true, `el índice en ${idioma} tiene ${clasesDelIndice.size} clases de ${comunes.size}`);
+      return `${registros.length} en ${idioma}`;
+    });
+    console.log(`ok índice del explorador (${detalle.join(", ")})`);
+  } catch (e) {
+    fallas.push("índice del explorador");
+    console.error(`FALLA índice del explorador: ${e.message}`);
+  }
+}
+
+/**
+ * Explorar: abrir la página no baja nada del índice; buscar por el título de una clase la encuentra y el enlace lleva
+ * derecho a ella; el filtro anda con el teclado y queda en la dirección, después del «#»; al recargar vuelve; «Ver más»
+ * lleva el foco al primero de los nuevos; sin resultados y sin red dice cosas distintas, y se puede probar de nuevo.
+ */
+async function probarExplorar(page, api) {
+  const idioma = new URL(page.url()).pathname.startsWith("/en/") ? "en" : "es";
+  const registros = registrosDelIndice(idioma);
+  const pedidos = [];
+  page.on("request", (r) => pedidos.push(new URL(r.url())));
+  await page.reload({ waitUntil: "networkidle" });
+  const delIndice = () => pedidos.filter((u) => u.pathname.startsWith("/medios/pagefind/"));
+  assert.deepEqual(delIndice().map(String), [], "la página pide el índice antes de buscar");
+
+  const campo = page.getByRole("searchbox");
+  const estado = page.locator("[data-estado]");
+  const titulos = page.locator("[data-lista] [data-titulo]");
+  const terminado = () => page.waitForFunction(() => /\d/.test(document.querySelector("[data-estado]").textContent));
+  const clase = registros.find((r) => r.meta.tipo === "clase");
+  await campo.fill(clase.meta.title);
+  await terminado();
+  const hrefs = await titulos.evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  assert.ok(hrefs.includes(clase.url), `buscar «${clase.meta.title}» no encuentra ${clase.url}: ${hrefs.join(", ")}`);
+  assert.ok(hrefs.length <= 10, "se bajan más de 10 resultados por vez");
+  assert.ok((await page.locator("[data-lista] mark").count()) > 0, "no se marca lo encontrado");
+  const cuenta = (de) => page.locator(`[data-cuantos="${de}"]`).textContent().then(Number);
+  assert.equal(await cuenta(""), Number((await estado.textContent()).match(/\d+/)[0]), "la cuenta de «Todo» no es la de los resultados");
+  assert.ok((await cuenta("clase")) > 0, "las cuentas por tipo no siguen la búsqueda");
+  assert.ok(delIndice().length > 0);
+
+  // El filtro, con el teclado: la primera flecha elige el primer tipo.
+  await campo.fill("");
+  await page.locator("[data-recorrer]").waitFor({ state: "visible" });
+  await page.locator('[name="tipo"]').first().focus();
+  await page.keyboard.press("ArrowRight");
+  await terminado();
+  const tipo = await page.locator('[name="tipo"]:checked').inputValue();
+  const deEse = registros.filter((r) => r.meta.tipo === tipo);
+  assert.equal(Number((await estado.textContent()).match(/\d+/)[0]), deEse.length, `sin palabras, el filtro ${tipo} no muestra todo lo de ese tipo`);
+  assert.equal(new URL(page.url()).hash, `#tipo=${tipo}`);
+  assert.equal(new URL(page.url()).search, "", "la búsqueda no viaja al servidor");
+  await campo.fill(clase.meta.title);
+  await page.waitForFunction(() => location.hash.includes("q="));
+  await page.locator('[name="tipo"][value="clase"]').check();
+  await page.waitForFunction((u) => [...document.querySelectorAll("[data-lista] [data-titulo]")].some((a) => a.getAttribute("href") === u), clase.url);
+  await page.reload({ waitUntil: "load" });
+  await terminado();
+  assert.equal(await campo.inputValue(), clase.meta.title, "al recargar se pierde la búsqueda");
+  assert.equal(await page.locator('[name="tipo"]:checked').inputValue(), "clase");
+
+  // Un tipo con más de una tanda, si lo hay.
+  const cuantos = Object.entries(Object.groupBy(registros, (r) => r.meta.tipo)).find(([, rs]) => rs.length > 10);
+  if (cuantos) {
+    await campo.fill("");
+    await page.locator(`[name="tipo"][value="${cuantos[0]}"]`).check();
+    await page.waitForFunction((n) => document.querySelector("[data-estado]").textContent.includes(String(n)), cuantos[1].length);
+    await page.locator("[data-mas]").click();
+    await page.waitForFunction(() => document.querySelectorAll("[data-lista] > li").length > 10);
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll("[data-lista] > li")].indexOf(document.activeElement.closest("li"))), 10, "«Ver más» no deja el foco en el primero de los nuevos");
+  }
+
+  // En un celu de 320 px nada se sale y todo se puede tocar.
+  await page.setViewportSize({ width: 320, height: 640 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "a 320 px se corre de costado");
+  const chicos = await page.$$eval("main a, main button, main .opcion, main input[type=search]", (els) => els.filter((e) => e.checkVisibility()).map((e) => [e.textContent.trim() || e.id, e.getBoundingClientRect().height]).filter(([, alto]) => alto < 44));
+  assert.deepEqual(chicos, [], "hay cosas de menos de 44 px");
+
+  await page.locator('[name="tipo"][value=""]').check();
+  // Pagefind le saca letras a lo que no está hasta encontrar algo: eso no es un resultado.
+  await campo.fill("zzqxwv");
+  await page.locator("[data-nada]").waitFor({ state: "visible" });
+  assert.match(await estado.textContent(), /^0 /);
+  // Sin red desde antes de usar el buscador: no dice que no hay nada, dice que no pudo.
+  api.erroresEsperados = /Failed to load|pagefind|Pagefind/;
+  const corte = (r) => r.abort();
+  await page.context().route("**/medios/pagefind/**", corte);
+  await page.reload({ waitUntil: "load" });
+  await page.locator("[data-error]").waitFor({ state: "visible" });
+  assert.ok(await page.locator("[data-nada]").isHidden(), "sin red dice que no hay resultados");
+  await page.context().unroute("**/medios/pagefind/**", corte);
+  await campo.evaluate((el, v) => (el.value = v), clase.meta.title);
+  await page.locator("[data-reintentar]").click();
+  await terminado();
+  assert.ok(await page.locator("[data-error]").isHidden());
+  // El enlace lleva derecho a la clase, sin pedir nada antes.
+  await page.locator(`[data-lista] a[href="${clase.url}"]`).click();
+  await page.waitForURL((u) => u.pathname === new URL(clase.url, base).pathname);
+  return `${registros.length} en el índice, ${delIndice().length} pedidos en toda la prueba`;
+}
+
+/** Sin JavaScript no hay buscador, pero están los caminos y los cursos para recorrer. */
+async function probarExplorarSinJs(ruta) {
+  const contexto = await navegador.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await contexto.newPage();
+    await page.goto(base + ruta, { waitUntil: "load" });
+    assert.ok(await page.locator("form[role=search]").isHidden(), "sin JS se ve un buscador que no anda");
+    const enlaces = await page.locator("[data-recorrer] a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+    assert.ok(enlaces.length > 0 && enlaces.every(hay), `sin JS, faltan enlaces para recorrer: ${enlaces.join(", ")}`);
+    console.log(`ok ${ruta} sin JS: ${enlaces.length} enlaces para recorrer`);
   } catch (e) {
     fallas.push(`${ruta} sin JS`);
     console.error(`FALLA ${ruta} sin JS: ${e.message}`);

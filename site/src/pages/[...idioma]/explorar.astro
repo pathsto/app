@@ -1,0 +1,159 @@
+---
+// Explorar: buscar en todo el material por tema o por lo que se quiere poder hacer, con un filtro por tipo. Cada resultado
+// lleva derecho a su página: nada se bloquea ni pide algo antes. La búsqueda corre en el navegador con un índice armado
+// con el sitio (lib/explorar.ts), que se baja recién al usarla (lib/explorar-cliente.ts). Ver docs/explorar.md.
+import Pagina from "../../layouts/Pagina.astro";
+import { carreras, idiomas, nombreDeIdioma, original, parametroIdioma, urlEn } from "../../lib/contenido";
+import { cursos, urlCurso } from "../../lib/capsulas";
+import { registros } from "../../lib/explorar";
+import { CARPETA_INDICE, TIPOS } from "../../lib/explorar-registro";
+import { traductor } from "../../lib/textos";
+
+export function getStaticPaths() {
+  return idiomas().map((idioma) => ({ params: { idioma: parametroIdioma(idioma) }, props: { idioma } }));
+}
+const { idioma } = Astro.props as { idioma: string };
+const t = traductor(idioma);
+const todos = registros(idioma);
+// Solo los tipos que hay: un sitio sin atajos no ofrece filtrarlos.
+const tipos = TIPOS.map((id) => ({ id, n: todos.filter((r) => r.tipo === id).length })).filter(({ n }) => n);
+// Para recorrer sin buscar, también sin JavaScript: los caminos y los cursos enteros.
+const grupos = [
+  { id: "camino", items: carreras(idioma).map((c) => ({ titulo: c.titulo, href: urlEn(idioma)(c) })) },
+  ...(["atajos", "capsulas"] as const).map((coleccion) => ({
+    id: coleccion === "atajos" ? "atajo" : "capsula",
+    items: cursos(idioma).filter((c) => c.coleccion === coleccion).map((c) => ({ titulo: c.titulo, href: urlCurso(idioma, c) })),
+  })),
+].filter(({ items }) => items.length);
+const textos = {
+  tipos: Object.fromEntries(tipos.map(({ id }) => [id, t(`explorar.tipos.${id}`)])),
+  buscando: t("explorar.buscando"),
+  encontrados: t.formas("explorar.encontrados"),
+  original: t("explorar.original", { original: nombreDeIdioma(original(), idioma) }),
+  borrador: t("atajos.borrador"),
+};
+---
+
+<Pagina titulo={t("explorar.titulo")} idioma={idioma} descripcion={t("explorar.descripcion")} cabecera="simple" avisos={false}>
+  <p slot="bajada" class="bajada">{t("explorar.descripcion")}</p>
+  <div class="explorar-pagina" data-explorar data-indice={CARPETA_INDICE} data-textos={JSON.stringify(textos)}>
+    <noscript><p class="gufa-aviso">{t("explorar.sinJs")}</p></noscript>
+    <form role="search" class="con-buscador">
+      <label for="explorar-q">{t("explorar.etiqueta")}</label>
+      <div class="campo">
+        <input id="explorar-q" type="search" name="q" maxlength="200" autocomplete="off" autocapitalize="none" enterkeyhint="search" aria-describedby="explorar-ayuda" />
+        <button class="btn" type="submit">{t("explorar.buscar")}</button>
+      </div>
+      <p id="explorar-ayuda" class="gufa-nota">{t("explorar.ayuda")}</p>
+      <fieldset>
+        <legend>{t("explorar.tipo")}</legend>
+        {[{ id: "", n: todos.length }, ...tipos].map(({ id, n }) => (
+          <label class="opcion">
+            <input type="radio" name="tipo" value={id} checked={!id} />
+            <span>{t(id ? `explorar.filtros.${id}` : "explorar.todos")}</span>
+            <span class="cuantos" data-cuantos={id}>{n}</span>
+          </label>
+        ))}
+      </fieldset>
+    </form>
+
+    <p role="status" class="estado con-buscador" data-estado></p>
+    <div class="gufa-aviso" role="alert" data-error hidden>
+      <p>{t("explorar.error")}</p>
+      <button class="btn secundario" type="button" data-reintentar>{t("explorar.reintentar")}</button>
+    </div>
+    <section aria-labelledby="explorar-resultados" data-resultados hidden>
+      <h2 id="explorar-resultados" class="sr-only">{t("explorar.resultados")}</h2>
+      <ol class="filas" role="list" data-lista></ol>
+      <button class="btn secundario" type="button" data-mas hidden>{t("explorar.mas")}</button>
+    </section>
+    <div class="gufa-aviso" data-nada hidden>
+      <p><strong>{t("explorar.nada")}</strong> <span data-nada-ayuda>{t("explorar.nadaAyuda")}</span><span data-nada-tipo>{t("explorar.nadaTipo")}</span></p>
+      <button class="btn secundario" type="button" data-todos>{t("explorar.verTodos")}</button>
+    </div>
+    <template data-plantilla>
+      <li class="fila">
+        <div class="fila-cuerpo">
+          <p class="k"><span data-tipo></span><span class="gufa-etiqueta" data-borrador hidden></span></p>
+          <h3><a class="fila-titulo" data-titulo></a></h3>
+          <p class="fila-nota" data-lugar></p>
+          <p class="capacidad" data-capacidad hidden><strong>{t("explorar.capacidad")}</strong> <span></span></p>
+          <p class="extracto" data-extracto hidden></p>
+          <p class="fila-nota" data-original hidden></p>
+        </div>
+      </li>
+    </template>
+
+    <section class="recorrer" aria-labelledby="explorar-recorrer" data-recorrer>
+      <h2 id="explorar-recorrer">{t("explorar.recorrer")}</h2>
+      <div class="grupos">
+        {grupos.map(({ id, items }) => (
+          <div>
+            <h3>{t(`explorar.filtros.${id}`)}</h3>
+            <ul>{items.map(({ titulo, href }) => <li><a href={href}>{titulo}</a></li>)}</ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  </div>
+</Pagina>
+
+<script>
+  import { iniciarExplorar } from "../../lib/explorar-cliente";
+  iniciarExplorar(document.querySelector<HTMLElement>("[data-explorar]")!);
+</script>
+
+{/* Global: los resultados se dibujan en el navegador. Todo cuelga de .explorar-pagina. */}
+<style is:global>
+  html:not(.con-js) .explorar-pagina .con-buscador { display: none; }
+  .explorar-pagina form > label { display: block; font-size: var(--t-lg); font-weight: 700; margin-bottom: 0.6rem; }
+  .explorar-pagina .campo { display: flex; flex-wrap: wrap; gap: 0.75rem; max-width: 46rem; }
+  .explorar-pagina input[type="search"] {
+    flex: 1 1 14rem;
+    min-width: 0;
+    min-height: 3.25rem;
+    padding: 0 0.9rem;
+    font: inherit;
+    color: var(--tinta);
+    background: var(--fondo);
+    border: 1px solid var(--borde-control);
+    border-radius: 0.5rem;
+  }
+  .explorar-pagina #explorar-ayuda { margin-top: 0.5rem; }
+  .explorar-pagina fieldset { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.25rem 0 0; padding: 0; border: 0; min-width: 0; }
+  .explorar-pagina legend { padding: 0; margin-bottom: 0.5rem; font-weight: 700; }
+  .explorar-pagina .opcion {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 0.8rem;
+    border: 2px solid var(--borde-control);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .explorar-pagina .opcion:hover { border-color: var(--acento); }
+  .explorar-pagina .opcion:has(:checked) { border-color: var(--acento); background: var(--acento); color: var(--sobre-acento); font-weight: 700; }
+  .explorar-pagina .opcion:has(:focus-visible) { outline: 3px solid var(--acento); outline-offset: 3px; }
+  /* El botón de radio sigue ahí, para el teclado y el lector de pantalla: lo que se ve es la opción entera. */
+  .explorar-pagina .opcion input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .explorar-pagina .opcion:not(:has(:checked)) .cuantos { color: var(--suave); }
+  .explorar-pagina .cuantos { font-size: var(--t-sm); font-weight: 400; font-variant-numeric: tabular-nums; }
+  /* Reserva su renglón: al buscar, lo de abajo no salta. */
+  .explorar-pagina .estado { min-height: 1.6em; margin: 1.25rem 0 0.5rem; color: var(--suave); }
+  .explorar-pagina h2 { font-size: var(--t-xl); margin-bottom: 0.75rem; }
+  .explorar-pagina .fila-cuerpo { max-width: 48rem; }
+  .explorar-pagina .fila h3 { font-size: inherit; letter-spacing: 0; line-height: inherit; text-wrap: wrap; }
+  .explorar-pagina .fila .fila-titulo { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--acento); text-decoration: underline; }
+  .explorar-pagina .fila .fila-nota { margin-top: 0; }
+  .explorar-pagina .capacidad, .explorar-pagina .extracto { margin-top: 0.4rem; }
+  .explorar-pagina .extracto { color: var(--suave); font-size: var(--t-sm); overflow-wrap: anywhere; }
+  .explorar-pagina mark { padding: 0 0.1em; border-radius: 0.2em; background: var(--sol); color: var(--sobre-sol); }
+  .explorar-pagina [data-mas] { margin-top: 1rem; }
+  .explorar-pagina .gufa-aviso .btn { margin-top: 0.75rem; }
+  .explorar-pagina .recorrer { margin-top: 1rem; }
+  .explorar-pagina .grupos { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+  .explorar-pagina .grupos ul { list-style: none; margin: 0.35rem 0 0; padding: 0; }
+  .explorar-pagina .grupos a { display: inline-flex; align-items: center; min-width: 2.75rem; min-height: 2.75rem; }
+</style>

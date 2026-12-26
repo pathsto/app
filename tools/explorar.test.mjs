@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { encontroLoPedido, escribirBusqueda, extractoDe, fraseDe, leerBusqueda, paginaDeRegistro, palabrasDe, TIPOS } from "../site/src/lib/explorar-registro.ts";
+import { sinFuentes, sinPlantilla } from "../site/src/lib/explorar-texto.ts";
 import { raiz, RESERVADAS } from "./carrera.mjs";
 
 const registro = { tipo: "clase", href: "/x/", titulo: "Leer «a < b» & `ls`", lugar: 'El "tramo"', capacidades: ["Leer **bien**.", "Contar"], temas: ["Signos"], cuerpo: "<p>El texto</p>" };
@@ -15,11 +16,35 @@ test("un registro lleva su título, su tipo, su orden y su capacidad, con lo de 
   assert.match(html, /<h1 data-pagefind-meta="title" data-pagefind-ignore>Leer «a &lt; b» &amp; ls<\/h1>/);
   assert.match(html, /data-pagefind-filter="tipo\[data-v\]" data-v="clase"/);
   assert.match(html, /data-pagefind-sort="orden\[data-v\]" data-v="7"/);
-  assert.match(html, /data-pagefind-meta="lugar\[data-v\]" data-v="El &quot;tramo&quot;"/);
+  assert.match(html, /data-pagefind-filter="lugar\[data-v\]" data-v="El &quot;tramo&quot;"/);
   assert.match(html, /data-pagefind-meta="capacidad\[data-v\]" data-v="Leer bien\."/);
   assert.ok(html.includes("<p>El texto</p>"));
-  assert.doesNotMatch(html, /meta="(?:lengua|borrador)/, "lo que no tiene no se dice");
-  assert.match(paginaDeRegistro({ ...registro, sinTraducir: "es", borrador: true }, "en", 0), /meta="lengua\[data-v\]" data-v="es".*meta="borrador/);
+  assert.doesNotMatch(html, /filter="(?:lengua|borrador)/, "lo que no tiene no se dice");
+  assert.match(paginaDeRegistro({ ...registro, sinTraducir: "es", borrador: true }, "en", 0), /filter="lengua\[data-v\]" data-v="es".*filter="borrador/);
+  assert.doesNotMatch(html, /meta="(?:tipo|lugar)/, "Pagefind busca en los datos: con el lugar, «agente» trae todas las clases del camino");
+});
+
+test("las fuentes no entran en el índice, y lo que habla de fuentes sí", () => {
+  const cita = (p) => `<blockquote>\n<p>${p}</p>\n</blockquote>`;
+  for (const p of [
+    '<strong>Fuentes:</strong> <a href="x">Argentina.gob.ar, ¿Qué es el phishing?</a>, CC BY 4.0.', "<strong>Fuente.</strong> NIST.", "<strong>Solo consulta, en inglés:</strong> la guía.",
+    '<strong>Sources:</strong> <a href="x">Argentina.gob.ar, ¿Qué es el phishing?</a> (What is phishing?), in Spanish.', "<strong>Source.</strong> NIST.", "<strong>For reference only:</strong> the guide.",
+    "Las reglas de Python se explican con palabras propias a partir de <a>El tutorial de Python</a>. Solo enlace.", "The Python rules are explained in our own words from <a>The Python Tutorial</a>. Link only.",
+    "Adaptación de colaboradores de Wikipedia, CC BY-SA 4.0.", "Adapted from Wikipedia contributors, CC BY-SA 4.0.",
+  ]) assert.equal(sinFuentes(`<p>Antes</p>${cita(p)}<p>Después</p>`).replace(/<\/?blockquote>|\n/g, ""), "<p>Antes</p><p>Después</p>", p);
+  for (const p of [
+    "Una fuente primaria puede fallar: mirá quién la escribió.", "La fuente y el destino no se intercambian.", "En el <strong>phishing</strong> alguien aparenta ser de confianza.", "CC BY permite adaptar una obra si se nombra a quien la hizo.",
+    "Source and destination aren’t interchangeable. The reply leaves.", "A primary source can fail: look at who wrote it.", "In <strong>phishing</strong> someone poses as trustworthy.",
+  ]) assert.equal(sinFuentes(cita(p)), cita(p), p);
+  for (const [seguir, otro] of [["Para seguir leyendo", "Otra cosa"], ["Further reading", "Something else"]])
+    assert.equal(sinFuentes(`<p>a</p><h2 id="s">${seguir}</h2><ul><li>un libro</li></ul><h2>${otro}</h2><p>b</p>`), `<p>a</p><h2>${otro}</h2><p>b</p>`);
+});
+
+test("lo que se repite igual en muchas páginas es plantilla", () => {
+  const paginas = ["uno", "dos", "tres", "cuatro", "cinco"].map((x) => `<h2 id="${x}">Para llevarte</h2><p>Lo de ${x}.</p><p>To take away</p>`);
+  assert.deepEqual(sinPlantilla(paginas), ["uno", "dos", "tres", "cuatro", "cinco"].map((x) => `<p>Lo de ${x}.</p>`));
+  assert.deepEqual(sinPlantilla(paginas.slice(1)), paginas.slice(1), "en pocas páginas, se queda");
+  assert.deepEqual(sinPlantilla(["<p>a</p>".repeat(9)]), ["<p>a</p>".repeat(9)], "nueve veces en una sola página no es plantilla");
 });
 
 test("la búsqueda va y vuelve por la dirección, y lo raro no rompe", () => {
@@ -60,6 +85,10 @@ test("el extracto muestra dónde hay más, tal como está escrito", () => {
   assert.deepEqual(trozos.filter((t) => t.marcada).map((t) => t.texto), [" &lt;", " <b>"]);
   assert.equal(trozos[0].texto, "…");
   assert.deepEqual(extractoDe("hola", []), []);
+  // La capacidad ya se ve en el resultado: el extracto muestra dónde se explica, y si no hay otro lugar, nada.
+  const conCapacidad = "Reconocer phishing. En el phishing alguien miente.";
+  assert.deepEqual(extractoDe(conCapacidad, [1, 4], "Reconocer phishing").map((t) => t.texto).join(""), "En el phishing alguien miente.");
+  assert.deepEqual(extractoDe(conCapacidad, [1], "Reconocer phishing"), []);
 });
 
 test("cada tipo tiene sus textos en los dos idiomas, y ningún camino puede llamarse explorar", () => {

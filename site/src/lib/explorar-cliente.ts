@@ -7,7 +7,10 @@ interface Datos {
   content: string;
   /** Qué palabras de content coincidieron, por su posición. */
   locations: number[];
+  /** Lo que además se busca: el título y la capacidad. */
   meta: Record<string, string | undefined>;
+  /** Lo que solo se muestra o se filtra: el tipo, el lugar, la lengua y si es borrador. */
+  filters: Record<string, string[] | undefined>;
 }
 interface Resultado {
   results: { id: string; data: () => Promise<Datos> }[];
@@ -103,32 +106,31 @@ export function iniciarExplorar(raiz: HTMLElement) {
     const enlace = li.querySelector<HTMLAnchorElement>("[data-titulo]")!;
     enlace.href = d.url;
     enlace.textContent = d.meta.title ?? d.url;
-    poner("[data-tipo]", textos.tipos[d.meta.tipo ?? ""]);
-    poner("[data-lugar]", d.meta.lugar);
-    poner("[data-borrador]", d.meta.borrador && textos.borrador);
+    const [tipo, lugar, lengua, borrador] = ["tipo", "lugar", "lengua", "borrador"].map((x) => d.filters[x]?.[0]);
+    poner("[data-tipo]", textos.tipos[tipo ?? ""]);
+    poner("[data-lugar]", lugar);
+    poner("[data-borrador]", borrador && textos.borrador);
     if (d.meta.capacidad) {
       // El objetivo de un camino es una frase entera; en lo demás es una lista de verbos, que pide su rótulo.
-      li.querySelector<HTMLElement>("[data-capacidad] strong")!.hidden = d.meta.tipo === "camino";
+      li.querySelector<HTMLElement>("[data-capacidad] strong")!.hidden = tipo === "camino";
       poner("[data-capacidad] span", d.meta.capacidad);
       li.querySelector<HTMLElement>("[data-capacidad]")!.hidden = false;
     }
-    if (d.meta.lengua) {
+    if (lengua) {
       poner("[data-original]", textos.original);
-      for (const el of li.querySelectorAll<HTMLElement>("[data-titulo], [data-capacidad] span, [data-extracto]")) el.lang = d.meta.lengua;
+      for (const el of li.querySelectorAll<HTMLElement>("[data-titulo], [data-capacidad] span, [data-extracto]")) el.lang = lengua;
     }
     if (conExtracto) {
       const extracto = li.querySelector<HTMLElement>("[data-extracto]")!;
       extracto.append(
-        ...extractoDe(d.content, d.locations).flatMap(({ texto, marcada }) => {
+        ...extractoDe(d.content, d.locations, d.meta.capacidad).flatMap(({ texto, marcada }) => {
           if (!marcada) return [texto];
           const mark = document.createElement("mark");
           mark.textContent = texto.trim();
           return [texto.startsWith(" ") ? " " : "", mark];
         }),
       );
-      const texto = extracto.textContent!.replace(/^…|…$/g, "").trim();
-      const repetido = !!d.meta.capacidad && (texto.startsWith(d.meta.capacidad.slice(0, 60)) || d.meta.capacidad.includes(texto));
-      extracto.hidden = repetido || !extracto.querySelector("mark");
+      extracto.hidden = !extracto.querySelector("mark");
     }
     return li;
   }
@@ -146,7 +148,7 @@ export function iniciarExplorar(raiz: HTMLElement) {
   /** Las palabras que coincidieron en un resultado, más las de sus datos, que también se buscan. */
   const halladas = (d: Datos) => {
     const palabras = d.content.split(/\s+/);
-    return [...d.locations.map((i) => palabras[i] ?? ""), d.meta.title ?? "", d.meta.lugar ?? "", d.meta.capacidad ?? ""];
+    return [...d.locations.map((i) => palabras[i] ?? ""), d.meta.title ?? "", d.meta.capacidad ?? ""];
   };
 
   function fallo(mio: number) {
@@ -212,7 +214,10 @@ export function iniciarExplorar(raiz: HTMLElement) {
     }
   }
 
-  const elegir = (tipo: Tipo | null) => (form.elements.namedItem("tipo") as RadioNodeList).value = tipo ?? "";
+  // Uno por uno: asignar "" al grupo entero (RadioNodeList.value) no marca «Todo».
+  const elegir = (tipo: Tipo | null) => {
+    for (const r of form.querySelectorAll<HTMLInputElement>("input[type=radio]")) r.checked = r.value === (tipo ?? "");
+  };
   let reloj: ReturnType<typeof setTimeout> | undefined;
   const yaMismo = () => {
     clearTimeout(reloj);

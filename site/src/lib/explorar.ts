@@ -8,6 +8,7 @@ import {
   numeroDesafio, original, todasLasMaterias, urlEn, type Materia,
 } from "./contenido.ts";
 import { paginaDeRegistro, type Registro } from "./explorar-registro.ts";
+import { sinFuentes, sinPlantilla } from "./explorar-texto.ts";
 import { enLista } from "./traductor.ts";
 
 const lista = (x: (string | undefined)[]) => x.filter((y): y is string => !!y);
@@ -84,7 +85,8 @@ function leer(idioma: string): Registro[] {
       temas: lista([c.descripcion]), cuerpo: inicioCurso(c, idioma)?.html ?? "", ...borrador,
     }, ...partes);
   }
-  return salida;
+  const cuerpos = sinPlantilla(salida.map((r) => sinFuentes(r.cuerpo)));
+  return salida.map((r, i) => ({ ...r, cuerpo: cuerpos[i] }));
 }
 
 // De lo que escribe Pagefind solo van la búsqueda y sus datos: la interfaz es la del sitio, y la búsqueda corre sin su

@@ -872,7 +872,12 @@ async function probarIndiceExplorar() {
         assert.ok(!/http-equiv="refresh"/.test(htmls.get(pathname).slice(0, 600)), `${url} es una redirección`);
         if (hash) assert.ok(htmls.get(pathname).includes(`id="${hash.slice(1)}"`), `${url}: no está el ancla`);
       }
-      const clasesDelIndice = new Set(registros.filter((r) => r.meta.tipo === "clase").map((r) => r.url));
+      // Lo que solo dice dónde está algo no se busca, y las fuentes quedan en la página, no en el índice.
+      for (const r of registros) {
+        assert.deepEqual(Object.keys(r.meta).filter((k) => !["title", "capacidad", "image", "image_alt"].includes(k)), [], `${r.url}: Pagefind busca en un dato que solo se muestra`);
+        assert.doesNotMatch(r.content, /(^|[.!?…] )(Fuentes?|Sources?|Solo consulta|Reference only)[:.] .{0,300}(CC BY|[Ss]olo enlace|[Ll]ink only)/, `${r.url}: hay fuentes en el índice`);
+      }
+      const clasesDelIndice = new Set(registros.filter((r) => r.filters.tipo[0] === "clase").map((r) => r.url));
       // Las clases de un tramo común están en cada camino que lo usa: en el índice, una sola vez.
       const comunes = new Set(lista.filter((r) => r.startsWith("/en/") === (idioma === "en")).map((r) => r.replace(/^(\/en)?\/[^/]+/, "")));
       assert.equal(clasesDelIndice.size >= comunes.size, true, `el índice en ${idioma} tiene ${clasesDelIndice.size} clases de ${comunes.size}`);
@@ -904,7 +909,7 @@ async function probarExplorar(page, api) {
   const titulos = page.locator("[data-lista] [data-titulo]");
   const terminado = () => page.waitForFunction(() => /\d/.test(document.querySelector("[data-estado]").textContent));
   // La del título más largo: la búsqueda más precisa, y siempre la misma con el mismo contenido.
-  const clase = registros.filter((r) => r.meta.tipo === "clase").sort((a, b) => b.meta.title.length - a.meta.title.length || a.url.localeCompare(b.url))[0];
+  const clase = registros.filter((r) => r.filters.tipo[0] === "clase").sort((a, b) => b.meta.title.length - a.meta.title.length || a.url.localeCompare(b.url))[0];
   await campo.fill(clase.meta.title);
   await terminado();
   const hrefs = await titulos.evaluateAll((as) => as.map((a) => a.getAttribute("href")));
@@ -923,7 +928,7 @@ async function probarExplorar(page, api) {
   await page.keyboard.press("ArrowRight");
   await terminado();
   const tipo = await page.locator('[name="tipo"]:checked').inputValue();
-  const deEse = registros.filter((r) => r.meta.tipo === tipo);
+  const deEse = registros.filter((r) => r.filters.tipo[0] === tipo);
   assert.equal(Number((await estado.textContent()).match(/\d+/)[0]), deEse.length, `sin palabras, el filtro ${tipo} no muestra todo lo de ese tipo`);
   assert.equal(new URL(page.url()).hash, `#tipo=${tipo}`);
   assert.equal(new URL(page.url()).search, "", "la búsqueda no viaja al servidor");
@@ -936,8 +941,27 @@ async function probarExplorar(page, api) {
   assert.equal(await campo.inputValue(), clase.meta.title, "al recargar se pierde la búsqueda");
   assert.equal(await page.locator('[name="tipo"]:checked').inputValue(), "clase");
 
+  // Otra búsqueda en la dirección, sin tipo: vuelve a «Todo». Lo mismo al tocar «Buscar en todo».
+  await page.evaluate((q) => (location.hash = `#${new URLSearchParams({ q })}`), clase.meta.title);
+  await page.waitForFunction(() => document.querySelector('[name="tipo"]:checked').value === "", null, { timeout: 5000 });
+  await terminado();
+  assert.doesNotMatch(new URL(page.url()).hash, /tipo=/, "una búsqueda sin tipo se queda con el filtro anterior");
+
+  // «agente» encuentra las clases que lo dicen, no todas las de un camino que lo dice en su título.
+  const [palabra, raizDe] = idioma === "en" ? ["agent", /agent/i] : ["agente", /agent/i];
+  const queLoDicen = registros.filter((r) => r.filters.tipo[0] === "clase" && raizDe.test(`${r.meta.title} ${r.meta.capacidad ?? ""} ${r.content}`)).length;
+  await campo.fill(palabra);
+  await page.waitForFunction((q) => location.hash === `#q=${q}`, palabra);
+  await terminado();
+  assert.ok((await cuenta("clase")) <= queLoDicen, `«${palabra}» trae ${await cuenta("clase")} clases y solo ${queLoDicen} lo dicen`);
+  // «phishing» muestra una explicación, no la bibliografía.
+  await campo.fill("phishing");
+  await page.waitForFunction(() => location.hash === "#q=phishing");
+  await terminado();
+  for (const x of await page.locator("[data-extracto]:visible").allTextContents()) assert.doesNotMatch(x, /CC BY|Argentina\.gob\.ar|(Fuentes?|Sources?):/, "el extracto es una fuente");
+
   // Un tipo con más de una tanda, si lo hay.
-  const cuantos = Object.entries(Object.groupBy(registros, (r) => r.meta.tipo)).find(([, rs]) => rs.length > 10);
+  const cuantos = Object.entries(Object.groupBy(registros, (r) => r.filters.tipo[0])).find(([, rs]) => rs.length > 10);
   if (cuantos) {
     await campo.fill("");
     await page.locator(`[name="tipo"][value="${cuantos[0]}"]`).check();

@@ -21,7 +21,7 @@ export interface Registro {
   capacidades: string[];
   /** De qué trata: los contenidos de un tramo, lo que se entiende en una clase. */
   temas: string[];
-  /** El texto para leer, ya en HTML. Nunca soluciones, preguntas ni errores plantados. */
+  /** El texto para leer, ya en HTML. Nunca soluciones, preguntas ni errores plantados; tampoco fuentes ni plantilla (explorar-texto.ts). */
   cuerpo: string;
   /** El idioma del texto, si no es el de la página porque falta traducirlo. */
   sinTraducir?: string;
@@ -37,16 +37,19 @@ const plano = (md: string) => md.replace(/[`*]+/g, "").replace(/\s+/g, " ").trim
  * vale cada parte. Lo que se puede hacer y los temas valen más que una palabra suelta en una lectura.
  */
 export function paginaDeRegistro(r: Registro, idioma: string, orden: number): string {
-  const meta = (nombre: string, valor?: string) => (valor ? `<i data-pagefind-meta="${nombre}[data-v]" data-v="${escapar(valor)}"></i>` : "");
+  const dato = (clase: string) => (nombre: string, valor?: string) => (valor ? `<i data-pagefind-${clase}="${nombre}[data-v]" data-v="${escapar(valor)}"></i>` : "");
+  const [meta, filtro] = [dato("meta"), dato("filter")];
   const lista = (textos: string[], peso: number) => textos.map((x) => `<p data-pagefind-weight="${peso}">${escapar(conPunto(plano(x)))}</p>`).join("");
   return (
     `<!doctype html><html lang="${escapar(idioma)}"><body data-pagefind-body>` +
-    `<i data-pagefind-filter="tipo[data-v]" data-v="${r.tipo}"></i><i data-pagefind-sort="orden[data-v]" data-v="${orden}"></i>` +
-    meta("tipo", r.tipo) +
-    meta("lugar", r.lugar) +
+    // Pagefind busca también en los datos (meta), y el lugar repite el nombre del camino: «agente» traía todas las clases de
+    // un camino que lo dice en su título. Los filtros viajan con cada resultado y no se buscan.
+    filtro("tipo", r.tipo) +
+    filtro("lugar", r.lugar) +
+    filtro("lengua", r.sinTraducir) +
+    filtro("borrador", r.borrador ? "si" : undefined) +
+    `<i data-pagefind-sort="orden[data-v]" data-v="${orden}"></i>` +
     meta("capacidad", r.capacidades[0] && plano(r.capacidades[0])) +
-    meta("lengua", r.sinTraducir) +
-    meta("borrador", r.borrador ? "si" : undefined) +
     // Solo como dato: se busca igual, y el extracto de un resultado no repite el título que ya tiene arriba.
     `<h1 data-pagefind-meta="title" data-pagefind-ignore>${escapar(plano(r.titulo))}</h1>` +
     lista(r.capacidades, 5) +
@@ -133,16 +136,18 @@ export interface Trozo {
 }
 /**
  * El pedazo del texto con más palabras encontradas. Se arma acá y no con el extracto de Pagefind, que viene en HTML y
- * confunde un «&lt;» escrito en una lectura con un «<».
+ * confunde un «&lt;» escrito en una lectura con un «<». El texto empieza con la capacidad, que en el resultado ya se ve
+ * arriba (yaDicho): el extracto sale de lo que sigue, donde se explica.
  */
-export function extractoDe(content: string, locations: number[], largo = 24): Trozo[] {
-  if (!locations.length) return [];
+export function extractoDe(content: string, locations: number[], yaDicho = "", largo = 24): Trozo[] {
   const palabras = content.split(/\s+/);
-  const marcadas = new Set(locations);
-  const cuantas = (desde: number) => locations.filter((l) => l >= desde && l < desde + largo).length;
-  const desde = Math.max(0, locations.map((l) => Math.max(0, l - 4)).reduce((a, b) => (cuantas(b) > cuantas(a) ? b : a)));
+  const minimo = yaDicho && content.startsWith(yaDicho) ? yaDicho.split(/\s+/).length : 0;
+  const marcadas = new Set(locations.filter((l) => l >= minimo));
+  if (!marcadas.size) return [];
+  const cuantas = (desde: number) => [...marcadas].filter((l) => l >= desde && l < desde + largo).length;
+  const desde = [...marcadas].map((l) => Math.max(minimo, l - 4)).reduce((a, b) => (cuantas(b) > cuantas(a) ? b : a));
   const trozos = palabras.slice(desde, desde + largo).map((texto, i) => ({ texto: `${i ? " " : ""}${texto}`, marcada: marcadas.has(desde + i) }));
-  if (desde > 0) trozos.unshift({ texto: "…", marcada: false });
+  if (desde > minimo) trozos.unshift({ texto: "…", marcada: false });
   if (desde + largo < palabras.length) trozos.push({ texto: "…", marcada: false });
   return trozos;
 }

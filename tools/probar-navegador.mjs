@@ -3257,6 +3257,8 @@ async function probarProyecto(page, api) {
   // Qué hacer con lo marcado se dice una sola vez, después de la última lista (puede haber una por versión del proyecto): lo del
   // archivo o, si no lo trae, lo de la página.
   assert.equal(await proyecto.locator(".gufa-cotejo > ul:last-of-type ~ p").count(), 1);
+  const parrafos = await proyecto.locator(".gufa-cotejo > p").allTextContents();
+  assert.equal(new Set(parrafos.map((x) => x.trim())).size, parrafos.length, "un párrafo repetido, como la nota después de cada lista");
   for (const a of await proyecto.locator(".gufa-cotejo a").all()) assert.match(await a.getAttribute("href"), /^https:/);
   const antes = await page.evaluate(() => JSON.stringify(localStorage));
   for (const c of await casillas.all()) await c.press("Space");

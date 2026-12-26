@@ -3042,8 +3042,9 @@ async function probarProyecto(page, api) {
   if (deEjemplo) assert.equal(await casillas.count(), 2, "las casillas de la lista");
   // Sin nada del prompt ni de las citas, y con los enlaces relativos al repo.
   assert.equal(await proyecto.locator(".gufa-cotejo blockquote, .gufa-cotejo pre").count(), 0);
-  // Qué hacer con lo marcado se dice una sola vez: lo del archivo o, si no lo trae, lo de la página.
-  assert.equal(await proyecto.locator(".gufa-cotejo > ul ~ p").count(), 1);
+  // Qué hacer con lo marcado se dice una sola vez, después de la última lista (puede haber una por versión del proyecto): lo del
+  // archivo o, si no lo trae, lo de la página.
+  assert.equal(await proyecto.locator(".gufa-cotejo > ul:last-of-type ~ p").count(), 1);
   for (const a of await proyecto.locator(".gufa-cotejo a").all()) assert.match(await a.getAttribute("href"), /^https:/);
   const antes = await page.evaluate(() => JSON.stringify(localStorage));
   for (const c of await casillas.all()) await c.press("Space");

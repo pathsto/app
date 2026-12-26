@@ -346,6 +346,9 @@ test("tramo: la regla aprueba sus clases, y la materia pide además terminar las
   a = avanceDeCarrera(plan, progreso({}), marca({ fecha }));
   assert.deepEqual([a.get("seg").estado, a.get("seg").aprobadaAntes, a.get("seg").tramo], ["aprobada", fecha, undefined]);
   assert.equal(a.get("cripto").estado, "disponible");
+  // También si hoy cumple la regla de esas clases: dice desde cuándo está aprobado el tramo entero.
+  a = avanceDeCarrera(plan, progreso({}), () => ({ ...marca({ fecha })(), verdaderoFalso: true }));
+  assert.deepEqual([a.get("seg").estado, a.get("seg").aprobadaAntes], ["aprobada", fecha]);
 
   // Sin tramo, la materia no lleva tramo.
   assert.equal(avanceDeCarrera([materia("x", 1, [], { ambito: "una", clasesEnPrograma: 1, clases: [], evaluacion: { ...regla, clases: undefined } })], progreso({})).get("x").tramo, undefined);

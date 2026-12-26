@@ -83,10 +83,10 @@ Un tramo sin verdadero o falso ni casos sigue con la regla de siempre: aprobada 
 - La fecha sale de los intentos: el día en que se completó lo que faltaba. Si no se puede leer, no se guarda ninguna marca, y cuentan los intentos como siempre.
 - Una vez guardada, su fecha no cambia, salvo al juntar dos dispositivos: queda la más vieja.
 - Vale para lo mismo que cubría o menos. Si la evaluación pasa a cubrir más clases, la marca no las da por aprobadas.
-- Cada intento nuevo guarda qué cubría la evaluación (`cubre`: los números de sus clases, o `"todo"`). Una marca más amplia sale solo de intentos que ya cubrían eso. Un intento de antes, sin `cubre`, sirve solo si todavía no hay ninguna marca. Mientras los intentos estén guardados y alcancen para la regla de hoy, el tramo se sigue mostrando aprobado, haya o no marca.
+- Cada intento nuevo guarda qué cubría la evaluación (`cubre`: los números de sus clases, o `"todo"`). Una marca más amplia sale solo de intentos que ya cubrían eso. Un intento de antes, sin `cubre`, sirve solo si todavía no hay ninguna marca. Mientras los intentos guardados alcancen para la regla de hoy, el tramo se sigue mostrando aprobado aunque la marca cubra menos, y las páginas avisan que lo que se haya sumado no está evaluado.
 - Si la evaluación cubría el tramo entero y pasa a cubrir solo algunas clases, el tramo sigue aprobado.
 - Límites: con una evaluación de algunas clases, el resto del tramo se aprueba terminándolo, sin marca. Si se suma una clase al programa, vuelve a faltar. Si al tramo se le saca la evaluación, rige la regla de terminar las clases.
-- Si después cambia lo que pide la evaluación, el tramo sigue aprobado, y Evaluarte y Mi avance dicen cuándo se aprobó y que lo que se haya sumado no está evaluado.
+- Si después cambia lo que pide la evaluación y cubre lo mismo o menos, el tramo sigue aprobado, y Evaluarte y Mi avance dicen cuándo se aprobó y que lo que se haya sumado no está evaluado.
 - La escriben Mi avance y las dos páginas de la evaluación, con la misma función (`evaluacionLocal` en `site/src/lib/evaluarte-cliente.ts`). Lo aprobado antes de que existiera la marca se guarda la primera vez que se abre una de esas páginas.
 - Es parte del avance: viaja con la llave y en el archivo de respaldo, y se borra con lo demás.
 

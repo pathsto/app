@@ -172,10 +172,18 @@ function marcaQueVale(r: ReglaEvaluacion, d: LoQueCuenta): MarcaAprobada | undef
 }
 
 /**
- * Si cuenta como aprobada solo por la marca: con los intentos de este navegador, hoy no cumpliría la regla (cambió, o los
- * intentos ya no están). Las páginas dicen la fecha, para no dar por evaluado lo que se haya sumado después.
+ * La aprobación guardada, si lo que se aprobó puede no ser lo que se pide hoy: con los intentos de este navegador hoy no
+ * cumpliría la regla (cambió, o los intentos ya no están), o la cumple con intentos de cuando la evaluación cubría menos. Las
+ * páginas dicen la fecha, para no dar por evaluado lo que se haya sumado después.
  */
-export const aprobadaAntes = (r: ReglaEvaluacion, d: LoQueCuenta): MarcaAprobada | undefined => (faltaHoy(r, d).length ? marcaQueVale(r, d) : undefined);
+export function aprobadaAntes(r: ReglaEvaluacion, d: LoQueCuenta): MarcaAprobada | undefined {
+  const vale = marcaQueVale(r, d);
+  if (faltaHoy(r, d).length) return vale;
+  return vale ? undefined : [...(d.aprobadas ?? [])].sort((a, b) => Date.parse(b.fecha) - Date.parse(a.fecha))[0];
+}
+
+/** La aprobación del tramo entero, si la evaluación ahora cubre solo algunas clases: el tramo sigue aprobado. */
+export const aprobadaEntera = (r: ReglaEvaluacion, d: LoQueCuenta | undefined): MarcaAprobada | undefined => (r.clases?.length ? d?.aprobadas?.find((m) => !m.clases) : undefined);
 
 /** Cuándo se cumplió la regla por primera vez, según los intentos. null si no se cumple o si no se puede saber cuándo. */
 export function fechaDeAprobacion(r: ReglaEvaluacion, d: LoQueCuenta): string | null {
@@ -228,7 +236,7 @@ export interface Intento {
   cubre?: Cubre;
 }
 
-/** Cuántos intentos del verdadero o falso guarda el navegador por materia, además del primero aprobado. */
+/** Cuántos intentos del verdadero o falso guarda el navegador por materia, además de los primeros aprobados (recortarIntentos). */
 export const INTENTOS_VF = 20;
 
 /** El primer intento aprobado, por fecha. Uno sin una fecha que se pueda leer cuenta, pero va último. */
@@ -237,10 +245,11 @@ export const primerAprobado = (intentos: Intento[]): Intento | undefined => {
   return intentos.filter((i) => i?.aprobado).reduce<Intento | undefined>((a, b) => (a && ms(a) <= ms(b) ? a : b), undefined);
 };
 
-/** Los últimos intentos y, si quedó más atrás, el primero aprobado: recortar no puede borrar una aprobación. */
+/** Los últimos intentos y, si quedó más atrás, el primero aprobado de cada cosa que cubrió la evaluación: recortar no puede borrar una aprobación. */
 export function recortarIntentos(intentos: Intento[], n = INTENTOS_VF): Intento[] {
-  const ultimos = intentos.slice(-n), aprobado = primerAprobado(intentos);
-  return aprobado && !ultimos.includes(aprobado) ? [aprobado, ...ultimos] : ultimos;
+  const cubre = (i: Intento) => String(leerCubre(i?.cubre));
+  const quedan = new Set([...new Set(intentos.map(cubre))].map((c) => primerAprobado(intentos.filter((i) => cubre(i) === c))));
+  return intentos.filter((i, k) => k >= intentos.length - n || quedan.has(i));
 }
 
 /** Lo que mira la regla, con los intentos guardados del verdadero o falso y de la lista. */

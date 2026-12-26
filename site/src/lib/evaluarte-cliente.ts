@@ -5,7 +5,7 @@
 // Todo queda en este navegador y viaja con la llave de «Llevar mi avance» si hay una (llevar.ts).
 import { copiar } from "./copiar";
 import { tPagina } from "./textos";
-import { aprobadaAntes, cubreDe, datosDe, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, leerIntento, leerMarcas, marcasNuevas, nivelDeCriterio, recortarIntentos, textoTramo, usaEvaluacion, type DatosEvaluacion, type Intento, type IntentoLista, type ReglaEvaluacion } from "./aprobacion";
+import { aprobadaAntes, aprobadaEntera, cubreDe, datosDe, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, leerIntento, leerMarcas, marcasNuevas, nivelDeCriterio, recortarIntentos, textoTramo, usaEvaluacion, type DatosEvaluacion, type Intento, type IntentoLista, type ReglaEvaluacion } from "./aprobacion";
 
 /** Dónde guarda este navegador lo de la evaluación de una materia: gufa:<ámbito>:<materia>/evaluacion[:parte]. */
 export const claveEvaluacion = (ambito: string, materia: string, parte?: string) => `gufa:${ambito}:${materia}/evaluacion${parte ? `:${parte}` : ""}`;
@@ -138,10 +138,11 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     if (!estado || !usaEvaluacion(regla)) return;
     const datos = evaluacionLocal(ambito, materia, regla);
     const falta = faltaParaAprobar(regla, datos);
-    const antes = aprobadaAntes(regla, datos);
+    const entera = aprobadaEntera(regla, datos);
+    const antes = entera ?? aprobadaAntes(regla, datos);
     // Con un tramo, cumplir la regla aprueba esas clases y no la materia entera.
     const aprobada = regla.clases?.length ? textoTramo(t, "evaluarte.tramo.aprobada", regla.clases) : t("evaluarte.regla.aprobada");
-    if (!falta.length) estado.textContent = antes ? `${regla.clases?.length ? aprobada : t("evaluarte.regla.cuenta")} ${t("evaluarte.regla.aprobadaAntes", { fecha: fecha(antes.fecha) })}` : aprobada;
+    if (!falta.length) estado.textContent = antes ? `${regla.clases?.length && !entera ? aprobada : t("evaluarte.regla.cuenta")} ${t("evaluarte.regla.aprobadaAntes", { fecha: fecha(antes.fecha) })}` : aprobada;
     else {
       // «Para aprobar esta materia te falta:» y una lista con un link a cada cosa.
       const links: Record<string, { texto: string; href: string }> = JSON.parse(raiz.dataset.falta ?? "{}");

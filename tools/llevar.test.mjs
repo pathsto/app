@@ -81,6 +81,11 @@ test("que un tramo está aprobado viaja, y al juntar queda la fecha más vieja",
   assert.deepEqual(leerArchivo(J(archivoDe(con(vieja)))), con(vieja), "va en el respaldo");
 });
 
+test("de un intento repetido queda el que dice qué cubría la evaluación, esté de qué lado esté", () => {
+  const k = "gufa:e:contar/evaluacion:intentos", sin = { id: "x", fecha: "2026-05-01T00:00:00.000Z" }, con = { ...sin, cubre: "todo" };
+  for (const [l, r] of [[sin, con], [con, sin]]) assert.deepEqual(JSON.parse(juntar({ [k]: J({ intentos: [l] }) }, { [k]: J({ intentos: [r] }) }).avance[k]).intentos, [con]);
+});
+
 test("entregas: de dos distintas queda la más nueva, aunque sea la de allá; sin fecha, gana la que la tiene", () => {
   const clase = (entregas, entregadas) => J({ completos: ["p"], fechas: {}, entregas, ...(entregadas ? { entregadas } : {}), autoev: {} });
   // Este navegador tiene la v1 vieja; el servidor, la v2. Juntar no puede volver a la v1.

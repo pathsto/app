@@ -149,14 +149,17 @@ function juntarDesafios(local: Record<string, unknown>, remoto: Record<string, u
   return salida;
 }
 
-/** Junta dos listas por una clave de cada elemento, sin repetir: de los repetidos, el de este navegador. */
+/**
+ * Junta dos listas por una clave de cada elemento, sin repetir: de los repetidos, el de este navegador, salvo que solo el
+ * otro diga qué cubría la evaluación (una versión vieja del sitio borra ese dato al guardar).
+ */
 function juntarLista(local: unknown, remoto: unknown, clave: (x: Record<string, unknown>) => string | null): unknown[] {
   const vistos = new Map<string, unknown>();
   const sinClave: unknown[] = [];
   for (const x of [...(Array.isArray(local) ? local : []), ...(Array.isArray(remoto) ? remoto : [])]) {
     const k = clave(objeto(x));
     if (k === null) sinClave.push(x);
-    else if (!vistos.has(k)) vistos.set(k, x);
+    else if (!vistos.has(k) || (!("cubre" in objeto(vistos.get(k))) && "cubre" in objeto(x))) vistos.set(k, x);
   }
   const fecha = (x: unknown) => String(objeto(x).fecha ?? "");
   return [...vistos.values(), ...sinClave].sort((a, b) => fecha(a).localeCompare(fecha(b)));

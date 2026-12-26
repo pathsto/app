@@ -246,6 +246,7 @@ test("marcasNuevas: la aprobación se guarda una vez, sin moverle la fecha ni am
   for (const r of [con(1, 2, 3, 4), soloVf]) {
     assert.equal(marcasNuevas(r, viejo, [], primera), null);
     assert.deepEqual(faltaParaAprobar(r, datosDe(viejo, [], primera)), []);
+    assert.deepEqual(aprobadaAntes(r, datosDe(viejo, [], primera)), primera[0], "y dice desde cuándo, porque lo nuevo no está evaluado");
   }
   // Uno nuevo, de cuando ya cubría todo, sí.
   assert.deepEqual(marcasNuevas(soloVf, [...viejo, vf(mayo(9), { cubre: "todo" })], [], primera), [{ fecha: mayo(9) }, ...primera]);
@@ -261,6 +262,14 @@ test("marcasNuevas: la aprobación se guarda una vez, sin moverle la fecha ni am
   assert.equal(marcasNuevas(floja, [vf(mayo(1))], lista, [])[0].fecha, mayo(3), "sin nada guardado, saldría esta");
   assert.deepEqual(marcasNuevas(regla, [vf(mayo(1))], lista, []), [{ fecha: mayo(21) }]);
   assert.equal(marcasNuevas(floja, [vf(mayo(1))], lista, [{ fecha: mayo(21) }]), null);
+  const todo = (x) => ({ ...x, cubre: "todo" });
+  assert.equal(marcasNuevas(floja, [todo(vf(mayo(1)))], lista.map(todo), [{ fecha: mayo(21) }]), null, "tampoco con intentos que dicen qué cubrían");
+
+  // La prueba nueva, aprobada, no se recorta por haber una vieja: sirve para cuando se completen los casos.
+  let muchos = [vf(mayo(1)), vf(mayo(9), { cubre: "todo" })];
+  for (let d = 0; d < 25; d++) muchos = recortarIntentos([...muchos, vf(mayo(10), { aprobado: false, cubre: "todo" })]);
+  assert.deepEqual([muchos.length, muchos.filter((i) => i.aprobado).map((i) => i.fecha)], [22, [mayo(1), mayo(9)]]);
+  assert.deepEqual(marcasNuevas(regla, muchos, par({ cubre: "todo" }), primera), [{ fecha: mayo(21) }, ...primera]);
 });
 
 test("leerMarcas y juntarMarcas: lo que no se entiende no aprueba, y de cada cosa queda la fecha más vieja", () => {

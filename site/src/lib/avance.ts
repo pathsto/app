@@ -9,7 +9,7 @@
 // «aprobada para vos» con la regla de aprobacion.ts. Las demás siguen con la de terminar todas las clases.
 // Si la evaluación cubre solo un tramo de clases (evaluacion.clases), la regla aprueba ese tramo; la materia cuenta como
 // aprobada cuando además terminó las demás clases del programa (publicadas y con todos sus pasos).
-import { aprobadaAntes, desafiosPasados, empezoEvaluacion, faltaParaAprobar, sinDatos, usaEvaluacion, type DatosEvaluacion, type Falta, type ReglaEvaluacion } from "./aprobacion.ts";
+import { aprobadaAntes, aprobadaEntera, desafiosPasados, empezoEvaluacion, faltaParaAprobar, sinDatos, usaEvaluacion, type DatosEvaluacion, type Falta, type ReglaEvaluacion } from "./aprobacion.ts";
 
 export interface MateriaDelPlan {
   id: string;
@@ -92,7 +92,7 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       if (usaEvaluacion(m.evaluacion) && m.ambito) {
         const faltaEvaluacion = faltaParaAprobar(m.evaluacion, datos ?? sinDatos());
         // Aprobó el tramo entero cuando la evaluación lo cubría: queda, aunque ahora cubra solo algunas clases.
-        const entera = m.evaluacion.clases?.length ? datos?.aprobadas?.find((a) => !a.clases)?.fecha : undefined;
+        const entera = aprobadaEntera(m.evaluacion, datos)?.fecha;
         const antes = entera ?? aprobadaAntes(m.evaluacion, datos ?? sinDatos())?.fecha;
         const algo = m.clases.some((c) => pasos(c) > 0) || empezoEvaluacion(datos);
         const enTramo = m.evaluacion.clases;

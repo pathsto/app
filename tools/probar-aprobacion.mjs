@@ -155,6 +155,32 @@ async function probar(navegador, pre, width, caso) {
   assert.equal((await leer(C, MARCA)).marcas.length, 1, `${caso}: queda al completar la regla`);
   assert.deepEqual((await leer(C, CLAVE)).intentos.at(-1).cubre, regla.clases ?? "todo", `${caso}: el intento dice qué cubría`);
   await estado(C, "recién aprobado", true);
+
+  // La evaluación pasó a cubrir más: lo aprobado se sigue viendo, sin guardarse como más amplio y con el aviso.
+  const parcial = { marcas: [{ fecha: hace(9), clases: [1] }] };
+  await poner(C, { [CLAVE]: { intentos: [vf(hace(9), true)] }, [`${CLAVE}:intentos`]: casos(12, 10), [MARCA]: parcial });
+  await estado(C, "cubre más que antes", true, true);
+  assert.deepEqual(await leer(C, MARCA), parcial, `${caso}: la aprobación guardada no se amplía`);
+
+  // Un intento de la lista también dice qué cubría.
+  await ir(C, "ejemplo/tramos/leer/evaluarte/");
+  await C.locator("#lista-caso").selectOption(id);
+  await C.locator("textarea[data-frase]").first().fill("porque sí");
+  await C.locator("#lista-guardar").click();
+  assert.deepEqual((await leer(C, `${CLAVE}:intentos`)).intentos.at(-1).cubre, regla.clases ?? "todo", `${caso}: el intento de la lista dice qué cubría`);
+
+  // Al revés: se aprobó el tramo entero y la evaluación pasó a cubrir una clase. Evaluarte dice que cuenta el tramo.
+  await poner(C, { [MARCA]: { marcas: [{ fecha: hace(9) }] } });
+  await C.route("**/evaluarte/", async (r) => {
+    const res = await r.fetch();
+    const html = await res.text(), con = html.replace(/data-regla="\{/, (x) => `${x}&quot;clases&quot;:[1],`);
+    assert.notEqual(con, html, "la página cambió: no se encontró data-regla");
+    await r.fulfill({ response: res, body: con });
+  });
+  await ir(C, "ejemplo/tramos/leer/evaluarte/");
+  const cuenta = C.locator("#evaluarte-estado.ok");
+  await cuenta.waitFor({ state: "visible" });
+  assert.match(await cuenta.textContent(), en ? /^The \S+ counts as passed for you\. With what/ : /^El tramo cuenta como aprobado para vos\. Con lo que/, `${caso}: cubre menos que antes`);
   assert.deepEqual(errores, [], caso);
   for (const p of [A, B, C]) await p.context().close();
   console.log(`ok ${caso} (una vez aprobado, queda)`);

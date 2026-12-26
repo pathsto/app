@@ -1,6 +1,6 @@
 // «Llevar mi avance» sin cuentas (docs/llevar-avance.md): qué parte de lo que guarda este navegador es avance, cómo se
 // juntan dos avances (el de este navegador y el que llega de otro dispositivo o de un archivo) y el archivo de respaldo.
-// Sin DOM ni dependencias: se prueba con node --test (tools/llevar.test.mjs).
+// Sin DOM: se prueba con node --test (tools/llevar.test.mjs).
 //
 // El avance es lo que guardan las páginas en localStorage con claves gufa:… (ver clase.ts, capsulas-cliente.ts,
 // evaluarte-cliente.ts, verdadero-falso-cliente.ts, repaso-cliente.ts, desafio-cliente.ts), menos las preferencias de
@@ -11,8 +11,11 @@
 // (cada entrega guarda cuándo se escribió, en «entregadas»); de un repaso de cápsulas, la fecha más nueva. De una
 // respuesta que está en los dos lados, la de este navegador. Las listas con id (intentos, respuestas del verdadero o
 // falso) se juntan sin repetir; de la prueba de un desafío, la más nueva, y desmarcar un desafío deja una marca con fecha
-// («desmarcadas») que viaja y le gana a una prueba más vieja. Del alias (gufa:alias, avisos.ts), el escrito más nuevo. Por eso se puede juntar las veces que haga falta: la
+// («desmarcadas») que viaja y le gana a una prueba más vieja. De una aprobación (…/evaluacion:aprobada), la fecha más
+// vieja. Del alias (gufa:alias, avisos.ts), el escrito más nuevo. Por eso se puede juntar las veces que haga falta: la
 // segunda vez no cambia nada.
+
+import { juntarMarcas, leerMarcas } from "./aprobacion.ts";
 
 /** Las preferencias de este dispositivo: empiezan con gufa: pero no son avance y no viajan. */
 const PREFERENCIAS = [/^gufa:vista$/, /^gufa:contenidos$/, /^gufa:letra$/, /^gufa:sesion$/, /^gufa:voz:/];
@@ -177,6 +180,8 @@ function juntarValor(clave: string, local: string, remoto: string): string {
   } else if (/\/evaluacion:(intentos|respuestas)$/.test(clave)) {
     const campo = clave.endsWith(":intentos") ? "intentos" : "respuestas";
     junto = { ...ro, ...lo, [campo]: juntarLista(lo[campo], ro[campo], (x) => (typeof x.id === "string" ? x.id : null)) };
+  } else if (/\/evaluacion:aprobada$/.test(clave)) {
+    junto = { ...ro, ...lo, marcas: juntarMarcas(leerMarcas(lo), leerMarcas(ro)) };
   } else if (/\/desafios$/.test(clave)) {
     junto = juntarDesafios(lo, ro);
   } else if ("completos" in lo || "completos" in ro || "autoev" in lo || "autoev" in ro) {

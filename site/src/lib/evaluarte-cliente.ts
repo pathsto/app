@@ -5,20 +5,12 @@
 // Todo queda en este navegador y viaja con la llave de «Llevar mi avance» si hay una (llevar.ts).
 import { copiar } from "./copiar";
 import { tPagina } from "./textos";
-import { faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, leerIntento, nivelDeCriterio, textoTramo, usaEvaluacion, type IntentoLista, type ReglaEvaluacion } from "./aprobacion";
+import { aprobadaAntes, faltaParaAprobar, fechaDeAprobacion, intentoSuficiente, intentoSuficienteEnLoDado, juntarMarcas, leerIntento, leerMarcas, nivelDeCriterio, primerAprobado, recortarIntentos, textoTramo, usaEvaluacion, type DatosEvaluacion, type Intento, type IntentoLista, type ReglaEvaluacion } from "./aprobacion";
 
 /** Dónde guarda este navegador lo de la evaluación de una materia: gufa:<ámbito>:<materia>/evaluacion[:parte]. */
 export const claveEvaluacion = (ambito: string, materia: string, parte?: string) => `gufa:${ambito}:${materia}/evaluacion${parte ? `:${parte}` : ""}`;
 
-export interface Intento {
-  fecha: string;
-  puntaje: number;
-  total: number;
-  aprueba: number;
-  aprobado: boolean;
-  /** Si fue una prueba de lo enseñado hasta ahora, sin todos los criterios: no aprueba. */
-  parcial?: boolean;
-}
+export type { Intento };
 
 /** Cuántos intentos de la lista guarda este navegador por materia. */
 const INTENTOS_LISTA = 100;
@@ -45,8 +37,26 @@ export function intentosLocales(ambito: string, materia: string): Intento[] {
   return Array.isArray(v?.intentos) ? (v.intentos as Intento[]) : [];
 }
 
-/** Si este navegador tiene algún intento aprobado del verdadero o falso. */
-export const vfAprobadoLocal = (ambito: string, materia: string) => intentosLocales(ambito, materia).some((i) => i.aprobado);
+/** Suma un intento del verdadero o falso a los de este navegador. Tira si no se pudo guardar. */
+export function guardarIntentoLocal(ambito: string, materia: string, intento: Intento) {
+  localStorage.setItem(claveEvaluacion(ambito, materia), JSON.stringify({ intentos: recortarIntentos([...intentosLocales(ambito, materia), intento]) }));
+}
+
+/**
+ * Lo de la evaluación de una materia en este navegador. Con la regla, si los intentos la cumplen, guarda que se aprobó y
+ * cuándo (…/evaluacion:aprobada), así la aprobación no depende de que esos intentos sigan ni de que la regla no cambie. Es
+ * el único lugar que escribe esa marca: lo usan Mi avance y las dos páginas de la evaluación.
+ */
+export function evaluacionLocal(ambito: string, materia: string, regla?: ReglaEvaluacion): Omit<DatosEvaluacion, "desafios"> {
+  const clave = claveEvaluacion(ambito, materia, "aprobada");
+  const aprobado = primerAprobado(intentosLocales(ambito, materia));
+  const datos = { verdaderoFalso: !!aprobado, ...(aprobado ? { verdaderoFalsoFecha: aprobado.fecha } : {}), intentos: intentosListaLocales(ambito, materia), aprobadas: leerMarcas(leerJson(clave)) };
+  const fecha = regla && fechaDeAprobacion(regla, datos);
+  if (!fecha) return datos;
+  const aprobadas = juntarMarcas(datos.aprobadas, [{ fecha, ...(regla.clases ? { clases: regla.clases } : {}) }]);
+  if (JSON.stringify(aprobadas) !== JSON.stringify(datos.aprobadas)) escribir(clave, { marcas: aprobadas });
+  return { ...datos, aprobadas };
+}
 
 /** Los intentos de la lista guardados en este navegador, del más viejo al último. */
 export function intentosListaLocales(ambito: string, materia: string): IntentoLista[] {
@@ -128,11 +138,12 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
   const estado = raiz.querySelector<HTMLElement>("#evaluarte-estado");
   const mostrarEstado = () => {
     if (!estado || !usaEvaluacion(regla)) return;
-    const intentos = intentosListaLocales(ambito, materia);
-    const falta = faltaParaAprobar(regla, { verdaderoFalso: vfAprobadoLocal(ambito, materia), intentos });
+    const datos = evaluacionLocal(ambito, materia, regla);
+    const falta = faltaParaAprobar(regla, datos);
+    const antes = aprobadaAntes(regla, datos);
     // Con un tramo, cumplir la regla aprueba esas clases y no la materia entera.
     const aprobada = regla.clases?.length ? textoTramo(t, "evaluarte.tramo.aprobada", regla.clases) : t("evaluarte.regla.aprobada");
-    if (!falta.length) estado.textContent = aprobada;
+    if (!falta.length) estado.textContent = antes ? `${regla.clases?.length ? aprobada : t("evaluarte.regla.cuenta")} ${t("evaluarte.regla.aprobadaAntes", { fecha: fecha(antes.fecha) })}` : aprobada;
     else {
       // «Para aprobar esta materia te falta:» y una lista con un link a cada cosa.
       const links: Record<string, { texto: string; href: string }> = JSON.parse(raiz.dataset.falta ?? "{}");

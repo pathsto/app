@@ -78,6 +78,14 @@ Un criterio en «todavía no» no se compensa con otro en «destacado» ni con e
 
 Un tramo sin verdadero o falso ni casos sigue con la regla de siempre: aprobada cuando terminó todas las clases de su programa. En una con evaluación, terminar las clases no alcanza ni hace falta. Hacer algo de la evaluación la pone «en curso». El cuadrado de Mi avance mide lo recorrido (los pasos de las clases publicadas) y se pinta completo solo si está aprobada; lo demostrado se ve aparte, por criterio (ver «Repaso y lo demostrado en Mi avance»). Las correlativas se desbloquean con esta aprobación. Mi avance muestra solo esta aprobación y la explica en una línea.
 
+**Una vez aprobado, queda.** La primera vez que los intentos cumplen la regla, el navegador guarda cuándo en `gufa:<ámbito>:<tramo>/evaluacion:aprobada`: `{ marcas: [{ fecha, clases? }] }`, con las `clases` de la evaluación si no cubre el tramo entero.
+
+- La fecha sale de los intentos: el día en que se completó lo que faltaba. Si no se puede leer, no se guarda ninguna marca, y cuentan los intentos como siempre.
+- Vale para lo mismo que cubría o menos. Si la evaluación pasa a cubrir más clases, la marca no las da por aprobadas.
+- Si después cambia lo que pide la evaluación, el tramo sigue aprobado, y Evaluarte y Mi avance dicen cuándo se aprobó y que lo que se haya sumado no está evaluado.
+- La escriben Mi avance y las dos páginas de la evaluación, con la misma función (`evaluacionLocal` en `site/src/lib/evaluarte-cliente.ts`). Lo aprobado antes de que existiera la marca se guarda la primera vez que se abre una de esas páginas.
+- Es parte del avance: viaja con la llave y en el archivo de respaldo, y se borra con lo demás.
+
 ## Un tramo de clases
 
 Un tramo puede tener un kit que cubre solo algunas clases, por ejemplo las de la primera mitad. Entonces `evaluacion.clases` dice cuáles (`"clases": [1, 2, 3, 4, 5, 6, 7]`), y la regla de arriba aprueba esas clases, no el tramo entero:
@@ -125,7 +133,7 @@ Los desafíos corren en la máquina de quien estudia (`bash desafiar.sh` y `bash
 - El requisito se define en un solo lugar: `reglas()` y `evaluar()` de `tools/verdadero-falso.mjs`, con los datos de `tramo.json`. La página de la evaluación (la regla de «aprobado para vos» y el link a la prueba) y la de la prueba lo dicen con el mismo texto (`vf.requisito`, armado en `site/src/lib/verdadero-falso.ts`), y la corrección del navegador usa `evaluar()`.
 - Con `clases` en un criterio (números de clases del plan del tramo), el resultado dice qué repasar si ese criterio queda flojo: esas clases, con link a las que ya están escritas. Sin `clases`, manda a las clases del tramo.
 - Se corrige en el navegador, que muestra el puntaje, si aprobó, la respuesta y la explicación de cada afirmación que erró o respondió con «No sé» y, por criterio, el puntaje, si quedó flojo (por debajo de `minimo_por_criterio`) y qué repasar. «Otro intento» vuelve a sortear. Las acertadas quedan marcadas como acertadas, sin explicación: así los reintentos no muestran resuelto todo el banco. Lo mismo en el repaso de un criterio. El repaso diferido usa lo errado y lo respondido con «No sé».
-- El resultado se guarda en el navegador (`gufa:<ámbito>:<tramo>/evaluacion`). Con sesión, también en la API, como una autoevaluación de la «clase» `<tramo>/evaluacion`: la pregunta `verdadero-falso` guarda el último intento, y `verdadero-falso-aprobado`, el último aprobado (así reprobar después no borra la aprobación). `respuesta` es un JSON con fecha, puntaje, total, el mínimo por criterio, el puntaje por criterio, los criterios flojos y las respuestas, y `correcta` dice si aprobó con el requisito completo. Un intento aprobado antes de que existiera el mínimo por criterio sigue contando. No tiene pasos.
+- El resultado se guarda en el navegador (`gufa:<ámbito>:<tramo>/evaluacion`): los últimos 20 intentos y, aunque sea más viejo, el primero aprobado. Con sesión, también en la API, como una autoevaluación de la «clase» `<tramo>/evaluacion`: la pregunta `verdadero-falso` guarda el último intento, y `verdadero-falso-aprobado`, el último aprobado (así reprobar después no borra la aprobación). `respuesta` es un JSON con fecha, puntaje, total, el mínimo por criterio, el puntaje por criterio, los criterios flojos y las respuestas, y `correcta` dice si aprobó con el requisito completo. Un intento aprobado antes de que existiera el mínimo por criterio sigue contando. No tiene pasos.
 - Las respuestas viajan en la página. Alcanza para validarse uno mismo, que es lo que mide esta aprobación; si algún día cuenta para el camino, la corrección tiene que ir al servidor.
 
 ## Repaso y lo demostrado en Mi avance

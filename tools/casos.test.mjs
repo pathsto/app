@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { partesDeCasos, estructuraDeLista, idDeTitulo, erroresDeCasos, erroresDeEsenciales } from "./casos.mjs";
-import { diaLocal, faltaParaAprobar, intentoSuficiente, leerIntento, nivelDeCriterio, parLogrado, usaEvaluacion } from "../site/src/lib/aprobacion.ts";
+import { aprobadaAntes, diaLocal, faltaParaAprobar, fechaDeAprobacion, intentoSuficiente, juntarMarcas, leerIntento, leerMarcas, nivelDeCriterio, parLogrado, primerAprobado, recortarIntentos, usaEvaluacion } from "../site/src/lib/aprobacion.ts";
 import { prepararLista } from "../site/src/lib/evaluacion.ts";
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), "ejemplo-base/materias/leer/evaluacion");
@@ -157,6 +157,73 @@ test("diaLocal y leerIntento", () => {
     casillas: { 0: "a" },
     confianza: [3, null, null, null],
   });
+});
+
+test("recortarIntentos: los últimos 20 y, si quedó más atrás, el primero aprobado", () => {
+  const vf = (dia, aprobado = false, mas = {}) => ({ fecha: `2026-${String(Math.floor(dia / 28) + 1).padStart(2, "0")}-${String((dia % 28) + 1).padStart(2, "0")}T10:00:00.000Z`, puntaje: 0, total: 4, aprueba: 3, aprobado, ...mas });
+  const reprobados = (n, desde = 10) => Array.from({ length: n }, (_, i) => vf(desde + i));
+  assert.equal(recortarIntentos(reprobados(25)).length, 20);
+  assert.deepEqual(recortarIntentos(reprobados(25)), reprobados(25).slice(-20), "sin ninguno aprobado, los últimos");
+  const conUno = recortarIntentos([vf(0, true), ...reprobados(25)]);
+  assert.deepEqual([conUno.length, conUno[0], conUno.at(-1)], [21, vf(0, true), reprobados(25).at(-1)]);
+  // Volver a recortar, de a un intento, no lo pierde ni junta más.
+  let lista = [vf(0, true)];
+  for (const x of reprobados(60)) lista = recortarIntentos([...lista, x]);
+  assert.deepEqual([lista.length, lista.filter((i) => i.aprobado)], [21, [vf(0, true)]]);
+  // De dos aprobados queda el primero, aunque el otro siga entre los últimos; y no se repite si está entre los últimos.
+  assert.deepEqual(recortarIntentos([vf(0, true), ...reprobados(22), vf(50, true)]).filter((i) => i.aprobado), [vf(0, true), vf(50, true)]);
+  assert.equal(recortarIntentos([vf(0, true), ...reprobados(5)]).length, 6);
+  // Los parciales no aprueban: no se guardan de más.
+  assert.equal(recortarIntentos(Array.from({ length: 25 }, (_, i) => vf(i, false, { parcial: true }))).length, 20);
+  // El primero es por fecha. Uno sin fecha legible no le gana a otro, pero solo tampoco se pierde.
+  assert.equal(primerAprobado([vf(9, true), vf(3, true), { ...vf(1, true), fecha: "?" }]).fecha, vf(3).fecha);
+  assert.equal(recortarIntentos([{ ...vf(1, true), fecha: "?" }, ...reprobados(25)])[0].fecha, "?");
+  assert.equal(primerAprobado([null, vf(1)]), undefined);
+});
+
+test("fechaDeAprobacion: el día en que se completó lo que faltaba; si no se cumple o no se puede saber, null", () => {
+  const a = intento("a", "A", "2026-12-01T10:00:00.000Z"), a2 = intento("b", "A2", "2026-12-03T10:00:00.000Z");
+  const fecha = (d, r = regla) => fechaDeAprobacion(r, { verdaderoFalso: true, verdaderoFalsoFecha: "2026-11-20T10:00:00.000Z", intentos: [a, a2], ...d });
+  assert.equal(fecha({}), a2.fecha);
+  assert.equal(fecha({ intentos: [intento("z", "A", "2026-12-09T10:00:00.000Z"), a2, a] }), a2.fecha, "uno más nuevo no la corre");
+  assert.equal(fecha({ verdaderoFalsoFecha: "2026-12-20T10:00:00.000Z" }), "2026-12-20T10:00:00.000Z");
+  assert.equal(fecha({ intentos: [a] }), null);
+  assert.equal(fecha({ verdaderoFalso: false, verdaderoFalsoFecha: undefined }), null);
+  assert.equal(fecha({ verdaderoFalsoFecha: undefined }), null, "aprobó, pero no se sabe cuándo");
+  assert.equal(fecha({ verdaderoFalsoFecha: "ayer" }), null);
+  assert.equal(fecha({ intentos: [] }, { ...regla, pares: [] }), "2026-11-20T10:00:00.000Z");
+  assert.equal(fecha({ verdaderoFalso: false }, { ...regla, verdaderoFalso: false }), a2.fecha);
+  assert.equal(fecha({}, { ...regla, verdaderoFalso: false, pares: [] }), null, "una regla que no pide nada no aprueba nada");
+});
+
+test("una aprobación guardada vale aunque ya no estén los intentos o cambie la regla, pero solo para lo que cubría", () => {
+  const d = (aprobadas, mas = {}) => ({ verdaderoFalso: false, intentos: [], desafios: [], aprobadas, ...mas });
+  const m = { fecha: "2026-12-03T10:00:00.000Z" };
+  assert.deepEqual(faltaParaAprobar(regla, d([m])), []);
+  assert.deepEqual(faltaParaAprobar({ ...regla, esenciales: [0, 1, 2] }, d([m])), []);
+  assert.deepEqual(aprobadaAntes(regla, d([m])), m);
+  assert.deepEqual(faltaParaAprobar(regla, d([])), ["verdadero-falso", "casos"]);
+  // Si hoy también la cumple, no hace falta decir nada más.
+  const par = [intento("a", "A", "2026-12-01T10:00:00.000Z"), intento("b", "A2", "2026-12-03T10:00:00.000Z")];
+  assert.equal(aprobadaAntes(regla, d([m], { verdaderoFalso: true, intentos: par })), undefined);
+  // De un tramo de clases: vale para esas o menos, no para más ni para la materia entera.
+  const tramo = { ...m, clases: [1, 2, 3] };
+  assert.deepEqual(faltaParaAprobar({ ...regla, clases: [1, 2] }, d([tramo])), []);
+  assert.equal(faltaParaAprobar({ ...regla, clases: [1, 4] }, d([tramo])).length, 2);
+  assert.equal(faltaParaAprobar(regla, d([tramo])).length, 2);
+  assert.deepEqual(faltaParaAprobar({ ...regla, clases: [9] }, d([m])), [], "la de la materia entera vale para un tramo");
+  assert.equal(aprobadaAntes({ ...regla, clases: [1] }, d([tramo, { fecha: "2026-10-01T00:00:00.000Z" }])).fecha, "2026-10-01T00:00:00.000Z", "la más vieja de las que valen");
+});
+
+test("leerMarcas y juntarMarcas: lo que no se entiende no aprueba, y de cada cosa queda la fecha más vieja", () => {
+  const f = (n) => `2026-0${n}-01T00:00:00.000Z`;
+  for (const x of [null, "x", {}, { marcas: "x" }, { marcas: [null, 3, {}, { fecha: "ayer" }, { fecha: f(1), clases: [] }, { fecha: f(1), clases: "1" }, { fecha: f(1), clases: ["1"] }] }]) assert.deepEqual(leerMarcas(x), []);
+  assert.deepEqual(leerMarcas({ marcas: [{ fecha: f(1), clases: [3, 1, 3], otra: 1 }] }), [{ fecha: f(1), clases: [1, 3] }]);
+  const a = [{ fecha: f(3) }, { fecha: f(1), clases: [1, 2] }], b = [{ fecha: f(2) }, { fecha: f(4), clases: [1, 2] }, { fecha: f(5), clases: [1] }];
+  const junto = [{ fecha: f(2) }, { fecha: f(5), clases: [1] }, { fecha: f(1), clases: [1, 2] }];
+  assert.deepEqual(juntarMarcas(a, b), junto);
+  assert.deepEqual(juntarMarcas(b, a), junto, "el orden no importa");
+  assert.deepEqual(juntarMarcas(junto, a), junto);
 });
 
 test("fraccionEvaluacion: cuánto de la regla cumple, para pintar el cuadrado", async () => {

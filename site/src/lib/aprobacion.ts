@@ -55,16 +55,30 @@ export interface IntentoLista {
   confianza: (number | null)[];
 }
 
+/**
+ * Que se cumplió la regla alguna vez: se guarda la primera vez y queda, aunque después se recorten los intentos o cambie lo
+ * que pide la evaluación. clases: el tramo que cubría la evaluación (ReglaEvaluacion.clases); si falta, la materia entera.
+ */
+export interface MarcaAprobada {
+  /** ISO 8601: cuándo se cumplió, según los intentos. */
+  fecha: string;
+  clases?: number[];
+}
+
 export interface DatosEvaluacion {
   /** Si aprobó el verdadero o falso alguna vez. */
   verdaderoFalso: boolean;
+  /** Cuándo aprobó el verdadero o falso por primera vez, si se sabe. */
+  verdaderoFalsoFecha?: string;
+  /** Las aprobaciones ya guardadas. */
+  aprobadas?: MarcaAprobada[];
   intentos: IntentoLista[];
   /** Los desafíos cuyas pruebas pasó. */
   desafios: PruebaDesafio[];
 }
 
 /** Lo que mira la regla: los desafíos se guardan y se muestran, pero no cuentan para aprobar. */
-type LoQueCuenta = Pick<DatosEvaluacion, "verdaderoFalso" | "intentos">;
+type LoQueCuenta = Pick<DatosEvaluacion, "verdaderoFalso" | "verdaderoFalsoFecha" | "aprobadas" | "intentos">;
 
 /** Sin nada hecho todavía. */
 export const sinDatos = (): DatosEvaluacion => ({ verdaderoFalso: false, intentos: [], desafios: [] });
@@ -115,12 +129,93 @@ export function parLogrado(r: ReglaEvaluacion, intentos: IntentoLista[]): { caso
   return null;
 }
 
-/** Qué le falta para que la materia cuente como aprobada para vos. Vacío: aprobada. */
-export function faltaParaAprobar(r: ReglaEvaluacion, d: LoQueCuenta): Falta[] {
+/** Qué le falta para cumplir hoy la regla, con los intentos guardados. */
+function faltaHoy(r: ReglaEvaluacion, d: LoQueCuenta): Falta[] {
   const falta: Falta[] = [];
   if (r.verdaderoFalso && !d.verdaderoFalso) falta.push("verdadero-falso");
   if (r.pares.length && !parLogrado(r, d.intentos)) falta.push("casos");
   return falta;
+}
+
+/** Qué le falta para que la materia cuente como aprobada para vos. Vacío: aprobada, hoy o antes (ver MarcaAprobada). */
+export function faltaParaAprobar(r: ReglaEvaluacion, d: LoQueCuenta): Falta[] {
+  const falta = faltaHoy(r, d);
+  return falta.length && marcaQueVale(r, d) ? [] : falta;
+}
+
+/** La aprobación guardada más vieja que cubre lo que cubre la regla: las mismas clases o más. */
+function marcaQueVale(r: ReglaEvaluacion, d: LoQueCuenta): MarcaAprobada | undefined {
+  return (d.aprobadas ?? []).filter((m) => !m.clases || !!r.clases?.every((n) => m.clases!.includes(n))).sort((a, b) => Date.parse(a.fecha) - Date.parse(b.fecha))[0];
+}
+
+/**
+ * Si cuenta como aprobada solo por la marca: con los intentos de este navegador, hoy no cumpliría la regla (cambió, o los
+ * intentos ya no están). Las páginas dicen la fecha, para no dar por evaluado lo que se haya sumado después.
+ */
+export const aprobadaAntes = (r: ReglaEvaluacion, d: LoQueCuenta): MarcaAprobada | undefined => (faltaHoy(r, d).length ? marcaQueVale(r, d) : undefined);
+
+/** Cuándo se cumplió la regla por primera vez, según los intentos. null si no se cumple o si no se puede saber cuándo. */
+export function fechaDeAprobacion(r: ReglaEvaluacion, d: LoQueCuenta): string | null {
+  if (!usaEvaluacion(r) || faltaHoy(r, d).length) return null;
+  const ms: number[] = [];
+  if (r.verdaderoFalso) ms.push(Date.parse(d.verdaderoFalsoFecha ?? ""));
+  if (r.pares.length) {
+    // El primer día en que hubo un par: se suman los intentos de a uno, del más viejo al último.
+    const enOrden = [...d.intentos].sort((a, b) => Date.parse(a.fecha) - Date.parse(b.fecha));
+    const n = enOrden.findIndex((_, i) => parLogrado(r, enOrden.slice(0, i + 1)));
+    ms.push(Date.parse(enOrden[n]?.fecha ?? ""));
+  }
+  const ultima = Math.max(...ms);
+  return Number.isFinite(ultima) ? new Date(ultima).toISOString() : null;
+}
+
+/** Las aprobaciones guardadas ({ marcas: [{ fecha, clases? }] }), tolerando lo que no tenga forma. */
+export function leerMarcas(x: unknown): MarcaAprobada[] {
+  const marcas = x && typeof x === "object" ? (x as { marcas?: unknown }).marcas : undefined;
+  return (Array.isArray(marcas) ? marcas : []).flatMap((m): MarcaAprobada[] => {
+    if (!m || typeof m !== "object" || typeof m.fecha !== "string" || !Number.isFinite(Date.parse(m.fecha))) return [];
+    if (m.clases === undefined) return [{ fecha: m.fecha }];
+    // Con unas clases que no se entienden no se sabe qué cubría: no se toma como la materia entera.
+    if (!Array.isArray(m.clases) || !m.clases.length || !m.clases.every((n: unknown) => Number.isInteger(n))) return [];
+    return [{ fecha: m.fecha, clases: [...new Set<number>(m.clases)].sort((a, b) => a - b) }];
+  });
+}
+
+/** Junta aprobaciones: de las que cubren lo mismo, la fecha más vieja. */
+export function juntarMarcas(...listas: MarcaAprobada[][]): MarcaAprobada[] {
+  const porClases = new Map<string, MarcaAprobada>();
+  for (const m of listas.flat()) {
+    const k = m.clases?.join() ?? "";
+    const ya = porClases.get(k);
+    if (!ya || Date.parse(m.fecha) < Date.parse(ya.fecha)) porClases.set(k, m);
+  }
+  return [...porClases.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, m]) => m);
+}
+
+/** Un intento del verdadero o falso, como lo guarda el navegador. */
+export interface Intento {
+  fecha: string;
+  puntaje: number;
+  total: number;
+  aprueba: number;
+  aprobado: boolean;
+  /** Si fue una prueba de lo enseñado hasta ahora, sin todos los criterios: no aprueba. */
+  parcial?: boolean;
+}
+
+/** Cuántos intentos del verdadero o falso guarda el navegador por materia, además del primero aprobado. */
+export const INTENTOS_VF = 20;
+
+/** El primer intento aprobado, por fecha. Uno sin una fecha que se pueda leer cuenta, pero va último. */
+export const primerAprobado = (intentos: Intento[]): Intento | undefined => {
+  const ms = (i: Intento) => Date.parse(i.fecha) || Infinity;
+  return intentos.filter((i) => i?.aprobado).reduce<Intento | undefined>((a, b) => (a && ms(a) <= ms(b) ? a : b), undefined);
+};
+
+/** Los últimos intentos y, si quedó más atrás, el primero aprobado: recortar no puede borrar una aprobación. */
+export function recortarIntentos(intentos: Intento[], n = INTENTOS_VF): Intento[] {
+  const ultimos = intentos.slice(-n), aprobado = primerAprobado(intentos);
+  return aprobado && !ultimos.includes(aprobado) ? [aprobado, ...ultimos] : ultimos;
 }
 
 /** Cuántos de los desafíos de la materia tienen las pruebas pasadas. */
@@ -142,7 +237,7 @@ export function fraccionEvaluacion(r: ReglaEvaluacion, d: LoQueCuenta): number {
 }
 
 /** Si hizo algo de la evaluación: para mostrar la materia en curso aunque no haya hecho pasos de las clases. */
-export const empezoEvaluacion = (d: DatosEvaluacion | undefined) => !!d && (d.verdaderoFalso || d.intentos.length > 0 || d.desafios.length > 0);
+export const empezoEvaluacion = (d: DatosEvaluacion | undefined) => !!d && (d.verdaderoFalso || d.intentos.length > 0 || d.desafios.length > 0 || !!d.aprobadas?.length);
 
 /** Lee un intento guardado, tolerando lo que no tenga forma. null si no sirve. */
 export function leerIntento(x: unknown): IntentoLista | null {

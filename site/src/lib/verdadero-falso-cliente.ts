@@ -13,14 +13,12 @@
 // Si la materia todavía no tiene todas las clases que cubre la prueba, cada intento pregunta solo los criterios ya
 // enseñados y no aprueba (data-fuera); con ?completa es la prueba entera, que sí aprueba.
 import { tPagina, prefijoPagina } from "./textos";
-import { claveEvaluacion, intentosLocales, textoIntento, type Intento } from "./evaluarte-cliente";
+import { evaluacionLocal, guardarIntentoLocal, intentosLocales, textoIntento, type Intento } from "./evaluarte-cliente";
 import { NO_SE, criterioDe, evaluar, puntuar, sortear } from "../../../tools/verdadero-falso.mjs";
 import { AFIRMACIONES_POR_REPASO, colaDeRepaso, dia, diasEntre, proponer, resultadosVf, type RespuestaVf, type RespuestasVf } from "./repaso";
 import { guardarRespuestasVf, nuevoId, respuestasVfLocales } from "./repaso-cliente";
 import { logro } from "./avisos";
-
-/** Cuántos intentos guarda este navegador. */
-const INTENTOS = 20;
+import type { ReglaEvaluacion } from "./aprobacion";
 
 const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -33,6 +31,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
   const minimoPorCriterio = Number(raiz.dataset.minimoPorCriterio);
   const requisito = raiz.dataset.requisito ?? "";
   const volver = raiz.dataset.volver ?? "";
+  const regla: ReglaEvaluacion | undefined = raiz.dataset.regla ? JSON.parse(raiz.dataset.regla) : undefined;
   const todosLosCriterios: { prefijo: string; nombre: string; clases: number[]; repasar: { texto: string; href?: string }[] }[] = JSON.parse(raiz.dataset.criterios ?? "[]");
   // Si las clases que cubre la prueba no están todas publicadas, cada intento pregunta solo lo que ya se enseñó (ver
   // cobertura.ts): no aprueba la materia, que pide la prueba completa (?completa).
@@ -147,8 +146,10 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
 
   function guardar(intento: Intento) {
     try {
-      const intentos = [...intentosLocales(ambito, materia), intento].slice(-INTENTOS);
-      localStorage.setItem(claveEvaluacion(ambito, materia), JSON.stringify({ intentos }));
+      // Antes de recortar, por si la regla ya estaba cumplida, y después, por si se cumple con este intento.
+      evaluacionLocal(ambito, materia, regla);
+      guardarIntentoLocal(ambito, materia, intento);
+      evaluacionLocal(ambito, materia, regla);
       guardado.textContent = t("vf.guardadoLocal");
     } catch {
       guardado.textContent = "";

@@ -65,6 +65,22 @@ test("juntar cápsulas, intentos, respuestas, desafíos y borradores", () => {
   assert.deepEqual(juntar(avance, remoto).cambiadas, []);
 });
 
+test("que un tramo está aprobado viaja, y al juntar queda la fecha más vieja", () => {
+  const k = "gufa:e:contar/evaluacion:aprobada";
+  const con = (...marcas) => ({ [k]: J({ marcas }) });
+  const vieja = { fecha: "2026-05-01T00:00:00.000Z" }, nueva = { fecha: "2026-06-01T00:00:00.000Z" }, tramo = { fecha: "2026-04-01T00:00:00.000Z", clases: [1, 2] };
+  assert.ok(esDelAvance(k), "también se borra con lo demás al salir (sesion-cliente.ts)");
+  for (const [l, r] of [[vieja, nueva], [nueva, vieja]]) {
+    const { avance } = juntar(con(l), con(r));
+    assert.deepEqual(JSON.parse(avance[k]), { marcas: [vieja] });
+    assert.deepEqual(juntar(avance, con(r)).cambiadas, [], "la segunda vez no cambia nada");
+  }
+  assert.deepEqual(JSON.parse(juntar(con(nueva), con(tramo)).avance[k]), { marcas: [nueva, tramo] }, "lo que cubre otra cosa no se mezcla");
+  assert.deepEqual(juntar({}, con(vieja)).avance, con(vieja));
+  assert.deepEqual(JSON.parse(juntar(con(nueva), { [k]: J({ marcas: [{ fecha: "x" }] }) }).avance[k]), { marcas: [nueva] });
+  assert.deepEqual(leerArchivo(J(archivoDe(con(vieja)))), con(vieja), "va en el respaldo");
+});
+
 test("entregas: de dos distintas queda la más nueva, aunque sea la de allá; sin fecha, gana la que la tiene", () => {
   const clase = (entregas, entregadas) => J({ completos: ["p"], fechas: {}, entregas, ...(entregadas ? { entregadas } : {}), autoev: {} });
   // Este navegador tiene la v1 vieja; el servidor, la v2. Juntar no puede volver a la v1.

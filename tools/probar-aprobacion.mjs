@@ -1,6 +1,6 @@
 // Prueba en Chromium y WebKit que un tramo aprobado lo siga estando (docs/evaluacion.md, «Una vez aprobado, queda»): con más
 // de 20 intentos después, si cambia lo que pide la evaluación, en otro dispositivo con la llave y con el archivo de respaldo.
-// Y que se borre al salir del dispositivo. Mi avance y Evaluarte tienen que decir lo mismo.
+// Y que se borre al salir del dispositivo. Mi avance, Evaluarte y el camino tienen que decir lo mismo.
 // Uso: node tools/probar-aprobacion.mjs <carpeta del sitio de ejemplo armado> [motor]
 import assert from "node:assert/strict";
 import { createReadStream, existsSync, statSync } from "node:fs";
@@ -66,6 +66,8 @@ async function probar(navegador, pre, width, caso) {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: ${que}: Evaluarte se desborda`);
     assert.equal(await caja.evaluate((x) => x.classList.contains("ok")), aprobado, `${caso}: ${que}: Evaluarte: ${dice}`);
     assert.equal(await caja.evaluate((x) => x.previousElementSibling.id === "regla-titulo"), aprobado, `${caso}: ${que}: aprobado va debajo del título; lo que falta, al final`);
+    await ir(page, "ejemplo/");
+    await page.locator(`[data-tramo="leer"] .gufa-camino-tramo-hecho`).waitFor({ state: aprobado ? "visible" : "hidden" });
     await ir(page, "mi-avance/");
     await page.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
     const cuadro = page.locator('#carrera-ejemplo .gufa-cuadro[data-id="leer"], .gufa-cuadro[data-id="leer"]').first();

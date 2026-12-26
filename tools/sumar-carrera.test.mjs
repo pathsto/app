@@ -12,6 +12,7 @@ import { cpSync, writeFileSync, existsSync, mkdtempSync, readFileSync, readdirSy
 import { basename, join, relative } from "node:path";
 import { raiz, configuradas, basesConfiguradas, capsulasConfiguradas } from "./carrera.mjs";
 import { rutaPlan } from "./formato.mjs";
+import { tramoDeAntes } from "../deploy/sitio.mjs";
 
 const CONFIG = "tools/fixtures/sumar-carrera/carreras.json";
 const CACHE = "tools/fixtures/sumar-carrera/wikipedia.json";
@@ -111,10 +112,21 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
       assert.ok(html.includes(`location.replace(${JSON.stringify(nueva)} + location.search + location.hash)`), `/${vieja}/ conserva el #paso y la query`);
       assert.ok(html.indexOf("location.replace") < html.indexOf("http-equiv"), "el script va antes del meta refresh de respaldo");
     }
-    // _redirects, para Cloudflare Pages: un 301 por dirección vieja, con y sin la barra del final.
+    // _redirects: un 301 por dirección vieja, con y sin la barra del final. Las de /<camino>/materias/ no están: las
+    // redirige el Worker (deploy/sitio.mjs), y para eso cada una tiene su página y la de tramos/.
     const redirects = readFileSync(join(dist, "_redirects"), "utf8");
-    assert.match(redirects, /^\/ejemplo\/materias\/contar\/01 \/ejemplo\/tramos\/contar\/01\/ 301$/m);
-    assert.match(redirects, /^\/en\/huerta\/materias\/regar\/ \/en\/huerta\/tramos\/regar\/ 301$/m);
+    assert.match(redirects, /^\/materias\/contar\/01 \/ejemplo\/tramos\/contar\/01\/ 301$/m);
+    assert.match(redirects, /^\/materias\/contar\/01\/ \/ejemplo\/tramos\/contar\/01\/ 301$/m);
+    assert.match(redirects, /^\/en\/cuenta\/ \/en\/mi-avance\/ 301$/m);
+    const deTramos = readdirSync(dist, { recursive: true, withFileTypes: true })
+      .filter((e) => e.name === "index.html").map((e) => `/${relative(dist, e.parentPath)}`).filter((r) => /^\/(en\/)?(ejemplo|huerta)\/materias\//.test(r));
+    assert.ok(deTramos.length > 20, `${deTramos.length} direcciones con materias/`);
+    for (const vieja of deTramos) {
+      const nueva = tramoDeAntes(vieja);
+      assert.ok(existsSync(join(dist, nueva, "index.html")), `${vieja} lleva a ${nueva}, que está`);
+      assert.ok(readFileSync(join(dist, vieja, "index.html"), "utf8").includes(`url=${nueva}"`), `${vieja}: el Worker y la página llevan al mismo lugar`);
+      assert.ok(!redirects.includes(`${vieja} `) && !redirects.includes(`${vieja}/ `), `${vieja} no gasta una línea de _redirects`);
+    }
     // La página del camino: su objetivo arriba, los tramos en orden y numerados, y uno solo con «Seguí por acá».
     const camino = pagina("ejemplo");
     assert.match(camino, /Adónde lleva este camino<\/p><p class="bajada gufa-camino-objetivo">Contar, medir y comparar/, "el objetivo de camino.json, arriba");

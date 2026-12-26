@@ -9,7 +9,7 @@ El recorrido de navegador del sitio con el contenido real crece con cada clase: 
 | Trabajo | Qué hace |
 |---|---|
 | Sitio de ejemplo | Arma el sitio de ejemplo y lo recorre entero |
-| Tests y armado | Tipos, tests, traducciones y el sitio con el contenido real, una sola vez. Lo deja como artefacto, con la lista de pruebas (`plan.json`) |
+| Tests y armado | Tipos, tests, traducciones y el sitio con el contenido real, una sola vez. Falla si no entra en los límites de Workers, como el despliegue (`tools/desplegar.mjs revisar`). Lo deja como artefacto, con la lista de pruebas (`plan.json`) |
 | Recorrido, parte N | Baja ese sitio y hace sus pruebas. Son 6, en paralelo |
 | Tests y sitio | Falla si un trabajo de los anteriores falló, se canceló, se salteó o falta, o si la cobertura no es completa |
 

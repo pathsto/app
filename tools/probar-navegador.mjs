@@ -973,10 +973,12 @@ async function probarExplorar(page, api) {
   await page.reload({ waitUntil: "load" });
   await page.locator("[data-nada]").waitFor({ state: "visible" });
   const sinTrozo = (r) => r.fulfill({ status: 404, body: "" });
-  await page.context().route("**/medios/pagefind/index/**", sinTrozo);
-  await page.reload({ waitUntil: "load" });
-  await page.locator("[data-error]").waitFor({ state: "visible" });
-  await page.context().unroute("**/medios/pagefind/index/**", sinTrozo);
+  for (const parte of ["index", "filter"]) {
+    await page.context().route(`**/medios/pagefind/${parte}/**`, sinTrozo);
+    await page.reload({ waitUntil: "load" });
+    await page.locator("[data-error]").waitFor({ state: "visible" });
+    await page.context().unroute(`**/medios/pagefind/${parte}/**`, sinTrozo);
+  }
   const corte = (r) => r.abort();
   await page.context().route("**/medios/pagefind/**", corte);
   await page.reload({ waitUntil: "load" });

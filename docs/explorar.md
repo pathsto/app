@@ -38,9 +38,9 @@ Sumar un camino, una base o un curso a `caminos.json` lo suma al índice. No hay
 ## Cómo busca
 
 - **Nada se baja hasta usarlo.** Al tocar el campo llega Pagefind; con cada búsqueda, los trozos del índice de esas palabras y los 10 resultados que se ven.
-- **Se sacan las palabras que no dicen qué se busca** («quiero», «aprender», «a»), porque Pagefind pide que estén todas. Si queda una sola, las cortas se dejan: son parte de lo buscado («Cuándo parar»). Entre comillas, la frase va tal cual.
+- **Se sacan las palabras que no dicen qué se busca** («quiero», «aprender», «a»), porque Pagefind pide que estén todas. Si queda una sola, lo que diga la frase exacta va primero («Cuándo parar») y después el resto. Entre comillas, la frase va tal cual.
 - **Un parecido de pocas letras no cuenta.** Si una palabra no está, Pagefind le saca letras del final hasta encontrar algo. Sirve para «contrasenia», pero «kubernetes» terminaba en páginas que dicen «k». `encontroLoPedido` lo controla y, en ese caso, la página dice que no hay nada.
-- **Sin red no dice «0 resultados».** Pagefind no avisa si un trozo no llegó. La página cuenta los pedidos del índice que fallan; si falta alguno, avisa y deja probar de nuevo.
+- **Sin red no dice «0 resultados».** Pagefind no avisa si un trozo no llegó. La página cuenta los pedidos del índice que fallan; si falta alguno, prueba una vez más y, si sigue faltando, avisa y deja probar de nuevo.
 - **Sin palabras y con un tipo elegido**, muestra todo lo de ese tipo en el orden de los planes.
 - **La búsqueda queda en la dirección, después del `#`**: se comparte y vuelve con Atrás, y el texto no viaja al servidor. Los trozos del índice sí se piden, como cualquier archivo del sitio.
 - **Sin JavaScript** no hay buscador: quedan los enlaces a cada camino y cada curso.
@@ -54,9 +54,9 @@ Sumar un camino, una base o un curso a `caminos.json` lo suma al índice. No hay
 | Abrir la página, con la letra, los estilos y los scripts del sitio | 55 KB | 55 KB |
 | Tocar el campo por primera vez | 79 KB | 79 KB |
 | Cada búsqueda nueva, con sus 10 resultados | 62 a 103 KB | 78 a 112 KB |
-| Lo que tarda cada búsqueda | 62 a 263 ms | 73 a 176 ms |
+| Lo que tarda cada búsqueda | 81 a 134 ms | 85 a 155 ms |
 
-El HTML de la página pesa 9,7 KB. Los tiempos más altos se midieron con la computadora ocupada en otros trabajos. El índice entero son 7 MB en 1084 archivos: suma un 6 % al sitio, y nadie lo baja completo. Pagefind corre sin su worker, que es otro archivo de 43 KB con el mismo código.
+El HTML de la página pesa 9,7 KB. Con una sola palabra clave y otras cortas («qué es una API») se busca también la frase exacta, y esa búsqueda llega a 158 KB. Los tiempos dependen de la computadora: con ella ocupada en otros trabajos, una búsqueda llegó a 660 ms. El índice entero son 7 MB en 1084 archivos: suma un 6 % al sitio, y nadie lo baja completo. Pagefind corre sin su worker, que es otro archivo de 43 KB con el mismo código.
 
 ## En desarrollo
 

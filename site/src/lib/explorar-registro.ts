@@ -86,24 +86,30 @@ const VACIAS: Record<string, string> = {
 };
 const sinTildes = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-/**
- * Lo que se le pide a Pagefind. Las palabras de intención se sacan; las vacías, solo si quedan dos o más para buscar: con
- * una sola, las otras son parte de lo que se busca («Cuándo parar»). Entre comillas va tal cual.
- */
+const sinLas = (palabras: string[], lista = "") => {
+  const fuera = new Set(lista.split(" "));
+  return palabras.filter((x) => x && !fuera.has(sinTildes(x).replace(/[^\p{L}\p{N}]/gu, "")));
+};
+const entreComillas = (q: string) => /^\s*".+"\s*$/.test(q);
+
+/** Lo que se le pide a Pagefind: las palabras que dicen qué se busca. Si no queda ninguna, o va entre comillas, todo tal cual. */
 export function palabrasDe(q: string, idioma: string): string {
-  if (/^\s*".+"\s*$/.test(q)) return q;
-  const sin = (palabras: string[], lista = "") => {
-    const fuera = new Set(lista.split(" "));
-    return palabras.filter((x) => x && !fuera.has(sinTildes(x).replace(/[^\p{L}\p{N}]/gu, "")));
-  };
-  const conVacias = sin(q.split(/\s+/), INTENCION[idioma]);
-  const quedan = sin(conVacias, VACIAS[idioma]);
-  if (quedan.length > 1) return quedan.join(" ");
-  return quedan.length ? conVacias.join(" ") : q;
+  if (entreComillas(q)) return q;
+  return sinLas(sinLas(q.split(/\s+/), INTENCION[idioma]), VACIAS[idioma]).join(" ") || q;
 }
 
-// Lo que cambia al conjugar: «corriendo» y «correr», «running» y «run».
-const TERMINACION = /^.{0,3}(ndo|ing|d[oa]s?|mos|ron|cion|ciones)$/;
+/**
+ * La frase exacta que conviene mostrar primero, o nada. Con una sola palabra clave, las cortas pueden ser parte de un
+ * título: «Cuándo parar» no es cualquier página que diga «parar». Solo ordena: lo que diga la palabra sola también está.
+ */
+export function fraseDe(q: string, idioma: string): string {
+  if (entreComillas(q)) return "";
+  const conVacias = sinLas(q.replaceAll('"', "").split(/\s+/), INTENCION[idioma]);
+  return conVacias.length > 1 && sinLas(conVacias, VACIAS[idioma]).length === 1 ? `"${conVacias.join(" ")}"` : "";
+}
+
+// Lo que cambia al conjugar: «corriendo» y «correr», «running» y «run»; o al derivar: «conectividad» y «conectar».
+const TERMINACION = /^.{0,3}(ndo|ing|d[oa]s?|mos|ron|cion|ciones|dad|dades|mente|ity)$/;
 const parecida = (pedida: string, hallada: string) => {
   let igual = 0;
   while (igual < pedida.length && pedida[igual] === hallada[igual]) igual++;

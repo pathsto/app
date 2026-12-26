@@ -1,6 +1,6 @@
 // El buscador de /explorar/ en el navegador. No baja nada del índice hasta que alguien lo usa: al enfocar el campo se trae
 // Pagefind y su tabla de contenido, y con cada búsqueda, solo los trozos de esas palabras y los resultados que se ven.
-import { encontroLoPedido, escribirBusqueda, esTipo, extractoDe, leerBusqueda, palabrasDe, type Busqueda, type Tipo } from "./explorar-registro.ts";
+import { encontroLoPedido, escribirBusqueda, esTipo, extractoDe, fraseDe, leerBusqueda, palabrasDe, type Busqueda, type Tipo } from "./explorar-registro.ts";
 
 interface Datos {
   url: string;
@@ -10,7 +10,7 @@ interface Datos {
   meta: Record<string, string | undefined>;
 }
 interface Resultado {
-  results: { data: () => Promise<Datos> }[];
+  results: { id: string; data: () => Promise<Datos> }[];
   totalFilters: { tipo?: Record<string, number> };
 }
 interface Buscador {
@@ -61,12 +61,14 @@ export function iniciarExplorar(raiz: HTMLElement) {
   /** Trae Pagefind una vez. Si falla, la próxima lo pide de nuevo, con otra dirección: el navegador recuerda la que falló. */
   function traer(): Promise<Buscador> {
     return (buscador ??= (async () => {
+      const antes = fallas;
       const url = `${raiz.dataset.indice}pagefind.js${intentos ? `?r=${intentos}` : ""}`;
       const pagefind = (await import(/* @vite-ignore */ url)) as { createInstance: (o: object) => Buscador };
       // Sin su worker: es otro archivo con el mismo código, y con este índice buscar lleva milésimas (docs/explorar.md).
       const nuevo = pagefind.createInstance({ noWorker: true, baseUrl: "/", ranking: RANKING });
       await nuevo.init();
       await nuevo.filters(); // sin esto, las cuentas por tipo no vienen hasta elegir uno
+      if (fallas > antes) throw new Error("faltó una parte del índice");
       return nuevo;
     })().catch((e) => {
       olvidar();
@@ -154,7 +156,7 @@ export function iniciarExplorar(raiz: HTMLElement) {
     mostrar("error");
   }
 
-  async function buscar() {
+  async function buscar(otraVez = false): Promise<void> {
     const mio = ++turno;
     mas.hidden = true; // lo que falta ver es de la búsqueda anterior
     pendientes = [];
@@ -170,14 +172,27 @@ export function iniciarExplorar(raiz: HTMLElement) {
       const pagefind = await conTope(traer());
       if (mio !== turno) return;
       const antes = fallas;
-      const palabras = q && palabrasDe(q, document.documentElement.lang);
+      const { lang } = document.documentElement;
+      const palabras = q && palabrasDe(q, lang);
+      const frase = fraseDe(q, lang);
+      const filters: Record<string, string> = tipo ? { tipo } : {};
       // Sin palabras, todo lo de ese tipo en el orden de los planes.
-      const r = await conTope(pagefind.search(palabras || null, { filters: tipo ? { tipo } : {}, ...(q ? {} : { sort: { orden: "asc" } }) }));
+      const [r, exactos] = await conTope(
+        Promise.all([pagefind.search(palabras || null, { filters, ...(q ? {} : { sort: { orden: "asc" } }) }), frase ? pagefind.search(frase, { filters }) : null]),
+      );
       if (mio !== turno) return;
-      pendientes = r.results;
+      const estan = new Set(r.results.map((x) => x.id));
+      const primero = (exactos?.results ?? []).filter((x) => estan.has(x.id));
+      const ya = new Set(primero.map((x) => x.id));
+      pendientes = [...primero, ...r.results.filter((x) => !ya.has(x.id))];
       const datos = await bajarTanda();
       if (mio !== turno) return;
-      if (fallas > antes) throw new Error("faltó un trozo del índice");
+      if (fallas > antes) {
+        // Pudo ser de la búsqueda anterior, que comparte la cuenta. Se prueba una vez más, de cero, antes de avisar.
+        if (otraVez) throw new Error("faltó un trozo del índice");
+        olvidar();
+        return buscar(true);
+      }
       const sirve = datos.length > 0 && (!q || encontroLoPedido(palabras, datos.flatMap(halladas)));
       const n = sirve ? r.results.length : 0;
       const porTipo = q ? (sirve || !datos.length ? (r.totalFilters.tipo ?? {}) : {}) : null;
@@ -206,7 +221,7 @@ export function iniciarExplorar(raiz: HTMLElement) {
   campo.addEventListener("focus", () => void traer().catch(() => {}), { once: true });
   campo.addEventListener("input", () => {
     clearTimeout(reloj);
-    reloj = setTimeout(buscar, ESPERA_AL_ESCRIBIR);
+    reloj = setTimeout(() => void buscar(), ESPERA_AL_ESCRIBIR);
   });
   form.addEventListener("submit", (e) => {
     e.preventDefault();

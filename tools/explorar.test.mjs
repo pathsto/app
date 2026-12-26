@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { encontroLoPedido, escribirBusqueda, extractoDe, leerBusqueda, paginaDeRegistro, palabrasDe, TIPOS } from "../site/src/lib/explorar-registro.ts";
+import { encontroLoPedido, escribirBusqueda, extractoDe, fraseDe, leerBusqueda, paginaDeRegistro, palabrasDe, TIPOS } from "../site/src/lib/explorar-registro.ts";
 import { raiz, RESERVADAS } from "./carrera.mjs";
 
 const registro = { tipo: "clase", href: "/x/", titulo: "Leer «a < b» & `ls`", lugar: 'El "tramo"', capacidades: ["Leer **bien**.", "Contar"], temas: ["Signos"], cuerpo: "<p>El texto</p>" };
@@ -33,8 +33,8 @@ test("la búsqueda va y vuelve por la dirección, y lo raro no rompe", () => {
 
 test("se buscan las palabras que dicen algo", () => {
   assert.equal(palabrasDe("quiero aprender a programar en Python", "es"), "programar Python");
-  assert.equal(palabrasDe("¿Cómo hacer una API?", "es"), "¿Cómo una API?", "con una sola palabra clave, las otras quedan");
-  assert.equal(palabrasDe("Cuándo parar", "es"), "Cuándo parar");
+  assert.equal(palabrasDe("¿Cómo hacer una API?", "es"), "API?");
+  assert.equal(palabrasDe("aprender sobre caridad", "es"), "caridad", "pedir también «sobre» daría cero resultados");
   assert.equal(palabrasDe("aprender python", "es"), "python");
   assert.equal(palabrasDe("how to test an agent", "en"), "test agent");
   assert.equal(palabrasDe("cómo hacer", "es"), "cómo hacer", "si no queda nada, va entera");
@@ -42,9 +42,15 @@ test("se buscan las palabras que dicen algo", () => {
   assert.equal(palabrasDe("como hacer", "fr"), "como hacer", "un idioma sin lista no pierde nada");
 });
 
+test("con una sola palabra clave, la frase exacta va primero", () => {
+  assert.equal(fraseDe("Cuándo parar", "es"), '"Cuándo parar"');
+  assert.equal(fraseDe("quiero aprender sobre caridad", "es"), '"sobre caridad"');
+  for (const q of ["caridad", "aprender caridad", "programar en Python", "cómo hacer", '"qué es un sesgo"', ""]) assert.equal(fraseDe(q, "es"), "", q);
+});
+
 test("lo que se parece solo en unas letras no cuenta como encontrado", () => {
   for (const [q, hallada] of [["kubernetes", "k"], ["zzqxwv", "z,"], ["xilofon", "ESXi."], ["cortafuegos", "corta"], ["blockchain", "blocked."], ["contraseña kubernetes", "contraseña k"]]) assert.equal(encontroLoPedido(q, [hallada]), false, q);
-  for (const [q, hallada] of [["contrasenia", "Contraseñas:"], ["running", "run"], ["copies", "copy"], ["corriendo", "correr"], ["ia", "IA."], ["programar Python", "programa python"], ["firmar", "«Firmas»"], ["API?", "una API"]]) assert.equal(encontroLoPedido(q, [hallada]), true, q);
+  for (const [q, hallada] of [["contrasenia", "Contraseñas:"], ["running", "run"], ["copies", "copy"], ["corriendo", "correr"], ["conectividad", "conectar"], ["ia", "IA."], ["programar Python", "programa python"], ["firmar", "«Firmas»"], ["API?", "una API"]]) assert.equal(encontroLoPedido(q, [hallada]), true, q);
 });
 
 test("el extracto muestra dónde hay más, tal como está escrito", () => {

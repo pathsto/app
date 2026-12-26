@@ -60,6 +60,11 @@ export interface AvanceMateria {
    * evaluación. quedanProfundizar: además le queda sin terminar alguna para profundizar, que no cuenta (se vea o no).
    */
   alDia?: { sinPublicar: boolean; evaluacion: boolean; quedanProfundizar?: true };
+  /**
+   * Sin aprobar y con alguna clase publicada sin terminar que no es para profundizar: es donde se puede decir «Seguí por acá».
+   * No depende de si las de profundizar se ven.
+   */
+  quedanClases?: true;
   /** Tiene clases publicadas, pero todas son para profundizar y están ocultas. */
   todoOculto?: true;
   /** En una materia con evaluación: qué le falta para que cuente como aprobada para vos (vacío si ya cuenta). */
@@ -114,7 +119,8 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       const publicadasHechas = piden.length > 0 && piden.every(hecha);
       const sinPublicar = piden.length < enPrograma;
       const quedanProfundizar = !soloProfundizar(m) && !!m.profundizar?.some((n) => !m.clases.some((c) => c.numero === n && hecha(c)));
-      const cuentas = { publicadasHechas, sinPublicar, quedanProfundizar, clasesHechas, pasosHechos, pasosPublicados, clasesPublicadas: cuentan.length };
+      const quedanClases = m.clases.some((c) => !profunda(c) && !hecha(c));
+      const cuentas = { publicadasHechas, sinPublicar, quedanProfundizar, quedanClases, clasesHechas, pasosHechos, pasosPublicados, clasesPublicadas: cuentan.length };
       const datos = m.ambito ? evaluaciones(m.ambito, m.id) : undefined;
       const escritos = m.desafios ?? [];
       const desafios = escritos.length ? { pasados: desafiosPasados({ desafios: escritos }, datos), total: escritos.length } : undefined;
@@ -170,6 +176,7 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       faltan,
       ...(!faltan.length && m.requiere.some((r) => sinAprobar.includes(r)) ? { sinOptativas: true as const } : {}),
       ...(!p.aprobada && p.publicadasHechas ? { alDia: { sinPublicar: p.sinPublicar, evaluacion: !!p.faltaEvaluacion?.length, ...(p.quedanProfundizar ? { quedanProfundizar: true as const } : {}) } } : {}),
+      ...(!p.aprobada && p.quedanClases ? { quedanClases: true as const } : {}),
       ...(m.clases.length && !p.clasesPublicadas ? { todoOculto: true as const } : {}),
       ...(p.faltaEvaluacion ? { faltaEvaluacion: p.faltaEvaluacion } : {}),
       ...(p.desafios ? { desafios: p.desafios } : {}),

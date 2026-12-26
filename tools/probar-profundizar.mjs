@@ -135,7 +135,7 @@ async function probar({ navegador, base, archivo, pre, ancho, caso }) {
   await enlaces("camino", [r("ejemplo/tramos/contar/03/"), r("ejemplo/tramos/leer/01/")]);
   await poner(true);
   assert.match(await texto(".gufa-camino-resumen"), /\b4 (clases|classes)/);
-  assert.equal(await page.locator(".gufa-camino-tramo.siguiente").getAttribute("data-tramo"), "leer", `${caso}: al mostrarlas, se vuelve a contar`);
+  assert.equal(await page.locator(".gufa-camino-tramo.siguiente").count(), 0, `${caso}: solo quedan para profundizar: a la vista tampoco es lo siguiente`);
   assert.ok(await page.locator('[data-tramo="contar"] .gufa-camino-tramo-hecho').isHidden());
   assert.equal(await href("#seguir a"), r("ejemplo/tramos/contar/03/"));
   await poner(false);
@@ -233,6 +233,30 @@ async function reglas({ page, ir, caso, avance, hecha, casilla, pasos }) {
   await senalesIguales({ examen: terminadas, "mixto-examen": esenciales, parcial, "sin-nivel": terminadas }, "queda una para profundizar");
   await hecha("niveles", "mixto-examen/02", pasos, FECHA);
   await senalesIguales({ examen: terminadas, "mixto-examen": terminadas, parcial, "sin-nivel": terminadas }, "no queda ninguna");
+  // «Seguí por acá» marca lo mismo con las de profundizar a la vista y ocultas, y nunca un tramo al que solo le quedan esas.
+  const sigue = async (esperado, que) => {
+    for (const ocultar of [false, true]) {
+      await elegir("niveles", ocultar);
+      await ir("niveles/");
+      assert.deepEqual(await page.locator(".gufa-camino-tramo.siguiente, .gufa-camino-tramo[aria-current]").evaluateAll((xs) => xs.filter((x) => x.querySelector(".gufa-seguir-aca").checkVisibility()).map((x) => x.dataset.tramo)), esperado, `${caso}: ${que}, ${ocultar ? "ocultas" : "a la vista"}`);
+    }
+  };
+  await page.evaluate(() => localStorage.setItem("copia-prueba", JSON.stringify(Object.entries(localStorage).filter(([k]) => k.startsWith("gufa:niveles:")))));
+  await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("gufa:niveles:")) localStorage.removeItem(k); });
+  await sigue(["mixto"], "sin avance: los dos primeros son todo para profundizar");
+  const comunes = ["mixto/01", "mixto/03", "sigue-opcional/01", "sigue-examen/01", "sigue-mixto/01", "sigue-profundo/01", "sigue-cadena/01"];
+  for (const id of comunes) await hecha("niveles", id, pasos, FECHA);
+  await sigue(["mixto-examen"], "le quedan esenciales");
+  for (const id of ["mixto-examen/01", "mixto-examen/03"]) await hecha("niveles", id, pasos, FECHA);
+  await sigue(["parcial"], "a mixto-examen solo le queda una para profundizar");
+  for (const id of ["parcial/01", "sin-nivel/01", "sin-nivel/02"]) await hecha("niveles", id, pasos, FECHA);
+  await sigue([], "sin esenciales pendientes");
+  await senalesIguales({ "mixto-examen": esenciales, parcial, "sin-nivel": terminadas }, "los avisos siguen");
+  await page.evaluate(() => {
+    for (const k of Object.keys(localStorage)) if (k.startsWith("gufa:niveles:")) localStorage.removeItem(k);
+    for (const [k, v] of JSON.parse(localStorage.getItem("copia-prueba"))) localStorage.setItem(k, v);
+    localStorage.removeItem("copia-prueba");
+  });
   for (const ocultar of [true, false]) {
     await elegir("ejemplo", ocultar);
     assert.deepEqual(await senales("ejemplo"), { contar: en ? "Up to date with what’s published" : "Al día con lo publicado" }, `${caso}: al día con lo publicado`);

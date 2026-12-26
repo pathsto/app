@@ -25,8 +25,9 @@ const tramos = enOrden(carrera.materias);
 // Las clases para cursar, en el orden del camino: la primera es por donde arrancar.
 const clases = clasesDelPlan(carrera, idioma);
 const conClases = (id: string) => !!escritas.get(id) && tieneClases(escritas.get(id)!);
-// El siguiente, hasta saber el avance (lo ajusta el script de abajo): el primer tramo con clases.
-const siguiente = tramos.find((m) => conClases(m.id))?.id;
+const publicadas = (id: string) => escritas.get(id)?.clases.filter((x) => x.carpeta) ?? [];
+// El siguiente, hasta saber el avance (lo ajusta el script de abajo): el primer tramo con clases que no son para profundizar.
+const siguiente = tramos.find((m) => conClases(m.id) && visibles(publicadas(m.id)).length)?.id;
 const dos = (n: number) => String(n).padStart(2, "0");
 // Las páginas de cada tramo (sus clases publicadas, sus desafíos escritos y su evaluación) quedan plegadas debajo de su
 // nombre: la barra lateral de las otras páginas muestra solo el tramo actual.
@@ -39,7 +40,6 @@ const paginasDe = (id: string) => {
     ...(m.evaluacion ? [{ texto: t("barra.evaluacion"), href: ir(carrera, "tramos", m.id, "evaluarte"), profunda: false }] : []),
   ];
 };
-const publicadas = (id: string) => escritas.get(id)?.clases.filter((x) => x.carpeta) ?? [];
 // Para el script: de cada tramo, lo que hace falta para saber si está aprobado, con la misma cuenta que Mi avance (avance.ts).
 const plan = new Map(planConAvance(leerCarrera(carrera.id, idioma), idioma).map((m) => [m.id, m]));
 const paraElAvance = (id: string) => {
@@ -220,7 +220,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
   const caja = document.getElementById("seguir")!;
 
   // «Terminado»: aprobado, con la misma cuenta que Mi avance (avance.ts). «Seguí por acá»: el primer tramo, en orden, sin
-  // aprobar y con alguna clase a la vista sin terminar. El avance es el de este navegador. Sin avance queda el primero con clases.
+  // aprobar y con alguna clase sin terminar que no sea para profundizar, se vean o no esas. El avance es el de este navegador.
   const filas = [...document.querySelectorAll<HTMLElement>(".gufa-camino-tramo")];
   const plan = filas.map((f): MateriaDelPlan => {
     const { clases, ...m } = JSON.parse(f.dataset.avance!);
@@ -268,7 +268,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
       senal.textContent = !alDia ? "" : t(!alDia.evaluacion ? "inicio.tramoAlDia" : alDia.sinPublicar ? "inicio.tramoAlDiaEvaluacion" : alDia.quedanProfundizar ? "inicio.tramoEsencialesEvaluacion" : "inicio.tramoEvaluacion");
       senal.hidden = !alDia;
     }
-    const siguiente = filas.find((f) => de(f).estado !== "aprobada" && de(f).clasesHechas < de(f).clasesPublicadas);
+    const siguiente = filas.find((f) => de(f).quedanClases);
     for (const f of filas) {
       f.classList.toggle("siguiente", f === siguiente);
       if (f === siguiente) f.setAttribute("aria-current", "step");

@@ -451,6 +451,20 @@ test("lo que pide un tramo que es todo para profundizar lo hereda el que lo pide
   assert.deepEqual(estados([conClases("c", ["d"], 1, [1]), conClases("d", ["c"], 1, [1]), conClases("b", ["d"], 1, [])], {}).b, "disponible");
 });
 
+test("por dónde seguir no depende de las clases para profundizar ni de si se ven", () => {
+  const quedan = (plan, filas, vf) => {
+    const [con, sin] = [false, true].map((x) => [...avanceDeCarrera(plan, progreso(filas), vf, x)].filter(([, a]) => a.quedanClases).map(([id]) => id));
+    assert.deepEqual(con, sin);
+    return con;
+  };
+  const plan = [conClases("a", [], 2, [], { evaluacion: REGLA }), conClases("mixto", [], 3, [2], { evaluacion: REGLA }), conClases("optativo", [], 1, [1]), conClases("z", [], 1, [])];
+  assert.deepEqual(quedan(plan, {}), ["a", "mixto", "z"], "uno todo para profundizar, nunca");
+  assert.deepEqual(quedan(plan, hechas("a/01", "a/02")), ["mixto", "z"], "a espera su evaluación, pero no le quedan clases");
+  assert.deepEqual(quedan(plan, hechas("a/01", "a/02", "mixto/01", "mixto/03")), ["z"], "a mixto solo le queda la de profundizar");
+  assert.deepEqual(quedan(plan, hechas("a/01", "a/02", "mixto/01", "mixto/03", "z/01")), []);
+  assert.deepEqual(quedan(plan, {}, conVf("a")), ["mixto", "z"], "aprobado, aunque no haya hecho las clases");
+});
+
 test("con las clases publicadas terminadas y sin aprobar, dice qué falta", () => {
   const alDia = (m, filas, vf) => {
     const [con, sin] = [false, true].map((x) => avanceDeCarrera([m], progreso(filas), vf, x).get("a").alDia);

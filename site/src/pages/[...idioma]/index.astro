@@ -76,7 +76,7 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
                     {versiones.map(({ clase, clases }) => clases.length ? (
                       <>
                         <p class={clase}>{t("portada.carreras.disponibles", { n: clases.length })}</p>
-                        <a class={clase} data-inicio href={clases[0].href} aria-label={t("portada.primeraClase", { tema: c.titulo })}>
+                        <a class={clase} data-inicio href={(aLaVista[0] ?? clases[0]).href} aria-label={t("portada.primeraClase", { tema: c.titulo })}>
                           {t("portada.clase")} <span aria-hidden="true">→</span>
                         </a>
                       </>

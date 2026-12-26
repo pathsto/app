@@ -88,6 +88,8 @@ const casos = conDecision(escritas);
 const profundas = materia.clases.filter(esProfunda).length;
 const aLaVista = visibles(materia.clases);
 const escritasALaVista = visibles(escritas);
+// Por dónde empezar: la primera que no es para profundizar, se vean o no. Si son todas para profundizar, la primera, cuando se ven.
+const primera = escritasALaVista[0] ?? escritas[0];
 const versiones = profundas
   ? [{ clase: "con-profundizar", clases: materia.clases, escritas, casos }, { clase: "sin-profundizar", clases: aLaVista, escritas: escritasALaVista, casos: conDecision(escritasALaVista) }]
   : [{ clase: undefined, clases: materia.clases, escritas, casos }];
@@ -129,7 +131,7 @@ const programa = (n: number, ocultas: boolean) => {
     {
       (escritas[0] || (hrefEvaluarte && conClases)) && (
         <div class="acciones">
-          {(escritas[0] === escritasALaVista[0] ? [{ clase: undefined, escritas }] : versiones).map((v) => v.escritas[0] && <a class:list={["btn", v.clase]} href={hrefClase(v.escritas[0])}>{t("materia.empezar", { n: numero(v.escritas[0]) })} →</a>)}
+          {primera && <a class:list={["btn", { "con-profundizar": esProfunda(primera) }]} href={hrefClase(primera)}>{t("materia.empezar", { n: numero(primera) })} →</a>}
           {hrefEvaluarte && conClases && <a class="btn secundario" href="#aprobar">{t("materia.aprobar.titulo")}</a>}
         </div>
       )

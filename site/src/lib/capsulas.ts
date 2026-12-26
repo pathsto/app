@@ -405,7 +405,7 @@ export function leccionesDe(c: Curso, u: Unidad, idioma: string) {
     de(numero: number) {
       const partes = unidades[u.id][dos(numero)];
       const html = (ruta?: string) => ruta ? documentos.get(ruta)[en] : undefined;
-      return { lectura: html(partes?.lectura), practica: html(partes?.practica), solucion: html(partes?.solucion) };
+      return { preparacion: html(partes?.preparacion), lectura: html(partes?.lectura), practica: html(partes?.practica), solucion: html(partes?.solucion) };
     },
   };
 }

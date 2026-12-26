@@ -828,3 +828,20 @@ html:not(.con-js) .atajo-recorridos {
 [data-al-completo] {
   margin-top: 0.6rem;
 }
+.cap-preparacion {
+  max-width: var(--prosa-atajo);
+  margin: 0 0 2rem;
+  padding: 0.25rem 1rem;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--panel-2);
+}
+.cap-preparacion summary {
+  min-height: 2.75rem;
+  align-content: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cap-capsula :is(article > p.solo-rapido, .cap-preparacion > .gufa-nota) {
+  margin-bottom: 1.25rem;
+}

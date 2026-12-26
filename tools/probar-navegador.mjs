@@ -491,7 +491,7 @@ async function probarContinua(ruta) {
         if (javaScriptEnabled) await probarRecorrido(page, ruta, width);
         await page.goto(base + ruta);
         await page.evaluate(() => document.fonts.ready);
-        for (const enlace of await page.locator(".cap-continua .gufa-md > p > a:only-child").all()) {
+        for (const enlace of await page.locator(".cap-continua .gufa-md > p > a:only-child:visible").all()) {
           assert.ok((await enlace.boundingBox()).height >= 44, "el enlace de práctica mide al menos 44 px");
         }
         // En una unidad sin preguntas, el destino es el final: con una sola parte, ella misma es el comienzo.

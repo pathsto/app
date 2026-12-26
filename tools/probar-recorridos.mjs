@@ -74,13 +74,25 @@ async function probar(navegador, motor, idioma, width) {
   // Una etapa entera afuera no deja el título solo. Al ver todas están en su lugar, y dicen que son de afuera.
   for (const s of await page.locator(".atajo-unidad").all()) assert.equal(await s.isVisible(), (await s.locator(".fila:visible").count()) > 0);
   const boton = page.locator("[data-ver-todas]");
+  const contadores = async () => (await page.locator(".atajo-unidad [data-unidad-leidas]").allInnerTexts()).filter(Boolean);
+  const soloElRapido = await contadores();
+  assert.ok(soloElRapido.length);
   assert.equal(await boton.innerText(), textos.verTodas.replace("{n}", partes.length));
   await boton.click();
   assert.deepEqual(await filas(), ids(partes));
   assert.equal(await page.getByText(textos.fuera, { exact: true }).locator("visible=true").count(), partes.length - rapidas.length);
   assert.equal(await boton.innerText(), textos.soloRapido);
+  // Con todas a la vista, el contador de la etapa aclara que cuenta las del rápido. Al volver, y en el completo, queda como estaba.
+  const delRapido = (x) => { const [n, total] = x.match(/\d+/g); return textos.hechas.replace("{n}", n).replace("{total}", total); };
+  assert.deepEqual(await contadores(), soloElRapido.map(delRapido));
   await boton.click();
   assert.deepEqual(await filas(), ids(rapidas));
+  assert.deepEqual(await contadores(), soloElRapido);
+  await boton.click();
+  await radio("completo").check();
+  assert.ok((await contadores()).every((x) => !x.includes(delRapido("0 0").slice(-9))));
+  await radio("rapido").check();
+  assert.deepEqual(await contadores(), soloElRapido);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "desborde");
   // Se recuerda al volver, y no viaja con el avance.
   await page.reload();
@@ -163,7 +175,21 @@ async function probar(navegador, motor, idioma, width) {
     const n = faltan(leidas);
     assert.equal(await page.locator("[data-faltan]").innerText(), (n === 1 ? textos.faltan.one : textos.faltan.other).replace("{n}", n));
     assert.equal(await page.locator("[data-mas-hechas]").isVisible(), leidas.includes(fuera));
+    assert.equal(await page.locator("[data-ya-completo]").isVisible(), n === 0);
     await sigueEn(enElRapido(partes), leidas);
+    // Las hechas de afuera no cuentan como del rápido.
+    await boton.click();
+    const cuentas = (await contadores()).map((x) => x.match(/\d+/g).map(Number));
+    assert.deepEqual(cuentas, soloElRapido.map((x) => Number(x.match(/\d+/g)[1])).map((n) => [n, n]));
+    await boton.click();
+    // Con cosas nuevas arriba, la opción que se toca no se corre.
+    await radio("rapido").evaluate((x) => x.closest("fieldset").scrollIntoView({ block: "center", behavior: "instant" }));
+    for (const cual of ["completo", "rapido"]) {
+      const top = () => radio(cual).evaluate((x) => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(x.getBoundingClientRect().top)))));
+      const estaba = await top();
+      await radio(cual).check();
+      assert.ok(Math.abs((await top()) - estaba) <= 2, `la opción ${cual} se corrió de ${estaba} a ${await top()}`);
+    }
   }
   await page.locator("[data-al-completo]").click();
   assert.ok(await radio("completo").evaluate((x) => x.checked && x === document.activeElement));
@@ -172,10 +198,103 @@ async function probar(navegador, motor, idioma, width) {
   assert.ok(rapidas.includes(cierre));
   assert.deepEqual(errores, []);
 
+  // Con «Siguiente» y «Seguir» se pasa por las del rápido, en su orden, y se llega a su cierre sin elegir.
+  await con([]);
+  await radio("rapido").check();
+  await page.locator("[data-seguir]").click();
+  const obligatorias = rapidas.filter((id) => id !== cierre);
+  const pasos = [];
+  const aca = () => new URL(page.url()).pathname.slice(inicio.length).replace(/\/$/, "");
+  while (pasos.length < partes.length && aca() !== cierre) {
+    if (new URL(page.url()).hash === "#cap-fin") {
+      await visibles("#cap-fin .seguir").click();
+      continue;
+    }
+    const li = page.locator(`#${new URL(page.url()).hash.slice(1) || "sin-ancla"}`);
+    pasos.push(await li.getAttribute("data-id"));
+    assert.equal(await li.getByText(textos.afuera).count(), 0);
+    await li.locator(".cap-siguiente:visible").click();
+  }
+  assert.deepEqual([pasos, aca()], [obligatorias, cierre]);
+  assert.equal(await page.locator("#cap-inicio").getByRole("link", { name: textos.cambiar, exact: true }).getAttribute("href"), `${inicio}#recorridos`);
+  // «Anterior» también saltea las etapas sin lecciones del rápido, y si antes no hay ninguna, no está. En el completo está siempre.
+  const suyas = (e) => obligatorias.filter((id) => id.startsWith(`${e.id}/`));
+  for (const cual of ["completo", "rapido"]) {
+    await page.goto(base + inicio);
+    await radio(cual).check();
+    for (const [i, e] of plan.etapas.entries()) {
+      await page.goto(`${base}${inicio}${e.id}/`);
+      const antes = cual === "completo" ? plan.etapas[i - 1] : plan.etapas.slice(0, i).findLast((x) => suyas(x).length);
+      const va = antes && `${inicio}${antes.id}/${cual === "rapido" ? `#c-${suyas(antes)[0].split("/")[1]}` : ""}`;
+      assert.deepEqual(await visibles("#cap-fin .acciones a").filter({ hasText: "←" }).evaluateAll((as) => as.map((a) => a.getAttribute("href"))), va ? [va] : [], `${cual}, ${e.id}`);
+    }
+  }
+
+  // La preparación está abierta, dice de dónde viene y no marca esa lección. Con esa lección hecha queda plegada, y se abre.
+  const { de } = plan.etapas.flatMap((e) => e.lecciones).find((l) => l.preparacion).preparacion;
+  const preparada = partes.find((p) => p.preparacion).id;
+  const irA = ([etapa, nn]) => page.goto(`${base}${inicio}${etapa}/#c-${nn}`);
+  const antesDe = page.locator(".cap-preparacion");
+  await irA(preparada.split("/"));
+  assert.ok(await antesDe.evaluate((d) => d.open));
+  assert.ok((await antesDe.locator("a").first().getAttribute("href")).includes(`/${de.split("/")[0]}/`));
+  assert.equal(await page.evaluate((k) => localStorage.getItem(k), `gufa:${plan.id}:${de}`), null);
+  await con([de]);
+  await radio("rapido").check();
+  await irA(preparada.split("/"));
+  assert.equal(await antesDe.evaluate((d) => d.open), false);
+  await antesDe.locator("summary").press("Enter");
+  assert.ok(await antesDe.locator(".gufa-md").isVisible());
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "desborde en la etapa");
+
+  // Una lección de afuera lo dice y vuelve a la que sigue del rápido. En el completo no se ve nada de esto.
+  await irA(de.split("/"));
+  const afuera = page.locator(`[data-id="${de}"]`).getByText(textos.afuera);
+  assert.equal(await afuera.isVisible(), true);
+  // «Volver al recorrido» y el paso a la etapa que sigue van a su próxima lección, y no al plan ni al comienzo de la etapa.
+  const proxima = `${inicio}${preparada.replace("/", "/#c-")}`;
+  assert.equal(await afuera.getByRole("link").getAttribute("href"), proxima);
+  assert.equal(await visibles("#cap-fin .seguir").getAttribute("href"), proxima);
+  // Ahí la barra cuenta solo lo leído: ninguna de esa etapa es del rápido, así que no se debe nada ni se propone otra.
+  assert.deepEqual(await page.locator("[data-progreso]").evaluate((b) => [b.value, b.max]), [1, 1]);
+  await page.goto(`${base}${inicio}${de.split("/")[0]}/`);
+  assert.equal(await page.evaluate(() => scrollY), 0);
+  // El cierre que no es el suyo lo dice, en la etapa y en su página.
+  const otro = completo.at(-1).split("/");
+  await page.goto(`${base}${inicio}${otro[0]}/`);
+  assert.ok(await page.locator(`#c-${otro[1]}`).getByText(textos.fuera, { exact: true }).isVisible());
+  await page.goto(`${base}${inicio}${otro.join("/")}/`);
+  assert.ok(await page.locator("#cap-inicio").getByText(textos.afuera).isVisible());
+  // Con todo el rápido hecho, lo que sigue es el plan.
+  await con(rapidas);
+  await radio("rapido").check();
+  await irA(rapidas.filter((id) => id !== cierre).at(-1).split("/"));
+  assert.equal(await visibles("#cap-fin .seguir").evaluate((a) => new URL(a.href).pathname + new URL(a.href).hash), inicio);
+  // Si se cambió de recorrido y se vuelve con «atrás» a una página guardada, muestra el de ahora.
+  for (const ahora of [null, "rapido"]) {
+    const nueva = page.waitForEvent("load");
+    await page.evaluate(([clave, ahora]) => {
+      if (ahora) localStorage.setItem(clave, ahora);
+      else localStorage.removeItem(clave);
+      dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    }, [`gufa-recorrido-${plan.id}`, ahora]);
+    await nueva;
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.recorrido ?? null), ahora);
+  }
+  await con([]);
+  await irA(preparada.split("/"));
+  assert.equal(await visibles(".solo-rapido").count(), 0);
+  assert.deepEqual(errores, []);
+
   // Sin JavaScript es el completo, sin nada del rápido.
   const sinJs = await (await navegador.newContext({ javaScriptEnabled: false, viewport: { width, height: 800 } })).newPage();
   await sinJs.goto(base + inicio);
   assert.equal(await sinJs.locator(".atajo-recorridos:visible, .solo-rapido:visible").count(), 0);
   assert.equal(await sinJs.locator(".fila:visible").count(), partes.length);
+  for (const ruta of [`${preparada.split("/")[0]}/`, `${de.split("/")[0]}/`, `${cierre}/`, `${otro.join("/")}/`]) {
+    await sinJs.goto(base + inicio + ruta);
+    assert.ok(await sinJs.locator("#cap-fin .solo-completo:visible").count(), `sin JavaScript, ${ruta} es la del completo`);
+    assert.equal(await sinJs.locator(".solo-rapido:visible").count(), 0, `sin JavaScript, ${ruta} no muestra nada del rápido`);
+  }
   console.log(`ok ${motor} ${inicio} (recorridos, ${width}px)`);
 }

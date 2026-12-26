@@ -58,7 +58,7 @@ const resumen = tieneLecciones(curso) ? t("atajos.partes", { n: catalogo.length 
   ? t("atajos.duracion", { cantidad, min: Math.min(...tiempos), max: Math.max(...tiempos) })
   : presentacion?.resumen || cantidad;
 const migas = atajo ? [{ texto: t("atajos.titulo"), href: `${prefijo(idioma)}/atajos/` }, { texto: curso.titulo }] : undefined;
-const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t(`atajos.secciones.${s}`)])) : undefined, curso: curso.id, repaso: repasoDe(curso), repasar: cuantas("capsulas.repasar"), ...(rapidas.length && { faltan: cuantas("recorridos.faltan"), masHechas: cuantas("recorridos.masHechas") }), catalogo: catalogo.map(({ id, titulo, href, sinPreguntas }) => ({ id, titulo, href, sinPreguntas, ...deParte(id) })), elegir: partes && t("lecciones.elegir"), seguir: atajo ? t("atajos.seguir", { titulo: "{titulo}", seccion: "{seccion}" }) : t("capsulas.seguir", { titulo: "{titulo}" }), terminado: t("capsulas.terminado"), leidas: t("capsulas.leidas", { n: "{n}", total: "{total}" }) };
+const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t(`atajos.secciones.${s}`)])) : undefined, curso: curso.id, repaso: repasoDe(curso), repasar: cuantas("capsulas.repasar"), ...(rapidas.length && { faltan: cuantas("recorridos.faltan"), masHechas: cuantas("recorridos.masHechas"), delRapido: t("recorridos.hechas", { n: "{n}", total: "{total}" }) }), catalogo: catalogo.map(({ id, titulo, href, sinPreguntas }) => ({ id, titulo, href, sinPreguntas, ...deParte(id) })), elegir: partes && t("lecciones.elegir"), seguir: atajo ? t("atajos.seguir", { titulo: "{titulo}", seccion: "{seccion}" }) : t("capsulas.seguir", { titulo: "{titulo}" }), terminado: t("capsulas.terminado"), leidas: t("capsulas.leidas", { n: "{n}", total: "{total}" }) };
 ---
 
 <Pagina titulo={curso.titulo} idioma={idioma} descripcion={curso.descripcion} cabecera="hero" migas={migas} rotulo={t(atajo ? "atajos.rotulo" : "capsulas.rotuloCurso")}>
@@ -218,6 +218,7 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
       /** Solo si tiene recorrido rápido. */
       faltan?: { one: string; other: string };
       masHechas?: { one: string; other: string };
+      delRapido?: string;
       catalogo: (ParteDelPlan & { titulo: string; href: string; sinPreguntas?: true })[];
       /** Solo en un atajo con lecciones. */
       elegir?: string;
@@ -239,6 +240,15 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
     /** Las partes como cuentan en el recorrido activo. */
     const partes = () => (d.faltan && enRapido() ? enElRapido(d.catalogo) : d.catalogo);
     const conNumero = (texto: { one: string; other: string }, n: number) => (n === 1 ? texto.one : texto.other).replace("{n}", String(n));
+    // Cuántas van en cada etapa, de las que cuentan en el recorrido activo. Con las demás a la vista, se aclara que son las del rápido.
+    const contarEtapas = () => {
+      const texto = document.querySelector(".atajo-plan[data-todas]") ? d.delRapido! : d.leidas;
+      for (const s of document.querySelectorAll<HTMLElement>("[data-unidad-leidas]")) {
+        const ids = cuentanEnLaEtapa(partes().filter((c) => c.id.startsWith(`${s.dataset.unidadLeidas}/`) && (c.rapida || !enRapido())), leidas);
+        if (d.faltan) s.textContent = "";
+        if (ids.length) s.textContent = texto.replace("{n}", String(ids.filter((c) => leidas.has(c.id)).length)).replace("{total}", String(ids.length));
+      }
+    };
     const dibujar = () => {
       // Los repasos de hoy, con lo que se sabe en este navegador.
       const n = pendientes(d.catalogo.map((c) => ({ id: c.id, estado: estados.get(c.id)!, preguntas: c.sinPreguntas ? [] : ["?"] })), d.repaso, new Date()).length;
@@ -257,11 +267,7 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
         boton.textContent = `${d.seguir.replace("{titulo}", sigue.titulo)} →`;
       } else if (boton && !d.elegir && terminado(d.catalogo, leidas) && !document.querySelector("[data-terminado]")) boton.insertAdjacentHTML("afterend", `<p class="gufa-nota" data-terminado>${d.terminado}</p>`);
       for (const li of document.querySelectorAll<HTMLElement>(".cap-unidad-lista li[data-id]")) li.querySelector<HTMLElement>("[data-leida]")!.hidden = !leidas.has(li.dataset.id!);
-      for (const s of document.querySelectorAll<HTMLElement>("[data-unidad-leidas]")) {
-        const ids = cuentanEnLaEtapa(partes().filter((c) => c.id.startsWith(`${s.dataset.unidadLeidas}/`) && (c.rapida || !enRapido())), leidas);
-        if (d.faltan) s.textContent = "";
-        if (ids.length) s.textContent = d.leidas.replace("{n}", String(ids.filter((c) => leidas.has(c.id)).length)).replace("{total}", String(ids.length));
-      }
+      contarEtapas();
     };
     // En un atajo se sigue en la sección donde quedó: lo dicen el botón de arriba y la fila de esa parte.
     const seguirAtajo = (plan: HTMLElement) => {
@@ -336,6 +342,7 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
       const mostrarTodas = (si: boolean) => {
         plan.toggleAttribute("data-todas", si);
         verTodas.textContent = si ? verTodas.dataset.soloRapido! : textoTodas;
+        contarEtapas();
       };
       const resumir = () => {
         const { hechas, total } = cuenta(d.catalogo, leidas);
@@ -372,7 +379,12 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
       alDia();
       resumir();
       addEventListener("pageshow", alDia);
-      elegir.addEventListener("change", () => cambiar(radio("rapido").checked));
+      // La opción que se tocó queda donde estaba: no todos los navegadores compensan lo que cambia arriba.
+      elegir.addEventListener("change", () => {
+        const antes = elegir.getBoundingClientRect().top;
+        cambiar(radio("rapido").checked);
+        scrollBy({ top: elegir.getBoundingClientRect().top - antes, behavior: "instant" });
+      });
       verTodas.addEventListener("click", () => mostrarTodas(!plan.hasAttribute("data-todas")));
       de("[data-al-completo]").addEventListener("click", () => {
         cambiar(false);

@@ -122,15 +122,15 @@ async function probar(idioma, width) {
   for (const [i, id] of obligatorias.entries()) {
     const siguiente = obligatorias[i + 1];
     const [etapa, nn] = id.split("/");
-    const enlace = page.locator(`#c-${nn} .cap-siguiente`);
+    const enlace = page.locator(`#c-${nn} .cap-siguiente:not(.solo-rapido)`);
     const [deEtapa, deParte] = siguiente?.split("/") ?? [];
     assert.equal(await enlace.getAttribute("href"), !siguiente ? `${inicio}#eleccion-${partes.find((p) => p.grupo).grupo}` : deEtapa === etapa ? `#c-${deParte}` : "#cap-fin", id);
     if (!siguiente || deEtapa === etapa) continue;
-    assert.equal(await page.locator("#cap-fin .seguir").getAttribute("href"), `${inicio}${deEtapa}/`);
+    assert.equal(await page.locator("#cap-fin .seguir:not(.solo-rapido)").getAttribute("href"), `${inicio}${deEtapa}/`);
     await page.goto(`${base}${inicio}${deEtapa}/`);
   }
   // El final de la última etapa lleva a elegir, no a un cierre.
-  if (await page.locator("#cap-fin .seguir").count()) assert.match(await page.locator("#cap-fin .seguir").getAttribute("href"), /#eleccion-/);
+  if (await page.locator("#cap-fin .seguir:not(.solo-rapido)").count()) assert.match(await page.locator("#cap-fin .seguir:not(.solo-rapido)").getAttribute("href"), /#eleccion-/);
 
   // Un repaso de hoy puede entrar arriba y correr la lección: se baja hasta ella, como haría la persona.
   const leer = async (id) => {
@@ -209,7 +209,7 @@ async function probar(idioma, width) {
   await seguir.press("Enter");
   await enTitulo(titulo);
   await page.goto(`${base}${inicio}${obligatorias.at(-1).split("/")[0]}/`);
-  await page.locator(`#c-${obligatorias.at(-1).split("/")[1]} .cap-siguiente`).press("Enter");
+  await page.locator(`#c-${obligatorias.at(-1).split("/")[1]} .cap-siguiente:not(.solo-rapido)`).press("Enter");
   await enTitulo(titulo);
   // Con el botón atrás, el navegador puede mostrar la página guardada: se rearma con lo de ahora.
   await con(obligatorias.slice(0, 1), { lugar: larga });
@@ -249,7 +249,7 @@ async function probar(idioma, width) {
   assert.equal(await visibles("a[href$='/repaso/']"), 0);
   // Después de la última obligatoria se elige un cierre; con uno hecho, se vuelve al plan. También al volver con «atrás».
   const textos = JSON.parse(readFileSync(new URL(`../site/src/textos/${idioma ? "en" : "es"}.json`, import.meta.url), "utf8")).lecciones;
-  const ultima = page.locator("[data-cierres]");
+  const ultima = page.locator(".seguir[data-cierres]:not(.solo-rapido)");
   const lleva = async (que, href) => {
     assert.ok(await ultima.count());
     for (const a of await ultima.all()) assert.deepEqual([await a.locator(".seguir-que").innerText(), await a.locator(".seguir-k").isVisible(), await a.evaluate((x) => x.href)], [que, que === textos.elegir, href]);

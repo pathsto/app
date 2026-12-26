@@ -79,7 +79,7 @@ for (const [idioma, t] of Object.entries(TEXTOS)) {
     // «Siguiente» va por las obligatorias, también desde un cierre en el medio del atajo: al final de la etapa y de ahí a la otra.
     const obligatoria = (l) => !l.optativa && !l.grupo_eleccion;
     const otra = plan.etapas.slice(i + 1).find((e) => e.lecciones.some(obligatoria));
-    const siguiente = (parte) => /href="([^"]*)"/.exec(parte.split("<a ").findLast((a) => a.split(">")[0].includes("cap-siguiente")))[1];
+    const siguiente = (parte) => /href="([^"]*)"/.exec(parte.split("<a ").findLast((a) => a.split(">")[0].includes("cap-siguiente") && !a.split(">")[0].includes("solo-rapido")))[1];
     for (const [j, parte] of partes.entries()) {
       const sig = etapa.lecciones.slice(j + 1).find(obligatoria);
       if ((sig || otra) && !etapa.lecciones[j].grupo_eleccion) assert.equal(siguiente(parte), sig ? `#c-${String(sig.numero).padStart(2, "0")}` : "#cap-fin", `siguiente de ${etapa.id}, ${j + 1}`);

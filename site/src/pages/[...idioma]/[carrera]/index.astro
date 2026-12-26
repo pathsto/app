@@ -198,9 +198,12 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
   .gufa-camino-tramo-hecho:not([hidden]),
   .gufa-camino-tramo-al-dia:not([hidden]) {
     display: inline-block;
-    margin: 0.35rem 0 0 0.5rem;
+    margin: 0.35rem 0 0;
     font-size: var(--t-sm);
     color: var(--suave);
+  }
+  .gufa-camino-tramo.siguiente :is(.gufa-camino-tramo-hecho, .gufa-camino-tramo-al-dia) {
+    margin-left: 0.5rem;
   }
   .gufa-carrera-repo {
     margin-top: 2.5rem;

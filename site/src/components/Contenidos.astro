@@ -41,7 +41,7 @@ const rotuloOtros = c.desafios.length && c.evaluacion ? t("contenidos.desafiosYE
         <p class="gufa-contenidos-rotulo" id="contenidos-clases">{t("contenidos.clases")}</p>
         <ol class="gufa-contenidos-lista" aria-labelledby="contenidos-clases">
           {c.clases.map((x) => (
-            <li data-clase={x.id} data-pasos={x.pasos} class:list={{ actual: x.actual }}>
+            <li data-clase={x.id} data-pasos={x.pasos} class:list={{ actual: x.actual, "con-profundizar": x.profunda && !x.actual }}>
               <a href={x.href} aria-current={x.actual ? "page" : undefined}><span class="n">{x.numero}</span><span>{x.titulo}</span></a>
               {x.actual && pasos.length > 0 && (
                 <ol class="gufa-contenidos-pasos" aria-label={t("contenidos.pasos")}>

@@ -6,6 +6,7 @@
 // La app no sabe nada de ninguna carrera: todo lo que muestra de una sale de su repo.
 // Cada lector recibe el idioma de la página: si el archivo tiene traducción (lectura.en.md, clase.en.json) se usa,
 // y si no, el original. Los ids, el orden y la estructura salen siempre del original (ver tools/idiomas.mjs).
+import { esProfunda } from "./niveles.ts";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { marked } from "marked";
@@ -75,6 +76,8 @@ export interface ClaseEnMateria {
   titulo: string;
   practica?: string;
   carpeta?: string;
+  /** «esencial» o «profundizar» (lib/niveles.ts). Sin nivel, se ve siempre. */
+  nivel?: string;
 }
 export interface Materia {
   /** Id de la carrera en la que se muestra. Lo agrega la app al leerla. */
@@ -831,6 +834,7 @@ export function planConAvance(c: Carrera, idioma = original()): import("./avance
       ambito: e?.ambito,
       clasesEnPrograma: e?.clases.length ?? 0,
       clases: e ? e.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, numero: x.numero, pasos: clase(e, x, idioma).pasos.length })) : [],
+      ...(e?.clases.some(esProfunda) ? { profundizar: e.clases.filter(esProfunda).map((x) => x.numero) } : {}),
       ...(e && reglaEvaluacion(e) ? { evaluacion: reglaEvaluacion(e) } : {}),
       ...(e && numerosDeDesafios(e).length ? { desafios: numerosDeDesafios(e) } : {}),
     };

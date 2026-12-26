@@ -46,7 +46,7 @@ const abierta = (e: Entrada): boolean => (e.type === "link" ? e.isCurrent : e.en
           {
             lista.map((e) =>
               e.type === "link" ? (
-                <li>
+                <li class={e.profunda && !e.isCurrent ? "con-profundizar" : undefined}>
                   <a href={e.href} aria-current={e.isCurrent ? "page" : undefined}>{e.label}</a>
                 </li>
               ) : (

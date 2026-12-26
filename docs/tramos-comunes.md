@@ -73,7 +73,8 @@ Si otro tramo pasa más adelante de un camino a una base, hace falta una migraci
 - que la base de `desde` esté entre las leídas y tenga ese tramo,
 - que el camino no tenga carpeta para ese tramo,
 - que pida las correlativas que el tramo tiene en la base,
-- que el camino no se llame como la base y que su original esté en el mismo idioma.
+- que el camino no se llame como la base y que su original esté en el mismo idioma,
+- que ninguna clase que se ve siempre requiera una de profundizar, también cuando la cadena sale de la base hacia el camino o hacia otra base ([formato.md](formato.md#clases-esenciales-y-para-profundizar)).
 
 Una base de `caminos.json` que no está clonada es solo un aviso: si un camino usa sus tramos, ese camino da el error y dice qué clonar.
 

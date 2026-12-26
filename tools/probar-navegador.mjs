@@ -846,7 +846,7 @@ async function probarSinJs(ruta) {
 
 // --- El explorador (docs/explorar.md)
 
-/** Lo que quedó en el índice, por idioma, en el orden de los planes: cada fragmento es un JSON comprimido con una marca adelante. */
+/** Lo que quedó en el índice, por idioma: cada fragmento es un JSON comprimido con una marca adelante. */
 function registrosDelIndice(idioma) {
   const dir = join(DIST, "medios/pagefind/fragment");
   return readdirSync(dir)
@@ -903,7 +903,8 @@ async function probarExplorar(page, api) {
   const estado = page.locator("[data-estado]");
   const titulos = page.locator("[data-lista] [data-titulo]");
   const terminado = () => page.waitForFunction(() => /\d/.test(document.querySelector("[data-estado]").textContent));
-  const clase = registros.find((r) => r.meta.tipo === "clase");
+  // La del título más largo: la búsqueda más precisa, y siempre la misma con el mismo contenido.
+  const clase = registros.filter((r) => r.meta.tipo === "clase").sort((a, b) => b.meta.title.length - a.meta.title.length || a.url.localeCompare(b.url))[0];
   await campo.fill(clase.meta.title);
   await terminado();
   const hrefs = await titulos.evaluateAll((as) => as.map((a) => a.getAttribute("href")));
@@ -941,9 +942,18 @@ async function probarExplorar(page, api) {
     await campo.fill("");
     await page.locator(`[name="tipo"][value="${cuantos[0]}"]`).check();
     await page.waitForFunction((n) => document.querySelector("[data-estado]").textContent.includes(String(n)), cuantos[1].length);
-    await page.locator("[data-mas]").click();
+    await page.locator("[data-mas]").dblclick();
     await page.waitForFunction(() => document.querySelectorAll("[data-lista] > li").length > 10);
     assert.equal(await page.evaluate(() => [...document.querySelectorAll("[data-lista] > li")].indexOf(document.activeElement.closest("li"))), 10, "«Ver más» no deja el foco en el primero de los nuevos");
+    // Hasta el final: con el doble clic del principio, nada repetido y nada salteado.
+    for (let vuelta = 0; vuelta < 5 && (await page.locator("[data-mas]").isVisible()); vuelta++) {
+      const antes = await titulos.count();
+      await page.locator("[data-mas]").click();
+      await page.waitForFunction((n) => document.querySelectorAll("[data-lista] > li").length > n, antes);
+    }
+    const vistas = await titulos.evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+    assert.deepEqual(repetidas(vistas), [], "«Ver más» repite resultados");
+    if (await page.locator("[data-mas]").isHidden()) assert.equal(vistas.length, cuantos[1].length, "«Ver más» saltea resultados");
   }
 
   // En un celu de 320 px nada se sale y todo se puede tocar.
@@ -959,6 +969,14 @@ async function probarExplorar(page, api) {
   assert.match(await estado.textContent(), /^0 /);
   // Sin red desde antes de usar el buscador: no dice que no hay nada, dice que no pudo.
   api.erroresEsperados = /Failed to load|pagefind|Pagefind/;
+  // Si falta solo un trozo del índice, tampoco: es lo que pasa con una pestaña abierta mientras se publica otra versión.
+  await page.reload({ waitUntil: "load" });
+  await page.locator("[data-nada]").waitFor({ state: "visible" });
+  const sinTrozo = (r) => r.fulfill({ status: 404, body: "" });
+  await page.context().route("**/medios/pagefind/index/**", sinTrozo);
+  await page.reload({ waitUntil: "load" });
+  await page.locator("[data-error]").waitFor({ state: "visible" });
+  await page.context().unroute("**/medios/pagefind/index/**", sinTrozo);
   const corte = (r) => r.abort();
   await page.context().route("**/medios/pagefind/**", corte);
   await page.reload({ waitUntil: "load" });

@@ -76,24 +76,38 @@ export function escribirBusqueda({ q, tipo }: Busqueda): string {
 
 // Pagefind pide que estén todas las palabras. En «quiero aprender a programar en Python», las que dicen qué se busca son dos;
 // las demás dejarían afuera la página de programación porque no dice «quiero» ni «aprender».
+const INTENCION: Record<string, string> = {
+  es: "aprender aprendo entender estudiar hacer necesito poder puedo quiero querria saber",
+  en: "can could do does learn learning know make need study understand want would",
+};
 const VACIAS: Record<string, string> = {
-  es: "a al algo como con cual cuando de del donde el en entre es eso esta este esto la las lo los me mi mis para pero por porque que quien se si sin sobre su sus un una uno unas unos y o aprender aprendo entender estudiar hacer necesito poder puedo quiero querria saber",
-  en: "a an and are at be by do does for from how i in into is it its me my of on or so that the this to what when where which who why with about can could learn learning know make need study understand want would",
+  es: "a al algo como con cual cuando de del donde el en entre es eso esta este esto la las lo los me mi mis para pero por porque que quien se si sin sobre su sus un una uno unas unos y o",
+  en: "a an and are at be by for from how i in into is it its me my of on or so that the this to what when where which who why with about",
 };
 const sinTildes = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-/** Lo que se le pide a Pagefind: sin las palabras vacías, salvo que no quede nada o que la búsqueda vaya entre comillas. */
+/**
+ * Lo que se le pide a Pagefind. Las palabras de intención se sacan; las vacías, solo si quedan dos o más para buscar: con
+ * una sola, las otras son parte de lo que se busca («Cuándo parar»). Entre comillas va tal cual.
+ */
 export function palabrasDe(q: string, idioma: string): string {
   if (/^\s*".+"\s*$/.test(q)) return q;
-  const vacias = new Set((VACIAS[idioma] ?? "").split(" "));
-  const quedan = q.split(/\s+/).filter((x) => x && !vacias.has(sinTildes(x).replace(/[^\p{L}\p{N}]/gu, "")));
-  return quedan.join(" ") || q;
+  const sin = (palabras: string[], lista = "") => {
+    const fuera = new Set(lista.split(" "));
+    return palabras.filter((x) => x && !fuera.has(sinTildes(x).replace(/[^\p{L}\p{N}]/gu, "")));
+  };
+  const conVacias = sin(q.split(/\s+/), INTENCION[idioma]);
+  const quedan = sin(conVacias, VACIAS[idioma]);
+  if (quedan.length > 1) return quedan.join(" ");
+  return quedan.length ? conVacias.join(" ") : q;
 }
 
+// Lo que cambia al conjugar: «corriendo» y «correr», «running» y «run».
+const TERMINACION = /^.{0,3}(ndo|ing|d[oa]s?|mos|ron|cion|ciones)$/;
 const parecida = (pedida: string, hallada: string) => {
   let igual = 0;
   while (igual < pedida.length && pedida[igual] === hallada[igual]) igual++;
-  return igual >= Math.min(pedida.length, Math.max(3, Math.floor(pedida.length / 2)));
+  return igual >= Math.min(pedida.length, Math.max(3, Math.floor(pedida.length * 0.6))) || (igual >= 3 && TERMINACION.test(pedida.slice(igual)));
 };
 const enPalabras = (x: string) => sinTildes(x).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
@@ -105,4 +119,24 @@ const enPalabras = (x: string) => sinTildes(x).split(/[^\p{L}\p{N}]+/u).filter(B
 export function encontroLoPedido(pedidas: string, halladas: string[]): boolean {
   const hay = halladas.flatMap(enPalabras);
   return enPalabras(pedidas).every((p) => hay.some((h) => parecida(p, h)));
+}
+
+export interface Trozo {
+  texto: string;
+  marcada: boolean;
+}
+/**
+ * El pedazo del texto con más palabras encontradas. Se arma acá y no con el extracto de Pagefind, que viene en HTML y
+ * confunde un «&lt;» escrito en una lectura con un «<».
+ */
+export function extractoDe(content: string, locations: number[], largo = 24): Trozo[] {
+  if (!locations.length) return [];
+  const palabras = content.split(/\s+/);
+  const marcadas = new Set(locations);
+  const cuantas = (desde: number) => locations.filter((l) => l >= desde && l < desde + largo).length;
+  const desde = Math.max(0, locations.map((l) => Math.max(0, l - 4)).reduce((a, b) => (cuantas(b) > cuantas(a) ? b : a)));
+  const trozos = palabras.slice(desde, desde + largo).map((texto, i) => ({ texto: `${i ? " " : ""}${texto}`, marcada: marcadas.has(desde + i) }));
+  if (desde > 0) trozos.unshift({ texto: "…", marcada: false });
+  if (desde + largo < palabras.length) trozos.push({ texto: "…", marcada: false });
+  return trozos;
 }

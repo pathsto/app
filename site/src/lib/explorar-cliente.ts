@@ -1,10 +1,9 @@
 // El buscador de /explorar/ en el navegador. No baja nada del índice hasta que alguien lo usa: al enfocar el campo se trae
 // Pagefind y su tabla de contenido, y con cada búsqueda, solo los trozos de esas palabras y los resultados que se ven.
-import { encontroLoPedido, escribirBusqueda, esTipo, leerBusqueda, palabrasDe, type Busqueda, type Tipo } from "./explorar-registro.ts";
+import { encontroLoPedido, escribirBusqueda, esTipo, extractoDe, leerBusqueda, palabrasDe, type Busqueda, type Tipo } from "./explorar-registro.ts";
 
 interface Datos {
   url: string;
-  excerpt: string;
   content: string;
   /** Qué palabras de content coincidieron, por su posición. */
   locations: number[];
@@ -41,6 +40,22 @@ export function iniciarExplorar(raiz: HTMLElement) {
   const totales = new Map(cuantos.map((x) => [x, x.textContent]));
   const reglas = new Intl.PluralRules(document.documentElement.lang);
 
+  // Pagefind se traga lo que no pudo bajar y da menos resultados, o ninguno. Se cuentan las fallas de sus pedidos (salen de
+  // esta página: no usa su worker) para no decir que no hay nada cuando lo que falta es un trozo del índice.
+  let fallas = 0;
+  const pedir = window.fetch.bind(window);
+  window.fetch = async (...a) => {
+    const esDelIndice = String(a[0] instanceof Request ? a[0].url : a[0]).includes(raiz.dataset.indice!);
+    try {
+      const r = await pedir(...a);
+      if (esDelIndice && !r.ok) fallas++;
+      return r;
+    } catch (e) {
+      if (esDelIndice) fallas++;
+      throw e;
+    }
+  };
+
   let buscador: Promise<Buscador> | undefined;
   let intentos = 0;
   /** Trae Pagefind una vez. Si falla, la próxima lo pide de nuevo, con otra dirección: el navegador recuerda la que falló. */
@@ -49,7 +64,7 @@ export function iniciarExplorar(raiz: HTMLElement) {
       const url = `${raiz.dataset.indice}pagefind.js${intentos ? `?r=${intentos}` : ""}`;
       const pagefind = (await import(/* @vite-ignore */ url)) as { createInstance: (o: object) => Buscador };
       // Sin su worker: es otro archivo con el mismo código, y con este índice buscar lleva milésimas (docs/explorar.md).
-      const nuevo = pagefind.createInstance({ noWorker: true, baseUrl: "/", excerptLength: 24, ranking: RANKING });
+      const nuevo = pagefind.createInstance({ noWorker: true, baseUrl: "/", ranking: RANKING });
       await nuevo.init();
       await nuevo.filters(); // sin esto, las cuentas por tipo no vienen hasta elegir uno
       return nuevo;
@@ -101,7 +116,14 @@ export function iniciarExplorar(raiz: HTMLElement) {
     }
     if (conExtracto) {
       const extracto = li.querySelector<HTMLElement>("[data-extracto]")!;
-      extracto.innerHTML = d.excerpt; // Pagefind escapa el texto y solo agrega <mark>
+      extracto.append(
+        ...extractoDe(d.content, d.locations).flatMap(({ texto, marcada }) => {
+          if (!marcada) return [texto];
+          const mark = document.createElement("mark");
+          mark.textContent = texto.trim();
+          return [texto.startsWith(" ") ? " " : "", mark];
+        }),
+      );
       const texto = extracto.textContent!.replace(/^…|…$/g, "").trim();
       const repetido = !!d.meta.capacidad && (texto.startsWith(d.meta.capacidad.slice(0, 60)) || d.meta.capacidad.includes(texto));
       extracto.hidden = repetido || !extracto.querySelector("mark");
@@ -134,6 +156,8 @@ export function iniciarExplorar(raiz: HTMLElement) {
 
   async function buscar() {
     const mio = ++turno;
+    mas.hidden = true; // lo que falta ver es de la búsqueda anterior
+    pendientes = [];
     const { q, tipo } = pedida();
     history.replaceState(history.state, "", escribirBusqueda({ q, tipo }) || location.pathname + location.search);
     if (!q && !tipo) {
@@ -145,6 +169,7 @@ export function iniciarExplorar(raiz: HTMLElement) {
     try {
       const pagefind = await conTope(traer());
       if (mio !== turno) return;
+      const antes = fallas;
       const palabras = q && palabrasDe(q, document.documentElement.lang);
       // Sin palabras, todo lo de ese tipo en el orden de los planes.
       const r = await conTope(pagefind.search(palabras || null, { filters: tipo ? { tipo } : {}, ...(q ? {} : { sort: { orden: "asc" } }) }));
@@ -152,10 +177,8 @@ export function iniciarExplorar(raiz: HTMLElement) {
       pendientes = r.results;
       const datos = await bajarTanda();
       if (mio !== turno) return;
+      if (fallas > antes) throw new Error("faltó un trozo del índice");
       const sirve = datos.length > 0 && (!q || encontroLoPedido(palabras, datos.flatMap(halladas)));
-      // Pagefind no avisa si no pudo bajar un trozo del índice: da cero resultados. Antes de decir que no hay, se comprueba.
-      if (!datos.length && !(await fetch(`${raiz.dataset.indice}pagefind-entry.json`, { cache: "no-store" })).ok) throw new Error("sin índice");
-      if (mio !== turno) return;
       const n = sirve ? r.results.length : 0;
       const porTipo = q ? (sirve || !datos.length ? (r.totalFilters.tipo ?? {}) : {}) : null;
       const total = porTipo && Object.values(porTipo).reduce((a, b) => a + b, 0);
@@ -205,8 +228,11 @@ export function iniciarExplorar(raiz: HTMLElement) {
     campo.focus();
     yaMismo();
   });
+  let trayendo = 0; // el turno de la tanda que está bajando: un doble clic no la pide dos veces
   mas.addEventListener("click", async () => {
     const mio = turno;
+    if (trayendo === mio) return;
+    trayendo = mio;
     try {
       const datos = await bajarTanda();
       if (mio !== turno) return;
@@ -214,6 +240,8 @@ export function iniciarExplorar(raiz: HTMLElement) {
       agregar(datos, !!campo.value.trim())?.querySelector("a")?.focus();
     } catch {
       fallo(mio);
+    } finally {
+      if (trayendo === mio) trayendo = 0;
     }
   });
 
@@ -227,4 +255,6 @@ export function iniciarExplorar(raiz: HTMLElement) {
   const esBusqueda = () => /^#(q|tipo)=/.test(location.hash);
   addEventListener("hashchange", () => (esBusqueda() || !location.hash) && desdeLaDireccion());
   if (esBusqueda()) desdeLaDireccion();
+  // Lo que se escribió o eligió antes de que llegara este script.
+  else if (campo.value.trim() || pedida().tipo) yaMismo();
 }

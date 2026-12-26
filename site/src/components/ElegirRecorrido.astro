@@ -33,7 +33,8 @@ const opciones = [
   <div>
     {opciones.map(({ valor, titulo, detalle }) => (
       <label>
-        <input type="radio" name="recorrido" value={valor} checked={valor === "completo"} />
+        {/* Sin autocomplete="off", al volver atrás el navegador marca la opción de antes, que puede no ser la que se ve. */}
+        <input type="radio" name="recorrido" value={valor} checked={valor === "completo"} autocomplete="off" />
         <span><strong>{titulo}</strong> <span>{detalle.filter(Boolean).join(" ")}</span></span>
       </label>
     ))}

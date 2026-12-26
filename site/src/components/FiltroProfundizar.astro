@@ -1,0 +1,29 @@
+---
+// «Mostrar las clases para profundizar»: ver u ocultar las clases para profundizar de un camino (docs/formato.md). Está en la página del
+// camino y en la de cada tramo que tiene alguna, y es una sola elección para todo el camino. Sin JavaScript se ven todas y el
+// control no aparece.
+import { traductor } from "../lib/textos";
+interface Props {
+  idioma: string;
+  camino: string;
+  /** Cuántas hay en la página: las del camino o las del tramo. */
+  n: number;
+  donde: "camino" | "tramo";
+}
+const { idioma, camino, n, donde } = Astro.props;
+const t = traductor(idioma);
+---
+
+<div class="gufa-filtro" id="profundizar" data-camino={camino} data-se-ven={t("profundizar.seVen")} data-no-se-ven={t("profundizar.noSeVen")}>
+  <label>
+    <input type="checkbox" autocomplete="off" checked data-mostrar-profundizar aria-describedby="profundizar-nota" />
+    <span>{t("profundizar.mostrar")}</span>
+  </label>
+  <p class="gufa-nota" id="profundizar-nota">{t(`profundizar.${donde}`, { n })} {t("profundizar.nota")}</p>
+  <p class="sr-only" role="status"></p>
+</div>
+
+<script>
+  import { iniciarFiltro } from "../lib/niveles-cliente";
+  for (const caja of document.querySelectorAll<HTMLElement>(".gufa-filtro")) iniciarFiltro(caja);
+</script>

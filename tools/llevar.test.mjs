@@ -239,3 +239,8 @@ test("el link: la clave va después del #, y se lee del link entero, con espacio
   assert.equal(claveDeTexto("https://pathsto.org/mi-avance/"), null);
   assert.equal(claveDeTexto(`https://pathsto.org/mi-avance/#${clave}x`), null);
 });
+
+test("ocultar las clases para profundizar no entra en el avance que se lleva con la llave ni en el archivo", () => {
+  const avance = [["gufa:ejemplo:contar/01", JSON.stringify({ completos: ["previa"] })]];
+  assert.deepEqual(avanceDe([...avance, ["gufa-profundizar-ejemplo", "no"]]), avanceDe(avance));
+});

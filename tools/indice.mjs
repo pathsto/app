@@ -84,7 +84,7 @@ function materiaConMaterial(dirMateria, idiomas) {
   const m = por[idiomas[0]];
   const clases = (m.clases ?? []).map((c, i) => {
     const titulos = textos(por, (d) => d.clases?.[i]?.titulo);
-    const x = { numero: c.numero, ...(c.carpeta ? { carpeta: c.carpeta } : {}), titulos };
+    const x = { numero: c.numero, ...(c.carpeta ? { carpeta: c.carpeta } : {}), ...(c.nivel ? { nivel: c.nivel } : {}), titulos };
     if (!c.carpeta) return x;
     const dir = join(dirMateria, "clases", c.carpeta);
     const clase = leerJson(join(dir, "clase.json"));

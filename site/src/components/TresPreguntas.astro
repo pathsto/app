@@ -14,7 +14,7 @@ interface Props {
   /** El idioma de la página. */
   idioma: string;
   /** Si no dice qué vas a entender: los objetivos de la clase o de las clases del tramo, en infinitivo. */
-  objetivos?: string[];
+  objetivos?: (string | { texto: string; class?: string })[];
   /** Si no dice qué conviene saber antes: sus correlativas. */
   correlativas?: Correlativa[];
   /** Si muestra «Qué conviene saber antes» (en una clase va arriba, aparte). */
@@ -28,17 +28,18 @@ const t = traductor(idioma);
 const [rotuloEntender, entender] = p.entender?.length
   ? [t("preguntas.entender"), p.entender]
   : [t("preguntas.alTerminar"), objetivos];
+const renglones = entender.map((x) => (typeof x === "string" ? { texto: x, class: undefined } : x));
 const construir = p.construir;
 ---
 
 {conAntes && <SaberAntes idioma={idioma} escrito={p.saber_antes} correlativas={correlativas} estilo={estilo} />}
 {
   entender.length > 0 && (
-    <details class={clase} data-pregunta="entender">
+    <details class:list={[clase, renglones.every((x) => x.class === "con-profundizar") && "con-profundizar"]} data-pregunta="entender">
       <summary>{rotuloEntender}</summary>
       <ul>
-        {entender.map((x) => (
-          <li>{x}</li>
+        {renglones.map((x) => (
+          <li class={x.class}>{x.texto}</li>
         ))}
       </ul>
     </details>

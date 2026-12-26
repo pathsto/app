@@ -77,6 +77,7 @@ jobs:
           node tools/probar-navegador.mjs   # también contesta y repasa cápsulas, y las lee sin JavaScript
           node tools/probar-wikipedia.mjs   # la palabra clave de la clase de ejemplo y su ficha
           node tools/probar-sin-preguntas.mjs   # arma aparte un atajo con una parte sin preguntas y la marca como leída
+          node tools/probar-profundizar.mjs   # arma aparte dos caminos con clases para profundizar, en Chromium y WebKit
           node tools/probar-lecciones.mjs site/dist tools/fixtures/atajo-lecciones/atajos/entregas-a-tiempo
           node tools/probar-eleccion.mjs site/dist tools/fixtures/atajo-lecciones/atajos/entregas-a-tiempo
           node tools/probar-cierres.mjs site/dist tools/fixtures/atajo-lecciones/atajos/entregas-a-tiempo

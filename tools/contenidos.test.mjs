@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 process.env.GUFA_IDIOMAS = '["es","en"]';
-const { contenidosDePagina } = await import("../site/src/lib/barra.ts");
+const { anteriorYSiguiente, barraDePagina, contenidosDePagina } = await import("../site/src/lib/barra.ts");
 const { crearTraductor } = await import("../site/src/lib/traductor.ts");
 const es = JSON.parse(readFileSync(new URL("../site/src/textos/es.json", import.meta.url), "utf8"));
 const t = crearTraductor("es", es, es);
@@ -72,4 +72,16 @@ test("en inglés, con el prefijo; en una materia común, el avance va con el id 
   assert.equal(comun.ambito, "comunes");
   assert.equal(comun.antes, "huerta", "la clave vieja del navegador era la de la carrera");
   assert.equal(comun.evaluacion, undefined);
+});
+
+test("sin las clases para profundizar, anterior y siguiente las saltean; desde una de ellas, van las que se ven", () => {
+  const con = structuredClone(planes);
+  con[0].materias[0].clases = [1, 2, 3].map((numero) => ({ numero, carpeta: `0${numero}-x`, titulo: `Clase ${numero}`, pasos: 1, ...(numero === 2 ? { nivel: "profundizar" } : {}) }));
+  const vecinas = (n, sin) => {
+    const { prev, next } = anteriorYSiguiente(barraDePagina(`/huerta/tramos/regar/0${n}/`, "es", con, t).recorrido, sin);
+    return [prev.href, next.href].map((h) => h.split("/").at(-2));
+  };
+  assert.deepEqual([vecinas(1, false)[1], vecinas(1, true)[1], vecinas(3, true)[0]], ["02", "03", "01"]);
+  assert.deepEqual(vecinas(2, true), ["01", "03"]);
+  assert.deepEqual(contenidosDePagina("/huerta/tramos/regar/01/", "es", con, t).clases.map((c) => !!c.profunda), [false, true, false]);
 });

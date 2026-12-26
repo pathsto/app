@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { catalogoAvance, catalogoEvaluaciones, catalogoRepaso, planConAvance } from "./contenido";
 import { catalogoDecisiones } from "./decision";
 import { clasesDelPlan, planesDeCarreras } from "./indice";
+import { esProfunda } from "./niveles";
 import { traductor } from "./textos";
 import { partirDatos, type DatosAvance } from "./datos-avance";
 
@@ -14,7 +15,10 @@ export function datosAvance(idioma: string): DatosAvance {
   // Cada clase publicada, con el link del primer camino que la tiene.
   const clases: DatosAvance["clases"] = {};
   for (const carrera of lista)
-    for (const c of clasesDelPlan(carrera, idioma)) clases[`${c.ambito} ${c.id}`] ??= { titulo: c.titulo, materia: carrera.materias.find((m) => m.id === c.materia)!.titulo, href: c.href };
+    for (const c of clasesDelPlan(carrera, idioma)) {
+      const x = (clases[`${c.ambito} ${c.id}`] ??= { titulo: c.titulo, materia: carrera.materias.find((m) => m.id === c.materia)!.titulo, href: c.href });
+      if (esProfunda(c)) (x.caminos ??= []).push([carrera.id, c.href]);
+    }
   return {
     catalogo: catalogoAvance(idioma),
     evaluaciones: catalogoEvaluaciones(idioma),

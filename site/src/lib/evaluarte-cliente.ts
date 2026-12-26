@@ -5,7 +5,7 @@
 // Todo queda en este navegador y viaja con la llave de «Llevar mi avance» si hay una (llevar.ts).
 import { copiar } from "./copiar";
 import { tPagina } from "./textos";
-import { aprobadaAntes, faltaParaAprobar, fechaDeAprobacion, intentoSuficiente, intentoSuficienteEnLoDado, juntarMarcas, leerIntento, leerMarcas, nivelDeCriterio, primerAprobado, recortarIntentos, textoTramo, usaEvaluacion, type DatosEvaluacion, type Intento, type IntentoLista, type ReglaEvaluacion } from "./aprobacion";
+import { aprobadaAntes, cubreDe, datosDe, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, leerIntento, leerMarcas, marcasNuevas, nivelDeCriterio, recortarIntentos, textoTramo, usaEvaluacion, type DatosEvaluacion, type Intento, type IntentoLista, type ReglaEvaluacion } from "./aprobacion";
 
 /** Dónde guarda este navegador lo de la evaluación de una materia: gufa:<ámbito>:<materia>/evaluacion[:parte]. */
 export const claveEvaluacion = (ambito: string, materia: string, parte?: string) => `gufa:${ambito}:${materia}/evaluacion${parte ? `:${parte}` : ""}`;
@@ -44,18 +44,16 @@ export function guardarIntentoLocal(ambito: string, materia: string, intento: In
 
 /**
  * Lo de la evaluación de una materia en este navegador. Con la regla, si los intentos la cumplen, guarda que se aprobó y
- * cuándo (…/evaluacion:aprobada), así la aprobación no depende de que esos intentos sigan ni de que la regla no cambie. Es
- * el único lugar que escribe esa marca: lo usan Mi avance y las dos páginas de la evaluación.
+ * cuándo (…/evaluacion:aprobada), así la aprobación no depende de que esos intentos sigan ni de que la regla no cambie. Una
+ * aprobación guardada no se toca, y una que cubre más se guarda solo con intentos de cuando ya cubría eso (marcasNuevas).
+ * Es el único lugar que escribe esa marca: lo usan Mi avance y las dos páginas de la evaluación.
  */
 export function evaluacionLocal(ambito: string, materia: string, regla?: ReglaEvaluacion): Omit<DatosEvaluacion, "desafios"> {
   const clave = claveEvaluacion(ambito, materia, "aprobada");
-  const aprobado = primerAprobado(intentosLocales(ambito, materia));
-  const datos = { verdaderoFalso: !!aprobado, ...(aprobado ? { verdaderoFalsoFecha: aprobado.fecha } : {}), intentos: intentosListaLocales(ambito, materia), aprobadas: leerMarcas(leerJson(clave)) };
-  const fecha = regla && fechaDeAprobacion(regla, datos);
-  if (!fecha) return datos;
-  const aprobadas = juntarMarcas(datos.aprobadas, [{ fecha, ...(regla.clases ? { clases: regla.clases } : {}) }]);
-  if (JSON.stringify(aprobadas) !== JSON.stringify(datos.aprobadas)) escribir(clave, { marcas: aprobadas });
-  return { ...datos, aprobadas };
+  const vf = intentosLocales(ambito, materia), lista = intentosListaLocales(ambito, materia), aprobadas = leerMarcas(leerJson(clave));
+  const nuevas = regla && marcasNuevas(regla, vf, lista, aprobadas);
+  if (nuevas) escribir(clave, { marcas: nuevas });
+  return datosDe(vf, lista, nuevas ?? aprobadas);
 }
 
 /** Los intentos de la lista guardados en este navegador, del más viejo al último. */
@@ -332,6 +330,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
         fecha: new Date().toISOString(),
         casillas: Object.fromEntries(marcadasAhora.map((c) => [c.dataset.casilla!, frases.get(c.dataset.casilla!)?.value.trim() ?? ""])),
         confianza: borrador.caso === caso ? borrador.confianza : [],
+        ...(regla ? { cubre: cubreDe(regla) } : {}),
       };
       guardarIntentosLocales(ambito, materia, [intento]);
       vaciar();

@@ -18,7 +18,7 @@ import { NO_SE, criterioDe, evaluar, puntuar, sortear } from "../../../tools/ver
 import { AFIRMACIONES_POR_REPASO, colaDeRepaso, dia, diasEntre, proponer, resultadosVf, type RespuestaVf, type RespuestasVf } from "./repaso";
 import { guardarRespuestasVf, nuevoId, respuestasVfLocales } from "./repaso-cliente";
 import { logro } from "./avisos";
-import type { ReglaEvaluacion } from "./aprobacion";
+import { cubreDe, type ReglaEvaluacion } from "./aprobacion";
 
 const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -146,9 +146,8 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
 
   function guardar(intento: Intento) {
     try {
-      // Antes de recortar, por si la regla ya estaba cumplida, y después, por si se cumple con este intento.
-      evaluacionLocal(ambito, materia, regla);
-      guardarIntentoLocal(ambito, materia, intento);
+      guardarIntentoLocal(ambito, materia, regla ? { ...intento, cubre: cubreDe(regla) } : intento);
+      // Si con este intento se cumple la regla, queda guardado que aprobó.
       evaluacionLocal(ambito, materia, regla);
       guardado.textContent = t("vf.guardadoLocal");
     } catch {

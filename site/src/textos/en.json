@@ -623,7 +623,7 @@
       "nota": "Each part counts on its own: doing very well in one does not make up for another one you are missing. This pass is for you, to know whether you are ready to move on: it is not a degree and it does not pass the {{camino}}.",
       "aprobada": "You have done it all: the {{tramo}} counts as passed for you.",
       "cuenta": "The {{tramo}} counts as passed for you.",
-      "aprobadaAntes": "You did what the assessment asked for on {fecha}. If anything was added later, it hasn’t been assessed.",
+      "aprobadaAntes": "With what you’d done by {fecha}, you met what the assessment asked for. If anything was added later, it hasn’t been assessed.",
       "falta": "To pass this {{tramo}} you still need to:",
       "faltaVf": "pass the {{tramo}} quiz",
       "faltaCasos": "solve a practice case and, on another day, its variant (another situation that measures the same thing), meeting everything essential on the checklist both times"
@@ -851,7 +851,7 @@
       "disponibleSin": "it has no prerequisites.",
       "bloqueada": "{faltan}",
       "aprobadaEvaluacion": "you did everything it asks for to pass.",
-      "aprobadaAntes": "you did what the assessment asked for on {fecha}. If anything was added later, it hasn’t been assessed.",
+      "aprobadaAntes": "with what you’d done by {fecha}, you met what the assessment asked for. If anything was added later, it hasn’t been assessed.",
       "faltaEvaluacion": "To pass it you still need to: {lista}.",
       "desafios": "Challenges for practice: {pasados} of {n} with the tests passed.",
       "faltaTramo": {

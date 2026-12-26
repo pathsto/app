@@ -94,7 +94,7 @@ async function probar(navegador, pre, width, caso) {
   await rendir(A);
   const marca = { marcas: [{ fecha: hace(55) }] };
   const mismoDia = (x) => x?.marcas.map((m) => ({ ...m, fecha: m.fecha.slice(0, 16) }));
-  assert.deepEqual(mismoDia(await leer(A, MARCA)), mismoDia(marca), `${caso}: la marca se guarda antes de recortar, con la fecha de los intentos`);
+  assert.deepEqual(mismoDia(await leer(A, MARCA)), mismoDia(marca), `${caso}: la marca se guarda al corregir, con la fecha de los intentos`);
   assert.deepEqual((await leer(A, CLAVE)).intentos.map((i) => i.aprobado).filter(Boolean).length, 1, `${caso}: el aprobado no se recorta`);
   await rendir(A);
   await rendir(A);
@@ -153,6 +153,7 @@ async function probar(navegador, pre, width, caso) {
   await poner(C, { [CLAVE]: null });
   await rendir(C, true);
   assert.equal((await leer(C, MARCA)).marcas.length, 1, `${caso}: queda al completar la regla`);
+  assert.deepEqual((await leer(C, CLAVE)).intentos.at(-1).cubre, regla.clases ?? "todo", `${caso}: el intento dice qué cubría`);
   await estado(C, "recién aprobado", true);
   assert.deepEqual(errores, [], caso);
   for (const p of [A, B, C]) await p.context().close();

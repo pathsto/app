@@ -91,10 +91,12 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       const desafios = escritos.length ? { pasados: desafiosPasados({ desafios: escritos }, datos), total: escritos.length } : undefined;
       if (usaEvaluacion(m.evaluacion) && m.ambito) {
         const faltaEvaluacion = faltaParaAprobar(m.evaluacion, datos ?? sinDatos());
-        const antes = aprobadaAntes(m.evaluacion, datos ?? sinDatos())?.fecha;
+        // Aprobó el tramo entero cuando la evaluación lo cubría: queda, aunque ahora cubra solo algunas clases.
+        const entera = m.evaluacion.clases?.length ? datos?.aprobadas?.find((a) => !a.clases)?.fecha : undefined;
+        const antes = entera ?? aprobadaAntes(m.evaluacion, datos ?? sinDatos())?.fecha;
         const algo = m.clases.some((c) => pasos(c) > 0) || empezoEvaluacion(datos);
         const enTramo = m.evaluacion.clases;
-        if (enTramo?.length) {
+        if (enTramo?.length && !entera) {
           // Las clases fuera del tramo se aprueban como siempre: todas publicadas y terminadas.
           const resto = m.clases.filter((c) => !enTramo.includes(c.numero));
           const restoEnPrograma = m.clasesEnPrograma - new Set(enTramo).size;

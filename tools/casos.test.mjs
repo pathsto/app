@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { partesDeCasos, estructuraDeLista, idDeTitulo, erroresDeCasos, erroresDeEsenciales } from "./casos.mjs";
-import { aprobadaAntes, diaLocal, faltaParaAprobar, fechaDeAprobacion, intentoSuficiente, juntarMarcas, leerIntento, leerMarcas, nivelDeCriterio, parLogrado, primerAprobado, recortarIntentos, usaEvaluacion } from "../site/src/lib/aprobacion.ts";
+import { aprobadaAntes, datosDe, diaLocal, faltaParaAprobar, fechaDeAprobacion, intentoSuficiente, juntarMarcas, leerIntento, leerMarcas, marcasNuevas, nivelDeCriterio, parLogrado, primerAprobado, recortarIntentos, sirveParaMarcar, usaEvaluacion } from "../site/src/lib/aprobacion.ts";
 import { prepararLista } from "../site/src/lib/evaluacion.ts";
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), "ejemplo-base/materias/leer/evaluacion");
@@ -213,6 +213,54 @@ test("una aprobación guardada vale aunque ya no estén los intentos o cambie la
   assert.equal(faltaParaAprobar(regla, d([tramo])).length, 2);
   assert.deepEqual(faltaParaAprobar({ ...regla, clases: [9] }, d([m])), [], "la de la materia entera vale para un tramo");
   assert.equal(aprobadaAntes({ ...regla, clases: [1] }, d([tramo, { fecha: "2026-10-01T00:00:00.000Z" }])).fecha, "2026-10-01T00:00:00.000Z", "la más vieja de las que valen");
+});
+
+test("sirveParaMarcar: una aprobación más amplia sale solo de intentos que ya cubrían eso", () => {
+  const con = (...clases) => ({ ...regla, clases }), marca = [{ fecha: "2026-05-03T00:00:00.000Z", clases: [1, 2] }];
+  // Uno de antes, sin «cubre»: solo si no hay ninguna aprobación guardada.
+  assert.equal(sirveParaMarcar(regla, [], {}), true);
+  assert.equal(sirveParaMarcar(con(1, 2, 3), marca, {}), false);
+  assert.equal(sirveParaMarcar(regla, marca, {}), false);
+  for (const marcas of [[], marca]) {
+    assert.equal(sirveParaMarcar(con(1, 2, 3), marcas, { cubre: [1, 2] }), false);
+    assert.equal(sirveParaMarcar(regla, marcas, { cubre: [1, 2] }), false);
+    assert.equal(sirveParaMarcar(con(1, 2, 3), marcas, { cubre: [1, 2, 3, 4] }), true);
+    assert.equal(sirveParaMarcar(con(1, 2, 3), marcas, { cubre: "todo" }), true);
+    assert.equal(sirveParaMarcar(regla, marcas, { cubre: "todo" }), true);
+  }
+  // Lo que no se entiende es como si faltara.
+  assert.equal(sirveParaMarcar(regla, marca, { cubre: ["1"] }), false);
+  const guardado = { id: "x", caso: "A", fecha: "2026-05-03T00:00:00.000Z", casillas: {}, confianza: [] };
+  assert.deepEqual(leerIntento({ ...guardado, cubre: [1, 2] }).cubre, [1, 2]);
+  assert.ok(!("cubre" in leerIntento({ ...guardado, cubre: [] })));
+});
+
+test("marcasNuevas: la aprobación se guarda una vez, sin moverle la fecha ni ampliarla", () => {
+  const mayo = (d) => `2026-05-${String(d).padStart(2, "0")}T10:00:00.000Z`;
+  const vf = (fecha, mas = {}) => ({ fecha, puntaje: 4, total: 4, aprueba: 3, aprobado: true, ...mas });
+  const soloVf = { ...regla, pares: [] }, con = (...clases) => ({ ...soloVf, clases });
+
+  // La evaluación pasa a cubrir más: lo viejo se sigue mostrando, pero no queda guardado como aprobado.
+  const viejo = [vf(mayo(3))], primera = marcasNuevas(con(1, 2, 3), viejo, [], []);
+  assert.deepEqual(primera, [{ fecha: mayo(3), clases: [1, 2, 3] }]);
+  for (const r of [con(1, 2, 3, 4), soloVf]) {
+    assert.equal(marcasNuevas(r, viejo, [], primera), null);
+    assert.deepEqual(faltaParaAprobar(r, datosDe(viejo, [], primera)), []);
+  }
+  // Uno nuevo, de cuando ya cubría todo, sí.
+  assert.deepEqual(marcasNuevas(soloVf, [...viejo, vf(mayo(9), { cubre: "todo" })], [], primera), [{ fecha: mayo(9) }, ...primera]);
+  // Los casos, igual: con la prueba nueva y los casos de antes no alcanza.
+  const par = (mas = {}) => [{ ...intento("c", "A", mayo(20)), ...mas }, { ...intento("d", "A2", mayo(21)), ...mas }];
+  const nuevo = [vf(mayo(9), { cubre: "todo" })];
+  assert.equal(marcasNuevas(regla, nuevo, par(), primera), null);
+  assert.deepEqual(marcasNuevas(regla, nuevo, par({ cubre: "todo" }), primera), [{ fecha: mayo(21) }, ...primera]);
+
+  // La regla se afloja: la fecha guardada no se corre hacia atrás.
+  const flojo = (id, caso, fecha) => ({ ...intento(id, caso, fecha), casillas: Object.fromEntries(regla.criterios[0].logrado.map((n) => [n, "sí"])) });
+  const lista = [flojo("a", "A", mayo(2)), flojo("b", "A2", mayo(3)), ...par()], floja = { ...regla, esenciales: [0] };
+  assert.equal(marcasNuevas(floja, [vf(mayo(1))], lista, [])[0].fecha, mayo(3), "sin nada guardado, saldría esta");
+  assert.deepEqual(marcasNuevas(regla, [vf(mayo(1))], lista, []), [{ fecha: mayo(21) }]);
+  assert.equal(marcasNuevas(floja, [vf(mayo(1))], lista, [{ fecha: mayo(21) }]), null);
 });
 
 test("leerMarcas y juntarMarcas: lo que no se entiende no aprueba, y de cada cosa queda la fecha más vieja", () => {

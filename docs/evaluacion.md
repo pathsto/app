@@ -81,7 +81,11 @@ Un tramo sin verdadero o falso ni casos sigue con la regla de siempre: aprobada 
 **Una vez aprobado, queda.** La primera vez que los intentos cumplen la regla, el navegador guarda cuándo en `gufa:<ámbito>:<tramo>/evaluacion:aprobada`: `{ marcas: [{ fecha, clases? }] }`, con las `clases` de la evaluación si no cubre el tramo entero.
 
 - La fecha sale de los intentos: el día en que se completó lo que faltaba. Si no se puede leer, no se guarda ninguna marca, y cuentan los intentos como siempre.
+- Una vez guardada, su fecha no cambia, salvo al juntar dos dispositivos: queda la más vieja.
 - Vale para lo mismo que cubría o menos. Si la evaluación pasa a cubrir más clases, la marca no las da por aprobadas.
+- Cada intento nuevo guarda qué cubría la evaluación (`cubre`: los números de sus clases, o `"todo"`). Una marca más amplia sale solo de intentos que ya cubrían eso. Un intento de antes, sin `cubre`, sirve solo si todavía no hay ninguna marca. Mientras los intentos estén guardados y alcancen para la regla de hoy, el tramo se sigue mostrando aprobado, haya o no marca.
+- Si la evaluación cubría el tramo entero y pasa a cubrir solo algunas clases, el tramo sigue aprobado.
+- Límites: con una evaluación de algunas clases, el resto del tramo se aprueba terminándolo, sin marca. Si se suma una clase al programa, vuelve a faltar. Si al tramo se le saca la evaluación, rige la regla de terminar las clases.
 - Si después cambia lo que pide la evaluación, el tramo sigue aprobado, y Evaluarte y Mi avance dicen cuándo se aprobó y que lo que se haya sumado no está evaluado.
 - La escriben Mi avance y las dos páginas de la evaluación, con la misma función (`evaluacionLocal` en `site/src/lib/evaluarte-cliente.ts`). Lo aprobado antes de que existiera la marca se guarda la primera vez que se abre una de esas páginas.
 - Es parte del avance: viaja con la llave y en el archivo de respaldo, y se borra con lo demás.
@@ -108,7 +112,7 @@ Un tramo puede tener un kit que cubre solo algunas clases, por ejemplo las de la
 - Cada criterio es una sección `##` con casillas. La primera lista de casillas de la sección es la de **logrado** y la siguiente, si hay, la de **destacado** (un párrafo como «Destacado:» las separa). Las secciones sin casillas no son criterios.
 - Un criterio queda en **logrado** con todas sus casillas de logrado marcadas y con frase, y en **destacado** si además tiene una de destacado. Si no, **todavía no**.
 - Las casillas se numeran en orden en todo el archivo: un intento guarda las casillas por su número. La estructura sale del original; el validador avisa si una traducción tiene otras casillas.
-- Un **intento** es: un `id` que pone el navegador, el caso (o `practica`, que no cuenta para aprobar), la fecha, la frase de cada casilla marcada y la confianza anotada antes de comparar (una por pregunta del caso). Escribir la frase marca la casilla; una casilla marcada sin frase no cuenta.
+- Un **intento** es: un `id` que pone el navegador, el caso (o `practica`, que no cuenta para aprobar), la fecha, la frase de cada casilla marcada y la confianza anotada antes de comparar (una por pregunta del caso) y qué cubría la evaluación (`cubre`). Escribir la frase marca la casilla; una casilla marcada sin frase no cuenta.
 - Mientras se arma, el intento queda como borrador en el navegador (`gufa:<ámbito>:<tramo>/evaluacion:borrador`). «Ya respondí» en un caso deja el borrador como de ese caso, con su confianza. Lo que guardaba la lista de antes (`…/evaluacion:lista`, solo las casillas marcadas) pasa al borrador y se borra.
 - Al guardar, el intento va a `gufa:<ámbito>:<tramo>/evaluacion:intentos` (y, con una llave, viaja cifrado a los otros dispositivos: [llevar-avance.md](llevar-avance.md)). La página muestra el nivel de cada criterio, la confianza anotada y todos los intentos.
 - Al juntar el avance de dos dispositivos, los intentos se unen por `id`, sin duplicar.

@@ -53,7 +53,12 @@ export interface IntentoLista {
   casillas: Record<string, string>;
   /** La confianza anotada antes de comparar, de 1 a 5, una por pregunta del caso (null si no la anotó). */
   confianza: (number | null)[];
+  /** Qué cubría la evaluación al guardarlo. Falta en los de antes. */
+  cubre?: Cubre;
 }
+
+/** Lo que cubre una evaluación: los números de sus clases, o el tramo entero. */
+export type Cubre = number[] | "todo";
 
 /**
  * Que se cumplió la regla alguna vez: se guarda la primera vez y queda, aunque después se recorten los intentos o cambie lo
@@ -143,9 +148,27 @@ export function faltaParaAprobar(r: ReglaEvaluacion, d: LoQueCuenta): Falta[] {
   return falta.length && marcaQueVale(r, d) ? [] : falta;
 }
 
+/** Qué cubre la evaluación, para anotarlo en cada intento. */
+export const cubreDe = (r: ReglaEvaluacion): Cubre => (r.clases?.length ? r.clases : "todo");
+
+/** Si lo que cubría alcanza para lo que cubre hoy la regla: lo mismo o más. */
+const alcanza = (r: ReglaEvaluacion, c: Cubre) => c === "todo" || (!!r.clases?.length && r.clases.every((n) => c.includes(n)));
+
+const leerCubre = (x: unknown): Cubre | undefined => (x === "todo" || (Array.isArray(x) && x.length > 0 && x.every((n) => Number.isInteger(n))) ? (x as Cubre) : undefined);
+
+/**
+ * Con qué intentos se puede guardar una aprobación nueva: los que se hicieron cuando la evaluación ya cubría lo de hoy. Uno
+ * de antes no dice qué cubría: sirve solo si todavía no hay ninguna aprobación guardada. Si ya hay una de menos clases, no
+ * alcanza para dar por aprobadas las que se sumaron.
+ */
+export const sirveParaMarcar = (r: ReglaEvaluacion, marcas: MarcaAprobada[], i: { cubre?: unknown }): boolean => {
+  const c = leerCubre(i.cubre);
+  return c ? alcanza(r, c) : !marcas.length;
+};
+
 /** La aprobación guardada más vieja que cubre lo que cubre la regla: las mismas clases o más. */
 function marcaQueVale(r: ReglaEvaluacion, d: LoQueCuenta): MarcaAprobada | undefined {
-  return (d.aprobadas ?? []).filter((m) => !m.clases || !!r.clases?.every((n) => m.clases!.includes(n))).sort((a, b) => Date.parse(a.fecha) - Date.parse(b.fecha))[0];
+  return (d.aprobadas ?? []).filter((m) => alcanza(r, m.clases ?? "todo")).sort((a, b) => Date.parse(a.fecha) - Date.parse(b.fecha))[0];
 }
 
 /**
@@ -201,6 +224,8 @@ export interface Intento {
   aprobado: boolean;
   /** Si fue una prueba de lo enseñado hasta ahora, sin todos los criterios: no aprueba. */
   parcial?: boolean;
+  /** Qué cubría la evaluación al rendirlo. Falta en los de antes. */
+  cubre?: Cubre;
 }
 
 /** Cuántos intentos del verdadero o falso guarda el navegador por materia, además del primero aprobado. */
@@ -216,6 +241,20 @@ export const primerAprobado = (intentos: Intento[]): Intento | undefined => {
 export function recortarIntentos(intentos: Intento[], n = INTENTOS_VF): Intento[] {
   const ultimos = intentos.slice(-n), aprobado = primerAprobado(intentos);
   return aprobado && !ultimos.includes(aprobado) ? [aprobado, ...ultimos] : ultimos;
+}
+
+/** Lo que mira la regla, con los intentos guardados del verdadero o falso y de la lista. */
+export function datosDe(vf: Intento[], intentos: IntentoLista[], aprobadas: MarcaAprobada[]): Omit<DatosEvaluacion, "desafios"> {
+  const aprobado = primerAprobado(vf);
+  return { verdaderoFalso: !!aprobado, ...(aprobado ? { verdaderoFalsoFecha: aprobado.fecha } : {}), intentos, aprobadas };
+}
+
+/** Las aprobaciones para guardar, si con estos intentos se cumple la regla y todavía no hay una que valga. Si no, null. */
+export function marcasNuevas(r: ReglaEvaluacion, vf: Intento[], intentos: IntentoLista[], aprobadas: MarcaAprobada[]): MarcaAprobada[] | null {
+  if (marcaQueVale(r, datosDe(vf, intentos, aprobadas))) return null;
+  const sirve = (i: Intento | IntentoLista) => !!i && sirveParaMarcar(r, aprobadas, i);
+  const fecha = fechaDeAprobacion(r, datosDe(vf.filter(sirve), intentos.filter(sirve), aprobadas));
+  return fecha ? juntarMarcas(aprobadas, [{ fecha, ...(r.clases?.length ? { clases: r.clases } : {}) }]) : null;
 }
 
 /** Cuántos de los desafíos de la materia tienen las pruebas pasadas. */
@@ -249,7 +288,8 @@ export function leerIntento(x: unknown): IntentoLista | null {
     for (const [k, v] of Object.entries(o.casillas as Record<string, unknown>)) if (/^\d+$/.test(k) && typeof v === "string") casillas[k] = v;
   }
   const confianza = Array.isArray(o.confianza) ? o.confianza.map((c) => (Number.isInteger(c) && (c as number) >= 1 && (c as number) <= 5 ? (c as number) : null)) : [];
-  return { id: o.id, caso: o.caso, fecha: o.fecha, casillas, confianza };
+  const cubre = leerCubre(o.cubre);
+  return { id: o.id, caso: o.caso, fecha: o.fecha, casillas, confianza, ...(cubre ? { cubre } : {}) };
 }
 
 /** Cuánto puede tener la salida pegada de una prueba. */

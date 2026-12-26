@@ -253,5 +253,10 @@ async function probar(navegador, motor, idioma, width) {
   await sinJs.goto(base + inicio);
   assert.equal(await sinJs.locator(".atajo-recorridos:visible, .solo-rapido:visible").count(), 0);
   assert.equal(await sinJs.locator(".fila:visible").count(), partes.length);
+  for (const ruta of [`${preparada.split("/")[0]}/`, `${de.split("/")[0]}/`, `${cierre}/`, `${otro.join("/")}/`]) {
+    await sinJs.goto(base + inicio + ruta);
+    assert.ok(await sinJs.locator("#cap-fin .solo-completo:visible").count(), `sin JavaScript, ${ruta} es la del completo`);
+    assert.equal(await sinJs.locator(".solo-rapido:visible").count(), 0, `sin JavaScript, ${ruta} no muestra nada del rápido`);
+  }
   console.log(`ok ${motor} ${inicio} (recorridos, ${width}px)`);
 }

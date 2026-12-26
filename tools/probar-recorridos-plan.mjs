@@ -46,6 +46,7 @@ await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
 const base = `http://127.0.0.1:${srv.address().port}`;
 
 let fallas = 0;
+let hechos = 0;
 for (const motor of [chromium, webkit].filter((m) => !soloMotor || m.name() === soloMotor)) {
   const navegador = await motor.launch();
   for (const idioma of ["es", "en"].filter((x) => !soloIdioma || x === soloIdioma)) {
@@ -54,6 +55,7 @@ for (const motor of [chromium, webkit].filter((m) => !soloMotor || m.name() === 
         const contexto = await navegador.newContext({ viewport: { width: ancho, height: 800 } });
         const page = await contexto.newPage();
         page.setDefaultTimeout(20_000);
+        hechos++;
         const errores = [];
         page.on("pageerror", (e) => errores.push(e.message));
         try {
@@ -71,7 +73,8 @@ for (const motor of [chromium, webkit].filter((m) => !soloMotor || m.name() === 
   await navegador.close();
 }
 srv.close();
-process.exitCode = fallas ? 1 : 0;
+if (!hechos) console.log("FALLA: con esos filtros no se probó nada (chromium o webkit; es o en; 390 o 1440)");
+process.exitCode = fallas || !hechos ? 1 : 0;
 
 function ayudas(page, idioma) {
   const inicio = `${idioma === "en" ? "/en" : ""}/atajos/${plan.id}/`;
@@ -295,16 +298,27 @@ function PUNTOS() {
         assert.equal(await mas.isVisible(), false);
       }
       // Falta el cierre: todavía no está terminado. Con el cierre, sí, y dice cuánto le falta al completo.
-      await con(ids(de.rapido), "rapido");
-      assert.equal(await page.locator("[data-terminado]").isVisible(), false);
+      const despues = page.locator("[data-despues-del-rapido]");
+      for (const hechas of [[], ids(de.rapido)]) {
+        await con(hechas, "rapido");
+        assert.equal(await page.locator("[data-terminado]").isVisible(), false);
+        assert.equal(await despues.isVisible(), false);
+      }
       await con(ids([...de.rapido, ...suCierre]), "rapido");
       assert.equal(await page.locator("[data-terminado] strong").innerText(), t("recorridos.terminaste"));
       const faltan = de.completo.filter((l) => !l.rapida).length;
+      assert.ok(await page.locator("[data-faltan]").isVisible());
       assert.equal(await page.locator("[data-faltan]").innerText(), t("recorridos.faltan", { n: faltan }));
+      assert.equal(await page.locator("[data-ya-completo]").isVisible(), false);
       assert.equal(await page.locator("[data-seguir]").isVisible(), false);
       await page.locator("[data-al-completo]").click();
       assert.equal(await page.locator("[data-terminado]").isVisible(), false);
       assert.ok((await page.locator("[data-seguir]").getAttribute("href")).endsWith(de.completo.find((l) => !l.rapida).id.replace("/", "/#c-")));
+      // Con los dos terminados no falta nada.
+      await con(ids([...de.completo, ...de.rapido, ...suCierre]), "rapido");
+      assert.ok(await page.locator("[data-terminado]").isVisible());
+      assert.ok(await page.locator("[data-ya-completo]").isVisible());
+      assert.equal(await page.locator("[data-faltan]").isVisible(), false);
     },
   };
 }

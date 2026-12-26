@@ -105,6 +105,7 @@
     "ritmo": "You choose what to study and when to come back. Assessments along each path help you decide whether to move on or practice a little more.",
     "abierto": "Examples and exercises can change as the way we work changes. You can suggest improvements or reuse the material under its license.",
     "pie": "Paths, shortcuts and capsules for independent study.",
+    "explorar": "Search all the material",
     "verOferta": "See what you can study",
     "pieSimple": "Paths and capsules for independent study.",
     "fuentes": "Materials on GitHub",
@@ -1023,7 +1024,50 @@
     },
     "dondeLlave": "Your progress is in this browser and, encrypted, with your key {nombre}: you see the same on your other devices."
   },
+  "explorar": {
+    "titulo": "Explore",
+    "descripcion": "Search by topic or by what you want to be able to do, and go straight in: there’s nothing to finish first.",
+    "etiqueta": "What do you want to learn or be able to do?",
+    "ayuda": "For example: “passwords”, “calculate a probability” or “test an agent”.",
+    "buscar": "Search",
+    "tipo": "Type of content",
+    "todos": "All",
+    "filtros": {
+      "camino": "{{Caminos}}",
+      "tramo": "{{Tramos}}",
+      "clase": "Classes",
+      "desafio": "Challenges",
+      "atajo": "Shortcuts",
+      "capsula": "Capsules"
+    },
+    "tipos": {
+      "camino": "{{Camino}}",
+      "tramo": "{{Tramo}}",
+      "clase": "Class",
+      "desafio": "Challenge",
+      "atajo": "Shortcut",
+      "capsula": "Capsule"
+    },
+    "resultados": "Results",
+    "buscando": "Searching…",
+    "encontrados": {
+      "one": "1 result",
+      "other": "{n} results"
+    },
+    "nada": "We found nothing for that search.",
+    "nadaAyuda": "Try fewer words or a similar one.",
+    "nadaTipo": "There are results of other types.",
+    "verTodos": "Search everything",
+    "capacidad": "So you can:",
+    "original": "In {original}, not translated yet",
+    "mas": "Show more results",
+    "error": "The search couldn’t load. Check your connection.",
+    "reintentar": "Try again",
+    "sinJs": "The search needs JavaScript. Without it you can browse all the material from here.",
+    "recorrer": "Browse without searching"
+  },
   "encabezado": {
+    "explorar": "Explore",
     "avance": "My progress",
     "nav": "Main",
     "inicio": "Paths To, home",

@@ -70,6 +70,17 @@ Dónde se ven:
 - Armado desde las correlativas, cada título va entre comillas (muchos tienen dos puntos): en la línea de la clase, lo que se entiende va entre paréntesis («Antes de empezar: «Contar renglones: una clase de ejemplo» (qué cuenta wc -l…); lo que se ve en «Una clase planificada».»); en la página del tramo, una correlativa por renglón.
 - En la línea de la clase, con más de dos correlativas van solo sus títulos enlazados («Antes de empezar: lo que se ve en «…», «…» y «…».»): el detalle de cada una está en su página y en la del tramo. Con una o dos, cada título con su «qué vas a entender». Al unir las frases se saca el signo final de cada una, para que no quede «sin permiso.; por qué». Lo arma `site/src/lib/saber-antes.ts`, con sus pruebas en `tools/saber-antes.test.mjs`.
 
+## Clases esenciales y para profundizar
+
+En `tramo.json`, cada clase puede llevar `nivel`, `"esencial"` o `"profundizar"`. Es opcional: una clase sin `nivel` se ve siempre, igual que una esencial.
+
+```json
+{ "numero": 4, "titulo": "Contar en paralelo", "carpeta": "04-contar-en-paralelo", "nivel": "profundizar" }
+```
+
+- **Una clase que se ve siempre no puede requerir una de profundizar**, ni directamente ni a través de otras: quien la oculte se quedaría sin algo que necesita. El validador sigue la cadena de `requiere` de cada `clase.json`, también por los tramos comunes, y muestra por dónde pasa. Una de profundizar puede requerir cualquiera.
+- **Es el mismo en todos los idiomas.** Va solo en `tramo.json`: en `tramo.en.json` se ignora, con un aviso. Ponerlo o cambiarlo no deja vieja la traducción.
+
 ## Direcciones viejas
 
 Las páginas de antes siguen andando: el build arma una página que redirige (sin servidor) desde cada `/<camino>/materias/<tramo>/…` a `/<camino>/tramos/<tramo>/…`, en todos los idiomas (`/en/…`), para el tramo, sus clases, sus desafíos, su evaluación y su prueba. Las de antes de que hubiera varios caminos (`/materias/…`, `/correlatividades/`) van al primer camino que tiene ese tramo. La página redirige con un script que conserva el `#paso` y la query de la dirección vieja (`location.replace`), y deja un meta refresh de respaldo para quien no tiene JavaScript. El build escribe además `site/dist/_redirects` con un 301 por dirección (con y sin la barra del final), que Cloudflare Pages usa antes que esas páginas ([cloudflare.md](cloudflare.md)); Caddy no lo lee y sirve las páginas, que redirigen con el script: para un 301 real en momo hay que sumar esas reglas a `deploy/Caddyfile` (un `redir <vieja> <nueva> permanent` por línea de `_redirects`); todavía no está hecho. Todo sale de `redirecciones()` en `site/astro.config.mjs`, y el sitemap no las lista.

@@ -81,6 +81,7 @@ jobs:
           node tools/probar-lecciones.mjs site/dist tools/fixtures/atajo-lecciones/atajos/entregas-a-tiempo
           node tools/probar-eleccion.mjs site/dist tools/fixtures/atajo-lecciones/atajos/entregas-a-tiempo
           node tools/probar-cierres.mjs site/dist tools/fixtures/atajo-lecciones/atajos/entregas-a-tiempo
+          node tools/probar-recorridos.mjs site/dist tools/fixtures/atajo-lecciones/atajos/entregas-a-tiempo
           node tools/probar-descargas.mjs site/dist tools/fixtures/atajo-lecciones/atajos/entregas-a-tiempo
           node tools/probar-repaso-enlace.mjs site/dist
         env:

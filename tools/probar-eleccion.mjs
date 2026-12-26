@@ -106,7 +106,7 @@ async function probar(idioma, width) {
     await page.waitForFunction((id) => document.activeElement.id === id && document.activeElement.matches("h2, h3"), id);
     assert.ok(await page.evaluate(() => {
       const { x, y, width, height } = document.activeElement.getBoundingClientRect();
-      return y >= 0 && y < innerHeight / 2 && document.elementFromPoint(x + width / 2, y + height / 2) === document.activeElement;
+      return y >= 0 && y < innerHeight / 2 && document.activeElement.contains(document.elementFromPoint(x + width / 2, y + height / 2));
     }), `${id} queda a la vista`);
   };
   const aEtapas = page.locator(".lectura a[href='#etapas']");

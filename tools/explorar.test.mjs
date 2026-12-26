@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { encontroLoPedido, escribirBusqueda, extractoDe, fraseDe, leerBusqueda, paginaDeRegistro, palabrasDe, TIPOS } from "../site/src/lib/explorar-registro.ts";
-import { sinFuentes, sinPlantilla } from "../site/src/lib/explorar-texto.ts";
+import { sinFuentes, sinPlantilla, texto } from "../site/src/lib/explorar-texto.ts";
 import { raiz, RESERVADAS } from "./carrera.mjs";
 
 const registro = { tipo: "clase", href: "/x/", titulo: "Leer «a < b» & `ls`", lugar: 'El "tramo"', capacidades: ["Leer **bien**.", "Contar"], temas: ["Signos"], cuerpo: "<p>El texto</p>" };
@@ -44,6 +44,11 @@ test("las fuentes no entran en el índice, y lo que habla de fuentes sí", () =>
       assert.equal(sinFuentes(`<h3>Antes</h3><p>a</p><h${n} id="s">${titulo}</h${n}><ul><li>Un libro</li></ul><h5>Más</h5><ul><li>Otro</li></ul>${sigue}`), `<h3>Antes</h3><p>a</p>${sigue}`, `${titulo}, h${n}`);
   }
   assert.equal(sinFuentes("<h2>Las dos fuentes</h2><ul><li>Un parte</li></ul>"), "<h2>Las dos fuentes</h2><ul><li>Un parte</li></ul>");
+});
+
+test("el texto entre etiquetas no conserva ninguna, ni a medias", () => {
+  assert.equal(texto('<p class="x">Uno <b>dos</b>\n tres</p>'), "Uno dos tres");
+  for (const roto of ["<scr<b>ipt>alert(1)</script>", "<<b>script>x", "<script", "a <script src=x", "<p>a</p><script", "<<<script>>>", "<>script<>", "a<b"]) assert.doesNotMatch(texto(roto), /[<>]/, roto);
 });
 
 test("lo que se repite igual en muchas páginas es plantilla", () => {

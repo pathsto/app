@@ -2,7 +2,11 @@
 // frases de plantilla se siguen viendo en la página; acá se sacan para que no se encuentren ni aparezcan en un extracto.
 // Sin dependencias, para probarlo con node --test. Ver docs/explorar.md.
 
-const texto = (html: string) => html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+/**
+ * Lo que se lee entre las etiquetas, para comparar. Se parte también en cada «<» o «>» suelto: lo que queda no puede tener
+ * una etiqueta, ni entera ni a medias, venga como venga el HTML.
+ */
+export const texto = (html: string) => html.split(/<[^>]*>|[<>]/).join("").replace(/\s+/g, " ").trim();
 
 // «Fuente:», «Fuentes. », «Solo consulta, en inglés:». Después del rótulo va el signo, o una coma: «La fuente y el destino» y
 // «Source and destination aren’t…» son contenido.

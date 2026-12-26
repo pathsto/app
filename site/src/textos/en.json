@@ -1169,7 +1169,11 @@
     "soloRapido": "Show only the quick path",
     "fuera": "Outside the quick path",
     "cierre": "The final project",
-    "terminaste": "You finished the quick path."
+    "terminaste": "You finished the quick path.",
+    "yaCompleto": "You already finished the full path.",
+    "faltan": { "one": "1 lesson left to finish the full path.", "other": "{n} lessons left to finish the full path." },
+    "masHechas": { "one": "You did 1 more lesson outside the quick path.", "other": "You did {n} more lessons outside the quick path." },
+    "alCompleto": "Switch to the full path"
   },
   "lecciones": {
     "cita": "“{titulo}”",

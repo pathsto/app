@@ -12,8 +12,11 @@ import type { DecisionDelCatalogo } from "./decision";
 export interface DatosAvance {
   catalogo: Catalogo;
   evaluaciones: CatalogoEvaluaciones;
-  /** "<ámbito> <clase>" → su título, su tramo y su enlace. */
-  clases: Record<string, { titulo: string; materia: string; href: string }>;
+  /**
+   * "<ámbito> <clase>" → su título, su tramo y su enlace. De una para profundizar, también cada camino que la tiene y
+   * su enlace ahí: en alguno puede estar oculta.
+   */
+  clases: Record<string, { titulo: string; materia: string; href: string; caminos?: [string, string][] }>;
   decisiones: DecisionDelCatalogo[];
   repasos: MateriaParaRepaso[];
   /** Por id de camino. */

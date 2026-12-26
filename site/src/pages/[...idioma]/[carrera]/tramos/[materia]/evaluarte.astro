@@ -23,6 +23,7 @@ import {
 import { traductor } from "../../../../../lib/textos";
 import { textoRequisito } from "../../../../../lib/verdadero-falso";
 import { textoTramo } from "../../../../../lib/aprobacion";
+import { esProfunda } from "../../../../../lib/niveles";
 import { pruebaParcial, nombreLimpio } from "../../../../../lib/cobertura";
 import { criterioDe } from "../../../../../../../tools/verdadero-falso.mjs";
 import { enLista } from "../../../../../lib/traductor";
@@ -49,6 +50,8 @@ const vf = verdaderoFalso(materia, idioma);
 const requisitoVf = vf ? textoRequisito(t, vf) : "";
 const casos = casosDeMateria(materia, idioma);
 const regla = reglaEvaluacion(materia);
+// Las clases que la evaluación no cubre: para aprobar el tramo hay que terminarlas, salvo las de profundizar (avance.ts).
+const fuera = materia.clases.filter((c) => !regla?.clases?.includes(c.numero));
 const conRegla = !!regla && (regla.verdaderoFalso || regla.pares.length > 0);
 const titulosCriterios = titulosDeCriterios(materia, idioma, marcasEsencial);
 const soloCasos = casos ? casos.bloques.filter((b) => b.tipo === "caso") : [];
@@ -99,7 +102,7 @@ const faltaLinks = {
           {regla.verdaderoFalso && vf && <li>{t("evaluarte.regla.vf", { requisito: requisitoVf })}</li>}
           {regla.pares.length > 0 && <li>{t("evaluarte.regla.casos")}</li>}
         </ul>
-        {regla.clases && <p class="gufa-nota gufa-tramo">{textoTramo(t, "evaluarte.tramo.nota", regla.clases)}</p>}
+        {regla.clases && fuera.some((c) => !esProfunda(c)) && <p class="gufa-nota gufa-tramo">{textoTramo(t, "evaluarte.tramo.nota", regla.clases)}{fuera.some(esProfunda) && ` ${t("profundizar.noCuentan")}`}</p>}
         <p class="gufa-nota">{t("evaluarte.regla.nota")}</p>
         <div id="evaluarte-estado" class="gufa-evaluarte-estado" role="status" hidden />
       </section>

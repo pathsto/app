@@ -3,6 +3,7 @@ import Pagina from "../../../layouts/Pagina.astro";
 import { idiomas, parametroIdioma, urlEn } from "../../../lib/contenido";
 import { planesDeCarreras, type PlanDeCarrera } from "../../../lib/indice";
 import { calcularGrafo, type Nodo } from "../../../lib/grafo";
+import { esProfunda, visibles } from "../../../lib/niveles";
 import { traductor } from "../../../lib/textos";
 
 export function getStaticPaths() {
@@ -18,14 +19,16 @@ const porId = new Map(grafo.nodos.map((n) => [n.id, n]));
 const comunes = new Map(carrera.materias.filter((m) => m.desde).map((m) => [m.id, m.desde!]));
 const pasos = grafo.filas.map((f) => f.paso);
 
-// Para el avance en el navegador: cada clase publicada y cuántos pasos tiene (lo dice el índice, sin abrir cada clase).
+// Para el avance en el navegador: cada clase publicada y cuántos pasos tiene (lo dice el índice, sin abrir cada clase). Las
+// para profundizar van marcadas: si están ocultas en este camino, no cuentan (lib/niveles.ts).
 const avance = Object.fromEntries(
   conMaterial.map((m) => [
     m.id,
     {
       ambito: m.ambito,
       clasesEnPrograma: m.clases.length,
-      clases: m.clases.filter((c) => c.carpeta).map((c) => ({ id: `${m.id}/${String(c.numero).padStart(2, "0")}`, pasos: c.pasos })),
+      ...(m.clases.some(esProfunda) ? { aLaVista: visibles(m.clases).length } : {}),
+      clases: m.clases.filter((c) => c.carpeta).map((c) => ({ id: `${m.id}/${String(c.numero).padStart(2, "0")}`, pasos: c.pasos, ...(esProfunda(c) ? { profunda: true } : {}) })),
     },
   ]),
 );
@@ -473,6 +476,7 @@ const primerRenglon = (n: Nodo) => {
 
 <script>
   import { claveLocal } from "../../../lib/local";
+  import { CAMBIO } from "../../../lib/niveles";
   import { tPagina } from "../../../lib/textos";
   const t = tPagina();
 
@@ -513,7 +517,7 @@ const primerRenglon = (n: Nodo) => {
 
   // --- Avance: el que quedó en este navegador.
   // El ámbito de cada materia es la carrera o, si es común, su base: con ese id se guarda su avance.
-  type Avance = Record<string, { ambito: string; clasesEnPrograma: number; clases: { id: string; pasos: number }[] }>;
+  type Avance = Record<string, { ambito: string; clasesEnPrograma: number; aLaVista?: number; clases: { id: string; pasos: number; profunda?: true }[] }>;
   const avance: Avance = JSON.parse(raiz.dataset.avance!);
 
   const enNavegador = (ambito: string, clase: string): number => {
@@ -527,19 +531,28 @@ const primerRenglon = (n: Nodo) => {
 
   const hechos = enNavegador;
 
+  addEventListener(CAMBIO, () => location.reload());
   let conAvance = 0;
-  for (const [materia, { ambito, clasesEnPrograma, clases }] of Object.entries(avance)) {
+  const sinProfundas = document.documentElement.dataset.profundizar === "no";
+  for (const [materia, m] of Object.entries(avance)) {
+    const { ambito } = m;
+    const oculta = sinProfundas && m.aLaVista !== undefined;
+    const clases = oculta ? m.clases.filter((c) => !c.profunda) : m.clases;
+    // Terminada: las que cuentan para aprobar (avance.ts), se vean o no las de profundizar. Si son todas de esas, todas.
+    const piden = m.aLaVista ? m.clases.filter((c) => !c.profunda) : m.clases;
+    const lista = (c: { id: string; pasos: number }) => hechos(ambito, c.id) >= c.pasos;
+    const hecha = piden.length > 0 && piden.every(lista) && piden.some((c) => c.pasos > 0);
     const total = clases.reduce((s, c) => s + c.pasos, 0);
     const listos = clases.reduce((s, c) => s + Math.min(hechos(ambito, c.id), c.pasos), 0);
-    if (total === 0 || listos === 0) continue;
+    if (!hecha && (total === 0 || listos === 0)) continue;
     conAvance++;
-    const terminadas = clases.filter((c) => hechos(ambito, c.id) >= c.pasos).length;
-    const hecha = listos === total;
-    const corto = hecha ? t(clases.length === clasesEnPrograma ? "correl.terminada" : "correl.alDia") : t("correl.enCurso", { listos, total });
+    const terminadas = clases.filter(lista).length;
+    const enPrograma = m.aLaVista || m.clasesEnPrograma;
+    const corto = hecha ? t(piden.length === enPrograma ? "correl.terminada" : "correl.alDia") : t("correl.enCurso", { listos, total });
     const largo = hecha
-      ? clases.length === clasesEnPrograma
-        ? t("correl.terminasteTodas")
-        : t("correl.terminastePublicadas", { n: clases.length, total: clasesEnPrograma })
+      ? piden.length === enPrograma
+        ? t(m.clases.every(lista) && m.clases.length === m.clasesEnPrograma ? "correl.terminasteTodas" : "profundizar.terminaste")
+        : t("correl.terminastePublicadas", { n: piden.length, total: enPrograma })
       : t("correl.enCursoLargo", { listos, total, terminadas, n: clases.length });
 
     const nodo = svg.querySelector<SVGAElement>(`.nodo[data-id="${materia}"]`);

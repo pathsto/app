@@ -29,6 +29,7 @@ import PreguntaAlias from "../../components/PreguntaAlias.astro";
 import { idiomas, parametroIdioma, prefijo } from "../../lib/contenido";
 import { planesDeCarreras } from "../../lib/indice";
 import { datosAvance, trozosDeAvance } from "../../lib/datos-avance-sitio";
+import { esProfunda } from "../../lib/niveles";
 import { jsonEnScript } from "../../lib/json-en-script";
 import { traductor } from "../../lib/textos";
 
@@ -40,7 +41,8 @@ const t = traductor(idioma);
 const ir = prefijo(idioma);
 const datos = datosAvance(idioma);
 const lista = planesDeCarreras(idioma).map((carrera) => ({ carrera, plan: datos.planes[carrera.id] }));
-const primeraClase = Object.values(datos.clases)[0];
+// Por dónde empezar: la primera clase que no es para profundizar (esas traen caminos), o la primera si no hay otra.
+const primeraClase = Object.values(datos.clases).find((c) => !c.caminos) ?? Object.values(datos.clases)[0];
 // Lo que lee el script de abajo: dónde están los datos. jsonEnScript evita que algún texto cierre el <script>.
 const trozos = trozosDeAvance(datos).map((x) => x.url);
 const datosAvanceJson = jsonEnScript({ trozos });
@@ -280,6 +282,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         <section class="gufa-avance-carrera" id={`carrera-${carrera.id}`} data-carrera={carrera.id} aria-labelledby={`titulo-${carrera.id}`}>
           <h3 id={`titulo-${carrera.id}`}>{carrera.titulo}</h3>
           <p class="gufa-avance-resumen" data-resumen aria-live="polite" />
+          {carrera.materias.some((m) => m.clases.some(esProfunda)) && <p class="gufa-nota" data-ocultas hidden>{t("profundizar.avance")} <a href={`${ir}/${carrera.id}/#profundizar`}>{t("profundizar.cambiar")}</a></p>}
           <p class="gufa-avance-ayuda">{t("avance.ayuda")}</p>
           <MapaPlan carrera={carrera} idioma={idioma} paso={(n) => t("inicio.paso", { n })} avance={{ plan, etiqueta }} />
           <div class="gufa-avance-detalle" data-detalle>
@@ -1015,10 +1018,11 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 <script>
   import { llaveGuardada } from "../../lib/sesion-cliente";
   import { iniciarLlevar } from "../../lib/llevar-pagina";
-  import { actividad, avanceDeCarrera, contar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
+  import { actividad, avanceDeCarrera, contar, soloProfundizar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
   import { estadoLocal, evaluacionesLocales, fechasLocales, pasosLocales, traerDatos } from "../../lib/avance-cliente";
   import { bienDespues, comparar, decisionesTomadas, ultimaClase, NO_SE, type Respuestas } from "../../lib/decisiones";
   import { textoTramo } from "../../lib/aprobacion";
+  import { ocultas } from "../../lib/niveles";
   import { tPagina } from "../../lib/textos";
   import { enLista } from "../../lib/traductor";
   import type { MateriaParaRepaso } from "../../lib/contenido";
@@ -1139,8 +1143,31 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     return fs.at(-1) ?? null;
   }
   {
+    // De una para profundizar, el enlace de un camino donde se vea; oculta en todos los que la tienen, no se ofrece.
+    for (const [k, c] of Object.entries(clasesPublicadas)) {
+      if (!c.caminos) continue;
+      const seVe = c.caminos.find(([camino]) => !ocultas(camino));
+      if (seVe) c.href = seVe[1];
+      else delete clasesPublicadas[k];
+    }
+    // La elección cambió en otra pestaña, o se vuelve con el botón atrás: se dibuja de nuevo, salvo que esté escribiendo.
+    const caminos = Object.keys(datos.planes);
+    const eleccion = () => caminos.filter(ocultas).join(" ");
+    const dibujada = eleccion();
+    const revisar = () => eleccion() !== dibujada && !document.activeElement?.matches("input, textarea") && location.reload();
+    addEventListener("storage", revisar);
+    addEventListener("pageshow", revisar);
     const clave = ultimaClase([...ultimas].filter(([k]) => k in clasesPublicadas));
     const boton = document.getElementById("avance-seguir") as HTMLAnchorElement | null;
+    const primera = Object.values(clasesPublicadas).find((c) => !c.caminos) ?? Object.values(clasesPublicadas)[0];
+    if (!clave && boton && primera) {
+      $("avance-seguir-texto").textContent = t("avance.arriba.empezar", { clase: primera.titulo });
+      boton.href = primera.href;
+    }
+    if (!primera && boton) {
+      $("avance-seguir-texto").textContent = t("profundizar.todoOculto");
+      boton.remove();
+    }
     if (clave && boton) {
       const c = clasesPublicadas[clave];
       $("avance-seguir-texto").textContent = t("avance.arriba.seguir", { clase: c.titulo, materia: c.materia });
@@ -1482,33 +1509,35 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   const textoEstado = (m: MateriaDelPlan, a: AvanceMateria, titulos: Map<string, string>, conFalta = true): string => {
     const faltan = a.faltan.length > 4 ? t("avance.faltanN", { n: a.faltan.length }) : t("avance.faltan", { lista: enLista(t.idioma, a.faltan.map((id) => titulos.get(id)!)) });
     const publicadas =
-      a.clasesPublicadas === 0 ? ` ${t("avance.sinClases")}` : a.clasesPublicadas < a.clasesTotal ? ` ${t("avance.publicadas", { n: a.clasesPublicadas, total: a.clasesTotal })}` : "";
+      a.todoOculto ? ` ${t("profundizar.oculto")}` : a.clasesPublicadas === 0 ? ` ${t("avance.sinClases")}` : a.clasesPublicadas < a.clasesTotal ? ` ${t("avance.publicadas", { n: a.clasesPublicadas, total: a.clasesTotal })}` : "";
     const mayuscula = (s: string) => `${s[0].toLocaleUpperCase(t.idioma)}${s.slice(1)}`;
     // Las pruebas de los desafíos: cuántos marcó como pasados.
     const desafios = a.desafios ? ` ${t("avance.largo.desafios", { n: a.desafios.total, pasados: a.desafios.pasados })}` : "";
     // Si la evaluación cubre un tramo de clases: «Clases 1 a 7: aprobadas para vos.» o qué le falta para aprobarlas, y las
     // demás clases, que se aprueban terminándolas.
     const tramo = a.tramo;
+    // Algunas de sus clases son para profundizar: no cuentan para aprobar.
+    const mezcla = !!m.profundizar?.length && !soloProfundizar(m);
     const faltaEv = conFalta && a.faltaEvaluacion?.length ? a.faltaEvaluacion.map((f) => FALTA[f]).join("; ") : "";
     switch (a.estado) {
       case "aprobada":
-        if (tramo) return `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)} ${t("avance.largo.restoTerminado")}${desafios}`;
-        return (a.faltaEvaluacion ? t("avance.largo.aprobadaEvaluacion") : t("avance.largo.aprobada", { n: a.clasesTotal })) + desafios;
+        if (tramo) return `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)}${tramo.sinResto ? "" : ` ${t("avance.largo.restoTerminado")}`}${desafios}`;
+        return (a.faltaEvaluacion ? t("avance.largo.aprobadaEvaluacion") : mezcla ? t("profundizar.aprobado", { n: m.clasesEnPrograma - m.profundizar!.length }) : t("avance.largo.aprobada", { n: m.clasesEnPrograma })) + desafios;
       case "en-curso":
         return (
           (tramo?.aprobado ? `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)} ` : "") +
-          t("avance.largo.enCurso", {
+          (a.todoOculto ? "" : t("avance.largo.enCurso", {
             clases: t("avance.largo.clases", { n: a.clasesPublicadas, hechas: a.clasesHechas }),
             pasos: t("avance.largo.pasos", { n: a.pasosPublicados, hechas: a.pasosHechos }),
-          }) +
+          })) +
           publicadas +
           desafios +
           (faltaEv ? ` ${tramo ? textoTramo(t, "avance.largo.faltaTramo", tramo.clases, { lista: faltaEv }) : t("avance.largo.faltaEvaluacion", { lista: faltaEv })}` : "") +
-          (tramo?.aprobado && !tramo.restoTerminado ? ` ${t("avance.largo.faltaResto")}` : "") +
+          (tramo?.aprobado && !tramo.restoTerminado ? ` ${t(mezcla ? "profundizar.faltaResto" : "avance.largo.faltaResto")}` : "") +
           (a.faltan.length ? ` ${mayuscula(faltan)}` : "")
         );
       case "disponible":
-        return t(m.requiere.length ? "avance.largo.disponible" : "avance.largo.disponibleSin") + publicadas;
+        return t(a.sinOptativas ? "profundizar.disponible" : m.requiere.length ? "avance.largo.disponible" : "avance.largo.disponibleSin") + publicadas;
       case "sin-clases":
         return t("avance.largo.sinClases");
       case "bloqueada":
@@ -1544,7 +1573,10 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       plan,
       (ambito, clase) => hechos.get(`${ambito} ${clase}`) ?? 0,
       (ambito, materia) => evaluaciones.get(`${ambito} ${materia}`),
+      ocultas(seccion.dataset.carrera!),
     );
+    const nota = seccion.querySelector<HTMLElement>("[data-ocultas]");
+    if (nota) nota.hidden = !ocultas(seccion.dataset.carrera!);
     const detalle = seccion.querySelector<HTMLElement>("[data-detalle]")!;
     const detalleTexto = detalle.querySelector<HTMLElement>("[data-detalle-texto]")!;
     const detalleIr = detalle.querySelector<HTMLAnchorElement>("[data-detalle-ir]")!;

@@ -17,6 +17,7 @@ export { enOrden };
 type Textos = Record<string, string>;
 interface ClaseIndice {
   numero: number;
+  nivel?: string;
   carpeta?: string;
   titulos: Textos;
   version?: string;
@@ -54,6 +55,7 @@ export interface Indice {
 
 export interface ClaseDelPlan {
   numero: number;
+  nivel?: string;
   carpeta?: string;
   titulo: string;
   version?: string;
@@ -95,7 +97,7 @@ export function indiceDe(dir: string): Indice {
 const en = (textos: Textos | undefined, idioma: string): string | undefined => textos?.[idioma] ?? textos?.[original()] ?? (textos ? Object.values(textos)[0] : undefined);
 
 const clasesEn = (clases: ClaseIndice[] = [], idioma: string): ClaseDelPlan[] =>
-  clases.map((c) => ({ numero: c.numero, ...(c.carpeta ? { carpeta: c.carpeta, version: c.version, pasos: c.pasos } : {}), titulo: en(c.titulos, idioma)! }));
+  clases.map((c) => ({ numero: c.numero, ...(c.nivel ? { nivel: c.nivel } : {}), ...(c.carpeta ? { carpeta: c.carpeta, version: c.version, pasos: c.pasos } : {}), titulo: en(c.titulos, idioma)! }));
 
 const planes = new Map<string, PlanDeCarrera[]>();
 
@@ -173,12 +175,12 @@ export const conClases = (m: { clases: { carpeta?: string }[] }) => m.clases.som
 const dos = (n: number) => String(n).padStart(2, "0");
 
 /** Las clases publicadas de la carrera, en el orden del plan: la primera es por donde arrancar. */
-export function clasesDelPlan(c: PlanDeCarrera, idioma = original()): { id: string; materia: string; ambito: string; titulo: string; href: string }[] {
+export function clasesDelPlan(c: PlanDeCarrera, idioma = original()): { id: string; materia: string; ambito: string; titulo: string; href: string; nivel?: string }[] {
   return enOrden(c.materias)
     .filter((m) => m.conMaterial)
     .flatMap((m) =>
       m.clases
         .filter((x) => x.carpeta)
-        .map((x) => ({ id: `${m.id}/${dos(x.numero)}`, materia: m.id, ambito: m.ambito!, titulo: x.titulo, href: prefijo(idioma) + url(c, "tramos", m.id, dos(x.numero)) })),
+        .map((x) => ({ id: `${m.id}/${dos(x.numero)}`, materia: m.id, ambito: m.ambito!, titulo: x.titulo, href: prefijo(idioma) + url(c, "tramos", m.id, dos(x.numero)), ...(x.nivel ? { nivel: x.nivel } : {}) })),
     );
 }

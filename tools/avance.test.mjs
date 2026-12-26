@@ -355,19 +355,79 @@ test("rangosDeClases y textoTramo: «Clases 1 a 7», «Clase 4», «Clases 1 a 3
   assert.equal(textoTramo(en, "evaluarte.tramo.aprobada", [1, 2, 3, 4, 5, 6, 7]), "Classes 1 to 7: passed for you.");
 });
 
-test("sin las clases para profundizar cambia lo que se cuenta, no lo que está aprobado", () => {
-  const clases = [{ id: "a/01", numero: 1, pasos: 2 }, { id: "a/02", numero: 2, pasos: 2 }];
-  const plan = [materia("a", 1, [], { ambito: "x", clasesEnPrograma: 3, clases, profundizar: [2, 3] }), materia("b", 2, ["a"], { ambito: "x", clasesEnPrograma: 1, clases: [{ id: "b/01", numero: 1, pasos: 1 }], profundizar: [1] })];
-  const con = (filas, sin) => avanceDeCarrera(plan, progreso(filas), undefined, sin);
-  const a = con({ "x a/01": 2 }, true).get("a");
-  assert.deepEqual([a.clasesHechas, a.clasesPublicadas, a.clasesTotal, a.pasosHechos, a.pasosPublicados, a.nivel], [1, 1, 1, 2, 2, 4]);
-  assert.equal(a.estado, "en-curso", "terminar lo que se ve no aprueba");
-  assert.equal(con({ "x a/01": 2 }, true).get("b").estado, "bloqueada", "ni habilita lo que sigue");
-  assert.equal(con({ "x a/02": 1 }, true).get("a").estado, "en-curso", "lo hecho en una oculta sigue contando para el estado");
-  const b = con({}, true).get("b");
-  assert.deepEqual([b.todoOculto, b.clasesPublicadas, b.nivel], [true, 0, 0]);
-  // El estado es el mismo con y sin ellas, también aprobada.
-  const entera = [materia("c", 1, [], { ambito: "x", clasesEnPrograma: 2, clases: [{ id: "c/01", numero: 1, pasos: 1 }, { id: "c/02", numero: 2, pasos: 1 }], profundizar: [2] })];
-  for (const [filas, estado] of [[{ "x c/01": 1, "x c/02": 1 }, "aprobada"], [{ "x c/01": 1 }, "en-curso"], [{}, "disponible"]])
-    for (const sin of [false, true]) assert.equal(avanceDeCarrera(entera, progreso(filas), undefined, sin).get("c").estado, estado);
+// Las clases para profundizar (docs/formato.md) no cuentan para aprobar ni habilitar, y ocultarlas no cambia ningún estado.
+const conClases = (id, requiere, n, profundizar, extra = {}) =>
+  materia(id, 1, requiere, { ambito: "x", clasesEnPrograma: n, clases: Array.from({ length: n }, (_, i) => ({ id: `${id}/0${i + 1}`, numero: i + 1, pasos: 2 })), ...(profundizar.length ? { profundizar } : {}), ...extra });
+const hechas = (...ids) => Object.fromEntries(ids.map((id) => [`x ${id}`, 2]));
+const conVf = (...ids) => (_, m) => (ids.includes(m) ? { verdaderoFalso: true, intentos: [], desafios: [] } : undefined);
+const REGLA = { verdaderoFalso: true, pares: [], criterios: [], esenciales: [] };
+/** Los estados de un plan, comprobando que sean los mismos con las de profundizar a la vista y ocultas. */
+const estados = (plan, filas, vf) => {
+  const [con, sin] = [false, true].map((x) => Object.fromEntries([...avanceDeCarrera(plan, progreso(filas), vf, x)].map(([id, a]) => [id, a.estado])));
+  assert.deepEqual(sin, con, "ocultarlas no cambia ningún estado");
+  return con;
+};
+
+test("profundizar, mezcladas con esenciales y sin nivel: aprueba y habilita terminar las que no son de profundizar", () => {
+  const plan = [conClases("a", [], 3, [2]), conClases("b", ["a"], 1, [])];
+  assert.deepEqual(estados(plan, {}), { a: "disponible", b: "bloqueada" });
+  assert.deepEqual(estados(plan, hechas("a/01")), { a: "en-curso", b: "bloqueada" });
+  assert.deepEqual(estados(plan, hechas("a/01", "a/02")), { a: "en-curso", b: "bloqueada" }, "la de profundizar no reemplaza a otra");
+  assert.deepEqual(estados(plan, hechas("a/02")), { a: "en-curso", b: "bloqueada" });
+  assert.deepEqual(estados(plan, hechas("a/01", "a/03")), { a: "aprobada", b: "disponible" });
+  assert.deepEqual(estados(plan, hechas("a/01", "a/02", "a/03")), { a: "aprobada", b: "disponible" });
+  // Una de profundizar sin publicar no frena; una de las otras, sí.
+  const sinPublicar = (n) => [{ ...plan[0], clases: plan[0].clases.filter((c) => c.numero !== n) }, plan[1]];
+  assert.equal(estados(sinPublicar(2), hechas("a/01", "a/03")).a, "aprobada");
+  assert.equal(estados(sinPublicar(3), hechas("a/01", "a/02")).a, "en-curso");
+});
+
+test("profundizar: ocultarlas cambia lo que se cuenta", () => {
+  const plan = [conClases("a", [], 3, [2]), conClases("b", [], 1, [1])];
+  const cuenta = (sin, id) => { const a = avanceDeCarrera(plan, progreso(hechas("a/01", "a/02")), undefined, sin).get(id); return [a.clasesHechas, a.clasesPublicadas, a.clasesTotal, a.pasosHechos, a.pasosPublicados, a.nivel, !!a.todoOculto]; };
+  assert.deepEqual(cuenta(false, "a"), [2, 3, 3, 4, 6, 2, false]);
+  assert.deepEqual(cuenta(true, "a"), [1, 2, 2, 2, 4, 2, false]);
+  assert.deepEqual(cuenta(true, "b"), [0, 0, 0, 0, 0, 0, true]);
+});
+
+test("un tramo que es todo para profundizar no frena, y se aprueba recién al terminar todas sus clases", () => {
+  const plan = [conClases("a", [], 2, [1, 2]), conClases("b", ["a"], 1, [])];
+  assert.deepEqual(estados(plan, {}), { a: "disponible", b: "disponible" }, "no se aprueba por no tener nada que contar");
+  assert.deepEqual(estados(plan, hechas("a/01")), { a: "en-curso", b: "disponible" });
+  assert.deepEqual(estados(plan, hechas("a/01", "a/02")), { a: "aprobada", b: "disponible" });
+  const b = (filas) => avanceDeCarrera(plan, progreso(filas)).get("b");
+  assert.deepEqual([b({}).faltan, b({}).sinOptativas, b(hechas("a/01", "a/02")).sinOptativas], [[], true, undefined]);
+  // Con una sin publicar, todavía no se terminan todas.
+  assert.equal(estados([{ ...plan[0], clases: plan[0].clases.slice(0, 1) }, plan[1]], hechas("a/01")).a, "en-curso");
+  // Un tramo sin clases en su programa no es eso: frena como siempre.
+  assert.deepEqual(estados([materia("a", 1, []), plan[1]], {}), { a: "sin-clases", b: "bloqueada" });
+});
+
+test("todo para profundizar y con evaluación: la aprueba su evaluación, y tampoco frena", () => {
+  const plan = [conClases("a", [], 2, [1, 2], { evaluacion: REGLA }), conClases("b", ["a"], 1, [])];
+  assert.deepEqual(estados(plan, {}), { a: "disponible", b: "disponible" });
+  assert.deepEqual(estados(plan, hechas("a/01", "a/02")), { a: "en-curso", b: "disponible" }, "terminar las clases no alcanza");
+  assert.deepEqual(estados(plan, {}, conVf("a")), { a: "aprobada", b: "disponible" });
+  // Con clases de las otras, la evaluación sigue siendo la que aprueba y la que habilita.
+  const mezcla = [conClases("a", [], 2, [2], { evaluacion: REGLA }), plan[1]];
+  assert.deepEqual(estados(mezcla, hechas("a/01")), { a: "en-curso", b: "bloqueada" });
+  assert.deepEqual(estados(mezcla, {}, conVf("a")), { a: "aprobada", b: "disponible" });
+});
+
+test("la evaluación cubre algunas clases: las de profundizar que quedan afuera no cuentan", () => {
+  const plan = (profundizar) => [conClases("a", [], 4, profundizar, { evaluacion: { ...REGLA, clases: [1, 2] } }), conClases("b", ["a"], 1, [])];
+  assert.deepEqual(estados(plan([4]), {}, conVf("a")), { a: "en-curso", b: "bloqueada" });
+  assert.deepEqual(estados(plan([4]), hechas("a/03"), conVf("a")), { a: "aprobada", b: "disponible" });
+  assert.deepEqual(estados(plan([4]), hechas("a/03")), { a: "en-curso", b: "bloqueada" }, "la evaluación sigue haciendo falta");
+  // Afuera quedan solo de profundizar: alcanza con la evaluación.
+  const a = avanceDeCarrera(plan([3, 4]), progreso({}), conVf("a")).get("a");
+  assert.deepEqual([a.estado, a.tramo], ["aprobada", { clases: [1, 2], aprobado: true, restoTerminado: true, sinResto: true }]);
+});
+
+test("un tramo común en dos caminos, con las de profundizar ocultas en uno solo: el mismo estado en los dos", () => {
+  const comun = conClases("c", [], 2, [2], { ambito: "base" });
+  const filas = { "base c/01": 2, "x propia/01": 0 };
+  const [uno, otro] = [true, false].map((sin) => avanceDeCarrera([comun, conClases("d", ["c"], 1, [])], progreso(filas), undefined, sin));
+  assert.deepEqual([uno.get("c").estado, otro.get("c").estado, uno.get("d").estado, otro.get("d").estado], ["aprobada", "aprobada", "disponible", "disponible"]);
+  assert.deepEqual([uno.get("c").clasesPublicadas, otro.get("c").clasesPublicadas], [1, 2]);
 });

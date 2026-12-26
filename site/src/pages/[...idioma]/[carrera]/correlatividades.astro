@@ -476,6 +476,7 @@ const primerRenglon = (n: Nodo) => {
 
 <script>
   import { claveLocal } from "../../../lib/local";
+  import { CAMBIO } from "../../../lib/niveles";
   import { tPagina } from "../../../lib/textos";
   const t = tPagina();
 
@@ -530,24 +531,28 @@ const primerRenglon = (n: Nodo) => {
 
   const hechos = enNavegador;
 
+  addEventListener(CAMBIO, () => location.reload());
   let conAvance = 0;
   const sinProfundas = document.documentElement.dataset.profundizar === "no";
   for (const [materia, m] of Object.entries(avance)) {
     const { ambito } = m;
     const oculta = sinProfundas && m.aLaVista !== undefined;
     const clases = oculta ? m.clases.filter((c) => !c.profunda) : m.clases;
-    const clasesEnPrograma = oculta ? m.aLaVista! : m.clasesEnPrograma;
+    // Terminada: las que cuentan para aprobar (avance.ts), se vean o no las de profundizar. Si son todas de esas, todas.
+    const piden = m.aLaVista ? m.clases.filter((c) => !c.profunda) : m.clases;
+    const lista = (c: { id: string; pasos: number }) => hechos(ambito, c.id) >= c.pasos;
+    const hecha = piden.length > 0 && piden.every(lista) && piden.some((c) => c.pasos > 0);
     const total = clases.reduce((s, c) => s + c.pasos, 0);
     const listos = clases.reduce((s, c) => s + Math.min(hechos(ambito, c.id), c.pasos), 0);
-    if (total === 0 || listos === 0) continue;
+    if (!hecha && (total === 0 || listos === 0)) continue;
     conAvance++;
-    const terminadas = clases.filter((c) => hechos(ambito, c.id) >= c.pasos).length;
-    const hecha = listos === total;
-    const corto = hecha ? t(clases.length === clasesEnPrograma ? "correl.terminada" : "correl.alDia") : t("correl.enCurso", { listos, total });
+    const terminadas = clases.filter(lista).length;
+    const enPrograma = m.aLaVista || m.clasesEnPrograma;
+    const corto = hecha ? t(piden.length === enPrograma ? "correl.terminada" : "correl.alDia") : t("correl.enCurso", { listos, total });
     const largo = hecha
-      ? clases.length === clasesEnPrograma
-        ? t(oculta ? "profundizar.terminaste" : "correl.terminasteTodas")
-        : t("correl.terminastePublicadas", { n: clases.length, total: clasesEnPrograma })
+      ? piden.length === enPrograma
+        ? t(m.clases.every(lista) && m.clases.length === m.clasesEnPrograma ? "correl.terminasteTodas" : "profundizar.terminaste")
+        : t("correl.terminastePublicadas", { n: piden.length, total: enPrograma })
       : t("correl.enCursoLargo", { listos, total, terminadas, n: clases.length });
 
     const nodo = svg.querySelector<SVGAElement>(`.nodo[data-id="${materia}"]`);

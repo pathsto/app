@@ -5,7 +5,7 @@
 import Pagina from "../../../layouts/Pagina.astro";
 import AvisoIdioma from "../../../components/AvisoIdioma.astro";
 import Md from "../../../components/Md.astro";
-import { idiomas, parametroIdioma, urlEn, inicio, estadoCarrera, carrera as leerCarrera } from "../../../lib/contenido";
+import { idiomas, parametroIdioma, urlEn, inicio, planConAvance, estadoCarrera, carrera as leerCarrera } from "../../../lib/contenido";
 import { planesDeCarreras, clasesDelPlan, enOrden, conClases as tieneClases, type PlanDeCarrera } from "../../../lib/indice";
 import { esProfunda, visibles } from "../../../lib/niveles";
 import FiltroProfundizar from "../../../components/FiltroProfundizar.astro";
@@ -40,11 +40,11 @@ const paginasDe = (id: string) => {
   ];
 };
 const publicadas = (id: string) => escritas.get(id)?.clases.filter((x) => x.carpeta) ?? [];
-// Para el script: de cada tramo, sus clases publicadas ("<ámbito> <clase>"), cuántos pasos tiene cada una y un 1 si es para
-// profundizar. Un tramo queda hecho cuando se completaron todos los pasos de sus clases a la vista.
-const clasesDe = (id: string) => {
-  const m = escritas.get(id);
-  return m ? m.clases.filter((x) => x.carpeta).map((x) => [`${m.ambito} ${m.id}/${dos(x.numero)}`, x.pasos ?? 0, ...(esProfunda(x) ? [1] : [])]) : [];
+// Para el script: de cada tramo, lo que hace falta para saber si está aprobado, con la misma cuenta que Mi avance (avance.ts).
+const plan = new Map(planConAvance(leerCarrera(carrera.id, idioma), idioma).map((m) => [m.id, m]));
+const paraElAvance = (id: string) => {
+  const { ambito, clasesEnPrograma, clases, profundizar, evaluacion } = plan.get(id)!;
+  return JSON.stringify({ ambito, clasesEnPrograma, clases: clases.map((c) => [c.numero, c.pasos]), profundizar, evaluacion });
 };
 const presentacion = inicio(carrera, idioma);
 // Lo que cambia si las clases para profundizar están ocultas (lib/niveles.ts) va en las dos versiones.
@@ -106,7 +106,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
           <li
             class:list={["fila", "gufa-camino-tramo", escritas.has(m.id) ? "disponible" : "planificada", { siguiente: m.id === siguiente }]}
             data-tramo={m.id}
-            data-clases={JSON.stringify(clasesDe(m.id))}
+            data-avance={paraElAvance(m.id)}
             aria-current={m.id === siguiente ? "step" : undefined}
           >
             <span class:list={["num", { sol: conClases(m.id) }]} aria-hidden="true">{i + 1}</span>
@@ -117,12 +117,12 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
               <span class="gufa-camino-tramo-hecho" hidden>{t("inicio.tramoHecho")}</span>
               {!escritas.has(m.id) && <span class="gufa-etiqueta">{t("etiqueta.planificada")}</span>}
               {escritas.has(m.id) && !conClases(m.id) && <span class="gufa-etiqueta">{t("inicio.sinClases")}</span>}
-              {publicadas(m.id).length > 0 && !visibles(publicadas(m.id)).length && <span class="gufa-etiqueta sin-profundizar">{t("profundizar.tramoCorto")}</span>}
+              {publicadas(m.id).length > 0 && !visibles(publicadas(m.id)).length && !paginasDe(m.id).some((x) => !x.profunda) && <span class="gufa-etiqueta sin-profundizar">{t("profundizar.tramoCorto")}</span>}
               {paginasDe(m.id).length > 0 && (
-                <details class="gufa-plan-paginas">
+                <details class:list={["gufa-plan-paginas", paginasDe(m.id).every((x) => x.profunda) && "con-profundizar"]}>
                   <summary>
                     {publicadas(m.id).some(esProfunda)
-                      ? [["con-profundizar", publicadas(m.id)] as const, ["sin-profundizar", visibles(publicadas(m.id))] as const].map(([clase, xs]) => <span class={clase}>{t("inicio.clasesDeMateria", { n: xs.length })}</span>)
+                      ? [["con-profundizar", publicadas(m.id)] as const, ["sin-profundizar", visibles(publicadas(m.id))] as const].map(([clase, xs]) => <span class={clase}>{xs.length ? t("inicio.clasesDeMateria", { n: xs.length }) : t("profundizar.tramoCorto")}</span>)
                       : t("inicio.clasesDeMateria", { n: publicadas(m.id).length })}
                   </summary>
                   <ul>
@@ -207,22 +207,27 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
 
 <script>
   import { claveLocal } from "../../../lib/local";
-  import { leerEstadoLocal } from "../../../lib/avance";
+  import { avanceDeCarrera, leerEstadoLocal, type MateriaDelPlan } from "../../../lib/avance";
+  import { evaluacionesLocales } from "../../../lib/avance-cliente";
   import { CAMBIO } from "../../../lib/niveles";
   import { tPagina } from "../../../lib/textos";
   const t = tPagina();
   const caja = document.getElementById("seguir")!;
 
-  // «Seguí por acá»: el primer tramo, en orden, que tiene clases a la vista y no terminaste (todos los pasos de todas esas
-  // clases). El avance es el de este navegador. Sin avance queda el primero con clases.
+  // «Terminado»: aprobado, con la misma cuenta que Mi avance (avance.ts). «Seguí por acá»: el primer tramo, en orden, sin
+  // aprobar y con alguna clase a la vista sin terminar. El avance es el de este navegador. Sin avance queda el primero con clases.
   const filas = [...document.querySelectorAll<HTMLElement>(".gufa-camino-tramo")];
-  const todas = new Map(filas.map((f) => [f, JSON.parse(f.dataset.clases ?? "[]") as [string, number, 1?][]]));
+  const plan = filas.map((f): MateriaDelPlan => {
+    const { clases, ...m } = JSON.parse(f.dataset.avance!);
+    const id = f.dataset.tramo!;
+    return { ...m, id, titulo: "", paso: 0, requiere: [], href: "", clases: clases.map(([numero, pasos]: [number, number]) => ({ id: `${id}/${String(numero).padStart(2, "0")}`, numero, pasos })) };
+  });
   // "<ámbito> <id de la clase>" → su dirección en el idioma de la página (solo las clases de esta carrera).
   const publicadas: Record<string, string> = JSON.parse(caja.dataset.clases!);
   const profundas = new Set<string>(JSON.parse(caja.dataset.profundas!));
   const hechos = new Map<string, number>();
   const fechas = new Map<string, string>();
-  for (const k of new Set([...Object.keys(publicadas), ...[...todas.values()].flat().map(([k]) => k)])) {
+  for (const k of new Set([...Object.keys(publicadas), ...plan.flatMap((m) => m.clases.map((c) => `${m.ambito} ${c.id}`))])) {
     const [ambito, clase] = k.split(" ");
     try {
       const e = leerEstadoLocal(localStorage.getItem(claveLocal(ambito, clase)));
@@ -234,10 +239,11 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
     }
   }
 
+  const evaluaciones = evaluacionesLocales(plan.filter((m) => m.ambito && m.evaluacion).map((m) => ({ ambito: m.ambito!, materia: m.id })));
+
   // Se vuelve a dibujar al mostrar u ocultar las clases para profundizar: no escribe nada de lo hecho.
   function dibujar() {
     const sinProfundas = document.documentElement.dataset.profundizar === "no";
-    const deTramo = (f: HTMLElement) => todas.get(f)!.filter(([, , profunda]) => !profunda || !sinProfundas);
     // La clase con el paso completado más nuevo: para «Seguí donde quedaste». En el orden de publicadas, como el script en
     // línea de arriba, así con un empate eligen la misma.
     let ultima: { k: string; fecha: string; pasos: number } | null = null;
@@ -246,12 +252,10 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
       if (sinProfundas && profundas.has(k)) continue;
       if (fecha !== undefined && (!ultima || fecha > ultima.fecha)) ultima = { k, fecha, pasos: hechos.get(k)! };
     }
-    const terminado = (f: HTMLElement) => {
-      const cs = deTramo(f);
-      return cs.length > 0 && cs.every(([k, pasos]) => (hechos.get(k) ?? 0) >= pasos);
-    };
-    for (const f of filas) f.querySelector<HTMLElement>(".gufa-camino-tramo-hecho")!.hidden = !hechos.size || !terminado(f);
-    const siguiente = filas.find((f) => deTramo(f).length > 0 && !terminado(f));
+    const avance = avanceDeCarrera(plan, (ambito, clase) => hechos.get(`${ambito} ${clase}`) ?? 0, (ambito, materia) => evaluaciones.get(`${ambito} ${materia}`), sinProfundas);
+    const de = (f: HTMLElement) => avance.get(f.dataset.tramo!)!;
+    for (const f of filas) f.querySelector<HTMLElement>(".gufa-camino-tramo-hecho")!.hidden = de(f).estado !== "aprobada";
+    const siguiente = filas.find((f) => de(f).estado !== "aprobada" && de(f).clasesHechas < de(f).clasesPublicadas);
     for (const f of filas) {
       f.classList.toggle("siguiente", f === siguiente);
       if (f === siguiente) f.setAttribute("aria-current", "step");

@@ -1,6 +1,7 @@
 // Las clases para profundizar (docs/formato.md) se pueden ocultar, camino por camino. Es una comodidad de este navegador, no
 // avance: la clave va sin «:» (como gufa-lugar-…), así no viaja con «Llevar mi avance». Ocultarlas no borra ni escribe nada de
-// lo hecho y no cambia qué está aprobado: solo qué se lista, qué se cuenta y por dónde se sigue.
+// lo hecho y no cambia qué está aprobado (esas clases nunca cuentan para aprobar, avance.ts): solo qué se lista, qué se cuenta
+// y por dónde se sigue.
 // Las páginas se arman con todo. Lo que cambia va dos veces, en .con-profundizar y en .sin-profundizar, y el CSS (gufa.css)
 // muestra una según data-profundizar="no" en <html> (o en el renglón de un camino, en la portada), puesto antes de pintar.
 

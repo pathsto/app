@@ -1,14 +1,12 @@
-// «Mostrar para profundizar» en el navegador (components/FiltroProfundizar.astro y el aviso de una clase oculta). Cambia lo que
+// «Mostrar las clases para profundizar» en el navegador (components/FiltroProfundizar.astro y el aviso de una clase oculta). Cambia lo que
 // se ve en el momento; las páginas que cuentan avance se vuelven a dibujar con el evento CAMBIO.
-import { CAMBIO, PREFIJO_PROFUNDIZAR, ocultas } from "./niveles";
+import { CAMBIO, PREFIJO_PROFUNDIZAR } from "./niveles";
 
 const raiz = document.documentElement;
-const casillas = () => document.querySelectorAll<HTMLInputElement>("[data-mostrar-profundizar]");
 
 function dibujar(mostrar: boolean) {
   if (mostrar) delete raiz.dataset.profundizar;
   else raiz.dataset.profundizar = "no";
-  for (const c of casillas()) c.checked = mostrar;
   dispatchEvent(new Event(CAMBIO));
 }
 
@@ -26,14 +24,14 @@ export function iniciarFiltro(caja: HTMLElement) {
   const camino = caja.dataset.camino!;
   const casilla = caja.querySelector<HTMLInputElement>("[data-mostrar-profundizar]")!;
   const aviso = caja.querySelector<HTMLElement>("[role=status]")!;
-  casilla.checked = raiz.dataset.profundizar !== "no";
+  // La casilla dice siempre lo que se ve: también si cambió en otra pestaña o si el navegador, al volver atrás, le puso lo de antes.
+  const alDia = () => (casilla.checked = raiz.dataset.profundizar !== "no");
+  alDia();
+  addEventListener(CAMBIO, alDia);
+  addEventListener("pageshow", alDia);
   casilla.addEventListener("change", () => {
     elegir(camino, casilla.checked);
     aviso.textContent = casilla.checked ? caja.dataset.seVen! : caja.dataset.noSeVen!;
-  });
-  // En otra pestaña.
-  addEventListener("storage", (e) => {
-    if (e.key === PREFIJO_PROFUNDIZAR + camino || e.key === null) dibujar(!ocultas(camino));
   });
 }
 

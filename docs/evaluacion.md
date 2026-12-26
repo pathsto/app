@@ -76,7 +76,7 @@ Los desafíos, publicados o en borrador, son para practicar: no cuentan para apr
 
 Un criterio en «todavía no» no se compensa con otro en «destacado» ni con el puntaje del verdadero o falso. El examinador no cuenta.
 
-Un tramo sin verdadero o falso ni casos sigue con la regla de siempre: aprobada cuando terminó todas las clases de su programa. En una con evaluación, terminar las clases no alcanza ni hace falta. Hacer algo de la evaluación la pone «en curso». El cuadrado de Mi avance mide lo recorrido (los pasos de las clases publicadas) y se pinta completo solo si está aprobada; lo demostrado se ve aparte, por criterio (ver «Repaso y lo demostrado en Mi avance»). Las correlativas se desbloquean con esta aprobación. Mi avance muestra solo esta aprobación y la explica en una línea.
+Un tramo sin verdadero o falso ni casos sigue con la regla de siempre: aprobada cuando terminó todas las clases de su programa, sin contar las de profundizar ([formato.md](formato.md#clases-esenciales-y-para-profundizar)). En una con evaluación, terminar las clases no alcanza ni hace falta. Hacer algo de la evaluación la pone «en curso». El cuadrado de Mi avance mide lo recorrido (los pasos de las clases publicadas) y se pinta completo solo si está aprobada; lo demostrado se ve aparte, por criterio (ver «Repaso y lo demostrado en Mi avance»). Las correlativas se desbloquean con esta aprobación. Mi avance muestra solo esta aprobación y la explica en una línea.
 
 ## Un tramo de clases
 
@@ -84,7 +84,7 @@ Un tramo puede tener un kit que cubre solo algunas clases, por ejemplo las de la
 
 - En la página de la evaluación, la regla se titula «Qué tenés que hacer para aprobar las clases 1 a 7», con una nota que dice que aprobarlas no aprueba el tramo. Cumplida, dice «Clases 1 a 7: aprobadas para vos».
 - En Mi avance, el detalle del tramo empieza con «Clases 1 a 7: aprobadas para vos.» o dice qué falta para aprobarlas, como lista.
-- El tramo entero cuenta como aprobado para vos (con el tilde, y desbloquea sus correlativas) cuando además terminó las demás clases del programa, todas publicadas y con todos sus pasos, como en un tramo sin evaluación. Las clases del tramo no hace falta terminarlas.
+- El tramo entero cuenta como aprobado para vos (con el tilde, y desbloquea sus correlativas) cuando además terminó las demás clases del programa que no son para profundizar, todas publicadas y con todos sus pasos, como en un tramo sin evaluación. Las clases del tramo no hace falta terminarlas.
 - Las clases se nombran en rangos: «Clases 1 a 7», «Clase 4», «Clases 1 a 3 y 5». Lo arma `textoTramo` de `site/src/lib/aprobacion.ts`; el cálculo está en `avanceDeCarrera` de `site/src/lib/avance.ts`.
 - Si `clases` nombra todas las del plan, es como no tenerlo: el validador avisa.
 

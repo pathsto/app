@@ -1017,7 +1017,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 <script>
   import { llaveGuardada } from "../../lib/sesion-cliente";
   import { iniciarLlevar } from "../../lib/llevar-pagina";
-  import { actividad, avanceDeCarrera, contar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
+  import { actividad, avanceDeCarrera, contar, soloProfundizar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
   import { estadoLocal, evaluacionesLocales, fechasLocales, pasosLocales, traerDatos } from "../../lib/avance-cliente";
   import { bienDespues, comparar, decisionesTomadas, ultimaClase, NO_SE, type Respuestas } from "../../lib/decisiones";
   import { textoTramo } from "../../lib/aprobacion";
@@ -1149,12 +1149,23 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       if (seVe) c.href = seVe[1];
       else delete clasesPublicadas[k];
     }
+    // La elección cambió en otra pestaña, o se vuelve con el botón atrás: se dibuja de nuevo, salvo que esté escribiendo.
+    const caminos = Object.keys(datos.planes);
+    const eleccion = () => caminos.filter(ocultas).join(" ");
+    const dibujada = eleccion();
+    const revisar = () => eleccion() !== dibujada && !document.activeElement?.matches("input, textarea") && location.reload();
+    addEventListener("storage", revisar);
+    addEventListener("pageshow", revisar);
     const clave = ultimaClase([...ultimas].filter(([k]) => k in clasesPublicadas));
     const boton = document.getElementById("avance-seguir") as HTMLAnchorElement | null;
     const primera = Object.values(clasesPublicadas)[0];
     if (!clave && boton && primera) {
       $("avance-seguir-texto").textContent = t("avance.arriba.empezar", { clase: primera.titulo });
       boton.href = primera.href;
+    }
+    if (!primera && boton) {
+      $("avance-seguir-texto").textContent = t("profundizar.todoOculto");
+      boton.remove();
     }
     if (clave && boton) {
       const c = clasesPublicadas[clave];
@@ -1497,33 +1508,35 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   const textoEstado = (m: MateriaDelPlan, a: AvanceMateria, titulos: Map<string, string>, conFalta = true): string => {
     const faltan = a.faltan.length > 4 ? t("avance.faltanN", { n: a.faltan.length }) : t("avance.faltan", { lista: enLista(t.idioma, a.faltan.map((id) => titulos.get(id)!)) });
     const publicadas =
-      a.todoOculto ? ` ${t("profundizar.unidad")[0].toLocaleUpperCase(t.idioma)}${t("profundizar.unidad").slice(1)}.` : a.clasesPublicadas === 0 ? ` ${t("avance.sinClases")}` : a.clasesPublicadas < a.clasesTotal ? ` ${t("avance.publicadas", { n: a.clasesPublicadas, total: a.clasesTotal })}` : "";
+      a.todoOculto ? ` ${t("profundizar.oculto")}` : a.clasesPublicadas === 0 ? ` ${t("avance.sinClases")}` : a.clasesPublicadas < a.clasesTotal ? ` ${t("avance.publicadas", { n: a.clasesPublicadas, total: a.clasesTotal })}` : "";
     const mayuscula = (s: string) => `${s[0].toLocaleUpperCase(t.idioma)}${s.slice(1)}`;
     // Las pruebas de los desafíos: cuántos marcó como pasados.
     const desafios = a.desafios ? ` ${t("avance.largo.desafios", { n: a.desafios.total, pasados: a.desafios.pasados })}` : "";
     // Si la evaluación cubre un tramo de clases: «Clases 1 a 7: aprobadas para vos.» o qué le falta para aprobarlas, y las
     // demás clases, que se aprueban terminándolas.
     const tramo = a.tramo;
+    // Algunas de sus clases son para profundizar: no cuentan para aprobar.
+    const mezcla = !!m.profundizar?.length && !soloProfundizar(m);
     const faltaEv = conFalta && a.faltaEvaluacion?.length ? a.faltaEvaluacion.map((f) => FALTA[f]).join("; ") : "";
     switch (a.estado) {
       case "aprobada":
-        if (tramo) return `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)} ${t("avance.largo.restoTerminado")}${desafios}`;
-        return (a.faltaEvaluacion ? t("avance.largo.aprobadaEvaluacion") : t("avance.largo.aprobada", { n: m.clasesEnPrograma })) + desafios;
+        if (tramo) return `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)}${tramo.sinResto ? "" : ` ${t("avance.largo.restoTerminado")}`}${desafios}`;
+        return (a.faltaEvaluacion ? t("avance.largo.aprobadaEvaluacion") : mezcla ? t("profundizar.aprobado", { n: m.clasesEnPrograma - m.profundizar!.length }) : t("avance.largo.aprobada", { n: m.clasesEnPrograma })) + desafios;
       case "en-curso":
         return (
           (tramo?.aprobado ? `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)} ` : "") +
-          t("avance.largo.enCurso", {
+          (a.todoOculto ? "" : t("avance.largo.enCurso", {
             clases: t("avance.largo.clases", { n: a.clasesPublicadas, hechas: a.clasesHechas }),
             pasos: t("avance.largo.pasos", { n: a.pasosPublicados, hechas: a.pasosHechos }),
-          }) +
+          })) +
           publicadas +
           desafios +
           (faltaEv ? ` ${tramo ? textoTramo(t, "avance.largo.faltaTramo", tramo.clases, { lista: faltaEv }) : t("avance.largo.faltaEvaluacion", { lista: faltaEv })}` : "") +
-          (tramo?.aprobado && !tramo.restoTerminado ? ` ${t("avance.largo.faltaResto")}` : "") +
+          (tramo?.aprobado && !tramo.restoTerminado ? ` ${t(mezcla ? "profundizar.faltaResto" : "avance.largo.faltaResto")}` : "") +
           (a.faltan.length ? ` ${mayuscula(faltan)}` : "")
         );
       case "disponible":
-        return t(m.requiere.length ? "avance.largo.disponible" : "avance.largo.disponibleSin") + publicadas;
+        return t(a.sinOptativas ? "profundizar.disponible" : m.requiere.length ? "avance.largo.disponible" : "avance.largo.disponibleSin") + publicadas;
       case "sin-clases":
         return t("avance.largo.sinClases");
       case "bloqueada":

@@ -104,20 +104,21 @@ const objetivosDeClases = escritas.flatMap((c) => (leerClase(materia, c, idioma)
 // La bibliografía del tramo: las fichas de su recursos.json, al lado de las tres preguntas.
 const bibliografia = [...leerRecursos(materia, idioma).values()];
 const minutosDe = (c: ClaseEnMateria) => (c.carpeta ? leerClase(materia, c, idioma).minutos : undefined);
-const rotuloDe = (clases: ClaseEnMateria[], horas?: number) => [
+const rotuloDe = (clases: ClaseEnMateria[], horas?: number, ocultas = false) => [
   numeroMateria !== undefined ? t("materia.numero", { n: numeroMateria }) : null,
-  clases.length ? t("materia.clasesN", { n: clases.length }) : t("profundizar.tramoCorto"),
+  ocultas && !clases.length ? t("profundizar.tramoCorto") : t("materia.clasesN", { n: clases.length }),
   horas ? t("materia.horasCorto", { n: horas }) : null,
 ]
   .filter(Boolean)
   .join(" · ");
 const rotulo = profundas
-  ? `<span class="con-profundizar">${escapar(rotuloDe(materia.clases, materia.horas))}</span><span class="sin-profundizar">${escapar(rotuloDe(aLaVista, horasSinProfundizar(materia.horas, materia.clases.map((c) => ({ nivel: c.nivel, minutos: minutosDe(c) })))))}</span>`
+  ? `<span class="con-profundizar">${escapar(rotuloDe(materia.clases, materia.horas))}</span><span class="sin-profundizar">${escapar(rotuloDe(aLaVista, horasSinProfundizar(materia.horas, materia.clases.map((c) => ({ nivel: c.nivel, minutos: minutosDe(c) }))), true))}</span>`
   : escapar(rotuloDe(materia.clases, materia.horas));
 const desafiosN = (materia.desafios ?? []).length;
-const programa = (n: number) => {
-  const clases = n ? t("materia.clasesN", { n }) : t("profundizar.tramoCorto");
-  return desafiosN ? t("materia.programaConDesafios", { clases, desafios: t("materia.desafiosN", { n: desafiosN }) }) : t("materia.programa", { clases });
+const programa = (n: number, ocultas: boolean) => {
+  const clases = ocultas && !n ? t("profundizar.tramoCorto") : t(ocultas ? "profundizar.aLaVista" : "materia.clasesN", { n });
+  const clave = ocultas ? "profundizar" : "materia";
+  return desafiosN ? t(`${clave}.programaConDesafios`, { clases, desafios: t("materia.desafiosN", { n: desafiosN }) }) : t(`${clave}.programa`, { clases });
 };
 ---
 
@@ -180,7 +181,7 @@ const programa = (n: number) => {
 
   <div class="gufa-materia-plegables">
     <details class="plegable gufa-programa" id="programa" open={casos.length === 0 ? true : undefined}>
-      <summary>{versiones.map((v) => <span class={v.clase}>{programa(v.clases.length)}</span>)}</summary>
+      <summary>{versiones.map((v) => <span class={v.clase}>{programa(v.clases.length, v.clase === "sin-profundizar")}</span>)}</summary>
       {hayUnidades && <p class="gufa-nota">{t("materia.unidadesIntro")}</p>}
       {
         tramos.map((tr) =>

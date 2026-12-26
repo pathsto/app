@@ -1,4 +1,4 @@
-// Prueba en Chromium y WebKit de «Mostrar para profundizar» (docs/formato.md): qué se ve, qué se cuenta y por dónde se sigue con
+// Prueba en Chromium y WebKit de «Mostrar las clases para profundizar» (docs/formato.md): qué se ve, qué se cuenta y por dónde se sigue con
 // las clases para profundizar ocultas, y que ocultarlas no toque lo hecho. Arma aparte dos caminos que comparten un tramo
 // (tools/fixtures/con-niveles.mjs). No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan.
 // Uso: node tools/probar-profundizar.mjs [sitio ya armado] [motor]
@@ -17,9 +17,9 @@ let srv;
 try {
   let DIST = armado && resolve(armado);
   if (tmp) {
-    const { uno, otro, base } = conNiveles(tmp);
+    const { uno, otro, niveles, base } = conNiveles(tmp);
     DIST = join(tmp, "dist");
-    const env = { ...process.env, CARRERAS: `${uno},${otro}`, BASES: base, CAPSULAS: "", ATAJOS: "" };
+    const env = { ...process.env, CARRERAS: `${uno},${otro},${niveles}`, BASES: base, CAPSULAS: "", ATAJOS: "" };
     for (const v of ["CAMINOS", "CONTENT_DIR"]) delete env[v];
     execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", DIST], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
   }
@@ -81,8 +81,8 @@ async function probar({ navegador, base, archivo, pre, ancho, caso }) {
   assert.ok(await casilla.isChecked(), `${caso}: activo por defecto`);
   assert.match(await texto(".hero .k"), /\b4 (clases|classes) · 10 h/i, `${caso}: cuenta y tiempo con todo`);
   assert.equal(await page.locator(".gufa-casos:visible > li").count(), 3);
-  const pasos = await page.evaluate(async (url) => [...new DOMParser().parseFromString(await (await fetch(url)).text(), "text/html").querySelectorAll(".gufa-paso")].map((x) => x.dataset.paso), `${base}/ejemplo/tramos/contar/01/`);
-  const pasos3 = await page.evaluate(async (url) => [...new DOMParser().parseFromString(await (await fetch(url)).text(), "text/html").querySelectorAll(".gufa-paso")].map((x) => x.dataset.paso), `${base}/ejemplo/tramos/contar/03/`);
+  const pasosDe = (ruta) => page.evaluate(async (url) => [...new DOMParser().parseFromString(await (await fetch(url)).text(), "text/html").querySelectorAll(".gufa-paso")].map((x) => x.dataset.paso), `${base}/${ruta}`);
+  const [pasos, pasos3] = [await pasosDe("ejemplo/tramos/contar/01/"), await pasosDe("ejemplo/tramos/contar/03/")];
   await hecha("ejemplo", "contar/01", pasos, "2026-01-02T10:00:00.000Z");
   await hecha("ejemplo", "contar/04", pasos, "2026-01-03T10:00:00.000Z");
   await hecha("ejemplo", "contar/03", pasos3.slice(0, 1), "2026-01-04T10:00:00.000Z");
@@ -95,7 +95,7 @@ async function probar({ navegador, base, archivo, pre, ancho, caso }) {
   const clase3 = JSON.parse(readFileSync(new URL("ejemplo/tramos/contar/clases/03-figuras-y-formulas/clase.json", import.meta.url), "utf8"));
   assert.match(await texto(".hero .k"), new RegExp(`\\b3 (clases|classes) · ${Math.round((minutos - clase3.minutos) / 60)} h`, "i"), `${caso}: cuenta y tiempo sin las de profundizar`);
   assert.equal(await page.locator(".gufa-casos:visible > li").count(), 2);
-  assert.match(await texto(".gufa-programa > summary"), /\b3 (clases|classes)/);
+  assert.match(await texto(".gufa-programa > summary"), pre ? /^The syllabus: 3 classes showing and / : /^El programa: 3 clases a la vista y /);
   await page.locator(".gufa-programa > summary").click();
   assert.deepEqual(await page.locator(".gufa-clases > li[value]").evaluateAll((xs) => xs.filter((x) => x.checkVisibility()).map((x) => x.value)), [1, 2, 4], `${caso}: el programa`);
   await enlaces("tramo", [r("ejemplo/tramos/contar/03/")]);
@@ -128,7 +128,7 @@ async function probar({ navegador, base, archivo, pre, ancho, caso }) {
   await ir("ejemplo/");
   assert.match(await texto(".gufa-camino-resumen"), /\b2 (clases|classes)/, `${caso}: clases del camino`);
   assert.equal(await page.locator(".gufa-camino-tramo.siguiente").count(), 0, `${caso}: con todo lo visible hecho, no queda por dónde seguir`);
-  assert.ok(await page.locator('[data-tramo="contar"] .gufa-camino-tramo-hecho').isVisible(), `${caso}: lo visible, terminado`);
+  assert.ok(await page.locator('[data-tramo="contar"] .gufa-camino-tramo-hecho').isHidden(), `${caso}: le falta una sin publicar, como en Mi avance`);
   assert.equal(await href("#seguir a"), r("ejemplo/tramos/contar/04/"), `${caso}: seguí donde quedaste, sin la oculta`);
   await page.locator(".gufa-plan-paginas:visible > summary").first().scrollIntoViewIfNeeded();
   for (const s of await page.locator(".gufa-plan-paginas > summary").all()) if (await s.isVisible()) await s.click();
@@ -168,6 +168,8 @@ async function probar({ navegador, base, archivo, pre, ancho, caso }) {
   assert.match(await texto("#camino-ejemplo"), /\b2 (clases|classes)/, `${caso}: portada`);
   assert.match(await texto("#camino-otro"), /\b4 (clases|classes)/);
   assert.equal(await avance(), antes, `${caso}: nada escribió avance`);
+  await reglas({ page, ir, caso, avance, hecha, casilla, pasos: await pasosDe("niveles/tramos/mixto/01/") });
+  await vueltas({ page, base, pre, ir, caso, casilla, contexto });
   assert.deepEqual(errores, [], caso);
   await contexto.close();
 
@@ -179,4 +181,82 @@ async function probar({ navegador, base, archivo, pre, ancho, caso }) {
   assert.equal(await quieta.locator(".gufa-casos:visible > li").count(), 3);
   await sin.close();
   console.log(`ok ${caso} (mostrar para profundizar)`);
+}
+
+/** Qué aprueba y qué habilita, en la página del camino y en Mi avance: lo mismo en las dos, con las de profundizar a la vista y ocultas. */
+async function reglas({ page, ir, caso, avance, hecha, casilla, pasos }) {
+  const FECHA = "2026-02-01T10:00:00.000Z";
+  const elegir = (camino, ocultar) => page.evaluate(([k, no]) => (no ? localStorage.setItem(k, "no") : localStorage.removeItem(k)), [`gufa-profundizar-${camino}`, ocultar]);
+  /** El estado de cada tramo de un camino en Mi avance. Comprueba que «Terminado», en la página del camino, diga lo mismo. */
+  const estados = async (camino, ocultar) => {
+    await elegir(camino, ocultar);
+    await ir(`${camino}/`);
+    const terminados = await page.locator(".gufa-camino-tramo").evaluateAll((xs) => xs.filter((x) => x.querySelector(".gufa-camino-tramo-hecho").checkVisibility()).map((x) => x.dataset.tramo));
+    await ir("mi-avance/");
+    await page.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
+    const xs = Object.fromEntries(await page.locator(`#carrera-${camino} .gufa-cuadro[data-id]`).evaluateAll((as) => as.map((a) => [a.dataset.id, ["aprobada", "en-curso", "disponible", "sin-clases", "bloqueada"].find((e) => a.classList.contains(e))])));
+    assert.deepEqual(terminados.sort(), Object.keys(xs).filter((id) => xs[id] === "aprobada").sort(), `${caso}: el camino ${camino} y Mi avance coinciden, ${ocultar ? "ocultas" : "a la vista"}`);
+    return xs;
+  };
+  const esperar = async (que, esperado, camino = "niveles") => {
+    const antes = await avance();
+    for (const ocultar of [false, true, false]) {
+      const xs = await estados(camino, ocultar);
+      for (const [id, estado] of Object.entries(esperado)) assert.equal(xs[id], estado, `${caso}: ${que}, ${id}, ${ocultar ? "ocultas" : "a la vista"}`);
+    }
+    assert.equal(await avance(), antes, `${caso}: ${que}: prender y apagar no toca lo guardado`);
+  };
+  // Lo opcional no frena, y no se aprueba por no tener nada que contar. Lo mixto frena hasta terminar lo que cuenta.
+  await esperar("sin empezar", { opcional: "disponible", "sigue-opcional": "disponible", examen: "disponible", "sigue-examen": "disponible", mixto: "disponible", "sigue-mixto": "bloqueada" });
+  await hecha("niveles", "opcional/01", pasos, FECHA);
+  await hecha("niveles", "examen/01", pasos, FECHA);
+  await hecha("niveles", "mixto/01", pasos, FECHA);
+  await hecha("niveles", "mixto/02", pasos, FECHA);
+  await esperar("a medias", { opcional: "en-curso", "sigue-opcional": "disponible", examen: "en-curso", "sigue-examen": "disponible", mixto: "en-curso", "sigue-mixto": "bloqueada" });
+  await hecha("niveles", "opcional/02", pasos, FECHA);
+  await page.evaluate((fecha) => {
+    localStorage.setItem("gufa:niveles:examen/evaluacion", JSON.stringify({ intentos: [{ fecha, puntaje: 4, total: 4, aprueba: 3, aprobado: true }] }));
+    localStorage.removeItem("gufa:niveles:mixto/02");
+  }, FECHA);
+  await hecha("niveles", "mixto/03", pasos, FECHA);
+  await esperar("terminados", { opcional: "aprobada", "sigue-opcional": "disponible", examen: "aprobada", "sigue-examen": "disponible", mixto: "aprobada", "sigue-mixto": "disponible" });
+  // Un tramo común, con una elección en cada camino: se ve distinto y vale lo mismo.
+  await elegir("ejemplo", true);
+  await elegir("otro", false);
+  for (const [camino, seVe] of [["ejemplo", false], ["otro", true]]) {
+    await ir(`${camino}/tramos/leer/`);
+    assert.deepEqual([await casilla.isChecked(), await page.locator(".gufa-casos").isVisible()], [seVe, seVe], `${caso}: el común en ${camino}`);
+  }
+  await ir("mi-avance/");
+  await page.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
+  const comun = await page.locator('.gufa-cuadro[data-id="leer"]').evaluateAll((xs) => xs.map((x) => ["aprobada", "en-curso", "disponible"].find((e) => x.classList.contains(e))));
+  assert.deepEqual(comun, ["disponible", "disponible"], `${caso}: el mismo estado en los dos caminos`);
+  // Un tramo sin clases en su plan no dice que tenga clases ocultas.
+  await ir("niveles/tramos/vacio/");
+  assert.doesNotMatch(await page.locator("main").innerText(), /ocultas|hidden/, `${caso}: tramo sin clases`);
+}
+
+/** La casilla y la página dicen lo mismo al volver atrás y al cambiarla en otra pestaña. */
+async function vueltas({ page, base, pre, ir, caso, casilla, contexto }) {
+  const aLaVista = () => page.locator(".gufa-casos:visible > li").count();
+  await page.evaluate(() => localStorage.removeItem("gufa-profundizar-ejemplo"));
+  for (const mostrar of [false, true]) {
+    await ir("ejemplo/tramos/contar/");
+    await casilla.setChecked(mostrar);
+    await ir("ejemplo/");
+    await casilla.setChecked(!mostrar);
+    await page.goBack();
+    await page.waitForFunction((n) => [...document.querySelectorAll(".gufa-casos > li")].filter((x) => x.checkVisibility()).length === n, mostrar ? 2 : 3);
+    assert.equal(await casilla.isChecked(), !mostrar, `${caso}: al volver atrás, la casilla dice lo que se ve`);
+  }
+  const otra = await contexto.newPage();
+  await otra.goto(`${base}${pre}/ejemplo/tramos/contar/01/`);
+  const siguiente = otra.locator(".gufa-pagina-vecinas [rel=next]").filter({ visible: true });
+  for (const [mostrar, n] of [[true, "03"], [false, "04"]]) {
+    await casilla.setChecked(mostrar);
+    await otra.waitForFunction((si) => (document.documentElement.dataset.profundizar !== "no") === si, mostrar);
+    assert.match(await siguiente.getAttribute("href"), new RegExp(`/${n}/$`), `${caso}: en otra pestaña`);
+  }
+  await otra.close();
+  assert.equal(await aLaVista(), 2);
 }

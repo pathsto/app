@@ -10,7 +10,7 @@ interface Props {
 const { idioma, camino, foco } = Astro.props;
 ---
 
-<button type="button" class="btn secundario" data-mostrar={camino} data-foco={foco}>{traductor(idioma)("profundizar.volver")}</button>
+<button type="button" class="btn secundario" data-mostrar={camino} data-foco={foco}>{traductor(idioma)("profundizar.mostrar")}</button>
 
 <script>
   import { iniciarMostrar } from "../lib/niveles-cliente";

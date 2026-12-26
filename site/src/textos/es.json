@@ -187,7 +187,7 @@
     "publicada": "publicada"
   },
   "profundizar": {
-    "mostrar": "Mostrar para profundizar",
+    "mostrar": "Mostrar las clases para profundizar",
     "camino": {
       "one": "Hay una clase para profundizar en este camino.",
       "other": "Hay {n} clases para profundizar en este camino."
@@ -196,21 +196,36 @@
       "one": "Hay una clase para profundizar en este tramo.",
       "other": "Hay {n} clases para profundizar en este tramo."
     },
-    "nota": "Podés seguir el camino sin ellas. Lo que elijas vale para todos sus tramos y no cambia tu avance.",
+    "nota": "Podés seguir el camino sin ellas. Lo que elijas vale para todo el camino y no cambia tu avance.",
     "seVen": "Se ven las clases para profundizar.",
     "noSeVen": "Las clases para profundizar están ocultas.",
     "etiqueta": "Para profundizar",
-    "volver": "Mostrar las clases para profundizar",
     "tramoOculto": "Las clases de este tramo son para profundizar y las tenés ocultas en este camino. Podés seguir con el tramo que viene.",
     "soloPlan": "Todavía no hay clases para cursar en este tramo, fuera de las que son para profundizar, que tenés ocultas en este camino.",
     "tramoCorto": "solo clases para profundizar (ocultas)",
     "caminoOculto": "Las clases disponibles de este camino son para profundizar y las tenés ocultas.",
     "unidad": "sus clases son para profundizar",
     "clase": "Esta clase es para profundizar y la tenés oculta en este camino. La podés hacer igual: tu avance se guarda como siempre.",
-    "terminaste": "Terminaste las clases que ves. Las de profundizar están ocultas.",
+    "terminaste": "Terminaste todas las clases, sin contar las de profundizar.",
     "avance": "No cuenta las clases para profundizar, que tenés ocultas en este camino.",
-    "cambiar": "Cambiar"
+    "oculto": "Sus clases son para profundizar y las tenés ocultas.",
+    "todoOculto": "Las clases disponibles son para profundizar y las tenés ocultas. Las podés mostrar en la página de cada camino.",
+    "noCuentan": "Las clases para profundizar no cuentan para aprobar.",
+    "cambiar": "Cambiar",
+    "aLaVista": {
+      "one": "una clase a la vista",
+      "other": "{n} clases a la vista"
+    },
+    "programa": "El programa: {clases}",
+    "programaConDesafios": "El programa: {clases} y {desafios}",
+    "aprobado": {
+      "one": "terminaste su clase, sin contar las de profundizar.",
+      "other": "terminaste sus {n} clases, sin contar las de profundizar."
+    },
+    "disponible": "lo podés cursar: lo que pide y todavía no aprobaste es para profundizar.",
+    "faltaResto": "Para aprobar el tramo entero, terminá las demás clases de su programa, sin contar las de profundizar."
   },
+
   "etiqueta": {
     "planificada": "planificado",
     "porEscribir": "por escribir"
@@ -814,7 +829,7 @@
       ],
       "aprobada": {
         "marca": "tilde",
-        "texto": "terminaste todas sus clases o, si tiene evaluación, hiciste todo lo que pide para aprobarlo."
+        "texto": "terminaste todas sus clases, sin contar las de profundizar, o, si tiene evaluación, hiciste todo lo que pide para aprobarlo."
       },
       "disponible": {
         "marca": "borde lleno",

@@ -397,6 +397,10 @@ test("un tramo que es todo para profundizar no frena, y se aprueba recién al te
   assert.deepEqual(estados(plan, hechas("a/01", "a/02")), { a: "aprobada", b: "disponible" });
   const b = (filas) => avanceDeCarrera(plan, progreso(filas)).get("b");
   assert.deepEqual([b({}).faltan, b({}).sinOptativas, b(hechas("a/01", "a/02")).sinOptativas], [[], true, undefined]);
+  // En una cadena de dos, cuenta la que pide ella: si esa está aprobada, no falta nada de lo que pide.
+  const cadena = [plan[0], conClases("b", ["a"], 1, [1]), conClases("c", ["b"], 1, [])];
+  const c = (filas) => { const x = avanceDeCarrera(cadena, progreso(filas)).get("c"); return [x.estado, x.sinOptativas]; };
+  assert.deepEqual([c({}), c(hechas("a/01", "a/02")), c(hechas("b/01"))], [["disponible", true], ["disponible", true], ["disponible", undefined]]);
   // Con una sin publicar, todavía no se terminan todas.
   assert.equal(estados([{ ...plan[0], clases: plan[0].clases.slice(0, 1) }, plan[1]], hechas("a/01")).a, "en-curso");
   // Un tramo sin clases en su programa no es eso: frena como siempre.

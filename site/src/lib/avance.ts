@@ -53,7 +53,7 @@ export interface AvanceMateria {
   clasesPublicadas: number;
   /** Correlativas que todavía no aprobó, en el orden del plan. En lugar de una que es todo para profundizar, las que pide ella. */
   faltan: string[];
-  /** No le falta ninguna, pero alguna sin aprobar es todo para profundizar. */
+  /** No le falta ninguna, pero alguna de las que pide ella misma está sin aprobar y es todo para profundizar. */
   sinOptativas?: true;
   /**
    * Sin aprobar, pero con todas las clases publicadas que cuentan terminadas: si le quedan clases sin publicar y si le falta la
@@ -167,7 +167,7 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       clasesTotal: m.clasesEnPrograma - (sinProfundizar ? (m.profundizar?.length ?? 0) : 0),
       clasesPublicadas: p.clasesPublicadas,
       faltan,
-      ...(sinAprobar.length && !faltan.length ? { sinOptativas: true as const } : {}),
+      ...(!faltan.length && m.requiere.some((r) => sinAprobar.includes(r)) ? { sinOptativas: true as const } : {}),
       ...(!p.aprobada && p.publicadasHechas ? { alDia: { sinPublicar: p.sinPublicar, evaluacion: !!p.faltaEvaluacion?.length } } : {}),
       ...(m.clases.length && !p.clasesPublicadas ? { todoOculto: true as const } : {}),
       ...(p.faltaEvaluacion ? { faltaEvaluacion: p.faltaEvaluacion } : {}),

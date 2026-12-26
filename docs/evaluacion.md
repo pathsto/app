@@ -78,9 +78,11 @@ Un criterio en «todavía no» no se compensa con otro en «destacado» ni con e
 
 Un tramo sin verdadero o falso ni casos sigue con la regla de siempre: aprobada cuando terminó todas las clases de su programa. En una con evaluación, terminar las clases no alcanza ni hace falta. Hacer algo de la evaluación la pone «en curso». El cuadrado de Mi avance mide lo recorrido (los pasos de las clases publicadas) y se pinta completo solo si está aprobada; lo demostrado se ve aparte, por criterio (ver «Repaso y lo demostrado en Mi avance»). Las correlativas se desbloquean con esta aprobación. Mi avance muestra solo esta aprobación y la explica en una línea.
 
-**Una vez aprobado, queda.** La primera vez que los intentos cumplen la regla, el navegador guarda cuándo en `gufa:<ámbito>:<tramo>/evaluacion:aprobada`: `{ marcas: [{ fecha, clases? }] }`, con las `clases` de la evaluación si no cubre el tramo entero.
+**Una vez aprobado, queda.** La primera vez que los intentos cumplen la regla, el navegador guarda cuándo en `gufa:<ámbito>:<tramo>/evaluacion:aprobada`: `{ marcas: [{ fecha, clases?, prueba? }] }`, con las `clases` de la evaluación si no cubre el tramo entero.
 
 - La fecha sale de los intentos: el día en que se completó lo que faltaba. Si no se puede leer, no se guarda ninguna marca, y cuentan los intentos como siempre.
+- `prueba` es lo que dice el intento aprobado del verdadero o falso: `{ fecha, puntaje, total, aprueba, criterios?, minimo?, cubre? }`. Sirve para saber con qué prueba se aprobó aunque se recorten los intentos. Los intentos de antes no guardaban `criterios` ni `minimo`: los criterios se cuentan de sus respuestas, si siguen guardadas; el mínimo falta. Lo que falta no se supone.
+- Si un intento aprobó, lo dice el intento (`aprobado`). No se vuelve a calcular, aunque la prueba ahora pida otro total u otro mínimo por criterio.
 - Una vez guardada, su fecha no cambia, salvo al juntar dos dispositivos: queda la más vieja.
 - Vale para lo mismo que cubría o menos. Si la evaluación pasa a cubrir más clases, la marca no las da por aprobadas.
 - Cada intento nuevo guarda qué cubría la evaluación (`cubre`: los números de sus clases, o `"todo"`). Una marca más amplia sale solo de intentos que ya cubrían eso. Un intento de antes, sin `cubre`, sirve solo si todavía no hay ninguna marca. Mientras los intentos guardados alcancen para la regla de hoy, el tramo se sigue mostrando aprobado aunque la marca cubra menos, y las páginas avisan que lo que se haya sumado no está evaluado.

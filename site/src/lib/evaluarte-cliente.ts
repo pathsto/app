@@ -4,6 +4,7 @@
 // cuenta como aprobada para vos.
 // Todo queda en este navegador y viaja con la llave de «Llevar mi avance» si hay una (llevar.ts).
 import { copiar } from "./copiar";
+import { leerRespuestasVf } from "./repaso";
 import { tPagina } from "./textos";
 import { aprobadaAntes, aprobadaEntera, cubreDe, datosDe, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, leerIntento, leerMarcas, marcasNuevas, nivelDeCriterio, recortarIntentos, textoTramo, usaEvaluacion, type DatosEvaluacion, type Intento, type IntentoLista, type ReglaEvaluacion } from "./aprobacion";
 
@@ -42,6 +43,12 @@ export function guardarIntentoLocal(ambito: string, materia: string, intento: In
   localStorage.setItem(claveEvaluacion(ambito, materia), JSON.stringify({ intentos: recortarIntentos([...intentosLocales(ambito, materia), intento]) }));
 }
 
+/** Las respuestas guardadas de cada intento del verdadero o falso (las escribe repaso-cliente.ts). */
+function registrosLocales(ambito: string, materia: string) {
+  const v = leerJson(claveEvaluacion(ambito, materia, "respuestas")) as { respuestas?: unknown } | null;
+  return Array.isArray(v?.respuestas) ? v.respuestas.map(leerRespuestasVf).filter((r) => r !== null) : [];
+}
+
 /**
  * Lo de la evaluación de una materia en este navegador. Con la regla, si los intentos la cumplen, guarda que se aprobó y
  * cuándo (…/evaluacion:aprobada), así la aprobación no depende de que esos intentos sigan ni de que la regla no cambie. Una
@@ -51,7 +58,7 @@ export function guardarIntentoLocal(ambito: string, materia: string, intento: In
 export function evaluacionLocal(ambito: string, materia: string, regla?: ReglaEvaluacion): Omit<DatosEvaluacion, "desafios"> {
   const clave = claveEvaluacion(ambito, materia, "aprobada");
   const vf = intentosLocales(ambito, materia), lista = intentosListaLocales(ambito, materia), aprobadas = leerMarcas(leerJson(clave));
-  const nuevas = regla && marcasNuevas(regla, vf, lista, aprobadas);
+  const nuevas = regla && marcasNuevas(regla, vf, lista, aprobadas, registrosLocales(ambito, materia));
   if (nuevas) escribir(clave, { marcas: nuevas });
   return datosDe(vf, lista, nuevas ?? aprobadas);
 }

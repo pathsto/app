@@ -287,7 +287,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
     resultado.focus();
     resultado.scrollIntoView({ block: "start" });
 
-    guardar({ fecha: new Date().toISOString(), puntaje: r.puntaje, total, aprueba: apruebaIntento, aprobado, ...(parcial ? { parcial: true } : {}) });
+    guardar({ fecha: new Date().toISOString(), puntaje: r.puntaje, total, aprueba: apruebaIntento, criterios: criterios.length, minimo: minimoPorCriterio, aprobado, ...(parcial ? { parcial: true } : {}) });
   });
 
   for (const b of raiz.querySelectorAll<HTMLButtonElement>("[data-accion=otro]")) {

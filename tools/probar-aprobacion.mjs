@@ -92,7 +92,9 @@ async function probar(navegador, pre, width, caso) {
   const viejos = [vf(hace(60), true), ...Array.from({ length: 19 }, (_, i) => vf(hace(50 - i), false, i % 2 ? { parcial: true } : {}))];
   await poner(A, { [CLAVE]: { intentos: viejos }, [`${CLAVE}:intentos`]: casos(58, 55) });
   await rendir(A);
-  const marca = { marcas: [{ fecha: hace(55) }] };
+  // La marca dice con qué prueba se aprobó: lo que decía el intento, que no guardaba los criterios ni el mínimo.
+  const { aprobado: _, ...prueba } = viejos[0];
+  const marca = { marcas: [{ fecha: hace(55), prueba }] };
   const mismoDia = (x) => x?.marcas.map((m) => ({ ...m, fecha: m.fecha.slice(0, 16) }));
   assert.deepEqual(mismoDia(await leer(A, MARCA)), mismoDia(marca), `${caso}: la marca se guarda al corregir, con la fecha de los intentos`);
   assert.deepEqual((await leer(A, CLAVE)).intentos.map((i) => i.aprobado).filter(Boolean).length, 1, `${caso}: el aprobado no se recorta`);
@@ -155,6 +157,31 @@ async function probar(navegador, pre, width, caso) {
   assert.equal((await leer(C, MARCA)).marcas.length, 1, `${caso}: queda al completar la regla`);
   assert.deepEqual((await leer(C, CLAVE)).intentos.at(-1).cubre, regla.clases ?? "todo", `${caso}: el intento dice qué cubría`);
   await estado(C, "recién aprobado", true);
+
+  // La marca de un intento nuevo dice también cuántos criterios tenía la prueba y el mínimo de cada uno.
+  const rendido = (await leer(C, CLAVE)).intentos.at(-1), { aprobado: __, ...rendida } = rendido;
+  const pide = await (async () => { await ir(C, "ejemplo/tramos/leer/evaluacion/?completa"); return C.locator("#vf").evaluate((x) => ({ criterios: JSON.parse(x.dataset.criterios).length, minimo: Number(x.dataset.minimoPorCriterio), aprueba: Number(x.dataset.aprueba) })); })();
+  assert.deepEqual({ criterios: rendida.criterios, minimo: rendida.minimo, aprueba: rendida.aprueba }, pide, `${caso}: el intento dice qué pedía la prueba`);
+  assert.deepEqual((await leer(C, MARCA)).marcas[0].prueba, rendida, `${caso}: la marca dice con qué prueba se aprobó`);
+
+  // Un aprobado de cuando no se pedía el mínimo de hoy en cada criterio: vale lo que dice el intento. Los criterios salen de
+  // sus respuestas. Después de más de 20 intentos y sin esas respuestas, la marca lo sigue diciendo.
+  const ids = await C.locator(".gufa-vf-afirmacion").evaluateAll((xs) => xs.map((x) => x.dataset.id)), criterioDe = (x) => x.replace(/-[^-]+$/, "");
+  const primero = ids.filter((x) => criterioDe(x) === criterioDe(ids[0])).slice(0, 2), segundo = ids.filter((x) => criterioDe(x) !== criterioDe(ids[0])).slice(0, 2);
+  const flojo = { fecha: hace(30), puntaje: 2, total: 4, aprueba: 2, aprobado: true };
+  await poner(C, {
+    [MARCA]: null,
+    [CLAVE]: { intentos: [flojo] },
+    [`${CLAVE}:intentos`]: casos(28, 26),
+    [`${CLAVE}:respuestas`]: { respuestas: [{ id: "viejas", fecha: flojo.fecha, repaso: false, respuestas: Object.fromEntries([...primero.map((x) => [x, "bien"]), ...segundo.map((x) => [x, "no-se"])]) }] },
+  });
+  await estado(C, "aprobado sin el mínimo de hoy", true);
+  const { aprobado: ___, ...flojoDice } = flojo, conSuPrueba = { marcas: [{ fecha: casos(28, 26).intentos[1].fecha, prueba: { ...flojoDice, criterios: 2 } }] };
+  assert.deepEqual(mismoDia(await leer(C, MARCA)), mismoDia(conSuPrueba), `${caso}: aprobado sin el mínimo de hoy: la marca`);
+  await poner(C, { [CLAVE]: { intentos: Array.from({ length: 20 }, (_, i) => vf(hace(20 - i * 0.5), false)) }, [`${CLAVE}:respuestas`]: null, [`${CLAVE}:intentos`]: null });
+  await rendir(C);
+  await estado(C, "aprobado sin el mínimo de hoy y sin los intentos", true, true);
+  assert.deepEqual(mismoDia(await leer(C, MARCA)), mismoDia(conSuPrueba), `${caso}: la marca conserva con qué prueba se aprobó`);
 
   // La evaluación pasó a cubrir más: lo aprobado se sigue viendo, sin guardarse como más amplio y con el aviso.
   const parcial = { marcas: [{ fecha: hace(9), clases: [1] }] };

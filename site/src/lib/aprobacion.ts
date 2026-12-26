@@ -7,7 +7,7 @@
 // Es para quien estudia, sin supervisión: no es un título.
 // Una materia puede tener una evaluación que cubre solo algunas clases (evaluacion.clases en materia.json, un tramo):
 // entonces la regla aprueba esas clases y no la materia entera (ver avance.ts).
-// Sin dependencias, así se prueba con node --test (tools/avance.test.mjs).
+// Solo depende de tools/verdadero-falso.mjs y traductor.ts, así se prueba con node --test (tools/avance.test.mjs).
 import { criterioDe } from "../../../tools/verdadero-falso.mjs";
 import { enLista, type T } from "./traductor.ts";
 
@@ -72,8 +72,8 @@ export interface MarcaAprobada {
   /** El intento del verdadero o falso con el que se aprobó, para saber más adelante qué prueba era aunque se recorten los intentos. */
   prueba?: Prueba;
   /**
-   * Salió de intentos de antes, que no dicen qué cubría la evaluación: el tramo sigue aprobado, pero no está comprobado que se
-   * haya evaluado todo lo que nombra la marca.
+   * Salió de intentos que no dicen qué cubría la evaluación, o de alguno de cuando cubría menos: el tramo sigue aprobado, pero no
+   * está comprobado que se haya evaluado todo lo que nombra la marca.
    */
   sinCubre?: true;
 }
@@ -190,8 +190,8 @@ export function aprobadaAntes(r: ReglaEvaluacion, d: LoQueCuenta): MarcaAprobada
   return [...(d.aprobadas ?? [])].sort((a, b) => Date.parse(b.fecha) - Date.parse(a.fecha))[0];
 }
 
-/** La aprobación del tramo entero, si la evaluación ahora cubre solo algunas clases: el tramo sigue aprobado. */
-export const aprobadaEntera = (r: ReglaEvaluacion, d: LoQueCuenta | undefined): MarcaAprobada | undefined => (r.clases?.length ? d?.aprobadas?.find((m) => !m.clases) : undefined);
+/** La aprobación comprobada del tramo entero, si la evaluación ahora cubre solo algunas clases: el tramo sigue aprobado. */
+export const aprobadaEntera = (r: ReglaEvaluacion, d: LoQueCuenta | undefined): MarcaAprobada | undefined => (r.clases?.length ? d?.aprobadas?.find((m) => !m.clases && !m.sinCubre) : undefined);
 
 /** Cuándo se cumplió la regla por primera vez, según los intentos. null si no se cumple o si no se puede saber cuándo. */
 export function fechaDeAprobacion(r: ReglaEvaluacion, d: LoQueCuenta): string | null {
@@ -221,14 +221,15 @@ export function leerMarcas(x: unknown): MarcaAprobada[] {
   });
 }
 
-/** Junta aprobaciones: de las que cubren lo mismo, la fecha más vieja (las sinCubre, aparte); con la misma fecha, la que dice más de su prueba. */
+/** Junta aprobaciones: de las que cubren lo mismo, la fecha más vieja (las sinCubre, aparte); con la misma fecha, la que dice más de su prueba (y si dicen lo mismo, siempre la misma, en cualquier dispositivo). */
 export function juntarMarcas(...listas: MarcaAprobada[][]): MarcaAprobada[] {
   const porClases = new Map<string, MarcaAprobada>();
   for (const m of listas.flat()) {
     const k = (m.clases?.join() ?? "") + (m.sinCubre ? "?" : "");
     const ya = porClases.get(k);
     const antes = ya ? Date.parse(m.fecha) - Date.parse(ya.fecha) : -1, dice = (x: MarcaAprobada) => Object.keys(x.prueba ?? {}).length;
-    if (!ya || antes < 0 || (antes === 0 && dice(m) > dice(ya))) porClases.set(k, m);
+    const mas = ya ? dice(m) - dice(ya) || (JSON.stringify(m.prueba ?? 0) < JSON.stringify(ya.prueba ?? 0) ? 1 : 0) : 1;
+    if (!ya || antes < 0 || (antes === 0 && mas > 0)) porClases.set(k, m);
   }
   return [...porClases.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, m]) => m);
 }
@@ -297,15 +298,15 @@ export function datosDe(vf: Intento[], intentos: IntentoLista[], aprobadas: Marc
 
 /**
  * Las aprobaciones para guardar, si con estos intentos se cumple la regla y todavía no hay una que valga. Si no, null.
- * Cuentan los intentos que dicen que la evaluación ya cubría lo de hoy. Si no hay ninguna aprobación guardada, también los de
- * antes, que no lo dicen: esa queda como sinCubre, hasta que se cumpla con intentos que sí. registros: las respuestas
+ * Cuentan los intentos que dicen que la evaluación ya cubría lo de hoy. Si no alcanzan y no hay ninguna aprobación guardada,
+ * cuentan todos: esa queda como sinCubre, hasta que se cumpla con intentos que sí lo dicen. registros: las respuestas
  * guardadas de cada intento (repaso.ts).
  */
 export function marcasNuevas(r: ReglaEvaluacion, vf: Intento[], intentos: IntentoLista[], aprobadas: MarcaAprobada[], registros: Parameters<typeof conCriterios>[1] = []): MarcaAprobada[] | null {
   const ya = marcaQueVale(r, datosDe(vf, intentos, aprobadas));
   if (ya && !ya.sinCubre) return null;
   for (const sinCubre of aprobadas.length ? [false] : [false, true]) {
-    const sirve = (i: Intento | IntentoLista) => !!i && (cubriaLoDeHoy(r, i) ?? sinCubre);
+    const sirve = (i: Intento | IntentoLista) => !!i && (sinCubre || cubriaLoDeHoy(r, i) === true);
     const pruebas = vf.filter(sirve);
     const fecha = fechaDeAprobacion(r, datosDe(pruebas, intentos.filter(sirve), aprobadas));
     if (!fecha) continue;

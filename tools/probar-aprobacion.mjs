@@ -206,6 +206,22 @@ async function probar(navegador, pre, width, caso) {
   await C.locator("#lista-guardar").click();
   assert.deepEqual((await leer(C, `${CLAVE}:intentos`)).intentos.at(-1).cubre, regla.clases ?? "todo", `${caso}: el intento de la lista dice qué cubría`);
 
+  // Se completa la regla con la página abierta: el texto pasa debajo del título y la región viva lo recibe después de moverse.
+  await poner(C, { [MARCA]: null, [CLAVE]: { intentos: [vf(hace(9), true, { cubre: [1] })] }, [`${CLAVE}:intentos`]: { intentos: deHoy(casos(8, 6)).intentos.slice(0, 1) } });
+  await ir(C, "ejemplo/tramos/leer/evaluarte/");
+  await C.locator("#evaluarte-estado:not(.ok)").waitFor({ state: "visible" });
+  await C.evaluate(() => {
+    const caja = document.querySelector("#evaluarte-estado");
+    window.vacia = null;
+    new MutationObserver((xs) => { for (const x of xs) for (const n of x.addedNodes) if (n === caja) window.vacia = caja.textContent === ""; }).observe(caja.parentElement, { childList: true });
+  });
+  await C.locator("#lista-caso").selectOption(variante);
+  for (const n of Object.keys(casillas)) await C.locator(`textarea[data-frase="${n}"]`).fill("porque sí");
+  await C.locator("#lista-guardar").click();
+  await C.locator("#regla-titulo + #evaluarte-estado.ok", { hasText: en ? "it hasn’t been assessed" : "eso no está evaluado" }).waitFor();
+  assert.equal(await C.evaluate(() => window.vacia), true, `${caso}: la caja se mueve vacía`);
+  assert.deepEqual((await leer(C, MARCA)).marcas.map((m) => m.sinCubre), [true], `${caso}: una parte es de cuando la evaluación cubría menos`);
+
   // Al revés: se aprobó el tramo entero y la evaluación pasó a cubrir una clase. Evaluarte dice que cuenta el tramo.
   await poner(C, { [MARCA]: { marcas: [{ fecha: hace(9) }] } });
   await C.route("**/evaluarte/", async (r) => {

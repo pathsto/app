@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { partesDeCasos, estructuraDeLista, idDeTitulo, erroresDeCasos, erroresDeEsenciales } from "./casos.mjs";
-import { aprobadaAntes, cubriaLoDeHoy, datosDe, diaLocal, faltaParaAprobar, fechaDeAprobacion, intentoSuficiente, juntarMarcas, leerIntento, leerMarcas, marcasNuevas, nivelDeCriterio, parLogrado, primerAprobado, recortarIntentos, usaEvaluacion } from "../site/src/lib/aprobacion.ts";
+import { aprobadaAntes, aprobadaEntera, cubriaLoDeHoy, datosDe, diaLocal, faltaParaAprobar, fechaDeAprobacion, intentoSuficiente, juntarMarcas, leerIntento, leerMarcas, marcasNuevas, nivelDeCriterio, parLogrado, primerAprobado, recortarIntentos, usaEvaluacion } from "../site/src/lib/aprobacion.ts";
 import { prepararLista } from "../site/src/lib/evaluacion.ts";
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), "ejemplo-base/materias/leer/evaluacion");
@@ -291,6 +291,22 @@ test("una aprobación de intentos de antes: sigue valiendo, pero la marca y la p
   assert.deepEqual(aprobadaAntes(regla, datosDe([], [], despues)), comprobada, "sin los intentos, la fecha es la de la comprobada");
   // Quien rinde todo hoy por primera vez no ve ningún aviso.
   assert.ok(!("sinCubre" in marcasNuevas(regla, [nuevo], parDeHoy, [])[0]));
+
+  // La evaluación se amplió a mitad de camino: una parte de cuando cubría menos y otra de hoy. Aprueba, como siempre, pero avisa.
+  const deAntes = (x) => ({ ...x, cubre: [1, 2] });
+  for (const [pruebas, lista] of [[[deAntes(viejo)], parDeHoy], [[nuevo], parDeHoy.map(deAntes)], [[viejo], parDeHoy.map(deAntes)], [[deAntes(viejo)], par]]) {
+    const m = marcasNuevas(regla, pruebas, lista, []);
+    assert.deepEqual([m.length, m[0].sinCubre, m[0].clases], [1, true, undefined]);
+    assert.deepEqual([faltaParaAprobar(regla, datosDe(pruebas, lista, m)), aprobadaAntes(regla, datosDe(pruebas, lista, m))], [[], m[0]]);
+  }
+  // Si la evaluación después cubre solo algunas clases, una sinCubre vale para esas, no para el tramo entero.
+  const deDos = { ...regla, clases: [1, 2] };
+  assert.deepEqual([aprobadaEntera(deDos, datos), faltaParaAprobar(deDos, datosDe([], [], marcas))], [undefined, []]);
+  assert.equal(aprobadaEntera(deDos, { aprobadas: despues }), despues[0]);
+  // Dos con la misma fecha y otra prueba: queda siempre la misma, así dos dispositivos se ponen de acuerdo.
+  const otra = { ...comprobada, prueba: { ...dice, puntaje: 55 } };
+  assert.deepEqual(juntarMarcas([comprobada], [otra]), juntarMarcas([otra], [comprobada]));
+
   // Al juntar no se mezclan: ni la vieja le corre la fecha a la comprobada, ni la comprobada la borra.
   assert.deepEqual(juntarMarcas([comprobada], marcas), despues);
   assert.deepEqual(juntarMarcas(marcas, [comprobada]), despues);

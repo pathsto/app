@@ -167,9 +167,15 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       estado.replaceChildren(p, ul);
     }
     estado.classList.toggle("ok", falta.length === 0);
-    // Quien ya aprobó lo ve primero, debajo del título; lo que falta va después de lo que se pide.
+    // Quien ya aprobó lo ve primero, debajo del título; lo que falta va después de lo que se pide. Si pasa con la página
+    // abierta, la caja se mueve vacía y el texto entra después: un lector de pantalla no dice lo que ya venía adentro.
     const titulo = raiz.querySelector("#regla-titulo");
-    if (!falta.length && titulo && titulo.nextElementSibling !== estado) titulo.after(estado);
+    if (!falta.length && titulo && titulo.nextElementSibling !== estado) {
+      const texto = estado.textContent, aLaVista = !estado.hidden;
+      if (aLaVista) estado.textContent = "";
+      titulo.after(estado);
+      if (aLaVista) setTimeout(() => void (estado.textContent ||= texto), 150);
+    }
     estado.hidden = false;
   };
 

@@ -3,7 +3,7 @@
 // de main o con las marcas de nivel. Los commits están en tools/fixtures/combinaciones-niveles.json.
 //   Apagados: las cuatro se validan y se arman, y todos los archivos del sitio son iguales a los de main.
 //   Prendidos: solo pasa la que tiene las marcas en los dos repos. Las otras tres se cortan, cada una por su motivo.
-// Uso: node tools/probar-combinaciones.mjs [validar|apagados|prendidos] [carpeta con base.git y ciberseguridad.git]
+// Uso: node tools/probar-combinaciones.mjs [validar|apagados|prendidos] [carpeta con cada repo sin copia de trabajo: <nombre>.git]
 // Sin nada, las tres partes, con los repos bajados de GitHub. Los armados van de a uno.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";

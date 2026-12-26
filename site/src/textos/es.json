@@ -1069,7 +1069,7 @@
     "completo": "Completo · {tiempo}",
     "rapido": "Rápido · {tiempo}",
     "minutos": "unos {n} min",
-    "horas": "unas {n} h",
+    "horas": { "one": "alrededor de 1 h", "other": "unas {n} h" },
     "lecciones": { "one": "1 lección", "other": "{n} lecciones" },
     "conCierre": { "one": "1 lección, con el cierre que elijas", "other": "{n} lecciones, con el cierre que elijas" },
     "optativas": { "one": "Hay 1 optativa aparte.", "other": "Hay {n} optativas aparte." },

@@ -73,6 +73,8 @@ Es opcional: una parte del atajo para quien no puede hacerlo completo. Son las m
 - **`preparacion`** va en una lección del rápido que necesita algo de otra anterior que el rápido saltea. `de` es esa lección y `texto`, un Markdown propio, con su `.en.md` al lado. Sus minutos suman solo en el rápido. No marca la otra lección como hecha.
 - **`nota_rapida`**, en la raíz, dice para quién es, y se traduce como `nota_tiempo`. Los minutos y la cantidad de lecciones los calcula el sitio.
 - Lo que no es del rápido cuenta ahí como optativo. Con un solo cierre, «Seguir» va directo, sin elegir.
+- **Se elige en el plan**, y se puede cambiar en cualquier momento sin perder lo hecho. La elección queda en ese navegador (`gufa-recorrido-<atajo>`) y no viaja con el avance. Sin JavaScript se ve el completo.
+- El selector nombra el cierre del rápido con lo que su título tiene antes de `·` o `:`. Que sea un nombre que entre en «con el …»: «Cierre con código · Segundo caso» da «con el cierre con código». Sin `·` ni `:`, no lo nombra.
 
 ## Archivos para bajar
 

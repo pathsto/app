@@ -5,6 +5,8 @@
 // Y un tercer camino, «niveles», para qué aprueba y qué habilita: cada tramo tiene otro que lo pide (sigue-…).
 //   · opcional: dos clases, las dos para profundizar, sin evaluación. examen: igual, con una evaluación de verdadero o falso.
 //   · profundo y profundo-2: todo para profundizar, en cadena después de mixto. sigue-profundo pide el primero y sigue-cadena, el segundo.
+//   · mixto-examen, parcial y sin-nivel, con evaluación, para la señal de lo que falta: el primero mezcla niveles, parcial además tiene
+//     una clase sin publicar y sin-nivel no usa niveles.
 //   · mixto: una esencial, una para profundizar y una sin nivel. vacio: sin ninguna clase en su plan.
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -35,7 +37,7 @@ export function conNiveles(dir) {
   editar(join(otro, "camino.json"), (c) => { c.id = "otro"; c.titulo = "Otro camino (ficticio)"; c.repo = "ejemplo/otro-ficticio"; });
   const niveles = join(dir, "niveles");
   mkdirSync(join(niveles, "tramos"), { recursive: true });
-  const crear = (id, clases, extra = {}) => {
+  const crear = (id, clases, extra = {}, sinPublicar = 0) => {
     const tramo = join(niveles, "tramos", id);
     mkdirSync(tramo);
     for (const [i] of clases.entries()) {
@@ -45,15 +47,22 @@ export function conNiveles(dir) {
     }
     cpSync(join(tools, "ejemplo-base/materias/leer/recursos.json"), join(tramo, "recursos.json"));
     const plan = clases.map((nivel, i) => ({ numero: i + 1, titulo: `Clase ${i + 1} de ${id} (ficticia)`, carpeta: `0${i + 1}-leer`, ...(nivel ? { nivel } : {}) }));
+    for (let i = 0; i < sinPublicar; i++) plan.push({ numero: plan.length + 1, titulo: `Clase ${plan.length + 1} de ${id} (ficticia)` });
     writeFileSync(join(tramo, "tramo.json"), JSON.stringify({ id, titulo: `Tramo ${id} (ficticio)`, version: "0.1.0", objetivo: "Probar los niveles.", clases: plan, ...extra }, null, 2));
   };
   crear("opcional", ["profundizar", "profundizar"]);
   crear("mixto", ["esencial", "profundizar", null]);
   crear("vacio", []);
   const { verdadero_falso } = JSON.parse(readFileSync(join(tools, "ejemplo-base/materias/leer/materia.json"), "utf8")).evaluacion;
-  crear("examen", ["profundizar"], { evaluacion: { carpeta: "evaluacion", verdadero_falso } });
-  mkdirSync(join(niveles, "tramos/examen/evaluacion"));
-  cpSync(join(tools, "ejemplo-base/materias/leer/evaluacion/verdadero-falso.json"), join(niveles, "tramos/examen/evaluacion/verdadero-falso.json"));
+  const conExamen = (id, clases, sinPublicar) => {
+    crear(id, clases, { evaluacion: { carpeta: "evaluacion", verdadero_falso } }, sinPublicar);
+    mkdirSync(join(niveles, "tramos", id, "evaluacion"));
+    cpSync(join(tools, "ejemplo-base/materias/leer/evaluacion/verdadero-falso.json"), join(niveles, "tramos", id, "evaluacion/verdadero-falso.json"));
+  };
+  conExamen("examen", ["profundizar"]);
+  conExamen("mixto-examen", ["esencial", "profundizar", null]);
+  conExamen("parcial", ["esencial", "profundizar"], 1);
+  conExamen("sin-nivel", [null, null]);
   const pedidos = ["opcional", "examen", "mixto"];
   for (const id of pedidos) crear(`sigue-${id}`, [null]);
   crear("profundo", ["profundizar"]);
@@ -64,7 +73,7 @@ export function conNiveles(dir) {
   editar(join(niveles, "camino.json"), (c) => {
     Object.assign(c, { id: "niveles", titulo: "Camino con niveles (ficticio)", repo: "ejemplo/niveles-ficticio" });
     const tramo = (id, paso, requiere) => ({ id, titulo: `Tramo ${id} (ficticio)`, paso, requiere });
-    c.tramos = [...pedidos.map((id) => tramo(id, 1, [])), tramo("vacio", 1, []), ...pedidos.map((id) => tramo(`sigue-${id}`, 2, [id])), tramo("profundo", 2, ["mixto"]), tramo("profundo-2", 3, ["profundo"]), tramo("sigue-profundo", 4, ["profundo"]), tramo("sigue-cadena", 4, ["profundo-2"])];
+    c.tramos = [...pedidos.map((id) => tramo(id, 1, [])), tramo("vacio", 1, []), ...pedidos.map((id) => tramo(`sigue-${id}`, 2, [id])), tramo("profundo", 2, ["mixto"]), tramo("profundo-2", 3, ["profundo"]), tramo("sigue-profundo", 4, ["profundo"]), tramo("sigue-cadena", 4, ["profundo-2"]), ...["mixto-examen", "parcial", "sin-nivel"].map((id) => tramo(id, 5, []))];
   });
   return { uno, otro, niveles, base };
 }

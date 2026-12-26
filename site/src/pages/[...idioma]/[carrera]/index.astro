@@ -265,7 +265,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
     for (const f of filas) {
       const { alDia } = de(f);
       const senal = f.querySelector<HTMLElement>(".gufa-camino-tramo-al-dia")!;
-      senal.textContent = !alDia ? "" : t(!alDia.evaluacion ? "inicio.tramoAlDia" : alDia.sinPublicar ? "inicio.tramoAlDiaEvaluacion" : "inicio.tramoEvaluacion");
+      senal.textContent = !alDia ? "" : t(!alDia.evaluacion ? "inicio.tramoAlDia" : alDia.sinPublicar ? "inicio.tramoAlDiaEvaluacion" : alDia.quedanProfundizar ? "inicio.tramoEsencialesEvaluacion" : "inicio.tramoEvaluacion");
       senal.hidden = !alDia;
     }
     const siguiente = filas.find((f) => de(f).estado !== "aprobada" && de(f).clasesHechas < de(f).clasesPublicadas);

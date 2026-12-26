@@ -216,7 +216,23 @@ async function reglas({ page, ir, caso, avance, hecha, casilla, pasos }) {
   // Clases publicadas terminadas y tramo sin aprobar: el camino dice qué falta.
   const senales = async (camino) => { await ir(`${camino}/`); return Object.fromEntries(await page.locator(".gufa-camino-tramo-al-dia").evaluateAll((xs) => xs.filter((x) => x.checkVisibility()).map((x) => [x.closest("[data-tramo]").dataset.tramo, x.textContent]))); };
   const en = caso.includes(" en ");
-  assert.deepEqual(await senales("niveles"), { examen: en ? "Classes finished · assessment pending" : "Clases terminadas · falta la evaluación" }, `${caso}: falta la evaluación`);
+  const terminadas = en ? "Classes finished · assessment pending" : "Clases terminadas · falta la evaluación";
+  assert.deepEqual(await senales("niveles"), { examen: terminadas }, `${caso}: falta la evaluación`);
+  // Si el tramo mezcla niveles y queda alguna para profundizar, dice que lo terminado es lo esencial, se vean o no.
+  const esenciales = en ? "Essential classes finished · assessment pending" : "Clases esenciales terminadas · falta la evaluación";
+  const parcial = en ? "Up to date with what’s published · assessment pending" : "Al día con lo publicado · falta la evaluación";
+  const senalesIguales = async (esperadas, que) => {
+    for (const ocultar of [false, true]) {
+      await elegir("niveles", ocultar);
+      assert.deepEqual(await senales("niveles"), esperadas, `${caso}: ${que}, ${ocultar ? "ocultas" : "a la vista"}`);
+    }
+  };
+  for (const id of ["mixto-examen/01", "parcial/01", "sin-nivel/01"]) await hecha("niveles", id, pasos, FECHA);
+  await senalesIguales({ examen: terminadas, parcial }, "falta una clase que cuenta");
+  for (const id of ["mixto-examen/03", "sin-nivel/02"]) await hecha("niveles", id, pasos, FECHA);
+  await senalesIguales({ examen: terminadas, "mixto-examen": esenciales, parcial, "sin-nivel": terminadas }, "queda una para profundizar");
+  await hecha("niveles", "mixto-examen/02", pasos, FECHA);
+  await senalesIguales({ examen: terminadas, "mixto-examen": terminadas, parcial, "sin-nivel": terminadas }, "no queda ninguna");
   for (const ocultar of [true, false]) {
     await elegir("ejemplo", ocultar);
     assert.deepEqual(await senales("ejemplo"), { contar: en ? "Up to date with what’s published" : "Al día con lo publicado" }, `${caso}: al día con lo publicado`);

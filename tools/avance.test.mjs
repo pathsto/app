@@ -464,7 +464,19 @@ test("con las clases publicadas terminadas y sin aprobar, dice qué falta", () =
   assert.equal(alDia(conEv, hechas("a/01", "a/02"), conVf("a")), undefined, "aprobado");
   assert.deepEqual(alDia(sinPublicar(conEv), hechas("a/01")), { sinPublicar: true, evaluacion: true });
   assert.deepEqual(alDia(sinPublicar(conClases("a", [], 2, [])), hechas("a/01")), { sinPublicar: true, evaluacion: false });
-  // La de profundizar pendiente no cuenta; sin nada publicado, no dice nada.
-  assert.deepEqual(alDia(conClases("a", [], 2, [2], { evaluacion: REGLA }), hechas("a/01")), { sinPublicar: false, evaluacion: true });
+  // La de profundizar pendiente no cuenta, y se dice que lo terminado es lo esencial; con esa terminada también, no.
+  const mixto = conClases("a", [], 3, [2], { evaluacion: REGLA });
+  assert.equal(alDia(mixto, hechas("a/01")), undefined, "falta una sin nivel");
+  assert.deepEqual(alDia(mixto, hechas("a/01", "a/03")), { sinPublicar: false, evaluacion: true, quedanProfundizar: true });
+  assert.deepEqual(alDia(mixto, hechas("a/01", "a/02", "a/03")), { sinPublicar: false, evaluacion: true });
+  assert.equal(alDia(mixto, hechas("a/01", "a/03"), conVf("a")), undefined, "aprobado");
+  assert.deepEqual(alDia({ ...mixto, clases: mixto.clases.slice(0, 2) }, hechas("a/01")), { sinPublicar: true, evaluacion: true, quedanProfundizar: true });
+  // Una de profundizar sin publicar también queda pendiente.
+  assert.deepEqual(alDia(sinPublicar(conClases("a", [], 2, [2], { evaluacion: REGLA })), hechas("a/01")), { sinPublicar: false, evaluacion: true, quedanProfundizar: true });
+  // Todo para profundizar: hay que terminarlas todas, y sigue la señal de siempre.
+  const optativo = conClases("a", [], 2, [1, 2], { evaluacion: REGLA });
+  assert.equal(alDia(optativo, hechas("a/01")), undefined);
+  assert.deepEqual(alDia(optativo, hechas("a/01", "a/02")), { sinPublicar: false, evaluacion: true });
+  // Sin nada publicado, no dice nada.
   assert.equal(alDia({ ...conEv, clases: [] }, {}), undefined);
 });

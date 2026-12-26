@@ -1509,13 +1509,14 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   const FALTA = { "verdadero-falso": t("evaluarte.regla.faltaVf"), casos: t("evaluarte.regla.faltaCasos") };
   // conFalta: con la frase de lo que le falta de la evaluación (para el aria-label); sin ella, va aparte como lista con
   // un enlace a cada cosa (ver listaFalta).
+  const textoDesafios = (a: AvanceMateria) => (a.desafios ? ` ${t("avance.largo.desafios", { n: a.desafios.total, pasados: a.desafios.pasados })}` : "");
   const textoEstado = (m: MateriaDelPlan, a: AvanceMateria, titulos: Map<string, string>, conFalta = true): string => {
     const faltan = a.faltan.length > 4 ? t("avance.faltanN", { n: a.faltan.length }) : t("avance.faltan", { lista: enLista(t.idioma, a.faltan.map((id) => titulos.get(id)!)) });
     const publicadas =
       a.todoOculto ? ` ${t("profundizar.oculto")}` : a.clasesPublicadas === 0 ? ` ${t("avance.sinClases")}` : a.clasesPublicadas < a.clasesTotal ? ` ${t("avance.publicadas", { n: a.clasesPublicadas, total: a.clasesTotal })}` : "";
     const mayuscula = (s: string) => `${s[0].toLocaleUpperCase(t.idioma)}${s.slice(1)}`;
     // Las pruebas de los desafíos: cuántos marcó como pasados.
-    const desafios = a.desafios ? ` ${t("avance.largo.desafios", { n: a.desafios.total, pasados: a.desafios.pasados })}` : "";
+    const desafios = textoDesafios(a);
     // Si la evaluación cubre un tramo de clases: «Clases 1 a 7: aprobadas para vos.» o qué le falta para aprobarlas, y las
     // demás clases, que se aprueban terminándolas.
     const tramo = a.tramo;
@@ -1603,7 +1604,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       const estado = t(`avance.estado.${a.estado}`);
       const largo = textoEstado(m, a, titulos);
       const aviso = avisoCorto(t, a.programaAnterior);
-      const frase = aviso ? t("avance.anterior.cuadrado", { t: m.titulo, n: m.paso, aviso }) : t("avance.etiqueta", { t: m.titulo, n: m.paso, estado, largo });
+      const frase = aviso ? t("avance.anterior.cuadrado", { t: m.titulo, n: m.paso, aviso }) + textoDesafios(a) : t("avance.etiqueta", { t: m.titulo, n: m.paso, estado, largo });
       textos.set(m.id, frase);
       const falta = listaFalta(m, a);
       const corto = falta ? textoEstado(m, a, titulos, false) : largo;
@@ -1631,6 +1632,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
               span.append(link);
             }
           }
+          span.append(textoDesafios(a));
         } else span.textContent = `${estado}: ${corto}`;
         if (falta) span.append(falta.cloneNode(true));
       }

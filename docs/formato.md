@@ -154,6 +154,7 @@ Para revisar un camino como si estuviera prendido, sin tocar `caminos.json`: `no
 | Se sumó una sin publicar | Sin aviso hasta que se publique | Igual |
 
 - No se guarda si queda sin terminar o sin publicar alguna de las que pide, ni si tiene una evaluación con verdadero o falso o casos: esa tiene [su propia marca](evaluacion.md#cuándo-cuenta-como-aprobado-para-vos).
+- Si a un tramo aprobado así se le suma después una evaluación, rige la regla de la evaluación y vuelve a «en curso».
 - Es parte del avance: viaja con «Llevar mi avance» y se borra al salir. De dos marcas iguales queda la fecha más vieja.
 - Límite: si la evaluación cubre solo algunas clases, lo que queda afuera no tiene marca. Hoy no hay ningún tramo así.
 

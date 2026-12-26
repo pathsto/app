@@ -77,6 +77,17 @@ test("si después cambia lo que pide, sigue aprobado y avisa qué cambió", () =
   // Al terminarlas, sale del aviso. Sin ninguna, no hay aviso.
   assert.deepEqual(en(tramo([1, 2, 3, 4], []), 4), ["aprobada", "Aprobado · 1 clase pasó a ser esencial"]);
   assert.deepEqual(en(tramo([1, 2, 3, 4], []), 3, 4), ["aprobada", null]);
+  // A una que ya se pedía se le sumó un paso: sigue aprobado, y no «pasó a ser esencial».
+  assert.deepEqual(en({ ...prendido, clases: prendido.clases.map((c) => (c.numero === 2 ? { ...c, pasos: 3 } : c)) }), ["aprobada", null]);
+  // Todo pasa a ser para profundizar: no avisa nada.
+  assert.deepEqual(en(tramo([1, 2, 3, 4], [1, 2, 3, 4])), ["aprobada", null]);
+  // Con dos marcas: la fecha es la más vieja y se conoce lo que tenía cualquiera de los dos programas.
+  const dos = [{ fecha: G, clases: [1, 2], programa: [1, 2, 3] }, { fecha: F, clases: [1], programa: [1, 2, 4] }];
+  for (const marcas of [dos, [...dos].reverse()]) {
+    guardado.set(claveTerminado("c", "comun"), JSON.stringify({ marcas }));
+    const { fecha, esenciales, nuevas } = estado("c", tramo([1, 2, 3, 4, 5], []), 1, 2).programaAnterior;
+    assert.deepEqual([fecha, esenciales.map((c) => c.numero), nuevas.map((c) => c.numero)], [F, [3, 4], [5]]);
+  }
   // El otro camino no gana nada.
   assert.equal(estado("b", tramo([1, 2, 3], []), 1, 2).estado, "en-curso");
   assert.equal(estado("b", tramo([1, 2, 3, 4], [3]), 1, 2).programaAnterior, undefined);

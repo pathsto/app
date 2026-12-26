@@ -124,6 +124,9 @@
     "tramoN": "Tramo {n}",
     "seguiPorAca": "Seguí por acá",
     "tramoHecho": "Terminado",
+    "tramoAlDia": "Al día con lo publicado",
+    "tramoAlDiaEvaluacion": "Al día con lo publicado · falta la evaluación",
+    "tramoEvaluacion": "Clases terminadas · falta la evaluación",
     "sinClases": "todavía sin clases",
     "empezar": {
       "titulo": "Por dónde empezar",
@@ -222,7 +225,7 @@
       "one": "terminaste su clase, sin contar las de profundizar.",
       "other": "terminaste sus {n} clases, sin contar las de profundizar."
     },
-    "disponible": "lo podés cursar: lo que pide y todavía no aprobaste es para profundizar.",
+    "disponible": "lo que pide y todavía no aprobaste es para profundizar.",
     "faltaResto": "Para aprobar el tramo entero, terminá las demás clases de su programa, sin contar las de profundizar."
   },
 

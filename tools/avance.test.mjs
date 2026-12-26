@@ -431,3 +431,36 @@ test("un tramo común en dos caminos, con las de profundizar ocultas en uno solo
   assert.deepEqual([uno.get("c").estado, otro.get("c").estado, uno.get("d").estado, otro.get("d").estado], ["aprobada", "aprobada", "disponible", "disponible"]);
   assert.deepEqual([uno.get("c").clasesPublicadas, otro.get("c").clasesPublicadas], [1, 2]);
 });
+
+test("lo que pide un tramo que es todo para profundizar lo hereda el que lo pide a él, también en cadena", () => {
+  const cadena = [conClases("a", [], 1, []), conClases("c", ["a"], 1, [1]), conClases("b", ["c"], 1, [])];
+  assert.deepEqual(estados(cadena, {}), { a: "disponible", c: "bloqueada", b: "bloqueada" });
+  assert.deepEqual(avanceDeCarrera(cadena, progreso({})).get("b").faltan, ["a"], "dice lo que hay que aprobar, no el optativo");
+  assert.deepEqual(estados(cadena, hechas("c/01")), { a: "disponible", c: "aprobada", b: "bloqueada" }, "aprobar el optativo no habilita");
+  assert.deepEqual(estados(cadena, hechas("a/01")), { a: "aprobada", c: "disponible", b: "disponible" });
+  // Dos optativos seguidos, uno con evaluación, y otro requisito propio repetido.
+  const dos = [conClases("a", [], 1, []), conClases("c", ["a"], 1, [1]), conClases("d", ["c"], 2, [1, 2], { evaluacion: REGLA }), conClases("b", ["d", "a"], 1, [])];
+  assert.deepEqual(estados(dos, {}), { a: "disponible", c: "bloqueada", d: "bloqueada", b: "bloqueada" });
+  assert.deepEqual(avanceDeCarrera(dos, progreso({})).get("b").faltan, ["a"]);
+  assert.deepEqual(estados(dos, hechas("a/01")), { a: "aprobada", c: "disponible", d: "disponible", b: "disponible" });
+  // Un plan mal armado, con una vuelta entre optativos, no se cuelga.
+  assert.deepEqual(estados([conClases("c", ["d"], 1, [1]), conClases("d", ["c"], 1, [1]), conClases("b", ["d"], 1, [])], {}).b, "disponible");
+});
+
+test("con las clases publicadas terminadas y sin aprobar, dice qué falta", () => {
+  const alDia = (m, filas, vf) => {
+    const [con, sin] = [false, true].map((x) => avanceDeCarrera([m], progreso(filas), vf, x).get("a").alDia);
+    assert.deepEqual(con, sin);
+    return con;
+  };
+  const sinPublicar = (m) => ({ ...m, clases: m.clases.slice(0, 1) });
+  const conEv = conClases("a", [], 2, [], { evaluacion: REGLA });
+  assert.equal(alDia(conEv, hechas("a/01")), undefined, "falta una clase");
+  assert.deepEqual(alDia(conEv, hechas("a/01", "a/02")), { sinPublicar: false, evaluacion: true });
+  assert.equal(alDia(conEv, hechas("a/01", "a/02"), conVf("a")), undefined, "aprobado");
+  assert.deepEqual(alDia(sinPublicar(conEv), hechas("a/01")), { sinPublicar: true, evaluacion: true });
+  assert.deepEqual(alDia(sinPublicar(conClases("a", [], 2, [])), hechas("a/01")), { sinPublicar: true, evaluacion: false });
+  // La de profundizar pendiente no cuenta; sin nada publicado, no dice nada.
+  assert.deepEqual(alDia(conClases("a", [], 2, [2], { evaluacion: REGLA }), hechas("a/01")), { sinPublicar: false, evaluacion: true });
+  assert.equal(alDia({ ...conEv, clases: [] }, {}), undefined);
+});

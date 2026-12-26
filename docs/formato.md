@@ -87,8 +87,8 @@ En el sitio, un camino con clases para profundizar muestra «Mostrar las clases 
 
 - Un tramo sin evaluación se aprueba al terminar sus clases que no son de profundizar.
 - Si la evaluación cubre algunas clases, de las que quedan afuera hay que terminar las que no son de profundizar. La regla de la evaluación no cambia.
-- Un tramo que es todo para profundizar no frena a los que lo piden, tenga o no evaluación. Se aprueba al terminar todas sus clases o, si tiene evaluación, al aprobarla; nunca por no tener nada que contar.
-- «Terminado», en la página del camino, es lo mismo que «Aprobado» en Mi avance.
+- Un tramo que es todo para profundizar no frena a los que lo piden, tenga o no evaluación: les pasa lo que pide él, también en cadena, así no se saltea nada necesario. Se aprueba al terminar todas sus clases o, si tiene evaluación, al aprobarla; nunca por no tener nada que contar.
+- «Terminado», en la página del camino, es lo mismo que «Aprobado» en Mi avance. Con las clases publicadas terminadas y el tramo sin aprobar, dice qué falta: «Clases terminadas · falta la evaluación» o, si hay clases sin publicar, «Al día con lo publicado».
 
 Con las clases ocultas:
 

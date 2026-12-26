@@ -115,6 +115,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
               {escritas.has(m.id) ? <a class="fila-titulo" href={ir(carrera, "tramos", m.id)}>{m.titulo}</a> : <span class="fila-titulo">{m.titulo}</span>}
               <span class="gufa-seguir-aca">{t("inicio.seguiPorAca")}</span>
               <span class="gufa-camino-tramo-hecho" hidden>{t("inicio.tramoHecho")}</span>
+              <span class="gufa-camino-tramo-al-dia" hidden></span>
               {!escritas.has(m.id) && <span class="gufa-etiqueta">{t("etiqueta.planificada")}</span>}
               {escritas.has(m.id) && !conClases(m.id) && <span class="gufa-etiqueta">{t("inicio.sinClases")}</span>}
               {publicadas(m.id).length > 0 && !visibles(publicadas(m.id)).length && !paginasDe(m.id).some((x) => !x.profunda) && <span class="gufa-etiqueta sin-profundizar">{t("profundizar.tramoCorto")}</span>}
@@ -194,7 +195,8 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
     font-size: var(--t-sm);
     font-weight: 600;
   }
-  .gufa-camino-tramo-hecho:not([hidden]) {
+  .gufa-camino-tramo-hecho:not([hidden]),
+  .gufa-camino-tramo-al-dia:not([hidden]) {
     display: inline-block;
     margin: 0.35rem 0 0 0.5rem;
     font-size: var(--t-sm);
@@ -225,12 +227,13 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
   // "<ámbito> <id de la clase>" → su dirección en el idioma de la página (solo las clases de esta carrera).
   const publicadas: Record<string, string> = JSON.parse(caja.dataset.clases!);
   const profundas = new Set<string>(JSON.parse(caja.dataset.profundas!));
+  const camino = document.querySelector<HTMLElement>(".gufa-tramos")!.dataset.camino!;
   const hechos = new Map<string, number>();
   const fechas = new Map<string, string>();
   for (const k of new Set([...Object.keys(publicadas), ...plan.flatMap((m) => m.clases.map((c) => `${m.ambito} ${c.id}`))])) {
     const [ambito, clase] = k.split(" ");
     try {
-      const e = leerEstadoLocal(localStorage.getItem(claveLocal(ambito, clase)));
+      const e = leerEstadoLocal(localStorage.getItem(claveLocal(ambito, clase, camino)));
       if (!e) continue;
       hechos.set(k, e.completos.length);
       fechas.set(k, Object.values(e.fechas).sort().at(-1) ?? "");
@@ -255,6 +258,13 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
     const avance = avanceDeCarrera(plan, (ambito, clase) => hechos.get(`${ambito} ${clase}`) ?? 0, (ambito, materia) => evaluaciones.get(`${ambito} ${materia}`), sinProfundas);
     const de = (f: HTMLElement) => avance.get(f.dataset.tramo!)!;
     for (const f of filas) f.querySelector<HTMLElement>(".gufa-camino-tramo-hecho")!.hidden = de(f).estado !== "aprobada";
+    // Terminó las clases publicadas, pero todavía no está aprobado: qué falta.
+    for (const f of filas) {
+      const { alDia } = de(f);
+      const senal = f.querySelector<HTMLElement>(".gufa-camino-tramo-al-dia")!;
+      senal.textContent = !alDia ? "" : t(!alDia.evaluacion ? "inicio.tramoAlDia" : alDia.sinPublicar ? "inicio.tramoAlDiaEvaluacion" : "inicio.tramoEvaluacion");
+      senal.hidden = !alDia;
+    }
     const siguiente = filas.find((f) => de(f).estado !== "aprobada" && de(f).clasesHechas < de(f).clasesPublicadas);
     for (const f of filas) {
       f.classList.toggle("siguiente", f === siguiente);

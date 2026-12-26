@@ -207,19 +207,27 @@ async function reglas({ page, ir, caso, avance, hecha, casilla, pasos }) {
     assert.equal(await avance(), antes, `${caso}: ${que}: prender y apagar no toca lo guardado`);
   };
   // Lo opcional no frena, y no se aprueba por no tener nada que contar. Lo mixto frena hasta terminar lo que cuenta.
-  await esperar("sin empezar", { opcional: "disponible", "sigue-opcional": "disponible", examen: "disponible", "sigue-examen": "disponible", mixto: "disponible", "sigue-mixto": "bloqueada" });
+  await esperar("sin empezar", { opcional: "disponible", "sigue-opcional": "disponible", examen: "disponible", "sigue-examen": "disponible", mixto: "disponible", "sigue-mixto": "bloqueada", profundo: "bloqueada", "sigue-profundo": "bloqueada", "sigue-cadena": "bloqueada" });
   await hecha("niveles", "opcional/01", pasos, FECHA);
   await hecha("niveles", "examen/01", pasos, FECHA);
   await hecha("niveles", "mixto/01", pasos, FECHA);
   await hecha("niveles", "mixto/02", pasos, FECHA);
-  await esperar("a medias", { opcional: "en-curso", "sigue-opcional": "disponible", examen: "en-curso", "sigue-examen": "disponible", mixto: "en-curso", "sigue-mixto": "bloqueada" });
+  await esperar("a medias", { opcional: "en-curso", "sigue-opcional": "disponible", examen: "en-curso", "sigue-examen": "disponible", mixto: "en-curso", "sigue-mixto": "bloqueada", "sigue-profundo": "bloqueada", "sigue-cadena": "bloqueada" });
+  // Clases publicadas terminadas y tramo sin aprobar: el camino dice qué falta.
+  const senales = async (camino) => { await ir(`${camino}/`); return Object.fromEntries(await page.locator(".gufa-camino-tramo-al-dia").evaluateAll((xs) => xs.filter((x) => x.checkVisibility()).map((x) => [x.closest("[data-tramo]").dataset.tramo, x.textContent]))); };
+  const en = caso.includes(" en ");
+  assert.deepEqual(await senales("niveles"), { examen: en ? "Classes finished · assessment pending" : "Clases terminadas · falta la evaluación" }, `${caso}: falta la evaluación`);
+  for (const ocultar of [true, false]) {
+    await elegir("ejemplo", ocultar);
+    assert.deepEqual(await senales("ejemplo"), { contar: en ? "Up to date with what’s published" : "Al día con lo publicado" }, `${caso}: al día con lo publicado`);
+  }
   await hecha("niveles", "opcional/02", pasos, FECHA);
   await page.evaluate((fecha) => {
     localStorage.setItem("gufa:niveles:examen/evaluacion", JSON.stringify({ intentos: [{ fecha, puntaje: 4, total: 4, aprueba: 3, aprobado: true }] }));
     localStorage.removeItem("gufa:niveles:mixto/02");
   }, FECHA);
   await hecha("niveles", "mixto/03", pasos, FECHA);
-  await esperar("terminados", { opcional: "aprobada", "sigue-opcional": "disponible", examen: "aprobada", "sigue-examen": "disponible", mixto: "aprobada", "sigue-mixto": "disponible" });
+  await esperar("terminados", { opcional: "aprobada", "sigue-opcional": "disponible", examen: "aprobada", "sigue-examen": "disponible", mixto: "aprobada", "sigue-mixto": "disponible", profundo: "disponible", "sigue-profundo": "disponible", "sigue-cadena": "disponible" });
   // Un tramo común, con una elección en cada camino: se ve distinto y vale lo mismo.
   await elegir("ejemplo", true);
   await elegir("otro", false);

@@ -82,7 +82,7 @@ Un tramo sin verdadero o falso ni casos sigue con la regla de siempre: aprobada 
 
 Un tramo puede tener un kit que cubre solo algunas clases, por ejemplo las de la primera mitad. Entonces `evaluacion.clases` dice cuáles (`"clases": [1, 2, 3, 4, 5, 6, 7]`), y la regla de arriba aprueba esas clases, no el tramo entero:
 
-- En la página de la evaluación, la regla se titula «Qué tenés que hacer para aprobar las clases 1 a 7», con una nota que dice que aprobarlas no aprueba el tramo. Cumplida, dice «Clases 1 a 7: aprobadas para vos».
+- En la página de la evaluación, la regla se titula «Qué tenés que hacer para aprobar las clases 1 a 7», con una nota que dice que aprobarlas no aprueba el tramo (salvo que afuera queden solo clases para profundizar, que no cuentan). Cumplida, dice «Clases 1 a 7: aprobadas para vos».
 - En Mi avance, el detalle del tramo empieza con «Clases 1 a 7: aprobadas para vos.» o dice qué falta para aprobarlas, como lista.
 - El tramo entero cuenta como aprobado para vos (con el tilde, y desbloquea sus correlativas) cuando además terminó las demás clases del programa que no son para profundizar, todas publicadas y con todos sus pasos, como en un tramo sin evaluación. Las clases del tramo no hace falta terminarlas.
 - Las clases se nombran en rangos: «Clases 1 a 7», «Clase 4», «Clases 1 a 3 y 5». Lo arma `textoTramo` de `site/src/lib/aprobacion.ts`; el cálculo está en `avanceDeCarrera` de `site/src/lib/avance.ts`.

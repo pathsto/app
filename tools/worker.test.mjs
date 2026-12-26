@@ -147,7 +147,7 @@ test("tramoDeAntes: la dirección con tramos/ de una con materias/, y nada para 
 });
 
 test("las direcciones con materias/ llevan a tramos/ con un solo 301, y solo si esa página existía", async () => {
-  const paginas = new Set(["/c/materias/x/", "/c/tramos/x/", "/en/c/materias/x/01/", "/en/c/tramos/x/01/", "/atajos/materias/sin-par/"]);
+  const paginas = new Set(["/c/materias/x/", "/c/tramos/x/", "/en/c/materias/x/01/", "/en/c/tramos/x/01/", "/atajos/materias/sin-par/", "/c/tramos/x/solucion/practica/"]);
   const pedidos = [];
   const ASSETS = {
     fetch: async (r) => {
@@ -170,7 +170,7 @@ test("las direcciones con materias/ llevan a tramos/ con un solo 301, y solo si 
     assert.equal(tramoDeAntes(nueva.split("?")[0]), null, "el destino no vuelve a redirigir");
   }
   // Lo que no existía, o no tiene su página en tramos/, sigue como cualquier otra dirección.
-  for (const ruta of ["/c/materias/no-esta/", "/c/materias/x/99", "/c/materias/x/index.html", "/c/materias/", "/atajos/materias/sin-par/"]) assert.notEqual((await pedir(ruta)).status, 301, ruta);
+  for (const ruta of ["/c/materias/no-esta/", "/c/materias/x/99", "/c/materias/x/solucion/practica/", "/c/materias/x/index.html", "/c/materias/", "/atajos/materias/sin-par/"]) assert.notEqual((await pedir(ruta)).status, 301, ruta);
   // Las demás páginas no hacen pedidos de más.
   pedidos.length = 0;
   await pedir("/c/tramos/x/");

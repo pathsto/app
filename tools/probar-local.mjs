@@ -69,7 +69,7 @@ try {
     for (const barra of ["", "/"]) for (const query of ["", "?paso=2"]) assert.deepEqual(await ir(vieja + barra + query), [301, nueva + query], vieja + barra + query);
     assert.deepEqual(await ir(nueva), [200, null], `${nueva} no vuelve a redirigir`);
   }
-  for (const ruta of ["/ejemplo/materias/contar/99/", "/ejemplo/materias/no-esta/", "/ejemplo/materias/", "/en/materias/contar/01/"]) assert.equal((await ir(ruta))[0], 404, ruta);
+  for (const ruta of ["/ejemplo/materias/contar/99/", "/ejemplo/materias/contar/01/solucion/error/", "/ejemplo/materias/no-esta/", "/ejemplo/materias/", "/en/materias/contar/01/"]) assert.equal((await ir(ruta))[0], 404, ruta);
   assert.deepEqual(await ir("/ejemplo/materias/contar/01/index"), [307, "/ejemplo/materias/contar/01/"], "primero, la dirección de siempre");
 
   // La API nueva.

@@ -114,6 +114,8 @@ jobs:
         run: npm run traducir
       - name: Validador y sitio con los caminos y las bases de caminos.json
         run: node tools/peso.mjs --armar
+      - name: Límites de Workers, los mismos que revisa el despliegue
+        run: node tools/desplegar.mjs revisar
       - name: Lista de pruebas del recorrido
         run: node tools/probar-navegador.mjs --listar plan.json
       - uses: actions/upload-artifact@v7.0.2

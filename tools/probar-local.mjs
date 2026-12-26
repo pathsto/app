@@ -58,6 +58,20 @@ try {
   }
   assert.match(await (await fetch(`${SITIO}/mi-avance/`)).text(), /data-llevar/);
 
+  // Las direcciones de antes: un solo 301 a la página de ahora, con y sin barra final y con la query. Unas las redirige el
+  // Worker y otras _redirects. Una que nunca existió da 404.
+  const ir = async (ruta) => ((r) => [r.status, r.headers.get("location")])(await fetch(`${SITIO}${ruta}`, { redirect: "manual" }));
+  for (const [vieja, nueva] of [
+    ["/ejemplo/materias/contar", "/ejemplo/tramos/contar/"], ["/ejemplo/materias/contar/01", "/ejemplo/tramos/contar/01/"],
+    ["/en/ejemplo/materias/contar/01", "/en/ejemplo/tramos/contar/01/"], ["/ejemplo/materias/contar/desafios/01", "/ejemplo/tramos/contar/desafios/01/"],
+    ["/materias/contar/01", "/ejemplo/tramos/contar/01/"], ["/en/cuenta", "/en/mi-avance/"],
+  ]) {
+    for (const barra of ["", "/"]) for (const query of ["", "?paso=2"]) assert.deepEqual(await ir(vieja + barra + query), [301, nueva + query], vieja + barra + query);
+    assert.deepEqual(await ir(nueva), [200, null], `${nueva} no vuelve a redirigir`);
+  }
+  for (const ruta of ["/ejemplo/materias/contar/99/", "/ejemplo/materias/no-esta/", "/ejemplo/materias/", "/en/materias/contar/01/"]) assert.equal((await ir(ruta))[0], 404, ruta);
+  assert.deepEqual(await ir("/ejemplo/materias/contar/01/index"), [307, "/ejemplo/materias/contar/01/"], "primero, la dirección de siempre");
+
   // La API nueva.
   assert.deepEqual(await (await fetch(`${SITIO}/api/salud`)).json(), { ok: true });
   const config = await (await fetch(`${SITIO}/api/avance`)).json();

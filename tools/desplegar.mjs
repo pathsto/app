@@ -12,6 +12,8 @@
 //   node tools/desplegar.mjs preparar [--dist site/dist]
 //       Escribe <dist>/version.json (los repos clonados por tools/traer-carreras.mjs, con su .git) y revisa los límites
 //       de Workers. Falla si no entra.
+//   node tools/desplegar.mjs revisar [--dist site/dist]
+//       Solo revisa los límites de Workers y dice cuánto se usa. Lo corre el CI de cada pull request (docs/ci.md).
 //   npm run desplegar [-- --dry-run]
 //       (node tools/desplegar.mjs desplegar …) Desde un checkout limpio de main con la sesión de wrangler (npx wrangler
 //       login): lo mismo que armar, y despliega www y después el sitio (que lleva version.json).
@@ -33,14 +35,19 @@ export const reposDeContenido = () => [...configuradas(), ...basesConfiguradas()
 
 const git = (args, opciones = {}) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], ...opciones }).trim();
 
-/** Problemas de un _redirects para Workers: cuántas fijas y dinámicas (con * o :nombre) y el largo de cada línea. */
-export function revisarRedirects(texto) {
+/** Las líneas de un _redirects: todas y, aparte, cuántas son fijas y cuántas dinámicas (con * o :nombre). */
+function contarRedirects(texto) {
   const lineas = texto.split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+  const dinamicas = lineas.filter((l) => /[*]|\/:[A-Za-z]/.test(l.split(/\s+/)[0])).length;
+  return { lineas, dinamicas, fijas: lineas.length - dinamicas };
+}
+
+/** Problemas de un _redirects para Workers: cuántas fijas y dinámicas y el largo de cada línea. */
+export function revisarRedirects(texto) {
+  const { lineas, dinamicas, fijas } = contarRedirects(texto);
   const problemas = [];
-  const dinamicas = lineas.filter((l) => /[*]|\/:[A-Za-z]/.test(l.split(/\s+/)[0]));
-  const fijas = lineas.length - dinamicas.length;
   if (fijas > LIMITES.redireccionesFijas) problemas.push(`_redirects tiene ${fijas} redirecciones fijas y Workers acepta ${LIMITES.redireccionesFijas}`);
-  if (dinamicas.length > LIMITES.redireccionesDinamicas) problemas.push(`_redirects tiene ${dinamicas.length} redirecciones dinámicas y Workers acepta ${LIMITES.redireccionesDinamicas}`);
+  if (dinamicas > LIMITES.redireccionesDinamicas) problemas.push(`_redirects tiene ${dinamicas} redirecciones dinámicas y Workers acepta ${LIMITES.redireccionesDinamicas}`);
   for (const l of lineas) {
     if (l.length > LIMITES.caracteresPorRedireccion) problemas.push(`_redirects: una línea pasa los ${LIMITES.caracteresPorRedireccion} caracteres: ${l.slice(0, 80)}…`);
     const partes = l.split(/\s+/);
@@ -68,6 +75,15 @@ export function revisarSitio(dist) {
   const redirects = join(dist, "_redirects");
   if (existsSync(redirects)) problemas.push(...revisarRedirects(readFileSync(redirects, "utf8")));
   return problemas;
+}
+
+/** Cuánto usa el sitio armado de cada límite, en una línea. */
+export function usoDelSitio(dist) {
+  const todos = archivos(dist);
+  const redirects = join(dist, "_redirects");
+  const { fijas, dinamicas } = contarRedirects(existsSync(redirects) ? readFileSync(redirects, "utf8") : "");
+  const mayor = Math.max(0, ...todos.map((a) => a.bytes)) / 1024 / 1024;
+  return `${todos.length} de ${LIMITES.archivos} archivos, el mayor de ${mayor.toFixed(1)} de ${LIMITES.bytesPorArchivo / 1024 / 1024} MiB; ${fijas} de ${LIMITES.redireccionesFijas} redirecciones fijas y ${dinamicas} de ${LIMITES.redireccionesDinamicas} dinámicas`;
 }
 
 /**
@@ -191,7 +207,7 @@ const archivoConfigDelRepo = () => {
 
 async function main(args) {
   const [orden, ...resto] = args;
-  if (orden === "preparar") {
+  if (orden === "preparar" || orden === "revisar") {
     const i = resto.indexOf("--dist");
     const dist = resolve(raiz, i >= 0 ? resto[i + 1] : "site/dist");
     const problemas = revisarSitio(dist);
@@ -199,6 +215,7 @@ async function main(args) {
       for (const p of problemas) console.error(`error: ${p}`);
       process.exit(1);
     }
+    if (orden === "revisar") return console.log(`Entra en los límites de Workers: ${usoDelSitio(dist)}.`);
     const version = { ...versionArmada(), armado: new Date().toISOString() };
     writeFileSync(join(dist, "version.json"), `${JSON.stringify(version, null, 2)}\n`);
     console.error(`version.json: app ${corto(version.app)}, ${Object.entries(version.repos).map(([r, c]) => `${r} ${corto(c)}`).join(", ")}`);
@@ -209,7 +226,7 @@ async function main(args) {
     return;
   }
   if (orden === "desplegar") return desplegar(resto);
-  console.error("uso: node tools/desplegar.mjs armar | preparar [--dist site/dist] | desplegar [--dry-run]");
+  console.error("uso: node tools/desplegar.mjs armar | preparar [--dist site/dist] | revisar [--dist site/dist] | desplegar [--dry-run]");
   process.exit(2);
 }
 

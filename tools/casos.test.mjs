@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { partesDeCasos, estructuraDeLista, idDeTitulo, erroresDeCasos, erroresDeEsenciales } from "./casos.mjs";
-import { aprobadaAntes, datosDe, diaLocal, faltaParaAprobar, fechaDeAprobacion, intentoSuficiente, juntarMarcas, leerIntento, leerMarcas, marcasNuevas, nivelDeCriterio, parLogrado, primerAprobado, recortarIntentos, sirveParaMarcar, usaEvaluacion } from "../site/src/lib/aprobacion.ts";
+import { aprobadaAntes, cubriaLoDeHoy, datosDe, diaLocal, faltaParaAprobar, fechaDeAprobacion, intentoSuficiente, juntarMarcas, leerIntento, leerMarcas, marcasNuevas, nivelDeCriterio, parLogrado, primerAprobado, recortarIntentos, usaEvaluacion } from "../site/src/lib/aprobacion.ts";
 import { prepararLista } from "../site/src/lib/evaluacion.ts";
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), "ejemplo-base/materias/leer/evaluacion");
@@ -215,21 +215,13 @@ test("una aprobación guardada vale aunque ya no estén los intentos o cambie la
   assert.equal(aprobadaAntes({ ...regla, clases: [1] }, d([tramo, { fecha: "2026-10-01T00:00:00.000Z" }])).fecha, "2026-10-01T00:00:00.000Z", "la más vieja de las que valen");
 });
 
-test("sirveParaMarcar: una aprobación más amplia sale solo de intentos que ya cubrían eso", () => {
-  const con = (...clases) => ({ ...regla, clases }), marca = [{ fecha: "2026-05-03T00:00:00.000Z", clases: [1, 2] }];
-  // Uno de antes, sin «cubre»: solo si no hay ninguna aprobación guardada.
-  assert.equal(sirveParaMarcar(regla, [], {}), true);
-  assert.equal(sirveParaMarcar(con(1, 2, 3), marca, {}), false);
-  assert.equal(sirveParaMarcar(regla, marca, {}), false);
-  for (const marcas of [[], marca]) {
-    assert.equal(sirveParaMarcar(con(1, 2, 3), marcas, { cubre: [1, 2] }), false);
-    assert.equal(sirveParaMarcar(regla, marcas, { cubre: [1, 2] }), false);
-    assert.equal(sirveParaMarcar(con(1, 2, 3), marcas, { cubre: [1, 2, 3, 4] }), true);
-    assert.equal(sirveParaMarcar(con(1, 2, 3), marcas, { cubre: "todo" }), true);
-    assert.equal(sirveParaMarcar(regla, marcas, { cubre: "todo" }), true);
-  }
-  // Lo que no se entiende es como si faltara.
-  assert.equal(sirveParaMarcar(regla, marca, { cubre: ["1"] }), false);
+test("cubriaLoDeHoy: si un intento dice que la evaluación ya cubría lo de hoy", () => {
+  const con = (...clases) => ({ ...regla, clases });
+  for (const [r, cubre, dice] of [
+    [con(1, 2, 3), [1, 2], false], [regla, [1, 2], false], [con(1, 2, 3), [1, 2, 3, 4], true], [con(1, 2, 3), "todo", true], [regla, "todo", true],
+    // Uno de antes no lo dice, y lo que no se entiende es como si faltara.
+    [regla, undefined, undefined], [regla, ["1"], undefined], [regla, [], undefined],
+  ]) assert.equal(cubriaLoDeHoy(r, { cubre }), dice, JSON.stringify(cubre));
   const guardado = { id: "x", caso: "A", fecha: "2026-05-03T00:00:00.000Z", casillas: {}, confianza: [] };
   assert.deepEqual(leerIntento({ ...guardado, cubre: [1, 2] }).cubre, [1, 2]);
   assert.ok(!("cubre" in leerIntento({ ...guardado, cubre: [] })));
@@ -237,7 +229,7 @@ test("sirveParaMarcar: una aprobación más amplia sale solo de intentos que ya 
 
 test("marcasNuevas: la aprobación se guarda una vez, sin moverle la fecha ni ampliarla", () => {
   // La prueba con que se aprobó se mira en el test que sigue.
-  const sinPrueba = (...x) => marcasNuevas(...x)?.map(({ prueba, ...m }) => m) ?? null;
+  const sinPrueba = (...x) => marcasNuevas(...x)?.map(({ prueba, sinCubre, ...m }) => m) ?? null;
   const mayo = (d) => `2026-05-${String(d).padStart(2, "0")}T10:00:00.000Z`;
   const vf = (fecha, mas = {}) => ({ fecha, puntaje: 4, total: 4, aprueba: 3, aprobado: true, ...mas });
   const soloVf = { ...regla, pares: [] }, con = (...clases) => ({ ...soloVf, clases });
@@ -274,6 +266,36 @@ test("marcasNuevas: la aprobación se guarda una vez, sin moverle la fecha ni am
   assert.deepEqual(sinPrueba(regla, muchos, par({ cubre: "todo" }), primera), [{ fecha: mayo(21) }, ...primera]);
 });
 
+test("una aprobación de intentos de antes: sigue valiendo, pero la marca y la página dicen que no se sabe qué cubría", () => {
+  // Introducción a la seguridad: hasta diciembre la evaluación cubría las clases 1 a 7 y se aprobaba con 23 de 28. Hoy cubre todo y pide 49 de 60.
+  const f = "2026-12-18T10:00:00.000Z", viejo = { fecha: f, puntaje: 24, total: 28, aprueba: 23, aprobado: true };
+  const par = [intento("a", "A", "2026-12-17T10:00:00.000Z"), intento("b", "A2", "2026-12-19T10:00:00.000Z")];
+  const deHoy = (x) => ({ ...x, cubre: "todo" }), nuevo = deHoy({ fecha: "2026-12-26T10:00:00.000Z", puntaje: 50, total: 60, aprueba: 49, criterios: 15, minimo: 2, aprobado: true });
+  const marcas = marcasNuevas(regla, [viejo], par, []);
+  assert.deepEqual(marcas, [{ fecha: par[1].fecha, prueba: { fecha: f, puntaje: 24, total: 28, aprueba: 23 }, sinCubre: true }]);
+  assert.deepEqual(leerMarcas(JSON.parse(JSON.stringify({ marcas }))), marcas);
+  const datos = datosDe([viejo], par, marcas);
+  assert.deepEqual(faltaParaAprobar(regla, datos), [], "no se le saca el aprobado");
+  assert.deepEqual(aprobadaAntes(regla, datos), marcas[0], "pero lo avisa, aunque hoy cumpla la regla");
+  assert.deepEqual(faltaParaAprobar({ ...regla, esenciales: [0, 1, 2] }, datosDe([], [], marcas)), [], "ni al cambiar la regla");
+  assert.equal(marcasNuevas(regla, [viejo], par, marcas), null, "una sola vez");
+
+  // Con la prueba de hoy y los casos de antes, sigue sin saberse. Con todo de hoy, se guarda otra y no avisa más.
+  assert.equal(marcasNuevas(regla, [viejo, nuevo], par, marcas), null);
+  const parDeHoy = [intento("c", "A", "2026-12-27T10:00:00.000Z"), intento("d", "A2", "2026-12-28T10:00:00.000Z")].map(deHoy);
+  const despues = marcasNuevas(regla, [viejo, nuevo], [...par, ...parDeHoy], marcas), { aprobado, ...dice } = nuevo;
+  const comprobada = { fecha: parDeHoy[1].fecha, prueba: dice };
+  assert.deepEqual(despues, [comprobada, ...marcas]);
+  assert.equal(aprobadaAntes(regla, datosDe([viejo, nuevo], [...par, ...parDeHoy], despues)), undefined);
+  assert.equal(marcasNuevas(regla, [viejo, nuevo], [...par, ...parDeHoy], despues), null);
+  assert.deepEqual(aprobadaAntes(regla, datosDe([], [], despues)), comprobada, "sin los intentos, la fecha es la de la comprobada");
+  // Quien rinde todo hoy por primera vez no ve ningún aviso.
+  assert.ok(!("sinCubre" in marcasNuevas(regla, [nuevo], parDeHoy, [])[0]));
+  // Al juntar no se mezclan: ni la vieja le corre la fecha a la comprobada, ni la comprobada la borra.
+  assert.deepEqual(juntarMarcas([comprobada], marcas), despues);
+  assert.deepEqual(juntarMarcas(marcas, [comprobada]), despues);
+});
+
 test("la marca guarda con qué prueba se aprobó: lo que dice el intento, sin suponer ni volver a calcular", () => {
   const f = "2026-12-18T10:00:00.000Z", soloVf = { ...regla, pares: [] };
   // Pensamiento crítico: 16 de 20 con 5 criterios. Este intento aprobó con un criterio en 0, antes de que se pidieran 2 en cada uno.
@@ -282,9 +304,9 @@ test("la marca guarda con qué prueba se aprobó: lo que dice el intento, sin su
   const registro = { id: "r", fecha: "2026-12-18T09:59:59.900Z", repaso: false, respuestas };
   assert.deepEqual(faltaParaAprobar(soloVf, datosDe([viejo], [], [])), []);
   const prueba = { fecha: f, puntaje: 16, total: 20, aprueba: 16 };
-  assert.deepEqual(marcasNuevas(soloVf, [viejo], [], []), [{ fecha: f, prueba }], "sin sus respuestas, no dice los criterios");
+  assert.deepEqual(marcasNuevas(soloVf, [viejo], [], []), [{ fecha: f, prueba, sinCubre: true }], "sin sus respuestas, no dice los criterios");
   const [marca] = marcasNuevas(soloVf, [viejo], [], [], [registro]);
-  assert.deepEqual(marca, { fecha: f, prueba: { ...prueba, criterios: 5 } }, "el mínimo no se sabe: falta");
+  assert.deepEqual(marca, { fecha: f, prueba: { ...prueba, criterios: 5 }, sinCubre: true }, "el mínimo no se sabe: falta");
   // Unas respuestas que no son las de ese intento no sirven, y si hay dos iguales no se elige.
   for (const r of [[{ ...registro, repaso: true }], [{ ...registro, fecha: "2026-12-18T09:00:00.000Z" }], [{ ...registro, respuestas: { ...respuestas, "vf-e-01": "bien" } }], [{ ...registro, respuestas: { "vf-a-01": "bien" } }], [registro, { ...registro, id: "s" }]])
     assert.deepEqual(marcasNuevas(soloVf, [viejo], [], [], r)[0].prueba, prueba);
@@ -302,7 +324,8 @@ test("la marca guarda con qué prueba se aprobó: lo que dice el intento, sin su
 
   // Al juntar, queda la prueba de la más vieja; con la misma fecha, la que dice más, en cualquier orden.
   const masNueva = { fecha: "2026-12-25T10:00:00.000Z", prueba: dice };
-  for (const x of [[[marca], [masNueva]], [[masNueva], [marca]], [[marca], [{ fecha: f, prueba }]], [[{ fecha: f, prueba }], [marca]], [[{ fecha: f }], [marca]]]) assert.deepEqual(juntarMarcas(...x), [marca]);
+  const { sinCubre: _, ...m } = marca;
+  for (const x of [[[m], [masNueva]], [[masNueva], [m]], [[m], [{ fecha: f, prueba }]], [[{ fecha: f, prueba }], [m]], [[{ fecha: f }], [m]]]) assert.deepEqual(juntarMarcas(...x), [m]);
 
   // Recortar conserva el primer aprobado de cada prueba distinta.
   let lista = [viejo, { ...nuevo, fecha: "2026-12-23T10:00:00.000Z" }, { ...nuevo, fecha: "2026-12-24T10:00:00.000Z" }];

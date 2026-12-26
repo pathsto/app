@@ -167,6 +167,9 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       estado.replaceChildren(p, ul);
     }
     estado.classList.toggle("ok", falta.length === 0);
+    // Quien ya aprobó lo ve primero, debajo del título; lo que falta va después de lo que se pide.
+    const titulo = raiz.querySelector("#regla-titulo");
+    if (!falta.length && titulo && titulo.nextElementSibling !== estado) titulo.after(estado);
     estado.hidden = false;
   };
 

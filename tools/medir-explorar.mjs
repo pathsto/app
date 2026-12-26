@@ -5,21 +5,21 @@
 //
 // Uso: node tools/medir-explorar.mjs [--dist <carpeta>] [--cpu <veces más lenta>] [palabras a buscar…]
 import { createServer } from "node:http";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 import { raiz } from "./carrera.mjs";
+import { archivoServido } from "./servido.mjs";
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { dist: { type: "string" }, cpu: { type: "string", default: "4" } } });
 const dist = resolve(values.dist ?? join(raiz, "site/dist"));
 if (!existsSync(join(dist, "explorar/index.html"))) throw new Error(`no está el explorador en ${dist}: armá el sitio con npm run build`);
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const srv = createServer((req, res) => {
-  let archivo = join(dist, decodeURIComponent(new URL(req.url, "http://x").pathname));
-  if (existsSync(archivo) && statSync(archivo).isDirectory()) archivo = join(archivo, "index.html");
-  if (!archivo.startsWith(dist) || !existsSync(archivo)) return res.writeHead(404).end();
+  const archivo = archivoServido(dist, req.url);
+  if (!archivo) return res.writeHead(404).end();
   const tipo = TIPOS[extname(archivo)] ?? "application/octet-stream";
   const datos = readFileSync(archivo);
   const comprimir = /text|json|svg/.test(tipo);

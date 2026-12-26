@@ -13,7 +13,7 @@
 // Las clases para profundizar no cuentan para aprobar ni para habilitar, se vean o no (docs/formato.md). Un tramo que solo
 // tiene de esas no frena a los que lo piden: les pasa lo que él pide, también en cadena. Se aprueba al terminarlas todas o, si
 // tiene evaluación, con su regla.
-import { desafiosPasados, empezoEvaluacion, faltaParaAprobar, sinDatos, usaEvaluacion, type DatosEvaluacion, type Falta, type ReglaEvaluacion } from "./aprobacion.ts";
+import { aprobadaAntes, aprobadaEntera, desafiosPasados, empezoEvaluacion, faltaParaAprobar, sinDatos, usaEvaluacion, type DatosEvaluacion, type Falta, type ReglaEvaluacion } from "./aprobacion.ts";
 
 export interface MateriaDelPlan {
   id: string;
@@ -69,6 +69,8 @@ export interface AvanceMateria {
   todoOculto?: true;
   /** En una materia con evaluación: qué le falta para que cuente como aprobada para vos (vacío si ya cuenta). */
   faltaEvaluacion?: Falta[];
+  /** Si la evaluación cuenta como aprobada solo por la aprobación guardada: cuándo (ver aprobadaAntes en aprobacion.ts). */
+  aprobadaAntes?: string;
   /** Si tiene desafíos escritos: de cuántos marcó que pasó las pruebas. */
   desafios?: { pasados: number; total: number };
   /**
@@ -126,20 +128,23 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       const desafios = escritos.length ? { pasados: desafiosPasados({ desafios: escritos }, datos), total: escritos.length } : undefined;
       if (usaEvaluacion(m.evaluacion) && m.ambito) {
         const faltaEvaluacion = faltaParaAprobar(m.evaluacion, datos ?? sinDatos());
+        // Aprobó el tramo entero cuando la evaluación lo cubría: queda, aunque ahora cubra solo algunas clases.
+        const entera = aprobadaEntera(m.evaluacion, datos)?.fecha;
+        const antes = entera ?? aprobadaAntes(m.evaluacion, datos ?? sinDatos())?.fecha;
         const algo = m.clases.some((c) => pasos(c) > 0) || empezoEvaluacion(datos);
         const enTramo = m.evaluacion.clases;
-        if (enTramo?.length) {
+        if (enTramo?.length && !entera) {
           // Las clases fuera del tramo se aprueban como siempre: todas publicadas y terminadas, sin las de profundizar.
           const resto = m.clases.filter((c) => !enTramo.includes(c.numero) && !profunda(c));
           const restoEnPrograma = m.clasesEnPrograma - new Set([...enTramo, ...(m.profundizar ?? [])]).size;
           const tramo = { clases: enTramo, aprobado: faltaEvaluacion.length === 0, restoTerminado: resto.length >= restoEnPrograma && resto.every(hecha), ...(restoEnPrograma > 0 ? {} : { sinResto: true as const }) };
-          return [m.id, { aprobada: tramo.aprobado && tramo.restoTerminado, algo, ...cuentas, faltaEvaluacion, desafios, tramo }];
+          return [m.id, { aprobada: tramo.aprobado && tramo.restoTerminado, algo, ...cuentas, faltaEvaluacion, antes, desafios, tramo }];
         }
-        return [m.id, { aprobada: faltaEvaluacion.length === 0, algo, ...cuentas, faltaEvaluacion, desafios, tramo: undefined }];
+        return [m.id, { aprobada: faltaEvaluacion.length === 0, algo, ...cuentas, faltaEvaluacion, antes, desafios, tramo: undefined }];
       }
       const algo = m.clases.some((c) => pasos(c) > 0) || !!desafios?.pasados;
       const aprobada = publicadasHechas && !sinPublicar;
-      return [m.id, { aprobada, algo, ...cuentas, faltaEvaluacion: undefined as Falta[] | undefined, desafios, tramo: undefined }];
+      return [m.id, { aprobada, algo, ...cuentas, faltaEvaluacion: undefined as Falta[] | undefined, antes: undefined as string | undefined, desafios, tramo: undefined }];
     }),
   );
   // Lo que pide cada una, con lo que pide una que es todo para profundizar en su lugar. Aprobar esa tampoco cambia lo habilitado.
@@ -179,6 +184,7 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       ...(!p.aprobada && p.quedanClases ? { quedanClases: true as const } : {}),
       ...(m.clases.length && !p.clasesPublicadas ? { todoOculto: true as const } : {}),
       ...(p.faltaEvaluacion ? { faltaEvaluacion: p.faltaEvaluacion } : {}),
+      ...(p.antes ? { aprobadaAntes: p.antes } : {}),
       ...(p.desafios ? { desafios: p.desafios } : {}),
       ...(p.tramo ? { tramo: p.tramo } : {}),
     });

@@ -9,7 +9,7 @@ El recorrido de navegador del sitio con el contenido real crece con cada clase: 
 | Trabajo | Qué hace |
 |---|---|
 | Sitio de ejemplo | Arma el sitio de ejemplo y lo recorre entero |
-| Tests y armado | Tipos, tests, traducciones y el sitio con el contenido real, una sola vez. Lo deja como artefacto, con la lista de pruebas (`plan.json`) |
+| Tests y armado | Tipos, tests, traducciones y el sitio con el contenido real, una sola vez. Falla si no entra en los límites de Workers, como el despliegue (`tools/desplegar.mjs revisar`). Lo deja como artefacto, con la lista de pruebas (`plan.json`) |
 | Recorrido, parte N | Baja ese sitio y hace sus pruebas. Son 10, en paralelo |
 | Tests y sitio | Falla si un trabajo de los anteriores falló, se canceló, se salteó o falta, o si la cobertura no es completa |
 
@@ -23,6 +23,6 @@ El recorrido de navegador del sitio con el contenido real crece con cada clase: 
 
 ```sh
 npm run probar:navegador                                                  # todo, en un solo proceso
-node tools/probar-navegador.mjs --parte 2 --de 10 --registro parte-2.json  # una parte
+node tools/probar-navegador.mjs --parte 2 --de 10 --registro parte-2.json # una parte
 node tools/probar-navegador.mjs --listar plan.json                        # qué se prueba, sin abrir el navegador
 ```

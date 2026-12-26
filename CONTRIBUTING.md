@@ -7,7 +7,7 @@ Este repo sigue la [guía general de Paths To](https://github.com/pathsto/.githu
 ## Las guías
 
 - [README](README.md): qué hay, de dónde sale el contenido, cómo se suma un camino, cómo correrla y cómo probarla.
-- [docs/](docs/): el formato de los caminos y tramos ([formato.md](docs/formato.md)), los tramos comunes ([tramos-comunes.md](docs/tramos-comunes.md)), las cápsulas ([capsulas.md](docs/capsulas.md)), los idiomas ([idiomas.md](docs/idiomas.md)), la evaluación ([evaluacion.md](docs/evaluacion.md)), el diseño ([diseno.md](docs/diseno.md)), el peso de las páginas ([peso.md](docs/peso.md)) y lo demás.
+- [docs/](docs/): el formato de los caminos y tramos ([formato.md](docs/formato.md)), los tramos comunes ([tramos-comunes.md](docs/tramos-comunes.md)), las cápsulas ([capsulas.md](docs/capsulas.md)), el buscador ([explorar.md](docs/explorar.md)), los idiomas ([idiomas.md](docs/idiomas.md)), la evaluación ([evaluacion.md](docs/evaluacion.md)), el diseño ([diseno.md](docs/diseno.md)), el peso de las páginas ([peso.md](docs/peso.md)) y lo demás.
 
 ## Correrla y probarla
 

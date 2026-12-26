@@ -105,6 +105,7 @@
     "ritmo": "You choose what to study and when to come back. Assessments along each path help you decide whether to move on or practice a little more.",
     "abierto": "Examples and exercises can change as the way we work changes. You can suggest improvements or reuse the material under its license.",
     "pie": "Paths, shortcuts and capsules for independent study.",
+    "explorar": "Search all the material",
     "verOferta": "See what you can study",
     "pieSimple": "Paths and capsules for independent study.",
     "fuentes": "Materials on GitHub",
@@ -666,6 +667,8 @@
       "casos": "Solve a practice case and, on another day, its variant (another situation that measures the same thing). Both times, check your answer with the checklist and meet everything essential.",
       "nota": "Each part counts on its own: doing very well in one does not make up for another one you are missing. This pass is for you, to know whether you are ready to move on: it is not a degree and it does not pass the {{camino}}.",
       "aprobada": "You have done it all: the {{tramo}} counts as passed for you.",
+      "cuenta": "The {{tramo}} counts as passed for you.",
+      "aprobadaAntes": "With what you’d done by {fecha}, you met what the assessment asked for. If anything was added later, it hasn’t been assessed.",
       "falta": "To pass this {{tramo}} you still need to:",
       "faltaVf": "pass the {{tramo}} quiz",
       "faltaCasos": "solve a practice case and, on another day, its variant (another situation that measures the same thing), meeting everything essential on the checklist both times"
@@ -893,6 +896,7 @@
       "disponibleSin": "it has no prerequisites.",
       "bloqueada": "{faltan}",
       "aprobadaEvaluacion": "you did everything it asks for to pass.",
+      "aprobadaAntes": "with what you’d done by {fecha}, you met what the assessment asked for. If anything was added later, it hasn’t been assessed.",
       "faltaEvaluacion": "To pass it you still need to: {lista}.",
       "desafios": "Challenges for practice: {pasados} of {n} with the tests passed.",
       "faltaTramo": {
@@ -1023,7 +1027,50 @@
     },
     "dondeLlave": "Your progress is in this browser and, encrypted, with your key {nombre}: you see the same on your other devices."
   },
+  "explorar": {
+    "titulo": "Explore",
+    "descripcion": "Search by topic or by what you want to be able to do, and go straight in: there’s nothing to finish first.",
+    "etiqueta": "What do you want to learn or be able to do?",
+    "ayuda": "For example: “passwords”, “calculate a probability” or “test an agent”.",
+    "buscar": "Search",
+    "tipo": "Type of content",
+    "todos": "All",
+    "filtros": {
+      "camino": "{{Caminos}}",
+      "tramo": "{{Tramos}}",
+      "clase": "Classes",
+      "desafio": "Challenges",
+      "atajo": "Shortcuts",
+      "capsula": "Capsules"
+    },
+    "tipos": {
+      "camino": "{{Camino}}",
+      "tramo": "{{Tramo}}",
+      "clase": "Class",
+      "desafio": "Challenge",
+      "atajo": "Shortcut",
+      "capsula": "Capsule"
+    },
+    "resultados": "Results",
+    "buscando": "Searching…",
+    "encontrados": {
+      "one": "1 result",
+      "other": "{n} results"
+    },
+    "nada": "We found nothing for that search.",
+    "nadaAyuda": "Try fewer words or a similar one.",
+    "nadaTipo": "There are results of other types.",
+    "verTodos": "Search everything",
+    "capacidad": "So you can:",
+    "original": "In {original}, not translated yet",
+    "mas": "Show more results",
+    "error": "The search couldn’t load. Check your connection.",
+    "reintentar": "Try again",
+    "sinJs": "The search needs JavaScript. Without it you can browse all the material from here.",
+    "recorrer": "Browse without searching"
+  },
   "encabezado": {
+    "explorar": "Explore",
     "avance": "My progress",
     "nav": "Main",
     "inicio": "Paths To, home",
@@ -1105,6 +1152,37 @@
       "solucion": "Solution",
       "memoria": "From memory"
     }
+  },
+  "recorridos": {
+    "titulo": "How do you want to do it?",
+    "nota": "You can switch whenever you like: nothing you’ve done gets erased.",
+    "nombre": "Quick path",
+    "completo": "Full · {tiempo}",
+    "rapido": "Quick · {tiempo}",
+    "minutos": "about {n} min",
+    "horas": "about {n} h",
+    "lecciones": { "one": "1 lesson", "other": "{n} lessons" },
+    "conCierre": { "one": "1 lesson, with the final project you choose", "other": "{n} lessons, with the final project you choose" },
+    "optativas": { "one": "1 more is optional.", "other": "{n} more are optional." },
+    "mismoOrden": "{lecciones} in the same order",
+    "termina": ", ending with the {cierre}",
+    "ahoraCompleto": "You’re now on the full path.",
+    "ahoraRapido": "You’re now on the quick path.",
+    "verTodas": "Show all {n} lessons",
+    "soloRapido": "Show only the quick path",
+    "cambiar": "Change",
+    "afuera": "This lesson isn’t on the quick path. You can still read it.",
+    "volver": "Back to the path",
+    "antes": "Before you start · {min}",
+    "vieneDe": "Comes from:",
+    "fuera": "Outside the quick path",
+    "cierre": "The final project",
+    "terminaste": "You finished the quick path.",
+    "hechas": "{n} of {total} in the quick path",
+    "yaCompleto": "You already finished the full path.",
+    "faltan": { "one": "1 lesson left to finish the full path.", "other": "{n} lessons left to finish the full path." },
+    "masHechas": { "one": "You did 1 more lesson outside the quick path.", "other": "You did {n} more lessons outside the quick path." },
+    "alCompleto": "Switch to the full path"
   },
   "lecciones": {
     "cita": "“{titulo}”",

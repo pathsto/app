@@ -337,6 +337,19 @@ test("tramo: la regla aprueba sus clases, y la materia pide además terminar las
   assert.equal(a.get("seg").estado, "en-curso");
   assert.equal(a.get("seg").tramo.restoTerminado, true);
 
+  // Con la aprobación guardada de esas clases: igual, y dice desde cuándo.
+  const fecha = "2026-05-03T10:00:00.000Z", marca = (m) => () => ({ verdaderoFalso: false, intentos: [], desafios: [], aprobadas: [m] });
+  a = avanceDeCarrera(plan, progreso({}), marca({ fecha, clases: [1, 2] }));
+  assert.deepEqual([a.get("seg").estado, a.get("seg").aprobadaAntes, a.get("seg").tramo.aprobado], ["en-curso", fecha, true], "la marca sola ya es haber empezado");
+  assert.equal(a.get("cripto").estado, "bloqueada");
+  // Si lo que se aprobó era el tramo entero, sigue aprobado aunque la evaluación ahora cubra solo algunas clases.
+  a = avanceDeCarrera(plan, progreso({}), marca({ fecha }));
+  assert.deepEqual([a.get("seg").estado, a.get("seg").aprobadaAntes, a.get("seg").tramo], ["aprobada", fecha, undefined]);
+  assert.equal(a.get("cripto").estado, "disponible");
+  // También si hoy cumple la regla de esas clases: dice desde cuándo está aprobado el tramo entero.
+  a = avanceDeCarrera(plan, progreso({}), () => ({ ...marca({ fecha })(), verdaderoFalso: true }));
+  assert.deepEqual([a.get("seg").estado, a.get("seg").aprobadaAntes], ["aprobada", fecha]);
+
   // Sin tramo, la materia no lleva tramo.
   assert.equal(avanceDeCarrera([materia("x", 1, [], { ambito: "una", clasesEnPrograma: 1, clases: [], evaluacion: { ...regla, clases: undefined } })], progreso({})).get("x").tramo, undefined);
 });

@@ -349,6 +349,7 @@ html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampli
 .gufa-lista-resultado-titulo { font-weight: 800; margin: 0; }
 .gufa-evaluarte-estado { font-weight: 700; }
 .gufa-evaluarte-estado.ok { color: var(--ok); }
+#regla-titulo + .gufa-evaluarte-estado { margin-block: .25rem 1rem; }
 /* «Pasé las pruebas», en la página de un desafío */
 .gufa-pruebas-desafio [hidden] { display: none !important; }
 .gufa-pruebas-desafio .gufa-nota { display: block; }

@@ -1132,7 +1132,8 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
   // --- De dónde sale el avance: de este navegador (con lo que haya traído la llave, si hay una).
   const hechos = pasosLocales(catalogo);
-  const evaluaciones = evaluacionesLocales(catalogoEv);
+  const reglas = new Map(Object.values(datos.planes).flatMap((plan) => plan.flatMap((m) => (m.evaluacion && m.ambito ? [[`${m.ambito} ${m.id}`, m.evaluacion] as const] : []))));
+  const evaluaciones = evaluacionesLocales(catalogoEv, reglas);
   const fechas = Promise.resolve(fechasLocales(catalogo));
   // Cuándo tocó cada clase por última vez: "<ámbito> <clase>" → fecha.
   const ultimas = new Map<string, string | null>(catalogo.map(({ ambito, clase, antes }) => [`${ambito} ${clase}`, ultimaFecha(estadoLocal(ambito, clase, antes))]));
@@ -1519,13 +1520,17 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     // Algunas de sus clases son para profundizar: no cuentan para aprobar.
     const mezcla = !!m.profundizar?.length && !soloProfundizar(m);
     const faltaEv = conFalta && a.faltaEvaluacion?.length ? a.faltaEvaluacion.map((f) => FALTA[f]).join("; ") : "";
+    // Aprobada antes de que cambiara lo que pide, o con intentos que ya no están: desde cuándo.
+    const desde = a.aprobadaAntes && { fecha: new Intl.DateTimeFormat(t.idioma, { dateStyle: "long" }).format(new Date(a.aprobadaAntes)) };
+    const antes = desde ? ` ${t("evaluarte.regla.aprobadaAntes", desde)}` : "";
     switch (a.estado) {
       case "aprobada":
-        if (tramo) return `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)}${tramo.sinResto ? "" : ` ${t("avance.largo.restoTerminado")}`}${desafios}`;
+        if (tramo) return `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)}${antes}${tramo.sinResto ? "" : ` ${t("avance.largo.restoTerminado")}`}${desafios}`;
+        if (desde) return t("avance.largo.aprobadaAntes", desde) + desafios;
         return (a.faltaEvaluacion ? t("avance.largo.aprobadaEvaluacion") : mezcla ? t("profundizar.aprobado", { n: m.clasesEnPrograma - m.profundizar!.length }) : t("avance.largo.aprobada", { n: m.clasesEnPrograma })) + desafios;
       case "en-curso":
         return (
-          (tramo?.aprobado ? `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)} ` : "") +
+          (tramo?.aprobado ? `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)}${antes} ` : "") +
           (a.todoOculto ? "" : t("avance.largo.enCurso", {
             clases: t("avance.largo.clases", { n: a.clasesPublicadas, hechas: a.clasesHechas }),
             pasos: t("avance.largo.pasos", { n: a.pasosPublicados, hechas: a.pasosHechos }),

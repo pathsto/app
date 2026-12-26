@@ -2,10 +2,11 @@
 // estáticos de Workers, y lo que necesita Workers Builds (el comando de armado y la versión de Node).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { caminosClonados, revisarRedirects, revisarSitio, reposDeContenido, LIMITES, commitDeLaApp, versionArmada } from "./desplegar.mjs";
+import { caminosClonados, revisarRedirects, revisarSitio, usoDelSitio, reposDeContenido, LIMITES, commitDeLaApp, versionArmada } from "./desplegar.mjs";
 import { raiz } from "./carrera.mjs";
 
 test("revisarRedirects: el formato y los límites de Workers", () => {
@@ -23,6 +24,14 @@ test("revisarSitio: un sitio chico pasa; el _redirects que arma astro.config.mjs
     writeFileSync(join(dir, "a/index.html"), "<p>hola</p>");
     writeFileSync(join(dir, "_redirects"), "# Las direcciones de antes\n/materias/x /c/tramos/x/ 301\n/materias/x/ /c/tramos/x/ 301\n");
     assert.deepEqual(revisarSitio(dir), []);
+    assert.match(usoDelSitio(dir), /^2 de 20000 archivos.* 2 de 2000 redirecciones fijas y 0 de 100 dinámicas$/);
+    const revisar = () => spawnSync(process.execPath, ["tools/desplegar.mjs", "revisar", "--dist", dir], { cwd: raiz, encoding: "utf8" });
+    assert.equal(revisar().status, 0);
+    assert.ok(!existsSync(join(dir, "version.json")), "revisar no escribe nada");
+    writeFileSync(join(dir, "_redirects"), Array.from({ length: LIMITES.redireccionesFijas + 1 }, (_, i) => `/v/${i} /n/${i}/ 301\n`).join(""));
+    const pasado = revisar();
+    assert.equal(pasado.status, 1, "el CI se corta si no entra");
+    assert.match(pasado.stderr, /2001 redirecciones fijas y Workers acepta 2000/);
     writeFileSync(join(dir, "_redirects"), "/materias/x\n");
     assert.equal(revisarSitio(dir).length, 1);
   } finally {

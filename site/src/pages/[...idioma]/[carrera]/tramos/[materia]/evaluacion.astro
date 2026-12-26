@@ -3,7 +3,7 @@
 // navegador sortea cada intento, lo corrige y muestra las explicaciones (ver lib/verdadero-falso-cliente.ts).
 import Pagina from "../../../../../layouts/Pagina.astro";
 import AvisoIdioma from "../../../../../components/AvisoIdioma.astro";
-import { idiomas, parametroIdioma, urlEn, todasLasMaterias, verdaderoFalso, estadoEvaluacion, md, mdLinea, nombreDeIdioma, numero, coberturaDe, type Materia } from "../../../../../lib/contenido";
+import { idiomas, parametroIdioma, urlEn, todasLasMaterias, verdaderoFalso, estadoEvaluacion, md, mdLinea, nombreDeIdioma, numero, coberturaDe, reglaEvaluacion, type Materia } from "../../../../../lib/contenido";
 import { pruebaParcial } from "../../../../../lib/cobertura";
 import { traductor } from "../../../../../lib/textos";
 import { textoRequisito } from "../../../../../lib/verdadero-falso";
@@ -53,6 +53,7 @@ const criterios = vf.criterios.map((c) => ({
     data-requisito={requisito}
     data-volver={urlEn(idioma)(materia.carrera, "tramos", materia.id)}
     data-evaluarte={volver}
+    data-regla={JSON.stringify(reglaEvaluacion(materia))}
     data-fuera={cob.modo === "parcial" ? JSON.stringify(cob.vfFuera) : undefined}
     data-aprueba-parcial={cob.modo === "parcial" ? parcial.aprueba : undefined}
     data-por-criterio-parcial={cob.modo === "parcial" ? parcial.porCriterio : undefined}

@@ -94,24 +94,47 @@ async function probar(navegador, pre, width, caso) {
   // Lo guardado antes de que existiera la marca: 20 intentos, y el primero es el único aprobado. Rinde de nuevo sin pasar por otra página.
   // Ese aprobó con otra prueba, de 23 de 28: no se le saca, pero no se sabe qué cubría y las páginas lo avisan.
   const viejos = [vf(hace(60), true, { puntaje: 24, total: 28, aprueba: 23 }), ...Array.from({ length: 19 }, (_, i) => vf(hace(50 - i), false, i % 2 ? { parcial: true } : {}))];
-  await poner(A, { [CLAVE]: { intentos: viejos }, [`${CLAVE}:intentos`]: casos(58, 55) });
+  const evidencia = casos(58, 55), aprobo = evidencia.intentos[1].fecha;
+  await poner(A, { [CLAVE]: { intentos: viejos }, [`${CLAVE}:intentos`]: evidencia });
   await rendir(A);
   // La marca dice con qué prueba se aprobó: lo que decía el intento, que no guardaba los criterios ni el mínimo.
   const { aprobado: _, ...prueba } = viejos[0];
-  const marca = { marcas: [{ fecha: hace(55), prueba, sinCubre: true }] };
-  const mismoDia = (x) => x?.marcas.map((m) => ({ ...m, fecha: m.fecha.slice(0, 16) }));
-  assert.deepEqual(mismoDia(await leer(A, MARCA)), mismoDia(marca), `${caso}: la marca se guarda al corregir, con la fecha de los intentos`);
+  const marca = { marcas: [{ fecha: aprobo, prueba, sinCubre: true }] };
+  assert.deepEqual(await leer(A, MARCA), marca, `${caso}: la marca se guarda al corregir, con la fecha de los intentos`);
   assert.deepEqual((await leer(A, CLAVE)).intentos.map((i) => i.aprobado).filter(Boolean).length, 1, `${caso}: el aprobado no se recorta`);
   await rendir(A);
   await rendir(A);
   assert.equal((await leer(A, CLAVE)).intentos.length, 21);
   await estado(A, "aprobado y más de 20 sin aprobar", true, true);
 
+  // El recorte, con más intentos guardados que los que quedan: el aprobado y 25 sin aprobar. Al rendir otra vez quedan el
+  // aprobado y los últimos 20, y después de recargar siguen la marca y la prueba con que se aprobó.
+  const reprobados = Array.from({ length: 25 }, (_, i) => vf(hace(30 - i), false, { cubre: "todo" }));
+  await poner(A, { [CLAVE]: { intentos: [viejos[0], ...reprobados] }, [`${CLAVE}:intentos`]: evidencia, [MARCA]: null });
+  await rendir(A);
+  const recortados = (await leer(A, CLAVE)).intentos;
+  assert.equal(recortados.length, 21, `${caso}: de 26 y uno nuevo quedan 21`);
+  assert.deepEqual(recortados.slice(0, 20), [viejos[0], ...reprobados.slice(-19)], `${caso}: el aprobado y los últimos`);
+  assert.equal(recortados[20].aprobado, false);
+  await estado(A, "recortado, con el aprobado", true, true);
+  assert.deepEqual(await leer(A, MARCA), marca, `${caso}: recortado: la marca y con qué prueba se aprobó`);
+  assert.deepEqual((await leer(A, CLAVE)).intentos, recortados, `${caso}: abrir las páginas no cambia los intentos`);
+
+  // Una versión vieja del sitio recortó también el aprobado: queda la marca, con 20 intentos sin aprobar.
+  await poner(A, { [CLAVE]: { intentos: reprobados.slice(-20) } });
+  await rendir(A);
+  const sinAprobado = (await leer(A, CLAVE)).intentos;
+  assert.deepEqual([sinAprobado.length, sinAprobado.some((i) => i.aprobado)], [20, false], `${caso}: quedan 20, ninguno aprobado`);
+  assert.deepEqual(sinAprobado.slice(0, 19), reprobados.slice(-19), `${caso}: sale el más viejo`);
+  assert.ok(sinAprobado[19].fecha > recortados[20].fecha, `${caso}: y entra el nuevo`);
+  await estado(A, "recortado, sin el aprobado", true, true);
+  assert.deepEqual(await leer(A, MARCA), marca, `${caso}: sin el aprobado: la marca y con qué prueba se aprobó`);
+
   // Cambia lo que pide la evaluación: acá, los intentos dejan de alcanzar. Sigue aprobado y dice desde cuándo.
   const guardado = await leer(A, `${CLAVE}:intentos`);
   await poner(A, { [`${CLAVE}:intentos`]: { intentos: guardado.intentos.map((i) => ({ ...i, casillas: {} })) } });
   const dice = await estado(A, "cambió lo que pide", true, true);
-  assert.ok(dice.includes(new Intl.DateTimeFormat(en ? "en" : "es", { dateStyle: "long" }).format(new Date(hace(55)))), `${caso}: ${dice}`);
+  assert.ok(dice.includes(new Intl.DateTimeFormat(en ? "en" : "es", { dateStyle: "long" }).format(new Date(aprobo))), `${caso}: ${dice}`);
 
   // El respaldo: se baja acá y se sube en otro navegador, que ya tenía una aprobación más nueva.
   const bajada = A.waitForEvent("download");
@@ -121,7 +144,7 @@ async function probar(navegador, pre, width, caso) {
   await poner(B, { [MARCA]: { marcas: [{ fecha: hace(3), sinCubre: true }] } });
   await ir(B, "mi-avance/");
   await Promise.all([B.waitForEvent("load"), B.locator("[data-subir]").setInputFiles({ name: "avance.json", mimeType: "application/json", buffer: await import("node:fs").then((fs) => fs.readFileSync(archivo)) })]);
-  assert.deepEqual(mismoDia(await leer(B, MARCA)), mismoDia(marca), `${caso}: con el respaldo, la fecha más vieja`);
+  assert.deepEqual(await leer(B, MARCA), marca, `${caso}: con el respaldo, la fecha más vieja`);
   await estado(B, "respaldo", true, true);
 
   // La llave: este navegador la crea; otro, con una aprobación más nueva, la recupera. Queda la más vieja en los dos.
@@ -133,7 +156,7 @@ async function probar(navegador, pre, width, caso) {
   await ir(C, "mi-avance/");
   await C.locator("#recuperar-link").fill(link);
   await Promise.all([C.waitForEvent("load"), C.locator("#recuperar-link").press("Enter")]);
-  assert.deepEqual(mismoDia(await leer(C, MARCA)), mismoDia(marca), `${caso}: con la llave, la fecha más vieja`);
+  assert.deepEqual(await leer(C, MARCA), marca, `${caso}: con la llave, la fecha más vieja`);
   await estado(C, "otro dispositivo", true, true);
 
   // Salir borra también la marca, y no vuelve al abrir otra vez las páginas.
@@ -174,19 +197,20 @@ async function probar(navegador, pre, width, caso) {
   const ids = await C.locator(".gufa-vf-afirmacion").evaluateAll((xs) => xs.map((x) => x.dataset.id)), criterioDe = (x) => x.replace(/-[^-]+$/, "");
   const primero = ids.filter((x) => criterioDe(x) === criterioDe(ids[0])).slice(0, 2), segundo = ids.filter((x) => criterioDe(x) !== criterioDe(ids[0])).slice(0, 2);
   const flojo = { fecha: hace(30), puntaje: 2, total: 4, aprueba: 2, aprobado: true };
+  const susCasos = casos(28, 26);
   await poner(C, {
     [MARCA]: null,
     [CLAVE]: { intentos: [flojo] },
-    [`${CLAVE}:intentos`]: casos(28, 26),
+    [`${CLAVE}:intentos`]: susCasos,
     [`${CLAVE}:respuestas`]: { respuestas: [{ id: "viejas", fecha: flojo.fecha, repaso: false, respuestas: Object.fromEntries([...primero.map((x) => [x, "bien"]), ...segundo.map((x) => [x, "no-se"])]) }] },
   });
   await estado(C, "aprobado sin el mínimo de hoy", true, true);
-  const { aprobado: ___, ...flojoDice } = flojo, conSuPrueba = { marcas: [{ fecha: casos(28, 26).intentos[1].fecha, prueba: { ...flojoDice, criterios: 2 }, sinCubre: true }] };
-  assert.deepEqual(mismoDia(await leer(C, MARCA)), mismoDia(conSuPrueba), `${caso}: aprobado sin el mínimo de hoy: la marca`);
+  const { aprobado: ___, ...flojoDice } = flojo, conSuPrueba = { marcas: [{ fecha: susCasos.intentos[1].fecha, prueba: { ...flojoDice, criterios: 2 }, sinCubre: true }] };
+  assert.deepEqual(await leer(C, MARCA), conSuPrueba, `${caso}: aprobado sin el mínimo de hoy: la marca`);
   await poner(C, { [CLAVE]: { intentos: Array.from({ length: 20 }, (_, i) => vf(hace(20 - i * 0.5), false)) }, [`${CLAVE}:respuestas`]: null, [`${CLAVE}:intentos`]: null });
   await rendir(C);
   await estado(C, "aprobado sin el mínimo de hoy y sin los intentos", true, true);
-  assert.deepEqual(mismoDia(await leer(C, MARCA)), mismoDia(conSuPrueba), `${caso}: la marca conserva con qué prueba se aprobó`);
+  assert.deepEqual(await leer(C, MARCA), conSuPrueba, `${caso}: la marca conserva con qué prueba se aprobó`);
   // Al aprobar todo lo de hoy, el aviso deja de verse. La marca vieja queda.
   await poner(C, { [`${CLAVE}:intentos`]: deHoy(casos(5, 4)) });
   await rendir(C, true);

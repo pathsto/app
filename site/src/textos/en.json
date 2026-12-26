@@ -203,7 +203,7 @@
     "volver": "Show the classes to go deeper",
     "tramoOculto": "The classes in this {{tramo}} are to go deeper, and you have them hidden in this {{camino}}. You can move on to the next {{tramo}}.",
     "soloPlan": "There are no classes to take in this {{tramo}} yet, other than the ones to go deeper, which you have hidden in this {{camino}}.",
-    "tramoCorto": "only classes to go deeper, hidden",
+    "tramoCorto": "only classes to go deeper (hidden)",
     "caminoOculto": "The available classes in this {{camino}} are to go deeper, and you have them hidden.",
     "unidad": "its classes are to go deeper",
     "clase": "This class is to go deeper, and you have it hidden in this {{camino}}. You can still take it: your progress is saved as usual.",

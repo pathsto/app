@@ -249,7 +249,7 @@ async function probar(idioma, width) {
   assert.equal(await visibles("a[href$='/repaso/']"), 0);
   // Después de la última obligatoria se elige un cierre; con uno hecho, se vuelve al plan. También al volver con «atrás».
   const textos = JSON.parse(readFileSync(new URL(`../site/src/textos/${idioma ? "en" : "es"}.json`, import.meta.url), "utf8")).lecciones;
-  const ultima = page.locator("[data-cierres]:not(.solo-rapido)");
+  const ultima = page.locator(".seguir[data-cierres]:not(.solo-rapido)");
   const lleva = async (que, href) => {
     assert.ok(await ultima.count());
     for (const a of await ultima.all()) assert.deepEqual([await a.locator(".seguir-que").innerText(), await a.locator(".seguir-k").isVisible(), await a.evaluate((x) => x.href)], [que, que === textos.elegir, href]);

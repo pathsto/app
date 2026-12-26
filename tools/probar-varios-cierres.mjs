@@ -1,5 +1,5 @@
 // Un atajo con más de un grupo de elección y con más de un cierre en el recorrido rápido (docs/atajos.md): qué se ofrece en cada
-// recorrido. El atajo de ejemplo tiene un grupo y un solo cierre rápido, así que se arman aparte dos copias con dos grupos: en una,
+// recorrido. El atajo de ejemplo tiene un grupo y un solo cierre rápido, así que se arman aparte copias con dos grupos: en una,
 // el primero tiene un solo cierre rápido; en la otra, dos de tres. Al final, en Chromium, a dónde lleva «Siguiente» según lo hecho.
 // No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan. Uso: node tools/probar-varios-cierres.mjs
 import assert from "node:assert/strict";
@@ -33,10 +33,15 @@ try {
   leccion("entrega/04").grupo_eleccion = "demo";
   delete leccion("entrega/04").optativa;
   writeFileSync(join(dir2, "atajo.json"), JSON.stringify({ ...plan, id: DOS }));
+  // Y la misma con nombres de número: el orden es el del plan, no el de los nombres.
+  const NUMEROS = "con-numeros";
+  const dir3 = join(coleccion, "atajos", NUMEROS);
+  cpSync(dir2, dir3, { recursive: true });
+  writeFileSync(join(dir3, "atajo.json"), JSON.stringify({ ...plan, id: NUMEROS }).replaceAll('"grupo_eleccion":"demo"', '"grupo_eleccion":"2"').replaceAll('"grupo_eleccion":"cierre"', '"grupo_eleccion":"1"'));
   const lista = JSON.parse(readFileSync(join(coleccion, "atajos.json"), "utf8"));
-  lista.atajos.push({ ...lista.atajos[0], id: DOS, carpeta: DOS });
+  for (const id of [DOS, NUMEROS]) lista.atajos.push({ ...lista.atajos[0], id, carpeta: id });
   writeFileSync(join(coleccion, "atajos.json"), JSON.stringify(lista));
-  for (const d of [dir, dir2]) assert.deepEqual(validarContenido(d).errores, []);
+  for (const d of [dir, dir2, dir3]) assert.deepEqual(validarContenido(d).errores, []);
 
   const dist = join(tmp, "dist");
   const env = { ...process.env, CONTENT_DIR: "tools/ejemplo", BASES: "tools/ejemplo-base", CAPSULAS: "", ATAJOS: coleccion };
@@ -82,8 +87,10 @@ try {
     ["rapido", [], "#eleccion-demo"],
     ["rapido", ["entrega/01"], "#eleccion-cierre"],
     ["rapido", ["entrega/04"], "#eleccion-demo"],
+    ["rapido", ["entrega/01", "entrega/05"], ""],
     ["completo", ["entrega/04"], "#eleccion-cierre"],
   ]);
+  await siguienteSegunLoHecho(dist, NUMEROS, [["rapido", [], "#eleccion-2"], ["rapido", ["entrega/01"], "#eleccion-1"]]);
   console.log("ok varios cierres en el rápido (es, en)");
 } finally {
   rmSync(tmp, { recursive: true, force: true });
@@ -116,6 +123,9 @@ async function siguienteSegunLoHecho(dist, id, casos) {
       await page.waitForFunction(([href]) => [...document.querySelectorAll("#cap-fin a.seguir")].find((a) => a.checkVisibility())?.href === href, [`${base}/atajos/${id}/${destino}`], { timeout: 10_000 }).catch(async () => assert.fail(`${caso}: lleva a ${await enlace.evaluate((a) => a.href)} y no a ${destino || "el plan"}`));
       assert.equal(await enlace.count(), 1, caso);
       assert.equal(await enlace.locator(".seguir-k").isVisible(), destino !== "", `${caso}: «Siguiente», salvo al volver al plan`);
+      // Y «Volver al recorrido», en la última lección que el rápido saltea.
+      const vuelta = page.locator("#c-04 a[data-cierres]:not(.seguir)");
+      if (cual === "rapido" && (await vuelta.count())) assert.equal(await vuelta.evaluate((a) => a.href), `${base}/atajos/${id}/${destino}`, `${caso}: volver al recorrido`);
       await contexto.close();
     }
   } finally {

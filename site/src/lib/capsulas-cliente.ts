@@ -220,8 +220,10 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       const grupos = JSON.parse(a.dataset.cierres!) as { ids: string[]; href: string; que: string }[];
       const falta = grupos.find(({ ids }) => !ids.some((id) => leida(estado(id))));
       a.href = falta?.href ?? "../";
+      // «Volver al recorrido» también va por ahí, pero dice siempre lo mismo.
+      if (!a.dataset.hecho) continue;
       a.querySelector<HTMLElement>(".seguir-k")!.hidden = !falta;
-      a.querySelector(".seguir-que")!.textContent = falta?.que ?? a.dataset.hecho!;
+      a.querySelector(".seguir-que")!.textContent = falta?.que ?? a.dataset.hecho;
     }
     const avance = raiz.querySelector<HTMLElement>(".cap-hilo-avance");
     if (!avance) return;

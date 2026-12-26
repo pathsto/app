@@ -63,9 +63,9 @@ const cierre = curso.unidades.flatMap((u) => u.capsulas).find((k) => k.grupo)?.g
 const alCierre = (cual: Recorrido) => {
   if (!cierre) return alPlan;
   const suyos = curso.unidades.flatMap((u) => u.capsulas.filter((k) => k.grupo && (cual === "completo" || k.leccion?.rapida)).map((k) => ({ u, k })));
-  const grupos = Object.entries(Object.groupBy(suyos, ({ k }) => k.grupo!)).map(([grupo, xs]) => ({
-    ids: xs!.map(({ u, k }) => idCapsula(u, k)),
-    ...(xs!.length === 1 ? { href: urlParte(idioma, curso, xs![0].u, xs![0].k), que: xs![0].k.titulo } : { href: `${alCurso}#eleccion-${grupo}`, que: t("lecciones.elegir") }),
+  const grupos = [...Map.groupBy(suyos, ({ k }) => k.grupo!)].map(([grupo, xs]) => ({
+    ids: xs.map(({ u, k }) => idCapsula(u, k)),
+    ...(xs.length === 1 ? { href: urlParte(idioma, curso, xs[0].u, xs[0].k), que: xs[0].k.titulo } : { href: `${alCurso}#eleccion-${grupo}`, que: t("lecciones.elegir") }),
   }));
   const [{ href, que }] = grupos.length ? grupos : [{ href: `${alCurso}#eleccion-${cierre}`, que: t("lecciones.elegir") }];
   return { href, que, hecho: { grupos, que: t("lecciones.alPlan") } };
@@ -89,7 +89,7 @@ const siguientes = (de: (cual: Recorrido) => { href: string; que: string; hecho?
   return !conRapido || JSON.stringify(completo) === JSON.stringify(rapido) ? [completo] : [{ ...completo, class: "solo-completo" }, { ...rapido, class: "solo-rapido" }];
 };
 /** De una lección que el rápido saltea se vuelve a la suya que sigue. */
-const alRecorrido = (i: number) => {
+const alRecorrido = (i: number): { href: string; hecho?: { grupos: { ids: string[]; href: string; que: string }[] } } => {
   const sigue = despuesDe(i, "rapido");
   return sigue.href === "#cap-fin" ? despuesDelFin("rapido") : sigue;
 };
@@ -253,7 +253,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                   <>
                     {sola ? <h2>{nombre("lectura")}</h2> : <h2 id={`${a}-titulo`}>{c.posicion}. {c.titulo} <span class="cap-leida" hidden data-leida>✓</span></h2>}
                     {!sola && nota(c.numero) && <p class:list={["gufa-nota", soloCompleto]}>{nota(c.numero)}</p>}
-                    {!sola && conRapido && !escritasAca[i].leccion?.rapida && <p class="solo-rapido">{t("recorridos.afuera")} <a href={alRecorrido(i).href}>{t("recorridos.volver")}</a></p>}
+                    {!sola && conRapido && !escritasAca[i].leccion?.rapida && <p class="solo-rapido">{t("recorridos.afuera")} <a href={alRecorrido(i).href} data-cierres={alRecorrido(i).hecho && JSON.stringify(alRecorrido(i).hecho!.grupos)}>{t("recorridos.volver")}</a></p>}
                     {preparacion && extra.preparacion && (
                       <>
                         <details class="cap-preparacion solo-rapido" open>

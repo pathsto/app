@@ -107,6 +107,27 @@ async function probar(navegador, pre, width, caso) {
   assert.equal((await leer(A, CLAVE)).intentos.length, 21);
   await estado(A, "aprobado y más de 20 sin aprobar", true, true);
 
+  // El recorte, con más intentos guardados que los que quedan: el aprobado y 25 sin aprobar. Al rendir otra vez quedan el
+  // aprobado y los últimos 20, y después de recargar siguen la marca y la prueba con que se aprobó.
+  const reprobados = Array.from({ length: 25 }, (_, i) => vf(hace(30 - i), false, { cubre: "todo" }));
+  await poner(A, { [CLAVE]: { intentos: [viejos[0], ...reprobados] }, [`${CLAVE}:intentos`]: casos(58, 55), [MARCA]: null });
+  await rendir(A);
+  const recortados = (await leer(A, CLAVE)).intentos;
+  assert.equal(recortados.length, 21, `${caso}: de 26 y uno nuevo quedan 21`);
+  assert.deepEqual(recortados.slice(0, 20), [viejos[0], ...reprobados.slice(-19)], `${caso}: el aprobado y los últimos`);
+  assert.equal(recortados[20].aprobado, false);
+  await estado(A, "recortado, con el aprobado", true, true);
+  assert.deepEqual(mismoDia(await leer(A, MARCA)), mismoDia(marca), `${caso}: recortado: la marca y con qué prueba se aprobó`);
+  assert.deepEqual((await leer(A, CLAVE)).intentos, recortados, `${caso}: abrir las páginas no cambia los intentos`);
+
+  // Una versión vieja del sitio recortó también el aprobado: queda la marca, con 20 intentos sin aprobar.
+  await poner(A, { [CLAVE]: { intentos: reprobados.slice(-20) } });
+  await rendir(A);
+  const sinAprobado = (await leer(A, CLAVE)).intentos;
+  assert.deepEqual([sinAprobado.length, sinAprobado.some((i) => i.aprobado)], [20, false], `${caso}: quedan 20, ninguno aprobado`);
+  await estado(A, "recortado, sin el aprobado", true, true);
+  assert.deepEqual(mismoDia(await leer(A, MARCA)), mismoDia(marca), `${caso}: sin el aprobado: la marca y con qué prueba se aprobó`);
+
   // Cambia lo que pide la evaluación: acá, los intentos dejan de alcanzar. Sigue aprobado y dice desde cuándo.
   const guardado = await leer(A, `${CLAVE}:intentos`);
   await poner(A, { [`${CLAVE}:intentos`]: { intentos: guardado.intentos.map((i) => ({ ...i, casillas: {} })) } });

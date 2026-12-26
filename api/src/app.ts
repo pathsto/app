@@ -44,7 +44,7 @@ export interface Deps {
 function bytes(v: unknown): Uint8Array<ArrayBuffer> {
   if (v instanceof Uint8Array || v instanceof ArrayBuffer) return new Uint8Array(v);
   if (Array.isArray(v)) return Uint8Array.from(v as number[]);
-  throw new Error("el bulto guardado no son bytes");
+  throw new Error("el blob guardado no son bytes");
 }
 
 /** Cuántos blobs vencidos borra como mucho cada limpieza. */

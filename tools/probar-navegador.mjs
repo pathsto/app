@@ -2016,9 +2016,9 @@ async function probarLlevar(ruta) {
     // Crear: sube un blob cifrado; la página muestra la llave para guardarla.
     await A.locator("[data-crear]").click();
     await A.locator("[data-a-la-vista]").waitFor({ state: "visible" });
-    assert.equal(api.bultos.size, 1, "no subió el bulto");
+    assert.equal(api.bultos.size, 1, "no subió el blob");
     const [[id, bulto]] = api.bultos;
-    assert.ok(!bulto.datos.toString("latin1").includes("previa") && !bulto.datos.toString("latin1").includes("contar"), "el bulto no va cifrado");
+    assert.ok(!bulto.datos.toString("latin1").includes("previa") && !bulto.datos.toString("latin1").includes("contar"), "el blob no va cifrado");
     const link = await A.locator("[data-link]").inputValue();
     assert.match(link, new RegExp(`^${base}${en ? "/en" : ""}/mi-avance/#[A-Za-z0-9_-]{22}$`));
     assert.ok(!link.includes(id), "el id del servidor sale de la llave, pero no es la llave");

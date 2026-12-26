@@ -193,7 +193,7 @@ test("la llave: id, token y nombre salen siempre iguales de la misma clave, y no
   assert.equal(fija.id, "jepqWHeeHi2W5BnrK-e62Q");
 });
 
-test("cifrar y descifrar: solo con la misma llave, y el bulto no deja ver nada", async () => {
+test("cifrar y descifrar: solo con la misma llave, y el blob no deja ver nada", async () => {
   const llave = await derivar(nuevaClave());
   const texto = J({ formato: "pathsto-avance", avance: { "gufa:e:contar/01": J({ completos: ["previa"], entregas: { practica: "secreto ".repeat(200) } }) } });
   const bulto = await cifrar(llave, texto);

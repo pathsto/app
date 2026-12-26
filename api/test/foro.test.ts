@@ -93,16 +93,16 @@ test("leer no pide nada; un hilo vacío es una lista vacía; el hilo tiene que t
   assert.equal((await pedir("?hilo=en/base/logica/01")).status, 200, "en inglés y por clase");
 });
 
-test("escribir pide la llave: sin ella, con un token que no es o con un bulto borrado, no", async () => {
+test("escribir pide la llave: sin ella, con un token que no es o con un blob borrado, no", async () => {
   const k = await llave();
   const cuerpo = { hilo: HILO, texto: "hola" };
   const sin = await pedir("", { metodo: "POST", cuerpo });
   assert.equal(sin.status, 401);
   assert.equal((await leer(sin)).codigo, "sin-llave");
   assert.equal((await pedir("", { metodo: "POST", con: { id: k.id, token: b64(32) }, cuerpo })).status, 403);
-  assert.equal((await pedir("", { metodo: "POST", con: { id: b64(16), token: k.token }, cuerpo })).status, 403, "un id sin bulto");
+  assert.equal((await pedir("", { metodo: "POST", con: { id: b64(16), token: k.token }, cuerpo })).status, 403, "un id sin blob");
   await app.request(`/api/avance/${k.id}`, { method: "DELETE", headers: { authorization: `Bearer ${k.token}`, origin: SITIO } });
-  assert.equal((await pedir("", { metodo: "POST", con: k, cuerpo })).status, 403, "con el bulto borrado, ya no");
+  assert.equal((await pedir("", { metodo: "POST", con: k, cuerpo })).status, 403, "con el blob borrado, ya no");
   assert.equal((await pedir("", { metodo: "POST", con: await llave(), cuerpo, origen: "https://otro.example" })).status, 403, "desde otro sitio, no");
 });
 

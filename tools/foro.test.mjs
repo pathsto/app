@@ -59,7 +59,7 @@ test("qué le falta a un mensaje: largo en caracteres y hasta dos links", () => 
   assert.deepEqual([...MOTIVOS], ["spam", "agresion", "datos", "otro"]);
 });
 
-test("el autor sale del id del bulto y su nombre generado no es el de la llave", async () => {
+test("el autor sale del id del blob y su nombre generado no es el de la llave", async () => {
   const id = "AAECAwQFBgcICQoLDA0ODw";
   const autor = await autorDe(id);
   assert.match(autor, /^[0-9a-f]{64}$/);

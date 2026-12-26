@@ -6,20 +6,31 @@ const texto = (html: string) => html.replace(/<[^>]+>/g, "").replace(/\s+/g, " "
 
 // «Fuente:», «Fuentes. », «Solo consulta, en inglés:». Después del rótulo va el signo, o una coma: «La fuente y el destino» y
 // «Source and destination aren’t…» son contenido.
-const ROTULO = /^(fuentes?|sources?|solo consulta|(for )?(reference|consultation) only|look only|para leer en la fuente|read it at the source)(,[^:.]{0,40})?[:.]/i;
-// Sin rótulo, una atribución nombra la licencia y dice qué se hizo con la obra. Las dos cosas: una clase puede hablar de licencias.
+const ROTULO = /^(fuentes?|sources?|solo consulta|(for )?(reference|consultation) only|look only|para leer en la fuente|read it at the source)(,[^:.]{0,40})?[:.]|^(fuentes|sources)$/i;
+// Una licencia con su versión, o «Autor, título, solo enlace.», es una cita. «Ahora con un solo enlace» (un archivo) no.
+const CITA = /\bCC BY(-[A-Z]{2})* \d|, (solo enlace|link only)\./i;
+// Sin eso ni rótulo, una atribución nombra la licencia y dice qué se hizo con la obra. Las dos cosas: una clase puede hablar de licencias.
 const LICENCIA = /\bCC BY\b|\bCC0\b|\bGPL\b|solo enlace|link only|©/i;
 const OBRA = /adaptaci[oó]n|adaptad[oa]|adapted|adaptation|palabras propias|our own words|traducci[oó]n de|translated from|^(referencia|reference|solo enlace|link only)\b/i;
 const esFuente = (parrafo: string) => {
   const t = texto(parrafo);
-  return ROTULO.test(t) || (LICENCIA.test(t) && OBRA.test(t));
+  return ROTULO.test(t) || CITA.test(t) || (LICENCIA.test(t) && OBRA.test(t));
 };
 
-/** Sin los párrafos que dicen de dónde salió algo ni la lista de «Para seguir leyendo». */
-export const sinFuentes = (html: string) =>
-  html
-    .replace(/<h2\b[^>]*>\s*(?:Para seguir leyendo|Further reading)\s*<\/h2>[\s\S]*?(?=<h[12]\b|$)/g, "")
-    .replace(/<p\b[^>]*>[\s\S]*?<\/p>/g, (p) => (esFuente(p) ? "" : p));
+const LISTA = /^(para seguir leyendo|further reading|fuentes de este bloque|sources for this block)$/i;
+/** Sin la sección que es una lista de fuentes: desde su encabezado, del nivel que sea, hasta el próximo igual o más alto. */
+function sinListas(html: string): string {
+  for (const m of html.matchAll(/<h([1-6])\b[^>]*>[\s\S]*?<\/h\1>/g)) {
+    if (!LISTA.test(texto(m[0]))) continue;
+    const resto = html.slice(m.index + m[0].length);
+    const fin = resto.search(new RegExp(`<h[1-${m[1]}]\\b`));
+    return sinListas(html.slice(0, m.index) + (fin < 0 ? "" : resto.slice(fin)));
+  }
+  return html;
+}
+
+/** Sin los párrafos que dicen de dónde salió algo ni las listas de fuentes. */
+export const sinFuentes = (html: string) => sinListas(html).replace(/<p\b[^>]*>[\s\S]*?<\/p>/g, (p) => (esFuente(p) ? "" : p));
 
 /** En cuántas páginas tiene que estar, igual, un encabezado o un párrafo para ser de la plantilla y no de una de ellas. */
 const REPETIDO = 5;

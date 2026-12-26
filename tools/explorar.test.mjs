@@ -30,14 +30,20 @@ test("las fuentes no entran en el índice, y lo que habla de fuentes sí", () =>
     '<strong>Fuentes:</strong> <a href="x">Argentina.gob.ar, ¿Qué es el phishing?</a>, CC BY 4.0.', "<strong>Fuente.</strong> NIST.", "<strong>Solo consulta, en inglés:</strong> la guía.",
     '<strong>Sources:</strong> <a href="x">Argentina.gob.ar, ¿Qué es el phishing?</a> (What is phishing?), in Spanish.', "<strong>Source.</strong> NIST.", "<strong>For reference only:</strong> the guide.",
     "Las reglas de Python se explican con palabras propias a partir de <a>El tutorial de Python</a>. Solo enlace.", "The Python rules are explained in our own words from <a>The Python Tutorial</a>. Link only.",
+    "La idea es de Gradient descent, de Google for Developers, CC BY 4.0. Cambios: tablas propias.", "The idea is from Gradient descent, by Google for Developers, CC BY 4.0. Changes: our own tables.",
+    "Consulta en inglés, solo enlace. Oscar Levin, §4.5.", "English reference, link only. Oscar Levin, §4.5.", '<a href="#fuentes">Fuentes</a>', '<a href="#fuentes">Sources</a>',
     "Adaptación de colaboradores de Wikipedia, CC BY-SA 4.0.", "Adapted from Wikipedia contributors, CC BY-SA 4.0.",
   ]) assert.equal(sinFuentes(`<p>Antes</p>${cita(p)}<p>Después</p>`).replace(/<\/?blockquote>|\n/g, ""), "<p>Antes</p><p>Después</p>", p);
   for (const p of [
-    "Una fuente primaria puede fallar: mirá quién la escribió.", "La fuente y el destino no se intercambian.", "En el <strong>phishing</strong> alguien aparenta ser de confianza.", "CC BY permite adaptar una obra si se nombra a quien la hizo.",
+    "Una fuente primaria puede fallar: mirá quién la escribió.", "La fuente y el destino no se intercambian.", "En el <strong>phishing</strong> alguien aparenta ser de confianza.", "CC BY permite adaptar una obra si se nombra a quien la hizo.", "El archivo sigue ahí, y ahora con un solo enlace.", "For the program, cafÃ© is a token like any other.",
     "Source and destination aren’t interchangeable. The reply leaves.", "A primary source can fail: look at who wrote it.", "In <strong>phishing</strong> someone poses as trustworthy.",
   ]) assert.equal(sinFuentes(cita(p)), cita(p), p);
-  for (const [seguir, otro] of [["Para seguir leyendo", "Otra cosa"], ["Further reading", "Something else"]])
-    assert.equal(sinFuentes(`<p>a</p><h2 id="s">${seguir}</h2><ul><li>un libro</li></ul><h2>${otro}</h2><p>b</p>`), `<p>a</p><h2>${otro}</h2><p>b</p>`);
+  // La lista de fuentes se va entera, del nivel que sea su título (en los atajos es h4), hasta el próximo igual o más alto.
+  for (const titulo of ["Para seguir leyendo", "Fuentes de este bloque", "Further reading", "Sources for this block"]) {
+    for (const [n, sigue] of [[4, "<h4>Otra cosa</h4><p>b</p>"], [4, "<h2>Otra cosa</h2><p>b</p>"], [2, "<h2>Otra cosa</h2><p>b</p>"], [4, ""]])
+      assert.equal(sinFuentes(`<h3>Antes</h3><p>a</p><h${n} id="s">${titulo}</h${n}><ul><li>Un libro</li></ul><h5>Más</h5><ul><li>Otro</li></ul>${sigue}`), `<h3>Antes</h3><p>a</p>${sigue}`, `${titulo}, h${n}`);
+  }
+  assert.equal(sinFuentes("<h2>Las dos fuentes</h2><ul><li>Un parte</li></ul>"), "<h2>Las dos fuentes</h2><ul><li>Un parte</li></ul>");
 });
 
 test("lo que se repite igual en muchas páginas es plantilla", () => {

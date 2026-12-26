@@ -858,6 +858,7 @@ function registrosDelIndice(idioma) {
 async function probarIndiceExplorar() {
   try {
     const htmls = new Map();
+    let listadas = 0;
     const detalle = ["es", "en"].filter((i) => i === "es" || hay(`/${i}/`)).map((idioma) => {
       const registros = registrosDelIndice(idioma);
       const urls = registros.map((r) => r.url);
@@ -877,13 +878,24 @@ async function probarIndiceExplorar() {
         assert.deepEqual(Object.keys(r.meta).filter((k) => !["title", "capacidad", "image", "image_alt"].includes(k)), [], `${r.url}: Pagefind busca en un dato que solo se muestra`);
         assert.doesNotMatch(r.content, /(^|[.!?…] )(Fuentes?|Sources?|Solo consulta|Reference only)[:.] .{0,300}(CC BY|[Ss]olo enlace|[Ll]ink only)/, `${r.url}: hay fuentes en el índice`);
       }
+      // Las listas de fuentes, leídas de la página armada, siguen en ella y no están en el índice. Se comparan las letras: el
+      // índice y la página no ponen igual los espacios ni la puntuación.
+      const letras = (h) => h.replace(/<[^>]+>/g, "").replace(/&[#\w]+;/g, "").replace(/[^\p{L}\p{N}]/gu, "");
+      const porPagina = Object.groupBy(registros, (r) => r.url.split("#")[0]);
+      for (const [ruta, html] of htmls)
+        for (const [, , seccion] of html.matchAll(/<h([1-6])\b[^>]*>\s*(?:Para seguir leyendo|Fuentes de este bloque|Further reading|Sources for this block)\s*<\/h\1>([\s\S]*?<\/ul>)/g))
+          for (const [, item] of seccion.matchAll(/<li>([\s\S]*?)<\/li>/g)) {
+            const obra = letras(item).slice(0, 40);
+            for (const r of porPagina[ruta] ?? []) assert.ok(!letras(r.content).includes(obra), `${r.url}: «${item.slice(0, 80)}» es una fuente y está en el índice`);
+            listadas++;
+          }
       const clasesDelIndice = new Set(registros.filter((r) => r.filters.tipo[0] === "clase").map((r) => r.url));
       // Las clases de un tramo común están en cada camino que lo usa: en el índice, una sola vez.
       const comunes = new Set(lista.filter((r) => r.startsWith("/en/") === (idioma === "en")).map((r) => r.replace(/^(\/en)?\/[^/]+/, "")));
       assert.equal(clasesDelIndice.size >= comunes.size, true, `el índice en ${idioma} tiene ${clasesDelIndice.size} clases de ${comunes.size}`);
       return `${registros.length} en ${idioma}`;
     });
-    console.log(`ok índice del explorador (${detalle.join(", ")})`);
+    console.log(`ok índice del explorador (${detalle.join(", ")}; ${listadas} fuentes listadas, ninguna en el índice)`);
   } catch (e) {
     fallas.push("índice del explorador");
     console.error(`FALLA índice del explorador: ${e.message}`);

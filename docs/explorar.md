@@ -30,7 +30,7 @@ Un índice por idioma. El navegador baja solo el del idioma de la página.
 | Cada parte de un atajo y cada cápsula | | | su lectura |
 
 - **Quedan afuera** las soluciones, las preguntas con sus respuestas, los errores plantados y todo lo planificado que todavía no tiene página.
-- **Las fuentes tampoco se buscan**, aunque siguen en la página: los párrafos que empiezan con «Fuente:», «Solo consulta:» o sus pares en inglés, las atribuciones con licencia y la lista de «Para seguir leyendo». Sin eso, «phishing» mostraba bibliografía en lugar de la explicación.
+- **Las fuentes tampoco se buscan**, aunque siguen en la página: los párrafos que empiezan con «Fuente:», «Solo consulta:» o sus pares en inglés, las atribuciones con licencia y las listas de «Para seguir leyendo» y «Fuentes de este bloque». Sin eso, «phishing» mostraba bibliografía en lugar de la explicación.
 - **Ni la plantilla**: un encabezado o un párrafo que está igual en cinco páginas o más («Para llevarte»).
 - **El lugar se muestra, pero no se busca.** Pagefind busca también en sus datos (`meta`), y el nombre de un camino hacía que «agente» trajera todas sus clases. Por eso el tipo, el lugar, la lengua y el borrador van como filtros. El título y la capacidad sí se buscan.
 - **Un tramo común va una sola vez**, aunque lo usen varios caminos: el resultado lleva al primero y nombra a todos. Su avance es el mismo en cualquiera.

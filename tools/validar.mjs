@@ -42,7 +42,7 @@ import { leerLecciones, revisarInicio } from "./lecciones.mjs";
 import { validarCapsulas } from "./capsulas.mjs";
 import { PLAN_ATAJO, validarAtajo } from "./atajo.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura } from "./idiomas.mjs";
-import { erroresDeNivel } from "./niveles.mjs";
+import { erroresDeNivel, NIVELES } from "./niveles.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
 import { erroresDeBanco } from "./verdadero-falso.mjs";
 import { erroresDeCasos, erroresDeEsenciales, estructuraDeLista } from "./casos.mjs";
@@ -71,12 +71,16 @@ const trampas = (dirDesafio) => {
 
 const GRUPOS_BIBLIOGRAFIA = ["base", "profundizar"];
 
-// Ajv explica en inglés: para la bibliografía, que es nueva y la escribe quien arma la clase, va en castellano.
+// Ajv explica en inglés: para lo que elige quien arma la clase (la bibliografía y el nivel), va en castellano.
 function mensajeDeEsquema(ruta, e, datos) {
   const obra = e.instancePath.match(/^\/bibliografia\/(\d+)\/grupo$/);
   if (obra && e.keyword === "enum") {
     const grupo = JSON.stringify(datos.bibliografia[Number(obra[1])].grupo);
     return `${ruta}${e.instancePath}: el grupo de una obra de la bibliografía tiene que ser ${GRUPOS_BIBLIOGRAFIA.map((g) => `"${g}"`).join(" o ")}, y es ${grupo}`;
+  }
+  const clase = e.instancePath.match(/^\/clases\/(\d+)\/nivel$/);
+  if (clase && e.keyword === "enum") {
+    return `${ruta}${e.instancePath}: el nivel de una clase tiene que ser ${NIVELES.map((n) => `"${n}"`).join(" o ")}, y es ${JSON.stringify(datos.clases[Number(clase[1])].nivel)}`;
   }
   return `${ruta}${e.instancePath}: ${e.message}${e.keyword === "const" ? ` (${e.params.allowedValue})` : ""}`;
 }
@@ -155,11 +159,15 @@ function nivelesDeComunes(carrera, basesDisponibles) {
     const b = m.desde && basesDisponibles.find((x) => x.repo === m.desde);
     if (!b) return [];
     const dir = dirTramo(b.dir, m.id);
-    const clases = leerSiSePuede(rutaTramo(dir))?.clases;
-    return (Array.isArray(clases) ? clases.filter((c) => c && typeof c === "object") : []).map((c) => [
-      `${m.id}/${String(c.numero).padStart(2, "0")}`,
-      { nivel: c.nivel, requiere: (c.carpeta && leerSiSePuede(join(dir, "clases", c.carpeta, "clase.json"))?.requiere) || [] },
-    ]);
+    const ruta = rutaTramo(dir);
+    const clases = leerSiSePuede(ruta)?.clases;
+    // Todavía no pasó por el esquema: lo que no tenga la forma esperada no se usa.
+    return (Array.isArray(clases) ? clases : [])
+      .filter((c) => c && typeof c === "object")
+      .map((c) => {
+        const requiere = typeof c.carpeta === "string" ? leerSiSePuede(join(dir, "clases", c.carpeta, "clase.json"))?.requiere : null;
+        return [`${m.id}/${String(c.numero).padStart(2, "0")}`, { nivel: c.nivel, requiere: Array.isArray(requiere) ? requiere : [], ruta, base: m.desde }];
+      });
   });
 }
 

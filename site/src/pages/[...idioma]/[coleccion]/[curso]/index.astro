@@ -205,7 +205,7 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
 <script>
   // Con lo leído en este navegador: «Seguir» lleva a la primera sin leer y cada unidad dice cuántas leíste.
   import { claveLocal } from "../../../../lib/local";
-  import { SUFIJO, apartadas, apartar, elegirRecorrido, enRapido, lugarGuardado, type Lugar, type Seccion } from "../../../../lib/lugar";
+  import { SUFIJO, apartadas, apartar, elegirRecorrido, enRapido, lugarGuardado, rapidoGuardado, type Lugar, type Seccion } from "../../../../lib/lugar";
   import { cuenta, cuentanEnLaEtapa, enElRapido, seguirEnElPlan, terminado, type ParteDelPlan, type Paso } from "../../../../lib/plan-atajo";
   import { empezada, leerEstado, leida, pendientes, retomar, type EstadoCapsula } from "../../../../lib/capsulas-repaso";
   const el = document.querySelector("[data-curso-datos]");
@@ -370,8 +370,15 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
         resumir();
         aviso.textContent = (JSON.parse(aviso.dataset.aviso!) as Record<string, string>)[rapido ? "rapido" : "completo"];
       };
-      radio(enRapido() ? "rapido" : "completo").checked = true;
+      // Lo marcado y lo que se ve siguen a lo guardado, también al volver con el botón atrás: pudo cambiar en otra página, o al salir.
+      const alDia = () => {
+        const rapido = rapidoGuardado(d.curso);
+        if (rapido !== enRapido()) cambiar(rapido);
+        radio(rapido ? "rapido" : "completo").checked = true;
+      };
+      alDia();
       resumir();
+      addEventListener("pageshow", alDia);
       // La opción que se tocó queda donde estaba: no todos los navegadores compensan lo que cambia arriba.
       elegir.addEventListener("change", () => {
         const antes = elegir.getBoundingClientRect().top;

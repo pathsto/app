@@ -99,6 +99,44 @@ async function probar(navegador, motor, idioma, width) {
   assert.ok(await radio("rapido").isChecked());
   assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes("recorrido"))), [`gufa-recorrido-${plan.id}`]);
 
+  // Al volver con «atrás», la opción marcada y las lecciones a la vista son las del recorrido guardado, y se puede elegir el otro.
+  // Se vuelve a una página donde estaba elegido el rápido, después de salir desde Mi avance o de pasar al completo.
+  const esta = async (cual) => {
+    await page.waitForFunction((cual) => document.querySelector(`[name=recorrido][value=${cual}]`)?.checked, cual);
+    assert.deepEqual(await filas(), ids(cual === "rapido" ? rapidas : partes));
+  };
+  const clave = `gufa-recorrido-${plan.id}`;
+  const vuelve = async (veces) => {
+    for (let i = 0; i < veces; i++) await page.goBack();
+    await esta("completo");
+    await radio("rapido").check();
+    await esta("rapido");
+  };
+  await con([]);
+  await radio("rapido").check();
+  await page.goto(`${base}${idioma}/mi-avance/`);
+  // Lo que hace «salir» con esta preferencia (la prueba de salir está en probar-navegador.mjs).
+  await page.evaluate((k) => localStorage.removeItem(k), clave);
+  await vuelve(1);
+  await page.goto(`${base}${idioma}/mi-avance/`);
+  await page.goto(base + inicio);
+  await radio("completo").check();
+  await vuelve(2);
+  // Lo mismo si el navegador muestra la página tal como estaba, sin cargarla.
+  for (const ahora of ["completo", "rapido"]) {
+    const nueva = page.waitForEvent("load");
+    await page.evaluate(([k, ahora]) => {
+      if (ahora === "rapido") localStorage.setItem(k, ahora);
+      else localStorage.removeItem(k);
+      dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+      // Antes de cargarse de nuevo ya está al día.
+      if (!document.querySelector(`[name=recorrido][value=${ahora}]`).checked) throw new Error(`no quedó marcado ${ahora}`);
+      if ((document.documentElement.dataset.recorrido ?? "completo") !== ahora) throw new Error(`no se ve ${ahora}`);
+    }, [clave, ahora]);
+    await nueva;
+    await esta(ahora);
+  }
+
   // Con el completo terminado y el otro cierre, al rápido le falta el suyo. Ir y volver no cambia lo hecho.
   await con(completo);
   const antes = await guardado();

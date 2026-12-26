@@ -20,6 +20,14 @@ const clave = (curso: string) => PREFIJO_LUGAR + curso;
 export const PREFIJO_RECORRIDO = "gufa-recorrido-";
 /** El recorrido activo de la página: lo pone RecorridoElegido.astro antes de dibujarla. */
 export const enRapido = () => document.documentElement.dataset.recorrido === "rapido";
+/** El que quedó guardado en este navegador. Sin localStorage, el que se ve. */
+export function rapidoGuardado(curso: string): boolean {
+  try {
+    return localStorage.getItem(PREFIJO_RECORRIDO + curso) === "rapido";
+  } catch {
+    return enRapido();
+  }
+}
 export function elegirRecorrido(curso: string, rapido: boolean) {
   if (rapido) document.documentElement.dataset.recorrido = "rapido";
   else delete document.documentElement.dataset.recorrido;

@@ -40,7 +40,7 @@ Sumar un camino, una base o un curso a `caminos.json` lo suma al índice. No hay
 - **Nada se baja hasta usarlo.** Al tocar el campo llega Pagefind; con cada búsqueda, los trozos del índice de esas palabras y los 10 resultados que se ven.
 - **Se sacan las palabras que no dicen qué se busca** («quiero», «aprender», «a»), porque Pagefind pide que estén todas. Si queda una sola, lo que diga la frase exacta va primero («Cuándo parar») y después el resto. Entre comillas, la frase va tal cual.
 - **Un parecido de pocas letras no cuenta.** Si una palabra no está, Pagefind le saca letras del final hasta encontrar algo. Sirve para «contrasenia», pero «kubernetes» terminaba en páginas que dicen «k». `encontroLoPedido` lo controla y, en ese caso, la página dice que no hay nada.
-- **Sin red no dice «0 resultados».** Pagefind no avisa si un trozo no llegó. La página cuenta los pedidos del índice que fallan; si falta alguno, prueba una vez más y, si sigue faltando, avisa y deja probar de nuevo.
+- **Sin red no dice «0 resultados».** Pagefind no avisa si un trozo no llegó. La página cuenta los pedidos del índice que fallan; si falta alguno, avisa y deja probar de nuevo. Si lo que falta es un trozo de las palabras, antes prueba una vez más por su cuenta.
 - **Sin palabras y con un tipo elegido**, muestra todo lo de ese tipo en el orden de los planes.
 - **La búsqueda queda en la dirección, después del `#`**: se comparte y vuelve con Atrás, y el texto no viaja al servidor. Los trozos del índice sí se piden, como cualquier archivo del sitio.
 - **Sin JavaScript** no hay buscador: quedan los enlaces a cada camino y cada curso.

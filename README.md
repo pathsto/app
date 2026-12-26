@@ -21,6 +21,7 @@ Es una prueba de concepto: lo mínimo para estudiar una clase con el progreso gu
 | Índice de cada repo de contenido: el árbol del camino o la base, con el que el sitio arma la barra, los mapas y la portada ([docs/indice.md](docs/indice.md)) | `tools/indice.mjs`, `schemas/indice.schema.json` | Node |
 | Reparto del recorrido de navegador en el CI y control de que no falte ninguna prueba ([docs/ci.md](docs/ci.md)) | `tools/partes.mjs` | Node |
 | Peso de cada página del sitio armado y tope que controla el CI ([docs/peso.md](docs/peso.md)) | `tools/peso.mjs` | Node |
+| Explorar: buscar en todo el material por tema o por lo que se quiere poder hacer, con un índice estático de Pagefind armado con el sitio ([docs/explorar.md](docs/explorar.md)) | `site/src/pages/[...idioma]/explorar.astro`, `site/src/lib/explorar.ts` | Astro, Pagefind |
 | Idiomas: huellas de las traducciones y qué falta traducir | `tools/idiomas.mjs`, `tools/traducir.mjs` | Node |
 | Imágenes, fórmulas y diagramas de los Markdown: lo que controla el validador y cómo los arma el sitio | `tools/medios.mjs` | marked, KaTeX, beautiful-mermaid, sharp |
 | Palabras clave con su resumen de Wikipedia, traído al validar y guardado en el repo | `tools/wikipedia.mjs`, `site/wikipedia.json` | Node, API REST de Wikipedia |

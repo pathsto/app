@@ -215,12 +215,13 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       li.toggleAttribute("data-hecha", hecha);
       li.querySelector<HTMLElement>("[data-parte-leida]")!.hidden = !hecha;
     }
-    // Con un cierre hecho de cada grupo no hay nada que elegir: lo que sigue es el plan.
+    // Al cierre del primer grupo sin ninguno hecho. Con uno de cada grupo no hay nada que elegir: lo que sigue es el plan.
     for (const a of raiz.querySelectorAll<HTMLAnchorElement>("[data-cierres]")) {
-      if (!a.dataset.cierres!.split(",").every((ids) => ids.split(" ").some((id) => leida(estado(id))))) continue;
-      a.href = "../";
-      a.querySelector<HTMLElement>(".seguir-k")!.hidden = true;
-      a.querySelector(".seguir-que")!.textContent = a.dataset.hecho!;
+      const grupos = JSON.parse(a.dataset.cierres!) as { ids: string[]; href: string; que: string }[];
+      const falta = grupos.find(({ ids }) => !ids.some((id) => leida(estado(id))));
+      a.href = falta?.href ?? "../";
+      a.querySelector<HTMLElement>(".seguir-k")!.hidden = !falta;
+      a.querySelector(".seguir-que")!.textContent = falta?.que ?? a.dataset.hecho!;
     }
     const avance = raiz.querySelector<HTMLElement>(".cap-hilo-avance");
     if (!avance) return;

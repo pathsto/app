@@ -52,20 +52,23 @@ const atajo = curso.coleccion === "atajos";
 const partes: ParteAtajo[] = atajo ? lista.map((c, i) => ({ id: idCapsula(unidad, c), numero: c.posicion, titulo: c.titulo, ancla: ancla(c.numero), href: aparte(i) ? urlParte(idioma, curso, unidad, escritasAca[i]) : undefined, secciones: seccionesDe(lecciones, c.numero, c.preguntas.length > 0) })) : [];
 // «Siguiente» va por el recorrido: saltea las optativas y las que son a elección. Después de la última obligatoria, lleva a
 // elegir el cierre en el plan.
-// En el recorrido rápido, por las suyas, y al final al cierre del primer grupo, sin elegir si le toca uno solo.
+// En el recorrido rápido, por las suyas, y al final al cierre del primer grupo sin hacer, sin elegir si le toca uno solo.
 type Recorrido = "completo" | "rapido";
 const conRapido = curso.unidades.some((u) => u.capsulas.some((k) => k.leccion?.rapida));
 const enRecorrido = (k: CapsulaDelPlan, cual: Recorrido = "completo") => (cual === "rapido" ? !!k.leccion?.rapida : !k.optativa) && !k.grupo;
 const alPlan = { href: alCurso, que: t("atajos.planDe", { titulo: curso.titulo }) };
 const cierre = curso.unidades.flatMap((u) => u.capsulas).find((k) => k.grupo)?.grupo;
-// Los cierres de cada grupo: con uno hecho de cada uno, el navegador cambia «Elegí un cierre» por «Volver al plan».
+// A dónde se va por el cierre de cada grupo, en orden. Con uno hecho, el navegador pasa al grupo que sigue; con uno de cada
+// uno, cambia «Elegí un cierre» por «Volver al plan».
 const alCierre = (cual: Recorrido) => {
-  const suyos = curso.unidades.flatMap((u) => u.capsulas.filter((k) => k.grupo && (cual === "completo" || k.leccion?.rapida)).map((k) => ({ u, k })));
-  const grupos = Object.values(Object.groupBy(suyos, ({ k }) => k.grupo!)).map((xs) => xs!.map(({ u, k }) => idCapsula(u, k)).join(" ")).join(",");
   if (!cierre) return alPlan;
-  const hecho = { grupos, que: t("lecciones.alPlan") };
-  const [uno, otro] = suyos.filter(({ k }) => k.grupo === suyos[0].k.grupo);
-  return uno && !otro ? { href: urlParte(idioma, curso, uno.u, uno.k), que: uno.k.titulo, hecho } : { href: `${alCurso}#eleccion-${uno?.k.grupo ?? cierre}`, que: t("lecciones.elegir"), hecho };
+  const suyos = curso.unidades.flatMap((u) => u.capsulas.filter((k) => k.grupo && (cual === "completo" || k.leccion?.rapida)).map((k) => ({ u, k })));
+  const grupos = Object.entries(Object.groupBy(suyos, ({ k }) => k.grupo!)).map(([grupo, xs]) => ({
+    ids: xs!.map(({ u, k }) => idCapsula(u, k)),
+    ...(xs!.length === 1 ? { href: urlParte(idioma, curso, xs![0].u, xs![0].k), que: xs![0].k.titulo } : { href: `${alCurso}#eleccion-${grupo}`, que: t("lecciones.elegir") }),
+  }));
+  const [{ href, que }] = grupos.length ? grupos : [{ href: `${alCurso}#eleccion-${cierre}`, que: t("lecciones.elegir") }];
+  return { href, que, hecho: { grupos, que: t("lecciones.alPlan") } };
 };
 const masAdelante = (cual: Recorrido) => curso.unidades.find((u) => u.numero > unidad.numero && escritas(u).some((k) => enRecorrido(k, cual)));
 const alFin = { href: "#cap-fin", que: sola ? t("lecciones.finCierre") : t("capsulas.fin", { n: unidad.numero }) };
@@ -81,7 +84,7 @@ const despuesDelFin = (cual: Recorrido) => curso.etapas
   ? masAdelante(cual) ? aEtapa(masAdelante(cual)!, cual) : alCierre(cual)
   : siguienteConMaterial ? { href: urlCurso(idioma, curso, siguiente!.id), que: t("capsulas.hilo", { n: siguiente!.numero, titulo: siguiente!.titulo }) } : alPlan;
 /** Lo que sigue: uno, o uno por recorrido si no coinciden (atajos.css muestra el del activo). */
-const siguientes = (de: (cual: Recorrido) => { href: string; que: string; hecho?: { grupos: string; que: string } }) => {
+const siguientes = (de: (cual: Recorrido) => { href: string; que: string; hecho?: { grupos: { ids: string[]; href: string; que: string }[]; que: string } }) => {
   const [completo, rapido] = [de("completo"), de("rapido")];
   return !conRapido || JSON.stringify(completo) === JSON.stringify(rapido) ? [completo] : [{ ...completo, class: "solo-completo" }, { ...rapido, class: "solo-rapido" }];
 };

@@ -839,8 +839,9 @@ export function planConAvance(c: Carrera, idioma = original()): import("./avance
       href: urlEn(idioma)(c, ...(e ? ["tramos", m.id] : ["correlatividades"])) + (e ? "" : `#materia-${m.id}`),
       ambito: e?.ambito,
       clasesEnPrograma: e?.clases.length ?? 0,
-      clases: e ? e.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, numero: x.numero, pasos: clase(e, x, idioma).pasos.length })) : [],
+      clases: e ? e.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, numero: x.numero, pasos: clase(e, x, idioma).pasos.length, ...(usaEvaluacion(reglaEvaluacion(e)) ? {} : { titulo: x.titulo }) })) : [],
       ...(e?.clases.some(esProfunda) ? { profundizar: e.clases.filter(esProfunda).map((x) => x.numero) } : {}),
+      ...(c.conNiveles ? { conNiveles: true as const } : {}),
       ...(e && reglaEvaluacion(e) ? { evaluacion: reglaEvaluacion(e) } : {}),
       ...(e && numerosDeDesafios(e).length ? { desafios: numerosDeDesafios(e) } : {}),
     };
@@ -848,14 +849,14 @@ export function planConAvance(c: Carrera, idioma = original()): import("./avance
 }
 
 /**
- * Para la página de una clase: los caminos con los niveles prendidos que aprueban su tramo al terminar las esenciales, y lo que
- * pide cada uno (terminado.ts). undefined si ninguno, como siempre que los niveles están apagados.
+ * Para la página de una clase: los caminos que aprueban su tramo al terminar las clases que piden, y lo que pide cada uno
+ * (terminado.ts). undefined si ninguno, como en un tramo con evaluación.
  */
 export function terminadosDe(materia: Materia): string | undefined {
-  const lista = carreras().filter((c) => c.conNiveles).flatMap((c) => {
+  const lista = carreras().flatMap((c) => {
     const m = materias(c).find((x) => x.id === materia.id && x.ambito === materia.ambito);
-    if (!m || usaEvaluacion(reglaEvaluacion(m)) || !m.clases.some(esProfunda)) return [];
-    return [{ camino: c.id, id: m.id, ambito: m.ambito, clasesEnPrograma: m.clases.length, clases: m.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, numero: x.numero, pasos: clase(m, x).pasos.length })), profundizar: m.clases.filter(esProfunda).map((x) => x.numero) }];
+    if (!m || usaEvaluacion(reglaEvaluacion(m))) return [];
+    return [{ camino: c.id, id: m.id, ambito: m.ambito, clasesEnPrograma: m.clases.length, clases: m.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, numero: x.numero, pasos: clase(m, x).pasos.length })), ...(m.clases.some(esProfunda) ? { profundizar: m.clases.filter(esProfunda).map((x) => x.numero) } : {}) }];
   });
   return lista.length ? JSON.stringify(lista) : undefined;
 }

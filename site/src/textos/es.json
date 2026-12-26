@@ -124,6 +124,7 @@
     "tramoN": "Tramo {n}",
     "seguiPorAca": "Seguí por acá",
     "tramoHecho": "Terminado",
+    "tramoAprobado": "Aprobado",
     "tramoAlDia": "Al día con lo publicado",
     "tramoAlDiaEvaluacion": "Al día con lo publicado · falta la evaluación",
     "tramoEvaluacion": "Clases terminadas · falta la evaluación",
@@ -877,6 +878,37 @@
     "cargando": "{t}, paso {n}.",
     "cargandoCorto": "Buscando tu avance…",
     "etiqueta": "{t}, paso {n}. {estado}: {largo}",
+    "anterior": {
+      "cuadrado": "{t}, paso {n}. {aviso}.",
+      "corto": {
+        "esenciales": {
+          "one": "Aprobado · {n} clase pasó a ser esencial",
+          "other": "Aprobado · {n} clases pasaron a ser esenciales"
+        },
+        "nuevas": {
+          "one": "Aprobado · Se sumó {n} clase nueva",
+          "other": "Aprobado · Se sumaron {n} clases nuevas"
+        },
+        "mezcla": "Aprobado · Ahora hay {n} clases esenciales más"
+      },
+      "largo": {
+        "aprobado": "el {fecha} terminaste las clases que pedía para aprobarlo.",
+        "esenciales": {
+          "one": "Después, {clases} pasó a ser esencial.",
+          "other": "Después, {clases} pasaron a ser esenciales."
+        },
+        "nuevas": {
+          "one": "Después se sumó {clases}.",
+          "other": "Después se sumaron {clases}."
+        },
+        "clase": "la clase {n}, «{t}»",
+        "y": "y",
+        "motivo": {
+          "one": "Tu aprobado no cambia, pero te conviene hacerla: lo que sigue puede darla por sabida.",
+          "other": "Tu aprobado no cambia, pero te conviene hacerlas: lo que sigue puede darlas por sabidas."
+        }
+      }
+    },
     "largo": {
       "aprobada": {
         "one": "terminaste su clase.",

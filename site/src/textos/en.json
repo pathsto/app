@@ -124,6 +124,7 @@
     "tramoN": "{{Tramo}} {n}",
     "seguiPorAca": "Continue here",
     "tramoHecho": "Done",
+    "tramoAprobado": "Passed",
     "tramoAlDia": "Up to date with what’s published",
     "tramoAlDiaEvaluacion": "Up to date with what’s published · assessment pending",
     "tramoEvaluacion": "Classes finished · assessment pending",
@@ -877,6 +878,37 @@
     "cargando": "{t}, step {n}.",
     "cargandoCorto": "Looking for your progress…",
     "etiqueta": "{t}, step {n}. {estado}: {largo}",
+    "anterior": {
+      "cuadrado": "{t}, step {n}. {aviso}.",
+      "corto": {
+        "esenciales": {
+          "one": "Passed · {n} class is now essential",
+          "other": "Passed · {n} classes are now essential"
+        },
+        "nuevas": {
+          "one": "Passed · {n} new class was added",
+          "other": "Passed · {n} new classes were added"
+        },
+        "mezcla": "Passed · {n} more classes are now essential"
+      },
+      "largo": {
+        "aprobado": "on {fecha} you finished the classes you needed to pass it.",
+        "esenciales": {
+          "one": "Later, {clases} became essential.",
+          "other": "Later, {clases} became essential."
+        },
+        "nuevas": {
+          "one": "{clases} was added later.",
+          "other": "{clases} were added later."
+        },
+        "clase": "class {n}, “{t}”",
+        "y": "and",
+        "motivo": {
+          "one": "You’re still passed, but it’s worth taking: what comes next may assume you know it.",
+          "other": "You’re still passed, but they’re worth taking: what comes next may assume you know them."
+        }
+      }
+    },
     "largo": {
       "aprobada": {
         "one": "you finished its class.",
@@ -896,7 +928,7 @@
       "bloqueada": "{faltan}",
       "aprobadaEvaluacion": "you did everything it asks for to pass.",
       "aprobadaAntes": "with what you’d done by {fecha}, you met what the assessment asked for. If anything was added later, it hasn’t been assessed.",
-      "terminadaAntes": "on {fecha} you finished the classes it asked for to pass. You can take the ones you haven’t done whenever you like.",
+      "terminadaAntes": "on {fecha} you finished the classes you needed to pass it. You can take the ones you haven’t done whenever you like.",
       "faltaEvaluacion": "To pass it you still need to: {lista}.",
       "desafios": "Challenges for practice: {pasados} of {n} with the tests passed.",
       "faltaTramo": {

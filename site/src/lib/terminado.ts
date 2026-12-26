@@ -1,7 +1,8 @@
-// Un tramo sin evaluación se aprueba al terminar sus clases esenciales, si el camino tiene los niveles prendidos (docs/formato.md).
-// Apenas pasa, este navegador lo guarda en gufa:<camino>:<tramo>/terminado, así apagar los niveles o sumar una clase para
-// profundizar no lo quita. Va por camino y no por base: las clases hechas se comparten, y la aprobación no, porque otro camino
-// que usa el mismo tramo puede pedir más.
+// Un tramo sin evaluación se aprueba al terminar las clases que pide: todas o, con los niveles prendidos (docs/formato.md), las
+// esenciales. Apenas pasa, este navegador lo guarda en gufa:<camino>:<tramo>/terminado, y desde ahí queda aprobado, también si
+// el camino apaga los niveles, suma una clase o vuelve esencial una que no lo era.
+// Va por camino y no por base: las clases hechas se comparten, y la aprobación no, porque otro camino que usa el mismo tramo
+// puede pedir más.
 // Con «gufa:» y dos puntos, es parte del avance: viaja con «Llevar mi avance» y se borra con lo demás.
 // Sin el sitio, así se prueba con node --test (tools/terminado.test.mjs).
 import { usaEvaluacion, type ReglaEvaluacion } from "./aprobacion.ts";
@@ -13,9 +14,11 @@ export interface TramoDelPlan {
   clasesEnPrograma: number;
   clases: { id: string; numero: number; pasos: number }[];
   profundizar?: number[];
+  /** Si el camino tiene los niveles prendidos. */
+  conNiveles?: true;
 }
 
-/** Una aprobación: cuándo, qué clases pedía y cuáles tenía el programa, con las de profundizar. */
+/** Una aprobación: cuándo, qué clases pedía y cuáles tenía el programa, con las de profundizar. Así se sabe qué se sumó después. */
 export interface MarcaTerminado {
   fecha: string;
   clases: number[];
@@ -46,35 +49,43 @@ export function juntarTerminado(...listas: MarcaTerminado[][]): MarcaTerminado[]
   return [...por.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, m]) => m);
 }
 
-const profunda = (m: TramoDelPlan) => (c: { numero: number }) => !!m.profundizar?.includes(c.numero);
+/** Si todo su programa es para profundizar: no frena a los que lo piden, tampoco si tiene evaluación. */
+export const soloProfundizar = (m: Pick<TramoDelPlan, "clasesEnPrograma" | "profundizar">) => m.clasesEnPrograma > 0 && (m.profundizar?.length ?? 0) >= m.clasesEnPrograma;
 
 /**
- * La marca para guardar, si terminó todo lo que pide el tramo. Solo si tiene esenciales y también clases para profundizar: sin
- * esas, terminarlo vale igual con los niveles apagados y no hay nada que recordar.
- * fecha: cuándo completó el último paso, si se sabe.
+ * Lo que pide hoy para aprobarlo: sus clases publicadas, sin las de profundizar, y si le falta publicar alguna. Si son todas
+ * para profundizar, hay que terminarlas todas: nunca se aprueba por no tener nada que contar.
  */
-export function marcaDe(m: TramoDelPlan, hecha: (c: { id: string; pasos: number }) => boolean, fecha: string): MarcaTerminado | null {
-  if (!m.profundizar?.length) return null;
-  const piden = m.clases.filter((c) => !profunda(m)(c));
-  if (!piden.length || piden.length < m.clasesEnPrograma - m.profundizar.length || !piden.every(hecha)) return null;
-  const orden = (xs: number[]) => [...new Set(xs)].sort((a, b) => a - b);
-  return { fecha, clases: orden(piden.map((c) => c.numero)), programa: orden([...m.clases.map((c) => c.numero), ...m.profundizar]) };
+export function loQuePide<C extends { numero: number }>(m: { clasesEnPrograma: number; clases: C[]; profundizar?: number[] }): { piden: C[]; sinPublicar: boolean } {
+  const fuera = soloProfundizar(m) ? [] : (m.profundizar ?? []);
+  const piden = m.clases.filter((c) => !fuera.includes(c.numero));
+  return { piden, sinPublicar: piden.length < m.clasesEnPrograma - fuera.length };
 }
 
-/**
- * La marca que aprueba hoy el tramo, la más vieja. Con clases para profundizar, una que ya pedía todas las esenciales de hoy. Sin
- * ellas (los niveles apagados), una de cuando el programa ya tenía todas las clases de hoy: una clase nueva vuelve a faltar.
- * De las clases sin publicar solo se sabe cuántas son, y alcanza porque se numeran de corrido.
- */
-export function marcaQueAprueba(m: TramoDelPlan, marcas: MarcaTerminado[]): MarcaTerminado | undefined {
-  const piden = m.clases.filter((c) => !profunda(m)(c));
-  if (!piden.length) return undefined;
-  const publicadas = piden.length >= m.clasesEnPrograma - (m.profundizar?.length ?? 0);
-  const vale = (x: MarcaTerminado) =>
-    m.profundizar?.length
-      ? publicadas && piden.every((c) => x.clases.includes(c.numero))
-      : m.clasesEnPrograma <= x.programa.length && piden.every((c) => x.programa.includes(c.numero));
-  return marcas.filter(vale).sort((a, b) => Date.parse(a.fecha) - Date.parse(b.fecha))[0];
+/** La marca para guardar, si terminó todo lo que pide el tramo. fecha: cuándo completó el último paso, si se sabe. */
+export function marcaDe(m: TramoDelPlan, hecha: (c: { id: string; pasos: number }) => boolean, fecha: string): MarcaTerminado | null {
+  const { piden, sinPublicar } = loQuePide(m);
+  if (!piden.length || sinPublicar || !piden.every(hecha)) return null;
+  const orden = (xs: number[]) => [...new Set(xs)].sort((a, b) => a - b);
+  return { fecha, clases: orden(piden.map((c) => c.numero)), programa: orden([...m.clases.map((c) => c.numero), ...(m.profundizar ?? [])]) };
+}
+
+/** Con una aprobación guardada: desde cuándo y qué clases publicadas, de las que pide hoy, le quedan por algo que cambió después. */
+export interface ProgramaAnterior<C = unknown> {
+  /** La fecha de la aprobación más vieja. */
+  fecha: string;
+  /** Ya estaban en el programa y pasaron a ser esenciales. Con los niveles apagados eso no se sabe, y no va ninguna. */
+  esenciales: C[];
+  /** No estaban en el programa. */
+  nuevas: C[];
+}
+
+export function programaAnterior<C extends { id: string; numero: number; pasos: number }>(m: TramoDelPlan & { clases: C[] }, marcas: MarcaTerminado[], hecha: (c: C) => boolean): ProgramaAnterior<C> | undefined {
+  if (!marcas.length) return undefined;
+  const conocidas = new Set(marcas.flatMap((x) => x.programa));
+  const quedan = loQuePide(m).piden.filter((c) => !m.profundizar?.includes(c.numero) && !hecha(c));
+  const [{ fecha }] = [...marcas].sort((a, b) => Date.parse(a.fecha) - Date.parse(b.fecha));
+  return { fecha, esenciales: m.conNiveles ? quedan.filter((c) => conocidas.has(c.numero)) : [], nuevas: quedan.filter((c) => !conocidas.has(c.numero)) };
 }
 
 const leerLocal = (clave: string): MarcaTerminado[] => {
@@ -97,9 +108,9 @@ export type Leer = (ambito: string, clase: string) => { pasos: number; fecha?: s
  * entre dos dispositivos.
  */
 export function guardarTerminado(camino: string, m: TramoDelPlan & { evaluacion?: ReglaEvaluacion }, leer: Leer): void {
-  if (usaEvaluacion(m.evaluacion) || !m.ambito || !m.profundizar?.length) return;
+  if (usaEvaluacion(m.evaluacion) || !m.ambito) return;
   const lee = (c: { id: string }) => leer(m.ambito!, c.id);
-  const fechas = m.clases.filter((c) => !profunda(m)(c)).map((c) => Date.parse(lee(c)?.fecha ?? ""));
+  const fechas = loQuePide(m).piden.map((c) => Date.parse(lee(c)?.fecha ?? ""));
   const ultima = Math.max(...fechas);
   const marca = marcaDe(m, (c) => c.pasos > 0 && (lee(c)?.pasos ?? 0) >= c.pasos, (Number.isFinite(ultima) ? new Date(ultima) : new Date()).toISOString());
   if (!marca) return;

@@ -43,8 +43,8 @@ const paginasDe = (id: string) => {
 // Para el script: de cada tramo, lo que hace falta para saber si está aprobado, con la misma cuenta que Mi avance (avance.ts).
 const plan = new Map(planConAvance(leerCarrera(carrera.id, idioma), idioma).map((m) => [m.id, m]));
 const paraElAvance = (id: string) => {
-  const { ambito, clasesEnPrograma, clases, profundizar, evaluacion } = plan.get(id)!;
-  return JSON.stringify({ ambito, clasesEnPrograma, clases: clases.map((c) => [c.numero, c.pasos]), profundizar, evaluacion });
+  const { ambito, clasesEnPrograma, clases, profundizar, conNiveles, evaluacion } = plan.get(id)!;
+  return JSON.stringify({ ambito, clasesEnPrograma, clases: clases.map((c) => [c.numero, c.pasos]), profundizar, conNiveles, evaluacion });
 };
 const presentacion = inicio(carrera, idioma);
 // Lo que cambia si las clases para profundizar están ocultas (lib/niveles.ts) va en las dos versiones.
@@ -216,13 +216,14 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
   import { claveLocal } from "../../../lib/local";
   import { avanceDeCarrera, leerEstadoLocal, type MateriaDelPlan } from "../../../lib/avance";
   import { evaluacionesLocales } from "../../../lib/avance-cliente";
+  import { avisoCorto } from "../../../lib/programa-anterior";
   import { guardarTerminado, terminadoLocal } from "../../../lib/terminado";
   import { CAMBIO } from "../../../lib/niveles";
   import { tPagina } from "../../../lib/textos";
   const t = tPagina();
   const caja = document.getElementById("seguir")!;
 
-  // «Terminado»: aprobado, con la misma cuenta que Mi avance (avance.ts). «Seguí por acá»: el primer tramo, en orden, sin
+  // «Terminado» y «Aprobado»: aprobado, con la misma cuenta que Mi avance (avance.ts). «Seguí por acá»: el primer tramo, en orden, sin
   // aprobar y con alguna clase sin terminar que no sea para profundizar, se vean o no esas. El avance es el de este navegador.
   const filas = [...document.querySelectorAll<HTMLElement>(".gufa-camino-tramo")];
   const plan = filas.map((f): MateriaDelPlan => {
@@ -266,7 +267,13 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
     }
     const avance = avanceDeCarrera(plan, (ambito, clase) => hechos.get(`${ambito} ${clase}`) ?? 0, (ambito, materia) => evaluaciones.get(`${ambito} ${materia}`), sinProfundas, (id) => terminados.get(id) ?? []);
     const de = (f: HTMLElement) => avance.get(f.dataset.tramo!)!;
-    for (const f of filas) f.querySelector<HTMLElement>(".gufa-camino-tramo-hecho")!.hidden = de(f).estado !== "aprobada";
+    // Aprobado: «Terminado» si hizo todas sus clases, «Aprobado» si le queda alguna, o qué se sumó desde que lo aprobó.
+    for (const f of filas) {
+      const { estado, todoHecho, programaAnterior } = de(f);
+      const hecho = f.querySelector<HTMLElement>(".gufa-camino-tramo-hecho")!;
+      hecho.textContent = avisoCorto(t, programaAnterior) ?? t(todoHecho ? "inicio.tramoHecho" : "inicio.tramoAprobado");
+      hecho.hidden = estado !== "aprobada";
+    }
     // Terminó las clases publicadas, pero todavía no está aprobado: qué falta.
     for (const f of filas) {
       const { alDia } = de(f);

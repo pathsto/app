@@ -56,7 +56,7 @@ export async function iniciarClase(raiz: HTMLElement) {
       return vacio();
     }
   };
-  // Los caminos que aprueban este tramo al terminar sus esenciales: se guarda apenas se completa la última (terminado.ts).
+  // Los caminos que aprueban este tramo al terminar las clases que piden: se guarda apenas se completa la última (terminado.ts).
   const terminados: (TramoDelPlan & { camino: string })[] = JSON.parse(raiz.dataset.terminado ?? "[]");
   const guardarTramo = () => {
     for (const m of terminados)

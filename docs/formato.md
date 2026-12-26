@@ -88,7 +88,7 @@ En el sitio, un camino con clases para profundizar muestra «Mostrar las clases 
 - Un tramo sin evaluación se aprueba al terminar sus clases que no son de profundizar.
 - Si la evaluación cubre algunas clases, de las que quedan afuera hay que terminar las que no son de profundizar. La regla de la evaluación no cambia.
 - Un tramo que es todo para profundizar no frena a los que lo piden, tenga o no evaluación: les pasa lo que pide él, también en cadena, así no se saltea nada necesario. Se aprueba al terminar todas sus clases o, si tiene evaluación, al aprobarla; nunca por no tener nada que contar.
-- «Terminado», en la página del camino, es lo mismo que «Aprobado» en Mi avance. Con las clases publicadas terminadas y el tramo sin aprobar, dice qué falta: «Clases terminadas · falta la evaluación» o, si hay clases sin publicar, «Al día con lo publicado». Si el tramo mezcla clases para profundizar con otras y queda alguna de profundizar sin terminar, en lugar de la primera dice «Clases esenciales terminadas · falta la evaluación», se vean o no.
+- En la página del camino, un tramo aprobado dice «Terminado» si no queda ninguna clase sin hacer y «Aprobado» si queda alguna, también de profundizar. Con las clases publicadas terminadas y el tramo sin aprobar, dice qué falta: «Clases terminadas · falta la evaluación» o, si hay clases sin publicar, «Al día con lo publicado». Si el tramo mezcla clases para profundizar con otras y queda alguna de profundizar sin terminar, en lugar de la primera dice «Clases esenciales terminadas · falta la evaluación», se vean o no.
 
 **«Seguí por acá» tampoco depende del control.** Marca el mismo tramo se vean o no las clases para profundizar, y nunca uno al que solo le quedan esas. Lo mismo la clase por la que se propone empezar un camino o un tramo: es la primera que no es para profundizar, salvo que lo sean todas. «Seguí donde quedaste» sí puede llevar a una de profundizar: es la última que abriste.
 
@@ -138,12 +138,22 @@ Un tramo que todavía no tiene carpeta no declara nada.
 
 Para revisar un camino como si estuviera prendido, sin tocar `caminos.json`: `node tools/validar.mjs --con-niveles <carpeta>`.
 
-**Un tramo aprobado sigue aprobado al apagarlos.** En un tramo sin evaluación, terminar las esenciales lo aprueba. Apenas pasa, el navegador lo guarda en `gufa:<camino>:<tramo>/terminado` (`site/src/lib/terminado.ts`): `{ marcas: [{ fecha, clases, programa }] }`, con las clases que pedía y todas las del programa.
+**Un tramo aprobado sigue aprobado.** Un tramo sin evaluación se aprueba al terminar las clases que pide: las esenciales o, con los niveles apagados, todas. Apenas pasa, el navegador lo guarda en `gufa:<camino>:<tramo>/terminado` (`site/src/lib/terminado.ts`): `{ marcas: [{ fecha, clases, programa }] }`, con las clases que pedía y todas las del programa.
 
-- Lo guarda la página de la clase al completar el último paso. También el camino y Mi avance al abrirse, por si las clases se terminaron en dos dispositivos.
+- Desde ahí queda aprobado, y lo que habilita también, si se apagan o se prenden los niveles, si se suma una clase o si una para profundizar pasa a ser esencial.
+- Lo guarda la página de la clase al completar el último paso. También el camino y Mi avance al abrirse, por si las clases se terminaron en dos dispositivos o antes de que existiera la marca. Si el programa cambió antes de eso, no hay marca y la clase nueva falta.
 - Va por camino. Las clases hechas se comparten con los demás caminos que usan el tramo, y la aprobación no, porque pueden pedir más.
-- Vale mientras el tramo no pida una clase que antes no pedía. Con los niveles apagados, una clase nueva en el programa vuelve a faltar.
-- No se guarda si el tramo no tiene esenciales, si le quedan esenciales sin publicar o si tiene una evaluación con verdadero o falso o casos: esa tiene [su propia marca](evaluacion.md#cuándo-cuenta-como-aprobado-para-vos).
+- Si después quedan clases por algo que cambió, un aviso lo dice, sin marcarlas como hechas (`site/src/lib/programa-anterior.ts`, textos en `avance.anterior`). El camino y el cuadrado de Mi avance dicen cuántas, y la lista de Mi avance las nombra con su enlace. Cada una sale al terminarla:
+
+| Qué cambió | Niveles prendidos | Niveles apagados |
+|---|---|---|
+| Una clase del programa pasó a ser esencial | «1 clase pasó a ser esencial» | Sin aviso: las marcas no se leen |
+| Se sumó una clase | «Se sumó 1 clase nueva» | Igual |
+| Las dos cosas | «Ahora hay 2 clases esenciales más» | Solo la nueva |
+| Se sumó una para profundizar | Sin aviso | Como cualquier clase nueva |
+| Se sumó una sin publicar | Sin aviso hasta que se publique | Igual |
+
+- No se guarda si queda sin terminar o sin publicar alguna de las que pide, ni si tiene una evaluación con verdadero o falso o casos: esa tiene [su propia marca](evaluacion.md#cuándo-cuenta-como-aprobado-para-vos).
 - Es parte del avance: viaja con «Llevar mi avance» y se borra al salir. De dos marcas iguales queda la fecha más vieja.
 - Límite: si la evaluación cubre solo algunas clases, lo que queda afuera no tiene marca. Hoy no hay ningún tramo así.
 

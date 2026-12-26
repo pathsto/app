@@ -155,8 +155,8 @@ const programa = (n: number, ocultas: boolean) => {
           </div>
         )}
         {versiones.map((v) => v.casos.length > 0 && <ul class:list={["tarjetas gufa-casos", v.clase]}>
-          {v.casos.map(({ clase: c, decision }, i) => (
-            <li class:list={["tarjeta", { activa: i === 0 }]}>
+          {v.casos.map(({ clase: c, decision }) => (
+            <li class:list={["tarjeta", { activa: c.numero === primera?.numero }]}>
               <span class="num sol" aria-hidden="true">{numero(c)}</span>
               <h3 class="tarjeta-titulo">
                 <a class="tarjeta-link" href={hrefClase(c)}>{c.titulo}</a>

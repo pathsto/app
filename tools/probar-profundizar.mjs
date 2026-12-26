@@ -227,7 +227,7 @@ async function reglas({ page, ir, caso, avance, hecha, casilla, pasos }) {
       assert.deepEqual(await senales("niveles"), esperadas, `${caso}: ${que}, ${ocultar ? "ocultas" : "a la vista"}`);
     }
   };
-  for (const id of ["mixto-examen/01", "parcial/01", "sin-nivel/01"]) await hecha("niveles", id, pasos, FECHA);
+  for (const id of ["mixto-examen/01", "parcial/02", "sin-nivel/01"]) await hecha("niveles", id, pasos, FECHA);
   await senalesIguales({ examen: terminadas, parcial }, "falta una clase que cuenta");
   for (const id of ["mixto-examen/03", "sin-nivel/02"]) await hecha("niveles", id, pasos, FECHA);
   await senalesIguales({ examen: terminadas, "mixto-examen": esenciales, parcial, "sin-nivel": terminadas }, "queda una para profundizar");
@@ -244,12 +244,28 @@ async function reglas({ page, ir, caso, avance, hecha, casilla, pasos }) {
   await page.evaluate(() => localStorage.setItem("copia-prueba", JSON.stringify(Object.entries(localStorage).filter(([k]) => k.startsWith("gufa:niveles:")))));
   await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("gufa:niveles:")) localStorage.removeItem(k); });
   await sigue(["mixto"], "sin avance: los dos primeros son todo para profundizar");
+  // La clase por la que se propone empezar tampoco cambia: en el camino, el tramo, la portada y Mi avance, la primera que no es para profundizar.
+  const todo = await page.evaluate(() => { const x = JSON.stringify(Object.entries(localStorage)); localStorage.clear(); return x; });
+  for (const ocultar of [false, true]) {
+    for (const camino of ["niveles", "ejemplo", "otro"]) await elegir(camino, ocultar);
+    const empieza = async (ruta, sel) => { await ir(ruta); if (ruta === "mi-avance/") await page.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando")); return (await page.locator(sel).evaluateAll((as) => as.filter((a) => a.checkVisibility()).map((a) => a.pathname.replace(/^\/en/, "")))).join(); };
+    const donde = {
+      camino: await empieza("niveles/", ".acciones .btn"),
+      tramo: await empieza("niveles/tramos/parcial/", ".acciones .btn:not(.secundario)"),
+      destacada: await empieza("niveles/tramos/parcial/", ".tarjeta.activa a.tarjeta-link"),
+      portada: await empieza("", "#camino-niveles a[data-inicio]"),
+      avance: await empieza("mi-avance/", "#avance-seguir"),
+    };
+    const parcial02 = "/niveles/tramos/parcial/02/", mixto = "/niveles/tramos/mixto/01/";
+    assert.deepEqual(donde, { camino: mixto, tramo: parcial02, destacada: parcial02, portada: mixto, avance: "/ejemplo/tramos/contar/01/" }, `${caso}: por dónde empezar, ${ocultar ? "ocultas" : "a la vista"}`);
+  }
+  await page.evaluate((x) => { localStorage.clear(); for (const [k, v] of JSON.parse(x)) localStorage.setItem(k, v); }, todo);
   const comunes = ["mixto/01", "mixto/03", "sigue-opcional/01", "sigue-examen/01", "sigue-mixto/01", "sigue-profundo/01", "sigue-cadena/01"];
   for (const id of comunes) await hecha("niveles", id, pasos, FECHA);
   await sigue(["mixto-examen"], "le quedan esenciales");
   for (const id of ["mixto-examen/01", "mixto-examen/03"]) await hecha("niveles", id, pasos, FECHA);
   await sigue(["parcial"], "a mixto-examen solo le queda una para profundizar");
-  for (const id of ["parcial/01", "sin-nivel/01", "sin-nivel/02"]) await hecha("niveles", id, pasos, FECHA);
+  for (const id of ["parcial/02", "sin-nivel/01", "sin-nivel/02"]) await hecha("niveles", id, pasos, FECHA);
   await sigue([], "sin esenciales pendientes");
   await senalesIguales({ "mixto-examen": esenciales, parcial, "sin-nivel": terminadas }, "los avisos siguen");
   await page.evaluate(() => {

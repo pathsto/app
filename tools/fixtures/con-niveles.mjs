@@ -5,8 +5,8 @@
 // Y un tercer camino, «niveles», para qué aprueba y qué habilita: cada tramo tiene otro que lo pide (sigue-…).
 //   · opcional: dos clases, las dos para profundizar, sin evaluación. examen: igual, con una evaluación de verdadero o falso.
 //   · profundo y profundo-2: todo para profundizar, en cadena después de mixto. sigue-profundo pide el primero y sigue-cadena, el segundo.
-//   · mixto-examen, parcial y sin-nivel, con evaluación, para la señal de lo que falta: el primero mezcla niveles, parcial además tiene
-//     una clase sin publicar y sin-nivel no usa niveles.
+//   · mixto-examen, parcial y sin-nivel, con evaluación, para la señal de lo que falta: el primero mezcla niveles, parcial empieza
+//     con una para profundizar y tiene una clase sin publicar y sin-nivel no usa niveles.
 //   · mixto: una esencial, una para profundizar y una sin nivel. vacio: sin ninguna clase en su plan.
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -61,7 +61,7 @@ export function conNiveles(dir) {
   };
   conExamen("examen", ["profundizar"]);
   conExamen("mixto-examen", ["esencial", "profundizar", null]);
-  conExamen("parcial", ["esencial", "profundizar"], 1);
+  conExamen("parcial", ["profundizar", "esencial"], 1);
   conExamen("sin-nivel", [null, null]);
   const pedidos = ["opcional", "examen", "mixto"];
   for (const id of pedidos) crear(`sigue-${id}`, [null]);

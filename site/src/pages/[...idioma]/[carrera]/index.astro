@@ -22,7 +22,7 @@ const objetivo = leerCarrera(carrera.id, idioma).objetivo ?? carrera.descripcion
 const escritas = new Map(carrera.materias.filter((m) => m.conMaterial).map((m) => [m.id, m]));
 // Los tramos en el orden del camino: por paso del plan y, dentro del paso, en el orden del archivo. Se numeran de 1 en adelante.
 const tramos = enOrden(carrera.materias);
-// Las clases para cursar, en el orden del camino: la primera es por donde arrancar.
+// Las clases para cursar, en el orden del camino.
 const clases = clasesDelPlan(carrera, idioma);
 const conClases = (id: string) => !!escritas.get(id) && tieneClases(escritas.get(id)!);
 const publicadas = (id: string) => escritas.get(id)?.clases.filter((x) => x.carpeta) ?? [];
@@ -49,6 +49,8 @@ const paraElAvance = (id: string) => {
 const presentacion = inicio(carrera, idioma);
 // Lo que cambia si las clases para profundizar están ocultas (lib/niveles.ts) va en las dos versiones.
 const aLaVista = visibles(clases);
+// Por dónde empezar: la primera que no es para profundizar, se vean o no. Si lo son todas, la primera, cuando se ven.
+const primera = aLaVista[0] ?? clases[0];
 const versiones = aLaVista.length === clases.length ? [{ clase: undefined, clases }] : [{ clase: "con-profundizar", clases }, { clase: "sin-profundizar", clases: aLaVista }];
 const resumen = (n: number, clase?: string) => t("inicio.tramos", { n: tramos.length }) + " " + (n ? t("inicio.clases", { n }) : t(clase ? "profundizar.caminoOculto" : "inicio.clases0"));
 const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).length;
@@ -60,7 +62,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
     {objetivo && <p class="bajada gufa-camino-objetivo">{objetivo}</p>}
     {versiones.map((v) => <p class:list={["gufa-camino-resumen", v.clase]}>{resumen(v.clases.length, v.clase)}</p>)}
     <div class="acciones">
-      {(clases[0] === aLaVista[0] ? [{ clase: undefined, clases }] : versiones).map((v) => v.clases[0] && <a class:list={["btn", v.clase]} href={v.clases[0].href}>{t("portada.empezar")} →</a>)}
+      {primera && <a class:list={["btn", { "con-profundizar": !aLaVista.length }]} href={primera.href}>{t("portada.empezar")} →</a>}
     </div>
   </Fragment>
   <img slot="arte" class="arte" src="/ilustraciones/portada.svg" alt="" width="460" height="300" />

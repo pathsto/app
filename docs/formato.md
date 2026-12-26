@@ -94,7 +94,7 @@ En el sitio, un camino con clases para profundizar muestra «Mostrar las clases 
 
 Con las clases ocultas:
 
-- Las listas, la cantidad de clases, el tiempo, el avance, y Anterior y Siguiente salen de las que se ven. Si un tramo declara `horas`, se le resta lo que llevan las ocultas (`minutos` de su `clase.json`; de una sin escribir, una parte igual del total).
+- Las listas, la cantidad de clases, el tiempo, el avance y Anterior y Siguiente salen de las que se ven. Si un tramo declara `horas`, se le resta lo que llevan las ocultas (`minutos` de su `clase.json`; de una sin escribir, una parte igual del total).
 - No se escribe ni se borra avance.
 - Los desafíos y la evaluación del tramo no se ocultan: el nivel es de las clases.
 - El enlace directo a una clase oculta la abre igual, con un aviso y un botón para mostrarlas.

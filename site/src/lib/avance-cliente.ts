@@ -2,9 +2,9 @@
 // materias, el verdadero o falso aprobado, los intentos de la lista y las pruebas de los desafíos.
 import { claveLocal } from "./local";
 import { fechasDeEstados, leerEstadoLocal, type EstadoLocal } from "./avance";
-import { intentosListaLocales, intentosLocales } from "./evaluarte-cliente";
+import { evaluacionLocal } from "./evaluarte-cliente";
 import { pruebasLocales } from "./desafio-cliente";
-import type { DatosEvaluacion } from "./aprobacion";
+import type { DatosEvaluacion, ReglaEvaluacion } from "./aprobacion";
 import { juntarDatos, type DatosAvance, type Trozo } from "./datos-avance";
 
 export type Catalogo = { ambito: string; clase: string; antes?: string }[];
@@ -14,12 +14,15 @@ export type Catalogo = { ambito: string; clase: string; antes?: string }[];
  */
 export type CatalogoEvaluaciones = { ambito: string; materia: string }[];
 
-/** Lo de la evaluación de cada materia en este navegador: "<ámbito> <materia>" → verdadero o falso, intentos y desafíos. */
-export function evaluacionesLocales(catalogo: CatalogoEvaluaciones): Map<string, DatosEvaluacion> {
+/**
+ * Lo de la evaluación de cada materia en este navegador: "<ámbito> <materia>" → verdadero o falso, intentos, desafíos y
+ * aprobaciones. reglas, con la misma clave: qué pide cada una, para guardar las que se cumplen (evaluacionLocal).
+ */
+export function evaluacionesLocales(catalogo: CatalogoEvaluaciones, reglas?: Map<string, ReglaEvaluacion>): Map<string, DatosEvaluacion> {
   return new Map(
     catalogo.map(({ ambito, materia }) => [
       `${ambito} ${materia}`,
-      { verdaderoFalso: intentosLocales(ambito, materia).some((i) => i.aprobado), intentos: intentosListaLocales(ambito, materia), desafios: pruebasLocales(ambito, materia) },
+      { ...evaluacionLocal(ambito, materia, reglas?.get(`${ambito} ${materia}`)), desafios: pruebasLocales(ambito, materia) },
     ]),
   );
 }

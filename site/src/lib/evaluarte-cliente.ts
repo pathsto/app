@@ -4,21 +4,14 @@
 // cuenta como aprobada para vos.
 // Todo queda en este navegador y viaja con la llave de «Llevar mi avance» si hay una (llevar.ts).
 import { copiar } from "./copiar";
+import { leerRespuestasVf } from "./repaso";
 import { tPagina } from "./textos";
-import { faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, leerIntento, nivelDeCriterio, textoTramo, usaEvaluacion, type IntentoLista, type ReglaEvaluacion } from "./aprobacion";
+import { aprobadaAntes, aprobadaEntera, cubreDe, datosDe, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, leerIntento, leerMarcas, marcasNuevas, nivelDeCriterio, recortarIntentos, textoTramo, usaEvaluacion, type DatosEvaluacion, type Intento, type IntentoLista, type ReglaEvaluacion } from "./aprobacion";
 
 /** Dónde guarda este navegador lo de la evaluación de una materia: gufa:<ámbito>:<materia>/evaluacion[:parte]. */
 export const claveEvaluacion = (ambito: string, materia: string, parte?: string) => `gufa:${ambito}:${materia}/evaluacion${parte ? `:${parte}` : ""}`;
 
-export interface Intento {
-  fecha: string;
-  puntaje: number;
-  total: number;
-  aprueba: number;
-  aprobado: boolean;
-  /** Si fue una prueba de lo enseñado hasta ahora, sin todos los criterios: no aprueba. */
-  parcial?: boolean;
-}
+export type { Intento };
 
 /** Cuántos intentos de la lista guarda este navegador por materia. */
 const INTENTOS_LISTA = 100;
@@ -45,8 +38,30 @@ export function intentosLocales(ambito: string, materia: string): Intento[] {
   return Array.isArray(v?.intentos) ? (v.intentos as Intento[]) : [];
 }
 
-/** Si este navegador tiene algún intento aprobado del verdadero o falso. */
-export const vfAprobadoLocal = (ambito: string, materia: string) => intentosLocales(ambito, materia).some((i) => i.aprobado);
+/** Suma un intento del verdadero o falso a los de este navegador. Tira si no se pudo guardar. */
+export function guardarIntentoLocal(ambito: string, materia: string, intento: Intento) {
+  localStorage.setItem(claveEvaluacion(ambito, materia), JSON.stringify({ intentos: recortarIntentos([...intentosLocales(ambito, materia), intento]) }));
+}
+
+/** Las respuestas guardadas de cada intento del verdadero o falso (las escribe repaso-cliente.ts). */
+function registrosLocales(ambito: string, materia: string) {
+  const v = leerJson(claveEvaluacion(ambito, materia, "respuestas")) as { respuestas?: unknown } | null;
+  return Array.isArray(v?.respuestas) ? v.respuestas.map(leerRespuestasVf).filter((r) => r !== null) : [];
+}
+
+/**
+ * Lo de la evaluación de una materia en este navegador. Con la regla, si los intentos la cumplen, guarda que se aprobó y
+ * cuándo (…/evaluacion:aprobada), así la aprobación no depende de que esos intentos sigan ni de que la regla no cambie. Una
+ * aprobación guardada no se toca, y una que cubre más se guarda solo con intentos de cuando ya cubría eso (marcasNuevas).
+ * Es el único lugar que escribe esa marca: lo usan Mi avance y las dos páginas de la evaluación.
+ */
+export function evaluacionLocal(ambito: string, materia: string, regla?: ReglaEvaluacion): Omit<DatosEvaluacion, "desafios"> {
+  const clave = claveEvaluacion(ambito, materia, "aprobada");
+  const vf = intentosLocales(ambito, materia), lista = intentosListaLocales(ambito, materia), aprobadas = leerMarcas(leerJson(clave));
+  const nuevas = regla && marcasNuevas(regla, vf, lista, aprobadas, registrosLocales(ambito, materia));
+  if (nuevas) escribir(clave, { marcas: nuevas });
+  return datosDe(vf, lista, nuevas ?? aprobadas);
+}
 
 /** Los intentos de la lista guardados en este navegador, del más viejo al último. */
 export function intentosListaLocales(ambito: string, materia: string): IntentoLista[] {
@@ -128,11 +143,13 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
   const estado = raiz.querySelector<HTMLElement>("#evaluarte-estado");
   const mostrarEstado = () => {
     if (!estado || !usaEvaluacion(regla)) return;
-    const intentos = intentosListaLocales(ambito, materia);
-    const falta = faltaParaAprobar(regla, { verdaderoFalso: vfAprobadoLocal(ambito, materia), intentos });
+    const datos = evaluacionLocal(ambito, materia, regla);
+    const falta = faltaParaAprobar(regla, datos);
+    const entera = aprobadaEntera(regla, datos);
+    const antes = entera ?? aprobadaAntes(regla, datos);
     // Con un tramo, cumplir la regla aprueba esas clases y no la materia entera.
     const aprobada = regla.clases?.length ? textoTramo(t, "evaluarte.tramo.aprobada", regla.clases) : t("evaluarte.regla.aprobada");
-    if (!falta.length) estado.textContent = aprobada;
+    if (!falta.length) estado.textContent = antes ? `${regla.clases?.length && !entera ? aprobada : t("evaluarte.regla.cuenta")} ${t("evaluarte.regla.aprobadaAntes", { fecha: fecha(antes.fecha) })}` : aprobada;
     else {
       // «Para aprobar esta materia te falta:» y una lista con un link a cada cosa.
       const links: Record<string, { texto: string; href: string }> = JSON.parse(raiz.dataset.falta ?? "{}");
@@ -150,6 +167,15 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       estado.replaceChildren(p, ul);
     }
     estado.classList.toggle("ok", falta.length === 0);
+    // Quien ya aprobó lo ve primero, debajo del título; lo que falta va después de lo que se pide. Si pasa con la página
+    // abierta, la caja se mueve vacía y el texto entra después: un lector de pantalla no dice lo que ya venía adentro.
+    const titulo = raiz.querySelector("#regla-titulo");
+    if (!falta.length && titulo && titulo.nextElementSibling !== estado) {
+      const texto = estado.textContent, aLaVista = !estado.hidden;
+      if (aLaVista) estado.textContent = "";
+      titulo.after(estado);
+      if (aLaVista) setTimeout(() => void (estado.textContent ||= texto), 150);
+    }
     estado.hidden = false;
   };
 
@@ -321,6 +347,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
         fecha: new Date().toISOString(),
         casillas: Object.fromEntries(marcadasAhora.map((c) => [c.dataset.casilla!, frases.get(c.dataset.casilla!)?.value.trim() ?? ""])),
         confianza: borrador.caso === caso ? borrador.confianza : [],
+        ...(regla ? { cubre: cubreDe(regla) } : {}),
       };
       guardarIntentosLocales(ambito, materia, [intento]);
       vaciar();

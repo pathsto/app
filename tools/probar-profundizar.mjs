@@ -199,12 +199,17 @@ async function reglas({ page, ir, caso, avance, hecha, casilla, pasos }) {
     return xs;
   };
   const esperar = async (que, esperado, camino = "niveles") => {
+    // Abrir Mi avance puede guardar que un tramo está aprobado (docs/evaluacion.md), una vez: lo demás no cambia nunca.
+    const sinMarcas = (x) => JSON.parse(x).filter(([k]) => !k.endsWith("/evaluacion:aprobada"));
     const antes = await avance();
+    let abierto;
     for (const ocultar of [false, true, false]) {
       const xs = await estados(camino, ocultar);
+      abierto ??= await avance();
       for (const [id, estado] of Object.entries(esperado)) assert.equal(xs[id], estado, `${caso}: ${que}, ${id}, ${ocultar ? "ocultas" : "a la vista"}`);
     }
-    assert.equal(await avance(), antes, `${caso}: ${que}: prender y apagar no toca lo guardado`);
+    assert.deepEqual(sinMarcas(abierto), sinMarcas(antes), `${caso}: ${que}: abrir las páginas no toca lo guardado`);
+    assert.equal(await avance(), abierto, `${caso}: ${que}: prender y apagar no toca lo guardado`);
   };
   // Lo opcional no frena, y no se aprueba por no tener nada que contar. Lo mixto frena hasta terminar lo que cuenta.
   await esperar("sin empezar", { opcional: "disponible", "sigue-opcional": "disponible", examen: "disponible", "sigue-examen": "disponible", mixto: "disponible", "sigue-mixto": "bloqueada", profundo: "bloqueada", "sigue-profundo": "bloqueada", "sigue-cadena": "bloqueada" });

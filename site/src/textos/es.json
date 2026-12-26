@@ -667,6 +667,8 @@
       "casos": "Resolver un caso práctico y, otro día, su variante (otra situación que mide lo mismo). En los dos, revisá tu respuesta con la lista y cumplí todo lo esencial.",
       "nota": "Cada cosa cuenta por separado: si te va muy bien en una, no compensa otra que te falta. Esta aprobación es para vos, para saber si estás listo para seguir: no es un título ni aprueba el camino.",
       "aprobada": "Ya cumpliste todo: el tramo cuenta como aprobado para vos.",
+      "cuenta": "El tramo cuenta como aprobado para vos.",
+      "aprobadaAntes": "Con lo que hiciste hasta el {fecha} cumpliste lo que pedía la evaluación. Si después se sumó algo, eso no está evaluado.",
       "falta": "Para aprobar este tramo te falta:",
       "faltaVf": "aprobar la prueba del tramo",
       "faltaCasos": "resolver un caso práctico y, otro día, su variante (otra situación que mide lo mismo), con todo lo esencial de la lista cumplido en los dos"
@@ -894,6 +896,7 @@
       "disponibleSin": "no tiene correlativas.",
       "bloqueada": "{faltan}",
       "aprobadaEvaluacion": "hiciste todo lo que pide para aprobarlo.",
+      "aprobadaAntes": "con lo que hiciste hasta el {fecha} cumpliste lo que pedía la evaluación. Si después se sumó algo, eso no está evaluado.",
       "faltaEvaluacion": "Para aprobarlo te falta: {lista}.",
       "desafios": "Desafíos para practicar: {pasados} de {n} con las pruebas pasadas.",
       "faltaTramo": {

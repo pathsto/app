@@ -68,6 +68,12 @@ test("un error que queda dentro de la base lo dice la base, una sola vez", (t) =
   const r = validar(t, { enBase: { requiere: ["leer/02"], tramo: (m) => m.clases.push({ numero: 2, titulo: "Otra", nivel: "profundizar" }) } });
   assert.match(deNivel(r.deBase()).join("\n"), /leer\/01 .*requiere leer\/02, que es para profundizar/);
   assert.deepEqual(deNivel(r), []);
+  // Y no tapa otro que sale de la base, en cualquier orden.
+  for (const requiere of [["leer/02", "contar/03"], ["contar/03", "leer/02"]]) {
+    const errores = deNivel(validar(t, { niveles: { 3: "profundizar" }, enBase: { requiere, tramo: (m) => m.clases.push({ numero: 2, titulo: "Otra", nivel: "profundizar" }) } }));
+    assert.equal(errores.length, 1, errores.join("\n"));
+    assert.match(errores[0], /leer\/01 .*requiere contar\/03, que es para profundizar/);
+  }
 });
 
 test("un JSON de la base con otra forma no hace caer la validación del camino", (t) => {

@@ -14,7 +14,7 @@ export function erroresDeNivel(clases) {
   for (const [id, clase] of clases) {
     if (clase.nivel === "profundizar") continue;
     const cadena = haciaProfundizar(clases, id);
-    if (!cadena || (clase.base && cadena.every((x) => clases.get(x).base === clase.base))) continue;
+    if (!cadena) continue;
     const ultima = cadena.at(-1);
     const directa = cadena.length === 2;
     const como = directa ? `requiere ${ultima}` : `requiere ${ultima} a través de otras (${cadena.join(" → ")})`;
@@ -25,16 +25,21 @@ export function erroresDeNivel(clases) {
   return errores;
 }
 
-/** La cadena de requisitos más corta desde una clase hasta una de profundizar, con las dos puntas, o null. Un ciclo no la cuelga. */
+/**
+ * La cadena de requisitos más corta desde una clase hasta una de profundizar, con las dos puntas, o null. Un ciclo no la
+ * cuelga. Desde una clase común, la que queda entera en su base no cuenta, y se sigue buscando otra que salga.
+ */
 function haciaProfundizar(clases, desde) {
+  const { base } = clases.get(desde);
   const vistas = new Set([desde]);
   const cola = [[desde]];
   for (const cadena of cola) {
     for (const id of clases.get(cadena.at(-1))?.requiere ?? []) {
       if (vistas.has(id)) continue;
       vistas.add(id);
-      if (clases.get(id)?.nivel === "profundizar") return [...cadena, id];
-      cola.push([...cadena, id]);
+      const hasta = [...cadena, id];
+      if (clases.get(id)?.nivel !== "profundizar") cola.push(hasta);
+      else if (!base || hasta.some((x) => clases.get(x).base !== base)) return hasta;
     }
   }
   return null;

@@ -116,6 +116,7 @@
           "numero": { "type": "integer", "minimum": 1 },
           "titulo": { "type": "string" },
           "practica": { "type": "string" },
+          "nivel": { "enum": ["esencial", "profundizar"], "description": "Opcional. Una clase de profundizar se puede ocultar; una esencial o sin nivel se ve siempre y no puede requerir una de profundizar, ni a través de otras. Vale para todos los idiomas: no va en la traducción (docs/formato.md)." },
           "carpeta": { "type": "string", "pattern": "^[0-9]{2}-[a-z0-9-]+$", "description": "Carpeta en clases/. Si falta, la clase no está escrita." }
         }
       }

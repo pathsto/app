@@ -396,3 +396,16 @@ html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampli
 .gufa-vf-tabla td.gufa-vf-repasar { white-space: normal; }
 .gufa-vf-tabla th[scope="row"] { font-weight: 400; }
 .gufa-vf button[data-accion="otro"], .gufa-vf #vf-corregir { margin-inline-end: .5rem; }
+
+/* --- Las clases para profundizar (lib/niveles.ts): con data-profundizar="no" en la página o en un renglón de la portada, se
+   va lo de .con-profundizar y aparece lo de .sin-profundizar. */
+[data-profundizar="no"] .con-profundizar,
+.sin-profundizar:not([data-profundizar="no"] *),
+html:not(.con-js) .gufa-filtro { display: none !important; }
+.gufa-filtro { margin: 1rem 0 1.25rem; }
+.gufa-filtro label { display: inline-flex; align-items: center; gap: .6rem; min-height: 2.75rem; font-weight: 700; cursor: pointer; }
+.gufa-filtro input { flex: none; width: 1.35rem; height: 1.35rem; margin: 0; accent-color: var(--acento); }
+.gufa-filtro .gufa-nota { margin: 0; max-width: 65ch; }
+.gufa-filtro .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.gufa-oculta { margin-block: 1rem; }
+.gufa-oculta .btn { margin-top: .5rem; }

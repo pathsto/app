@@ -62,7 +62,7 @@ Cada tramo trae `id`, `requiere`, `titulos` y, en un camino, `paso`; también `n
 - **Con material** (`material: true`): tiene carpeta con su `tramo.json`. Trae su `version`, `evaluacion: true` si declara una, sus `clases` y sus `desafios`.
 - **Planificada**: solo lo del plan.
 
-Cada clase trae `numero` y `titulos`. Si está escrita, también su `carpeta`, la `version` de su `clase.json`, cuántos `pasos` tiene (para calcular el avance sin abrirla) y una `huella`: 16 caracteres del SHA-256 de todos los archivos de su carpeta (ruta y bytes, en orden). Cambia si cambia cualquier archivo de la clase, la traducción incluida; sirve para saber qué clase volver a armar o a revisar sin mirar su contenido.
+Cada clase trae `numero` y `titulos`, y su `nivel` si `tramo.json` lo dice (`esencial` o `profundizar`: [formato.md](formato.md#clases-esenciales-y-para-profundizar)). Si está escrita, también su `carpeta`, la `version` de su `clase.json`, cuántos `pasos` tiene (para calcular el avance sin abrirla) y una `huella`: 16 caracteres del SHA-256 de todos los archivos de su carpeta (ruta y bytes, en orden). Cambia si cambia cualquier archivo de la clase, la traducción incluida; sirve para saber qué clase volver a armar o a revisar sin mirar su contenido.
 
 ## Cómo lo usa el sitio
 

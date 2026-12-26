@@ -1,0 +1,18 @@
+---
+// El botón que vuelve a mostrar las clases para profundizar de un camino, donde hay algo oculto. `foco`: a dónde va el foco,
+// porque el botón desaparece.
+import { traductor } from "../lib/textos";
+interface Props {
+  idioma: string;
+  camino: string;
+  foco: string;
+}
+const { idioma, camino, foco } = Astro.props;
+---
+
+<button type="button" class="btn secundario" data-mostrar={camino} data-foco={foco}>{traductor(idioma)("profundizar.mostrar")}</button>
+
+<script>
+  import { iniciarMostrar } from "../lib/niveles-cliente";
+  for (const boton of document.querySelectorAll<HTMLButtonElement>("[data-mostrar]")) iniciarMostrar(boton);
+</script>

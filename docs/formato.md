@@ -31,7 +31,7 @@ En la API y la base no cambia nada: el progreso se guarda por ids (`gufa:<camino
 
 ## El objetivo del camino
 
-`camino.json` puede decir `"objetivo"`: adónde lleva el camino, en una frase. La página del camino lo muestra arriba; si falta, muestra la descripción. Debajo van los tramos en orden, numerados, y el siguiente que te toca lleva «Seguí por acá» (el primero con clases que no terminaste, según el avance guardado en el navegador o en la cuenta). Se traduce en `camino.en.json` como los demás textos.
+`camino.json` puede decir `"objetivo"`: adónde lleva el camino, en una frase. La página del camino lo muestra arriba; si falta, muestra la descripción. Debajo van los tramos en orden, numerados, y el siguiente que te toca lleva «Seguí por acá» (el primero sin aprobar y con clases sin terminar que no son para profundizar, según el avance guardado en el navegador o en la cuenta). Se traduce en `camino.en.json` como los demás textos.
 
 ## Las tres preguntas
 
@@ -69,6 +69,39 @@ Dónde se ven:
 - Un tramo o una clase en el formato de antes, sin las tres preguntas, muestra lo que se puede armar: «Qué conviene saber antes» desde las correlativas, y los objetivos de la clase (o de las clases del tramo) bajo «Al terminar vas a poder», porque están escritos en infinitivo.
 - Armado desde las correlativas, cada título va entre comillas (muchos tienen dos puntos): en la línea de la clase, lo que se entiende va entre paréntesis («Antes de empezar: «Contar renglones: una clase de ejemplo» (qué cuenta wc -l…); lo que se ve en «Una clase planificada».»); en la página del tramo, una correlativa por renglón.
 - En la línea de la clase, con más de dos correlativas van solo sus títulos enlazados («Antes de empezar: lo que se ve en «…», «…» y «…».»): el detalle de cada una está en su página y en la del tramo. Con una o dos, cada título con su «qué vas a entender». Al unir las frases se saca el signo final de cada una, para que no quede «sin permiso.; por qué». Lo arma `site/src/lib/saber-antes.ts`, con sus pruebas en `tools/saber-antes.test.mjs`.
+
+## Clases esenciales y para profundizar
+
+En `tramo.json`, cada clase puede llevar `nivel`, `"esencial"` o `"profundizar"`. Es opcional: una clase sin `nivel` se ve siempre, igual que una esencial.
+
+```json
+{ "numero": 4, "titulo": "Contar en paralelo", "carpeta": "04-contar-en-paralelo", "nivel": "profundizar" }
+```
+
+- **Una clase que se ve siempre no puede requerir una de profundizar**, ni directamente ni a través de otras: quien la oculte se quedaría sin algo que necesita. El validador sigue la cadena de `requiere` de cada `clase.json`, también por los tramos comunes, y muestra por dónde pasa. Una de profundizar puede requerir cualquiera.
+- **Es el mismo en todos los idiomas.** Va solo en `tramo.json`: en `tramo.en.json` se ignora, con un aviso. Ponerlo o cambiarlo no deja vieja la traducción.
+
+En el sitio, un camino con clases para profundizar muestra «Mostrar las clases para profundizar» en su página y en la de cada tramo que tiene alguna. Viene activo. La elección vale para todos los tramos de ese camino, también los comunes, y no para otro camino que comparta el tramo.
+
+**Las clases para profundizar no cuentan para aprobar ni para habilitar, se vean o no** (`site/src/lib/avance.ts`). Así prender o apagar el control no cambia ningún estado ni lo guardado:
+
+- Un tramo sin evaluación se aprueba al terminar sus clases que no son de profundizar.
+- Si la evaluación cubre algunas clases, de las que quedan afuera hay que terminar las que no son de profundizar. La regla de la evaluación no cambia.
+- Un tramo que es todo para profundizar no frena a los que lo piden, tenga o no evaluación: les pasa lo que pide él, también en cadena, así no se saltea nada necesario. Se aprueba al terminar todas sus clases o, si tiene evaluación, al aprobarla; nunca por no tener nada que contar.
+- «Terminado», en la página del camino, es lo mismo que «Aprobado» en Mi avance. Con las clases publicadas terminadas y el tramo sin aprobar, dice qué falta: «Clases terminadas · falta la evaluación» o, si hay clases sin publicar, «Al día con lo publicado». Si el tramo mezcla clases para profundizar con otras y queda alguna de profundizar sin terminar, en lugar de la primera dice «Clases esenciales terminadas · falta la evaluación», se vean o no.
+
+**«Seguí por acá» tampoco depende del control.** Marca el mismo tramo se vean o no las clases para profundizar, y nunca uno al que solo le quedan esas. Lo mismo la clase por la que se propone empezar un camino o un tramo: es la primera que no es para profundizar, salvo que lo sean todas. «Seguí donde quedaste» sí puede llevar a una de profundizar: es la última que abriste.
+
+Con las clases ocultas:
+
+- Las listas, la cantidad de clases, el tiempo, el avance y Anterior y Siguiente salen de las que se ven. Si un tramo declara `horas`, se le resta lo que llevan las ocultas (`minutos` de su `clase.json`; de una sin escribir, una parte igual del total).
+- No se escribe ni se borra avance.
+- Los desafíos y la evaluación del tramo no se ocultan: el nivel es de las clases.
+- El enlace directo a una clase oculta la abre igual, con un aviso y un botón para mostrarlas.
+- Un tramo sin clases a la vista lo dice, con el mismo botón.
+- Los enlaces a una clase oculta desde un desafío, la evaluación o el repaso de Mi avance quedan: la abren con su aviso.
+
+Se recuerda en este navegador (`gufa-profundizar-<camino>`) y no viaja con «Llevar mi avance». Sin JavaScript se ven todas. Está en `site/src/lib/niveles.ts` y lo prueba `tools/probar-profundizar.mjs`.
 
 ## Direcciones viejas
 

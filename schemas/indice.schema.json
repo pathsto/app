@@ -80,6 +80,7 @@
       "properties": {
         "numero": { "type": "integer" },
         "carpeta": { "type": "string", "description": "La carpeta en clases/. Sin carpeta, la clase está en el programa pero no escrita." },
+        "nivel": { "enum": ["esencial", "profundizar"], "description": "El de tramo.json, si lo dice: una de profundizar se puede ocultar." },
         "titulos": { "$ref": "#/$defs/textos" },
         "version": { "type": "string", "description": "La de su clase.json." },
         "pasos": { "type": "integer", "minimum": 1, "description": "Cuántos pasos tiene: para calcular el avance sin abrir la clase." },

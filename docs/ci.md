@@ -26,3 +26,5 @@ npm run probar:navegador                                                  # todo
 node tools/probar-navegador.mjs --parte 2 --de 6 --registro parte-2.json  # una parte
 node tools/probar-navegador.mjs --listar plan.json                        # qué se prueba, sin abrir el navegador
 ```
+
+Mientras corre, un servidor local (`tools/servidor.mjs`) da los archivos de la carpeta del sitio y de ninguna otra: lo que queda afuera, también por un enlace simbólico, da 404.

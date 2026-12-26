@@ -41,16 +41,16 @@
 //   --registro <parte.json>    anota las que hizo, para el control de que entre todas las partes no falte ninguna
 // Necesita Chromium para Playwright: npx playwright install --only-shell chromium
 import assert from "node:assert/strict";
-import { createReadStream, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { extname, join, relative, resolve, sep } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 import { raiz as raizRepo } from "./carrera.mjs";
 import { reposDelBuild } from "./pie.mjs";
 import { huella, repartir, repetidas } from "./partes.mjs";
 import { HOSTILES } from "./hostiles.mjs";
+import { servidor } from "./servidor.mjs";
 import { jsonEnScript } from "../site/src/lib/json-en-script.ts";
 import { juntarDatos, TOPE_TROZO_KB } from "../site/src/lib/datos-avance.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
@@ -65,7 +65,6 @@ const { values: opciones, positionals } = parseArgs({
 const DIST = resolve(positionals[0] ?? join(raizRepo, "site/dist"));
 const PASOS = 3; // la pregunta previa y dos más
 const MEDIODIA = new Date(2026, 5, 15, 12); // el reloj fijo del recorrido de las clases: un lunes, lejos de la medianoche
-const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".xml": "application/xml", ".txt": "text/plain" };
 
 /** Las páginas cuyo HTML cumple marca, como direcciones. */
 function paginas(dir, marca) {
@@ -81,18 +80,6 @@ function paginas(dir, marca) {
 }
 /** Las páginas de clase: las que tienen pasos con pregunta previa (las redirecciones no). */
 const clases = (dir) => paginas(dir, /data-tipo="pregunta_previa"/);
-
-function servidor() {
-  const s = createServer((req, res) => {
-    let ruta = join(DIST, decodeURIComponent(new URL(req.url, "http://x").pathname));
-    if (!ruta.startsWith(DIST)) return res.writeHead(403).end();
-    if (existsSync(ruta) && statSync(ruta).isDirectory()) ruta = join(ruta, "index.html");
-    if (!existsSync(ruta)) return res.writeHead(404).end();
-    res.writeHead(200, { "content-type": TIPOS[extname(ruta)] ?? "application/octet-stream" });
-    createReadStream(ruta).pipe(res);
-  });
-  return new Promise((ok) => s.listen(0, "127.0.0.1", () => ok(s)));
-}
 
 /**
  * La clase se ve de a un paso por pantalla: si el paso actual no es el que se ve (por ejemplo, después de un chequeo, que
@@ -266,7 +253,7 @@ const plan = opciones.plan && JSON.parse(readFileSync(opciones.plan, "utf8"));
 if (plan) assert.deepEqual(ids, plan.pruebas, "las pruebas de este sitio no son las del plan");
 const mias = repartir(pruebas, Number(opciones.parte), Number(opciones.de));
 
-const srv = await servidor();
+const srv = await servidor(DIST);
 const base = `http://127.0.0.1:${srv.address().port}`;
 const navegador = await chromium.launch();
 const fallas = [];

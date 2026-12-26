@@ -39,6 +39,12 @@ const primera = catalogo.find((c) => obligatoria(c.id)) ?? catalogo[0];
 const cierres = [...new Set(partes?.flatMap((p) => p.grupo ?? []))].map((grupo) => ({ grupo, suyas: curso.unidades.flatMap((u) => u.capsulas.filter((k) => k.grupo === grupo).map((k) => ({ u, k }))) }));
 /** En el rápido no hay que elegir: le toca uno solo. */
 const unSolo = (grupo: string) => partes!.filter((p) => p.grupo === grupo && p.rapida).length === 1;
+/** «Ver los otros cierres»: en el rápido se ofrecen los suyos, que pueden ser menos. */
+const verOtras = (grupo: string, total: number) => {
+  const n = partes!.filter((p) => p.grupo === grupo && p.rapida).length;
+  const [completo, rapido] = [total, n > 1 ? n : total].map((x) => t("lecciones.otras", { n: x - 1 }));
+  return completo === rapido ? [{ texto: completo }] : [{ texto: completo, class: "solo-completo" }, { texto: rapido, class: "solo-rapido" }];
+};
 const minutos = partes && minutosDelPlan(partes);
 const rapidas = partes?.filter((p) => p.rapida) ?? [];
 const minutosRapido = rapidas.length > 0 && minutosDelPlan(enElRapido(partes!)).paraTerminar;
@@ -83,7 +89,7 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
             {t("capsulas.empezar")} →
           </a>
           {partes && <a class="btn secundario" href="#etapas" hidden data-volver>{t("lecciones.volver")}</a>}
-          {cierres.map(({ grupo, suyas }) => <a class="btn secundario" href={`#eleccion-${grupo}`} hidden data-otras={grupo}>{t("lecciones.otras", { n: suyas.length - 1 })}</a>)}
+          {cierres.map(({ grupo, suyas }) => <a class="btn secundario" href={`#eleccion-${grupo}`} hidden data-otras={grupo}>{verOtras(grupo, suyas.length).map((x) => <span class={x.class}>{x.texto}</span>)}</a>)}
           <a class="btn secundario" href={`${urlCurso(idioma, curso)}repaso/`} hidden data-repasar></a>
         </div>
       )

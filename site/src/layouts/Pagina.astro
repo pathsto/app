@@ -17,7 +17,9 @@ import AvisoGuardar from "../components/AvisoGuardar.astro";
 import { idiomas, prefijo } from "../lib/contenido";
 import { traductor } from "../lib/textos";
 import { MARCA } from "../lib/marca";
-import { barraDePagina, anteriorYSiguiente, contenidosDePagina } from "../lib/barra";
+import { barraDePagina, anteriorYSiguiente, contenidosDePagina, ubicacion } from "../lib/barra";
+import { esProfunda } from "../lib/niveles";
+import ProfundizarElegido from "../components/ProfundizarElegido.astro";
 import { planesDeCarreras } from "../lib/indice";
 import fuente from "../fuentes/commissioner.woff2?url";
 
@@ -55,7 +57,13 @@ const ruta = Astro.url.pathname;
 const { barra, recorrido } = barraDePagina(ruta, idioma, planesDeCarreras(idioma), t);
 // En una clase o un desafío, la barra de contenidos de su materia (a la izquierda en compu, en un panel en celu).
 const contenidos = contenidosDePagina(ruta, idioma, planesDeCarreras(idioma), t);
-const { prev, next } = sinVecinas ? {} : anteriorYSiguiente(recorrido);
+// Las vecinas; si el camino tiene clases para profundizar cerca, también las que van cuando están ocultas.
+const { carrera: camino } = ubicacion(ruta, idioma, planesDeCarreras(idioma));
+const conProfundas = camino?.materias.some((m) => m.clases.some(esProfunda));
+const todas = sinVecinas ? {} : anteriorYSiguiente(recorrido);
+const visibles = sinVecinas ? {} : anteriorYSiguiente(recorrido, true);
+const iguales = todas.prev === visibles.prev && todas.next === visibles.next;
+const vecinas = [{ ...todas, clase: iguales ? undefined : "con-profundizar" }, ...(iguales ? [] : [{ ...visibles, clase: "sin-profundizar" }])].filter(({ prev, next }) => prev || next);
 const caja = ancho === "lectura" ? "caja-lectura" : "caja";
 // Las otras versiones de esta página, para los buscadores: la ruta sin el prefijo del idioma, con el de cada uno.
 const pref = prefijo(idioma);
@@ -119,6 +127,7 @@ const resumen = (() => {
         if (localStorage.getItem("gufa:contenidos") === "oculta") document.documentElement.dataset.contenidos = "oculta";
       })();
     </script>
+    {conProfundas && <ProfundizarElegido camino={camino!.id} />}
   </head>
   <body data-nombre-codigo={t("desplazar.codigo")} data-nombre-formula={t("desplazar.formula")}>
     <a class="saltar" href="#main">{t("sitio.saltar")}</a>
@@ -157,8 +166,8 @@ const resumen = (() => {
           <slot />
         </div>
         {
-          (prev || next) && (
-            <nav class:list={["gufa-pagina-vecinas", caja]} aria-label={t("sitio.vecinas")}>
+          vecinas.map(({ prev, next, clase }) => (
+            <nav class:list={["gufa-pagina-vecinas", caja, clase]} aria-label={t("sitio.vecinas")}>
               {prev ? (
                 <a href={prev.href} rel="prev">
                   <span class="gufa-nota">{t("sitio.anterior")}</span>
@@ -174,7 +183,7 @@ const resumen = (() => {
                 </a>
               )}
             </nav>
-          )
+          ))
         }
       </main>
     </div>

@@ -10,6 +10,7 @@
 // La usa la plantilla de las páginas (src/layouts/Pagina.astro): el encabezado, la navegación de la carrera y los enlaces
 // a la página anterior y la siguiente.
 import { prefijo, url } from "./contenido.ts";
+import { esProfunda } from "./niveles.ts";
 import { enOrden, conClases, type PlanDeCarrera, type MateriaDelPlanIndice } from "./indice.ts";
 import type { T } from "./traductor.ts";
 
@@ -21,6 +22,8 @@ export interface Enlace {
   isCurrent: boolean;
   badge: undefined;
   attrs: Record<string, string>;
+  /** Es una clase para profundizar: se puede ocultar (lib/niveles.ts). */
+  profunda?: true;
 }
 export interface Grupo {
   type: "group";
@@ -40,7 +43,7 @@ function enlacesMateria(c: PlanDeCarrera, m: MateriaDelPlanIndice, idioma: strin
   const ir = (...partes: string[]) => prefijo(idioma) + url(c, "tramos", m.id, ...partes);
   return [
     enlace(t("barra.programa"), ir()),
-    ...m.clases.filter((x) => x.carpeta).map((x) => enlace(`${x.numero}. ${x.titulo.split(":")[0]}`, ir(dos(x.numero)))),
+    ...m.clases.filter((x) => x.carpeta).map((x) => ({ ...enlace(`${x.numero}. ${x.titulo.split(":")[0]}`, ir(dos(x.numero))), ...(esProfunda(x) ? { profunda: true as const } : {}) })),
     ...m.desafios.filter((d) => d.carpeta).map((d) => enlace(t("barra.desafio", { numero: d.numero }), ir("desafios", dos(d.numero)))),
     ...(m.evaluacion && conClases(m) ? [enlace(t("barra.evaluacion"), ir("evaluarte"))] : []),
   ];
@@ -103,8 +106,12 @@ export function barraDePagina(ruta: string, idioma: string, planes: PlanDeCarrer
   return { barra, recorrido };
 }
 
-/** Página anterior y siguiente según el recorrido. Sin la página en el recorrido, ninguna. */
-export function anteriorYSiguiente(recorrido: Enlace[]): { prev?: Enlace; next?: Enlace } {
+/**
+ * Página anterior y siguiente según el recorrido. Sin la página en el recorrido, ninguna. Con sinProfundizar saltea esas
+ * clases; desde una de ellas, abierta con un enlace directo, van las que se ven a cada lado.
+ */
+export function anteriorYSiguiente(todo: Enlace[], sinProfundizar = false): { prev?: Enlace; next?: Enlace } {
+  const recorrido = sinProfundizar ? todo.filter((e) => !e.profunda || e.isCurrent) : todo;
   const i = recorrido.findIndex((e) => e.isCurrent);
   if (i < 0) return {};
   return { prev: recorrido[i - 1], next: recorrido[i + 1] };
@@ -121,6 +128,8 @@ export interface ClaseContenidos extends RenglonContenidos {
   id: string;
   numero: number;
   pasos: number;
+  /** Se puede ocultar (lib/niveles.ts). */
+  profunda?: true;
 }
 /** La barra de contenidos de una clase o un desafío: solo su materia (docs/diseno.md). */
 export interface Contenidos {
@@ -152,7 +161,7 @@ export function contenidosDePagina(ruta: string, idioma: string, planes: PlanDeC
     ...(m.ambito !== c.id ? { antes: c.id } : {}),
     clases: m.clases
       .filter((x) => x.carpeta)
-      .map((x) => ({ ...renglon(x.titulo.split(":")[0], ir(dos(x.numero))), id: `${m.id}/${dos(x.numero)}`, numero: x.numero, pasos: x.pasos ?? 0 })),
+      .map((x) => ({ ...renglon(x.titulo.split(":")[0], ir(dos(x.numero))), id: `${m.id}/${dos(x.numero)}`, numero: x.numero, pasos: x.pasos ?? 0, ...(esProfunda(x) ? { profunda: true as const } : {}) })),
     desafios: m.desafios.filter((d) => d.carpeta).map((d) => renglon(t("barra.desafio", { numero: d.numero }), ir("desafios", dos(d.numero)))),
     ...(m.evaluacion && conClases(m) ? { evaluacion: renglon(t("barra.evaluacion"), ir("evaluarte")) } : {}),
   };

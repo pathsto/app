@@ -124,6 +124,10 @@
     "tramoN": "{{Tramo}} {n}",
     "seguiPorAca": "Continue here",
     "tramoHecho": "Done",
+    "tramoAlDia": "Up to date with what’s published",
+    "tramoAlDiaEvaluacion": "Up to date with what’s published · assessment pending",
+    "tramoEvaluacion": "Classes finished · assessment pending",
+    "tramoEsencialesEvaluacion": "Essential classes finished · assessment pending",
     "sinClases": "no classes yet",
     "empezar": {
       "titulo": "Where to start",
@@ -186,6 +190,46 @@
     "revisada": "in preparation",
     "publicada": "published"
   },
+  "profundizar": {
+    "mostrar": "Show the classes for going deeper",
+    "camino": {
+      "one": "There is one class for going deeper in this {{camino}}.",
+      "other": "There are {n} classes for going deeper in this {{camino}}."
+    },
+    "tramo": {
+      "one": "There is one class for going deeper in this {{tramo}}.",
+      "other": "There are {n} classes for going deeper in this {{tramo}}."
+    },
+    "nota": "You can follow the {{camino}} without them. Your choice applies to the whole {{camino}} and doesn’t change your progress.",
+    "seVen": "Classes for going deeper are showing.",
+    "noSeVen": "Classes for going deeper are hidden.",
+    "etiqueta": "For going deeper",
+    "tramoOculto": "The classes in this {{tramo}} are for going deeper, and you have them hidden in this {{camino}}. You can move on to the next {{tramo}}.",
+    "soloPlan": "There are no classes to take in this {{tramo}} yet, other than the ones for going deeper, which you have hidden in this {{camino}}.",
+    "tramoCorto": "only classes for going deeper (hidden)",
+    "caminoOculto": "The available classes in this {{camino}} are for going deeper, and you have them hidden.",
+    "unidad": "its classes are for going deeper",
+    "clase": "This class is for going deeper, and you have it hidden in this {{camino}}. You can still take it: your progress is saved as usual.",
+    "terminaste": "You finished all the classes, not counting the ones for going deeper.",
+    "avance": "This leaves out the classes for going deeper, which you have hidden in this {{camino}}.",
+    "oculto": "Its classes are for going deeper, and you have them hidden.",
+    "todoOculto": "The available classes are for going deeper, and you have them hidden. You can show them on each {{camino}}’s page.",
+    "noCuentan": "Classes for going deeper don’t count for passing.",
+    "cambiar": "Change",
+    "aLaVista": {
+      "one": "one class showing",
+      "other": "{n} classes showing"
+    },
+    "programa": "The syllabus: {clases}",
+    "programaConDesafios": "The syllabus: {clases} and {desafios}",
+    "aprobado": {
+      "one": "you finished its class, not counting the ones for going deeper.",
+      "other": "you finished its {n} classes, not counting the ones for going deeper."
+    },
+    "disponible": "what it asks for and you haven’t passed yet is for going deeper.",
+    "faltaResto": "To pass the whole {{tramo}}, finish the other classes in its syllabus, not counting the ones for going deeper."
+  },
+
   "etiqueta": {
     "planificada": "planned",
     "porEscribir": "not written yet"
@@ -789,7 +833,7 @@
       ],
       "aprobada": {
         "marca": "check mark",
-        "texto": "you finished all its classes or, if it has an assessment, you did everything it asks for to pass."
+        "texto": "you finished all its classes, not counting the ones for going deeper, or, if it has an assessment, you did everything it asks for to pass."
       },
       "disponible": {
         "marca": "solid border",

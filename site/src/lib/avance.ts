@@ -25,6 +25,8 @@ export interface MateriaDelPlan {
   clasesEnPrograma: number;
   /** Las clases publicadas, con su número en el plan y cuántos pasos tiene cada una. */
   clases: { id: string; numero: number; pasos: number }[];
+  /** Los números de sus clases para profundizar, publicadas o no, si tiene (lib/niveles.ts). */
+  profundizar?: number[];
   /** Si tiene evaluación: lo que pide para darla por aprobada para vos (ver aprobacion.ts). */
   evaluacion?: ReglaEvaluacion;
   /** Los números de sus desafíos escritos, si tiene: Mi avance muestra cuántos tienen las pruebas pasadas. */
@@ -47,6 +49,8 @@ export interface AvanceMateria {
   clasesPublicadas: number;
   /** Correlativas que todavía no aprobó, en el orden del plan. */
   faltan: string[];
+  /** Tiene clases publicadas, pero todas son para profundizar y están ocultas. */
+  todoOculto?: true;
   /** En una materia con evaluación: qué le falta para que cuente como aprobada para vos (vacío si ya cuenta). */
   faltaEvaluacion?: Falta[];
   /** Si tiene desafíos escritos: de cuántos marcó que pasó las pruebas. */
@@ -75,15 +79,21 @@ export type Evaluaciones = (ambito: string, materia: string) => DatosEvaluacion 
  * Disponible: no empezó, tiene aprobadas sus correlativas y alguna clase publicada.
  * Sin clases: como disponible, pero todavía no tiene ninguna clase publicada.
  * Bloqueada: no empezó y le falta alguna correlativa.
+ *
+ * Con sinProfundizar, las clases para profundizar no entran en lo que se cuenta (clases, pasos y nivel). El estado, aprobada
+ * incluida, sale siempre de todas: ocultar clases no aprueba ni desaprueba nada.
  */
-export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaciones: Evaluaciones = () => undefined): Map<string, AvanceMateria> {
+export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaciones: Evaluaciones = () => undefined, sinProfundizar = false): Map<string, AvanceMateria> {
   const propio = new Map(
     plan.map((m) => {
       const pasos = (c: { id: string; pasos: number }) => (m.ambito ? Math.min(hechos(m.ambito, c.id), c.pasos) : 0);
       const hecha = (c: { id: string; pasos: number }) => c.pasos > 0 && pasos(c) >= c.pasos;
-      const clasesHechas = m.clases.filter(hecha).length;
-      const pasosHechos = m.clases.reduce((n, c) => n + pasos(c), 0);
-      const pasosPublicados = m.clases.reduce((n, c) => n + c.pasos, 0);
+      const todasHechas = m.clases.every(hecha);
+      const cuentan = sinProfundizar ? m.clases.filter((c) => !m.profundizar?.includes(c.numero)) : m.clases;
+      const clasesHechas = cuentan.filter(hecha).length;
+      const pasosHechos = cuentan.reduce((n, c) => n + pasos(c), 0);
+      const pasosPublicados = cuentan.reduce((n, c) => n + c.pasos, 0);
+      const cuentas = { clasesHechas, pasosHechos, pasosPublicados, clasesPublicadas: cuentan.length };
       const datos = m.ambito ? evaluaciones(m.ambito, m.id) : undefined;
       const escritos = m.desafios ?? [];
       const desafios = escritos.length ? { pasados: desafiosPasados({ desafios: escritos }, datos), total: escritos.length } : undefined;
@@ -96,13 +106,13 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
           const resto = m.clases.filter((c) => !enTramo.includes(c.numero));
           const restoEnPrograma = m.clasesEnPrograma - new Set(enTramo).size;
           const tramo = { clases: enTramo, aprobado: faltaEvaluacion.length === 0, restoTerminado: resto.length >= restoEnPrograma && resto.every(hecha) };
-          return [m.id, { aprobada: tramo.aprobado && tramo.restoTerminado, algo, clasesHechas, pasosHechos, pasosPublicados, faltaEvaluacion, desafios, tramo }];
+          return [m.id, { aprobada: tramo.aprobado && tramo.restoTerminado, algo, ...cuentas, faltaEvaluacion, desafios, tramo }];
         }
-        return [m.id, { aprobada: faltaEvaluacion.length === 0, algo, clasesHechas, pasosHechos, pasosPublicados, faltaEvaluacion, desafios, tramo: undefined }];
+        return [m.id, { aprobada: faltaEvaluacion.length === 0, algo, ...cuentas, faltaEvaluacion, desafios, tramo: undefined }];
       }
       const algo = m.clases.some((c) => pasos(c) > 0) || !!desafios?.pasados;
-      const aprobada = m.clasesEnPrograma > 0 && m.clases.length >= m.clasesEnPrograma && clasesHechas === m.clases.length;
-      return [m.id, { aprobada, algo, clasesHechas, pasosHechos, pasosPublicados, faltaEvaluacion: undefined as Falta[] | undefined, desafios, tramo: undefined }];
+      const aprobada = m.clasesEnPrograma > 0 && m.clases.length >= m.clasesEnPrograma && todasHechas;
+      return [m.id, { aprobada, algo, ...cuentas, faltaEvaluacion: undefined as Falta[] | undefined, desafios, tramo: undefined }];
     }),
   );
   const resultado = new Map<string, AvanceMateria>();
@@ -120,9 +130,10 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       pasosHechos: p.pasosHechos,
       pasosPublicados: p.pasosPublicados,
       clasesHechas: p.clasesHechas,
-      clasesTotal: m.clasesEnPrograma,
-      clasesPublicadas: m.clases.length,
+      clasesTotal: m.clasesEnPrograma - (sinProfundizar ? (m.profundizar?.length ?? 0) : 0),
+      clasesPublicadas: p.clasesPublicadas,
       faltan,
+      ...(m.clases.length && !p.clasesPublicadas ? { todoOculto: true as const } : {}),
       ...(p.faltaEvaluacion ? { faltaEvaluacion: p.faltaEvaluacion } : {}),
       ...(p.desafios ? { desafios: p.desafios } : {}),
       ...(p.tramo ? { tramo: p.tramo } : {}),

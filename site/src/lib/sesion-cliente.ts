@@ -4,6 +4,7 @@
 import { cifrar, derivar, descifrar, nuevaClave, type Llave } from "./llave";
 import { archivoDe, avanceDe, esDelAvance, firma, juntar, leerArchivo, type Avance } from "./llevar";
 import { PREFIJO_LUGAR } from "./lugar";
+import { PREFIJO_PROFUNDIZAR } from "./niveles";
 import { CLAVE_FORO_MIOS, CLAVE_LLAVE, PREFIJO_BORRADOR } from "./local";
 
 export interface Guardada {
@@ -245,7 +246,7 @@ export async function salir(igual = false): Promise<void> {
     }
   }
   try {
-    for (const k of Object.keys(localStorage)) if (esDelAvance(k) || k.startsWith(PREFIJO_LUGAR)) localStorage.removeItem(k);
+    for (const k of Object.keys(localStorage)) if (esDelAvance(k) || k.startsWith(PREFIJO_LUGAR) || k.startsWith(PREFIJO_PROFUNDIZAR)) localStorage.removeItem(k);
   } catch {
     // Sin localStorage no hay nada que borrar.
   }

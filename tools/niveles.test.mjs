@@ -7,6 +7,8 @@ import { join } from "node:path";
 import { huellaJson, aplicar, extraer, revisar } from "./idiomas.mjs";
 import { erroresDeNivel } from "./niveles.mjs";
 import { validarContenido } from "./validar.mjs";
+import { generarIndice } from "./indice.mjs";
+import { horasSinProfundizar } from "../site/src/lib/niveles.ts";
 
 const tools = import.meta.dirname;
 const TRAMO = "tramos/contar/tramo.json";
@@ -102,4 +104,23 @@ test("el nivel no se traduce: no cambia la huella, no sale en la plantilla y en 
   assert.deepEqual(errores, []);
   assert.match(avisos.join("\n"), /clases\.1\.nivel no es un texto que se traduzca, y se ignora/);
   assert.deepEqual(aplicar("materia", conNivel, traduccion).clases.map((c) => c.nivel), ["profundizar", "profundizar", "profundizar"]);
+});
+
+test("las horas del tramo sin las de profundizar: resta lo que llevan, y de una sin escribir, su parte", () => {
+  assert.equal(horasSinProfundizar(10, [{ minutos: 60 }, { minutos: 120, nivel: "profundizar" }]), 8);
+  assert.equal(horasSinProfundizar(10, [{}, { nivel: "profundizar" }]), 5);
+  assert.equal(horasSinProfundizar(2, [{ minutos: 5 }, { minutos: 300, nivel: "profundizar" }]), 1, "nunca menos de una");
+  assert.equal(horasSinProfundizar(undefined, [{ minutos: 60 }]), undefined);
+  assert.equal(horasSinProfundizar(10, [{ minutos: 60, nivel: "profundizar" }]), undefined, "sin clases a la vista no hay tiempo");
+});
+
+test("el índice lleva el nivel si la clase lo dice", (t) => {
+  const tmp = mkdtempSync(join(tmpdir(), "niveles-"));
+  t.after(() => rmSync(tmp, { recursive: true }));
+  cpSync(join(tools, "ejemplo"), tmp, { recursive: true });
+  const m = leer(join(tmp, TRAMO));
+  m.clases[2].nivel = "profundizar";
+  writeFileSync(join(tmp, TRAMO), JSON.stringify(m));
+  assert.deepEqual(generarIndice(tmp).materias.find((x) => x.id === "contar").clases.map((c) => c.nivel), [undefined, undefined, "profundizar"]);
+  assert.deepEqual(validarContenido(tmp, undefined, []).errores.filter((e) => !/base-ficticia/.test(e)), []);
 });

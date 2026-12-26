@@ -81,6 +81,16 @@ En `tramo.json`, cada clase puede llevar `nivel`, `"esencial"` o `"profundizar"`
 - **Una clase que se ve siempre no puede requerir una de profundizar**, ni directamente ni a través de otras: quien la oculte se quedaría sin algo que necesita. El validador sigue la cadena de `requiere` de cada `clase.json`, también por los tramos comunes, y muestra por dónde pasa. Una de profundizar puede requerir cualquiera.
 - **Es el mismo en todos los idiomas.** Va solo en `tramo.json`: en `tramo.en.json` se ignora, con un aviso. Ponerlo o cambiarlo no deja vieja la traducción.
 
+En el sitio, un camino con clases para profundizar muestra «Mostrar para profundizar» en su página y en la de cada tramo que tiene alguna. Viene activo. La elección vale para todos los tramos de ese camino, también los comunes, y no para otro camino que comparta el tramo. Con las clases ocultas:
+
+- Las listas, la cantidad de clases, el tiempo, el avance, «Seguí por acá» y Anterior y Siguiente salen de las que se ven. Si un tramo declara `horas`, se le resta lo que llevan las ocultas (`minutos` de su `clase.json`; de una sin escribir, una parte igual del total).
+- No se escribe ni se borra avance, y no cambia qué está aprobado ni qué habilita: eso sale siempre de todas las clases (`site/src/lib/avance.ts`).
+- Los desafíos y la evaluación del tramo no se ocultan: el nivel es de las clases.
+- El enlace directo a una clase oculta la abre igual, con un aviso y un botón para mostrarlas.
+- Un tramo sin clases a la vista lo dice, con el mismo botón.
+
+Se recuerda en este navegador (`gufa-profundizar-<camino>`) y no viaja con «Llevar mi avance». Sin JavaScript se ven todas. Está en `site/src/lib/niveles.ts` y lo prueba `tools/probar-profundizar.mjs`.
+
 ## Direcciones viejas
 
 Las páginas de antes siguen andando: el build arma una página que redirige (sin servidor) desde cada `/<camino>/materias/<tramo>/…` a `/<camino>/tramos/<tramo>/…`, en todos los idiomas (`/en/…`), para el tramo, sus clases, sus desafíos, su evaluación y su prueba. Las de antes de que hubiera varios caminos (`/materias/…`, `/correlatividades/`) van al primer camino que tiene ese tramo. La página redirige con un script que conserva el `#paso` y la query de la dirección vieja (`location.replace`), y deja un meta refresh de respaldo para quien no tiene JavaScript. El build escribe además `site/dist/_redirects` con un 301 por dirección (con y sin la barra del final), que Cloudflare Pages usa antes que esas páginas ([cloudflare.md](cloudflare.md)); Caddy no lo lee y sirve las páginas, que redirigen con el script: para un 301 real en momo hay que sumar esas reglas a `deploy/Caddyfile` (un `redir <vieja> <nueva> permanent` por línea de `_redirects`); todavía no está hecho. Todo sale de `redirecciones()` en `site/astro.config.mjs`, y el sitemap no las lista.

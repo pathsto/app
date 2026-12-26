@@ -186,6 +186,31 @@
     "revisada": "in preparation",
     "publicada": "published"
   },
+  "profundizar": {
+    "mostrar": "Show classes to go deeper",
+    "camino": {
+      "one": "There is one class to go deeper in this {{camino}}.",
+      "other": "There are {n} classes to go deeper in this {{camino}}."
+    },
+    "tramo": {
+      "one": "There is one class to go deeper in this {{tramo}}.",
+      "other": "There are {n} classes to go deeper in this {{tramo}}."
+    },
+    "nota": "You can follow the {{camino}} without them. Your choice applies to all its {{tramos}} and doesn’t change your progress.",
+    "seVen": "Classes to go deeper are showing.",
+    "noSeVen": "Classes to go deeper are hidden.",
+    "etiqueta": "To go deeper",
+    "volver": "Show the classes to go deeper",
+    "tramoOculto": "The classes in this {{tramo}} are to go deeper, and you have them hidden in this {{camino}}. You can move on to the next {{tramo}}.",
+    "soloPlan": "There are no classes to take in this {{tramo}} yet, other than the ones to go deeper, which you have hidden in this {{camino}}.",
+    "tramoCorto": "only classes to go deeper, hidden",
+    "caminoOculto": "The available classes in this {{camino}} are to go deeper, and you have them hidden.",
+    "unidad": "its classes are to go deeper",
+    "clase": "This class is to go deeper, and you have it hidden in this {{camino}}. You can still take it: your progress is saved as usual.",
+    "terminaste": "You finished the classes you can see. The ones to go deeper are hidden.",
+    "avance": "This leaves out the classes to go deeper, which you have hidden in this {{camino}}.",
+    "cambiar": "Change"
+  },
   "etiqueta": {
     "planificada": "planned",
     "porEscribir": "not written yet"

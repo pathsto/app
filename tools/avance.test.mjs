@@ -354,3 +354,20 @@ test("rangosDeClases y textoTramo: «Clases 1 a 7», «Clase 4», «Clases 1 a 3
   assert.equal(textoTramo(en, "evaluarte.tramo.falta", [4]), "To pass class 4 you still need to:");
   assert.equal(textoTramo(en, "evaluarte.tramo.aprobada", [1, 2, 3, 4, 5, 6, 7]), "Classes 1 to 7: passed for you.");
 });
+
+test("sin las clases para profundizar cambia lo que se cuenta, no lo que está aprobado", () => {
+  const clases = [{ id: "a/01", numero: 1, pasos: 2 }, { id: "a/02", numero: 2, pasos: 2 }];
+  const plan = [materia("a", 1, [], { ambito: "x", clasesEnPrograma: 3, clases, profundizar: [2, 3] }), materia("b", 2, ["a"], { ambito: "x", clasesEnPrograma: 1, clases: [{ id: "b/01", numero: 1, pasos: 1 }], profundizar: [1] })];
+  const con = (filas, sin) => avanceDeCarrera(plan, progreso(filas), undefined, sin);
+  const a = con({ "x a/01": 2 }, true).get("a");
+  assert.deepEqual([a.clasesHechas, a.clasesPublicadas, a.clasesTotal, a.pasosHechos, a.pasosPublicados, a.nivel], [1, 1, 1, 2, 2, 4]);
+  assert.equal(a.estado, "en-curso", "terminar lo que se ve no aprueba");
+  assert.equal(con({ "x a/01": 2 }, true).get("b").estado, "bloqueada", "ni habilita lo que sigue");
+  assert.equal(con({ "x a/02": 1 }, true).get("a").estado, "en-curso", "lo hecho en una oculta sigue contando para el estado");
+  const b = con({}, true).get("b");
+  assert.deepEqual([b.todoOculto, b.clasesPublicadas, b.nivel], [true, 0, 0]);
+  // El estado es el mismo con y sin ellas, también aprobada.
+  const entera = [materia("c", 1, [], { ambito: "x", clasesEnPrograma: 2, clases: [{ id: "c/01", numero: 1, pasos: 1 }, { id: "c/02", numero: 2, pasos: 1 }], profundizar: [2] })];
+  for (const [filas, estado] of [[{ "x c/01": 1, "x c/02": 1 }, "aprobada"], [{ "x c/01": 1 }, "en-curso"], [{}, "disponible"]])
+    for (const sin of [false, true]) assert.equal(avanceDeCarrera(entera, progreso(filas), undefined, sin).get("c").estado, estado);
+});

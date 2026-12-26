@@ -7,6 +7,8 @@ import AvisoIdioma from "../../../components/AvisoIdioma.astro";
 import Md from "../../../components/Md.astro";
 import { idiomas, parametroIdioma, urlEn, inicio, estadoCarrera, carrera as leerCarrera } from "../../../lib/contenido";
 import { planesDeCarreras, clasesDelPlan, enOrden, conClases as tieneClases, type PlanDeCarrera } from "../../../lib/indice";
+import { esProfunda, visibles } from "../../../lib/niveles";
+import FiltroProfundizar from "../../../components/FiltroProfundizar.astro";
 import { traductor } from "../../../lib/textos";
 
 export function getStaticPaths() {
@@ -32,37 +34,39 @@ const paginasDe = (id: string) => {
   const m = escritas.get(id);
   if (!m || !tieneClases(m)) return [];
   return [
-    ...m.clases.filter((x) => x.carpeta).map((x) => ({ texto: `${x.numero}. ${x.titulo}`, href: ir(carrera, "tramos", m.id, dos(x.numero)) })),
-    ...m.desafios.filter((d) => d.carpeta).map((d) => ({ texto: t("barra.desafio", { numero: d.numero }), href: ir(carrera, "tramos", m.id, "desafios", dos(d.numero)) })),
-    ...(m.evaluacion ? [{ texto: t("barra.evaluacion"), href: ir(carrera, "tramos", m.id, "evaluarte") }] : []),
+    ...m.clases.filter((x) => x.carpeta).map((x) => ({ texto: `${x.numero}. ${x.titulo}`, href: ir(carrera, "tramos", m.id, dos(x.numero)), profunda: esProfunda(x) })),
+    ...m.desafios.filter((d) => d.carpeta).map((d) => ({ texto: t("barra.desafio", { numero: d.numero }), href: ir(carrera, "tramos", m.id, "desafios", dos(d.numero)), profunda: false })),
+    ...(m.evaluacion ? [{ texto: t("barra.evaluacion"), href: ir(carrera, "tramos", m.id, "evaluarte"), profunda: false }] : []),
   ];
 };
-const publicadas = (id: string) => escritas.get(id)?.clases.filter((x) => x.carpeta).length ?? 0;
-// Para el script: de cada tramo, sus clases publicadas ("<ámbito> <clase>") y cuántos pasos tiene cada una. Un tramo
-// queda hecho cuando se completaron todos los pasos de sus clases.
+const publicadas = (id: string) => escritas.get(id)?.clases.filter((x) => x.carpeta) ?? [];
+// Para el script: de cada tramo, sus clases publicadas ("<ámbito> <clase>"), cuántos pasos tiene cada una y un 1 si es para
+// profundizar. Un tramo queda hecho cuando se completaron todos los pasos de sus clases a la vista.
 const clasesDe = (id: string) => {
   const m = escritas.get(id);
-  return m ? m.clases.filter((x) => x.carpeta).map((x) => [`${m.ambito} ${m.id}/${dos(x.numero)}`, x.pasos ?? 0]) : [];
+  return m ? m.clases.filter((x) => x.carpeta).map((x) => [`${m.ambito} ${m.id}/${dos(x.numero)}`, x.pasos ?? 0, ...(esProfunda(x) ? [1] : [])]) : [];
 };
 const presentacion = inicio(carrera, idioma);
-const resumen =
-  t("inicio.tramos", { n: tramos.length }) + " " + (clases.length === 0 ? t("inicio.clases0") : t("inicio.clases", { n: clases.length }));
-const primeraClase = clases[0];
+// Lo que cambia si las clases para profundizar están ocultas (lib/niveles.ts) va en las dos versiones.
+const aLaVista = visibles(clases);
+const versiones = aLaVista.length === clases.length ? [{ clase: undefined, clases }] : [{ clase: "con-profundizar", clases }, { clase: "sin-profundizar", clases: aLaVista }];
+const resumen = (n: number, clase?: string) => t("inicio.tramos", { n: tramos.length }) + " " + (n ? t("inicio.clases", { n }) : t(clase ? "profundizar.caminoOculto" : "inicio.clases0"));
+const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).length;
 ---
 
 <Pagina titulo={carrera.titulo} idioma={idioma} descripcion={objetivo} cabecera="hero" rotulo={t("inicio.rotulo")} preguntarAlias>
   <Fragment slot="bajada">
     {objetivo && <p class="k gufa-camino-objetivo-k">{t("inicio.objetivo")}</p>}
     {objetivo && <p class="bajada gufa-camino-objetivo">{objetivo}</p>}
-    <p class="gufa-camino-resumen">{resumen}</p>
+    {versiones.map((v) => <p class:list={["gufa-camino-resumen", v.clase]}>{resumen(v.clases.length, v.clase)}</p>)}
     <div class="acciones">
-      {primeraClase && <a class="btn" href={primeraClase.href}>{t("portada.empezar")} →</a>}
+      {(clases[0] === aLaVista[0] ? [{ clase: undefined, clases }] : versiones).map((v) => v.clases[0] && <a class:list={["btn", v.clase]} href={v.clases[0].href}>{t("portada.empezar")} →</a>)}
     </div>
   </Fragment>
   <img slot="arte" class="arte" src="/ilustraciones/portada.svg" alt="" width="460" height="300" />
 
   <AvisoIdioma estado={estadoCarrera(carrera, idioma)} idioma={idioma} />
-  <div id="seguir" class="gufa-aviso" data-clases={JSON.stringify(Object.fromEntries(clases.map((c) => [`${c.ambito} ${c.id}`, c.href])))} hidden></div>
+  <div id="seguir" class="gufa-aviso" data-clases={JSON.stringify(Object.fromEntries(clases.map((c) => [`${c.ambito} ${c.id}`, c.href])))} data-profundas={JSON.stringify(clases.filter(esProfunda).map((c) => `${c.ambito} ${c.id}`))} hidden></div>
   {/* «Seguí donde quedaste», antes de pintar: así la caja llega con su texto y no corre la página. Repite lo que hace el
       script de abajo (que además migra claves viejas y, si hace falta, corrige). */}
   <script is:inline define:vars={{ formas: t.formas("inicio.seguiDonde") }}>
@@ -70,6 +74,7 @@ const primeraClase = clases[0];
       const caja = document.getElementById("seguir");
       try {
         const publicadas = JSON.parse(caja.dataset.clases);
+        if (document.documentElement.dataset.profundizar === "no") for (const k of JSON.parse(caja.dataset.profundas)) delete publicadas[k];
         let ultima = null;
         for (const k of Object.keys(publicadas)) {
           const [ambito, clase] = k.split(" ");
@@ -94,6 +99,7 @@ const primeraClase = clases[0];
   <section class="seccion" aria-labelledby="tramos">
     <h2 id="tramos">{t("inicio.tramosTitulo")}</h2>
     <p class="lead">{t("inicio.tramosLead")}</p>
+    {profundas > 0 && <FiltroProfundizar idioma={idioma} camino={carrera.id} n={profundas} donde="camino" />}
     <ol class="filas gufa-tramos" data-camino={carrera.id}>
       {
         tramos.map((m, i) => (
@@ -111,12 +117,17 @@ const primeraClase = clases[0];
               <span class="gufa-camino-tramo-hecho" hidden>{t("inicio.tramoHecho")}</span>
               {!escritas.has(m.id) && <span class="gufa-etiqueta">{t("etiqueta.planificada")}</span>}
               {escritas.has(m.id) && !conClases(m.id) && <span class="gufa-etiqueta">{t("inicio.sinClases")}</span>}
+              {publicadas(m.id).length > 0 && !visibles(publicadas(m.id)).length && <span class="gufa-etiqueta sin-profundizar">{t("profundizar.tramoCorto")}</span>}
               {paginasDe(m.id).length > 0 && (
                 <details class="gufa-plan-paginas">
-                  <summary>{t("inicio.clasesDeMateria", { n: publicadas(m.id) })}</summary>
+                  <summary>
+                    {publicadas(m.id).some(esProfunda)
+                      ? [["con-profundizar", publicadas(m.id)] as const, ["sin-profundizar", visibles(publicadas(m.id))] as const].map(([clase, xs]) => <span class={clase}>{t("inicio.clasesDeMateria", { n: xs.length })}</span>)
+                      : t("inicio.clasesDeMateria", { n: publicadas(m.id).length })}
+                  </summary>
                   <ul>
                     {paginasDe(m.id).map((x) => (
-                      <li>
+                      <li class={x.profunda ? "con-profundizar" : undefined}>
                         <a href={x.href}>{x.texto}</a>
                       </li>
                     ))}
@@ -197,19 +208,21 @@ const primeraClase = clases[0];
 <script>
   import { claveLocal } from "../../../lib/local";
   import { leerEstadoLocal } from "../../../lib/avance";
+  import { CAMBIO } from "../../../lib/niveles";
   import { tPagina } from "../../../lib/textos";
   const t = tPagina();
   const caja = document.getElementById("seguir")!;
 
-  // «Seguí por acá»: el primer tramo, en orden, que tiene clases y no terminaste (todos los pasos de todas sus clases).
-  // El avance es el de este navegador. Sin avance queda el primero con clases.
+  // «Seguí por acá»: el primer tramo, en orden, que tiene clases a la vista y no terminaste (todos los pasos de todas esas
+  // clases). El avance es el de este navegador. Sin avance queda el primero con clases.
   const filas = [...document.querySelectorAll<HTMLElement>(".gufa-camino-tramo")];
-  const deTramo = (f: HTMLElement): [string, number][] => JSON.parse(f.dataset.clases ?? "[]");
+  const todas = new Map(filas.map((f) => [f, JSON.parse(f.dataset.clases ?? "[]") as [string, number, 1?][]]));
   // "<ámbito> <id de la clase>" → su dirección en el idioma de la página (solo las clases de esta carrera).
   const publicadas: Record<string, string> = JSON.parse(caja.dataset.clases!);
+  const profundas = new Set<string>(JSON.parse(caja.dataset.profundas!));
   const hechos = new Map<string, number>();
   const fechas = new Map<string, string>();
-  for (const k of new Set([...Object.keys(publicadas), ...filas.flatMap(deTramo).map(([k]) => k)])) {
+  for (const k of new Set([...Object.keys(publicadas), ...[...todas.values()].flat().map(([k]) => k)])) {
     const [ambito, clase] = k.split(" ");
     try {
       const e = leerEstadoLocal(localStorage.getItem(claveLocal(ambito, clase)));
@@ -220,28 +233,34 @@ const primeraClase = clases[0];
       // sin acceso al almacenamiento del navegador: queda el primero con clases
     }
   }
-  // La clase con el paso completado más nuevo: para «Seguí donde quedaste». En el orden de publicadas, como el script en
-  // línea de arriba, así con un empate eligen la misma.
-  let ultima: { k: string; fecha: string; pasos: number } | null = null;
-  for (const k of Object.keys(publicadas)) {
-    const fecha = fechas.get(k);
-    if (fecha !== undefined && (!ultima || fecha > ultima.fecha)) ultima = { k, fecha, pasos: hechos.get(k)! };
-  }
-  const terminado = (f: HTMLElement) => {
-    const cs = deTramo(f);
-    return cs.length > 0 && cs.every(([k, pasos]) => (hechos.get(k) ?? 0) >= pasos);
-  };
-  if (hechos.size) {
-    for (const f of filas) f.querySelector<HTMLElement>(".gufa-camino-tramo-hecho")!.hidden = !terminado(f);
+
+  // Se vuelve a dibujar al mostrar u ocultar las clases para profundizar: no escribe nada de lo hecho.
+  function dibujar() {
+    const sinProfundas = document.documentElement.dataset.profundizar === "no";
+    const deTramo = (f: HTMLElement) => todas.get(f)!.filter(([, , profunda]) => !profunda || !sinProfundas);
+    // La clase con el paso completado más nuevo: para «Seguí donde quedaste». En el orden de publicadas, como el script en
+    // línea de arriba, así con un empate eligen la misma.
+    let ultima: { k: string; fecha: string; pasos: number } | null = null;
+    for (const k of Object.keys(publicadas)) {
+      const fecha = fechas.get(k);
+      if (sinProfundas && profundas.has(k)) continue;
+      if (fecha !== undefined && (!ultima || fecha > ultima.fecha)) ultima = { k, fecha, pasos: hechos.get(k)! };
+    }
+    const terminado = (f: HTMLElement) => {
+      const cs = deTramo(f);
+      return cs.length > 0 && cs.every(([k, pasos]) => (hechos.get(k) ?? 0) >= pasos);
+    };
+    for (const f of filas) f.querySelector<HTMLElement>(".gufa-camino-tramo-hecho")!.hidden = !hechos.size || !terminado(f);
     const siguiente = filas.find((f) => deTramo(f).length > 0 && !terminado(f));
     for (const f of filas) {
       f.classList.toggle("siguiente", f === siguiente);
       if (f === siguiente) f.setAttribute("aria-current", "step");
       else f.removeAttribute("aria-current");
     }
+    // Sin avance no dice nada: el aviso para guardar aparece recién después del primer logro (AvisoGuardar.astro).
+    caja.innerHTML = ultima ? t("inicio.seguiDonde", { href: publicadas[ultima.k], clase: ultima.k.split(" ")[1], n: ultima.pasos }) : "";
+    caja.hidden = !ultima;
   }
-
-  // Sin avance no dice nada: el aviso para guardar aparece recién después del primer logro (AvisoGuardar.astro).
-  if (ultima) caja.innerHTML = t("inicio.seguiDonde", { href: publicadas[ultima.k], clase: ultima.k.split(" ")[1], n: ultima.pasos });
-  caja.hidden = !caja.innerHTML;
+  dibujar();
+  addEventListener(CAMBIO, dibujar);
 </script>

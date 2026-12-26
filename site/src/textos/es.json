@@ -186,6 +186,31 @@
     "revisada": "en preparación",
     "publicada": "publicada"
   },
+  "profundizar": {
+    "mostrar": "Mostrar para profundizar",
+    "camino": {
+      "one": "Hay una clase para profundizar en este camino.",
+      "other": "Hay {n} clases para profundizar en este camino."
+    },
+    "tramo": {
+      "one": "Hay una clase para profundizar en este tramo.",
+      "other": "Hay {n} clases para profundizar en este tramo."
+    },
+    "nota": "Podés seguir el camino sin ellas. Lo que elijas vale para todos sus tramos y no cambia tu avance.",
+    "seVen": "Se ven las clases para profundizar.",
+    "noSeVen": "Las clases para profundizar están ocultas.",
+    "etiqueta": "Para profundizar",
+    "volver": "Mostrar las clases para profundizar",
+    "tramoOculto": "Las clases de este tramo son para profundizar y las tenés ocultas en este camino. Podés seguir con el tramo que viene.",
+    "soloPlan": "Todavía no hay clases para cursar en este tramo, fuera de las que son para profundizar, que tenés ocultas en este camino.",
+    "tramoCorto": "solo clases para profundizar, ocultas",
+    "caminoOculto": "Las clases disponibles de este camino son para profundizar y las tenés ocultas.",
+    "unidad": "sus clases son para profundizar",
+    "clase": "Esta clase es para profundizar y la tenés oculta en este camino. La podés hacer igual: tu avance se guarda como siempre.",
+    "terminaste": "Terminaste las clases que ves. Las de profundizar están ocultas.",
+    "avance": "No cuenta las clases para profundizar, que tenés ocultas en este camino.",
+    "cambiar": "Cambiar"
+  },
   "etiqueta": {
     "planificada": "planificado",
     "porEscribir": "por escribir"

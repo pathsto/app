@@ -143,7 +143,7 @@ Para revisar un camino como si estuviera prendido, sin tocar `caminos.json`: `no
 - Lo guarda la página de la clase al completar el último paso. También el camino y Mi avance al abrirse, por si las clases se terminaron en dos dispositivos.
 - Va por camino. Las clases hechas se comparten con los demás caminos que usan el tramo, y la aprobación no, porque pueden pedir más.
 - Vale mientras el tramo no pida una clase que antes no pedía. Con los niveles apagados, una clase nueva en el programa vuelve a faltar.
-- No se guarda si el tramo no tiene esenciales, si le quedan esenciales sin publicar o si tiene evaluación: esa tiene [su propia marca](evaluacion.md#cuándo-cuenta-como-aprobado-para-vos).
+- No se guarda si el tramo no tiene esenciales, si le quedan esenciales sin publicar o si tiene una evaluación con verdadero o falso o casos: esa tiene [su propia marca](evaluacion.md#cuándo-cuenta-como-aprobado-para-vos).
 - Es parte del avance: viaja con «Llevar mi avance» y se borra al salir. De dos marcas iguales queda la fecha más vieja.
 - Límite: si la evaluación cubre solo algunas clases, lo que queda afuera no tiene marca. Hoy no hay ningún tramo así.
 

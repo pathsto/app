@@ -118,6 +118,7 @@ export function generarIndice(dir, { repo } = {}) {
       ...(m.numero !== undefined ? { numero: m.numero } : {}),
       ...(tipo === "carrera" ? { paso: m.paso } : {}),
       requiere: m.requiere ?? [],
+      ...(m.requiere_con_niveles ? { requiere_con_niveles: m.requiere_con_niveles } : {}),
       ...(m.junto_con ? { junto_con: m.junto_con } : {}),
       titulos: textos(por, (d) => d.materias[i].titulo),
       ...(m.bloque ? { bloques: textos(por, (d) => d.materias[i].bloque) } : {}),

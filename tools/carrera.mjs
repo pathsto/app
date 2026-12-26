@@ -11,10 +11,14 @@
 //   ATAJOS       las raíces de las colecciones de atajos, con las mismas reglas que CAPSULAS.
 // Los dir de caminos.json se toman desde la carpeta de ese archivo (la raíz de este repo, para el de siempre); las rutas
 // de las variables, desde la raíz de este repo.
+// Los niveles de las clases (docs/formato.md) se prenden camino por camino, con "niveles": true en su línea de caminos.json.
+//   NIVELES_DE_PRUEBA  las carpetas de caminos con los niveles prendidos, separadas por comas. Es solo para las pruebas: anda
+//                      con carpetas sueltas y corta el armado si la lista sale de caminos.json, como en el despliegue.
 // Adentro de la app los caminos se siguen llamando «carreras» y los tramos «materias»: son los nombres del código.
 import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { EXAMEN_CON_NIVELES } from "./niveles.mjs";
 import { CONFIG, CONFIG_VIEJA, esCamino, rutaPlan, planDeCurso, normalizarConfig, normalizarPlan } from "./formato.mjs";
 
 export const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -29,11 +33,22 @@ export const archivoConfig = (env = process.env) => {
   return resolve(raiz, existsSync(resolve(raiz, CONFIG)) || !existsSync(resolve(raiz, CONFIG_VIEJA)) ? CONFIG : CONFIG_VIEJA);
 };
 
+/**
+ * Si una línea de caminos.json prende los niveles. Solo vale true o false. Prender un camino corta todo mientras la prueba de
+ * los tramos no los aplique (EXAMEN_CON_NIVELES, en tools/niveles.mjs).
+ */
+export function nivelesPrendidos({ repo, niveles }, examen = EXAMEN_CON_NIVELES) {
+  if (niveles === undefined || niveles === false) return false;
+  if (niveles !== true) throw new Error(`caminos.json: "niveles" de ${repo} tiene que ser true o false, y es ${JSON.stringify(niveles)}`);
+  if (!examen) throw new Error(`caminos.json: ${repo} prende los niveles, y la prueba de los tramos todavía no los aplica. Sacá "niveles" de su línea`);
+  return true;
+}
+
 const leerConfig = (archivo) => {
   const config = normalizarConfig(JSON.parse(readFileSync(archivo, "utf8")));
   const desde = dirname(archivo);
   const repoADir = ({ repo, dir, rama }) => ({ repo, rama: rama ?? "main", dir: resolve(desde, dir ?? join("..", basename(repo))) });
-  return { carreras: (config.carreras ?? []).map(repoADir), bases: (config.bases ?? []).map(repoADir), capsulas: (config.capsulas ?? []).map(repoADir), atajos: (config.atajos ?? []).map((a) => ({ ...repoADir(a), estado: a.estado })) };
+  return { carreras: (config.carreras ?? []).map((c) => ({ ...repoADir(c), ...(nivelesPrendidos(c) ? { niveles: true } : {}) })), bases: (config.bases ?? []).map(repoADir), capsulas: (config.capsulas ?? []).map(repoADir), atajos: (config.atajos ?? []).map((a) => ({ ...repoADir(a), estado: a.estado })) };
 };
 
 /**
@@ -86,7 +101,7 @@ export function avisosDeRepos(ruta, plan, mapa = renombres()) {
   return [...new Set(viejos)].map((r) => `${ruta}: nombra el repo ${r}, que ahora es ${mapa.get(r)}; cambialo (el nombre de antes se acepta por ahora, por "antes" en caminos.json)`);
 }
 
-/** Lo que dice caminos.json en "carreras": [{ repo, dir, rama }], con dir absoluto. */
+/** Lo que dice caminos.json en "carreras": [{ repo, dir, rama, niveles? }], con dir absoluto. niveles, si los tiene prendidos. */
 export function configuradas(archivo = archivoConfig()) {
   return leerConfig(archivo).carreras;
 }
@@ -103,11 +118,21 @@ export function capsulasConfiguradas(archivo = archivoConfig()) {
 
 const carpetas = (lista) => lista.split(",").map((d) => d.trim()).filter(Boolean).map((d) => ({ dir: resolve(raiz, d) }));
 
-/** Las carreras a leer: [{ dir, repo? }]. repo solo está cuando la carpeta sale de caminos.json. */
+/**
+ * Las carreras a leer: [{ dir, repo?, niveles? }]. repo solo está cuando la carpeta sale de caminos.json. Una carpeta suelta
+ * prende los niveles si los prende la línea con el nombre de su clon (tools/traer-carreras.mjs) o si está en NIVELES_DE_PRUEBA.
+ */
 export function carreras(env = process.env) {
   const lista = sueltas(env);
-  if (lista) return carpetas(lista);
-  return configuradas(archivoConfig(env));
+  const dePrueba = carpetas(env.NIVELES_DE_PRUEBA ?? "").map((c) => c.dir);
+  if (!lista) {
+    if (dePrueba.length) throw new Error("NIVELES_DE_PRUEBA es solo para probar carpetas sueltas (CAMINOS, CARRERAS o CONTENT_DIR). Los caminos de caminos.json se prenden en su línea");
+    return configuradas(archivoConfig(env));
+  }
+  const elegidas = carpetas(lista);
+  for (const dir of dePrueba) if (!elegidas.some((c) => c.dir === dir)) throw new Error(`NIVELES_DE_PRUEBA nombra ${dir}, que no está entre los caminos elegidos`);
+  const lineas = existsSync(archivoConfig(env)) ? configuradas(archivoConfig(env)) : [];
+  return elegidas.map((c) => (dePrueba.includes(c.dir) || lineas.some((l) => l.niveles && basename(l.repo) === basename(c.dir)) ? { ...c, niveles: true } : c));
 }
 
 /** Las bases a leer: [{ dir, repo? }]. BASES, aunque esté vacía, reemplaza a las de caminos.json. */

@@ -48,6 +48,7 @@
           "bloque": { "type": "string" },
           "paso": { "type": "integer", "minimum": 1 },
           "requiere": { "type": "array", "items": { "type": "string" } },
+          "requiere_con_niveles": { "type": "array", "items": { "type": "string" }, "description": "Lo que requiere con los niveles prendidos en el camino, en lugar de requiere (docs/formato.md). Apagados, no se mira." },
           "junto_con": { "type": "string" },
           "desde": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", "description": "Si el tramo es común: el repo de la base de donde sale (owner/nombre, el repo de su base.json). Su material está en ese repo y no en tramos/ del camino; el paso y las correlativas los pone el camino." }
         }

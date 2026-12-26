@@ -19,7 +19,7 @@ try {
   if (tmp) {
     const { uno, otro, niveles, base } = conNiveles(tmp);
     DIST = join(tmp, "dist");
-    const env = { ...process.env, CARRERAS: `${uno},${otro},${niveles}`, BASES: base, CAPSULAS: "", ATAJOS: "" };
+    const env = { ...process.env, CARRERAS: `${uno},${otro},${niveles}`, BASES: base, CAPSULAS: "", ATAJOS: "", NIVELES_DE_PRUEBA: `${uno},${otro},${niveles}` };
     for (const v of ["CAMINOS", "CONTENT_DIR"]) delete env[v];
     execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", DIST], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
   }

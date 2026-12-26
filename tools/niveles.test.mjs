@@ -5,7 +5,8 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { huellaJson, aplicar, extraer, revisar } from "./idiomas.mjs";
-import { erroresDeNivel } from "./niveles.mjs";
+import { erroresDeNivel, planSegun, requisitosSegun, tramoSegun, vuelta } from "./niveles.mjs";
+import { carreras, nivelesPrendidos } from "./carrera.mjs";
 import { validarContenido } from "./validar.mjs";
 import { generarIndice } from "./indice.mjs";
 import { horasSinProfundizar } from "../site/src/lib/niveles.ts";
@@ -17,7 +18,7 @@ const CLASE3 = "tramos/contar/clases/03-figuras-y-formulas/clase.json";
 const leer = (ruta) => JSON.parse(readFileSync(ruta, "utf8"));
 
 /** Copias del camino y de la base de ejemplo, con estos niveles por número de clase de «contar» y estos requisitos. */
-function validar(t, { niveles = {}, requiere = {}, enBase = {} }) {
+function validar(t, { niveles = {}, requiere = {}, enBase = {}, plan: enPlan, planBase, prendidos = false }) {
   const tmp = mkdtempSync(join(tmpdir(), "niveles-"));
   t.after(() => rmSync(tmp, { recursive: true }));
   const [camino, base] = ["ejemplo", "ejemplo-base"].map((x) => { cpSync(join(tools, x), join(tmp, x), { recursive: true }); return join(tmp, x); });
@@ -27,9 +28,11 @@ function validar(t, { niveles = {}, requiere = {}, enBase = {} }) {
   if (enBase.nivel) editar(join(base, "materias/leer/materia.json"), (m) => { m.clases[0].nivel = enBase.nivel; });
   if (enBase.tramo) editar(join(base, "materias/leer/materia.json"), enBase.tramo);
   if ("requiere" in enBase) editar(join(base, "materias/leer/clases/01-leer-un-aviso/clase.json"), (c) => { c.requiere = enBase.requiere; });
+  if (enPlan) editar(join(camino, "camino.json"), enPlan);
+  if (planBase) editar(join(base, "base.json"), planBase);
   const plan = leer(join(base, "base.json"));
   const bases = [{ dir: base, repo: plan.repo, base: { ...plan, materias: plan.tramos ?? plan.materias } }];
-  return { ...validarContenido(camino, undefined, bases), deBase: () => validarContenido(base, undefined, bases) };
+  return { ...validarContenido(camino, undefined, bases, true, { niveles: prendidos }), camino, bases, deBase: () => validarContenido(base, undefined, bases) };
 }
 const deNivel = ({ errores }) => errores.filter((e) => /profundizar/.test(e));
 
@@ -54,11 +57,12 @@ test("una de profundizar puede requerir cualquiera", (t) => {
   assert.deepEqual(validar(t, { niveles: { 1: "esencial", 3: "profundizar" }, requiere: { [CLASE3]: ["contar/01"] } }).errores, []);
 });
 
-test("sigue la cadena por un tramo común de la base", (t) => {
+test("con los niveles prendidos, sigue la cadena por un tramo común de la base; apagados, no la mira", (t) => {
   // Directo a una clase de la base.
-  assert.match(deNivel(validar(t, { requiere: { [CLASE1]: ["leer/01"] }, enBase: { nivel: "profundizar" } })).join("\n"), /contar\/01 .*requiere leer\/01, que es para profundizar/);
+  assert.match(deNivel(validar(t, { prendidos: true, requiere: { [CLASE1]: ["leer/01"] }, enBase: { nivel: "profundizar" } })).join("\n"), /contar\/01 .*requiere leer\/01, que es para profundizar/);
+  assert.deepEqual(validar(t, { requiere: { [CLASE1]: ["leer/01"] }, enBase: { nivel: "profundizar" } }).errores, []);
   // La de la base, visible, está en el medio: el camino dice los dos errores, porque la base sola no conoce contar/03.
-  const r = validar(t, { niveles: { 3: "profundizar" }, requiere: { [CLASE1]: ["leer/01"] }, enBase: { requiere: ["contar/03"] } });
+  const r = validar(t, { prendidos: true, niveles: { 3: "profundizar" }, requiere: { [CLASE1]: ["leer/01"] }, enBase: { requiere: ["contar/03"] } });
   const errores = deNivel(r);
   assert.equal(errores.length, 2, errores.join("\n"));
   assert.match(errores.join("\n"), /contar\/01 .*a través de otras \(contar\/01 → leer\/01 → contar\/03\).*cambiá el nivel de contar\/03 o sacá uno de los requisitos/);
@@ -72,15 +76,15 @@ test("un error que queda dentro de la base lo dice la base, una sola vez", (t) =
   assert.deepEqual(deNivel(r), []);
   // Y no tapa otro que sale de la base, en cualquier orden.
   for (const requiere of [["leer/02", "contar/03"], ["contar/03", "leer/02"]]) {
-    const errores = deNivel(validar(t, { niveles: { 3: "profundizar" }, enBase: { requiere, tramo: (m) => m.clases.push({ numero: 2, titulo: "Otra", nivel: "profundizar" }) } }));
+    const errores = deNivel(validar(t, { prendidos: true, niveles: { 3: "profundizar" }, enBase: { requiere, tramo: (m) => m.clases.push({ numero: 2, titulo: "Otra", nivel: "profundizar" }) } }));
     assert.equal(errores.length, 1, errores.join("\n"));
     assert.match(errores[0], /leer\/01 .*requiere contar\/03, que es para profundizar/);
   }
 });
 
 test("un JSON de la base con otra forma no hace caer la validación del camino", (t) => {
-  for (const requiere of [5, true, { a: 1 }, "contar/03", null]) assert.deepEqual(deNivel(validar(t, { requiere: { [CLASE1]: ["leer/01"] }, enBase: { requiere } })), []);
-  for (const clases of [5, [null, 5, "x"]]) assert.deepEqual(deNivel(validar(t, { enBase: { tramo: (m) => { m.clases = clases; } } })), []);
+  for (const requiere of [5, true, { a: 1 }, "contar/03", null]) assert.deepEqual(deNivel(validar(t, { prendidos: true, requiere: { [CLASE1]: ["leer/01"] }, enBase: { requiere } })), []);
+  for (const clases of [5, [null, 5, "x"]]) assert.deepEqual(deNivel(validar(t, { prendidos: true, enBase: { tramo: (m) => { m.clases = clases; } } })), []);
 });
 
 test("la cadena puede ser larga, tener ciclos y nombrar clases que no están", () => {
@@ -123,4 +127,114 @@ test("el índice lleva el nivel si la clase lo dice", (t) => {
   writeFileSync(join(tmp, TRAMO), JSON.stringify(m));
   assert.deepEqual(generarIndice(tmp).materias.find((x) => x.id === "contar").clases.map((c) => c.nivel), [undefined, undefined, "profundizar"]);
   assert.deepEqual(validarContenido(tmp, undefined, []).errores.filter((e) => !/base-ficticia/.test(e)), []);
+});
+
+// --- El interruptor de cada camino (docs/formato.md)
+
+test("el interruptor: apagado si falta, solo acepta true o false, y no se prende mientras la prueba no aplique los niveles", () => {
+  assert.equal(nivelesPrendidos({ repo: "a/b" }, true), false);
+  assert.equal(nivelesPrendidos({ repo: "a/b", niveles: false }, true), false);
+  assert.equal(nivelesPrendidos({ repo: "a/b", niveles: true }, true), true);
+  for (const niveles of ["true", 1, null, "no", {}]) assert.throws(() => nivelesPrendidos({ repo: "a/b", niveles }, true), /"niveles" de a\/b tiene que ser true o false/);
+  assert.throws(() => nivelesPrendidos({ repo: "a/b", niveles: true }), /a\/b prende los niveles, y la prueba de los tramos todavía no los aplica/);
+});
+
+test("ningún camino de caminos.json tiene los niveles prendidos, y prender uno corta el armado", (t) => {
+  assert.deepEqual(carreras({}).filter((c) => c.niveles), []);
+  const dir = mkdtempSync(join(tmpdir(), "interruptor-"));
+  t.after(() => rmSync(dir, { recursive: true }));
+  const CAMINOS_JSON = join(dir, "caminos.json");
+  const con = (niveles) => writeFileSync(CAMINOS_JSON, JSON.stringify({ caminos: [{ repo: "ejemplo/uno", dir: join(tools, "ejemplo"), niveles }], bases: [] }));
+  con(true);
+  assert.throws(() => carreras({ CAMINOS_JSON }), /todavía no los aplica/);
+  // Tampoco si el camino se lee de una carpeta suelta.
+  assert.throws(() => carreras({ CAMINOS_JSON, CAMINOS: "tools/ejemplo" }), /todavía no los aplica/);
+  con(false);
+  assert.equal(carreras({ CAMINOS_JSON })[0].niveles, undefined);
+  // La vía de las pruebas no sirve con la lista de caminos.json, que es la del despliegue.
+  assert.throws(() => carreras({ CAMINOS_JSON, NIVELES_DE_PRUEBA: join(tools, "ejemplo") }), /es solo para probar carpetas sueltas/);
+  assert.deepEqual(carreras({ CAMINOS: "tools/ejemplo,tools/otro", NIVELES_DE_PRUEBA: "tools/ejemplo" }).map((c) => c.niveles), [true, undefined]);
+  assert.throws(() => carreras({ CAMINOS: "tools/ejemplo", NIVELES_DE_PRUEBA: "tools/ejemplos" }), /no está entre los caminos elegidos/);
+});
+
+test("según los niveles: apagados no queda nada de ellos; prendidos, los previos alternativos reemplazan enteros a los de siempre", () => {
+  const plan = { materias: [{ id: "a", requiere: ["x"], requiere_con_niveles: [] }, { id: "b", requiere: ["a"] }] };
+  assert.deepEqual(planSegun(plan, false), { materias: [{ id: "a", requiere: ["x"] }, { id: "b", requiere: ["a"] }] });
+  assert.deepEqual(planSegun(plan, true), { materias: [{ id: "a", requiere: [] }, { id: "b", requiere: ["a"] }] });
+  assert.deepEqual(requisitosSegun({ id: "a/01", requiere_con_niveles: ["b/01"] }, true), { id: "a/01", requiere: ["b/01"] });
+  const tramo = { id: "a", niveles: "marcados", clases: [{ numero: 1, nivel: "esencial" }, { numero: 2, nivel: "profundizar" }] };
+  assert.deepEqual(tramoSegun(tramo, false), { id: "a", clases: [{ numero: 1 }, { numero: 2 }] });
+  assert.deepEqual(tramoSegun(tramo, true), { id: "a", clases: tramo.clases });
+  assert.equal(tramo.niveles, "marcados", "no toca lo que recibe");
+});
+
+test("la declaración de cada tramo: lo que dice se revisa siempre, y que falte solo corta un camino prendido", (t) => {
+  const TODAS = { 1: "esencial", 2: "esencial", 3: "profundizar" };
+  const con = (declara, niveles, prendidos, enBase = { tramo: (m) => { m.niveles = "sin-cambios"; } }) => {
+    const r = validar(t, { niveles, prendidos, enBase, requiere: {} });
+    const ruta = join(r.camino, TRAMO), m = leer(ruta);
+    if (declara) writeFileSync(ruta, JSON.stringify({ ...m, niveles: declara }));
+    const otro = join(r.camino, "tramos/medir/tramo.json");
+    writeFileSync(otro, JSON.stringify({ ...leer(otro), niveles: "sin-cambios" }));
+    return validarContenido(r.camino, undefined, r.bases, true, { niveles: prendidos }).errores;
+  };
+  for (const si of [false, true]) {
+    assert.deepEqual(con("marcados", TODAS, si), []);
+    assert.deepEqual(con("sin-cambios", {}, si), []);
+    assert.match(con("marcados", { 1: "esencial" }, si).join(), /dice "niveles": "marcados" y a las clases 2, 3 le falta su nivel/);
+    assert.match(con("sin-cambios", { 2: "esencial" }, si).join(), /dice "niveles": "sin-cambios" y tiene nivel en la clase 2/);
+    assert.match(con("todo", {}, si).join(), /\/niveles: tiene que ser "marcados" o "sin-cambios", y es "todo"/);
+  }
+  assert.deepEqual(con(null, TODAS, false), []);
+  assert.match(con(null, TODAS, true).join(), /a contar le falta decir "niveles"/);
+  // Uno de la base también, y lo dice el camino que lo usa.
+  assert.deepEqual(con("marcados", TODAS, false, {}), []);
+  const errores = con("marcados", TODAS, true, {});
+  assert.equal(errores.length, 1, errores.join("\n"));
+  assert.match(errores[0], /leer\/materia\.json: a leer le falta decir "niveles"/);
+});
+
+test("los previos alternativos: existen y no hacen ciclos, siempre; coinciden con los de la base, con los niveles prendidos", (t) => {
+  const deTramo = (id, xs) => (p) => { p.tramos.find((m) => m.id === id).requiere_con_niveles = xs; };
+  const errores = (x) => validar(t, x).errores.filter((e) => /niveles prendidos/.test(e) && !/le falta decir/.test(e));
+  const plan = leer(join(tools, "ejemplo/camino.json")).tramos, comun = plan.find((m) => m.desde).id, propio = plan.find((m) => !m.desde && m.id === "contar").id;
+  for (const prendidos of [false, true]) {
+    assert.match(errores({ prendidos, plan: deTramo(propio, ["nada"]) }).join(), /contar requiere nada con los niveles prendidos \(requiere_con_niveles\), y nada no está en el camino/);
+    assert.match(errores({ prendidos, plan: (p) => { deTramo(propio, [comun])(p); deTramo(comun, [propio])(p); } }).join(), /ciclo de correlativas con los niveles prendidos/);
+    assert.match(errores({ prendidos, planBase: (p) => { p.tramos ??= p.materias; } }).join(), /^$/);
+  }
+  // La base pide un tramo solo con los niveles prendidos: el camino también lo tiene que pedir.
+  const planBase = (p) => { (p.tramos ?? p.materias).find((m) => m.id === comun).requiere_con_niveles = [propio]; };
+  const sinPedir = (p) => { const m = p.tramos.find((x) => x.id === comun); m.requiere = []; p.tramos.find((x) => x.id === propio).requiere = []; };
+  assert.deepEqual(errores({ plan: sinPedir, planBase }), []);
+  assert.match(errores({ prendidos: true, plan: sinPedir, planBase }).join(), /con los niveles prendidos, leer requiere contar en .*en el camino también tiene que pedirlo/);
+  assert.deepEqual(errores({ prendidos: true, plan: (p) => { sinPedir(p); deTramo(comun, [propio])(p); }, planBase }), []);
+  assert.deepEqual(vuelta(new Map([["a", ["b"]], ["b", ["c", "b"]], ["c", ["a"]]]), "a"), ["a", "b", "c", "a"]);
+  assert.equal(vuelta(new Map([["a", ["b"]], ["b", ["b"]]]), "a"), null);
+});
+
+test("los previos alternativos de una clase: la reemplazan para la regla de esencial y profundizar, y tienen que existir", (t) => {
+  const con = (extra, x = {}) => {
+    const r = validar(t, x), ruta = join(r.camino, CLASE3);
+    writeFileSync(ruta, JSON.stringify({ ...leer(ruta), ...extra }));
+    return validarContenido(r.camino, undefined, r.bases, true, { niveles: x.prendidos }).errores.filter((e) => !/le falta decir/.test(e));
+  };
+  const niveles = { 1: "profundizar", 2: "esencial", 3: "esencial" };
+  assert.equal(con({ requiere: ["contar/01"] }, { niveles }).length, 1);
+  assert.deepEqual(con({ requiere: ["contar/01"], requiere_con_niveles: ["contar/02"] }, { niveles }), []);
+  assert.match(con({ requiere: [], requiere_con_niveles: ["contar/01"] }, { niveles }).join(), /contar\/03 es esencial y requiere contar\/01/);
+  assert.match(con({ requiere_con_niveles: ["contar/09"] }).join(), /contar\/03 requiere contar\/09 con los niveles prendidos .*esa clase no existe/);
+  assert.match(con({ requiere_con_niveles: ["contar/03"] }).join(), /ciclo de clases con los niveles prendidos .*contar\/03 → contar\/03/);
+  // Una de la base se busca solo con los niveles prendidos. Una para profundizar puede pedir una de un tramo que el suyo no pide.
+  assert.deepEqual(con({ requiere_con_niveles: ["leer/09"] }), []);
+  assert.match(con({ requiere_con_niveles: ["leer/09"] }, { prendidos: true }).join(), /requiere leer\/09/);
+  assert.deepEqual(con({ requiere_con_niveles: ["leer/01"] }, { prendidos: true, niveles: { 3: "profundizar" } }), []);
+});
+
+test("el nivel de una pregunta se acepta en la prueba, con un valor de los dos", (t) => {
+  const { bases, deBase } = validar(t, {});
+  const ruta = join(bases[0].dir, "materias/leer/evaluacion/verdadero-falso.json"), banco = leer(ruta);
+  const con = (nivel) => { writeFileSync(ruta, JSON.stringify({ ...banco, preguntas: banco.preguntas.map((p) => ({ ...p, nivel })) })); return deBase().errores; };
+  assert.deepEqual(con("profundizar"), []);
+  assert.notDeepEqual(con("otro"), []);
 });

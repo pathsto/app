@@ -148,7 +148,7 @@ function armarSitio() {
   writeFileSync(caminos, `${JSON.stringify(caminosClonados(config, repos), null, 2)}\n`);
   process.env.CAMINOS_JSON = caminos;
   process.env.SITE_URL = SITIO;
-  for (const v of ["CAMINOS", "CARRERAS", "CONTENT_DIR", "BASES", "CAPSULAS", "ATAJOS"]) delete process.env[v];
+  for (const v of ["CAMINOS", "CARRERAS", "CONTENT_DIR", "BASES", "CAPSULAS", "ATAJOS", "NIVELES_DE_PRUEBA"]) delete process.env[v];
   // La caché de Wikipedia se completa al armar: una copia aparte, así el checkout queda limpio para el próximo despliegue.
   const cache = join(carpeta, "wikipedia.json");
   if (!existsSync(cache)) writeFileSync(cache, readFileSync(join(raiz, "site/wikipedia.json")));

@@ -1,0 +1,5 @@
+{
+  "$comentario": "Los contenidos con que se prueban los niveles antes de que las marcas estén en main (docs/ci.md, tools/probar-combinaciones.mjs). main es el commit del que salen las marcas. Cuando las marcas estén en el main de los dos repos, este archivo y su trabajo del CI se sacan.",
+  "base": { "repo": "pathsto/base", "main": "10df15b15a0eed82fcdbd770ab1cc4ba4444acbc", "marcas": "04cb19eb29017b1abe1cf5e311c7711178fbe173" },
+  "camino": { "repo": "pathsto/ciberseguridad", "main": "f413fc24d3b8003da0aa7f19d48043037fbe3720", "marcas": "c4fd24ad45549370e4f3b598595c158eb3960dae" }
+}

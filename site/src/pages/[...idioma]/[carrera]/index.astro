@@ -216,6 +216,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
   import { claveLocal } from "../../../lib/local";
   import { avanceDeCarrera, leerEstadoLocal, type MateriaDelPlan } from "../../../lib/avance";
   import { evaluacionesLocales } from "../../../lib/avance-cliente";
+  import { guardarTerminado, terminadoLocal } from "../../../lib/terminado";
   import { CAMBIO } from "../../../lib/niveles";
   import { tPagina } from "../../../lib/textos";
   const t = tPagina();
@@ -249,6 +250,9 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
 
   const evaluaciones = evaluacionesLocales(plan.filter((m) => m.ambito && m.evaluacion).map((m) => ({ ambito: m.ambito!, materia: m.id })));
 
+  for (const m of plan) guardarTerminado(camino, m, (ambito, clase) => ({ pasos: hechos.get(`${ambito} ${clase}`) ?? 0, fecha: fechas.get(`${ambito} ${clase}`) }));
+  const terminados = new Map(plan.map((m) => [m.id, terminadoLocal(camino, m.id)]));
+
   // Se vuelve a dibujar al mostrar u ocultar las clases para profundizar: no escribe nada de lo hecho.
   function dibujar() {
     const sinProfundas = document.documentElement.dataset.profundizar === "no";
@@ -260,7 +264,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
       if (sinProfundas && profundas.has(k)) continue;
       if (fecha !== undefined && (!ultima || fecha > ultima.fecha)) ultima = { k, fecha, pasos: hechos.get(k)! };
     }
-    const avance = avanceDeCarrera(plan, (ambito, clase) => hechos.get(`${ambito} ${clase}`) ?? 0, (ambito, materia) => evaluaciones.get(`${ambito} ${materia}`), sinProfundas);
+    const avance = avanceDeCarrera(plan, (ambito, clase) => hechos.get(`${ambito} ${clase}`) ?? 0, (ambito, materia) => evaluaciones.get(`${ambito} ${materia}`), sinProfundas, (id) => terminados.get(id) ?? []);
     const de = (f: HTMLElement) => avance.get(f.dataset.tramo!)!;
     for (const f of filas) f.querySelector<HTMLElement>(".gufa-camino-tramo-hecho")!.hidden = de(f).estado !== "aprobada";
     // Terminó las clases publicadas, pero todavía no está aprobado: qué falta.

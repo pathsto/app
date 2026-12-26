@@ -7,6 +7,7 @@ import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, resolve } from "node:path";
 import { chromium, webkit } from "playwright";
+import { apiFalsa } from "./fixtures/api-falsa.mjs";
 
 const DIST = resolve(process.argv[2]);
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };
@@ -23,28 +24,8 @@ const CLAVE = "gufa:comunes-ficticias:leer/evaluacion", MARCA = `${CLAVE}:aproba
 const DIA = 86_400_000, hace = (dias) => new Date(Date.now() - dias * DIA).toISOString();
 const vf = (fecha, aprobado, mas = {}) => ({ fecha, puntaje: aprobado ? 4 : 0, total: 4, aprueba: 3, aprobado, ...mas });
 
-/** Los avances cifrados, en memoria, para los navegadores de una misma prueba (como api/src/app.ts). */
-function apiFalsa() {
-  const filas = new Map();
-  return async (r) => {
-    const url = new URL(r.request().url()), metodo = r.request().method();
-    if (url.origin !== base) return r.fulfill({ status: 204, body: "" });
-    if (!url.pathname.startsWith("/api/")) return r.continue();
-    const json = (status, x) => r.fulfill({ status, contentType: "application/json", body: JSON.stringify(x) });
-    if (url.pathname === "/api/avance") return json(200, { maxBytes: 1_048_576, turnstile: null });
-    const id = /^\/api\/avance\/([A-Za-z0-9_-]{22})$/.exec(url.pathname)?.[1], fila = filas.get(id);
-    if (!id) return json(404, { error: "no existe" });
-    if (metodo === "POST") return filas.set(id, { datos: r.request().postDataBuffer(), version: 1 }), json(201, { ok: true, version: 1 });
-    if (!fila) return json(404, { error: "no hay", codigo: "no-existe" });
-    if (metodo === "GET") return r.fulfill({ status: 200, contentType: "application/octet-stream", headers: { "x-version": String(fila.version) }, body: fila.datos });
-    if (Number(r.request().headers()["x-version"]) !== fila.version) return json(409, { error: "cambió", codigo: "version", version: fila.version });
-    Object.assign(fila, { datos: r.request().postDataBuffer(), version: fila.version + 1 });
-    return json(200, { ok: true, version: fila.version });
-  };
-}
-
 async function probar(navegador, pre, width, caso) {
-  const en = pre === "/en", errores = [], atender = apiFalsa();
+  const en = pre === "/en", errores = [], atender = apiFalsa(base);
   const abrir = async () => {
     const contexto = await navegador.newContext({ viewport: { width, height: 800 }, acceptDownloads: true });
     await contexto.route("**/*", atender);

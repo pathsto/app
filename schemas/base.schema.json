@@ -33,6 +33,7 @@
           "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
           "titulo": { "type": "string" },
           "requiere": { "type": "array", "items": { "type": "string" }, "description": "Correlativas dentro de la base. Una carrera que usa la materia tiene que pedirlas también." },
+          "requiere_con_niveles": { "type": "array", "items": { "type": "string" }, "description": "Lo que requiere con los niveles prendidos en el camino, en lugar de requiere (docs/formato.md). Apagados, no se mira." },
           "junto_con": { "type": "string" }
         }
       }

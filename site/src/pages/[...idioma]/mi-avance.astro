@@ -1019,6 +1019,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   import { llaveGuardada } from "../../lib/sesion-cliente";
   import { iniciarLlevar } from "../../lib/llevar-pagina";
   import { actividad, avanceDeCarrera, contar, soloProfundizar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
+  import { guardarTerminado, terminadoLocal } from "../../lib/terminado";
   import { estadoLocal, evaluacionesLocales, fechasLocales, pasosLocales, traerDatos } from "../../lib/avance-cliente";
   import { bienDespues, comparar, decisionesTomadas, ultimaClase, NO_SE, type Respuestas } from "../../lib/decisiones";
   import { textoTramo } from "../../lib/aprobacion";
@@ -1521,12 +1522,15 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     const mezcla = !!m.profundizar?.length && !soloProfundizar(m);
     const faltaEv = conFalta && a.faltaEvaluacion?.length ? a.faltaEvaluacion.map((f) => FALTA[f]).join("; ") : "";
     // Aprobada antes de que cambiara lo que pide, o con intentos que ya no están: desde cuándo.
-    const desde = a.aprobadaAntes && { fecha: new Intl.DateTimeFormat(t.idioma, { dateStyle: "long" }).format(new Date(a.aprobadaAntes)) };
+    const largo = (iso: string) => ({ fecha: new Intl.DateTimeFormat(t.idioma, { dateStyle: "long" }).format(new Date(iso)) });
+    const desde = a.aprobadaAntes && largo(a.aprobadaAntes);
     const antes = desde ? ` ${t("evaluarte.regla.aprobadaAntes", desde)}` : "";
     switch (a.estado) {
       case "aprobada":
         if (tramo) return `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)}${antes}${tramo.sinResto ? "" : ` ${t("avance.largo.restoTerminado")}`}${desafios}`;
         if (desde) return t("avance.largo.aprobadaAntes", desde) + desafios;
+        // Sin evaluación, y hoy le quedan clases: cuándo terminó las que pedía.
+        if (a.terminadaAntes) return t("avance.largo.terminadaAntes", largo(a.terminadaAntes)) + desafios;
         return (a.faltaEvaluacion ? t("avance.largo.aprobadaEvaluacion") : mezcla ? t("profundizar.aprobado", { n: m.clasesEnPrograma - m.profundizar!.length }) : t("avance.largo.aprobada", { n: m.clasesEnPrograma })) + desafios;
       case "en-curso":
         return (
@@ -1574,11 +1578,15 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   for (const seccion of raiz.querySelectorAll<HTMLElement>(".gufa-avance-carrera")) {
     const plan = datos.planes[seccion.dataset.carrera!];
     const titulos = new Map(plan.map((m) => [m.id, m.titulo]));
+    const camino = seccion.dataset.carrera!;
+    // Un tramo sin evaluación que terminó con los niveles prendidos queda guardado (terminado.ts), por si llegó en dos partes.
+    for (const m of plan) guardarTerminado(camino, m, (ambito, clase) => ({ pasos: hechos.get(`${ambito} ${clase}`) ?? 0, fecha: ultimas.get(`${ambito} ${clase}`) ?? undefined }));
     const avance = avanceDeCarrera(
       plan,
       (ambito, clase) => hechos.get(`${ambito} ${clase}`) ?? 0,
       (ambito, materia) => evaluaciones.get(`${ambito} ${materia}`),
-      ocultas(seccion.dataset.carrera!),
+      ocultas(camino),
+      (id) => terminadoLocal(camino, id),
     );
     const nota = seccion.querySelector<HTMLElement>("[data-ocultas]");
     if (nota) nota.hidden = !ocultas(seccion.dataset.carrera!);

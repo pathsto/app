@@ -31,7 +31,8 @@
 //
 // Un atajo con lecciones (atajo.json, ver tools/atajo.mjs) también tiene sus propias reglas.
 //
-// Uso: node tools/validar.mjs [carpeta]   (sin carpeta valida cada base, cada carrera y cada curso en cápsulas de
+// Uso: node tools/validar.mjs [--con-niveles] [carpeta]   (con --con-niveles, valida los caminos como si tuvieran los niveles
+// prendidos, sin tocar caminos.json: docs/formato.md; sin carpeta valida cada base, cada carrera y cada curso en cápsulas de
 // carreras.json, o $BASES, $CARRERAS o $CONTENT_DIR y $CAPSULAS)
 import Ajv2020 from "ajv/dist/2020.js";
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
@@ -42,7 +43,7 @@ import { leerLecciones, revisarInicio } from "./lecciones.mjs";
 import { validarCapsulas } from "./capsulas.mjs";
 import { PLAN_ATAJO, validarAtajo } from "./atajo.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura } from "./idiomas.mjs";
-import { erroresDeNivel, NIVELES } from "./niveles.mjs";
+import { DECLARACIONES, erroresDeDeclaracion, erroresDeNivel, NIVELES, planSegun, requiereCon, vuelta } from "./niveles.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
 import { erroresDeBanco } from "./verdadero-falso.mjs";
 import { erroresDeCasos, erroresDeEsenciales, estructuraDeLista } from "./casos.mjs";
@@ -82,6 +83,7 @@ function mensajeDeEsquema(ruta, e, datos) {
   if (clase && e.keyword === "enum") {
     return `${ruta}${e.instancePath}: el nivel de una clase tiene que ser ${NIVELES.map((n) => `"${n}"`).join(" o ")}, y es ${JSON.stringify(datos.clases[Number(clase[1])].nivel)}`;
   }
+  if (e.instancePath === "/niveles" && e.keyword === "enum") return `${ruta}/niveles: tiene que ser ${DECLARACIONES.map((n) => `"${n}"`).join(" o ")}, y es ${JSON.stringify(datos.niveles)}`;
   return `${ruta}${e.instancePath}: ${e.message}${e.keyword === "const" ? ` (${e.params.allowedValue})` : ""}`;
 }
 
@@ -132,6 +134,11 @@ function erroresDeComun(m, carrera, ids, ruta, basesDisponibles, errores) {
   if (!enBase) return errores.push(`${ruta}: ${m.id} es un tramo común de ${m.desde}, pero su base.json no lo tiene`);
   if (b.base.id === carrera.id) errores.push(`${ruta}: el id ${carrera.id} es el de la base ${m.desde}, y el avance de las dos se mezclaría; elegí otro`);
   if ((idiomasDe(b.base)[0]) !== idiomasDe(carrera)[0]) errores.push(`${ruta}: ${m.id} viene de ${m.desde}, cuyo original está en ${idiomasDe(b.base)[0]}, y el del camino en ${idiomasDe(carrera)[0]}`);
+  erroresDePrevios(m, enBase, ids, ruta, errores);
+}
+
+// con: qué se compara, si no es lo de siempre (los previos con los niveles prendidos).
+function erroresDePrevios(m, enBase, ids, ruta, errores, con = "") {
   const alcanzables = new Set();
   const pendientes = [...m.requiere];
   while (pendientes.length) {
@@ -141,13 +148,16 @@ function erroresDeComun(m, carrera, ids, ruta, basesDisponibles, errores) {
     pendientes.push(...(ids.get(r)?.requiere ?? []));
   }
   for (const r of enBase.requiere ?? []) {
-    if (!ids.has(r)) errores.push(`${ruta}: ${m.id} requiere ${r} en ${m.desde}, y ${r} no está en el camino`);
-    else if (!alcanzables.has(r)) errores.push(`${ruta}: ${m.id} requiere ${r} en ${m.desde}; en el camino también tiene que pedirlo, directo o a través de otro tramo`);
+    if (!ids.has(r)) errores.push(`${ruta}: ${con}${m.id} requiere ${r} en ${m.desde}, y ${r} no está en el camino`);
+    else if (!alcanzables.has(r)) errores.push(`${ruta}: ${con}${m.id} requiere ${r} en ${m.desde}; en el camino también tiene que pedirlo, directo o a través de otro tramo`);
   }
 }
 
-/** Las clases de los tramos comunes de un camino, para erroresDeNivel. Lo que no se puede leer lo dice la validación de su base. */
-function nivelesDeComunes(carrera, basesDisponibles) {
+/**
+ * Las clases de los tramos comunes de un camino con los niveles prendidos, para erroresDeNivel, y los errores de sus
+ * declaraciones. Lo que no se puede leer lo dice la validación de su base.
+ */
+function nivelesDeComunes(carrera, basesDisponibles, errores) {
   const leerSiSePuede = (ruta) => {
     try {
       return JSON.parse(readFileSync(ruta, "utf8"));
@@ -160,12 +170,14 @@ function nivelesDeComunes(carrera, basesDisponibles) {
     if (!b) return [];
     const dir = dirTramo(b.dir, m.id);
     const ruta = rutaTramo(dir);
-    const clases = leerSiSePuede(ruta)?.clases;
+    const tramo = leerSiSePuede(ruta);
     // Todavía no pasó por el esquema: lo que no tenga la forma esperada no se usa.
-    return (Array.isArray(clases) ? clases : [])
-      .filter((c) => c && typeof c === "object")
+    const clases = (Array.isArray(tramo?.clases) ? tramo.clases : []).filter((c) => c && typeof c === "object");
+    if (tramo) errores.push(...erroresDeDeclaracion({ id: m.id, niveles: tramo.niveles, clases }, ruta, true));
+    return clases
       .map((c) => {
-        const requiere = typeof c.carpeta === "string" ? leerSiSePuede(join(dir, "clases", c.carpeta, "clase.json"))?.requiere : null;
+        const clase = typeof c.carpeta === "string" ? leerSiSePuede(join(dir, "clases", c.carpeta, "clase.json")) : null;
+        const requiere = clase && typeof clase === "object" ? requiereCon(clase, true) : null;
         return [`${m.id}/${String(c.numero).padStart(2, "0")}`, { nivel: c.nivel, requiere: Array.isArray(requiere) ? requiere : [], ruta, base: m.desde }];
       });
   });
@@ -174,8 +186,10 @@ function nivelesDeComunes(carrera, basesDisponibles) {
 /**
  * Valida una carrera o una base. basesDisponibles son las bases contra las que se chequean las materias comunes de una
  * carrera: [{ dir, repo, base }], como las da leerBases().
+ * niveles: si el camino tiene los niveles prendidos (docs/formato.md). Las reglas de adentro de un repo se miran siempre. Las que
+ * cruzan un camino con su base, y que ningún tramo quede sin declarar, solo con los niveles prendidos.
  */
-export function validarContenido(contentDir, repo, basesDisponibles = leerBases(), conLecciones = true) {
+export function validarContenido(contentDir, repo, basesDisponibles = leerBases(), conLecciones = true, { niveles: prendidos = false } = {}) {
   const esAtajo = existsSync(join(contentDir, PLAN_ATAJO));
   if (esAtajo || (existsSync(join(contentDir, "capsulas.json")) && !esCamino(contentDir))) {
     const ajv = new Ajv2020({ allErrors: true, strict: false, discriminator: true });
@@ -241,6 +255,7 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
     const materia = leer(rutaMateria);
     if (!chequear("materia", rutaMateria, materia)) return;
     if (materia.id !== id) errores.push(`${rutaMateria}: el id es ${materia.id} y su carpeta se llama ${id}`);
+    errores.push(...erroresDeDeclaracion(materia, rutaMateria, prendidos));
 
     let recursos = { recursos: [] };
     const rutaRecursos = join(base, "recursos.json");
@@ -264,7 +279,7 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
       if (numeros.has(c.numero)) errores.push(`${rutaMateria}: clase ${c.numero} repetida`);
       numeros.add(c.numero);
       clasesDeCarrera.set(`${materia.id}/${String(c.numero).padStart(2, "0")}`, c.carpeta ? "escrita" : "planificada");
-      const conNivel = { nivel: c.nivel, requiere: [], ruta: rutaMateria };
+      const conNivel = { nivel: c.nivel, requiere: [], ruta: rutaMateria, alternativo: false };
       niveles.set(`${materia.id}/${String(c.numero).padStart(2, "0")}`, conNivel);
       if (!c.carpeta) continue;
       if (Number(c.carpeta.slice(0, 2)) !== c.numero) errores.push(`${rutaMateria}: la carpeta ${c.carpeta} no empieza con el número de la clase ${c.numero}`);
@@ -276,7 +291,7 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
       }
       const clase = leer(rutaClase);
       if (!chequear("clase", rutaClase, clase)) continue;
-      conNivel.requiere = clase.requiere ?? [];
+      Object.assign(conNivel, { requiere: requiereCon(clase, true) ?? [], alternativo: clase.requiere_con_niveles !== undefined });
       const idEsperado = `${materia.id}/${String(c.numero).padStart(2, "0")}`;
       if (clase.id !== idEsperado) errores.push(`${rutaClase}: el id debería ser ${idEsperado} y es ${clase.id}`);
 
@@ -487,6 +502,7 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
   const donde = esBase ? "la base" : "el camino";
   for (const m of carrera.materias) {
     for (const r of m.requiere) if (!ids.has(r)) errores.push(`${ruta}: ${m.id} requiere ${r}, que no está en ${donde}`);
+    for (const r of m.requiere_con_niveles ?? []) if (!ids.has(r)) errores.push(`${ruta}: ${m.id} requiere ${r} con los niveles prendidos (requiere_con_niveles), y ${r} no está en ${donde}`);
     if (m.junto_con && !ids.has(m.junto_con)) errores.push(`${ruta}: ${m.id} se cursa junto con ${m.junto_con}, que no está en ${donde}`);
   }
   if (!esBase) for (const m of carrera.materias.filter((x) => x.desde)) erroresDeComun(m, carrera, ids, ruta, basesDisponibles, errores);
@@ -503,8 +519,30 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
     else errores.push(`${ruta}: existe ${carpeta}/${d} pero ningún tramo tiene ese id`);
   }
 
-  // Una clase que se ve siempre no puede requerir una de profundizar, tampoco una de un tramo común.
-  if (!esBase) for (const [id, clase] of nivelesDeComunes(carrera, basesDisponibles)) niveles.set(id, clase);
+  // Los previos con los niveles prendidos: los del plan, sin ciclos, y los de las clases, que existan y sin ciclos.
+  const prendida = planSegun(carrera, true);
+  const previos = new Map(prendida.materias.map((m) => [m.id, m.requiere]));
+  for (const m of carrera.materias.filter((x) => x.requiere_con_niveles)) {
+    const ciclo = vuelta(previos, m.id);
+    if (ciclo) errores.push(`${ruta}: ciclo de correlativas con los niveles prendidos (requiere_con_niveles) ${ciclo.join(" → ")}`);
+  }
+  if (prendidos && !esBase) {
+    const idsPrendidos = new Map(prendida.materias.map((m) => [m.id, m]));
+    for (const m of prendida.materias.filter((x) => x.desde)) {
+      const enBase = basesDisponibles.find((x) => x.repo === m.desde)?.base.materias?.find((x) => x.id === m.id);
+      if (enBase) erroresDePrevios(m, { ...enBase, requiere: requiereCon(enBase, true) }, idsPrendidos, ruta, errores, "con los niveles prendidos, ");
+    }
+    for (const [id, clase] of nivelesDeComunes(carrera, basesDisponibles, errores)) niveles.set(id, clase);
+  }
+  const deClases = new Map([...niveles].map(([id, c]) => [id, c.requiere]));
+  for (const [id, clase] of niveles) {
+    if (!clase.alternativo) continue;
+    // Una de otro repo se busca solo con los niveles prendidos.
+    for (const r of clase.requiere) if (!niveles.has(r) && (prendidos || !ids.get(r.split("/")[0])?.desde)) errores.push(`${clase.ruta}: ${id} requiere ${r} con los niveles prendidos (requiere_con_niveles), y esa clase no existe`);
+    const ciclo = vuelta(deClases, id);
+    if (ciclo) errores.push(`${clase.ruta}: ciclo de clases con los niveles prendidos (requiere_con_niveles) ${ciclo.join(" → ")}`);
+  }
+  // Una clase que se ve siempre no puede requerir una de profundizar; con los niveles prendidos, tampoco una de un tramo común.
   errores.push(...erroresDeNivel(niveles));
 
   // Las clases que cubre un desafío tienen que estar escritas antes de revisarlo. Un borrador puede adelantarse: se avisa.
@@ -589,12 +627,14 @@ export function resumenTraducciones(traducciones) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // Primero las bases, después las carreras, que pueden usar sus materias.
-  const lista = process.argv[2] ? [{ dir: resolve(process.argv[2]) }] : [...bases().map((b) => ({ ...b, esBase: true })), ...carreras(), ...cursos().map((c) => ({ ...c, esCurso: true }))];
+  const conNiveles = process.argv.includes("--con-niveles");
+  const elegida = process.argv.slice(2).find((a) => a !== "--con-niveles");
+  const lista = elegida ? [{ dir: resolve(elegida) }] : [...bases().map((b) => ({ ...b, esBase: true })), ...carreras(), ...cursos().map((c) => ({ ...c, esCurso: true }))];
   let fallo = false;
   const vistos = new Map();
   const validas = [];
   const conContenido = [];
-  for (const { dir, repo, esBase, esCurso, atajo } of lista) {
+  for (const { dir, repo, esBase, esCurso, atajo, niveles } of lista) {
     // Una base de carreras.json que no está clonada es un aviso: si una carrera usa sus materias, el error lo da esa carrera.
     const falta = esBase ? faltaBase(dir, repo) : null;
     if (falta) {
@@ -608,7 +648,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       fallo = true;
       continue;
     }
-    const { errores, avisos, traducciones } = validarContenido(dir, repo, undefined, !esCurso || !!atajo);
+    const { errores, avisos, traducciones } = validarContenido(dir, repo, undefined, !esCurso || !!atajo, { niveles: niveles || conNiveles });
     if (existsSync(dir)) conContenido.push(dir);
     // Cada carrera tiene su dirección en el sitio, y cada carrera, cada base y cada curso en cápsulas guardan el avance con su
     // id: no se pueden repetir.

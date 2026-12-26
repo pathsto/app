@@ -10,6 +10,8 @@ import { rutaTraduccion } from "../../../tools/idiomas.mjs";
 import { generarIndice } from "../../../tools/indice.mjs";
 import { carpetaTramos, planDeCamino } from "../../../tools/formato.mjs";
 import { conReposVigentes } from "../../../tools/carrera.mjs";
+import { clasesSegun, requiereCon } from "../../../tools/niveles.mjs";
+import { prendidos } from "./niveles.ts";
 import { enOrden, original, prefijo, url, type Carrera, type MateriaEnCarrera } from "./contenido.ts";
 
 export { enOrden };
@@ -29,6 +31,7 @@ interface MateriaIndiceArchivo {
   numero?: number;
   paso?: number;
   requiere: string[];
+  requiere_con_niveles?: string[];
   junto_con?: string;
   titulos: Textos;
   bloques?: Textos;
@@ -108,6 +111,8 @@ export function planesDeCarreras(idioma = original()): PlanDeCarrera[] {
   const bases = new Map(carpetasBases().map((dir) => indiceDe(dir)).map((b) => [b.repo, b]));
   const lista = carpetas().map((dir): PlanDeCarrera => {
     const c = indiceDe(dir);
+    // El índice de una base lo comparten todos sus caminos: los niveles se miran acá, para este.
+    const conNiveles = prendidos(dir);
     return {
       id: c.id,
       titulo: en(c.titulos, idioma)!,
@@ -117,6 +122,7 @@ export function planesDeCarreras(idioma = original()): PlanDeCarrera[] {
       idiomas: c.idiomas,
       archivo: planDeCamino(dir) ?? "camino.json",
       dir,
+      conNiveles,
       commit: c.commit,
       materias: c.materias.map((m): MateriaDelPlanIndice => {
         const base = m.desde ? bases.get(m.desde) : undefined;
@@ -128,13 +134,13 @@ export function planesDeCarreras(idioma = original()): PlanDeCarrera[] {
           titulo: en(m.titulos, idioma)!,
           ...(m.bloques ? { bloque: en(m.bloques, idioma) } : {}),
           paso: m.paso!,
-          requiere: m.requiere,
+          requiere: requiereCon(m, conNiveles),
           ...(m.junto_con ? { junto_con: m.junto_con } : {}),
           ...(m.desde ? { desde: m.desde } : {}),
           conMaterial,
           ...(conMaterial ? { ambito: base ? base.id : c.id } : {}),
           evaluacion: !!fuente?.evaluacion,
-          clases: conMaterial ? clasesEn(fuente!.clases, idioma) : [],
+          clases: conMaterial ? clasesEn(clasesSegun(fuente!.clases ?? [], conNiveles), idioma) : [],
           desafios: conMaterial ? (fuente!.desafios ?? []).map((d) => ({ numero: d.numero, ...(d.carpeta ? { carpeta: d.carpeta } : {}), titulo: en(d.titulos, idioma)! })) : [],
         };
       }),

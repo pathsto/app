@@ -1,0 +1,77 @@
+// La aprobación de un tramo sin evaluación, por camino (site/src/lib/terminado.ts, docs/formato.md).
+import { afterEach, beforeEach, test } from "node:test";
+import assert from "node:assert/strict";
+import { claveTerminado, guardarTerminado, juntarTerminado, leerTerminado, marcaQueAprueba, terminadoLocal } from "../site/src/lib/terminado.ts";
+import { avanceDeCarrera } from "../site/src/lib/avance.ts";
+import { esDelAvance, juntar } from "../site/src/lib/llevar.ts";
+
+const guardado = new Map();
+beforeEach(() => {
+  guardado.clear();
+  globalThis.localStorage = { getItem: (k) => guardado.get(k) ?? null, setItem: (k, v) => void guardado.set(k, v) };
+});
+afterEach(() => { delete globalThis.localStorage; });
+
+const F = "2026-12-20T10:00:00.000Z", G = "2026-12-22T10:00:00.000Z";
+const tramo = (publicadas, profundizar, mas = {}) => ({ id: "comun", titulo: "", paso: 1, requiere: [], href: "", ambito: "base", clasesEnPrograma: publicadas.length, clases: publicadas.map((n) => ({ id: `comun/0${n}`, numero: n, pasos: 2 })), ...(profundizar ? { profundizar } : {}), ...mas });
+const hechas = (...ns) => (_, clase) => (ns.includes(Number(clase.slice(-1))) ? { pasos: 2, fecha: clase.endsWith("2") ? G : F } : undefined);
+const estado = (camino, m, ...ns) => avanceDeCarrera([m], (_, c) => (ns.includes(Number(c.slice(-1))) ? 2 : 0), undefined, false, (id) => terminadoLocal(camino, id)).get("comun");
+const prendido = tramo([1, 2, 3], [3]), apagado = tramo([1, 2, 3]);
+
+test("se guarda al terminar la última esencial, con la fecha de esa clase, y al apagar sigue aprobado solo en ese camino", () => {
+  guardarTerminado("a", prendido, hechas(1));
+  assert.equal(guardado.size, 0, "todavía le falta una esencial");
+  guardarTerminado("a", prendido, hechas(1, 2));
+  assert.deepEqual(terminadoLocal("a", "comun"), [{ fecha: G, clases: [1, 2], programa: [1, 2, 3] }]);
+  assert.equal(estado("a", prendido, 1, 2).estado, "aprobada");
+  assert.equal(estado("a", prendido, 1, 2).terminadaAntes, undefined, "con lo de hoy alcanza");
+  assert.deepEqual([estado("a", apagado, 1, 2).estado, estado("a", apagado, 1, 2).terminadaAntes], ["aprobada", G]);
+  assert.equal(estado("b", apagado, 1, 2).estado, "en-curso", "el otro camino no gana la aprobación");
+  // Una marca guardada no se toca.
+  const antes = [...guardado];
+  guardarTerminado("a", prendido, () => ({ pasos: 2, fecha: "2026-12-26T10:00:00.000Z" }));
+  assert.deepEqual([...guardado], antes);
+});
+
+test("nunca por una lista vacía: sin clases, todo para profundizar, esenciales sin publicar o los niveles apagados", () => {
+  for (const [m, ...ns] of [
+    [tramo([], undefined)], [tramo([], [1], { clasesEnPrograma: 1 })], [tramo([1, 2], [1, 2]), 1, 2],
+    [tramo([1, 3], [3], { clasesEnPrograma: 3 }), 1, 3], [apagado, 1, 2, 3], [{ ...prendido, evaluacion: {} }, 1, 2], [{ ...prendido, ambito: undefined }, 1, 2],
+  ]) guardarTerminado("a", m, hechas(...ns));
+  assert.equal(guardado.size, 0);
+  // Lo guardado sin clases o mal formado no aprueba nada.
+  assert.deepEqual(leerTerminado({ marcas: [{ fecha: F, clases: [], programa: [1] }, { fecha: F, clases: [1], programa: [] }, { fecha: "x", clases: [1], programa: [1] }, { clases: [1], programa: [1] }, null, 5] }), []);
+  for (const x of [null, 5, "x", {}, { marcas: 1 }]) assert.deepEqual(leerTerminado(x), []);
+  assert.equal(marcaQueAprueba(tramo([1], [1]), [{ fecha: F, clases: [1], programa: [1] }]), undefined);
+});
+
+test("si después cambia lo que pide: una esencial nueva o una clase nueva vuelven a faltar", () => {
+  guardarTerminado("a", prendido, hechas(1, 2));
+  assert.equal(estado("a", tramo([1, 2, 3, 4], [3, 4]), 1, 2).estado, "aprobada", "se sumó una para profundizar");
+  assert.equal(estado("a", tramo([1, 2, 3, 4], [2, 3, 4]), 1).estado, "aprobada");
+  assert.equal(estado("a", tramo([1, 2, 3, 4], [3]), 1, 2).estado, "en-curso", "se sumó una esencial");
+  assert.equal(estado("a", tramo([1, 2, 3], []), 1, 2).estado, "aprobada");
+  assert.equal(estado("a", tramo([1, 2, 3, 4]), 1, 2).estado, "en-curso", "apagado, se sumó una clase");
+  assert.equal(estado("a", tramo([1, 2, 3], undefined, { clasesEnPrograma: 4 }), 1, 2).estado, "en-curso", "y también si todavía no está publicada");
+});
+
+test("habilita lo que sigue en ese camino, y en otro no", () => {
+  guardarTerminado("a", prendido, hechas(1, 2));
+  const sigue = { ...tramo([1]), id: "sigue", requiere: ["comun"], clases: [{ id: "sigue/01", numero: 1, pasos: 2 }] };
+  const en = (camino) => avanceDeCarrera([apagado, sigue], (_, c) => (["comun/01", "comun/02"].includes(c) ? 2 : 0), undefined, false, (id) => terminadoLocal(camino, id)).get("sigue").estado;
+  assert.deepEqual([en("a"), en("b")], ["disponible", "bloqueada"]);
+});
+
+test("viaja con el avance: se junta sin perder ninguna y de las iguales queda la fecha más vieja", () => {
+  const k = claveTerminado("a", "comun");
+  assert.ok(esDelAvance(k), "así también se borra al salir");
+  const m = (fecha, clases, programa = [1, 2, 3]) => ({ fecha, clases, programa }), con = (...marcas) => ({ [k]: JSON.stringify({ marcas }) });
+  for (const [l, r] of [[con(m(F, [1, 2])), con(m(G, [1, 2]))], [con(m(G, [1, 2])), con(m(F, [1, 2]))]]) {
+    const { avance } = juntar(l, r);
+    assert.deepEqual(JSON.parse(avance[k]).marcas, [m(F, [1, 2])]);
+    assert.deepEqual(juntar(avance, r).cambiadas, []);
+  }
+  assert.deepEqual(JSON.parse(juntar(con(m(F, [1, 2])), con(m(G, [1]))).avance[k]).marcas, [m(F, [1, 2]), m(G, [1])]);
+  assert.deepEqual(juntar({}, con(m(F, [1]))).avance, con(m(F, [1])));
+  assert.deepEqual(juntarTerminado([], []), []);
+});

@@ -49,6 +49,7 @@
         "numero": { "type": "integer" },
         "paso": { "type": "integer", "minimum": 1 },
         "requiere": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+        "requiere_con_niveles": { "type": "array", "items": { "$ref": "#/$defs/id" }, "description": "Lo que requiere en un camino con los niveles prendidos, si el plan lo dice." },
         "junto_con": { "$ref": "#/$defs/id" },
         "titulos": { "$ref": "#/$defs/textos" },
         "bloques": { "$ref": "#/$defs/textos" },

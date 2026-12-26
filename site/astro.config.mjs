@@ -29,6 +29,7 @@ for (const { dir, repo } of listaCapsulas) {
 }
 
 process.env.GUFA_CARRERAS = JSON.stringify(lista.map((c) => c.dir)); // las páginas (src/lib/contenido.ts) leen las rutas de acá
+process.env.GUFA_CON_NIVELES = JSON.stringify(lista.filter((c) => c.niveles).map((c) => c.dir)); // los que tienen los niveles prendidos (docs/formato.md)
 process.env.GUFA_BASES = JSON.stringify(listaBases.map((b) => b.dir));
 process.env.GUFA_REPOS = JSON.stringify([...lista, ...listaBases, ...listaCapsulas].filter((x) => x.repo).map(({ dir, repo }) => ({ dir, repo }))); // los de carreras.json, para el pie
 process.env.GUFA_RENOMBRES = JSON.stringify([...renombres()]); // los nombres de antes de los repos → los de ahora ("antes" en caminos.json)

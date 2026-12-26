@@ -3,7 +3,8 @@
 // profundizar no lo quita. Va por camino y no por base: las clases hechas se comparten, y la aprobación no, porque otro camino
 // que usa el mismo tramo puede pedir más.
 // Con «gufa:» y dos puntos, es parte del avance: viaja con «Llevar mi avance» y se borra con lo demás.
-// Sin dependencias, así se prueba con node --test (tools/terminado.test.mjs).
+// Sin el sitio, así se prueba con node --test (tools/terminado.test.mjs).
+import { usaEvaluacion, type ReglaEvaluacion } from "./aprobacion.ts";
 
 /** Lo que hace falta de un tramo del plan (avance.ts). */
 export interface TramoDelPlan {
@@ -91,12 +92,12 @@ export const terminadoLocal = (camino: string, tramo: string) => leerLocal(clave
 export type Leer = (ambito: string, clase: string) => { pasos: number; fecha?: string } | undefined;
 
 /**
- * Guarda que terminó un tramo sin evaluación en un camino, si es así y todavía no estaba. Una marca guardada no se toca.
+ * Guarda que terminó un tramo sin evaluación (o que solo trae el examinador o la lista) en un camino, si es así y todavía no estaba. Una marca guardada no se toca.
  * Lo llaman la página de la clase al completar un paso, y el camino y Mi avance al abrirse, por si las clases se terminaron
  * entre dos dispositivos.
  */
-export function guardarTerminado(camino: string, m: TramoDelPlan & { evaluacion?: unknown }, leer: Leer): void {
-  if (m.evaluacion || !m.ambito || !m.profundizar?.length) return;
+export function guardarTerminado(camino: string, m: TramoDelPlan & { evaluacion?: ReglaEvaluacion }, leer: Leer): void {
+  if (usaEvaluacion(m.evaluacion) || !m.ambito || !m.profundizar?.length) return;
   const lee = (c: { id: string }) => leer(m.ambito!, c.id);
   const fechas = m.clases.filter((c) => !profunda(m)(c)).map((c) => Date.parse(lee(c)?.fecha ?? ""));
   const ultima = Math.max(...fechas);

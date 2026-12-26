@@ -36,7 +36,7 @@ test("se guarda al terminar la última esencial, con la fecha de esa clase, y al
 test("nunca por una lista vacía: sin clases, todo para profundizar, esenciales sin publicar o los niveles apagados", () => {
   for (const [m, ...ns] of [
     [tramo([], undefined)], [tramo([], [1], { clasesEnPrograma: 1 })], [tramo([1, 2], [1, 2]), 1, 2],
-    [tramo([1, 3], [3], { clasesEnPrograma: 3 }), 1, 3], [apagado, 1, 2, 3], [{ ...prendido, evaluacion: {} }, 1, 2], [{ ...prendido, ambito: undefined }, 1, 2],
+    [tramo([1, 3], [3], { clasesEnPrograma: 3 }), 1, 3], [apagado, 1, 2, 3], [{ ...prendido, evaluacion: { verdaderoFalso: true, pares: [] } }, 1, 2], [{ ...prendido, clases: prendido.clases.map((c) => ({ ...c, pasos: 0 })) }, 1, 2], [{ ...prendido, ambito: undefined }, 1, 2],
   ]) guardarTerminado("a", m, hechas(...ns));
   assert.equal(guardado.size, 0);
   // Lo guardado sin clases o mal formado no aprueba nada.
@@ -53,6 +53,18 @@ test("si después cambia lo que pide: una esencial nueva o una clase nueva vuelv
   assert.equal(estado("a", tramo([1, 2, 3], []), 1, 2).estado, "aprobada");
   assert.equal(estado("a", tramo([1, 2, 3, 4]), 1, 2).estado, "en-curso", "apagado, se sumó una clase");
   assert.equal(estado("a", tramo([1, 2, 3], undefined, { clasesEnPrograma: 4 }), 1, 2).estado, "en-curso", "y también si todavía no está publicada");
+});
+
+test("una evaluación sin verdadero o falso ni casos no aprueba nada: cuentan las clases, y también queda guardado", () => {
+  guardarTerminado("a", { ...prendido, evaluacion: { verdaderoFalso: false, pares: [] } }, hechas(1, 2));
+  assert.deepEqual(terminadoLocal("a", "comun"), [{ fecha: G, clases: [1, 2], programa: [1, 2, 3] }]);
+});
+
+test("con clases sin publicar: una para profundizar entra en el programa, y una esencial falta", () => {
+  guardarTerminado("a", tramo([1, 2], [3], { clasesEnPrograma: 3 }), hechas(1, 2));
+  assert.deepEqual(terminadoLocal("a", "comun")[0].programa, [1, 2, 3]);
+  assert.equal(estado("a", tramo([1, 2], undefined, { clasesEnPrograma: 3 }), 1, 2).estado, "aprobada", "apagado, la que falta publicar ya estaba");
+  assert.equal(estado("a", tramo([1, 2, 3], [3], { clasesEnPrograma: 4 }), 1, 2).estado, "en-curso", "prendido, falta publicar una esencial");
 });
 
 test("habilita lo que sigue en ese camino, y en otro no", () => {

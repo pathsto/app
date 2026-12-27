@@ -228,7 +228,7 @@ test("una opción que ya termina en punto o en signo no lleva otro cierre, y su 
     const t = crearTraductor(idioma, JSON.parse(readFileSync(join(tools, `../site/src/textos/${idioma}.json`), "utf8")));
     const dice = (opcion) => t("desafio.asistente.preguntas.respuesta", { opcion });
     // El cierre puede estar antes de unas comillas, o adentro de una etiqueta o de una comilla escrita para HTML.
-    for (const x of ["Dejo el cambio.", "¿Lo dejo?", "¡Lo dejo!", "Lo dejo…", "Lo dejo...", `Dice ${a}Listo.${z}`, 'Dice "Listo."', "Dice ‘¿Listo?’", "Dice &quot;Listo.&quot;", "<strong>Lo dejo.</strong>", "<em>Dice <q>¿Listo?</q></em>"]) {
+    for (const x of ["Dejo el cambio.", "¿Lo dejo?", "¡Lo dejo!", "Lo dejo…", "Lo dejo...", `Dice ${a}Listo.${z}`, 'Dice "Listo."', "Dice ‘¿Listo?’", "Dice &quot;Listo.&quot;", "<strong>Lo dejo.</strong>", "<em>Dice <q>¿Listo?</q></em>", "Listo. "]) {
       assert.equal(dice(x), `${respuesta} ${a}${x}${z}`, `${idioma}: ${x}`);
       assert.equal(t("vf.mal", { correcta: x }), `${mal} ${a}${x}${z}`, `${idioma}: ${x}, en un chequeo`);
     }

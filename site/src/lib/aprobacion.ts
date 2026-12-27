@@ -358,12 +358,14 @@ export function datosDe(vf: Intento[], intentos: IntentoLista[], aprobadas: Marc
  */
 export function marcasNuevas(r: ReglaEvaluacion, vf: Intento[], intentos: IntentoLista[], aprobadas: MarcaAprobada[], registros: Parameters<typeof conCriterios>[1] = [], anterior = false, soloComprobadas = false): MarcaAprobada[] | null {
   const ya = aprobacionQueVale(r, datosDe(vf, intentos, aprobadas));
-  if (ya && !ya.sinCubre) {
-    // Aprobó todas las clases de una materia que ahora no tiene más: aprobó la materia, también si después se le suma alguna.
-    if (r.clases?.length || aprobadas.some((m) => !m.clases && !m.sinCubre)) return null;
-    const { clases: _, ...entera } = ya;
-    return juntarMarcas(aprobadas, [entera]);
-  }
+  // Aprobó todas las clases de una materia que hoy no tiene más: aprobó la materia, también si después se le suma alguna. Solo con la
+  // regla de hoy: con la de una versión anterior, la aprobación puede ser de cuando la materia ya tenía otras clases.
+  const entera = () => {
+    if (!ya?.clases || anterior || r.clases?.length || aprobadas.some((m) => !m.clases && (ya.sinCubre || !m.sinCubre))) return null;
+    const { clases: _, ...resto } = ya;
+    return juntarMarcas(aprobadas, [resto]);
+  };
+  if (ya && !ya.sinCubre) return entera();
   for (const sinCubre of soloComprobadas || (anterior ? ya : aprobadas.length) ? [false] : [false, true]) {
     const sirve = (i: Intento | IntentoLista) => !!i && (cubriaLoDeHoy(r, i) ?? sinCubre);
     const pruebas = vf.filter(sirve);
@@ -372,7 +374,7 @@ export function marcasNuevas(r: ReglaEvaluacion, vf: Intento[], intentos: Intent
     const prueba = r.verdaderoFalso ? pruebaDe(primerAprobado(pruebas)) : undefined;
     return juntarMarcas(aprobadas, [{ fecha, ...(r.clases?.length ? { clases: r.clases } : {}), ...(prueba ? { prueba: conCriterios(prueba, registros) } : {}), ...(sinCubre ? { sinCubre: true as const } : {}) }]);
   }
-  return null;
+  return soloComprobadas ? null : entera();
 }
 
 /** Lo que se sabe de una evaluación que decía cubrir más clases de las que cubría (evaluaciones-historicas.json). */

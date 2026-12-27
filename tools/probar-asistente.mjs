@@ -132,21 +132,21 @@ async function probar(navegador, base, commit, pre, width, caso) {
   assert.ok((await (await notas.request.get(notas.url())).text()).includes(`<span id="progreso-resta">${quedan}</span>`), `${caso}: lo que queda de la clase, sin JavaScript`);
   await notas.locator("#clase[data-listo]").waitFor({ state: "attached" });
   assert.equal(await notas.locator("#progreso-resta").innerText(), quedan, `${caso}: lo que queda de la clase`);
-  // Y en la lectura, a medida que se baja: los minutos se acomodan para que en ese punto falten justo 1, 4 y 12.
+  // Y en la lectura, a medida que se baja: a una de 5 minutos le quedan 4 y 1, y a una de 14, 13. Siempre al minuto: nunca más que el total.
   await notas.evaluate(() => localStorage.setItem("gufa:ejemplo:contar/01", JSON.stringify({ completos: ["previa"], fechas: {}, entregas: { previa: "ficticia" }, autoev: { "antes-opcion-uno": { respuesta: "nose", correcta: null } } })));
   await notas.reload();
   await notas.locator("#clase[data-listo]").waitFor({ state: "attached" });
   const lectura = notas.locator(".gufa-lectura:visible").first(), resta = lectura.locator(".gufa-lectura-resta");
-  for (const [faltan, dice] of en ? [[1, " · about 1 min left"], [4, " · about 4 min left"], [12, " · about 10 min left"]] : [[1, " · te queda alrededor de 1 min"], [4, " · te quedan alrededor de 4 min"], [12, " · te quedan alrededor de 10 min"]]) {
-    await lectura.evaluate((l, n) => {
+  for (const [total, faltan] of [[5, 4], [5, 1], [14, 13]]) {
+    const dice = en ? ` · about ${faltan} min left` : ` · te queda${faltan === 1 ? "" : "n"} alrededor de ${faltan} min`;
+    await lectura.evaluate((l, [total, faltan]) => {
       const md = l.querySelector(".gufa-md");
-      md.style.minHeight = `${innerHeight * 3}px`;
-      scrollTo({ top: scrollY + md.getBoundingClientRect().top + innerHeight / 2, behavior: "instant" });
+      md.style.minHeight = `${innerHeight * 20}px`;
+      l.dataset.min = String(total);
       const { top, height } = md.getBoundingClientRect();
-      l.dataset.min = String(n / (1 - (innerHeight - top) / height));
-      dispatchEvent(new Event("scroll"));
-    }, faltan);
-    await notas.waitForFunction(([l, texto]) => l.textContent === texto, [await resta.elementHandle(), dice], { timeout: 5000 }).catch(async () => assert.equal(await resta.textContent(), dice, `${caso}: lo que queda de la lectura`));
+      scrollTo({ top: scrollY + top + height * (1 - faltan / total) - innerHeight, behavior: "instant" });
+    }, [total, faltan]);
+    await notas.waitForFunction(([l, texto]) => l.textContent === texto, [await resta.elementHandle(), dice], { timeout: 5000 }).catch(async () => assert.equal(await resta.textContent(), dice, `${caso}: a una lectura de ${total} minutos le quedan ${faltan}`));
   }
   await notas.context().close();
   const CLAVE = "gufa:ejemplo:contar/logrado:1:";

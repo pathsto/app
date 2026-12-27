@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
-import { armarRecorrido, alrededor, alrededorDeClase, duracion, aprox, quedan, tituloMd, minutosMd, minutosTitulo } from "../site/src/lib/recorrido.ts";
+import { armarRecorrido, alrededor, alrededorDeClase, duracion, aprox, quedan, quedanDeLectura, tituloMd, minutosMd, minutosTitulo } from "../site/src/lib/recorrido.ts";
 
 const archivos = {
   "lectura.md": "# Decidir qué pérdida atender primero (7 min)\n\nTexto.\n\n## 1. Del objeto a lo que vale\n",
@@ -184,4 +184,13 @@ for (const [min, es, en] of [
   [85, "te quedan alrededor de 1 h 25 min", "about 1 h 25 min left"],
   [120, "te quedan alrededor de 2 h", "about 2 h left"],
   [205, "te quedan alrededor de 3 h 25 min", "about 3 h 25 min left"],
-]) test(`si quedan ${min} minutos, lo dice al minuto hasta 10 y después de 5 en 5`, () => assert.deepEqual([quedan(min, T.es), quedan(min, T.en)], [es, en]));
+]) test(`si a una clase le quedan ${min} minutos, lo dice al minuto hasta 10 y después de 5 en 5`, () => assert.deepEqual([quedan(min, T.es), quedan(min, T.en)], [es, en]));
+
+for (const [min, es, en] of [
+  [1, "te queda alrededor de 1 min", "about 1 min left"],
+  [4, "te quedan alrededor de 4 min", "about 4 min left"],
+  [12, "te quedan alrededor de 12 min", "about 12 min left"],
+  [13, "te quedan alrededor de 13 min", "about 13 min left"],
+  [60, "te queda alrededor de 1 h", "about 1 h left"],
+  [63, "te quedan alrededor de 1 h 3 min", "about 1 h 3 min left"],
+]) test(`si a una lectura le quedan ${min} minutos, lo dice al minuto`, () => assert.deepEqual([quedanDeLectura(min, T.es), quedanDeLectura(min, T.en)], [es, en]));

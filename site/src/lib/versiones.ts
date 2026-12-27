@@ -2,7 +2,7 @@
 // docs/evaluacion.md). Un intento guarda las casillas por su número: acá se sabe qué casilla era cada una el día que se hizo,
 // y qué medía la prueba que se aprobó. Sin versiones, todo queda igual.
 // Solo depende de aprobacion.ts, así se prueba con node --test (tools/versiones-sitio.test.mjs).
-import { alcanza, cubriaLoDeHoy, datosDe, faltaParaAprobar, intentoSuficiente, textoTramo, conCriterios, juntarMarcas, marcasNuevas, nivelDeCriterio, type DatosEvaluacion, type Intento, type IntentoLista, type MarcaAprobada, type Prueba, type ReglaEvaluacion } from "./aprobacion.ts";
+import { alcanza, cubreDe, cubriaLoDeHoy, datosDe, faltaParaAprobar, intentoSuficiente, textoTramo, conCriterios, juntarMarcas, marcasNuevas, nivelDeCriterio, type DatosEvaluacion, type Intento, type IntentoLista, type MarcaAprobada, type Prueba, type ReglaEvaluacion } from "./aprobacion.ts";
 import type { T } from "./traductor.ts";
 
 /** Una entrada de lista_posiciones, como la escribe tools/versiones.mjs. Los esenciales van desde 1. */
@@ -17,6 +17,8 @@ export interface Version {
   clases?: number[];
   /** Si clases nombraba todas las del plan de ese día. */
   entero?: true;
+  /** En el sitio, esas clases, si cubría el tramo entero y se sabe cuáles eran (posicionesPara). */
+  cubria?: number[];
   /** criterios y clases: lo que miden sus preguntas esenciales. */
   prueba?: { total: number; aprueba: number; minimo_por_criterio: number; criterios: string[]; sorteados?: number; clases?: number[] };
 }
@@ -30,9 +32,9 @@ export interface Posiciones {
 
 /**
  * Las versiones como las lee el sitio: una que nombraba todas las clases cubría el tramo entero, y así lo dicen sus intentos (tramoDe
- * en contenido.ts). exige: el tramo las dice siempre, también cuando son todas (evaluaciones-historicas.json).
+ * en contenido.ts). Cuáles eran queda en cubria: el plan pudo crecer después. exige: el tramo las dice siempre, también cuando son todas (evaluaciones-historicas.json).
  */
-export const posicionesPara = (p: Posiciones, exige: boolean): Posiciones => ({ ...p, versiones: p.versiones.map(({ entero, clases, ...v }) => ({ ...v, ...(clases && (exige || !entero) ? { clases } : {}) })) });
+export const posicionesPara = (p: Posiciones, exige: boolean): Posiciones => ({ ...p, versiones: p.versiones.map(({ entero, clases, ...v }) => ({ ...v, ...(!clases ? {} : exige || !entero ? { clases } : { cubria: clases }) })) });
 
 const enOrden = (p: Posiciones, version: string) => p.versiones.findIndex((v) => v.version === version);
 export const versionDeHoy = (r: ReglaEvaluacion | undefined): string | undefined => r?.posiciones?.versiones.at(-1)?.version;
@@ -110,7 +112,7 @@ export function reglaDeVersion(v: Version): ReglaEvaluacion {
     pares: v.pares,
     criterios: v.criterios.map((c) => ({ logrado: posiciones(c.logrado), destacado: posiciones(c.destacado) })),
     esenciales: v.esenciales.map((n) => n - 1),
-    ...(v.clases?.length ? { clases: v.clases } : {}),
+    ...(v.clases?.length ? { clases: v.clases } : v.cubria ? { todas: v.cubria } : {}),
   };
 }
 
@@ -129,10 +131,17 @@ function versionesDeCaso(p: Posiciones, i: IntentoLista): Version[] {
 }
 
 /**
+ * Si una versión cubría lo que cubre una regla. Una que cubría el tramo entero vale para la que lo cubre entero, aunque el plan haya crecido;
+ * para una que cubre algunas clases, tiene que haber cubierto esas.
+ */
+const cubriaLoDe = (r: ReglaEvaluacion, v: Version) => (!r.clases?.length && !v.clases?.length) || alcanza(r, v.clases ?? v.cubria ?? "todo");
+
+/**
  * Los intentos que cuentan para lo que pide una regla: la de hoy o, con n, la de una versión anterior, por su posición. Uno cuenta si
  * cubría todas las clases que la regla cubre: se comparan las clases, no cuántas son. Lo dice el intento (cubre) o su versión. Si
  * no dice la versión, tiene que valer con todas las que pudo ser: no se elige ninguna, ni por la fecha ni la que más conviene. Sin
- * versiones, uno que no dice qué cubría cuenta como siempre, salvo que otro o una aprobación muestren que la evaluación cambió.
+ * versiones, uno que no dice qué cubría cuenta como siempre, salvo que otro o una aprobación muestren que la evaluación cambió. A uno que
+ * no dice qué cubría, si todas las que pudo ser lo dicen y alcanza, se le agrega en la copia.
  */
 export function loQueCuenta(r: ReglaEvaluacion, vf: Intento[], intentos: IntentoLista[], aprobadas: MarcaAprobada[], n?: number): { vf: Intento[]; intentos: IntentoLista[] } {
   const p = r.posiciones, todos = [...vf, ...intentos].filter(Boolean);
@@ -142,17 +151,19 @@ export function loQueCuenta(r: ReglaEvaluacion, vf: Intento[], intentos: Intento
     return { vf: vf.filter(cuenta), intentos: intentos.filter(cuenta) };
   }
   const ultima = n ?? p.versiones.length - 1, a = p.versiones[ultima], regla = n === undefined ? r : reglaDeVersion(a);
-  const sirve = (posibles: Version[], i: Intento | IntentoLista) => posibles.length > 0 && cubriaLoDeHoy(regla, i) !== false && posibles.every((v) => enOrden(p, v.version) <= ultima && alcanza(regla, v.clases ?? "todo"));
+  const sirve = (posibles: Version[], i: Intento | IntentoLista) => posibles.length > 0 && cubriaLoDeHoy(regla, i) !== false && posibles.every((v) => enOrden(p, v.version) <= ultima && cubriaLoDe(regla, v));
+  const dice = (v: Version) => v.clases ?? v.cubria ?? v.prueba?.clases, seSabe = (posibles: Version[]) => posibles.every((v) => !!dice(v) && alcanza(regla, dice(v)!));
+  const conLoSuyo = <X extends Intento | IntentoLista>(i: X, sabe: boolean): X => (i.cubre === undefined && sabe ? { ...i, cubre: cubreDe(regla) } : i);
   const pruebas = (i: Intento) => {
     const posibles = versionesDePrueba(p, i);
     return posibles.length || i.version !== undefined ? posibles : p.versiones.filter((v) => v.prueba);
   };
   return {
-    vf: vf.filter((i) => i && a.prueba && sirve(pruebas(i), i) && pruebas(i).every((v) => mideLoDe(v, a))),
+    vf: vf.filter((i) => i && a.prueba && sirve(pruebas(i), i) && pruebas(i).every((v) => mideLoDe(v, a) || (!regla.clases?.length && !v.clases?.length && sinComparar(v, a)))).map((i) => conLoSuyo(i, seSabe(pruebas(i)) && pruebas(i).every((v) => mideLoDe(v, a)))),
     intentos: intentos.filter((i) => {
       const posibles = versionesDeCaso(p, i), leido = (x: IntentoLista) => intentoSuficiente(regla, enVersion(regla, p, a, [x])[0]);
       return sirve(posibles, i) && (!leido(i) || posibles.every((v) => leido({ ...i, id: `x~v${v.version}` })));
-    }),
+    }).map((i) => conLoSuyo(i, seSabe(versionesDeCaso(p, i)))),
   };
 }
 
@@ -171,13 +182,23 @@ export function marcasConVersiones(r: ReglaEvaluacion, vf: Intento[], intentos: 
     const marcas = marcasNuevas(regla, suyos.vf, enVersion(regla, p, v, suyos.intentos), aprobadas, registros, true, soloComprobadas);
     if (marcas) nuevas = juntarMarcas(nuevas ?? aprobadas, marcas);
   });
-  return nuevas;
+  // La prueba de una aprobación se guarda como la dice su intento, sin lo que se le agregó para leerlo.
+  return nuevas && nuevas.map((m) => {
+    if (aprobadas.includes(m) || !m.prueba?.cubre || !vf.some((i) => i?.aprobado && i.fecha === m.prueba!.fecha && i.cubre === undefined)) return m;
+    const { cubre: _, ...prueba } = m.prueba;
+    return { ...m, prueba };
+  });
 }
 
+/** Qué clases medía la prueba de una versión: las que dicen sus criterios o, si no las dicen, las de su evaluación. */
+const clasesDePrueba = (v: Version) => v.prueba?.clases ?? v.clases ?? v.cubria;
 /** Lo que mide la prueba de una versión, para comparar. */
-const mide = (v: Version) => JSON.stringify([[...(v.prueba?.criterios ?? [])].sort(), [...(v.prueba?.clases ?? [])].sort((a, b) => a - b)]);
-/** Si la prueba de una versión medía todo lo que mide la de otra. Si alguna no dice qué clases, deciden los criterios. */
-const mideLoDe = (v: Version, otra: Version) => !!v.prueba && !!otra.prueba && otra.prueba.criterios.every((c) => v.prueba!.criterios.includes(c)) && (!v.prueba.clases || (otra.prueba.clases ?? []).every((n) => v.prueba!.clases!.includes(n)));
+const mide = (v: Version) => JSON.stringify([[...(v.prueba?.criterios ?? [])].sort(), [...(clasesDePrueba(v) ?? [])].sort((a, b) => a - b)]);
+/** Si dos pruebas tienen los mismos criterios y de una no se sabe qué clases medía: no se puede decir que midan lo mismo ni que no. */
+const sinComparar = (v: Version, otra: Version) => mismosCriterios(v, otra) && !clasesDePrueba(v) !== !clasesDePrueba(otra);
+const mismosCriterios = (v: Version, otra: Version) => !!v.prueba && !!otra.prueba && otra.prueba.criterios.every((c) => v.prueba!.criterios.includes(c));
+/** Si la prueba de una versión medía todo lo que mide la de otra: sus criterios y sus clases. Si ninguna de las dos dice qué clases, deciden los criterios. */
+const mideLoDe = (v: Version, otra: Version) => { const suyas = clasesDePrueba(v), pide = clasesDePrueba(otra); return mismosCriterios(v, otra) && !suyas === !pide && (pide ?? []).every((n) => suyas!.includes(n)); };
 
 /**
  * De qué versiones puede ser una prueba rendida: la que dice o, si no la dice, las que tenían su total y su puntaje para

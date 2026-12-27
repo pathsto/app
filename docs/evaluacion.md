@@ -161,14 +161,17 @@ Lo prueban `tools/combinada.test.mjs` y, en el navegador, `tools/probar-combinad
 
 Un intento de la prueba o de un caso cuenta para una evaluación si cubría todas las clases que ella cubre. Se comparan las clases, no cuántas son. Es la misma regla para la evaluación de hoy y para la de cada versión anterior (`loQueCuenta` en `site/src/lib/versiones.ts`).
 
-- **Si dice qué cubría** (`cubre`) o de qué versión es, se usa eso. De 1 a 7 a 1 a 10, lo rendido antes no aprueba la nueva. De 1 a 10 a 1 a 7, sí cuenta. La prueba y los casos se miran por separado.
+- **Si dice qué cubría** (`cubre`) o de qué versión es, se usa eso. Si dice las dos cosas, tienen que alcanzar las dos. De 1 a 7 a 1 a 10, lo rendido antes no aprueba la nueva. De 1 a 10 a 1 a 7, sí cuenta. La prueba y los casos se miran por separado.
 - **Si no dice su versión**, cuenta solo si vale con todas las que pudo ser. No se elige ninguna, ni por la fecha ni la que más conviene. Son las que coinciden con lo que el intento dice, hasta `sin_version`: desde ahí el sitio anota la versión siempre. A un caso se le piden además las frases que hagan falta leyéndolo con cada una.
 - **Si no dice nada y el tramo no tiene versiones**, cuenta como siempre, salvo que otro intento o una marca de ese navegador muestren que la evaluación cubría menos.
-- **Si la evaluación cubría el tramo entero y el plan crece**, sigue contando mientras no haya otra versión. Con otra, el tramo queda aprobado con la anterior, y el aviso de la prueba dice qué clases cubría.
+- **Si la evaluación cubría el tramo entero y el plan crece**, sigue contando mientras no haya otra versión. Con otra, el tramo queda aprobado con la anterior, y el aviso de la prueba dice qué clases cubría. Haber cubierto el tramo entero cuando tenía 7 clases no vale para una evaluación que hoy cubre las clases 1 a 10 de 15: ahí cuentan las 7, si la versión las dice.
+- **Si el plan se achica** hasta las clases que cubría la evaluación, quien la aprobó tiene aprobado el tramo entero, y así queda guardado.
+- **Si de una de las dos pruebas no se sabe qué clases medía**, porque ni sus criterios ni su versión las dicen, vale por la otra solo si las dos evaluaciones cubrían el tramo entero y los criterios son los mismos. El aviso de que se aprobó con otra versión, o de que no se sabe con cuál, queda a la vista.
 - **Lo ya guardado se conserva**, con lo que habilita. Una marca no completa otra evaluación: ni la de más clases ni junto con intentos de otra versión.
+- **El repaso no cambia.** «Para repasar hoy» y «Lo que demostraste» usan todos los intentos, también los que no cuentan para la evaluación de hoy.
 - **Lo que llega tarde**, de otro dispositivo, de un respaldo o de una pestaña vieja, cuenta para lo que cubría.
 
-**Límite.** Sin versiones no se puede saber que una prueba vieja, que no dice qué cubría, medía menos que la de hoy. Por eso conviene que el tramo las tenga antes de ampliar su evaluación.
+**Límites.** Sin versiones no se puede saber que una prueba vieja, que no dice qué cubría, medía menos que la de hoy. Por eso conviene que el tramo las tenga antes de ampliar su evaluación. Tampoco da lo mismo el orden: si una página se abre antes de que llegue el intento que muestra el cambio, la aprobación ya quedó guardada y se conserva; si se abre después, no se guarda. Una versión que no nombra las clases de su evaluación cubría el tramo entero de ese día, y no dice cuáles eran: vale para lo que se pida hoy.
 
 Lo prueban `tools/intentos-viejos.test.mjs`, `tools/mapas-historicos.test.mjs` y, en el navegador, `tools/probar-aprobacion.mjs`.
 

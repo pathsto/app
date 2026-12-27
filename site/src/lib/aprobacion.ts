@@ -27,6 +27,8 @@ export interface ReglaEvaluacion {
    * regla aprueba esas clases, no la materia.
    */
   clases?: number[];
+  /** Si cubre la materia entera, cuáles son hoy sus clases: haber aprobado una evaluación que las nombraba es lo mismo. */
+  todas?: number[];
   /**
    * Los criterios de la lista (por posición) que ninguna clase publicada enseña todavía (ver cobertura.ts). No cuentan en
    * la devolución de un intento ni en el repaso; para aprobar, sí.
@@ -179,8 +181,11 @@ export function faltaParaAprobar(r: ReglaEvaluacion, d: LoQueCuenta): Falta[] {
 /** Qué cubre la evaluación, para anotarlo en cada intento. */
 export const cubreDe = (r: ReglaEvaluacion): Cubre => (r.clases?.length ? r.clases : "todo");
 
-/** Si lo que cubría alcanza para lo que cubre hoy la regla: lo mismo o más. */
-export const alcanza = (r: ReglaEvaluacion, c: Cubre) => c === "todo" || (!!r.clases?.length && r.clases.every((n) => c.includes(n)));
+/** Si lo que cubría alcanza para lo que cubre hoy la regla: las mismas clases o más. */
+export const alcanza = (r: ReglaEvaluacion, c: Cubre) => {
+  const pide = r.clases?.length ? r.clases : r.todas;
+  return c === "todo" || (!!pide?.length && pide.every((n) => c.includes(n)));
+};
 
 const leerCubre = (x: unknown): Cubre | undefined => (x === "todo" || (Array.isArray(x) && x.length > 0 && x.every((n) => Number.isInteger(n))) ? (x as Cubre) : undefined);
 
@@ -353,7 +358,12 @@ export function datosDe(vf: Intento[], intentos: IntentoLista[], aprobadas: Marc
  */
 export function marcasNuevas(r: ReglaEvaluacion, vf: Intento[], intentos: IntentoLista[], aprobadas: MarcaAprobada[], registros: Parameters<typeof conCriterios>[1] = [], anterior = false, soloComprobadas = false): MarcaAprobada[] | null {
   const ya = aprobacionQueVale(r, datosDe(vf, intentos, aprobadas));
-  if (ya && !ya.sinCubre) return null;
+  if (ya && !ya.sinCubre) {
+    // Aprobó todas las clases de una materia que ahora no tiene más: aprobó la materia, también si después se le suma alguna.
+    if (r.clases?.length || aprobadas.some((m) => !m.clases && !m.sinCubre)) return null;
+    const { clases: _, ...entera } = ya;
+    return juntarMarcas(aprobadas, [entera]);
+  }
   for (const sinCubre of soloComprobadas || (anterior ? ya : aprobadas.length) ? [false] : [false, true]) {
     const sirve = (i: Intento | IntentoLista) => !!i && (cubriaLoDeHoy(r, i) ?? sinCubre);
     const pruebas = vf.filter(sirve);

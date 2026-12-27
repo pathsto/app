@@ -252,6 +252,8 @@ test("el punto se saca solo después de una opción: ni en un título ni en otra
     assert.equal(t("desafio.asistente.preguntas.respuesta", { opcion: `Dice ${a}Listo.${z}. Y sigue` }), `${respuesta} ${a}Dice ${a}Listo.${z}. Y sigue${z}.`);
     const dos = t("avance.decisiones.malOtra", { opcion: "Uno.", despues: "Dos.", correcta: "Tres." });
     assert.ok(dos.includes(`Uno.${z} `) && dos.includes(`Dos.${z};`) && dos.endsWith(`Tres.${z}`), dos);
+    const cambio = t("avance.decisiones.malBien", { opcion: "Uno.", despues: "Dos.", correcta: "Dos." });
+    assert.ok(cambio.includes(`Dos.${z}`) && !cambio.includes(`Dos.${z}.`), cambio);
     // Las citas seguidas de punto que hay hoy: si se suma una, se decide si es una opción.
     const citas = new Set([...JSON.stringify(dic).matchAll(/\{(\w+)\}[»”]\./g)].map((m) => m[1]));
     assert.deepEqual([...citas].sort(), ["correcta", "despues", "opcion"]);

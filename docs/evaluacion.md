@@ -104,6 +104,18 @@ Un tramo puede tener un kit que cubre solo algunas clases, por ejemplo las de la
 
 Sin `clases`, la evaluación cubre el tramo entero. El validador da error si no están y todo hace pensar que faltan: todos los criterios dicen sus clases, todas esas están publicadas y al plan le quedan clases sin publicar, que no son para profundizar y que ningún criterio nombra. Se arregla con las clases que cubre. Si de verdad es para el tramo entero, por ejemplo porque solo falta publicar un repaso, van todas las del plan.
 
+### Una evaluación que decía cubrir de más
+
+Seguridad de agentes se publicó el 26 de diciembre de 2026 sin `clases`: la app tomó que cubría las 15 y cubría las clases 1 a 7. Los intentos quedaron con `cubre: "todo"`, y las aprobaciones, sin `clases`. Lo guardado no se corrige: se lee con lo que cubría de verdad (`evaluaciones-historicas.json` y `conAlcance` en `site/src/lib/aprobacion.ts`). Vale solo para ese tramo:
+
+- Un intento de la prueba o de un caso que dice `"todo"`, o que no dice qué cubría, cuenta para las clases 1 a 7. No importa cuándo llegue ni qué cubra hoy la evaluación.
+- Una aprobación sin `clases` conserva el tramo aprobado y lo que habilita. Si trae la prueba de entonces (28 afirmaciones, 7 criterios, 23 para aprobar), las páginas dicen que se evaluaron las clases 1 a 7, y Mi avance explica la corrección. La evaluación no les muestra la nota de que aprobar esas clases no aprueba el tramo. Si no la trae, o si salió de intentos que no cubrían lo mismo (`sinCubre`), no se sabe qué se evaluó, y no se dice. En ningún caso aprueba una evaluación que cubra más.
+- Los intentos sin esa aprobación aprueban las clases 1 a 7, y el tramo sigue en curso. La aprobación que se guarda es la de esas clases.
+- Si después aprueba una evaluación que cubre más, se guarda otra aprobación, al lado de la anterior, y las páginas muestran esa. Si cubre más pero no todas (por ejemplo, 1 a 10), dicen esas clases, también después de ampliar la evaluación.
+- Límite: una pestaña de aquella versión que quede abierta y termine todo después guarda la misma aprobación, y se lee igual.
+
+En ese tramo la evaluación tiene que decir siempre `clases`, también cuando sean las 15: si falta, el validador da error. Es lo que distingue a la evaluación ampliada, porque los intentos y las aprobaciones guardan esos números. En los demás tramos, nombrarlas todas es lo mismo que no ponerlas. En este cuentan solo los intentos que cubren todo lo que pide la evaluación de hoy.
+
 ## Los casos (`casos.md`)
 
 - Cada caso es una sección `##` cuyo título termina en su id antes de « · »: `## Caso A · Los accidentes del barrio` es el caso `A`, y `## Caso A2 · Variante (otro día)`, el `A2`. Los ids son los de `pares`.

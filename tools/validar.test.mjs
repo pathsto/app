@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validarContenido } from "./validar.mjs";
+import { caminoConAgentes, HASTA_7, LAS_15 } from "./fixtures/seguridad-agentes.mjs";
 import { alcanceSinDecir } from "./verdadero-falso.mjs";
 import { carreras, configuradas, bases, basesConfiguradas, leerBases, faltaBase, raiz } from "./carrera.mjs";
 
@@ -560,6 +561,36 @@ test("una evaluación puede cubrir un tramo de clases del plan, y avisa si nombr
     const todas = validarContenido(dir);
     assert.deepEqual(todas.errores, []);
     assert.ok(todas.avisos.some((a) => /la evaluación nombra en clases todas las del plan; sin clases cubre la materia entera$/.test(a)), todas.avisos.join("\n"));
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("un tramo cuya evaluación dijo cubrir de más tiene que decir siempre sus clases, aunque sean todas", () => {
+  const dir = mkdtempSync(join(tmpdir(), "gufa-agentes-")), SIN = /la evaluación de este tramo tiene que decir en "clases" cuáles cubre/;
+  try {
+    for (const clases of [HASTA_7, LAS_15]) {
+      caminoConAgentes(dir, clases);
+      const { errores, avisos } = validarContenido(dir);
+      assert.deepEqual(errores, []);
+      assert.ok(!avisos.some((a) => /nombra en clases todas/.test(a)), "nombrarlas todas no sobra");
+    }
+    editar(dir, "tramos/seguridad-agentes/tramo.json", (m) => { delete m.evaluacion.clases; return m; });
+    const { errores } = validarContenido(dir);
+    assert.ok(errores.length === 1 && SIN.test(errores[0]), errores.join("\n"));
+    // Con clases sin publicar que ningún criterio nombra sale ese solo error, y no también el de alcanceSinDecir.
+    const tramo = join(dir, "tramos/seguridad-agentes/tramo.json"), antes = readFileSync(tramo, "utf8");
+    editar(dir, "tramos/seguridad-agentes/tramo.json", (m) => {
+      for (const c of m.clases.slice(7)) delete c.carpeta;
+      for (const c of m.evaluacion.verdadero_falso.criterios) c.clases = c.clases.filter((n) => n <= 7);
+      return m;
+    });
+    const { errores: conFaltantes } = validarContenido(dir);
+    assert.ok(conFaltantes.filter((e) => /"?clases"? cu[aá]les cubre|no dice qué clases cubre/.test(e)).length === 1 && conFaltantes.some((e) => SIN.test(e)), conFaltantes.join("\n"));
+    writeFileSync(tramo, antes);
+    // En otro camino, el mismo tramo no lo necesita.
+    editar(dir, "camino.json", (c) => ({ ...c, id: "otro" }));
+    assert.deepEqual(validarContenido(dir).errores, []);
   } finally {
     rmSync(dir, { recursive: true });
   }

@@ -1,0 +1,7 @@
+{
+  "$comentario": "Evaluaciones que se publicaron diciendo que cubrían más clases de las que cubrían. Por \"<id del camino o la base>/<tramo>\": las clases que cubrían de verdad y cómo se reconoce su prueba (afirmaciones, criterios y puntaje para aprobar). Lo guardado se lee con esto y no se cambia: ver docs/evaluacion.md, «Una evaluación que decía cubrir de más».",
+  "ciberseguridad/seguridad-agentes": {
+    "clases": [1, 2, 3, 4, 5, 6, 7],
+    "prueba": { "total": 28, "criterios": 7, "aprueba": 23 }
+  }
+}

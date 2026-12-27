@@ -10,9 +10,9 @@ import { juntarDatos, type DatosAvance, type Trozo } from "./datos-avance";
 export type Catalogo = { ambito: string; clase: string; antes?: string }[];
 /**
  * Las materias con evaluación o con desafíos escritos: con qué ámbito se guarda y su id (ver catalogoEvaluaciones en
- * contenido.ts).
+ * contenido.ts). soloLeer: qué pide, para leer sin guardar nada (ver evaluacionLocal).
  */
-export type CatalogoEvaluaciones = { ambito: string; materia: string }[];
+export type CatalogoEvaluaciones = { ambito: string; materia: string; soloLeer?: ReglaEvaluacion }[];
 
 /**
  * Lo de la evaluación de cada materia en este navegador: "<ámbito> <materia>" → verdadero o falso, intentos, desafíos y
@@ -20,9 +20,9 @@ export type CatalogoEvaluaciones = { ambito: string; materia: string }[];
  */
 export function evaluacionesLocales(catalogo: CatalogoEvaluaciones, reglas?: Map<string, ReglaEvaluacion>): Map<string, DatosEvaluacion> {
   return new Map(
-    catalogo.map(({ ambito, materia }) => [
+    catalogo.map(({ ambito, materia, soloLeer }) => [
       `${ambito} ${materia}`,
-      { ...evaluacionLocal(ambito, materia, reglas?.get(`${ambito} ${materia}`)), desafios: pruebasLocales(ambito, materia) },
+      { ...evaluacionLocal(ambito, materia, reglas?.get(`${ambito} ${materia}`), soloLeer), desafios: pruebasLocales(ambito, materia) },
     ]),
   );
 }

@@ -208,6 +208,10 @@ test("si la versión actual solo sacó cosas, no se dice que se sumó algo, tamp
   // Tampoco si a esa la de hoy le sumó algo.
   const sumada = regla([v("1", ["c01"], con(1, [1])), v("2", ["c01"], con(3)), v("3", ["c01"], con(2))]);
   assert.deepEqual([[prueba(6, 3, { version: "2" })], [prueba(6, 3, { version: "2" }), prueba(2, 1, { version: "1" })]].map((xs) => avisoDePrueba(sumada, xs, [])), [SIN, undefined]);
+  // Ni con otra más nueva, sin registro, que también sumó.
+  const suya = (version, n, criterios, clases) => { const x = con(n, clases); x.prueba.criterios = criterios; return v(version, ["c01"], x); }, tres = regla([suya("1", 1, ["a"], [1]), suya("2", 1, ["b"]), suya("3", 3, ["a", "b", "c"]), suya("4", 2, ["a", "b"])]);
+  const rendida = (n) => prueba([2, 2, 6][n - 1], [1, 1, 3][n - 1], { version: String(n) });
+  assert.deepEqual([[2, 3], [1, 2, 3]].map((ns) => avisoDePrueba(tres, ns.map(rendida), [])), [SIN, undefined]);
   // Si sumó algo, sí: un criterio, aunque además haya sacado otro; una clase; o de algunas clases al tramo entero.
   const otro = con(2); otro.prueba.criterios = ["vf-1", "vf-9"];
   for (const [antes, hoy, suyas] of [[con(1), con(2), []], [con(2), otro, []], [con(1, [1]), con(1, [1, 2]), [1]]]) assert.deepEqual(aviso(antes, hoy), { tipo: "anterior", clases: suyas });

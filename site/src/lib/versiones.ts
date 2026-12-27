@@ -255,22 +255,20 @@ export function avisoDePrueba(r: ReglaEvaluacion | undefined, vf: Intento[], apr
   let anterior: Version | undefined, duda = false, mas = false, sinSumar = false, registrada = false;
   for (const x of pruebas) {
     const posibles = versionesDePrueba(p, x);
+    if (Array.isArray(x.cubre) || nombradas.has(x.fecha!) || posibles.some(clasesDePrueba)) registrada = true;
     if (posibles.length && posibles.every((v) => mideLoDe(v, hoy))) {
       // Si pudo ser una que mide lo mismo que la de hoy, no se dice que era otra.
       if (posibles.some((v) => mideLoDe(hoy, v))) return undefined;
       mas = true;
     }
     else if (new Set(posibles.map(mide)).size !== 1) duda = true;
-    else if (!posibles.every((v) => sumo(hoy, v, r!.todas))) {
-      sinSumar = true;
-      if (Array.isArray(x.cubre) || nombradas.has(x.fecha!) || posibles.some(clasesDePrueba)) registrada = true;
-    }
+    else if (!posibles.every((v) => sumo(hoy, v, r!.todas))) sinSumar = true;
     else if (!anterior || enOrden(p, posibles[0].version) > enOrden(p, anterior.version)) anterior = posibles[0];
   }
   if (mas) return { tipo: "mas" };
   if (duda) return { tipo: "desconocida" };
   // Con una sola que sí las tenga registradas no se dice: se leería como si hablara de esa.
-  if (sinSumar) return registrada || (anterior && clasesDePrueba(anterior)) ? undefined : { tipo: "sinRegistro" };
+  if (sinSumar) return registrada ? undefined : { tipo: "sinRegistro" };
   return !anterior ? undefined : { tipo: "anterior", clases: anterior.prueba!.clases ?? [] };
 }
 

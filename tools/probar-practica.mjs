@@ -43,6 +43,10 @@ try {
         const link = page.locator(".gufa-vf-link"), dice = await link.textContent();
         assert.deepEqual(await link.locator("a.gufa-boton").evaluateAll((as) => as.map((a) => a.getAttribute("href"))), pruebas.map(([q]) => evaluacion + q), `${caso}: anuncia una prueba que no existe, o le falta una`);
         assert.match(dice, new RegExp(`(^|\\D)${pruebas[0][1]} (afirmaciones|statements)`), `${caso}: cuántas afirmaciones dice`);
+        // El aviso de lo que falta publicar no puede hablar de una práctica ni de «la completa» si la prueba es una sola.
+        const aviso = await page.locator("#parcial").textContent();
+        assert.match(aviso, pre ? /classes 1 and 2/ : /las clases 1 y 2/, `${caso}: ${aviso}`);
+        assert.equal((pre ? /practice|full quiz/i : /práctica|prueba completa/i).test(aviso), pruebas.length > 1, `${caso}: ${aviso}`);
         for (const [q, n, aprueba] of pruebas) {
           await page.goto(sitio + evaluacion + q);
           await page.locator("#vf.listo").waitFor({ state: "attached" });

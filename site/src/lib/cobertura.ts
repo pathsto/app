@@ -67,8 +67,9 @@ export function cobertura(d: DatosCobertura): Cobertura {
 }
 
 /**
- * Si la prueba tiene una práctica aparte, con solo lo que ya se enseñó. Hace falta que quede algún criterio afuera: si todos
- * tienen sus clases publicadas, aunque falten otras del plan, la prueba es una sola, la completa.
+ * Si algún criterio de la prueba queda afuera por no estar enseñado: entonces la página dice cuáles, y con los demás hay una
+ * práctica aparte (ninguna, si quedan afuera todos). Si no queda ninguno afuera, aunque falte publicar otras clases del plan,
+ * la prueba es una sola, la completa.
  */
 export const conPractica = (c: Cobertura) => c.modo === "parcial" && c.vfFuera.length > 0;
 

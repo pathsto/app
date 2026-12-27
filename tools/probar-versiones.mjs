@@ -191,6 +191,10 @@ async function probar(navegador, base, pre, width, caso) {
   await ir(B, EVALUARTE);
   const niveles = (p) => p.locator("#lista-resultado tbody tr td:nth-of-type(1)").allTextContents();
   assert.deepEqual(await niveles(B), [en ? "achieved" : "logrado", DICE.cambio], `${caso}: los niveles del intento de antes`);
+  await B.setViewportSize({ width: 320, height: 800 });
+  const [borde, tabla] = await Promise.all(["#lista-resultado", "#lista-resultado table"].map((x) => B.locator(x).evaluate((e) => e.getBoundingClientRect().right)));
+  assert.ok(tabla <= borde - 8, `${caso}: a 320 px, la tabla de los niveles se sale del recuadro: ${tabla} de ${borde}`);
+  await B.setViewportSize({ width, height: 800 });
   await C.context().close();
 
   // La prueba de hoy: desaprobarla no saca nada y aprobarla saca el aviso, con lo aprobado de antes como estaba.

@@ -407,8 +407,11 @@ html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampli
 /* La de los intentos de la lista tiene textos en las tres columnas: en el celu ocupan más de un renglón, sin partir palabras. */
 .gufa-lista-resultado .gufa-vf-tabla td { white-space: normal; }
 @media (max-width: 26rem) {
+  .gufa-lista-resultado { padding-inline: .6rem; }
   .gufa-lista-resultado .gufa-vf-tabla { font-size: .85em; }
   .gufa-lista-resultado .gufa-vf-tabla :is(th, td) { padding-inline: .15rem; }
+  .gufa-lista-resultado .gufa-vf-tabla :is(th, td):first-child { padding-inline-start: 0; }
+  .gufa-lista-resultado .gufa-vf-tabla :is(th, td):last-child { padding-inline-end: 0; }
   .gufa-lista-resultado .gufa-vf-tabla th[scope="row"] { overflow-wrap: anywhere; hyphens: auto; }
 }
 #vf-version, #vf-version + #vf-ultimo { margin-top: .75rem; }

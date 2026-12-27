@@ -260,6 +260,7 @@ async function probar(navegador, base, pre, width, caso) {
   await evaluarte(D, "opcional");
   await cambio(D, "evaluacion-clase-con", AVISOS.cambios, [4], CON);
   await cambio(D, "evaluacion-algunas-con", AVISOS.cambios, [4], CON);
+  await evaluarte(D, "opcional");
   assert.deepEqual(Object.keys(await guardado(D)).filter((k) => k.includes("/evaluacion")), [], `${caso}: ninguna evaluación hecha`);
   // La hace y no la pasa: conserva el aprobado y el aviso.
   await rendir(D, false);
@@ -278,12 +279,21 @@ async function probar(navegador, base, pre, width, caso) {
   assert.ok((await guardado(D))[`${EVALUACION}:aprobada`], `${caso}: la pasó`);
   await cambio(D, "evaluacion-con", null, [], { otro: ["aprobada", "disponible"] });
   assert.match(await D.locator('[data-tramo="comun"] .gufa-camino-tramo-hecho').textContent(), en ? /^Passed$/ : /^Aprobado$/, `${caso}: aprobado por la evaluación, sin aviso`);
+  await ir(D, "prendido/tramos/comun/evaluarte/");
+  await D.locator("#evaluarte-estado.ok").waitFor();
+  assert.equal(await D.locator("#regla-intro").textContent(), en ? "You need all of this:" : "Tenés que cumplir todo esto:", `${caso}: ya la pasó, el texto de siempre`);
   await cambio(D, "evaluacion-clase-con", AVISOS.nueva, [4], { otro: ["aprobada", "disponible"] });
   await version(D, "evaluacion-algunas-con");
   await ir(D, "mi-avance/");
   await D.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
   await cambio(D, "evaluacion-algunas-con", AVISOS.nueva, [4]);
   assert.deepEqual(await marca(D), alTerminar, `${caso}: la aprobación por las clases no cambia`);
+  // Si el tramo pedía una sola clase, lo dice en singular, también sin ningún aviso.
+  await version(D, "sin");
+  await D.evaluate(([k, m]) => { localStorage.clear(); localStorage.setItem(k, JSON.stringify(m)); }, [MARCA, { marcas: [{ ...alTerminar.marcas[0], clases: [1] }] }]);
+  await ir(D, "mi-avance/");
+  await D.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
+  assert.match(await D.locator('#carrera-prendido .gufa-avance-lista li[data-id="comun"] [data-estado]').textContent(), en ? /you finished the class you needed to pass it\. You can take/ : /terminaste la clase que pedía para aprobarlo\. Las que/, `${caso}: una sola clase`);
   await D.context().close();
 
   // Quien no había terminado se rige por la evaluación, también si termina las clases después o si vuelve tarde y no tenía la marca.

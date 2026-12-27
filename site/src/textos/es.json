@@ -951,8 +951,13 @@
       "aprobadaEvaluacion": "hiciste todo lo que pide para aprobarlo.",
       "aprobadaAntes": "con lo que hiciste hasta el {fecha} cumpliste lo que pedía la evaluación. Si después se sumó algo, eso no está evaluado.",
       "terminadaAntes": {
-        "one": "el {fecha} terminaste la clase que pedía para aprobarlo. Las que todavía no hiciste las podés hacer cuando quieras.",
-        "other": "el {fecha} terminaste las clases que pedía para aprobarlo. Las que todavía no hiciste las podés hacer cuando quieras."
+        "one": "el {fecha} terminaste la clase que pedía para aprobarlo.",
+        "other": "el {fecha} terminaste las clases que pedía para aprobarlo."
+      },
+      "terminadaQuedan": "Las que todavía no hiciste las podés hacer cuando quieras.",
+      "terminadaUnaQuedan": {
+        "one": "La clase que todavía no hiciste la podés hacer cuando quieras.",
+        "other": "Las clases que todavía no hiciste las podés hacer cuando quieras."
       },
       "faltaEvaluacion": "Para aprobarlo te falta: {lista}.",
       "desafios": "Desafíos para practicar: {pasados} de {n} con las pruebas pasadas.",

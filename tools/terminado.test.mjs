@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { claveTerminado, guardarTerminado, juntarTerminado, leerTerminado, terminadoLocal } from "../site/src/lib/terminado.ts";
 import { avanceDeCarrera } from "../site/src/lib/avance.ts";
 import { esDelAvance, juntar } from "../site/src/lib/llevar.ts";
-import { avisoCorto, avisoLargo } from "../site/src/lib/programa-anterior.ts";
+import { avisoCorto, avisoLargo, sinAviso } from "../site/src/lib/programa-anterior.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
 
 const guardado = new Map();
@@ -30,7 +30,7 @@ test("se guarda al terminar la última esencial, con la fecha de esa clase, y al
   assert.deepEqual(terminadoLocal("a", "comun"), [{ fecha: G, clases: [1, 2], programa: [1, 2, 3] }]);
   assert.equal(estado("a", prendido, 1, 2).estado, "aprobada");
   assert.equal(estado("a", prendido, 1, 2).programaAnterior, undefined, "con lo de hoy alcanza");
-  assert.deepEqual([estado("a", apagado, 1, 2).estado, estado("a", apagado, 1, 2).programaAnterior], ["aprobada", { fecha: G, pedia: 2, esenciales: [], nuevas: [] }]);
+  assert.deepEqual([estado("a", apagado, 1, 2).estado, estado("a", apagado, 1, 2).programaAnterior], ["aprobada", { fecha: G, pedia: 2, quedan: 1, esenciales: [], nuevas: [] }]);
   assert.equal(estado("b", apagado, 1, 2).estado, "en-curso", "el otro camino no gana la aprobación");
   // Una marca guardada no se toca.
   const antes = [...guardado];
@@ -95,7 +95,7 @@ test("si después cambia lo que pide, sigue aprobado y avisa qué cambió", () =
 
 test("el aviso largo nombra cada clase, en los dos idiomas", () => {
   const c = (numero) => ({ numero, titulo: `T${numero}` });
-  const dice = (t, esenciales, nuevas, pedia = 2) => avisoLargo(t, { fecha: F, pedia, esenciales: esenciales.map(c), nuevas: nuevas.map(c) }, "HOY").map((x) => (typeof x === "string" ? x : `[${x.texto}]`)).join("");
+  const dice = (t, esenciales, nuevas, pedia = 2) => avisoLargo(t, { fecha: F, pedia, quedan: 1, esenciales: esenciales.map(c), nuevas: nuevas.map(c) }, "HOY").map((x) => (typeof x === "string" ? x : `[${x.texto}]`)).join("");
   assert.equal(dice(es, [3], []), "el HOY terminaste las clases que pedía para aprobarlo. Después, [la clase 3, «T3»], pasó a ser esencial. Tu aprobado no cambia, pero te conviene hacerla: lo que sigue puede darla por sabida.");
   assert.equal(dice(es, [], [17]), "el HOY terminaste las clases que pedía para aprobarlo. Después se sumó [la clase 17, «T17»]. Tu aprobado no cambia, pero te conviene hacerla: lo que sigue puede darla por sabida.");
   assert.equal(dice(es, [3, 5, 6], [17, 18]), "el HOY terminaste las clases que pedía para aprobarlo. Después, [la clase 3, «T3»], [la clase 5, «T5»], y [la clase 6, «T6»], pasaron a ser esenciales. Además se sumaron [la clase 17, «T17»], y [la clase 18, «T18»]. Tu aprobado no cambia, pero te conviene hacerlas: lo que sigue puede darlas por sabidas.");
@@ -105,7 +105,7 @@ test("el aviso largo nombra cada clase, en los dos idiomas", () => {
   // Si pedía una sola clase ese día, en singular, también si se sumó más de una.
   assert.match(dice(es, [], [4], 1), /^el HOY terminaste la clase que pedía para aprobarlo\. Después/);
   assert.match(dice(en, [], [4, 5], 1), /^on HOY you finished the class you needed to pass it\. \[Class 4/);
-  const conEvaluacion = (t, nuevas) => avisoLargo(t, { fecha: F, pedia: 2, esenciales: [], nuevas: nuevas.map(c), evaluacion: true }, "HOY").map((x) => (typeof x === "string" ? x : `[${x.texto}]`)).join("");
+  const conEvaluacion = (t, nuevas) => avisoLargo(t, { fecha: F, pedia: 2, quedan: 1, esenciales: [], nuevas: nuevas.map(c), evaluacion: true }, "HOY").map((x) => (typeof x === "string" ? x : `[${x.texto}]`)).join("");
   assert.equal(conEvaluacion(es, []), "el HOY terminaste las clases que pedía para aprobarlo. Después se sumó [una evaluación]. Para vos es opcional: tu aprobado no cambia, la hagas o no.");
   assert.equal(conEvaluacion(en, []), "on HOY you finished the classes you needed to pass it. [An assessment] was added later. It’s optional for you: your pass doesn’t change, whether you take it or not.");
   assert.equal(dice(es, [1], [13]), "el HOY terminaste las clases que pedía para aprobarlo. Después, [la clase 1, «T1»], pasó a ser esencial. Además se sumó [la clase 13, «T13»]. Tu aprobado no cambia, pero te conviene hacerlas: lo que sigue puede darlas por sabidas.");
@@ -116,6 +116,23 @@ test("el aviso largo nombra cada clase, en los dos idiomas", () => {
   const corto = (t, a, b) => avisoCorto(t, { esenciales: Array(a).fill(0), nuevas: Array(b).fill(0) });
   assert.deepEqual([[1, 0], [2, 0], [0, 1], [0, 2], [1, 1], [0, 0]].map(([a, b]) => corto(en, a, b)), ["Passed\u00a0· 1 class is now essential", "Passed\u00a0· 2 classes are now essential", "Passed\u00a0· 1 new class was added", "Passed\u00a0· 2 new classes were added", "Passed\u00a0· 2 more classes are now essential", null]);
   assert.equal(corto(es, 2, 0), "Aprobado\u00a0· 2 clases pasaron a ser esenciales");
+});
+
+test("sin nada que avisar: cuándo terminó, y las que quedan solo si queda alguna", () => {
+  const dice = (t, pedia, quedan) => sinAviso(t, { fecha: F, pedia, quedan, esenciales: [], nuevas: [] }, "HOY");
+  const una = "el HOY terminaste la clase que pedía para aprobarlo.", varias = "el HOY terminaste las clases que pedía para aprobarlo.";
+  assert.deepEqual([0, 1, 2].map((n) => dice(es, 1, n)), [una, `${una} La clase que todavía no hiciste la podés hacer cuando quieras.`, `${una} Las clases que todavía no hiciste las podés hacer cuando quieras.`]);
+  assert.deepEqual([0, 1, 2].map((n) => dice(es, 2, n)), [varias, ...Array(2).fill(`${varias} Las que todavía no hiciste las podés hacer cuando quieras.`)]);
+  const one = "on HOY you finished the class you needed to pass it.", many = "on HOY you finished the classes you needed to pass it.";
+  assert.deepEqual([0, 1, 2].map((n) => dice(en, 1, n)), [one, `${one} You can take the class you haven’t done whenever you like.`, `${one} You can take the classes you haven’t done whenever you like.`]);
+  assert.deepEqual([0, 1, 2].map((n) => dice(en, 2, n)), [many, ...Array(2).fill(`${many} You can take the ones you haven’t done whenever you like.`)]);
+  // Cuentan las publicadas sin terminar, también las de profundizar y aunque estén ocultas. Una sin publicar todavía no se puede hacer.
+  guardarTerminado("a", prendido, hechas(1, 2));
+  const quedan = (m, ocultas, ...ns) => avanceDeCarrera([m], (_, c) => (ns.includes(Number(c.slice(-1))) ? 2 : 0), undefined, ocultas, (id) => terminadoLocal("a", id)).get("comun").programaAnterior?.quedan;
+  const sinPublicar = tramo([1, 2, 3], undefined, { clasesEnPrograma: 4 });
+  assert.deepEqual([quedan(apagado, false, 1, 2), quedan(sinPublicar, false, 1, 2), quedan(sinPublicar, false, 1, 2, 3)], [1, 1, 0]);
+  const conProfundas = tramo([1, 2, 3, 4], [3], { clasesEnPrograma: 5 });
+  for (const ocultas of [false, true]) assert.equal(quedan(conProfundas, ocultas, 1, 2, 4), 1);
 });
 
 test("una evaluación sin verdadero o falso ni casos no aprueba nada: cuentan las clases, y también queda guardado", () => {

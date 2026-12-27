@@ -288,12 +288,22 @@ async function probar(navegador, base, pre, width, caso) {
   await D.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
   await cambio(D, "evaluacion-algunas-con", AVISOS.nueva, [4]);
   assert.deepEqual(await marca(D), alTerminar, `${caso}: la aprobación por las clases no cambia`);
-  // Si el tramo pedía una sola clase, lo dice en singular, también sin ningún aviso.
-  await version(D, "sin");
-  await D.evaluate(([k, m]) => { localStorage.clear(); localStorage.setItem(k, JSON.stringify(m)); }, [MARCA, { marcas: [{ ...alTerminar.marcas[0], clases: [1] }] }]);
-  await ir(D, "mi-avance/");
-  await D.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
-  assert.match(await D.locator('#carrera-prendido .gufa-avance-lista li[data-id="comun"] [data-estado]').textContent(), en ? /you finished the class you needed to pass it\. You can take/ : /terminaste la clase que pedía para aprobarlo\. Las que/, `${caso}: una sola clase`);
+  // Sin nada que avisar, dice que puede hacer las clases que quedan solo si queda alguna. Si pedía una sola clase, no le habla de otras.
+  const [una, varias] = en ? ["you finished the class you needed to pass it.", "you finished the classes you needed to pass it."] : ["terminaste la clase que pedía para aprobarlo.", "terminaste las clases que pedía para aprobarlo."];
+  const [queda, quedan, siguen] = en
+    ? [" You can take the class you haven’t done whenever you like.", " You can take the classes you haven’t done whenever you like.", " You can take the ones you haven’t done whenever you like."]
+    : [" La clase que todavía no hiciste la podés hacer cuando quieras.", " Las clases que todavía no hiciste las podés hacer cuando quieras.", " Las que todavía no hiciste las podés hacer cuando quieras."];
+  // En «nueva-sin» están hechas las cinco publicadas y falta publicar la 6: no queda ninguna para hacer.
+  for (const [cual, clases, hechas, final] of [["sin", [1], [1], una + quedan], ["sin", [1], [1, 2], una + queda], ["nueva-sin", [1], [1, 2, 3, 4, 5], una], ["sin", [1, 2], [1, 2], varias + siguen], ["nueva-sin", [1, 2], [1, 2, 3, 4, 5], varias]]) {
+    await version(D, cual);
+    await ir(D, "mi-avance/");
+    await D.evaluate(([k, m]) => { localStorage.clear(); localStorage.setItem(k, JSON.stringify(m)); }, [MARCA, { marcas: [{ ...alTerminar.marcas[0], clases }] }]);
+    for (const n of hechas) await pasos(D, `0${n}`);
+    await ir(D, "mi-avance/");
+    await D.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
+    const texto = await D.locator('#carrera-prendido .gufa-avance-lista li[data-id="comun"] [data-estado]').textContent();
+    assert.ok(texto.trim().endsWith(final), `${caso}: pedía ${clases}, hizo ${hechas}: ${texto}`);
+  }
   await D.context().close();
 
   // Quien no había terminado se rige por la evaluación, también si termina las clases después o si vuelve tarde y no tenía la marca.

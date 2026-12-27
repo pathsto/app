@@ -17,6 +17,12 @@ export function avisoCorto(t: T, a: ProgramaAnterior | undefined): string | null
   return viejas && nuevas ? t("avance.anterior.corto.mezcla", { n: viejas + nuevas }) : viejas ? t("avance.anterior.corto.esenciales", { n: viejas }) : t("avance.anterior.corto.nuevas", { n: nuevas });
 }
 
+/** Si no cambió nada que avisar: cuándo terminó lo que pedía y, si le quedan clases sin hacer, que puede hacerlas cuando quiera. */
+export function sinAviso(t: T, a: ProgramaAnterior, fecha: string): string {
+  const quedan = !a.quedan ? "" : ` ${a.pedia === 1 ? t("avance.largo.terminadaUnaQuedan", { n: a.quedan }) : t("avance.largo.terminadaQuedan")}`;
+  return t("avance.largo.terminadaAntes", { fecha, n: a.pedia }) + quedan;
+}
+
 /** El aviso largo en partes: texto suelto, o lo que dice un enlace y a qué clase va. Sin clase, va a la evaluación. */
 export function avisoLargo<C extends Clase>(t: T, a: ProgramaAnterior<C>, fecha: string): (string | { texto: string; clase?: C })[] {
   const partes: (string | { texto: string; clase?: C })[] = [t("avance.anterior.largo.aprobado", { fecha, n: a.pedia })];

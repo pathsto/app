@@ -1019,7 +1019,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   import { llaveGuardada } from "../../lib/sesion-cliente";
   import { iniciarLlevar } from "../../lib/llevar-pagina";
   import { actividad, avanceDeCarrera, contar, soloProfundizar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
-  import { avisoCorto, avisoLargo } from "../../lib/programa-anterior";
+  import { avisoCorto, avisoLargo, sinAviso } from "../../lib/programa-anterior";
   import { guardarTerminado, terminadoLocal } from "../../lib/terminado";
   import { estadoLocal, evaluacionesLocales, fechasLocales, pasosLocales, traerDatos } from "../../lib/avance-cliente";
   import { bienDespues, comparar, decisionesTomadas, ultimaClase, NO_SE, type Respuestas } from "../../lib/decisiones";
@@ -1530,7 +1530,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     switch (a.estado) {
       case "aprobada":
         // Terminó las clases que pedía y hoy pide otra cosa: cuándo las terminó. Si algo cambió después, ver programa-anterior.ts.
-        if (a.programaAnterior) return t("avance.largo.terminadaAntes", { ...largo(a.programaAnterior.fecha), n: a.programaAnterior.pedia }) + desafios;
+        if (a.programaAnterior) return sinAviso(t, a.programaAnterior, fechaLarga(a.programaAnterior.fecha)) + desafios;
         if (tramo) return `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)}${antes}${tramo.sinResto ? "" : ` ${t("avance.largo.restoTerminado")}`}${desafios}`;
         if (desde) return t("avance.largo.aprobadaAntes", desde) + desafios;
         return (a.faltaEvaluacion ? t("avance.largo.aprobadaEvaluacion") : mezcla ? t("profundizar.aprobado", { n: m.clasesEnPrograma - m.profundizar!.length }) : t("avance.largo.aprobada", { n: m.clasesEnPrograma })) + desafios;

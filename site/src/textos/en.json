@@ -951,8 +951,13 @@
       "aprobadaEvaluacion": "you did everything it asks for to pass.",
       "aprobadaAntes": "with what you’d done by {fecha}, you met what the assessment asked for. If anything was added later, it hasn’t been assessed.",
       "terminadaAntes": {
-        "one": "on {fecha} you finished the class you needed to pass it. You can take the ones you haven’t done whenever you like.",
-        "other": "on {fecha} you finished the classes you needed to pass it. You can take the ones you haven’t done whenever you like."
+        "one": "on {fecha} you finished the class you needed to pass it.",
+        "other": "on {fecha} you finished the classes you needed to pass it."
+      },
+      "terminadaQuedan": "You can take the ones you haven’t done whenever you like.",
+      "terminadaUnaQuedan": {
+        "one": "You can take the class you haven’t done whenever you like.",
+        "other": "You can take the classes you haven’t done whenever you like."
       },
       "faltaEvaluacion": "To pass it you still need to: {lista}.",
       "desafios": "Challenges for practice: {pasados} of {n} with the tests passed.",

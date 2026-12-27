@@ -4,8 +4,9 @@
 //
 //   node tools/tramo-terminado.mjs <carpeta del tramo, con el cambio> --camino <id> --antes <version.json> --publicado <version.json>
 //       Cuando el cambio ya se ve publicado. Los dos version.json son los que sirvió el sitio: antes, el último bajado sin el
-//       cambio, que dice de qué commit se lee lo que pedía; publicado, el del primer sitio que lo tiene, que dice cuándo se armó.
-//       Cuándo se baja no cuenta, mientras sea ese. La carpeta es la del repo en el commit que dice publicado. Va una vez por cada camino que ya pedía el tramo antes del cambio; el camino, y si
+//       cambio, que dice de qué commit se lee lo que pedía; publicado, el del primer armado que se publicó con el cambio, que dice cuándo se
+//       armó. Hay que conservar ese archivo. Si no se puede verificar que fue el primero, no se registra: esta herramienta no lo
+//       comprueba, y no alcanza con un armado posterior ni con que no salga el aviso de la hora. La carpeta es la del repo en el commit que dice publicado. Va una vez por cada camino que ya pedía el tramo antes del cambio; el camino, y si
 //       tiene los niveles prendidos, salen de caminos.json.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -128,8 +129,12 @@ function enCommit(dir, commit, conNiveles) {
 /** Los commits del medio en los que el tramo pedía otra cosa que antes y que después: pueden haber salido publicados. */
 const delMedio = (dir, de, a, conNiveles, antes, hoy) => git(dir, "log", "--format=%H", `${de}..${a}`, "--", ".").split("\n").filter(Boolean).filter((c) => { try { const p = enCommit(dir, c, conNiveles); return !igual(p, antes) && !igual(p, hoy); } catch { return true; } });
 
-/** Si el sitio se armó más de una hora después de que entró el cambio: pudo haber otro armado antes, y el corte sería ese. */
-export const avisoDeOtroArmado = (e, entro) => (Date.parse(e.armado) - Date.parse(entro) > 3600_000 ? `aviso: el cambio entró al repo ${entro} y el sitio de --publicado se armó ${e.armado}. Si en el medio se armó otro que ya lo tenía, va el version.json de ese: con uno posterior, también recupera quien terminó con el cambio publicado` : "");
+/** Si el sitio se armó más de una hora después de que entró el cambio: pudo haber otro armado antes. Es una ayuda para mirar: que no salga no prueba
+ *  que haya sido el primero. */
+export const avisoDeOtroArmado = (e, entro) => (Date.parse(e.armado) - Date.parse(entro) > 3600_000 ? `aviso: el cambio entró al repo ${entro} y el sitio de --publicado se armó ${e.armado}. Puede que no haya sido el primero que se publicó con el cambio. Si no podés verificar que lo fue, no registres el corte` : "");
+
+/** Lo que la herramienta no puede saber. Sale siempre, con aviso o sin él. */
+const SOLO_EL_PRIMERO = "Esta entrada vale solo si --publicado es el version.json del primer armado publicado con el cambio. La herramienta no lo comprueba, y que no avise nada no lo prueba. Si no podés verificarlo, sacala del registro.";
 
 /** Cuándo entró el cambio: la fecha del primer commit del repo que ya pide lo de hoy. */
 const cuandoEntro = (dir, de, a, conNiveles, hoy) => { const c = git(dir, "log", "--first-parent", "--reverse", "--format=%H %cI", `${de}..${a}`).split("\n").filter(Boolean).find((x) => { try { return igual(enCommit(dir, x.split(" ")[0], conNiveles), hoy); } catch { return false; } }); return c && new Date(c.split(" ")[1]).toISOString(); };
@@ -151,7 +156,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const [dir, ...resto] = process.argv.slice(2), opcion = (n) => (resto.includes(n) ? resto[resto.indexOf(n) + 1] : undefined);
   const [camino, antes, publicado] = ["--camino", "--antes", "--publicado"].map(opcion);
   if (!dir || !existsSync(dir) || !camino || !antes || !publicado) {
-    console.error("Uso: node tools/tramo-terminado.mjs <carpeta del tramo, con el cambio> --camino <id> --antes <version.json> --publicado <version.json>");
+    console.error("Uso: node tools/tramo-terminado.mjs <carpeta del tramo, con el cambio> --camino <id> --antes <version.json> --publicado <version.json del primer armado publicado con el cambio>");
     process.exit(2);
   }
   try {
@@ -165,6 +170,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     writeFileSync(archivo, `${JSON.stringify(nuevos, null, 2)}\n`);
     const e = nuevos[clave].at(-1);
     console.log(`${clave}: pedía las clases ${Object.keys(e.clases).join(", ")}, como en ${e.de}. El sitio de antes se armó ${e.desde}, y el que tiene el cambio, ${e.armado}`);
+    console.log(SOLO_EL_PRIMERO);
     const entro = cuandoEntro(carpeta, de, a, niveles, hoy);
     if (entro && avisoDeOtroArmado(e, entro)) console.warn(avisoDeOtroArmado(e, entro));
     const medio = delMedio(carpeta, de, a, niveles, pedia, hoy);

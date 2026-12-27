@@ -1000,8 +1000,8 @@
       },
       "largo": {
         "aprobado": {
-          "one": "el {fecha} terminaste la clase que pedía para aprobarlo.",
-          "other": "el {fecha} terminaste las clases que pedía para aprobarlo."
+          "one": "el {fecha} terminaste la clase con la que quedó aprobado.",
+          "other": "el {fecha} terminaste las clases con las que quedó aprobado."
         },
         "esenciales": {
           "one": "Después, {clases} pasó a ser esencial.",
@@ -1055,8 +1055,8 @@
       "aprobadaAntes": "con lo que hiciste hasta el {fecha} cumpliste lo que pedía la evaluación. Si después se sumó algo, eso no está evaluado.",
       "sinAlcance": "no quedó registrado qué clases cubría la evaluación que hiciste, así que puede haber clases sin evaluar.",
       "terminadaAntes": {
-        "one": "el {fecha} terminaste la clase que pedía para aprobarlo.",
-        "other": "el {fecha} terminaste las clases que pedía para aprobarlo."
+        "one": "el {fecha} terminaste la clase con la que quedó aprobado.",
+        "other": "el {fecha} terminaste las clases con las que quedó aprobado."
       },
       "terminadaQuedan": "Las que todavía no hiciste las podés hacer cuando quieras.",
       "terminadaUnaQuedan": {

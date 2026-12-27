@@ -102,23 +102,23 @@ test("si después cambia lo que pide, sigue aprobado y avisa qué cambió", () =
 test("el aviso largo nombra cada clase, en los dos idiomas", () => {
   const c = (numero) => ({ numero, titulo: `T${numero}` });
   const dice = (t, esenciales, nuevas, pedia = 2) => avisoLargo(t, { fecha: F, pedia, quedan: 1, esenciales: esenciales.map(c), nuevas: nuevas.map(c) }, "HOY").map((x) => (typeof x === "string" ? x : `[${x.texto}]`)).join("");
-  assert.equal(dice(es, [3], []), "el HOY terminaste las clases que pedía para aprobarlo. Después, [la clase 3, «T3»], pasó a ser esencial. Tu aprobado no cambia, pero te conviene hacerla: lo que sigue puede darla por sabida.");
-  assert.equal(dice(es, [], [17]), "el HOY terminaste las clases que pedía para aprobarlo. Después se sumó [la clase 17, «T17»]. Tu aprobado no cambia, pero te conviene hacerla: lo que sigue puede darla por sabida.");
-  assert.equal(dice(es, [3, 5, 6], [17, 18]), "el HOY terminaste las clases que pedía para aprobarlo. Después, [la clase 3, «T3»], [la clase 5, «T5»], y [la clase 6, «T6»], pasaron a ser esenciales. Además se sumaron [la clase 17, «T17»], y [la clase 18, «T18»]. Tu aprobado no cambia, pero te conviene hacerlas: lo que sigue puede darlas por sabidas.");
-  assert.equal(dice(en, [3], []), "on HOY you finished the classes you needed to pass it. Later, [class 3, “T3”], became essential. This stage still counts as passed, but the class is worth taking: what comes next may assume you know it.");
-  assert.equal(dice(en, [], [17]), "on HOY you finished the classes you needed to pass it. [Class 17, “T17”], was added later. This stage still counts as passed, but the class is worth taking: what comes next may assume you know it.");
-  assert.equal(dice(en, [], [17, 18]), "on HOY you finished the classes you needed to pass it. [Class 17, “T17”], and [class 18, “T18”], were added later. This stage still counts as passed, but the classes are worth taking: what comes next may assume you know them.");
+  assert.equal(dice(es, [3], []), "el HOY terminaste las clases con las que quedó aprobado. Después, [la clase 3, «T3»], pasó a ser esencial. Tu aprobado no cambia, pero te conviene hacerla: lo que sigue puede darla por sabida.");
+  assert.equal(dice(es, [], [17]), "el HOY terminaste las clases con las que quedó aprobado. Después se sumó [la clase 17, «T17»]. Tu aprobado no cambia, pero te conviene hacerla: lo que sigue puede darla por sabida.");
+  assert.equal(dice(es, [3, 5, 6], [17, 18]), "el HOY terminaste las clases con las que quedó aprobado. Después, [la clase 3, «T3»], [la clase 5, «T5»], y [la clase 6, «T6»], pasaron a ser esenciales. Además se sumaron [la clase 17, «T17»], y [la clase 18, «T18»]. Tu aprobado no cambia, pero te conviene hacerlas: lo que sigue puede darlas por sabidas.");
+  assert.equal(dice(en, [3], []), "on HOY you finished the classes that earned your pass. Later, [class 3, “T3”], became essential. This stage still counts as passed, but the class is worth taking: what comes next may assume you know it.");
+  assert.equal(dice(en, [], [17]), "on HOY you finished the classes that earned your pass. [Class 17, “T17”], was added later. This stage still counts as passed, but the class is worth taking: what comes next may assume you know it.");
+  assert.equal(dice(en, [], [17, 18]), "on HOY you finished the classes that earned your pass. [Class 17, “T17”], and [class 18, “T18”], were added later. This stage still counts as passed, but the classes are worth taking: what comes next may assume you know them.");
   // Si pedía una sola clase ese día, en singular, también si se sumó más de una.
-  assert.match(dice(es, [], [4], 1), /^el HOY terminaste la clase que pedía para aprobarlo\. Después/);
-  assert.match(dice(en, [], [4, 5], 1), /^on HOY you finished the class you needed to pass it\. \[Class 4/);
+  assert.match(dice(es, [], [4], 1), /^el HOY terminaste la clase con la que quedó aprobado\. Después/);
+  assert.match(dice(en, [], [4, 5], 1), /^on HOY you finished the class that earned your pass\. \[Class 4/);
   const conEvaluacion = (t, nuevas) => avisoLargo(t, { fecha: F, pedia: 2, quedan: 1, esenciales: [], nuevas: nuevas.map(c), evaluacion: true }, "HOY").map((x) => (typeof x === "string" ? x : `[${x.texto}]`)).join("");
-  assert.equal(conEvaluacion(es, []), "el HOY terminaste las clases que pedía para aprobarlo. Después se sumó [una evaluación]. Para vos es opcional: tu aprobado no cambia, la hagas o no.");
-  assert.equal(conEvaluacion(en, []), "on HOY you finished the classes you needed to pass it. [An assessment] was added later. It’s optional for you: your pass doesn’t change, whether you take it or not.");
-  assert.equal(dice(es, [1], [13]), "el HOY terminaste las clases que pedía para aprobarlo. Después, [la clase 1, «T1»], pasó a ser esencial. Además se sumó [la clase 13, «T13»]. Tu aprobado no cambia, pero te conviene hacerlas: lo que sigue puede darlas por sabidas.");
-  assert.equal(conEvaluacion(es, [4]), "el HOY terminaste las clases que pedía para aprobarlo. Después se sumó [la clase 4, «T4»]. Te conviene hacerla: lo que sigue puede darla por sabida. También se sumó [una evaluación], que para vos es opcional. Tu aprobado no cambia, hagas o no cualquiera de las dos.");
-  assert.equal(conEvaluacion(en, [4]), "on HOY you finished the classes you needed to pass it. [Class 4, “T4”], was added later. It’s worth taking: what comes next may assume you know it. [An assessment] was also added, which is optional for you. This stage still counts as passed either way.");
-  assert.equal(conEvaluacion(es, [4, 5]), "el HOY terminaste las clases que pedía para aprobarlo. Después se sumaron [la clase 4, «T4»], y [la clase 5, «T5»]. Te conviene hacerlas: lo que sigue puede darlas por sabidas. También se sumó [una evaluación], que para vos es opcional. Tu aprobado no cambia, hagas o no las clases o la evaluación.");
-  assert.equal(conEvaluacion(en, [4, 5]), "on HOY you finished the classes you needed to pass it. [Class 4, “T4”], and [class 5, “T5”], were added later. They’re worth taking: what comes next may assume you know them. [An assessment] was also added, which is optional for you. This stage still counts as passed either way.");
+  assert.equal(conEvaluacion(es, []), "el HOY terminaste las clases con las que quedó aprobado. Después se sumó [una evaluación]. Para vos es opcional: tu aprobado no cambia, la hagas o no.");
+  assert.equal(conEvaluacion(en, []), "on HOY you finished the classes that earned your pass. [An assessment] was added later. It’s optional for you: your pass doesn’t change, whether you take it or not.");
+  assert.equal(dice(es, [1], [13]), "el HOY terminaste las clases con las que quedó aprobado. Después, [la clase 1, «T1»], pasó a ser esencial. Además se sumó [la clase 13, «T13»]. Tu aprobado no cambia, pero te conviene hacerlas: lo que sigue puede darlas por sabidas.");
+  assert.equal(conEvaluacion(es, [4]), "el HOY terminaste las clases con las que quedó aprobado. Después se sumó [la clase 4, «T4»]. Te conviene hacerla: lo que sigue puede darla por sabida. También se sumó [una evaluación], que para vos es opcional. Tu aprobado no cambia, hagas o no cualquiera de las dos.");
+  assert.equal(conEvaluacion(en, [4]), "on HOY you finished the classes that earned your pass. [Class 4, “T4”], was added later. It’s worth taking: what comes next may assume you know it. [An assessment] was also added, which is optional for you. This stage still counts as passed either way.");
+  assert.equal(conEvaluacion(es, [4, 5]), "el HOY terminaste las clases con las que quedó aprobado. Después se sumaron [la clase 4, «T4»], y [la clase 5, «T5»]. Te conviene hacerlas: lo que sigue puede darlas por sabidas. También se sumó [una evaluación], que para vos es opcional. Tu aprobado no cambia, hagas o no las clases o la evaluación.");
+  assert.equal(conEvaluacion(en, [4, 5]), "on HOY you finished the classes that earned your pass. [Class 4, “T4”], and [class 5, “T5”], were added later. They’re worth taking: what comes next may assume you know them. [An assessment] was also added, which is optional for you. This stage still counts as passed either way.");
   const corto = (t, a, b) => avisoCorto(t, { esenciales: Array(a).fill(0), nuevas: Array(b).fill(0) });
   assert.deepEqual([[1, 0], [2, 0], [0, 1], [0, 2], [1, 1], [0, 0]].map(([a, b]) => corto(en, a, b)), ["Passed\u00a0· 1 class is now essential", "Passed\u00a0· 2 classes are now essential", "Passed\u00a0· 1 new class was added", "Passed\u00a0· 2 new classes were added", "Passed\u00a0· 2 more classes are now essential", null]);
   assert.equal(corto(es, 2, 0), "Aprobado\u00a0· 2 clases pasaron a ser esenciales");
@@ -126,10 +126,10 @@ test("el aviso largo nombra cada clase, en los dos idiomas", () => {
 
 test("sin nada que avisar: cuándo terminó, y las que quedan solo si queda alguna", () => {
   const dice = (t, pedia, quedan) => sinAviso(t, { fecha: F, pedia, quedan, esenciales: [], nuevas: [] }, "HOY");
-  const una = "el HOY terminaste la clase que pedía para aprobarlo.", varias = "el HOY terminaste las clases que pedía para aprobarlo.";
+  const una = "el HOY terminaste la clase con la que quedó aprobado.", varias = "el HOY terminaste las clases con las que quedó aprobado.";
   assert.deepEqual([0, 1, 2].map((n) => dice(es, 1, n)), [una, `${una} La clase que todavía no hiciste la podés hacer cuando quieras.`, `${una} Las clases que todavía no hiciste las podés hacer cuando quieras.`]);
   assert.deepEqual([0, 1, 2].map((n) => dice(es, 2, n)), [varias, ...Array(2).fill(`${varias} Las que todavía no hiciste las podés hacer cuando quieras.`)]);
-  const one = "on HOY you finished the class you needed to pass it.", many = "on HOY you finished the classes you needed to pass it.";
+  const one = "on HOY you finished the class that earned your pass.", many = "on HOY you finished the classes that earned your pass.";
   assert.deepEqual([0, 1, 2].map((n) => dice(en, 1, n)), [one, `${one} You can take the class you haven’t done whenever you like.`, `${one} You can take the classes you haven’t done whenever you like.`]);
   assert.deepEqual([0, 1, 2].map((n) => dice(en, 2, n)), [many, ...Array(2).fill(`${many} You can take the ones you haven’t done whenever you like.`)]);
   // Cuentan las publicadas sin terminar, también las de profundizar y aunque estén ocultas. Una sin publicar todavía no se puede hacer.
@@ -271,6 +271,25 @@ test("una aprobación guardada no se retira: también la de una pestaña vieja, 
   guardado.clear();
   guardarRecuperado("a", m, tarde);
   assert.deepEqual([guardado.size, queda(m, tarde).estado], [0, "en-curso"]);
+});
+
+test("el aviso dice con qué clases quedó aprobado, una o varias, con la marca de una pestaña vieja o recuperado sin marca", () => {
+  const dicen = { 1: [[es, "el HOY terminaste la clase con la que quedó aprobado. "], [en, "on HOY you finished the class that earned your pass. "]], 2: [[es, "el HOY terminaste las clases con las que quedó aprobado. "], [en, "on HOY you finished the classes that earned your pass. "]] };
+  for (const n of [1, 2]) {
+    const ns = [1, 2].slice(0, n), m = tramo([...ns, n + 1], undefined, { terminados: [pedia(ns, { nuevos: { [n + 1]: PASOS } })] });
+    for (const [que, dia] of [["sin marca", F], ["pestaña vieja", TARDE]]) {
+      const leer = pasos(Object.fromEntries(ns.map((x) => [x, toda(dia)])));
+      guardado.clear();
+      if (dia === TARDE) marcar([TARDE, ns]);
+      guardarRecuperado("a", m, leer);
+      const { estado: como, programaAnterior: a } = queda(m, leer);
+      assert.deepEqual([como, a.fecha, a.pedia], ["aprobada", dia, n], que);
+      for (const [t, dice] of dicen[n]) {
+        assert.ok(avisoLargo(t, a, "HOY")[0] === dice.trim(), `${que}, ${n}: ${avisoLargo(t, a, "HOY")[0]}`);
+        assert.ok(`${sinAviso(t, a, "HOY")} `.startsWith(dice), `${que}, ${n}: ${sinAviso(t, a, "HOY")}`);
+      }
+    }
+  }
 });
 
 test("con un paso hecho, el tramo siguiente queda abierto aunque el anterior no esté aprobado", () => {
@@ -449,11 +468,12 @@ test("la herramienta lee de Git lo que pedía, y el camino y sus niveles de la a
   assert.equal(correr(camino.id, { NIVELES_DE_PRUEBA: dir }).status, 0);
   assert.deepEqual([Object.keys(guardada().clases), guardada().programa], [["1"], [1, 2]], "con los niveles prendidos en ese camino, la de profundizar no se pide");
   assert.equal(r.stderr, "", "sin avisos");
+  assert.match(r.stdout, /solo si --publicado es el version\.json del primer armado publicado con el cambio.*no lo comprueba.*sacala/s, "lo recuerda siempre, también sin avisos");
   // Cuándo se baja no cambia nada: ese archivo dice lo mismo tres días después. Si el sitio se armó mucho después de que entró el cambio, avisa.
   correr(camino.id); const primera = readFileSync(archivo, "utf8"); utimesSync(nuevo, new Date("2026-01-05T10:00:00Z"), new Date("2026-01-05T10:00:00Z")); correr(camino.id);
   assert.equal(readFileSync(archivo, "utf8"), primera);
   const entro = Date.parse(git("show", "-s", "--format=%cI", "HEAD")), armado = (horas) => { const x = conTerminado({}, "a/b", ...pares, { ...lados, publicado: { ...lados.publicado, armado: new Date(entro + horas * 3600_000).toISOString() }, ahora: Infinity }); return avisoDeOtroArmado(x["a/b"][0], new Date(entro).toISOString()); };
-  assert.deepEqual([armado(0.5), /va el version\.json de ese/.test(armado(50))], ["", true]);
+  assert.deepEqual([armado(0.5), /no registres el corte/.test(armado(50))], ["", true]);
   // Un camino que no pide ese tramo.
   const otro = join(raiz, "otro"); cpSync(dir, otro, { recursive: true });
   const suPlan = (cambia) => { const x = structuredClone(camino); cambia(x); writeFileSync(join(otro, "camino.json"), JSON.stringify(x)); };

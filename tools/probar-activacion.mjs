@@ -45,11 +45,17 @@ const VERSIONES = {
   "evaluacion-clase-con": { comun: [E, E, P, E], prendido: true, evaluacion: {} },
   "evaluacion-algunas-con": { comun: [E, E, P, E], prendido: true, evaluacion: { clases: [1, 2] } },
   // Como «evaluacion-clase-con», con el cambio anotado en tramos-terminados.json.
-  "registrada-con": { comun: [E, E, P, E], prendido: true, evaluacion: {}, registrada: true },
+  "registrada-con": { comun: [E, E, P, E], prendido: true, evaluacion: {}, registrada: "varias" },
+  // Antes pedía una sola clase.
+  "registrada-una-con": { comun: [E, E], prendido: true, registrada: "una" },
 };
 /** Cuándo se armó el sitio con ese cambio, y lo que pedía «comun» en «prendido» hasta entonces. */
 const CAMBIO = "2026-12-22T15:00:00.000Z", PASOS = leerJson(join(tools, "ejemplo-base/materias/leer/clases/01-leer-un-aviso/clase.json")).pasos.map((p) => p.id);
-const REGISTRO = { "prendido/comun": [{ desde: "2026-12-01T15:00:00.000Z", armado: CAMBIO, clases: { 1: PASOS, 2: PASOS }, programa: [1, 2, 3], despues: { clases: { 1: PASOS, 2: PASOS, 4: PASOS }, programa: [1, 2, 3, 4], evaluacion: true }, repo: "ejemplo/base", de: "a".repeat(40), a: "b".repeat(40) }] };
+const registro = (antes, despues) => ({ "prendido/comun": [{ desde: "2026-12-01T15:00:00.000Z", armado: CAMBIO, ...antes, despues, repo: "ejemplo/base", de: "a".repeat(40), a: "b".repeat(40) }] });
+const REGISTROS = {
+  una: registro({ clases: { 1: PASOS }, programa: [1] }, { clases: { 1: PASOS, 2: PASOS }, programa: [1, 2] }),
+  varias: registro({ clases: { 1: PASOS, 2: PASOS }, programa: [1, 2, 3] }, { clases: { 1: PASOS, 2: PASOS, 4: PASOS }, programa: [1, 2, 3, 4], evaluacion: true }),
+};
 
 /** Los dos caminos y su base. En los dos, «sigue» pide «comun»; «alterna» lo pide solo con los niveles apagados. */
 function contenido(dir, comun, evaluacion, objetivo = true) {
@@ -94,7 +100,7 @@ try {
     for (const [cual, { comun, prendido, evaluacion, objetivo, registrada }] of Object.entries(VERSIONES)) {
       const { base, caminos } = contenido(join(tmp, "contenido", cual), comun, evaluacion, objetivo);
       const env = { ...process.env, CAMINOS: caminos.join(), BASES: base, CAPSULAS: "", ATAJOS: "", NIVELES_DE_PRUEBA: prendido ? caminos[0] : "", PROGRAMAS_HISTORICOS: join(dir, "programas.json"), TRAMOS_TERMINADOS: join(dir, "terminados.json") };
-      writeFileSync(env.TRAMOS_TERMINADOS, JSON.stringify(registrada ? REGISTRO : {}));
+      writeFileSync(env.TRAMOS_TERMINADOS, JSON.stringify(REGISTROS[registrada] ?? {}));
       // La evaluación de solo algunas clases, como si ya estuviera publicada: sin eso, pediría su mapa de versiones.
       writeFileSync(env.PROGRAMAS_HISTORICOS, JSON.stringify(evaluacion?.clases ? { publicadas: { "comunes-ficticias/comun": evaluacion.clases } } : {}));
       for (const v of ["CARRERAS", "CONTENT_DIR"]) delete env[v];
@@ -278,7 +284,7 @@ async function probar(navegador, base, pre, width, caso) {
   await version(A, "sin");
   const APAGADO = { prendido: tramos("aprobada", "disponible", "disponible"), apagado: tramos("en-curso", "bloqueada", "bloqueada") };
   const dice = await estado(A, "apagado", APAGADO, false);
-  assert.ok(dice.includes(mes.format(new Date(alTerminar.marcas[0].fecha))) && (en ? /you finished the classes you needed to pass it/ : /terminaste las clases que pedía/).test(dice), `${caso}: ${dice}`);
+  assert.ok(dice.includes(mes.format(new Date(alTerminar.marcas[0].fecha))) && (en ? /you finished the classes that earned your pass/ : /terminaste las clases con las que quedó aprobado/).test(dice), `${caso}: ${dice}`);
   assert.deepEqual(await guardado(A), antes, `${caso}: apagar no toca nada`);
   // Se vuelven a prender: todo como estaba.
   await version(A, "con");
@@ -334,7 +340,7 @@ async function probar(navegador, base, pre, width, caso) {
   await cambio(D, "evaluacion-algunas-con", AVISOS.nueva, [4], { otro: ["aprobada", "disponible"] });
   assert.deepEqual(await marca(D), alTerminar, `${caso}: la aprobación por las clases no cambia`);
   // Sin nada que avisar, dice que puede hacer las clases que quedan solo si queda alguna. Si pedía una sola clase, no le habla de otras.
-  const [una, varias] = en ? ["you finished the class you needed to pass it.", "you finished the classes you needed to pass it."] : ["terminaste la clase que pedía para aprobarlo.", "terminaste las clases que pedía para aprobarlo."];
+  const [una, varias] = en ? ["you finished the class that earned your pass.", "you finished the classes that earned your pass."] : ["terminaste la clase con la que quedó aprobado.", "terminaste las clases con las que quedó aprobado."];
   const [queda, quedan, siguen] = en
     ? [" You can take the class you haven’t done whenever you like.", " You can take the classes you haven’t done whenever you like.", " You can take the ones you haven’t done whenever you like."]
     : [" La clase que todavía no hiciste la podés hacer cuando quieras.", " Las clases que todavía no hiciste las podés hacer cuando quieras.", " Las que todavía no hiciste las podés hacer cuando quieras."];
@@ -457,6 +463,21 @@ async function probar(navegador, base, pre, width, caso) {
       assert.deepEqual([(await deLaClase()).fechas, await marca(R)], [antes.fechas, recuperada], `${caso}: repasar no cambia la fecha`);
     }
     await R.context().close();
+  }
+  // Mi avance dice con qué clases quedó aprobado, una o varias, con la marca de una pestaña vieja y al recuperarlo sin marca.
+  for (const [cual, clases, frase] of [["registrada-una-con", ["01"], una], ["registrada-con", ["01", "02"], varias]]) {
+    for (const [que, dia, marcas] of [["sin marca", DIA21], ["pestaña vieja", "2026-12-23T15:00:00.000Z", clases.map(Number)]]) {
+      const R = await abrir();
+      await version(R, cual);
+      await ir(R, "");
+      await guardarPasos(R, Object.fromEntries(clases.map((c) => [c, [dia]])));
+      if (marcas) await R.evaluate(([k, m]) => localStorage.setItem(k, JSON.stringify(m)), [MARCA, { marcas: [{ fecha: dia, clases: marcas, programa: marcas }] }]);
+      await ir(R, "mi-avance/");
+      await R.locator('#carrera-prendido .gufa-cuadro[data-id="comun"].aprobada').waitFor();
+      const texto = await R.locator('#carrera-prendido .gufa-avance-lista li[data-id="comun"] [data-estado]').textContent();
+      assert.ok(texto.includes(`${en ? "on" : "el"} ${mes.format(new Date(dia))} ${frase} `), `${caso}: ${cual}, ${que}: ${texto}`);
+      await R.context().close();
+    }
   }
   // Un paso de después del cambio, o sin fecha: no se supone nada, y no se guarda nada.
   for (const [que, fechas] of [["un paso de después", { "01": [DIA20], "02": [DIA21, "2026-12-23T15:00:00.000Z"] }], ["un paso sin fecha", { "01": [DIA20], "02": [DIA21, null] }]]) {

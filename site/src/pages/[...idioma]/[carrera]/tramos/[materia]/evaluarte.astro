@@ -18,6 +18,7 @@ import {
   titulosDeCriterios,
   nombreDeIdioma,
   coberturaDe,
+  terminadosDe,
   type Materia,
 } from "../../../../../lib/contenido";
 import { traductor } from "../../../../../lib/textos";
@@ -85,6 +86,8 @@ const faltaLinks = {
     aria-label={t("evaluarte.titulo")}
     data-ambito={materia.ambito}
     data-materia={materia.id}
+    data-antes={materia.ambito !== materia.carrera ? materia.carrera : undefined}
+    data-terminado={terminadosDe(materia, true)}
     data-camino={materia.carrera}
     data-version={materia.version}
     data-regla={regla ? JSON.stringify(regla) : undefined}

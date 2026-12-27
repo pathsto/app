@@ -1049,6 +1049,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   import { actividad, avanceDeCarrera, contar, soloProfundizar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
   import { avisoCorto, avisoLargo, sinAviso } from "../../lib/programa-anterior";
   import { avisoConInvitacion } from "../../lib/versiones";
+  import { combinadaLocal, guardarCombinada, textoCombinada } from "../../lib/combinada";
   import { guardarTerminado, terminadoLocal } from "../../lib/terminado";
   import { estadoLocal, evaluacionesLocales, fechasLocales, pasosLocales, traerDatos } from "../../lib/avance-cliente";
   import { bienDespues, comparar, decisionesTomadas, ultimaClase, NO_SE, type Respuestas } from "../../lib/decisiones";
@@ -1166,6 +1167,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   const reglas = new Map(Object.values(datos.planes).flatMap((plan) => plan.flatMap((m) => (m.evaluacion && m.ambito ? [[`${m.ambito} ${m.id}`, m.evaluacion] as const] : []))));
   const evaluaciones = evaluacionesLocales(catalogoEv, reglas);
   const fechas = Promise.resolve(fechasLocales(catalogo));
+  const antesDe = new Map(catalogo.map(({ ambito, clase, antes }) => [`${ambito} ${clase}`, antes]));
   // Cuándo tocó cada clase por última vez: "<ámbito> <clase>" → fecha.
   const ultimas = new Map<string, string | null>(catalogo.map(({ ambito, clase, antes }) => [`${ambito} ${clase}`, ultimaFecha(estadoLocal(ambito, clase, antes))]));
 
@@ -1564,7 +1566,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         // Terminó las clases que pedía y hoy pide otra cosa: cuándo las terminó. Si algo cambió después, ver programa-anterior.ts.
         if (a.programaAnterior) return sinAviso(t, a.programaAnterior, fechaLarga(a.programaAnterior.fecha)) + desafios;
         // La evaluación decía cubrir el tramo entero y no era así: qué se corrigió. Va después de lo que se evaluó.
-        if (a.evaluadas?.clases.length) return (a.evaluadas.corregida ? t("avance.largo.historica") : "") + desafios;
+        if (a.evaluadas?.clases.length) return (a.evaluadas.corregida ? t("avance.largo.historica") : a.combinada ? textoCombinada(t, a.combinada) : "") + desafios;
         if (tramo) return `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)}${antes}${tramo.sinResto ? "" : ` ${t("avance.largo.restoTerminado")}`}${desafios}`;
         if (desde) return t("avance.largo.aprobadaAntes", desde) + desafios;
         return (a.faltaEvaluacion ? t("avance.largo.aprobadaEvaluacion") : mezcla ? t("profundizar.aprobado", { n: m.clasesEnPrograma - m.profundizar!.length }) : t("avance.largo.aprobada", { n: m.clasesEnPrograma })) + desafios;
@@ -1620,12 +1622,14 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     const camino = seccion.dataset.carrera!;
     // Un tramo sin evaluación que terminó queda guardado (terminado.ts), por si llegó en dos partes.
     for (const m of plan) guardarTerminado(camino, m, (ambito, clase) => ({ pasos: hechos.get(`${ambito} ${clase}`) ?? 0, fecha: ultimas.get(`${ambito} ${clase}`) ?? undefined }));
+    for (const m of plan) if (m.evaluacion) guardarCombinada(camino, m, (ambito, clase) => estadoLocal(ambito, clase, antesDe.get(`${ambito} ${clase}`)), evaluaciones.get(`${m.ambito} ${m.id}`));
     const avance = avanceDeCarrera(
       plan,
       (ambito, clase) => hechos.get(`${ambito} ${clase}`) ?? 0,
       (ambito, materia) => evaluaciones.get(`${ambito} ${materia}`),
       ocultas(camino),
       (id) => terminadoLocal(camino, id),
+      (id) => combinadaLocal(camino, id),
     );
     const nota = seccion.querySelector<HTMLElement>("[data-ocultas]");
     if (nota) nota.hidden = !ocultas(seccion.dataset.carrera!);

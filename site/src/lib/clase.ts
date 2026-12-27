@@ -9,7 +9,8 @@
 // El progreso va por carrera (o base, en una materia común), id de clase, de paso y de pregunta, que son los mismos en todos los idiomas: cambiar de idioma no lo pierde.
 import { claveLocal as claveDeClase } from "./local";
 import { leerEstadoLocal } from "./avance";
-import { guardarTerminado, type TramoDelPlan } from "./terminado";
+import type { TramoConEvaluacion } from "./combinada";
+import { guardarTerminado } from "./terminado";
 import { logro } from "./avisos";
 import { claseTerminada, pausaEntrePasos } from "./avisos-cliente";
 import { unos } from "./recorrido";
@@ -57,8 +58,11 @@ export async function iniciarClase(raiz: HTMLElement) {
     }
   };
   // Los caminos que aprueban este tramo al terminar las clases que piden: se guarda apenas se completa la última (terminado.ts).
-  const terminados: (TramoDelPlan & { camino: string })[] = JSON.parse(raiz.dataset.terminado ?? "[]");
+  const terminados: (TramoConEvaluacion & { camino: string })[] = JSON.parse(raiz.dataset.terminado ?? "[]");
+  // Si además piden una evaluación que cubre solo algunas clases, lo guarda combinada.ts. Ese código se baja solo si hace falta.
+  const conEvaluacion = terminados.filter((m) => m.evaluacion);
   const guardarTramo = () => {
+    if (conEvaluacion.length) void import("./combinada-cliente").then((x) => x.guardarCombinadas(conEvaluacion, raiz.dataset.antes)).catch(() => {});
     for (const m of terminados)
       guardarTerminado(m.camino, m, (ambito, c) => {
         const e = leerEstadoLocal(localStorage.getItem(claveDeClase(ambito, c, raiz.dataset.antes)));

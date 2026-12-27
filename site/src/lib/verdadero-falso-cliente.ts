@@ -20,6 +20,7 @@ import { guardarRespuestasVf, nuevoId, respuestasVfLocales } from "./repaso-clie
 import { logro } from "./avisos";
 import { cubreDe, type ReglaEvaluacion } from "./aprobacion";
 import { versionDeHoy } from "./versiones";
+import { guardarCombinadas } from "./combinada-cliente";
 
 const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -150,6 +151,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
       guardarIntentoLocal(ambito, materia, regla ? { ...intento, cubre: cubreDe(regla), ...(versionDeHoy(regla) ? { version: versionDeHoy(regla) } : {}) } : intento);
       // Si con este intento se cumple la regla, queda guardado que aprobó.
       evaluacionLocal(ambito, materia, regla);
+      guardarCombinadas(JSON.parse(raiz.dataset.terminado ?? "[]"), raiz.dataset.antes);
       guardado.textContent = t("vf.guardadoLocal");
     } catch {
       guardado.textContent = "";

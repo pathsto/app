@@ -90,6 +90,7 @@ jobs:
           node tools/probar-aprobacion.mjs site/dist   # un tramo aprobado lo sigue estando, con más intentos, otro dispositivo y el respaldo
           node tools/probar-alcance.mjs   # arma aparte un tramo cuya evaluación decía cubrir de más: lo guardado no cambia y se lee con lo que cubría
           node tools/probar-versiones.mjs   # arma aparte la base de ejemplo con la evaluación de antes y la de hoy
+          node tools/probar-combinada.mjs   # arma aparte un tramo antes y después de ampliar su evaluación: quien lo había aprobado lo conserva
         env:
           CONTENT_DIR: tools/ejemplo
           BASES: tools/ejemplo-base

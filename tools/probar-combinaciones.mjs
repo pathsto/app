@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { leerBases } from "./carrera.mjs";
@@ -43,9 +43,9 @@ function traer() {
 const dir = (que, cual) => join(tmp, que, cual);
 
 /** Los errores de una combinación: los de la base y los del camino, como los ve el armado. */
-function errores([base, camino], niveles, caminoDir = dir("camino", camino)) {
+function errores([base, camino], niveles) {
   const bases = leerBases([{ dir: dir("base", base) }]);
-  return [...validarContenido(dir("base", base), undefined, bases).errores, ...validarContenido(caminoDir, undefined, bases, true, { niveles }).errores];
+  return [...validarContenido(dir("base", base), undefined, bases).errores, ...validarContenido(dir("camino", camino), undefined, bases, true, { niveles }).errores];
 }
 
 function validar() {
@@ -61,26 +61,16 @@ function validar() {
   assert.deepEqual([...faltan(soloCamino)].sort(), comunes.sort(), "con las marcas solo en el camino, faltan las de la base");
   console.log("ok prendidos: solo se valida la combinación completa");
 
-  // Qué cambia en lo que pide cada tramo, y nada más. Economía lleva su alternativo aunque hoy pida lo mismo.
+  // Qué cambia en lo que pide cada tramo, y nada más. Economía pide Probabilidad y Lógica; prendida, solo Probabilidad.
   const plan = (cual, si) => new Map(planSegun({ materias: leer(join(dir("camino", cual), "camino.json")).tramos }, si).materias.map((m) => [m.id, m.requiere]));
   const hoy = plan("main", false), con = plan("marcas", true);
   assert.deepEqual([...plan("marcas", false)], [...hoy], "apagados, los previos de siempre");
-  assert.deepEqual([...hoy.keys()].filter((id) => hoy.get(id).join() !== con.get(id).join()).sort(), ["criptografia", "datos", "modelos-ia", "probabilidad", "proyecto-final"]);
+  assert.deepEqual([...hoy.keys()].filter((id) => hoy.get(id).join() !== con.get(id).join()).sort(), ["criptografia", "datos", "economia", "modelos-ia", "probabilidad", "proyecto-final"]);
   assert.deepEqual(con.get("economia"), ["probabilidad"]);
-  // economia/01, para profundizar, pide una clase de Lógica, que Economía no pide como tramo.
+  // economia/01, para profundizar, pide una clase de Lógica, que con los niveles prendidos Economía no pide como tramo.
   const economia = join(dir("camino", "marcas"), "tramos/economia"), uno = leer(join(economia, "tramo.json")).clases[0];
   assert.deepEqual([uno.nivel, leer(join(economia, "clases", uno.carpeta, "clase.json")).requiere.includes("logica/02")], ["profundizar", true]);
-
-  // Economía va a pedir también Lógica, como un cambio común: con el alternativo, prendida pide lo mismo que hoy.
-  const otro = dir("camino", "economia");
-  cpSync(dir("camino", "marcas"), otro, { recursive: true });
-  const camino = leer(join(otro, "camino.json"));
-  const m = camino.tramos.find((x) => x.id === "economia");
-  m.requiere = [...new Set([...m.requiere, "logica"])];
-  writeFileSync(join(otro, "camino.json"), JSON.stringify(camino));
-  for (const si of [false, true]) assert.deepEqual(errores(["marcas"], si, otro), [], `Economía con Lógica, ${si ? "prendidos" : "apagados"}`);
-  assert.deepEqual(planSegun({ materias: camino.tramos }, true).materias.find((x) => x.id === "economia").requiere, ["probabilidad"]);
-  console.log("ok previos: cambian los cinco tramos que tienen que cambiar, y Economía anda con y sin Lógica");
+  console.log("ok previos: cambian los seis tramos que tienen que cambiar, y ningún otro");
 }
 
 /** Arma el sitio con una combinación. Devuelve su carpeta, o lo que dijo si no se armó. */

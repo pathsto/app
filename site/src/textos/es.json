@@ -163,6 +163,7 @@
     "juntoCon": " · junto con {m}",
     "necesita": " · necesita {lista}",
     "necesitaTodas": " · necesita todas las anteriores",
+    "claseDelTramo": "{tramo}, clase {n}",
     "seguiDonde": {
       "one": "Seguí donde quedaste: <a href=\"{href}\">{clase}</a> ({n} paso completo).",
       "other": "Seguí donde quedaste: <a href=\"{href}\">{clase}</a> ({n} pasos completos)."

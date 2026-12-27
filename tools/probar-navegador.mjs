@@ -2698,6 +2698,60 @@ async function probarDatosDelCamino(contexto, ruta) {
     assert.deepEqual(await mirar(), { datos, ...antes }, `${direccion}: cambió con textos que intentan cerrar el <script>`);
     await contexto.unroute(direccion);
   }
+  await probarSeguiDonde(contexto, ruta);
+}
+
+/**
+ * «Seguí donde quedaste», en la página del camino: dice el título de la clase, el mismo de la lista de su tramo, o el tramo y el
+ * número si no lo tiene en ese idioma. Nunca su identificador. Se prueba una clase de cada tramo, y lo que se ve antes de que
+ * carguen los módulos: es lo mismo.
+ */
+async function probarSeguiDonde(contexto, ruta) {
+  const page = await contexto.newPage(), errores = [], direccion = `${base}${ruta}`;
+  page.on("pageerror", (e) => errores.push(e.message));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(direccion, { waitUntil: "load" });
+  const datos = await page.evaluate(() => JSON.parse(document.querySelector("[data-camino-datos]").textContent));
+  const claves = [...new Map(Object.keys(datos.clases).map((k) => [k.split(" ")[1].split("/")[0], k])).values()];
+  const ver = async (clave, completos = ["uno"]) => {
+    await page.evaluate(([k, completos]) => {
+      localStorage.clear();
+      localStorage.setItem(`gufa:${k.replace(" ", ":")}`, JSON.stringify({ completos, fechas: Object.fromEntries(completos.map((p) => [p, "2026-12-01T12:00:00Z"])), entregas: {}, autoev: {} }));
+    }, [clave, completos]);
+    await page.goto(direccion, { waitUntil: "load" });
+    return page.evaluate((id) => {
+      const caja = document.getElementById("seguir"), a = caja.querySelector("a"), tramo = document.querySelector(`[data-tramo="${id.split("/")[0]}"]`);
+      const enLista = [...tramo.querySelectorAll(".gufa-plan-paginas a")].find((x) => x.getAttribute("href") === a.getAttribute("href"));
+      return { titulo: a.textContent, href: a.getAttribute("href"), texto: caja.textContent, visible: caja.checkVisibility(), hijos: caja.querySelectorAll("*").length, lista: enLista?.textContent, tramo: tramo.querySelector(".fila-titulo").textContent, ancho: document.documentElement.scrollWidth - innerWidth };
+    }, clave.split(" ")[1]);
+  };
+  const en = ruta.startsWith("/en/");
+  for (const clave of claves) {
+    const id = clave.split(" ")[1], n = Number(id.split("/")[1]), v = await ver(clave);
+    assert.ok(v.visible && v.hijos === 1 && v.ancho <= 0, `${direccion}: ${id}: ${JSON.stringify(v)}`);
+    assert.equal(v.href, `${ruta}tramos/${id}/`, `${direccion}: el enlace no lleva a la clase`);
+    assert.ok(v.lista === `${n}. ${v.titulo}` || v.titulo === `${v.tramo}, ${en ? "class" : "clase"} ${n}`, `${direccion}: ${id} dice «${v.titulo}» y en la lista está «${v.lista}»`);
+    assert.ok(!v.texto.includes(id) && !/[{}]/.test(v.texto), `${direccion}: «${v.texto}»`);
+    assert.ok(v.texto.endsWith(en ? "(1 step done)." : "(1 paso completo)."), v.texto);
+  }
+  assert.ok((await ver(claves[0], ["uno", "dos"])).texto.endsWith(en ? "(2 steps done)." : "(2 pasos completos)."));
+
+  // Títulos con signos, muy largos o sin espacios: se ven enteros, como texto, y no desbordan. Con los módulos y sin ellos.
+  const html = readFileSync(join(DIST, ruta, "index.html"), "utf8");
+  for (const titulo of [...HOSTILES, "¿Qué es «esto»? Comillas \" ' y & < > 🧪 ñandú", "$& $1 {n} {clase}", "Un título muy largo ".repeat(12).trim(), "x".repeat(200)]) {
+    const con = html.replace(/(<script[^>]* data-camino-datos[^>]*>)[^<]*/, (_, abre) => abre + jsonEnScript({ ...datos, clases: { ...datos.clases, [claves[0]]: titulo } }));
+    await contexto.route(direccion, (r) => r.fulfill({ contentType: "text/html; charset=utf-8", body: con }));
+    for (const sinModulos of [false, true]) {
+      if (sinModulos) await page.route("**/_astro/*.js", (r) => r.abort());
+      const v = await ver(claves[0]);
+      assert.deepEqual([v.titulo, v.hijos, v.visible], [titulo, 1, true], `${direccion}: el título no se ve como texto${sinModulos ? ", antes de los módulos" : ""}`);
+      assert.ok(v.ancho <= 0, `${direccion}: «${titulo.slice(0, 40)}» desborda a 390px`);
+      if (sinModulos) await page.unroute("**/_astro/*.js");
+    }
+    await contexto.unroute(direccion);
+  }
+  assert.deepEqual(errores, [], direccion);
+  await page.close();
 }
 
 /**

@@ -136,6 +136,12 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     assert.equal(camino.match(/gufa-camino-tramo[^"]* siguiente"/g)?.length, 1, "uno solo es el siguiente");
     assert.match(camino, /<span class="gufa-seguir-aca">Seguí por acá<\/span>/);
     assert.doesNotMatch(camino, /Por dónde empezar|elegí|elegir/i, "nada sugiere elegir un recorrido");
+    // «Seguí donde quedaste» nombra la clase por su título. Sin título en inglés, por su tramo y su número: no mezcla idiomas.
+    const nombres = (ruta) => JSON.parse(pagina(ruta).match(/<script[^>]* data-camino-datos[^>]*>([^<]*)/)[1]).clases;
+    assert.equal(nombres("ejemplo")["ejemplo contar/01"], "Contar renglones: una clase de ejemplo");
+    assert.equal(nombres("en/ejemplo")["ejemplo contar/01"], "Counting lines: an example class");
+    assert.match(nombres("huerta")["huerta regar/01"], /^Cuánta agua lleva una maceta/);
+    assert.match(nombres("en/huerta")["huerta regar/01"], /, class 1$/);
     // Las tres preguntas en la página del tramo, al lado de su bibliografía, y en «Sobre esta clase».
     const contar = pagina("ejemplo/tramos/contar");
     for (const p of ["saber-antes", "entender", "construir"]) assert.match(contar, new RegExp(`data-pregunta="${p}"`), `el tramo muestra ${p}`);

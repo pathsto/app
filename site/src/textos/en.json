@@ -730,7 +730,6 @@
         "other": "The assessment covers {clases}, but so far only {escritas} are written."
       },
       "fuera": "Until there are more classes, practice leaves out these criteria:",
-      "nada": "Until there are more classes, practice has no criteria that have been taught yet.",
       "aprobar": "To pass the {{tramo}}, every criterion still counts: if you already know it all, you can take the full quiz."
     },
     "descripcion": "Assessment for {materia}: check on your own what you learned, without a teacher. {objetivo}"

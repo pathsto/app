@@ -24,7 +24,7 @@ import { traductor } from "../../../../../lib/textos";
 import { textoRequisito } from "../../../../../lib/verdadero-falso";
 import { textoTramo } from "../../../../../lib/aprobacion";
 import { esProfunda } from "../../../../../lib/niveles";
-import { pruebaParcial, nombreLimpio } from "../../../../../lib/cobertura";
+import { conPractica, pruebaParcial, nombreLimpio } from "../../../../../lib/cobertura";
 import { criterioDe } from "../../../../../../../tools/verdadero-falso.mjs";
 import { enLista } from "../../../../../lib/traductor";
 
@@ -61,7 +61,7 @@ const cob = coberturaDe(materia, idioma);
 const hrefVf = ir(materia.carrera, "tramos", materia.id, "evaluacion");
 // En una parcial, la prueba de lo dado: hasta 8 afirmaciones de cada criterio enseñado y la misma proporción para que alcance.
 const vfParcial =
-  vf && cob.modo === "parcial"
+  vf && conPractica(cob)
     ? (() => {
         const p = pruebaParcial(
           vf,
@@ -118,15 +118,13 @@ const faltaLinks = {
             escritas: textoTramo(t, "evaluarte.tramo.nombre", cob.publicadas),
           })}
         </p>
-        {cob.nombresFuera.length ? (
+        {vfParcial && vfParcial.n > 0 && (
           <>
             <p>{t("evaluarte.parcial.fuera")}</p>
             <ul>{cob.nombresFuera.map((n) => <li>{n}</li>)}</ul>
+            <p class="gufa-nota">{t("evaluarte.parcial.aprobar")}</p>
           </>
-        ) : (
-          <p>{t("evaluarte.parcial.nada")}</p>
         )}
-        <p class="gufa-nota">{t("evaluarte.parcial.aprobar")}</p>
       </section>
     )}
     {vf && (

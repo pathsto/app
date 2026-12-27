@@ -36,7 +36,7 @@ function armar() {
   const validador = (saludo) => `\n\n${saludo} ${SOLO["validador.md"]}  \n\n<b>no es negrita</b> </textarea> &amp; «ñ» “x” 🙂\n\n\`\`\`text\n  con   espacios\n\ty tabulación\n\`\`\`\n\nFin.\n\n`;
   x.texto("validador.md", validador("Validá"), validador("Check"));
   x.texto("comparar.md", `# Para comparar\n\n## Resultados\n\nSon tres: ${SOLO["comparar.md"]}. Volvé a la [consigna](consigna.md).\n`, `# To compare\n\n## Results\n\nThree: ${SOLO["comparar.md"]}. Back to the [assignment](consigna.md).\n`);
-  x.preguntas([pregunta("una"), pregunta("dos", { enunciado: "¿Y cuántos quedan?", correcta: 0 })], { una: { enunciado: "How many records are there?", explicacion: "There are three.", opciones: ["Two", "Three"] } });
+  x.preguntas([pregunta("una"), pregunta("dos", { enunciado: "¿Y cuántos quedan?", explicacion: "Quedan dos.", correcta: 0 })], { una: { enunciado: "How many records are there?", explicacion: "There are three.", opciones: ["Two", "Three"] }, dos: { enunciado: "And how many are left?", explicacion: "There are two.", opciones: ["Two", "Three"] } });
   git("init", "-q");
   git("add", "-A");
   git("commit", "-qm", "ficticio");

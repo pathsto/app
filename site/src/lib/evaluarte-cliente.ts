@@ -7,7 +7,7 @@ import { copiar } from "./copiar";
 import { leerRespuestasVf } from "./repaso";
 import { leerEstadoLocal } from "./avance";
 import { claveLocal } from "./local";
-import { combinadaLocal, combinadaQueVale, enSuspenso, evaluoLoDeHoy, guardarCombinada, textoCombinada, type TramoConEvaluacion } from "./combinada";
+import { combinadaLocal, combinadaQueVale, enSuspenso, evaluoLoDeHoy, guardarCombinada, marcaDeHoy, textoCombinada, type TramoConEvaluacion } from "./combinada";
 import { terminadoLocal } from "./terminado";
 import { tPagina } from "./textos";
 import { avisoDePrueba, idConVersion, intentosDeHoy, datosDeHoy, marcasConVersiones, pasarCasillas, avisoDeHoy, versionDeHoy, versionDelBorrador } from "./versiones";
@@ -212,7 +212,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     for (const m of tramos) guardarCombinada(m.camino, m, claseLocal, { ...datos, desafios: [] });
     // Aprobó una evaluación que cubría menos y terminó las demás clases antes de que se ampliara: conserva el tramo.
     const delCamino = tramos.find((m) => m.camino === camino);
-    const conserva = delCamino && !aprobadaHistorica(datos) && !terminadoLocal(camino, materia).length ? combinadaQueVale(delCamino, combinadaLocal(camino, materia)) : undefined;
+    const conserva = delCamino && !aprobadaHistorica(datos) && !aprobadaEntera(regla, datos) && !terminadoLocal(camino, materia).length ? combinadaQueVale(delCamino, combinadaLocal(camino, materia)) : undefined;
     const combinada = evaluoLoDeHoy(regla, { ...datos, desafios: [] }) ? undefined : conserva;
     // El tramo sigue aprobado aunque la evaluación haya cubierto menos de lo que decía (evaluaciones-historicas.json).
     const conservaElTramo = !!aprobadaHistorica(datos), historica = superaLaHistorica(regla, datos) ? undefined : evaluadasConHistorica(datos);
@@ -230,10 +230,12 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     const listo = !falta.length || porClases;
     // Cumplió lo que se pedía mientras cambiaba la evaluación, y todavía no se sabe la fecha del cambio.
     const suspenso = !listo && !conservaElTramo && !entera && !!delCamino && enSuspenso(delCamino, combinadaLocal(camino, materia), claseLocal, { ...datos, desafios: [] });
+    // Si el tramo está aprobado, y no solo las clases que cubre la evaluación: como en Mi avance (avance.ts).
+    const tramoAprobado = porClases || conservaElTramo || !!entera || !!conserva || (!falta.length && (!regla.clases?.length || (!!delCamino && !!marcaDeHoy(delCamino, claseLocal, { ...datos, desafios: [] }))));
     // Aprobó la prueba con otra versión: qué cubría, y si la de hoy es opcional o le falta.
     const version = raiz.querySelector<HTMLElement>("#vf-version");
     if (version) {
-      const aviso = combinada || suspenso ? undefined : datos.avisoPrueba, texto = aviso ? avisoDeHoy(t, aviso, listo || conservaElTramo, falta) : "";
+      const aviso = combinada || suspenso ? undefined : datos.avisoPrueba, texto = aviso ? avisoDeHoy(t, aviso, tramoAprobado, falta) : "";
       if (version.textContent !== texto) version.textContent = texto;
       version.hidden = !texto;
       // Si la de hoy no suma nada, hacerla otra vez es para repasar.

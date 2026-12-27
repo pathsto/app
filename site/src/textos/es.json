@@ -700,8 +700,8 @@
         "other": "Estas frases son de casillas o de casos que ya no están:"
       },
       "sueltasNota": {
-        "one": "Queda guardada para que la consultes. Si hacés un caso nuevo, escribí otra con los datos de ese caso.",
-        "other": "Quedan guardadas para que las consultes. Si hacés un caso nuevo, escribí otras con los datos de ese caso."
+        "one": "Queda guardada para que la consultes, hasta que uses «Vaciar la lista», que también la borra. Si hacés un caso nuevo, escribí otra con los datos de ese caso.",
+        "other": "Quedan guardadas para que las consultes, hasta que uses «Vaciar la lista», que también las borra. Si hacés un caso nuevo, escribí otras con los datos de ese caso."
       },
       "consignaIncierta": "Este caso cambió y no quedó registrado qué versión resolviste: tus respuestas pueden ser de la anterior."
     },

@@ -19,8 +19,8 @@ import { archivoServido } from "./servido.mjs";
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const TRAMO = "materias/leer", CLAVE = "gufa:comunes-ficticias:leer/evaluacion", BORRADOR = `${CLAVE}:borrador`, INTENTOS = `${CLAVE}:intentos`;
 const DICE = {
-  "": { aviso: "Este caso cambió y no quedó registrado qué versión resolviste: tus respuestas pueden ser de la anterior.", caso: "Caso A2. ", sueltas: "Estas frases son de casillas o de casos que ya no están:", nota: "Quedan guardadas para que las consultes. Si hacés un caso nuevo, escribí otras con los datos de ese caso." },
-  "/en": { aviso: "This case has changed, and there’s no record of which version you solved: your answers may be from the earlier one.", caso: "Case A2. ", sueltas: "These sentences are for boxes or cases that are no longer here:", nota: "They stay saved so you can look back at them. If you do a new case, write new ones using that case’s facts." },
+  "": { aviso: "Este caso cambió y no quedó registrado qué versión resolviste: tus respuestas pueden ser de la anterior.", caso: "Caso A2. ", sueltas: "Estas frases son de casillas o de casos que ya no están:", nota: "Quedan guardadas para que las consultes, hasta que uses «Vaciar la lista», que también las borra. Si hacés un caso nuevo, escribí otras con los datos de ese caso." },
+  "/en": { aviso: "This case has changed, and there’s no record of which version you solved: your answers may be from the earlier one.", caso: "Case A2. ", sueltas: "These sentences are for boxes or cases that are no longer here:", nota: "They stay saved so you can look back at them, until you use “Clear the checklist”, which deletes them too. If you do a new case, write new ones using that case’s facts." },
 };
 
 function armar(dir, sitio) {
@@ -225,6 +225,11 @@ async function probar(navegador, base, pre, width, caso) {
   await p.locator("textarea[data-frase]").first().fill("del caso A");
   await evaluarte(p);
   assert.deepEqual([await p.locator("#lista-caso").inputValue(), await p.locator("textarea[data-frase]").first().inputValue(), await sueltas()], ["A", "del caso A", aparte], `${caso}: el borrador de un caso que está`);
+  // «Vaciar la lista», con el nombre que dice la nota, también las borra.
+  const vaciar = p.locator("#lista-vaciar"), nombre = await vaciar.textContent();
+  assert.ok(dice.nota.includes(pre ? `“${nombre}”` : `«${nombre}»`), `${caso}: ${nombre}`);
+  await vaciar.click();
+  assert.deepEqual([await sueltas(), await p.locator("#lista-sueltas").isVisible(), (await leer(p, BORRADOR))?.sueltas], [[], false, undefined], `${caso}: vaciar la lista las borra`);
   assert.deepEqual(errores, [], caso);
   console.log(`ok ${caso} (el texto de un caso que cambió)`);
 }

@@ -201,7 +201,11 @@ for (const [total, queda, es, en] of [
   [85, 90, "te quedan alrededor de 1 h 25 min", "about 1 h 25 min left"],
   [205, 210, "te quedan alrededor de 3 h 25 min", "about 3 h 25 min left"],
   [13, 13, "te quedan alrededor de 13 min", "about 13 min left"], // de 5 en 5 daría 15
-  [70, 70, "te queda alrededor de 1 h", "about 1 h left"], // se anuncia como «alrededor de 1 hora»
+  // Se anuncian redondeadas hacia abajo: 1 hora, y 1 hora y media.
+  [70, 70, "te queda alrededor de 1 h", "about 1 h left"],
+  [70, 73, "te queda alrededor de 1 h", "about 1 h left"],
+  [100, 100, "te quedan alrededor de 1 h 30 min", "about 1 h 30 min left"],
+  [100, 104, "te quedan alrededor de 1 h 30 min", "about 1 h 30 min left"],
   [60, 45, "te quedan alrededor de 45 min", "about 45 min left"],
 ]) test(`a una clase de ${total} minutos con pasos que suman ${queda} no le queda más que su total`, () => assert.deepEqual([quedan(queda, total, T.es), quedan(queda, total, T.en)], [es, en]));
 

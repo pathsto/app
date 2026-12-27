@@ -8,14 +8,15 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import historicos from "../programas-historicos.json" with { type: "json" };
 import { archivoTramo } from "./formato.mjs";
 
 const ARCHIVO = join(dirname(dirname(fileURLToPath(import.meta.url))), "programas-historicos.json");
 const leer = (ruta) => JSON.parse(readFileSync(ruta, "utf8"));
 
 /** Las entradas de un tramo en un camino, para el build del sitio. PROGRAMAS_HISTORICOS: otro archivo, para las pruebas. */
-export function programasHistoricos(camino, tramo, archivo = process.env.PROGRAMAS_HISTORICOS || ARCHIVO) {
-  const todos = leer(archivo), clave = `${camino}/${tramo}`;
+export function programasHistoricos(camino, tramo, archivo = process.env.PROGRAMAS_HISTORICOS) {
+  const todos = archivo ? leer(archivo) : historicos, clave = `${camino}/${tramo}`;
   return Object.hasOwn(todos, clave) ? todos[clave] : undefined;
 }
 

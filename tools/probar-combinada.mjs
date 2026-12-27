@@ -1,0 +1,243 @@
+// El aprobado combinado (docs/evaluacion.md): aprobar una evaluación que cubre las clases 1 a 7 y terminar las 8 a 15 aprueba el
+// tramo, y lo sigue aprobando cuando la evaluación se amplía. Arma cuatro sitios ficticios: el de antes («siete»), el ampliado a 10
+// y a 15 con la fecha del cambio en programas-historicos.json, y el ampliado a 15 recién publicado, sin esa fecha. Cada navegador
+// elige cuál ve con la cookie «version», como cuando se publica. Los datos son inventados.
+// No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan. Uso: node tools/probar-combinada.mjs [motor] [carpeta]
+// carpeta: dónde armar los sitios, dentro del repo, y dejarlos; si ya están, los usa. Sirve para repetir la prueba.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { extname, join, resolve } from "node:path";
+import { chromium, webkit } from "playwright";
+import { raiz } from "./carrera.mjs";
+import { apiFalsa } from "./fixtures/api-falsa.mjs";
+import { AMBITO, ampliarConVersiones, caminoConAgentes, HASTA_7, LAS_15, TRAMO } from "./fixtures/seguridad-agentes.mjs";
+import { programaDe } from "./programa-historico.mjs";
+import { archivoServido } from "./servido.mjs";
+
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+const CAMINO = AMBITO, RUTA = `${CAMINO}/tramos/${TRAMO}/`, CLAVE = `gufa:${CAMINO}:${TRAMO}/evaluacion`, APROBADA = `${CLAVE}:aprobada`, CASOS = `${CLAVE}:intentos`, COMBINADA = `gufa:${CAMINO}:${TRAMO}/combinada`;
+const AHORA = Date.now(), hace = (dias) => new Date(AHORA - dias * 86_400_000).toISOString(), CAMBIO = hace(2);
+const HASTA_10 = LAS_15.slice(0, 10), RESTO = LAS_15.slice(7), dos = (n) => String(n).padStart(2, "0");
+const TEXTOS = {
+  "": { combinada: (n) => `Aprobado para vos · Se evaluaron las clases 1 a 7. Terminaste las clases 8 a 15, que esa evaluación no incluía. Después se amplió y ahora cubre las clases 1 a ${n}: hacer la nueva es opcional para vos, y si no la aprobás no perdés lo que ya tenés.`, clases: "Clases 1 a 15: aprobadas para vos.", falta: /^Para aprobar las clases 1 a (10|15)/, opcional: "Para aprobarla, tenés que cumplir todo esto:" },
+  "/en": { combinada: (n) => `Passed for you · Classes 1 to 7 were assessed. You finished classes 8 to 15, which that assessment did not include. It was expanded later and now covers classes 1 to ${n}: taking the new one is optional for you, and if you don’t pass it, you keep what you already have.`, clases: "Classes 1 to 15: passed for you.", falta: /^To pass classes 1 to (10|15)/, opcional: "To pass it, you need all of this:" },
+};
+
+const deAntes = process.argv[3] && resolve(process.argv[3]), tmp = deAntes ?? mkdtempSync(join(raiz, "site", "dist-prueba-"));
+try {
+  mkdirSync(tmp, { recursive: true });
+  const contenido = (nombre) => join(tmp, `contenido-${nombre}`), historia = join(tmp, "historia.json"), nada = join(tmp, "nada.json");
+  const armado = existsSync(historia);
+  for (const [nombre, clases] of armado ? [] : [["siete"], ["diez", HASTA_10], ["quince", LAS_15]]) {
+    caminoConAgentes(contenido(nombre), HASTA_7);
+    if (clases) assert.deepEqual(ampliarConVersiones(contenido(nombre), clases).versiones.map((v) => v.clases), [HASTA_7, clases]);
+  }
+  // La entrada sale del contenido de antes, con el mismo comando que se usa de verdad.
+  if (!armado) writeFileSync(historia, JSON.stringify({ [`${CAMINO}/${TRAMO}`]: [programaDe(join(contenido("siete"), "tramos", TRAMO), CAMBIO)] }));
+  writeFileSync(nada, "{}");
+  const sitios = {};
+  for (const [sitio, nombre, programas] of [["siete", "siete", nada], ["recien", "quince", nada], ["diez", "diez", historia], ["quince", "quince", historia]]) {
+    sitios[sitio] = join(tmp, `dist-${sitio}`);
+    if (existsSync(sitios[sitio])) continue;
+    const env = { ...process.env, CONTENT_DIR: contenido(nombre), BASES: "tools/ejemplo-base", CAPSULAS: "", ATAJOS: "", PROGRAMAS_HISTORICOS: programas };
+    for (const v of ["CAMINOS", "CARRERAS"]) delete env[v];
+    execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", sitios[sitio]], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
+  }
+  const srv = createServer((req, res) => {
+    const sitio = sitios[/version=([a-z]+)/.exec(req.headers.cookie ?? "")?.[1] ?? "siete"];
+    const archivo = archivoServido(sitio, req.url.replace(/^([^?#]*\/)(?=[?#]|$)/, "$1index.html"));
+    if (!archivo) return res.writeHead(404).end();
+    res.writeHead(200, { "content-type": TIPOS[extname(archivo)] ?? "application/octet-stream", "cache-control": "no-store" });
+    createReadStream(archivo).pipe(res);
+  });
+  await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
+  try {
+    for (const motor of process.argv[2] ? [{ chromium, webkit }[process.argv[2]]] : [chromium, webkit]) {
+      const navegador = await motor.launch();
+      try {
+        await Promise.all(["", "/en"].map((pre) => probar(navegador, `http://127.0.0.1:${srv.address().port}`, pre, `${motor.name()} ${pre || "/es"}`)));
+      } finally {
+        await navegador.close();
+      }
+    }
+  } finally {
+    srv.close();
+  }
+} finally {
+  if (!deAntes) rmSync(tmp, { recursive: true, force: true });
+}
+
+async function probar(navegador, base, pre, donde) {
+  const t = TEXTOS[pre], errores = [], atender = apiFalsa(base);
+  const ir = (page, ruta) => page.goto(`${base}${pre}/${ruta}`);
+  const version = (page, cual) => page.context().addCookies([{ name: "version", value: cual, url: base }]);
+  const leer = (page, clave) => page.evaluate((c) => JSON.parse(localStorage.getItem(c) ?? "null"), clave);
+  const todo = (page) => page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith("gufa:")).sort()));
+  const abrir = async (cual, datos = {}) => {
+    const contexto = await navegador.newContext({ viewport: { width: 390, height: 800 }, acceptDownloads: true });
+    await contexto.route("**/*", atender);
+    const page = await contexto.newPage();
+    page.setDefaultTimeout(20_000);
+    page.on("pageerror", (e) => errores.push(`${donde}: ${e.message}`));
+    await version(page, cual);
+    await page.goto(`${base}${pre}/privacidad/`);
+    await page.evaluate((datos) => { for (const [k, v] of Object.entries(datos)) localStorage.setItem(k, JSON.stringify(v)); }, datos);
+    return page;
+  };
+  const miAvance = async (page) => {
+    await ir(page, "mi-avance/");
+    await page.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
+  };
+  const entra = (page, ancho, que) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth).then((si) => assert.ok(si, `${que}: se desborda a ${ancho} px`));
+  /** Lo que dicen el camino, la evaluación y Mi avance. n: hasta qué clase cubre la evaluación nueva; null si el tramo no quedó aprobado. */
+  const ver = async (page, caso, n) => {
+    const que = `${donde}, ${caso}`, si = n !== null;
+    await ir(page, `${CAMINO}/`);
+    const hecho = page.locator(`.gufa-camino-tramo[data-tramo="${TRAMO}"] .gufa-camino-tramo-hecho`);
+    await hecho.waitFor({ state: "attached" });
+    assert.equal(await hecho.isVisible(), si, `${que}: el camino`);
+    await ir(page, `${RUTA}evaluarte/`);
+    const caja = page.locator("#evaluarte-estado");
+    await caja.waitFor({ state: "visible" });
+    const dice = await caja.textContent();
+    if (si) assert.equal(dice, t.combinada(n), que);
+    else assert.match(dice, t.falta, que);
+    assert.equal(await caja.evaluate((x) => x.classList.contains("ok")), si, `${que}: ${dice}`);
+    assert.equal((await page.locator("#regla-intro").textContent()) === t.opcional, si, `${que}: si es opcional`);
+    if (si) for (const sel of ["#vf-version", "#regla .gufa-tramo"]) assert.equal(await page.locator(`${sel}:visible`).count(), 0, `${que}: ${sel} contradice el aprobado`);
+    for (const ancho of [320, 390]) {
+      await page.setViewportSize({ width: ancho, height: 800 });
+      await entra(page, ancho, `${que}, la evaluación`);
+    }
+    await miAvance(page);
+    const cuadro = page.locator(`.gufa-cuadro[data-id="${TRAMO}"]`).first(), etiqueta = await cuadro.getAttribute("aria-label");
+    const lista = await page.locator(`.gufa-avance-lista li[data-id="${TRAMO}"] [data-estado]`).first().textContent();
+    assert.ok(await cuadro.evaluate((x, e) => x.classList.contains(e), si ? "aprobada" : "en-curso"), `${que}: ${etiqueta}`);
+    for (const texto of [etiqueta, lista]) assert.equal(texto.includes(t.combinada(n)), si, `${que}: ${texto}`);
+    assert.equal(await page.locator('.gufa-cuadro[data-id="contar"]').first().evaluate((x) => x.classList.contains("bloqueada")), !si, `${que}: lo que habilita`);
+    await page.locator(".gufa-avance-lista").first().evaluate((x) => { x.open = true; });
+    await entra(page, 390, `${que}, Mi avance`);
+  };
+
+  // Lo que guarda quien aprueba la evaluación de 1 a 7 y termina clases.
+  const page = await abrir("siete");
+  await ir(page, `${RUTA}evaluarte/`);
+  const regla = JSON.parse(await page.locator("[data-regla]").getAttribute("data-regla")), [{ caso, variante }] = regla.pares;
+  assert.deepEqual(regla.clases, HASTA_7);
+  const ids = await page.evaluate(async (url) => [...new DOMParser().parseFromString(await (await fetch(url)).text(), "text/html").querySelectorAll(".gufa-paso")].map((x) => x.dataset.paso), `${base}/${RUTA}15/`);
+  const casillas = Object.fromEntries(regla.criterios.flatMap((c) => c.logrado).map((n) => [n, "porque sí"]));
+  const casos = (dias) => ({ [CASOS]: { intentos: [caso, variante].map((c, i) => ({ id: `${c}-${dias}`, caso: c, fecha: hace(dias - i), casillas, confianza: [], cubre: HASTA_7 })) } });
+  const prueba = { fecha: hace(9), puntaje: 28, total: 28, aprueba: 23, criterios: 7, minimo: 2, cubre: HASTA_7 };
+  const evaluacion = { [CLAVE]: { intentos: [{ ...prueba, aprobado: true }] }, ...casos(9) };
+  const clases = (ns, dias, menos = 0) => Object.fromEntries(ns.map((n) => [`gufa:${CAMINO}:${TRAMO}/${dos(n)}`, { completos: ids.slice(0, ids.length - menos), fechas: Object.fromEntries(ids.slice(0, ids.length - menos).map((p) => [p, hace(dias)])), entregas: {}, autoev: {} }]));
+  const completo = { ...evaluacion, ...clases(RESTO, 5) }, marca = { marcas: [{ fecha: hace(5), evaluadas: HASTA_7, terminadas: RESTO }] };
+  await page.context().close();
+  const cerrar = (...ps) => Promise.all(ps.map((p) => p.context().close()));
+  const rendir = async (p, bien) => {
+    await ir(p, `${RUTA}evaluacion/?completa`);
+    await p.locator("#vf.listo").waitFor({ state: "attached" });
+    for (const li of await p.locator(".gufa-vf-afirmacion:visible").all()) await li.locator(`input[value="${bien ? await li.getAttribute("data-correcta") : 2}"]`).check();
+    await p.locator("#vf-corregir").click();
+    await p.locator("#vf-resultado").waitFor({ state: "visible" });
+  };
+  const terminar = async (p) => {
+    const paso = p.locator(".gufa-paso.actual"), area = paso.locator("textarea.gufa-texto");
+    if (await area.count()) await area.fill("Respuesta de prueba, larga como la que pide la entrega. ".repeat(12));
+    await paso.locator("[data-accion=entregar], [data-accion=completar]").first().click();
+    await p.waitForFunction((k) => localStorage.getItem(k) !== null, COMBINADA);
+  };
+
+  // Antes del cambio, la guarda cada página, con la fecha de lo último que hizo. La de la clase, al completar el último paso.
+  const abiertas = {};
+  for (const [donde2, ruta] of [["el camino", `${CAMINO}/`], ["Evaluarte", `${RUTA}evaluarte/`], ["Mi avance", "mi-avance/"]]) {
+    const p = (abiertas[donde2] = await abrir("siete", completo));
+    await ir(p, ruta);
+    await p.waitForFunction((k) => localStorage.getItem(k) !== null, COMBINADA);
+    assert.deepEqual(await leer(p, COMBINADA), marca, `${donde}: la guarda ${donde2}`);
+  }
+  const rinde = await abrir("siete", { ...casos(9), ...clases(RESTO, 5) }), termina = await abrir("siete", { ...evaluacion, ...clases(RESTO.slice(0, -1), 5), ...clases([15], 5, 1) });
+  await rendir(rinde, true);
+  await ir(termina, `${RUTA}15/`);
+  assert.equal(await leer(termina, COMBINADA), null, `${donde}: todavía le falta un paso`);
+  // «termina» ya tenía la página abierta cuando salió el cambio: es también la pestaña vieja.
+  await version(termina, "recien");
+  await terminar(termina);
+  for (const [p, que] of [[rinde, "la evaluación"], [termina, "la clase"]]) {
+    const { marcas } = await leer(p, COMBINADA);
+    assert.deepEqual(marcas.map(({ fecha: _, ...m }) => m), [{ evaluadas: HASTA_7, terminadas: RESTO }], `${donde}: la guarda ${que}`);
+    assert.ok(Date.parse(marcas[0].fecha) >= AHORA, `${donde}: ${que}: con la fecha de hoy`);
+  }
+
+  // De 7 a 10 y de 7 a 15, también recién publicado: sigue aprobado con lo que habilita, y mirar no guarda nada más.
+  const p = abiertas["Mi avance"];
+  for (const [cual, n] of [["recien", 15], ["diez", 10], ["quince", 15]]) {
+    await version(p, cual);
+    await ver(p, `con la marca, ${cual}`, n);
+    assert.deepEqual(await leer(p, COMBINADA), marca, `${donde}, ${cual}: la marca no cambia`);
+    const antes = await todo(p);
+    await ver(p, `con la marca, ${cual}, otra vez`, n);
+    assert.deepEqual(await todo(p), antes, `${donde}, ${cual}: mirar no guarda nada`);
+  }
+  // Hace la nueva y no la aprueba: no pierde nada. La aprueba: cuenta esa.
+  await rendir(p, false);
+  await ver(p, "no aprueba la nueva", 15);
+  await p.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [CASOS, { intentos: [...evaluacion[CASOS].intentos, ...casos(2)[CASOS].intentos.map((x) => ({ ...x, cubre: LAS_15, version: "2" }))] }]);
+  await rendir(p, true);
+  await ir(p, `${RUTA}evaluarte/`);
+  await p.locator("#evaluarte-estado.ok").waitFor();
+  assert.equal((await p.locator("#evaluarte-estado").textContent()).startsWith(t.clases), true, `${donde}: aprobó la nueva`);
+  assert.deepEqual(await leer(p, COMBINADA), marca, `${donde}: y la marca queda`);
+
+  // Una primera visita después del cambio, entrando por cada página: se recupera con lo guardado.
+  for (const [cual, n, ruta] of [["diez", 10, `${CAMINO}/`], ["quince", 15, `${RUTA}evaluarte/`], ["quince", 15, "mi-avance/"]]) {
+    const tarde = await abrir(cual, completo);
+    await ir(tarde, ruta);
+    await tarde.waitForFunction((k) => localStorage.getItem(k) !== null, COMBINADA);
+    assert.deepEqual(await leer(tarde, COMBINADA), marca, `${donde}: primera visita tardía a ${ruta}`);
+    await ver(tarde, `primera visita tardía, ${cual}`, n);
+    await cerrar(tarde);
+  }
+  // Sin la fecha del cambio no se recupera; y con ella, no si faltaba una clase o la terminó después. La pestaña vieja tampoco vale.
+  const no = [
+    ["sin la fecha del cambio", "recien", completo],
+    ["faltaba una clase", "quince", { ...completo, ...clases([15], 5, 1) }],
+    ["terminó una después", "diez", { ...completo, ...clases([15], 1) }],
+    ["aprobó la evaluación después", "quince", { ...completo, [CLAVE]: { intentos: [{ ...prueba, fecha: hace(1), aprobado: true }] } }],
+  ];
+  for (const [que, cual, datos] of no) {
+    const q = await abrir(cual, datos);
+    await ver(q, que, null);
+    assert.equal(await leer(q, COMBINADA), null, `${donde}, ${que}: no guarda nada`);
+    await cerrar(q);
+  }
+  await ver(termina, "la pestaña vieja, antes de que esté la fecha del cambio", 15);
+  await version(termina, "quince");
+  await ver(termina, "la pestaña vieja", null);
+
+  // Dos dispositivos: en uno aprobó la evaluación y en el otro terminó las clases, y se juntan después del cambio. Con el respaldo y con la llave.
+  const uno = await abrir("quince", evaluacion), otro = await abrir("quince", clases(RESTO, 5));
+  await miAvance(otro);
+  await otro.locator("[data-crear]").click();
+  await otro.locator("[data-a-la-vista]").waitFor({ state: "visible" });
+  const link = await otro.locator("[data-link]").inputValue();
+  await ver(uno, "un dispositivo solo", null);
+  await uno.locator("#recuperar-link").fill(link);
+  await Promise.all([uno.waitForEvent("load"), uno.locator("#recuperar-link").press("Enter")]);
+  await ver(uno, "los dos dispositivos, con la llave", 15);
+  assert.deepEqual(await leer(uno, COMBINADA), marca, donde);
+  // La marca viaja en el respaldo, y gana la más vieja: la pestaña vieja la recibe y vuelve a valer.
+  const bajada = abiertas.Evaluarte.waitForEvent("download");
+  await miAvance(abiertas.Evaluarte);
+  await abiertas.Evaluarte.locator("[data-bajar]").click();
+  const buffer = readFileSync(await (await bajada).path());
+  await miAvance(termina);
+  await Promise.all([termina.waitForEvent("load"), termina.locator("[data-subir]").setInputFiles({ name: "avance.json", mimeType: "application/json", buffer })]);
+  await ver(termina, "la pestaña vieja, con el respaldo de quien ya había cumplido", 15);
+  assert.deepEqual(await leer(termina, COMBINADA), marca, `${donde}: gana la más vieja`);
+
+  assert.deepEqual(errores, [], donde);
+  await cerrar(...Object.values(abiertas), rinde, termina, uno, otro);
+  console.log(`ok el aprobado combinado se conserva al ampliar la evaluación (${donde})`);
+}

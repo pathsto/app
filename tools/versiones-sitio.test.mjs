@@ -184,7 +184,7 @@ test("una versión que medía todo lo de hoy y algo más: lo dice sin hablar de 
   assert.equal(avisoDePrueba(r, [prueba(6, 5), prueba(4, 3, { version: "3" })], []), undefined, "si solo cambió el mínimo, no hay aviso");
 });
 
-// Los textos que ve quien aprobó la prueba de antes. aprobado: el tramo, o lo que pide la evaluación. falta: lo que le falta de ella.
+// Los textos que ve quien aprobó la prueba de antes. aprobado: el tramo. falta: lo que le falta de ella.
 const traduce = (i) => crearTraductor(i, JSON.parse(readFileSync(new URL(`../site/src/textos/${i}.json`, import.meta.url), "utf8")));
 const CONOCIDA = { tipo: "anterior", clases: clases(7) }, OPCIONAL = { es: "Si querés, podés hacer la prueba actual. Si no la aprobás, no perdés lo que ya tenés.", en: "You can take the current test if you like. If you don’t pass, you keep what you already have." };
 const VF = "verdadero-falso";
@@ -213,7 +213,8 @@ test("la prueba actual es opcional solo con el tramo aprobado, y si la de antes 
     const t = traduce(i), solo = textoAvisoPrueba(t, a);
     // Aprobado, también por terminar las clases antes de que hubiera evaluación.
     for (const falta of [[], [VF], [VF, "casos"]]) assert.equal(avisoDeHoy(t, a, true, falta), `${solo} ${OPCIONAL[i]}`);
-    assert.equal(avisoDeHoy(t, a, false, ["casos"]), solo);
+    // Faltan los casos, o clases que la evaluación no cubre.
+    for (const falta of [["casos"], []]) assert.equal(avisoDeHoy(t, a, false, falta), solo);
   }
   for (const [aprobado, falta] of [[true, []], [false, ["casos"]]]) assert.equal(avisoDeHoy(traduce("es"), { tipo: "mas" }, aprobado, falta), "Prueba aprobada con una versión anterior. La actual no suma nada nuevo, así que no hace falta que la hagas.");
 });

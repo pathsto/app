@@ -285,12 +285,12 @@ export function datosDeHoy(regla: ReglaEvaluacion, vf: Intento[], lista: Intento
 }
 
 /**
- * El aviso, y qué pasa con la prueba de hoy. Con lo que pide la evaluación ya cumplido, o el tramo aprobado de otra forma, es opcional. Si
- * falta aprobarla, lo dice. Si la de antes alcanza y falta otra cosa, ninguna de las dos.
+ * El aviso, y qué pasa con la prueba de hoy. Con el tramo aprobado es opcional. Sin él, si falta aprobarla, lo dice; si lo que falta es
+ * otra cosa (los casos, o clases que la evaluación no cubre), ninguna de las dos.
  */
 export function avisoDeHoy(t: T, a: AvisoPrueba, aprobado: boolean, falta: Falta[]): string {
   if (a.tipo === "mas") return textoAvisoPrueba(t, a);
-  if (aprobado || !falta.length) return `${textoAvisoPrueba(t, a)} ${t("evaluarte.vf.version.actual")}`;
+  if (aprobado) return `${textoAvisoPrueba(t, a)} ${t("evaluarte.vf.version.actual")}`;
   return textoAvisoPrueba(t, a, falta.includes("verdadero-falso"));
 }
 

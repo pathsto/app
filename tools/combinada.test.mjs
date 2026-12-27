@@ -164,7 +164,7 @@ test("el registro de lo que se pedía sale del contenido de antes", (t) => {
     for (const { numero } of clases) { mkdirSync(join(dir, "clases", `0${numero}-x`), { recursive: true }); writeFileSync(join(dir, "clases", `0${numero}-x`, "clase.json"), JSON.stringify({ pasos: PASOS.map((p) => ({ id: p })) })); }
   };
   armar({ clases: [2, 1] }, [{ numero: 1 }, { numero: 2 }, { numero: 3 }, { numero: 4, nivel: "profundizar" }]);
-  assert.deepEqual(programaDe(dir, CAMBIO), { de: "2", a: "3", hasta: CAMBIO, evaluadas: [1, 2], clases: { 3: PASOS, 4: PASOS } });
+  assert.deepEqual(programaDe(dir, CAMBIO, false, "c"), { de: "2", a: "3", ambito: "c", hasta: CAMBIO, evaluadas: [1, 2], clases: { 3: PASOS, 4: PASOS } });
   assert.deepEqual(programaDe(dir, CAMBIO, true).clases, { 3: PASOS }, "con los niveles prendidos, sin las de profundizar");
   assert.throws(() => programaDe(dir, "2026-12-20"), /fecha con hora/);
   armar({ clases: [1] }, [{ numero: 1 }, { numero: 2, nivel: "profundizar" }]);

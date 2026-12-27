@@ -31,7 +31,7 @@ try {
     if (nombre === "versiones") assert.deepEqual(ampliarConVersiones(camino).versiones.map((v) => v.clases), [HASTA_7, LAS_15]);
     // Lo que la app sabe de cada una: la de 1 a 10 ya publicada sin versiones, y la ampliación de la que las tiene.
     const programas = join(tmp, `${nombre}.json`);
-    writeFileSync(programas, JSON.stringify(nombre === "versiones" ? { [`${AMBITO}/${TRAMO}`]: [{ de: "1", a: "2", hasta: "2000-01-01T00:00:00Z", evaluadas: HASTA_7, clases: {} }] } : { publicadas: { [`${AMBITO}/${TRAMO}`]: nombre === "ampliada" ? LAS_15 : clases } }));
+    writeFileSync(programas, JSON.stringify(nombre === "versiones" ? { [`${AMBITO}/${TRAMO}`]: [{ de: "1", a: "2", ambito: AMBITO, hasta: "2000-01-01T00:00:00Z", evaluadas: HASTA_7, clases: {} }] } : { publicadas: { [`${AMBITO}/${TRAMO}`]: nombre === "ampliada" ? LAS_15 : clases } }));
     const env = { ...process.env, CONTENT_DIR: camino, BASES: "tools/ejemplo-base", CAPSULAS: "", ATAJOS: "", PROGRAMAS_HISTORICOS: programas };
     for (const v of ["CAMINOS", "CARRERAS"]) delete env[v];
     execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", (sitios[nombre] = join(tmp, `dist-${nombre}`))], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });

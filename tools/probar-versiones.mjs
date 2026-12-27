@@ -270,7 +270,7 @@ async function probar(navegador, base, pre, width, caso) {
   await M.context().close();
 
   // El borrador de antes sigue en la lista de hoy, cada frase en su casilla. La de la que ya no está se lee aparte.
-  const E = await abrir({ [`${CLAVE}:borrador`]: { caso: "A", confianza: [2, 4], marcadas: [0, 3, 4], frases: { 0: frase(0), 3: frase(3), 4: frase(4) } } });
+  const E = await abrir({ [`${CLAVE}:borrador`]: { caso: "A", consignas: { A: "0a1b2c3d" }, confianza: [2, 4], marcadas: [0, 3, 4], frases: { 0: frase(0), 3: frase(3), 4: frase(4) } } });
   const viejo = await leer(E, "borrador"), frases = (p) => p.locator("[data-frase]").evaluateAll((xs) => xs.map((x) => x.value));
   await ir(E, EVALUARTE);
   assert.deepEqual(await frases(E), ["", frase(0), "", "", frase(3)], `${caso}: las frases del borrador`);
@@ -285,6 +285,7 @@ async function probar(navegador, base, pre, width, caso) {
   await E.locator('[data-frase="3"]').fill("de hoy");
   await E.reload();
   assert.deepEqual(await frases(E), ["", frase(0), "", "de hoy", frase(3)], `${caso}: el borrador de hoy`);
+  assert.deepEqual((await leer(E, "borrador:2")).consignas, { A: "0a1b2c3d" }, `${caso}: qué texto del caso se estaba resolviendo`);
   assert.deepEqual((await leer(E, "borrador")).frases, { ...viejo.frases, 1: "desde la pestaña vieja" }, `${caso}: el de antes`);
   // Las dos guardan un intento: cada uno se lee con su lista.
   await cotejar(vieja2, "A", [0, 1, 3, 4]);

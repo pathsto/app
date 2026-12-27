@@ -159,6 +159,11 @@ async function probar(navegador, base, pre, width, caso) {
   await q.locator("#lista-vaciar").click();
   await resolver(q, "A2", "de hoy");
   assert.equal(await avisaElUltimo(q), false, `${caso}: con la lista vaciada`);
+  // La lista guardada como antes, sin borrador, también es de antes.
+  await poner(q, `${CLAVE}:lista`, [0]);
+  await evaluarte(q);
+  await resolver(q, "A2", "sobre la lista de antes");
+  assert.equal(await avisaElUltimo(q), dice.aviso, `${caso}: la lista de antes`);
   await q.context().close();
 
   // Con la traducción atrasada, en inglés no está el caso nuevo y el otro muestra el texto de antes. El borrador no se desarma, y lo
@@ -181,6 +186,14 @@ async function probar(navegador, base, pre, width, caso) {
     await enEs();
     await resolver(a, "A", "con el texto de hoy");
     assert.equal(await avisaElUltimo(a), false, caso);
+    // Empezado con el texto de antes y terminado donde está el de hoy: sigue sin saberse.
+    await evaluarte(a);
+    await a.locator("#lista-caso").selectOption("A");
+    await a.locator("textarea[data-frase]").first().fill("empezada con el de antes");
+    await enEs();
+    await a.locator("textarea[data-frase]").nth(1).fill("terminada con el de hoy");
+    await a.locator("#lista-guardar").click();
+    assert.equal(await avisaElUltimo(a), DICE[""].aviso, `${caso}: empezado con la traducción atrasada`);
     await a.context().close();
   }
 
@@ -200,6 +213,7 @@ async function probar(navegador, base, pre, width, caso) {
   await resolver(p, "A3", "del caso nuevo");
   const [nuevo] = (await leer(p, INTENTOS)).intentos;
   assert.deepEqual([nuevo.caso, nuevo.casillas, nuevo.confianza], ["A3", { 0: "del caso nuevo" }, []], `${caso}: el intento del caso nuevo`);
+  assert.match(nuevo.id, /~c[0-9a-f]{8}$/, `${caso}: con lo viejo aparte, se empieza de cero`);
   assert.equal(await avisaElUltimo(p), false, `${caso}: un caso nuevo no avisa`);
   await evaluarte(p);
   assert.deepEqual(await sueltas(), aparte, `${caso}: después de guardar y recargar siguen a la vista`);

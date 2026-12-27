@@ -2,8 +2,8 @@
 // ficticios usan el mismo tramo común, sin evaluación, con dos clases esenciales y una para profundizar. El sitio se arma dos
 // veces, con los niveles de «prendido» prendidos y apagados, y las dos versiones se sirven en la misma dirección, así el
 // navegador conserva lo guardado como si se hubiera vuelto a publicar. «apagado» no los prende nunca.
-// Después, el tramo común cambia: la clase para profundizar pasa a esencial, se suman otras o las dos cosas. Cada cambio también se
-// arma prendido y apagado: el tramo sigue aprobado y se avisa qué cambió.
+// Después, el tramo común cambia: la clase para profundizar pasa a esencial, se suman otras, una evaluación o varias cosas. El tramo
+// sigue aprobado y se avisa qué cambió, con los niveles prendidos y apagados. La evaluación no se da por hecha.
 // No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan.
 // Uso: node tools/probar-activacion.mjs [carpeta con las versiones ya armadas] [motor]
 import assert from "node:assert/strict";
@@ -31,13 +31,19 @@ const VERSIONES = {
   "nueva-con": { comun: [E, E, P, E, P, `${E} sin publicar`], prendido: true },
   "nueva-sin": { comun: [E, E, P, E, P, `${E} sin publicar`] },
   "mezcla-con": { comun: [E, E, E, E], prendido: true },
+  // Se suma una evaluación: del tramo entero, junto con una clase, o solo de la 1 y la 2, también con una clase.
+  "evaluacion-con": { comun: ANTES, prendido: true, evaluacion: {} },
+  "evaluacion-sin": { comun: ANTES, evaluacion: {} },
+  "evaluacion-clase-con": { comun: [E, E, P, E], prendido: true, evaluacion: {} },
+  "evaluacion-algunas-con": { comun: [E, E, P, E], prendido: true, evaluacion: { clases: [1, 2] } },
 };
 
 /** Los dos caminos y su base. En los dos, «sigue» pide «comun»; «alterna» lo pide solo con los niveles apagados. */
-function contenido(dir, comun) {
+function contenido(dir, comun, evaluacion) {
   const base = join(dir, "base"), clase = join(tools, "ejemplo-base/materias/leer/clases/01-leer-un-aviso");
   cpSync(join(tools, "ejemplo-base"), base, { recursive: true });
-  const crear = (tramo, id, niveles) => {
+  const deEjemplo = join(tools, "ejemplo-base/materias/leer");
+  const crear = (tramo, id, niveles, evaluacion) => {
     mkdirSync(tramo, { recursive: true });
     cpSync(join(tools, "ejemplo-base/materias/leer/recursos.json"), join(tramo, "recursos.json"));
     const clases = niveles.map((x, i) => {
@@ -48,10 +54,11 @@ function contenido(dir, comun) {
       editar(join(tramo, "clases", carpeta, "clase.json"), (c) => { c.id = `${id}/0${i + 1}`; c.titulo = `Clase ${i + 1} de ${id} (ficticia)`; });
       return { numero: i + 1, titulo: `Clase ${i + 1} de ${id} (ficticia)`, carpeta, ...(nivel ? { nivel } : {}) };
     });
-    writeFileSync(join(tramo, "tramo.json"), JSON.stringify({ id, titulo: `Tramo ${id} (ficticio)`, version: "0.1.0", objetivo: "Probar los niveles.", niveles: niveles[0] ? "marcados" : "sin-cambios", clases }));
+    if (evaluacion) cpSync(join(deEjemplo, "evaluacion"), join(tramo, "evaluacion"), { recursive: true });
+    writeFileSync(join(tramo, "tramo.json"), JSON.stringify({ id, titulo: `Tramo ${id} (ficticio)`, version: "0.1.0", objetivo: "Probar los niveles.", niveles: niveles[0] ? "marcados" : "sin-cambios", ...(evaluacion ? { evaluacion: { ...leerJson(join(deEjemplo, "materia.json")).evaluacion, ...evaluacion } } : {}), clases }));
   };
   rmSync(join(base, "materias"), { recursive: true });
-  crear(join(base, "tramos/comun"), "comun", comun);
+  crear(join(base, "tramos/comun"), "comun", comun, evaluacion);
   editar(join(base, "base.json"), (b) => { delete b.materias; b.tramos = [{ id: "comun", titulo: "Tramo comun (ficticio)", requiere: [] }]; });
   const { repo } = leerJson(join(base, "base.json"));
   return { base, caminos: ["prendido", "apagado"].map((id) => {
@@ -69,8 +76,8 @@ const dir = armados ? resolve(armados) : tmp;
 let srv;
 try {
   if (tmp) {
-    for (const [cual, { comun, prendido }] of Object.entries(VERSIONES)) {
-      const { base, caminos } = contenido(join(tmp, "contenido", cual), comun);
+    for (const [cual, { comun, prendido, evaluacion }] of Object.entries(VERSIONES)) {
+      const { base, caminos } = contenido(join(tmp, "contenido", cual), comun, evaluacion);
       const env = { ...process.env, CAMINOS: caminos.join(), BASES: base, CAPSULAS: "", ATAJOS: "", NIVELES_DE_PRUEBA: prendido ? caminos[0] : "" };
       for (const v of ["CARRERAS", "CONTENT_DIR"]) delete env[v];
       execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", join(tmp, cual)], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
@@ -144,9 +151,10 @@ async function probar(navegador, base, pre, width, caso) {
   };
   /**
    * Con la 1 y la 2 terminadas, el tramo sigue aprobado en «prendido», con lo que habilita, y dice qué cambió: corto en el
-   * cuadrado y en el camino, y con cada clase y su enlace en la lista de Mi avance. corto: null si no avisa nada.
+   * cuadrado y en el camino, y con cada cosa y su enlace en la lista de Mi avance. corto: null si no avisa nada. evaluacion: si se
+   * sumó una y no la pasó. otro: cómo están «comun» y «sigue» en el otro camino, que no gana nada.
    */
-  const cambio = async (page, cual, corto, clases = [], camino = en ? "Passed" : "Aprobado") => {
+  const cambio = async (page, cual, corto, clases = [], { evaluacion = false, otro = ["en-curso", "bloqueada"] } = {}) => {
     await version(page, cual);
     const antes = await guardado(page);
     await ir(page, "mi-avance/");
@@ -154,29 +162,49 @@ async function probar(navegador, base, pre, width, caso) {
     const cuadro = (camino, id) => page.locator(`#carrera-${camino} .gufa-cuadro[data-id="${id}"]`);
     const estados = [["prendido", "comun"], ["prendido", "sigue"], ["apagado", "comun"], ["apagado", "sigue"]];
     const clase = async ([camino, id]) => (await cuadro(camino, id).getAttribute("class")).split(" ").find((x) => ["aprobada", "en-curso", "disponible", "bloqueada"].includes(x));
-    assert.deepEqual(await Promise.all(estados.map(clase)), ["aprobada", "disponible", "en-curso", "bloqueada"], `${caso}: ${cual}: sigue aprobado y habilita, solo en ese camino`);
+    assert.deepEqual(await Promise.all(estados.map(clase)), ["aprobada", "disponible", ...otro], `${caso}: ${cual}: sigue aprobado y habilita, solo en ese camino`);
     const etiqueta = await cuadro("prendido", "comun").getAttribute("aria-label");
     const lista = page.locator('#carrera-prendido .gufa-avance-lista li[data-id="comun"] [data-estado]'), largo = await lista.textContent();
     if (corto) assert.ok(etiqueta.endsWith(` 1. ${corto}.`), `${caso}: ${cual}: ${etiqueta}`);
-    for (const texto of corto ? [largo] : [largo, etiqueta]) assert.equal((en ? /still passed/ : /Tu aprobado no cambia/).test(texto), !!corto, `${caso}: ${cual}: ${texto}`);
+    for (const texto of corto ? [largo] : [largo, etiqueta]) assert.equal((en ? /still counts as passed|your pass doesn’t change/ : /[Tt]u aprobado no cambia/).test(texto), !!corto, `${caso}: ${cual}: ${texto}`);
     const enlaces = await lista.locator("a").evaluateAll((as) => as.map((a) => [a.pathname, a.textContent]));
-    assert.deepEqual(enlaces.map(([ruta]) => ruta), clases.map((n) => `${pre}/prendido/tramos/comun/0${n}/`), `${caso}: ${cual}: enlaza cada clase`);
+    assert.deepEqual(enlaces.map(([ruta]) => ruta), [...clases.map((n) => `0${n}`), ...(evaluacion ? ["evaluarte"] : [])].map((x) => `${pre}/prendido/tramos/comun/${x}/`), `${caso}: ${cual}: enlaza cada cosa`);
     for (const [i, [ruta, texto]] of enlaces.entries()) {
-      assert.ok(texto.includes(`Clase ${clases[i]} de comun (ficticia)`), texto);
+      assert.ok(texto.includes(i < clases.length ? `Clase ${clases[i]} de comun (ficticia)` : en ? "An assessment" : "una evaluación"), texto);
       assert.equal(await page.evaluate(async (ruta) => (await fetch(ruta)).status, ruta), 200, ruta);
     }
     await page.locator("#carrera-prendido .gufa-avance-lista").evaluate((x) => { x.open = true; });
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: ${cual}: Mi avance se desborda`);
+    assert.ok(await page.locator("#carrera-prendido").evaluate((x) => x.scrollWidth <= x.clientWidth && x.getBoundingClientRect().right <= innerWidth), `${caso}: ${cual}: el camino se desborda en Mi avance`);
     await ir(page, "prendido/");
     const senal = page.locator('[data-tramo="comun"] .gufa-camino-tramo-hecho');
-    assert.equal(await senal.textContent(), corto ?? camino, `${caso}: ${cual}: el camino`);
+    assert.equal(await senal.textContent(), corto ?? (en ? "Passed" : "Aprobado"), `${caso}: ${cual}: el camino`);
     assert.ok(await senal.isVisible());
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: ${cual}: el camino se desborda`);
     assert.deepEqual(await guardado(page), antes, `${caso}: ${cual}: mirar no cambia nada`);
   };
+  /** Lo que dice arriba Evaluarte: en «prendido», que la evaluación es opcional; en el otro camino, lo que falta. */
+  const evaluarte = async (page, que) => {
+    for (const camino of ["prendido", "apagado"]) {
+      await ir(page, `${camino}/tramos/comun/evaluarte/`);
+      const caja = page.locator("#evaluarte-estado"), aprobado = camino === "prendido" && que === "opcional";
+      await caja.waitFor({ state: "visible" });
+      const dice = await caja.textContent(), opcional = en ? "You already passed this stage in this path by finishing its classes. This assessment is optional for you." : "Ya aprobaste este tramo en este camino, por terminar sus clases. Esta evaluación es opcional para vos.";
+      assert.deepEqual([dice === opcional, await caja.evaluate((x) => x.classList.contains("ok")), await caja.evaluate((x) => x.previousElementSibling.id === "regla-titulo")], Array(3).fill(aprobado), `${caso}: Evaluarte en ${camino}: ${dice}`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: Evaluarte se desborda`);
+    }
+  };
+  /** Corrige la prueba del tramo: todo «No sé» (no aprueba) o todo bien. */
+  const rendir = async (page, bien) => {
+    await ir(page, "prendido/tramos/comun/evaluacion/?completa");
+    await page.locator("#vf.listo").waitFor();
+    for (const li of await page.locator(".gufa-vf-afirmacion:visible").all()) await li.locator(`input[value="${bien ? await li.getAttribute("data-correcta") : 2}"]`).check();
+    await page.locator("#vf-corregir").click();
+    await page.locator("#vf-resultado").waitFor({ state: "visible" });
+  };
   const AVISOS = en
-    ? { existente: "Passed · 1 class is now essential", nueva: "Passed · 1 new class was added", mezcla: "Passed · 2 more classes are now essential" }
-    : { existente: "Aprobado · 1 clase pasó a ser esencial", nueva: "Aprobado · Se sumó 1 clase nueva", mezcla: "Aprobado · Ahora hay 2 clases esenciales más" };
+    ? { existente: "Passed\u00a0· 1 class is now essential", nueva: "Passed\u00a0· 1 new class was added", mezcla: "Passed\u00a0· 2 more classes are now essential", evaluacion: "Passed\u00a0· An assessment was added", cambios: "Passed\u00a0· The stage has changed" }
+    : { existente: "Aprobado\u00a0· 1 clase pasó a ser esencial", nueva: "Aprobado\u00a0· Se sumó 1 clase nueva", mezcla: "Aprobado\u00a0· Ahora hay 2 clases esenciales más", evaluacion: "Aprobado\u00a0· Se sumó una evaluación", cambios: "Aprobado\u00a0· Hay cambios en el tramo" };
+  const CON = { evaluacion: true };
   const tramos = (comun, sigue, alterna) => ({ comun, sigue, alterna });
   const mes = new Intl.DateTimeFormat(en ? "en" : "es", { dateStyle: "long" });
 
@@ -221,6 +249,54 @@ async function probar(navegador, base, pre, width, caso) {
   await cambio(A, "mezcla-con", AVISOS.mezcla, [3, 4]);
   await cambio(A, "sin", null);
 
+  // Se suma una evaluación: sigue aprobado, avisa que es opcional y no la da por hecha.
+  const D = await abrir();
+  await ir(D, "mi-avance/");
+  await D.evaluate((datos) => { for (const [k, v] of Object.entries(datos)) localStorage.setItem(k, v); }, antes);
+  await cambio(D, "evaluacion-con", AVISOS.evaluacion, [], CON);
+  await evaluarte(D, "opcional");
+  await cambio(D, "evaluacion-sin", AVISOS.evaluacion, [], CON);
+  await evaluarte(D, "opcional");
+  await cambio(D, "evaluacion-clase-con", AVISOS.cambios, [4], CON);
+  await cambio(D, "evaluacion-algunas-con", AVISOS.cambios, [4], CON);
+  assert.deepEqual(Object.keys(await guardado(D)).filter((k) => k.includes("/evaluacion")), [], `${caso}: ninguna evaluación hecha`);
+  // La hace y no la pasa: conserva el aprobado y el aviso.
+  await rendir(D, false);
+  await cambio(D, "evaluacion-con", AVISOS.evaluacion, [], CON);
+  await evaluarte(D, "opcional");
+  const EVALUACION = `gufa:${AMBITO}:comun/evaluacion`;
+  assert.equal((await guardado(D))[`${EVALUACION}:aprobada`], undefined, `${caso}: no la pasó`);
+  // La pasa: sale el aviso. Si queda una clase nueva, vuelve al de las clases.
+  await ir(D, "prendido/tramos/comun/evaluarte/");
+  await D.evaluate((k) => {
+    const { criterios, pares: [{ caso, variante }] } = JSON.parse(document.querySelector("[data-regla]").dataset.regla);
+    const casillas = Object.fromEntries(criterios.flatMap((c) => c.logrado).map((n) => [n, "porque sí"]));
+    localStorage.setItem(k, JSON.stringify({ intentos: [caso, variante].map((c, i) => ({ id: `intento-${c}`, caso: c, fecha: new Date(Date.now() - (5 - i * 2) * 86_400_000).toISOString(), casillas, confianza: [] })) }));
+  }, `${EVALUACION}:intentos`);
+  await rendir(D, true);
+  assert.ok((await guardado(D))[`${EVALUACION}:aprobada`], `${caso}: la pasó`);
+  await cambio(D, "evaluacion-con", null, [], { otro: ["aprobada", "disponible"] });
+  assert.match(await D.locator('[data-tramo="comun"] .gufa-camino-tramo-hecho').textContent(), en ? /^Passed$/ : /^Aprobado$/, `${caso}: aprobado por la evaluación, sin aviso`);
+  await cambio(D, "evaluacion-clase-con", AVISOS.nueva, [4], { otro: ["aprobada", "disponible"] });
+  await version(D, "evaluacion-algunas-con");
+  await ir(D, "mi-avance/");
+  await D.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
+  await cambio(D, "evaluacion-algunas-con", AVISOS.nueva, [4]);
+  assert.deepEqual(await marca(D), alTerminar, `${caso}: la aprobación por las clases no cambia`);
+  await D.context().close();
+
+  // Quien no había terminado se rige por la evaluación, también si termina las clases después o si vuelve tarde y no tenía la marca.
+  const F = await abrir();
+  await version(F, "evaluacion-con");
+  await ir(F, "prendido/");
+  for (const clase of ["01", "02"]) {
+    await pasos(F, clase);
+    await estado(F, `con evaluación, hasta la ${clase}`, { prendido: tramos("en-curso", "bloqueada", "disponible"), apagado: tramos("en-curso", "bloqueada", "bloqueada") }, true);
+    assert.equal(await marca(F), null, `${caso}: con evaluación no se guarda por las clases`);
+  }
+  await evaluarte(F, "falta");
+  await F.context().close();
+
   // Otro dispositivo, con los niveles apagados: con el archivo y con la llave.
   await version(A, "sin");
   await ir(A, "mi-avance/");
@@ -234,6 +310,7 @@ async function probar(navegador, base, pre, width, caso) {
   assert.deepEqual(await marca(B), alTerminar, `${caso}: con el archivo`);
   await estado(B, "restaurado de un archivo", APAGADO, false);
   await cambio(B, "existente-con", AVISOS.existente, [3]);
+  await cambio(B, "evaluacion-sin", AVISOS.evaluacion, [], CON);
   await A.locator("[data-crear]").click();
   await A.locator("[data-a-la-vista]").waitFor({ state: "visible" });
   const link = await A.locator("[data-link]").inputValue();
@@ -245,6 +322,7 @@ async function probar(navegador, base, pre, width, caso) {
   assert.deepEqual(await marca(C), alTerminar, `${caso}: con la llave`);
   await estado(C, "recuperado con la llave", APAGADO, false);
   await cambio(C, "mezcla-con", AVISOS.mezcla, [3, 4]);
+  await cambio(C, "evaluacion-con", AVISOS.evaluacion, [], CON);
 
   // Al terminar cada una, sale del aviso. Sin ninguna, no hay aviso, y el tramo está terminado.
   await version(B, "mezcla-con");
@@ -259,7 +337,7 @@ async function probar(navegador, base, pre, width, caso) {
   assert.equal(await B.locator('#carrera-prendido .gufa-avance-lista li[data-id="comun"] [data-estado] a').count(), 0, `${caso}: sin aviso`);
 
   // Apagado, una clase nueva también se avisa. Acá cuentan todas las publicadas que no estaban: la 4 y la 5.
-  await cambio(C, "nueva-sin", en ? "Passed · 2 new classes were added" : "Aprobado · Se sumaron 2 clases nuevas", [4, 5]);
+  await cambio(C, "nueva-sin", en ? "Passed\u00a0· 2 new classes were added" : "Aprobado\u00a0· Se sumaron 2 clases nuevas", [4, 5]);
   await version(C, "sin");
 
   // Salir la borra con lo demás, y no vuelve.
@@ -270,6 +348,9 @@ async function probar(navegador, base, pre, width, caso) {
   await version(C, "con");
   await estado(C, "después de salir", { prendido: tramos("disponible", "bloqueada", "disponible"), apagado: tramos("disponible", "bloqueada", "bloqueada") }, true);
   assert.equal(await marca(C), null, `${caso}: salir la borra`);
+  await version(C, "evaluacion-con");
+  await estado(C, "después de salir, con evaluación", { prendido: tramos("disponible", "bloqueada", "disponible"), apagado: tramos("disponible", "bloqueada", "bloqueada") }, true);
+  await version(C, "con");
 
   // Lo terminado antes de prender: se guarda al abrir el camino. Y si se terminó todo, los dos caminos lo aprueban.
   for (const clase of ["01", "02"]) await pasos(C, clase);

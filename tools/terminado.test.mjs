@@ -44,7 +44,7 @@ test("también con los niveles apagados: terminar todas las clases queda, aunque
   guardarTerminado("a", apagado, hechas(1, 2, 3));
   assert.deepEqual(terminadoLocal("a", "comun"), [{ fecha: G, clases: [1, 2, 3], programa: [1, 2, 3] }]);
   const mas = estado("a", tramo([1, 2, 3, 4]), 1, 2, 3);
-  assert.deepEqual([mas.estado, avisoCorto(es, mas.programaAnterior)], ["aprobada", "Aprobado · Se sumó 1 clase nueva"]);
+  assert.deepEqual([mas.estado, avisoCorto(es, mas.programaAnterior)], ["aprobada", "Aprobado\u00a0· Se sumó 1 clase nueva"]);
 });
 
 test("nunca por una lista vacía: sin clases, esenciales sin publicar o sin terminar", () => {
@@ -63,19 +63,19 @@ test("nunca por una lista vacía: sin clases, esenciales sin publicar o sin term
 test("si después cambia lo que pide, sigue aprobado y avisa qué cambió", () => {
   guardarTerminado("a", prendido, hechas(1, 2));
   const en = (m, ...ns) => { const a = estado("a", m, 1, 2, ...ns); return [a.estado, avisoCorto(es, a.programaAnterior)]; };
-  assert.deepEqual(en(tramo([1, 2, 3], [])), ["aprobada", "Aprobado · 1 clase pasó a ser esencial"]);
-  assert.deepEqual(en(tramo([1, 2, 3, 4], [3])), ["aprobada", "Aprobado · Se sumó 1 clase nueva"], "una esencial nueva");
-  assert.deepEqual(en(tramo([1, 2, 3, 4, 5], [3])), ["aprobada", "Aprobado · Se sumaron 2 clases nuevas"]);
-  assert.deepEqual(en(tramo([1, 2, 3, 4], [])), ["aprobada", "Aprobado · Ahora hay 2 clases esenciales más"], "una que ya estaba y una nueva");
+  assert.deepEqual(en(tramo([1, 2, 3], [])), ["aprobada", "Aprobado\u00a0· 1 clase pasó a ser esencial"]);
+  assert.deepEqual(en(tramo([1, 2, 3, 4], [3])), ["aprobada", "Aprobado\u00a0· Se sumó 1 clase nueva"], "una esencial nueva");
+  assert.deepEqual(en(tramo([1, 2, 3, 4, 5], [3])), ["aprobada", "Aprobado\u00a0· Se sumaron 2 clases nuevas"]);
+  assert.deepEqual(en(tramo([1, 2, 3, 4], [])), ["aprobada", "Aprobado\u00a0· Ahora hay 2 clases esenciales más"], "una que ya estaba y una nueva");
   // Lo que no avisa: una nueva para profundizar, y una sin publicar hasta que se pueda abrir.
   assert.deepEqual(en(tramo([1, 2, 3, 4], [3, 4])), ["aprobada", null]);
   assert.deepEqual(en(tramo([1, 2, 3], [3], { clasesEnPrograma: 4 })), ["aprobada", null]);
   assert.deepEqual(en(tramo([1, 2, 3], undefined, { clasesEnPrograma: 4 })), ["aprobada", null]);
   // Apagados: las que eran para profundizar no entran en el aviso. Una nueva, sí.
   assert.deepEqual(en(apagado), ["aprobada", null]);
-  assert.deepEqual(en(tramo([1, 2, 3, 4])), ["aprobada", "Aprobado · Se sumó 1 clase nueva"]);
+  assert.deepEqual(en(tramo([1, 2, 3, 4])), ["aprobada", "Aprobado\u00a0· Se sumó 1 clase nueva"]);
   // Al terminarlas, sale del aviso. Sin ninguna, no hay aviso.
-  assert.deepEqual(en(tramo([1, 2, 3, 4], []), 4), ["aprobada", "Aprobado · 1 clase pasó a ser esencial"]);
+  assert.deepEqual(en(tramo([1, 2, 3, 4], []), 4), ["aprobada", "Aprobado\u00a0· 1 clase pasó a ser esencial"]);
   assert.deepEqual(en(tramo([1, 2, 3, 4], []), 3, 4), ["aprobada", null]);
   // A una que ya se pedía se le sumó un paso: sigue aprobado, y no «pasó a ser esencial».
   assert.deepEqual(en({ ...prendido, clases: prendido.clases.map((c) => (c.numero === 2 ? { ...c, pasos: 3 } : c)) }), ["aprobada", null]);
@@ -99,17 +99,47 @@ test("el aviso largo nombra cada clase, en los dos idiomas", () => {
   assert.equal(dice(es, [3], []), "el HOY terminaste las clases que pedía para aprobarlo. Después, [la clase 3, «T3»], pasó a ser esencial. Tu aprobado no cambia, pero te conviene hacerla: lo que sigue puede darla por sabida.");
   assert.equal(dice(es, [], [17]), "el HOY terminaste las clases que pedía para aprobarlo. Después se sumó [la clase 17, «T17»]. Tu aprobado no cambia, pero te conviene hacerla: lo que sigue puede darla por sabida.");
   assert.equal(dice(es, [3, 5, 6], [17, 18]), "el HOY terminaste las clases que pedía para aprobarlo. Después, [la clase 3, «T3»], [la clase 5, «T5»], y [la clase 6, «T6»], pasaron a ser esenciales. Después se sumaron [la clase 17, «T17»], y [la clase 18, «T18»]. Tu aprobado no cambia, pero te conviene hacerlas: lo que sigue puede darlas por sabidas.");
-  assert.equal(dice(en, [3], []), "on HOY you finished the classes you needed to pass it. Later, [class 3, “T3”], became essential. You’re still passed, but it’s worth taking: what comes next may assume you know it.");
-  assert.equal(dice(en, [], [17]), "on HOY you finished the classes you needed to pass it. [Class 17, “T17”], was added later. You’re still passed, but it’s worth taking: what comes next may assume you know it.");
-  assert.equal(dice(en, [], [17, 18]), "on HOY you finished the classes you needed to pass it. [Class 17, “T17”], and [class 18, “T18”], were added later. You’re still passed, but they’re worth taking: what comes next may assume you know them.");
+  assert.equal(dice(en, [3], []), "on HOY you finished the classes you needed to pass it. Later, [class 3, “T3”], became essential. This stage still counts as passed, but the class is worth taking: what comes next may assume you know it.");
+  assert.equal(dice(en, [], [17]), "on HOY you finished the classes you needed to pass it. [Class 17, “T17”], was added later. This stage still counts as passed, but the class is worth taking: what comes next may assume you know it.");
+  assert.equal(dice(en, [], [17, 18]), "on HOY you finished the classes you needed to pass it. [Class 17, “T17”], and [class 18, “T18”], were added later. This stage still counts as passed, but the classes are worth taking: what comes next may assume you know them.");
+  const conEvaluacion = (t, nuevas) => avisoLargo(t, { fecha: F, esenciales: [], nuevas: nuevas.map(c), evaluacion: true }, "HOY").map((x) => (typeof x === "string" ? x : `[${x.texto}]`)).join("");
+  assert.equal(conEvaluacion(es, []), "el HOY terminaste las clases que pedía para aprobarlo. Después se sumó [una evaluación]. Para vos es opcional: tu aprobado no cambia, la hagas o no.");
+  assert.equal(conEvaluacion(en, []), "on HOY you finished the classes you needed to pass it. [An assessment] was added later. It’s optional for you: your pass doesn’t change, whether you take it or not.");
+  assert.equal(conEvaluacion(es, [4]), "el HOY terminaste las clases que pedía para aprobarlo. Después se sumó [la clase 4, «T4»]. Tu aprobado no cambia, pero te conviene hacerla: lo que sigue puede darla por sabida. Después se sumó [una evaluación]. Para vos es opcional: tu aprobado no cambia, la hagas o no.");
   const corto = (t, a, b) => avisoCorto(t, { esenciales: Array(a).fill(0), nuevas: Array(b).fill(0) });
-  assert.deepEqual([[1, 0], [2, 0], [0, 1], [0, 2], [1, 1], [0, 0]].map(([a, b]) => corto(en, a, b)), ["Passed · 1 class is now essential", "Passed · 2 classes are now essential", "Passed · 1 new class was added", "Passed · 2 new classes were added", "Passed · 2 more classes are now essential", null]);
-  assert.equal(corto(es, 2, 0), "Aprobado · 2 clases pasaron a ser esenciales");
+  assert.deepEqual([[1, 0], [2, 0], [0, 1], [0, 2], [1, 1], [0, 0]].map(([a, b]) => corto(en, a, b)), ["Passed\u00a0· 1 class is now essential", "Passed\u00a0· 2 classes are now essential", "Passed\u00a0· 1 new class was added", "Passed\u00a0· 2 new classes were added", "Passed\u00a0· 2 more classes are now essential", null]);
+  assert.equal(corto(es, 2, 0), "Aprobado\u00a0· 2 clases pasaron a ser esenciales");
 });
 
 test("una evaluación sin verdadero o falso ni casos no aprueba nada: cuentan las clases, y también queda guardado", () => {
   guardarTerminado("a", { ...prendido, evaluacion: { verdaderoFalso: false, pares: [] } }, hechas(1, 2));
   assert.deepEqual(terminadoLocal("a", "comun"), [{ fecha: G, clases: [1, 2], programa: [1, 2, 3] }]);
+});
+
+test("se suma una evaluación: sigue aprobado en ese camino y no se da por hecha; quien no había terminado se rige por ella", () => {
+  guardarTerminado("a", prendido, hechas(1, 2));
+  const regla = { verdaderoFalso: true, pares: [], criterios: [], esenciales: [] };
+  const con = (m, camino, ns, pasada, clases) => {
+    const a = avanceDeCarrera([{ ...m, evaluacion: { ...regla, ...(clases ? { clases } : {}) } }], (_, c) => (ns.includes(Number(c.slice(-1))) ? 2 : 0), () => ({ verdaderoFalso: pasada, intentos: [], desafios: [] }), false, (id) => terminadoLocal(camino, id)).get("comun");
+    return [a.estado, avisoCorto(es, a.programaAnterior), a.faltaEvaluacion.length];
+  };
+  const mas = tramo([1, 2, 3, 4], [3]), SE_SUMO = "Aprobado\u00a0· Se sumó una evaluación", CLASE = "Aprobado\u00a0· Se sumó 1 clase nueva", CAMBIOS = "Aprobado\u00a0· Hay cambios en el tramo";
+  for (const m of [prendido, apagado]) {
+    assert.deepEqual(con(m, "a", [1, 2], false), ["aprobada", SE_SUMO, 1]);
+    assert.deepEqual(con(m, "a", [1, 2], true), ["aprobada", null, 0], "la pasó: aprobado por la evaluación");
+    for (const ns of [[1], [1, 2]]) assert.deepEqual(con(m, "b", ns, false), ["en-curso", null, 1], "sin la marca, rige la evaluación");
+  }
+  // Con una clase nueva también: al resolver una cosa, queda el aviso de la otra.
+  for (const clases of [undefined, [1, 2]]) {
+    assert.deepEqual(con(mas, "a", [1, 2], false, clases), ["aprobada", CAMBIOS, 1]);
+    assert.deepEqual(con(mas, "a", [1, 2], true, clases), ["aprobada", CLASE, 0]);
+    assert.deepEqual(con(mas, "a", [1, 2, 4], false, clases), ["aprobada", SE_SUMO, 1]);
+    assert.deepEqual(con(mas, "a", [1, 2, 4], true, clases), ["aprobada", null, 0]);
+  }
+  assert.equal(con(mas, "b", [1, 2], true, [1, 2])[0], "en-curso", "el otro camino no gana la clase que falta");
+  // Desde que hay evaluación, terminar las clases no guarda nada.
+  guardarTerminado("b", { ...prendido, evaluacion: regla }, hechas(1, 2));
+  assert.deepEqual(terminadoLocal("b", "comun"), []);
 });
 
 test("con clases sin publicar: una para profundizar entra en el programa, y una esencial falta", () => {

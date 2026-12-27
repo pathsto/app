@@ -839,7 +839,7 @@ export function planConAvance(c: Carrera, idioma = original()): import("./avance
       href: urlEn(idioma)(c, ...(e ? ["tramos", m.id] : ["correlatividades"])) + (e ? "" : `#materia-${m.id}`),
       ambito: e?.ambito,
       clasesEnPrograma: e?.clases.length ?? 0,
-      clases: e ? e.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, numero: x.numero, pasos: clase(e, x, idioma).pasos.length, ...(usaEvaluacion(reglaEvaluacion(e)) ? {} : { titulo: x.titulo }) })) : [],
+      clases: e ? e.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, numero: x.numero, pasos: clase(e, x, idioma).pasos.length, titulo: x.titulo })) : [],
       ...(e?.clases.some(esProfunda) ? { profundizar: e.clases.filter(esProfunda).map((x) => x.numero) } : {}),
       ...(c.conNiveles ? { conNiveles: true as const } : {}),
       ...(e && reglaEvaluacion(e) ? { evaluacion: reglaEvaluacion(e) } : {}),

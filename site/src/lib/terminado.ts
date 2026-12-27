@@ -1,6 +1,6 @@
 // Un tramo sin evaluación se aprueba al terminar las clases que pide: todas o, con los niveles prendidos (docs/formato.md), las
 // esenciales. Apenas pasa, este navegador lo guarda en gufa:<camino>:<tramo>/terminado, y desde ahí queda aprobado, también si
-// el camino apaga los niveles, suma una clase o vuelve esencial una que no lo era.
+// el camino apaga los niveles, suma una clase o vuelve esencial una que no lo era, y si al tramo se le suma una evaluación.
 // Va por camino y no por base: las clases hechas se comparten, y la aprobación no, porque otro camino que usa el mismo tramo
 // puede pedir más.
 // Con «gufa:» y dos puntos, es parte del avance: viaja con «Llevar mi avance» y se borra con lo demás.
@@ -70,7 +70,7 @@ export function marcaDe(m: TramoDelPlan, hecha: (c: { id: string; pasos: number 
   return { fecha, clases: orden(piden.map((c) => c.numero)), programa: orden([...m.clases.map((c) => c.numero), ...(m.profundizar ?? [])]) };
 }
 
-/** Con una aprobación guardada: desde cuándo y qué clases publicadas, de las que pide hoy, le quedan por algo que cambió después. */
+/** Con una aprobación guardada: desde cuándo, qué clases publicadas, de las que pide hoy, le quedan por algo que cambió después y si se sumó una evaluación. */
 export interface ProgramaAnterior<C = unknown> {
   /** La fecha de la aprobación más vieja. */
   fecha: string;
@@ -79,6 +79,8 @@ export interface ProgramaAnterior<C = unknown> {
   esenciales: C[];
   /** No estaban en el programa. */
   nuevas: C[];
+  /** Se sumó una evaluación y todavía no la pasó (lo agrega avance.ts). La marca se guarda solo mientras no hay. */
+  evaluacion?: true;
 }
 
 export function programaAnterior<C extends { id: string; numero: number; pasos: number }>(m: TramoDelPlan & { clases: C[] }, marcas: MarcaTerminado[], hecha: (c: C) => boolean): ProgramaAnterior<C> | undefined {

@@ -140,10 +140,10 @@ Para revisar un camino como si estuviera prendido, sin tocar `caminos.json`: `no
 
 **Un tramo aprobado sigue aprobado.** Un tramo sin evaluación se aprueba al terminar las clases que pide: las esenciales o, con los niveles apagados, todas. Apenas pasa, el navegador lo guarda en `gufa:<camino>:<tramo>/terminado` (`site/src/lib/terminado.ts`): `{ marcas: [{ fecha, clases, programa }] }`, con las clases que pedía y todas las del programa.
 
-- Desde ahí queda aprobado, y lo que habilita también, si se apagan o se prenden los niveles, si se suma una clase o si una para profundizar pasa a ser esencial.
+- Desde ahí queda aprobado, y lo que habilita también, si se apagan o se prenden los niveles, si se suma una clase o una evaluación, o si una para profundizar pasa a ser esencial.
 - Lo guarda la página de la clase al completar el último paso. También el camino y Mi avance al abrirse, por si las clases se terminaron en dos dispositivos o antes de que existiera la marca. Si el programa cambió antes de eso, no hay marca y la clase nueva falta.
 - Va por camino. Las clases hechas se comparten con los demás caminos que usan el tramo, y la aprobación no, porque pueden pedir más.
-- Si después quedan clases por algo que cambió, un aviso lo dice, sin marcarlas como hechas (`site/src/lib/programa-anterior.ts`, textos en `avance.anterior`). El camino y el cuadrado de Mi avance dicen cuántas, y la lista de Mi avance las nombra con su enlace. Cada una sale al terminarla:
+- Si después queda algo por hacer porque el tramo cambió, un aviso lo dice, sin darlo por hecho (`site/src/lib/programa-anterior.ts`, textos en `avance.anterior`). El camino y el cuadrado de Mi avance dicen qué cambió, y la lista de Mi avance lo nombra con su enlace. Cada clase sale al terminarla, y la evaluación, al pasarla:
 
 | Qué cambió | Niveles prendidos | Niveles apagados |
 |---|---|---|
@@ -152,9 +152,11 @@ Para revisar un camino como si estuviera prendido, sin tocar `caminos.json`: `no
 | Las dos cosas | «Ahora hay 2 clases esenciales más» | Solo la nueva |
 | Se sumó una para profundizar | Sin aviso | Como cualquier clase nueva |
 | Se sumó una sin publicar | Sin aviso hasta que se publique | Igual |
+| Se sumó una evaluación | «Se sumó una evaluación» | Igual |
+| Una evaluación y alguna clase | «Hay cambios en el tramo» | Igual, si la clase es nueva |
 
 - No se guarda si queda sin terminar o sin publicar alguna de las que pide, ni si tiene una evaluación con verdadero o falso o casos: esa tiene [su propia marca](evaluacion.md#cuándo-cuenta-como-aprobado-para-vos).
-- Si a un tramo aprobado así se le suma después una evaluación, rige la regla de la evaluación y vuelve a «en curso».
+- Si a un tramo aprobado así se le suma después una evaluación, sigue aprobado en ese camino y la evaluación es opcional: figura sin hacer, Evaluarte lo dice arriba y no pasarla no cambia nada. A quien no lo había aprobado, le rige la evaluación. Tampoco hay marca para quien terminó las clases y volvió después de que se sumara.
 - Es parte del avance: viaja con «Llevar mi avance» y se borra al salir. De dos marcas iguales queda la fecha más vieja.
 - Límite: si la evaluación cubre solo algunas clases, lo que queda afuera no tiene marca. Hoy no hay ningún tramo así.
 

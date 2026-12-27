@@ -224,7 +224,7 @@
     "programa": "The syllabus: {clases}",
     "programaConDesafios": "The syllabus: {clases} and {desafios}",
     "aprobado": {
-      "one": "you finished its class, not counting the ones for going deeper.",
+      "one": "you finished its essential class.",
       "other": "you finished its {n} classes, not counting the ones for going deeper."
     },
     "disponible": "what it asks for and you haven’t passed yet is for going deeper.",
@@ -668,6 +668,7 @@
       "nota": "Each part counts on its own: doing very well in one does not make up for another one you are missing. This pass is for you, to know whether you are ready to move on: it is not a degree and it does not pass the {{camino}}.",
       "aprobada": "You have done it all: the {{tramo}} counts as passed for you.",
       "cuenta": "The {{tramo}} counts as passed for you.",
+      "porClases": "You already passed this {{tramo}} in this {{camino}} by finishing its classes. This assessment is optional for you.",
       "aprobadaAntes": "With what you’d done by {fecha}, you met what the assessment asked for. If anything was added later, it hasn’t been assessed.",
       "falta": "To pass this {{tramo}} you still need to:",
       "faltaVf": "pass the {{tramo}} quiz",
@@ -882,14 +883,16 @@
       "cuadrado": "{t}, step {n}. {aviso}.",
       "corto": {
         "esenciales": {
-          "one": "Passed · {n} class is now essential",
-          "other": "Passed · {n} classes are now essential"
+          "one": "Passed\u00a0· {n} class is now essential",
+          "other": "Passed\u00a0· {n} classes are now essential"
         },
         "nuevas": {
-          "one": "Passed · {n} new class was added",
-          "other": "Passed · {n} new classes were added"
+          "one": "Passed\u00a0· {n} new class was added",
+          "other": "Passed\u00a0· {n} new classes were added"
         },
-        "mezcla": "Passed · {n} more classes are now essential"
+        "mezcla": "Passed\u00a0· {n} more classes are now essential",
+        "evaluacion": "Passed\u00a0· An assessment was added",
+        "cambios": "Passed\u00a0· The {{tramo}} has changed"
       },
       "largo": {
         "aprobado": "on {fecha} you finished the classes you needed to pass it.",
@@ -904,9 +907,11 @@
         "clase": "class {n}, “{t}”",
         "y": "and",
         "motivo": {
-          "one": "You’re still passed, but it’s worth taking: what comes next may assume you know it.",
-          "other": "You’re still passed, but they’re worth taking: what comes next may assume you know them."
-        }
+          "one": "This {{tramo}} still counts as passed, but the class is worth taking: what comes next may assume you know it.",
+          "other": "This {{tramo}} still counts as passed, but the classes are worth taking: what comes next may assume you know them."
+        },
+        "evaluacion": "{evaluacion} was added later. It’s optional for you: your pass doesn’t change, whether you take it or not.",
+        "enlaceEvaluacion": "An assessment"
       }
     },
     "largo": {

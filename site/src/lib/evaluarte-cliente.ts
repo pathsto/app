@@ -5,6 +5,7 @@
 // Todo queda en este navegador y viaja con la llave de «Llevar mi avance» si hay una (llevar.ts).
 import { copiar } from "./copiar";
 import { leerRespuestasVf } from "./repaso";
+import { terminadoLocal } from "./terminado";
 import { tPagina } from "./textos";
 import { aprobadaAntes, aprobadaEntera, cubreDe, datosDe, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, leerIntento, leerMarcas, marcasNuevas, nivelDeCriterio, recortarIntentos, textoTramo, usaEvaluacion, type DatosEvaluacion, type Intento, type IntentoLista, type ReglaEvaluacion } from "./aprobacion";
 
@@ -97,7 +98,7 @@ interface Borrador {
 export function iniciarEvaluarte(raiz: HTMLElement) {
   const t = tPagina();
   const idioma = document.documentElement.lang || "es";
-  const { ambito, materia } = raiz.dataset as Record<string, string>;
+  const { ambito, materia, camino } = raiz.dataset as Record<string, string>;
   const regla: ReglaEvaluacion | undefined = raiz.dataset.regla ? JSON.parse(raiz.dataset.regla) : undefined;
   const casos: { id: string; preguntas: number; de?: string }[] = JSON.parse(raiz.dataset.casos ?? "[]");
   const titulos: string[] = JSON.parse(raiz.dataset.criterios ?? "[]");
@@ -149,7 +150,11 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     const antes = entera ?? aprobadaAntes(regla, datos);
     // Con un tramo, cumplir la regla aprueba esas clases y no la materia entera.
     const aprobada = regla.clases?.length ? textoTramo(t, "evaluarte.tramo.aprobada", regla.clases) : t("evaluarte.regla.aprobada");
-    if (!falta.length) estado.textContent = antes ? `${regla.clases?.length && !entera ? aprobada : t("evaluarte.regla.cuenta")} ${t("evaluarte.regla.aprobadaAntes", { fecha: fecha(antes.fecha) })}` : aprobada;
+    // Aprobó el tramo por terminar las clases, antes de que tuviera evaluación (terminado.ts): no le falta nada.
+    const porClases = falta.length > 0 && terminadoLocal(camino, materia).length > 0;
+    const listo = !falta.length || porClases;
+    if (porClases) estado.textContent = t("evaluarte.regla.porClases");
+    else if (!falta.length) estado.textContent = antes ? `${regla.clases?.length && !entera ? aprobada : t("evaluarte.regla.cuenta")} ${t("evaluarte.regla.aprobadaAntes", { fecha: fecha(antes.fecha) })}` : aprobada;
     else {
       // «Para aprobar esta materia te falta:» y una lista con un link a cada cosa.
       const links: Record<string, { texto: string; href: string }> = JSON.parse(raiz.dataset.falta ?? "{}");
@@ -166,11 +171,11 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       }
       estado.replaceChildren(p, ul);
     }
-    estado.classList.toggle("ok", falta.length === 0);
+    estado.classList.toggle("ok", listo);
     // Quien ya aprobó lo ve primero, debajo del título; lo que falta va después de lo que se pide. Si pasa con la página
     // abierta, la caja se mueve vacía y el texto entra después: un lector de pantalla no dice lo que ya venía adentro.
     const titulo = raiz.querySelector("#regla-titulo");
-    if (!falta.length && titulo && titulo.nextElementSibling !== estado) {
+    if (listo && titulo && titulo.nextElementSibling !== estado) {
       const texto = estado.textContent, aLaVista = !estado.hidden;
       if (aLaVista) estado.textContent = "";
       titulo.after(estado);

@@ -1,5 +1,5 @@
-// El aviso de un tramo aprobado al que después se le sumó una clase o le pasó una a esencial (terminado.ts). El corto va en la
-// página del camino y en el cuadrado de Mi avance; el largo, en la lista de Mi avance, con cada clase nombrada y su enlace.
+// El aviso de un tramo aprobado al que después se le sumó una clase o una evaluación, o le pasó una clase a esencial (terminado.ts). El corto va en la
+// página del camino y en el cuadrado de Mi avance; el largo, en la lista de Mi avance, con cada cosa nombrada y su enlace.
 // Todos los textos están en avance.anterior, en src/textos/.
 import type { ProgramaAnterior } from "./terminado.ts";
 import type { T } from "./traductor.ts";
@@ -9,16 +9,17 @@ interface Clase {
   titulo?: string;
 }
 
-/** «Aprobado · Se sumó 1 clase nueva». null si no le queda ninguna. */
+/** «Aprobado · Se sumó 1 clase nueva». null si no queda nada que avisar. */
 export function avisoCorto(t: T, a: ProgramaAnterior | undefined): string | null {
   const [viejas, nuevas] = [a?.esenciales.length ?? 0, a?.nuevas.length ?? 0];
+  if (a?.evaluacion) return t(`avance.anterior.corto.${viejas || nuevas ? "cambios" : "evaluacion"}`);
   if (!viejas && !nuevas) return null;
   return viejas && nuevas ? t("avance.anterior.corto.mezcla", { n: viejas + nuevas }) : viejas ? t("avance.anterior.corto.esenciales", { n: viejas }) : t("avance.anterior.corto.nuevas", { n: nuevas });
 }
 
-/** El aviso largo en partes: texto suelto, o una clase con lo que dice su enlace. */
-export function avisoLargo<C extends Clase>(t: T, a: ProgramaAnterior<C>, fecha: string): (string | { texto: string; clase: C })[] {
-  const partes: (string | { texto: string; clase: C })[] = [t("avance.anterior.largo.aprobado", { fecha })];
+/** El aviso largo en partes: texto suelto, o lo que dice un enlace y a qué clase va. Sin clase, va a la evaluación. */
+export function avisoLargo<C extends Clase>(t: T, a: ProgramaAnterior<C>, fecha: string): (string | { texto: string; clase?: C })[] {
+  const partes: (string | { texto: string; clase?: C })[] = [t("avance.anterior.largo.aprobado", { fecha })];
   const oracion = (clave: string, clases: C[]) => {
     if (!clases.length) return;
     // Cada clase va entre comas («la clase 3, «Título», pasó…»). La última sobra antes de un punto.
@@ -33,6 +34,11 @@ export function avisoLargo<C extends Clase>(t: T, a: ProgramaAnterior<C>, fecha:
   };
   oracion("esenciales", a.esenciales);
   oracion("nuevas", a.nuevas);
-  partes.push(` ${t("avance.anterior.largo.motivo", { n: a.esenciales.length + a.nuevas.length })}`);
+  const n = a.esenciales.length + a.nuevas.length;
+  if (n) partes.push(` ${t("avance.anterior.largo.motivo", { n })}`);
+  if (a.evaluacion) {
+    const [antes, despues] = t("avance.anterior.largo.evaluacion", { evaluacion: "\n" }).split("\n");
+    partes.push(` ${antes}`, { texto: t("avance.anterior.largo.enlaceEvaluacion") }, despues);
+  }
   return partes;
 }

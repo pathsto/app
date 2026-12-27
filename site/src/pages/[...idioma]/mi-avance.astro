@@ -1507,9 +1507,9 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
   // --- Cada carrera
   const FALTA = { "verdadero-falso": t("evaluarte.regla.faltaVf"), casos: t("evaluarte.regla.faltaCasos") };
+  const textoDesafios = (a: AvanceMateria) => (a.desafios ? ` ${t("avance.largo.desafios", { n: a.desafios.total, pasados: a.desafios.pasados })}` : "");
   // conFalta: con la frase de lo que le falta de la evaluación (para el aria-label); sin ella, va aparte como lista con
   // un enlace a cada cosa (ver listaFalta).
-  const textoDesafios = (a: AvanceMateria) => (a.desafios ? ` ${t("avance.largo.desafios", { n: a.desafios.total, pasados: a.desafios.pasados })}` : "");
   const textoEstado = (m: MateriaDelPlan, a: AvanceMateria, titulos: Map<string, string>, conFalta = true): string => {
     const faltan = a.faltan.length > 4 ? t("avance.faltanN", { n: a.faltan.length }) : t("avance.faltan", { lista: enLista(t.idioma, a.faltan.map((id) => titulos.get(id)!)) });
     const publicadas =
@@ -1529,10 +1529,10 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     const antes = desde ? ` ${t("evaluarte.regla.aprobadaAntes", desde)}` : "";
     switch (a.estado) {
       case "aprobada":
+        // Terminó las clases que pedía y hoy pide otra cosa: cuándo las terminó. Si algo cambió después, ver programa-anterior.ts.
+        if (a.programaAnterior) return t("avance.largo.terminadaAntes", largo(a.programaAnterior.fecha)) + desafios;
         if (tramo) return `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)}${antes}${tramo.sinResto ? "" : ` ${t("avance.largo.restoTerminado")}`}${desafios}`;
         if (desde) return t("avance.largo.aprobadaAntes", desde) + desafios;
-        // Sin evaluación, y hoy le quedan clases: cuándo terminó las que pedía. Si algo cambió después, ver programa-anterior.ts.
-        if (a.programaAnterior) return t("avance.largo.terminadaAntes", largo(a.programaAnterior.fecha)) + desafios;
         return (a.faltaEvaluacion ? t("avance.largo.aprobadaEvaluacion") : mezcla ? t("profundizar.aprobado", { n: m.clasesEnPrograma - m.profundizar!.length }) : t("avance.largo.aprobada", { n: m.clasesEnPrograma })) + desafios;
       case "en-curso":
         return (
@@ -1628,7 +1628,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
             if (typeof x === "string") span.append(x);
             else {
               const link = el("a", x.texto);
-              link.href = `${m.href}${String(x.clase.numero).padStart(2, "0")}/`;
+              link.href = `${m.href}${x.clase ? String(x.clase.numero).padStart(2, "0") : "evaluarte"}/`;
               span.append(link);
             }
           }

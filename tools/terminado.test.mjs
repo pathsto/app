@@ -473,7 +473,7 @@ test("la herramienta lee de Git lo que pedía, y el camino y sus niveles de la a
   correr(camino.id); const primera = readFileSync(archivo, "utf8"); utimesSync(nuevo, new Date("2026-01-05T10:00:00Z"), new Date("2026-01-05T10:00:00Z")); correr(camino.id);
   assert.equal(readFileSync(archivo, "utf8"), primera);
   const entro = Date.parse(git("show", "-s", "--format=%cI", "HEAD")), armado = (horas) => { const x = conTerminado({}, "a/b", ...pares, { ...lados, publicado: { ...lados.publicado, armado: new Date(entro + horas * 3600_000).toISOString() }, ahora: Infinity }); return avisoDeOtroArmado(x["a/b"][0], new Date(entro).toISOString()); };
-  assert.deepEqual([armado(0.5), /no registres el corte/.test(armado(50))], ["", true]);
+  assert.deepEqual([armado(0.5), /no registres el corte: sacá esta entrada/.test(armado(50))], ["", true]);
   // Un camino que no pide ese tramo.
   const otro = join(raiz, "otro"); cpSync(dir, otro, { recursive: true });
   const suPlan = (cambia) => { const x = structuredClone(camino); cambia(x); writeFileSync(join(otro, "camino.json"), JSON.stringify(x)); };

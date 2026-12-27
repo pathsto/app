@@ -465,13 +465,13 @@ async function probar(navegador, base, pre, width, caso) {
     await R.context().close();
   }
   // Mi avance dice con qué clases quedó aprobado, una o varias, con la marca de una pestaña vieja y al recuperarlo sin marca.
-  for (const [cual, clases, frase] of [["registrada-una-con", ["01"], una], ["registrada-con", ["01", "02"], varias]]) {
+  for (const [cual, clases, programa, frase] of [["registrada-una-con", ["01"], [1], una], ["registrada-con", ["01", "02"], [1, 2, 3], varias]]) {
     for (const [que, dia, marcas] of [["sin marca", DIA21], ["pestaña vieja", "2026-12-23T15:00:00.000Z", clases.map(Number)]]) {
       const R = await abrir();
       await version(R, cual);
       await ir(R, "");
       await guardarPasos(R, Object.fromEntries(clases.map((c) => [c, [dia]])));
-      if (marcas) await R.evaluate(([k, m]) => localStorage.setItem(k, JSON.stringify(m)), [MARCA, { marcas: [{ fecha: dia, clases: marcas, programa: marcas }] }]);
+      if (marcas) await R.evaluate(([k, m]) => localStorage.setItem(k, JSON.stringify(m)), [MARCA, { marcas: [{ fecha: dia, clases: marcas, programa }] }]);
       await ir(R, "mi-avance/");
       await R.locator('#carrera-prendido .gufa-cuadro[data-id="comun"].aprobada').waitFor();
       const texto = await R.locator('#carrera-prendido .gufa-avance-lista li[data-id="comun"] [data-estado]').textContent();

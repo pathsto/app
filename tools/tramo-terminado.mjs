@@ -131,7 +131,7 @@ const delMedio = (dir, de, a, conNiveles, antes, hoy) => git(dir, "log", "--form
 
 /** Si el sitio se armó más de una hora después de que entró el cambio: pudo haber otro armado antes. Es una ayuda para mirar: que no salga no prueba
  *  que haya sido el primero. */
-export const avisoDeOtroArmado = (e, entro) => (Date.parse(e.armado) - Date.parse(entro) > 3600_000 ? `aviso: el cambio entró al repo ${entro} y el sitio de --publicado se armó ${e.armado}. Puede que no haya sido el primero que se publicó con el cambio. Si no podés verificar que lo fue, no registres el corte` : "");
+export const avisoDeOtroArmado = (e, entro) => (Date.parse(e.armado) - Date.parse(entro) > 3600_000 ? `aviso: el cambio entró al repo ${entro} y el sitio de --publicado se armó ${e.armado}. Puede que no haya sido el primero que se publicó con el cambio. Si no podés verificar que lo fue, no registres el corte: sacá esta entrada` : "");
 
 /** Lo que la herramienta no puede saber. Sale siempre, con aviso o sin él. */
 const SOLO_EL_PRIMERO = "Esta entrada vale solo si --publicado es el version.json del primer armado publicado con el cambio. La herramienta no lo comprueba, y que no avise nada no lo prueba. Si no podés verificarlo, sacala del registro.";

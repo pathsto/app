@@ -6,18 +6,19 @@
 // La app no sabe nada de ninguna carrera: todo lo que muestra de una sale de su repo.
 // Cada lector recibe el idioma de la página: si el archivo tiene traducción (lectura.en.md, clase.en.json) se usa,
 // y si no, el original. Los ids, el orden y la estructura salen siempre del original (ver tools/idiomas.mjs).
-import { esProfunda } from "./niveles.ts";
+import { esProfunda, prendidos } from "./niveles.ts";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { marked } from "marked";
 import { extensionesMedios, conImagenes } from "../../../tools/medios.mjs";
 import { planDeCamino, carpetaTramos, archivoTramo, tieneTramo, normalizarPlan } from "../../../tools/formato.mjs";
+import { planSegun, requisitosSegun, sinNivel, tramoSegun } from "../../../tools/niveles.mjs";
 import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
 import { reglas } from "../../../tools/verdadero-falso.mjs";
 import { prepararLista, unirRuta, type OpcionesLista } from "./evaluacion.ts";
 import { partesDeCasos, estructuraDeLista } from "../../../tools/casos.mjs";
-import type { ReglaEvaluacion } from "./aprobacion.ts";
+import { usaEvaluacion, type ReglaEvaluacion } from "./aprobacion.ts";
 import { cobertura, nombreLimpio, nombreNormal, type Cobertura } from "./cobertura.ts";
 
 // Fórmulas ($…$, $$…$$) y diagramas (```mermaid) se convierten al armar el sitio; las imágenes, en html() y htmlDesafio().
@@ -70,6 +71,8 @@ export interface Carrera {
   materias: MateriaEnCarrera[];
   /** Carpeta del repo de la carrera. La agrega la app al leerla. */
   dir: string;
+  /** Si tiene los niveles prendidos en caminos.json (docs/formato.md). Apagados, nada de acá los nombra. Lo agrega la app. */
+  conNiveles: boolean;
 }
 export interface ClaseEnMateria {
   numero: number;
@@ -82,6 +85,8 @@ export interface ClaseEnMateria {
 export interface Materia {
   /** Id de la carrera en la que se muestra. Lo agrega la app al leerla. */
   carrera: string;
+  /** Si esa carrera tiene los niveles prendidos. Lo agrega la app. */
+  conNiveles: boolean;
   /**
    * Con qué id se guarda el avance: el de la carrera, o el de la base si la materia es común. Lo agrega la app.
    * Así el avance en una materia común cuenta en todas las carreras que la usan.
@@ -286,7 +291,8 @@ function baseDe(repo: string, idioma = original()): Base {
 export function carreras(idioma = original()): Carrera[] {
   return carpetas().map((dir) => {
     const archivo = planDeCamino(dir) ?? "camino.json";
-    return { ...conReposVigentes(normalizarPlan(leerEn<Omit<Carrera, "dir" | "archivo">>(join(dir, archivo), idioma))), archivo, dir };
+    const conNiveles = prendidos(dir);
+    return { ...planSegun(conReposVigentes(normalizarPlan(leerEn<Omit<Carrera, "dir" | "archivo" | "conNiveles">>(join(dir, archivo), idioma))), conNiveles), archivo, dir, conNiveles };
   });
 }
 
@@ -315,7 +321,7 @@ export function materias(c: Carrera, idioma = original()): Materia[] {
   return c.materias
     .map((m) => ubicar(c, m, idioma))
     .filter((u) => tieneTramo(u.dir))
-    .map((u) => ({ ...leerEn<Omit<Materia, "carrera" | keyof typeof u>>(join(u.dir, u.archivo), idioma), carrera: c.id, ...u }));
+    .map((u) => ({ ...tramoSegun(leerEn<Omit<Materia, "carrera" | "conNiveles" | keyof typeof u>>(join(u.dir, u.archivo), idioma), c.conNiveles), carrera: c.id, conNiveles: c.conNiveles, ...u }));
 }
 
 /** Las carreras que usan una materia común, en el orden de carreras.json. */
@@ -390,13 +396,13 @@ export function recursos(materia: Materia, idioma = original()): Map<string, Rec
 
 export function clase(materia: Materia, c: ClaseEnMateria, idioma = original()): Clase {
   const dir = join(dirMateria(materia), "clases", c.carpeta!);
-  return { ...leerEn<Omit<Clase, "dir" | "idioma">>(join(dir, "clase.json"), idioma), dir, idioma };
+  return { ...requisitosSegun(leerEn<Omit<Clase, "dir" | "idioma">>(join(dir, "clase.json"), idioma), materia.conNiveles), dir, idioma };
 }
 
 /** Una clase de una materia del plan, leída sin abrir el materia.json (la portada la usa para su decisión antes de leer). */
 export function claseDelPlan(c: Carrera, m: MateriaEnCarrera, carpeta: string, idioma = original()): Clase {
   const dir = join(ubicar(c, m, idioma).dir, "clases", carpeta);
-  return { ...leerEn<Omit<Clase, "dir" | "idioma">>(join(dir, "clase.json"), idioma), dir, idioma };
+  return { ...requisitosSegun(leerEn<Omit<Clase, "dir" | "idioma">>(join(dir, "clase.json"), idioma), c.conNiveles), dir, idioma };
 }
 
 /** Link a una carpeta de la materia en su repo (el de la carrera o el de su base), si se sabe cuál es. */
@@ -481,7 +487,7 @@ export function mdLinea(s: string): string {
 }
 
 export function preguntas(clase: Clase, archivo: string): Pregunta[] {
-  return leerEn<{ preguntas: Pregunta[] }>(join(clase.dir, archivo), clase.idioma).preguntas;
+  return sinNivel(leerEn<{ preguntas: Pregunta[] }>(join(clase.dir, archivo), clase.idioma).preguntas);
 }
 
 // --- Evaluación de la materia (evaluacion en materia.json)
@@ -708,7 +714,7 @@ export function verdaderoFalso(m: Materia, idioma = original()): VerdaderoFalso 
   const vf = m.evaluacion?.verdadero_falso;
   if (!vf) return null;
   const dir = dirEvaluacion(m);
-  const preguntas = leerEn<{ preguntas: Pregunta[] }>(join(dir, vf.archivo), idioma).preguntas;
+  const preguntas = sinNivel(leerEn<{ preguntas: Pregunta[] }>(join(dir, vf.archivo), idioma).preguntas);
   return { preguntas, idioma: idiomaDeArchivo(dir, vf.archivo, idioma), ...reglas(vf, preguntas) };
 }
 
@@ -833,12 +839,26 @@ export function planConAvance(c: Carrera, idioma = original()): import("./avance
       href: urlEn(idioma)(c, ...(e ? ["tramos", m.id] : ["correlatividades"])) + (e ? "" : `#materia-${m.id}`),
       ambito: e?.ambito,
       clasesEnPrograma: e?.clases.length ?? 0,
-      clases: e ? e.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, numero: x.numero, pasos: clase(e, x, idioma).pasos.length })) : [],
+      clases: e ? e.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, numero: x.numero, pasos: clase(e, x, idioma).pasos.length, titulo: x.titulo })) : [],
       ...(e?.clases.some(esProfunda) ? { profundizar: e.clases.filter(esProfunda).map((x) => x.numero) } : {}),
+      ...(c.conNiveles ? { conNiveles: true as const } : {}),
       ...(e && reglaEvaluacion(e) ? { evaluacion: reglaEvaluacion(e) } : {}),
       ...(e && numerosDeDesafios(e).length ? { desafios: numerosDeDesafios(e) } : {}),
     };
   });
+}
+
+/**
+ * Para la página de una clase: los caminos que aprueban su tramo al terminar las clases que piden, y lo que pide cada uno
+ * (terminado.ts). undefined si ninguno, como en un tramo con evaluación.
+ */
+export function terminadosDe(materia: Materia): string | undefined {
+  const lista = carreras().flatMap((c) => {
+    const m = materias(c).find((x) => x.id === materia.id && x.ambito === materia.ambito);
+    if (!m || usaEvaluacion(reglaEvaluacion(m))) return [];
+    return [{ camino: c.id, id: m.id, ambito: m.ambito, clasesEnPrograma: m.clases.length, clases: m.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, numero: x.numero, pasos: clase(m, x).pasos.length })), ...(m.clases.some(esProfunda) ? { profundizar: m.clases.filter(esProfunda).map((x) => x.numero) } : {}) }];
+  });
+  return lista.length ? JSON.stringify(lista) : undefined;
 }
 
 /**

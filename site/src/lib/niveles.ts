@@ -10,6 +10,9 @@ export const PREFIJO_PROFUNDIZAR = "gufa-profundizar-";
 /** Avisa en la página que cambió. */
 export const CAMBIO = "gufa:profundizar";
 
+/** Si el camino de esa carpeta tiene los niveles prendidos en caminos.json (tools/niveles.mjs). Solo al armar el sitio. */
+export const prendidos = (dir: string): boolean => (JSON.parse(process.env.GUFA_CON_NIVELES ?? "[]") as string[]).includes(dir);
+
 export const esProfunda = (c: { nivel?: string }) => c.nivel === "profundizar";
 export const visibles = <C extends { nivel?: string }>(clases: C[]): C[] => clases.filter((c) => !esProfunda(c));
 

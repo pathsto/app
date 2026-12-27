@@ -105,6 +105,7 @@
       "additionalProperties": false,
       "properties": { "texto": { "type": "string" }, "codigo": { "type": "string" } }
     },
+    "niveles": { "enum": ["marcados", "sin-cambios"], "description": "marcados: todas sus clases tienen nivel. sin-cambios: ninguna, a propósito. Hace falta para prender los niveles en un camino que use este tramo (docs/formato.md)." },
     "clases": {
       "type": "array",
       "description": "En orden. Una clase sin carpeta todavía está planificada.",

@@ -8,6 +8,8 @@
 // (sesion-cliente.ts, que lo sincroniza solo).
 // El progreso va por carrera (o base, en una materia común), id de clase, de paso y de pregunta, que son los mismos en todos los idiomas: cambiar de idioma no lo pierde.
 import { claveLocal as claveDeClase } from "./local";
+import { leerEstadoLocal } from "./avance";
+import { guardarTerminado, type TramoDelPlan } from "./terminado";
 import { logro } from "./avisos";
 import { claseTerminada, pausaEntrePasos } from "./avisos-cliente";
 import { unos } from "./recorrido";
@@ -54,6 +56,15 @@ export async function iniciarClase(raiz: HTMLElement) {
       return vacio();
     }
   };
+  // Los caminos que aprueban este tramo al terminar las clases que piden: se guarda apenas se completa la última (terminado.ts).
+  const terminados: (TramoDelPlan & { camino: string })[] = JSON.parse(raiz.dataset.terminado ?? "[]");
+  const guardarTramo = () => {
+    for (const m of terminados)
+      guardarTerminado(m.camino, m, (ambito, c) => {
+        const e = leerEstadoLocal(localStorage.getItem(claveDeClase(ambito, c, raiz.dataset.antes)));
+        return e ? { pasos: e.completos.length, fecha: Object.values(e.fechas).sort().at(-1) } : undefined;
+      });
+  };
   const guardarLocal = () => localStorage.setItem(claveLocal, JSON.stringify(estado));
 
   let estado: Estado = local();
@@ -65,8 +76,10 @@ export async function iniciarClase(raiz: HTMLElement) {
   dibujar();
   desdeDireccion(false);
   // Si llega avance de otro dispositivo (la llave sincroniza sola), se suma a lo que se ve.
+  guardarTramo();
   addEventListener("gufa:avance", () => {
     estado = local();
+    guardarTramo();
     dibujar();
   });
 
@@ -86,6 +99,7 @@ export async function iniciarClase(raiz: HTMLElement) {
       if (!estado.completos.includes(paso)) estado.completos.push(paso);
       estado.fechas[paso] ??= new Date().toISOString();
       guardarLocal();
+      guardarTramo();
       // El primer paso completo de una clase ya es un logro (avisos.ts): una clase puede llevar días. La pregunta previa
       // no: contestar lo que uno cree antes de leer todavía no es aprender, y no saca la pregunta del alias.
       if (pasos.find((li) => li.dataset.paso === paso)?.dataset.tipo === "pregunta_previa") return;

@@ -15,6 +15,7 @@
 // vieja. Del alias (gufa:alias, avisos.ts), el escrito más nuevo. Por eso se puede juntar las veces que haga falta: la
 // segunda vez no cambia nada.
 
+import { juntarTerminado, leerTerminado } from "./terminado.ts";
 import { juntarMarcas, leerMarcas } from "./aprobacion.ts";
 
 /** Las preferencias de este dispositivo: empiezan con gufa: pero no son avance y no viajan. */
@@ -185,6 +186,8 @@ function juntarValor(clave: string, local: string, remoto: string): string {
     junto = { ...ro, ...lo, [campo]: juntarLista(lo[campo], ro[campo], (x) => (typeof x.id === "string" ? x.id : null)) };
   } else if (/\/evaluacion:aprobada$/.test(clave)) {
     junto = { ...ro, ...lo, marcas: juntarMarcas(leerMarcas(lo), leerMarcas(ro)) };
+  } else if (/\/terminado$/.test(clave)) {
+    junto = { ...ro, ...lo, marcas: juntarTerminado(leerTerminado(lo), leerTerminado(ro)) };
   } else if (/\/desafios$/.test(clave)) {
     junto = juntarDesafios(lo, ro);
   } else if ("completos" in lo || "completos" in ro || "autoev" in lo || "autoev" in ro) {

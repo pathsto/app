@@ -125,6 +125,7 @@
     "tramoN": "Tramo {n}",
     "seguiPorAca": "Seguí por acá",
     "tramoHecho": "Terminado",
+    "tramoAprobado": "Aprobado",
     "tramoAlDia": "Al día con lo publicado",
     "tramoAlDiaEvaluacion": "Al día con lo publicado · falta la evaluación",
     "tramoEvaluacion": "Clases terminadas · falta la evaluación",
@@ -224,7 +225,7 @@
     "programa": "El programa: {clases}",
     "programaConDesafios": "El programa: {clases} y {desafios}",
     "aprobado": {
-      "one": "terminaste su clase, sin contar las de profundizar.",
+      "one": "terminaste su clase esencial.",
       "other": "terminaste sus {n} clases, sin contar las de profundizar."
     },
     "disponible": "lo que pide y todavía no aprobaste es para profundizar.",
@@ -663,11 +664,13 @@
     "regla": {
       "titulo": "Qué tenés que hacer para aprobar este tramo",
       "intro": "Tenés que cumplir todo esto:",
+      "introOpcional": "Para aprobarla, tenés que cumplir todo esto:",
       "vf": "Aprobar la prueba del tramo: {requisito}.",
       "casos": "Resolver un caso práctico y, otro día, su variante (otra situación que mide lo mismo). En los dos, revisá tu respuesta con la lista y cumplí todo lo esencial.",
       "nota": "Cada cosa cuenta por separado: si te va muy bien en una, no compensa otra que te falta. Esta aprobación es para vos, para saber si estás listo para seguir: no es un título ni aprueba el camino.",
       "aprobada": "Ya cumpliste todo: el tramo cuenta como aprobado para vos.",
       "cuenta": "El tramo cuenta como aprobado para vos.",
+      "porClases": "Ya aprobaste este tramo en este camino, por terminar sus clases. Esta evaluación es opcional para vos.",
       "aprobadaAntes": "Con lo que hiciste hasta el {fecha} cumpliste lo que pedía la evaluación. Si después se sumó algo, eso no está evaluado.",
       "falta": "Para aprobar este tramo te falta:",
       "faltaVf": "aprobar la prueba del tramo",
@@ -878,6 +881,56 @@
     "cargando": "{t}, paso {n}.",
     "cargandoCorto": "Buscando tu avance…",
     "etiqueta": "{t}, paso {n}. {estado}: {largo}",
+    "anterior": {
+      "cuadrado": "{t}, paso {n}. {aviso}.",
+      "corto": {
+        "esenciales": {
+          "one": "Aprobado\u00a0· {n} clase pasó a ser esencial",
+          "other": "Aprobado\u00a0· {n} clases pasaron a ser esenciales"
+        },
+        "nuevas": {
+          "one": "Aprobado\u00a0· Se sumó {n} clase nueva",
+          "other": "Aprobado\u00a0· Se sumaron {n} clases nuevas"
+        },
+        "mezcla": "Aprobado\u00a0· Ahora hay {n} clases esenciales más",
+        "evaluacion": "Aprobado\u00a0· Se sumó una evaluación",
+        "cambios": "Aprobado\u00a0· Hay cambios en el tramo"
+      },
+      "largo": {
+        "aprobado": {
+          "one": "el {fecha} terminaste la clase que pedía para aprobarlo.",
+          "other": "el {fecha} terminaste las clases que pedía para aprobarlo."
+        },
+        "esenciales": {
+          "one": "Después, {clases} pasó a ser esencial.",
+          "other": "Después, {clases} pasaron a ser esenciales."
+        },
+        "nuevas": {
+          "one": "Después se sumó {clases}.",
+          "other": "Después se sumaron {clases}."
+        },
+        "ademas": {
+          "one": "Además se sumó {clases}.",
+          "other": "Además se sumaron {clases}."
+        },
+        "clase": "la clase {n}, «{t}»",
+        "y": "y",
+        "motivo": {
+          "one": "Tu aprobado no cambia, pero te conviene hacerla: lo que sigue puede darla por sabida.",
+          "other": "Tu aprobado no cambia, pero te conviene hacerlas: lo que sigue puede darlas por sabidas."
+        },
+        "conviene": {
+          "one": "Te conviene hacerla: lo que sigue puede darla por sabida.",
+          "other": "Te conviene hacerlas: lo que sigue puede darlas por sabidas."
+        },
+        "evaluacion": "Después se sumó {evaluacion}. Para vos es opcional: tu aprobado no cambia, la hagas o no.",
+        "tambienEvaluacion": {
+          "one": "También se sumó {evaluacion}, que para vos es opcional. Tu aprobado no cambia, hagas o no cualquiera de las dos.",
+          "other": "También se sumó {evaluacion}, que para vos es opcional. Tu aprobado no cambia, hagas o no las clases o la evaluación."
+        },
+        "enlaceEvaluacion": "una evaluación"
+      }
+    },
     "largo": {
       "aprobada": {
         "one": "terminaste su clase.",
@@ -897,6 +950,15 @@
       "bloqueada": "{faltan}",
       "aprobadaEvaluacion": "hiciste todo lo que pide para aprobarlo.",
       "aprobadaAntes": "con lo que hiciste hasta el {fecha} cumpliste lo que pedía la evaluación. Si después se sumó algo, eso no está evaluado.",
+      "terminadaAntes": {
+        "one": "el {fecha} terminaste la clase que pedía para aprobarlo.",
+        "other": "el {fecha} terminaste las clases que pedía para aprobarlo."
+      },
+      "terminadaQuedan": "Las que todavía no hiciste las podés hacer cuando quieras.",
+      "terminadaUnaQuedan": {
+        "one": "La clase que todavía no hiciste la podés hacer cuando quieras.",
+        "other": "Las clases que todavía no hiciste las podés hacer cuando quieras."
+      },
       "faltaEvaluacion": "Para aprobarlo te falta: {lista}.",
       "desafios": "Desafíos para practicar: {pasados} de {n} con las pruebas pasadas.",
       "faltaTramo": {

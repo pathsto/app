@@ -10,6 +10,7 @@ El recorrido de navegador del sitio con el contenido real crece con cada clase: 
 |---|---|
 | Sitio de ejemplo | Arma el sitio de ejemplo y lo recorre entero |
 | Tests y armado | Tipos, tests, traducciones y el sitio con el contenido real, una sola vez. Falla si no entra en los límites de Workers, como el despliegue (`tools/desplegar.mjs revisar`). Lo deja como artefacto, con la lista de pruebas (`plan.json`) |
+| Combinaciones de niveles | Las cuatro combinaciones de la base y el camino, de `main` o con las marcas de nivel (ver abajo) |
 | Recorrido, parte N | Baja ese sitio y hace sus pruebas. Son 10, en paralelo |
 | Tests y sitio | Falla si un trabajo de los anteriores falló, se canceló, se salteó o falta, o si la cobertura no es completa |
 
@@ -19,11 +20,21 @@ El recorrido de navegador del sitio con el contenido real crece con cada clase: 
 
 **Para sumar una prueba**, agregala a la lista de `tools/probar-navegador.mjs`: es lo único que se recorre. **Para sumar partes**, seguí la lista `matrix.parte` de `ci.yml`; el total sale de ahí. Conviene cuando una pase de 10 minutos: el límite de cada una es 15.
 
+## Las combinaciones de niveles
+
+Prueba el interruptor de los niveles ([formato.md](formato.md#prender-los-niveles-de-un-camino)) con los contenidos reales, antes de que las marcas lleguen a `main`. Los commits de `pathsto/base` y `pathsto/ciberseguridad`, el de `main` y el de las marcas, están en `tools/fixtures/combinaciones-niveles.json`. `tools/probar-combinaciones.mjs` baja esos commits y no guarda copias:
+
+- **Apagados**, arma las cuatro combinaciones y compara todos los archivos del sitio con los de `main`: tienen que ser iguales.
+- **Prendidos**, solo se arma la que tiene las marcas en los dos repos. Las otras tres se cortan, cada una por su motivo.
+
+Cuando las marcas estén en el `main` de los dos repos, este trabajo y su archivo se sacan. Si cambian los commits de las marcas, se actualiza el archivo.
+
 ## En tu computadora
 
 ```sh
 npm run probar:navegador                                                  # todo, en un solo proceso
 node tools/probar-navegador.mjs --parte 2 --de 10 --registro parte-2.json # una parte
+node tools/probar-combinaciones.mjs validar                               # los niveles, sin armar el sitio
 node tools/probar-navegador.mjs --listar plan.json                        # qué se prueba, sin abrir el navegador
 ```
 

@@ -37,6 +37,49 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   }
 }
 
+/* Lectura libre (LECTURA_LIBRE, docs/capsulas.md): sin encaje ninguno. En pantallas angostas, además, el código corta el renglón
+   y las tablas se acomodan al ancho: nada se desplaza de costado. */
+html:has([data-lectura-libre] .cap-mazo) {
+  scroll-snap-type: none !important;
+}
+/* Al contestar, Chrome tomaba de ancla lo que está más abajo y se llevaba la respuesta fuera de la pantalla. Lo que se pliega o se
+   abre arriba ya lo compensa capsulas-cliente.ts. */
+html:has([data-lectura-libre] .cap-mazo) :is(body, body > *) {
+  overflow-anchor: none;
+}
+/* La pregunta arranca siempre a la misma altura: al contestar, la tarjeta crece para abajo y lo que se lee no se corre. */
+[data-lectura-libre] .cap-preguntas > .cap-panel > .cap-pasos {
+  margin-bottom: 1.25rem;
+}
+[data-lectura-libre] .cap-preguntas .cap-pregunta {
+  margin-top: 0.75rem !important;
+}
+@media (max-width: 48rem) {
+  /* Ya no son cajas que se desplazan: con una debajo del puntero, a veces la ruedita no movía la página. */
+  [data-lectura-libre] :is(pre, .gufa-tabla) {
+    overflow: visible;
+    animation: none !important;
+  }
+  [data-lectura-libre] pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  [data-lectura-libre] .gufa-tabla table {
+    width: 100%;
+  }
+  [data-lectura-libre] .gufa-tabla :is(th, td) {
+    padding-inline: 0.35rem;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  [data-lectura-libre] .cap-tarjeta.cap-preguntas {
+    padding: 1rem var(--margen) 1.5rem !important;
+  }
+  [data-lectura-libre] .recorrido-boton {
+    padding-inline-end: 2px;
+  }
+}
+
 /* --- El hilo: de qué curso y qué unidad es, y cuántas leíste. Queda arriba mientras se desliza. */
 .cap-hilo {
   position: sticky;
@@ -1119,22 +1162,22 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
 /* --- Las transiciones: al llegar a una tarjeta, lo que tiene adentro sube y aparece, de a un elemento, siguiendo el
    desplazamiento (sin JS: animation-timeline: view(), donde exista; donde no, se ve quieto). La frase clave se pinta como
    con un resaltador. Al contestar, la devolución aparece y la opción correcta late. Nada de esto con
-   prefers-reduced-motion. Termina antes de que la tarjeta quede entera a la vista: nunca deja algo a medio aparecer. */
+   prefers-reduced-motion. Con lectura libre no hay animaciones atadas al desplazamiento. Termina antes de que la tarjeta quede entera a la vista: nunca deja algo a medio aparecer. */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .cap-panel > :not(.cap-texto, .cap-pregunta),
-    .cap-tarjeta > article > *,
-    .cap-texto > *,
-    .cap-pregunta legend,
-    .cap-opciones > label,
-    .cap-abierta {
+    :where(.cap:not([data-lectura-libre])) .cap-panel > :not(.cap-texto, .cap-pregunta),
+    :where(.cap:not([data-lectura-libre])) .cap-tarjeta > article > *,
+    :where(.cap:not([data-lectura-libre])) .cap-texto > *,
+    :where(.cap:not([data-lectura-libre])) .cap-pregunta legend,
+    :where(.cap:not([data-lectura-libre])) .cap-opciones > label,
+    :where(.cap:not([data-lectura-libre])) .cap-abierta {
       animation-name: cap-entra;
       animation-timing-function: linear;
       animation-fill-mode: both;
       animation-timeline: view();
       animation-range: entry 5% entry 85%;
     }
-    .cap-clave {
+    :where(.cap:not([data-lectura-libre])) .cap-clave {
       animation-name: cap-resalta;
       animation-timing-function: linear;
       animation-fill-mode: both;

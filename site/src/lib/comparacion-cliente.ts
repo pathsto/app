@@ -28,8 +28,12 @@ export function iniciarComparacion(raiz: HTMLElement) {
     });
 }
 
-/** Las devoluciones de la variación: se lee la de la opción elegida. */
+/** Las devoluciones de la variación: aparecen al contestar su pregunta (que abre la respuesta) y se lee la de la opción elegida. */
 export function iniciarDevoluciones(raiz: HTMLElement) {
+  const respuesta = raiz.previousElementSibling!.querySelector<HTMLDetailsElement>(".cap-respuesta")!;
+  const mostrar = () => (raiz.hidden = !respuesta.open);
+  respuesta.addEventListener("toggle", mostrar);
+  mostrar();
   raiz.addEventListener("change", (ev) => {
     const { value } = ev.target as HTMLInputElement;
     for (const x of raiz.querySelectorAll<HTMLElement>("[data-devuelve]")) x.hidden = x.dataset.devuelve !== value;

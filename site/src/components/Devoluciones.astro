@@ -1,7 +1,7 @@
 ---
 // Las devoluciones de una variación (comparacion.json, docs/capsulas.md), debajo de su pregunta y recién al contestarla: lo
-// que dijo el agente, los dos estados y el veredicto quedan quietos, y se elige qué se razonó para leer su devolución.
-// Sin JS, las devoluciones se leen en «Ver la respuesta».
+// que dijo el agente y, por cada resultado, los dos estados y el veredicto; abajo se elige qué se razonó para leer su devolución.
+// Sale escondido del HTML y lo muestra el navegador al contestar. Sin JS, las devoluciones se leen en «Ver la respuesta».
 import { traductor } from "../lib/textos";
 import { md, mdLinea } from "../lib/contenido";
 import { devolucionesDe, restoDe } from "../../../tools/capsulas.mjs";
@@ -18,21 +18,28 @@ const { datos, explicacion, id, idioma } = Astro.props;
 const t = traductor(idioma);
 const v = datos.variacion!;
 const k = (cual: "responde" | "esperado" | "real") => datos.rotulos?.[cual] ?? t(`comparacion.${cual}`);
-const pasa = v.real.estado === v.esperado.estado;
+const resultados = v.resultados.map((r) => ({ ...r, pasa: r.real.estado === v.esperado.estado }));
 const lista = devolucionesDe(explicacion);
 const resto = restoDe(explicacion);
 ---
 
-<div class="comparacion comp-devoluciones" data-devoluciones>
+<div class="comparacion comp-devoluciones" data-devoluciones hidden>
   <dl class="comp-resumen">
     <div><dt>{k("responde")}</dt><dd set:html={mdLinea(v.responde)} /></div>
-    <div><dt>{k("esperado")}</dt><dd><b>{v.esperado.estado}</b></dd></div>
-    <div><dt>{k("real")}</dt><dd><b>{v.real.estado}</b> <span class:list={["comp-chica", pasa ? "comp-si" : "comp-no"]}><span aria-hidden="true">{pasa ? "=" : "≠"}</span> {t(`comparacion.${pasa ? "igual" : "distinto"}`)}</span></dd></div>
   </dl>
-  <p class:list={["comp-caja", "comp-marca", pasa ? "comp-si" : "comp-no"]}>
-    <svg aria-hidden="true" viewBox="0 0 24 24"><path d={pasa ? "M4 12.5 9.5 18 20 6.5" : "M6 6l12 12M18 6 6 18"} /></svg>
-    <strong>{t(`comparacion.${pasa ? "pasa" : "noPasa"}`)}</strong>
-  </p>
+  {resultados.map((r) => (
+    <div class:list={["comp-caja", "comp-resultado", r.pasa ? "comp-si" : "comp-no"]}>
+      {r.nombre && <p class="comp-estado">{r.nombre}</p>}
+      <dl class="comp-resumen">
+        <div><dt>{k("esperado")}</dt><dd><b>{v.esperado.estado}</b></dd></div>
+        <div><dt>{k("real")}</dt><dd><b>{r.real.estado}</b> <span class:list={["comp-chica", r.pasa ? "comp-si" : "comp-no"]}><span aria-hidden="true">{r.pasa ? "=" : "≠"}</span> {t(`comparacion.${r.pasa ? "igual" : "distinto"}`)}</span></dd></div>
+      </dl>
+      <p class:list={["comp-marca", r.pasa ? "comp-si" : "comp-no"]}>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d={r.pasa ? "M4 12.5 9.5 18 20 6.5" : "M6 6l12 12M18 6 6 18"} /></svg>
+        <strong>{t(`comparacion.${r.pasa ? "pasa" : "noPasa"}`)}</strong>
+      </p>
+    </div>
+  ))}
   <fieldset class="comp-control comp-control-filas">
     <legend>{t("comparacion.tuDevolucion")}</legend>
     {lista.map((d, i) => (

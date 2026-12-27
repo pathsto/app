@@ -389,10 +389,19 @@ test("en el caso en cuatro pasos pasa uno solo de los dos resultados, en cada id
     assert.match(errores(dir), /comparacion\.en\.json: «esperado» y «real» no coinciden/);
   }));
 
+test("la tarjeta que explica un resultado existe en el texto, y no es la del caso", () =>
+  conComparacion((dir, cambiar) => {
+    const con = (tarjeta) => cambiar((c) => ({ ...c, resultados: c.resultados.map((r, i) => (i ? { ...r, tarjeta } : r)) }));
+    con("Una que no está");
+    assert.match(errores(dir), /no hay una tarjeta «Una que no está»/);
+    con(readFileSync(join(dir, capsula1, "texto.md"), "utf8").match(/^## ([^{\n]+)/m)[1].trim());
+    assert.doesNotMatch(errores(dir), /comparacion\.json: no hay una tarjeta/);
+  }));
+
 test("la variación nombra una pregunta abierta con una devolución por renglón", () =>
   conComparacion((dir, cambiar) => {
     const estado = { estado: "en camino" };
-    cambiar((c) => ({ ...c, variacion: { pregunta: "otra", responde: "«No».", esperado: estado, real: estado } }));
+    cambiar((c) => ({ ...c, variacion: { pregunta: "otra", responde: "«No».", esperado: estado, resultados: [{ id: "a", real: estado }] } }));
     assert.match(errores(dir), /la variación nombra la pregunta otra/);
     const poner = (explicacion) => editar(dir, `${capsula1}/capsula.json`, (c) => ({ ...c, preguntas: [{ id: "otra", tipo: "abierta", enunciado: "¿Pasa la prueba?", respuesta_modelo: "Sí, pasa: coincide.", explicacion }] }));
     poner("Sin renglones.");

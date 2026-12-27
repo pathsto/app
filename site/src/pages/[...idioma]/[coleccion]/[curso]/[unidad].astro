@@ -21,7 +21,7 @@ import Resumen from "../../../../components/ResumenCierre.astro";
 import "../../../../styles/capsulas.css";
 import "../../../../styles/atajos.css";
 import { idiomas, parametroIdioma, prefijo, mdLinea } from "../../../../lib/contenido";
-import { textosDe, leccionesDe, cursos, conMaterial, escritas, capsula, recursos, urlCurso, urlParte, ancla, idCapsula, preguntaHtml, catalogoDelCurso, repasoDe, colorDe, iconoDe, rotuloDe, seccionesDe, type CapsulaDelPlan, type Curso, type Unidad } from "../../../../lib/capsulas";
+import { textosDe, leccionesDe, cursos, conMaterial, escritas, capsula, recursos, lecturaLibre, urlCurso, urlParte, ancla, idCapsula, preguntaHtml, catalogoDelCurso, repasoDe, colorDe, iconoDe, rotuloDe, seccionesDe, type CapsulaDelPlan, type Curso, type Unidad } from "../../../../lib/capsulas";
 import { claveLocal } from "../../../../lib/local";
 import { duracion } from "../../../../lib/recorrido";
 import { SUFIJO, type Seccion } from "../../../../lib/lugar";
@@ -148,7 +148,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
 ---
 
 <Pagina titulo={`${titulo} · ${curso.titulo}`} tituloPestana={`${titulo} · ${curso.titulo} · ${MARCA}`} idioma={idioma} descripcion={curso.descripcion} cabecera={false} ancho={atajo ? "sitio" : "lectura"} migas={migas} sinVecinas>
-  <div class:list={["cap", `cap-u-${color}`]} data-capsulas data-atajo={atajo ? true : undefined}>
+  <div class:list={["cap", `cap-u-${color}`]} data-capsulas data-atajo={atajo ? true : undefined} data-lectura-libre={lecturaLibre(curso.id) ? true : undefined}>
     <script type="application/json" data-capsulas-datos set:html={JSON.stringify(datos)} />
     {atajo && (
       <header class="cap-cabeza" id="cap-inicio">
@@ -213,8 +213,11 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
           const preguntas = c.preguntas.map(preguntaHtml);
           // El caso en cuatro pasos (comparacion.json) toma el lugar de la tarjeta con su mismo título. Si no hay ninguna, es una
           // más, antes de la última de texto.
-          const suya = c.partes.findIndex((p) => p.titulo === c.comparacion?.titulo);
-          const textos = !c.comparacion || lecciones ? c.partes : suya > 0 ? c.partes.with(suya, null!) : c.partes.toSpliced(-1, 0, null!);
+          // Las que explican uno de sus resultados se leen junto al veredicto, y no otra vez aparte.
+          const explican = lecciones ? [] : c.partes.filter((p) => p.titulo && c.comparacion?.resultados.some((r) => r.tarjeta === p.titulo));
+          const partes = c.partes.filter((p) => !explican.includes(p));
+          const suya = partes.findIndex((p) => p.titulo === c.comparacion?.titulo);
+          const textos = !c.comparacion || lecciones ? partes : suya > 0 ? partes.with(suya, null!) : partes.toSpliced(-1, 0, null!);
           const ya = (j: number) => j === textos.length - 1 && (
             <div class="cap-ya" hidden data-ya>
               <button type="button" class="btn" data-preguntame>{t("capsulas.yaLei")}</button>
@@ -326,7 +329,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                       {pasos(j + 1)}
                       {sigue}
                       <h3 class="cap-seccion">{c.comparacion!.titulo}</h3>
-                      <Comparacion datos={c.comparacion!} id={`${a}-comparacion`} idioma={idioma} />
+                      <Comparacion datos={c.comparacion!} id={`${a}-comparacion`} idioma={idioma} explican={explican} />
                       {ya(j)}
                     </div>
                   </section>

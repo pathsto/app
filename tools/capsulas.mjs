@@ -354,12 +354,20 @@ export function validarCapsulas(contentDir, { compilar, traducciones = () => [],
         else if (variacion && devolucionesDe(suya.explicacion).length < 2) errores.push(`${rutaCapsula}: la explicación de ${suya.id} necesita una devolución por renglón («- **Si elegiste…:** …»), por la variación de comparacion.json`);
         const partes = esArchivo(rutaTexto) ? partesDe(readFileSync(rutaTexto, "utf8")) : [];
         if (partes.length === 1) errores.push(`${rutaComparacion}: va antes de la última tarjeta de texto, y texto.md tiene una sola`);
-        const pasan = (x) => [...x.resultados.map((r) => r.real), x.variacion?.real].map((r) => r?.estado === (r === x.variacion?.real ? x.variacion?.esperado : x.esperado)?.estado).join();
+        const pasan = (x) => [x, x.variacion].flatMap((caso) => caso?.resultados.map((r) => r.real.estado === caso.esperado.estado) ?? []).join();
+        const sinTarjeta = (x, texto, archivo) => {
+          const titulos = partesDe(texto).slice(1).map((p) => p.titulo);
+          for (const { tarjeta } of x.resultados) if (tarjeta && (tarjeta === x.titulo || !titulos.includes(tarjeta))) errores.push(`${archivo}: no hay una tarjeta «${tarjeta}» en el texto, además de la del caso`);
+        };
+        if (esArchivo(rutaTexto)) sinTarjeta(original, readFileSync(rutaTexto, "utf8"), rutaComparacion);
+        if (variacion?.resultados.length === 2 && (variacion.resultados[0].id === variacion.resultados[1].id || variacion.resultados.some((r) => !r.nombre))) errores.push(`${rutaComparacion}: los dos resultados de la variación llevan cada uno su id y su nombre`);
         const espera = pasan(original);
         if (original.resultados.filter((r) => r.real.estado === original.esperado.estado).length !== 1) errores.push(`${rutaComparacion}: el estado de «real» tiene que ser el de «esperado» en uno solo de los dos resultados`);
         for (const idioma of idiomasDe(curso).slice(1)) {
           const trad = join(dir, rutaTraduccion("comparacion.json", idioma));
           const textos = esArchivo(trad) && leer(trad);
+          const texto = join(dir, rutaTraduccion("texto.md", idioma));
+          if (textos && esArchivo(texto)) sinTarjeta(aplicar("comparacion", original, textos), readFileSync(texto, "utf8"), trad);
           if (textos && pasan(aplicar("comparacion", original, textos)) !== espera) errores.push(`${trad}: «esperado» y «real» no coinciden en el mismo resultado que en el original; traducí cada estado siempre igual`);
         }
       }

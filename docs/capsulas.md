@@ -146,12 +146,19 @@ Una cápsula puede traer `comparacion.json` al lado de `capsula.json`, con su `c
 - **Los textos** salen todos del archivo y aceptan Markdown de una línea. `rotulos` reemplaza los de la interfaz («Esperado», «Real») y `textos` suma una frase arriba de un paso. El esquema es `schemas/comparacion.schema.json` y hay un ejemplo en `tools/fixtures/comparacion/`.
 - **Si pasa o no pasa** no se escribe: sale de comparar `esperado.estado` con el `real.estado` de cada resultado. Tiene que coincidir en uno solo, y en el mismo en cada idioma.
 - **`codigo`**, opcional, es el chequeo en Python, plegado. `{esperado}`, `{real}` y `{pasa}` se completan con el resultado elegido.
-- **`variacion`**, opcional, suma a una pregunta abierta de la cápsula sus dos estados y el veredicto. Las devoluciones salen de la `explicacion` de esa pregunta, una por renglón (`- **Si elegiste…:** …`), y se eligen después de contestar; el resto de la explicación queda debajo.
+- **`tarjeta`**, opcional en un resultado, es el título de una tarjeta de `texto.md` que lo explica: se lee junto al veredicto cuando se elige ese resultado (y en la tabla), y deja de ser una tarjeta aparte.
+- **`variacion`**, opcional, suma a una pregunta abierta de la cápsula uno o dos resultados (`resultados`) con el mismo mensaje, cada uno con sus dos estados y su veredicto. No se ve nada hasta contestar. Las devoluciones salen de la `explicacion` de esa pregunta, una por renglón (`- **Si elegiste…:** …`), y se eligen después de contestar; el resto de la explicación queda debajo.
 - **Sin JS** se ven los cuatro pasos y los dos resultados en una tabla, que con JS queda plegada abajo.
 
 Los tres primeros pasos ocupan lo mismo, así los botones no se corren; el cuarto crece para abajo, con el veredicto después del control, que queda quieto al cambiar de resultado. En una tarjeta, el caso arranca siempre a la misma altura y «Ya leí, preguntame» queda al pie.
 
 El control y los pasos no guardan nada. Lo prueba `tools/probar-comparacion.mjs`.
+
+### Lectura libre (piloto)
+
+`LECTURA_LIBRE=<id>[,<id>…]`, al armar el sitio, saca en esos cursos el encaje de a una tarjeta: la página se mueve solo cuando la mueve la persona, y el texto se pliega recién con «Ya leí, preguntame». En pantallas angostas el código corta el renglón y las tablas se acomodan al ancho. Sin la variable no cambia nada.
+
+Para una prueba privada, `node tools/enlaces-prueba.mjs <sitio armado> <carpeta del curso> <dueño/repo>` cambia después los enlaces a archivos de ese repo en `main` por una copia local (`/prueba/<repo>/…`); los que no tienen copia quedan sin enlace, con el aviso «fuera de la prueba».
 
 ### El color y el dibujo de cada unidad
 

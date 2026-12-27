@@ -5,7 +5,7 @@
 // La tabla dice lo mismo, todo junto: sin JS es lo que se ve, y con JS queda plegada.
 import { traductor } from "../lib/textos";
 import { mdLinea } from "../lib/contenido";
-import type { Comparacion } from "../lib/capsulas";
+import type { Comparacion, Parte } from "../lib/capsulas";
 import "../styles/comparacion.css";
 
 interface Props {
@@ -13,13 +13,15 @@ interface Props {
   /** Único en la página. */
   id: string;
   idioma: string;
+  /** Las tarjetas del texto que explican un resultado (su «tarjeta»): se leen con el veredicto. */
+  explican?: Parte[];
 }
-const { datos, id, idioma } = Astro.props;
+const { datos, id, idioma, explican = [] } = Astro.props;
 const t = traductor(idioma);
 const c = (k: string, vars?: Record<string, string | number>) => t(`comparacion.${k}`, vars);
 const k = (cual: keyof NonNullable<Comparacion["rotulos"]>) => datos.rotulos?.[cual] ?? c(cual);
 const PASOS = ["pedido", "accion", "estados", "veredicto"] as const;
-const resultados = datos.resultados.map((r) => ({ ...r, pasa: r.real.estado === datos.esperado.estado }));
+const resultados = datos.resultados.map((r) => ({ ...r, pasa: r.real.estado === datos.esperado.estado, explica: explican.find((p) => p.titulo === r.tarjeta) }));
 const veredicto = (pasa: boolean) => c(pasa ? "pasa" : "noPasa");
 const coincide = (pasa: boolean) => c(pasa ? "igual" : "distinto");
 /** El veredicto y por qué, o solo el veredicto si el contenido no trae el texto. */
@@ -96,6 +98,7 @@ const icono = (si: boolean) => (si ? "M4 12.5 9.5 18 20 6.5" : "M6 6l12 12M18 6 
             <span set:html={veredictoDe(r)} />
           </div>
           {r.cierre && <p class="comp-cierre" set:html={mdLinea(r.cierre)} />}
+          {r.explica && <div class="comp-explica"><h4 set:html={mdLinea(r.explica.titulo!)} /><Fragment set:html={r.explica.html} /></div>}
         </div>
       ))}</div>
     </div>
@@ -136,7 +139,7 @@ const icono = (si: boolean) => (si ? "M4 12.5 9.5 18 20 6.5" : "M6 6l12 12M18 6 
             </>
           )}
           {p === "veredicto" && (
-            <tr><th scope="row">{c("veredicto")}</th>{resultados.map((r) => <td><span class:list={["comp-celda", r.pasa ? "comp-si" : "comp-no"]}><svg aria-hidden="true" viewBox="0 0 24 24"><path d={icono(r.pasa)} /></svg></span> <span set:html={veredictoDe(r)} />{r.cierre && <p set:html={mdLinea(r.cierre)} />}</td>)}</tr>
+            <tr><th scope="row">{c("veredicto")}</th>{resultados.map((r) => <td><span class:list={["comp-celda", r.pasa ? "comp-si" : "comp-no"]}><svg aria-hidden="true" viewBox="0 0 24 24"><path d={icono(r.pasa)} /></svg></span> <span set:html={veredictoDe(r)} />{r.cierre && <p set:html={mdLinea(r.cierre)} />}{r.explica && <div class="comp-explica"><p><strong set:html={mdLinea(r.explica.titulo!)} /></p><Fragment set:html={r.explica.html} /></div>}</td>)}</tr>
           )}
         </tbody>
       ))}

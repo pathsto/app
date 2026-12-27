@@ -19,6 +19,8 @@ import type { T, Vars } from "./traductor.ts";
 import { SECCIONES, SUFIJO, type Seccion } from "./lugar.ts";
 import { estadoTraduccion, leerEn, leerMd, md, mdLinea, original, prefijo, type Cobertura, type Pregunta, type Recurso } from "./contenido.ts";
 
+/** Los cursos que se arman con lectura libre (LECTURA_LIBRE, docs/capsulas.md): sin encaje de tarjetas y sin nada que se desplace de costado. */
+export const lecturaLibre = (id: string): boolean => (process.env.LECTURA_LIBRE ?? "").split(",").includes(id);
 const carpetas = (): { dir: string; atajo?: "borrador" | "publicado" | "individual"; borrador: boolean }[] => JSON.parse(process.env.GUFA_CAPSULAS ?? "[]");
 
 export interface CapsulaDelPlan {
@@ -77,9 +79,9 @@ export interface Comparacion {
   inicial: EstadoComparado;
   responde: string;
   esperado: EstadoComparado;
-  resultados: { id: string; nombre: string; actuo: boolean; hizo: string; real: EstadoComparado; veredicto?: string; cierre?: string }[];
+  resultados: { id: string; nombre: string; actuo: boolean; hizo: string; real: EstadoComparado; veredicto?: string; cierre?: string; tarjeta?: string }[];
   codigo?: string;
-  variacion?: { pregunta: string; responde: string; esperado: EstadoComparado; real: EstadoComparado };
+  variacion?: { pregunta: string; responde: string; esperado: EstadoComparado; resultados: { id: string; nombre?: string; real: EstadoComparado }[] };
 }
 export interface Capsula {
   id: string;

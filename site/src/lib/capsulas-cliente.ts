@@ -44,6 +44,9 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   const { curso, textos } = datos;
   const mazo = raiz.querySelector<HTMLOListElement>("[data-mazo], [data-continua]")!;
   const continua = mazo.hasAttribute("data-continua");
+  // Con lectura libre, la página solo se mueve cuando la mueve la persona: sin encaje, sin corregir gestos y sin plegar el texto
+  // al llegar a la pregunta (se pliega con «Ya leí»).
+  const libre = raiz.hasAttribute("data-lectura-libre");
   const tarjetas = [...mazo.querySelectorAll<HTMLLIElement>("li[data-id]")];
   /** Una optativa o una a elección. */
   // En el recorrido rápido, también las que no son suyas (lib/lugar.ts).
@@ -179,7 +182,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
         }
         mostrarAbierta(texto, null);
         devolucion.textContent = "";
-        autoevaluo!.querySelector<HTMLButtonElement>("button")!.focus();
+        autoevaluo!.querySelector<HTMLButtonElement>("button")!.focus({ preventScroll: libre });
       }
     });
     autoevaluo?.addEventListener("click", async (ev) => {
@@ -250,14 +253,19 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     li.dataset.fase = cual;
     if (antes === cual) return;
     // Lo que está a la vista se queda a la vista aunque arriba se plieguen o se abran tarjetas.
-    const ancla = cual === "leyendo" ? null : tarjetaALaVista();
+    // Con lectura libre, al terminar es la devolución, que tiene el foco.
+    const ancla = cual === "leyendo" ? null : ((libre && cual === "lista" && li.querySelector<HTMLElement>("[data-devolucion]:focus")) || tarjetaALaVista());
+    const antesTop = ancla?.getBoundingClientRect().top ?? 0;
     for (const x of li.querySelectorAll<HTMLElement>("[data-texto]")) x.hidden = cual === "preguntas";
     // En un atajo, tampoco se ofrece volver a la lectura mientras está plegada.
     raiz.querySelector(`[data-parte="${li.dataset.id}"] [data-seccion="lectura"]`)?.parentElement?.toggleAttribute("hidden", cual === "preguntas");
     li.querySelector<HTMLElement>("[data-plegado]")!.hidden = cual !== "preguntas";
     li.querySelector<HTMLElement>("[data-ya]")!.hidden = cual !== "leyendo";
     li.querySelector<HTMLElement>(".cap-siguiente")!.hidden = cual !== "lista";
-    if (ancla && li.contains(ancla)) ancla.scrollIntoView({ block: "start" });
+    if (ancla && li.contains(ancla)) {
+      if (libre) scrollBy({ top: ancla.getBoundingClientRect().top - antesTop, behavior: "instant" });
+      else ancla.scrollIntoView({ block: "start" });
+    }
     medirSnap();
   }
   // Un gesto (rueda, trackpad o dedo) avanza una tarjeta como mucho. scroll-snap-stop: always lo pide en el CSS, pero no
@@ -304,7 +312,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     if (noEntra) document.documentElement.dataset.snapLibre = "";
     else delete document.documentElement.dataset.snapLibre;
   }
-  if (!continua) {
+  if (!continua && !libre) {
     addEventListener("wheel", empiezaGesto, { passive: true });
     addEventListener("touchstart", empiezaGesto, { passive: true });
     if ("onscrollend" in window) addEventListener("scrollend", alParar);
@@ -362,6 +370,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     void completar(li.dataset.id!);
     if (continua) return;
     fase(li, "lista");
+    if (libre) return;
     // Si la tarjeta no entra (pantalla baja, letra grande), Seguir queda a la vista igual.
     const seguir = li.querySelector<HTMLElement>(".cap-siguiente")!;
     if (seguir.getBoundingClientRect().bottom > innerHeight) seguir.scrollIntoView({ block: "nearest" });
@@ -413,7 +422,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       // Va dos veces: en Linux, WebKit suma a la primera su propio encaje, que tenía pendiente, y se pasa una tarjeta. La segunda
       // sale de la posición ya quieta; donde no hizo falta, no mueve nada. Son seguidas, así que no se llega a ver.
       for (let vez = 0; leyendo && vez < 2; vez++) {
-        if (continua || "snapLibre" in document.documentElement.dataset) scrollBy({ top: leyendo.getBoundingClientRect().top - antes, behavior: "instant" });
+        if (continua || libre || "snapLibre" in document.documentElement.dataset) scrollBy({ top: leyendo.getBoundingClientRect().top - antes, behavior: "instant" });
         else leyendo.scrollIntoView({ block: "start", behavior: "instant" });
       }
       volver();

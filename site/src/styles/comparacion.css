@@ -87,6 +87,14 @@ html:not(.con-js) .comp-pasos {
   margin-top: 0.5rem;
 }
 
+.comp-explica {
+  margin-top: 0.75rem;
+}
+.comp-explica h4 {
+  margin: 0 0 0.25rem;
+  font-size: var(--t-base);
+}
+
 .comp-dice {
   justify-self: start;
   max-width: 100%;
@@ -334,9 +342,7 @@ html:not(.con-js) .comp-pasos {
   margin-top: 0.4rem;
 }
 
-/* La variación: aparece al contestar su pregunta (el plegable de la respuesta abierto) y reemplaza a la lista de devoluciones. */
-html:not(.con-js) .comp-devoluciones,
-.cap-pregunta:not(:has(.cap-respuesta[open])) + .comp-devoluciones,
+/* La variación: aparece al contestar su pregunta y reemplaza a la lista de devoluciones. */
 .con-js .cap-pregunta:has(+ .comp-devoluciones) .cap-explicacion {
   display: none;
 }
@@ -356,6 +362,16 @@ html:not(.con-js) .comp-devoluciones,
 }
 .comp-control-filas label {
   flex-basis: 100%;
+}
+.comp-resultado {
+  display: grid;
+  gap: 0.4rem;
+}
+.comp-resultado .comp-resumen > :first-child {
+  grid-column: auto;
+}
+.comp-resultado .comp-marca {
+  gap: 0.4rem;
 }
 .comp-devuelve:not(:has(:not([hidden]))) {
   display: none;

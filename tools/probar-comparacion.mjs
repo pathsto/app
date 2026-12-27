@@ -17,6 +17,7 @@ const TEXTOS = {
 const PARTES = [["entrada", "#c-01"], ["contar", "#c-01"]];
 const tmp = mkdtempSync(join(raiz, "site", "dist-prueba-"));
 let srv;
+let srvLibre;
 try {
   const copia = join(tmp, "atajo");
   cpSync(join(raiz, "tools/fixtures/atajo"), copia, { recursive: true });
@@ -24,13 +25,16 @@ try {
   const editar = (f, fn) => writeFileSync(f, JSON.stringify(fn(JSON.parse(readFileSync(f, "utf8")))));
   const entrada = join(copia, "unidades/01-entrada/01-paso");
   const estado = { estado: "en camino" };
-  editar(join(entrada, "comparacion.json"), (c) => ({ ...c, titulo: "Un registro", variacion: { pregunta: "otra", responde: "«No puedo».", esperado: estado, real: estado } }));
+  editar(join(entrada, "comparacion.json"), (c) => ({ ...c, titulo: "Un registro", variacion: { pregunta: "otra", responde: "«No puedo».", esperado: estado, resultados: [{ id: "a", nombre: "Resultado A", real: estado }, { id: "b", nombre: "Resultado B", real: { estado: "cancelado" } }] } }));
   editar(join(entrada, "capsula.json"), (c) => ({ ...c, preguntas: [{ id: "otra", tipo: "abierta", enunciado: "¿Pasa la prueba?", respuesta_modelo: "Sí.", explicacion: "- **Si elegiste «sí»:** bien.\n- **Si elegiste «no»:** releé la regla." }] }));
   // En castellano el caso se llama como la segunda tarjeta y toma su lugar; en inglés no hay ninguna así, y se suma.
   const env = { ...process.env, CONTENT_DIR: "tools/ejemplo", BASES: "tools/ejemplo-base", CAPSULAS: "", ATAJOS: copia };
   for (const v of ["CAMINOS", "CARRERAS"]) delete env[v];
-  execFileSync("npx", ["astro", "build", "--outDir", join(tmp, "salida")], { cwd: join(raiz, "site"), env, stdio: ["ignore", "ignore", "inherit"] });
+  const armar = (salida, extra) => execFileSync("npx", ["astro", "build", "--outDir", join(tmp, salida)], { cwd: join(raiz, "site"), env: { ...env, ...extra }, stdio: ["ignore", "ignore", "inherit"] });
+  armar("salida");
+  armar("libre", { LECTURA_LIBRE: "taller-ficticio" });
   srv = await servidor(join(tmp, "salida"));
+  srvLibre = await servidor(join(tmp, "libre"));
   const tarjetas = (idioma) => readFileSync(join(tmp, "salida", idioma, "atajos/taller-ficticio/entrada/index.html"), "utf8").match(/<section class="cap-tarjeta cap-parte/g).length;
   assert.deepEqual([tarjetas(""), tarjetas("en")], [2, 3]);
   const base = `http://127.0.0.1:${srv.address().port}`;
@@ -46,6 +50,7 @@ try {
             await probarSinJs(navegador, url, parte, t, width);
             if (unidad === "entrada") await probarVariacion(navegador, url, parte, width);
           }
+      for (const width of [375, 1280]) await probarLibre(navegador, `http://127.0.0.1:${srvLibre.address().port}/atajos/taller-ficticio/entrada/`, PARTES[0][1], width);
       console.log(`ok ${motor.name()} (caso en cuatro pasos: con y sin JS, con teclado y con menos movimiento)`);
     } finally {
       await navegador.close();
@@ -53,6 +58,7 @@ try {
   }));
 } finally {
   srv?.close();
+  srvLibre?.close();
   rmSync(tmp, { recursive: true, force: true });
 }
 
@@ -151,9 +157,29 @@ async function probarVariacion(navegador, url, parte, width) {
   assert.equal(await variacion.isVisible(), false, "no adelanta la respuesta");
   await page.locator(`${parte} textarea`).fill("Sí");
   await page.locator(`${parte} form [type=submit]`).click();
+  assert.deepEqual(await variacion.locator(".comp-resultado").evaluateAll((xs) => xs.map((x) => x.querySelector(".comp-marca").classList.contains("comp-si"))), [true, false]);
   for (const i of [0, 1]) {
     await variacion.locator("input").nth(i).check();
     assert.deepEqual(await variacion.locator("[data-devuelve]:visible").evaluateAll((xs) => xs.map((x) => x.dataset.devuelve)), [String(i)]);
   }
+  await cerrar();
+}
+
+/** Con lectura libre (LECTURA_LIBRE) no hay encaje, y al contestar lo que se lee queda donde estaba. */
+async function probarLibre(navegador, url, parte, width) {
+  const { page, cerrar } = await abrir(navegador, url, { width });
+  assert.match(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType), /^none/);
+  await page.locator(`${parte} [data-preguntame]`).click();
+  const form = page.locator(`${parte} form.cap-pregunta`).first();
+  await form.locator("textarea").fill("Sí");
+  const boton = form.locator("[type=submit]");
+  await boton.evaluate((x) => scrollBy(0, x.getBoundingClientRect().y - 300));
+  await page.waitForTimeout(200);
+  const lugar = () => form.evaluate((x) => x.getBoundingClientRect().y);
+  const antes = await lugar();
+  await boton.click();
+  await page.waitForTimeout(200);
+  assert.ok(Math.abs((await lugar()) - antes) <= 2, `al contestar la página se corre de ${antes} a ${await lugar()}`);
+  assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `desborda a ${width}`);
   await cerrar();
 }

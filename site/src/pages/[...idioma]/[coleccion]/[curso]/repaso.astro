@@ -10,7 +10,7 @@ import Seguir from "../../../../components/Seguir.astro";
 import "../../../../styles/capsulas.css";
 import "../../../../styles/atajos.css";
 import { idiomas, parametroIdioma, prefijo } from "../../../../lib/contenido";
-import { textosDe, cursos, urlCurso, catalogoDelCurso, repasoDe, type Curso } from "../../../../lib/capsulas";
+import { textosDe, cursos, lecturaLibre, urlCurso, catalogoDelCurso, repasoDe, type Curso } from "../../../../lib/capsulas";
 import { MARCA } from "../../../../lib/marca";
 
 export function getStaticPaths() {
@@ -38,7 +38,7 @@ const datos = {
 ---
 
 <Pagina titulo={`${t("capsulas.repasoTitulo")} · ${curso.titulo}`} tituloPestana={`${t("capsulas.repasoTitulo")} · ${curso.titulo} · ${MARCA}`} idioma={idioma} descripcion={curso.descripcion} cabecera={false} ancho={atajo ? "sitio" : "lectura"} migas={migas} sinVecinas>
-  <div class="cap" data-capsulas data-atajo={atajo ? true : undefined}>
+  <div class="cap" data-capsulas data-atajo={atajo ? true : undefined} data-lectura-libre={lecturaLibre(curso.id) ? true : undefined}>
     <script type="application/json" data-capsulas-datos set:html={JSON.stringify(datos)} />
     {atajo ? (
       <Recorrido curso={curso} idioma={idioma} titulo={curso.titulo} plan={alCurso} aca={t("capsulas.repasoTitulo")} />

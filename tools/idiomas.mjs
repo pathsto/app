@@ -138,8 +138,8 @@ export const TEXTOS = {
     titulo: TEXTO, pide: TEXTO, responde: TEXTO, codigo: TEXTO, inicial: ESTADO, esperado: ESTADO,
     rotulos: { pide: TEXTO, inicial: TEXTO, responde: TEXTO, hizo: TEXTO, esperado: TEXTO, real: TEXTO },
     textos: { pedido: TEXTO, accion: TEXTO, estados: TEXTO, veredicto: TEXTO },
-    resultados: porId("id", { nombre: TEXTO, hizo: TEXTO, real: ESTADO, veredicto: TEXTO, cierre: TEXTO }),
-    variacion: { responde: TEXTO, esperado: ESTADO, real: ESTADO },
+    resultados: porId("id", { nombre: TEXTO, hizo: TEXTO, real: ESTADO, veredicto: TEXTO, cierre: TEXTO, tarjeta: TEXTO }),
+    variacion: { responde: TEXTO, esperado: ESTADO, resultados: porId("id", { nombre: TEXTO, real: ESTADO }) },
   },
   // Un atajo con lecciones (tools/atajo.mjs): etapas por id, lecciones por número (sin ceros adelante) y preguntas por id.
   atajo: {

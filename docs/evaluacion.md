@@ -102,6 +102,18 @@ Un tramo puede tener un kit que cubre solo algunas clases, por ejemplo las de la
 - Las clases se nombran en rangos: «Clases 1 a 7», «Clase 4», «Clases 1 a 3 y 5». Lo arma `textoTramo` de `site/src/lib/aprobacion.ts`; el cálculo está en `avanceDeCarrera` de `site/src/lib/avance.ts`.
 - Si `clases` nombra todas las del plan, es como no tenerlo: el validador avisa.
 
+### Una evaluación que decía cubrir de más
+
+Seguridad de agentes se publicó el 26 de diciembre de 2026 sin `clases`: la app tomó que cubría las 15 y cubría las clases 1 a 7. Los intentos quedaron con `cubre: "todo"`, y las aprobaciones, sin `clases`. Lo guardado no se corrige: se lee con lo que cubría de verdad (`evaluaciones-historicas.json` y `conAlcance` en `site/src/lib/aprobacion.ts`). Vale solo para ese tramo:
+
+- Un intento de la prueba o de un caso que dice `"todo"`, o que no dice qué cubría, cuenta para las clases 1 a 7. No importa cuándo llegue ni qué cubra hoy la evaluación.
+- Una aprobación sin `clases` conserva el tramo aprobado y lo que habilita. Si trae la prueba de entonces (28 afirmaciones, 7 criterios, 23 para aprobar), las páginas dicen que se evaluaron las clases 1 a 7, y Mi avance explica la corrección. Si no la trae, no se sabe qué se evaluó, y no se dice. En ningún caso aprueba una evaluación que cubra más.
+- Los intentos sin esa aprobación aprueban las clases 1 a 7, y el tramo sigue en curso. La aprobación que se guarda es la de esas clases.
+- Si después aprueba una evaluación que cubre más, se guarda otra aprobación, al lado de la anterior, y las páginas muestran esa.
+- Límite: una pestaña de aquella versión que quede abierta y termine todo después guarda la misma aprobación, y se lee igual.
+
+En ese tramo la evaluación tiene que decir siempre `clases`, también cuando sean las 15: si falta, el validador da error. Es lo que distingue a la evaluación ampliada, porque los intentos y las aprobaciones guardan esos números. En los demás tramos, nombrarlas todas es lo mismo que no ponerlas. En este cuentan solo los intentos que cubren todo lo que pide la evaluación de hoy.
+
 ## Los casos (`casos.md`)
 
 - Cada caso es una sección `##` cuyo título termina en su id antes de « · »: `## Caso A · Los accidentes del barrio` es el caso `A`, y `## Caso A2 · Variante (otro día)`, el `A2`. Los ids son los de `pares`.

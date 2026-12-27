@@ -14,6 +14,7 @@ import { extensionesMedios, conImagenes } from "../../../tools/medios.mjs";
 import { planDeCamino, carpetaTramos, archivoTramo, tieneTramo, normalizarPlan } from "../../../tools/formato.mjs";
 import { planSegun, requisitosSegun, sinNivel, tramoSegun } from "../../../tools/niveles.mjs";
 import { conReposVigentes } from "../../../tools/carrera.mjs";
+import { exigeClases } from "../../../tools/alcance-historico.mjs";
 import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
 import { reglas } from "../../../tools/verdadero-falso.mjs";
 import { prepararLista, unirRuta, type OpcionesLista } from "./evaluacion.ts";
@@ -689,13 +690,13 @@ export function coberturaDe(m: Materia, idioma = original()): Cobertura {
 
 /**
  * Las clases que cubre la evaluación (evaluacion.clases), en orden. undefined si cubre la materia entera: sin clases o con
- * todas las del plan.
+ * todas las del plan. Un tramo que las tiene que decir siempre (evaluaciones-historicas.json) las lleva aunque sean todas.
  */
 export function tramoDe(m: Materia): number[] | undefined {
   const clases = m.evaluacion?.clases;
   if (!clases?.length) return undefined;
   const tramo = [...new Set(clases)].sort((a, b) => a - b);
-  return m.clases.every((x) => tramo.includes(x.numero)) ? undefined : tramo;
+  return !exigeClases(m.ambito, m.id) && m.clases.every((x) => tramo.includes(x.numero)) ? undefined : tramo;
 }
 
 export interface VerdaderoFalso {

@@ -46,6 +46,7 @@ import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura, rutaTraduccion 
 import { DECLARACIONES, erroresDeDeclaracion, erroresDeNivel, erroresDeObjetivo, NIVELES, planSegun, requiereCon, vuelta } from "./niveles.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
 import { erroresDeBanco } from "./verdadero-falso.mjs";
+import { exigeClases } from "./alcance-historico.mjs";
 import { erroresDeCasos, erroresDeEsenciales, estructuraDeLista } from "./casos.mjs";
 import { revisarMedios } from "./medios.mjs";
 import { erroresDeDecision, elegirDecision, reusosEnPrueba } from "./decision.mjs";
@@ -401,7 +402,9 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
     const numerosDelPlan = new Set(materia.clases.map((c) => c.numero));
     if (ev.clases) {
       for (const n of ev.clases) if (!numerosDelPlan.has(n)) errores.push(`${rutaMateria}: la evaluación cubre la clase ${n}, que no está en el plan de la materia`);
-      if ([...numerosDelPlan].every((n) => ev.clases.includes(n))) avisos.push(`${rutaMateria}: la evaluación nombra en clases todas las del plan; sin clases cubre la materia entera`);
+      if (!exigeClases(carrera.id, materia.id) && [...numerosDelPlan].every((n) => ev.clases.includes(n))) avisos.push(`${rutaMateria}: la evaluación nombra en clases todas las del plan; sin clases cubre la materia entera`);
+    } else if (exigeClases(carrera.id, materia.id)) {
+      errores.push(`${rutaMateria}: la evaluación de este tramo tiene que decir en "clases" cuáles cubre, aunque sean todas las del plan: sin eso, sus intentos no se distinguen de los de la que decía cubrir todo y cubría menos (evaluaciones-historicas.json)`);
     }
     const vf = ev.verdadero_falso;
     if (!vf) return;

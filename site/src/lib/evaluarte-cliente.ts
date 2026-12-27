@@ -7,7 +7,8 @@ import { copiar } from "./copiar";
 import { leerRespuestasVf } from "./repaso";
 import { terminadoLocal } from "./terminado";
 import { tPagina } from "./textos";
-import { aprobadaAntes, aprobadaEntera, cubreDe, datosDe, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, leerIntento, leerMarcas, marcasNuevas, nivelDeCriterio, recortarIntentos, textoTramo, usaEvaluacion, type DatosEvaluacion, type Intento, type IntentoLista, type ReglaEvaluacion } from "./aprobacion";
+import { alcanceHistorico } from "../../../tools/alcance-historico.mjs";
+import { aprobadaAntes, aprobadaEntera, aprobadaHistorica, conAlcance, cubreDe, cubriaLoDeHoy, datosDe, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, juntarMarcas, leerIntento, leerMarcas, marcasNuevas, nivelDeCriterio, recortarIntentos, superaLaHistorica, textoTramo, usaEvaluacion, type AlcanceHistorico, type DatosEvaluacion, type Intento, type IntentoLista, type MarcaAprobada, type ReglaEvaluacion } from "./aprobacion";
 
 /** Dónde guarda este navegador lo de la evaluación de una materia: gufa:<ámbito>:<materia>/evaluacion[:parte]. */
 export const claveEvaluacion = (ambito: string, materia: string, parte?: string) => `gufa:${ambito}:${materia}/evaluacion${parte ? `:${parte}` : ""}`;
@@ -59,9 +60,29 @@ function registrosLocales(ambito: string, materia: string) {
 export function evaluacionLocal(ambito: string, materia: string, regla?: ReglaEvaluacion): Omit<DatosEvaluacion, "desafios"> {
   const clave = claveEvaluacion(ambito, materia, "aprobada");
   const vf = intentosLocales(ambito, materia), lista = intentosListaLocales(ambito, materia), aprobadas = leerMarcas(leerJson(clave));
+  const historico = alcanceHistorico(ambito, materia);
+  if (regla && historico) return evaluacionAcotada(historico, clave, regla, { vf, intentos: lista, aprobadas }, registrosLocales(ambito, materia));
   const nuevas = regla && marcasNuevas(regla, vf, lista, aprobadas, registrosLocales(ambito, materia));
   if (nuevas) escribir(clave, { marcas: nuevas });
   return datosDe(vf, lista, nuevas ?? aprobadas);
+}
+
+/**
+ * Lo mismo, en un tramo cuya evaluación dijo cubrir más clases de las que cubría (evaluaciones-historicas.json): cuentan solo los
+ * intentos que cubren lo de hoy, cada uno con lo que cubría de verdad. Lo guardado queda como estaba: se escribe
+ * solo una aprobación nueva, al lado de las que había, con los datos de su prueba tal como están guardados.
+ */
+function evaluacionAcotada(historico: AlcanceHistorico, clave: string, regla: ReglaEvaluacion, guardado: { vf: Intento[]; intentos: IntentoLista[]; aprobadas: MarcaAprobada[] }, registros: ReturnType<typeof registrosLocales>) {
+  const leido = conAlcance(historico, guardado);
+  const vf = leido.vf.filter((i) => i && cubriaLoDeHoy(regla, i)), intentos = leido.intentos.filter((i) => cubriaLoDeHoy(regla, i));
+  const nueva = marcasNuevas(regla, vf, intentos, leido.aprobadas, registros)?.find((m) => !leido.aprobadas.includes(m));
+  if (nueva) {
+    const suya = guardado.vf.find((i) => i?.aprobado && i.fecha === nueva.prueba?.fecha);
+    if (nueva.prueba && suya?.cubre === "todo") nueva.prueba.cubre = "todo";
+    escribir(clave, { marcas: juntarMarcas(guardado.aprobadas, [nueva]) });
+  }
+  const deAntes = vf.length < leido.vf.length || intentos.length < leido.intentos.length;
+  return { ...datosDe(vf, intentos, nueva ? [...leido.aprobadas, nueva] : leido.aprobadas), ...(deAntes ? { deAntes: true as const } : {}) };
 }
 
 /** Los intentos de la lista guardados en este navegador, del más viejo al último. */
@@ -145,7 +166,9 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
   const mostrarEstado = () => {
     if (!estado || !usaEvaluacion(regla)) return;
     const datos = evaluacionLocal(ambito, materia, regla);
-    const falta = faltaParaAprobar(regla, datos);
+    // El tramo sigue aprobado aunque la evaluación haya cubierto menos de lo que decía (evaluaciones-historicas.json).
+    const historica = superaLaHistorica(regla, datos) ? undefined : aprobadaHistorica(datos);
+    const falta = historica ? [] : faltaParaAprobar(regla, datos);
     const entera = aprobadaEntera(regla, datos);
     const antes = entera ?? aprobadaAntes(regla, datos);
     // Con un tramo, cumplir la regla aprueba esas clases y no la materia entera.
@@ -153,7 +176,8 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     // Aprobó el tramo por terminar las clases, antes de que tuviera evaluación (terminado.ts): no le falta nada.
     const porClases = falta.length > 0 && terminadoLocal(camino, materia).length > 0;
     const listo = !falta.length || porClases;
-    if (porClases) estado.textContent = t("evaluarte.regla.porClases");
+    if (historica) estado.textContent = historica.clases?.length ? textoTramo(t, "evaluarte.tramo.historica", historica.clases) : t("evaluarte.regla.cuenta");
+    else if (porClases) estado.textContent = t("evaluarte.regla.porClases");
     else if (!falta.length) estado.textContent = antes ? `${regla.clases?.length && !entera ? aprobada : t("evaluarte.regla.cuenta")} ${t("evaluarte.regla.aprobadaAntes", { fecha: fecha(antes.fecha) })}` : aprobada;
     else {
       // «Para aprobar esta materia te falta:» y una lista con un link a cada cosa.

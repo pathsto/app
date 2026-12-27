@@ -686,6 +686,10 @@
         "one": "Class {clases}: passed for you.",
         "other": "Classes {clases}: passed for you."
       },
+      "historica": {
+        "one": "Passed for you · Class {clases} was assessed",
+        "other": "Passed for you · Classes {clases} were assessed"
+      },
       "nombre": {
         "one": "class {clases}",
         "other": "classes {clases}"
@@ -949,6 +953,7 @@
       "disponibleSin": "it has no prerequisites.",
       "bloqueada": "{faltan}",
       "aprobadaEvaluacion": "you did everything it asks for to pass.",
+      "historica": "A mistake was fixed: the page said this assessment covered the whole {{tramo}}, but it covered classes 1 to 7. Your pass still counts, and so does everything it opens up. You don’t have to take anything again to keep it. Classes 8 to 15 weren’t part of the assessment.",
       "aprobadaAntes": "with what you’d done by {fecha}, you met what the assessment asked for. If anything was added later, it hasn’t been assessed.",
       "terminadaAntes": {
         "one": "on {fecha} you finished the class you needed to pass it.",

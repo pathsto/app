@@ -686,6 +686,10 @@
         "one": "Clase {clases}: aprobada para vos.",
         "other": "Clases {clases}: aprobadas para vos."
       },
+      "historica": {
+        "one": "Aprobado para vos · Se evaluó la clase {clases}",
+        "other": "Aprobado para vos · Se evaluaron las clases {clases}"
+      },
       "nombre": {
         "one": "la clase {clases}",
         "other": "las clases {clases}"
@@ -949,6 +953,7 @@
       "disponibleSin": "no tiene correlativas.",
       "bloqueada": "{faltan}",
       "aprobadaEvaluacion": "hiciste todo lo que pide para aprobarlo.",
+      "historica": "Se corrigió un error: la página decía que esta evaluación cubría todo el tramo, pero cubría las clases 1 a 7. Tu aprobado sigue valiendo, y también lo que habilita. No tenés que volver a rendir nada para conservarlo. Las clases 8 a 15 no entraron en la evaluación.",
       "aprobadaAntes": "con lo que hiciste hasta el {fecha} cumpliste lo que pedía la evaluación. Si después se sumó algo, eso no está evaluado.",
       "terminadaAntes": {
         "one": "el {fecha} terminaste la clase que pedía para aprobarlo.",

@@ -206,6 +206,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       return null;
     }
   };
+  let yaAprobo = false, refrescarResultado = () => {};
   const mostrarEstado = () => {
     if (!estado || !usaEvaluacion(regla)) return;
     const datos = evaluacionLocal(ambito, materia, regla);
@@ -223,6 +224,10 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     // El tramo sigue aprobado aunque la evaluación haya cubierto menos de lo que decía (evaluaciones-historicas.json).
     const conservaElTramo = !!aprobadaHistorica(datos), historica = superaLaHistorica(regla, datos) ? undefined : evaluadasConHistorica(datos);
     const falta = historica || combinada ? [] : faltaParaAprobar(regla, datos);
+    if (yaAprobo !== !falta.length) {
+      yaAprobo = !falta.length;
+      refrescarResultado();
+    }
     const entera = aprobadaEntera(regla, datos);
     const antes = entera ?? aprobadaAntes(regla, datos);
     // Con un tramo, cumplir la regla aprueba esas clases y no la materia entera.
@@ -318,6 +323,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     const cajaSueltas = lista.querySelector<HTMLElement>("#lista-sueltas")!;
     const mostrarSueltas = () => {
       cajaSueltas.querySelector("ul")!.replaceChildren(...(borrador.sueltas ?? []).map((x) => Object.assign(document.createElement("li"), { textContent: x })));
+      cajaSueltas.querySelector("p")!.textContent = t("evaluarte.lista.sueltas", { n: borrador.sueltas?.length ?? 0 });
       cajaSueltas.hidden = !borrador.sueltas?.length;
     };
     const contar = () => {
@@ -369,7 +375,14 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
 
     // El resultado del último intento y la lista de intentos.
     const resultado = lista.querySelector<HTMLElement>("#lista-resultado")!;
+    /** El nivel de un criterio en un intento. Si después se le sumaron casillas, lo dice en su lugar; si no se sabe cuántas, una raya. */
+    const textoNivel = (i: IntentoLista, c: ReglaEvaluacion["criterios"][number], n: number) => {
+      const sumadas = i.cambiados?.[n];
+      if (sumadas === undefined) return t(`evaluarte.lista.nivel.${nivelDeCriterio(c, i.casillas)}`);
+      return sumadas ? `${t("evaluarte.lista.cambio", { n: sumadas })}${yaAprobo ? ` ${t("evaluarte.lista.cambioAprobado")}` : ""}` : "—";
+    };
     const mostrarResultado = (i: IntentoLista) => {
+      refrescarResultado = () => mostrarResultado(i);
       lista.querySelector("#lista-resultado-titulo")!.textContent = t("evaluarte.lista.resultado", { caso: nombreCaso(i.caso), fecha: fecha(i.fecha) });
       const cuerpo = lista.querySelector<HTMLElement>("#lista-niveles")!;
       cuerpo.replaceChildren(
@@ -391,7 +404,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
             th.append(" ", marca);
           }
           const nivel = document.createElement("td");
-          nivel.textContent = t(i.cambiados?.includes(n) ? "evaluarte.lista.cambio" : `evaluarte.lista.nivel.${nivelDeCriterio(c, i.casillas)}`);
+          nivel.textContent = textoNivel(i, c, n);
           const conf = document.createElement("td");
           conf.textContent = i.confianza[n] ? String(i.confianza[n]) : "—";
           tr.append(th, nivel, conf);
@@ -400,7 +413,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       );
       const veredicto = lista.querySelector<HTMLElement>("#lista-resultado-veredicto")!;
       veredicto.textContent =
-        regla && regla.esenciales.length && !regla.esenciales.some((n) => i.cambiados?.includes(n))
+        regla && regla.esenciales.length && !regla.esenciales.some((n) => i.cambiados && n in i.cambiados)
           ? intentoSuficiente(regla, i)
             ? t("evaluarte.lista.suficiente")
             : regla.fuera?.length && intentoSuficienteEnLoDado(regla, i)
@@ -416,8 +429,8 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
         ...[...todos].reverse().map((i) => {
           const li = document.createElement("li");
           // Los que cambiaron después no figuran ni logrados ni en falta.
-          const total = regla?.esenciales.filter((e) => !i.cambiados?.includes(e)).length ?? 0;
-          const n = regla ? regla.esenciales.filter((e) => regla.criterios[e] && !i.cambiados?.includes(e) && nivelDeCriterio(regla.criterios[e], i.casillas) !== "todavia-no").length : 0;
+          const total = regla?.esenciales.filter((e) => !(i.cambiados && e in i.cambiados)).length ?? 0;
+          const n = regla ? regla.esenciales.filter((e) => regla.criterios[e] && !(i.cambiados && e in i.cambiados) && nivelDeCriterio(regla.criterios[e], i.casillas) !== "todavia-no").length : 0;
           li.textContent = t("evaluarte.lista.intento", { caso: nombreCaso(i.caso), fecha: fecha(i.fecha), n, total });
           return li;
         }),

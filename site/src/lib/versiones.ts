@@ -63,7 +63,7 @@ export function pasarCasillas<T>(casillas: Record<string, T>, de: Version, a: Ve
 
 /**
  * Los intentos con las posiciones de una versión. cambiados: los criterios que ese día no pedían lo mismo y no se pueden dar
- * por logrados ni por flojos, porque lo que falta es solo lo que se sumó después.
+ * por logrados ni por flojos, porque lo que falta es solo lo que se sumó después. Va con cuántas casillas se le sumaron.
  * Un intento de una versión que esta página no conoce (es una pestaña vieja) no dice nada: queda sin casillas.
  */
 export function enVersion(r: ReglaEvaluacion, p: Posiciones, a: Version, intentos: IntentoLista[]): IntentoLista[] {
@@ -71,14 +71,15 @@ export function enVersion(r: ReglaEvaluacion, p: Posiciones, a: Version, intento
     const de = p.versiones[enOrden(p, versionDeIntento(i, p))];
     if (de === a) return i;
     const casillas = de ? pasarCasillas(i.casillas, de, a).casillas : {};
-    const cambiados = r.criterios.flatMap((c, n) => {
+    const cambiados = Object.fromEntries(r.criterios.flatMap((c, n): [number, number][] => {
       if (nivelDeCriterio(c, casillas) !== "todavia-no") return [];
       const pedia = parecido(c.logrado.map((k) => a.ids[k]), de);
       const quedan = c.logrado.filter((k) => pedia.has(a.ids[k]));
       if (quedan.length === c.logrado.length) return [];
-      return !quedan.length || nivelDeCriterio({ logrado: quedan, destacado: [] }, casillas) !== "todavia-no" ? [n] : [];
-    });
-    return { ...i, casillas, ...(cambiados.length ? { cambiados } : {}) };
+      const cambio = !quedan.length || nivelDeCriterio({ logrado: quedan, destacado: [] }, casillas) !== "todavia-no";
+      return cambio ? [[n, de ? c.logrado.length - quedan.length : 0]] : [];
+    }));
+    return { ...i, casillas, ...(Object.keys(cambiados).length ? { cambiados } : {}) };
   });
 }
 
@@ -155,11 +156,14 @@ function pudoSer(p: Posiciones, prueba: Partial<Prueba>, n: number): boolean {
   return posibles.some((v) => enOrden(p, v) <= n);
 }
 
-/** Qué avisar de una prueba aprobada que no mide todo lo de hoy: qué clases medía (vacío si no se sabe), o que no se sabe cuál era. */
-export type AvisoPrueba = { tipo: "anterior"; clases: number[] } | { tipo: "desconocida" };
+/**
+ * Qué avisar de una prueba aprobada con otra versión. anterior: hoy mide algo más, y qué clases medía (vacío si no se sabe). mas: ya
+ * medía todo lo de hoy, y algo que se sacó. desconocida: no se sabe cuál era.
+ */
+export type AvisoPrueba = { tipo: "anterior"; clases: number[] } | { tipo: "mas" } | { tipo: "desconocida" };
 
 /**
- * El aviso, si aprobó la prueba y ninguna de las que aprobó mide todo lo que mide hoy. Aprobar la de hoy lo saca. Si las
+ * El aviso, si aprobó la prueba y ninguna de las que aprobó mide lo mismo que la de hoy. Aprobar la de hoy lo saca. Si las
  * versiones posibles miden lo mismo y solo cambia el mínimo, no hay duda.
  */
 export function avisoDePrueba(r: ReglaEvaluacion | undefined, vf: Intento[], aprobadas: MarcaAprobada[]): AvisoPrueba | undefined {
@@ -168,16 +172,18 @@ export function avisoDePrueba(r: ReglaEvaluacion | undefined, vf: Intento[], apr
   const pruebas: Partial<Prueba>[] = [...vf.filter((i) => i?.aprobado), ...aprobadas.flatMap((m) => (m.prueba ? [m.prueba] : []))];
   if (!pruebas.length) return undefined;
   const alcanza = (v: Version) => hoy.prueba!.criterios.every((c) => v.prueba!.criterios.includes(c)) && (hoy.prueba!.clases ?? []).every((n) => (v.prueba!.clases ?? []).includes(n));
-  let anterior: Version | undefined, duda = false;
+  let anterior: Version | undefined, duda = false, mas = false;
   for (const x of pruebas) {
     const posibles = versionesDePrueba(p, x);
     if (!posibles.length || new Set(posibles.map(mide)).size > 1) duda = true;
-    else if (alcanza(posibles[0])) return undefined;
+    else if (mide(posibles[0]) === mide(hoy)) return undefined;
+    else if (alcanza(posibles[0])) mas = true;
     else if (!anterior || enOrden(p, posibles[0].version) > enOrden(p, anterior.version)) anterior = posibles[0];
   }
+  if (mas) return { tipo: "mas" };
   return duda || !anterior ? { tipo: "desconocida" } : { tipo: "anterior", clases: anterior.prueba!.clases ?? [] };
 }
 
 /** El aviso en palabras. La invitación a hacer la prueba de hoy (evaluarte.vf.version.actual) va aparte. */
 export const textoAvisoPrueba = (t: T, a: AvisoPrueba): string =>
-  a.tipo === "desconocida" ? t("evaluarte.vf.version.desconocida") : a.clases.length ? textoTramo(t, "evaluarte.vf.version.anterior", a.clases) : t("evaluarte.vf.version.sinClases");
+  a.tipo === "desconocida" ? t("evaluarte.vf.version.desconocida") : a.tipo === "mas" ? t("evaluarte.vf.version.mas") : a.clases.length ? textoTramo(t, "evaluarte.vf.version.anterior", a.clases) : t("evaluarte.vf.version.sinClases");

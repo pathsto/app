@@ -153,9 +153,9 @@ async function probar(navegador, base, pre, width, caso) {
   /** El aviso de la prueba va justo después de la línea del último intento, en la página y a la vista. Sin intento, va igual. */
   const despuesDelIntento = async (page, que, conIntento) => {
     assert.deepEqual([await page.locator("#vf-ultimo").isVisible(), await page.locator("#vf-ultimo + #vf-version").isVisible()], [conIntento, true], `${caso}: ${que}: el último intento y después el aviso`);
-    if (!conIntento) return;
-    const [intento, aviso] = await Promise.all(["#vf-ultimo", "#vf-version"].map((x) => page.locator(x).boundingBox()));
-    assert.ok(aviso.y >= intento.y + intento.height, `${caso}: ${que}: el aviso, debajo del intento`);
+    // De arriba abajo y con aire: el botón, el intento y el aviso.
+    const cajas = await Promise.all(["#vf-ir", ...(conIntento ? ["#vf-ultimo"] : []), "#vf-version"].map((x) => page.locator(x).boundingBox()));
+    cajas.slice(1).forEach((c, i) => assert.ok(c.y - cajas[i].y - cajas[i].height >= 8, `${caso}: ${que}: el aire entre el botón, el intento y el aviso: ${JSON.stringify(cajas)}`));
   };
   /** Si Evaluarte y Mi avance dicen que aprobó, y qué dicen de su prueba. */
   const estado = async (page, que, aprobado, aviso) => {

@@ -62,10 +62,14 @@ export function revisarTramo({ ruta, clave, ev, plan, caminos, pide }, datos) {
   // Una entrada es de una ampliación del mapa o espera a la próxima. Otra no la cierra nadie, y dejaría gente en suspenso para siempre.
   // La base sola mira las que dicen ser de un tramo suyo, y no sabe si el camino tiene los niveles prendidos: vale de cualquiera de las dos formas.
   const ambito = clave.split("/")[0], sola = !caminos;
-  const suyas = sola ? Object.entries(datos).filter(([k]) => k.endsWith(`/${tramo}`)).flatMap(([k, es]) => es.filter((e) => e.ambito === ambito).map((e) => [k.slice(0, -tramo.length - 1), e])) : caminos.flatMap((c) => deCamino(c).map((e) => [c, e]));
+  const suyas = sola ? Object.entries(datos).filter(([k]) => k.endsWith(`/${tramo}`)).flatMap(([k, suyo]) => suyo.filter((e) => e.ambito === ambito || todas.some((t) => es(e, t))).map((e) => [k.slice(0, -tramo.length - 1), e])) : caminos.flatMap((c) => deCamino(c).map((e) => [c, e]));
   for (const [c, e] of suyas) {
-    if (e.ambito === ambito && todas.some((t) => es(e, t))) continue;
     const cual = `${ruta}: programas-historicos.json tiene en ${c}/${tramo} la ampliación de la versión ${e.de} a la ${e.a} (clases ${dice(e.evaluadas)})`;
+    if (todas.some((t) => es(e, t))) {
+      // El tramo se mudó, o se está por mudar. La fecha es la de cuando se amplió: borrarla y registrarla hoy daría por aprobado a quien terminó tarde.
+      if (e.ambito !== ambito) avisos.push(`${cual} de un tramo de ${e.ambito}, y este es de ${ambito}. Si es el mismo tramo, que se mudó, ahí va "ambito": "${ambito}", sin tocar la fecha ni lo demás`);
+      continue;
+    }
     const antes = sola ? ". Va en la app, antes de publicar esto" : "";
     if (e.ambito !== ambito) errores.push(`${cual} de un tramo de ${e.ambito}, y es de ${ambito}: hay que borrarla y registrarla de nuevo con node tools/programa-historico.mjs`);
     else if (!versiones.length || versiones.some((v) => v.version === e.a) || !proximas(versiones, plan, exige).some((t) => es(e, t))) errores.push(`${cual}, y no es ninguna de su mapa ni la que sigue: hay que borrarla y, si todavía se va a ampliar, registrarla de nuevo con node tools/programa-historico.mjs${antes}`);
@@ -96,7 +100,7 @@ export function revisarTramo({ ruta, clave, ev, plan, caminos, pide }, datos) {
       errores.push(`${ruta}: ${cual} no se puede publicar: esas clases ya se habían ampliado en la versión ${anterior.a} y se volvió atrás. Con otra fecha, valdría una aprobación que llegó tarde a aquella (docs/evaluacion.md, «Ampliar una evaluación»)`);
       continue;
     }
-    const suya = (camino) => deCamino(camino).find((e) => e.ambito === ambito && es(e, t)), con = Object.keys(datos).filter((k) => k.endsWith(`/${tramo}`)).map((k) => k.slice(0, -tramo.length - 1)).filter(suya);
+    const suya = (camino) => deCamino(camino).find((e) => es(e, t)), con = Object.keys(datos).filter((k) => k.endsWith(`/${tramo}`)).map((k) => k.slice(0, -tramo.length - 1)).filter(suya);
     // Sin los caminos, alcanza con que la app conozca la ampliación: cada camino se mira al armar el sitio.
     const faltan = caminos ? caminos.filter((c) => !suya(c)) : con.length ? [] : ["cada camino que lo pide"];
     if (faltan.length) errores.push(`${ruta}: falta en programas-historicos.json ${cual}, en ${faltan.join(" y en ")}. Va antes de publicarla, con una fecha provisoria y con la carpeta todavía sin ampliar, como está en el sitio: node tools/programa-historico.mjs${caminos && con.length ? `. Si es un camino nuevo, va la misma entrada que tiene ${con[0]}, con su fecha` : ""}`);

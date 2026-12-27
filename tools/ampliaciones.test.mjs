@@ -327,6 +327,8 @@ test("un tramo de una base que piden dos caminos, con carpetas de verdad", (t) =
   // La base: el tramo del fixture, mudado. Los caminos lo piden con «desde».
   caminoConAgentes(caminos[0], HASTA_7, "uno");
   ampliarConVersiones(caminos[0], LAS_15);
+  const conTramo = join(dir, "con-tramo");
+  cpSync(caminos[0], conTramo, { recursive: true });
   cpSync(join(raiz, "tools/ejemplo-base"), b, { recursive: true });
   cpSync(join(caminos[0], "tramos", TRAMO), join(b, "materias", TRAMO), { recursive: true });
   renameSync(join(b, "materias", TRAMO, "tramo.json"), join(b, "materias", TRAMO, "materia.json"));
@@ -346,8 +348,17 @@ test("un tramo de una base que piden dos caminos, con carpetas de verdad", (t) =
   // La base sola, como la corre su repo: sin ninguna entrada no pasa, y con la de algún camino sí.
   assert.match(errores([], {})[0], /en cada camino que lo pide/);
   assert.deepEqual(errores([], { [k("uno")]: [suya] }), []);
-  assert.match(errores([], { [k("uno")]: [{ ...suya, ambito: "uno" }] })[0], /en cada camino que lo pide/, "la de otro tramo con el mismo nombre no vale");
-  assert.match(errores(dirs, { [k("uno")]: [{ ...suya, ambito: "uno" }], [k("dos")]: [suya] }).join(), new RegExp(`de un tramo de uno, y es de ${ambito}: hay que borrarla`));
+  // La ampliación ya salió y el tramo se muda del camino a la base. Con lo registrado antes de mudarlo, con lo de después y con una parte
+  // de cada cosa se puede publicar, en cualquier orden: el aviso dice qué cambiar, y la fecha queda.
+  const vieja = { ...suya, ambito: "uno" }, SE_MUDO = /de un tramo de (uno|comunes-ficticias), y este es de (uno|comunes-ficticias)\. Si es el mismo tramo, que se mudó, ahí va "ambito": "(uno|comunes-ficticias)", sin tocar la fecha/;
+  const mira = (cs, datos, solas = sola) => { const r = revisarAmpliaciones(cs, bases, solas, false, datos); return [r.errores.filter((x) => x.includes(TRAMO)), r.avisos.filter((x) => SE_MUDO.test(x)).length]; };
+  for (const [que, cs, solas, datos, avisos] of [
+    ["la base suma el tramo, con la app de antes", [], sola, { [k("uno")]: [vieja] }, 1],
+    ["el camino todavía lo tiene, con la app de antes", [{ dir: conTramo }], [], { [k("uno")]: [vieja] }, 0],
+    ["el camino todavía lo tiene, con la app cambiada", [{ dir: conTramo }], [], { [k("uno")]: [suya] }, 1],
+    ["el camino lo pide de la base, con la app de antes", dirs.slice(0, 1), [], { [k("uno")]: [vieja] }, 1],
+    ["todo cambiado", dirs.slice(0, 1), sola, { [k("uno")]: [suya] }, 0],
+  ]) assert.deepEqual(mira(cs, datos, solas), [[], avisos], que);
   // El registro del tramo quedó con la clave de cuando era del camino: ahí adentro nadie notaría la ampliación.
   const mudado = { publicadas: { [k("uno")]: HASTA_7 }, [k("uno")]: [suya], [k("dos")]: [suya] };
   assert.match(errores(dirs, mudado).join(), new RegExp(`«publicadas» nombra uno/${TRAMO}, y ese tramo ya no está ahí .* \\(${ambito}/${TRAMO}\\)`));
@@ -364,6 +375,9 @@ test("un tramo de una base que piden dos caminos, con carpetas de verdad", (t) =
   const deB1 = (datos) => errores([], datos, sinAmpliar);
   const registradas = conProvisoria({}, k("uno"), enBase, DIA(20), { ahora: AHORA }), espera = registradas[k("uno")][0];
   assert.equal(espera.ambito, ambito);
+  writeFileSync(datos, "{}");
+  execFileSync(process.execPath, [join(raiz, "tools/programa-historico.mjs"), enBase, "--camino", "uno", "--provisoria", DIA(20)], { env: { ...process.env, PROGRAMAS_HISTORICOS: datos }, stdio: "pipe" });
+  assert.deepEqual(JSON.parse(readFileSync(datos, "utf8")), registradas, "el comando escribe lo mismo: la clave es del camino, y el ámbito, de la base");
   assert.deepEqual(deB1(registradas), []);
   const pedida = JSON.parse(readFileSync(suTramo, "utf8")).clases.find((c) => c.carpeta && !HASTA_7.includes(c.numero)), suClase = join(enBase, "clases", pedida.carpeta, "clase.json"), clase = readFileSync(suClase, "utf8");
   const YA_NO = /lo que pide hoy el tramo ya no es lo que dice: .* Va en la app, antes de publicar esto/;

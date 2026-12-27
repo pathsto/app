@@ -7,6 +7,8 @@ import { idiomas, parametroIdioma, urlEn, todasLasMaterias, verdaderoFalso, esta
 import { conPractica, pruebaParcial } from "../../../../../lib/cobertura";
 import { traductor } from "../../../../../lib/textos";
 import { textoRequisito } from "../../../../../lib/verdadero-falso";
+import { sinRepetirRegla } from "../../../../../lib/evaluacion-en-pagina";
+import { jsonEnScript } from "../../../../../lib/json-en-script";
 import { criterioDe } from "../../../../../../../tools/verdadero-falso.mjs";
 
 export function getStaticPaths() {
@@ -39,6 +41,7 @@ const criterios = vf.criterios.map((c) => ({
     return [{ texto: t("vf.clase", { n, titulo: clase.titulo }), href: clase.carpeta ? urlEn(idioma)(materia.carrera, "tramos", materia.id, numero(clase)) : undefined }];
   }),
 }));
+const enPagina = sinRepetirRegla({ regla: reglaEvaluacion(materia), tramos: terminadosDe(materia) });
 ---
 
 <Pagina titulo={t("vf.titulo", { materia: materia.titulo })} idioma={idioma} descripcion={t("vf.descripcion", { materia: materia.titulo, criterios: criterios.map((c) => c.nombre).join("; ") })}>
@@ -48,7 +51,6 @@ const criterios = vf.criterios.map((c) => ({
     data-ambito={materia.ambito}
     data-materia={materia.id}
     data-antes={materia.ambito !== materia.carrera ? materia.carrera : undefined}
-    data-terminado={terminadosDe(materia)}
     data-version={materia.version}
     data-por-criterio={vf.porCriterio}
     data-aprueba={vf.aprueba}
@@ -56,7 +58,6 @@ const criterios = vf.criterios.map((c) => ({
     data-requisito={requisito}
     data-volver={urlEn(idioma)(materia.carrera, "tramos", materia.id)}
     data-evaluarte={volver}
-    data-regla={JSON.stringify(reglaEvaluacion(materia))}
     data-fuera={practica ? JSON.stringify(cob.vfFuera) : undefined}
     data-aprueba-parcial={practica ? parcial.aprueba : undefined}
     data-por-criterio-parcial={practica ? parcial.porCriterio : undefined}
@@ -122,6 +123,7 @@ const criterios = vf.criterios.map((c) => ({
       <button type="submit" id="vf-corregir" class="gufa-boton">{t("vf.corregir")}</button>
       <button type="button" id="vf-otro-abajo" class="gufa-boton" data-accion="otro" hidden>{t("vf.otro")}</button>
     </form>
+    <script type="application/json" data-evaluacion-datos set:html={jsonEnScript(enPagina)} />
   </div>
 </Pagina>
 

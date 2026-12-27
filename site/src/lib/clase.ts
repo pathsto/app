@@ -13,7 +13,7 @@ import type { TramoConEvaluacion } from "./combinada";
 import { guardarTerminado } from "./terminado";
 import { logro } from "./avisos";
 import { claseTerminada, pausaEntrePasos } from "./avisos-cliente";
-import { unos } from "./recorrido";
+import { quedan } from "./recorrido";
 import { comparar, NO_SE } from "./decisiones";
 import { iniciarLectura } from "./lectura-cliente";
 import { tPagina } from "./textos";
@@ -165,7 +165,7 @@ export async function iniciarClase(raiz: HTMLElement) {
     const hechos = pasos.filter((li) => estado.completos.includes(li.dataset.paso!)).length;
     const queda = pasos.filter((li) => !estado.completos.includes(li.dataset.paso!)).reduce((a, li) => a + minutos(li), 0);
     $("#progreso-hechos").textContent = t("progreso.hechos", { hechos, n: pasos.length });
-    $("#progreso-resta").textContent = actual === -1 ? t("progreso.terminaste") : t("progreso.resta", { t: unos(queda, t) });
+    $("#progreso-resta").textContent = actual === -1 ? t("progreso.terminaste") : quedan(queda, Number($("#progreso").dataset.total), t);
     raiz.querySelectorAll<HTMLElement>(".gufa-progreso-barra span").forEach((seg) => {
       const i = pasos.findIndex((li) => li.dataset.paso === seg.dataset.paso);
       seg.className = estado.completos.includes(seg.dataset.paso!) ? "hecho" : i === actual ? "actual" : "";

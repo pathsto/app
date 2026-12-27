@@ -126,19 +126,71 @@ Quien aprueba una evaluación que cubre solo algunas clases y termina las demás
 - **Una pestaña vieja** que quedó abierta y termina después del cambio guarda la marca con esa fecha, y la marca no vale.
 - Es parte del avance: viaja con la llave y con el respaldo, y de dos iguales queda la más vieja, también si la evidencia de que se cumplió antes llega después.
 
-**Al ampliar una evaluación**, el registro va en un segundo cambio, porque necesita la fecha en que el primero salió publicado. Va una vez por cada camino que pide el tramo:
-
-```bash
-# hasta: cuándo el sitio empezó a dar la evaluación ampliada. El campo «armado» de version.json es de unos minutos antes: con
-# ese, quien terminó en ese rato pierde el tramo. La carpeta es la del tramo como estaba antes.
-node tools/programa-historico.mjs <carpeta del tramo> --camino ciberseguridad --hasta 2027-01-15T12:00:00Z
-```
-
-Lleva `--con-niveles` si ese camino los tenía prendidos. Entre los dos cambios, quien ya tiene la marca conserva el tramo. Quien no la tiene lo ve en curso y lo recupera con el segundo. En ese rato también vale la marca de una pestaña vieja, o una a la que le faltaba una clase que se había sumado antes, y dejan de valer con el segundo.
+Para ampliar una evaluación hay que registrar antes qué se pedía: ver [Ampliar una evaluación](#ampliar-una-evaluación).
 
 **Límites.** La marca dice clases y no pasos: si una clase ganó un paso antes de ampliar la evaluación, la marca de antes vale igual.
 
 Lo prueban `tools/combinada.test.mjs` y, en el navegador, `tools/probar-combinada.mjs`.
+
+### Ampliar una evaluación
+
+Va en tres pasos. El primero y el último son cambios de la app; el del medio, del contenido. El tramo tiene que tener ya su [mapa de versiones](#versiones).
+
+1. **Antes de ampliar: qué se pide hoy, con una fecha provisoria.** Va una vez por cada camino que pide el tramo, con `--con-niveles` si ese camino los tiene prendidos:
+
+   ```bash
+   # La carpeta es la del tramo como está publicada. La fecha es la de ahora.
+   node tools/programa-historico.mjs <carpeta del tramo> --camino ciberseguridad --provisoria "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+   ```
+
+   No cambia nada para nadie: la evaluación sigue siendo la misma. La entrada vale para la versión que sigue y para lo que el tramo pide en ese momento. Si antes de ampliar sale otra versión de la evaluación, o cambian las clases, sus pasos o los niveles, se borra y se hace otra. El validador da error mientras la entrada no coincida; si la diferencia son solo los niveles, avisa. Conviene registrar y ampliar seguido. Para que el contenido no quede trabado, primero se borra la entrada en la app. Una clase sin publicar queda con la lista vacía: mientras falte, nadie puede tener aprobado el tramo, y con esa entrada no se le da por aprobado a nadie. Para publicar clases y ampliar a la vez no hace falta nada más; si se publican antes, la entrada se hace de nuevo.
+2. **La ampliación**, con su versión nueva en el mapa. El validador no la deja pasar sin la entrada de cada camino.
+3. **Cuando ya se ve publicada: la fecha efectiva.** Una vez por camino:
+
+   ```bash
+   curl -s https://pathsto.org/version.json -o version.json; date -u +%Y-%m-%dT%H:%M:%SZ
+   # La carpeta es la del tramo ampliado, en el commit de su repo que dice version.json.
+   node tools/programa-historico.mjs <carpeta del tramo> --camino ciberseguridad --efectiva <esa fecha> --publicado version.json
+   ```
+
+   Si mientras tanto ya salió otra versión, incluso volver atrás, el comando es el mismo, con la carpeta de lo que está publicado. Si hay dos ampliaciones con la fecha provisoria, `--a <versión>` dice cuál.
+
+   La hora del merge no sirve, porque el sitio tarda en armarse y el armado puede fallar. El comando comprueba que el sitio haya salido con ese commit, que ese commit tenga la versión ampliada, y que la fecha no sea anterior al armado ni a la provisoria. Si se consulta más tarde, quien terminó en ese rato conserva el tramo: es para el lado de quien estudia.
+
+**Entre la fecha provisoria y la efectiva** no se sabe si lo que alguien terminó fue antes o después del cambio.
+
+| Cumplió lo que se pedía… | Con la provisoria | Con la efectiva |
+|---|---|---|
+| antes de la provisoria | aprobado | aprobado |
+| después de la provisoria y antes de la efectiva | en suspenso | aprobado |
+| en la efectiva o después | en suspenso | le falta lo que se sumó |
+
+En suspenso, el tramo sigue en curso y no habilita otros. Evaluarte y Mi avance dicen que falta confirmar la fecha y que no hay que hacer nada, y la página del camino no dice que falta la evaluación (`enSuspenso` en `site/src/lib/combinada.ts`). No se borra ni se cambia nada de lo guardado. Con la fecha efectiva, el texto desaparece la próxima vez que se abre una página, para un lado o para el otro. Quien tiene el tramo aprobado de otra forma no lo ve.
+
+**Una provisoria pendiente.** El validador avisa en cada corrida, también al armar el sitio, si la ampliación ya está en el mapa: «tiene una fecha provisoria». Todas, también las que esperan a la próxima versión, se encuentran con `grep -n provisoria programas-historicos.json`. Se cierra con el paso 3. Si al final no se amplió, se borra la entrada.
+
+**Lo que controla el validador** (`tools/ampliaciones.mjs`), con error:
+
+- **Una ampliación sin su entrada** en algún camino. Cada una se identifica por el camino, el tramo, la versión de origen y la de destino. Al validar una base sola no se sabe quién pide el tramo: ahí alcanza con que algún camino la tenga, y el armado del sitio mira todos.
+- **Una ampliación registrada que ya no dice lo que pide hoy el tramo**, porque alguna clase cambió sus pasos, se publicó o se despublicó. Hay que borrar la entrada y registrarla de nuevo en la app, antes de publicar ese cambio. Lo ven el camino que tiene el tramo y también la base sola: cada entrada lleva en `ambito` el camino o la base donde está escrito el tramo, y la base mira las suyas. La base no sabe si un camino tiene los niveles prendidos: le vale la entrada con o sin ellos, y el armado del sitio mira cuál corresponde.
+- **Un tramo ya ampliado que se muda, por ejemplo a la base.** Su entrada queda como está: solo cambia `ambito`, que pasa a decir dónde quedó, y no se toca la fecha. Registrarla de nuevo le daría la fecha de hoy, y quedaría aprobado quien terminó tarde. Mientras una parte está cambiada y otra no, es un aviso. La base va antes que el camino, como en cualquier mudanza, y la app, en cualquier momento. Si la ampliación registrada todavía no salió, la entrada se borra y se registra de nuevo con la carpeta nueva.
+- **Una entrada que no es de ninguna ampliación del mapa ni de la que sigue.** Nadie le pondría la fecha efectiva, o tendría otra, y habría gente en suspenso para siempre. Se borra. Así, toda provisoria que queda es de una ampliación que ya está en el mapa, y esa se avisa, o de la próxima.
+- **Una evaluación que cubre algunas clases y no tiene mapa ni está en `publicadas`** de `programas-historicos.json`. Si después se amplía, no quedaría rastro. Mientras se escribe, `npm run validar -- --borrador <carpeta>` la deja en un aviso. El armado del sitio y el control del repo de contenido corren sin esa opción.
+- **Un primer mapa que contradice lo publicado.** `publicadas` dice qué clases cubre una evaluación que se publicó sin mapa. Su mapa tiene que empezar por esas, y lo que venga después es una ampliación nueva, diga lo que diga `sin_version`. Se saca de `publicadas` cuando el mapa ya está publicado. Si el tramo se muda, por ejemplo a la base, su registro va con la clave nueva: con la vieja da error. El mapa se copia como está, sin tocar `sin_version`: en otro repo no hay con qué compararlo.
+- **Ampliar otra vez las mismas clases después de volver atrás.** Volver a la evaluación anterior se puede. Ampliarla de nuevo le daría otra fecha a lo mismo, y con esa valdría una aprobación que llegó tarde a la primera ampliación. Queda bloqueado hasta resolver ese caso.
+
+No es una ampliación sumar el mapa, ni una versión con las mismas clases o con menos. Si una versión es la de `sin_version` o una anterior, su ampliación es historial, de antes de que el tramo tuviera mapa: pasa con un aviso, sin inventarle una fecha. Es el caso de Introducción a la seguridad.
+
+**Un camino nuevo que suma un tramo ya ampliado** también necesita su entrada: va la misma que tiene otro camino, con la misma fecha efectiva, y no una de hoy. Con la de hoy quedaría aprobado ahí quien terminó tarde.
+
+**Límites.**
+
+- **El version.json.** El comando compara el archivo que se le da, no lo baja: tiene que ser el que sirve el sitio en ese momento.
+- **El reloj.** Las fechas de lo que hizo cada persona las pone su dispositivo. Con el reloj atrasado, algo de después puede contar como de antes; adelantado, al revés. El sitio no lo puede saber.
+- **Las pestañas viejas.** Una página abierta desde antes del cambio sigue mostrando la evaluación anterior y guarda la marca con la fecha en que se terminó. La página no se entera de la ampliación hasta que se recarga; al recargar, esa marca queda en suspenso o no vale.
+- **La fecha provisoria tiene que estar publicada antes que la ampliación.** Lo asegura el validador con la app de `main`, no con la que ya está en línea: si las dos cosas salen en el mismo armado, llegan juntas y no hay problema.
+
+Lo prueban `tools/ampliaciones.test.mjs`, `tools/combinada.test.mjs` y, en el navegador, `tools/probar-combinada.mjs`.
 
 ## Los casos (`casos.md`)
 
@@ -146,6 +198,22 @@ Lo prueban `tools/combinada.test.mjs` y, en el navegador, `tools/probar-combinad
 - Las preguntas son la lista numerada (`1. …`) antes del primer `###` de la sección. Desde ese `###` hasta el final de la sección es «Para comparar».
 - Una sección termina en el próximo `##` o en una línea `---`. Lo que no es un caso (la introducción, el cierre) se muestra tal cual.
 - La lectura está en `tools/casos.mjs`, que usan el validador, el sitio y los tests.
+
+### Si cambia el texto de un caso
+
+- **Un caso que se reemplaza por otro lleva un id nuevo.** Así cada intento queda con el caso que se resolvió. Un borrador del caso que ya no está no pasa a ninguno de los de hoy: sus frases quedan a la vista, aparte, y no se guardan con otro intento.
+- **Cada intento dice qué texto se resolvió.** Su `id` lleva una huella corta del caso, antes de la versión (`…~c1a2b3c4d~v2`). Sale del original (título, enunciado y «Para comparar»), así que es la misma en todos los idiomas. Con la traducción atrasada la página no la da, porque puede estar mostrando el texto de antes: ese intento queda sin huella. Un borrador guarda la del día en que se eligió cada caso, y volver a elegirlo no la cambia. Uno con cosas escritas antes de que hubiera huellas no toma ninguna hasta que se vacía la lista.
+- **Si el texto ya se cambió por otro con el mismo id**, los intentos sin huella pueden ser de cualquiera de los dos. El par lo dice, con los casos que cambiaron:
+
+  ```json
+  { "caso": "A", "variante": "A2", "consigna_incierta": ["A2"] }
+  ```
+
+  La página de la evaluación, en «Tu último intento» y en «Tus intentos», y Mi avance avisan que no quedó registrado qué versión resolvió. No se deduce de la fecha ni de la versión de la evaluación. Es solo un aviso: las frases, los pares, los aprobados y los puntajes no cambian.
+- La marca es para casos que siguen en su par. Si después ese caso se reemplaza por uno con id nuevo, se va con él, y sus intentos quedan en la lista sin el aviso.
+- La marca no suma versión. Un retoque que no cambia lo que se pide no la necesita.
+
+Lo prueban `tools/consigna.test.mjs` y, en el navegador, `tools/probar-consigna.mjs`.
 
 ## La lista (`lista.md`) y sus intentos
 
@@ -252,7 +320,7 @@ Los desafíos corren en la máquina de quien estudia (`bash desafiar.sh` y `bash
 - Que las clases del tramo (`clases`), si está, sean del plan del tramo; avisa si las nombra todas. Con `clases` también tiene que haber al menos una pieza.
 - Que la carpeta y los archivos declarados existan, que el examinador no esté vacío y que la lista tenga casillas.
 - Que `esenciales` nombre criterios que la lista tiene.
-- Que cada caso de `pares` tenga una sola sección, con preguntas numeradas y un «Para comparar» con contenido; que ningún caso esté en dos pares ni sea su propia variante, y que haya lista para cotejar.
+- Que cada caso de `pares` tenga una sola sección, con preguntas numeradas y un «Para comparar» con contenido; que ningún caso esté en dos pares ni sea su propia variante, que `consigna_incierta` nombre casos de su par, y que haya lista para cotejar.
 - Que el banco cumpla el esquema de autoevaluación, sin ids repetidos, con todas las afirmaciones de opción, tres opciones y la correcta en verdadero o falso.
 - Que cada id diga su criterio, que cada criterio tenga al menos `por_criterio` afirmaciones, que `aprueba` no supere el intento, que `minimo_por_criterio` esté entre −`por_criterio` y `por_criterio`, que `criterios`, si está, nombre exactamente los criterios del banco y que sus `clases` estén en el plan del tramo.
 - Que los ids de las casillas, si hay, estén en todas, no se repitan y vayan en el mismo orden en las traducciones; y que la última versión de `lista_posiciones` diga lo mismo que la evaluación de hoy.

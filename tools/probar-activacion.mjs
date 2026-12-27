@@ -87,7 +87,9 @@ try {
   if (tmp) {
     for (const [cual, { comun, prendido, evaluacion, objetivo }] of Object.entries(VERSIONES)) {
       const { base, caminos } = contenido(join(tmp, "contenido", cual), comun, evaluacion, objetivo);
-      const env = { ...process.env, CAMINOS: caminos.join(), BASES: base, CAPSULAS: "", ATAJOS: "", NIVELES_DE_PRUEBA: prendido ? caminos[0] : "" };
+      const env = { ...process.env, CAMINOS: caminos.join(), BASES: base, CAPSULAS: "", ATAJOS: "", NIVELES_DE_PRUEBA: prendido ? caminos[0] : "", PROGRAMAS_HISTORICOS: join(dir, "programas.json") };
+      // La evaluación de solo algunas clases, como si ya estuviera publicada: sin eso, pediría su mapa de versiones.
+      writeFileSync(env.PROGRAMAS_HISTORICOS, JSON.stringify(evaluacion?.clases ? { publicadas: { "comunes-ficticias/comun": evaluacion.clases } } : {}));
       for (const v of ["CARRERAS", "CONTENT_DIR"]) delete env[v];
       execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", join(tmp, cual)], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
     }
@@ -298,7 +300,7 @@ async function probar(navegador, base, pre, width, caso) {
   // La pasa: sale el aviso. Si queda una clase nueva, vuelve al de las clases.
   await ir(D, "prendido/tramos/comun/evaluarte/");
   await D.evaluate((k) => {
-    const { criterios, pares: [{ caso, variante }] } = JSON.parse(document.querySelector("[data-regla]").dataset.regla);
+    const { criterios, pares: [{ caso, variante }] } = JSON.parse(document.querySelector("[data-evaluacion-datos]").textContent).regla;
     const casillas = Object.fromEntries(criterios.flatMap((c) => c.logrado).map((n) => [n, "porque sí"]));
     localStorage.setItem(k, JSON.stringify({ intentos: [caso, variante].map((c, i) => ({ id: `intento-${c}`, caso: c, fecha: new Date(Date.now() - (5 - i * 2) * 86_400_000).toISOString(), casillas, confianza: [], cubre: "todo" })) }));
   }, `${EVALUACION}:intentos`);

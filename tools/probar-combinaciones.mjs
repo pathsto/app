@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { leerBases } from "./carrera.mjs";
@@ -20,6 +20,9 @@ const [parte, local] = PARTES.includes(process.argv[2]) ? process.argv.slice(2) 
 const raiz = resolve(import.meta.dirname, "..");
 const repos = JSON.parse(readFileSync(join(raiz, "tools/fixtures/combinaciones-niveles.json"), "utf8"));
 const tmp = mkdtempSync(join(tmpdir(), "combinaciones-"));
+// Lo que la app registró como publicado (programas-historicos.json) es de hoy, y estos contenidos son de antes: van sin nada registrado.
+const PROGRAMAS_HISTORICOS = join(tmp, "programas-historicos.json");
+writeFileSync(PROGRAMAS_HISTORICOS, "{}");
 const leer = (ruta) => JSON.parse(readFileSync(ruta, "utf8"));
 const COMBINACIONES = [["main", "main"], ["marcas", "main"], ["main", "marcas"], ["marcas", "marcas"]];
 const nombre = ([base, camino]) => `base ${base} × camino ${camino}`;
@@ -77,7 +80,7 @@ function validar() {
 function armar([base, camino], prendidos) {
   const nro = `${base}-${camino}${prendidos ? "-prendidos" : ""}`, dist = join(tmp, "dist", nro), cache = join(tmp, `wikipedia-${nro}.json`);
   cpSync(join(raiz, "site/wikipedia.json"), cache);
-  const env = { ...process.env, CAMINOS: dir("camino", camino), BASES: dir("base", base), CAPSULAS: "", ATAJOS: "", WIKIPEDIA_CACHE: cache, NIVELES_DE_PRUEBA: prendidos ? dir("camino", camino) : "" };
+  const env = { ...process.env, CAMINOS: dir("camino", camino), BASES: dir("base", base), CAPSULAS: "", ATAJOS: "", WIKIPEDIA_CACHE: cache, PROGRAMAS_HISTORICOS, NIVELES_DE_PRUEBA: prendidos ? dir("camino", camino) : "" };
   for (const v of ["CARRERAS", "CONTENT_DIR", "CAMINOS_JSON", "CARRERAS_JSON", "SITE_URL"]) delete env[v];
   const desde = Date.now();
   const r = spawnSync("npm", ["run", "build", "-w", "site", "--", "--outDir", dist], { cwd: raiz, env, encoding: "utf8", maxBuffer: 1 << 28 });

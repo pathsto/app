@@ -12,14 +12,14 @@ import { join, relative, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { chromium, webkit } from "playwright";
 import { raiz } from "./carrera.mjs";
-import { frontmatter, huellaMd } from "./idiomas.mjs";
+import { frontmatter, huellaJson, huellaMd } from "./idiomas.mjs";
 import { apiFalsa } from "./fixtures/api-falsa.mjs";
 import { comoCloudflare } from "./fixtures/como-cloudflare.mjs";
 import { DESAFIO, desafioConAsistente, pregunta } from "./fixtures/desafio-asistente.mjs";
 
 const [armado, soloMotor] = process.argv.slice(2);
 const dir = armado ? resolve(armado) : mkdtempSync(join(raiz, "site", "dist-prueba-"));
-const CONTENIDO = join(dir, "contenido"), DIST = join(dir, "dist"), UNO = "tramos/contar/desafios/02-un-archivo";
+const CONTENIDO = join(dir, "contenido"), DIST = join(dir, "dist"), UNO = "tramos/contar/desafios/02-un-archivo", CLASE = "tramos/contar/clases/01-contar-renglones";
 const git = (...args) => execFileSync("git", ["-C", CONTENIDO, "-c", "user.name=Prueba", "-c", "user.email=prueba@example.org", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" }).trim();
 
 /** Palabras que están en un solo texto, para saber qué encuentra Explorar. */
@@ -35,14 +35,26 @@ function armar() {
   x.escribir("comprobar.en.py", "print('year')\r\n");
   // Uno que un navegador abriría y ejecutaría, si se lo mandaran con su tipo.
   x.escribir("activo.xhtml", "<html xmlns='http://www.w3.org/1999/xhtml'><script>window.corrio = 1</script></html>");
-  x.json("desafio.json", (d) => { d.archivos = ["datos.csv", "papeles.txt", "comprobar.py", "activo.xhtml"]; d.estado = "publicada"; });
+  x.json("desafio.json", (d) => { d.archivos = ["datos.csv", "papeles.txt", "comprobar.py", "activo.xhtml"]; d.estado = "publicada"; d.minutos = 75; });
+  const clase = join(CONTENIDO, "tramos/contar/clases/01-contar-renglones/clase.json");
+  writeFileSync(clase, JSON.stringify({ ...JSON.parse(readFileSync(clase, "utf8")), minutos: 207 }));
+  // Los pasos de esta, redondeados, suman 73: más que su total.
+  const pasada = join(CONTENIDO, "tramos/contar/clases/03-figuras-y-formulas/clase.json");
+  writeFileSync(pasada, JSON.stringify({ ...JSON.parse(readFileSync(pasada, "utf8")), minutos: 70 }));
   const consigna = (titulo, ver) => `# ${titulo}\n\n${SOLO["consigna.md"]}: [${ver}](papeles.txt), [${ver}](../01-contar-registros/papeles.txt?plain=1#L1), <a class="z" download="otro.txt" href='papeles.txt'>${ver}</a>, [datos](dat%6Fs.csv), [clase](../../clases/01-contar-renglones/clase.json) y [validar](validador.md).\n\n## Partes\n\n| Una columna bastante larga | Otra columna bastante larga | Y otra más |\n|---|---|---|\n| ${"dato ".repeat(12)} | ${"dato ".repeat(12)} | ${"dato ".repeat(12)} |\n`;
   x.texto("consigna.md", consigna("Contar", "los papeles"), consigna("Count", "the papers"));
   // Lo que puede romper la copia: renglones vacíos al principio, espacios al final, HTML, el cierre del cuadro y signos.
   const validador = (saludo) => `\n\n${saludo} ${SOLO["validador.md"]}  \n\n<b>no es negrita</b> </textarea> &amp; «ñ» “x” 🙂\n\n\`\`\`text\n  con   espacios\n\ty tabulación\n\`\`\`\n\nFin.\n\n`;
   x.texto("validador.md", validador("Validá"), validador("Check"));
   x.texto("comparar.md", `# Para comparar\n\n## Resultados\n\nSon tres: ${SOLO["comparar.md"]}. Volvé a la [consigna](consigna.md).\n`, `# To compare\n\n## Results\n\nThree: ${SOLO["comparar.md"]}. Back to the [assignment](consigna.md).\n`);
-  x.preguntas([pregunta("una"), pregunta("dos", { enunciado: "¿Y cuántos quedan?", explicacion: "Quedan dos.", correcta: 0 })], { una: { enunciado: "How many records are there?", explicacion: "There are three.", opciones: ["Two", "Three"] }, dos: { enunciado: "And how many are left?", explicacion: "There are two.", opciones: ["Two", "Three"] } });
+  x.preguntas([pregunta("una"), pregunta("dos", { enunciado: "¿Y cuántos quedan?", explicacion: "Quedan dos.", opciones: ["Quedan dos.", "Tres"], correcta: 0 })], { una: { enunciado: "How many records are there?", explicacion: "There are three.", opciones: ["Two", "Three"] }, dos: { enunciado: "And how many are left?", explicacion: "There are two.", opciones: ["Two are left.", "Three"] } });
+  // La pregunta de antes de leer, con una opción que termina en punto: lo que se elige lo escribe el navegador.
+  const chequeo = (f) => join(CONTENIDO, CLASE, `autoevaluacion${f}.json`), leer = (f) => JSON.parse(readFileSync(chequeo(f), "utf8")), preguntas = leer(""), ingles = leer(".en");
+  preguntas.preguntas[0].opciones[0] = "Uno.";
+  ingles.preguntas["opcion-uno"].opciones[0] = "One.";
+  ingles.original = huellaJson("autoevaluacion", preguntas);
+  writeFileSync(chequeo(""), JSON.stringify(preguntas));
+  writeFileSync(chequeo(".en"), JSON.stringify(ingles));
   // Otro desafío del mismo tramo, con un solo archivo de trabajo.
   const uno = join(CONTENIDO, UNO), tramo = join(CONTENIDO, "tramos/contar/tramo.json"), plan = JSON.parse(readFileSync(tramo, "utf8"));
   cpSync(join(CONTENIDO, DESAFIO), uno, { recursive: true });
@@ -51,7 +63,7 @@ function armar() {
     writeFileSync(join(uno, f), `${es}\n`);
     writeFileSync(join(uno, f.replace(".md", ".en.md")), `---\noriginal: ${huellaMd(`${es}\n`)}\n---\n${en}\n`);
   }
-  writeFileSync(join(uno, "desafio.json"), JSON.stringify({ ...JSON.parse(readFileSync(join(uno, "desafio.json"), "utf8")), id: "contar/desafio-02", clases: ["contar/03"], archivos: ["comprobar.py"] }));
+  writeFileSync(join(uno, "desafio.json"), JSON.stringify({ ...JSON.parse(readFileSync(join(uno, "desafio.json"), "utf8")), id: "contar/desafio-02", clases: ["contar/03"], minutos: 90, archivos: ["comprobar.py"] }));
   Object.assign(plan.desafios[1], { clases: [3], carpeta: "02-un-archivo" });
   writeFileSync(tramo, JSON.stringify(plan));
   git("init", "-q");
@@ -118,8 +130,51 @@ async function probar(navegador, base, commit, pre, width, caso) {
   await dice(en ? "Read the instructions before opening them: one may be for later on." : "Leé la consigna antes de abrirlos: puede haber alguno para más adelante.");
   await notas.goto(PAGINA.replace(/01\/$/, "02/"));
   await dice(en ? "Read the instructions before opening it: they explain what’s in it." : "Leé la consigna antes de abrirlo: explica qué trae.");
+  // El tiempo: el desafío dice lo que declara, y la clase va a la media hora.
+  const [de75, de90, de207] = en ? ["about 1 hour 15 minutes", "about 1 hour 30 minutes", "about 3 hours 30 minutes"] : ["alrededor de 1 hora y 15 minutos", "alrededor de 1 hora y media", "alrededor de 3 horas y media"];
+  assert.equal(await notas.locator(".gufa-progreso-cifras strong").innerText(), de90, `${caso}: el tiempo del desafío`);
+  await notas.goto(PAGINA.replace(/desafios\/01\/$/, ""));
+  assert.deepEqual((await notas.locator(".gufa-unidad-desafio .fila-nota").allTextContents()).map((x) => x.trim()), [de75, de90], `${caso}: el tiempo en la lista del tramo`);
+  await notas.goto(PAGINA.replace(/desafios\/01\/$/, "01/"));
+  assert.match(await notas.locator("main").innerText(), new RegExp(` · ${de207}\\.`), `${caso}: el tiempo de la clase`);
+  // Lo que queda, en el HTML y después de que el navegador lo vuelve a escribir.
+  const quedan = en ? "about 3 h 25 min left" : "te quedan alrededor de 3 h 25 min";
+  assert.ok((await (await notas.request.get(notas.url())).text()).includes(`<span id="progreso-resta">${quedan}</span>`), `${caso}: lo que queda de la clase, sin JavaScript`);
+  await notas.locator("#clase[data-listo]").waitFor({ state: "attached" });
+  assert.equal(await notas.locator("#progreso-resta").innerText(), quedan, `${caso}: lo que queda de la clase`);
+  // Nunca más que el total que anuncia la clase, aunque los pasos sumen más.
+  await notas.goto(PAGINA.replace(/desafios\/01\/$/, "03/"));
+  const unaHora = en ? "about 1 h left" : "te queda alrededor de 1 h";
+  assert.ok((await (await notas.request.get(notas.url())).text()).includes(`>${unaHora}</span>`), `${caso}: el total de la clase, sin JavaScript`);
+  await notas.locator("#clase[data-listo]").waitFor({ state: "attached" });
+  assert.equal(await notas.evaluate(() => [...document.querySelectorAll(".gufa-paso")].reduce((a, p) => a + Number(p.dataset.min), 0)), 73);
+  assert.equal(await notas.locator("#progreso-resta").innerText(), unaHora, `${caso}: lo que queda de una clase nunca es más que su total`);
+  await notas.goto(PAGINA.replace(/desafios\/01\/$/, "01/"));
+  // Y en la lectura, a medida que se baja: a una de 5 minutos le quedan 4 y 1, y a una de 14, 13. Siempre al minuto: nunca más que el total.
+  await notas.evaluate(() => localStorage.setItem("gufa:ejemplo:contar/01", JSON.stringify({ completos: ["previa"], fechas: {}, entregas: { previa: "ficticia" }, autoev: { "antes-opcion-uno": { respuesta: "nose", correcta: null } } })));
+  await notas.reload();
+  await notas.locator("#clase[data-listo]").waitFor({ state: "attached" });
+  const lectura = notas.locator(".gufa-lectura:visible").first(), resta = lectura.locator(".gufa-lectura-resta");
+  for (const [total, faltan] of [[5, 4], [5, 1], [14, 13]]) {
+    const dice = en ? ` · about ${faltan} min left` : ` · te queda${faltan === 1 ? "" : "n"} alrededor de ${faltan} min`;
+    await lectura.evaluate((l, [total, faltan]) => {
+      const md = l.querySelector(".gufa-md");
+      md.style.minHeight = `${innerHeight * 20}px`;
+      l.dataset.min = String(total);
+      const { top, height } = md.getBoundingClientRect();
+      scrollTo({ top: scrollY + top + height * (1 - faltan / total) - innerHeight, behavior: "instant" });
+    }, [total, faltan]);
+    await notas.waitForFunction(([l, texto]) => l.textContent === texto, [await resta.elementHandle(), dice], { timeout: 5000 }).catch(async () => assert.equal(await resta.textContent(), dice, `${caso}: a una lectura de ${total} minutos le quedan ${faltan}`));
+  }
   await notas.context().close();
   const CLAVE = "gufa:ejemplo:contar/logrado:1:";
+  const clase = await abrir();
+  await clase.goto(`${base}${pre}/ejemplo/tramos/contar/01/`);
+  await clase.locator(".gufa-paso.actual textarea.gufa-texto").fill("Respuesta de prueba. ".repeat(20));
+  await clase.locator(".gufa-paso.actual [data-accion=entregar]").click();
+  await clase.locator("#decision input[name=decision]").first().check();
+  assert.match(await clase.locator("#decision .gufa-decision-elegida").innerText(), en ? /^You chose “One\.” You can/ : /^Elegiste «Uno\.» Podés/, `${caso}: sin punto doble, en el navegador`);
+  await clase.context().close();
   // En la traducción, el primer renglón vacío separa el frontmatter: no es parte del texto.
   const { cuerpo } = frontmatter(readFileSync(join(CONTENIDO, DESAFIO, `validador${en ? ".en" : ""}.md`), "utf8")), original = en ? cuerpo.replace(/^\n/, "") : cuerpo;
 
@@ -165,6 +220,10 @@ async function probar(navegador, base, commit, pre, width, caso) {
     const primera = p.locator("section:has(#preguntas) details").first();
     await primera.locator("summary").click();
     assert.match(await primera.innerText(), en ? /The answer is “Three”\./ : /La respuesta es «Tres»\./, caso);
+    // Una opción que ya termina en punto no lleva otro.
+    const segunda = p.locator("section:has(#preguntas) details").nth(1);
+    await segunda.locator("summary").click();
+    assert.match(await segunda.innerText(), en ? /The answer is “Two are left\.”\s/ : /La respuesta es «Quedan dos\.»\s/, `${caso}: sin punto doble`);
     assert.equal(await p.locator("[data-copiar] button").isVisible(), javaScriptEnabled, `${caso}: el botón de copiar`);
     assert.equal(await p.locator("#lograste").isVisible(), javaScriptEnabled, `${caso}: la marca`);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: se desborda`);

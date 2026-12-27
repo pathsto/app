@@ -25,7 +25,7 @@ import {
   type Materia,
   type Paso,
 } from "../../../../../lib/contenido";
-import { armarRecorrido, duracion, unos } from "../../../../../lib/recorrido";
+import { alrededorDeClase, armarRecorrido, duracion, quedan } from "../../../../../lib/recorrido";
 import { decisionDe } from "../../../../../lib/decision";
 import { altoSolucion, urlSolucion } from "../../../../../lib/soluciones";
 import { NO_SE } from "../../../../../lib/decisiones";
@@ -87,12 +87,13 @@ const lecturas = new Map(
     }),
 );
 const total = clase.pasos.length;
-const horas = clase.minutos >= 60 ? t("tiempo.horas", { n: Math.round(clase.minutos / 60) }) : t("tiempo.minutos", { n: clase.minutos });
+const tiempo = alrededorDeClase(clase.minutos, t);
 const s = (p: Paso, k: string) => p[k] as string;
 const ficha = (p: Paso) => fichas.get(s(p, "ref"))!;
 // «Qué conviene saber antes», si la clase no lo escribe: las clases que requiere (clase.json → requiere), con su enlace y
 // su «qué vas a entender». Va arriba, antes de la previa; las otras dos preguntas van al final, en «Sobre esta clase»,
 // porque arriba adelantarían la respuesta de la previa y de la decisión.
+const terminados = terminadosDe(materia);
 const correlativas = correlativasDeClase(materia, clase.requiere ?? [], idioma);
 const obras = clase.bibliografia ?? [];
 const avisar = linkError(materia, clase.titulo, Astro.site ? new URL(Astro.url.pathname, Astro.site).href : Astro.url.pathname, `${materia.ruta}/clases/${clase.dir.split("/").at(-1)}/`);
@@ -134,7 +135,7 @@ const escapar = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").re
 // Los pasos en orden, cada uno con el nombre de su bloque, y dónde va la decisión: después de la previa y del repaso.
 const enOrden = bloques.flatMap((b) => b.pasos.map((x) => ({ ...x, bloque: b.titulo })));
 const conDecision = (id: string) => decision !== null && decision.antesDe === id;
-const descripcion = clase.objetivos.length ? `${clase.titulo}: ${clase.objetivos.join("; ")}.`.replace(/\.\.$/, ".") : t("clase.bajada", { n: total, t: horas });
+const descripcion = clase.objetivos.length ? `${clase.titulo}: ${clase.objetivos.join("; ")}.`.replace(/\.\.$/, ".") : t("clase.bajada", { n: total, t: tiempo });
 // Los pasos para la barra de contenidos, en el orden de la clase y con la decisión antes de leer donde va.
 const pasosBarra = [
   ...enOrden.flatMap((x) => [...(conDecision(x.paso.id) ? [{ id: "decision", titulo: t("decision.rotulo") }] : []), { id: `paso-${x.paso.id}`, numero: x.i + 1, titulo: x.titulo }]),
@@ -147,7 +148,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
 
 <Pagina titulo={clase.titulo} idioma={idioma} rotulo={rotulo} ancho="lectura" descripcion={descripcion} pasos={pasosBarra} avisos={false}>
   <p slot="bajada" class="bajada gufa-clase-bajada">
-    {t("clase.bajada", { n: total, t: horas })}
+    {t("clase.bajada", { n: total, t: tiempo })}
     {profunda && <span class="gufa-etiqueta">{t("profundizar.etiqueta")}</span>}
     {clase.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${clase.estado ?? "borrador"}`)}</span>}
   </p>
@@ -159,7 +160,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
   )}
   {/* Al empezar: cómo querés que te llamemos (opcional). El aviso para guardar va entre los pasos y al final. */}
   <PreguntaAlias idioma={idioma} modo="empezar" />
-  <div class="gufa-clase" id="clase" data-carrera={materia.ambito} data-antes={materia.ambito !== materia.carrera ? materia.carrera : undefined} data-clase={clase.id} data-version={clase.version} data-terminado={terminadosDe(materia)}>
+  <div class="gufa-clase" id="clase" data-carrera={materia.ambito} data-antes={materia.ambito !== materia.carrera ? materia.carrera : undefined} data-clase={clase.id} data-version={clase.version} data-terminado={terminados.length ? JSON.stringify(terminados) : undefined}>
     {/* Con JS, la clase se ve de a un paso por pantalla; sin JS (o con «Ver todo junto», o al imprimir), todos seguidos. */}
     <script is:inline>
       (() => {
@@ -173,10 +174,10 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
     <IdiomasDisponibles idiomas={disponibles} idioma={idioma} ruta={ruta} />
     <AvisoIdioma estado={estado} idioma={idioma} />
 
-    <nav id="progreso" class="gufa-progreso not-content" aria-label={t("progreso.titulo")}>
+    <nav id="progreso" class="gufa-progreso not-content" data-total={clase.minutos} aria-label={t("progreso.titulo")}>
       <p class="gufa-progreso-cifras">
         <strong id="progreso-hechos">{t("progreso.hechos", { hechos: 0, n: total })}</strong>
-        <span id="progreso-resta">{t("progreso.resta", { t: unos(clase.minutos, t) })}</span>
+        <span id="progreso-resta">{quedan(clase.minutos, clase.minutos, t)}</span>
       </p>
       <div class="gufa-progreso-barra" aria-hidden="true">
         {enOrden.map((x) => <span data-paso={x.paso.id} style={`flex-grow: ${x.minutos}`} />)}

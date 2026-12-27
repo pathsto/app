@@ -24,6 +24,8 @@ import {
 import { traductor } from "../../../../../lib/textos";
 import { textoRequisito } from "../../../../../lib/verdadero-falso";
 import { textoTramo } from "../../../../../lib/aprobacion";
+import { sinRepetirRegla } from "../../../../../lib/evaluacion-en-pagina";
+import { jsonEnScript } from "../../../../../lib/json-en-script";
 import { esProfunda } from "../../../../../lib/niveles";
 import { conPractica, pruebaParcial, nombreLimpio } from "../../../../../lib/cobertura";
 import { criterioDe } from "../../../../../../../tools/verdadero-falso.mjs";
@@ -56,7 +58,7 @@ const fuera = materia.clases.filter((c) => !regla?.clases?.includes(c.numero));
 const conRegla = !!regla && (regla.verdaderoFalso || regla.pares.length > 0);
 const titulosCriterios = titulosDeCriterios(materia, idioma, marcasEsencial);
 const soloCasos = casos ? casos.bloques.filter((b) => b.tipo === "caso") : [];
-const datosCasos = soloCasos.map((c) => ({ id: c.id, preguntas: c.preguntas, ...(c.tipo === "caso" && c.de ? { de: c.de } : {}) }));
+const datosCasos = soloCasos.map((c) => ({ id: c.id, preguntas: c.preguntas, ...(c.tipo === "caso" ? { consigna: c.consigna, ...(c.de ? { de: c.de } : {}) } : {}) }));
 const sinTraducir = (en: string) => t("idioma.sinTraducir", { original: nombreDeIdioma(en, idioma) });
 const cob = coberturaDe(materia, idioma);
 const hrefVf = ir(materia.carrera, "tramos", materia.id, "evaluacion");
@@ -71,11 +73,7 @@ const vfParcial =
         return { n: p.total, requisito: textoRequisito(t, { ...p, minimoPorCriterio: vf.minimoPorCriterio }) };
       })()
     : null;
-// Los textos de lo que falta, con el link a cada cosa, para la lista de «Te falta».
-const faltaLinks = {
-  "verdadero-falso": { texto: t("evaluarte.regla.faltaVf"), href: hrefVf },
-  casos: { texto: t("evaluarte.regla.faltaCasos"), href: "#casos" },
-};
+const enPagina = sinRepetirRegla({ regla, tramos: terminadosDe(materia, true), casos: datosCasos, criterios: titulosCriterios });
 ---
 
 <Pagina titulo={t("evaluarte.tituloPagina", { materia: materia.titulo })} idioma={idioma} descripcion={t("evaluarte.descripcion", { materia: materia.titulo, objetivo: materia.objetivo })}>
@@ -87,13 +85,8 @@ const faltaLinks = {
     data-ambito={materia.ambito}
     data-materia={materia.id}
     data-antes={materia.ambito !== materia.carrera ? materia.carrera : undefined}
-    data-terminado={terminadosDe(materia, true)}
     data-camino={materia.carrera}
     data-version={materia.version}
-    data-regla={regla ? JSON.stringify(regla) : undefined}
-    data-casos={JSON.stringify(datosCasos)}
-    data-criterios={JSON.stringify(titulosCriterios)}
-    data-falta={JSON.stringify(faltaLinks)}
     data-falta-titulo={regla?.clases ? textoTramo(t, "evaluarte.tramo.falta", regla.clases) : t("evaluarte.regla.falta")}
   >
     <p class="gufa-lead">{t("evaluarte.intro")}</p>
@@ -109,6 +102,11 @@ const faltaLinks = {
         {regla.clases && fuera.some((c) => !esProfunda(c)) && <p class="gufa-nota gufa-tramo">{textoTramo(t, "evaluarte.tramo.nota", regla.clases)}{fuera.some(esProfunda) && ` ${t("profundizar.noCuentan")}`}</p>}
         <p class="gufa-nota">{t("evaluarte.regla.nota")}</p>
         <div id="evaluarte-estado" class="gufa-evaluarte-estado" role="status" hidden />
+        {/* Los enlaces de «Te falta», ya armados: la página los copia. Así ningún texto que se lea de los datos termina como dirección. */}
+        <template data-falta-enlaces>
+          <a data-falta="verdadero-falso" href={hrefVf}>{t("evaluarte.regla.faltaVf")}</a>
+          <a data-falta="casos" href="#casos">{t("evaluarte.regla.faltaCasos")}</a>
+        </template>
       </section>
     )}
     {cob.modo === "parcial" && (
@@ -179,7 +177,7 @@ const faltaLinks = {
                     <span class="gufa-confianza-rotulo" aria-hidden="true">{t("evaluarte.casos.pregunta", { n: q + 1 })}</span>
                     {[1, 2, 3, 4, 5].map((v) => (
                       <label>
-                        <input type="radio" name={`confianza-${b.id}-${q}`} value={v} data-pregunta={q} />
+                        <input type="radio" name={`confianza-${b.id}-${q}`} value={v} />
                         <span>{v}</span>
                       </label>
                     ))}
@@ -199,8 +197,9 @@ const faltaLinks = {
     )}
     {lista && (
       <section class="gufa-cotejo" id="lista-cotejo" aria-labelledby="lista-titulo">
-        <h2 id="lista-titulo">{t("evaluarte.lista.titulo")}</h2>
+        <h2 id="lista-titulo" tabindex="-1">{t("evaluarte.lista.titulo")}</h2>
         <p>{t("evaluarte.lista.intro")}</p>
+        <div id="lista-apartes" role="status" />
         <p class="gufa-lista-caso">
           <label class="gufa-label" for="lista-caso">{t("evaluarte.lista.caso")}</label>
           <select id="lista-caso" class="gufa-select">
@@ -216,6 +215,7 @@ const faltaLinks = {
         <div id="lista-sueltas" class="gufa-nota" hidden>
           <p />
           <ul />
+          <p data-nota />
         </div>
         <p class="gufa-botones">
           <button type="button" class="gufa-boton" id="lista-guardar">{t("evaluarte.lista.guardar")}</button>
@@ -224,6 +224,7 @@ const faltaLinks = {
         <p id="lista-guardado" class="gufa-nota" role="status" />
         <div id="lista-resultado" class="gufa-lista-resultado" tabindex="-1" hidden>
           <p id="lista-resultado-titulo" class="gufa-lista-resultado-titulo" />
+          <p id="lista-resultado-aviso" class="gufa-nota" hidden />
           <table class="gufa-vf-tabla">
             <thead>
               <tr><th scope="col">{t("evaluarte.lista.criterio")}</th><th scope="col">{t("evaluarte.lista.nivel.titulo")}</th><th scope="col">{t("evaluarte.lista.confianza")}</th></tr>
@@ -251,6 +252,7 @@ const faltaLinks = {
         </details>
       </section>
     )}
+    <script type="application/json" data-evaluacion-datos set:html={jsonEnScript(enPagina)} />
   </section>
 </Pagina>
 

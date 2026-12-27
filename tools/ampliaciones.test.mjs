@@ -97,6 +97,9 @@ test("una entrada que no es de ninguna ampliación del mapa es un error, y la qu
   pasa(revisar(cambio, { "c/t": [suya] }));
   for (const mas of [{}, { provisoria: true }]) falla(revisar(ampliada, { "c/t": [{ ...espera, provisoria: undefined, ...mas }, suya] }), /de la versión 1 a la 2 .* hay que borrarla/);
   pasa(revisar(ampliada, { "c/t": [suya] }));
+  // Con la base sola no se sabe de quién es: avisa.
+  pasa(revisar(cambio, { "x/t": [espera] }, { caminos: null }), [/tiene en x\/t la ampliación de la versión 1 a la 2, .* Si es de este tramo, hay que borrarla en la app antes de publicar esto/]);
+  for (const ev of [siete, mapa("1", HASTA_7, LAS_15)]) pasa(revisar(ev, { "x/t": [espera] }, { caminos: null }));
   // La de otro camino, si acá no se lo ve, no se mira. Sin mapa no hay de qué ser.
   pasa(revisar(cambio, { "x/t": [espera] }));
   falla(revisar({ lista: "lista.md" }, { "c/t": [espera] }), /no es ninguna de su mapa/);
@@ -106,11 +109,11 @@ test("una entrada que no es de ninguna ampliación del mapa es un error, y la qu
 });
 
 test("la que espera tiene que decir lo que el tramo pide hoy", () => {
-  const con = (clases, hoy) => revisarTramo({ ruta: "tramo.json", clave: "c/t", ev: mapa("1", [1, 2]), plan: [1, 2, 3, 4], caminos: ["c"], pide: () => hoy }, { "c/t": [entrada("1", "2", [1, 2], { clases })] });
+  const con = (clases, hoy) => revisarTramo({ ruta: "tramo.json", clave: "c/t", ev: mapa("1", [1, 2]), plan: [1, 2, 3, 4], caminos: ["c"], pide: (c, evaluadas, alReves) => (alReves ? { 3: ["a"], 4: ["a"] } : hoy) }, { "c/t": [entrada("1", "2", [1, 2], { clases })] });
   pasa(con({ 4: ["b", "a"], 3: [] }, { 3: [], 4: ["a", "b"] }));
-  pasa(con({ 3: [] }, { 3: ["a"] }), [/lo que pide hoy el tramo ya no es lo que dice: antes de ampliar hay que borrarla y registrarla de nuevo$/]);
-  pasa(con({ 3: ["a"] }, { 3: ["a"], 4: ["a"] }), [/registrarla de nuevo$/]);
-  pasa(con({ 3: ["a"], 4: ["a"] }, { 3: ["a"] }), [/¿faltó --con-niveles\?/]);
+  for (const [dice, hoy] of [[{ 3: [] }, { 3: ["a"] }], [{ 3: ["a"] }, { 3: ["b"] }], [{ 3: ["a"] }, { 3: ["a"], 4: [] }]]) falla(con(dice, hoy), /lo que pide hoy el tramo ya no es lo que dice: hay que borrarla y, si todavía se va a ampliar, registrarla de nuevo/);
+  // Si la diferencia es solo por los niveles, puede ser que se esté validando el camino sin ellos.
+  pasa(con({ 3: ["a"], 4: ["a"] }, { 3: ["a"] }), [/con los niveles al revés .* registrarla de nuevo, con --con-niveles$/]);
 });
 
 test("un camino nuevo que suma un tramo ya ampliado: el error dice de dónde sale su entrada", () => {
@@ -278,12 +281,41 @@ test("con clases sin publicar se puede ampliar: la entrada las deja vacías y na
   const datos = conProvisoria({}, clave, tramo, DIA(20), { ahora: AHORA }), revisa = () => revisarAmpliaciones([{ dir }], [], [], false, datos);
   assert.deepEqual([datos[clave][0].clases[15], datos[clave][0].clases[14].length > 0], [[], true]);
   assert.deepEqual(revisa(), { errores: [], avisos: [] });
-  // Si se publica antes de ampliar, avisa que hay que registrar de nuevo.
+  // Si se publica antes de ampliar, hay que registrar de nuevo.
   m.clases[14].carpeta = carpeta;
   writeFileSync(ruta, JSON.stringify(m));
-  assert.match(revisa().avisos.join(), /lo que pide hoy el tramo ya no es lo que dice/);
+  assert.match(revisa().errores.join(), /lo que pide hoy el tramo ya no es lo que dice/);
   escribirMapa(tramo, HASTA_7, hasta(8));
   assert.deepEqual([revisa().errores, revisa().avisos.length], [[], 1]);
+});
+
+test("en un camino con los niveles prendidos, la entrada va sin las clases para profundizar", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "gufa-ampliar-")), tramo = join(dir, "tramos", TRAMO), clave = `${AMBITO}/${TRAMO}`, ruta = join(tramo, "tramo.json"), programas = join(dir, "programas.json");
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  caminoConAgentes(dir, HASTA_7);
+  ampliarConVersiones(dir, HASTA_7);
+  const m = JSON.parse(readFileSync(ruta, "utf8"));
+  for (const c of m.clases) c.nivel = c.numero === 15 ? "profundizar" : "esencial";
+  m.niveles = "marcados";
+  writeFileSync(ruta, JSON.stringify(m));
+  const contar = join(dir, "tramos/contar/tramo.json");
+  writeFileSync(contar, JSON.stringify({ ...JSON.parse(readFileSync(contar, "utf8")), niveles: "sin-cambios" }));
+  const [con, sin] = [true, false].map((conNiveles) => conProvisoria({}, clave, tramo, DIA(20), { ahora: AHORA, conNiveles })), avisos = (niveles, datos) => { const r = revisarAmpliaciones([{ dir, niveles }], [], [], false, datos); assert.deepEqual(r.errores, []); return r.avisos; };
+  assert.deepEqual([avisos(true, con), avisos(false, sin)], [[], []]);
+  assert.match(avisos(true, sin).join(), /registrarla de nuevo, con --con-niveles$/);
+  assert.match(avisos(false, con).join(), /registrarla de nuevo, sin --con-niveles$/);
+  // El validador le pasa los niveles.
+  writeFileSync(programas, JSON.stringify(sin));
+  for (const [args, si] of [[[], false], [["--con-niveles"], true]]) {
+    const r = spawnSync(process.execPath, [join(raiz, "tools/validar.mjs"), ...args, dir], { env: { ...process.env, BASES: join(raiz, "tools/ejemplo-base"), CAPSULAS: "", ATAJOS: "", PROGRAMAS_HISTORICOS: programas }, encoding: "utf8" });
+    assert.equal(/con los niveles al revés/.test(r.stderr), si, r.stderr);
+  }
+  // Una que nombra todas, donde no se exige, no necesita entrada.
+  escribirMapa(tramo, LAS_15);
+  const todo = JSON.parse(readFileSync(ruta, "utf8"));
+  todo.evaluacion.lista_posiciones.versiones[0].entero = true;
+  writeFileSync(ruta, JSON.stringify(todo));
+  assert.throws(() => conProvisoria({}, "x/y", tramo, DIA(20), { ahora: AHORA, ambito: "x" }), /cubría el tramo entero/);
 });
 
 test("un tramo de una base que piden dos caminos, con carpetas de verdad", (t) => {

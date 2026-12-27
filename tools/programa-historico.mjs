@@ -48,8 +48,9 @@ export function programasDe(dir, hasta, conNiveles = false, ambito = "") {
   if (!de) throw new Error(`${dir}: su evaluación no tiene versiones; van antes, con node tools/versionar-evaluacion.mjs`);
   const plan = clases.map((c) => c.numero), exige = exigeClases(ambito, id), son = (x) => x.evaluadas.join() === cubre.join();
   if (ampliaciones(versiones, plan, exige).some(son)) throw new Error(`${dir}: esas clases ya se ampliaron una vez y se volvió atrás; no se pueden ampliar de nuevo (docs/evaluacion.md, «Ampliar una evaluación»)`);
-  const van = proximas(versiones, plan, exige), a = String(Number(de) + 1);
-  return [...van.filter((x) => !son(x)), van.find(son) ?? { de, a, evaluadas: cubre }].map((x) => ({ de: x.de, a: x.a, hasta, evaluadas: x.evaluadas, clases: loDemas(dir, clases, x.evaluadas, conNiveles) }));
+  const van = proximas(versiones, plan, exige), deHoy = van.find(son);
+  if (!deHoy) throw new Error(`${dir}: su evaluación cubría el tramo entero: esa aprobación se conserva sola y no hace falta registrar nada`);
+  return [...van.filter((x) => !son(x)), deHoy].map((x) => ({ de: x.de, a: x.a, hasta, evaluadas: x.evaluadas, clases: loDemas(dir, clases, x.evaluadas, conNiveles) }));
 }
 
 /** La de la evaluación de hoy. */
@@ -108,7 +109,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     writeFileSync(archivo, `${JSON.stringify(nuevos, null, 2)}\n`);
     for (const e of nuevos[clave].filter((x) => !(todos[clave] ?? []).includes(x))) {
       const sin = Object.keys(e.clases).filter((n) => !e.clases[n].length);
-      console.log(`${clave}, de la versión ${e.de} a la ${e.a}: evaluaba ${e.evaluadas.join(", ")} y pedía además ${Object.keys(e.clases).join(", ") || "ninguna"}. ${provisoria ? "Fecha provisoria" : "Fecha efectiva"}: ${e.hasta}${sin.length ? `\nSin publicar: ${sin.join(", ")}. Mientras falten, nadie puede tener aprobado el tramo. Si se publican antes de ampliar, se borra esta entrada y se hace de nuevo` : ""}`);
+      console.log(`${clave}, de la versión ${e.de} a la ${e.a}: evaluaba ${e.evaluadas.join(", ")} y pedía además ${Object.keys(e.clases).join(", ") || "ninguna"}. ${provisoria ? "Fecha provisoria" : "Fecha efectiva"}: ${e.hasta}${provisoria && sin.length ? `\nSin publicar: ${sin.join(", ")}. Mientras falten, nadie puede tener aprobado el tramo. Si se publican antes de ampliar, se borra esta entrada y se hace de nuevo` : ""}`);
     }
   } catch (e) {
     console.error(e.message);

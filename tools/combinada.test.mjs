@@ -160,7 +160,7 @@ test("el registro de lo que se pedía sale del contenido de antes", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "gufa-programa-"));
   t.after(() => rmSync(dir, { recursive: true }));
   const armar = (evaluacion, clases) => {
-    writeFileSync(join(dir, "tramo.json"), JSON.stringify({ evaluacion: { ...evaluacion, lista_posiciones: { sin_version: "1", versiones: [{ version: "1" }, { version: "2" }] } }, clases: clases.map((c) => ({ carpeta: `0${c.numero}-x`, ...c })) }));
+    writeFileSync(join(dir, "tramo.json"), JSON.stringify({ evaluacion: { ...evaluacion, lista_posiciones: { sin_version: "1", versiones: ["1", "2"].map((version) => ({ version, ...(evaluacion.clases ? { clases: evaluacion.clases } : {}) })) } }, clases: clases.map((c) => ({ carpeta: `0${c.numero}-x`, ...c })) }));
     for (const { numero } of clases) { mkdirSync(join(dir, "clases", `0${numero}-x`), { recursive: true }); writeFileSync(join(dir, "clases", `0${numero}-x`, "clase.json"), JSON.stringify({ pasos: PASOS.map((p) => ({ id: p })) })); }
   };
   armar({ clases: [2, 1] }, [{ numero: 1 }, { numero: 2 }, { numero: 3 }, { numero: 4, nivel: "profundizar" }]);

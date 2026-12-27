@@ -70,15 +70,16 @@ export function conTerminado(todos, clave, antes, hoy, fecha, { anterior, public
   if (antes.evaluacion) throw new Error(`${clave} ya tenía una evaluación en ${de}: ampliarla se registra con tools/programa-historico.mjs`);
   const sin = Object.keys(antes.clases).filter((n) => !antes.clases[n].length);
   if (!Object.keys(antes.clases).length || sin.length) throw new Error(`${clave} pedía clases sin publicar en ${de}${sin.length ? ` (${sin.join(", ")})` : ""}: nadie lo pudo terminar`);
-  if (!pideMas(hoy, antes)) throw new Error(`${clave} no pide nada más que en ${de}: quien lo terminó lo sigue teniendo, y no hace falta registrar nada`);
   const ya = todos[clave] ?? [], ultima = ya.at(-1);
+  // Con algo ya registrado, también va uno que pide menos o que vuelve a lo de antes: así se sabe qué se pidió en cada momento.
+  if (ultima ? igual(hoy, antes) : !pideMas(hoy, antes)) throw new Error(`${clave} no pide nada más que en ${de}: quien lo terminó lo sigue teniendo, y no hace falta registrar nada`);
   if (ultima && Date.parse(anterior.armado) < Date.parse(ultima.armado)) throw new Error(`${clave} ya tiene un cambio del ${ultima.hasta}, y el version.json de --antes es de antes de ese: van en orden`);
   if (ultima && Date.parse(fecha) <= Date.parse(ultima.hasta)) throw new Error(`${clave} ya tiene un cambio del ${ultima.hasta}: van en orden`);
-  return { ...todos, [clave]: [...ya, { hasta: fecha, clases: antes.clases, programa: antes.programa, despues: hoy, repo, de, a, armado: publicado.armado }] };
+  return { ...todos, [clave]: [...ya, { hasta: fecha, clases: antes.clases, programa: antes.programa, despues: hoy, repo, de, a, desde: anterior.armado, armado: publicado.armado }] };
 }
 
 /** Lo que cambió entre la última entrada y una nueva sin quedar registrado: conviene mirarlo antes de guardar. */
-export const sinRegistrar = (entradas) => { const [previa, ultima] = entradas.slice(-2); return !!ultima && !previa.despues.evaluacion && !igual(previa.despues, ultima); };
+export const sinRegistrar = (entradas) => { const [previa, ultima] = entradas.slice(-2); return !!ultima && !igual(previa.despues, ultima); };
 
 /** Lo que está mal en tramos-terminados.json: corta el validador, porque el sitio lo lee tal cual. */
 export function erroresDeTerminados(datos, ahora = Date.now()) {
@@ -86,9 +87,9 @@ export function erroresDeTerminados(datos, ahora = Date.now()) {
   const programa = (p) => objeto(p) && objeto(p.clases) && Object.entries(p.clases).every(([n, pasos]) => /^[1-9]\d*$/.test(n) && Array.isArray(pasos) && pasos.every((x) => typeof x === "string" && x) && new Set(pasos).size === pasos.length)
     && Array.isArray(p.programa) && p.programa.every(Number.isInteger) && orden(p.programa).join() === p.programa.join() && Object.keys(p.clases).every((n) => !p.clases[n].length || p.programa.includes(Number(n)));
   const queFalla = (e, previa) => {
-    if (!objeto(e) || !fecha(e.hasta) || !fecha(e.armado) || Date.parse(e.armado) > Date.parse(e.hasta)) return "hasta y armado van en UTC, sin fechas futuras, y armado no es posterior";
+    if (!objeto(e) || !fecha(e.hasta) || !fecha(e.armado) || !fecha(e.desde) || !(Date.parse(e.desde) < Date.parse(e.armado)) || Date.parse(e.armado) > Date.parse(e.hasta)) return "desde, armado y hasta van en UTC, en ese orden y sin fechas futuras";
     if (!programa(e) || !Object.keys(e.clases).length || Object.values(e.clases).some((x) => !x.length) || e.evaluacion !== undefined) return "clases lleva cada clase que pedía con sus pasos, y programa los números de todas, en orden y sin evaluación";
-    if (!programa(e.despues) || ![undefined, true].includes(e.despues.evaluacion) || !pideMas(e.despues, e)) return "despues lleva lo que pide desde el cambio, que tiene que ser más";
+    if (!programa(e.despues) || ![undefined, true].includes(e.despues.evaluacion) || (previa ? igual(e.despues, e) : !pideMas(e.despues, e))) return "despues lleva lo que pide desde el cambio, que en la primera entrada tiene que ser más";
     if (!/^[^/\s]+\/[^/\s]+$/.test(e.repo) || ![e.de, e.a].every((x) => /^[0-9a-f]{40}$/.test(x)) || e.de === e.a) return "faltan el repo o los dos commits";
     return previa && !(Date.parse(e.hasta) > Date.parse(previa.hasta)) ? "van en orden, de la más vieja a la última" : "";
   };
@@ -112,6 +113,9 @@ function enCommit(dir, commit, conNiveles) {
   if (!archivo) throw new Error(`en ${commit} no está el tramo en esa carpeta`);
   return programaDeTramo(ver(archivo), (c) => ver(join("clases", c.carpeta, "clase.json")).pasos.map((p) => p.id), conNiveles);
 }
+
+/** Los commits del medio en los que el tramo pedía otra cosa que antes y que después: pueden haber salido publicados. */
+const delMedio = (dir, de, a, conNiveles, antes, hoy) => git(dir, "log", "--format=%H", `${de}..${a}`, "--", ".").split("\n").filter(Boolean).filter((c) => { try { const p = enCommit(dir, c, conNiveles); return !igual(p, antes) && !igual(p, hoy); } catch { return true; } });
 
 /** El camino, de los que muestra la app (caminos.json), si pide ese tramo del repo: { niveles }. */
 function caminoConTramo(id, tramo, repo) {
@@ -138,13 +142,15 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const { repo, commit: a } = repoDe(carpeta), { id } = leer(join(carpeta, archivoTramo(carpeta))), clave = `${camino}/${id}`, { niveles } = caminoConTramo(camino, id, repo);
     const anterior = leer(antes), de = commitDe(anterior, repo, "antes");
     try { git(carpeta, "merge-base", "--is-ancestor", de, a); } catch { throw new Error(`${de} no es anterior a ${a} en ${repo}`); }
-    const nuevos = conTerminado(todos, clave, enCommit(carpeta, de, niveles), enCarpeta(carpeta, niveles), efectiva, { anterior, publicado: leer(publicado), repo, a });
+    const pedia = enCommit(carpeta, de, niveles), hoy = enCarpeta(carpeta, niveles), nuevos = conTerminado(todos, clave, pedia, hoy, efectiva, { anterior, publicado: leer(publicado), repo, a });
     const errores = erroresDeTerminados(nuevos);
     if (errores.length) throw new Error(errores.join("\n"));
     writeFileSync(archivo, `${JSON.stringify(nuevos, null, 2)}\n`);
     const e = nuevos[clave].at(-1);
-    console.log(`${clave}: hasta ${efectiva} pedía las clases ${Object.keys(e.clases).join(", ")}, como en ${e.de}. El sitio con el cambio se armó ${e.armado}`);
-    if (sinRegistrar(nuevos[clave])) console.warn("aviso: entre el cambio anterior y este hubo otro que no está registrado. Si hacía pedir más, falta su entrada, y va antes que esta");
+    console.log(`${clave}: hasta ${efectiva} pedía las clases ${Object.keys(e.clases).join(", ")}, como en ${e.de}. El sitio de antes se armó ${e.desde}, y el que tiene el cambio, ${e.armado}`);
+    const medio = delMedio(carpeta, de, a, niveles, pedia, hoy);
+    if (medio.length) console.warn(`aviso: entre los dos commits el tramo pidió otra cosa (${medio.map((c) => c.slice(0, 7)).join(", ")}). Si eso llegó a publicarse, son dos cambios, y van los version.json de cada uno`);
+    if (sinRegistrar(nuevos[clave])) console.warn("aviso: entre el cambio anterior y este hubo otro que no está registrado. Falta su entrada, y va antes que esta");
   } catch (e) {
     console.error(e.message);
     process.exit(1);

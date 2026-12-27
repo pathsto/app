@@ -158,8 +158,8 @@ Para revisar un camino como si estuviera prendido, sin tocar `caminos.json`: `no
 node tools/tramo-terminado.mjs ../un_camino/tramos/redes --camino un_camino --antes version-antes.json --publicado version.json --efectiva 2026-12-27T15:00:00Z
 ```
 
-  El camino y si tiene los niveles prendidos salen de `caminos.json`. De un cambio viejo del que no quedaron los dos archivos no se registra nada. Conviene registrar cada cambio que pide más, también uno que solo suma pasos. Si falta uno en el medio, la herramienta avisa. Si el tramo vuelve a pedir lo de antes, no hay nada que anotar.
-- Límites. Prender o apagar los niveles no se registra: las marcas de antes valen. Quien termina entre que el cambio sale y que se baja el segundo `version.json` cuenta como de antes. La fecha de un paso es la del reloj de cada dispositivo.
+  El camino y si tiene los niveles prendidos salen de `caminos.json`. De un cambio viejo del que no quedaron los dos archivos no se registra nada. El primero que se registra pide más. Desde ahí conviene registrar todos los que cambian lo que pide, también uno que solo suma pasos o que vuelve a lo de antes. La herramienta avisa si falta uno, o si entre los dos commits el tramo pidió otra cosa.
+- Límites. Prender o apagar los niveles no se registra: una marca de unas clases que no están registradas vale, también la de una pestaña vieja. Si un cambio reemplaza un paso por otro, el sitio cuenta cuántos pasos hay y no cuáles: quien hizo el de antes ve el tramo aprobado hasta el cambio siguiente. Quien termina entre que el cambio sale y que se baja el segundo `version.json` cuenta como de antes. La fecha de un paso es la del reloj de cada dispositivo.
 - Va por camino. Las clases hechas se comparten con los demás caminos que usan el tramo, y la aprobación no, porque pueden pedir más.
 - Si después queda algo por hacer porque el tramo cambió, un aviso lo dice, sin darlo por hecho (`site/src/lib/programa-anterior.ts`, textos en `avance.anterior`). El camino y el cuadrado de Mi avance dicen qué cambió, y la lista de Mi avance lo nombra con su enlace. Cada clase sale al terminarla, y la evaluación, al pasarla:
 

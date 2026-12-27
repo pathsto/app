@@ -128,7 +128,8 @@ const deEntonces = (x: MarcaTerminado, hs: TerminadoHistorico[]) => hs.every((h)
 /**
  * La aprobación de quien terminó lo que el tramo pedía antes de un cambio registrado, por ejemplo en dos dispositivos que se juntaron
  * después. Hace falta cada paso de los que se pedían, con fecha de antes del cambio. No se supone nada: un paso sin fecha alcanza solo si
- * hay una marca de esas clases de entonces. No dice nada de una evaluación que se haya sumado.
+ * hay una marca de esas clases. Lo que quedó pidiendo desde el último cambio solo confirma una marca: puede haber salido otro que todavía no
+ * está registrado, y quien cumple lo de hoy ya está aprobado. No dice nada de una evaluación que se haya sumado.
  */
 export function recuperarTerminado(m: TramoDelPlan, leer: LeerClase, marcas: MarcaTerminado[] = []): MarcaTerminado[] {
   return (m.terminados ?? []).flatMap((h): MarcaTerminado[] => {
@@ -137,7 +138,7 @@ export function recuperarTerminado(m: TramoDelPlan, leer: LeerClase, marcas: Mar
       const e = leer(m.ambito!, `${m.id}/${String(n).padStart(2, "0")}`), pasos = h.clases[n];
       return pasos.length ? pasos.map((p) => (e?.completos.includes(p) ? ms(e.fechas[p] || suya?.fecha || "") : NaN)) : [NaN];
     });
-    if (!m.ambito || !fechas.length || !fechas.every((f) => f < ms(h.hasta))) return [];
+    if (!m.ambito || (!h.hasta && !suya) || !fechas.length || !fechas.every((f) => f < ms(h.hasta))) return [];
     return [{ fecha: new Date(Math.max(...fechas)).toISOString(), clases: pedidas, programa: h.programa }];
   });
 }

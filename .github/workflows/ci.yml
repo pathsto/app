@@ -91,6 +91,7 @@ jobs:
           node tools/probar-alcance.mjs   # arma aparte un tramo cuya evaluación decía cubrir de más: lo guardado no cambia y se lee con lo que cubría
           node tools/probar-versiones.mjs   # arma aparte la base de ejemplo con la evaluación de antes y la de hoy
           node tools/probar-combinada.mjs   # arma aparte un tramo antes y después de ampliar su evaluación: quien lo había aprobado lo conserva
+          node tools/probar-consigna.mjs   # arma aparte un caso reemplazado, con el mismo id y con uno nuevo: qué se avisa y a qué caso va cada borrador
         env:
           CONTENT_DIR: tools/ejemplo
           BASES: tools/ejemplo-base

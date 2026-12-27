@@ -697,9 +697,14 @@
       "criterioNuevo": "This criterion was added after you did the assessment.",
       "cambioAprobado": "Your pass doesn’t change.",
       "sueltas": {
-        "one": "This sentence is for a box that is no longer on the list:",
-        "other": "These sentences are for boxes that are no longer on the list:"
-      }
+        "one": "This sentence is for a box or a case that is no longer here:",
+        "other": "These sentences are for boxes or cases that are no longer here:"
+      },
+      "sueltasNota": {
+        "one": "It stays saved so you can look back at it, until you use “Clear the checklist”, which deletes it too. If you do a new case, write another one using that case’s facts.",
+        "other": "They stay saved so you can look back at them, until you use “Clear the checklist”, which deletes them too. If you do a new case, write new ones using that case’s facts."
+      },
+      "consignaIncierta": "This case has changed, and there’s no record of which version you solved: your answers may be from the earlier one."
     },
     "vf": {
       "version": {
@@ -1125,6 +1130,7 @@
       "ninguno": "no case yet",
       "casoFecha": "case {caso} ({fecha})",
       "casoUltimo": "Case {caso}, {fecha}: {nivel}.",
+      "consignaIncierta": "Case {caso}. This case has changed, and there’s no record of which version you solved: your answers may be from the earlier one.",
       "enRepaso": "to review on {fecha}",
       "declarado": "you reported the tests passed on {fecha}",
       "noDeclarado": "you haven't reported the tests passed yet",

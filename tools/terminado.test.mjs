@@ -266,6 +266,13 @@ test("una pestaña vieja que termina después del cambio no aprueba, y lo guarda
   assert.deepEqual([terminadoLocal("a", "comun"), queda(m, antes).estado], [[{ ...marca[0], fecha: F }], "aprobada"]);
 });
 
+test("recuperar suma: las otras aprobaciones guardadas quedan", () => {
+  guardado.clear();
+  marcar([F, [1, 2, 3]]);
+  guardarRecuperado("a", cambiado(), pasos({ 1: toda(F), 2: toda(F) }));
+  assert.deepEqual(terminadoLocal("a", "comun").map((x) => [x.fecha, x.clases]).sort(), [[F, [1, 2]], [F, [1, 2, 3]]]);
+});
+
 test("la aprobación guardada se conserva si no se sabe que sea de una pestaña vieja", () => {
   const nada = () => null, vale = (m, ...marcas) => { marcar(...marcas); return terminadoQueVale("a", m, nada).length; };
   assert.equal(vale(cambiado(), [F, [1, 2]]), 1, "es de antes del cambio, y los pasos ya no están");

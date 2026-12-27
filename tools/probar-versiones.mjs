@@ -1,0 +1,262 @@
+// Prueba en Chromium y WebKit las versiones de la evaluación de un tramo (docs/evaluacion.md, «Versiones de la evaluación»):
+// quien hizo algo con la evaluación anterior conserva lo aprobado, sus frases y su borrador, y sabe qué cubría su prueba.
+// Arma aparte la base de ejemplo dos veces: «antes», sin versiones, y «hoy», con la lista cambiada y una prueba que mide más.
+// Los dos salen por la misma dirección, así «antes» es también una pestaña vieja y el otro dispositivo sin actualizar.
+// Uso: node tools/probar-versiones.mjs [carpeta con «antes» y «hoy» ya armados, o donde armarlos] [motor]
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { cpSync, createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { extname, join, resolve } from "node:path";
+import { chromium, webkit } from "playwright";
+import { raiz } from "./carrera.mjs";
+import { huellaJson, huellaMd } from "./idiomas.mjs";
+import { versionar } from "./versionar-evaluacion.mjs";
+import { apiFalsa } from "./fixtures/api-falsa.mjs";
+
+const [armado, soloMotor] = process.argv.slice(2);
+const dir = armado ? resolve(armado) : mkdtempSync(join(raiz, "site", "dist-prueba-"));
+const TRAMO = "materias/leer", DIST = { antes: join(dir, "dist-antes"), hoy: join(dir, "dist-hoy") };
+
+// La lista de antes: 0 y 1 (lo que dice), 2 (destacado), 3 y 4 (verificar). La de hoy da vuelta las dos primeras, suma una casilla
+// en «Verificar» y saca la de descartar.
+const ANTES = {
+  es: ["Señalé una frase que el aviso dice de forma explícita.", "Nombré algo que el aviso da por supuesto.", "Dije qué pasaría si lo supuesto no fuera cierto.", "Dije qué dato confirmaría una afirmación del aviso.", "Dije qué dato la descartaría."],
+  en: ["I pointed to a sentence the notice states explicitly.", "I named something the notice takes for granted.", "I said what would happen if the assumption were not true.", "I said what evidence would confirm a claim in the notice.", "I said what evidence would rule it out."],
+};
+const NUEVA = { es: "Dije quién podría darme ese dato (ficticia).", en: "I said who could give me that evidence (fictional)." };
+const HOY = ["c02", "c01", "c03", "c06", "c04"]; // en este orden, y con esta posición
+
+function armar() {
+  const base = join(dir, "base"), tramo = join(base, TRAMO), lista = (l) => join(tramo, `evaluacion/lista${l === "en" ? ".en" : ""}.md`);
+  const caja = (texto, id) => `- [ ] ${texto}${id ? ` <!-- ${id} -->` : ""}`;
+  /** Cambia las listas y rehace la huella de la traducción, como lo haría quien edita. */
+  const editar = (fn) => {
+    const es = fn(readFileSync(lista("es"), "utf8"), "es");
+    writeFileSync(lista("es"), es);
+    writeFileSync(lista("en"), fn(readFileSync(lista("en"), "utf8"), "en").replace(/^original: .*$/m, `original: ${huellaMd(es)}`));
+  };
+  const prueba = (fn) => {
+    const f = join(tramo, "materia.json"), x = JSON.parse(readFileSync(f, "utf8"));
+    fn(x.evaluacion.verdadero_falso);
+    writeFileSync(f, `${JSON.stringify(x, null, 2)}\n`);
+  };
+  const construir = (cual) => {
+    const env = { ...process.env, CAMINOS: join(raiz, "tools/ejemplo"), BASES: base, CAPSULAS: "", ATAJOS: "" };
+    for (const v of ["CARRERAS", "CONTENT_DIR"]) delete env[v];
+    execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", DIST[cual]], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
+  };
+  cpSync(join(raiz, "tools/ejemplo-base"), base, { recursive: true });
+  // Antes, el banco era solo de un criterio.
+  const banco = ["", ".en"].map((l) => join(tramo, `evaluacion/verdadero-falso${l}.json`)), entero = banco.map((f) => readFileSync(f, "utf8"));
+  const [es, en] = entero.map((x) => JSON.parse(x));
+  es.preguntas = es.preguntas.filter((x) => x.id.startsWith("vf-dice-"));
+  en.preguntas = Object.fromEntries(Object.entries(en.preguntas).filter(([id]) => id.startsWith("vf-dice-")));
+  en.original = huellaJson("autoevaluacion", es);
+  [es, en].forEach((x, i) => writeFileSync(banco[i], JSON.stringify(x)));
+  prueba((vf) => { vf.por_criterio = 3; vf.aprueba = 2; vf.criterios = vf.criterios.slice(0, 1); });
+  construir("antes");
+  // Los ids y la primera versión, sin cambiar qué se pide.
+  editar((md, l) => ANTES[l].reduce((s, x, i) => s.replace(caja(x), caja(x, `c0${i + 1}`)), md));
+  assert.equal(versionar(tramo).versiones.length, 1);
+  assert.equal(versionar(tramo), null, "sin cambios no hay otra versión");
+  editar((md, l) => {
+    const [a, b, , d, e] = ANTES[l].map((x, i) => caja(x, `c0${i + 1}`));
+    return md.replace(`${a}\n${b}`, `${b}\n${a}`).replace(d, `${caja(NUEVA[l], "c06")}\n${d}`).replace(`\n${e}`, "");
+  });
+  banco.forEach((f, i) => writeFileSync(f, entero[i]));
+  prueba((vf) => { vf.por_criterio = 2; vf.aprueba = 3; vf.criterios.push({ prefijo: "vf-ver", nombre: "Verificar", clases: [1] }); });
+  const { sin_version, versiones } = versionar(tramo);
+  assert.deepEqual([sin_version, versiones.map((v) => v.version), versiones[1].ids], ["1", ["1", "2"], HOY]);
+  construir("hoy");
+}
+
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };
+let srv;
+try {
+  if (!existsSync(DIST.hoy)) armar();
+  if (soloMotor !== "armar") {
+    srv = createServer((req, res) => {
+      const sitio = DIST[req.headers["x-sitio"]] ?? DIST.hoy;
+      let f = join(sitio, decodeURIComponent(new URL(req.url, "http://x").pathname));
+      if (f.startsWith(sitio) && existsSync(f) && statSync(f).isDirectory()) f = join(f, "index.html");
+      if (!f.startsWith(sitio) || !existsSync(f)) return res.writeHead(404).end();
+      res.writeHead(200, { "content-type": TIPOS[extname(f)] ?? "application/octet-stream", "cache-control": "no-store" });
+      createReadStream(f).pipe(res);
+    });
+    await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
+    const base = `http://127.0.0.1:${srv.address().port}`;
+    for (const motor of [chromium, webkit].filter((m) => !soloMotor || m.name() === soloMotor)) {
+      const navegador = await motor.launch();
+      try {
+        await Promise.all([["", 390], ["/en", 1280]].map(([pre, ancho]) => probar(navegador, base, pre, ancho, `${motor.name()} ${pre ? "en" : "es"} ${ancho}px`)));
+      } finally {
+        await navegador.close();
+      }
+    }
+  }
+} finally {
+  srv?.close();
+  if (!armado) rmSync(dir, { recursive: true, force: true });
+}
+
+async function probar(navegador, base, pre, width, caso) {
+  const en = pre === "/en", errores = [], atender = apiFalsa(base), CLAVE = "gufa:comunes-ficticias:leer/evaluacion";
+  const EVALUARTE = "ejemplo/tramos/leer/evaluarte/", PRUEBA = "ejemplo/tramos/leer/evaluacion/?completa", AVANCE = "mi-avance/";
+  const DIA = 86_400_000, hace = (dias) => new Date(Date.now() - dias * DIA).toISOString();
+  const DICE = {
+    anterior: en ? "Test passed\u00a0· class 1. What was added later hasn’t been assessed." : "Prueba aprobada\u00a0· clase 1. Lo que se sumó después no está evaluado.",
+    desconocida: en ? /Test passed\. We don’t know/ : /Prueba aprobada\. No sabemos con qué versión/,
+    actual: en ? "You can take the current test if you like. If you don’t pass, you keep what you already have." : "Si querés, podés hacer la prueba actual. Si no la aprobás, no perdés lo que ya tenés.",
+    cambio: en ? "changed later" : "cambió después",
+  };
+  const pagina = async (contexto, sitio = "hoy") => {
+    const page = await contexto.newPage();
+    if (sitio !== "hoy") await page.setExtraHTTPHeaders({ "x-sitio": sitio });
+    page.setDefaultTimeout(20_000);
+    page.on("pageerror", (e) => errores.push(e.message));
+    return page;
+  };
+  /** Un navegador nuevo con datos guardados. */
+  const abrir = async (datos = {}, sitio = "hoy") => {
+    const contexto = await navegador.newContext({ viewport: { width, height: 800 } });
+    await contexto.route("**/*", atender);
+    const page = await pagina(contexto, sitio);
+    await page.goto(`${base}/robots.txt`);
+    await page.evaluate((x) => { for (const [k, v] of Object.entries(x)) localStorage.setItem(k, JSON.stringify(v)); }, datos);
+    return page;
+  };
+  const ir = (page, ruta) => page.goto(`${base}${pre}/${ruta}`);
+  const leer = (page, parte) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), `${CLAVE}${parte ? `:${parte}` : ""}`);
+  const frase = (n) => `mi frase ${n}`;
+  const intento = (letra, dias, casillas = [0, 1, 3, 4], mas = {}) => ({ id: `viejo-${letra}`, caso: letra, fecha: hace(dias), casillas: Object.fromEntries(casillas.map((n) => [n, frase(n)])), confianza: [3, 3], cubre: "todo", ...mas });
+  const vieja = { fecha: hace(20), puntaje: 3, total: 3, aprueba: 2, criterios: 1, minimo: 1, cubre: "todo", aprobado: true };
+  const APROBO = { [CLAVE]: { intentos: [vieja] }, [`${CLAVE}:intentos`]: { intentos: [intento("A", 18), intento("A2", 15)] } };
+  /** Si Evaluarte y Mi avance dicen que aprobó, y qué dicen de su prueba. */
+  const estado = async (page, que, aprobado, aviso) => {
+    await ir(page, EVALUARTE);
+    const caja = page.locator("#evaluarte-estado");
+    await caja.waitFor({ state: "visible" });
+    assert.equal(await caja.evaluate((x) => x.classList.contains("ok")), aprobado, `${caso}: ${que}: Evaluarte: ${await caja.textContent()}`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: ${que}: se desborda`);
+    const version = page.locator("#vf-version"), dice = (await version.textContent()).trim();
+    assert.equal(await version.isVisible(), !!aviso, `${caso}: ${que}: «${dice}»`);
+    await ir(page, AVANCE);
+    await page.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
+    const cuadro = page.locator('.gufa-cuadro[data-id="leer"]').first(), etiqueta = await cuadro.getAttribute("aria-label");
+    assert.equal(await cuadro.evaluate((x) => x.classList.contains("aprobada")), aprobado, `${caso}: ${que}: Mi avance: ${etiqueta}`);
+    for (const texto of [dice, etiqueta]) {
+      assert.equal(texto.includes(DICE.actual), !!aviso, `${caso}: ${que}: ${texto}`);
+      if (aviso) typeof aviso === "string" ? assert.ok(texto.includes(aviso), `${caso}: ${que}: ${texto}`) : assert.match(texto, aviso, `${caso}: ${que}`);
+    }
+  };
+  const rendir = async (page, bien) => {
+    await ir(page, PRUEBA);
+    await page.locator("#vf.listo").waitFor();
+    for (const li of await page.locator(".gufa-vf-afirmacion:visible").all()) await li.locator(`input[value="${bien ? await li.getAttribute("data-correcta") : 2}"]`).check();
+    await page.locator("#vf-corregir").click();
+    await page.locator("#vf-resultado").waitFor({ state: "visible" });
+  };
+  /** Marca casillas con su frase en la página abierta y guarda el intento. */
+  const cotejar = async (page, letra, posiciones) => {
+    await page.locator("#lista-caso").selectOption(letra);
+    for (const n of posiciones) await page.locator(`[data-frase="${n}"]`).fill(`nueva ${n}`);
+    await page.locator("#lista-guardar").click();
+    await page.locator("#lista-resultado").waitFor({ state: "visible" });
+  };
+
+  // Quien ya había aprobado: abra primero la página que abra, sigue aprobado y la marca queda guardada, una sola vez. Lo que
+  // había guardado no se toca.
+  const [A, B, C] = await Promise.all([AVANCE, EVALUARTE, PRUEBA].map(async (primera) => {
+    const p = await abrir(APROBO);
+    await (primera === PRUEBA ? rendir(p, false) : ir(p, primera)); // la prueba guarda la marca al corregir
+    await p.waitForFunction((k) => localStorage.getItem(k) !== null, `${CLAVE}:aprobada`);
+    const marcas = await leer(p, "aprobada");
+    assert.deepEqual([marcas.marcas.length, marcas.marcas[0].fecha, marcas.marcas[0].prueba.total], [1, APROBO[`${CLAVE}:intentos`].intentos[1].fecha, 3], `${caso}: ${primera}`);
+    await estado(p, `primero ${primera}`, true, DICE.anterior);
+    assert.deepEqual(await leer(p, "aprobada"), marcas, `${caso}: ${primera}: la marca no cambia`);
+    assert.deepEqual(await leer(p, "intentos"), APROBO[`${CLAVE}:intentos`], `${caso}: ${primera}: los intentos no se tocan`);
+    return p;
+  }));
+
+  // El intento de antes, con la lista de hoy: lo que mide igual queda logrado y lo que sumó una casilla, sin juzgar.
+  await ir(B, EVALUARTE);
+  const niveles = (p) => p.locator("#lista-resultado tbody tr td:nth-of-type(1)").allTextContents();
+  assert.deepEqual(await niveles(B), [en ? "achieved" : "logrado", DICE.cambio], `${caso}: los niveles del intento de antes`);
+  await C.context().close();
+
+  // La prueba de hoy: desaprobarla no saca nada y aprobarla saca el aviso, con lo aprobado de antes como estaba.
+  await rendir(A, false);
+  await estado(A, "desaprobó la de hoy", true, DICE.anterior);
+  await rendir(A, true);
+  assert.deepEqual((await leer(A)).intentos.map((i) => i.version), [undefined, "2", "2"], `${caso}: cada intento dice su versión`);
+  await estado(A, "aprobó la de hoy", true, undefined);
+
+  // 23 de 28 no es ninguna de las dos: no se sabe qué medía.
+  const D = await abrir({ ...APROBO, [CLAVE]: { intentos: [{ fecha: hace(20), puntaje: 24, total: 28, aprueba: 23, aprobado: true }] } });
+  await estado(D, "de una versión desconocida", true, DICE.desconocida);
+  await D.context().close();
+
+  // El borrador de antes sigue en la lista de hoy, cada frase en su casilla. La de la que ya no está se lee aparte.
+  const E = await abrir({ [`${CLAVE}:borrador`]: { caso: "A", confianza: [2, 4], marcadas: [0, 3, 4], frases: { 0: frase(0), 3: frase(3), 4: frase(4) } } });
+  const viejo = await leer(E, "borrador"), frases = (p) => p.locator("[data-frase]").evaluateAll((xs) => xs.map((x) => x.value));
+  await ir(E, EVALUARTE);
+  assert.deepEqual(await frases(E), ["", frase(0), "", "", frase(3)], `${caso}: las frases del borrador`);
+  assert.deepEqual(await E.locator("#lista-sueltas li").allTextContents(), [frase(4)], `${caso}: la que ya no tiene casilla`);
+  assert.deepEqual([await E.locator("#lista-caso").inputValue(), await E.locator("[data-casilla]:checked").count()], ["A", 2], `${caso}: el caso y las marcas`);
+  assert.ok(await E.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: el borrador se desborda`);
+  // Una pestaña que quedó abierta con la página de antes escribe en su borrador, y la de hoy en el suyo.
+  const vieja2 = await pagina(E.context(), "antes");
+  await ir(vieja2, EVALUARTE);
+  await vieja2.locator('[data-frase="1"]').fill("desde la pestaña vieja");
+  await E.locator('[data-frase="3"]').fill("de hoy");
+  await E.reload();
+  assert.deepEqual(await frases(E), ["", frase(0), "", "de hoy", frase(3)], `${caso}: el borrador de hoy`);
+  assert.deepEqual((await leer(E, "borrador")).frases, { ...viejo.frases, 1: "desde la pestaña vieja" }, `${caso}: el de antes`);
+  // Las dos guardan un intento: cada uno se lee con su lista.
+  await cotejar(vieja2, "A", [0, 1, 3, 4]);
+  await cotejar(E, "A2", [0, 1, 3, 4]);
+  const guardados = (await leer(E, "intentos")).intentos;
+  assert.deepEqual(guardados.map((i) => [i.caso, /~v\d+$/.exec(i.id)?.[0]]), [["A", undefined], ["A2", "~v2"]], `${caso}: la versión va en el id`);
+  assert.deepEqual(await frases(E), ["", "", "", "", ""], `${caso}: al guardar queda vacío`);
+  await E.reload();
+  assert.deepEqual([await frases(E), await E.locator("#lista-sueltas").isVisible()], [["", "", "", "", ""], false], `${caso}: y el de antes no vuelve`);
+  assert.deepEqual(await niveles(E), en ? ["achieved", "achieved"] : ["logrado", "logrado"], `${caso}: el de hoy`);
+  const historial = await E.locator("#lista-intentos li").allTextContents();
+  assert.ok(historial.length === 2 && /2/.test(historial[0]) && /1/.test(historial[1]), `${caso}: ${historial}`);
+
+  // Dos dispositivos con la misma llave, uno sin actualizar: los intentos de los dos llegan, y el de hoy conserva su versión.
+  const sincronizar = async (page) => {
+    await page.evaluate(() => localStorage.setItem("gufa-llave", JSON.stringify({ ...JSON.parse(localStorage.getItem("gufa-llave")), cuando: 0 })));
+    await ir(page, EVALUARTE);
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("gufa-llave")).cuando > 0);
+  };
+  await ir(E, AVANCE);
+  await E.locator("[data-crear]").click();
+  await E.locator("[data-a-la-vista]").waitFor({ state: "visible" });
+  const link = await E.locator("[data-link]").inputValue();
+  const F = await abrir({}, "antes");
+  await ir(F, AVANCE);
+  await F.locator("#recuperar-link").fill(link);
+  await Promise.all([F.waitForEvent("load"), F.locator("#recuperar-link").press("Enter")]);
+  await ir(F, EVALUARTE);
+  await cotejar(F, "A2", [0, 1, 3, 4]);
+  await sincronizar(F);
+  await sincronizar(E);
+  await E.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).intentos.length === 3, `${CLAVE}:intentos`);
+  const juntos = (await leer(E, "intentos")).intentos;
+  for (const i of guardados) assert.deepEqual(juntos.find((x) => x.id === i.id), i, `${caso}: con la llave, ${i.id} sigue igual`);
+  assert.equal(juntos.filter((i) => /~v2$/.test(i.id)).length, 1, `${caso}: el del dispositivo sin actualizar es de la lista de antes`);
+
+  // Lo que la mezcla no puede dar: sin haber aprobado ninguna prueba, los casos solos no aprueban.
+  await estado(E, "con los casos y sin la prueba", false, undefined);
+  // Salir borra también el borrador de hoy.
+  await ir(E, AVANCE);
+  await E.locator("[data-pedir=salir]").click();
+  await Promise.all([E.waitForEvent("load"), E.locator("[data-confirmar=salir] [data-si]").click()]);
+  assert.deepEqual(await E.evaluate(() => Object.keys(localStorage).filter((k) => k.includes("/evaluacion"))), [], `${caso}: salir borra todo`);
+
+  assert.deepEqual(errores, [], caso);
+  for (const c of navegador.contexts().filter((c) => [A, B, E, F].some((p) => p.context() === c))) await c.close();
+  console.log(`ok ${caso} (versiones de la evaluación)`);
+}

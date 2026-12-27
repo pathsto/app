@@ -216,10 +216,21 @@ test("los tres pasos con el comando, sobre un repo de Git", (t) => {
   const publicar = (sha) => writeFileSync(version, JSON.stringify({ app: "x", repos: { [repo]: sha }, armado: hace(10) }));
   publicar(antes);
   assert.match(comando("--efectiva", sale, "--publicado", version), /^error 1: el sitio salió con el commit/);
+  // El camino puede nombrar su repo como antes (caminos.json, «antes»); version.json dice siempre el de ahora.
+  const { repo: vigente, antes: [viejo] } = conAntes();
+  writeFileSync(join(c, "camino.json"), JSON.stringify({ ...JSON.parse(readFileSync(join(c, "camino.json"), "utf8")), repo: viejo }));
+  const ahora = guardar(), sinCerrar = readFileSync(datos, "utf8");
+  writeFileSync(version, JSON.stringify({ app: "x", repos: { [vigente]: ahora }, armado: hace(10) }));
+  assert.match(comando("--efectiva", sale, "--publicado", version), /Fecha efectiva/);
+  writeFileSync(datos, sinCerrar);
+  git("reset", "-q", "--hard", commit);
   publicar(commit);
   assert.match(comando("--efectiva", sale, "--publicado", version), /Fecha efectiva/);
   assert.deepEqual(entradas().map((e) => [e.hasta, e.provisoria]), [[sale, undefined]]);
 });
+
+/** Una línea de caminos.json que acepta un nombre anterior. */
+const conAntes = () => Object.values(JSON.parse(readFileSync(join(raiz, "caminos.json"), "utf8"))).filter(Array.isArray).flat().find((x) => x?.antes?.length);
 
 /** Un tramo con esas clases evaluadas por versión; el mapa, escrito a mano. */
 function escribirMapa(tramo, ...clases) {

@@ -134,6 +134,14 @@ async function probar(navegador, base, pre, width, caso) {
   const APROBO = { [CLAVE]: { intentos: [vieja] }, [`${CLAVE}:intentos`]: { intentos: [intento("A", 18), intento("A2", 15)] } };
   /** Si Evaluarte y Mi avance dicen que aprobó, y qué dicen de su prueba. */
   const estado = async (page, que, aprobado, aviso) => {
+    // La página del camino dice lo mismo y no guarda nada.
+    const guardado = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k.includes("/evaluacion")).sort()));
+    const antes = await guardado();
+    await ir(page, "ejemplo/");
+    const hecho = page.locator('.gufa-camino-tramo[data-tramo="leer"] .gufa-camino-tramo-hecho');
+    await hecho.waitFor({ state: "attached" });
+    assert.equal(await hecho.isVisible(), aprobado, `${caso}: ${que}: la página del camino`);
+    assert.equal(await guardado(), antes, `${caso}: ${que}: la página del camino no guarda`);
     await ir(page, EVALUARTE);
     const caja = page.locator("#evaluarte-estado");
     await caja.waitFor({ state: "visible" });

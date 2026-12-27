@@ -1,5 +1,5 @@
 // Lo guardado de una evaluación que decía cubrir el tramo entero y cubría las clases 1 a 7 (docs/evaluacion.md, «Una evaluación
-// que decía cubrir de más»). Arma tres sitios ficticios, con la evaluación de las clases 1 a 7, de 1 a 10 y de las 15, y
+// que decía cubrir de más»). Arma cuatro sitios ficticios, con la evaluación de las clases 1 a 7, de 1 a 10, de las 15 y de las 15 con versiones, y
 // los da en la misma dirección: se cambia de uno a otro, como cuando se publica. Los datos son inventados.
 // No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan. Uso: node tools/probar-alcance.mjs [motor]
 import assert from "node:assert/strict";
@@ -10,7 +10,7 @@ import { extname, join } from "node:path";
 import { chromium, webkit } from "playwright";
 import { raiz } from "./carrera.mjs";
 import { apiFalsa } from "./fixtures/api-falsa.mjs";
-import { AMBITO, caminoConAgentes, HASTA_7, LAS_15, TRAMO } from "./fixtures/seguridad-agentes.mjs";
+import { AMBITO, ampliarConVersiones, caminoConAgentes, HASTA_7, LAS_15, TRAMO } from "./fixtures/seguridad-agentes.mjs";
 import { archivoServido } from "./servido.mjs";
 
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
@@ -18,16 +18,17 @@ const RUTA = `${AMBITO}/tramos/${TRAMO}/`, CLAVE = `gufa:${AMBITO}:${TRAMO}/eval
 const AHORA = Date.now(), hace = (dias) => new Date(AHORA - dias * 86_400_000).toISOString();
 const HASTA_10 = LAS_15.slice(0, 10);
 const TEXTOS = {
-  "": { nota: /^Esta evaluación cubre solo las clases 1 a (7|10): aprobarlas no aprueba el tramo entero\./, historica: "Aprobado para vos · Se evaluaron las clases 1 a 7", hasta10: "Aprobado para vos · Se evaluaron las clases 1 a 10", explica: "Se corrigió un error: la página decía que esta evaluación cubría todo el tramo, pero cubría las clases 1 a 7. Tu aprobado sigue valiendo, y también lo que habilita. No tenés que volver a rendir nada para conservarlo. Las clases 8 a 15 no entraron en la evaluación.", clases: (r) => `Clases ${r}: aprobadas para vos.`, entero: "El tramo cuenta como aprobado para vos." },
-  "/en": { nota: /^This assessment covers only classes 1 to (7|10):/, historica: "Passed for you · Classes 1 to 7 were assessed", hasta10: "Passed for you · Classes 1 to 10 were assessed", explica: "A mistake was fixed: the page said this assessment covered the whole stage, but it covered classes 1 to 7. Your pass still counts, and so does everything it opens up. You don’t have to take anything again to keep it. Classes 8 to 15 weren’t part of the assessment.", clases: (r) => `Classes ${r.replace("a", "to")}: passed for you.`, entero: "The stage counts as passed for you." },
+  "": { nota: /^Esta evaluación cubre solo las clases 1 a (7|10): aprobarlas no aprueba el tramo entero\./, historica: "Aprobado para vos · Se evaluaron las clases 1 a 7", hasta10: "Aprobado para vos · Se evaluaron las clases 1 a 10", version: "Prueba aprobada\u00a0· clases 1 a 7. Lo que se sumó después no está evaluado.", explica: "Se corrigió un error: la página decía que esta evaluación cubría todo el tramo, pero cubría las clases 1 a 7. Tu aprobado sigue valiendo, y también lo que habilita. No tenés que volver a rendir nada para conservarlo. Las clases 8 a 15 no entraron en la evaluación.", clases: (r) => `Clases ${r}: aprobadas para vos.`, entero: "El tramo cuenta como aprobado para vos." },
+  "/en": { nota: /^This assessment covers only classes 1 to (7|10):/, historica: "Passed for you · Classes 1 to 7 were assessed", hasta10: "Passed for you · Classes 1 to 10 were assessed", version: "Test passed\u00a0· classes 1 to 7. What was added later hasn’t been assessed.", explica: "A mistake was fixed: the page said this assessment covered the whole stage, but it covered classes 1 to 7. Your pass still counts, and so does everything it opens up. You don’t have to take anything again to keep it. Classes 8 to 15 weren’t part of the assessment.", clases: (r) => `Classes ${r.replace("a", "to")}: passed for you.`, entero: "The stage counts as passed for you." },
 };
 
 const tmp = mkdtempSync(join(raiz, "site", "dist-prueba-"));
 try {
   const sitios = {};
-  for (const [nombre, clases] of [["corregida", HASTA_7], ["intermedia", HASTA_10], ["ampliada", LAS_15]]) {
+  for (const [nombre, clases] of [["corregida", HASTA_7], ["intermedia", HASTA_10], ["ampliada", LAS_15], ["versiones", HASTA_7]]) {
     const camino = join(tmp, nombre);
     caminoConAgentes(camino, clases);
+    if (nombre === "versiones") assert.deepEqual(ampliarConVersiones(camino).versiones.map((v) => v.clases), [HASTA_7, LAS_15]);
     const env = { ...process.env, CONTENT_DIR: camino, BASES: "tools/ejemplo-base", CAPSULAS: "", ATAJOS: "" };
     for (const v of ["CAMINOS", "CARRERAS"]) delete env[v];
     execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", (sitios[nombre] = join(tmp, `dist-${nombre}`))], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
@@ -45,7 +46,7 @@ try {
     for (const motor of process.argv[2] ? [{ chromium, webkit }[process.argv[2]]] : [chromium, webkit]) {
       const navegador = await motor.launch();
       try {
-        for (const pre of ["", "/en"]) await probar(navegador, base, pre, (nombre) => (nombre ? (sitio = sitios[nombre]) : sitio !== sitios.ampliada), `${motor.name()} ${pre || "/es"}`);
+        for (const pre of ["", "/en"]) await probar(navegador, base, pre, (nombre) => (nombre ? (sitio = sitios[nombre]) : sitio !== sitios.ampliada && sitio !== sitios.versiones), `${motor.name()} ${pre || "/es"}`);
       } finally {
         await navegador.close();
       }
@@ -222,6 +223,21 @@ async function probar(navegador, base, pre, publicar, donde) {
       assert.ok(!/1 (a|to) (7|10|15)/.test(lista), `${donde}, ${caso}: ${lista}`);
       assert.deepEqual(await leer(p), datos);
     }
+    await cerrar(p);
+  }
+
+  // La ampliada, con versiones. Lo de antes cuenta como de la primera: las clases 1 a 7, y las páginas dicen qué cubría la prueba. No
+  // aprueba las 15. En d se guarda la aprobación de las clases 1 a 7, que es lo que esa versión pedía.
+  publicar("versiones");
+  for (const [caso, datos, espera, queda] of [["c", C, historica, C], ["d", D, { ...sinAprobar, estado: "en-curso" }, { ...D, ...deLas7 }], ["d, ya leída", { ...D, ...deLas7 }, { ...sinAprobar, estado: "en-curso" }, { ...D, ...deLas7 }], ["d, sin los intentos", deLas7, { ...sinAprobar, estado: "en-curso" }, deLas7]]) {
+    const p = await abrir(datos);
+    for (const vez of ["", ", otra vez"]) {
+      const lista = await ver(p, `versiones, ${caso}${vez}`, espera);
+      assert.ok(lista.includes(t.version), `${donde}, versiones, ${caso}: ${lista}`);
+      assert.deepEqual(await leer(p), queda, `${donde}, versiones, ${caso}${vez}`);
+    }
+    await p.goto(`${base}${pre}/${RUTA}evaluarte/`);
+    assert.ok((await p.locator("#vf-version").textContent()).startsWith(t.version), `${donde}, versiones, ${caso}: la evaluación`);
     await cerrar(p);
   }
 

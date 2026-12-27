@@ -165,6 +165,8 @@ node tools/versionar-evaluacion.mjs comparar <carpeta del repo> --contra <commit
 
 **Límite.** Una página que quedó abierta desde antes de que el sitio leyera versiones no las conoce: si le llega un intento de una lista posterior, lo lee con la suya. Podría dar por cumplida la regla y guardar la aprobación. Hace falta que esa página siga abierta cuando se publique un cambio de lista. Las que ya leen versiones no lo hacen: un intento de una versión que no conocen no cuenta.
 
+**Con una evaluación que decía cubrir de más.** En ese tramo, lo guardado se lee primero con lo que cubría de verdad y después con las versiones: cuenta como de la que cubría las clases 1 a 7. Ahí no se guardan aprobaciones `sinCubre`.
+
 Lo prueban `tools/versiones.test.mjs`, `tools/versiones-sitio.test.mjs` y, en el navegador, `tools/probar-versiones.mjs`.
 
 ## Las pruebas de los desafíos

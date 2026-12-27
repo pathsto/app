@@ -4,9 +4,25 @@
 import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { raiz } from "../carrera.mjs";
+import { versionar } from "../versionar-evaluacion.mjs";
 
 export const AMBITO = "ciberseguridad", TRAMO = "seguridad-agentes";
 export const HASTA_7 = [1, 2, 3, 4, 5, 6, 7], LAS_15 = Array.from({ length: 15 }, (_, i) => i + 1);
+
+/** Suma a la evaluación de HASTA_7 los ids de las casillas y su versión, la pasa a las 15 clases y le suma otra (docs/evaluacion.md, «Versiones»). */
+export function ampliarConVersiones(dir) {
+  const tramo = join(dir, "tramos/seguridad-agentes"), ruta = join(tramo, "tramo.json");
+  for (const lista of ["lista.md", "lista.en.md"].map((x) => join(tramo, "evaluacion", x))) {
+    let n = 0;
+    writeFileSync(lista, readFileSync(lista, "utf8").replace(/^- \[ \] .*$/gm, (x) => `${x} <!-- c0${++n} -->`));
+  }
+  versionar(tramo);
+  const m = JSON.parse(readFileSync(ruta, "utf8"));
+  m.evaluacion.clases = LAS_15;
+  m.evaluacion.verdadero_falso.criterios.at(-1).clases = LAS_15.slice(6);
+  writeFileSync(ruta, JSON.stringify(m));
+  return versionar(tramo);
+}
 
 /** Arma en dir el camino, con la evaluación para esas clases. */
 export function caminoConAgentes(dir, clases) {

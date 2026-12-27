@@ -57,7 +57,7 @@ export function duracion(min: number): string {
   return resto ? `${h} h ${resto} min` : `${h} h`;
 }
 
-/** Un total aproximado: "unas 5 h", no "5 h 1 min". */
+/** Un total de 5 en 5 minutos: "5 h", no "5 h 1 min". */
 export const aprox = (min: number) => duracion(redondear(min));
 
 /** Lo que queda de una clase, de 5 en 5 minutos: "te quedan alrededor de 3 h 25 min". En singular con una sola unidad: "te queda alrededor de 1 h". */

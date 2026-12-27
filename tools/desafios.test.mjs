@@ -1,0 +1,150 @@
+// El contrato de los desafíos que se validan con un asistente (docs/formato.md), sobre una copia de la carrera de ejemplo.
+import assert from "node:assert/strict";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { raiz } from "./carrera.mjs";
+import { conAsistente, parEn, TOPE_VALIDADOR } from "./desafios.mjs";
+import { huellaJson, huellaMd } from "./idiomas.mjs";
+import { validarContenido } from "./validar.mjs";
+
+process.env.BASES = join(raiz, "tools/ejemplo-base");
+const D = "tramos/contar/desafios/01-contar-registros";
+const TRABA = /^.*tramo\.json: el desafío 1 se valida con un asistente, y el sitio todavía no los muestra: hasta entonces va afuera de desafios\/ y sin nombrarlo acá$/;
+const pregunta = (id, mas) => ({ id, tipo: "opcion", enunciado: "¿Cuántos registros hay?", explicacion: "Son tres registros.", opciones: ["Dos", "Tres"], correcta: 1, ...mas });
+
+/** Los errores y avisos del desafío 1 del ejemplo, pasado a uno con asistente bien hecho y cambiado con «cambiar». */
+function validar(t, cambiar = () => {}) {
+  const dir = mkdtempSync(join(tmpdir(), "gufa-desafio-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  cpSync(join(raiz, "tools/ejemplo"), dir, { recursive: true });
+  const d = join(dir, D), en = (f) => join(d, f);
+  const x = {
+    en,
+    escribir: (f, texto) => writeFileSync(en(f), texto),
+    json: (f, fn) => { const datos = JSON.parse(readFileSync(en(f), "utf8")); fn(datos); writeFileSync(en(f), JSON.stringify(datos)); },
+    borrar: (f) => rmSync(en(f), { recursive: true }),
+    texto: (f, es, ingles = "Text.") => { x.escribir(f, es); x.escribir(parEn(f, "en"), `---\noriginal: ${huellaMd(es)}\n---\n${ingles}`); },
+    preguntas: (preguntas) => {
+      x.escribir("autoevaluacion.json", JSON.stringify({ preguntas }));
+      x.escribir("autoevaluacion.en.json", JSON.stringify({ original: huellaJson("autoevaluacion", { preguntas }), preguntas: {} }));
+    },
+  };
+  for (const f of ["entorno", "pruebas", "solucion", "trampas", "rubrica.md"]) x.borrar(f);
+  x.json("desafio.json", (j) => { for (const k of ["red", "semillas_ci", "escrita", "pruebas"]) delete j[k]; j.validacion = "agente"; });
+  const datos = JSON.parse(readFileSync(en("desafio.json"), "utf8"));
+  x.escribir("desafio.en.json", JSON.stringify({ original: huellaJson("desafio", datos), titulo: "Count", objetivos: datos.objetivos }));
+  for (const f of ["consigna.md", "validador.md", "comparar.md"]) x.texto(f, `Texto ficticio de ${f}.\n`);
+  cambiar(x);
+  const r = validarContenido(dir);
+  return { errores: r.errores.map((e) => e.replaceAll(`${dir}/`, "")).filter((e) => !TRABA.test(e)), traba: r.errores.some((e) => TRABA.test(e)), avisos: r.avisos };
+}
+const publicado = (x) => x.json("desafio.json", (d) => { d.estado = "publicada"; });
+
+test("un desafío con asistente bien hecho: el único error es que el sitio todavía no los muestra", (t) => {
+  for (const cambiar of [
+    undefined,
+    publicado,
+    (x) => { x.escribir("datos.csv", "a,b\n"); x.escribir("papeles.txt", "Hola"); x.escribir("papeles.en.txt", "Hi"); x.json("desafio.json", (d) => { d.archivos = ["datos.csv", "papeles.txt"]; }); x.texto("consigna.md", "Usá [los datos](datos.csv), [la clase](../../clases/01-contar-renglones/) y [esto](https://example.org/x). `[no](es-un-enlace.md)`\n"); },
+    (x) => { x.escribir(".DS_Store", "x"); x.escribir("datos.csv", "a"); x.json("desafio.json", (d) => { d.archivos = ["datos.csv"]; }); x.texto("consigna.md", "[Los datos](dat%6Fs.csv)\n"); },
+    (x) => x.preguntas([pregunta("una")]),
+    (x) => x.preguntas(["a", "b", "c", "d", "e"].map((id) => pregunta(id))),
+    (x) => { x.escribir("mapa.svg", '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>'); x.texto("comparar.md", "![Un mapa](mapa.svg)\n"); },
+    (x) => x.texto("validador.md", `[Afuera](https://example.org/)${"á".repeat(TOPE_VALIDADOR - 30)}`),
+  ]) assert.deepEqual((({ errores, traba }) => ({ errores, traba }))(validar(t, cambiar)), { errores: [], traba: true }, String(cambiar));
+});
+
+test("los errores de un desafío con asistente", (t) => {
+  const datos = (fn) => (x) => x.json("desafio.json", fn);
+  const casos = [
+    ...["consigna.md", "validador.md", "comparar.md"].map((f) => [(x) => x.borrar(f), new RegExp(`^${D}: falta ${f}$`)]),
+    ...Object.entries({ red: false, semillas_ci: 3, escrita: { rubrica: "rubrica.md", palabras_max: 150, sin_ia: true }, pruebas: [] }).map(([k, v]) => [datos((d) => { d[k] = v; }), new RegExp(`desafio\\.json: se valida con un asistente y no lleva «${k}»$`)]),
+    ...["entorno", "pruebas", "solucion", "trampas"].map((f) => [(x) => { mkdirSync(x.en(f)); x.escribir(`${f}/algo.sh`, ""); }, new RegExp(`: se valida con un asistente y trae ${f}/, que es de los desafíos con pruebas$`)]),
+    [(x) => x.escribir("rubrica.md", "Hola"), /: se valida con un asistente y trae rubrica\.md, que es/],
+    [datos((d) => { d.validacion = "ia"; }), /desafio\.json: «validacion» es "ia", y tiene que ser "pruebas" o "agente"$/],
+    [(x) => x.escribir("datos.csv", "a"), /: hay datos\.csv y desafio\.json no lo nombra en archivos$/],
+    [(x) => { mkdirSync(x.en("mas")); x.escribir("mas/datos.csv", "a"); }, /: hay mas\/datos\.csv, y los archivos de trabajo van sueltos/],
+    [(x) => x.escribir("papeles.en.txt", "a"), /: hay papeles\.en\.txt, y falta papeles\.txt, del que es la traducción$/],
+    [datos((d) => { d.archivos = ["datos.csv"]; }), /desafio\.json: archivos nombra datos\.csv, que no existe$/],
+    [datos((d) => { d.archivos = ["validador.md"]; }), /archivos nombra validador\.md, que no es un archivo de trabajo$/],
+    [datos((d) => { d.archivos = ["../tramo.json"]; }), /desafio\.json: archivos nombra "\.\.\/tramo\.json", y un archivo de trabajo va suelto/],
+    [(x) => x.escribir("año 1.csv", "a"), /: hay año 1\.csv, y un archivo de trabajo va suelto en la carpeta y se llama/],
+    [(x) => { x.escribir("papeles.en.txt", "a"); x.json("desafio.json", (d) => { d.archivos = ["papeles.en.txt"]; }); }, /archivos nombra papeles\.en\.txt, que es una traducción: se nombra papeles\.txt/],
+    [(x) => x.escribir("validador.md", " \n"), /validador\.md: está vacío$/],
+    [(x) => x.texto("comparar.md", "Bien.\n", "\n"), /comparar\.en\.md: está vacío$/],
+    [(x) => x.texto("consigna.md", "[Eso](/etc/hostname)\n"), /consigna\.md: enlaza a \/etc\/hostname, que queda fuera del repo$/],
+    [(x) => x.texto("consigna.md", `[Eso](${"../".repeat(20)}etc/hostname)\n`), /consigna\.md: enlaza a .*, que queda fuera del repo$/],
+    [(x) => { x.escribir("mapa.gif", "a"); x.texto("consigna.md", "![Un mapa](mapa.gif)\n"); }, /: hay mapa\.gif y desafio\.json no lo nombra/, 2],
+    [(x) => x.texto("consigna.md", "[Eso](no-esta.md)\n"), /consigna\.md: enlaza a no-esta\.md, que no existe$/],
+    [(x) => x.texto("comparar.md", "Bien.\n", "[That](not-here.md)\n"), /comparar\.en\.md: enlaza a not-here\.md, que no existe$/],
+    [(x) => x.texto("validador.md", "[La consigna](consigna.md)\n"), /validador\.md: tiene un enlace relativo \(consigna\.md\), y se copia como texto/],
+    [(x) => x.texto("validador.md", "Bien.\n", '<a href="consigna.md">x</a>\n'), /validador\.en\.md: tiene un enlace relativo \(consigna\.md\)/],
+    [(x) => x.texto("validador.md", "![Algo](https://example.org/a.png)\n"), /validador\.md: tiene una imagen \(https:/, 2],
+    [(x) => x.texto("validador.md", "a".repeat(TOPE_VALIDADOR + 1)), /validador\.md: tiene 25001 caracteres, y el tope es 25000/],
+    [(x) => x.preguntas([]), /preguntas: must NOT have fewer than 1/],
+    [(x) => x.preguntas(["a", "b", "c", "d", "e", "f"].map((id) => pregunta(id))), /preguntas: must NOT have more than 5/],
+    [(x) => x.preguntas([{ id: "a", tipo: "abierta", enunciado: "¿Por qué son tres?", explicacion: "Porque hay tres.", respuesta_modelo: "Hay tres registros." }]), /autoevaluacion\.json: la pregunta a no es de opción$/],
+    [(x) => x.preguntas([pregunta("a", { correcta: 2 })]), /la pregunta a marca como correcta una opción que no existe$/],
+    [(x) => x.preguntas([pregunta("a"), pregunta("a")]), /la pregunta a está repetida$/],
+  ];
+  for (const [cambiar, dice, cuantos = 1] of casos) {
+    const { errores } = validar(t, cambiar);
+    assert.equal(errores.length, cuantos, `${dice}: ${errores.join("\n")}`);
+    assert.match(errores.find((e) => dice.test(e)) ?? errores[0], dice);
+  }
+});
+
+test("lo que falta o quedó viejo en inglés: un aviso en un borrador, un error si está publicado", (t) => {
+  const faltas = [
+    ...["consigna", "validador", "comparar"].map((f) => [(x) => x.borrar(`${f}.en.md`), new RegExp(`${f}\\.md: falta el inglés \\(${f}\\.en\\.md\\), y el desafío está publicado$`), new RegExp(`falta en inglés \\(en\\) ${f}\\.md`)]),
+    [(x) => x.borrar("desafio.en.json"), /desafio\.json: falta el inglés/, /falta en inglés \(en\) desafio\.json/],
+    [(x) => { x.preguntas([pregunta("una")]); x.borrar("autoevaluacion.en.json"); }, /autoevaluacion\.json: falta el inglés/, /falta en inglés \(en\) autoevaluacion\.json/],
+    [(x) => x.escribir("validador.md", "Otro texto.\n"), /validador\.md: el inglés quedó viejo \(validador\.en\.md\)/, /validador\.en\.md: el original validador\.md cambió/],
+  ];
+  // Publicado, tampoco alcanza con que el archivo esté.
+  for (const [cambiar, error] of [
+    [(x) => x.json("desafio.en.json", (d) => { delete d.objetivos; }), /desafio\.json: el inglés está incompleto/],
+    [(x) => x.json("desafio.en.json", (d) => { d.titulo = " "; }), /desafio\.json: el inglés está incompleto/],
+    [(x) => x.preguntas([pregunta("una")]), /autoevaluacion\.json: el inglés está incompleto/],
+  ]) {
+    assert.deepEqual(validar(t, cambiar).errores, []);
+    const { errores } = validar(t, (x) => { cambiar(x); publicado(x); });
+    assert.equal(errores.length, 1, errores.join("\n"));
+    assert.match(errores[0], error);
+  }
+  for (const [cambiar, error, aviso] of faltas) {
+    const borrador = validar(t, cambiar);
+    assert.deepEqual(borrador.errores, []);
+    assert.match(borrador.avisos.join("\n"), aviso);
+    assert.deepEqual(validar(t, (x) => { cambiar(x); x.json("desafio.json", (d) => { d.estado = "revisada"; }); }).errores, [], "revisada todavía no es publicada");
+    const { errores } = validar(t, (x) => { cambiar(x); publicado(x); });
+    assert.equal(errores.length, 1, errores.join("\n"));
+    assert.match(errores[0], error);
+  }
+});
+
+test("los desafíos con pruebas siguen igual: no se adivina por los archivos", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "gufa-desafio-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const ruta = join(dir, D, "desafio.json"), original = readFileSync(join(raiz, "tools/ejemplo", D, "desafio.json"), "utf8");
+  const con = (fn, antes = () => {}) => {
+    rmSync(dir, { recursive: true, force: true });
+    cpSync(join(raiz, "tools/ejemplo"), dir, { recursive: true });
+    antes();
+    const d = JSON.parse(original);
+    fn(d);
+    writeFileSync(ruta, JSON.stringify(d));
+    return validarContenido(dir).errores;
+  };
+  assert.deepEqual(con(() => {}), []);
+  assert.deepEqual(con((d) => { d.validacion = "pruebas"; }), []);
+  for (const validacion of [undefined, "pruebas"]) {
+    const errores = con((d) => { d.validacion = validacion; }, () => { rmSync(join(dir, D, "entorno/Dockerfile")); writeFileSync(join(dir, D, "validador.md"), "x"); writeFileSync(join(dir, D, "comparar.md"), "x"); });
+    assert.equal(errores.length, 1);
+    assert.match(errores[0], /falta entorno\/Dockerfile$/);
+  }
+  assert.match(con((d) => { d.archivos = ["datos.csv"]; }).join("\n"), /desafio\.json: se valida con sus pruebas y no lleva «archivos»$/);
+  assert.equal(con((d) => { delete d.red; }).length, 1, "un solo error, sin repetirlo por la condición del esquema");
+  assert.deepEqual([undefined, {}, { validacion: "pruebas" }, { validacion: "agente" }].map(conAsistente), [false, false, false, true]);
+});

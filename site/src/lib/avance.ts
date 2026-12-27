@@ -41,6 +41,8 @@ export interface MateriaDelPlan {
   evaluacion?: ReglaEvaluacion;
   /** Los números de sus desafíos escritos, si tiene: Mi avance muestra cuántos tienen las pruebas pasadas. */
   desafios?: number[];
+  /** Lo que pedía en este camino antes de que se ampliara su evaluación (combinada.ts). */
+  anteriores?: ProgramaHistorico[];
 }
 
 export interface ClaseDelPlan {

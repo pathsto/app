@@ -55,6 +55,9 @@ function armar() {
   en.original = huellaJson("autoevaluacion", es);
   [es, en].forEach((x, i) => writeFileSync(banco[i], JSON.stringify(x)));
   prueba((vf) => { vf.por_criterio = 3; vf.aprueba = 2; vf.criterios = vf.criterios.slice(0, 1); });
+  // La de antes nombra todas las clases del plan, que es lo mismo que no ponerlas.
+  const nombrarlas = (si) => { const f = join(tramo, "materia.json"), x = JSON.parse(readFileSync(f, "utf8")); if (si) x.evaluacion.clases = x.clases.map((c) => c.numero); else delete x.evaluacion.clases; writeFileSync(f, `${JSON.stringify(x, null, 2)}\n`); };
+  nombrarlas(true);
   construir("antes");
   // Los ids y la primera versión, sin cambiar qué se pide.
   editar((md, l) => ANTES[l].reduce((s, x, i) => s.replace(caja(x), caja(x, `c0${i + 1}`)), md));
@@ -64,6 +67,7 @@ function armar() {
     const [a, b, , d, e] = ANTES[l].map((x, i) => caja(x, `c0${i + 1}`));
     return md.replace(`${a}\n${b}`, `${b}\n${a}`).replace(d, `${caja(NUEVA[l], "c06")}\n${d}`).replace(`\n${e}`, "");
   });
+  nombrarlas(false);
   banco.forEach((f, i) => writeFileSync(f, entero[i]));
   prueba((vf) => { vf.por_criterio = 2; vf.aprueba = 3; vf.criterios.push({ prefijo: "vf-ver", nombre: "Verificar", clases: [1] }); });
   const { sin_version, versiones } = versionar(tramo);

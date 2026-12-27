@@ -91,8 +91,8 @@ function evaluacionAcotada(historico: AlcanceHistorico, clave: string | null, re
   }
   if (clave && nuevas.length) escribir(clave, { marcas: juntarMarcas(guardado.aprobadas, nuevas) });
   const aprobadas = [...leido.aprobadas, ...nuevas];
-  // La prueba de una aprobación que dice «todo» es de la lista de entonces, como los intentos.
-  const avisoPrueba = avisoDePrueba(regla, leido.vf, aprobadas.map((m) => (m.prueba?.cubre === "todo" ? { ...m, prueba: { ...m.prueba, cubre: historico.clases } } : m)));
+  // La prueba de una aprobación que dice «todo», o que no dice nada, es de la lista de entonces, como los intentos.
+  const avisoPrueba = avisoDePrueba(regla, leido.vf, aprobadas.map((m) => (m.prueba && !Array.isArray(m.prueba.cubre) ? { ...m, prueba: { ...m.prueba, cubre: historico.clases } } : m)));
   const deAntes = vf.length < leido.vf.length || intentos.length < leido.intentos.length;
   return { ...datosDe(vf, intentosDeHoy(regla, intentos), aprobadas), ...(deAntes ? { deAntes: true as const } : {}), ...(avisoPrueba ? { avisoPrueba } : {}) };
 }

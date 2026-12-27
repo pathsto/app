@@ -102,6 +102,7 @@
                     }
                   },
                   "clases": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 1 }, "description": "evaluacion.clases en esa versión. Si falta, cubría el tramo entero." },
+                  "entero": { "const": true, "description": "clases nombraba todas las del plan de ese día: cubría el tramo entero." },
                   "prueba": {
                     "type": "object",
                     "additionalProperties": false,
@@ -112,6 +113,7 @@
                       "aprueba": { "type": "integer" },
                       "minimo_por_criterio": { "type": "integer" },
                       "criterios": { "type": "array", "items": { "type": "string" } },
+                      "sorteados": { "type": "integer", "minimum": 1, "description": "De cuántos criterios salían sus afirmaciones, si alguno era todo para profundizar." },
                       "clases": { "type": "array", "items": { "type": "integer", "minimum": 1 } }
                     }
                   },

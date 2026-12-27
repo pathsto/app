@@ -15,8 +15,10 @@ export interface Version {
   pares: { caso: string; variante: string }[];
   /** evaluacion.clases. Si falta, el tramo entero. */
   clases?: number[];
+  /** Si clases nombraba todas las del plan de ese día. */
+  entero?: true;
   /** criterios y clases: lo que miden sus preguntas esenciales. */
-  prueba?: { total: number; aprueba: number; minimo_por_criterio: number; criterios: string[]; clases?: number[] };
+  prueba?: { total: number; aprueba: number; minimo_por_criterio: number; criterios: string[]; sorteados?: number; clases?: number[] };
 }
 
 export interface Posiciones {
@@ -25,6 +27,12 @@ export interface Posiciones {
   /** De la más vieja a la de hoy. */
   versiones: Version[];
 }
+
+/**
+ * Las versiones como las lee el sitio: una que nombraba todas las clases cubría el tramo entero, y así lo dicen sus intentos (tramoDe
+ * en contenido.ts). exige: el tramo las dice siempre, también cuando son todas (evaluaciones-historicas.json).
+ */
+export const posicionesPara = (p: Posiciones, exige: boolean): Posiciones => ({ ...p, versiones: p.versiones.map(({ entero, clases, ...v }) => ({ ...v, ...(clases && (exige || !entero) ? { clases } : {}) })) });
 
 const enOrden = (p: Posiciones, version: string) => p.versiones.findIndex((v) => v.version === version);
 export const versionDeHoy = (r: ReglaEvaluacion | undefined): string | undefined => r?.posiciones?.versiones.at(-1)?.version;
@@ -132,7 +140,7 @@ export function versionesDePrueba(p: Posiciones, prueba: Partial<Prueba>): Versi
   const con = p.versiones.filter((v) => v.prueba);
   if (prueba.version !== undefined) return con.filter((v) => v.version === prueba.version);
   const cubria = (v: Version) => prueba.cubre === undefined || JSON.stringify(prueba.cubre) === JSON.stringify(v.clases ?? "todo");
-  const iguales = con.filter((v) => v.prueba!.total === prueba.total && v.prueba!.aprueba === prueba.aprueba && (prueba.criterios ?? v.prueba!.criterios.length) === v.prueba!.criterios.length && cubria(v));
+  const iguales = con.filter((v) => v.prueba!.total === prueba.total && v.prueba!.aprueba === prueba.aprueba && [undefined, v.prueba!.sorteados ?? v.prueba!.criterios.length].includes(prueba.criterios) && cubria(v));
   if (new Set(iguales.map(mide)).size < 2 || prueba.minimo === undefined) return iguales;
   return iguales.filter((v) => v.prueba!.minimo_por_criterio === prueba.minimo);
 }

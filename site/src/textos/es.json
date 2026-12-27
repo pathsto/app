@@ -653,6 +653,19 @@
       "titulo": "Lista para revisar tu respuesta",
       "intro": "Después de resolver un caso, revisá tu respuesta con esta lista. Marcá una casilla solo si podés copiar al lado la frase de tu respuesta que lo muestra: una casilla sin frase no cuenta. Al guardar queda un intento, con su caso y su fecha.",
       "vaciar": "Vaciar la lista",
+      "aparte": {
+        "deOtro": {
+          "vacia": "Vaciaste esta lista, y en otro dispositivo había cambios que todavía no habían llegado. Quedaron guardados aparte: podés recuperarlos o descartarlos. Si los descartás, se borran.",
+          "escrita": "Vaciaste esta lista, y en otro dispositivo había cambios que todavía no habían llegado. Quedaron guardados aparte. Si los recuperás, lo que hay ahora en la lista pasa a quedar aparte; si los descartás, se borran.",
+          "poner": "Recuperar esos cambios",
+          "descartar": "Descartarlos"
+        },
+        "cambiado": {
+          "texto": "Recuperaste los cambios del otro dispositivo. Lo que había en la lista quedó guardado aparte: podés volver a ponerlo o descartarlo. Si lo descartás, se borra.",
+          "poner": "Volver a lo que había",
+          "descartar": "Descartarlo"
+        }
+      },
       "caso": "¿De qué caso es este intento?",
       "elegir": "Elegí el caso",
       "practica": "Otra práctica (no cuenta para aprobar)",

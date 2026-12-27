@@ -12,12 +12,14 @@
 // respuesta que está en los dos lados, la de este navegador. Las listas con id (intentos, respuestas del verdadero o
 // falso) se juntan sin repetir; de la prueba de un desafío, la más nueva, y desmarcar un desafío deja una marca con fecha
 // («desmarcadas») que viaja y le gana a una prueba más vieja. De una aprobación (…/evaluacion:aprobada), la fecha más
-// vieja. Del alias (gufa:alias, avisos.ts), el escrito más nuevo. Por eso se puede juntar las veces que haga falta: la
+// vieja. Del alias (gufa:alias, avisos.ts), el escrito más nuevo. Vaciar la lista de Evaluarte deja una marca que viaja y saca
+// ese borrador de los demás (borrador.ts). Por eso se puede juntar las veces que haga falta: la
 // segunda vez no cambia nada.
 
 import { juntarCombinada, leerCombinada } from "./combinada.ts";
 import { juntarTerminado, leerTerminado } from "./terminado.ts";
 import { juntarMarcas, leerMarcas } from "./aprobacion.ts";
+import { ordenarBorradores, restaurarBorradores, sinBorradores } from "./borrador.ts";
 
 /** Las preferencias de este dispositivo: empiezan con gufa: pero no son avance y no viajan. */
 const PREFERENCIAS = [/^gufa:vista$/, /^gufa:contenidos$/, /^gufa:letra$/, /^gufa:sesion$/, /^gufa:voz:/];
@@ -203,9 +205,25 @@ function juntarValor(clave: string, local: string, remoto: string): string {
 
 /**
  * Junta el avance de este navegador con otro. Devuelve el avance junto y las claves de este navegador que cambiaron
- * (las nuevas y las que sumaron algo): esas son las que hay que escribir en localStorage.
+ * (las nuevas y las que sumaron algo): esas son las que hay que escribir en localStorage. Una que cambió y no está en el avance
+ * junto se borra: es un borrador que se vació.
  */
 export function juntar(local: Avance, remoto: Avance): { avance: Avance; cambiadas: string[] } {
+  const { avance, cambiadas } = juntarClaves(local, remoto);
+  ordenarBorradores(avance, local, remoto);
+  return { avance, cambiadas: queCambio(local, avance, cambiadas) };
+}
+
+/** Lo mismo con un archivo que se restaura a propósito: su borrador vuelve a una lista vacía, también si se había vaciado. */
+export function juntarArchivo(local: Avance, archivo: Avance): { avance: Avance; cambiadas: string[] } {
+  const { avance, cambiadas } = juntar(local, sinBorradores(archivo));
+  restaurarBorradores(avance, archivo);
+  return { avance, cambiadas: queCambio(local, avance, cambiadas) };
+}
+
+const queCambio = (local: Avance, avance: Avance, antes: string[]) => [...new Set([...antes, ...Object.keys(avance), ...Object.keys(local)])].filter((k) => avance[k] !== local[k]);
+
+function juntarClaves(local: Avance, remoto: Avance): { avance: Avance; cambiadas: string[] } {
   const avance: Avance = { ...local };
   const cambiadas: string[] = [];
   for (const [k, v] of Object.entries(remoto)) {

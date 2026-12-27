@@ -1,0 +1,176 @@
+// Prueba en Chromium y WebKit que un borrador vaciado en Evaluarte no vuelve de otro dispositivo (docs/llevar-avance.md, «Vaciar la
+// lista»): dos navegadores con la misma llave y la API de mentira, en los dos idiomas. Los casos finos, con más dispositivos, el sitio
+// de antes y relojes desfasados, están en tools/borrador.test.mjs.
+// Uso: node tools/probar-vaciar.mjs [sitio armado con el camino y la base de ejemplo] [motor]
+import assert from "node:assert/strict";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import { createServer } from "node:http";
+import { extname, join, resolve } from "node:path";
+import { chromium, webkit } from "playwright";
+import { raiz } from "./carrera.mjs";
+import { apiFalsa } from "./fixtures/api-falsa.mjs";
+
+const [armado = "site/dist", soloMotor] = process.argv.slice(2), sitio = resolve(raiz, armado);
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };
+const BASE = "gufa:comunes-ficticias:leer/evaluacion";
+
+const srv = createServer((req, res) => {
+  let f = join(sitio, decodeURIComponent(new URL(req.url, "http://x").pathname));
+  if (f.startsWith(sitio) && existsSync(f) && statSync(f).isDirectory()) f = join(f, "index.html");
+  if (!f.startsWith(sitio) || !existsSync(f)) return res.writeHead(404).end();
+  res.writeHead(200, { "content-type": TIPOS[extname(f)] ?? "application/octet-stream", "cache-control": "no-store" });
+  createReadStream(f).pipe(res);
+});
+await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
+const base = `http://127.0.0.1:${srv.address().port}`;
+try {
+  for (const motor of [chromium, webkit].filter((m) => !soloMotor || m.name() === soloMotor)) {
+    const navegador = await motor.launch();
+    try {
+      await Promise.all([["", 390], ["/en", 1280]].map(([pre, ancho]) => probar(navegador, pre, ancho, `${motor.name()} ${pre ? "en" : "es"} ${ancho}px`)));
+    } finally {
+      await navegador.close();
+    }
+  }
+} finally {
+  srv.close();
+}
+
+async function probar(navegador, pre, width, caso) {
+  const textos = JSON.parse(readFileSync(join(raiz, `site/src/textos/${pre ? "en" : "es"}.json`), "utf8"));
+  const dice = textos.evaluarte.lista.aparte, noGuardo = textos.guardar.errorSolo, errores = [], atender = apiFalsa(base);
+
+  /** Un dispositivo, con la lista abierta. */
+  const abrir = async () => {
+    const contexto = await navegador.newContext({ viewport: { width, height: 800 } });
+    await contexto.route("**/*", atender);
+    const page = await contexto.newPage();
+    page.setDefaultTimeout(20_000);
+    page.on("pageerror", (e) => errores.push(e.message));
+    await page.goto(`${base}${pre}/ejemplo/tramos/leer/evaluarte/`);
+    return page;
+  };
+  /** Sincroniza sin recargar, como la página cada dos minutos o al irse. */
+  const sincronizar = async (page) => {
+    await page.evaluate(() => {
+      localStorage.setItem("gufa-llave", JSON.stringify({ ...JSON.parse(localStorage.getItem("gufa-llave")), cuando: 0, firma: "" }));
+      Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      delete document.visibilityState;
+    });
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("gufa-llave")).cuando > 0);
+  };
+  const frase = (page) => page.locator('[data-frase="0"]');
+  const ver = async (page, que, texto, apartes = []) => {
+    await page.waitForFunction((x) => document.querySelector('[data-frase="0"]').value === x, texto).catch(async () => assert.equal(await frase(page).inputValue(), texto, `${caso}: ${que}`));
+    assert.equal(await page.locator('[data-casilla="0"]').isChecked(), !!texto, `${caso}: ${que}: la casilla`);
+    const cajas = page.locator("#lista-apartes .gufa-aparte");
+    assert.deepEqual(await cajas.locator("> p:first-child").allTextContents(), apartes.map((a) => a[0]), `${caso}: ${que}: el aviso`);
+    assert.deepEqual(await cajas.locator("li").allTextContents(), apartes.map((a) => a[1]), `${caso}: ${que}: lo que está aparte`);
+    assert.equal(await page.locator("#lista-apartes").isVisible(), apartes.length > 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: ${que}: se desborda`);
+  };
+  const boton = (page, texto) => page.locator("#lista-apartes").getByRole("button", { name: texto, exact: true });
+
+  const [A, B] = await Promise.all([abrir(), abrir()]);
+  // La primera copia en el servidor la crea A; los dos quedan con la misma llave.
+  await frase(A).fill("hola");
+  await crear(A);
+  await B.evaluate((x) => localStorage.setItem("gufa-llave", x), await A.evaluate(() => localStorage.getItem("gufa-llave")));
+  await sincronizar(B);
+  await ver(B, "llega el borrador", "hola");
+
+  // Vaciar en uno lo saca del otro, con la página abierta y al recargar, y no vuelve.
+  await A.locator("#lista-vaciar").click();
+  await sincronizar(A);
+  await sincronizar(B);
+  await ver(B, "se vació en el otro", "");
+  await sincronizar(A);
+  await A.reload();
+  await ver(A, "no vuelve", "");
+
+  // Sin conexión, B siguió escribiendo lo que A vació: queda aparte en los dos.
+  await frase(A).fill("hola");
+  await sincronizar(A);
+  await sincronizar(B);
+  await frase(B).fill("de b");
+  await frase(B).blur();
+  await A.locator("#lista-vaciar").click();
+  await sincronizar(A);
+  await sincronizar(B);
+  await ver(B, "aparte en B", "", [[dice.deOtro.vacia, "de b"]]);
+  await sincronizar(A);
+  await ver(A, "aparte en A", "", [[dice.deOtro.vacia, "de b"]]);
+
+  // Con algo escrito, el aviso dice qué pasa con eso; recuperar lo cambia de lugar, y se puede volver.
+  await frase(A).fill("nuevo");
+  await ver(A, "con algo escrito", "nuevo", [[dice.deOtro.escrita, "de b"]]);
+  await boton(A, dice.deOtro.poner).click();
+  await ver(A, "recuperado", "de b", [[dice.cambiado.texto, "nuevo"]]);
+  assert.equal(await A.evaluate(() => document.activeElement.id), "lista-titulo", `${caso}: el foco no se pierde`);
+  for (const p of [A, B, A, B]) await sincronizar(p);
+  await ver(B, "recuperado, en el otro", "de b", [[dice.cambiado.texto, "nuevo"]]);
+  await boton(B, dice.cambiado.poner).click();
+  await ver(B, "volver a lo que había", "nuevo", [[dice.deOtro.escrita, "de b"]]);
+  await boton(B, dice.deOtro.descartar).click();
+  await ver(B, "descartado", "nuevo");
+  for (const p of [B, A, B, A]) await sincronizar(p);
+  await ver(A, "descartado, en el otro", "nuevo");
+  await A.reload();
+  await ver(A, "descartado, al recargar", "nuevo");
+
+  // Con el foco en la lista no se saca nada de abajo de las manos; si se sigue escribiendo, queda.
+  await frase(B).focus();
+  await A.locator("#lista-vaciar").click();
+  await sincronizar(A);
+  await frase(B).pressSequentially(" y más");
+  const escribiendo = await frase(B).inputValue();
+  await sincronizar(B);
+  assert.equal(await frase(B).inputValue(), escribiendo, `${caso}: con el foco puesto`);
+  await frase(B).press("End");
+  await frase(B).pressSequentially("!");
+  await sincronizar(B);
+  await sincronizar(A);
+  for (const p of [B, A]) await ver(p, "se siguió escribiendo", `${escribiendo}!`);
+
+  // Guardar el intento vacía la lista solo si quedó guardado, y viaja como un vaciado.
+  await B.locator("#lista-caso").selectOption("A");
+  await B.evaluate(() => {
+    const poner = Storage.prototype.setItem;
+    window.__volver = () => { Storage.prototype.setItem = poner; };
+    Storage.prototype.setItem = function (k, v) { if (k.endsWith("/evaluacion:intentos")) throw new DOMException("lleno", "QuotaExceededError"); return poner.call(this, k, v); };
+  });
+  await B.locator("#lista-guardar").click();
+  assert.equal(await B.locator("#lista-guardado").textContent(), noGuardo);
+  await ver(B, "no se pudo guardar", `${escribiendo}!`);
+  await B.evaluate(() => window.__volver());
+  await B.locator("#lista-guardar").click();
+  await ver(B, "guardado", "");
+  await sincronizar(B);
+  await sincronizar(A);
+  await ver(A, "guardado en el otro", "");
+  assert.equal(await A.evaluate((k) => JSON.parse(localStorage.getItem(k)).intentos.length, `${BASE}:intentos`), 1, `${caso}: el intento llegó`);
+
+  // Un respaldo restaurado a propósito sí lo trae, y se queda.
+  await A.goto(`${base}${pre}/mi-avance/`);
+  const archivo = { formato: "pathsto-avance", version: 1, armado: "2026-12-01T00:00:00.000Z", avance: { [`${BASE}:borrador`]: JSON.stringify({ caso: "A", confianza: [], marcadas: [0], frases: { 0: "del respaldo" } }) } };
+  await Promise.all([A.waitForEvent("load"), A.locator("[data-subir]").setInputFiles({ name: "avance.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(archivo)) })]);
+  await A.goto(`${base}${pre}/ejemplo/tramos/leer/evaluarte/`);
+  await ver(A, "del respaldo", "del respaldo");
+  for (const p of [A, B, A]) await sincronizar(p);
+  await ver(B, "del respaldo, en el otro", "del respaldo");
+  await ver(A, "del respaldo, después de sincronizar", "del respaldo");
+
+  assert.deepEqual(errores, [], caso);
+  await Promise.all([A, B].map((p) => p.context().close()));
+  console.log(`ok ${caso}: un borrador vaciado no vuelve, y lo que no se había visto queda aparte`);
+}
+
+/** Crea la copia en el servidor con el botón de Mi avance, en otra pestaña del mismo dispositivo. */
+async function crear(page) {
+  const otra = await page.context().newPage();
+  await otra.goto(page.url().replace(/ejemplo\/.*$/, "mi-avance/"));
+  await otra.locator("[data-crear]").click();
+  await otra.waitForFunction(() => localStorage.getItem("gufa-llave"));
+  await otra.close();
+}

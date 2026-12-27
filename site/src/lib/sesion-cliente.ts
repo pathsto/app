@@ -2,7 +2,8 @@
 // dispositivo, sincronizar solo mientras se estudia, bajar y subir el archivo, salir y borrar lo guardado en el servidor.
 // La llave queda en localStorage como gufa-llave (sin «:», así no viaja con el avance ni la borra «Salir» por error).
 import { cifrar, derivar, descifrar, nuevaClave, type Llave } from "./llave";
-import { archivoDe, avanceDe, esDelAvance, firma, juntar, leerArchivo, type Avance } from "./llevar";
+import { archivoDe, avanceDe, esDelAvance, firma, juntar, juntarArchivo, leerArchivo, type Avance } from "./llevar";
+import { esDeOrden } from "./borrador";
 import { PREFIJO_LUGAR, PREFIJO_RECORRIDO } from "./lugar";
 import { PREFIJO_PROFUNDIZAR } from "./niveles";
 import { CLAVE_FORO_MIOS, CLAVE_LLAVE, PREFIJO_BORRADOR } from "./local";
@@ -63,18 +64,24 @@ export function avanceLocal(): Avance {
   }
 }
 
-/** Junta un avance con el de este navegador y escribe lo que cambió. Devuelve el avance junto y cuántas claves cambiaron. */
-export function juntarConLocal(remoto: Avance): { avance: Avance; cambiadas: number } {
-  const { avance, cambiadas } = juntar(avanceLocal(), remoto);
-  for (const k of cambiadas) {
+/**
+ * Junta un avance con el de este navegador y escribe lo que cambió. Devuelve el avance junto, si algo cambió y cuántas cosas se
+ * sumaron. como: la regla, que con un archivo restaurado a propósito es otra.
+ */
+export function juntarConLocal(remoto: Avance, como = juntar): { avance: Avance; cambio: boolean; sumadas: number } {
+  const { avance, cambiadas } = como(avanceLocal(), remoto), escritas = cambiadas.filter((k) => k in avance);
+  for (const k of escritas) {
     try {
       localStorage.setItem(k, avance[k]);
     } catch {
       throw new ErrorLlave("grande", "no entra en este navegador");
     }
   }
-  if (cambiadas.length) avisar("gufa:avance", cambiadas.length);
-  return { avance, cambiadas: cambiadas.length };
+  // Al final, cuando lo que quedó aparte ya está escrito.
+  for (const k of cambiadas) if (!(k in avance)) localStorage.removeItem(k);
+  const sumadas = escritas.filter((k) => !esDeOrden(k)).length;
+  if (cambiadas.length) avisar("gufa:avance", sumadas);
+  return { avance, cambio: cambiadas.length > 0, sumadas };
 }
 
 // --- La API (api/src/app.ts)
@@ -150,7 +157,7 @@ export async function recuperar(clave: string): Promise<{ nombre: string; sumada
   const g: Guardada = { clave, nombre: llave.nombre, version, firma: firma(avance), cuando: Date.now() };
   guardarLlave(g);
   if (firma(junto.avance) !== g.firma) await sincronizar().catch(() => {});
-  return { nombre: llave.nombre, sumadas: junto.cambiadas };
+  return { nombre: llave.nombre, sumadas: junto.sumadas };
 }
 
 /** Sincroniza. Si la copia del servidor ya no está, lo anota en la llave; el avance de este navegador queda como estaba. */
@@ -277,7 +284,7 @@ export function bajarArchivo(): void {
 export async function subirArchivo(archivo: File): Promise<number | null> {
   const avance = leerArchivo(await archivo.text());
   if (!avance) return null;
-  const { cambiadas } = juntarConLocal(avance);
-  if (cambiadas && llaveGuardada()) await sincronizar().catch(() => {});
-  return cambiadas;
+  const { cambio, sumadas } = juntarConLocal(avance, juntarArchivo);
+  if (cambio && llaveGuardada()) await sincronizar().catch(() => {});
+  return sumadas;
 }

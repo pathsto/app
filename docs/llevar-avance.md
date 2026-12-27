@@ -5,6 +5,7 @@ Paths To no tiene cuentas. Lo que estudiás (los pasos de cada clase, tus respue
 | Pieza | Dónde |
 |---|---|
 | Qué es avance, juntar dos avances, el archivo | `site/src/lib/llevar.ts` (tests en `tools/llevar.test.mjs`) |
+| Vaciar la lista de Evaluarte | `site/src/lib/borrador.ts` (tests en `tools/borrador.test.mjs`) |
 | La llave: derivar, cifrar, descifrar, el link | `site/src/lib/llave.ts` |
 | El nombre corto de la llave | `site/src/lib/nombres.ts` (tests en `tools/nombres.test.mjs`) |
 | Crear, recuperar, sincronizar, salir, borrar, bajar y subir | `site/src/lib/sesion-cliente.ts` |
@@ -59,7 +60,38 @@ Cuándo (`sesion-sincro.ts`, en todas las páginas, y solo si hay llave):
 
 Juntar no pierde nada: de los pasos completos queda la unión y de cada fecha la más vieja; los intentos y las respuestas del verdadero o falso se unen por id. De que un tramo está aprobado (`…/evaluacion:aprobada`, `…/terminado` y `…/combinada`) queda la fecha más vieja. De una entrega que está distinta en los dos lados queda la más nueva: cada entrega guarda cuándo se escribió (`entregadas`), así una versión vieja de otro dispositivo no pisa la nueva en el servidor (una entrega de antes, sin fecha, pierde contra una con fecha; sin fecha en los dos, queda la de acá). De un repaso de cápsulas queda la fecha más nueva, con su respuesta; de la prueba de un desafío, la más nueva. En las otras respuestas de una clase y en los borradores, si los dos lados tienen algo distinto queda lo de acá. Las preferencias del dispositivo (tema, letra, la barra de contenidos, la voz) no viajan.
 
-**Desmarcar viaja.** Desmarcar un desafío deja una marca con fecha (`desmarcadas` en `gufa:<ámbito>:<materia>/desafios`). Al juntar, de cada desafío gana lo más nuevo: la marca borra una prueba más vieja, y volver a marcarlo después borra la marca. Los otros datos solo crecen: no hay otra forma de borrar algo de una clase.
+**Desmarcar viaja.** Desmarcar un desafío deja una marca con fecha (`desmarcadas` en `gufa:<ámbito>:<materia>/desafios`). Al juntar, de cada desafío gana lo más nuevo: la marca borra una prueba más vieja, y volver a marcarlo después borra la marca. Los otros datos de una clase solo crecen: no hay otra forma de borrar algo.
+
+### Vaciar la lista
+
+En Evaluarte, «Vaciar la lista» y guardar un intento sacan el borrador, y eso viaja (`site/src/lib/borrador.ts`). No tener un borrador no es haberlo vaciado: salir de un dispositivo no vacía el de los demás.
+
+Cada borrador lleva un `id`, que nace al empezar a escribir, cuántas veces lo cambió cada página abierta (`ediciones`) y qué vaciados ya conocía (`vio`). Vaciar deja una marca con eso y con una huella del contenido, nunca con el texto. No se usa la hora, así que un reloj desfasado no cambia nada. Al juntar, en esa lista y esa versión:
+
+| El borrador del otro dispositivo | Qué pasa |
+|---|---|
+| Se empezó después, conociendo el vaciado | Queda en la lista |
+| Es el que se vació, o una copia anterior | Se saca |
+| Tiene ediciones que el vaciado no había visto | Queda aparte, y la lista sigue vacía |
+| No tiene `id` (lo escribió una versión vieja del sitio) | Si es idéntico al vaciado se saca; si no, queda aparte |
+
+Lo que queda aparte se ve en Evaluarte, arriba de la lista, con dos botones: recuperarlo o descartarlo. Si ya había algo escrito, recuperar cambia uno por el otro y no se pierde ninguno. Si hay dos, quedan los dos. Lo recuperado o descartado no vuelve a aparecer en ningún dispositivo.
+
+| Clave | Qué es |
+|---|---|
+| `gufa:<ámbito>:<tramo>/evaluacion:vaciado:<versión>:<id>` | Un vaciado |
+| `…/evaluacion:aparte:<versión>:<cuál>` | Algo que quedó aparte |
+| `…/evaluacion:resuelto:<versión>:<cuál>` | Ya se recuperó o se descartó |
+
+La versión va vacía si es la del borrador sin número ([evaluacion.md](evaluacion.md#versiones-de-la-evaluación)). Ninguna de estas claves se reescribe: una versión vieja del sitio las conserva sin conocerlas.
+
+- **Con el foco en la lista** no se saca nada mientras se escribe. Si se sigue escribiendo lo que otro dispositivo vació, queda en la lista.
+- **Restaurar un archivo** pone su borrador en una lista vacía aunque se haya vaciado, con un `id` nuevo. Si hay algo escrito, no lo toca.
+- **Guardar un intento** vacía la lista solo si el intento quedó guardado.
+- **Un dispositivo con una versión vieja del sitio** sigue viendo su borrador hasta que se actualiza. Cada cambio que haga ahí después del vaciado queda aparte en los demás, porque no se puede saber si es anterior.
+- **Dos borradores distintos que nadie vació** siguen como antes: cada dispositivo muestra el suyo.
+
+Lo prueban `tools/borrador.test.mjs` y, en el navegador, `tools/probar-vaciar.mjs`.
 
 ## Lo que se puede hacer
 

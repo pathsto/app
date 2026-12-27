@@ -348,6 +348,8 @@ html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampli
 .gufa-cotejo .gufa-frase-rotulo { display: block; font-size: var(--t-sm); color: var(--suave); }
 .gufa-cotejo .gufa-frase textarea { width: 100%; min-height: 2.75rem; resize: vertical; }
 .gufa-cotejo li.gufa-casilla.sin-frase .gufa-frase textarea { border-color: var(--aviso); }
+.gufa-aparte { margin-block: 1rem; padding: .75rem 1rem; border: 1px solid var(--linea); border-inline-start: 4px solid var(--aviso); border-radius: 8px; }
+.gufa-aparte ul { overflow-wrap: anywhere; }
 .gufa-cotejo .gufa-select { min-height: 2.75rem; max-width: 100%; }
 .gufa-esencial { margin-inline-start: .4rem; font-size: var(--t-xs); vertical-align: middle; }
 .gufa-botones { display: flex; flex-wrap: wrap; gap: .6rem; }

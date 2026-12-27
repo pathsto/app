@@ -88,6 +88,7 @@ jobs:
           node tools/probar-descargas.mjs site/dist tools/fixtures/atajo-lecciones/atajos/entregas-a-tiempo
           node tools/probar-repaso-enlace.mjs site/dist
           node tools/probar-aprobacion.mjs site/dist   # un tramo aprobado lo sigue estando, con más intentos, otro dispositivo y el respaldo
+          node tools/probar-vaciar.mjs site/dist   # un borrador vaciado no vuelve de otro dispositivo, y lo que no se había visto queda aparte
           node tools/probar-alcance.mjs   # arma aparte un tramo cuya evaluación decía cubrir de más: lo guardado no cambia y se lee con lo que cubría
           node tools/probar-versiones.mjs   # arma aparte la base de ejemplo con la evaluación de antes y la de hoy
           node tools/probar-combinada.mjs   # arma aparte un tramo antes y después de ampliar su evaluación: quien lo había aprobado lo conserva

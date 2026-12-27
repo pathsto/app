@@ -653,6 +653,19 @@
       "titulo": "Checklist for your answer",
       "intro": "After solving a case, check your answer with this list. Tick a box only if you can copy next to it the sentence from your answer that shows it: a box without a sentence does not count. Saving keeps an attempt, with its case and its date.",
       "vaciar": "Clear the checklist",
+      "aparte": {
+        "deOtro": {
+          "vacia": "You cleared this checklist, and another device had changes that hadn’t arrived yet. They were saved separately: you can restore them or discard them. If you discard them, they’re deleted.",
+          "escrita": "You cleared this checklist, and another device had changes that hadn’t arrived yet. They were saved separately. If you restore them, what’s in the checklist now is set aside instead; if you discard them, they’re deleted.",
+          "poner": "Restore those changes",
+          "descartar": "Discard them"
+        },
+        "cambiado": {
+          "texto": "You restored the changes from the other device. What was in the checklist was saved separately: you can put it back or discard it. If you discard it, it’s deleted.",
+          "poner": "Go back to what was there",
+          "descartar": "Discard it"
+        }
+      },
       "caso": "Which case is this attempt for?",
       "elegir": "Choose the case",
       "practica": "Other practice (does not count towards passing)",

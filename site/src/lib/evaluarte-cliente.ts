@@ -9,6 +9,7 @@ import { leerEstadoLocal } from "./avance";
 import { claveLocal } from "./local";
 import { combinadaLocal, combinadaQueVale, evaluoLoDeHoy, guardarCombinada, textoCombinada, type TramoConEvaluacion } from "./combinada";
 import { terminadoLocal } from "./terminado";
+import { borradorLocal, leerBorrador as comoBorrador, nuevoId, sinNada, VACIO, type Aparte, type Borrador } from "./borrador";
 import { tPagina } from "./textos";
 import { avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, pasarCasillas, avisoConInvitacion, versionDeHoy, versionDelBorrador } from "./versiones";
 import { alcanceHistorico } from "../../../tools/alcance-historico.mjs";
@@ -108,31 +109,20 @@ export function intentosListaLocales(ambito: string, materia: string): IntentoLi
   return Array.isArray(v?.intentos) ? v.intentos.map(leerIntento).filter((i): i is IntentoLista => i !== null) : [];
 }
 
-/** Suma intentos a los de este navegador, sin repetir ids. */
-export function guardarIntentosLocales(ambito: string, materia: string, nuevos: IntentoLista[]) {
+/** Suma intentos a los de este navegador, sin repetir ids. Devuelve si quedaron guardados. */
+export function guardarIntentosLocales(ambito: string, materia: string, nuevos: IntentoLista[]): boolean {
   const todos = new Map(intentosListaLocales(ambito, materia).map((i) => [i.id, i]));
   for (const i of nuevos) if (!todos.has(i.id)) todos.set(i.id, i);
   const lista = [...todos.values()].sort((a, b) => a.fecha.localeCompare(b.fecha)).slice(-INTENTOS_LISTA);
   escribir(claveEvaluacion(ambito, materia, "intentos"), { intentos: lista });
+  const quedaron = new Set(intentosListaLocales(ambito, materia).map((i) => i.id));
+  return nuevos.every((i) => quedaron.has(i.id));
 }
 
 /** El texto de un intento: «Tu último intento, el 15 de diciembre: 17 de 20, aprobado.» */
 export function textoIntento(i: Intento, idioma: string, t = tPagina()): string {
   const fecha = new Intl.DateTimeFormat(idioma, { dateStyle: "long" }).format(new Date(i.fecha));
   return t(i.parcial ? "vf.ultimo.parcial" : i.aprobado ? "vf.ultimo.aprobado" : "vf.ultimo.todaviaNo", { fecha, puntaje: i.puntaje, total: i.total });
-}
-
-/** Un id para un intento, que no se repita entre navegadores. */
-const nuevoId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`);
-
-/** Lo que va armando quien estudia antes de guardar el intento: el caso, la confianza y las casillas con su frase. */
-interface Borrador {
-  caso: string;
-  confianza: (number | null)[];
-  marcadas: number[];
-  frases: Record<string, string>;
-  /** Frases de casillas que ya no están en la lista: se muestran aparte, para no perderlas. */
-  sueltas?: string[];
 }
 
 export function iniciarEvaluarte(raiz: HTMLElement) {
@@ -163,14 +153,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
   const claveDe = (version?: string) => claveEvaluacion(ambito, materia, version && version !== p?.sin_version ? `borrador:${version}` : "borrador");
   const claveBorrador = claveDe(hoy?.version);
   const leerBorradorDe = (clave: string): Borrador => {
-    const v = leerJson(clave) as Partial<Borrador> | null;
-    const b: Borrador = {
-      caso: typeof v?.caso === "string" ? v.caso : "",
-      confianza: Array.isArray(v?.confianza) ? v.confianza.map((c) => (Number.isInteger(c) ? (c as number) : null)) : [],
-      marcadas: Array.isArray(v?.marcadas) ? v.marcadas.filter((x) => Number.isInteger(x)) : [],
-      frases: v?.frases && typeof v.frases === "object" ? (v.frases as Record<string, string>) : {},
-      ...(Array.isArray(v?.sueltas) ? { sueltas: v.sueltas.filter((x) => typeof x === "string") } : {}),
-    };
+    const b = comoBorrador(leerJson(clave));
     if (clave !== claveDe()) return b;
     const vieja = leerJson(claveEvaluacion(ambito, materia, "lista"));
     if (Array.isArray(vieja)) {
@@ -180,9 +163,8 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     }
     return b;
   };
-  const sinNada = (b: Borrador) => !b.caso && !b.marcadas.length && !b.sueltas?.length && !Object.values(b.frases).some((f) => f.trim());
   // Si todavía no hay borrador de la lista de hoy, se sigue con el último que haya: cada casilla en su lugar.
-  const leerBorrador = (): Borrador => {
+  const borradorDeHoy = (): Borrador => {
     const propio = leerBorradorDe(claveBorrador);
     if (!p || !hoy || leerJson(claveBorrador)) return propio;
     leerBorradorDe(claveDe()); // pasa la lista de antes a su borrador
@@ -193,10 +175,25 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     const sueltas = [...(b.sueltas ?? []), ...frases.sueltas.map((k) => b.frases[k])].filter((x) => x.trim());
     return { caso: b.caso, confianza: b.confianza, marcadas: Object.keys(marcadas.casillas).map(Number), frases: frases.casillas, ...(sueltas.length ? { sueltas } : {}) };
   };
-  let borrador = leerBorrador();
+  let borrador = borradorDeHoy();
+  // Quién es cada borrador, qué se vació y qué quedó aparte (borrador.ts). guardadoAsi: cómo lo dejó o lo leyó esta página.
+  const suyo = borradorLocal(claveBorrador);
+  const crudo = () => {
+    try {
+      return localStorage.getItem(claveBorrador);
+    } catch {
+      return null;
+    }
+  };
+  let guardadoAsi = crudo(), mostrarApartes = () => {};
   const guardarBorrador = () => {
-    // Uno vacío de una versión nueva queda escrito: si no, volvería a aparecer el de la anterior.
-    escribir(claveBorrador, sinNada(borrador) && claveBorrador === claveDe() ? null : borrador);
+    try {
+      borrador = suyo.editar(borrador);
+    } catch {
+      // Sin localStorage la página anda igual, solo que no queda guardado.
+    }
+    guardadoAsi = crudo();
+    mostrarApartes();
   };
 
   // --- Si ya cuenta como aprobada para vos, con lo de este navegador.
@@ -347,13 +344,17 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       guardarBorrador();
       contar();
     };
-    const marcadas = new Set(borrador.marcadas);
-    for (const c of casillas) {
-      c.checked = marcadas.has(Number(c.dataset.casilla));
-      c.addEventListener("change", aBorrador);
-    }
+    /** El borrador, en la página. */
+    const ponerBorrador = () => {
+      for (const c of casillas) c.checked = borrador.marcadas.includes(Number(c.dataset.casilla));
+      for (const [k, x] of frases) x.value = borrador.frases[k] ?? "";
+      if (selectCaso) selectCaso.value = [...selectCaso.options].some((o) => o.value === borrador.caso) ? borrador.caso : (selectCaso.options[0]?.value ?? "");
+      mostrarSueltas();
+      contar();
+      mostrarApartes();
+    };
+    for (const c of casillas) c.addEventListener("change", aBorrador);
     for (const [k, x] of frases) {
-      x.value = borrador.frases[k] ?? "";
       // Escribir la frase marca la casilla: es la evidencia de que se cumple.
       x.addEventListener("input", () => {
         const c = casillas.find((y) => y.dataset.casilla === k);
@@ -361,21 +362,80 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
         aBorrador();
       });
     }
-    if (selectCaso) {
-      if ([...selectCaso.options].some((o) => o.value === borrador.caso)) selectCaso.value = borrador.caso;
-      selectCaso.addEventListener("change", aBorrador);
-    }
+    selectCaso?.addEventListener("change", aBorrador);
 
     const vaciar = (conSueltas = false) => {
-      for (const c of casillas) c.checked = false;
-      for (const x of frases.values()) x.value = "";
       // Las frases sin casilla no entran en el intento: siguen a la vista hasta que se vacíe la lista.
-      borrador = { caso: "", confianza: [], marcadas: [], frases: {}, ...(conSueltas && borrador.sueltas?.length ? { sueltas: borrador.sueltas } : {}) };
-      if (selectCaso) selectCaso.value = selectCaso.options[0]?.value ?? "";
-      guardarBorrador();
-      mostrarSueltas();
-      contar();
+      const queda: Borrador = { ...VACIO, ...(conSueltas && borrador.sueltas?.length ? { sueltas: borrador.sueltas } : {}) };
+      try {
+        borrador = suyo.vaciar(borrador, queda);
+      } catch {
+        // No hay lugar para la marca que viaja, o no hay localStorage: se vacía solo acá.
+        borrador = queda;
+        escribir(claveBorrador, sinNada(queda) && claveBorrador === claveDe() ? null : queda);
+      }
+      guardadoAsi = crudo();
+      ponerBorrador();
     };
+
+    // Lo que quedó aparte: cambios de otro dispositivo que no habían llegado al vaciar, o lo que había en la lista al recuperarlos.
+    const cajaApartes = lista.querySelector<HTMLElement>("#lista-apartes")!;
+    const resolver = (hacer: () => void) => {
+      guardado.textContent = "";
+      try {
+        hacer();
+      } catch {
+        guardado.textContent = t("guardar.errorSolo");
+      }
+      borrador = borradorDeHoy();
+      guardadoAsi = crudo();
+      ponerBorrador();
+      lista.querySelector<HTMLElement>("#lista-titulo")!.focus();
+    };
+    let dibujado = "";
+    mostrarApartes = () => {
+      let hay: Aparte[] = [];
+      try {
+        hay = suyo.apartes();
+      } catch {
+        // Sin localStorage no hay nada aparte.
+      }
+      const vacia = sinNada(borrador), como = JSON.stringify([vacia, hay.map((a) => a.clave)]);
+      if (como === dibujado) return;
+      dibujado = como;
+      cajaApartes.replaceChildren(...hay.map((a) => {
+        const textos = a.de === "lista" ? "cambiado" : "deOtro", caja = document.createElement("div"), p = document.createElement("p"), botones = document.createElement("p"), ul = document.createElement("ul");
+        p.textContent = t(a.de === "lista" ? "evaluarte.lista.aparte.cambiado.texto" : `evaluarte.lista.aparte.deOtro.${vacia ? "vacia" : "escrita"}`);
+        const suyas = [...Object.values(a.borrador.frases), ...(a.borrador.sueltas ?? [])].filter((x) => x.trim());
+        ul.replaceChildren(...suyas.map((x) => Object.assign(document.createElement("li"), { textContent: x })));
+        const boton = (texto: string, hacer: () => void, clase = "") => {
+          const b = Object.assign(document.createElement("button"), { type: "button", className: `gufa-boton ${clase}`.trim(), textContent: texto });
+          b.addEventListener("click", () => resolver(hacer));
+          return b;
+        };
+        botones.className = "gufa-botones";
+        botones.append(boton(t(`evaluarte.lista.aparte.${textos}.poner`), () => void suyo.recuperar(a, borrador), "gufa-secundario"), boton(t(`evaluarte.lista.aparte.${textos}.descartar`), () => suyo.descartar(a), "gufa-secundario"));
+        caja.className = "gufa-aparte";
+        caja.append(p, ...(suyas.length ? [ul] : []), botones);
+        return caja;
+      }));
+      cajaApartes.hidden = !hay.length;
+    };
+
+    // Si la llave u otra pestaña cambió el borrador, se ve como quedó. Con el foco en la lista espera: no se saca nada de abajo de
+    // las manos de quien escribe, y si sigue escribiendo, lo suyo queda en la lista.
+    const ponerAlDia = () => {
+      if (crudo() === guardadoAsi) return mostrarApartes();
+      if (document.activeElement instanceof HTMLElement && document.activeElement.matches("#lista-cotejo :is(input, textarea, select)")) return;
+      borrador = borradorDeHoy();
+      guardadoAsi = crudo();
+      ponerBorrador();
+    };
+    // Al pasar a otra parte de la página, y no a un botón de la lista: «Guardar» y «Vaciar» trabajan con lo que se ve.
+    lista.addEventListener("focusout", (e) => e.relatedTarget instanceof Node && !lista.contains(e.relatedTarget) && setTimeout(ponerAlDia));
+    document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && ponerAlDia());
+    addEventListener("gufa:avance", ponerAlDia);
+    addEventListener("storage", (e) => (e.key === null || e.key.startsWith(claveEvaluacion(ambito, materia))) && ponerAlDia());
     lista.querySelector<HTMLButtonElement>("#lista-vaciar")!.addEventListener("click", () => {
       vaciar();
       guardado.textContent = "";
@@ -467,7 +527,10 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
         confianza: borrador.caso === caso ? borrador.confianza : [],
         ...(regla ? { cubre: cubreDe(regla) } : {}),
       };
-      guardarIntentosLocales(ambito, materia, [intento]);
+      if (!guardarIntentosLocales(ambito, materia, [intento])) {
+        guardado.textContent = t("guardar.errorSolo");
+        return;
+      }
       vaciar(true);
       mostrarResultado(intento);
       mostrarHistorial();
@@ -476,8 +539,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       guardado.textContent = t("evaluarte.lista.guardadoLocal");
     });
 
-    mostrarSueltas();
-    contar();
+    ponerBorrador();
     const previos = mostrarHistorial();
     if (previos.length) mostrarResultado(previos.at(-1)!);
     refrescarHistorial = () => void mostrarHistorial();

@@ -21,11 +21,13 @@ export interface TramoDelPlan {
 }
 
 export interface TerminadoHistorico {
-  /** ISO 8601: cuándo salió publicado el cambio que lo cerró. Sin fecha, lo que quedó pidiendo desde el último registrado. */
-  hasta?: string;
+  /** ISO 8601: cuándo se armó el primer sitio con el cambio. Antes no podía estar publicado. */
+  armado: string;
   /** Las clases que pedía: número → los ids de sus pasos. */
   clases: Record<string, string[]>;
   programa: number[];
+  /** Los pasos que no existían hasta ese cambio, o hasta uno posterior: con fecha de antes, algo no cierra. */
+  nuevos?: Record<string, string[]>;
 }
 
 /** Una aprobación: cuándo, qué clases pedía y cuáles tenía el programa, con las de profundizar. Así se sabe qué se sumó después. */
@@ -116,47 +118,45 @@ const leerLocal = (clave: string): MarcaTerminado[] => {
   }
 };
 
-/** Las marcas de un tramo en este navegador, todas. Para saber si está aprobado, terminadoQueVale. */
+/** Las marcas de un tramo en este navegador. Para saber si está aprobado, terminadoQueVale, que suma lo que se puede recuperar. */
 export const terminadoLocal = (camino: string, tramo: string) => leerLocal(claveTerminado(camino, tramo));
 
-const ms = (fecha: string | undefined) => (fecha === undefined ? Infinity : Date.parse(fecha));
 const clasesDe = (h: TerminadoHistorico) => Object.keys(h.clases).map(Number).sort((a, b) => a - b);
 const mismo = (x: MarcaTerminado, h: TerminadoHistorico) => x.clases.join() === clasesDe(h).join() && x.programa.join() === h.programa.join();
-/** Si la guardó antes de que cambiara lo que pedía, o si no se sabe que haya cambiado. Una de después puede ser de una pestaña vieja. */
-const deEntonces = (x: MarcaTerminado, hs: TerminadoHistorico[]) => hs.every((h) => !mismo(x, h) || ms(x.fecha) < ms(h.hasta));
 
 /**
- * La aprobación de quien terminó lo que el tramo pedía antes de un cambio registrado, por ejemplo en dos dispositivos que se juntaron
- * después. Hace falta cada paso de los que se pedían, con fecha de antes del cambio. No se supone nada: un paso sin fecha alcanza solo si
- * hay una marca de esas clases. Lo que quedó pidiendo desde el último cambio solo confirma una marca: puede haber salido otro que todavía no
- * está registrado, y quien cumple lo de hoy ya está aprobado. No dice nada de una evaluación que se haya sumado.
+ * La aprobación de quien terminó lo que el tramo pedía antes de un cambio registrado y no la tiene guardada, por ejemplo en dos dispositivos
+ * que se juntaron después. Hace falta cada paso de los que se pedían, con una fecha de antes de que se armara el sitio con el cambio (justo
+ * en ese momento, ya no). No se supone nada: un paso sin fecha no alcanza. Tampoco si uno que no existía figura hecho antes: ese reloj no
+ * sirve. No dice nada de lo que se haya sumado.
  */
 export function recuperarTerminado(m: TramoDelPlan, leer: LeerClase, marcas: MarcaTerminado[] = []): MarcaTerminado[] {
+  if (!m.ambito) return [];
   return (m.terminados ?? []).flatMap((h): MarcaTerminado[] => {
-    const pedidas = clasesDe(h), suya = marcas.find((x) => mismo(x, h));
-    const fechas = pedidas.flatMap((n) => {
-      const e = leer(m.ambito!, `${m.id}/${String(n).padStart(2, "0")}`), pasos = h.clases[n];
-      return pasos.length ? pasos.map((p) => (e?.completos.includes(p) ? ms(e.fechas[p] || suya?.fecha || "") : NaN)) : [NaN];
+    if (marcas.some((x) => mismo(x, h))) return [];
+    const fechasDe = (pasos: Record<string, string[]>) => Object.entries(pasos).flatMap(([n, ids]) => {
+      const e = leer(m.ambito!, `${m.id}/${n.padStart(2, "0")}`);
+      return ids.length ? ids.map((p) => (e?.completos.includes(p) ? Date.parse(e.fechas[p] ?? "") : NaN)) : [NaN];
     });
-    if (!m.ambito || (!h.hasta && !suya) || !fechas.length || !fechas.every((f) => f < ms(h.hasta))) return [];
-    return [{ fecha: new Date(Math.max(...fechas)).toISOString(), clases: pedidas, programa: h.programa }];
+    const corte = Date.parse(h.armado), fechas = fechasDe(h.clases), antes = (f: number) => f < corte;
+    if (!fechas.length || !fechas.every(antes) || fechasDe(h.nuevos ?? {}).some(antes)) return [];
+    return [{ fecha: new Date(Math.max(...fechas)).toISOString(), clases: clasesDe(h), programa: h.programa }];
   });
 }
 
 /**
- * Las marcas que aprueban: las guardadas, menos las de unas clases que ya habían dejado de pedirse ese día, y las que muestran los pasos.
- * Las otras las guarda una pestaña que quedó abierta con la página vieja. No se borran.
+ * Las marcas que aprueban: todas las guardadas y las que muestran los pasos. Una guardada no se retira, tampoco la de una pestaña que quedó
+ * abierta con la página vieja: el reloj de un dispositivo no demuestra que sea de después. Vale por las clases que nombra.
  */
 export function terminadoQueVale(camino: string, m: TramoDelPlan, leer: LeerClase): MarcaTerminado[] {
-  const marcas = terminadoLocal(camino, m.id), hs = m.terminados ?? [];
-  return hs.length ? juntarTerminado(marcas.filter((x) => deEntonces(x, hs)), recuperarTerminado(m, leer, marcas)) : marcas;
+  const marcas = terminadoLocal(camino, m.id);
+  return m.terminados?.length ? juntarTerminado(marcas, recuperarTerminado(m, leer, marcas)) : marcas;
 }
 
-/** Guarda las que se pueden recuperar. Una guardada con fecha de antes no se toca. Lo llaman el camino, Mi avance y Evaluarte. */
+/** Guarda las que se pueden recuperar. Las guardadas no se tocan. Lo llaman el camino, Mi avance y Evaluarte. */
 export function guardarRecuperado(camino: string, m: TramoDelPlan, leer: LeerClase): void {
   if (!m.terminados?.length) return;
-  const ya = terminadoLocal(camino, m.id), clave = (x: MarcaTerminado) => `${x.clases.join()}|${x.programa.join()}`;
-  const nuevas = recuperarTerminado({ ...m, terminados: m.terminados.filter((h) => h.hasta) }, leer, ya).filter((x) => !ya.some((y) => clave(x) === clave(y) && Date.parse(y.fecha) <= Date.parse(x.fecha)));
+  const ya = terminadoLocal(camino, m.id), nuevas = recuperarTerminado(m, leer, ya);
   if (!nuevas.length) return;
   try {
     localStorage.setItem(claveTerminado(camino, m.id), JSON.stringify({ marcas: juntarTerminado(ya, nuevas) }));

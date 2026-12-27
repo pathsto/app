@@ -4,7 +4,7 @@
 // navegador conserva lo guardado como si se hubiera vuelto a publicar. «apagado» no los prende nunca.
 // Después, el tramo común cambia: la clase para profundizar pasa a esencial, se suman otras, una evaluación o varias cosas. El tramo
 // sigue aprobado y se avisa qué cambió, con los niveles prendidos y apagados. La evaluación no se da por hecha. Y con el cambio anotado
-// en tramos-terminados.json, lo recupera quien lo terminó antes sin que quedara guardado, y no lo gana una pestaña vieja.
+// en tramos-terminados.json, lo recupera quien lo terminó antes sin que quedara guardado. Lo guardado por una pestaña vieja se conserva.
 // No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan.
 // Uso: node tools/probar-activacion.mjs [carpeta con las versiones ya armadas] [motor]
 import assert from "node:assert/strict";
@@ -47,9 +47,9 @@ const VERSIONES = {
   // Como «evaluacion-clase-con», con el cambio anotado en tramos-terminados.json.
   "registrada-con": { comun: [E, E, P, E], prendido: true, evaluacion: {}, registrada: true },
 };
-/** Cuándo salió publicado ese cambio, y lo que pedía «comun» en «prendido» hasta entonces. */
+/** Cuándo se armó el sitio con ese cambio, y lo que pedía «comun» en «prendido» hasta entonces. */
 const CAMBIO = "2026-12-22T15:00:00.000Z", PASOS = leerJson(join(tools, "ejemplo-base/materias/leer/clases/01-leer-un-aviso/clase.json")).pasos.map((p) => p.id);
-const REGISTRO = { "prendido/comun": [{ hasta: CAMBIO, desde: "2026-12-01T15:00:00.000Z", armado: CAMBIO, clases: { 1: PASOS, 2: PASOS }, programa: [1, 2, 3], despues: { clases: { 1: PASOS, 2: PASOS, 4: PASOS }, programa: [1, 2, 3, 4], evaluacion: true }, repo: "ejemplo/base", de: "a".repeat(40), a: "b".repeat(40) }] };
+const REGISTRO = { "prendido/comun": [{ desde: "2026-12-01T15:00:00.000Z", armado: CAMBIO, clases: { 1: PASOS, 2: PASOS }, programa: [1, 2, 3], despues: { clases: { 1: PASOS, 2: PASOS, 4: PASOS }, programa: [1, 2, 3, 4], evaluacion: true }, repo: "ejemplo/base", de: "a".repeat(40), a: "b".repeat(40) }] };
 
 /** Los dos caminos y su base. En los dos, «sigue» pide «comun»; «alterna» lo pide solo con los niveles apagados. */
 function contenido(dir, comun, evaluacion, objetivo = true) {
@@ -446,6 +446,16 @@ async function probar(navegador, base, pre, width, caso) {
     assert.deepEqual(Object.keys(await guardado(R)).filter((k) => /terminado|evaluacion/.test(k)), [MARCA], `${caso}: ${primera}: nada más`);
     await cambio(R, "registrada-con", AVISOS.cambios, [4], CON);
     await evaluarte(R, "opcional");
+    // Entregar otra vez, para repasar, no cambia cuándo hizo cada paso ni cuándo terminó.
+    if (primera === "prendido/") {
+      const deLaClase = () => R.evaluate((k) => JSON.parse(localStorage.getItem(k)), `gufa:${AMBITO}:comun/02`), antes = await deLaClase();
+      await ir(R, "prendido/tramos/comun/02/#paso-entrega");
+      const paso = R.locator('.gufa-paso[data-paso="entrega"]');
+      await paso.locator("textarea.gufa-texto").fill("Otra respuesta, escrita al repasar. ".repeat(20));
+      await paso.locator("[data-accion=entregar]").click();
+      await R.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).entregadas?.entrega, `gufa:${AMBITO}:comun/02`);
+      assert.deepEqual([(await deLaClase()).fechas, await marca(R)], [antes.fechas, recuperada], `${caso}: repasar no cambia la fecha`);
+    }
     await R.context().close();
   }
   // Un paso de después del cambio, o sin fecha: no se supone nada, y no se guarda nada.
@@ -458,7 +468,15 @@ async function probar(navegador, base, pre, width, caso) {
     assert.deepEqual([await estadoDe(R), await marca(R)], [[false, false], null], `${caso}: ${que}`);
     await R.context().close();
   }
-  // Una pestaña que quedó abierta desde antes del cambio termina el último paso después: guarda su marca, y no aprueba nada.
+  // Con un paso hecho, el tramo siguiente queda abierto aunque el anterior no esté aprobado.
+  const S = await abrir();
+  await version(S, "registrada-con");
+  await ir(S, "");
+  await S.evaluate((id) => localStorage.setItem("gufa:prendido:sigue/01", JSON.stringify({ completos: [id], fechas: { [id]: "2026-12-23T15:00:00.000Z" }, entregas: {}, autoev: {} })), PASOS[0]);
+  assert.deepEqual(await estadoDe(S), [true, false], `${caso}: el siguiente, empezado`);
+  await S.context().close();
+  // Una pestaña que quedó abierta desde antes del cambio termina el último paso después y guarda su marca: se conserva, y la evaluación no se
+  // da por hecha. Con los mismos pasos y sin la marca, no se recupera.
   const V = await abrir(), otra = await V.context().newPage();
   await pasosDe(V);
   await version(V, "registrada-con");
@@ -466,12 +484,13 @@ async function probar(navegador, base, pre, width, caso) {
   await V.waitForFunction((k) => localStorage.getItem(k) !== null, MARCA);
   const tardia = await marca(V);
   assert.ok(Date.parse(tardia.marcas[0].fecha) > Date.parse(CAMBIO));
+  await ir(otra, "");
+  await cambio(otra, "registrada-con", AVISOS.cambios, [4], CON);
+  await evaluarte(otra, "opcional");
+  assert.deepEqual(await marca(otra), tardia, `${caso}: la de la pestaña vieja queda como estaba`);
+  await otra.evaluate((k) => localStorage.removeItem(k), MARCA);
   for (const ruta of ["prendido/", "prendido/tramos/comun/evaluarte/"]) await ir(otra, ruta);
-  assert.equal(await otra.locator("#evaluarte-estado").evaluate((x) => x.classList.contains("ok")), false, `${caso}: la pestaña vieja, Evaluarte`);
-  assert.deepEqual([await estadoDe(otra), await marca(otra)], [[false, false], tardia], `${caso}: la pestaña vieja no aprueba, y lo guardado queda`);
-  // Con el registro apagado, esa misma marca vale: lo que cambia es el registro.
-  await version(V, "evaluacion-clase-con");
-  assert.deepEqual(await estadoDe(otra), [true, false], `${caso}: sin registro`);
+  assert.deepEqual([await estadoDe(otra), await marca(otra)], [[false, false], null], `${caso}: sin la marca, no se recupera`);
   await V.context().close();
   assert.deepEqual(errores, [], caso);
   for (const p of [A, B, C]) await p.context().close();

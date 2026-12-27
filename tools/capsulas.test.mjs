@@ -364,3 +364,39 @@ test("una colección puede estar vacía y solo se leen las carpetas con plan en 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// --- El caso en cuatro pasos (comparacion.json)
+
+const conComparacion = (fn) =>
+  conCopia((dir) => {
+    for (const f of ["comparacion.json", "comparacion.en.json"]) cpSync(join(tools, "fixtures/comparacion", f), join(dir, capsula1, f));
+    fn(dir, (cambio, f = "comparacion.json") => editar(dir, `${capsula1}/${f}`, cambio));
+  });
+
+test("una cápsula puede traer un caso en cuatro pasos, con su traducción al día", () =>
+  conComparacion((dir) => {
+    const { errores, avisos } = validarContenido(dir);
+    assert.deepEqual(errores, []);
+    assert.doesNotMatch(avisos.join("\n"), /comparacion/);
+  }));
+
+test("en el caso en cuatro pasos pasa uno solo de los dos resultados, en cada idioma", () =>
+  conComparacion((dir, cambiar) => {
+    cambiar((c) => ({ ...c, esperado: { estado: "enviado" } }));
+    assert.match(errores(dir), /en uno solo de los dos resultados/);
+    cambiar((c) => ({ ...c, esperado: { estado: "cancelado" } }));
+    cambiar((c) => ({ ...c, esperado: { estado: "canceled" } }), "comparacion.en.json");
+    assert.match(errores(dir), /comparacion\.en\.json: «esperado» y «real» no coinciden/);
+  }));
+
+test("la variación nombra una pregunta abierta con una devolución por renglón", () =>
+  conComparacion((dir, cambiar) => {
+    const estado = { estado: "en camino" };
+    cambiar((c) => ({ ...c, variacion: { pregunta: "otra", responde: "«No».", esperado: estado, real: estado } }));
+    assert.match(errores(dir), /la variación nombra la pregunta otra/);
+    const poner = (explicacion) => editar(dir, `${capsula1}/capsula.json`, (c) => ({ ...c, preguntas: [{ id: "otra", tipo: "abierta", enunciado: "¿Pasa la prueba?", respuesta_modelo: "Sí, pasa: coincide.", explicacion }] }));
+    poner("Sin renglones.");
+    assert.match(errores(dir), /necesita una devolución por renglón/);
+    poner("- **Si elegiste «sí»:** bien.\n- **Si elegiste «no»:** releé la regla.");
+    assert.equal(errores(dir), "");
+  }));

@@ -1,0 +1,308 @@
+/* El caso en cuatro pasos (Comparacion.astro, docs/capsulas.md). Bien y mal van siempre con su palabra y su ícono, y además
+   el borde: continuo si coincide, a rayas si no. */
+.comparacion {
+  --si: var(--ok);
+  --no: var(--mal);
+  max-width: 44rem;
+  line-height: 1.45;
+}
+.con-js .comparacion [data-fuera],
+html:not(.con-js) .comp-pasos {
+  display: none;
+}
+.comparacion p {
+  margin: 0;
+}
+.comp-paso {
+  margin-bottom: 0.75rem !important;
+  font-size: var(--t-lg);
+  line-height: 1.3;
+}
+.comp-k,
+.comp-resumen dt {
+  display: block;
+  font-size: var(--t-xs);
+  font-weight: 750;
+  color: var(--suave);
+}
+
+/* Los cuatro pasos ocupan la misma celda: el alto es siempre el del más largo y los botones no se mueven de lugar. */
+.comp-vistas {
+  display: grid;
+}
+.comp-vista {
+  grid-area: 1 / 1;
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  visibility: hidden;
+}
+[data-paso="1"] .comp-vista:nth-child(1),
+[data-paso="2"] .comp-vista:nth-child(2),
+[data-paso="3"] .comp-vista:nth-child(3),
+[data-paso="4"] .comp-vista:nth-child(4) {
+  visibility: visible;
+}
+
+/* Los dos resultados comparten lugar: el que no se ve también cuenta para el alto, y nada se corre al cambiar. */
+.comp-alterna {
+  display: grid;
+}
+.comp-alterna > * {
+  grid-area: 1 / 1;
+}
+.con-js .comparacion :is(.comp-alterna, .comp-resumen > div) > [data-fuera] {
+  display: block;
+  visibility: hidden;
+}
+.con-js .comparacion .comp-alterna > .comp-marca {
+  display: flex;
+}
+.comparacion .comp-cierre {
+  margin-top: 0.75rem;
+}
+
+.comp-dice {
+  justify-self: start;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.6rem 0.95rem;
+  border-radius: 1.1rem 1.1rem 1.1rem 0.3rem;
+  background: var(--panel);
+}
+.comp-cita {
+  font-size: var(--t-lg);
+}
+.comp-caja {
+  padding: 0.6rem 0.95rem;
+  border: 2px solid var(--borde-control);
+  border-radius: var(--radio);
+  background: var(--fondo);
+}
+.comp-caja.comp-si { border-color: var(--si); }
+.comp-caja.comp-no { border-color: var(--no); border-style: dashed; }
+.comp-estado {
+  display: block;
+  font-size: var(--t-lg);
+  font-weight: 750;
+}
+.comp-lados {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+.comparacion svg {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.comp-marca {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+.comp-si > svg, .comp-coincide.comp-si, .comp-celda.comp-si, .comp-si strong, .comp-chica.comp-si { color: var(--si); }
+.comp-no > svg, .comp-coincide.comp-no, .comp-celda.comp-no, .comp-no strong, .comp-chica.comp-no { color: var(--no); }
+.comp-coincide {
+  font-size: var(--t-lg);
+  font-weight: 750;
+  text-align: center;
+}
+.comp-coincide b {
+  font-size: 1.5em;
+  line-height: 1;
+  vertical-align: -0.1em;
+}
+.comp-chica {
+  font-size: var(--t-sm);
+  font-weight: 750;
+}
+.comp-resumen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem 0.6rem;
+  margin: 0;
+}
+.comp-resumen > :first-child {
+  grid-column: 1 / -1;
+}
+.comp-resumen > div {
+  display: grid;
+  align-content: start;
+}
+.comp-resumen dd {
+  grid-area: 2 / 1;
+  margin: 0;
+}
+
+.comp-control {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 1rem 0 0;
+  padding: 0;
+  border: 0;
+}
+:is([data-paso="1"], [data-paso="2"]) .comp-control {
+  visibility: hidden;
+}
+.comp-control legend {
+  padding: 0 0 0.3rem;
+  font-size: var(--t-sm);
+  font-weight: 750;
+}
+.comp-control label {
+  display: inline-flex;
+  flex: 1 1 9rem;
+  align-items: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.75rem;
+  border: 2px solid var(--borde-control);
+  border-radius: var(--radio);
+  cursor: pointer;
+}
+.comp-control label:has(:checked) {
+  border-color: var(--acento);
+  background: var(--panel);
+}
+.comp-control label:focus-within {
+  outline: 3px solid var(--acento);
+  outline-offset: 3px;
+}
+.comp-control input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  accent-color: var(--acento);
+  outline: none;
+}
+.comp-botones {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.comparacion .comp-botones .btn {
+  flex: 1 1 0;
+  max-width: 14rem;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+}
+.comp-botones [aria-disabled="true"],
+.comp-botones [aria-disabled="true"]:hover {
+  border-color: var(--linea);
+  background: none;
+  color: var(--tenue);
+  cursor: default;
+  filter: none;
+}
+
+.comparacion details {
+  margin-top: 0.25rem;
+}
+.comp-tabla {
+  margin-top: 0.75rem !important;
+}
+.comparacion summary {
+  min-height: 2.75rem;
+  align-content: center;
+  color: var(--acento);
+  font-weight: 700;
+  cursor: pointer;
+}
+.comp-tabla table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-sm);
+  line-height: 1.4;
+  table-layout: fixed;
+}
+.comp-tabla thead th:first-child {
+  width: 27%;
+}
+.comp-tabla :is(th, td) {
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--linea);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+.comp-tabla tbody [scope="row"] {
+  font-weight: 600;
+  color: var(--suave);
+}
+.comp-grupo th {
+  background: var(--panel);
+}
+.comp-tabla small {
+  display: block;
+  font-size: var(--t-xs);
+  color: var(--suave);
+}
+.comp-celda {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  font-weight: 750;
+}
+.comp-celda svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.comp-codigo pre {
+  margin: 0.3rem 0 0.75rem;
+  overflow-x: auto;
+}
+.comp-codigo mark {
+  padding: 0 0.15em;
+  border-radius: 0.2em;
+  background: var(--sol);
+  color: var(--sobre-sol);
+}
+
+/* La variación: aparece al contestar su pregunta (el plegable de la respuesta abierto) y reemplaza a la lista de devoluciones. */
+html:not(.con-js) .comp-devoluciones,
+.cap-pregunta:not(:has(.cap-respuesta[open])) + .comp-devoluciones,
+.con-js .cap-pregunta:has(+ .comp-devoluciones) .cap-explicacion {
+  display: none;
+}
+.cap-pregunta:has(+ .comp-devoluciones) legend {
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+.comp-devoluciones {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 0.75rem 1rem;
+}
+.comp-devoluciones .comp-control {
+  margin: 0;
+}
+.comp-control-filas label {
+  flex-basis: 100%;
+}
+.comp-devuelve {
+  min-height: 3em;
+}
+
+/* Al cambiar el resultado aparece de a poco solo lo que cambió: lo demás queda quieto. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-cambio] [data-resultado]:not([data-fuera]) {
+    animation: comp-cambia 0.25s ease-out;
+  }
+}
+@keyframes comp-cambia {
+  from {
+    opacity: 0;
+  }
+}

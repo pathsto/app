@@ -139,6 +139,18 @@ Además, dentro de cualquier tarjeta:
 
 Las marcas `{tipo}` no se ven: el título queda sin ellas. La traducción lleva las mismas marcas en las mismas secciones.
 
+### Un caso en cuatro pasos (piloto)
+
+Una cápsula puede traer `comparacion.json` al lado de `capsula.json`, con su `comparacion.en.json`. El sitio lo muestra en una tarjeta propia, antes de la última de texto; en una lectura continua, después de la lectura. Va de a un paso, con Anterior y Siguiente: lo que se pide y el estado inicial, lo que dice y lo que hace el agente, el estado esperado frente al real, y el veredicto. Desde el tercer paso, un control cambia entre los dos resultados: la respuesta del agente queda igual y cambian lo que hizo, el estado real y el veredicto.
+
+- **Los textos** salen todos del archivo y aceptan Markdown de una línea. `rotulos` reemplaza los de la interfaz («Esperado», «Real») y `textos` suma una frase arriba de un paso. El esquema es `schemas/comparacion.schema.json` y hay un ejemplo en `tools/fixtures/comparacion/`.
+- **Si pasa o no pasa** no se escribe: sale de comparar `esperado.estado` con el `real.estado` de cada resultado. Tiene que coincidir en uno solo, y en el mismo en cada idioma.
+- **`codigo`**, opcional, es el chequeo en Python, plegado. `{esperado}`, `{real}` y `{pasa}` se completan con el resultado elegido.
+- **`variacion`**, opcional, suma a una pregunta abierta de la cápsula sus dos estados y el veredicto. Las devoluciones salen de la `explicacion` de esa pregunta, una por renglón (`- **Si elegiste…:** …`), y se eligen después de contestar.
+- **Sin JS** se ven los cuatro pasos y los dos resultados en una tabla, que con JS queda plegada abajo.
+
+El control y los pasos no guardan nada. Lo prueba `tools/probar-comparacion.mjs`.
+
 ### El color y el dibujo de cada unidad
 
 En `capsulas.json`, cada unidad puede decir su `color` (`azul`, `verde`, `coral`, `violeta` o `ambar`) y su `icono`, el dibujo de la portada de sus cápsulas (`balanza`, `flechas`, `alerta`, `lupa`, `bombilla` o `brujula`). Si no dicen, van por el número de la unidad, en ese orden: la 1 azul con la balanza, la 2 verde con las flechas, la 3 coral con la alerta. El esquema acepta solo esos valores, que son los que el sitio sabe dibujar.

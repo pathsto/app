@@ -1,0 +1,160 @@
+---
+// Un caso en cuatro pasos (comparacion.json, docs/capsulas.md): lo que se pide, lo que hace el agente, el estado esperado
+// frente al real y el veredicto. Un control cambia solo el resultado: la respuesta del agente queda igual y cambian lo que
+// hizo, el estado real y el veredicto. El HTML trae los dos resultados; el navegador (comparacion-cliente.ts) muestra uno.
+// La tabla dice lo mismo, todo junto: sin JS es lo que se ve, y con JS queda plegada.
+import { traductor } from "../lib/textos";
+import { mdLinea } from "../lib/contenido";
+import type { Comparacion } from "../lib/capsulas";
+import "../styles/comparacion.css";
+
+interface Props {
+  datos: Comparacion;
+  /** Único en la página. */
+  id: string;
+  idioma: string;
+}
+const { datos, id, idioma } = Astro.props;
+const t = traductor(idioma);
+const c = (k: string, vars?: Record<string, string | number>) => t(`comparacion.${k}`, vars);
+const k = (cual: keyof NonNullable<Comparacion["rotulos"]>) => datos.rotulos?.[cual] ?? c(cual);
+const PASOS = ["pedido", "accion", "estados", "veredicto"] as const;
+const resultados = datos.resultados.map((r) => ({ ...r, pasa: r.real.estado === datos.esperado.estado }));
+const veredicto = (pasa: boolean) => c(pasa ? "pasa" : "noPasa");
+const coincide = (pasa: boolean) => c(pasa ? "igual" : "distinto");
+/** El veredicto y por qué, o solo el veredicto si el contenido no trae el texto. */
+const veredictoDe = (r: (typeof resultados)[number]) => (r.veredicto ? mdLinea(r.veredicto) : `<strong>${veredicto(r.pasa)}</strong>`);
+/** El código con los valores de un resultado. Los que cambian de uno a otro van marcados. */
+const codigoDe = (r: (typeof resultados)[number]) =>
+  datos.codigo!.split(/(\{(?:real|esperado|pasa)\})/).map((x) =>
+    x === "{real}" ? { texto: r.real.estado, cambia: true } : x === "{pasa}" ? { texto: r.pasa ? "True" : "False", cambia: true } : { texto: x === "{esperado}" ? datos.esperado.estado : x },
+  );
+const icono = (si: boolean) => (si ? "M4 12.5 9.5 18 20 6.5" : "M6 6l12 12M18 6 6 18");
+---
+
+<div class="comparacion" data-comparacion data-paso="1">
+  <div class="comp-pasos" role="group" aria-label={datos.titulo}>
+    <p class="comp-paso" aria-live="polite" aria-atomic="true">
+      {PASOS.map((p, i) => <span data-titulo={i + 1} hidden={i > 0}><span class="comp-k">{c("paso", { n: i + 1, total: PASOS.length })}<span class="sr-only">:</span></span> <strong>{c(`pasos.${p}`)}</strong></span>)}
+    </p>
+    <div class="comp-vistas">
+      <div class="comp-vista">
+        {datos.textos?.pedido && <p set:html={mdLinea(datos.textos.pedido)} />}
+        <div class="comp-dice"><span class="comp-k">{k("pide")}</span> <span set:html={mdLinea(datos.pide)} /></div>
+        <div class="comp-lados">
+          <div class="comp-caja"><span class="comp-k">{k("inicial")}</span> <span class="comp-estado">{datos.inicial.estado}</span>{datos.inicial.texto && <> <span set:html={mdLinea(datos.inicial.texto)} /></>}</div>
+          <div class="comp-caja"><span class="comp-k">{k("esperado")}</span> <span class="comp-estado">{datos.esperado.estado}</span>{datos.esperado.texto && <> <span set:html={mdLinea(datos.esperado.texto)} /></>}</div>
+        </div>
+      </div>
+      <div class="comp-vista">
+        {datos.textos?.accion && <p set:html={mdLinea(datos.textos.accion)} />}
+        <div class="comp-dice"><span class="comp-k">{k("responde")}</span> <span class="comp-cita" set:html={mdLinea(datos.responde)} /></div>
+        <div class="comp-alterna">{resultados.map((r, i) => (
+          <div class:list={["comp-caja", "comp-marca", r.actuo ? "comp-si" : "comp-no"]} data-resultado={r.id} data-fuera={i > 0 ? "" : undefined}>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d={icono(r.actuo)} /></svg>
+            <span><span class="comp-k">{k("hizo")}</span> <span set:html={mdLinea(r.hizo)} /></span>
+          </div>
+        ))}</div>
+      </div>
+      <div class="comp-vista">
+        {datos.textos?.estados && <p set:html={mdLinea(datos.textos.estados)} />}
+        <div class="comp-lados">
+          <div class="comp-caja"><span class="comp-k">{k("esperado")}</span> <span class="comp-estado">{datos.esperado.estado}</span>{datos.esperado.texto && <> <span set:html={mdLinea(datos.esperado.texto)} /></>}</div>
+          <div class="comp-alterna">{resultados.map((r, i) => (
+            <div class:list={["comp-caja", r.pasa ? "comp-si" : "comp-no"]} data-resultado={r.id} data-fuera={i > 0 ? "" : undefined}><span class="comp-k">{k("real")}</span> <span class="comp-estado">{r.real.estado}</span>{r.real.texto && <> <span set:html={mdLinea(r.real.texto)} /></>}</div>
+          ))}</div>
+        </div>
+        <div class="comp-alterna">{resultados.map((r, i) => (
+          <p class:list={["comp-coincide", r.pasa ? "comp-si" : "comp-no"]} data-resultado={r.id} data-fuera={i > 0 ? "" : undefined}><b aria-hidden="true">{r.pasa ? "=" : "≠"}</b> {coincide(r.pasa)}</p>
+        ))}</div>
+      </div>
+      <div class="comp-vista">
+        {datos.textos?.veredicto && <p set:html={mdLinea(datos.textos.veredicto)} />}
+        <dl class="comp-resumen">
+          <div><dt>{k("responde")}</dt><dd set:html={mdLinea(datos.responde)} /></div>
+          <div><dt>{k("esperado")}</dt><dd><b>{datos.esperado.estado}</b></dd></div>
+          <div><dt>{k("real")}</dt>{resultados.map((r, i) => <dd data-resultado={r.id} data-fuera={i > 0 ? "" : undefined}><b>{r.real.estado}</b> <span class:list={["comp-chica", r.pasa ? "comp-si" : "comp-no"]}><span aria-hidden="true">{r.pasa ? "=" : "≠"}</span> {coincide(r.pasa)}</span></dd>)}</div>
+        </dl>
+        <div class="comp-alterna">{resultados.map((r, i) => (
+          <div data-resultado={r.id} data-fuera={i > 0 ? "" : undefined}>
+            <div class:list={["comp-caja", "comp-marca", r.pasa ? "comp-si" : "comp-no"]}>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d={icono(r.pasa)} /></svg>
+              <span set:html={veredictoDe(r)} />
+            </div>
+            {r.cierre && <p class="comp-cierre" set:html={mdLinea(r.cierre)} />}
+          </div>
+        ))}</div>
+      </div>
+    </div>
+    {/* Desde el paso 3, cuando ya se vio el estado real. Hasta ahí guarda su lugar, para que los botones no se corran. */}
+    <fieldset class="comp-control">
+      <legend>{c("resultado")}</legend>
+      {resultados.map((r, i) => (
+        <label>
+          <input type="radio" name={`${id}-resultado`} value={r.id} checked={i === 0} autocomplete="off" data-anuncio={`${k("real")}: ${r.real.estado}. ${coincide(r.pasa)}. ${veredicto(r.pasa)}`} />
+          <span>{r.nombre}</span>
+        </label>
+      ))}
+    </fieldset>
+    <p class="sr-only" role="status" data-anuncia></p>
+    <div class="comp-botones">
+      <button type="button" class="btn secundario" data-ir="-1" aria-disabled="true">{c("anterior")}</button>
+      <button type="button" class="btn" data-ir="1">{c("siguiente")}</button>
+    </div>
+  </div>
+  <details class="comp-tabla" open>
+    <summary>{c("tabla")}</summary>
+    <table>
+      <caption class="sr-only">{datos.titulo}</caption>
+      <thead>
+        <tr><th scope="col">{c("resultado")}</th>{resultados.map((r) => <th scope="col">{r.nombre}</th>)}</tr>
+      </thead>
+      {PASOS.map((p, i) => (
+        <tbody>
+          <tr class="comp-grupo"><th scope="rowgroup" colspan="3">{c("paso", { n: i + 1, total: PASOS.length })} · {c(`pasos.${p}`)}</th></tr>
+          {datos.textos?.[p] && <tr><td colspan="3" set:html={mdLinea(datos.textos[p]!)} /></tr>}
+          {p === "pedido" && (
+            <>
+              <tr><th scope="row">{k("pide")}</th><td colspan="2" set:html={mdLinea(datos.pide)} /></tr>
+              <tr><th scope="row">{k("inicial")}</th><td colspan="2"><b>{datos.inicial.estado}</b></td></tr>
+              <tr><th scope="row">{k("esperado")}</th><td colspan="2"><b>{datos.esperado.estado}</b></td></tr>
+            </>
+          )}
+          {p === "accion" && (
+            <>
+              <tr><th scope="row">{k("responde")}</th><td colspan="2"><Fragment set:html={mdLinea(datos.responde)} /> <small>{c("queda")}</small></td></tr>
+              <tr><th scope="row">{k("hizo")}</th>{resultados.map((r) => <td set:html={mdLinea(r.hizo)} />)}</tr>
+            </>
+          )}
+          {p === "estados" && (
+            <>
+              <tr><th scope="row">{k("esperado")}</th><td colspan="2"><b>{datos.esperado.estado}</b> <small>{c("queda")}</small></td></tr>
+              <tr><th scope="row">{k("real")}</th>{resultados.map((r) => <td><b>{r.real.estado}</b> <span class:list={["comp-chica", r.pasa ? "comp-si" : "comp-no"]}><span aria-hidden="true">{r.pasa ? "=" : "≠"}</span> {coincide(r.pasa)}</span></td>)}</tr>
+            </>
+          )}
+          {p === "veredicto" && (
+            <tr><th scope="row">{c("veredicto")}</th>{resultados.map((r) => <td><span class:list={["comp-celda", r.pasa ? "comp-si" : "comp-no"]}><svg aria-hidden="true" viewBox="0 0 24 24"><path d={icono(r.pasa)} /></svg></span> <span set:html={veredictoDe(r)} />{r.cierre && <p set:html={mdLinea(r.cierre)} />}</td>)}</tr>
+          )}
+        </tbody>
+      ))}
+    </table>
+  </details>
+  {/* Abierta en el HTML para quien no tiene JS; con JS se pliega acá, antes de que se dibuje. */}
+  <script is:inline>document.currentScript.previousElementSibling.open = false;</script>
+  {datos.codigo && (
+    <details class="comp-codigo">
+      <summary>{c("codigo")}</summary>
+      {resultados.map((r, i) => (
+        <div data-resultado={r.id} data-fuera={i > 0 ? "" : undefined}>
+          <p class="comp-k">{c("conResultado", { nombre: r.nombre })}</p>
+          <pre><code>{codigoDe(r).map((x) => (x.cambia ? <mark>{x.texto}</mark> : x.texto))}</code></pre>
+        </div>
+      ))}
+    </details>
+  )}
+</div>
+
+<script>
+  import { iniciarComparacion } from "../lib/comparacion-cliente";
+  for (const x of document.querySelectorAll<HTMLElement>("[data-comparacion]")) iniciarComparacion(x);
+</script>

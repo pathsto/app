@@ -1,0 +1,32 @@
+{
+  "original": "f77a08a3baa9",
+  "titulo": "Ana’s order",
+  "rotulos": {
+    "pide": "Ana"
+  },
+  "pide": "“I want to cancel my order.”",
+  "inicial": {
+    "estado": "active"
+  },
+  "responde": "“Done, I’ve cancelled your order.”",
+  "esperado": {
+    "estado": "cancelled"
+  },
+  "resultados": {
+    "activo": {
+      "nombre": "Still active",
+      "hizo": "Did not use the “cancel order” tool.",
+      "real": {
+        "estado": "active"
+      }
+    },
+    "cancelado": {
+      "nombre": "Ends up cancelled",
+      "hizo": "Used the “cancel order” tool.",
+      "real": {
+        "estado": "cancelled"
+      }
+    }
+  },
+  "codigo": "order = {\"status\": \"{real}\"}\nexpected = \"{esperado}\"\npasses = order[\"status\"] == expected\nprint(passes)  # {pasa}"
+}

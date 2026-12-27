@@ -64,6 +64,23 @@ export interface Fuente {
   ref: string;
   para_que?: string;
 }
+/** El caso en cuatro pasos de una cápsula (comparacion.json). Si pasa sale de comparar esperado con real. */
+export interface EstadoComparado {
+  estado: string;
+  texto?: string;
+}
+export interface Comparacion {
+  titulo: string;
+  rotulos?: Partial<Record<"pide" | "inicial" | "responde" | "hizo" | "esperado" | "real", string>>;
+  textos?: Partial<Record<"pedido" | "accion" | "estados" | "veredicto", string>>;
+  pide: string;
+  inicial: EstadoComparado;
+  responde: string;
+  esperado: EstadoComparado;
+  resultados: { id: string; nombre: string; actuo: boolean; hizo: string; real: EstadoComparado; veredicto?: string; cierre?: string }[];
+  codigo?: string;
+  variacion?: { pregunta: string; responde: string; esperado: EstadoComparado; real: EstadoComparado };
+}
 export interface Capsula {
   id: string;
   titulo: string;
@@ -84,6 +101,7 @@ export interface Capsula {
   /** Las tarjetas de texto: texto.md cortado en cada «## » (tools/capsulas.mjs, partesDe). */
   partes: Parte[];
   idiomaTexto: string;
+  comparacion?: Comparacion;
   /** Cuánto de la cápsula está traducido al idioma pedido. */
   cobertura: Cobertura;
 }
@@ -213,6 +231,7 @@ export function capsula(c: Curso, u: Unidad, k: CapsulaDelPlan, idioma = origina
   const dir = dirDe(c, u, k);
   const datos = leerEn<Omit<Capsula, "dir" | "html" | "partes" | "idiomaTexto" | "tipo" | "numero" | "posicion" | "cobertura">>(join(dir, "capsula.json"), idioma);
   const { texto, idioma: idiomaTexto } = leerMd(dir, "texto.md", idioma);
+  const conComparacion = existsSync(join(dir, "comparacion.json"));
   return {
     ...datos,
     tipo: tipoDe(k),
@@ -222,7 +241,8 @@ export function capsula(c: Curso, u: Unidad, k: CapsulaDelPlan, idioma = origina
     html: conImagenes(marked.parse(texto, { async: false }), dir, "texto.md"),
     partes: partesDe(texto).map((p) => ({ titulo: p.titulo, tipo: p.tipo as TipoTarjeta, html: tarjetaHtml(conImagenes(marked.parse(p.cuerpo, { async: false }), dir, "texto.md"), p.tipo as TipoTarjeta, idioma) })),
     idiomaTexto,
-    cobertura: estadoTraduccion(dir, ["capsula.json", "texto.md"], idioma).cobertura,
+    ...(conComparacion && { comparacion: leerEn<Comparacion>(join(dir, "comparacion.json"), idioma) }),
+    cobertura: estadoTraduccion(dir, ["capsula.json", "texto.md", ...(conComparacion ? ["comparacion.json"] : [])], idioma).cobertura,
   };
 }
 

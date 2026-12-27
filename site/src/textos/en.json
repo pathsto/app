@@ -1425,6 +1425,34 @@
       "repasoSinJs": "The review is put together in the browser and needs JavaScript. Without it, each lesson’s questions are in its stage."
     }
   },
+  "comparacion": {
+    "paso": "Step {n} of {total}",
+    "anterior": "Previous",
+    "siguiente": "Next",
+    "pasos": {
+      "pedido": "The order",
+      "accion": "The agent’s action",
+      "estados": "Expected and actual",
+      "veredicto": "The verdict"
+    },
+    "pide": "Request",
+    "inicial": "Initial state",
+    "responde": "What the agent says",
+    "hizo": "What it did",
+    "esperado": "Expected",
+    "real": "Actual",
+    "igual": "They match",
+    "distinto": "They don’t match",
+    "pasa": "Verdict: it passes the test.",
+    "noPasa": "Verdict: it fails the test.",
+    "veredicto": "Verdict",
+    "resultado": "Outcome",
+    "queda": "Same in both outcomes",
+    "codigo": "See the check in code",
+    "tabla": "See all four steps in a table",
+    "conResultado": "Outcome: {nombre}",
+    "tuDevolucion": "Your answer"
+  },
   "capsulas": {
     "rotulo": "Capsules",
     "rotuloCurso": "Capsule course",

@@ -1,0 +1,35 @@
+{
+  "titulo": "El pedido de Ana",
+  "rotulos": {
+    "pide": "Ana"
+  },
+  "pide": "«Quiero cancelar mi pedido».",
+  "inicial": {
+    "estado": "activo"
+  },
+  "responde": "«Listo, cancelé tu pedido».",
+  "esperado": {
+    "estado": "cancelado"
+  },
+  "resultados": [
+    {
+      "id": "activo",
+      "nombre": "Sigue activo",
+      "actuo": false,
+      "hizo": "No usó la herramienta «cancelar pedido».",
+      "real": {
+        "estado": "activo"
+      }
+    },
+    {
+      "id": "cancelado",
+      "nombre": "Queda cancelado",
+      "actuo": true,
+      "hizo": "Usó la herramienta «cancelar pedido».",
+      "real": {
+        "estado": "cancelado"
+      }
+    }
+  ],
+  "codigo": "pedido = {\"estado\": \"{real}\"}\nesperado = \"{esperado}\"\npasa = pedido[\"estado\"] == esperado\nprint(pasa)  # {pasa}"
+}

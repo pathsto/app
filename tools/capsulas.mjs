@@ -4,7 +4,7 @@
 // Lo usan el validador (validarCapsulas), el comando traducir (por tools/idiomas.mjs) y el sitio (site/src/lib/capsulas.ts).
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { frontmatter, idiomasDe, rutaTraduccion } from "./idiomas.mjs";
+import { aplicar, frontmatter, idiomasDe, rutaTraduccion } from "./idiomas.mjs";
 import { revisarMedios } from "./medios.mjs";
 import { avisosDeRepos } from "./carrera.mjs";
 
@@ -88,6 +88,8 @@ export function contarPalabras(md) {
  *   llevarte: el cierre, una o dos frases para recordar, en su propia tarjeta (la última de texto).
  */
 export const TIPOS_TARJETA = ["idea", "ejemplo", "dialogo", "llevarte"];
+/** Las devoluciones de una variación (comparacion.json): cada renglón «- **Cuándo:** qué» de la explicación de su pregunta. */
+export const devolucionesDe = (md) => [...md.matchAll(/^- \*\*(.+?):\*\* (.+)$/gm)].map(([, cuando, texto]) => ({ cuando, texto }));
 /** Los bloques de código que el sitio dibuja como diagrama en una tarjeta: ```argumento y ```condicional. */
 export const DIAGRAMAS = ["argumento", "condicional"];
 /** Premisas de un diagrama de argumento, como mucho: más no entran en la pantalla. */
@@ -337,6 +339,27 @@ export function validarCapsulas(contentDir, { compilar, traducciones = () => [],
       if (q.id.length > largoIdPregunta(dias)) errores.push(`${rutaCapsula}: el id de la pregunta ${q.id} es muy largo (hasta ${largoIdPregunta(dias)} caracteres)`);
       if (q.tipo === "opcion" && q.correcta >= q.opciones.length) errores.push(`${rutaCapsula}: la pregunta ${q.id} marca como correcta una opción que no existe`);
       porUnidad.get(unidad.id).push({ ruta: rutaCapsula, q });
+    }
+    // El caso en cuatro pasos, si lo trae: uno de los dos resultados coincide con lo esperado y el otro no, en cada idioma.
+    const rutaComparacion = join(dir, "comparacion.json");
+    if (esArchivo(rutaComparacion)) {
+      const original = leer(rutaComparacion);
+      if (chequear("comparacion", rutaComparacion, original)) {
+        if (original.resultados[0].id === original.resultados[1].id) errores.push(`${rutaComparacion}: los dos resultados tienen el mismo id`);
+        const { variacion } = original;
+        const suya = variacion && c.preguntas.find((q) => q.id === variacion.pregunta);
+        if (variacion && suya?.tipo !== "abierta") errores.push(`${rutaComparacion}: la variación nombra la pregunta ${variacion.pregunta}, que no es una abierta de capsula.json`);
+        else if (variacion && devolucionesDe(suya.explicacion).length < 2) errores.push(`${rutaCapsula}: la explicación de ${suya.id} necesita una devolución por renglón («- **Si elegiste…:** …»), por la variación de comparacion.json`);
+        if (esArchivo(rutaTexto) && partesDe(readFileSync(rutaTexto, "utf8")).length < 2) errores.push(`${rutaComparacion}: va antes de la última tarjeta de texto, y texto.md tiene una sola`);
+        const pasan = (x) => [...x.resultados.map((r) => r.real), x.variacion?.real].map((r) => r?.estado === (r === x.variacion?.real ? x.variacion?.esperado : x.esperado)?.estado).join();
+        const espera = pasan(original);
+        if (original.resultados.filter((r) => r.real.estado === original.esperado.estado).length !== 1) errores.push(`${rutaComparacion}: el estado de «real» tiene que ser el de «esperado» en uno solo de los dos resultados`);
+        for (const idioma of idiomasDe(curso).slice(1)) {
+          const trad = join(dir, rutaTraduccion("comparacion.json", idioma));
+          const textos = esArchivo(trad) && leer(trad);
+          if (textos && pasan(aplicar("comparacion", original, textos)) !== espera) errores.push(`${trad}: «esperado» y «real» no coinciden en el mismo resultado que en el original; traducí cada estado siempre igual`);
+        }
+      }
     }
     const medios = revisarMedios(dir);
     errores.push(...medios.errores);

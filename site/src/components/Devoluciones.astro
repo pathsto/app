@@ -1,0 +1,52 @@
+---
+// Las devoluciones de una variación (comparacion.json, docs/capsulas.md), debajo de su pregunta y recién al contestarla: lo
+// que dijo el agente, los dos estados y el veredicto quedan quietos, y se elige qué se razonó para leer su devolución.
+// Sin JS, las devoluciones se leen en «Ver la respuesta».
+import { traductor } from "../lib/textos";
+import { mdLinea } from "../lib/contenido";
+import { devolucionesDe } from "../../../tools/capsulas.mjs";
+import type { Comparacion } from "../lib/capsulas";
+import "../styles/comparacion.css";
+
+interface Props {
+  datos: Comparacion;
+  explicacion: string;
+  id: string;
+  idioma: string;
+}
+const { datos, explicacion, id, idioma } = Astro.props;
+const t = traductor(idioma);
+const v = datos.variacion!;
+const k = (cual: "responde" | "esperado" | "real") => datos.rotulos?.[cual] ?? t(`comparacion.${cual}`);
+const pasa = v.real.estado === v.esperado.estado;
+const lista = devolucionesDe(explicacion);
+---
+
+<div class="comparacion comp-devoluciones" data-devoluciones>
+  <dl class="comp-resumen">
+    <div><dt>{k("responde")}</dt><dd set:html={mdLinea(v.responde)} /></div>
+    <div><dt>{k("esperado")}</dt><dd><b>{v.esperado.estado}</b></dd></div>
+    <div><dt>{k("real")}</dt><dd><b>{v.real.estado}</b> <span class:list={["comp-chica", pasa ? "comp-si" : "comp-no"]}><span aria-hidden="true">{pasa ? "=" : "≠"}</span> {t(`comparacion.${pasa ? "igual" : "distinto"}`)}</span></dd></div>
+  </dl>
+  <p class:list={["comp-caja", "comp-marca", pasa ? "comp-si" : "comp-no"]}>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d={pasa ? "M4 12.5 9.5 18 20 6.5" : "M6 6l12 12M18 6 6 18"} /></svg>
+    <strong>{t(`comparacion.${pasa ? "pasa" : "noPasa"}`)}</strong>
+  </p>
+  <fieldset class="comp-control comp-control-filas">
+    <legend>{t("comparacion.tuDevolucion")}</legend>
+    {lista.map((d, i) => (
+      <label>
+        <input type="radio" name={`${id}-devolucion`} value={i} autocomplete="off" />
+        <span set:html={mdLinea(d.cuando)} />
+      </label>
+    ))}
+  </fieldset>
+  <div class="comp-devuelve" aria-live="polite">
+    {lista.map((d, i) => <p data-devuelve={i} hidden set:html={mdLinea(`**${d.cuando}:** ${d.texto}`)} />)}
+  </div>
+</div>
+
+<script>
+  import { iniciarDevoluciones } from "../lib/comparacion-cliente";
+  for (const x of document.querySelectorAll<HTMLElement>("[data-devoluciones]")) iniciarDevoluciones(x);
+</script>

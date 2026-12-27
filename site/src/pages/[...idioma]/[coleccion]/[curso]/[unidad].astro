@@ -15,6 +15,8 @@ import Dibujos from "../../../../components/CapsulasDibujos.astro";
 import Recorrido, { type ParteAtajo } from "../../../../components/RecorridoAtajo.astro";
 import Seguir from "../../../../components/Seguir.astro";
 import RecorridoElegido from "../../../../components/RecorridoElegido.astro";
+import Comparacion from "../../../../components/Comparacion.astro";
+import Devoluciones from "../../../../components/Devoluciones.astro";
 import Resumen from "../../../../components/ResumenCierre.astro";
 import "../../../../styles/capsulas.css";
 import "../../../../styles/atajos.css";
@@ -209,7 +211,9 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
           const sig = lista[i + 1];
           const fuentes = fuentesDe(c.fuentes);
           const preguntas = c.preguntas.map(preguntaHtml);
-          const cuantas = c.partes.length + preguntas.length;
+          // El caso en cuatro pasos (comparacion.json) es una tarjeta más, antes de la última de texto.
+          const textos = c.comparacion && !lecciones ? c.partes.toSpliced(-1, 0, null!) : c.partes;
+          const cuantas = textos.length + preguntas.length;
           // La barra de la cápsula: en qué tarjeta estás de todas las suyas (las de texto y una por pregunta). Los segmentos
           // y el «2/5» los dibuja el CSS con --n y --i; el lector de pantalla lee «Tarjeta 2 de 5».
           const pasos = (n: number) => (
@@ -275,6 +279,12 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                         <Md html={parte.html} idioma={c.idiomaTexto} pagina={idioma} />
                       </>
                     ))}
+                    {c.comparacion && (
+                      <section aria-labelledby={`${a}-comparacion-titulo`}>
+                        <H id={`${a}-comparacion-titulo`}>{c.comparacion.titulo}</H>
+                        <Comparacion datos={c.comparacion} id={`${a}-comparacion`} idioma={idioma} />
+                      </section>
+                    )}
                     {extra.practica && (
                       <>
                         <Seguir idioma={idioma} href={`#${a}${SUFIJO.practica}`} que={nombre("practica")} />
@@ -302,7 +312,16 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                       </>
                     )}
                   </>
-                ) : c.partes.map((parte, j) => (
+                ) : textos.map((parte, j) => !parte ? (
+                  <section class="cap-tarjeta cap-parte cap-t-comparacion" data-texto aria-label={`${c.titulo}: ${c.comparacion!.titulo}`}>
+                    <div class="cap-panel">
+                      {pasos(j + 1)}
+                      {sigue}
+                      <h3 class="cap-seccion">{c.comparacion!.titulo}</h3>
+                      <Comparacion datos={c.comparacion!} id={`${a}-comparacion`} idioma={idioma} />
+                    </div>
+                  </section>
+                ) : (
                   <section class:list={["cap-tarjeta", "cap-parte", `cap-t-${j === 0 ? "portada" : parte.tipo}`]} data-texto aria-label={j === 0 ? undefined : `${c.titulo}: ${parte.titulo}`}>
                     <div class="cap-panel">
                       {pasos(j + 1)}
@@ -343,7 +362,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                         </>
                       )}
                       <Md html={parte.html} idioma={c.idiomaTexto} pagina={idioma} class="cap-texto" />
-                      {j === c.partes.length - 1 && (
+                      {j === textos.length - 1 && (
                         <div class="cap-ya" hidden data-ya>
                           <button type="button" class="btn" data-preguntame>{t("capsulas.yaLei")}</button>
                           <p class="gufa-nota">{t("capsulas.yaLeiBajada")}</p>
@@ -355,7 +374,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                 {preguntas.map((q, k) => (
                   <section id={`${a}-pregunta-${k + 1}`} class={lecciones ? "cap-preguntas" : "cap-tarjeta cap-preguntas"} data-pregunta-tarjeta aria-labelledby={`${a}-memoria-${k}`}>
                     <div class={lecciones ? undefined : "cap-panel"}>
-                    {!lecciones && pasos(c.partes.length + k + 1)}
+                    {!lecciones && pasos(textos.length + k + 1)}
                     {!lecciones && k === 0 && <p class="cap-plegado gufa-nota" hidden data-plegado>{t("capsulas.plegado")}</p>}
                     <p class="cap-donde cap-donde-pregunta">
                       {!lecciones && <svg class="cap-icono" aria-hidden="true" viewBox="0 0 24 24"><use href="#cap-i-pregunta" /></svg>}
@@ -391,6 +410,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                         <div class="cap-explicacion" set:html={q.explicacion} />
                       </details>
                     </form>
+                    {c.comparacion?.variacion?.pregunta === q.id && <Devoluciones datos={c.comparacion} explicacion={c.preguntas[k].explicacion} id={`${a}-variacion`} idioma={idioma} />}
                     {k === preguntas.length - 1 && pie}
                     </div>
                   </section>

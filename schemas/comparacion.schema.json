@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pathsto.org/schemas/comparacion.schema.json",
+  "title": "Comparación",
+  "description": "Opcional, al lado de capsula.json: un caso en cuatro pasos (lo que se pide, lo que hace el agente, el estado esperado frente al real y el veredicto) con dos resultados para comparar. Si pasa o no pasa sale de comparar los estados. Los textos aceptan Markdown de una línea. docs/capsulas.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "titulo",
+    "pide",
+    "inicial",
+    "responde",
+    "esperado",
+    "resultados"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "titulo": {
+      "type": "string",
+      "minLength": 2,
+      "description": "El título de la tarjeta."
+    },
+    "rotulos": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Opcionales: reemplazan los rótulos de la interfaz.",
+      "properties": {
+        "pide": {
+          "type": "string",
+          "minLength": 2
+        },
+        "inicial": {
+          "type": "string",
+          "minLength": 2
+        },
+        "responde": {
+          "type": "string",
+          "minLength": 2
+        },
+        "hizo": {
+          "type": "string",
+          "minLength": 2
+        },
+        "esperado": {
+          "type": "string",
+          "minLength": 2
+        },
+        "real": {
+          "type": "string",
+          "minLength": 2
+        }
+      }
+    },
+    "textos": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Una frase opcional arriba de cada paso.",
+      "properties": {
+        "pedido": {
+          "type": "string",
+          "minLength": 2
+        },
+        "accion": {
+          "type": "string",
+          "minLength": 2
+        },
+        "estados": {
+          "type": "string",
+          "minLength": 2
+        },
+        "veredicto": {
+          "type": "string",
+          "minLength": 2
+        }
+      }
+    },
+    "pide": {
+      "type": "string",
+      "minLength": 2,
+      "description": "Lo que se le pide al agente."
+    },
+    "inicial": {
+      "$ref": "#/$defs/estado"
+    },
+    "responde": {
+      "type": "string",
+      "minLength": 2,
+      "description": "Lo que dice el agente, con sus comillas. Es igual en los dos resultados."
+    },
+    "esperado": {
+      "$ref": "#/$defs/estado"
+    },
+    "resultados": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Los dos resultados, en el orden del control. El primero es el que se ve al llegar.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "nombre",
+          "actuo",
+          "hizo",
+          "real"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "nombre": {
+            "type": "string",
+            "minLength": 2,
+            "description": "La opción del control: «Sigue activo»."
+          },
+          "actuo": {
+            "type": "boolean",
+            "description": "Si el agente hizo la acción. Elige el ícono; el texto va en hizo."
+          },
+          "hizo": {
+            "type": "string",
+            "minLength": 2,
+            "description": "La llamada a la herramienta, o que no la hubo."
+          },
+          "real": {
+            "$ref": "#/$defs/estado"
+          },
+          "veredicto": {
+            "type": "string",
+            "minLength": 2,
+            "description": "Opcional: el veredicto y por qué. Sin él se lee solo si pasa o no."
+          },
+          "cierre": {
+            "type": "string",
+            "minLength": 2,
+            "description": "Opcional: una frase después del veredicto de este resultado."
+          }
+        }
+      }
+    },
+    "codigo": {
+      "type": "string",
+      "minLength": 2,
+      "description": "Opcional: el chequeo en Python, corto. {esperado}, {real} y {pasa} se completan con cada resultado."
+    },
+    "variacion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pregunta",
+        "responde",
+        "esperado",
+        "real"
+      ],
+      "description": "Opcional: otro caso, el de una pregunta abierta de capsula.json. Su explicación trae una devolución por renglón («- **Si elegiste…:** …»), que se eligen después de contestar.",
+      "properties": {
+        "pregunta": {
+          "type": "string",
+          "description": "El id de la pregunta."
+        },
+        "responde": {
+          "type": "string",
+          "minLength": 2,
+          "description": "Lo que dice el agente."
+        },
+        "esperado": {
+          "$ref": "#/$defs/estado"
+        },
+        "real": {
+          "$ref": "#/$defs/estado"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "estado": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "estado"
+      ],
+      "properties": {
+        "estado": {
+          "type": "string",
+          "minLength": 2,
+          "description": "Una o dos palabras: «activo». Es lo que se compara."
+        },
+        "texto": {
+          "type": "string",
+          "minLength": 3,
+          "description": "Opcional: la frase completa, en Markdown de una línea."
+        }
+      }
+    }
+  }
+}

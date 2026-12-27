@@ -88,6 +88,9 @@ const objetos = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "ob
 // construir para probarlo, con cómo comprobar que anda.
 const TRES_PREGUNTAS = { saber_antes: LISTA, entender: LISTA, construir: { que: TEXTO, comprobar: TEXTO } };
 
+// Un estado de comparacion.json: la palabra que se compara y su frase.
+const ESTADO = { estado: TEXTO, texto: TEXTO };
+
 // Un plan trae sus tramos en "tramos" o, con el nombre de antes, en "materias" (tools/formato.mjs): se traducen igual.
 export const TEXTOS = {
   carrera: {
@@ -129,6 +132,14 @@ export const TEXTOS = {
     fuentes: porId("ref", { para_que: TEXTO }),
     preguntas: porId("id", { enunciado: TEXTO, explicacion: TEXTO, opciones: LISTA, respuesta_modelo: TEXTO }),
     repaso: porId("id", { enunciado: TEXTO, explicacion: TEXTO, opciones: LISTA, respuesta_modelo: TEXTO }),
+  },
+  // El caso en cuatro pasos de una cápsula (comparacion.json).
+  comparacion: {
+    titulo: TEXTO, pide: TEXTO, responde: TEXTO, codigo: TEXTO, inicial: ESTADO, esperado: ESTADO,
+    rotulos: { pide: TEXTO, inicial: TEXTO, responde: TEXTO, hizo: TEXTO, esperado: TEXTO, real: TEXTO },
+    textos: { pedido: TEXTO, accion: TEXTO, estados: TEXTO, veredicto: TEXTO },
+    resultados: porId("id", { nombre: TEXTO, hizo: TEXTO, real: ESTADO, veredicto: TEXTO, cierre: TEXTO }),
+    variacion: { responde: TEXTO, esperado: ESTADO, real: ESTADO },
   },
   // Un atajo con lecciones (tools/atajo.mjs): etapas por id, lecciones por número (sin ceros adelante) y preguntas por id.
   atajo: {
@@ -330,7 +341,7 @@ function unidadesDeCapsulas(contentDir, r, conLecciones) {
     for (const c of u.capsulas ?? []) {
       if (typeof c.carpeta !== "string") continue;
       const dir = join(contentDir, "unidades", `${String(u.numero).padStart(2, "0")}-${u.id}`, c.carpeta);
-      const archivos = ["capsula.json", "texto.md"].filter((a) => esArchivo(join(dir, a)));
+      const archivos = ["capsula.json", "texto.md", "comparacion.json"].filter((a) => esArchivo(join(dir, a)));
       if (archivos.includes("capsula.json")) unidades.push({ id: `${u.id}/${String(c.numero).padStart(2, "0")}`, tipo: "capsula", dir, archivos });
     }
   }

@@ -75,31 +75,34 @@ const icono = (si: boolean) => (si ? "M4 12.5 9.5 18 20 6.5" : "M6 6l12 12M18 6 
           <div><dt>{k("esperado")}</dt><dd><b>{datos.esperado.estado}</b></dd></div>
           <div><dt>{k("real")}</dt>{resultados.map((r, i) => <dd data-resultado={r.id} data-fuera={i > 0 ? "" : undefined}><b>{r.real.estado}</b> <span class:list={["comp-chica", r.pasa ? "comp-si" : "comp-no"]}><span aria-hidden="true">{r.pasa ? "=" : "≠"}</span> {coincide(r.pasa)}</span></dd>)}</div>
         </dl>
-        <div class="comp-alterna">{resultados.map((r, i) => (
-          <div data-resultado={r.id} data-fuera={i > 0 ? "" : undefined}>
-            <div class:list={["comp-caja", "comp-marca", r.pasa ? "comp-si" : "comp-no"]}>
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d={icono(r.pasa)} /></svg>
-              <span set:html={veredictoDe(r)} />
-            </div>
-            {r.cierre && <p class="comp-cierre" set:html={mdLinea(r.cierre)} />}
-          </div>
-        ))}</div>
       </div>
+      {/* Desde el paso 3, cuando ya se vio el estado real. Hasta ahí, los pasos 1 y 2 usan también su lugar. */}
+      <div class="comp-lugar">
+        <fieldset class="comp-control">
+          <legend>{c("resultado")}</legend>
+          {resultados.map((r, i) => (
+            <label>
+              <input type="radio" name={`${id}-resultado`} value={r.id} checked={i === 0} autocomplete="off" data-anuncio={`${k("real")}: ${r.real.estado}. ${coincide(r.pasa)}. ${veredicto(r.pasa)}`} />
+              <span>{r.nombre}</span>
+            </label>
+          ))}
+        </fieldset>
+      </div>
+      {/* El veredicto va después del control: mide distinto en cada resultado, y así al cambiarlo el control queda quieto. */}
+      <div class="comp-fallo">{resultados.map((r, i) => (
+        <div data-resultado={r.id} data-fuera={i > 0 ? "" : undefined}>
+          <div class:list={["comp-caja", "comp-marca", r.pasa ? "comp-si" : "comp-no"]}>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d={icono(r.pasa)} /></svg>
+            <span set:html={veredictoDe(r)} />
+          </div>
+          {r.cierre && <p class="comp-cierre" set:html={mdLinea(r.cierre)} />}
+        </div>
+      ))}</div>
     </div>
-    {/* Desde el paso 3, cuando ya se vio el estado real. Hasta ahí guarda su lugar, para que los botones no se corran. */}
-    <fieldset class="comp-control">
-      <legend>{c("resultado")}</legend>
-      {resultados.map((r, i) => (
-        <label>
-          <input type="radio" name={`${id}-resultado`} value={r.id} checked={i === 0} autocomplete="off" data-anuncio={`${k("real")}: ${r.real.estado}. ${coincide(r.pasa)}. ${veredicto(r.pasa)}`} />
-          <span>{r.nombre}</span>
-        </label>
-      ))}
-    </fieldset>
     <p class="sr-only" role="status" data-anuncia></p>
     <div class="comp-botones">
-      <button type="button" class="btn secundario" data-ir="-1" aria-disabled="true">{c("anterior")}</button>
-      <button type="button" class="btn" data-ir="1">{c("siguiente")}</button>
+      <button type="button" class="btn secundario" data-ir="-1" disabled autocomplete="off">{c("anterior")}</button>
+      <button type="button" class="btn" data-ir="1" data-volver={c("volver")}>{c("siguiente")}</button>
     </div>
   </div>
   <details class="comp-tabla" open>

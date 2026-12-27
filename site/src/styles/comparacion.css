@@ -3,8 +3,15 @@
 .comparacion {
   --si: var(--ok);
   --no: var(--mal);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 0.75rem;
+  width: 100%;
   max-width: 44rem;
   line-height: 1.45;
+}
+.comparacion > * {
+  grid-column: 1 / -1;
 }
 .con-js .comparacion [data-fuera],
 html:not(.con-js) .comp-pasos {
@@ -14,9 +21,13 @@ html:not(.con-js) .comp-pasos {
   margin: 0;
 }
 .comp-paso {
-  margin-bottom: 0.75rem !important;
+  margin-bottom: 0.6rem !important;
   font-size: var(--t-lg);
   line-height: 1.3;
+}
+.comp-paso .comp-k {
+  display: inline;
+  margin-inline-end: 0.35rem;
 }
 .comp-k,
 .comp-resumen dt {
@@ -26,16 +37,30 @@ html:not(.con-js) .comp-pasos {
   color: var(--suave);
 }
 
-/* Los cuatro pasos ocupan la misma celda: el alto es siempre el del más largo y los botones no se mueven de lugar. */
+/* Los tres primeros pasos comparten lugar, y los botones no se mueven. El 1 y el 2 usan también la fila del control, que recién
+   aparece en el 3: así queda pegado a lo que cambia, sin un hueco. El 4 crece para abajo, con el veredicto después del control. */
 .comp-vistas {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: min-content 1fr;
 }
 .comp-vista {
   grid-area: 1 / 1;
   display: grid;
-  gap: 0.75rem;
+  gap: 0.6rem;
   align-content: start;
   visibility: hidden;
+}
+.comp-vista:nth-child(-n + 2) {
+  grid-row: 1 / 3;
+}
+.comparacion:not([data-paso="4"]) :is(.comp-vista:nth-child(4), .comp-fallo),
+[data-paso="4"] .comp-vista:nth-child(-n + 3) {
+  display: none;
+}
+.comp-fallo {
+  grid-row: 3;
+  margin-top: 0.75rem;
 }
 [data-paso="1"] .comp-vista:nth-child(1),
 [data-paso="2"] .comp-vista:nth-child(2),
@@ -59,7 +84,7 @@ html:not(.con-js) .comp-pasos {
   display: flex;
 }
 .comparacion .comp-cierre {
-  margin-top: 0.75rem;
+  margin-top: 0.5rem;
 }
 
 .comp-dice {
@@ -106,6 +131,16 @@ html:not(.con-js) .comp-pasos {
   gap: 0.75rem;
   align-items: center;
 }
+/* El veredicto es un párrafo: el ícono va en el primer renglón y el texto usa todo el ancho. */
+.comp-fallo .comp-marca {
+  display: block;
+}
+.comparacion .comp-fallo svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-inline-end: 0.3rem;
+  vertical-align: -0.25em;
+}
 .comp-si > svg, .comp-coincide.comp-si, .comp-celda.comp-si, .comp-si strong, .comp-chica.comp-si { color: var(--si); }
 .comp-no > svg, .comp-coincide.comp-no, .comp-celda.comp-no, .comp-no strong, .comp-chica.comp-no { color: var(--no); }
 .comp-coincide {
@@ -124,8 +159,8 @@ html:not(.con-js) .comp-pasos {
 }
 .comp-resumen {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.4rem 0.6rem;
+  grid-template-columns: 2fr 3fr;
+  gap: 0.3rem 0.6rem;
   margin: 0;
 }
 .comp-resumen > :first-child {
@@ -145,12 +180,16 @@ html:not(.con-js) .comp-pasos {
   flex-wrap: wrap;
   gap: 0.5rem;
   min-width: 0;
-  margin: 1rem 0 0;
+  margin: 0.75rem 0 0;
   padding: 0;
   border: 0;
 }
 :is([data-paso="1"], [data-paso="2"]) .comp-control {
   visibility: hidden;
+}
+/* Va en un <div>: como celda de la grilla, WebKit mide mal el alto de un <fieldset>. */
+.comp-lugar {
+  grid-area: 2 / 1;
 }
 .comp-control legend {
   padding: 0 0 0.3rem;
@@ -159,12 +198,12 @@ html:not(.con-js) .comp-pasos {
 }
 .comp-control label {
   display: inline-flex;
-  flex: 1 1 9rem;
+  flex: 1 1 auto;
   align-items: center;
   gap: 0.5rem;
   box-sizing: border-box;
   min-height: 2.75rem;
-  padding: 0.3rem 0.75rem;
+  padding: 0.3rem 0.6rem;
   border: 2px solid var(--borde-control);
   border-radius: var(--radio);
   cursor: pointer;
@@ -188,31 +227,35 @@ html:not(.con-js) .comp-pasos {
 .comp-botones {
   display: flex;
   gap: 0.75rem;
-  margin-top: 1rem;
+  margin-top: 0.75rem;
 }
 .comparacion .comp-botones .btn {
   flex: 1 1 0;
   max-width: 14rem;
   min-height: 2.75rem;
-  padding-inline: 0.75rem;
+  padding-inline: 0.5rem;
 }
-.comp-botones [aria-disabled="true"],
-.comp-botones [aria-disabled="true"]:hover {
+.comparacion .comp-botones .btn:disabled {
   border-color: var(--linea);
   background: none;
   color: var(--tenue);
   cursor: default;
   filter: none;
+  opacity: 1;
 }
 
+/* Los dos plegables van lado a lado; el que se abre toma todo el ancho. */
 .comparacion details {
-  margin-top: 0.25rem;
+  margin-top: 0.4rem;
 }
-.comp-tabla {
-  margin-top: 0.75rem !important;
+.comparacion details:not([open], :only-of-type) {
+  grid-column: auto;
 }
 .comparacion summary {
   min-height: 2.75rem;
+  padding-inline-start: 1.1rem;
+  text-indent: -1.1rem;
+  line-height: 1.3;
   align-content: center;
   color: var(--acento);
   font-weight: 700;
@@ -266,6 +309,29 @@ html:not(.con-js) .comp-pasos {
   border-radius: 0.2em;
   background: var(--sol);
   color: var(--sobre-sol);
+}
+
+/* En su tarjeta, el caso arranca siempre a la misma altura y «Ya leí» queda al pie: al crecer el paso 4, lo demás no se corre.
+   Todo va más junto para que entre en la pantalla de un teléfono (390 × 844). */
+.cap-t-comparacion .cap-panel > .cap-pasos {
+  margin-bottom: 0;
+}
+.cap-t-comparacion .cap-seccion {
+  margin-bottom: 0.4rem;
+}
+.cap-t-comparacion .cap-panel > .cap-ya {
+  margin-block: auto 0;
+  padding: 0.75rem 1rem;
+}
+.cap-t-comparacion .comparacion {
+  margin-bottom: 0.6rem;
+}
+.cap-t-comparacion .cap-ya .btn {
+  min-height: 2.75rem;
+  padding-block: 0.4rem;
+}
+.cap-t-comparacion .cap-ya .gufa-nota {
+  margin-top: 0.4rem;
 }
 
 /* La variación: aparece al contestar su pregunta (el plegable de la respuesta abierto) y reemplaza a la lista de devoluciones. */

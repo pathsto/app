@@ -1429,6 +1429,7 @@
     "paso": "Step {n} of {total}",
     "anterior": "Previous",
     "siguiente": "Next",
+    "volver": "Back to step 1",
     "pasos": {
       "pedido": "The order",
       "accion": "The agent’s action",

@@ -1429,6 +1429,7 @@
     "paso": "Paso {n} de {total}",
     "anterior": "Anterior",
     "siguiente": "Siguiente",
+    "volver": "Volver al paso 1",
     "pasos": {
       "pedido": "El pedido",
       "accion": "La acción del agente",

@@ -1,23 +1,24 @@
-// El caso en cuatro pasos (Comparacion.astro) en el navegador: Anterior y Siguiente cambian el paso, y el control, el
-// resultado. No guarda nada. El paso se anuncia porque su rótulo es una región viva; el resultado, con el texto de su opción.
+// El caso en cuatro pasos (Comparacion.astro) en el navegador: Anterior y Siguiente cambian el paso (en el último,
+// Siguiente vuelve al primero), y el control, el resultado. No guarda nada. El paso se anuncia porque su rótulo es una región viva; el resultado, con el texto de su opción.
 export function iniciarComparacion(raiz: HTMLElement) {
   const titulos = [...raiz.querySelectorAll<HTMLElement>("[data-titulo]")];
-  const botones = [...raiz.querySelectorAll<HTMLButtonElement>("[data-ir]")];
+  const anterior = raiz.querySelector<HTMLButtonElement>("[data-ir='-1']")!;
+  const siguiente = raiz.querySelector<HTMLButtonElement>("[data-ir='1']")!;
+  const rotulo = siguiente.textContent;
   const opciones = [...raiz.querySelectorAll<HTMLInputElement>(".comp-control input")];
   const anuncio = raiz.querySelector<HTMLElement>("[data-anuncia]")!;
   let paso = 1;
-  const enRango = (n: number) => n >= 1 && n <= titulos.length;
-  for (const boton of botones)
+  for (const boton of [anterior, siguiente])
     boton.addEventListener("click", () => {
-      const n = paso + Number(boton.dataset.ir);
-      if (!enRango(n)) return;
-      paso = n;
+      paso = boton === anterior ? paso - 1 : (paso % titulos.length) + 1;
       raiz.dataset.paso = String(paso);
       delete raiz.dataset.cambio;
       anuncio.textContent = "";
       for (const [i, x] of titulos.entries()) x.hidden = i + 1 !== paso;
-      // aria-disabled y no disabled: al llegar a la punta, el botón apretado conserva el foco.
-      for (const b of botones) b.setAttribute("aria-disabled", String(!enRango(paso + Number(b.dataset.ir))));
+      siguiente.textContent = paso === titulos.length ? siguiente.dataset.volver! : rotulo;
+      // En el primero, Anterior se apaga: el foco no puede quedar ahí.
+      if (paso === 1 && document.activeElement === anterior) siguiente.focus({ preventScroll: true });
+      anterior.disabled = paso === 1;
     });
   for (const opcion of opciones)
     opcion.addEventListener("change", () => {

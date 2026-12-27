@@ -11,8 +11,8 @@ import { raiz } from "./carrera.mjs";
 import { servidor } from "./servidor.mjs";
 
 const TEXTOS = {
-  "": { paso: "Paso", pasa: "Veredicto: pasa la prueba.", noPasa: "Veredicto: no pasa la prueba.", dice: "«Listo, cancelé tu pedido»." },
-  "/en": { paso: "Step", pasa: "Verdict: it passes the test.", noPasa: "Verdict: it fails the test.", dice: "“Done, I’ve cancelled your order.”" },
+  "": { paso: "Paso", siguiente: "Siguiente", volver: "Volver al paso 1", pasa: "Veredicto: pasa la prueba.", noPasa: "Veredicto: no pasa la prueba.", dice: "«Listo, cancelé tu pedido»." },
+  "/en": { paso: "Step", siguiente: "Next", volver: "Back to step 1", pasa: "Verdict: it passes the test.", noPasa: "Verdict: it fails the test.", dice: "“Done, I’ve cancelled your order.”" },
 };
 const PARTES = [["entrada", "#c-01"], ["contar", "#c-01"]];
 const tmp = mkdtempSync(join(raiz, "site", "dist-prueba-"));
@@ -70,6 +70,7 @@ async function probarPasos(navegador, url, parte, t, width) {
   const caso = page.locator(`${parte} [data-comparacion]`);
   const siguiente = caso.locator("[data-ir='1']");
   const lugar = () => siguiente.evaluate((x) => Math.round(x.getBoundingClientRect().y - x.closest("[data-comparacion]").getBoundingClientRect().y));
+  const enfocado = (x) => x.evaluate((b) => b === document.activeElement && !b.disabled);
   const y = await lugar();
   const control = caso.locator(".comp-control");
   assert.equal(await control.isVisible(), false, "el control espera a que se vea el estado real");
@@ -78,11 +79,22 @@ async function probarPasos(navegador, url, parte, t, width) {
     await page.keyboard.press("Enter");
     assert.match(await caso.locator(".comp-paso[aria-live]").innerText(), new RegExp(`^${t.paso} ${n} `));
     assert.equal(await caso.locator(".comp-vista:visible").count(), 1);
+    if (n < 4) assert.equal(await lugar(), y, `del paso 1 al ${n} los botones no se corren`);
+    if (n > 2) {
+      const hueco = await control.evaluate((x, i) => x.getBoundingClientRect().y - x.closest(".comp-vistas").querySelector(`.comp-vista:nth-child(${i})`).lastElementChild.getBoundingClientRect().bottom, n);
+      assert.ok(hueco >= 0 && hueco <= 24, `el control va pegado al paso ${n}: ${hueco} px`);
+    }
   }
-  assert.equal(await siguiente.getAttribute("aria-disabled"), "true");
-  assert.ok(await siguiente.evaluate((x) => x === document.activeElement), "en la punta, el botón conserva el foco");
-  const vista = caso.locator(".comp-vista").nth(3);
+  assert.equal(await siguiente.innerText(), t.volver);
+  assert.ok(await enfocado(siguiente), "en el último paso, el botón apretado conserva el foco y anda");
+  const vista = caso.locator(".comp-vistas");
   assert.ok((await vista.innerText()).includes(t.noPasa));
+  // Un resultado puede tener más texto que el otro: el control queda quieto, y el veredicto y los botones van pegados abajo.
+  const bordes = () => caso.evaluate((x) => {
+    const r = (s) => x.querySelector(s).getBoundingClientRect(), y = x.getBoundingClientRect().y;
+    return { control: Math.round(r(".comp-control").y - y), huecos: [r(".comp-fallo").y - r(".comp-control").bottom, r(".comp-botones").y - r(".comp-fallo").bottom] };
+  });
+  const antes = await bordes();
   await control.locator("input").first().focus();
   await page.keyboard.press("ArrowDown");
   const texto = await vista.innerText();
@@ -90,7 +102,24 @@ async function probarPasos(navegador, url, parte, t, width) {
   assert.ok(texto.includes(t.dice), "la respuesta del agente queda igual");
   assert.ok((await caso.locator("[data-anuncia]").textContent()).includes(t.pasa), "se anuncia");
   assert.equal(await control.locator("label").nth(1).evaluate((x) => getComputedStyle(x).outlineStyle), "solid", "el foco se ve");
-  assert.equal(await lugar(), y, "los botones no se corren");
+  const despues = await bordes();
+  assert.equal(despues.control, antes.control, "al cambiar el resultado el control no se corre");
+  for (const hueco of [...antes.huecos, ...despues.huecos]) assert.ok(hueco >= 0 && hueco <= 24, `sin huecos en el paso 4: ${hueco} px`);
+  // La vuelta al paso 1, por «Volver al paso 1» y por Anterior: el foco queda siempre en un botón prendido.
+  const enElUno = async () => {
+    assert.match(await caso.locator(".comp-paso").innerText(), new RegExp(`^${t.paso} 1 `));
+    assert.equal(await siguiente.innerText(), t.siguiente);
+    assert.ok(await enfocado(siguiente));
+    assert.ok(await caso.locator("[data-ir='-1']").isDisabled());
+    assert.equal(await lugar(), y);
+  };
+  await siguiente.focus();
+  await page.keyboard.press("Enter");
+  await enElUno();
+  await page.keyboard.press("Enter");
+  await caso.locator("[data-ir='-1']").focus();
+  await page.keyboard.press("Enter");
+  await enElUno();
   assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `desborda a ${width}`);
   await cerrar();
 }

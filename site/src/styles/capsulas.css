@@ -73,11 +73,17 @@ html:has([data-lectura-libre] .cap-mazo) :is(body, body > *) {
   [data-lectura-libre] .gufa-tabla :is(th, td) {
     padding-inline: 0.35rem;
     overflow-wrap: break-word;
+    -webkit-hyphens: auto;
     hyphens: auto;
   }
   [data-lectura-libre] .gufa-tabla table:has(th:nth-child(4)) :is(th, td) {
     padding-inline: 0.2rem;
     font-size: var(--t-xs);
+  }
+  [data-lectura-libre] .gufa-tabla table:has(th:nth-child(6)) :is(th, td) {
+    padding-inline: 0.1rem;
+    font-size: 0.75rem;
+    letter-spacing: -0.01em;
   }
   [data-lectura-libre] .gufa-tabla code {
     font-size: max(0.9em, 0.75rem);

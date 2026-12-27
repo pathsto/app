@@ -40,24 +40,24 @@ const igual = (a, b) => !pideMas(a, b) && !pideMas(b, a) && a.programa.join() ==
 
 /**
  * Lo que pidió un tramo en un camino, como lo lee el sitio (site/src/lib/terminado.ts): lo de cada entrada, cuándo se armó el sitio con su
- * cambio y los pasos que recién ahí, o después, empezaron a existir. TRAMOS_TERMINADOS: otro archivo, para las pruebas.
+ * cambio y los pasos que recién ahí empezaron a existir. TRAMOS_TERMINADOS: otro archivo, para las pruebas.
  */
 export function terminadosHistoricos(camino, tramo, archivo = process.env.TRAMOS_TERMINADOS) {
   const todos = archivo ? leer(archivo) : historicos, clave = `${camino}/${tramo}`;
   if (!Object.hasOwn(todos, clave) || !todos[clave].length) return undefined;
-  return todos[clave].map(({ armado, clases, programa }, i, entradas) => {
-    const nuevos = pasosNuevos(entradas.slice(0, i + 1), entradas.slice(i).map((e) => e.despues));
+  return todos[clave].map(({ armado, clases, programa, despues }, i, entradas) => {
+    const nuevos = pasosNuevos([...entradas.slice(0, i + 1), ...entradas.slice(0, i).map((e) => e.despues)], despues);
     return { armado, clases, programa, ...(Object.keys(nuevos).length ? { nuevos } : {}) };
   });
 }
 
-/** Los pasos que piden los de después y no existían antes. De una clase que ya estaba y no se pedía, para profundizar, no se sabe. */
+/** Los pasos que pide el de después y no pedía ninguno de antes. De una clase que ya estaba y no se pedía, para profundizar, no se sabe. */
 function pasosNuevos(antes, despues) {
   const nuevos = {};
-  for (const { clases } of despues) for (const [n, pasos] of Object.entries(clases)) {
+  for (const [n, pasos] of Object.entries(despues.clases)) {
     if (antes.some((p) => p.programa.includes(Number(n)) && !p.clases[n])) continue;
     const suyos = pasos.filter((x) => !antes.some((p) => p.clases[n]?.includes(x)));
-    if (suyos.length) nuevos[n] = [...new Set([...(nuevos[n] ?? []), ...suyos])];
+    if (suyos.length) nuevos[n] = suyos;
   }
   return nuevos;
 }

@@ -26,7 +26,7 @@ export interface TerminadoHistorico {
   /** Las clases que pedía: número → los ids de sus pasos. */
   clases: Record<string, string[]>;
   programa: number[];
-  /** Los pasos que no existían hasta ese cambio, o hasta uno posterior: con fecha de antes, algo no cierra. */
+  /** Los pasos que no existían hasta ese cambio: con fecha de antes, algo no cierra. */
   nuevos?: Record<string, string[]>;
 }
 
@@ -127,19 +127,20 @@ const mismo = (x: MarcaTerminado, h: TerminadoHistorico) => x.clases.join() === 
 /**
  * La aprobación de quien terminó lo que el tramo pedía antes de un cambio registrado y no la tiene guardada, por ejemplo en dos dispositivos
  * que se juntaron después. Hace falta cada paso de los que se pedían, con una fecha de antes de que se armara el sitio con el cambio (justo
- * en ese momento, ya no). No se supone nada: un paso sin fecha no alcanza. Tampoco si uno que no existía figura hecho antes: ese reloj no
- * sirve. No dice nada de lo que se haya sumado.
+ * en ese momento, ya no). No se supone nada: un paso sin fecha no alcanza. Tampoco si uno figura hecho antes de que existiera, en
+ * cualquiera de los cambios: ese reloj no sirve. No dice nada de lo que se haya sumado.
  */
 export function recuperarTerminado(m: TramoDelPlan, leer: LeerClase, marcas: MarcaTerminado[] = []): MarcaTerminado[] {
-  if (!m.ambito) return [];
-  return (m.terminados ?? []).flatMap((h): MarcaTerminado[] => {
+  const hs = m.terminados ?? [];
+  const fechasDe = (pasos: Record<string, string[]>) => Object.entries(pasos).flatMap(([n, ids]) => {
+    const e = leer(m.ambito!, `${m.id}/${n.padStart(2, "0")}`);
+    return ids.length ? ids.map((p) => (e?.completos.includes(p) ? Date.parse(e.fechas[p] ?? "") : NaN)) : [NaN];
+  });
+  if (!m.ambito || hs.some((h) => fechasDe(h.nuevos ?? {}).some((f) => f < Date.parse(h.armado)))) return [];
+  return hs.flatMap((h): MarcaTerminado[] => {
     if (marcas.some((x) => mismo(x, h))) return [];
-    const fechasDe = (pasos: Record<string, string[]>) => Object.entries(pasos).flatMap(([n, ids]) => {
-      const e = leer(m.ambito!, `${m.id}/${n.padStart(2, "0")}`);
-      return ids.length ? ids.map((p) => (e?.completos.includes(p) ? Date.parse(e.fechas[p] ?? "") : NaN)) : [NaN];
-    });
-    const corte = Date.parse(h.armado), fechas = fechasDe(h.clases), antes = (f: number) => f < corte;
-    if (!fechas.length || !fechas.every(antes) || fechasDe(h.nuevos ?? {}).some(antes)) return [];
+    const fechas = fechasDe(h.clases);
+    if (!fechas.length || !fechas.every((f) => f < Date.parse(h.armado))) return [];
     return [{ fecha: new Date(Math.max(...fechas)).toISOString(), clases: clasesDe(h), programa: h.programa }];
   });
 }

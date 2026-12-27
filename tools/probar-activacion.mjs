@@ -87,7 +87,9 @@ try {
   if (tmp) {
     for (const [cual, { comun, prendido, evaluacion, objetivo }] of Object.entries(VERSIONES)) {
       const { base, caminos } = contenido(join(tmp, "contenido", cual), comun, evaluacion, objetivo);
-      const env = { ...process.env, CAMINOS: caminos.join(), BASES: base, CAPSULAS: "", ATAJOS: "", NIVELES_DE_PRUEBA: prendido ? caminos[0] : "" };
+      const env = { ...process.env, CAMINOS: caminos.join(), BASES: base, CAPSULAS: "", ATAJOS: "", NIVELES_DE_PRUEBA: prendido ? caminos[0] : "", PROGRAMAS_HISTORICOS: join(dir, "programas.json") };
+      // La evaluación de solo algunas clases, como si ya estuviera publicada: sin eso, pediría su mapa de versiones.
+      writeFileSync(env.PROGRAMAS_HISTORICOS, JSON.stringify(evaluacion?.clases ? { publicadas: { "comunes-ficticias/comun": evaluacion.clases } } : {}));
       for (const v of ["CARRERAS", "CONTENT_DIR"]) delete env[v];
       execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", join(tmp, cual)], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
     }

@@ -754,6 +754,7 @@
         "one": "Class {clases}: passed for you.",
         "other": "Classes {clases}: passed for you."
       },
+      "enSuspenso": "You finished what this stage asked for while its assessment was changing. The date still has to be confirmed: if it was before the change, the stage counts as passed; if it was after, you still have to do what was added. What you did is saved. You don’t need to do anything for it to be confirmed.",
       "terminadas": {
         "one": "You finished class {clases}, which that assessment did not include.",
         "other": "You finished classes {clases}, which that assessment did not include."

@@ -1,3 +1,6 @@
 {
-  "$comentario": "Lo que pedía un tramo en un camino hasta que se amplió su evaluación, para no quitarle el aprobado a quien ya había cumplido todo. Por \"<id del camino>/<tramo>\", una entrada por cambio: hasta es cuándo salió publicado el cambio (el campo armado de version.json), evaluadas son las clases que cubría la evaluación y clases son las demás que pedía, con los ids de sus pasos. Las escribe tools/programa-historico.mjs: ver docs/evaluacion.md, «El aprobado combinado»."
+  "$comentario": "Lo que pedía un tramo en un camino hasta que se amplió su evaluación, para no quitarle el aprobado a quien ya había cumplido todo. Por \"<id del camino>/<tramo>\", una entrada por ampliación: de y a son las versiones del mapa; ambito, el camino o la base donde está escrito el tramo; hasta, cuándo salió publicada (con provisoria, una fecha de antes, hasta que se sepa); evaluadas, las clases que cubría la evaluación, y clases, las demás que pedía, con los ids de sus pasos. Las escribe tools/programa-historico.mjs. publicadas: por \"<id del camino o la base>/<tramo>\", las clases de una evaluación ya publicada que cubre solo algunas. Se saca cuando su mapa esté publicado con esa versión como sin_version. Ver docs/evaluacion.md, «Ampliar una evaluación».",
+  "publicadas": {
+    "ciberseguridad/seguridad-agentes": [1, 2, 3, 4, 5, 6, 7]
+  }
 }

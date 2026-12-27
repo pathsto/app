@@ -63,6 +63,15 @@ export const aprox = (min: number) => duracion(redondear(min));
 /** Con el artículo que concuerda: "unos 15 min", "unas 2 h" (en inglés, "about 15 min"). */
 export const unos = (min: number, t: T = CASTELLANO) => t(redondear(min) < 60 ? "aprox.min" : "aprox.h", { t: aprox(min) });
 
+/** El tiempo de un desafío, tal como se declara: "alrededor de 1 hora y 15 minutos". */
+export function alrededor(min: number, t: T = CASTELLANO): string {
+  const h = Math.floor(min / 60), m = min % 60, minutos = t("tiempo.minutos", { n: m }), horas = t("tiempo.horas", { n: h });
+  return t("tiempo.alrededor", { t: !h ? minutos : !m ? horas : t(m === 30 ? "tiempo.yMedia" : "tiempo.yMinutos", { horas, minutos }) });
+}
+
+/** El de una clase: desde una hora, a la media hora más cercana. 207 → "alrededor de 3 horas y media". */
+export const alrededorDeClase = (min: number, t: T = CASTELLANO) => alrededor(min < 60 ? min : Math.round(min / 30) * 30, t);
+
 /** Redondea una estimación para no prometer precisión que no tiene: de 5 en 5 desde los 10 minutos. */
 export function redondear(min: number): number {
   if (min < 10) return Math.max(1, Math.round(min));

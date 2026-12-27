@@ -237,8 +237,11 @@
     "porEscribir": "not written yet"
   },
   "tiempo": {
-    "horas": "about {n} hours",
-    "minutos": "{n} minutes"
+    "alrededor": "about {t}",
+    "minutos": { "one": "{n} minute", "other": "{n} minutes" },
+    "horas": { "one": "{n} hour", "other": "{n} hours" },
+    "yMedia": "{horas} 30 minutes",
+    "yMinutos": "{horas} {minutos}"
   },
   "aprox": {
     "min": "about {t}",

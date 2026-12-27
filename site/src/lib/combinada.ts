@@ -5,7 +5,7 @@
 // Quien no tiene la marca la recupera con lo guardado, si todo es de antes del cambio (programas-historicos.json).
 // Es parte del avance: viaja con «Llevar mi avance» y se borra con lo demás.
 // Sin el sitio, así se prueba con node --test (tools/combinada.test.mjs).
-import { aprobacionQueVale, aprobadaHistorica, faltaParaAprobar, fechaDeAprobacion, textoTramo, usaEvaluacion, type DatosEvaluacion, type ReglaEvaluacion } from "./aprobacion.ts";
+import { aprobadaEntera, aprobacionQueVale, aprobadaHistorica, faltaParaAprobar, fechaDeAprobacion, textoTramo, usaEvaluacion, type DatosEvaluacion, type ReglaEvaluacion } from "./aprobacion.ts";
 import { loQuePide, type TramoDelPlan } from "./terminado.ts";
 import type { T } from "./traductor.ts";
 
@@ -66,11 +66,11 @@ export function juntarCombinada(...listas: MarcaCombinada[][]): MarcaCombinada[]
 
 /**
  * La marca para guardar, si hoy aprobó la evaluación de una parte y terminó las demás clases que pide el tramo. Quien tiene una
- * aprobación histórica no la necesita: esa ya conserva el tramo.
+ * aprobación histórica o del tramo entero no la necesita: esa ya conserva el tramo, y no dice que se hayan evaluado esas clases.
  */
 export function marcaDeHoy(m: TramoConEvaluacion, leer: LeerClase, datos: DatosEvaluacion | undefined, ahora = new Date()): MarcaCombinada | null {
   const cubre = m.evaluacion?.clases;
-  if (!m.ambito || !usaEvaluacion(m.evaluacion) || !cubre?.length || !datos || aprobadaHistorica(datos) || faltaParaAprobar(m.evaluacion, datos).length) return null;
+  if (!m.ambito || !usaEvaluacion(m.evaluacion) || !cubre?.length || !datos || aprobadaHistorica(datos) || aprobadaEntera(m.evaluacion, datos) || faltaParaAprobar(m.evaluacion, datos).length) return null;
   const { piden, sinPublicar } = loQuePide(m);
   const resto = piden.filter((c) => !cubre.includes(c.numero) && !m.profundizar?.includes(c.numero));
   // sinPublicar cuenta también las que cubre la evaluación, que no hace falta terminar.

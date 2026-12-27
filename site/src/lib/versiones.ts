@@ -155,13 +155,14 @@ export function loQueCuenta(r: ReglaEvaluacion, vf: Intento[], intentos: Intento
     return { vf: vf.filter(cuenta), intentos: intentos.filter(cuenta) };
   }
   const ultima = n ?? p.versiones.length - 1, a = p.versiones[ultima], regla = n === undefined ? r : reglaDeVersion(a);
-  const sirve = (posibles: Version[], i: Intento | IntentoLista) => posibles.length > 0 && cubriaLoDeHoy(regla, i) !== false && posibles.every((v) => enOrden(p, v.version) <= ultima && cubriaLoDe(regla, v));
+  // Dice que cubría el tramo entero y no su versión, y pudo ser una que cubría algunas clases o de cuando el sitio ya la anotaba: no es
+  // ninguna de las que se conocen, y no se sabe qué cubría.
+  const deNinguna = (posibles: Version[], i: Intento | IntentoLista) => i.cubre === "todo" && ("caso" in i ? versionDicha(i) : i.version) === undefined && posibles.some((v) => v.clases?.length || !sinDecir(p).includes(v));
+  const sirve = (posibles: Version[], i: Intento | IntentoLista) => posibles.length > 0 && !deNinguna(posibles, i) && cubriaLoDeHoy(regla, i) !== false && posibles.every((v) => enOrden(p, v.version) <= ultima && cubriaLoDe(regla, v));
   const seSabe = (posibles: Version[]) => posibles.every((v) => !!clasesDe(v) && alcanza(regla, clasesDe(v)!));
   const conLoSuyo = <X extends Intento | IntentoLista>(i: X, sabe: boolean): X => (i.cubre === undefined && sabe ? { ...i, cubre: cubreDe(regla) } : i);
-  const pruebas = (i: Intento) => {
-    const posibles = versionesDePrueba(p, i);
-    return posibles.length || i.version !== undefined ? posibles : p.versiones.filter((v) => v.prueba);
-  };
+  // Una que no coincide con ninguna no cuenta: no se sabe qué criterios tenía.
+  const pruebas = (i: Intento) => versionesDePrueba(p, i);
   // Si de una de las dos no se sabe qué clases medía: todas las que pudo ser cubrían el tramo entero, como la regla, con los mismos criterios.
   const deEnteroAEntero = (posibles: Version[]) => !regla.clases?.length && posibles.every((v) => !v.clases?.length && criteriosIdenticos(v, a) && (mideLoDe(v, a) || sinComparar(v, a)));
   return {

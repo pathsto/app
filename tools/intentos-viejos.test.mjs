@@ -261,6 +261,32 @@ test("si no se sabe qué clases cubría una evaluación del tramo entero, sus in
   }
 });
 
+test("un intento que no es de ninguna versión conocida no cuenta como si fuera de todas", () => {
+  const siete = de(1, 7), si = { vf: [prueba(5, { cubre: siete, version: "1" })], intentos: casos(5, { cubre: siete }, "1") }, viejo = { cubre: "todo" };
+  // Dicen el tramo entero y no su versión, y las versiones anotadas cubren algunas clases: son de antes de la primera. Sumar el mapa no los hace valer.
+  for (const [que, versiones, sin] of [["una parcial", [version("1", siete, { tramo: siete })]], ["dos parciales", [version("1", siete, { tramo: siete }), version("2", siete, { tramo: siete })], "2"],
+    // Tampoco son de la 2: desde la 1, el sitio anota la versión.
+    ["una entera en el medio", [version("1", siete, { tramo: siete }), version("2", de(1, 15)), version("3", siete, { tramo: siete })]]]) {
+    const r = conVersiones(versiones, sin);
+    assert.deepEqual(entrar(r, { vf: [prueba(1, viejo)], intentos: casos(1, viejo) }).marcas, [], que);
+    assert.deepEqual(entrar(r, { vf: [prueba(1, viejo)], intentos: si.intentos }).falta, ["verdadero-falso"], que);
+    assert.deepEqual(entrar(r, { vf: si.vf, intentos: casos(1, viejo) }).falta, ["casos"], que);
+    assert.deepEqual(entrar(r, si).falta, [], que);
+  }
+  // Una prueba con otro total no es de ninguna: no se sabe qué criterios tenía, tampoco de tramo entero a tramo entero.
+  for (const mas of [{}, viejo]) {
+    const x = entrar(conVersiones([version("1", de(1, 15))]), { vf: [prueba(1, { total: 12, aprueba: 9, ...mas })], intentos: casos(5, { cubre: "todo" }, "1") });
+    assert.deepEqual([x.falta, x.marcas, x.aviso], [["verdadero-falso"], [], { tipo: "desconocida" }]);
+  }
+});
+
+test("los casos: de una parcial al tramo entero no, y de una entera cuentan las clases que decía, no las de su prueba", () => {
+  const siete = de(1, 7), r = conVersiones([version("1", siete, { tramo: siete }), version("2", de(1, 15))]);
+  assert.deepEqual(entrar(r, { vf: [prueba(5, { cubre: "todo", version: "2" })], intentos: casos(1, {}, "1") }).falta, ["casos"]);
+  const p = posicionesPara({ sin_version: "1", versiones: [{ ...version("1", de(1, 3), { tramo: de(1, 15) }), entero: true }, version("2", siete, { tramo: siete })] }, false);
+  assert.deepEqual(entrar({ ...reglaDeVersion(p.versiones[1]), posiciones: p }, { vf: [prueba(5, { cubre: siete, version: "2" })], intentos: casos(1, { cubre: "todo" }, "1") }).falta, []);
+});
+
 test("si el plan se achica hasta lo que cubría la evaluación, quien la aprobó sigue aprobado, también si después crece", () => {
   const antes = todo(1, de(1, 14)), { marcas } = entrar(cubre(de(1, 14)), antes), corto = cubre(undefined, { todas: de(1, 14) });
   for (const datos of [{ ...antes, marcas }, { ...antes, marcas: [] }, { marcas }]) {

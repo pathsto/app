@@ -726,7 +726,6 @@
         "other": "La evaluación cubre {clases}, pero por ahora solo están escritas {escritas}."
       },
       "fuera": "Hasta que haya más clases, la práctica deja afuera estos criterios:",
-      "nada": "Hasta que haya más clases, la práctica no tiene criterios que ya se hayan enseñado.",
       "aprobar": "Para aprobar el tramo siguen contando todos los criterios: si ya sabés todo, podés hacer la prueba completa."
     },
     "descripcion": "Evaluación de {materia}: comprobá por tu cuenta lo que aprendiste, sin profesor. {objetivo}"

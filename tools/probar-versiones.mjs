@@ -205,6 +205,12 @@ async function probar(navegador, base, pre, width, caso) {
   await estado(D, "de una versión desconocida", true, DICE.desconocida);
   await D.context().close();
 
+  // El caso con la lista de antes y la variante con la de hoy: no cumplen juntos ninguna de las dos, en ninguna página.
+  const M = await abrir({ ...APROBO, [`${CLAVE}:intentos`]: { intentos: [intento("A", 18), intento("A2", 1, [0, 1, 3, 4], { id: "nuevo-A2~v2" })] } });
+  await estado(M, "un caso de cada versión", false, DICE.anterior);
+  assert.equal(await leer(M, "aprobada"), null, `${caso}: no se guarda una aprobación`);
+  await M.context().close();
+
   // El borrador de antes sigue en la lista de hoy, cada frase en su casilla. La de la que ya no está se lee aparte.
   const E = await abrir({ [`${CLAVE}:borrador`]: { caso: "A", confianza: [2, 4], marcadas: [0, 3, 4], frases: { 0: frase(0), 3: frase(3), 4: frase(4) } } });
   const viejo = await leer(E, "borrador"), frases = (p) => p.locator("[data-frase]").evaluateAll((xs) => xs.map((x) => x.value));

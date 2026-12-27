@@ -300,7 +300,7 @@ async function probar(navegador, base, pre, width, caso) {
   // La pasa: sale el aviso. Si queda una clase nueva, vuelve al de las clases.
   await ir(D, "prendido/tramos/comun/evaluarte/");
   await D.evaluate((k) => {
-    const { criterios, pares: [{ caso, variante }] } = JSON.parse(document.querySelector("[data-regla]").dataset.regla);
+    const { criterios, pares: [{ caso, variante }] } = JSON.parse(document.querySelector("[data-evaluacion-datos]").textContent).regla;
     const casillas = Object.fromEntries(criterios.flatMap((c) => c.logrado).map((n) => [n, "porque sí"]));
     localStorage.setItem(k, JSON.stringify({ intentos: [caso, variante].map((c, i) => ({ id: `intento-${c}`, caso: c, fecha: new Date(Date.now() - (5 - i * 2) * 86_400_000).toISOString(), casillas, confianza: [], cubre: "todo" })) }));
   }, `${EVALUACION}:intentos`);

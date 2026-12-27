@@ -966,18 +966,17 @@ const anterioresDe = (camino: string, tramo: string): { anteriores?: import("./c
 /**
  * Para la página de una clase y las de la evaluación: los caminos que aprueban su tramo al terminar las clases que piden, y lo que
  * pide cada uno (terminado.ts). También los que además piden una evaluación que cubre solo algunas, o la pidieron antes, con
- * esa evaluación (combinada.ts). undefined si ninguno. conTodas: también los que piden una que cubre el tramo entero, para que
+ * esa evaluación (combinada.ts). conTodas: también los que piden una que cubre el tramo entero, para que
  * Evaluarte lea la marca de quien aprobó cuando cubría menos.
  */
-export function terminadosDe(materia: Materia, conTodas = false): string | undefined {
-  const lista = carreras().flatMap((c) => {
+export function terminadosDe(materia: Materia, conTodas = false): import("./evaluacion-en-pagina").TramoDelCamino[] {
+  return carreras().flatMap((c) => {
     const m = materias(c).find((x) => x.id === materia.id && x.ambito === materia.ambito);
     if (!m) return [];
     const regla = reglaEvaluacion(m), anteriores = anterioresDe(c.id, m.id), conRegla = usaEvaluacion(regla);
     if (conRegla && !conTodas && !regla.clases?.length && !anteriores.anteriores) return [];
     return [{ camino: c.id, id: m.id, ambito: m.ambito, clasesEnPrograma: m.clases.length, clases: m.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, numero: x.numero, pasos: clase(m, x).pasos.length })), ...(m.clases.some(esProfunda) ? { profundizar: m.clases.filter(esProfunda).map((x) => x.numero) } : {}), ...(conRegla ? { evaluacion: regla, ...anteriores } : {}) }];
   });
-  return lista.length ? JSON.stringify(lista) : undefined;
 }
 
 /**

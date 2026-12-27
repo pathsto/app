@@ -115,7 +115,7 @@ async function probar(navegador, base, pre, publicar, donde) {
   publicar("corregida");
   const page = await abrir();
   await page.goto(`${base}${pre}/${RUTA}evaluarte/`);
-  const regla = JSON.parse(await page.locator("[data-regla]").getAttribute("data-regla"));
+  const regla = JSON.parse(await page.locator("[data-evaluacion-datos]").textContent()).regla;
   assert.deepEqual(regla.clases, HASTA_7);
   const casillas = Object.fromEntries(regla.criterios.flatMap((c) => c.logrado).map((n) => [n, "porque sí"])), [{ caso, variante }] = regla.pares;
   const vf = (dias, aprobado, cubre = "todo") => ({ fecha: hace(dias), puntaje: aprobado ? 28 : 0, total: 28, aprueba: 23, criterios: 7, minimo: 2, aprobado, ...(cubre ? { cubre } : {}) });

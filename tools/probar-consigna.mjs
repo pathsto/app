@@ -117,7 +117,7 @@ async function probar(navegador, base, pre, width, caso) {
   assert.deepEqual(await avisanLosIntentos(page), [false, true, false], `${caso}: los tres intentos`);
   await resolver(page, "A", "frase de hoy");
   assert.equal(await avisaElUltimo(page), false, `${caso}: el caso A no cambió`);
-  const hoy = (await leer(page, INTENTOS)).intentos.slice(2), consignas = JSON.parse(await page.locator("[data-casos]").getAttribute("data-casos"));
+  const hoy = (await leer(page, INTENTOS)).intentos.slice(2), consignas = JSON.parse(await page.locator("[data-evaluacion-datos]").textContent()).casos;
   assert.deepEqual(hoy.map((i) => /~c([0-9a-f]{8})$/.exec(i.id)?.[1]), ["A2", "A"].map((id) => consignas.find((c) => c.id === id).consigna), `${caso}: cada uno con la huella de su caso`);
   assert.deepEqual((await leer(page, INTENTOS)).intentos.slice(0, 2), importados.intentos, `${caso}: los viejos no se tocan`);
   assert.equal((await avisaElAvance(page)).length, 1, `${caso}: Mi avance avisa una sola vez por caso`);

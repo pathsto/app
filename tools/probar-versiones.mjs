@@ -13,6 +13,7 @@ import { raiz } from "./carrera.mjs";
 import { huellaJson, huellaMd } from "./idiomas.mjs";
 import { versionar } from "./versionar-evaluacion.mjs";
 import { apiFalsa } from "./fixtures/api-falsa.mjs";
+import { jsonEnScript } from "../site/src/lib/json-en-script.ts";
 
 const [armado, soloMotor] = process.argv.slice(2);
 const dir = armado ? resolve(armado) : mkdtempSync(join(raiz, "site", "dist-prueba-"));
@@ -229,12 +230,12 @@ async function probar(navegador, base, pre, width, caso) {
   let sacar = [];
   await N.route(`**/${EVALUARTE}`, async (ruta) => {
     const r = await ruta.fetch(), html = await r.text();
-    await ruta.fulfill({ response: r, body: html.replace(/data-regla="([^"]*)"/, (_, x) => {
-      const regla = JSON.parse(x.replaceAll("&quot;", '"').replaceAll("&#34;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&")), [antes, hoy] = regla.posiciones.versiones;
+    await ruta.fulfill({ response: r, body: html.replace(/(?<=<script[^>]* data-evaluacion-datos[^>]*>)[^<]*/, (x) => {
+      const datos = JSON.parse(x), [antes, hoy] = datos.regla.posiciones.versiones;
       antes.criterios[1].logrado = ["c05"];
       antes.ids = antes.ids.map((id) => (sacar.includes(id) ? `x-${id}` : id));
       Object.assign(antes.prueba, { criterios: [...hoy.prueba.criterios, "vf-sacado"], clases: hoy.prueba.clases, sorteados: 1 });
-      return `data-regla="${JSON.stringify(regla).replaceAll("&", "&amp;").replaceAll('"', "&quot;")}"`;
+      return jsonEnScript(datos);
     }) });
   });
   await N.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [`${CLAVE}:borrador`, { caso: "A", confianza: [], marcadas: [4], frases: { 4: frase(4) }, sueltas: ["otra frase"] }]);

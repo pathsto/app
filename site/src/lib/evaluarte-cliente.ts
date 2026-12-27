@@ -92,8 +92,9 @@ function evaluacionAcotada(historico: AlcanceHistorico, clave: string | null, re
   }
   if (clave && nuevas.length) escribir(clave, { marcas: juntarMarcas(guardado.aprobadas, nuevas) });
   const aprobadas = [...leido.aprobadas, ...nuevas];
-  // La prueba de una aprobación que dice «todo», o que no dice nada, es de la lista de entonces, como los intentos.
-  const avisoPrueba = avisoDePrueba(regla, leido.vf, aprobadas.map((m) => (m.prueba && !Array.isArray(m.prueba.cubre) ? { ...m, prueba: { ...m.prueba, cubre: historico.clases } } : m)), leido.intentos);
+  // La prueba de una aprobación que dice «todo», o que no dice nada, es de la lista de entonces, como los intentos. Sin versiones con qué compararla, solo si conAlcance la reconoció.
+  const seCompara = !!regla.posiciones?.versiones.length;
+  const avisoPrueba = avisoDePrueba(regla, leido.vf, aprobadas.map((m) => (m.prueba && !Array.isArray(m.prueba.cubre) && (seCompara || m.clases?.length) ? { ...m, prueba: { ...m.prueba, cubre: historico.clases } } : m)), leido.intentos);
   return datosDeHoy(regla, leido.vf, leido.intentos, aprobadas, avisoPrueba);
 }
 

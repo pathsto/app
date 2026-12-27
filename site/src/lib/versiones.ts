@@ -257,12 +257,17 @@ export function avisoDePrueba(r: ReglaEvaluacion | undefined, vf: Intento[], apr
   return duda || !anterior ? { tipo: "desconocida" } : { tipo: "anterior", clases: anterior.prueba!.clases ?? [] };
 }
 
-/** Lo mismo sin versiones: si ninguna de las que aprobó cuenta para la de hoy, qué clases dice la última que cubría, o que no se sabe. */
+/**
+ * Lo mismo sin versiones: si ninguna de las que aprobó cuenta para la de hoy, las clases de la que más cubría, o que no se sabe. Las dice
+ * la prueba; si no, su aprobación, siempre que esté comprobada.
+ */
 function avisoSinVersiones(r: ReglaEvaluacion, vf: Intento[], aprobadas: MarcaAprobada[], intentos: IntentoLista[]): AvisoPrueba | undefined {
-  const suyas = [...vf.filter((i) => i?.aprobado), ...aprobadas.flatMap((m) => (m.prueba ? [{ ...m.prueba, ...(m.clases ? { cubre: m.clases } : {}), aprobado: true } as Intento] : []))];
-  if (!suyas.length || loQueCuenta(r, [...vf, ...suyas], intentos, aprobadas).vf.some((i) => i.aprobado)) return undefined;
-  const ultima = suyas.filter((i) => Array.isArray(i.cubre)).sort((a, b) => Date.parse(b.fecha) - Date.parse(a.fecha))[0];
-  return ultima ? { tipo: "anterior", clases: ultima.cubre as number[] } : { tipo: "desconocida" };
+  const nombra = (x: unknown): x is number[] => Array.isArray(x) && x.length > 0;
+  const guardadas = aprobadas.flatMap((m) => (m.prueba ? [{ ...m.prueba, ...(!nombra(m.prueba.cubre) && nombra(m.clases) && !m.sinCubre ? { cubre: m.clases } : {}), aprobado: true } as Intento] : []));
+  const suyas = [...vf.filter((i) => i?.aprobado), ...guardadas], cuenta = (xs: Intento[]) => loQueCuenta(r, xs, intentos, aprobadas).vf.some((i) => i.aprobado);
+  if (!suyas.length || cuenta(vf) || cuenta([...vf, ...guardadas])) return undefined;
+  const mayor = suyas.flatMap((i) => (nombra(i.cubre) ? [i.cubre] : [])).sort((a, b) => b.length - a.length)[0];
+  return mayor ? { tipo: "anterior", clases: mayor } : { tipo: "desconocida" };
 }
 
 /** Lo que mira la regla de hoy: los intentos que cuentan para ella (loQueCuenta), y si había otros que no. */

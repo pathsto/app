@@ -198,10 +198,13 @@ async function probar(navegador, base, pre, publicar, donde) {
 
   // La histórica y una aprobación de las clases 1 a 10: las páginas dicen 1 a 10, con esa evaluación y después de ampliarla.
   const de10 = { [MARCA]: { marcas: [...C[MARCA].marcas, { ...C[MARCA].marcas[0], clases: HASTA_10, prueba: { ...C[MARCA].marcas[0].prueba, cubre: HASTA_10 } }] } }, i = await abrir(de10);
+  const deLas10 = t.version.replace("7", "10");
   for (const [cual, evaluacion] of [["intermedia", new RegExp(`^${t.clases("1 a 10")}`)], ["ampliada", t.hasta10]]) {
     publicar(cual);
     const lista = await ver(i, `con una de 1 a 10, ${cual}`, { evaluacion, ok: true, estado: "aprobada", conservaElTramo: true });
-    assert.equal(lista.trim(), `${t.hasta10}.`, donde);
+    // Ampliada, el aviso de la prueba dice las mismas clases, y no las de la histórica.
+    if (cual === "intermedia") assert.equal(lista.trim(), `${t.hasta10}.`, donde);
+    else assert.ok(lista.trim().startsWith(`${t.hasta10}. ${deLas10}`), `${donde}: ${lista}`);
     assert.deepEqual(await leer(i), de10);
   }
   // d con la intermedia: no la aprueba. Un intento que no dice qué cubría se guarda en la aprobación sin decirlo.

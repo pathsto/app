@@ -24,7 +24,7 @@ const CRECIO = conMapa([VIEJA, HOY], "2");
 /** Lo que se guarda y lo que se ve en un tramo de 16 clases, con el mapa o sin él. terminadas: cuántas clases. */
 function leer(regla, { vf = [], intentos = [], marcas = [], terminadas = 0 }) {
   const nuevas = marcasConVersiones(regla, vf, intentos, marcas), guardadas = nuevas ?? marcas;
-  const datos = datosDeHoy(regla, vf, intentos, guardadas, avisoDePrueba(regla, vf, guardadas));
+  const datos = datosDeHoy(regla, vf, intentos, guardadas, avisoDePrueba(regla, vf, guardadas, intentos));
   const clases = hasta(16).map((numero) => ({ id: `t/${numero}`, numero, pasos: 1 }));
   const plan = [{ id: "t", titulo: "T", paso: 1, requiere: [], href: "/t/", ambito: "x", clasesEnPrograma: 16, clases, evaluacion: regla }];
   const { estado } = avanceDeCarrera(plan, (_, clase) => Number(Number(clase.split("/")[1]) <= terminadas), () => datos).get("t");

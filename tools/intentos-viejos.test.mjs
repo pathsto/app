@@ -2,7 +2,7 @@
 // cuenta si la evaluación cambió»). Un intento vale para lo que cubría; una aprobación guardada se conserva. Los datos son inventados.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { faltaParaAprobar, marcasNuevas } from "../site/src/lib/aprobacion.ts";
+import { conAlcance, faltaParaAprobar, marcasNuevas } from "../site/src/lib/aprobacion.ts";
 import { avanceDeCarrera } from "../site/src/lib/avance.ts";
 import { juntar, leerArchivo } from "../site/src/lib/llevar.ts";
 import { colaDeRepaso, resultadosCasos } from "../site/src/lib/repaso.ts";
@@ -26,7 +26,7 @@ const todo = (dia, clases) => ({ vf: [prueba(dia, { cubre: clases })], intentos:
 /** Lo que hace el sitio al entrar: guarda lo que haya que guardar y dice cómo queda el tramo. Son 15 clases, sin terminar. */
 function entrar(regla, { vf = [], intentos = [], marcas = [] }) {
   const nuevas = marcasConVersiones(regla, vf, intentos, marcas), guardadas = nuevas ?? marcas;
-  const datos = datosDeHoy(regla, vf, intentos, guardadas, avisoDePrueba(regla, vf, guardadas));
+  const datos = datosDeHoy(regla, vf, intentos, guardadas, avisoDePrueba(regla, vf, guardadas, intentos));
   const plan = [{ id: "t", titulo: "T", paso: 1, requiere: [], href: "/t/", ambito: "x", clasesEnPrograma: 15, clases: de(1, 15).map((numero) => ({ id: `t/${numero}`, numero, pasos: 1 })), evaluacion: regla }, { id: "sigue", titulo: "S", paso: 2, requiere: ["t"], href: "/s/", ambito: "x", clasesEnPrograma: 1, clases: [{ id: "s/1", numero: 1, pasos: 1 }] }];
   const avance = avanceDeCarrera(plan, () => 0, (_, id) => (id === "t" ? { desafios: [], ...datos } : undefined)), a = avance.get("t");
   return { falta: faltaParaAprobar(regla, datos), marcas: guardadas, estado: a.estado, tramo: a.tramo?.aprobado, sinAlcance: !!a.sinAlcance, habilita: avance.get("sigue").estado === "disponible", aviso: datos.avisoPrueba };
@@ -306,6 +306,31 @@ test("el plan creció y un intento decía «tramo entero»: sin mapa no cuenta y
   assert.deepEqual(entrar(mapa, { vf: datos.vf, intentos: casos(5, { cubre: siete }, "2") }).falta, [], "cada parte cuenta para esas clases");
   // Sin mapa, si dice qué clases cubría, el aviso las nombra.
   assert.deepEqual(entrar(cubre(de(1, 10)), todo(1, siete)).aviso, { tipo: "anterior", clases: siete });
+});
+
+test("sin versiones, el aviso no dice qué clases medía una prueba si no está comprobado", () => {
+  const siete = de(1, 7), diez = de(1, 10), marca = (mas, suya = {}) => ({ fecha: DIA(2), prueba: { fecha: DIA(1), puntaje: 16, total: 20, aprueba: 16, ...suya }, ...mas });
+  // Un tramo que decía cubrir de más, sin comprobar o con otra prueba: no se sabe, y Mi avance lo dice.
+  for (const m of [marca({ sinCubre: true }, { criterios: 7 }), marca({}, { total: 28 }), marca({})]) {
+    const { aprobadas } = conAlcance({ clases: siete, prueba: { total: 20, criterios: 7, aprueba: 16 } }, { vf: [], intentos: [], aprobadas: [m] });
+    const x = entrar(cubre(siete), { marcas: aprobadas });
+    assert.deepEqual([x.estado, x.sinAlcance, x.aviso], ["aprobada", true, DESCONOCIDA]);
+  }
+  // Una aprobación sin comprobar nombra las clases de la regla, no las de la prueba. Con una del tramo entero, sigue la frase de que no se sabe.
+  assert.deepEqual(entrar(cubre(diez), { marcas: [marca({ clases: siete, sinCubre: true })] }).aviso, DESCONOCIDA);
+  const dos = entrar(cubre(diez), { marcas: [marca({ clases: siete, sinCubre: true }), marca({ sinCubre: true })] });
+  assert.deepEqual([dos.estado, dos.sinAlcance, dos.aviso], ["aprobada", true, DESCONOCIDA]);
+  // Comprobada, sí. Si la prueba dice más clases que su aprobación, van las de la prueba; y si hay varias, la que más cubría.
+  const quince = cubre(de(1, 14)), aviso = (...marcas) => entrar(quince, { marcas }).aviso;
+  assert.deepEqual(aviso(marca({ clases: siete })), { tipo: "anterior", clases: siete });
+  assert.deepEqual(aviso(marca({ clases: siete }, { cubre: diez })), { tipo: "anterior", clases: diez });
+  assert.deepEqual(aviso(marca({ clases: diez }), marca({ clases: siete }, { fecha: DIA(5) })), { tipo: "anterior", clases: diez });
+  // La prueba cuenta para la de hoy: no hay aviso, aunque la aprobación guarde una del tramo entero.
+  const cuenta = entrar(cubre(siete), { vf: [prueba(1)], marcas: [marca({}, { cubre: "todo" })] });
+  assert.deepEqual([cuenta.falta.includes("verdadero-falso"), cuenta.aviso], [false, undefined]);
+  // Los casos también muestran que la evaluación cambió: ahí una prueba que no dice qué cubría no cuenta, y se avisa.
+  const conCasos = entrar(cubre(diez), { vf: [prueba(1)], intentos: casos(1, { cubre: siete }) });
+  assert.deepEqual([conCasos.falta, conCasos.aviso], [LAS_DOS, DESCONOCIDA]);
 });
 
 test("sin marca, conserva el tramo solo quien cumplió entera una versión anterior que se sabe cuál es", () => {

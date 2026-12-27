@@ -109,8 +109,9 @@ async function probar(navegador, base, commit, pre, width, caso) {
     const texto = await p.locator("main").innerText();
     assert.doesNotMatch(texto, /desafiar\.sh|Docker|\bagente\b|\bagent\b/i, `${caso}: nada de los desafíos con pruebas, y dice «asistente»`);
     assert.ok(texto.includes(en ? "Don’t paste personal data or secrets." : "No pegues datos personales ni secretos."), caso);
-    assert.ok(texto.indexOf(en ? "It doesn’t decide whether you did it" : "No decide si lo lograste") < texto.indexOf(en ? "When you finish, copy" : "Cuando termines, copiá"), `${caso}: antes del texto para copiar dice que el asistente da pistas y no decide`);
-    for (const x of en ? ["You don’t need an assistant.", "do that before you open the solution: it’s further down."] : ["No hace falta un asistente.", "hacelo antes de abrir la solución: está más abajo."]) assert.ok(texto.indexOf(x) > 0 && texto.indexOf(x) < texto.indexOf(en ? "I’ve tried it" : "Ya lo intenté"), `${caso}: antes del plegado, «${x}»`);
+    const aviso = texto.indexOf(en ? "Your assistant can review your finished work and give you a hint if something is missing. It doesn’t decide whether you did it" : "Tu asistente puede revisar tu trabajo terminado y darte una pista si falta algo. No decide si lo lograste"), copiar = texto.indexOf(en ? "When you finish, copy" : "Cuando termines, copiá");
+    assert.ok(aviso > 0 && aviso < copiar, `${caso}: antes del texto para copiar dice que el asistente da pistas y no decide`);
+    for (const x of en ? ["This is enough to know whether you did it. You don’t need an assistant.", "do that before you open the solution: it’s further down."] : ["Con esto alcanza para saber si lo lograste. No hace falta un asistente.", "hacelo antes de abrir la solución: está más abajo."]) assert.ok(texto.indexOf(x) > 0 && texto.indexOf(x) < texto.indexOf(en ? "I’ve tried it" : "Ya lo intenté"), `${caso}: antes del plegado, «${x}»`);
     assert.equal(await p.locator("[data-copiar] textarea").inputValue(), original, `${caso}: el texto del cuadro`);
     const enlaces = await p.locator("main a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     const repo = `https://github.com/ejemplo/carrera-ficticia/blob/${commit}/tramos/contar`;

@@ -22,8 +22,13 @@ export interface MarcaCombinada {
 
 /** Lo que pedía un tramo en un camino hasta que se amplió su evaluación (programas-historicos.json). */
 export interface ProgramaHistorico {
+  /** Las versiones de la evaluación entre las que está el cambio. */
+  de?: string;
+  a?: string;
   /** ISO 8601: cuándo salió publicado el cambio. */
   hasta: string;
+  /** Todavía no se sabe cuándo salió: hasta es una fecha segura de antes. Lo de después queda en suspenso (enSuspenso). */
+  provisoria?: true;
   /** Las clases que cubría la evaluación. */
   evaluadas: number[];
   /** Las demás que pedía, si pedía: número de clase → los ids de sus pasos. */
@@ -95,20 +100,30 @@ export function tramoAprobado(r: ReglaEvaluacion, m: TramoConEvaluacion | undefi
 }
 
 /**
- * Las marcas que se pueden recuperar: había aprobado esa evaluación y hecho cada paso que se pedía, todo con fecha de antes del
- * cambio. Un paso sin fecha, o una aprobación que no dice qué cubría, no alcanza: no se supone nada.
+ * Lo que consta de quien cumplió lo que pedía un programa: aprobó esa evaluación e hizo cada paso, con la fecha de lo último. Un paso
+ * sin fecha, o una aprobación que no dice qué cubría, no alcanza: no se supone nada.
  */
+function cumplio(m: TramoConEvaluacion, p: ProgramaHistorico, leer: LeerClase, datos: DatosEvaluacion | undefined): MarcaCombinada | null {
+  const numerosDe = Object.keys(p.clases).map(Number);
+  const aprobada = (datos?.aprobadas ?? []).filter((x) => !x.historica && !x.sinCubre && p.evaluadas.every((n) => x.clases?.includes(n)) && Number.isFinite(ms(x.fecha))).sort((a, b) => ms(a.fecha) - ms(b.fecha))[0];
+  if (!m.ambito || !aprobada) return null;
+  const fechas = numerosDe.flatMap((n) => {
+    const e = leer(m.ambito!, `${m.id}/${String(n).padStart(2, "0")}`), pasos = p.clases[n];
+    return pasos.length ? pasos.map((paso) => ms(e?.completos.includes(paso) ? e.fechas[paso] : undefined)) : [NaN];
+  });
+  if (!fechas.every(Number.isFinite)) return null;
+  return { fecha: new Date(Math.max(ms(aprobada.fecha), ...fechas)).toISOString(), evaluadas: ordenados(p.evaluadas), terminadas: ordenados(numerosDe) };
+}
+
+/** Si una marca es de lo que pedía un programa: esa evaluación, y por lo menos esas clases. */
+const esDe = (x: MarcaCombinada, p: ProgramaHistorico) => mismas(ordenados(p.evaluadas), x.evaluadas) && Object.keys(p.clases).every((n) => x.terminadas.includes(Number(n)));
+const esDeAntes = (x: MarcaCombinada, p: ProgramaHistorico) => ms(x.fecha) < ms(p.hasta);
+
+/** Las marcas que se pueden recuperar: cumplió lo que se pedía, todo con fecha de antes del cambio. */
 export function marcasRecuperadas(m: TramoConEvaluacion, leer: LeerClase, datos: DatosEvaluacion | undefined): MarcaCombinada[] {
   return (m.anteriores ?? []).flatMap((p): MarcaCombinada[] => {
-    const antes = (fecha: string | undefined) => ms(fecha) < ms(p.hasta), numerosDe = Object.keys(p.clases).map(Number);
-    const aprobada = (datos?.aprobadas ?? []).filter((x) => !x.historica && !x.sinCubre && p.evaluadas.every((n) => x.clases?.includes(n)) && antes(x.fecha)).sort((a, b) => ms(a.fecha) - ms(b.fecha))[0];
-    if (!m.ambito || !aprobada) return [];
-    const fechas = numerosDe.flatMap((n) => {
-      const e = leer(m.ambito!, `${m.id}/${String(n).padStart(2, "0")}`), pasos = p.clases[n];
-      return pasos.length ? pasos.map((paso) => (e?.completos.includes(paso) ? e.fechas[paso] : undefined)) : [undefined];
-    });
-    if (!fechas.every(antes)) return [];
-    return [{ fecha: new Date(Math.max(ms(aprobada.fecha), ...fechas.map(ms))).toISOString(), evaluadas: ordenados(p.evaluadas), terminadas: ordenados(numerosDe) }];
+    const x = cumplio(m, p, leer, datos);
+    return x && esDeAntes(x, p) ? [x] : [];
   });
 }
 
@@ -122,6 +137,24 @@ export interface Combinada {
   fecha: string;
 }
 
+/** Las clases que cubre la evaluación de hoy. */
+const cubreHoy = (m: TramoConEvaluacion, r: ReglaEvaluacion) => ordenados(r.clases?.length ? r.clases : [...m.clases.map((c) => c.numero), ...(m.profundizar ?? [])]);
+
+/**
+ * Si cumplió lo que se pedía antes de ampliar la evaluación, pero no se sabe si fue antes o después del cambio: la fecha del cambio
+ * es provisoria y lo último que hizo es de esa fecha o posterior. Es para quien no tiene el tramo aprobado de otra forma, y lo mira
+ * quien llama. No depende de nada que tenga que hacer: con la fecha efectiva, la próxima página que abra dice si vale.
+ */
+export function enSuspenso(m: TramoConEvaluacion, marcas: MarcaCombinada[], leer: LeerClase, datos: DatosEvaluacion | undefined): boolean {
+  if (!usaEvaluacion(m.evaluacion) || !datos || !faltaParaAprobar(m.evaluacion, datos).length || combinadaQueVale(m, marcas)) return false;
+  const ahora = cubreHoy(m, m.evaluacion);
+  return (m.anteriores ?? []).some((p) => {
+    if (!p.provisoria || !ahora.some((n) => !p.evaluadas.includes(n))) return false;
+    const suya = cumplio(m, p, leer, datos);
+    return [...marcas.filter((x) => esDe(x, p)), ...(suya ? [suya] : [])].some((x) => !esDeAntes(x, p));
+  });
+}
+
 /**
  * La marca que conserva el tramo, si la evaluación de hoy cubre más que la que aprobó. Tiene que ser de antes de que ese cambio
  * saliera publicado, y tener terminadas todas las clases que se pedían entonces: una de después es de una pestaña vieja, y a una de
@@ -129,10 +162,10 @@ export interface Combinada {
  */
 export function combinadaQueVale(m: TramoConEvaluacion, marcas: MarcaCombinada[]): Combinada | undefined {
   if (!usaEvaluacion(m.evaluacion)) return undefined;
-  const ahora = ordenados(m.evaluacion.clases?.length ? m.evaluacion.clases : [...m.clases.map((c) => c.numero), ...(m.profundizar ?? [])]);
+  const ahora = cubreHoy(m, m.evaluacion);
   const vale = marcas.filter((x) => {
     const suyos = (m.anteriores ?? []).filter((p) => mismas(ordenados(p.evaluadas), x.evaluadas));
-    return ahora.some((n) => !x.evaluadas.includes(n)) && (!suyos.length || suyos.some((p) => ms(x.fecha) < ms(p.hasta) && Object.keys(p.clases).every((n) => x.terminadas.includes(Number(n)))));
+    return ahora.some((n) => !x.evaluadas.includes(n)) && (!suyos.length || suyos.some((p) => esDeAntes(x, p) && esDe(x, p)));
   });
   const una = vale.sort((a, b) => Number(!!a.sinCubre) - Number(!!b.sinCubre) || b.evaluadas.length - a.evaluadas.length || ms(a.fecha) - ms(b.fecha))[0];
   return una && { evaluadas: una.sinCubre ? [] : una.evaluadas, terminadas: una.terminadas, ahora, fecha: una.fecha };

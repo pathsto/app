@@ -7,7 +7,7 @@ import { copiar } from "./copiar";
 import { leerRespuestasVf } from "./repaso";
 import { leerEstadoLocal } from "./avance";
 import { claveLocal } from "./local";
-import { combinadaLocal, combinadaQueVale, evaluoLoDeHoy, guardarCombinada, textoCombinada, tramoAprobado, type TramoConEvaluacion } from "./combinada";
+import { combinadaLocal, combinadaQueVale, enSuspenso, evaluoLoDeHoy, guardarCombinada, textoCombinada, tramoAprobado, type TramoConEvaluacion } from "./combinada";
 import { terminadoLocal } from "./terminado";
 import { borradorLocal, listaDe, leerBorrador as comoBorrador, nuevoId, sinNada, VACIO, type Aparte, type Borrador } from "./borrador";
 import { tPagina } from "./textos";
@@ -220,11 +220,13 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     // Aprobó el tramo por terminar las clases, antes de que tuviera evaluación (terminado.ts): no le falta nada.
     const porClases = falta.length > 0 && terminado;
     const listo = !falta.length || porClases;
+    // Cumplió lo que se pedía mientras cambiaba la evaluación, y todavía no se sabe la fecha del cambio.
+    const suspenso = !listo && !conservaElTramo && !entera && !!delCamino && enSuspenso(delCamino, combinadaLocal(camino, materia), claseLocal, { ...datos, desafios: [] });
     const aprobado = tramoAprobado(regla, delCamino, claseLocal, { ...datos, desafios: [] }, terminado || !!conserva);
     // Aprobó la prueba con otra versión: qué cubría, y si la de hoy es opcional o le falta.
     const version = raiz.querySelector<HTMLElement>("#vf-version");
     if (version) {
-      const aviso = combinada ? undefined : datos.avisoPrueba, texto = aviso ? avisoDeHoy(t, aviso, aprobado, falta) : "";
+      const aviso = combinada || suspenso ? undefined : datos.avisoPrueba, texto = aviso ? avisoDeHoy(t, aviso, aprobado, falta) : "";
       if (version.textContent !== texto) version.textContent = texto;
       version.hidden = !texto;
       // Si la de hoy no suma nada, hacerla otra vez es para repasar.
@@ -236,6 +238,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     if (combinada) estado.textContent = !combinada.evaluadas.length ? noSeSabe : `${textoTramo(t, "evaluarte.tramo.historica", combinada.evaluadas)}. ${textoCombinada(t, combinada)}`;
     else if (historica) estado.textContent = historica.clases.length ? textoTramo(t, "evaluarte.tramo.historica", historica.clases) : sinAlcance({ sinCubre: true }, datos.avisoPrueba) ? noSeSabe : t("evaluarte.regla.cuenta");
     else if (porClases) estado.textContent = t("evaluarte.regla.porClases");
+    else if (suspenso) estado.textContent = t("evaluarte.tramo.enSuspenso");
     else if (!falta.length) estado.textContent = antes ? `${regla.clases?.length && !entera ? aprobada : t("evaluarte.regla.cuenta")} ${sinAlcance(antes, datos.avisoPrueba) ? t("evaluarte.regla.sinAlcance") : t("evaluarte.regla.aprobadaAntes", { fecha: fecha(antes.fecha) })}` : aprobada;
     else {
       // «Para aprobar esta materia te falta:» y una lista con un link a cada cosa.

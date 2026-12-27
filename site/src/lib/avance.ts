@@ -92,6 +92,8 @@ export interface AvanceMateria {
   evaluadas?: { clases: number[]; corregida: boolean };
   /** Aprobada con una evaluación que cubría menos y las demás clases terminadas, antes de que se ampliara (combinada.ts). */
   combinada?: Combinada;
+  /** Cumplió lo que se pedía mientras cambiaba la evaluación, y no se sabe si fue antes (combinada.ts). Sigue sin aprobar. */
+  enSuspenso?: true;
   /** Si aprobó la prueba con una versión que no mide todo lo de hoy, o no se sabe con cuál (versiones.ts). */
   avisoPrueba?: AvisoPrueba;
   /** Si sigue aprobada porque terminó las clases que pedía el camino en ese momento: cuándo y qué se sumó, también una evaluación (terminado.ts). */

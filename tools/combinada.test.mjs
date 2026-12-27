@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { claveCombinada, combinadaLocal, guardarCombinada, juntarCombinada, leerCombinada, textoCombinada, tramoAprobado } from "../site/src/lib/combinada.ts";
+import { claveCombinada, combinadaLocal, enSuspenso, guardarCombinada, juntarCombinada, leerCombinada, textoCombinada, tramoAprobado } from "../site/src/lib/combinada.ts";
 import { avanceDeCarrera } from "../site/src/lib/avance.ts";
 import { esDelAvance, juntar } from "../site/src/lib/llevar.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
@@ -160,23 +160,108 @@ test("el registro de lo que se pedía sale del contenido de antes", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "gufa-programa-"));
   t.after(() => rmSync(dir, { recursive: true }));
   const armar = (evaluacion, clases) => {
-    writeFileSync(join(dir, "tramo.json"), JSON.stringify({ evaluacion, clases: clases.map((c) => ({ carpeta: `0${c.numero}-x`, ...c })) }));
+    writeFileSync(join(dir, "tramo.json"), JSON.stringify({ evaluacion: { ...evaluacion, lista_posiciones: { sin_version: "1", versiones: ["1", "2"].map((version) => ({ version, ...(evaluacion.clases ? { clases: evaluacion.clases } : {}) })) } }, clases: clases.map((c) => ({ carpeta: `0${c.numero}-x`, ...c })) }));
     for (const { numero } of clases) { mkdirSync(join(dir, "clases", `0${numero}-x`), { recursive: true }); writeFileSync(join(dir, "clases", `0${numero}-x`, "clase.json"), JSON.stringify({ pasos: PASOS.map((p) => ({ id: p })) })); }
   };
   armar({ clases: [2, 1] }, [{ numero: 1 }, { numero: 2 }, { numero: 3 }, { numero: 4, nivel: "profundizar" }]);
-  assert.deepEqual(programaDe(dir, CAMBIO), { hasta: CAMBIO, evaluadas: [1, 2], clases: { 3: PASOS, 4: PASOS } });
+  assert.deepEqual(programaDe(dir, CAMBIO, false, "c"), { de: "2", a: "3", ambito: "c", hasta: CAMBIO, evaluadas: [1, 2], clases: { 3: PASOS, 4: PASOS } });
   assert.deepEqual(programaDe(dir, CAMBIO, true).clases, { 3: PASOS }, "con los niveles prendidos, sin las de profundizar");
   assert.throws(() => programaDe(dir, "2026-12-20"), /fecha con hora/);
   armar({ clases: [1] }, [{ numero: 1 }, { numero: 2, nivel: "profundizar" }]);
   assert.deepEqual(programaDe(dir, CAMBIO, true).clases, {}, "con la evaluación alcanzaba");
   armar({ clases: [1] }, [{ numero: 1 }, { numero: 2, carpeta: undefined }]);
-  assert.throws(() => programaDe(dir, CAMBIO), /sin publicar \(2\)/);
+  assert.deepEqual(programaDe(dir, CAMBIO).clases, { 2: [] }, "una sin publicar va vacía: con eso no se recupera ninguna marca");
+  // Alguien que las tiene todas de antes del cambio, y un tramo que ya se amplió.
+  const q = quien({ 2: clase(DIA(4)) }, [{ fecha: DIA(3), clases: [1] }]), registro = programaDe(dir, CAMBIO);
+  for (const [clases, n] of [[{ 2: PASOS }, 1], [registro.clases, 0]]) {
+    guardado.clear();
+    entrar(q, tramo([1, 2], { anteriores: [{ ...registro, clases }] }));
+    assert.equal(combinadaLocal("a", "sa").length, n);
+  }
   armar({}, [{ numero: 1 }]);
   assert.throws(() => programaDe(dir, CAMBIO), /no cubría solo algunas/);
   assert.equal(programasHistoricos("ciberseguridad", "toString"), undefined);
   const archivo = join(dir, "h.json");
   writeFileSync(archivo, JSON.stringify({ "a/sa": HISTORIA.anteriores }));
   assert.deepEqual(programasHistoricos("a", "sa", archivo), HISTORIA.anteriores);
+});
+
+// --- Mientras no se sabe cuándo salió publicada la ampliación (fecha provisoria).
+const SEGURA = DIA(18), conFecha = (mas) => ({ anteriores: [{ ...HISTORIA.anteriores[0], ...mas }] });
+const PROVISORIA = conFecha({ hasta: SEGURA, provisoria: true }), EFECTIVA = conFecha({ hasta: CAMBIO });
+/** Entra a la página y dice cómo queda: lo guardado, el estado y si está en suspenso. */
+const pasaPor = (q, m, camino = "a") => { entrar(q, m, camino); return [combinadaLocal(camino, "sa").map((x) => x.fecha), ver(q, m, camino).estado, enSuspenso(m, combinadaLocal(camino, "sa"), leer(q), q.datos)]; };
+/** Terminó la última clase ese día. */
+const terminaEl = (dia) => quien({ ...con(RESTO, DIA(9)), 15: clase(dia) });
+
+test("los cuatro momentos: antes de ampliar, en suspenso, con la fecha efectiva y con sincronización tardía", () => {
+  const vieja = tramo(HASTA_7), nueva = tramo(hasta(15));
+  for (const [dice, dia, seguro, vale] of [["cumplió antes de la provisoria", DIA(9), true, true], ["entre la provisoria y el cambio", DIA(19), false, true], ["después del cambio, en una pestaña vieja", DIA(21), false, false]]) {
+    for (const marca of [true, false]) {
+      guardado.clear();
+      const q = terminaEl(dia), que = `${dice}, ${marca ? "con" : "sin"} la marca`;
+      // 1. Antes: la provisoria no cambia el programa vigente.
+      if (marca) assert.deepEqual(pasaPor(q, { ...vieja, ...PROVISORIA }), [[dia], "aprobada", false], que);
+      const evidencia = JSON.stringify(q);
+      // 2. Ampliada, sin saber cuándo: queda en suspenso solo lo incierto.
+      assert.deepEqual(pasaPor(q, { ...nueva, ...PROVISORIA }), [marca || seguro ? [dia] : [], seguro ? "aprobada" : "en-curso", !seguro], que);
+      // 3. Con la efectiva desaparece, para un lado o para el otro.
+      assert.deepEqual(pasaPor(q, { ...nueva, ...EFECTIVA }), [marca || vale ? [dia] : [], vale ? "aprobada" : "en-curso", false], que);
+      assert.equal(JSON.stringify(q), evidencia, "no se toca lo hecho");
+      // 4. Entra por primera vez recién ahora, desde otro dispositivo.
+      guardado.clear();
+      assert.deepEqual(pasaPor(q, { ...nueva, ...EFECTIVA }), [vale ? [dia] : [], vale ? "aprobada" : "en-curso", false], que);
+    }
+  }
+});
+
+test("los bordes: justo en la fecha provisoria queda en suspenso, y justo en la efectiva es de después", () => {
+  const nueva = tramo(hasta(15)), un = (iso, ms) => new Date(Date.parse(iso) + ms).toISOString();
+  const queda = (dia, m) => { guardado.clear(); return pasaPor(terminaEl(dia), { ...nueva, ...m }).slice(1); };
+  assert.deepEqual([queda(un(SEGURA, -1), PROVISORIA), queda(SEGURA, PROVISORIA)], [["aprobada", false], ["en-curso", true]]);
+  assert.deepEqual([queda(un(CAMBIO, -1), EFECTIVA), queda(CAMBIO, EFECTIVA)], [["aprobada", false], ["en-curso", false]]);
+});
+
+test("en suspenso está solo quien cumplió todo lo que se pedía, y no tiene el tramo aprobado de otra forma", () => {
+  const m = { ...tramo(hasta(15)), ...PROVISORIA }, esta = (q) => { guardado.clear(); return pasaPor(q, m)[2]; };
+  const hechas = { ...con(RESTO, DIA(9)), 15: clase(DIA(19)) };
+  assert.equal(esta(quien(hechas)), true);
+  assert.equal(esta(quien(con(RESTO, DIA(9)), [{ fecha: DIA(19), clases: HASTA_7 }])), true, "lo último fue la evaluación");
+  const no = {
+    "faltaba una clase": quien(con(hasta(14, 8), DIA(19))),
+    "faltaba un paso": quien({ ...hechas, 14: clase(DIA(19), ["leer"]) }),
+    "un paso sin fecha, que después no se podría confirmar": quien({ ...hechas, 14: { completos: PASOS, fechas: { leer: DIA(19) } } }),
+    "no aprobó la evaluación": quien(hechas, []),
+    "no se sabe qué cubría": quien(hechas, [{ fecha: DIA(5), clases: HASTA_7, sinCubre: true }]),
+    "ya aprobó la de hoy": quien(hechas, [{ fecha: DIA(5), clases: HASTA_7 }, { fecha: DIA(21), clases: hasta(15) }]),
+  };
+  for (const [dice, q] of Object.entries(no)) assert.equal(esta(q), false, dice);
+  // Todavía sin ampliar, o si la de hoy no cubre más que la que aprobó, no hay nada incierto.
+  for (const clases of [HASTA_7, hasta(5)]) assert.equal(enSuspenso({ ...tramo(clases), ...PROVISORIA }, [], leer(quien(hechas)), quien(hechas).datos), false);
+  // También la marca de quien ya no tiene lo demás, o de quien no se sabe qué clases evaluó. Volver a la evaluación de antes no deja nada incierto.
+  const sola = [{ fecha: DIA(19), evaluadas: HASTA_7, terminadas: RESTO, sinCubre: true }], nadie = quien({}, []);
+  assert.deepEqual([hasta(15), HASTA_7].map((clases) => enSuspenso({ ...tramo(clases), ...PROVISORIA }, sola, leer(nadie), nadie.datos)), [true, false]);
+  // Una marca de antes vale, aunque haya otra de después.
+  guardado.set(claveCombinada("a", "sa"), JSON.stringify({ marcas: [{ fecha: DIA(9), evaluadas: HASTA_7, terminadas: RESTO }, { fecha: DIA(19), evaluadas: HASTA_7, terminadas: RESTO, sinCubre: true }] }));
+  assert.equal(ver(quien(hechas), m).estado, "aprobada");
+});
+
+test("en suspenso: dos caminos, dos dispositivos, un respaldo importado y volver atrás", () => {
+  const nueva = tramo(hasta(15)), q = terminaEl(DIA(19));
+  // Cada camino tiene su fecha: en uno ya se sabe y en el otro no.
+  assert.deepEqual([pasaPor(q, { ...nueva, ...EFECTIVA }, "a").slice(1), pasaPor(q, { ...nueva, ...PROVISORIA }, "b").slice(1)], [["aprobada", false], ["en-curso", true]]);
+  // Al juntar dos dispositivos, o importar un respaldo, la marca más vieja resuelve lo incierto sin esperar la fecha.
+  const clave = claveCombinada("b", "sa"), marca = (dia) => JSON.stringify({ marcas: [{ fecha: dia, evaluadas: HASTA_7, terminadas: RESTO }] });
+  for (const [aca, viene] of [[DIA(19), DIA(9)], [DIA(9), DIA(19)]]) {
+    guardado.set(clave, juntar({ [clave]: marca(aca) }, { [clave]: marca(viene) }).avance[clave]);
+    assert.deepEqual(pasaPor(q, { ...nueva, ...PROVISORIA }, "b"), [[DIA(9)], "aprobada", false]);
+  }
+  // En uno aprobó y en el otro terminó, los dos en el intervalo: recién juntos queda en suspenso.
+  guardado.clear();
+  const uno = quien({}, [{ fecha: DIA(19), clases: HASTA_7 }]), otro = quien(con(RESTO, DIA(19)), []), m = { ...nueva, ...PROVISORIA };
+  assert.deepEqual([pasaPor(uno, m)[2], pasaPor(otro, m)[2], pasaPor(quien(otro.hechas, uno.datos.aprobadas), m)[2]], [false, false, true]);
+  // Si se vuelve a la evaluación de antes, vale lo que hizo y no queda nada en suspenso, con cualquiera de las dos fechas.
+  for (const fecha of [PROVISORIA, EFECTIVA]) { guardado.clear(); assert.deepEqual(pasaPor(terminaEl(DIA(21)), { ...tramo(HASTA_7), ...fecha }).slice(1), ["aprobada", false]); }
 });
 
 // Un tramo al que además se le sumó la clase 16.

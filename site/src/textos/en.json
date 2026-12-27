@@ -555,10 +555,12 @@
     "asistente": {
       "nota": "This is for practice: you don’t need it to pass the {{tramo}} or to move on.",
       "archivos": "Working files",
+      "archivoNota": "Read the instructions before opening it: they explain what’s in it.",
       "archivosNota": "Read the instructions before opening them: one may be for later on.",
+      "bajar": "Download {archivo}",
       "validar": {
-        "titulo": "Check your solution (optional)",
-        "alternativa": "You can check it with your assistant, or compare it with the solution yourself, further down.",
+        "titulo": "Ask your assistant for a review (optional)",
+        "pistas": "Your assistant can review your finished work and give you a hint if something is missing. It doesn’t decide whether you did it: you decide that, by comparing with the results and the solution.",
         "instrucciones": "When you finish, copy this text and paste it into a new chat with your assistant. The site doesn’t send it anywhere. The answer may be wrong: check one case for each objective yourself. If it doesn’t ask for your work, it may not have read the whole text.",
         "aviso": "Don’t paste personal data or secrets.",
         "rotulo": "Text to paste into the chat",
@@ -568,7 +570,8 @@
       },
       "comparar": {
         "titulo": "Compare your solution",
-        "alcanza": "This is also enough to check your work without an assistant.",
+        "alcanza": "This is enough to know whether you did it. You don’t need an assistant.",
+        "antes": "If you want your assistant to review your work, do that before you open the solution: it’s further down.",
         "ver": "I’ve tried it: show the results and the solution"
       },
       "preguntas": {

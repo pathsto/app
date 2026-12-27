@@ -21,3 +21,9 @@
 /atajos/:atajo/archivos/*
   Content-Type: text/plain; charset=utf-8
   Content-Disposition: attachment
+
+# Los archivos de trabajo de los desafíos (site/src/pages/medios/desafios): siempre como descarga y sin decir qué son, así ningún
+# navegador los abre ni los corre, sea cual sea su extensión.
+/medios/desafios/*
+  Content-Type: application/octet-stream
+  Content-Disposition: attachment

@@ -1,6 +1,6 @@
 ---
 // Lo que sigue a las clases en la página de un desafío que se valida con un asistente (docs/formato.md): la consigna con sus
-// archivos, el texto para copiar, «Compará tu solución», las preguntas optativas y «Lo logré». Sin JavaScript se lee todo y
+// archivos, «Compará tu solución», el texto para copiar, las preguntas optativas y «Lo logré». Sin JavaScript se lee todo y
 // el texto se copia a mano; el botón de copiar y la marca no aparecen.
 import Md from "./Md.astro";
 import { archivosDeTrabajo, htmlConAsistente, mdLinea, md, nombreDeIdioma, numeroDesafio, preguntasDeDesafio, textoParaAsistente, type Desafio, type Materia } from "../lib/contenido";
@@ -25,33 +25,34 @@ const sinTraducir = (en: string) => t("idioma.sinTraducir", { original: nombreDe
   archivos.length > 0 && (
     <>
       <h3>{t("desafio.asistente.archivos")}</h3>
-      <p>{t("desafio.asistente.archivosNota")}</p>
+      <p>{t(archivos.length === 1 ? "desafio.asistente.archivoNota" : "desafio.asistente.archivosNota")}</p>
       <ul class="gufa-desafio-clases">
-        {archivos.map((a) => <li>{a.href ? <a href={a.href} target="_blank" rel="noopener noreferrer">{a.nombre}</a> : a.nombre}</li>)}
+        {archivos.map((a) => <li><a href={a.href} download={a.nombre}>{t("desafio.asistente.bajar", { archivo: a.nombre })}</a></li>)}
       </ul>
     </>
   )
 }
 <Md {...htmlConAsistente(materia, desafio, "consigna.md")} pagina={idioma} />
 
+<section class="gufa-desafio-seccion" aria-labelledby="comparar">
+  <h2 id="comparar">{t("desafio.asistente.comparar.titulo")}</h2>
+  <p>{t("desafio.asistente.comparar.alcanza")}</p>
+  <p>{t("desafio.asistente.comparar.antes")}</p>
+  <details class="gufa-desafio-plegado">
+    <summary>{t("desafio.asistente.comparar.ver")}</summary>
+    <Md {...htmlConAsistente(materia, desafio, "comparar.md")} pagina={idioma} />
+  </details>
+</section>
+
 <section class="gufa-examinador gufa-desafio-seccion" aria-labelledby="validar" data-copiar>
   <h2 id="validar">{t("desafio.asistente.validar.titulo")}</h2>
-  <p>{t("desafio.asistente.validar.alternativa")}</p>
+  <p>{t("desafio.asistente.validar.pistas")}</p>
   <p>{t("desafio.asistente.validar.instrucciones")}</p>
   {validador.idioma !== idioma && <p class="gufa-nota gufa-sin-traducir">{sinTraducir(validador.idioma)}</p>}
   <p id="validar-aviso"><strong>{t("desafio.asistente.validar.aviso")}</strong></p>
   <textarea class="gufa-texto" readonly rows="10" spellcheck="false" aria-label={t("desafio.asistente.validar.rotulo")} aria-describedby="validar-aviso" lang={lang(validador.idioma)} set:text={`\n${validador.texto}`} />
   <button type="button" class="gufa-boton" hidden>{t("desafio.asistente.validar.copiar")}</button>
   <p class="gufa-nota" role="status"></p>
-</section>
-
-<section class="gufa-desafio-seccion" aria-labelledby="comparar">
-  <h2 id="comparar">{t("desafio.asistente.comparar.titulo")}</h2>
-  <p>{t("desafio.asistente.comparar.alcanza")}</p>
-  <details class="gufa-desafio-plegado">
-    <summary>{t("desafio.asistente.comparar.ver")}</summary>
-    <Md {...htmlConAsistente(materia, desafio, "comparar.md")} pagina={idioma} />
-  </details>
 </section>
 
 {

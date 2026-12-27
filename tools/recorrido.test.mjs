@@ -2,7 +2,9 @@
 // Node corre el .ts sacándole los tipos.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { armarRecorrido, duracion, aprox, unos, tituloMd, minutosMd, minutosTitulo } from "../site/src/lib/recorrido.ts";
+import { readFileSync } from "node:fs";
+import { crearTraductor } from "../site/src/lib/traductor.ts";
+import { armarRecorrido, alrededor, alrededorDeClase, duracion, aprox, unos, tituloMd, minutosMd, minutosTitulo } from "../site/src/lib/recorrido.ts";
 
 const archivos = {
   "lectura.md": "# Decidir qué pérdida atender primero (7 min)\n\nTexto.\n\n## 1. Del objeto a lo que vale\n",
@@ -139,3 +141,32 @@ test("duracion y aprox escriben tiempos cortos", () => {
   assert.equal(unos(14), "unos 15 min");
   assert.equal(unos(125), "unas 2 h 5 min");
 });
+
+// Un caso por duración, con el texto entero en cada idioma.
+const T = Object.fromEntries(["es", "en"].map((i) => [i, crearTraductor(i, JSON.parse(readFileSync(new URL(`../site/src/textos/${i}.json`, import.meta.url), "utf8")))]));
+for (const [min, es, en] of [
+  [1, "alrededor de 1 minuto", "about 1 minute"],
+  [30, "alrededor de 30 minutos", "about 30 minutes"],
+  [45, "alrededor de 45 minutos", "about 45 minutes"],
+  [59, "alrededor de 59 minutos", "about 59 minutes"],
+  [60, "alrededor de 1 hora", "about 1 hour"],
+  [61, "alrededor de 1 hora y 1 minuto", "about 1 hour 1 minute"],
+  [75, "alrededor de 1 hora y 15 minutos", "about 1 hour 15 minutes"],
+  [90, "alrededor de 1 hora y media", "about 1 hour 30 minutes"],
+  [100, "alrededor de 1 hora y 40 minutos", "about 1 hour 40 minutes"],
+  [120, "alrededor de 2 horas", "about 2 hours"],
+  [150, "alrededor de 2 horas y media", "about 2 hours 30 minutes"],
+]) test(`un desafío de ${min} minutos dice lo que declara, sin redondear`, () => assert.deepEqual([alrededor(min, T.es), alrededor(min, T.en)], [es, en]));
+
+for (const [min, es, en] of [
+  [45, "alrededor de 45 minutos", "about 45 minutes"],
+  [60, "alrededor de 1 hora", "about 1 hour"],
+  [74, "alrededor de 1 hora", "about 1 hour"],
+  [75, "alrededor de 1 hora y media", "about 1 hour 30 minutes"],
+  [105, "alrededor de 2 horas", "about 2 hours"],
+  [207, "alrededor de 3 horas y media", "about 3 hours 30 minutes"],
+  [250, "alrededor de 4 horas", "about 4 hours"],
+  [277, "alrededor de 4 horas y media", "about 4 hours 30 minutes"],
+  [293, "alrededor de 5 horas", "about 5 hours"],
+  [629, "alrededor de 10 horas y media", "about 10 hours 30 minutes"],
+]) test(`una clase de ${min} minutos va a la media hora más cercana`, () => assert.deepEqual([alrededorDeClase(min, T.es), alrededorDeClase(min, T.en)], [es, en]));

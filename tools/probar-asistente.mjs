@@ -35,7 +35,9 @@ function armar() {
   x.escribir("comprobar.en.py", "print('year')\r\n");
   // Uno que un navegador abriría y ejecutaría, si se lo mandaran con su tipo.
   x.escribir("activo.xhtml", "<html xmlns='http://www.w3.org/1999/xhtml'><script>window.corrio = 1</script></html>");
-  x.json("desafio.json", (d) => { d.archivos = ["datos.csv", "papeles.txt", "comprobar.py", "activo.xhtml"]; d.estado = "publicada"; });
+  x.json("desafio.json", (d) => { d.archivos = ["datos.csv", "papeles.txt", "comprobar.py", "activo.xhtml"]; d.estado = "publicada"; d.minutos = 75; });
+  const clase = join(CONTENIDO, "tramos/contar/clases/01-contar-renglones/clase.json");
+  writeFileSync(clase, JSON.stringify({ ...JSON.parse(readFileSync(clase, "utf8")), minutos: 207 }));
   const consigna = (titulo, ver) => `# ${titulo}\n\n${SOLO["consigna.md"]}: [${ver}](papeles.txt), [${ver}](../01-contar-registros/papeles.txt?plain=1#L1), <a class="z" download="otro.txt" href='papeles.txt'>${ver}</a>, [datos](dat%6Fs.csv), [clase](../../clases/01-contar-renglones/clase.json) y [validar](validador.md).\n\n## Partes\n\n| Una columna bastante larga | Otra columna bastante larga | Y otra más |\n|---|---|---|\n| ${"dato ".repeat(12)} | ${"dato ".repeat(12)} | ${"dato ".repeat(12)} |\n`;
   x.texto("consigna.md", consigna("Contar", "los papeles"), consigna("Count", "the papers"));
   // Lo que puede romper la copia: renglones vacíos al principio, espacios al final, HTML, el cierre del cuadro y signos.
@@ -58,7 +60,7 @@ function armar() {
     writeFileSync(join(uno, f), `${es}\n`);
     writeFileSync(join(uno, f.replace(".md", ".en.md")), `---\noriginal: ${huellaMd(`${es}\n`)}\n---\n${en}\n`);
   }
-  writeFileSync(join(uno, "desafio.json"), JSON.stringify({ ...JSON.parse(readFileSync(join(uno, "desafio.json"), "utf8")), id: "contar/desafio-02", clases: ["contar/03"], archivos: ["comprobar.py"] }));
+  writeFileSync(join(uno, "desafio.json"), JSON.stringify({ ...JSON.parse(readFileSync(join(uno, "desafio.json"), "utf8")), id: "contar/desafio-02", clases: ["contar/03"], minutos: 90, archivos: ["comprobar.py"] }));
   Object.assign(plan.desafios[1], { clases: [3], carpeta: "02-un-archivo" });
   writeFileSync(tramo, JSON.stringify(plan));
   git("init", "-q");
@@ -125,6 +127,13 @@ async function probar(navegador, base, commit, pre, width, caso) {
   await dice(en ? "Read the instructions before opening them: one may be for later on." : "Leé la consigna antes de abrirlos: puede haber alguno para más adelante.");
   await notas.goto(PAGINA.replace(/01\/$/, "02/"));
   await dice(en ? "Read the instructions before opening it: they explain what’s in it." : "Leé la consigna antes de abrirlo: explica qué trae.");
+  // El tiempo: el desafío dice lo que declara, y la clase va a la media hora.
+  const [de75, de90, de207] = en ? ["about 1 hour 15 minutes", "about 1 hour 30 minutes", "about 3 hours 30 minutes"] : ["alrededor de 1 hora y 15 minutos", "alrededor de 1 hora y media", "alrededor de 3 horas y media"];
+  assert.equal(await notas.locator(".gufa-progreso-cifras strong").innerText(), de90, `${caso}: el tiempo del desafío`);
+  await notas.goto(PAGINA.replace(/desafios\/01\/$/, ""));
+  assert.deepEqual((await notas.locator(".gufa-unidad-desafio .fila-nota").allTextContents()).map((x) => x.trim()), [de75, de90], `${caso}: el tiempo en la lista del tramo`);
+  await notas.goto(PAGINA.replace(/desafios\/01\/$/, "01/"));
+  assert.match(await notas.locator("main").innerText(), new RegExp(` · ${de207}\\.`), `${caso}: el tiempo de la clase`);
   await notas.context().close();
   const CLAVE = "gufa:ejemplo:contar/logrado:1:";
   const clase = await abrir();

@@ -237,8 +237,11 @@
     "porEscribir": "por escribir"
   },
   "tiempo": {
-    "horas": "unas {n} horas",
-    "minutos": "{n} minutos"
+    "alrededor": "alrededor de {t}",
+    "minutos": { "one": "{n} minuto", "other": "{n} minutos" },
+    "horas": { "one": "{n} hora", "other": "{n} horas" },
+    "yMedia": "{horas} y media",
+    "yMinutos": "{horas} y {minutos}"
   },
   "aprox": {
     "min": "unos {t}",

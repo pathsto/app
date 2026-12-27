@@ -4803,12 +4803,13 @@ async function probarPantallaBaja(ruta) {
 /**
  * Con el dedo, a 320, 390 y 430 px: los enlaces del índice del curso, el nombre del curso en la línea fija y el del sitio en
  * el pie miden 44 px o más, sin pisar a otro, y tocar a 1 px de cada borde abre el suyo y no el de al lado. La línea fija no
- * crece, el foco se ve entero y la página no se corre de costado.
+ * crece, el foco se ve entero y la página no se corre de costado. En un atajo, los suyos: el título en el plan y «Plan».
  */
 async function probarCapsulasTactil(ruta) {
   const curso = ruta.replace(/[^/]+\/$/, "");
+  const [indice, barra] = ruta.includes("/atajos/") ? [".fila-titulo", ".recorrido-plan"] : [".cap-unidad-lista a", ".cap-hilo-curso"];
   for (const ancho of [320, 390, 430])
-    for (const [pagina, selector] of [[curso, ".cap-unidad-lista a"], [ruta, ".cap-hilo-curso"], [ruta, ".gufa-pie .nombre a"]]) {
+    for (const [pagina, selector] of [[curso, indice], [ruta, barra], [ruta, ".gufa-pie .nombre a"]]) {
       const cuando = `${pagina} «${selector}» a ${ancho} px`;
       const contexto = await navegador.newContext({ viewport: { width: ancho, height: 664 }, hasTouch: true, isMobile: true });
       const page = await contexto.newPage();

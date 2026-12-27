@@ -190,12 +190,14 @@ function nivelesDeComunes(carrera, basesDisponibles, errores) {
   });
 }
 
-/** Los ids de las clases del plan de un tramo común, o null si no se puede leer: de eso avisan otros controles. */
+/** Los ids de las clases del plan de un tramo común: ninguna si está solo en el plan de la base. null si no se sabe, y de eso avisan otros controles. */
 function clasesDeComun(m, basesDisponibles) {
   const base = basesDisponibles.find((x) => x.repo === m.desde);
-  if (!base) return null;
+  if (!base?.base.materias.some((x) => x.id === m.id)) return null;
+  const ruta = rutaTramo(dirTramo(base.dir, m.id));
+  if (!existsSync(ruta)) return new Set();
   try {
-    return new Set(JSON.parse(readFileSync(rutaTramo(dirTramo(base.dir, m.id)), "utf8")).clases.map((c) => `${m.id}/${String(c.numero).padStart(2, "0")}`));
+    return new Set(JSON.parse(readFileSync(ruta, "utf8")).clases.map((c) => `${m.id}/${String(c.numero).padStart(2, "0")}`));
   } catch {
     return null;
   }
@@ -296,13 +298,15 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
   const niveles = new Map();
   // Lo que pide cada clase, como está escrito: { ruta, id, campo, requiere }.
   const pedidas = [];
+  // Los tramos propios que no se pueden leer: ya tienen su error, y no se sabe qué clases tienen.
+  const ilegibles = new Set();
 
   const validarMateria = (id) => {
     const base = dirTramo(contentDir, id);
     const rutaMateria = rutaTramo(base);
     if (!existsSync(rutaMateria)) return errores.push(`${rutaMateria}: no existe (con el nombre de antes, ${archivoTramo(base) === "tramo.json" ? "materia.json" : "tramo.json"})`);
     const materia = leer(rutaMateria);
-    if (!chequear("materia", rutaMateria, materia)) return;
+    if (!chequear("materia", rutaMateria, materia)) return void ilegibles.add(id);
     if (materia.id !== id) errores.push(`${rutaMateria}: el id es ${materia.id} y su carpeta se llama ${id}`);
     errores.push(...erroresDeDeclaracion(materia, rutaMateria, prendidos));
     errores.push(...erroresDeObjetivo(materia, rutaMateria, idiomasDe(carrera).slice(1).flatMap((i) => {
@@ -630,7 +634,7 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
   for (const { ruta: rutaClase, id, campo, requiere } of pedidas) {
     for (const r of new Set(requiere)) {
       const [tramo] = r.split("/"), comun = comunes.get(tramo);
-      if (comunes.has(tramo) ? !comun || comun.has(r) : clasesDeCarrera.has(r)) continue;
+      if (comunes.has(tramo) ? !comun || comun.has(r) : clasesDeCarrera.has(r) || ilegibles.has(tramo)) continue;
       // Con requiere_con_niveles ya es un error, salvo la de otro repo con los niveles apagados.
       if (campo === "requiere_con_niveles" && (prendidos || !comun)) continue;
       avisos.push(`${rutaClase}: ${id} requiere ${r}${campo === "requiere" ? "" : ` (${campo})`}, y ${ids.has(tramo) ? "esa clase no existe" : `el tramo ${tramo} no está en ${donde}`}`);

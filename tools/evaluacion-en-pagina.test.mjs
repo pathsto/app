@@ -1,6 +1,7 @@
 // Los datos de Evaluarte y de la prueba en la página (site/src/lib/evaluacion-en-pagina.ts): la regla va una vez y se lee lo mismo.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { leerDeLaPagina, sinRepetirRegla } from "../site/src/lib/evaluacion-en-pagina.ts";
 import { jsonEnScript } from "../site/src/lib/json-en-script.ts";
 import { HOSTILES } from "./hostiles.mjs";
@@ -29,8 +30,15 @@ test("sin regla no se marca ninguna, y sin caminos la lista queda vacía", () =>
 
 test("ningún texto cierra el <script>", () => {
   for (const texto of HOSTILES) {
-    const datos = { regla, tramos: [tramo("uno", { evaluacion: regla })], criterios: [texto], falta: { casos: { texto, href: "#casos" } } };
+    const datos = { regla, tramos: [tramo("uno", { evaluacion: regla })], criterios: [texto], casos: [{ id: texto, preguntas: 1 }] };
     assert.doesNotMatch(ida(datos), /[<\u2028\u2029]/);
     assert.deepEqual(leerDeLaPagina(ida(datos)), datos);
+  }
+});
+
+test("lo que se lee de la página sigue siendo texto: ni HTML ni la dirección de un enlace", () => {
+  for (const archivo of ["evaluacion-en-pagina.ts", "evaluarte-cliente.ts"]) {
+    const codigo = readFileSync(new URL(`../site/src/lib/${archivo}`, import.meta.url), "utf8");
+    assert.doesNotMatch(codigo, /innerHTML|outerHTML|insertAdjacentHTML|createContextualFragment|DOMParser|document\.write|\.href\s*=[^=]|setAttribute\("(?:href|src)"/, archivo);
   }
 });

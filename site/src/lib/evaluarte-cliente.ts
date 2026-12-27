@@ -141,10 +141,9 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
   const t = tPagina();
   const idioma = document.documentElement.lang || "es";
   const { ambito, materia, camino } = raiz.dataset as Record<string, string>;
-  const { regla, casos, criterios: titulos, falta: links, tramos: caminos } = datosDeLaPagina<{
+  const { regla, casos, criterios: titulos, tramos: caminos } = datosDeLaPagina<{
     casos: { id: string; preguntas: number; consigna?: string; de?: string }[];
     criterios: string[];
-    falta: Record<string, { texto: string; href: string }>;
   }>(raiz);
   const fecha = (iso: string) => new Intl.DateTimeFormat(idioma, { dateStyle: "long" }).format(new Date(iso));
   const nombreCaso = (caso: string) => (caso === "practica" ? t("evaluarte.lista.practicaNombre") : t("evaluarte.lista.casoNombre", { caso }));
@@ -278,12 +277,11 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       const p = document.createElement("p");
       p.textContent = raiz.dataset.faltaTitulo ?? "";
       const ul = document.createElement("ul");
+      const enlaces = [...(raiz.querySelector<HTMLTemplateElement>("template[data-falta-enlaces]")?.content.querySelectorAll("a") ?? [])];
       for (const f of falta) {
         const li = document.createElement("li");
-        const a = document.createElement("a");
-        a.href = links[f]?.href ?? "#";
-        a.textContent = links[f]?.texto ?? f;
-        li.append(a);
+        const enlace = enlaces.find((a) => a.dataset.falta === f)?.cloneNode(true);
+        li.append(enlace ?? f);
         ul.append(li);
       }
       estado.replaceChildren(p, ul);

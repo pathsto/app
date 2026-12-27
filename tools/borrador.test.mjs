@@ -447,14 +447,60 @@ test("restaurar otra vez el mismo archivo, después de borrar todo a mano, es ot
   assert.deepEqual([c.texto, otra.texto], ["del archivo", "del archivo"]);
 });
 
-test("los avisos no dicen de dónde vienen los cambios ni que se vació la lista: puede no ser así", () => {
-  const de = (i) => { const { deOtro, cambiado } = JSON.parse(readFileSync(new URL(`../site/src/textos/${i}.json`, import.meta.url), "utf8")).evaluarte.lista.aparte; return [deOtro.vacia, deOtro.escrita, cambiado.texto]; };
+test("el aviso distingue un vaciado en otro dispositivo de dos pestañas que se pisan sin vaciar", () => {
+  const dice = (d) => d.apartes.map((a) => [a.borrador.frases[1], a.vaciada]);
+  // Vaciado en a. b tenía cambios sin sincronizar: los dos dicen que no se borraron al vaciar.
+  const { n, a, b } = dos();
+  b.escribe("de b");
+  a.vacia();
+  calma(n, a, b);
+  assert.deepEqual([dice(a), dice(b)], [[["de b", true]], [["de b", true]]], "vaciado en otro dispositivo");
+  // Recuperar y volver a lo que había: sigue siendo cierto.
+  a.escribe("nuevo");
+  a.recupera();
+  assert.deepEqual(a.apartes.map((x) => x.de), ["lista"]);
+  calma(n, a, b);
+  b.recupera();
+  assert.deepEqual(dice(b), [["de b", true]], "al volver a lo que había");
+
+  // Dos pestañas, sin vaciar nada. Y también si la lista se había vaciado antes de empezar.
+  for (const antes of [false, true]) {
+    const d = dispositivo(), una = d.pestana(), otra = d.pestana();
+    if (antes) { d.escribe("viejo"); d.vacia(); }
+    for (const p of [una, otra]) p.leido();
+    una.editar({ ...d.lista, ...con("una") });
+    const vista = otra.editar(con("otra"));
+    assert.deepEqual(dice(d), [["una", false]], `dos pestañas, antes ${antes}`);
+    // Recuperar cambia uno por otro: tampoco es vaciar.
+    const puesta = otra.recuperar(d.apartes[0], vista);
+    otra.recuperar(d.apartes[0], puesta);
+    assert.deepEqual(dice(d), [["una", false]], `al volver a lo que había, antes ${antes}`);
+    // Si después se vacía sin recuperarlo, sí: no se borró al vaciar.
+    d.vacia();
+    assert.deepEqual(dice(d), [["una", true]], `y después se vació, antes ${antes}`);
+  }
+});
+
+test("guardar un intento no es vaciar la lista: el aviso no lo dice", () => {
+  const { n, a, b } = dos(), pagina = a.pestana();
+  b.escribe("de b");
+  pagina.vaciar(a.lista, undefined, "intento");
+  calma(n, a, b);
+  assert.deepEqual([a.texto, b.texto, ...[a, b].flatMap((d) => d.apartes.map((x) => [x.borrador.frases[1], x.vaciada]))], ["", "", ["de b", false], ["de b", false]]);
+});
+
+test("los textos de lo que quedó aparte, si se vació la lista y si no, en los dos idiomas", () => {
+  const de = (i) => { const { vaciada, deOtro, cambiado } = JSON.parse(readFileSync(new URL(`../site/src/textos/${i}.json`, import.meta.url), "utf8")).evaluarte.lista.aparte; return [vaciada.vacia, vaciada.escrita, deOtro.vacia, deOtro.escrita, cambiado.texto]; };
   assert.deepEqual(de("es"), [
+    "Hay cambios de esta lista que no se borraron cuando la vaciaste. Quedaron guardados aparte: podés recuperarlos o descartarlos. Si los descartás, se borran.",
+    "Hay cambios de esta lista que no se borraron cuando la vaciaste. Quedaron guardados aparte. Si los recuperás, lo que hay ahora en la lista pasa a quedar aparte; si los descartás, se borran.",
     "Había otros cambios en esta lista. Quedaron guardados aparte: podés recuperarlos o descartarlos. Si los descartás, se borran.",
     "Había otros cambios en esta lista. Quedaron guardados aparte. Si los recuperás, lo que hay ahora en la lista pasa a quedar aparte; si los descartás, se borran.",
     "Recuperaste esos cambios. Lo que había en la lista quedó guardado aparte: podés volver a ponerlo o descartarlo. Si lo descartás, se borra.",
   ]);
   assert.deepEqual(de("en"), [
+    "Some changes to this checklist weren’t deleted when you cleared it. They were saved separately: you can restore them or discard them. If you discard them, they’re deleted.",
+    "Some changes to this checklist weren’t deleted when you cleared it. They were saved separately. If you restore them, what’s in the checklist now is set aside instead; if you discard them, they’re deleted.",
     "There were other changes in this checklist. They were saved separately: you can restore them or discard them. If you discard them, they’re deleted.",
     "There were other changes in this checklist. They were saved separately. If you restore them, what’s in the checklist now is set aside instead; if you discard them, they’re deleted.",
     "You restored those changes. What was in the checklist was saved separately: you can put it back or discard it. If you discard it, it’s deleted.",

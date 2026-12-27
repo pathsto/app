@@ -358,12 +358,12 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     selectCaso?.addEventListener("change", aBorrador);
 
     /** Devuelve si quedó guardado, para que los otros dispositivos se enteren. */
-    const vaciar = (conSueltas = false): boolean => {
+    const vaciar = (alGuardar = false): boolean => {
       // Las frases sin casilla no entran en el intento: siguen a la vista hasta que se vacíe la lista.
-      const queda: Borrador = { ...VACIO, ...(conSueltas && borrador.sueltas?.length ? { sueltas: borrador.sueltas } : {}) };
+      const queda: Borrador = { ...VACIO, ...(alGuardar && borrador.sueltas?.length ? { sueltas: borrador.sueltas } : {}) };
       let guardo = true;
       try {
-        borrador = suyo.vaciar(borrador, queda);
+        borrador = suyo.vaciar(borrador, queda, alGuardar ? "intento" : undefined);
       } catch {
         // No hay lugar para la marca que viaja, o no hay localStorage: se vacía solo acá.
         guardo = false;
@@ -378,7 +378,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       return guardo;
     };
 
-    // Lo que quedó aparte: cambios que no se habían visto al vaciar o al escribir, de otro dispositivo o de otra pestaña, o lo que había en la lista al recuperarlos. El aviso no dice de dónde vienen: puede leerse en el mismo dispositivo que los hizo.
+    // Lo que quedó aparte: cambios que no se habían visto al vaciar o al escribir, de otro dispositivo o de otra pestaña, o lo que había en la lista al recuperarlos. El aviso no dice de dónde vienen: puede leerse en el mismo dispositivo que los hizo. Dice que se vació la lista solo si alguien la vació sin haberlos visto.
     const cajaApartes = lista.querySelector<HTMLElement>("#lista-apartes")!;
     const resolver = (hacer: () => void) => {
       guardado.textContent = "";
@@ -400,14 +400,14 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       } catch {
         // Sin localStorage no hay nada aparte.
       }
-      const vacia = sinNada(borrador), como = JSON.stringify([vacia, hay.map((a) => a.clave)]);
+      const vacia = sinNada(borrador), como = JSON.stringify([vacia, hay.map((a) => [a.clave, a.vaciada])]);
       if (como === dibujado) return;
       dibujado = como;
       // Si el foco estaba en uno de estos botones, sigue en el mismo o, si ya no está, en el título.
       const con = cajaApartes.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.aparte : undefined;
       cajaApartes.replaceChildren(...hay.map((a, i) => {
         const textos = a.de === "lista" ? "cambiado" : "deOtro", caja = document.createElement("div"), p = document.createElement("p"), botones = document.createElement("p"), ul = document.createElement("ul");
-        p.textContent = t(a.de === "lista" ? "evaluarte.lista.aparte.cambiado.texto" : `evaluarte.lista.aparte.deOtro.${vacia ? "vacia" : "escrita"}`);
+        p.textContent = t(a.de === "lista" ? "evaluarte.lista.aparte.cambiado.texto" : `evaluarte.lista.aparte.${a.vaciada ? "vaciada" : "deOtro"}.${vacia ? "vacia" : "escrita"}`);
         // Las frases y, de lo que no tiene, el caso y las casillas: siempre se ve qué es.
         const { frases: dichas, marcadas, sueltas = [], caso } = a.borrador, rotulo = (n: number) => casillas.find((c) => c.dataset.casilla === String(n))?.closest("label")?.textContent?.trim() ?? "";
         const suyas = [...(caso ? [nombreCaso(caso)] : []), ...marcadas.filter((n) => !dichas[n]?.trim()).map(rotulo), ...Object.values(dichas), ...sueltas].filter((x) => x.trim());

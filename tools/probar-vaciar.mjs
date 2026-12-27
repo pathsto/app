@@ -98,20 +98,20 @@ async function probar(navegador, pre, width, caso) {
   await A.locator("#lista-vaciar").click();
   await sincronizar(A);
   await sincronizar(B);
-  await ver(B, "aparte en B", "", [[dice.deOtro.vacia, "de b"]]);
+  await ver(B, "aparte en B", "", [[dice.vaciada.vacia, "de b"]]);
   await sincronizar(A);
-  await ver(A, "aparte en A", "", [[dice.deOtro.vacia, "de b"]]);
+  await ver(A, "aparte en A", "", [[dice.vaciada.vacia, "de b"]]);
 
   // Con algo escrito, el aviso dice qué pasa con eso; recuperar lo cambia de lugar, y se puede volver.
   await frase(A).fill("nuevo");
-  await ver(A, "con algo escrito", "nuevo", [[dice.deOtro.escrita, "de b"]]);
+  await ver(A, "con algo escrito", "nuevo", [[dice.vaciada.escrita, "de b"]]);
   await boton(A, dice.deOtro.poner).click();
   await ver(A, "recuperado", "de b", [[dice.cambiado.texto, "nuevo"]]);
   assert.equal(await A.evaluate(() => document.activeElement.id), "lista-titulo", `${caso}: el foco no se pierde`);
   for (const p of [A, B, A, B]) await sincronizar(p);
   await ver(B, "recuperado, en el otro", "de b", [[dice.cambiado.texto, "nuevo"]]);
   await boton(B, dice.cambiado.poner).click();
-  await ver(B, "volver a lo que había", "nuevo", [[dice.deOtro.escrita, "de b"]]);
+  await ver(B, "volver a lo que había", "nuevo", [[dice.vaciada.escrita, "de b"]]);
   await boton(B, dice.deOtro.descartar).click();
   await ver(B, "descartado", "nuevo");
   for (const p of [B, A, B, A]) await sincronizar(p);
@@ -146,7 +146,7 @@ async function probar(navegador, pre, width, caso) {
   assert.equal(await B.evaluate(() => document.activeElement.id), "lista-titulo", `${caso}: el foco, al descartar`);
   await A.locator("#lista-vaciar").click();
   for (const p of [A, B]) await sincronizar(p);
-  await ver(B, "a vació sin haber visto lo de b", "", [[dice.deOtro.vacia, `${escribiendo}!?`]]);
+  await ver(B, "a vació sin haber visto lo de b", "", [[dice.vaciada.vacia, `${escribiendo}!?`]]);
   await boton(B, dice.deOtro.poner).click();
   for (const p of [B, A, B]) await sincronizar(p);
   for (const p of [B, A]) await ver(p, "recuperado en la lista vacía", `${escribiendo}!?`);

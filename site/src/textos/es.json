@@ -654,6 +654,10 @@
       "intro": "Después de resolver un caso, revisá tu respuesta con esta lista. Marcá una casilla solo si podés copiar al lado la frase de tu respuesta que lo muestra: una casilla sin frase no cuenta. Al guardar queda un intento, con su caso y su fecha.",
       "vaciar": "Vaciar la lista",
       "aparte": {
+        "vaciada": {
+          "vacia": "Hay cambios de esta lista que no se borraron cuando la vaciaste. Quedaron guardados aparte: podés recuperarlos o descartarlos. Si los descartás, se borran.",
+          "escrita": "Hay cambios de esta lista que no se borraron cuando la vaciaste. Quedaron guardados aparte. Si los recuperás, lo que hay ahora en la lista pasa a quedar aparte; si los descartás, se borran."
+        },
         "deOtro": {
           "vacia": "Había otros cambios en esta lista. Quedaron guardados aparte: podés recuperarlos o descartarlos. Si los descartás, se borran.",
           "escrita": "Había otros cambios en esta lista. Quedaron guardados aparte. Si los recuperás, lo que hay ahora en la lista pasa a quedar aparte; si los descartás, se borran.",

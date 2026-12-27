@@ -555,7 +555,9 @@
     "asistente": {
       "nota": "This is for practice: you don’t need it to pass the {{tramo}} or to move on.",
       "archivos": "Working files",
+      "archivoNota": "Read the instructions before opening it: they explain what’s in it.",
       "archivosNota": "Read the instructions before opening them: one may be for later on.",
+      "bajar": "Download {archivo}",
       "validar": {
         "titulo": "Ask your assistant for a review (optional)",
         "pistas": "Your assistant can review your finished work and give you a hint if something is missing. It doesn’t decide whether you did it: you decide that, by comparing with the results and the solution.",

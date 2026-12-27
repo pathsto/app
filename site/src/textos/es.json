@@ -555,7 +555,9 @@
     "asistente": {
       "nota": "Es para practicar: no hace falta para aprobar el tramo ni para seguir.",
       "archivos": "Archivos de trabajo",
+      "archivoNota": "Leé la consigna antes de abrirlo: explica qué trae.",
       "archivosNota": "Leé la consigna antes de abrirlos: puede haber alguno para más adelante.",
+      "bajar": "Bajar {archivo}",
       "validar": {
         "titulo": "Pedile una revisión a tu asistente (opcional)",
         "pistas": "Tu asistente puede revisar tu trabajo terminado y darte una pista si falta algo. No decide si lo lograste: eso lo decidís vos, comparando con los resultados y la solución.",

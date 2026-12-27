@@ -55,7 +55,7 @@ async function probar(navegador, pre, width, caso) {
     await page.evaluate(() => {
       localStorage.setItem("gufa-llave", JSON.stringify({ ...JSON.parse(localStorage.getItem("gufa-llave")), cuando: 0, firma: "" }));
       Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
-      document.dispatchEvent(new Event("visibilitychange"));
+      document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
       delete document.visibilityState;
     });
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("gufa-llave")).cuando > 0);

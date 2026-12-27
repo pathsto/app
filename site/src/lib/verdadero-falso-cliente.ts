@@ -18,7 +18,8 @@ import { NO_SE, criterioDe, evaluar, puntuar, sortear } from "../../../tools/ver
 import { AFIRMACIONES_POR_REPASO, colaDeRepaso, dia, diasEntre, proponer, resultadosVf, type RespuestaVf, type RespuestasVf } from "./repaso";
 import { guardarRespuestasVf, nuevoId, respuestasVfLocales } from "./repaso-cliente";
 import { logro } from "./avisos";
-import { cubreDe, type ReglaEvaluacion } from "./aprobacion";
+import { cubreDe } from "./aprobacion";
+import { datosDeLaPagina } from "./evaluacion-en-pagina";
 import { versionDeHoy } from "./versiones";
 import { guardarCombinadas } from "./combinada-cliente";
 
@@ -33,7 +34,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
   const minimoPorCriterio = Number(raiz.dataset.minimoPorCriterio);
   const requisito = raiz.dataset.requisito ?? "";
   const volver = raiz.dataset.volver ?? "";
-  const regla: ReglaEvaluacion | undefined = raiz.dataset.regla ? JSON.parse(raiz.dataset.regla) : undefined;
+  const { regla, tramos } = datosDeLaPagina(raiz);
   const todosLosCriterios: { prefijo: string; nombre: string; clases: number[]; repasar: { texto: string; href?: string }[] }[] = JSON.parse(raiz.dataset.criterios ?? "[]");
   // Si las clases que cubre la prueba no están todas publicadas, cada intento pregunta solo lo que ya se enseñó (ver
   // cobertura.ts): no aprueba la materia, que pide la prueba completa (?completa).
@@ -151,7 +152,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
       guardarIntentoLocal(ambito, materia, regla ? { ...intento, cubre: cubreDe(regla), ...(versionDeHoy(regla) ? { version: versionDeHoy(regla) } : {}) } : intento);
       // Si con este intento se cumple la regla, queda guardado que aprobó.
       evaluacionLocal(ambito, materia, regla);
-      guardarCombinadas(JSON.parse(raiz.dataset.terminado ?? "[]"), raiz.dataset.antes);
+      guardarCombinadas(tramos, raiz.dataset.antes);
       guardado.textContent = t("vf.guardadoLocal");
     } catch {
       guardado.textContent = "";

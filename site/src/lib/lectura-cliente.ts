@@ -2,6 +2,7 @@
 // índice plegado en celu y lectura en voz alta.
 import { iniciarVoz } from "./voz";
 import { tPagina } from "./textos";
+import { quedanDeLectura } from "./recorrido";
 
 const LETRAS = [0.9, 1, 1.1, 1.2, 1.35, 1.5];
 const CLAVE_LETRA = "gufa:letra";
@@ -43,7 +44,7 @@ export function iniciarLectura(raiz: HTMLElement) {
       const min = Number(l.dataset.min ?? 0);
       l.querySelector<HTMLElement>(".gufa-lectura-avance span")!.style.transform = `scaleX(${visto})`;
       const resta = Math.round(min * (1 - visto));
-      l.querySelector<HTMLElement>(".gufa-lectura-resta")!.textContent = visto >= 0.98 ? t("lectura.llegaste") : resta >= 1 && visto > 0.05 ? t("lectura.quedan", { n: resta }) : "";
+      l.querySelector<HTMLElement>(".gufa-lectura-resta")!.textContent = visto >= 0.98 ? t("lectura.llegaste") : resta >= 1 && visto > 0.05 ? ` · ${quedanDeLectura(resta, t)}` : "";
     }
   };
   const pedir = () => {

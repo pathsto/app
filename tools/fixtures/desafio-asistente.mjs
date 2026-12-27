@@ -10,6 +10,8 @@ const leer = (ruta) => JSON.parse(readFileSync(ruta, "utf8"));
 
 export const pregunta = (id, mas) => ({ id, tipo: "opcion", enunciado: "¿Cuántos registros hay?", explicacion: "Son tres registros.", opciones: ["Dos", "Tres"], correcta: 1, ...mas });
 
+export const enIngles = { enunciado: "How many records are there?", explicacion: "There are three.", opciones: ["Two", "Three"] };
+
 /** Copia la carrera a dir y deja el desafío bien hecho, sin archivos de trabajo ni preguntas. Devuelve con qué cambiarlo. */
 export function desafioConAsistente(dir) {
   cpSync(join(raiz, "tools/ejemplo"), dir, { recursive: true });
@@ -20,7 +22,7 @@ export function desafioConAsistente(dir) {
     json: (f, fn) => { const datos = leer(en(f)); fn(datos); writeFileSync(en(f), JSON.stringify(datos)); },
     borrar: (f) => rmSync(en(f), { recursive: true }),
     texto: (f, es, ingles = "Text.") => { x.escribir(f, es); x.escribir(parEn(f, "en"), `---\noriginal: ${huellaMd(es)}\n---\n${ingles}`); },
-    preguntas: (preguntas, ingles = {}) => {
+    preguntas: (preguntas, ingles = Object.fromEntries(preguntas.map((q) => [q.id, enIngles]))) => {
       x.escribir("autoevaluacion.json", JSON.stringify({ preguntas }));
       x.escribir("autoevaluacion.en.json", JSON.stringify({ original: huellaJson("autoevaluacion", { preguntas }), preguntas: ingles }));
     },

@@ -9,7 +9,7 @@
 import { esProfunda, prendidos } from "./niveles.ts";
 import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { marked } from "marked";
 import { extensionesMedios, conImagenes } from "../../../tools/medios.mjs";
 import { planDeCamino, carpetaTramos, archivoTramo, tieneTramo, normalizarPlan } from "../../../tools/formato.mjs";
@@ -18,8 +18,8 @@ import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { exigeClases } from "../../../tools/alcance-historico.mjs";
 import { programasHistoricos } from "../../../tools/programa-historico.mjs";
 import { terminadosHistoricos } from "../../../tools/tramo-terminado.mjs";
-import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
-import { conAsistente, parEn, PREGUNTAS, TEXTOS_ASISTENTE } from "../../../tools/desafios.mjs";
+import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, huellaDeCaso, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
+import { archivosParaBajar, conAsistente, parEn, PREGUNTAS, TEXTOS_ASISTENTE } from "../../../tools/desafios.mjs";
 import { reglas } from "../../../tools/verdadero-falso.mjs";
 import { prepararLista, unirRuta, type OpcionesLista } from "./evaluacion.ts";
 import { posicionesPara, type Posiciones } from "./versiones.ts";
@@ -145,7 +145,7 @@ export interface EvaluacionDeMateria {
   lista_posiciones?: Posiciones;
   /** Los criterios esenciales de la lista, desde 1. Si falta, todos. */
   esenciales?: number[];
-  casos?: { archivo: string; pares: { caso: string; variante: string }[] };
+  casos?: { archivo: string; pares: { caso: string; variante: string; consigna_incierta?: string[] }[] };
   verdadero_falso?: { archivo: string; por_criterio?: number; aprueba?: number; minimo_por_criterio?: number; criterios?: { prefijo: string; nombre: string; clases?: number[] }[] };
   /** El tramo: los números de las clases que cubre la evaluación. Si falta, la materia entera. */
   clases?: number[];
@@ -506,20 +506,38 @@ function archivoEn(d: Desafio, archivo: string, idioma: string): string {
   return d.archivos?.includes(archivo) && existsSync(join(d.dir, par)) ? par : archivo;
 }
 
-/** El enlace a un archivo de trabajo o a otro del repo, en el commit del contenido armado. null si no se sabe el repo. */
-function enlaceDeDesafio(m: Materia, d: Desafio, relativa: string, idioma: string): string | null {
-  if (!m.repo) return null;
-  // El nombre y lo que lleve atrás: ./papeles.txt?raw=1#dos abre lo mismo que papeles.txt.
-  const [, archivo, resto] = /^(?:\.\/)*([^?#]*)(.*)$/s.exec(relativa)!;
-  return `https://github.com/${m.repo}/blob/${commitDe(m) ?? "HEAD"}/${unirRuta(`${m.ruta}/desafios/${d.carpeta}`, archivoEn(d, archivo, idioma))}${resto}`;
+/** Los archivos de trabajo de un desafío y la dirección de la que se bajan: los de una base van una sola vez, aunque la usen varios caminos. */
+const descargasDe = (m: Materia, d: Desafio) => archivosParaBajar(d.dir, d, idiomas().filter((i) => i !== original())).map((a) => ({ ...a, href: `/medios/desafios/${m.ambito}/${m.id}/${numeroDesafio(d)}/${a.nombre}` }));
+
+/** Las de todo el sitio, por su dirección (pages/medios/desafios). */
+export const descargasDeDesafios = (): Map<string, string> => new Map(todasLasMaterias().flatMap((m) => desafios(m).flatMap((d) => descargasDe(m, d).map((a): [string, string] => [a.href, a.ruta]))));
+
+/** La descarga a la que lleva un enlace, en un idioma, si es a un archivo de trabajo. Lo que lleve atrás (?plain=1#L1) es de GitHub y se saca. */
+function descarga(m: Materia, d: Desafio, relativa: string, idioma: string) {
+  let nombre = relativa.split(/[?#]/)[0];
+  try { nombre = decodeURIComponent(nombre); } catch { /* se busca como está escrito */ }
+  // ../01-contar/datos.csv, desde la carpeta 01-contar, es datos.csv.
+  nombre = posix.relative(`/${d.carpeta}`, posix.resolve(`/${d.carpeta}`, nombre));
+  return descargasDe(m, d).find((a) => a.nombre === archivoEn(d, nombre, idioma));
 }
 
-/** Los archivos de trabajo de un desafío, con el nombre del que abre cada enlace. */
-export const archivosDeTrabajo = (m: Materia, d: Desafio) => (d.archivos ?? []).map((a) => ({ nombre: archivoEn(d, a, d.idioma), href: enlaceDeDesafio(m, d, a, d.idioma) }));
+/** El enlace a otro archivo del repo, en el commit del contenido armado. null si no se sabe el repo. */
+function enlaceDeDesafio(m: Materia, d: Desafio, relativa: string): string | null {
+  if (!m.repo) return null;
+  const [, archivo, resto] = /^(?:\.\/)*([^?#]*)(.*)$/s.exec(relativa)!;
+  return `https://github.com/${m.repo}/blob/${commitDe(m) ?? "HEAD"}/${unirRuta(`${m.ruta}/desafios/${d.carpeta}`, archivo)}${resto}`;
+}
+
+/** Los archivos de trabajo de un desafío, en el idioma de la página. */
+export const archivosDeTrabajo = (m: Materia, d: Desafio) => (d.archivos ?? []).map((a) => {
+  const baja = descarga(m, d, a, d.idioma);
+  if (!baja) throw new Error(`${join(d.dir, "desafio.json")}: archivos nombra ${a}, que no está`);
+  return baja;
+});
 
 /**
  * La consigna o «Para comparar» de un desafío con asistente: sin su título, que ya es el de la página, y con los demás un
- * nivel más abajo. Un enlace a otro de sus textos va a su sección; otro relativo, al repo.
+ * nivel más abajo. Un enlace a otro de sus textos va a su sección; uno a un archivo de trabajo lo baja; otro relativo va al repo.
  */
 export function htmlConAsistente(m: Materia, d: Desafio, archivo: "consigna.md" | "comparar.md"): { html: string; idioma: string } {
   const { html, idioma } = htmlDesafio(d, archivo);
@@ -530,7 +548,9 @@ export function htmlConAsistente(m: Materia, d: Desafio, archivo: "consigna.md" 
       .replace(/<(\/?)h([1-6])\b/g, (_, cierre: string, nivel: string) => `<${cierre}h${Math.min(6, Number(nivel) + 1)}`)
       .replace(/<a\s([^>]*?)(?<![-\w])href=(["'])(.*?)\2([^>]*)>([\s\S]*?)<\/a>/gi, (todo, antes: string, _: string, href: string, resto: string, txt: string) => {
         if (/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(href)) return todo;
-        const destino = secciones.get(href.replace(/^(?:\.\/)+/, "").split("#")[0]) ?? enlaceDeDesafio(m, d, href, idioma);
+        const baja = descarga(m, d, href, idioma);
+        if (baja) return `<a href="${baja.href}" download="${baja.nombre}" ${antes}${resto}>${txt}</a>`; // Primero: de un atributo repetido vale el primero.
+        const destino = secciones.get(href.replace(/^(?:\.\/)+/, "").split("#")[0]) ?? enlaceDeDesafio(m, d, href);
         return destino === null ? txt : `<a ${antes}href="${destino}"${resto}>${txt}</a>`;
       }),
     idioma,
@@ -682,12 +702,12 @@ export function titulosDeCriterios(m: Materia, idioma: string, quitar: string[] 
 
 export type BloqueCasos =
   | { tipo: "md"; html: string }
-  | { tipo: "caso"; id: string; titulo: string; enunciado: string; preguntas: number; comparar: string; variante?: string; de?: string };
+  | { tipo: "caso"; id: string; titulo: string; enunciado: string; preguntas: number; comparar: string; consigna?: string; variante?: string; de?: string };
 
 /**
  * Los casos en un idioma, en el orden del archivo: lo que no es un caso, como HTML, y cada caso con su enunciado (con las
  * preguntas), cuántas preguntas tiene y «Para comparar», también como HTML. variante dice cuál es la variante de un caso;
- * de, de qué caso es variante. null si la materia no tiene casos.
+ * de, de qué caso es variante; consigna, la huella de su texto original, la misma en todos los idiomas (falta si la traducción está atrasada). null si la materia no tiene casos.
  */
 export function casosDeMateria(m: Materia, idioma = original()): { bloques: BloqueCasos[]; idioma: string } | null {
   const ev = m.evaluacion;
@@ -708,6 +728,9 @@ export function casosDeMateria(m: Materia, idioma = original()): { bloques: Bloq
         const destino = esReadme(archivo) ? "#regla" : examinadores.includes(archivo) ? "#examinador" : listas.includes(archivo) ? "#lista-cotejo" : propios.includes(archivo) ? "#casos" : m.repo ? `https://github.com/${m.repo}/blob/HEAD/${unirRuta(carpeta, href)}` : null;
         return destino === null ? txt : `<a href="${destino}"${resto}>${txt}</a>`;
       });
+  // Con la traducción atrasada no se sabe si muestra el mismo texto: va sin huella.
+  const mismoTexto = en === original() || estadoArchivo(dirEvaluacion(m), ev.casos.archivo, en).estado === "al-dia";
+  const originales = new Map(!mismoTexto ? [] : partesDeCasos(leerMd(dirEvaluacion(m), ev.casos.archivo, original()).texto, ids).flatMap((b: any) => (b.tipo === "caso" ? [[b.id, huellaDeCaso(b)]] : [])));
   const bloques: BloqueCasos[] = partesDeCasos(texto, ids).map((b: any) => {
     if (b.tipo === "md") return { tipo: "md", html: html(b.md.replace(/^#\s+.*\n?/, "")) };
     const par = ev.casos!.pares.find((p) => p.caso === b.id || p.variante === b.id)!;
@@ -718,6 +741,7 @@ export function casosDeMateria(m: Materia, idioma = original()): { bloques: Bloq
       enunciado: html(b.enunciado),
       preguntas: b.preguntas,
       comparar: html(b.comparar),
+      consigna: originales.get(b.id),
       ...(par.caso === b.id ? { variante: par.variante } : { de: par.caso }),
     };
   });
@@ -950,18 +974,17 @@ const terminadosAntes = (c: Carrera, m: Materia): { terminados?: import("./termi
 /**
  * Para la página de una clase y las de la evaluación: los caminos que aprueban su tramo al terminar las clases que piden, y lo que
  * pide cada uno (terminado.ts). También los que además piden una evaluación que cubre solo algunas, o la pidieron antes, con
- * esa evaluación (combinada.ts). undefined si ninguno. conTodas: también los que piden una que cubre el tramo entero, para que
+ * esa evaluación (combinada.ts). conTodas: también los que piden una que cubre el tramo entero, para que
  * Evaluarte lea la marca de quien aprobó cuando cubría menos.
  */
-export function terminadosDe(materia: Materia, conTodas = false): string | undefined {
-  const lista = carreras().flatMap((c) => {
+export function terminadosDe(materia: Materia, conTodas = false): import("./evaluacion-en-pagina").TramoDelCamino[] {
+  return carreras().flatMap((c) => {
     const m = materias(c).find((x) => x.id === materia.id && x.ambito === materia.ambito);
     if (!m) return [];
     const regla = reglaEvaluacion(m), anteriores = anterioresDe(c.id, m.id), conRegla = usaEvaluacion(regla);
     if (conRegla && !conTodas && !regla.clases?.length && !anteriores.anteriores) return [];
     return [{ camino: c.id, id: m.id, ambito: m.ambito, clasesEnPrograma: m.clases.length, clases: m.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, numero: x.numero, pasos: clase(m, x).pasos.length })), ...(m.clases.some(esProfunda) ? { profundizar: m.clases.filter(esProfunda).map((x) => x.numero) } : {}), ...(conRegla ? { evaluacion: regla, ...anteriores } : {}), ...terminadosAntes(c, m) }];
   });
-  return lista.length ? JSON.stringify(lista) : undefined;
 }
 
 /**

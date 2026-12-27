@@ -222,6 +222,44 @@ test("la interfaz: árbol de textos con plurales, listas y respaldo en castellan
   assert.throws(() => t("no.existe"), /falta el texto no\.existe/);
 });
 
+// Cómo cierra la oración que cita una opción, según la convención de cada idioma. con: lleva además el punto de la oración.
+const CITA = { es: ["«", "»", "La respuesta es", "No: era"], en: ["“", "”", "The answer is", "No: it was"] };
+for (const [idioma, que, opciones, con] of [
+  ["es", "termina en punto", ["Dejo el cambio.", "Dice «Listo.»", 'Dice "Listo."', "Dice &quot;Listo.&quot;", "<strong>Lo dejo.</strong>", "Listo. "], false],
+  ["es", "termina en signo de interrogación", ["¿Qué hago?", "Dice «¿Listo?»", "<em>¿Lo dejo?</em>"], true],
+  ["es", "termina en signo de exclamación", ["¡Lo dejo!", "Dice «¡Listo!»"], true],
+  ["es", "termina en puntos suspensivos", ["Lo dejo…", "Lo dejo...", "Dice «Listo...»"], true],
+  ["es", "no tiene cierre", ["Tres", "La 1.5", "a.b", "Dice «Listo»", "¿Sí? No", "<code>ls</code>", "R&amp;D"], true],
+  ["en", "termina en punto", ["I keep the change.", "It says “Done.”", 'It says "Done."', "<strong>I keep it.</strong>", "Done. "], false],
+  ["en", "termina en signo de interrogación", ["What do I do?", "It says “Done?”", "<em>Do I keep it?</em>"], false],
+  ["en", "termina en signo de exclamación", ["I keep it!", "It says ‘Done!’"], false],
+  ["en", "termina en puntos suspensivos", ["I keep it…", "I keep it...", "It says “Done...”"], false],
+  ["en", "no tiene cierre", ["Three", "1.5", "a.b", "It says “Done”", "Yes? No", "<code>ls</code>", "R&amp;D"], true],
+]) test(`una opción citada que ${que}, en ${idioma === "es" ? "español" : "inglés"}: ${con ? "la oración lleva su punto" : "no lleva otro cierre"}`, async () => {
+  const { crearTraductor } = await import("../site/src/lib/traductor.ts");
+  const t = crearTraductor(idioma, JSON.parse(readFileSync(join(tools, `../site/src/textos/${idioma}.json`), "utf8"))), [a, z, respuesta, mal] = CITA[idioma];
+  for (const x of opciones) {
+    assert.equal(t("desafio.asistente.preguntas.respuesta", { opcion: x }), `${respuesta} ${a}${x}${z}${con ? "." : ""}`);
+    assert.equal(t("vf.mal", { correcta: x }), `${mal} ${a}${x}${z}${con ? "." : ""}`, "en un chequeo");
+  }
+});
+
+test("el punto se saca solo después de una opción: ni en un título ni en otra cita, ni adentro de la opción", async () => {
+  const { crearTraductor } = await import("../site/src/lib/traductor.ts");
+  for (const [idioma, [a, z, respuesta]] of Object.entries(CITA)) {
+    const dic = JSON.parse(readFileSync(join(tools, `../site/src/textos/${idioma}.json`), "utf8")), t = crearTraductor(idioma, dic);
+    for (const x of ["Listo.", "¿Qué es un índice?", "¡Ya!", "Sigue…"]) assert.equal(crearTraductor(idioma, { c: `${a}{titulo}${z}.` })("c", { titulo: x }), `${a}${x}${z}.`);
+    assert.equal(t("desafio.asistente.preguntas.respuesta", { opcion: `Dice ${a}Listo.${z}. Y sigue` }), `${respuesta} ${a}Dice ${a}Listo.${z}. Y sigue${z}.`);
+    const dos = t("avance.decisiones.malOtra", { opcion: "Uno.", despues: "Dos.", correcta: "Tres." });
+    assert.ok(dos.includes(`Uno.${z} `) && dos.includes(`Dos.${z};`) && dos.endsWith(`Tres.${z}`), dos);
+    const cambio = t("avance.decisiones.malBien", { opcion: "Uno.", despues: "Dos.", correcta: "Dos." });
+    assert.ok(cambio.includes(`Dos.${z}`) && !cambio.includes(`Dos.${z}.`), cambio);
+    // Las citas seguidas de punto que hay hoy: si se suma una, se decide si es una opción.
+    const citas = new Set([...JSON.stringify(dic).matchAll(/\{(\w+)\}[»”]\./g)].map((m) => m[1]));
+    assert.deepEqual([...citas].sort(), ["correcta", "despues", "opcion"]);
+  }
+});
+
 test("la barra lateral de cada página: solo la carrera y la materia actuales, en el idioma de la página", async () => {
   process.env.GUFA_CARRERAS = JSON.stringify([ejemplo]);
   process.env.GUFA_BASES = JSON.stringify([join(tools, "ejemplo-base")]);

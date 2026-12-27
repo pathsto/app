@@ -57,11 +57,32 @@ export function duracion(min: number): string {
   return resto ? `${h} h ${resto} min` : `${h} h`;
 }
 
-/** Un total aproximado: "unas 5 h", no "5 h 1 min". */
+/** Un total de 5 en 5 minutos: "5 h", no "5 h 1 min". */
 export const aprox = (min: number) => duracion(redondear(min));
 
-/** Con el artículo que concuerda: "unos 15 min", "unas 2 h" (en inglés, "about 15 min"). */
-export const unos = (min: number, t: T = CASTELLANO) => t(redondear(min) < 60 ? "aprox.min" : "aprox.h", { t: aprox(min) });
+/** "te quedan alrededor de 4 min". En singular con una sola unidad: "te queda alrededor de 1 h". */
+const resta = (min: number, t: T) => t("progreso.resta", { n: [1, 60].includes(min) ? 1 : 2, t: duracion(min) });
+
+/** El total de una clase, como se anuncia: desde una hora, a la media hora más cercana. */
+const totalDeClase = (min: number) => (min < 60 ? min : Math.round(min / 30) * 30);
+
+/**
+ * Lo que queda de una clase, desde los 10 minutos de 5 en 5: "te quedan alrededor de 3 h 25 min". Nunca más que su total, ni
+ * el que declara ni el que se anuncia: la suma de los pasos, cada uno redondeado, puede dar 63 en una clase de 60.
+ */
+export const quedan = (min: number, total: number, t: T = CASTELLANO) => resta(Math.min(redondear(min), total, totalDeClase(total)), t);
+
+/** Lo que queda de una lectura, siempre al minuto: de 5 en 5, a una de 14 minutos le podrían quedar 15. */
+export const quedanDeLectura = (min: number, t: T = CASTELLANO) => resta(Math.max(1, Math.round(min)), t);
+
+/** El tiempo de un desafío, tal como se declara: "alrededor de 1 hora y 15 minutos". */
+export function alrededor(min: number, t: T = CASTELLANO): string {
+  const h = Math.floor(min / 60), m = min % 60, minutos = t("tiempo.minutos", { n: m }), horas = t("tiempo.horas", { n: h });
+  return t("tiempo.alrededor", { t: !h ? minutos : !m ? horas : t(m === 30 ? "tiempo.yMedia" : "tiempo.yMinutos", { horas, minutos }) });
+}
+
+/** El de una clase: desde una hora, a la media hora más cercana. 207 → "alrededor de 3 horas y media". */
+export const alrededorDeClase = (min: number, t: T = CASTELLANO) => alrededor(totalDeClase(min), t);
 
 /** Redondea una estimación para no prometer precisión que no tiene: de 5 en 5 desde los 10 minutos. */
 export function redondear(min: number): number {

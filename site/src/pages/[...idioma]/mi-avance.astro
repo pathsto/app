@@ -1048,7 +1048,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   import { iniciarLlevar } from "../../lib/llevar-pagina";
   import { actividad, avanceDeCarrera, contar, soloProfundizar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
   import { avisoCorto, avisoLargo, sinAviso } from "../../lib/programa-anterior";
-  import { avisoDeHoy, intentosDeHoy } from "../../lib/versiones";
+  import { avisoDeHoy, consignaIncierta, intentosDeHoy } from "../../lib/versiones";
   import { combinadaLocal, enSuspenso, guardarCombinada, textoCombinada } from "../../lib/combinada";
   import { guardarRecuperado, guardarTerminado, terminadoQueVale } from "../../lib/terminado";
   import { estadoLocal, evaluacionesLocales, fechasLocales, pasosLocales, traerDatos } from "../../lib/avance-cliente";
@@ -1420,6 +1420,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
             }),
           ),
         );
+        for (const caso of m.casos.ids) if (intentos.some((i) => i.caso === caso && consignaIncierta(m.regla, i))) art.append(el("p", t("avance.demostrado.consignaIncierta", { caso }), "gufa-nota"));
       }
       if (m.desafios.length && desafios.length) {
         art.append(el("h4", t("avance.demostrado.desafios")));

@@ -184,6 +184,30 @@ test("una versión que medía todo lo de hoy y algo más: lo dice sin hablar de 
   assert.equal(avisoDePrueba(r, [prueba(6, 5), prueba(4, 3, { version: "3" })], []), undefined, "si solo cambió el mínimo, no hay aviso");
 });
 
+test("si la versión actual solo sacó cosas, no se dice que se sumó algo, tampoco cuando no se sabe qué clases medía", () => {
+  const con = (criterios, suyas, mas = {}) => ({ ...mas, prueba: { total: criterios * 2, aprueba: criterios, minimo_por_criterio: 1, criterios: criteriosVf(criterios), ...(suyas ? { clases: suyas } : {}) } });
+  const aviso = (antes, hoy, otras = []) => avisoDePrueba(regla([v("1", ["c01"], antes), v("2", ["c01"], hoy)]), [prueba(antes.prueba.total, antes.prueba.aprueba, { version: "1" }), ...otras], []);
+  assert.deepEqual(aviso(con(2, [1, 2]), con(1, [1])), { tipo: "mas" }, "se sabe qué clases medían las dos");
+  for (const [que, antes, hoy] of [
+    ["no lo dice ninguna", con(2), con(1)], ["lo dice solo la de antes", con(2, [1, 2]), con(1)], ["lo dice solo la de hoy", con(2), con(1, [1])],
+    ["los mismos criterios, y lo dice solo la de antes", con(1, [1]), con(1)], ["los mismos criterios, y lo dice solo la de hoy", con(1), con(1, [1])],
+  ]) {
+    assert.equal(aviso(antes, hoy), undefined, que);
+    assert.deepEqual(aviso(antes, hoy, [prueba(20, 16)]), { tipo: "desconocida" }, `${que}, y otra que no se sabe cuál era`);
+  }
+  // Si sumó algo, sí: un criterio, aunque además haya sacado otro; una clase; o de algunas clases al tramo entero.
+  const otro = con(2); otro.prueba.criterios = ["vf-1", "vf-9"];
+  for (const [antes, hoy, suyas] of [[con(1), con(2), []], [con(2), otro, []], [con(1, [1]), con(1, [1, 2]), [1]]]) assert.deepEqual(aviso(antes, hoy), { tipo: "anterior", clases: suyas });
+  const entera = (todas, versiones, pruebas) => avisoDePrueba({ ...regla(versiones, "2"), todas }, pruebas, []), parcial = v("1", ["c01"], con(1, undefined, { clases: [1, 2] })), hoy = v("3", ["c01"], con(1));
+  assert.deepEqual(entera([1, 2, 3], [parcial, hoy], [prueba(2, 1, { version: "1" })]), { tipo: "anterior", clases: [] }, "pasó a cubrir una clase más");
+  for (const todas of [[1, 2], undefined]) assert.equal(entera(todas, [parcial, hoy], [prueba(2, 1, { version: "1" })]), undefined, "el tramo entero son esas clases, o no se sabe cuáles son");
+  // No dice su versión y pudo ser una de la que no se sabe que hoy sume algo.
+  assert.equal(entera([1, 2, 3], [parcial, v("2", ["c01"], con(1, [1, 2])), hoy], [prueba(2, 1)]), undefined, "tiene que haber sumado con todas las que pudo ser");
+  // Con dos pruebas, si a una hoy no le suma nada, tampoco se dice.
+  const dos = [v("1", ["c01"], con(1)), v("2", ["c01"], con(3)), v("3", ["c01"], con(2))];
+  assert.deepEqual([[1], [1, 2]].map((xs) => avisoDePrueba(regla(dos), xs.map((n) => prueba([2, 6][n - 1], [1, 3][n - 1], { version: String(n) })), [])), [{ tipo: "anterior", clases: [] }, undefined]);
+});
+
 // Los textos que ve quien aprobó la prueba de antes. aprobado: el tramo. falta: lo que le falta de ella.
 const traduce = (i) => crearTraductor(i, JSON.parse(readFileSync(new URL(`../site/src/textos/${i}.json`, import.meta.url), "utf8")));
 const CONOCIDA = { tipo: "anterior", clases: clases(7) }, OPCIONAL = { es: "Si querés, podés hacer la prueba actual. Si no la aprobás, no perdés lo que ya tenés.", en: "You can take the current test if you like. If you don’t pass, you keep what you already have." };
@@ -221,16 +245,18 @@ test("la prueba actual es opcional solo con el tramo aprobado, y si la de antes 
 
 test("los textos de lo que cambió, en los dos idiomas", () => {
   const de = (i) => crearTraductor(i, JSON.parse(readFileSync(new URL(`../site/src/textos/${i}.json`, import.meta.url), "utf8")));
-  const dice = (i) => [...[1, 2].map((n) => de(i)("evaluarte.lista.cambio", { n })), de(i)("evaluarte.lista.criterioNuevo"), de(i)("evaluarte.lista.cambioAprobado"), ...[1, 2].map((n) => de(i)("evaluarte.lista.sueltas", { n })), ...[{ tipo: "anterior", clases: [] }, { tipo: "mas" }].map((a) => avisoDeHoy(de(i), a, true, [])), de(i)("evaluarte.vf.repasar")];
+  const dice = (i) => [...[1, 2].map((n) => de(i)("evaluarte.lista.cambio", { n })), de(i)("evaluarte.lista.criterioNuevo"), de(i)("evaluarte.lista.cambioAprobado"), ...[1, 2].flatMap((n) => [de(i)("evaluarte.lista.sueltas", { n }), de(i)("evaluarte.lista.sueltasNota", { n })]), ...[{ tipo: "anterior", clases: [] }, { tipo: "mas" }].map((a) => avisoDeHoy(de(i), a, true, [])), de(i)("evaluarte.vf.repasar")];
   assert.deepEqual(dice("es"), [
     "Se sumó una casilla después de que hiciste este criterio.", "Se sumaron 2 casillas después de que hiciste este criterio.", "Este criterio se sumó después de que hiciste la evaluación.", "Tu aprobado no cambia.",
-    "Esta frase es de una casilla que ya no está en la lista:", "Estas frases son de casillas que ya no están en la lista:",
+    "Esta frase es de una casilla o de un caso que ya no está:", "Queda guardada para que la consultes, hasta que uses «Vaciar la lista», que también la borra. Si hacés un caso nuevo, escribí otra con los datos de ese caso.",
+    "Estas frases son de casillas o de casos que ya no están:", "Quedan guardadas para que las consultes, hasta que uses «Vaciar la lista», que también las borra. Si hacés un caso nuevo, escribí otras con los datos de ese caso.",
     "Prueba aprobada con una versión anterior. Lo que se sumó después no está evaluado. Si querés, podés hacer la prueba actual. Si no la aprobás, no perdés lo que ya tenés.",
     "Prueba aprobada con una versión anterior. La actual no suma nada nuevo, así que no hace falta que la hagas.", "Volver a hacerla para repasar",
   ]);
   assert.deepEqual(dice("en"), [
     "A box was added after you did this criterion.", "2 boxes were added after you did this criterion.", "This criterion was added after you did the assessment.", "Your pass doesn’t change.",
-    "This sentence is for a box that is no longer on the list:", "These sentences are for boxes that are no longer on the list:",
+    "This sentence is for a box or a case that is no longer here:", "It stays saved so you can look back at it, until you use “Clear the checklist”, which deletes it too. If you do a new case, write another one using that case’s facts.",
+    "These sentences are for boxes or cases that are no longer here:", "They stay saved so you can look back at them, until you use “Clear the checklist”, which deletes them too. If you do a new case, write new ones using that case’s facts.",
     "Test passed with an earlier version. What was added later hasn’t been assessed. You can take the current test if you like. If you don’t pass, you keep what you already have.",
     "Test passed with an earlier version. The current one adds nothing new, so you don’t need to take it.", "Take it again to review",
   ]);

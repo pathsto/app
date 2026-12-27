@@ -43,6 +43,11 @@ export const versionDeHoy = (r: ReglaEvaluacion | undefined): string | undefined
 // pero el id lo conserva.
 const EN_EL_ID = /~v([1-9]\d*)$/;
 export const idConVersion = (id: string, r: ReglaEvaluacion | undefined) => (versionDeHoy(r) ? `${id}~v${versionDeHoy(r)}` : id);
+// Antes de la versión va la huella del texto del caso que se resolvió (huellaDeCaso, en tools/idiomas.mjs), por lo mismo.
+const CONSIGNA_EN_EL_ID = /~c[0-9a-f]{8}(?:~v[1-9]\d*)?$/;
+export const idConConsigna = (id: string, consigna: string | undefined) => (consigna ? `${id}~c${consigna}` : id);
+/** Si el texto de ese caso se cambió por otro con el mismo id y el intento no dice cuál se resolvió. No se deduce de la fecha ni de la versión. */
+export const consignaIncierta = (r: ReglaEvaluacion | undefined, i: { id: string; caso: string }): boolean => !!r?.pares.some((p) => p.consigna_incierta?.includes(i.caso)) && !CONSIGNA_EN_EL_ID.test(i.id);
 const versionDicha = (i: { id: string }) => EN_EL_ID.exec(i.id)?.[1];
 export const versionDeIntento = (i: { id: string }, p: Posiciones) => versionDicha(i) ?? p.sin_version;
 /** Lo que no dice su versión es de sin_version o de una anterior: desde que el tramo tiene versiones, el sitio la anota siempre. */
@@ -212,6 +217,12 @@ const criteriosIdenticos = (v: Version, otra: Version) => tieneSusCriterios(v, o
 const mideLoDe = (v: Version, otra: Version) => { const suyas = clasesDePrueba(v), pide = clasesDePrueba(otra); return tieneSusCriterios(v, otra) && (!!suyas || criteriosIdenticos(v, otra)) && !suyas === !pide && (pide ?? []).every((n) => suyas!.includes(n)); };
 
 /**
+ * Si se sabe que una versión sumó algo que la prueba de otra no medía: un criterio, una clase o, de cubrir algunas clases, pasó a cubrir
+ * el tramo entero (todas: las del plan de hoy) y hay alguna más. Si de una de las dos no se sabe qué clases medía, con los mismos criterios o con menos no se puede afirmar.
+ */
+const sumo = (hoy: Version, v: Version, todas?: number[]) => { const suyas = clasesDePrueba(v), pide = clasesDePrueba(hoy); return !tieneSusCriterios(v, hoy) || (!!suyas && !!pide && pide.some((n) => !suyas.includes(n))) || (!!v.clases?.length && !pide && !!todas?.some((n) => !v.clases!.includes(n))); };
+
+/**
  * De qué versiones puede ser una prueba rendida: la que dice o, si no la dice, las que tenían su total y su puntaje para
  * aprobar, sin contradecir cuántos criterios tenía ni qué cubría la evaluación, si también lo dice. Entre esas, las que había
  * cuando el sitio todavía no anotaba la versión. Si miden cosas distintas y la prueba dice el mínimo por criterio, las de ese mínimo.
@@ -227,14 +238,15 @@ export function versionesDePrueba(p: Posiciones, prueba: Partial<Prueba>): Versi
 }
 
 /**
- * Qué avisar de una prueba aprobada con otra versión. anterior: hoy mide algo más, y qué clases medía (vacío si no se sabe). mas: ya
+ * Qué avisar de una prueba aprobada con otra versión. anterior: se sabe que hoy mide algo más (sumo, con todas las que pudo ser), y qué clases medía (vacío si no se sabe). mas: ya
  * medía todo lo de hoy, y algo que se sacó. desconocida: no se sabe cuál era.
  */
 export type AvisoPrueba = { tipo: "anterior"; clases: number[] } | { tipo: "mas" } | { tipo: "desconocida" };
 
 /**
  * El aviso, si aprobó la prueba y ninguna de las que aprobó mide lo mismo que la de hoy. Aprobar la de hoy lo saca. Si
- * todas las versiones posibles miden lo de hoy y solo cambia el mínimo, no hay duda.
+ * todas las versiones posibles miden lo de hoy y solo cambia el mínimo, no hay duda. Si se sabe cuál era y no se puede
+ * afirmar que hoy sume algo, tampoco hay aviso. Si esa prueba cuenta o no, lo dice loQueCuenta.
  */
 export function avisoDePrueba(r: ReglaEvaluacion | undefined, vf: Intento[], aprobadas: MarcaAprobada[], intentos: IntentoLista[] = []): AvisoPrueba | undefined {
   const p = r?.posiciones, hoy = p?.versiones.at(-1);
@@ -242,7 +254,7 @@ export function avisoDePrueba(r: ReglaEvaluacion | undefined, vf: Intento[], apr
   if (!p || !hoy?.prueba) return undefined;
   const pruebas: Partial<Prueba>[] = [...vf.filter((i) => i?.aprobado), ...aprobadas.flatMap((m) => (m.prueba ? [m.prueba] : []))];
   if (!pruebas.length) return undefined;
-  let anterior: Version | undefined, duda = false, mas = false;
+  let anterior: Version | undefined, duda = false, mas = false, sinSumar = false;
   for (const x of pruebas) {
     const posibles = versionesDePrueba(p, x);
     if (posibles.length && posibles.every((v) => mideLoDe(v, hoy))) {
@@ -251,10 +263,12 @@ export function avisoDePrueba(r: ReglaEvaluacion | undefined, vf: Intento[], apr
       mas = true;
     }
     else if (new Set(posibles.map(mide)).size !== 1) duda = true;
+    else if (!posibles.every((v) => sumo(hoy, v, r!.todas))) sinSumar = true;
     else if (!anterior || enOrden(p, posibles[0].version) > enOrden(p, anterior.version)) anterior = posibles[0];
   }
   if (mas) return { tipo: "mas" };
-  return duda || !anterior ? { tipo: "desconocida" } : { tipo: "anterior", clases: anterior.prueba!.clases ?? [] };
+  if (duda) return { tipo: "desconocida" };
+  return sinSumar || !anterior ? undefined : { tipo: "anterior", clases: anterior.prueba!.clases ?? [] };
 }
 
 /**

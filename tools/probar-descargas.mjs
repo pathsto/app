@@ -2,11 +2,9 @@
 // con el sitio armado y sus encabezados, sin el Worker ni la base.
 // Uso: node tools/probar-descargas.mjs <carpeta del sitio armado> <carpeta del atajo>
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { request } from "node:http";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { comoCloudflare } from "./fixtures/como-cloudflare.mjs";
 
 const [DIST, ATAJO] = process.argv.slice(2).map((p) => resolve(p));
 const plan = JSON.parse(readFileSync(join(ATAJO, "atajo.json"), "utf8"));
@@ -15,29 +13,7 @@ const inicio = `/atajos/${plan.id}/`;
 const pares = plan.archivos.filter((r) => r.endsWith(".md") && !r.endsWith(".en.md")).map((r) => r.replace(/\.md$/, ".en.md"));
 const descargas = [...new Set([...plan.archivos, ...pares])].map((ruta) => ({ ruta, archivo: join(ATAJO, ruta) }));
 
-const dir = mkdtempSync(join(tmpdir(), "descargas-"));
-writeFileSync(join(dir, "wrangler.json"), JSON.stringify({ name: "descargas", compatibility_date: "2026-12-01", send_metrics: false, assets: { directory: DIST, html_handling: "auto-trailing-slash", not_found_handling: "404-page" } }));
-const wrangler = spawn(process.execPath, [resolve(import.meta.dirname, "../node_modules/wrangler/bin/wrangler.js"), "dev", "--config", join(dir, "wrangler.json"), "--ip", "127.0.0.1", "--port", "0"], { cwd: dir, env: { ...process.env, CI: "1" } });
-let salida = "";
-const base = await new Promise((listo, falla) => {
-  const mirar = (x) => {
-    salida += x;
-    const url = /Ready on (http:\/\/\S+)/.exec(salida)?.[1];
-    if (url) listo(url);
-  };
-  wrangler.stdout.on("data", mirar);
-  wrangler.stderr.on("data", mirar);
-  wrangler.on("exit", () => falla(new Error(salida)));
-  setTimeout(() => falla(new Error(`wrangler no arrancó: ${salida}`)), 60_000).unref();
-});
-
-/** Sin fetch, que normaliza los «..» antes de pedir. */
-const pedir = (path) => new Promise((listo, falla) => {
-  request(base, { path }, (r) => {
-    const partes = [];
-    r.on("data", (x) => partes.push(x)).on("end", () => listo({ status: r.statusCode, headers: r.headers, cuerpo: Buffer.concat(partes) }));
-  }).on("error", falla).end();
-});
+const { pedir, cerrar } = await comoCloudflare(DIST);
 
 try {
   assert.ok(descargas.length);
@@ -64,7 +40,5 @@ try {
   for (const href of enlaces) assert.ok(existsSync(join(DIST, href)), href);
   console.log(`ok ${plan.id}: ${descargas.length} descargas, ${enlaces.size} enlazadas`);
 } finally {
-  wrangler.removeAllListeners("exit");
-  wrangler.kill();
-  rmSync(dir, { recursive: true, force: true });
+  cerrar();
 }

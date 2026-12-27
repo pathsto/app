@@ -191,23 +191,23 @@ test("una versión que cubría el tramo entero cuando el plan era más corto no 
   assert.deepEqual(entrar({ ...reglaDeVersion(menos.versiones.at(-1)), posiciones: menos }, { vf: [prueba(1, { cubre: "todo", version: "1" })], intentos: casos(1, { cubre: "todo" }, "1") }).falta, []);
 });
 
-test("si una de las dos versiones no dice qué clases medía su prueba, solo vale de entero a entero, y se avisa", () => {
+test("si una de las dos versiones no dice qué clases medía su prueba, solo vale de entero a entero, y no se dice que se sumó algo", () => {
   const nuevos = casos(3, {}, "2"), una = [prueba(1, { version: "1" })];
-  for (const [que, v1, v2, clases] of [["la vieja no lo dice", undefined, de(1, 15), []], ["la de hoy no lo dice", de(1, 7), undefined, de(1, 7)]]) {
+  for (const [que, v1, v2] of [["la vieja no lo dice", undefined, de(1, 15)], ["la de hoy no lo dice", de(1, 7), undefined]]) {
     const entera = entrar(conVersiones([version("1", v1), version("2", v2)]), { vf: una, intentos: nuevos });
-    assert.deepEqual([entera.falta, entera.aviso], [[], { tipo: "anterior", clases }], que);
+    assert.deepEqual([entera.falta, entera.aviso, entera.sinAlcance], [[], undefined, true], `${que}: dice que no se sabe qué cubría`);
   }
   // Con una que cubre algunas clases, no alcanza con que los criterios se llamen igual. Lo que cubría su evaluación sí lo dice.
   const parcial = (tramo) => entrar(conVersiones([version("1", undefined, { tramo }), version("2", de(1, 10), { tramo: de(1, 10) })]), { vf: una, intentos: nuevos }).falta;
   assert.deepEqual([parcial(undefined), parcial(de(1, 7)), parcial(de(1, 10))], [["verdadero-falso"], ["verdadero-falso"], []]);
 });
 
-test("de entero a entero, positiva: todas las versiones compatibles eran del tramo entero y los criterios son idénticos: vale, con el aviso", () => {
+test("de entero a entero, positiva: todas las versiones compatibles eran del tramo entero y los criterios son idénticos: vale, y dice que no se sabe qué cubría", () => {
   // Dos versiones posibles, con el mismo total y el mismo puntaje: ninguna dice qué clases medía, y la de hoy sí.
   const iguales = ["vf-uno", "vf-dos"], hoy = version("3", de(1, 15), { criterios: ["vf-dos", "vf-uno"], minimo: 3 });
   const regla = conVersiones([version("1", undefined, { criterios: iguales }), version("2", undefined, { criterios: iguales, minimo: 1 }), hoy], "2");
   const r = entrar(regla, { vf: [prueba(1)], intentos: casos(3, {}, "3") });
-  assert.deepEqual([r.falta, r.aviso], [[], { tipo: "anterior", clases: [] }]);
+  assert.deepEqual([r.falta, r.aviso, r.sinAlcance], [[], undefined, true]);
   // La aprobación no dice qué clases se evaluaron, tampoco las que se sumaron.
   assert.deepEqual(r.marcas.map((m) => [m.clases, m.sinCubre]), [[undefined, true]]);
   // Los casos se piden igual: sin ellos, o con uno solo, falta esa parte.
@@ -215,17 +215,18 @@ test("de entero a entero, positiva: todas las versiones compatibles eran del tra
 });
 
 test("de entero a entero, negativa: si una versión compatible era parcial, o los criterios no son idénticos, no vale", () => {
-  const con = (versiones, sin_version) => { const r = entrar(conVersiones(versiones, sin_version), { vf: [prueba(1)], intentos: casos(3, {}, "3") }); return [r.falta, r.marcas, !!r.aviso]; };
-  const no = [["verdadero-falso"], [], true], hoy = version("3", de(1, 15)), entera = version("1", undefined);
+  const con = (versiones, sin_version) => { const r = entrar(conVersiones(versiones, sin_version), { vf: [prueba(1)], intentos: casos(3, {}, "3") }); return [r.falta, r.marcas, r.aviso?.tipo]; };
+  const no = [["verdadero-falso"], [], "desconocida"], hoy = version("3", de(1, 15)), entera = version("1", undefined);
   assert.deepEqual(con([entera, version("2", undefined), hoy], "2")[0], [], "las dos enteras: vale");
   assert.deepEqual(con([entera, version("2", undefined, { tramo: de(1, 7) }), hoy], "2"), no, "una pudo ser de las clases 1 a 7");
   // También si la parcial nombraba todas las clases de hoy: no se presume que era entera.
   assert.deepEqual(con([entera, version("2", undefined, { tramo: de(1, 15) }), { ...hoy, cubria: de(1, 15) }], "2"), no, "una parcial que nombraba todas");
-  for (const [que, suyos, deHoy] of [["la misma cantidad, con otros ids", ["vf-uno", "vf-dos"], ["vf-uno", "vf-tres"]], ["la de antes tenía uno más", ["vf-uno", "vf-dos"], ["vf-uno"]], ["la de hoy tiene uno más", ["vf-uno"], ["vf-uno", "vf-dos"]]])
-    assert.deepEqual(con([version("1", undefined, { criterios: suyos }), version("3", de(1, 15), { criterios: deHoy })], "1"), no, que);
+  // Solo se avisa si la de hoy sumó algo.
+  for (const [que, suyos, deHoy, aviso] of [["la misma cantidad, con otros ids", ["vf-uno", "vf-dos"], ["vf-uno", "vf-tres"], "anterior"], ["la de antes tenía uno más", ["vf-uno", "vf-dos"], ["vf-uno"]], ["la de hoy tiene uno más", ["vf-uno"], ["vf-uno", "vf-dos"], "anterior"]])
+    assert.deepEqual(con([version("1", undefined, { criterios: suyos }), version("3", de(1, 15), { criterios: deHoy })], "1"), [["verdadero-falso"], [], aviso], que);
   // Tampoco si no lo dice ninguna de las dos: no se sabe qué medía el criterio que se sacó, y no se dice que la de hoy no suma nada.
   const ninguna = (deHoy) => { const r = entrar(conVersiones([version("1", undefined, { criterios: ["vf-uno", "vf-dos"] }), version("3", undefined, { criterios: deHoy })]), { vf: [prueba(1)], intentos: casos(3, {}, "3") }); return [r.falta, r.marcas.length, r.aviso]; };
-  assert.deepEqual([ninguna(["vf-uno"]), ninguna(["vf-dos", "vf-uno"])], [[["verdadero-falso"], 0, { tipo: "anterior", clases: [] }], [[], 1, undefined]]);
+  assert.deepEqual([ninguna(["vf-uno"]), ninguna(["vf-dos", "vf-uno"])], [[["verdadero-falso"], 0, undefined], [[], 1, undefined]]);
 });
 
 test("si no se sabe qué clases cubría una evaluación del tramo entero, sus intentos no valen para una que cubre algunas", () => {

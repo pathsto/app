@@ -48,7 +48,7 @@ import { validarCapsulas } from "./capsulas.mjs";
 import { PLAN_ATAJO, validarAtajo } from "./atajo.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura, rutaTraduccion } from "./idiomas.mjs";
 import { DECLARACIONES, erroresDeDeclaracion, erroresDeNivel, erroresDeObjetivo, NIVELES, planSegun, requiereCon, vuelta } from "./niveles.mjs";
-import { COMO_NOMBRAR, conAsistente, erroresConAsistente, erroresDePreguntas, erroresDeTraduccion, PREGUNTAS, VALIDACIONES } from "./desafios.mjs";
+import { COMO_NOMBRAR, conAsistente, erroresConAsistente, erroresDeIds, erroresDePreguntas, erroresDeTraduccion, PREGUNTAS, VALIDACIONES } from "./desafios.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
 import { alcanceSinDecir, erroresDeBanco } from "./verdadero-falso.mjs";
 import { exigeClases } from "./alcance-historico.mjs";
@@ -196,6 +196,19 @@ function nivelesDeComunes(carrera, basesDisponibles, errores) {
   });
 }
 
+/** Los ids de las clases del plan de un tramo común: ninguna si está solo en el plan de la base. null si no se sabe, y de eso avisan otros controles. */
+function clasesDeComun(m, basesDisponibles) {
+  const base = basesDisponibles.find((x) => x.repo === m.desde);
+  if (!base?.base.materias?.some((x) => x.id === m.id)) return null;
+  const ruta = rutaTramo(dirTramo(base.dir, m.id));
+  if (!existsSync(ruta)) return new Set();
+  try {
+    return new Set(JSON.parse(readFileSync(ruta, "utf8")).clases.map((c) => `${m.id}/${String(c.numero).padStart(2, "0")}`));
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Valida una carrera o una base. basesDisponibles son las bases contra las que se chequean las materias comunes de una
  * carrera: [{ dir, repo, base }], como las da leerBases().
@@ -210,6 +223,9 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
   const uno = hay(PLAN_ATAJO) ? [PLAN_ATAJO] : [planDeCamino(contentDir), "base.json", "capsulas.json"].filter((n) => n && hay(n));
   const planes = [...uno, ...(hay("atajos.json") ? ["atajos.json"] : conAtajos(contentDir) ? ["atajos/"] : [])];
   if (planes.length > 1) resultado.errores.push(`${contentDir}: ${planes.slice(0, -1).join(", ")} y ${planes.at(-1)} no pueden estar juntos; dejá uno solo`);
+  // Lo que es de otra clase de repo no lo lee nadie. No rompe nada, pero parece material publicado.
+  else if (uno[0] && uno[0] !== PLAN_ATAJO && uno[0] !== "capsulas.json" && hay("lecciones.json")) resultado.avisos.push(`${contentDir}: tiene lecciones.json, que es de los cursos en cápsulas; con ${uno[0]} se ignora`);
+  else if (uno[0] === PLAN_ATAJO || uno[0] === "capsulas.json") for (const n of ["tramos", "materias"].filter((x) => esCarpeta(join(contentDir, x)))) resultado.avisos.push(`${contentDir}: tiene ${n}/, que es de los caminos y las bases; con ${uno[0]} se ignora`);
   return resultado;
 }
 
@@ -286,13 +302,17 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
   const asistentePublicado = new Set();
   // id de clase → su nivel y lo que requiere, también de los tramos comunes, para seguir la cadena de requisitos al final.
   const niveles = new Map();
+  // Lo que pide cada clase, como está escrito: { ruta, id, campo, requiere }.
+  const pedidas = [];
+  // Los tramos propios que no se pueden leer: ya tienen su error, y no se sabe qué clases tienen.
+  const ilegibles = new Set();
 
   const validarMateria = (id) => {
     const base = dirTramo(contentDir, id);
     const rutaMateria = rutaTramo(base);
     if (!existsSync(rutaMateria)) return errores.push(`${rutaMateria}: no existe (con el nombre de antes, ${archivoTramo(base) === "tramo.json" ? "materia.json" : "tramo.json"})`);
     const materia = leer(rutaMateria);
-    if (!chequear("materia", rutaMateria, materia)) return;
+    if (!chequear("materia", rutaMateria, materia)) return void ilegibles.add(id);
     if (materia.id !== id) errores.push(`${rutaMateria}: el id es ${materia.id} y su carpeta se llama ${id}`);
     errores.push(...erroresDeDeclaracion(materia, rutaMateria, prendidos));
     errores.push(...erroresDeObjetivo(materia, rutaMateria, idiomasDe(carrera).slice(1).flatMap((i) => {
@@ -337,6 +357,7 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
       if (!chequear("clase", rutaClase, clase)) continue;
       Object.assign(conNivel, { requiere: requiereCon(clase, true) ?? [], alternativo: clase.requiere_con_niveles !== undefined });
       const idEsperado = `${materia.id}/${String(c.numero).padStart(2, "0")}`;
+      for (const campo of ["requiere", "requiere_con_niveles"]) if (clase[campo]) pedidas.push({ ruta: rutaClase, id: idEsperado, campo, requiere: clase[campo] });
       if (clase.id !== idEsperado) errores.push(`${rutaClase}: el id debería ser ${idEsperado} y es ${clase.id}`);
 
       for (const e of erroresDeOrden(clase.pasos)) errores.push(`${rutaClase}: ${e}`);
@@ -531,8 +552,10 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
         errores.push(...erroresConAsistente(dir, d, idiomasDe(carrera).slice(1), (f) => readFileSync(f, "utf8"), contentDir));
         const rutaPreguntas = join(dir, PREGUNTAS);
         if (esArchivo(rutaPreguntas)) {
-          const preguntas = leer(rutaPreguntas);
-          if (chequear("preguntasDeDesafio", rutaPreguntas, preguntas)) errores.push(...erroresDePreguntas(rutaPreguntas, preguntas));
+          const antes = errores.length, preguntas = leer(rutaPreguntas);
+          // Un JSON que se lee y es null, 0, false o "": chequear no lo mira, porque supone que el error ya está.
+          if (!preguntas && errores.length === antes) errores.push(`${rutaPreguntas}: tendría que ser un objeto con las preguntas`);
+          if (chequear("preguntasDeDesafio", rutaPreguntas, preguntas)) errores.push(...erroresDePreguntas(rutaPreguntas, preguntas), ...erroresDeIds(dir, preguntas, idiomasDe(carrera).slice(1)));
         }
         if (d.estado === "publicada") asistentePublicado.add(dir);
       } else if (d.escrita.rubrica !== "rubrica.md" && !esArchivo(join(dir, d.escrita.rubrica))) errores.push(`${ruta}: la parte escrita apunta a ${d.escrita.rubrica}, que no existe`);
@@ -613,6 +636,17 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
     for (const r of clase.requiere) if (!niveles.has(r) && (prendidos || !ids.get(r.split("/")[0])?.desde)) errores.push(`${clase.ruta}: ${id} requiere ${r} con los niveles prendidos (requiere_con_niveles), y esa clase no existe`);
     const ciclo = vuelta(deClases, id);
     if (ciclo) errores.push(`${clase.ruta}: ciclo de clases con los niveles prendidos (requiere_con_niveles) ${ciclo.join(" → ")}`);
+  }
+  // Un requisito que no es ninguna clase no se muestra ni se cumple. La de un tramo común se busca en su base, si está a mano.
+  const comunes = new Map(carrera.materias.filter((m) => m.desde).map((m) => [m.id, clasesDeComun(m, basesDisponibles)]));
+  for (const { ruta: rutaClase, id, campo, requiere } of pedidas) {
+    for (const r of new Set(requiere)) {
+      const [tramo] = r.split("/"), comun = comunes.get(tramo);
+      if (comunes.has(tramo) ? !comun || comun.has(r) : clasesDeCarrera.has(r) || ilegibles.has(tramo)) continue;
+      // Con requiere_con_niveles ya es un error, salvo la de otro repo con los niveles apagados.
+      if (campo === "requiere_con_niveles" && (prendidos || !comun)) continue;
+      avisos.push(`${rutaClase}: ${id} requiere ${r}${campo === "requiere" ? "" : ` (${campo})`}, y ${ids.has(tramo) ? "esa clase no existe" : `el tramo ${tramo} no está en ${donde}`}`);
+    }
   }
   // Una clase que se ve siempre no puede requerir una de profundizar; con los niveles prendidos, tampoco una de un tramo común.
   errores.push(...erroresDeNivel(niveles));

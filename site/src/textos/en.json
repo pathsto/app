@@ -237,12 +237,11 @@
     "porEscribir": "not written yet"
   },
   "tiempo": {
-    "horas": "about {n} hours",
-    "minutos": "{n} minutes"
-  },
-  "aprox": {
-    "min": "about {t}",
-    "h": "about {t}"
+    "alrededor": "about {t}",
+    "minutos": { "one": "{n} minute", "other": "{n} minutes" },
+    "horas": { "one": "{n} hour", "other": "{n} hours" },
+    "yMedia": "{horas} 30 minutes",
+    "yMinutos": "{horas} {minutos}"
   },
   "version": "version {v}",
   "idioma": {
@@ -307,7 +306,7 @@
       "one": "{hechos} of {n} step",
       "other": "{hechos} of {n} steps"
     },
-    "resta": "{t} left",
+    "resta": "about {t} left",
     "terminaste": "you finished the class",
     "seguir": "Continue"
   },
@@ -389,8 +388,7 @@
       "other": "In this reading · {n} sections"
     },
     "termine": "I finished reading",
-    "llegaste": " · you reached the end",
-    "quedan": " · about {n} min left"
+    "llegaste": " · you reached the end"
   },
   "tabla": "Table",
   "desplazar": {
@@ -555,10 +553,12 @@
     "asistente": {
       "nota": "This is for practice: you don’t need it to pass the {{tramo}} or to move on.",
       "archivos": "Working files",
+      "archivoNota": "Read the instructions before opening it: they explain what’s in it.",
       "archivosNota": "Read the instructions before opening them: one may be for later on.",
+      "bajar": "Download {archivo}",
       "validar": {
-        "titulo": "Check your solution (optional)",
-        "alternativa": "You can check it with your assistant, or compare it with the solution yourself, further down.",
+        "titulo": "Ask your assistant for a review (optional)",
+        "pistas": "Your assistant can review your finished work and give you a hint if something is missing. It doesn’t decide whether you did it: you decide that, by comparing with the results and the solution.",
         "instrucciones": "When you finish, copy this text and paste it into a new chat with your assistant. The site doesn’t send it anywhere. The answer may be wrong: check one case for each objective yourself. If it doesn’t ask for your work, it may not have read the whole text.",
         "aviso": "Don’t paste personal data or secrets.",
         "rotulo": "Text to paste into the chat",
@@ -568,7 +568,8 @@
       },
       "comparar": {
         "titulo": "Compare your solution",
-        "alcanza": "This is also enough to check your work without an assistant.",
+        "alcanza": "This is enough to know whether you did it. You don’t need an assistant.",
+        "antes": "If you want your assistant to review your work, do that before you open the solution: it’s further down.",
         "ver": "I’ve tried it: show the results and the solution"
       },
       "preguntas": {
@@ -650,6 +651,23 @@
       "titulo": "Checklist for your answer",
       "intro": "After solving a case, check your answer with this list. Tick a box only if you can copy next to it the sentence from your answer that shows it: a box without a sentence does not count. Saving keeps an attempt, with its case and its date.",
       "vaciar": "Clear the checklist",
+      "aparte": {
+        "vaciada": {
+          "vacia": "Some changes to this checklist weren’t deleted when you cleared it. They were saved separately: you can restore them or discard them. If you discard them, they’re deleted.",
+          "escrita": "Some changes to this checklist weren’t deleted when you cleared it. They were saved separately. If you restore them, what’s in the checklist now is set aside instead; if you discard them, they’re deleted."
+        },
+        "deOtro": {
+          "vacia": "There were other changes in this checklist. They were saved separately: you can restore them or discard them. If you discard them, they’re deleted.",
+          "escrita": "There were other changes in this checklist. They were saved separately. If you restore them, what’s in the checklist now is set aside instead; if you discard them, they’re deleted.",
+          "poner": "Restore those changes",
+          "descartar": "Discard them"
+        },
+        "cambiado": {
+          "texto": "You restored those changes. What was in the checklist was saved separately: you can put it back or discard it. If you discard it, it’s deleted.",
+          "poner": "Go back to what was there",
+          "descartar": "Discard it"
+        }
+      },
       "caso": "Which case is this attempt for?",
       "elegir": "Choose the case",
       "practica": "Other practice (does not count towards passing)",
@@ -665,6 +683,12 @@
       "faltaCaso": "Choose which case the attempt is for.",
       "nada": "Tick at least one box, with its sentence.",
       "guardadoLocal": "Attempt saved in this browser.",
+      "guardadoSinVaciar": "Attempt saved in this browser: you don't need to do it again. The checklist may come back with what you wrote, because clearing it couldn't be saved. If it comes back, clear it again.",
+      "intentoNoGuardado": {
+        "borradorGuardado": "Couldn't save the attempt: your browser may be out of space. What you wrote is still in the checklist. Try saving again.",
+        "borradorSinGuardar": "Couldn't save the attempt: your browser may be out of space. What you wrote is still in the checklist. Copy it somewhere else before you close the page, then try saving again."
+      },
+      "vaciadaSoloAca": "The checklist was cleared in this browser, but it may come back: clearing it couldn't be saved. If it comes back, clear it again.",
       "resultado": "Your last attempt: {caso}, on {fecha}.",
       "suficiente": "You met everything essential: every essential criterion is at “achieved” or “outstanding”.",
       "insuficiente": "Some essential criterion is at “not yet”: review and try another case.",
@@ -696,9 +720,14 @@
       "criterioNuevo": "This criterion was added after you did the assessment.",
       "cambioAprobado": "Your pass doesn’t change.",
       "sueltas": {
-        "one": "This sentence is for a box that is no longer on the list:",
-        "other": "These sentences are for boxes that are no longer on the list:"
-      }
+        "one": "This sentence is for a box or a case that is no longer here:",
+        "other": "These sentences are for boxes or cases that are no longer here:"
+      },
+      "sueltasNota": {
+        "one": "It stays saved so you can look back at it, until you use “Clear the checklist”, which deletes it too. If you do a new case, write another one using that case’s facts.",
+        "other": "They stay saved so you can look back at them, until you use “Clear the checklist”, which deletes them too. If you do a new case, write new ones using that case’s facts."
+      },
+      "consignaIncierta": "This case has changed, and there’s no record of which version you solved: your answers may be from the earlier one."
     },
     "vf": {
       "version": {
@@ -1124,6 +1153,7 @@
       "ninguno": "no case yet",
       "casoFecha": "case {caso} ({fecha})",
       "casoUltimo": "Case {caso}, {fecha}: {nivel}.",
+      "consignaIncierta": "Case {caso}. This case has changed, and there’s no record of which version you solved: your answers may be from the earlier one.",
       "enRepaso": "to review on {fecha}",
       "declarado": "you reported the tests passed on {fecha}",
       "noDeclarado": "you haven't reported the tests passed yet",

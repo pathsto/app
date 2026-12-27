@@ -17,6 +17,7 @@ const carpeta = join(raiz, "tools/ejemplo-base/materias/leer/evaluacion"), casos
 const huellas = (md) => Object.fromEntries(partesDeCasos(md, ["A", "A2"]).filter((b) => b.tipo === "caso").map((b) => [b.id, huellaDeCaso(b)]));
 
 test("avisa solo si el caso está marcado y el intento no dice qué texto se resolvió", () => {
+  assert.equal(consignaIncierta(regla([{ caso: "B", variante: "B2" }, MARCADO]), { id: "aaaa", caso: "A2" }), true, "en cualquiera de los pares");
   const r = regla([MARCADO, { caso: "B", variante: "B2" }]);
   for (const id of ["aaaa", "aaaa~v1", "aaaa~v2"]) {
     assert.equal(consignaIncierta(r, { id, caso: "A2" }), true, `${id}: la versión no dice qué texto era`);

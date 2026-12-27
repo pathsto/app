@@ -150,7 +150,7 @@ Lo prueban `tools/combinada.test.mjs` y, en el navegador, `tools/probar-combinad
 ### Si cambia el texto de un caso
 
 - **Un caso que se reemplaza por otro lleva un id nuevo.** Así cada intento queda con el caso que se resolvió. Un borrador del caso que ya no está no pasa a ninguno de los de hoy: sus frases quedan a la vista, aparte, y no se guardan con otro intento.
-- **Cada intento dice qué texto se resolvió.** Su `id` lleva una huella corta del caso, antes de la versión (`…~c1a2b3c4d~v2`). Sale del original (título, enunciado y «Para comparar»), así que es la misma en todos los idiomas. Un borrador guarda la del día en que se eligió el caso.
+- **Cada intento dice qué texto se resolvió.** Su `id` lleva una huella corta del caso, antes de la versión (`…~c1a2b3c4d~v2`). Sale del original (título, enunciado y «Para comparar»), así que es la misma en todos los idiomas. Con la traducción atrasada la página no la da, porque puede estar mostrando el texto de antes: ese intento queda sin huella. Un borrador guarda la del día en que se eligió cada caso, y volver a elegirlo no la cambia. Uno con cosas escritas antes de que hubiera huellas no toma ninguna hasta que se vacía la lista.
 - **Si el texto ya se cambió por otro con el mismo id**, los intentos sin huella pueden ser de cualquiera de los dos. El par lo dice, con los casos que cambiaron:
 
   ```json
@@ -158,6 +158,7 @@ Lo prueban `tools/combinada.test.mjs` y, en el navegador, `tools/probar-combinad
   ```
 
   La página de la evaluación, en «Tu último intento» y en «Tus intentos», y Mi avance avisan que no quedó registrado qué versión resolvió. No se deduce de la fecha ni de la versión de la evaluación. Es solo un aviso: las frases, los pares, los aprobados y los puntajes no cambian.
+- La marca es para casos que siguen en su par. Si después ese caso se reemplaza por uno con id nuevo, se va con él, y sus intentos quedan en la lista sin el aviso.
 - La marca no suma versión. Un retoque que no cambia lo que se pide no la necesita.
 
 Lo prueban `tools/consigna.test.mjs` y, en el navegador, `tools/probar-consigna.mjs`.

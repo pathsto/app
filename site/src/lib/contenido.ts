@@ -686,7 +686,7 @@ export type BloqueCasos =
 /**
  * Los casos en un idioma, en el orden del archivo: lo que no es un caso, como HTML, y cada caso con su enunciado (con las
  * preguntas), cuántas preguntas tiene y «Para comparar», también como HTML. variante dice cuál es la variante de un caso;
- * de, de qué caso es variante; consigna, la huella de su texto original, la misma en todos los idiomas. null si la materia no tiene casos.
+ * de, de qué caso es variante; consigna, la huella de su texto original, la misma en todos los idiomas (falta si la traducción está atrasada). null si la materia no tiene casos.
  */
 export function casosDeMateria(m: Materia, idioma = original()): { bloques: BloqueCasos[]; idioma: string } | null {
   const ev = m.evaluacion;
@@ -707,7 +707,9 @@ export function casosDeMateria(m: Materia, idioma = original()): { bloques: Bloq
         const destino = esReadme(archivo) ? "#regla" : examinadores.includes(archivo) ? "#examinador" : listas.includes(archivo) ? "#lista-cotejo" : propios.includes(archivo) ? "#casos" : m.repo ? `https://github.com/${m.repo}/blob/HEAD/${unirRuta(carpeta, href)}` : null;
         return destino === null ? txt : `<a href="${destino}"${resto}>${txt}</a>`;
       });
-  const originales = new Map(partesDeCasos(leerMd(dirEvaluacion(m), ev.casos.archivo, original()).texto, ids).flatMap((b: any) => (b.tipo === "caso" ? [[b.id, huellaDeCaso(b)]] : [])));
+  // Con la traducción atrasada no se sabe si muestra el mismo texto: va sin huella.
+  const mismoTexto = en === original() || estadoArchivo(dirEvaluacion(m), ev.casos.archivo, en).estado === "al-dia";
+  const originales = new Map(!mismoTexto ? [] : partesDeCasos(leerMd(dirEvaluacion(m), ev.casos.archivo, original()).texto, ids).flatMap((b: any) => (b.tipo === "caso" ? [[b.id, huellaDeCaso(b)]] : [])));
   const bloques: BloqueCasos[] = partesDeCasos(texto, ids).map((b: any) => {
     if (b.tipo === "md") return { tipo: "md", html: html(b.md.replace(/^#\s+.*\n?/, "")) };
     const par = ev.casos!.pares.find((p) => p.caso === b.id || p.variante === b.id)!;

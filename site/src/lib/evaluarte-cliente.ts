@@ -123,8 +123,11 @@ const nuevoId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().t
 /** Lo que va armando quien estudia antes de guardar el intento: el caso, la confianza y las casillas con su frase. */
 interface Borrador {
   caso: string;
-  /** La huella del texto del caso que se estaba resolviendo. Si falta, es de antes de que se guardara. */
-  consigna?: string;
+  /**
+   * Por caso elegido, la huella del texto que se veía al elegirlo la primera vez; vacía si no se sabe. Sin esto, lo escrito es de antes
+   * de que se guardara, y ningún caso toma una hasta que se vacíe la lista: no se sabe qué texto respondía.
+   */
+  consignas?: Record<string, string>;
   confianza: (number | null)[];
   marcadas: number[];
   frases: Record<string, string>;
@@ -163,14 +166,14 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     const v = leerJson(clave) as Partial<Borrador> | null;
     const b: Borrador = {
       caso: typeof v?.caso === "string" ? v.caso : "",
-      ...(typeof v?.consigna === "string" && /^[0-9a-f]{8}$/.test(v.consigna) ? { consigna: v.consigna } : {}),
       confianza: Array.isArray(v?.confianza) ? v.confianza.map((c) => (Number.isInteger(c) ? (c as number) : null)) : [],
       marcadas: Array.isArray(v?.marcadas) ? v.marcadas.filter((x) => Number.isInteger(x)) : [],
       frases: v?.frases && typeof v.frases === "object" ? (v.frases as Record<string, string>) : {},
       ...(Array.isArray(v?.sueltas) ? { sueltas: v.sueltas.filter((x) => typeof x === "string") } : {}),
     };
-    if (clave !== claveDe()) return b;
-    const vieja = leerJson(claveEvaluacion(ambito, materia, "lista"));
+    const vieja = clave === claveDe() ? leerJson(claveEvaluacion(ambito, materia, "lista")) : null;
+    if (v?.consignas && typeof v.consignas === "object") b.consignas = Object.fromEntries(Object.entries(v.consignas).filter(([, h]) => typeof h === "string" && /^([0-9a-f]{8})?$/.test(h)));
+    else if (!Array.isArray(vieja) && sinNada({ ...b, sueltas: [] })) b.consignas = {};
     if (Array.isArray(vieja)) {
       b.marcadas = [...new Set([...b.marcadas, ...vieja.filter((x) => Number.isInteger(x))])];
       escribir(clave, b);
@@ -189,14 +192,23 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     const b = leerBorradorDe(claveDe(de.version));
     const frases = pasarCasillas(b.frases, de, hoy), marcadas = pasarCasillas(Object.fromEntries(b.marcadas.map((n) => [n, true])), de, hoy);
     const sueltas = [...(b.sueltas ?? []), ...frases.sueltas.map((k) => b.frases[k])].filter((x) => x.trim());
-    return { caso: b.caso, ...(b.consigna ? { consigna: b.consigna } : {}), confianza: b.confianza, marcadas: Object.keys(marcadas.casillas).map(Number), frases: frases.casillas, ...(sueltas.length ? { sueltas } : {}) };
+    return { caso: b.caso, ...(b.consignas ? { consignas: b.consignas } : {}), confianza: b.confianza, marcadas: Object.keys(marcadas.casillas).map(Number), frases: frases.casillas, ...(sueltas.length ? { sueltas } : {}) };
   };
-  const consignaDe = (caso: string) => casos.find((c) => c.id === caso)?.consigna;
-  /** Lo escrito para un caso que ya no está no es de ningún otro: las frases quedan aparte, sin casilla. */
+  /** La huella con que se guarda lo escrito para un caso. */
+  const consignaPara = (caso: string) => (borrador.consignas && (borrador.consignas[caso] ?? casos.find((c) => c.id === caso)?.consigna)) || undefined;
+  /** Elegir un caso no cambia de qué texto era lo que ya se le había escrito. */
+  const elegirCaso = (caso: string) => {
+    if (borrador.consignas && casos.some((c) => c.id === caso)) borrador.consignas = { ...borrador.consignas, [caso]: consignaPara(caso) ?? "" };
+    borrador.caso = caso;
+  };
+  /**
+   * Lo escrito para un caso que ya no está no es de ningún otro: las frases quedan aparte, sin casilla. Si está lo dicen los pares y no
+   * la página, que con la traducción atrasada puede no mostrarlo.
+   */
   const sinCasoViejo = (b: Borrador): Borrador => {
-    if (!b.caso || b.caso === "practica" || casos.some((c) => c.id === b.caso)) return b;
+    if (!b.caso || b.caso === "practica" || !regla || regla.pares.some((x) => x.caso === b.caso || x.variante === b.caso)) return b;
     const sueltas = [...(b.sueltas ?? []), ...Object.values(b.frases).filter((x) => x.trim())];
-    return { caso: "", confianza: [], marcadas: [], frases: {}, ...(sueltas.length ? { sueltas } : {}) };
+    return { caso: "", consignas: {}, confianza: [], marcadas: [], frases: {}, ...(sueltas.length ? { sueltas } : {}) };
   };
   let borrador = sinCasoViejo(leerBorrador());
   const guardarBorrador = () => {
@@ -315,7 +327,8 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
         radios.find((r) => confianza[Number(r.dataset.pregunta)] === null)?.focus();
         return;
       }
-      borrador = { ...borrador, caso: id, consigna: info?.consigna, confianza };
+      elegirCaso(id);
+      borrador.confianza = confianza;
       guardarBorrador();
       if (selectCaso) selectCaso.value = id;
       comparar.hidden = false;
@@ -346,13 +359,12 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       for (const c of casillas) c.closest("li")?.classList.toggle("sin-frase", c.checked && !conFrase(c));
       cuenta.textContent = t("evaluarte.lista.marcadas", { n, total: casillas.length }) + (sin ? ` ${t("evaluarte.lista.sinFrase", { n: sin })}` : "");
     };
+    const enLista = (caso: string) => [...(selectCaso?.options ?? [])].some((o) => o.value === caso);
     const aBorrador = () => {
       borrador.marcadas = casillas.filter((c) => c.checked).map((c) => Number(c.dataset.casilla));
       borrador.frases = Object.fromEntries([...frases].map(([k, x]) => [k, x.value]).filter(([, v]) => v.trim()));
-      if (selectCaso && selectCaso.value !== borrador.caso) {
-        borrador.caso = selectCaso.value;
-        borrador.consigna = consignaDe(borrador.caso);
-      }
+      // Un caso que esta página no muestra no está en la lista desplegable: el borrador sigue siendo de ese.
+      if (selectCaso && selectCaso.value !== borrador.caso && (selectCaso.value || enLista(borrador.caso))) elegirCaso(selectCaso.value);
       guardarBorrador();
       contar();
     };
@@ -371,7 +383,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       });
     }
     if (selectCaso) {
-      if ([...selectCaso.options].some((o) => o.value === borrador.caso)) selectCaso.value = borrador.caso;
+      if (enLista(borrador.caso)) selectCaso.value = borrador.caso;
       selectCaso.addEventListener("change", aBorrador);
     }
 
@@ -379,7 +391,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       for (const c of casillas) c.checked = false;
       for (const x of frases.values()) x.value = "";
       // Las frases sin casilla no entran en el intento: siguen a la vista hasta que se vacíe la lista.
-      borrador = { caso: "", confianza: [], marcadas: [], frases: {}, ...(conSueltas && borrador.sueltas?.length ? { sueltas: borrador.sueltas } : {}) };
+      borrador = { caso: "", consignas: {}, confianza: [], marcadas: [], frases: {}, ...(conSueltas && borrador.sueltas?.length ? { sueltas: borrador.sueltas } : {}) };
       if (selectCaso) selectCaso.value = selectCaso.options[0]?.value ?? "";
       guardarBorrador();
       mostrarSueltas();
@@ -472,7 +484,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
         return;
       }
       const intento: IntentoLista = {
-        id: idConVersion(idConConsigna(nuevoId(), borrador.caso === caso ? borrador.consigna : consignaDe(caso)), regla),
+        id: idConVersion(idConConsigna(nuevoId(), consignaPara(caso)), regla),
         caso,
         fecha: new Date().toISOString(),
         casillas: Object.fromEntries(marcadasAhora.map((c) => [c.dataset.casilla!, frases.get(c.dataset.casilla!)?.value.trim() ?? ""])),

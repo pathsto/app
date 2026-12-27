@@ -127,6 +127,8 @@ test("se suma una evaluación: sigue aprobado en ese camino y no se da por hecha
   for (const m of [prendido, apagado]) {
     assert.deepEqual(con(m, "a", [1, 2], false), ["aprobada", SE_SUMO, 1]);
     assert.deepEqual(con(m, "a", [1, 2], true), ["aprobada", null, 0], "la pasó: aprobado por la evaluación");
+    const paso = avanceDeCarrera([{ ...m, evaluacion: regla }], (_, c) => (/[12]$/.test(c) ? 2 : 0), () => ({ verdaderoFalso: true, intentos: [], desafios: [] }), false, (id) => terminadoLocal("a", id)).get("comun");
+    assert.equal(paso.programaAnterior, undefined, "y Mi avance dice eso, no que terminó las clases");
     for (const ns of [[1], [1, 2]]) assert.deepEqual(con(m, "b", ns, false), ["en-curso", null, 1], "sin la marca, rige la evaluación");
   }
   // Con una clase nueva también: al resolver una cosa, queda el aviso de la otra.

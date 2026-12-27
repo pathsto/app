@@ -3284,8 +3284,7 @@ async function probarEvaluarte(page) {
   }
   const clave = (parte) => `gufa:${ambito}:${materia}/evaluacion${parte ? `:${parte}` : ""}`;
   const leer = (k) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null"), k);
-  const regla = await raiz.evaluate((el) => (el.dataset.regla ? JSON.parse(el.dataset.regla) : null));
-  const casos = await raiz.evaluate((el) => JSON.parse(el.dataset.casos ?? "[]"));
+  const { regla = null, casos } = JSON.parse(await raiz.locator("[data-evaluacion-datos]").textContent());
 
   // Los casos: «Para comparar» oculto hasta anotar la confianza en cada pregunta y decir que respondió.
   const resolverCaso = async (id, preguntas) => {

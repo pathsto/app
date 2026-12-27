@@ -138,7 +138,7 @@ async function probar(navegador, base, pre, donde) {
   // Lo que guarda quien aprueba la evaluación de 1 a 7 y termina clases.
   const page = await abrir("siete");
   await ir(page, `${RUTA}evaluarte/`);
-  const regla = JSON.parse(await page.locator("[data-regla]").getAttribute("data-regla")), [{ caso, variante }] = regla.pares;
+  const regla = JSON.parse(await page.locator("[data-evaluacion-datos]").textContent()).regla, [{ caso, variante }] = regla.pares;
   assert.deepEqual(regla.clases, HASTA_7);
   const ids = await page.evaluate(async (url) => [...new DOMParser().parseFromString(await (await fetch(url)).text(), "text/html").querySelectorAll(".gufa-paso")].map((x) => x.dataset.paso), `${base}/${RUTA}15/`);
   const casillas = Object.fromEntries(regla.criterios.flatMap((c) => c.logrado).map((n) => [n, "porque sí"]));
@@ -245,11 +245,14 @@ async function probar(navegador, base, pre, donde) {
   const dosCaminos = await abrir("quince", { ...evaluacion, [COMBINADA]: marca });
   await dosCaminos.route(`**/${RUTA}evaluarte/`, async (ruta) => {
     const r = await ruta.fetch(), html = await r.text();
-    await ruta.fulfill({ response: r, body: html.replace(/data-terminado="\[([^"]*)\]"/, (_, x) => `data-terminado="[${x.replace(/(camino(?:&quot;|&#34;):(?:&quot;|&#34;))\w+/, "$1primero")},${x}]"`) });
+    await ruta.fulfill({ response: r, body: html.replace(/(?<=<script[^>]* data-evaluacion-datos[^>]*>)[^<]*/, (x) => {
+      const datos = JSON.parse(x);
+      return JSON.stringify({ ...datos, tramos: [{ ...datos.tramos[0], camino: "primero" }, ...datos.tramos] });
+    }) });
   });
   await ir(dosCaminos, `${RUTA}evaluarte/`);
   await dosCaminos.locator("#evaluarte-estado.ok").waitFor();
-  assert.match(await dosCaminos.locator("#evaluarte").getAttribute("data-terminado"), new RegExp(`primero.*${CAMINO}`), `${donde}: los dos caminos`);
+  assert.deepEqual(JSON.parse(await dosCaminos.locator("[data-evaluacion-datos]").textContent()).tramos.map((m) => m.camino), ["primero", CAMINO], `${donde}: los dos caminos`);
   assert.equal(await dosCaminos.locator("#evaluarte-estado").textContent(), t.combinada(15), `${donde}: la marca de su camino`);
   await cerrar(dosCaminos);
 

@@ -93,6 +93,7 @@ const ficha = (p: Paso) => fichas.get(s(p, "ref"))!;
 // «Qué conviene saber antes», si la clase no lo escribe: las clases que requiere (clase.json → requiere), con su enlace y
 // su «qué vas a entender». Va arriba, antes de la previa; las otras dos preguntas van al final, en «Sobre esta clase»,
 // porque arriba adelantarían la respuesta de la previa y de la decisión.
+const terminados = terminadosDe(materia);
 const correlativas = correlativasDeClase(materia, clase.requiere ?? [], idioma);
 const obras = clase.bibliografia ?? [];
 const avisar = linkError(materia, clase.titulo, Astro.site ? new URL(Astro.url.pathname, Astro.site).href : Astro.url.pathname, `${materia.ruta}/clases/${clase.dir.split("/").at(-1)}/`);
@@ -159,7 +160,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
   )}
   {/* Al empezar: cómo querés que te llamemos (opcional). El aviso para guardar va entre los pasos y al final. */}
   <PreguntaAlias idioma={idioma} modo="empezar" />
-  <div class="gufa-clase" id="clase" data-carrera={materia.ambito} data-antes={materia.ambito !== materia.carrera ? materia.carrera : undefined} data-clase={clase.id} data-version={clase.version} data-terminado={terminadosDe(materia)}>
+  <div class="gufa-clase" id="clase" data-carrera={materia.ambito} data-antes={materia.ambito !== materia.carrera ? materia.carrera : undefined} data-clase={clase.id} data-version={clase.version} data-terminado={terminados.length ? JSON.stringify(terminados) : undefined}>
     {/* Con JS, la clase se ve de a un paso por pantalla; sin JS (o con «Ver todo junto», o al imprimir), todos seguidos. */}
     <script is:inline>
       (() => {

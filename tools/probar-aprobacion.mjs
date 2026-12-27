@@ -67,7 +67,7 @@ async function probar(navegador, pre, width, caso) {
   };
 
   const A = await abrir();
-  const regla = JSON.parse(await A.locator("[data-regla]").getAttribute("data-regla"));
+  const regla = JSON.parse(await A.locator("[data-evaluacion-datos]").textContent()).regla;
   const casillas = Object.fromEntries(regla.criterios.flatMap((c) => c.logrado).map((n) => [n, "porque sí"]));
   const [{ caso: id, variante }] = regla.pares;
   const casos = (...dias) => ({ intentos: [id, variante].map((c, i) => ({ id: `intento-${c}-${dias[i]}`, caso: c, fecha: hace(dias[i]), casillas, confianza: [] })) });
@@ -239,8 +239,8 @@ async function probar(navegador, pre, width, caso) {
   // Al revés: se aprobó el tramo entero y la evaluación pasó a cubrir una clase. Evaluarte dice que cuenta el tramo.
   await C.route("**/evaluarte/", async (r) => {
     const res = await r.fetch();
-    const html = await res.text(), con = html.replace(/data-regla="\{/, (x) => `${x}&quot;clases&quot;:[1],`);
-    assert.notEqual(con, html, "la página cambió: no se encontró data-regla");
+    const html = await res.text(), con = html.replace(/(?<=<script[^>]* data-evaluacion-datos[^>]*>\{"regla":\{)/, '"clases":[1],');
+    assert.notEqual(con, html, "la página cambió: no se encontró la regla");
     await r.fulfill({ response: res, body: con });
   });
   for (const [mas, dice] of [[{}, en ? /^The stage counts as passed for you\. With what/ : /^El tramo cuenta como aprobado para vos\. Con lo que/], [{ sinCubre: true }, en ? /^The stage counts as passed for you\. There’s no record/ : /^El tramo cuenta como aprobado para vos\. No quedó registrado/]]) {

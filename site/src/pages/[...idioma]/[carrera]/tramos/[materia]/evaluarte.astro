@@ -24,6 +24,8 @@ import {
 import { traductor } from "../../../../../lib/textos";
 import { textoRequisito } from "../../../../../lib/verdadero-falso";
 import { textoTramo } from "../../../../../lib/aprobacion";
+import { sinRepetirRegla } from "../../../../../lib/evaluacion-en-pagina";
+import { jsonEnScript } from "../../../../../lib/json-en-script";
 import { esProfunda } from "../../../../../lib/niveles";
 import { conPractica, pruebaParcial, nombreLimpio } from "../../../../../lib/cobertura";
 import { criterioDe } from "../../../../../../../tools/verdadero-falso.mjs";
@@ -76,6 +78,7 @@ const faltaLinks = {
   "verdadero-falso": { texto: t("evaluarte.regla.faltaVf"), href: hrefVf },
   casos: { texto: t("evaluarte.regla.faltaCasos"), href: "#casos" },
 };
+const enPagina = sinRepetirRegla({ regla, tramos: terminadosDe(materia, true), casos: datosCasos, criterios: titulosCriterios, falta: faltaLinks });
 ---
 
 <Pagina titulo={t("evaluarte.tituloPagina", { materia: materia.titulo })} idioma={idioma} descripcion={t("evaluarte.descripcion", { materia: materia.titulo, objetivo: materia.objetivo })}>
@@ -87,13 +90,8 @@ const faltaLinks = {
     data-ambito={materia.ambito}
     data-materia={materia.id}
     data-antes={materia.ambito !== materia.carrera ? materia.carrera : undefined}
-    data-terminado={terminadosDe(materia, true)}
     data-camino={materia.carrera}
     data-version={materia.version}
-    data-regla={regla ? JSON.stringify(regla) : undefined}
-    data-casos={JSON.stringify(datosCasos)}
-    data-criterios={JSON.stringify(titulosCriterios)}
-    data-falta={JSON.stringify(faltaLinks)}
     data-falta-titulo={regla?.clases ? textoTramo(t, "evaluarte.tramo.falta", regla.clases) : t("evaluarte.regla.falta")}
   >
     <p class="gufa-lead">{t("evaluarte.intro")}</p>
@@ -179,7 +177,7 @@ const faltaLinks = {
                     <span class="gufa-confianza-rotulo" aria-hidden="true">{t("evaluarte.casos.pregunta", { n: q + 1 })}</span>
                     {[1, 2, 3, 4, 5].map((v) => (
                       <label>
-                        <input type="radio" name={`confianza-${b.id}-${q}`} value={v} data-pregunta={q} />
+                        <input type="radio" name={`confianza-${b.id}-${q}`} value={v} />
                         <span>{v}</span>
                       </label>
                     ))}
@@ -253,6 +251,7 @@ const faltaLinks = {
         </details>
       </section>
     )}
+    <script type="application/json" data-evaluacion-datos set:html={jsonEnScript(enPagina)} />
   </section>
 </Pagina>
 

@@ -19,6 +19,7 @@ import { AFIRMACIONES_POR_REPASO, colaDeRepaso, dia, diasEntre, proponer, result
 import { guardarRespuestasVf, nuevoId, respuestasVfLocales } from "./repaso-cliente";
 import { logro } from "./avisos";
 import { cubreDe, type ReglaEvaluacion } from "./aprobacion";
+import { versionDeHoy } from "./versiones";
 
 const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -146,7 +147,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
 
   function guardar(intento: Intento) {
     try {
-      guardarIntentoLocal(ambito, materia, regla ? { ...intento, cubre: cubreDe(regla) } : intento);
+      guardarIntentoLocal(ambito, materia, regla ? { ...intento, cubre: cubreDe(regla), ...(versionDeHoy(regla) ? { version: versionDeHoy(regla) } : {}) } : intento);
       // Si con este intento se cumple la regla, queda guardado que aprobó.
       evaluacionLocal(ambito, materia, regla);
       guardado.textContent = t("vf.guardadoLocal");

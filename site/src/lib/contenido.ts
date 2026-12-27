@@ -17,7 +17,8 @@ import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
 import { reglas } from "../../../tools/verdadero-falso.mjs";
 import { prepararLista, unirRuta, type OpcionesLista } from "./evaluacion.ts";
-import { partesDeCasos, estructuraDeLista } from "../../../tools/casos.mjs";
+import type { Posiciones } from "./versiones.ts";
+import { partesDeCasos, estructuraDeLista, sinIds } from "../../../tools/casos.mjs";
 import { usaEvaluacion, type ReglaEvaluacion } from "./aprobacion.ts";
 import { cobertura, nombreLimpio, nombreNormal, type Cobertura } from "./cobertura.ts";
 
@@ -133,6 +134,8 @@ export interface EvaluacionDeMateria {
   carpeta: string;
   examinador?: string;
   lista?: string;
+  /** Qué pedía en cada versión (versiones.ts). */
+  lista_posiciones?: Posiciones;
   /** Los criterios esenciales de la lista, desde 1. Si falta, todos. */
   esenciales?: number[];
   casos?: { archivo: string; pares: { caso: string; variante: string }[] };
@@ -554,7 +557,7 @@ export function listaDeCasillas(
     esenciales: opciones.marcaEsencial ? { secciones: esenciales.map((i) => criterios[i].seccion), marca: opciones.marcaEsencial, quitar: opciones.quitarMarca ?? [] } : undefined,
   };
   const { html, casillas } = prepararLista(
-    marked.parse(texto, { async: false }),
+    marked.parse(sinIds(texto), { async: false }),
     (href) => {
       if (examinadores.includes(href.split("#")[0])) return "#examinador";
       if (esReadme(href.split("#")[0])) return "#regla";
@@ -655,6 +658,7 @@ export function reglaEvaluacion(m: Materia): ReglaEvaluacion | undefined {
     esenciales,
     ...(tramoDe(m) ? { clases: tramoDe(m) } : {}),
     ...(coberturaDe(m).listaFuera.length ? { fuera: coberturaDe(m).listaFuera } : {}),
+    ...(ev.lista_posiciones ? { posiciones: ev.lista_posiciones } : {}),
   };
 }
 

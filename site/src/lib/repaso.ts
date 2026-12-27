@@ -199,6 +199,7 @@ export function resultadosCasos(r: ReglaEvaluacion, intentos: IntentoLista[]): R
   for (const i of intentos) {
     if (!casos.has(i.caso)) continue;
     for (const n of criteriosDeRepaso(r)) {
+      if (i.cambiados?.includes(n)) continue; // lo que falta se sumó después: ni flojo ni logrado
       const mal = nivelDeCriterio(r.criterios[n], i.casillas) === "todavia-no";
       out.push({ tipo: "casos", criterio: String(n), fecha: i.fecha, vistos: [i.caso], fallados: mal ? [i.caso] : [] });
     }
@@ -268,6 +269,7 @@ export function evidenciaCasos(r: ReglaEvaluacion, intentos: IntentoLista[]): Ev
     const logrado = new Map<string, string>();
     let ultimo: EvidenciaCaso["ultimo"] = null;
     for (const i of enOrden) {
+      if (i.cambiados?.includes(criterio)) continue;
       const nivel = nivelDeCriterio(c, i.casillas);
       if (nivel !== "todavia-no" && !logrado.has(i.caso)) logrado.set(i.caso, i.fecha);
       ultimo = { caso: i.caso, fecha: i.fecha, nivel };

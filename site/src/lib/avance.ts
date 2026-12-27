@@ -16,6 +16,7 @@
 import { loQuePide, programaAnterior, soloProfundizar, type MarcaTerminado, type ProgramaAnterior } from "./terminado.ts";
 export { soloProfundizar };
 import { aprobadaAntes, aprobadaEntera, desafiosPasados, empezoEvaluacion, faltaParaAprobar, sinDatos, usaEvaluacion, type DatosEvaluacion, type Falta, type ReglaEvaluacion } from "./aprobacion.ts";
+import type { AvisoPrueba } from "./versiones.ts";
 
 export interface MateriaDelPlan {
   id: string;
@@ -82,6 +83,8 @@ export interface AvanceMateria {
   faltaEvaluacion?: Falta[];
   /** Si la evaluación cuenta como aprobada solo por la aprobación guardada: cuándo (ver aprobadaAntes en aprobacion.ts). */
   aprobadaAntes?: string;
+  /** Si aprobó la prueba con una versión que no mide todo lo de hoy, o no se sabe con cuál (versiones.ts). */
+  avisoPrueba?: AvisoPrueba;
   /** Si sigue aprobada porque terminó las clases que pedía el camino en ese momento: cuándo y qué se sumó, también una evaluación (terminado.ts). */
   programaAnterior?: ProgramaAnterior<ClaseDelPlan>;
   /** Terminó todas las clases del programa, también las de profundizar. */
@@ -136,7 +139,8 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       const quedanProfundizar = !soloProfundizar(m) && !!m.profundizar?.some((n) => !m.clases.some((c) => c.numero === n && hecha(c)));
       const quedanClases = m.clases.some((c) => !profunda(c) && !hecha(c));
       const todoHecho = m.clases.length > 0 && m.clases.length >= m.clasesEnPrograma && m.clases.every(hecha);
-      const cuentas = { todoHecho, publicadasHechas, sinPublicar, quedanProfundizar, quedanClases, clasesHechas, pasosHechos, pasosPublicados, clasesPublicadas: cuentan.length };
+      const avisoPrueba = m.evaluacion && m.ambito ? evaluaciones(m.ambito, m.id)?.avisoPrueba : undefined;
+      const cuentas = { avisoPrueba, todoHecho, publicadasHechas, sinPublicar, quedanProfundizar, quedanClases, clasesHechas, pasosHechos, pasosPublicados, clasesPublicadas: cuentan.length };
       const datos = m.ambito ? evaluaciones(m.ambito, m.id) : undefined;
       const escritos = m.desafios ?? [];
       const desafios = escritos.length ? { pasados: desafiosPasados({ desafios: escritos }, datos), total: escritos.length } : undefined;
@@ -205,6 +209,7 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       ...(m.clases.length && !p.clasesPublicadas ? { todoOculto: true as const } : {}),
       ...(p.faltaEvaluacion ? { faltaEvaluacion: p.faltaEvaluacion } : {}),
       ...(p.antes ? { aprobadaAntes: p.antes } : {}),
+      ...(p.avisoPrueba ? { avisoPrueba: p.avisoPrueba } : {}),
       ...(p.anterior ? { programaAnterior: p.anterior } : {}),
       ...(p.todoHecho ? { todoHecho: true as const } : {}),
       ...(p.desafios ? { desafios: p.desafios } : {}),

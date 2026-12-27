@@ -81,17 +81,20 @@ Lo que queda aparte se ve en Evaluarte, arriba de la lista, con dos botones: rec
 |---|---|
 | `gufa:<ámbito>:<tramo>/evaluacion:vaciado:<versión>:<id>` | Un vaciado |
 | `…/evaluacion:aparte:<versión>:<cuál>` | Algo que quedó aparte |
-| `…/evaluacion:resuelto:<versión>:<cuál>` | Ya se recuperó o se descartó |
+| `…/evaluacion:resuelto:<versión>:<cuál>` | Ya se descartó o, con `en`, sigue en ese borrador |
+| `…/evaluacion:copia:<versión>:<cuál>` | La copia del borrador que está en la lista |
 
 La versión va vacía si es la del borrador sin número ([evaluacion.md](evaluacion.md#versiones-de-la-evaluación)). Ninguna de estas claves se reescribe: una versión vieja del sitio las conserva sin conocerlas.
 
+**La copia de la lista.** Una versión vieja del sitio sube su borrador sobre el del servidor. Por eso, al juntar, el de la lista va además en una clave propia, que esa versión conserva: quien había salido lo encuentra al volver. Hay una por lista y por versión. La reemplaza solo una edición que ya la incluye, nunca por la hora ni por el orden en que llegan; si no la incluye, la anterior queda aparte. Vaciar o descartar alcanza también a la copia. Lo recuperado cuenta como resuelto solo mientras el borrador donde sigue esté en algún lado: si se perdió, lo que estaba aparte vuelve a verse.
+
 - **Con el foco en la lista** no se saca nada mientras se escribe. Si se sigue escribiendo lo que otro dispositivo vació, queda en la lista. Al volver a la pestaña se ve lo último.
 - **Una página que no vio lo último guardado**, por ejemplo con la lista abierta en dos pestañas, no lo pisa: al escribir, vaciar, guardar un intento o recuperar, eso queda aparte.
-- **Si no entra algo en el navegador**, primero se guarda lo que queda aparte. Vaciar sin lugar para la marca vacía solo ahí, y la página dice que no se pudo guardar.
+- **Si no entra algo en el navegador**, primero se guarda lo que queda aparte. La copia de la lista va última: si no entra acá, viaja igual en lo que se sube. Vaciar sin lugar para la marca vacía solo ahí, y la página avisa que la lista puede volver; lo mismo si el intento se guardó y la marca no. Si lo que no entra es el intento, la lista queda como estaba, y la página dice que hay que copiar lo escrito solo si el borrador tampoco se pudo guardar.
 - **Restaurar un archivo** pone su borrador en una lista vacía aunque se haya vaciado, con un `id` nuevo. Si hay algo escrito, no lo toca.
 - **Guardar un intento** vacía la lista solo si el intento quedó guardado.
-- **Un dispositivo con una versión vieja del sitio** sigue viendo su borrador hasta que se actualiza. Cada cambio que haga ahí después del vaciado queda aparte en los demás, porque no se puede saber si es anterior. Como antes, al sincronizar sube su borrador sobre el del servidor: lo que otro escribió sigue en ese otro dispositivo, y si ya salió, se pierde de la copia.
-- **Dos borradores distintos que nadie vació** siguen como antes: cada dispositivo muestra el suyo. Una lista que quedó sin nada a mano, sin vaciarla, no pisa lo que escribió otro: solo reemplaza a una copia anterior de lo mismo. Si ninguno de los dos tiene `id`, queda el de cada dispositivo.
+- **Un dispositivo con una versión vieja del sitio** sigue viendo su borrador hasta que se actualiza. Cada cambio que haga ahí después del vaciado queda aparte en los demás, porque no se puede saber si es anterior. Lo que subió encima de otro borrador no lo pierde: está la copia. Mientras siga abierto puede volver a subir copias que los demás ya reemplazaron; se sacan en la próxima sincronización de un dispositivo al día. Lo que solo pasó por versiones viejas, sin que lo viera ningún dispositivo al día, se sigue pisando como antes.
+- **Dos borradores distintos que nadie vació**: cada dispositivo muestra el suyo en la lista, y el otro, aparte. Una lista que quedó sin nada a mano, sin vaciarla, no pisa lo que escribió otro: solo reemplaza a una copia anterior de lo mismo. Si ninguno de los dos tiene `id`, queda el de cada dispositivo.
 
 Lo prueban `tools/borrador.test.mjs` y, en el navegador, `tools/probar-vaciar.mjs`.
 

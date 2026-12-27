@@ -8,6 +8,7 @@
 // También queda aparte lo que otra pestaña dejó en la lista, si esta página no lo había visto cuando escribe.
 // Las claves de los vaciados, de lo apartado y de lo ya resuelto no se reescriben nunca. Una versión vieja del sitio conserva las
 // claves que no conoce, y de una misma clave con dos valores se queda con uno solo.
+// Por eso el borrador de la lista lleva una copia en una clave propia: una versión vieja sube el suyo encima, y la copia queda.
 // Sin DOM: se prueba con node --test (tools/borrador.test.mjs).
 
 /** Lo que va armando quien estudia antes de guardar el intento: el caso, la confianza y las casillas con su frase. */
@@ -32,6 +33,10 @@ interface Vaciado {
   ediciones?: Record<string, number>;
   huella: string;
   por?: "intento" | "cambio";
+}
+/** Algo que ya se resolvió. en: el id del borrador donde sigue, si se recuperó. Vale mientras ese borrador esté en algún lado; sin en, se descartó. */
+interface Resuelto extends Vaciado {
+  en?: string;
 }
 
 /**
@@ -109,42 +114,64 @@ export interface Lista {
 }
 const RE_BORRADOR = /^(gufa:.+\/evaluacion):borrador(?::([^:]+))?$/;
 const RE_VIEJA = /^(gufa:.+\/evaluacion):lista$/;
-const RE_PROPIA = /^(gufa:.+\/evaluacion):(vaciado|aparte|resuelto):([^:]*):([^:]+)$/;
+const RE_PROPIA = /^(gufa:.+\/evaluacion):(vaciado|aparte|resuelto|copia):([^:]*):([^:]+)$/;
 /** La lista de la clave de un borrador. */
 export const listaDe = (claveBorrador: string): Lista => {
   const m = RE_BORRADOR.exec(claveBorrador)!;
   return { base: m[1], version: m[2] ?? "" };
 };
 const claveBorrador = ({ base, version }: Lista) => `${base}:borrador${version ? `:${version}` : ""}`;
-const claveDe = ({ base, version }: Lista, que: "vaciado" | "aparte" | "resuelto", id: string) => `${base}:${que}:${version}:${id}`;
+const claveDe = ({ base, version }: Lista, que: "vaciado" | "aparte" | "resuelto" | "copia", id: string) => `${base}:${que}:${version}:${id}`;
 /** Cómo se llama algo que queda aparte: sale de qué borrador es, así dos dispositivos que apartan lo mismo escriben la misma clave. */
 const nombreAparte = (b: Borrador) => (b.id ? `${b.id}~${resumen(JSON.stringify(parejo(b.ediciones ?? {})))}` : `~${huellaDe(b)}`);
-/** Si una clave es solo para ordenar (un vaciado, algo ya resuelto), y no algo que se sumó al avance de quien estudia. */
-export const esDeOrden = (clave: string) => /^(vaciado|resuelto)$/.test(RE_PROPIA.exec(clave)?.[2] ?? "");
+/** Si una clave es solo para ordenar (un vaciado, algo ya resuelto, la copia de la lista), y no algo que se sumó al avance de quien estudia. */
+export const esDeOrden = (clave: string) => /^(vaciado|resuelto|copia)$/.test(RE_PROPIA.exec(clave)?.[2] ?? "");
 
 /** Lo que hay que escribir antes que nada: si después no entra algo, no se perdió. */
 export const esAparte = (clave: string) => RE_PROPIA.exec(clave)?.[2] === "aparte";
+/** La copia de la lista: si no entra en este navegador igual viaja, así que no hace falta frenar. */
+export const esCopia = (clave: string) => RE_PROPIA.exec(clave)?.[2] === "copia";
 
 const alcanceDe = (b: Borrador): Vaciado => ({ ...(b.id ? { id: b.id, ediciones: b.ediciones ?? {} } : {}), huella: huellaDe(b) });
 
-function propias(avance: Avance, l: Lista) {
-  const vaciados: Vaciados = new Map(), apartes: Aparte[] = [], resueltos: Vaciado[] = [];
+/** Lo que hay de una lista. otros: borradores suyos que no están en el avance, para saber si sigue en algún lado lo que se recuperó. */
+function propias(avance: Avance, l: Lista, otros: Borrador[] = []) {
+  const vaciados: Vaciados = new Map(), apartes: Aparte[] = [], copias: { clave: string; borrador: Borrador }[] = [], marcas: (Resuelto & { version: string })[] = [];
+  // De todas las versiones: lo de una puede haberse recuperado en la de hoy.
+  const estan = new Set(otros.map((x) => x.id));
   for (const [k, texto] of Object.entries(avance)) {
     const m = RE_PROPIA.exec(k);
-    if (!m || m[1] !== l.base || m[3] !== l.version) continue;
-    const v = objeto(leer(texto));
+    if (!m) {
+      if (RE_BORRADOR.test(k) && listaDe(k).base === l.base) estan.add(leerBorrador(leer(texto)).id);
+      continue;
+    }
+    if (m[1] !== l.base) continue;
+    const v = objeto(leer(texto)), suya = m[3] === l.version;
+    if (m[2] !== "resuelto") estan.add(m[2] === "vaciado" ? (v.id as string) : leerBorrador(v.borrador).id);
+    if (!suya && m[2] !== "resuelto") continue;
     if (m[2] === "aparte") apartes.push({ clave: k, de: v.de === "lista" ? "lista" : "otro", vaciada: v.vaciada === true, ...(typeof v.por === "string" ? { por: v.por } : {}), borrador: leerBorrador(v.borrador) });
+    else if (m[2] === "copia") copias.push({ clave: k, borrador: leerBorrador(v.borrador) });
     else if (typeof v.huella === "string") {
       const x = { huella: v.huella, ...(typeof v.id === "string" ? { id: v.id, ediciones: cuentas(v.ediciones) } : {}), ...(v.por === "intento" || v.por === "cambio" ? { por: v.por as Vaciado["por"] } : {}) };
       if (m[2] === "vaciado") vaciados.set(m[4], x);
-      else resueltos.push(x);
+      else marcas.push({ ...x, version: m[3], ...(typeof v.en === "string" ? { en: v.en } : {}) });
     }
   }
   for (const a of apartes) if (a.de === "otro") a.vaciada ||= [...vaciados].some(([k, v]) => !v.por && !conocia(a.borrador, k, v, vaciados));
-  apartes.sort((a, b) => (a.clave < b.clave ? -1 : 1));
+  const porClave = (a: { clave: string }, b: { clave: string }) => (a.clave < b.clave ? -1 : 1);
+  apartes.sort(porClave);
+  copias.sort(porClave);
+  // Lo recuperado sigue resuelto solo si el borrador donde quedó está en algún lado, o si después se vació o se resolvió. Una versión vieja del sitio pudo pisarlo.
+  const valen = new Set(marcas.filter((x) => !x.en));
+  for (let antes = -1; antes !== valen.size; ) {
+    antes = valen.size;
+    for (const x of marcas) if (x.en && (estan.has(x.en) || [...valen].some((y) => y.id === x.en))) valen.add(x);
+  }
+  const resueltos = [...valen].filter((x) => x.version === l.version);
   // Ya se resolvió, se vació después, o es una copia anterior de otra cosa que está aparte.
-  const sobran = apartes.filter(({ clave, borrador: b }) => resueltos.some((x) => cubre(x, b)) || queEs(b, vaciados) === "anterior" || apartes.some((o) => o.clave !== clave && b.id && cubre(alcanceDe(o.borrador), b)));
-  return { vaciados, resueltos, apartes: apartes.filter((a) => !sobran.includes(a)), sobran: sobran.map((a) => a.clave) };
+  const yaNo = (b: Borrador) => resueltos.some((x) => cubre(x, b)) || queEs(b, vaciados) === "anterior";
+  const sobran = apartes.filter(({ clave, borrador: b }) => yaNo(b) || apartes.some((o) => o.clave !== clave && (b.id ? cubre(alcanceDe(o.borrador), b) : incluye(o.borrador, b) && (!incluye(b, o.borrador) || o.clave < clave))));
+  return { vaciados, resueltos, copias, apartes: apartes.filter((a) => !sobran.includes(a)), sobran: [...sobran, ...copias.filter((c) => yaNo(c.borrador))].map((a) => a.clave) };
 }
 
 // --- Cuál es anterior a cuál
@@ -152,6 +179,12 @@ function propias(avance: Avance, l: Lista) {
 const hasta = (a: Record<string, number> = {}, b: Record<string, number> = {}) => Object.entries(a).every(([k, n]) => n <= (b[k] ?? 0));
 /** Si ya había visto todo lo de ese borrador. */
 const cubre = (v: Vaciado, b: Borrador) => (b.id ? v.id === b.id && hasta(b.ediciones, v.ediciones) : v.huella === huellaDe(b));
+/** Si a tiene escrito todo lo de b, que no tiene id: el sitio de antes escribe uno nuevo cada vez, y el último trae lo de los anteriores. */
+function incluye(a: Borrador, b: Borrador): boolean {
+  const { caso, confianza, marcadas, frases, sueltas = [], ...resto } = contenidoDe(b);
+  return !Object.keys(resto).length && (!caso || caso === a.caso) && (!confianza.length || JSON.stringify(confianza) === JSON.stringify(a.confianza)) && marcadas.every((n) => a.marcadas.includes(n)) &&
+    Object.entries(frases).every(([k, f]) => (a.frases[k] ?? "").includes(f.trim())) && sueltas.every((x) => a.sueltas?.includes(x));
+}
 /** Si ese borrador se empezó conociendo un vaciado, o conociendo otro que vació lo mismo. */
 const conocia = (b: Borrador, k: string, v: Vaciado, todos: Vaciados) =>
   (b.vio ?? []).some((y) => y === k || (todos.has(y) && (v.id ? todos.get(y)!.id === v.id && hasta(v.ediciones, todos.get(y)!.ediciones) : !todos.get(y)!.id && todos.get(y)!.huella === v.huella)));
@@ -162,63 +195,63 @@ function queEs(b: Borrador, vaciados: Vaciados): "vale" | "anterior" | "concurre
 }
 
 /**
- * Los borradores de un avance ya junto: los que se vaciaron se sacan y los concurrentes quedan aparte. junto se cambia. local y
- * remoto: los dos lados. En una lista que nadie vació cada dispositivo sigue con el suyo, salvo que lo haya dejado sin nada a mano: eso
- * solo le gana a una copia anterior de lo mismo.
+ * Los borradores de un avance ya junto. junto se cambia. local y remoto: los dos lados. Los que se vaciaron se sacan. En la lista queda
+ * el de acá, o una edición posterior suya; si acá no hay ninguno, el de allá. Lo que no entra en ese queda aparte: nada se pisa.
+ *
+ * El de la lista lleva además una copia en una clave propia. Una versión vieja del sitio sube su lista sobre la del servidor, pero esa
+ * clave la conserva: con la copia, quien había salido lo encuentra al volver. Hay una sola, la de la última edición: la reemplaza una
+ * que ya la incluye, nunca por la hora ni por el orden en que llegan.
  */
 export function ordenarBorradores(junto: Avance, local: Avance, remoto: Avance): void {
   const listas = new Map<string, Lista>();
   for (const k of Object.keys(junto)) {
-    const m = RE_PROPIA.exec(k);
-    if (m) listas.set(`${m[1]} ${m[3]}`, { base: m[1], version: m[3] });
-    else if (RE_BORRADOR.test(k) && k in local && k in remoto) {
-      const l = listaDe(k);
-      listas.set(`${l.base} ${l.version}`, l);
-    }
+    const m = RE_PROPIA.exec(k), l = m ? { base: m[1], version: m[3] } : RE_BORRADOR.test(k) ? listaDe(k) : undefined;
+    if (l) listas.set(`${l.base} ${l.version}`, l);
   }
   for (const l of listas.values()) {
-    const { vaciados } = propias(junto, l), clave = claveBorrador(l), limpiar = () => { for (const k of propias(junto, l).sobran) delete junto[k]; };
-    if (!vaciados.size) {
-      if (clave in local && clave in remoto) {
-        const aca = leerBorrador(leer(local[clave])), alla = leerBorrador(leer(remoto[clave]));
-        // Si ninguno tiene id, son de una versión vieja del sitio: no se sabe cuál es anterior, y queda el de acá, como siempre.
-        if ((aca.id || alla.id) && sinNada(aca) && !sinNada(alla) && !cubre(alcanceDe(aca), alla)) junto[clave] = remoto[clave];
-      }
-      limpiar();
-      continue;
-    }
-    const apartar = (b: Borrador) => {
-      const suya = claveDe(l, "aparte", nombreAparte(b));
-      if (!(suya in junto)) junto[suya] = JSON.stringify({ de: "otro", borrador: b });
-    };
-    /** El borrador de un lado, si sigue valiendo. */
-    const deUnLado = (lado: Avance): { texto: string; b: Borrador } | undefined => {
-      if (!(clave in lado)) return undefined;
-      const b = leerBorrador(leer(lado[clave]));
-      if (sinNada(b)) return b.id && queEs(b, vaciados) === "vale" ? { texto: lado[clave], b } : undefined;
-      const es = queEs(b, vaciados);
-      if (es === "vale") return { texto: lado[clave], b };
-      if (es === "concurrente") apartar(b);
-      return undefined;
-    };
-    const aca = deUnLado(local), alla = deUnLado(remoto);
-    // Uno que quedó sin nada a mano sigue así solo frente a sus copias anteriores.
-    const quedaElDeAca = aca && (!sinNada(aca.b) || !alla || (alla.b.id === aca.b.id && hasta(alla.b.ediciones, aca.b.ediciones)));
-    const queda = quedaElDeAca ? aca : alla;
+    const clave = claveBorrador(l), lado = (x: Avance) => (clave in x ? { texto: x[clave], b: leerBorrador(leer(x[clave])) } : undefined);
+    const L = lado(local), R = lado(remoto), deLosDos = [L, R].flatMap((x) => (x ? [x.b] : []));
+    const { vaciados, resueltos, apartes, copias } = propias(junto, l, deLosDos), vale = (b: Borrador) => queEs(b, vaciados) === "vale", resuelto = (b: Borrador) => resueltos.find((x) => cubre(x, b));
+    const guardadas = copias.map(({ borrador: b }) => ({ texto: JSON.stringify(b), b })).filter(({ b }) => vale(b) && !resuelto(b));
+    /** Si puede ir en la lista. Uno sin nada y sin id no dice nada cuando hubo vaciados. */
+    const sirve = (x: typeof L) => (x && (!vaciados.size || ((x.b.id || !sinNada(x.b)) && vale(x.b))) ? x : undefined);
+    let aca = sirve(L);
+    const alla = R && !sinNada(R.b) && resuelto(R.b) ? undefined : sirve(R);
+    // El de acá se recuperó en otro dispositivo: sigue en aquel.
+    const sigue = aca && !sinNada(aca.b) && resuelto(aca.b)?.en;
+    if (sigue) aca = [alla, ...guardadas].find((x) => x?.b.id === sigue) ?? aca;
+    // Uno que quedó sin nada a mano sigue así solo frente a sus copias anteriores. Si no hubo vaciados y ninguno tiene id, son de una versión vieja del sitio: queda el de acá, como siempre.
+    const quedaElDeAca = aca && (!sinNada(aca.b) || !alla || (!vaciados.size && ((!aca.b.id && !alla.b.id) || sinNada(alla.b))) || cubre(alcanceDe(aca.b), alla.b));
+    let queda = quedaElDeAca ? aca : alla;
+    if (!queda || (sinNada(queda.b) && !queda.b.id)) queda = guardadas.find(({ b }) => !sinNada(b) && (b.id || !quedaElDeAca)) ?? queda;
+    // Una edición posterior de lo mismo ya trae todo lo que hay.
+    for (const x of [alla, ...guardadas]) if (x && queda?.b.id && x.b.id === queda.b.id && !cubre(alcanceDe(queda.b), x.b) && cubre(alcanceDe(x.b), queda.b)) queda = x;
     if (queda) junto[clave] = queda.texto;
     // Uno vacío de una versión queda escrito: si no, volvería a aparecer el de la versión anterior.
-    else if (l.version) junto[clave] = JSON.stringify(VACIO);
+    else if (l.version && (L || R || vaciados.size)) junto[clave] = JSON.stringify(VACIO);
     else delete junto[clave];
+
+    const enLista = queda?.b, ya = [...(enLista ? [enLista] : []), ...apartes.map((a) => a.borrador)];
+    const apartar = (b: Borrador) => {
+      if (sinNada(b) || queEs(b, vaciados) === "anterior" || resuelto(b) || ya.some((o) => cubre(alcanceDe(o), b) || huellaDe(o) === huellaDe(b) || (!b.id && incluye(o, b)))) return;
+      junto[claveDe(l, "aparte", nombreAparte(b))] ??= JSON.stringify({ de: "otro", borrador: b });
+      ya.push(b);
+    };
+    // Primero los que tienen todo lo de otro.
+    const sueltos = [...deLosDos, ...copias.map((c) => c.borrador)];
+    for (const b of [...sueltos.filter((x) => !sueltos.some((o) => x.id && o.id === x.id && !cubre(alcanceDe(x), o) && cubre(alcanceDe(o), x))), ...sueltos]) apartar(b);
     // La lista de antes de que hubiera borradores guardaba solo las casillas: es una copia sin id.
-    const vieja = l.version ? undefined : `${l.base}:lista`;
+    const vieja = l.version || !vaciados.size ? undefined : `${l.base}:lista`;
     if (vieja && vieja in junto) {
-      for (const lado of [local, remoto]) {
-        const b = deListaVieja(lado[vieja]);
-        if (b && !sinNada(b) && queEs(b, vaciados) === "concurrente") apartar(b);
+      for (const x of [local, remoto]) {
+        const b = deListaVieja(x[vieja]);
+        if (b && queEs(b, vaciados) === "concurrente") apartar(b);
       }
       delete junto[vieja];
     }
-    limpiar();
+    for (const c of copias) delete junto[c.clave];
+    if (enLista && (enLista.id || !sinNada(enLista))) junto[claveDe(l, "copia", nombreAparte(enLista))] = JSON.stringify({ borrador: enLista });
+    for (const k of propias(junto, l, deLosDos).sobran) delete junto[k];
   }
 }
 
@@ -244,8 +277,8 @@ export function restaurarBorradores(junto: Avance, archivo: Avance): void {
   }
 }
 
-/** Un archivo sin sus borradores, que tienen su propia regla (restaurarBorradores). */
-export const sinBorradores = (archivo: Avance): Avance => Object.fromEntries(Object.entries(archivo).filter(([k]) => !RE_BORRADOR.test(k) && !RE_VIEJA.test(k)));
+/** Un archivo sin sus borradores, que tienen su propia regla (restaurarBorradores), ni la copia de cada uno. */
+export const sinBorradores = (archivo: Avance): Avance => Object.fromEntries(Object.entries(archivo).filter(([k]) => !RE_BORRADOR.test(k) && !RE_VIEJA.test(k) && !esCopia(k)));
 
 // --- En la página: lo que hace quien estudia
 
@@ -293,13 +326,13 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
     return { ...contenidoDe(b), id, ediciones: unaMas(id), vio: [...hoy().vaciados.keys()] };
   };
   const marcarVaciado = (b: Borrador, por?: Vaciado["por"]) => poner("vaciado", nuevoId().replaceAll("-", "").slice(0, 16), { ...alcanceDe(b), ...(por ? { por } : {}) });
-  /** Que eso y sus copias anteriores no vuelvan a aparecer: se recuperó, se descartó o sigue en la lista. */
-  const resolver = (b: Borrador, lista = l) => poner("resuelto", nombreAparte(b), alcanceDe(b), lista);
+  /** Que eso y sus copias anteriores no vuelvan a aparecer: se descartó o, con en, sigue en ese borrador. */
+  const resolver = (b: Borrador, en?: string, lista = l) => poner("resuelto", nombreAparte(b), { ...alcanceDe(b), ...(en ? { en } : {}) }, lista);
   /** Resuelve algo de aparte, y lo que diga lo mismo. */
-  const resolverAparte = ({ clave }: Aparte) => {
+  const resolverAparte = ({ clave }: Aparte, en?: string) => {
     const m = RE_PROPIA.exec(clave)!, lista = { base: m[1], version: m[3] }, { apartes } = de(lista), este = apartes.find((a) => a.clave === clave);
     for (const a of apartes) if (este && huellaDe(a.borrador) === huellaDe(este.borrador)) {
-      resolver(a.borrador, lista);
+      resolver(a.borrador, en, lista);
       guardado.removeItem(a.clave);
     }
   };
@@ -322,7 +355,7 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
       return todos.filter(({ borrador: b }) => {
         const h = huellaDe(b), va = !sinNada(b) && !dichas.has(h) && !(b.id && cubre(alcanceDe(enLista), b));
         dichas.add(h);
-        return va;
+        return va && (!!b.id || !incluye(enLista, b));
       });
     },
     /** Guarda una edición. Devuelve el borrador como quedó, con quién es. Tira si no se pudo guardar. */
@@ -330,15 +363,17 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
       conservar(b);
       // Algo aparte que dice lo mismo que la lista no se ve: se sigue acá, y no aparece de golpe con la primera letra.
       const igual = huellaDe(leerBorrador(leer(crudo()))), repetido = hoy().apartes.find((a) => huellaDe(a.borrador) === igual);
-      if (repetido && crudo() === visto) resolverAparte(repetido);
-      let nuevo = b;
+      const seguido = crudo() === visto ? repetido : undefined;
+      let nuevo = b, vaciado = false;
       if (b.id && queEs(b, hoy().vaciados) === "vale") nuevo = { ...b, ediciones: unaMas(b.id, b.ediciones) };
       else if (!sinNada(b) || l.version) {
         nuevo = nacer(b);
-        // Lo vaciaron en otro lado y acá se siguió escribiendo: sigue en la lista, y no también aparte.
-        if (b.id) resolver(b);
+        vaciado = !!b.id;
       } else nuevo = contenidoDe(b);
       escribir(nuevo);
+      if (seguido) resolverAparte(seguido, nuevo.id);
+      // Lo vaciaron en otro lado y acá se siguió escribiendo: sigue en la lista, y no también aparte.
+      if (vaciado) resolver(b, nuevo.id);
       limpiar();
       return nuevo;
     },
@@ -347,12 +382,12 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
       conservar(b);
       if (!sinNada(b) || b.id) {
         // Primero se hace lugar para la marca.
-        const antes = crudo();
-        guardado.removeItem(claveSuya);
+        const antes = [claveSuya, ...hoy().copias.map((c) => c.clave)].map((k) => [k, guardado.getItem(k)] as const);
+        for (const [k] of antes) guardado.removeItem(k);
         try {
           marcarVaciado(b, por);
         } catch (e) {
-          if (antes !== null) guardado.setItem(claveSuya, antes);
+          for (const [k, x] of antes) if (x !== null) guardado.setItem(k, x);
           throw e;
         }
       }
@@ -378,11 +413,19 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
       }
       const nuevo = { ...contenidoDe(a.borrador), id, ediciones: {}, vio: [...hoy().vaciados.keys()] };
       escribir(nuevo);
-      resolverAparte(a);
+      resolverAparte(a, id);
       limpiar();
       return nuevo;
     },
-    descartar: resolverAparte,
+    descartar: (a: Aparte) => resolverAparte(a),
+    /** Si lo que hay en la página ya está guardado tal cual. */
+    aSalvo: (b: Borrador) => {
+      try {
+        return huellaDe(leerBorrador(leer(crudo()))) === huellaDe(b);
+      } catch {
+        return false;
+      }
+    },
   };
 }
 

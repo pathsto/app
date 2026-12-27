@@ -685,6 +685,12 @@
       "faltaCaso": "Choose which case the attempt is for.",
       "nada": "Tick at least one box, with its sentence.",
       "guardadoLocal": "Attempt saved in this browser.",
+      "guardadoSinVaciar": "Attempt saved in this browser: you don't need to do it again. The checklist may come back with what you wrote, because clearing it couldn't be saved. If it comes back, clear it again.",
+      "intentoNoGuardado": {
+        "borradorGuardado": "Couldn't save the attempt: your browser may be out of space. What you wrote is still in the checklist. Try saving again.",
+        "borradorSinGuardar": "Couldn't save the attempt: your browser may be out of space. What you wrote is still in the checklist. Copy it somewhere else before you close the page, then try saving again."
+      },
+      "vaciadaSoloAca": "The checklist was cleared in this browser, but it may come back: clearing it couldn't be saved. If it comes back, clear it again.",
       "resultado": "Your last attempt: {caso}, on {fecha}.",
       "suficiente": "You met everything essential: every essential criterion is at “achieved” or “outstanding”.",
       "insuficiente": "Some essential criterion is at “not yet”: review and try another case.",

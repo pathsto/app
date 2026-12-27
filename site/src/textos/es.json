@@ -685,6 +685,12 @@
       "faltaCaso": "Elegí de qué caso es el intento.",
       "nada": "Marcá al menos una casilla, con su frase.",
       "guardadoLocal": "Intento guardado en este navegador.",
+      "guardadoSinVaciar": "Intento guardado en este navegador: no hace falta que lo repitas. La lista puede volver a aparecer con lo que escribiste, porque no se pudo guardar que se vació. Si vuelve, vaciala de nuevo.",
+      "intentoNoGuardado": {
+        "borradorGuardado": "No se pudo guardar el intento: puede faltar espacio en el navegador. Lo que escribiste sigue en la lista. Probá guardar de nuevo.",
+        "borradorSinGuardar": "No se pudo guardar el intento: puede faltar espacio en el navegador. Lo que escribiste sigue en la lista. Copialo en otro lado antes de cerrar la página y probá guardar de nuevo."
+      },
+      "vaciadaSoloAca": "La lista se vació en este navegador, pero puede volver a aparecer: no se pudo guardar que la vaciaste. Si vuelve, vaciala de nuevo.",
       "resultado": "Tu último intento: {caso}, el {fecha}.",
       "suficiente": "Cumpliste todo lo esencial: cada criterio esencial quedó en «logrado» o «destacado».",
       "insuficiente": "Algún criterio esencial quedó en «todavía no»: repasá y probá con otro caso.",

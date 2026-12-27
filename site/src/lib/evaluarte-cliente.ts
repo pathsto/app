@@ -360,17 +360,17 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     }
     selectCaso?.addEventListener("change", aBorrador);
 
-    /** Devuelve si quedó guardado, para que los otros dispositivos se enteren. */
-    const vaciar = (alGuardar = false): boolean => {
+    /** Vacía la lista. «aca»: no se pudo guardar la marca que viaja, así que puede volver. «no»: además había algo que esta página no había visto, y se ve eso. */
+    const vaciar = (alGuardar = false): "si" | "aca" | "no" => {
       // Las frases sin casilla no entran en el intento: siguen a la vista hasta que se vacíe la lista.
       const queda: Borrador = { ...VACIO, ...(alGuardar && borrador.sueltas?.length ? { sueltas: borrador.sueltas } : {}) };
-      let guardo = true;
+      let como: "si" | "aca" | "no" = "si";
       try {
         borrador = suyo.vaciar(borrador, queda, alGuardar ? "intento" : undefined);
       } catch {
         // No hay lugar para la marca que viaja, o no hay localStorage: se vacía solo acá.
-        guardo = false;
-        if (suyo.cambio()) borrador = borradorDeHoy(); // Hay algo que esta página no había visto: no se borra, se ve.
+        como = suyo.cambio() ? "no" : "aca";
+        if (como === "no") borrador = borradorDeHoy(); // Hay algo que esta página no había visto: no se borra, se ve.
         else {
           borrador = queda;
           escribir(claveBorrador, sinNada(queda) && claveBorrador === claveDe() ? null : queda);
@@ -378,7 +378,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
         suyo.leido();
       }
       ponerBorrador();
-      return guardo;
+      return como;
     };
 
     // Lo que quedó aparte: cambios que no se habían visto al vaciar o al escribir, de otro dispositivo o de otra pestaña, o lo que había en la lista al recuperarlos. El aviso no dice de dónde vienen: puede leerse en el mismo dispositivo que los hizo. Dice que se vació la lista solo si alguien la vació sin haberlos visto.
@@ -447,7 +447,8 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     addEventListener("gufa:avance", () => ponerAlDia());
     addEventListener("storage", (e) => (e.key === null || e.key.startsWith(claveEvaluacion(ambito, materia))) && ponerAlDia());
     lista.querySelector<HTMLButtonElement>("#lista-vaciar")!.addEventListener("click", () => {
-      guardado.textContent = vaciar() ? "" : t("guardar.errorSolo");
+      const como = vaciar();
+      guardado.textContent = como === "si" ? "" : t(como === "aca" ? "evaluarte.lista.vaciadaSoloAca" : "guardar.errorSolo");
     });
 
     // El resultado del último intento y la lista de intentos.
@@ -537,15 +538,16 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
         ...(regla ? { cubre: cubreDe(regla) } : {}),
       };
       if (!guardarIntentosLocales(ambito, materia, [intento])) {
-        guardado.textContent = t("guardar.errorSolo");
+        // Cada letra se guarda sola: casi siempre lo escrito ya está a salvo. Si tampoco entró, hay que copiarlo.
+        guardado.textContent = t(suyo.aSalvo(borrador) ? "evaluarte.lista.intentoNoGuardado.borradorGuardado" : "evaluarte.lista.intentoNoGuardado.borradorSinGuardar");
         return;
       }
-      vaciar(true);
+      const como = vaciar(true);
       mostrarResultado(intento);
       mostrarHistorial();
       mostrarEstado();
       resultado.focus();
-      guardado.textContent = t("evaluarte.lista.guardadoLocal");
+      guardado.textContent = t(como === "si" ? "evaluarte.lista.guardadoLocal" : "evaluarte.lista.guardadoSinVaciar");
     });
 
     ponerBorrador();

@@ -27,7 +27,7 @@ try {
   for (const motor of [chromium, webkit].filter((m) => !soloMotor || m.name() === soloMotor)) {
     const navegador = await motor.launch();
     try {
-      await Promise.all([["", 390], ["/en", 1280]].map(([pre, ancho]) => probar(navegador, pre, ancho, `${motor.name()} ${pre ? "en" : "es"} ${ancho}px`)));
+      await Promise.all([["", 390], ["/en", 1280]].flatMap(([pre, ancho]) => [probar, probarSinEspacio].map((f) => f(navegador, pre, ancho, `${motor.name()} ${pre ? "en" : "es"} ${ancho}px`))));
     } finally {
       await navegador.close();
     }
@@ -36,9 +36,10 @@ try {
   srv.close();
 }
 
-async function probar(navegador, pre, width, caso) {
+/** Lo que usan las dos pruebas: dos navegadores que comparten una API de mentira. */
+function ayudas(navegador, pre, width, caso) {
   const textos = JSON.parse(readFileSync(join(raiz, `site/src/textos/${pre ? "en" : "es"}.json`), "utf8"));
-  const dice = textos.evaluarte.lista.aparte, noGuardo = textos.guardar.errorSolo, errores = [], atender = apiFalsa(base);
+  const dice = textos.evaluarte.lista.aparte, avisos = textos.evaluarte.lista, errores = [], atender = apiFalsa(base);
 
   /** Un dispositivo, con la lista abierta. */
   const abrir = async () => {
@@ -71,7 +72,79 @@ async function probar(navegador, pre, width, caso) {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: ${que}: se desborda`);
   };
   const boton = (page, texto) => page.locator("#lista-apartes").getByRole("button", { name: texto, exact: true });
+  /** El navegador no deja escribir las claves que coinciden, como cuando está lleno. Sin nada, anda otra vez. */
+  const llenar = (page, ...claves) => page.evaluate((claves) => {
+    const poner = (window.__poner ??= Storage.prototype.setItem);
+    Storage.prototype.setItem = function (k, v) { if (claves.some((x) => k.includes(x))) throw new DOMException("lleno", "QuotaExceededError"); return poner.call(this, k, v); };
+  }, claves);
+  const aviso = async (page, texto, que) => assert.equal(await page.locator("#lista-guardado").textContent(), texto, `${caso}: ${que}`);
+  return { dice, avisos, errores, abrir, sincronizar, frase, ver, boton, llenar, aviso };
+}
 
+/** Sin espacio en el navegador: los tres avisos, cada uno por separado, y la copia de la lista que no entra. */
+async function probarSinEspacio(navegador, pre, width, caso) {
+  const { avisos, errores, abrir, sincronizar, frase, ver, llenar, aviso } = ayudas(navegador, pre, width, caso);
+  const [A, B] = await Promise.all([abrir(), abrir()]);
+  const intentos = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{"intentos":[]}').intentos.length, `${BASE}:intentos`);
+  const copias = (page) => page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes(":copia:")).length);
+  await A.locator("#lista-caso").selectOption("A");
+  await frase(A).fill("hola");
+  await crear(A);
+  await B.evaluate((x) => localStorage.setItem("gufa-llave", x), await A.evaluate(() => localStorage.getItem("gufa-llave")));
+  await sincronizar(B);
+
+  // No entra el intento, y lo escrito ya estaba guardado: alcanza con probar de nuevo.
+  await llenar(A, ":intentos");
+  await A.locator("#lista-guardar").click();
+  await aviso(A, avisos.intentoNoGuardado.borradorGuardado, "no entra el intento");
+  await ver(A, "no entra el intento", "hola");
+  // Tampoco entra lo último que se escribió: hay que copiarlo.
+  await llenar(A, ":intentos", ":borrador");
+  await frase(A).fill("hola, y más");
+  await A.locator("#lista-guardar").click();
+  await aviso(A, avisos.intentoNoGuardado.borradorSinGuardar, "no entra ni el borrador");
+  await ver(A, "no entra ni el borrador", "hola, y más");
+  assert.equal(await intentos(A), 0);
+
+  // El intento entra y la marca del vaciado no: la lista puede volver, y vuelve. Vaciarla de nuevo la saca de los dos.
+  await llenar(A, ":vaciado:");
+  await A.locator("#lista-guardar").click();
+  await aviso(A, avisos.guardadoSinVaciar, "intento guardado, sin la marca");
+  await ver(A, "intento guardado, sin la marca", "");
+  assert.equal(await intentos(A), 1, `${caso}: el intento quedó`);
+  await sincronizar(A);
+  await ver(A, "vuelve", "hola");
+  // Lo mismo al vaciar a mano.
+  await A.locator("#lista-vaciar").click();
+  await aviso(A, avisos.vaciadaSoloAca, "vaciada, sin la marca");
+  await ver(A, "vaciada, sin la marca", "");
+  await sincronizar(A);
+  await ver(A, "vuelve otra vez", "hola");
+  await llenar(A);
+  await A.locator("#lista-vaciar").click();
+  await aviso(A, "", "vaciada");
+  for (const p of [A, B, A, B]) await sincronizar(p);
+  for (const p of [A, B]) await ver(p, "vaciada en los dos", "");
+  assert.equal(await intentos(B), 1, `${caso}: el intento, en el otro`);
+
+  // La copia de la lista no entra: se sincroniza igual, y la copia llega al otro.
+  await llenar(A, ":copia:");
+  await frase(A).fill("sin lugar para la copia");
+  await sincronizar(A);
+  assert.equal(await copias(A), 0);
+  await sincronizar(B);
+  await ver(B, "sin lugar para la copia", "sin lugar para la copia");
+  assert.equal(await copias(B), 1, `${caso}: la copia viajó`);
+  await sincronizar(A);
+  await ver(A, "sin lugar para la copia, después", "sin lugar para la copia");
+
+  assert.deepEqual(errores, [], caso);
+  await Promise.all([A, B].map((p) => p.context().close()));
+  console.log(`ok ${caso}: sin espacio, cada aviso dice lo que pasó`);
+}
+
+async function probar(navegador, pre, width, caso) {
+  const { dice, avisos, errores, abrir, sincronizar, frase, ver, boton, llenar, aviso } = ayudas(navegador, pre, width, caso);
   const [A, B] = await Promise.all([abrir(), abrir()]);
   // La primera copia en el servidor la crea A; los dos quedan con la misma llave.
   await frase(A).fill("hola");
@@ -153,15 +226,11 @@ async function probar(navegador, pre, width, caso) {
 
   // Guardar el intento vacía la lista solo si quedó guardado, y viaja como un vaciado.
   await B.locator("#lista-caso").selectOption("A");
-  await B.evaluate(() => {
-    const poner = Storage.prototype.setItem;
-    window.__volver = () => { Storage.prototype.setItem = poner; };
-    Storage.prototype.setItem = function (k, v) { if (k.endsWith("/evaluacion:intentos")) throw new DOMException("lleno", "QuotaExceededError"); return poner.call(this, k, v); };
-  });
+  await llenar(B, ":intentos");
   await B.locator("#lista-guardar").click();
-  assert.equal(await B.locator("#lista-guardado").textContent(), noGuardo);
+  await aviso(B, avisos.intentoNoGuardado.borradorGuardado, "no se pudo guardar");
   await ver(B, "no se pudo guardar", `${escribiendo}!?`);
-  await B.evaluate(() => window.__volver());
+  await llenar(B);
   await B.locator("#lista-guardar").click();
   await ver(B, "guardado", "");
   await sincronizar(B);

@@ -3,7 +3,7 @@
 // La llave queda en localStorage como gufa-llave (sin «:», así no viaja con el avance ni la borra «Salir» por error).
 import { cifrar, derivar, descifrar, nuevaClave, type Llave } from "./llave";
 import { archivoDe, avanceDe, esDelAvance, firma, juntar, juntarArchivo, leerArchivo, type Avance } from "./llevar";
-import { esAparte, esDeOrden } from "./borrador";
+import { esAparte, esCopia, esDeOrden } from "./borrador";
 import { PREFIJO_LUGAR, PREFIJO_RECORRIDO } from "./lugar";
 import { PREFIJO_PROFUNDIZAR } from "./niveles";
 import { CLAVE_FORO_MIOS, CLAVE_LLAVE, PREFIJO_BORRADOR } from "./local";
@@ -66,14 +66,16 @@ export function avanceLocal(): Avance {
 
 /**
  * Junta un avance con el de este navegador y escribe lo que cambió. Devuelve el avance junto, si algo cambió y cuántas cosas se
- * sumaron. Primero se escribe lo que queda aparte y al final se borra: si algo no entra, no se perdió. como: la regla, que con un archivo restaurado a propósito es otra.
+ * sumaron. Primero se escribe lo que queda aparte y al final se borra: si algo no entra, no se perdió. La copia de la lista va última y, si no entra acá, viaja igual. como: la regla, que con un archivo restaurado a propósito es otra.
  */
 export function juntarConLocal(remoto: Avance, como = juntar): { avance: Avance; cambio: boolean; sumadas: number } {
-  const { avance, cambiadas } = como(avanceLocal(), remoto), escritas = cambiadas.filter((k) => k in avance).sort((a, b) => Number(esAparte(b)) - Number(esAparte(a)));
+  const { avance, cambiadas } = como(avanceLocal(), remoto), turno = (k: string) => (esAparte(k) ? 0 : esCopia(k) ? 2 : 1);
+  const escritas = cambiadas.filter((k) => k in avance).sort((a, b) => turno(a) - turno(b));
   for (const k of escritas) {
     try {
       localStorage.setItem(k, avance[k]);
     } catch {
+      if (esCopia(k)) continue;
       throw new ErrorLlave("grande", "no entra en este navegador");
     }
   }

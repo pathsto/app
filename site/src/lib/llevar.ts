@@ -218,6 +218,7 @@ export function juntar(local: Avance, remoto: Avance): { avance: Avance; cambiad
 export function juntarArchivo(local: Avance, archivo: Avance): { avance: Avance; cambiadas: string[] } {
   const { avance, cambiadas } = juntar(local, sinBorradores(archivo));
   restaurarBorradores(avance, archivo);
+  ordenarBorradores(avance, { ...avance }, {});
   return { avance, cambiadas: queCambio(local, avance, cambiadas) };
 }
 

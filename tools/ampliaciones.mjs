@@ -64,7 +64,7 @@ export function revisarTramo({ ruta, clave, ev, plan, caminos, pide }, datos) {
   const ambito = clave.split("/")[0], sola = !caminos;
   const suyas = sola ? Object.entries(datos).filter(([k]) => k.endsWith(`/${tramo}`)).flatMap(([k, es]) => es.filter((e) => e.ambito === ambito).map((e) => [k.slice(0, -tramo.length - 1), e])) : caminos.flatMap((c) => deCamino(c).map((e) => [c, e]));
   for (const [c, e] of suyas) {
-    if (todas.some((t) => es(e, t))) continue;
+    if (e.ambito === ambito && todas.some((t) => es(e, t))) continue;
     const cual = `${ruta}: programas-historicos.json tiene en ${c}/${tramo} la ampliación de la versión ${e.de} a la ${e.a} (clases ${dice(e.evaluadas)})`;
     const antes = sola ? ". Va en la app, antes de publicar esto" : "";
     if (e.ambito !== ambito) errores.push(`${cual} de un tramo de ${e.ambito}, y es de ${ambito}: hay que borrarla y registrarla de nuevo con node tools/programa-historico.mjs`);

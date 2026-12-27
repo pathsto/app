@@ -173,7 +173,8 @@ export function ordenarBorradores(junto: Avance, local: Avance, remoto: Avance):
     if (!vaciados.size) {
       if (clave in local && clave in remoto) {
         const aca = leerBorrador(leer(local[clave])), alla = leerBorrador(leer(remoto[clave]));
-        if (aca.id && sinNada(aca) && !sinNada(alla) && !cubre(alcanceDe(aca), alla)) junto[clave] = remoto[clave];
+        // Si ninguno tiene id, son de una versión vieja del sitio: no se sabe cuál es anterior, y queda el de acá, como siempre.
+        if ((aca.id || alla.id) && sinNada(aca) && !sinNada(alla) && !cubre(alcanceDe(aca), alla)) junto[clave] = remoto[clave];
       }
       limpiar();
       continue;
@@ -230,8 +231,8 @@ export function restaurarBorradores(junto: Avance, archivo: Avance): void {
     if (vieja && clave in archivo) continue;
     const b = m ? leerBorrador(leer(texto)) : deListaVieja(texto);
     if (!b || sinNada(b) || (clave in junto && !sinNada(leerBorrador(leer(junto[clave])))) || (!l.version && `${l.base}:lista` in junto)) continue;
-    const vio = [...propias(junto, l).vaciados.keys()].sort();
-    junto[clave] = JSON.stringify({ ...contenidoDe(b), id: `f${resumen(`${huellaDe(b)} ${vio.join()}`)}`, ediciones: {}, vio });
+    const vio = [...propias(junto, l).vaciados.keys()].sort(), previo = leerBorrador(leer(junto[clave]));
+    junto[clave] = JSON.stringify({ ...contenidoDe(b), id: `f${resumen(`${huellaDe(b)} ${vio.join()} ${previo.id ? nombreAparte(previo) : ""}`)}`, ediciones: {}, vio });
   }
 }
 

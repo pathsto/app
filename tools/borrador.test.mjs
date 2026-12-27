@@ -411,6 +411,41 @@ test("una lista que quedó sin nada a mano, y que nadie vació, no pisa lo que e
   }
 });
 
+test("un borrador sin nada y sin id tampoco pisa lo que escribió otro dispositivo", () => {
+  // «Vaciar» sobre una lista vacía, y el que dejaba el sitio de antes al vaciar o al guardar un intento.
+  const casos = [() => { const d = dispositivo(`${K}:2`); d.vacia(); return d; }, () => dispositivo(`${K}:2`, { [`${K}:2`]: JSON.stringify(VACIO) }), () => dispositivo(K, { [K]: JSON.stringify(VACIO) })];
+  for (const [i, nuevo] of casos.entries()) {
+    const n = nube(), a = nuevo(), b = dispositivo(i < 2 ? `${K}:2` : K);
+    b.escribe("TRABAJO");
+    b.sincroniza(n);
+    calma(n, a);
+    assert.equal(a.texto, "TRABAJO", `caso ${i}`);
+    assert.equal(JSON.parse(n.avance[i < 2 ? `${K}:2` : K]).frases[1], "TRABAJO", `caso ${i}, en el servidor`);
+  }
+  // Si ninguno de los dos tiene id, sigue como siempre: queda el de acá.
+  const n = nube(), viejo = dispositivo(`${K}:2`, { [`${K}:2`]: JSON.stringify(con("copia")) }), a = casos[1]();
+  viejo.sincroniza(n);
+  a.sincroniza(n);
+  assert.equal(a.texto, "");
+});
+
+test("restaurar otra vez el mismo archivo, después de borrar todo a mano, es otro borrador", () => {
+  const archivo = { [K]: JSON.stringify(con("del archivo")) }, primera = {};
+  restaurarBorradores(primera, archivo);
+  const a = dispositivo(K, primera), id = a.lista.id;
+  a.pestana().editar({ ...a.lista, marcadas: [], frases: {} });
+  const n = nube(), c = dispositivo();
+  a.sincroniza(n);
+  c.sincroniza(n);
+  const segunda = { [K]: JSON.stringify(a.lista) };
+  restaurarBorradores(segunda, archivo);
+  assert.notEqual(JSON.parse(segunda[K]).id, id);
+  const otra = dispositivo(K, segunda);
+  otra.sincroniza(n);
+  calma(n, c, otra);
+  assert.deepEqual([c.texto, otra.texto], ["del archivo", "del archivo"]);
+});
+
 test("restaurar un archivo no tapa las casillas guardadas antes de que hubiera borradores", () => {
   const junto = { [`${BASE}:lista`]: "[1,2]" };
   restaurarBorradores(junto, { [K]: JSON.stringify(con("del archivo")) });

@@ -198,11 +198,19 @@ function nivelesDeComunes(carrera, basesDisponibles, errores) {
  */
 export function validarContenido(contentDir, repo, basesDisponibles = leerBases(), conLecciones = true, opciones = {}) {
   const resultado = validarPlan(contentDir, repo, basesDisponibles, conLecciones, opciones);
-  // Se valida un solo plan: con dos en la raíz, el otro quedaría sin mirar. Con un atajo.json lo mira validarAtajo, y un carrera.json
-  // al lado de un camino.json es un aviso (avisosDeFormato).
-  const planes = [planDeCamino(contentDir), "base.json", "capsulas.json"].filter((n) => n && existsSync(join(contentDir, n)));
-  if (planes.length > 1 && !existsSync(join(contentDir, PLAN_ATAJO))) resultado.errores.push(`${contentDir}: ${planes.join(" y ")} no pueden estar juntos; dejá uno solo`);
+  // Se valida un solo plan: con dos en la raíz, el otro quedaría sin mirar. Los que no van con un atajo.json los mira validarAtajo, menos
+  // una colección de atajos, y un carrera.json al lado de un camino.json es un aviso (avisosDeFormato).
+  const hay = (n) => existsSync(join(contentDir, n));
+  const uno = hay(PLAN_ATAJO) ? [PLAN_ATAJO] : [planDeCamino(contentDir), "base.json", "capsulas.json"].filter((n) => n && hay(n));
+  const planes = [...uno, ...(hay("atajos.json") ? ["atajos.json"] : conAtajos(contentDir) ? ["atajos/"] : [])];
+  if (planes.length > 1) resultado.errores.push(`${contentDir}: ${planes.slice(0, -1).join(", ")} y ${planes.at(-1)} no pueden estar juntos; dejá uno solo`);
   return resultado;
+}
+
+/** Si hay una colección de atajos sin su índice: una carpeta atajos/ con algún atajo adentro. */
+function conAtajos(dir) {
+  const raiz = join(dir, "atajos");
+  return !!statSync(raiz, { throwIfNoEntry: false })?.isDirectory() && readdirSync(raiz).some((n) => planDeCurso(join(raiz, n)));
 }
 
 function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles: prendidos = false }) {

@@ -48,6 +48,23 @@ test("rechaza dos planes en la raíz: uno quedaría sin mirar", () => {
     rmSync(camino, { recursive: true });
   }
   rmSync(base, { recursive: true });
+  // Con un plan en la raíz, los atajos de una colección no se miran: con su índice y sin él.
+  for (const [ruta, n] of [["ejemplo", "camino.json"], ["ejemplo-base", "base.json"], ["ejemplo-capsulas", "capsulas.json"], ["fixtures/atajo-lecciones/atajos/entregas-a-tiempo", "atajo.json"]]) {
+    const dir = de(ruta);
+    cpSync(join(tools, "fixtures/atajo-lecciones"), dir, { recursive: true });
+    assert.deepEqual(errores(dir), [`${dir}: ${n} y atajos.json no pueden estar juntos; dejá uno solo`]);
+    rmSync(join(dir, "atajos.json"));
+    assert.deepEqual(errores(dir), [`${dir}: ${n} y atajos/ no pueden estar juntos; dejá uno solo`]);
+    rmSync(dir, { recursive: true });
+  }
+  // Los tres planes salen en un solo error, y con un atajo.json no se repite el de validarAtajo.
+  const tres = copia();
+  for (const [n, desde] of [["base.json", "ejemplo-base"], ["capsulas.json", "ejemplo-capsulas"]]) cpSync(join(tools, desde, n), join(tres, n));
+  assert.deepEqual(errores(tres), [`${tres}: camino.json, base.json y capsulas.json no pueden estar juntos; dejá uno solo`]);
+  const atajo = de("fixtures/atajo-lecciones/atajos/entregas-a-tiempo");
+  cpSync(join(tools, "ejemplo-base/base.json"), join(atajo, "base.json"));
+  assert.equal(errores(atajo).filter((e) => e.includes("no pueden estar juntos")).length, 1);
+  for (const dir of [tres, atajo]) rmSync(dir, { recursive: true });
 });
 
 test("rechaza un tipo de paso desconocido", () => {

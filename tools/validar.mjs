@@ -546,7 +546,9 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
         errores.push(...erroresConAsistente(dir, d, idiomasDe(carrera).slice(1), (f) => readFileSync(f, "utf8"), contentDir));
         const rutaPreguntas = join(dir, PREGUNTAS);
         if (esArchivo(rutaPreguntas)) {
-          const preguntas = leer(rutaPreguntas);
+          const antes = errores.length, preguntas = leer(rutaPreguntas);
+          // Un JSON que se lee y es null, 0, false o "": chequear no lo mira, porque supone que el error ya está.
+          if (!preguntas && errores.length === antes) errores.push(`${rutaPreguntas}: tendría que ser un objeto con las preguntas`);
           if (chequear("preguntasDeDesafio", rutaPreguntas, preguntas)) errores.push(...erroresDePreguntas(rutaPreguntas, preguntas), ...erroresDeIds(dir, preguntas, idiomasDe(carrera).slice(1)));
         }
         if (d.estado === "publicada") asistentePublicado.add(dir);

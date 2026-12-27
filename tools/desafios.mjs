@@ -159,9 +159,11 @@ export function erroresDeIds(dir, { preguntas }, idiomas) {
     if (!esObjeto(otra) || (otra.preguntas !== undefined && !esObjeto(otra.preguntas))) return [];
     const ids = Object.keys(otra.preguntas ?? {}), faltan = suyos.filter((id) => !ids.includes(id)), ajenos = ids.filter((id) => !suyos.includes(id));
     if (!faltan.length && !ajenos.length) return [];
-    return [`${ruta}: no tiene las mismas preguntas que ${PREGUNTAS}${faltan.length ? `; faltan los ids ${faltan.join(", ")}` : ""}${ajenos.length ? `; no son del original los ids ${ajenos.join(", ")}` : ""}`];
+    return [`${ruta}: no tiene las mismas preguntas que ${PREGUNTAS}${faltan.length ? `; faltan los ids ${nombrar(faltan)}` : ""}${ajenos.length ? `; no son del original los ids ${nombrar(ajenos)}` : ""}`];
   });
 }
+/** Entre comillas si se confunde: vacío, con espacios o con una coma. */
+const nombrar = (ids) => ids.map((id) => (/^[^\s,"]+$/.test(id) ? id : JSON.stringify(id))).join(", ");
 const esObjeto = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 
 /** Los errores de las traducciones de un desafío con asistente ya publicado: en un borrador, lo mismo es un aviso. archivos: los de estadoTraducciones. */

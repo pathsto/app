@@ -124,12 +124,25 @@ test("las preguntas en los dos idiomas tienen los mismos ids, también en un bor
       [["una", "dos", "tres", "cuatro"], "no son del original los ids cuatro"],
       [["una", "dos", "otra"], "faltan los ids tres; no son del original los ids otra"],
       [[], "faltan los ids una, dos, tres"],
+      // Se comparan tal cual: ni la mayúscula ni los espacios dan lo mismo.
+      [["Una", "dos", "tres "], 'faltan los ids una, tres; no son del original los ids Una, "tres "'],
     ]) {
       const suyos = errores(con(...ids)).filter((e) => e.includes("no tiene las mismas preguntas"));
       assert.deepEqual(suyos, [`${D}/autoevaluacion.en.json: no tiene las mismas preguntas que autoevaluacion.json; ${dice}`], estado);
     }
   }
   assert.match(validar(t, (x) => { con("una")(x); x.json("autoevaluacion.en.json", (d) => { delete d.preguntas; }); }).errores.join(), /faltan los ids una, dos, tres/, "sin ninguna pregunta");
+  // Se miran todas las traducciones, y no solo la primera.
+  const conPortugues = (...ids) => validar(t, (x) => {
+    con("una", "dos", "tres")(x);
+    x.escribir("autoevaluacion.pt.json", readFileSync(x.en("autoevaluacion.en.json"), "utf8"));
+    x.json("autoevaluacion.pt.json", (d) => { d.preguntas = Object.fromEntries(ids.map((id) => [id, enIngles])); });
+    x.json("../../../../camino.json", (c) => { c.idiomas = ["es", "en", "pt"]; });
+  }).errores;
+  assert.deepEqual(conPortugues("tres", "dos", "una"), []);
+  assert.deepEqual(conPortugues("una", "dos"), [`${D}/autoevaluacion.pt.json: no tiene las mismas preguntas que autoevaluacion.json; faltan los ids tres`]);
+  // Un original que se lee y no es un objeto no pasa por válido.
+  for (const mal of ["null", "0", "false", '""']) assert.deepEqual(validar(t, (x) => { con("una")(x); x.escribir("autoevaluacion.json", mal); }).errores.filter((e) => /autoevaluacion\.json: tendría que ser un objeto con las preguntas$/.test(e)).length, 1, mal);
   // Sin uno de los dos archivos, o sin ninguno, todo sigue como estaba. Si no se puede leer, el error es ese y uno solo.
   assert.deepEqual(validar(t, (x) => { con("una")(x); x.borrar("autoevaluacion.en.json"); }).errores, []);
   assert.deepEqual(validar(t, (x) => { con("una")(x); x.borrar("autoevaluacion.json"); }).errores, []);

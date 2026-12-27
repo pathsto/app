@@ -12,14 +12,14 @@ import { join, relative, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { chromium, webkit } from "playwright";
 import { raiz } from "./carrera.mjs";
-import { frontmatter, huellaMd } from "./idiomas.mjs";
+import { frontmatter, huellaJson, huellaMd } from "./idiomas.mjs";
 import { apiFalsa } from "./fixtures/api-falsa.mjs";
 import { comoCloudflare } from "./fixtures/como-cloudflare.mjs";
 import { DESAFIO, desafioConAsistente, pregunta } from "./fixtures/desafio-asistente.mjs";
 
 const [armado, soloMotor] = process.argv.slice(2);
 const dir = armado ? resolve(armado) : mkdtempSync(join(raiz, "site", "dist-prueba-"));
-const CONTENIDO = join(dir, "contenido"), DIST = join(dir, "dist"), UNO = "tramos/contar/desafios/02-un-archivo";
+const CONTENIDO = join(dir, "contenido"), DIST = join(dir, "dist"), UNO = "tramos/contar/desafios/02-un-archivo", CLASE = "tramos/contar/clases/01-contar-renglones";
 const git = (...args) => execFileSync("git", ["-C", CONTENIDO, "-c", "user.name=Prueba", "-c", "user.email=prueba@example.org", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" }).trim();
 
 /** Palabras que están en un solo texto, para saber qué encuentra Explorar. */
@@ -42,7 +42,14 @@ function armar() {
   const validador = (saludo) => `\n\n${saludo} ${SOLO["validador.md"]}  \n\n<b>no es negrita</b> </textarea> &amp; «ñ» “x” 🙂\n\n\`\`\`text\n  con   espacios\n\ty tabulación\n\`\`\`\n\nFin.\n\n`;
   x.texto("validador.md", validador("Validá"), validador("Check"));
   x.texto("comparar.md", `# Para comparar\n\n## Resultados\n\nSon tres: ${SOLO["comparar.md"]}. Volvé a la [consigna](consigna.md).\n`, `# To compare\n\n## Results\n\nThree: ${SOLO["comparar.md"]}. Back to the [assignment](consigna.md).\n`);
-  x.preguntas([pregunta("una"), pregunta("dos", { enunciado: "¿Y cuántos quedan?", explicacion: "Quedan dos.", correcta: 0 })], { una: { enunciado: "How many records are there?", explicacion: "There are three.", opciones: ["Two", "Three"] }, dos: { enunciado: "And how many are left?", explicacion: "There are two.", opciones: ["Two", "Three"] } });
+  x.preguntas([pregunta("una"), pregunta("dos", { enunciado: "¿Y cuántos quedan?", explicacion: "Quedan dos.", opciones: ["Quedan dos.", "Tres"], correcta: 0 })], { una: { enunciado: "How many records are there?", explicacion: "There are three.", opciones: ["Two", "Three"] }, dos: { enunciado: "And how many are left?", explicacion: "There are two.", opciones: ["Two are left.", "Three"] } });
+  // La pregunta de antes de leer, con una opción que termina en punto: lo que se elige lo escribe el navegador.
+  const chequeo = (f) => join(CONTENIDO, CLASE, `autoevaluacion${f}.json`), leer = (f) => JSON.parse(readFileSync(chequeo(f), "utf8")), preguntas = leer(""), ingles = leer(".en");
+  preguntas.preguntas[0].opciones[0] = "Uno.";
+  ingles.preguntas["opcion-uno"].opciones[0] = "One.";
+  ingles.original = huellaJson("autoevaluacion", preguntas);
+  writeFileSync(chequeo(""), JSON.stringify(preguntas));
+  writeFileSync(chequeo(".en"), JSON.stringify(ingles));
   // Otro desafío del mismo tramo, con un solo archivo de trabajo.
   const uno = join(CONTENIDO, UNO), tramo = join(CONTENIDO, "tramos/contar/tramo.json"), plan = JSON.parse(readFileSync(tramo, "utf8"));
   cpSync(join(CONTENIDO, DESAFIO), uno, { recursive: true });
@@ -120,6 +127,13 @@ async function probar(navegador, base, commit, pre, width, caso) {
   await dice(en ? "Read the instructions before opening it: they explain what’s in it." : "Leé la consigna antes de abrirlo: explica qué trae.");
   await notas.context().close();
   const CLAVE = "gufa:ejemplo:contar/logrado:1:";
+  const clase = await abrir();
+  await clase.goto(`${base}${pre}/ejemplo/tramos/contar/01/`);
+  await clase.locator(".gufa-paso.actual textarea.gufa-texto").fill("Respuesta de prueba. ".repeat(20));
+  await clase.locator(".gufa-paso.actual [data-accion=entregar]").click();
+  await clase.locator("#decision input[name=decision]").first().check();
+  assert.match(await clase.locator("#decision .gufa-decision-elegida").innerText(), en ? /^You chose “One\.” You can/ : /^Elegiste «Uno\.» Podés/, `${caso}: sin punto doble, en el navegador`);
+  await clase.context().close();
   // En la traducción, el primer renglón vacío separa el frontmatter: no es parte del texto.
   const { cuerpo } = frontmatter(readFileSync(join(CONTENIDO, DESAFIO, `validador${en ? ".en" : ""}.md`), "utf8")), original = en ? cuerpo.replace(/^\n/, "") : cuerpo;
 
@@ -165,6 +179,10 @@ async function probar(navegador, base, commit, pre, width, caso) {
     const primera = p.locator("section:has(#preguntas) details").first();
     await primera.locator("summary").click();
     assert.match(await primera.innerText(), en ? /The answer is “Three”\./ : /La respuesta es «Tres»\./, caso);
+    // Una opción que ya termina en punto no lleva otro.
+    const segunda = p.locator("section:has(#preguntas) details").nth(1);
+    await segunda.locator("summary").click();
+    assert.match(await segunda.innerText(), en ? /The answer is “Two are left\.”\s/ : /La respuesta es «Quedan dos\.»\s/, `${caso}: sin punto doble`);
     assert.equal(await p.locator("[data-copiar] button").isVisible(), javaScriptEnabled, `${caso}: el botón de copiar`);
     assert.equal(await p.locator("#lograste").isVisible(), javaScriptEnabled, `${caso}: la marca`);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: se desborda`);

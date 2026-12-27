@@ -49,6 +49,7 @@ import { avisosDeVerticales } from "./verticales.mjs";
 import { alcanceSinDecir, erroresDeBanco } from "./verdadero-falso.mjs";
 import { exigeClases } from "./alcance-historico.mjs";
 import { erroresDeCasos, erroresDeEsenciales, estructuraDeLista } from "./casos.mjs";
+import { revisarVersiones } from "./versiones.mjs";
 import { revisarMedios } from "./medios.mjs";
 import { erroresDeDecision, elegirDecision, reusosEnPrueba } from "./decision.mjs";
 import { revisarWikipedia } from "./wikipedia.mjs";
@@ -400,6 +401,17 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
       if (campo === "lista" && !/^\s*[-*+] \[ \] /m.test(texto)) errores.push(`${ruta}: no tiene casillas; cada una va en un renglón que empieza con «- [ ] »`);
     }
     const lista = ev.lista ? (textos.lista ?? null) : null;
+    // Los ids de las casillas y las versiones van al final, cuando ya se leyó el banco: la versión dice también qué prueba era.
+    const revisarLista = (banco) => {
+      if (lista === null) {
+        for (const campo of ["lista_posiciones", "lista_profundizar"]) if (ev[campo] && !ev.lista) errores.push(`${rutaMateria}: tiene ${campo}, y la evaluación no tiene lista`);
+        return;
+      }
+      const traducciones = readdirSync(dir).filter((f) => f.startsWith(ev.lista.replace(/\.md$/, ".")) && f !== ev.lista && f.endsWith(".md")).map((f) => ({ ruta: join(dir, f), texto: readFileSync(join(dir, f), "utf8") }));
+      const r = revisarVersiones(ev, lista, banco, { ruta: rutaMateria, rutaLista: join(dir, ev.lista), traducciones, plan: materia.clases.map((c) => c.numero) });
+      errores.push(...r.errores);
+      avisos.push(...r.avisos);
+    };
     if (ev.lista && lista !== null) {
       // La página guarda cada casilla por su número: una traducción con otras casillas mezclaría los intentos.
       const total = estructuraDeLista(lista).total;
@@ -422,7 +434,7 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
       errores.push(`${rutaMateria}: la evaluación de este tramo tiene que decir en "clases" cuáles cubre, aunque sean todas las del plan: sin eso, sus intentos no se distinguen de los de la que decía cubrir todo y cubría menos (evaluaciones-historicas.json)`);
     }
     const vf = ev.verdadero_falso;
-    if (!vf) return;
+    if (!vf) return revisarLista(null);
     // En un tramo que las tiene que decir siempre ya salió el error de arriba.
     const sinDecir = exigeClases(carrera.id, materia.id) ? [] : alcanceSinDecir(materia);
     if (sinDecir.length) errores.push(`${rutaMateria}: la evaluación no dice qué clases cubre, y ningún criterio del verdadero o falso nombra ${sinDecir.length === 1 ? `la clase ${sinDecir[0]}, que no está publicada` : `las clases ${sinDecir.join(", ")}, que no están publicadas`}. Agregá en evaluacion "clases" con las que cubre; si es para el tramo entero, con todas las del plan`);
@@ -439,7 +451,9 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
       if (ids.has(q.id)) errores.push(`${ruta}: afirmación repetida ${q.id}`);
       ids.add(q.id);
     }
-    for (const e of erroresDeBanco(banco, vf)) errores.push(`${ruta}: ${e}`);
+    const deBanco = erroresDeBanco(banco, vf);
+    for (const e of deBanco) errores.push(`${ruta}: ${e}`);
+    if (!deBanco.length) revisarLista(banco);
     // La Prueba de la materia mide lo aprendido: no puede traer la pregunta que la clase muestra antes de leer.
     for (const d of decisiones) {
       for (const q of reusosEnPrueba(d.pregunta, banco.preguntas)) {

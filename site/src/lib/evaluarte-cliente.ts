@@ -7,8 +7,9 @@ import { copiar } from "./copiar";
 import { leerRespuestasVf } from "./repaso";
 import { terminadoLocal } from "./terminado";
 import { tPagina } from "./textos";
+import { avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, pasarCasillas, avisoConInvitacion, versionDeHoy, versionDelBorrador } from "./versiones";
 import { alcanceHistorico } from "../../../tools/alcance-historico.mjs";
-import { aprobadaAntes, aprobadaEntera, aprobadaHistorica, conAlcance, cubreDe, cubriaLoDeHoy, datosDe, evaluadasConHistorica, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, juntarMarcas, leerIntento, leerMarcas, marcasNuevas, nivelDeCriterio, recortarIntentos, superaLaHistorica, textoTramo, usaEvaluacion, type AlcanceHistorico, type DatosEvaluacion, type Intento, type IntentoLista, type MarcaAprobada, type ReglaEvaluacion } from "./aprobacion";
+import { aprobadaAntes, aprobadaEntera, aprobadaHistorica, conAlcance, cubreDe, cubriaLoDeHoy, datosDe, evaluadasConHistorica, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, juntarMarcas, leerIntento, leerMarcas, nivelDeCriterio, recortarIntentos, superaLaHistorica, textoTramo, usaEvaluacion, type AlcanceHistorico, type DatosEvaluacion, type Intento, type IntentoLista, type MarcaAprobada, type ReglaEvaluacion } from "./aprobacion";
 
 /** Dónde guarda este navegador lo de la evaluación de una materia: gufa:<ámbito>:<materia>/evaluacion[:parte]. */
 export const claveEvaluacion = (ambito: string, materia: string, parte?: string) => `gufa:${ambito}:${materia}/evaluacion${parte ? `:${parte}` : ""}`;
@@ -55,8 +56,9 @@ function registrosLocales(ambito: string, materia: string) {
  * Lo de la evaluación de una materia en este navegador. Con la regla, si los intentos la cumplen, guarda que se aprobó y
  * cuándo (…/evaluacion:aprobada), así la aprobación no depende de que esos intentos sigan ni de que la regla no cambie. Una
  * aprobación guardada no se toca, y una que cubre más se guarda solo con intentos de cuando ya cubría eso (marcasNuevas).
+ * Los intentos vienen con las casillas de la lista de hoy (versiones.ts); los guardados no se tocan.
  * Es el único lugar que escribe esa marca: lo usan Mi avance y las dos páginas de la evaluación. La página del camino no la
- * escribe: pasa la regla como soloLeer, que hace falta para saber qué cuenta en un tramo de evaluaciones-historicas.json.
+ * escribe: pasa la regla como soloLeer, que hace falta para leer con versiones y con evaluaciones-historicas.json.
  */
 export function evaluacionLocal(ambito: string, materia: string, regla?: ReglaEvaluacion, soloLeer?: ReglaEvaluacion): Omit<DatosEvaluacion, "desafios"> {
   const clave = claveEvaluacion(ambito, materia, "aprobada");
@@ -64,30 +66,37 @@ export function evaluacionLocal(ambito: string, materia: string, regla?: ReglaEv
   const historico = alcanceHistorico(ambito, materia);
   const pide = regla ?? soloLeer;
   if (pide && historico) return evaluacionAcotada(historico, regla ? clave : null, pide, { vf, intentos: lista, aprobadas }, registrosLocales(ambito, materia));
-  const nuevas = regla && marcasNuevas(regla, vf, lista, aprobadas, registrosLocales(ambito, materia));
-  if (nuevas) escribir(clave, { marcas: nuevas });
-  return datosDe(vf, lista, nuevas ?? aprobadas);
+  const nuevas = pide && marcasConVersiones(pide, vf, lista, aprobadas, registrosLocales(ambito, materia));
+  if (nuevas && regla) escribir(clave, { marcas: nuevas });
+  const avisoPrueba = avisoDePrueba(pide, vf, nuevas ?? aprobadas);
+  return { ...datosDe(vf, intentosDeHoy(pide, lista), nuevas ?? aprobadas), ...(avisoPrueba ? { avisoPrueba } : {}) };
 }
 
 /**
  * Lo mismo, en un tramo cuya evaluación dijo cubrir más clases de las que cubría (evaluaciones-historicas.json): cuentan solo los
  * intentos que cubren lo de hoy, cada uno con lo que cubría de verdad. Lo guardado queda como estaba: se escribe
- * solo una aprobación nueva, al lado de las que había, con los datos de su prueba tal como están guardados. Sin clave no se escribe nada.
+ * solo lo aprobado de nuevo, con la regla de hoy o la de una versión anterior, al lado de lo que había, con los datos de su prueba tal como están guardados. Sin clave no se escribe nada.
  */
 function evaluacionAcotada(historico: AlcanceHistorico, clave: string | null, regla: ReglaEvaluacion, guardado: { vf: Intento[]; intentos: IntentoLista[]; aprobadas: MarcaAprobada[] }, registros: ReturnType<typeof registrosLocales>) {
   const leido = conAlcance(historico, guardado);
   const vf = leido.vf.filter((i) => i && cubriaLoDeHoy(regla, i)), intentos = leido.intentos.filter((i) => cubriaLoDeHoy(regla, i));
-  const nueva = marcasNuevas(regla, vf, intentos, leido.aprobadas, registros)?.find((m) => !leido.aprobadas.includes(m));
-  if (nueva) {
+  const nuevas = (marcasConVersiones(regla, leido.vf, leido.intentos, leido.aprobadas, registros, true) ?? []).filter((m) => !leido.aprobadas.includes(m));
+  for (const nueva of nuevas) {
     const suya = guardado.vf.find((i) => i?.aprobado && i.fecha === nueva.prueba?.fecha);
     if (nueva.prueba && suya && !Array.isArray(suya.cubre)) {
       delete nueva.prueba.cubre;
       if (suya.cubre === "todo") nueva.prueba.cubre = "todo";
     }
-    if (clave) escribir(clave, { marcas: juntarMarcas(guardado.aprobadas, [nueva]) });
   }
+  if (clave && nuevas.length) escribir(clave, { marcas: juntarMarcas(guardado.aprobadas, nuevas) });
+  const aprobadas = [...leido.aprobadas, ...nuevas];
+  // La prueba de una aprobación que dice «todo», o que no dice nada, es de la lista de entonces, como los intentos.
+  const avisoPrueba = avisoDePrueba(regla, leido.vf, aprobadas.map((m) => (m.prueba && !Array.isArray(m.prueba.cubre) ? { ...m, prueba: { ...m.prueba, cubre: historico.clases } } : m)));
   const deAntes = vf.length < leido.vf.length || intentos.length < leido.intentos.length;
-  return { ...datosDe(vf, intentos, nueva ? [...leido.aprobadas, nueva] : leido.aprobadas), ...(deAntes ? { deAntes: true as const } : {}) };
+  const datos = datosDe(vf, intentosDeHoy(regla, intentos), aprobadas);
+  // Si esa prueba no cuenta para lo que cubre la de hoy, no se le puede decir que no hace falta hacerla.
+  const contradice = avisoPrueba?.tipo === "mas" && faltaParaAprobar(regla, datos).includes("verdadero-falso");
+  return { ...datos, ...(deAntes ? { deAntes: true as const } : {}), ...(avisoPrueba && !contradice ? { avisoPrueba } : {}) };
 }
 
 /** Los intentos de la lista guardados en este navegador, del más viejo al último. */
@@ -119,6 +128,8 @@ interface Borrador {
   confianza: (number | null)[];
   marcadas: number[];
   frases: Record<string, string>;
+  /** Frases de casillas que ya no están en la lista: se muestran aparte, para no perderlas. */
+  sueltas?: string[];
 }
 
 export function iniciarEvaluarte(raiz: HTMLElement) {
@@ -143,37 +154,72 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
   }
 
   // --- Borrador del intento. La lista de antes guardaba solo las casillas marcadas (…:lista): pasan al borrador.
-  const claveBorrador = claveEvaluacion(ambito, materia, "borrador");
-  const leerBorrador = (): Borrador => {
-    const v = leerJson(claveBorrador) as Partial<Borrador> | null;
+  // Cada versión de la lista tiene su borrador. El de siempre, sin número, es el de la versión de los intentos que no dicen la
+  // suya: así una versión vieja del sitio escribe donde corresponde.
+  const p = regla?.posiciones, hoy = p?.versiones.at(-1);
+  const claveDe = (version?: string) => claveEvaluacion(ambito, materia, version && version !== p?.sin_version ? `borrador:${version}` : "borrador");
+  const claveBorrador = claveDe(hoy?.version);
+  const leerBorradorDe = (clave: string): Borrador => {
+    const v = leerJson(clave) as Partial<Borrador> | null;
     const b: Borrador = {
       caso: typeof v?.caso === "string" ? v.caso : "",
       confianza: Array.isArray(v?.confianza) ? v.confianza.map((c) => (Number.isInteger(c) ? (c as number) : null)) : [],
       marcadas: Array.isArray(v?.marcadas) ? v.marcadas.filter((x) => Number.isInteger(x)) : [],
       frases: v?.frases && typeof v.frases === "object" ? (v.frases as Record<string, string>) : {},
+      ...(Array.isArray(v?.sueltas) ? { sueltas: v.sueltas.filter((x) => typeof x === "string") } : {}),
     };
+    if (clave !== claveDe()) return b;
     const vieja = leerJson(claveEvaluacion(ambito, materia, "lista"));
     if (Array.isArray(vieja)) {
       b.marcadas = [...new Set([...b.marcadas, ...vieja.filter((x) => Number.isInteger(x))])];
-      escribir(claveBorrador, b);
+      escribir(clave, b);
       escribir(claveEvaluacion(ambito, materia, "lista"), null);
     }
     return b;
   };
+  const sinNada = (b: Borrador) => !b.caso && !b.marcadas.length && !b.sueltas?.length && !Object.values(b.frases).some((f) => f.trim());
+  // Si todavía no hay borrador de la lista de hoy, se sigue con el último que haya: cada casilla en su lugar.
+  const leerBorrador = (): Borrador => {
+    const propio = leerBorradorDe(claveBorrador);
+    if (!p || !hoy || leerJson(claveBorrador)) return propio;
+    leerBorradorDe(claveDe()); // pasa la lista de antes a su borrador
+    const de = versionDelBorrador(p, (v) => !!leerJson(claveDe(v.version)));
+    if (!de) return propio;
+    const b = leerBorradorDe(claveDe(de.version));
+    const frases = pasarCasillas(b.frases, de, hoy), marcadas = pasarCasillas(Object.fromEntries(b.marcadas.map((n) => [n, true])), de, hoy);
+    const sueltas = [...(b.sueltas ?? []), ...frases.sueltas.map((k) => b.frases[k])].filter((x) => x.trim());
+    return { caso: b.caso, confianza: b.confianza, marcadas: Object.keys(marcadas.casillas).map(Number), frases: frases.casillas, ...(sueltas.length ? { sueltas } : {}) };
+  };
   let borrador = leerBorrador();
   const guardarBorrador = () => {
-    const vacio = !borrador.caso && !borrador.marcadas.length && !Object.values(borrador.frases).some((f) => f.trim());
-    escribir(claveBorrador, vacio ? null : borrador);
+    // Uno vacío de una versión nueva queda escrito: si no, volvería a aparecer el de la anterior.
+    escribir(claveBorrador, sinNada(borrador) && claveBorrador === claveDe() ? null : borrador);
   };
 
   // --- Si ya cuenta como aprobada para vos, con lo de este navegador.
   const estado = raiz.querySelector<HTMLElement>("#evaluarte-estado");
+  let yaAprobo = false, refrescarResultado = () => {};
   const mostrarEstado = () => {
     if (!estado || !usaEvaluacion(regla)) return;
     const datos = evaluacionLocal(ambito, materia, regla);
+    // Aprobó la prueba con otra versión: qué cubría, y que puede hacer la de hoy.
+    const version = raiz.querySelector<HTMLElement>("#vf-version");
+    if (version) {
+      const texto = datos.avisoPrueba ? avisoConInvitacion(t, datos.avisoPrueba) : "";
+      if (version.textContent !== texto) version.textContent = texto;
+      version.hidden = !texto;
+      // Si la de hoy no suma nada, hacerla otra vez es para repasar.
+      const ir = raiz.querySelector<HTMLElement>("#vf-ir"), repasar = datos.avisoPrueba?.tipo === "mas";
+      ir?.classList.toggle("gufa-secundario", repasar);
+      if (ir) ir.textContent = t(repasar ? "evaluarte.vf.repasar" : "evaluarte.vf.ir");
+    }
     // El tramo sigue aprobado aunque la evaluación haya cubierto menos de lo que decía (evaluaciones-historicas.json).
     const conservaElTramo = !!aprobadaHistorica(datos), historica = superaLaHistorica(regla, datos) ? undefined : evaluadasConHistorica(datos);
     const falta = historica ? [] : faltaParaAprobar(regla, datos);
+    if (yaAprobo !== !falta.length) {
+      yaAprobo = !falta.length;
+      refrescarResultado();
+    }
     const entera = aprobadaEntera(regla, datos);
     const antes = entera ?? aprobadaAntes(regla, datos);
     // Con un tramo, cumplir la regla aprueba esas clases y no la materia entera.
@@ -265,6 +311,12 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     const cuenta = lista.querySelector<HTMLElement>("#lista-cuenta")!;
     const guardado = lista.querySelector<HTMLElement>("#lista-guardado")!;
     const conFrase = (c: HTMLInputElement) => c.checked && (frases.get(c.dataset.casilla!)?.value.trim() ?? "") !== "";
+    const cajaSueltas = lista.querySelector<HTMLElement>("#lista-sueltas")!;
+    const mostrarSueltas = () => {
+      cajaSueltas.querySelector("ul")!.replaceChildren(...(borrador.sueltas ?? []).map((x) => Object.assign(document.createElement("li"), { textContent: x })));
+      cajaSueltas.querySelector("p")!.textContent = t("evaluarte.lista.sueltas", { n: borrador.sueltas?.length ?? 0 });
+      cajaSueltas.hidden = !borrador.sueltas?.length;
+    };
     const contar = () => {
       const n = casillas.filter(conFrase).length;
       const sin = casillas.filter((c) => c.checked && !conFrase(c)).length;
@@ -297,12 +349,14 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       selectCaso.addEventListener("change", aBorrador);
     }
 
-    const vaciar = () => {
+    const vaciar = (conSueltas = false) => {
       for (const c of casillas) c.checked = false;
       for (const x of frases.values()) x.value = "";
-      borrador = { caso: "", confianza: [], marcadas: [], frases: {} };
+      // Las frases sin casilla no entran en el intento: siguen a la vista hasta que se vacíe la lista.
+      borrador = { caso: "", confianza: [], marcadas: [], frases: {}, ...(conSueltas && borrador.sueltas?.length ? { sueltas: borrador.sueltas } : {}) };
       if (selectCaso) selectCaso.value = selectCaso.options[0]?.value ?? "";
       guardarBorrador();
+      mostrarSueltas();
       contar();
     };
     lista.querySelector<HTMLButtonElement>("#lista-vaciar")!.addEventListener("click", () => {
@@ -312,7 +366,14 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
 
     // El resultado del último intento y la lista de intentos.
     const resultado = lista.querySelector<HTMLElement>("#lista-resultado")!;
+    /** El nivel de un criterio en un intento. Si después se le sumaron casillas, lo dice en su lugar; si no se sabe cuántas, una raya. */
+    const textoNivel = (i: IntentoLista, c: ReglaEvaluacion["criterios"][number], n: number) => {
+      const sumadas = i.cambiados?.[n];
+      if (sumadas === undefined) return t(`evaluarte.lista.nivel.${nivelDeCriterio(c, i.casillas)}`);
+      return sumadas ? `${sumadas === "nuevo" ? t("evaluarte.lista.criterioNuevo") : t("evaluarte.lista.cambio", { n: sumadas })}${yaAprobo ? ` ${t("evaluarte.lista.cambioAprobado")}` : ""}` : "—";
+    };
     const mostrarResultado = (i: IntentoLista) => {
+      refrescarResultado = () => mostrarResultado(i);
       lista.querySelector("#lista-resultado-titulo")!.textContent = t("evaluarte.lista.resultado", { caso: nombreCaso(i.caso), fecha: fecha(i.fecha) });
       const cuerpo = lista.querySelector<HTMLElement>("#lista-niveles")!;
       cuerpo.replaceChildren(
@@ -334,7 +395,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
             th.append(" ", marca);
           }
           const nivel = document.createElement("td");
-          nivel.textContent = t(`evaluarte.lista.nivel.${nivelDeCriterio(c, i.casillas)}`);
+          nivel.textContent = textoNivel(i, c, n);
           const conf = document.createElement("td");
           conf.textContent = i.confianza[n] ? String(i.confianza[n]) : "—";
           tr.append(th, nivel, conf);
@@ -343,7 +404,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       );
       const veredicto = lista.querySelector<HTMLElement>("#lista-resultado-veredicto")!;
       veredicto.textContent =
-        regla && regla.esenciales.length
+        regla && regla.esenciales.length && !regla.esenciales.some((n) => i.cambiados && n in i.cambiados)
           ? intentoSuficiente(regla, i)
             ? t("evaluarte.lista.suficiente")
             : regla.fuera?.length && intentoSuficienteEnLoDado(regla, i)
@@ -353,13 +414,14 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       resultado.hidden = false;
     };
     const mostrarHistorial = () => {
-      const todos = [...new Map(intentosListaLocales(ambito, materia).map((i) => [i.id, i])).values()].sort((a, b) => a.fecha.localeCompare(b.fecha));
+      const todos = [...new Map(intentosDeHoy(regla, intentosListaLocales(ambito, materia)).map((i) => [i.id, i])).values()].sort((a, b) => a.fecha.localeCompare(b.fecha));
       const ul = lista.querySelector<HTMLElement>("#lista-intentos")!;
-      const total = regla?.esenciales.length ?? 0;
       ul.replaceChildren(
         ...[...todos].reverse().map((i) => {
           const li = document.createElement("li");
-          const n = regla ? regla.esenciales.filter((e) => regla.criterios[e] && nivelDeCriterio(regla.criterios[e], i.casillas) !== "todavia-no").length : 0;
+          // Los que cambiaron después no figuran ni logrados ni en falta.
+          const total = regla?.esenciales.filter((e) => !(i.cambiados && e in i.cambiados)).length ?? 0;
+          const n = regla ? regla.esenciales.filter((e) => regla.criterios[e] && !(i.cambiados && e in i.cambiados) && nivelDeCriterio(regla.criterios[e], i.casillas) !== "todavia-no").length : 0;
           li.textContent = t("evaluarte.lista.intento", { caso: nombreCaso(i.caso), fecha: fecha(i.fecha), n, total });
           return li;
         }),
@@ -381,7 +443,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
         return;
       }
       const intento: IntentoLista = {
-        id: nuevoId(),
+        id: idConVersion(nuevoId(), regla),
         caso,
         fecha: new Date().toISOString(),
         casillas: Object.fromEntries(marcadasAhora.map((c) => [c.dataset.casilla!, frases.get(c.dataset.casilla!)?.value.trim() ?? ""])),
@@ -389,7 +451,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
         ...(regla ? { cubre: cubreDe(regla) } : {}),
       };
       guardarIntentosLocales(ambito, materia, [intento]);
-      vaciar();
+      vaciar(true);
       mostrarResultado(intento);
       mostrarHistorial();
       mostrarEstado();
@@ -397,6 +459,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       guardado.textContent = t("evaluarte.lista.guardadoLocal");
     });
 
+    mostrarSueltas();
     contar();
     const previos = mostrarHistorial();
     if (previos.length) mostrarResultado(previos.at(-1)!);

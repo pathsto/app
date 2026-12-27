@@ -142,9 +142,10 @@ const faltaLinks = {
         ) : (
           <>
             <p>{t("evaluarte.vf.intro", { n: vf.total, requisito: requisitoVf })}</p>
-            <p><a class="gufa-boton" href={vfParcial ? `${hrefVf}?completa` : hrefVf}>{t("evaluarte.vf.ir")}</a></p>
+            <p><a class="gufa-boton" id="vf-ir" href={vfParcial ? `${hrefVf}?completa` : hrefVf}>{t("evaluarte.vf.ir")}</a></p>
           </>
         )}
+        <p id="vf-version" class="gufa-nota" role="status" hidden />
         <p id="vf-ultimo" class="gufa-nota" hidden />
       </section>
     )}
@@ -209,6 +210,10 @@ const faltaLinks = {
         </p>
         <Md html={lista.html} idioma={lista.idioma} pagina={idioma} />
         <p id="lista-cuenta" class="gufa-nota" role="status">{t("evaluarte.lista.marcadas", { n: 0, total: lista.casillas })}</p>
+        <div id="lista-sueltas" class="gufa-nota" hidden>
+          <p />
+          <ul />
+        </div>
         <p class="gufa-botones">
           <button type="button" class="gufa-boton" id="lista-guardar">{t("evaluarte.lista.guardar")}</button>
           <button type="button" class="gufa-boton gufa-secundario" id="lista-vaciar">{t("evaluarte.lista.vaciar")}</button>

@@ -4,6 +4,7 @@
 // La estructura (ids, orden, tipos, archivos) vive solo en el original. Una traducción que falta o quedó vieja no rompe
 // nada: el sitio muestra el original y el validador avisa. En un atajo con lecciones, que falte un archivo es un error.
 // Lo usan el validador, el comando traducir y el sitio. Sin dependencias.
+import { sinIds } from "./casos.mjs";
 import { archivoLocal, manifiesto } from "./manifiesto-lecciones.mjs";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -40,8 +41,8 @@ export const esTraduccion = (ruta, idiomas) => idiomas.slice(1).some((i) => ruta
 const sha = (texto) => createHash("sha256").update(texto).digest("hex").slice(0, 12);
 const normalizar = (texto) => texto.replace(/\r\n/g, "\n");
 
-/** Huella de un Markdown original: los primeros 12 caracteres del SHA-256 del archivo. */
-export const huellaMd = (texto) => sha(normalizar(texto));
+/** Huella de un Markdown original: los primeros 12 caracteres del SHA-256 del archivo, sin los ids de sus casillas: ponerlos no deja vieja la traducción. */
+export const huellaMd = (texto) => sha(sinIds(normalizar(texto)));
 
 /** Huella de un JSON original: solo de sus textos traducibles, así cambiar la versión o el estado no deja vieja la traducción. */
 // En un plan, "tramos" cuenta como "materias" (el nombre de antes): pasar un repo a los nombres nuevos no deja vieja su

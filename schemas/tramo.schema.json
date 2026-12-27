@@ -43,7 +43,86 @@
           "description": "El tramo: los números de las clases que cubre la evaluación, cuando el kit no cubre la materia entera. Tienen que estar en el plan de la materia. Cumplir la regla aprueba esas clases («Clases 1 a 7: aprobadas para vos»), no la materia: la materia cuenta como aprobada cuando además se terminan las demás clases. Si falta, la evaluación cubre la materia entera. Si es para la materia entera y falta publicar clases que ningún criterio nombra, van todas las del plan."
         },
         "examinador": { "type": "string", "pattern": "^[a-z0-9-]+\\.md$", "description": "Markdown dentro de la carpeta: el texto que se copia y se pega en el chat." },
-        "lista": { "type": "string", "pattern": "^[a-z0-9-]+\\.md$", "description": "Markdown dentro de la carpeta con casillas (- [ ] …). Cada criterio es una sección ## con casillas: la primera lista es la de logrado y la siguiente, si hay, la de destacado. El sitio la muestra con un campo por casilla para la frase propia que la prueba y la guarda por intento." },
+        "lista": { "type": "string", "pattern": "^[a-z0-9-]+\\.md$", "description": "Markdown dentro de la carpeta con casillas (- [ ] …). Cada criterio es una sección ## con casillas: la primera lista es la de logrado y la siguiente, si hay, la de destacado. El sitio la muestra con un campo por casilla para la frase propia que la prueba y la guarda por intento. Cada casilla lleva un id al final de su renglón (<!-- c01 -->), igual en todos los idiomas." },
+        "lista_profundizar": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["casillas"],
+          "description": "Las casillas para profundizar, por su id. Solo cuentan en un camino con los niveles prendidos. La huella es la de su texto en el original, así un cambio se vuelve a mirar.",
+          "properties": {
+            "casillas": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "huella"],
+                "properties": { "id": { "$ref": "#/$defs/casilla" }, "huella": { "type": "string", "pattern": "^[0-9a-f]{12}$" } }
+              }
+            }
+          }
+        },
+        "lista_posiciones": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sin_version", "versiones"],
+          "description": "Las versiones de la evaluación: qué pedía en cada una, para leer los intentos guardados. La escribe tools/versionar-evaluacion.mjs; no se edita a mano, y una versión publicada no cambia (docs/evaluacion.md).",
+          "properties": {
+            "sin_version": { "type": "string", "pattern": "^[1-9][0-9]*$", "description": "Con qué versión se leen los intentos que no dicen la suya. No cambia." },
+            "versiones": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["version", "ids", "criterios", "esenciales", "pares"],
+                "properties": {
+                  "version": { "type": "string", "pattern": "^[1-9][0-9]*$" },
+                  "ids": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/casilla" }, "description": "El id de la casilla de cada posición." },
+                  "criterios": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["logrado", "destacado"],
+                      "properties": {
+                        "logrado": { "type": "array", "items": { "$ref": "#/$defs/casilla" } },
+                        "destacado": { "type": "array", "items": { "$ref": "#/$defs/casilla" } }
+                      }
+                    }
+                  },
+                  "esenciales": { "type": "array", "items": { "type": "integer", "minimum": 1 } },
+                  "pares": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["caso", "variante"],
+                      "properties": { "caso": { "type": "string" }, "variante": { "type": "string" } }
+                    }
+                  },
+                  "clases": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 1 }, "description": "evaluacion.clases en esa versión. Si falta, cubría el tramo entero." },
+                  "entero": { "const": true, "description": "clases nombraba todas las del plan de ese día: cubría el tramo entero." },
+                  "prueba": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["total", "aprueba", "minimo_por_criterio", "criterios"],
+                    "description": "La prueba de esa versión. criterios y clases: lo que miden sus preguntas esenciales.",
+                    "properties": {
+                      "total": { "type": "integer", "minimum": 1 },
+                      "aprueba": { "type": "integer" },
+                      "minimo_por_criterio": { "type": "integer" },
+                      "criterios": { "type": "array", "items": { "type": "string" } },
+                      "sorteados": { "type": "integer", "minimum": 1, "description": "De cuántos criterios salían sus afirmaciones, si alguno era todo para profundizar." },
+                      "clases": { "type": "array", "items": { "type": "integer", "minimum": 1 } }
+                    }
+                  },
+                  "profundizar": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/casilla" } }
+                }
+              }
+            }
+          }
+        },
         "esenciales": {
           "type": "array",
           "minItems": 1,
@@ -138,5 +217,8 @@
         }
       }
     }
+  },
+  "$defs": {
+    "casilla": { "type": "string", "pattern": "^c[0-9]{2,}$", "description": "El id de una casilla de la lista." }
   }
 }

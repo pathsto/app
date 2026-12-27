@@ -10,6 +10,7 @@
 // Solo depende de tools/verdadero-falso.mjs y traductor.ts, así se prueba con node --test (tools/avance.test.mjs).
 import { criterioDe } from "../../../tools/verdadero-falso.mjs";
 import { enLista, type T } from "./traductor.ts";
+import type { AvisoPrueba, Posiciones } from "./versiones.ts";
 
 /** Lo que la materia pide, armado en el build desde materia.json y la lista (ver planConAvance en contenido.ts). */
 export interface ReglaEvaluacion {
@@ -31,6 +32,8 @@ export interface ReglaEvaluacion {
    * la devolución de un intento ni en el repaso; para aprobar, sí.
    */
   fuera?: number[];
+  /** Qué pedía en cada versión, para leer los intentos guardados (versiones.ts). Falta si el tramo no las tiene. */
+  posiciones?: Posiciones;
 }
 
 /** Que pasó las pruebas de un desafío: lo marca quien estudia en la página del desafío. */
@@ -56,6 +59,11 @@ export interface IntentoLista {
   confianza: (number | null)[];
   /** Qué cubría la evaluación al guardarlo. Falta en los de antes. */
   cubre?: Cubre;
+  /**
+   * Los criterios, por posición, a los que después se les sumaron casillas que ese día no se pedían, y cuántas: «nuevo» si el criterio
+   * entero no estaba, 0 si no se sabe. No se guarda: sale de leerlo con la lista de hoy (versiones.ts).
+   */
+  cambiados?: Record<number, number | "nuevo">;
 }
 
 /** Lo que cubre una evaluación: los números de sus clases, o el tramo entero. */
@@ -84,7 +92,7 @@ export interface MarcaAprobada {
 }
 
 /** Lo que dice de su prueba un intento aprobado del verdadero o falso. Lo que un intento viejo no dice, falta: no se supone. */
-export type Prueba = Pick<Intento, "fecha" | "puntaje" | "total" | "aprueba" | "criterios" | "minimo" | "cubre">;
+export type Prueba = Pick<Intento, "fecha" | "puntaje" | "total" | "aprueba" | "criterios" | "minimo" | "cubre" | "version">;
 
 export interface DatosEvaluacion {
   /** Si aprobó el verdadero o falso alguna vez. */
@@ -98,6 +106,8 @@ export interface DatosEvaluacion {
   intentos: IntentoLista[];
   /** Los desafíos cuyas pruebas pasó. */
   desafios: PruebaDesafio[];
+  /** Si aprobó la prueba con una versión que no mide todo lo de hoy, o no se sabe con cuál (versiones.ts). */
+  avisoPrueba?: AvisoPrueba;
 }
 
 /** Lo que mira la regla: los desafíos se guardan y se muestran, pero no cuentan para aprobar. */
@@ -274,6 +284,8 @@ export interface Intento {
   /** Cuántos criterios tenía la prueba y cuánto había que sumar en cada uno. Faltan en los de antes. */
   criterios?: number;
   minimo?: number;
+  /** La versión de la evaluación al rendirlo (versiones.ts). Falta en los de antes. */
+  version?: string;
 }
 
 const CAMPOS_PRUEBA = ["puntaje", "total", "aprueba", "criterios", "minimo"] as const;
@@ -284,7 +296,7 @@ function pruebaDe(x: unknown): Prueba | undefined {
   const o = x as Record<string, unknown>;
   if (typeof o.fecha !== "string" || !Number.isFinite(Date.parse(o.fecha))) return undefined;
   const cubre = leerCubre(o.cubre);
-  return { fecha: o.fecha, ...Object.fromEntries(CAMPOS_PRUEBA.flatMap((c) => (Number.isFinite(o[c]) ? [[c, o[c]]] : []))), ...(cubre ? { cubre } : {}) } as Prueba;
+  return { fecha: o.fecha, ...Object.fromEntries(CAMPOS_PRUEBA.flatMap((c) => (Number.isFinite(o[c]) ? [[c, o[c]]] : []))), ...(cubre ? { cubre } : {}), ...(typeof o.version === "string" ? { version: o.version } : {}) } as Prueba;
 }
 
 /**
@@ -311,7 +323,7 @@ export const primerAprobado = (intentos: Intento[]): Intento | undefined => {
 
 /** Los últimos intentos y, si quedó más atrás, el primero aprobado de cada prueba distinta: recortar no puede borrar una aprobación. */
 export function recortarIntentos(intentos: Intento[], n = INTENTOS_VF): Intento[] {
-  const prueba = (i: Intento) => [leerCubre(i?.cubre), i?.total, i?.aprueba, i?.criterios, i?.minimo].join("|");
+  const prueba = (i: Intento) => [leerCubre(i?.cubre), i?.total, i?.aprueba, i?.criterios, i?.minimo, i?.version].join("|");
   const quedan = new Set([...new Set(intentos.map(prueba))].map((c) => primerAprobado(intentos.filter((i) => prueba(i) === c))));
   return intentos.filter((i, k) => k >= intentos.length - n || quedan.has(i));
 }
@@ -326,12 +338,13 @@ export function datosDe(vf: Intento[], intentos: IntentoLista[], aprobadas: Marc
  * Las aprobaciones para guardar, si con estos intentos se cumple la regla y todavía no hay una que valga. Si no, null.
  * Cuentan los intentos que dicen que la evaluación ya cubría lo de hoy. Si no alcanzan y no hay ninguna aprobación guardada,
  * cuentan todos: esa queda como sinCubre, hasta que se cumpla con intentos que sí lo dicen. registros: las respuestas
- * guardadas de cada intento (repaso.ts).
+ * guardadas de cada intento (repaso.ts). anterior: es la regla de una versión que ya no es la de hoy (versiones.ts). Entonces la
+ * sinCubre se guarda aunque haya otra aprobación, si ninguna vale para esa regla: es la última vez que se puede saber.
  */
-export function marcasNuevas(r: ReglaEvaluacion, vf: Intento[], intentos: IntentoLista[], aprobadas: MarcaAprobada[], registros: Parameters<typeof conCriterios>[1] = []): MarcaAprobada[] | null {
+export function marcasNuevas(r: ReglaEvaluacion, vf: Intento[], intentos: IntentoLista[], aprobadas: MarcaAprobada[], registros: Parameters<typeof conCriterios>[1] = [], anterior = false, soloComprobadas = false): MarcaAprobada[] | null {
   const ya = marcaQueVale(r, datosDe(vf, intentos, aprobadas));
   if (ya && !ya.sinCubre) return null;
-  for (const sinCubre of aprobadas.length ? [false] : [false, true]) {
+  for (const sinCubre of soloComprobadas || (anterior ? ya : aprobadas.length) ? [false] : [false, true]) {
     const sirve = (i: Intento | IntentoLista) => !!i && (sinCubre || cubriaLoDeHoy(r, i) === true);
     const pruebas = vf.filter(sirve);
     const fecha = fechaDeAprobacion(r, datosDe(pruebas, intentos.filter(sirve), aprobadas));

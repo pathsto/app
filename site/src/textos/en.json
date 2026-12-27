@@ -243,10 +243,6 @@
     "yMedia": "{horas} 30 minutes",
     "yMinutos": "{horas} {minutos}"
   },
-  "aprox": {
-    "min": "about {t}",
-    "h": "about {t}"
-  },
   "version": "version {v}",
   "idioma": {
     "disponible": "Available in",
@@ -310,7 +306,7 @@
       "one": "{hechos} of {n} step",
       "other": "{hechos} of {n} steps"
     },
-    "resta": "{t} left",
+    "resta": "about {t} left",
     "terminaste": "you finished the class",
     "seguir": "Continue"
   },
@@ -392,8 +388,7 @@
       "other": "In this reading · {n} sections"
     },
     "termine": "I finished reading",
-    "llegaste": " · you reached the end",
-    "quedan": " · about {n} min left"
+    "llegaste": " · you reached the end"
   },
   "tabla": "Table",
   "desplazar": {

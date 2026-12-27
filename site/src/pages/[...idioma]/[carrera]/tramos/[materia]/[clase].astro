@@ -25,7 +25,7 @@ import {
   type Materia,
   type Paso,
 } from "../../../../../lib/contenido";
-import { alrededorDeClase, armarRecorrido, duracion, unos } from "../../../../../lib/recorrido";
+import { alrededorDeClase, armarRecorrido, duracion, quedan } from "../../../../../lib/recorrido";
 import { decisionDe } from "../../../../../lib/decision";
 import { altoSolucion, urlSolucion } from "../../../../../lib/soluciones";
 import { NO_SE } from "../../../../../lib/decisiones";
@@ -176,7 +176,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
     <nav id="progreso" class="gufa-progreso not-content" aria-label={t("progreso.titulo")}>
       <p class="gufa-progreso-cifras">
         <strong id="progreso-hechos">{t("progreso.hechos", { hechos: 0, n: total })}</strong>
-        <span id="progreso-resta">{t("progreso.resta", { t: unos(clase.minutos, t) })}</span>
+        <span id="progreso-resta">{quedan(clase.minutos, t)}</span>
       </p>
       <div class="gufa-progreso-barra" aria-hidden="true">
         {enOrden.map((x) => <span data-paso={x.paso.id} style={`flex-grow: ${x.minutos}`} />)}

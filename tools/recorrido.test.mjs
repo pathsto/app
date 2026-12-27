@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
-import { armarRecorrido, alrededor, alrededorDeClase, duracion, aprox, unos, tituloMd, minutosMd, minutosTitulo } from "../site/src/lib/recorrido.ts";
+import { armarRecorrido, alrededor, alrededorDeClase, duracion, aprox, quedan, quedanDeLectura, tituloMd, minutosMd, minutosTitulo } from "../site/src/lib/recorrido.ts";
 
 const archivos = {
   "lectura.md": "# Decidir qué pérdida atender primero (7 min)\n\nTexto.\n\n## 1. Del objeto a lo que vale\n",
@@ -138,8 +138,6 @@ test("duracion y aprox escriben tiempos cortos", () => {
   assert.equal(duracion(160), "2 h 40 min");
   assert.equal(aprox(301), "5 h");
   assert.equal(aprox(283), "4 h 45 min");
-  assert.equal(unos(14), "unos 15 min");
-  assert.equal(unos(125), "unas 2 h 5 min");
 });
 
 // Un caso por duración, con el texto entero en cada idioma.
@@ -170,3 +168,29 @@ for (const [min, es, en] of [
   [293, "alrededor de 5 horas", "about 5 hours"],
   [629, "alrededor de 10 horas y media", "about 10 hours 30 minutes"],
 ]) test(`una clase de ${min} minutos va a la media hora más cercana`, () => assert.deepEqual([alrededorDeClase(min, T.es), alrededorDeClase(min, T.en)], [es, en]));
+
+for (const [min, es, en] of [
+  [1, "te queda alrededor de 1 min", "about 1 min left"],
+  [4, "te quedan alrededor de 4 min", "about 4 min left"],
+  [8, "te quedan alrededor de 8 min", "about 8 min left"],
+  [12, "te quedan alrededor de 10 min", "about 10 min left"],
+  [13, "te quedan alrededor de 15 min", "about 15 min left"],
+  [55, "te quedan alrededor de 55 min", "about 55 min left"],
+  [57, "te quedan alrededor de 55 min", "about 55 min left"],
+  [58, "te queda alrededor de 1 h", "about 1 h left"],
+  [60, "te queda alrededor de 1 h", "about 1 h left"],
+  [62, "te queda alrededor de 1 h", "about 1 h left"],
+  [63, "te quedan alrededor de 1 h 5 min", "about 1 h 5 min left"],
+  [85, "te quedan alrededor de 1 h 25 min", "about 1 h 25 min left"],
+  [120, "te quedan alrededor de 2 h", "about 2 h left"],
+  [205, "te quedan alrededor de 3 h 25 min", "about 3 h 25 min left"],
+]) test(`si a una clase le quedan ${min} minutos, lo dice al minuto hasta 10 y después de 5 en 5`, () => assert.deepEqual([quedan(min, T.es), quedan(min, T.en)], [es, en]));
+
+for (const [min, es, en] of [
+  [1, "te queda alrededor de 1 min", "about 1 min left"],
+  [4, "te quedan alrededor de 4 min", "about 4 min left"],
+  [12, "te quedan alrededor de 12 min", "about 12 min left"],
+  [13, "te quedan alrededor de 13 min", "about 13 min left"],
+  [60, "te queda alrededor de 1 h", "about 1 h left"],
+  [63, "te quedan alrededor de 1 h 3 min", "about 1 h 3 min left"],
+]) test(`si a una lectura le quedan ${min} minutos, lo dice al minuto`, () => assert.deepEqual([quedanDeLectura(min, T.es), quedanDeLectura(min, T.en)], [es, en]));

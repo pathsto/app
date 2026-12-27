@@ -202,10 +202,14 @@ async function probar(navegador, base, pre, width, caso) {
   await ir(B, EVALUARTE);
   const niveles = (p) => p.locator("#lista-resultado tbody tr td:nth-of-type(1)").allTextContents();
   assert.deepEqual(await niveles(B), [en ? "achieved" : "logrado", DICE.cambio + DICE.noCambia], `${caso}: los niveles del intento de antes`);
-  await B.setViewportSize({ width: 320, height: 800 });
-  const [borde, tabla] = await Promise.all(["#lista-resultado", "#lista-resultado table"].map((x) => B.locator(x).evaluate((e) => e.getBoundingClientRect().right)));
-  assert.ok(tabla <= borde - 8, `${caso}: a 320 px, la tabla de los niveles se sale del recuadro: ${tabla} de ${borde}`);
-  await B.setViewportSize({ width, height: 800 });
+  /** A 320 px, la tabla de los niveles entra en su recuadro. */
+  const entra = async (p, que) => {
+    await p.setViewportSize({ width: 320, height: 800 });
+    const [borde, tabla] = await Promise.all(["#lista-resultado", "#lista-resultado table"].map((x) => p.locator(x).evaluate((e) => e.getBoundingClientRect().right)));
+    assert.ok(tabla <= borde - 8, `${caso}: ${que}: a 320 px, la tabla de los niveles se sale del recuadro: ${tabla} de ${borde}`);
+    await p.setViewportSize({ width, height: 800 });
+  };
+  await entra(B, "una casilla");
   await C.context().close();
 
   // Sin haber aprobado, no habla del aprobado. Al aprobar en otra pestaña o dispositivo, lo suma sin recargar.
@@ -237,6 +241,7 @@ async function probar(navegador, base, pre, width, caso) {
   sacar = ["c04", "c05"];
   await ir(N, EVALUARTE);
   assert.equal((await niveles(N))[1], DICE.nuevo + DICE.noCambia, `${caso}: un criterio nuevo`);
+  await entra(N, "un criterio nuevo");
   await ir(B, EVALUARTE);
   assert.deepEqual(await acceso(B), [DICE.ir, false], `${caso}: si se sumó algo, el acceso de siempre`);
   await N.context().close();

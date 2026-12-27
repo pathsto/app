@@ -196,7 +196,16 @@ function nivelesDeComunes(carrera, basesDisponibles, errores) {
  * niveles: si el camino tiene los niveles prendidos (docs/formato.md). Las reglas de adentro de un repo se miran siempre. Las que
  * cruzan un camino con su base, y que ningún tramo quede sin declarar, solo con los niveles prendidos.
  */
-export function validarContenido(contentDir, repo, basesDisponibles = leerBases(), conLecciones = true, { niveles: prendidos = false } = {}) {
+export function validarContenido(contentDir, repo, basesDisponibles = leerBases(), conLecciones = true, opciones = {}) {
+  const resultado = validarPlan(contentDir, repo, basesDisponibles, conLecciones, opciones);
+  // Se valida un solo plan: con dos en la raíz, el otro quedaría sin mirar. Con un atajo.json lo mira validarAtajo, y un carrera.json
+  // al lado de un camino.json es un aviso (avisosDeFormato).
+  const planes = [planDeCamino(contentDir), "base.json", "capsulas.json"].filter((n) => n && existsSync(join(contentDir, n)));
+  if (planes.length > 1 && !existsSync(join(contentDir, PLAN_ATAJO))) resultado.errores.push(`${contentDir}: ${planes.join(" y ")} no pueden estar juntos; dejá uno solo`);
+  return resultado;
+}
+
+function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles: prendidos = false }) {
   const esAtajo = existsSync(join(contentDir, PLAN_ATAJO));
   if (esAtajo || (existsSync(join(contentDir, "capsulas.json")) && !esCamino(contentDir))) {
     const ajv = new Ajv2020({ allErrors: true, strict: false, discriminator: true });

@@ -31,6 +31,25 @@ test("la carrera de ejemplo es válida", () => {
   assert.deepEqual(validarContenido(contenido).errores, []);
 });
 
+test("rechaza dos planes en la raíz: uno quedaría sin mirar", () => {
+  const de = (ruta) => { const dir = mkdtempSync(join(tmpdir(), "gufa-")); cpSync(join(tools, ruta), dir, { recursive: true }); return dir; };
+  const errores = (dir) => validarContenido(dir).errores;
+  for (const ruta of ["ejemplo", "ejemplo-base", "ejemplo-capsulas", "fixtures/atajo"]) assert.deepEqual(errores(join(tools, ruta)), [], ruta);
+  // Un atajo copiado en la raíz de una base, con algo inválido en un tramo: antes se miraba solo el atajo.
+  const base = de("ejemplo-base");
+  cpSync(join(tools, "fixtures/atajo"), base, { recursive: true });
+  editar(base, "materias/leer/materia.json", (m) => ({ ...m, titulo: 5 }));
+  assert.match(errores(base).join("\n"), /base\.json y capsulas\.json no pueden estar juntos; dejá uno solo/);
+  // Con un camino se miraba solo el camino.
+  for (const [n, desde] of [["capsulas.json", "ejemplo-capsulas"], ["base.json", "ejemplo-base"]]) {
+    const camino = copia();
+    cpSync(join(tools, desde, n), join(camino, n));
+    assert.deepEqual(errores(camino), [`${camino}: camino.json y ${n} no pueden estar juntos; dejá uno solo`]);
+    rmSync(camino, { recursive: true });
+  }
+  rmSync(base, { recursive: true });
+});
+
 test("rechaza un tipo de paso desconocido", () => {
   const dir = copia();
   editar(dir, `${clase1}/clase.json`, (c) => ({ ...c, pasos: [...c.pasos, { id: "x", tipo: "video_propio" }] }));

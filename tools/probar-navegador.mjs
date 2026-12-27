@@ -239,6 +239,7 @@ const deCursos = serie("cursos");
   sumar("plegado", conCapsulas, probarPlegado);
   sumar("pantalla baja", conCapsulas, probarPantallaBaja);
   sumar("cápsulas sin JS", conCapsulas.slice(0, 1), probarCapsulasSinJs);
+  sumar("cápsulas táctiles", conCapsulas, probarCapsulasTactil);
 }
 const pruebas = [...deClases.pruebas, ...deCursos.pruebas];
 const ids = pruebas.map((p) => p.id);
@@ -4797,6 +4798,80 @@ async function probarPantallaBaja(ruta) {
       await contexto.close();
     }
   }
+}
+
+/**
+ * Con el dedo, a 320, 390 y 430 px: los enlaces del índice del curso, el nombre del curso en la línea fija y el del sitio en
+ * el pie miden 44 px o más, sin pisar a otro, y tocar a 1 px de cada borde abre el suyo y no el de al lado. La línea fija no
+ * crece, el foco se ve entero y la página no se corre de costado.
+ */
+async function probarCapsulasTactil(ruta) {
+  const curso = ruta.replace(/[^/]+\/$/, "");
+  for (const ancho of [320, 390, 430])
+    for (const [pagina, selector] of [[curso, ".cap-unidad-lista a"], [ruta, ".cap-hilo-curso"], [ruta, ".gufa-pie .nombre a"]]) {
+      const cuando = `${pagina} «${selector}» a ${ancho} px`;
+      const contexto = await navegador.newContext({ viewport: { width: ancho, height: 664 }, hasTouch: true, isMobile: true });
+      const page = await contexto.newPage();
+      await contexto.route("**/api/**", (r) => r.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
+      try {
+        await page.goto(base + pagina, { waitUntil: "load" });
+        const enlaces = await page.evaluate(async (selector) => {
+          for (const d of document.querySelectorAll("details")) d.open = true;
+          document.documentElement.style.scrollSnapType = "none"; // Acá se mide y se toca; el encaje va en su prueba.
+          await document.fonts.ready;
+          // Se anota qué enlace recibe cada toque, sin salir de la página.
+          window.tocado = null;
+          addEventListener("click", (e) => { e.preventDefault(); window.tocado = e.target.closest("a")?.dataset.toque ?? "otro"; }, true);
+          const suyos = [...document.querySelectorAll(selector)].filter((e) => e.checkVisibility());
+          suyos.forEach((e, i) => (e.dataset.toque = String(i)));
+          const cajas = (e) => [...e.getClientRects()];
+          const pisa = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+          const todos = [...document.querySelectorAll("a, button, summary, select")].filter((e) => e.checkVisibility() && !(document.querySelector(".cap-hilo")?.contains(e) && !suyos.includes(e)));
+          return suyos.map((e) => ({
+            texto: e.textContent.trim().slice(0, 40),
+            alto: Math.min(...cajas(e).map((r) => r.height)),
+            ancho: Math.max(...cajas(e).map((r) => r.width)),
+            pisa: selector === ".cap-hilo-curso" ? [] : todos.filter((x) => x !== e && cajas(e).some((a) => cajas(x).some((b) => pisa(a, b)))).map((x) => x.textContent.trim().slice(0, 40)),
+          }));
+        }, selector);
+        assert.ok(enlaces.length > 0, "no encontré el enlace");
+        assert.deepEqual(enlaces.filter((e) => e.alto < 44 || e.ancho < 44 || e.pisa.length), [], "miden menos de 44 px o pisan a otro");
+        for (const i of new Set([0, Math.min(1, enlaces.length - 1), enlaces.length - 1])) {
+          const enlace = page.locator(`[data-toque="${i}"]`);
+          const r = await enlace.evaluate((e, fijo) => {
+            // El de la línea fija, pegado arriba, como se lo encuentra al leer.
+            if (fijo) document.querySelector(".cap-mazo").scrollIntoView({ block: "start", behavior: "instant" });
+            else e.scrollIntoView({ block: "center", behavior: "instant" });
+            const { left, top, right, bottom } = e.getClientRects()[0];
+            return { left: Math.ceil(left) + 1, top, arriba: Math.ceil(top) + 1, right: Math.floor(right) - 1, bottom: Math.floor(bottom) - 1 };
+          }, selector === ".cap-hilo-curso");
+          assert.ok(r.top >= -0.5, `la zona queda ${-r.top}px afuera de la pantalla`);
+          for (const [x, y] of [[0.5, 0], [0, 1], [0.5, 1], [0, 0.5], [1, 0.5]]) {
+            await page.evaluate(() => (window.tocado = null));
+            await page.touchscreen.tap(r.left + x * (r.right - r.left), r.arriba + y * (r.bottom - r.arriba));
+            await page.waitForFunction(() => window.tocado !== null, null, { timeout: 2000 });
+            assert.equal(await page.evaluate(() => window.tocado), String(i), `tocar el borde (${x}, ${y}) de «${enlaces[i].texto}» abre otro`);
+          }
+        }
+        const m = await page.evaluate(() => ({ corrida: document.documentElement.scrollWidth - document.documentElement.clientWidth, hilo: document.querySelector(".cap-hilo")?.offsetHeight, previsto: Math.round(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)) }));
+        assert.ok(m.corrida <= 0, `la página se corre ${m.corrida} px de costado`);
+        if (m.hilo) assert.equal(m.hilo, m.previsto, "la línea fija cambió de alto");
+        // El foco, llegando con el teclado: el borde de 3 px entra entero en la pantalla.
+        await page.keyboard.press("Tab");
+        const foco = await page.locator('[data-toque="0"]').evaluate((e) => {
+          e.focus({ focusVisible: true });
+          const s = getComputedStyle(e);
+          return { estilo: s.outlineStyle, grosor: s.outlineWidth, arriba: e.getBoundingClientRect().top - Math.max(0, parseFloat(s.outlineOffset) + 3) };
+        });
+        assert.ok(foco.estilo === "solid" && foco.grosor === "3px" && foco.arriba >= -0.5, `el foco no se ve entero: ${JSON.stringify(foco)}`);
+        console.log(`ok ${cuando} (${enlaces.length} de 44 px o más, hasta el borde)`);
+      } catch (e) {
+        fallas.push(cuando);
+        console.error(`FALLA ${cuando}: ${e.message}`);
+      } finally {
+        await contexto.close();
+      }
+    }
 }
 
 /** Sin JS: todas las cápsulas en fila, cada pregunta con su respuesta en un plegable. */

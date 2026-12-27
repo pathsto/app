@@ -62,6 +62,14 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   color: var(--acento);
   white-space: nowrap;
   text-overflow: ellipsis;
+  /* 44 px para el dedo sin cambiar el alto de la línea: el margen descuenta el relleno, y va por encima de la unidad, que no se toca. */
+  position: relative;
+  padding-block: 0.5625rem 0.75rem;
+  margin-block: -0.5625rem -0.75rem;
+}
+/* La línea va pegada al borde de la pantalla: el foco se marca hacia adentro. */
+.cap-hilo-curso:focus-visible {
+  outline-offset: -3px;
 }
 .cap-hilo-unidad {
   flex: 1 1 0;
@@ -1203,8 +1211,13 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   margin: 0;
   padding-left: 1.6rem;
 }
+/* Cada enlace mide 44 px o más de alto, y el renglón un poco más: las zonas de dos seguidos no se tocan. */
 .cap-unidad-lista li {
-  padding: 0.3rem 0;
+  padding: 0.6rem 0;
+}
+.cap-unidad-lista a {
+  position: relative; /* Por encima de la nota, que en un celu angosto pasa al renglón de abajo. */
+  padding-block: 0.75rem;
 }
 .cap-unidad-lista .planificada {
   color: var(--suave);

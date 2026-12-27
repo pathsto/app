@@ -3,7 +3,8 @@
 // veces, con los niveles de «prendido» prendidos y apagados, y las dos versiones se sirven en la misma dirección, así el
 // navegador conserva lo guardado como si se hubiera vuelto a publicar. «apagado» no los prende nunca.
 // Después, el tramo común cambia: la clase para profundizar pasa a esencial, se suman otras, una evaluación o varias cosas. El tramo
-// sigue aprobado y se avisa qué cambió, con los niveles prendidos y apagados. La evaluación no se da por hecha.
+// sigue aprobado y se avisa qué cambió, con los niveles prendidos y apagados. La evaluación no se da por hecha. Y con el cambio anotado
+// en tramos-terminados.json, lo recupera quien lo terminó antes sin que quedara guardado, y no lo gana una pestaña vieja.
 // No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan.
 // Uso: node tools/probar-activacion.mjs [carpeta con las versiones ya armadas] [motor]
 import assert from "node:assert/strict";
@@ -43,7 +44,12 @@ const VERSIONES = {
   "evaluacion-sin": { comun: ANTES, evaluacion: {} },
   "evaluacion-clase-con": { comun: [E, E, P, E], prendido: true, evaluacion: {} },
   "evaluacion-algunas-con": { comun: [E, E, P, E], prendido: true, evaluacion: { clases: [1, 2] } },
+  // Como «evaluacion-clase-con», con el cambio anotado en tramos-terminados.json.
+  "registrada-con": { comun: [E, E, P, E], prendido: true, evaluacion: {}, registrada: true },
 };
+/** Cuándo salió publicado ese cambio, y lo que pedía «comun» en «prendido» hasta entonces. */
+const CAMBIO = "2026-12-22T15:00:00.000Z", PASOS = leerJson(join(tools, "ejemplo-base/materias/leer/clases/01-leer-un-aviso/clase.json")).pasos.map((p) => p.id);
+const REGISTRO = { "prendido/comun": [{ hasta: CAMBIO, clases: { 1: PASOS, 2: PASOS }, programa: [1, 2, 3], despues: { clases: { 1: PASOS, 2: PASOS, 4: PASOS }, programa: [1, 2, 3, 4], evaluacion: true }, repo: "ejemplo/base", de: "a".repeat(40), a: "b".repeat(40) }] };
 
 /** Los dos caminos y su base. En los dos, «sigue» pide «comun»; «alterna» lo pide solo con los niveles apagados. */
 function contenido(dir, comun, evaluacion, objetivo = true) {
@@ -85,9 +91,10 @@ const dir = armados ? resolve(armados) : tmp;
 let srv;
 try {
   if (tmp) {
-    for (const [cual, { comun, prendido, evaluacion, objetivo }] of Object.entries(VERSIONES)) {
+    for (const [cual, { comun, prendido, evaluacion, objetivo, registrada }] of Object.entries(VERSIONES)) {
       const { base, caminos } = contenido(join(tmp, "contenido", cual), comun, evaluacion, objetivo);
-      const env = { ...process.env, CAMINOS: caminos.join(), BASES: base, CAPSULAS: "", ATAJOS: "", NIVELES_DE_PRUEBA: prendido ? caminos[0] : "", PROGRAMAS_HISTORICOS: join(dir, "programas.json") };
+      const env = { ...process.env, CAMINOS: caminos.join(), BASES: base, CAPSULAS: "", ATAJOS: "", NIVELES_DE_PRUEBA: prendido ? caminos[0] : "", PROGRAMAS_HISTORICOS: join(dir, "programas.json"), TRAMOS_TERMINADOS: join(dir, "terminados.json") };
+      writeFileSync(env.TRAMOS_TERMINADOS, JSON.stringify(registrada ? REGISTRO : {}));
       // La evaluación de solo algunas clases, como si ya estuviera publicada: sin eso, pediría su mapa de versiones.
       writeFileSync(env.PROGRAMAS_HISTORICOS, JSON.stringify(evaluacion?.clases ? { publicadas: { "comunes-ficticias/comun": evaluacion.clases } } : {}));
       for (const v of ["CARRERAS", "CONTENT_DIR"]) delete env[v];
@@ -140,6 +147,18 @@ async function probar(navegador, base, pre, width, caso) {
   const pasos = async (page, clase, menos = 0) => {
     const ids = await page.evaluate(async (url) => [...new DOMParser().parseFromString(await (await fetch(url)).text(), "text/html").querySelectorAll(".gufa-paso")].map((x) => x.dataset.paso), `${base}/prendido/tramos/comun/${clase}/`);
     await page.evaluate(([k, ids, menos]) => localStorage.setItem(k, JSON.stringify({ completos: ids.slice(0, ids.length - menos), fechas: Object.fromEntries(ids.slice(0, ids.length - menos).map((p) => [p, "2026-12-20T15:00:00.000Z"])), entregas: {}, autoev: {} })), [`gufa:${AMBITO}:comun/${clase}`, ids, menos]);
+  };
+  /** Deja la página de la clase 2, entrando por el otro camino, a un paso de terminar lo que pide «comun». */
+  const pasosDe = async (page) => {
+    await ir(page, "");
+    await pasos(page, "01");
+    await pasos(page, "02", 1);
+    await ir(page, "apagado/tramos/comun/02/");
+  };
+  const completar = async (page) => {
+    const ultimo = page.locator(".gufa-paso.actual"), area = ultimo.locator("textarea.gufa-texto");
+    if (await area.count()) await area.fill("Respuesta de prueba, larga como la que pide la entrega. ".repeat(12));
+    await ultimo.locator("[data-accion=entregar], [data-accion=completar]").first().click();
   };
   /** El estado de los tramos de los dos caminos, en Mi avance y en la página de cada uno, y dónde está el filtro. */
   const estado = async (page, que, esperado, filtro) => {
@@ -246,13 +265,9 @@ async function probar(navegador, base, pre, width, caso) {
   assert.deepEqual(Object.keys(await guardado(A)).filter((k) => k.endsWith("/terminado")), [], `${caso}: nada que guardar`);
 
   // Termina la última esencial en la página de la clase, entrando por el otro camino. Queda guardado ahí mismo.
-  await pasos(A, "01");
-  await pasos(A, "02", 1);
-  await ir(A, "apagado/tramos/comun/02/");
+  await pasosDe(A);
   assert.equal(await marca(A), null, `${caso}: todavía le falta un paso`);
-  const ultimo = A.locator(".gufa-paso.actual"), area = ultimo.locator("textarea.gufa-texto");
-  if (await area.count()) await area.fill("Respuesta de prueba, larga como la que pide la entrega. ".repeat(12));
-  await ultimo.locator("[data-accion=entregar], [data-accion=completar]").first().click();
+  await completar(A);
   await A.waitForFunction((k) => localStorage.getItem(k) !== null, MARCA);
   const alTerminar = await marca(A);
   assert.deepEqual(alTerminar.marcas.map(({ fecha: _, ...m }) => m), [{ clases: [1, 2], programa: [1, 2, 3] }], `${caso}: qué guarda`);
@@ -410,6 +425,54 @@ async function probar(navegador, base, pre, width, caso) {
   await pasos(C, "03");
   await version(C, "sin");
   await estado(C, "todas terminadas", { prendido: tramos("aprobada", "disponible", "disponible"), apagado: tramos("aprobada", "disponible", "disponible") }, false);
+
+  // El cambio ya está publicado y anotado. Terminó las dos clases antes, y no le quedó la marca (las hizo en dos dispositivos): la recupera la
+  // primera página que abre, sin dar por hecha la evaluación, y solo en ese camino.
+  const guardarPasos = (page, fechas) => page.evaluate(([ambito, ids, fechas]) => { for (const [c, f] of Object.entries(fechas)) localStorage.setItem(`gufa:${ambito}:comun/${c}`, JSON.stringify({ completos: ids, fechas: Object.fromEntries(ids.map((id, i) => [id, i ? f[0] : f.at(-1)]).filter(([, x]) => x)), entregas: {}, autoev: {} })); }, [AMBITO, PASOS, fechas]);
+  const DIA20 = "2026-12-20T15:00:00.000Z", DIA21 = "2026-12-21T15:00:00.000Z", recuperada = { marcas: [{ fecha: DIA21, clases: [1, 2], programa: [1, 2, 3] }] };
+  const estadoDe = async (page) => {
+    await ir(page, "mi-avance/");
+    await page.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
+    return Promise.all(["prendido", "apagado"].map((c) => page.locator(`#carrera-${c} .gufa-cuadro[data-id="sigue"]`).evaluate((x) => !x.classList.contains("bloqueada"))));
+  };
+  for (const [primera, espera] of [["prendido/", '[data-tramo="comun"] .gufa-camino-tramo-hecho'], ["mi-avance/", '#carrera-prendido .gufa-cuadro[data-id="comun"].aprobada'], ["prendido/tramos/comun/evaluarte/", "#evaluarte-estado.ok"]]) {
+    const R = await abrir();
+    await version(R, "registrada-con");
+    await ir(R, "");
+    await guardarPasos(R, { "01": [DIA20], "02": [DIA21] });
+    await ir(R, primera);
+    await R.locator(espera).first().waitFor({ state: "visible" });
+    assert.deepEqual(await marca(R), recuperada, `${caso}: la recupera ${primera}`);
+    assert.deepEqual(Object.keys(await guardado(R)).filter((k) => /terminado|evaluacion/.test(k)), [MARCA], `${caso}: ${primera}: nada más`);
+    await cambio(R, "registrada-con", AVISOS.cambios, [4], CON);
+    await evaluarte(R, "opcional");
+    await R.context().close();
+  }
+  // Un paso de después del cambio, o sin fecha: no se supone nada, y no se guarda nada.
+  for (const [que, fechas] of [["un paso de después", { "01": [DIA20], "02": [DIA21, "2026-12-23T15:00:00.000Z"] }], ["un paso sin fecha", { "01": [DIA20], "02": [DIA21, null] }]]) {
+    const R = await abrir();
+    await version(R, "registrada-con");
+    await ir(R, "");
+    await guardarPasos(R, fechas);
+    for (const ruta of ["prendido/", "prendido/tramos/comun/evaluarte/"]) await ir(R, ruta);
+    assert.deepEqual([await estadoDe(R), await marca(R)], [[false, false], null], `${caso}: ${que}`);
+    await R.context().close();
+  }
+  // Una pestaña que quedó abierta desde antes del cambio termina el último paso después: guarda su marca, y no aprueba nada.
+  const V = await abrir(), otra = await V.context().newPage();
+  await pasosDe(V);
+  await version(V, "registrada-con");
+  await completar(V);
+  await V.waitForFunction((k) => localStorage.getItem(k) !== null, MARCA);
+  const tardia = await marca(V);
+  assert.ok(Date.parse(tardia.marcas[0].fecha) > Date.parse(CAMBIO));
+  for (const ruta of ["prendido/", "prendido/tramos/comun/evaluarte/"]) await ir(otra, ruta);
+  assert.equal(await otra.locator("#evaluarte-estado").evaluate((x) => x.classList.contains("ok")), false, `${caso}: la pestaña vieja, Evaluarte`);
+  assert.deepEqual([await estadoDe(otra), await marca(otra)], [[false, false], tardia], `${caso}: la pestaña vieja no aprueba, y lo guardado queda`);
+  // Con el registro apagado, esa misma marca vale: lo que cambia es el registro.
+  await version(V, "evaluacion-clase-con");
+  assert.deepEqual(await estadoDe(otra), [true, false], `${caso}: sin registro`);
+  await V.context().close();
   assert.deepEqual(errores, [], caso);
   for (const p of [A, B, C]) await p.context().close();
   console.log(`ok ${caso} (prender y apagar los niveles)`);

@@ -555,6 +555,7 @@
     "asistente": {
       "nota": "This is for practice: you don’t need it to pass the {{tramo}} or to move on.",
       "archivos": "Working files",
+      "archivosNota": "Read the instructions before opening them: one may be for later on.",
       "validar": {
         "titulo": "Check your solution (optional)",
         "alternativa": "You can check it with your assistant, or compare it with the solution yourself, further down.",
@@ -578,7 +579,7 @@
       },
       "logrado": {
         "titulo": "Did you do it?",
-        "texto": "Mark it when every objective is met and you’ve checked one case for each. It’s your call. It doesn’t change whether the {{tramo}} is passed.",
+        "texto": "Mark it when every objective is met and you’ve checked one case for each. If you did the shorter version, only that version’s objectives count. It’s your call. It doesn’t change whether the {{tramo}} is passed.",
         "marcar": "I did it",
         "hecho": "You marked it as done on {fecha}.",
         "desmarcar": "Unmark",

@@ -25,6 +25,7 @@ const sinTraducir = (en: string) => t("idioma.sinTraducir", { original: nombreDe
   archivos.length > 0 && (
     <>
       <h3>{t("desafio.asistente.archivos")}</h3>
+      <p>{t("desafio.asistente.archivosNota")}</p>
       <ul class="gufa-desafio-clases">
         {archivos.map((a) => <li>{a.href ? <a href={a.href} target="_blank" rel="noopener noreferrer">{a.nombre}</a> : a.nombre}</li>)}
       </ul>

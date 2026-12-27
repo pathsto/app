@@ -116,7 +116,8 @@ async function probar(navegador, base, commit, pre, width, caso) {
     const papeles = `${repo}/desafios/01-contar-registros/papeles${en ? ".en" : ""}.txt`;
     for (const href of [`${repo}/desafios/01-contar-registros/datos.csv`, `${repo}/clases/01-contar-renglones/clase.json`, "#validar", "#consigna"]) assert.ok(enlaces.includes(href), `${caso}: falta ${href}`);
     assert.deepEqual(enlaces.filter((x) => x?.includes("papeles")), [papeles, papeles, `${papeles}?plain=1#L1`, papeles], `${caso}: los papeles en su idioma, en la lista y en la consigna, escritos de tres formas`);
-    assert.deepEqual(await p.locator("main h3 + .gufa-desafio-clases a").allTextContents(), ["datos.csv", `papeles${en ? ".en" : ""}.txt`], `${caso}: la lista dice el archivo que abre`);
+    assert.deepEqual(await p.locator("main h3 + p + .gufa-desafio-clases a").allTextContents(), ["datos.csv", `papeles${en ? ".en" : ""}.txt`], `${caso}: la lista dice el archivo que abre`);
+    for (const x of en ? ["Read the instructions before opening them: one may be for later on.", "If you did the shorter version, only that version’s objectives count.", "check one case for each objective yourself"] : ["Leé la consigna antes de abrirlos: puede haber alguno para más adelante.", "Si hiciste la versión más corta, cuentan solo los objetivos de esa versión.", "comprobá vos un caso de cada objetivo"]) assert.ok((await p.locator("main").textContent()).includes(x), `${caso}: dice «${x}»`);
     const comparar = p.locator("section:has(#comparar) details");
     assert.equal(await comparar.evaluate((d) => d.open), false, `${caso}: la comparación empieza cerrada`);
     await comparar.locator("summary").click();

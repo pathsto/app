@@ -127,6 +127,8 @@ async function probar(navegador, base, commit, pre, width, caso) {
   assert.deepEqual((await notas.locator(".gufa-unidad-desafio .fila-nota").allTextContents()).map((x) => x.trim()), [de75, de90], `${caso}: el tiempo en la lista del tramo`);
   await notas.goto(PAGINA.replace(/desafios\/01\/$/, "01/"));
   assert.match(await notas.locator("main").innerText(), new RegExp(` · ${de207}\\.`), `${caso}: el tiempo de la clase`);
+  await notas.locator("#clase[data-listo]").waitFor({ state: "attached" });
+  assert.equal(await notas.locator("#progreso-resta").innerText(), en ? "about 3 h 25 min left" : "te quedan alrededor de 3 h 25 min", `${caso}: lo que queda de la clase`);
   await notas.context().close();
   const CLAVE = "gufa:ejemplo:contar/logrado:1:";
   // En la traducción, el primer renglón vacío separa el frontmatter: no es parte del texto.

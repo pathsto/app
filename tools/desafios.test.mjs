@@ -29,6 +29,7 @@ test("un desafío con asistente bien hecho no tiene errores", (t) => {
     undefined,
     publicado,
     (x) => { x.escribir("datos.csv", "a,b\n"); x.escribir("papeles.txt", "Hola"); x.escribir("papeles.en.txt", "Hi"); x.json("desafio.json", (d) => { d.archivos = ["datos.csv", "papeles.txt"]; }); x.texto("consigna.md", "Usá [los datos](datos.csv), [la clase](../../clases/01-contar-renglones/) y [esto](https://example.org/x). `[no](es-un-enlace.md)`\n"); },
+    (x) => { x.escribir(".DS_Store", "x"); x.escribir("datos.csv", "a"); x.json("desafio.json", (d) => { d.archivos = ["datos.csv"]; }); x.texto("consigna.md", "[Los datos](dat%6Fs.csv)\n"); },
     (x) => x.preguntas([pregunta("una")]),
     (x) => x.preguntas(["a", "b", "c", "d", "e"].map((id) => pregunta(id))),
     (x) => { x.escribir("mapa.svg", '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>'); x.texto("comparar.md", "![Un mapa](mapa.svg)\n"); },
@@ -43,13 +44,20 @@ test("los errores de un desafío con asistente", (t) => {
     ...Object.entries({ red: false, semillas_ci: 3, escrita: { rubrica: "rubrica.md", palabras_max: 150, sin_ia: true }, pruebas: [] }).map(([k, v]) => [datos((d) => { d[k] = v; }), new RegExp(`desafio\\.json: se valida con un asistente y no lleva «${k}»$`)]),
     ...["entorno", "pruebas", "solucion", "trampas"].map((f) => [(x) => { mkdirSync(x.en(f)); x.escribir(`${f}/algo.sh`, ""); }, new RegExp(`: se valida con un asistente y trae ${f}/, que es de los desafíos con pruebas$`)]),
     [(x) => x.escribir("rubrica.md", "Hola"), /: se valida con un asistente y trae rubrica\.md, que es/],
-    [datos((d) => { d.validacion = "ia"; }), /desafio\.json: «validacion» es "ia", y tiene que ser "pruebas" o "agente"$/, 4],
+    [datos((d) => { d.validacion = "ia"; }), /desafio\.json: «validacion» es "ia", y tiene que ser "pruebas" o "agente"$/],
     [(x) => x.escribir("datos.csv", "a"), /: hay datos\.csv y desafio\.json no lo nombra en archivos$/],
-    [(x) => { mkdirSync(x.en("mas")); x.escribir("mas/datos.csv", "a"); }, /: hay mas\/datos\.csv y desafio\.json no lo nombra/],
-    [(x) => x.escribir("papeles.en.txt", "a"), /: hay papeles\.en\.txt y desafio\.json no lo nombra/],
+    [(x) => { mkdirSync(x.en("mas")); x.escribir("mas/datos.csv", "a"); }, /: hay mas\/datos\.csv, y los archivos de trabajo van sueltos/],
+    [(x) => x.escribir("papeles.en.txt", "a"), /: hay papeles\.en\.txt, y falta papeles\.txt, del que es la traducción$/],
     [datos((d) => { d.archivos = ["datos.csv"]; }), /desafio\.json: archivos nombra datos\.csv, que no existe$/],
     [datos((d) => { d.archivos = ["validador.md"]; }), /archivos nombra validador\.md, que no es un archivo de trabajo$/],
-    [datos((d) => { d.archivos = ["../tramo.json"]; }), /archivos\/0: must match pattern/],
+    [datos((d) => { d.archivos = ["../tramo.json"]; }), /desafio\.json: archivos nombra "\.\.\/tramo\.json", y un archivo de trabajo va suelto/],
+    [(x) => x.escribir("año 1.csv", "a"), /: hay año 1\.csv, y un archivo de trabajo va suelto en la carpeta y se llama/],
+    [(x) => { x.escribir("papeles.en.txt", "a"); x.json("desafio.json", (d) => { d.archivos = ["papeles.en.txt"]; }); }, /archivos nombra papeles\.en\.txt, que es una traducción: se nombra papeles\.txt/],
+    [(x) => x.escribir("validador.md", " \n"), /validador\.md: está vacío$/],
+    [(x) => x.texto("comparar.md", "Bien.\n", "\n"), /comparar\.en\.md: está vacío$/],
+    [(x) => x.texto("consigna.md", "[Eso](/etc/hostname)\n"), /consigna\.md: enlaza a \/etc\/hostname, que queda fuera del repo$/],
+    [(x) => x.texto("consigna.md", `[Eso](${"../".repeat(20)}etc/hostname)\n`), /consigna\.md: enlaza a .*, que queda fuera del repo$/],
+    [(x) => { x.escribir("mapa.gif", "a"); x.texto("consigna.md", "![Un mapa](mapa.gif)\n"); }, /: hay mapa\.gif y desafio\.json no lo nombra/, 2],
     [(x) => x.texto("consigna.md", "[Eso](no-esta.md)\n"), /consigna\.md: enlaza a no-esta\.md, que no existe$/],
     [(x) => x.texto("comparar.md", "Bien.\n", "[That](not-here.md)\n"), /comparar\.en\.md: enlaza a not-here\.md, que no existe$/],
     [(x) => x.texto("validador.md", "[La consigna](consigna.md)\n"), /validador\.md: tiene un enlace relativo \(consigna\.md\), y se copia como texto/],
@@ -76,10 +84,22 @@ test("lo que falta o quedó viejo en inglés: un aviso en un borrador, un error 
     [(x) => { x.preguntas([pregunta("una")]); x.borrar("autoevaluacion.en.json"); }, /autoevaluacion\.json: falta el inglés/, /falta en inglés \(en\) autoevaluacion\.json/],
     [(x) => x.escribir("validador.md", "Otro texto.\n"), /validador\.md: el inglés quedó viejo \(validador\.en\.md\)/, /validador\.en\.md: el original validador\.md cambió/],
   ];
+  // Publicado, tampoco alcanza con que el archivo esté.
+  for (const [cambiar, error] of [
+    [(x) => x.json("desafio.en.json", (d) => { delete d.objetivos; }), /desafio\.json: el inglés está incompleto/],
+    [(x) => x.json("desafio.en.json", (d) => { d.titulo = " "; }), /desafio\.json: el inglés está incompleto/],
+    [(x) => x.preguntas([pregunta("una")]), /autoevaluacion\.json: el inglés está incompleto/],
+  ]) {
+    assert.deepEqual(validar(t, cambiar).errores, []);
+    const { errores } = validar(t, (x) => { cambiar(x); publicado(x); });
+    assert.equal(errores.length, 1, errores.join("\n"));
+    assert.match(errores[0], error);
+  }
   for (const [cambiar, error, aviso] of faltas) {
     const borrador = validar(t, cambiar);
     assert.deepEqual(borrador.errores, []);
     assert.match(borrador.avisos.join("\n"), aviso);
+    assert.deepEqual(validar(t, (x) => { cambiar(x); x.json("desafio.json", (d) => { d.estado = "revisada"; }); }).errores, [], "revisada todavía no es publicada");
     const { errores } = validar(t, (x) => { cambiar(x); publicado(x); });
     assert.equal(errores.length, 1, errores.join("\n"));
     assert.match(errores[0], error);

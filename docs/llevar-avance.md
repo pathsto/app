@@ -75,7 +75,7 @@ Cada borrador lleva un `id`, que nace al empezar a escribir, cuántas veces lo c
 | Tiene ediciones que el vaciado no había visto | Queda aparte, y la lista sigue vacía |
 | No tiene `id` (lo escribió una versión vieja del sitio) | Si es idéntico al vaciado se saca; si no, queda aparte |
 
-Lo que queda aparte se ve en Evaluarte, arriba de la lista, con dos botones: recuperarlo o descartarlo. Si ya había algo escrito, recuperar cambia uno por el otro y no se pierde ninguno. Si hay dos, quedan los dos. Lo recuperado o descartado no vuelve a aparecer en ningún dispositivo.
+Lo que queda aparte se ve en Evaluarte, arriba de la lista, con dos botones: recuperarlo o descartarlo. Si ya había algo escrito, recuperar cambia uno por el otro y no se pierde ninguno. Si hay dos, quedan los dos; de varias copias del mismo borrador, solo la última. Lo recuperado, lo descartado y lo que se vació después de verlo no vuelve a aparecer en ningún dispositivo, tampoco sus copias anteriores. Lo que quedó aparte en una versión anterior de la lista se ve en la de hoy, con cada casilla en su lugar.
 
 | Clave | Qué es |
 |---|---|
@@ -85,10 +85,12 @@ Lo que queda aparte se ve en Evaluarte, arriba de la lista, con dos botones: rec
 
 La versión va vacía si es la del borrador sin número ([evaluacion.md](evaluacion.md#versiones-de-la-evaluación)). Ninguna de estas claves se reescribe: una versión vieja del sitio las conserva sin conocerlas.
 
-- **Con el foco en la lista** no se saca nada mientras se escribe. Si se sigue escribiendo lo que otro dispositivo vació, queda en la lista.
+- **Con el foco en la lista** no se saca nada mientras se escribe. Si se sigue escribiendo lo que otro dispositivo vació, queda en la lista. Al volver a la pestaña se ve lo último.
+- **Una página que no vio lo último guardado**, por ejemplo con la lista abierta en dos pestañas, no lo pisa: al escribir, vaciar, guardar un intento o recuperar, eso queda aparte.
+- **Si no entra algo en el navegador**, primero se guarda lo que queda aparte. Vaciar sin lugar para la marca vacía solo ahí, y la página dice que no se pudo guardar.
 - **Restaurar un archivo** pone su borrador en una lista vacía aunque se haya vaciado, con un `id` nuevo. Si hay algo escrito, no lo toca.
 - **Guardar un intento** vacía la lista solo si el intento quedó guardado.
-- **Un dispositivo con una versión vieja del sitio** sigue viendo su borrador hasta que se actualiza. Cada cambio que haga ahí después del vaciado queda aparte en los demás, porque no se puede saber si es anterior.
+- **Un dispositivo con una versión vieja del sitio** sigue viendo su borrador hasta que se actualiza. Cada cambio que haga ahí después del vaciado queda aparte en los demás, porque no se puede saber si es anterior. Como antes, al sincronizar sube su borrador sobre el del servidor: lo que otro escribió sigue en ese otro dispositivo, y si ya salió, se pierde de la copia.
 - **Dos borradores distintos que nadie vació** siguen como antes: cada dispositivo muestra el suyo.
 
 Lo prueban `tools/borrador.test.mjs` y, en el navegador, `tools/probar-vaciar.mjs`.

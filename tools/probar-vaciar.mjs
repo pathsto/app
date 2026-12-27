@@ -133,6 +133,22 @@ async function probar(navegador, pre, width, caso) {
   await sincronizar(A);
   for (const p of [B, A]) await ver(p, "se siguió escribiendo", `${escribiendo}!`);
 
+  // Si lo que llegó mientras tanto es otra cosa, seguir escribiendo no la pisa: queda aparte, y al descartarla se va de los dos.
+  await A.locator("#lista-vaciar").click();
+  await frase(A).fill("otra cosa");
+  await sincronizar(A);
+  await frase(B).focus();
+  await sincronizar(B);
+  await frase(B).press("End");
+  await frase(B).pressSequentially("?");
+  await ver(B, "no pisa lo que llegó", `${escribiendo}!?`, [[dice.deOtro.escrita, "otra cosa"]]);
+  await boton(B, dice.deOtro.descartar).click();
+  assert.equal(await B.evaluate(() => document.activeElement.id), "lista-titulo", `${caso}: el foco, al descartar`);
+  await A.locator("#lista-vaciar").click();
+  for (const p of [A, B, A, B]) await sincronizar(p);
+  await frase(A).fill("");
+  await frase(B).fill(`${escribiendo}!`);
+
   // Guardar el intento vacía la lista solo si quedó guardado, y viaja como un vaciado.
   await B.locator("#lista-caso").selectOption("A");
   await B.evaluate(() => {

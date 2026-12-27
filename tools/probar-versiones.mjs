@@ -286,12 +286,13 @@ async function probar(navegador, base, pre, width, caso) {
   assert.equal(await E.locator("#lista-sueltas ul + [data-nota]").textContent(), DICE.sueltaNota, `${caso}: qué hacer con esa, debajo`);
   assert.deepEqual([await E.locator("#lista-caso").inputValue(), await E.locator("[data-casilla]:checked").count()], ["A", 2], `${caso}: el caso y las marcas`);
   assert.ok(await E.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: el borrador se desborda`);
-  // Una pestaña que quedó abierta con la página de antes escribe en su borrador, y la de hoy en el suyo.
+  // Una pestaña que quedó abierta con la página de antes escribe en su borrador, y la de hoy en el suyo. Lo de la otra se ve aparte.
   const vieja2 = await pagina(E.context(), "antes");
   await ir(vieja2, EVALUARTE);
-  await vieja2.locator('[data-frase="1"]').fill("desde la pestaña vieja");
   await E.locator('[data-frase="3"]').fill("de hoy");
+  await vieja2.locator('[data-frase="1"]').fill("desde la pestaña vieja");
   await E.reload();
+  assert.ok((await E.locator("#lista-apartes li").allTextContents()).includes("desde la pestaña vieja"), `${caso}: lo de la pestaña vieja, aparte`);
   assert.deepEqual(await frases(E), ["", frase(0), "", "de hoy", frase(3)], `${caso}: el borrador de hoy`);
   assert.deepEqual((await leer(E, "borrador:2")).consignas, { A: "0a1b2c3d" }, `${caso}: qué texto del caso se estaba resolviendo`);
   assert.deepEqual((await leer(E, "borrador")).frases, { ...viejo.frases, 1: "desde la pestaña vieja" }, `${caso}: el de antes`);

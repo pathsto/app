@@ -485,6 +485,8 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
       conservar(b);
       const sinId = guardadoSinId();
       let nuevo = contenidoDe(queda);
+      // Sin nada que vaciar no se escribe nada: un borrador vacío taparía, al sincronizar, el que otro dispositivo tenga en una versión anterior.
+      if (sinNada(b) && !b.id && sinNada(queda) && crudo() === null) return nuevo;
       // Primero se hace lugar para la marca.
       const o = viene, claves = new Set(guardado.claves()), copias = [...hoy().copias, ...(o ? de(o.lista).copias : [])];
       const antes = [claveSuya, ...copias.map((c) => c.clave), ...(o ? [claveBorrador(o.lista)] : [])].map((k) => [k, guardado.getItem(k)] as const);

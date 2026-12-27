@@ -758,6 +758,16 @@ test("entre versiones: lo que quedó aparte se ve aunque la lista de hoy tenga l
   assert.deepEqual(a.ve, ["hola y chau", ["chau"]]);
 });
 
+test("entre versiones: vaciar una lista que no tenía nada no tapa lo que otro dispositivo escribió en la anterior", () => {
+  for (const conId of [true, false]) for (const [orden, en] of ORDENES) {
+    const n = nube(), a = conVersiones(), b = conVersiones();
+    conId ? b.abrir(1).escribe("de b") : b.m.set(K, JSON.stringify(con("de b")));
+    a.abrir(2).vacia();
+    calma(n, ...en(a, b));
+    for (const d of [a, b]) assert.deepEqual(d.ve, ["de b", []], `${conId} ${orden}`);
+  }
+});
+
 test("entre versiones: con tres, se sigue con el de la última que tenga", () => {
   const m = new Map(), guardado = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k), claves: () => [...m.keys()] };
   const anteriores = [{ version: "", pasar: sinQuien }, { version: "2", pasar: sinQuien }];

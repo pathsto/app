@@ -184,6 +184,22 @@ test("una versión que medía todo lo de hoy y algo más: lo dice sin hablar de 
   assert.equal(avisoDePrueba(r, [prueba(6, 5), prueba(4, 3, { version: "3" })], []), undefined, "si solo cambió el mínimo, no hay aviso");
 });
 
+test("si la versión actual solo sacó cosas, no se dice que se sumó algo, tampoco cuando no se sabe qué clases medía", () => {
+  const con = (criterios, suyas, mas = {}) => ({ ...mas, prueba: { total: criterios * 2, aprueba: criterios, minimo_por_criterio: 1, criterios: criteriosVf(criterios), ...(suyas ? { clases: suyas } : {}) } });
+  const aviso = (antes, hoy, otras = []) => avisoDePrueba(regla([v("1", ["c01"], antes), v("2", ["c01"], hoy)]), [prueba(antes.prueba.total, antes.prueba.aprueba, { version: "1" }), ...otras], []);
+  assert.deepEqual(aviso(con(2, [1, 2]), con(1, [1])), { tipo: "mas" }, "se sabe qué clases medían las dos");
+  for (const [que, antes, hoy] of [
+    ["no lo dice ninguna", con(2), con(1)], ["lo dice solo la de antes", con(2, [1, 2]), con(1)], ["lo dice solo la de hoy", con(2), con(1, [1])],
+    ["los mismos criterios, y lo dice solo la de antes", con(1, [1]), con(1)], ["los mismos criterios, y lo dice solo la de hoy", con(1), con(1, [1])],
+  ]) {
+    assert.equal(aviso(antes, hoy), undefined, que);
+    assert.deepEqual(aviso(antes, hoy, [prueba(20, 16)]), { tipo: "desconocida" }, `${que}, y otra que no se sabe cuál era`);
+  }
+  // Si sumó algo, sí: un criterio, aunque además haya sacado otro; una clase; o de algunas clases al tramo entero.
+  const otro = con(2); otro.prueba.criterios = ["vf-1", "vf-9"];
+  for (const [antes, hoy, suyas] of [[con(1), con(2), []], [con(2), otro, []], [con(1, [1]), con(1, [1, 2]), [1]], [con(1, undefined, { clases: [1] }), con(1), []]]) assert.deepEqual(aviso(antes, hoy), { tipo: "anterior", clases: suyas });
+});
+
 // Los textos que ve quien aprobó la prueba de antes. aprobado: el tramo. falta: lo que le falta de ella.
 const traduce = (i) => crearTraductor(i, JSON.parse(readFileSync(new URL(`../site/src/textos/${i}.json`, import.meta.url), "utf8")));
 const CONOCIDA = { tipo: "anterior", clases: clases(7) }, OPCIONAL = { es: "Si querés, podés hacer la prueba actual. Si no la aprobás, no perdés lo que ya tenés.", en: "You can take the current test if you like. If you don’t pass, you keep what you already have." };

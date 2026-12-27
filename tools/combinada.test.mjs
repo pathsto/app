@@ -327,6 +327,12 @@ test("si no está comprobado qué se evaluó, conserva el tramo y no lo dice", (
   }
 });
 
+test("con la aprobación del tramo entero no se guarda que se evaluaron las clases de hoy", () => {
+  const q = quien(con(RESTO, DIA(9)), [{ fecha: DIA(5) }]);
+  entrar(q, tramo(HASTA_7));
+  assert.deepEqual([combinadaLocal("a", "sa"), ver(q, tramo(HASTA_7)).estado], [[], "aprobada"]);
+});
+
 test("si la regla de hoy se cumple con intentos que cubrían menos, dice solo lo que se evaluó", () => {
   // Fuera de las evaluaciones históricas, esos intentos cuentan para la ampliada: el tramo queda aprobado sin comprobar las clases nuevas.
   const q = COMPLETO();

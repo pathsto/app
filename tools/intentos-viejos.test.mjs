@@ -2,7 +2,7 @@
 // cuenta si la evaluación cambió»). Un intento vale para lo que cubría; una aprobación guardada se conserva. Los datos son inventados.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { faltaParaAprobar, marcasNuevas } from "../site/src/lib/aprobacion.ts";
+import { conAlcance, faltaParaAprobar, marcasNuevas } from "../site/src/lib/aprobacion.ts";
 import { avanceDeCarrera } from "../site/src/lib/avance.ts";
 import { juntar, leerArchivo } from "../site/src/lib/llevar.ts";
 import { colaDeRepaso, resultadosCasos } from "../site/src/lib/repaso.ts";
@@ -26,7 +26,7 @@ const todo = (dia, clases) => ({ vf: [prueba(dia, { cubre: clases })], intentos:
 /** Lo que hace el sitio al entrar: guarda lo que haya que guardar y dice cómo queda el tramo. Son 15 clases, sin terminar. */
 function entrar(regla, { vf = [], intentos = [], marcas = [] }) {
   const nuevas = marcasConVersiones(regla, vf, intentos, marcas), guardadas = nuevas ?? marcas;
-  const datos = datosDeHoy(regla, vf, intentos, guardadas, avisoDePrueba(regla, vf, guardadas));
+  const datos = datosDeHoy(regla, vf, intentos, guardadas, avisoDePrueba(regla, vf, guardadas, intentos));
   const plan = [{ id: "t", titulo: "T", paso: 1, requiere: [], href: "/t/", ambito: "x", clasesEnPrograma: 15, clases: de(1, 15).map((numero) => ({ id: `t/${numero}`, numero, pasos: 1 })), evaluacion: regla }, { id: "sigue", titulo: "S", paso: 2, requiere: ["t"], href: "/s/", ambito: "x", clasesEnPrograma: 1, clases: [{ id: "s/1", numero: 1, pasos: 1 }] }];
   const avance = avanceDeCarrera(plan, () => 0, (_, id) => (id === "t" ? { desafios: [], ...datos } : undefined)), a = avance.get("t");
   return { falta: faltaParaAprobar(regla, datos), marcas: guardadas, estado: a.estado, tramo: a.tramo?.aprobado, sinAlcance: !!a.sinAlcance, habilita: avance.get("sigue").estado === "disponible", aviso: datos.avisoPrueba };
@@ -226,6 +226,136 @@ test("de entero a entero, negativa: si una versión compatible era parcial, o lo
   // Tampoco si no lo dice ninguna de las dos: no se sabe qué medía el criterio que se sacó, y no se dice que la de hoy no suma nada.
   const ninguna = (deHoy) => { const r = entrar(conVersiones([version("1", undefined, { criterios: ["vf-uno", "vf-dos"] }), version("3", undefined, { criterios: deHoy })]), { vf: [prueba(1)], intentos: casos(3, {}, "3") }); return [r.falta, r.marcas.length, r.aviso]; };
   assert.deepEqual([ninguna(["vf-uno"]), ninguna(["vf-dos", "vf-uno"])], [[["verdadero-falso"], 0, { tipo: "anterior", clases: [] }], [[], 1, undefined]]);
+});
+
+test("si no se sabe qué clases cubría una evaluación del tramo entero, sus intentos no valen para una que cubre algunas", () => {
+  const siete = de(1, 7), clasesDe = (r) => r.marcas.map((m) => m.clases ?? "todo");
+  // Con versiones: ni la primera ni su prueba dicen qué clases eran. La prueba de hoy está aprobada, así que faltan solo los casos.
+  const r = (primera) => conVersiones([version("1", ...primera), version("2", siete, { tramo: siete })]);
+  const deHoy = prueba(5, { cubre: siete, version: "2" });
+  for (const [que, mas, v] of [["dicen la versión", {}, "1"], ["dicen el tramo entero", { cubre: "todo" }, "1"], ["dicen el tramo entero y no la versión", { cubre: "todo" }, ""], ["no dicen nada", {}, ""]]) {
+    const x = entrar(r([undefined]), { vf: [deHoy], intentos: casos(1, mas, v) });
+    assert.deepEqual([x.falta, x.marcas, x.tramo], [["casos"], [], false], que);
+  }
+  // La prueba, tampoco, aunque los criterios sean idénticos.
+  const alReves = entrar(r([undefined]), { vf: [prueba(1, { cubre: "todo", version: "1" })], intentos: casos(5, { cubre: siete }, "2") });
+  assert.deepEqual([alReves.falta, alReves.marcas, alReves.tramo], [["verdadero-falso"], [], false]);
+  // Si se sabe cuáles eran y estaban todas, sí: por la versión o por lo que medía su prueba.
+  assert.deepEqual(entrar(r([de(1, 15)]), { vf: [deHoy], intentos: casos(1, { cubre: "todo" }, "1") }).falta, []);
+  // Si faltaba una, no.
+  assert.deepEqual(entrar(r([de(2, 15)]), { vf: [deHoy], intentos: casos(1, { cubre: "todo" }, "1") }).falta, ["casos"]);
+
+  // Sin versiones: un intento del tramo entero no dice qué clases eran, y muestra que la evaluación cambió.
+  const suyo = todo(1, "todo"), hoy = todo(5, siete);
+  assert.deepEqual([entrar(cubre(siete), suyo).falta, entrar(cubre(siete), suyo).marcas], [LAS_DOS, []]);
+  assert.deepEqual(entrar(cubre(siete), { vf: hoy.vf, intentos: suyo.intentos }).falta, ["casos"]);
+  assert.deepEqual(entrar(cubre(siete), { vf: suyo.vf, intentos: hoy.intentos }).falta, ["verdadero-falso"]);
+  assert.deepEqual(entrar(cubre(siete), { vf: suyo.vf, intentos: casos(5) }).falta, LAS_DOS, "los que no dicen nada, tampoco");
+  assert.deepEqual(clasesDe(entrar(cubre(siete), { vf: [...suyo.vf, ...hoy.vf], intentos: [...suyo.intentos, ...hoy.intentos] })), [siete], "lo de hoy vale igual");
+
+  // La aprobación del tramo que ya estaba guardada se conserva, con lo que habilita.
+  const { marcas } = entrar(cubre(), suyo);
+  for (const regla of [cubre(siete), r([undefined])]) {
+    const x = entrar(regla, { ...suyo, marcas });
+    assert.deepEqual([x.marcas, x.estado, x.habilita], [marcas, "aprobada", true]);
+  }
+});
+
+test("un intento que no es de ninguna versión conocida no cuenta como si fuera de todas", () => {
+  const siete = de(1, 7), si = { vf: [prueba(5, { cubre: siete, version: "1" })], intentos: casos(5, { cubre: siete }, "1") }, viejo = { cubre: "todo" };
+  // Dicen el tramo entero y no su versión, y las versiones anotadas cubren algunas clases: son de antes de la primera. Sumar el mapa no los hace valer.
+  for (const [que, versiones, sin] of [["una parcial", [version("1", siete, { tramo: siete })]], ["dos parciales", [version("1", siete, { tramo: siete }), version("2", siete, { tramo: siete })], "2"],
+    // Tampoco son de la 2: desde la 1, el sitio anota la versión.
+    ["una entera en el medio", [version("1", siete, { tramo: siete }), version("2", de(1, 15)), version("3", siete, { tramo: siete })]]]) {
+    const r = conVersiones(versiones, sin);
+    assert.deepEqual(entrar(r, { vf: [prueba(1, viejo)], intentos: casos(1, viejo) }).marcas, [], que);
+    assert.deepEqual(entrar(r, { vf: [prueba(1, viejo)], intentos: si.intentos }).falta, ["verdadero-falso"], que);
+    assert.deepEqual(entrar(r, { vf: si.vf, intentos: casos(1, viejo) }).falta, ["casos"], que);
+    assert.deepEqual(entrar(r, si).falta, [], que);
+  }
+  // Una prueba con otro total no es de ninguna: no se sabe qué criterios tenía, tampoco de tramo entero a tramo entero.
+  for (const mas of [{}, viejo]) {
+    const x = entrar(conVersiones([version("1", de(1, 15))]), { vf: [prueba(1, { total: 12, aprueba: 9, ...mas })], intentos: casos(5, { cubre: "todo" }, "1") });
+    assert.deepEqual([x.falta, x.marcas, x.aviso], [["verdadero-falso"], [], { tipo: "desconocida" }]);
+  }
+});
+
+const DESCONOCIDA = { tipo: "desconocida" };
+
+test("una prueba con otro total no cuenta para la de hoy, y no se pierde: con el tramo aprobado, la de hoy es opcional", () => {
+  const r = conVersiones([version("1", de(1, 15), { total: 24, aprueba: 20 })]), vieja = prueba(1, { total: 12, aprueba: 9, puntaje: 12 }), datos = { vf: [vieja], intentos: casos(1) };
+  const copia = JSON.stringify(datos), sin = entrar(r, datos);
+  // Sin marca: faltan la prueba de hoy y nada más, y el aviso dice que la suya estaba aprobada.
+  assert.deepEqual([sin.falta, sin.marcas, sin.estado, sin.habilita, sin.aviso], [["verdadero-falso"], [], "en-curso", false, DESCONOCIDA]);
+  // Con marca: sigue aprobado, con lo que habilita, y no le falta nada.
+  const marcas = [{ fecha: DIA(2), prueba: { fecha: DIA(1), puntaje: 12, total: 12, aprueba: 9 } }], con = entrar(r, { ...datos, marcas });
+  assert.deepEqual([con.falta, con.marcas, con.estado, con.habilita, con.aviso], [[], marcas, "aprobada", true, DESCONOCIDA]);
+  assert.equal(JSON.stringify(datos), copia, "los intentos no se tocan");
+});
+
+test("el plan creció y un intento decía «tramo entero»: sin mapa no cuenta y se explica; con mapa se sabe qué clases eran", () => {
+  const siete = de(1, 7), datos = todo(1, "todo"), marcas = [{ fecha: DIA(2), prueba: { ...datos.vf[0], aprobado: undefined } }];
+  const sin = entrar(cubre(siete), datos), con = entrar(cubre(siete), { ...datos, marcas });
+  assert.deepEqual([sin.falta, sin.marcas, sin.estado, sin.habilita, sin.aviso], [LAS_DOS, [], "en-curso", false, DESCONOCIDA]);
+  assert.deepEqual([con.falta, con.marcas, con.estado, con.habilita, con.aviso], [[], marcas, "aprobada", true, DESCONOCIDA]);
+  assert.equal(con.tramo, undefined, "conserva el tramo, y no una aprobación de las clases 1 a 7");
+  // El control: la versión 1 nombraba las 7 clases que había.
+  const p = posicionesPara({ sin_version: "1", versiones: [{ ...version("1", siete, { tramo: siete }), entero: true }, version("2", siete, { tramo: siete })] }, false), mapa = { ...reglaDeVersion(p.versiones[1]), posiciones: p };
+  const bien = entrar(mapa, datos);
+  assert.deepEqual([bien.falta, bien.estado, bien.habilita, bien.aviso], [[], "aprobada", true, undefined]);
+  assert.deepEqual(entrar(mapa, { vf: datos.vf, intentos: casos(5, { cubre: siete }, "2") }).falta, [], "cada parte cuenta para esas clases");
+  // Sin mapa, si dice qué clases cubría, el aviso las nombra.
+  assert.deepEqual(entrar(cubre(de(1, 10)), todo(1, siete)).aviso, { tipo: "anterior", clases: siete });
+});
+
+test("sin versiones, el aviso no dice qué clases medía una prueba si no está comprobado", () => {
+  const siete = de(1, 7), diez = de(1, 10), marca = (mas, suya = {}) => ({ fecha: DIA(2), prueba: { fecha: DIA(1), puntaje: 16, total: 20, aprueba: 16, ...suya }, ...mas });
+  // Un tramo que decía cubrir de más, sin comprobar o con otra prueba: no se sabe, y Mi avance lo dice.
+  for (const m of [marca({ sinCubre: true }, { criterios: 7 }), marca({}, { total: 28 }), marca({})]) {
+    const { aprobadas } = conAlcance({ clases: siete, prueba: { total: 20, criterios: 7, aprueba: 16 } }, { vf: [], intentos: [], aprobadas: [m] });
+    const x = entrar(cubre(siete), { marcas: aprobadas });
+    assert.deepEqual([x.estado, x.sinAlcance, x.aviso], ["aprobada", true, DESCONOCIDA]);
+  }
+  // Una aprobación sin comprobar nombra las clases de la regla, no las de la prueba. Con una del tramo entero, sigue la frase de que no se sabe.
+  assert.deepEqual(entrar(cubre(diez), { marcas: [marca({ clases: siete, sinCubre: true })] }).aviso, DESCONOCIDA);
+  const dos = entrar(cubre(diez), { marcas: [marca({ clases: siete, sinCubre: true }), marca({ sinCubre: true })] });
+  assert.deepEqual([dos.estado, dos.sinAlcance, dos.aviso], ["aprobada", true, DESCONOCIDA]);
+  // Comprobada, sí. Si la prueba dice más clases que su aprobación, van las de la prueba; y si hay varias, la que más cubría.
+  const quince = cubre(de(1, 14)), aviso = (...marcas) => entrar(quince, { marcas }).aviso;
+  assert.deepEqual(aviso(marca({ clases: siete })), { tipo: "anterior", clases: siete });
+  assert.deepEqual(aviso(marca({ clases: siete }, { cubre: diez })), { tipo: "anterior", clases: diez });
+  assert.deepEqual(aviso(marca({ clases: diez }), marca({ clases: siete }, { fecha: DIA(5) })), { tipo: "anterior", clases: diez });
+  // «Tramo entero» no dice qué clases eran, aunque la aprobación nombre las que se pedían.
+  assert.deepEqual(aviso(marca({ clases: siete }, { cubre: "todo" })), DESCONOCIDA);
+  assert.deepEqual(aviso(marca({ clases: siete }, { cubre: ["x"] })), { tipo: "anterior", clases: siete });
+  // Solo queda la aprobación, y su prueba medía todo lo de hoy: no hay aviso.
+  assert.equal(entrar(cubre(diez), { marcas: [marca({ clases: siete }, { cubre: diez })] }).aviso, undefined);
+  // La prueba cuenta para la de hoy: no hay aviso, aunque la aprobación guarde una del tramo entero.
+  const cuenta = entrar(cubre(siete), { vf: [prueba(1)], marcas: [marca({}, { cubre: "todo" })] });
+  assert.deepEqual([cuenta.falta.includes("verdadero-falso"), cuenta.aviso], [false, undefined]);
+  // Los casos también muestran que la evaluación cambió: ahí una prueba que no dice qué cubría no cuenta, y se avisa.
+  const conCasos = entrar(cubre(diez), { vf: [prueba(1)], intentos: casos(1, { cubre: siete }) });
+  assert.deepEqual([conCasos.falta, conCasos.aviso], [LAS_DOS, DESCONOCIDA]);
+});
+
+test("sin marca, conserva el tramo solo quien cumplió entera una versión anterior que se sabe cuál es", () => {
+  const siete = de(1, 7), r = conVersiones([version("1", de(1, 15)), version("2", siete, { tramo: siete, total: 12, aprueba: 9 })], "2");
+  const dela1 = { vf: [prueba(1, { cubre: "todo", version: "1" })], intentos: casos(1, { cubre: "todo" }, "1") }, bien = entrar(r, dela1);
+  assert.deepEqual([bien.estado, bien.habilita, bien.tramo], ["aprobada", true, undefined]);
+  // Sin clases conocidas en la 1, la aprobación es del tramo y no de las 7 de hoy.
+  const nadie = conVersiones([version("1"), version("2", siete, { tramo: siete, total: 12, aprueba: 9 })], "2");
+  assert.deepEqual(entrar(nadie, dela1).marcas.map((m) => m.clases), [undefined]);
+  assert.ok(bien.marcas.some((m) => !m.clases));
+  // Los casos sin versión pudieron ser de la 2, y una prueba con otro total no es de ninguna: no alcanza.
+  for (const [que, datos] of [["los casos pudieron ser de la otra", { ...dela1, intentos: casos(1) }], ["la prueba no es de ninguna", { ...dela1, vf: [prueba(1, { total: 30, aprueba: 20 })] }], ["falta un caso", { ...dela1, intentos: dela1.intentos.slice(0, 1) }]])
+    assert.ok(!entrar(r, datos).marcas.some((m) => !m.clases), que);
+});
+
+test("los casos: de una parcial al tramo entero no, y de una entera cuentan las clases que decía, no las de su prueba", () => {
+  const siete = de(1, 7), r = conVersiones([version("1", siete, { tramo: siete }), version("2", de(1, 15))]);
+  assert.deepEqual(entrar(r, { vf: [prueba(5, { cubre: "todo", version: "2" })], intentos: casos(1, {}, "1") }).falta, ["casos"]);
+  const p = posicionesPara({ sin_version: "1", versiones: [{ ...version("1", de(1, 3), { tramo: de(1, 15) }), entero: true }, version("2", siete, { tramo: siete })] }, false);
+  assert.deepEqual(entrar({ ...reglaDeVersion(p.versiones[1]), posiciones: p }, { vf: [prueba(5, { cubre: siete, version: "2" })], intentos: casos(1, { cubre: "todo" }, "1") }).falta, []);
 });
 
 test("si el plan se achica hasta lo que cubría la evaluación, quien la aprobó sigue aprobado, también si después crece", () => {

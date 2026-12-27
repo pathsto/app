@@ -168,6 +168,7 @@ node tools/tramo-terminado.mjs ../un_camino/tramos/redes --camino un_camino --an
   - **El reloj.** La fecha de un paso es la del dispositivo. Con uno atrasado, alguien que terminó después del cambio puede recuperar el aprobado. Con uno adelantado, quien terminó antes y no tiene la marca puede no recuperarlo.
   - **Una pestaña vieja.** Quien termina con la página de antes después del cambio guarda su marca, y queda aprobado.
   - **Entre `armado` y la publicación** pasan unos minutos. Quien termina ahí en dos dispositivos, sin que quede la marca, no la recupera. Si la marca quedó guardada, sigue aprobado.
+  - Un paso que se sacó antes del primer cambio registrado y después volvió cuenta como nuevo: quien lo había hecho no recupera.
   - Si un cambio reemplaza un paso por otro, el sitio cuenta cuántos pasos hay y no cuáles: quien hizo el de antes ve el tramo aprobado.
 - Va por camino. Las clases hechas se comparten con los demás caminos que usan el tramo, y la aprobación no, porque pueden pedir más.
 - Si después queda algo por hacer porque el tramo cambió, un aviso lo dice, sin darlo por hecho (`site/src/lib/programa-anterior.ts`, textos en `avance.anterior`). El camino y el cuadrado de Mi avance dicen qué cambió, y la lista de Mi avance lo nombra con su enlace. Cada clase sale al terminarla, y la evaluación, al pasarla:

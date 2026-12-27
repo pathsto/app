@@ -321,8 +321,8 @@ test("volver a pedir lo de antes: terminarlo mientras tanto vale, y con el cambi
 
 test("con dos cambios, un paso hecho antes de que existiera frena la recuperación de los dos", () => {
   const OTRO = "2026-12-27T10:00:00.000Z", m = tramo([1, 2, 3, 4], undefined, { terminados: [pedia([1, 2], { nuevos: { 3: PASOS } }), pedia([1, 2, 3], { armado: OTRO, nuevos: { 4: PASOS } })] });
-  const cuantas = (cuatro) => { guardado.clear(); return terminadoQueVale("a", m, pasos({ 1: toda(F), 2: toda(F), 3: toda(TARDE), ...(cuatro ? { 4: toda(cuatro) } : {}) })).length; };
-  assert.deepEqual([cuantas(), cuantas(OTRO), cuantas("2026-12-24T10:00:00.000Z")], [2, 2, 0]);
+  const cuantas = (cuatro, tres = TARDE) => { guardado.clear(); return terminadoQueVale("a", m, pasos({ 1: toda(F), 2: toda(F), 3: toda(tres), ...(cuatro ? { 4: toda(cuatro) } : {}) })).length; };
+  assert.deepEqual([cuantas(), cuantas(OTRO), cuantas("2026-12-24T10:00:00.000Z"), cuantas(undefined, F)], [2, 2, 0, 0]);
 });
 
 test("si solo se suma un paso, cuenta quien hizo los de antes, y el paso nuevo no se da por hecho", () => {
@@ -408,6 +408,7 @@ test("el registro pide un cambio que se haya publicado y que pida más, y el ver
   // Suma la 3, vuelve atrás y la suma otra vez, con la vuelta registrada y sin registrar: ya había existido.
   const entrada = (antes, despues, armado) => ({ ...antes, despues, armado }), T1 = "2026-12-21T10:00:00Z", T2 = "2026-12-22T10:00:00Z", T3 = "2026-12-23T10:00:00Z";
   assert.deepEqual(lee({ "a/comun": [entrada(uno, dos, T1), entrada(dos, uno, T2), entrada(uno, dos, T3)] }).map((x) => x.nuevos), [{ 3: PASOS }, undefined, undefined]);
+  assert.deepEqual(lee({ "a/comun": [entrada(dos, uno, T1), entrada(uno, dos, T2)] }).map((x) => x.nuevos), [undefined, undefined], "se pedía al principio, se sacó y volvió");
   assert.deepEqual(lee({ "a/comun": [entrada(uno, dos, T1), entrada(uno, dos, T3)] }).map((x) => x.nuevos), [{ 3: PASOS }, undefined]);
   assert.equal(lee(bien, "otro"), undefined);
   // Un registro mal escrito corta el validador.

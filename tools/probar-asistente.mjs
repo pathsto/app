@@ -30,7 +30,7 @@ function armar() {
   x.escribir("papeles.txt", "Hola\n");
   x.escribir("papeles.en.txt", "Hello\n");
   x.json("desafio.json", (d) => { d.archivos = ["datos.csv", "papeles.txt"]; d.estado = "publicada"; });
-  const consigna = (titulo, ver) => `# ${titulo}\n\n${SOLO["consigna.md"]}: [${ver}](papeles.txt), [clase](../../clases/01-contar-renglones/clase.json) y [validar](validador.md).\n\n## Partes\n\n| Una columna bastante larga | Otra columna bastante larga | Y otra más |\n|---|---|---|\n| ${"dato ".repeat(12)} | ${"dato ".repeat(12)} | ${"dato ".repeat(12)} |\n`;
+  const consigna = (titulo, ver) => `# ${titulo}\n\n${SOLO["consigna.md"]}: [${ver}](papeles.txt), [${ver}](./papeles.txt?plain=1#L1), <a class="z" href='papeles.txt'>${ver}</a>, [clase](../../clases/01-contar-renglones/clase.json) y [validar](validador.md).\n\n## Partes\n\n| Una columna bastante larga | Otra columna bastante larga | Y otra más |\n|---|---|---|\n| ${"dato ".repeat(12)} | ${"dato ".repeat(12)} | ${"dato ".repeat(12)} |\n`;
   x.texto("consigna.md", consigna("Contar", "los papeles"), consigna("Count", "the papers"));
   // Lo que puede romper la copia: renglones vacíos al principio, espacios al final, HTML, el cierre del cuadro y signos.
   const validador = (saludo) => `\n\n${saludo} ${SOLO["validador.md"]}  \n\n<b>no es negrita</b> </textarea> &amp; «ñ» “x” 🙂\n\n\`\`\`text\n  con   espacios\n\ty tabulación\n\`\`\`\n\nFin.\n\n`;
@@ -115,7 +115,7 @@ async function probar(navegador, base, commit, pre, width, caso) {
     const repo = `https://github.com/ejemplo/carrera-ficticia/blob/${commit}/tramos/contar`;
     const papeles = `${repo}/desafios/01-contar-registros/papeles${en ? ".en" : ""}.txt`;
     for (const href of [`${repo}/desafios/01-contar-registros/datos.csv`, `${repo}/clases/01-contar-renglones/clase.json`, "#validar", "#consigna"]) assert.ok(enlaces.includes(href), `${caso}: falta ${href}`);
-    assert.equal(enlaces.filter((x) => x === papeles).length, 2, `${caso}: los papeles en su idioma, en la lista y en la consigna`);
+    assert.deepEqual(enlaces.filter((x) => x?.includes("papeles")), [papeles, papeles, `${papeles}?plain=1#L1`, papeles], `${caso}: los papeles en su idioma, en la lista y en la consigna, escritos de tres formas`);
     assert.deepEqual(await p.locator("main h3 + .gufa-desafio-clases a").allTextContents(), ["datos.csv", `papeles${en ? ".en" : ""}.txt`], `${caso}: la lista dice el archivo que abre`);
     const comparar = p.locator("section:has(#comparar) details");
     assert.equal(await comparar.evaluate((d) => d.open), false, `${caso}: la comparación empieza cerrada`);
@@ -135,6 +135,9 @@ async function probar(navegador, base, commit, pre, width, caso) {
   await A.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: async (x) => { if (window.sinPermiso) throw new Error("no"); window.copiado = x; } } }));
   await A.goto(`${base}${pre}/mi-avance/`);
   const antes = await avance(A);
+  // Lo que cuenta «Desafíos para practicar»: el tramo no tiene ninguno con pruebas, y el de la base sí.
+  const planes = await A.evaluate(async () => (await Promise.all(JSON.parse(document.querySelector("[data-avance-datos]").textContent).trozos.map(async (x) => (await fetch(x)).json()))).flatMap((x) => x.planes));
+  assert.deepEqual(planes.flatMap(([, x]) => (x.desafios ? [[x.id, x.desafios]] : [])), [["leer", [1]]], `${caso}: no cuenta entre los desafíos con pruebas`);
   await A.goto(PAGINA, { waitUntil: "networkidle" });
   const pedidos = [];
   A.on("request", (r) => pedidos.push(r.url()));
@@ -162,7 +165,13 @@ async function probar(navegador, base, commit, pre, width, caso) {
   await A.reload();
   assert.ok(await marcar.isVisible(), `${caso}: sigue sin marcar`);
   assert.deepEqual(await marcas(A), [[CLAVE, "si"], [CLAVE, "no"]]);
+  // Sin poder guardar, desmarcar no dice que quedó: al recargar, vuelve la marca.
   await marcar.click();
+  await A.evaluate(() => { Storage.prototype.setItem = () => { throw new Error("lleno"); }; });
+  await desmarcar.click();
+  assert.match(await A.locator("#lograste [data-aviso]").innerText(), en ? /doesn’t allow saving/ : /no deja guardar/, `${caso}: avisa que no se guardó`);
+  await A.reload();
+  assert.ok(await cuando.isVisible(), `${caso}: la marca sigue`);
 
   // Viaja con el archivo y con la llave, también el desmarcado, y salir la borra.
   await A.goto(`${base}${pre}/mi-avance/`);

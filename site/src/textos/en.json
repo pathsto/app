@@ -584,7 +584,7 @@
         "desmarcar": "Unmark",
         "guardado": "Saved in this browser.",
         "desmarcado": "It is no longer marked.",
-        "noGuardado": "This browser doesn’t allow saving: the mark lasts until you close the page."
+        "noGuardado": "This browser doesn’t allow saving: the change lasts until you close or reload the page."
       }
     }
   },

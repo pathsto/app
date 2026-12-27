@@ -503,8 +503,9 @@ function archivoEn(d: Desafio, archivo: string, idioma: string): string {
 /** El enlace a un archivo de trabajo o a otro del repo, en el commit del contenido armado. null si no se sabe el repo. */
 function enlaceDeDesafio(m: Materia, d: Desafio, relativa: string, idioma: string): string | null {
   if (!m.repo) return null;
-  const [archivo, ancla] = relativa.split("#");
-  return `https://github.com/${m.repo}/blob/${commitDe(m) ?? "HEAD"}/${unirRuta(`${m.ruta}/desafios/${d.carpeta}`, archivoEn(d, archivo, idioma))}${ancla ? `#${ancla}` : ""}`;
+  // El nombre y lo que lleve atrás: ./papeles.txt?raw=1#dos abre lo mismo que papeles.txt.
+  const [, archivo, resto] = /^(?:\.\/)*([^?#]*)(.*)$/s.exec(relativa)!;
+  return `https://github.com/${m.repo}/blob/${commitDe(m) ?? "HEAD"}/${unirRuta(`${m.ruta}/desafios/${d.carpeta}`, archivoEn(d, archivo, idioma))}${resto}`;
 }
 
 /** Los archivos de trabajo de un desafío, con el nombre del que abre cada enlace. */
@@ -521,10 +522,10 @@ export function htmlConAsistente(m: Materia, d: Desafio, archivo: "consigna.md" 
     html: html
       .replace(/^\s*<h1\b[^>]*>[\s\S]*?<\/h1>\s*/, "")
       .replace(/<(\/?)h([1-6])\b/g, (_, cierre: string, nivel: string) => `<${cierre}h${Math.min(6, Number(nivel) + 1)}`)
-      .replace(/<a href="([^"]*)"([^>]*)>([\s\S]*?)<\/a>/g, (todo, href: string, resto: string, txt: string) => {
+      .replace(/<a\s([^>]*?)(?<![-\w])href=(["'])(.*?)\2([^>]*)>([\s\S]*?)<\/a>/gi, (todo, antes: string, _: string, href: string, resto: string, txt: string) => {
         if (/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(href)) return todo;
-        const destino = secciones.get(href.split("#")[0]) ?? enlaceDeDesafio(m, d, href, idioma);
-        return destino === null ? txt : `<a href="${destino}"${resto}>${txt}</a>`;
+        const destino = secciones.get(href.replace(/^(?:\.\/)+/, "").split("#")[0]) ?? enlaceDeDesafio(m, d, href, idioma);
+        return destino === null ? txt : `<a ${antes}href="${destino}"${resto}>${txt}</a>`;
       }),
     idioma,
   };

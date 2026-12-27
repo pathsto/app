@@ -148,6 +148,10 @@ test("«Lo logré»: vale lo último, y juntar no pierde ni pisa ninguna marca",
   }
   // Otro reloj adelantado no impide desmarcar, el 1 no es el 11 y lo que no se entiende se ignora.
   assert.equal(vale(poner(poner({}, true, dia(20)), false, dia(3))), false);
+  // Dos dispositivos con la marca de un reloj adelantado: cada uno desmarca, y al juntarlos queda sin marcar en los dos.
+  const adelantada = poner({}, true, dia(20)), uno = poner(adelantada, false, dia(3)), dos = poner(adelantada, false, dia(4));
+  assert.equal(Object.keys(uno).length, 2, "la marca nueva no pisa la adelantada");
+  assert.deepEqual([juntar(uno, dos), juntar(dos, uno), juntar(adelantada, uno)].map((x) => vale(x.avance)), [false, false, false]);
   assert.equal(vale(poner({}, true, dia(1), 11)), undefined);
   assert.equal(vale({ "gufa:camino:tramo/logrado:1:ayer": "si", "gufa:camino:tramo/logrado:1:2026-12-09T00:00:00.000Z": "quizás" }), undefined);
 });

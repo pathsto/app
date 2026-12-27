@@ -584,7 +584,7 @@
         "desmarcar": "Desmarcar",
         "guardado": "Guardado en este navegador.",
         "desmarcado": "Quedó sin marcar.",
-        "noGuardado": "Este navegador no deja guardar: la marca vale hasta que cierres la página."
+        "noGuardado": "Este navegador no deja guardar: el cambio vale hasta que cierres o recargues la página."
       }
     }
   },

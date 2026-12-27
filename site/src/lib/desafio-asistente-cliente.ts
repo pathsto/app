@@ -50,7 +50,7 @@ export function iniciarLogrado(raiz: HTMLElement) {
     }
     mostrar();
     (logrado ? cuando : marcar).focus();
-    aviso.textContent = t(`desafio.asistente.logrado.${!logrado ? "desmarcado" : guardado ? "guardado" : "noGuardado"}`);
+    aviso.textContent = t(`desafio.asistente.logrado.${!guardado ? "noGuardado" : logrado ? "guardado" : "desmarcado"}`);
   };
   marcar.addEventListener("click", () => poner(true));
   raiz.querySelector<HTMLButtonElement>("[data-desmarcar]")!.addEventListener("click", () => poner(false));

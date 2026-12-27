@@ -54,11 +54,14 @@ html:has([data-lectura-libre] .cap-mazo) :is(body, body > *) {
 [data-lectura-libre] .cap-preguntas .cap-pregunta {
   margin-top: 0.75rem !important;
 }
+/* Sin animaciones atadas al desplazamiento: con ellas, a veces Chrome tardaba en dibujar lo que movía la ruedita. */
+[data-lectura-libre] :is(pre, .gufa-tabla, .gufa-diagrama, .katex-display) {
+  animation: none !important;
+}
 @media (max-width: 48rem) {
   /* Ya no son cajas que se desplazan: con una debajo del puntero, a veces la ruedita no movía la página. */
   [data-lectura-libre] :is(pre, .gufa-tabla) {
     overflow: visible;
-    animation: none !important;
   }
   [data-lectura-libre] pre {
     white-space: pre-wrap;
@@ -77,6 +80,7 @@ html:has([data-lectura-libre] .cap-mazo) :is(body, body > *) {
     font-size: var(--t-xs);
   }
   [data-lectura-libre] .gufa-tabla code {
+    font-size: max(0.9em, 0.75rem);
     overflow-wrap: anywhere;
     hyphens: manual;
   }

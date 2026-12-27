@@ -100,6 +100,7 @@ export const TEXTOS = {
     ...TRES_PREGUNTAS,
     titulo: TEXTO,
     objetivo: TEXTO,
+    objetivo_con_niveles: TEXTO,
     contenidos: LISTA,
     proyecto: TEXTO,
     evaluacion_sin_ia: TEXTO,

@@ -42,8 +42,8 @@ import { carreras, bases, cursos, leerBases, faltaCarrera, faltaBase, faltaCapsu
 import { leerLecciones, revisarInicio } from "./lecciones.mjs";
 import { validarCapsulas } from "./capsulas.mjs";
 import { PLAN_ATAJO, validarAtajo } from "./atajo.mjs";
-import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura } from "./idiomas.mjs";
-import { DECLARACIONES, erroresDeDeclaracion, erroresDeNivel, NIVELES, planSegun, requiereCon, vuelta } from "./niveles.mjs";
+import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura, rutaTraduccion } from "./idiomas.mjs";
+import { DECLARACIONES, erroresDeDeclaracion, erroresDeNivel, erroresDeObjetivo, NIVELES, planSegun, requiereCon, vuelta } from "./niveles.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
 import { erroresDeBanco } from "./verdadero-falso.mjs";
 import { erroresDeCasos, erroresDeEsenciales, estructuraDeLista } from "./casos.mjs";
@@ -257,6 +257,11 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
     if (!chequear("materia", rutaMateria, materia)) return;
     if (materia.id !== id) errores.push(`${rutaMateria}: el id es ${materia.id} y su carpeta se llama ${id}`);
     errores.push(...erroresDeDeclaracion(materia, rutaMateria, prendidos));
+    errores.push(...erroresDeObjetivo(materia, rutaMateria, idiomasDe(carrera).slice(1).flatMap((i) => {
+      const ruta = rutaTraduccion(rutaMateria, i);
+      if (!existsSync(ruta)) return [{ ruta, datos: null }];
+      try { return [{ ruta, datos: JSON.parse(readFileSync(ruta, "utf8")) ?? {} }]; } catch { return []; } // que no se pueda leer lo dicen las traducciones
+    })));
 
     let recursos = { recursos: [] };
     const rutaRecursos = join(base, "recursos.json");

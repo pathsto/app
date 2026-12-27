@@ -107,6 +107,8 @@ export interface Materia {
   titulo: string;
   version: string;
   objetivo: string;
+  /** Otro párrafo debajo del objetivo. Solo llega con los niveles prendidos (tools/niveles.mjs). */
+  objetivo_con_niveles?: string;
   contenidos?: string[];
   horas?: number;
   proyecto?: string;

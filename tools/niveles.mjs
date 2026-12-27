@@ -2,8 +2,8 @@
 // una esencial. Como quien estudia puede ocultar las de profundizar, una que se ve siempre no puede requerir una de esas.
 
 // Los niveles se prenden camino por camino, con "niveles": true en su línea de caminos.json, y vienen apagados. Apagados, el
-// sitio no ve nada de esto: ni el nivel de las clases, ni la declaración del tramo, ni los previos alternativos
-// (requiere_con_niveles). Un tramo común puede estar prendido en un camino y apagado en otro: se decide al leerlo para un camino.
+// sitio no ve nada de esto: ni el nivel de las clases, ni la declaración del tramo, ni su objetivo_con_niveles, ni los previos
+// alternativos (requiere_con_niveles). Un tramo común puede estar prendido en un camino y apagado en otro: se decide al leerlo para un camino.
 
 /** Los valores de nivel, para el mensaje de uno que no vale. */
 export const NIVELES = ["esencial", "profundizar"];
@@ -35,8 +35,21 @@ export const clasesSegun = (clases, prendidos) => (prendidos ? clases : clases.m
 
 /** Un tramo (tramo.json) según los niveles, sin su declaración, que es solo para el validador. */
 export function tramoSegun(tramo, prendidos) {
-  const { niveles: _, ...resto } = tramo;
-  return { ...resto, clases: clasesSegun(tramo.clases, prendidos) };
+  const { niveles: _, objetivo_con_niveles, ...resto } = tramo;
+  return { ...resto, ...(prendidos && objetivo_con_niveles ? { objetivo_con_niveles } : {}), clases: clasesSegun(tramo.clases, prendidos) };
+}
+
+/**
+ * Los errores de objetivo_con_niveles: está en el tramo y en todas sus traducciones, o en ninguno. Vale también con los niveles
+ * apagados, para que se vea al escribirlo. traducciones: [{ ruta, datos }], con datos null si el archivo no existe.
+ */
+export function erroresDeObjetivo(tramo, ruta, traducciones) {
+  const tiene = (x) => typeof x?.objetivo_con_niveles === "string" && x.objetivo_con_niveles.trim() !== "";
+  return traducciones.flatMap(({ ruta: otra, datos }) => {
+    if (tiene(tramo) && !tiene(datos)) return [`${otra}: ${datos ? "le falta" : "no existe, y tiene que traducir"} "objetivo_con_niveles", que está en ${ruta}`];
+    if (!tiene(tramo) && datos && "objetivo_con_niveles" in datos) return [`${ruta}: le falta "objetivo_con_niveles", que está en ${otra}`];
+    return [];
+  });
 }
 
 /** Las preguntas de un banco sin su nivel, que el sitio todavía no usa. */

@@ -3824,6 +3824,14 @@ async function probarRepaso(page) {
   assert.equal(await page.locator(`[data-repaso-hoy] li:has(a[href*="?repaso=${prefijo}"]) .gufa-etiqueta`).count(), 1, "el criterio flojo no está marcado");
   assert.ok(await page.locator(".gufa-repaso").evaluate((s) => s.compareDocumentPosition(document.querySelector(".gufa-actividad")) & Node.DOCUMENT_POSITION_FOLLOWING), "«Para repasar hoy» no está arriba");
   await assertTexto(page.locator("[data-demostrado]"), new RegExp(nombre.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  // La tabla de «Lo que demostraste» entra en un celu: ahí cada dato lleva el nombre de su columna.
+  const antes = page.viewportSize();
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Mi avance se desborda a ${width} px con «Lo que demostraste»`);
+    assert.match(await page.locator("[data-demostrado] td").first().evaluate((x) => getComputedStyle(x, "::before").content), /\S: /, "falta el nombre de la columna");
+  }
+  await page.setViewportSize(antes);
 
   await enlace.click();
   await page.locator("#vf.listo").waitFor({ state: "attached" });

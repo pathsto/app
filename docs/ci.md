@@ -9,6 +9,7 @@ El recorrido de navegador del sitio con el contenido real crece con cada clase: 
 | Trabajo | Qué hace |
 |---|---|
 | Sitio de ejemplo | Arma el sitio de ejemplo y lo recorre entero |
+| Niveles | Prueba las clases para profundizar y prender y apagar los niveles, con caminos ficticios que arma aparte |
 | Tests y armado | Tipos, tests, traducciones y el sitio con el contenido real, una sola vez. Falla si no entra en los límites de Workers, como el despliegue (`tools/desplegar.mjs revisar`). Lo deja como artefacto, con la lista de pruebas (`plan.json`) |
 | Combinaciones de niveles | Las cuatro combinaciones de la base y el camino, de `main` o con las marcas de nivel (ver abajo) |
 | Recorrido, parte N | Baja ese sitio y hace sus pruebas. Son 10, en paralelo |

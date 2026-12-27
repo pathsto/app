@@ -127,6 +127,7 @@ const programa = (n: number, ocultas: boolean) => {
 <Pagina titulo={materia.titulo} idioma={idioma} cabecera="hero" rotulo={rotulo} descripcion={materia.objetivo}>
   <Fragment slot="bajada">
     <p class="bajada">{materia.objetivo}</p>
+    {materia.objetivo_con_niveles && <p class="bajada gufa-objetivo-esenciales">{materia.objetivo_con_niveles}</p>}
     {comun && <p class="gufa-nota gufa-materia-comun" set:html={comun} />}
     {
       (escritas[0] || (hrefEvaluarte && conClases)) && (
@@ -344,6 +345,9 @@ const programa = (n: number, ocultas: boolean) => {
 </script>
 
 <style is:global>
+  .hero .gufa-objetivo-esenciales {
+    margin-top: 0.75rem;
+  }
   .gufa-materia-comun {
     margin-top: 0.75rem;
   }

@@ -5,7 +5,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { huellaJson, aplicar, extraer, revisar } from "./idiomas.mjs";
-import { erroresDeNivel, planSegun, requisitosSegun, tramoSegun, vuelta } from "./niveles.mjs";
+import { erroresDeNivel, erroresDeObjetivo, planSegun, requisitosSegun, tramoSegun, vuelta } from "./niveles.mjs";
 import { carreras, nivelesPrendidos } from "./carrera.mjs";
 import { validarContenido } from "./validar.mjs";
 import { generarIndice } from "./indice.mjs";
@@ -166,6 +166,32 @@ test("según los niveles: apagados no queda nada de ellos; prendidos, los previo
   assert.deepEqual(tramoSegun(tramo, false), { id: "a", clases: [{ numero: 1 }, { numero: 2 }] });
   assert.deepEqual(tramoSegun(tramo, true), { id: "a", clases: tramo.clases });
   assert.equal(tramo.niveles, "marcados", "no toca lo que recibe");
+  // Un tramo común, leído para dos caminos: el párrafo está solo en el que tiene los niveles prendidos.
+  const comun = { ...tramo, objetivo: "O", objetivo_con_niveles: "Con las clases esenciales: O." };
+  assert.equal(tramoSegun(comun, true).objetivo_con_niveles, comun.objetivo_con_niveles);
+  assert.deepEqual(tramoSegun(comun, false), { ...tramoSegun(tramo, false), objetivo: "O" });
+});
+
+test("objetivo_con_niveles: está en el tramo y en su traducción, o en ninguno, también apagado y en la base", (t) => {
+  const TEXTO = "Con las clases esenciales: contar.";
+  const RUTA = "tramos/contar/tramo", poner = (ruta, x) => { const m = leer(ruta); if (x === undefined) delete m.objetivo_con_niveles; else m.objetivo_con_niveles = x; writeFileSync(ruta, JSON.stringify(m)); };
+  for (const prendidos of [false, true]) {
+    const con = (es, en, borrar) => {
+      const r = validar(t, {});
+      poner(join(r.camino, `${RUTA}.json`), es);
+      poner(join(r.camino, `${RUTA}.en.json`), en);
+      if (borrar) rmSync(join(r.camino, `${RUTA}.en.json`));
+      return validarContenido(r.camino, undefined, r.bases, true, { niveles: prendidos }).errores.filter((e) => !/le falta decir/.test(e));
+    };
+    assert.deepEqual(con(TEXTO, "With the essential classes: count."), []);
+    assert.deepEqual(con(), []);
+    for (const en of [undefined, "", " ", 5]) assert.match(con(TEXTO, en).join("\n"), /tramo\.en\.json: le falta "objetivo_con_niveles", que está en .*tramo\.json$/m);
+    assert.match(con(undefined, "Count.").join("\n"), /tramo\.json: le falta "objetivo_con_niveles", que está en .*tramo\.en\.json$/m);
+    assert.match(con(TEXTO, undefined, true).join("\n"), /tramo\.en\.json: no existe, y tiene que traducir "objetivo_con_niveles", que está en .*tramo\.json$/m);
+    for (const es of ["", "  ", 5]) assert.match(con(es, "Count.").join("\n"), /tramo\.json\/objetivo_con_niveles: must/);
+  }
+  assert.match(validar(t, { enBase: { tramo: (m) => { m.objetivo_con_niveles = TEXTO; } } }).deBase().errores.join("\n"), /materia\.en\.json: no existe, y tiene que traducir "objetivo_con_niveles"/);
+  assert.deepEqual(erroresDeObjetivo({ objetivo_con_niveles: TEXTO }, "t.json", []), [], "con un solo idioma, no hay qué comparar");
 });
 
 test("la declaración de cada tramo: lo que dice se revisa siempre, y que falte solo corta un camino prendido", (t) => {

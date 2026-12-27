@@ -204,8 +204,8 @@ const sinComparar = (v: Version, otra: Version) => !clasesDePrueba(v) !== !clase
 const tieneSusCriterios = (v: Version, otra: Version) => !!v.prueba && !!otra.prueba && otra.prueba.criterios.every((c) => v.prueba!.criterios.includes(c));
 /** Los mismos ids, sin ninguno de más de un lado ni del otro. */
 const criteriosIdenticos = (v: Version, otra: Version) => tieneSusCriterios(v, otra) && tieneSusCriterios(otra, v);
-/** Si la prueba de una versión medía todo lo que mide la de otra: sus criterios y sus clases. Si ninguna de las dos dice qué clases, deciden los criterios. */
-const mideLoDe = (v: Version, otra: Version) => { const suyas = clasesDePrueba(v), pide = clasesDePrueba(otra); return tieneSusCriterios(v, otra) && !suyas === !pide && (pide ?? []).every((n) => suyas!.includes(n)); };
+/** Si la prueba de una versión medía todo lo que mide la de otra: sus criterios y sus clases. Si ninguna de las dos dice qué clases, tienen que ser los mismos criterios: no se sabe qué medía uno de más. */
+const mideLoDe = (v: Version, otra: Version) => { const suyas = clasesDePrueba(v), pide = clasesDePrueba(otra); return tieneSusCriterios(v, otra) && (!!suyas || criteriosIdenticos(v, otra)) && !suyas === !pide && (pide ?? []).every((n) => suyas!.includes(n)); };
 
 /**
  * De qué versiones puede ser una prueba rendida: la que dice o, si no la dice, las que tenían su total y su puntaje para

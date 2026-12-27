@@ -223,6 +223,9 @@ test("de entero a entero, negativa: si una versión compatible era parcial, o lo
   assert.deepEqual(con([entera, version("2", undefined, { tramo: de(1, 15) }), { ...hoy, cubria: de(1, 15) }], "2"), no, "una parcial que nombraba todas");
   for (const [que, suyos, deHoy] of [["la misma cantidad, con otros ids", ["vf-uno", "vf-dos"], ["vf-uno", "vf-tres"]], ["la de antes tenía uno más", ["vf-uno", "vf-dos"], ["vf-uno"]], ["la de hoy tiene uno más", ["vf-uno"], ["vf-uno", "vf-dos"]]])
     assert.deepEqual(con([version("1", undefined, { criterios: suyos }), version("3", de(1, 15), { criterios: deHoy })], "1"), no, que);
+  // Tampoco si no lo dice ninguna de las dos: no se sabe qué medía el criterio que se sacó, y no se dice que la de hoy no suma nada.
+  const ninguna = (deHoy) => { const r = entrar(conVersiones([version("1", undefined, { criterios: ["vf-uno", "vf-dos"] }), version("3", undefined, { criterios: deHoy })]), { vf: [prueba(1)], intentos: casos(3, {}, "3") }); return [r.falta, r.marcas.length, r.aviso]; };
+  assert.deepEqual([ninguna(["vf-uno"]), ninguna(["vf-dos", "vf-uno"])], [[["verdadero-falso"], 0, { tipo: "anterior", clases: [] }], [[], 1, undefined]]);
 });
 
 test("si el plan se achica hasta lo que cubría la evaluación, quien la aprobó sigue aprobado, también si después crece", () => {

@@ -4,10 +4,12 @@
 // Lo usa el validador, que corre antes de cada armado y en el CI del contenido. No mira el historial de Git: qué es nuevo sale
 // del mapa de versiones (lista_posiciones) y de lo que la app registró como publicado.
 import { existsSync, readFileSync } from "node:fs";
-import { planDeCamino, normalizarPlan, dirTramo, rutaTramo, tieneTramo } from "./formato.mjs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { exigeClases } from "./alcance-historico.mjs";
-import { ARCHIVO_PROGRAMAS } from "./programa-historico.mjs";
+import { planDeCamino, normalizarPlan, dirTramo, rutaTramo, tieneTramo } from "./formato.mjs";
+
+export const ARCHIVO_PROGRAMAS = join(dirname(dirname(fileURLToPath(import.meta.url))), "programas-historicos.json");
 
 const leer = (ruta) => JSON.parse(readFileSync(ruta, "utf8"));
 const ordenadas = (xs) => [...new Set(xs)].sort((a, b) => a - b);
@@ -34,24 +36,45 @@ export function ampliaciones(versiones, plan, exige = false) {
   return lista;
 }
 
+/** Las que habría si la próxima versión (`a`; sin decirla, la que sigue) cubriera más que todas: lo que se puede registrar antes de ampliar. */
+export function proximas(versiones, plan, exige = false, a = String(Number(versiones.at(-1).version) + 1)) {
+  // La clase -1 no es de nadie: así cuenta también la que ya nombraba todas las del plan, que puede crecer.
+  return ampliaciones([...versiones, { version: a, clases: [...plan, -1] }], plan, exige).filter((t) => t.orden === versiones.length);
+}
+
+/** Lo que pide un tramo además de lo evaluado: número de clase → los ids de sus pasos. Una sin publicar va vacía: nadie la pudo terminar. */
+export const loDemas = (dir, clases, evaluadas, conNiveles = false) =>
+  Object.fromEntries(clases.filter((c) => !evaluadas.includes(c.numero) && !(conNiveles && c.nivel === "profundizar")).map((c) => [c.numero, c.carpeta ? leer(join(dir, "clases", c.carpeta, "clase.json")).pasos.map((p) => p.id) : []]));
+
+const claseYPasos = (x) => JSON.stringify(Object.entries(x ?? {}).map(([n, pasos]) => [Number(n), [...pasos].sort()]).sort(([a], [b]) => a - b));
+
 /**
  * Los errores y avisos de un tramo. sinRegistro: el error que, mientras se escribe, puede ser un aviso (--borrador). ruta: su tramo.json; clave: <ámbito>/<tramo>; ev: su evaluación; plan: los números de sus
- * clases; caminos: los que lo piden, o null si no se saben (al validar una base sola); datos: programas-historicos.json.
+ * clases; caminos: los que lo piden, o null si no se saben (al validar una base sola); pide(camino, evaluadas): lo que pide hoy ahí
+ * además de lo evaluado (loDemas); datos: programas-historicos.json.
  */
-export function revisarTramo({ ruta, clave, ev, plan, caminos }, datos) {
+export function revisarTramo({ ruta, clave, ev, plan, caminos, pide }, datos) {
   const errores = [], avisos = [], sinRegistro = [], registro = datos.publicadas?.[clave], tramo = clave.split("/")[1];
   const versiones = ev.lista_posiciones?.versiones ?? [], parcial = !!ev.clases?.length && plan.some((n) => !ev.clases.includes(n));
-  const mapa = "el mapa de versiones (node tools/versionar-evaluacion.mjs)";
+  const mapa = "el mapa de versiones (node tools/versionar-evaluacion.mjs)", exige = exigeClases(...clave.split("/"));
+  const todas = ampliaciones(versiones, plan, exige), es = (e, t) => e.de === t.de && e.a === t.a && mismas(e.evaluadas, t.evaluadas);
+  const deCamino = (c) => datos[`${c}/${tramo}`] ?? [];
+  // Una entrada es de una ampliación del mapa o espera a la próxima. Otra no la cierra nadie, y dejaría gente en suspenso para siempre.
+  for (const c of caminos ?? []) for (const e of deCamino(c)) {
+    if (todas.some((t) => es(e, t))) continue;
+    const cual = `${ruta}: programas-historicos.json tiene en ${c}/${tramo} la ampliación de la versión ${e.de} a la ${e.a} (clases ${dice(e.evaluadas)})`;
+    if (!versiones.length || versiones.some((v) => v.version === e.a) || !proximas(versiones, plan, exige).some((t) => es(e, t))) errores.push(`${cual}, y no es ninguna de su mapa ni la que sigue: hay que borrarla y, si todavía se va a ampliar, registrarla de nuevo con node tools/programa-historico.mjs`);
+    else if (pide && claseYPasos(e.clases) !== claseYPasos(pide(c, e.evaluadas))) avisos.push(`${cual}, y lo que pide hoy el tramo ya no es lo que dice: antes de ampliar hay que borrarla y registrarla de nuevo${Object.keys(e.clases).length > Object.keys(pide(c, e.evaluadas)).length ? " (¿faltó --con-niveles?)" : ""}`);
+  }
   if (!versiones.length) {
     if (registro && !(ev.clases?.length && mismas(ev.clases, registro))) errores.push(`${ruta}: la evaluación publicada cubre las clases ${dice(registro)} y esta, ${ev.clases?.length ? `las clases ${dice(ev.clases)}` : "el tramo entero"}; falta ${mapa}, que diga las dos`);
-    else if (!registro && parcial) sinRegistro.push(`${ruta}: la evaluación cubre algunas clases (${dice(ev.clases)}) y no tiene ${mapa} ni está en «publicadas» de programas-historicos.json: si después se amplía, no se nota`);
+    else if (!registro && parcial) sinRegistro.push(`${ruta}: la evaluación cubre algunas clases (${dice(ev.clases)}) y no tiene ${mapa} ni está en «publicadas» de programas-historicos.json: si después se amplía, no se nota${ev.lista ? "" : ". Sin lista no puede tener mapa: va en «publicadas»"}`);
     return { errores, avisos, sinRegistro };
   }
   // Lo registrado se publicó: nada de lo que el mapa pone después puede ser historial, diga lo que diga sin_version.
   const publicada = registro ? versiones.findIndex((v) => v.clases?.length && mismas(v.clases, registro)) : Infinity;
   if (publicada < 0) errores.push(`${ruta}: la evaluación publicada cubre las clases ${dice(registro)}, y ninguna versión del mapa dice esas`);
   const historial = Math.min(versiones.findIndex((v) => v.version === ev.lista_posiciones.sin_version), publicada < 0 ? 0 : publicada);
-  const todas = ampliaciones(versiones, plan, exigeClases(...clave.split("/")));
   for (const [i, t] of todas.entries()) {
     const cual = `la ampliación de la versión ${t.de} (clases ${dice(t.evaluadas)}) a la ${t.a}`;
     if (t.orden <= historial) {
@@ -63,10 +86,10 @@ export function revisarTramo({ ruta, clave, ev, plan, caminos }, datos) {
       errores.push(`${ruta}: ${cual} no se puede publicar: esas clases ya se habían ampliado en la versión ${anterior.a} y se volvió atrás. Con otra fecha, valdría una aprobación que llegó tarde a aquella (docs/evaluacion.md, «Ampliar una evaluación»)`);
       continue;
     }
-    const suya = (camino) => (datos[`${camino}/${tramo}`] ?? []).find((e) => e.de === t.de && e.a === t.a && mismas(e.evaluadas, t.evaluadas));
+    const suya = (camino) => deCamino(camino).find((e) => es(e, t)), con = Object.keys(datos).filter((k) => k.endsWith(`/${tramo}`)).map((k) => k.slice(0, -tramo.length - 1)).filter(suya);
     // Sin los caminos, alcanza con que la app conozca la ampliación: cada camino se mira al armar el sitio.
-    const faltan = caminos ? caminos.filter((c) => !suya(c)) : Object.keys(datos).some((k) => k.endsWith(`/${tramo}`) && suya(k.slice(0, -tramo.length - 1))) ? [] : ["cada camino que lo pide"];
-    if (faltan.length) errores.push(`${ruta}: falta en programas-historicos.json ${cual}, en ${faltan.join(" y en ")}. Va antes de publicarla, con una fecha provisoria: node tools/programa-historico.mjs`);
+    const faltan = caminos ? caminos.filter((c) => !suya(c)) : con.length ? [] : ["cada camino que lo pide"];
+    if (faltan.length) errores.push(`${ruta}: falta en programas-historicos.json ${cual}, en ${faltan.join(" y en ")}. Va antes de publicarla, con una fecha provisoria y con la carpeta todavía sin ampliar, como está en el sitio: node tools/programa-historico.mjs${caminos && con.length ? `. Si es un camino nuevo, va la misma entrada que tiene ${con[0]}, con su fecha` : ""}`);
     for (const c of (caminos ?? []).filter((c) => suya(c)?.provisoria)) avisos.push(`${ruta}: ${cual} en ${c} tiene una fecha provisoria (${suya(c).hasta}). Quien terminó después queda en suspenso hasta que se ponga la efectiva`);
   }
   return { errores, avisos, sinRegistro };
@@ -83,35 +106,54 @@ export function erroresDeProgramas(datos) {
     }
     for (const e of x) {
       if (!e.de || !e.a || !numeros(e.evaluadas) || !Number.isFinite(Date.parse(e.hasta))) errores.push(`${donde}: ${clave}: a una entrada le falta de, a, evaluadas o hasta`);
+      const { clases } = e;
+      if (!clases || typeof clases !== "object" || Array.isArray(clases) || !Object.entries(clases).every(([n, pasos]) => /^[1-9]\d*$/.test(n) && Array.isArray(pasos) && pasos.every((x) => typeof x === "string"))) errores.push(`${donde}: ${clave}: a una entrada le falta clases, lo demás que pedía el tramo: número de clase → los ids de sus pasos`);
       if (x.some((y) => y !== e && y.de === e.de && y.a === e.a)) errores.push(`${donde}: ${clave}: la ampliación de la ${e.de} a la ${e.a} está dos veces`);
     }
   }
   return errores;
 }
 
-/** Los tramos de un camino o de una base que tienen evaluación. bases: las de leerBases(). */
-function tramosDe(dir, bases) {
+/** Los tramos de un camino o de una base que tienen evaluación. bases: las de leerBases(). niveles: si el camino los tiene prendidos. */
+function tramosDe({ dir, niveles }, bases) {
   const archivo = planDeCamino(dir) ?? "base.json", plan = normalizarPlan(leer(join(dir, archivo)));
   return plan.materias.flatMap((m) => {
     const base = m.desde ? bases.find((b) => b.repo === m.desde) : null, suya = dirTramo(base?.dir ?? dir, m.id);
     if ((m.desde && !base) || !existsSync(suya) || !tieneTramo(suya)) return [];
     const { evaluacion: ev, clases } = leer(rutaTramo(suya));
-    return ev ? [{ ruta: rutaTramo(suya), clave: `${base ? base.base.id : plan.id}/${m.id}`, ev, plan: clases.map((c) => c.numero), camino: archivo === "base.json" ? null : plan.id }] : [];
+    return ev ? [{ ruta: rutaTramo(suya), clave: `${base ? base.base.id : plan.id}/${m.id}`, ev, plan: clases.map((c) => c.numero), camino: archivo === "base.json" ? null : plan.id, loDemas: (evaluadas) => loDemas(suya, clases, evaluadas, niveles) }] : [];
   });
 }
 
-/** El control entero, sobre las carpetas que se validan: las de los caminos y las de las bases. borrador: para trabajar en una computadora, nunca para publicar. */
+const idDe = (dir) => leer(join(dir, planDeCamino(dir) ?? "base.json")).id;
+
+/**
+ * El control entero, sobre lo que se valida: los caminos y las bases, como { dir, niveles? }. borrador: para trabajar en una
+ * computadora, nunca para publicar.
+ */
 export function revisarAmpliaciones(caminos, bases, soloBases = [], borrador = false, datos = leer(process.env.PROGRAMAS_HISTORICOS || ARCHIVO_PROGRAMAS)) {
   const tramos = new Map(), errores = erroresDeProgramas(datos), avisos = [];
-  for (const { camino, ...t } of [...caminos.flatMap((dir) => tramosDe(dir, bases)), ...soloBases.flatMap((dir) => tramosDe(dir, bases))]) {
-    const ya = tramos.get(t.clave) ?? { ...t, caminos: null };
-    if (camino) ya.caminos = [...(ya.caminos ?? []), camino];
+  if (errores.length) return { errores, avisos };
+  for (const { camino, loDemas: suyo, ...t } of [...caminos, ...soloBases].flatMap((x) => tramosDe(x, bases))) {
+    // Con los caminos a la vista, un tramo de la base que ninguno pide no necesita entradas. Con la base sola no se sabe.
+    const ya = tramos.get(t.clave) ?? { ...t, caminos: caminos.length ? [] : null, por: {}, pide: (c, evaluadas) => ya.por[c](evaluadas) };
+    if (camino) {
+      ya.caminos.push(camino);
+      ya.por[camino] = suyo;
+    }
     tramos.set(t.clave, ya);
   }
   for (const t of tramos.values()) {
     const r = revisarTramo(t, datos);
     errores.push(...r.errores, ...(borrador ? [] : r.sinRegistro));
     avisos.push(...r.avisos, ...(borrador ? r.sinRegistro.map((x) => `${x}. Así no se puede publicar`) : []));
+  }
+  // Un tramo que se mudó, por ejemplo a la base, deja su registro atrás, y ahí nadie notaría una ampliación.
+  const ambitos = new Set([...caminos, ...soloBases].map((x) => idDe(x.dir)));
+  for (const clave of Object.keys(datos.publicadas ?? {}).filter((k) => !tramos.has(k))) {
+    const [ambito, tramo] = clave.split("/"), otra = [...tramos.keys()].find((k) => k.endsWith(`/${tramo}`));
+    if (ambitos.has(ambito)) errores.push(`programas-historicos.json: «publicadas» nombra ${clave}, y ese tramo ya no está ahí o no tiene evaluación. Si se mudó, va con su clave nueva${otra ? ` (${otra})` : ""}`);
+    else if (otra) avisos.push(`programas-historicos.json: «publicadas» nombra ${clave}, y acá está ${otra}. Si es el mismo tramo, que se mudó, va con su clave nueva antes de publicarlo`);
   }
   return { errores, avisos };
 }

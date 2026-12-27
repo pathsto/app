@@ -108,6 +108,7 @@ async function probar(navegador, base, pre, donde) {
     const hecho = page.locator(`.gufa-camino-tramo[data-tramo="${TRAMO}"] .gufa-camino-tramo-hecho`);
     await hecho.waitFor({ state: "attached" });
     assert.equal(await hecho.isVisible(), si, `${que}: el camino`);
+    if (suspenso) assert.equal(await page.locator(`.gufa-camino-tramo[data-tramo="${TRAMO}"] .gufa-camino-tramo-al-dia`).isVisible(), false, `${que}: el camino no dice que falta la evaluación`);
     await ir(page, `${RUTA}evaluarte/`);
     const caja = page.locator("#evaluarte-estado");
     await caja.waitFor({ state: "visible" });

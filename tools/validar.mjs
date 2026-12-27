@@ -739,11 +739,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       fallo = true;
     } else {
       console.log(`Contenido válido (${dir}).`);
-      sinErrores.push(dir);
+      sinErrores.push({ dir, niveles: niveles || conNiveles });
     }
   }
   // Va al final, con todos los caminos: una base no sabe quién pide sus tramos.
-  const conCamino = sinErrores.filter(esCamino), ampliadas = revisarAmpliaciones(conCamino, leerBases(), sinErrores.filter((d) => !conCamino.includes(d) && existsSync(join(d, "base.json"))), process.argv.includes("--borrador"));
+  const conCamino = sinErrores.filter((x) => esCamino(x.dir)), ampliadas = revisarAmpliaciones(conCamino, leerBases(), sinErrores.filter((x) => !conCamino.includes(x) && existsSync(join(x.dir, "base.json"))), process.argv.includes("--borrador"));
   for (const a of ampliadas.avisos) console.warn(`aviso: ${a}`);
   for (const e of ampliadas.errores) console.error(`error: ${e}`);
   if (ampliadas.errores.length) fallo = true;

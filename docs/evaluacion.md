@@ -143,7 +143,7 @@ Va en tres pasos. El primero y el último son cambios de la app; el del medio, d
    node tools/programa-historico.mjs <carpeta del tramo> --camino ciberseguridad --provisoria "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
    ```
 
-   No cambia nada para nadie: la evaluación sigue siendo la misma. Si después cambian las clases del tramo o sus pasos y todavía no se amplió, se borra esa entrada y se hace otra.
+   No cambia nada para nadie: la evaluación sigue siendo la misma. La entrada vale para la versión que sigue y para lo que el tramo pide en ese momento. Si antes de ampliar sale otra versión de la evaluación, o cambian las clases, sus pasos o los niveles, se borra y se hace otra: el validador da error en el primer caso y avisa en los demás. Una clase sin publicar queda con la lista vacía: mientras falte, nadie puede tener aprobado el tramo, y con esa entrada no se le da por aprobado a nadie. Para publicar clases y ampliar a la vez no hace falta nada más; si se publican antes, la entrada se hace de nuevo.
 2. **La ampliación**, con su versión nueva en el mapa. El validador no la deja pasar sin la entrada de cada camino.
 3. **Cuando ya se ve publicada: la fecha efectiva.** Una vez por camino:
 
@@ -152,6 +152,8 @@ Va en tres pasos. El primero y el último son cambios de la app; el del medio, d
    # La carpeta es la del tramo ampliado, en el commit de su repo que dice version.json.
    node tools/programa-historico.mjs <carpeta del tramo> --camino ciberseguridad --efectiva <esa fecha> --publicado version.json
    ```
+
+   Si mientras tanto ya salió otra versión, incluso volver atrás, el comando es el mismo, con la carpeta de lo que está publicado. Si hay dos ampliaciones con la fecha provisoria, `--a <versión>` dice cuál.
 
    La hora del merge no sirve, porque el sitio tarda en armarse y el armado puede fallar. El comando comprueba que el sitio haya salido con ese commit, que ese commit tenga la versión ampliada, y que la fecha no sea anterior al armado ni a la provisoria. Si se consulta más tarde, quien terminó en ese rato conserva el tramo: es para el lado de quien estudia.
 
@@ -163,21 +165,25 @@ Va en tres pasos. El primero y el último son cambios de la app; el del medio, d
 | después de la provisoria y antes de la efectiva | en suspenso | aprobado |
 | en la efectiva o después | en suspenso | le falta lo que se sumó |
 
-En suspenso, el tramo sigue en curso y no habilita otros. Evaluarte y Mi avance dicen que falta confirmar la fecha y que no hay que hacer nada (`enSuspenso` en `site/src/lib/combinada.ts`). No se borra ni se cambia nada de lo guardado. Con la fecha efectiva, el texto desaparece la próxima vez que se abre una página, para un lado o para el otro. Quien tiene el tramo aprobado de otra forma no lo ve.
+En suspenso, el tramo sigue en curso y no habilita otros. Evaluarte y Mi avance dicen que falta confirmar la fecha y que no hay que hacer nada, y la página del camino no dice que falta la evaluación (`enSuspenso` en `site/src/lib/combinada.ts`). No se borra ni se cambia nada de lo guardado. Con la fecha efectiva, el texto desaparece la próxima vez que se abre una página, para un lado o para el otro. Quien tiene el tramo aprobado de otra forma no lo ve.
 
-**Una provisoria pendiente.** El validador avisa en cada corrida, también al armar el sitio: «tiene una fecha provisoria». También se encuentran con `grep -n provisoria programas-historicos.json`. Se cierra con el paso 3. Si al final no se amplió, se borra la entrada.
+**Una provisoria pendiente.** El validador avisa en cada corrida, también al armar el sitio, si la ampliación ya está en el mapa: «tiene una fecha provisoria». Todas, también las que esperan a la próxima versión, se encuentran con `grep -n provisoria programas-historicos.json`. Se cierra con el paso 3. Si al final no se amplió, se borra la entrada.
 
 **Lo que controla el validador** (`tools/ampliaciones.mjs`), con error:
 
 - **Una ampliación sin su entrada** en algún camino. Cada una se identifica por el camino, el tramo, la versión de origen y la de destino. Al validar una base sola no se sabe quién pide el tramo: ahí alcanza con que algún camino la tenga, y el armado del sitio mira todos.
+- **Una entrada que no es de ninguna ampliación del mapa ni de la que sigue.** Nadie le pondría la fecha efectiva, o tendría otra, y habría gente en suspenso para siempre. Se borra. Así, toda provisoria que queda es de una ampliación que ya está en el mapa, y esa se avisa, o de la próxima.
 - **Una evaluación que cubre algunas clases y no tiene mapa ni está en `publicadas`** de `programas-historicos.json`. Si después se amplía, no quedaría rastro. Mientras se escribe, `npm run validar -- --borrador <carpeta>` la deja en un aviso. El armado del sitio y el control del repo de contenido corren sin esa opción.
-- **Un primer mapa que contradice lo publicado.** `publicadas` dice qué clases cubre una evaluación que se publicó sin mapa. Su mapa tiene que empezar por esas, y lo que venga después es una ampliación nueva, diga lo que diga `sin_version`. Se saca de `publicadas` cuando el mapa ya está publicado.
+- **Un primer mapa que contradice lo publicado.** `publicadas` dice qué clases cubre una evaluación que se publicó sin mapa. Su mapa tiene que empezar por esas, y lo que venga después es una ampliación nueva, diga lo que diga `sin_version`. Se saca de `publicadas` cuando el mapa ya está publicado. Si el tramo se muda, por ejemplo a la base, su registro va con la clave nueva: con la vieja da error.
 - **Ampliar otra vez las mismas clases después de volver atrás.** Volver a la evaluación anterior se puede. Ampliarla de nuevo le daría otra fecha a lo mismo, y con esa valdría una aprobación que llegó tarde a la primera ampliación. Queda bloqueado hasta resolver ese caso.
 
 No es una ampliación sumar el mapa, ni una versión con las mismas clases o con menos. Si una versión es la de `sin_version` o una anterior, su ampliación es historial, de antes de que el tramo tuviera mapa: pasa con un aviso, sin inventarle una fecha. Es el caso de Introducción a la seguridad.
 
+**Un camino nuevo que suma un tramo ya ampliado** también necesita su entrada: va la misma que tiene otro camino, con la misma fecha efectiva, y no una de hoy. Con la de hoy quedaría aprobado ahí quien terminó tarde.
+
 **Límites.**
 
+- **El version.json.** El comando compara el archivo que se le da, no lo baja: tiene que ser el que sirve el sitio en ese momento.
 - **El reloj.** Las fechas de lo que hizo cada persona las pone su dispositivo. Con el reloj atrasado, algo de después puede contar como de antes; adelantado, al revés. El sitio no lo puede saber.
 - **Las pestañas viejas.** Una página abierta desde antes del cambio sigue mostrando la evaluación anterior y guarda la marca con la fecha en que se terminó. La página no se entera de la ampliación hasta que se recarga; al recargar, esa marca queda en suspenso o no vale.
 - **La fecha provisoria tiene que estar publicada antes que la ampliación.** Lo asegura el validador con la app de `main`, no con la que ya está en línea: si las dos cosas salen en el mismo armado, llegan juntas y no hay problema.

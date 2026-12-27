@@ -217,7 +217,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
   import { avanceDeCarrera, leerEstadoLocal, type MateriaDelPlan } from "../../../lib/avance";
   import { estadoLocal, evaluacionesLocales } from "../../../lib/avance-cliente";
   import { avisoCorto } from "../../../lib/programa-anterior";
-  import { combinadaLocal, guardarCombinada } from "../../../lib/combinada";
+  import { combinadaLocal, enSuspenso, guardarCombinada } from "../../../lib/combinada";
   import { guardarTerminado, terminadoLocal } from "../../../lib/terminado";
   import { CAMBIO } from "../../../lib/niveles";
   import { tPagina } from "../../../lib/textos";
@@ -256,6 +256,8 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
   for (const m of plan) if (m.evaluacion) guardarCombinada(camino, m, (ambito, clase) => estadoLocal(ambito, clase, camino), evaluaciones.get(`${m.ambito} ${m.id}`));
   const terminados = new Map(plan.map((m) => [m.id, terminadoLocal(camino, m.id)]));
   const combinadas = new Map(plan.map((m) => [m.id, combinadaLocal(camino, m.id)]));
+  // Falta saber la fecha del cambio de su evaluación, y no algo que tenga que hacer: Evaluarte y Mi avance lo explican.
+  const suspensos = new Set(plan.filter((m) => enSuspenso(m, combinadas.get(m.id)!, (ambito, clase) => estadoLocal(ambito, clase, camino), evaluaciones.get(`${m.ambito} ${m.id}`))).map((m) => m.id));
 
   // Se vuelve a dibujar al mostrar u ocultar las clases para profundizar: no escribe nada de lo hecho.
   function dibujar() {
@@ -282,7 +284,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
       const { alDia } = de(f);
       const senal = f.querySelector<HTMLElement>(".gufa-camino-tramo-al-dia")!;
       senal.textContent = !alDia ? "" : t(!alDia.evaluacion ? "inicio.tramoAlDia" : alDia.sinPublicar ? "inicio.tramoAlDiaEvaluacion" : alDia.quedanProfundizar ? "inicio.tramoEsencialesEvaluacion" : "inicio.tramoEvaluacion");
-      senal.hidden = !alDia;
+      senal.hidden = !alDia || suspensos.has(f.dataset.tramo!);
     }
     const siguiente = filas.find((f) => de(f).quedanClases);
     for (const f of filas) {

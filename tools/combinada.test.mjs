@@ -170,7 +170,14 @@ test("el registro de lo que se pedía sale del contenido de antes", (t) => {
   armar({ clases: [1] }, [{ numero: 1 }, { numero: 2, nivel: "profundizar" }]);
   assert.deepEqual(programaDe(dir, CAMBIO, true).clases, {}, "con la evaluación alcanzaba");
   armar({ clases: [1] }, [{ numero: 1 }, { numero: 2, carpeta: undefined }]);
-  assert.throws(() => programaDe(dir, CAMBIO), /sin publicar \(2\)/);
+  assert.deepEqual(programaDe(dir, CAMBIO).clases, { 2: [] }, "una sin publicar va vacía: con eso no se recupera ninguna marca");
+  // Alguien que las tiene todas de antes del cambio, y un tramo que ya se amplió.
+  const q = quien({ 2: clase(DIA(4)) }, [{ fecha: DIA(3), clases: [1] }]), registro = programaDe(dir, CAMBIO);
+  for (const [clases, n] of [[{ 2: PASOS }, 1], [registro.clases, 0]]) {
+    guardado.clear();
+    entrar(q, tramo([1, 2], { anteriores: [{ ...registro, clases }] }));
+    assert.equal(combinadaLocal("a", "sa").length, n);
+  }
   armar({}, [{ numero: 1 }]);
   assert.throws(() => programaDe(dir, CAMBIO), /no cubría solo algunas/);
   assert.equal(programasHistoricos("ciberseguridad", "toString"), undefined);

@@ -31,6 +31,9 @@ export function conTerminos(texto: string, terminos: Record<string, string>): st
   });
 }
 
+/** Si un texto ya termina una oración: con punto, puntos suspensivos o signo, también antes de unas comillas o de una etiqueta que cierran. */
+const TERMINA = /[.…?!](?:[»”’"']|<\/\w+>|&(?:quot|raquo|rdquo|rsquo|#39);)*\s*$/;
+
 export function crearTraductor(idioma: string, dic: Arbol, respaldo: Arbol = {}): T {
   const { terminos: propios, ...sinTerminos } = dic as Arbol & { terminos?: Record<string, string> };
   const { terminos: deRespaldo, ...respaldoSinTerminos } = respaldo as Arbol & { terminos?: Record<string, string> };
@@ -49,7 +52,12 @@ export function crearTraductor(idioma: string, dic: Arbol, respaldo: Arbol = {})
     let v = buscar(clave);
     if (Array.isArray(v)) throw new Error(`${clave} es una lista`);
     if (typeof v === "object") v = v[reglas.select(Number(vars.n ?? 0))] ?? v.other ?? Object.values(v)[0];
-    return conTerminos(v, terminos).replace(/\{(\w+)\}/g, (todo, k: string) => (k in vars ? String(vars[k]) : todo));
+    // «{opcion}». con una opción que ya termina en punto o en signo va sin el punto de la interfaz: «Dejo el cambio.» y no «Dejo el cambio.».
+    return conTerminos(v, terminos).replace(/\{(\w+)\}([»”]\.)?/g, (todo, k: string, cierre = "") => {
+      if (!(k in vars)) return todo;
+      const valor = String(vars[k]);
+      return valor + (cierre && TERMINA.test(valor) ? cierre[0] : cierre);
+    });
   };
   const lista = (clave: string) => {
     const v = buscar(clave);

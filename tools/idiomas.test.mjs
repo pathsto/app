@@ -222,6 +222,24 @@ test("la interfaz: árbol de textos con plurales, listas y respaldo en castellan
   assert.throws(() => t("no.existe"), /falta el texto no\.existe/);
 });
 
+test("una opción que ya termina en punto o en signo no lleva otro cierre, y su texto no cambia", async () => {
+  const { crearTraductor } = await import("../site/src/lib/traductor.ts");
+  for (const [idioma, a, z, respuesta, mal] of [["es", "«", "»", "La respuesta es", "No: era"], ["en", "“", "”", "The answer is", "No: it was"]]) {
+    const t = crearTraductor(idioma, JSON.parse(readFileSync(join(tools, `../site/src/textos/${idioma}.json`), "utf8")));
+    const dice = (opcion) => t("desafio.asistente.preguntas.respuesta", { opcion });
+    // El cierre puede estar antes de unas comillas, o adentro de una etiqueta o de una comilla escrita para HTML.
+    for (const x of ["Dejo el cambio.", "¿Lo dejo?", "¡Lo dejo!", "Lo dejo…", "Lo dejo...", `Dice ${a}Listo.${z}`, 'Dice "Listo."', "Dice ‘¿Listo?’", "Dice &quot;Listo.&quot;", "<strong>Lo dejo.</strong>", "<em>Dice <q>¿Listo?</q></em>"]) {
+      assert.equal(dice(x), `${respuesta} ${a}${x}${z}`, `${idioma}: ${x}`);
+      assert.equal(t("vf.mal", { correcta: x }), `${mal} ${a}${x}${z}`, `${idioma}: ${x}, en un chequeo`);
+    }
+    for (const x of ["Tres", "La 1.5", "a.b", "3.14 (aprox)", `Dice ${a}Listo${z}`, "¿Sí? No", "<code>ls</code>", "Uno,", "R&amp;D", "Uno:"]) assert.equal(dice(x), `${respuesta} ${a}${x}${z}.`, `${idioma}: ${x}`);
+    // Solo se saca el punto de la interfaz: ni el que está adentro de la opción ni otro signo.
+    assert.equal(dice(`Dice ${a}Listo.${z}. Y sigue`), `${respuesta} ${a}Dice ${a}Listo.${z}. Y sigue${z}.`);
+    const dos = t("avance.decisiones.malOtra", { opcion: "Uno.", despues: "Dos.", correcta: "Tres." });
+    assert.ok(dos.includes(`Uno.${z} `) && dos.includes(`Dos.${z};`) && dos.endsWith(`Tres.${z}`), dos);
+  }
+});
+
 test("la barra lateral de cada página: solo la carrera y la materia actuales, en el idioma de la página", async () => {
   process.env.GUFA_CARRERAS = JSON.stringify([ejemplo]);
   process.env.GUFA_BASES = JSON.stringify([join(tools, "ejemplo-base")]);

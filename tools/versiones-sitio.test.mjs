@@ -201,7 +201,13 @@ test("si la versión actual solo sacó cosas, no se dice que se sumó algo, tamp
   assert.equal(avisoDePrueba(regla([v("1", ["c01"], con(2)), v("2", ["c01"], con(1))]), [prueba(4, 2, { version: "1", cubre: [1, 2] })], []), undefined);
   // También si las nombra su aprobación guardada.
   const guardada = (mas) => { const p = prueba(4, 2, { version: "1" }); return avisoDePrueba(regla([v("1", ["c01"], con(2)), v("2", ["c01"], con(1))]), [p], [{ fecha: p.fecha, prueba: p, ...mas }]); };
-  assert.deepEqual([guardada({ clases: [1, 2] }), guardada({ sinCubre: true }), guardada({})], [undefined, SIN, SIN]);
+  assert.deepEqual([guardada({ clases: [1, 2] }), guardada({ sinCubre: true }), guardada({ clases: [1, 2], sinCubre: true }), guardada({})], [undefined, SIN, SIN, SIN]);
+  // Con dos aprobadas, si de una sí quedó registrado, no se dice.
+  const mezcla = regla([v("1", ["c01"], con(3)), v("2", ["c01"], con(2, [1, 2, 3])), v("3", ["c01"], con(1))]), suyas = (xs) => avisoDePrueba(mezcla, xs.map((n) => prueba([6, 4][n - 1], [3, 2][n - 1], { version: String(n) })), []);
+  assert.deepEqual([[1], [2], [1, 2], [2, 1]].map(suyas), [SIN, undefined, undefined, undefined]);
+  // Tampoco si a esa la de hoy le sumó algo.
+  const sumada = regla([v("1", ["c01"], con(1, [1])), v("2", ["c01"], con(3)), v("3", ["c01"], con(2))]);
+  assert.deepEqual([[prueba(6, 3, { version: "2" })], [prueba(6, 3, { version: "2" }), prueba(2, 1, { version: "1" })]].map((xs) => avisoDePrueba(sumada, xs, [])), [SIN, undefined]);
   // Si sumó algo, sí: un criterio, aunque además haya sacado otro; una clase; o de algunas clases al tramo entero.
   const otro = con(2); otro.prueba.criterios = ["vf-1", "vf-9"];
   for (const [antes, hoy, suyas] of [[con(1), con(2), []], [con(2), otro, []], [con(1, [1]), con(1, [1, 2]), [1]]]) assert.deepEqual(aviso(antes, hoy), { tipo: "anterior", clases: suyas });

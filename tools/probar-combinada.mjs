@@ -225,7 +225,7 @@ async function probar(navegador, base, pre, donde) {
   });
   await ir(dosCaminos, `${RUTA}evaluarte/`);
   await dosCaminos.locator("#evaluarte-estado.ok").waitFor();
-  assert.match(await dosCaminos.locator("#evaluarte").getAttribute("data-terminado"), /primero.*ciberseguridad/, `${donde}: los dos caminos`);
+  assert.match(await dosCaminos.locator("#evaluarte").getAttribute("data-terminado"), new RegExp(`primero.*${CAMINO}`), `${donde}: los dos caminos`);
   assert.equal(await dosCaminos.locator("#evaluarte-estado").textContent(), t.combinada(15), `${donde}: la marca de su camino`);
   await cerrar(dosCaminos);
 

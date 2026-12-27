@@ -184,7 +184,7 @@ for (const [min, es, en] of [
   [85, "te quedan alrededor de 1 h 25 min", "about 1 h 25 min left"],
   [120, "te quedan alrededor de 2 h", "about 2 h left"],
   [205, "te quedan alrededor de 3 h 25 min", "about 3 h 25 min left"],
-]) test(`si a una clase le quedan ${min} minutos, lo dice al minuto hasta 10 y después de 5 en 5`, () => assert.deepEqual([quedan(min, T.es), quedan(min, T.en)], [es, en]));
+]) test(`si a una clase le quedan ${min} minutos, lo dice al minuto hasta 10 y después de 5 en 5`, () => assert.deepEqual([quedan(min, 240, T.es), quedan(min, 240, T.en)], [es, en]));
 
 for (const [min, es, en] of [
   [1, "te queda alrededor de 1 min", "about 1 min left"],
@@ -194,3 +194,44 @@ for (const [min, es, en] of [
   [60, "te queda alrededor de 1 h", "about 1 h left"],
   [63, "te quedan alrededor de 1 h 3 min", "about 1 h 3 min left"],
 ]) test(`si a una lectura le quedan ${min} minutos, lo dice al minuto`, () => assert.deepEqual([quedanDeLectura(min, T.es), quedanDeLectura(min, T.en)], [es, en]));
+
+for (const [total, queda, es, en] of [
+  [60, 63, "te queda alrededor de 1 h", "about 1 h left"], // la suma de los pasos redondeados pasa del total
+  [55, 60, "te quedan alrededor de 55 min", "about 55 min left"],
+  [85, 90, "te quedan alrededor de 1 h 25 min", "about 1 h 25 min left"],
+  [205, 210, "te quedan alrededor de 3 h 25 min", "about 3 h 25 min left"],
+  [13, 13, "te quedan alrededor de 13 min", "about 13 min left"], // de 5 en 5 daría 15
+  // Se anuncian redondeadas hacia abajo: 1 hora, y 1 hora y media.
+  [70, 70, "te queda alrededor de 1 h", "about 1 h left"],
+  [70, 73, "te queda alrededor de 1 h", "about 1 h left"],
+  [100, 100, "te quedan alrededor de 1 h 30 min", "about 1 h 30 min left"],
+  [100, 104, "te quedan alrededor de 1 h 30 min", "about 1 h 30 min left"],
+  [60, 45, "te quedan alrededor de 45 min", "about 45 min left"],
+]) test(`a una clase de ${total} minutos con pasos que suman ${queda} no le queda más que su total`, () => assert.deepEqual([quedan(queda, total, T.es), quedan(queda, total, T.en)], [es, en]));
+
+test("lo que queda de una clase nunca pasa de su total, ni sube al avanzar", () => {
+  const min = (texto) => [...texto.matchAll(/(\d+) (h|min)/g)].reduce((a, [, n, u]) => a + n * (u === "h" ? 60 : 1), 0);
+  const anunciado = (total) => [...alrededorDeClase(total, T.en).matchAll(/(\d+) (h|m)/g)].reduce((a, [, n, u]) => a + n * (u === "h" ? 60 : 1), 0);
+  for (let total = 1; total <= 400; total++) {
+    let antes = Infinity;
+    for (let queda = total + 20; queda > 0; queda--) {
+      const dice = min(quedan(queda, total, T.en));
+      assert.ok(dice > 0 && dice <= total && dice <= anunciado(total) && dice <= antes, `${queda} de ${total}: ${dice}`);
+      antes = dice;
+    }
+  }
+});
+
+test("los pasos de una clase de 60 minutos pueden sumar 63: igual queda 1 hora", () => {
+  const pasos = [
+    { id: "previa", tipo: "pregunta_previa" },
+    { id: "lectura", tipo: "lectura", titulo: "Leer · 14 min", archivo: "l.md" },
+    { id: "chequeo", tipo: "autoevaluacion", archivo: "c.json" },
+    { id: "practica", tipo: "practica", archivo: "p.md" },
+    { id: "error", tipo: "error_plantado", archivo: "e.md" },
+    { id: "entrega", tipo: "entrega", plantilla: "t.md" },
+  ];
+  const suma = armarRecorrido(pasos, 60, { texto: () => "# Algo", preguntas: () => [{ tipo: "opcion" }, { tipo: "opcion" }], ficha: () => undefined }).reduce((a, b) => a + b.minutos, 0);
+  assert.equal(suma, 63);
+  assert.equal(quedan(suma, 60, T.es), "te queda alrededor de 1 h");
+});

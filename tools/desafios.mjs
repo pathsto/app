@@ -1,11 +1,11 @@
 // Los desafíos que se validan con un asistente ("validacion": "agente" en desafio.json; docs/formato.md): no traen pruebas
 // automáticas, sino un texto para pegar en un asistente (validador.md) y otro para comparar sin él (comparar.md).
 // Los demás son como siempre, con sus pruebas. No se adivina por los archivos: así a uno de pruebas incompleto le siguen faltando.
-import { existsSync, readdirSync, statSync } from "node:fs";
-import { basename, dirname, extname, join, resolve } from "node:path";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { Marked } from "marked";
 import { FORMATOS_IMAGEN } from "./medios.mjs";
-import { frontmatter } from "./idiomas.mjs";
+import { extraer, frontmatter, tipoJson } from "./idiomas.mjs";
 
 /** Cómo se valida un desafío. Si no lo dice, con sus pruebas. */
 export const VALIDACIONES = ["pruebas", "agente"];
@@ -22,6 +22,10 @@ export const TOPE_VALIDADOR = 25_000;
 
 /** papeles.txt → papeles.en.txt. Como las traducciones, con cualquier extensión. */
 export const parEn = (archivo, idioma) => archivo.replace(/(\.[^./\\]+)?$/, (extension) => `.${idioma}${extension}`);
+
+/** Cómo se llama un archivo de trabajo. Es el mismo patrón que tiene schemas/desafio.schema.json. */
+const NOMBRE = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
+export const COMO_NOMBRAR = "un archivo de trabajo va suelto en la carpeta y se llama con letras sin acento, números, puntos y guiones, sin espacios";
 
 const esArchivo = (ruta) => existsSync(ruta) && statSync(ruta).isFile();
 
@@ -40,9 +44,9 @@ const esRelativo = (href) => !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(href);
 
 /**
  * Los errores de la carpeta de un desafío con asistente, sin los del esquema ni los de las preguntas. idiomas: los de las
- * traducciones. leer: lee un archivo de texto.
+ * traducciones. leer: lee un archivo de texto. repo: la carpeta del repo, de donde no puede salir un enlace.
  */
-export function erroresConAsistente(dir, desafio, idiomas, leer) {
+export function erroresConAsistente(dir, desafio, idiomas, leer, repo) {
   const errores = [];
   const ruta = join(dir, "desafio.json");
   const con = (archivo) => [archivo, ...idiomas.map((i) => parEn(archivo, i))];
@@ -54,6 +58,7 @@ export function erroresConAsistente(dir, desafio, idiomas, leer) {
     const rutaMd = join(dir, archivo);
     if (!esArchivo(rutaMd)) continue;
     const texto = frontmatter(leer(rutaMd)).cuerpo;
+    if (!texto.trim()) errores.push(`${rutaMd}: está vacío`);
     const paraCopiar = archivo.startsWith("validador.");
     for (const { imagen, href } of destinos(texto)) {
       if (paraCopiar && (imagen || esRelativo(href))) errores.push(`${rutaMd}: tiene ${imagen ? "una imagen" : "un enlace relativo"} (${href}), y se copia como texto: en un asistente no anda`);
@@ -62,6 +67,7 @@ export function erroresConAsistente(dir, desafio, idiomas, leer) {
       try { destino = decodeURIComponent(destino); } catch { /* se busca como está escrito */ }
       const absoluta = resolve(dirname(rutaMd), destino);
       if (imagen) imagenes.add(absoluta); // que exista lo mira tools/medios.mjs
+      else if (isAbsolute(destino) || relative(repo, absoluta).startsWith("..")) errores.push(`${rutaMd}: enlaza a ${href}, que queda fuera del repo`);
       else if (!existsSync(absoluta)) errores.push(`${rutaMd}: enlaza a ${href}, que no existe`);
     }
     const largo = [...texto].length;
@@ -71,16 +77,24 @@ export function erroresConAsistente(dir, desafio, idiomas, leer) {
   // Los archivos de trabajo se declaran, para que ninguno quede publicado sin querer ni se nombre uno que no está.
   const declarados = desafio.archivos ?? [];
   const propios = new Set(["desafio.json", PREGUNTAS, ...TEXTOS_ASISTENTE].flatMap(con));
+  const enOtroIdioma = (f) => idiomas.find((i) => f.replace(/\.[^.]+$/, "").endsWith(`.${i}`));
+  const sinIdioma = (f) => f.replace(`.${enOtroIdioma(f)}`, "");
   for (const f of declarados) {
-    if (propios.has(f) || DE_PRUEBAS.includes(f)) errores.push(`${ruta}: archivos nombra ${f}, que no es un archivo de trabajo`);
+    if (enOtroIdioma(f)) errores.push(`${ruta}: archivos nombra ${f}, que es una traducción: se nombra ${sinIdioma(f)}, y la traducción va al lado`);
+    else if (propios.has(f) || DE_PRUEBAS.includes(f)) errores.push(`${ruta}: archivos nombra ${f}, que no es un archivo de trabajo`);
     else if (!esArchivo(join(dir, f))) errores.push(`${ruta}: archivos nombra ${f}, que no existe`);
   }
   const conocidos = new Set([...propios, ...declarados.flatMap(con)]);
   for (const f of existsSync(dir) ? readdirSync(dir, { recursive: true }).map(String).sort() : []) {
     const absoluta = join(dir, f);
-    if (!esArchivo(absoluta) || DE_PRUEBAS.includes(f.split(/[\\/]/)[0]) || conocidos.has(f)) continue;
+    const partes = f.split(/[\\/]/);
+    if (partes.some((p) => p.startsWith("."))) continue; // .DS_Store y otros ocultos
+    if (!esArchivo(absoluta) || DE_PRUEBAS.includes(partes[0]) || conocidos.has(f)) continue;
     if (imagenes.has(resolve(absoluta)) && FORMATOS_IMAGEN[extname(f).toLowerCase()]) continue;
-    errores.push(`${dir}: hay ${f} y desafio.json no lo nombra en archivos`);
+    if (partes.length > 1) errores.push(`${dir}: hay ${f}, y los archivos de trabajo van sueltos en la carpeta del desafío`);
+    else if (!NOMBRE.test(f)) errores.push(`${dir}: hay ${f}, y ${COMO_NOMBRAR}`);
+    else if (enOtroIdioma(f)) errores.push(`${dir}: hay ${f}, y ${declarados.includes(sinIdioma(f)) || esArchivo(join(dir, sinIdioma(f))) ? `desafio.json no nombra ${sinIdioma(f)} en archivos` : `falta ${sinIdioma(f)}, del que es la traducción`}`);
+    else errores.push(`${dir}: hay ${f} y desafio.json no lo nombra en archivos`);
   }
   return errores;
 }
@@ -100,4 +114,22 @@ export function erroresDePreguntas(ruta, { preguntas }) {
 
 /** Los errores de las traducciones de un desafío con asistente ya publicado: en un borrador, lo mismo es un aviso. archivos: los de estadoTraducciones. */
 export const erroresDeTraduccion = (dir, archivos, idioma) =>
-  archivos.filter((a) => a.estado === "falta" || a.estado === "desactualizada").map((a) => `${join(dir, a.archivo)}: ${a.estado === "falta" ? `falta el ${idioma}` : `el ${idioma} quedó viejo`} (${basename(a.traduccion)}), y el desafío está publicado`);
+  archivos.flatMap((a) => {
+    const que = a.estado === "falta" ? `falta el ${idioma}` : a.estado === "desactualizada" ? `el ${idioma} quedó viejo` : incompleta(dir, a) ? `el ${idioma} está incompleto` : null;
+    return que ? [`${join(dir, a.archivo)}: ${que} (${basename(a.traduccion)}), y el desafío está publicado`] : [];
+  });
+
+/** Si a la traducción de un JSON le falta algún texto. */
+function incompleta(dir, { archivo, traduccion }) {
+  if (!archivo.endsWith(".json")) return false;
+  try {
+    const [original, otra] = [archivo, traduccion].map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")));
+    return !estaTodo(extraer(tipoJson(archivo), original), otra);
+  } catch {
+    return false; // el error ya lo dan las traducciones
+  }
+}
+const estaTodo = (original, otra) =>
+  typeof original === "string" ? typeof otra === "string" && otra.trim() !== ""
+  : Array.isArray(original) ? Array.isArray(otra) && otra.length === original.length && original.every((x, i) => estaTodo(x, otra[i]))
+  : !!otra && typeof otra === "object" && Object.entries(original).every(([k, x]) => estaTodo(x, otra[k]));

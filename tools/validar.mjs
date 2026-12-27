@@ -44,7 +44,7 @@ import { validarCapsulas } from "./capsulas.mjs";
 import { PLAN_ATAJO, validarAtajo } from "./atajo.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura, rutaTraduccion } from "./idiomas.mjs";
 import { DECLARACIONES, erroresDeDeclaracion, erroresDeNivel, erroresDeObjetivo, NIVELES, planSegun, requiereCon, vuelta } from "./niveles.mjs";
-import { conAsistente, erroresConAsistente, erroresDePreguntas, erroresDeTraduccion, PREGUNTAS, VALIDACIONES } from "./desafios.mjs";
+import { COMO_NOMBRAR, conAsistente, erroresConAsistente, erroresDePreguntas, erroresDeTraduccion, PREGUNTAS, VALIDACIONES } from "./desafios.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
 import { erroresDeBanco } from "./verdadero-falso.mjs";
 import { erroresDeCasos, erroresDeEsenciales, estructuraDeLista } from "./casos.mjs";
@@ -87,6 +87,7 @@ function mensajeDeEsquema(ruta, e, datos) {
   }
   if (e.instancePath === "/niveles" && e.keyword === "enum") return `${ruta}/niveles: tiene que ser ${DECLARACIONES.map((n) => `"${n}"`).join(" o ")}, y es ${JSON.stringify(datos.niveles)}`;
   if (e.instancePath === "/validacion" && e.keyword === "enum") return `${ruta}: «validacion» es ${JSON.stringify(datos.validacion)}, y tiene que ser ${VALIDACIONES.map((v) => `"${v}"`).join(" o ")}`;
+  if (/^\/archivos\/\d+$/.test(e.instancePath) && e.keyword === "pattern") return `${ruta}: archivos nombra ${JSON.stringify(datos.archivos[Number(e.instancePath.split("/")[2])])}, y ${COMO_NOMBRAR}`;
   if (e.keyword === "false schema") return `${ruta}: ${conAsistente(datos) ? "se valida con un asistente" : "se valida con sus pruebas"} y no lleva «${e.instancePath.slice(1)}»`;
   return `${ruta}${e.instancePath}: ${e.message}${e.keyword === "const" ? ` (${e.params.allowedValue})` : ""}`;
 }
@@ -245,7 +246,9 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
     if (!datos) return false;
     if (!schemas[tipo](datos)) {
       // «if» repite que falló uno de sus lados, que ya está dicho.
-      for (const e of schemas[tipo].errors) if (e.keyword !== "if") errores.push(mensajeDeEsquema(ruta, e, datos));
+      // Con una «validacion» que no existe no se sabe qué más pide: va solo ese error.
+      const deTipo = schemas[tipo].errors.filter((e) => e.instancePath === "/validacion");
+      for (const e of deTipo.length ? deTipo : schemas[tipo].errors) if (e.keyword !== "if") errores.push(mensajeDeEsquema(ruta, e, datos));
       return false;
     }
     return true;
@@ -481,7 +484,7 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
         errores.push(`${ruta}: cubre las clases ${d.clases.join(", ")}, y materia.json dice ${delPlan.join(", ")}`);
       }
       if (asistente) {
-        errores.push(...erroresConAsistente(dir, d, idiomasDe(carrera).slice(1), (f) => readFileSync(f, "utf8")));
+        errores.push(...erroresConAsistente(dir, d, idiomasDe(carrera).slice(1), (f) => readFileSync(f, "utf8"), contentDir));
         const rutaPreguntas = join(dir, PREGUNTAS);
         if (esArchivo(rutaPreguntas)) {
           const preguntas = leer(rutaPreguntas);
@@ -489,7 +492,7 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
         }
         if (d.estado === "publicada") asistentePublicado.add(dir);
         // La página del sitio todavía no los sabe mostrar: hasta entonces, ninguno se publica.
-        errores.push(`${rutaMateria}: el desafío ${u.numero} se valida con un asistente, y el sitio todavía no los muestra: hasta entonces va afuera de desafios/`);
+        errores.push(`${rutaMateria}: el desafío ${u.numero} se valida con un asistente, y el sitio todavía no los muestra: hasta entonces va afuera de desafios/ y sin nombrarlo acá`);
       } else if (d.escrita.rubrica !== "rubrica.md" && !esArchivo(join(dir, d.escrita.rubrica))) errores.push(`${ruta}: la parte escrita apunta a ${d.escrita.rubrica}, que no existe`);
       const idsPrueba = new Set();
       for (const pr of d.pruebas ?? []) {

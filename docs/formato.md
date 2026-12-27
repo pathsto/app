@@ -192,11 +192,11 @@ Lo prueban `tools/niveles.test.mjs`, `tools/terminado.test.mjs`, `tools/probar-a
 | `validador.md` | Sí | El texto para pegar en el asistente. Se copia como está: sin imágenes ni enlaces relativos, y hasta 25.000 caracteres |
 | `comparar.md` | Sí | Los resultados y la solución, para comprobarse sin asistente |
 | `autoevaluacion.json` | No | De una a cinco preguntas de opción |
-| Los de `archivos` | No | Los archivos de trabajo, sueltos en la carpeta. Se nombran todos, salvo las imágenes de los textos. Si uno tiene par en inglés (`papeles.en.txt`), va al lado y no se nombra |
+| Los de `archivos` | No | Los archivos de trabajo, sueltos en la carpeta. Se nombran todos, salvo las imágenes de los textos. Se llaman con letras sin acento, números, puntos y guiones. Si uno tiene par en inglés (`papeles.en.txt`), va al lado y no se nombra |
 
 `red`, `semillas_ci`, `escrita` y `pruebas` son de los desafíos con pruebas: con un asistente dan error, como sus carpetas. `archivos` es solo de los que van con asistente.
 
-Los tres textos, las preguntas y `desafio.json` se traducen como el resto ([idiomas.md](idiomas.md)). Lo que falta o quedó viejo es un aviso mientras el desafío es un borrador, y un error cuando su `estado` es `publicada`. Las reglas están en `tools/desafios.mjs` y las prueba `tools/desafios.test.mjs`.
+Los tres textos, las preguntas y `desafio.json` se traducen como el resto ([idiomas.md](idiomas.md)). Lo que falta, está incompleto o quedó viejo es un aviso mientras el desafío es un borrador, y un error cuando su `estado` es `publicada`. Las reglas están en `tools/desafios.mjs` y las prueba `tools/desafios.test.mjs`.
 
 ## Direcciones viejas
 

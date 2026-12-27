@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -90,4 +90,10 @@ test("en ci.yml, «Tests y sitio» espera a todos y corre siempre", () => {
   // Las partes van de 1 al total, sin huecos.
   const partes = /^        parte: \[(.*?)\]/m.exec(ci)[1].split(", ").map(Number);
   assert.deepEqual(partes, partes.map((_, i) => i + 1));
+});
+
+test("ci.yml corre todas las pruebas de navegador", () => {
+  const ci = readFileSync(join(raiz, ".github/workflows/ci.yml"), "utf8");
+  const pruebas = readdirSync(join(raiz, "tools")).filter((f) => /^probar-.*\.mjs$/.test(f) && !f.endsWith(".test.mjs"));
+  assert.deepEqual(pruebas.filter((f) => !new RegExp(`^ +(- )?(run: )?node tools/${f.replaceAll(".", "\\.")}( |$)`, "m").test(ci)), []);
 });

@@ -96,6 +96,8 @@ Un tramo sin verdadero o falso ni casos sigue con la regla de siempre: aprobada 
 
 Un tramo puede tener un kit que cubre solo algunas clases, por ejemplo las de la primera mitad. Entonces `evaluacion.clases` dice cuáles (`"clases": [1, 2, 3, 4, 5, 6, 7]`), y la regla de arriba aprueba esas clases, no el tramo entero:
 
+Sin `clases`, la evaluación cubre el tramo entero. El validador da error si no están y todo hace pensar que faltan: todos los criterios dicen sus clases, todas esas están publicadas y al plan le quedan clases sin publicar, que no son para profundizar y que ningún criterio nombra. Se arregla con las clases que cubre. Si de verdad es para el tramo entero, por ejemplo porque solo falta publicar un repaso, van todas las del plan. Con todo publicado, nombrarlas todas sobra y el validador lo avisa.
+
 - En la página de la evaluación, la regla se titula «Qué tenés que hacer para aprobar las clases 1 a 7», con una nota que dice que aprobarlas no aprueba el tramo (salvo que afuera queden solo clases para profundizar, que no cuentan). Cumplida, dice «Clases 1 a 7: aprobadas para vos».
 - En Mi avance, el detalle del tramo empieza con «Clases 1 a 7: aprobadas para vos.» o dice qué falta para aprobarlas, como lista.
 - El tramo entero cuenta como aprobado para vos (con el tilde, y desbloquea sus correlativas) cuando además terminó las demás clases del programa que no son para profundizar, todas publicadas y con todos sus pasos, como en un tramo sin evaluación. Las clases del tramo no hace falta terminarlas.

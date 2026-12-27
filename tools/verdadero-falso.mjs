@@ -131,3 +131,18 @@ export function erroresDeBanco(banco, config) {
   if (minimoPorCriterio < -porCriterio) errores.push(`pide al menos ${minimoPorCriterio} en cada criterio, y con ${porCriterio} afirmaciones un criterio no puede sumar menos de −${porCriterio}`);
   return errores;
 }
+
+/**
+ * Las clases que la evaluación diría cubrir sin que nada lo respalde: sin evaluacion.clases cubre todo el plan, pero sus
+ * criterios ya tienen todas sus clases publicadas y quedan clases por publicar que ninguno nombra. Lo más probable es que
+ * cubra solo lo publicado, y quien la aprueba tendría por aprobado el tramo entero. No cuentan las de profundizar. Vacío si
+ * dice qué clases cubre, si a un criterio le faltan sus clases (no se sabe) o si alguno espera una clase sin publicar: ahí la
+ * página ofrece una práctica con lo que ya se enseñó. Una clase publicada sin criterio, como un repaso, tampoco cuenta.
+ */
+export function alcanceSinDecir(materia) {
+  const { clases, verdadero_falso: vf } = materia.evaluacion ?? {};
+  if (clases || !vf?.criterios?.length || vf.criterios.some((c) => !c.clases?.length)) return [];
+  const nombradas = new Set(vf.criterios.flatMap((c) => c.clases)), publicadas = new Set(materia.clases.filter((c) => c.carpeta).map((c) => c.numero));
+  if ([...nombradas].some((n) => !publicadas.has(n))) return [];
+  return materia.clases.filter((c) => !c.carpeta && c.nivel !== "profundizar").map((c) => c.numero);
+}

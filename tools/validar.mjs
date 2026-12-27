@@ -45,7 +45,7 @@ import { PLAN_ATAJO, validarAtajo } from "./atajo.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura, rutaTraduccion } from "./idiomas.mjs";
 import { DECLARACIONES, erroresDeDeclaracion, erroresDeNivel, erroresDeObjetivo, NIVELES, planSegun, requiereCon, vuelta } from "./niveles.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
-import { erroresDeBanco } from "./verdadero-falso.mjs";
+import { alcanceSinDecir, erroresDeBanco } from "./verdadero-falso.mjs";
 import { erroresDeCasos, erroresDeEsenciales, estructuraDeLista } from "./casos.mjs";
 import { revisarMedios } from "./medios.mjs";
 import { erroresDeDecision, elegirDecision, reusosEnPrueba } from "./decision.mjs";
@@ -401,10 +401,13 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
     const numerosDelPlan = new Set(materia.clases.map((c) => c.numero));
     if (ev.clases) {
       for (const n of ev.clases) if (!numerosDelPlan.has(n)) errores.push(`${rutaMateria}: la evaluación cubre la clase ${n}, que no está en el plan de la materia`);
-      if ([...numerosDelPlan].every((n) => ev.clases.includes(n))) avisos.push(`${rutaMateria}: la evaluación nombra en clases todas las del plan; sin clases cubre la materia entera`);
+      // Con clases por publicar, nombrarlas todas no sobra: dice que la evaluación es para el tramo entero (ver alcanceSinDecir).
+      if ([...numerosDelPlan].every((n) => ev.clases.includes(n)) && materia.clases.every((c) => c.carpeta)) avisos.push(`${rutaMateria}: la evaluación nombra en clases todas las del plan; sin clases cubre la materia entera`);
     }
     const vf = ev.verdadero_falso;
     if (!vf) return;
+    const sinDecir = alcanceSinDecir(materia);
+    if (sinDecir.length) errores.push(`${rutaMateria}: la evaluación no dice qué clases cubre, y ningún criterio del verdadero o falso nombra ${sinDecir.length === 1 ? `la clase ${sinDecir[0]}, que no está publicada` : `las clases ${sinDecir.join(", ")}, que no están publicadas`}. Agregá en evaluacion "clases" con las que cubre; si es para el tramo entero, con todas las del plan`);
     // Las clases que repasar de cada criterio tienen que ser del plan de la materia.
     for (const c of vf.criterios ?? []) {
       for (const n of c.clases ?? []) if (!numerosDelPlan.has(n)) errores.push(`${rutaMateria}: el criterio ${c.prefijo} del verdadero o falso manda a repasar la clase ${n}, que no está en el plan de la materia`);

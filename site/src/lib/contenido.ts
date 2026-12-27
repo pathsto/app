@@ -17,7 +17,7 @@ import { planSegun, requisitosSegun, sinNivel, tramoSegun } from "../../../tools
 import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { exigeClases } from "../../../tools/alcance-historico.mjs";
 import { programasHistoricos } from "../../../tools/programa-historico.mjs";
-import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
+import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, huellaDeCaso, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
 import { conAsistente, parEn, PREGUNTAS, TEXTOS_ASISTENTE } from "../../../tools/desafios.mjs";
 import { reglas } from "../../../tools/verdadero-falso.mjs";
 import { prepararLista, unirRuta, type OpcionesLista } from "./evaluacion.ts";
@@ -144,7 +144,7 @@ export interface EvaluacionDeMateria {
   lista_posiciones?: Posiciones;
   /** Los criterios esenciales de la lista, desde 1. Si falta, todos. */
   esenciales?: number[];
-  casos?: { archivo: string; pares: { caso: string; variante: string }[] };
+  casos?: { archivo: string; pares: { caso: string; variante: string; consigna_incierta?: string[] }[] };
   verdadero_falso?: { archivo: string; por_criterio?: number; aprueba?: number; minimo_por_criterio?: number; criterios?: { prefijo: string; nombre: string; clases?: number[] }[] };
   /** El tramo: los números de las clases que cubre la evaluación. Si falta, la materia entera. */
   clases?: number[];
@@ -681,12 +681,12 @@ export function titulosDeCriterios(m: Materia, idioma: string, quitar: string[] 
 
 export type BloqueCasos =
   | { tipo: "md"; html: string }
-  | { tipo: "caso"; id: string; titulo: string; enunciado: string; preguntas: number; comparar: string; variante?: string; de?: string };
+  | { tipo: "caso"; id: string; titulo: string; enunciado: string; preguntas: number; comparar: string; consigna?: string; variante?: string; de?: string };
 
 /**
  * Los casos en un idioma, en el orden del archivo: lo que no es un caso, como HTML, y cada caso con su enunciado (con las
  * preguntas), cuántas preguntas tiene y «Para comparar», también como HTML. variante dice cuál es la variante de un caso;
- * de, de qué caso es variante. null si la materia no tiene casos.
+ * de, de qué caso es variante; consigna, la huella de su texto original, la misma en todos los idiomas. null si la materia no tiene casos.
  */
 export function casosDeMateria(m: Materia, idioma = original()): { bloques: BloqueCasos[]; idioma: string } | null {
   const ev = m.evaluacion;
@@ -707,6 +707,7 @@ export function casosDeMateria(m: Materia, idioma = original()): { bloques: Bloq
         const destino = esReadme(archivo) ? "#regla" : examinadores.includes(archivo) ? "#examinador" : listas.includes(archivo) ? "#lista-cotejo" : propios.includes(archivo) ? "#casos" : m.repo ? `https://github.com/${m.repo}/blob/HEAD/${unirRuta(carpeta, href)}` : null;
         return destino === null ? txt : `<a href="${destino}"${resto}>${txt}</a>`;
       });
+  const originales = new Map(partesDeCasos(leerMd(dirEvaluacion(m), ev.casos.archivo, original()).texto, ids).flatMap((b: any) => (b.tipo === "caso" ? [[b.id, huellaDeCaso(b)]] : [])));
   const bloques: BloqueCasos[] = partesDeCasos(texto, ids).map((b: any) => {
     if (b.tipo === "md") return { tipo: "md", html: html(b.md.replace(/^#\s+.*\n?/, "")) };
     const par = ev.casos!.pares.find((p) => p.caso === b.id || p.variante === b.id)!;
@@ -717,6 +718,7 @@ export function casosDeMateria(m: Materia, idioma = original()): { bloques: Bloq
       enunciado: html(b.enunciado),
       preguntas: b.preguntas,
       comparar: html(b.comparar),
+      consigna: originales.get(b.id),
       ...(par.caso === b.id ? { variante: par.variante } : { de: par.caso }),
     };
   });

@@ -17,7 +17,7 @@ export interface ReglaEvaluacion {
   /** Si tiene verdadero o falso. */
   verdaderoFalso: boolean;
   /** Los pares de caso y variante. Vacío si no tiene casos. */
-  pares: { caso: string; variante: string }[];
+  pares: { caso: string; variante: string; consigna_incierta?: string[] }[];
   /** Los criterios de la lista, con los números de sus casillas (ver estructuraDeLista en tools/casos.mjs). */
   criterios: { logrado: number[]; destacado: number[] }[];
   /** Los criterios esenciales, por su posición en criterios (desde 0). */

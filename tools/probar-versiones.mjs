@@ -110,7 +110,7 @@ async function probar(navegador, base, pre, width, caso) {
   const DIA = 86_400_000, hace = (dias) => new Date(Date.now() - dias * DIA).toISOString();
   const DICE = {
     anterior: en ? "Test passed\u00a0· class 1. What was added later hasn’t been assessed." : "Prueba aprobada\u00a0· clase 1. Lo que se sumó después no está evaluado.",
-    desconocida: en ? /Test passed\. We don’t know/ : /Prueba aprobada\. No sabemos con qué versión/,
+    desconocida: en ? /Test passed\. There’s no record of which version you took, so what’s in it today may not have been assessed\./ : /Prueba aprobada\. No quedó registrado con qué versión, así que lo de hoy puede no estar evaluado\./,
     actual: en ? "You can take the current test if you like. If you don’t pass, you keep what you already have." : "Si querés, podés hacer la prueba actual. Si no la aprobás, no perdés lo que ya tenés.",
     cambio: en ? "A box was added after you did this criterion." : "Se sumó una casilla después de que hiciste este criterio.",
     cambios: en ? "2 boxes were added after you did this criterion." : "Se sumaron 2 casillas después de que hiciste este criterio.",
@@ -202,11 +202,13 @@ async function probar(navegador, base, pre, width, caso) {
   await ir(B, EVALUARTE);
   const niveles = (p) => p.locator("#lista-resultado tbody tr td:nth-of-type(1)").allTextContents();
   assert.deepEqual(await niveles(B), [en ? "achieved" : "logrado", DICE.cambio + DICE.noCambia], `${caso}: los niveles del intento de antes`);
-  /** A 320 px, la tabla de los niveles entra en su recuadro. */
+  /** En un celu de cualquier ancho, la tabla de los niveles entra en su recuadro. */
   const entra = async (p, que) => {
-    await p.setViewportSize({ width: 320, height: 800 });
-    const [borde, tabla] = await Promise.all(["#lista-resultado", "#lista-resultado table"].map((x) => p.locator(x).evaluate((e) => e.getBoundingClientRect().right)));
-    assert.ok(tabla <= borde - 8, `${caso}: ${que}: a 320 px, la tabla de los niveles se sale del recuadro: ${tabla} de ${borde}`);
+    for (const ancho of [320, 375, 416, 430, 480, 481, 540]) {
+      await p.setViewportSize({ width: ancho, height: 800 });
+      const [borde, tabla] = await Promise.all(["#lista-resultado", "#lista-resultado table"].map((x) => p.locator(x).evaluate((e) => e.getBoundingClientRect().right)));
+      assert.ok(tabla <= borde - 8, `${caso}: ${que}: a ${ancho} px, la tabla de los niveles se sale del recuadro: ${tabla} de ${borde}`);
+    }
     await p.setViewportSize({ width, height: 800 });
   };
   await entra(B, "una casilla");

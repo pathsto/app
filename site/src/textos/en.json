@@ -689,13 +689,21 @@
       },
       "suficienteParcial": "What has been taught so far is at “achieved” or “outstanding”. To pass the {{tramo}}, the criteria that have no classes yet count too.",
       "fuera": "no classes yet",
-      "cambio": "changed later",
-      "sueltas": "These sentences are for boxes that are no longer on the list:"
+      "cambio": {
+        "one": "A box was added after you did this criterion.",
+        "other": "{n} boxes were added after you did this criterion."
+      },
+      "cambioAprobado": "Your pass doesn’t change.",
+      "sueltas": {
+        "one": "This sentence is for a box that is no longer on the list:",
+        "other": "These sentences are for boxes that are no longer on the list:"
+      }
     },
     "vf": {
       "version": {
         "anterior": { "one": "Test passed\u00a0· class {clases}. What was added later hasn’t been assessed.", "other": "Test passed\u00a0· classes {clases}. What was added later hasn’t been assessed." },
         "sinClases": "Test passed with an earlier version. What was added later hasn’t been assessed.",
+        "mas": "Test passed with an earlier version.",
         "desconocida": "Test passed. We don’t know which version it was, so today’s content may not have been assessed.",
         "actual": "You can take the current test if you like. If you don’t pass, you keep what you already have."
       },

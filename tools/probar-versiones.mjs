@@ -112,7 +112,12 @@ async function probar(navegador, base, pre, width, caso) {
     anterior: en ? "Test passed\u00a0· class 1. What was added later hasn’t been assessed." : "Prueba aprobada\u00a0· clase 1. Lo que se sumó después no está evaluado.",
     desconocida: en ? /Test passed\. We don’t know/ : /Prueba aprobada\. No sabemos con qué versión/,
     actual: en ? "You can take the current test if you like. If you don’t pass, you keep what you already have." : "Si querés, podés hacer la prueba actual. Si no la aprobás, no perdés lo que ya tenés.",
-    cambio: en ? "changed later" : "cambió después",
+    cambio: en ? "A box was added after you did this criterion." : "Se sumó una casilla después de que hiciste este criterio.",
+    cambios: en ? "2 boxes were added after you did this criterion." : "Se sumaron 2 casillas después de que hiciste este criterio.",
+    noCambia: en ? " Your pass doesn’t change." : " Tu aprobado no cambia.",
+    suelta: en ? "This sentence is for a box that is no longer on the list:" : "Esta frase es de una casilla que ya no está en la lista:",
+    sueltas: en ? "These sentences are for boxes that are no longer on the list:" : "Estas frases son de casillas que ya no están en la lista:",
+    mas: en ? "Test passed with an earlier version." : "Prueba aprobada con una versión anterior.",
   };
   const pagina = async (contexto, sitio = "hoy") => {
     const page = await contexto.newPage();
@@ -194,12 +199,35 @@ async function probar(navegador, base, pre, width, caso) {
   // El intento de antes, con la lista de hoy: lo que mide igual queda logrado y lo que sumó una casilla, sin juzgar.
   await ir(B, EVALUARTE);
   const niveles = (p) => p.locator("#lista-resultado tbody tr td:nth-of-type(1)").allTextContents();
-  assert.deepEqual(await niveles(B), [en ? "achieved" : "logrado", DICE.cambio], `${caso}: los niveles del intento de antes`);
+  assert.deepEqual(await niveles(B), [en ? "achieved" : "logrado", DICE.cambio + DICE.noCambia], `${caso}: los niveles del intento de antes`);
   await B.setViewportSize({ width: 320, height: 800 });
   const [borde, tabla] = await Promise.all(["#lista-resultado", "#lista-resultado table"].map((x) => B.locator(x).evaluate((e) => e.getBoundingClientRect().right)));
   assert.ok(tabla <= borde - 8, `${caso}: a 320 px, la tabla de los niveles se sale del recuadro: ${tabla} de ${borde}`);
   await B.setViewportSize({ width, height: 800 });
   await C.context().close();
+
+  // Sin haber aprobado, no habla del aprobado. Al aprobar en otra pestaña o dispositivo, lo suma sin recargar.
+  const N = await abrir({ [`${CLAVE}:intentos`]: APROBO[`${CLAVE}:intentos`] });
+  await ir(N, EVALUARTE);
+  assert.equal((await niveles(N))[1], DICE.cambio, `${caso}: sin aprobar`);
+  await N.evaluate(([k, v]) => { localStorage.setItem(k, JSON.stringify(v)); dispatchEvent(new Event("gufa:avance")); }, [CLAVE, APROBO[CLAVE]]);
+  assert.equal((await niveles(N))[1], DICE.cambio + DICE.noCambia, `${caso}: aprobó con la página abierta`);
+  // Con otra historia, cambiada en la página: se sumaron dos casillas y a la prueba solo se le sacó algo.
+  await N.route(`**/${EVALUARTE}`, async (ruta) => {
+    const r = await ruta.fetch(), html = await r.text();
+    await ruta.fulfill({ response: r, body: html.replace(/data-regla="([^"]*)"/, (_, x) => {
+      const regla = JSON.parse(x.replaceAll("&quot;", '"').replaceAll("&#34;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&")), [antes, hoy] = regla.posiciones.versiones;
+      antes.criterios[1].logrado = ["c05"];
+      Object.assign(antes.prueba, { criterios: [...hoy.prueba.criterios, "vf-sacado"], clases: hoy.prueba.clases, sorteados: 1 });
+      return `data-regla="${JSON.stringify(regla).replaceAll("&", "&amp;").replaceAll('"', "&quot;")}"`;
+    }) });
+  });
+  await N.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [`${CLAVE}:borrador`, { caso: "A", confianza: [], marcadas: [4], frases: { 4: frase(4) }, sueltas: ["otra frase"] }]);
+  await ir(N, EVALUARTE);
+  assert.equal((await niveles(N))[1], DICE.cambios + DICE.noCambia, `${caso}: dos casillas`);
+  assert.equal(await N.locator("#vf-version").textContent(), `${DICE.mas} ${DICE.actual}`, `${caso}: a la prueba solo se le sacó algo`);
+  assert.equal(await N.locator("#lista-sueltas p").textContent(), DICE.sueltas, `${caso}: dos frases sin casilla`);
+  await N.context().close();
 
   // La prueba de hoy: desaprobarla no saca nada y aprobarla saca el aviso, con lo aprobado de antes como estaba.
   await rendir(A, false);
@@ -225,6 +253,7 @@ async function probar(navegador, base, pre, width, caso) {
   await ir(E, EVALUARTE);
   assert.deepEqual(await frases(E), ["", frase(0), "", "", frase(3)], `${caso}: las frases del borrador`);
   assert.deepEqual(await E.locator("#lista-sueltas li").allTextContents(), [frase(4)], `${caso}: la que ya no tiene casilla`);
+  assert.equal(await E.locator("#lista-sueltas p").textContent(), DICE.suelta, `${caso}: una sola frase sin casilla`);
   assert.deepEqual([await E.locator("#lista-caso").inputValue(), await E.locator("[data-casilla]:checked").count()], ["A", 2], `${caso}: el caso y las marcas`);
   assert.ok(await E.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: el borrador se desborda`);
   // Una pestaña que quedó abierta con la página de antes escribe en su borrador, y la de hoy en el suyo.

@@ -2,8 +2,10 @@
 // lista, qué aprobación se guarda y qué se avisa de la prueba. La entrada de cada versión la arma tools/versiones.mjs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import { datosDe, faltaParaAprobar, marcasNuevas, recortarIntentos } from "../site/src/lib/aprobacion.ts";
 import { evidenciaCasos, resultadosCasos } from "../site/src/lib/repaso.ts";
+import { crearTraductor } from "../site/src/lib/traductor.ts";
 import { avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, posicionesPara, reglaDeVersion, textoAvisoPrueba, versionDelBorrador, versionesDePrueba } from "../site/src/lib/versiones.ts";
 
 /** Una versión con criterios escritos como «c01 c02 | c03»: logrado y destacado. */
@@ -24,18 +26,19 @@ const HECHO = [intento("A", 2, [0, 1, 2]), intento("A2", 3, [0, 1, 2])];
 const V1 = v("1", ["c01 c02", "c03"]);
 
 test("insertar, mover, sacar y reemplazar una casilla: cada intento sigue apuntando a la suya", () => {
-  const marcadas = (v2, i = HECHO[0]) => { const r = regla([V1, v2]); const [x] = intentosDeHoy(r, [i]); return [Object.keys(x.casillas).map((k) => v2.ids[k]), x.cambiados ?? []]; };
-  assert.deepEqual(marcadas(v("2", ["c04 c01 c02", "c03"])), [["c01", "c02", "c03"], [0]], "insertar: el primero pide algo más que ese día");
-  assert.deepEqual(marcadas(v("2", ["c03", "c02 c01"])), [["c03", "c02", "c01"], []], "mover");
-  assert.deepEqual(marcadas(v("2", ["c01", "c03"])), [["c01", "c03"], []], "sacar");
-  assert.deepEqual(marcadas(v("2", ["c01 c04", "c03"])), [["c01", "c03"], [0]], "reemplazar");
-  assert.deepEqual(marcadas(v("2", ["c01 c02 | c04", "c03"])), [["c01", "c02", "c03"], []], "una de destacado no cambia lo logrado");
+  const marcadas = (v2, i = HECHO[0]) => { const r = regla([V1, v2]); const [x] = intentosDeHoy(r, [i]); return [Object.keys(x.casillas).map((k) => v2.ids[k]), x.cambiados ?? {}]; };
+  assert.deepEqual(marcadas(v("2", ["c04 c01 c02", "c03"])), [["c01", "c02", "c03"], { 0: 1 }], "insertar: el primero pide algo más que ese día");
+  assert.deepEqual(marcadas(v("2", ["c03", "c02 c01"])), [["c03", "c02", "c01"], {}], "mover");
+  assert.deepEqual(marcadas(v("2", ["c01", "c03"])), [["c01", "c03"], {}], "sacar");
+  assert.deepEqual(marcadas(v("2", ["c01 c04", "c03"])), [["c01", "c03"], { 0: 1 }], "reemplazar");
+  assert.deepEqual(marcadas(v("2", ["c04 c01 c02 c05", "c06 c07 c08"])), [["c01", "c02"], { 0: 2, 1: 3 }], "cuántas se sumaron a cada criterio");
+  assert.deepEqual(marcadas(v("2", ["c01 c02 | c04", "c03"])), [["c01", "c02", "c03"], {}], "una de destacado no cambia lo logrado");
   // Lo que ya estaba flojo sigue flojo, aunque además se sume algo.
-  assert.deepEqual(marcadas(v("2", ["c04 c01 c02", "c03"]), intento("A", 2, [0, 2])), [["c01", "c03"], []]);
+  assert.deepEqual(marcadas(v("2", ["c04 c01 c02", "c03"]), intento("A", 2, [0, 2])), [["c01", "c03"], {}]);
   // Una que era de destacado, o de otro criterio, ese día no se pedía ahí. Si igual la marcó, cuenta.
-  assert.deepEqual(intentosDeHoy(regla([v("1", ["c01 | c02"]), v("2", ["c01 c02"])]), [intento("A", 2, [0])])[0].cambiados, [0], "de destacado a logrado");
+  assert.deepEqual(intentosDeHoy(regla([v("1", ["c01 | c02"]), v("2", ["c01 c02"])]), [intento("A", 2, [0])])[0].cambiados, { 0: 1 }, "de destacado a logrado");
   assert.equal(intentosDeHoy(regla([v("1", ["c01 | c02"]), v("2", ["c01 c02"])]), [intento("A", 2, [0, 1])])[0].cambiados, undefined, "y la tenía");
-  assert.deepEqual(intentosDeHoy(regla([v("1", ["c01 c02", "c03 c04"]), v("2", ["c01", "c02 c03 c04"])]), [intento("A", 2, [0, 2, 3])])[0].cambiados, [1], "de un criterio a otro");
+  assert.deepEqual(intentosDeHoy(regla([v("1", ["c01 c02", "c03 c04"]), v("2", ["c01", "c02 c03 c04"])]), [intento("A", 2, [0, 2, 3])])[0].cambiados, { 1: 1 }, "de un criterio a otro");
   // El intento guardado no se toca, y uno de la versión de hoy se lee tal cual.
   const r = regla([V1, v("2", ["c04 c01 c02", "c03"])]), nuevo = intento("A", 9, [0, 1, 2, 3], "2");
   assert.equal(intentosDeHoy(r, [nuevo])[0], nuevo);
@@ -164,6 +167,30 @@ test("la prueba de antes: qué cubría, y qué lo actualiza", () => {
   const casos = [intento("A", 2, [0, 1, 2, 3]), intento("A2", 3, [0, 1, 2, 3])];
   assert.deepEqual(aprobada(INTRO, [vieja], casos).falta, []);
   assert.deepEqual(aprobada(INTRO, [vieja], []).falta, ["casos"]);
+});
+
+test("una versión que medía todo lo de hoy y algo más: lo dice sin hablar de lo que se sumó", () => {
+  const pide = (criterios, n, mas = {}) => ({ prueba: { total: n, aprueba: n - 1, minimo_por_criterio: 1, criterios: criteriosVf(criterios), clases: clases(criterios), ...mas } });
+  const r = regla([v("1", ["c01"], pide(3, 6)), v("2", ["c01"], pide(1, 2)), v("3", ["c01"], pide(2, 4)), v("4", ["c01"], pide(2, 4, { minimo_por_criterio: 2 }))]);
+  assert.deepEqual(avisoDePrueba(r, [prueba(6, 5)], []), { tipo: "mas" }, "solo se sacó");
+  assert.deepEqual(avisoDePrueba(r, [prueba(2, 1)], []), { tipo: "anterior", clases: [1] }, "se sumó");
+  assert.deepEqual(avisoDePrueba(r, [prueba(2, 1), prueba(6, 5), prueba(20, 16)], []), { tipo: "mas" }, "vale la que más medía");
+  assert.equal(avisoDePrueba(r, [prueba(6, 5), prueba(4, 3, { version: "3" })], []), undefined, "si solo cambió el mínimo, no hay aviso");
+});
+
+test("los textos de lo que cambió, en los dos idiomas", () => {
+  const de = (i) => crearTraductor(i, JSON.parse(readFileSync(new URL(`../site/src/textos/${i}.json`, import.meta.url), "utf8")));
+  const dice = (i) => [...[1, 2].map((n) => de(i)("evaluarte.lista.cambio", { n })), de(i)("evaluarte.lista.cambioAprobado"), ...[1, 2].map((n) => de(i)("evaluarte.lista.sueltas", { n })), ...[{ tipo: "anterior", clases: [] }, { tipo: "mas" }].map((a) => textoAvisoPrueba(de(i), a))];
+  assert.deepEqual(dice("es"), [
+    "Se sumó una casilla después de que hiciste este criterio.", "Se sumaron 2 casillas después de que hiciste este criterio.", "Tu aprobado no cambia.",
+    "Esta frase es de una casilla que ya no está en la lista:", "Estas frases son de casillas que ya no están en la lista:",
+    "Prueba aprobada con una versión anterior. Lo que se sumó después no está evaluado.", "Prueba aprobada con una versión anterior.",
+  ]);
+  assert.deepEqual(dice("en"), [
+    "A box was added after you did this criterion.", "2 boxes were added after you did this criterion.", "Your pass doesn’t change.",
+    "This sentence is for a box that is no longer on the list:", "These sentences are for boxes that are no longer on the list:",
+    "Test passed with an earlier version. What was added later hasn’t been assessed.", "Test passed with an earlier version.",
+  ]);
 });
 
 test("la versión de la prueba queda en la aprobación, y al recortar no se pierde la de ninguna", () => {

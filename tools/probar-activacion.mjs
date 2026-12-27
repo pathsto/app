@@ -302,7 +302,7 @@ async function probar(navegador, base, pre, width, caso) {
   await D.evaluate((k) => {
     const { criterios, pares: [{ caso, variante }] } = JSON.parse(document.querySelector("[data-regla]").dataset.regla);
     const casillas = Object.fromEntries(criterios.flatMap((c) => c.logrado).map((n) => [n, "porque sí"]));
-    localStorage.setItem(k, JSON.stringify({ intentos: [caso, variante].map((c, i) => ({ id: `intento-${c}`, caso: c, fecha: new Date(Date.now() - (5 - i * 2) * 86_400_000).toISOString(), casillas, confianza: [] })) }));
+    localStorage.setItem(k, JSON.stringify({ intentos: [caso, variante].map((c, i) => ({ id: `intento-${c}`, caso: c, fecha: new Date(Date.now() - (5 - i * 2) * 86_400_000).toISOString(), casillas, confianza: [], cubre: "todo" })) }));
   }, `${EVALUACION}:intentos`);
   await rendir(D, true);
   assert.ok((await guardado(D))[`${EVALUACION}:aprobada`], `${caso}: la pasó`);
@@ -315,7 +315,8 @@ async function probar(navegador, base, pre, width, caso) {
   await version(D, "evaluacion-algunas-con");
   await ir(D, "mi-avance/");
   await D.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
-  await cambio(D, "evaluacion-algunas-con", AVISOS.nueva, [4]);
+  // Aprobó una que cubría el tramo entero: en el otro camino también lo conserva, aunque ahora cubra solo dos clases.
+  await cambio(D, "evaluacion-algunas-con", AVISOS.nueva, [4], { otro: ["aprobada", "disponible"] });
   assert.deepEqual(await marca(D), alTerminar, `${caso}: la aprobación por las clases no cambia`);
   // Sin nada que avisar, dice que puede hacer las clases que quedan solo si queda alguna. Si pedía una sola clase, no le habla de otras.
   const [una, varias] = en ? ["you finished the class you needed to pass it.", "you finished the classes you needed to pass it."] : ["terminaste la clase que pedía para aprobarlo.", "terminaste las clases que pedía para aprobarlo."];

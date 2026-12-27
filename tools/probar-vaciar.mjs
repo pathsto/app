@@ -334,6 +334,27 @@ async function probarVersiones(navegador, pre, width, caso) {
     assert.deepEqual(errores, [], caso);
     await Promise.all([A, B].map((p) => p.context().close()));
   }
+  // Lo que dejó el sitio de antes de las marcas: la nueva vacía y el de la anterior, ya guardado en un intento, en su clave.
+  const { errores, abrir, frase, ver } = ayudas(navegador, pre, width, `${caso}, sin marcas`), A = await abrir();
+  await A.context().addCookies([{ name: "version", value: "2", url: base }]);
+  const vacio = { caso: "", consignas: {}, confianza: [], marcadas: [], frases: {} };
+  await A.evaluate(([k, x, y]) => { localStorage.setItem(k, x); localStorage.setItem(`${k}:2`, y); }, [`${BASE}:borrador`, JSON.stringify({ ...vacio, marcadas: [0], frases: { 0: "ya guardado" } }), JSON.stringify(vacio)]);
+  await A.reload();
+  await ver(A, "al abrir", "");
+  await frase(A).fill("n");
+  await ver(A, "con la primera letra", "n");
+  await A.locator("#lista-vaciar").click();
+  await ver(A, "vaciada", "");
+  // Mientras la nueva muestra el de la anterior, se entera de lo que escribe una pestaña con la página de antes.
+  await A.evaluate(([k, x]) => { localStorage.clear(); localStorage.setItem(k, x); }, [`${BASE}:borrador`, JSON.stringify({ ...vacio, marcadas: [0], frases: { 0: "hola" } })]);
+  await A.reload();
+  await ver(A, "el de la anterior", "hola");
+  const otra = await A.context().newPage();
+  await otra.goto(`${base}${pre}/mi-avance/`);
+  await otra.evaluate(([k, x]) => localStorage.setItem(k, x), [`${BASE}:borrador`, JSON.stringify({ ...vacio, marcadas: [0], frases: { 0: "hola, y más" } })]);
+  await ver(A, "se entera", "hola, y más");
+  assert.deepEqual(errores, [], caso);
+  await A.context().close();
   console.log(`ok ${caso}: al cambiar de versión, lo vaciado no vuelve y lo que no se había visto queda aparte`);
 }
 

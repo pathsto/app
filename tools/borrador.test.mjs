@@ -805,6 +805,62 @@ test("entre versiones: el que ya había pasado a la nueva con un sitio que no de
   }
 });
 
+test("entre versiones: lo que ya se vació o se guardó en la nueva con un sitio que no dejaba marcas no reaparece", () => {
+  const main = { [K]: JSON.stringify(con("ya guardado")), [K2]: JSON.stringify(VACIO) };
+  // En un solo dispositivo, al escribir la primera letra y al vaciar.
+  const uno = conVersiones(main), x = uno.abrir(2);
+  x.escribe("n");
+  assert.deepEqual(uno.ve, ["n", []]);
+  x.vacia();
+  assert.deepEqual(uno.ve, ["", []]);
+  // En dos: b no toca nada. a ya había sincronizado con eso, o no.
+  for (const antes of [true, false]) for (const [orden, en] of ORDENES) {
+    const n = nube(), a = conVersiones(antes ? main : {}), b = conVersiones(main);
+    if (antes) { n.avance = { ...main }; a.sincroniza(n); }
+    const y = a.abrir(2);
+    y.escribe("n");
+    y.vacia();
+    calma(n, ...en(a, b));
+    for (const d of [a, b]) assert.deepEqual(d.ve, ["", []], `${antes} ${orden}`);
+  }
+  // Con tres versiones, los dos primeros de ese sitio.
+  for (const que of ["escribe", "vacia"]) {
+    const m = new Map([[K, JSON.stringify(con("uno"))], [K2, JSON.stringify(con("lo corregí"))]]), guardado = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k), claves: () => [...m.keys()] };
+    const p = borradorLocal(`${K}:3`, { guardado, anteriores: [{ version: "", pasar: sinQuien }, { version: "2", pasar: sinQuien }] });
+    assert.deepEqual(p.apartes(), []);
+    que === "escribe" ? p.editar(con("lo corregí y sigo")) : p.vaciar(con("lo corregí"));
+    assert.deepEqual(p.apartes(), [], que);
+  }
+});
+
+test("entre versiones: lo que dejó ese sitio en el servidor se marca al bajarlo, y solo el de la anterior", () => {
+  const n = { avance: { [K]: JSON.stringify(con("uno")), [K2]: JSON.stringify(con("lo corregí")) } }, a = conVersiones();
+  a.abrir(2).escribe("de a");
+  a.sincroniza(n);
+  assert.deepEqual(a.ve, ["de a", ["lo corregí"]]);
+  assert.deepEqual([...a.m.keys()].filter((k) => k.includes(":resuelto:")).map((k) => k.split(":resuelto:")[1].split(":")[0]), [""]);
+});
+
+test("entre versiones: con tres, uno sin id que nadie pasó se ve si la siguiente ya la escribió un sitio que deja marcas", () => {
+  const m = new Map(), guardado = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k), claves: () => [...m.keys()] };
+  borradorLocal(K2, { guardado, anteriores: [{ version: "", pasar: sinQuien }] }).editar(con("en la 2"));
+  m.set(K, JSON.stringify(con("de una pestaña")));
+  const p = borradorLocal(`${K}:3`, { guardado, anteriores: [{ version: "", pasar: sinQuien }, { version: "2", pasar: sinQuien }] });
+  assert.deepEqual(p.apartes().map((x) => x.borrador.frases[1]), ["de una pestaña"]);
+  p.editar(con("en la 3"));
+  assert.deepEqual(p.apartes().map((x) => x.borrador.frases[1]), ["de una pestaña"]);
+});
+
+test("entre versiones: lo que escribe una pestaña con la página de main después de vaciar en la nueva se ve aparte, también al sincronizar", () => {
+  const n = nube(), a = conVersiones(), b = conVersiones();
+  a.abrir(1).escribe("hola");
+  a.abrir(2).vacia();
+  a.m.set(K, JSON.stringify(con("de la pestaña")));
+  assert.deepEqual(a.ve, ["", ["de la pestaña"]]);
+  calma(n, a, b);
+  for (const d of [a, b]) assert.deepEqual(d.ve, ["", ["de la pestaña"]]);
+});
+
 test("entre versiones: si no hay lugar para la marca, vaciar no borra el de la anterior, y vaciar solo acá no lo muestra aparte", () => {
   const m = new Map([[K, JSON.stringify(con("hola"))]]);
   const guardado = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => { if (k.includes(":vaciado:")) throw new Error("lleno"); m.set(k, v); }, removeItem: (k) => void m.delete(k), claves: () => [...m.keys()] };

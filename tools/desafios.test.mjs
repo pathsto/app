@@ -1,12 +1,13 @@
 // El contrato de los desafíos que se validan con un asistente (docs/formato.md), sobre una copia de la carrera de ejemplo.
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { raiz } from "./carrera.mjs";
-import { conAsistente, TOPE_VALIDADOR } from "./desafios.mjs";
-import { DESAFIO, desafioConAsistente, pregunta } from "./fixtures/desafio-asistente.mjs";
+import { archivosParaBajar, conAsistente, TOPE_VALIDADOR } from "./desafios.mjs";
+import { DESAFIO, desafioConAsistente, enIngles, pregunta } from "./fixtures/desafio-asistente.mjs";
 import { validarContenido } from "./validar.mjs";
 import { juntar } from "../site/src/lib/llevar.ts";
 import { nuevoLogrado, ultimoLogrado } from "../site/src/lib/logrado.ts";
@@ -53,6 +54,12 @@ test("los errores de un desafío con asistente", (t) => {
     [datos((d) => { d.archivos = ["../tramo.json"]; }), /desafio\.json: archivos nombra "\.\.\/tramo\.json", y un archivo de trabajo va suelto/],
     [(x) => x.escribir("año 1.csv", "a"), /: hay año 1\.csv, y un archivo de trabajo va suelto en la carpeta y se llama/],
     [(x) => { x.escribir("papeles.en.txt", "a"); x.json("desafio.json", (d) => { d.archivos = ["papeles.en.txt"]; }); }, /archivos nombra papeles\.en\.txt, que es una traducción: se nombra papeles\.txt/],
+    [(x) => { symlinkSync("/etc/hostname", x.en("datos.csv")); x.json("desafio.json", (d) => { d.archivos = ["datos.csv"]; }); }, /datos\.csv: es un enlace simbólico, y va el archivo$/],
+    [(x) => { x.escribir("datos.csv", "a"); symlinkSync("../../tramo.json", x.en("datos.en.csv")); x.json("desafio.json", (d) => { d.archivos = ["datos.csv"]; }); }, /datos\.en\.csv: es un enlace simbólico/],
+    [(x) => { x.escribir("datos.csv", Buffer.alloc(5 * 1024 * 1024 + 60_000)); x.json("desafio.json", (d) => { d.archivos = ["datos.csv"]; }); }, /datos\.csv: pesa 5\.1 MB, y el tope es 5$/],
+    [(x) => { x.escribir("ver.html", "<p>"); x.json("desafio.json", (d) => { d.archivos = ["ver.html"]; }); }, /ver\.html: es una página web/],
+    [(x) => { x.escribir("ver.htm", "<p>"); x.json("desafio.json", (d) => { d.archivos = ["ver.htm"]; }); }, /ver\.htm: es una página web/],
+    [(x) => { x.escribir("datos.csv", "a"); x.json("desafio.json", (d) => { d.archivos = ["datos.csv"]; }); const c = resolve(x.en(".")), real = x.en("../../../../de-verdad"); renameSync(c, real); symlinkSync(real, c); }, /datos\.csv: la carpeta 01-contar-registros es un enlace simbólico/],
     [(x) => x.escribir("validador.md", " \n"), /validador\.md: está vacío$/],
     [(x) => x.texto("comparar.md", "Bien.\n", "\n"), /comparar\.en\.md: está vacío$/],
     [(x) => x.texto("consigna.md", "[Eso](/etc/hostname)\n"), /consigna\.md: enlaza a \/etc\/hostname, que queda fuera del repo$/],
@@ -88,7 +95,7 @@ test("lo que falta o quedó viejo en inglés: un aviso en un borrador, un error 
   for (const [cambiar, error] of [
     [(x) => x.json("desafio.en.json", (d) => { delete d.objetivos; }), /desafio\.json: el inglés está incompleto/],
     [(x) => x.json("desafio.en.json", (d) => { d.titulo = " "; }), /desafio\.json: el inglés está incompleto/],
-    [(x) => x.preguntas([pregunta("una")]), /autoevaluacion\.json: el inglés está incompleto/],
+    [(x) => x.preguntas([pregunta("una")], { una: {} }), /autoevaluacion\.json: el inglés está incompleto/],
   ]) {
     assert.deepEqual(validar(t, cambiar).errores, []);
     const { errores } = validar(t, (x) => { cambiar(x); publicado(x); });
@@ -103,6 +110,62 @@ test("lo que falta o quedó viejo en inglés: un aviso en un borrador, un error 
     const { errores } = validar(t, (x) => { cambiar(x); publicado(x); });
     assert.equal(errores.length, 1, errores.join("\n"));
     assert.match(errores[0], error);
+  }
+});
+
+test("las preguntas en los dos idiomas tienen los mismos ids, también en un borrador", (t) => {
+  const tres = ["una", "dos", "tres"].map((id) => pregunta(id)), con = (...ids) => (x) => x.preguntas(tres, Object.fromEntries(ids.map((id) => [id, enIngles])));
+  for (const estado of ["borrador", "revisada", "publicada"]) {
+    const errores = (cambiar) => validar(t, (x) => { cambiar(x); x.json("desafio.json", (d) => { d.estado = estado; }); }).errores;
+    assert.deepEqual(errores(con("una", "dos", "tres")), [], estado);
+    assert.deepEqual(errores(con("tres", "una", "dos")), [], `${estado}: el orden no importa`);
+    for (const [ids, dice] of [
+      [["una", "dos"], "faltan los ids tres"],
+      [["una", "dos", "tres", "cuatro"], "no son del original los ids cuatro"],
+      [["una", "dos", "otra"], "faltan los ids tres; no son del original los ids otra"],
+      [[], "faltan los ids una, dos, tres"],
+      // Se comparan tal cual: ni la mayúscula ni los espacios dan lo mismo.
+      [["Una", "dos", "tres "], 'faltan los ids una, tres; no son del original los ids Una, "tres "'],
+    ]) {
+      const suyos = errores(con(...ids)).filter((e) => e.includes("no tiene las mismas preguntas"));
+      assert.deepEqual(suyos, [`${D}/autoevaluacion.en.json: no tiene las mismas preguntas que autoevaluacion.json; ${dice}`], estado);
+    }
+  }
+  assert.match(validar(t, (x) => { con("una")(x); x.json("autoevaluacion.en.json", (d) => { delete d.preguntas; }); }).errores.join(), /faltan los ids una, dos, tres/, "sin ninguna pregunta");
+  // Se miran todas las traducciones, y no solo la primera.
+  const conPortugues = (...ids) => validar(t, (x) => {
+    con("una", "dos", "tres")(x);
+    x.escribir("autoevaluacion.pt.json", readFileSync(x.en("autoevaluacion.en.json"), "utf8"));
+    x.json("autoevaluacion.pt.json", (d) => { d.preguntas = Object.fromEntries(ids.map((id) => [id, enIngles])); });
+    x.json("../../../../camino.json", (c) => { c.idiomas = ["es", "en", "pt"]; });
+  }).errores;
+  assert.deepEqual(conPortugues("tres", "dos", "una"), []);
+  assert.deepEqual(conPortugues("una", "dos"), [`${D}/autoevaluacion.pt.json: no tiene las mismas preguntas que autoevaluacion.json; faltan los ids tres`]);
+  // Un original que se lee y no es un objeto no pasa por válido.
+  for (const mal of ["null", "0", "false", '""']) assert.deepEqual(validar(t, (x) => { con("una")(x); x.escribir("autoevaluacion.json", mal); }).errores.filter((e) => /autoevaluacion\.json: tendría que ser un objeto con las preguntas$/.test(e)).length, 1, mal);
+  // Sin uno de los dos archivos, o sin ninguno, todo sigue como estaba. Si no se puede leer, el error es ese y uno solo.
+  assert.deepEqual(validar(t, (x) => { con("una")(x); x.borrar("autoevaluacion.en.json"); }).errores, []);
+  assert.deepEqual(validar(t, (x) => { con("una")(x); x.borrar("autoevaluacion.json"); }).errores, []);
+  assert.deepEqual(validar(t).errores, []);
+  for (const mal of ["{", '{"original":"x","preguntas":[]}']) {
+    const { errores } = validar(t, (x) => { con("una")(x); x.escribir("autoevaluacion.en.json", mal); });
+    assert.deepEqual([errores.length, /mismas preguntas/.test(errores.join())], [1, false], errores.join("\n"));
+  }
+});
+
+test("el comando sale con error si los ids no son los mismos, y no dice que el contenido es válido", (t) => {
+  const correr = (...ids) => {
+    const dir = mkdtempSync(join(tmpdir(), "gufa-desafio-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    desafioConAsistente(dir).preguntas([pregunta("una"), pregunta("dos")], Object.fromEntries(ids.map((id) => [id, enIngles])));
+    return spawnSync(process.execPath, [join(raiz, "tools/validar.mjs"), dir], { env: { ...process.env, CAPSULAS: "", ATAJOS: "" }, encoding: "utf8" });
+  };
+  const bien = correr("dos", "una");
+  assert.deepEqual([bien.status, /Contenido válido/.test(bien.stdout)], [0, true], bien.stderr);
+  for (const ids of [["una"], ["una", "dos", "tres"], ["una", "tres"]]) {
+    const { status, stdout, stderr } = correr(...ids);
+    assert.deepEqual([status, /Contenido válido/.test(stdout + stderr)], [1, false], ids.join());
+    assert.match(stderr, /error: .*autoevaluacion\.en\.json: no tiene las mismas preguntas que autoevaluacion\.json; /);
   }
 });
 
@@ -154,4 +217,16 @@ test("«Lo logré»: vale lo último, y juntar no pierde ni pisa ninguna marca",
   assert.deepEqual([juntar(uno, dos), juntar(dos, uno), juntar(adelantada, uno)].map((x) => vale(x.avance)), [false, false, false]);
   assert.equal(vale(poner({}, true, dia(1), 11)), undefined);
   assert.equal(vale({ "gufa:camino:tramo/logrado:1:ayer": "si", "gufa:camino:tramo/logrado:1:2026-12-09T00:00:00.000Z": "quizás" }), undefined);
+});
+
+test("lo que se puede bajar de un desafío: lo declarado y su par en cada idioma, y nada más", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "desafio-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const f of ["comprobar.py", "comprobar.en.py", "comprobar.pt.py", "datos.csv", "consigna.md", "suelto.txt"]) writeFileSync(join(dir, f), f);
+  const bajar = (archivos, idiomas = ["en"]) => archivosParaBajar(dir, { archivos }, idiomas).map((a) => a.nombre);
+  assert.deepEqual(bajar(["comprobar.py", "datos.csv"]), ["comprobar.py", "comprobar.en.py", "datos.csv"]);
+  assert.deepEqual([bajar(undefined), bajar(["comprobar.py"], [])], [[], ["comprobar.py"]]);
+  // El armado no depende de que alguien haya validado antes.
+  symlinkSync("/etc/hostname", join(dir, "afuera.txt"));
+  for (const [f, error] of [["afuera.txt", /enlace simbólico/], ["../../etc/hostname", /va suelto en la carpeta/], [".oculto", /va suelto en la carpeta/]]) assert.throws(() => bajar([f]), error);
 });

@@ -1,24 +1,25 @@
 // Prueba en Chromium y WebKit la página de un desafío que se valida con un asistente (docs/formato.md): lo que se copia es el
-// archivo letra por letra y sin pedir nada a la red, los enlaces van al commit armado, sin JavaScript se lee todo, y «Lo logré»
+// archivo letra por letra y sin pedir nada a la red, los archivos de trabajo se bajan con sus bytes (como los sirve Cloudflare), los
+// demás enlaces van al commit armado, sin JavaScript se lee todo, y «Lo logré»
 // viaja con el archivo y con la llave sin cambiar la aprobación, «en curso», la actividad ni los contadores.
 // Arma aparte la carrera de ejemplo con su desafío 1 pasado a uno de esos (tools/fixtures/desafio-asistente.mjs).
 // No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan.
 // Uso: node tools/probar-asistente.mjs [carpeta con «contenido» y «dist» ya armados] [motor]
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
-import { createServer } from "node:http";
-import { extname, join, resolve } from "node:path";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { chromium, webkit } from "playwright";
 import { raiz } from "./carrera.mjs";
-import { frontmatter } from "./idiomas.mjs";
+import { frontmatter, huellaMd } from "./idiomas.mjs";
 import { apiFalsa } from "./fixtures/api-falsa.mjs";
+import { comoCloudflare } from "./fixtures/como-cloudflare.mjs";
 import { DESAFIO, desafioConAsistente, pregunta } from "./fixtures/desafio-asistente.mjs";
 
 const [armado, soloMotor] = process.argv.slice(2);
 const dir = armado ? resolve(armado) : mkdtempSync(join(raiz, "site", "dist-prueba-"));
-const CONTENIDO = join(dir, "contenido"), DIST = join(dir, "dist");
+const CONTENIDO = join(dir, "contenido"), DIST = join(dir, "dist"), UNO = "tramos/contar/desafios/02-un-archivo";
 const git = (...args) => execFileSync("git", ["-C", CONTENIDO, "-c", "user.name=Prueba", "-c", "user.email=prueba@example.org", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" }).trim();
 
 /** Palabras que están en un solo texto, para saber qué encuentra Explorar. */
@@ -29,14 +30,30 @@ function armar() {
   x.escribir("datos.csv", "a,b\n1,2\n");
   x.escribir("papeles.txt", "Hola\n");
   x.escribir("papeles.en.txt", "Hello\n");
-  x.json("desafio.json", (d) => { d.archivos = ["datos.csv", "papeles.txt"]; d.estado = "publicada"; });
-  const consigna = (titulo, ver) => `# ${titulo}\n\n${SOLO["consigna.md"]}: [${ver}](papeles.txt), [${ver}](./papeles.txt?plain=1#L1), <a class="z" href='papeles.txt'>${ver}</a>, [clase](../../clases/01-contar-renglones/clase.json) y [validar](validador.md).\n\n## Partes\n\n| Una columna bastante larga | Otra columna bastante larga | Y otra más |\n|---|---|---|\n| ${"dato ".repeat(12)} | ${"dato ".repeat(12)} | ${"dato ".repeat(12)} |\n`;
+  // Bytes que una conversión rompería: fin de línea de Windows, acentos, marca de orden de bytes y uno que no es UTF-8.
+  x.escribir("comprobar.py", Buffer.concat([Buffer.from("\ufeffprint('año')\r\n"), Buffer.from([0xff, 0x00, 0x0a])]));
+  x.escribir("comprobar.en.py", "print('year')\r\n");
+  // Uno que un navegador abriría y ejecutaría, si se lo mandaran con su tipo.
+  x.escribir("activo.xhtml", "<html xmlns='http://www.w3.org/1999/xhtml'><script>window.corrio = 1</script></html>");
+  x.json("desafio.json", (d) => { d.archivos = ["datos.csv", "papeles.txt", "comprobar.py", "activo.xhtml"]; d.estado = "publicada"; });
+  const consigna = (titulo, ver) => `# ${titulo}\n\n${SOLO["consigna.md"]}: [${ver}](papeles.txt), [${ver}](../01-contar-registros/papeles.txt?plain=1#L1), <a class="z" download="otro.txt" href='papeles.txt'>${ver}</a>, [datos](dat%6Fs.csv), [clase](../../clases/01-contar-renglones/clase.json) y [validar](validador.md).\n\n## Partes\n\n| Una columna bastante larga | Otra columna bastante larga | Y otra más |\n|---|---|---|\n| ${"dato ".repeat(12)} | ${"dato ".repeat(12)} | ${"dato ".repeat(12)} |\n`;
   x.texto("consigna.md", consigna("Contar", "los papeles"), consigna("Count", "the papers"));
   // Lo que puede romper la copia: renglones vacíos al principio, espacios al final, HTML, el cierre del cuadro y signos.
   const validador = (saludo) => `\n\n${saludo} ${SOLO["validador.md"]}  \n\n<b>no es negrita</b> </textarea> &amp; «ñ» “x” 🙂\n\n\`\`\`text\n  con   espacios\n\ty tabulación\n\`\`\`\n\nFin.\n\n`;
   x.texto("validador.md", validador("Validá"), validador("Check"));
   x.texto("comparar.md", `# Para comparar\n\n## Resultados\n\nSon tres: ${SOLO["comparar.md"]}. Volvé a la [consigna](consigna.md).\n`, `# To compare\n\n## Results\n\nThree: ${SOLO["comparar.md"]}. Back to the [assignment](consigna.md).\n`);
   x.preguntas([pregunta("una"), pregunta("dos", { enunciado: "¿Y cuántos quedan?", explicacion: "Quedan dos.", correcta: 0 })], { una: { enunciado: "How many records are there?", explicacion: "There are three.", opciones: ["Two", "Three"] }, dos: { enunciado: "And how many are left?", explicacion: "There are two.", opciones: ["Two", "Three"] } });
+  // Otro desafío del mismo tramo, con un solo archivo de trabajo.
+  const uno = join(CONTENIDO, UNO), tramo = join(CONTENIDO, "tramos/contar/tramo.json"), plan = JSON.parse(readFileSync(tramo, "utf8"));
+  cpSync(join(CONTENIDO, DESAFIO), uno, { recursive: true });
+  for (const f of ["datos.csv", "papeles.txt", "papeles.en.txt", "activo.xhtml", "autoevaluacion.json", "autoevaluacion.en.json"]) rmSync(join(uno, f));
+  for (const [f, es, en] of [["consigna.md", "Leé el programa.", "Read the program."], ["validador.md", "Revisá.", "Check."], ["comparar.md", "Listo.", "Done."]]) {
+    writeFileSync(join(uno, f), `${es}\n`);
+    writeFileSync(join(uno, f.replace(".md", ".en.md")), `---\noriginal: ${huellaMd(`${es}\n`)}\n---\n${en}\n`);
+  }
+  writeFileSync(join(uno, "desafio.json"), JSON.stringify({ ...JSON.parse(readFileSync(join(uno, "desafio.json"), "utf8")), id: "contar/desafio-02", clases: ["contar/03"], archivos: ["comprobar.py"] }));
+  Object.assign(plan.desafios[1], { clases: [3], carpeta: "02-un-archivo" });
+  writeFileSync(tramo, JSON.stringify(plan));
   git("init", "-q");
   git("add", "-A");
   git("commit", "-qm", "ficticio");
@@ -49,19 +66,20 @@ let srv;
 try {
   if (!existsSync(DIST)) armar();
   if (soloMotor !== "armar") {
-    const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json", ".wasm": "application/wasm" };
-    srv = createServer((req, res) => {
-      let f = join(DIST, decodeURIComponent(new URL(req.url, "http://x").pathname));
-      if (existsSync(f) && statSync(f).isDirectory()) f = join(f, "index.html");
-      if (!f.startsWith(DIST) || !existsSync(f)) return res.writeHead(404).end();
-      res.writeHead(200, { "content-type": TIPOS[extname(f)] ?? "application/octet-stream" });
-      createReadStream(f).pipe(res);
-    });
-    await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
+    srv = await comoCloudflare(DIST);
+    // Las descargas: solo las declaradas y su par en inglés, como adjunto, sin decir qué son y con los mismos bytes.
+    const EN_SITIO = "/medios/desafios/ejemplo/contar/01/", publicadas = ["activo.xhtml", "comprobar.en.py", "comprobar.py", "datos.csv", "papeles.en.txt", "papeles.txt"], bajables = readdirSync(join(DIST, "medios/desafios"), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => relative(join(DIST, "medios/desafios"), join(e.parentPath, e.name)));
+    assert.deepEqual(bajables.sort(), [...publicadas.map((f) => `ejemplo/contar/01/${f}`), "ejemplo/contar/02/comprobar.en.py", "ejemplo/contar/02/comprobar.py"]);
+    for (const f of publicadas) {
+      const { status, headers, cuerpo } = await srv.pedir(EN_SITIO + f);
+      assert.deepEqual([status, headers["content-type"], headers["content-disposition"], headers["x-content-type-options"]], [200, "application/octet-stream", "attachment", "nosniff"], f);
+      assert.ok(cuerpo.equals(readFileSync(join(CONTENIDO, DESAFIO, f))), `${f}: los mismos bytes`);
+    }
+    for (const f of ["desafio.json", "validador.md", "comparar.md", "../../../ejemplo/contar/01/desafio.json", "..%2f..%2f..%2f..%2f..%2f_headers", "%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/package.json", "no-existe.py", ""]) assert.notEqual((await srv.pedir(EN_SITIO + f)).status, 200, f);
     // Explorar busca en la consigna, y no en lo que muestra la solución. Cada fragmento del índice es un JSON comprimido.
     const indice = join(DIST, "medios/pagefind/fragment"), fragmentos = readdirSync(indice).map((f) => gunzipSync(readFileSync(join(indice, f))).toString("utf8"));
     for (const [archivo, palabra] of Object.entries(SOLO)) assert.equal(fragmentos.filter((x) => x.includes(palabra)).length, archivo === "consigna.md" ? 2 : 0, `Explorar, ${archivo}: una vez por idioma, y solo la consigna`);
-    const base = `http://127.0.0.1:${srv.address().port}`, commit = git("rev-parse", "HEAD");
+    const base = srv.base.replace(/\/$/, ""), commit = git("rev-parse", "HEAD");
     for (const motor of [chromium, webkit].filter((m) => !soloMotor || m.name() === soloMotor)) {
       const navegador = await motor.launch();
       try {
@@ -72,7 +90,7 @@ try {
     }
   }
 } finally {
-  srv?.close();
+  srv?.cerrar();
   if (!armado) rmSync(dir, { recursive: true, force: true });
 }
 
@@ -94,6 +112,13 @@ async function probar(navegador, base, commit, pre, width, caso) {
     await page.goto(PAGINA);
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("gufa-llave")).cuando > 0);
   };
+  // La nota de los archivos de trabajo, según sean varios o uno solo.
+  const notas = await abrir({}), dice = (que) => notas.locator("main h3 + p:has(+ .gufa-desafio-clases)").allTextContents().then((x) => assert.deepEqual(x, [que], `${caso}: la nota de los archivos`));
+  await notas.goto(PAGINA);
+  await dice(en ? "Read the instructions before opening them: one may be for later on." : "Leé la consigna antes de abrirlos: puede haber alguno para más adelante.");
+  await notas.goto(PAGINA.replace(/01\/$/, "02/"));
+  await dice(en ? "Read the instructions before opening it: they explain what’s in it." : "Leé la consigna antes de abrirlo: explica qué trae.");
+  await notas.context().close();
   const CLAVE = "gufa:ejemplo:contar/logrado:1:";
   // En la traducción, el primer renglón vacío separa el frontmatter: no es parte del texto.
   const { cuerpo } = frontmatter(readFileSync(join(CONTENIDO, DESAFIO, `validador${en ? ".en" : ""}.md`), "utf8")), original = en ? cuerpo.replace(/^\n/, "") : cuerpo;
@@ -103,21 +128,36 @@ async function probar(navegador, base, commit, pre, width, caso) {
     const p = await abrir({ javaScriptEnabled });
     await p.goto(PAGINA);
     const titulos = (await p.locator("main h2").allTextContents()).map((x) => x.trim());
-    const esperados = en ? ["Assignment", "Check your solution (optional)", "Compare your solution", "More questions (optional)", "Did you do it?"] : ["Consigna", "Validá tu solución (opcional)", "Compará tu solución", "Preguntas para seguir (optativas)", "¿Lo lograste?"];
+    const esperados = en ? ["Assignment", "Compare your solution", "Ask your assistant for a review (optional)", "More questions (optional)", "Did you do it?"] : ["Consigna", "Compará tu solución", "Pedile una revisión a tu asistente (opcional)", "Preguntas para seguir (optativas)", "¿Lo lograste?"];
     assert.deepEqual(titulos.filter((x) => esperados.includes(x)), esperados, `${caso}: el orden`);
     assert.equal(await p.getByRole("heading", { level: 1 }).count(), 1, `${caso}: un solo título`);
     const texto = await p.locator("main").innerText();
     assert.doesNotMatch(texto, /desafiar\.sh|Docker|\bagente\b|\bagent\b/i, `${caso}: nada de los desafíos con pruebas, y dice «asistente»`);
     assert.ok(texto.includes(en ? "Don’t paste personal data or secrets." : "No pegues datos personales ni secretos."), caso);
-    assert.ok(texto.indexOf(en ? "or compare it with the solution yourself" : "o compararla vos con la solución") < texto.indexOf(en ? "When you finish, copy" : "Cuando termines, copiá"), `${caso}: la alternativa va antes`);
+    const aviso = texto.indexOf(en ? "Your assistant can review your finished work and give you a hint if something is missing. It doesn’t decide whether you did it" : "Tu asistente puede revisar tu trabajo terminado y darte una pista si falta algo. No decide si lo lograste"), copiar = texto.indexOf(en ? "When you finish, copy" : "Cuando termines, copiá");
+    assert.ok(aviso > 0 && aviso < copiar, `${caso}: antes del texto para copiar dice que el asistente da pistas y no decide`);
+    for (const x of en ? ["This is enough to know whether you did it. You don’t need an assistant.", "do that before you open the solution: it’s further down."] : ["Con esto alcanza para saber si lo lograste. No hace falta un asistente.", "hacelo antes de abrir la solución: está más abajo."]) assert.ok(texto.indexOf(x) > 0 && texto.indexOf(x) < texto.indexOf(en ? "I’ve tried it" : "Ya lo intenté"), `${caso}: antes del plegado, «${x}»`);
     assert.equal(await p.locator("[data-copiar] textarea").inputValue(), original, `${caso}: el texto del cuadro`);
     const enlaces = await p.locator("main a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     const repo = `https://github.com/ejemplo/carrera-ficticia/blob/${commit}/tramos/contar`;
-    const papeles = `${repo}/desafios/01-contar-registros/papeles${en ? ".en" : ""}.txt`;
-    for (const href of [`${repo}/desafios/01-contar-registros/datos.csv`, `${repo}/clases/01-contar-renglones/clase.json`, "#validar", "#consigna"]) assert.ok(enlaces.includes(href), `${caso}: falta ${href}`);
-    assert.deepEqual(enlaces.filter((x) => x?.includes("papeles")), [papeles, papeles, `${papeles}?plain=1#L1`, papeles], `${caso}: los papeles en su idioma, en la lista y en la consigna, escritos de tres formas`);
-    assert.deepEqual(await p.locator("main h3 + p + .gufa-desafio-clases a").allTextContents(), ["datos.csv", `papeles${en ? ".en" : ""}.txt`], `${caso}: la lista dice el archivo que abre`);
+    const bajar = "/medios/desafios/ejemplo/contar/01/", papeles = `${bajar}papeles${en ? ".en" : ""}.txt`;
+    for (const href of [`${repo}/clases/01-contar-renglones/clase.json`, "#validar", "#consigna"]) assert.ok(enlaces.includes(href), `${caso}: falta ${href}`);
+    assert.deepEqual(enlaces.filter((x) => x?.includes("papeles")), [papeles, papeles, papeles, papeles], `${caso}: los papeles en su idioma, en la lista y en la consigna, escritos de tres formas`);
+    assert.deepEqual(await p.locator("main h3 + p + .gufa-desafio-clases a").allTextContents(), ["datos.csv", `papeles${en ? ".en" : ""}.txt`, `comprobar${en ? ".en" : ""}.py`, "activo.xhtml"].map((f) => `${en ? "Download" : "Bajar"} ${f}`), `${caso}: la lista dice el archivo que baja`);
     for (const x of en ? ["Read the instructions before opening them: one may be for later on.", "If you did the shorter version, only that version’s objectives count.", "check one case for each objective yourself"] : ["Leé la consigna antes de abrirlos: puede haber alguno para más adelante.", "Si hiciste la versión más corta, cuentan solo los objetivos de esa versión.", "comprobá vos un caso de cada objetivo"]) assert.ok((await p.locator("main").textContent()).includes(x), `${caso}: dice «${x}»`);
+    // Tocar un enlace baja el archivo con su nombre y sus bytes, y la página queda donde estaba: no se abre ni se ejecuta.
+    for (const [nombre, enlace] of [["datos.csv", "lista"], ["datos.csv", "consigna"], ...[`papeles${en ? ".en" : ""}.txt`, `comprobar${en ? ".en" : ""}.py`, "activo.xhtml"].map((f) => [f, "lista"]), [`papeles${en ? ".en" : ""}.txt`, "consigna"]]) {
+      const a = p.locator(`main a[href="${bajar}${nombre}"]`)[enlace === "lista" ? "first" : "last"]();
+      const [bajada] = await Promise.all([p.waitForEvent("download"), a.click()]);
+      assert.equal(bajada.suggestedFilename(), nombre, `${caso}: el nombre`);
+      assert.ok(readFileSync(await bajada.path()).equals(readFileSync(join(CONTENIDO, DESAFIO, nombre))), `${caso}: ${nombre}, los mismos bytes`);
+      assert.equal(p.url(), PAGINA, `${caso}: sigue en la página`);
+    }
+    // Tampoco se abre si se entra por la dirección, sin tocar el enlace.
+    const directo = p.waitForEvent("download");
+    await p.evaluate((x) => { location.href = x; }, `${bajar}activo.xhtml`);
+    assert.equal((await directo).suggestedFilename(), "activo.xhtml", `${caso}: por la dirección`);
+    assert.equal(p.url(), PAGINA, caso);
     const comparar = p.locator("section:has(#comparar) details");
     assert.equal(await comparar.evaluate((d) => d.open), false, `${caso}: la comparación empieza cerrada`);
     await comparar.locator("summary").click();

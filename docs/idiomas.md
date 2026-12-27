@@ -108,6 +108,7 @@ Cuando una traducción quedó vieja, `npm run traducir` dice qué huella tenía 
 
 - Avisa, sin fallar, cuando falta una traducción o cuando el original cambió después de traducirla, y al final lista el estado por camino, tramo, clase y desafío.
 - Avisa si una traducción de JSON trae un texto que el original no tiene (un id que cambió, por ejemplo): se ignora.
+- Da error si las preguntas de un desafío están en los dos idiomas y los ids no son exactamente los mismos, también en un borrador. El orden no importa.
 - Da error si una traducción no se puede leer o no tiene `original`: una traducción que nadie sabe si está al día no se publica.
 
 Un camino sin ninguna traducción es válido: solo tiene avisos.

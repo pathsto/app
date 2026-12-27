@@ -555,10 +555,12 @@
     "asistente": {
       "nota": "Es para practicar: no hace falta para aprobar el tramo ni para seguir.",
       "archivos": "Archivos de trabajo",
+      "archivoNota": "Leé la consigna antes de abrirlo: explica qué trae.",
       "archivosNota": "Leé la consigna antes de abrirlos: puede haber alguno para más adelante.",
+      "bajar": "Bajar {archivo}",
       "validar": {
-        "titulo": "Validá tu solución (opcional)",
-        "alternativa": "Podés validarla con tu asistente o compararla vos con la solución, más abajo.",
+        "titulo": "Pedile una revisión a tu asistente (opcional)",
+        "pistas": "Tu asistente puede revisar tu trabajo terminado y darte una pista si falta algo. No decide si lo lograste: eso lo decidís vos, comparando con los resultados y la solución.",
         "instrucciones": "Cuando termines, copiá este texto y pegalo en un chat nuevo de tu asistente. El sitio no lo envía a ningún lado. La respuesta puede estar mal: comprobá vos un caso de cada objetivo. Si no te pide tu trabajo, puede no haber leído todo el texto.",
         "aviso": "No pegues datos personales ni secretos.",
         "rotulo": "Texto para pegar en el chat",
@@ -568,7 +570,8 @@
       },
       "comparar": {
         "titulo": "Compará tu solución",
-        "alcanza": "También alcanza para validarte sin asistente.",
+        "alcanza": "Con esto alcanza para saber si lo lograste. No hace falta un asistente.",
+        "antes": "Si querés que tu asistente revise tu trabajo, hacelo antes de abrir la solución: está más abajo.",
         "ver": "Ya lo intenté: ver los resultados y la solución"
       },
       "preguntas": {

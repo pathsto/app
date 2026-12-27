@@ -768,6 +768,34 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   .gufa-demostrado :global(table) {
     font-size: var(--t-sm);
   }
+  /* En el celu, tres columnas con texto no entran: cada criterio va en un bloque, y cada dato, con el nombre de su columna. */
+  @media (max-width: 40rem) {
+    .gufa-demostrado :global(:is(table, tbody, tr, th, td)) {
+      display: block;
+      width: auto;
+      overflow-wrap: anywhere;
+    }
+    .gufa-demostrado :global(thead) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .gufa-demostrado :global(tbody tr) {
+      padding-block: 0.65rem;
+      border-bottom: 1px solid var(--linea);
+    }
+    .gufa-demostrado :global(tbody :is(th, td)) {
+      padding: 0.15rem 0;
+      border: 0;
+      text-align: start;
+    }
+    .gufa-demostrado :global(td::before) {
+      content: attr(data-columna) ": ";
+      color: var(--suave);
+    }
+  }
   .gufa-demostrado :global(.gufa-etiqueta) {
     margin-inline-start: 0.4rem;
   }
@@ -1322,21 +1350,24 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     };
     type Celda = string | Node | null | (string | Node | null)[];
     const tabla = (titulos: string[], filas: Celda[][]) => {
-      const table = el("table");
-      const thead = el("thead");
-      const tr = el("tr");
+      // Los roles van escritos porque en el celu la tabla se ve en bloques, y así sigue siendo una tabla para un lector de pantalla.
+      const con = <E extends HTMLElement>(e: E, rol: string) => (e.setAttribute("role", rol), e);
+      const table = con(el("table"), "table");
+      const thead = con(el("thead"), "rowgroup");
+      const tr = con(el("tr"), "row");
       for (const x of titulos) {
-        const th = el("th", x);
-        th.scope = "col";
+        const th = con(el("th", x), "columnheader");
+        (th as HTMLTableCellElement).scope = "col";
         tr.append(th);
       }
       thead.append(tr);
-      const tbody = el("tbody");
+      const tbody = con(el("tbody"), "rowgroup");
       for (const fila of filas) {
-        const f = el("tr");
+        const f = con(el("tr"), "row");
         fila.forEach((celda, i) => {
-          const c = i === 0 ? el("th") : el("td");
+          const c = i === 0 ? con(el("th"), "rowheader") : con(el("td"), "cell");
           if (i === 0) (c as HTMLTableCellElement).scope = "row";
+          else c.dataset.columna = titulos[i];
           for (const x of Array.isArray(celda) ? celda : [celda]) if (x !== null) c.append(x, " ");
           f.append(c);
         });

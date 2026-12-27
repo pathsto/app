@@ -1,7 +1,7 @@
 // Todo se prueba contra tools/ejemplo, una carrera ficticia: no hace falta tener clonado el repo de la carrera.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
+import { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync, mkdirSync, renameSync } from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
@@ -29,6 +29,80 @@ function editar(dir, ruta, fn) {
 
 test("la carrera de ejemplo es válida", () => {
   assert.deepEqual(validarContenido(contenido).errores, []);
+});
+
+test("avisa si una clase requiere otra que no existe, también en la base", () => {
+  const avisos = (dir, ...mas) => { const r = validarContenido(dir, undefined, ...mas); assert.deepEqual(r.errores, []); return r.avisos.filter((a) => / requiere /.test(a)); };
+  const dir = copia(), ruta = `${clase1}/clase.json`, con = (requiere, mas = {}) => editar(dir, ruta, (c) => ({ ...c, requiere, ...mas }));
+  assert.deepEqual(avisos(dir), []);
+  // Una del mismo tramo, de otro tramo y de uno común: solo avisa por las que no están. Una planificada existe.
+  con(["contar/02", "leer/01"]);
+  assert.deepEqual(avisos(dir), []);
+  con(["contar/77", "contar/77", "leer/88", "nada/01"]);
+  const dice = [`${join(dir, ruta)}: contar/01 requiere contar/77, y esa clase no existe`, `${join(dir, ruta)}: contar/01 requiere leer/88, y esa clase no existe`, `${join(dir, ruta)}: contar/01 requiere nada/01, y el tramo nada no está en el camino`];
+  assert.deepEqual(avisos(dir), dice);
+  // Sin la base a mano no se sabe qué clases tiene, y de eso ya avisa otro control.
+  assert.deepEqual(validarContenido(dir, undefined, []).avisos.filter((a) => / requiere /.test(a)), [dice[0], dice[2]]);
+  // Con los niveles apagados, la alternativa que apunta a otro repo también se dice.
+  con([], { requiere_con_niveles: ["leer/88"] });
+  assert.deepEqual(avisos(dir), [`${join(dir, ruta)}: contar/01 requiere leer/88 (requiere_con_niveles), y esa clase no existe`]);
+  // Una de otro tramo de este repo ya es un error: no va además el aviso. Con los niveles prendidos, tampoco la de otro repo.
+  const todo = (dir, ...mas) => { const r = validarContenido(dir, undefined, ...mas); return [r.errores.filter((e) => /requiere_con_niveles/.test(e)).length > 0, r.avisos.filter((a) => / requiere /.test(a))]; };
+  con([], { requiere_con_niveles: ["contar/77"] });
+  assert.deepEqual(todo(dir), [true, []]);
+  con([], { requiere_con_niveles: ["leer/88"] });
+  assert.deepEqual(todo(dir, undefined, undefined, { niveles: true }), [true, []]);
+  const base = mkdtempSync(join(tmpdir(), "gufa-"));
+  cpSync(join(tools, "ejemplo-base"), base, { recursive: true });
+  // Un tramo común que está solo en el plan de la base no tiene clases. De uno que no se puede leer no se sabe.
+  const conBase = () => validarContenido(dir, undefined, leerBases([{ dir: base, repo: "ejemplo/base-ficticia" }])).avisos.filter((a) => / requiere /.test(a));
+  con(["resumir/01", "leer/88"], { requiere_con_niveles: undefined });
+  assert.deepEqual(conBase().map((a) => a.split(" requiere ")[1]), ["resumir/01, y esa clase no existe", "leer/88, y esa clase no existe"]);
+  const suTramo = join(base, "materias/leer/materia.json"), entero = readFileSync(suTramo, "utf8");
+  writeFileSync(suTramo, "{");
+  assert.deepEqual(conBase().map((a) => a.split(" requiere ")[1]), ["resumir/01, y esa clase no existe"]);
+  writeFileSync(suTramo, entero);
+  // Una base sin tramos en su plan: el error es ese, y no que se caiga.
+  const suPlan = join(base, "base.json"), plan = readFileSync(suPlan, "utf8");
+  editar(base, "base.json", ({ materias: _, ...b }) => b);
+  assert.deepEqual(conBase(), []);
+  writeFileSync(suPlan, plan);
+  // De un tramo propio que no se puede leer tampoco se sabe qué clases tiene.
+  con(["medir/77"]);
+  assert.equal(conBase().length, 1);
+  editar(dir, "tramos/medir/tramo.json", ({ titulo: _, ...t }) => t);
+  assert.deepEqual(conBase(), []);
+  rmSync(dir, { recursive: true });
+  const deBase = JSON.parse(readFileSync(join(base, "materias/leer/materia.json"), "utf8")).clases.find((c) => c.carpeta);
+  editar(base, `materias/leer/clases/${deBase.carpeta}/clase.json`, (c) => ({ ...c, requiere: ["leer/99", "contar/01"] }));
+  assert.deepEqual(avisos(base).map((a) => a.split(" requiere ")[1]), ["leer/99, y esa clase no existe", "contar/01, y el tramo contar no está en la base"]);
+  rmSync(base, { recursive: true });
+});
+
+test("avisa lo que es de otra clase de repo y se ignora: lecciones.json, tramos/ y materias/", () => {
+  const de = (ruta) => { const dir = mkdtempSync(join(tmpdir(), "gufa-")); cpSync(join(tools, ruta), dir, { recursive: true }); return dir; };
+  const ignora = (dir) => validarContenido(dir).avisos.filter((a) => /se ignora/.test(a));
+  for (const [ruta, n] of [["ejemplo", "camino.json"], ["ejemplo-base", "base.json"]]) {
+    const dir = de(ruta);
+    assert.deepEqual(ignora(dir), []);
+    writeFileSync(join(dir, "lecciones.json"), "{}");
+    assert.deepEqual(ignora(dir), [`${dir}: tiene lecciones.json, que es de los cursos en cápsulas; con ${n} se ignora`]);
+    rmSync(dir, { recursive: true });
+  }
+  // En un camino en el formato de antes también; en un curso en cápsulas es lo suyo.
+  const viejo = de("ejemplo");
+  renameSync(join(viejo, "camino.json"), join(viejo, "carrera.json"));
+  writeFileSync(join(viejo, "lecciones.json"), "{}");
+  assert.deepEqual(ignora(viejo), [`${viejo}: tiene lecciones.json, que es de los cursos en cápsulas; con carrera.json se ignora`]);
+  rmSync(viejo, { recursive: true });
+  assert.deepEqual(ignora(join(tools, "fixtures/atajo")), []);
+  for (const [ruta, n] of [["ejemplo-capsulas", "capsulas.json"], ["fixtures/atajo-lecciones/atajos/entregas-a-tiempo", "atajo.json"]]) for (const carpeta of ["tramos", "materias"]) {
+    const dir = de(ruta);
+    assert.deepEqual(ignora(dir), []);
+    mkdirSync(join(dir, carpeta));
+    assert.deepEqual(ignora(dir), [`${dir}: tiene ${carpeta}/, que es de los caminos y las bases; con ${n} se ignora`]);
+    rmSync(dir, { recursive: true });
+  }
 });
 
 test("rechaza dos planes en la raíz: uno quedaría sin mirar", () => {

@@ -249,7 +249,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
     }
   }
 
-  const evaluaciones = evaluacionesLocales(plan.filter((m) => m.ambito && m.evaluacion).map((m) => ({ ambito: m.ambito!, materia: m.id })));
+  const evaluaciones = evaluacionesLocales(plan.filter((m) => m.ambito && m.evaluacion).map((m) => ({ ambito: m.ambito!, materia: m.id, soloLeer: m.evaluacion })));
 
   for (const m of plan) guardarTerminado(camino, m, (ambito, clase) => ({ pasos: hechos.get(`${ambito} ${clase}`) ?? 0, fecha: fechas.get(`${ambito} ${clase}`) }));
   const terminados = new Map(plan.map((m) => [m.id, terminadoLocal(camino, m.id)]));

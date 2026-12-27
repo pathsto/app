@@ -1,6 +1,6 @@
 // Lo guardado de una evaluación que decía cubrir el tramo entero y cubría las clases 1 a 7 (docs/evaluacion.md, «Una evaluación
-// que decía cubrir de más»). Arma dos sitios ficticios, con la evaluación de las clases 1 a 7 y con la ampliada a las 15, y
-// los da en la misma dirección: se cambia de uno a otro como cuando se publica. Los datos son inventados.
+// que decía cubrir de más»). Arma tres sitios ficticios, con la evaluación de las clases 1 a 7, de 1 a 10 y de las 15, y
+// los da en la misma dirección: se cambia de uno a otro, como cuando se publica. Los datos son inventados.
 // No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan. Uso: node tools/probar-alcance.mjs [motor]
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -16,15 +16,16 @@ import { archivoServido } from "./servido.mjs";
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const RUTA = `${AMBITO}/tramos/${TRAMO}/`, CLAVE = `gufa:${AMBITO}:${TRAMO}/evaluacion`, MARCA = `${CLAVE}:aprobada`, CASOS = `${CLAVE}:intentos`;
 const AHORA = Date.now(), hace = (dias) => new Date(AHORA - dias * 86_400_000).toISOString();
+const HASTA_10 = LAS_15.slice(0, 10);
 const TEXTOS = {
-  "": { nota: /^Esta evaluación cubre solo las clases 1 a 7: aprobarlas no aprueba el tramo entero\./, historica: "Aprobado para vos · Se evaluaron las clases 1 a 7", explica: "Se corrigió un error: la página decía que esta evaluación cubría todo el tramo, pero cubría las clases 1 a 7. Tu aprobado sigue valiendo, y también lo que habilita. No tenés que volver a rendir nada para conservarlo. Las clases 8 a 15 no entraron en la evaluación.", clases: (r) => `Clases ${r}: aprobadas para vos.`, entero: "El tramo cuenta como aprobado para vos." },
-  "/en": { nota: /^This assessment covers only classes 1 to 7:/, historica: "Passed for you · Classes 1 to 7 were assessed", explica: "A mistake was fixed: the page said this assessment covered the whole stage, but it covered classes 1 to 7. Your pass still counts, and so does everything it opens up. You don’t have to take anything again to keep it. Classes 8 to 15 weren’t part of the assessment.", clases: (r) => `Classes ${r.replace("a", "to")}: passed for you.`, entero: "The stage counts as passed for you." },
+  "": { nota: /^Esta evaluación cubre solo las clases 1 a (7|10): aprobarlas no aprueba el tramo entero\./, historica: "Aprobado para vos · Se evaluaron las clases 1 a 7", hasta10: "Aprobado para vos · Se evaluaron las clases 1 a 10", explica: "Se corrigió un error: la página decía que esta evaluación cubría todo el tramo, pero cubría las clases 1 a 7. Tu aprobado sigue valiendo, y también lo que habilita. No tenés que volver a rendir nada para conservarlo. Las clases 8 a 15 no entraron en la evaluación.", clases: (r) => `Clases ${r}: aprobadas para vos.`, entero: "El tramo cuenta como aprobado para vos." },
+  "/en": { nota: /^This assessment covers only classes 1 to (7|10):/, historica: "Passed for you · Classes 1 to 7 were assessed", hasta10: "Passed for you · Classes 1 to 10 were assessed", explica: "A mistake was fixed: the page said this assessment covered the whole stage, but it covered classes 1 to 7. Your pass still counts, and so does everything it opens up. You don’t have to take anything again to keep it. Classes 8 to 15 weren’t part of the assessment.", clases: (r) => `Classes ${r.replace("a", "to")}: passed for you.`, entero: "The stage counts as passed for you." },
 };
 
 const tmp = mkdtempSync(join(raiz, "site", "dist-prueba-"));
 try {
   const sitios = {};
-  for (const [nombre, clases] of [["corregida", HASTA_7], ["ampliada", LAS_15]]) {
+  for (const [nombre, clases] of [["corregida", HASTA_7], ["intermedia", HASTA_10], ["ampliada", LAS_15]]) {
     const camino = join(tmp, nombre);
     caminoConAgentes(camino, clases);
     const env = { ...process.env, CONTENT_DIR: camino, BASES: "tools/ejemplo-base", CAPSULAS: "", ATAJOS: "" };
@@ -44,7 +45,7 @@ try {
     for (const motor of process.argv[2] ? [{ chromium, webkit }[process.argv[2]]] : [chromium, webkit]) {
       const navegador = await motor.launch();
       try {
-        for (const pre of ["", "/en"]) await probar(navegador, base, pre, (nombre) => (nombre ? (sitio = sitios[nombre]) : sitio === sitios.corregida), `${motor.name()} ${pre || "/es"}`);
+        for (const pre of ["", "/en"]) await probar(navegador, base, pre, (nombre) => (nombre ? (sitio = sitios[nombre]) : sitio !== sitios.ampliada), `${motor.name()} ${pre || "/es"}`);
       } finally {
         await navegador.close();
       }
@@ -70,9 +71,15 @@ async function probar(navegador, base, pre, publicar, donde) {
     await poner(page, datos);
     return page;
   };
-  /** Lo que se ve en la evaluación, el camino y Mi avance. */
+  const cerrar = (...paginas) => Promise.all(paginas.map((p) => p.context().close()));
+  /** Lo que se ve en la evaluación, la página del camino y Mi avance. La del camino va primero y no escribe nada. */
   const ver = async (page, caso, { evaluacion, ok, estado, explica = false, cerrado = !ok, conservaElTramo = explica }) => {
-    const que = `${donde}, ${caso}`;
+    const que = `${donde}, ${caso}`, antes = await leer(page);
+    await page.goto(`${base}${pre}/${AMBITO}/`);
+    const enElCamino = page.locator(`.gufa-camino-tramo[data-tramo="${TRAMO}"] .gufa-camino-tramo-hecho`);
+    await enElCamino.waitFor({ state: "attached" });
+    assert.equal(await enElCamino.isVisible(), estado === "aprobada", `${que}: la página del camino`);
+    assert.deepEqual(await leer(page), antes, `${que}: la página del camino no guarda nada`);
     await page.goto(`${base}${pre}/${RUTA}evaluarte/`);
     const caja = page.locator("#evaluarte-estado");
     await caja.waitFor({ state: "visible" });
@@ -110,7 +117,7 @@ async function probar(navegador, base, pre, publicar, donde) {
   const vf = (dias, aprobado, cubre = "todo") => ({ fecha: hace(dias), puntaje: aprobado ? 28 : 0, total: 28, aprueba: 23, criterios: 7, minimo: 2, aprobado, ...(cubre ? { cubre } : {}) });
   const casos = (a, b, cubre = "todo") => ({ intentos: [[caso, a], [variante, b]].map(([c, dias]) => ({ id: `${c}-${dias}`, caso: c, fecha: hace(dias), casillas, confianza: [], ...(cubre ? { cubre } : {}) })) });
   const marcaDe = ({ aprobado: _, ...prueba }, dias) => ({ marcas: [{ fecha: hace(dias), prueba }] });
-  const falta = pre ? /^To pass classes 1 to (7|15)/ : /^Para aprobar las clases 1 a (7|15)/;
+  const falta = pre ? /^To pass classes 1 to (7|10|15)/ : /^Para aprobar las clases 1 a (7|10|15)/;
 
   const A = { [CLAVE]: { intentos: [vf(9, false)] } }, B = { [CLAVE]: { intentos: [vf(9, true)] } };
   const D = { [CLAVE]: { intentos: [vf(9, true)] }, [CASOS]: casos(9, 8) }, C = { ...D, [MARCA]: marcaDe(D[CLAVE].intentos[0], 8) };
@@ -125,8 +132,11 @@ async function probar(navegador, base, pre, publicar, donde) {
     assert.deepEqual(await leer(c), C, `${donde}, c, ${cual}: lo guardado cambió`);
   }
   // La primera lectura con la ampliada. Y aunque ya no estén los intentos.
-  await ver(await abrir(C), "c, primera lectura con la ampliada", historica);
-  await ver(await abrir({ [MARCA]: C[MARCA] }), "c, solo la aprobación", historica);
+  for (const [caso, datos] of [["c, primera lectura con la ampliada", C], ["c, solo la aprobación", { [MARCA]: C[MARCA] }]]) {
+    const p = await abrir(datos);
+    await ver(p, caso, historica);
+    await cerrar(p);
+  }
 
   // d. Con todo hecho y sin esa aprobación: las clases 1 a 7, y el tramo en curso. No se guarda una aprobación del tramo entero.
   publicar("corregida");
@@ -146,6 +156,7 @@ async function probar(navegador, base, pre, publicar, donde) {
       await ver(p, caso + vez, { ...sinAprobar, estado: "en-curso" });
       assert.deepEqual(await leer(p), datos, `${donde}, ${caso}${vez}: no se guarda nada`);
     }
+    await cerrar(p);
   }
 
   // a y b. Lo que hizo sigue contando para las clases 1 a 7, y con la ampliada sigue en curso.
@@ -182,16 +193,36 @@ async function probar(navegador, base, pre, publicar, donde) {
   await rendir(mezcla);
   await ver(mezcla, "la prueba nueva con los casos de antes", { ...sinAprobar, estado: "en-curso" });
   assert.equal((await leer(mezcla))[MARCA], undefined);
+  await cerrar(page, a, b, d, h, mezcla);
 
-  // Una aprobación del tramo que no trae aquella prueba: se conserva, sin decir qué clases se evaluaron, y no vale para la ampliada.
-  for (const [caso, prueba] of [["sin prueba", undefined], ["con otra prueba", { ...C[MARCA].marcas[0].prueba, total: 40 }]]) {
-    const datos = { [MARCA]: { marcas: [{ fecha: hace(8), ...(prueba ? { prueba } : {}) }] } }, p = await abrir(datos);
-    for (const cual of ["corregida", "ampliada"]) {
+  // La histórica y una aprobación de las clases 1 a 10: las páginas dicen 1 a 10, con esa evaluación y después de ampliarla.
+  const de10 = { [MARCA]: { marcas: [...C[MARCA].marcas, { ...C[MARCA].marcas[0], clases: HASTA_10, prueba: { ...C[MARCA].marcas[0].prueba, cubre: HASTA_10 } }] } }, i = await abrir(de10);
+  for (const [cual, evaluacion] of [["intermedia", new RegExp(`^${t.clases("1 a 10")}`)], ["ampliada", t.hasta10]]) {
+    publicar(cual);
+    const lista = await ver(i, `con una de 1 a 10, ${cual}`, { evaluacion, ok: true, estado: "aprobada", conservaElTramo: true });
+    assert.equal(lista.trim(), `${t.hasta10}.`, donde);
+    assert.deepEqual(await leer(i), de10);
+  }
+  // d con la intermedia: no la aprueba. Un intento que no dice qué cubría se guarda en la aprobación sin decirlo.
+  const s = await abrir({ [CLAVE]: { intentos: [vf(9, true, null)] }, [CASOS]: casos(9, 8) });
+  publicar("intermedia");
+  await ver(s, "d, intermedia", { ...sinAprobar, estado: "en-curso" });
+  publicar("corregida");
+  await ver(s, "un intento que no dice qué cubría", parcial);
+  const suya = (await leer(s))[MARCA].marcas;
+  assert.deepEqual([suya.length, suya[0].clases, "cubre" in suya[0].prueba], [1, HASTA_7, false], donde);
+  await cerrar(i, s);
+
+  // Una aprobación del tramo que no trae aquella prueba, o que salió de intentos que no cubrían lo mismo: se conserva, sin decir qué clases se evaluaron, y no vale para la ampliada.
+  for (const [caso, prueba, mas] of [["sin prueba", undefined], ["con otra prueba", { ...C[MARCA].marcas[0].prueba, total: 40 }], ["sin comprobar", C[MARCA].marcas[0].prueba, { sinCubre: true }]]) {
+    const datos = { [MARCA]: { marcas: [{ fecha: hace(8), ...(prueba ? { prueba } : {}), ...mas }] } }, p = await abrir(datos);
+    for (const cual of ["corregida", "intermedia", "ampliada"]) {
       publicar(cual);
       const lista = await ver(p, `${caso}, ${cual}`, { evaluacion: t.entero, ok: true, estado: "aprobada", conservaElTramo: true });
-      assert.ok(!/1 (a|to) (7|15)/.test(lista), `${donde}, ${caso}: ${lista}`);
+      assert.ok(!/1 (a|to) (7|10|15)/.test(lista), `${donde}, ${caso}: ${lista}`);
       assert.deepEqual(await leer(p), datos);
     }
+    await cerrar(p);
   }
 
   // El respaldo de c, en otro navegador con la ampliada: llega igual y se lee igual. La llave, en uno que ya aprobó la ampliada:
@@ -218,6 +249,6 @@ async function probar(navegador, base, pre, publicar, donde) {
   assert.deepEqual(juntas[0], C[MARCA].marcas[0], `${donde}: la histórica llega como estaba`);
 
   assert.deepEqual(errores, [], donde);
-  for (const p of [page, a, b, c, d, g, h, r, mezcla]) await p.context().close();
+  await cerrar(c, g, r);
   console.log(`ok lo que cubría la evaluación de antes (${donde})`);
 }

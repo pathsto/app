@@ -203,6 +203,18 @@ export const aprobadaEntera = (r: ReglaEvaluacion, d: LoQueCuenta | undefined): 
 /** La aprobación del tramo de cuando la evaluación decía cubrirlo entero y no era así (MarcaAprobada.historica). */
 export const aprobadaHistorica = (d: Pick<LoQueCuenta, "aprobadas"> | undefined): MarcaAprobada | undefined => d?.aprobadas?.find((m) => m.historica);
 
+/**
+ * Con una aprobación histórica, qué clases se evaluaron: las de la aprobación comprobada que más cubre, si suma alguna, o las que
+ * dice la histórica (vacío si no se sabe). corregida: son las de la histórica, y va la explicación de qué se corrigió.
+ */
+export function evaluadasConHistorica(d: Pick<LoQueCuenta, "aprobadas"> | undefined): { clases: number[]; corregida: boolean } | undefined {
+  const historica = aprobadaHistorica(d);
+  if (!historica) return undefined;
+  const suyas = historica.clases ?? [];
+  const mas = d!.aprobadas!.flatMap((m) => (!m.historica && !m.sinCubre && m.clases?.some((n) => !suyas.includes(n)) ? [m.clases] : [])).sort((a, b) => b.length - a.length)[0];
+  return { clases: mas ?? suyas, corregida: !mas && suyas.length > 0 };
+}
+
 /** Si aprobó la evaluación de hoy con una aprobación que no es histórica y que cubre más que ella: lo que se muestra es esa. */
 export const superaLaHistorica = (r: ReglaEvaluacion, d: Pick<LoQueCuenta, "aprobadas"> | undefined): boolean =>
   !!d?.aprobadas?.some((m) => !m.historica && !m.sinCubre && !!m.clases && alcanza(r, m.clases) && m.clases.some((n) => !aprobadaHistorica(d)?.clases?.includes(n)));
@@ -340,7 +352,7 @@ export interface AlcanceHistorico {
  * Lo guardado de una evaluación que decía cubrir el tramo entero, leído con lo que cubría de verdad. No depende de la fecha ni de
  * lo que cubra hoy: un intento que dice «todo», o que no dice nada, es de esa lista aunque llegue tarde. Los que nombran
  * sus clases quedan igual. Una aprobación del tramo entero lo sigue siendo, y dice qué se evaluó si su prueba es la
- * de entonces; si no, no se sabe. Devuelve copias: lo guardado no cambia.
+ * de entonces; si no, o si salió de intentos que no cubrían lo mismo (sinCubre), no se sabe. Devuelve copias: lo guardado no cambia.
  */
 export function conAlcance<D extends { vf: Intento[]; intentos: IntentoLista[]; aprobadas: MarcaAprobada[] }>(h: AlcanceHistorico, d: D): Pick<D, "vf" | "intentos" | "aprobadas"> {
   const nombra = (x: { cubre?: unknown }) => Array.isArray(leerCubre(x?.cubre));
@@ -349,7 +361,7 @@ export function conAlcance<D extends { vf: Intento[]; intentos: IntentoLista[]; 
   return {
     vf: acotar(d.vf),
     intentos: acotar(d.intentos),
-    aprobadas: d.aprobadas.map((m) => (m.clases || m.sinCubre ? m : { ...m, clases: deEntonces(m.prueba) ? h.clases : [], historica: true as const })),
+    aprobadas: d.aprobadas.map((m) => (m.clases ? m : { ...m, clases: !m.sinCubre && deEntonces(m.prueba) ? h.clases : [], historica: true as const })),
   };
 }
 

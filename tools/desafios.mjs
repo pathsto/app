@@ -32,10 +32,16 @@ export const COMO_NOMBRAR = "un archivo de trabajo va suelto en la carpeta y se 
 
 const esArchivo = (ruta) => existsSync(ruta) && statSync(ruta).isFile();
 
-/** Por qué no se puede ofrecer para bajar, o null. Un enlace simbólico puede llevar a un archivo de afuera del desafío. */
+/**
+ * Por qué no se puede ofrecer para bajar, o null. Un enlace simbólico puede llevar a un archivo de afuera del repo, también si el
+ * enlace es una de sus carpetas: <repo>/tramos/<tramo>/desafios/<desafío>. La del repo sí puede serlo.
+ */
 function problemaDeArchivo(ruta) {
   const datos = lstatSync(ruta);
   if (datos.isSymbolicLink()) return "es un enlace simbólico, y va el archivo";
+  const carpetas = [1, 2, 3, 4].map((n) => resolve(ruta, ...Array(n).fill("..")));
+  const enlace = carpetas.find((c) => lstatSync(c).isSymbolicLink());
+  if (enlace) return `la carpeta ${basename(enlace)} es un enlace simbólico, y va la carpeta`;
   if (datos.size > TOPE_ARCHIVO) return `pesa ${(datos.size / 1024 / 1024).toFixed(1)} MB, y el tope es ${TOPE_ARCHIVO / 1024 / 1024}`;
   return /\.html?$/i.test(ruta) ? "es una página web: Cloudflare le saca la extensión al bajarla" : null;
 }

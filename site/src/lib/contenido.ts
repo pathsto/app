@@ -9,7 +9,7 @@
 import { esProfunda, prendidos } from "./niveles.ts";
 import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { marked } from "marked";
 import { extensionesMedios, conImagenes } from "../../../tools/medios.mjs";
 import { planDeCamino, carpetaTramos, archivoTramo, tieneTramo, normalizarPlan } from "../../../tools/formato.mjs";
@@ -513,8 +513,10 @@ export const descargasDeDesafios = (): Map<string, string> => new Map(todasLasMa
 
 /** La descarga a la que lleva un enlace, en un idioma, si es a un archivo de trabajo. Lo que lleve atrás (?plain=1#L1) es de GitHub y se saca. */
 function descarga(m: Materia, d: Desafio, relativa: string, idioma: string) {
-  let nombre = relativa.replace(/^(?:\.\/)+/, "").split(/[?#]/)[0];
+  let nombre = relativa.split(/[?#]/)[0];
   try { nombre = decodeURIComponent(nombre); } catch { /* se busca como está escrito */ }
+  // ../01-contar/datos.csv, desde la carpeta 01-contar, es datos.csv.
+  nombre = posix.relative(`/${d.carpeta}`, posix.resolve(`/${d.carpeta}`, nombre));
   return descargasDe(m, d).find((a) => a.nombre === archivoEn(d, nombre, idioma));
 }
 
@@ -526,7 +528,11 @@ function enlaceDeDesafio(m: Materia, d: Desafio, relativa: string): string | nul
 }
 
 /** Los archivos de trabajo de un desafío, en el idioma de la página. */
-export const archivosDeTrabajo = (m: Materia, d: Desafio) => (d.archivos ?? []).map((a) => descarga(m, d, a, d.idioma)!);
+export const archivosDeTrabajo = (m: Materia, d: Desafio) => (d.archivos ?? []).map((a) => {
+  const baja = descarga(m, d, a, d.idioma);
+  if (!baja) throw new Error(`${join(d.dir, "desafio.json")}: archivos nombra ${a}, que no está`);
+  return baja;
+});
 
 /**
  * La consigna o «Para comparar» de un desafío con asistente: sin su título, que ya es el de la página, y con los demás un
@@ -542,7 +548,7 @@ export function htmlConAsistente(m: Materia, d: Desafio, archivo: "consigna.md" 
       .replace(/<a\s([^>]*?)(?<![-\w])href=(["'])(.*?)\2([^>]*)>([\s\S]*?)<\/a>/gi, (todo, antes: string, _: string, href: string, resto: string, txt: string) => {
         if (/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(href)) return todo;
         const baja = descarga(m, d, href, idioma);
-        if (baja) return `<a ${antes}href="${baja.href}" download="${baja.nombre}"${resto}>${txt}</a>`;
+        if (baja) return `<a href="${baja.href}" download="${baja.nombre}" ${antes}${resto}>${txt}</a>`; // Primero: de un atributo repetido vale el primero.
         const destino = secciones.get(href.replace(/^(?:\.\/)+/, "").split("#")[0]) ?? enlaceDeDesafio(m, d, href);
         return destino === null ? txt : `<a ${antes}href="${destino}"${resto}>${txt}</a>`;
       }),

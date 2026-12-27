@@ -36,7 +36,7 @@ function armar() {
   // Uno que un navegador abriría y ejecutaría, si se lo mandaran con su tipo.
   x.escribir("activo.xhtml", "<html xmlns='http://www.w3.org/1999/xhtml'><script>window.corrio = 1</script></html>");
   x.json("desafio.json", (d) => { d.archivos = ["datos.csv", "papeles.txt", "comprobar.py", "activo.xhtml"]; d.estado = "publicada"; });
-  const consigna = (titulo, ver) => `# ${titulo}\n\n${SOLO["consigna.md"]}: [${ver}](papeles.txt), [${ver}](./papeles.txt?plain=1#L1), <a class="z" href='papeles.txt'>${ver}</a>, [datos](dat%6Fs.csv), [clase](../../clases/01-contar-renglones/clase.json) y [validar](validador.md).\n\n## Partes\n\n| Una columna bastante larga | Otra columna bastante larga | Y otra más |\n|---|---|---|\n| ${"dato ".repeat(12)} | ${"dato ".repeat(12)} | ${"dato ".repeat(12)} |\n`;
+  const consigna = (titulo, ver) => `# ${titulo}\n\n${SOLO["consigna.md"]}: [${ver}](papeles.txt), [${ver}](../01-contar-registros/papeles.txt?plain=1#L1), <a class="z" download="otro.txt" href='papeles.txt'>${ver}</a>, [datos](dat%6Fs.csv), [clase](../../clases/01-contar-renglones/clase.json) y [validar](validador.md).\n\n## Partes\n\n| Una columna bastante larga | Otra columna bastante larga | Y otra más |\n|---|---|---|\n| ${"dato ".repeat(12)} | ${"dato ".repeat(12)} | ${"dato ".repeat(12)} |\n`;
   x.texto("consigna.md", consigna("Contar", "los papeles"), consigna("Count", "the papers"));
   // Lo que puede romper la copia: renglones vacíos al principio, espacios al final, HTML, el cierre del cuadro y signos.
   const validador = (saludo) => `\n\n${saludo} ${SOLO["validador.md"]}  \n\n<b>no es negrita</b> </textarea> &amp; «ñ» “x” 🙂\n\n\`\`\`text\n  con   espacios\n\ty tabulación\n\`\`\`\n\nFin.\n\n`;

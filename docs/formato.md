@@ -196,7 +196,7 @@ La página muestra la consigna con sus archivos, el texto para copiar, «Compar�
 | `autoevaluacion.json` | No | De una a cinco preguntas de opción |
 | Los de `archivos` | No | Los archivos de trabajo, sueltos en la carpeta. Se nombran todos, salvo las imágenes de los textos. Se llaman con letras sin acento, números, puntos y guiones. Si uno tiene par en inglés (`papeles.en.txt`), va al lado y no se nombra: la página en inglés muestra y enlaza ese |
 
-Los de `archivos` y sus pares se publican en `/medios/desafios/<ámbito>/<tramo>/<número>/<archivo>`, con los mismos bytes y su nombre; los demás archivos de la carpeta, no. Salen siempre como descarga, sin decir qué son (`site/public/_headers`): ningún navegador los abre ni los corre. Pesan hasta 5 MB cada uno, y no puede ser un enlace simbólico ni una página `.html`.
+Los de `archivos` y sus pares se publican en `/medios/desafios/<ámbito>/<tramo>/<número>/<archivo>`, con los mismos bytes y su nombre; los demás archivos de la carpeta, no. Salen siempre como descarga, sin decir qué son (`site/public/_headers`): ningún navegador los abre ni los corre. Pesan hasta 5 MB cada uno, y no puede ser un enlace simbólico, ni estar en una carpeta que lo sea, ni ser una página `.html`.
 
 `red`, `semillas_ci`, `escrita` y `pruebas` son de los desafíos con pruebas: con un asistente dan error, como sus carpetas. `archivos` es solo de los que van con asistente.
 

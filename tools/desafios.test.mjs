@@ -1,8 +1,8 @@
 // El contrato de los desafíos que se validan con un asistente (docs/formato.md), sobre una copia de la carrera de ejemplo.
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { raiz } from "./carrera.mjs";
 import { archivosParaBajar, conAsistente, TOPE_VALIDADOR } from "./desafios.mjs";
@@ -57,6 +57,8 @@ test("los errores de un desafío con asistente", (t) => {
     [(x) => { x.escribir("datos.csv", "a"); symlinkSync("../../tramo.json", x.en("datos.en.csv")); x.json("desafio.json", (d) => { d.archivos = ["datos.csv"]; }); }, /datos\.en\.csv: es un enlace simbólico/],
     [(x) => { x.escribir("datos.csv", Buffer.alloc(5 * 1024 * 1024 + 60_000)); x.json("desafio.json", (d) => { d.archivos = ["datos.csv"]; }); }, /datos\.csv: pesa 5\.1 MB, y el tope es 5$/],
     [(x) => { x.escribir("ver.html", "<p>"); x.json("desafio.json", (d) => { d.archivos = ["ver.html"]; }); }, /ver\.html: es una página web/],
+    [(x) => { x.escribir("ver.htm", "<p>"); x.json("desafio.json", (d) => { d.archivos = ["ver.htm"]; }); }, /ver\.htm: es una página web/],
+    [(x) => { x.escribir("datos.csv", "a"); x.json("desafio.json", (d) => { d.archivos = ["datos.csv"]; }); const c = resolve(x.en(".")), real = x.en("../../../../de-verdad"); renameSync(c, real); symlinkSync(real, c); }, /datos\.csv: la carpeta 01-contar-registros es un enlace simbólico/],
     [(x) => x.escribir("validador.md", " \n"), /validador\.md: está vacío$/],
     [(x) => x.texto("comparar.md", "Bien.\n", "\n"), /comparar\.en\.md: está vacío$/],
     [(x) => x.texto("consigna.md", "[Eso](/etc/hostname)\n"), /consigna\.md: enlaza a \/etc\/hostname, que queda fuera del repo$/],

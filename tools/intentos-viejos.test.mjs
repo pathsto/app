@@ -114,6 +114,11 @@ test("si no se sabe de qué versión es, tiene que valer con todas las posibles,
   assert.deepEqual([de(1, 10), de(1, 7), de(2, 8)].map((x) => entrar(dichas, todo(3, x)).falta), [[], LAS_DOS, LAS_DOS]);
   assert.deepEqual(entrar(mapa([]), { vf: [prueba(1, { version: "9" })], intentos: casos(3, { cubre: "todo" }, "2") }).falta, ["verdadero-falso"], "una que esta página no conoce");
   assert.deepEqual(entrar(mapa([]), { vf: [prueba(1, { total: 99 })], intentos: casos(3, { cubre: "todo" }, "2") }).falta, ["verdadero-falso"], "no coincide con ninguna");
+  assert.deepEqual(entrar(conVersiones([version("1", de(1, 15))]), { vf: [prueba(1, { version: "9" })], intentos: casos(3) }).falta, ["verdadero-falso"], "tampoco si acá la evaluación no cambió nunca");
+  // Si el intento dice que cubría menos que su versión, vale lo que dice, y no se le dice que no hace falta hacer la de hoy.
+  const menos = conVersiones([version("1", de(1, 10)), version("2", de(1, 7), { tramo: de(1, 7), total: 12, aprueba: 9 })]);
+  const raro = entrar(menos, { vf: [prueba(1, { version: "1", cubre: de(1, 5) })], intentos: casos(3) }), bien = entrar(menos, { vf: [prueba(1, { version: "1" })], intentos: casos(3) });
+  assert.deepEqual([raro.falta, raro.aviso, bien.falta, bien.aviso], [["verdadero-falso"], undefined, [], { tipo: "mas" }]);
 });
 
 test("una casilla que cambió de lugar: el caso sin versión cuenta solo si cumple leído con cualquiera de las posibles", () => {
@@ -122,8 +127,9 @@ test("una casilla que cambió de lugar: el caso sin versión cuenta solo si cump
   const vf = [prueba(1)];
   assert.deepEqual(entrar(conVersiones([uno, dos], "1"), { vf, intentos: casos(1) }).falta, [], "es de la 1: la 2 ya anotaba la suya");
   for (const versiones of [[uno, dos, { ...uno, version: "3" }], [dos, uno, { ...uno, version: "3" }].map((v, i) => ({ ...v, version: String(i + 1) }))]) assert.deepEqual(entrar(conVersiones(versiones, "2"), { vf, intentos: casos(1) }).falta, ["casos"], "pudo ser de cualquiera de las dos");
-  const llenos = casos(1).map((i) => ({ ...i, casillas: { 0: "a", 1: "b", 2: "c" } }));
-  assert.deepEqual(entrar(conVersiones([uno, dos], "2"), { vf, intentos: llenos }).falta, [], "con tres casillas solo pudo ser de la 2");
+  // Con tres casillas solo pudo ser de la 2: en la 1 había dos, y leído con ella no alcanzaría.
+  const corta = version("1", de(1, 15), { ids: ["c09", "c01"] }), llenos = casos(1).map((i) => ({ ...i, casillas: { 0: "a", 1: "b", 2: "c" } }));
+  assert.deepEqual(entrar(conVersiones([corta, dos], "2"), { vf, intentos: llenos }).falta, []);
 });
 
 test("cuatro reglas para la misma prueba: 16 de 20 conserva la prueba, y el tramo se aprueba solo si vale con todas", () => {

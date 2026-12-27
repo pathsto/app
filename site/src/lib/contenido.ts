@@ -756,7 +756,7 @@ export function reglaEvaluacion(m: Materia): ReglaEvaluacion | undefined {
     pares: ev.casos?.pares ?? [],
     criterios: criterios.map(({ logrado, destacado }) => ({ logrado, destacado })),
     esenciales,
-    ...(tramoDe(m) ? { clases: tramoDe(m) } : {}),
+    ...(tramoDe(m) ? { clases: tramoDe(m) } : { todas: m.clases.map((c) => c.numero) }),
     ...(coberturaDe(m).listaFuera.length ? { fuera: coberturaDe(m).listaFuera } : {}),
     ...(ev.lista_posiciones ? { posiciones: posicionesPara(ev.lista_posiciones, exigeClases(m.ambito, m.id)) } : {}),
   };

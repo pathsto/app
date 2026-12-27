@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { datosDe, faltaParaAprobar, marcasNuevas, recortarIntentos } from "../site/src/lib/aprobacion.ts";
 import { evidenciaCasos, resultadosCasos } from "../site/src/lib/repaso.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
-import { avisoConInvitacion, avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, posicionesPara, reglaDeVersion, textoAvisoPrueba, versionDelBorrador, versionesDePrueba } from "../site/src/lib/versiones.ts";
+import { avisoDeHoy, avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, posicionesPara, reglaDeVersion, textoAvisoPrueba, versionDelBorrador, versionesDePrueba } from "../site/src/lib/versiones.ts";
 
 /** Una versión con criterios escritos como «c01 c02 | c03»: logrado y destacado. */
 const v = (version, criterios, mas = {}) => {
@@ -82,16 +82,17 @@ test("combinar versiones no da un aprobado que ninguna daba", () => {
 });
 
 test("la aprobación de una versión queda aunque ya hubiera otra, que cubría menos", () => {
-  // La 1 cubre dos clases; la 2, todo; la 3 suma una casilla. Aprobó la 1, y después la 2 con la prueba de la 1.
+  // La 1 cubre dos clases; la 2, todo; la 3 suma una casilla. Aprobó la 1, y después la 2. Con la prueba de la 1 no alcanza.
   const vf = { prueba: { total: 4, aprueba: 3, minimo_por_criterio: 1, criterios: ["vf-uno"], clases: [1] } };
   const v1 = v("1", ["c01"], { clases: [1, 2], ...vf }), v2 = v("2", ["c01 c02"], vf), v3 = v("3", ["c01 c02 c03"], vf);
   const pruebas = [prueba(4, 3, { cubre: [1, 2] })], primeros = [intento("A", 2, [0], "1", { cubre: [1, 2] }), intento("A2", 3, [0], "1", { cubre: [1, 2] })];
   const uno = aprobada(regla([v1]), pruebas, primeros);
   assert.deepEqual([uno.falta, uno.marcas.map((m) => m.clases)], [[], [[1, 2]]]);
   const todos = [...primeros, intento("A", 5, [0, 1], "2", { cubre: "todo" }), intento("A2", 6, [0, 1], "2", { cubre: "todo" })];
-  assert.deepEqual(aprobada(regla([v1, v2]), pruebas, todos, uno.marcas).falta, []);
+  for (const r of [regla([v1, v2]), regla([v1, v2, v3])]) assert.deepEqual(aprobada(r, pruebas, todos, uno.marcas).marcas, uno.marcas, "la prueba de la 1 no vale por la de la 2");
+  pruebas.push(prueba(4, 3, { cubre: "todo", version: "2" }));
   const tres = aprobada(regla([v1, v2, v3]), pruebas, todos, uno.marcas);
-  assert.deepEqual([tres.falta, tres.marcas.map((m) => [m.clases, !!m.sinCubre])], [[], [[[1, 2], false], [undefined, true]]]);
+  assert.deepEqual([tres.falta, tres.marcas.map((m) => [m.clases, !!m.sinCubre]).sort()], [[], [[undefined, false], [[1, 2], false]].sort()]);
   assert.equal(marcasConVersiones(regla([v1, v2, v3]), pruebas, todos, tres.marcas), null, "una sola vez");
   assert.deepEqual(aprobada(regla([v1, v2, v3]), pruebas, primeros, uno.marcas).falta, ["casos"], "sin los casos de la 2, no");
 });
@@ -183,9 +184,68 @@ test("una versión que medía todo lo de hoy y algo más: lo dice sin hablar de 
   assert.equal(avisoDePrueba(r, [prueba(6, 5), prueba(4, 3, { version: "3" })], []), undefined, "si solo cambió el mínimo, no hay aviso");
 });
 
+test("si la versión actual solo sacó cosas, no se dice que se sumó algo, tampoco cuando no se sabe qué clases medía", () => {
+  const con = (criterios, suyas, mas = {}) => ({ ...mas, prueba: { total: criterios * 2, aprueba: criterios, minimo_por_criterio: 1, criterios: criteriosVf(criterios), ...(suyas ? { clases: suyas } : {}) } });
+  const aviso = (antes, hoy, otras = []) => avisoDePrueba(regla([v("1", ["c01"], antes), v("2", ["c01"], hoy)]), [prueba(antes.prueba.total, antes.prueba.aprueba, { version: "1" }), ...otras], []);
+  assert.deepEqual(aviso(con(2, [1, 2]), con(1, [1])), { tipo: "mas" }, "se sabe qué clases medían las dos");
+  for (const [que, antes, hoy] of [
+    ["no lo dice ninguna", con(2), con(1)], ["lo dice solo la de antes", con(2, [1, 2]), con(1)], ["lo dice solo la de hoy", con(2), con(1, [1])],
+    ["los mismos criterios, y lo dice solo la de antes", con(1, [1]), con(1)], ["los mismos criterios, y lo dice solo la de hoy", con(1), con(1, [1])],
+  ]) {
+    assert.equal(aviso(antes, hoy), undefined, que);
+    assert.deepEqual(aviso(antes, hoy, [prueba(20, 16)]), { tipo: "desconocida" }, `${que}, y otra que no se sabe cuál era`);
+  }
+  // Si sumó algo, sí: un criterio, aunque además haya sacado otro; una clase; o de algunas clases al tramo entero.
+  const otro = con(2); otro.prueba.criterios = ["vf-1", "vf-9"];
+  for (const [antes, hoy, suyas] of [[con(1), con(2), []], [con(2), otro, []], [con(1, [1]), con(1, [1, 2]), [1]]]) assert.deepEqual(aviso(antes, hoy), { tipo: "anterior", clases: suyas });
+  const entera = (todas, versiones, pruebas) => avisoDePrueba({ ...regla(versiones, "2"), todas }, pruebas, []), parcial = v("1", ["c01"], con(1, undefined, { clases: [1, 2] })), hoy = v("3", ["c01"], con(1));
+  assert.deepEqual(entera([1, 2, 3], [parcial, hoy], [prueba(2, 1, { version: "1" })]), { tipo: "anterior", clases: [] }, "pasó a cubrir una clase más");
+  for (const todas of [[1, 2], undefined]) assert.equal(entera(todas, [parcial, hoy], [prueba(2, 1, { version: "1" })]), undefined, "el tramo entero son esas clases, o no se sabe cuáles son");
+  // No dice su versión y pudo ser una de la que no se sabe que hoy sume algo.
+  assert.equal(entera([1, 2, 3], [parcial, v("2", ["c01"], con(1, [1, 2])), hoy], [prueba(2, 1)]), undefined, "tiene que haber sumado con todas las que pudo ser");
+  // Con dos pruebas, si a una hoy no le suma nada, tampoco se dice.
+  const dos = [v("1", ["c01"], con(1)), v("2", ["c01"], con(3)), v("3", ["c01"], con(2))];
+  assert.deepEqual([[1], [1, 2]].map((xs) => avisoDePrueba(regla(dos), xs.map((n) => prueba([2, 6][n - 1], [1, 3][n - 1], { version: String(n) })), [])), [{ tipo: "anterior", clases: [] }, undefined]);
+});
+
+// Los textos que ve quien aprobó la prueba de antes. aprobado: el tramo. falta: lo que le falta de ella.
+const traduce = (i) => crearTraductor(i, JSON.parse(readFileSync(new URL(`../site/src/textos/${i}.json`, import.meta.url), "utf8")));
+const CONOCIDA = { tipo: "anterior", clases: clases(7) }, OPCIONAL = { es: "Si querés, podés hacer la prueba actual. Si no la aprobás, no perdés lo que ya tenés.", en: "You can take the current test if you like. If you don’t pass, you keep what you already have." };
+const VF = "verdadero-falso";
+
+test("se sabe qué clases cubría la prueba y el tramo no está aprobado: se conserva, y dice que también hay que aprobar la actual", () => {
+  for (const falta of [[VF], [VF, "casos"]]) {
+    assert.equal(avisoDeHoy(traduce("es"), CONOCIDA, false, falta), "Prueba aprobada\u00a0· clases 1 a 7. Se conserva, pero lo que se sumó después no está evaluado: para aprobar el tramo, también tenés que aprobar la prueba actual.");
+    assert.equal(avisoDeHoy(traduce("en"), CONOCIDA, false, falta), "Test passed\u00a0· classes 1 to 7. It’s kept, but what was added later hasn’t been assessed: to pass the stage, you also need to pass the current test.");
+  }
+  // Una sola clase, y una versión anterior de la que no se sabe qué clases cubría.
+  assert.match(avisoDeHoy(traduce("es"), { tipo: "anterior", clases: [3] }, false, [VF]), /^Prueba aprobada\u00a0· clase 3\. Se conserva, /);
+  assert.match(avisoDeHoy(traduce("en"), { tipo: "anterior", clases: [3] }, false, [VF]), /^Test passed\u00a0· class 3\. It’s kept, /);
+  assert.equal(avisoDeHoy(traduce("es"), { tipo: "anterior", clases: [] }, false, [VF]), "Prueba aprobada con una versión anterior. Se conserva, pero lo que se sumó después no está evaluado: para aprobar el tramo, también tenés que aprobar la prueba actual.");
+  assert.equal(avisoDeHoy(traduce("en"), { tipo: "anterior", clases: [] }, false, [VF]), "Test passed with an earlier version. It’s kept, but what was added later hasn’t been assessed: to pass the stage, you also need to pass the current test.");
+});
+
+test("no quedó registrada la versión de la prueba y el tramo no está aprobado: lo dice, y que también hay que aprobar la actual", () => {
+  for (const falta of [[VF], [VF, "casos"]]) {
+    assert.equal(avisoDeHoy(traduce("es"), { tipo: "desconocida" }, false, falta), "Prueba aprobada. No quedó registrado con qué versión, así que lo de hoy puede no estar evaluado. Se conserva, pero para aprobar el tramo también tenés que aprobar la prueba actual.");
+    assert.equal(avisoDeHoy(traduce("en"), { tipo: "desconocida" }, false, falta), "Test passed. There’s no record of which version you took, so what’s in it today may not have been assessed. It’s kept, but to pass the stage you also need to pass the current test.");
+  }
+});
+
+test("la prueba actual es opcional solo con el tramo aprobado, y si la de antes alcanza no se pide otra", () => {
+  for (const i of ["es", "en"]) for (const a of [CONOCIDA, { tipo: "desconocida" }, { tipo: "anterior", clases: [] }]) {
+    const t = traduce(i), solo = textoAvisoPrueba(t, a);
+    // Aprobado, también por terminar las clases antes de que hubiera evaluación.
+    for (const falta of [[], [VF], [VF, "casos"]]) assert.equal(avisoDeHoy(t, a, true, falta), `${solo} ${OPCIONAL[i]}`);
+    // Faltan los casos, o clases que la evaluación no cubre.
+    for (const falta of [["casos"], []]) assert.equal(avisoDeHoy(t, a, false, falta), solo);
+  }
+  for (const [aprobado, falta] of [[true, []], [false, ["casos"]]]) assert.equal(avisoDeHoy(traduce("es"), { tipo: "mas" }, aprobado, falta), "Prueba aprobada con una versión anterior. La actual no suma nada nuevo, así que no hace falta que la hagas.");
+});
+
 test("los textos de lo que cambió, en los dos idiomas", () => {
   const de = (i) => crearTraductor(i, JSON.parse(readFileSync(new URL(`../site/src/textos/${i}.json`, import.meta.url), "utf8")));
-  const dice = (i) => [...[1, 2].map((n) => de(i)("evaluarte.lista.cambio", { n })), de(i)("evaluarte.lista.criterioNuevo"), de(i)("evaluarte.lista.cambioAprobado"), ...[1, 2].map((n) => de(i)("evaluarte.lista.sueltas", { n })), ...[{ tipo: "anterior", clases: [] }, { tipo: "mas" }].map((a) => avisoConInvitacion(de(i), a)), de(i)("evaluarte.vf.repasar")];
+  const dice = (i) => [...[1, 2].map((n) => de(i)("evaluarte.lista.cambio", { n })), de(i)("evaluarte.lista.criterioNuevo"), de(i)("evaluarte.lista.cambioAprobado"), ...[1, 2].map((n) => de(i)("evaluarte.lista.sueltas", { n })), ...[{ tipo: "anterior", clases: [] }, { tipo: "mas" }].map((a) => avisoDeHoy(de(i), a, true, [])), de(i)("evaluarte.vf.repasar")];
   assert.deepEqual(dice("es"), [
     "Se sumó una casilla después de que hiciste este criterio.", "Se sumaron 2 casillas después de que hiciste este criterio.", "Este criterio se sumó después de que hiciste la evaluación.", "Tu aprobado no cambia.",
     "Esta frase es de una casilla que ya no está en la lista:", "Estas frases son de casillas que ya no están en la lista:",
@@ -210,11 +270,11 @@ test("la versión de la prueba queda en la aprobación, y al recortar no se pier
 
 test("si las versiones posibles miden lo mismo y solo cambia el mínimo, no hay duda", () => {
   const p = (minimo_por_criterio, mas = {}) => ({ prueba: { total: 20, aprueba: 16, minimo_por_criterio, criterios: criteriosVf(5), clases: clases(15), ...mas } });
-  const r = regla([v("1", ["c01"], p(1)), v("2", ["c01"], p(2))]);
+  const r = regla([v("1", ["c01"], p(1)), v("2", ["c01"], p(2))], "2");
   assert.equal(versionesDePrueba(r.posiciones, prueba(20, 16)).length, 2);
   for (const minimo of [undefined, 1, 2, 3]) assert.equal(avisoDePrueba(r, [prueba(20, 16, { minimo })], []), undefined);
   // Si además miden cosas distintas, sí la hay, salvo que el mínimo diga cuál era.
-  const s = regla([v("1", ["c01"], p(1, { criterios: criteriosVf(3), clases: clases(9) })), v("2", ["c01"], p(2))]);
+  const s = regla([v("1", ["c01"], p(1, { criterios: criteriosVf(3), clases: clases(9) })), v("2", ["c01"], p(2))], "2");
   assert.deepEqual(avisoDePrueba(s, [prueba(20, 16)], []), { tipo: "desconocida" });
   assert.deepEqual(avisoDePrueba(s, [prueba(20, 16, { minimo: 1 })], []), { tipo: "anterior", clases: clases(9) });
   assert.equal(avisoDePrueba(s, [prueba(20, 16, { minimo: 2 })], []), undefined);

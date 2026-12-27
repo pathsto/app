@@ -3392,7 +3392,9 @@ async function probarEvaluarte(page) {
 
       // Con el verdadero o falso aprobado, cuenta como aprobada para vos, acá y en Mi avance.
       if (regla.verdaderoFalso) {
-        await page.evaluate(([k]) => localStorage.setItem(k, JSON.stringify({ intentos: [{ fecha: new Date().toISOString(), puntaje: 20, total: 20, aprueba: 16, aprobado: true }] })), [clave()]);
+        // Con qué cubría y de qué versión es, como lo guarda la prueba: sin eso, en un tramo con versiones pudo ser de otra, que cubría menos.
+        const version = regla.posiciones?.versiones.at(-1).version;
+        await page.evaluate(([k, mas]) => localStorage.setItem(k, JSON.stringify({ intentos: [{ fecha: new Date().toISOString(), puntaje: 20, total: 20, aprueba: 16, aprobado: true, ...mas }] })), [clave(), { cubre: regla.clases?.length ? regla.clases : "todo", ...(version ? { version } : {}) }]);
       }
       await page.reload({ waitUntil: "load" });
       // Aunque tenga desafíos sin marcar: no cuentan para aprobar.

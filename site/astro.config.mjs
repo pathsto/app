@@ -6,6 +6,7 @@ import { enOrden } from "../tools/capsulas.mjs";
 import { idiomasDe } from "../tools/idiomas.mjs";
 import { planDeCurso, rutaPlan } from "../tools/formato.mjs";
 import { RUTA_CACHE } from "../tools/wikipedia.mjs";
+import { tramoDeAntes } from "../deploy/sitio.mjs";
 
 // Los caminos y las bases de tramos comunes salen de caminos.json (o de CAMINOS / CARRERAS / CONTENT_DIR y BASES).
 // La app no tiene ninguno escrito en el código. Adentro del código los caminos se siguen llamando «carreras» y los tramos
@@ -106,7 +107,7 @@ function redirecciones() {
 
 // Las páginas de las redirecciones: Astro arma un meta refresh, que pierde el #paso y la query de la dirección vieja. Acá
 // se reescriben con un script que los agrega (location.replace), y el meta refresh queda de respaldo sin JS. Se escribe
-// también _redirects con un 301 por dirección, para cuando el sitio esté en Cloudflare Pages (docs/formato.md).
+// también _redirects con un 301 por dirección, menos las que ya redirige el Worker (deploy/sitio.mjs): Workers acepta 2.000.
 const escaparHtml = (/** @type {string} */ x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 /** @param {string} nueva */
 export function paginaDeRedireccion(nueva) {
@@ -124,7 +125,7 @@ function redireccionesConHash() {
           const archivo = new URL(`.${vieja}/index.html`, dir);
           if (existsSync(archivo)) writeFileSync(archivo, paginaDeRedireccion(nueva));
         }
-        const lineas = r.flatMap(([vieja, nueva]) => [`${vieja} ${nueva} 301`, `${vieja}/ ${nueva} 301`]);
+        const lineas = r.filter(([vieja, nueva]) => tramoDeAntes(vieja) !== nueva).flatMap(([vieja, nueva]) => [`${vieja} ${nueva} 301`, `${vieja}/ ${nueva} 301`]);
         writeFileSync(new URL("_redirects", dir), `# Las direcciones de antes (docs/formato.md), armadas por astro.config.mjs.\n${lineas.join("\n")}\n`);
       },
     },

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import worker from "../deploy/worker.mjs";
-import { aLaApi, cookieParaElSitio, redireccionHttps, redireccionWww, ENCABEZADO_IP, ENCABEZADO_SECRETO } from "../deploy/sitio.mjs";
+import { aLaApi, cookieParaElSitio, redireccionHttps, redireccionWww, tramoDeAntes, ENCABEZADO_IP, ENCABEZADO_SECRETO } from "../deploy/sitio.mjs";
 import { raiz } from "./carrera.mjs";
 
 const ENV = { SITE_URL: "https://pathsto.org", API_ORIGIN: "https://gufa.msenatori.com" };
@@ -136,4 +136,43 @@ test("wrangler.toml: sitio en pathsto.org, el Worker primero, la D1 de los avanc
   const www = readFileSync(join(raiz, "deploy/www/wrangler.toml"), "utf8");
   assert.match(www, /^routes = \[\{ pattern = "www\.pathsto\.org", custom_domain = true \}\]$/m);
   assert.doesNotMatch(www, /\[assets\]/, "www no sirve archivos: redirige todo");
+});
+
+test("tramoDeAntes: la dirección con tramos/ de una con materias/, y nada para las demás", () => {
+  for (const [vieja, nueva] of [
+    ["/c/materias/x", "/c/tramos/x/"], ["/c/materias/x/01/", "/c/tramos/x/01/"], ["/en/c/materias/x/desafios/01", "/en/c/tramos/x/desafios/01/"],
+    ["/c/materias/materias/01/", "/c/tramos/materias/01/"], // un tramo que se llame así
+  ]) assert.equal(tramoDeAntes(vieja), nueva, vieja);
+  for (const otra of ["/", "/materias/x/", "/materias/x/01", "/c/materias", "/c/materias/", "/c/tramos/x/", "/c/materias-x/01/", "/c/xmaterias/01/", "/a/b/c/materias/x/"]) assert.equal(tramoDeAntes(otra), null, otra);
+});
+
+test("las direcciones con materias/ llevan a tramos/ con un solo 301, y solo si esa página existía", async () => {
+  const paginas = new Set(["/c/materias/x/", "/c/tramos/x/", "/en/c/materias/x/01/", "/en/c/tramos/x/01/", "/atajos/materias/sin-par/", "/c/tramos/x/solucion/practica/"]);
+  const pedidos = [];
+  const ASSETS = {
+    fetch: async (r) => {
+      pedidos.push(`${r.method} ${new URL(r.url).pathname}`);
+      if (r.method === "HEAD") assert.equal(r.redirect, "manual", "mira la página pedida, no adonde lleve");
+      return new Response(r.method === "HEAD" ? null : "archivo", { status: paginas.has(new URL(r.url).pathname) ? 200 : 404, headers: { "content-type": "text/html", etag: "x", "x-frame-options": "DENY" } });
+    },
+  };
+  const pedir = (ruta, method = "GET") => worker.fetch(new Request(`https://pathsto.org${ruta}`, { method }), { ...ENV, ASSETS });
+
+  for (const [vieja, nueva] of [
+    ["/c/materias/x", "/c/tramos/x/"], ["/c/materias/x/", "/c/tramos/x/"], ["/en/c/materias/x/01", "/en/c/tramos/x/01/"],
+    ["/en/c/materias/x/01/?paso=2&a=b%20c", "/en/c/tramos/x/01/?paso=2&a=b%20c"], ["/c/materias/x?volver=/c/materias/", "/c/tramos/x/?volver=/c/materias/"],
+  ]) {
+    for (const metodo of ["GET", "HEAD"]) {
+      const r = await pedir(vieja, metodo);
+      assert.deepEqual([r.status, r.headers.get("location"), await r.text()], [301, nueva, ""], `${metodo} ${vieja}`);
+      assert.deepEqual([r.headers.get("x-frame-options"), r.headers.get("content-type"), r.headers.get("etag")], ["DENY", null, null]);
+    }
+    assert.equal(tramoDeAntes(nueva.split("?")[0]), null, "el destino no vuelve a redirigir");
+  }
+  // Lo que no existía, o no tiene su página en tramos/, sigue como cualquier otra dirección.
+  for (const ruta of ["/c/materias/no-esta/", "/c/materias/x/99", "/c/materias/x/solucion/practica/", "/c/materias/x/index.html", "/c/materias/", "/atajos/materias/sin-par/"]) assert.notEqual((await pedir(ruta)).status, 301, ruta);
+  // Las demás páginas no hacen pedidos de más.
+  pedidos.length = 0;
+  await pedir("/c/tramos/x/");
+  assert.deepEqual(pedidos, ["GET /c/tramos/x/"]);
 });

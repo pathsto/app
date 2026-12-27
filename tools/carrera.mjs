@@ -221,7 +221,7 @@ export function faltaCapsulas(dir, repo) {
 }
 
 /** Ids que no puede usar una carrera: las direcciones de la app. */
-export const RESERVADAS = ["api", "entrar", "cuenta", "acerca", "materias", "tramos", "correlatividades", "_astro", "medios", "capsulas", "atajos"];
+export const RESERVADAS = ["api", "entrar", "cuenta", "acerca", "materias", "tramos", "correlatividades", "_astro", "medios", "capsulas", "atajos", "explorar"];
 
 /** null si en dir hay un camino (camino.json o, de antes, carrera.json); si no, qué hacer para tenerlo. */
 export function faltaCarrera(dir, repo) {

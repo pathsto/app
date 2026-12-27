@@ -57,6 +57,7 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
 
     <section id="oferta" aria-labelledby="oferta-titulo">
     <h2 id="oferta-titulo">{t("portada.oferta")}</h2>
+    <p class="explorar"><a href={`${prefijo(idioma)}/explorar/`}>{t("portada.explorar")} <span aria-hidden="true">→</span></a></p>
     <div class="oferta" id="por-donde-empezar">
       <section id="carreras" aria-labelledby="carreras-titulo">
         <h3 id="carreras-titulo">{t("portada.carreras.titulo")}</h3>
@@ -233,7 +234,9 @@ const colecciones = (["atajos", "capsulas"] as const).map((id) => ({
   ol li { padding-left: 0.35rem; margin-bottom: 0.6rem; }
   ol li::marker { color: var(--acento); font-weight: 700; }
   .presentacion section a { margin-right: 1.25rem; }
-  #oferta-titulo { font-size: var(--t-2xl); margin-bottom: 1rem; }
+  #oferta-titulo { font-size: var(--t-2xl); margin-bottom: 0.25rem; }
+  .gufa-portada .explorar { margin-bottom: 0.75rem; }
+  .explorar a { gap: 0.5rem; font-weight: 700; }
   .oferta {
     display: grid;
     gap: 1.5rem;

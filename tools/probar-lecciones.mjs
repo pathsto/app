@@ -42,7 +42,7 @@ for (const [idioma, t] of Object.entries(TEXTOS)) {
     const [etapa, nn] = f.split('"')[0].split("/");
     const { optativa, grupo_eleccion, minutos, ficha = {} } = plan.etapas.find((e) => e.id === etapa).lecciones.find((l) => l.numero === Number(nn));
     // Todas dicen cuánto llevan; las que no son obligatorias, además qué son.
-    assert.equal(f.split('atajo-tipo">')[1]?.split("</p>")[0], (optativa ? t.optativa : grupo_eleccion ? t.eleccion : "") + duracion(minutos), `${etapa}/${nn}`);
+    assert.equal(f.split('atajo-tipo">')[1]?.split("</p>")[0].split(/<[^>]+>/).join(""), (optativa ? t.optativa : grupo_eleccion ? t.eleccion : "") + duracion(minutos), `${etapa}/${nn}`);
     assert.deepEqual([veces(f, "<dl"), veces(f, "<dd>")], [Object.keys(ficha).length ? 1 : 0, Object.keys(ficha).length], `ficha de ${etapa}/${nn}`);
   }
   // El tiempo total es fijo y lleva la aclaración del plan.
@@ -79,7 +79,7 @@ for (const [idioma, t] of Object.entries(TEXTOS)) {
     // «Siguiente» va por las obligatorias, también desde un cierre en el medio del atajo: al final de la etapa y de ahí a la otra.
     const obligatoria = (l) => !l.optativa && !l.grupo_eleccion;
     const otra = plan.etapas.slice(i + 1).find((e) => e.lecciones.some(obligatoria));
-    const siguiente = (parte) => /href="([^"]*)"/.exec(parte.split("<a ").findLast((a) => a.split(">")[0].includes("cap-siguiente")))[1];
+    const siguiente = (parte) => /href="([^"]*)"/.exec(parte.split("<a ").findLast((a) => a.split(">")[0].includes("cap-siguiente") && !a.split(">")[0].includes("solo-rapido")))[1];
     for (const [j, parte] of partes.entries()) {
       const sig = etapa.lecciones.slice(j + 1).find(obligatoria);
       if ((sig || otra) && !etapa.lecciones[j].grupo_eleccion) assert.equal(siguiente(parte), sig ? `#c-${String(sig.numero).padStart(2, "0")}` : "#cap-fin", `siguiente de ${etapa.id}, ${j + 1}`);

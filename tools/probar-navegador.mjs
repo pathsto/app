@@ -41,15 +41,16 @@
 //   --registro <parte.json>    anota las que hizo, para el control de que entre todas las partes no falte ninguna
 // Necesita Chromium para Playwright: npx playwright install --only-shell chromium
 import assert from "node:assert/strict";
-import { createReadStream, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
-import { extname, join, relative, resolve, sep } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 import { raiz as raizRepo } from "./carrera.mjs";
 import { reposDelBuild } from "./pie.mjs";
 import { huella, repartir, repetidas } from "./partes.mjs";
 import { HOSTILES } from "./hostiles.mjs";
+import { servidor } from "./servidor.mjs";
 import { jsonEnScript } from "../site/src/lib/json-en-script.ts";
 import { juntarDatos, TOPE_TROZO_KB } from "../site/src/lib/datos-avance.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
@@ -64,7 +65,6 @@ const { values: opciones, positionals } = parseArgs({
 const DIST = resolve(positionals[0] ?? join(raizRepo, "site/dist"));
 const PASOS = 3; // la pregunta previa y dos más
 const MEDIODIA = new Date(2026, 5, 15, 12); // el reloj fijo del recorrido de las clases: un lunes, lejos de la medianoche
-const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".xml": "application/xml", ".txt": "text/plain" };
 
 /** Las páginas cuyo HTML cumple marca, como direcciones. */
 function paginas(dir, marca) {
@@ -80,18 +80,6 @@ function paginas(dir, marca) {
 }
 /** Las páginas de clase: las que tienen pasos con pregunta previa (las redirecciones no). */
 const clases = (dir) => paginas(dir, /data-tipo="pregunta_previa"/);
-
-function servidor() {
-  const s = createServer((req, res) => {
-    let ruta = join(DIST, decodeURIComponent(new URL(req.url, "http://x").pathname));
-    if (!ruta.startsWith(DIST)) return res.writeHead(403).end();
-    if (existsSync(ruta) && statSync(ruta).isDirectory()) ruta = join(ruta, "index.html");
-    if (!existsSync(ruta)) return res.writeHead(404).end();
-    res.writeHead(200, { "content-type": TIPOS[extname(ruta)] ?? "application/octet-stream" });
-    createReadStream(ruta).pipe(res);
-  });
-  return new Promise((ok) => s.listen(0, "127.0.0.1", () => ok(s)));
-}
 
 /**
  * La clase se ve de a un paso por pantalla: si el paso actual no es el que se ve (por ejemplo, después de un chequeo, que
@@ -238,6 +226,9 @@ const deCursos = serie("cursos");
 {
   const { sumar, enPagina } = deCursos;
   sumar("privacidad al cambiar de idioma", [""], probarPrivacidadIdioma);
+  sumar("índice del explorador", [""], probarIndiceExplorar);
+  enPagina("explorar", ["/explorar/", "/en/explorar/"].filter(hay), probarExplorar);
+  sumar("explorar sin JS", ["/explorar/", "/en/explorar/"].filter(hay), probarExplorarSinJs);
   sumar("lectura continua", continuas, probarContinua, true);
   enPagina("repaso intercalado", [...continuas, ...conCapsulas], probarRepasoCapsulas);
   enPagina("cápsulas", conCapsulas, probarCapsulas);
@@ -262,7 +253,7 @@ const plan = opciones.plan && JSON.parse(readFileSync(opciones.plan, "utf8"));
 if (plan) assert.deepEqual(ids, plan.pruebas, "las pruebas de este sitio no son las del plan");
 const mias = repartir(pruebas, Number(opciones.parte), Number(opciones.de));
 
-const srv = await servidor();
+const srv = await servidor(DIST);
 const base = `http://127.0.0.1:${srv.address().port}`;
 const navegador = await chromium.launch();
 const fallas = [];
@@ -487,7 +478,7 @@ async function probarContinua(ruta) {
         if (javaScriptEnabled) await probarRecorrido(page, ruta, width);
         await page.goto(base + ruta);
         await page.evaluate(() => document.fonts.ready);
-        for (const enlace of await page.locator(".cap-continua .gufa-md > p > a:only-child").all()) {
+        for (const enlace of await page.locator(".cap-continua .gufa-md > p > a:only-child:visible").all()) {
           assert.ok((await enlace.boundingBox()).height >= 44, "el enlace de práctica mide al menos 44 px");
         }
         // En una unidad sin preguntas, el destino es el final: con una sola parte, ella misma es el comienzo.
@@ -832,6 +823,214 @@ async function probarSinJs(ruta) {
     assert.ok(await page.locator(".gufa-paso .gufa-paso-cuerpo").first().isVisible(), "sin JS, el contenido del paso no se ve");
     assert.ok(await page.locator("nav#contenidos li[data-clase] a[aria-current=page]").isVisible(), "sin JS, la barra de contenidos no se ve");
     console.log(`ok ${ruta} sin JS: ${total} pantallas seguidas`);
+  } catch (e) {
+    fallas.push(`${ruta} sin JS`);
+    console.error(`FALLA ${ruta} sin JS: ${e.message}`);
+  } finally {
+    await contexto.close();
+  }
+}
+
+// --- El explorador (docs/explorar.md)
+
+/** Lo que quedó en el índice, por idioma: cada fragmento es un JSON comprimido con una marca adelante. */
+function registrosDelIndice(idioma) {
+  const dir = join(DIST, "medios/pagefind/fragment");
+  return readdirSync(dir)
+    .filter((f) => f.startsWith(`${idioma}_`))
+    .map((f) => JSON.parse(gunzipSync(readFileSync(join(dir, f))).toString("utf8").replace(/^pagefind_dcd/, "")));
+}
+
+/** Cada resultado lleva a una página que existe, y a un ancla que está en ella; ninguno es una solución ni está repetido. */
+async function probarIndiceExplorar() {
+  try {
+    const htmls = new Map();
+    let listadas = 0;
+    const detalle = ["es", "en"].filter((i) => i === "es" || hay(`/${i}/`)).map((idioma) => {
+      const registros = registrosDelIndice(idioma);
+      const urls = registros.map((r) => r.url);
+      assert.ok(registros.length > 0, `el índice en ${idioma} está vacío`);
+      assert.deepEqual(repetidas(urls), [], "hay direcciones repetidas en el índice");
+      for (const url of urls) {
+        const { pathname, hash } = new URL(url, "http://x");
+        assert.equal(pathname.startsWith("/en/"), idioma === "en", `${url} está en el índice de ${idioma}`);
+        assert.doesNotMatch(pathname, /\/solucion\//);
+        assert.ok(hay(pathname), `${url} no existe`);
+        if (!htmls.has(pathname)) htmls.set(pathname, readFileSync(join(DIST, pathname, "index.html"), "utf8"));
+        assert.ok(!/http-equiv="refresh"/.test(htmls.get(pathname).slice(0, 600)), `${url} es una redirección`);
+        if (hash) assert.ok(htmls.get(pathname).includes(`id="${hash.slice(1)}"`), `${url}: no está el ancla`);
+      }
+      // Lo que solo dice dónde está algo no se busca, y las fuentes quedan en la página, no en el índice.
+      for (const r of registros) {
+        assert.deepEqual(Object.keys(r.meta).filter((k) => !["title", "capacidad", "image", "image_alt"].includes(k)), [], `${r.url}: Pagefind busca en un dato que solo se muestra`);
+        assert.doesNotMatch(r.content, /(^|[.!?…] )(Fuentes?|Sources?|Solo consulta|Reference only)[:.] .{0,300}(CC BY|[Ss]olo enlace|[Ll]ink only)/, `${r.url}: hay fuentes en el índice`);
+      }
+      // Las listas de fuentes, leídas de la página armada, siguen en ella y no están en el índice. Se comparan las letras: el
+      // índice y la página no ponen igual los espacios ni la puntuación.
+      const letras = (t) => t.replace(/[^\p{L}\p{N}]/gu, "");
+      const letrasDeHtml = (h) => letras(h.split(/<[^>]*>|[<>]|&[#\w]+;/).join(""));
+      const porPagina = Object.groupBy(registros, (r) => r.url.split("#")[0]);
+      for (const [ruta, html] of htmls) {
+        if (!porPagina[ruta]) continue; // es del otro idioma
+        for (const [, , seccion] of html.matchAll(/<h([1-6])\b[^>]*>\s*(?:Para seguir leyendo|Fuentes de este bloque|Further reading|Sources for this block)\s*<\/h\1>([\s\S]*?<\/ul>)/g))
+          for (const [, item] of seccion.matchAll(/<li>([\s\S]*?)<\/li>/g)) {
+            const obra = letrasDeHtml(item).slice(0, 40);
+            for (const r of porPagina[ruta]) assert.ok(!letras(r.content).includes(obra), `${r.url}: «${item.slice(0, 80)}» es una fuente y está en el índice`);
+            listadas++;
+          }
+      }
+      const clasesDelIndice = new Set(registros.filter((r) => r.filters.tipo[0] === "clase").map((r) => r.url));
+      // Las clases de un tramo común están en cada camino que lo usa: en el índice, una sola vez.
+      const comunes = new Set(lista.filter((r) => r.startsWith("/en/") === (idioma === "en")).map((r) => r.replace(/^(\/en)?\/[^/]+/, "")));
+      assert.equal(clasesDelIndice.size >= comunes.size, true, `el índice en ${idioma} tiene ${clasesDelIndice.size} clases de ${comunes.size}`);
+      return `${registros.length} en ${idioma}`;
+    });
+    console.log(`ok índice del explorador (${detalle.join(", ")}; ${listadas} fuentes listadas, ninguna en el índice)`);
+  } catch (e) {
+    fallas.push("índice del explorador");
+    console.error(`FALLA índice del explorador: ${e.message}`);
+  }
+}
+
+/**
+ * Explorar: abrir la página no baja nada del índice; buscar por el título de una clase la encuentra y el enlace lleva
+ * derecho a ella; el filtro anda con el teclado y queda en la dirección, después del «#»; al recargar vuelve; «Ver más»
+ * lleva el foco al primero de los nuevos; sin resultados y sin red dice cosas distintas, y se puede probar de nuevo.
+ */
+async function probarExplorar(page, api) {
+  const idioma = new URL(page.url()).pathname.startsWith("/en/") ? "en" : "es";
+  const registros = registrosDelIndice(idioma);
+  const pedidos = [];
+  page.on("request", (r) => pedidos.push(new URL(r.url())));
+  await page.reload({ waitUntil: "networkidle" });
+  const delIndice = () => pedidos.filter((u) => u.pathname.startsWith("/medios/pagefind/"));
+  assert.deepEqual(delIndice().map(String), [], "la página pide el índice antes de buscar");
+
+  const campo = page.getByRole("searchbox");
+  const estado = page.locator("[data-estado]");
+  const titulos = page.locator("[data-lista] [data-titulo]");
+  const terminado = () => page.waitForFunction(() => /\d/.test(document.querySelector("[data-estado]").textContent));
+  // La del título más largo: la búsqueda más precisa, y siempre la misma con el mismo contenido.
+  const clase = registros.filter((r) => r.filters.tipo[0] === "clase").sort((a, b) => b.meta.title.length - a.meta.title.length || a.url.localeCompare(b.url))[0];
+  await campo.fill(clase.meta.title);
+  await terminado();
+  const hrefs = await titulos.evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  assert.ok(hrefs.includes(clase.url), `buscar «${clase.meta.title}» no encuentra ${clase.url}: ${hrefs.join(", ")}`);
+  assert.ok(hrefs.length <= 10, "se bajan más de 10 resultados por vez");
+  assert.ok((await page.locator("[data-lista] mark").count()) > 0, "no se marca lo encontrado");
+  const cuenta = (de) => page.locator(`[data-cuantos="${de}"]`).textContent().then(Number);
+  assert.equal(await cuenta(""), Number((await estado.textContent()).match(/\d+/)[0]), "la cuenta de «Todo» no es la de los resultados");
+  assert.ok((await cuenta("clase")) > 0, "las cuentas por tipo no siguen la búsqueda");
+  assert.ok(delIndice().length > 0);
+
+  // El filtro, con el teclado: la primera flecha elige el primer tipo.
+  await campo.fill("");
+  await page.locator("[data-recorrer]").waitFor({ state: "visible" });
+  await page.locator('[name="tipo"]').first().focus();
+  await page.keyboard.press("ArrowRight");
+  await terminado();
+  const tipo = await page.locator('[name="tipo"]:checked').inputValue();
+  const deEse = registros.filter((r) => r.filters.tipo[0] === tipo);
+  assert.equal(Number((await estado.textContent()).match(/\d+/)[0]), deEse.length, `sin palabras, el filtro ${tipo} no muestra todo lo de ese tipo`);
+  assert.equal(new URL(page.url()).hash, `#tipo=${tipo}`);
+  assert.equal(new URL(page.url()).search, "", "la búsqueda no viaja al servidor");
+  await campo.fill(clase.meta.title);
+  await page.waitForFunction(() => location.hash.includes("q="));
+  await page.locator('[name="tipo"][value="clase"]').check();
+  await page.waitForFunction((u) => [...document.querySelectorAll("[data-lista] [data-titulo]")].some((a) => a.getAttribute("href") === u), clase.url);
+  await page.reload({ waitUntil: "load" });
+  await terminado();
+  assert.equal(await campo.inputValue(), clase.meta.title, "al recargar se pierde la búsqueda");
+  assert.equal(await page.locator('[name="tipo"]:checked').inputValue(), "clase");
+
+  // Otra búsqueda en la dirección, sin tipo: vuelve a «Todo». Lo mismo al tocar «Buscar en todo».
+  await page.evaluate((q) => (location.hash = `#${new URLSearchParams({ q })}`), clase.meta.title);
+  await page.waitForFunction(() => document.querySelector('[name="tipo"]:checked').value === "", null, { timeout: 5000 });
+  await terminado();
+  assert.doesNotMatch(new URL(page.url()).hash, /tipo=/, "una búsqueda sin tipo se queda con el filtro anterior");
+
+  // «agente» encuentra las clases que lo dicen, no todas las de un camino que lo dice en su título.
+  const [palabra, raizDe] = idioma === "en" ? ["agent", /agent/i] : ["agente", /agent/i];
+  const queLoDicen = registros.filter((r) => r.filters.tipo[0] === "clase" && raizDe.test(`${r.meta.title} ${r.meta.capacidad ?? ""} ${r.content}`)).length;
+  await campo.fill(palabra);
+  await page.waitForFunction((q) => location.hash === `#q=${q}`, palabra);
+  await terminado();
+  assert.ok((await cuenta("clase")) <= queLoDicen, `«${palabra}» trae ${await cuenta("clase")} clases y solo ${queLoDicen} lo dicen`);
+  // «phishing» muestra una explicación, no la bibliografía.
+  await campo.fill("phishing");
+  await page.waitForFunction(() => location.hash === "#q=phishing");
+  await terminado();
+  for (const x of await page.locator("[data-extracto]:visible").allTextContents()) assert.doesNotMatch(x, /CC BY|Argentina\.gob\.ar|(Fuentes?|Sources?):/, "el extracto es una fuente");
+
+  // Un tipo con más de una tanda, si lo hay.
+  const cuantos = Object.entries(Object.groupBy(registros, (r) => r.filters.tipo[0])).find(([, rs]) => rs.length > 10);
+  if (cuantos) {
+    await campo.fill("");
+    await page.locator(`[name="tipo"][value="${cuantos[0]}"]`).check();
+    await page.waitForFunction((n) => document.querySelector("[data-estado]").textContent.includes(String(n)), cuantos[1].length);
+    await page.locator("[data-mas]").dblclick();
+    await page.waitForFunction(() => document.querySelectorAll("[data-lista] > li").length > 10);
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll("[data-lista] > li")].indexOf(document.activeElement.closest("li"))), 10, "«Ver más» no deja el foco en el primero de los nuevos");
+    // Hasta el final: con el doble clic del principio, nada repetido y nada salteado.
+    for (let vuelta = 0; vuelta < 5 && (await page.locator("[data-mas]").isVisible()); vuelta++) {
+      const antes = await titulos.count();
+      await page.locator("[data-mas]").click();
+      await page.waitForFunction((n) => document.querySelectorAll("[data-lista] > li").length > n, antes);
+    }
+    const vistas = await titulos.evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+    assert.deepEqual(repetidas(vistas), [], "«Ver más» repite resultados");
+    if (await page.locator("[data-mas]").isHidden()) assert.equal(vistas.length, cuantos[1].length, "«Ver más» saltea resultados");
+  }
+
+  // En un celu de 320 px nada se sale y todo se puede tocar.
+  await page.setViewportSize({ width: 320, height: 640 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "a 320 px se corre de costado");
+  const chicos = await page.$$eval("main a, main button, main .opcion, main input[type=search]", (els) => els.filter((e) => e.checkVisibility()).map((e) => [e.textContent.trim() || e.id, e.getBoundingClientRect().height]).filter(([, alto]) => alto < 44));
+  assert.deepEqual(chicos, [], "hay cosas de menos de 44 px");
+
+  await page.locator('[name="tipo"][value=""]').check();
+  // Pagefind le saca letras a lo que no está hasta encontrar algo: eso no es un resultado.
+  await campo.fill("zzqxwv");
+  await page.locator("[data-nada]").waitFor({ state: "visible" });
+  assert.match(await estado.textContent(), /^0 /);
+  // Sin red desde antes de usar el buscador: no dice que no hay nada, dice que no pudo.
+  api.erroresEsperados = /Failed to load|pagefind|Pagefind/;
+  // Si falta solo un trozo del índice, tampoco: es lo que pasa con una pestaña abierta mientras se publica otra versión.
+  await page.reload({ waitUntil: "load" });
+  await page.locator("[data-nada]").waitFor({ state: "visible" });
+  const sinTrozo = (r) => r.fulfill({ status: 404, body: "" });
+  for (const parte of ["index", "filter"]) {
+    await page.context().route(`**/medios/pagefind/${parte}/**`, sinTrozo);
+    await page.reload({ waitUntil: "load" });
+    await page.locator("[data-error]").waitFor({ state: "visible" });
+    await page.context().unroute(`**/medios/pagefind/${parte}/**`, sinTrozo);
+  }
+  const corte = (r) => r.abort();
+  await page.context().route("**/medios/pagefind/**", corte);
+  await page.reload({ waitUntil: "load" });
+  await page.locator("[data-error]").waitFor({ state: "visible" });
+  assert.ok(await page.locator("[data-nada]").isHidden(), "sin red dice que no hay resultados");
+  await page.context().unroute("**/medios/pagefind/**", corte);
+  await campo.evaluate((el, v) => (el.value = v), clase.meta.title);
+  await page.locator("[data-reintentar]").click();
+  await terminado();
+  assert.ok(await page.locator("[data-error]").isHidden());
+  // El enlace lleva derecho a la clase, sin pedir nada antes.
+  await page.locator(`[data-lista] a[href="${clase.url}"]`).click();
+  await page.waitForURL((u) => u.pathname === new URL(clase.url, base).pathname);
+  return `${registros.length} en el índice, ${delIndice().length} pedidos en toda la prueba`;
+}
+
+/** Sin JavaScript no hay buscador, pero están los caminos y los cursos para recorrer. */
+async function probarExplorarSinJs(ruta) {
+  const contexto = await navegador.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await contexto.newPage();
+    await page.goto(base + ruta, { waitUntil: "load" });
+    assert.ok(await page.locator("form[role=search]").isHidden(), "sin JS se ve un buscador que no anda");
+    const enlaces = await page.locator("[data-recorrer] a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+    assert.ok(enlaces.length > 0 && enlaces.every(hay), `sin JS, faltan enlaces para recorrer: ${enlaces.join(", ")}`);
+    console.log(`ok ${ruta} sin JS: ${enlaces.length} enlaces para recorrer`);
   } catch (e) {
     fallas.push(`${ruta} sin JS`);
     console.error(`FALLA ${ruta} sin JS: ${e.message}`);
@@ -2070,9 +2269,10 @@ async function probarLlevar(ruta) {
     assert.equal(archivo.formato, "pathsto-avance");
 
     // Salir de la compu: pide confirmar nombrando la llave; cancelar no borra; salir borra la llave y el avance, no las
-    // preferencias, y lo del servidor queda. También qué mensajes del foro eran de esta llave (gufa-foro-mios).
+    // preferencias de la página, y lo del servidor queda. También lo elegido en cada camino y en cada atajo, y qué mensajes del foro eran de esta llave (gufa-foro-mios).
     await A.evaluate(() => localStorage.setItem("gufa-foro-mios", JSON.stringify({ autor: "x".repeat(64), ids: [1] })));
     await A.evaluate(() => localStorage.setItem("gufa-lugar-taller", JSON.stringify({ id: "contar/01", seccion: "practica" })));
+    await A.evaluate(() => { localStorage.setItem("gufa-recorrido-taller", "rapido"); localStorage.setItem("gufa-profundizar-ejemplo", "no"); });
     await A.evaluate(() => sessionStorage.setItem("gufa-foro-borrador/0123456789abcdef/es/ejemplo/contar", JSON.stringify({ texto: "a medias", hasta: Date.now() + 3_600_000 })));
     const confirmar = A.locator("[data-confirmar=salir]");
     await A.locator("[data-pedir=salir]").click();
@@ -2102,6 +2302,8 @@ async function probarLlevar(ruta) {
     assert.equal(await A.evaluate(() => localStorage.getItem("gufa-llave")), null, "salir no borró la llave");
     assert.equal(await A.evaluate(() => localStorage.getItem("gufa-foro-mios")), null, "salir no borró los mensajes del foro de la llave");
     assert.equal(await A.evaluate(() => localStorage.getItem("gufa-lugar-taller")), null, "salir no borró dónde quedó la lectura de un atajo");
+    assert.equal(await A.evaluate(() => localStorage.getItem("gufa-recorrido-taller")), null, "salir no borró el recorrido elegido en un atajo");
+    assert.equal(await A.evaluate(() => localStorage.getItem("gufa-profundizar-ejemplo")), null, "salir no borró si se ocultan las clases para profundizar");
     assert.equal(await A.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith("gufa-foro-borrador/")).length), 0, "salir no borró los borradores del foro de la pestaña");
     assert.equal(await nombre(A), miAvance);
     assert.equal(api.bultos.size, 1, "salir borró lo del servidor");

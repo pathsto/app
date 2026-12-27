@@ -1,6 +1,6 @@
 ---
 // El encabezado de todas las páginas: la marca (el sendero que se angosta hacia el sol y el nombre; lleva a la portada), la carrera o la materia de la página (si es de una),
-// el enlace a tu avance y los otros idiomas como enlaces cortos («EN»), que llevan a la misma página en ese idioma.
+// Explorar (el buscador; en celu, en el pie), el enlace a tu avance y los otros idiomas como enlaces cortos («EN»), que llevan a la misma página en ese idioma.
 // El enlace a tu avance (docs/llevar-avance.md) lleva a Mi avance, donde está todo: lo que hiciste, el alias, la llave y
 // recuperar. Dice «Mi avance» o, si la persona puso un alias (lib/avisos.ts), el alias. Nunca la llave ni su nombre.
 import { idiomas, prefijo } from "../lib/contenido";
@@ -19,6 +19,7 @@ const { idioma, ruta, barra } = Astro.props;
 const t = traductor(idioma);
 const inicio = `${prefijo(idioma)}/`;
 const avance = `${prefijo(idioma)}/mi-avance/`;
+const explorar = `${prefijo(idioma)}/explorar/`;
 const aca = (href: string) => ruta === href || `${ruta}/` === href;
 // La carrera es el grupo de la barra; adentro, su presentación es el primer enlace y la materia, si hay, un grupo.
 const carrera = barra.find((e): e is Grupo => e.type === "group");
@@ -52,6 +53,7 @@ const otros = idiomas().filter((i) => i !== idioma);
           </a>
         )
       }
+      <a class="explorar" href={explorar} aria-current={aca(explorar) ? "page" : undefined}>{t("encabezado.explorar")}</a>
       <a
         class="sesion"
         href={avance}
@@ -175,6 +177,10 @@ const otros = idiomas().filter((i) => i !== idioma);
     text-overflow: ellipsis;
   }
   @media (max-width: 47rem) {
+    /* En celu no entra al lado de lo demás: está en el pie de cada página y en la portada. */
+    .encabezado .enlaces .explorar {
+      display: none;
+    }
     .encabezado .sesion[data-alias] {
       max-width: min(8.5rem, 100%);
     }

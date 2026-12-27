@@ -12,7 +12,7 @@
 import { claveLocal, hayLlave } from "./local";
 import { logro } from "./avisos";
 import { iniciarRecorrido } from "./atajo-cliente";
-import { apartadas, apartar, guardarLugar } from "./lugar";
+import { enRapido, apartadas, apartar, guardarLugar } from "./lugar";
 import { LEIDA, claveRepaso, empezada, esRepaso, intercalar, leerEstado, leida, pendientes, todasRespondidas, type EstadoCapsula, type Pendiente } from "./capsulas-repaso";
 
 interface PreguntaHtml {
@@ -46,7 +46,8 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   const continua = mazo.hasAttribute("data-continua");
   const tarjetas = [...mazo.querySelectorAll<HTMLLIElement>("li[data-id]")];
   /** Una optativa o una a elección. */
-  const esLibre = (li?: HTMLLIElement) => !!li && "libre" in li.dataset;
+  // En el recorrido rápido, también las que no son suyas (lib/lugar.ts).
+  const esLibre = (li?: HTMLLIElement) => !!li && (enRapido() ? !("rapida" in li.dataset) : "libre" in li.dataset);
   const tarjetaDe = (id: string) => tarjetas.find((li) => li.dataset.id === id);
   raiz.dataset.listo = "";
   if (raiz.hasAttribute("data-atajo")) {
@@ -214,12 +215,15 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       li.toggleAttribute("data-hecha", hecha);
       li.querySelector<HTMLElement>("[data-parte-leida]")!.hidden = !hecha;
     }
-    // Con un cierre hecho de cada grupo no hay nada que elegir: lo que sigue es el plan.
+    // Al cierre del primer grupo sin ninguno hecho. Con uno de cada grupo no hay nada que elegir: lo que sigue es el plan.
     for (const a of raiz.querySelectorAll<HTMLAnchorElement>("[data-cierres]")) {
-      if (!a.dataset.cierres!.split(",").every((ids) => ids.split(" ").some((id) => leida(estado(id))))) continue;
-      a.hash = "";
-      a.querySelector<HTMLElement>(".seguir-k")!.hidden = true;
-      a.querySelector(".seguir-que")!.textContent = a.dataset.hecho!;
+      const grupos = JSON.parse(a.dataset.cierres!) as { ids: string[]; href: string; que: string }[];
+      const falta = grupos.find(({ ids }) => !ids.some((id) => leida(estado(id))));
+      a.href = falta?.href ?? "../";
+      // «Volver al recorrido» también va por ahí, pero dice siempre lo mismo.
+      if (!a.dataset.hecho) continue;
+      a.querySelector<HTMLElement>(".seguir-k")!.hidden = !falta;
+      a.querySelector(".seguir-que")!.textContent = falta?.que ?? a.dataset.hecho;
     }
     const avance = raiz.querySelector<HTMLElement>(".cap-hilo-avance");
     if (!avance) return;

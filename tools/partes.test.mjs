@@ -13,7 +13,7 @@ const registros = (de = 6) =>
   Array.from({ length: de }, (_, i) => ({ parte: i + 1, de, huella: huella(pruebas), segundos: 1, hechas: repartir(pruebas, i + 1, de), fallas: [] }));
 
 test("el reparto es siempre el mismo y entre todas las partes está todo, una vez, para cualquier cantidad", () => {
-  for (const de of [1, 2, 5, 6, 19, 25]) {
+  for (const de of [1, 2, 5, 6, 10, 19, 25]) {
     const partes = registros(de).map((r) => r.hechas);
     assert.deepEqual(partes, registros(de).map((r) => r.hechas));
     assert.deepEqual(partes.flat().sort(), [...pruebas].sort());

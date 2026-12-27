@@ -90,6 +90,35 @@ export function redireccionHttps(req, env) {
   return Response.redirect(`${sitio}${url.pathname}${url.search}`, 301);
 }
 
+/**
+ * La dirección de ahora de una página de tramo de antes de que «materia» pasara a «tramo» (docs/formato.md):
+ * /<camino>/materias/<resto> → /<camino>/tramos/<resto>/, igual con el idioma adelante. null si no tiene esa forma.
+ */
+export function tramoDeAntes(pathname) {
+  const m = pathname.match(/^(\/[^/]+(?:\/[^/]+)??)\/materias\/(.+?)\/?$/);
+  return m && `${m[1]}/tramos/${m[2]}/`;
+}
+
+/**
+ * El 301 de esas direcciones, con y sin barra final y con la misma query. Va acá y no en _redirects: son dos por página y
+ * por idioma, y Workers acepta 2.000. Solo redirige si están la página de antes y la de ahora, así una dirección que nunca
+ * existió sigue dando 404 (un comodín en _redirects también la mandaría a tramos/). null si no redirige.
+ */
+export async function redireccionDeTramo(req, buscar) {
+  const url = new URL(req.url);
+  const nueva = tramoDeAntes(url.pathname);
+  if (!nueva) return null;
+  // manual: «…/01/index» no es una página, aunque los archivos la redirijan a una que sí está.
+  const pagina = (ruta) => buscar(new Request(new URL(ruta, url), { method: "HEAD", redirect: "manual" }));
+  const vieja = await pagina(url.pathname.replace(/\/?$/, "/"));
+  if (vieja.status !== 200 || (await pagina(nueva)).status !== 200) return null;
+  // Los encabezados del sitio (_headers), sin los que hablan del archivo.
+  const headers = new Headers(vieja.headers);
+  for (const h of ["content-type", "content-length", "etag", "cache-control", "cf-cache-status"]) headers.delete(h);
+  headers.set("location", `${nueva}${url.search}`);
+  return new Response(null, { status: 301, headers });
+}
+
 export const esDeLaApi = (pathname) => pathname === "/api" || pathname.startsWith("/api/");
 
 /** Lo que atiende la API de este Worker (api/src/worker.ts): los avances cifrados, el foro y la salud. */

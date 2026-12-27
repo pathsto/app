@@ -9,12 +9,12 @@ El recorrido de navegador del sitio con el contenido real crece con cada clase: 
 | Trabajo | Qué hace |
 |---|---|
 | Sitio de ejemplo | Arma el sitio de ejemplo y lo recorre entero |
-| Tests y armado | Tipos, tests, traducciones y el sitio con el contenido real, una sola vez. Lo deja como artefacto, con la lista de pruebas (`plan.json`) |
+| Tests y armado | Tipos, tests, traducciones y el sitio con el contenido real, una sola vez. Falla si no entra en los límites de Workers, como el despliegue (`tools/desplegar.mjs revisar`). Lo deja como artefacto, con la lista de pruebas (`plan.json`) |
 | Combinaciones de niveles | Las cuatro combinaciones de la base y el camino, de `main` o con las marcas de nivel (ver abajo) |
-| Recorrido, parte N | Baja ese sitio y hace sus pruebas. Son 6, en paralelo |
+| Recorrido, parte N | Baja ese sitio y hace sus pruebas. Son 10, en paralelo |
 | Tests y sitio | Falla si un trabajo de los anteriores falló, se canceló, se salteó o falta, o si la cobertura no es completa |
 
-**El reparto** no depende del azar ni de los tiempos. `tools/probar-navegador.mjs` arma la lista de todas las pruebas en un orden fijo, cada una con su nombre (`decisión /ciberseguridad/tramos/logica/01/`), y la parte N hace una de cada seis (`repartir`, en `tools/partes.mjs`). Así cada tipo de prueba queda parejo entre las partes.
+**El reparto** no depende del azar ni de los tiempos. `tools/probar-navegador.mjs` arma la lista de todas las pruebas en un orden fijo, cada una con su nombre (`decisión /ciberseguridad/tramos/logica/01/`), y la parte N hace una de cada diez (`repartir`, en `tools/partes.mjs`). Así cada tipo de prueba queda parejo entre las partes.
 
 **El control de que no falte nada.** Cada parte comprueba que su lista sea la del plan y anota las pruebas que hizo. Al final, `tools/partes.mjs` compara lo anotado con el plan: cada prueba tiene que estar justo una vez.
 
@@ -33,7 +33,9 @@ Cuando las marcas estén en el `main` de los dos repos, este trabajo y su archiv
 
 ```sh
 npm run probar:navegador                                                  # todo, en un solo proceso
-node tools/probar-navegador.mjs --parte 2 --de 6 --registro parte-2.json  # una parte
+node tools/probar-navegador.mjs --parte 2 --de 10 --registro parte-2.json # una parte
 node tools/probar-combinaciones.mjs validar                               # los niveles, sin armar el sitio
 node tools/probar-navegador.mjs --listar plan.json                        # qué se prueba, sin abrir el navegador
 ```
+
+Mientras corre, un servidor local (`tools/servidor.mjs`) da los archivos de la carpeta del sitio y de ninguna otra: lo que queda afuera, también por un enlace simbólico, da 404.

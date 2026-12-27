@@ -314,7 +314,15 @@ html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampli
 .gufa-comandos { padding: .9rem 1.1rem; border-radius: var(--radio); overflow-x: auto; font-size: var(--t-sm); }
 /* Las secciones del desafío, del mismo tamaño que los bloques de la clase. */
 .gufa-desafio h2:not(.gufa-progreso-titulo) { margin: 2.25rem 0 .75rem; font-size: var(--t-xl); line-height: 1.25; letter-spacing: -.02em; }
-.gufa-desafio-plegado > summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; font-weight: 700; color: var(--acento); }
+.gufa-desafio-plegado > summary { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; cursor: pointer; font-weight: 700; color: var(--acento); }
+.gufa-desafio-plegado > summary::-webkit-details-marker { display: none; }
+.gufa-desafio-plegado > summary::before { content: "+"; flex: none; width: 1rem; text-align: center; font-size: 1.25rem; line-height: 1; }
+.gufa-desafio-plegado[open] > summary::before { content: "−"; }
+/* Aire entre los párrafos, el cuadro y los botones de un desafío que se valida con un asistente. */
+.gufa-desafio-seccion > :is(p, textarea, button, div, ol) { margin-block: 0 .9rem; }
+.gufa-desafio-seccion > :last-child, .gufa-desafio-seccion [role=status]:empty { margin-bottom: 0; }
+.gufa-desafio-seccion [data-hecho] > p { margin-bottom: .9rem; }
+.gufa-desafio-seccion > ol > li { margin-bottom: 1.25rem; }
 /* Avisar un error: discreto, al pie de la clase o del desafío. */
 .gufa-avisar { margin-top: 2rem; }
 

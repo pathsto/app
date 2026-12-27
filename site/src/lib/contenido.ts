@@ -526,8 +526,11 @@ export function htmlConAsistente(m: Materia, d: Desafio, archivo: "consigna.md" 
   };
 }
 
-/** El texto para pegar en un asistente, tal cual: el archivo sin el frontmatter de la traducción. */
-export const textoParaAsistente = (d: Desafio) => leerMd(d.dir, "validador.md", d.idioma);
+/** El texto para pegar en un asistente, tal cual: el archivo sin el frontmatter de la traducción ni el renglón vacío que lo separa. */
+export function textoParaAsistente(d: Desafio) {
+  const { texto, idioma } = leerMd(d.dir, "validador.md", d.idioma);
+  return { texto: idioma === original() ? texto : texto.replace(/^\r?\n/, ""), idioma };
+}
 
 /** Las preguntas optativas de un desafío con asistente. */
 export function preguntasDeDesafio(d: Desafio): { preguntas: Pregunta[]; idioma: string } | null {

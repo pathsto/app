@@ -95,7 +95,8 @@ async function probar(navegador, base, commit, pre, width, caso) {
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("gufa-llave")).cuando > 0);
   };
   const CLAVE = "gufa:ejemplo:contar/logrado:1:";
-  const original = frontmatter(readFileSync(join(CONTENIDO, DESAFIO, `validador${en ? ".en" : ""}.md`), "utf8")).cuerpo;
+  // En la traducción, el primer renglón vacío separa el frontmatter: no es parte del texto.
+  const { cuerpo } = frontmatter(readFileSync(join(CONTENIDO, DESAFIO, `validador${en ? ".en" : ""}.md`), "utf8")), original = en ? cuerpo.replace(/^\n/, "") : cuerpo;
 
   // La página, con y sin JavaScript.
   for (const javaScriptEnabled of [true, false]) {

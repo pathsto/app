@@ -33,7 +33,7 @@ const sinTraducir = (en: string) => t("idioma.sinTraducir", { original: nombreDe
 }
 <Md {...htmlConAsistente(materia, desafio, "consigna.md")} pagina={idioma} />
 
-<section class="gufa-examinador" aria-labelledby="validar" data-copiar>
+<section class="gufa-examinador gufa-desafio-seccion" aria-labelledby="validar" data-copiar>
   <h2 id="validar">{t("desafio.asistente.validar.titulo")}</h2>
   <p>{t("desafio.asistente.validar.alternativa")}</p>
   <p>{t("desafio.asistente.validar.instrucciones")}</p>
@@ -44,7 +44,7 @@ const sinTraducir = (en: string) => t("idioma.sinTraducir", { original: nombreDe
   <p class="gufa-nota" role="status"></p>
 </section>
 
-<section aria-labelledby="comparar">
+<section class="gufa-desafio-seccion" aria-labelledby="comparar">
   <h2 id="comparar">{t("desafio.asistente.comparar.titulo")}</h2>
   <p>{t("desafio.asistente.comparar.alcanza")}</p>
   <details class="gufa-desafio-plegado">
@@ -55,7 +55,7 @@ const sinTraducir = (en: string) => t("idioma.sinTraducir", { original: nombreDe
 
 {
   preguntas && (
-    <section aria-labelledby="preguntas">
+    <section class="gufa-desafio-seccion" aria-labelledby="preguntas">
       <h2 id="preguntas">{t("desafio.asistente.preguntas.titulo")}</h2>
       <p class="gufa-nota">{t("desafio.asistente.preguntas.nota")}</p>
       <ol lang={lang(preguntas.idioma)}>
@@ -77,7 +77,7 @@ const sinTraducir = (en: string) => t("idioma.sinTraducir", { original: nombreDe
 
 <section
   id="lograste"
-  class="gufa-pruebas-desafio"
+  class="gufa-pruebas-desafio gufa-desafio-seccion"
   aria-labelledby="lograste-titulo"
   data-ambito={materia.ambito}
   data-materia={materia.id}

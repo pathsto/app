@@ -10,10 +10,18 @@
 // lista.md: cada criterio es una sección ## con casillas (- [ ] …). La primera lista de casillas de la sección es la de
 // «logrado» y la siguiente, si hay, la de «destacado». Las casillas se numeran en orden en todo el archivo, como en la
 // página (data-casilla), así un intento guardado dice qué casillas marcó por su número.
+// Cada casilla puede llevar un id en un comentario al final de su renglón (<!-- c01 -->), igual en todos los idiomas. No
+// cambia cuando la casilla se mueve o se retoca, y no se reutiliza: con eso, un intento sigue apuntando a su casilla aunque
+// cambie la lista (tools/versiones.mjs). El sitio no lo muestra.
 
 const VALLA = /^\s*(```|~~~)/;
 const CASILLA = /^\s{0,3}[-*+] \[[ xX]\] /;
 const SEPARADOR = /^\s{0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/;
+
+const ID_CASILLA = /[ \t]*<!--[ \t]*(c\d{2,})[ \t]*-->[ \t]*$/;
+
+/** La lista sin los ids de sus casillas: lo que se muestra, y lo que cuenta para la huella de su traducción. */
+export const sinIds = (md) => md.split("\n").map((x) => (CASILLA.test(x) ? x.replace(/\r$/, "").replace(ID_CASILLA, "") + (x.endsWith("\r") ? "\r" : "") : x)).join("\n");
 
 /** Las líneas de un Markdown con una marca de si están dentro de un bloque de código (``` o ~~~). Saca el frontmatter. */
 function lineas(md) {
@@ -101,10 +109,12 @@ export function partesDeCasos(md, ids) {
  * Los criterios de una lista de casillas: [{ titulo, seccion, logrado: [número de casilla], destacado: [número de casilla] }],
  * en orden, uno por cada sección ## que tenga casillas (seccion: qué ## del archivo es, contando desde 0 también los que no
  * tienen casillas). Las casillas antes del primer ## no son de ningún criterio, pero
- * cuentan en la numeración. total: cuántas casillas hay en el archivo.
+ * cuentan en la numeración. total: cuántas casillas hay en el archivo. casillas: el id (null si no tiene) y el texto de cada
+ * una, en orden.
  */
 export function estructuraDeLista(md) {
   const criterios = [];
+  const casillas = [];
   let secciones = 0;
   let actual = null;
   let grupo = -1; // la lista de casillas dentro de la sección: 0 logrado, 1 o más destacado
@@ -127,13 +137,14 @@ export function estructuraDeLista(md) {
       if (!enLista) grupo++;
       enLista = true;
       const i = n++;
+      casillas.push({ id: ID_CASILLA.exec(texto)?.[1] ?? null, texto: texto.replace(ID_CASILLA, "").replace(CASILLA, "").trim() });
       if (actual) (grupo === 0 ? actual.logrado : actual.destacado).push(i);
       continue;
     }
     // Un renglón en blanco o la continuación de un ítem (con sangría) no corta la lista; otro texto, sí.
     if (texto.trim() && !/^\s/.test(texto)) enLista = false;
   }
-  return { criterios: criterios.filter((c) => c.logrado.length + c.destacado.length > 0), total: n };
+  return { criterios: criterios.filter((c) => c.logrado.length + c.destacado.length > 0), total: n, casillas };
 }
 
 /**

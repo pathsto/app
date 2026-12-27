@@ -150,7 +150,7 @@ node tools/versionar-evaluacion.mjs <carpeta del tramo> --antes <commit> --misma
 node tools/versionar-evaluacion.mjs comparar <carpeta del repo> --contra <commit>
 ```
 
-- Si `clases` nombra todas las del plan, la versión lleva `entero`: cubría el tramo entero, aunque el plan crezca después.
+- Si `clases` nombra todas las del plan, la versión lleva `entero`: cubría el tramo entero, aunque el plan crezca después. Por eso sumar una clase al plan también pide otra versión, aunque la evaluación no cambie.
 - Suman versión: las casillas o su orden, los criterios, los esenciales, los pares de casos, las clases que cubre, y de la prueba, el total, el puntaje para aprobar, el mínimo y lo que mide. Retocar un texto, no.
 - Con `--antes`, si una casilla vieja tiene otro texto, el comando muestra los dos y no escribe nada hasta que se confirme con `--misma` que pide lo mismo. Una que ya no está en la lista va en `--sacadas`, por su posición en la de antes: lleva un id nuevo.
 - `sin_version` dice con qué versión se leen los intentos que no dicen la suya. No se cambia después.

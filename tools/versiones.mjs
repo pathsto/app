@@ -143,7 +143,7 @@ export function revisarVersiones(ev, lista, banco, { ruta, rutaLista, traduccion
     if (vuelven.length) errores.push(`${ruta}: la versión ${v.version} reutiliza ${vuelven.join(", ")}, que se había retirado; va un id nuevo`);
   });
   if (!versiones.some((v) => v.version === sin_version)) errores.push(`${ruta}: sin_version nombra la versión ${sin_version}, que no existe`);
-  if (!errores.length && !mismaEntrada(versiones.at(-1), entradaDe(ev, lista, banco, { plan }))) errores.push(`${ruta}: la evaluación cambió y lista_posiciones no lo dice; suma la versión ${comando}`);
+  if (!errores.length && !mismaEntrada(versiones.at(-1), entradaDe(ev, lista, banco, { plan }))) errores.push(`${ruta}: la última versión de lista_posiciones no dice cómo es la evaluación de hoy (cambió la evaluación, o las clases del plan si las nombra todas); suma la versión ${comando}`);
   return { errores, avisos };
 }
 

@@ -211,8 +211,16 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
           const sig = lista[i + 1];
           const fuentes = fuentesDe(c.fuentes);
           const preguntas = c.preguntas.map(preguntaHtml);
-          // El caso en cuatro pasos (comparacion.json) es una tarjeta más, antes de la última de texto.
-          const textos = c.comparacion && !lecciones ? c.partes.toSpliced(-1, 0, null!) : c.partes;
+          // El caso en cuatro pasos (comparacion.json) toma el lugar de la tarjeta con su mismo título. Si no hay ninguna, es una
+          // más, antes de la última de texto.
+          const suya = c.partes.findIndex((p) => p.titulo === c.comparacion?.titulo);
+          const textos = !c.comparacion || lecciones ? c.partes : suya > 0 ? c.partes.with(suya, null!) : c.partes.toSpliced(-1, 0, null!);
+          const ya = (j: number) => j === textos.length - 1 && (
+            <div class="cap-ya" hidden data-ya>
+              <button type="button" class="btn" data-preguntame>{t("capsulas.yaLei")}</button>
+              <p class="gufa-nota">{t("capsulas.yaLeiBajada")}</p>
+            </div>
+          );
           const cuantas = textos.length + preguntas.length;
           // La barra de la cápsula: en qué tarjeta estás de todas las suyas (las de texto y una por pregunta). Los segmentos
           // y el «2/5» los dibuja el CSS con --n y --i; el lector de pantalla lee «Tarjeta 2 de 5».
@@ -319,6 +327,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                       {sigue}
                       <h3 class="cap-seccion">{c.comparacion!.titulo}</h3>
                       <Comparacion datos={c.comparacion!} id={`${a}-comparacion`} idioma={idioma} />
+                      {ya(j)}
                     </div>
                   </section>
                 ) : (
@@ -362,12 +371,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                         </>
                       )}
                       <Md html={parte.html} idioma={c.idiomaTexto} pagina={idioma} class="cap-texto" />
-                      {j === textos.length - 1 && (
-                        <div class="cap-ya" hidden data-ya>
-                          <button type="button" class="btn" data-preguntame>{t("capsulas.yaLei")}</button>
-                          <p class="gufa-nota">{t("capsulas.yaLeiBajada")}</p>
-                        </div>
-                      )}
+                      {ya(j)}
                     </div>
                   </section>
                 ))}

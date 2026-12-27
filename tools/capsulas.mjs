@@ -90,6 +90,8 @@ export function contarPalabras(md) {
 export const TIPOS_TARJETA = ["idea", "ejemplo", "dialogo", "llevarte"];
 /** Las devoluciones de una variación (comparacion.json): cada renglón «- **Cuándo:** qué» de la explicación de su pregunta. */
 export const devolucionesDe = (md) => [...md.matchAll(/^- \*\*(.+?):\*\* (.+)$/gm)].map(([, cuando, texto]) => ({ cuando, texto }));
+/** Lo que queda de esa explicación sin las devoluciones. */
+export const restoDe = (md) => md.replace(/^- \*\*(.+?):\*\* (.+)$/gm, "").trim();
 /** Los bloques de código que el sitio dibuja como diagrama en una tarjeta: ```argumento y ```condicional. */
 export const DIAGRAMAS = ["argumento", "condicional"];
 /** Premisas de un diagrama de argumento, como mucho: más no entran en la pantalla. */
@@ -350,7 +352,8 @@ export function validarCapsulas(contentDir, { compilar, traducciones = () => [],
         const suya = variacion && c.preguntas.find((q) => q.id === variacion.pregunta);
         if (variacion && suya?.tipo !== "abierta") errores.push(`${rutaComparacion}: la variación nombra la pregunta ${variacion.pregunta}, que no es una abierta de capsula.json`);
         else if (variacion && devolucionesDe(suya.explicacion).length < 2) errores.push(`${rutaCapsula}: la explicación de ${suya.id} necesita una devolución por renglón («- **Si elegiste…:** …»), por la variación de comparacion.json`);
-        if (esArchivo(rutaTexto) && partesDe(readFileSync(rutaTexto, "utf8")).length < 2) errores.push(`${rutaComparacion}: va antes de la última tarjeta de texto, y texto.md tiene una sola`);
+        const partes = esArchivo(rutaTexto) ? partesDe(readFileSync(rutaTexto, "utf8")) : [];
+        if (partes.length === 1) errores.push(`${rutaComparacion}: va antes de la última tarjeta de texto, y texto.md tiene una sola`);
         const pasan = (x) => [...x.resultados.map((r) => r.real), x.variacion?.real].map((r) => r?.estado === (r === x.variacion?.real ? x.variacion?.esperado : x.esperado)?.estado).join();
         const espera = pasan(original);
         if (original.resultados.filter((r) => r.real.estado === original.esperado.estado).length !== 1) errores.push(`${rutaComparacion}: el estado de «real» tiene que ser el de «esperado» en uno solo de los dos resultados`);

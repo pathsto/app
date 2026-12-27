@@ -3,8 +3,8 @@
 // que dijo el agente, los dos estados y el veredicto quedan quietos, y se elige qué se razonó para leer su devolución.
 // Sin JS, las devoluciones se leen en «Ver la respuesta».
 import { traductor } from "../lib/textos";
-import { mdLinea } from "../lib/contenido";
-import { devolucionesDe } from "../../../tools/capsulas.mjs";
+import { md, mdLinea } from "../lib/contenido";
+import { devolucionesDe, restoDe } from "../../../tools/capsulas.mjs";
 import type { Comparacion } from "../lib/capsulas";
 import "../styles/comparacion.css";
 
@@ -20,6 +20,7 @@ const v = datos.variacion!;
 const k = (cual: "responde" | "esperado" | "real") => datos.rotulos?.[cual] ?? t(`comparacion.${cual}`);
 const pasa = v.real.estado === v.esperado.estado;
 const lista = devolucionesDe(explicacion);
+const resto = restoDe(explicacion);
 ---
 
 <div class="comparacion comp-devoluciones" data-devoluciones>
@@ -44,6 +45,7 @@ const lista = devolucionesDe(explicacion);
   <div class="comp-devuelve" aria-live="polite">
     {lista.map((d, i) => <p data-devuelve={i} hidden set:html={mdLinea(`**${d.cuando}:** ${d.texto}`)} />)}
   </div>
+  {resto && <div set:html={md(resto)} />}
 </div>
 
 <script>

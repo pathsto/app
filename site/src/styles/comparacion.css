@@ -291,8 +291,8 @@ html:not(.con-js) .comp-devoluciones,
 .comp-control-filas label {
   flex-basis: 100%;
 }
-.comp-devuelve {
-  min-height: 3em;
+.comp-devuelve:not(:has(:not([hidden]))) {
+  display: none;
 }
 
 /* Al cambiar el resultado aparece de a poco solo lo que cambió: lo demás queda quieto. */

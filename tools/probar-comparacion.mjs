@@ -24,12 +24,15 @@ try {
   const editar = (f, fn) => writeFileSync(f, JSON.stringify(fn(JSON.parse(readFileSync(f, "utf8")))));
   const entrada = join(copia, "unidades/01-entrada/01-paso");
   const estado = { estado: "en camino" };
-  editar(join(entrada, "comparacion.json"), (c) => ({ ...c, variacion: { pregunta: "otra", responde: "«No puedo».", esperado: estado, real: estado } }));
+  editar(join(entrada, "comparacion.json"), (c) => ({ ...c, titulo: "Un registro", variacion: { pregunta: "otra", responde: "«No puedo».", esperado: estado, real: estado } }));
   editar(join(entrada, "capsula.json"), (c) => ({ ...c, preguntas: [{ id: "otra", tipo: "abierta", enunciado: "¿Pasa la prueba?", respuesta_modelo: "Sí.", explicacion: "- **Si elegiste «sí»:** bien.\n- **Si elegiste «no»:** releé la regla." }] }));
+  // En castellano el caso se llama como la segunda tarjeta y toma su lugar; en inglés no hay ninguna así, y se suma.
   const env = { ...process.env, CONTENT_DIR: "tools/ejemplo", BASES: "tools/ejemplo-base", CAPSULAS: "", ATAJOS: copia };
   for (const v of ["CAMINOS", "CARRERAS"]) delete env[v];
   execFileSync("npx", ["astro", "build", "--outDir", join(tmp, "salida")], { cwd: join(raiz, "site"), env, stdio: ["ignore", "ignore", "inherit"] });
   srv = await servidor(join(tmp, "salida"));
+  const tarjetas = (idioma) => readFileSync(join(tmp, "salida", idioma, "atajos/taller-ficticio/entrada/index.html"), "utf8").match(/<section class="cap-tarjeta cap-parte/g).length;
+  assert.deepEqual([tarjetas(""), tarjetas("en")], [2, 3]);
   const base = `http://127.0.0.1:${srv.address().port}`;
   await Promise.all([chromium, webkit].map(async (motor) => {
     const navegador = await motor.launch();

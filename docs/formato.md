@@ -176,7 +176,7 @@ Lo prueban `tools/niveles.test.mjs`, `tools/terminado.test.mjs`, `tools/probar-a
 
 `validacion`, en `desafio.json`, dice cómo se comprueba un desafío. Si falta, es `"pruebas"`: trae `entorno/`, `pruebas/`, `solucion/`, `trampas/` y `rubrica.md`, como siempre. Con `"agente"` no hay pruebas automáticas: quien estudia pega un texto en su asistente o compara por su cuenta. No se adivina por los archivos, así a uno de pruebas incompleto le siguen faltando. En la interfaz se dice siempre «asistente».
 
-La página muestra la consigna con sus archivos, el texto para copiar, «Compará tu solución» plegado, las preguntas y «Lo logré». Los archivos de trabajo se bajan del sitio, desde «Archivos de trabajo» y desde los enlaces de la consigna, también sin JavaScript. El sitio no manda nada a ningún asistente. Estos desafíos no entran en «Desafíos para practicar: X de N», y Explorar busca solo en la consigna.
+La página muestra la consigna con sus archivos, «Compará tu solución» plegado, el texto para copiar (optativo: el asistente da pistas y no decide si lo lograste), las preguntas y «Lo logré». Los archivos de trabajo se bajan del sitio, desde «Archivos de trabajo» y desde los enlaces de la consigna, también sin JavaScript. El sitio no manda nada a ningún asistente. Estos desafíos no entran en «Desafíos para practicar: X de N», y Explorar busca solo en la consigna.
 
 «Lo logré» lo decide quien estudia, y no cambia si el tramo está aprobado, si está en curso ni la actividad. Cada marca y cada desmarcado se guarda en su clave, `gufa:<ámbito>:<tramo>/logrado:<número>:<fecha>`, con `si` o `no`, y vale la más nueva (`site/src/lib/logrado.ts`). Viaja con «Llevar mi avance» y se borra al salir. Una versión vieja del sitio no la conoce, y por eso no la puede pisar.
 

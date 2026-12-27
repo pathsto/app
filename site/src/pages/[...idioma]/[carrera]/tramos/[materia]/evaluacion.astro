@@ -4,7 +4,7 @@
 import Pagina from "../../../../../layouts/Pagina.astro";
 import AvisoIdioma from "../../../../../components/AvisoIdioma.astro";
 import { idiomas, parametroIdioma, urlEn, todasLasMaterias, verdaderoFalso, estadoEvaluacion, md, mdLinea, nombreDeIdioma, numero, coberturaDe, reglaEvaluacion, type Materia } from "../../../../../lib/contenido";
-import { pruebaParcial } from "../../../../../lib/cobertura";
+import { conPractica, pruebaParcial } from "../../../../../lib/cobertura";
 import { traductor } from "../../../../../lib/textos";
 import { textoRequisito } from "../../../../../lib/verdadero-falso";
 import { criterioDe } from "../../../../../../../tools/verdadero-falso.mjs";
@@ -24,6 +24,7 @@ const volver = urlEn(idioma)(materia.carrera, "tramos", materia.id, "evaluarte")
 const requisito = textoRequisito(t, vf);
 // Lo que todavía no se enseñó (ver lib/cobertura.ts): una parcial pregunta solo lo demás, con el puntaje en proporción.
 const cob = coberturaDe(materia, idioma);
+const practica = conPractica(cob);
 const parcial = pruebaParcial(
   vf,
   vf.criterios.filter((c) => !cob.vfFuera.includes(c.prefijo)).map((c) => vf.preguntas.filter((q) => criterioDe(q.id) === c.prefijo).length),
@@ -54,11 +55,11 @@ const criterios = vf.criterios.map((c) => ({
     data-volver={urlEn(idioma)(materia.carrera, "tramos", materia.id)}
     data-evaluarte={volver}
     data-regla={JSON.stringify(reglaEvaluacion(materia))}
-    data-fuera={cob.modo === "parcial" ? JSON.stringify(cob.vfFuera) : undefined}
-    data-aprueba-parcial={cob.modo === "parcial" ? parcial.aprueba : undefined}
-    data-por-criterio-parcial={cob.modo === "parcial" ? parcial.porCriterio : undefined}
-    data-total-parcial={cob.modo === "parcial" ? parcial.total : undefined}
-    data-requisito-parcial={cob.modo === "parcial" ? requisitoParcial : undefined}
+    data-fuera={practica ? JSON.stringify(cob.vfFuera) : undefined}
+    data-aprueba-parcial={practica ? parcial.aprueba : undefined}
+    data-por-criterio-parcial={practica ? parcial.porCriterio : undefined}
+    data-total-parcial={practica ? parcial.total : undefined}
+    data-requisito-parcial={practica ? requisitoParcial : undefined}
     data-criterios={JSON.stringify(criterios)}
   >
     <p><a href={volver}>{t("vf.volver", { materia: materia.titulo })}</a></p>

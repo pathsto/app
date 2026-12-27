@@ -66,6 +66,12 @@ export function cobertura(d: DatosCobertura): Cobertura {
   return { modo: "parcial", cubiertas, publicadas, vfFuera: vfFuera.map((c) => c.prefijo), listaFuera, nombresFuera: [...nombres.values()] };
 }
 
+/**
+ * Si la prueba tiene una práctica aparte, con solo lo que ya se enseñó. Hace falta que quede algún criterio afuera: si todos
+ * tienen sus clases publicadas, aunque falten otras del plan, la prueba es una sola, la completa.
+ */
+export const conPractica = (c: Cobertura) => c.modo === "parcial" && c.vfFuera.length > 0;
+
 /** Cuántas afirmaciones de cada criterio enseñado sortea una prueba parcial (todas, si el criterio tiene menos). */
 export const POR_CRITERIO_PARCIAL = 8;
 

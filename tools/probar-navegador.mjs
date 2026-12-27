@@ -3340,7 +3340,7 @@ async function probarEvaluarte(page) {
     await assertTexto(caso.locator("[data-estado-caso]"), new RegExp(`\\b${preguntas}\\b`));
     assert.ok(await comparar.isHidden(), "se mostró «Para comparar» sin anotar la confianza");
     assert.equal(await caso.locator(".gufa-confianza").getAttribute("aria-invalid"), "true");
-    for (let q = 0; q < preguntas; q++) await caso.locator(`input[name="confianza-${id}-${q}"][value="${(q % 5) + 1}"]`).check();
+    for (let q = 0; q < preguntas; q++) await caso.locator(`input[name="${id}-${q}"][value="${(q % 5) + 1}"]`).check();
     await caso.locator("[data-revelar]").click();
     await comparar.waitFor({ state: "visible" });
     assert.equal(await page.locator("#lista-caso").inputValue(), id, "el intento queda como de ese caso");

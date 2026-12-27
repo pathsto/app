@@ -38,7 +38,7 @@ export function prepararLista(html: string, enlazar: (href: string) => string | 
     .replace(/<li>\s*<input (?:checked="" )?disabled="" type="checkbox">\s?([\s\S]*?)<\/li>/g, (_, contenido: string) => {
       const i = n++;
       const frase = opciones.rotuloFrase
-        ? `<label class="gufa-frase"><span class="gufa-frase-rotulo">${opciones.rotuloFrase(i)}</span><textarea class="gufa-texto" data-frase="${i}" rows="2"></textarea></label>`
+        ? `<label class="gufa-frase"><span>${opciones.rotuloFrase(i)}</span><textarea data-frase="${i}" rows="2"></textarea></label>`
         : "";
       return `<li class="gufa-casilla"><label><input type="checkbox" data-casilla="${i}"> <span>${contenido.trim()}</span></label>${frase}</li>`;
     })

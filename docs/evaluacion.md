@@ -85,8 +85,8 @@ Un tramo sin verdadero o falso ni casos sigue con la regla de siempre: aprobada 
 - Si un intento aprobó, lo dice el intento (`aprobado`). No se vuelve a calcular, aunque la prueba ahora pida otro total u otro mínimo por criterio.
 - Una vez guardada, su fecha no cambia, salvo al juntar dos dispositivos: queda la más vieja.
 - Vale para lo mismo que cubría o menos. Si la evaluación pasa a cubrir más clases, la marca no las da por aprobadas.
-- Cada intento nuevo guarda qué cubría la evaluación (`cubre`: los números de sus clases, o `"todo"`). Una marca más amplia sale solo de intentos que ya cubrían eso. Si no alcanzan y todavía no hay ninguna marca, cuentan también los de antes, que no tienen `cubre`, y los de cuando cubría menos. Esa marca lleva `sinCubre: true`: el tramo sigue aprobado, pero no está comprobado que se haya evaluado todo lo de hoy, y las páginas lo avisan. Al cumplir la regla con intentos que tienen `cubre`, se guarda otra marca, sin `sinCubre`, y el aviso deja de verse. Mientras los intentos guardados alcancen para la regla de hoy, el tramo se sigue mostrando aprobado aunque la marca cubra menos, y las páginas avisan que lo que se haya sumado no está evaluado.
-- Si la evaluación cubría el tramo entero y pasa a cubrir solo algunas clases, el tramo sigue aprobado, salvo que la marca sea `sinCubre`: esa vale solo para las clases que cubre la evaluación.
+- Cada intento nuevo guarda qué cubría la evaluación (`cubre`: los números de sus clases, o `"todo"`). Una marca sale solo de intentos que cuentan para lo que cubre (ver [Qué cuenta si la evaluación cambió](#qué-cuenta-si-la-evaluación-cambió)). Si ninguno contradice que cubrían lo de hoy, pero alguno no lo dice, y todavía no hay ninguna marca, se guarda con `sinCubre: true`: el tramo está aprobado, y las páginas dicen que no quedó registrado qué clases cubría la evaluación. Si las versiones dicen qué clases medía su prueba, dicen esas. Al cumplir la regla con intentos que tienen `cubre`, se guarda otra marca, sin `sinCubre`, y el aviso deja de verse.
+- Si la evaluación cubría el tramo entero y pasa a cubrir solo algunas clases, el tramo sigue aprobado, también con una marca `sinCubre`.
 - Límites: con una evaluación de algunas clases, el resto del tramo se aprueba terminándolo. Si se suma una clase al programa, vuelve a faltar. Si se amplía la evaluación, ver [El aprobado combinado](#el-aprobado-combinado). Si al tramo se le saca la evaluación, rige la regla de terminar las clases.
 - Si después cambia lo que pide la evaluación y cubre lo mismo o menos, el tramo sigue aprobado, y Evaluarte y Mi avance dicen cuándo se aprobó y que lo que se haya sumado no está evaluado.
 - La escriben Mi avance y las dos páginas de la evaluación, con la misma función (`evaluacionLocal` en `site/src/lib/evaluarte-cliente.ts`). Lo aprobado antes de que existiera la marca se guarda la primera vez que se abre una de esas páginas.
@@ -109,7 +109,7 @@ Sin `clases`, la evaluación cubre el tramo entero. El validador da error si no 
 Seguridad de agentes se publicó el 26 de diciembre de 2026 sin `clases`: la app tomó que cubría las 15 y cubría las clases 1 a 7. Los intentos quedaron con `cubre: "todo"`, y las aprobaciones, sin `clases`. Lo guardado no se corrige: se lee con lo que cubría de verdad (`evaluaciones-historicas.json` y `conAlcance` en `site/src/lib/aprobacion.ts`). Vale solo para ese tramo:
 
 - Un intento de la prueba o de un caso que dice `"todo"`, o que no dice qué cubría, cuenta para las clases 1 a 7. No importa cuándo llegue ni qué cubra hoy la evaluación.
-- Una aprobación sin `clases` conserva el tramo aprobado y lo que habilita. Si trae la prueba de entonces (28 afirmaciones, 7 criterios, 23 para aprobar), las páginas dicen que se evaluaron las clases 1 a 7, y Mi avance explica la corrección. La evaluación no les muestra la nota de que aprobar esas clases no aprueba el tramo. Si no la trae, o si salió de intentos que no cubrían lo mismo (`sinCubre`), no se sabe qué se evaluó, y no se dice. En ningún caso aprueba una evaluación que cubra más.
+- Una aprobación sin `clases` conserva el tramo aprobado y lo que habilita. Si trae la prueba de entonces (28 afirmaciones, 7 criterios, 23 para aprobar), las páginas dicen que se evaluaron las clases 1 a 7, y Mi avance explica la corrección. La evaluación no les muestra la nota de que aprobar esas clases no aprueba el tramo. Si no la trae, o si salió de intentos que no cubrían lo mismo (`sinCubre`), las páginas dicen que no quedó registrado. En ningún caso aprueba una evaluación que cubra más.
 - Los intentos sin esa aprobación aprueban las clases 1 a 7, y el tramo sigue en curso. La aprobación que se guarda es la de esas clases.
 - Si después aprueba una evaluación que cubre más, se guarda otra aprobación, al lado de la anterior, y las páginas muestran esa. Si cubre más pero no todas (por ejemplo, 1 a 10), dicen esas clases, también después de ampliar la evaluación.
 - Límite: una pestaña de aquella versión que quede abierta y termine todo después guarda la misma aprobación, y se lee igual.
@@ -136,7 +136,7 @@ node tools/programa-historico.mjs <carpeta del tramo> --camino ciberseguridad --
 
 Lleva `--con-niveles` si ese camino los tenía prendidos. Entre los dos cambios, quien ya tiene la marca conserva el tramo. Quien no la tiene lo ve en curso y lo recupera con el segundo. En ese rato también vale la marca de una pestaña vieja, o una a la que le faltaba una clase que se había sumado antes, y dejan de valer con el segundo.
 
-**Límites.** La marca dice clases y no pasos: si una clase ganó un paso antes de ampliar la evaluación, la marca de antes vale igual. Fuera de Seguridad de agentes, un intento cuenta para la evaluación de hoy aunque cubriera menos. Si se amplía sin cambiar las casillas, quien aprobó la anterior tiene aprobada también la nueva, y esto no llega a hacer falta.
+**Límites.** La marca dice clases y no pasos: si una clase ganó un paso antes de ampliar la evaluación, la marca de antes vale igual.
 
 Lo prueban `tools/combinada.test.mjs` y, en el navegador, `tools/probar-combinada.mjs`.
 
@@ -156,6 +156,21 @@ Lo prueban `tools/combinada.test.mjs` y, en el navegador, `tools/probar-combinad
 - Mientras se arma, el intento queda como borrador en el navegador (`gufa:<ámbito>:<tramo>/evaluacion:borrador`). «Ya respondí» en un caso deja el borrador como de ese caso, con su confianza. Lo que guardaba la lista de antes (`…/evaluacion:lista`, solo las casillas marcadas) pasa al borrador y se borra.
 - Al guardar, el intento va a `gufa:<ámbito>:<tramo>/evaluacion:intentos` (y, con una llave, viaja cifrado a los otros dispositivos: [llevar-avance.md](llevar-avance.md)). La página muestra el nivel de cada criterio, la confianza anotada y todos los intentos.
 - Al juntar el avance de dos dispositivos, los intentos se unen por `id`, sin duplicar.
+
+## Qué cuenta si la evaluación cambió
+
+Un intento de la prueba o de un caso cuenta para una evaluación si cubría todas las clases que ella cubre. Se comparan las clases, no cuántas son. Es la misma regla para la evaluación de hoy y para la de cada versión anterior (`loQueCuenta` en `site/src/lib/versiones.ts`).
+
+- **Si dice qué cubría** (`cubre`) o de qué versión es, se usa eso. De 1 a 7 a 1 a 10, lo rendido antes no aprueba la nueva. De 1 a 10 a 1 a 7, sí cuenta. La prueba y los casos se miran por separado.
+- **Si no dice su versión**, cuenta solo si vale con todas las que pudo ser. No se elige ninguna, ni por la fecha ni la que más conviene. Son las que coinciden con lo que el intento dice, hasta `sin_version`: desde ahí el sitio anota la versión siempre. A un caso se le piden además las frases que hagan falta leyéndolo con cada una.
+- **Si no dice nada y el tramo no tiene versiones**, cuenta como siempre, salvo que otro intento o una marca de ese navegador muestren que la evaluación cubría menos.
+- **Si la evaluación cubría el tramo entero y el plan crece**, sigue contando mientras no haya otra versión. Con otra, el tramo queda aprobado con la anterior, y el aviso de la prueba dice qué clases cubría.
+- **Lo ya guardado se conserva**, con lo que habilita. Una marca no completa otra evaluación: ni la de más clases ni junto con intentos de otra versión.
+- **Lo que llega tarde**, de otro dispositivo, de un respaldo o de una pestaña vieja, cuenta para lo que cubría.
+
+**Límite.** Sin versiones no se puede saber que una prueba vieja, que no dice qué cubría, medía menos que la de hoy. Por eso conviene que el tramo las tenga antes de ampliar su evaluación.
+
+Lo prueban `tools/intentos-viejos.test.mjs`, `tools/mapas-historicos.test.mjs` y, en el navegador, `tools/probar-aprobacion.mjs`.
 
 ## Versiones de la evaluación
 
@@ -183,7 +198,7 @@ node tools/versionar-evaluacion.mjs comparar <carpeta del repo> --contra <commit
 **Los intentos** (`site/src/lib/versiones.ts`). Uno de la lista lleva su versión al final de su `id` (`…~v2`), porque una versión vieja del sitio descarta los campos que no conoce, pero conserva el `id`. Uno de la prueba la lleva en `version`. Lo guardado no se toca: se traduce al leerlo.
 
 - Cada frase va a la casilla de hoy con el mismo id. Si a un criterio logrado se le sumó una casilla, nueva o que se pedía en otro lado, el intento dice cuántas casillas se le sumaron, o que el criterio es nuevo si ninguna estaba (y que su aprobado no cambia, si ya aprobó): no queda ni logrado ni flojo, y no entra al repaso.
-- Quien cumplió la regla de una versión, con intentos de esa versión o de antes, sigue aprobado. Un intento posterior no completa una regla vieja.
+- Quien cumplió la regla de una versión, con intentos de esa versión o de antes que cubrían lo que ella pedía, sigue aprobado. Un intento posterior no completa una regla vieja.
 - El borrador es uno por versión: el de `sin_version` sigue en `…/evaluacion:borrador` y los demás van en `…/evaluacion:borrador:<versión>`. Así una pestaña vieja no escribe sobre el de hoy. El primero de una versión nueva sale del último que haya, aunque esté vacío. Las frases cuya casilla ya no está se muestran aparte, no entran en el intento y siguen ahí hasta vaciar la lista.
 
 **Qué cubría la prueba aprobada.** Si una prueba no dice su versión, se busca por su total y su puntaje para aprobar, sin contradecir cuántos criterios tenía ni qué cubría, si lo dice. Si hace falta, también por su mínimo. Evaluarte y Mi avance avisan si ninguna de las aprobadas mide lo mismo que la de hoy: dicen qué clases cubría y que lo que se sumó no está evaluado o, si no se puede saber, que no se sabe. Si desde entonces solo se sacaron cosas, dicen que no hace falta hacer la de hoy, y el acceso queda para repasar. Si las versiones posibles miden lo mismo y solo cambia el mínimo, no hay duda y no va el aviso. Aprobar la prueba de hoy lo saca; desaprobarla no cambia nada.

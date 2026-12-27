@@ -257,7 +257,10 @@ async function probar(navegador, base, pre, width, caso) {
 
   // 23 de 28 no es ninguna de las dos: no se sabe qué medía.
   const D = await abrir({ ...APROBO, [CLAVE]: { intentos: [{ fecha: hace(20), puntaje: 24, total: 28, aprueba: 23, aprobado: true }] } });
-  await estado(D, "de una versión desconocida", true, DICE.desconocida);
+  await estado(D, "de una versión desconocida", false, DICE.desconocida);
+  assert.equal(await leer(D, "aprobada"), null, `${caso}: no se sabe si cubría lo que pedía alguna`);
+  await D.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [`${CLAVE}:aprobada`, { marcas: [{ fecha: hace(18), sinCubre: true }] }]);
+  await estado(D, "de una versión desconocida, con el tramo ya aprobado", true, DICE.desconocida);
   await D.context().close();
 
   // El caso con la lista de antes y la variante con la de hoy: no cumplen juntos ninguna de las dos, en ninguna página.

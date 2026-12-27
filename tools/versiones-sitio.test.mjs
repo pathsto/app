@@ -82,16 +82,17 @@ test("combinar versiones no da un aprobado que ninguna daba", () => {
 });
 
 test("la aprobación de una versión queda aunque ya hubiera otra, que cubría menos", () => {
-  // La 1 cubre dos clases; la 2, todo; la 3 suma una casilla. Aprobó la 1, y después la 2 con la prueba de la 1.
+  // La 1 cubre dos clases; la 2, todo; la 3 suma una casilla. Aprobó la 1, y después la 2. Con la prueba de la 1 no alcanza.
   const vf = { prueba: { total: 4, aprueba: 3, minimo_por_criterio: 1, criterios: ["vf-uno"], clases: [1] } };
   const v1 = v("1", ["c01"], { clases: [1, 2], ...vf }), v2 = v("2", ["c01 c02"], vf), v3 = v("3", ["c01 c02 c03"], vf);
   const pruebas = [prueba(4, 3, { cubre: [1, 2] })], primeros = [intento("A", 2, [0], "1", { cubre: [1, 2] }), intento("A2", 3, [0], "1", { cubre: [1, 2] })];
   const uno = aprobada(regla([v1]), pruebas, primeros);
   assert.deepEqual([uno.falta, uno.marcas.map((m) => m.clases)], [[], [[1, 2]]]);
   const todos = [...primeros, intento("A", 5, [0, 1], "2", { cubre: "todo" }), intento("A2", 6, [0, 1], "2", { cubre: "todo" })];
-  assert.deepEqual(aprobada(regla([v1, v2]), pruebas, todos, uno.marcas).falta, []);
+  for (const r of [regla([v1, v2]), regla([v1, v2, v3])]) assert.deepEqual(aprobada(r, pruebas, todos, uno.marcas).marcas, uno.marcas, "la prueba de la 1 no vale por la de la 2");
+  pruebas.push(prueba(4, 3, { cubre: "todo", version: "2" }));
   const tres = aprobada(regla([v1, v2, v3]), pruebas, todos, uno.marcas);
-  assert.deepEqual([tres.falta, tres.marcas.map((m) => [m.clases, !!m.sinCubre])], [[], [[[1, 2], false], [undefined, true]]]);
+  assert.deepEqual([tres.falta, tres.marcas.map((m) => [m.clases, !!m.sinCubre]).sort()], [[], [[undefined, false], [[1, 2], false]].sort()]);
   assert.equal(marcasConVersiones(regla([v1, v2, v3]), pruebas, todos, tres.marcas), null, "una sola vez");
   assert.deepEqual(aprobada(regla([v1, v2, v3]), pruebas, primeros, uno.marcas).falta, ["casos"], "sin los casos de la 2, no");
 });
@@ -210,11 +211,11 @@ test("la versión de la prueba queda en la aprobación, y al recortar no se pier
 
 test("si las versiones posibles miden lo mismo y solo cambia el mínimo, no hay duda", () => {
   const p = (minimo_por_criterio, mas = {}) => ({ prueba: { total: 20, aprueba: 16, minimo_por_criterio, criterios: criteriosVf(5), clases: clases(15), ...mas } });
-  const r = regla([v("1", ["c01"], p(1)), v("2", ["c01"], p(2))]);
+  const r = regla([v("1", ["c01"], p(1)), v("2", ["c01"], p(2))], "2");
   assert.equal(versionesDePrueba(r.posiciones, prueba(20, 16)).length, 2);
   for (const minimo of [undefined, 1, 2, 3]) assert.equal(avisoDePrueba(r, [prueba(20, 16, { minimo })], []), undefined);
   // Si además miden cosas distintas, sí la hay, salvo que el mínimo diga cuál era.
-  const s = regla([v("1", ["c01"], p(1, { criterios: criteriosVf(3), clases: clases(9) })), v("2", ["c01"], p(2))]);
+  const s = regla([v("1", ["c01"], p(1, { criterios: criteriosVf(3), clases: clases(9) })), v("2", ["c01"], p(2))], "2");
   assert.deepEqual(avisoDePrueba(s, [prueba(20, 16)], []), { tipo: "desconocida" });
   assert.deepEqual(avisoDePrueba(s, [prueba(20, 16, { minimo: 1 })], []), { tipo: "anterior", clases: clases(9) });
   assert.equal(avisoDePrueba(s, [prueba(20, 16, { minimo: 2 })], []), undefined);

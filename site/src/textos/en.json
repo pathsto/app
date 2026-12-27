@@ -726,6 +726,7 @@
       "cuenta": "The {{tramo}} counts as passed for you.",
       "porClases": "You already passed this {{tramo}} in this {{camino}} by finishing its classes. This assessment is optional for you.",
       "aprobadaAntes": "With what you’d done by {fecha}, you met what the assessment asked for. If anything was added later, it hasn’t been assessed.",
+      "sinAlcance": "There’s no record of which classes your assessment covered, so some classes may not have been assessed.",
       "falta": "To pass this {{tramo}} you still need to:",
       "faltaVf": "pass the {{tramo}} quiz",
       "faltaCasos": "solve a practice case and, on another day, its variant (another situation that measures the same thing), meeting everything essential on the checklist both times"
@@ -1016,6 +1017,7 @@
       "aprobadaEvaluacion": "you did everything it asks for to pass.",
       "historica": "A mistake was fixed: the page said this assessment covered the whole {{tramo}}, but it covered classes 1 to 7. Your pass still counts, and so does everything it opens up. You don’t have to take anything again to keep it. Classes 8 to 15 weren’t part of the assessment.",
       "aprobadaAntes": "with what you’d done by {fecha}, you met what the assessment asked for. If anything was added later, it hasn’t been assessed.",
+      "sinAlcance": "there’s no record of which classes your assessment covered, so some classes may not have been assessed.",
       "terminadaAntes": {
         "one": "on {fecha} you finished the class you needed to pass it.",
         "other": "on {fecha} you finished the classes you needed to pass it."

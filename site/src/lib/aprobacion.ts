@@ -80,8 +80,8 @@ export interface MarcaAprobada {
   /** El intento del verdadero o falso con el que se aprobó, para saber más adelante qué prueba era aunque se recorten los intentos. */
   prueba?: Prueba;
   /**
-   * Salió de intentos que no dicen qué cubría la evaluación, o de alguno de cuando cubría menos: el tramo sigue aprobado, pero no
-   * está comprobado que se haya evaluado todo lo que nombra la marca.
+   * Salió de intentos que no dicen qué cubría la evaluación (o, en las guardadas antes, de alguno de cuando cubría menos): el tramo sigue
+   * aprobado, pero no está comprobado que se haya evaluado todo lo que nombra la marca.
    */
   sinCubre?: true;
   /**
@@ -180,7 +180,7 @@ export function faltaParaAprobar(r: ReglaEvaluacion, d: LoQueCuenta): Falta[] {
 export const cubreDe = (r: ReglaEvaluacion): Cubre => (r.clases?.length ? r.clases : "todo");
 
 /** Si lo que cubría alcanza para lo que cubre hoy la regla: lo mismo o más. */
-const alcanza = (r: ReglaEvaluacion, c: Cubre) => c === "todo" || (!!r.clases?.length && r.clases.every((n) => c.includes(n)));
+export const alcanza = (r: ReglaEvaluacion, c: Cubre) => c === "todo" || (!!r.clases?.length && r.clases.every((n) => c.includes(n)));
 
 const leerCubre = (x: unknown): Cubre | undefined => (x === "todo" || (Array.isArray(x) && x.length > 0 && x.every((n) => Number.isInteger(n))) ? (x as Cubre) : undefined);
 
@@ -196,6 +196,12 @@ export function aprobacionQueVale(r: ReglaEvaluacion, d: LoQueCuenta): MarcaApro
 }
 
 /**
+ * Si de una aprobación no se sabe qué clases cubría la evaluación (sinCubre), y tampoco lo dice el aviso de su prueba: si ese aviso
+ * nombra qué se evaluó, no se puede decir además que no quedó registrado.
+ */
+export const sinAlcance = (m: Pick<MarcaAprobada, "sinCubre"> | undefined, aviso: AvisoPrueba | undefined): boolean => !!m?.sinCubre && (!aviso || aviso.tipo === "desconocida");
+
+/**
  * La aprobación guardada, si lo que se aprobó puede no ser lo que se pide hoy: con los intentos de este navegador hoy no
  * cumpliría la regla (cambió, o los intentos ya no están), o la cumple con intentos de cuando la evaluación cubría menos o que
  * no dicen qué cubría. Las páginas dicen la fecha, para no dar por evaluado lo que se haya sumado después.
@@ -207,8 +213,11 @@ export function aprobadaAntes(r: ReglaEvaluacion, d: LoQueCuenta): MarcaAprobada
   return [...(d.aprobadas ?? [])].sort((a, b) => Date.parse(b.fecha) - Date.parse(a.fecha))[0];
 }
 
-/** La aprobación comprobada del tramo entero, si la evaluación ahora cubre solo algunas clases: el tramo sigue aprobado. */
-export const aprobadaEntera = (r: ReglaEvaluacion, d: LoQueCuenta | undefined): MarcaAprobada | undefined => (r.clases?.length ? d?.aprobadas?.find((m) => !m.clases && !m.sinCubre) : undefined);
+/** La aprobación del tramo entero, si la evaluación ahora cubre solo algunas clases: el tramo sigue aprobado. Una comprobada antes que una sinCubre. */
+export const aprobadaEntera = (r: ReglaEvaluacion, d: LoQueCuenta | undefined): MarcaAprobada | undefined => {
+  const enteras = r.clases?.length ? (d?.aprobadas ?? []).filter((m) => !m.clases) : [];
+  return enteras.find((m) => !m.sinCubre) ?? enteras[0];
+};
 
 /** La aprobación del tramo de cuando la evaluación decía cubrirlo entero y no era así (MarcaAprobada.historica). */
 export const aprobadaHistorica = (d: Pick<LoQueCuenta, "aprobadas"> | undefined): MarcaAprobada | undefined => d?.aprobadas?.find((m) => m.historica);
@@ -336,8 +345,9 @@ export function datosDe(vf: Intento[], intentos: IntentoLista[], aprobadas: Marc
 
 /**
  * Las aprobaciones para guardar, si con estos intentos se cumple la regla y todavía no hay una que valga. Si no, null.
- * Cuentan los intentos que dicen que la evaluación ya cubría lo de hoy. Si no alcanzan y no hay ninguna aprobación guardada,
- * cuentan todos: esa queda como sinCubre, hasta que se cumpla con intentos que sí lo dicen. registros: las respuestas
+ * Cuentan los intentos que dicen que la evaluación ya cubría lo de hoy. Si no alcanzan y no hay ninguna aprobación guardada, cuentan
+ * también los que no dicen qué cubría: esa queda como sinCubre, hasta que se cumpla con intentos que sí lo dicen. Los que
+ * dicen que cubría menos no cuentan nunca. registros: las respuestas
  * guardadas de cada intento (repaso.ts). anterior: es la regla de una versión que ya no es la de hoy (versiones.ts). Entonces la
  * sinCubre se guarda aunque haya otra aprobación, si ninguna vale para esa regla: es la última vez que se puede saber.
  */
@@ -345,7 +355,7 @@ export function marcasNuevas(r: ReglaEvaluacion, vf: Intento[], intentos: Intent
   const ya = aprobacionQueVale(r, datosDe(vf, intentos, aprobadas));
   if (ya && !ya.sinCubre) return null;
   for (const sinCubre of soloComprobadas || (anterior ? ya : aprobadas.length) ? [false] : [false, true]) {
-    const sirve = (i: Intento | IntentoLista) => !!i && (sinCubre || cubriaLoDeHoy(r, i) === true);
+    const sirve = (i: Intento | IntentoLista) => !!i && (cubriaLoDeHoy(r, i) ?? sinCubre);
     const pruebas = vf.filter(sirve);
     const fecha = fechaDeAprobacion(r, datosDe(pruebas, intentos.filter(sirve), aprobadas));
     if (!fecha) continue;

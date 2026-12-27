@@ -15,7 +15,7 @@
 // tiene evaluación, con su regla.
 import { loQuePide, programaAnterior, soloProfundizar, type MarcaTerminado, type ProgramaAnterior } from "./terminado.ts";
 export { soloProfundizar };
-import { aprobadaAntes, aprobadaEntera, aprobadaHistorica, desafiosPasados, empezoEvaluacion, evaluadasConHistorica, faltaParaAprobar, sinDatos, usaEvaluacion, type DatosEvaluacion, type Falta, type ReglaEvaluacion } from "./aprobacion.ts";
+import { aprobadaAntes, aprobadaEntera, aprobadaHistorica, desafiosPasados, empezoEvaluacion, evaluadasConHistorica, faltaParaAprobar, sinAlcance, sinDatos, usaEvaluacion, type DatosEvaluacion, type Falta, type ReglaEvaluacion } from "./aprobacion.ts";
 import { combinadaQueVale, evaluoLoDeHoy, type Combinada, type MarcaCombinada, type ProgramaHistorico } from "./combinada.ts";
 import type { AvisoPrueba } from "./versiones.ts";
 
@@ -86,6 +86,8 @@ export interface AvanceMateria {
   faltaEvaluacion?: Falta[];
   /** Si la evaluación cuenta como aprobada solo por la aprobación guardada: cuándo (ver aprobadaAntes en aprobacion.ts). */
   aprobadaAntes?: string;
+  /** Si de esa aprobación no se sabe qué clases cubría la evaluación. */
+  sinAlcance?: true;
   /** Aprobada cuando la evaluación decía cubrir el tramo entero: qué clases se evaluaron (evaluadasConHistorica en aprobacion.ts). El resto no está evaluado. */
   evaluadas?: { clases: number[]; corregida: boolean };
   /** Aprobada con una evaluación que cubría menos y las demás clases terminadas, antes de que se ampliara (combinada.ts). */
@@ -157,8 +159,8 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
         const historica = aprobadaHistorica(datos), evaluadas = evaluadasConHistorica(datos);
         const faltaEvaluacion = faltaParaAprobar(m.evaluacion, datos ?? sinDatos());
         // Aprobó el tramo entero cuando la evaluación lo cubría: queda, aunque ahora cubra solo algunas clases.
-        const entera = aprobadaEntera(m.evaluacion, datos)?.fecha;
-        const antes = entera ?? aprobadaAntes(m.evaluacion, datos ?? sinDatos())?.fecha;
+        const entera = aprobadaEntera(m.evaluacion, datos);
+        const guardada = entera ?? aprobadaAntes(m.evaluacion, datos ?? sinDatos()), antes = guardada?.fecha, sinSaber = sinAlcance(guardada, avisoPrueba);
         const algo = m.clases.some((c) => pasos(c) > 0) || empezoEvaluacion(datos);
         const enTramo = m.evaluacion.clases;
         // Aprobó por terminar las clases, antes de que tuviera evaluación: sigue aprobada. Dice lo que cambió y todavía no hizo.
@@ -166,7 +168,7 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
         const anteriorSi = (aprobada: boolean) => (marca && faltaEvaluacion.length ? { ...marca, evaluacion: true as const } : marca && (!aprobada || marca.esenciales.length || marca.nuevas.length) ? marca : undefined);
         const conserva = !historica && !marca && !entera ? combinadaQueVale(m, combinadas(m.id)) : undefined;
         const combinada = evaluoLoDeHoy(m.evaluacion, datos ?? sinDatos()) ? undefined : conserva;
-        if (combinada) return [m.id, { aprobada: true, algo, ...cuentas, avisoPrueba: undefined, faltaEvaluacion: [], antes: combinada.evaluadas.length ? undefined : combinada.fecha, anterior: undefined, desafios, tramo: undefined, evaluadas: { clases: combinada.evaluadas, corregida: false }, combinada }];
+        if (combinada) return [m.id, { aprobada: true, algo, ...cuentas, avisoPrueba: undefined, faltaEvaluacion: [], antes: combinada.evaluadas.length ? undefined : combinada.fecha, sinSaber: !combinada.evaluadas.length, anterior: undefined, desafios, tramo: undefined, evaluadas: { clases: combinada.evaluadas, corregida: false }, combinada }];
         if (enTramo?.length && !entera) {
           // Las clases fuera del tramo se aprueban como siempre: todas publicadas y terminadas, sin las de profundizar.
           const resto = m.clases.filter((c) => !enTramo.includes(c.numero) && !profunda(c));
@@ -175,12 +177,12 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
           const aprobada = tramo.aprobado && tramo.restoTerminado;
           // Ya lo conservaba y además aprobó la de hoy: aunque después se haya sumado una clase, no lo pierde por eso.
           if (conserva && !aprobada) return [m.id, { aprobada: true, algo, ...cuentas, faltaEvaluacion: [], antes: undefined, anterior: undefined, desafios, tramo: undefined, evaluadas: { clases: enTramo, corregida: false } }];
-          if (!historica || (aprobada && tramo.sinResto)) return [m.id, { aprobada: aprobada || !!marca, algo, ...cuentas, faltaEvaluacion, antes, anterior: anteriorSi(aprobada), desafios, tramo }];
+          if (!historica || (aprobada && tramo.sinResto)) return [m.id, { aprobada: aprobada || !!marca, algo, ...cuentas, faltaEvaluacion, antes, sinSaber, anterior: anteriorSi(aprobada), desafios, tramo }];
         }
         // Lo que habilita y lo que se ve no cambian, pero la evaluación cuenta solo para las clases que cubría de verdad.
-        if (historica) return [m.id, { aprobada: true, algo, ...cuentas, faltaEvaluacion: [], antes: evaluadas?.clases.length ? undefined : historica.fecha, anterior: undefined, desafios, tramo: undefined, evaluadas }];
+        if (historica) return [m.id, { aprobada: true, algo, ...cuentas, faltaEvaluacion: [], antes: evaluadas?.clases.length ? undefined : historica.fecha, sinSaber: !evaluadas?.clases.length && sinAlcance({ sinCubre: true }, avisoPrueba), anterior: undefined, desafios, tramo: undefined, evaluadas }];
         const aprobada = faltaEvaluacion.length === 0;
-        return [m.id, { aprobada: aprobada || !!marca, algo, ...cuentas, faltaEvaluacion, antes, anterior: anteriorSi(aprobada), desafios, tramo: undefined }];
+        return [m.id, { aprobada: aprobada || !!marca, algo, ...cuentas, faltaEvaluacion, antes, sinSaber, anterior: anteriorSi(aprobada), desafios, tramo: undefined }];
       }
       const algo = m.clases.some((c) => pasos(c) > 0) || !!desafios?.pasados;
       const terminada = publicadasHechas && !sinPublicar;
@@ -226,6 +228,7 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       ...(m.clases.length && !p.clasesPublicadas ? { todoOculto: true as const } : {}),
       ...(p.faltaEvaluacion ? { faltaEvaluacion: p.faltaEvaluacion } : {}),
       ...(p.antes ? { aprobadaAntes: p.antes } : {}),
+      ...(p.antes && "sinSaber" in p && p.sinSaber ? { sinAlcance: true as const } : {}),
       ...(p.avisoPrueba ? { avisoPrueba: p.avisoPrueba } : {}),
       ...("evaluadas" in p && p.evaluadas ? { evaluadas: p.evaluadas } : {}),
       ...("combinada" in p && p.combinada ? { combinada: p.combinada } : {}),

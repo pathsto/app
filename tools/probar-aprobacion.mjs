@@ -25,7 +25,7 @@ const DIA = 86_400_000, hace = (dias) => new Date(Date.now() - dias * DIA).toISO
 const vf = (fecha, aprobado, mas = {}) => ({ fecha, puntaje: aprobado ? 4 : 0, total: 4, aprueba: 3, aprobado, ...mas });
 
 async function probar(navegador, pre, width, caso) {
-  const en = pre === "/en", errores = [], atender = apiFalsa(base);
+  const en = pre === "/en", SIN_ALCANCE = en ? /there’s no record of which classes your assessment covered, so some classes may not have been assessed\./i : /no quedó registrado qué clases cubría la evaluación que hiciste, así que puede haber clases sin evaluar\./i, errores = [], atender = apiFalsa(base);
   const abrir = async () => {
     const contexto = await navegador.newContext({ viewport: { width, height: 800 }, acceptDownloads: true });
     await contexto.route("**/*", atender);
@@ -38,8 +38,8 @@ async function probar(navegador, pre, width, caso) {
   const ir = (page, ruta) => page.goto(`${base}${pre}/${ruta}`);
   const leer = (page, k) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), k);
   const poner = (page, datos) => page.evaluate((datos) => { for (const [k, v] of Object.entries(datos)) v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); }, datos);
-  /** Lo que dicen Evaluarte y Mi avance: tienen que coincidir. antes: que dicen desde cuándo. */
-  const estado = async (page, que, aprobado, antes = false) => {
+  /** Lo que dicen Evaluarte y Mi avance: tienen que coincidir. sinAlcance: que dicen que no se sabe qué cubría la evaluación. */
+  const estado = async (page, que, aprobado, sinAlcance = false) => {
     await ir(page, "ejemplo/tramos/leer/evaluarte/");
     const caja = page.locator("#evaluarte-estado");
     await caja.waitFor({ state: "visible" });
@@ -54,7 +54,7 @@ async function probar(navegador, pre, width, caso) {
     const cuadro = page.locator('#carrera-ejemplo .gufa-cuadro[data-id="leer"], .gufa-cuadro[data-id="leer"]').first();
     const etiqueta = await cuadro.getAttribute("aria-label");
     assert.equal(await cuadro.evaluate((x) => x.classList.contains("aprobada")), aprobado, `${caso}: ${que}: Mi avance: ${etiqueta}`);
-    for (const texto of [dice, etiqueta]) assert.equal((en ? /If anything was added later, it hasn’t been assessed/ : /Si después se sumó algo, eso no está evaluado/).test(texto), antes, `${caso}: ${que}: ${texto}`);
+    for (const texto of [dice, etiqueta]) assert.equal(SIN_ALCANCE.test(texto), sinAlcance, `${caso}: ${que}: ${texto}`);
     return dice;
   };
   /** Un intento de la prueba completa: todo «No sé» (no aprueba) o todo bien. */
@@ -111,11 +111,11 @@ async function probar(navegador, pre, width, caso) {
   await estado(A, "recortado, sin el aprobado", true, true);
   assert.deepEqual(await leer(A, MARCA), marca, `${caso}: sin el aprobado: la marca y con qué prueba se aprobó`);
 
-  // Cambia lo que pide la evaluación: acá, los intentos dejan de alcanzar. Sigue aprobado y dice desde cuándo.
+  // Cambia lo que pide la evaluación: acá, los intentos dejan de alcanzar. Sigue aprobado y dice lo mismo.
   const guardado = await leer(A, `${CLAVE}:intentos`);
   await poner(A, { [`${CLAVE}:intentos`]: { intentos: guardado.intentos.map((i) => ({ ...i, casillas: {} })) } });
   const dice = await estado(A, "cambió lo que pide", true, true);
-  assert.ok(dice.includes(new Intl.DateTimeFormat(en ? "en" : "es", { dateStyle: "long" }).format(new Date(aprobo))), `${caso}: ${dice}`);
+  assert.match(dice, en ? /^The stage counts as passed for you\. There’s/ : /^El tramo cuenta como aprobado para vos\. No quedó/, `${caso}: ${dice}`);
 
   // El respaldo: se baja acá y se sube en otro navegador, que ya tenía una aprobación más nueva.
   const bajada = A.waitForEvent("download");
@@ -198,10 +198,10 @@ async function probar(navegador, pre, width, caso) {
   await estado(C, "aprobado otra vez con lo de hoy", true);
   assert.deepEqual((await leer(C, MARCA)).marcas.map((m) => !!m.sinCubre), [false, true], `${caso}: las dos marcas`);
 
-  // La evaluación pasó a cubrir más: lo aprobado se sigue viendo, sin guardarse como más amplio y con el aviso.
+  // La evaluación pasó a cubrir más: la aprobación de la clase 1 queda guardada, y lo rendido entonces no aprueba la de hoy.
   const parcial = { marcas: [{ fecha: hace(9), clases: [1] }] };
   await poner(C, { [CLAVE]: { intentos: [vf(hace(9), true)] }, [`${CLAVE}:intentos`]: casos(12, 10), [MARCA]: parcial });
-  await estado(C, "cubre más que antes", true, true);
+  await estado(C, "cubre más que antes", false);
   assert.deepEqual(await leer(C, MARCA), parcial, `${caso}: la aprobación guardada no se amplía`);
 
   // Un intento de la lista también dice qué cubría.
@@ -212,7 +212,7 @@ async function probar(navegador, pre, width, caso) {
   assert.deepEqual((await leer(C, `${CLAVE}:intentos`)).intentos.at(-1).cubre, regla.clases ?? "todo", `${caso}: el intento de la lista dice qué cubría`);
 
   // Se completa la regla con la página abierta: el texto pasa debajo del título y la región viva lo recibe después de moverse.
-  await poner(C, { [MARCA]: null, [CLAVE]: { intentos: [vf(hace(9), true, { cubre: [1] })] }, [`${CLAVE}:intentos`]: { intentos: deHoy(casos(8, 6)).intentos.slice(0, 1) } });
+  await poner(C, { [MARCA]: null, [CLAVE]: { intentos: [vf(hace(9), true)] }, [`${CLAVE}:intentos`]: { intentos: deHoy(casos(8, 6)).intentos.slice(0, 1) } });
   await ir(C, "ejemplo/tramos/leer/evaluarte/");
   await C.locator("#evaluarte-estado:not(.ok)").waitFor({ state: "visible" });
   await C.evaluate(() => {
@@ -223,22 +223,24 @@ async function probar(navegador, pre, width, caso) {
   await C.locator("#lista-caso").selectOption(variante);
   for (const n of Object.keys(casillas)) await C.locator(`textarea[data-frase="${n}"]`).fill("porque sí");
   await C.locator("#lista-guardar").click();
-  await C.locator("#regla-titulo + #evaluarte-estado.ok", { hasText: en ? "it hasn’t been assessed" : "eso no está evaluado" }).waitFor();
+  await C.locator("#regla-titulo + #evaluarte-estado.ok", { hasText: SIN_ALCANCE }).waitFor();
   assert.equal(await C.evaluate(() => window.vacia), true, `${caso}: la caja se mueve vacía`);
-  assert.deepEqual((await leer(C, MARCA)).marcas.map((m) => m.sinCubre), [true], `${caso}: una parte es de cuando la evaluación cubría menos`);
+  assert.deepEqual((await leer(C, MARCA)).marcas.map((m) => m.sinCubre), [true], `${caso}: la prueba no dice qué cubría`);
 
   // Al revés: se aprobó el tramo entero y la evaluación pasó a cubrir una clase. Evaluarte dice que cuenta el tramo.
-  await poner(C, { [MARCA]: { marcas: [{ fecha: hace(9) }] } });
   await C.route("**/evaluarte/", async (r) => {
     const res = await r.fetch();
     const html = await res.text(), con = html.replace(/data-regla="\{/, (x) => `${x}&quot;clases&quot;:[1],`);
     assert.notEqual(con, html, "la página cambió: no se encontró data-regla");
     await r.fulfill({ response: res, body: con });
   });
-  await ir(C, "ejemplo/tramos/leer/evaluarte/");
-  const cuenta = C.locator("#evaluarte-estado.ok");
-  await cuenta.waitFor({ state: "visible" });
-  assert.match(await cuenta.textContent(), en ? /^The \S+ counts as passed for you\. With what/ : /^El tramo cuenta como aprobado para vos\. Con lo que/, `${caso}: cubre menos que antes`);
+  for (const [mas, dice] of [[{}, en ? /^The stage counts as passed for you\. With what/ : /^El tramo cuenta como aprobado para vos\. Con lo que/], [{ sinCubre: true }, en ? /^The stage counts as passed for you\. There’s no record/ : /^El tramo cuenta como aprobado para vos\. No quedó registrado/]]) {
+    await poner(C, { [MARCA]: { marcas: [{ fecha: hace(9), ...mas }] } });
+    await ir(C, "ejemplo/tramos/leer/evaluarte/");
+    const cuenta = C.locator("#evaluarte-estado.ok");
+    await cuenta.waitFor({ state: "visible" });
+    assert.match(await cuenta.textContent(), dice, `${caso}: cubre menos que antes`);
+  }
   assert.deepEqual(errores, [], caso);
   for (const p of [A, B, C]) await p.context().close();
   console.log(`ok ${caso} (una vez aprobado, queda)`);

@@ -119,6 +119,38 @@ Un tramo puede tener un kit que cubre solo algunas clases, por ejemplo las de la
 - Al guardar, el intento va a `gufa:<ámbito>:<tramo>/evaluacion:intentos` (y, con una llave, viaja cifrado a los otros dispositivos: [llevar-avance.md](llevar-avance.md)). La página muestra el nivel de cada criterio, la confianza anotada y todos los intentos.
 - Al juntar el avance de dos dispositivos, los intentos se unen por `id`, sin duplicar.
 
+## Versiones de la evaluación
+
+Un intento guarda las casillas por su número. Si después se suma, se saca o se mueve una casilla, ese número pasa a ser otra. `lista_posiciones`, en `evaluacion` de `tramo.json`, dice qué casilla era cada una y qué pedía la evaluación en cada versión. Es opcional: sin eso, todo funciona como antes.
+
+**Los ids.** Cada casilla de `lista.md` y de sus traducciones termina con un comentario con su id: `- [ ] Dije qué dato lo confirmaría. <!-- c04 -->`. El id no cambia aunque la casilla se mueva o se retoque el texto. Una casilla que pide otra cosa lleva un id nuevo, y el de una que se saca no se vuelve a usar. El sitio no los muestra, y no cuentan para la huella de la traducción.
+
+**Las versiones.** Las escribe un comando, no se editan a mano:
+
+```bash
+# Después de cambiar la evaluación. Si no hace falta otra versión, no toca nada. La primera vez empieza en la 1.
+node tools/versionar-evaluacion.mjs <carpeta del tramo>
+# La primera vez, si hubo otra evaluación antes: la de ese commit es la 1 y la de hoy, la 2.
+node tools/versionar-evaluacion.mjs <carpeta del tramo> --antes <commit> --misma c14,c17
+# Para el CI de contenido: falla si cambió o se borró una versión que ese commit ya tenía.
+node tools/versionar-evaluacion.mjs comparar <carpeta del repo> --contra <commit>
+```
+
+- Suman versión: las casillas o su orden, los criterios, los esenciales, los pares de casos, las clases que cubre, y de la prueba, el total, el puntaje para aprobar, el mínimo y lo que mide. Retocar un texto, no.
+- Con `--antes`, si una casilla vieja tiene otro texto, el comando muestra los dos y no escribe nada hasta que se confirme con `--misma` que pide lo mismo.
+- `sin_version` dice con qué versión se leen los intentos que no dicen la suya. No se cambia después.
+- Una versión publicada no se cambia ni se borra: sin ella no se pueden leer los intentos de ese día.
+
+**Los intentos** (`site/src/lib/versiones.ts`). Uno de la lista lleva su versión al final de su `id` (`…~v2`), porque una versión vieja del sitio descarta los campos que no conoce, pero conserva el `id`. Uno de la prueba la lleva en `version`. Lo guardado no se toca: se traduce al leerlo.
+
+- Cada frase va a la casilla de hoy con el mismo id. Si a un criterio logrado se le sumó una casilla, el intento dice «cambió después»: no queda ni logrado ni flojo, y no entra al repaso.
+- Quien cumplió la regla de una versión, con intentos de esa versión o de antes, sigue aprobado. Un intento posterior no completa una regla vieja.
+- El borrador es uno por versión: el de `sin_version` sigue en `…/evaluacion:borrador` y los demás van en `…/evaluacion:borrador:<versión>`. Así una pestaña vieja no escribe sobre el de hoy. El primero de una versión nueva sale del último que haya, y las frases cuya casilla ya no está se muestran aparte.
+
+**Qué cubría la prueba aprobada.** Si una prueba no dice su versión, se busca por su total y su puntaje para aprobar y, si hace falta, por su mínimo. Evaluarte y Mi avance avisan si ninguna de las aprobadas mide todo lo de hoy: dicen qué clases cubría o, si no se puede saber, que no se sabe. Si las versiones posibles miden lo mismo y solo cambia el mínimo, no hay duda y no va el aviso. Aprobar la prueba de hoy lo saca; desaprobarla no cambia nada.
+
+Lo prueban `tools/versiones.test.mjs`, `tools/versiones-sitio.test.mjs` y, en el navegador, `tools/probar-versiones.mjs`.
+
 ## Las pruebas de los desafíos
 
 Los desafíos corren en la máquina de quien estudia (`bash desafiar.sh` y `bash desafiar.sh --verificar`, ver DESAFIOS.md del camino). El sitio no corre nada ni comprueba la salida: alcanza con que la persona marque que pasó. Esta aprobación es para uno mismo, así que no se diseña contra quien hace trampa.
@@ -158,6 +190,7 @@ Los desafíos corren en la máquina de quien estudia (`bash desafiar.sh` y `bash
 - Que cada caso de `pares` tenga una sola sección, con preguntas numeradas y un «Para comparar» con contenido; que ningún caso esté en dos pares ni sea su propia variante, y que haya lista para cotejar.
 - Que el banco cumpla el esquema de autoevaluación, sin ids repetidos, con todas las afirmaciones de opción, tres opciones y la correcta en verdadero o falso.
 - Que cada id diga su criterio, que cada criterio tenga al menos `por_criterio` afirmaciones, que `aprueba` no supere el intento, que `minimo_por_criterio` esté entre −`por_criterio` y `por_criterio`, que `criterios`, si está, nombre exactamente los criterios del banco y que sus `clases` estén en el plan del tramo.
+- Que los ids de las casillas, si hay, estén en todas, no se repitan y vayan en el mismo orden en las traducciones; y que la última versión de `lista_posiciones` diga lo mismo que la evaluación de hoy.
 - Avisa, sin fallar, si una traducción de la lista no tiene las mismas casillas que el original.
 
 Las piezas se traducen como las de una clase (`examinador.en.md`, `casos.en.md`, `lista.en.md`, `verdadero-falso.en.json`, ver [idiomas.md](idiomas.md)); `npm run traducir` las lista como la unidad `<tramo>/evaluacion`. El tramo de ejemplo `leer` (`tools/ejemplo-base`) trae una evaluación chica con un caso y su variante, y un desafío, que usan los tests y la prueba de navegador.

@@ -12,6 +12,7 @@
     "titulo": { "type": "string" },
     "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
     "objetivo": { "type": "string" },
+    "objetivo_con_niveles": { "type": "string", "pattern": "\\S", "description": "Un segundo párrafo debajo del objetivo, solo en un camino con los niveles prendidos: hasta dónde llega quien hace las clases esenciales. Si está, va también en la traducción (docs/formato.md)." },
     "saber_antes": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 3 }, "description": "Qué conviene saber antes: capacidades, no temas (lo que conviene saber hacer). Si falta, el sitio lo arma con las correlativas. Se traduce en el archivo hermano (.en.json), por posición. Si falta, el sitio lo arma con las correlativas." },
     "entender": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 3 }, "description": "Qué vas a entender al terminar. Se traduce por posición." },
     "construir": {

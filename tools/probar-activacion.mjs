@@ -8,11 +8,13 @@
 // Uso: node tools/probar-activacion.mjs [carpeta con las versiones ya armadas] [motor]
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { cpSync, createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, resolve } from "node:path";
 import { chromium, webkit } from "playwright";
 import { raiz } from "./carrera.mjs";
+import { extraer, huellaJson } from "./idiomas.mjs";
 import { apiFalsa } from "./fixtures/api-falsa.mjs";
 
 const tools = import.meta.dirname;
@@ -20,11 +22,16 @@ const [armados, soloMotor] = process.argv.slice(2);
 const leerJson = (ruta) => JSON.parse(readFileSync(ruta, "utf8"));
 const editar = (ruta, fn) => { const x = leerJson(ruta); fn(x); writeFileSync(ruta, JSON.stringify(x, null, 2)); };
 
+/** El párrafo que va debajo del objetivo del tramo común, solo con los niveles prendidos. */
+const OBJETIVO = { es: "Con las clases esenciales: leer un aviso y decir qué dice (texto ficticio).", en: "With the essential classes: read a notice and say what it says (made-up text)." };
+
 /** Los niveles del tramo común en cada versión del sitio. Una clase con «sin publicar» está en el plan y no tiene carpeta. */
 const E = "esencial", P = "profundizar", ANTES = [E, E, P];
 const VERSIONES = {
   con: { comun: ANTES, prendido: true },
   sin: { comun: ANTES },
+  // Como «sin», pero sin objetivo_con_niveles: con los niveles apagados, todos sus archivos tienen que ser iguales.
+  "sin-objetivo": { comun: ANTES, objetivo: false },
   "existente-con": { comun: [E, E, E], prendido: true },
   "existente-sin": { comun: [E, E, E] },
   // La 4 es esencial, la 5 es para profundizar y la 6, esencial, no está publicada.
@@ -39,7 +46,7 @@ const VERSIONES = {
 };
 
 /** Los dos caminos y su base. En los dos, «sigue» pide «comun»; «alterna» lo pide solo con los niveles apagados. */
-function contenido(dir, comun, evaluacion) {
+function contenido(dir, comun, evaluacion, objetivo = true) {
   const base = join(dir, "base"), clase = join(tools, "ejemplo-base/materias/leer/clases/01-leer-un-aviso");
   cpSync(join(tools, "ejemplo-base"), base, { recursive: true });
   const deEjemplo = join(tools, "ejemplo-base/materias/leer");
@@ -55,7 +62,9 @@ function contenido(dir, comun, evaluacion) {
       return { numero: i + 1, titulo: `Clase ${i + 1} de ${id} (ficticia)`, carpeta, ...(nivel ? { nivel } : {}) };
     });
     if (evaluacion) cpSync(join(deEjemplo, "evaluacion"), join(tramo, "evaluacion"), { recursive: true });
-    writeFileSync(join(tramo, "tramo.json"), JSON.stringify({ id, titulo: `Tramo ${id} (ficticio)`, version: "0.1.0", objetivo: "Probar los niveles.", niveles: niveles[0] ? "marcados" : "sin-cambios", ...(evaluacion ? { evaluacion: { ...leerJson(join(deEjemplo, "materia.json")).evaluacion, ...evaluacion } } : {}), clases }));
+    const datos = { id, titulo: `Tramo ${id} (ficticio)`, version: "0.1.0", objetivo: "Probar los niveles.", niveles: niveles[0] ? "marcados" : "sin-cambios", ...(evaluacion ? { evaluacion: { ...leerJson(join(deEjemplo, "materia.json")).evaluacion, ...evaluacion } } : {}), ...(objetivo && niveles[0] ? { objetivo_con_niveles: OBJETIVO.es } : {}), clases };
+    writeFileSync(join(tramo, "tramo.json"), JSON.stringify(datos));
+    writeFileSync(join(tramo, "tramo.en.json"), JSON.stringify({ original: huellaJson("materia", datos), ...extraer("materia", datos), ...(datos.objetivo_con_niveles ? { objetivo_con_niveles: OBJETIVO.en } : {}) }));
   };
   rmSync(join(base, "materias"), { recursive: true });
   crear(join(base, "tramos/comun"), "comun", comun, evaluacion);
@@ -76,13 +85,16 @@ const dir = armados ? resolve(armados) : tmp;
 let srv;
 try {
   if (tmp) {
-    for (const [cual, { comun, prendido, evaluacion }] of Object.entries(VERSIONES)) {
-      const { base, caminos } = contenido(join(tmp, "contenido", cual), comun, evaluacion);
+    for (const [cual, { comun, prendido, evaluacion, objetivo }] of Object.entries(VERSIONES)) {
+      const { base, caminos } = contenido(join(tmp, "contenido", cual), comun, evaluacion, objetivo);
       const env = { ...process.env, CAMINOS: caminos.join(), BASES: base, CAPSULAS: "", ATAJOS: "", NIVELES_DE_PRUEBA: prendido ? caminos[0] : "" };
       for (const v of ["CARRERAS", "CONTENT_DIR"]) delete env[v];
       execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", join(tmp, cual)], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
     }
   }
+  const huellas = (v) => Object.fromEntries(readdirSync(join(dir, v), { recursive: true }).map(String).filter((f) => statSync(join(dir, v, f)).isFile()).sort().map((f) => [f, createHash("sha256").update(readFileSync(join(dir, v, f))).digest("hex")]));
+  assert.deepEqual(huellas("sin"), huellas("sin-objetivo"), "apagado, objetivo_con_niveles no cambia ningún archivo");
+  console.log("ok apagado, con objetivo_con_niveles o sin él, los mismos archivos");
   // Cada navegador elige qué versión del sitio ve con la cookie «version».
   const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };
   srv = createServer((req, res) => {
@@ -211,6 +223,21 @@ async function probar(navegador, base, pre, width, caso) {
 
   // Sin nada hecho, prender o apagar el filtro no aprueba ni guarda nada.
   const A = await abrir();
+  // El segundo párrafo del objetivo: solo en el camino prendido, y con el filtro en cualquiera de las dos posiciones.
+  const parrafos = () => A.locator(".hero p.bajada").evaluateAll((xs) => xs.filter((x) => x.checkVisibility()).map((x) => x.textContent));
+  const descripcion = () => A.locator('meta[name="description"]').getAttribute("content");
+  for (const [cual, camino, hay] of [["con", "prendido", true], ["con", "apagado", false], ["sin", "prendido", false]]) {
+    await version(A, cual);
+    await ir(A, `${camino}/tramos/comun/`);
+    const filtro = A.locator("[data-mostrar-profundizar]");
+    for (const si of hay ? [true, false, true] : [null]) {
+      if (si !== null) await filtro.setChecked(si);
+      assert.deepEqual(await parrafos(), ["Probar los niveles.", ...(hay ? [OBJETIVO[en ? "en" : "es"]] : [])], `${caso}: el objetivo en ${camino}, ${cual}`);
+    }
+    assert.equal(await descripcion(), "Probar los niveles.", `${caso}: la descripción para buscadores no cambia`);
+    assert.ok(await A.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: el tramo se desborda`);
+  }
+  await version(A, "con");
   await ir(A, "prendido/tramos/comun/");
   for (const si of [false, true]) await A.locator("[data-mostrar-profundizar]").setChecked(si);
   await estado(A, "sin empezar", { prendido: tramos("disponible", "bloqueada", "disponible"), apagado: tramos("disponible", "bloqueada", "bloqueada") }, true);

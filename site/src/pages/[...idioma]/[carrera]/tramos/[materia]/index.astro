@@ -127,6 +127,7 @@ const programa = (n: number, ocultas: boolean) => {
 <Pagina titulo={materia.titulo} idioma={idioma} cabecera="hero" rotulo={rotulo} descripcion={materia.objetivo}>
   <Fragment slot="bajada">
     <p class="bajada">{materia.objetivo}</p>
+    {materia.objetivo_con_niveles && <p class="bajada">{materia.objetivo_con_niveles}</p>}
     {comun && <p class="gufa-nota gufa-materia-comun" set:html={comun} />}
     {
       (escritas[0] || (hrefEvaluarte && conClases)) && (

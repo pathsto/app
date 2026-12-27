@@ -196,7 +196,24 @@ function nivelesDeComunes(carrera, basesDisponibles, errores) {
  * niveles: si el camino tiene los niveles prendidos (docs/formato.md). Las reglas de adentro de un repo se miran siempre. Las que
  * cruzan un camino con su base, y que ningún tramo quede sin declarar, solo con los niveles prendidos.
  */
-export function validarContenido(contentDir, repo, basesDisponibles = leerBases(), conLecciones = true, { niveles: prendidos = false } = {}) {
+export function validarContenido(contentDir, repo, basesDisponibles = leerBases(), conLecciones = true, opciones = {}) {
+  const resultado = validarPlan(contentDir, repo, basesDisponibles, conLecciones, opciones);
+  // Se valida un solo plan: con dos en la raíz, el otro quedaría sin mirar. Los que no van con un atajo.json los mira validarAtajo, menos
+  // una colección de atajos, y un carrera.json al lado de un camino.json es un aviso (avisosDeFormato).
+  const hay = (n) => existsSync(join(contentDir, n));
+  const uno = hay(PLAN_ATAJO) ? [PLAN_ATAJO] : [planDeCamino(contentDir), "base.json", "capsulas.json"].filter((n) => n && hay(n));
+  const planes = [...uno, ...(hay("atajos.json") ? ["atajos.json"] : conAtajos(contentDir) ? ["atajos/"] : [])];
+  if (planes.length > 1) resultado.errores.push(`${contentDir}: ${planes.slice(0, -1).join(", ")} y ${planes.at(-1)} no pueden estar juntos; dejá uno solo`);
+  return resultado;
+}
+
+/** Si hay una colección de atajos sin su índice: una carpeta atajos/ con algún atajo adentro. */
+function conAtajos(dir) {
+  const raiz = join(dir, "atajos");
+  return !!statSync(raiz, { throwIfNoEntry: false })?.isDirectory() && readdirSync(raiz).some((n) => planDeCurso(join(raiz, n)));
+}
+
+function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles: prendidos = false }) {
   const esAtajo = existsSync(join(contentDir, PLAN_ATAJO));
   if (esAtajo || (existsSync(join(contentDir, "capsulas.json")) && !esCamino(contentDir))) {
     const ajv = new Ajv2020({ allErrors: true, strict: false, discriminator: true });

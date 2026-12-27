@@ -198,11 +198,20 @@ async function probar(navegador, pre, width, caso) {
   await estado(C, "aprobado otra vez con lo de hoy", true);
   assert.deepEqual((await leer(C, MARCA)).marcas.map((m) => !!m.sinCubre), [false, true], `${caso}: las dos marcas`);
 
-  // La evaluación pasó a cubrir más: la aprobación de la clase 1 queda guardada, y lo rendido entonces no aprueba la de hoy.
-  const parcial = { marcas: [{ fecha: hace(9), clases: [1] }] };
+  // El plan tiene una sola clase. Aprobar esa clase, cuando había más, es haber aprobado el tramo de hoy.
+  const hace9 = hace(9);
+  await poner(C, { [CLAVE]: null, [`${CLAVE}:intentos`]: null, [MARCA]: { marcas: [{ fecha: hace9, clases: [1] }] } });
+  await estado(C, "el plan se achicó", true);
+  assert.deepEqual((await leer(C, MARCA)).marcas, [{ fecha: hace9 }, { fecha: hace9, clases: [1] }], `${caso}: queda guardado que aprobó el tramo entero`);
+  // La evaluación pasó a cubrir otra clase: la aprobación de antes queda guardada, y lo rendido entonces no aprueba la de hoy.
+  const parcial = { marcas: [{ fecha: hace(9), clases: [2] }] };
   await poner(C, { [CLAVE]: { intentos: [vf(hace(9), true)] }, [`${CLAVE}:intentos`]: casos(12, 10), [MARCA]: parcial });
-  await estado(C, "cubre más que antes", false);
+  await estado(C, "cubre otra clase", false);
   assert.deepEqual(await leer(C, MARCA), parcial, `${caso}: la aprobación guardada no se amplía`);
+  // Lo que quedó flojo con aquella evaluación se sigue repasando, aunque ya no cuente para aprobar.
+  await poner(C, { [`${CLAVE}:intentos`]: { intentos: [{ ...casos(12, 10).intentos[0], casillas: {}, cubre: [2] }] } });
+  await ir(C, "mi-avance/");
+  await C.locator('[data-repaso-hoy] a[href*="/leer/evaluarte/#caso-"]').first().waitFor();
 
   // Un intento de la lista también dice qué cubría.
   await ir(C, "ejemplo/tramos/leer/evaluarte/");

@@ -189,13 +189,13 @@ test("los textos de lo que cambió, en los dos idiomas", () => {
   const dice = (i) => [...[1, 2].map((n) => de(i)("evaluarte.lista.cambio", { n })), de(i)("evaluarte.lista.criterioNuevo"), de(i)("evaluarte.lista.cambioAprobado"), ...[1, 2].map((n) => de(i)("evaluarte.lista.sueltas", { n })), ...[{ tipo: "anterior", clases: [] }, { tipo: "mas" }].map((a) => avisoConInvitacion(de(i), a)), de(i)("evaluarte.vf.repasar")];
   assert.deepEqual(dice("es"), [
     "Se sumó una casilla después de que hiciste este criterio.", "Se sumaron 2 casillas después de que hiciste este criterio.", "Este criterio se sumó después de que hiciste la evaluación.", "Tu aprobado no cambia.",
-    "Esta frase es de una casilla que ya no está en la lista:", "Estas frases son de casillas que ya no están en la lista:",
+    "Esta frase es de una casilla o de un caso que ya no está:", "Estas frases son de casillas o de casos que ya no están:",
     "Prueba aprobada con una versión anterior. Lo que se sumó después no está evaluado. Si querés, podés hacer la prueba actual. Si no la aprobás, no perdés lo que ya tenés.",
     "Prueba aprobada con una versión anterior. La actual no suma nada nuevo, así que no hace falta que la hagas.", "Volver a hacerla para repasar",
   ]);
   assert.deepEqual(dice("en"), [
     "A box was added after you did this criterion.", "2 boxes were added after you did this criterion.", "This criterion was added after you did the assessment.", "Your pass doesn’t change.",
-    "This sentence is for a box that is no longer on the list:", "These sentences are for boxes that are no longer on the list:",
+    "This sentence is for a box or a case that is no longer here:", "These sentences are for boxes or cases that are no longer here:",
     "Test passed with an earlier version. What was added later hasn’t been assessed. You can take the current test if you like. If you don’t pass, you keep what you already have.",
     "Test passed with an earlier version. The current one adds nothing new, so you don’t need to take it.", "Take it again to review",
   ]);

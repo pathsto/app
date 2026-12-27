@@ -19,7 +19,8 @@
 /* El campo trampa del formulario de entrada: fuera de la pantalla, no con display:none, que algunos bots saltean. */
 .gufa-trampa { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 .gufa-turnstile { flex-basis: 100%; }
-.gufa-texto, .gufa-texto-pregunta {
+/* Con :where pesan lo mismo que una clase, así textarea:focus les sigue ganando. */
+.gufa-texto, .gufa-texto-pregunta, .gufa-frase > :where(textarea) {
   display: block; width: 100%; margin-top: .6rem; padding: .7rem .85rem; border-radius: .6rem;
   border: 1px solid var(--linea); background: var(--fondo); color: var(--tinta);
   font: inherit; font-size: var(--t-base); line-height: 1.55; resize: vertical;
@@ -345,7 +346,7 @@ html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampli
 .gufa-cotejo li.gufa-casilla input:checked + span { color: var(--suave); }
 /* La frase propia que prueba cada casilla, debajo de ella. */
 .gufa-cotejo li.gufa-casilla label.gufa-frase { display: block; margin: 0 0 .75rem 1.85rem; padding: 0; cursor: auto; }
-.gufa-cotejo .gufa-frase-rotulo { display: block; font-size: var(--t-sm); color: var(--suave); }
+.gufa-cotejo .gufa-frase > :where(span) { display: block; font-size: var(--t-sm); color: var(--suave); }
 .gufa-cotejo .gufa-frase textarea { width: 100%; min-height: 2.75rem; resize: vertical; }
 .gufa-cotejo li.gufa-casilla.sin-frase .gufa-frase textarea { border-color: var(--aviso); }
 .gufa-aparte { margin-block: 1rem; padding: .75rem 1rem; border: 1px solid var(--linea); border-inline-start: 4px solid var(--aviso); border-radius: 8px; }
@@ -378,8 +379,8 @@ html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampli
 .gufa-caso[open] > summary { border-bottom: 1px solid var(--linea); margin-bottom: .75rem; }
 .gufa-confianza { border: 0; margin: 1.1rem 0 .5rem; padding: 0; min-width: 0; }
 .gufa-confianza legend { padding: 0; font-weight: 700; }
-.gufa-confianza-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .75rem; }
-.gufa-confianza-rotulo { min-width: 6.5rem; font-size: var(--t-sm); }
+.gufa-confianza > :where(div) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .75rem; }
+.gufa-confianza > :where(div) > :where(span) { min-width: 6.5rem; font-size: var(--t-sm); }
 .gufa-confianza label { display: inline-flex; gap: .3rem; align-items: center; min-height: 2.75rem; min-width: 2.75rem; margin: 0; }
 .gufa-confianza[aria-invalid="true"] legend { color: var(--mal); }
 .gufa-comparar { margin: 1rem 0; padding: .5rem 1rem; border-inline-start: 4px solid var(--acento); background: var(--panel-2); border-radius: 0 var(--radio) var(--radio) 0; }

@@ -304,7 +304,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     const fieldset = detalles.querySelector<HTMLFieldSetElement>(".gufa-confianza")!;
     const comparar = detalles.querySelector<HTMLElement>("[data-comparar]")!;
     const aviso = detalles.querySelector<HTMLElement>("[data-estado-caso]")!;
-    const preguntaDe = (r: HTMLInputElement) => Number(r.name.slice(r.name.lastIndexOf("-") + 1)); // confianza-<caso>-<pregunta>
+    const preguntaDe = (r: HTMLInputElement) => Number(r.name.slice(r.name.lastIndexOf("-") + 1)); // <caso>-<pregunta>
     const elegidas = () => Array.from({ length: info?.preguntas ?? 0 }, (_, q) => {
       const r = radios.find((x) => preguntaDe(x) === q && x.checked);
       return r ? Number(r.value) : null;

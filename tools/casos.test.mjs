@@ -86,7 +86,7 @@ test("prepararLista: con opciones, un campo para la frase de cada casilla y la m
   assert.equal(r.casillas, 2);
   assert.match(r.html, /<h4 data-esencial="">1\. Uno <span class="gufa-etiqueta gufa-esencial">esencial<\/span><\/h4>/, "la marca escrita a mano no se repite");
   assert.match(r.html, /<h4 data-esencial="">2\. Dos <span/);
-  assert.match(r.html, /<label class="gufa-frase"><span class="gufa-frase-rotulo">Frase 2<\/span><textarea class="gufa-texto" data-frase="1" rows="2"><\/textarea><\/label>/);
+  assert.match(r.html, /<label class="gufa-frase"><span>Frase 2<\/span><textarea data-frase="1" rows="2"><\/textarea><\/label>/);
   const sin = prepararLista(html, () => null);
   assert.doesNotMatch(sin.html, /data-frase|data-esencial/, "sin opciones, como antes");
 });

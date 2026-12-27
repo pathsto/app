@@ -172,14 +172,12 @@ const enPagina = sinRepetirRegla({ regla, tramos: terminadosDe(materia, true), c
               <Md html={b.enunciado} idioma={casos.idioma} pagina={idioma} />
               <fieldset class="gufa-confianza" data-confianza={b.id}>
                 <legend>{t("evaluarte.casos.confianza")}</legend>
+                {/* Son cinco opciones por pregunta, y hay páginas con más de cincuenta preguntas: van con lo justo, sin clases propias. */}
                 {Array.from({ length: b.preguntas }, (_, q) => (
-                  <div class="gufa-confianza-fila" role="radiogroup" aria-label={t("evaluarte.casos.pregunta", { n: q + 1 })}>
-                    <span class="gufa-confianza-rotulo" aria-hidden="true">{t("evaluarte.casos.pregunta", { n: q + 1 })}</span>
+                  <div role="radiogroup" aria-label={t("evaluarte.casos.pregunta", { n: q + 1 })}>
+                    <span aria-hidden="true">{t("evaluarte.casos.pregunta", { n: q + 1 })}</span>
                     {[1, 2, 3, 4, 5].map((v) => (
-                      <label>
-                        <input type="radio" name={`confianza-${b.id}-${q}`} value={v} />
-                        <span>{v}</span>
-                      </label>
+                      <label><input type="radio" name={`${b.id}-${q}`} value={v} />{v}</label>
                     ))}
                   </div>
                 ))}

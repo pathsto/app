@@ -4803,7 +4803,8 @@ async function probarPantallaBaja(ruta) {
 /**
  * Con el dedo, a 320, 390 y 430 px: los enlaces del índice del curso, el nombre del curso en la línea fija y el del sitio en
  * el pie miden 44 px o más, sin pisar a otro, y tocar a 1 px de cada borde abre el suyo y no el de al lado. La línea fija no
- * crece, el foco se ve entero y la página no se corre de costado. En un atajo, los suyos: el título en el plan y «Plan».
+ * crece, el foco se ve entero, sin tapar el texto del enlace ni el de al lado o de abajo, y la página no se corre de costado.
+ * En un atajo, los suyos: el título en el plan y «Plan».
  */
 async function probarCapsulasTactil(ruta) {
   const curso = ruta.replace(/[^/]+\/$/, "");
@@ -4858,14 +4859,51 @@ async function probarCapsulasTactil(ruta) {
         const m = await page.evaluate(() => ({ corrida: document.documentElement.scrollWidth - document.documentElement.clientWidth, hilo: document.querySelector(".cap-hilo")?.offsetHeight, previsto: Math.round(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)) }));
         assert.ok(m.corrida <= 0, `la página se corre ${m.corrida} px de costado`);
         if (m.hilo) assert.equal(m.hilo, m.previsto, "la línea fija cambió de alto");
-        // El foco, llegando con el teclado: el borde de 3 px entra entero en la pantalla.
+        // El foco, llegando con el teclado: el borde de 3 px entra entero en la pantalla y no tapa ningún texto, propio ni ajeno.
         await page.keyboard.press("Tab");
-        const foco = await page.locator('[data-toque="0"]').evaluate((e) => {
-          e.focus({ focusVisible: true });
-          const s = getComputedStyle(e);
-          return { estilo: s.outlineStyle, grosor: s.outlineWidth, arriba: e.getBoundingClientRect().top - Math.max(0, parseFloat(s.outlineOffset) + 3) };
-        });
-        assert.ok(foco.estilo === "solid" && foco.grosor === "3px" && foco.arriba >= -0.5, `el foco no se ve entero: ${JSON.stringify(foco)}`);
+        for (let i = 0; i < enlaces.length; i++) {
+          const foco = await page.locator(`[data-toque="${i}"]`).evaluate((e, fijo) => {
+            e.focus({ focusVisible: true, preventScroll: true });
+            if (!fijo) e.scrollIntoView({ block: "center", behavior: "instant" });
+            // Lo dibuja el enlace, el texto de adentro o su ::after.
+            const conBorde = (s) => s.outlineStyle === "solid" && s.outlineWidth === "3px";
+            const despues = getComputedStyle(e, "::after");
+            const suyo = [e, ...e.querySelectorAll("*")].find((x) => conBorde(getComputedStyle(x)));
+            let cajas;
+            if (suyo) cajas = [...suyo.getClientRects()].map((r) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }));
+            else if (despues.content !== "none" && conBorde(despues)) {
+              const r = e.getBoundingClientRect();
+              cajas = [{ left: r.left + parseFloat(despues.left), top: r.top + parseFloat(despues.top), right: r.right - parseFloat(despues.right), bottom: r.bottom - parseFloat(despues.bottom) }];
+            } else return { falta: true };
+            const lejos = parseFloat((suyo ? getComputedStyle(suyo) : despues).outlineOffset);
+            // Un enlace partido en renglones lleva un borde alrededor de cada uno: tapa lo que cae en su grosor.
+            const crecer = (r, n) => ({ left: r.left - n, top: r.top - n, right: r.right + n, bottom: r.bottom + n });
+            const cruza = (a, b) => a.left < b.right - 0.01 && b.left < a.right - 0.01 && a.top < b.bottom - 0.01 && b.top < a.bottom - 0.01;
+            const adentro = (a, b) => a.left >= b.left - 0.01 && a.right <= b.right + 0.01 && a.top >= b.top - 0.01 && a.bottom <= b.bottom + 0.01;
+            const tapados = [];
+            const textos = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            for (let n; (n = textos.nextNode()); ) {
+              if (!n.data.trim() || !n.parentElement.checkVisibility()) continue;
+              if (n.parentElement.offsetWidth === 1 && n.parentElement.offsetHeight === 1) continue; // Solo para lectores de pantalla.
+              // La línea fija tapa lo que pasa por debajo: con uno de adentro, solo cuenta lo de adentro, y al revés.
+              if (!!n.parentElement.closest(".cap-hilo, .recorrido") !== !!e.closest(".cap-hilo, .recorrido")) continue;
+              const rango = document.createRange();
+              rango.setStart(n, n.data.length - n.data.trimStart().length);
+              rango.setEnd(n, n.data.trimEnd().length);
+              // Lo que se corta con «…» llega hasta donde se corta.
+              const corte = getComputedStyle(n.parentElement).textOverflow === "ellipsis" ? n.parentElement : null;
+              const tope = corte ? corte.getBoundingClientRect().right - parseFloat(getComputedStyle(corte).paddingRight) : Infinity;
+              for (const { left, top, right, bottom } of rango.getClientRects()) {
+                const texto = { left, top, right: Math.min(right, tope), bottom };
+                if (texto.right <= left) continue;
+                if (cajas.some((c) => cruza(texto, crecer(c, lejos + 3)) && !adentro(texto, crecer(c, lejos)))) tapados.push(n.data.trim().slice(0, 40));
+              }
+            }
+            return { arriba: Math.min(...cajas.map((c) => c.top)) - lejos - 3, tapados };
+          }, selector === ".cap-hilo-curso");
+          assert.ok(!foco.falta && foco.arriba >= -0.5, `el foco de «${enlaces[i].texto}» no se ve entero: ${JSON.stringify(foco)}`);
+          assert.deepEqual(foco.tapados, [], `el borde de foco de «${enlaces[i].texto}» tapa texto`);
+        }
         console.log(`ok ${cuando} (${enlaces.length} de 44 px o más, hasta el borde)`);
       } catch (e) {
         fallas.push(cuando);

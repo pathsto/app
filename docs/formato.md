@@ -16,7 +16,7 @@ Paths To ordena el material en una escalera: **camino → tramo → clase → pa
 | `schemas/camino.schema.json`, `schemas/tramo.schema.json` | `carrera.schema.json`, `materia.schema.json` | esquemas |
 | `/<camino>/tramos/<tramo>/…` | `/<camino>/materias/<tramo>/…` | direcciones del sitio |
 
-Si un repo tiene los dos archivos (por ejemplo `camino.json` y `carrera.json`), vale el nuevo y el validador avisa. Un camino puede estar a medias: `camino.json` con la carpeta `materias/`, o `tramo.json` en unos tramos y `materia.json` en otros. El validador avisa una vez por cosa, con el nombre nuevo, y el repo sigue siendo válido. Un camino entero en el formato de antes da:
+Si un repo tiene los dos archivos (por ejemplo `camino.json` y `carrera.json`), vale el nuevo y el validador avisa. Un camino puede estar a medias: `camino.json` con la carpeta `materias/`, o `tramo.json` en unos tramos y `materia.json` en otros. El validador avisa una vez por cosa, con el nombre nuevo, y el repo sigue siendo válido. Un camino entero en el formato de antes da: También avisa si queda en la raíz algo que es de otra clase de repo y no se lee: un `lecciones.json` en un camino o en una base, o una carpeta `tramos/` o `materias/` en un curso en cápsulas o en un atajo.
 
 ```
 ../un_camino/carrera.json: formato de antes, renombralo a camino.json (docs/formato.md; los nombres de antes se aceptan por ahora)
@@ -132,6 +132,8 @@ Un tramo que todavía no tiene carpeta no declara nada.
 ```
 
 Tiene que estar también en `tramo.en.json`, con el mismo nombre. Si está en uno y falta en el otro, o falta el archivo en inglés, el validador da error, con los niveles prendidos o apagados.
+
+**Si una clase requiere otra que no existe,** el validador avisa: el sitio no la muestra. Existe si está en el plan de su tramo, aunque todavía no esté escrita. La de un tramo común se busca en su base; si la base no está a mano, no se puede saber y no se dice nada.
 
 **Los previos pueden cambiar con los niveles.** `requiere_con_niveles` va al lado de `requiere`, en un tramo de `camino.json` o de `base.json` y en un `clase.json`, y tiene su misma forma. Con los niveles prendidos lo reemplaza entero: `[]` es no pedir nada. Si falta, vale `requiere`.
 

@@ -190,6 +190,17 @@ function nivelesDeComunes(carrera, basesDisponibles, errores) {
   });
 }
 
+/** Los ids de las clases del plan de un tramo común, o null si no se puede leer: de eso avisan otros controles. */
+function clasesDeComun(m, basesDisponibles) {
+  const base = basesDisponibles.find((x) => x.repo === m.desde);
+  if (!base) return null;
+  try {
+    return new Set(JSON.parse(readFileSync(rutaTramo(dirTramo(base.dir, m.id)), "utf8")).clases.map((c) => `${m.id}/${String(c.numero).padStart(2, "0")}`));
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Valida una carrera o una base. basesDisponibles son las bases contra las que se chequean las materias comunes de una
  * carrera: [{ dir, repo, base }], como las da leerBases().
@@ -204,6 +215,9 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
   const uno = hay(PLAN_ATAJO) ? [PLAN_ATAJO] : [planDeCamino(contentDir), "base.json", "capsulas.json"].filter((n) => n && hay(n));
   const planes = [...uno, ...(hay("atajos.json") ? ["atajos.json"] : conAtajos(contentDir) ? ["atajos/"] : [])];
   if (planes.length > 1) resultado.errores.push(`${contentDir}: ${planes.slice(0, -1).join(", ")} y ${planes.at(-1)} no pueden estar juntos; dejá uno solo`);
+  // Lo que es de otra clase de repo no lo lee nadie. No rompe nada, pero parece material publicado.
+  else if (uno[0] && uno[0] !== PLAN_ATAJO && uno[0] !== "capsulas.json" && hay("lecciones.json")) resultado.avisos.push(`${contentDir}: tiene lecciones.json, que es de los cursos en cápsulas; con ${uno[0]} se ignora`);
+  else if (uno[0] === PLAN_ATAJO || uno[0] === "capsulas.json") for (const n of ["tramos", "materias"].filter((x) => esCarpeta(join(contentDir, x)))) resultado.avisos.push(`${contentDir}: tiene ${n}/, que es de los caminos y las bases; con ${uno[0]} se ignora`);
   return resultado;
 }
 
@@ -280,6 +294,8 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
   const asistentePublicado = new Set();
   // id de clase → su nivel y lo que requiere, también de los tramos comunes, para seguir la cadena de requisitos al final.
   const niveles = new Map();
+  // Lo que pide cada clase, como está escrito: { ruta, id, campo, requiere }.
+  const pedidas = [];
 
   const validarMateria = (id) => {
     const base = dirTramo(contentDir, id);
@@ -331,6 +347,7 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
       if (!chequear("clase", rutaClase, clase)) continue;
       Object.assign(conNivel, { requiere: requiereCon(clase, true) ?? [], alternativo: clase.requiere_con_niveles !== undefined });
       const idEsperado = `${materia.id}/${String(c.numero).padStart(2, "0")}`;
+      for (const campo of ["requiere", "requiere_con_niveles"]) if (clase[campo]) pedidas.push({ ruta: rutaClase, id: idEsperado, campo, requiere: clase[campo] });
       if (clase.id !== idEsperado) errores.push(`${rutaClase}: el id debería ser ${idEsperado} y es ${clase.id}`);
 
       for (const e of erroresDeOrden(clase.pasos)) errores.push(`${rutaClase}: ${e}`);
@@ -607,6 +624,17 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
     for (const r of clase.requiere) if (!niveles.has(r) && (prendidos || !ids.get(r.split("/")[0])?.desde)) errores.push(`${clase.ruta}: ${id} requiere ${r} con los niveles prendidos (requiere_con_niveles), y esa clase no existe`);
     const ciclo = vuelta(deClases, id);
     if (ciclo) errores.push(`${clase.ruta}: ciclo de clases con los niveles prendidos (requiere_con_niveles) ${ciclo.join(" → ")}`);
+  }
+  // Un requisito que no es ninguna clase no se muestra ni se cumple. La de un tramo común se busca en su base, si está a mano.
+  const comunes = new Map(carrera.materias.filter((m) => m.desde).map((m) => [m.id, clasesDeComun(m, basesDisponibles)]));
+  for (const { ruta: rutaClase, id, campo, requiere } of pedidas) {
+    for (const r of new Set(requiere)) {
+      const [tramo] = r.split("/"), comun = comunes.get(tramo);
+      if (comunes.has(tramo) ? !comun || comun.has(r) : clasesDeCarrera.has(r)) continue;
+      // Con requiere_con_niveles ya es un error, salvo la de otro repo con los niveles apagados.
+      if (campo === "requiere_con_niveles" && (prendidos || !comun)) continue;
+      avisos.push(`${rutaClase}: ${id} requiere ${r}${campo === "requiere" ? "" : ` (${campo})`}, y ${ids.has(tramo) ? "esa clase no existe" : `el tramo ${tramo} no está en ${donde}`}`);
+    }
   }
   // Una clase que se ve siempre no puede requerir una de profundizar; con los niveles prendidos, tampoco una de un tramo común.
   errores.push(...erroresDeNivel(niveles));

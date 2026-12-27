@@ -145,9 +145,11 @@ async function probar(navegador, pre, width, caso) {
   await boton(B, dice.deOtro.descartar).click();
   assert.equal(await B.evaluate(() => document.activeElement.id), "lista-titulo", `${caso}: el foco, al descartar`);
   await A.locator("#lista-vaciar").click();
-  for (const p of [A, B, A, B]) await sincronizar(p);
-  await frase(A).fill("");
-  await frase(B).fill(`${escribiendo}!`);
+  for (const p of [A, B]) await sincronizar(p);
+  await ver(B, "a vació sin haber visto lo de b", "", [[dice.deOtro.vacia, `${escribiendo}!?`]]);
+  await boton(B, dice.deOtro.poner).click();
+  for (const p of [B, A, B]) await sincronizar(p);
+  for (const p of [B, A]) await ver(p, "recuperado en la lista vacía", `${escribiendo}!?`);
 
   // Guardar el intento vacía la lista solo si quedó guardado, y viaja como un vaciado.
   await B.locator("#lista-caso").selectOption("A");
@@ -158,7 +160,7 @@ async function probar(navegador, pre, width, caso) {
   });
   await B.locator("#lista-guardar").click();
   assert.equal(await B.locator("#lista-guardado").textContent(), noGuardo);
-  await ver(B, "no se pudo guardar", `${escribiendo}!`);
+  await ver(B, "no se pudo guardar", `${escribiendo}!?`);
   await B.evaluate(() => window.__volver());
   await B.locator("#lista-guardar").click();
   await ver(B, "guardado", "");

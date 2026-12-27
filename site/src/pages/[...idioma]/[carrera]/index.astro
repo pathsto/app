@@ -10,6 +10,7 @@ import { planesDeCarreras, clasesDelPlan, enOrden, conClases as tieneClases, typ
 import { esProfunda, visibles } from "../../../lib/niveles";
 import FiltroProfundizar from "../../../components/FiltroProfundizar.astro";
 import { traductor } from "../../../lib/textos";
+import { jsonEnScript } from "../../../lib/json-en-script";
 
 export function getStaticPaths() {
   return idiomas().flatMap((idioma) => planesDeCarreras(idioma).map((c) => ({ params: { idioma: parametroIdioma(idioma), carrera: c.id }, props: { carrera: c, idioma } })));
@@ -44,8 +45,14 @@ const paginasDe = (id: string) => {
 const plan = new Map(planConAvance(leerCarrera(carrera.id, idioma), idioma).map((m) => [m.id, m]));
 const paraElAvance = (id: string) => {
   const { ambito, clasesEnPrograma, clases, profundizar, conNiveles, evaluacion, anteriores, terminados } = plan.get(id)!;
-  return JSON.stringify({ ambito, clasesEnPrograma, clases: clases.map((c) => [c.numero, c.pasos]), profundizar, conNiveles, evaluacion, anteriores, terminados });
+  return { ambito, clasesEnPrograma, clases: clases.map((c) => [c.numero, c.pasos]), profundizar, conNiveles, evaluacion, anteriores, terminados };
 };
+// Lo que leen los dos scripts de abajo: "<ámbito> <id de la clase>" → su dirección, y cada tramo. Va en un <script> de datos: en un
+// atributo, cada comilla se escribe &quot; y la página pesaba 40 KB más. jsonEnScript evita que algún texto lo cierre.
+const datosJson = jsonEnScript({
+  clases: Object.fromEntries(clases.map((c) => [`${c.ambito} ${c.id}`, c.href])),
+  tramos: Object.fromEntries(tramos.map((m) => [m.id, paraElAvance(m.id)])),
+});
 const presentacion = inicio(carrera, idioma);
 // Lo que cambia si las clases para profundizar están ocultas (lib/niveles.ts) va en las dos versiones.
 const aLaVista = visibles(clases);
@@ -68,14 +75,15 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
   <img slot="arte" class="arte" src="/ilustraciones/portada.svg" alt="" width="460" height="300" />
 
   <AvisoIdioma estado={estadoCarrera(carrera, idioma)} idioma={idioma} />
-  <div id="seguir" class="gufa-aviso" data-clases={JSON.stringify(Object.fromEntries(clases.map((c) => [`${c.ambito} ${c.id}`, c.href])))} data-profundas={JSON.stringify(clases.filter(esProfunda).map((c) => `${c.ambito} ${c.id}`))} hidden></div>
+  <div id="seguir" class="gufa-aviso" data-profundas={JSON.stringify(clases.filter(esProfunda).map((c) => `${c.ambito} ${c.id}`))} hidden></div>
+  <script type="application/json" data-camino-datos set:html={datosJson} />
   {/* «Seguí donde quedaste», antes de pintar: así la caja llega con su texto y no corre la página. Repite lo que hace el
       script de abajo (que además migra claves viejas y, si hace falta, corrige). */}
   <script is:inline define:vars={{ formas: t.formas("inicio.seguiDonde") }}>
     (() => {
       const caja = document.getElementById("seguir");
       try {
-        const publicadas = JSON.parse(caja.dataset.clases);
+        const publicadas = JSON.parse(document.querySelector("[data-camino-datos]").textContent).clases;
         if (document.documentElement.dataset.profundizar === "no") for (const k of JSON.parse(caja.dataset.profundas)) delete publicadas[k];
         let ultima = null;
         for (const k of Object.keys(publicadas)) {
@@ -108,7 +116,6 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
           <li
             class:list={["fila", "gufa-camino-tramo", escritas.has(m.id) ? "disponible" : "planificada", { siguiente: m.id === siguiente }]}
             data-tramo={m.id}
-            data-avance={paraElAvance(m.id)}
             aria-current={m.id === siguiente ? "step" : undefined}
           >
             <span class:list={["num", { sol: conClases(m.id) }]} aria-hidden="true">{i + 1}</span>
@@ -226,14 +233,16 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
 
   // «Terminado» y «Aprobado»: aprobado, con la misma cuenta que Mi avance (avance.ts). «Seguí por acá»: el primer tramo, en orden, sin
   // aprobar y con alguna clase sin terminar que no sea para profundizar, se vean o no esas. El avance es el de este navegador.
+  // Los datos: datosJson, arriba.
+  const datos = JSON.parse(document.querySelector("[data-camino-datos]")!.textContent!);
   const filas = [...document.querySelectorAll<HTMLElement>(".gufa-camino-tramo")];
   const plan = filas.map((f): MateriaDelPlan => {
-    const { clases, ...m } = JSON.parse(f.dataset.avance!);
     const id = f.dataset.tramo!;
+    const { clases, ...m } = datos.tramos[id];
     return { ...m, id, titulo: "", paso: 0, requiere: [], href: "", clases: clases.map(([numero, pasos]: [number, number]) => ({ id: `${id}/${String(numero).padStart(2, "0")}`, numero, pasos })) };
   });
   // "<ámbito> <id de la clase>" → su dirección en el idioma de la página (solo las clases de esta carrera).
-  const publicadas: Record<string, string> = JSON.parse(caja.dataset.clases!);
+  const publicadas: Record<string, string> = datos.clases;
   const profundas = new Set<string>(JSON.parse(caja.dataset.profundas!));
   const camino = document.querySelector<HTMLElement>(".gufa-tramos")!.dataset.camino!;
   const hechos = new Map<string, number>();

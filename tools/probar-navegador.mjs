@@ -2671,6 +2671,36 @@ function assertSolucion(v, esperado, ruta) {
 }
 
 /**
+ * La página del camino y Correlatividades leen sus datos de un <script>, y no de atributos, donde cada comilla se
+ * escribe &quot; y ocupa seis veces más. Con textos que intentan cerrarlo adentro, la página queda igual y llegan sin cambios.
+ */
+async function probarDatosDelCamino(contexto, ruta) {
+  for (const [cual, selector] of [["", "[data-camino-datos]"], ["correlatividades/", "[data-correl-datos]"]]) {
+    const direccion = `${base}${ruta}${cual}`, html = readFileSync(join(DIST, ruta, cual, "index.html"), "utf8");
+    assert.doesNotMatch(html, / data-(avance|clases)="/, `${ruta}${cual}: los datos van en el <script>`);
+    const mirar = async () => {
+      const page = await contexto.newPage(), errores = [];
+      page.on("pageerror", (e) => errores.push(e.message));
+      await page.goto(direccion, { waitUntil: "load" });
+      const visto = await page.evaluate((s) => ({ datos: JSON.parse(document.querySelector(s).textContent), tramos: [...document.querySelectorAll("[data-tramo]")].map((x) => x.dataset.tramo), texto: document.querySelector("main").innerText, nodos: document.querySelectorAll("*").length, inyectado: "inyectado" in window }), selector);
+      await page.close();
+      assert.deepEqual(errores, [], direccion);
+      return visto;
+    };
+    const { datos, ...antes } = await mirar();
+    const tramos = Object.values(cual ? datos : datos.tramos);
+    assert.ok(tramos.length > 0 && tramos.some((m) => m.clases.length > 0), `${direccion}: sin datos`);
+    if (!cual) assert.deepEqual(Object.keys(datos.tramos).sort(), [...new Set(antes.tramos)].sort(), `${direccion}: un tramo sin sus datos`);
+    for (const m of tramos) m.nota = HOSTILES;
+    const conHostiles = html.replace(new RegExp(`(<script[^>]* ${selector.slice(1, -1)}[^>]*>)[^<]*`), (_, abre) => abre + jsonEnScript(datos));
+    assert.notEqual(conHostiles, html);
+    await contexto.route(direccion, (r) => r.fulfill({ contentType: "text/html; charset=utf-8", body: conHostiles }));
+    assert.deepEqual(await mirar(), { datos, ...antes }, `${direccion}: cambió con textos que intentan cerrar el <script>`);
+    await contexto.unroute(direccion);
+  }
+}
+
+/**
  * El JSON de un <script> (Mi avance) leído por el navegador: ningún texto lo cierra, agrega HTML ni llega cambiado. Y que
  * Mi avance lo use: sus enunciados suelen traer HTML (<code>), y sin escapar habría algún «<».
  */
@@ -2690,6 +2720,7 @@ async function probarJsonEnScript() {
       assert.deepEqual(leido, { valor, hijos: ["SCRIPT", "P"], cuerpo: "después", inyectado: false }, `con ${JSON.stringify(texto)}`);
     }
     for (const prefijo of ["", "en"]) if (existsSync(join(DIST, prefijo, "mi-avance/index.html"))) assert.ok(datosDeMiAvance(prefijo).catalogo.length > 0);
+    for (const prefijo of ["", "/en"]) if (existsSync(join(DIST, prefijo, caminoDelBuild, "index.html"))) await probarDatosDelCamino(contexto, `${prefijo}${caminoDelBuild}`);
     console.log(`ok JSON en un <script> (${HOSTILES.length} textos que intentan cerrarlo o cambiarlo)`);
   } catch (e) {
     fallas.push("JSON en un <script>");

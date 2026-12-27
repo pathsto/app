@@ -5,6 +5,7 @@ import { planesDeCarreras, type PlanDeCarrera } from "../../../lib/indice";
 import { calcularGrafo, type Nodo } from "../../../lib/grafo";
 import { esProfunda, visibles } from "../../../lib/niveles";
 import { traductor } from "../../../lib/textos";
+import { jsonEnScript } from "../../../lib/json-en-script";
 
 export function getStaticPaths() {
   return idiomas().flatMap((idioma) => planesDeCarreras(idioma).map((c) => ({ params: { idioma: parametroIdioma(idioma), carrera: c.id }, props: { carrera: c, idioma } })));
@@ -51,7 +52,7 @@ const primerRenglon = (n: Nodo) => {
 
 <Pagina titulo={t("correl.titulo")} idioma={idioma} descripcion={t("correl.descripcion", { carrera: carrera.titulo })}>
   <p slot="bajada" class="bajada">{t("correl.lead")}</p>
-  <div class="gufa-correl" data-carrera={carrera.id} data-avance={JSON.stringify(avance)}>
+  <div class="gufa-correl" data-carrera={carrera.id}>
     <p id="correl-avance" class="gufa-aviso" role="status" hidden></p>
 
     <section class="gufa-grafo-zona" aria-labelledby="titulo-mapa">
@@ -209,6 +210,7 @@ const primerRenglon = (n: Nodo) => {
         </section>
       ))
     }
+    <script type="application/json" data-correl-datos set:html={jsonEnScript(avance)} />
   </div>
 </Pagina>
 
@@ -518,7 +520,7 @@ const primerRenglon = (n: Nodo) => {
   // --- Avance: el que quedó en este navegador.
   // El ámbito de cada materia es la carrera o, si es común, su base: con ese id se guarda su avance.
   type Avance = Record<string, { ambito: string; clasesEnPrograma: number; aLaVista?: number; clases: { id: string; pasos: number; profunda?: true }[] }>;
-  const avance: Avance = JSON.parse(raiz.dataset.avance!);
+  const avance: Avance = JSON.parse(raiz.querySelector("[data-correl-datos]")!.textContent!);
 
   const enNavegador = (ambito: string, clase: string): number => {
     try {

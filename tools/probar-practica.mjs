@@ -1,8 +1,8 @@
 // La práctica con lo que ya se enseñó (docs/evaluacion.md, «Lo que todavía no se enseñó») se anuncia solo si existe. Se arma aparte
-// el camino de ejemplo con dos tramos a los que les falta publicar una clase: en «leer» todos los criterios de la prueba ya
-// tienen sus clases, así que hay una sola prueba; en «resumir» queda uno afuera, y hay una práctica y la completa.
-// En Chromium, lo que dice la página de la evaluación tiene que ser lo que se encuentra al abrir cada prueba.
-// No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan. Uso: node tools/probar-practica.mjs
+// el camino de ejemplo con tres tramos a los que les falta publicar una clase. En «leer», todos los criterios de la prueba ya
+// tienen sus clases: hay una sola prueba. En «resumir» queda uno afuera: hay una práctica y la completa. En «revisar» quedan
+// afuera todos: hay solo la completa. En Chromium, lo que dice la página de la evaluación tiene que ser lo que se encuentra
+// al abrir cada prueba. No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan. Uso: node tools/probar-practica.mjs
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -13,22 +13,35 @@ import { servidor } from "./servidor.mjs";
 
 const tmp = mkdtempSync(join(raiz, "site", "dist-prueba-"));
 try {
-  const base = join(tmp, "base"), dist = join(tmp, "dist");
+  const base = join(tmp, "base"), camino = join(tmp, "camino"), dist = join(tmp, "dist");
+  const editar = (archivo, cambiar) => { const x = JSON.parse(readFileSync(archivo, "utf8")); cambiar(x); writeFileSync(archivo, JSON.stringify(x)); };
   cpSync(join(raiz, "tools/ejemplo-base"), base, { recursive: true });
-  cpSync(join(base, "materias/leer"), join(base, "materias/resumir"), { recursive: true });
-  for (const [id, claseDeVer] of [["leer", 1], ["resumir", 2]]) {
-    const archivo = join(base, "materias", id, "materia.json"), plan = JSON.parse(readFileSync(archivo, "utf8"));
-    plan.id = id;
-    plan.clases.push({ numero: 2, titulo: "Una clase sin publicar", practica: "Nada todavía" });
-    plan.evaluacion.verdadero_falso.criterios.find((c) => c.prefijo === "vf-ver").clases = [claseDeVer];
-    // El desafío y el id de la clase son de «leer»: la copia va sin el primero y con el suyo.
-    delete plan.desafios;
-    rmSync(join(base, "materias", id, "desafios"), { recursive: true });
-    const clase = join(base, "materias", id, "clases", plan.clases[0].carpeta, "clase.json");
-    writeFileSync(clase, JSON.stringify({ ...JSON.parse(readFileSync(clase, "utf8")), id: `${id}/01` }));
-    writeFileSync(archivo, JSON.stringify(plan));
+  cpSync(join(raiz, "tools/ejemplo"), camino, { recursive: true });
+  const nuevo = { id: "revisar", titulo: "Revisar (ficticia, común)", requiere: [] };
+  editar(join(base, "base.json"), (b) => b.materias.push(nuevo));
+  editar(join(camino, "camino.json"), (c) => c.tramos.push({ ...nuevo, paso: 1, desde: "ejemplo/base-ficticia" }));
+  for (const id of ["resumir", "revisar"]) cpSync(join(base, "materias/leer"), join(base, "materias", id), { recursive: true });
+  // Las clases de cada criterio de la prueba. La 2 no está publicada.
+  for (const [id, ...delCriterio] of [["leer", 1, 1], ["resumir", 1, 2], ["revisar", 2, 2]]) {
+    const dir = join(base, "materias", id);
+    editar(join(dir, "materia.json"), (m) => {
+      m.id = id;
+      m.clases.push({ numero: 2, titulo: "Una clase sin publicar", practica: "Nada todavía" });
+      m.evaluacion.clases = [1, 2]; // para el tramo entero
+      m.evaluacion.verdadero_falso.criterios.forEach((c, i) => { c.clases = [delCriterio[i]]; });
+      delete m.desafios; // el desafío es de «leer»
+    });
+    rmSync(join(dir, "desafios"), { recursive: true });
+    editar(join(dir, "clases/01-leer-un-aviso/clase.json"), (c) => { c.id = `${id}/01`; });
+    // Un criterio de la lista que no se llama como ninguno de la prueba: queda afuera de los casos, y el aviso no lo lleva a la prueba.
+    for (const lista of ["lista.md", "lista.en.md"]) {
+      const ruta = join(dir, "evaluacion", lista), texto = readFileSync(ruta, "utf8");
+      const otro = texto.replace(/^(## 2\. ).*?( · .*)?$/m, "$1Zeta$2");
+      assert.notEqual(otro, texto);
+      writeFileSync(ruta, otro);
+    }
   }
-  const env = { ...process.env, CONTENT_DIR: "tools/ejemplo", BASES: base, CAPSULAS: "", ATAJOS: "" };
+  const env = { ...process.env, CONTENT_DIR: camino, BASES: base, CAPSULAS: "", ATAJOS: "" };
   for (const v of ["CAMINOS", "CARRERAS"]) delete env[v];
   execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", dist], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
 
@@ -37,7 +50,7 @@ try {
     const page = await navegador.newPage(), sitio = `http://127.0.0.1:${srv.address().port}`;
     // Cada criterio tiene 3 afirmaciones. La completa sortea 2 de cada uno; la práctica, las 3 de los que ya se enseñaron.
     for (const pre of ["", "/en"])
-      for (const [id, pruebas] of [["leer", [["", 4, "3"]]], ["resumir", [["", 3, "2.25"], ["?completa", 4, "3"]]]]) {
+      for (const [id, pruebas] of [["leer", [["", 4, "3"]]], ["resumir", [["", 3, "2.25"], ["?completa", 4, "3"]]], ["revisar", [["?completa", 4, "3"]]]]) {
         const caso = `${pre || "/es"} ${id}`, evaluacion = `${pre}/ejemplo/tramos/${id}/evaluacion/`;
         await page.goto(`${sitio}${pre}/ejemplo/tramos/${id}/evaluarte/`);
         const link = page.locator(".gufa-vf-link"), dice = await link.textContent();
@@ -53,7 +66,7 @@ try {
           assert.equal(await page.locator(".gufa-vf-afirmacion:visible").count(), n, `${caso}${q}: cuántas afirmaciones trae`);
           const requisito = await page.locator("#vf-requisito").textContent(), pide = pre ? aprueba : aprueba.replace(".", ",");
           assert.match(requisito, new RegExp(`\\D${pide.replace(".", "\\.")}\\D+${n}\\D`), `${caso}${q}: ${requisito}`);
-          assert.equal(await page.locator("#vf-parcial").isVisible(), pruebas.length > 1, `${caso}${q}: el aviso de que hay dos pruebas`);
+          assert.equal(await page.locator("#vf-parcial").isVisible(), id !== "leer", `${caso}${q}: el aviso de los criterios sin clases`);
         }
       }
   } finally {

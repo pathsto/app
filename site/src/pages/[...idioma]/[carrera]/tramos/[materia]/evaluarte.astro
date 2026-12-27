@@ -118,7 +118,7 @@ const faltaLinks = {
             escritas: textoTramo(t, "evaluarte.tramo.nombre", cob.publicadas),
           })}
         </p>
-        {conPractica(cob) && (
+        {vfParcial && vfParcial.n > 0 && (
           <>
             <p>{t("evaluarte.parcial.fuera")}</p>
             <ul>{cob.nombresFuera.map((n) => <li>{n}</li>)}</ul>

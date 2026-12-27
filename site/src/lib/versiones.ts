@@ -43,6 +43,11 @@ export const versionDeHoy = (r: ReglaEvaluacion | undefined): string | undefined
 // pero el id lo conserva.
 const EN_EL_ID = /~v([1-9]\d*)$/;
 export const idConVersion = (id: string, r: ReglaEvaluacion | undefined) => (versionDeHoy(r) ? `${id}~v${versionDeHoy(r)}` : id);
+// Antes de la versión va la huella del texto del caso que se resolvió (huellaDeCaso, en tools/idiomas.mjs), por lo mismo.
+const CONSIGNA_EN_EL_ID = /~c[0-9a-f]{8}(?:~v[1-9]\d*)?$/;
+export const idConConsigna = (id: string, consigna: string | undefined) => (consigna ? `${id}~c${consigna}` : id);
+/** Si el texto de ese caso se cambió por otro con el mismo id y el intento no dice cuál se resolvió. No se deduce de la fecha ni de la versión. */
+export const consignaIncierta = (r: ReglaEvaluacion | undefined, i: { id: string; caso: string }): boolean => !!r?.pares.some((p) => p.consigna_incierta?.includes(i.caso)) && !CONSIGNA_EN_EL_ID.test(i.id);
 const versionDicha = (i: { id: string }) => EN_EL_ID.exec(i.id)?.[1];
 export const versionDeIntento = (i: { id: string }, p: Posiciones) => versionDicha(i) ?? p.sin_version;
 /** Lo que no dice su versión es de sin_version o de una anterior: desde que el tramo tiene versiones, el sitio la anota siempre. */

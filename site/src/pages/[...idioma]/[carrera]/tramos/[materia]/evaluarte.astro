@@ -56,7 +56,7 @@ const fuera = materia.clases.filter((c) => !regla?.clases?.includes(c.numero));
 const conRegla = !!regla && (regla.verdaderoFalso || regla.pares.length > 0);
 const titulosCriterios = titulosDeCriterios(materia, idioma, marcasEsencial);
 const soloCasos = casos ? casos.bloques.filter((b) => b.tipo === "caso") : [];
-const datosCasos = soloCasos.map((c) => ({ id: c.id, preguntas: c.preguntas, ...(c.tipo === "caso" && c.de ? { de: c.de } : {}) }));
+const datosCasos = soloCasos.map((c) => ({ id: c.id, preguntas: c.preguntas, ...(c.tipo === "caso" ? { consigna: c.consigna, ...(c.de ? { de: c.de } : {}) } : {}) }));
 const sinTraducir = (en: string) => t("idioma.sinTraducir", { original: nombreDeIdioma(en, idioma) });
 const cob = coberturaDe(materia, idioma);
 const hrefVf = ir(materia.carrera, "tramos", materia.id, "evaluacion");
@@ -216,6 +216,7 @@ const faltaLinks = {
         <div id="lista-sueltas" class="gufa-nota" hidden>
           <p />
           <ul />
+          <p data-nota />
         </div>
         <p class="gufa-botones">
           <button type="button" class="gufa-boton" id="lista-guardar">{t("evaluarte.lista.guardar")}</button>
@@ -224,6 +225,7 @@ const faltaLinks = {
         <p id="lista-guardado" class="gufa-nota" role="status" />
         <div id="lista-resultado" class="gufa-lista-resultado" tabindex="-1" hidden>
           <p id="lista-resultado-titulo" class="gufa-lista-resultado-titulo" />
+          <p id="lista-resultado-aviso" class="gufa-nota" hidden />
           <table class="gufa-vf-tabla">
             <thead>
               <tr><th scope="col">{t("evaluarte.lista.criterio")}</th><th scope="col">{t("evaluarte.lista.nivel.titulo")}</th><th scope="col">{t("evaluarte.lista.confianza")}</th></tr>

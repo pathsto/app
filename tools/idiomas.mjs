@@ -44,6 +44,9 @@ const normalizar = (texto) => texto.replace(/\r\n/g, "\n");
 /** Huella de un Markdown original: los primeros 12 caracteres del SHA-256 del archivo, sin los ids de sus casillas: ponerlos no deja vieja la traducción. */
 export const huellaMd = (texto) => sha(sinIds(normalizar(texto)));
 
+/** Huella del texto original de un caso (un bloque de partesDeCasos): su título, su enunciado y «Para comparar». Dice qué se resolvió. */
+export const huellaDeCaso = ({ titulo, enunciado, comparar }) => sha(JSON.stringify([titulo, enunciado, comparar])).slice(0, 8);
+
 /** Huella de un JSON original: solo de sus textos traducibles, así cambiar la versión o el estado no deja vieja la traducción. */
 // En un plan, "tramos" cuenta como "materias" (el nombre de antes): pasar un repo a los nombres nuevos no deja vieja su
 // traducción.

@@ -10,7 +10,7 @@ import { claveLocal } from "./local";
 import { combinadaLocal, combinadaQueVale, enSuspenso, evaluoLoDeHoy, guardarCombinada, textoCombinada, tramoAprobado, type TramoConEvaluacion } from "./combinada";
 import { terminadoLocal } from "./terminado";
 import { tPagina } from "./textos";
-import { avisoDePrueba, idConVersion, intentosDeHoy, datosDeHoy, marcasConVersiones, pasarCasillas, avisoDeHoy, versionDeHoy, versionDelBorrador } from "./versiones";
+import { avisoDePrueba, consignaIncierta, idConConsigna, idConVersion, intentosDeHoy, datosDeHoy, marcasConVersiones, pasarCasillas, avisoDeHoy, versionDeHoy, versionDelBorrador } from "./versiones";
 import { alcanceHistorico } from "../../../tools/alcance-historico.mjs";
 import { aprobadaAntes, aprobadaEntera, aprobadaHistorica, conAlcance, cubreDe, datosDe, evaluadasConHistorica, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, juntarMarcas, leerIntento, leerMarcas, nivelDeCriterio, recortarIntentos, sinAlcance, superaLaHistorica, textoTramo, usaEvaluacion, type AlcanceHistorico, type DatosEvaluacion, type Intento, type IntentoLista, type MarcaAprobada, type ReglaEvaluacion } from "./aprobacion";
 
@@ -124,10 +124,15 @@ const nuevoId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().t
 /** Lo que va armando quien estudia antes de guardar el intento: el caso, la confianza y las casillas con su frase. */
 interface Borrador {
   caso: string;
+  /**
+   * Por caso elegido, la huella del texto que se veía al elegirlo la primera vez; vacía si no se sabe. Sin esto, lo escrito es de antes
+   * de que se guardara, y ningún caso toma una hasta que se vacíe la lista: no se sabe qué texto respondía.
+   */
+  consignas?: Record<string, string>;
   confianza: (number | null)[];
   marcadas: number[];
   frases: Record<string, string>;
-  /** Frases de casillas que ya no están en la lista: se muestran aparte, para no perderlas. */
+  /** Frases de casillas o de casos que ya no están: se muestran aparte, para no perderlas. */
   sueltas?: string[];
 }
 
@@ -136,7 +141,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
   const idioma = document.documentElement.lang || "es";
   const { ambito, materia, camino } = raiz.dataset as Record<string, string>;
   const regla: ReglaEvaluacion | undefined = raiz.dataset.regla ? JSON.parse(raiz.dataset.regla) : undefined;
-  const casos: { id: string; preguntas: number; de?: string }[] = JSON.parse(raiz.dataset.casos ?? "[]");
+  const casos: { id: string; preguntas: number; consigna?: string; de?: string }[] = JSON.parse(raiz.dataset.casos ?? "[]");
   const titulos: string[] = JSON.parse(raiz.dataset.criterios ?? "[]");
   const fecha = (iso: string) => new Intl.DateTimeFormat(idioma, { dateStyle: "long" }).format(new Date(iso));
   const nombreCaso = (caso: string) => (caso === "practica" ? t("evaluarte.lista.practicaNombre") : t("evaluarte.lista.casoNombre", { caso }));
@@ -167,8 +172,9 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       frases: v?.frases && typeof v.frases === "object" ? (v.frases as Record<string, string>) : {},
       ...(Array.isArray(v?.sueltas) ? { sueltas: v.sueltas.filter((x) => typeof x === "string") } : {}),
     };
-    if (clave !== claveDe()) return b;
-    const vieja = leerJson(claveEvaluacion(ambito, materia, "lista"));
+    const vieja = clave === claveDe() ? leerJson(claveEvaluacion(ambito, materia, "lista")) : null;
+    if (v?.consignas && typeof v.consignas === "object") b.consignas = Object.fromEntries(Object.entries(v.consignas).filter(([, h]) => typeof h === "string" && /^([0-9a-f]{8})?$/.test(h)));
+    else if (!Array.isArray(vieja) && sinNada({ ...b, sueltas: [] })) b.consignas = {};
     if (Array.isArray(vieja)) {
       b.marcadas = [...new Set([...b.marcadas, ...vieja.filter((x) => Number.isInteger(x))])];
       escribir(clave, b);
@@ -187,9 +193,25 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     const b = leerBorradorDe(claveDe(de.version));
     const frases = pasarCasillas(b.frases, de, hoy), marcadas = pasarCasillas(Object.fromEntries(b.marcadas.map((n) => [n, true])), de, hoy);
     const sueltas = [...(b.sueltas ?? []), ...frases.sueltas.map((k) => b.frases[k])].filter((x) => x.trim());
-    return { caso: b.caso, confianza: b.confianza, marcadas: Object.keys(marcadas.casillas).map(Number), frases: frases.casillas, ...(sueltas.length ? { sueltas } : {}) };
+    return { caso: b.caso, ...(b.consignas ? { consignas: b.consignas } : {}), confianza: b.confianza, marcadas: Object.keys(marcadas.casillas).map(Number), frases: frases.casillas, ...(sueltas.length ? { sueltas } : {}) };
   };
-  let borrador = leerBorrador();
+  /** La huella con que se guarda lo escrito para un caso. */
+  const consignaPara = (caso: string) => (borrador.consignas && (borrador.consignas[caso] ?? casos.find((c) => c.id === caso)?.consigna)) || undefined;
+  /** Elegir un caso no cambia de qué texto era lo que ya se le había escrito. */
+  const elegirCaso = (caso: string) => {
+    if (borrador.consignas && casos.some((c) => c.id === caso)) borrador.consignas = { ...borrador.consignas, [caso]: consignaPara(caso) ?? "" };
+    borrador.caso = caso;
+  };
+  /**
+   * Lo escrito para un caso que ya no está no es de ningún otro: las frases quedan aparte, sin casilla. Si está lo dicen los pares y no
+   * la página, que con la traducción atrasada puede no mostrarlo.
+   */
+  const sinCasoViejo = (b: Borrador): Borrador => {
+    if (!b.caso || b.caso === "practica" || !regla || regla.pares.some((x) => x.caso === b.caso || x.variante === b.caso)) return b;
+    const sueltas = [...(b.sueltas ?? []), ...Object.values(b.frases).filter((x) => x.trim())];
+    return { caso: "", consignas: {}, confianza: [], marcadas: [], frases: {}, ...(sueltas.length ? { sueltas } : {}) };
+  };
+  let borrador = sinCasoViejo(leerBorrador());
   const guardarBorrador = () => {
     // Uno vacío de una versión nueva queda escrito: si no, volvería a aparecer el de la anterior.
     escribir(claveBorrador, sinNada(borrador) && claveBorrador === claveDe() ? null : borrador);
@@ -310,7 +332,8 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
         radios.find((r) => confianza[Number(r.dataset.pregunta)] === null)?.focus();
         return;
       }
-      borrador = { ...borrador, caso: id, confianza };
+      elegirCaso(id);
+      borrador.confianza = confianza;
       guardarBorrador();
       if (selectCaso) selectCaso.value = id;
       comparar.hidden = false;
@@ -332,7 +355,9 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     const cajaSueltas = lista.querySelector<HTMLElement>("#lista-sueltas")!;
     const mostrarSueltas = () => {
       cajaSueltas.querySelector("ul")!.replaceChildren(...(borrador.sueltas ?? []).map((x) => Object.assign(document.createElement("li"), { textContent: x })));
-      cajaSueltas.querySelector("p")!.textContent = t("evaluarte.lista.sueltas", { n: borrador.sueltas?.length ?? 0 });
+      const n = borrador.sueltas?.length ?? 0;
+      cajaSueltas.querySelector("p")!.textContent = t("evaluarte.lista.sueltas", { n });
+      cajaSueltas.querySelector("[data-nota]")!.textContent = t("evaluarte.lista.sueltasNota", { n });
       cajaSueltas.hidden = !borrador.sueltas?.length;
     };
     const contar = () => {
@@ -341,10 +366,12 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       for (const c of casillas) c.closest("li")?.classList.toggle("sin-frase", c.checked && !conFrase(c));
       cuenta.textContent = t("evaluarte.lista.marcadas", { n, total: casillas.length }) + (sin ? ` ${t("evaluarte.lista.sinFrase", { n: sin })}` : "");
     };
+    const enLista = (caso: string) => [...(selectCaso?.options ?? [])].some((o) => o.value === caso);
     const aBorrador = () => {
       borrador.marcadas = casillas.filter((c) => c.checked).map((c) => Number(c.dataset.casilla));
       borrador.frases = Object.fromEntries([...frases].map(([k, x]) => [k, x.value]).filter(([, v]) => v.trim()));
-      if (selectCaso) borrador.caso = selectCaso.value;
+      // Un caso que esta página no muestra no está en la lista desplegable: el borrador sigue siendo de ese.
+      if (selectCaso && selectCaso.value !== borrador.caso && (selectCaso.value || enLista(borrador.caso))) elegirCaso(selectCaso.value);
       guardarBorrador();
       contar();
     };
@@ -363,7 +390,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       });
     }
     if (selectCaso) {
-      if ([...selectCaso.options].some((o) => o.value === borrador.caso)) selectCaso.value = borrador.caso;
+      if (enLista(borrador.caso)) selectCaso.value = borrador.caso;
       selectCaso.addEventListener("change", aBorrador);
     }
 
@@ -371,7 +398,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       for (const c of casillas) c.checked = false;
       for (const x of frases.values()) x.value = "";
       // Las frases sin casilla no entran en el intento: siguen a la vista hasta que se vacíe la lista.
-      borrador = { caso: "", confianza: [], marcadas: [], frases: {}, ...(conSueltas && borrador.sueltas?.length ? { sueltas: borrador.sueltas } : {}) };
+      borrador = { caso: "", consignas: {}, confianza: [], marcadas: [], frases: {}, ...(conSueltas && borrador.sueltas?.length ? { sueltas: borrador.sueltas } : {}) };
       if (selectCaso) selectCaso.value = selectCaso.options[0]?.value ?? "";
       guardarBorrador();
       mostrarSueltas();
@@ -393,6 +420,9 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     const mostrarResultado = (i: IntentoLista) => {
       refrescarResultado = () => mostrarResultado(i);
       lista.querySelector("#lista-resultado-titulo")!.textContent = t("evaluarte.lista.resultado", { caso: nombreCaso(i.caso), fecha: fecha(i.fecha) });
+      const incierta = lista.querySelector<HTMLElement>("#lista-resultado-aviso")!;
+      incierta.hidden = !consignaIncierta(regla, i);
+      incierta.textContent = incierta.hidden ? "" : t("evaluarte.lista.consignaIncierta");
       const cuerpo = lista.querySelector<HTMLElement>("#lista-niveles")!;
       cuerpo.replaceChildren(
         ...(regla?.criterios ?? []).map((c, n) => {
@@ -440,7 +470,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
           // Los que cambiaron después no figuran ni logrados ni en falta.
           const total = regla?.esenciales.filter((e) => !(i.cambiados && e in i.cambiados)).length ?? 0;
           const n = regla ? regla.esenciales.filter((e) => regla.criterios[e] && !(i.cambiados && e in i.cambiados) && nivelDeCriterio(regla.criterios[e], i.casillas) !== "todavia-no").length : 0;
-          li.textContent = t("evaluarte.lista.intento", { caso: nombreCaso(i.caso), fecha: fecha(i.fecha), n, total });
+          li.textContent = t("evaluarte.lista.intento", { caso: nombreCaso(i.caso), fecha: fecha(i.fecha), n, total }) + (consignaIncierta(regla, i) ? ` ${t("evaluarte.lista.consignaIncierta")}` : "");
           return li;
         }),
       );
@@ -461,7 +491,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
         return;
       }
       const intento: IntentoLista = {
-        id: idConVersion(nuevoId(), regla),
+        id: idConVersion(idConConsigna(nuevoId(), consignaPara(caso)), regla),
         caso,
         fecha: new Date().toISOString(),
         casillas: Object.fromEntries(marcadasAhora.map((c) => [c.dataset.casilla!, frases.get(c.dataset.casilla!)?.value.trim() ?? ""])),

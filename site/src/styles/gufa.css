@@ -397,6 +397,7 @@ html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampli
 .gufa-vf-tabla td.gufa-vf-repasar { white-space: normal; }
 /* La de los intentos de la lista tiene textos en las tres columnas: en el celu se cortan. */
 .gufa-lista-resultado .gufa-vf-tabla :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+#vf-version, #vf-version + #vf-ultimo { margin-top: .75rem; }
 .gufa-vf-tabla th[scope="row"] { font-weight: 400; }
 .gufa-vf button[data-accion="otro"], .gufa-vf #vf-corregir { margin-inline-end: .5rem; }
 

@@ -170,7 +170,7 @@ function faltaHoy(r: ReglaEvaluacion, d: LoQueCuenta): Falta[] {
 /** Qué le falta para que la materia cuente como aprobada para vos. Vacío: aprobada, hoy o antes (ver MarcaAprobada). */
 export function faltaParaAprobar(r: ReglaEvaluacion, d: LoQueCuenta): Falta[] {
   const falta = faltaHoy(r, d);
-  return falta.length && marcaQueVale(r, d) ? [] : falta;
+  return falta.length && aprobacionQueVale(r, d) ? [] : falta;
 }
 
 /** Qué cubre la evaluación, para anotarlo en cada intento. */
@@ -188,7 +188,7 @@ export const cubriaLoDeHoy = (r: ReglaEvaluacion, i: { cubre?: unknown }): boole
 };
 
 /** La aprobación guardada que cubre lo que cubre la regla (las mismas clases o más): una comprobada antes que una sinCubre, y la más vieja. */
-function marcaQueVale(r: ReglaEvaluacion, d: LoQueCuenta): MarcaAprobada | undefined {
+export function aprobacionQueVale(r: ReglaEvaluacion, d: LoQueCuenta): MarcaAprobada | undefined {
   return (d.aprobadas ?? []).filter((m) => alcanza(r, m.clases ?? "todo")).sort((a, b) => Number(!!a.sinCubre) - Number(!!b.sinCubre) || Date.parse(a.fecha) - Date.parse(b.fecha))[0];
 }
 
@@ -198,7 +198,7 @@ function marcaQueVale(r: ReglaEvaluacion, d: LoQueCuenta): MarcaAprobada | undef
  * no dicen qué cubría. Las páginas dicen la fecha, para no dar por evaluado lo que se haya sumado después.
  */
 export function aprobadaAntes(r: ReglaEvaluacion, d: LoQueCuenta): MarcaAprobada | undefined {
-  const vale = marcaQueVale(r, d);
+  const vale = aprobacionQueVale(r, d);
   if (faltaHoy(r, d).length) return vale;
   if (vale) return vale.sinCubre ? vale : undefined;
   return [...(d.aprobadas ?? [])].sort((a, b) => Date.parse(b.fecha) - Date.parse(a.fecha))[0];
@@ -339,7 +339,7 @@ export function datosDe(vf: Intento[], intentos: IntentoLista[], aprobadas: Marc
  * sinCubre se guarda aunque haya otra aprobación, si ninguna vale para esa regla: es la última vez que se puede saber.
  */
 export function marcasNuevas(r: ReglaEvaluacion, vf: Intento[], intentos: IntentoLista[], aprobadas: MarcaAprobada[], registros: Parameters<typeof conCriterios>[1] = [], anterior = false, soloComprobadas = false): MarcaAprobada[] | null {
-  const ya = marcaQueVale(r, datosDe(vf, intentos, aprobadas));
+  const ya = aprobacionQueVale(r, datosDe(vf, intentos, aprobadas));
   if (ya && !ya.sinCubre) return null;
   for (const sinCubre of soloComprobadas || (anterior ? ya : aprobadas.length) ? [false] : [false, true]) {
     const sirve = (i: Intento | IntentoLista) => !!i && (sinCubre || cubriaLoDeHoy(r, i) === true);

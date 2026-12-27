@@ -730,6 +730,14 @@
         "one": "Class {clases}: passed for you.",
         "other": "Classes {clases}: passed for you."
       },
+      "terminadas": {
+        "one": "You finished class {clases}, which that assessment did not include.",
+        "other": "You finished classes {clases}, which that assessment did not include."
+      },
+      "ampliada": {
+        "one": "It was expanded later and now covers class {clases}: taking the new one is optional for you, and if you don’t pass it, you keep what you already have.",
+        "other": "It was expanded later and now covers classes {clases}: taking the new one is optional for you, and if you don’t pass it, you keep what you already have."
+      },
       "historica": {
         "one": "Passed for you · Class {clases} was assessed",
         "other": "Passed for you · Classes {clases} were assessed"

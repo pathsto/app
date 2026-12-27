@@ -730,6 +730,14 @@
         "one": "Clase {clases}: aprobada para vos.",
         "other": "Clases {clases}: aprobadas para vos."
       },
+      "terminadas": {
+        "one": "Terminaste la clase {clases}, que esa evaluación no incluía.",
+        "other": "Terminaste las clases {clases}, que esa evaluación no incluía."
+      },
+      "ampliada": {
+        "one": "Después se amplió y ahora cubre la clase {clases}: hacer la nueva es opcional para vos, y si no la aprobás no perdés lo que ya tenés.",
+        "other": "Después se amplió y ahora cubre las clases {clases}: hacer la nueva es opcional para vos, y si no la aprobás no perdés lo que ya tenés."
+      },
       "historica": {
         "one": "Aprobado para vos · Se evaluó la clase {clases}",
         "other": "Aprobado para vos · Se evaluaron las clases {clases}"

@@ -1,0 +1,53 @@
+#!/usr/bin/env node
+// Lo que pedía un tramo en un camino antes de ampliar su evaluación (programas-historicos.json; docs/evaluacion.md, «El aprobado
+// combinado»). Se corre después de publicar el cambio, con el contenido de antes en otra carpeta:
+//
+//   node tools/programa-historico.mjs <carpeta del tramo, como estaba> --camino <id> --hasta <fecha ISO> [--con-niveles]
+//       Suma la entrada. hasta es cuándo salió publicado: el campo armado de version.json del primer sitio con el cambio.
+//       --con-niveles, si ese camino los tenía prendidos: entonces las clases para profundizar no se pedían.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { archivoTramo } from "./formato.mjs";
+
+const ARCHIVO = join(dirname(dirname(fileURLToPath(import.meta.url))), "programas-historicos.json");
+const leer = (ruta) => JSON.parse(readFileSync(ruta, "utf8"));
+
+/** Las entradas de un tramo en un camino, para el build del sitio. PROGRAMAS_HISTORICOS: otro archivo, para las pruebas. */
+export function programasHistoricos(camino, tramo, archivo = process.env.PROGRAMAS_HISTORICOS || ARCHIVO) {
+  const todos = leer(archivo), clave = `${camino}/${tramo}`;
+  return Object.hasOwn(todos, clave) ? todos[clave] : undefined;
+}
+
+/** Qué pedía el tramo de esa carpeta. Tira si no había un aprobado combinado posible: entonces no hay nada que conservar. */
+export function programaDe(dir, hasta, conNiveles = false) {
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?Z$/.test(hasta) || !Number.isFinite(Date.parse(hasta))) throw new Error(`--hasta tiene que ser una fecha con hora en UTC, como 2026-12-27T04:42:03Z: ${hasta}`);
+  const { clases, evaluacion } = leer(join(dir, archivoTramo(dir))), cubria = evaluacion?.clases;
+  if (!cubria?.length) throw new Error(`${dir}: su evaluación no cubría solo algunas clases`);
+  const conNivel = clases.map((c) => ({ ...c, profunda: conNiveles && c.nivel === "profundizar" }));
+  const pedia = conNivel.filter((c) => !cubria.includes(c.numero) && !c.profunda);
+  if (!pedia.length) throw new Error(`${dir}: no pedía ninguna clase fuera de la evaluación`);
+  const sin = pedia.filter((c) => !c.carpeta).map((c) => c.numero);
+  if (sin.length) throw new Error(`${dir}: pedía clases sin publicar (${sin.join(", ")}): nadie pudo aprobarlo`);
+  const pasos = (c) => leer(join(dir, "clases", c.carpeta, "clase.json")).pasos.map((p) => p.id);
+  return { hasta, evaluadas: [...cubria].sort((a, b) => a - b), clases: Object.fromEntries(pedia.map((c) => [c.numero, pasos(c)])) };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const [dir, ...resto] = process.argv.slice(2), opcion = (n) => (resto.includes(n) ? resto[resto.indexOf(n) + 1] : undefined);
+  const camino = opcion("--camino"), hasta = opcion("--hasta");
+  if (!dir || !existsSync(dir) || !camino || !hasta) {
+    console.error("Uso: node tools/programa-historico.mjs <carpeta del tramo, como estaba> --camino <id> --hasta <fecha ISO> [--con-niveles]");
+    process.exit(2);
+  }
+  try {
+    const entrada = programaDe(resolve(dir), hasta, resto.includes("--con-niveles")), todos = leer(ARCHIVO), clave = `${camino}/${basename(resolve(dir))}`;
+    if (todos[clave]?.some((e) => e.hasta === hasta)) throw new Error(`${clave} ya tiene una entrada hasta ${hasta}`);
+    todos[clave] = [...(todos[clave] ?? []), entrada];
+    writeFileSync(ARCHIVO, `${JSON.stringify(todos, null, 2)}\n`);
+    console.log(`${clave}: evaluaba ${entrada.evaluadas.join(", ")} y pedía además ${Object.keys(entrada.clases).join(", ")}, hasta ${hasta}`);
+  } catch (e) {
+    console.error(e.message);
+    process.exit(1);
+  }
+}

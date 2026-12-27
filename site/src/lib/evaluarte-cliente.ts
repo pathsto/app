@@ -5,6 +5,7 @@
 // Todo queda en este navegador y viaja con la llave de «Llevar mi avance» si hay una (llevar.ts).
 import { copiar } from "./copiar";
 import { leerRespuestasVf } from "./repaso";
+import { combinadaLocal, combinadaQueVale, textoCombinada, type TramoConEvaluacion } from "./combinada";
 import { terminadoLocal } from "./terminado";
 import { tPagina } from "./textos";
 import { avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, pasarCasillas, textoAvisoPrueba, versionDeHoy, versionDelBorrador } from "./versiones";
@@ -195,19 +196,24 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
 
   // --- Si ya cuenta como aprobada para vos, con lo de este navegador.
   const estado = raiz.querySelector<HTMLElement>("#evaluarte-estado");
+  const tramos: (TramoConEvaluacion & { camino: string })[] = JSON.parse(raiz.dataset.terminado ?? "[]").filter((m: TramoConEvaluacion) => m.evaluacion);
   const mostrarEstado = () => {
     if (!estado || !usaEvaluacion(regla)) return;
     const datos = evaluacionLocal(ambito, materia, regla);
+    void guardarTramo();
+    // Aprobó una evaluación que cubría menos y terminó las demás clases antes de que se ampliara: conserva el tramo.
+    const delCamino = tramos.find((m) => m.camino === camino);
+    const combinada = delCamino && !aprobadaHistorica(datos) && faltaParaAprobar(regla, datos).length && !terminadoLocal(camino, materia).length ? combinadaQueVale(delCamino, combinadaLocal(camino, materia)) : undefined;
     // Aprobó la prueba con otra versión: qué cubría, y que puede hacer la de hoy.
     const version = raiz.querySelector<HTMLElement>("#vf-version");
     if (version) {
-      const texto = datos.avisoPrueba ? `${textoAvisoPrueba(t, datos.avisoPrueba)} ${t("evaluarte.vf.version.actual")}` : "";
+      const texto = datos.avisoPrueba && !combinada ? `${textoAvisoPrueba(t, datos.avisoPrueba)} ${t("evaluarte.vf.version.actual")}` : "";
       if (version.textContent !== texto) version.textContent = texto;
       version.hidden = !texto;
     }
     // El tramo sigue aprobado aunque la evaluación haya cubierto menos de lo que decía (evaluaciones-historicas.json).
     const conservaElTramo = !!aprobadaHistorica(datos), historica = superaLaHistorica(regla, datos) ? undefined : evaluadasConHistorica(datos);
-    const falta = historica ? [] : faltaParaAprobar(regla, datos);
+    const falta = historica || combinada ? [] : faltaParaAprobar(regla, datos);
     const entera = aprobadaEntera(regla, datos);
     const antes = entera ?? aprobadaAntes(regla, datos);
     // Con un tramo, cumplir la regla aprueba esas clases y no la materia entera.
@@ -215,7 +221,8 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     // Aprobó el tramo por terminar las clases, antes de que tuviera evaluación (terminado.ts): no le falta nada.
     const porClases = falta.length > 0 && terminadoLocal(camino, materia).length > 0;
     const listo = !falta.length || porClases;
-    if (historica) estado.textContent = historica.clases.length ? textoTramo(t, "evaluarte.tramo.historica", historica.clases) : t("evaluarte.regla.cuenta");
+    if (combinada) estado.textContent = `${textoTramo(t, "evaluarte.tramo.historica", combinada.evaluadas)}. ${textoCombinada(t, combinada)}`;
+    else if (historica) estado.textContent = historica.clases.length ? textoTramo(t, "evaluarte.tramo.historica", historica.clases) : t("evaluarte.regla.cuenta");
     else if (porClases) estado.textContent = t("evaluarte.regla.porClases");
     else if (!falta.length) estado.textContent = antes ? `${regla.clases?.length && !entera ? aprobada : t("evaluarte.regla.cuenta")} ${t("evaluarte.regla.aprobadaAntes", { fecha: fecha(antes.fecha) })}` : aprobada;
     else {
@@ -237,9 +244,9 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     estado.classList.toggle("ok", listo);
     // Que aprobar esas clases no aprueba el tramo no vale para quien ya lo tiene aprobado.
     const nota = raiz.querySelector<HTMLElement>("#regla .gufa-tramo");
-    if (nota) nota.hidden = conservaElTramo;
+    if (nota) nota.hidden = conservaElTramo || !!combinada;
     const intro = raiz.querySelector("#regla-intro");
-    if (intro) intro.textContent = t(porClases ? "evaluarte.regla.introOpcional" : "evaluarte.regla.intro");
+    if (intro) intro.textContent = t(porClases || combinada ? "evaluarte.regla.introOpcional" : "evaluarte.regla.intro");
     // Quien ya aprobó lo ve primero, debajo del título; lo que falta va después de lo que se pide. Si pasa con la página
     // abierta, la caja se mueve vacía y el texto entra después: un lector de pantalla no dice lo que ya venía adentro.
     const titulo = raiz.querySelector("#regla-titulo");

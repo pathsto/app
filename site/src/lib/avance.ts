@@ -16,6 +16,7 @@
 import { loQuePide, programaAnterior, soloProfundizar, type MarcaTerminado, type ProgramaAnterior } from "./terminado.ts";
 export { soloProfundizar };
 import { aprobadaAntes, aprobadaEntera, aprobadaHistorica, desafiosPasados, empezoEvaluacion, evaluadasConHistorica, faltaParaAprobar, sinDatos, usaEvaluacion, type DatosEvaluacion, type Falta, type ReglaEvaluacion } from "./aprobacion.ts";
+import { combinadaQueVale, type Combinada, type MarcaCombinada, type ProgramaHistorico } from "./combinada.ts";
 import type { AvisoPrueba } from "./versiones.ts";
 
 export interface MateriaDelPlan {
@@ -85,6 +86,8 @@ export interface AvanceMateria {
   aprobadaAntes?: string;
   /** Aprobada cuando la evaluación decía cubrir el tramo entero: qué clases se evaluaron (evaluadasConHistorica en aprobacion.ts). El resto no está evaluado. */
   evaluadas?: { clases: number[]; corregida: boolean };
+  /** Aprobada con una evaluación que cubría menos y las demás clases terminadas, antes de que se ampliara (combinada.ts). */
+  combinada?: Combinada;
   /** Si aprobó la prueba con una versión que no mide todo lo de hoy, o no se sabe con cuál (versiones.ts). */
   avisoPrueba?: AvisoPrueba;
   /** Si sigue aprobada porque terminó las clases que pedía el camino en ese momento: cuándo y qué se sumó, también una evaluación (terminado.ts). */
@@ -124,8 +127,9 @@ export type Evaluaciones = (ambito: string, materia: string) => DatosEvaluacion 
  *
  * terminados: las aprobaciones guardadas por terminar las clases, en este camino (terminado.ts). Una aprobación queda, también si
  * después se le suma una evaluación: esa no se da por hecha.
+ * combinadas: lo mismo, de haber aprobado una evaluación que cubría una parte y terminado el resto, si después se amplió (combinada.ts).
  */
-export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaciones: Evaluaciones = () => undefined, sinProfundizar = false, terminados: (materia: string) => MarcaTerminado[] = () => []): Map<string, AvanceMateria> {
+export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaciones: Evaluaciones = () => undefined, sinProfundizar = false, terminados: (materia: string) => MarcaTerminado[] = () => [], combinadas: (materia: string) => MarcaCombinada[] = () => []): Map<string, AvanceMateria> {
   const propio = new Map(
     plan.map((m) => {
       const pasos = (c: { id: string; pasos: number }) => (m.ambito ? Math.min(hechos(m.ambito, c.id), c.pasos) : 0);
@@ -158,6 +162,8 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
         // Aprobó por terminar las clases, antes de que tuviera evaluación: sigue aprobada. Dice lo que cambió y todavía no hizo.
         const marca = programaAnterior(m, terminados(m.id), hecha);
         const anteriorSi = (aprobada: boolean) => (marca && faltaEvaluacion.length ? { ...marca, evaluacion: true as const } : marca && (!aprobada || marca.esenciales.length || marca.nuevas.length) ? marca : undefined);
+        const combinada = !historica && !marca && !entera && faltaEvaluacion.length ? combinadaQueVale(m, combinadas(m.id)) : undefined;
+        if (combinada) return [m.id, { aprobada: true, algo, ...cuentas, avisoPrueba: undefined, faltaEvaluacion: [], antes: undefined, anterior: undefined, desafios, tramo: undefined, evaluadas: { clases: combinada.evaluadas, corregida: false }, combinada }];
         if (enTramo?.length && !entera) {
           // Las clases fuera del tramo se aprueban como siempre: todas publicadas y terminadas, sin las de profundizar.
           const resto = m.clases.filter((c) => !enTramo.includes(c.numero) && !profunda(c));
@@ -217,6 +223,7 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       ...(p.antes ? { aprobadaAntes: p.antes } : {}),
       ...(p.avisoPrueba ? { avisoPrueba: p.avisoPrueba } : {}),
       ...("evaluadas" in p && p.evaluadas ? { evaluadas: p.evaluadas } : {}),
+      ...("combinada" in p && p.combinada ? { combinada: p.combinada } : {}),
       ...(p.anterior ? { programaAnterior: p.anterior } : {}),
       ...(p.todoHecho ? { todoHecho: true as const } : {}),
       ...(p.desafios ? { desafios: p.desafios } : {}),

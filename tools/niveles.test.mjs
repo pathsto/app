@@ -5,7 +5,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { huellaJson, aplicar, extraer, revisar } from "./idiomas.mjs";
-import { erroresDeNivel, erroresDeObjetivo, planSegun, requisitosSegun, tramoSegun, vuelta } from "./niveles.mjs";
+import { erroresDeNivel, erroresDeObjetivo, EXAMEN_CON_NIVELES, planSegun, requisitosSegun, salenDelEsquema, tramoSegun, vuelta } from "./niveles.mjs";
 import { carreras, nivelesPrendidos } from "./carrera.mjs";
 import { validarContenido } from "./validar.mjs";
 import { generarIndice } from "./indice.mjs";
@@ -131,12 +131,13 @@ test("el índice lleva el nivel si la clase lo dice", (t) => {
 
 // --- El interruptor de cada camino (docs/formato.md)
 
-test("el interruptor: apagado si falta, solo acepta true o false, y no se prende mientras la prueba no aplique los niveles", () => {
+test("el interruptor: apagado si falta, solo acepta true o false, y no se prende mientras EXAMEN_CON_NIVELES esté en false", () => {
+  assert.equal(EXAMEN_CON_NIVELES, false);
   assert.equal(nivelesPrendidos({ repo: "a/b" }, true), false);
   assert.equal(nivelesPrendidos({ repo: "a/b", niveles: false }, true), false);
   assert.equal(nivelesPrendidos({ repo: "a/b", niveles: true }, true), true);
   for (const niveles of ["true", 1, null, "no", {}]) assert.throws(() => nivelesPrendidos({ repo: "a/b", niveles }, true), /"niveles" de a\/b tiene que ser true o false/);
-  assert.throws(() => nivelesPrendidos({ repo: "a/b", niveles: true }), /a\/b prende los niveles, y la prueba de los tramos todavía no los aplica/);
+  assert.throws(() => nivelesPrendidos({ repo: "a/b", niveles: true }), /a\/b prende los niveles, y los niveles todavía no se pueden prender \(EXAMEN_CON_NIVELES/);
 });
 
 test("ningún camino de caminos.json tiene los niveles prendidos, y prender uno corta el armado", (t) => {
@@ -146,9 +147,9 @@ test("ningún camino de caminos.json tiene los niveles prendidos, y prender uno 
   const CAMINOS_JSON = join(dir, "caminos.json");
   const con = (niveles) => writeFileSync(CAMINOS_JSON, JSON.stringify({ caminos: [{ repo: "ejemplo/uno", dir: join(tools, "ejemplo"), niveles }], bases: [] }));
   con(true);
-  assert.throws(() => carreras({ CAMINOS_JSON }), /todavía no los aplica/);
+  assert.throws(() => carreras({ CAMINOS_JSON }), /todavía no se pueden prender/);
   // Tampoco si el camino se lee de una carpeta suelta.
-  assert.throws(() => carreras({ CAMINOS_JSON, CAMINOS: "tools/ejemplo" }), /todavía no los aplica/);
+  assert.throws(() => carreras({ CAMINOS_JSON, CAMINOS: "tools/ejemplo" }), /todavía no se pueden prender/);
   con(false);
   assert.equal(carreras({ CAMINOS_JSON })[0].niveles, undefined);
   // La vía de las pruebas no sirve con la lista de caminos.json, que es la del despliegue.
@@ -263,4 +264,54 @@ test("el nivel de una pregunta se acepta en la prueba, con un valor de los dos",
   const con = (nivel) => { writeFileSync(ruta, JSON.stringify({ ...banco, preguntas: banco.preguntas.map((p) => ({ ...p, nivel })) })); return deBase().errores; };
   assert.deepEqual(con("profundizar"), []);
   assert.notDeepEqual(con("otro"), []);
+});
+
+// --- La prueba de un tramo con los niveles prendidos (docs/formato.md)
+
+const BANCO = "materias/leer/evaluacion/verdadero-falso.json";
+/** El camino de ejemplo con los niveles declarados, y el banco de la prueba de «leer» cambiado por fn. */
+const conPrueba = (t, prendidos, fn, tramo = () => {}) => {
+  const tmp = mkdtempSync(join(tmpdir(), "prueba-"));
+  t.after(() => rmSync(tmp, { recursive: true }));
+  for (const x of ["ejemplo", "ejemplo-base"]) cpSync(join(tools, x), join(tmp, x), { recursive: true });
+  const cambiar = (ruta, f) => { const x = leer(join(tmp, ruta)); f(x); writeFileSync(join(tmp, ruta), JSON.stringify(x)); };
+  for (const id of ["contar", "medir"]) cambiar(`ejemplo/tramos/${id}/tramo.json`, (m) => { m.niveles = "sin-cambios"; });
+  cambiar("ejemplo-base/materias/leer/materia.json", (m) => { m.niveles = "sin-cambios"; tramo(m); });
+  cambiar(`ejemplo-base/${BANCO}`, (b) => { for (const q of b.preguntas) fn(q); });
+  const plan = leer(join(tmp, "ejemplo-base/base.json")), base = join(tmp, "ejemplo-base");
+  const bases = [{ dir: base, repo: plan.repo, base: { ...plan, materias: plan.tramos ?? plan.materias } }];
+  const camino = validarContenido(join(tmp, "ejemplo"), undefined, bases, true, { niveles: prendidos }), deBase = validarContenido(base, undefined, bases);
+  return { errores: [...camino.errores, ...deBase.errores], avisos: [...camino.avisos, ...deBase.avisos].filter((a) => /armar la prueba/.test(a)) };
+};
+
+test("«clase» en las preguntas es optativa con los niveles apagados: el contenido de hoy vale, sin avisos nuevos", (t) => {
+  assert.deepEqual(conPrueba(t, false, (q) => { delete q.clase; }), { errores: [], avisos: [] });
+  assert.deepEqual(conPrueba(t, false, () => {}), { errores: [], avisos: [] });
+  // Si algunas ya la dicen, avisa las que faltan y no corta.
+  const { errores, avisos } = conPrueba(t, false, (q) => { if (q.id === "vf-dice-01") delete q.clase; });
+  assert.deepEqual(errores, []);
+  assert.equal(avisos.length, 1);
+  assert.match(avisos[0], /falta "clase", el número de la clase que pregunta, en vf-dice-01/);
+  // Y si está, tiene que ser un número de clase.
+  for (const clase of ["1", 0, 1.5, null]) assert.ok(conPrueba(t, false, (q) => { q.clase = clase; }).errores.length, JSON.stringify(clase));
+});
+
+test("prendidos, la prueba que no se puede armar corta, también la de un tramo común, y dice por qué", (t) => {
+  assert.deepEqual(conPrueba(t, true, () => {}).errores, []);
+  const { errores } = conPrueba(t, true, (q) => { delete q.clase; });
+  assert.ok(errores.length >= 2);
+  for (const e of errores) assert.match(e, /leer\/evaluacion\/verdadero-falso\.json: con los niveles prendidos no se puede armar la prueba: en el criterio vf-(dice|ver) falta "clase"/);
+  assert.match(conPrueba(t, true, (q) => { if (q.id !== "vf-ver-01") return; q.nivel = "profundizar"; }, (m) => { m.evaluacion.verdadero_falso.por_criterio = 3; }).errores.join("\n"), /el criterio vf-ver tiene 2 pregunta\(s\) esencial\(es\), y cada intento sortea 3/);
+});
+
+test("los niveles no sacan un tramo entero de lo que pide el camino", (t) => {
+  const plan = (requiere_con_niveles) => [{ id: "a", requiere: [] }, { id: "b", requiere: ["a"], ...(requiere_con_niveles ? { requiere_con_niveles } : {}) }];
+  const clases = (nivel) => new Map([["a/01", { nivel }], ["a/02", { nivel: "profundizar" }], ["b/01", { nivel: "profundizar" }]]);
+  assert.deepEqual(salenDelEsquema(plan(), clases("esencial")), []);
+  assert.deepEqual(salenDelEsquema(plan(), clases(undefined)), []);
+  assert.deepEqual(salenDelEsquema(plan([]), clases("esencial")), [{ id: "a", motivo: "nadie-lo-pide" }]);
+  assert.deepEqual(salenDelEsquema(plan(), clases("profundizar")), [{ id: "a", motivo: "todo-profundizar" }], "b no lo pide nadie hoy, así que no sale");
+  // En el validador: contar pide a leer, que queda todo para profundizar.
+  const { errores } = validar(t, { prendidos: true, enBase: { nivel: "profundizar" } });
+  assert.match(errores.join("\n"), /con los niveles prendidos leer deja de ser parte del camino: todas sus clases son para profundizar, y no frenaría a los tramos que lo piden/);
 });

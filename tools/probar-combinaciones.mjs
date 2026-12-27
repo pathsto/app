@@ -2,13 +2,14 @@
 // Prueba los niveles (docs/formato.md) con los contenidos reales, en las cuatro combinaciones de la base y el camino: cada uno
 // de main o con las marcas de nivel. Los commits están en tools/fixtures/combinaciones-niveles.json.
 //   Apagados: las cuatro se validan y se arman, y todos los archivos del sitio son iguales a los de main.
-//   Prendidos: solo pasa la que tiene las marcas en los dos repos. Las otras tres se cortan, cada una por su motivo.
+//   Prendidos: a la que tiene las marcas en los dos repos le falta solo lo que pide la prueba de cada tramo: estas marcas son de
+//   antes de que las preguntas dijeran su clase. Se arma sin esas pruebas. Las otras tres se cortan, cada una por su motivo.
 // Uso: node tools/probar-combinaciones.mjs [validar|apagados|prendidos] [carpeta con cada repo sin copia de trabajo: <nombre>.git]
 // Sin nada, las tres partes, con los repos bajados de GitHub. Los armados van de a uno.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { leerBases } from "./carrera.mjs";
@@ -45,6 +46,9 @@ function traer() {
 }
 const dir = (que, cual) => join(tmp, que, cual);
 
+/** Lo que falta para la prueba con los niveles prendidos (tools/validar.mjs): la clase de cada pregunta y los tramos que saldrían del camino. */
+const dePrueba = (e) => /: con los niveles prendidos (no se puede armar la prueba: |\S+ deja de ser parte del camino: )/.test(e);
+
 /** Los errores de una combinación: los de la base y los del camino, como los ve el armado. */
 function errores([base, camino], niveles) {
   const bases = leerBases([{ dir: dir("base", base) }]);
@@ -58,11 +62,15 @@ function validar() {
   const [nada, soloBase, soloCamino, todo] = COMBINACIONES.map((c) => errores(c, true));
   const faltan = (xs) => new Set(xs.filter((e) => /le falta decir "niveles"/.test(e)).map((e) => /a (\S+) le falta/.exec(e)[1]));
   const comunes = leer(join(dir("camino", "main"), "camino.json")).tramos.filter((m) => m.desde).map((m) => m.id);
-  assert.deepEqual(todo, [], "con las marcas en los dos repos, pasa");
+  assert.deepEqual(todo.filter((e) => !dePrueba(e)), [], "con las marcas en los dos repos, no falta nada de los niveles");
+  assert.ok(todo.some((e) => /falta "clase"/.test(e)), "pero sus preguntas no dicen de qué clase son, y la prueba no se puede armar");
+  // Los niveles hacen optativas algunas clases, no tramos: estas marcas sacarían Lógica y Economía de lo que pide el camino.
+  const salen = todo.flatMap((e) => /prendidos (\S+) deja de ser parte del camino/.exec(e)?.[1] ?? []);
+  assert.ok(["logica", "economia"].every((id) => salen.includes(id)), `salen ${salen}`);
   assert.ok([...faltan(nada)].some((id) => comunes.includes(id)) && [...faltan(nada)].some((id) => !comunes.includes(id)), "sin marcas, faltan en los dos repos");
   assert.ok(faltan(soloBase).size && [...faltan(soloBase)].every((id) => !comunes.includes(id)), "con las marcas solo en la base, faltan las del camino");
   assert.deepEqual([...faltan(soloCamino)].sort(), comunes.sort(), "con las marcas solo en el camino, faltan las de la base");
-  console.log("ok prendidos: solo se valida la combinación completa");
+  console.log(`ok prendidos: a la combinación completa le falta solo lo de la prueba (${todo.length} avisos), y las otras tres se cortan`);
 
   // Qué cambia en lo que pide cada tramo, y nada más. Economía pide Probabilidad y Lógica; prendida, solo Probabilidad.
   const plan = (cual, si) => new Map(planSegun({ materias: leer(join(dir("camino", cual), "camino.json")).tramos }, si).materias.map((m) => [m.id, m.requiere]));
@@ -110,9 +118,27 @@ function apagados() {
   console.log(`ok apagados: ${main.size} archivos iguales a los de main en las cuatro combinaciones`);
 }
 
+/** Saca la evaluación de los tramos: sin la clase de cada pregunta, la prueba no se puede armar, y acá se mira el filtro. */
+function sinEvaluaciones(...carpetas) {
+  for (const tramos of carpetas.map((d) => join(d, "tramos"))) {
+    for (const id of readdirSync(tramos)) {
+      const ruta = join(tramos, id, "tramo.json");
+      if (!existsSync(ruta)) continue;
+      const { evaluacion: _, ...tramo } = leer(ruta);
+      writeFileSync(ruta, JSON.stringify(tramo, null, 2));
+    }
+  }
+}
+
 function prendidos() {
   const motivos = [/le falta decir "niveles"/, /camino\/main\/tramos\/\S+: a \S+ le falta decir "niveles"/, /base\/main\/tramos\/\S+: a \S+ le falta decir "niveles"/];
   for (const [i, c] of COMBINACIONES.entries()) {
+    if (i === 3) {
+      const { dist, salida } = armar(c, true);
+      assert.equal(dist, null, "sin la clase de cada pregunta, tenía que cortarse");
+      assert.match(salida, /no se puede armar la prueba: .*falta "clase"/);
+      sinEvaluaciones(dir("base", "marcas"), dir("camino", "marcas"));
+    }
     const { dist, salida } = armar(c, true);
     if (i < 3) {
       assert.equal(dist, null, `${nombre(c)}, prendidos: tenía que cortarse`);

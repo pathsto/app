@@ -47,10 +47,10 @@ import { leerLecciones, revisarInicio } from "./lecciones.mjs";
 import { validarCapsulas } from "./capsulas.mjs";
 import { PLAN_ATAJO, validarAtajo } from "./atajo.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura, rutaTraduccion } from "./idiomas.mjs";
-import { DECLARACIONES, erroresDeDeclaracion, erroresDeNivel, erroresDeObjetivo, NIVELES, planSegun, requiereCon, vuelta } from "./niveles.mjs";
+import { DECLARACIONES, erroresDeDeclaracion, erroresDeNivel, erroresDeObjetivo, NIVELES, planSegun, requiereCon, salenDelEsquema, vuelta } from "./niveles.mjs";
 import { COMO_NOMBRAR, conAsistente, erroresConAsistente, erroresDeIds, erroresDePreguntas, erroresDeTraduccion, PREGUNTAS, VALIDACIONES } from "./desafios.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
-import { alcanceSinDecir, erroresDeBanco } from "./verdadero-falso.mjs";
+import { alcanceSinDecir, erroresDeBanco, erroresDeCobertura } from "./verdadero-falso.mjs";
 import { exigeClases } from "./alcance-historico.mjs";
 import { erroresDeCasos, erroresDeEsenciales, estructuraDeLista } from "./casos.mjs";
 import { revisarAmpliaciones } from "./ampliaciones.mjs";
@@ -150,6 +150,8 @@ function erroresDeComun(m, carrera, ids, ruta, basesDisponibles, errores) {
   erroresDePrevios(m, enBase, ids, ruta, errores);
 }
 
+const SIN_PRUEBA = "con los niveles prendidos no se puede armar la prueba";
+
 // con: qué se compara, si no es lo de siempre (los previos con los niveles prendidos).
 function erroresDePrevios(m, enBase, ids, ruta, errores, con = "") {
   const alcanzables = new Set();
@@ -187,6 +189,9 @@ function nivelesDeComunes(carrera, basesDisponibles, errores) {
     // Todavía no pasó por el esquema: lo que no tenga la forma esperada no se usa.
     const clases = (Array.isArray(tramo?.clases) ? tramo.clases : []).filter((c) => c && typeof c === "object");
     if (tramo) errores.push(...erroresDeDeclaracion({ id: m.id, niveles: tramo.niveles, clases }, ruta, true));
+    // Su base no sabe qué camino la usa con los niveles prendidos: la prueba de un tramo común se mira desde acá.
+    const { carpeta, verdadero_falso: vf } = tramo?.evaluacion ?? {}, rutaBanco = vf && join(dir, String(carpeta), String(vf.archivo)), preguntas = vf && leerSiSePuede(rutaBanco)?.preguntas;
+    if (clases.length && Array.isArray(preguntas) && !erroresDeBanco({ preguntas }, vf).length) errores.push(...erroresDeCobertura(preguntas, vf, { ...tramo, clases }).map((e) => `${rutaBanco}: ${SIN_PRUEBA}: ${e}`));
     return clases
       .map((c) => {
         const clase = typeof c.carpeta === "string" ? leerSiSePuede(join(dir, "clases", c.carpeta, "clase.json")) : null;
@@ -235,7 +240,7 @@ function conAtajos(dir) {
   return !!statSync(raiz, { throwIfNoEntry: false })?.isDirectory() && readdirSync(raiz).some((n) => planDeCurso(join(raiz, n)));
 }
 
-function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles: prendidos = false }) {
+function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles: prendidos = false, dePrueba = false }) {
   const esAtajo = existsSync(join(contentDir, PLAN_ATAJO));
   if (esAtajo || (existsSync(join(contentDir, "capsulas.json")) && !esCamino(contentDir))) {
     const ajv = new Ajv2020({ allErrors: true, strict: false, discriminator: true });
@@ -498,6 +503,10 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
     const deBanco = erroresDeBanco(banco, vf);
     for (const e of deBanco) errores.push(`${ruta}: ${e}`);
     if (!deBanco.length) revisarLista(banco);
+    // Apagados, si ya hay preguntas que dicen su clase, se avisa lo que falta: así se ve al escribirlo.
+    if (!deBanco.length && (prendidos || banco.preguntas.some((q) => q.clase !== undefined))) {
+      (prendidos ? errores : avisos).push(...erroresDeCobertura(banco.preguntas, vf, materia).map((e) => `${ruta}: ${SIN_PRUEBA}: ${e}`));
+    }
     // La Prueba de la materia mide lo aprendido: no puede traer la pregunta que la clase muestra antes de leer.
     for (const d of decisiones) {
       for (const q of reusosEnPrueba(d.pregunta, banco.preguntas)) {
@@ -628,6 +637,10 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
       if (enBase) erroresDePrevios(m, { ...enBase, requiere: requiereCon(enBase, true) }, idsPrendidos, ruta, errores, "con los niveles prendidos, ");
     }
     for (const [id, clase] of nivelesDeComunes(carrera, basesDisponibles, errores)) niveles.set(id, clase);
+    // Los niveles hacen optativas algunas clases, no tramos enteros. Los sitios de prueba arman esos casos a propósito.
+    for (const { id, motivo } of salenDelEsquema(carrera.materias, niveles)) {
+      (dePrueba ? avisos : errores).push(`${ruta}: con los niveles prendidos ${id} deja de ser parte del camino: ${motivo === "nadie-lo-pide" ? "hoy otro tramo lo pide y, con requiere_con_niveles, no lo pide ninguno" : "todas sus clases son para profundizar, y no frenaría a los tramos que lo piden"}`);
+    }
   }
   const deClases = new Map([...niveles].map(([id, c]) => [id, c.requiere]));
   for (const [id, clase] of niveles) {
@@ -755,7 +768,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       fallo = true;
       continue;
     }
-    const { errores, avisos, traducciones } = validarContenido(dir, repo, undefined, !esCurso || !!atajo, { niveles: niveles || conNiveles });
+    const { errores, avisos, traducciones } = validarContenido(dir, repo, undefined, !esCurso || !!atajo, { niveles: niveles || conNiveles, dePrueba: !!process.env.NIVELES_DE_PRUEBA });
     if (existsSync(dir)) conContenido.push(dir);
     // Cada carrera tiene su dirección en el sitio, y cada carrera, cada base y cada curso en cápsulas guardan el avance con su
     // id: no se pueden repetir.

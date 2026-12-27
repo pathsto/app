@@ -11,6 +11,7 @@
 //   · mixto: una esencial, una para profundizar y otra esencial. vacio: sin ninguna clase en su plan.
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { clasesQueCuentan } from "../niveles.mjs";
 
 const tools = join(import.meta.dirname, "..");
 const editar = (ruta, fn) => {
@@ -59,7 +60,16 @@ export function conNiveles(dir) {
   const conExamen = (id, clases, sinPublicar) => {
     crear(id, clases, { evaluacion: { carpeta: "evaluacion", verdadero_falso } }, sinPublicar);
     mkdirSync(join(niveles, "tramos", id, "evaluacion"));
-    cpSync(join(tools, "ejemplo-base/materias/leer/evaluacion/verdadero-falso.json"), join(niveles, "tramos", id, "evaluacion/verdadero-falso.json"));
+    const banco = join(niveles, "tramos", id, "evaluacion/verdadero-falso.json");
+    cpSync(join(tools, "ejemplo-base/materias/leer/evaluacion/verdadero-falso.json"), banco);
+    // Cada criterio pregunta por todas las clases publicadas que cuentan, y suma una de cada clase para profundizar, que no entra.
+    const todas = clases.map((nivel, i) => ({ nivel, numero: i + 1 })), cuentan = clasesQueCuentan(todas), optativas = todas.filter((c) => !cuentan.has(c.numero));
+    const suyas = [...cuentan];
+    editar(join(niveles, "tramos", id, "tramo.json"), (m) => { m.evaluacion.verdadero_falso.criterios[0].clases = todas.map((c) => c.numero); });
+    editar(banco, (b) => {
+      b.preguntas.forEach((q, i) => { q.clase = suyas[i % suyas.length]; });
+      optativas.forEach(({ numero }, i) => b.preguntas.push({ ...b.preguntas[0], id: `vf-dice-9${i}`, enunciado: `Una pregunta de la clase ${numero}, que es para profundizar.`, clase: numero }));
+    });
   };
   conExamen("examen", ["profundizar"]);
   conExamen("mixto-examen", ["esencial", "profundizar", "esencial"]);

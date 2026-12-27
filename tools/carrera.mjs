@@ -34,13 +34,13 @@ export const archivoConfig = (env = process.env) => {
 };
 
 /**
- * Si una línea de caminos.json prende los niveles. Solo vale true o false. Prender un camino corta todo mientras la prueba de
- * los tramos no los aplique (EXAMEN_CON_NIVELES, en tools/niveles.mjs).
+ * Si una línea de caminos.json prende los niveles. Solo vale true o false. Prender un camino corta todo mientras
+ * EXAMEN_CON_NIVELES esté en false (tools/niveles.mjs).
  */
 export function nivelesPrendidos({ repo, niveles }, examen = EXAMEN_CON_NIVELES) {
   if (niveles === undefined || niveles === false) return false;
   if (niveles !== true) throw new Error(`caminos.json: "niveles" de ${repo} tiene que ser true o false, y es ${JSON.stringify(niveles)}`);
-  if (!examen) throw new Error(`caminos.json: ${repo} prende los niveles, y la prueba de los tramos todavía no los aplica. Sacá "niveles" de su línea`);
+  if (!examen) throw new Error(`caminos.json: ${repo} prende los niveles, y los niveles todavía no se pueden prender (EXAMEN_CON_NIVELES, en tools/niveles.mjs). Sacá "niveles" de su línea`);
   return true;
 }
 

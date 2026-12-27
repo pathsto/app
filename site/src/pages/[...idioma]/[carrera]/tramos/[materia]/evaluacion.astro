@@ -100,7 +100,7 @@ const enPagina = sinRepetirRegla({ regla: reglaEvaluacion(materia), tramos: term
       {otro && <p class="gufa-nota gufa-sin-traducir">{t("idioma.sinTraducir", { original: nombreDeIdioma(vf.idioma, idioma) })}</p>}
       <ol id="vf-afirmaciones" class="gufa-vf-afirmaciones" lang={otro ? vf.idioma : undefined}>
         {vf.preguntas.map((q) => (
-          <li class="gufa-vf-afirmacion" data-id={q.id} data-criterio={criterioDe(q.id)} data-correcta={q.correcta} hidden>
+          <li class="gufa-vf-afirmacion" data-id={q.id} data-criterio={criterioDe(q.id)} data-correcta={q.correcta} data-clase={q.clase} hidden>
             <fieldset>
               <legend>
                 <span class="gufa-vf-numero" lang={idioma} />

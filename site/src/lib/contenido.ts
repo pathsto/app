@@ -13,14 +13,14 @@ import { join, posix } from "node:path";
 import { marked } from "marked";
 import { extensionesMedios, conImagenes } from "../../../tools/medios.mjs";
 import { planDeCamino, carpetaTramos, archivoTramo, tieneTramo, normalizarPlan } from "../../../tools/formato.mjs";
-import { planSegun, requisitosSegun, sinNivel, tramoSegun } from "../../../tools/niveles.mjs";
+import { planSegun, preguntasSegun, requisitosSegun, sinNivel, tramoSegun } from "../../../tools/niveles.mjs";
 import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { exigeClases } from "../../../tools/alcance-historico.mjs";
 import { programasHistoricos } from "../../../tools/programa-historico.mjs";
 import { terminadosHistoricos } from "../../../tools/tramo-terminado.mjs";
 import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, huellaDeCaso, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
 import { archivosParaBajar, conAsistente, parEn, PREGUNTAS, TEXTOS_ASISTENTE } from "../../../tools/desafios.mjs";
-import { reglas } from "../../../tools/verdadero-falso.mjs";
+import { erroresDeCobertura, reglas } from "../../../tools/verdadero-falso.mjs";
 import { prepararLista, unirRuta, type OpcionesLista } from "./evaluacion.ts";
 import { posicionesPara, type Posiciones } from "./versiones.ts";
 import { partesDeCasos, estructuraDeLista, sinIds } from "../../../tools/casos.mjs";
@@ -224,6 +224,8 @@ export interface Pregunta {
   opciones?: string[];
   correcta?: number;
   respuesta_modelo?: string;
+  /** En la prueba de un tramo con los niveles prendidos: la clase que pregunta (tools/niveles.mjs). */
+  clase?: number;
 }
 
 // --- Idiomas
@@ -823,7 +825,11 @@ export function verdaderoFalso(m: Materia, idioma = original()): VerdaderoFalso 
   const vf = m.evaluacion?.verdadero_falso;
   if (!vf) return null;
   const dir = dirEvaluacion(m);
-  const preguntas = sinNivel(leerEn<{ preguntas: Pregunta[] }>(join(dir, vf.archivo), idioma).preguntas);
+  const banco = leerEn<{ preguntas: Pregunta[] }>(join(dir, vf.archivo), idioma).preguntas;
+  // El validador ya lo dice antes de armar; esto es para que nunca salga una prueba que deje afuera algo esencial.
+  const faltas: string[] = m.conNiveles ? erroresDeCobertura(banco, vf, m) : [];
+  if (faltas.length) throw new Error(`No se puede armar la prueba de ${m.id} con los niveles prendidos: ${faltas.join("; ")}`);
+  const preguntas: Pregunta[] = preguntasSegun(banco, m.conNiveles, m.clases);
   return { preguntas, idioma: idiomaDeArchivo(dir, vf.archivo, idioma), ...reglas(vf, preguntas) };
 }
 

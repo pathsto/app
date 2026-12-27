@@ -197,8 +197,9 @@ const enPagina = sinRepetirRegla({ regla, tramos: terminadosDe(materia, true), c
     )}
     {lista && (
       <section class="gufa-cotejo" id="lista-cotejo" aria-labelledby="lista-titulo">
-        <h2 id="lista-titulo">{t("evaluarte.lista.titulo")}</h2>
+        <h2 id="lista-titulo" tabindex="-1">{t("evaluarte.lista.titulo")}</h2>
         <p>{t("evaluarte.lista.intro")}</p>
+        <div id="lista-apartes" role="status" />
         <p class="gufa-lista-caso">
           <label class="gufa-label" for="lista-caso">{t("evaluarte.lista.caso")}</label>
           <select id="lista-caso" class="gufa-select">

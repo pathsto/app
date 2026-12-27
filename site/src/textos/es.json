@@ -651,6 +651,23 @@
       "titulo": "Lista para revisar tu respuesta",
       "intro": "Después de resolver un caso, revisá tu respuesta con esta lista. Marcá una casilla solo si podés copiar al lado la frase de tu respuesta que lo muestra: una casilla sin frase no cuenta. Al guardar queda un intento, con su caso y su fecha.",
       "vaciar": "Vaciar la lista",
+      "aparte": {
+        "vaciada": {
+          "vacia": "Hay cambios de esta lista que no se borraron cuando la vaciaste. Quedaron guardados aparte: podés recuperarlos o descartarlos. Si los descartás, se borran.",
+          "escrita": "Hay cambios de esta lista que no se borraron cuando la vaciaste. Quedaron guardados aparte. Si los recuperás, lo que hay ahora en la lista pasa a quedar aparte; si los descartás, se borran."
+        },
+        "deOtro": {
+          "vacia": "Había otros cambios en esta lista. Quedaron guardados aparte: podés recuperarlos o descartarlos. Si los descartás, se borran.",
+          "escrita": "Había otros cambios en esta lista. Quedaron guardados aparte. Si los recuperás, lo que hay ahora en la lista pasa a quedar aparte; si los descartás, se borran.",
+          "poner": "Recuperar esos cambios",
+          "descartar": "Descartarlos"
+        },
+        "cambiado": {
+          "texto": "Recuperaste esos cambios. Lo que había en la lista quedó guardado aparte: podés volver a ponerlo o descartarlo. Si lo descartás, se borra.",
+          "poner": "Volver a lo que había",
+          "descartar": "Descartarlo"
+        }
+      },
       "caso": "¿De qué caso es este intento?",
       "elegir": "Elegí el caso",
       "practica": "Otra práctica (no cuenta para aprobar)",
@@ -666,6 +683,12 @@
       "faltaCaso": "Elegí de qué caso es el intento.",
       "nada": "Marcá al menos una casilla, con su frase.",
       "guardadoLocal": "Intento guardado en este navegador.",
+      "guardadoSinVaciar": "Intento guardado en este navegador: no hace falta que lo repitas. La lista puede volver a aparecer con lo que escribiste, porque no se pudo guardar que se vació. Si vuelve, vaciala de nuevo.",
+      "intentoNoGuardado": {
+        "borradorGuardado": "No se pudo guardar el intento: puede faltar espacio en el navegador. Lo que escribiste sigue en la lista. Probá guardar de nuevo.",
+        "borradorSinGuardar": "No se pudo guardar el intento: puede faltar espacio en el navegador. Lo que escribiste sigue en la lista. Copialo en otro lado antes de cerrar la página y probá guardar de nuevo."
+      },
+      "vaciadaSoloAca": "La lista se vació en este navegador, pero puede volver a aparecer: no se pudo guardar que la vaciaste. Si vuelve, vaciala de nuevo.",
       "resultado": "Tu último intento: {caso}, el {fecha}.",
       "suficiente": "Cumpliste todo lo esencial: cada criterio esencial quedó en «logrado» o «destacado».",
       "insuficiente": "Algún criterio esencial quedó en «todavía no»: repasá y probá con otro caso.",

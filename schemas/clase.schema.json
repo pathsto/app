@@ -23,6 +23,7 @@
       "properties": { "que": { "type": "string", "minLength": 3 }, "comprobar": { "type": "string", "minLength": 3 } }
     },
     "requiere": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+/[0-9]{2}$" }, "default": [] },
+    "requiere_con_niveles": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+/[0-9]{2}$" }, "description": "Lo que requiere con los niveles prendidos en el camino, en lugar de requiere (docs/formato.md). Apagados, no se mira." },
     "minutos": { "type": "integer", "minimum": 5 },
     "decision": {
       "description": "La decisión antes de leer: la pregunta de opción que el sitio muestra después de la pregunta previa y del repaso, antes de la primera lectura, para elegir una respuesta antes de leer, y que vuelve en su chequeo. Opcional: sin este campo la clase no tiene decisión; con false tampoco, y queda dicho que se pensó y ninguna pregunta sirve. Ver docs/decision.md en el repo de la app.",

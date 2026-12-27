@@ -13,6 +13,8 @@
 // Las clases para profundizar no cuentan para aprobar ni para habilitar, se vean o no (docs/formato.md). Un tramo que solo
 // tiene de esas no frena a los que lo piden: les pasa lo que él pide, también en cadena. Se aprueba al terminarlas todas o, si
 // tiene evaluación, con su regla.
+import { loQuePide, programaAnterior, soloProfundizar, type MarcaTerminado, type ProgramaAnterior } from "./terminado.ts";
+export { soloProfundizar };
 import { aprobadaAntes, aprobadaEntera, desafiosPasados, empezoEvaluacion, faltaParaAprobar, sinDatos, usaEvaluacion, type DatosEvaluacion, type Falta, type ReglaEvaluacion } from "./aprobacion.ts";
 
 export interface MateriaDelPlan {
@@ -27,14 +29,23 @@ export interface MateriaDelPlan {
   ambito?: string;
   /** Cuántas clases tiene su programa, publicadas o no. */
   clasesEnPrograma: number;
-  /** Las clases publicadas, con su número en el plan y cuántos pasos tiene cada una. */
-  clases: { id: string; numero: number; pasos: number }[];
+  /** Las clases publicadas, con su número en el plan y cuántos pasos tiene cada una. El título, para avisar que se sumó (programa-anterior.ts). */
+  clases: ClaseDelPlan[];
   /** Los números de sus clases para profundizar, publicadas o no, si tiene (lib/niveles.ts). */
   profundizar?: number[];
+  /** Si el camino tiene los niveles prendidos. */
+  conNiveles?: true;
   /** Si tiene evaluación: lo que pide para darla por aprobada para vos (ver aprobacion.ts). */
   evaluacion?: ReglaEvaluacion;
   /** Los números de sus desafíos escritos, si tiene: Mi avance muestra cuántos tienen las pruebas pasadas. */
   desafios?: number[];
+}
+
+export interface ClaseDelPlan {
+  id: string;
+  numero: number;
+  pasos: number;
+  titulo?: string;
 }
 
 export type Estado = "aprobada" | "en-curso" | "disponible" | "sin-clases" | "bloqueada";
@@ -71,6 +82,10 @@ export interface AvanceMateria {
   faltaEvaluacion?: Falta[];
   /** Si la evaluación cuenta como aprobada solo por la aprobación guardada: cuándo (ver aprobadaAntes en aprobacion.ts). */
   aprobadaAntes?: string;
+  /** Si sigue aprobada porque terminó las clases que pedía el camino en ese momento: cuándo y qué se sumó, también una evaluación (terminado.ts). */
+  programaAnterior?: ProgramaAnterior<ClaseDelPlan>;
+  /** Terminó todas las clases del programa, también las de profundizar. */
+  todoHecho?: true;
   /** Si tiene desafíos escritos: de cuántos marcó que pasó las pruebas. */
   desafios?: { pasados: number; total: number };
   /**
@@ -79,9 +94,6 @@ export interface AvanceMateria {
    */
   tramo?: { clases: number[]; aprobado: boolean; restoTerminado: boolean; sinResto?: true };
 }
-
-/** Si todo su programa es para profundizar: no frena a los que lo piden, tampoco si tiene evaluación. */
-export const soloProfundizar = (m: Pick<MateriaDelPlan, "clasesEnPrograma" | "profundizar">) => m.clasesEnPrograma > 0 && (m.profundizar?.length ?? 0) >= m.clasesEnPrograma;
 
 /** Pasos completos de una clase según dónde esté guardado el avance (la cuenta o el navegador). */
 export type Hechos = (ambito: string, clase: string) => number;
@@ -104,8 +116,11 @@ export type Evaluaciones = (ambito: string, materia: string) => DatosEvaluacion 
  *
  * Con sinProfundizar, las clases para profundizar no entran en lo que se cuenta (clases, pasos y nivel). El estado no depende
  * de eso: ocultar clases no aprueba, desaprueba, habilita ni frena nada.
+ *
+ * terminados: las aprobaciones guardadas por terminar las clases, en este camino (terminado.ts). Una aprobación queda, también si
+ * después se le suma una evaluación: esa no se da por hecha.
  */
-export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaciones: Evaluaciones = () => undefined, sinProfundizar = false): Map<string, AvanceMateria> {
+export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaciones: Evaluaciones = () => undefined, sinProfundizar = false, terminados: (materia: string) => MarcaTerminado[] = () => []): Map<string, AvanceMateria> {
   const propio = new Map(
     plan.map((m) => {
       const pasos = (c: { id: string; pasos: number }) => (m.ambito ? Math.min(hechos(m.ambito, c.id), c.pasos) : 0);
@@ -116,13 +131,12 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       const pasosHechos = cuentan.reduce((n, c) => n + pasos(c), 0);
       const pasosPublicados = cuentan.reduce((n, c) => n + c.pasos, 0);
       // Las que cuentan para aprobar. Nunca por no tener nada que contar: si son todas para profundizar, hay que terminarlas.
-      const piden = soloProfundizar(m) ? m.clases : m.clases.filter((c) => !profunda(c));
-      const enPrograma = m.clasesEnPrograma - (soloProfundizar(m) ? 0 : (m.profundizar?.length ?? 0));
+      const { piden, sinPublicar } = loQuePide(m);
       const publicadasHechas = piden.length > 0 && piden.every(hecha);
-      const sinPublicar = piden.length < enPrograma;
       const quedanProfundizar = !soloProfundizar(m) && !!m.profundizar?.some((n) => !m.clases.some((c) => c.numero === n && hecha(c)));
       const quedanClases = m.clases.some((c) => !profunda(c) && !hecha(c));
-      const cuentas = { publicadasHechas, sinPublicar, quedanProfundizar, quedanClases, clasesHechas, pasosHechos, pasosPublicados, clasesPublicadas: cuentan.length };
+      const todoHecho = m.clases.length > 0 && m.clases.length >= m.clasesEnPrograma && m.clases.every(hecha);
+      const cuentas = { todoHecho, publicadasHechas, sinPublicar, quedanProfundizar, quedanClases, clasesHechas, pasosHechos, pasosPublicados, clasesPublicadas: cuentan.length };
       const datos = m.ambito ? evaluaciones(m.ambito, m.id) : undefined;
       const escritos = m.desafios ?? [];
       const desafios = escritos.length ? { pasados: desafiosPasados({ desafios: escritos }, datos), total: escritos.length } : undefined;
@@ -133,18 +147,24 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
         const antes = entera ?? aprobadaAntes(m.evaluacion, datos ?? sinDatos())?.fecha;
         const algo = m.clases.some((c) => pasos(c) > 0) || empezoEvaluacion(datos);
         const enTramo = m.evaluacion.clases;
+        // Aprobó por terminar las clases, antes de que tuviera evaluación: sigue aprobada. Dice lo que cambió y todavía no hizo.
+        const marca = programaAnterior(m, terminados(m.id), hecha);
+        const anteriorSi = (aprobada: boolean) => (marca && faltaEvaluacion.length ? { ...marca, evaluacion: true as const } : marca && (!aprobada || marca.esenciales.length || marca.nuevas.length) ? marca : undefined);
         if (enTramo?.length && !entera) {
           // Las clases fuera del tramo se aprueban como siempre: todas publicadas y terminadas, sin las de profundizar.
           const resto = m.clases.filter((c) => !enTramo.includes(c.numero) && !profunda(c));
           const restoEnPrograma = m.clasesEnPrograma - new Set([...enTramo, ...(m.profundizar ?? [])]).size;
           const tramo = { clases: enTramo, aprobado: faltaEvaluacion.length === 0, restoTerminado: resto.length >= restoEnPrograma && resto.every(hecha), ...(restoEnPrograma > 0 ? {} : { sinResto: true as const }) };
-          return [m.id, { aprobada: tramo.aprobado && tramo.restoTerminado, algo, ...cuentas, faltaEvaluacion, antes, desafios, tramo }];
+          const aprobada = tramo.aprobado && tramo.restoTerminado;
+          return [m.id, { aprobada: aprobada || !!marca, algo, ...cuentas, faltaEvaluacion, antes, anterior: anteriorSi(aprobada), desafios, tramo }];
         }
-        return [m.id, { aprobada: faltaEvaluacion.length === 0, algo, ...cuentas, faltaEvaluacion, antes, desafios, tramo: undefined }];
+        const aprobada = faltaEvaluacion.length === 0;
+        return [m.id, { aprobada: aprobada || !!marca, algo, ...cuentas, faltaEvaluacion, antes, anterior: anteriorSi(aprobada), desafios, tramo: undefined }];
       }
       const algo = m.clases.some((c) => pasos(c) > 0) || !!desafios?.pasados;
-      const aprobada = publicadasHechas && !sinPublicar;
-      return [m.id, { aprobada, algo, ...cuentas, faltaEvaluacion: undefined as Falta[] | undefined, antes: undefined as string | undefined, desafios, tramo: undefined }];
+      const terminada = publicadasHechas && !sinPublicar;
+      const anterior = terminada ? undefined : programaAnterior(m, terminados(m.id), hecha);
+      return [m.id, { aprobada: terminada || !!anterior, algo, ...cuentas, faltaEvaluacion: undefined as Falta[] | undefined, antes: undefined as string | undefined, anterior, desafios, tramo: undefined }];
     }),
   );
   // Lo que pide cada una, con lo que pide una que es todo para profundizar en su lugar. Aprobar esa tampoco cambia lo habilitado.
@@ -185,6 +205,8 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       ...(m.clases.length && !p.clasesPublicadas ? { todoOculto: true as const } : {}),
       ...(p.faltaEvaluacion ? { faltaEvaluacion: p.faltaEvaluacion } : {}),
       ...(p.antes ? { aprobadaAntes: p.antes } : {}),
+      ...(p.anterior ? { programaAnterior: p.anterior } : {}),
+      ...(p.todoHecho ? { todoHecho: true as const } : {}),
       ...(p.desafios ? { desafios: p.desafios } : {}),
       ...(p.tramo ? { tramo: p.tramo } : {}),
     });

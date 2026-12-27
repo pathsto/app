@@ -1,5 +1,6 @@
 // Una copia del camino y de la base de ejemplo con clases para profundizar, y un segundo camino que comparte la base, para
-// probar «Mostrar las clases para profundizar» (docs/formato.md). El ejemplo no las trae para que siga probando un camino sin niveles.
+// probar «Mostrar las clases para profundizar» (docs/formato.md). Los tramos declaran sus niveles, y hay que prenderlos con
+// NIVELES_DE_PRUEBA (tools/carrera.mjs). El ejemplo no las trae para que siga probando un camino sin niveles.
 //   · contar: 01, 02 (planificada) y 04 se ven; 03 es para profundizar. Declara 10 horas.
 //   · leer (común, con evaluación): 01 es la única, y es para profundizar: sin ella queda vacío.
 // Y un tercer camino, «niveles», para qué aprueba y qué habilita: cada tramo tiene otro que lo pide (sigue-…).
@@ -7,7 +8,7 @@
 //   · profundo y profundo-2: todo para profundizar, en cadena después de mixto. sigue-profundo pide el primero y sigue-cadena, el segundo.
 //   · mixto-examen, parcial y sin-nivel, con evaluación, para la señal de lo que falta: el primero mezcla niveles, parcial empieza
 //     con una para profundizar y tiene una clase sin publicar y sin-nivel no usa niveles.
-//   · mixto: una esencial, una para profundizar y una sin nivel. vacio: sin ninguna clase en su plan.
+//   · mixto: una esencial, una para profundizar y otra esencial. vacio: sin ninguna clase en su plan.
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -28,11 +29,12 @@ export function conNiveles(dir) {
   editar(join(contar, "clases/04-contar-de-nuevo/clase.json"), (c) => { c.id = "contar/04"; c.titulo = "Contar de nuevo (ficticia)"; });
   editar(join(contar, "tramo.json"), (m) => {
     m.horas = 10;
-    m.clases[0].nivel = "esencial";
-    m.clases[2].nivel = "profundizar";
     m.clases.push({ numero: 4, titulo: "Contar de nuevo (ficticia)", carpeta: "04-contar-de-nuevo" });
+    m.niveles = "marcados";
+    for (const c of m.clases) c.nivel = c.numero === 3 ? "profundizar" : "esencial";
   });
-  editar(join(base, "materias/leer/materia.json"), (m) => { m.clases[0].nivel = "profundizar"; });
+  editar(join(uno, "tramos/medir/tramo.json"), (m) => { m.niveles = "sin-cambios"; });
+  editar(join(base, "materias/leer/materia.json"), (m) => { m.niveles = "marcados"; m.clases[0].nivel = "profundizar"; });
   cpSync(uno, otro, { recursive: true });
   editar(join(otro, "camino.json"), (c) => { c.id = "otro"; c.titulo = "Otro camino (ficticio)"; c.repo = "ejemplo/otro-ficticio"; });
   const niveles = join(dir, "niveles");
@@ -47,11 +49,11 @@ export function conNiveles(dir) {
     }
     cpSync(join(tools, "ejemplo-base/materias/leer/recursos.json"), join(tramo, "recursos.json"));
     const plan = clases.map((nivel, i) => ({ numero: i + 1, titulo: `Clase ${i + 1} de ${id} (ficticia)`, carpeta: `0${i + 1}-leer`, ...(nivel ? { nivel } : {}) }));
-    for (let i = 0; i < sinPublicar; i++) plan.push({ numero: plan.length + 1, titulo: `Clase ${plan.length + 1} de ${id} (ficticia)` });
-    writeFileSync(join(tramo, "tramo.json"), JSON.stringify({ id, titulo: `Tramo ${id} (ficticio)`, version: "0.1.0", objetivo: "Probar los niveles.", clases: plan, ...extra }, null, 2));
+    for (let i = 0; i < sinPublicar; i++) plan.push({ numero: plan.length + 1, titulo: `Clase ${plan.length + 1} de ${id} (ficticia)`, nivel: "esencial" });
+    writeFileSync(join(tramo, "tramo.json"), JSON.stringify({ id, titulo: `Tramo ${id} (ficticio)`, version: "0.1.0", objetivo: "Probar los niveles.", niveles: clases.some(Boolean) ? "marcados" : "sin-cambios", clases: plan, ...extra }, null, 2));
   };
   crear("opcional", ["profundizar", "profundizar"]);
-  crear("mixto", ["esencial", "profundizar", null]);
+  crear("mixto", ["esencial", "profundizar", "esencial"]);
   crear("vacio", []);
   const { verdadero_falso } = JSON.parse(readFileSync(join(tools, "ejemplo-base/materias/leer/materia.json"), "utf8")).evaluacion;
   const conExamen = (id, clases, sinPublicar) => {
@@ -60,7 +62,7 @@ export function conNiveles(dir) {
     cpSync(join(tools, "ejemplo-base/materias/leer/evaluacion/verdadero-falso.json"), join(niveles, "tramos", id, "evaluacion/verdadero-falso.json"));
   };
   conExamen("examen", ["profundizar"]);
-  conExamen("mixto-examen", ["esencial", "profundizar", null]);
+  conExamen("mixto-examen", ["esencial", "profundizar", "esencial"]);
   conExamen("parcial", ["profundizar", "esencial"], 1);
   conExamen("sin-nivel", [null, null]);
   const pedidos = ["opcional", "examen", "mixto"];

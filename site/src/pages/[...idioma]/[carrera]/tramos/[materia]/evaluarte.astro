@@ -85,6 +85,7 @@ const faltaLinks = {
     aria-label={t("evaluarte.titulo")}
     data-ambito={materia.ambito}
     data-materia={materia.id}
+    data-camino={materia.carrera}
     data-version={materia.version}
     data-regla={regla ? JSON.stringify(regla) : undefined}
     data-casos={JSON.stringify(datosCasos)}
@@ -97,7 +98,7 @@ const faltaLinks = {
     {conRegla && regla && (
       <section class="gufa-regla" id="regla" aria-labelledby="regla-titulo">
         <h2 id="regla-titulo">{regla.clases ? textoTramo(t, "evaluarte.tramo.titulo", regla.clases) : t("evaluarte.regla.titulo")}</h2>
-        <p>{t("evaluarte.regla.intro")}</p>
+        <p id="regla-intro">{t("evaluarte.regla.intro")}</p>
         <ul>
           {regla.verdaderoFalso && vf && <li>{t("evaluarte.regla.vf", { requisito: requisitoVf })}</li>}
           {regla.pares.length > 0 && <li>{t("evaluarte.regla.casos")}</li>}

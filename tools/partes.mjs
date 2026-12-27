@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Los trabajos de los que depende «Tests y sitio» en .github/workflows/ci.yml. */
-export const TRABAJOS = ["ejemplo", "armar", "recorrido"];
+export const TRABAJOS = ["ejemplo", "armar", "combinaciones", "recorrido"];
 
 /** Las pruebas de una parte (1 a de): una de cada «de», en orden. La misma lista da siempre el mismo reparto. */
 export function repartir(pruebas, parte, de) {

@@ -1019,6 +1019,8 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   import { llaveGuardada } from "../../lib/sesion-cliente";
   import { iniciarLlevar } from "../../lib/llevar-pagina";
   import { actividad, avanceDeCarrera, contar, soloProfundizar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
+  import { avisoCorto, avisoLargo, sinAviso } from "../../lib/programa-anterior";
+  import { guardarTerminado, terminadoLocal } from "../../lib/terminado";
   import { estadoLocal, evaluacionesLocales, fechasLocales, pasosLocales, traerDatos } from "../../lib/avance-cliente";
   import { bienDespues, comparar, decisionesTomadas, ultimaClase, NO_SE, type Respuestas } from "../../lib/decisiones";
   import { textoTramo } from "../../lib/aprobacion";
@@ -1505,6 +1507,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
   // --- Cada carrera
   const FALTA = { "verdadero-falso": t("evaluarte.regla.faltaVf"), casos: t("evaluarte.regla.faltaCasos") };
+  const textoDesafios = (a: AvanceMateria) => (a.desafios ? ` ${t("avance.largo.desafios", { n: a.desafios.total, pasados: a.desafios.pasados })}` : "");
   // conFalta: con la frase de lo que le falta de la evaluación (para el aria-label); sin ella, va aparte como lista con
   // un enlace a cada cosa (ver listaFalta).
   const textoEstado = (m: MateriaDelPlan, a: AvanceMateria, titulos: Map<string, string>, conFalta = true): string => {
@@ -1513,7 +1516,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       a.todoOculto ? ` ${t("profundizar.oculto")}` : a.clasesPublicadas === 0 ? ` ${t("avance.sinClases")}` : a.clasesPublicadas < a.clasesTotal ? ` ${t("avance.publicadas", { n: a.clasesPublicadas, total: a.clasesTotal })}` : "";
     const mayuscula = (s: string) => `${s[0].toLocaleUpperCase(t.idioma)}${s.slice(1)}`;
     // Las pruebas de los desafíos: cuántos marcó como pasados.
-    const desafios = a.desafios ? ` ${t("avance.largo.desafios", { n: a.desafios.total, pasados: a.desafios.pasados })}` : "";
+    const desafios = textoDesafios(a);
     // Si la evaluación cubre un tramo de clases: «Clases 1 a 7: aprobadas para vos.» o qué le falta para aprobarlas, y las
     // demás clases, que se aprueban terminándolas.
     const tramo = a.tramo;
@@ -1521,10 +1524,13 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     const mezcla = !!m.profundizar?.length && !soloProfundizar(m);
     const faltaEv = conFalta && a.faltaEvaluacion?.length ? a.faltaEvaluacion.map((f) => FALTA[f]).join("; ") : "";
     // Aprobada antes de que cambiara lo que pide, o con intentos que ya no están: desde cuándo.
-    const desde = a.aprobadaAntes && { fecha: new Intl.DateTimeFormat(t.idioma, { dateStyle: "long" }).format(new Date(a.aprobadaAntes)) };
+    const largo = (iso: string) => ({ fecha: fechaLarga(iso) });
+    const desde = a.aprobadaAntes && largo(a.aprobadaAntes);
     const antes = desde ? ` ${t("evaluarte.regla.aprobadaAntes", desde)}` : "";
     switch (a.estado) {
       case "aprobada":
+        // Terminó las clases que pedía y hoy pide otra cosa: cuándo las terminó. Si algo cambió después, ver programa-anterior.ts.
+        if (a.programaAnterior) return sinAviso(t, a.programaAnterior, fechaLarga(a.programaAnterior.fecha)) + desafios;
         if (tramo) return `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)}${antes}${tramo.sinResto ? "" : ` ${t("avance.largo.restoTerminado")}`}${desafios}`;
         if (desde) return t("avance.largo.aprobadaAntes", desde) + desafios;
         return (a.faltaEvaluacion ? t("avance.largo.aprobadaEvaluacion") : mezcla ? t("profundizar.aprobado", { n: m.clasesEnPrograma - m.profundizar!.length }) : t("avance.largo.aprobada", { n: m.clasesEnPrograma })) + desafios;
@@ -1574,11 +1580,15 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   for (const seccion of raiz.querySelectorAll<HTMLElement>(".gufa-avance-carrera")) {
     const plan = datos.planes[seccion.dataset.carrera!];
     const titulos = new Map(plan.map((m) => [m.id, m.titulo]));
+    const camino = seccion.dataset.carrera!;
+    // Un tramo sin evaluación que terminó queda guardado (terminado.ts), por si llegó en dos partes.
+    for (const m of plan) guardarTerminado(camino, m, (ambito, clase) => ({ pasos: hechos.get(`${ambito} ${clase}`) ?? 0, fecha: ultimas.get(`${ambito} ${clase}`) ?? undefined }));
     const avance = avanceDeCarrera(
       plan,
       (ambito, clase) => hechos.get(`${ambito} ${clase}`) ?? 0,
       (ambito, materia) => evaluaciones.get(`${ambito} ${materia}`),
-      ocultas(seccion.dataset.carrera!),
+      ocultas(camino),
+      (id) => terminadoLocal(camino, id),
     );
     const nota = seccion.querySelector<HTMLElement>("[data-ocultas]");
     if (nota) nota.hidden = !ocultas(seccion.dataset.carrera!);
@@ -1593,7 +1603,8 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       const a = avance.get(m.id)!;
       const estado = t(`avance.estado.${a.estado}`);
       const largo = textoEstado(m, a, titulos);
-      const frase = t("avance.etiqueta", { t: m.titulo, n: m.paso, estado, largo });
+      const aviso = avisoCorto(t, a.programaAnterior);
+      const frase = aviso ? t("avance.anterior.cuadrado", { t: m.titulo, n: m.paso, aviso }) + textoDesafios(a) : t("avance.etiqueta", { t: m.titulo, n: m.paso, estado, largo });
       textos.set(m.id, frase);
       const falta = listaFalta(m, a);
       const corto = falta ? textoEstado(m, a, titulos, false) : largo;
@@ -1611,7 +1622,18 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       const item = seccion.querySelector<HTMLElement>(`.gufa-avance-lista li[data-id="${m.id}"]`);
       if (item) {
         const span = item.querySelector<HTMLElement>("[data-estado]")!;
-        span.textContent = `${estado}: ${corto}`;
+        if (aviso) {
+          span.textContent = `${estado}: `;
+          for (const x of avisoLargo(t, a.programaAnterior!, fechaLarga(a.programaAnterior!.fecha))) {
+            if (typeof x === "string") span.append(x);
+            else {
+              const link = el("a", x.texto);
+              link.href = `${m.href}${x.clase ? String(x.clase.numero).padStart(2, "0") : "evaluarte"}/`;
+              span.append(link);
+            }
+          }
+          span.append(textoDesafios(a));
+        } else span.textContent = `${estado}: ${corto}`;
         if (falta) span.append(falta.cloneNode(true));
       }
     }

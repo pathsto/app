@@ -174,10 +174,10 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
     <IdiomasDisponibles idiomas={disponibles} idioma={idioma} ruta={ruta} />
     <AvisoIdioma estado={estado} idioma={idioma} />
 
-    <nav id="progreso" class="gufa-progreso not-content" aria-label={t("progreso.titulo")}>
+    <nav id="progreso" class="gufa-progreso not-content" data-total={clase.minutos} aria-label={t("progreso.titulo")}>
       <p class="gufa-progreso-cifras">
         <strong id="progreso-hechos">{t("progreso.hechos", { hechos: 0, n: total })}</strong>
-        <span id="progreso-resta">{quedan(clase.minutos, t)}</span>
+        <span id="progreso-resta">{quedan(clase.minutos, clase.minutos, t)}</span>
       </p>
       <div class="gufa-progreso-barra" aria-hidden="true">
         {enOrden.map((x) => <span data-paso={x.paso.id} style={`flex-grow: ${x.minutos}`} />)}

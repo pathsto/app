@@ -360,9 +360,22 @@ const avanceDibujado = (page) => page.locator(".cap-hilo-avance:not([hidden]), m
 /** Toca un destino de los contenidos de un atajo: en pantallas angostas, abre antes el panel. */
 async function irPorContenidos(page, href, desdeElFinal) {
   const boton = page.locator(".recorrido-boton");
-  if (await boton.isVisible()) await boton.click();
+  const conPanel = await boton.isVisible();
+  if (conPanel) await boton.click();
   // Con JS, las secciones se ven solo en la parte en curso; desde el final de la unidad queda el enlace de la parte.
-  await page.locator(`${desdeElFinal ? ".recorrido-parte" : ".recorrido-secciones a"}[href="${href}"]`).click();
+  const enlace = page.locator(`${desdeElFinal ? ".recorrido-parte" : ".recorrido-secciones a"}[href="${href}"]`);
+  if (!conPanel || (await page.evaluate(() => document.documentElement.classList.contains("con-js")))) return enlace.click();
+  // Sin JS, la página reserva media pantalla arriba mientras el panel está abierto, y el enlace queda en esa zona: Playwright,
+  // antes de tocarlo, desplaza la página para traerlo a la vista. El panel sigue al hilo un cuadro después y el toque caía al
+  // lado. Una persona toca donde lo ve: se espera a que quede quieto (la misma caja en dos cuadros seguidos) y se toca ahí, si
+  // en ese punto está el enlace.
+  await (await enlace.elementHandle()).waitForElementState("stable");
+  const { x, y, toca } = await enlace.evaluate((a) => {
+    const caja = a.getBoundingClientRect(), x = caja.x + caja.width / 2, y = caja.y + caja.height / 2, hay = document.elementFromPoint(x, y);
+    return { x, y, toca: a.contains(hay) || (hay?.outerHTML.slice(0, 120) ?? "nada: queda fuera de la pantalla") };
+  });
+  assert.equal(toca, true, `en el lugar del enlace a ${href} hay otra cosa: ${toca}`);
+  await page.mouse.click(x, y);
 }
 
 /**

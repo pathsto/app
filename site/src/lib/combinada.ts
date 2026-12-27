@@ -128,6 +128,15 @@ export function combinadaQueVale(m: TramoConEvaluacion, marcas: MarcaCombinada[]
   return una && { evaluadas: una.sinCubre ? [] : una.evaluadas, terminadas: una.terminadas, ahora, fecha: una.fecha };
 }
 
+/**
+ * Si aprobó la evaluación de hoy con intentos que cubrían todo lo de hoy. Quien la aprobó con otros sigue con lo que dice su
+ * marca: no se nombran clases que no se evaluaron.
+ */
+export const evaluoLoDeHoy = (r: ReglaEvaluacion, d: DatosEvaluacion): boolean => {
+  const suya = aprobacionQueVale(r, d);
+  return !!suya && !suya.sinCubre && !faltaParaAprobar(r, d).length;
+};
+
 /** Lo que va después de qué se evaluó (evaluarte.tramo.historica): «Terminaste las clases 8 a 15, que esa evaluación no incluía. Después se amplió…». */
 export const textoCombinada = (t: T, c: Combinada): string => `${c.terminadas.length ? `${textoTramo(t, "evaluarte.tramo.terminadas", c.terminadas)} ` : ""}${textoTramo(t, "evaluarte.tramo.ampliada", c.ahora)}`;
 

@@ -7,7 +7,7 @@ import { copiar } from "./copiar";
 import { leerRespuestasVf } from "./repaso";
 import { leerEstadoLocal } from "./avance";
 import { claveLocal } from "./local";
-import { combinadaLocal, combinadaQueVale, guardarCombinada, textoCombinada, type TramoConEvaluacion } from "./combinada";
+import { combinadaLocal, combinadaQueVale, evaluoLoDeHoy, guardarCombinada, textoCombinada, type TramoConEvaluacion } from "./combinada";
 import { terminadoLocal } from "./terminado";
 import { tPagina } from "./textos";
 import { avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, pasarCasillas, avisoConInvitacion, versionDeHoy, versionDelBorrador } from "./versiones";
@@ -217,7 +217,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     // Aprobó una evaluación que cubría menos y terminó las demás clases antes de que se ampliara: conserva el tramo.
     const delCamino = tramos.find((m) => m.camino === camino);
     const conserva = delCamino && !aprobadaHistorica(datos) && !terminadoLocal(camino, materia).length ? combinadaQueVale(delCamino, combinadaLocal(camino, materia)) : undefined;
-    const combinada = faltaParaAprobar(regla, datos).length ? conserva : undefined;
+    const combinada = evaluoLoDeHoy(regla, { ...datos, desafios: [] }) ? undefined : conserva;
     // Aprobó la prueba con otra versión: qué cubría, y que puede hacer la de hoy.
     const version = raiz.querySelector<HTMLElement>("#vf-version");
     if (version) {

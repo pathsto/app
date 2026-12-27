@@ -21,8 +21,8 @@ const CAMINO = AMBITO, RUTA = `${CAMINO}/tramos/${TRAMO}/`, CLAVE = `gufa:${CAMI
 const AHORA = Date.now(), hace = (dias) => new Date(AHORA - dias * 86_400_000).toISOString(), CAMBIO = hace(2);
 const HASTA_10 = LAS_15.slice(0, 10), RESTO = LAS_15.slice(7), dos = (n) => String(n).padStart(2, "0");
 const TEXTOS = {
-  "": { combinada: (n) => `Aprobado para vos · Se evaluaron las clases 1 a 7. Terminaste las clases 8 a 15, que esa evaluación no incluía. Después se amplió y ahora cubre las clases 1 a ${n}: hacer la nueva es opcional para vos, y si no la aprobás no perdés lo que ya tenés.`, clases: "Clases 1 a 15: aprobadas para vos.", falta: /^Para aprobar las clases 1 a (10|15)/, opcional: "Para aprobarla, tenés que cumplir todo esto:" },
-  "/en": { combinada: (n) => `Passed for you · Classes 1 to 7 were assessed. You finished classes 8 to 15, which that assessment did not include. It was expanded later and now covers classes 1 to ${n}: taking the new one is optional for you, and if you don’t pass it, you keep what you already have.`, clases: "Classes 1 to 15: passed for you.", falta: /^To pass classes 1 to (10|15)/, opcional: "To pass it, you need all of this:" },
+  "": { prueba: /Prueba aprobada/, sinSaber: /^El tramo cuenta como aprobado para vos\. Con lo que hiciste hasta el [^:]*$/, combinada: (n) => `Aprobado para vos · Se evaluaron las clases 1 a 7. Terminaste las clases 8 a 15, que esa evaluación no incluía. Después se amplió y ahora cubre las clases 1 a ${n}: hacer la nueva es opcional para vos, y si no la aprobás no perdés lo que ya tenés.`, clases: "Clases 1 a 15: aprobadas para vos.", falta: /^Para aprobar las clases 1 a (10|15)/, opcional: "Para aprobarla, tenés que cumplir todo esto:" },
+  "/en": { prueba: /Test passed/, sinSaber: /^The stage counts as passed for you\. With what you’d done by [^:]*$/, combinada: (n) => `Passed for you · Classes 1 to 7 were assessed. You finished classes 8 to 15, which that assessment did not include. It was expanded later and now covers classes 1 to ${n}: taking the new one is optional for you, and if you don’t pass it, you keep what you already have.`, clases: "Classes 1 to 15: passed for you.", falta: /^To pass classes 1 to (10|15)/, opcional: "To pass it, you need all of this:" },
 };
 
 const deAntes = process.argv[3] && resolve(process.argv[3]), tmp = deAntes ?? mkdtempSync(join(raiz, "site", "dist-prueba-"));
@@ -120,6 +120,7 @@ async function probar(navegador, base, pre, donde) {
     const lista = await page.locator(`.gufa-avance-lista li[data-id="${TRAMO}"] [data-estado]`).first().textContent();
     assert.ok(await cuadro.evaluate((x, e) => x.classList.contains(e), si ? "aprobada" : "en-curso"), `${que}: ${etiqueta}`);
     for (const texto of [etiqueta, lista]) assert.equal(texto.includes(t.combinada(n)), si, `${que}: ${texto}`);
+    if (si) for (const texto of [etiqueta, lista]) assert.doesNotMatch(texto, t.prueba, `${que}: dice dos veces qué se evaluó`);
     assert.equal(await page.locator('.gufa-cuadro[data-id="contar"]').first().evaluate((x) => x.classList.contains("bloqueada")), !si, `${que}: lo que habilita`);
     await page.locator(".gufa-avance-lista").first().evaluate((x) => { x.open = true; });
     await entra(page, 390, `${que}, Mi avance`);
@@ -216,7 +217,21 @@ async function probar(navegador, base, pre, donde) {
   assert.equal(await otra.locator("#evaluarte-estado").textContent(), t.combinada(15), `${donde}, otro camino: Evaluarte`);
   await miAvance(otra);
   assert.ok((await otra.locator(`.gufa-cuadro[data-id="${TRAMO}"]`).first().getAttribute("aria-label")).includes(t.combinada(15)), `${donde}, otro camino: Mi avance`);
+  // La regla de hoy se cumple, pero no está comprobado que se hayan evaluado todas las clases: no se nombran.
+  await otra.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [APROBADA.replace(`gufa:${CAMINO}:`, "gufa:otro:"), { marcas: [{ fecha: hace(8), sinCubre: true, prueba }] }]);
+  await ir(otra, `otro/tramos/${TRAMO}/evaluarte/`);
+  await otra.locator("#evaluarte-estado.ok").waitFor();
+  assert.equal(await otra.locator("#evaluarte-estado").textContent(), t.combinada(15), `${donde}, otro camino, sin comprobar: Evaluarte`);
+  await miAvance(otra);
+  const dudosa = await otra.locator(`.gufa-cuadro[data-id="${TRAMO}"]`).first().getAttribute("aria-label");
+  assert.ok(dudosa.includes(t.combinada(15)) && !t.prueba.test(dudosa), `${donde}, otro camino, sin comprobar: Mi avance: ${dudosa}`);
   await cerrar(otra);
+  // Una marca que no dice qué se evaluó: el tramo queda aprobado, con la fecha y sin nombrar clases.
+  const sinSaber = await abrir("quince", { ...clases(RESTO, 5), [COMBINADA]: { marcas: [{ ...marca.marcas[0], sinCubre: true }] } });
+  await ir(sinSaber, `${RUTA}evaluarte/`);
+  await sinSaber.locator("#evaluarte-estado.ok").waitFor();
+  assert.match(await sinSaber.locator("#evaluarte-estado").textContent(), t.sinSaber, `${donde}: no se sabe qué se evaluó`);
+  await cerrar(sinSaber);
   // Si otro camino pide el mismo tramo, Evaluarte mira la marca del suyo.
   const dosCaminos = await abrir("quince", { ...evaluacion, [COMBINADA]: marca });
   await dosCaminos.route(`**/${RUTA}evaluarte/`, async (ruta) => {

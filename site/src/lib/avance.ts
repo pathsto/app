@@ -16,7 +16,7 @@
 import { loQuePide, programaAnterior, soloProfundizar, type MarcaTerminado, type ProgramaAnterior } from "./terminado.ts";
 export { soloProfundizar };
 import { aprobadaAntes, aprobadaEntera, aprobadaHistorica, desafiosPasados, empezoEvaluacion, evaluadasConHistorica, faltaParaAprobar, sinDatos, usaEvaluacion, type DatosEvaluacion, type Falta, type ReglaEvaluacion } from "./aprobacion.ts";
-import { combinadaQueVale, type Combinada, type MarcaCombinada, type ProgramaHistorico } from "./combinada.ts";
+import { combinadaQueVale, evaluoLoDeHoy, type Combinada, type MarcaCombinada, type ProgramaHistorico } from "./combinada.ts";
 import type { AvisoPrueba } from "./versiones.ts";
 
 export interface MateriaDelPlan {
@@ -165,7 +165,7 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
         const marca = programaAnterior(m, terminados(m.id), hecha);
         const anteriorSi = (aprobada: boolean) => (marca && faltaEvaluacion.length ? { ...marca, evaluacion: true as const } : marca && (!aprobada || marca.esenciales.length || marca.nuevas.length) ? marca : undefined);
         const conserva = !historica && !marca && !entera ? combinadaQueVale(m, combinadas(m.id)) : undefined;
-        const combinada = faltaEvaluacion.length ? conserva : undefined;
+        const combinada = evaluoLoDeHoy(m.evaluacion, datos ?? sinDatos()) ? undefined : conserva;
         if (combinada) return [m.id, { aprobada: true, algo, ...cuentas, avisoPrueba: undefined, faltaEvaluacion: [], antes: combinada.evaluadas.length ? undefined : combinada.fecha, anterior: undefined, desafios, tramo: undefined, evaluadas: { clases: combinada.evaluadas, corregida: false }, combinada }];
         if (enTramo?.length && !entera) {
           // Las clases fuera del tramo se aprueban como siempre: todas publicadas y terminadas, sin las de profundizar.

@@ -242,6 +242,26 @@ test("si no está comprobado qué se evaluó, conserva el tramo y no lo dice", (
   }
 });
 
+test("si la regla de hoy se cumple con intentos que cubrían menos, dice solo lo que se evaluó", () => {
+  // Fuera de las evaluaciones históricas, esos intentos cuentan para la ampliada: el tramo queda aprobado sin comprobar las clases nuevas.
+  const q = COMPLETO();
+  entrar(q, tramo(HASTA_7));
+  for (const [ahora, m] of [[hasta(10), con16(hasta(10), HISTORIA)], [hasta(10), tramo(hasta(10), HISTORIA)], [hasta(15), tramo(hasta(15), HISTORIA)]]) {
+    const dudosa = quien(q.hechas, [...q.datos.aprobadas, { fecha: DIA(5), clases: ahora, sinCubre: true }]), a = ver(dudosa, m);
+    assert.deepEqual([a.estado, a.evaluadas, a.combinada?.ahora, a.aprobadaAntes], ["aprobada", { clases: HASTA_7, corregida: false }, ahora, undefined]);
+    Object.assign(dudosa.datos, { aprobadas: q.datos.aprobadas, verdaderoFalso: true, verdaderoFalsoFecha: DIA(4) });
+    assert.deepEqual(ver(dudosa, m).evaluadas, { clases: HASTA_7, corregida: false }, "sin la marca de la evaluación");
+  }
+});
+
+test("de dos marcas del mismo tramo, se muestra la que dice qué se evaluó", () => {
+  const una = { fecha: DIA(9), evaluadas: HASTA_7, terminadas: RESTO };
+  for (const marcas of [[{ ...una, fecha: DIA(8), sinCubre: true }, una], [una, { ...una, fecha: DIA(8), sinCubre: true }]]) {
+    guardado.set(claveCombinada("a", "sa"), JSON.stringify({ marcas }));
+    assert.deepEqual(ver(COMPLETO(), tramo(hasta(10))).evaluadas.clases, HASTA_7);
+  }
+});
+
 test("la fecha es la del último paso; si falta alguna, la de hoy", () => {
   const q = COMPLETO();
   q.hechas[12] = { completos: PASOS, fechas: { leer: DIA(8), hacer: DIA(12) } };

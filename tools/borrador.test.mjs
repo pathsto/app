@@ -1064,3 +1064,13 @@ test("lo de una versión anterior que se recuperó en la de hoy sigue resuelto",
   a.sincroniza(n);
   assert.deepEqual([a.texto, a.aparte], ["", []]);
 });
+
+test("al seguir un borrador sin id, lo de antes queda resuelto en el nuevo, y si esa marca no entra lo escrito se guarda igual", () => {
+  for (const entra of [true, false]) {
+    const m = new Map([[K, JSON.stringify(con("de antes"))]]);
+    const guardado = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => { if (!entra && k.includes(":resuelto:")) throw new Error("lleno"); m.set(k, v); }, removeItem: (k) => void m.delete(k), claves: () => [...m.keys()] };
+    const p = borradorLocal(K, { guardado }), nuevo = p.editar({ ...p.leido(), ...con("de antes, y sigue") });
+    assert.deepEqual([JSON.parse(m.get(K)).frases[1], JSON.parse(m.get(K)).id], ["de antes, y sigue", nuevo.id]);
+    assert.deepEqual([...m].filter(([k]) => k.includes(":resuelto:")).map(([, v]) => JSON.parse(v).en), entra ? [nuevo.id] : []);
+  }
+});

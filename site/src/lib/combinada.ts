@@ -90,6 +90,16 @@ export function marcaDeHoy(m: TramoConEvaluacion, leer: LeerClase, datos: DatosE
 }
 
 /**
+ * Si el tramo está aprobado, y no solo las clases que cubre la evaluación: igual que en Mi avance (avance.ts). conserva: si ya lo
+ * aprobó por terminar sus clases (terminado.ts) o con una marca combinada que vale, también si después cumplió la evaluación de hoy.
+ */
+export function tramoAprobado(r: ReglaEvaluacion, m: TramoConEvaluacion | undefined, leer: LeerClase, datos: DatosEvaluacion, conserva: boolean): boolean {
+  if (conserva || aprobadaHistorica(datos) || aprobadaEntera(r, datos)) return true;
+  if (faltaParaAprobar(r, datos).length) return false;
+  return !r.clases?.length || (!!m && !!marcaDeHoy(m, leer, datos));
+}
+
+/**
  * Lo que consta de quien cumplió lo que pedía un programa: aprobó esa evaluación e hizo cada paso, con la fecha de lo último. Un paso
  * sin fecha, o una aprobación que no dice qué cubría, no alcanza: no se supone nada.
  */

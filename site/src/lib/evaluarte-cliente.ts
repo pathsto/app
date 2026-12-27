@@ -216,7 +216,8 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     for (const m of tramos) guardarCombinada(m.camino, m, claseLocal, { ...datos, desafios: [] });
     // Aprobó una evaluación que cubría menos y terminó las demás clases antes de que se ampliara: conserva el tramo.
     const delCamino = tramos.find((m) => m.camino === camino);
-    const combinada = delCamino && !aprobadaHistorica(datos) && faltaParaAprobar(regla, datos).length && !terminadoLocal(camino, materia).length ? combinadaQueVale(delCamino, combinadaLocal(camino, materia)) : undefined;
+    const conserva = delCamino && !aprobadaHistorica(datos) && !terminadoLocal(camino, materia).length ? combinadaQueVale(delCamino, combinadaLocal(camino, materia)) : undefined;
+    const combinada = faltaParaAprobar(regla, datos).length ? conserva : undefined;
     // Aprobó la prueba con otra versión: qué cubría, y que puede hacer la de hoy.
     const version = raiz.querySelector<HTMLElement>("#vf-version");
     if (version) {
@@ -242,7 +243,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     // Aprobó el tramo por terminar las clases, antes de que tuviera evaluación (terminado.ts): no le falta nada.
     const porClases = falta.length > 0 && terminadoLocal(camino, materia).length > 0;
     const listo = !falta.length || porClases;
-    if (combinada) estado.textContent = `${textoTramo(t, "evaluarte.tramo.historica", combinada.evaluadas)}. ${textoCombinada(t, combinada)}`;
+    if (combinada) estado.textContent = !combinada.evaluadas.length ? `${t("evaluarte.regla.cuenta")} ${t("evaluarte.regla.aprobadaAntes", { fecha: fecha(combinada.fecha) })}` : `${textoTramo(t, "evaluarte.tramo.historica", combinada.evaluadas)}. ${textoCombinada(t, combinada)}`;
     else if (historica) estado.textContent = historica.clases.length ? textoTramo(t, "evaluarte.tramo.historica", historica.clases) : t("evaluarte.regla.cuenta");
     else if (porClases) estado.textContent = t("evaluarte.regla.porClases");
     else if (!falta.length) estado.textContent = antes ? `${regla.clases?.length && !entera ? aprobada : t("evaluarte.regla.cuenta")} ${t("evaluarte.regla.aprobadaAntes", { fecha: fecha(antes.fecha) })}` : aprobada;
@@ -265,7 +266,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     estado.classList.toggle("ok", listo);
     // Que aprobar esas clases no aprueba el tramo no vale para quien ya lo tiene aprobado.
     const nota = raiz.querySelector<HTMLElement>("#regla .gufa-tramo");
-    if (nota) nota.hidden = conservaElTramo || !!combinada;
+    if (nota) nota.hidden = conservaElTramo || !!conserva;
     const intro = raiz.querySelector("#regla-intro");
     if (intro) intro.textContent = t(porClases || combinada ? "evaluarte.regla.introOpcional" : "evaluarte.regla.intro");
     // Quien ya aprobó lo ve primero, debajo del título; lo que falta va después de lo que se pide. Si pasa con la página

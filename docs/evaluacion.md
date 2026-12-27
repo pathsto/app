@@ -120,22 +120,23 @@ En ese tramo la evaluación tiene que decir siempre `clases`, también cuando se
 
 Quien aprueba una evaluación que cubre solo algunas clases y termina las demás que pide el tramo lo tiene aprobado. Si después esa evaluación se amplía, conserva el tramo y lo que habilita. No se da por aprobada la evaluación nueva: las páginas dicen qué se evaluó, qué se terminó y que hacer la nueva es opcional (`site/src/lib/combinada.ts`).
 
-- **La marca.** Apenas cumple las dos cosas, el navegador guarda en `gufa:<camino>:<tramo>/combinada` la fecha de lo último que hizo, las clases que cubría la evaluación y las demás que terminó. La escriben la página de la clase, las dos de la evaluación, la del camino y Mi avance. No se escribe si falta terminar una clase, o si una que se pide no está publicada. Las de profundizar no se piden ni se nombran cuando el camino tiene los niveles prendidos.
-- **Cuándo vale.** Solo si la evaluación de hoy cubre alguna clase que la anterior no cubría. Si la evaluación es la misma y se suma una clase al programa, esa clase falta, como siempre. Aprobar la evaluación nueva reemplaza lo que se muestra; desaprobarla no cambia nada.
+- **La marca.** Apenas cumple las dos cosas, el navegador guarda en `gufa:<camino>:<tramo>/combinada` la fecha de lo último que hizo, las clases que cubría la evaluación y las demás que terminó. La escriben la página de la clase, las dos de la evaluación, la del camino y Mi avance. No se escribe si falta terminar una clase, o si una que se pide no está publicada. Las de profundizar no se piden ni se nombran cuando el camino tiene los niveles prendidos: si afuera de la evaluación quedaban solo esas, alcanza con aprobarla. Si no está comprobado qué clases se evaluaron (`sinCubre`), la marca lo dice, y las páginas muestran el tramo aprobado sin nombrarlas.
+- **Cuándo vale.** Solo si la evaluación de hoy cubre alguna clase que la anterior no cubría. Si la evaluación es la misma y se suma una clase al programa, esa clase falta, como siempre. Y si se amplía después, la marca vale solo si tiene todas las clases que se pedían en ese momento. Aprobar la evaluación nueva cambia lo que se muestra y no quita el tramo, aunque hoy falte otra clase; desaprobarla no cambia nada.
 - **Sin la marca.** Si la primera visita es después del cambio, se recupera con lo guardado. Hace falta saber qué se pedía antes (`programas-historicos.json`) y que todo tenga fecha anterior al cambio: la aprobación de esa evaluación y cada paso de cada clase. Un paso sin fecha, o una aprobación que no dice qué cubría, no alcanza.
 - **Una pestaña vieja** que quedó abierta y termina después del cambio guarda la marca con esa fecha, y la marca no vale.
-- Es parte del avance: viaja con la llave y con el respaldo, y de dos iguales queda la más vieja.
+- Es parte del avance: viaja con la llave y con el respaldo, y de dos iguales queda la más vieja, también si la evidencia de que se cumplió antes llega después.
 
-**Al ampliar una evaluación**, el registro va en un segundo cambio, porque necesita la fecha en que el primero salió publicado:
+**Al ampliar una evaluación**, el registro va en un segundo cambio, porque necesita la fecha en que el primero salió publicado. Va una vez por cada camino que pide el tramo:
 
 ```bash
-# hasta: el campo «armado» de version.json del primer sitio con la evaluación ampliada. La carpeta es la del tramo como estaba antes.
+# hasta: cuándo el sitio empezó a dar la evaluación ampliada. El campo «armado» de version.json es de unos minutos antes: con
+# ese, quien terminó en ese rato pierde el tramo. La carpeta es la del tramo como estaba antes.
 node tools/programa-historico.mjs <carpeta del tramo> --camino ciberseguridad --hasta 2027-01-15T12:00:00Z
 ```
 
-Lleva `--con-niveles` si ese camino los tenía prendidos. Entre los dos cambios, quien ya tiene la marca conserva el tramo. Quien no la tiene lo ve en curso y lo recupera con el segundo. En ese rato también vale la marca de una pestaña vieja, y deja de valer con el segundo.
+Lleva `--con-niveles` si ese camino los tenía prendidos. Entre los dos cambios, quien ya tiene la marca conserva el tramo. Quien no la tiene lo ve en curso y lo recupera con el segundo. En ese rato también vale la marca de una pestaña vieja, o una a la que le faltaba una clase que se había sumado antes, y dejan de valer con el segundo.
 
-**Límite.** Fuera de Seguridad de agentes, un intento cuenta para la evaluación de hoy aunque cubriera menos. Si se amplía sin cambiar las casillas, quien aprobó la anterior tiene aprobada también la nueva, y esto no llega a hacer falta.
+**Límites.** La marca dice clases y no pasos: si una clase ganó un paso antes de ampliar la evaluación, la marca de antes vale igual. Fuera de Seguridad de agentes, un intento cuenta para la evaluación de hoy aunque cubriera menos. Si se amplía sin cambiar las casillas, quien aprobó la anterior tiene aprobada también la nueva, y esto no llega a hacer falta.
 
 Lo prueban `tools/combinada.test.mjs` y, en el navegador, `tools/probar-combinada.mjs`.
 

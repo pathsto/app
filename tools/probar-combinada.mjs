@@ -1,6 +1,6 @@
 // El aprobado combinado (docs/evaluacion.md): aprobar una evaluación que cubre las clases 1 a 7 y terminar las 8 a 15 aprueba el
-// tramo, y lo sigue aprobando cuando la evaluación se amplía. Arma cuatro sitios ficticios: el de antes («siete»), el ampliado a 10
-// y a 15 con la fecha del cambio en programas-historicos.json, y el ampliado a 15 recién publicado, sin esa fecha. Cada navegador
+// tramo, y lo sigue aprobando cuando la evaluación se amplía. Arma cinco sitios ficticios: el de antes («siete»), el ampliado a 10
+// y a 15 con la fecha del cambio en programas-historicos.json, y el ampliado a 15 recién publicado, sin esa fecha, también en otro camino. Cada navegador
 // elige cuál ve con la cookie «version», como cuando se publica. Los datos son inventados.
 // No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan. Uso: node tools/probar-combinada.mjs [motor] [carpeta]
 // carpeta: dónde armar los sitios, dentro del repo, y dejarlos; si ya están, los usa. Sirve para repetir la prueba.
@@ -34,11 +34,15 @@ try {
     caminoConAgentes(contenido(nombre), HASTA_7);
     if (clases) assert.deepEqual(ampliarConVersiones(contenido(nombre), clases).versiones.map((v) => v.clases), [HASTA_7, clases]);
   }
+  if (!armado) {
+    caminoConAgentes(contenido("otro"), HASTA_7, "otro");
+    ampliarConVersiones(contenido("otro"), LAS_15, true);
+  }
   // La entrada sale del contenido de antes, con el mismo comando que se usa de verdad.
   if (!armado) writeFileSync(historia, JSON.stringify({ [`${CAMINO}/${TRAMO}`]: [programaDe(join(contenido("siete"), "tramos", TRAMO), CAMBIO)] }));
   writeFileSync(nada, "{}");
   const sitios = {};
-  for (const [sitio, nombre, programas] of [["siete", "siete", nada], ["recien", "quince", nada], ["diez", "diez", historia], ["quince", "quince", historia]]) {
+  for (const [sitio, nombre, programas] of [["siete", "siete", nada], ["recien", "quince", nada], ["diez", "diez", historia], ["quince", "quince", historia], ["otro", "otro", nada]]) {
     sitios[sitio] = join(tmp, `dist-${sitio}`);
     if (existsSync(sitios[sitio])) continue;
     const env = { ...process.env, CONTENT_DIR: contenido(nombre), BASES: "tools/ejemplo-base", CAPSULAS: "", ATAJOS: "", PROGRAMAS_HISTORICOS: programas };
@@ -188,7 +192,42 @@ async function probar(navegador, base, pre, donde) {
   await ir(p, `${RUTA}evaluarte/`);
   await p.locator("#evaluarte-estado.ok").waitFor();
   assert.equal((await p.locator("#evaluarte-estado").textContent()).startsWith(t.clases), true, `${donde}: aprobó la nueva`);
-  assert.deepEqual(await leer(p, COMBINADA), marca, `${donde}: y la marca queda`);
+  assert.deepEqual((await leer(p, COMBINADA)).marcas.filter((m) => m.terminadas.length), marca.marcas, `${donde}: y la marca queda`);
+
+  // Aprobó la ampliada a 10 y después le falta la 15, que se sumó o cambió: lo que conservaba no se pierde por aprobar.
+  const nota = "#regla .gufa-tramo:visible", deHoy = { [APROBADA]: { marcas: [{ fecha: hace(1), clases: HASTA_10, prueba: { ...prueba, fecha: hace(1), cubre: HASTA_10, version: "2" } }] } };
+  const { [`gufa:${CAMINO}:${TRAMO}/15`]: _15, ...sinLa15 } = completo;
+  for (const [que, datos, estado] of [["con la marca", { ...sinLa15, ...deHoy, [COMBINADA]: marca }, "aprobada"], ["sin la marca", { ...sinLa15, ...deHoy }, "en-curso"]]) {
+    const q = await abrir("diez", datos);
+    await ir(q, `${RUTA}evaluarte/`);
+    await q.locator("#evaluarte-estado.ok").waitFor();
+    assert.equal(await q.locator(nota).count(), estado === "aprobada" ? 0 : 1, `${donde}, aprobó la de 1 a 10, ${que}: la nota de que no aprueba el tramo`);
+    await miAvance(q);
+    assert.ok(await q.locator(`.gufa-cuadro[data-id="${TRAMO}"]`).first().evaluate((x, e) => x.classList.contains(e), estado), `${donde}, aprobó la de 1 a 10, ${que}`);
+    await cerrar(q);
+  }
+
+  // En otro camino la evaluación que cubre todo no dice sus clases: las tres páginas dicen lo mismo, también antes de que esté la fecha.
+  const otra = await abrir("otro", Object.fromEntries(Object.entries({ ...completo, [COMBINADA]: marca }).map(([k, v]) => [k.replace(`gufa:${CAMINO}:`, "gufa:otro:"), v])));
+  await ir(otra, "otro/");
+  assert.ok(await otra.locator(`.gufa-camino-tramo[data-tramo="${TRAMO}"] .gufa-camino-tramo-hecho`).isVisible(), `${donde}, otro camino`);
+  await ir(otra, `otro/tramos/${TRAMO}/evaluarte/`);
+  await otra.locator("#evaluarte-estado").waitFor();
+  assert.equal(await otra.locator("#evaluarte-estado").textContent(), t.combinada(15), `${donde}, otro camino: Evaluarte`);
+  await miAvance(otra);
+  assert.ok((await otra.locator(`.gufa-cuadro[data-id="${TRAMO}"]`).first().getAttribute("aria-label")).includes(t.combinada(15)), `${donde}, otro camino: Mi avance`);
+  await cerrar(otra);
+  // Si otro camino pide el mismo tramo, Evaluarte mira la marca del suyo.
+  const dosCaminos = await abrir("quince", { ...evaluacion, [COMBINADA]: marca });
+  await dosCaminos.route(`**/${RUTA}evaluarte/`, async (ruta) => {
+    const r = await ruta.fetch(), html = await r.text();
+    await ruta.fulfill({ response: r, body: html.replace(/data-terminado="\[([^"]*)\]"/, (_, x) => `data-terminado="[${x.replace(/(camino(?:&quot;|&#34;):(?:&quot;|&#34;))\w+/, "$1primero")},${x}]"`) });
+  });
+  await ir(dosCaminos, `${RUTA}evaluarte/`);
+  await dosCaminos.locator("#evaluarte-estado.ok").waitFor();
+  assert.match(await dosCaminos.locator("#evaluarte").getAttribute("data-terminado"), /primero.*ciberseguridad/, `${donde}: los dos caminos`);
+  assert.equal(await dosCaminos.locator("#evaluarte-estado").textContent(), t.combinada(15), `${donde}: la marca de su camino`);
+  await cerrar(dosCaminos);
 
   // Una primera visita después del cambio, entrando por cada página: se recupera con lo guardado.
   for (const [cual, n, ruta] of [["diez", 10, `${CAMINO}/`], ["quince", 15, `${RUTA}evaluarte/`], ["quince", 15, "mi-avance/"]]) {

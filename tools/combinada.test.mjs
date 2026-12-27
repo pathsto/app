@@ -75,7 +75,7 @@ for (const [dice, nuevas, ahora] of [["de 7 a 10", hasta(10), hasta(10)], ["de 7
     entrar(q, tramo(HASTA_7));
     for (const m of [despues, { ...despues, ...HISTORIA }]) {
       const a = ver(q, m);
-      assert.deepEqual([a.estado, a.habilita, a.combinada, a.evaluadas], ["aprobada", true, { evaluadas: HASTA_7, terminadas: RESTO, ahora }, { clases: HASTA_7, corregida: false }]);
+      assert.deepEqual([a.estado, a.habilita, a.combinada, a.evaluadas], ["aprobada", true, { evaluadas: HASTA_7, terminadas: RESTO, ahora, fecha: DIA(9) }, { clases: HASTA_7, corregida: false }]);
       assert.deepEqual([a.tramo, a.clasesHechas], [undefined, 8], "no da por hecha ninguna clase de más");
       entrar(q, m);
       assert.equal(combinadaLocal("a", "sa").length, 1, "no guarda otra");
@@ -121,7 +121,7 @@ test("dos ampliaciones: de 7 a 10 y de 10 a 15", () => {
   const q = quien(con(RESTO, DIA(9)), [{ fecha: DIA(5), clases: HASTA_7 }, { fecha: DIA(22), clases: hasta(10) }]);
   entrar(q, { ...tramo(hasta(15)), ...dos });
   assert.deepEqual(combinadaLocal("a", "sa").map((m) => [m.fecha, m.evaluadas.length, m.terminadas.length]), [[DIA(22), 10, 5], [DIA(9), 7, 8]]);
-  assert.deepEqual(ver(q, { ...tramo(hasta(15)), ...dos }).combinada, { evaluadas: hasta(10), terminadas: hasta(15, 11), ahora: hasta(15) }, "dice la que más cubría");
+  assert.deepEqual(ver(q, { ...tramo(hasta(15)), ...dos }).combinada, { evaluadas: hasta(10), terminadas: hasta(15, 11), ahora: hasta(15), fecha: DIA(22) }, "dice la que más cubría");
 });
 
 test("viaja con la llave: dos dispositivos que se juntan después del cambio", () => {
@@ -141,7 +141,7 @@ test("viaja con la llave: dos dispositivos que se juntan después del cambio", (
 
 test("lo mal formado no aprueba nada", () => {
   const bien = { fecha: DIA(9), evaluadas: [1], terminadas: [2] };
-  assert.deepEqual(leerCombinada({ marcas: [bien, { ...bien, evaluadas: [] }, { ...bien, terminadas: undefined }, { ...bien, fecha: "x" }, null, 5] }), [bien]);
+  assert.deepEqual(leerCombinada({ marcas: [bien, { ...bien, evaluadas: [] }, { ...bien, terminadas: undefined }, { ...bien, terminadas: ["2"] }, { ...bien, fecha: "x" }, null, 5] }), [bien]);
   for (const x of [null, 5, "x", {}, { marcas: 1 }]) assert.deepEqual(leerCombinada(x), []);
 });
 
@@ -167,6 +167,8 @@ test("el registro de lo que se pedía sale del contenido de antes", (t) => {
   assert.deepEqual(programaDe(dir, CAMBIO), { hasta: CAMBIO, evaluadas: [1, 2], clases: { 3: PASOS, 4: PASOS } });
   assert.deepEqual(programaDe(dir, CAMBIO, true).clases, { 3: PASOS }, "con los niveles prendidos, sin las de profundizar");
   assert.throws(() => programaDe(dir, "2026-12-20"), /fecha con hora/);
+  armar({ clases: [1] }, [{ numero: 1 }, { numero: 2, nivel: "profundizar" }]);
+  assert.deepEqual(programaDe(dir, CAMBIO, true).clases, {}, "con la evaluación alcanzaba");
   armar({ clases: [1] }, [{ numero: 1 }, { numero: 2, carpeta: undefined }]);
   assert.throws(() => programaDe(dir, CAMBIO), /sin publicar \(2\)/);
   armar({}, [{ numero: 1 }]);
@@ -175,4 +177,100 @@ test("el registro de lo que se pedía sale del contenido de antes", (t) => {
   const archivo = join(dir, "h.json");
   writeFileSync(archivo, JSON.stringify({ "a/sa": HISTORIA.anteriores }));
   assert.deepEqual(programasHistoricos("a", "sa", archivo), HISTORIA.anteriores);
+});
+
+// Un tramo al que además se le sumó la clase 16.
+const con16 = (clases, mas = {}) => ({ ...tramo(clases, mas), clasesEnPrograma: 16, clases: hasta(16).map((n) => ({ id: id(n), numero: n, pasos: 2 })) });
+
+test("si faltaba una clase que se había sumado antes de ampliar, la marca de antes no vale", () => {
+  const q = COMPLETO(), pedia = (ns) => ({ anteriores: [{ hasta: CAMBIO, evaluadas: HASTA_7, clases: Object.fromEntries(ns.map((n) => [n, PASOS])) }] });
+  entrar(q, tramo(HASTA_7));
+  assert.equal(ver(q, con16(HASTA_7)).estado, "en-curso", "la evaluación es la misma y falta la 16");
+  for (const ahora of [hasta(10), hasta(16)]) {
+    assert.equal(ver(q, con16(ahora, pedia(hasta(16, 8)))).estado, "en-curso", "al ampliar no la recupera");
+    assert.equal(ver(q, con16(ahora, pedia(RESTO))).estado, "aprobada", "la 16 llegó junto con el cambio");
+  }
+  assert.equal(ver(q, tramo(hasta(10), pedia(hasta(14, 8)))).estado, "aprobada", "terminó una más de las que se pedían");
+});
+
+test("aprobar la evaluación nueva no saca el tramo que se conservaba", () => {
+  const q = COMPLETO();
+  entrar(q, tramo(HASTA_7));
+  const nueva = quien(q.hechas, [...q.datos.aprobadas, { fecha: DIA(25), clases: hasta(10) }]), a = ver(nueva, con16(hasta(10), HISTORIA));
+  assert.deepEqual([a.estado, a.habilita, a.evaluadas, a.combinada], ["aprobada", true, { clases: hasta(10), corregida: false }, undefined]);
+  // Sin la marca, le falta la 16.
+  guardado.clear();
+  assert.equal(ver(nueva, con16(hasta(10))).estado, "en-curso");
+});
+
+test("si con otro dispositivo se ve que cumplió antes, la marca toma esa fecha", () => {
+  const marcaCon = (dia) => entrar(quien(con(RESTO, DIA(9)), [{ fecha: DIA(dia), clases: HASTA_7 }]), tramo(HASTA_7)), m = { ...tramo(hasta(15)), ...HISTORIA };
+  marcaCon(21);
+  assert.equal(combinadaLocal("a", "sa")[0].fecha, DIA(21));
+  assert.equal(ver(COMPLETO(), m).estado, "en-curso");
+  entrar(COMPLETO(), m);
+  assert.deepEqual(combinadaLocal("a", "sa").map((x) => x.fecha), [DIA(9)]);
+  assert.equal(ver(COMPLETO(), m).estado, "aprobada");
+  marcaCon(21);
+  assert.equal(combinadaLocal("a", "sa")[0].fecha, DIA(9), "una más nueva no la cambia");
+});
+
+test("si afuera quedaban solo clases para profundizar, alcanzaba con la evaluación", () => {
+  const niveles = { profundizar: RESTO, conNiveles: true }, q = quien({}), anteriores = [{ hasta: CAMBIO, evaluadas: HASTA_7, clases: {} }];
+  assert.equal(ver(q, tramo(HASTA_7, niveles)).estado, "aprobada");
+  entrar(q, tramo(HASTA_7, niveles));
+  assert.deepEqual(combinadaLocal("a", "sa"), [{ fecha: DIA(5), evaluadas: HASTA_7, terminadas: [] }]);
+  assert.equal(ver(q, tramo(hasta(10), { ...niveles, anteriores })).estado, "aprobada");
+  guardado.clear();
+  entrar(q, tramo(hasta(10), { ...niveles, anteriores }));
+  assert.equal(ver(q, tramo(hasta(10), { ...niveles, anteriores })).estado, "aprobada", "y se recupera");
+  const t = crearTraductor("es", JSON.parse(readFileSync(new URL("../site/src/textos/es.json", import.meta.url), "utf8")));
+  assert.match(textoCombinada(t, { evaluadas: HASTA_7, terminadas: [], ahora: hasta(10) }), /^Después se amplió y ahora cubre las clases 1 a 10:/);
+});
+
+test("si no está comprobado qué se evaluó, conserva el tramo y no lo dice", () => {
+  const dias = (dia) => ({ fecha: DIA(dia), casillas: {}, confianza: [] });
+  for (const aprobadas of [[{ fecha: DIA(5), clases: HASTA_7, sinCubre: true }], [{ fecha: DIA(5), clases: hasta(5) }]]) {
+    guardado.clear();
+    const q = quien(con(RESTO, DIA(9)), aprobadas);
+    Object.assign(q.datos, { verdaderoFalso: true, verdaderoFalsoFecha: DIA(4), intentos: [dias(4)] });
+    entrar(q, tramo(HASTA_7));
+    assert.deepEqual(combinadaLocal("a", "sa"), [{ fecha: DIA(9), evaluadas: HASTA_7, terminadas: RESTO, sinCubre: true }]);
+    q.datos.verdaderoFalso = false;
+    const a = ver(q, tramo(hasta(10)));
+    assert.deepEqual([a.estado, a.evaluadas, a.aprobadaAntes], ["aprobada", { clases: [], corregida: false }, DIA(9)]);
+  }
+});
+
+test("la fecha es la del último paso; si falta alguna, la de hoy", () => {
+  const q = COMPLETO();
+  q.hechas[12] = { completos: PASOS, fechas: { leer: DIA(8), hacer: DIA(12) } };
+  entrar(q, tramo(HASTA_7));
+  assert.equal(combinadaLocal("a", "sa")[0].fecha, DIA(12));
+  guardado.clear();
+  const antes = Date.now();
+  entrar(quien({ ...con(RESTO, DIA(9)), 12: clase() }), tramo(HASTA_7));
+  assert.ok(Date.parse(combinadaLocal("a", "sa")[0].fecha) >= antes);
+});
+
+test("cuándo no se usa: justo en el cambio, con otra aprobación que ya conserva, o con una histórica", () => {
+  const m = { ...tramo(hasta(10)), ...HISTORIA }, poner = (fecha) => guardado.set(claveCombinada("a", "sa"), JSON.stringify({ marcas: [{ fecha, evaluadas: HASTA_7, terminadas: RESTO }] }));
+  poner(CAMBIO);
+  assert.equal(ver(COMPLETO(), m).estado, "en-curso");
+  poner(DIA(9));
+  const historica = quien(con(RESTO, DIA(9)), [{ fecha: DIA(5), clases: HASTA_7, historica: true }]), a = ver(historica, m);
+  assert.deepEqual([a.estado, a.combinada, a.evaluadas.corregida], ["aprobada", undefined, true]);
+  assert.equal(ver(quien({}, [{ fecha: DIA(5) }]), m).combinada, undefined, "aprobó el tramo entero");
+  guardado.clear();
+  entrar(historica, tramo(HASTA_7));
+  entrar(historica, m);
+  assert.equal(guardado.size, 0, "la histórica no guarda otra ni sirve para recuperar");
+  // Una clase que no tenía pasos no se puede comprobar.
+  entrar(COMPLETO(), { ...tramo(hasta(15)), anteriores: [{ ...HISTORIA.anteriores[0], clases: { ...HISTORIA.anteriores[0].clases, 15: [] } }] });
+  assert.equal(guardado.size, 0);
+  // Lo que cubre hoy, sin clases, es el tramo entero con las de profundizar.
+  poner(DIA(9));
+  const sin15 = tramo(undefined, { profundizar: [15], conNiveles: true });
+  sin15.clases = sin15.clases.filter((c) => c.numero !== 15);
+  assert.deepEqual(ver(COMPLETO(), sin15).combinada.ahora, hasta(15));
 });

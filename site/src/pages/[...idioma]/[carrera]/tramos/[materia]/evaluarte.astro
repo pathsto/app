@@ -87,7 +87,7 @@ const faltaLinks = {
     data-ambito={materia.ambito}
     data-materia={materia.id}
     data-antes={materia.ambito !== materia.carrera ? materia.carrera : undefined}
-    data-terminado={terminadosDe(materia)}
+    data-terminado={terminadosDe(materia, true)}
     data-camino={materia.carrera}
     data-version={materia.version}
     data-regla={regla ? JSON.stringify(regla) : undefined}

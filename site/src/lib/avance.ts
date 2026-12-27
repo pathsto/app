@@ -164,14 +164,17 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
         // Aprobó por terminar las clases, antes de que tuviera evaluación: sigue aprobada. Dice lo que cambió y todavía no hizo.
         const marca = programaAnterior(m, terminados(m.id), hecha);
         const anteriorSi = (aprobada: boolean) => (marca && faltaEvaluacion.length ? { ...marca, evaluacion: true as const } : marca && (!aprobada || marca.esenciales.length || marca.nuevas.length) ? marca : undefined);
-        const combinada = !historica && !marca && !entera && faltaEvaluacion.length ? combinadaQueVale(m, combinadas(m.id)) : undefined;
-        if (combinada) return [m.id, { aprobada: true, algo, ...cuentas, avisoPrueba: undefined, faltaEvaluacion: [], antes: undefined, anterior: undefined, desafios, tramo: undefined, evaluadas: { clases: combinada.evaluadas, corregida: false }, combinada }];
+        const conserva = !historica && !marca && !entera ? combinadaQueVale(m, combinadas(m.id)) : undefined;
+        const combinada = faltaEvaluacion.length ? conserva : undefined;
+        if (combinada) return [m.id, { aprobada: true, algo, ...cuentas, avisoPrueba: undefined, faltaEvaluacion: [], antes: combinada.evaluadas.length ? undefined : combinada.fecha, anterior: undefined, desafios, tramo: undefined, evaluadas: { clases: combinada.evaluadas, corregida: false }, combinada }];
         if (enTramo?.length && !entera) {
           // Las clases fuera del tramo se aprueban como siempre: todas publicadas y terminadas, sin las de profundizar.
           const resto = m.clases.filter((c) => !enTramo.includes(c.numero) && !profunda(c));
           const restoEnPrograma = m.clasesEnPrograma - new Set([...enTramo, ...(m.profundizar ?? [])]).size;
           const tramo = { clases: enTramo, aprobado: faltaEvaluacion.length === 0, restoTerminado: resto.length >= restoEnPrograma && resto.every(hecha), ...(restoEnPrograma > 0 ? {} : { sinResto: true as const }) };
           const aprobada = tramo.aprobado && tramo.restoTerminado;
+          // Ya lo conservaba y además aprobó la de hoy: aunque después se haya sumado una clase, no lo pierde por eso.
+          if (conserva && !aprobada) return [m.id, { aprobada: true, algo, ...cuentas, faltaEvaluacion: [], antes: undefined, anterior: undefined, desafios, tramo: undefined, evaluadas: { clases: enTramo, corregida: false } }];
           if (!historica || (aprobada && tramo.sinResto)) return [m.id, { aprobada: aprobada || !!marca, algo, ...cuentas, faltaEvaluacion, antes, anterior: anteriorSi(aprobada), desafios, tramo }];
         }
         // Lo que habilita y lo que se ve no cambian, pero la evaluación cuenta solo para las clases que cubría de verdad.

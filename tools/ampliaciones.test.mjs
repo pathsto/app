@@ -16,7 +16,7 @@ const hasta = (n, desde = 1) => Array.from({ length: n - desde + 1 }, (_, i) => 
 const AHORA = Date.parse(DIA(27)), PLAN = hasta(15);
 /** El mapa de versiones con esas clases (null, el tramo entero). */
 const mapa = (sin_version, ...clases) => ({ ...(clases.at(-1) ? { clases: clases.at(-1) } : {}), lista_posiciones: { sin_version, versiones: clases.map((c, i) => ({ version: String(i + 1), ...(c ? { clases: c } : {}) })) } });
-const entrada = (de, a, evaluadas, mas = {}) => ({ de, a, hasta: DIA(20), evaluadas, clases: {}, ...mas });
+const entrada = (de, a, evaluadas, mas = {}) => ({ de, a, ambito: "c", hasta: DIA(20), evaluadas, clases: {}, ...mas });
 const revisar = (ev, datos = {}, { clave = "c/t", caminos = ["c"], plan = PLAN } = {}) => revisarTramo({ ruta: "tramo.json", clave, ev, plan, caminos }, datos);
 const pasa = (r, avisos = []) => { assert.deepEqual([r.errores, r.sinRegistro], [[], []]); assert.equal(r.avisos.length, avisos.length, r.avisos.join("\n")); avisos.forEach((x, i) => assert.match(r.avisos[i], x)); };
 const falla = (r, ...que) => { const todos = [...r.errores, ...r.sinRegistro]; assert.equal(todos.length, que.length, todos.join("\n")); que.forEach((x, i) => assert.match(todos[i], x)); };
@@ -97,15 +97,18 @@ test("una entrada que no es de ninguna ampliación del mapa es un error, y la qu
   pasa(revisar(cambio, { "c/t": [suya] }));
   for (const mas of [{}, { provisoria: true }]) falla(revisar(ampliada, { "c/t": [{ ...espera, provisoria: undefined, ...mas }, suya] }), /de la versión 1 a la 2 .* hay que borrarla/);
   pasa(revisar(ampliada, { "c/t": [suya] }));
-  // Con la base sola no se sabe de quién es: avisa.
-  pasa(revisar(cambio, { "x/t": [espera] }, { caminos: null }), [/tiene en x\/t la ampliación de la versión 1 a la 2, .* Si es de este tramo, hay que borrarla en la app antes de publicar esto/]);
+  // Con la base sola también, si es de un tramo suyo. La de otro con el mismo id no se mira.
+  falla(revisar(cambio, { "x/t": [espera] }, { caminos: null }), /tiene en x\/t la ampliación de la versión 1 a la 2 .*hay que borrarla .* Va en la app, antes de publicar esto/);
+  pasa(revisar(cambio, { "x/t": [{ ...espera, ambito: "otra" }] }, { caminos: null }));
+  // Con los caminos a la vista, una que dice ser de otro lado es un error: la base sola no la vería.
+  falla(revisar(siete, { "c/t": [{ ...espera, ambito: "otra" }] }), /de un tramo de otra, y es de c/);
   for (const ev of [siete, mapa("1", HASTA_7, LAS_15)]) pasa(revisar(ev, { "x/t": [espera] }, { caminos: null }));
   // La de otro camino, si acá no se lo ve, no se mira. Sin mapa no hay de qué ser.
   pasa(revisar(cambio, { "x/t": [espera] }));
   falla(revisar({ lista: "lista.md" }, { "c/t": [espera] }), /no es ninguna de su mapa/);
   // La que ya nombraba todas puede esperar a una clase nueva, donde se exige que las diga siempre.
   const suyo = { clave: "ciberseguridad/seguridad-agentes", caminos: ["ciberseguridad"] };
-  pasa(revisar(mapa("1", LAS_15), { "ciberseguridad/seguridad-agentes": [entrada("1", "2", LAS_15)] }, suyo));
+  pasa(revisar(mapa("1", LAS_15), { "ciberseguridad/seguridad-agentes": [entrada("1", "2", LAS_15, { ambito: "ciberseguridad" })] }, suyo));
 });
 
 test("la que espera tiene que decir lo que el tramo pide hoy", () => {
@@ -126,7 +129,7 @@ test("un camino nuevo que suma un tramo ya ampliado: el error dice de dónde sal
 test("programas-historicos.json: lo que le falta a una entrada, y una repetida", () => {
   const bien = entrada("1", "2", [1]);
   assert.deepEqual(erroresDeProgramas({ "$comentario": "x", publicadas: { "c/t": [1] }, "c/t": [bien] }), []);
-  for (const mal of [{ de: undefined }, { a: undefined }, { evaluadas: [] }, { hasta: "ayer" }]) assert.match(erroresDeProgramas({ "c/t": [{ ...bien, ...mal }] })[0], /le falta de, a, evaluadas o hasta/);
+  for (const mal of [{ de: undefined }, { a: undefined }, { ambito: undefined }, { evaluadas: [] }, { hasta: "ayer" }]) assert.match(erroresDeProgramas({ "c/t": [{ ...bien, ...mal }] })[0], /le falta de, a, ambito, evaluadas o hasta/);
   assert.match(erroresDeProgramas({ "c/t": [bien, { ...bien, hasta: DIA(21) }] })[0], /está dos veces/);
   for (const clases of [undefined, null, [], { x: ["a"] }, { 3: "a" }, { 3: [1] }]) assert.match(erroresDeProgramas({ "c/t": [{ ...bien, clases }] })[0], /le falta clases/);
   assert.match(erroresDeProgramas({ publicadas: { "c/t": ["1"] } })[0], /van los números/);
@@ -157,7 +160,7 @@ test("las dos fechas: la provisoria va antes de ampliar, y la efectiva pide el s
 
   const sha = "a".repeat(40), sitio = { publicado: { repos: { "o/c": sha }, armado: DIA(22) }, repo: "o/c", commit: sha, ahora: AHORA };
   const lista = conEfectiva(con, clave, tramo, DIA(23), sitio);
-  assert.deepEqual(lista[clave], [{ de: "1", a: "2", hasta: DIA(23), evaluadas: HASTA_7, clases: e.clases }]);
+  assert.deepEqual(lista[clave], [{ de: "1", a: "2", ambito: AMBITO, hasta: DIA(23), evaluadas: HASTA_7, clases: e.clases }]);
   assert.deepEqual(errores(lista), { errores: [], avisos: [] });
   for (const [mas, fecha, error] of [
     [{ commit: "b".repeat(40) }, DIA(23), /el sitio salió con el commit a+ de o\/c, y la carpeta está en b+/],
@@ -187,7 +190,7 @@ test("el validador corta la publicación, y --borrador la deja en aviso solo por
   assert.equal(correr("--borrador")[0], 0);
   ampliarConVersiones(c, LAS_15);
   assert.match(correr("--borrador")[1], /error: .*falta en programas-historicos\.json/, "una ampliación sin su entrada no es un borrador");
-  writeFileSync(datos, JSON.stringify({ [`otro/${TRAMO}`]: [entrada("1", "2", HASTA_7)] }));
+  writeFileSync(datos, JSON.stringify({ [`otro/${TRAMO}`]: [entrada("1", "2", HASTA_7, { ambito: "otro" })] }));
   assert.equal(correr()[0], 0);
 });
 
@@ -324,6 +327,8 @@ test("un tramo de una base que piden dos caminos, con carpetas de verdad", (t) =
   // La base: el tramo del fixture, mudado. Los caminos lo piden con «desde».
   caminoConAgentes(caminos[0], HASTA_7, "uno");
   ampliarConVersiones(caminos[0], LAS_15);
+  const conTramo = join(dir, "con-tramo");
+  cpSync(caminos[0], conTramo, { recursive: true });
   cpSync(join(raiz, "tools/ejemplo-base"), b, { recursive: true });
   cpSync(join(caminos[0], "tramos", TRAMO), join(b, "materias", TRAMO), { recursive: true });
   renameSync(join(b, "materias", TRAMO, "tramo.json"), join(b, "materias", TRAMO, "materia.json"));
@@ -334,7 +339,7 @@ test("un tramo de una base que piden dos caminos, con carpetas de verdad", (t) =
   editar(join(caminos[1], "camino.json"), (c) => { c.id = "dos"; });
   const base = JSON.parse(readFileSync(join(b, "base.json"), "utf8")), ambito = base.id, bases = [{ dir: b, repo: "ejemplo/base", base }];
   editar(join(b, "base.json"), (x) => { (x.materias ?? x.tramos).push({ id: TRAMO, titulo: "Seguridad de agentes (ficticia)", requiere: [] }); });
-  const suya = entrada("1", "2", HASTA_7), k = (x) => `${x}/${TRAMO}`, dirs = caminos.map((x) => ({ dir: x })), sola = [{ dir: b }];
+  const suya = entrada("1", "2", HASTA_7, { ambito }), k = (x) => `${x}/${TRAMO}`, dirs = caminos.map((x) => ({ dir: x })), sola = [{ dir: b }];
   const errores = (cs, datos, solas = sola) => revisarAmpliaciones(cs, bases, solas, false, datos).errores.filter((x) => x.includes(TRAMO));
   assert.match(errores(dirs, {})[0], /en uno y en dos\. /);
   assert.match(errores(dirs, { [k("dos")]: [suya] })[0], /en uno\. /);
@@ -343,11 +348,54 @@ test("un tramo de una base que piden dos caminos, con carpetas de verdad", (t) =
   // La base sola, como la corre su repo: sin ninguna entrada no pasa, y con la de algún camino sí.
   assert.match(errores([], {})[0], /en cada camino que lo pide/);
   assert.deepEqual(errores([], { [k("uno")]: [suya] }), []);
+  // La ampliación ya salió y el tramo se muda del camino a la base. Con lo registrado antes de mudarlo, con lo de después y con una parte
+  // de cada cosa se puede publicar, en cualquier orden: el aviso dice qué cambiar, y la fecha queda.
+  const vieja = { ...suya, ambito: "uno" }, SE_MUDO = /de un tramo de (uno|comunes-ficticias), y este es de (uno|comunes-ficticias)\. Si es el mismo tramo, que se mudó, ahí va "ambito": "(uno|comunes-ficticias)", sin tocar la fecha/;
+  const mira = (cs, datos, solas = sola) => { const r = revisarAmpliaciones(cs, bases, solas, false, datos); return [r.errores.filter((x) => x.includes(TRAMO)), r.avisos.filter((x) => SE_MUDO.test(x)).length]; };
+  for (const [que, cs, solas, datos, avisos] of [
+    ["la base suma el tramo, con la app de antes", [], sola, { [k("uno")]: [vieja] }, 1],
+    ["el camino todavía lo tiene, con la app de antes", [{ dir: conTramo }], [], { [k("uno")]: [vieja] }, 0],
+    ["el camino todavía lo tiene, con la app cambiada", [{ dir: conTramo }], [], { [k("uno")]: [suya] }, 1],
+    ["el camino lo pide de la base, con la app de antes", dirs.slice(0, 1), [], { [k("uno")]: [vieja] }, 1],
+    ["todo cambiado", dirs.slice(0, 1), sola, { [k("uno")]: [suya] }, 0],
+  ]) assert.deepEqual(mira(cs, datos, solas), [[], avisos], que);
   // El registro del tramo quedó con la clave de cuando era del camino: ahí adentro nadie notaría la ampliación.
   const mudado = { publicadas: { [k("uno")]: HASTA_7 }, [k("uno")]: [suya], [k("dos")]: [suya] };
   assert.match(errores(dirs, mudado).join(), new RegExp(`«publicadas» nombra uno/${TRAMO}, y ese tramo ya no está ahí .* \\(${ambito}/${TRAMO}\\)`));
   assert.match(revisarAmpliaciones([], bases, sola, false, mudado).avisos.join(), /Si es el mismo tramo, que se mudó/);
   assert.deepEqual(errores(dirs, { ...mudado, publicadas: { [k(ambito)]: HASTA_7 } }), []);
+  // La ampliación está registrada y todavía no salió. Si la base cambia un paso, publica una clase o suma otra, lo dice ella sola.
+  const antes = join(dir, "antes"), b1 = join(dir, "b1"), enBase = join(b1, "materias", TRAMO), suTramo = join(enBase, "materia.json"), sinAmpliar = [{ dir: b1 }];
+  caminoConAgentes(antes, HASTA_7, "uno");
+  ampliarConVersiones(antes, HASTA_7);
+  cpSync(b, b1, { recursive: true });
+  rmSync(enBase, { recursive: true });
+  cpSync(join(antes, "tramos", TRAMO), enBase, { recursive: true });
+  renameSync(join(enBase, "tramo.json"), suTramo);
+  const deB1 = (datos) => errores([], datos, sinAmpliar);
+  const registradas = conProvisoria({}, k("uno"), enBase, DIA(20), { ahora: AHORA }), espera = registradas[k("uno")][0];
+  assert.equal(espera.ambito, ambito);
+  writeFileSync(datos, "{}");
+  execFileSync(process.execPath, [join(raiz, "tools/programa-historico.mjs"), enBase, "--camino", "uno", "--provisoria", DIA(20)], { env: { ...process.env, PROGRAMAS_HISTORICOS: datos }, stdio: "pipe" });
+  assert.deepEqual(JSON.parse(readFileSync(datos, "utf8")), registradas, "el comando escribe lo mismo: la clave es del camino, y el ámbito, de la base");
+  assert.deepEqual(deB1(registradas), []);
+  const pedida = JSON.parse(readFileSync(suTramo, "utf8")).clases.find((c) => c.carpeta && !HASTA_7.includes(c.numero)), suClase = join(enBase, "clases", pedida.carpeta, "clase.json"), clase = readFileSync(suClase, "utf8");
+  const YA_NO = /lo que pide hoy el tramo ya no es lo que dice: .* Va en la app, antes de publicar esto/;
+  editar(suClase, (c) => { c.pasos.splice(1, 0, { ...c.pasos[0], id: "un-paso-mas" }); });
+  assert.match(deB1(registradas).join(), YA_NO, "un paso más");
+  writeFileSync(datos, JSON.stringify(registradas));
+  const conCambio = spawnSync(process.execPath, [join(raiz, "tools/validar.mjs"), b1], { env: { ...process.env, BASES: b1, CAPSULAS: "", ATAJOS: "", PROGRAMAS_HISTORICOS: datos }, encoding: "utf8" });
+  assert.match(conCambio.stderr, YA_NO, "también el validador entero, como lo corre el CI de la base");
+  assert.equal(conCambio.status, 1);
+  writeFileSync(suClase, clase);
+  editar(suTramo, (t) => { delete t.clases.find((c) => c.numero === pedida.numero).carpeta; });
+  assert.match(deB1(registradas).join(), YA_NO, "una clase que ya no está publicada");
+  // Un camino puede tener los niveles prendidos y otro no: la base no lo sabe, y vale lo registrado de las dos formas.
+  editar(suTramo, (t) => { Object.assign(t.clases.find((c) => c.numero === pedida.numero), { carpeta: pedida.carpeta, nivel: "profundizar" }); });
+  for (const conNiveles of [true, false]) {
+    const r = revisarAmpliaciones([], bases, sinAmpliar, false, conProvisoria({}, k("uno"), enBase, DIA(20), { ahora: AHORA, conNiveles }));
+    assert.deepEqual([...r.errores, ...r.avisos].filter((x) => x.includes(TRAMO)), [], `con niveles: ${conNiveles}`);
+  }
   // El validador entero, con la base sola.
   writeFileSync(datos, "{}");
   const r = spawnSync(process.execPath, [join(raiz, "tools/validar.mjs"), b], { env: { ...process.env, BASES: b, CAPSULAS: "", ATAJOS: "", PROGRAMAS_HISTORICOS: datos }, encoding: "utf8" });

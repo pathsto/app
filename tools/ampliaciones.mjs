@@ -60,19 +60,25 @@ export function revisarTramo({ ruta, clave, ev, plan, caminos, pide }, datos) {
   const todas = ampliaciones(versiones, plan, exige), es = (e, t) => e.de === t.de && e.a === t.a && mismas(e.evaluadas, t.evaluadas);
   const deCamino = (c) => datos[`${c}/${tramo}`] ?? [];
   // Una entrada es de una ampliación del mapa o espera a la próxima. Otra no la cierra nadie, y dejaría gente en suspenso para siempre.
-  for (const c of caminos ?? []) for (const e of deCamino(c)) {
-    if (todas.some((t) => es(e, t))) continue;
+  // La base sola mira las que dicen ser de un tramo suyo, y no sabe si el camino tiene los niveles prendidos: vale de cualquiera de las dos formas.
+  const ambito = clave.split("/")[0], sola = !caminos;
+  const suyas = sola ? Object.entries(datos).filter(([k]) => k.endsWith(`/${tramo}`)).flatMap(([k, suyo]) => suyo.filter((e) => e.ambito === ambito || todas.some((t) => es(e, t))).map((e) => [k.slice(0, -tramo.length - 1), e])) : caminos.flatMap((c) => deCamino(c).map((e) => [c, e]));
+  for (const [c, e] of suyas) {
     const cual = `${ruta}: programas-historicos.json tiene en ${c}/${tramo} la ampliación de la versión ${e.de} a la ${e.a} (clases ${dice(e.evaluadas)})`;
-    if (!versiones.length || versiones.some((v) => v.version === e.a) || !proximas(versiones, plan, exige).some((t) => es(e, t))) errores.push(`${cual}, y no es ninguna de su mapa ni la que sigue: hay que borrarla y, si todavía se va a ampliar, registrarla de nuevo con node tools/programa-historico.mjs`);
+    if (todas.some((t) => es(e, t))) {
+      // El tramo se mudó, o se está por mudar. La fecha es la de cuando se amplió: borrarla y registrarla hoy daría por aprobado a quien terminó tarde.
+      if (e.ambito !== ambito) avisos.push(`${cual} de un tramo de ${e.ambito}, y este es de ${ambito}. Si es el mismo tramo, que se mudó, ahí va "ambito": "${ambito}", sin tocar la fecha ni lo demás`);
+      continue;
+    }
+    const antes = sola ? ". Va en la app, antes de publicar esto" : "";
+    if (e.ambito !== ambito) errores.push(`${cual} de un tramo de ${e.ambito}, y es de ${ambito}: hay que borrarla y registrarla de nuevo con node tools/programa-historico.mjs`);
+    else if (!versiones.length || versiones.some((v) => v.version === e.a) || !proximas(versiones, plan, exige).some((t) => es(e, t))) errores.push(`${cual}, y no es ninguna de su mapa ni la que sigue: hay que borrarla y, si todavía se va a ampliar, registrarla de nuevo con node tools/programa-historico.mjs${antes}`);
     else if (pide && claseYPasos(e.clases) !== claseYPasos(pide(c, e.evaluadas))) {
       // Después de ampliar ya no se nota, y quien no tiene la marca no recuperaría el tramo. Los niveles, al validar un camino solo, no se saben.
-      if (claseYPasos(e.clases) === claseYPasos(pide(c, e.evaluadas, true))) avisos.push(`${cual} con los niveles al revés que hoy en ese camino: si es así, antes de ampliar hay que borrarla y registrarla de nuevo, ${Object.keys(e.clases).length > Object.keys(pide(c, e.evaluadas)).length ? "con" : "sin"} --con-niveles`);
-      else errores.push(`${cual}, y lo que pide hoy el tramo ya no es lo que dice: hay que borrarla y, si todavía se va a ampliar, registrarla de nuevo con node tools/programa-historico.mjs`);
+      const alReves = claseYPasos(e.clases) === claseYPasos(pide(c, e.evaluadas, true));
+      if (alReves && !sola) avisos.push(`${cual} con los niveles al revés que hoy en ese camino: si es así, antes de ampliar hay que borrarla y registrarla de nuevo, ${Object.keys(e.clases).length > Object.keys(pide(c, e.evaluadas)).length ? "con" : "sin"} --con-niveles`);
+      else if (!alReves) errores.push(`${cual}, y lo que pide hoy el tramo ya no es lo que dice: hay que borrarla y, si todavía se va a ampliar, registrarla de nuevo con node tools/programa-historico.mjs${antes}`);
     }
-  }
-  // Una base sola no sabe si esa entrada es de su tramo o de otro con el mismo id. Con los caminos, sería un error.
-  if (!caminos) for (const [k, e] of Object.entries(datos).filter(([k]) => k.endsWith(`/${tramo}`)).flatMap(([k, es]) => es.map((e) => [k, e]))) {
-    if (versiones.length && !todas.some((t) => es(e, t)) && !proximas(versiones, plan, exige).some((t) => es(e, t))) avisos.push(`${ruta}: programas-historicos.json tiene en ${k} la ampliación de la versión ${e.de} a la ${e.a}, y no es ninguna de este mapa ni la que sigue. Si es de este tramo, hay que borrarla en la app antes de publicar esto`);
   }
   if (!versiones.length) {
     if (registro && !(ev.clases?.length && mismas(ev.clases, registro))) errores.push(`${ruta}: la evaluación publicada cubre las clases ${dice(registro)} y esta, ${ev.clases?.length ? `las clases ${dice(ev.clases)}` : "el tramo entero"}; falta ${mapa}, que diga las dos`);
@@ -113,7 +119,7 @@ export function erroresDeProgramas(datos) {
       continue;
     }
     for (const e of x) {
-      if (!e.de || !e.a || !numeros(e.evaluadas) || !Number.isFinite(Date.parse(e.hasta))) errores.push(`${donde}: ${clave}: a una entrada le falta de, a, evaluadas o hasta`);
+      if (!e.de || !e.a || !e.ambito || !numeros(e.evaluadas) || !Number.isFinite(Date.parse(e.hasta))) errores.push(`${donde}: ${clave}: a una entrada le falta de, a, ambito, evaluadas o hasta`);
       const { clases } = e;
       if (!clases || typeof clases !== "object" || Array.isArray(clases) || !Object.entries(clases).every(([n, pasos]) => /^[1-9]\d*$/.test(n) && Array.isArray(pasos) && pasos.every((x) => typeof x === "string"))) errores.push(`${donde}: ${clave}: a una entrada le falta clases, lo demás que pedía el tramo: número de clase → los ids de sus pasos`);
       if (x.some((y) => y !== e && y.de === e.de && y.a === e.a)) errores.push(`${donde}: ${clave}: la ampliación de la ${e.de} a la ${e.a} está dos veces`);
@@ -144,7 +150,7 @@ export function revisarAmpliaciones(caminos, bases, soloBases = [], borrador = f
   if (errores.length) return { errores, avisos };
   for (const { camino, loDemas: suyo, ...t } of [...caminos, ...soloBases].flatMap((x) => tramosDe(x, bases))) {
     // Con los caminos a la vista, un tramo de la base que ninguno pide no necesita entradas. Con la base sola no se sabe.
-    const ya = tramos.get(t.clave) ?? { ...t, caminos: caminos.length ? [] : null, por: {}, pide: (c, ...x) => ya.por[c](...x) };
+    const ya = tramos.get(t.clave) ?? { ...t, caminos: caminos.length ? [] : null, por: {}, pide: (c, ...x) => (ya.por[c] ?? suyo)(...x) };
     if (camino) {
       ya.caminos.push(camino);
       ya.por[camino] = suyo;

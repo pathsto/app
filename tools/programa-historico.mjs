@@ -36,11 +36,14 @@ export function fechaPasada(opcion, x, ahora) {
   if (Date.parse(x) > ahora) throw new Error(`--${opcion} no puede ser una fecha futura: ${x}`);
 }
 
+/** El id del camino o de la base donde está escrito un tramo. Vacío si la carpeta no es de ninguno. */
+const ambitoDe = (dir) => { const raiz = dirname(dirname(resolve(dir))), plan = join(raiz, planDeCamino(raiz) ?? "base.json"); return existsSync(plan) ? leer(plan).id : ""; };
+
 /**
  * Qué pide el tramo de esa carpeta, por cada evaluación parcial suya que deja de alcanzar si la próxima versión amplía: casi siempre
  * una, la de hoy, que va última. Tira si la de hoy no dice qué clases cubre o si no tiene versiones. ambito: el del tramo.
  */
-export function programasDe(dir, hasta, conNiveles = false, ambito = "") {
+export function programasDe(dir, hasta, conNiveles = false, ambito = ambitoDe(dir)) {
   if (!esFecha(hasta)) throw new Error(`va una fecha con hora en UTC, como 2026-12-27T04:42:03Z: ${hasta}`);
   const { id = "", clases, evaluacion } = leer(join(dir, archivoTramo(dir))), cubre = [...(evaluacion?.clases ?? [])].sort((x, y) => x - y);
   if (!cubre.length) throw new Error(`${dir}: su evaluación no cubría solo algunas clases`);
@@ -50,7 +53,7 @@ export function programasDe(dir, hasta, conNiveles = false, ambito = "") {
   if (ampliaciones(versiones, plan, exige).some(son)) throw new Error(`${dir}: esas clases ya se ampliaron una vez y se volvió atrás; no se pueden ampliar de nuevo (docs/evaluacion.md, «Ampliar una evaluación»)`);
   const van = proximas(versiones, plan, exige), deHoy = van.find(son);
   if (!deHoy) throw new Error(`${dir}: su evaluación cubría el tramo entero: esa aprobación se conserva sola y no hace falta registrar nada`);
-  return [...van.filter((x) => !son(x)), deHoy].map((x) => ({ de: x.de, a: x.a, hasta, evaluadas: x.evaluadas, clases: loDemas(dir, clases, x.evaluadas, conNiveles) }));
+  return [...van.filter((x) => !son(x)), deHoy].map((x) => ({ de: x.de, a: x.a, ambito, hasta, evaluadas: x.evaluadas, clases: loDemas(dir, clases, x.evaluadas, conNiveles) }));
 }
 
 /** La de la evaluación de hoy. */
@@ -61,7 +64,7 @@ export function conProvisoria(todos, clave, dir, fecha, { conNiveles = false, am
   fechaPasada("provisoria", fecha, ahora);
   const ya = todos[clave] ?? [], van = programasDe(dir, fecha, conNiveles, ambito), nuevas = van.filter((x) => !ya.some((e) => e.de === x.de && e.a === x.a));
   if (!nuevas.length) throw new Error(`${clave} ya tiene la ampliación de la versión ${van.at(-1).de} a la ${van.at(-1).a}`);
-  return { ...todos, [clave]: [...ya, ...nuevas.map(({ de, a, hasta, ...x }) => ({ de, a, hasta, provisoria: true, ...x }))] };
+  return { ...todos, [clave]: [...ya, ...nuevas.map(({ de, a, ambito: suyo, hasta, ...x }) => ({ de, a, ambito: suyo, hasta, provisoria: true, ...x }))] };
 }
 
 /**

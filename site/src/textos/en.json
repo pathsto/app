@@ -655,13 +655,13 @@
       "vaciar": "Clear the checklist",
       "aparte": {
         "deOtro": {
-          "vacia": "You cleared this checklist, and another device had changes that hadn’t arrived yet. They were saved separately: you can restore them or discard them. If you discard them, they’re deleted.",
-          "escrita": "You cleared this checklist, and another device had changes that hadn’t arrived yet. They were saved separately. If you restore them, what’s in the checklist now is set aside instead; if you discard them, they’re deleted.",
+          "vacia": "There were other changes in this checklist. They were saved separately: you can restore them or discard them. If you discard them, they’re deleted.",
+          "escrita": "There were other changes in this checklist. They were saved separately. If you restore them, what’s in the checklist now is set aside instead; if you discard them, they’re deleted.",
           "poner": "Restore those changes",
           "descartar": "Discard them"
         },
         "cambiado": {
-          "texto": "You restored the changes from the other device. What was in the checklist was saved separately: you can put it back or discard it. If you discard it, it’s deleted.",
+          "texto": "You restored those changes. What was in the checklist was saved separately: you can put it back or discard it. If you discard it, it’s deleted.",
           "poner": "Go back to what was there",
           "descartar": "Discard it"
         }

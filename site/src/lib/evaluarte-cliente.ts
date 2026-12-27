@@ -378,7 +378,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       return guardo;
     };
 
-    // Lo que quedó aparte: cambios de otro dispositivo que no habían llegado al vaciar, o lo que había en la lista al recuperarlos.
+    // Lo que quedó aparte: cambios que no se habían visto al vaciar o al escribir, de otro dispositivo o de otra pestaña, o lo que había en la lista al recuperarlos. El aviso no dice de dónde vienen: puede leerse en el mismo dispositivo que los hizo.
     const cajaApartes = lista.querySelector<HTMLElement>("#lista-apartes")!;
     const resolver = (hacer: () => void) => {
       guardado.textContent = "";

@@ -179,6 +179,20 @@ async function probar(navegador, pre, width, caso) {
   await ver(B, "del respaldo, en el otro", "del respaldo");
   await ver(A, "del respaldo, después de sincronizar", "del respaldo");
 
+  // Con la lista abierta en dos pestañas y sin vaciar nada, lo que una no había visto también queda aparte.
+  const otra = await A.context().newPage();
+  otra.on("pageerror", (e) => errores.push(e.message));
+  await otra.goto(A.url());
+  await frase(otra).focus();
+  await frase(A).fill("de la primera pestaña");
+  await otra.bringToFront();
+  await frase(otra).press("End");
+  await frase(otra).pressSequentially("!");
+  assert.equal(await frase(otra).inputValue(), "del respaldo!", `${caso}: dos pestañas`);
+  assert.deepEqual(await otra.locator("#lista-apartes .gufa-aparte > p:first-child").allTextContents(), [dice.deOtro.escrita], `${caso}: dos pestañas, el aviso`);
+  // El respaldo traía elegido el caso: también se ve.
+  assert.equal(await otra.locator("#lista-apartes li").last().textContent(), "de la primera pestaña", `${caso}: dos pestañas, lo que está aparte`);
+
   assert.deepEqual(errores, [], caso);
   await Promise.all([A, B].map((p) => p.context().close()));
   console.log(`ok ${caso}: un borrador vaciado no vuelve, y lo que no se había visto queda aparte`);

@@ -2,6 +2,7 @@
 // Cada dispositivo es un localStorage ficticio; el servidor, el último avance que se subió. Sin API ni datos de nadie.
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { borradorLocal, esAparte, leerBorrador, restaurarBorradores, sinNada, VACIO } from "../site/src/lib/borrador.ts";
 import { avanceDe, firma, juntar, juntarArchivo } from "../site/src/lib/llevar.ts";
 
@@ -444,6 +445,20 @@ test("restaurar otra vez el mismo archivo, después de borrar todo a mano, es ot
   otra.sincroniza(n);
   calma(n, c, otra);
   assert.deepEqual([c.texto, otra.texto], ["del archivo", "del archivo"]);
+});
+
+test("los avisos no dicen de dónde vienen los cambios ni que se vació la lista: puede no ser así", () => {
+  const de = (i) => { const { deOtro, cambiado } = JSON.parse(readFileSync(new URL(`../site/src/textos/${i}.json`, import.meta.url), "utf8")).evaluarte.lista.aparte; return [deOtro.vacia, deOtro.escrita, cambiado.texto]; };
+  assert.deepEqual(de("es"), [
+    "Había otros cambios en esta lista. Quedaron guardados aparte: podés recuperarlos o descartarlos. Si los descartás, se borran.",
+    "Había otros cambios en esta lista. Quedaron guardados aparte. Si los recuperás, lo que hay ahora en la lista pasa a quedar aparte; si los descartás, se borran.",
+    "Recuperaste esos cambios. Lo que había en la lista quedó guardado aparte: podés volver a ponerlo o descartarlo. Si lo descartás, se borra.",
+  ]);
+  assert.deepEqual(de("en"), [
+    "There were other changes in this checklist. They were saved separately: you can restore them or discard them. If you discard them, they’re deleted.",
+    "There were other changes in this checklist. They were saved separately. If you restore them, what’s in the checklist now is set aside instead; if you discard them, they’re deleted.",
+    "You restored those changes. What was in the checklist was saved separately: you can put it back or discard it. If you discard it, it’s deleted.",
+  ]);
 });
 
 test("restaurar un archivo no tapa las casillas guardadas antes de que hubiera borradores", () => {

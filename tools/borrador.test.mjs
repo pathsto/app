@@ -833,6 +833,31 @@ test("entre versiones: lo que ya se vació o se guardó en la nueva con un sitio
   }
 });
 
+test("entre versiones: uno sin id que se estaba viendo queda aparte si de otro dispositivo llega el de la versión nueva", () => {
+  for (const enLaDos of [VACIO, con("de a en la 2")]) for (const luego of ["descarta", "recupera"]) for (const [orden, en] of ORDENES) {
+    const n = nube(), a = conVersiones({ [K2]: JSON.stringify(enLaDos) }), b = conVersiones({ [K]: JSON.stringify(con("vivo de b")) });
+    assert.deepEqual(b.ve, ["vivo de b", []]);
+    calma(n, ...en(a, b));
+    const suya = enLaDos.frases[1] ?? "";
+    for (const d of [a, b]) assert.deepEqual(d.ve, [suya, ["vivo de b"]], orden);
+    b.abrir(2).escribe("n");
+    calma(n, ...en(a, b));
+    assert.deepEqual(b.ve, ["n", ["vivo de b"]], "sigue aparte después de escribir");
+    const x = b.abrir(2), i = x.p.apartes().findIndex((y) => y.borrador.frases[1] === "vivo de b");
+    luego === "descarta" ? x.p.descartar(x.p.apartes()[i]) : x.p.recuperar(x.p.apartes()[i], x.ve);
+    calma(n, ...en(a, b));
+    assert.deepEqual(b.ve, luego === "descarta" ? ["n", []] : ["vivo de b", ["n"]]);
+  }
+  // Si a ya lo había pasado, o tenía uno que lo incluye, no reaparece.
+  for (const texto of ["hola", "hola, y más"]) for (const [orden, en] of ORDENES) {
+    const n = nube(), a = conVersiones({ [K]: JSON.stringify(con(texto)), [K2]: JSON.stringify(VACIO) }), b = conVersiones({ [K]: JSON.stringify(con("hola")) });
+    calma(n, ...en(a, b));
+    a.abrir(2).escribe("n");
+    calma(n, ...en(a, b));
+    for (const d of [a, b]) assert.deepEqual(d.ve, ["n", []], `${texto} ${orden}`);
+  }
+});
+
 test("entre versiones: lo que dejó ese sitio en el servidor se marca al bajarlo, y solo el de la anterior", () => {
   const n = { avance: { [K]: JSON.stringify(con("uno")), [K2]: JSON.stringify(con("lo corregí")) } }, a = conVersiones();
   a.abrir(2).escribe("de a");

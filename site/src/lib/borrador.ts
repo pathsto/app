@@ -225,7 +225,10 @@ export function ordenarBorradores(junto: Avance, local: Avance, remoto: Avance):
     const m = RE_PROPIA.exec(k), l = m ? { base: m[1], version: m[3] } : RE_BORRADOR.test(k) ? listaDe(k) : undefined;
     if (l) listas.set(`${l.base} ${l.version}`, l);
   }
-  for (const lado of [local, remoto]) marcarPasados(junto, lado);
+  for (const [lado, otro] of [[local, remoto], [remoto, local]]) {
+    marcarPasados(junto, lado);
+    apartarTapados(junto, lado, otro);
+  }
   for (const l of listas.values()) {
     const clave = claveBorrador(l), lado = (x: Avance) => (clave in x ? { texto: x[clave], b: leerBorrador(leer(x[clave])) } : undefined);
     const L = lado(local), R = lado(remoto), deLosDos = [L, R].flatMap((x) => (x ? [x.b] : []));
@@ -281,6 +284,21 @@ function marcarPasados(junto: Avance, lado: Avance): void {
   const viejos = suyas.filter((k) => RE_BORRADOR.test(k)).map((k) => ({ l: listaDe(k), b: leerBorrador(leer(lado[k])) })).filter(({ l, b }) => !b.id && !conMarcas.has(l.base));
   // La del borrador sin número es la primera; las otras se numeran en orden.
   for (const { l, b } of viejos) if (!sinNada(b) && viejos.some((x) => x.l.base === l.base && Number(x.l.version) > Number(l.version))) junto[claveDe(l, "resuelto", nombreAparte(b))] ??= JSON.stringify({ ...alcanceDe(b), paso: true });
+}
+
+/**
+ * Un borrador sin id que en su lado era el último, cuando del otro llega el de una versión posterior: la página pasa a mostrar ese, así
+ * que queda aparte. Si el otro lado ya lo tenía, lo dicen sus marcas; si tenía uno que lo incluye, es una copia anterior de ese.
+ */
+function apartarTapados(junto: Avance, lado: Avance, otro: Avance): void {
+  const posterior = (x: Avance, l: Lista) => Object.keys(x).some((k) => RE_BORRADOR.test(k) && listaDe(k).base === l.base && Number(listaDe(k).version) > Number(l.version));
+  for (const k of Object.keys(lado)) {
+    if (!RE_BORRADOR.test(k)) continue;
+    const l = listaDe(k), b = leerBorrador(leer(lado[k])), suyo = k in otro ? leerBorrador(leer(otro[k])) : undefined;
+    if (b.id || sinNada(b) || posterior(lado, l) || !posterior(otro, l) || (suyo && huellaDe(suyo) === huellaDe(b))) continue;
+    if (suyo && incluye(suyo, b)) junto[claveDe(l, "resuelto", nombreAparte(b))] ??= JSON.stringify({ ...alcanceDe(b), paso: true });
+    else junto[claveDe(l, "aparte", nombreAparte(b))] ??= JSON.stringify({ de: "otro", borrador: b });
+  }
 }
 
 const deListaVieja = (texto: string | undefined): Borrador | null => {
@@ -407,8 +425,8 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
   const deLaLista = (lista: Lista): Aparte | undefined => {
     const clave = claveBorrador(lista), b = leerBorrador(leer(guardado.getItem(clave)));
     if (sinNada(b) || viejoRestaurado(b)) return undefined;
-    const { vaciados, resueltos } = de(lista);
-    if ((!b.id && !vaciados.size && !resueltos.length && !conMarcas(lista)) || resueltos.some((x) => cubre(x, b)) || queEs(b, vaciados) === "anterior") return undefined;
+    const { vaciados, resueltos, apartes } = de(lista), h = huellaDe(b);
+    if ((!b.id && !vaciados.size && !resueltos.length && !apartes.some((a) => huellaDe(a.borrador) === h) && !conMarcas(lista)) || resueltos.some((x) => cubre(x, b)) || queEs(b, vaciados) === "anterior") return undefined;
     return { clave: `${clave}#${nombreAparte(b)}`, de: "otro", vaciada: sinVerlo(b, vaciados), borrador: b };
   };
   /**

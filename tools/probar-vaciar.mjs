@@ -18,6 +18,8 @@ const srv = createServer((req, res) => {
   let f = join(sitio, decodeURIComponent(new URL(req.url, "http://x").pathname));
   if (f.startsWith(sitio) && existsSync(f) && statSync(f).isDirectory()) f = join(f, "index.html");
   if (!f.startsWith(sitio) || !existsSync(f)) return res.writeHead(404).end();
+  // Con esta cookie, el sitio ya publicó otra versión de la evaluación, con las mismas casillas.
+  if (/version=2/.test(req.headers.cookie) && f.endsWith("evaluarte/index.html")) return res.writeHead(200, { "content-type": TIPOS[".html"], "cache-control": "no-store" }).end(conDosVersiones(readFileSync(f, "utf8")));
   res.writeHead(200, { "content-type": TIPOS[extname(f)] ?? "application/octet-stream", "cache-control": "no-store" });
   createReadStream(f).pipe(res);
 });
@@ -27,7 +29,7 @@ try {
   for (const motor of [chromium, webkit].filter((m) => !soloMotor || m.name() === soloMotor)) {
     const navegador = await motor.launch();
     try {
-      await Promise.all([["", 390], ["/en", 1280]].flatMap(([pre, ancho]) => [probar, probarSinEspacio].map((f) => f(navegador, pre, ancho, `${motor.name()} ${pre ? "en" : "es"} ${ancho}px`))));
+      await Promise.all([["", 390], ["/en", 1280]].flatMap(([pre, ancho]) => [probar, probarSinEspacio, probarVersiones].map((f) => f(navegador, pre, ancho, `${motor.name()} ${pre ? "en" : "es"} ${ancho}px`))));
     } finally {
       await navegador.close();
     }
@@ -36,7 +38,18 @@ try {
   srv.close();
 }
 
-/** Lo que usan las dos pruebas: dos navegadores que comparten una API de mentira. */
+/** La página de Evaluarte cuando la evaluación pasó de la versión 1 a la 2. */
+function conDosVersiones(html) {
+  const cambiada = html.replace(/data-regla="([^"]*)"/, (_, x) => {
+    const regla = JSON.parse(x.replace(/&(?:quot|#34);/g, '"').replaceAll("&amp;", "&")), total = html.match(/data-casilla="/g).length;
+    const v = (version) => ({ version, ids: Array.from({ length: total }, (_, i) => `c${String(i + 1).padStart(2, "0")}`), criterios: regla.criterios, esenciales: regla.esenciales, pares: regla.pares });
+    return `data-regla="${JSON.stringify({ ...regla, posiciones: { sin_version: "1", versiones: [v("1"), v("2")] } }).replaceAll("&", "&amp;").replaceAll('"', "&quot;")}"`;
+  });
+  assert.notEqual(cambiada, html, "la página trae la regla");
+  return cambiada;
+}
+
+/** Lo que usan las tres pruebas: dos navegadores que comparten una API de mentira. */
 function ayudas(navegador, pre, width, caso) {
   const textos = JSON.parse(readFileSync(join(raiz, `site/src/textos/${pre ? "en" : "es"}.json`), "utf8"));
   const dice = textos.evaluarte.lista.aparte, avisos = textos.evaluarte.lista, errores = [], atender = apiFalsa(base);
@@ -265,6 +278,63 @@ async function probar(navegador, pre, width, caso) {
   assert.deepEqual(errores, [], caso);
   await Promise.all([A, B].map((p) => p.context().close()));
   console.log(`ok ${caso}: un borrador vaciado no vuelve, y lo que no se había visto queda aparte`);
+}
+
+/**
+ * La evaluación cambia de versión con un borrador a medio escribir en los dos. Lo que A vio y vació, guardó o siguió en la nueva no
+ * vuelve; lo que B había escrito en la anterior se ve aparte en los dos.
+ */
+async function probarVersiones(navegador, pre, width, caso) {
+  for (const que of ["vaciar", "guardar", "seguir"]) {
+    const { dice, errores, abrir, sincronizar, frase, ver, boton } = ayudas(navegador, pre, width, `${caso}, ${que}`);
+    const [A, B] = await Promise.all([abrir(), abrir()]);
+    await A.locator("#lista-caso").selectOption("A");
+    await frase(A).fill("hola");
+    await crear(A);
+    const llave = await A.evaluate(() => localStorage.getItem("gufa-llave"));
+    await B.evaluate((x) => localStorage.setItem("gufa-llave", x), llave);
+    await sincronizar(B);
+    await frase(B).fill("hola, y lo de b");
+    // Los dos pasan a la versión nueva sin conexión: siguen con lo suyo.
+    for (const p of [A, B]) {
+      await p.evaluate(() => localStorage.removeItem("gufa-llave"));
+      await p.context().addCookies([{ name: "version", value: "2", url: base }]);
+      await p.reload();
+    }
+    await ver(A, "pasa a la versión nueva", "hola");
+    await ver(B, "pasa a la versión nueva", "hola, y lo de b");
+    assert.ok(await A.evaluate((k) => localStorage.getItem(k) && !localStorage.getItem(`${k}:2`), `${BASE}:borrador`), `${caso}: todavía es el de la anterior`);
+    if (que === "vaciar") await A.locator("#lista-vaciar").click();
+    else if (que === "guardar") await A.locator("#lista-guardar").click();
+    else await frase(A).fill("hola, de a");
+    await frase(A).blur();
+    for (const p of [A, B]) await p.evaluate((x) => localStorage.setItem("gufa-llave", x), llave);
+    for (const p of [A, B, A, B]) await sincronizar(p);
+    const suya = que === "seguir" ? "hola, de a" : "", aviso = que === "vaciar" ? dice.vaciada.vacia : dice.deOtro[suya ? "escrita" : "vacia"];
+    // El caso elegido también se lista, antes de la frase.
+    const apartes = async (p) => p.locator("#lista-apartes .gufa-aparte").evaluateAll((xs) => xs.map((x) => [x.querySelector("p").textContent, x.querySelector("li:last-child").textContent]));
+    for (const p of [A, B]) {
+      await p.waitForFunction((x) => document.querySelector('[data-frase="0"]').value === x && document.querySelector("#lista-apartes .gufa-aparte"), suya);
+      assert.deepEqual(await apartes(p), [[aviso, "hola, y lo de b"]], `${caso}, ${que}: aparte`);
+    }
+    // En uno se recupera y en el otro se ve; al vaciarlo no queda nada en ninguno.
+    if (que === "seguir") await boton(B, dice.deOtro.descartar).click();
+    else {
+      await boton(B, dice.deOtro.poner).click();
+      await ver(B, "recuperado", "hola, y lo de b");
+    }
+    for (const p of [B, A, B, A]) await sincronizar(p);
+    await ver(A, "resuelto en el otro", suya || "hola, y lo de b");
+    await A.locator("#lista-vaciar").click();
+    for (const p of [A, B, A, B]) await sincronizar(p);
+    for (const p of [A, B]) {
+      await p.reload();
+      await ver(p, "vaciado, al recargar", "");
+    }
+    assert.deepEqual(errores, [], caso);
+    await Promise.all([A, B].map((p) => p.context().close()));
+  }
+  console.log(`ok ${caso}: al cambiar de versión, lo vaciado no vuelve y lo que no se había visto queda aparte`);
 }
 
 /** Crea la copia en el servidor con el botón de Mi avance, en otra pestaña del mismo dispositivo. */

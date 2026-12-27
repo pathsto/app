@@ -636,6 +636,209 @@ test("si no hay lugar para la marca, vaciar no borra nada y avisa", () => {
   assert.equal(datos.get(K), antes);
 });
 
+// --- La evaluación cambia de versión con un borrador a medio escribir
+
+const K2 = `${K}:2`, sinQuien = ({ id: _i, ediciones: _e, vio: _v, ...b }) => b;
+/** Un dispositivo que puede abrir la página de la versión 1 o la de la 2, que muestra lo de la 1 mientras no tiene lo suyo. */
+function conVersiones(datos = {}) {
+  const d1 = dispositivo(K, datos), { m } = d1;
+  const guardado = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k), claves: () => [...m.keys()] };
+  const lee = (k) => leerBorrador(JSON.parse(m.get(k) ?? "null"));
+  const abrir = (v) => {
+    const p = v === 1 ? borradorLocal(K, { guardado }) : borradorLocal(K2, { guardado, anteriores: [{ version: "", pasar: sinQuien }] });
+    const lista = () => (v === 1 ? lee(K) : m.has(K2) ? lee(K2) : sinQuien(lee(K)));
+    const x = {
+      v, p, ve: lista(), lista,
+      mira() { x.ve = lista(); p.leido(); return x; },
+      get texto() { return lista().frases[1] ?? ""; },
+      get aparte() { return p.apartes().map((a) => a.borrador.frases[1]).sort(); },
+      escribe(t) { x.ve = p.editar({ ...x.ve, marcadas: [1], frases: { 1: t } }); },
+      vacia(por) { x.ve = p.vaciar(x.ve, VACIO, por); },
+    };
+    return x;
+  };
+  return { m, abrir, get ve() { const x = abrir(2); return [x.texto, x.aparte]; }, sincroniza: d1.sincroniza };
+}
+const ORDENES = ["ab", "ba"].map((o) => [o, (a, b) => (o === "ab" ? [a, b] : [b, a])]);
+
+test("entre versiones: vaciar o guardar un intento en la nueva no revive lo de la anterior, y lo que nadie vio queda aparte", () => {
+  for (const por of [undefined, "intento"]) for (const conId of [true, false]) for (const [orden, en] of ORDENES) {
+    const n = nube(), a = conVersiones(), b = conVersiones();
+    // Cada uno escribió lo suyo en la 1, sin sincronizar.
+    for (const [d, t] of [[a, "de a"], [b, "de b"]]) conId ? d.abrir(1).escribe(t) : d.m.set(K, JSON.stringify(con(t)));
+    a.abrir(2).vacia(por);
+    calma(n, ...en(a, b));
+    for (const d of [a, b]) {
+      assert.deepEqual(d.ve, ["", ["de b"]], `${por} ${conId} ${orden}`);
+      assert.equal(d.abrir(2).p.apartes()[0].vaciada, !por, "dice que se vació solo si fue a mano");
+    }
+  }
+});
+
+test("entre versiones: lo que otro dispositivo le sumó al borrador en la anterior se ve aparte en la nueva, y se puede recuperar o descartar", () => {
+  for (const que of ["vacia", "sigue"]) for (const luego of ["recupera", "descarta"]) for (const [orden, en] of ORDENES) {
+    const n = nube(), a = conVersiones(), b = conVersiones(), donde = `${que} ${luego} ${orden}`;
+    a.abrir(1).escribe("hola");
+    a.sincroniza(n);
+    b.sincroniza(n);
+    b.abrir(1).escribe("hola, y lo de b");
+    que === "vacia" ? a.abrir(2).vacia() : a.abrir(2).escribe("hola, de a");
+    calma(n, ...en(a, b));
+    const suya = que === "vacia" ? "" : "hola, de a";
+    for (const d of [a, b]) assert.deepEqual(d.ve, [suya, ["hola, y lo de b"]], donde);
+    const x = a.abrir(2), [aparte] = x.p.apartes();
+    luego === "recupera" ? x.p.recuperar(aparte, x.ve) : x.p.descartar(aparte);
+    calma(n, ...en(a, b));
+    for (const d of [a, b]) assert.deepEqual(d.ve, luego === "recupera" ? ["hola, y lo de b", suya ? [suya] : []] : [suya, []], donde);
+  }
+});
+
+test("entre versiones: seguir en la nueva deja el de la anterior donde estaba, sin mostrarlo dos veces, y no va y viene del servidor", () => {
+  for (const [orden, en] of ORDENES) {
+    const n = nube(), a = conVersiones(), b = conVersiones();
+    a.abrir(1).escribe("hola");
+    calma(n, ...en(a, b));
+    a.abrir(2).escribe("hola, sigue");
+    calma(n, ...en(a, b));
+    const c = conVersiones();
+    c.sincroniza(n);
+    const subido = firma(n.avance);
+    for (const d of [a, b, c]) {
+      assert.deepEqual([d.ve, d.abrir(1).texto], [["hola, sigue", []], "hola"], orden);
+      d.sincroniza(n);
+      assert.equal(firma(n.avance), subido, "el servidor queda igual");
+    }
+  }
+});
+
+test("entre versiones: si el de la anterior cambia mientras se ve en la nueva, la página se entera, y si no llegó a verlo queda aparte", () => {
+  const a = conVersiones();
+  a.abrir(1).escribe("hola");
+  const hoy = a.abrir(2);
+  assert.equal(hoy.p.cambio(), false);
+  a.abrir(1).escribe("hola, y más");
+  assert.equal(hoy.p.cambio(), true);
+  hoy.vacia();
+  assert.deepEqual([a.ve, hoy.p.apartes()[0].vaciada], [["", ["hola, y más"]], true]);
+  // Lo mismo con el aviso ya en pantalla: descartar alcanza a lo que se mostró, y no a lo que se escribió después.
+  const [mostrado] = hoy.p.apartes();
+  a.abrir(1).escribe("hola, y más, y más");
+  hoy.p.descartar(mostrado);
+  assert.deepEqual(a.ve, ["", ["hola, y más, y más"]]);
+});
+
+test("entre versiones: vaciar en la nueva lo saca enseguida de la anterior, también su copia", () => {
+  const n = nube(), a = conVersiones();
+  a.abrir(1).escribe("hola");
+  a.sincroniza(n);
+  assert.ok([...a.m.keys()].some((k) => k.includes(":copia:")));
+  a.abrir(2).vacia();
+  assert.deepEqual([a.m.has(K), [...a.m].filter(([, v]) => v.includes("hola"))], [false, []]);
+});
+
+test("entre versiones: recuperar algo mientras se ve el de la anterior lo cambia de lugar una sola vez", () => {
+  const n = nube(), a = conVersiones(), b = conVersiones();
+  a.abrir(1).escribe("de a");
+  b.abrir(1).escribe("de b");
+  calma(n, a, b);
+  assert.deepEqual(a.ve, ["de a", ["de b"]]);
+  const x = a.abrir(2);
+  x.p.recuperar(x.p.apartes()[0], x.ve);
+  assert.deepEqual(a.ve, ["de b", ["de a"]]);
+  x.p.descartar(x.p.apartes()[0]);
+  assert.deepEqual(a.ve, ["de b", []], "descartado, no queda otra vez el de la anterior");
+});
+
+test("entre versiones: lo que quedó aparte se ve aunque la lista de hoy tenga las mismas palabras, como dentro de una versión", () => {
+  const n = nube(), a = conVersiones(), b = conVersiones();
+  a.abrir(1).escribe("hola");
+  b.abrir(1).escribe("chau");
+  a.abrir(2).escribe("hola y chau");
+  calma(n, a, b);
+  assert.deepEqual(a.ve, ["hola y chau", ["chau"]]);
+});
+
+test("entre versiones: con tres, se sigue con el de la última que tenga", () => {
+  const m = new Map(), guardado = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k), claves: () => [...m.keys()] };
+  const anteriores = [{ version: "", pasar: sinQuien }, { version: "2", pasar: sinQuien }];
+  borradorLocal(K, { guardado }).editar(con("en la 1"));
+  borradorLocal(K2, { guardado, anteriores: anteriores.slice(0, 1) }).editar(con("en la 2"));
+  const p = borradorLocal(`${K}:3`, { guardado, anteriores });
+  p.vaciar(con("en la 2"));
+  assert.deepEqual([m.has(K2), p.apartes()], [false, []]);
+});
+
+test("entre versiones: el que ya había pasado a la nueva con un sitio que no dejaba marcas no aparece aparte, ni al restaurar un archivo", () => {
+  const datos = { [K]: JSON.stringify(con("hola")), [K2]: JSON.stringify(con("lo corregí")) };
+  for (const que of ["escribe", "vacia", "recupera"]) {
+    const a = conVersiones(datos), x = a.abrir(2);
+    assert.deepEqual(a.ve, ["lo corregí", []]);
+    if (que === "escribe") x.escribe("y lo sigo");
+    else if (que === "vacia") x.vacia();
+    else {
+      a.m.set(`${BASE}:aparte:2:x`, JSON.stringify({ de: "otro", borrador: con("de otro", { id: "x", ediciones: { p: 1 }, vio: [] }) }));
+      x.p.recuperar(x.p.apartes()[0], x.ve);
+      x.p.descartar(x.p.apartes()[0]);
+    }
+    assert.deepEqual(a.ve, [{ escribe: "y lo sigo", vacia: "", recupera: "de otro" }[que], []], que);
+  }
+  // El archivo de quien pasó a la nueva con el sitio de hoy también trae los dos.
+  const e = conVersiones();
+  e.abrir(1).escribe("hola");
+  e.abrir(2).escribe("lo corregí");
+  for (const archivo of [datos, Object.fromEntries(e.m)]) for (const de of [{}, { [K2]: JSON.stringify(VACIO) }]) {
+    const c = conVersiones(de), { avance } = juntarArchivo(avanceDe(c.m), avanceDe(new Map(Object.entries(archivo))));
+    for (const [k, v] of Object.entries(avance)) c.m.set(k, v);
+    assert.deepEqual(c.ve, ["lo corregí", []]);
+    c.abrir(2).vacia();
+    assert.deepEqual(c.ve, ["", []]);
+  }
+});
+
+test("entre versiones: si no hay lugar para la marca, vaciar no borra el de la anterior, y vaciar solo acá no lo muestra aparte", () => {
+  const m = new Map([[K, JSON.stringify(con("hola"))]]);
+  const guardado = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => { if (k.includes(":vaciado:")) throw new Error("lleno"); m.set(k, v); }, removeItem: (k) => void m.delete(k), claves: () => [...m.keys()] };
+  const antes = [...m], p = borradorLocal(K2, { guardado, anteriores: [{ version: "", pasar: sinQuien }] });
+  assert.throws(() => p.vaciar(con("hola")), /lleno/);
+  assert.deepEqual([...m], antes);
+  p.vaciarAca();
+  assert.deepEqual([m.has(K), sinNada(leerBorrador(JSON.parse(m.get(K2)))), p.apartes()], [false, true, []]);
+});
+
+test("al azar, con páginas de las dos versiones a la vez: se estabiliza, nada vaciado vuelve y nada que no se haya visto se pierde", () => {
+  let semilla = 23, conAparte = 0, pasaron = 0;
+  const azar = (k) => { semilla = (semilla + 0x6d2b79f5) | 0; let x = Math.imul(semilla ^ (semilla >>> 15), 1 | semilla); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) % k; };
+  for (let vuelta = 0; vuelta < 600; vuelta++) {
+    const n = nube(), antes = vuelta % 3 ? {} : { [K]: JSON.stringify(con("t0.")) };
+    n.avance = { ...antes };
+    const ds = [conVersiones(antes), conVersiones(antes), conVersiones()], paginas = ds.flatMap((d) => [{ d, x: d.abrir(1) }, { d, x: d.abrir(1) }]);
+    // Como en la otra prueba al azar. Lo que se vacía en la 1 puede seguir en la 2, si ya había pasado.
+    const anterior = new Map(), muertos = new Set(), enLaUno = new Set(), descartados = new Set(), seguidos = new Set(), salvados = new Set(), alcanza = (t, donde) => { for (let y = t; y; y = anterior.get(y)) donde.add(y); };
+    const todo = () => ds.flatMap((d) => d.ve.flat()).filter(Boolean);
+    let t = 0;
+    for (let paso = 0; paso < 25; paso++) {
+      const pagina = paginas[azar(6)], { d } = pagina, que = azar(10), habia = todo();
+      // La página se recarga y pasa a la versión nueva.
+      if (pagina.x.v === 1 && !azar(5)) { pagina.x = d.abrir(2); pasaron++; }
+      const { x } = pagina, { p, v } = x;
+      if (vuelta % 2 === 0 || azar(3)) x.mira();
+      const texto = x.ve.frases[1] ?? "", hay = p.apartes();
+      if (que < 3) { anterior.set(`t${++t}.`, texto); x.escribe(`t${t}.`); alcanza(texto, seguidos); }
+      else if (que < 5) { alcanza(texto, v === 1 ? enLaUno : muertos); x.vacia(); }
+      else if (que === 5 && hay.length) { const a = hay[azar(hay.length)]; salvados.add(a.borrador.frases[1]).add(texto); x.ve = p.recuperar(a, x.ve); }
+      else if (que === 6 && hay.length) { const a = hay[azar(hay.length)]; alcanza(a.borrador.frases[1], v === 1 ? enLaUno : descartados); p.descartar(a); }
+      else d.sincroniza(n);
+      const despues = new Set(todo());
+      for (const y of habia) assert.ok(despues.has(y) || [muertos, enLaUno, descartados, seguidos].some((s) => s.has(y)), `vuelta ${vuelta}, paso ${paso}: se perdió ${y}`);
+      conAparte += d.ve[1].length ? 1 : 0;
+    }
+    calma(n, ...ds);
+    for (const y of todo()) assert.ok(!muertos.has(y) || salvados.has(y), `vuelta ${vuelta}: volvió ${y}`);
+    for (const y of ds.flatMap((d) => d.ve[1])) assert.ok(!descartados.has(y) || salvados.has(y), `vuelta ${vuelta}: volvió aparte ${y}`);
+  }
+  assert.ok(conAparte > 200 && pasaron > 1000, `${conAparte} y ${pasaron}`);
+});
+
 test("lo que queda aparte se escribe antes que nada", () => {
   assert.deepEqual(["", ":vaciado::x", ":aparte::x", ":resuelto::x"].map((x) => esAparte(`${BASE}${x || ":borrador"}`)), [false, false, true, false]);
 });

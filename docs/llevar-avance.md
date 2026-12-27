@@ -81,12 +81,14 @@ Lo que queda aparte se ve en Evaluarte, arriba de la lista, con dos botones: rec
 |---|---|
 | `gufa:<ámbito>:<tramo>/evaluacion:vaciado:<versión>:<id>` | Un vaciado |
 | `…/evaluacion:aparte:<versión>:<cuál>` | Algo que quedó aparte |
-| `…/evaluacion:resuelto:<versión>:<cuál>` | Ya se descartó o, con `en`, sigue en ese borrador |
+| `…/evaluacion:resuelto:<versión>:<cuál>` | Ya se descartó; con `en`, sigue en ese borrador; con `paso`, sigue en una versión posterior de la lista |
 | `…/evaluacion:copia:<versión>:<cuál>` | La copia del borrador que está en la lista |
 
 La versión va vacía si es la del borrador sin número ([evaluacion.md](evaluacion.md#versiones-de-la-evaluación)). Ninguna de estas claves se reescribe: una versión vieja del sitio las conserva sin conocerlas.
 
 **La copia de la lista.** Una versión vieja del sitio sube su borrador sobre el del servidor. Por eso, al juntar, el de la lista va además en una clave propia, que esa versión conserva: quien había salido lo encuentra al volver. Hay una por lista y por versión. La reemplaza solo una edición que ya la incluye, nunca por la hora ni por el orden en que llegan; si no la incluye, la anterior queda aparte. Vaciar o descartar alcanza también a la copia. Lo recuperado cuenta como resuelto solo mientras el borrador donde sigue esté en algún lado: si se perdió, lo que estaba aparte vuelve a verse.
+
+**Cuando la evaluación cambia de versión.** Mientras la lista de hoy no tiene borrador, muestra el de la última versión que tenga. Al escribir ahí, ese queda marcado como pasado: sigue en su clave, para una página que todavía use esa versión, y no se muestra otra vez. Al vaciar o guardar un intento, la marca del vaciado va en las dos versiones. Si otro dispositivo le había sumado algo al de la anterior, eso no lo cubre ninguna marca, y se ve aparte en la de hoy, con cada casilla en su lugar. Descartarlo o recuperarlo lo saca de la versión anterior. Uno de antes, sin `id`, puede ser el que siguió en la de hoy con un sitio que no dejaba marcas: no se muestra mientras el de hoy tampoco tenga `id` ni las haya.
 
 - **Con el foco en la lista** no se saca nada mientras se escribe. Si se sigue escribiendo lo que otro dispositivo vació, queda en la lista. Al volver a la pestaña se ve lo último.
 - **Una página que no vio lo último guardado**, por ejemplo con la lista abierta en dos pestañas, no lo pisa: al escribir, vaciar, guardar un intento o recuperar, eso queda aparte.

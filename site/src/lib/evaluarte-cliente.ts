@@ -397,7 +397,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
         if (como === "no") borrador = borradorDeHoy(); // Hay algo que esta página no había visto: no se borra, se ve.
         else {
           borrador = queda;
-          escribir(claveBorrador, sinNada(queda) && claveBorrador === claveDe() ? null : queda);
+          suyo.vaciarAca(queda);
         }
         suyo.leido();
       }

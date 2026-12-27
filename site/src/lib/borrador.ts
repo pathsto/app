@@ -39,9 +39,13 @@ interface Vaciado {
   huella: string;
   por?: "intento" | "cambio";
 }
-/** Algo que ya se resolvió. en: el id del borrador donde sigue, si se recuperó. Vale mientras ese borrador esté en algún lado; sin en, se descartó. */
+/**
+ * Algo que ya se resolvió. en: el id del borrador donde sigue, si se recuperó. Vale mientras ese borrador esté en algún lado; sin en, se
+ * descartó. paso: era el de la lista y sigue en una versión posterior; en la suya queda como estaba, para una página que todavía la use.
+ */
 interface Resuelto extends Vaciado {
   en?: string;
+  paso?: boolean;
 }
 
 /**
@@ -163,10 +167,10 @@ function propias(avance: Avance, l: Lista, otros: Borrador[] = []) {
     else if (typeof v.huella === "string") {
       const x = { huella: v.huella, ...(typeof v.id === "string" ? { id: v.id, ediciones: cuentas(v.ediciones) } : {}), ...(v.por === "intento" || v.por === "cambio" ? { por: v.por as Vaciado["por"] } : {}) };
       if (m[2] === "vaciado") vaciados.set(m[4], x);
-      else marcas.push({ ...x, version: m[3], ...(typeof v.en === "string" ? { en: v.en } : {}) });
+      else marcas.push({ ...x, version: m[3], ...(typeof v.en === "string" ? { en: v.en } : {}), ...(v.paso === true ? { paso: true } : {}) });
     }
   }
-  for (const a of apartes) if (a.de === "otro") a.vaciada ||= [...vaciados].some(([k, v]) => !v.por && !conocia(a.borrador, k, v, vaciados));
+  for (const a of apartes) if (a.de === "otro") a.vaciada ||= sinVerlo(a.borrador, vaciados);
   const porClave = (a: { clave: string }, b: { clave: string }) => (a.clave < b.clave ? -1 : 1);
   apartes.sort(porClave);
   copias.sort(porClave);
@@ -199,6 +203,9 @@ function incluye(a: Borrador, b: Borrador): boolean {
 const conocia = (b: Borrador, k: string, v: Vaciado, todos: Vaciados) =>
   (b.vio ?? []).some((y) => y === k || (todos.has(y) && (v.id ? todos.get(y)!.id === v.id && hasta(v.ediciones, todos.get(y)!.ediciones) : !todos.get(y)!.id && todos.get(y)!.huella === v.huella)));
 
+/** Si alguien vació la lista a mano sin haber visto ese borrador. */
+const sinVerlo = (b: Borrador, vaciados: Vaciados) => [...vaciados].some(([k, v]) => !v.por && !conocia(b, k, v, vaciados));
+
 function queEs(b: Borrador, vaciados: Vaciados): "vale" | "anterior" | "concurrente" {
   const nuevos = [...vaciados].filter(([k, v]) => !conocia(b, k, v, vaciados)).map(([, v]) => v);
   return !nuevos.length ? "vale" : nuevos.some((v) => cubre(v, b)) ? "anterior" : "concurrente";
@@ -226,7 +233,7 @@ export function ordenarBorradores(junto: Avance, local: Avance, remoto: Avance):
     /** Si puede ir en la lista. Uno sin nada y sin id no dice nada cuando hubo vaciados. */
     const sirve = (x: typeof L) => (x && (!vaciados.size || ((x.b.id || !sinNada(x.b)) && vale(x.b))) ? x : undefined);
     let aca = sirve(L);
-    const alla = R && !sinNada(R.b) && resuelto(R.b) ? undefined : sirve(R);
+    const deAlla = R && !sinNada(R.b) ? resuelto(R.b) : undefined, alla = deAlla && !deAlla.paso ? undefined : sirve(R);
     // El de acá se recuperó en otro dispositivo: sigue en aquel.
     const sigue = aca && !sinNada(aca.b) && resuelto(aca.b)?.en;
     if (sigue) aca = [alla, ...guardadas].find((x) => x?.b.id === sigue) ?? aca;
@@ -269,6 +276,10 @@ const deListaVieja = (texto: string | undefined): Borrador | null => {
   return Array.isArray(x) ? { caso: "", confianza: [], frases: {}, marcadas: x.filter((n) => Number.isInteger(n)) } : null;
 };
 
+/** Con qué empieza el id de uno restaurado que puede haber seguido en otra versión. Ningún otro id empieza así. */
+const DUDOSO = "viejo-";
+const viejoRestaurado = (b: Borrador) => !!b.id?.startsWith(DUDOSO) && !Object.keys(b.ediciones ?? {}).length;
+
 /**
  * Los borradores de un archivo de respaldo, que se restaura a propósito: donde la lista está vacía se ponen aunque se hayan vaciado,
  * con un id nuevo, así un vaciado de antes no los saca. Restaurado en dos dispositivos que conocen lo mismo, es el mismo borrador. junto es el avance ya junto con lo demás del archivo, y se cambia.
@@ -281,8 +292,12 @@ export function restaurarBorradores(junto: Avance, archivo: Avance): void {
     if (vieja && clave in archivo) continue;
     const b = m ? leerBorrador(leer(texto)) : deListaVieja(texto);
     if (!b || sinNada(b) || (clave in junto && !sinNada(leerBorrador(leer(junto[clave])))) || (!l.version && `${l.base}:lista` in junto)) continue;
+    // En el archivo ya había pasado a una versión posterior: sigue allá.
+    if (m && propias(archivo, l).resueltos.some((x) => x.paso && cubre(x, b))) continue;
+    // Uno de antes, sin id, al lado del de otra versión: puede ser el que siguió en la otra.
+    const dudoso = !b.id && Object.keys(archivo).some((x) => x !== k && RE_BORRADOR.test(x) && listaDe(x).base === l.base);
     const vio = [...propias(junto, l).vaciados.keys()].sort(), previo = leerBorrador(leer(junto[clave]));
-    junto[clave] = JSON.stringify({ ...contenidoDe(b), id: `f${resumen(`${huellaDe(b)} ${vio.join()} ${previo.id ? nombreAparte(previo) : ""}`)}`, ediciones: {}, vio });
+    junto[clave] = JSON.stringify({ ...contenidoDe(b), id: `${dudoso ? DUDOSO : "f"}${resumen(`${huellaDe(b)} ${vio.join()} ${previo.id ? nombreAparte(previo) : ""}`)}`, ediciones: {}, vio });
   }
 }
 
@@ -291,7 +306,11 @@ export const sinBorradores = (archivo: Avance): Avance => Object.fromEntries(Obj
 
 // --- En la página: lo que hace quien estudia
 
-/** El borrador de una lista en este navegador. anteriores: las otras versiones de la lista, y cómo se pasa un borrador suyo a la de hoy. */
+/**
+ * El borrador de una lista en este navegador. anteriores: las versiones de antes de la lista, en orden, y cómo se pasa un borrador suyo a
+ * la de hoy. Mientras la de hoy no tiene borrador, la página muestra el de la última que tenga: al escribir, vaciar o recuperar, ese
+ * queda resuelto en su versión, así no vuelve a aparecer y lo que otro dispositivo le haya sumado se ve aparte.
+ */
 export function borradorLocal(claveSuya: string, { anteriores = [], guardado = deLocalStorage }: { anteriores?: { version: string; pasar: (b: Borrador) => Borrador }[]; guardado?: Pick<Storage, "getItem" | "setItem" | "removeItem"> & { claves(): string[] } } = {}) {
   const l = listaDe(claveSuya);
   /**
@@ -309,11 +328,21 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
   const poner = (que: "vaciado" | "aparte" | "resuelto", id: string, x: unknown, lista = l) => guardado.setItem(claveDe(lista, que, id), JSON.stringify(x));
   const limpiar = () => { for (const k of hoy().sobran) guardado.removeItem(k); };
   const crudo = () => guardado.getItem(claveSuya);
-  /** Cómo estaba guardado la última vez que esta página lo leyó o lo escribió. */
-  let visto: string | null | undefined;
+  /** El de una versión anterior que se ve en la lista, porque la de hoy todavía no tiene. */
+  const origen = () => {
+    if (leer(crudo())) return undefined;
+    for (const { version } of [...anteriores].reverse()) {
+      const lista = { base: l.base, version }, texto = guardado.getItem(claveBorrador(lista));
+      if (leer(texto)) return { lista, texto: texto!, b: leerBorrador(leer(texto)) };
+    }
+    return undefined;
+  };
+  /** Cómo estaba guardado la última vez que esta página lo leyó o lo escribió, y de qué versión anterior venía. */
+  let visto: string | null | undefined, viene: ReturnType<typeof origen>;
   const leido = () => {
     try {
       visto = crudo();
+      viene = origen();
     } catch {
       // Sin localStorage no hay otra página que lo cambie.
     }
@@ -342,11 +371,48 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
     const id = nuevoId();
     return { ...contenidoDe(b), id, ediciones: unaMas(id), vio: [...hoy().vaciados.keys()] };
   };
-  const marcarVaciado = (b: Borrador, por?: Vaciado["por"]) => poner("vaciado", nuevoId().replaceAll("-", "").slice(0, 16), { ...alcanceDe(b), ...(por ? { por } : {}) });
+  const marcarVaciado = (b: Borrador, por?: Vaciado["por"], lista = l) => poner("vaciado", nuevoId().replaceAll("-", "").slice(0, 16), { ...alcanceDe(b), ...(por ? { por } : {}) }, lista);
   /** Que eso y sus copias anteriores no vuelvan a aparecer: se descartó o, con en, sigue en ese borrador. */
   const resolver = (b: Borrador, en?: string, lista = l) => poner("resuelto", nombreAparte(b), { ...alcanceDe(b), ...(en ? { en } : {}) }, lista);
+  /** Lo que se veía de una versión anterior sigue en la de hoy. Se marca lo que esta página vio, aunque después haya cambiado. */
+  const pasar = (o: typeof viene) => o && !sinNada(o.b) && poner("resuelto", nombreAparte(o.b), { ...alcanceDe(o.b), paso: true }, o.lista);
+  /** Si el de hoy no tiene id, los de antes que tampoco pudieron seguir en él. Se marcan antes de que lo tenga. */
+  const pasarSinId = () => {
+    for (const { version } of anteriores) {
+      const lista = { base: l.base, version }, texto = guardado.getItem(claveBorrador(lista)), b = leerBorrador(leer(texto));
+      if (!b.id && !sinNada(b) && !deLaLista(lista)) pasar({ lista, texto: texto!, b });
+    }
+  };
+  /** Saca el borrador de una versión anterior y su copia, si es ese. */
+  const sacar = (lista: Lista, b: Borrador) => {
+    const alcance = alcanceDe(b), clave = claveBorrador(lista);
+    if (cubre(alcance, leerBorrador(leer(guardado.getItem(clave))))) guardado.removeItem(clave);
+    for (const c of de(lista).copias) if (cubre(alcance, c.borrador)) guardado.removeItem(c.clave);
+  };
+  /**
+   * El borrador de una versión anterior, si tiene algo que nadie pasó a la de hoy ni vació: lo escribió otro dispositivo, o una pestaña
+   * con la página de antes. Uno sin id puede ser el que siguió en la de hoy con un sitio que no dejaba marcas: no se muestra mientras el
+   * de hoy tampoco tenga id ni las haya. La clave dice además cuál es, porque el de la lista puede cambiar.
+   */
+  const deLaLista = (lista: Lista): Aparte | undefined => {
+    const clave = claveBorrador(lista), b = leerBorrador(leer(guardado.getItem(clave)));
+    if (sinNada(b) || viejoRestaurado(b)) return undefined;
+    const { vaciados, resueltos } = de(lista);
+    if ((!b.id && !vaciados.size && !resueltos.length && !leerBorrador(leer(crudo())).id && !hoy().vaciados.size) || resueltos.some((x) => cubre(x, b)) || queEs(b, vaciados) === "anterior") return undefined;
+    return { clave: `${clave}#${nombreAparte(b)}`, de: "otro", vaciada: sinVerlo(b, vaciados), borrador: b };
+  };
   /** Resuelve algo de aparte, y lo que diga lo mismo. */
   const resolverAparte = ({ clave }: Aparte, en?: string) => {
+    if (clave.includes("#")) {
+      // Está en la lista de una versión anterior: es vaciarla. Si cambió desde que se mostró, lo nuevo sigue aparte.
+      for (const { version } of anteriores) {
+        const lista = { base: l.base, version }, este = deLaLista(lista);
+        if (este?.clave !== clave) continue;
+        marcarVaciado(este.borrador, "cambio", lista);
+        sacar(lista, este.borrador);
+      }
+      return;
+    }
     const m = RE_PROPIA.exec(clave)!, lista = { base: m[1], version: m[3] }, { apartes } = de(lista), este = apartes.find((a) => a.clave === clave);
     for (const a of apartes) if (este && huellaDe(a.borrador) === huellaDe(este.borrador)) {
       resolver(a.borrador, en, lista);
@@ -358,7 +424,8 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
     /** Si otra página o una sincronización cambió lo guardado desde que esta lo leyó o lo escribió. */
     cambio: () => {
       try {
-        return crudo() !== visto;
+        const o = origen();
+        return crudo() !== visto || o?.texto !== viene?.texto || o?.lista.version !== viene?.lista.version;
       } catch {
         return false;
       }
@@ -367,13 +434,18 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
     leido,
     /** Lo que quedó aparte y todavía no se resolvió, también de una versión anterior de la lista. Lo que ya está en la lista no va, ni dos veces lo mismo. */
     apartes(): Aparte[] {
-      const enLista = leerBorrador(leer(crudo())), dichas = new Set([huellaDe(enLista)]);
-      const todos = [...hoy().apartes, ...anteriores.flatMap(({ version, pasar }) => de({ base: l.base, version }).apartes.map((a) => ({ ...a, borrador: pasar(a.borrador) })))];
-      return todos.filter(({ borrador: b }) => {
+      const o = origen(); // El de una versión anterior que ya se ve en la lista.
+      const enLista = o ? anteriores.find((x) => x.version === o.lista.version)!.pasar(o.b) : leerBorrador(leer(crudo())), dichas = new Set([huellaDe(enLista)]);
+      const suyos = hoy().apartes.map((a) => ({ a, conId: !!a.borrador.id }));
+      const deAntes = anteriores.flatMap(({ version, pasar }) => {
+        const lista = { base: l.base, version }, enSuLista = deLaLista(lista);
+        return [...de(lista).apartes, ...(enSuLista ? [enSuLista] : [])].map((a) => ({ a: { ...a, borrador: pasar(a.borrador) }, conId: !!a.borrador.id }));
+      });
+      return [...suyos, ...deAntes].filter(({ a: { borrador: b }, conId }) => {
         const h = huellaDe(b), va = !sinNada(b) && !dichas.has(h) && !(b.id && cubre(alcanceDe(enLista), b));
         dichas.add(h);
-        return va && (!!b.id || !incluye(enLista, b));
-      });
+        return va && (conId || !incluye(enLista, b));
+      }).map(({ a }) => a);
     },
     /** Guarda una edición. Devuelve el borrador como quedó, con quién es. Tira si no se pudo guardar. */
     editar(b: Borrador): Borrador {
@@ -384,6 +456,12 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
       const igual = huellaDe(leerBorrador(leer(crudo()))), repetido = hoy().apartes.find((a) => huellaDe(a.borrador) === igual);
       const seguido = crudo() === visto ? repetido : undefined;
       let nuevo = b, vaciado = false;
+      const antes = viene;
+      try {
+        if (sinId) pasarSinId();
+      } catch {
+        // Sin lugar para la marca, a lo sumo se ve aparte.
+      }
       if (b.id && queEs(b, hoy().vaciados) === "vale") nuevo = { ...b, ediciones: unaMas(b.id, b.ediciones) };
       else if (!sinNada(b) || l.version) {
         nuevo = nacer(b);
@@ -395,6 +473,7 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
         // Lo vaciaron en otro lado y acá se siguió escribiendo: sigue en la lista, y no también aparte.
         if (vaciado) resolver(b, nuevo.id);
         if (sinId) resolver(sinId, nuevo.id);
+        pasar(antes);
         limpiar();
       } catch {
         // Lo escrito ya quedó guardado. Sin lugar para la marca, a lo sumo lo anterior se ve aparte.
@@ -407,11 +486,15 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
       const sinId = guardadoSinId();
       let nuevo = contenidoDe(queda);
       // Primero se hace lugar para la marca.
-      const claves = new Set(guardado.claves()), antes = [claveSuya, ...hoy().copias.map((c) => c.clave)].map((k) => [k, guardado.getItem(k)] as const);
+      const o = viene, claves = new Set(guardado.claves()), copias = [...hoy().copias, ...(o ? de(o.lista).copias : [])];
+      const antes = [claveSuya, ...copias.map((c) => c.clave), ...(o ? [claveBorrador(o.lista)] : [])].map((k) => [k, guardado.getItem(k)] as const);
       try {
+        if (sinId) pasarSinId();
         if (!sinNada(b) || b.id) {
-          for (const [k] of antes) guardado.removeItem(k);
+          for (const k of [claveSuya, ...hoy().copias.map((c) => c.clave)]) guardado.removeItem(k);
+          if (o) sacar(o.lista, o.b);
           marcarVaciado(b, por);
+          if (o && !sinNada(o.b)) marcarVaciado(o.b, por, o.lista);
         }
         if (sinId && huellaDe(sinId) !== huellaDe(b)) resolver(sinId);
         if (!sinNada(queda)) nuevo = nacer(queda); // Después de la marca: ya la conoce.
@@ -424,6 +507,15 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
       limpiar();
       return nuevo;
     },
+    /** Vacía la lista solo acá, cuando no entra la marca: puede volver al sincronizar. */
+    vaciarAca(queda: Borrador = VACIO) {
+      try {
+        if (viene) sacar(viene.lista, viene.b);
+        escribir(contenidoDe(queda));
+      } catch {
+        // Sin localStorage no hay nada guardado.
+      }
+    },
     /**
      * Pone en la lista algo que estaba aparte. Si había algo escrito, queda aparte. Devuelve el borrador nuevo. Los ids salen de qué es cada
      * cosa: si se recupera lo mismo en dos dispositivos, es el mismo borrador.
@@ -431,7 +523,8 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
     recuperar(a: Aparte, actual: Borrador): Borrador {
       const id = `r${resumen(a.clave)}`;
       conservar(actual);
-      const sinId = guardadoSinId();
+      const sinId = guardadoSinId(), antes = viene;
+      if (sinId) pasarSinId();
       if (!sinNada(actual)) {
         const suyo = { ...contenidoDe(actual), id: `i${resumen(nombreAparte(actual))}`, ediciones: {}, vio: actual.vio ?? [] };
         // Al volver a lo que había, lo recuperado sigue siendo lo que no se borró al vaciar. Otra cosa que se haya escrito después, no.
@@ -444,6 +537,7 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
       escribir(nuevo);
       if (sinId && huellaDe(sinId) !== huellaDe(actual)) resolver(sinId, sinNada(actual) ? undefined : `i${resumen(nombreAparte(actual))}`);
       resolverAparte(a, id);
+      pasar(antes);
       limpiar();
       return nuevo;
     },

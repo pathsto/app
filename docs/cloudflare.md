@@ -26,26 +26,143 @@ Por qué así:
 | Despliegue a mano | `npm run desplegar` (`tools/desplegar.mjs desplegar`) | Desde un checkout limpio de `main` con la sesión de wrangler: el mismo armado, y despliega `www` y después el sitio. Para el primer despliegue o si Workers Builds no anda. |
 | Dominios | `routes` con `custom_domain = true` en los dos `wrangler.toml` | Dominios propios de Workers: al desplegar, Cloudflare crea solo el registro DNS y el certificado de `pathsto.org` y de `www.pathsto.org`. No hay que tocar el DNS a mano. |
 | Despliegue por evento | Workers Builds (en el panel de Cloudflare), `.node-version` | El Worker `pathsto` conectado a `pathsto/app`, rama `main`: Cloudflare arma y despliega en cada push a `main`, y cuando alguien hace POST a su Deploy Hook. Node 22.23.4, de `.node-version` (Astro no arranca con menos). No hay workflow de despliegue en GitHub: un solo camino. |
-| Aviso de los repos de contenido | `.github/workflows/avisar-al-sitio.yml` en cada repo de contenido | En push a `main`, cuando pasaron sus validaciones, POST al Deploy Hook, cuya dirección está en el secreto de la organización `PATHSTO_DEPLOY_HOOK`. Sin ese secreto, avisa y termina en verde. |
+| Aviso de los repos de contenido | `.github/workflows/avisar-al-sitio.yml` en cada repo de contenido | Tras un push a `main` que pasó sus validaciones, POST al Deploy Hook, cuya dirección está en el secreto de la organización `PATHSTO_DEPLOY_HOOK`. Hay dos esquemas: el aviso único al final de «Validación» y el anterior ([qué usa cada repo](#qué-usa-cada-repo)). |
 | IP de quien pide (hasta el corte) | `deploy/sitio.mjs`, `API_PROXY_SECRET` | Con un secreto compartido entre el Worker y la API de momo, la API vieja ve la IP de cada persona y no la del Worker (abajo). Se va con el corte. |
 | http → https | `deploy/sitio.mjs` → `redireccionHttps` | `http://pathsto.org/<ruta>?<query>` → `https://pathsto.org/<ruta>?<query>`, con un 301, desde el Worker: no depende de «Always Use HTTPS» en la zona (abajo, el ajuste recomendado igual). |
 | Producción | `wrangler.toml` `[vars]`, `tools/desplegar.mjs` (`SITIO`) | `SITE_URL=https://pathsto.org`. |
 
 ### Cómo se rearma solo cuando cambia un camino
 
-Por evento. Cada repo de contenido (`pathsto/ciberseguridad`, `pathsto/base`, `pathsto/capsulas-pensamiento`) tiene un workflow, «Avisar al sitio», que le pide a Cloudflare que rearme el sitio cuando entra algo en su `main`:
+Por evento. Cuando entra algo en el `main` de un repo de contenido y pasan sus validaciones, el repo le pide a Cloudflare que rearme el sitio:
 
-1. Un push a `main` de un repo de contenido corre sus validaciones de siempre (en ciberseguridad y base, «Laboratorios» y «Desafíos»; en capsulas-pensamiento, que no tenía, el mismo workflow lee todos los JSON).
-2. Cuando terminan bien, «Avisar al sitio» revisa que ese commit siga siendo el último de `main` (si entró otro, avisa el del commit nuevo cuando pasen sus validaciones) y que todas las validaciones de ese commit hayan pasado, y hace POST al Deploy Hook del Worker `pathsto`. La dirección del hook es el secreto de la organización `PATHSTO_DEPLOY_HOOK`; si no está, deja el aviso «Sin PATHSTO_DEPLOY_HOOK» y termina en verde.
+1. Un push a `main` corre las validaciones del repo.
+2. Si pasa todo y ese commit sigue siendo el último de `main`, el repo hace POST al Deploy Hook del Worker `pathsto`. Si ya entró otro commit, no avisa: le toca a la corrida del commit nuevo. (`capsulas-pensamiento` no hace esa comparación.)
 3. Workers Builds clona `main` de la app, corre `npm run armar:cloudflare` (que clona `main` de cada repo de `caminos.json`) y `npx wrangler deploy`. El sitio nuevo trae `version.json` con los commits usados.
 
-Lo que conviene saber:
+El aviso no dice qué repo cambió: cualquiera rearma el sitio entero, con el `main` de todos.
 
-- Si llegan dos avisos mientras el primer build todavía está en cola, Cloudflare no arma dos veces: responde con el mismo build (`already_exists: true`). Tope: 10 builds por minuto por Worker.
-- Si el armado falla (un JSON roto que el repo de contenido no detectó, un tramo que no pasa el validador de la app), el build queda en rojo en Workers & Pages → `pathsto` → Deployments, y el sitio sigue con lo desplegado antes.
+#### Qué usa cada repo
+
+Revisado en el `main` de cada repo el 26 de diciembre de 2026; entre paréntesis, el commit revisado. Solo `base` y `ciberseguridad` tienen el aviso único; los otros cinco siguen con el esquema anterior.
+
+| Repo | Esquema | Qué espera el aviso | Botón «Run workflow» | Controles obligatorios de `main` |
+|---|---|---|---|---|
+| `pathsto/base` (`5e88de0`) | Aviso único | Los trabajos de «Validación» | Sí | «JSON, plan de la base y lista de laboratorios» y «Lista de desafíos» |
+| `pathsto/ciberseguridad` (`fd34657`) | Aviso único | Los trabajos de «Validación» | Sí | «JSON y lista de laboratorios» y «Lista de desafíos» |
+| `pathsto/working-with-agents` (`6bd1939`) | Anterior, con `workflow_run` | El workflow «Contenido» | Sí | «JSON y plan del camino» |
+| `pathsto/atajos` (`63bd367`) | Anterior, con `workflow_run` | El workflow «Validar atajos» | No | «validar» y «Peso de las páginas» |
+| `pathsto/shortcuts_langchain` (`8c7ad6c`) | Anterior, con `workflow_run` | El workflow «Validar atajo» | No | Ninguno |
+| `pathsto/shortcuts_agent_evals` (`2f64c61`) | Anterior, con `workflow_run` | El workflow «Validar atajo» | No | Ninguno |
+| `pathsto/capsulas-pensamiento` (`a8ab08c`) | Anterior, en un solo trabajo | La lectura de los JSON, en el mismo trabajo que avisa. No corre en los pull requests | Sí | Ninguno |
+
+#### Validación con aviso final único
+
+Antes, en `base` y `ciberseguridad`, «Avisar al sitio» corría al terminar «Laboratorios» y otra vez al terminar «Desafíos», y los dos podían avisar por el mismo commit. Ahora todo está en un workflow, «Validación» (`.github/workflows/validacion.yml`):
+
+- `contenido` lee los JSON y arma la lista de laboratorios; `laboratorio` corre uno por elemento de esa lista.
+- `buscar` arma la lista de desafíos; `desafio` corre uno por elemento.
+- `avisar` («Rearmar pathsto.org») depende de los cuatro y va al final. Corre solo en un push a `main` en el que pasó todo, y llama a `.github/workflows/avisar-al-sitio.yml`, que hace un solo POST, sin reintentos.
+
+`avisar-al-sitio.yml` es un archivo aparte para tener el botón **Run workflow**, que avisa sin correr las pruebas.
+
+**Matrices vacías.** GitHub no acepta una matriz sin elementos, así que un repo sin laboratorios o sin desafíos saltea ese trabajo. El aviso sale igual, pero solo si la lista salió vacía de verdad (`[]`). Si el trabajo se salteó por otra causa, por ejemplo porque falló el que arma la lista, no avisa. `base` hoy no tiene laboratorios ni desafíos: saltea los dos y avisa.
+
+**Permisos y secreto.**
+
+- `validacion.yml` tiene `contents: read`. El trabajo `avisar` suma `actions: read`, para mirar los intentos anteriores de la corrida; `contents: read` le sirve para ver cuál es el último commit de `main`. Usa el `github.token` de la corrida: no hace falta crear ninguno.
+- `PATHSTO_DEPLOY_HOOK` es un secreto de la organización y el repo tiene que estar entre los que pueden leerlo. En «Validación» lo recibe solo `avisar`; en los pull requests, también los de forks, ese trabajo se saltea.
+- Si el secreto falta, el aviso deja la advertencia «Sin PATHSTO_DEPLOY_HOOK» y termina en verde sin avisar.
+
+**Controles obligatorios.** La protección de `main` los exige por el nombre del trabajo (`name:`). Si cambia el nombre, hay que cambiarlo también en **Settings → Branches**; si no, los pull requests quedan esperando un control que nunca llega. Se exigen los dos que corren siempre, los que arman las listas. No sirven los de cada laboratorio o desafío, porque sus nombres cambian con el contenido, ni «Rearmar pathsto.org», que en un pull request siempre se saltea y GitHub cuenta un trabajo salteado como pasado. Por eso, un laboratorio o un desafío en rojo no frena el merge por sí solo: hay que mirarlo antes de mergear. En `main`, sí frena el aviso, pero no impide que se publique: el próximo armado, lo pida quien lo pida, clona ese `main`. Arreglalo o revertilo enseguida.
+
+#### Si algo falló
+
+En `base` y `ciberseguridad`, mirá en la corrida de «Validación» del push a `main` cómo quedó «Rearmar pathsto.org»:
+
+| Cómo quedó | Qué pasó | Qué hacer |
+|---|---|---|
+| Salteado | Falló una validación; no salió ningún aviso | Si fue algo pasajero, **Re-run failed jobs**: al pasar todo, avisa. Si es un error del contenido, arreglalo con otro commit |
+| Cancelado, sin haber arrancado | Se canceló la corrida durante las validaciones; no salió ningún aviso | **Re-run all jobs**, para que terminen las validaciones. El aviso puede quedar en rojo con «No repito el aviso», porque solo se repite si antes quedó salteado. Con todo lo demás en verde, [comprobá el sitio](#comprobar-el-sitio-antes-de-avisar-a-mano) y usá el botón |
+| Verde, «Rearmado de pathsto.org pedido» | Cloudflare aceptó el aviso | Nada: relanzar la corrida no manda otro. Si el sitio no cambió, mirá el armado en Cloudflare |
+| Verde, «ya no es el último commit de main» | No avisó: le toca a la corrida del commit nuevo | Mirá esa corrida. Si está en rojo, hay que arreglarla |
+| Verde, «Sin PATHSTO_DEPLOY_HOOK» | No avisó | Dale acceso al secreto, [comprobá el sitio](#comprobar-el-sitio-antes-de-avisar-a-mano) y usá el botón: relanzar no avisa, porque el trabajo ya terminó bien |
+| Verde, «El aviso ya corrió en el intento N» | Este intento no avisó | Mirá el intento que nombra: pudo avisar, o terminar en verde sin avisar por uno de los dos casos de arriba |
+| Rojo, «Cloudflare rechazó el aviso» | Respondió 4xx; no hay armado | Con un 429, esperá un minuto: es el tope de pedidos. Si no, revisá el secreto y el Deploy Hook. Después, [comprobá el sitio](#comprobar-el-sitio-antes-de-avisar-a-mano) y usá el botón |
+| Rojo, «No se sabe si el aviso llegó» | No hubo una respuesta clara: puede haber llegado | Seguí [Entrega incierta](#entrega-incierta) |
+| Rojo o cancelado después de arrancar, sin ninguno de esos mensajes | Se cortó antes o durante el POST | Si el paso «POST al Deploy Hook» no llegó a empezar, no avisó: [comprobá el sitio](#comprobar-el-sitio-antes-de-avisar-a-mano) y usá el botón. Si empezó, seguí [Entrega incierta](#entrega-incierta) |
+| Rojo, «No repito el aviso» | Se relanzó una corrida en la que el aviso no había terminado bien | Mirá en el intento que nombra el error cuál de los casos de arriba fue |
+
+Una vez que el aviso llegó a correr, relanzar no manda otro, haya terminado bien o mal. El botón es siempre una corrida nueva: **Actions → Avisar al sitio → Run workflow**, en `main`. Relanzar una corrida vieja del botón tampoco manda otro aviso. GitHub deja relanzar una corrida hasta 30 días después de la primera vez.
+
+En los otros cinco repos es distinto:
+
+- **Si falló la validación** por algo pasajero, relanzá la validación y no el aviso: al pasar, avisa si ese commit sigue siendo el último de `main`. Si es un error del contenido, arreglalo con otro commit. En `capsulas-pensamiento` es la misma corrida, y avisa aunque haya entrado otro commit: se publica el `main` de ese momento, no el commit que relanzaste.
+- **Si falló el aviso**, ya reintentó solo hasta tres veces (`curl --retry 3`), y relanzar «Avisar al sitio» sí manda otro. En `atajos`, `shortcuts_langchain` y `shortcuts_agent_evals`, que no tienen botón, esa es la forma de repetirlo; si ese commit ya no es el último de `main`, no avisa.
+- **Si falta el secreto**, esos tres terminan en rojo, con «Falta PATHSTO_DEPLOY_HOOK». `working-with-agents` y `capsulas-pensamiento` terminan en verde, con la advertencia.
+
+#### Entrega incierta
+
+Si se cortó la conexión, venció el tiempo o la respuesta no se entiende, desde GitHub no hay forma de saber si Cloudflare recibió el aviso. No lo repitas sin mirar:
+
+1. Anotá la hora UTC que dice el error. Si no hay mensaje, usá la hora en que empezó el paso «POST al Deploy Hook».
+2. En Cloudflare, **Workers & Pages** → `pathsto` → **Deployments** → **View build history**, buscá un armado desde esa hora, o uno anterior que a esa hora siguiera en cola: el aviso pudo sumarse a ese. Los que arrancó un Deploy Hook lo dicen en **Triggered by**; ojo, que el hook es el mismo para todos los repos.
+3. Si hay uno, sea de quien sea, esperá a que termine y mirá [`version.json`](#comprobar-el-sitio-antes-de-avisar-a-mano): si trae tu commit o uno posterior, listo. Si el armado falló, seguí esa sección desde el paso 1.
+4. Si no hay ninguno, o terminó bien sin tu commit, [comprobá el sitio](#comprobar-el-sitio-antes-de-avisar-a-mano) y avisá a mano.
+
+Un aviso de más no rompe nada: si hay un armado en cola o arrancando, Cloudflare responde con ese mismo (`already_exists: true`); si ya empezó, arma otra vez y gasta minutos de build.
+
+#### Comprobar el sitio antes de avisar a mano
+
+El botón no mira si las validaciones pasaron (en `capsulas-pensamiento`, vuelve a leer los JSON y nada más): pide armar con lo que haya en `main`. Antes de usarlo:
+
+1. **Las validaciones del último commit de `main` están en verde.** Si siguen corriendo, esperá: el aviso sale solo. Si fallaron, primero se arreglan. Un aviso fallido también puede dejar la corrida en rojo con las pruebas en verde, así que mirá adentro:
+   - **En `base` y `ciberseguridad`**, los trabajos de «Validación». Tienen que estar en verde «Lista de desafíos» y «JSON, plan de la base y lista de laboratorios» (en `ciberseguridad`, «JSON y lista de laboratorios»), y también cada laboratorio y cada desafío, o salteados si no hay ninguno. Si se cumple y lo único en rojo es «Rearmar pathsto.org / Aviso a Cloudflare», las pruebas pasaron y falló el aviso.
+   - **En `capsulas-pensamiento`**, los pasos del trabajo «JSON y rearmar pathsto.org». Si «Leer todos los JSON» está en verde y lo rojo es «POST al Deploy Hook», falló el aviso.
+   - **En los otros cuatro**, el aviso es otra corrida, «Avisar al sitio»: alcanza con que esté en verde la de validación («Contenido», «Validar atajos» o «Validar atajo»).
+2. **`version.json` todavía no trae ese commit.** Compará los dos (acá, para `base`):
+
+   ```sh
+   curl -fsS https://pathsto.org/version.json
+   git ls-remote https://github.com/pathsto/base.git refs/heads/main
+   ```
+
+   | Campo | Qué dice |
+   |---|---|
+   | `app` | El commit de `pathsto/app` con que se armó |
+   | `repos` | El commit de cada repo de `caminos.json`, por `owner/nombre` |
+   | `armado` | Cuándo terminó el armado, en UTC. El despliegue viene después |
+
+   Si `repos["pathsto/base"]` es el último commit de `main`, el sitio ya está al día: no hace falta avisar. Que `armado` sea reciente no alcanza, porque pudo clonar antes de tu push.
+3. **No hay un armado en curso, y el último no falló** en **Workers & Pages** → `pathsto` → **Deployments** → **View build history**. Si hay uno en cola o corriendo, esperá a que termine y volvé a mirar `version.json`. Si el último falló, leé el log: el sitio sigue con lo anterior, y otro aviso va a fallar igual mientras siga la causa. Si fue algo pasajero (un clon, `npm`) o ya se corrigió, **Retry build** en ese armado o el botón.
+
+Si las validaciones pasaron, falta tu commit, no hay ningún armado pendiente y el último no falló (o su causa ya está resuelta), ahí sí: **Actions → Avisar al sitio → Run workflow**, en `main`. Después, `version.json` tiene que traer el commit.
+
+#### Dar de alta un repo nuevo
+
+El repo tiene que ser público: el armado lo clona sin credenciales.
+
+1. **Los workflows.** Copiá de `pathsto/base` `.github/workflows/validacion.yml` y `.github/workflows/avisar-al-sitio.yml`, y adaptalos:
+   - Cambiá `pathsto/base` por el repo nuevo en los dos `if:` que lo nombran, uno en cada archivo. Si queda el de antes, el aviso se saltea siempre.
+   - Dejá las validaciones que el repo necesita. `validacion.yml` llama a scripts de `.github/` (`validar-base.mjs`, `probar-lab.sh`, `listar-desafios.sh`, `probar-desafio.sh`): copiá los que uses y sacá los trabajos y pasos de los otros. `validar-base.mjs` sirve solo para una base; para un camino, mirá `validar-camino.mjs`, en `working-with-agents`.
+   - Para un atajo solo en su repo, con `capsulas.json` en la raíz, partí del trabajo `formato` de `validar.yml`, en `shortcuts_langchain`, y de su `herramientas/validar.mjs`. Hay que adaptar:
+     - en `herramientas/validar.mjs`, el nombre del repo (`pathsto/shortcuts_langchain`): si queda el de antes, falla siempre;
+     - ahí mismo, las reglas de ese curso que el tuyo no siga: licencia CC-BY-SA-4.0, español e inglés con las traducciones al día, y 2 o 3 minutos y una sola pregunta por cápsula;
+     - en el trabajo, el commit de `pathsto/app` con que se valida (`ref:`): poné uno actual.
+
+     El trabajo `proyecto` del mismo archivo prueba el código de ese curso: no lo copies.
+   - Cada trabajo de validación va en `needs:` de `avisar` y también en su `if:`, con `result == 'success'`. Si usa una matriz que puede quedar vacía, aceptá `skipped` solo con la lista en `[]`, como hacen los dos que ya están. Si sacás un trabajo, sacalo de los dos lugares: si queda en uno, el workflow no es válido o el aviso se saltea siempre.
+   - No cambies los nombres «Rearmar pathsto.org» y «Aviso a Cloudflare»: al relanzar, el aviso se busca a sí mismo por ellos.
+2. **El secreto.** En GitHub, organización `pathsto` → **Settings** → **Secrets and variables** → **Actions** → `PATHSTO_DEPLOY_HOOK`, sumá el repo a **Repository access**. No hace falta volver a cargar el valor. Hacelo antes del primer push a `main` con el workflow.
+3. **La protección de `main`.** Después de la primera corrida en un pull request, exigí por nombre los trabajos que corren siempre.
+4. **`caminos.json`.** Con el contenido ya en `main`, sumá el repo en un pull request de la app. Al mergearlo, el push a la app rearma el sitio con el repo nuevo.
+5. **Comprobalo.** `version.json` tiene que listar el repo. En el próximo push a su `main`, «Rearmar pathsto.org» termina en verde con «Rearmado de pathsto.org pedido» y `version.json` pasa a ese commit. Sumá el repo a la [tabla](#qué-usa-cada-repo) y al comando `gh secret set` de [El Deploy Hook](#3-el-deploy-hook-y-el-secreto-de-la-organización), que fija la lista entera de repos con acceso.
+
+#### Lo que conviene saber
+
+- Si llega un aviso mientras el armado anterior está en cola o arrancando, Cloudflare no arma dos veces: responde con el mismo (`already_exists: true`). Tope: 10 builds por minuto por Worker.
+- Si el armado falla (un JSON roto que el repo de contenido no detectó, un tramo que no pasa el validador de la app), el build queda en rojo en **Workers & Pages** → `pathsto` → **Deployments** → **View build history**, y el sitio sigue con lo desplegado antes.
 - La dirección del hook alcanza para disparar un build, sin más credenciales: por eso va como secreto y nunca en un archivo. Lo peor que puede hacer quien la tenga es gastar minutos de build. Para cambiarla, se borra el hook, se crea otro y se actualiza el secreto.
-- «Avisar al sitio» corre con `workflow_run`, que solo existe en `main` y con el código de `main` del repo de contenido: los PRs (también los de forks) no lo disparan y nunca ven el secreto.
-- Un repo de contenido nuevo en `caminos.json`: se le copia `.github/workflows/avisar-al-sitio.yml` (con los nombres de sus workflows de validación en `workflows:` y en el paso que los revisa) y se lo suma a los repos que pueden leer `PATHSTO_DEPLOY_HOOK`.
+- En ningún repo un pull request recibe el secreto. Con el aviso único y en `capsulas-pensamiento`, porque el aviso solo sale de un push a `main` o del botón; en los otros cuatro, porque «Avisar al sitio» corre con `workflow_run`, con el código de `main`, y solo sigue si la validación vino de un push.
 
 ### La sesión en pathsto.org (hasta el corte)
 
@@ -118,7 +235,7 @@ Por qué así:
 - **El commit de la app** en `version.json` sale de `WORKERS_CI_COMMIT_SHA`, la variable que pone Workers Builds. Si el build arranca por un Deploy Hook, esa variable trae la rama y no un commit: ahí se usa el `HEAD` del checkout.
 - **Tiempos**: el plan gratis da 3.000 minutos de build por mes, uno a la vez y hasta 20 minutos cada uno; un armado tarda unos pocos minutos.
 
-Para probarlo: **Deployments** → el último build, o un push a `main` de la app. El log tiene que mostrar el clon de los tres repos, el resumen de `tools/peso.mjs`, `version.json: app …` y el `wrangler deploy`.
+Para probarlo: **Deployments** → el último build, o un push a `main` de la app. El log tiene que mostrar el clon de cada repo de `caminos.json`, el resumen de `tools/peso.mjs`, `version.json: app …` y el `wrangler deploy`.
 
 **`www`** (`pathsto-www`) casi nunca cambia: solo redirige y comparte `deploy/worker.mjs` y `deploy/sitio.mjs`. Se puede seguir desplegando a mano (`npx wrangler deploy -c deploy/www/wrangler.toml`) cuando cambie alguno de esos archivos, o conectarlo también: **Workers & Pages** → `pathsto-www` → **Settings** → **Build** → **Connect**, mismo repo y rama, **Root directory** `deploy/www`, **Build command** vacío, **Deploy command** `npx wrangler deploy`, **Build watch paths** Include `deploy/*`, y sin builds de otras ramas. No lleva Deploy Hook: el contenido no le cambia nada.
 
@@ -133,7 +250,7 @@ Para probarlo: **Deployments** → el último build, o un push a `main` de la ap
    ```
 
    Sin `gh`: GitHub → organización `pathsto` → **Settings** → **Secrets and variables** → **Actions** → **New organization secret**, **Name** `PATHSTO_DEPLOY_HOOK`, **Repository access** «Selected repositories» con los repos de contenido de `caminos.json`.
-4. Mergear en cada repo de contenido el PR de la rama `avisar-al-sitio` (agrega `.github/workflows/avisar-al-sitio.yml`). Desde el próximo push a `main` de cualquiera, el sitio se rearma solo.
+4. Cada repo de contenido necesita su workflow de aviso en `main`. Los siete de `caminos.json` ya lo tienen; para uno nuevo, [Dar de alta un repo nuevo](#dar-de-alta-un-repo-nuevo).
 
 Después, si había un cron en alguna máquina corriendo `npm run desplegar -- --si-cambio`, sacarlo: ese modo ya no existe.
 
@@ -157,7 +274,7 @@ o en el dashboard: **Workers & Pages → pathsto → Settings → Variables and 
 
 ### 5. Qué mirar después del primer despliegue
 
-- `https://pathsto.org` abre la portada, y `https://pathsto.org/version.json` dice los commits desplegados. Después de un push a `main` de un repo de contenido, en unos minutos dice el commit nuevo de ese repo.
+- `https://pathsto.org` abre la portada, y `https://pathsto.org/version.json` dice los commits desplegados. Después de un push a `main` de un repo de contenido, cuando pasan sus validaciones y termina el armado, dice el commit nuevo de ese repo ([cómo comprobarlo](#comprobar-el-sitio-antes-de-avisar-a-mano)).
 - `curl -sI https://pathsto.org/materias/programacion` responde `301` con `location: /ciberseguridad/tramos/programacion/`.
 - `curl -sI https://www.pathsto.org/acerca/` responde `301` con `location: https://pathsto.org/acerca/`.
 - `curl -sI http://pathsto.org/acerca/` responde `301` con `location: https://pathsto.org/acerca/`.
@@ -234,6 +351,8 @@ Consultadas el 16 de diciembre de 2026 (la de dominios propios y las de Workers 
 - Workers Builds, ajustes (build command, deploy command, root directory, variables, `WORKERS_CI_COMMIT_SHA`): <https://developers.cloudflare.com/workers/ci-cd/builds/configuration/>
 - Workers Builds, imagen de build (Node de `.node-version` o `.nvmrc`, 22.23.4 preinstalado, `SKIP_DEPENDENCY_INSTALL`, git): <https://developers.cloudflare.com/workers/ci-cd/builds/build-image/>
 - Deploy Hooks (POST sin autenticación, un build por rama, sin duplicados mientras hay uno en cola, 10 por minuto por Worker): <https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/>
+- Volver a correr un workflow o sus trabajos en GitHub Actions (consultada el 26 de diciembre): <https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs>
+- Controles obligatorios y trabajos salteados en GitHub (consultada el 26 de diciembre): <https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks>
 - Build watch paths: <https://developers.cloudflare.com/workers/ci-cd/builds/build-watch-paths/>
 - Workers Builds, límites (3.000 minutos por mes, 1 build a la vez, 20 minutos): <https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/>
 - Secretos de Workers (una variable con el mismo nombre reemplaza al secreto): <https://developers.cloudflare.com/workers/configuration/secrets/>

@@ -309,12 +309,13 @@ export function datosDe(vf: Intento[], intentos: IntentoLista[], aprobadas: Marc
  * Las aprobaciones para guardar, si con estos intentos se cumple la regla y todavía no hay una que valga. Si no, null.
  * Cuentan los intentos que dicen que la evaluación ya cubría lo de hoy. Si no alcanzan y no hay ninguna aprobación guardada,
  * cuentan todos: esa queda como sinCubre, hasta que se cumpla con intentos que sí lo dicen. registros: las respuestas
- * guardadas de cada intento (repaso.ts).
+ * guardadas de cada intento (repaso.ts). anterior: es la regla de una versión que ya no es la de hoy (versiones.ts). Entonces la
+ * sinCubre se guarda aunque haya otra aprobación, si ninguna vale para esa regla: es la última vez que se puede saber.
  */
-export function marcasNuevas(r: ReglaEvaluacion, vf: Intento[], intentos: IntentoLista[], aprobadas: MarcaAprobada[], registros: Parameters<typeof conCriterios>[1] = []): MarcaAprobada[] | null {
+export function marcasNuevas(r: ReglaEvaluacion, vf: Intento[], intentos: IntentoLista[], aprobadas: MarcaAprobada[], registros: Parameters<typeof conCriterios>[1] = [], anterior = false): MarcaAprobada[] | null {
   const ya = marcaQueVale(r, datosDe(vf, intentos, aprobadas));
   if (ya && !ya.sinCubre) return null;
-  for (const sinCubre of aprobadas.length ? [false] : [false, true]) {
+  for (const sinCubre of (anterior ? ya : aprobadas.length) ? [false] : [false, true]) {
     const sirve = (i: Intento | IntentoLista) => !!i && (sinCubre || cubriaLoDeHoy(r, i) === true);
     const pruebas = vf.filter(sirve);
     const fecha = fechaDeAprobacion(r, datosDe(pruebas, intentos.filter(sirve), aprobadas));

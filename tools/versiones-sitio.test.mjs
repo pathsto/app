@@ -2,9 +2,9 @@
 // lista, qué aprobación se guarda y qué se avisa de la prueba. La entrada de cada versión la arma tools/versiones.mjs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { datosDe, faltaParaAprobar, marcasNuevas } from "../site/src/lib/aprobacion.ts";
+import { datosDe, faltaParaAprobar, marcasNuevas, recortarIntentos } from "../site/src/lib/aprobacion.ts";
 import { evidenciaCasos, resultadosCasos } from "../site/src/lib/repaso.ts";
-import { avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, reglaDeVersion, textoAvisoPrueba, versionesDePrueba } from "../site/src/lib/versiones.ts";
+import { avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, reglaDeVersion, textoAvisoPrueba, versionDelBorrador, versionesDePrueba } from "../site/src/lib/versiones.ts";
 
 /** Una versión con criterios escritos como «c01 c02 | c03»: logrado y destacado. */
 const v = (version, criterios, mas = {}) => {
@@ -32,6 +32,10 @@ test("insertar, mover, sacar y reemplazar una casilla: cada intento sigue apunta
   assert.deepEqual(marcadas(v("2", ["c01 c02 | c04", "c03"])), [["c01", "c02", "c03"], []], "una de destacado no cambia lo logrado");
   // Lo que ya estaba flojo sigue flojo, aunque además se sume algo.
   assert.deepEqual(marcadas(v("2", ["c04 c01 c02", "c03"]), intento("A", 2, [0, 2])), [["c01", "c03"], []]);
+  // Una que era de destacado, o de otro criterio, ese día no se pedía ahí. Si igual la marcó, cuenta.
+  assert.deepEqual(intentosDeHoy(regla([v("1", ["c01 | c02"]), v("2", ["c01 c02"])]), [intento("A", 2, [0])])[0].cambiados, [0], "de destacado a logrado");
+  assert.equal(intentosDeHoy(regla([v("1", ["c01 | c02"]), v("2", ["c01 c02"])]), [intento("A", 2, [0, 1])])[0].cambiados, undefined, "y la tenía");
+  assert.deepEqual(intentosDeHoy(regla([v("1", ["c01 c02", "c03 c04"]), v("2", ["c01", "c02 c03 c04"])]), [intento("A", 2, [0, 2, 3])])[0].cambiados, [1], "de un criterio a otro");
   // El intento guardado no se toca, y uno de la versión de hoy se lee tal cual.
   const r = regla([V1, v("2", ["c04 c01 c02", "c03"])]), nuevo = intento("A", 9, [0, 1, 2, 3], "2");
   assert.equal(intentosDeHoy(r, [nuevo])[0], nuevo);
@@ -63,6 +67,30 @@ test("combinar versiones no da un aprobado que ninguna daba", () => {
   const casos = [intento("A", 2, [0, 1], "1"), intento("A2", 3, [0, 1], "1")];
   assert.deepEqual(aprobada(s, [prueba(8, 6, { version: "2" })], casos).falta, ["casos"]);
   assert.deepEqual(aprobada(s, [prueba(4, 3)], casos).falta, []);
+  // Un intento posterior no completa la regla vieja, aunque tenga sus casillas.
+  const u = regla([v("1", ["c01"]), v("2", ["c01", "c02"])]);
+  assert.deepEqual(aprobada(u, [], [intento("A", 2, [0], "1"), intento("A2", 3, [0], "2")]).falta, ["casos"]);
+  assert.deepEqual(aprobada(u, [], [intento("A", 2, [0], "1"), intento("A2", 3, [0], "1")]).falta, []);
+});
+
+test("la aprobación de una versión queda aunque ya hubiera otra, que cubría menos", () => {
+  // La 1 cubre dos clases; la 2, todo; la 3 suma una casilla. Aprobó la 1, y después la 2 con la prueba de la 1.
+  const vf = { prueba: { total: 4, aprueba: 3, minimo_por_criterio: 1, criterios: ["vf-uno"], clases: [1] } };
+  const v1 = v("1", ["c01"], { clases: [1, 2], ...vf }), v2 = v("2", ["c01 c02"], vf), v3 = v("3", ["c01 c02 c03"], vf);
+  const pruebas = [prueba(4, 3, { cubre: [1, 2] })], primeros = [intento("A", 2, [0], "1", { cubre: [1, 2] }), intento("A2", 3, [0], "1", { cubre: [1, 2] })];
+  const uno = aprobada(regla([v1]), pruebas, primeros);
+  assert.deepEqual([uno.falta, uno.marcas.map((m) => m.clases)], [[], [[1, 2]]]);
+  const todos = [...primeros, intento("A", 5, [0, 1], "2", { cubre: "todo" }), intento("A2", 6, [0, 1], "2", { cubre: "todo" })];
+  assert.deepEqual(aprobada(regla([v1, v2]), pruebas, todos, uno.marcas).falta, []);
+  const tres = aprobada(regla([v1, v2, v3]), pruebas, todos, uno.marcas);
+  assert.deepEqual([tres.falta, tres.marcas.map((m) => [m.clases, !!m.sinCubre])], [[], [[[1, 2], false], [undefined, true]]]);
+  assert.equal(marcasConVersiones(regla([v1, v2, v3]), pruebas, todos, tres.marcas), null, "una sola vez");
+  assert.deepEqual(aprobada(regla([v1, v2, v3]), pruebas, primeros, uno.marcas).falta, ["casos"], "sin los casos de la 2, no");
+});
+
+test("el primer borrador de una versión sale del último guardado, y uno vacío también vale", () => {
+  const p = { sin_version: "1", versiones: ["1", "2", "3"].map((x) => v(x, ["c01"])) }, de = (...hay) => versionDelBorrador(p, (x) => hay.includes(x.version))?.version;
+  assert.deepEqual([de(), de("1"), de("1", "2"), de("2"), de("3")], [undefined, "1", "2", "2", undefined]);
 });
 
 test("lo que se sumó después no queda flojo ni logrado en el repaso", () => {
@@ -89,6 +117,16 @@ test("la prueba de antes: qué cubría, y qué lo actualiza", () => {
   assert.equal(avisoDePrueba(INTRO, [], []), undefined, "sin aprobarla no hay aviso");
   assert.deepEqual(avisoDePrueba(INTRO, [prueba(20, 16)], []), { tipo: "desconocida" });
   assert.deepEqual(avisoDePrueba(INTRO, [prueba(60, 49, { version: "9" })], []), { tipo: "desconocida" });
+  // Si el intento dice algo que esa versión no tenía, no se afirma qué cubría.
+  assert.deepEqual(avisoDePrueba(INTRO, [prueba(28, 23, { criterios: 7, cubre: clases(7) })], []), { tipo: "anterior", clases: clases(7) });
+  for (const mas of [{ criterios: 4 }, { cubre: "todo" }, { cubre: clases(3) }]) assert.deepEqual(avisoDePrueba(INTRO, [prueba(28, 23, mas)], []), { tipo: "desconocida" });
+  assert.deepEqual(avisoDePrueba(INTRO, [vieja, prueba(20, 16)], []), { tipo: "desconocida" }, "la duda va antes que una anterior");
+  // La cobertura son los criterios y las clases: con uno solo no alcanza.
+  for (const mas of [{ criterios: criteriosVf(2), clases: clases(1) }, { criterios: criteriosVf(1), clases: clases(2) }]) {
+    const pide = (x) => ({ prueba: { total: 4, aprueba: 3, minimo_por_criterio: 1, ...x } });
+    const r = regla([v("1", ["c01"], pide({ criterios: criteriosVf(1), clases: clases(1) })), v("2", ["c01"], pide({ ...mas, total: 8 }))]);
+    assert.deepEqual(avisoDePrueba(r, [prueba(4, 3)], []), { tipo: "anterior", clases: [1] });
+  }
   // Si el intento ya no está, queda en la aprobación guardada.
   assert.deepEqual(avisoDePrueba(INTRO, [], [{ fecha: DIA(1), prueba: vieja }]), { tipo: "anterior", clases: clases(7) });
   assert.equal(textoAvisoPrueba(t, { tipo: "anterior", clases: clases(7) }), "evaluarte.vf.version.anterior evaluarte.tramo.rango");
@@ -98,6 +136,14 @@ test("la prueba de antes: qué cubría, y qué lo actualiza", () => {
   const casos = [intento("A", 2, [0, 1, 2, 3]), intento("A2", 3, [0, 1, 2, 3])];
   assert.deepEqual(aprobada(INTRO, [vieja], casos).falta, []);
   assert.deepEqual(aprobada(INTRO, [vieja], []).falta, ["casos"]);
+});
+
+test("la versión de la prueba queda en la aprobación, y al recortar no se pierde la de ninguna", () => {
+  const p = (version) => prueba(4, 3, { version, cubre: "todo" });
+  const r = regla([v("1", ["c01"], { prueba: { total: 4, aprueba: 3, minimo_por_criterio: 1, criterios: ["vf-uno"] } })]);
+  assert.equal(aprobada(r, [p("1")], [intento("A", 2, [0], "1", { cubre: "todo" }), intento("A2", 3, [0], "1", { cubre: "todo" })]).marcas[0].prueba.version, "1");
+  const muchos = [p("1"), p("2"), ...Array.from({ length: 25 }, () => ({ ...p("2"), aprobado: false }))];
+  assert.deepEqual(recortarIntentos(muchos).filter((i) => i.aprobado).map((i) => i.version), ["1", "2"]);
 });
 
 test("si las versiones posibles miden lo mismo y solo cambia el mínimo, no hay duda", () => {
@@ -128,6 +174,10 @@ test("al azar: con la misma lista, nadie pierde ni gana un aprobado, y con otra 
     const main = reglaDeVersion(uno), falta = (r, marcas) => faltaParaAprobar(r, datosDe(vf, intentosDeHoy(r, intentos), marcas ?? []));
     const antes = falta(main, marcasNuevas(main, vf, intentos, []));
     assert.deepEqual(falta(regla([uno]), marcasConVersiones(regla([uno]), vf, intentos, [])), antes, "la misma lista");
+    // Con una aprobación guardada de antes, que quizá no alcanza.
+    const previa = [{ fecha: DIA(1), clases: azar(2) ? [1] : undefined, ...(azar(2) ? { sinCubre: true } : {}) }].map((m) => JSON.parse(JSON.stringify(m)));
+    const conPrevia = falta(main, marcasNuevas(main, vf, intentos, previa) ?? previa), dosV = regla([uno, dos]);
+    if (!conPrevia.length) assert.deepEqual(falta(dosV, marcasConVersiones(dosV, vf, intentos, previa) ?? previa), [], "otra lista, con una aprobación de antes");
     if (!antes.length) {
       aprobados++;
       const r = regla([uno, dos]);

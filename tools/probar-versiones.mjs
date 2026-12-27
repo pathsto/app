@@ -220,7 +220,12 @@ async function probar(navegador, base, pre, width, caso) {
   assert.deepEqual(guardados.map((i) => [i.caso, /~v\d+$/.exec(i.id)?.[0]]), [["A", undefined], ["A2", "~v2"]], `${caso}: la versión va en el id`);
   assert.deepEqual(await frases(E), ["", "", "", "", ""], `${caso}: al guardar queda vacío`);
   await E.reload();
-  assert.deepEqual([await frases(E), await E.locator("#lista-sueltas").isVisible()], [["", "", "", "", ""], false], `${caso}: y el de antes no vuelve`);
+  assert.deepEqual(await frases(E), ["", "", "", "", ""], `${caso}: y el de antes no vuelve`);
+  // La frase sin casilla no entró en el intento: sigue a la vista hasta que se vacíe la lista.
+  assert.deepEqual(await E.locator("#lista-sueltas li").allTextContents(), [frase(4)], `${caso}: la frase sin casilla sigue`);
+  await E.locator("#lista-vaciar").click();
+  await E.reload();
+  assert.deepEqual([await frases(E), await E.locator("#lista-sueltas").isVisible()], [["", "", "", "", ""], false], `${caso}: vaciar la saca`);
   assert.deepEqual(await niveles(E), en ? ["achieved", "achieved"] : ["logrado", "logrado"], `${caso}: el de hoy`);
   const historial = await E.locator("#lista-intentos li").allTextContents();
   assert.ok(historial.length === 2 && /2/.test(historial[0]) && /1/.test(historial[1]), `${caso}: ${historial}`);

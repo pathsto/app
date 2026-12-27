@@ -4,26 +4,28 @@
 //
 //   node tools/versionar-evaluacion.mjs <carpeta del tramo>
 //       Si la evaluación cambió, le suma una versión. Si no, no toca nada. La primera vez empieza en la 1.
-//   node tools/versionar-evaluacion.mjs <carpeta del tramo> --antes <commit> [--misma c14,c17]
+//   node tools/versionar-evaluacion.mjs <carpeta del tramo> --antes <commit> [--misma c14,c17] [--sacadas 4,9]
 //       La primera vez, cuando hubo otra evaluación antes: la de ese commit es la 1 y la de hoy, la 2. Los intentos que no
 //       dicen su versión se leen con la de hoy. Una casilla vieja con otro texto se toma como la que está hoy en su lugar
-//       solo si va en --misma. Con las que falten, muestra los dos textos y no escribe nada.
+//       solo si va en --misma. Una que ya no está va en --sacadas, por su posición (--sacadas 4,9). Con las que falten, muestra
+//       los dos textos y no escribe nada.
 //   node tools/versionar-evaluacion.mjs comparar <carpeta del repo> --contra <commit>
 //       No escribe. Falla si cambió o se borró una versión que ese commit ya tenía. Es para el CI de contenido, contra main.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { archivoTramo, carpetaTramos } from "./formato.mjs";
+import { ARCHIVO_TRAMO, ARCHIVO_TRAMO_VIEJO, CARPETA_TRAMOS, CARPETA_TRAMOS_VIEJA, archivoTramo, carpetaTramos, tieneTramo } from "./formato.mjs";
 import { estructuraDeLista } from "./casos.mjs";
 import { entradaDe, erroresDeHistoria, idsDeAntes, sumarVersion } from "./versiones.mjs";
 
 const git = (dir, ...args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
 /** Un archivo en un commit, o null si no estaba. ruta es absoluta. */
 function enCommit(dir, commit, ruta) {
-  const raiz = git(dir, "rev-parse", "--show-toplevel").trim();
+  // Git contesta con la carpeta de verdad: si dir llega por un enlace simbólico, la ruta también tiene que ser la de verdad.
+  const raiz = realpathSync(git(dir, "rev-parse", "--show-toplevel").trim());
   git(dir, "rev-parse", "--verify", "--quiet", `${commit}^{commit}`); // un commit que no está no es lo mismo que un archivo nuevo
-  const donde = `${commit}:${relative(raiz, ruta)}`;
+  const donde = `${commit}:${relative(raiz, join(realpathSync(dir), relative(dir, ruta)))}`;
   try {
     git(dir, "cat-file", "-e", donde);
   } catch {
@@ -83,23 +85,27 @@ function finDeObjeto(texto, i) {
   return texto.length;
 }
 
-/** Suma la versión de hoy al tramo de dir. antes: un commit con la evaluación anterior; misma: los ids confirmados. */
-export function versionar(dir, { antes, misma = [] } = {}) {
+/** Suma la versión de hoy al tramo de dir. antes: un commit con la evaluación anterior; misma: los ids confirmados; sacadas: las posiciones de las que ya no están. */
+export function versionar(dir, { antes, misma = [], sacadas = [] } = {}) {
   const rutaTramo = join(dir, archivoTramo(dir)), hoy = evaluacionCon(enDisco, rutaTramo, dir);
   if (!hoy) throw new Error(`${rutaTramo}: no tiene una evaluación con lista`);
   const sin = estructuraDeLista(hoy.lista).casillas.flatMap((c, i) => (c.id ? [] : [i + 1]));
   if (sin.length) throw new Error(`${join(dir, hoy.ev.carpeta, hoy.ev.lista)}: le falta el id a la casilla ${sin.join(", ")}`);
+  const ids = estructuraDeLista(hoy.lista).casillas.map((c) => c.id), repetidos = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
+  if (repetidos.length) throw new Error(`${join(dir, hoy.ev.carpeta, hoy.ev.lista)}: repite el id ${repetidos.join(", ")}`);
   let posiciones = hoy.ev.lista_posiciones;
   const entrada = entradaDe(hoy.ev, hoy.lista, hoy.banco);
   if (antes) {
     if (posiciones) throw new Error(`${rutaTramo}: ya tiene lista_posiciones; --antes es solo para la primera vez`);
     const vieja = evaluacionCon((ruta) => enCommit(dir, antes, ruta), rutaTramo, dir);
     if (!vieja) throw new Error(`${rutaTramo}: en ${antes} no tenía una evaluación con lista`);
-    const { ids, dudas } = idsDeAntes(vieja.lista, hoy.lista, misma);
+    const { ids: deAntes, dudas } = idsDeAntes(vieja.lista, hoy.lista, misma, sacadas);
     if (dudas.length) {
-      throw new Error(`${dudas.length === 1 ? "Una casilla vieja tiene" : `${dudas.length} casillas viejas tienen`} otro texto. Si ${dudas.length === 1 ? "sigue" : "siguen"} pidiendo lo mismo, corré de nuevo con --misma ${[...misma, ...dudas.map((d) => d.id).filter(Boolean)].join(",") || "<ids>"}\n${dudas.map((d) => `\n${d.id ?? `posición ${d.posicion}, sin una casilla hoy en su lugar`}\n  antes: ${d.antes}\n  hoy:   ${d.hoy ?? "-"}`).join("\n")}`);
+      const mismas = dudas.filter((d) => d.id), solas = dudas.filter((d) => !d.id);
+      const lista = (nombre, xs) => (xs.length ? ` --${nombre} ${xs.join(",")}` : "");
+      throw new Error(`Hay ${dudas.length === 1 ? "una casilla vieja" : `${dudas.length} casillas viejas`} con un texto que hoy no está. Si es la misma con otro texto, va en --misma. Si ya no está, va en --sacadas, por su posición. Por ejemplo:${lista("misma", [...misma, ...mismas.map((d) => d.id)])}${lista("sacadas", [...sacadas, ...solas.map((d) => d.posicion)])}\n${dudas.map((d) => `\nposición ${d.posicion}${d.id ? `, hoy ${d.id}` : ""}\n  antes: ${d.antes}\n  hoy:   ${d.hoy ?? "-"}`).join("\n")}`);
     }
-    posiciones = sumarVersion(undefined, entradaDe(vieja.ev, vieja.lista, vieja.banco, ids));
+    posiciones = sumarVersion(undefined, entradaDe(vieja.ev, vieja.lista, vieja.banco, deAntes));
     const conHoy = sumarVersion(posiciones, entrada);
     if (conHoy === posiciones) throw new Error(`${rutaTramo}: en ${antes} la evaluación decía lo mismo que hoy`);
     posiciones = { ...conHoy, sin_version: conHoy.versiones.at(-1).version };
@@ -114,13 +120,23 @@ export function versionar(dir, { antes, misma = [] } = {}) {
 
 /** Los errores de cambiar versiones que un commit ya tenía, en todos los tramos de un repo. */
 export function comparar(repo, commit) {
-  const tramos = join(repo, carpetaTramos(repo));
-  git(repo, "rev-parse", "--verify", "--quiet", `${commit}^{commit}`);
-  const vistos = new Set(existsSync(tramos) ? readdirSync(tramos) : []);
-  return [...vistos].sort().flatMap((id) => {
-    const ruta = join(tramos, id, archivoTramo(join(tramos, id))), ahora = enDisco(ruta), antes = enCommit(repo, commit, ruta);
-    if (ahora === null || antes === null) return []; // un tramo nuevo, o uno que ya no está
-    return erroresDeHistoria(JSON.parse(antes).evaluacion?.lista_posiciones, JSON.parse(ahora).evaluacion?.lista_posiciones, join(basename(tramos), id, basename(ruta)));
+  // Los tramos se buscan por su carpeta, con cualquiera de los nombres: cambiar de materias/ a tramos/ no esconde nada.
+  const raiz = realpathSync(git(repo, "rev-parse", "--show-toplevel").trim());
+  if (raiz !== realpathSync(repo)) throw new Error(`${repo} no es la carpeta de un repo: la de este es ${raiz}`);
+  git(raiz, "rev-parse", "--verify", "--quiet", `${commit}^{commit}`);
+  const deTramo = new RegExp(`^(?:${CARPETA_TRAMOS}|${CARPETA_TRAMOS_VIEJA})/([^/]+)/(?:${ARCHIVO_TRAMO}|${ARCHIVO_TRAMO_VIEJO})$`);
+  const antes = new Map();
+  for (const ruta of git(raiz, "ls-tree", "-r", "-z", "--name-only", commit).split("\0")) {
+    const id = deTramo.exec(ruta)?.[1];
+    if (id && !antes.has(id)) antes.set(id, JSON.parse(git(raiz, "show", `${commit}:${ruta}`)).evaluacion?.lista_posiciones);
+  }
+  const carpeta = join(raiz, carpetaTramos(raiz)), hoy = existsSync(carpeta) ? readdirSync(carpeta).filter((id) => tieneTramo(join(carpeta, id))) : [];
+  if (!antes.size && !hoy.length) throw new Error(`${repo} no tiene tramos, ni ahora ni en ${commit}`);
+  return [...antes].sort(([a], [b]) => (a < b ? -1 : 1)).flatMap(([id, posiciones]) => {
+    const dir = join(carpeta, id), nombre = join(basename(carpeta), id);
+    // Si el tramo entero se fue, no quedan páginas que lean sus intentos. Si quedó la carpeta sin su archivo, falta algo.
+    if (!hoy.includes(id)) return posiciones && existsSync(dir) ? [`${nombre}: falta ${ARCHIVO_TRAMO}, y tenía versiones publicadas`] : [];
+    return erroresDeHistoria(posiciones, JSON.parse(readFileSync(join(dir, archivoTramo(dir)), "utf8")).evaluacion?.lista_posiciones, join(nombre, archivoTramo(dir)));
   });
 }
 
@@ -137,17 +153,17 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.error(texto);
     process.exit(1);
   }
-  const antes = opcion("antes"), misma = opcion("misma")?.split(",").filter(Boolean), contra = opcion("contra");
-  const uso = "Uso: node tools/versionar-evaluacion.mjs <carpeta del tramo> [--antes <commit> [--misma c14,c17]]\n     node tools/versionar-evaluacion.mjs comparar <carpeta del repo> --contra <commit>";
+  const antes = opcion("antes"), misma = opcion("misma")?.split(",").filter(Boolean), sacadas = opcion("sacadas")?.split(",").map(Number), contra = opcion("contra");
+  const uso = "Uso: node tools/versionar-evaluacion.mjs <carpeta del tramo> [--antes <commit> [--misma c14,c17] [--sacadas 4,9]]\n     node tools/versionar-evaluacion.mjs comparar <carpeta del repo> --contra <commit>";
   try {
     if (args[0] === "comparar") {
-      if (args.length !== 2 || !contra || antes || misma) salir(uso);
+      if (args.length !== 2 || !contra || antes || misma || sacadas) salir(uso);
       const errores = comparar(resolve(args[1]), contra);
       if (errores.length) salir(errores.join("\n"));
       console.log(`Las versiones publicadas en ${contra} siguen iguales.`);
     } else {
-      if (args.length !== 1 || contra || (misma && !antes)) salir(uso);
-      const posiciones = versionar(resolve(args[0]), { antes, misma });
+      if (args.length !== 1 || contra || ((misma || sacadas) && !antes) || sacadas?.some((n) => !Number.isInteger(n) || n < 1)) salir(uso);
+      const posiciones = versionar(resolve(args[0]), { antes, misma, sacadas });
       console.log(posiciones ? `Versiones: ${posiciones.versiones.map((v) => v.version).join(", ")}. Los intentos que no dicen la suya se leen con la ${posiciones.sin_version}.` : "La evaluación no cambió: no hace falta otra versión.");
     }
   } catch (e) {

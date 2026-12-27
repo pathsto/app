@@ -395,8 +395,12 @@ html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampli
 .gufa-vf-tabla th, .gufa-vf-tabla td { text-align: start; padding: .45rem .55rem; border-top: 1px solid var(--linea); vertical-align: top; }
 .gufa-vf-tabla td { white-space: nowrap; }
 .gufa-vf-tabla td.gufa-vf-repasar { white-space: normal; }
-/* La de los intentos de la lista tiene textos en las tres columnas: en el celu se cortan. */
-.gufa-lista-resultado .gufa-vf-tabla :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+/* La de los intentos de la lista tiene textos en las tres columnas: en el celu ocupan más de un renglón, sin partir palabras. */
+.gufa-lista-resultado .gufa-vf-tabla td { white-space: normal; }
+@media (max-width: 26rem) {
+  .gufa-lista-resultado .gufa-vf-tabla :is(th, td) { padding-inline: .15rem; }
+  .gufa-lista-resultado .gufa-vf-tabla th[scope="row"] { overflow-wrap: anywhere; }
+}
 #vf-version, #vf-version + #vf-ultimo { margin-top: .75rem; }
 .gufa-vf-tabla th[scope="row"] { font-weight: 400; }
 .gufa-vf button[data-accion="otro"], .gufa-vf #vf-corregir { margin-inline-end: .5rem; }

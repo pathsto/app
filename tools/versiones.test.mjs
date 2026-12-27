@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { estructuraDeLista, sinIds } from "./casos.mjs";
 import { huellaMd } from "./idiomas.mjs";
+import { validarContenido } from "./validar.mjs";
 import { entradaDe, erroresDeHistoria, huellaDeCasilla, idsDeAntes, revisarVersiones, sumarVersion } from "./versiones.mjs";
 import { comparar, escribirPosiciones, versionar } from "./versionar-evaluacion.mjs";
 
@@ -119,6 +120,8 @@ test("los ids de una lista vieja salen del texto, y un retoque se confirma", () 
   assert.deepEqual(idsDeAntes(vieja, LISTA, ["c02"]), { ids: ["c01", "c02"], dudas: [] });
   assert.deepEqual(idsDeAntes("## 1\n\n- [ ] Dije cuántos.\n- [ ] Conté.\n", LISTA).ids, ["c02", "c01"], "movidas, sin confirmar nada");
   assert.deepEqual(idsDeAntes("## 1\n\n- [ ] Dije cuántos.\n- [ ] Otra.\n", LISTA, ["c02"]).dudas.map((d) => d.id), [null], "la de su lugar ya es otra");
+  // La que ya no está lleva un id que no usó nadie.
+  assert.deepEqual(idsDeAntes("## 1\n\n- [ ] Dije cuántos.\n- [ ] Otra.\n", LISTA, [], [2]), { ids: ["c02", "c05"], dudas: [] });
 });
 
 test("el comando: escribe la primera, la de antes, la nueva, y compara", (t) => {
@@ -138,7 +141,7 @@ test("el comando: escribe la primera, la de antes, la nueva, y compara", (t) => 
   writeFileSync(join(dir, "lista.md"), LISTA);
   tramoCon(EV);
   const antes = readFileSync(ruta, "utf8");
-  assert.throws(() => versionar(tramo, { antes: viejo }), /--misma c02\n\nc02\n {2}antes: Dije cuántos eran\.\n {2}hoy: {3}Dije cuántos\./);
+  assert.throws(() => versionar(tramo, { antes: viejo }), /--misma c02\n\nposición 2, hoy c02\n {2}antes: Dije cuántos eran\.\n {2}hoy: {3}Dije cuántos\./);
   assert.equal(readFileSync(ruta, "utf8"), antes, "con dudas no escribe");
   const p = versionar(tramo, { antes: viejo, misma: ["c02"] });
   assert.deepEqual([p.sin_version, p.versiones.map((v) => [v.version, v.ids, v.clases])], ["2", [["1", ["c01", "c02"], [1]], ["2", ["c01", "c02", "c03", "c04"], undefined]]]);
@@ -156,5 +159,33 @@ test("el comando: escribe la primera, la de antes, la nueva, y compara", (t) => 
   writeFileSync(ruta, JSON.stringify(datos));
   assert.deepEqual(comparar(repo, publicado), ["tramos/contar/tramo.json: la versión 2 ya está publicada y cambió; un cambio va en una versión nueva"]);
   assert.throws(() => comparar(repo, "no-existe"));
+  // Lo que podría dar bien sin haber comparado: por un enlace, con los nombres cambiados, sin el archivo o en otra carpeta.
+  const enlace = `${repo}-enlace`;
+  symlinkSync(repo, enlace);
+  t.after(() => rmSync(enlace));
+  assert.equal(comparar(enlace, publicado).length, 1, "por un enlace");
+  assert.throws(() => comparar(tramo, publicado), /no es la carpeta de un repo/);
+  renameSync(join(repo, "tramos"), join(repo, "materias"));
+  renameSync(join(repo, "materias/contar/tramo.json"), join(repo, "materias/contar/materia.json"));
+  assert.deepEqual(comparar(repo, publicado), ["materias/contar/materia.json: la versión 2 ya está publicada y cambió; un cambio va en una versión nueva"]);
+  renameSync(join(repo, "materias/contar/materia.json"), join(repo, "materias/contar/otro.json"));
+  assert.deepEqual(comparar(repo, publicado), ["materias/contar: falta tramo.json, y tenía versiones publicadas"]);
+  renameSync(join(repo, "materias"), join(repo, "tramos"));
+  // Con --antes, también por un enlace. Una lista con un id repetido no se escribe.
+  tramoCon(EV);
+  assert.equal(versionar(join(enlace, "tramos/contar"), { antes: viejo, misma: ["c02"] }).versiones.length, 2);
+  tramoCon(EV);
+  writeFileSync(join(dir, "lista.md"), LISTA.replace("c02", "c01"));
+  assert.throws(() => versionar(tramo), /repite el id c01$/);
   assert.deepEqual(JSON.parse(escribirPosiciones(JSON.stringify(datos), p)).evaluacion.lista_posiciones, p, "también en un solo renglón");
+});
+
+test("el validador revisa los ids y las versiones de una base", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "gufa-versiones-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  cpSync(join(import.meta.dirname, "ejemplo-base"), dir, { recursive: true });
+  const lista = join(dir, "materias/leer/evaluacion/lista.md"), errores = () => validarContenido(dir).errores.filter((e) => /casilla|lista_posiciones/.test(e));
+  assert.deepEqual(errores(), []);
+  writeFileSync(lista, readFileSync(lista, "utf8").replace("- [ ] Nombré algo que el aviso da por supuesto.", "$& <!-- c01 -->"));
+  assert.match(errores().join(), /lista\.md: le falta el id a la casilla 1, 3, 4, 5/);
 });

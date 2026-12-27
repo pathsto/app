@@ -35,6 +35,12 @@ const EN_EL_ID = /~v([1-9]\d*)$/;
 export const idConVersion = (id: string, r: ReglaEvaluacion | undefined) => (versionDeHoy(r) ? `${id}~v${versionDeHoy(r)}` : id);
 export const versionDeIntento = (i: { id: string }, p: Posiciones) => EN_EL_ID.exec(i.id)?.[1] ?? p.sin_version;
 
+/**
+ * De qué versión anterior sale el primer borrador de la de hoy: la última que tenga uno guardado, aunque esté vacío. Uno más viejo
+ * ya pasó por ese, y volver a mostrarlo traería frases que ya se guardaron en un intento.
+ */
+export const versionDelBorrador = (p: Posiciones, hay: (v: Version) => boolean) => p.versiones.slice(0, -1).reverse().find(hay);
+
 /** Lo que se marcó en una versión, con las posiciones de otra. sueltas: las posiciones cuya casilla no está en esa otra. */
 export function pasarCasillas<T>(casillas: Record<string, T>, de: Version, a: Version): { casillas: Record<string, T>; sueltas: string[] } {
   const donde = new Map(a.ids.map((id, i) => [id, String(i)]));
@@ -57,14 +63,21 @@ export function enVersion(r: ReglaEvaluacion, p: Posiciones, a: Version, intento
     const de = p.versiones[enOrden(p, versionDeIntento(i, p))];
     if (de === a) return i;
     const casillas = de ? pasarCasillas(i.casillas, de, a).casillas : {};
-    const habia = new Set(de?.ids ?? []);
     const cambiados = r.criterios.flatMap((c, n) => {
-      const quedan = c.logrado.filter((k) => habia.has(a.ids[k]));
+      if (nivelDeCriterio(c, casillas) !== "todavia-no") return [];
+      const pedia = parecido(c.logrado.map((k) => a.ids[k]), de);
+      const quedan = c.logrado.filter((k) => pedia.has(a.ids[k]));
       if (quedan.length === c.logrado.length) return [];
       return !quedan.length || nivelDeCriterio({ logrado: quedan, destacado: [] }, casillas) !== "todavia-no" ? [n] : [];
     });
     return { ...i, casillas, ...(cambiados.length ? { cambiados } : {}) };
   });
+}
+
+/** Lo que pedía para «logrado», en otra versión, el criterio que más casillas comparte con estas. */
+function parecido(ids: string[], de: Version | undefined): Set<string> {
+  const comparte = (x: string[]) => x.filter((id) => ids.includes(id)).length;
+  return new Set((de?.criterios ?? []).map((c) => c.logrado).reduce((a, b) => (comparte(b) > comparte(a) ? b : a), []));
 }
 
 /** Los intentos como los lee la regla de hoy. */
@@ -101,7 +114,7 @@ export function marcasConVersiones(r: ReglaEvaluacion, vf: Intento[], intentos: 
     const regla = reglaDeVersion(v);
     const suyos = enVersion(regla, p, v, intentos.filter((i) => { const de = enOrden(p, versionDeIntento(i, p)); return de >= 0 && de <= n; }));
     const suyas = vf.filter((i) => i && pudoSer(p, i, n));
-    const marcas = marcasNuevas(regla, suyas, suyos, aprobadas, registros);
+    const marcas = marcasNuevas(regla, suyas, suyos, aprobadas, registros, true);
     if (marcas) nuevas = juntarMarcas(nuevas ?? aprobadas, marcas);
   });
   return nuevas;
@@ -112,12 +125,14 @@ const mide = (v: Version) => JSON.stringify([[...(v.prueba?.criterios ?? [])].so
 
 /**
  * De qué versiones puede ser una prueba rendida: la que dice o, si no la dice, las que tenían su total y su puntaje para
- * aprobar. Si miden cosas distintas y la prueba dice el mínimo por criterio, las de ese mínimo.
+ * aprobar, sin contradecir cuántos criterios tenía ni qué cubría la evaluación, si también lo dice. Si miden cosas distintas y la
+ * prueba dice el mínimo por criterio, las de ese mínimo.
  */
 export function versionesDePrueba(p: Posiciones, prueba: Partial<Prueba>): Version[] {
   const con = p.versiones.filter((v) => v.prueba);
   if (prueba.version !== undefined) return con.filter((v) => v.version === prueba.version);
-  const iguales = con.filter((v) => v.prueba!.total === prueba.total && v.prueba!.aprueba === prueba.aprueba);
+  const cubria = (v: Version) => prueba.cubre === undefined || JSON.stringify(prueba.cubre) === JSON.stringify(v.clases ?? "todo");
+  const iguales = con.filter((v) => v.prueba!.total === prueba.total && v.prueba!.aprueba === prueba.aprueba && (prueba.criterios ?? v.prueba!.criterios.length) === v.prueba!.criterios.length && cubria(v));
   if (new Set(iguales.map(mide)).size < 2 || prueba.minimo === undefined) return iguales;
   return iguales.filter((v) => v.prueba!.minimo_por_criterio === prueba.minimo);
 }

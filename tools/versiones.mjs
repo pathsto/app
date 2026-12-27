@@ -61,9 +61,10 @@ export function sumarVersion(posiciones, entrada) {
 /**
  * Los ids de una lista de antes de que los tuviera, según los textos de hoy. Una casilla con el mismo texto es la misma. Una
  * que cambió de texto y está en la misma posición solo se toma si está en confirmadas: que siga siendo la misma lo decide quien
- * la escribió. dudas: las que faltan confirmar, o las que no están hoy.
+ * la escribió. sacadas: las posiciones (desde 1) de las que ya no están en la lista; llevan un id nuevo, que no usa nadie más.
+ * dudas: las que faltan confirmar.
  */
-export function idsDeAntes(lista, hoy, confirmadas = []) {
+export function idsDeAntes(lista, hoy, confirmadas = [], sacadas = []) {
   const actuales = estructuraDeLista(hoy).casillas, usados = new Set(), dudas = [];
   const viejas = estructuraDeLista(lista).casillas;
   const ids = viejas.map((c) => {
@@ -72,8 +73,10 @@ export function idsDeAntes(lista, hoy, confirmadas = []) {
     return mismas.length === 1 ? mismas[0].id : null;
   });
   for (const id of ids) if (id) usados.add(id);
+  let ultimo = Math.max(0, ...[...actuales, ...viejas].map((c) => Number(c.id?.slice(1) ?? 0)));
   viejas.forEach((c, i) => {
     if (ids[i]) return;
+    if (sacadas.includes(i + 1)) return void (ids[i] = `c${String(++ultimo).padStart(2, "0")}`);
     const enSuLugar = actuales[i] && !usados.has(actuales[i].id) ? actuales[i] : null;
     if (enSuLugar && confirmadas.includes(enSuLugar.id)) {
       ids[i] = enSuLugar.id;

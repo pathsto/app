@@ -7,7 +7,7 @@ import { copiar } from "./copiar";
 import { leerRespuestasVf } from "./repaso";
 import { terminadoLocal } from "./terminado";
 import { tPagina } from "./textos";
-import { avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, pasarCasillas, textoAvisoPrueba, versionDeHoy } from "./versiones";
+import { avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, pasarCasillas, textoAvisoPrueba, versionDeHoy, versionDelBorrador } from "./versiones";
 import { aprobadaAntes, aprobadaEntera, cubreDe, datosDe, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, leerIntento, leerMarcas, nivelDeCriterio, recortarIntentos, textoTramo, usaEvaluacion, type DatosEvaluacion, type Intento, type IntentoLista, type ReglaEvaluacion } from "./aprobacion";
 
 /** Dónde guarda este navegador lo de la evaluación de una materia: gufa:<ámbito>:<materia>/evaluacion[:parte]. */
@@ -150,14 +150,13 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
   const leerBorrador = (): Borrador => {
     const propio = leerBorradorDe(claveBorrador);
     if (!p || !hoy || leerJson(claveBorrador)) return propio;
-    for (const de of p.versiones.slice(0, -1).reverse()) {
-      const b = leerBorradorDe(claveDe(de.version));
-      if (sinNada(b)) continue;
-      const frases = pasarCasillas(b.frases, de, hoy), marcadas = pasarCasillas(Object.fromEntries(b.marcadas.map((n) => [n, true])), de, hoy);
-      const sueltas = [...(b.sueltas ?? []), ...frases.sueltas.map((k) => b.frases[k])].filter((x) => x.trim());
-      return { caso: b.caso, confianza: b.confianza, marcadas: Object.keys(marcadas.casillas).map(Number), frases: frases.casillas, ...(sueltas.length ? { sueltas } : {}) };
-    }
-    return propio;
+    leerBorradorDe(claveDe()); // pasa la lista de antes a su borrador
+    const de = versionDelBorrador(p, (v) => !!leerJson(claveDe(v.version)));
+    if (!de) return propio;
+    const b = leerBorradorDe(claveDe(de.version));
+    const frases = pasarCasillas(b.frases, de, hoy), marcadas = pasarCasillas(Object.fromEntries(b.marcadas.map((n) => [n, true])), de, hoy);
+    const sueltas = [...(b.sueltas ?? []), ...frases.sueltas.map((k) => b.frases[k])].filter((x) => x.trim());
+    return { caso: b.caso, confianza: b.confianza, marcadas: Object.keys(marcadas.casillas).map(Number), frases: frases.casillas, ...(sueltas.length ? { sueltas } : {}) };
   };
   let borrador = leerBorrador();
   const guardarBorrador = () => {
@@ -302,10 +301,11 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       selectCaso.addEventListener("change", aBorrador);
     }
 
-    const vaciar = () => {
+    const vaciar = (conSueltas = false) => {
       for (const c of casillas) c.checked = false;
       for (const x of frases.values()) x.value = "";
-      borrador = { caso: "", confianza: [], marcadas: [], frases: {} };
+      // Las frases sin casilla no entran en el intento: siguen a la vista hasta que se vacíe la lista.
+      borrador = { caso: "", confianza: [], marcadas: [], frases: {}, ...(conSueltas && borrador.sueltas?.length ? { sueltas: borrador.sueltas } : {}) };
       if (selectCaso) selectCaso.value = selectCaso.options[0]?.value ?? "";
       guardarBorrador();
       mostrarSueltas();
@@ -396,7 +396,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
         ...(regla ? { cubre: cubreDe(regla) } : {}),
       };
       guardarIntentosLocales(ambito, materia, [intento]);
-      vaciar();
+      vaciar(true);
       mostrarResultado(intento);
       mostrarHistorial();
       mostrarEstado();

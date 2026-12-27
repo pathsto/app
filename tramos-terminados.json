@@ -1,0 +1,3 @@
+{
+  "$comentario": "Lo que pedía un tramo sin evaluación en un camino hasta que se publicó un cambio que lo hizo pedir más, para reconocerle el aprobado a quien ya había terminado todo y no lo tiene guardado. Por \"<id del camino>/<tramo>\", una entrada por cambio: hasta, cuándo salió publicado; clases, las que pedía, con los ids de sus pasos; programa, los números de todas las que tenía; despues, lo mismo desde el cambio; vuelta, si más adelante volvió a pedir lo de antes, desde cuándo; repo, de y a, los commits de Git de donde sale. Las escribe tools/tramo-terminado.mjs. Ver docs/formato.md, «Un tramo aprobado sigue aprobado»."
+}

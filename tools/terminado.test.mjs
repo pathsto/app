@@ -2,11 +2,17 @@
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { claveTerminado, guardarTerminado, juntarTerminado, leerTerminado, terminadoLocal } from "../site/src/lib/terminado.ts";
+import { claveTerminado, guardarRecuperado, guardarTerminado, juntarTerminado, leerTerminado, terminadoLocal, terminadoQueVale } from "../site/src/lib/terminado.ts";
 import { avanceDeCarrera } from "../site/src/lib/avance.ts";
 import { esDelAvance, juntar } from "../site/src/lib/llevar.ts";
 import { avisoCorto, avisoLargo, sinAviso } from "../site/src/lib/programa-anterior.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
+
+import { conTerminado, conVuelta, erroresDeTerminados, programaDeTramo, revisarTerminados, terminadosHistoricos } from "./tramo-terminado.mjs";
+import { cpSync, mkdtempSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const guardado = new Map();
 beforeEach(() => {
@@ -198,4 +204,146 @@ test("viaja con el avance: se junta sin perder ninguna y de las iguales queda la
   assert.deepEqual(JSON.parse(juntar(con(m(F, [1, 2])), con(m(G, [1]))).avance[k]).marcas, [m(F, [1, 2]), m(G, [1])]);
   assert.deepEqual(juntar({}, con(m(F, [1]))).avance, con(m(F, [1])));
   assert.deepEqual(juntarTerminado([], []), []);
+});
+
+// Un cambio registrado (tramos-terminados.json). Son datos inventados.
+const CAMBIO = "2026-12-21T10:00:00.000Z", TARDE = "2026-12-23T10:00:00.000Z", PASOS = ["leer", "hacer"];
+const pedia = (ns, mas = {}) => ({ hasta: CAMBIO, clases: Object.fromEntries(ns.map((n) => [n, PASOS])), programa: ns, tarde: true, ...mas });
+/** Lo guardado en un navegador: clase → la fecha de cada paso. */
+const pasos = (x) => (_, clase) => { const f = x[Number(clase.slice(-1))]; return f ? { completos: Object.keys(f), fechas: Object.fromEntries(Object.entries(f).filter(([, v]) => v)) } : null; };
+const toda = (fecha) => ({ leer: fecha, hacer: fecha });
+const queda = (m, ...ns) => avanceDeCarrera([m], (_, c) => (ns.includes(Number(c.slice(-1))) ? 2 : 0), undefined, false, () => terminadoQueVale("a", m)).get("comun");
+const cambiado = (mas) => tramo([1, 2, 3], undefined, { terminados: [pedia([1, 2])], ...mas });
+
+test("sincronización tardía: con todos los pasos de antes del cambio recupera el aprobado, con la fecha del último", () => {
+  const m = cambiado(), leer = pasos({ 1: toda(F), 2: { leer: F, hacer: "2026-12-20T18:00:00.000Z" } });
+  // Un dispositivo solo no alcanza. Con lo del otro, sí.
+  guardarRecuperado("a", m, pasos({ 1: toda(F) }));
+  assert.equal(guardado.size, 0);
+  guardarRecuperado("a", m, leer);
+  assert.deepEqual(terminadoLocal("a", "comun"), [{ fecha: "2026-12-20T18:00:00.000Z", clases: [1, 2], programa: [1, 2] }]);
+  const a = queda(m, 1, 2);
+  assert.deepEqual([a.estado, avisoCorto(es, a.programaAnterior)], ["aprobada", "Aprobado\u00a0· Se sumó 1 clase nueva"]);
+  assert.deepEqual(terminadoLocal("b", "comun"), [], "solo en ese camino");
+  const antes = [...guardado];
+  guardarRecuperado("a", m, leer);
+  assert.deepEqual([...guardado], antes, "una sola vez");
+});
+
+test("sin la evidencia completa no se recupera nada", () => {
+  const recupera = (x, m = cambiado()) => { guardado.clear(); guardarRecuperado("a", m, pasos(x)); return guardado.size > 0; };
+  assert.ok(recupera({ 1: toda(F), 2: toda(F) }));
+  for (const [que, x] of [
+    ["falta un paso", { 1: toda(F), 2: { leer: F } }], ["un paso sin fecha", { 1: toda(F), 2: { leer: F, hacer: "" } }], ["una fecha que no se lee", { 1: toda(F), 2: { leer: F, hacer: "ayer" } }],
+    ["un paso de después", { 1: toda(F), 2: { leer: F, hacer: TARDE } }], ["justo en el cambio", { 1: toda(F), 2: { leer: F, hacer: CAMBIO } }], ["los pasos son otros", { 1: toda(F), 2: { leer: F, otro: F } }], ["nada", {}],
+  ]) assert.equal(recupera(x), false, que);
+  const x = { 1: toda(F), 2: toda(F) };
+  assert.equal(recupera(x, tramo([1, 2, 3])), false, "un cambio que no está registrado");
+  assert.equal(recupera(x, cambiado({ terminados: [pedia([1, 2], { clases: { 1: PASOS, 2: [] } })] })), false, "pedía una sin publicar");
+  assert.equal(recupera(x, cambiado({ ambito: undefined })), false);
+});
+
+test("si se sumó una evaluación, recuperar no la da por rendida", () => {
+  const m = cambiado({ evaluacion: { verdaderoFalso: true, pares: [], criterios: [], esenciales: [] } });
+  guardarRecuperado("a", m, pasos({ 1: toda(F), 2: toda(F) }));
+  const a = avanceDeCarrera([m], () => 2, () => ({ verdaderoFalso: false, intentos: [], desafios: [] }), false, () => terminadoQueVale("a", m)).get("comun");
+  assert.deepEqual([a.estado, a.faltaEvaluacion, avisoCorto(es, a.programaAnterior)], ["aprobada", ["verdadero-falso"], "Aprobado\u00a0· Se sumó una evaluación"]);
+  assert.deepEqual([...guardado.keys()], [claveTerminado("a", "comun")]);
+});
+
+test("una pestaña vieja que termina después del cambio no aprueba, y lo guardado no se borra", () => {
+  const m = cambiado(), vieja = tramo([1, 2]);
+  guardarTerminado("a", vieja, (_, c) => ({ pasos: 2, fecha: c.endsWith("2") ? TARDE : F }));
+  const marca = [{ fecha: TARDE, clases: [1, 2], programa: [1, 2] }];
+  guardarRecuperado("a", m, pasos({ 1: toda(F), 2: toda(TARDE) }));
+  assert.deepEqual([terminadoLocal("a", "comun"), terminadoQueVale("a", m), queda(m, 1, 2).estado], [marca, [], "en-curso"]);
+  assert.equal(queda(tramo([1, 2, 3]), 1, 2).estado, "aprobada", "sin el registro no se puede saber");
+  // Llega de otro dispositivo que había terminado antes: queda la fecha más vieja.
+  guardarRecuperado("a", m, pasos({ 1: toda(F), 2: toda(F) }));
+  assert.deepEqual([terminadoLocal("a", "comun"), queda(m, 1, 2).estado], [[{ ...marca[0], fecha: F }], "aprobada"]);
+  // Otra marca, de lo que pide hoy, no se toca.
+  guardado.set(claveTerminado("a", "comun"), JSON.stringify({ marcas: [{ fecha: TARDE, clases: [1, 2, 3], programa: [1, 2, 3] }] }));
+  assert.equal(terminadoQueVale("a", m).length, 1);
+});
+
+test("si volvió a pedir lo de antes, terminarlo desde entonces vale", () => {
+  const m = cambiado({ terminados: [pedia([1, 2], { vuelta: "2026-12-25T10:00:00.000Z" })] });
+  const vale = (fecha) => { guardado.set(claveTerminado("a", "comun"), JSON.stringify({ marcas: [{ fecha, clases: [1, 2], programa: [1, 2] }] })); return terminadoQueVale("a", m).length; };
+  assert.deepEqual([F, TARDE, "2026-12-26T10:00:00.000Z"].map(vale), [1, 0, 1]);
+});
+
+const plan = (ns, mas = {}) => programaDeTramo({ clases: ns.map((n) => ({ numero: n, carpeta: `0${n}`, ...(mas[n] ?? {}) })), ...(mas.evaluacion ? { evaluacion: mas.evaluacion } : {}) }, (c) => c.pasos ?? PASOS, true);
+const publicado = { armado: "2026-12-21T09:58:00Z", repos: { "o/r": "b".repeat(40) } };
+const opciones = { publicado, repo: "o/r", de: "a".repeat(40), a: "b".repeat(40), ahora: Date.parse("2026-12-28T00:00:00Z") };
+
+test("lo que pide el registro es lo mismo que cuenta el sitio", () => {
+  const P = { nivel: "profundizar" };
+  assert.deepEqual(plan([1, 2, 3], { 3: P }), { clases: { 1: PASOS, 2: PASOS }, programa: [1, 2, 3] });
+  assert.deepEqual(plan([1, 2], { 1: P, 2: P }), { clases: { 1: PASOS, 2: PASOS }, programa: [1, 2] }, "si son todas para profundizar, van todas");
+  assert.deepEqual(plan([1, 2], { 2: { ...P, carpeta: null } }).programa, [1, 2]);
+  assert.deepEqual(plan([1, 2], { 2: { carpeta: null } }), { clases: { 1: PASOS, 2: [] }, programa: [1] });
+  assert.equal(plan([1], { evaluacion: { examinador: "x" } }).evaluacion, undefined, "sin prueba ni casos no aprueba nada");
+});
+
+test("el registro pide un cambio que se haya publicado y que pida más", () => {
+  const va = (antes, hoy, mas = {}, todos = {}, fecha = CAMBIO) => conTerminado(todos, "a/comun", antes, hoy, fecha, { ...opciones, ...mas });
+  const uno = plan([1, 2]), dos = plan([1, 2, 3]), hecho = va(uno, dos);
+  assert.deepEqual(hecho["a/comun"], [{ hasta: CAMBIO, ...uno, despues: dos, repo: "o/r", de: opciones.de, a: opciones.a }]);
+  assert.deepEqual(erroresDeTerminados(hecho), []);
+  for (const [antes, hoy, dice] of [[plan([1, 2], { evaluacion: { verdadero_falso: {} } }), dos, /ya tenía una evaluación/], [plan([1, 2], { 2: { carpeta: null } }), dos, /sin publicar/], [dos, uno, /no pide nada más/], [uno, uno, /no pide nada más/]]) assert.throws(() => va(antes, hoy), dice);
+  for (const [mas, dice] of [[{ publicado: { ...publicado, repos: {} } }, /no dice con qué commit/], [{ publicado: { ...publicado, repos: { "o/r": "c".repeat(40) } } }, /la carpeta está en/], [{ publicado: { repos: publicado.repos } }, /cuándo se armó/], [{ publicado: { ...publicado, armado: "2026-12-21T11:00:00Z" } }, /misma consulta/], [{ ahora: Date.parse(F) }, /futura/]]) assert.throws(() => va(uno, dos, mas), dice);
+  // Un segundo cambio va después del primero. Si ya había dejado de pedir eso, falta la vuelta.
+  assert.throws(() => va(dos, plan([1, 2, 3, 4]), {}, hecho), /van en orden/);
+  assert.equal(va(dos, plan([1, 2, 3, 4]), {}, hecho, TARDE)["a/comun"].length, 2);
+  assert.throws(() => va(uno, dos, {}, hecho, TARDE), /--vuelta/);
+  const vuelto = conVuelta(hecho, "a/comun", uno, TARDE, opciones.ahora);
+  assert.equal(vuelto["a/comun"][0].vuelta, TARDE);
+  assert.equal(va(uno, dos, {}, vuelto, "2026-12-24T10:00:00Z")["a/comun"].length, 2);
+  assert.throws(() => conVuelta(hecho, "a/comun", dos, TARDE, opciones.ahora), /no vuelve/);
+  assert.throws(() => conVuelta(hecho, "a/comun", uno, F, opciones.ahora), /anterior/);
+  for (const roto of [{ x: [] }, { "a/b": {} }, { "a/b": [{}] }, { "a/b": [{ ...hecho["a/comun"][0], hasta: "x" }] }, { "a/b": [{ ...hecho["a/comun"][0], despues: undefined }] }, { "a/b": [{ ...hecho["a/comun"][0], vuelta: F }] }, { "a/b": [{ ...hecho["a/comun"][0], clases: { 1: [] } }] }]) assert.equal(erroresDeTerminados(roto).length, 1, JSON.stringify(roto).slice(0, 80));
+});
+
+test("si solo se suma un paso, una marca de después no cuenta mientras el tramo siga así, y con otro cambio sí", () => {
+  const archivo = join(mkdtempSync(join(tmpdir(), "gufa-")), "t.json"), uno = plan([1, 2]), masPasos = (n) => plan([1, 2], { 2: { pasos: [...PASOS, ...Array.from({ length: n }, (_, i) => `mas-${i}`)] } });
+  writeFileSync(archivo, JSON.stringify(conTerminado({}, "a/comun", uno, masPasos(1), CAMBIO, opciones)));
+  const tarde = (hoy, donde = archivo) => terminadosHistoricos("a", "comun", () => hoy, donde).map((x) => x.tarde);
+  assert.deepEqual([tarde(masPasos(1)), tarde(masPasos(2)), tarde(plan([1, 2, 3]))], [[true], [undefined], [undefined]]);
+  assert.equal(terminadosHistoricos("a", "otro", () => uno, archivo), undefined);
+  // Con las mismas clases y una evaluación nueva, siempre: desde ahí terminar las clases no aprueba.
+  writeFileSync(archivo, JSON.stringify(conTerminado({}, "a/comun", uno, plan([1, 2], { evaluacion: { verdadero_falso: {} } }), CAMBIO, opciones)));
+  assert.deepEqual(tarde(plan([1, 2, 3], { evaluacion: { verdadero_falso: {} } })), [true]);
+});
+
+test("la herramienta lee de Git lo que pedía, y el validador avisa si vuelve", () => {
+  const tools = import.meta.dirname, raiz = mkdtempSync(join(tmpdir(), "gufa-")), dir = join(raiz, "camino"), archivo = join(raiz, "t.json"), tramoDir = join(dir, "tramos/medir");
+  cpSync(join(tools, "ejemplo"), dir, { recursive: true });
+  const git = (...x) => execFileSync("git", ["-C", dir, "-c", "user.name=Prueba", "-c", "user.email=prueba@example.invalid", ...x], { encoding: "utf8" }).trim();
+  const ruta = join(tramoDir, "tramo.json"), t = JSON.parse(readFileSync(ruta, "utf8")), camino = JSON.parse(readFileSync(join(dir, "camino.json"), "utf8"));
+  // El tramo de ejemplo tiene sus clases sin publicar: se publica una, y después otra.
+  const publica = (...ns) => {
+    for (const n of ns) cpSync(join(dir, "tramos/contar/clases/01-contar-renglones"), join(tramoDir, `clases/0${n}-x`), { recursive: true });
+    writeFileSync(ruta, JSON.stringify({ ...t, evaluacion: undefined, clases: ns.map((n) => ({ numero: n, titulo: "X", carpeta: `0${n}-x` })) }));
+    git("add", "-A"); git("commit", "-qm", "x");
+    return git("rev-parse", "HEAD");
+  };
+  git("init", "-q");
+  const antes = publica(1), despues = publica(1, 2);
+  writeFileSync(archivo, "{}");
+  writeFileSync(join(raiz, "version.json"), JSON.stringify({ armado: "2026-01-02T10:00:00Z", repos: { [camino.repo]: despues } }));
+  const correr = (...x) => spawnSync(process.execPath, [join(tools, "tramo-terminado.mjs"), tramoDir, "--camino", ...x], { encoding: "utf8", env: { ...process.env, TRAMOS_TERMINADOS: archivo } });
+  const publicada = ["--efectiva", "2026-01-02T10:05:00Z", "--publicado", join(raiz, "version.json")];
+  assert.match(correr("otro", "--antes", antes, ...publicada).stderr, /es del camino/);
+  assert.match(correr(camino.id, "--antes", despues, ...publicada).stderr, /no pide nada más/);
+  assert.equal(correr(camino.id).status, 2);
+  const r = correr(camino.id, "--antes", antes, ...publicada);
+  assert.equal(r.status, 0, r.stderr);
+  const datos = JSON.parse(readFileSync(archivo, "utf8")), [e] = datos[`${camino.id}/medir`];
+  assert.deepEqual([Object.keys(e.clases), e.programa, e.despues.programa, e.de, e.a, e.repo], [["1"], [1], [1, 2], antes, despues, camino.repo]);
+  assert.deepEqual(e.clases[1], JSON.parse(readFileSync(join(tramoDir, "clases/01-x/clase.json"), "utf8")).pasos.map((p) => p.id));
+  assert.deepEqual(revisarTerminados([{ dir, niveles: false }], [], datos), []);
+  publica(1);
+  assert.match(revisarTerminados([{ dir, niveles: false }], [], datos)[0], /vuelve a pedir.*--vuelta/s);
+  assert.equal(correr(camino.id, "--vuelta", "2026-02-01T00:00:00Z").status, 0);
+  assert.deepEqual(revisarTerminados([{ dir, niveles: false }], [], JSON.parse(readFileSync(archivo, "utf8"))), []);
 });

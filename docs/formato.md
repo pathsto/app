@@ -149,7 +149,17 @@ Para revisar un camino como si estuviera prendido, sin tocar `caminos.json`: `no
 **Un tramo aprobado sigue aprobado.** Un tramo sin evaluación se aprueba al terminar las clases que pide: las esenciales o, con los niveles apagados, todas. Apenas pasa, el navegador lo guarda en `gufa:<camino>:<tramo>/terminado` (`site/src/lib/terminado.ts`): `{ marcas: [{ fecha, clases, programa }] }`, con las clases que pedía y todas las del programa.
 
 - Desde ahí queda aprobado, y lo que habilita también, si se apagan o se prenden los niveles, si se suma una clase o una evaluación, o si una para profundizar pasa a ser esencial.
-- Lo guarda la página de la clase al completar el último paso. También el camino y Mi avance al abrirse, por si las clases se terminaron en dos dispositivos o antes de que existiera la marca. Si el programa cambió antes de eso, no hay marca y la clase nueva falta.
+- Lo guarda la página de la clase al completar el último paso. También el camino y Mi avance al abrirse, por si las clases se terminaron en dos dispositivos o antes de que existiera la marca. Si el programa cambió antes de eso, no hay marca y la clase nueva falta, salvo que el cambio esté registrado.
+- **Un cambio registrado.** `tramos-terminados.json`, en la raíz de esta app, dice por cada camino y tramo qué pedía antes de un cambio publicado: sus clases con los ids de los pasos, los commits de Git de donde sale y cuándo salió. Con eso, quien había terminado todo recupera la marca, por ejemplo si lo hizo en dos dispositivos que se juntaron después. Hace falta cada paso que se pedía, con su fecha, y todas de antes del cambio. No alcanza con una fecha sola, un paso sin fecha no cuenta, y no se da por hecha ninguna evaluación que se haya sumado.
+- Una marca de lo que se pedía antes, con fecha del cambio o posterior, es de una pestaña que quedó abierta con la página vieja: no aprueba. No se borra. Sin el registro no se puede saber, y vale.
+- El registro se escribe cuando el cambio ya se ve publicado. Se baja el `version.json` del sitio, se anota la hora, y con el repo de contenido en el commit que dice ese archivo, una vez por cada camino que pide el tramo:
+
+```bash
+node tools/tramo-terminado.mjs ../un_camino/tramos/redes --camino un_camino --antes <commit que tenía el sitio> --efectiva 2026-12-27T15:00:00Z --publicado version.json
+```
+
+  Con los niveles prendidos en ese camino va `--con-niveles`. De un cambio viejo del que no quedó comprobado cuándo salió, no se registra nada. Si más adelante el tramo vuelve a pedir lo mismo que antes, el validador da error hasta que se anote desde cuándo, con `--vuelta <fecha>` y antes de publicarlo: si no, terminarlo de nuevo no valdría.
+- Si el cambio solo suma pasos, las clases que nombra la marca son las mismas y no se nota de cuál de los dos programas es. Mientras el tramo siga como quedó, una marca de después no cuenta, y no hace falta: lo terminado se ve por los pasos. Por eso el cambio siguiente también conviene registrarlo.
 - Va por camino. Las clases hechas se comparten con los demás caminos que usan el tramo, y la aprobación no, porque pueden pedir más.
 - Si después queda algo por hacer porque el tramo cambió, un aviso lo dice, sin darlo por hecho (`site/src/lib/programa-anterior.ts`, textos en `avance.anterior`). El camino y el cuadrado de Mi avance dicen qué cambió, y la lista de Mi avance lo nombra con su enlace. Cada clase sale al terminarla, y la evaluación, al pasarla:
 

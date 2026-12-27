@@ -8,7 +8,7 @@ import { leerRespuestasVf } from "./repaso";
 import { leerEstadoLocal } from "./avance";
 import { claveLocal } from "./local";
 import { combinadaLocal, combinadaQueVale, enSuspenso, evaluoLoDeHoy, guardarCombinada, textoCombinada, type TramoConEvaluacion } from "./combinada";
-import { terminadoLocal } from "./terminado";
+import { guardarRecuperado, terminadoQueVale } from "./terminado";
 import { tPagina } from "./textos";
 import { avisoDePrueba, idConVersion, intentosDeHoy, datosDeHoy, marcasConVersiones, pasarCasillas, avisoConInvitacion, versionDeHoy, versionDelBorrador } from "./versiones";
 import { alcanceHistorico } from "../../../tools/alcance-historico.mjs";
@@ -211,7 +211,9 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     for (const m of tramos) guardarCombinada(m.camino, m, claseLocal, { ...datos, desafios: [] });
     // Aprobó una evaluación que cubría menos y terminó las demás clases antes de que se ampliara: conserva el tramo.
     const delCamino = tramos.find((m) => m.camino === camino);
-    const conserva = delCamino && !aprobadaHistorica(datos) && !terminadoLocal(camino, materia).length ? combinadaQueVale(delCamino, combinadaLocal(camino, materia)) : undefined;
+    for (const m of tramos) guardarRecuperado(m.camino, m, claseLocal);
+    const terminado = delCamino ? terminadoQueVale(camino, delCamino).length > 0 : false;
+    const conserva = delCamino && !aprobadaHistorica(datos) && !terminado ? combinadaQueVale(delCamino, combinadaLocal(camino, materia)) : undefined;
     const combinada = evaluoLoDeHoy(regla, { ...datos, desafios: [] }) ? undefined : conserva;
     // Aprobó la prueba con otra versión: qué cubría, y que puede hacer la de hoy.
     const version = raiz.querySelector<HTMLElement>("#vf-version");
@@ -236,7 +238,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     // Con un tramo, cumplir la regla aprueba esas clases y no la materia entera.
     const aprobada = regla.clases?.length ? textoTramo(t, "evaluarte.tramo.aprobada", regla.clases) : t("evaluarte.regla.aprobada");
     // Aprobó el tramo por terminar las clases, antes de que tuviera evaluación (terminado.ts): no le falta nada.
-    const porClases = falta.length > 0 && terminadoLocal(camino, materia).length > 0;
+    const porClases = falta.length > 0 && terminado;
     const listo = !falta.length || porClases;
     // Cumplió lo que se pedía mientras cambiaba la evaluación, y todavía no se sabe la fecha del cambio.
     const suspenso = !listo && !conservaElTramo && !entera && !!delCamino && enSuspenso(delCamino, combinadaLocal(camino, materia), claseLocal, { ...datos, desafios: [] });

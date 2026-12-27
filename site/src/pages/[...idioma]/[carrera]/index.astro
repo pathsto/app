@@ -43,8 +43,8 @@ const paginasDe = (id: string) => {
 // Para el script: de cada tramo, lo que hace falta para saber si está aprobado, con la misma cuenta que Mi avance (avance.ts).
 const plan = new Map(planConAvance(leerCarrera(carrera.id, idioma), idioma).map((m) => [m.id, m]));
 const paraElAvance = (id: string) => {
-  const { ambito, clasesEnPrograma, clases, profundizar, conNiveles, evaluacion, anteriores } = plan.get(id)!;
-  return JSON.stringify({ ambito, clasesEnPrograma, clases: clases.map((c) => [c.numero, c.pasos]), profundizar, conNiveles, evaluacion, anteriores });
+  const { ambito, clasesEnPrograma, clases, profundizar, conNiveles, evaluacion, anteriores, terminados } = plan.get(id)!;
+  return JSON.stringify({ ambito, clasesEnPrograma, clases: clases.map((c) => [c.numero, c.pasos]), profundizar, conNiveles, evaluacion, anteriores, terminados });
 };
 const presentacion = inicio(carrera, idioma);
 // Lo que cambia si las clases para profundizar están ocultas (lib/niveles.ts) va en las dos versiones.
@@ -218,7 +218,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
   import { estadoLocal, evaluacionesLocales } from "../../../lib/avance-cliente";
   import { avisoCorto } from "../../../lib/programa-anterior";
   import { combinadaLocal, enSuspenso, guardarCombinada } from "../../../lib/combinada";
-  import { guardarTerminado, terminadoLocal } from "../../../lib/terminado";
+  import { guardarRecuperado, guardarTerminado, terminadoQueVale } from "../../../lib/terminado";
   import { CAMBIO } from "../../../lib/niveles";
   import { tPagina } from "../../../lib/textos";
   const t = tPagina();
@@ -254,7 +254,8 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
 
   for (const m of plan) guardarTerminado(camino, m, (ambito, clase) => ({ pasos: hechos.get(`${ambito} ${clase}`) ?? 0, fecha: fechas.get(`${ambito} ${clase}`) }));
   for (const m of plan) if (m.evaluacion) guardarCombinada(camino, m, (ambito, clase) => estadoLocal(ambito, clase, camino), evaluaciones.get(`${m.ambito} ${m.id}`));
-  const terminados = new Map(plan.map((m) => [m.id, terminadoLocal(camino, m.id)]));
+  for (const m of plan) guardarRecuperado(camino, m, (ambito, clase) => estadoLocal(ambito, clase, camino));
+  const terminados = new Map(plan.map((m) => [m.id, terminadoQueVale(camino, m)]));
   const combinadas = new Map(plan.map((m) => [m.id, combinadaLocal(camino, m.id)]));
   // Falta saber la fecha del cambio de su evaluación, y no algo que tenga que hacer: Evaluarte y Mi avance lo explican.
   const suspensos = new Set(plan.filter((m) => enSuspenso(m, combinadas.get(m.id)!, (ambito, clase) => estadoLocal(ambito, clase, camino), evaluaciones.get(`${m.ambito} ${m.id}`))).map((m) => m.id));

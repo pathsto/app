@@ -54,6 +54,7 @@ import { alcanceSinDecir, erroresDeBanco } from "./verdadero-falso.mjs";
 import { exigeClases } from "./alcance-historico.mjs";
 import { erroresDeCasos, erroresDeEsenciales, estructuraDeLista } from "./casos.mjs";
 import { revisarAmpliaciones } from "./ampliaciones.mjs";
+import { revisarTerminados } from "./tramo-terminado.mjs";
 import { revisarVersiones } from "./versiones.mjs";
 import { revisarMedios } from "./medios.mjs";
 import { erroresDeDecision, elegirDecision, reusosEnPrueba } from "./decision.mjs";
@@ -746,7 +747,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const conCamino = sinErrores.filter((x) => esCamino(x.dir)), ampliadas = revisarAmpliaciones(conCamino, leerBases(), sinErrores.filter((x) => !conCamino.includes(x) && existsSync(join(x.dir, "base.json"))), process.argv.includes("--borrador"));
   for (const a of ampliadas.avisos) console.warn(`aviso: ${a}`);
   for (const e of ampliadas.errores) console.error(`error: ${e}`);
-  if (ampliadas.errores.length) fallo = true;
+  const terminados = revisarTerminados(conCamino, leerBases());
+  for (const e of terminados) console.error(`error: ${e}`);
+  if (ampliadas.errores.length || terminados.length) fallo = true;
   // La vertical agrupa por id: el mismo id con otro nombre en otra carrera seguramente es un descuido.
   for (const a of avisosDeVerticales(validas)) console.warn(`aviso: ${a}`);
   for (const a of (await revisarWikipedia(conContenido)).avisos) console.warn(`aviso: ${a}`);

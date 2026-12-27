@@ -7,7 +7,7 @@ import { copiar } from "./copiar";
 import { leerRespuestasVf } from "./repaso";
 import { leerEstadoLocal } from "./avance";
 import { claveLocal } from "./local";
-import { combinadaLocal, combinadaQueVale, evaluoLoDeHoy, guardarCombinada, textoCombinada, type TramoConEvaluacion } from "./combinada";
+import { combinadaLocal, combinadaQueVale, enSuspenso, evaluoLoDeHoy, guardarCombinada, textoCombinada, type TramoConEvaluacion } from "./combinada";
 import { terminadoLocal } from "./terminado";
 import { tPagina } from "./textos";
 import { avisoDePrueba, idConVersion, intentosDeHoy, datosDeHoy, marcasConVersiones, pasarCasillas, avisoConInvitacion, versionDeHoy, versionDelBorrador } from "./versiones";
@@ -238,10 +238,13 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     // Aprobó el tramo por terminar las clases, antes de que tuviera evaluación (terminado.ts): no le falta nada.
     const porClases = falta.length > 0 && terminadoLocal(camino, materia).length > 0;
     const listo = !falta.length || porClases;
+    // Cumplió lo que se pedía mientras cambiaba la evaluación, y todavía no se sabe la fecha del cambio.
+    const suspenso = !listo && !conservaElTramo && !entera && !!delCamino && enSuspenso(delCamino, combinadaLocal(camino, materia), claseLocal, { ...datos, desafios: [] });
     const noSeSabe = `${t("evaluarte.regla.cuenta")} ${t("evaluarte.regla.sinAlcance")}`;
     if (combinada) estado.textContent = !combinada.evaluadas.length ? noSeSabe : `${textoTramo(t, "evaluarte.tramo.historica", combinada.evaluadas)}. ${textoCombinada(t, combinada)}`;
     else if (historica) estado.textContent = historica.clases.length ? textoTramo(t, "evaluarte.tramo.historica", historica.clases) : sinAlcance({ sinCubre: true }, datos.avisoPrueba) ? noSeSabe : t("evaluarte.regla.cuenta");
     else if (porClases) estado.textContent = t("evaluarte.regla.porClases");
+    else if (suspenso) estado.textContent = t("evaluarte.tramo.enSuspenso");
     else if (!falta.length) estado.textContent = antes ? `${regla.clases?.length && !entera ? aprobada : t("evaluarte.regla.cuenta")} ${sinAlcance(antes, datos.avisoPrueba) ? t("evaluarte.regla.sinAlcance") : t("evaluarte.regla.aprobadaAntes", { fecha: fecha(antes.fecha) })}` : aprobada;
     else {
       // «Para aprobar esta materia te falta:» y una lista con un link a cada cosa.

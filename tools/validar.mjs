@@ -31,7 +31,11 @@
 //
 // Un atajo con lecciones (atajo.json, ver tools/atajo.mjs) también tiene sus propias reglas.
 //
-// Uso: node tools/validar.mjs [--con-niveles] [carpeta]   (con --con-niveles, valida los caminos como si tuvieran los niveles
+// De las evaluaciones que se amplían (tools/ampliaciones.mjs, docs/evaluacion.md) exige que la app sepa qué se pedía antes, para que nadie
+// pierda un tramo que ya había aprobado. Con --borrador, una evaluación parcial nueva sin su mapa es un aviso y no un error: es
+// para escribir en la computadora. El armado y el control del contenido corren sin esa opción.
+//
+// Uso: node tools/validar.mjs [--con-niveles] [--borrador] [carpeta]   (con --con-niveles, valida los caminos como si tuvieran los niveles
 // prendidos, sin tocar caminos.json: docs/formato.md; sin carpeta valida cada base, cada carrera y cada curso en cápsulas de
 // carreras.json, o $BASES, $CARRERAS o $CONTENT_DIR y $CAPSULAS)
 import Ajv2020 from "ajv/dist/2020.js";
@@ -49,6 +53,7 @@ import { avisosDeVerticales } from "./verticales.mjs";
 import { alcanceSinDecir, erroresDeBanco } from "./verdadero-falso.mjs";
 import { exigeClases } from "./alcance-historico.mjs";
 import { erroresDeCasos, erroresDeEsenciales, estructuraDeLista } from "./casos.mjs";
+import { revisarAmpliaciones } from "./ampliaciones.mjs";
 import { revisarVersiones } from "./versiones.mjs";
 import { revisarMedios } from "./medios.mjs";
 import { erroresDeDecision, elegirDecision, reusosEnPrueba } from "./decision.mjs";
@@ -695,12 +700,12 @@ export function resumenTraducciones(traducciones) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // Primero las bases, después las carreras, que pueden usar sus materias.
   const conNiveles = process.argv.includes("--con-niveles");
-  const elegida = process.argv.slice(2).find((a) => a !== "--con-niveles");
+  const elegida = process.argv.slice(2).find((a) => !["--con-niveles", "--borrador"].includes(a));
   const lista = elegida ? [{ dir: resolve(elegida) }] : [...bases().map((b) => ({ ...b, esBase: true })), ...carreras(), ...cursos().map((c) => ({ ...c, esCurso: true }))];
   let fallo = false;
   const vistos = new Map();
   const validas = [];
-  const conContenido = [];
+  const conContenido = [], sinErrores = [];
   for (const { dir, repo, esBase, esCurso, atajo, niveles } of lista) {
     // Una base de carreras.json que no está clonada es un aviso: si una carrera usa sus materias, el error lo da esa carrera.
     const falta = esBase ? faltaBase(dir, repo) : null;
@@ -732,8 +737,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (errores.length) {
       console.error(`\n${errores.length} error(es). El contenido de ${dir} no es válido.`);
       fallo = true;
-    } else console.log(`Contenido válido (${dir}).`);
+    } else {
+      console.log(`Contenido válido (${dir}).`);
+      sinErrores.push(dir);
+    }
   }
+  // Va al final, con todos los caminos: una base no sabe quién pide sus tramos.
+  const conCamino = sinErrores.filter(esCamino), ampliadas = revisarAmpliaciones(conCamino, leerBases(), sinErrores.filter((d) => !conCamino.includes(d) && existsSync(join(d, "base.json"))), process.argv.includes("--borrador"));
+  for (const a of ampliadas.avisos) console.warn(`aviso: ${a}`);
+  for (const e of ampliadas.errores) console.error(`error: ${e}`);
+  if (ampliadas.errores.length) fallo = true;
   // La vertical agrupa por id: el mismo id con otro nombre en otra carrera seguramente es un descuido.
   for (const a of avisosDeVerticales(validas)) console.warn(`aviso: ${a}`);
   for (const a of (await revisarWikipedia(conContenido)).avisos) console.warn(`aviso: ${a}`);

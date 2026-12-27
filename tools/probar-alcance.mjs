@@ -4,7 +4,7 @@
 // No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan. Uso: node tools/probar-alcance.mjs [motor]
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { createReadStream, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createReadStream, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join } from "node:path";
 import { chromium, webkit } from "playwright";
@@ -29,7 +29,10 @@ try {
     const camino = join(tmp, nombre);
     caminoConAgentes(camino, clases);
     if (nombre === "versiones") assert.deepEqual(ampliarConVersiones(camino).versiones.map((v) => v.clases), [HASTA_7, LAS_15]);
-    const env = { ...process.env, CONTENT_DIR: camino, BASES: "tools/ejemplo-base", CAPSULAS: "", ATAJOS: "" };
+    // Lo que la app sabe de cada una: la de 1 a 10 ya publicada sin versiones, y la ampliación de la que las tiene.
+    const programas = join(tmp, `${nombre}.json`);
+    writeFileSync(programas, JSON.stringify(nombre === "versiones" ? { [`${AMBITO}/${TRAMO}`]: [{ de: "1", a: "2", hasta: "2000-01-01T00:00:00Z", evaluadas: HASTA_7, clases: {} }] } : { publicadas: { [`${AMBITO}/${TRAMO}`]: nombre === "ampliada" ? LAS_15 : clases } }));
+    const env = { ...process.env, CONTENT_DIR: camino, BASES: "tools/ejemplo-base", CAPSULAS: "", ATAJOS: "", PROGRAMAS_HISTORICOS: programas };
     for (const v of ["CAMINOS", "CARRERAS"]) delete env[v];
     execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", (sitios[nombre] = join(tmp, `dist-${nombre}`))], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
   }

@@ -31,6 +31,16 @@ export function conTerminos(texto: string, terminos: Record<string, string>): st
   });
 }
 
+/** Las variables que citan una opción de una pregunta. */
+const OPCIONES = new Set(["opcion", "correcta", "despues"]);
+// Lo que puede venir después del cierre de una opción: unas comillas o una etiqueta que cierran.
+const DESPUES = String.raw`(?:[»”’"']|</\w+>|&(?:quot|raquo|rdquo|rsquo|#39);)*\s*$`;
+/**
+ * Con qué termina una opción citada para que no lleve además el punto de la oración. En castellano, solo con su punto: después de un signo
+ * o de puntos suspensivos el punto va igual, afuera de las comillas. En inglés, también con signo o con puntos suspensivos.
+ */
+const TERMINA: Record<string, RegExp> = { es: new RegExp(String.raw`(?<!\.\.)\.${DESPUES}`), en: new RegExp(`[.…?!]${DESPUES}`) };
+
 export function crearTraductor(idioma: string, dic: Arbol, respaldo: Arbol = {}): T {
   const { terminos: propios, ...sinTerminos } = dic as Arbol & { terminos?: Record<string, string> };
   const { terminos: deRespaldo, ...respaldoSinTerminos } = respaldo as Arbol & { terminos?: Record<string, string> };
@@ -49,7 +59,12 @@ export function crearTraductor(idioma: string, dic: Arbol, respaldo: Arbol = {})
     let v = buscar(clave);
     if (Array.isArray(v)) throw new Error(`${clave} es una lista`);
     if (typeof v === "object") v = v[reglas.select(Number(vars.n ?? 0))] ?? v.other ?? Object.values(v)[0];
-    return conTerminos(v, terminos).replace(/\{(\w+)\}/g, (todo, k: string) => (k in vars ? String(vars[k]) : todo));
+    // «{opcion}». con una opción que ya termina así va sin el punto de la interfaz: «Dejo el cambio.» y no «Dejo el cambio.».
+    return conTerminos(v, terminos).replace(/\{(\w+)\}([»”]\.)?/g, (todo, k: string, cierre = "") => {
+      if (!(k in vars)) return todo;
+      const valor = String(vars[k]);
+      return valor + (cierre && OPCIONES.has(k) && (TERMINA[idioma] ?? TERMINA.es).test(valor) ? cierre[0] : cierre);
+    });
   };
   const lista = (clave: string) => {
     const v = buscar(clave);

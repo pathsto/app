@@ -118,8 +118,10 @@ async function probar(navegador, base, pre, width, caso) {
     cambio: en ? "A box was added after you did this criterion." : "Se sumó una casilla después de que hiciste este criterio.",
     cambios: en ? "2 boxes were added after you did this criterion." : "Se sumaron 2 casillas después de que hiciste este criterio.",
     noCambia: en ? " Your pass doesn’t change." : " Tu aprobado no cambia.",
-    suelta: en ? "This sentence is for a box that is no longer on the list:" : "Esta frase es de una casilla que ya no está en la lista:",
-    sueltas: en ? "These sentences are for boxes that are no longer on the list:" : "Estas frases son de casillas que ya no están en la lista:",
+    suelta: en ? "This sentence is for a box or a case that is no longer here:" : "Esta frase es de una casilla o de un caso que ya no está:",
+    sueltas: en ? "These sentences are for boxes or cases that are no longer here:" : "Estas frases son de casillas o de casos que ya no están:",
+    sueltaNota: en ? "It stays saved so you can look back at it, until you use “Clear the checklist”, which deletes it too. If you do a new case, write another one using that case’s facts." : "Queda guardada para que la consultes, hasta que uses «Vaciar la lista», que también la borra. Si hacés un caso nuevo, escribí otra con los datos de ese caso.",
+    sueltasNota: en ? "They stay saved so you can look back at them, until you use “Clear the checklist”, which deletes them too. If you do a new case, write new ones using that case’s facts." : "Quedan guardadas para que las consultes, hasta que uses «Vaciar la lista», que también las borra. Si hacés un caso nuevo, escribí otras con los datos de ese caso.",
     mas: en ? "Test passed with an earlier version. The current one adds nothing new, so you don’t need to take it." : "Prueba aprobada con una versión anterior. La actual no suma nada nuevo, así que no hace falta que la hagas.",
     nuevo: en ? "This criterion was added after you did the assessment." : "Este criterio se sumó después de que hiciste la evaluación.",
     ir: en ? "Take the stage quiz" : "Hacer la prueba del tramo", repasar: en ? "Take it again to review" : "Volver a hacerla para repasar",
@@ -239,7 +241,8 @@ async function probar(navegador, base, pre, width, caso) {
   await ir(N, EVALUARTE);
   assert.equal((await niveles(N))[1], DICE.cambios + DICE.noCambia, `${caso}: dos casillas`);
   assert.equal(await N.locator("#vf-version").textContent(), DICE.mas, `${caso}: a la prueba solo se le sacó algo`);
-  assert.equal(await N.locator("#lista-sueltas p").textContent(), DICE.sueltas, `${caso}: dos frases sin casilla`);
+  assert.equal(await N.locator("#lista-sueltas p:first-child").textContent(), DICE.sueltas, `${caso}: dos frases sin casilla`);
+  assert.equal(await N.locator("#lista-sueltas ul + [data-nota]").textContent(), DICE.sueltasNota, `${caso}: qué hacer con las dos, debajo`);
   const acceso = (p) => p.locator("#vf-ir").evaluate((x) => [x.textContent, x.classList.contains("gufa-secundario")]);
   assert.deepEqual(await acceso(N), [DICE.repasar, true], `${caso}: hacerla de nuevo es para repasar`);
   // Y con el segundo criterio entero de después.
@@ -274,12 +277,13 @@ async function probar(navegador, base, pre, width, caso) {
   await M.context().close();
 
   // El borrador de antes sigue en la lista de hoy, cada frase en su casilla. La de la que ya no está se lee aparte.
-  const E = await abrir({ [`${CLAVE}:borrador`]: { caso: "A", confianza: [2, 4], marcadas: [0, 3, 4], frases: { 0: frase(0), 3: frase(3), 4: frase(4) } } });
+  const E = await abrir({ [`${CLAVE}:borrador`]: { caso: "A", consignas: { A: "0a1b2c3d" }, confianza: [2, 4], marcadas: [0, 3, 4], frases: { 0: frase(0), 3: frase(3), 4: frase(4) } } });
   const viejo = await leer(E, "borrador"), frases = (p) => p.locator("[data-frase]").evaluateAll((xs) => xs.map((x) => x.value));
   await ir(E, EVALUARTE);
   assert.deepEqual(await frases(E), ["", frase(0), "", "", frase(3)], `${caso}: las frases del borrador`);
   assert.deepEqual(await E.locator("#lista-sueltas li").allTextContents(), [frase(4)], `${caso}: la que ya no tiene casilla`);
-  assert.equal(await E.locator("#lista-sueltas p").textContent(), DICE.suelta, `${caso}: una sola frase sin casilla`);
+  assert.equal(await E.locator("#lista-sueltas p:first-child").textContent(), DICE.suelta, `${caso}: una sola frase sin casilla`);
+  assert.equal(await E.locator("#lista-sueltas ul + [data-nota]").textContent(), DICE.sueltaNota, `${caso}: qué hacer con esa, debajo`);
   assert.deepEqual([await E.locator("#lista-caso").inputValue(), await E.locator("[data-casilla]:checked").count()], ["A", 2], `${caso}: el caso y las marcas`);
   assert.ok(await E.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: el borrador se desborda`);
   // Una pestaña que quedó abierta con la página de antes escribe en su borrador, y la de hoy en el suyo.
@@ -289,6 +293,7 @@ async function probar(navegador, base, pre, width, caso) {
   await E.locator('[data-frase="3"]').fill("de hoy");
   await E.reload();
   assert.deepEqual(await frases(E), ["", frase(0), "", "de hoy", frase(3)], `${caso}: el borrador de hoy`);
+  assert.deepEqual((await leer(E, "borrador:2")).consignas, { A: "0a1b2c3d" }, `${caso}: qué texto del caso se estaba resolviendo`);
   assert.deepEqual((await leer(E, "borrador")).frases, { ...viejo.frases, 1: "desde la pestaña vieja" }, `${caso}: el de antes`);
   // Las dos guardan un intento: cada uno se lee con su lista.
   await cotejar(vieja2, "A", [0, 1, 3, 4]);

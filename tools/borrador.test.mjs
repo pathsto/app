@@ -263,7 +263,7 @@ test("con versiones: vaciar la de hoy no toca la anterior, y la lista vacía que
 });
 
 test("la lista de antes de los borradores tampoco vuelve desde el servidor", () => {
-  const n = nube(), V = `${BASE}:lista`, a = dispositivo(K, { [K]: JSON.stringify({ ...VACIO, marcadas: [0, 2] }) });
+  const n = nube(), V = `${BASE}:lista`, a = dispositivo(K, { [K]: JSON.stringify({ ...VACIO, consignas: undefined, marcadas: [0, 2] }) });
   n.avance = { [V]: "[0,2]" };
   a.vacia();
   a.sincroniza(n);
@@ -539,7 +539,7 @@ test("algo aparte que dice lo mismo que la lista no aparece al seguir escribiend
 });
 
 test("la huella no depende del orden de las casillas ni de las claves", () => {
-  for (const suya of [{ frases: { 2: "b", 1: "a" }, marcadas: [2, 1], confianza: [], caso: "" }, { ...VACIO, marcadas: [1, 2], frases: { 1: "a", 2: "b" } }]) {
+  for (const suya of [{ frases: { 2: "b", 1: "a" }, marcadas: [2, 1], confianza: [], consignas: {}, caso: "" }, { ...VACIO, marcadas: [1, 2], frases: { 1: "a", 2: "b" } }]) {
     const n = nube(), a = dispositivo(K, { [K]: JSON.stringify({ ...VACIO, marcadas: [1, 2], frases: { 1: "a", 2: "b" } }) }), b = dispositivo(K, { [K]: JSON.stringify(suya) });
     a.vacia();
     calma(n, a, b);
@@ -954,4 +954,23 @@ test("sin ningún vaciado: lo que se recuperó en otro dispositivo sigue en ese 
       assert.deepEqual([a.texto, a.aparte], ["", []]);
     }
   }
+});
+
+test("lo escrito para otro texto del caso no es lo mismo, aunque diga igual", () => {
+  const de = (consignas) => con("igual", { caso: "A", consignas }), H = ["0a1b2c3d", "4e5f6071"];
+  for (const [suyo, otro] of [[{ A: H[0] }, { A: H[1] }], [{ A: H[0] }, undefined], [undefined, { A: H[0] }]]) {
+    const n = nube(), a = dispositivo(K, { [K]: JSON.stringify(de(suyo)) }), b = dispositivo(K, { [K]: JSON.stringify(de(otro)) });
+    a.sincroniza(n);
+    b.sincroniza(n);
+    assert.deepEqual([b.lista.consignas, b.apartes.map((x) => x.borrador.consignas)], [otro, [suyo]]);
+    b.recupera();
+    assert.deepEqual(b.lista.consignas, suyo, "recuperar trae de qué texto era");
+    b.vacia();
+    assert.deepEqual(leerBorrador(JSON.parse(b.m.get(K) ?? "null")).consignas, {}, "vaciada, lo que se escriba responde al texto de hoy");
+  }
+  // El sitio anterior a estos cambios también guarda de qué texto era: lo que va escribiendo queda aparte una sola vez.
+  const n = nube(), a = dispositivo();
+  a.escribe("de A");
+  for (const x of ["d", "de", "de B"]) a.sincroniza({ avance: { ...n.avance, [K]: JSON.stringify(con(x, { caso: "A", consignas: { A: H[0] } })) } });
+  assert.deepEqual([a.texto, a.aparte], ["de A", ["de B"]]);
 });

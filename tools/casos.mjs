@@ -160,7 +160,10 @@ export function erroresDeCasos(config, md, lista) {
     if (vistos.has(id)) errores.push(`el caso ${id} está en más de un par`);
     vistos.add(id);
   }
-  for (const p of pares) if (p.caso === p.variante) errores.push(`el caso ${p.caso} es su propia variante`);
+  for (const p of pares) {
+    if (p.caso === p.variante) errores.push(`el caso ${p.caso} es su propia variante`);
+    for (const id of p.consigna_incierta ?? []) if (id !== p.caso && id !== p.variante) errores.push(`consigna_incierta nombra el caso ${id}, que no es del par ${p.caso} y ${p.variante}`);
+  }
   const casos = partesDeCasos(md, ids).filter((b) => b.tipo === "caso");
   for (const id of vistos) {
     const n = casos.filter((c) => c.id === id).length;

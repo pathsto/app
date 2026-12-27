@@ -14,10 +14,15 @@
 /** Lo que va armando quien estudia antes de guardar el intento: el caso, la confianza y las casillas con su frase. */
 export interface Borrador {
   caso: string;
+  /**
+   * Por caso elegido, la huella del texto que se veía al elegirlo la primera vez; vacía si no se sabe. Sin esto, lo escrito es de antes
+   * de que se guardara, y ningún caso toma una hasta que se vacíe la lista: no se sabe qué texto respondía.
+   */
+  consignas?: Record<string, string>;
   confianza: (number | null)[];
   marcadas: number[];
   frases: Record<string, string>;
-  /** Frases de casillas que ya no están en la lista: se muestran aparte, para no perderlas. */
+  /** Frases de casillas o de casos que ya no están: se muestran aparte, para no perderlas. */
   sueltas?: string[];
   /** Quién es. Nace al empezar a escribir. */
   id?: string;
@@ -71,8 +76,8 @@ const cuentas = (x: unknown): Record<string, number> => Object.fromEntries(Objec
 
 /** Lo guardado, con la forma de un borrador. Los campos que no se conocen quedan como estaban. */
 export function leerBorrador(x: unknown): Borrador {
-  const v = objeto(x), { id: _id, ediciones: _e, vio: _v, sueltas: _s, ...resto } = v;
-  return {
+  const v = objeto(x), { id: _id, ediciones: _e, vio: _v, sueltas: _s, consignas: _c, ...resto } = v;
+  const b: Borrador = {
     ...resto,
     caso: typeof v.caso === "string" ? v.caso : "",
     confianza: Array.isArray(v.confianza) ? v.confianza.map((c) => (Number.isInteger(c) ? (c as number) : null)) : [],
@@ -81,9 +86,13 @@ export function leerBorrador(x: unknown): Borrador {
     ...(Array.isArray(v.sueltas) ? { sueltas: v.sueltas.filter((s) => typeof s === "string") } : {}),
     ...(typeof v.id === "string" && v.id ? { id: v.id, ediciones: cuentas(v.ediciones), vio: Array.isArray(v.vio) ? v.vio.filter((s) => typeof s === "string") : [] } : {}),
   };
+  // Sin nada escrito, lo que se escriba responde al texto de hoy.
+  if (v.consignas && typeof v.consignas === "object") b.consignas = Object.fromEntries(Object.entries(objeto(v.consignas)).filter((e): e is [string, string] => typeof e[1] === "string" && /^([0-9a-f]{8})?$/.test(e[1])));
+  else if (sinNada({ ...b, sueltas: [] })) b.consignas = {};
+  return b;
 }
 
-export const VACIO: Borrador = { caso: "", confianza: [], marcadas: [], frases: {} };
+export const VACIO: Borrador = { caso: "", consignas: {}, confianza: [], marcadas: [], frases: {} };
 export const sinNada = (b: Borrador) => !b.caso && !b.marcadas.length && !b.sueltas?.length && !Object.values(b.frases).some((f) => f.trim());
 
 /** Su contenido, sin quién es. */
@@ -181,8 +190,9 @@ const hasta = (a: Record<string, number> = {}, b: Record<string, number> = {}) =
 const cubre = (v: Vaciado, b: Borrador) => (b.id ? v.id === b.id && hasta(b.ediciones, v.ediciones) : v.huella === huellaDe(b));
 /** Si a tiene escrito todo lo de b, que no tiene id: el sitio de antes escribe uno nuevo cada vez, y el último trae lo de los anteriores. */
 function incluye(a: Borrador, b: Borrador): boolean {
-  const { caso, confianza, marcadas, frases, sueltas = [], ...resto } = contenidoDe(b);
-  return !Object.keys(resto).length && (!caso || caso === a.caso) && (!confianza.length || JSON.stringify(confianza) === JSON.stringify(a.confianza)) && marcadas.every((n) => a.marcadas.includes(n)) &&
+  const { caso, consignas, confianza, marcadas, frases, sueltas = [], ...resto } = contenidoDe(b);
+  const mismoTexto = consignas ? !!a.consignas && Object.entries(consignas).every(([k, h]) => a.consignas![k] === h) : !a.consignas;
+  return !Object.keys(resto).length && mismoTexto && (!caso || caso === a.caso) && (!confianza.length || JSON.stringify(confianza) === JSON.stringify(a.confianza)) && marcadas.every((n) => a.marcadas.includes(n)) &&
     Object.entries(frases).every(([k, f]) => (a.frases[k] ?? "").includes(f.trim())) && sueltas.every((x) => a.sueltas?.includes(x));
 }
 /** Si ese borrador se empezó conociendo un vaciado, o conociendo otro que vació lo mismo. */
@@ -256,7 +266,7 @@ export function ordenarBorradores(junto: Avance, local: Avance, remoto: Avance):
 
 const deListaVieja = (texto: string | undefined): Borrador | null => {
   const x = leer(texto);
-  return Array.isArray(x) ? { ...VACIO, marcadas: x.filter((n) => Number.isInteger(n)) } : null;
+  return Array.isArray(x) ? { caso: "", confianza: [], frases: {}, marcadas: x.filter((n) => Number.isInteger(n)) } : null;
 };
 
 /**

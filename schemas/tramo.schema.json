@@ -147,7 +147,14 @@
                 "required": ["caso", "variante"],
                 "properties": {
                   "caso": { "type": "string", "pattern": "^[A-Za-z0-9-]+$" },
-                  "variante": { "type": "string", "pattern": "^[A-Za-z0-9-]+$" }
+                  "variante": { "type": "string", "pattern": "^[A-Za-z0-9-]+$" },
+                  "consigna_incierta": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "type": "string", "pattern": "^[A-Za-z0-9-]+$" },
+                    "description": "Los casos de este par cuyo texto se cambió por otro sin cambiarles el id: el sitio avisa que no se sabe cuál de los dos resolvió quien tiene un intento que no lo dice. No suma versión. Para reemplazar un caso va un id nuevo, no esto."
+                  }
                 }
               }
             }

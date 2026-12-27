@@ -199,6 +199,22 @@ Lo prueban `tools/ampliaciones.test.mjs`, `tools/combinada.test.mjs` y, en el na
 - Una sección termina en el próximo `##` o en una línea `---`. Lo que no es un caso (la introducción, el cierre) se muestra tal cual.
 - La lectura está en `tools/casos.mjs`, que usan el validador, el sitio y los tests.
 
+### Si cambia el texto de un caso
+
+- **Un caso que se reemplaza por otro lleva un id nuevo.** Así cada intento queda con el caso que se resolvió. Un borrador del caso que ya no está no pasa a ninguno de los de hoy: sus frases quedan a la vista, aparte, y no se guardan con otro intento.
+- **Cada intento dice qué texto se resolvió.** Su `id` lleva una huella corta del caso, antes de la versión (`…~c1a2b3c4d~v2`). Sale del original (título, enunciado y «Para comparar»), así que es la misma en todos los idiomas. Con la traducción atrasada la página no la da, porque puede estar mostrando el texto de antes: ese intento queda sin huella. Un borrador guarda la del día en que se eligió cada caso, y volver a elegirlo no la cambia. Uno con cosas escritas antes de que hubiera huellas no toma ninguna hasta que se vacía la lista.
+- **Si el texto ya se cambió por otro con el mismo id**, los intentos sin huella pueden ser de cualquiera de los dos. El par lo dice, con los casos que cambiaron:
+
+  ```json
+  { "caso": "A", "variante": "A2", "consigna_incierta": ["A2"] }
+  ```
+
+  La página de la evaluación, en «Tu último intento» y en «Tus intentos», y Mi avance avisan que no quedó registrado qué versión resolvió. No se deduce de la fecha ni de la versión de la evaluación. Es solo un aviso: las frases, los pares, los aprobados y los puntajes no cambian.
+- La marca es para casos que siguen en su par. Si después ese caso se reemplaza por uno con id nuevo, se va con él, y sus intentos quedan en la lista sin el aviso.
+- La marca no suma versión. Un retoque que no cambia lo que se pide no la necesita.
+
+Lo prueban `tools/consigna.test.mjs` y, en el navegador, `tools/probar-consigna.mjs`.
+
 ## La lista (`lista.md`) y sus intentos
 
 - Cada criterio es una sección `##` con casillas. La primera lista de casillas de la sección es la de **logrado** y la siguiente, si hay, la de **destacado** (un párrafo como «Destacado:» las separa). Las secciones sin casillas no son criterios.
@@ -304,7 +320,7 @@ Los desafíos corren en la máquina de quien estudia (`bash desafiar.sh` y `bash
 - Que las clases del tramo (`clases`), si está, sean del plan del tramo; avisa si las nombra todas. Con `clases` también tiene que haber al menos una pieza.
 - Que la carpeta y los archivos declarados existan, que el examinador no esté vacío y que la lista tenga casillas.
 - Que `esenciales` nombre criterios que la lista tiene.
-- Que cada caso de `pares` tenga una sola sección, con preguntas numeradas y un «Para comparar» con contenido; que ningún caso esté en dos pares ni sea su propia variante, y que haya lista para cotejar.
+- Que cada caso de `pares` tenga una sola sección, con preguntas numeradas y un «Para comparar» con contenido; que ningún caso esté en dos pares ni sea su propia variante, que `consigna_incierta` nombre casos de su par, y que haya lista para cotejar.
 - Que el banco cumpla el esquema de autoevaluación, sin ids repetidos, con todas las afirmaciones de opción, tres opciones y la correcta en verdadero o falso.
 - Que cada id diga su criterio, que cada criterio tenga al menos `por_criterio` afirmaciones, que `aprueba` no supere el intento, que `minimo_por_criterio` esté entre −`por_criterio` y `por_criterio`, que `criterios`, si está, nombre exactamente los criterios del banco y que sus `clases` estén en el plan del tramo.
 - Que los ids de las casillas, si hay, estén en todas, no se repitan y vayan en el mismo orden en las traducciones; y que la última versión de `lista_posiciones` diga lo mismo que la evaluación de hoy.

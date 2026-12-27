@@ -494,17 +494,21 @@ function commitDe(m: Materia): string | null {
   return commits.get(dir)!;
 }
 
+/** El archivo que abre un enlace en un idioma: si es de trabajo y tiene su par (papeles.en.txt), ese. */
+function archivoEn(d: Desafio, archivo: string, idioma: string): string {
+  const par = idioma === original() ? archivo : parEn(archivo, idioma);
+  return d.archivos?.includes(archivo) && existsSync(join(d.dir, par)) ? par : archivo;
+}
+
 /** El enlace a un archivo de trabajo o a otro del repo, en el commit del contenido armado. null si no se sabe el repo. */
 function enlaceDeDesafio(m: Materia, d: Desafio, relativa: string, idioma: string): string | null {
   if (!m.repo) return null;
   const [archivo, ancla] = relativa.split("#");
-  const par = idioma === original() ? archivo : parEn(archivo, idioma);
-  const elegido = d.archivos?.includes(archivo) && existsSync(join(d.dir, par)) ? par : archivo;
-  return `https://github.com/${m.repo}/blob/${commitDe(m) ?? "HEAD"}/${unirRuta(`${m.ruta}/desafios/${d.carpeta}`, elegido)}${ancla ? `#${ancla}` : ""}`;
+  return `https://github.com/${m.repo}/blob/${commitDe(m) ?? "HEAD"}/${unirRuta(`${m.ruta}/desafios/${d.carpeta}`, archivoEn(d, archivo, idioma))}${ancla ? `#${ancla}` : ""}`;
 }
 
-/** Los archivos de trabajo de un desafío, con su enlace. */
-export const archivosDeTrabajo = (m: Materia, d: Desafio) => (d.archivos ?? []).map((nombre) => ({ nombre, href: enlaceDeDesafio(m, d, nombre, d.idioma) }));
+/** Los archivos de trabajo de un desafío, con el nombre del que abre cada enlace. */
+export const archivosDeTrabajo = (m: Materia, d: Desafio) => (d.archivos ?? []).map((a) => ({ nombre: archivoEn(d, a, d.idioma), href: enlaceDeDesafio(m, d, a, d.idioma) }));
 
 /**
  * La consigna o «Para comparar» de un desafío con asistente: sin su título, que ya es el de la página, y con los demás un

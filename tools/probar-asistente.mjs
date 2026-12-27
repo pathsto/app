@@ -116,6 +116,7 @@ async function probar(navegador, base, commit, pre, width, caso) {
     const papeles = `${repo}/desafios/01-contar-registros/papeles${en ? ".en" : ""}.txt`;
     for (const href of [`${repo}/desafios/01-contar-registros/datos.csv`, `${repo}/clases/01-contar-renglones/clase.json`, "#validar", "#consigna"]) assert.ok(enlaces.includes(href), `${caso}: falta ${href}`);
     assert.equal(enlaces.filter((x) => x === papeles).length, 2, `${caso}: los papeles en su idioma, en la lista y en la consigna`);
+    assert.deepEqual(await p.locator("main h3 + .gufa-desafio-clases a").allTextContents(), ["datos.csv", `papeles${en ? ".en" : ""}.txt`], `${caso}: la lista dice el archivo que abre`);
     const comparar = p.locator("section:has(#comparar) details");
     assert.equal(await comparar.evaluate((d) => d.open), false, `${caso}: la comparación empieza cerrada`);
     await comparar.locator("summary").click();

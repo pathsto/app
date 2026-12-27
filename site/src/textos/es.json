@@ -551,6 +551,41 @@
       "desmarcar": "Desmarcar",
       "desmarcado": "Quedó sin marcar.",
       "guardadoLocal": "Guardado en este navegador."
+    },
+    "asistente": {
+      "nota": "Es para practicar: no hace falta para aprobar el tramo ni para seguir.",
+      "archivos": "Archivos de trabajo",
+      "validar": {
+        "titulo": "Validá tu solución (opcional)",
+        "alternativa": "Podés validarla con tu asistente o compararla vos con la solución, más abajo.",
+        "instrucciones": "Cuando termines, copiá este texto y pegalo en un chat nuevo de tu asistente. El sitio no lo envía a ningún lado. La respuesta puede estar mal: comprobá un caso de cada objetivo. Si no te pide tu trabajo, puede no haber leído todo el texto.",
+        "aviso": "No pegues datos personales ni secretos.",
+        "rotulo": "Texto para pegar en el chat",
+        "copiar": "Copiar el texto",
+        "copiado": "Copiado. Pegalo en un chat nuevo de tu asistente.",
+        "noCopiado": "No se pudo copiar: seleccioná el texto del cuadro y copialo a mano."
+      },
+      "comparar": {
+        "titulo": "Compará tu solución",
+        "alcanza": "También alcanza para validarte sin asistente.",
+        "ver": "Ya lo intenté: ver los resultados y la solución"
+      },
+      "preguntas": {
+        "titulo": "Preguntas para seguir (optativas)",
+        "nota": "Son para vos: no se guarda nada.",
+        "ver": "Ver la respuesta",
+        "respuesta": "La respuesta es «{opcion}»."
+      },
+      "logrado": {
+        "titulo": "¿Lo lograste?",
+        "texto": "Marcalo cuando cada objetivo esté logrado y hayas comprobado un caso de cada uno. Lo decidís vos. No cambia si el tramo está aprobado.",
+        "marcar": "Lo logré",
+        "hecho": "Marcaste que lo lograste el {fecha}.",
+        "desmarcar": "Desmarcar",
+        "guardado": "Guardado en este navegador.",
+        "desmarcado": "Quedó sin marcar.",
+        "noGuardado": "Este navegador no deja guardar: la marca vale hasta que cierres la página."
+      }
     }
   },
   "correl": {

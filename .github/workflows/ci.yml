@@ -80,6 +80,7 @@ jobs:
           node tools/probar-varios-cierres.mjs   # arma aparte un atajo con dos grupos y dos cierres en el recorrido rápido
           node tools/probar-profundizar.mjs   # arma aparte dos caminos con clases para profundizar, en Chromium y WebKit
           node tools/probar-activacion.mjs   # arma aparte dos caminos y prende y apaga los niveles de uno
+          node tools/probar-asistente.mjs   # arma aparte el camino de ejemplo con un desafío que se valida con un asistente
           node tools/probar-lecciones.mjs site/dist tools/fixtures/atajo-lecciones/atajos/entregas-a-tiempo
           node tools/probar-eleccion.mjs site/dist tools/fixtures/atajo-lecciones/atajos/entregas-a-tiempo
           node tools/probar-cierres.mjs site/dist tools/fixtures/atajo-lecciones/atajos/entregas-a-tiempo

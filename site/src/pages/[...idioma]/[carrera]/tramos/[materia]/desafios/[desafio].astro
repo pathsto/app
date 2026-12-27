@@ -19,7 +19,9 @@ import {
 } from "../../../../../../lib/contenido";
 import { traductor } from "../../../../../../lib/textos";
 import Md from "../../../../../../components/Md.astro";
+import DesafioConAsistente from "../../../../../../components/DesafioConAsistente.astro";
 import AvisoIdioma from "../../../../../../components/AvisoIdioma.astro";
+import { conAsistente } from "../../../../../../../../tools/desafios.mjs";
 import "../../../../../../styles/contenidos.css";
 
 export function getStaticPaths() {
@@ -46,6 +48,7 @@ const tiempo = desafio.minutos >= 60 ? t("tiempo.horas", { n: Math.round(desafio
 const ruta = `${materia.ruta}/desafios/${desafio.carpeta}`;
 // El desafío se genera desde el repo donde está su material: el de la carrera o, en una materia común, el de su base.
 const { repo } = materia;
+const asistente = conAsistente(desafio);
 const carpetaRepo = repo?.split("/")[1];
 const comandos = [
   ...(repo ? [`git clone https://github.com/${repo}`, `cd ${carpetaRepo}`] : []),
@@ -83,9 +86,9 @@ const rotulo = `<a href="${ir(carrera, "tramos", materia.id)}">${escapar(materia
     <h2 id="desafio-resumen" class="gufa-progreso-titulo">{t("desafio.titulo")}</h2>
     <p class="gufa-progreso-cifras">
       <strong>{tiempo}</strong>
-      <span>{t("desafio.cubre", { n: cubre.length })} · {t(desafio.red ? "desafio.conRed" : "desafio.sinRed")} · {t("desafio.escrita", { n: desafio.escrita.palabras_max })}</span>
+      <span>{t("desafio.cubre", { n: cubre.length })} {!asistente && ` · ${t(desafio.red ? "desafio.conRed" : "desafio.sinRed")} · ${t("desafio.escrita", { n: desafio.escrita!.palabras_max })}`}</span>
     </p>
-    <p class="gufa-nota">{t("desafio.aprobar")}</p>
+    <p class="gufa-nota">{t(asistente ? "desafio.asistente.nota" : "desafio.aprobar")}</p>
   </section>
 
   <h2>{t("desafio.clases")}</h2>
@@ -101,6 +104,7 @@ const rotulo = `<a href="${ir(carrera, "tramos", materia.id)}">${escapar(materia
     }
   </ul>
 
+  {asistente ? <DesafioConAsistente materia={materia} desafio={desafio} /> : <>
   <h2>{t("desafio.consigna")}</h2>
   <Md {...htmlDesafio(desafio, "consigna.md")} pagina={idioma} />
 
@@ -138,8 +142,8 @@ const rotulo = `<a href="${ir(carrera, "tramos", materia.id)}">${escapar(materia
   </section>
 
   <h2>{t("desafio.parteEscrita")}</h2>
-  <p>{t("desafio.escritaIntro", { n: desafio.escrita.palabras_max })}</p>
-  <Md {...htmlDesafio(desafio, desafio.escrita.rubrica)} pagina={idioma} />
+  <p>{t("desafio.escritaIntro", { n: desafio.escrita!.palabras_max })}</p>
+  <Md {...htmlDesafio(desafio, desafio.escrita!.rubrica)} pagina={idioma} />
 
   {
     linkSolucion && (
@@ -156,6 +160,7 @@ const rotulo = `<a href="${ir(carrera, "tramos", materia.id)}">${escapar(materia
   }
 
   {linkCarpeta && <p class="gufa-nota"><a href={linkCarpeta} target="_blank" rel="noopener noreferrer">{t("desafio.verCarpeta")}</a>{t("desafio.carpetaResto")}</p>}
+  </>}
   {avisar && <p class="gufa-nota gufa-avisar"><a href={avisar} target="_blank" rel="noopener noreferrer">{t("error.link")}</a></p>}
   </div>
 </Pagina>

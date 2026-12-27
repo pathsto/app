@@ -7,6 +7,7 @@
 // Cada lector recibe el idioma de la página: si el archivo tiene traducción (lectura.en.md, clase.en.json) se usa,
 // y si no, el original. Los ids, el orden y la estructura salen siempre del original (ver tools/idiomas.mjs).
 import { esProfunda, prendidos } from "./niveles.ts";
+import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { marked } from "marked";
@@ -15,6 +16,7 @@ import { planDeCamino, carpetaTramos, archivoTramo, tieneTramo, normalizarPlan }
 import { planSegun, requisitosSegun, sinNivel, tramoSegun } from "../../../tools/niveles.mjs";
 import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
+import { conAsistente, parEn, PREGUNTAS, TEXTOS_ASISTENTE } from "../../../tools/desafios.mjs";
 import { reglas } from "../../../tools/verdadero-falso.mjs";
 import { prepararLista, unirRuta, type OpcionesLista } from "./evaluacion.ts";
 import { partesDeCasos, estructuraDeLista } from "../../../tools/casos.mjs";
@@ -156,9 +158,14 @@ export interface Desafio {
   clases: string[];
   objetivos: string[];
   minutos: number;
-  red: boolean;
-  semillas_ci: number;
-  escrita: { rubrica: string; palabras_max: number; sin_ia: true };
+  /** "agente": se valida con un asistente. Si falta, con sus pruebas (docs/formato.md). */
+  validacion?: "pruebas" | "agente";
+  /** Los archivos de trabajo de uno que se valida con un asistente. */
+  archivos?: string[];
+  // De los que tienen pruebas.
+  red?: boolean;
+  semillas_ci?: number;
+  escrita?: { rubrica: string; palabras_max: number; sin_ia: true };
   /** Carpeta en desafios/, por ejemplo 01-auditar-servidor. */
   carpeta: string;
   dir: string;
@@ -422,7 +429,10 @@ export function desafios(materia: Materia, idioma = original()): Desafio[] {
   return (materia.desafios ?? []).filter((u) => u.carpeta).map((u) => desafio(materia, u, idioma));
 }
 
-export const archivosDeDesafio = (d: Desafio) => [...new Set(["desafio.json", "consigna.md", d.escrita.rubrica])];
+export const archivosDeDesafio = (d: Desafio) => [...new Set(["desafio.json", "consigna.md", ...(conAsistente(d) ? [...TEXTOS_ASISTENTE, ...(existsSync(join(d.dir, PREGUNTAS)) ? [PREGUNTAS] : [])] : [d.escrita!.rubrica])])];
+
+/** Los desafíos escritos con pruebas para pasar: los que cuentan «Desafíos para practicar» y «Pasé las pruebas». */
+const conPruebas = (m: Materia): DesafioEnMateria[] => (m.desafios ?? []).filter((u) => u.carpeta && !conAsistente(leerJson(join(dirMateria(m), "desafios", u.carpeta, "desafio.json"))));
 
 export type Tramo =
   | { tipo: "unidad"; desafio: DesafioEnMateria; clases: ClaseEnMateria[] }
@@ -465,6 +475,64 @@ export function leerMd(dir: string, archivo: string, idioma: string): { texto: s
 export function htmlDesafio(d: Desafio, archivo: string): { html: string; idioma: string } {
   const { texto, idioma } = leerMd(d.dir, archivo, d.idioma);
   return { html: conImagenes(marked.parse(texto, { async: false }), d.dir, archivo), idioma };
+}
+
+// El commit del contenido que se arma, por carpeta: null si no está en Git, o si está adentro de otro repo.
+const commits = new Map<string, string | null>();
+function commitDe(m: Materia): string | null {
+  const dir = dirMateria(m);
+  if (!commits.has(dir)) {
+    let commit = null;
+    try {
+      const [prefijo, sha] = execFileSync("git", ["-C", dir, "rev-parse", "--show-prefix", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).split("\n");
+      if (prefijo.replace(/\/$/, "") === m.ruta) commit = sha;
+    } catch {
+      // Una copia suelta: los enlaces van a la rama principal.
+    }
+    commits.set(dir, commit);
+  }
+  return commits.get(dir)!;
+}
+
+/** El enlace a un archivo de trabajo o a otro del repo, en el commit del contenido armado. null si no se sabe el repo. */
+function enlaceDeDesafio(m: Materia, d: Desafio, relativa: string, idioma: string): string | null {
+  if (!m.repo) return null;
+  const [archivo, ancla] = relativa.split("#");
+  const par = idioma === original() ? archivo : parEn(archivo, idioma);
+  const elegido = d.archivos?.includes(archivo) && existsSync(join(d.dir, par)) ? par : archivo;
+  return `https://github.com/${m.repo}/blob/${commitDe(m) ?? "HEAD"}/${unirRuta(`${m.ruta}/desafios/${d.carpeta}`, elegido)}${ancla ? `#${ancla}` : ""}`;
+}
+
+/** Los archivos de trabajo de un desafío, con su enlace. */
+export const archivosDeTrabajo = (m: Materia, d: Desafio) => (d.archivos ?? []).map((nombre) => ({ nombre, href: enlaceDeDesafio(m, d, nombre, d.idioma) }));
+
+/**
+ * La consigna o «Para comparar» de un desafío con asistente: sin su título, que ya es el de la página, y con los demás un
+ * nivel más abajo. Un enlace a otro de sus textos va a su sección; otro relativo, al repo.
+ */
+export function htmlConAsistente(m: Materia, d: Desafio, archivo: "consigna.md" | "comparar.md"): { html: string; idioma: string } {
+  const { html, idioma } = htmlDesafio(d, archivo);
+  const secciones = new Map([["consigna.md", "#consigna"], ["validador.md", "#validar"], ["comparar.md", "#comparar"]].flatMap(([f, id]) => [f, ...idiomas().map((i) => rutaTraduccion(f, i))].map((x) => [x, id])));
+  return {
+    html: html
+      .replace(/^\s*<h1\b[^>]*>[\s\S]*?<\/h1>\s*/, "")
+      .replace(/<(\/?)h([1-6])\b/g, (_, cierre: string, nivel: string) => `<${cierre}h${Math.min(6, Number(nivel) + 1)}`)
+      .replace(/<a href="([^"]*)"([^>]*)>([\s\S]*?)<\/a>/g, (todo, href: string, resto: string, txt: string) => {
+        if (/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(href)) return todo;
+        const destino = secciones.get(href.split("#")[0]) ?? enlaceDeDesafio(m, d, href, idioma);
+        return destino === null ? txt : `<a href="${destino}"${resto}>${txt}</a>`;
+      }),
+    idioma,
+  };
+}
+
+/** El texto para pegar en un asistente, tal cual: el archivo sin el frontmatter de la traducción. */
+export const textoParaAsistente = (d: Desafio) => leerMd(d.dir, "validador.md", d.idioma);
+
+/** Las preguntas optativas de un desafío con asistente. */
+export function preguntasDeDesafio(d: Desafio): { preguntas: Pregunta[]; idioma: string } | null {
+  const ruta = join(d.dir, PREGUNTAS);
+  return existsSync(ruta) ? { preguntas: leerEn<{ preguntas: Pregunta[] }>(ruta, d.idioma).preguntas, idioma: idiomaDeArchivo(d.dir, PREGUNTAS, d.idioma) } : null;
 }
 
 export const numero = (c: ClaseEnMateria) => String(c.numero).padStart(2, "0");
@@ -642,8 +710,8 @@ export function casosDeMateria(m: Materia, idioma = original()): { bloques: Bloq
   return { bloques: bloques.filter((b) => b.tipo === "caso" || b.html.trim()), idioma: en };
 }
 
-/** Los números de los desafíos escritos de una materia (los que tienen carpeta). */
-export const numerosDeDesafios = (m: Materia) => (m.desafios ?? []).filter((d) => d.carpeta).map((d) => d.numero);
+/** Los números de los desafíos con pruebas de una materia (los que tienen carpeta). */
+export const numerosDeDesafios = (m: Materia) => conPruebas(m).map((d) => d.numero);
 
 /** Lo que pide la materia para darla por aprobada para vos (ver aprobacion.ts). undefined si no tiene evaluación. */
 export function reglaEvaluacion(m: Materia): ReglaEvaluacion | undefined {
@@ -779,7 +847,7 @@ export interface MateriaParaRepaso {
   /** Si tiene casos: los títulos de los criterios de la lista y los casos, en orden. */
   casos?: { criterios: string[]; ids: string[] };
   regla?: ReglaEvaluacion;
-  /** Sus desafíos escritos. */
+  /** Sus desafíos con pruebas. */
   desafios: { numero: number; titulo: string; href: string }[];
 }
 
@@ -792,7 +860,7 @@ export function catalogoRepaso(idioma = original(), quitar: string[] = [], texto
   const vistas = new Map<string, MateriaParaRepaso>();
   for (const c of carreras(idioma))
     for (const m of materias(c, idioma)) {
-      const escritos = (m.desafios ?? []).filter((d) => d.carpeta);
+      const escritos = conPruebas(m);
       if ((!m.evaluacion && !escritos.length) || vistas.has(`${m.ambito} ${m.id}`)) continue;
       const url = urlEn(idioma);
       const vf = verdaderoFalso(m, idioma);

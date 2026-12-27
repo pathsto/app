@@ -176,7 +176,9 @@ Lo prueban `tools/niveles.test.mjs`, `tools/terminado.test.mjs`, `tools/probar-a
 
 `validacion`, en `desafio.json`, dice cómo se comprueba un desafío. Si falta, es `"pruebas"`: trae `entorno/`, `pruebas/`, `solucion/`, `trampas/` y `rubrica.md`, como siempre. Con `"agente"` no hay pruebas automáticas: quien estudia pega un texto en su asistente o compara por su cuenta. No se adivina por los archivos, así a uno de pruebas incompleto le siguen faltando. En la interfaz se dice siempre «asistente».
 
-**El sitio todavía no muestra los desafíos con asistente.** Si `tramo.json` nombra uno, el validador da error y corta el armado. Hasta que estén, van afuera de `desafios/`.
+La página muestra la consigna con sus archivos, el texto para copiar, «Compará tu solución» plegado, las preguntas y «Lo logré». Los archivos de trabajo se enlazan en GitHub, en el commit del contenido que se armó. El sitio no manda nada a ningún asistente. Estos desafíos no entran en «Desafíos para practicar: X de N», y Explorar busca solo en la consigna.
+
+«Lo logré» lo decide quien estudia, y no cambia si el tramo está aprobado, si está en curso ni la actividad. Cada marca y cada desmarcado se guarda en su clave, `gufa:<ámbito>:<tramo>/logrado:<número>:<fecha>`, con `si` o `no`, y vale la más nueva (`site/src/lib/logrado.ts`). Viaja con «Llevar mi avance» y se borra al salir. Una versión vieja del sitio no la conoce, y por eso no la puede pisar.
 
 ```json
 {
@@ -196,7 +198,7 @@ Lo prueban `tools/niveles.test.mjs`, `tools/terminado.test.mjs`, `tools/probar-a
 
 `red`, `semillas_ci`, `escrita` y `pruebas` son de los desafíos con pruebas: con un asistente dan error, como sus carpetas. `archivos` es solo de los que van con asistente.
 
-Los tres textos, las preguntas y `desafio.json` se traducen como el resto ([idiomas.md](idiomas.md)). Lo que falta o quedó viejo es un aviso mientras el desafío es un borrador, y un error cuando su `estado` es `publicada`. Las reglas están en `tools/desafios.mjs` y las prueba `tools/desafios.test.mjs`.
+Los tres textos, las preguntas y `desafio.json` se traducen como el resto ([idiomas.md](idiomas.md)). Lo que falta o quedó viejo es un aviso mientras el desafío es un borrador, y un error cuando su `estado` es `publicada`. Las reglas están en `tools/desafios.mjs`. Las prueban `tools/desafios.test.mjs` y, en el navegador, `tools/probar-asistente.mjs`.
 
 ## Direcciones viejas
 

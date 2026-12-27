@@ -1,0 +1,202 @@
+// Prueba en Chromium y WebKit la página de un desafío que se valida con un asistente (docs/formato.md): lo que se copia es el
+// archivo letra por letra y sin pedir nada a la red, los enlaces van al commit armado, sin JavaScript se lee todo, y «Lo logré»
+// viaja con el archivo y con la llave sin cambiar la aprobación, «en curso», la actividad ni los contadores.
+// Arma aparte la carrera de ejemplo con su desafío 1 pasado a uno de esos (tools/fixtures/desafio-asistente.mjs).
+// No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan.
+// Uso: node tools/probar-asistente.mjs [carpeta con «contenido» y «dist» ya armados] [motor]
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { createServer } from "node:http";
+import { extname, join, resolve } from "node:path";
+import { gunzipSync } from "node:zlib";
+import { chromium, webkit } from "playwright";
+import { raiz } from "./carrera.mjs";
+import { frontmatter } from "./idiomas.mjs";
+import { apiFalsa } from "./fixtures/api-falsa.mjs";
+import { DESAFIO, desafioConAsistente, pregunta } from "./fixtures/desafio-asistente.mjs";
+
+const [armado, soloMotor] = process.argv.slice(2);
+const dir = armado ? resolve(armado) : mkdtempSync(join(raiz, "site", "dist-prueba-"));
+const CONTENIDO = join(dir, "contenido"), DIST = join(dir, "dist");
+const git = (...args) => execFileSync("git", ["-C", CONTENIDO, "-c", "user.name=Prueba", "-c", "user.email=prueba@example.org", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" }).trim();
+
+/** Palabras que están en un solo texto, para saber qué encuentra Explorar. */
+const SOLO = { "consigna.md": "zarigüeya", "validador.md": "ornitorrinco", "comparar.md": "quetzalcóatl" };
+function armar() {
+  mkdirSync(CONTENIDO, { recursive: true });
+  const x = desafioConAsistente(CONTENIDO);
+  x.escribir("datos.csv", "a,b\n1,2\n");
+  x.escribir("papeles.txt", "Hola\n");
+  x.escribir("papeles.en.txt", "Hello\n");
+  x.json("desafio.json", (d) => { d.archivos = ["datos.csv", "papeles.txt"]; d.estado = "publicada"; });
+  const consigna = (titulo, ver) => `# ${titulo}\n\n${SOLO["consigna.md"]}: [${ver}](papeles.txt), [clase](../../clases/01-contar-renglones/clase.json) y [validar](validador.md).\n\n## Partes\n\n| Una columna bastante larga | Otra columna bastante larga | Y otra más |\n|---|---|---|\n| ${"dato ".repeat(12)} | ${"dato ".repeat(12)} | ${"dato ".repeat(12)} |\n`;
+  x.texto("consigna.md", consigna("Contar", "los papeles"), consigna("Count", "the papers"));
+  // Lo que puede romper la copia: renglones vacíos al principio, espacios al final, HTML, el cierre del cuadro y signos.
+  const validador = (saludo) => `\n\n${saludo} ${SOLO["validador.md"]}  \n\n<b>no es negrita</b> </textarea> &amp; «ñ» “x” 🙂\n\n\`\`\`text\n  con   espacios\n\ty tabulación\n\`\`\`\n\nFin.\n\n`;
+  x.texto("validador.md", validador("Validá"), validador("Check"));
+  x.texto("comparar.md", `# Para comparar\n\n## Resultados\n\nSon tres: ${SOLO["comparar.md"]}. Volvé a la [consigna](consigna.md).\n`, `# To compare\n\n## Results\n\nThree: ${SOLO["comparar.md"]}. Back to the [assignment](consigna.md).\n`);
+  x.preguntas([pregunta("una"), pregunta("dos", { enunciado: "¿Y cuántos quedan?", correcta: 0 })], { una: { enunciado: "How many records are there?", explicacion: "There are three.", opciones: ["Two", "Three"] } });
+  git("init", "-q");
+  git("add", "-A");
+  git("commit", "-qm", "ficticio");
+  const env = { ...process.env, CAMINOS: CONTENIDO, BASES: join(raiz, "tools/ejemplo-base"), CAPSULAS: "", ATAJOS: "" };
+  for (const v of ["CARRERAS", "CONTENT_DIR"]) delete env[v];
+  execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", DIST], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
+}
+
+let srv;
+try {
+  if (!existsSync(DIST)) armar();
+  if (soloMotor !== "armar") {
+    const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json", ".wasm": "application/wasm" };
+    srv = createServer((req, res) => {
+      let f = join(DIST, decodeURIComponent(new URL(req.url, "http://x").pathname));
+      if (existsSync(f) && statSync(f).isDirectory()) f = join(f, "index.html");
+      if (!f.startsWith(DIST) || !existsSync(f)) return res.writeHead(404).end();
+      res.writeHead(200, { "content-type": TIPOS[extname(f)] ?? "application/octet-stream" });
+      createReadStream(f).pipe(res);
+    });
+    await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
+    // Explorar busca en la consigna, y no en lo que muestra la solución. Cada fragmento del índice es un JSON comprimido.
+    const indice = join(DIST, "medios/pagefind/fragment"), fragmentos = readdirSync(indice).map((f) => gunzipSync(readFileSync(join(indice, f))).toString("utf8"));
+    for (const [archivo, palabra] of Object.entries(SOLO)) assert.equal(fragmentos.filter((x) => x.includes(palabra)).length, archivo === "consigna.md" ? 2 : 0, `Explorar, ${archivo}: una vez por idioma, y solo la consigna`);
+    const base = `http://127.0.0.1:${srv.address().port}`, commit = git("rev-parse", "HEAD");
+    for (const motor of [chromium, webkit].filter((m) => !soloMotor || m.name() === soloMotor)) {
+      const navegador = await motor.launch();
+      try {
+        await Promise.all(["", "/en"].flatMap((pre) => [390, 1280].map((ancho) => probar(navegador, base, commit, pre, ancho, `${motor.name()} ${pre ? "en" : "es"} ${ancho}px`))));
+      } finally {
+        await navegador.close();
+      }
+    }
+  }
+} finally {
+  srv?.close();
+  if (!armado) rmSync(dir, { recursive: true, force: true });
+}
+
+async function probar(navegador, base, commit, pre, width, caso) {
+  const en = pre === "/en", errores = [], atender = apiFalsa(base), PAGINA = `${base}${pre}/ejemplo/tramos/contar/desafios/01/`;
+  const abrir = async (opciones = {}) => {
+    const contexto = await navegador.newContext({ viewport: { width, height: 800 }, acceptDownloads: true, ...opciones });
+    await contexto.route("**/*", atender);
+    const page = await contexto.newPage();
+    page.setDefaultTimeout(20_000);
+    page.on("pageerror", (e) => errores.push(e.message));
+    return page;
+  };
+  const guardado = (page) => page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith("gufa:")).sort()));
+  const marcas = async (page) => Object.entries(await guardado(page)).filter(([k]) => k.includes("/logrado:")).map(([k, v]) => [k.replace(/\d{4}-.*Z$/, ""), v]);
+  // El sitio se fija si hay algo nuevo cada cinco minutos: se le dice que ya pasaron, y al volver a entrar sincroniza.
+  const sincronizar = async (page) => {
+    await page.evaluate(() => localStorage.setItem("gufa-llave", JSON.stringify({ ...JSON.parse(localStorage.getItem("gufa-llave")), cuando: 0 })));
+    await page.goto(PAGINA);
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("gufa-llave")).cuando > 0);
+  };
+  const CLAVE = "gufa:ejemplo:contar/logrado:1:";
+  const original = frontmatter(readFileSync(join(CONTENIDO, DESAFIO, `validador${en ? ".en" : ""}.md`), "utf8")).cuerpo;
+
+  // La página, con y sin JavaScript.
+  for (const javaScriptEnabled of [true, false]) {
+    const p = await abrir({ javaScriptEnabled });
+    await p.goto(PAGINA);
+    const titulos = (await p.locator("main h2").allTextContents()).map((x) => x.trim());
+    const esperados = en ? ["Assignment", "Check your solution (optional)", "Compare your solution", "More questions (optional)", "Did you do it?"] : ["Consigna", "Validá tu solución (opcional)", "Compará tu solución", "Preguntas para seguir (optativas)", "¿Lo lograste?"];
+    assert.deepEqual(titulos.filter((x) => esperados.includes(x)), esperados, `${caso}: el orden`);
+    assert.equal(await p.getByRole("heading", { level: 1 }).count(), 1, `${caso}: un solo título`);
+    const texto = await p.locator("main").innerText();
+    assert.doesNotMatch(texto, /desafiar\.sh|Docker|\bagente\b|\bagent\b/i, `${caso}: nada de los desafíos con pruebas, y dice «asistente»`);
+    assert.ok(texto.includes(en ? "Don’t paste personal data or secrets." : "No pegues datos personales ni secretos."), caso);
+    assert.ok(texto.indexOf(en ? "or compare it with the solution yourself" : "o compararla vos con la solución") < texto.indexOf(en ? "When you finish, copy" : "Cuando termines, copiá"), `${caso}: la alternativa va antes`);
+    assert.equal(await p.locator("[data-copiar] textarea").inputValue(), original, `${caso}: el texto del cuadro`);
+    const enlaces = await p.locator("main a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+    const repo = `https://github.com/ejemplo/carrera-ficticia/blob/${commit}/tramos/contar`;
+    const papeles = `${repo}/desafios/01-contar-registros/papeles${en ? ".en" : ""}.txt`;
+    for (const href of [`${repo}/desafios/01-contar-registros/datos.csv`, `${repo}/clases/01-contar-renglones/clase.json`, "#validar", "#consigna"]) assert.ok(enlaces.includes(href), `${caso}: falta ${href}`);
+    assert.equal(enlaces.filter((x) => x === papeles).length, 2, `${caso}: los papeles en su idioma, en la lista y en la consigna`);
+    const comparar = p.locator("section:has(#comparar) details");
+    assert.equal(await comparar.evaluate((d) => d.open), false, `${caso}: la comparación empieza cerrada`);
+    await comparar.locator("summary").click();
+    assert.ok(await comparar.getByText(SOLO["comparar.md"]).isVisible(), `${caso}: y se abre`);
+    const primera = p.locator("section:has(#preguntas) details").first();
+    await primera.locator("summary").click();
+    assert.match(await primera.innerText(), en ? /The answer is “Three”\./ : /La respuesta es «Tres»\./, caso);
+    assert.equal(await p.locator("[data-copiar] button").isVisible(), javaScriptEnabled, `${caso}: el botón de copiar`);
+    assert.equal(await p.locator("#lograste").isVisible(), javaScriptEnabled, `${caso}: la marca`);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: se desborda`);
+    await p.context().close();
+  }
+
+  // Copiar: igual al archivo, y ni copiar ni marcar piden nada a la red.
+  const A = await abrir();
+  await A.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: async (x) => { if (window.sinPermiso) throw new Error("no"); window.copiado = x; } } }));
+  await A.goto(`${base}${pre}/mi-avance/`);
+  const antes = await avance(A);
+  await A.goto(PAGINA, { waitUntil: "networkidle" });
+  const pedidos = [];
+  A.on("request", (r) => pedidos.push(r.url()));
+  await A.locator("[data-copiar] button").click();
+  await A.getByText(en ? "Copied. Paste it" : "Copiado. Pegalo").waitFor();
+  assert.equal(await A.evaluate(() => window.copiado), original, `${caso}: lo copiado`);
+  await A.evaluate(() => { window.sinPermiso = true; document.execCommand = () => false; });
+  await A.locator("[data-copiar] button").click();
+  await A.getByText(en ? "Couldn’t copy" : "No se pudo copiar").waitFor();
+  assert.ok(await A.locator("[data-copiar] textarea").evaluate((x) => x === document.activeElement && x.selectionEnd - x.selectionStart === x.value.length), `${caso}: queda seleccionado para copiarlo a mano`);
+
+  // «Lo logré»: marcar, recargar, desmarcar y volver a marcar.
+  const cuando = A.locator("#lograste [data-cuando]"), marcar = A.locator("#lograste [data-marcar]"), desmarcar = A.locator("#lograste [data-desmarcar]");
+  await marcar.click();
+  assert.ok(await cuando.evaluate((x) => x === document.activeElement), `${caso}: el foco va a la fecha`);
+  assert.deepEqual(pedidos, [], `${caso}: ningún pedido al copiar ni al marcar`);
+  await A.reload();
+  assert.match(await cuando.innerText(), en ? /^You marked it as done on / : /^Marcaste que lo lograste el /, caso);
+  assert.deepEqual(await marcas(A), [[CLAVE, "si"]]);
+  await A.goto(`${base}${pre}/mi-avance/`);
+  assert.deepEqual(await avance(A), antes, `${caso}: Mi avance queda igual`);
+  await A.goto(PAGINA);
+  await desmarcar.click();
+  assert.ok(await marcar.evaluate((x) => x === document.activeElement), `${caso}: el foco vuelve al botón`);
+  await A.reload();
+  assert.ok(await marcar.isVisible(), `${caso}: sigue sin marcar`);
+  assert.deepEqual(await marcas(A), [[CLAVE, "si"], [CLAVE, "no"]]);
+  await marcar.click();
+
+  // Viaja con el archivo y con la llave, también el desmarcado, y salir la borra.
+  await A.goto(`${base}${pre}/mi-avance/`);
+  const bajada = A.waitForEvent("download");
+  await A.locator("[data-bajar]").click();
+  const archivo = readFileSync(await (await bajada).path());
+  const B = await abrir();
+  await B.goto(`${base}${pre}/mi-avance/`);
+  await Promise.all([B.waitForEvent("load"), B.locator("[data-subir]").setInputFiles({ name: "avance.json", mimeType: "application/json", buffer: archivo })]);
+  await B.goto(PAGINA);
+  assert.ok(await B.locator("#lograste [data-cuando]").isVisible(), `${caso}: con el archivo`);
+  await A.locator("[data-crear]").click();
+  await A.locator("[data-a-la-vista]").waitFor({ state: "visible" });
+  const link = await A.locator("[data-link]").inputValue();
+  const C = await abrir();
+  await C.goto(`${base}${pre}/mi-avance/`);
+  await C.locator("#recuperar-link").fill(link);
+  await Promise.all([C.waitForEvent("load"), C.locator("#recuperar-link").press("Enter")]);
+  await C.goto(PAGINA);
+  await C.locator("#lograste [data-desmarcar]").click();
+  await sincronizar(C);
+  await sincronizar(A);
+  await marcar.waitFor();
+  assert.equal((await marcas(A)).length, 4, `${caso}: el desmarcado llega con la llave y no pisa nada`);
+  await C.goto(`${base}${pre}/mi-avance/`);
+  await C.locator("[data-pedir=salir]").click();
+  await Promise.all([C.waitForEvent("load"), C.locator("[data-confirmar=salir] [data-si]").click()]);
+  assert.deepEqual(await marcas(C), [], `${caso}: salir las borra`);
+
+  assert.deepEqual(errores, [], caso);
+  for (const p of [A, B, C]) await p.context().close();
+  console.log(`ok ${caso} (desafío con asistente)`);
+}
+
+/** Lo que Mi avance dice de cada tramo, y la actividad. */
+async function avance(page) {
+  await page.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
+  return page.evaluate(() => [...document.querySelectorAll(".gufa-cuadro[data-id], .gufa-avance-lista li[data-id], .gufa-actividad")].map((x) => `${x.className} ${x.getAttribute("aria-label") ?? ""} ${x.textContent}`));
+}

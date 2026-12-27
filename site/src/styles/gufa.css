@@ -314,6 +314,7 @@ html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampli
 .gufa-comandos { padding: .9rem 1.1rem; border-radius: var(--radio); overflow-x: auto; font-size: var(--t-sm); }
 /* Las secciones del desafío, del mismo tamaño que los bloques de la clase. */
 .gufa-desafio h2:not(.gufa-progreso-titulo) { margin: 2.25rem 0 .75rem; font-size: var(--t-xl); line-height: 1.25; letter-spacing: -.02em; }
+.gufa-desafio-plegado > summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; font-weight: 700; color: var(--acento); }
 /* Avisar un error: discreto, al pie de la clase o del desafío. */
 .gufa-avisar { margin-top: 2rem; }
 

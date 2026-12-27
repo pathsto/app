@@ -180,6 +180,9 @@ test("una versión que cubría el tramo entero cuando el plan era más corto no 
   const nueva = prueba(9, { total: 28, puntaje: 28, aprueba: 24, cubre: de(1, 10), version: "2" });
   const con = entrar(r, { vf: [nueva], intentos: casos(1, { cubre: "todo" }, "1") });
   assert.deepEqual([con.falta, con.marcas, con.tramo], [["casos"], [], false]);
+  // Si no nombra sus clases, son las que medía su prueba.
+  const sinNombrar = (medidas) => entrar(conVersiones([version("1", medidas), crudas[1]]), { vf: [nueva], intentos: casos(1, { cubre: "todo" }, "1") }).falta;
+  assert.deepEqual([sinNombrar(de(1, 7)), sinNombrar(de(1, 15))], [["casos"], []]);
   // Si la de hoy también cubre el tramo entero, sigue valiendo: el plan creció.
   const entera = posicionesPara({ sin_version: "1", versiones: [crudas[0], { ...version("2", de(1, 7), { tramo: de(1, 10) }), entero: true }] }, false);
   assert.equal(entrar({ ...reglaDeVersion(entera.versiones.at(-1)), posiciones: entera }, { vf: [prueba(1, { cubre: "todo", version: "1" })], intentos: casos(1, { cubre: "todo" }, "1") }).estado, "aprobada");

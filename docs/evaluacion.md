@@ -171,7 +171,7 @@ Un intento de la prueba o de un caso cuenta para una evaluación si cubría toda
 - **El repaso no cambia.** «Para repasar hoy» y «Lo que demostraste» usan todos los intentos, también los que no cuentan para la evaluación de hoy.
 - **Lo que llega tarde**, de otro dispositivo, de un respaldo o de una pestaña vieja, cuenta para lo que cubría.
 
-**Límites.** Sin versiones no se puede saber que una prueba vieja, que no dice qué cubría, medía menos que la de hoy. Por eso conviene que el tramo las tenga antes de ampliar su evaluación. Tampoco da lo mismo el orden: si una página se abre antes de que llegue el intento que muestra el cambio, la aprobación ya quedó guardada y se conserva; si se abre después, no se guarda. Una versión que no nombra las clases de su evaluación cubría el tramo entero de ese día, y no dice cuáles eran: vale para lo que se pida hoy.
+**Límites.** Sin versiones no se puede saber que una prueba vieja, que no dice qué cubría, medía menos que la de hoy. Por eso conviene que el tramo las tenga antes de ampliar su evaluación. Tampoco da lo mismo el orden: si una página se abre antes de que llegue el intento que muestra el cambio, la aprobación ya quedó guardada y se conserva; si se abre después, no se guarda. Una versión que no nombra las clases de su evaluación cubría el tramo entero de ese día: se toman las que medía su prueba y, si tampoco las dice, vale para lo que se pida hoy.
 
 Lo prueban `tools/intentos-viejos.test.mjs`, `tools/mapas-historicos.test.mjs` y, en el navegador, `tools/probar-aprobacion.mjs`.
 

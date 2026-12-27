@@ -132,9 +132,10 @@ function versionesDeCaso(p: Posiciones, i: IntentoLista): Version[] {
 
 /**
  * Si una versión cubría lo que cubre una regla. Una que cubría el tramo entero vale para la que lo cubre entero, aunque el plan haya crecido;
- * para una que cubre algunas clases, tiene que haber cubierto esas.
+ * para una que cubre algunas clases, tiene que haber cubierto esas. Si no nombra las suyas, son las que medía su prueba.
  */
-const cubriaLoDe = (r: ReglaEvaluacion, v: Version) => (!r.clases?.length && !v.clases?.length) || alcanza(r, v.clases ?? v.cubria ?? "todo");
+const clasesDe = (v: Version) => v.clases ?? v.cubria ?? v.prueba?.clases;
+const cubriaLoDe = (r: ReglaEvaluacion, v: Version) => (!r.clases?.length && !v.clases?.length) || alcanza(r, clasesDe(v) ?? "todo");
 
 /**
  * Los intentos que cuentan para lo que pide una regla: la de hoy o, con n, la de una versión anterior, por su posición. Uno cuenta si
@@ -152,7 +153,7 @@ export function loQueCuenta(r: ReglaEvaluacion, vf: Intento[], intentos: Intento
   }
   const ultima = n ?? p.versiones.length - 1, a = p.versiones[ultima], regla = n === undefined ? r : reglaDeVersion(a);
   const sirve = (posibles: Version[], i: Intento | IntentoLista) => posibles.length > 0 && cubriaLoDeHoy(regla, i) !== false && posibles.every((v) => enOrden(p, v.version) <= ultima && cubriaLoDe(regla, v));
-  const dice = (v: Version) => v.clases ?? v.cubria ?? v.prueba?.clases, seSabe = (posibles: Version[]) => posibles.every((v) => !!dice(v) && alcanza(regla, dice(v)!));
+  const seSabe = (posibles: Version[]) => posibles.every((v) => !!clasesDe(v) && alcanza(regla, clasesDe(v)!));
   const conLoSuyo = <X extends Intento | IntentoLista>(i: X, sabe: boolean): X => (i.cubre === undefined && sabe ? { ...i, cubre: cubreDe(regla) } : i);
   const pruebas = (i: Intento) => {
     const posibles = versionesDePrueba(p, i);

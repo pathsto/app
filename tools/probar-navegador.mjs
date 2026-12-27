@@ -12,6 +12,8 @@
 // clases, el tramo y las demás clases salen del plan de la materia, no de una lista fija); y el verdadero o falso: que cada intento sortee la misma cantidad
 // de cada criterio, que no corrija sin responder todo, el puntaje (+1, −1 y 0), las explicaciones, «Otro intento» y que
 // quede guardado en el navegador. Los desafíos sin marcar no frenan la aprobación.
+// Además, que ninguna afirmación del banco se salga de su tarjeta ni corra la página de costado a 320, 390 y 430 px, tampoco
+// con una palabra más larga que el renglón.
 // En cada página de desafío prueba «Pasé las pruebas»: marcar con la salida pegada, que quede en el navegador;
 // desmarcar; y que Mi avance muestre la materia empezada con el desafío contado.
 // El repaso: con un error de hace dos días en el verdadero o falso, Mi avance lo muestra en «Para repasar hoy» con un
@@ -196,6 +198,7 @@ const deClases = serie("clases");
   enPagina("evaluarte", conEvaluarte, probarEvaluarte);
   enPagina("proyecto", conEvaluarte.map((r) => r.replace(/evaluarte\/$/, "")), probarProyecto);
   enPagina("verdadero o falso", conVerdaderoFalso, probarVerdaderoFalso);
+  enPagina("verdadero o falso sin desborde", conVerdaderoFalso, probarVfSinDesborde);
   enPagina("repaso", conVerdaderoFalso, probarRepaso);
   enPagina("desafío", conDesafio, probarPruebasDesafio);
   enPagina("pie", ["/", "/en/", castellano[0], enIngles], probarPie);
@@ -3540,6 +3543,50 @@ async function probarVerdaderoFalso(page) {
   const completa = await probarIntentosVf(page);
   assert.equal(completa.parcial, false);
   return `lo que ya se enseñó: ${hecho}; completa: ${completa.hecho}`;
+}
+
+/**
+ * Ninguna afirmación del banco, toque o no en el sorteo, se sale de su tarjeta ni corre la página de costado en el celular,
+ * con su explicación a la vista. Primero con sus textos y después con una palabra sin espacios más larga que el renglón, por
+ * si el contenido de hoy no trae ninguna. El texto se ve entero: nada lo recorta.
+ */
+async function probarVfSinDesborde(page) {
+  await page.locator("#vf.listo").waitFor({ state: "attached" });
+  const cuantas = await page.evaluate(() => {
+    const todas = document.querySelectorAll(".gufa-vf-afirmacion");
+    for (const li of todas) for (const el of [li, li.querySelector(".gufa-devolucion")]) el.hidden = false;
+    return todas.length;
+  });
+  assert.ok(cuantas > 0, "la prueba no tiene afirmaciones");
+  const medir = async (cuando) => {
+    for (const width of [320, 390, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      const { pagina, salidas, recortes, bajas } = await page.evaluate(() => {
+        const raiz = document.documentElement;
+        const lis = [...document.querySelectorAll(".gufa-vf-afirmacion")];
+        const partes = lis.flatMap((li) => [li, ...li.querySelectorAll("fieldset, legend, legend span:not(:empty), .gufa-opciones, .gufa-devolucion")]);
+        return {
+          pagina: [raiz.scrollWidth, raiz.clientWidth],
+          salidas: lis.filter((li) => li.scrollWidth !== li.clientWidth).map((li) => `${li.dataset.id} (${li.scrollWidth} en ${li.clientWidth} px)`),
+          recortes: partes.filter((el) => getComputedStyle(el).overflowX !== "visible").map((el) => `${el.localName}.${el.className}`),
+          bajas: lis.flatMap((li) => [...li.querySelectorAll("label")]).filter((x) => x.getBoundingClientRect().height < 44).length,
+        };
+      });
+      assert.deepEqual(salidas, [], `a ${width} px, ${cuando}, hay afirmaciones que se salen de su tarjeta`);
+      assert.equal(pagina[0], pagina[1], `a ${width} px, ${cuando}, la página se corre de costado`);
+      assert.deepEqual(recortes, [], `a ${width} px, ${cuando}, algo recorta el texto en vez de acomodarlo`);
+      assert.equal(bajas, 0, `a ${width} px, ${cuando}, hay opciones de menos de 44 px de alto`);
+    }
+  };
+  await medir("con sus textos");
+  await page.evaluate(() => {
+    const larga = "CapabilityBoundingSet=CAP_NET_BIND_SERVICE_".repeat(2);
+    const [conCodigo, sinCodigo] = document.querySelectorAll(".gufa-vf-afirmacion legend > span:last-child");
+    conCodigo.innerHTML = `Antes <code>${larga}</code> y después.`;
+    sinCodigo.textContent = `Antes https://ejemplo.example/${larga} y después.`;
+  });
+  await medir("con una palabra larga");
+  return `${cuantas} afirmaciones a 320, 390 y 430 px`;
 }
 
 /**

@@ -394,7 +394,9 @@ html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampli
 .gufa-vf-afirmacion { margin: 1rem 0; padding: 1rem 1.2rem; border: 2px solid var(--linea); border-radius: var(--radio-grande); }
 .gufa-vf-afirmacion:has(fieldset[aria-invalid="true"]) { border-color: var(--mal); }
 .gufa-vf-afirmacion fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-.gufa-vf-afirmacion legend { padding: 0; font-weight: 700; line-height: 1.45; }
+/* Un <legend> mide como mínimo lo que su palabra más larga, y el break-word de la página no lo achica: una dirección o una
+   directiva sin espacios lo sacaba de la tarjeta. anywhere sí lo achica, y solo corta la palabra que no entra en el renglón. */
+.gufa-vf-afirmacion legend { padding: 0; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; }
 .gufa-vf-afirmacion fieldset[aria-invalid="true"] legend { color: var(--mal); }
 .gufa-vf .gufa-opciones { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
 .gufa-vf .gufa-opciones label { display: inline-flex; gap: .45rem; align-items: center; margin: 0; padding: .35rem .9rem; }

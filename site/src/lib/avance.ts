@@ -13,7 +13,7 @@
 // Las clases para profundizar no cuentan para aprobar ni para habilitar, se vean o no (docs/formato.md). Un tramo que solo
 // tiene de esas no frena a los que lo piden: les pasa lo que él pide, también en cadena. Se aprueba al terminarlas todas o, si
 // tiene evaluación, con su regla.
-import { loQuePide, programaAnterior, soloProfundizar, type MarcaTerminado, type ProgramaAnterior } from "./terminado.ts";
+import { loQuePide, programaAnterior, soloProfundizar, type MarcaTerminado, type ProgramaAnterior, type TerminadoHistorico } from "./terminado.ts";
 export { soloProfundizar };
 import { aprobadaAntes, aprobadaEntera, aprobadaHistorica, desafiosPasados, empezoEvaluacion, evaluadasConHistorica, faltaParaAprobar, sinAlcance, sinDatos, usaEvaluacion, type DatosEvaluacion, type Falta, type ReglaEvaluacion } from "./aprobacion.ts";
 import { combinadaQueVale, evaluoLoDeHoy, type Combinada, type MarcaCombinada, type ProgramaHistorico } from "./combinada.ts";
@@ -43,6 +43,8 @@ export interface MateriaDelPlan {
   desafios?: number[];
   /** Lo que pedía en este camino antes de que se ampliara su evaluación (combinada.ts). */
   anteriores?: ProgramaHistorico[];
+  /** Lo que pedía en este camino antes de cada cambio publicado (terminado.ts). */
+  terminados?: TerminadoHistorico[];
 }
 
 export interface ClaseDelPlan {

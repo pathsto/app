@@ -16,6 +16,18 @@ export interface TramoDelPlan {
   profundizar?: number[];
   /** Si el camino tiene los niveles prendidos. */
   conNiveles?: true;
+  /** Lo que pedía en este camino antes de cada cambio publicado que lo hizo pedir más (tramos-terminados.json). */
+  terminados?: TerminadoHistorico[];
+}
+
+export interface TerminadoHistorico {
+  /** ISO 8601: cuándo se armó el primer sitio con el cambio. Antes no podía estar publicado. */
+  armado: string;
+  /** Las clases que pedía: número → los ids de sus pasos. */
+  clases: Record<string, string[]>;
+  programa: number[];
+  /** Los pasos que no existían hasta ese cambio: con fecha de antes, algo no cierra. */
+  nuevos?: Record<string, string[]>;
 }
 
 /** Una aprobación: cuándo, qué clases pedía y cuáles tenía el programa, con las de profundizar. Así se sabe qué se sumó después. */
@@ -24,6 +36,9 @@ export interface MarcaTerminado {
   clases: number[];
   programa: number[];
 }
+
+/** Lo guardado de una clase: sus pasos completos y cuándo (EstadoLocal en avance.ts). */
+type LeerClase = (ambito: string, clase: string) => { completos: string[]; fechas: Record<string, string> } | null | undefined;
 
 export const claveTerminado = (camino: string, tramo: string) => `gufa:${camino}:${tramo}/terminado`;
 
@@ -103,8 +118,53 @@ const leerLocal = (clave: string): MarcaTerminado[] => {
   }
 };
 
-/** Las marcas de un tramo en este navegador. */
+/** Las marcas de un tramo en este navegador. Para saber si está aprobado, terminadoQueVale, que suma lo que se puede recuperar. */
 export const terminadoLocal = (camino: string, tramo: string) => leerLocal(claveTerminado(camino, tramo));
+
+const clasesDe = (h: TerminadoHistorico) => Object.keys(h.clases).map(Number).sort((a, b) => a - b);
+const mismo = (x: MarcaTerminado, h: TerminadoHistorico) => x.clases.join() === clasesDe(h).join() && x.programa.join() === h.programa.join();
+
+/**
+ * La aprobación de quien terminó lo que el tramo pedía antes de un cambio registrado y no la tiene guardada, por ejemplo en dos dispositivos
+ * que se juntaron después. Hace falta cada paso de los que se pedían, con una fecha de antes de que se armara el sitio con el cambio (justo
+ * en ese momento, ya no). No se supone nada: un paso sin fecha no alcanza. Tampoco si uno figura hecho antes de que existiera, en
+ * cualquiera de los cambios: ese reloj no sirve. No dice nada de lo que se haya sumado.
+ */
+export function recuperarTerminado(m: TramoDelPlan, leer: LeerClase, marcas: MarcaTerminado[] = []): MarcaTerminado[] {
+  const hs = m.terminados ?? [];
+  const fechasDe = (pasos: Record<string, string[]>) => Object.entries(pasos).flatMap(([n, ids]) => {
+    const e = leer(m.ambito!, `${m.id}/${n.padStart(2, "0")}`);
+    return ids.length ? ids.map((p) => (e?.completos.includes(p) ? Date.parse(e.fechas[p] ?? "") : NaN)) : [NaN];
+  });
+  if (!m.ambito || hs.some((h) => fechasDe(h.nuevos ?? {}).some((f) => f < Date.parse(h.armado)))) return [];
+  return hs.flatMap((h): MarcaTerminado[] => {
+    if (marcas.some((x) => mismo(x, h))) return [];
+    const fechas = fechasDe(h.clases);
+    if (!fechas.length || !fechas.every((f) => f < Date.parse(h.armado))) return [];
+    return [{ fecha: new Date(Math.max(...fechas)).toISOString(), clases: clasesDe(h), programa: h.programa }];
+  });
+}
+
+/**
+ * Las marcas que aprueban: todas las guardadas y las que muestran los pasos. Una guardada no se retira, tampoco la de una pestaña que quedó
+ * abierta con la página vieja: el reloj de un dispositivo no demuestra que sea de después. Vale por las clases que nombra.
+ */
+export function terminadoQueVale(camino: string, m: TramoDelPlan, leer: LeerClase): MarcaTerminado[] {
+  const marcas = terminadoLocal(camino, m.id);
+  return m.terminados?.length ? juntarTerminado(marcas, recuperarTerminado(m, leer, marcas)) : marcas;
+}
+
+/** Guarda las que se pueden recuperar. Las guardadas no se tocan. Lo llaman el camino, Mi avance y Evaluarte. */
+export function guardarRecuperado(camino: string, m: TramoDelPlan, leer: LeerClase): void {
+  if (!m.terminados?.length) return;
+  const ya = terminadoLocal(camino, m.id), nuevas = recuperarTerminado(m, leer, ya);
+  if (!nuevas.length) return;
+  try {
+    localStorage.setItem(claveTerminado(camino, m.id), JSON.stringify({ marcas: juntarTerminado(ya, nuevas) }));
+  } catch {
+    // Sin localStorage la página anda igual, solo que no queda guardado.
+  }
+}
 
 /** Lo guardado de una clase en este navegador: cuántos pasos y cuándo completó el último (sin fecha, si no se sabe). */
 export type Leer = (ambito: string, clase: string) => { pasos: number; fecha?: string } | undefined;

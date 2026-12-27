@@ -30,7 +30,7 @@ export function programasHistoricos(camino, tramo, archivo = process.env.PROGRAM
   return Object.hasOwn(todos, clave) ? todos[clave] : undefined;
 }
 
-const esFecha = (x) => /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?Z$/.test(x) && Number.isFinite(Date.parse(x));
+export const esFecha = (x) => /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?Z$/.test(x) && Number.isFinite(Date.parse(x));
 function fechaPasada(opcion, x, ahora) {
   if (!esFecha(x)) throw new Error(`--${opcion} tiene que ser una fecha con hora en UTC, como 2026-12-27T04:42:03Z: ${x}`);
   if (Date.parse(x) > ahora) throw new Error(`--${opcion} no puede ser una fecha futura: ${x}`);
@@ -87,10 +87,10 @@ export function conEfectiva(todos, clave, dir, fecha, { publicado, repo, commit,
   return { ...todos, [clave]: todos[clave].map((e) => { if (!suyas.includes(e)) return e; const { provisoria: _, ...x } = e; return { ...x, hasta: fecha }; }) };
 }
 
-const git = (dir, ...args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } }).trim();
+export const git = (dir, ...args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } }).trim();
 
 /** El repo de contenido de una carpeta, como lo dice version.json, y su commit. Tira si el tramo tiene cambios sin guardar. */
-function repoDe(carpeta) {
+export function repoDe(carpeta) {
   const raiz = dirname(dirname(carpeta)), plan = planDeCamino(raiz) ?? "base.json";
   if (git(carpeta, "status", "--porcelain", "--", ".")) throw new Error(`${carpeta} tiene cambios sin guardar en Git`);
   return { repo: conReposVigentes(leer(join(raiz, plan))).repo, commit: git(carpeta, "rev-parse", "HEAD") };

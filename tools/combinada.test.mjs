@@ -396,6 +396,8 @@ test("el tramo está aprobado en Evaluarte si y solo si lo está en Mi avance, t
     ["con todo cumplido", quien(con(hasta(15), DIA(9)), DE_10), hasta(8, 2), [], true],
     ["sin la evaluación", quien(con(hasta(15), DIA(9)), []), hasta(8, 2), [], false],
     ["evaluación del tramo entero", quien({}, [{ fecha: DIA(5) }]), undefined, [], true],
+    ["evaluación del tramo entero, sin cumplir", quien({}, []), undefined, [], false],
+    ["aprobó el tramo entero, y la evaluación de hoy cubre algunas clases y le quedan otras", quien({}, [{ fecha: DIA(5) }]), hasta(10), [], true],
     ["una aprobación histórica", quien({}, [{ fecha: DIA(5), clases: HASTA_7, historica: true }]), hasta(15), [], true],
   ];
   for (const [nombre, q, cubre, marcas, espera] of casos) {

@@ -8,7 +8,7 @@ import { leerRespuestasVf } from "./repaso";
 import { leerEstadoLocal } from "./avance";
 import { claveLocal } from "./local";
 import { combinadaLocal, combinadaQueVale, enSuspenso, evaluoLoDeHoy, guardarCombinada, textoCombinada, tramoAprobado } from "./combinada";
-import { terminadoLocal } from "./terminado";
+import { guardarRecuperado, terminadoQueVale } from "./terminado";
 import { borradorLocal, listaDe, leerBorrador as comoBorrador, nuevoId, sinNada, VACIO, type Aparte, type Borrador } from "./borrador";
 import { datosDeLaPagina } from "./evaluacion-en-pagina";
 import { tPagina } from "./textos";
@@ -224,7 +224,9 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     const datos = evaluacionLocal(ambito, materia, regla);
     for (const m of tramos) guardarCombinada(m.camino, m, claseLocal, { ...datos, desafios: [] });
     // Aprobó una evaluación que cubría menos y terminó las demás clases antes de que se ampliara: conserva el tramo.
-    const delCamino = tramos.find((m) => m.camino === camino), terminado = terminadoLocal(camino, materia).length > 0;
+    const delCamino = tramos.find((m) => m.camino === camino);
+    for (const m of tramos) guardarRecuperado(m.camino, m, claseLocal);
+    const terminado = !!delCamino && terminadoQueVale(camino, delCamino, claseLocal).length > 0;
     const conserva = delCamino && !aprobadaHistorica(datos) && !aprobadaEntera(regla, datos) && !terminado ? combinadaQueVale(delCamino, combinadaLocal(camino, materia)) : undefined;
     const combinada = evaluoLoDeHoy(regla, { ...datos, desafios: [] }) ? undefined : conserva;
     // El tramo sigue aprobado aunque la evaluación haya cubierto menos de lo que decía (evaluaciones-historicas.json).

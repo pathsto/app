@@ -17,6 +17,7 @@ import { planSegun, requisitosSegun, sinNivel, tramoSegun } from "../../../tools
 import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { exigeClases } from "../../../tools/alcance-historico.mjs";
 import { programasHistoricos } from "../../../tools/programa-historico.mjs";
+import { terminadosHistoricos } from "../../../tools/tramo-terminado.mjs";
 import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, huellaDeCaso, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
 import { archivosParaBajar, conAsistente, parEn, PREGUNTAS, TEXTOS_ASISTENTE } from "../../../tools/desafios.mjs";
 import { reglas } from "../../../tools/verdadero-falso.mjs";
@@ -952,6 +953,7 @@ export function planConAvance(c: Carrera, idioma = original()): import("./avance
       ...(c.conNiveles ? { conNiveles: true as const } : {}),
       ...(e && reglaEvaluacion(e) ? { evaluacion: reglaEvaluacion(e) } : {}),
       ...anterioresDe(c.id, m.id),
+      ...(e ? terminadosAntes(c, e) : {}),
       ...(e && numerosDeDesafios(e).length ? { desafios: numerosDeDesafios(e) } : {}),
     };
   });
@@ -961,6 +963,12 @@ export function planConAvance(c: Carrera, idioma = original()): import("./avance
 const anterioresDe = (camino: string, tramo: string): { anteriores?: import("./combinada").ProgramaHistorico[] } => {
   const anteriores = programasHistoricos(camino, tramo);
   return anteriores ? { anteriores } : {};
+};
+
+/** Lo que pedía un tramo sin evaluación en un camino antes de cada cambio publicado (terminado.ts). */
+const terminadosAntes = (c: Carrera, m: Materia): { terminados?: import("./terminado").TerminadoHistorico[] } => {
+  const terminados = terminadosHistoricos(c.id, m.id);
+  return terminados ? { terminados } : {};
 };
 
 /**
@@ -975,7 +983,7 @@ export function terminadosDe(materia: Materia, conTodas = false): import("./eval
     if (!m) return [];
     const regla = reglaEvaluacion(m), anteriores = anterioresDe(c.id, m.id), conRegla = usaEvaluacion(regla);
     if (conRegla && !conTodas && !regla.clases?.length && !anteriores.anteriores) return [];
-    return [{ camino: c.id, id: m.id, ambito: m.ambito, clasesEnPrograma: m.clases.length, clases: m.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, numero: x.numero, pasos: clase(m, x).pasos.length })), ...(m.clases.some(esProfunda) ? { profundizar: m.clases.filter(esProfunda).map((x) => x.numero) } : {}), ...(conRegla ? { evaluacion: regla, ...anteriores } : {}) }];
+    return [{ camino: c.id, id: m.id, ambito: m.ambito, clasesEnPrograma: m.clases.length, clases: m.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, numero: x.numero, pasos: clase(m, x).pasos.length })), ...(m.clases.some(esProfunda) ? { profundizar: m.clases.filter(esProfunda).map((x) => x.numero) } : {}), ...(conRegla ? { evaluacion: regla, ...anteriores } : {}), ...terminadosAntes(c, m) }];
   });
 }
 

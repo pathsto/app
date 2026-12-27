@@ -1050,7 +1050,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   import { avisoCorto, avisoLargo, sinAviso } from "../../lib/programa-anterior";
   import { avisoDeHoy, consignaIncierta, intentosDeHoy } from "../../lib/versiones";
   import { combinadaLocal, enSuspenso, guardarCombinada, textoCombinada } from "../../lib/combinada";
-  import { guardarTerminado, terminadoLocal } from "../../lib/terminado";
+  import { guardarRecuperado, guardarTerminado, terminadoQueVale } from "../../lib/terminado";
   import { estadoLocal, evaluacionesLocales, fechasLocales, pasosLocales, traerDatos } from "../../lib/avance-cliente";
   import { bienDespues, comparar, decisionesTomadas, ultimaClase, NO_SE, type Respuestas } from "../../lib/decisiones";
   import { textoTramo } from "../../lib/aprobacion";
@@ -1629,12 +1629,15 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     // Un tramo sin evaluación que terminó queda guardado (terminado.ts), por si llegó en dos partes.
     for (const m of plan) guardarTerminado(camino, m, (ambito, clase) => ({ pasos: hechos.get(`${ambito} ${clase}`) ?? 0, fecha: ultimas.get(`${ambito} ${clase}`) ?? undefined }));
     for (const m of plan) if (m.evaluacion) guardarCombinada(camino, m, (ambito, clase) => estadoLocal(ambito, clase, antesDe.get(`${ambito} ${clase}`)), evaluaciones.get(`${m.ambito} ${m.id}`));
+    const leerClase = (ambito: string, clase: string) => estadoLocal(ambito, clase, antesDe.get(`${ambito} ${clase}`));
+    for (const m of plan) guardarRecuperado(camino, m, leerClase);
+    const porId = new Map(plan.map((m) => [m.id, m]));
     const avance = avanceDeCarrera(
       plan,
       (ambito, clase) => hechos.get(`${ambito} ${clase}`) ?? 0,
       (ambito, materia) => evaluaciones.get(`${ambito} ${materia}`),
       ocultas(camino),
-      (id) => terminadoLocal(camino, id),
+      (id) => terminadoQueVale(camino, porId.get(id)!, leerClase),
       (id) => combinadaLocal(camino, id),
     );
     for (const m of plan) {

@@ -151,7 +151,25 @@ Para revisar un camino como si estuviera prendido, sin tocar `caminos.json`: `no
 **Un tramo aprobado sigue aprobado.** Un tramo sin evaluación se aprueba al terminar las clases que pide: las esenciales o, con los niveles apagados, todas. Apenas pasa, el navegador lo guarda en `gufa:<camino>:<tramo>/terminado` (`site/src/lib/terminado.ts`): `{ marcas: [{ fecha, clases, programa }] }`, con las clases que pedía y todas las del programa.
 
 - Desde ahí queda aprobado, y lo que habilita también, si se apagan o se prenden los niveles, si se suma una clase o una evaluación, o si una para profundizar pasa a ser esencial.
-- Lo guarda la página de la clase al completar el último paso. También el camino y Mi avance al abrirse, por si las clases se terminaron en dos dispositivos o antes de que existiera la marca. Si el programa cambió antes de eso, no hay marca y la clase nueva falta.
+- Lo guarda la página de la clase al completar el último paso. También el camino y Mi avance al abrirse, por si las clases se terminaron en dos dispositivos o antes de que existiera la marca. Si el programa cambió antes de eso, no hay marca y la clase nueva falta, salvo que el cambio esté registrado.
+- **Una marca guardada no se retira**, tampoco la de una pestaña que quedó abierta con la página vieja y terminó después de un cambio: el reloj de un dispositivo no demuestra que sea de después. Vale por las clases que nombra. Lo que se sumó no se da por hecho.
+- **Un cambio registrado.** `tramos-terminados.json`, en la raíz de esta app, dice por cada camino y tramo qué pedía antes de un cambio publicado: sus clases con los ids de los pasos, los commits de Git de donde sale y cuándo se armó el sitio. Sirve solo para recuperar la marca de quien había terminado todo y no la tiene guardada, por ejemplo porque lo hizo en dos dispositivos que se juntaron después:
+  - Hace falta cada paso que se pedía, con una fecha anterior a `armado`, la hora en que se armó el primer sitio con el cambio. Justo en ese momento ya no cuenta, y un paso sin fecha tampoco.
+  - Si algún paso figura hecho antes del cambio que lo sumó, el reloj de ese dispositivo no sirve, y no se recupera nada, tampoco de otro cambio.
+  - Repasar no cambia nada: de cada paso queda la primera fecha, y al juntar dos dispositivos, la más vieja.
+- El registro se escribe cuando el cambio ya se ve publicado. Antes de publicar, se baja el `version.json` del sitio. Después, cuando el cambio ya se ve, se baja otra vez. **Hay que conservar el `version.json` del primer armado publicado con el cambio. Si no se puede verificar que fue el primero, no se registra el corte.** Con el repo de contenido en el commit que dice ese segundo archivo, va una vez por cada camino que ya pedía el tramo antes del cambio:
+
+```bash
+node tools/tramo-terminado.mjs ../un_camino/tramos/redes --camino un_camino --antes version-antes.json --publicado version.json
+```
+
+  El corte sale de adentro del segundo archivo: bajarlo antes o después no lo cambia, mientras sea el del primer armado publicado con el cambio. El de un armado posterior no sirve, aunque también tenga el cambio: puede recuperar quien terminó con el cambio ya publicado, y no recuperar quien ya empezó lo nuevo. La herramienta no puede comprobar que fue el primero. Avisa si el sitio se armó más de una hora después de que el cambio entró al repo, y eso solo ayuda a mirar: ni el aviso ni que no salga alcanzan como evidencia. El camino y si tiene los niveles prendidos salen de `caminos.json`. De un cambio viejo del que no quedaron los dos archivos no se registra nada. El primero que se registra pide más. Desde ahí conviene registrar todos los que cambian lo que pide, también uno que solo suma pasos o que vuelve a lo de antes. La herramienta avisa si falta uno, o si entre los dos commits el tramo pidió otra cosa.
+- Límites:
+  - **El reloj.** La fecha de un paso es la del dispositivo. Con uno atrasado, alguien que terminó después del cambio puede recuperar el aprobado. Con uno adelantado, quien terminó antes y no tiene la marca puede no recuperarlo.
+  - **Una pestaña vieja.** Quien termina con la página de antes después del cambio guarda su marca, y queda aprobado.
+  - **Entre `armado` y la publicación** pasan unos minutos. Quien termina ahí en dos dispositivos, sin que quede la marca, no la recupera. Si la marca quedó guardada, sigue aprobado.
+  - Un paso que se sacó antes del primer cambio registrado y después volvió cuenta como nuevo: quien lo había hecho no recupera.
+  - Si un cambio reemplaza un paso por otro, el sitio cuenta cuántos pasos hay y no cuáles: quien hizo el de antes ve el tramo aprobado.
 - Va por camino. Las clases hechas se comparten con los demás caminos que usan el tramo, y la aprobación no, porque pueden pedir más.
 - Si después queda algo por hacer porque el tramo cambió, un aviso lo dice, sin darlo por hecho (`site/src/lib/programa-anterior.ts`, textos en `avance.anterior`). El camino y el cuadrado de Mi avance dicen qué cambió, y la lista de Mi avance lo nombra con su enlace. Cada clase sale al terminarla, y la evaluación, al pasarla:
 

@@ -64,9 +64,23 @@ test("qué suma versión y qué no", () => {
   assert.equal(sinDos.length, 2);
   assert.deepEqual(sinDos.map((v) => v.prueba), [
     { total: 2, aprueba: 2, minimo_por_criterio: 1, criterios: ["vf-uno", "vf-dos"], clases: [1, 2, 3] },
-    { total: 2, aprueba: 2, minimo_por_criterio: 1, criterios: ["vf-uno"], clases: [1] },
+    { total: 2, aprueba: 2, minimo_por_criterio: 1, criterios: ["vf-uno"], sorteados: 2, clases: [1] },
   ]);
   assert.equal(versionada({ ...v1, clases: [1, 2] }).lista_posiciones.sin_version, "1", "la de los intentos que no la dicen no cambia");
+});
+
+test("una versión dice si nombraba todas las clases del plan, y de cuántos criterios sortea", () => {
+  const entrada = (clases, plan) => entradaDe(con(clases ? { clases } : {}), LISTA, BANCO, { plan });
+  assert.deepEqual([entrada([3, 1, 2], [1, 2, 3]).clases, entrada([3, 1, 2], [1, 2, 3]).entero], [[1, 2, 3], true]);
+  assert.equal(entrada([1, 2], [1, 2, 3]).entero, undefined);
+  assert.equal(entrada(undefined, [1, 2, 3]).entero, undefined);
+  // El plan crece y la evaluación no: ya no cubre el tramo entero, y es otra versión.
+  const v1 = sumarVersion(undefined, entrada([1, 2, 3], [1, 2, 3]));
+  assert.equal(sumarVersion(v1, entrada([1, 2, 3], [1, 2, 3])), v1);
+  assert.deepEqual(sumarVersion(v1, entrada([1, 2, 3], [1, 2, 3, 4])).versiones.map((v) => v.entero), [true, undefined]);
+  const sinDos = { preguntas: BANCO.preguntas.map((q) => ({ ...q, nivel: q.id.startsWith("vf-dos") ? "profundizar" : "esencial" })) };
+  assert.equal(entradaDe(con({}), LISTA, sinDos).prueba.sorteados, 2);
+  assert.equal(entradaDe(con({}), LISTA, BANCO).prueba.sorteados, undefined);
 });
 
 test("los errores de los ids, las marcas y las versiones", () => {
@@ -168,6 +182,16 @@ test("el comando: escribe la primera, la de antes, la nueva, y compara", (t) => 
   renameSync(join(repo, "tramos"), join(repo, "materias"));
   renameSync(join(repo, "materias/contar/tramo.json"), join(repo, "materias/contar/materia.json"));
   assert.deepEqual(comparar(repo, publicado), ["materias/contar/materia.json: la versión 2 ya está publicada y cambió; un cambio va en una versión nueva"]);
+  // En aquel commit estaba con los dos nombres: valen las versiones del archivo nuevo.
+  cpSync(join(repo, "materias/contar"), join(repo, "tramos/contar"), { recursive: true });
+  renameSync(join(repo, "tramos/contar/materia.json"), join(repo, "tramos/contar/tramo.json"));
+  writeFileSync(join(repo, "materias/contar/materia.json"), JSON.stringify({ evaluacion: {} }));
+  const conDos = guardar(), nuevo = join(repo, "tramos/contar/tramo.json"), bien = readFileSync(nuevo, "utf8");
+  assert.deepEqual(comparar(repo, conDos), []);
+  writeFileSync(nuevo, JSON.stringify({ evaluacion: {} }));
+  assert.match(comparar(repo, conDos).join(), /se borró lista_posiciones/);
+  writeFileSync(join(repo, "materias/contar/materia.json"), bien);
+  rmSync(join(repo, "tramos"), { recursive: true });
   renameSync(join(repo, "materias/contar/materia.json"), join(repo, "materias/contar/otro.json"));
   assert.deepEqual(comparar(repo, publicado), ["materias/contar: falta tramo.json, y tenía versiones publicadas"]);
   renameSync(join(repo, "materias"), join(repo, "tramos"));

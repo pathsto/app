@@ -20,7 +20,7 @@ import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, tipoJso
 import { conAsistente, parEn, PREGUNTAS, TEXTOS_ASISTENTE } from "../../../tools/desafios.mjs";
 import { reglas } from "../../../tools/verdadero-falso.mjs";
 import { prepararLista, unirRuta, type OpcionesLista } from "./evaluacion.ts";
-import type { Posiciones } from "./versiones.ts";
+import { posicionesPara, type Posiciones } from "./versiones.ts";
 import { partesDeCasos, estructuraDeLista, sinIds } from "../../../tools/casos.mjs";
 import { usaEvaluacion, type ReglaEvaluacion } from "./aprobacion.ts";
 import { cobertura, nombreLimpio, nombreNormal, type Cobertura } from "./cobertura.ts";
@@ -737,7 +737,7 @@ export function reglaEvaluacion(m: Materia): ReglaEvaluacion | undefined {
     esenciales,
     ...(tramoDe(m) ? { clases: tramoDe(m) } : {}),
     ...(coberturaDe(m).listaFuera.length ? { fuera: coberturaDe(m).listaFuera } : {}),
-    ...(ev.lista_posiciones ? { posiciones: ev.lista_posiciones } : {}),
+    ...(ev.lista_posiciones ? { posiciones: posicionesPara(ev.lista_posiciones, exigeClases(m.ambito, m.id)) } : {}),
   };
 }
 

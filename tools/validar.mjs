@@ -408,7 +408,7 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
         return;
       }
       const traducciones = readdirSync(dir).filter((f) => f.startsWith(ev.lista.replace(/\.md$/, ".")) && f !== ev.lista && f.endsWith(".md")).map((f) => ({ ruta: join(dir, f), texto: readFileSync(join(dir, f), "utf8") }));
-      const r = revisarVersiones(ev, lista, banco, { ruta: rutaMateria, rutaLista: join(dir, ev.lista), traducciones });
+      const r = revisarVersiones(ev, lista, banco, { ruta: rutaMateria, rutaLista: join(dir, ev.lista), traducciones, plan: materia.clases.map((c) => c.numero) });
       errores.push(...r.errores);
       avisos.push(...r.avisos);
     };

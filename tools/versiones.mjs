@@ -14,9 +14,10 @@ export const huellaDeCasilla = (texto) => huellaMd(texto);
 
 /**
  * Lo que dice hoy la evaluación, como una entrada de versiones, sin su número. ev es evaluacion de tramo.json, lista el
- * Markdown original y banco el verdadero o falso (null si no hay). ids: el de cada posición, si no son los de la lista.
+ * Markdown original y banco el verdadero o falso (null si no hay). ids: el de cada posición, si no son los de la lista. plan: los
+ * números de las clases del tramo; si clases las nombra todas, la entrada lo dice (entero), porque el plan puede crecer después.
  */
-export function entradaDe(ev, lista, banco, ids) {
+export function entradaDe(ev, lista, banco, { ids, plan } = {}) {
   const estructura = estructuraDeLista(lista);
   const deId = ids ?? estructura.casillas.map((c) => c.id);
   const vf = ev.verdadero_falso && banco ? ev.verdadero_falso : null;
@@ -27,6 +28,7 @@ export function entradaDe(ev, lista, banco, ids) {
     esenciales: ev.esenciales ? [...ev.esenciales].sort((a, b) => a - b) : estructura.criterios.map((_, i) => i + 1),
     pares: (ev.casos?.pares ?? []).map(({ caso, variante }) => ({ caso, variante })),
     ...(ev.clases ? { clases: [...ev.clases].sort((a, b) => a - b) } : {}),
+    ...(ev.clases && plan?.length && plan.every((n) => ev.clases.includes(n)) ? { entero: true } : {}),
     ...(vf ? { prueba: pruebaDe(vf, banco.preguntas) } : {}),
     ...(profundizar.length ? { profundizar } : {}),
   };
@@ -34,14 +36,14 @@ export function entradaDe(ev, lista, banco, ids) {
 
 /**
  * La prueba de una versión. criterios y clases dicen qué mide con sus preguntas esenciales: si un criterio se queda sin
- * ninguna, ya no lo mide, aunque el puntaje no cambie.
+ * ninguna, ya no lo mide, aunque el puntaje no cambie. sorteados: de cuántos criterios salen sus afirmaciones, si no son esos.
  */
 function pruebaDe(vf, preguntas) {
   const { criterios, total, aprueba, minimoPorCriterio } = reglas(vf, preguntas);
   const medidos = new Set(preguntas.filter((q) => q.nivel !== "profundizar").map((q) => criterioDe(q.id)));
   const mide = criterios.filter((c) => medidos.has(c.prefijo));
   const clases = [...new Set(mide.flatMap((c) => c.clases))].sort((a, b) => a - b);
-  return { total, aprueba, minimo_por_criterio: minimoPorCriterio, criterios: mide.map((c) => c.prefijo), ...(clases.length ? { clases } : {}) };
+  return { total, aprueba, minimo_por_criterio: minimoPorCriterio, criterios: mide.map((c) => c.prefijo), ...(mide.length < criterios.length ? { sorteados: criterios.length } : {}), ...(clases.length ? { clases } : {}) };
 }
 
 const igual = (a, b) => JSON.stringify(ordenada(a)) === JSON.stringify(ordenada(b));
@@ -90,7 +92,7 @@ export function idsDeAntes(lista, hoy, confirmadas = [], sacadas = []) {
  * Los errores y avisos de los ids y las versiones de una lista. ev, lista y banco, como en entradaDe. traducciones:
  * [{ ruta, texto }] de la lista. Los ids son optativos hasta que estén en todas; si hay alguno, tienen que estar todos.
  */
-export function revisarVersiones(ev, lista, banco, { ruta, rutaLista, traducciones = [] }) {
+export function revisarVersiones(ev, lista, banco, { ruta, rutaLista, traducciones = [], plan }) {
   const errores = [], avisos = [];
   const { casillas, criterios } = estructuraDeLista(lista);
   const ids = casillas.map((c) => c.id), con = ids.filter(Boolean);
@@ -141,7 +143,7 @@ export function revisarVersiones(ev, lista, banco, { ruta, rutaLista, traduccion
     if (vuelven.length) errores.push(`${ruta}: la versión ${v.version} reutiliza ${vuelven.join(", ")}, que se había retirado; va un id nuevo`);
   });
   if (!versiones.some((v) => v.version === sin_version)) errores.push(`${ruta}: sin_version nombra la versión ${sin_version}, que no existe`);
-  if (!errores.length && !mismaEntrada(versiones.at(-1), entradaDe(ev, lista, banco))) errores.push(`${ruta}: la evaluación cambió y lista_posiciones no lo dice; suma la versión ${comando}`);
+  if (!errores.length && !mismaEntrada(versiones.at(-1), entradaDe(ev, lista, banco, { plan }))) errores.push(`${ruta}: la evaluación cambió y lista_posiciones no lo dice; suma la versión ${comando}`);
   return { errores, avisos };
 }
 

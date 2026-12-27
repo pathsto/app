@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { datosDe, faltaParaAprobar, marcasNuevas, recortarIntentos } from "../site/src/lib/aprobacion.ts";
 import { evidenciaCasos, resultadosCasos } from "../site/src/lib/repaso.ts";
-import { avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, reglaDeVersion, textoAvisoPrueba, versionDelBorrador, versionesDePrueba } from "../site/src/lib/versiones.ts";
+import { avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, posicionesPara, reglaDeVersion, textoAvisoPrueba, versionDelBorrador, versionesDePrueba } from "../site/src/lib/versiones.ts";
 
 /** Una versión con criterios escritos como «c01 c02 | c03»: logrado y destacado. */
 const v = (version, criterios, mas = {}) => {
@@ -86,6 +86,34 @@ test("la aprobación de una versión queda aunque ya hubiera otra, que cubría m
   assert.deepEqual([tres.falta, tres.marcas.map((m) => [m.clases, !!m.sinCubre])], [[], [[[1, 2], false], [undefined, true]]]);
   assert.equal(marcasConVersiones(regla([v1, v2, v3]), pruebas, todos, tres.marcas), null, "una sola vez");
   assert.deepEqual(aprobada(regla([v1, v2, v3]), pruebas, primeros, uno.marcas).falta, ["casos"], "sin los casos de la 2, no");
+});
+
+test("una versión que nombraba todas las clases del plan cubría el tramo entero", () => {
+  const vf = { prueba: { total: 4, aprueba: 3, minimo_por_criterio: 1, criterios: ["vf-uno"], clases: [1, 2] } };
+  const versiones = [{ ...v("1", ["c01"], { clases: [1, 2], ...vf }), entero: true }, v("2", ["c01", "c02"], { prueba: { ...vf.prueba, total: 8, criterios: ["vf-uno", "vf-dos"] } })];
+  const con = (exige) => { const p = posicionesPara({ sin_version: "1", versiones }, exige); return { ...reglaDeVersion(p.versiones.at(-1)), posiciones: p }; };
+  const r = con(false), pruebas = [prueba(4, 3, { cubre: "todo" })], casos = [intento("A", 2, [0], undefined, { cubre: "todo" }), intento("A2", 3, [0], undefined, { cubre: "todo" })];
+  const { falta, marcas } = aprobada(r, pruebas, casos);
+  assert.deepEqual([falta, marcas.map((m) => [m.clases, m.sinCubre])], [[], [[undefined, undefined]]], "conserva el tramo entero");
+  assert.deepEqual(avisoDePrueba(r, pruebas, []), { tipo: "anterior", clases: [1, 2] }, "se sabe con qué versión");
+  assert.deepEqual(con(true).posiciones.versiones.map((x) => x.clases), [[1, 2], undefined], "un tramo que las dice siempre las conserva");
+  assert.ok(con(false).posiciones.versiones.every((x) => !("entero" in x)));
+});
+
+test("con soloComprobadas no se guarda una aprobación que no se sabe qué cubría, ni de hoy ni de una versión anterior", () => {
+  const casos = (version, mas) => [intento("A", 2, [0], version, mas), intento("A2", 3, [0], version, mas)];
+  for (const r of [regla([V1, v("2", ["c01"])].slice(1), "2"), regla([v("1", ["c01"]), v("2", ["c01", "c02"])])]) {
+    const suyos = casos(r.posiciones.versiones[0].version);
+    assert.deepEqual(marcasConVersiones(r, [], suyos, []).map((m) => m.sinCubre), [true]);
+    assert.equal(marcasConVersiones(r, [], suyos, [], [], true), null);
+    assert.deepEqual(marcasConVersiones(r, [], suyos.map((i) => ({ ...i, cubre: "todo" })), [], [], true).map((m) => m.sinCubre), [undefined]);
+  }
+});
+
+test("una prueba que sorteaba un criterio para profundizar se reconoce por cuántos sorteaba", () => {
+  const r = regla([v("1", ["c01"], { prueba: { total: 28, aprueba: 23, minimo_por_criterio: 2, criterios: criteriosVf(6), sorteados: 7, clases: clases(6) } }), INTRO.posiciones.versiones[1]], "2");
+  assert.deepEqual(avisoDePrueba(r, [prueba(28, 23, { criterios: 7 })], []), { tipo: "anterior", clases: clases(6) });
+  assert.deepEqual(avisoDePrueba(r, [prueba(28, 23, { criterios: 6 })], []), { tipo: "desconocida" });
 });
 
 test("el primer borrador de una versión sale del último guardado, y uno vacío también vale", () => {

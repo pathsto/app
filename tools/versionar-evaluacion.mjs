@@ -37,11 +37,11 @@ function enCommit(dir, commit, ruta) {
 /** La evaluación de un tramo, leída con leer(ruta absoluta), que devuelve el texto o null. */
 function evaluacionCon(leer, rutaTramo, dir) {
   const texto = leer(rutaTramo);
-  const ev = texto === null ? null : JSON.parse(texto).evaluacion;
+  const datos = texto === null ? null : JSON.parse(texto), ev = datos?.evaluacion;
   if (!ev?.lista) return null;
   const en = (archivo) => leer(join(dir, ev.carpeta, archivo));
   const lista = en(ev.lista), banco = ev.verdadero_falso ? en(ev.verdadero_falso.archivo) : null;
-  return lista === null ? null : { ev, lista, banco: banco === null ? null : JSON.parse(banco) };
+  return lista === null ? null : { ev, lista, banco: banco === null ? null : JSON.parse(banco), plan: datos.clases?.map((c) => c.numero) };
 }
 const enDisco = (ruta) => (existsSync(ruta) ? readFileSync(ruta, "utf8") : null);
 
@@ -94,7 +94,7 @@ export function versionar(dir, { antes, misma = [], sacadas = [] } = {}) {
   const ids = estructuraDeLista(hoy.lista).casillas.map((c) => c.id), repetidos = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
   if (repetidos.length) throw new Error(`${join(dir, hoy.ev.carpeta, hoy.ev.lista)}: repite el id ${repetidos.join(", ")}`);
   let posiciones = hoy.ev.lista_posiciones;
-  const entrada = entradaDe(hoy.ev, hoy.lista, hoy.banco);
+  const entrada = entradaDe(hoy.ev, hoy.lista, hoy.banco, { plan: hoy.plan });
   if (antes) {
     if (posiciones) throw new Error(`${rutaTramo}: ya tiene lista_posiciones; --antes es solo para la primera vez`);
     const vieja = evaluacionCon((ruta) => enCommit(dir, antes, ruta), rutaTramo, dir);
@@ -105,7 +105,7 @@ export function versionar(dir, { antes, misma = [], sacadas = [] } = {}) {
       const lista = (nombre, xs) => (xs.length ? ` --${nombre} ${xs.join(",")}` : "");
       throw new Error(`Hay ${dudas.length === 1 ? "una casilla vieja" : `${dudas.length} casillas viejas`} con un texto que hoy no está. Si es la misma con otro texto, va en --misma. Si ya no está, va en --sacadas, por su posición. Por ejemplo:${lista("misma", [...misma, ...mismas.map((d) => d.id)])}${lista("sacadas", [...sacadas, ...solas.map((d) => d.posicion)])}\n${dudas.map((d) => `\nposición ${d.posicion}${d.id ? `, hoy ${d.id}` : ""}\n  antes: ${d.antes}\n  hoy:   ${d.hoy ?? "-"}`).join("\n")}`);
     }
-    posiciones = sumarVersion(undefined, entradaDe(vieja.ev, vieja.lista, vieja.banco, deAntes));
+    posiciones = sumarVersion(undefined, entradaDe(vieja.ev, vieja.lista, vieja.banco, { ids: deAntes, plan: vieja.plan }));
     const conHoy = sumarVersion(posiciones, entrada);
     if (conHoy === posiciones) throw new Error(`${rutaTramo}: en ${antes} la evaluación decía lo mismo que hoy`);
     posiciones = { ...conHoy, sin_version: conHoy.versiones.at(-1).version };
@@ -126,7 +126,9 @@ export function comparar(repo, commit) {
   git(raiz, "rev-parse", "--verify", "--quiet", `${commit}^{commit}`);
   const deTramo = new RegExp(`^(?:${CARPETA_TRAMOS}|${CARPETA_TRAMOS_VIEJA})/([^/]+)/(?:${ARCHIVO_TRAMO}|${ARCHIVO_TRAMO_VIEJO})$`);
   const antes = new Map();
-  for (const ruta of git(raiz, "ls-tree", "-r", "-z", "--name-only", commit).split("\0")) {
+  // Si un tramo está con los dos nombres, vale el nuevo, como en tools/formato.mjs.
+  const nuevos = (ruta) => Number(ruta.startsWith(`${CARPETA_TRAMOS}/`)) * 2 + Number(ruta.endsWith(`/${ARCHIVO_TRAMO}`));
+  for (const ruta of git(raiz, "ls-tree", "-r", "-z", "--name-only", commit).split("\0").sort((a, b) => nuevos(b) - nuevos(a))) {
     const id = deTramo.exec(ruta)?.[1];
     if (id && !antes.has(id)) antes.set(id, JSON.parse(git(raiz, "show", `${commit}:${ruta}`)).evaluacion?.lista_posiciones);
   }

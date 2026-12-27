@@ -125,6 +125,14 @@ Apagados, el sitio ignora todo lo de los niveles: no aparece el control, y las a
 
 Un tramo que todavía no tiene carpeta no declara nada.
 
+**El objetivo puede sumar un párrafo con los niveles.** `objetivo_con_niveles`, en `tramo.json`, dice hasta dónde llega quien hace las clases esenciales. En un camino prendido se muestra debajo del objetivo, se vean o no las clases para profundizar; en uno apagado no está. Es optativo y sin formato, y el sitio no le agrega nada adelante. No cambia el objetivo, ni la descripción para los buscadores, ni «Evaluarte».
+
+```json
+{ "objetivo": "Leer una tabla y sacar una conclusión.", "objetivo_con_niveles": "Con las clases esenciales: leer una tabla que ya está armada." }
+```
+
+Tiene que estar también en `tramo.en.json`, con el mismo nombre. Si está en uno y falta en el otro, o falta el archivo en inglés, el validador da error, con los niveles prendidos o apagados.
+
 **Los previos pueden cambiar con los niveles.** `requiere_con_niveles` va al lado de `requiere`, en un tramo de `camino.json` o de `base.json` y en un `clase.json`, y tiene su misma forma. Con los niveles prendidos lo reemplaza entero: `[]` es no pedir nada. Si falta, vale `requiere`.
 
 ```json

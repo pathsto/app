@@ -7,12 +7,12 @@ import { copiar } from "./copiar";
 import { leerRespuestasVf } from "./repaso";
 import { leerEstadoLocal } from "./avance";
 import { claveLocal } from "./local";
-import { combinadaLocal, combinadaQueVale, evaluoLoDeHoy, guardarCombinada, textoCombinada, type TramoConEvaluacion } from "./combinada";
+import { combinadaLocal, combinadaQueVale, evaluoLoDeHoy, guardarCombinada, textoCombinada, tramoAprobado, type TramoConEvaluacion } from "./combinada";
 import { terminadoLocal } from "./terminado";
 import { tPagina } from "./textos";
-import { avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, pasarCasillas, avisoConInvitacion, versionDeHoy, versionDelBorrador } from "./versiones";
+import { avisoDePrueba, idConVersion, intentosDeHoy, datosDeHoy, marcasConVersiones, pasarCasillas, avisoDeHoy, versionDeHoy, versionDelBorrador } from "./versiones";
 import { alcanceHistorico } from "../../../tools/alcance-historico.mjs";
-import { aprobadaAntes, aprobadaEntera, aprobadaHistorica, conAlcance, cubreDe, cubriaLoDeHoy, datosDe, evaluadasConHistorica, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, juntarMarcas, leerIntento, leerMarcas, nivelDeCriterio, recortarIntentos, superaLaHistorica, textoTramo, usaEvaluacion, type AlcanceHistorico, type DatosEvaluacion, type Intento, type IntentoLista, type MarcaAprobada, type ReglaEvaluacion } from "./aprobacion";
+import { aprobadaAntes, aprobadaEntera, aprobadaHistorica, conAlcance, cubreDe, datosDe, evaluadasConHistorica, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, juntarMarcas, leerIntento, leerMarcas, nivelDeCriterio, recortarIntentos, sinAlcance, superaLaHistorica, textoTramo, usaEvaluacion, type AlcanceHistorico, type DatosEvaluacion, type Intento, type IntentoLista, type MarcaAprobada, type ReglaEvaluacion } from "./aprobacion";
 
 /** Dónde guarda este navegador lo de la evaluación de una materia: gufa:<ámbito>:<materia>/evaluacion[:parte]. */
 export const claveEvaluacion = (ambito: string, materia: string, parte?: string) => `gufa:${ambito}:${materia}/evaluacion${parte ? `:${parte}` : ""}`;
@@ -69,10 +69,10 @@ export function evaluacionLocal(ambito: string, materia: string, regla?: ReglaEv
   const historico = alcanceHistorico(ambito, materia);
   const pide = regla ?? soloLeer;
   if (pide && historico) return evaluacionAcotada(historico, regla ? clave : null, pide, { vf, intentos: lista, aprobadas }, registrosLocales(ambito, materia));
-  const nuevas = pide && marcasConVersiones(pide, vf, lista, aprobadas, registrosLocales(ambito, materia));
+  if (!pide) return datosDe(vf, lista, aprobadas);
+  const nuevas = marcasConVersiones(pide, vf, lista, aprobadas, registrosLocales(ambito, materia));
   if (nuevas && regla) escribir(clave, { marcas: nuevas });
-  const avisoPrueba = avisoDePrueba(pide, vf, nuevas ?? aprobadas);
-  return { ...datosDe(vf, intentosDeHoy(pide, lista), nuevas ?? aprobadas), ...(avisoPrueba ? { avisoPrueba } : {}) };
+  return datosDeHoy(pide, vf, lista, nuevas ?? aprobadas, avisoDePrueba(pide, vf, nuevas ?? aprobadas, lista));
 }
 
 /**
@@ -82,7 +82,6 @@ export function evaluacionLocal(ambito: string, materia: string, regla?: ReglaEv
  */
 function evaluacionAcotada(historico: AlcanceHistorico, clave: string | null, regla: ReglaEvaluacion, guardado: { vf: Intento[]; intentos: IntentoLista[]; aprobadas: MarcaAprobada[] }, registros: ReturnType<typeof registrosLocales>) {
   const leido = conAlcance(historico, guardado);
-  const vf = leido.vf.filter((i) => i && cubriaLoDeHoy(regla, i)), intentos = leido.intentos.filter((i) => cubriaLoDeHoy(regla, i));
   const nuevas = (marcasConVersiones(regla, leido.vf, leido.intentos, leido.aprobadas, registros, true) ?? []).filter((m) => !leido.aprobadas.includes(m));
   for (const nueva of nuevas) {
     const suya = guardado.vf.find((i) => i?.aprobado && i.fecha === nueva.prueba?.fecha);
@@ -93,13 +92,10 @@ function evaluacionAcotada(historico: AlcanceHistorico, clave: string | null, re
   }
   if (clave && nuevas.length) escribir(clave, { marcas: juntarMarcas(guardado.aprobadas, nuevas) });
   const aprobadas = [...leido.aprobadas, ...nuevas];
-  // La prueba de una aprobación que dice «todo», o que no dice nada, es de la lista de entonces, como los intentos.
-  const avisoPrueba = avisoDePrueba(regla, leido.vf, aprobadas.map((m) => (m.prueba && !Array.isArray(m.prueba.cubre) ? { ...m, prueba: { ...m.prueba, cubre: historico.clases } } : m)));
-  const deAntes = vf.length < leido.vf.length || intentos.length < leido.intentos.length;
-  const datos = datosDe(vf, intentosDeHoy(regla, intentos), aprobadas);
-  // Si esa prueba no cuenta para lo que cubre la de hoy, no se le puede decir que no hace falta hacerla.
-  const contradice = avisoPrueba?.tipo === "mas" && faltaParaAprobar(regla, datos).includes("verdadero-falso");
-  return { ...datos, ...(deAntes ? { deAntes: true as const } : {}), ...(avisoPrueba && !contradice ? { avisoPrueba } : {}) };
+  // La prueba de una aprobación que dice «todo», o que no dice nada, es de la lista de entonces, como los intentos. Sin versiones con qué compararla, solo si conAlcance la reconoció.
+  const seCompara = !!regla.posiciones?.versiones.length;
+  const avisoPrueba = avisoDePrueba(regla, leido.vf, aprobadas.map((m) => (m.prueba && !Array.isArray(m.prueba.cubre) && (seCompara || (m.clases?.length && !m.sinCubre)) ? { ...m, prueba: { ...m.prueba, cubre: historico.clases } } : m)), leido.intentos);
+  return datosDeHoy(regla, leido.vf, leido.intentos, aprobadas, avisoPrueba);
 }
 
 /** Los intentos de la lista guardados en este navegador, del más viejo al último. */
@@ -215,20 +211,9 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     const datos = evaluacionLocal(ambito, materia, regla);
     for (const m of tramos) guardarCombinada(m.camino, m, claseLocal, { ...datos, desafios: [] });
     // Aprobó una evaluación que cubría menos y terminó las demás clases antes de que se ampliara: conserva el tramo.
-    const delCamino = tramos.find((m) => m.camino === camino);
-    const conserva = delCamino && !aprobadaHistorica(datos) && !terminadoLocal(camino, materia).length ? combinadaQueVale(delCamino, combinadaLocal(camino, materia)) : undefined;
+    const delCamino = tramos.find((m) => m.camino === camino), terminado = terminadoLocal(camino, materia).length > 0;
+    const conserva = delCamino && !aprobadaHistorica(datos) && !aprobadaEntera(regla, datos) && !terminado ? combinadaQueVale(delCamino, combinadaLocal(camino, materia)) : undefined;
     const combinada = evaluoLoDeHoy(regla, { ...datos, desafios: [] }) ? undefined : conserva;
-    // Aprobó la prueba con otra versión: qué cubría, y que puede hacer la de hoy.
-    const version = raiz.querySelector<HTMLElement>("#vf-version");
-    if (version) {
-      const aviso = combinada ? undefined : datos.avisoPrueba, texto = aviso ? avisoConInvitacion(t, aviso) : "";
-      if (version.textContent !== texto) version.textContent = texto;
-      version.hidden = !texto;
-      // Si la de hoy no suma nada, hacerla otra vez es para repasar.
-      const ir = raiz.querySelector<HTMLElement>("#vf-ir"), repasar = aviso?.tipo === "mas";
-      ir?.classList.toggle("gufa-secundario", repasar);
-      if (ir) ir.textContent = t(repasar ? "evaluarte.vf.repasar" : "evaluarte.vf.ir");
-    }
     // El tramo sigue aprobado aunque la evaluación haya cubierto menos de lo que decía (evaluaciones-historicas.json).
     const conservaElTramo = !!aprobadaHistorica(datos), historica = superaLaHistorica(regla, datos) ? undefined : evaluadasConHistorica(datos);
     const falta = historica || combinada ? [] : faltaParaAprobar(regla, datos);
@@ -241,12 +226,25 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     // Con un tramo, cumplir la regla aprueba esas clases y no la materia entera.
     const aprobada = regla.clases?.length ? textoTramo(t, "evaluarte.tramo.aprobada", regla.clases) : t("evaluarte.regla.aprobada");
     // Aprobó el tramo por terminar las clases, antes de que tuviera evaluación (terminado.ts): no le falta nada.
-    const porClases = falta.length > 0 && terminadoLocal(camino, materia).length > 0;
+    const porClases = falta.length > 0 && terminado;
     const listo = !falta.length || porClases;
-    if (combinada) estado.textContent = !combinada.evaluadas.length ? `${t("evaluarte.regla.cuenta")} ${t("evaluarte.regla.aprobadaAntes", { fecha: fecha(combinada.fecha) })}` : `${textoTramo(t, "evaluarte.tramo.historica", combinada.evaluadas)}. ${textoCombinada(t, combinada)}`;
-    else if (historica) estado.textContent = historica.clases.length ? textoTramo(t, "evaluarte.tramo.historica", historica.clases) : t("evaluarte.regla.cuenta");
+    const aprobado = tramoAprobado(regla, delCamino, claseLocal, { ...datos, desafios: [] }, terminado || !!conserva);
+    // Aprobó la prueba con otra versión: qué cubría, y si la de hoy es opcional o le falta.
+    const version = raiz.querySelector<HTMLElement>("#vf-version");
+    if (version) {
+      const aviso = combinada ? undefined : datos.avisoPrueba, texto = aviso ? avisoDeHoy(t, aviso, aprobado, falta) : "";
+      if (version.textContent !== texto) version.textContent = texto;
+      version.hidden = !texto;
+      // Si la de hoy no suma nada, hacerla otra vez es para repasar.
+      const ir = raiz.querySelector<HTMLElement>("#vf-ir"), repasar = aviso?.tipo === "mas";
+      ir?.classList.toggle("gufa-secundario", repasar);
+      if (ir) ir.textContent = t(repasar ? "evaluarte.vf.repasar" : "evaluarte.vf.ir");
+    }
+    const noSeSabe = `${t("evaluarte.regla.cuenta")} ${t("evaluarte.regla.sinAlcance")}`;
+    if (combinada) estado.textContent = !combinada.evaluadas.length ? noSeSabe : `${textoTramo(t, "evaluarte.tramo.historica", combinada.evaluadas)}. ${textoCombinada(t, combinada)}`;
+    else if (historica) estado.textContent = historica.clases.length ? textoTramo(t, "evaluarte.tramo.historica", historica.clases) : sinAlcance({ sinCubre: true }, datos.avisoPrueba) ? noSeSabe : t("evaluarte.regla.cuenta");
     else if (porClases) estado.textContent = t("evaluarte.regla.porClases");
-    else if (!falta.length) estado.textContent = antes ? `${regla.clases?.length && !entera ? aprobada : t("evaluarte.regla.cuenta")} ${t("evaluarte.regla.aprobadaAntes", { fecha: fecha(antes.fecha) })}` : aprobada;
+    else if (!falta.length) estado.textContent = antes ? `${regla.clases?.length && !entera ? aprobada : t("evaluarte.regla.cuenta")} ${sinAlcance(antes, datos.avisoPrueba) ? t("evaluarte.regla.sinAlcance") : t("evaluarte.regla.aprobadaAntes", { fecha: fecha(antes.fecha) })}` : aprobada;
     else {
       // «Para aprobar esta materia te falta:» y una lista con un link a cada cosa.
       const links: Record<string, { texto: string; href: string }> = JSON.parse(raiz.dataset.falta ?? "{}");
@@ -266,7 +264,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     estado.classList.toggle("ok", listo);
     // Que aprobar esas clases no aprueba el tramo no vale para quien ya lo tiene aprobado.
     const nota = raiz.querySelector<HTMLElement>("#regla .gufa-tramo");
-    if (nota) nota.hidden = conservaElTramo || !!conserva;
+    if (nota) nota.hidden = conservaElTramo || !!conserva || !!entera;
     const intro = raiz.querySelector("#regla-intro");
     if (intro) intro.textContent = t(porClases || combinada ? "evaluarte.regla.introOpcional" : "evaluarte.regla.intro");
     // Quien ya aprobó lo ve primero, debajo del título; lo que falta va después de lo que se pide. Si pasa con la página

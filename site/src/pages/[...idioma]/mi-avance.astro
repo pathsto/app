@@ -1048,7 +1048,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   import { iniciarLlevar } from "../../lib/llevar-pagina";
   import { actividad, avanceDeCarrera, contar, soloProfundizar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
   import { avisoCorto, avisoLargo, sinAviso } from "../../lib/programa-anterior";
-  import { avisoConInvitacion } from "../../lib/versiones";
+  import { avisoDeHoy, intentosDeHoy } from "../../lib/versiones";
   import { combinadaLocal, guardarCombinada, textoCombinada } from "../../lib/combinada";
   import { guardarTerminado, terminadoLocal } from "../../lib/terminado";
   import { estadoLocal, evaluacionesLocales, fechasLocales, pasosLocales, traerDatos } from "../../lib/avance-cliente";
@@ -1060,6 +1060,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   import type { MateriaParaRepaso } from "../../lib/contenido";
   import { colaDeRepaso, dia, evidenciaCasos, evidenciaVf, proponer, repartir, resultadosCasos, resultadosVf, type Repaso, type RespuestasVf } from "../../lib/repaso";
   import { respuestasVfLocales } from "../../lib/repaso-cliente";
+  import { intentosListaLocales } from "../../lib/evaluarte-cliente";
 
   const t = tPagina();
   const raiz = document.querySelector<HTMLElement>(".gufa-avance")!;
@@ -1272,7 +1273,8 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   /** Lo de cada materia: sus respuestas del verdadero o falso, sus intentos de la lista y su cola de repaso. */
   const datosRepaso = materiasRepaso.map((m) => {
     const respuestas: RespuestasVf[] = respuestasVfLocales(m.ambito, m.materia);
-    const intentos = evaluaciones.get(`${m.ambito} ${m.materia}`)?.intentos ?? [];
+    // Todos, también los que no cuentan para lo que hoy cubre la evaluación: lo que quedó flojo se sigue repasando.
+    const intentos = intentosDeHoy(m.regla, intentosListaLocales(m.ambito, m.materia));
     const desafios = evaluaciones.get(`${m.ambito} ${m.materia}`)?.desafios ?? [];
     const resultados = [...(m.vf ? resultadosVf(respuestas, m.vf.minimoPorCriterio) : []), ...(m.casos && m.regla ? resultadosCasos(m.regla, intentos) : [])];
     return { m, respuestas, intentos, desafios, cola: colaDeRepaso(resultados) };
@@ -1560,7 +1562,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     // Aprobada antes de que cambiara lo que pide, o con intentos que ya no están: desde cuándo.
     const largo = (iso: string) => ({ fecha: fechaLarga(iso) });
     const desde = a.aprobadaAntes && largo(a.aprobadaAntes);
-    const antes = desde ? ` ${t("evaluarte.regla.aprobadaAntes", desde)}` : "";
+    const antes = !desde ? "" : ` ${a.sinAlcance ? t("evaluarte.regla.sinAlcance") : t("evaluarte.regla.aprobadaAntes", desde)}`;
     switch (a.estado) {
       case "aprobada":
         // Terminó las clases que pedía y hoy pide otra cosa: cuándo las terminó. Si algo cambió después, ver programa-anterior.ts.
@@ -1568,7 +1570,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         // La evaluación decía cubrir el tramo entero y no era así: qué se corrigió. Va después de lo que se evaluó.
         if (a.evaluadas?.clases.length) return (a.evaluadas.corregida ? t("avance.largo.historica") : a.combinada ? textoCombinada(t, a.combinada) : "") + desafios;
         if (tramo) return `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)}${antes}${tramo.sinResto ? "" : ` ${t("avance.largo.restoTerminado")}`}${desafios}`;
-        if (desde) return t("avance.largo.aprobadaAntes", desde) + desafios;
+        if (desde) return (a.sinAlcance ? t("avance.largo.sinAlcance") : t("avance.largo.aprobadaAntes", desde)) + desafios;
         return (a.faltaEvaluacion ? t("avance.largo.aprobadaEvaluacion") : mezcla ? t("profundizar.aprobado", { n: m.clasesEnPrograma - m.profundizar!.length }) : t("avance.largo.aprobada", { n: m.clasesEnPrograma })) + desafios;
       case "en-curso":
         return (
@@ -1593,7 +1595,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   };
   // Si la prueba que aprobó no medía todo lo de hoy, o no se sabe, va al final: esté aprobado el tramo o en curso.
   const textoEstado: typeof textoSinVersion = (m, a, ...resto) =>
-    textoSinVersion(m, a, ...resto) + (a.avisoPrueba ? ` ${avisoConInvitacion(t, a.avisoPrueba)}` : "");
+    textoSinVersion(m, a, ...resto) + (a.avisoPrueba ? ` ${avisoDeHoy(t, a.avisoPrueba, a.estado === "aprobada", a.faltaEvaluacion ?? [])}` : "");
 
   /** Lo que le falta de la evaluación a una materia en curso: «Para aprobar esta materia te falta:» y un enlace a cada cosa. */
   // conLinks: en el detalle del mapa, que es aria-hidden, van sin enlaces (el mapa ya lleva a la materia).

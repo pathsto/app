@@ -44,7 +44,7 @@ import { validarCapsulas } from "./capsulas.mjs";
 import { PLAN_ATAJO, validarAtajo } from "./atajo.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura, rutaTraduccion } from "./idiomas.mjs";
 import { DECLARACIONES, erroresDeDeclaracion, erroresDeNivel, erroresDeObjetivo, NIVELES, planSegun, requiereCon, vuelta } from "./niveles.mjs";
-import { COMO_NOMBRAR, conAsistente, erroresConAsistente, erroresDePreguntas, erroresDeTraduccion, PREGUNTAS, VALIDACIONES } from "./desafios.mjs";
+import { COMO_NOMBRAR, conAsistente, erroresConAsistente, erroresDeIds, erroresDePreguntas, erroresDeTraduccion, PREGUNTAS, VALIDACIONES } from "./desafios.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
 import { alcanceSinDecir, erroresDeBanco } from "./verdadero-falso.mjs";
 import { exigeClases } from "./alcance-historico.mjs";
@@ -546,8 +546,10 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
         errores.push(...erroresConAsistente(dir, d, idiomasDe(carrera).slice(1), (f) => readFileSync(f, "utf8"), contentDir));
         const rutaPreguntas = join(dir, PREGUNTAS);
         if (esArchivo(rutaPreguntas)) {
-          const preguntas = leer(rutaPreguntas);
-          if (chequear("preguntasDeDesafio", rutaPreguntas, preguntas)) errores.push(...erroresDePreguntas(rutaPreguntas, preguntas));
+          const antes = errores.length, preguntas = leer(rutaPreguntas);
+          // Un JSON que se lee y es null, 0, false o "": chequear no lo mira, porque supone que el error ya está.
+          if (!preguntas && errores.length === antes) errores.push(`${rutaPreguntas}: tendría que ser un objeto con las preguntas`);
+          if (chequear("preguntasDeDesafio", rutaPreguntas, preguntas)) errores.push(...erroresDePreguntas(rutaPreguntas, preguntas), ...erroresDeIds(dir, preguntas, idiomasDe(carrera).slice(1)));
         }
         if (d.estado === "publicada") asistentePublicado.add(dir);
       } else if (d.escrita.rubrica !== "rubrica.md" && !esArchivo(join(dir, d.escrita.rubrica))) errores.push(`${ruta}: la parte escrita apunta a ${d.escrita.rubrica}, que no existe`);

@@ -202,7 +202,7 @@ Los de `archivos` y sus pares se publican en `/medios/desafios/<ámbito>/<tramo>
 
 `red`, `semillas_ci`, `escrita` y `pruebas` son de los desafíos con pruebas: con un asistente dan error, como sus carpetas. `archivos` es solo de los que van con asistente.
 
-Los tres textos, las preguntas y `desafio.json` se traducen como el resto ([idiomas.md](idiomas.md)). Lo que falta, está incompleto o quedó viejo es un aviso mientras el desafío es un borrador, y un error cuando su `estado` es `publicada`. Las reglas están en `tools/desafios.mjs`. Las prueban `tools/desafios.test.mjs` y, en el navegador, `tools/probar-asistente.mjs`.
+Los tres textos, las preguntas y `desafio.json` se traducen como el resto ([idiomas.md](idiomas.md)). Lo que falta, está incompleto o quedó viejo es un aviso mientras el desafío es un borrador, y un error cuando su `estado` es `publicada`. Si las preguntas están en los dos idiomas, los ids tienen que ser exactamente los mismos, en cualquier orden: uno que falta o que no es del original es un error, también en un borrador. Las reglas están en `tools/desafios.mjs`. Las prueban `tools/desafios.test.mjs` y, en el navegador, `tools/probar-asistente.mjs`.
 
 ## Direcciones viejas
 

@@ -132,10 +132,11 @@ function versionesDeCaso(p: Posiciones, i: IntentoLista): Version[] {
 
 /**
  * Si una versión cubría lo que cubre una regla. Una que cubría el tramo entero vale para la que lo cubre entero, aunque el plan haya crecido;
- * para una que cubre algunas clases, tiene que haber cubierto esas. Si no nombra las suyas, son las que medía su prueba.
+ * para una que cubre algunas clases, tiene que haber cubierto esas. Si no nombra las suyas, son las que medía su prueba. Si tampoco se
+ * sabe, no vale para una que cubre algunas: haber cubierto «el tramo entero» no dice que esas clases estuvieran.
  */
 const clasesDe = (v: Version) => v.clases ?? v.cubria ?? v.prueba?.clases;
-const cubriaLoDe = (r: ReglaEvaluacion, v: Version) => (!r.clases?.length && !v.clases?.length) || alcanza(r, clasesDe(v) ?? "todo");
+const cubriaLoDe = (r: ReglaEvaluacion, v: Version) => (!r.clases?.length && !v.clases?.length) || (!!clasesDe(v) && alcanza(r, clasesDe(v)!));
 
 /**
  * Los intentos que cuentan para lo que pide una regla: la de hoy o, con n, la de una versión anterior, por su posición. Uno cuenta si
@@ -147,8 +148,10 @@ const cubriaLoDe = (r: ReglaEvaluacion, v: Version) => (!r.clases?.length && !v.
 export function loQueCuenta(r: ReglaEvaluacion, vf: Intento[], intentos: IntentoLista[], aprobadas: MarcaAprobada[], n?: number): { vf: Intento[]; intentos: IntentoLista[] } {
   const p = r.posiciones, todos = [...vf, ...intentos].filter(Boolean);
   if (!p?.versiones.length) {
-    const cambio = todos.some((i) => cubriaLoDeHoy(r, i) === false) || aprobadas.some((m) => !alcanza(r, m.clases ?? "todo"));
-    const cuenta = (i: Intento | IntentoLista) => !!i && (cubriaLoDeHoy(r, i) ?? !cambio);
+    // Uno del tramo entero tampoco dice qué clases eran: si la de hoy cubre algunas, muestra que cambió y no cuenta para ella.
+    const dice = (i: Intento | IntentoLista) => (r.clases?.length && i.cubre === "todo" ? false : cubriaLoDeHoy(r, i));
+    const cambio = todos.some((i) => dice(i) === false) || aprobadas.some((m) => !alcanza(r, m.clases ?? "todo"));
+    const cuenta = (i: Intento | IntentoLista) => !!i && (dice(i) ?? !cambio);
     return { vf: vf.filter(cuenta), intentos: intentos.filter(cuenta) };
   }
   const ultima = n ?? p.versiones.length - 1, a = p.versiones[ultima], regla = n === undefined ? r : reglaDeVersion(a);

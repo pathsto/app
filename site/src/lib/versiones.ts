@@ -116,13 +116,16 @@ export function reglaDeVersion(v: Version): ReglaEvaluacion {
 
 type Registros = Parameters<typeof conCriterios>[1];
 
-/** De qué versiones puede ser un intento de la lista: la que dice o, si no la dice, las que tenían esas casillas y ese caso, sin contradecir qué cubría. */
+/**
+ * De qué versiones puede ser un intento de la lista: la que dice o, si no la dice, las que tenían esas casillas y ese caso, sin contradecir
+ * qué cubría. Como en versionesDePrueba, primero las de cuando el sitio no anotaba la versión. Si no coincide con ninguna, pudo ser cualquiera.
+ */
 function versionesDeCaso(p: Posiciones, i: IntentoLista): Version[] {
   const dicha = versionDicha(i);
   if (dicha) return p.versiones.filter((v) => v.version === dicha);
-  const todas = sinDecir(p);
-  const pudo = todas.filter((v) => Object.keys(i.casillas).every((k) => Number(k) < v.ids.length) && v.pares.some((x) => x.caso === i.caso || x.variante === i.caso) && (i.cubre === undefined || JSON.stringify(i.cubre) === JSON.stringify(v.clases ?? "todo")));
-  return pudo.length ? pudo : todas;
+  const pudo = p.versiones.filter((v) => Object.keys(i.casillas).every((k) => Number(k) < v.ids.length) && v.pares.some((x) => x.caso === i.caso || x.variante === i.caso) && (i.cubre === undefined || JSON.stringify(i.cubre) === JSON.stringify(v.clases ?? "todo")));
+  const deAntes = pudo.filter((v) => sinDecir(p).includes(v));
+  return deAntes.length ? deAntes : pudo.length ? pudo : p.versiones;
 }
 
 /**
@@ -148,7 +151,7 @@ export function loQueCuenta(r: ReglaEvaluacion, vf: Intento[], intentos: Intento
     vf: vf.filter((i) => i && a.prueba && sirve(pruebas(i), i) && pruebas(i).every((v) => mideLoDe(v, a))),
     intentos: intentos.filter((i) => {
       const posibles = versionesDeCaso(p, i), leido = (x: IntentoLista) => intentoSuficiente(regla, enVersion(regla, p, a, [x])[0]);
-      return sirve(posibles, i) && (posibles.length === 1 || !leido(i) || posibles.every((v) => leido({ ...i, id: `${i.id}~v${v.version}` })));
+      return sirve(posibles, i) && (!leido(i) || posibles.every((v) => leido({ ...i, id: `x~v${v.version}` })));
     }),
   };
 }

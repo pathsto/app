@@ -109,6 +109,9 @@ test("si no se sabe de qué versión es, tiene que valer con todas las posibles,
   for (const dia of [1, 28]) assert.deepEqual(entrar(mapa([]), { vf: [prueba(dia)], intentos: casos(3, { cubre: "todo" }, "2") }).falta, ["verdadero-falso"], `el ${dia}`);
   assert.deepEqual(entrar(mapa([]), { vf: [prueba(1, { version: "2" })], intentos: casos(3, { cubre: "todo" }, "2") }).falta, [], "si la dice, sí");
   assert.deepEqual(entrar(mapa([version("3", de(1, 7), { total: 12, aprueba: 9 })]), { vf: [prueba(1)], intentos: casos(3) }).falta, [], "las dos cubrían lo de hoy");
+  // Lo que dice qué cubría manda sobre no decir la versión: solo pudo ser de la que cubría eso.
+  const dichas = conVersiones([version("1", de(1, 7), { tramo: de(1, 7) }), version("2", de(1, 10), { tramo: de(1, 10) })], "1");
+  assert.deepEqual([de(1, 10), de(1, 7), de(2, 8)].map((x) => entrar(dichas, todo(3, x)).falta), [[], LAS_DOS, LAS_DOS]);
   assert.deepEqual(entrar(mapa([]), { vf: [prueba(1, { version: "9" })], intentos: casos(3, { cubre: "todo" }, "2") }).falta, ["verdadero-falso"], "una que esta página no conoce");
   assert.deepEqual(entrar(mapa([]), { vf: [prueba(1, { total: 99 })], intentos: casos(3, { cubre: "todo" }, "2") }).falta, ["verdadero-falso"], "no coincide con ninguna");
 });

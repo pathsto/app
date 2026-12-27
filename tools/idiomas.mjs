@@ -292,7 +292,8 @@ export function unidadesDeTraduccion(contentDir, conLecciones = true) {
       const dir = join(base, "desafios", u.carpeta);
       const d = leerJson(join(dir, "desafio.json"));
       if (!d) continue;
-      const archivos = ["desafio.json", "consigna.md", d.escrita?.rubrica ?? "rubrica.md"].filter((a, i, l) => l.indexOf(a) === i && esArchivo(join(dir, a)));
+      const textos = d.validacion === "agente" ? ["validador.md", "comparar.md", "autoevaluacion.json"] : [d.escrita?.rubrica ?? "rubrica.md"];
+      const archivos = ["desafio.json", "consigna.md", ...textos].filter((a, i, l) => l.indexOf(a) === i && esArchivo(join(dir, a)));
       unidades.push({ id: `${m.id}/desafio-${String(u.numero).padStart(2, "0")}`, tipo: "desafio", dir, archivos });
     }
     // La evaluación de la materia (examinador, casos, lista y verdadero o falso) se traduce como una unidad aparte.

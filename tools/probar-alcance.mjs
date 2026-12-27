@@ -218,8 +218,8 @@ async function probar(navegador, base, pre, publicar, donde) {
   await cerrar(i, s);
 
   // Una aprobación del tramo que no trae aquella prueba, o que salió de intentos que no cubrían lo mismo: se conserva, sin decir qué clases se evaluaron, y no vale para la ampliada.
-  for (const [caso, prueba, mas] of [["sin prueba", undefined], ["con otra prueba", { ...C[MARCA].marcas[0].prueba, total: 40 }], ["sin comprobar", C[MARCA].marcas[0].prueba, { sinCubre: true }]]) {
-    const datos = { [MARCA]: { marcas: [{ fecha: hace(8), ...(prueba ? { prueba } : {}), ...mas }] } }, p = await abrir(datos);
+  for (const [caso, prueba, mas, clases] of [["sin prueba", undefined], ["con otra prueba", { ...C[MARCA].marcas[0].prueba, total: 40 }], ["sin comprobar", C[MARCA].marcas[0].prueba, { sinCubre: true }], ["sin comprobar, y otra que nombra clases", C[MARCA].marcas[0].prueba, { sinCubre: true }, HASTA_7]]) {
+    const una = { fecha: hace(8), ...(prueba ? { prueba } : {}), ...mas }, datos = { [MARCA]: { marcas: [una, ...(clases ? [{ ...una, clases }] : [])] } }, p = await abrir(datos);
     for (const cual of ["corregida", "intermedia", "ampliada"]) {
       publicar(cual);
       const lista = await ver(p, `${caso}, ${cual}`, { evaluacion: t.entero, ok: true, estado: "aprobada", conservaElTramo: true });

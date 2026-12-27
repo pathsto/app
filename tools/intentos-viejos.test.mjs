@@ -325,6 +325,11 @@ test("sin versiones, el aviso no dice qué clases medía una prueba si no está 
   assert.deepEqual(aviso(marca({ clases: siete })), { tipo: "anterior", clases: siete });
   assert.deepEqual(aviso(marca({ clases: siete }, { cubre: diez })), { tipo: "anterior", clases: diez });
   assert.deepEqual(aviso(marca({ clases: diez }), marca({ clases: siete }, { fecha: DIA(5) })), { tipo: "anterior", clases: diez });
+  // «Tramo entero» no dice qué clases eran, aunque la aprobación nombre las que se pedían.
+  assert.deepEqual(aviso(marca({ clases: siete }, { cubre: "todo" })), DESCONOCIDA);
+  assert.deepEqual(aviso(marca({ clases: siete }, { cubre: ["x"] })), { tipo: "anterior", clases: siete });
+  // Solo queda la aprobación, y su prueba medía todo lo de hoy: no hay aviso.
+  assert.equal(entrar(cubre(diez), { marcas: [marca({ clases: siete }, { cubre: diez })] }).aviso, undefined);
   // La prueba cuenta para la de hoy: no hay aviso, aunque la aprobación guarde una del tramo entero.
   const cuenta = entrar(cubre(siete), { vf: [prueba(1)], marcas: [marca({}, { cubre: "todo" })] });
   assert.deepEqual([cuenta.falta.includes("verdadero-falso"), cuenta.aviso], [false, undefined]);

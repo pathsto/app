@@ -259,11 +259,11 @@ export function avisoDePrueba(r: ReglaEvaluacion | undefined, vf: Intento[], apr
 
 /**
  * Lo mismo sin versiones: si ninguna de las que aprobó cuenta para la de hoy, las clases de la que más cubría, o que no se sabe. Las dice
- * la prueba; si no, su aprobación, siempre que esté comprobada.
+ * la prueba; si no dice nada, su aprobación, siempre que esté comprobada. Una que dice «tramo entero» no dice cuáles eran.
  */
 function avisoSinVersiones(r: ReglaEvaluacion, vf: Intento[], aprobadas: MarcaAprobada[], intentos: IntentoLista[]): AvisoPrueba | undefined {
-  const nombra = (x: unknown): x is number[] => Array.isArray(x) && x.length > 0;
-  const guardadas = aprobadas.flatMap((m) => (m.prueba ? [{ ...m.prueba, ...(!nombra(m.prueba.cubre) && nombra(m.clases) && !m.sinCubre ? { cubre: m.clases } : {}), aprobado: true } as Intento] : []));
+  const nombra = (x: unknown): x is number[] => Array.isArray(x) && x.length > 0 && x.every(Number.isInteger);
+  const guardadas = aprobadas.flatMap((m) => (m.prueba ? [{ ...m.prueba, ...(m.prueba.cubre !== "todo" && !nombra(m.prueba.cubre) && nombra(m.clases) && !m.sinCubre ? { cubre: m.clases } : {}), aprobado: true } as Intento] : []));
   const suyas = [...vf.filter((i) => i?.aprobado), ...guardadas], cuenta = (xs: Intento[]) => loQueCuenta(r, xs, intentos, aprobadas).vf.some((i) => i.aprobado);
   if (!suyas.length || cuenta(vf) || cuenta([...vf, ...guardadas])) return undefined;
   const mayor = suyas.flatMap((i) => (nombra(i.cubre) ? [i.cubre] : [])).sort((a, b) => b.length - a.length)[0];

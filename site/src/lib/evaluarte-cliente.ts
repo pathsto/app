@@ -172,6 +172,8 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       estado.replaceChildren(p, ul);
     }
     estado.classList.toggle("ok", listo);
+    const intro = raiz.querySelector("#regla-intro");
+    if (intro) intro.textContent = t(porClases ? "evaluarte.regla.introOpcional" : "evaluarte.regla.intro");
     // Quien ya aprobó lo ve primero, debajo del título; lo que falta va después de lo que se pide. Si pasa con la página
     // abierta, la caja se mueve vacía y el texto entra después: un lector de pantalla no dice lo que ya venía adentro.
     const titulo = raiz.querySelector("#regla-titulo");

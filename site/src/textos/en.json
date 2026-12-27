@@ -664,6 +664,7 @@
     "regla": {
       "titulo": "What you need to do to pass this {{tramo}}",
       "intro": "You need all of this:",
+      "introOpcional": "To pass it, you need all of this:",
       "vf": "Pass the {{tramo}} quiz: {requisito}.",
       "casos": "Solve a practice case and, on another day, its variant (another situation that measures the same thing). Both times, check your answer with the checklist and meet everything essential.",
       "nota": "Each part counts on its own: doing very well in one does not make up for another one you are missing. This pass is for you, to know whether you are ready to move on: it is not a degree and it does not pass the {{camino}}.",
@@ -896,7 +897,10 @@
         "cambios": "Passed\u00a0· The {{tramo}} has changed"
       },
       "largo": {
-        "aprobado": "on {fecha} you finished the classes you needed to pass it.",
+        "aprobado": {
+          "one": "on {fecha} you finished the class you needed to pass it.",
+          "other": "on {fecha} you finished the classes you needed to pass it."
+        },
         "esenciales": {
           "one": "Later, {clases} became essential.",
           "other": "Later, {clases} became essential."
@@ -946,7 +950,10 @@
       "bloqueada": "{faltan}",
       "aprobadaEvaluacion": "you did everything it asks for to pass.",
       "aprobadaAntes": "with what you’d done by {fecha}, you met what the assessment asked for. If anything was added later, it hasn’t been assessed.",
-      "terminadaAntes": "on {fecha} you finished the classes you needed to pass it. You can take the ones you haven’t done whenever you like.",
+      "terminadaAntes": {
+        "one": "on {fecha} you finished the class you needed to pass it. You can take the ones you haven’t done whenever you like.",
+        "other": "on {fecha} you finished the classes you needed to pass it. You can take the ones you haven’t done whenever you like."
+      },
       "faltaEvaluacion": "To pass it you still need to: {lista}.",
       "desafios": "Challenges for practice: {pasados} of {n} with the tests passed.",
       "faltaTramo": {

@@ -190,6 +190,7 @@ async function probar(navegador, base, pre, width, caso) {
       await caja.waitFor({ state: "visible" });
       const dice = await caja.textContent(), opcional = en ? "You already passed this stage in this path by finishing its classes. This assessment is optional for you." : "Ya aprobaste este tramo en este camino, por terminar sus clases. Esta evaluación es opcional para vos.";
       assert.deepEqual([dice === opcional, await caja.evaluate((x) => x.classList.contains("ok")), await caja.evaluate((x) => x.previousElementSibling.id === "regla-titulo")], Array(3).fill(aprobado), `${caso}: Evaluarte en ${camino}: ${dice}`);
+      assert.equal(await page.locator("#regla-intro").textContent(), aprobado ? (en ? "To pass it, you need all of this:" : "Para aprobarla, tenés que cumplir todo esto:") : en ? "You need all of this:" : "Tenés que cumplir todo esto:", `${caso}: Evaluarte en ${camino}, lo que pide`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: Evaluarte se desborda`);
     }
   };

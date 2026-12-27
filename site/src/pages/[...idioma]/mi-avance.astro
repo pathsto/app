@@ -1530,7 +1530,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     switch (a.estado) {
       case "aprobada":
         // Terminó las clases que pedía y hoy pide otra cosa: cuándo las terminó. Si algo cambió después, ver programa-anterior.ts.
-        if (a.programaAnterior) return t("avance.largo.terminadaAntes", largo(a.programaAnterior.fecha)) + desafios;
+        if (a.programaAnterior) return t("avance.largo.terminadaAntes", { ...largo(a.programaAnterior.fecha), n: a.programaAnterior.pedia }) + desafios;
         if (tramo) return `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)}${antes}${tramo.sinResto ? "" : ` ${t("avance.largo.restoTerminado")}`}${desafios}`;
         if (desde) return t("avance.largo.aprobadaAntes", desde) + desafios;
         return (a.faltaEvaluacion ? t("avance.largo.aprobadaEvaluacion") : mezcla ? t("profundizar.aprobado", { n: m.clasesEnPrograma - m.profundizar!.length }) : t("avance.largo.aprobada", { n: m.clasesEnPrograma })) + desafios;

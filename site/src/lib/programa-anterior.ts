@@ -19,7 +19,7 @@ export function avisoCorto(t: T, a: ProgramaAnterior | undefined): string | null
 
 /** El aviso largo en partes: texto suelto, o lo que dice un enlace y a qué clase va. Sin clase, va a la evaluación. */
 export function avisoLargo<C extends Clase>(t: T, a: ProgramaAnterior<C>, fecha: string): (string | { texto: string; clase?: C })[] {
-  const partes: (string | { texto: string; clase?: C })[] = [t("avance.anterior.largo.aprobado", { fecha })];
+  const partes: (string | { texto: string; clase?: C })[] = [t("avance.anterior.largo.aprobado", { fecha, n: a.pedia })];
   const oracion = (clave: string, clases: C[]) => {
     if (!clases.length) return;
     // Cada clase va entre comas («la clase 3, «Título», pasó…»). La última sobra antes de un punto.

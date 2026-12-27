@@ -664,6 +664,7 @@
     "regla": {
       "titulo": "Qué tenés que hacer para aprobar este tramo",
       "intro": "Tenés que cumplir todo esto:",
+      "introOpcional": "Para aprobarla, tenés que cumplir todo esto:",
       "vf": "Aprobar la prueba del tramo: {requisito}.",
       "casos": "Resolver un caso práctico y, otro día, su variante (otra situación que mide lo mismo). En los dos, revisá tu respuesta con la lista y cumplí todo lo esencial.",
       "nota": "Cada cosa cuenta por separado: si te va muy bien en una, no compensa otra que te falta. Esta aprobación es para vos, para saber si estás listo para seguir: no es un título ni aprueba el camino.",
@@ -896,7 +897,10 @@
         "cambios": "Aprobado\u00a0· Hay cambios en el tramo"
       },
       "largo": {
-        "aprobado": "el {fecha} terminaste las clases que pedía para aprobarlo.",
+        "aprobado": {
+          "one": "el {fecha} terminaste la clase que pedía para aprobarlo.",
+          "other": "el {fecha} terminaste las clases que pedía para aprobarlo."
+        },
         "esenciales": {
           "one": "Después, {clases} pasó a ser esencial.",
           "other": "Después, {clases} pasaron a ser esenciales."
@@ -946,7 +950,10 @@
       "bloqueada": "{faltan}",
       "aprobadaEvaluacion": "hiciste todo lo que pide para aprobarlo.",
       "aprobadaAntes": "con lo que hiciste hasta el {fecha} cumpliste lo que pedía la evaluación. Si después se sumó algo, eso no está evaluado.",
-      "terminadaAntes": "el {fecha} terminaste las clases que pedía para aprobarlo. Las que todavía no hiciste las podés hacer cuando quieras.",
+      "terminadaAntes": {
+        "one": "el {fecha} terminaste la clase que pedía para aprobarlo. Las que todavía no hiciste las podés hacer cuando quieras.",
+        "other": "el {fecha} terminaste las clases que pedía para aprobarlo. Las que todavía no hiciste las podés hacer cuando quieras."
+      },
       "faltaEvaluacion": "Para aprobarlo te falta: {lista}.",
       "desafios": "Desafíos para practicar: {pasados} de {n} con las pruebas pasadas.",
       "faltaTramo": {

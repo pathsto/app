@@ -86,7 +86,7 @@ const rotulo = `<a href="${ir(carrera, "tramos", materia.id)}">${escapar(materia
     <h2 id="desafio-resumen" class="gufa-progreso-titulo">{t("desafio.titulo")}</h2>
     <p class="gufa-progreso-cifras">
       <strong>{tiempo}</strong>
-      <span>{t("desafio.cubre", { n: cubre.length })} {!asistente && ` · ${t(desafio.red ? "desafio.conRed" : "desafio.sinRed")} · ${t("desafio.escrita", { n: desafio.escrita!.palabras_max })}`}</span>
+      <span>{t("desafio.cubre", { n: cubre.length })} {!asistente && `· ${t(desafio.red ? "desafio.conRed" : "desafio.sinRed")} · ${t("desafio.escrita", { n: desafio.escrita!.palabras_max })}`}</span>
     </p>
     <p class="gufa-nota">{t(asistente ? "desafio.asistente.nota" : "desafio.aprobar")}</p>
   </section>

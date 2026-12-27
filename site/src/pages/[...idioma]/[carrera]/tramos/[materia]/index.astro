@@ -32,6 +32,7 @@ import {
 import { esProfunda, horasSinProfundizar, visibles } from "../../../../../lib/niveles";
 import FiltroProfundizar from "../../../../../components/FiltroProfundizar.astro";
 import MostrarProfundizar from "../../../../../components/MostrarProfundizar.astro";
+import { alrededor } from "../../../../../lib/recorrido";
 import { traductor } from "../../../../../lib/textos";
 import { enLista } from "../../../../../lib/traductor";
 import { textoTramo } from "../../../../../lib/aprobacion";
@@ -51,7 +52,6 @@ const tramos = unidades(materia.clases, materia.desafios).map((t) => ({
   escrito: t.tipo === "unidad" && t.desafio.carpeta ? leerDesafio(materia, t.desafio, idioma) : null,
 }));
 const hayUnidades = tramos.some((t) => t.tipo === "unidad");
-const tiempo = (minutos: number) => (minutos >= 60 ? t("tiempo.horas", { n: Math.round(minutos / 60) }) : t("tiempo.minutos", { n: minutos }));
 const rango = (clases: ClaseEnMateria[]) => {
   const ns = clases.map((c) => c.numero);
   if (ns.length === 1) return t("rango.una", { n: ns[0] });
@@ -204,7 +204,7 @@ const programa = (n: number, ocultas: boolean) => {
                     ) : (
                       <span class="fila-titulo">{tr.desafio.titulo}</span>
                     )}
-                    {tr.escrito && <span class="fila-nota">{tiempo(tr.escrito.minutos)}</span>}
+                    {tr.escrito && <span class="fila-nota">{alrededor(tr.escrito.minutos, t)}</span>}
                     {!tr.escrito && <span class="gufa-etiqueta">{t("etiqueta.porEscribir")}</span>}
                     {tr.escrito && tr.escrito.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${tr.escrito.estado ?? "borrador"}`)}</span>}
                   </span>

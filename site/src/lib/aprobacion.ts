@@ -60,10 +60,10 @@ export interface IntentoLista {
   /** Qué cubría la evaluación al guardarlo. Falta en los de antes. */
   cubre?: Cubre;
   /**
-   * Los criterios, por posición, a los que después se les sumaron casillas que ese día no se pedían, y cuántas (0 si no se sabe). No
-   * se guarda: sale de leerlo con la lista de hoy (versiones.ts).
+   * Los criterios, por posición, a los que después se les sumaron casillas que ese día no se pedían, y cuántas: «nuevo» si el criterio
+   * entero no estaba, 0 si no se sabe. No se guarda: sale de leerlo con la lista de hoy (versiones.ts).
    */
-  cambiados?: Record<number, number>;
+  cambiados?: Record<number, number | "nuevo">;
 }
 
 /** Lo que cubre una evaluación: los números de sus clases, o el tramo entero. */

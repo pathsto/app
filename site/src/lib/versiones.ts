@@ -71,13 +71,16 @@ export function enVersion(r: ReglaEvaluacion, p: Posiciones, a: Version, intento
     const de = p.versiones[enOrden(p, versionDeIntento(i, p))];
     if (de === a) return i;
     const casillas = de ? pasarCasillas(i.casillas, de, a).casillas : {};
-    const cambiados = Object.fromEntries(r.criterios.flatMap((c, n): [number, number][] => {
+    const cambiados = Object.fromEntries(r.criterios.flatMap((c, n): [number, number | "nuevo"][] => {
       if (nivelDeCriterio(c, casillas) !== "todavia-no") return [];
       const pedia = parecido(c.logrado.map((k) => a.ids[k]), de);
       const quedan = c.logrado.filter((k) => pedia.has(a.ids[k]));
       if (quedan.length === c.logrado.length) return [];
       const cambio = !quedan.length || nivelDeCriterio({ logrado: quedan, destacado: [] }, casillas) !== "todavia-no";
-      return cambio ? [[n, de ? c.logrado.length - quedan.length : 0]] : [];
+      if (!cambio) return [];
+      // Ninguna de sus casillas estaba ese día, ni en otro criterio: se sumó entero.
+      const nuevo = de && ![...c.logrado, ...c.destacado].some((k) => de.ids.includes(a.ids[k]));
+      return [[n, !de ? 0 : nuevo ? "nuevo" : c.logrado.length - quedan.length]];
     }));
     return { ...i, casillas, ...(Object.keys(cambiados).length ? { cambiados } : {}) };
   });
@@ -184,6 +187,9 @@ export function avisoDePrueba(r: ReglaEvaluacion | undefined, vf: Intento[], apr
   return duda || !anterior ? { tipo: "desconocida" } : { tipo: "anterior", clases: anterior.prueba!.clases ?? [] };
 }
 
-/** El aviso en palabras. La invitación a hacer la prueba de hoy (evaluarte.vf.version.actual) va aparte. */
+/** El aviso y la invitación a hacer la prueba de hoy, si suma algo. */
+export const avisoConInvitacion = (t: T, a: AvisoPrueba): string => `${textoAvisoPrueba(t, a)}${a.tipo === "mas" ? "" : ` ${t("evaluarte.vf.version.actual")}`}`;
+
+/** El aviso en palabras, sin la invitación. */
 export const textoAvisoPrueba = (t: T, a: AvisoPrueba): string =>
   a.tipo === "desconocida" ? t("evaluarte.vf.version.desconocida") : a.tipo === "mas" ? t("evaluarte.vf.version.mas") : a.clases.length ? textoTramo(t, "evaluarte.vf.version.anterior", a.clases) : t("evaluarte.vf.version.sinClases");

@@ -117,7 +117,9 @@ async function probar(navegador, base, pre, width, caso) {
     noCambia: en ? " Your pass doesn’t change." : " Tu aprobado no cambia.",
     suelta: en ? "This sentence is for a box that is no longer on the list:" : "Esta frase es de una casilla que ya no está en la lista:",
     sueltas: en ? "These sentences are for boxes that are no longer on the list:" : "Estas frases son de casillas que ya no están en la lista:",
-    mas: en ? "Test passed with an earlier version." : "Prueba aprobada con una versión anterior.",
+    mas: en ? "Test passed with an earlier version. The current one adds nothing new, so you don’t need to take it." : "Prueba aprobada con una versión anterior. La actual no suma nada nuevo, así que no hace falta que la hagas.",
+    nuevo: en ? "This criterion was added after you did the assessment." : "Este criterio se sumó después de que hiciste la evaluación.",
+    ir: en ? "Take the stage quiz" : "Hacer la prueba del tramo", repasar: en ? "Take it again to review" : "Volver a hacerla para repasar",
   };
   const pagina = async (contexto, sitio = "hoy") => {
     const page = await contexto.newPage();
@@ -213,11 +215,13 @@ async function probar(navegador, base, pre, width, caso) {
   await N.evaluate(([k, v]) => { localStorage.setItem(k, JSON.stringify(v)); dispatchEvent(new Event("gufa:avance")); }, [CLAVE, APROBO[CLAVE]]);
   assert.equal((await niveles(N))[1], DICE.cambio + DICE.noCambia, `${caso}: aprobó con la página abierta`);
   // Con otra historia, cambiada en la página: se sumaron dos casillas y a la prueba solo se le sacó algo.
+  let sacar = [];
   await N.route(`**/${EVALUARTE}`, async (ruta) => {
     const r = await ruta.fetch(), html = await r.text();
     await ruta.fulfill({ response: r, body: html.replace(/data-regla="([^"]*)"/, (_, x) => {
       const regla = JSON.parse(x.replaceAll("&quot;", '"').replaceAll("&#34;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&")), [antes, hoy] = regla.posiciones.versiones;
       antes.criterios[1].logrado = ["c05"];
+      antes.ids = antes.ids.map((id) => (sacar.includes(id) ? `x-${id}` : id));
       Object.assign(antes.prueba, { criterios: [...hoy.prueba.criterios, "vf-sacado"], clases: hoy.prueba.clases, sorteados: 1 });
       return `data-regla="${JSON.stringify(regla).replaceAll("&", "&amp;").replaceAll('"', "&quot;")}"`;
     }) });
@@ -225,8 +229,16 @@ async function probar(navegador, base, pre, width, caso) {
   await N.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [`${CLAVE}:borrador`, { caso: "A", confianza: [], marcadas: [4], frases: { 4: frase(4) }, sueltas: ["otra frase"] }]);
   await ir(N, EVALUARTE);
   assert.equal((await niveles(N))[1], DICE.cambios + DICE.noCambia, `${caso}: dos casillas`);
-  assert.equal(await N.locator("#vf-version").textContent(), `${DICE.mas} ${DICE.actual}`, `${caso}: a la prueba solo se le sacó algo`);
+  assert.equal(await N.locator("#vf-version").textContent(), DICE.mas, `${caso}: a la prueba solo se le sacó algo`);
   assert.equal(await N.locator("#lista-sueltas p").textContent(), DICE.sueltas, `${caso}: dos frases sin casilla`);
+  const acceso = (p) => p.locator("#vf-ir").evaluate((x) => [x.textContent, x.classList.contains("gufa-secundario")]);
+  assert.deepEqual(await acceso(N), [DICE.repasar, true], `${caso}: hacerla de nuevo es para repasar`);
+  // Y con el segundo criterio entero de después.
+  sacar = ["c04", "c05"];
+  await ir(N, EVALUARTE);
+  assert.equal((await niveles(N))[1], DICE.nuevo + DICE.noCambia, `${caso}: un criterio nuevo`);
+  await ir(B, EVALUARTE);
+  assert.deepEqual(await acceso(B), [DICE.ir, false], `${caso}: si se sumó algo, el acceso de siempre`);
   await N.context().close();
 
   // La prueba de hoy: desaprobarla no saca nada y aprobarla saca el aviso, con lo aprobado de antes como estaba.

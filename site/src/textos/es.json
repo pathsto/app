@@ -555,6 +555,7 @@
     "asistente": {
       "nota": "Es para practicar: no hace falta para aprobar el tramo ni para seguir.",
       "archivos": "Archivos de trabajo",
+      "archivoNota": "Leé la consigna antes de abrirlo: explica qué trae.",
       "archivosNota": "Leé la consigna antes de abrirlos: puede haber alguno para más adelante.",
       "bajar": "Bajar {archivo}",
       "validar": {

@@ -7,19 +7,19 @@
 // Uso: node tools/probar-asistente.mjs [carpeta con «contenido» y «dist» ya armados] [motor]
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { chromium, webkit } from "playwright";
 import { raiz } from "./carrera.mjs";
-import { frontmatter } from "./idiomas.mjs";
+import { frontmatter, huellaMd } from "./idiomas.mjs";
 import { apiFalsa } from "./fixtures/api-falsa.mjs";
 import { comoCloudflare } from "./fixtures/como-cloudflare.mjs";
 import { DESAFIO, desafioConAsistente, pregunta } from "./fixtures/desafio-asistente.mjs";
 
 const [armado, soloMotor] = process.argv.slice(2);
 const dir = armado ? resolve(armado) : mkdtempSync(join(raiz, "site", "dist-prueba-"));
-const CONTENIDO = join(dir, "contenido"), DIST = join(dir, "dist");
+const CONTENIDO = join(dir, "contenido"), DIST = join(dir, "dist"), UNO = "tramos/contar/desafios/02-un-archivo";
 const git = (...args) => execFileSync("git", ["-C", CONTENIDO, "-c", "user.name=Prueba", "-c", "user.email=prueba@example.org", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" }).trim();
 
 /** Palabras que están en un solo texto, para saber qué encuentra Explorar. */
@@ -43,6 +43,17 @@ function armar() {
   x.texto("validador.md", validador("Validá"), validador("Check"));
   x.texto("comparar.md", `# Para comparar\n\n## Resultados\n\nSon tres: ${SOLO["comparar.md"]}. Volvé a la [consigna](consigna.md).\n`, `# To compare\n\n## Results\n\nThree: ${SOLO["comparar.md"]}. Back to the [assignment](consigna.md).\n`);
   x.preguntas([pregunta("una"), pregunta("dos", { enunciado: "¿Y cuántos quedan?", explicacion: "Quedan dos.", correcta: 0 })], { una: { enunciado: "How many records are there?", explicacion: "There are three.", opciones: ["Two", "Three"] }, dos: { enunciado: "And how many are left?", explicacion: "There are two.", opciones: ["Two", "Three"] } });
+  // Otro desafío del mismo tramo, con un solo archivo de trabajo.
+  const uno = join(CONTENIDO, UNO), tramo = join(CONTENIDO, "tramos/contar/tramo.json"), plan = JSON.parse(readFileSync(tramo, "utf8"));
+  cpSync(join(CONTENIDO, DESAFIO), uno, { recursive: true });
+  for (const f of ["datos.csv", "papeles.txt", "papeles.en.txt", "activo.xhtml", "autoevaluacion.json", "autoevaluacion.en.json"]) rmSync(join(uno, f));
+  for (const [f, es, en] of [["consigna.md", "Leé el programa.", "Read the program."], ["validador.md", "Revisá.", "Check."], ["comparar.md", "Listo.", "Done."]]) {
+    writeFileSync(join(uno, f), `${es}\n`);
+    writeFileSync(join(uno, f.replace(".md", ".en.md")), `---\noriginal: ${huellaMd(`${es}\n`)}\n---\n${en}\n`);
+  }
+  writeFileSync(join(uno, "desafio.json"), JSON.stringify({ ...JSON.parse(readFileSync(join(uno, "desafio.json"), "utf8")), id: "contar/desafio-02", clases: ["contar/03"], archivos: ["comprobar.py"] }));
+  Object.assign(plan.desafios[1], { clases: [3], carpeta: "02-un-archivo" });
+  writeFileSync(tramo, JSON.stringify(plan));
   git("init", "-q");
   git("add", "-A");
   git("commit", "-qm", "ficticio");
@@ -57,8 +68,8 @@ try {
   if (soloMotor !== "armar") {
     srv = await comoCloudflare(DIST);
     // Las descargas: solo las declaradas y su par en inglés, como adjunto, sin decir qué son y con los mismos bytes.
-    const EN_SITIO = "/medios/desafios/ejemplo/contar/01/", publicadas = ["activo.xhtml", "comprobar.en.py", "comprobar.py", "datos.csv", "papeles.en.txt", "papeles.txt"];
-    assert.deepEqual(readdirSync(join(DIST, "medios/desafios"), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort(), publicadas);
+    const EN_SITIO = "/medios/desafios/ejemplo/contar/01/", publicadas = ["activo.xhtml", "comprobar.en.py", "comprobar.py", "datos.csv", "papeles.en.txt", "papeles.txt"], bajables = readdirSync(join(DIST, "medios/desafios"), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => relative(join(DIST, "medios/desafios"), join(e.parentPath, e.name)));
+    assert.deepEqual(bajables.sort(), [...publicadas.map((f) => `ejemplo/contar/01/${f}`), "ejemplo/contar/02/comprobar.en.py", "ejemplo/contar/02/comprobar.py"]);
     for (const f of publicadas) {
       const { status, headers, cuerpo } = await srv.pedir(EN_SITIO + f);
       assert.deepEqual([status, headers["content-type"], headers["content-disposition"], headers["x-content-type-options"]], [200, "application/octet-stream", "attachment", "nosniff"], f);
@@ -101,6 +112,13 @@ async function probar(navegador, base, commit, pre, width, caso) {
     await page.goto(PAGINA);
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("gufa-llave")).cuando > 0);
   };
+  // La nota de los archivos de trabajo, según sean varios o uno solo.
+  const notas = await abrir({}), dice = (que) => notas.locator("main h3 + p:has(+ .gufa-desafio-clases)").allTextContents().then((x) => assert.deepEqual(x, [que], `${caso}: la nota de los archivos`));
+  await notas.goto(PAGINA);
+  await dice(en ? "Read the instructions before opening them: one may be for later on." : "Leé la consigna antes de abrirlos: puede haber alguno para más adelante.");
+  await notas.goto(PAGINA.replace(/01\/$/, "02/"));
+  await dice(en ? "Read the instructions before opening it: they explain what’s in it." : "Leé la consigna antes de abrirlo: explica qué trae.");
+  await notas.context().close();
   const CLAVE = "gufa:ejemplo:contar/logrado:1:";
   // En la traducción, el primer renglón vacío separa el frontmatter: no es parte del texto.
   const { cuerpo } = frontmatter(readFileSync(join(CONTENIDO, DESAFIO, `validador${en ? ".en" : ""}.md`), "utf8")), original = en ? cuerpo.replace(/^\n/, "") : cuerpo;

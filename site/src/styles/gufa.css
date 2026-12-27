@@ -418,7 +418,7 @@ html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampli
   .gufa-lista-resultado .gufa-vf-tabla th[scope="col"] { font-size: .8em; }
   .gufa-lista-resultado .gufa-vf-tabla .gufa-etiqueta { margin-inline: 0; padding-inline: .35rem; }
 }
-#vf-version, #vf-version + #vf-ultimo { margin-top: .75rem; }
+#prueba > #vf-ultimo, #vf-version { margin-top: .75rem; }
 .gufa-vf-tabla th[scope="row"] { font-weight: 400; }
 .gufa-vf button[data-accion="otro"], .gufa-vf #vf-corregir { margin-inline-end: .5rem; }
 

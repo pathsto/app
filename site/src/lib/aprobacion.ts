@@ -204,7 +204,7 @@ export function aprobacionQueVale(r: ReglaEvaluacion, d: LoQueCuenta): MarcaApro
  * Si de una aprobación no se sabe qué clases cubría la evaluación (sinCubre), y tampoco lo dice el aviso de su prueba: si ese aviso
  * nombra qué se evaluó, no se puede decir además que no quedó registrado.
  */
-export const sinAlcance = (m: Pick<MarcaAprobada, "sinCubre"> | undefined, aviso: AvisoPrueba | undefined): boolean => !!m?.sinCubre && (!aviso || aviso.tipo === "desconocida");
+export const sinAlcance = (m: Pick<MarcaAprobada, "sinCubre"> | undefined, aviso: AvisoPrueba | undefined): boolean => !!m?.sinCubre && (!aviso || aviso.tipo === "desconocida" || aviso.tipo === "sinRegistro");
 
 /**
  * La aprobación guardada, si lo que se aprobó puede no ser lo que se pide hoy: con los intentos de este navegador hoy no

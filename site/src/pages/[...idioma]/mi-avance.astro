@@ -1596,8 +1596,10 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     }
   };
   // Si la prueba que aprobó no medía todo lo de hoy, o no se sabe, va al final: esté aprobado el tramo o en curso.
-  const textoEstado: typeof textoSinVersion = (m, a, ...resto) =>
-    textoSinVersion(m, a, ...resto) + (a.avisoPrueba && !a.enSuspenso ? ` ${avisoDeHoy(t, a.avisoPrueba, a.estado === "aprobada", a.faltaEvaluacion ?? [])}` : "");
+  const textoEstado: typeof textoSinVersion = (m, a, ...resto) => {
+    const aviso = a.avisoPrueba && !a.enSuspenso ? avisoDeHoy(t, a.avisoPrueba, a.estado === "aprobada", a.faltaEvaluacion ?? []) : "";
+    return textoSinVersion(m, a, ...resto) + (aviso ? ` ${aviso}` : "");
+  };
 
   /** Lo que le falta de la evaluación a una materia en curso: «Para aprobar esta materia te falta:» y un enlace a cada cosa. */
   // conLinks: en el detalle del mapa, que es aria-hidden, van sin enlaces (el mapa ya lleva a la materia).

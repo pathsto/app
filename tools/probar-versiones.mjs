@@ -123,6 +123,7 @@ async function probar(navegador, base, pre, width, caso) {
     sueltas: en ? "These sentences are for boxes or cases that are no longer here:" : "Estas frases son de casillas o de casos que ya no están:",
     sueltaNota: en ? "It stays saved so you can look back at it, until you use “Clear the checklist”, which deletes it too. If you do a new case, write another one using that case’s facts." : "Queda guardada para que la consultes, hasta que uses «Vaciar la lista», que también la borra. Si hacés un caso nuevo, escribí otra con los datos de ese caso.",
     sueltasNota: en ? "They stay saved so you can look back at them, until you use “Clear the checklist”, which deletes them too. If you do a new case, write new ones using that case’s facts." : "Quedan guardadas para que las consultes, hasta que uses «Vaciar la lista», que también las borra. Si hacés un caso nuevo, escribí otras con los datos de ese caso.",
+    sinRegistro: en ? "Test passed with an earlier version. It’s kept, but there’s no record of which classes it covered: to pass the stage, you also need to pass the current test." : "Prueba aprobada con una versión anterior. Se conserva, pero no quedó registrado qué clases cubría: para aprobar el tramo, también tenés que aprobar la prueba actual.",
     mas: en ? "Test passed with an earlier version. The current one adds nothing new, so you don’t need to take it." : "Prueba aprobada con una versión anterior. La actual no suma nada nuevo, así que no hace falta que la hagas.",
     nuevo: en ? "This criterion was added after you did the assessment." : "Este criterio se sumó después de que hiciste la evaluación.",
     ir: en ? "Take the stage quiz" : "Hacer la prueba del tramo", repasar: en ? "Take it again to review" : "Volver a hacerla para repasar",
@@ -149,6 +150,13 @@ async function probar(navegador, base, pre, width, caso) {
   const intento = (letra, dias, casillas = [0, 1, 3, 4], mas = {}) => ({ id: `viejo-${letra}`, caso: letra, fecha: hace(dias), casillas: Object.fromEntries(casillas.map((n) => [n, frase(n)])), confianza: [3, 3], cubre: "todo", ...mas });
   const vieja = { fecha: hace(20), puntaje: 3, total: 3, aprueba: 2, criterios: 1, minimo: 1, cubre: "todo", aprobado: true };
   const APROBO = { [CLAVE]: { intentos: [vieja] }, [`${CLAVE}:intentos`]: { intentos: [intento("A", 18), intento("A2", 15)] } };
+  /** El aviso de la prueba va justo después de la línea del último intento, en la página y a la vista. Sin intento, va igual. */
+  const despuesDelIntento = async (page, que, conIntento) => {
+    assert.deepEqual([await page.locator("#vf-ultimo").isVisible(), await page.locator("#vf-ultimo + #vf-version").isVisible()], [conIntento, true], `${caso}: ${que}: el último intento y después el aviso`);
+    // De arriba abajo y con aire: el botón, el intento y el aviso.
+    const cajas = await Promise.all(["#vf-ir", ...(conIntento ? ["#vf-ultimo"] : []), "#vf-version"].map((x) => page.locator(x).boundingBox()));
+    cajas.slice(1).forEach((c, i) => assert.ok(c.y - cajas[i].y - cajas[i].height >= 8, `${caso}: ${que}: el aire entre el botón, el intento y el aviso: ${JSON.stringify(cajas)}`));
+  };
   /** Si Evaluarte y Mi avance dicen que aprobó, y qué dicen de su prueba. */
   const estado = async (page, que, aprobado, aviso) => {
     // La página del camino dice lo mismo y no guarda nada.
@@ -166,6 +174,7 @@ async function probar(navegador, base, pre, width, caso) {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: ${que}: se desborda`);
     const version = page.locator("#vf-version"), dice = (await version.textContent()).trim();
     assert.equal(await version.isVisible(), !!aviso, `${caso}: ${que}: «${dice}»`);
+    if (aviso) await despuesDelIntento(page, que, !!(await leer(page))?.intentos?.length);
     await ir(page, AVANCE);
     await page.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
     const cuadro = page.locator('.gufa-cuadro[data-id="leer"]').first(), etiqueta = await cuadro.getAttribute("aria-label");
@@ -203,6 +212,11 @@ async function probar(navegador, base, pre, width, caso) {
     assert.deepEqual(await leer(p, "intentos"), APROBO[`${CLAVE}:intentos`], `${caso}: ${primera}: los intentos no se tocan`);
     return p;
   }));
+
+  // Si solo queda la aprobación guardada, sin el intento, el aviso se muestra igual.
+  const G = await abrir({ [`${CLAVE}:aprobada`]: await leer(A, "aprobada") });
+  await estado(G, "sin la línea del intento", true, DICE.anterior);
+  await G.context().close();
 
   // El intento de antes, con la lista de hoy: lo que mide igual queda logrado y lo que sumó una casilla, sin juzgar.
   await ir(B, EVALUARTE);
@@ -254,6 +268,24 @@ async function probar(navegador, base, pre, width, caso) {
   await ir(B, EVALUARTE);
   assert.deepEqual(await acceso(B), [DICE.ir, false], `${caso}: si se sumó algo, el acceso de siempre`);
   await N.context().close();
+
+  // Si no quedó registrado qué clases medía ninguna de las dos y la de hoy no sumó un criterio, lo dice, también sin el intento.
+  for (const conIntento of [true, false]) {
+    const S = await abrir(conIntento ? { [CLAVE]: APROBO[CLAVE] } : { [`${CLAVE}:aprobada`]: { marcas: [{ fecha: vieja.fecha, clases: [9], sinCubre: true, prueba: vieja }] } });
+    await S.route(`**/${EVALUARTE}`, async (ruta) => {
+      const r = await ruta.fetch(), html = await r.text();
+      await ruta.fulfill({ response: r, body: html.replace(/(?<=<script[^>]* data-evaluacion-datos[^>]*>)[^<]*/, (x) => {
+        const datos = JSON.parse(x), [antes, hoy] = datos.regla.posiciones.versiones;
+        Object.assign(antes.prueba, { criterios: [...hoy.prueba.criterios, "vf-sacado"], sorteados: 1 });
+        for (const v of [antes, hoy]) { delete v.clases; delete v.cubria; delete v.prueba.clases; }
+        return jsonEnScript(datos);
+      }) });
+    });
+    await ir(S, EVALUARTE);
+    assert.equal(await S.locator("#vf-version").textContent(), DICE.sinRegistro, `${caso}: no quedó registrado qué clases cubría${conIntento ? "" : ", sin el intento"}`);
+    await despuesDelIntento(S, "no quedó registrado qué clases cubría", conIntento);
+    await S.context().close();
+  }
 
   // La prueba de hoy: desaprobarla no saca nada y aprobarla saca el aviso, con lo aprobado de antes como estaba.
   await rendir(A, false);

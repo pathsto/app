@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { claveCombinada, combinadaLocal, enSuspenso, guardarCombinada, juntarCombinada, leerCombinada, textoCombinada } from "../site/src/lib/combinada.ts";
+import { claveCombinada, combinadaLocal, enSuspenso, guardarCombinada, juntarCombinada, leerCombinada, textoCombinada, tramoAprobado } from "../site/src/lib/combinada.ts";
 import { avanceDeCarrera } from "../site/src/lib/avance.ts";
 import { esDelAvance, juntar } from "../site/src/lib/llevar.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
@@ -327,6 +327,12 @@ test("si no está comprobado qué se evaluó, conserva el tramo y no lo dice", (
   }
 });
 
+test("con la aprobación del tramo entero no se guarda que se evaluaron las clases de hoy", () => {
+  const q = quien(con(RESTO, DIA(9)), [{ fecha: DIA(5) }]);
+  entrar(q, tramo(HASTA_7));
+  assert.deepEqual([combinadaLocal("a", "sa"), ver(q, tramo(HASTA_7)).estado], [[], "aprobada"]);
+});
+
 test("si la regla de hoy se cumple con intentos que cubrían menos, dice solo lo que se evaluó", () => {
   // Fuera de las evaluaciones históricas, esos intentos cuentan para la ampliada: el tramo queda aprobado sin comprobar las clases nuevas.
   const q = COMPLETO();
@@ -378,4 +384,23 @@ test("cuándo no se usa: justo en el cambio, con otra aprobación que ya conserv
   const sin15 = tramo(undefined, { profundizar: [15], conNiveles: true });
   sin15.clases = sin15.clases.filter((c) => c.numero !== 15);
   assert.deepEqual(ver(COMPLETO(), sin15).combinada.ahora, hasta(15));
+});
+
+test("el tramo está aprobado en Evaluarte si y solo si lo está en Mi avance, también si lo terminó antes de que tuviera evaluación", () => {
+  const DE_10 = [{ fecha: DIA(5), clases: hasta(10) }], terminado = { fecha: DIA(1), clases: RESTO, programa: hasta(15) };
+  const casos = [
+    // Lo terminó cuando no tenía evaluación; después cumplió la evaluación y le quedan clases que se sumaron.
+    ["terminado, con la evaluación cumplida y clases que le quedan", quien(con(hasta(10), DIA(9)), DE_10), hasta(8, 2), [terminado], true],
+    ["terminado, y le falta la evaluación", quien(con(hasta(10), DIA(9)), []), hasta(8, 2), [terminado], true],
+    ["con la evaluación cumplida y clases que le quedan", quien(con(hasta(10), DIA(9)), DE_10), hasta(8, 2), [], false],
+    ["con todo cumplido", quien(con(hasta(15), DIA(9)), DE_10), hasta(8, 2), [], true],
+    ["sin la evaluación", quien(con(hasta(15), DIA(9)), []), hasta(8, 2), [], false],
+    ["evaluación del tramo entero", quien({}, [{ fecha: DIA(5) }]), undefined, [], true],
+    ["una aprobación histórica", quien({}, [{ fecha: DIA(5), clases: HASTA_7, historica: true }]), hasta(15), [], true],
+  ];
+  for (const [nombre, q, cubre, marcas, espera] of casos) {
+    const m = tramo(cubre), a = avanceDeCarrera([m], (_, c) => leer(q)(_, c)?.completos.length ?? 0, () => q.datos, false, () => marcas, () => []);
+    assert.equal(a.get("sa").estado === "aprobada", espera, `Mi avance: ${nombre}`);
+    assert.equal(tramoAprobado(m.evaluacion, m, leer(q), q.datos, marcas.length > 0), espera, `Evaluarte: ${nombre}`);
+  }
 });

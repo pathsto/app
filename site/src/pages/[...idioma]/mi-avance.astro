@@ -1048,7 +1048,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   import { iniciarLlevar } from "../../lib/llevar-pagina";
   import { actividad, avanceDeCarrera, contar, soloProfundizar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
   import { avisoCorto, avisoLargo, sinAviso } from "../../lib/programa-anterior";
-  import { avisoConInvitacion, intentosDeHoy } from "../../lib/versiones";
+  import { avisoDeHoy, intentosDeHoy } from "../../lib/versiones";
   import { combinadaLocal, enSuspenso, guardarCombinada, textoCombinada } from "../../lib/combinada";
   import { guardarRecuperado, guardarTerminado, terminadoQueVale } from "../../lib/terminado";
   import { estadoLocal, evaluacionesLocales, fechasLocales, pasosLocales, traerDatos } from "../../lib/avance-cliente";
@@ -1596,7 +1596,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   };
   // Si la prueba que aprobó no medía todo lo de hoy, o no se sabe, va al final: esté aprobado el tramo o en curso.
   const textoEstado: typeof textoSinVersion = (m, a, ...resto) =>
-    textoSinVersion(m, a, ...resto) + (a.avisoPrueba && !a.enSuspenso ? ` ${avisoConInvitacion(t, a.avisoPrueba)}` : "");
+    textoSinVersion(m, a, ...resto) + (a.avisoPrueba && !a.enSuspenso ? ` ${avisoDeHoy(t, a.avisoPrueba, a.estado === "aprobada", a.faltaEvaluacion ?? [])}` : "");
 
   /** Lo que le falta de la evaluación a una materia en curso: «Para aprobar esta materia te falta:» y un enlace a cada cosa. */
   // conLinks: en el detalle del mapa, que es aria-hidden, van sin enlaces (el mapa ya lleva a la materia).

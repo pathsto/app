@@ -111,6 +111,9 @@ async function probar(navegador, base, pre, width, caso) {
   const DICE = {
     anterior: en ? "Test passed\u00a0· class 1. What was added later hasn’t been assessed." : "Prueba aprobada\u00a0· clase 1. Lo que se sumó después no está evaluado.",
     desconocida: en ? /Test passed\. There’s no record of which version you took, so what’s in it today may not have been assessed\./ : /Prueba aprobada\. No quedó registrado con qué versión, así que lo de hoy puede no estar evaluado\./,
+    // Con el tramo sin aprobar: se conserva, y falta la de hoy.
+    falta: en ? "Test passed\u00a0· class 1. It’s kept, but what was added later hasn’t been assessed: to pass the stage, you also need to pass the current test." : "Prueba aprobada\u00a0· clase 1. Se conserva, pero lo que se sumó después no está evaluado: para aprobar el tramo, también tenés que aprobar la prueba actual.",
+    desconocidaFalta: en ? "It’s kept, but to pass the stage you also need to pass the current test." : "Se conserva, pero para aprobar el tramo también tenés que aprobar la prueba actual.",
     actual: en ? "You can take the current test if you like. If you don’t pass, you keep what you already have." : "Si querés, podés hacer la prueba actual. Si no la aprobás, no perdés lo que ya tenés.",
     cambio: en ? "A box was added after you did this criterion." : "Se sumó una casilla después de que hiciste este criterio.",
     cambios: en ? "2 boxes were added after you did this criterion." : "Se sumaron 2 casillas después de que hiciste este criterio.",
@@ -165,7 +168,7 @@ async function probar(navegador, base, pre, width, caso) {
     const cuadro = page.locator('.gufa-cuadro[data-id="leer"]').first(), etiqueta = await cuadro.getAttribute("aria-label");
     assert.equal(await cuadro.evaluate((x) => x.classList.contains("aprobada")), aprobado, `${caso}: ${que}: Mi avance: ${etiqueta}`);
     for (const texto of [dice, etiqueta]) {
-      assert.equal(texto.includes(DICE.actual), !!aviso, `${caso}: ${que}: ${texto}`);
+      assert.equal(texto.includes(DICE.actual), !!aviso && aprobado, `${caso}: ${que}: ${texto}`);
       if (aviso) typeof aviso === "string" ? assert.ok(texto.includes(aviso), `${caso}: ${que}: ${texto}`) : assert.match(texto, aviso, `${caso}: ${que}`);
     }
   };
@@ -258,6 +261,7 @@ async function probar(navegador, base, pre, width, caso) {
   // 23 de 28 no es ninguna de las dos: no se sabe qué medía.
   const D = await abrir({ ...APROBO, [CLAVE]: { intentos: [{ fecha: hace(20), puntaje: 24, total: 28, aprueba: 23, aprobado: true }] } });
   await estado(D, "de una versión desconocida", false, DICE.desconocida);
+  assert.ok((await D.locator('.gufa-cuadro[data-id="leer"]').first().getAttribute("aria-label")).includes(DICE.desconocidaFalta), `${caso}: falta la de hoy`);
   assert.equal(await leer(D, "aprobada"), null, `${caso}: no se sabe si cubría lo que pedía alguna`);
   await D.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [`${CLAVE}:aprobada`, { marcas: [{ fecha: hace(18), sinCubre: true }] }]);
   await estado(D, "de una versión desconocida, con el tramo ya aprobado", true, DICE.desconocida);
@@ -265,7 +269,7 @@ async function probar(navegador, base, pre, width, caso) {
 
   // El caso con la lista de antes y la variante con la de hoy: no cumplen juntos ninguna de las dos, en ninguna página.
   const M = await abrir({ ...APROBO, [`${CLAVE}:intentos`]: { intentos: [intento("A", 18), intento("A2", 1, [0, 1, 3, 4], { id: "nuevo-A2~v2" })] } });
-  await estado(M, "un caso de cada versión", false, DICE.anterior);
+  await estado(M, "un caso de cada versión", false, DICE.falta);
   assert.equal(await leer(M, "aprobada"), null, `${caso}: no se guarda una aprobación`);
   await M.context().close();
 

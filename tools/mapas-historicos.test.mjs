@@ -24,7 +24,7 @@ const CRECIO = conMapa([VIEJA, HOY], "2");
 /** Lo que se guarda y lo que se ve en un tramo de 16 clases, con el mapa o sin él. terminadas: cuántas clases. */
 function leer(regla, { vf = [], intentos = [], marcas = [], terminadas = 0 }) {
   const nuevas = marcasConVersiones(regla, vf, intentos, marcas), guardadas = nuevas ?? marcas;
-  const datos = datosDeHoy(regla, vf, intentos, guardadas, avisoDePrueba(regla, vf, guardadas));
+  const datos = datosDeHoy(regla, vf, intentos, guardadas, avisoDePrueba(regla, vf, guardadas, intentos));
   const clases = hasta(16).map((numero) => ({ id: `t/${numero}`, numero, pasos: 1 }));
   const plan = [{ id: "t", titulo: "T", paso: 1, requiere: [], href: "/t/", ambito: "x", clasesEnPrograma: 16, clases, evaluacion: regla }];
   const { estado } = avanceDeCarrera(plan, (_, clase) => Number(Number(clase.split("/")[1]) <= terminadas), () => datos).get("t");
@@ -58,7 +58,8 @@ test("al sumar el mapa, lo guardado se conserva y la prueba vieja dice que cubr�
     // Sin el mapa no se sabe que la prueba vieja cubría menos. Con el mapa falta también la de hoy, y no se guarda un aprobado nuevo.
     if (aviso && con.falta.length) assert.deepEqual([con.falta[0], con.nuevas], ["verdadero-falso", null], que);
     else assert.deepEqual([con.estado, con.falta, con.nuevas], [sin.estado, sin.falta, sin.nuevas], `${que}: igual que sin el mapa`);
-    assert.deepEqual([sin.aviso, con.aviso], [undefined, aviso], `${que}: el aviso`);
+    // Sin el mapa lo dice solo si una aprobación guardada nombra las clases y la prueba no cuenta para la de hoy.
+    assert.deepEqual([sin.aviso, con.aviso], [datos.marcas?.[0].clases && estado === "en-curso" ? aviso : undefined, aviso], `${que}: el aviso`);
   }
 });
 

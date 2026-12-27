@@ -117,6 +117,8 @@ async function probar(navegador, base, pre, width, caso) {
     noCambia: en ? " Your pass doesn’t change." : " Tu aprobado no cambia.",
     suelta: en ? "This sentence is for a box or a case that is no longer here:" : "Esta frase es de una casilla o de un caso que ya no está:",
     sueltas: en ? "These sentences are for boxes or cases that are no longer here:" : "Estas frases son de casillas o de casos que ya no están:",
+    sueltaNota: en ? "It stays saved so you can look back at it. If you do a new case, write another one using that case’s facts." : "Queda guardada para que la consultes. Si hacés un caso nuevo, escribí otra con los datos de ese caso.",
+    sueltasNota: en ? "They stay saved so you can look back at them. If you do a new case, write new ones using that case’s facts." : "Quedan guardadas para que las consultes. Si hacés un caso nuevo, escribí otras con los datos de ese caso.",
     mas: en ? "Test passed with an earlier version. The current one adds nothing new, so you don’t need to take it." : "Prueba aprobada con una versión anterior. La actual no suma nada nuevo, así que no hace falta que la hagas.",
     nuevo: en ? "This criterion was added after you did the assessment." : "Este criterio se sumó después de que hiciste la evaluación.",
     ir: en ? "Take the stage quiz" : "Hacer la prueba del tramo", repasar: en ? "Take it again to review" : "Volver a hacerla para repasar",
@@ -236,7 +238,8 @@ async function probar(navegador, base, pre, width, caso) {
   await ir(N, EVALUARTE);
   assert.equal((await niveles(N))[1], DICE.cambios + DICE.noCambia, `${caso}: dos casillas`);
   assert.equal(await N.locator("#vf-version").textContent(), DICE.mas, `${caso}: a la prueba solo se le sacó algo`);
-  assert.equal(await N.locator("#lista-sueltas p").textContent(), DICE.sueltas, `${caso}: dos frases sin casilla`);
+  assert.equal(await N.locator("#lista-sueltas p:first-child").textContent(), DICE.sueltas, `${caso}: dos frases sin casilla`);
+  assert.equal(await N.locator("#lista-sueltas ul + [data-nota]").textContent(), DICE.sueltasNota, `${caso}: qué hacer con las dos, debajo`);
   const acceso = (p) => p.locator("#vf-ir").evaluate((x) => [x.textContent, x.classList.contains("gufa-secundario")]);
   assert.deepEqual(await acceso(N), [DICE.repasar, true], `${caso}: hacerla de nuevo es para repasar`);
   // Y con el segundo criterio entero de después.
@@ -275,7 +278,8 @@ async function probar(navegador, base, pre, width, caso) {
   await ir(E, EVALUARTE);
   assert.deepEqual(await frases(E), ["", frase(0), "", "", frase(3)], `${caso}: las frases del borrador`);
   assert.deepEqual(await E.locator("#lista-sueltas li").allTextContents(), [frase(4)], `${caso}: la que ya no tiene casilla`);
-  assert.equal(await E.locator("#lista-sueltas p").textContent(), DICE.suelta, `${caso}: una sola frase sin casilla`);
+  assert.equal(await E.locator("#lista-sueltas p:first-child").textContent(), DICE.suelta, `${caso}: una sola frase sin casilla`);
+  assert.equal(await E.locator("#lista-sueltas ul + [data-nota]").textContent(), DICE.sueltaNota, `${caso}: qué hacer con esa, debajo`);
   assert.deepEqual([await E.locator("#lista-caso").inputValue(), await E.locator("[data-casilla]:checked").count()], ["A", 2], `${caso}: el caso y las marcas`);
   assert.ok(await E.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: el borrador se desborda`);
   // Una pestaña que quedó abierta con la página de antes escribe en su borrador, y la de hoy en el suyo.

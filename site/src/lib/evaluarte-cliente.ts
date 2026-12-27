@@ -350,7 +350,9 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     const cajaSueltas = lista.querySelector<HTMLElement>("#lista-sueltas")!;
     const mostrarSueltas = () => {
       cajaSueltas.querySelector("ul")!.replaceChildren(...(borrador.sueltas ?? []).map((x) => Object.assign(document.createElement("li"), { textContent: x })));
-      cajaSueltas.querySelector("p")!.textContent = t("evaluarte.lista.sueltas", { n: borrador.sueltas?.length ?? 0 });
+      const n = borrador.sueltas?.length ?? 0;
+      cajaSueltas.querySelector("p")!.textContent = t("evaluarte.lista.sueltas", { n });
+      cajaSueltas.querySelector("[data-nota]")!.textContent = t("evaluarte.lista.sueltasNota", { n });
       cajaSueltas.hidden = !borrador.sueltas?.length;
     };
     const contar = () => {

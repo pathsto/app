@@ -19,8 +19,8 @@ import { archivoServido } from "./servido.mjs";
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const TRAMO = "materias/leer", CLAVE = "gufa:comunes-ficticias:leer/evaluacion", BORRADOR = `${CLAVE}:borrador`, INTENTOS = `${CLAVE}:intentos`;
 const DICE = {
-  "": { aviso: "Este caso cambió y no quedó registrado qué versión resolviste: tus respuestas pueden ser de la anterior.", caso: "Caso A2. ", sueltas: "Estas frases son de casillas o de casos que ya no están:" },
-  "/en": { aviso: "This case has changed, and there’s no record of which version you solved: your answers may be from the earlier one.", caso: "Case A2. ", sueltas: "These sentences are for boxes or cases that are no longer here:" },
+  "": { aviso: "Este caso cambió y no quedó registrado qué versión resolviste: tus respuestas pueden ser de la anterior.", caso: "Caso A2. ", sueltas: "Estas frases son de casillas o de casos que ya no están:", nota: "Quedan guardadas para que las consultes. Si hacés un caso nuevo, escribí otras con los datos de ese caso." },
+  "/en": { aviso: "This case has changed, and there’s no record of which version you solved: your answers may be from the earlier one.", caso: "Case A2. ", sueltas: "These sentences are for boxes or cases that are no longer here:", nota: "They stay saved so you can look back at them. If you do a new case, write new ones using that case’s facts." },
 };
 
 function armar(dir, sitio) {
@@ -203,7 +203,8 @@ async function probar(navegador, base, pre, width, caso) {
   await poner(p, BORRADOR, { caso: "A2", confianza: [4, 4], marcadas: [0, 1], frases: { 0: "del caso viejo", 1: "también" }, sueltas: ["de otra casilla"] });
   await evaluarte(p);
   const sueltas = () => p.locator("#lista-sueltas li").allTextContents(), aparte = ["de otra casilla", "del caso viejo", "también"];
-  assert.equal(await p.locator("#lista-sueltas p").textContent(), dice.sueltas, caso);
+  assert.equal(await p.locator("#lista-sueltas p:first-child").textContent(), dice.sueltas, caso);
+  assert.equal(await p.locator("#lista-sueltas ul + [data-nota]").textContent(), dice.nota, caso);
   assert.deepEqual(await sueltas(), aparte, `${caso}: las frases del caso que ya no está`);
   assert.equal(await p.locator("#lista-caso").inputValue(), "", `${caso}: no queda elegido ningún caso`);
   assert.equal(await p.locator("input[data-casilla]:checked").count(), 0, `${caso}: ni marcada ninguna casilla`);

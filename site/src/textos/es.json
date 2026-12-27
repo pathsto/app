@@ -699,6 +699,10 @@
         "one": "Esta frase es de una casilla o de un caso que ya no está:",
         "other": "Estas frases son de casillas o de casos que ya no están:"
       },
+      "sueltasNota": {
+        "one": "Queda guardada para que la consultes. Si hacés un caso nuevo, escribí otra con los datos de ese caso.",
+        "other": "Quedan guardadas para que las consultes. Si hacés un caso nuevo, escribí otras con los datos de ese caso."
+      },
       "consignaIncierta": "Este caso cambió y no quedó registrado qué versión resolviste: tus respuestas pueden ser de la anterior."
     },
     "vf": {

@@ -87,7 +87,7 @@ Un tramo sin verdadero o falso ni casos sigue con la regla de siempre: aprobada 
 - Vale para lo mismo que cubría o menos. Si la evaluación pasa a cubrir más clases, la marca no las da por aprobadas.
 - Cada intento nuevo guarda qué cubría la evaluación (`cubre`: los números de sus clases, o `"todo"`). Una marca más amplia sale solo de intentos que ya cubrían eso. Si no alcanzan y todavía no hay ninguna marca, cuentan también los de antes, que no tienen `cubre`, y los de cuando cubría menos. Esa marca lleva `sinCubre: true`: el tramo sigue aprobado, pero no está comprobado que se haya evaluado todo lo de hoy, y las páginas lo avisan. Al cumplir la regla con intentos que tienen `cubre`, se guarda otra marca, sin `sinCubre`, y el aviso deja de verse. Mientras los intentos guardados alcancen para la regla de hoy, el tramo se sigue mostrando aprobado aunque la marca cubra menos, y las páginas avisan que lo que se haya sumado no está evaluado.
 - Si la evaluación cubría el tramo entero y pasa a cubrir solo algunas clases, el tramo sigue aprobado, salvo que la marca sea `sinCubre`: esa vale solo para las clases que cubre la evaluación.
-- Límites: con una evaluación de algunas clases, el resto del tramo se aprueba terminándolo, sin marca. Si se suma una clase al programa, vuelve a faltar. Si al tramo se le saca la evaluación, rige la regla de terminar las clases.
+- Límites: con una evaluación de algunas clases, el resto del tramo se aprueba terminándolo. Si se suma una clase al programa, vuelve a faltar. Si se amplía la evaluación, ver [El aprobado combinado](#el-aprobado-combinado). Si al tramo se le saca la evaluación, rige la regla de terminar las clases.
 - Si después cambia lo que pide la evaluación y cubre lo mismo o menos, el tramo sigue aprobado, y Evaluarte y Mi avance dicen cuándo se aprobó y que lo que se haya sumado no está evaluado.
 - La escriben Mi avance y las dos páginas de la evaluación, con la misma función (`evaluacionLocal` en `site/src/lib/evaluarte-cliente.ts`). Lo aprobado antes de que existiera la marca se guarda la primera vez que se abre una de esas páginas.
 - Es parte del avance: viaja con la llave y en el archivo de respaldo, y se borra con lo demás.
@@ -115,6 +115,29 @@ Seguridad de agentes se publicó el 26 de diciembre de 2026 sin `clases`: la app
 - Límite: una pestaña de aquella versión que quede abierta y termine todo después guarda la misma aprobación, y se lee igual.
 
 En ese tramo la evaluación tiene que decir siempre `clases`, también cuando sean las 15: si falta, el validador da error. Es lo que distingue a la evaluación ampliada, porque los intentos y las aprobaciones guardan esos números. En los demás tramos, nombrarlas todas es lo mismo que no ponerlas. En este cuentan solo los intentos que cubren todo lo que pide la evaluación de hoy.
+
+### El aprobado combinado
+
+Quien aprueba una evaluación que cubre solo algunas clases y termina las demás que pide el tramo lo tiene aprobado. Si después esa evaluación se amplía, conserva el tramo y lo que habilita. No se da por aprobada la evaluación nueva: las páginas dicen qué se evaluó, qué se terminó y que hacer la nueva es opcional (`site/src/lib/combinada.ts`).
+
+- **La marca.** Apenas cumple las dos cosas, el navegador guarda en `gufa:<camino>:<tramo>/combinada` la fecha de lo último que hizo, las clases que cubría la evaluación y las demás que terminó. La escriben la página de la clase, las dos de la evaluación, la del camino y Mi avance. No se escribe si falta terminar una clase, o si una que se pide no está publicada. Las de profundizar no se piden ni se nombran cuando el camino tiene los niveles prendidos.
+- **Cuándo vale.** Solo si la evaluación de hoy cubre alguna clase que la anterior no cubría. Si la evaluación es la misma y se suma una clase al programa, esa clase falta, como siempre. Aprobar la evaluación nueva reemplaza lo que se muestra; desaprobarla no cambia nada.
+- **Sin la marca.** Si la primera visita es después del cambio, se recupera con lo guardado. Hace falta saber qué se pedía antes (`programas-historicos.json`) y que todo tenga fecha anterior al cambio: la aprobación de esa evaluación y cada paso de cada clase. Un paso sin fecha, o una aprobación que no dice qué cubría, no alcanza.
+- **Una pestaña vieja** que quedó abierta y termina después del cambio guarda la marca con esa fecha, y la marca no vale.
+- Es parte del avance: viaja con la llave y con el respaldo, y de dos iguales queda la más vieja.
+
+**Al ampliar una evaluación**, el registro va en un segundo cambio, porque necesita la fecha en que el primero salió publicado:
+
+```bash
+# hasta: el campo «armado» de version.json del primer sitio con la evaluación ampliada. La carpeta es la del tramo como estaba antes.
+node tools/programa-historico.mjs <carpeta del tramo> --camino ciberseguridad --hasta 2027-01-15T12:00:00Z
+```
+
+Lleva `--con-niveles` si ese camino los tenía prendidos. Entre los dos cambios, quien ya tiene la marca conserva el tramo. Quien no la tiene lo ve en curso y lo recupera con el segundo. En ese rato también vale la marca de una pestaña vieja, y deja de valer con el segundo.
+
+**Límite.** Fuera de Seguridad de agentes, un intento cuenta para la evaluación de hoy aunque cubriera menos. Si se amplía sin cambiar las casillas, quien aprobó la anterior tiene aprobada también la nueva, y esto no llega a hacer falta.
+
+Lo prueban `tools/combinada.test.mjs` y, en el navegador, `tools/probar-combinada.mjs`.
 
 ## Los casos (`casos.md`)
 

@@ -166,7 +166,7 @@ Para revisar un camino como si estuviera prendido, sin tocar `caminos.json`: `no
 - No se guarda si queda sin terminar o sin publicar alguna de las que pide, ni si tiene una evaluación con verdadero o falso o casos: esa tiene [su propia marca](evaluacion.md#cuándo-cuenta-como-aprobado-para-vos).
 - Si a un tramo aprobado así se le suma después una evaluación, sigue aprobado en ese camino y la evaluación es opcional: figura sin hacer, Evaluarte lo dice arriba y no pasarla no cambia nada. A quien no lo había aprobado, le rige la evaluación. Tampoco hay marca para quien terminó las clases y volvió después de que se sumara.
 - Es parte del avance: viaja con «Llevar mi avance» y se borra al salir. De dos marcas iguales queda la fecha más vieja.
-- Límite: si la evaluación cubre solo algunas clases, lo que queda afuera no tiene marca. Hoy no hay ningún tramo así.
+- Si la evaluación cubre solo algunas clases, aprobarla y terminar las demás deja otra marca ([El aprobado combinado](evaluacion.md#el-aprobado-combinado)).
 
 Las preguntas de la prueba de un tramo también pueden llevar `nivel`. El sitio todavía no lo usa.
 

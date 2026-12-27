@@ -233,13 +233,12 @@ export function ordenarBorradores(junto: Avance, local: Avance, remoto: Avance):
 
     const enLista = queda?.b, ya = [...(enLista ? [enLista] : []), ...apartes.map((a) => a.borrador)];
     const apartar = (b: Borrador) => {
-      if (sinNada(b) || queEs(b, vaciados) === "anterior" || resuelto(b) || ya.some((o) => cubre(alcanceDe(o), b) || huellaDe(o) === huellaDe(b) || (!b.id && incluye(o, b)))) return;
+      if (sinNada(b) || ya.some((o) => cubre(alcanceDe(o), b) || huellaDe(o) === huellaDe(b) || (!b.id && incluye(o, b)))) return;
       junto[claveDe(l, "aparte", nombreAparte(b))] ??= JSON.stringify({ de: "otro", borrador: b });
       ya.push(b);
     };
-    // Primero los que tienen todo lo de otro.
-    const sueltos = [...deLosDos, ...copias.map((c) => c.borrador)];
-    for (const b of [...sueltos.filter((x) => !sueltos.some((o) => x.id && o.id === x.id && !cubre(alcanceDe(x), o) && cubre(alcanceDe(o), x))), ...sueltos]) apartar(b);
+    // Lo ya resuelto, lo vaciado y una edición anterior de otra cosa sobran: se sacan al final.
+    for (const b of [...deLosDos, ...copias.map((c) => c.borrador)]) apartar(b);
     // La lista de antes de que hubiera borradores guardaba solo las casillas: es una copia sin id.
     const vieja = l.version || !vaciados.size ? undefined : `${l.base}:lista`;
     if (vieja && vieja in junto) {

@@ -785,3 +785,173 @@ test("a salvo: dice si lo que hay en la página ya está guardado tal cual", () 
   assert.equal(p.aSalvo({ ...b, frases: { 1: "hola, y más" } }), false);
   assert.equal(borradorLocal(K, { guardado: { ...guardado, getItem: () => { throw new Error("sin localStorage"); }, claves: () => [] } }).aSalvo(b), false);
 });
+
+test("lo recuperado no se da por resuelto si el borrador donde sigue no está en ningún lado", () => {
+  const { n, a, b } = dos();
+  b.escribe("de B");
+  a.vacia();
+  b.sincroniza(n);
+  a.sincroniza(n);
+  const antes = { ...n.avance };
+  a.recupera();
+  a.sincroniza(n);
+  const resuelto = Object.entries(n.avance).filter(([k]) => k.includes(":resuelto:"));
+  assert.equal(resuelto.length, 1);
+  // Llegó la marca y no el borrador recuperado ni su copia.
+  const c = dispositivo(K, { ...antes, ...Object.fromEntries(resuelto) });
+  assert.deepEqual([c.texto, c.aparte], ["", ["de B"]]);
+  c.sincroniza(n);
+  assert.deepEqual([c.texto, c.aparte], ["de B", []], "cuando llega, ya no está aparte");
+});
+
+test("lo que se siguió escribiendo después de un vaciado tampoco se da por resuelto sin su borrador", () => {
+  const { n, a, b } = dos();
+  b.escribe("de B");
+  const sobre = b.lista;
+  a.vacia();
+  a.sincroniza(n);
+  b.sincroniza(n);
+  const antes = { ...n.avance };
+  b.escribe("de B", sobre);
+  b.sincroniza(n);
+  const resuelto = Object.entries(n.avance).filter(([k]) => k.includes(":resuelto:"));
+  assert.equal(resuelto.length, 1);
+  const c = dispositivo(K, { ...antes, ...Object.fromEntries(resuelto) });
+  assert.deepEqual([c.texto, c.aparte], ["", ["de B"]]);
+});
+
+test("lo que va escribiendo el sitio de antes, letra por letra, queda aparte una sola vez", () => {
+  const n = nube(), a = dispositivo(), b = viejo();
+  a.escribe("de A");
+  a.sincroniza(n);
+  for (const x of ["d", "de", "de B"]) {
+    b.escribe(x);
+    b.sincroniza(n);
+    a.sincroniza(n);
+  }
+  assert.deepEqual([a.texto, a.aparte], ["de A", ["de B"]]);
+  assert.equal(Object.keys(n.avance).filter(esAparte).length, 1);
+});
+
+test("de la copia y la lista del servidor, si una es la edición siguiente de la otra, queda aparte solo esa", () => {
+  const n = nube(), a = dispositivo(), b = dispositivo(), c = dispositivo();
+  b.escribe("de B");
+  b.sincroniza(n);
+  const primera = Object.fromEntries(Object.entries(n.avance).filter(([k]) => esCopia(k)));
+  b.escribe("de B, seguida");
+  a.escribe("de A");
+  const junto = juntar(a.avance, { ...primera, [K]: b.avance[K] }).avance;
+  assert.deepEqual(Object.entries(junto).filter(([k]) => esAparte(k)).map(([, x]) => JSON.parse(x).borrador.frases[1]), ["de B, seguida"]);
+  c.sincroniza({ avance: junto });
+  assert.deepEqual([c.texto, c.aparte], ["de A", ["de B, seguida"]]);
+});
+
+test("descartar algo en una versión de la lista no esconde lo mismo en otra", () => {
+  const otra = `${K}:2`, igual = JSON.stringify({ de: "otro", borrador: con("igual") });
+  const d = dispositivo(K, { [`${BASE}:aparte::x`]: igual, [`${BASE}:aparte:2:x`]: igual });
+  d.descarta();
+  assert.deepEqual(d.aparte, []);
+  assert.deepEqual(dispositivo(otra, Object.fromEntries(d.m)).aparte, ["igual"]);
+});
+
+test("un archivo no trae la copia de su lista: con algo escrito, no toca nada", () => {
+  const n = nube(), a = dispositivo(), b = dispositivo();
+  a.escribe("del archivo");
+  a.sincroniza(n);
+  assert.ok(Object.keys(a.avance).some(esCopia));
+  b.escribe("de B");
+  const { avance } = juntarArchivo(b.avance, a.avance), c = dispositivo(K, avance);
+  assert.deepEqual([c.texto, c.aparte], ["de B", []]);
+});
+
+test("lo escrito antes de que hubiera ids también tiene copia: el sitio de antes no lo pisa", () => {
+  const n = nube(), a = dispositivo(K, { [K]: JSON.stringify(con("de A, sin id")) }), b = viejo();
+  b.escribe("de B");
+  salir(a, n);
+  b.m.set(K, JSON.stringify(con("de B")));
+  n.avance = { ...n.avance, [K]: b.m.get(K) };
+  a.sincroniza(n);
+  assert.deepEqual([a.texto, a.aparte], ["de B", ["de A, sin id"]]);
+});
+
+test("seguir escribiendo no junta copias ni deja nada aparte, y el otro dispositivo ve la última edición", () => {
+  const { n, a, b } = dos();
+  for (const x of ["hola, uno", "hola, dos", "tres"]) {
+    a.escribe(x);
+    a.sincroniza(n);
+    b.sincroniza(n);
+    assert.deepEqual([b.texto, b.aparte], [x, []]);
+    assert.equal(Object.keys(n.avance).filter(esCopia).length, 1);
+  }
+});
+
+test("dos borradores distintos que nadie vació: al recuperar en uno el del otro, el otro sigue en ese", () => {
+  const n = nube(), a = dispositivo(), b = dispositivo();
+  a.escribe("de A");
+  b.escribe("de B");
+  a.sincroniza(n);
+  b.sincroniza(n);
+  a.sincroniza(n);
+  assert.deepEqual([a.texto, a.aparte, b.texto, b.aparte], ["de A", ["de B"], "de B", ["de A"]]);
+  a.recupera();
+  calma(n, a, b);
+  for (const d of [a, b]) assert.deepEqual([d.texto, d.aparte], ["de B", ["de A"]]);
+  assert.equal(a.lista.id, b.lista.id, "es el mismo borrador");
+});
+
+test("lo descartado no vuelve aunque el sitio de antes lo suba otra vez, ni desde una copia", () => {
+  const n = nube(), a = dispositivo(), b = viejo();
+  a.escribe("hola");
+  a.sincroniza(n);
+  b.sincroniza(n);
+  apartada({ n, a, b });
+  a.descarta();
+  for (let i = 0; i < 3; i++) {
+    b.sincroniza(n);
+    a.sincroniza(n);
+    assert.deepEqual([a.texto, a.aparte], ["", []]);
+  }
+  // Descartado después de que quedara su copia.
+  const c = dispositivo(), m = nube();
+  c.escribe("de C");
+  c.sincroniza(m);
+  const [clave, texto] = Object.entries(m.avance).find(([k]) => esCopia(k)), { borrador } = JSON.parse(texto), d = dispositivo(K, { [`${BASE}:aparte::x`]: JSON.stringify({ de: "otro", borrador }) });
+  d.descarta();
+  d.sincroniza({ avance: { [clave]: texto } });
+  assert.deepEqual([d.texto, d.aparte], ["", []]);
+});
+
+test("algo que se recuperó y después se descartó sigue resuelto, aunque ya no esté en ningún lado", () => {
+  const de = (id, texto) => con(texto, { id, ediciones: { p: 1 }, vio: [] }), marca = (id, en) => JSON.stringify({ id, ediciones: { p: 1 }, huella: "x", ...(en ? { en } : {}) });
+  const datos = { [`${BASE}:aparte::a`]: JSON.stringify({ de: "otro", borrador: de("a", "de A") }), [`${BASE}:resuelto::a`]: marca("a", "b"), [`${BASE}:resuelto::b`]: marca("b", "c") };
+  assert.deepEqual(dispositivo(K, datos).aparte, ["de A"], "nadie descartó el último");
+  assert.deepEqual(dispositivo(K, { ...datos, [`${BASE}:resuelto::c`]: marca("c") }).aparte, []);
+});
+
+test("sin ningún vaciado: lo que se recuperó en otro dispositivo sigue en ese borrador, y lo que se descartó no entra en una lista borrada a mano", () => {
+  for (const que of ["recupera", "descarta"]) {
+    const n = nube(), a = dispositivo(), c = dispositivo();
+    a.escribe("de A");
+    c.escribe("de C");
+    a.sincroniza(n);
+    c.sincroniza(n);
+    a.sincroniza(n);
+    // La borra letra por letra: no es vaciarla.
+    a.pestana().editar({ ...a.lista, marcadas: [], frases: {} });
+    assert.deepEqual([a.texto, a.aparte], ["", ["de C"]]);
+    a[que]();
+    assert.ok(![...a.m.keys()].some((k) => k.includes(":vaciado:")));
+    if (que === "recupera") {
+      const id = a.lista.id;
+      c.sincroniza({ avance: a.avance });
+      assert.deepEqual([c.texto, c.lista.id], ["de C", id]);
+      c.escribe("de C, seguida");
+      n.avance = c.avance;
+      a.sincroniza(n);
+      assert.deepEqual([a.texto, a.aparte], ["de C, seguida", []]);
+    } else {
+      a.sincroniza({ avance: { [K]: c.m.get(K) } });
+      assert.deepEqual([a.texto, a.aparte], ["", []]);
+    }
+  }
+});

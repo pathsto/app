@@ -693,6 +693,7 @@
         "one": "A box was added after you did this criterion.",
         "other": "{n} boxes were added after you did this criterion."
       },
+      "criterioNuevo": "This criterion was added after you did the assessment.",
       "cambioAprobado": "Your pass doesn’t change.",
       "sueltas": {
         "one": "This sentence is for a box that is no longer on the list:",
@@ -703,13 +704,14 @@
       "version": {
         "anterior": { "one": "Test passed\u00a0· class {clases}. What was added later hasn’t been assessed.", "other": "Test passed\u00a0· classes {clases}. What was added later hasn’t been assessed." },
         "sinClases": "Test passed with an earlier version. What was added later hasn’t been assessed.",
-        "mas": "Test passed with an earlier version.",
+        "mas": "Test passed with an earlier version. The current one adds nothing new, so you don’t need to take it.",
         "desconocida": "Test passed. We don’t know which version it was, so today’s content may not have been assessed.",
         "actual": "You can take the current test if you like. If you don’t pass, you keep what you already have."
       },
       "titulo": "{{Tramo}} quiz",
       "intro": "{n} statements, different in each attempt. You get 1 point for a right answer, lose 1 for a wrong one, and “I don't know” neither adds nor takes away. To pass you need to {requisito}.",
       "ir": "Take the {{tramo}} quiz",
+      "repasar": "Take it again to review",
       "formato": "Statements to mark as true or false.",
       "introParcial": "{n} statements about what already has classes, different in each attempt. You get 1 point for a right answer, lose 1 for a wrong one, and “I don't know” neither adds nor takes away. It is enough to {requisito}. It is for practice: to pass the {{tramo}}, the full quiz is what counts."
     },

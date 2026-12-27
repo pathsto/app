@@ -138,14 +138,14 @@ const faltaLinks = {
           <>
             <p>{t("evaluarte.vf.introParcial", { n: vfParcial.n, requisito: vfParcial.requisito })}</p>
             <p>
-              <a class="gufa-boton" href={hrefVf}>{t("evaluarte.vf.ir")}</a>{" "}
+              <a class="gufa-boton" id="vf-ir" href={hrefVf}>{t("evaluarte.vf.ir")}</a>{" "}
               <a class="gufa-boton gufa-secundario" href={`${hrefVf}?completa`}>{t("vf.parcial.completa")}</a>
             </p>
           </>
         ) : (
           <>
             <p>{t("evaluarte.vf.intro", { n: vf.total, requisito: requisitoVf })}</p>
-            <p><a class="gufa-boton" href={vfParcial ? `${hrefVf}?completa` : hrefVf}>{t("evaluarte.vf.ir")}</a></p>
+            <p><a class="gufa-boton" id="vf-ir" href={vfParcial ? `${hrefVf}?completa` : hrefVf}>{t("evaluarte.vf.ir")}</a></p>
           </>
         )}
         <p id="vf-version" class="gufa-nota" role="status" hidden />

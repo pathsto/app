@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { datosDe, faltaParaAprobar, marcasNuevas, recortarIntentos } from "../site/src/lib/aprobacion.ts";
 import { evidenciaCasos, resultadosCasos } from "../site/src/lib/repaso.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
-import { avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, posicionesPara, reglaDeVersion, textoAvisoPrueba, versionDelBorrador, versionesDePrueba } from "../site/src/lib/versiones.ts";
+import { avisoConInvitacion, avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, posicionesPara, reglaDeVersion, textoAvisoPrueba, versionDelBorrador, versionesDePrueba } from "../site/src/lib/versiones.ts";
 
 /** Una versión con criterios escritos como «c01 c02 | c03»: logrado y destacado. */
 const v = (version, criterios, mas = {}) => {
@@ -31,7 +31,9 @@ test("insertar, mover, sacar y reemplazar una casilla: cada intento sigue apunta
   assert.deepEqual(marcadas(v("2", ["c03", "c02 c01"])), [["c03", "c02", "c01"], {}], "mover");
   assert.deepEqual(marcadas(v("2", ["c01", "c03"])), [["c01", "c03"], {}], "sacar");
   assert.deepEqual(marcadas(v("2", ["c01 c04", "c03"])), [["c01", "c03"], { 0: 1 }], "reemplazar");
-  assert.deepEqual(marcadas(v("2", ["c04 c01 c02 c05", "c06 c07 c08"])), [["c01", "c02"], { 0: 2, 1: 3 }], "cuántas se sumaron a cada criterio");
+  assert.deepEqual(marcadas(v("2", ["c04 c01 c02 c05", "c06 c07 c08"])), [["c01", "c02"], { 0: 2, 1: "nuevo" }], "cuántas se sumaron a cada criterio, o si es nuevo entero");
+  assert.deepEqual(marcadas(v("2", ["c01 c02", "c03", "c04"])), [["c01", "c02", "c03"], { 2: "nuevo" }], "un criterio más");
+  assert.deepEqual(marcadas({ ...V1, version: "2" }, intento("A", 2, [0], "9")), [[], { 0: 0, 1: 0 }], "de una versión que no conoce, no se sabe");
   assert.deepEqual(marcadas(v("2", ["c01 c02 | c04", "c03"])), [["c01", "c02", "c03"], {}], "una de destacado no cambia lo logrado");
   // Lo que ya estaba flojo sigue flojo, aunque además se sume algo.
   assert.deepEqual(marcadas(v("2", ["c04 c01 c02", "c03"]), intento("A", 2, [0, 2])), [["c01", "c03"], {}]);
@@ -180,16 +182,18 @@ test("una versión que medía todo lo de hoy y algo más: lo dice sin hablar de 
 
 test("los textos de lo que cambió, en los dos idiomas", () => {
   const de = (i) => crearTraductor(i, JSON.parse(readFileSync(new URL(`../site/src/textos/${i}.json`, import.meta.url), "utf8")));
-  const dice = (i) => [...[1, 2].map((n) => de(i)("evaluarte.lista.cambio", { n })), de(i)("evaluarte.lista.cambioAprobado"), ...[1, 2].map((n) => de(i)("evaluarte.lista.sueltas", { n })), ...[{ tipo: "anterior", clases: [] }, { tipo: "mas" }].map((a) => textoAvisoPrueba(de(i), a))];
+  const dice = (i) => [...[1, 2].map((n) => de(i)("evaluarte.lista.cambio", { n })), de(i)("evaluarte.lista.criterioNuevo"), de(i)("evaluarte.lista.cambioAprobado"), ...[1, 2].map((n) => de(i)("evaluarte.lista.sueltas", { n })), ...[{ tipo: "anterior", clases: [] }, { tipo: "mas" }].map((a) => avisoConInvitacion(de(i), a)), de(i)("evaluarte.vf.repasar")];
   assert.deepEqual(dice("es"), [
-    "Se sumó una casilla después de que hiciste este criterio.", "Se sumaron 2 casillas después de que hiciste este criterio.", "Tu aprobado no cambia.",
+    "Se sumó una casilla después de que hiciste este criterio.", "Se sumaron 2 casillas después de que hiciste este criterio.", "Este criterio se sumó después de que hiciste la evaluación.", "Tu aprobado no cambia.",
     "Esta frase es de una casilla que ya no está en la lista:", "Estas frases son de casillas que ya no están en la lista:",
-    "Prueba aprobada con una versión anterior. Lo que se sumó después no está evaluado.", "Prueba aprobada con una versión anterior.",
+    "Prueba aprobada con una versión anterior. Lo que se sumó después no está evaluado. Si querés, podés hacer la prueba actual. Si no la aprobás, no perdés lo que ya tenés.",
+    "Prueba aprobada con una versión anterior. La actual no suma nada nuevo, así que no hace falta que la hagas.", "Volver a hacerla para repasar",
   ]);
   assert.deepEqual(dice("en"), [
-    "A box was added after you did this criterion.", "2 boxes were added after you did this criterion.", "Your pass doesn’t change.",
+    "A box was added after you did this criterion.", "2 boxes were added after you did this criterion.", "This criterion was added after you did the assessment.", "Your pass doesn’t change.",
     "This sentence is for a box that is no longer on the list:", "These sentences are for boxes that are no longer on the list:",
-    "Test passed with an earlier version. What was added later hasn’t been assessed.", "Test passed with an earlier version.",
+    "Test passed with an earlier version. What was added later hasn’t been assessed. You can take the current test if you like. If you don’t pass, you keep what you already have.",
+    "Test passed with an earlier version. The current one adds nothing new, so you don’t need to take it.", "Take it again to review",
   ]);
 });
 

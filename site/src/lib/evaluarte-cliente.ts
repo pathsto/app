@@ -10,7 +10,7 @@ import { claveLocal } from "./local";
 import { combinadaLocal, combinadaQueVale, guardarCombinada, textoCombinada, type TramoConEvaluacion } from "./combinada";
 import { terminadoLocal } from "./terminado";
 import { tPagina } from "./textos";
-import { avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, pasarCasillas, textoAvisoPrueba, versionDeHoy, versionDelBorrador } from "./versiones";
+import { avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, pasarCasillas, avisoConInvitacion, versionDeHoy, versionDelBorrador } from "./versiones";
 import { alcanceHistorico } from "../../../tools/alcance-historico.mjs";
 import { aprobadaAntes, aprobadaEntera, aprobadaHistorica, conAlcance, cubreDe, cubriaLoDeHoy, datosDe, evaluadasConHistorica, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, juntarMarcas, leerIntento, leerMarcas, nivelDeCriterio, recortarIntentos, superaLaHistorica, textoTramo, usaEvaluacion, type AlcanceHistorico, type DatosEvaluacion, type Intento, type IntentoLista, type MarcaAprobada, type ReglaEvaluacion } from "./aprobacion";
 
@@ -217,9 +217,13 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     // Aprobó la prueba con otra versión: qué cubría, y que puede hacer la de hoy.
     const version = raiz.querySelector<HTMLElement>("#vf-version");
     if (version) {
-      const texto = datos.avisoPrueba && !combinada ? `${textoAvisoPrueba(t, datos.avisoPrueba)} ${t("evaluarte.vf.version.actual")}` : "";
+      const aviso = combinada ? undefined : datos.avisoPrueba, texto = aviso ? avisoConInvitacion(t, aviso) : "";
       if (version.textContent !== texto) version.textContent = texto;
       version.hidden = !texto;
+      // Si la de hoy no suma nada, hacerla otra vez es para repasar.
+      const ir = raiz.querySelector<HTMLElement>("#vf-ir"), repasar = aviso?.tipo === "mas";
+      ir?.classList.toggle("gufa-secundario", repasar);
+      if (ir) ir.textContent = t(repasar ? "evaluarte.vf.repasar" : "evaluarte.vf.ir");
     }
     // El tramo sigue aprobado aunque la evaluación haya cubierto menos de lo que decía (evaluaciones-historicas.json).
     const conservaElTramo = !!aprobadaHistorica(datos), historica = superaLaHistorica(regla, datos) ? undefined : evaluadasConHistorica(datos);
@@ -379,7 +383,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     const textoNivel = (i: IntentoLista, c: ReglaEvaluacion["criterios"][number], n: number) => {
       const sumadas = i.cambiados?.[n];
       if (sumadas === undefined) return t(`evaluarte.lista.nivel.${nivelDeCriterio(c, i.casillas)}`);
-      return sumadas ? `${t("evaluarte.lista.cambio", { n: sumadas })}${yaAprobo ? ` ${t("evaluarte.lista.cambioAprobado")}` : ""}` : "—";
+      return sumadas ? `${sumadas === "nuevo" ? t("evaluarte.lista.criterioNuevo") : t("evaluarte.lista.cambio", { n: sumadas })}${yaAprobo ? ` ${t("evaluarte.lista.cambioAprobado")}` : ""}` : "—";
     };
     const mostrarResultado = (i: IntentoLista) => {
       refrescarResultado = () => mostrarResultado(i);

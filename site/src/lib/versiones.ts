@@ -235,13 +235,14 @@ export function versionesDePrueba(p: Posiciones, prueba: Partial<Prueba>): Versi
 /**
  * Qué avisar de una prueba aprobada con otra versión. anterior: se sabe que hoy mide algo más (sumo, con todas las que pudo ser), y qué clases medía (vacío si no se sabe). mas: ya
  * medía todo lo de hoy, y algo que se sacó. desconocida: no se sabe cuál era.
+ * sinRegistro: se sabe cuál era y no se puede afirmar que hoy mida algo más, pero no quedó registrado qué clases medía.
  */
-export type AvisoPrueba = { tipo: "anterior"; clases: number[] } | { tipo: "mas" } | { tipo: "desconocida" };
+export type AvisoPrueba = { tipo: "anterior"; clases: number[] } | { tipo: "mas" } | { tipo: "desconocida" } | { tipo: "sinRegistro" };
 
 /**
  * El aviso, si aprobó la prueba y ninguna de las que aprobó mide lo mismo que la de hoy. Aprobar la de hoy lo saca. Si
  * todas las versiones posibles miden lo de hoy y solo cambia el mínimo, no hay duda. Si se sabe cuál era y no se puede
- * afirmar que hoy sume algo, tampoco hay aviso. Si esa prueba cuenta o no, lo dice loQueCuenta.
+ * afirmar que hoy sume algo, no se dice que se sumó: si no quedó registrado qué clases medía, se avisa eso; si se sabe, no hay aviso. Si esa prueba cuenta o no, lo dice loQueCuenta.
  */
 export function avisoDePrueba(r: ReglaEvaluacion | undefined, vf: Intento[], aprobadas: MarcaAprobada[], intentos: IntentoLista[] = []): AvisoPrueba | undefined {
   const p = r?.posiciones, hoy = p?.versiones.at(-1);
@@ -249,7 +250,9 @@ export function avisoDePrueba(r: ReglaEvaluacion | undefined, vf: Intento[], apr
   if (!p || !hoy?.prueba) return undefined;
   const pruebas: Partial<Prueba>[] = [...vf.filter((i) => i?.aprobado), ...aprobadas.flatMap((m) => (m.prueba ? [m.prueba] : []))];
   if (!pruebas.length) return undefined;
-  let anterior: Version | undefined, duda = false, mas = false, sinSumar = false;
+  // Las que nombra su aprobación guardada también quedaron registradas.
+  const nombradas = new Set(aprobadas.flatMap((m) => (m.prueba && m.clases?.length && !m.sinCubre ? [m.prueba.fecha] : [])));
+  let anterior: Version | undefined, duda = false, mas = false, sinSumar = false, sinRegistro = false;
   for (const x of pruebas) {
     const posibles = versionesDePrueba(p, x);
     if (posibles.length && posibles.every((v) => mideLoDe(v, hoy))) {
@@ -258,11 +261,15 @@ export function avisoDePrueba(r: ReglaEvaluacion | undefined, vf: Intento[], apr
       mas = true;
     }
     else if (new Set(posibles.map(mide)).size !== 1) duda = true;
-    else if (!posibles.every((v) => sumo(hoy, v, r!.todas))) sinSumar = true;
+    else if (!posibles.every((v) => sumo(hoy, v, r!.todas))) {
+      sinSumar = true;
+      if (!Array.isArray(x.cubre) && !nombradas.has(x.fecha!) && !posibles.some(clasesDePrueba)) sinRegistro = true;
+    }
     else if (!anterior || enOrden(p, posibles[0].version) > enOrden(p, anterior.version)) anterior = posibles[0];
   }
   if (mas) return { tipo: "mas" };
   if (duda) return { tipo: "desconocida" };
+  if (sinRegistro) return { tipo: "sinRegistro" };
   return sinSumar || !anterior ? undefined : { tipo: "anterior", clases: anterior.prueba!.clases ?? [] };
 }
 
@@ -284,16 +291,19 @@ export function datosDeHoy(regla: ReglaEvaluacion, vf: Intento[], lista: Intento
   const cuentan = loQueCuenta(regla, vf, lista, aprobadas), datos = datosDe(cuentan.vf, intentosDeHoy(regla, cuentan.intentos), aprobadas);
   const deAntes = cuentan.vf.length < vf.length || cuentan.intentos.length < lista.length;
   // Si esa prueba no cuenta para lo que cubre la de hoy, no se le puede decir que no hace falta hacerla.
-  const contradice = avisoPrueba?.tipo === "mas" && faltaParaAprobar(regla, datos).includes("verdadero-falso");
-  return { ...datos, ...(deAntes ? { deAntes: true as const } : {}), ...(avisoPrueba && !contradice ? { avisoPrueba } : {}) };
+  // Si cuenta, no hay que avisar que no quedó registrado qué cubría: no hace falta la de hoy.
+  const sobra = (avisoPrueba?.tipo === "mas" || avisoPrueba?.tipo === "sinRegistro") && faltaParaAprobar(regla, datos).includes("verdadero-falso") === (avisoPrueba.tipo === "mas");
+  return { ...datos, ...(deAntes ? { deAntes: true as const } : {}), ...(avisoPrueba && !sobra ? { avisoPrueba } : {}) };
 }
 
 /**
  * El aviso, y qué pasa con la prueba de hoy. Con el tramo aprobado es opcional. Sin él, si falta aprobarla, lo dice; si lo que falta es
- * otra cosa (los casos, o clases que la evaluación no cubre), ninguna de las dos.
+ * otra cosa (los casos, o clases que la evaluación no cubre), ninguna de las dos. Que no quedó registrado qué clases medía se dice solo si
+ * falta aprobarla: si no, queda vacío.
  */
 export function avisoDeHoy(t: T, a: AvisoPrueba, aprobado: boolean, falta: Falta[]): string {
   if (a.tipo === "mas") return textoAvisoPrueba(t, a);
+  if (a.tipo === "sinRegistro") return !aprobado && falta.includes("verdadero-falso") ? textoAvisoPrueba(t, a) : "";
   if (aprobado) return `${textoAvisoPrueba(t, a)} ${t("evaluarte.vf.version.actual")}`;
   return textoAvisoPrueba(t, a, falta.includes("verdadero-falso"));
 }
@@ -301,6 +311,7 @@ export function avisoDeHoy(t: T, a: AvisoPrueba, aprobado: boolean, falta: Falta
 /** El aviso en palabras. falta: con que la prueba se conserva, y para aprobar el tramo también hay que aprobar la de hoy. */
 export function textoAvisoPrueba(t: T, a: AvisoPrueba, falta = false): string {
   if (a.tipo === "mas") return t("evaluarte.vf.version.mas");
+  if (a.tipo === "sinRegistro") return t("evaluarte.vf.version.falta.sinRegistro");
   const de = falta ? "evaluarte.vf.version.falta" : "evaluarte.vf.version";
   return a.tipo === "desconocida" ? t(`${de}.desconocida`) : a.clases.length ? textoTramo(t, `${de}.anterior`, a.clases) : t(`${de}.sinClases`);
 }

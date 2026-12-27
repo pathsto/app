@@ -188,13 +188,20 @@ test("si la versión actual solo sacó cosas, no se dice que se sumó algo, tamp
   const con = (criterios, suyas, mas = {}) => ({ ...mas, prueba: { total: criterios * 2, aprueba: criterios, minimo_por_criterio: 1, criterios: criteriosVf(criterios), ...(suyas ? { clases: suyas } : {}) } });
   const aviso = (antes, hoy, otras = []) => avisoDePrueba(regla([v("1", ["c01"], antes), v("2", ["c01"], hoy)]), [prueba(antes.prueba.total, antes.prueba.aprueba, { version: "1" }), ...otras], []);
   assert.deepEqual(aviso(con(2, [1, 2]), con(1, [1])), { tipo: "mas" }, "se sabe qué clases medían las dos");
-  for (const [que, antes, hoy] of [
-    ["no lo dice ninguna", con(2), con(1)], ["lo dice solo la de antes", con(2, [1, 2]), con(1)], ["lo dice solo la de hoy", con(2), con(1, [1])],
-    ["los mismos criterios, y lo dice solo la de antes", con(1, [1]), con(1)], ["los mismos criterios, y lo dice solo la de hoy", con(1), con(1, [1])],
+  const SIN = { tipo: "sinRegistro" };
+  for (const [que, antes, hoy, dice] of [
+    ["no lo dice ninguna", con(2), con(1), SIN], ["lo dice solo la de antes", con(2, [1, 2]), con(1)], ["lo dice solo la de hoy", con(2), con(1, [1]), SIN],
+    ["los mismos criterios, y lo dice solo la de antes", con(1, [1]), con(1)], ["los mismos criterios, y lo dice solo la de hoy", con(1), con(1, [1]), SIN],
+    ["no lo dice la prueba, y sí la evaluación de entonces", con(2, undefined, { clases: [1, 2] }), con(1)],
   ]) {
-    assert.equal(aviso(antes, hoy), undefined, que);
+    assert.deepEqual(aviso(antes, hoy), dice, que);
     assert.deepEqual(aviso(antes, hoy, [prueba(20, 16)]), { tipo: "desconocida" }, `${que}, y otra que no se sabe cuál era`);
   }
+  // Si la prueba misma nombra sus clases, quedó registrado.
+  assert.equal(avisoDePrueba(regla([v("1", ["c01"], con(2)), v("2", ["c01"], con(1))]), [prueba(4, 2, { version: "1", cubre: [1, 2] })], []), undefined);
+  // También si las nombra su aprobación guardada.
+  const guardada = (mas) => { const p = prueba(4, 2, { version: "1" }); return avisoDePrueba(regla([v("1", ["c01"], con(2)), v("2", ["c01"], con(1))]), [p], [{ fecha: p.fecha, prueba: p, ...mas }]); };
+  assert.deepEqual([guardada({ clases: [1, 2] }), guardada({ sinCubre: true }), guardada({})], [undefined, SIN, SIN]);
   // Si sumó algo, sí: un criterio, aunque además haya sacado otro; una clase; o de algunas clases al tramo entero.
   const otro = con(2); otro.prueba.criterios = ["vf-1", "vf-9"];
   for (const [antes, hoy, suyas] of [[con(1), con(2), []], [con(2), otro, []], [con(1, [1]), con(1, [1, 2]), [1]]]) assert.deepEqual(aviso(antes, hoy), { tipo: "anterior", clases: suyas });
@@ -205,7 +212,7 @@ test("si la versión actual solo sacó cosas, no se dice que se sumó algo, tamp
   assert.equal(entera([1, 2, 3], [parcial, v("2", ["c01"], con(1, [1, 2])), hoy], [prueba(2, 1)]), undefined, "tiene que haber sumado con todas las que pudo ser");
   // Con dos pruebas, si a una hoy no le suma nada, tampoco se dice.
   const dos = [v("1", ["c01"], con(1)), v("2", ["c01"], con(3)), v("3", ["c01"], con(2))];
-  assert.deepEqual([[1], [1, 2]].map((xs) => avisoDePrueba(regla(dos), xs.map((n) => prueba([2, 6][n - 1], [1, 3][n - 1], { version: String(n) })), [])), [{ tipo: "anterior", clases: [] }, undefined]);
+  assert.deepEqual([[1], [1, 2]].map((xs) => avisoDePrueba(regla(dos), xs.map((n) => prueba([2, 6][n - 1], [1, 3][n - 1], { version: String(n) })), [])), [{ tipo: "anterior", clases: [] }, SIN]);
 });
 
 // Los textos que ve quien aprobó la prueba de antes. aprobado: el tramo. falta: lo que le falta de ella.
@@ -230,6 +237,16 @@ test("no quedó registrada la versión de la prueba y el tramo no está aprobado
     assert.equal(avisoDeHoy(traduce("es"), { tipo: "desconocida" }, false, falta), "Prueba aprobada. No quedó registrado con qué versión, así que lo de hoy puede no estar evaluado. Se conserva, pero para aprobar el tramo también tenés que aprobar la prueba actual.");
     assert.equal(avisoDeHoy(traduce("en"), { tipo: "desconocida" }, false, falta), "Test passed. There’s no record of which version you took, so what’s in it today may not have been assessed. It’s kept, but to pass the stage you also need to pass the current test.");
   }
+});
+
+test("se sabe la versión pero no qué clases cubría: dice que no quedó registrado, solo si falta aprobar la actual", () => {
+  const dice = (i, aprobado, falta) => avisoDeHoy(traduce(i), { tipo: "sinRegistro" }, aprobado, falta);
+  for (const falta of [[VF], [VF, "casos"]]) {
+    assert.equal(dice("es", false, falta), "Prueba aprobada con una versión anterior. Se conserva, pero no quedó registrado qué clases cubría: para aprobar el tramo, también tenés que aprobar la prueba actual.");
+    assert.equal(dice("en", false, falta), "Test passed with an earlier version. It’s kept, but there’s no record of which classes it covered: to pass the stage, you also need to pass the current test.");
+  }
+  // Con el tramo aprobado, o si lo que falta es otra cosa, no se pide.
+  for (const [aprobado, falta] of [[true, [VF]], [true, []], [false, ["casos"]], [false, []]]) assert.equal(dice("es", aprobado, falta), "");
 });
 
 test("la prueba actual es opcional solo con el tramo aprobado, y si la de antes alcanza no se pide otra", () => {

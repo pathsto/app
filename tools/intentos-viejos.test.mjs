@@ -221,12 +221,12 @@ test("de entero a entero, negativa: si una versión compatible era parcial, o lo
   assert.deepEqual(con([entera, version("2", undefined, { tramo: de(1, 7) }), hoy], "2"), no, "una pudo ser de las clases 1 a 7");
   // También si la parcial nombraba todas las clases de hoy: no se presume que era entera.
   assert.deepEqual(con([entera, version("2", undefined, { tramo: de(1, 15) }), { ...hoy, cubria: de(1, 15) }], "2"), no, "una parcial que nombraba todas");
-  // Solo se avisa si la de hoy sumó algo.
-  for (const [que, suyos, deHoy, aviso] of [["la misma cantidad, con otros ids", ["vf-uno", "vf-dos"], ["vf-uno", "vf-tres"], "anterior"], ["la de antes tenía uno más", ["vf-uno", "vf-dos"], ["vf-uno"]], ["la de hoy tiene uno más", ["vf-uno"], ["vf-uno", "vf-dos"], "anterior"]])
+  // Dice que se sumó algo solo si se sabe. Si no, que no quedó registrado qué clases cubría.
+  for (const [que, suyos, deHoy, aviso] of [["la misma cantidad, con otros ids", ["vf-uno", "vf-dos"], ["vf-uno", "vf-tres"], "anterior"], ["la de antes tenía uno más", ["vf-uno", "vf-dos"], ["vf-uno"], "sinRegistro"], ["la de hoy tiene uno más", ["vf-uno"], ["vf-uno", "vf-dos"], "anterior"]])
     assert.deepEqual(con([version("1", undefined, { criterios: suyos }), version("3", de(1, 15), { criterios: deHoy })], "1"), [["verdadero-falso"], [], aviso], que);
   // Tampoco si no lo dice ninguna de las dos: no se sabe qué medía el criterio que se sacó, y no se dice que la de hoy no suma nada.
   const ninguna = (deHoy) => { const r = entrar(conVersiones([version("1", undefined, { criterios: ["vf-uno", "vf-dos"] }), version("3", undefined, { criterios: deHoy })]), { vf: [prueba(1)], intentos: casos(3, {}, "3") }); return [r.falta, r.marcas.length, r.aviso]; };
-  assert.deepEqual([ninguna(["vf-uno"]), ninguna(["vf-dos", "vf-uno"])], [[["verdadero-falso"], 0, undefined], [[], 1, undefined]]);
+  assert.deepEqual([ninguna(["vf-uno"]), ninguna(["vf-dos", "vf-uno"])], [[["verdadero-falso"], 0, { tipo: "sinRegistro" }], [[], 1, undefined]]);
 });
 
 test("si no se sabe qué clases cubría una evaluación del tramo entero, sus intentos no valen para una que cubre algunas", () => {

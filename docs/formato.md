@@ -176,7 +176,7 @@ Lo prueban `tools/niveles.test.mjs`, `tools/terminado.test.mjs`, `tools/probar-a
 
 `validacion`, en `desafio.json`, dice cómo se comprueba un desafío. Si falta, es `"pruebas"`: trae `entorno/`, `pruebas/`, `solucion/`, `trampas/` y `rubrica.md`, como siempre. Con `"agente"` no hay pruebas automáticas: quien estudia pega un texto en su asistente o compara por su cuenta. No se adivina por los archivos, así a uno de pruebas incompleto le siguen faltando. En la interfaz se dice siempre «asistente».
 
-La página muestra la consigna con sus archivos, el texto para copiar, «Compará tu solución» plegado, las preguntas y «Lo logré». Los archivos de trabajo se enlazan en GitHub, en el commit del contenido que se armó. El sitio no manda nada a ningún asistente. Estos desafíos no entran en «Desafíos para practicar: X de N», y Explorar busca solo en la consigna.
+La página muestra la consigna con sus archivos, el texto para copiar, «Compará tu solución» plegado, las preguntas y «Lo logré». Los archivos de trabajo se bajan del sitio, desde «Archivos de trabajo» y desde los enlaces de la consigna, también sin JavaScript. El sitio no manda nada a ningún asistente. Estos desafíos no entran en «Desafíos para practicar: X de N», y Explorar busca solo en la consigna.
 
 «Lo logré» lo decide quien estudia, y no cambia si el tramo está aprobado, si está en curso ni la actividad. Cada marca y cada desmarcado se guarda en su clave, `gufa:<ámbito>:<tramo>/logrado:<número>:<fecha>`, con `si` o `no`, y vale la más nueva (`site/src/lib/logrado.ts`). Viaja con «Llevar mi avance» y se borra al salir. Una versión vieja del sitio no la conoce, y por eso no la puede pisar.
 
@@ -195,6 +195,8 @@ La página muestra la consigna con sus archivos, el texto para copiar, «Compar�
 | `comparar.md` | Sí | Los resultados y la solución, para comprobarse sin asistente |
 | `autoevaluacion.json` | No | De una a cinco preguntas de opción |
 | Los de `archivos` | No | Los archivos de trabajo, sueltos en la carpeta. Se nombran todos, salvo las imágenes de los textos. Se llaman con letras sin acento, números, puntos y guiones. Si uno tiene par en inglés (`papeles.en.txt`), va al lado y no se nombra: la página en inglés muestra y enlaza ese |
+
+Los de `archivos` y sus pares se publican en `/medios/desafios/<ámbito>/<tramo>/<número>/<archivo>`, con los mismos bytes y su nombre; los demás archivos de la carpeta, no. Salen siempre como descarga, sin decir qué son (`site/public/_headers`): ningún navegador los abre ni los corre. Pesan hasta 5 MB cada uno, y no puede ser un enlace simbólico ni una página `.html`.
 
 `red`, `semillas_ci`, `escrita` y `pruebas` son de los desafíos con pruebas: con un asistente dan error, como sus carpetas. `archivos` es solo de los que van con asistente.
 

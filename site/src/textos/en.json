@@ -556,6 +556,7 @@
       "nota": "This is for practice: you don’t need it to pass the {{tramo}} or to move on.",
       "archivos": "Working files",
       "archivosNota": "Read the instructions before opening them: one may be for later on.",
+      "bajar": "Download {archivo}",
       "validar": {
         "titulo": "Check your solution (optional)",
         "alternativa": "You can check it with your assistant, or compare it with the solution yourself, further down.",

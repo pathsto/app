@@ -556,6 +556,7 @@
       "nota": "Es para practicar: no hace falta para aprobar el tramo ni para seguir.",
       "archivos": "Archivos de trabajo",
       "archivosNota": "Leé la consigna antes de abrirlos: puede haber alguno para más adelante.",
+      "bajar": "Bajar {archivo}",
       "validar": {
         "titulo": "Validá tu solución (opcional)",
         "alternativa": "Podés validarla con tu asistente o compararla vos con la solución, más abajo.",

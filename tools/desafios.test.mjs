@@ -1,11 +1,11 @@
 // El contrato de los desafíos que se validan con un asistente (docs/formato.md), sobre una copia de la carrera de ejemplo.
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { raiz } from "./carrera.mjs";
-import { conAsistente, TOPE_VALIDADOR } from "./desafios.mjs";
+import { archivosParaBajar, conAsistente, TOPE_VALIDADOR } from "./desafios.mjs";
 import { DESAFIO, desafioConAsistente, pregunta } from "./fixtures/desafio-asistente.mjs";
 import { validarContenido } from "./validar.mjs";
 import { juntar } from "../site/src/lib/llevar.ts";
@@ -53,6 +53,10 @@ test("los errores de un desafío con asistente", (t) => {
     [datos((d) => { d.archivos = ["../tramo.json"]; }), /desafio\.json: archivos nombra "\.\.\/tramo\.json", y un archivo de trabajo va suelto/],
     [(x) => x.escribir("año 1.csv", "a"), /: hay año 1\.csv, y un archivo de trabajo va suelto en la carpeta y se llama/],
     [(x) => { x.escribir("papeles.en.txt", "a"); x.json("desafio.json", (d) => { d.archivos = ["papeles.en.txt"]; }); }, /archivos nombra papeles\.en\.txt, que es una traducción: se nombra papeles\.txt/],
+    [(x) => { symlinkSync("/etc/hostname", x.en("datos.csv")); x.json("desafio.json", (d) => { d.archivos = ["datos.csv"]; }); }, /datos\.csv: es un enlace simbólico, y va el archivo$/],
+    [(x) => { x.escribir("datos.csv", "a"); symlinkSync("../../tramo.json", x.en("datos.en.csv")); x.json("desafio.json", (d) => { d.archivos = ["datos.csv"]; }); }, /datos\.en\.csv: es un enlace simbólico/],
+    [(x) => { x.escribir("datos.csv", Buffer.alloc(5 * 1024 * 1024 + 60_000)); x.json("desafio.json", (d) => { d.archivos = ["datos.csv"]; }); }, /datos\.csv: pesa 5\.1 MB, y el tope es 5$/],
+    [(x) => { x.escribir("ver.html", "<p>"); x.json("desafio.json", (d) => { d.archivos = ["ver.html"]; }); }, /ver\.html: es una página web/],
     [(x) => x.escribir("validador.md", " \n"), /validador\.md: está vacío$/],
     [(x) => x.texto("comparar.md", "Bien.\n", "\n"), /comparar\.en\.md: está vacío$/],
     [(x) => x.texto("consigna.md", "[Eso](/etc/hostname)\n"), /consigna\.md: enlaza a \/etc\/hostname, que queda fuera del repo$/],
@@ -154,4 +158,16 @@ test("«Lo logré»: vale lo último, y juntar no pierde ni pisa ninguna marca",
   assert.deepEqual([juntar(uno, dos), juntar(dos, uno), juntar(adelantada, uno)].map((x) => vale(x.avance)), [false, false, false]);
   assert.equal(vale(poner({}, true, dia(1), 11)), undefined);
   assert.equal(vale({ "gufa:camino:tramo/logrado:1:ayer": "si", "gufa:camino:tramo/logrado:1:2026-12-09T00:00:00.000Z": "quizás" }), undefined);
+});
+
+test("lo que se puede bajar de un desafío: lo declarado y su par en cada idioma, y nada más", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "desafio-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const f of ["comprobar.py", "comprobar.en.py", "comprobar.pt.py", "datos.csv", "consigna.md", "suelto.txt"]) writeFileSync(join(dir, f), f);
+  const bajar = (archivos, idiomas = ["en"]) => archivosParaBajar(dir, { archivos }, idiomas).map((a) => a.nombre);
+  assert.deepEqual(bajar(["comprobar.py", "datos.csv"]), ["comprobar.py", "comprobar.en.py", "datos.csv"]);
+  assert.deepEqual([bajar(undefined), bajar(["comprobar.py"], [])], [[], ["comprobar.py"]]);
+  // El armado no depende de que alguien haya validado antes.
+  symlinkSync("/etc/hostname", join(dir, "afuera.txt"));
+  for (const [f, error] of [["afuera.txt", /enlace simbólico/], ["../../etc/hostname", /va suelto en la carpeta/], [".oculto", /va suelto en la carpeta/]]) assert.throws(() => bajar([f]), error);
 });

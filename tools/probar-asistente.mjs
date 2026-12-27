@@ -1,19 +1,20 @@
 // Prueba en Chromium y WebKit la página de un desafío que se valida con un asistente (docs/formato.md): lo que se copia es el
-// archivo letra por letra y sin pedir nada a la red, los enlaces van al commit armado, sin JavaScript se lee todo, y «Lo logré»
+// archivo letra por letra y sin pedir nada a la red, los archivos de trabajo se bajan con sus bytes (como los sirve Cloudflare), los
+// demás enlaces van al commit armado, sin JavaScript se lee todo, y «Lo logré»
 // viaja con el archivo y con la llave sin cambiar la aprobación, «en curso», la actividad ni los contadores.
 // Arma aparte la carrera de ejemplo con su desafío 1 pasado a uno de esos (tools/fixtures/desafio-asistente.mjs).
 // No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan.
 // Uso: node tools/probar-asistente.mjs [carpeta con «contenido» y «dist» ya armados] [motor]
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
-import { createServer } from "node:http";
-import { extname, join, resolve } from "node:path";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { chromium, webkit } from "playwright";
 import { raiz } from "./carrera.mjs";
 import { frontmatter } from "./idiomas.mjs";
 import { apiFalsa } from "./fixtures/api-falsa.mjs";
+import { comoCloudflare } from "./fixtures/como-cloudflare.mjs";
 import { DESAFIO, desafioConAsistente, pregunta } from "./fixtures/desafio-asistente.mjs";
 
 const [armado, soloMotor] = process.argv.slice(2);
@@ -29,8 +30,13 @@ function armar() {
   x.escribir("datos.csv", "a,b\n1,2\n");
   x.escribir("papeles.txt", "Hola\n");
   x.escribir("papeles.en.txt", "Hello\n");
-  x.json("desafio.json", (d) => { d.archivos = ["datos.csv", "papeles.txt"]; d.estado = "publicada"; });
-  const consigna = (titulo, ver) => `# ${titulo}\n\n${SOLO["consigna.md"]}: [${ver}](papeles.txt), [${ver}](./papeles.txt?plain=1#L1), <a class="z" href='papeles.txt'>${ver}</a>, [clase](../../clases/01-contar-renglones/clase.json) y [validar](validador.md).\n\n## Partes\n\n| Una columna bastante larga | Otra columna bastante larga | Y otra más |\n|---|---|---|\n| ${"dato ".repeat(12)} | ${"dato ".repeat(12)} | ${"dato ".repeat(12)} |\n`;
+  // Bytes que una conversión rompería: fin de línea de Windows, acentos, marca de orden de bytes y uno que no es UTF-8.
+  x.escribir("comprobar.py", Buffer.concat([Buffer.from("\ufeffprint('año')\r\n"), Buffer.from([0xff, 0x00, 0x0a])]));
+  x.escribir("comprobar.en.py", "print('year')\r\n");
+  // Uno que un navegador abriría y ejecutaría, si se lo mandaran con su tipo.
+  x.escribir("activo.xhtml", "<html xmlns='http://www.w3.org/1999/xhtml'><script>window.corrio = 1</script></html>");
+  x.json("desafio.json", (d) => { d.archivos = ["datos.csv", "papeles.txt", "comprobar.py", "activo.xhtml"]; d.estado = "publicada"; });
+  const consigna = (titulo, ver) => `# ${titulo}\n\n${SOLO["consigna.md"]}: [${ver}](papeles.txt), [${ver}](./papeles.txt?plain=1#L1), <a class="z" href='papeles.txt'>${ver}</a>, [datos](dat%6Fs.csv), [clase](../../clases/01-contar-renglones/clase.json) y [validar](validador.md).\n\n## Partes\n\n| Una columna bastante larga | Otra columna bastante larga | Y otra más |\n|---|---|---|\n| ${"dato ".repeat(12)} | ${"dato ".repeat(12)} | ${"dato ".repeat(12)} |\n`;
   x.texto("consigna.md", consigna("Contar", "los papeles"), consigna("Count", "the papers"));
   // Lo que puede romper la copia: renglones vacíos al principio, espacios al final, HTML, el cierre del cuadro y signos.
   const validador = (saludo) => `\n\n${saludo} ${SOLO["validador.md"]}  \n\n<b>no es negrita</b> </textarea> &amp; «ñ» “x” 🙂\n\n\`\`\`text\n  con   espacios\n\ty tabulación\n\`\`\`\n\nFin.\n\n`;
@@ -49,19 +55,20 @@ let srv;
 try {
   if (!existsSync(DIST)) armar();
   if (soloMotor !== "armar") {
-    const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json", ".wasm": "application/wasm" };
-    srv = createServer((req, res) => {
-      let f = join(DIST, decodeURIComponent(new URL(req.url, "http://x").pathname));
-      if (existsSync(f) && statSync(f).isDirectory()) f = join(f, "index.html");
-      if (!f.startsWith(DIST) || !existsSync(f)) return res.writeHead(404).end();
-      res.writeHead(200, { "content-type": TIPOS[extname(f)] ?? "application/octet-stream" });
-      createReadStream(f).pipe(res);
-    });
-    await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
+    srv = await comoCloudflare(DIST);
+    // Las descargas: solo las declaradas y su par en inglés, como adjunto, sin decir qué son y con los mismos bytes.
+    const EN_SITIO = "/medios/desafios/ejemplo/contar/01/", publicadas = ["activo.xhtml", "comprobar.en.py", "comprobar.py", "datos.csv", "papeles.en.txt", "papeles.txt"];
+    assert.deepEqual(readdirSync(join(DIST, "medios/desafios"), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort(), publicadas);
+    for (const f of publicadas) {
+      const { status, headers, cuerpo } = await srv.pedir(EN_SITIO + f);
+      assert.deepEqual([status, headers["content-type"], headers["content-disposition"], headers["x-content-type-options"]], [200, "application/octet-stream", "attachment", "nosniff"], f);
+      assert.ok(cuerpo.equals(readFileSync(join(CONTENIDO, DESAFIO, f))), `${f}: los mismos bytes`);
+    }
+    for (const f of ["desafio.json", "validador.md", "comparar.md", "../../../ejemplo/contar/01/desafio.json", "..%2f..%2f..%2f..%2f..%2f_headers", "%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/package.json", "no-existe.py", ""]) assert.notEqual((await srv.pedir(EN_SITIO + f)).status, 200, f);
     // Explorar busca en la consigna, y no en lo que muestra la solución. Cada fragmento del índice es un JSON comprimido.
     const indice = join(DIST, "medios/pagefind/fragment"), fragmentos = readdirSync(indice).map((f) => gunzipSync(readFileSync(join(indice, f))).toString("utf8"));
     for (const [archivo, palabra] of Object.entries(SOLO)) assert.equal(fragmentos.filter((x) => x.includes(palabra)).length, archivo === "consigna.md" ? 2 : 0, `Explorar, ${archivo}: una vez por idioma, y solo la consigna`);
-    const base = `http://127.0.0.1:${srv.address().port}`, commit = git("rev-parse", "HEAD");
+    const base = srv.base.replace(/\/$/, ""), commit = git("rev-parse", "HEAD");
     for (const motor of [chromium, webkit].filter((m) => !soloMotor || m.name() === soloMotor)) {
       const navegador = await motor.launch();
       try {
@@ -72,7 +79,7 @@ try {
     }
   }
 } finally {
-  srv?.close();
+  srv?.cerrar();
   if (!armado) rmSync(dir, { recursive: true, force: true });
 }
 
@@ -113,11 +120,24 @@ async function probar(navegador, base, commit, pre, width, caso) {
     assert.equal(await p.locator("[data-copiar] textarea").inputValue(), original, `${caso}: el texto del cuadro`);
     const enlaces = await p.locator("main a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     const repo = `https://github.com/ejemplo/carrera-ficticia/blob/${commit}/tramos/contar`;
-    const papeles = `${repo}/desafios/01-contar-registros/papeles${en ? ".en" : ""}.txt`;
-    for (const href of [`${repo}/desafios/01-contar-registros/datos.csv`, `${repo}/clases/01-contar-renglones/clase.json`, "#validar", "#consigna"]) assert.ok(enlaces.includes(href), `${caso}: falta ${href}`);
-    assert.deepEqual(enlaces.filter((x) => x?.includes("papeles")), [papeles, papeles, `${papeles}?plain=1#L1`, papeles], `${caso}: los papeles en su idioma, en la lista y en la consigna, escritos de tres formas`);
-    assert.deepEqual(await p.locator("main h3 + p + .gufa-desafio-clases a").allTextContents(), ["datos.csv", `papeles${en ? ".en" : ""}.txt`], `${caso}: la lista dice el archivo que abre`);
+    const bajar = "/medios/desafios/ejemplo/contar/01/", papeles = `${bajar}papeles${en ? ".en" : ""}.txt`;
+    for (const href of [`${repo}/clases/01-contar-renglones/clase.json`, "#validar", "#consigna"]) assert.ok(enlaces.includes(href), `${caso}: falta ${href}`);
+    assert.deepEqual(enlaces.filter((x) => x?.includes("papeles")), [papeles, papeles, papeles, papeles], `${caso}: los papeles en su idioma, en la lista y en la consigna, escritos de tres formas`);
+    assert.deepEqual(await p.locator("main h3 + p + .gufa-desafio-clases a").allTextContents(), ["datos.csv", `papeles${en ? ".en" : ""}.txt`, `comprobar${en ? ".en" : ""}.py`, "activo.xhtml"].map((f) => `${en ? "Download" : "Bajar"} ${f}`), `${caso}: la lista dice el archivo que baja`);
     for (const x of en ? ["Read the instructions before opening them: one may be for later on.", "If you did the shorter version, only that version’s objectives count.", "check one case for each objective yourself"] : ["Leé la consigna antes de abrirlos: puede haber alguno para más adelante.", "Si hiciste la versión más corta, cuentan solo los objetivos de esa versión.", "comprobá vos un caso de cada objetivo"]) assert.ok((await p.locator("main").textContent()).includes(x), `${caso}: dice «${x}»`);
+    // Tocar un enlace baja el archivo con su nombre y sus bytes, y la página queda donde estaba: no se abre ni se ejecuta.
+    for (const [nombre, enlace] of [["datos.csv", "lista"], ["datos.csv", "consigna"], ...[`papeles${en ? ".en" : ""}.txt`, `comprobar${en ? ".en" : ""}.py`, "activo.xhtml"].map((f) => [f, "lista"]), [`papeles${en ? ".en" : ""}.txt`, "consigna"]]) {
+      const a = p.locator(`main a[href="${bajar}${nombre}"]`)[enlace === "lista" ? "first" : "last"]();
+      const [bajada] = await Promise.all([p.waitForEvent("download"), a.click()]);
+      assert.equal(bajada.suggestedFilename(), nombre, `${caso}: el nombre`);
+      assert.ok(readFileSync(await bajada.path()).equals(readFileSync(join(CONTENIDO, DESAFIO, nombre))), `${caso}: ${nombre}, los mismos bytes`);
+      assert.equal(p.url(), PAGINA, `${caso}: sigue en la página`);
+    }
+    // Tampoco se abre si se entra por la dirección, sin tocar el enlace.
+    const directo = p.waitForEvent("download");
+    await p.evaluate((x) => { location.href = x; }, `${bajar}activo.xhtml`);
+    assert.equal((await directo).suggestedFilename(), "activo.xhtml", `${caso}: por la dirección`);
+    assert.equal(p.url(), PAGINA, caso);
     const comparar = p.locator("section:has(#comparar) details");
     assert.equal(await comparar.evaluate((d) => d.open), false, `${caso}: la comparación empieza cerrada`);
     await comparar.locator("summary").click();

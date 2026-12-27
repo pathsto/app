@@ -1,7 +1,7 @@
 // Los desafíos que se validan con un asistente ("validacion": "agente" en desafio.json; docs/formato.md): no traen pruebas
 // automáticas, sino un texto para pegar en un asistente (validador.md) y otro para comparar sin él (comparar.md).
 // Los demás son como siempre, con sus pruebas. No se adivina por los archivos: así a uno de pruebas incompleto le siguen faltando.
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { Marked } from "marked";
 import { FORMATOS_IMAGEN } from "./medios.mjs";
@@ -20,6 +20,9 @@ const DE_PRUEBAS = ["rubrica.md", "entorno", "pruebas", "solucion", "trampas"];
 /** validador.md se copia entero y se pega en un asistente: más largo, puede no entrar. */
 export const TOPE_VALIDADOR = 25_000;
 
+/** Lo que puede pesar un archivo de trabajo: se baja de una vez, y Cloudflare no publica uno de más de 25 MiB. */
+export const TOPE_ARCHIVO = 5 * 1024 * 1024;
+
 /** papeles.txt → papeles.en.txt. Como las traducciones, con cualquier extensión. */
 export const parEn = (archivo, idioma) => archivo.replace(/(\.[^./\\]+)?$/, (extension) => `.${idioma}${extension}`);
 
@@ -28,6 +31,26 @@ const NOMBRE = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
 export const COMO_NOMBRAR = "un archivo de trabajo va suelto en la carpeta y se llama con letras sin acento, números, puntos y guiones, sin espacios";
 
 const esArchivo = (ruta) => existsSync(ruta) && statSync(ruta).isFile();
+
+/** Por qué no se puede ofrecer para bajar, o null. Un enlace simbólico puede llevar a un archivo de afuera del desafío. */
+function problemaDeArchivo(ruta) {
+  const datos = lstatSync(ruta);
+  if (datos.isSymbolicLink()) return "es un enlace simbólico, y va el archivo";
+  if (datos.size > TOPE_ARCHIVO) return `pesa ${(datos.size / 1024 / 1024).toFixed(1)} MB, y el tope es ${TOPE_ARCHIVO / 1024 / 1024}`;
+  return /\.html?$/i.test(ruta) ? "es una página web: Cloudflare le saca la extensión al bajarla" : null;
+}
+
+/** Los archivos de trabajo que se pueden bajar: los que nombra desafio.json y su par en cada idioma. Uno que no se puede ofrecer frena el armado. */
+export function archivosParaBajar(dir, desafio, idiomas) {
+  return (desafio.archivos ?? []).flatMap((f) => [f, ...idiomas.map((i) => parEn(f, i))]).flatMap((nombre) => {
+    const ruta = join(dir, nombre);
+    if (!NOMBRE.test(nombre)) throw new Error(`${ruta}: ${COMO_NOMBRAR}`);
+    if (!esArchivo(ruta)) return [];
+    const problema = problemaDeArchivo(ruta);
+    if (problema) throw new Error(`${ruta}: ${problema}`);
+    return [{ nombre, ruta }];
+  });
+}
 
 /** Los enlaces y las imágenes de un Markdown, sin los que están en código. */
 function destinos(texto) {
@@ -83,6 +106,10 @@ export function erroresConAsistente(dir, desafio, idiomas, leer, repo) {
     if (enOtroIdioma(f)) errores.push(`${ruta}: archivos nombra ${f}, que es una traducción: se nombra ${sinIdioma(f)}, y la traducción va al lado`);
     else if (propios.has(f) || DE_PRUEBAS.includes(f)) errores.push(`${ruta}: archivos nombra ${f}, que no es un archivo de trabajo`);
     else if (!esArchivo(join(dir, f))) errores.push(`${ruta}: archivos nombra ${f}, que no existe`);
+    else for (const x of con(f).filter((x) => esArchivo(join(dir, x)))) {
+      const problema = problemaDeArchivo(join(dir, x));
+      if (problema) errores.push(`${join(dir, x)}: ${problema}`);
+    }
   }
   const conocidos = new Set([...propios, ...declarados.flatMap(con)]);
   for (const f of existsSync(dir) ? readdirSync(dir, { recursive: true }).map(String).sort() : []) {

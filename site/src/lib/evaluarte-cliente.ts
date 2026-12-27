@@ -369,8 +369,11 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       } catch {
         // No hay lugar para la marca que viaja, o no hay localStorage: se vacía solo acá.
         guardo = false;
-        borrador = queda;
-        escribir(claveBorrador, sinNada(queda) && claveBorrador === claveDe() ? null : queda);
+        if (suyo.cambio()) borrador = borradorDeHoy(); // Hay algo que esta página no había visto: no se borra, se ve.
+        else {
+          borrador = queda;
+          escribir(claveBorrador, sinNada(queda) && claveBorrador === claveDe() ? null : queda);
+        }
         suyo.leido();
       }
       ponerBorrador();

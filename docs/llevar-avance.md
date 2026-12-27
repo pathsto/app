@@ -66,7 +66,7 @@ Juntar no pierde nada: de los pasos completos queda la unión y de cada fecha la
 
 En Evaluarte, «Vaciar la lista» y guardar un intento sacan el borrador, y eso viaja (`site/src/lib/borrador.ts`). No tener un borrador no es haberlo vaciado: salir de un dispositivo no vacía el de los demás.
 
-Cada borrador lleva un `id`, que nace al empezar a escribir, cuántas veces lo cambió cada página abierta (`ediciones`) y qué vaciados ya conocía (`vio`). Vaciar deja una marca con eso y con una huella del contenido, nunca con el texto. No se usa la hora, así que un reloj desfasado no cambia nada. Al juntar, en esa lista y esa versión:
+Cada borrador lleva un `id`, que nace al empezar a escribir, cuántas veces lo cambió cada página abierta (`ediciones`; una página que toma lo que dejó otra empieza otra cuenta) y qué vaciados ya conocía (`vio`). Vaciar deja una marca con eso y con una huella del contenido, nunca con el texto. No se usa la hora, así que un reloj desfasado no cambia nada. Al juntar, en esa lista y esa versión:
 
 | El borrador del otro dispositivo | Qué pasa |
 |---|---|
@@ -91,7 +91,7 @@ La versión va vacía si es la del borrador sin número ([evaluacion.md](evaluac
 - **Restaurar un archivo** pone su borrador en una lista vacía aunque se haya vaciado, con un `id` nuevo. Si hay algo escrito, no lo toca.
 - **Guardar un intento** vacía la lista solo si el intento quedó guardado.
 - **Un dispositivo con una versión vieja del sitio** sigue viendo su borrador hasta que se actualiza. Cada cambio que haga ahí después del vaciado queda aparte en los demás, porque no se puede saber si es anterior. Como antes, al sincronizar sube su borrador sobre el del servidor: lo que otro escribió sigue en ese otro dispositivo, y si ya salió, se pierde de la copia.
-- **Dos borradores distintos que nadie vació** siguen como antes: cada dispositivo muestra el suyo.
+- **Dos borradores distintos que nadie vació** siguen como antes: cada dispositivo muestra el suyo. Una lista que quedó sin nada a mano, sin vaciarla, no pisa lo que escribió otro: solo reemplaza a una copia anterior de lo mismo.
 
 Lo prueban `tools/borrador.test.mjs` y, en el navegador, `tools/probar-vaciar.mjs`.
 

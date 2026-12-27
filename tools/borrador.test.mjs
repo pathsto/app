@@ -2,7 +2,7 @@
 // Cada dispositivo es un localStorage ficticio; el servidor, el último avance que se subió. Sin API ni datos de nadie.
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
-import { borradorLocal, esAparte, leerBorrador, sinNada, VACIO } from "../site/src/lib/borrador.ts";
+import { borradorLocal, esAparte, leerBorrador, restaurarBorradores, sinNada, VACIO } from "../site/src/lib/borrador.ts";
 import { avanceDe, firma, juntar, juntarArchivo } from "../site/src/lib/llevar.ts";
 
 const BASE = "gufa:c:t/evaluacion", K = `${BASE}:borrador`;
@@ -370,9 +370,82 @@ test("una página que no vio lo último no lo pisa al escribir, vaciar ni recupe
   assert.deepEqual([c.texto, c.aparte], ["sin id, sigue más", []]);
 });
 
-test("una página no repite el número de una edición, aunque tome un borrador donde contó menos", () => {
-  const a = dispositivo(), uno = a.pestana(), primero = uno.editar(con("1")), tercero = uno.editar(uno.editar(primero)), otra = uno.editar(primero);
-  assert.ok(Object.values(otra.ediciones)[0] > Object.values(tercero.ediciones)[0]);
+test("lo que quedó aparte entre dos pestañas sigue ahí aunque la otra tome el borrador y escriba", () => {
+  const a = dispositivo(), una = a.pestana(), otra = a.pestana(), base = una.editar(con("base"));
+  una.editar({ ...base, frases: { 1: "base y un párrafo" } });
+  const b = otra.editar({ ...base, frases: { 1: "base b" } }); // no había visto el párrafo
+  assert.deepEqual([a.texto, a.aparte], ["base b", ["base y un párrafo"]]);
+  una.leido();
+  const sigue = una.editar({ ...b, frases: { 1: "base b." } });
+  assert.deepEqual(a.aparte, ["base y un párrafo"], "al seguir");
+  una.vaciar(sigue);
+  assert.deepEqual([a.texto, a.aparte], ["", ["base y un párrafo"]], "al vaciar");
+});
+
+test("una lista que quedó sin nada a mano, y que nadie vació, no pisa lo que escribió otro dispositivo", () => {
+  for (const clave of [K, `${K}:2`]) {
+    const n = nube(), a = dispositivo(clave), b = dispositivo(clave);
+    const nada = (d) => { d.pestana().editar({ ...d.lista, marcadas: [], frases: {} }); };
+    a.escribe("x");
+    nada(a);
+    assert.ok(a.lista.id && sinNada(a.lista));
+    b.escribe("TRABAJO");
+    b.sincroniza(n);
+    calma(n, a);
+    assert.deepEqual([a.texto, JSON.parse(n.avance[clave]).frases[1]], ["TRABAJO", "TRABAJO"], clave);
+    // Frente a una copia anterior de lo mismo, sigue sin nada. También si hubo un vaciado antes.
+    for (const antes of [false, true]) {
+      const m = nube(), c = dispositivo(clave), e = dispositivo(clave);
+      if (antes) { c.escribe("viejo"); c.vacia(); }
+      c.escribe("hola");
+      c.sincroniza(m);
+      e.sincroniza(m);
+      nada(c);
+      c.sincroniza(m);
+      assert.equal(c.texto, "", `${clave} ${antes}: no vuelve de su copia`);
+      e.escribe("hola, sigue");
+      e.sincroniza(m);
+      c.sincroniza(m);
+      assert.equal(c.texto, "hola, sigue", `${clave} ${antes}: lo que se siguió en el otro sí llega`);
+    }
+  }
+});
+
+test("restaurar un archivo no tapa las casillas guardadas antes de que hubiera borradores", () => {
+  const junto = { [`${BASE}:lista`]: "[1,2]" };
+  restaurarBorradores(junto, { [K]: JSON.stringify(con("del archivo")) });
+  assert.deepEqual(junto, { [`${BASE}:lista`]: "[1,2]" });
+});
+
+test("algo aparte que dice lo mismo que la lista no aparece al seguir escribiendo", () => {
+  const a = dispositivo(K, { [`${BASE}:aparte::x~1`]: JSON.stringify({ de: "otro", borrador: con("hola", { id: "x", ediciones: { p: 1 }, vio: [] }) }) });
+  a.escribe("hola");
+  assert.deepEqual(a.aparte, []);
+  a.escribe("hola!");
+  assert.deepEqual([a.texto, a.aparte], ["hola!", []]);
+});
+
+test("la huella no depende del orden de las casillas ni de las claves", () => {
+  for (const suya of [{ frases: { 2: "b", 1: "a" }, marcadas: [2, 1], confianza: [], caso: "" }, { ...VACIO, marcadas: [1, 2], frases: { 1: "a", 2: "b" } }]) {
+    const n = nube(), a = dispositivo(K, { [K]: JSON.stringify({ ...VACIO, marcadas: [1, 2], frases: { 1: "a", 2: "b" } }) }), b = dispositivo(K, { [K]: JSON.stringify(suya) });
+    a.vacia();
+    calma(n, a, b);
+    assert.deepEqual([b.texto, b.aparte], ["", []]);
+  }
+  // Frases que no son números también: las claves llegan en cualquier orden.
+  const n = nube(), a = dispositivo(K, { [K]: JSON.stringify(con("x", { nota: { uno: 1, dos: 2 } })) }), b = dispositivo(K, { [K]: JSON.stringify(con("x", { nota: { dos: 2, uno: 1 } })) });
+  a.vacia();
+  calma(n, a, b);
+  assert.deepEqual([b.texto, b.aparte], ["", []]);
+});
+
+test("dos vaciados de la misma copia sin id: conocer uno alcanza", () => {
+  const datos = { [K]: JSON.stringify(con("hola")) }, n = nube(), a = dispositivo(K, datos), b = dispositivo(K, datos);
+  a.vacia();
+  b.vacia();
+  a.escribe("nuevo");
+  calma(n, b, a);
+  assert.deepEqual([a.texto, b.texto, a.aparte], ["nuevo", "nuevo", []]);
 });
 
 test("de varias copias del mismo borrador queda aparte la última, y descartarla alcanza a las anteriores aunque lleguen tarde", () => {
@@ -458,34 +531,35 @@ test("algo aparte que no se puede leer no se muestra", () => {
   assert.deepEqual(dispositivo(K, { [`${BASE}:aparte::x`]: "{", [`${BASE}:aparte::y`]: "{}" }).apartes, []);
 });
 
-test("al azar, con tres dispositivos y páginas que no vieron lo último: se estabiliza, nada vaciado vuelve y ninguna edición sin ver se pierde", () => {
+test("al azar, con tres dispositivos y dos pestañas en cada uno: se estabiliza, nada vaciado vuelve y nada que no se haya visto se pierde", () => {
   let semilla = 7;
-  const azar = (k) => { semilla = (Math.imul(semilla, 1103515245) + 12345) >>> 0; return Math.floor((semilla / 2 ** 32) * k); };
+  const azar = (k) => { semilla = (semilla + 0x6d2b79f5) | 0; let x = Math.imul(semilla ^ (semilla >>> 15), 1 | semilla); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) % k; };
   let concurrentes = 0, atrasadas = 0;
-  for (let vuelta = 0; vuelta < 1500; vuelta++) {
-    const n = nube(), ds = [dispositivo(), dispositivo(), dispositivo()], muertos = new Set(), seguidos = new Set(), salvados = new Set();
-    // Vaciar o descartar un texto alcanza también a los anteriores del mismo borrador.
-    const anterior = new Map(), muere = (x) => { for (let y = x; y; y = anterior.get(y)) muertos.add(y); }, enPagina = new Map();
+  for (let vuelta = 0; vuelta < 3000; vuelta++) {
+    const n = nube(), ds = [dispositivo(), dispositivo(), dispositivo()], paginas = ds.flatMap((d) => [d, d].map((x) => ({ d: x, p: x.pestana(), ve: x.lista })));
+    // Vaciar o descartar un texto alcanza también a los anteriores del mismo borrador. Seguirlo lo reemplaza.
+    const anterior = new Map(), muertos = new Set(), descartados = new Set(), seguidos = new Set(), salvados = new Set(), alcanza = (x, donde) => { for (let y = x; y; y = anterior.get(y)) donde.add(y); };
     const todo = () => ds.flatMap((x) => [x.texto, ...x.aparte]).filter(Boolean);
     let t = 0;
     for (let paso = 0; paso < 25; paso++) {
-      const d = ds[azar(3)], que = azar(10), tarde = vuelta % 2 && enPagina.has(d) && azar(3) === 0 && enPagina.get(d).frases[1] !== d.texto ? enPagina.get(d) : undefined;
-      const antes = todo(), enLista = tarde ?? d.lista, texto = enLista.frases[1] ?? "";
-      if (tarde) atrasadas++;
-      if (que < 3) { anterior.set(`t${++t}`, texto); d.escribe(`t${t}`, tarde); for (let y = texto; y; y = anterior.get(y)) seguidos.add(y); }
-      else if (que < 5) { muere(texto); d.vacia(undefined, tarde); }
-      else if (que === 5 && d.apartes.length) { const i = azar(d.apartes.length); salvados.add(d.apartes[i].borrador.frases[1]); salvados.add(texto); d.recupera(i, tarde); }
-      else if (que === 6 && d.apartes.length) { const i = azar(d.apartes.length); muere(d.apartes[i].borrador.frases[1]); d.descarta(i); }
+      const x = paginas[azar(6)], { d, p } = x, que = azar(10), antes = todo();
+      // Casi siempre está al día. Si no, trabaja con lo que ve.
+      if (vuelta % 2 === 0 || azar(3)) { x.ve = d.lista; p.leido(); } else if (p.cambio()) atrasadas++;
+      const texto = x.ve.frases[1] ?? "", hay = p.apartes();
+      if (que < 3) { anterior.set(`t${++t}`, texto); x.ve = p.editar({ ...x.ve, marcadas: [1], frases: { 1: `t${t}` } }); alcanza(texto, seguidos); }
+      else if (que < 5) { alcanza(texto, muertos); x.ve = p.vaciar(x.ve); }
+      else if (que === 5 && hay.length) { const a = hay[azar(hay.length)]; salvados.add(a.borrador.frases[1]).add(texto); x.ve = p.recuperar(a, x.ve); }
+      else if (que === 6 && hay.length) { const a = hay[azar(hay.length)]; alcanza(a.borrador.frases[1], descartados); p.descartar(a); }
       else d.sincroniza(n);
-      if (que < 7) enPagina.set(d, d.lista);
-      // Nada desaparece sin que nadie lo haya vaciado, descartado o seguido: queda en algún dispositivo.
       const despues = new Set(todo());
-      for (const x of antes) assert.ok(despues.has(x) || muertos.has(x) || seguidos.has(x), `vuelta ${vuelta}: se perdió ${x}`);
+      for (const y of antes) assert.ok(despues.has(y) || muertos.has(y) || descartados.has(y) || seguidos.has(y), `vuelta ${vuelta}: se perdió ${y}`);
       concurrentes += d.apartes.length ? 1 : 0;
     }
     calma(n, ...ds);
-    // Lo vaciado o descartado no queda en ninguna lista ni aparte, si nadie lo recuperó ni lo dejó aparte a propósito.
-    for (const x of todo()) assert.ok(!muertos.has(x) || salvados.has(x), `vuelta ${vuelta}: volvió ${x}`);
+    // Lo vaciado no queda en ninguna lista ni aparte, si nadie lo recuperó ni lo dejó aparte a propósito. Lo descartado no vuelve a quedar
+    // aparte; si en otro dispositivo seguía en la lista, ahí sigue.
+    for (const y of todo()) assert.ok(!muertos.has(y) || salvados.has(y), `vuelta ${vuelta}: volvió ${y}`);
+    for (const y of ds.flatMap((x) => x.aparte)) assert.ok(!descartados.has(y) || salvados.has(y), `vuelta ${vuelta}: volvió aparte ${y}`);
   }
-  assert.ok(concurrentes > 200 && atrasadas > 500, `${concurrentes} y ${atrasadas}`);
+  assert.ok(concurrentes > 500 && atrasadas > 1000, `${concurrentes} y ${atrasadas}`);
 });

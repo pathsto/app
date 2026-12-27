@@ -197,7 +197,15 @@ test("si la versión actual solo sacó cosas, no se dice que se sumó algo, tamp
   }
   // Si sumó algo, sí: un criterio, aunque además haya sacado otro; una clase; o de algunas clases al tramo entero.
   const otro = con(2); otro.prueba.criterios = ["vf-1", "vf-9"];
-  for (const [antes, hoy, suyas] of [[con(1), con(2), []], [con(2), otro, []], [con(1, [1]), con(1, [1, 2]), [1]], [con(1, undefined, { clases: [1] }), con(1), []]]) assert.deepEqual(aviso(antes, hoy), { tipo: "anterior", clases: suyas });
+  for (const [antes, hoy, suyas] of [[con(1), con(2), []], [con(2), otro, []], [con(1, [1]), con(1, [1, 2]), [1]]]) assert.deepEqual(aviso(antes, hoy), { tipo: "anterior", clases: suyas });
+  const entera = (todas, versiones, pruebas) => avisoDePrueba({ ...regla(versiones, "2"), todas }, pruebas, []), parcial = v("1", ["c01"], con(1, undefined, { clases: [1, 2] })), hoy = v("3", ["c01"], con(1));
+  assert.deepEqual(entera([1, 2, 3], [parcial, hoy], [prueba(2, 1, { version: "1" })]), { tipo: "anterior", clases: [] }, "pasó a cubrir una clase más");
+  for (const todas of [[1, 2], undefined]) assert.equal(entera(todas, [parcial, hoy], [prueba(2, 1, { version: "1" })]), undefined, "el tramo entero son esas clases, o no se sabe cuáles son");
+  // No dice su versión y pudo ser una de la que no se sabe que hoy sume algo.
+  assert.equal(entera([1, 2, 3], [parcial, v("2", ["c01"], con(1, [1, 2])), hoy], [prueba(2, 1)]), undefined, "tiene que haber sumado con todas las que pudo ser");
+  // Con dos pruebas, si a una hoy no le suma nada, tampoco se dice.
+  const dos = [v("1", ["c01"], con(1)), v("2", ["c01"], con(3)), v("3", ["c01"], con(2))];
+  assert.deepEqual([[1], [1, 2]].map((xs) => avisoDePrueba(regla(dos), xs.map((n) => prueba([2, 6][n - 1], [1, 3][n - 1], { version: String(n) })), [])), [{ tipo: "anterior", clases: [] }, undefined]);
 });
 
 // Los textos que ve quien aprobó la prueba de antes. aprobado: el tramo. falta: lo que le falta de ella.

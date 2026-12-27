@@ -213,9 +213,9 @@ const mideLoDe = (v: Version, otra: Version) => { const suyas = clasesDePrueba(v
 
 /**
  * Si se sabe que una versión sumó algo que la prueba de otra no medía: un criterio, una clase o, de cubrir algunas clases, pasó a cubrir
- * el tramo entero. Si de una de las dos no se sabe qué clases medía, con los mismos criterios o con menos no se puede afirmar.
+ * el tramo entero (todas: las del plan de hoy) y hay alguna más. Si de una de las dos no se sabe qué clases medía, con los mismos criterios o con menos no se puede afirmar.
  */
-const sumo = (hoy: Version, v: Version) => { const suyas = clasesDePrueba(v), pide = clasesDePrueba(hoy); return !tieneSusCriterios(v, hoy) || (!!suyas && !!pide && pide.some((n) => !suyas.includes(n))) || (!!v.clases?.length && !pide); };
+const sumo = (hoy: Version, v: Version, todas?: number[]) => { const suyas = clasesDePrueba(v), pide = clasesDePrueba(hoy); return !tieneSusCriterios(v, hoy) || (!!suyas && !!pide && pide.some((n) => !suyas.includes(n))) || (!!v.clases?.length && !pide && !!todas?.some((n) => !v.clases!.includes(n))); };
 
 /**
  * De qué versiones puede ser una prueba rendida: la que dice o, si no la dice, las que tenían su total y su puntaje para
@@ -233,7 +233,7 @@ export function versionesDePrueba(p: Posiciones, prueba: Partial<Prueba>): Versi
 }
 
 /**
- * Qué avisar de una prueba aprobada con otra versión. anterior: se sabe que hoy mide algo más (sumo), y qué clases medía (vacío si no se sabe). mas: ya
+ * Qué avisar de una prueba aprobada con otra versión. anterior: se sabe que hoy mide algo más (sumo, con todas las que pudo ser), y qué clases medía (vacío si no se sabe). mas: ya
  * medía todo lo de hoy, y algo que se sacó. desconocida: no se sabe cuál era.
  */
 export type AvisoPrueba = { tipo: "anterior"; clases: number[] } | { tipo: "mas" } | { tipo: "desconocida" };
@@ -258,7 +258,7 @@ export function avisoDePrueba(r: ReglaEvaluacion | undefined, vf: Intento[], apr
       mas = true;
     }
     else if (new Set(posibles.map(mide)).size !== 1) duda = true;
-    else if (!posibles.some((v) => sumo(hoy, v))) sinSumar = true;
+    else if (!posibles.every((v) => sumo(hoy, v, r!.todas))) sinSumar = true;
     else if (!anterior || enOrden(p, posibles[0].version) > enOrden(p, anterior.version)) anterior = posibles[0];
   }
   if (mas) return { tipo: "mas" };

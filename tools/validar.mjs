@@ -747,7 +747,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const conCamino = sinErrores.filter((x) => esCamino(x.dir)), ampliadas = revisarAmpliaciones(conCamino, leerBases(), sinErrores.filter((x) => !conCamino.includes(x) && existsSync(join(x.dir, "base.json"))), process.argv.includes("--borrador"));
   for (const a of ampliadas.avisos) console.warn(`aviso: ${a}`);
   for (const e of ampliadas.errores) console.error(`error: ${e}`);
-  const terminados = revisarTerminados(conCamino, leerBases());
+  const terminados = revisarTerminados();
   for (const e of terminados) console.error(`error: ${e}`);
   if (ampliadas.errores.length || terminados.length) fallo = true;
   // La vertical agrupa por id: el mismo id con otro nombre en otra carrera seguramente es un descuido.

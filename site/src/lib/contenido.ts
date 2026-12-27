@@ -17,7 +17,7 @@ import { planSegun, requisitosSegun, sinNivel, tramoSegun } from "../../../tools
 import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { exigeClases } from "../../../tools/alcance-historico.mjs";
 import { programasHistoricos } from "../../../tools/programa-historico.mjs";
-import { programaDeTramo, terminadosHistoricos } from "../../../tools/tramo-terminado.mjs";
+import { terminadosHistoricos } from "../../../tools/tramo-terminado.mjs";
 import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
 import { conAsistente, parEn, PREGUNTAS, TEXTOS_ASISTENTE } from "../../../tools/desafios.mjs";
 import { reglas } from "../../../tools/verdadero-falso.mjs";
@@ -943,7 +943,7 @@ const anterioresDe = (camino: string, tramo: string): { anteriores?: import("./c
 
 /** Lo que pedía un tramo sin evaluación en un camino antes de cada cambio publicado (terminado.ts). */
 const terminadosAntes = (c: Carrera, m: Materia): { terminados?: import("./terminado").TerminadoHistorico[] } => {
-  const terminados = terminadosHistoricos(c.id, m.id, () => programaDeTramo(m, (x: ClaseDelPlan) => clase(m, x).pasos.map((p) => p.id), !!c.conNiveles));
+  const terminados = terminadosHistoricos(c.id, m.id);
   return terminados ? { terminados } : {};
 };
 

@@ -49,7 +49,7 @@ const VERSIONES = {
 };
 /** Cuándo salió publicado ese cambio, y lo que pedía «comun» en «prendido» hasta entonces. */
 const CAMBIO = "2026-12-22T15:00:00.000Z", PASOS = leerJson(join(tools, "ejemplo-base/materias/leer/clases/01-leer-un-aviso/clase.json")).pasos.map((p) => p.id);
-const REGISTRO = { "prendido/comun": [{ hasta: CAMBIO, clases: { 1: PASOS, 2: PASOS }, programa: [1, 2, 3], despues: { clases: { 1: PASOS, 2: PASOS, 4: PASOS }, programa: [1, 2, 3, 4], evaluacion: true }, repo: "ejemplo/base", de: "a".repeat(40), a: "b".repeat(40) }] };
+const REGISTRO = { "prendido/comun": [{ hasta: CAMBIO, armado: CAMBIO, clases: { 1: PASOS, 2: PASOS }, programa: [1, 2, 3], despues: { clases: { 1: PASOS, 2: PASOS, 4: PASOS }, programa: [1, 2, 3, 4], evaluacion: true }, repo: "ejemplo/base", de: "a".repeat(40), a: "b".repeat(40) }] };
 
 /** Los dos caminos y su base. En los dos, «sigue» pide «comun»; «alterna» lo pide solo con los niveles apagados. */
 function contenido(dir, comun, evaluacion, objetivo = true) {

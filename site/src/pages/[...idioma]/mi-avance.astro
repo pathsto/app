@@ -1626,14 +1626,15 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     // Un tramo sin evaluación que terminó queda guardado (terminado.ts), por si llegó en dos partes.
     for (const m of plan) guardarTerminado(camino, m, (ambito, clase) => ({ pasos: hechos.get(`${ambito} ${clase}`) ?? 0, fecha: ultimas.get(`${ambito} ${clase}`) ?? undefined }));
     for (const m of plan) if (m.evaluacion) guardarCombinada(camino, m, (ambito, clase) => estadoLocal(ambito, clase, antesDe.get(`${ambito} ${clase}`)), evaluaciones.get(`${m.ambito} ${m.id}`));
-    for (const m of plan) guardarRecuperado(camino, m, (ambito, clase) => estadoLocal(ambito, clase, antesDe.get(`${ambito} ${clase}`)));
+    const leerClase = (ambito: string, clase: string) => estadoLocal(ambito, clase, antesDe.get(`${ambito} ${clase}`));
+    for (const m of plan) guardarRecuperado(camino, m, leerClase);
     const porId = new Map(plan.map((m) => [m.id, m]));
     const avance = avanceDeCarrera(
       plan,
       (ambito, clase) => hechos.get(`${ambito} ${clase}`) ?? 0,
       (ambito, materia) => evaluaciones.get(`${ambito} ${materia}`),
       ocultas(camino),
-      (id) => terminadoQueVale(camino, porId.get(id)!),
+      (id) => terminadoQueVale(camino, porId.get(id)!, leerClase),
       (id) => combinadaLocal(camino, id),
     );
     for (const m of plan) {

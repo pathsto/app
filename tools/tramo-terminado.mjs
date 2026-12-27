@@ -2,22 +2,19 @@
 // Lo que pedía un tramo sin evaluación en un camino antes de un cambio que lo hace pedir más: una clase nueva, un paso, una que
 // pasó a esencial o una evaluación (tramos-terminados.json; docs/formato.md, «Un tramo aprobado sigue aprobado»).
 //
-//   node tools/tramo-terminado.mjs <carpeta del tramo, con el cambio> --camino <id> --antes <commit> --efectiva <fecha ISO> --publicado <version.json> [--con-niveles]
-//       Cuando el cambio ya se ve publicado. antes: el commit que tenía el sitio hasta entonces, de donde se lee lo que pedía.
-//       version.json es el que sirve el sitio, bajado en ese momento, y efectiva, cuándo se bajó. La carpeta es la del repo en
-//       el commit que dice ese archivo. Va una vez por cada camino que pide el tramo.
-//       --con-niveles, si ese camino los tiene prendidos: entonces las clases para profundizar no se piden.
-//
-//   node tools/tramo-terminado.mjs <carpeta del tramo, con el cambio> --camino <id> --vuelta <fecha ISO> [--con-niveles]
-//       Antes de publicar un cambio que vuelve a pedir lo mismo que antes. Desde esa fecha, terminarlo vuelve a valer.
+//   node tools/tramo-terminado.mjs <carpeta del tramo, con el cambio> --camino <id> --antes <version.json> --publicado <version.json> --efectiva <fecha ISO>
+//       Cuando el cambio ya se ve publicado. Los dos version.json son los que sirvió el sitio: antes, el último bajado sin el
+//       cambio, que dice de qué commit se lee lo que pedía; publicado, el que ya lo tiene, y efectiva, cuándo se bajó ese. La
+//       carpeta es la del repo en el commit que dice publicado. Va una vez por cada camino que pide el tramo; el camino, y si
+//       tiene los niveles prendidos, salen de caminos.json.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import historicos from "../tramos-terminados.json" with { type: "json" };
-import { conReposVigentes } from "./carrera.mjs";
-import { archivoTramo, dirTramo, normalizarPlan, planDeCamino, rutaTramo, tieneTramo } from "./formato.mjs";
-import { fechaPasada, git, repoDe } from "./programa-historico.mjs";
+import { carreras, conReposVigentes } from "./carrera.mjs";
+import { archivoTramo, normalizarPlan, planDeCamino } from "./formato.mjs";
+import { esFecha, fechaPasada, git, repoDe } from "./programa-historico.mjs";
 
 export const ARCHIVO_TERMINADOS = join(dirname(dirname(fileURLToPath(import.meta.url))), "tramos-terminados.json");
 const leer = (ruta) => JSON.parse(readFileSync(ruta, "utf8"));
@@ -38,113 +35,116 @@ export function programaDeTramo({ clases, evaluacion }, pasosDe, conNiveles) {
   };
 }
 
-const nombra = (p) => `${orden(Object.keys(p.clases).map(Number)).join()}|${orden(p.programa).join()}`;
-const pide = (p) => JSON.stringify([orden(Object.keys(p.clases).map(Number)).map((n) => [n, [...p.clases[n]].sort()]), !!p.evaluacion]);
-/** Si nombran las mismas clases: la marca que guarda el navegador no los distingue. */
-export const mismasClases = (a, b) => nombra(a) === nombra(b);
-const pideMas = (hoy, antes) => (hoy.evaluacion && !antes.evaluacion) || Object.entries(hoy.clases).some(([n, pasos]) => !antes.clases[n] || pasos.some((x) => !antes.clases[n].includes(x)));
+const pideMas = (hoy, antes) => (!!hoy.evaluacion && !antes.evaluacion) || Object.entries(hoy.clases).some(([n, pasos]) => !antes.clases[n] || pasos.some((x) => !antes.clases[n].includes(x)));
+const igual = (a, b) => !pideMas(a, b) && !pideMas(b, a) && a.programa.join() === b.programa.join();
 
 /**
- * Las entradas de un tramo en un camino, como las lee el sitio (site/src/lib/terminado.ts). hoy(): lo que pide hoy (programaDeTramo).
- * tarde: si no vale una marca de esas clases guardada desde el cambio. Si el cambio dejó las mismas clases, y solo sumó un paso o una
- * evaluación, mientras el tramo siga como quedó. TRAMOS_TERMINADOS: otro archivo, para las pruebas.
+ * Lo que pidió un tramo en un camino, como lo lee el sitio (site/src/lib/terminado.ts): lo de cada entrada, hasta su cambio, y lo que quedó
+ * pidiendo desde el último, si no sumó una evaluación. TRAMOS_TERMINADOS: otro archivo, para las pruebas.
  */
-export function terminadosHistoricos(camino, tramo, hoy, archivo = process.env.TRAMOS_TERMINADOS) {
+export function terminadosHistoricos(camino, tramo, archivo = process.env.TRAMOS_TERMINADOS) {
   const todos = archivo ? leer(archivo) : historicos, clave = `${camino}/${tramo}`;
-  if (!Object.hasOwn(todos, clave)) return undefined;
-  return todos[clave].map(({ hasta, vuelta, clases, programa, despues }) => ({ hasta, ...(vuelta ? { vuelta } : {}), clases, programa, ...(!mismasClases({ clases, programa }, despues) || despues.evaluacion || pide(hoy()) === pide(despues) ? { tarde: true } : {}) }));
+  if (!Object.hasOwn(todos, clave) || !todos[clave].length) return undefined;
+  const { evaluacion, ...hoy } = todos[clave].at(-1).despues;
+  return [...todos[clave].map(({ hasta, clases, programa }) => ({ hasta, clases, programa })), ...(evaluacion ? [] : [hoy])];
 }
 
-const enCarpeta = (dir, conNiveles) => programaDeTramo(leer(join(dir, archivoTramo(dir))), (c) => leer(join(dir, "clases", c.carpeta, "clase.json")).pasos.map((p) => p.id), conNiveles);
+/** El commit de un repo con el que se armó el sitio, según su version.json. */
+function commitDe(version, repo, cual) {
+  const commit = version?.repos?.[repo];
+  if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error(`el version.json de --${cual} no dice con qué commit de ${repo} se armó el sitio`);
+  if (!esFecha(version.armado)) throw new Error(`el version.json de --${cual} no dice cuándo se armó el sitio`);
+  return commit;
+}
 
-/** tramos-terminados.json con la entrada de un cambio publicado. antes y hoy: lo que pedía y lo que pide (programaDeTramo). */
-export function conTerminado(todos, clave, antes, hoy, fecha, { publicado, repo, de, a, ahora = Date.now() }) {
+/**
+ * tramos-terminados.json con la entrada de un cambio publicado. antes y hoy: lo que pedía y lo que pide (programaDeTramo). anterior y
+ * publicado: el version.json del sitio sin el cambio y con él. a: el commit de la carpeta.
+ */
+export function conTerminado(todos, clave, antes, hoy, fecha, { anterior, publicado, repo, a, ahora = Date.now() }) {
   fechaPasada("efectiva", fecha, ahora);
+  const de = commitDe(anterior, repo, "antes"), suyo = commitDe(publicado, repo, "publicado");
+  if (suyo !== a) throw new Error(`el sitio salió con el commit ${suyo} de ${repo}, y la carpeta está en ${a}`);
+  if (Date.parse(anterior.armado) >= Date.parse(publicado.armado)) throw new Error("el version.json de --antes no es anterior al de --publicado");
+  if (Date.parse(fecha) < Date.parse(publicado.armado)) throw new Error(`el sitio se armó ${publicado.armado}, después de ${fecha}: van el version.json y la hora de la misma consulta`);
   if (antes.evaluacion) throw new Error(`${clave} ya tenía una evaluación en ${de}: ampliarla se registra con tools/programa-historico.mjs`);
   const sin = Object.keys(antes.clases).filter((n) => !antes.clases[n].length);
   if (!Object.keys(antes.clases).length || sin.length) throw new Error(`${clave} pedía clases sin publicar en ${de}${sin.length ? ` (${sin.join(", ")})` : ""}: nadie lo pudo terminar`);
   if (!pideMas(hoy, antes)) throw new Error(`${clave} no pide nada más que en ${de}: quien lo terminó lo sigue teniendo, y no hace falta registrar nada`);
-  if (!publicado?.repos?.[repo]) throw new Error(`version.json no dice con qué commit de ${repo} se armó el sitio`);
-  if (publicado.repos[repo] !== a) throw new Error(`el sitio salió con el commit ${publicado.repos[repo]} de ${repo}, y la carpeta está en ${a}`);
-  if (!Number.isFinite(Date.parse(publicado.armado))) throw new Error("version.json no dice cuándo se armó el sitio");
-  if (Date.parse(fecha) < Date.parse(publicado.armado)) throw new Error(`el sitio se armó ${publicado.armado}, después de ${fecha}: van el version.json y la hora de la misma consulta`);
   const ya = todos[clave] ?? [], ultima = ya.at(-1);
+  if (ultima && Date.parse(anterior.armado) < Date.parse(ultima.armado)) throw new Error(`${clave} ya tiene un cambio del ${ultima.hasta}, y el version.json de --antes es de antes de ese: van en orden`);
   if (ultima && Date.parse(fecha) <= Date.parse(ultima.hasta)) throw new Error(`${clave} ya tiene un cambio del ${ultima.hasta}: van en orden`);
-  const abierta = ya.find((e) => mismasClases(e, antes) && !mismasClases(e, e.despues) && !e.vuelta);
-  if (abierta) throw new Error(`${clave} ya había dejado de pedir eso el ${abierta.hasta}: falta registrar cuándo volvió, con --vuelta`);
-  return { ...todos, [clave]: [...ya, { hasta: fecha, clases: antes.clases, programa: antes.programa, despues: hoy, repo, de, a }] };
+  return { ...todos, [clave]: [...ya, { hasta: fecha, clases: antes.clases, programa: antes.programa, despues: hoy, repo, de, a, armado: publicado.armado }] };
 }
 
-/** Las entradas cerradas por un cambio que hoy se deshizo: el tramo vuelve a pedir esas clases, sin evaluación. */
-const vuelven = (entradas, hoy) => entradas.filter((e) => !e.vuelta && !hoy.evaluacion && mismasClases(e, hoy) && (!mismasClases(e, e.despues) || e.despues.evaluacion));
+/** Lo que cambió entre la última entrada y una nueva sin quedar registrado: conviene mirarlo antes de guardar. */
+export const sinRegistrar = (entradas) => { const [previa, ultima] = entradas.slice(-2); return !!ultima && !previa.despues.evaluacion && !igual(previa.despues, ultima); };
 
-export function conVuelta(todos, clave, hoy, fecha, ahora = Date.now()) {
-  fechaPasada("vuelta", fecha, ahora);
-  const suyas = vuelven(todos[clave] ?? [], hoy);
-  if (!suyas.length) throw new Error(`${clave} no vuelve a pedir nada de lo registrado`);
-  if (suyas.some((e) => Date.parse(fecha) <= Date.parse(e.hasta))) throw new Error("la vuelta no puede ser anterior al cambio");
-  return { ...todos, [clave]: todos[clave].map((e) => (suyas.includes(e) ? { ...e, vuelta: fecha } : e)) };
-}
-
-/** Lo que le falta a tramos-terminados.json. */
-export function erroresDeTerminados(datos) {
-  const errores = [], numeros = (x) => Array.isArray(x) && x.length > 0 && x.every(Number.isInteger), fecha = (x) => typeof x === "string" && Number.isFinite(Date.parse(x));
-  const programa = (p) => !!p?.clases && typeof p.clases === "object" && !Array.isArray(p.clases) && Object.entries(p.clases).every(([n, pasos]) => /^[1-9]\d*$/.test(n) && Array.isArray(pasos) && pasos.every((x) => typeof x === "string")) && numeros(p.programa);
+/** Lo que está mal en tramos-terminados.json: corta el validador, porque el sitio lo lee tal cual. */
+export function erroresDeTerminados(datos, ahora = Date.now()) {
+  const errores = [], objeto = (x) => !!x && typeof x === "object" && !Array.isArray(x), fecha = (x) => esFecha(x) && Date.parse(x) <= ahora;
+  const programa = (p) => objeto(p) && objeto(p.clases) && Object.entries(p.clases).every(([n, pasos]) => /^[1-9]\d*$/.test(n) && Array.isArray(pasos) && pasos.every((x) => typeof x === "string" && x) && new Set(pasos).size === pasos.length)
+    && Array.isArray(p.programa) && p.programa.every(Number.isInteger) && orden(p.programa).join() === p.programa.join() && Object.keys(p.clases).every((n) => !p.clases[n].length || p.programa.includes(Number(n)));
+  const queFalla = (e, previa) => {
+    if (!objeto(e) || !fecha(e.hasta) || !fecha(e.armado) || Date.parse(e.armado) > Date.parse(e.hasta)) return "hasta y armado van en UTC, sin fechas futuras, y armado no es posterior";
+    if (!programa(e) || !Object.keys(e.clases).length || Object.values(e.clases).some((x) => !x.length) || e.evaluacion !== undefined) return "clases lleva cada clase que pedía con sus pasos, y programa los números de todas, en orden y sin evaluación";
+    if (!programa(e.despues) || ![undefined, true].includes(e.despues.evaluacion) || !pideMas(e.despues, e)) return "despues lleva lo que pide desde el cambio, que tiene que ser más";
+    if (!/^[^/\s]+\/[^/\s]+$/.test(e.repo) || ![e.de, e.a].every((x) => /^[0-9a-f]{40}$/.test(x)) || e.de === e.a) return "faltan el repo o los dos commits";
+    return previa && !(Date.parse(e.hasta) > Date.parse(previa.hasta)) ? "van en orden, de la más vieja a la última" : "";
+  };
   for (const [clave, entradas] of Object.entries(datos)) {
     if (clave === COMENTARIO) continue;
-    if (!/^[^/]+\/[^/]+$/.test(clave) || !Array.isArray(entradas)) { errores.push(`tramos-terminados.json: ${clave}: va "<id del camino>/<tramo>" y una lista`); continue; }
-    for (const e of entradas) if (!fecha(e?.hasta) || (e.vuelta !== undefined && !(fecha(e.vuelta) && Date.parse(e.vuelta) > Date.parse(e.hasta))) || !programa(e) || !programa(e.despues) || !Object.keys(e.clases).length || Object.values(e.clases).some((x) => !x.length)) errores.push(`tramos-terminados.json: ${clave}: a una entrada le falta hasta, clases con sus pasos, programa o despues, o vuelta no es posterior; se escriben con node tools/tramo-terminado.mjs`);
+    if (!/^[^/]+\/[^/]+$/.test(clave) || !Array.isArray(entradas) || !entradas.length) { errores.push(`tramos-terminados.json: ${clave}: va "<id del camino>/<tramo>" y una lista`); continue; }
+    entradas.forEach((e, i) => { const falla = queFalla(e, entradas[i - 1]); if (falla) errores.push(`tramos-terminados.json: ${clave}, entrada ${i + 1}: ${falla}. Se escriben con node tools/tramo-terminado.mjs`); });
   }
   return errores;
 }
 
-/** El control que corre el validador. caminos: { dir, niveles }; bases: las de leerBases(). */
-export function revisarTerminados(caminos, bases, datos = leer(process.env.TRAMOS_TERMINADOS || ARCHIVO_TERMINADOS)) {
-  const errores = erroresDeTerminados(datos);
-  if (errores.length) return errores;
-  for (const { dir, niveles } of caminos) {
-    const archivo = planDeCamino(dir);
-    if (!archivo) continue;
-    const plan = normalizarPlan(leer(join(dir, archivo)));
-    for (const m of plan.materias) {
-      const clave = `${plan.id}/${m.id}`, base = m.desde ? bases.find((b) => b.repo === m.desde) : null, suya = dirTramo(base?.dir ?? dir, m.id);
-      if (!Object.hasOwn(datos, clave) || (m.desde && !base) || !existsSync(suya) || !tieneTramo(suya)) continue;
-      for (const e of vuelven(datos[clave], enCarpeta(suya, niveles))) errores.push(`${rutaTramo(suya)}: en ${plan.id} vuelve a pedir lo que pedía hasta ${e.hasta}. Antes de publicarlo va la vuelta, para que terminarlo de nuevo valga: node tools/tramo-terminado.mjs ${suya} --camino ${plan.id} --vuelta <fecha>`);
-    }
-  }
-  return errores;
-}
+/** El control que corre el validador. */
+export const revisarTerminados = () => erroresDeTerminados(leer(process.env.TRAMOS_TERMINADOS || ARCHIVO_TERMINADOS));
+
+const enCarpeta = (dir, conNiveles) => programaDeTramo(leer(join(dir, archivoTramo(dir))), (c) => leer(join(dir, "clases", c.carpeta, "clase.json")).pasos.map((p) => p.id), conNiveles);
 
 /** Lo que pedía el tramo en un commit anterior del mismo repo, leído de Git. */
 function enCommit(dir, commit, conNiveles) {
-  const ver = (ruta) => { try { return JSON.parse(git(dir, "show", `${commit}:./${ruta}`)); } catch { return null; } };
-  const tramo = ver("tramo.json") ?? ver("materia.json");
-  if (!tramo) throw new Error(`en ${commit} no está el tramo en esa carpeta`);
-  return programaDeTramo(tramo, (c) => ver(join("clases", c.carpeta, "clase.json"))?.pasos.map((p) => p.id) ?? [], conNiveles);
+  const hay = (ruta) => git(dir, "ls-tree", "--name-only", commit, `./${ruta}`) !== "", ver = (ruta) => JSON.parse(git(dir, "show", `${commit}:./${ruta}`));
+  const archivo = ["tramo.json", "materia.json"].find(hay);
+  if (!archivo) throw new Error(`en ${commit} no está el tramo en esa carpeta`);
+  return programaDeTramo(ver(archivo), (c) => ver(join("clases", c.carpeta, "clase.json")).pasos.map((p) => p.id), conNiveles);
+}
+
+/** El camino, de los que muestra la app (caminos.json), si pide ese tramo del repo: { niveles }. */
+function caminoConTramo(id, tramo, repo) {
+  for (const { dir, niveles } of carreras()) {
+    const archivo = existsSync(dir) && planDeCamino(dir);
+    if (!archivo) continue;
+    const plan = conReposVigentes(normalizarPlan(leer(join(dir, archivo))));
+    if (plan.id !== id) continue;
+    if (!plan.materias.some((m) => m.id === tramo && (m.desde ?? plan.repo) === repo)) throw new Error(`el camino ${id} no pide el tramo ${tramo} de ${repo}`);
+    return { niveles: !!niveles };
+  }
+  throw new Error(`no está el camino ${id} entre los de la app (caminos.json), o falta su carpeta`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [dir, ...resto] = process.argv.slice(2), opcion = (n) => (resto.includes(n) ? resto[resto.indexOf(n) + 1] : undefined);
-  const camino = opcion("--camino"), antes = opcion("--antes"), efectiva = opcion("--efectiva"), publicado = opcion("--publicado"), vuelta = opcion("--vuelta");
-  if (!dir || !existsSync(dir) || !camino || (vuelta ? antes || efectiva || publicado : !(antes && efectiva && publicado))) {
-    console.error("Uso: node tools/tramo-terminado.mjs <carpeta del tramo, con el cambio> --camino <id> --antes <commit> --efectiva <fecha ISO> --publicado <version.json> [--con-niveles]\n     node tools/tramo-terminado.mjs <carpeta del tramo, con el cambio> --camino <id> --vuelta <fecha ISO> [--con-niveles]");
+  const [camino, antes, publicado, efectiva] = ["--camino", "--antes", "--publicado", "--efectiva"].map(opcion);
+  if (!dir || !existsSync(dir) || !camino || !antes || !publicado || !efectiva) {
+    console.error("Uso: node tools/tramo-terminado.mjs <carpeta del tramo, con el cambio> --camino <id> --antes <version.json> --publicado <version.json> --efectiva <fecha ISO>");
     process.exit(2);
   }
   try {
-    const archivo = process.env.TRAMOS_TERMINADOS || ARCHIVO_TERMINADOS, carpeta = resolve(dir), todos = leer(archivo), niveles = resto.includes("--con-niveles");
-    const raiz = dirname(dirname(carpeta)), plan = planDeCamino(raiz), suyo = conReposVigentes(leer(join(raiz, plan ?? "base.json"))).id, clave = `${camino}/${leer(join(carpeta, archivoTramo(carpeta))).id}`;
-    if (plan && suyo !== camino) throw new Error(`esa carpeta es del camino ${suyo}, no de ${camino}`);
-    const hoy = enCarpeta(carpeta, niveles);
-    let nuevos;
-    if (vuelta) nuevos = conVuelta(todos, clave, hoy, vuelta);
-    else {
-      const { repo, commit: a } = repoDe(carpeta), de = git(carpeta, "rev-parse", `${antes}^{commit}`);
-      try { git(carpeta, "merge-base", "--is-ancestor", de, a); } catch { throw new Error(`${de} no es anterior a ${a}`); }
-      nuevos = conTerminado(todos, clave, enCommit(carpeta, de, niveles), hoy, efectiva, { publicado: leer(publicado), repo, de, a });
-    }
+    const archivo = process.env.TRAMOS_TERMINADOS || ARCHIVO_TERMINADOS, carpeta = resolve(dir), todos = leer(archivo);
+    const { repo, commit: a } = repoDe(carpeta), { id } = leer(join(carpeta, archivoTramo(carpeta))), clave = `${camino}/${id}`, { niveles } = caminoConTramo(camino, id, repo);
+    const anterior = leer(antes), de = commitDe(anterior, repo, "antes");
+    try { git(carpeta, "merge-base", "--is-ancestor", de, a); } catch { throw new Error(`${de} no es anterior a ${a} en ${repo}`); }
+    const nuevos = conTerminado(todos, clave, enCommit(carpeta, de, niveles), enCarpeta(carpeta, niveles), efectiva, { anterior, publicado: leer(publicado), repo, a });
+    const errores = erroresDeTerminados(nuevos);
+    if (errores.length) throw new Error(errores.join("\n"));
     writeFileSync(archivo, `${JSON.stringify(nuevos, null, 2)}\n`);
     const e = nuevos[clave].at(-1);
-    console.log(vuelta ? `${clave}: desde ${vuelta} vuelve a pedir lo de antes` : `${clave}: hasta ${efectiva} pedía las clases ${Object.keys(e.clases).join(", ")}, como en ${e.de}`);
+    console.log(`${clave}: hasta ${efectiva} pedía las clases ${Object.keys(e.clases).join(", ")}, como en ${e.de}. El sitio con el cambio se armó ${e.armado}`);
+    if (sinRegistrar(nuevos[clave])) console.warn("aviso: entre el cambio anterior y este hubo otro que no está registrado. Si hacía pedir más, falta su entrada, y va antes que esta");
   } catch (e) {
     console.error(e.message);
     process.exit(1);

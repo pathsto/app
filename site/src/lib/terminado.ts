@@ -21,15 +21,11 @@ export interface TramoDelPlan {
 }
 
 export interface TerminadoHistorico {
-  /** ISO 8601: cuándo salió publicado el cambio. */
-  hasta: string;
-  /** Desde cuándo volvió a pedir lo de antes, si volvió. */
-  vuelta?: string;
+  /** ISO 8601: cuándo salió publicado el cambio que lo cerró. Sin fecha, lo que quedó pidiendo desde el último registrado. */
+  hasta?: string;
   /** Las clases que pedía: número → los ids de sus pasos. */
   clases: Record<string, string[]>;
   programa: number[];
-  /** Si no vale una marca de esas clases guardada desde el cambio: es de una pestaña vieja. */
-  tarde?: true;
 }
 
 /** Una aprobación: cuándo, qué clases pedía y cuáles tenía el programa, con las de profundizar. Así se sabe qué se sumó después. */
@@ -123,39 +119,43 @@ const leerLocal = (clave: string): MarcaTerminado[] => {
 /** Las marcas de un tramo en este navegador, todas. Para saber si está aprobado, terminadoQueVale. */
 export const terminadoLocal = (camino: string, tramo: string) => leerLocal(claveTerminado(camino, tramo));
 
-const mismo = (x: MarcaTerminado, h: TerminadoHistorico) => x.clases.join() === Object.keys(h.clases).map(Number).sort((a, b) => a - b).join() && x.programa.join() === h.programa.join();
+const ms = (fecha: string | undefined) => (fecha === undefined ? Infinity : Date.parse(fecha));
+const clasesDe = (h: TerminadoHistorico) => Object.keys(h.clases).map(Number).sort((a, b) => a - b);
+const mismo = (x: MarcaTerminado, h: TerminadoHistorico) => x.clases.join() === clasesDe(h).join() && x.programa.join() === h.programa.join();
+/** Si la guardó antes de que cambiara lo que pedía, o si no se sabe que haya cambiado. Una de después puede ser de una pestaña vieja. */
+const deEntonces = (x: MarcaTerminado, hs: TerminadoHistorico[]) => hs.every((h) => !mismo(x, h) || ms(x.fecha) < ms(h.hasta));
 
 /**
- * Las marcas que aprueban: menos las de lo que el tramo pedía antes de un cambio, si son de cuando el cambio ya estaba publicado. Las guarda
- * una pestaña que quedó abierta con la página vieja. No se borran.
+ * La aprobación de quien terminó lo que el tramo pedía antes de un cambio registrado, por ejemplo en dos dispositivos que se juntaron
+ * después. Hace falta cada paso de los que se pedían, con fecha de antes del cambio. No se supone nada: un paso sin fecha alcanza solo si
+ * hay una marca de esas clases de entonces. No dice nada de una evaluación que se haya sumado.
  */
-export function terminadoQueVale(camino: string, m: Pick<TramoDelPlan, "id" | "terminados">): MarcaTerminado[] {
-  const desde = (x: MarcaTerminado, fecha: string) => Date.parse(x.fecha) >= Date.parse(fecha);
-  return terminadoLocal(camino, m.id).filter((x) => !(m.terminados ?? []).some((h) => h.tarde && mismo(x, h) && desde(x, h.hasta) && !(h.vuelta && desde(x, h.vuelta))));
+export function recuperarTerminado(m: TramoDelPlan, leer: LeerClase, marcas: MarcaTerminado[] = []): MarcaTerminado[] {
+  return (m.terminados ?? []).flatMap((h): MarcaTerminado[] => {
+    const pedidas = clasesDe(h), suya = marcas.find((x) => mismo(x, h));
+    const fechas = pedidas.flatMap((n) => {
+      const e = leer(m.ambito!, `${m.id}/${String(n).padStart(2, "0")}`), pasos = h.clases[n];
+      return pasos.length ? pasos.map((p) => (e?.completos.includes(p) ? ms(e.fechas[p] || suya?.fecha || "") : NaN)) : [NaN];
+    });
+    if (!m.ambito || !fechas.length || !fechas.every((f) => f < ms(h.hasta))) return [];
+    return [{ fecha: new Date(Math.max(...fechas)).toISOString(), clases: pedidas, programa: h.programa }];
+  });
 }
 
 /**
- * La marca de quien terminó lo que pedía antes de un cambio y no la tiene, por ejemplo porque lo hizo en dos dispositivos que se
- * juntaron después. Hace falta cada paso de los que se pedían, con su fecha, y que todas sean de antes de que el cambio saliera. Un paso sin
- * fecha no alcanza: no se supone nada. No dice nada de una evaluación que se haya sumado.
+ * Las marcas que aprueban: las guardadas, menos las de unas clases que ya habían dejado de pedirse ese día, y las que muestran los pasos.
+ * Las otras las guarda una pestaña que quedó abierta con la página vieja. No se borran.
  */
-export function recuperarTerminado(m: TramoDelPlan, leer: LeerClase): MarcaTerminado[] {
-  return (m.terminados ?? []).flatMap((h): MarcaTerminado[] => {
-    const pedidas = Object.keys(h.clases).map(Number).sort((a, b) => a - b);
-    const fechas = pedidas.flatMap((n) => {
-      const e = leer(m.ambito!, `${m.id}/${String(n).padStart(2, "0")}`), pasos = h.clases[n];
-      return pasos.length ? pasos.map((p) => Date.parse(e?.completos.includes(p) ? (e.fechas[p] ?? "") : "")) : [NaN];
-    });
-    if (!m.ambito || !fechas.length || !fechas.every((f) => f < Date.parse(h.hasta))) return [];
-    return [{ fecha: new Date(Math.max(...fechas)).toISOString(), clases: pedidas, programa: h.programa }];
-  });
+export function terminadoQueVale(camino: string, m: TramoDelPlan, leer: LeerClase): MarcaTerminado[] {
+  const marcas = terminadoLocal(camino, m.id), hs = m.terminados ?? [];
+  return hs.length ? juntarTerminado(marcas.filter((x) => deEntonces(x, hs)), recuperarTerminado(m, leer, marcas)) : marcas;
 }
 
 /** Guarda las que se pueden recuperar. Una guardada con fecha de antes no se toca. Lo llaman el camino, Mi avance y Evaluarte. */
 export function guardarRecuperado(camino: string, m: TramoDelPlan, leer: LeerClase): void {
   if (!m.terminados?.length) return;
   const ya = terminadoLocal(camino, m.id), clave = (x: MarcaTerminado) => `${x.clases.join()}|${x.programa.join()}`;
-  const nuevas = recuperarTerminado(m, leer).filter((x) => !ya.some((y) => clave(x) === clave(y) && Date.parse(y.fecha) <= Date.parse(x.fecha)));
+  const nuevas = recuperarTerminado({ ...m, terminados: m.terminados.filter((h) => h.hasta) }, leer, ya).filter((x) => !ya.some((y) => clave(x) === clave(y) && Date.parse(y.fecha) <= Date.parse(x.fecha)));
   if (!nuevas.length) return;
   try {
     localStorage.setItem(claveTerminado(camino, m.id), JSON.stringify({ marcas: juntarTerminado(ya, nuevas) }));

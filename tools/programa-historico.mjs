@@ -30,7 +30,7 @@ export function programasHistoricos(camino, tramo, archivo = process.env.PROGRAM
   return Object.hasOwn(todos, clave) ? todos[clave] : undefined;
 }
 
-const esFecha = (x) => /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?Z$/.test(x) && Number.isFinite(Date.parse(x));
+export const esFecha = (x) => /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?Z$/.test(x) && Number.isFinite(Date.parse(x));
 export function fechaPasada(opcion, x, ahora) {
   if (!esFecha(x)) throw new Error(`--${opcion} tiene que ser una fecha con hora en UTC, como 2026-12-27T04:42:03Z: ${x}`);
   if (Date.parse(x) > ahora) throw new Error(`--${opcion} no puede ser una fecha futura: ${x}`);

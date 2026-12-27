@@ -17,8 +17,8 @@ const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", "
 const RUTA = `${AMBITO}/tramos/${TRAMO}/`, CLAVE = `gufa:${AMBITO}:${TRAMO}/evaluacion`, MARCA = `${CLAVE}:aprobada`, CASOS = `${CLAVE}:intentos`;
 const AHORA = Date.now(), hace = (dias) => new Date(AHORA - dias * 86_400_000).toISOString();
 const TEXTOS = {
-  "": { historica: "Aprobado para vos · Se evaluaron las clases 1 a 7", explica: "Se corrigió un error: la página decía que esta evaluación cubría todo el tramo, pero cubría las clases 1 a 7. Tu aprobado sigue valiendo, y también lo que habilita. No tenés que volver a rendir nada para conservarlo. Las clases 8 a 15 no entraron en la evaluación.", clases: (r) => `Clases ${r}: aprobadas para vos.`, entero: "El tramo cuenta como aprobado para vos." },
-  "/en": { historica: "Passed for you · Classes 1 to 7 were assessed", explica: "A mistake was fixed: the page said this assessment covered the whole stage, but it covered classes 1 to 7. Your pass still counts, and so does everything it opens up. You don’t have to take anything again to keep it. Classes 8 to 15 weren’t part of the assessment.", clases: (r) => `Classes ${r.replace("a", "to")}: passed for you.`, entero: "The stage counts as passed for you." },
+  "": { nota: /^Esta evaluación cubre solo las clases 1 a 7: aprobarlas no aprueba el tramo entero\./, historica: "Aprobado para vos · Se evaluaron las clases 1 a 7", explica: "Se corrigió un error: la página decía que esta evaluación cubría todo el tramo, pero cubría las clases 1 a 7. Tu aprobado sigue valiendo, y también lo que habilita. No tenés que volver a rendir nada para conservarlo. Las clases 8 a 15 no entraron en la evaluación.", clases: (r) => `Clases ${r}: aprobadas para vos.`, entero: "El tramo cuenta como aprobado para vos." },
+  "/en": { nota: /^This assessment covers only classes 1 to 7:/, historica: "Passed for you · Classes 1 to 7 were assessed", explica: "A mistake was fixed: the page said this assessment covered the whole stage, but it covered classes 1 to 7. Your pass still counts, and so does everything it opens up. You don’t have to take anything again to keep it. Classes 8 to 15 weren’t part of the assessment.", clases: (r) => `Classes ${r.replace("a", "to")}: passed for you.`, entero: "The stage counts as passed for you." },
 };
 
 const tmp = mkdtempSync(join(raiz, "site", "dist-prueba-"));
@@ -44,7 +44,7 @@ try {
     for (const motor of process.argv[2] ? [{ chromium, webkit }[process.argv[2]]] : [chromium, webkit]) {
       const navegador = await motor.launch();
       try {
-        for (const pre of ["", "/en"]) await probar(navegador, base, pre, (nombre) => (sitio = sitios[nombre]), `${motor.name()} ${pre || "/es"}`);
+        for (const pre of ["", "/en"]) await probar(navegador, base, pre, (nombre) => (nombre ? (sitio = sitios[nombre]) : sitio === sitios.corregida), `${motor.name()} ${pre || "/es"}`);
       } finally {
         await navegador.close();
       }
@@ -71,7 +71,7 @@ async function probar(navegador, base, pre, publicar, donde) {
     return page;
   };
   /** Lo que se ve en la evaluación, el camino y Mi avance. */
-  const ver = async (page, caso, { evaluacion, ok, estado, explica = false, cerrado = !ok }) => {
+  const ver = async (page, caso, { evaluacion, ok, estado, explica = false, cerrado = !ok, conservaElTramo = explica }) => {
     const que = `${donde}, ${caso}`;
     await page.goto(`${base}${pre}/${RUTA}evaluarte/`);
     const caja = page.locator("#evaluarte-estado");
@@ -80,6 +80,10 @@ async function probar(navegador, base, pre, publicar, donde) {
     if (evaluacion instanceof RegExp) assert.match(dice, evaluacion, que);
     else assert.equal(dice, evaluacion, que);
     assert.equal(await caja.evaluate((x) => x.classList.contains("ok")), ok, `${que}: ${dice}`);
+    // La nota de que aprobar esas clases no aprueba el tramo: está si la evaluación no cubre todas, y no la ve quien ya lo tiene aprobado.
+    const nota = page.locator("#regla .gufa-tramo"), hay = await nota.count();
+    if (hay) assert.match(await nota.textContent(), t.nota, que);
+    assert.equal(hay === 1 && (await nota.isVisible()), publicar() && !conservaElTramo, `${que}: la nota`);
     await page.goto(`${base}${pre}/mi-avance/`);
     await page.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
     const cuadro = page.locator(`.gufa-cuadro[data-id="${TRAMO}"]`).first(), etiqueta = await cuadro.getAttribute("aria-label");
@@ -184,7 +188,7 @@ async function probar(navegador, base, pre, publicar, donde) {
     const datos = { [MARCA]: { marcas: [{ fecha: hace(8), ...(prueba ? { prueba } : {}) }] } }, p = await abrir(datos);
     for (const cual of ["corregida", "ampliada"]) {
       publicar(cual);
-      const lista = await ver(p, `${caso}, ${cual}`, { evaluacion: t.entero, ok: true, estado: "aprobada" });
+      const lista = await ver(p, `${caso}, ${cual}`, { evaluacion: t.entero, ok: true, estado: "aprobada", conservaElTramo: true });
       assert.ok(!/1 (a|to) (7|15)/.test(lista), `${donde}, ${caso}: ${lista}`);
       assert.deepEqual(await leer(p), datos);
     }

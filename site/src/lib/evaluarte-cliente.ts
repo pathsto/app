@@ -196,6 +196,9 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       estado.replaceChildren(p, ul);
     }
     estado.classList.toggle("ok", listo);
+    // Que aprobar esas clases no aprueba el tramo no vale para quien ya lo tiene aprobado.
+    const nota = raiz.querySelector<HTMLElement>("#regla .gufa-tramo");
+    if (nota) nota.hidden = !!historica;
     const intro = raiz.querySelector("#regla-intro");
     if (intro) intro.textContent = t(porClases ? "evaluarte.regla.introOpcional" : "evaluarte.regla.intro");
     // Quien ya aprobó lo ve primero, debajo del título; lo que falta va después de lo que se pide. Si pasa con la página

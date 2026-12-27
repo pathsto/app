@@ -8,6 +8,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validarContenido } from "./validar.mjs";
 import { caminoConAgentes, HASTA_7, LAS_15 } from "./fixtures/seguridad-agentes.mjs";
+import { alcanceSinDecir } from "./verdadero-falso.mjs";
 import { carreras, configuradas, bases, basesConfiguradas, leerBases, faltaBase, raiz } from "./carrera.mjs";
 
 const tools = dirname(fileURLToPath(import.meta.url));
@@ -556,7 +557,7 @@ test("una evaluación puede cubrir un tramo de clases del plan, y avisa si nombr
     const tramo = validarContenido(dir);
     assert.deepEqual(tramo.errores, []);
     assert.ok(!tramo.avisos.some((a) => /nombra en clases todas/.test(a)), tramo.avisos.join("\n"));
-    editar(dir, "materias/leer/materia.json", (m) => ((m.evaluacion.clases = [1, 2]), m));
+    editar(dir, "materias/leer/materia.json", (m) => (m.clases.pop(), m));
     const todas = validarContenido(dir);
     assert.deepEqual(todas.errores, []);
     assert.ok(todas.avisos.some((a) => /la evaluación nombra en clases todas las del plan; sin clases cubre la materia entera$/.test(a)), todas.avisos.join("\n"));
@@ -577,12 +578,64 @@ test("un tramo cuya evaluación dijo cubrir de más tiene que decir siempre sus 
     editar(dir, "tramos/seguridad-agentes/tramo.json", (m) => { delete m.evaluacion.clases; return m; });
     const { errores } = validarContenido(dir);
     assert.ok(errores.length === 1 && SIN.test(errores[0]), errores.join("\n"));
+    // Con clases sin publicar que ningún criterio nombra sale ese solo error, y no también el de alcanceSinDecir.
+    const tramo = join(dir, "tramos/seguridad-agentes/tramo.json"), antes = readFileSync(tramo, "utf8");
+    editar(dir, "tramos/seguridad-agentes/tramo.json", (m) => {
+      for (const c of m.clases.slice(7)) delete c.carpeta;
+      for (const c of m.evaluacion.verdadero_falso.criterios) c.clases = c.clases.filter((n) => n <= 7);
+      return m;
+    });
+    const { errores: conFaltantes } = validarContenido(dir);
+    assert.ok(conFaltantes.filter((e) => /"?clases"? cu[aá]les cubre|no dice qué clases cubre/.test(e)).length === 1 && conFaltantes.some((e) => SIN.test(e)), conFaltantes.join("\n"));
+    writeFileSync(tramo, antes);
     // En otro camino, el mismo tramo no lo necesita.
     editar(dir, "camino.json", (c) => ({ ...c, id: "otro" }));
     assert.deepEqual(validarContenido(dir).errores, []);
   } finally {
     rmSync(dir, { recursive: true });
   }
+});
+
+/** La materia de ejemplo con las clases que dice cada criterio y otras en el plan, publicadas o no. */
+const conAlcance = (porCriterio, otras, clases) => enMateriaBase((m) => {
+  m.evaluacion.verdadero_falso.criterios.forEach((c, i) => { if (porCriterio[i]) c.clases = porCriterio[i]; else delete c.clases; });
+  m.clases.push(...otras.map((mas, i) => ({ numero: i + 2, titulo: "Otra clase", practica: "Algo para practicar", ...mas })));
+  if (clases) m.evaluacion.clases = clases;
+});
+const SIN_DECIR = /la evaluación no dice qué clases cubre/, SOBRA = /la evaluación nombra en clases todas las del plan/;
+for (const [nombre, cambiar, esperado] of [
+  ["los criterios son de lo publicado y falta el resto del plan", conAlcance([[1], [1]], [{}, {}]), /ningún criterio del verdadero o falso nombra las clases 2, 3, que no están publicadas\. Agregá en evaluacion "clases"/],
+  ["falta publicar solo el repaso", conAlcance([[1], [1]], [{}]), /nombra la clase 2, que no está publicada\. /],
+  ["dice las que cubre", conAlcance([[1], [1]], [{}, {}], [1])],
+  ["dice que es para el tramo entero: tampoco avisa que sobra", conAlcance([[1], [1]], [{}], [1, 2])],
+  ["un criterio espera una clase sin publicar: hay práctica", conAlcance([[1], [2]], [{}, {}])],
+  ["un criterio no dice sus clases: no se sabe", conAlcance([[1], null], [{}])],
+  ["un criterio con la lista de clases vacía: tampoco se sabe", conAlcance([[1], []], [{}])],
+  ["la prueba no declara criterios", (dir) => { conAlcance([[1], [1]], [{}])(dir); enMateriaBase((m) => { m.evaluacion.verdadero_falso.criterios = []; })(dir); }],
+  ["lo que falta es esencial", conAlcance([[1], [1]], [{ nivel: "esencial" }]), /nombra la clase 2, que no está publicada\. /],
+  ["lo que falta es para profundizar", conAlcance([[1], [1]], [{ nivel: "profundizar" }])],
+]) {
+  test(`qué clases cubre la evaluación: ${nombre}`, () => {
+    const dir = copiaBase();
+    try {
+      cambiar(dir);
+      const { errores, avisos } = validarContenido(dir);
+      if (esperado) assert.ok(errores.length === 1 && esperado.test(errores[0]), errores.join("\n"));
+      else assert.deepEqual(errores, []);
+      assert.ok(!avisos.some((a) => SOBRA.test(a)), avisos.join("\n"));
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+}
+
+test("qué clases cubre la evaluación: un repaso ya publicado no necesita criterio", () => {
+  const materia = { clases: [1, 2].map((numero) => ({ numero, carpeta: `0${numero}-x` })), evaluacion: { verdadero_falso: { criterios: [{ prefijo: "vf-a", clases: [1] }] } } };
+  assert.deepEqual(alcanceSinDecir(materia), []);
+  delete materia.clases[1].carpeta;
+  assert.deepEqual(alcanceSinDecir(materia), [2]);
+  materia.clases.forEach((c) => delete c.carpeta);
+  assert.deepEqual(alcanceSinDecir(materia), [], "sin ninguna clase publicada, la evaluación espera a las suyas");
 });
 
 for (const [nombre, romper, esperado] of [

@@ -74,6 +74,7 @@ test("con una aprobación de más clases, pero no de todas, dice esas: con la ev
   assert.deepEqual(evaluadasConHistorica(con(suya, { ...hasta10, sinCubre: true })), { clases: h.clases, corregida: true }, "una sin comprobar no suma");
   assert.deepEqual(evaluadasConHistorica(con({ fecha }, { fecha, clases: h.clases })), { clases: h.clases, corregida: false }, "la histórica no dice qué se evaluó y la otra sí");
   assert.equal(evaluadasConHistorica(con(hasta10)), undefined);
+  for (const dos of [[hasta10, { fecha, clases: deLas(12) }], [{ fecha, clases: deLas(12) }, hasta10]]) assert.deepEqual(evaluadasConHistorica(con(suya, ...dos)).clases, deLas(12), "de dos, la que más cubre");
   for (const [n, supera] of [[10, true], [15, false]]) {
     assert.equal(superaLaHistorica(regla(deLas(n)), con(suya, hasta10)), supera, `1 a ${n}`);
     const sa = avance(regla(deLas(n)), con(suya, hasta10)).get("sa");

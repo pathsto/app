@@ -551,6 +551,42 @@
       "desmarcar": "Unmark",
       "desmarcado": "It is no longer marked.",
       "guardadoLocal": "Saved in this browser."
+    },
+    "asistente": {
+      "nota": "This is for practice: you don’t need it to pass the {{tramo}} or to move on.",
+      "archivos": "Working files",
+      "archivosNota": "Read the instructions before opening them: one may be for later on.",
+      "validar": {
+        "titulo": "Check your solution (optional)",
+        "alternativa": "You can check it with your assistant, or compare it with the solution yourself, further down.",
+        "instrucciones": "When you finish, copy this text and paste it into a new chat with your assistant. The site doesn’t send it anywhere. The answer may be wrong: check one case for each objective yourself. If it doesn’t ask for your work, it may not have read the whole text.",
+        "aviso": "Don’t paste personal data or secrets.",
+        "rotulo": "Text to paste into the chat",
+        "copiar": "Copy the text",
+        "copiado": "Copied. Paste it into a new chat with your assistant.",
+        "noCopiado": "Couldn’t copy: select the text in the box and copy it by hand."
+      },
+      "comparar": {
+        "titulo": "Compare your solution",
+        "alcanza": "This is also enough to check your work without an assistant.",
+        "ver": "I’ve tried it: show the results and the solution"
+      },
+      "preguntas": {
+        "titulo": "More questions (optional)",
+        "nota": "They’re for you: nothing is saved.",
+        "ver": "Show the answer",
+        "respuesta": "The answer is “{opcion}”."
+      },
+      "logrado": {
+        "titulo": "Did you do it?",
+        "texto": "Mark it when every objective is met and you’ve checked one case for each. If you did the shorter version, only that version’s objectives count. It’s your call. It doesn’t change whether the {{tramo}} is passed.",
+        "marcar": "I did it",
+        "hecho": "You marked it as done on {fecha}.",
+        "desmarcar": "Unmark",
+        "guardado": "Saved in this browser.",
+        "desmarcado": "It is no longer marked.",
+        "noGuardado": "This browser doesn’t allow saving: the change lasts until you close or reload the page."
+      }
     }
   },
   "correl": {

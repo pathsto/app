@@ -145,6 +145,25 @@ export function erroresDePreguntas(ruta, { preguntas }) {
   return errores;
 }
 
+/**
+ * Los errores de una traducción de las preguntas que no tiene los mismos ids que el original, en cualquier orden: el sitio mostraría
+ * esa pregunta en el idioma original, sin decirlo. También en un borrador. Que falte el archivo entero, o que no se pueda leer, lo miran
+ * las traducciones.
+ */
+export function erroresDeIds(dir, { preguntas }, idiomas) {
+  const suyos = [...new Set(preguntas.map((q) => q.id))];
+  return idiomas.flatMap((idioma) => {
+    const ruta = join(dir, parEn(PREGUNTAS, idioma));
+    let otra;
+    try { otra = JSON.parse(readFileSync(ruta, "utf8")); } catch { return []; }
+    if (!esObjeto(otra) || (otra.preguntas !== undefined && !esObjeto(otra.preguntas))) return [];
+    const ids = Object.keys(otra.preguntas ?? {}), faltan = suyos.filter((id) => !ids.includes(id)), ajenos = ids.filter((id) => !suyos.includes(id));
+    if (!faltan.length && !ajenos.length) return [];
+    return [`${ruta}: no tiene las mismas preguntas que ${PREGUNTAS}${faltan.length ? `; faltan los ids ${faltan.join(", ")}` : ""}${ajenos.length ? `; no son del original los ids ${ajenos.join(", ")}` : ""}`];
+  });
+}
+const esObjeto = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+
 /** Los errores de las traducciones de un desafío con asistente ya publicado: en un borrador, lo mismo es un aviso. archivos: los de estadoTraducciones. */
 export const erroresDeTraduccion = (dir, archivos, idioma) =>
   archivos.flatMap((a) => {

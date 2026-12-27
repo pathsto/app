@@ -1,12 +1,13 @@
 // El contrato de los desafíos que se validan con un asistente (docs/formato.md), sobre una copia de la carrera de ejemplo.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { raiz } from "./carrera.mjs";
 import { archivosParaBajar, conAsistente, TOPE_VALIDADOR } from "./desafios.mjs";
-import { DESAFIO, desafioConAsistente, pregunta } from "./fixtures/desafio-asistente.mjs";
+import { DESAFIO, desafioConAsistente, enIngles, pregunta } from "./fixtures/desafio-asistente.mjs";
 import { validarContenido } from "./validar.mjs";
 import { juntar } from "../site/src/lib/llevar.ts";
 import { nuevoLogrado, ultimoLogrado } from "../site/src/lib/logrado.ts";
@@ -94,7 +95,7 @@ test("lo que falta o quedó viejo en inglés: un aviso en un borrador, un error 
   for (const [cambiar, error] of [
     [(x) => x.json("desafio.en.json", (d) => { delete d.objetivos; }), /desafio\.json: el inglés está incompleto/],
     [(x) => x.json("desafio.en.json", (d) => { d.titulo = " "; }), /desafio\.json: el inglés está incompleto/],
-    [(x) => x.preguntas([pregunta("una")]), /autoevaluacion\.json: el inglés está incompleto/],
+    [(x) => x.preguntas([pregunta("una")], { una: {} }), /autoevaluacion\.json: el inglés está incompleto/],
   ]) {
     assert.deepEqual(validar(t, cambiar).errores, []);
     const { errores } = validar(t, (x) => { cambiar(x); publicado(x); });
@@ -109,6 +110,49 @@ test("lo que falta o quedó viejo en inglés: un aviso en un borrador, un error 
     const { errores } = validar(t, (x) => { cambiar(x); publicado(x); });
     assert.equal(errores.length, 1, errores.join("\n"));
     assert.match(errores[0], error);
+  }
+});
+
+test("las preguntas en los dos idiomas tienen los mismos ids, también en un borrador", (t) => {
+  const tres = ["una", "dos", "tres"].map((id) => pregunta(id)), con = (...ids) => (x) => x.preguntas(tres, Object.fromEntries(ids.map((id) => [id, enIngles])));
+  for (const estado of ["borrador", "revisada", "publicada"]) {
+    const errores = (cambiar) => validar(t, (x) => { cambiar(x); x.json("desafio.json", (d) => { d.estado = estado; }); }).errores;
+    assert.deepEqual(errores(con("una", "dos", "tres")), [], estado);
+    assert.deepEqual(errores(con("tres", "una", "dos")), [], `${estado}: el orden no importa`);
+    for (const [ids, dice] of [
+      [["una", "dos"], "faltan los ids tres"],
+      [["una", "dos", "tres", "cuatro"], "no son del original los ids cuatro"],
+      [["una", "dos", "otra"], "faltan los ids tres; no son del original los ids otra"],
+      [[], "faltan los ids una, dos, tres"],
+    ]) {
+      const suyos = errores(con(...ids)).filter((e) => e.includes("no tiene las mismas preguntas"));
+      assert.deepEqual(suyos, [`${D}/autoevaluacion.en.json: no tiene las mismas preguntas que autoevaluacion.json; ${dice}`], estado);
+    }
+  }
+  assert.match(validar(t, (x) => { con("una")(x); x.json("autoevaluacion.en.json", (d) => { delete d.preguntas; }); }).errores.join(), /faltan los ids una, dos, tres/, "sin ninguna pregunta");
+  // Sin uno de los dos archivos, o sin ninguno, todo sigue como estaba. Si no se puede leer, el error es ese y uno solo.
+  assert.deepEqual(validar(t, (x) => { con("una")(x); x.borrar("autoevaluacion.en.json"); }).errores, []);
+  assert.deepEqual(validar(t, (x) => { con("una")(x); x.borrar("autoevaluacion.json"); }).errores, []);
+  assert.deepEqual(validar(t).errores, []);
+  for (const mal of ["{", '{"original":"x","preguntas":[]}']) {
+    const { errores } = validar(t, (x) => { con("una")(x); x.escribir("autoevaluacion.en.json", mal); });
+    assert.deepEqual([errores.length, /mismas preguntas/.test(errores.join())], [1, false], errores.join("\n"));
+  }
+});
+
+test("el comando sale con error si los ids no son los mismos, y no dice que el contenido es válido", (t) => {
+  const correr = (...ids) => {
+    const dir = mkdtempSync(join(tmpdir(), "gufa-desafio-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    desafioConAsistente(dir).preguntas([pregunta("una"), pregunta("dos")], Object.fromEntries(ids.map((id) => [id, enIngles])));
+    return spawnSync(process.execPath, [join(raiz, "tools/validar.mjs"), dir], { env: { ...process.env, CAPSULAS: "", ATAJOS: "" }, encoding: "utf8" });
+  };
+  const bien = correr("dos", "una");
+  assert.deepEqual([bien.status, /Contenido válido/.test(bien.stdout)], [0, true], bien.stderr);
+  for (const ids of [["una"], ["una", "dos", "tres"], ["una", "tres"]]) {
+    const { status, stdout, stderr } = correr(...ids);
+    assert.deepEqual([status, /Contenido válido/.test(stdout + stderr)], [1, false], ids.join());
+    assert.match(stderr, /error: .*autoevaluacion\.en\.json: no tiene las mismas preguntas que autoevaluacion\.json; /);
   }
 });
 

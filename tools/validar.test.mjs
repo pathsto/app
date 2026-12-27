@@ -62,6 +62,16 @@ test("avisa si una clase requiere otra que no existe, también en la base", () =
   writeFileSync(suTramo, "{");
   assert.deepEqual(conBase().map((a) => a.split(" requiere ")[1]), ["resumir/01, y esa clase no existe"]);
   writeFileSync(suTramo, entero);
+  // Una base sin tramos en su plan: el error es ese, y no que se caiga.
+  const suPlan = join(base, "base.json"), plan = readFileSync(suPlan, "utf8");
+  editar(base, "base.json", ({ materias: _, ...b }) => b);
+  assert.deepEqual(conBase(), []);
+  writeFileSync(suPlan, plan);
+  // De un tramo propio que no se puede leer tampoco se sabe qué clases tiene.
+  con(["medir/77"]);
+  assert.equal(conBase().length, 1);
+  editar(dir, "tramos/medir/tramo.json", ({ titulo: _, ...t }) => t);
+  assert.deepEqual(conBase(), []);
   rmSync(dir, { recursive: true });
   const deBase = JSON.parse(readFileSync(join(base, "materias/leer/materia.json"), "utf8")).clases.find((c) => c.carpeta);
   editar(base, `materias/leer/clases/${deBase.carpeta}/clase.json`, (c) => ({ ...c, requiere: ["leer/99", "contar/01"] }));

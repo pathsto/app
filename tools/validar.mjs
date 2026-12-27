@@ -193,7 +193,7 @@ function nivelesDeComunes(carrera, basesDisponibles, errores) {
 /** Los ids de las clases del plan de un tramo común: ninguna si está solo en el plan de la base. null si no se sabe, y de eso avisan otros controles. */
 function clasesDeComun(m, basesDisponibles) {
   const base = basesDisponibles.find((x) => x.repo === m.desde);
-  if (!base?.base.materias.some((x) => x.id === m.id)) return null;
+  if (!base?.base.materias?.some((x) => x.id === m.id)) return null;
   const ruta = rutaTramo(dirTramo(base.dir, m.id));
   if (!existsSync(ruta)) return new Set();
   try {

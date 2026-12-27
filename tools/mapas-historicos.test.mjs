@@ -58,7 +58,8 @@ test("al sumar el mapa, lo guardado se conserva y la prueba vieja dice que cubr�
     // Sin el mapa no se sabe que la prueba vieja cubría menos. Con el mapa falta también la de hoy, y no se guarda un aprobado nuevo.
     if (aviso && con.falta.length) assert.deepEqual([con.falta[0], con.nuevas], ["verdadero-falso", null], que);
     else assert.deepEqual([con.estado, con.falta, con.nuevas], [sin.estado, sin.falta, sin.nuevas], `${que}: igual que sin el mapa`);
-    assert.deepEqual([sin.aviso, con.aviso], [undefined, aviso], `${que}: el aviso`);
+    // Sin el mapa lo dice solo si una aprobación guardada nombra las clases y la prueba no cuenta para la de hoy.
+    assert.deepEqual([sin.aviso, con.aviso], [datos.marcas?.[0].clases && estado === "en-curso" ? aviso : undefined, aviso], `${que}: el aviso`);
   }
 });
 

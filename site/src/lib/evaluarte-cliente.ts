@@ -72,7 +72,7 @@ export function evaluacionLocal(ambito: string, materia: string, regla?: ReglaEv
   if (!pide) return datosDe(vf, lista, aprobadas);
   const nuevas = marcasConVersiones(pide, vf, lista, aprobadas, registrosLocales(ambito, materia));
   if (nuevas && regla) escribir(clave, { marcas: nuevas });
-  return datosDeHoy(pide, vf, lista, nuevas ?? aprobadas, avisoDePrueba(pide, vf, nuevas ?? aprobadas));
+  return datosDeHoy(pide, vf, lista, nuevas ?? aprobadas, avisoDePrueba(pide, vf, nuevas ?? aprobadas, lista));
 }
 
 /**
@@ -93,7 +93,7 @@ function evaluacionAcotada(historico: AlcanceHistorico, clave: string | null, re
   if (clave && nuevas.length) escribir(clave, { marcas: juntarMarcas(guardado.aprobadas, nuevas) });
   const aprobadas = [...leido.aprobadas, ...nuevas];
   // La prueba de una aprobación que dice «todo», o que no dice nada, es de la lista de entonces, como los intentos.
-  const avisoPrueba = avisoDePrueba(regla, leido.vf, aprobadas.map((m) => (m.prueba && !Array.isArray(m.prueba.cubre) ? { ...m, prueba: { ...m.prueba, cubre: historico.clases } } : m)));
+  const avisoPrueba = avisoDePrueba(regla, leido.vf, aprobadas.map((m) => (m.prueba && !Array.isArray(m.prueba.cubre) ? { ...m, prueba: { ...m.prueba, cubre: historico.clases } } : m)), leido.intentos);
   return datosDeHoy(regla, leido.vf, leido.intentos, aprobadas, avisoPrueba);
 }
 

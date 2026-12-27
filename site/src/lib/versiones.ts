@@ -236,8 +236,9 @@ export type AvisoPrueba = { tipo: "anterior"; clases: number[] } | { tipo: "mas"
  * El aviso, si aprobó la prueba y ninguna de las que aprobó mide lo mismo que la de hoy. Aprobar la de hoy lo saca. Si
  * todas las versiones posibles miden lo de hoy y solo cambia el mínimo, no hay duda.
  */
-export function avisoDePrueba(r: ReglaEvaluacion | undefined, vf: Intento[], aprobadas: MarcaAprobada[]): AvisoPrueba | undefined {
+export function avisoDePrueba(r: ReglaEvaluacion | undefined, vf: Intento[], aprobadas: MarcaAprobada[], intentos: IntentoLista[] = []): AvisoPrueba | undefined {
   const p = r?.posiciones, hoy = p?.versiones.at(-1);
+  if (r?.verdaderoFalso && !p?.versiones.length) return avisoSinVersiones(r, vf, aprobadas, intentos);
   if (!p || !hoy?.prueba) return undefined;
   const pruebas: Partial<Prueba>[] = [...vf.filter((i) => i?.aprobado), ...aprobadas.flatMap((m) => (m.prueba ? [m.prueba] : []))];
   if (!pruebas.length) return undefined;
@@ -254,6 +255,14 @@ export function avisoDePrueba(r: ReglaEvaluacion | undefined, vf: Intento[], apr
   }
   if (mas) return { tipo: "mas" };
   return duda || !anterior ? { tipo: "desconocida" } : { tipo: "anterior", clases: anterior.prueba!.clases ?? [] };
+}
+
+/** Lo mismo sin versiones: si ninguna de las que aprobó cuenta para la de hoy, qué clases dice la última que cubría, o que no se sabe. */
+function avisoSinVersiones(r: ReglaEvaluacion, vf: Intento[], aprobadas: MarcaAprobada[], intentos: IntentoLista[]): AvisoPrueba | undefined {
+  const suyas = [...vf.filter((i) => i?.aprobado), ...aprobadas.flatMap((m) => (m.prueba ? [{ ...m.prueba, ...(m.clases ? { cubre: m.clases } : {}), aprobado: true } as Intento] : []))];
+  if (!suyas.length || loQueCuenta(r, [...vf, ...suyas], intentos, aprobadas).vf.some((i) => i.aprobado)) return undefined;
+  const ultima = suyas.filter((i) => Array.isArray(i.cubre)).sort((a, b) => Date.parse(b.fecha) - Date.parse(a.fecha))[0];
+  return ultima ? { tipo: "anterior", clases: ultima.cubre as number[] } : { tipo: "desconocida" };
 }
 
 /** Lo que mira la regla de hoy: los intentos que cuentan para ella (loQueCuenta), y si había otros que no. */

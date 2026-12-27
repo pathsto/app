@@ -100,7 +100,9 @@ Un tramo puede tener un kit que cubre solo algunas clases, por ejemplo las de la
 - En Mi avance, el detalle del tramo empieza con «Clases 1 a 7: aprobadas para vos.» o dice qué falta para aprobarlas, como lista.
 - El tramo entero cuenta como aprobado para vos (con el tilde, y desbloquea sus correlativas) cuando además terminó las demás clases del programa que no son para profundizar, todas publicadas y con todos sus pasos, como en un tramo sin evaluación. Las clases del tramo no hace falta terminarlas.
 - Las clases se nombran en rangos: «Clases 1 a 7», «Clase 4», «Clases 1 a 3 y 5». Lo arma `textoTramo` de `site/src/lib/aprobacion.ts`; el cálculo está en `avanceDeCarrera` de `site/src/lib/avance.ts`.
-- Si `clases` nombra todas las del plan, es como no tenerlo: el validador avisa.
+- Si `clases` nombra todas las del plan, el sitio hace lo mismo que sin `clases`. Con todo publicado, sobra y el validador lo avisa.
+
+Sin `clases`, la evaluación cubre el tramo entero. El validador da error si no están y todo hace pensar que faltan: todos los criterios dicen sus clases, todas esas están publicadas y al plan le quedan clases sin publicar, que no son para profundizar y que ningún criterio nombra. Se arregla con las clases que cubre. Si de verdad es para el tramo entero, por ejemplo porque solo falta publicar un repaso, van todas las del plan.
 
 ## Los casos (`casos.md`)
 

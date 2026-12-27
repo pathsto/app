@@ -306,7 +306,7 @@ async function reglas({ page, ir, caso, avance, hecha, casilla, pasos }) {
   for (const ocultar of [true, false]) {
     await elegir("niveles", ocultar);
     for (const [tramo, clases] of [["mixto-examen", ["1", "3"]], ["parcial", ["2"]], ["sin-nivel", ["1", "2"]], ["examen", ["1"]]]) {
-      await ir(`niveles/tramos/${tramo}/evaluacion/`);
+      await ir(`niveles/tramos/${tramo}/evaluacion/?completa`); // a parcial le falta publicar una clase
       await page.waitForFunction(() => document.querySelector(".gufa-vf-afirmacion:not([hidden])"));
       const { banco, intento } = await page.evaluate(() => {
         const de = (sel) => [...document.querySelectorAll(sel)].map((li) => ({ id: li.dataset.id, clase: li.dataset.clase, criterio: li.dataset.criterio }));

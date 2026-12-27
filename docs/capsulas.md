@@ -21,7 +21,7 @@ También puede vivir un solo atajo en un repo con `capsulas.json` en la raíz. E
 
 Para probar ambos formatos sin cambiar la configuración, usá `ATAJOS=../atajos,../curso-corto,../otro-curso`. La variable reemplaza la lista configurada. Vacía omite los atajos. Con caminos sueltos y sin esa variable se omiten también.
 
-Para rearmar el sitio al publicar, copiá en `pathsto/atajos` el workflow `.github/workflows/avisar-al-sitio.yml` de `pathsto/capsulas-pensamiento` y configurá el aviso para esperar a que pase el workflow «Validar atajos». Habilitá el secreto de organización `PATHSTO_DEPLOY_HOOK` para el repo. El workflow debe hacer POST solo al pasar las validaciones del último commit de `main`. Los detalles están en [Cloudflare](cloudflare.md).
+Para que el sitio se rearme al publicar, el repo tiene que avisar cuando un push a `main` pasa sus validaciones. `pathsto/atajos` ya lo hace. Qué usa cada repo y cómo dar de alta uno nuevo está en [Cloudflare](cloudflare.md#dar-de-alta-un-repo-nuevo).
 
 ### Lectura continua por unidad (piloto de atajos)
 

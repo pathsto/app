@@ -96,7 +96,7 @@ Una vez que el aviso llegó a correr, relanzar no manda otro, haya terminado bie
 
 En los otros cinco repos es distinto:
 
-- **Si falló la validación** por algo pasajero, relanzá la validación y no el aviso: al pasar, avisa si ese commit sigue siendo el último de `main`. Si es un error del contenido, arreglalo con otro commit. En `capsulas-pensamiento` es la misma corrida, y avisa aunque haya entrado otro commit.
+- **Si falló la validación** por algo pasajero, relanzá la validación y no el aviso: al pasar, avisa si ese commit sigue siendo el último de `main`. Si es un error del contenido, arreglalo con otro commit. En `capsulas-pensamiento` es la misma corrida, y avisa aunque haya entrado otro commit: se publica el `main` de ese momento, no el commit que relanzaste.
 - **Si falló el aviso**, ya reintentó solo hasta tres veces (`curl --retry 3`), y relanzar «Avisar al sitio» sí manda otro. En `atajos`, `shortcuts_langchain` y `shortcuts_agent_evals`, que no tienen botón, esa es la forma de repetirlo; si ese commit ya no es el último de `main`, no avisa.
 - **Si falta el secreto**, esos tres terminan en rojo, con «Falta PATHSTO_DEPLOY_HOOK». `working-with-agents` y `capsulas-pensamiento` terminan en verde, con la advertencia.
 
@@ -115,7 +115,10 @@ Un aviso de más no rompe nada: si hay un armado en cola o arrancando, Cloudflar
 
 El botón no mira si las validaciones pasaron (en `capsulas-pensamiento`, vuelve a leer los JSON y nada más): pide armar con lo que haya en `main`. Antes de usarlo:
 
-1. **Las validaciones del último commit de `main` están en verde.** Si siguen corriendo, esperá: el aviso sale solo. Si fallaron, primero se arreglan.
+1. **Las validaciones del último commit de `main` están en verde.** Si siguen corriendo, esperá: el aviso sale solo. Si fallaron, primero se arreglan. Un aviso fallido también puede dejar la corrida en rojo con las pruebas en verde, así que mirá adentro:
+   - **En `base` y `ciberseguridad`**, los trabajos de «Validación». Tienen que estar en verde «Lista de desafíos» y «JSON, plan de la base y lista de laboratorios» (en `ciberseguridad`, «JSON y lista de laboratorios»), y también cada laboratorio y cada desafío, o salteados si no hay ninguno. Si se cumple y lo único en rojo es «Rearmar pathsto.org / Aviso a Cloudflare», las pruebas pasaron y falló el aviso.
+   - **En `capsulas-pensamiento`**, los pasos del trabajo «JSON y rearmar pathsto.org». Si «Leer todos los JSON» está en verde y lo rojo es «POST al Deploy Hook», falló el aviso.
+   - **En los otros cuatro**, el aviso es otra corrida, «Avisar al sitio»: alcanza con que esté en verde la de validación («Contenido», «Validar atajos» o «Validar atajo»).
 2. **`version.json` todavía no trae ese commit.** Compará los dos (acá, para `base`):
 
    ```sh
@@ -140,7 +143,13 @@ El repo tiene que ser público: el armado lo clona sin credenciales.
 
 1. **Los workflows.** Copiá de `pathsto/base` `.github/workflows/validacion.yml` y `.github/workflows/avisar-al-sitio.yml`, y adaptalos:
    - Cambiá `pathsto/base` por el repo nuevo en los dos `if:` que lo nombran, uno en cada archivo. Si queda el de antes, el aviso se saltea siempre.
-   - Dejá las validaciones que el repo necesita. `validacion.yml` llama a scripts de `.github/` (`validar-base.mjs`, `probar-lab.sh`, `listar-desafios.sh`, `probar-desafio.sh`): copiá los que uses y sacá los trabajos y pasos de los otros. `validar-base.mjs` sirve solo para una base; para un camino, mirá `validar-camino.mjs`, en `working-with-agents`; para un atajo, los pasos de `validar.yml`, en `shortcuts_agent_evals`.
+   - Dejá las validaciones que el repo necesita. `validacion.yml` llama a scripts de `.github/` (`validar-base.mjs`, `probar-lab.sh`, `listar-desafios.sh`, `probar-desafio.sh`): copiá los que uses y sacá los trabajos y pasos de los otros. `validar-base.mjs` sirve solo para una base; para un camino, mirá `validar-camino.mjs`, en `working-with-agents`.
+   - Para un atajo solo en su repo, con `capsulas.json` en la raíz, partí del trabajo `formato` de `validar.yml`, en `shortcuts_langchain`, y de su `herramientas/validar.mjs`. Hay que adaptar:
+     - en `herramientas/validar.mjs`, el nombre del repo (`pathsto/shortcuts_langchain`): si queda el de antes, falla siempre;
+     - ahí mismo, las reglas de ese curso que el tuyo no siga: licencia CC-BY-SA-4.0, español e inglés con las traducciones al día, y 2 o 3 minutos y una sola pregunta por cápsula;
+     - en el trabajo, el commit de `pathsto/app` con que se valida (`ref:`): poné uno actual.
+
+     El trabajo `proyecto` del mismo archivo prueba el código de ese curso: no lo copies.
    - Cada trabajo de validación va en `needs:` de `avisar` y también en su `if:`, con `result == 'success'`. Si usa una matriz que puede quedar vacía, aceptá `skipped` solo con la lista en `[]`, como hacen los dos que ya están. Si sacás un trabajo, sacalo de los dos lugares: si queda en uno, el workflow no es válido o el aviso se saltea siempre.
    - No cambies los nombres «Rearmar pathsto.org» y «Aviso a Cloudflare»: al relanzar, el aviso se busca a sí mismo por ellos.
 2. **El secreto.** En GitHub, organización `pathsto` → **Settings** → **Secrets and variables** → **Actions** → `PATHSTO_DEPLOY_HOOK`, sumá el repo a **Repository access**. No hace falta volver a cargar el valor. Hacelo antes del primer push a `main` con el workflow.

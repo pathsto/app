@@ -42,6 +42,8 @@ export interface Aparte {
   clave: string;
   de: "otro" | "lista";
   vaciada: boolean;
+  /** Si es lo que había en la lista, el id de lo que se recuperó en su lugar. */
+  por?: string;
   borrador: Borrador;
 }
 
@@ -131,7 +133,7 @@ function propias(avance: Avance, l: Lista) {
     const m = RE_PROPIA.exec(k);
     if (!m || m[1] !== l.base || m[3] !== l.version) continue;
     const v = objeto(leer(texto));
-    if (m[2] === "aparte") apartes.push({ clave: k, de: v.de === "lista" ? "lista" : "otro", vaciada: v.vaciada === true, borrador: leerBorrador(v.borrador) });
+    if (m[2] === "aparte") apartes.push({ clave: k, de: v.de === "lista" ? "lista" : "otro", vaciada: v.vaciada === true, ...(typeof v.por === "string" ? { por: v.por } : {}), borrador: leerBorrador(v.borrador) });
     else if (typeof v.huella === "string") {
       const x = { huella: v.huella, ...(typeof v.id === "string" ? { id: v.id, ediciones: cuentas(v.ediciones) } : {}), ...(v.por === "intento" || v.por === "cambio" ? { por: v.por as Vaciado["por"] } : {}) };
       if (m[2] === "vaciado") vaciados.set(m[4], x);
@@ -364,14 +366,17 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
      * cosa: si se recupera lo mismo en dos dispositivos, es el mismo borrador.
      */
     recuperar(a: Aparte, actual: Borrador): Borrador {
+      const id = `r${resumen(a.clave)}`;
       conservar(actual);
       if (!sinNada(actual)) {
         const suyo = { ...contenidoDe(actual), id: `i${resumen(nombreAparte(actual))}`, ediciones: {}, vio: actual.vio ?? [] };
-        poner("aparte", nombreAparte(suyo), { de: a.de === "lista" ? "otro" : "lista", ...(a.vaciada ? { vaciada: true } : {}), borrador: suyo });
+        // Al volver a lo que había, lo recuperado sigue siendo lo que no se borró al vaciar. Otra cosa que se haya escrito después, no.
+        const vuelve = a.de === "lista", vaciada = a.vaciada && (!vuelve || a.por === actual.id);
+        poner("aparte", nombreAparte(suyo), { de: vuelve ? "otro" : "lista", ...(vaciada ? { vaciada } : {}), ...(vuelve ? {} : { por: id }), borrador: suyo });
         // Las copias que tengan los otros dispositivos ya están aparte, con ese otro id.
         marcarVaciado(actual, "cambio");
       }
-      const nuevo = { ...contenidoDe(a.borrador), id: `r${resumen(a.clave)}`, ediciones: {}, vio: [...hoy().vaciados.keys()] };
+      const nuevo = { ...contenidoDe(a.borrador), id, ediciones: {}, vio: [...hoy().vaciados.keys()] };
       escribir(nuevo);
       resolverAparte(a);
       limpiar();

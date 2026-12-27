@@ -481,6 +481,23 @@ test("el aviso distingue un vaciado en otro dispositivo de dos pestañas que se 
   }
 });
 
+test("lo escrito después de vaciar no hereda el aviso de lo que se había recuperado antes", () => {
+  const { n, a, b } = dos(), dice = () => a.apartes.map((x) => [x.borrador.frases[1], x.vaciada]);
+  b.escribe("de b");
+  a.vacia();
+  calma(n, a, b);
+  a.escribe("nuevo");
+  a.recupera();
+  // Se guarda un intento con lo recuperado, se escribe otra cosa y se vuelve a lo que había.
+  const pagina = a.pestana();
+  pagina.vaciar(a.lista, undefined, "intento");
+  a.escribe("fresco");
+  a.recupera();
+  assert.deepEqual([a.texto, dice()], ["nuevo", [["fresco", false]]]);
+  calma(n, a, b);
+  assert.deepEqual(dice(), [["fresco", false]]);
+});
+
 test("guardar un intento no es vaciar la lista: el aviso no lo dice", () => {
   const { n, a, b } = dos(), pagina = a.pestana();
   b.escribe("de b");

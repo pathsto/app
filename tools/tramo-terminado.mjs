@@ -5,7 +5,7 @@
 //   node tools/tramo-terminado.mjs <carpeta del tramo, con el cambio> --camino <id> --antes <version.json> --publicado <version.json> --efectiva <fecha ISO>
 //       Cuando el cambio ya se ve publicado. Los dos version.json son los que sirvió el sitio: antes, el último bajado sin el
 //       cambio, que dice de qué commit se lee lo que pedía; publicado, el que ya lo tiene, y efectiva, cuándo se bajó ese. La
-//       carpeta es la del repo en el commit que dice publicado. Va una vez por cada camino que pide el tramo; el camino, y si
+//       carpeta es la del repo en el commit que dice publicado. Va una vez por cada camino que ya pedía el tramo antes del cambio; el camino, y si
 //       tiene los niveles prendidos, salen de caminos.json.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -150,7 +150,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(`${clave}: hasta ${efectiva} pedía las clases ${Object.keys(e.clases).join(", ")}, como en ${e.de}. El sitio de antes se armó ${e.desde}, y el que tiene el cambio, ${e.armado}`);
     const medio = delMedio(carpeta, de, a, niveles, pedia, hoy);
     if (medio.length) console.warn(`aviso: entre los dos commits el tramo pidió otra cosa (${medio.map((c) => c.slice(0, 7)).join(", ")}). Si eso llegó a publicarse, son dos cambios, y van los version.json de cada uno`);
-    if (sinRegistrar(nuevos[clave])) console.warn("aviso: entre el cambio anterior y este hubo otro que no está registrado. Falta su entrada, y va antes que esta");
+    if (sinRegistrar(nuevos[clave])) console.warn("aviso: entre el cambio anterior y este hubo otro que no está registrado. Si se puede registrar, su entrada va antes que esta (no se puede si el tramo tenía una evaluación o una clase sin publicar)");
   } catch (e) {
     console.error(e.message);
     process.exit(1);

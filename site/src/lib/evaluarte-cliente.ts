@@ -10,7 +10,7 @@ import { claveLocal } from "./local";
 import { combinadaLocal, combinadaQueVale, evaluoLoDeHoy, guardarCombinada, textoCombinada, type TramoConEvaluacion } from "./combinada";
 import { terminadoLocal } from "./terminado";
 import { tPagina } from "./textos";
-import { avisoDePrueba, idConVersion, intentosDeHoy, datosDeHoy, marcasConVersiones, pasarCasillas, avisoConInvitacion, versionDeHoy, versionDelBorrador } from "./versiones";
+import { avisoDePrueba, idConVersion, intentosDeHoy, datosDeHoy, marcasConVersiones, pasarCasillas, avisoDeHoy, versionDeHoy, versionDelBorrador } from "./versiones";
 import { alcanceHistorico } from "../../../tools/alcance-historico.mjs";
 import { aprobadaAntes, aprobadaEntera, aprobadaHistorica, conAlcance, cubreDe, datosDe, evaluadasConHistorica, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, juntarMarcas, leerIntento, leerMarcas, nivelDeCriterio, recortarIntentos, sinAlcance, superaLaHistorica, textoTramo, usaEvaluacion, type AlcanceHistorico, type DatosEvaluacion, type Intento, type IntentoLista, type MarcaAprobada, type ReglaEvaluacion } from "./aprobacion";
 
@@ -214,17 +214,6 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     const delCamino = tramos.find((m) => m.camino === camino);
     const conserva = delCamino && !aprobadaHistorica(datos) && !terminadoLocal(camino, materia).length ? combinadaQueVale(delCamino, combinadaLocal(camino, materia)) : undefined;
     const combinada = evaluoLoDeHoy(regla, { ...datos, desafios: [] }) ? undefined : conserva;
-    // Aprobó la prueba con otra versión: qué cubría, y que puede hacer la de hoy.
-    const version = raiz.querySelector<HTMLElement>("#vf-version");
-    if (version) {
-      const aviso = combinada ? undefined : datos.avisoPrueba, texto = aviso ? avisoConInvitacion(t, aviso) : "";
-      if (version.textContent !== texto) version.textContent = texto;
-      version.hidden = !texto;
-      // Si la de hoy no suma nada, hacerla otra vez es para repasar.
-      const ir = raiz.querySelector<HTMLElement>("#vf-ir"), repasar = aviso?.tipo === "mas";
-      ir?.classList.toggle("gufa-secundario", repasar);
-      if (ir) ir.textContent = t(repasar ? "evaluarte.vf.repasar" : "evaluarte.vf.ir");
-    }
     // El tramo sigue aprobado aunque la evaluación haya cubierto menos de lo que decía (evaluaciones-historicas.json).
     const conservaElTramo = !!aprobadaHistorica(datos), historica = superaLaHistorica(regla, datos) ? undefined : evaluadasConHistorica(datos);
     const falta = historica || combinada ? [] : faltaParaAprobar(regla, datos);
@@ -239,6 +228,17 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     // Aprobó el tramo por terminar las clases, antes de que tuviera evaluación (terminado.ts): no le falta nada.
     const porClases = falta.length > 0 && terminadoLocal(camino, materia).length > 0;
     const listo = !falta.length || porClases;
+    // Aprobó la prueba con otra versión: qué cubría, y si la de hoy es opcional o le falta.
+    const version = raiz.querySelector<HTMLElement>("#vf-version");
+    if (version) {
+      const aviso = combinada ? undefined : datos.avisoPrueba, texto = aviso ? avisoDeHoy(t, aviso, listo || conservaElTramo, falta) : "";
+      if (version.textContent !== texto) version.textContent = texto;
+      version.hidden = !texto;
+      // Si la de hoy no suma nada, hacerla otra vez es para repasar.
+      const ir = raiz.querySelector<HTMLElement>("#vf-ir"), repasar = aviso?.tipo === "mas";
+      ir?.classList.toggle("gufa-secundario", repasar);
+      if (ir) ir.textContent = t(repasar ? "evaluarte.vf.repasar" : "evaluarte.vf.ir");
+    }
     const noSeSabe = `${t("evaluarte.regla.cuenta")} ${t("evaluarte.regla.sinAlcance")}`;
     if (combinada) estado.textContent = !combinada.evaluadas.length ? noSeSabe : `${textoTramo(t, "evaluarte.tramo.historica", combinada.evaluadas)}. ${textoCombinada(t, combinada)}`;
     else if (historica) estado.textContent = historica.clases.length ? textoTramo(t, "evaluarte.tramo.historica", historica.clases) : sinAlcance({ sinCubre: true }, datos.avisoPrueba) ? noSeSabe : t("evaluarte.regla.cuenta");

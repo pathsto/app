@@ -2,7 +2,7 @@
 // docs/evaluacion.md). Un intento guarda las casillas por su número: acá se sabe qué casilla era cada una el día que se hizo,
 // y qué medía la prueba que se aprobó. Sin versiones, todo queda igual.
 // Solo depende de aprobacion.ts, así se prueba con node --test (tools/versiones-sitio.test.mjs).
-import { alcanza, cubreDe, cubriaLoDeHoy, datosDe, faltaParaAprobar, intentoSuficiente, textoTramo, conCriterios, juntarMarcas, marcasNuevas, nivelDeCriterio, type DatosEvaluacion, type Intento, type IntentoLista, type MarcaAprobada, type Prueba, type ReglaEvaluacion } from "./aprobacion.ts";
+import { alcanza, cubreDe, cubriaLoDeHoy, datosDe, faltaParaAprobar, intentoSuficiente, textoTramo, conCriterios, juntarMarcas, marcasNuevas, nivelDeCriterio, type DatosEvaluacion, type Falta, type Intento, type IntentoLista, type MarcaAprobada, type Prueba, type ReglaEvaluacion } from "./aprobacion.ts";
 import type { T } from "./traductor.ts";
 
 /** Una entrada de lista_posiciones, como la escribe tools/versiones.mjs. Los esenciales van desde 1. */
@@ -279,9 +279,19 @@ export function datosDeHoy(regla: ReglaEvaluacion, vf: Intento[], lista: Intento
   return { ...datos, ...(deAntes ? { deAntes: true as const } : {}), ...(avisoPrueba && !contradice ? { avisoPrueba } : {}) };
 }
 
-/** El aviso y la invitación a hacer la prueba de hoy, si suma algo. */
-export const avisoConInvitacion = (t: T, a: AvisoPrueba): string => `${textoAvisoPrueba(t, a)}${a.tipo === "mas" ? "" : ` ${t("evaluarte.vf.version.actual")}`}`;
+/**
+ * El aviso, y qué pasa con la prueba de hoy. Con lo que pide la evaluación ya cumplido, o el tramo aprobado de otra forma, es opcional. Si
+ * falta aprobarla, lo dice. Si la de antes alcanza y falta otra cosa, ninguna de las dos.
+ */
+export function avisoDeHoy(t: T, a: AvisoPrueba, aprobado: boolean, falta: Falta[]): string {
+  if (a.tipo === "mas") return textoAvisoPrueba(t, a);
+  if (aprobado || !falta.length) return `${textoAvisoPrueba(t, a)} ${t("evaluarte.vf.version.actual")}`;
+  return textoAvisoPrueba(t, a, falta.includes("verdadero-falso"));
+}
 
-/** El aviso en palabras, sin la invitación. */
-export const textoAvisoPrueba = (t: T, a: AvisoPrueba): string =>
-  a.tipo === "desconocida" ? t("evaluarte.vf.version.desconocida") : a.tipo === "mas" ? t("evaluarte.vf.version.mas") : a.clases.length ? textoTramo(t, "evaluarte.vf.version.anterior", a.clases) : t("evaluarte.vf.version.sinClases");
+/** El aviso en palabras. falta: con que la prueba se conserva, y para aprobar el tramo también hay que aprobar la de hoy. */
+export function textoAvisoPrueba(t: T, a: AvisoPrueba, falta = false): string {
+  if (a.tipo === "mas") return t("evaluarte.vf.version.mas");
+  const de = falta ? "evaluarte.vf.version.falta" : "evaluarte.vf.version";
+  return a.tipo === "desconocida" ? t(`${de}.desconocida`) : a.clases.length ? textoTramo(t, `${de}.anterior`, a.clases) : t(`${de}.sinClases`);
+}

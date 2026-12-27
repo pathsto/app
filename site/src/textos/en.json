@@ -704,6 +704,11 @@
       "version": {
         "anterior": { "one": "Test passed\u00a0· class {clases}. What was added later hasn’t been assessed.", "other": "Test passed\u00a0· classes {clases}. What was added later hasn’t been assessed." },
         "sinClases": "Test passed with an earlier version. What was added later hasn’t been assessed.",
+        "falta": {
+          "anterior": { "one": "Test passed\u00a0· class {clases}. It’s kept, but what was added later hasn’t been assessed: to pass the {{tramo}}, you also need to pass the current test.", "other": "Test passed\u00a0· classes {clases}. It’s kept, but what was added later hasn’t been assessed: to pass the {{tramo}}, you also need to pass the current test." },
+          "sinClases": "Test passed with an earlier version. It’s kept, but what was added later hasn’t been assessed: to pass the {{tramo}}, you also need to pass the current test.",
+          "desconocida": "Test passed. There’s no record of which version you took, so what’s in it today may not have been assessed. It’s kept, but to pass the {{tramo}} you also need to pass the current test."
+        },
         "mas": "Test passed with an earlier version. The current one adds nothing new, so you don’t need to take it.",
         "desconocida": "Test passed. There’s no record of which version you took, so what’s in it today may not have been assessed.",
         "actual": "You can take the current test if you like. If you don’t pass, you keep what you already have."

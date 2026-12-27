@@ -38,6 +38,9 @@ function armar() {
   x.json("desafio.json", (d) => { d.archivos = ["datos.csv", "papeles.txt", "comprobar.py", "activo.xhtml"]; d.estado = "publicada"; d.minutos = 75; });
   const clase = join(CONTENIDO, "tramos/contar/clases/01-contar-renglones/clase.json");
   writeFileSync(clase, JSON.stringify({ ...JSON.parse(readFileSync(clase, "utf8")), minutos: 207 }));
+  // Los pasos de esta, redondeados, suman 73: más que su total.
+  const pasada = join(CONTENIDO, "tramos/contar/clases/03-figuras-y-formulas/clase.json");
+  writeFileSync(pasada, JSON.stringify({ ...JSON.parse(readFileSync(pasada, "utf8")), minutos: 70 }));
   const consigna = (titulo, ver) => `# ${titulo}\n\n${SOLO["consigna.md"]}: [${ver}](papeles.txt), [${ver}](../01-contar-registros/papeles.txt?plain=1#L1), <a class="z" download="otro.txt" href='papeles.txt'>${ver}</a>, [datos](dat%6Fs.csv), [clase](../../clases/01-contar-renglones/clase.json) y [validar](validador.md).\n\n## Partes\n\n| Una columna bastante larga | Otra columna bastante larga | Y otra más |\n|---|---|---|\n| ${"dato ".repeat(12)} | ${"dato ".repeat(12)} | ${"dato ".repeat(12)} |\n`;
   x.texto("consigna.md", consigna("Contar", "los papeles"), consigna("Count", "the papers"));
   // Lo que puede romper la copia: renglones vacíos al principio, espacios al final, HTML, el cierre del cuadro y signos.
@@ -139,6 +142,14 @@ async function probar(navegador, base, commit, pre, width, caso) {
   assert.ok((await (await notas.request.get(notas.url())).text()).includes(`<span id="progreso-resta">${quedan}</span>`), `${caso}: lo que queda de la clase, sin JavaScript`);
   await notas.locator("#clase[data-listo]").waitFor({ state: "attached" });
   assert.equal(await notas.locator("#progreso-resta").innerText(), quedan, `${caso}: lo que queda de la clase`);
+  // Nunca más que el total que anuncia la clase, aunque los pasos sumen más.
+  await notas.goto(PAGINA.replace(/desafios\/01\/$/, "03/"));
+  const unaHora = en ? "about 1 h left" : "te queda alrededor de 1 h";
+  assert.ok((await (await notas.request.get(notas.url())).text()).includes(`>${unaHora}</span>`), `${caso}: el total de la clase, sin JavaScript`);
+  await notas.locator("#clase[data-listo]").waitFor({ state: "attached" });
+  assert.equal(await notas.evaluate(() => [...document.querySelectorAll(".gufa-paso")].reduce((a, p) => a + Number(p.dataset.min), 0)), 73);
+  assert.equal(await notas.locator("#progreso-resta").innerText(), unaHora, `${caso}: lo que queda de una clase nunca es más que su total`);
+  await notas.goto(PAGINA.replace(/desafios\/01\/$/, "01/"));
   // Y en la lectura, a medida que se baja: a una de 5 minutos le quedan 4 y 1, y a una de 14, 13. Siempre al minuto: nunca más que el total.
   await notas.evaluate(() => localStorage.setItem("gufa:ejemplo:contar/01", JSON.stringify({ completos: ["previa"], fechas: {}, entregas: { previa: "ficticia" }, autoev: { "antes-opcion-uno": { respuesta: "nose", correcta: null } } })));
   await notas.reload();

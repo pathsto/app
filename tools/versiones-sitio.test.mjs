@@ -33,6 +33,9 @@ test("insertar, mover, sacar y reemplazar una casilla: cada intento sigue apunta
   assert.deepEqual(marcadas(v("2", ["c01 c04", "c03"])), [["c01", "c03"], { 0: 1 }], "reemplazar");
   assert.deepEqual(marcadas(v("2", ["c04 c01 c02 c05", "c06 c07 c08"])), [["c01", "c02"], { 0: 2, 1: "nuevo" }], "cuántas se sumaron a cada criterio, o si es nuevo entero");
   assert.deepEqual(marcadas(v("2", ["c01 c02", "c03", "c04"])), [["c01", "c02", "c03"], { 2: "nuevo" }], "un criterio más");
+  // Con casillas que ese día estaban en otro lado, el criterio no es nuevo: se le sumaron.
+  assert.deepEqual(marcadas(v("2", ["c01", "c03", "c02 c04"]))[1], { 2: 1 }, "una venía de otro criterio");
+  assert.deepEqual(marcadas(v("2", ["c01 c02", "c04 | c03"]))[1], { 1: 1 }, "solo conserva la de destacado");
   assert.deepEqual(marcadas({ ...V1, version: "2" }, intento("A", 2, [0], "9")), [[], { 0: 0, 1: 0 }], "de una versión que no conoce, no se sabe");
   assert.deepEqual(marcadas(v("2", ["c01 c02 | c04", "c03"])), [["c01", "c02", "c03"], {}], "una de destacado no cambia lo logrado");
   // Lo que ya estaba flojo sigue flojo, aunque además se sume algo.

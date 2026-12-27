@@ -413,6 +413,8 @@ html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampli
   .gufa-lista-resultado .gufa-vf-tabla :is(th, td):first-child { padding-inline-start: 0; }
   .gufa-lista-resultado .gufa-vf-tabla :is(th, td):last-child { padding-inline-end: 0; }
   .gufa-lista-resultado .gufa-vf-tabla th[scope="row"] { overflow-wrap: anywhere; hyphens: auto; }
+  .gufa-lista-resultado .gufa-vf-tabla th[scope="col"] { font-size: .8em; }
+  .gufa-lista-resultado .gufa-vf-tabla .gufa-etiqueta { margin-inline: 0; padding-inline: .35rem; }
 }
 #vf-version, #vf-version + #vf-ultimo { margin-top: .75rem; }
 .gufa-vf-tabla th[scope="row"] { font-weight: 400; }

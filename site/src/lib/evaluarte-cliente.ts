@@ -93,7 +93,10 @@ function evaluacionAcotada(historico: AlcanceHistorico, clave: string | null, re
   // La prueba de una aprobación que dice «todo», o que no dice nada, es de la lista de entonces, como los intentos.
   const avisoPrueba = avisoDePrueba(regla, leido.vf, aprobadas.map((m) => (m.prueba && !Array.isArray(m.prueba.cubre) ? { ...m, prueba: { ...m.prueba, cubre: historico.clases } } : m)));
   const deAntes = vf.length < leido.vf.length || intentos.length < leido.intentos.length;
-  return { ...datosDe(vf, intentosDeHoy(regla, intentos), aprobadas), ...(deAntes ? { deAntes: true as const } : {}), ...(avisoPrueba ? { avisoPrueba } : {}) };
+  const datos = datosDe(vf, intentosDeHoy(regla, intentos), aprobadas);
+  // Si esa prueba no cuenta para lo que cubre la de hoy, no se le puede decir que no hace falta hacerla.
+  const contradice = avisoPrueba?.tipo === "mas" && faltaParaAprobar(regla, datos).includes("verdadero-falso");
+  return { ...datos, ...(deAntes ? { deAntes: true as const } : {}), ...(avisoPrueba && !contradice ? { avisoPrueba } : {}) };
 }
 
 /** Los intentos de la lista guardados en este navegador, del más viejo al último. */

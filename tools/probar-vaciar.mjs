@@ -9,6 +9,7 @@ import { extname, join, resolve } from "node:path";
 import { chromium, webkit } from "playwright";
 import { raiz } from "./carrera.mjs";
 import { apiFalsa } from "./fixtures/api-falsa.mjs";
+import { jsonEnScript } from "../site/src/lib/json-en-script.ts";
 
 const [armado = "site/dist", soloMotor] = process.argv.slice(2), sitio = resolve(raiz, armado);
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };
@@ -40,10 +41,10 @@ try {
 
 /** La página de Evaluarte cuando la evaluación pasó de la versión 1 a la 2. */
 function conDosVersiones(html) {
-  const cambiada = html.replace(/data-regla="([^"]*)"/, (_, x) => {
-    const regla = JSON.parse(x.replace(/&(?:quot|#34);/g, '"').replaceAll("&amp;", "&")), total = html.match(/data-casilla="/g).length;
+  const cambiada = html.replace(/(?<=<script[^>]* data-evaluacion-datos[^>]*>)[^<]*/, (x) => {
+    const datos = JSON.parse(x), { regla } = datos, total = html.match(/data-casilla="/g).length;
     const v = (version) => ({ version, ids: Array.from({ length: total }, (_, i) => `c${String(i + 1).padStart(2, "0")}`), criterios: regla.criterios, esenciales: regla.esenciales, pares: regla.pares });
-    return `data-regla="${JSON.stringify({ ...regla, posiciones: { sin_version: "1", versiones: [v("1"), v("2")] } }).replaceAll("&", "&amp;").replaceAll('"', "&quot;")}"`;
+    return jsonEnScript({ ...datos, regla: { ...regla, posiciones: { sin_version: "1", versiones: [v("1"), v("2")] } } });
   });
   assert.notEqual(cambiada, html, "la página trae la regla");
   return cambiada;

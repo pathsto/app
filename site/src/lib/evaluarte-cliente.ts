@@ -7,9 +7,10 @@ import { copiar } from "./copiar";
 import { leerRespuestasVf } from "./repaso";
 import { leerEstadoLocal } from "./avance";
 import { claveLocal } from "./local";
-import { combinadaLocal, combinadaQueVale, enSuspenso, evaluoLoDeHoy, guardarCombinada, textoCombinada, tramoAprobado, type TramoConEvaluacion } from "./combinada";
+import { combinadaLocal, combinadaQueVale, enSuspenso, evaluoLoDeHoy, guardarCombinada, textoCombinada, tramoAprobado } from "./combinada";
 import { terminadoLocal } from "./terminado";
 import { borradorLocal, listaDe, leerBorrador as comoBorrador, nuevoId, sinNada, VACIO, type Aparte, type Borrador } from "./borrador";
+import { datosDeLaPagina } from "./evaluacion-en-pagina";
 import { tPagina } from "./textos";
 import { avisoDePrueba, consignaIncierta, idConConsigna, idConVersion, intentosDeHoy, datosDeHoy, marcasConVersiones, pasarCasillas, avisoDeHoy, versionDelBorrador, type Version } from "./versiones";
 import { alcanceHistorico } from "../../../tools/alcance-historico.mjs";
@@ -125,9 +126,10 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
   const t = tPagina();
   const idioma = document.documentElement.lang || "es";
   const { ambito, materia, camino } = raiz.dataset as Record<string, string>;
-  const regla: ReglaEvaluacion | undefined = raiz.dataset.regla ? JSON.parse(raiz.dataset.regla) : undefined;
-  const casos: { id: string; preguntas: number; consigna?: string; de?: string }[] = JSON.parse(raiz.dataset.casos ?? "[]");
-  const titulos: string[] = JSON.parse(raiz.dataset.criterios ?? "[]");
+  const { regla, casos, criterios: titulos, tramos: caminos } = datosDeLaPagina<{
+    casos: { id: string; preguntas: number; consigna?: string; de?: string }[];
+    criterios: string[];
+  }>(raiz);
   const fecha = (iso: string) => new Intl.DateTimeFormat(idioma, { dateStyle: "long" }).format(new Date(iso));
   const nombreCaso = (caso: string) => (caso === "practica" ? t("evaluarte.lista.practicaNombre") : t("evaluarte.lista.casoNombre", { caso }));
 
@@ -208,7 +210,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
 
   // --- Si ya cuenta como aprobada para vos, con lo de este navegador.
   const estado = raiz.querySelector<HTMLElement>("#evaluarte-estado");
-  const tramos: (TramoConEvaluacion & { camino: string })[] = JSON.parse(raiz.dataset.terminado ?? "[]").filter((m: TramoConEvaluacion) => m.evaluacion);
+  const tramos = caminos.filter((m) => m.evaluacion);
   const claseLocal = (a: string, clase: string) => {
     try {
       return leerEstadoLocal(localStorage.getItem(claveLocal(a, clase, raiz.dataset.antes)));
@@ -261,16 +263,14 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     else if (!falta.length) estado.textContent = antes ? `${regla.clases?.length && !entera ? aprobada : t("evaluarte.regla.cuenta")} ${sinAlcance(antes, datos.avisoPrueba) ? t("evaluarte.regla.sinAlcance") : t("evaluarte.regla.aprobadaAntes", { fecha: fecha(antes.fecha) })}` : aprobada;
     else {
       // «Para aprobar esta materia te falta:» y una lista con un link a cada cosa.
-      const links: Record<string, { texto: string; href: string }> = JSON.parse(raiz.dataset.falta ?? "{}");
       const p = document.createElement("p");
       p.textContent = raiz.dataset.faltaTitulo ?? "";
       const ul = document.createElement("ul");
+      const enlaces = [...(raiz.querySelector<HTMLTemplateElement>("template[data-falta-enlaces]")?.content.querySelectorAll("a") ?? [])];
       for (const f of falta) {
         const li = document.createElement("li");
-        const a = document.createElement("a");
-        a.href = links[f]?.href ?? "#";
-        a.textContent = links[f]?.texto ?? f;
-        li.append(a);
+        const enlace = enlaces.find((a) => a.dataset.falta === f)?.cloneNode(true);
+        li.append(enlace ?? f);
         ul.append(li);
       }
       estado.replaceChildren(p, ul);
@@ -302,13 +302,14 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     const fieldset = detalles.querySelector<HTMLFieldSetElement>(".gufa-confianza")!;
     const comparar = detalles.querySelector<HTMLElement>("[data-comparar]")!;
     const aviso = detalles.querySelector<HTMLElement>("[data-estado-caso]")!;
+    const preguntaDe = (r: HTMLInputElement) => Number(r.name.slice(r.name.lastIndexOf("-") + 1)); // confianza-<caso>-<pregunta>
     const elegidas = () => Array.from({ length: info?.preguntas ?? 0 }, (_, q) => {
-      const r = radios.find((x) => Number(x.dataset.pregunta) === q && x.checked);
+      const r = radios.find((x) => preguntaDe(x) === q && x.checked);
       return r ? Number(r.value) : null;
     });
     // Si el borrador es de este caso, se ve como quedó.
     if (borrador.caso === id) {
-      for (const r of radios) r.checked = borrador.confianza[Number(r.dataset.pregunta)] === Number(r.value);
+      for (const r of radios) r.checked = borrador.confianza[preguntaDe(r)] === Number(r.value);
       if (borrador.confianza.length && borrador.confianza.every((c) => c !== null)) comparar.hidden = false;
     }
     fieldset.addEventListener("change", () => fieldset.removeAttribute("aria-invalid"));
@@ -318,7 +319,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       if (faltan) {
         fieldset.setAttribute("aria-invalid", "true");
         aviso.textContent = t("evaluarte.casos.faltaConfianza", { n: faltan });
-        radios.find((r) => confianza[Number(r.dataset.pregunta)] === null)?.focus();
+        radios.find((r) => confianza[preguntaDe(r)] === null)?.focus();
         return;
       }
       elegirCaso(id);

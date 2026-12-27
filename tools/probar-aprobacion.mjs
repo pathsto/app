@@ -8,6 +8,8 @@ import { createServer } from "node:http";
 import { extname, join, resolve } from "node:path";
 import { chromium, webkit } from "playwright";
 import { apiFalsa } from "./fixtures/api-falsa.mjs";
+import { jsonEnScript } from "../site/src/lib/json-en-script.ts";
+import { HOSTILES } from "./hostiles.mjs";
 
 const DIST = resolve(process.argv[2]);
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };
@@ -67,7 +69,7 @@ async function probar(navegador, pre, width, caso) {
   };
 
   const A = await abrir();
-  const regla = JSON.parse(await A.locator("[data-regla]").getAttribute("data-regla"));
+  const regla = JSON.parse(await A.locator("[data-evaluacion-datos]").textContent()).regla;
   const casillas = Object.fromEntries(regla.criterios.flatMap((c) => c.logrado).map((n) => [n, "porque sí"]));
   const [{ caso: id, variante }] = regla.pares;
   const casos = (...dias) => ({ intentos: [id, variante].map((c, i) => ({ id: `intento-${c}-${dias[i]}`, caso: c, fecha: hace(dias[i]), casillas, confianza: [] })) });
@@ -239,8 +241,8 @@ async function probar(navegador, pre, width, caso) {
   // Al revés: se aprobó el tramo entero y la evaluación pasó a cubrir una clase. Evaluarte dice que cuenta el tramo.
   await C.route("**/evaluarte/", async (r) => {
     const res = await r.fetch();
-    const html = await res.text(), con = html.replace(/data-regla="\{/, (x) => `${x}&quot;clases&quot;:[1],`);
-    assert.notEqual(con, html, "la página cambió: no se encontró data-regla");
+    const html = await res.text(), con = html.replace(/(?<=<script[^>]* data-evaluacion-datos[^>]*>\{"regla":\{)/, '"clases":[1],');
+    assert.notEqual(con, html, "la página cambió: no se encontró la regla");
     await r.fulfill({ response: res, body: con });
   });
   for (const [mas, dice] of [[{}, en ? /^The stage counts as passed for you\. With what/ : /^El tramo cuenta como aprobado para vos\. Con lo que/], [{ sinCubre: true }, en ? /^The stage counts as passed for you\. There’s no record/ : /^El tramo cuenta como aprobado para vos\. No quedó registrado/]]) {
@@ -255,11 +257,57 @@ async function probar(navegador, pre, width, caso) {
   console.log(`ok ${caso} (una vez aprobado, queda)`);
 }
 
+/** Los datos de Evaluarte y de la prueba son texto: con </script>, etiquetas, comillas o & adentro, no crean nodos ni corren nada. */
+async function probarHostiles(navegador, pre, width, caso) {
+  const contexto = await navegador.newContext({ viewport: { width, height: 800 } }), page = await contexto.newPage(), errores = [];
+  page.setDefaultTimeout(20_000);
+  page.on("pageerror", (e) => errores.push(e.message));
+  const todo = `</script><img src=x onerror="window.inyectado=1"> "comillas" 'simples' & &lt;b&gt; ${HOSTILES.join(" ")}`;
+  let con = false;
+  await page.route(/\/(evaluarte|evaluacion)\/$/, async (r) => {
+    const res = await r.fetch(), html = await res.text();
+    const cambiado = html.replace(/(?<=<script[^>]* data-evaluacion-datos[^>]*>)[^<]*/, (x) => {
+      const datos = JSON.parse(x);
+      return jsonEnScript({ ...datos, regla: { ...datos.regla, nota: todo }, tramos: datos.tramos.map((m) => ({ ...m, nota: todo })), ...(datos.criterios ? { criterios: datos.criterios.map((c) => `${todo}${c}`) } : {}), falta: { casos: { texto: todo, href: "javascript:window.inyectado=1" }, "verdadero-falso": { texto: todo, href: "javascript:window.inyectado=1" } } });
+    });
+    if (con) assert.notEqual(cambiado, html, "la página cambió: no se encontraron los datos");
+    await r.fulfill({ response: res, body: con ? cambiado : html });
+  });
+  /** Cuántos nodos hay de cada etiqueta, y los enlaces. */
+  const nodos = () => page.evaluate(() => { const n = {}; for (const x of document.querySelectorAll("*")) n[x.localName] = (n[x.localName] ?? 0) + 1; return { n, enlaces: [...document.links].map((a) => a.getAttribute("href")), inyectado: window.inyectado }; });
+  const recorrer = async () => {
+    await page.goto(`${base}${pre}/ejemplo/tramos/leer/evaluacion/?completa`);
+    await page.locator("#vf.listo").waitFor();
+    const prueba = await nodos();
+    await page.goto(`${base}${pre}/ejemplo/tramos/leer/evaluarte/`);
+    await page.locator("#evaluarte-estado li a").first().waitFor();
+    const enlaces = await page.locator("#evaluarte-estado a").evaluateAll((xs) => xs.map((a) => [a.getAttribute("href"), a.textContent]));
+    await page.locator("#lista-caso").selectOption({ index: 1 });
+    await page.locator("textarea[data-frase]").first().fill("porque sí");
+    await page.locator("#lista-guardar").click();
+    await page.locator("#lista-niveles th").first().waitFor();
+    return { prueba, enlaces, lista: await nodos(), criterio: await page.locator("#lista-niveles th").first().textContent(), datos: await page.locator("[data-evaluacion-datos]").textContent() };
+  };
+  const antes = await recorrer();
+  await page.evaluate(() => localStorage.clear());
+  con = true;
+  const ahora = await recorrer();
+  assert.deepEqual([ahora.prueba, ahora.lista, ahora.enlaces], [antes.prueba, antes.lista, antes.enlaces], `${caso}: los mismos nodos y enlaces`);
+  assert.equal(antes.enlaces.length, 2, `${caso}: lo que falta, con su enlace`);
+  assert.equal(ahora.lista.inyectado, undefined, `${caso}: nada corrió`);
+  assert.ok(ahora.criterio.startsWith(todo), `${caso}: el criterio se lee tal cual: ${ahora.criterio}`);
+  assert.equal(JSON.parse(ahora.datos).regla.nota, todo, `${caso}: la regla se lee tal cual`);
+  assert.deepEqual(errores, [], caso);
+  await contexto.close();
+  console.log(`ok ${caso} (los datos de la página son texto)`);
+}
+
 try {
   for (const motor of [chromium, webkit].filter((m) => !process.argv[3] || m.name() === process.argv[3])) {
     const navegador = await motor.launch();
     try {
       await Promise.all(["", "/en"].flatMap((pre) => [390, 1280].map((ancho) => probar(navegador, pre, ancho, `${motor.name()} ${pre ? "en" : "es"} ${ancho}px`))));
+      await Promise.all([["", 390], ["/en", 1280]].map(([pre, ancho]) => probarHostiles(navegador, pre, ancho, `${motor.name()} ${pre ? "en" : "es"} ${ancho}px`)));
     } finally {
       await navegador.close();
     }

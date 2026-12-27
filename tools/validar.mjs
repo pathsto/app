@@ -491,8 +491,6 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
           if (chequear("preguntasDeDesafio", rutaPreguntas, preguntas)) errores.push(...erroresDePreguntas(rutaPreguntas, preguntas));
         }
         if (d.estado === "publicada") asistentePublicado.add(dir);
-        // La página del sitio todavía no los sabe mostrar: hasta entonces, ninguno se publica.
-        errores.push(`${rutaMateria}: el desafío ${u.numero} se valida con un asistente, y el sitio todavía no los muestra: hasta entonces va afuera de desafios/ y sin nombrarlo acá`);
       } else if (d.escrita.rubrica !== "rubrica.md" && !esArchivo(join(dir, d.escrita.rubrica))) errores.push(`${ruta}: la parte escrita apunta a ${d.escrita.rubrica}, que no existe`);
       const idsPrueba = new Set();
       for (const pr of d.pruebas ?? []) {

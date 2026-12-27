@@ -5,44 +5,26 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { raiz } from "./carrera.mjs";
-import { conAsistente, parEn, TOPE_VALIDADOR } from "./desafios.mjs";
-import { huellaJson, huellaMd } from "./idiomas.mjs";
+import { conAsistente, TOPE_VALIDADOR } from "./desafios.mjs";
+import { DESAFIO, desafioConAsistente, pregunta } from "./fixtures/desafio-asistente.mjs";
 import { validarContenido } from "./validar.mjs";
+import { juntar } from "../site/src/lib/llevar.ts";
+import { nuevoLogrado, ultimoLogrado } from "../site/src/lib/logrado.ts";
 
 process.env.BASES = join(raiz, "tools/ejemplo-base");
-const D = "tramos/contar/desafios/01-contar-registros";
-const TRABA = /^.*tramo\.json: el desafío 1 se valida con un asistente, y el sitio todavía no los muestra: hasta entonces va afuera de desafios\/ y sin nombrarlo acá$/;
-const pregunta = (id, mas) => ({ id, tipo: "opcion", enunciado: "¿Cuántos registros hay?", explicacion: "Son tres registros.", opciones: ["Dos", "Tres"], correcta: 1, ...mas });
+const D = DESAFIO;
 
 /** Los errores y avisos del desafío 1 del ejemplo, pasado a uno con asistente bien hecho y cambiado con «cambiar». */
 function validar(t, cambiar = () => {}) {
   const dir = mkdtempSync(join(tmpdir(), "gufa-desafio-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  cpSync(join(raiz, "tools/ejemplo"), dir, { recursive: true });
-  const d = join(dir, D), en = (f) => join(d, f);
-  const x = {
-    en,
-    escribir: (f, texto) => writeFileSync(en(f), texto),
-    json: (f, fn) => { const datos = JSON.parse(readFileSync(en(f), "utf8")); fn(datos); writeFileSync(en(f), JSON.stringify(datos)); },
-    borrar: (f) => rmSync(en(f), { recursive: true }),
-    texto: (f, es, ingles = "Text.") => { x.escribir(f, es); x.escribir(parEn(f, "en"), `---\noriginal: ${huellaMd(es)}\n---\n${ingles}`); },
-    preguntas: (preguntas) => {
-      x.escribir("autoevaluacion.json", JSON.stringify({ preguntas }));
-      x.escribir("autoevaluacion.en.json", JSON.stringify({ original: huellaJson("autoevaluacion", { preguntas }), preguntas: {} }));
-    },
-  };
-  for (const f of ["entorno", "pruebas", "solucion", "trampas", "rubrica.md"]) x.borrar(f);
-  x.json("desafio.json", (j) => { for (const k of ["red", "semillas_ci", "escrita", "pruebas"]) delete j[k]; j.validacion = "agente"; });
-  const datos = JSON.parse(readFileSync(en("desafio.json"), "utf8"));
-  x.escribir("desafio.en.json", JSON.stringify({ original: huellaJson("desafio", datos), titulo: "Count", objetivos: datos.objetivos }));
-  for (const f of ["consigna.md", "validador.md", "comparar.md"]) x.texto(f, `Texto ficticio de ${f}.\n`);
-  cambiar(x);
+  cambiar(desafioConAsistente(dir));
   const r = validarContenido(dir);
-  return { errores: r.errores.map((e) => e.replaceAll(`${dir}/`, "")).filter((e) => !TRABA.test(e)), traba: r.errores.some((e) => TRABA.test(e)), avisos: r.avisos };
+  return { errores: r.errores.map((e) => e.replaceAll(`${dir}/`, "")), avisos: r.avisos };
 }
 const publicado = (x) => x.json("desafio.json", (d) => { d.estado = "publicada"; });
 
-test("un desafío con asistente bien hecho: el único error es que el sitio todavía no los muestra", (t) => {
+test("un desafío con asistente bien hecho no tiene errores", (t) => {
   for (const cambiar of [
     undefined,
     publicado,
@@ -52,7 +34,7 @@ test("un desafío con asistente bien hecho: el único error es que el sitio toda
     (x) => x.preguntas(["a", "b", "c", "d", "e"].map((id) => pregunta(id))),
     (x) => { x.escribir("mapa.svg", '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>'); x.texto("comparar.md", "![Un mapa](mapa.svg)\n"); },
     (x) => x.texto("validador.md", `[Afuera](https://example.org/)${"á".repeat(TOPE_VALIDADOR - 30)}`),
-  ]) assert.deepEqual((({ errores, traba }) => ({ errores, traba }))(validar(t, cambiar)), { errores: [], traba: true }, String(cambiar));
+  ]) assert.deepEqual(validar(t, cambiar).errores, [], String(cambiar));
 });
 
 test("los errores de un desafío con asistente", (t) => {
@@ -147,4 +129,29 @@ test("los desafíos con pruebas siguen igual: no se adivina por los archivos", (
   assert.match(con((d) => { d.archivos = ["datos.csv"]; }).join("\n"), /desafio\.json: se valida con sus pruebas y no lleva «archivos»$/);
   assert.equal(con((d) => { delete d.red; }).length, 1, "un solo error, sin repetirlo por la condición del esquema");
   assert.deepEqual([undefined, {}, { validacion: "pruebas" }, { validacion: "agente" }].map(conAsistente), [false, false, false, true]);
+});
+
+test("«Lo logré»: vale lo último, y juntar no pierde ni pisa ninguna marca", () => {
+  const A = "camino", T = "tramo", dia = (n) => new Date(Date.UTC(2026, 11, n));
+  const poner = (avance, logrado, cuando, n = 1) => { const [k, v] = nuevoLogrado(ultimoLogrado(Object.entries(avance), A, T, n), A, T, n, logrado, cuando); return { ...avance, [k]: v }; };
+  const vale = (avance, n = 1) => ultimoLogrado(Object.entries(avance), A, T, n)?.logrado;
+  assert.equal(vale({}), undefined);
+  const marcado = poner({}, true, dia(1));
+  assert.deepEqual(marcado, { "gufa:camino:tramo/logrado:1:2026-12-01T00:00:00.000Z": "si" });
+  const desmarcado = poner(marcado, false, dia(2)), otraVez = poner(desmarcado, true, dia(3));
+  assert.deepEqual([marcado, desmarcado, otraVez].map((x) => vale(x)), [true, false, true]);
+  // El que junta puede ser de una versión vieja, que no conoce la marca: llevar.ts no la nombra.
+  for (const [a, b, fin] of [[marcado, desmarcado, false], [desmarcado, marcado, false], [otraVez, desmarcado, true], [{}, otraVez, true], [marcado, poner({}, false, dia(5)), false]]) {
+    const { avance } = juntar(a, b);
+    assert.equal(vale(avance), fin);
+    assert.deepEqual(Object.keys(avance).sort(), [...new Set([...Object.keys(a), ...Object.keys(b)])].sort());
+  }
+  // Otro reloj adelantado no impide desmarcar, el 1 no es el 11 y lo que no se entiende se ignora.
+  assert.equal(vale(poner(poner({}, true, dia(20)), false, dia(3))), false);
+  // Dos dispositivos con la marca de un reloj adelantado: cada uno desmarca, y al juntarlos queda sin marcar en los dos.
+  const adelantada = poner({}, true, dia(20)), uno = poner(adelantada, false, dia(3)), dos = poner(adelantada, false, dia(4));
+  assert.equal(Object.keys(uno).length, 2, "la marca nueva no pisa la adelantada");
+  assert.deepEqual([juntar(uno, dos), juntar(dos, uno), juntar(adelantada, uno)].map((x) => vale(x.avance)), [false, false, false]);
+  assert.equal(vale(poner({}, true, dia(1), 11)), undefined);
+  assert.equal(vale({ "gufa:camino:tramo/logrado:1:ayer": "si", "gufa:camino:tramo/logrado:1:2026-12-09T00:00:00.000Z": "quizás" }), undefined);
 });

@@ -749,6 +749,7 @@
         "one": "Clase {clases}: aprobada para vos.",
         "other": "Clases {clases}: aprobadas para vos."
       },
+      "enSuspenso": "Terminaste lo que pedía este tramo mientras cambiaba su evaluación. Falta confirmar la fecha: si fue antes del cambio, el tramo queda aprobado; si fue después, te falta lo que se sumó. Lo que hiciste quedó guardado. No tenés que hacer nada para que se confirme.",
       "terminadas": {
         "one": "Terminaste la clase {clases}, que esa evaluación no incluía.",
         "other": "Terminaste las clases {clases}, que esa evaluación no incluía."

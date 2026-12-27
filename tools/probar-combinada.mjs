@@ -1,6 +1,6 @@
 // El aprobado combinado (docs/evaluacion.md): aprobar una evaluación que cubre las clases 1 a 7 y terminar las 8 a 15 aprueba el
 // tramo, y lo sigue aprobando cuando la evaluación se amplía. Arma cinco sitios ficticios: el de antes («siete»), el ampliado a 10
-// y a 15 con la fecha del cambio en programas-historicos.json, y el ampliado a 15 recién publicado, sin esa fecha, también en otro camino. Cada navegador
+// y a 15 con la fecha efectiva del cambio en programas-historicos.json, y el ampliado a 15 recién publicado, con la provisoria, también en otro camino. Cada navegador
 // elige cuál ve con la cookie «version», como cuando se publica. Los datos son inventados.
 // No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan. Uso: node tools/probar-combinada.mjs [motor] [carpeta]
 // carpeta: dónde armar los sitios, dentro del repo, y dejarlos; si ya están, los usa. Sirve para repetir la prueba.
@@ -13,22 +13,22 @@ import { chromium, webkit } from "playwright";
 import { raiz } from "./carrera.mjs";
 import { apiFalsa } from "./fixtures/api-falsa.mjs";
 import { AMBITO, ampliarConVersiones, caminoConAgentes, HASTA_7, LAS_15, TRAMO } from "./fixtures/seguridad-agentes.mjs";
-import { programaDe } from "./programa-historico.mjs";
+import { conProvisoria, programaDe } from "./programa-historico.mjs";
 import { archivoServido } from "./servido.mjs";
 
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const CAMINO = AMBITO, RUTA = `${CAMINO}/tramos/${TRAMO}/`, CLAVE = `gufa:${CAMINO}:${TRAMO}/evaluacion`, APROBADA = `${CLAVE}:aprobada`, CASOS = `${CLAVE}:intentos`, COMBINADA = `gufa:${CAMINO}:${TRAMO}/combinada`;
-const AHORA = Date.now(), hace = (dias) => new Date(AHORA - dias * 86_400_000).toISOString(), CAMBIO = hace(2);
+const AHORA = Date.now(), hace = (dias) => new Date(AHORA - dias * 86_400_000).toISOString(), SEGURA = hace(3), CAMBIO = hace(2);
 const HASTA_10 = LAS_15.slice(0, 10), RESTO = LAS_15.slice(7), dos = (n) => String(n).padStart(2, "0");
 const TEXTOS = {
-  "": { prueba: /Prueba aprobada/, sinSaber: /^El tramo cuenta como aprobado para vos\. No quedó registrado qué clases cubría la evaluación que hiciste, así que puede haber clases sin evaluar\.$/, combinada: (n) => `Aprobado para vos · Se evaluaron las clases 1 a 7. Terminaste las clases 8 a 15, que esa evaluación no incluía. Después se amplió y ahora cubre las clases 1 a ${n}: hacer la nueva es opcional para vos, y si no la aprobás no perdés lo que ya tenés.`, clases: "Clases 1 a 15: aprobadas para vos.", falta: /^Para aprobar las clases 1 a (10|15)/, opcional: "Para aprobarla, tenés que cumplir todo esto:" },
-  "/en": { prueba: /Test passed/, sinSaber: /^The stage counts as passed for you\. There’s no record of which classes your assessment covered, so some classes may not have been assessed\.$/, combinada: (n) => `Passed for you · Classes 1 to 7 were assessed. You finished classes 8 to 15, which that assessment did not include. It was expanded later and now covers classes 1 to ${n}: taking the new one is optional for you, and if you don’t pass it, you keep what you already have.`, clases: "Classes 1 to 15: passed for you.", falta: /^To pass classes 1 to (10|15)/, opcional: "To pass it, you need all of this:" },
+  "": { suspenso: "Terminaste lo que pedía este tramo mientras cambiaba su evaluación. Falta confirmar la fecha: si fue antes del cambio, el tramo queda aprobado; si fue después, te falta lo que se sumó. Lo que hiciste quedó guardado. No tenés que hacer nada para que se confirme.", prueba: /Prueba aprobada/, sinSaber: /^El tramo cuenta como aprobado para vos\. No quedó registrado qué clases cubría la evaluación que hiciste, así que puede haber clases sin evaluar\.$/, combinada: (n) => `Aprobado para vos · Se evaluaron las clases 1 a 7. Terminaste las clases 8 a 15, que esa evaluación no incluía. Después se amplió y ahora cubre las clases 1 a ${n}: hacer la nueva es opcional para vos, y si no la aprobás no perdés lo que ya tenés.`, clases: "Clases 1 a 15: aprobadas para vos.", falta: /^Para aprobar las clases 1 a (10|15)/, opcional: "Para aprobarla, tenés que cumplir todo esto:" },
+  "/en": { suspenso: "You finished what this stage asked for while its assessment was changing. The date still has to be confirmed: if it was before the change, the stage counts as passed; if it was after, you still have to do what was added. What you did is saved. You don’t need to do anything for it to be confirmed.", prueba: /Test passed/, sinSaber: /^The stage counts as passed for you\. There’s no record of which classes your assessment covered, so some classes may not have been assessed\.$/, combinada: (n) => `Passed for you · Classes 1 to 7 were assessed. You finished classes 8 to 15, which that assessment did not include. It was expanded later and now covers classes 1 to ${n}: taking the new one is optional for you, and if you don’t pass it, you keep what you already have.`, clases: "Classes 1 to 15: passed for you.", falta: /^To pass classes 1 to (10|15)/, opcional: "To pass it, you need all of this:" },
 };
 
 const deAntes = process.argv[3] && resolve(process.argv[3]), tmp = deAntes ?? mkdtempSync(join(raiz, "site", "dist-prueba-"));
 try {
   mkdirSync(tmp, { recursive: true });
-  const contenido = (nombre) => join(tmp, `contenido-${nombre}`), historia = join(tmp, "historia.json"), nada = join(tmp, "nada.json");
+  const contenido = (nombre) => join(tmp, `contenido-${nombre}`), historia = join(tmp, "historia.json"), deAhora = join(tmp, "de-ahora.json"), provisoria = join(tmp, "provisoria.json");
   const armado = existsSync(historia);
   for (const [nombre, clases] of armado ? [] : [["siete"], ["diez", HASTA_10], ["quince", LAS_15]]) {
     caminoConAgentes(contenido(nombre), HASTA_7);
@@ -39,10 +39,16 @@ try {
     ampliarConVersiones(contenido("otro"), LAS_15, true);
   }
   // La entrada sale del contenido de antes, con el mismo comando que se usa de verdad.
-  if (!armado) writeFileSync(historia, JSON.stringify({ [`${CAMINO}/${TRAMO}`]: [programaDe(join(contenido("siete"), "tramos", TRAMO), CAMBIO)] }));
-  writeFileSync(nada, "{}");
+  if (!armado) {
+    const clave = `${CAMINO}/${TRAMO}`, conMapa = join(contenido("mapa"), "tramos", TRAMO), publicadas = { [clave]: HASTA_7 };
+    caminoConAgentes(contenido("mapa"), HASTA_7);
+    ampliarConVersiones(contenido("mapa"), HASTA_7);
+    writeFileSync(deAhora, JSON.stringify({ publicadas }));
+    writeFileSync(provisoria, JSON.stringify(conProvisoria(conProvisoria({ publicadas }, clave, conMapa, SEGURA), `otro/${TRAMO}`, conMapa, SEGURA)));
+    writeFileSync(historia, JSON.stringify({ publicadas, [clave]: [programaDe(conMapa, CAMBIO)] }));
+  }
   const sitios = {};
-  for (const [sitio, nombre, programas] of [["siete", "siete", nada], ["recien", "quince", nada], ["diez", "diez", historia], ["quince", "quince", historia], ["otro", "otro", nada]]) {
+  for (const [sitio, nombre, programas] of [["siete", "siete", deAhora], ["recien", "quince", provisoria], ["diez", "diez", historia], ["quince", "quince", historia], ["otro", "otro", provisoria]]) {
     sitios[sitio] = join(tmp, `dist-${sitio}`);
     if (existsSync(sitios[sitio])) continue;
     const env = { ...process.env, CONTENT_DIR: contenido(nombre), BASES: "tools/ejemplo-base", CAPSULAS: "", ATAJOS: "", PROGRAMAS_HISTORICOS: programas };
@@ -95,18 +101,20 @@ async function probar(navegador, base, pre, donde) {
     await page.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
   };
   const entra = (page, ancho, que) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth).then((si) => assert.ok(si, `${que}: se desborda a ${ancho} px`));
-  /** Lo que dicen el camino, la evaluación y Mi avance. n: hasta qué clase cubre la evaluación nueva; null si el tramo no quedó aprobado. */
-  const ver = async (page, caso, n) => {
+  /** Lo que dicen el camino, la evaluación y Mi avance. n: hasta qué clase cubre la evaluación nueva; null si el tramo no quedó aprobado. suspenso: si falta saber la fecha del cambio. */
+  const ver = async (page, caso, n, suspenso = false) => {
     const que = `${donde}, ${caso}`, si = n !== null;
     await ir(page, `${CAMINO}/`);
     const hecho = page.locator(`.gufa-camino-tramo[data-tramo="${TRAMO}"] .gufa-camino-tramo-hecho`);
     await hecho.waitFor({ state: "attached" });
     assert.equal(await hecho.isVisible(), si, `${que}: el camino`);
+    if (suspenso) assert.equal(await page.locator(`.gufa-camino-tramo[data-tramo="${TRAMO}"] .gufa-camino-tramo-al-dia`).isVisible(), false, `${que}: el camino no dice que falta la evaluación`);
     await ir(page, `${RUTA}evaluarte/`);
     const caja = page.locator("#evaluarte-estado");
     await caja.waitFor({ state: "visible" });
     const dice = await caja.textContent();
     if (si) assert.equal(dice, t.combinada(n), que);
+    else if (suspenso) assert.equal(dice, t.suspenso, que);
     else assert.match(dice, t.falta, que);
     assert.equal(await caja.evaluate((x) => x.classList.contains("ok")), si, `${que}: ${dice}`);
     assert.equal((await page.locator("#regla-intro").textContent()) === t.opcional, si, `${que}: si es opcional`);
@@ -119,7 +127,8 @@ async function probar(navegador, base, pre, donde) {
     const cuadro = page.locator(`.gufa-cuadro[data-id="${TRAMO}"]`).first(), etiqueta = await cuadro.getAttribute("aria-label");
     const lista = await page.locator(`.gufa-avance-lista li[data-id="${TRAMO}"] [data-estado]`).first().textContent();
     assert.ok(await cuadro.evaluate((x, e) => x.classList.contains(e), si ? "aprobada" : "en-curso"), `${que}: ${etiqueta}`);
-    for (const texto of [etiqueta, lista]) assert.equal(texto.includes(t.combinada(n)), si, `${que}: ${texto}`);
+    for (const texto of [etiqueta, lista]) assert.deepEqual([texto.includes(t.combinada(n)), texto.includes(t.suspenso)], [si, suspenso], `${que}: ${texto}`);
+    if (suspenso) assert.equal(await page.locator(`.gufa-avance-lista li[data-id="${TRAMO}"] .gufa-avance-falta`).count(), 0, `${que}: no lista lo que falta`);
     if (si) for (const texto of [etiqueta, lista]) assert.doesNotMatch(texto, t.prueba, `${que}: dice dos veces qué se evaluó`);
     assert.equal(await page.locator('.gufa-cuadro[data-id="contar"]').first().evaluate((x) => x.classList.contains("bloqueada")), !si, `${que}: lo que habilita`);
     await page.locator(".gufa-avance-lista").first().evaluate((x) => { x.open = true; });
@@ -245,7 +254,7 @@ async function probar(navegador, base, pre, donde) {
   await cerrar(dosCaminos);
 
   // Una primera visita después del cambio, entrando por cada página: se recupera con lo guardado.
-  for (const [cual, n, ruta] of [["diez", 10, `${CAMINO}/`], ["quince", 15, `${RUTA}evaluarte/`], ["quince", 15, "mi-avance/"]]) {
+  for (const [cual, n, ruta] of [["recien", 15, "mi-avance/"], ["diez", 10, `${CAMINO}/`], ["quince", 15, `${RUTA}evaluarte/`], ["quince", 15, "mi-avance/"]]) {
     const tarde = await abrir(cual, completo);
     await ir(tarde, ruta);
     await tarde.waitForFunction((k) => localStorage.getItem(k) !== null, COMBINADA);
@@ -253,9 +262,9 @@ async function probar(navegador, base, pre, donde) {
     await ver(tarde, `primera visita tardía, ${cual}`, n);
     await cerrar(tarde);
   }
-  // Sin la fecha del cambio no se recupera; y con ella, no si faltaba una clase o la terminó después. La pestaña vieja tampoco vale.
+  // No se recupera si faltaba una clase o la terminó después. La pestaña vieja tampoco vale.
   const no = [
-    ["sin la fecha del cambio", "recien", completo],
+    ["faltaba una clase, recién publicada", "recien", { ...completo, ...clases([15], 5, 1) }],
     ["faltaba una clase", "quince", { ...completo, ...clases([15], 5, 1) }],
     ["terminó una después", "diez", { ...completo, ...clases([15], 1) }],
     ["aprobó la evaluación después", "quince", { ...completo, [CLAVE]: { intentos: [{ ...prueba, fecha: hace(1), aprobado: true }] } }],
@@ -266,9 +275,18 @@ async function probar(navegador, base, pre, donde) {
     assert.equal(await leer(q, COMBINADA), null, `${donde}, ${que}: no guarda nada`);
     await cerrar(q);
   }
-  await ver(termina, "la pestaña vieja, antes de que esté la fecha del cambio", 15);
-  await version(termina, "quince");
-  await ver(termina, "la pestaña vieja", null);
+  // Con la fecha provisoria, lo de después queda en suspenso. La efectiva lo resuelve, para un lado o para el otro, y nada de lo hecho se toca.
+  const antesDelCambio = await abrir("recien", { ...completo, ...clases([15], 2.5) });
+  for (const [q, que, n] of [[termina, "la pestaña vieja", null], [antesDelCambio, "terminó entre la provisoria y el cambio", 15]]) {
+    await version(q, "recien");
+    await ver(q, `${que}, en suspenso`, null, true);
+    const hecho = await todo(q);
+    await version(q, "quince");
+    await ver(q, `${que}, con la fecha efectiva`, n);
+    const { [COMBINADA]: _, ...despues } = await todo(q);
+    assert.deepEqual(Object.entries(despues).filter(([k]) => k !== APROBADA), Object.entries(hecho).filter(([k]) => ![COMBINADA, APROBADA].includes(k)), `${donde}, ${que}: no se borra nada`);
+  }
+  await cerrar(antesDelCambio);
 
   // Dos dispositivos: en uno aprobó la evaluación y en el otro terminó las clases, y se juntan después del cambio. Con el respaldo y con la llave.
   const uno = await abrir("quince", evaluacion), otro = await abrir("quince", clases(RESTO, 5));

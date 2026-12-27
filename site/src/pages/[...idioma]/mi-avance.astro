@@ -1049,7 +1049,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   import { actividad, avanceDeCarrera, contar, soloProfundizar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
   import { avisoCorto, avisoLargo, sinAviso } from "../../lib/programa-anterior";
   import { avisoDeHoy, intentosDeHoy } from "../../lib/versiones";
-  import { combinadaLocal, guardarCombinada, textoCombinada } from "../../lib/combinada";
+  import { combinadaLocal, enSuspenso, guardarCombinada, textoCombinada } from "../../lib/combinada";
   import { guardarTerminado, terminadoLocal } from "../../lib/terminado";
   import { estadoLocal, evaluacionesLocales, fechasLocales, pasosLocales, traerDatos } from "../../lib/avance-cliente";
   import { bienDespues, comparar, decisionesTomadas, ultimaClase, NO_SE, type Respuestas } from "../../lib/decisiones";
@@ -1558,7 +1558,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     const tramo = a.tramo;
     // Algunas de sus clases son para profundizar: no cuentan para aprobar.
     const mezcla = !!m.profundizar?.length && !soloProfundizar(m);
-    const faltaEv = conFalta && a.faltaEvaluacion?.length ? a.faltaEvaluacion.map((f) => FALTA[f]).join("; ") : "";
+    const faltaEv = conFalta && !a.enSuspenso && a.faltaEvaluacion?.length ? a.faltaEvaluacion.map((f) => FALTA[f]).join("; ") : "";
     // Aprobada antes de que cambiara lo que pide, o con intentos que ya no están: desde cuándo.
     const largo = (iso: string) => ({ fecha: fechaLarga(iso) });
     const desde = a.aprobadaAntes && largo(a.aprobadaAntes);
@@ -1574,6 +1574,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         return (a.faltaEvaluacion ? t("avance.largo.aprobadaEvaluacion") : mezcla ? t("profundizar.aprobado", { n: m.clasesEnPrograma - m.profundizar!.length }) : t("avance.largo.aprobada", { n: m.clasesEnPrograma })) + desafios;
       case "en-curso":
         return (
+          (a.enSuspenso ? `${t("evaluarte.tramo.enSuspenso")} ` : "") +
           (tramo?.aprobado ? `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)}${antes} ` : "") +
           (a.todoOculto ? "" : t("avance.largo.enCurso", {
             clases: t("avance.largo.clases", { n: a.clasesPublicadas, hechas: a.clasesHechas }),
@@ -1595,12 +1596,12 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   };
   // Si la prueba que aprobó no medía todo lo de hoy, o no se sabe, va al final: esté aprobado el tramo o en curso.
   const textoEstado: typeof textoSinVersion = (m, a, ...resto) =>
-    textoSinVersion(m, a, ...resto) + (a.avisoPrueba ? ` ${avisoDeHoy(t, a.avisoPrueba, a.estado === "aprobada", a.faltaEvaluacion ?? [])}` : "");
+    textoSinVersion(m, a, ...resto) + (a.avisoPrueba && !a.enSuspenso ? ` ${avisoDeHoy(t, a.avisoPrueba, a.estado === "aprobada", a.faltaEvaluacion ?? [])}` : "");
 
   /** Lo que le falta de la evaluación a una materia en curso: «Para aprobar esta materia te falta:» y un enlace a cada cosa. */
   // conLinks: en el detalle del mapa, que es aria-hidden, van sin enlaces (el mapa ya lleva a la materia).
   const listaFalta = (m: MateriaDelPlan, a: AvanceMateria, conLinks = true): HTMLElement | null => {
-    if (a.estado !== "en-curso" || !a.faltaEvaluacion?.length) return null;
+    if (a.estado !== "en-curso" || a.enSuspenso || !a.faltaEvaluacion?.length) return null;
     const destino = { "verdadero-falso": `${m.href}evaluacion/`, casos: `${m.href}evaluarte/#casos` };
     const div = el("div", undefined, "gufa-avance-falta");
     div.append(el("p", a.tramo ? textoTramo(t, "evaluarte.tramo.falta", a.tramo.clases) : t("evaluarte.regla.falta")));
@@ -1633,6 +1634,10 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       (id) => terminadoLocal(camino, id),
       (id) => combinadaLocal(camino, id),
     );
+    for (const m of plan) {
+      const a = avance.get(m.id);
+      if (a?.estado === "en-curso" && enSuspenso(m, combinadaLocal(camino, m.id), (ambito, clase) => estadoLocal(ambito, clase, antesDe.get(`${ambito} ${clase}`)), evaluaciones.get(`${m.ambito} ${m.id}`))) a.enSuspenso = true;
+    }
     const nota = seccion.querySelector<HTMLElement>("[data-ocultas]");
     if (nota) nota.hidden = !ocultas(seccion.dataset.carrera!);
     const detalle = seccion.querySelector<HTMLElement>("[data-detalle]")!;

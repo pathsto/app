@@ -104,17 +104,17 @@ type Registros = Parameters<typeof conCriterios>[1];
 /**
  * Las aprobaciones para guardar (marcasNuevas), con la regla de hoy y con la de cada versión anterior. Una versión anterior mira
  * solo los intentos de esa versión o de antes: no se junta algo de una con algo de una posterior para dar por cumplida una regla
- * que nadie pidió así. La de hoy es la misma cuenta de siempre.
+ * que nadie pidió así. La de hoy es la misma cuenta de siempre. soloComprobadas: sin las sinCubre (evaluaciones-historicas.json).
  */
-export function marcasConVersiones(r: ReglaEvaluacion, vf: Intento[], intentos: IntentoLista[], aprobadas: MarcaAprobada[], registros: Registros = []): MarcaAprobada[] | null {
-  let nuevas = marcasNuevas(r, vf, intentosDeHoy(r, intentos), aprobadas, registros);
+export function marcasConVersiones(r: ReglaEvaluacion, vf: Intento[], intentos: IntentoLista[], aprobadas: MarcaAprobada[], registros: Registros = [], soloComprobadas = false): MarcaAprobada[] | null {
+  let nuevas = marcasNuevas(r, vf, intentosDeHoy(r, intentos), aprobadas, registros, false, soloComprobadas);
   const p = r.posiciones;
   if (!p) return nuevas;
   p.versiones.slice(0, -1).forEach((v, n) => {
     const regla = reglaDeVersion(v);
     const suyos = enVersion(regla, p, v, intentos.filter((i) => { const de = enOrden(p, versionDeIntento(i, p)); return de >= 0 && de <= n; }));
     const suyas = vf.filter((i) => i && pudoSer(p, i, n));
-    const marcas = marcasNuevas(regla, suyas, suyos, aprobadas, registros, true);
+    const marcas = marcasNuevas(regla, suyas, suyos, aprobadas, registros, true, soloComprobadas);
     if (marcas) nuevas = juntarMarcas(nuevas ?? aprobadas, marcas);
   });
   return nuevas;

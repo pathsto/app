@@ -44,8 +44,10 @@ import { validarCapsulas } from "./capsulas.mjs";
 import { PLAN_ATAJO, validarAtajo } from "./atajo.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura, rutaTraduccion } from "./idiomas.mjs";
 import { DECLARACIONES, erroresDeDeclaracion, erroresDeNivel, erroresDeObjetivo, NIVELES, planSegun, requiereCon, vuelta } from "./niveles.mjs";
+import { COMO_NOMBRAR, conAsistente, erroresConAsistente, erroresDePreguntas, erroresDeTraduccion, PREGUNTAS, VALIDACIONES } from "./desafios.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
-import { erroresDeBanco } from "./verdadero-falso.mjs";
+import { alcanceSinDecir, erroresDeBanco } from "./verdadero-falso.mjs";
+import { exigeClases } from "./alcance-historico.mjs";
 import { erroresDeCasos, erroresDeEsenciales, estructuraDeLista } from "./casos.mjs";
 import { revisarVersiones } from "./versiones.mjs";
 import { revisarMedios } from "./medios.mjs";
@@ -65,6 +67,7 @@ const esCarpeta = (ruta) => existsSync(ruta) && statSync(ruta).isDirectory();
 // Todo el desafío queda abierto en el repo de la carrera, también la solución de referencia y las trampas.
 const ARCHIVOS_DESAFIO = ["desafio.json", "consigna.md", "rubrica.md", "entorno/Dockerfile", "entorno/generar.sh", "pruebas/verificar.sh", "solucion/resolver.sh"];
 
+// Los que se validan con un asistente tienen otros (tools/desafios.mjs).
 // Una trampa es un atajo conocido que tiene que fallar: trampas/<nombre>.sh.
 const trampas = (dirDesafio) => {
   const dir = join(dirDesafio, "trampas");
@@ -85,6 +88,9 @@ function mensajeDeEsquema(ruta, e, datos) {
     return `${ruta}${e.instancePath}: el nivel de una clase tiene que ser ${NIVELES.map((n) => `"${n}"`).join(" o ")}, y es ${JSON.stringify(datos.clases[Number(clase[1])].nivel)}`;
   }
   if (e.instancePath === "/niveles" && e.keyword === "enum") return `${ruta}/niveles: tiene que ser ${DECLARACIONES.map((n) => `"${n}"`).join(" o ")}, y es ${JSON.stringify(datos.niveles)}`;
+  if (e.instancePath === "/validacion" && e.keyword === "enum") return `${ruta}: «validacion» es ${JSON.stringify(datos.validacion)}, y tiene que ser ${VALIDACIONES.map((v) => `"${v}"`).join(" o ")}`;
+  if (/^\/archivos\/\d+$/.test(e.instancePath) && e.keyword === "pattern") return `${ruta}: archivos nombra ${JSON.stringify(datos.archivos[Number(e.instancePath.split("/")[2])])}, y ${COMO_NOMBRAR}`;
+  if (e.keyword === "false schema") return `${ruta}: ${conAsistente(datos) ? "se valida con un asistente" : "se valida con sus pruebas"} y no lleva «${e.instancePath.slice(1)}»`;
   return `${ruta}${e.instancePath}: ${e.message}${e.keyword === "const" ? ` (${e.params.allowedValue})` : ""}`;
 }
 
@@ -223,6 +229,10 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
   for (const n of ["clase", "tramo", "camino", "base", "recursos", "autoevaluacion", "desafio", "indice"]) {
     schemas[n] = ajv.compile(JSON.parse(readFileSync(join(schemasDir, `${n}.schema.json`), "utf8")));
   }
+  // Las de un desafío con asistente son las de siempre, de una a cinco.
+  const deDesafio = JSON.parse(readFileSync(join(schemasDir, "autoevaluacion.schema.json"), "utf8"));
+  Object.assign(deDesafio.properties.preguntas, { minItems: 1, maxItems: 5 });
+  schemas.preguntasDeDesafio = ajv.compile({ ...deDesafio, $id: "https://pathsto.org/schemas/preguntas-de-desafio.schema.json" });
   schemas.materia = schemas.tramo;
   schemas.carrera = schemas.camino;
 
@@ -237,7 +247,10 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
   const chequear = (tipo, ruta, datos) => {
     if (!datos) return false;
     if (!schemas[tipo](datos)) {
-      for (const e of schemas[tipo].errors) errores.push(mensajeDeEsquema(ruta, e, datos));
+      // «if» repite que falló uno de sus lados, que ya está dicho.
+      // Con una «validacion» que no existe no se sabe qué más pide: va solo ese error.
+      const deTipo = schemas[tipo].errors.filter((e) => e.instancePath === "/validacion");
+      for (const e of deTipo.length ? deTipo : schemas[tipo].errors) if (e.keyword !== "if") errores.push(mensajeDeEsquema(ruta, e, datos));
       return false;
     }
     return true;
@@ -246,6 +259,8 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
   // id de clase → "escrita" o "planificada", de todas las materias. Los desafíos se chequean contra esto al final.
   const clasesDeCarrera = new Map();
   const desafiosPorChequear = [];
+  // Las carpetas de los que se validan con un asistente y están publicados: sus traducciones no pueden faltar ni quedar viejas.
+  const asistentePublicado = new Set();
   // id de clase → su nivel y lo que requiere, también de los tramos comunes, para seguir la cadena de requisitos al final.
   const niveles = new Map();
 
@@ -413,10 +428,16 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
     const numerosDelPlan = new Set(materia.clases.map((c) => c.numero));
     if (ev.clases) {
       for (const n of ev.clases) if (!numerosDelPlan.has(n)) errores.push(`${rutaMateria}: la evaluación cubre la clase ${n}, que no está en el plan de la materia`);
-      if ([...numerosDelPlan].every((n) => ev.clases.includes(n))) avisos.push(`${rutaMateria}: la evaluación nombra en clases todas las del plan; sin clases cubre la materia entera`);
+      // Con clases por publicar, nombrarlas todas no sobra: dice que la evaluación es para el tramo entero (ver alcanceSinDecir).
+      if (!exigeClases(carrera.id, materia.id) && [...numerosDelPlan].every((n) => ev.clases.includes(n)) && materia.clases.every((c) => c.carpeta)) avisos.push(`${rutaMateria}: la evaluación nombra en clases todas las del plan; sin clases cubre la materia entera`);
+    } else if (exigeClases(carrera.id, materia.id)) {
+      errores.push(`${rutaMateria}: la evaluación de este tramo tiene que decir en "clases" cuáles cubre, aunque sean todas las del plan: sin eso, sus intentos no se distinguen de los de la que decía cubrir todo y cubría menos (evaluaciones-historicas.json)`);
     }
     const vf = ev.verdadero_falso;
     if (!vf) return revisarLista(null);
+    // En un tramo que las tiene que decir siempre ya salió el error de arriba.
+    const sinDecir = exigeClases(carrera.id, materia.id) ? [] : alcanceSinDecir(materia);
+    if (sinDecir.length) errores.push(`${rutaMateria}: la evaluación no dice qué clases cubre, y ningún criterio del verdadero o falso nombra ${sinDecir.length === 1 ? `la clase ${sinDecir[0]}, que no está publicada` : `las clases ${sinDecir.join(", ")}, que no están publicadas`}. Agregá en evaluacion "clases" con las que cubre; si es para el tramo entero, con todas las del plan`);
     // Las clases que repasar de cada criterio tienen que ser del plan de la materia.
     for (const c of vf.criterios ?? []) {
       for (const n of c.clases ?? []) if (!numerosDelPlan.has(n)) errores.push(`${rutaMateria}: el criterio ${c.prefijo} del verdadero o falso manda a repasar la clase ${n}, que no está en el plan de la materia`);
@@ -466,15 +487,16 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
         errores.push(`${rutaMateria}: el desafío ${u.numero} apunta a ${u.carpeta}, que no existe en desafios/`);
         continue;
       }
-      for (const f of ARCHIVOS_DESAFIO) if (!esArchivo(join(dir, f))) errores.push(`${dir}: falta ${f}`);
+      const ruta = join(dir, "desafio.json");
+      const d = esArchivo(ruta) ? leer(ruta) : null;
+      const asistente = conAsistente(d);
+      const dePruebas = (d?.validacion ?? "pruebas") === "pruebas"; // con otro valor, el error es ese
+      if (dePruebas) for (const f of ARCHIVOS_DESAFIO) if (!esArchivo(join(dir, f))) errores.push(`${dir}: falta ${f}`);
       const medios = revisarMedios(dir);
       errores.push(...medios.errores);
       avisos.push(...medios.avisos);
-      if (!trampas(dir).length) errores.push(`${dir}: falta al menos una trampa en trampas/, un script .sh con un atajo que tiene que fallar`);
-      const ruta = join(dir, "desafio.json");
-      if (!esArchivo(ruta)) continue;
-      const d = leer(ruta);
-      if (!chequear("desafio", ruta, d)) continue;
+      if (dePruebas && !trampas(dir).length) errores.push(`${dir}: falta al menos una trampa en trampas/, un script .sh con un atajo que tiene que fallar`);
+      if (!d || !chequear("desafio", ruta, d)) continue;
       const idEsperado = `${materia.id}/desafio-${String(u.numero).padStart(2, "0")}`;
       if (d.id !== idEsperado) errores.push(`${ruta}: el id debería ser ${idEsperado} y es ${d.id}`);
       // desafio.json repite las clases para quien lo lee suelto: tienen que ser las mismas que dice el plan.
@@ -482,7 +504,15 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
       if ([...delPlan].sort().join() !== [...d.clases].sort().join()) {
         errores.push(`${ruta}: cubre las clases ${d.clases.join(", ")}, y materia.json dice ${delPlan.join(", ")}`);
       }
-      if (d.escrita.rubrica !== "rubrica.md" && !esArchivo(join(dir, d.escrita.rubrica))) errores.push(`${ruta}: la parte escrita apunta a ${d.escrita.rubrica}, que no existe`);
+      if (asistente) {
+        errores.push(...erroresConAsistente(dir, d, idiomasDe(carrera).slice(1), (f) => readFileSync(f, "utf8"), contentDir));
+        const rutaPreguntas = join(dir, PREGUNTAS);
+        if (esArchivo(rutaPreguntas)) {
+          const preguntas = leer(rutaPreguntas);
+          if (chequear("preguntasDeDesafio", rutaPreguntas, preguntas)) errores.push(...erroresDePreguntas(rutaPreguntas, preguntas));
+        }
+        if (d.estado === "publicada") asistentePublicado.add(dir);
+      } else if (d.escrita.rubrica !== "rubrica.md" && !esArchivo(join(dir, d.escrita.rubrica))) errores.push(`${ruta}: la parte escrita apunta a ${d.escrita.rubrica}, que no existe`);
       const idsPrueba = new Set();
       for (const pr of d.pruebas ?? []) {
         if (idsPrueba.has(pr.id)) errores.push(`${ruta}: prueba repetida ${pr.id}`);
@@ -586,6 +616,7 @@ export function validarContenido(contentDir, repo, basesDisponibles = leerBases(
   for (const id of ids.keys()) visitar(id, []);
 
   const traducciones = validarTraducciones(contentDir, idiomasDe(carrera), errores, avisos);
+  for (const u of traducciones) if (asistentePublicado.has(u.dir)) errores.push(...erroresDeTraduccion(u.dir, u.archivos, nombreIdioma(u.idioma, "es")));
 
   // El índice del repo (tools/indice.mjs, docs/indice.md): el que arma el sitio tiene que cumplir su esquema. Si el repo ya
   // trae su indice.json, se avisa si quedó viejo (el sitio arma el suyo igual, así que no rompe nada) y tiene que cumplirlo.

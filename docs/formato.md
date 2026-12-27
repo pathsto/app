@@ -172,6 +172,34 @@ Las preguntas de la prueba de un tramo también pueden llevar `nivel`. El sitio 
 
 Lo prueban `tools/niveles.test.mjs`, `tools/terminado.test.mjs`, `tools/probar-activacion.mjs` y, con los contenidos reales, `tools/probar-combinaciones.mjs` ([ci.md](ci.md#las-combinaciones-de-niveles)).
 
+## Desafíos: con pruebas o con un asistente
+
+`validacion`, en `desafio.json`, dice cómo se comprueba un desafío. Si falta, es `"pruebas"`: trae `entorno/`, `pruebas/`, `solucion/`, `trampas/` y `rubrica.md`, como siempre. Con `"agente"` no hay pruebas automáticas: quien estudia pega un texto en su asistente o compara por su cuenta. No se adivina por los archivos, así a uno de pruebas incompleto le siguen faltando. En la interfaz se dice siempre «asistente».
+
+La página muestra la consigna con sus archivos, el texto para copiar, «Compará tu solución» plegado, las preguntas y «Lo logré». Los archivos de trabajo se enlazan en GitHub, en el commit del contenido que se armó. El sitio no manda nada a ningún asistente. Estos desafíos no entran en «Desafíos para practicar: X de N», y Explorar busca solo en la consigna.
+
+«Lo logré» lo decide quien estudia, y no cambia si el tramo está aprobado, si está en curso ni la actividad. Cada marca y cada desmarcado se guarda en su clave, `gufa:<ámbito>:<tramo>/logrado:<número>:<fecha>`, con `si` o `no`, y vale la más nueva (`site/src/lib/logrado.ts`). Viaja con «Llevar mi avance» y se borra al salir. Una versión vieja del sitio no la conoce, y por eso no la puede pisar.
+
+```json
+{
+  "id": "contar/desafio-01", "titulo": "Contar los registros de un taller", "version": "1.0.0", "estado": "borrador",
+  "validacion": "agente", "archivos": ["registros.csv"],
+  "clases": ["contar/01"], "objetivos": ["Contar los renglones de varios archivos"], "minutos": 30
+}
+```
+
+| Archivo | Obligatorio | Qué es |
+|---|---|---|
+| `consigna.md` | Sí | Qué hay que hacer. Puede enlazar a archivos del repo, que tienen que existir |
+| `validador.md` | Sí | El texto para pegar en el asistente. Se copia como está: sin imágenes ni enlaces relativos, y hasta 25.000 caracteres |
+| `comparar.md` | Sí | Los resultados y la solución, para comprobarse sin asistente |
+| `autoevaluacion.json` | No | De una a cinco preguntas de opción |
+| Los de `archivos` | No | Los archivos de trabajo, sueltos en la carpeta. Se nombran todos, salvo las imágenes de los textos. Se llaman con letras sin acento, números, puntos y guiones. Si uno tiene par en inglés (`papeles.en.txt`), va al lado y no se nombra: la página en inglés muestra y enlaza ese |
+
+`red`, `semillas_ci`, `escrita` y `pruebas` son de los desafíos con pruebas: con un asistente dan error, como sus carpetas. `archivos` es solo de los que van con asistente.
+
+Los tres textos, las preguntas y `desafio.json` se traducen como el resto ([idiomas.md](idiomas.md)). Lo que falta, está incompleto o quedó viejo es un aviso mientras el desafío es un borrador, y un error cuando su `estado` es `publicada`. Las reglas están en `tools/desafios.mjs`. Las prueban `tools/desafios.test.mjs` y, en el navegador, `tools/probar-asistente.mjs`.
+
 ## Direcciones viejas
 
 Las páginas de antes siguen andando: el build arma una página que redirige (sin servidor) desde cada `/<camino>/materias/<tramo>/…` a `/<camino>/tramos/<tramo>/…`, en todos los idiomas (`/en/…`), para el tramo, sus clases, sus desafíos, su evaluación y su prueba. Las de antes de que hubiera varios caminos (`/materias/…`, `/correlatividades/`) van al primer camino que tiene ese tramo. La página redirige con un script que conserva el `#paso` y la query de la dirección vieja (`location.replace`), y deja un meta refresh de respaldo para quien no tiene JavaScript. En Cloudflare hay además un 301 antes de esas páginas ([cloudflare.md](cloudflare.md)): el de `/<camino>/materias/…` lo hace el Worker (`deploy/sitio.mjs`), y el de las otras, `site/dist/_redirects`, que escribe el build con una línea por dirección, con y sin la barra del final. Caddy no los lee y sirve las páginas, que redirigen con el script: para un 301 real en momo hay que sumar esas reglas a `deploy/Caddyfile` (un `redir <vieja> <nueva> permanent` por línea de `_redirects`, y uno para `/<camino>/materias/…`); todavía no está hecho. Todo sale de `redirecciones()` en `site/astro.config.mjs`, y el sitemap no las lista.

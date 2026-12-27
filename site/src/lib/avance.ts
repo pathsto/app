@@ -15,7 +15,7 @@
 // tiene evaluación, con su regla.
 import { loQuePide, programaAnterior, soloProfundizar, type MarcaTerminado, type ProgramaAnterior } from "./terminado.ts";
 export { soloProfundizar };
-import { aprobadaAntes, aprobadaEntera, desafiosPasados, empezoEvaluacion, faltaParaAprobar, sinDatos, usaEvaluacion, type DatosEvaluacion, type Falta, type ReglaEvaluacion } from "./aprobacion.ts";
+import { aprobadaAntes, aprobadaEntera, aprobadaHistorica, desafiosPasados, empezoEvaluacion, evaluadasConHistorica, faltaParaAprobar, sinDatos, usaEvaluacion, type DatosEvaluacion, type Falta, type ReglaEvaluacion } from "./aprobacion.ts";
 import type { AvisoPrueba } from "./versiones.ts";
 
 export interface MateriaDelPlan {
@@ -83,6 +83,8 @@ export interface AvanceMateria {
   faltaEvaluacion?: Falta[];
   /** Si la evaluación cuenta como aprobada solo por la aprobación guardada: cuándo (ver aprobadaAntes en aprobacion.ts). */
   aprobadaAntes?: string;
+  /** Aprobada cuando la evaluación decía cubrir el tramo entero: qué clases se evaluaron (evaluadasConHistorica en aprobacion.ts). El resto no está evaluado. */
+  evaluadas?: { clases: number[]; corregida: boolean };
   /** Si aprobó la prueba con una versión que no mide todo lo de hoy, o no se sabe con cuál (versiones.ts). */
   avisoPrueba?: AvisoPrueba;
   /** Si sigue aprobada porque terminó las clases que pedía el camino en ese momento: cuándo y qué se sumó, también una evaluación (terminado.ts). */
@@ -145,6 +147,8 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       const escritos = m.desafios ?? [];
       const desafios = escritos.length ? { pasados: desafiosPasados({ desafios: escritos }, datos), total: escritos.length } : undefined;
       if (usaEvaluacion(m.evaluacion) && m.ambito) {
+        // Aprobó cuando la evaluación decía cubrir el tramo entero y no era así (conAlcance en aprobacion.ts).
+        const historica = aprobadaHistorica(datos), evaluadas = evaluadasConHistorica(datos);
         const faltaEvaluacion = faltaParaAprobar(m.evaluacion, datos ?? sinDatos());
         // Aprobó el tramo entero cuando la evaluación lo cubría: queda, aunque ahora cubra solo algunas clases.
         const entera = aprobadaEntera(m.evaluacion, datos)?.fecha;
@@ -160,8 +164,10 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
           const restoEnPrograma = m.clasesEnPrograma - new Set([...enTramo, ...(m.profundizar ?? [])]).size;
           const tramo = { clases: enTramo, aprobado: faltaEvaluacion.length === 0, restoTerminado: resto.length >= restoEnPrograma && resto.every(hecha), ...(restoEnPrograma > 0 ? {} : { sinResto: true as const }) };
           const aprobada = tramo.aprobado && tramo.restoTerminado;
-          return [m.id, { aprobada: aprobada || !!marca, algo, ...cuentas, faltaEvaluacion, antes, anterior: anteriorSi(aprobada), desafios, tramo }];
+          if (!historica || (aprobada && tramo.sinResto)) return [m.id, { aprobada: aprobada || !!marca, algo, ...cuentas, faltaEvaluacion, antes, anterior: anteriorSi(aprobada), desafios, tramo }];
         }
+        // Lo que habilita y lo que se ve no cambian, pero la evaluación cuenta solo para las clases que cubría de verdad.
+        if (historica) return [m.id, { aprobada: true, algo, ...cuentas, faltaEvaluacion: [], antes: evaluadas?.clases.length ? undefined : historica.fecha, anterior: undefined, desafios, tramo: undefined, evaluadas }];
         const aprobada = faltaEvaluacion.length === 0;
         return [m.id, { aprobada: aprobada || !!marca, algo, ...cuentas, faltaEvaluacion, antes, anterior: anteriorSi(aprobada), desafios, tramo: undefined }];
       }
@@ -210,6 +216,7 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       ...(p.faltaEvaluacion ? { faltaEvaluacion: p.faltaEvaluacion } : {}),
       ...(p.antes ? { aprobadaAntes: p.antes } : {}),
       ...(p.avisoPrueba ? { avisoPrueba: p.avisoPrueba } : {}),
+      ...("evaluadas" in p && p.evaluadas ? { evaluadas: p.evaluadas } : {}),
       ...(p.anterior ? { programaAnterior: p.anterior } : {}),
       ...(p.todoHecho ? { todoHecho: true as const } : {}),
       ...(p.desafios ? { desafios: p.desafios } : {}),

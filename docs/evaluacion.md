@@ -61,7 +61,7 @@ No se evalúa lo que ninguna clase publicada enseña todavía (`site/src/lib/cob
 - **Todas publicadas**: como siempre.
 - **Ninguna publicada**: la evaluación queda cerrada al final de la página del tramo (ver arriba), y la prueba es la completa.
 - **Algunas publicadas**: la página de la evaluación dice qué clases cubre, cuáles ya están escritas y qué criterios quedan afuera. Un criterio de la prueba está enseñado si `criterios[].clases` dice sus clases y todas están publicadas; sin `clases`, queda afuera hasta que estén todas. Un criterio de la lista está enseñado si tiene el mismo nombre que uno de la prueba enseñado (sin el número ni la marca « · esencial»).
-  - La prueba del tramo sortea solo de los criterios enseñados: 8 afirmaciones de cada uno (`POR_CRITERIO_PARCIAL`), o todas si tiene menos. Para que alcance pide la misma proporción del total que la completa, sin redondear (con 16 de 20 en la completa y 13 afirmaciones, 10,4), y el mismo mínimo por criterio. Es práctica: un intento así se guarda con `parcial: true` y `aprobado: false`, y no aprueba. La prueba completa (`…/evaluacion/?completa`) sigue a mano para quien ya sabe todo, y esa sí aprueba.
+  - La prueba del tramo sortea solo de los criterios enseñados: 8 afirmaciones de cada uno (`POR_CRITERIO_PARCIAL`), o todas si tiene menos. Para que alcance pide la misma proporción del total que la completa, sin redondear (con 16 de 20 en la completa y 13 afirmaciones, 10,4), y el mismo mínimo por criterio. Es práctica: un intento así se guarda con `parcial: true` y `aprobado: false`, y no aprueba. La prueba completa (`…/evaluacion/?completa`) sigue a mano para quien ya sabe todo, y esa sí aprueba. Si todos los criterios de la prueba ya están enseñados, aunque falten publicar otras clases, o si todavía no lo está ninguno, no hay práctica aparte: la prueba es la completa, y el aviso de arriba dice solo qué clases cubre la evaluación y cuáles están escritas.
   - En la lista, los criterios afuera llevan la marca «todavía sin clases», la devolución de un intento no los cuenta y el repaso no los trae. Los casos avisan qué preguntas todavía no cuentan.
   - Aprobar el tramo sigue pidiendo todo: la prueba completa aprobada y los casos con todos los criterios esenciales. Practicar lo dado no aprueba lo que todavía no se dio.
 
@@ -100,7 +100,21 @@ Un tramo puede tener un kit que cubre solo algunas clases, por ejemplo las de la
 - En Mi avance, el detalle del tramo empieza con «Clases 1 a 7: aprobadas para vos.» o dice qué falta para aprobarlas, como lista.
 - El tramo entero cuenta como aprobado para vos (con el tilde, y desbloquea sus correlativas) cuando además terminó las demás clases del programa que no son para profundizar, todas publicadas y con todos sus pasos, como en un tramo sin evaluación. Las clases del tramo no hace falta terminarlas.
 - Las clases se nombran en rangos: «Clases 1 a 7», «Clase 4», «Clases 1 a 3 y 5». Lo arma `textoTramo` de `site/src/lib/aprobacion.ts`; el cálculo está en `avanceDeCarrera` de `site/src/lib/avance.ts`.
-- Si `clases` nombra todas las del plan, es como no tenerlo: el validador avisa.
+- Si `clases` nombra todas las del plan, el sitio hace lo mismo que sin `clases`. Con todo publicado, sobra y el validador lo avisa.
+
+Sin `clases`, la evaluación cubre el tramo entero. El validador da error si no están y todo hace pensar que faltan: todos los criterios dicen sus clases, todas esas están publicadas y al plan le quedan clases sin publicar, que no son para profundizar y que ningún criterio nombra. Se arregla con las clases que cubre. Si de verdad es para el tramo entero, por ejemplo porque solo falta publicar un repaso, van todas las del plan.
+
+### Una evaluación que decía cubrir de más
+
+Seguridad de agentes se publicó el 26 de diciembre de 2026 sin `clases`: la app tomó que cubría las 15 y cubría las clases 1 a 7. Los intentos quedaron con `cubre: "todo"`, y las aprobaciones, sin `clases`. Lo guardado no se corrige: se lee con lo que cubría de verdad (`evaluaciones-historicas.json` y `conAlcance` en `site/src/lib/aprobacion.ts`). Vale solo para ese tramo:
+
+- Un intento de la prueba o de un caso que dice `"todo"`, o que no dice qué cubría, cuenta para las clases 1 a 7. No importa cuándo llegue ni qué cubra hoy la evaluación.
+- Una aprobación sin `clases` conserva el tramo aprobado y lo que habilita. Si trae la prueba de entonces (28 afirmaciones, 7 criterios, 23 para aprobar), las páginas dicen que se evaluaron las clases 1 a 7, y Mi avance explica la corrección. La evaluación no les muestra la nota de que aprobar esas clases no aprueba el tramo. Si no la trae, o si salió de intentos que no cubrían lo mismo (`sinCubre`), no se sabe qué se evaluó, y no se dice. En ningún caso aprueba una evaluación que cubra más.
+- Los intentos sin esa aprobación aprueban las clases 1 a 7, y el tramo sigue en curso. La aprobación que se guarda es la de esas clases.
+- Si después aprueba una evaluación que cubre más, se guarda otra aprobación, al lado de la anterior, y las páginas muestran esa. Si cubre más pero no todas (por ejemplo, 1 a 10), dicen esas clases, también después de ampliar la evaluación.
+- Límite: una pestaña de aquella versión que quede abierta y termine todo después guarda la misma aprobación, y se lee igual.
+
+En ese tramo la evaluación tiene que decir siempre `clases`, también cuando sean las 15: si falta, el validador da error. Es lo que distingue a la evaluación ampliada, porque los intentos y las aprobaciones guardan esos números. En los demás tramos, nombrarlas todas es lo mismo que no ponerlas. En este cuentan solo los intentos que cubren todo lo que pide la evaluación de hoy.
 
 ## Los casos (`casos.md`)
 

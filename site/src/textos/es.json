@@ -551,6 +551,42 @@
       "desmarcar": "Desmarcar",
       "desmarcado": "Quedó sin marcar.",
       "guardadoLocal": "Guardado en este navegador."
+    },
+    "asistente": {
+      "nota": "Es para practicar: no hace falta para aprobar el tramo ni para seguir.",
+      "archivos": "Archivos de trabajo",
+      "archivosNota": "Leé la consigna antes de abrirlos: puede haber alguno para más adelante.",
+      "validar": {
+        "titulo": "Validá tu solución (opcional)",
+        "alternativa": "Podés validarla con tu asistente o compararla vos con la solución, más abajo.",
+        "instrucciones": "Cuando termines, copiá este texto y pegalo en un chat nuevo de tu asistente. El sitio no lo envía a ningún lado. La respuesta puede estar mal: comprobá vos un caso de cada objetivo. Si no te pide tu trabajo, puede no haber leído todo el texto.",
+        "aviso": "No pegues datos personales ni secretos.",
+        "rotulo": "Texto para pegar en el chat",
+        "copiar": "Copiar el texto",
+        "copiado": "Copiado. Pegalo en un chat nuevo de tu asistente.",
+        "noCopiado": "No se pudo copiar: seleccioná el texto del cuadro y copialo a mano."
+      },
+      "comparar": {
+        "titulo": "Compará tu solución",
+        "alcanza": "También alcanza para validarte sin asistente.",
+        "ver": "Ya lo intenté: ver los resultados y la solución"
+      },
+      "preguntas": {
+        "titulo": "Preguntas para seguir (optativas)",
+        "nota": "Son para vos: no se guarda nada.",
+        "ver": "Ver la respuesta",
+        "respuesta": "La respuesta es «{opcion}»."
+      },
+      "logrado": {
+        "titulo": "¿Lo lograste?",
+        "texto": "Marcalo cuando cada objetivo esté logrado y hayas comprobado un caso de cada uno. Si hiciste la versión más corta, cuentan solo los objetivos de esa versión. Lo decidís vos. No cambia si el tramo está aprobado.",
+        "marcar": "Lo logré",
+        "hecho": "Marcaste que lo lograste el {fecha}.",
+        "desmarcar": "Desmarcar",
+        "guardado": "Guardado en este navegador.",
+        "desmarcado": "Quedó sin marcar.",
+        "noGuardado": "Este navegador no deja guardar: el cambio vale hasta que cierres o recargues la página."
+      }
     }
   },
   "correl": {
@@ -694,6 +730,10 @@
         "one": "Clase {clases}: aprobada para vos.",
         "other": "Clases {clases}: aprobadas para vos."
       },
+      "historica": {
+        "one": "Aprobado para vos · Se evaluó la clase {clases}",
+        "other": "Aprobado para vos · Se evaluaron las clases {clases}"
+      },
       "nombre": {
         "one": "la clase {clases}",
         "other": "las clases {clases}"
@@ -734,7 +774,6 @@
         "other": "La evaluación cubre {clases}, pero por ahora solo están escritas {escritas}."
       },
       "fuera": "Hasta que haya más clases, la práctica deja afuera estos criterios:",
-      "nada": "Hasta que haya más clases, la práctica no tiene criterios que ya se hayan enseñado.",
       "aprobar": "Para aprobar el tramo siguen contando todos los criterios: si ya sabés todo, podés hacer la prueba completa."
     },
     "descripcion": "Evaluación de {materia}: comprobá por tu cuenta lo que aprendiste, sin profesor. {objetivo}"
@@ -957,6 +996,7 @@
       "disponibleSin": "no tiene correlativas.",
       "bloqueada": "{faltan}",
       "aprobadaEvaluacion": "hiciste todo lo que pide para aprobarlo.",
+      "historica": "Se corrigió un error: la página decía que esta evaluación cubría todo el tramo, pero cubría las clases 1 a 7. Tu aprobado sigue valiendo, y también lo que habilita. No tenés que volver a rendir nada para conservarlo. Las clases 8 a 15 no entraron en la evaluación.",
       "aprobadaAntes": "con lo que hiciste hasta el {fecha} cumpliste lo que pedía la evaluación. Si después se sumó algo, eso no está evaluado.",
       "terminadaAntes": {
         "one": "el {fecha} terminaste la clase que pedía para aprobarlo.",

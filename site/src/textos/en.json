@@ -905,13 +905,25 @@
           "one": "{clases} was added later.",
           "other": "{clases} were added later."
         },
+        "ademas": {
+          "one": "{clases} was added later.",
+          "other": "{clases} were added later."
+        },
         "clase": "class {n}, “{t}”",
         "y": "and",
         "motivo": {
           "one": "This {{tramo}} still counts as passed, but the class is worth taking: what comes next may assume you know it.",
           "other": "This {{tramo}} still counts as passed, but the classes are worth taking: what comes next may assume you know them."
         },
+        "conviene": {
+          "one": "It’s worth taking: what comes next may assume you know it.",
+          "other": "They’re worth taking: what comes next may assume you know them."
+        },
         "evaluacion": "{evaluacion} was added later. It’s optional for you: your pass doesn’t change, whether you take it or not.",
+        "tambienEvaluacion": {
+          "one": "{evaluacion} was also added, which is optional for you. This {{tramo}} still counts as passed either way.",
+          "other": "{evaluacion} was also added, which is optional for you. This {{tramo}} still counts as passed either way."
+        },
         "enlaceEvaluacion": "An assessment"
       }
     },

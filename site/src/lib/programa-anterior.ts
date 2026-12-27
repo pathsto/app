@@ -33,11 +33,11 @@ export function avisoLargo<C extends Clase>(t: T, a: ProgramaAnterior<C>, fecha:
     partes.push(despues.startsWith(".") ? despues : `,${despues}`);
   };
   oracion("esenciales", a.esenciales);
-  oracion("nuevas", a.nuevas);
+  oracion(a.esenciales.length ? "ademas" : "nuevas", a.nuevas);
   const n = a.esenciales.length + a.nuevas.length;
-  if (n) partes.push(` ${t("avance.anterior.largo.motivo", { n })}`);
+  if (n) partes.push(` ${t(`avance.anterior.largo.${a.evaluacion ? "conviene" : "motivo"}`, { n })}`);
   if (a.evaluacion) {
-    const [antes, despues] = t("avance.anterior.largo.evaluacion", { evaluacion: "\n" }).split("\n");
+    const [antes, despues] = t(`avance.anterior.largo.${n ? "tambienEvaluacion" : "evaluacion"}`, { n, evaluacion: "\n" }).split("\n");
     partes.push(` ${antes}`, { texto: t("avance.anterior.largo.enlaceEvaluacion") }, despues);
   }
   return partes;

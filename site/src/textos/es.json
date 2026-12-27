@@ -905,13 +905,25 @@
           "one": "Después se sumó {clases}.",
           "other": "Después se sumaron {clases}."
         },
+        "ademas": {
+          "one": "Además se sumó {clases}.",
+          "other": "Además se sumaron {clases}."
+        },
         "clase": "la clase {n}, «{t}»",
         "y": "y",
         "motivo": {
           "one": "Tu aprobado no cambia, pero te conviene hacerla: lo que sigue puede darla por sabida.",
           "other": "Tu aprobado no cambia, pero te conviene hacerlas: lo que sigue puede darlas por sabidas."
         },
+        "conviene": {
+          "one": "Te conviene hacerla: lo que sigue puede darla por sabida.",
+          "other": "Te conviene hacerlas: lo que sigue puede darlas por sabidas."
+        },
         "evaluacion": "Después se sumó {evaluacion}. Para vos es opcional: tu aprobado no cambia, la hagas o no.",
+        "tambienEvaluacion": {
+          "one": "También se sumó {evaluacion}, que para vos es opcional. Tu aprobado no cambia, hagas o no cualquiera de las dos.",
+          "other": "También se sumó {evaluacion}, que para vos es opcional. Tu aprobado no cambia, hagas o no las clases o la evaluación."
+        },
         "enlaceEvaluacion": "una evaluación"
       }
     },

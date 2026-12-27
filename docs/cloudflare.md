@@ -43,7 +43,7 @@ El aviso no dice qué repo cambió: cualquiera rearma el sitio entero, con el `m
 
 #### Qué usa cada repo
 
-Revisado en el `main` de cada repo el 26 de diciembre de 2026. Solo `base` y `ciberseguridad` tienen el aviso único; los otros cinco siguen con el esquema anterior.
+Revisado en el `main` de cada repo el 26 de diciembre de 2026; entre paréntesis, el commit revisado. Solo `base` y `ciberseguridad` tienen el aviso único; los otros cinco siguen con el esquema anterior.
 
 | Repo | Esquema | Qué espera el aviso | Botón «Run workflow» | Controles obligatorios de `main` |
 |---|---|---|---|---|
@@ -73,41 +73,47 @@ Antes, en `base` y `ciberseguridad`, «Avisar al sitio» corría al terminar «L
 - `PATHSTO_DEPLOY_HOOK` es un secreto de la organización y el repo tiene que estar entre los que pueden leerlo. En «Validación» lo recibe solo `avisar`; en los pull requests, también los de forks, ese trabajo se saltea.
 - Si el secreto falta, el aviso deja la advertencia «Sin PATHSTO_DEPLOY_HOOK» y termina en verde sin avisar.
 
-**Controles obligatorios.** La protección de `main` los exige por el nombre del trabajo (`name:`). Si cambia el nombre, hay que cambiarlo también en **Settings → Branches**; si no, los pull requests quedan esperando un control que nunca llega. Se exigen los dos que corren siempre, los que arman las listas. No sirven los de cada laboratorio o desafío, porque sus nombres cambian con el contenido, ni «Rearmar pathsto.org», que en un pull request siempre se saltea y GitHub cuenta un trabajo salteado como pasado. Por eso, un laboratorio o un desafío en rojo no frena el merge por sí solo: hay que mirarlo antes de mergear. En `main`, sí frena el aviso.
+**Controles obligatorios.** La protección de `main` los exige por el nombre del trabajo (`name:`). Si cambia el nombre, hay que cambiarlo también en **Settings → Branches**; si no, los pull requests quedan esperando un control que nunca llega. Se exigen los dos que corren siempre, los que arman las listas. No sirven los de cada laboratorio o desafío, porque sus nombres cambian con el contenido, ni «Rearmar pathsto.org», que en un pull request siempre se saltea y GitHub cuenta un trabajo salteado como pasado. Por eso, un laboratorio o un desafío en rojo no frena el merge por sí solo: hay que mirarlo antes de mergear. En `main`, sí frena el aviso, pero no impide que se publique: el próximo armado, lo pida quien lo pida, clona ese `main`. Arreglalo o revertilo enseguida.
 
 #### Si algo falló
 
-En `base` y `ciberseguridad`, mirá en la corrida de «Validación» cómo quedó «Rearmar pathsto.org»:
+En `base` y `ciberseguridad`, mirá en la corrida de «Validación» del push a `main` cómo quedó «Rearmar pathsto.org»:
 
 | Cómo quedó | Qué pasó | Qué hacer |
 |---|---|---|
-| Salteado | Algo falló o se canceló antes; no salió ningún aviso | Si fue algo pasajero, **Re-run failed jobs** (o **Re-run all jobs** si se canceló): al pasar todo, avisa. Si es un error del contenido, arreglalo con otro commit |
+| Salteado | Falló una validación; no salió ningún aviso | Si fue algo pasajero, **Re-run failed jobs**: al pasar todo, avisa. Si es un error del contenido, arreglalo con otro commit |
+| Cancelado, sin haber arrancado | Se canceló la corrida durante las validaciones; no salió ningún aviso | **Re-run all jobs**, para que terminen las validaciones. El aviso puede quedar en rojo con «No repito el aviso», porque solo se repite si antes quedó salteado. Con todo lo demás en verde, [comprobá el sitio](#comprobar-el-sitio-antes-de-avisar-a-mano) y usá el botón |
 | Verde, «Rearmado de pathsto.org pedido» | Cloudflare aceptó el aviso | Nada: relanzar la corrida no manda otro. Si el sitio no cambió, mirá el armado en Cloudflare |
 | Verde, «ya no es el último commit de main» | No avisó: le toca a la corrida del commit nuevo | Mirá esa corrida. Si está en rojo, hay que arreglarla |
-| Verde, «Sin PATHSTO_DEPLOY_HOOK» | No avisó | Dale acceso al secreto y usá el botón: relanzar no avisa, porque el trabajo ya terminó bien |
-| Rojo, «Cloudflare rechazó el aviso» | Respondió 4xx; no hay armado | Con un 429, esperá un minuto: es el tope de pedidos. Si no, revisá el secreto y el Deploy Hook. Después, el botón |
+| Verde, «Sin PATHSTO_DEPLOY_HOOK» | No avisó | Dale acceso al secreto, [comprobá el sitio](#comprobar-el-sitio-antes-de-avisar-a-mano) y usá el botón: relanzar no avisa, porque el trabajo ya terminó bien |
+| Verde, «El aviso ya corrió en el intento N» | Este intento no avisó | Mirá el intento que nombra: pudo avisar, o terminar en verde sin avisar por uno de los dos casos de arriba |
+| Rojo, «Cloudflare rechazó el aviso» | Respondió 4xx; no hay armado | Con un 429, esperá un minuto: es el tope de pedidos. Si no, revisá el secreto y el Deploy Hook. Después, [comprobá el sitio](#comprobar-el-sitio-antes-de-avisar-a-mano) y usá el botón |
 | Rojo, «No se sabe si el aviso llegó» | No hubo una respuesta clara: puede haber llegado | Seguí [Entrega incierta](#entrega-incierta) |
-| Rojo o cancelado, sin ninguno de esos mensajes | Se cortó antes o durante el POST | Si el paso «POST al Deploy Hook» no llegó a empezar, no avisó: usá el botón. Si empezó, seguí [Entrega incierta](#entrega-incierta) |
-| Rojo, «No repito el aviso» | Se relanzó una corrida en la que el aviso no había terminado bien | Mirá en el intento anterior cuál de los casos de arriba fue |
+| Rojo o cancelado después de arrancar, sin ninguno de esos mensajes | Se cortó antes o durante el POST | Si el paso «POST al Deploy Hook» no llegó a empezar, no avisó: [comprobá el sitio](#comprobar-el-sitio-antes-de-avisar-a-mano) y usá el botón. Si empezó, seguí [Entrega incierta](#entrega-incierta) |
+| Rojo, «No repito el aviso» | Se relanzó una corrida en la que el aviso no había terminado bien | Mirá en el intento que nombra el error cuál de los casos de arriba fue |
 
-Una vez que el aviso llegó a correr, relanzar no manda otro, haya terminado bien o mal. El botón es siempre una corrida nueva: **Actions → Avisar al sitio → Run workflow**, en `main`. Relanzar una corrida vieja del botón tampoco manda otro aviso.
+Una vez que el aviso llegó a correr, relanzar no manda otro, haya terminado bien o mal. El botón es siempre una corrida nueva: **Actions → Avisar al sitio → Run workflow**, en `main`. Relanzar una corrida vieja del botón tampoco manda otro aviso. GitHub deja relanzar una corrida hasta 30 días después de la primera vez.
 
-En los otros cinco repos, el aviso reintenta solo hasta tres veces (`curl --retry 3`) y relanzar la corrida de «Avisar al sitio» sí manda otro. En `atajos`, `shortcuts_langchain` y `shortcuts_agent_evals`, que no tienen botón, esa es la forma de repetirlo; si ese commit ya no es el último de `main`, no avisa.
+En los otros cinco repos es distinto:
+
+- **Si falló la validación**, relanzá la validación y no el aviso: al pasar, avisa. En `capsulas-pensamiento` es la misma corrida.
+- **Si falló el aviso**, ya reintentó solo hasta tres veces (`curl --retry 3`), y relanzar «Avisar al sitio» sí manda otro. En `atajos`, `shortcuts_langchain` y `shortcuts_agent_evals`, que no tienen botón, esa es la forma de repetirlo; si ese commit ya no es el último de `main`, no avisa.
+- **Si falta el secreto**, esos tres terminan en rojo, con «Falta PATHSTO_DEPLOY_HOOK». `working-with-agents` y `capsulas-pensamiento` terminan en verde, con la advertencia.
 
 #### Entrega incierta
 
 Si se cortó la conexión, venció el tiempo o la respuesta no se entiende, desde GitHub no hay forma de saber si Cloudflare recibió el aviso. No lo repitas sin mirar:
 
-1. Anotá la hora UTC que dice el error.
-2. En Cloudflare, **Workers & Pages** → `pathsto` → **Deployments**, buscá un armado desde esa hora. Los que arrancó un Deploy Hook lo dicen en **Triggered by**; ojo, que el hook es el mismo para todos los repos.
-3. Si hay uno, sea de quien sea, esperá a que termine y mirá [`version.json`](#comprobar-el-sitio-antes-de-avisar-a-mano): si trae tu commit, listo.
-4. Si no hay ninguno, o terminó bien sin tu commit, avisá a mano.
+1. Anotá la hora UTC que dice el error. Si no hay mensaje, usá la hora en que empezó el paso «POST al Deploy Hook».
+2. En Cloudflare, **Workers & Pages** → `pathsto` → **Deployments** → **View build history**, buscá un armado desde esa hora, o uno anterior que a esa hora siguiera en cola: el aviso pudo sumarse a ese. Los que arrancó un Deploy Hook lo dicen en **Triggered by**; ojo, que el hook es el mismo para todos los repos.
+3. Si hay uno, sea de quien sea, esperá a que termine y mirá [`version.json`](#comprobar-el-sitio-antes-de-avisar-a-mano): si trae tu commit o uno posterior, listo. Si el armado falló, tratalo como dice el paso 3 de esa sección.
+4. Si no hay ninguno, o terminó bien sin tu commit, [comprobá el sitio](#comprobar-el-sitio-antes-de-avisar-a-mano) y avisá a mano.
 
 Un aviso de más no rompe nada: si hay un armado en cola o arrancando, Cloudflare responde con ese mismo (`already_exists: true`); si ya empezó, arma otra vez y gasta minutos de build.
 
 #### Comprobar el sitio antes de avisar a mano
 
-«Avisar al sitio» a mano no mira si las validaciones pasaron: publica lo que haya en `main`. Antes de usarlo:
+El botón no mira si las validaciones pasaron (en `capsulas-pensamiento`, vuelve a leer los JSON y nada más): pide armar con lo que haya en `main`. Antes de usarlo:
 
 1. **Las validaciones del último commit de `main` están en verde.** Si siguen corriendo, esperá: el aviso sale solo. Si fallaron, primero se arreglan.
 2. **`version.json` todavía no trae ese commit.** Compará los dos (acá, para `base`):
@@ -124,9 +130,9 @@ Un aviso de más no rompe nada: si hay un armado en cola o arrancando, Cloudflar
    | `armado` | Cuándo terminó el armado, en UTC. El despliegue viene después |
 
    Si `repos["pathsto/base"]` es el último commit de `main`, el sitio ya está al día: no hace falta avisar. Que `armado` sea reciente no alcanza, porque pudo clonar antes de tu push.
-3. **No hay un armado en curso ni uno fallido** en **Workers & Pages** → `pathsto` → **Deployments**. Si hay uno en cola o corriendo, esperá a que termine y volvé a mirar `version.json`. Si falló, leé el log: el sitio sigue con lo anterior, y otro aviso va a fallar igual mientras no se arregle la causa.
+3. **No hay un armado en curso, y el último no falló** en **Workers & Pages** → `pathsto` → **Deployments** → **View build history**. Si hay uno en cola o corriendo, esperá a que termine y volvé a mirar `version.json`. Si el último falló, leé el log: el sitio sigue con lo anterior, y otro aviso va a fallar igual mientras siga la causa. Si fue algo pasajero (un clon, `npm`) o ya se corrigió, **Retry build** en ese armado o el botón.
 
-Si las validaciones pasaron, falta tu commit y no hay ningún armado pendiente ni fallido, ahí sí: **Actions → Avisar al sitio → Run workflow**, en `main`. Después, `version.json` tiene que traer el commit.
+Si las validaciones pasaron, falta tu commit, no hay ningún armado pendiente y el último no falló (o su causa ya está resuelta), ahí sí: **Actions → Avisar al sitio → Run workflow**, en `main`. Después, `version.json` tiene que traer el commit.
 
 #### Dar de alta un repo nuevo
 
@@ -134,18 +140,18 @@ El repo tiene que ser público: el armado lo clona sin credenciales.
 
 1. **Los workflows.** Copiá de `pathsto/base` `.github/workflows/validacion.yml` y `.github/workflows/avisar-al-sitio.yml`, y adaptalos:
    - Cambiá `pathsto/base` por el repo nuevo en los dos `if:` que lo nombran, uno en cada archivo. Si queda el de antes, el aviso se saltea siempre.
-   - Dejá las validaciones que el repo necesita. `validacion.yml` llama a scripts de `.github/` (`validar-base.mjs`, `probar-lab.sh`, `listar-desafios.sh`, `probar-desafio.sh`): copiá los que uses y sacá los pasos de los otros.
-   - Cada trabajo de validación va en `needs:` de `avisar` y también en su `if:`, con `result == 'success'`. Si usa una matriz que puede quedar vacía, aceptá `skipped` solo con la lista en `[]`, como hacen los dos que ya están.
+   - Dejá las validaciones que el repo necesita. `validacion.yml` llama a scripts de `.github/` (`validar-base.mjs`, `probar-lab.sh`, `listar-desafios.sh`, `probar-desafio.sh`): copiá los que uses y sacá los trabajos y pasos de los otros. `validar-base.mjs` sirve solo para una base; para un camino, mirá `validar-camino.mjs`, en `working-with-agents`.
+   - Cada trabajo de validación va en `needs:` de `avisar` y también en su `if:`, con `result == 'success'`. Si usa una matriz que puede quedar vacía, aceptá `skipped` solo con la lista en `[]`, como hacen los dos que ya están. Si sacás un trabajo, sacalo de los dos lugares: si queda en uno, el workflow no es válido o el aviso se saltea siempre.
    - No cambies los nombres «Rearmar pathsto.org» y «Aviso a Cloudflare»: al relanzar, el aviso se busca a sí mismo por ellos.
 2. **El secreto.** En GitHub, organización `pathsto` → **Settings** → **Secrets and variables** → **Actions** → `PATHSTO_DEPLOY_HOOK`, sumá el repo a **Repository access**. No hace falta volver a cargar el valor. Hacelo antes del primer push a `main` con el workflow.
 3. **La protección de `main`.** Después de la primera corrida en un pull request, exigí por nombre los trabajos que corren siempre.
 4. **`caminos.json`.** Con el contenido ya en `main`, sumá el repo en un pull request de la app. Al mergearlo, el push a la app rearma el sitio con el repo nuevo.
-5. **Comprobalo.** `version.json` tiene que listar el repo. En el próximo push a su `main`, «Rearmar pathsto.org» termina en verde con «Rearmado de pathsto.org pedido» y `version.json` pasa a ese commit. Sumá el repo a la tabla de arriba.
+5. **Comprobalo.** `version.json` tiene que listar el repo. En el próximo push a su `main`, «Rearmar pathsto.org» termina en verde con «Rearmado de pathsto.org pedido» y `version.json` pasa a ese commit. Sumá el repo a la [tabla](#qué-usa-cada-repo) y al comando `gh secret set` de [El Deploy Hook](#3-el-deploy-hook-y-el-secreto-de-la-organización), que fija la lista entera de repos con acceso.
 
 #### Lo que conviene saber
 
 - Si llega un aviso mientras el armado anterior está en cola o arrancando, Cloudflare no arma dos veces: responde con el mismo (`already_exists: true`). Tope: 10 builds por minuto por Worker.
-- Si el armado falla (un JSON roto que el repo de contenido no detectó, un tramo que no pasa el validador de la app), el build queda en rojo en Workers & Pages → `pathsto` → Deployments, y el sitio sigue con lo desplegado antes.
+- Si el armado falla (un JSON roto que el repo de contenido no detectó, un tramo que no pasa el validador de la app), el build queda en rojo en **Workers & Pages** → `pathsto` → **Deployments** → **View build history**, y el sitio sigue con lo desplegado antes.
 - La dirección del hook alcanza para disparar un build, sin más credenciales: por eso va como secreto y nunca en un archivo. Lo peor que puede hacer quien la tenga es gastar minutos de build. Para cambiarla, se borra el hook, se crea otro y se actualiza el secreto.
 - En ningún repo un pull request recibe el secreto. Con el aviso único y en `capsulas-pensamiento`, porque el aviso solo sale de un push a `main` o del botón; en los otros cuatro, porque «Avisar al sitio» corre con `workflow_run`, con el código de `main`, y solo sigue si la validación vino de un push.
 

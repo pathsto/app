@@ -96,7 +96,7 @@ Una vez que el aviso llegó a correr, relanzar no manda otro, haya terminado bie
 
 En los otros cinco repos es distinto:
 
-- **Si falló la validación**, relanzá la validación y no el aviso: al pasar, avisa. En `capsulas-pensamiento` es la misma corrida.
+- **Si falló la validación** por algo pasajero, relanzá la validación y no el aviso: al pasar, avisa si ese commit sigue siendo el último de `main`. Si es un error del contenido, arreglalo con otro commit. En `capsulas-pensamiento` es la misma corrida, y avisa aunque haya entrado otro commit.
 - **Si falló el aviso**, ya reintentó solo hasta tres veces (`curl --retry 3`), y relanzar «Avisar al sitio» sí manda otro. En `atajos`, `shortcuts_langchain` y `shortcuts_agent_evals`, que no tienen botón, esa es la forma de repetirlo; si ese commit ya no es el último de `main`, no avisa.
 - **Si falta el secreto**, esos tres terminan en rojo, con «Falta PATHSTO_DEPLOY_HOOK». `working-with-agents` y `capsulas-pensamiento` terminan en verde, con la advertencia.
 
@@ -106,7 +106,7 @@ Si se cortó la conexión, venció el tiempo o la respuesta no se entiende, desd
 
 1. Anotá la hora UTC que dice el error. Si no hay mensaje, usá la hora en que empezó el paso «POST al Deploy Hook».
 2. En Cloudflare, **Workers & Pages** → `pathsto` → **Deployments** → **View build history**, buscá un armado desde esa hora, o uno anterior que a esa hora siguiera en cola: el aviso pudo sumarse a ese. Los que arrancó un Deploy Hook lo dicen en **Triggered by**; ojo, que el hook es el mismo para todos los repos.
-3. Si hay uno, sea de quien sea, esperá a que termine y mirá [`version.json`](#comprobar-el-sitio-antes-de-avisar-a-mano): si trae tu commit o uno posterior, listo. Si el armado falló, tratalo como dice el paso 3 de esa sección.
+3. Si hay uno, sea de quien sea, esperá a que termine y mirá [`version.json`](#comprobar-el-sitio-antes-de-avisar-a-mano): si trae tu commit o uno posterior, listo. Si el armado falló, seguí esa sección desde el paso 1.
 4. Si no hay ninguno, o terminó bien sin tu commit, [comprobá el sitio](#comprobar-el-sitio-antes-de-avisar-a-mano) y avisá a mano.
 
 Un aviso de más no rompe nada: si hay un armado en cola o arrancando, Cloudflare responde con ese mismo (`already_exists: true`); si ya empezó, arma otra vez y gasta minutos de build.
@@ -140,7 +140,7 @@ El repo tiene que ser público: el armado lo clona sin credenciales.
 
 1. **Los workflows.** Copiá de `pathsto/base` `.github/workflows/validacion.yml` y `.github/workflows/avisar-al-sitio.yml`, y adaptalos:
    - Cambiá `pathsto/base` por el repo nuevo en los dos `if:` que lo nombran, uno en cada archivo. Si queda el de antes, el aviso se saltea siempre.
-   - Dejá las validaciones que el repo necesita. `validacion.yml` llama a scripts de `.github/` (`validar-base.mjs`, `probar-lab.sh`, `listar-desafios.sh`, `probar-desafio.sh`): copiá los que uses y sacá los trabajos y pasos de los otros. `validar-base.mjs` sirve solo para una base; para un camino, mirá `validar-camino.mjs`, en `working-with-agents`.
+   - Dejá las validaciones que el repo necesita. `validacion.yml` llama a scripts de `.github/` (`validar-base.mjs`, `probar-lab.sh`, `listar-desafios.sh`, `probar-desafio.sh`): copiá los que uses y sacá los trabajos y pasos de los otros. `validar-base.mjs` sirve solo para una base; para un camino, mirá `validar-camino.mjs`, en `working-with-agents`; para un atajo, los pasos de `validar.yml`, en `shortcuts_agent_evals`.
    - Cada trabajo de validación va en `needs:` de `avisar` y también en su `if:`, con `result == 'success'`. Si usa una matriz que puede quedar vacía, aceptá `skipped` solo con la lista en `[]`, como hacen los dos que ya están. Si sacás un trabajo, sacalo de los dos lugares: si queda en uno, el workflow no es válido o el aviso se saltea siempre.
    - No cambies los nombres «Rearmar pathsto.org» y «Aviso a Cloudflare»: al relanzar, el aviso se busca a sí mismo por ellos.
 2. **El secreto.** En GitHub, organización `pathsto` → **Settings** → **Secrets and variables** → **Actions** → `PATHSTO_DEPLOY_HOOK`, sumá el repo a **Repository access**. No hace falta volver a cargar el valor. Hacelo antes del primer push a `main` con el workflow.

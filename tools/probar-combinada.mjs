@@ -12,6 +12,7 @@ import { extname, join, resolve } from "node:path";
 import { chromium, webkit } from "playwright";
 import { raiz } from "./carrera.mjs";
 import { apiFalsa } from "./fixtures/api-falsa.mjs";
+import { jsonEnScript } from "../site/src/lib/json-en-script.ts";
 import { AMBITO, ampliarConVersiones, caminoConAgentes, HASTA_7, LAS_15, TRAMO } from "./fixtures/seguridad-agentes.mjs";
 import { conProvisoria, programaDe } from "./programa-historico.mjs";
 import { archivoServido } from "./servido.mjs";
@@ -247,7 +248,7 @@ async function probar(navegador, base, pre, donde) {
     const r = await ruta.fetch(), html = await r.text();
     await ruta.fulfill({ response: r, body: html.replace(/(?<=<script[^>]* data-evaluacion-datos[^>]*>)[^<]*/, (x) => {
       const datos = JSON.parse(x);
-      return JSON.stringify({ ...datos, tramos: [{ ...datos.tramos[0], camino: "primero" }, ...datos.tramos] });
+      return jsonEnScript({ ...datos, tramos: [{ ...datos.tramos[0], camino: "primero" }, ...datos.tramos] });
     }) });
   });
   await ir(dosCaminos, `${RUTA}evaluarte/`);

@@ -57,11 +57,17 @@ export function duracion(min: number): string {
   return resto ? `${h} h ${resto} min` : `${h} h`;
 }
 
-/** Un total aproximado: "unas 5 h", no "5 h 1 min". */
+/** Un total de 5 en 5 minutos: "5 h", no "5 h 1 min". */
 export const aprox = (min: number) => duracion(redondear(min));
 
-/** Con el artículo que concuerda: "unos 15 min", "unas 2 h" (en inglés, "about 15 min"). */
-export const unos = (min: number, t: T = CASTELLANO) => t(redondear(min) < 60 ? "aprox.min" : "aprox.h", { t: aprox(min) });
+/** "te quedan alrededor de 4 min". En singular con una sola unidad: "te queda alrededor de 1 h". */
+const resta = (min: number, t: T) => t("progreso.resta", { n: [1, 60].includes(min) ? 1 : 2, t: duracion(min) });
+
+/** Lo que queda de una clase, desde los 10 minutos de 5 en 5: "te quedan alrededor de 3 h 25 min". */
+export const quedan = (min: number, t: T = CASTELLANO) => resta(redondear(min), t);
+
+/** Lo que queda de una lectura, siempre al minuto: de 5 en 5, a una de 14 minutos le podrían quedar 15. */
+export const quedanDeLectura = (min: number, t: T = CASTELLANO) => resta(Math.max(1, Math.round(min)), t);
 
 /** El tiempo de un desafío, tal como se declara: "alrededor de 1 hora y 15 minutos". */
 export function alrededor(min: number, t: T = CASTELLANO): string {

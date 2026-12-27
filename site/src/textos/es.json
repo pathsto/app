@@ -705,7 +705,7 @@
         "anterior": { "one": "Prueba aprobada\u00a0· clase {clases}. Lo que se sumó después no está evaluado.", "other": "Prueba aprobada\u00a0· clases {clases}. Lo que se sumó después no está evaluado." },
         "sinClases": "Prueba aprobada con una versión anterior. Lo que se sumó después no está evaluado.",
         "mas": "Prueba aprobada con una versión anterior. La actual no suma nada nuevo, así que no hace falta que la hagas.",
-        "desconocida": "Prueba aprobada. No sabemos con qué versión, así que lo de hoy puede no estar evaluado.",
+        "desconocida": "Prueba aprobada. No quedó registrado con qué versión, así que lo de hoy puede no estar evaluado.",
         "actual": "Si querés, podés hacer la prueba actual. Si no la aprobás, no perdés lo que ya tenés."
       },
       "titulo": "Prueba del tramo",

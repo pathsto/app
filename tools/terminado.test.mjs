@@ -131,6 +131,8 @@ test("sin nada que avisar: cuándo terminó, y las que quedan solo si queda algu
   const quedan = (m, ocultas, ...ns) => avanceDeCarrera([m], (_, c) => (ns.includes(Number(c.slice(-1))) ? 2 : 0), undefined, ocultas, (id) => terminadoLocal("a", id)).get("comun").programaAnterior?.quedan;
   const sinPublicar = tramo([1, 2, 3], undefined, { clasesEnPrograma: 4 });
   assert.deepEqual([quedan(apagado, false, 1, 2), quedan(sinPublicar, false, 1, 2), quedan(sinPublicar, false, 1, 2, 3)], [1, 1, 0]);
+  // A las que se pedían se les sumó un paso: ya las hizo.
+  assert.deepEqual([quedan(apagado, false), quedan(apagado, false, 2), quedan(apagado, false, 3), quedan(sinPublicar, false, 1, 3)], [1, 1, 0, 0]);
   const conProfundas = tramo([1, 2, 3, 4], [3], { clasesEnPrograma: 5 });
   for (const ocultas of [false, true]) assert.equal(quedan(conProfundas, ocultas, 1, 2, 4), 1);
 });

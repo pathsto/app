@@ -234,6 +234,7 @@ const deCursos = serie("cursos");
   enPagina("cápsulas", conCapsulas, probarCapsulas);
   enPagina("página de repaso", conRepasoCapsulas, probarPaginaRepaso);
   sumar("feed", conCapsulas, probarFeed);
+  sumar("encaje", conCapsulas, probarEncaje);
   sumar("tarjetas", conCapsulas, probarTarjetas);
   sumar("zoom", conCapsulas, probarChipConZoom);
   sumar("plegado", conCapsulas, probarPlegado);
@@ -4527,6 +4528,68 @@ async function probarFeed(ruta) {
   } catch (e) {
     fallas.push(`${ruta} (feed)`);
     console.error(`FALLA ${ruta} feed: ${e.message}`);
+  } finally {
+    await contexto.close();
+  }
+}
+
+/**
+ * El encaje con el dedo, en los celus comunes y con movimiento reducido: con una tarjeta llena hasta el borde, que entra
+ * justo, arrastrar despacio unos 335 px deja una tarjeta entera, y no dos a medias. Con una que de verdad no entra, el
+ * encaje se afloja.
+ */
+async function probarEncaje(ruta) {
+  for (const [ancho, alto] of [[360, 740], [390, 745], [393, 727], [430, 739]]) await probarEncajeEn(ruta, ancho, alto, "no-preference");
+  await probarEncajeEn(ruta, 390, 745, "reduce");
+}
+async function probarEncajeEn(ruta, ancho, alto, movimiento) {
+  const cuando = `encaje en ${ancho} × ${alto}${movimiento === "reduce" ? ", con movimiento reducido" : ""}`;
+  const contexto = await navegador.newContext({ viewport: { width: ancho, height: alto }, hasTouch: true, isMobile: true, reducedMotion: movimiento });
+  const page = await contexto.newPage();
+  await contexto.route("**/api/**", (r) => r.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
+  try {
+    await page.goto(base + ruta, { waitUntil: "load" });
+    await avanceDibujado(page);
+    // Llena la última tarjeta de texto, que está fuera de la pantalla y con la animación de entrada sin empezar.
+    const llenar = (deMas) =>
+      page.evaluate((deMas) => {
+        const tarjeta = [...document.querySelectorAll(".cap-mazo .cap-tarjeta[data-texto]")].at(-1);
+        const relleno = tarjeta.querySelector("[data-relleno]") ?? tarjeta.querySelector(".cap-texto").appendChild(Object.assign(document.createElement("div"), { style: "margin: 0" }));
+        relleno.dataset.relleno = "";
+        relleno.style.height = "0";
+        const disponible = tarjeta.offsetHeight;
+        tarjeta.style.minHeight = "0";
+        const falta = disponible - tarjeta.offsetHeight;
+        tarjeta.style.minHeight = "";
+        relleno.style.height = `${falta + deMas}px`;
+        dispatchEvent(new Event("resize"));
+        return { alto: tarjeta.offsetHeight - disponible, suave: "snapLibre" in document.documentElement.dataset };
+      }, deMas);
+    assert.deepEqual(await llenar(0), { alto: 0, suave: false }, "una tarjeta que entra justo no afloja el encaje");
+    await page.evaluate(() => document.querySelector(".cap-mazo .cap-tarjeta").scrollIntoView({ block: "start", behavior: "instant" }));
+    await page.waitForTimeout(300);
+    const cdp = await contexto.newCDPSession(page);
+    const dedo = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: ancho / 2, y }] });
+    const desde = await page.evaluate(() => scrollY);
+    await dedo("touchStart", alto * 0.85);
+    for (let i = 1; i <= 20; i++) {
+      await dedo("touchMove", alto * 0.85 - (i * 335) / 20);
+      await page.waitForTimeout(16);
+    }
+    await page.waitForTimeout(150); // Quieto antes de soltar: sin impulso.
+    assert.ok((await page.evaluate(() => scrollY)) - desde > 200, "el dedo no arrastró la página");
+    await dedo("touchEnd");
+    await page.waitForTimeout(1200);
+    const corrida = await page.evaluate(() => {
+      const hilo = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+      return Math.min(...[...document.querySelectorAll(".cap-mazo .cap-tarjeta")].filter((t) => t.offsetParent !== null).map((t) => Math.abs(Math.round(t.getBoundingClientRect().top - hilo))));
+    });
+    assert.ok(corrida < 4, `al soltar, la pantalla quedó entre dos tarjetas (a ${corrida}px de la más cercana)`);
+    assert.deepEqual(await llenar(40), { alto: 40, suave: true }, "una tarjeta que no entra sí afloja el encaje");
+    console.log(`ok ${ruta} (${cuando}: arrastrar con el dedo deja una tarjeta entera)`);
+  } catch (e) {
+    fallas.push(`${ruta} (${cuando})`);
+    console.error(`FALLA ${ruta} ${cuando}: ${e.message}`);
   } finally {
     await contexto.close();
   }

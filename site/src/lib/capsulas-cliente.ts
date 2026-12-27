@@ -300,7 +300,8 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   }
   function medirSnap() {
     const alto = innerHeight - altoHilo();
-    const noEntra = visibles().some((x) => x.scrollHeight > alto + 2);
+    // offsetHeight y no scrollHeight, que suma lo que la animación de entrada (cap-entra) corre hacia abajo en las que no se ven.
+    const noEntra = visibles().some((x) => x.offsetHeight > alto + 2);
     if (noEntra) document.documentElement.dataset.snapLibre = "";
     else delete document.documentElement.dataset.snapLibre;
   }

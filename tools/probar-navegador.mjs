@@ -4807,7 +4807,7 @@ async function probarPantallaBaja(ruta) {
  */
 async function probarCapsulasTactil(ruta) {
   const curso = ruta.replace(/[^/]+\/$/, "");
-  const [indice, barra] = ruta.includes("/atajos/") ? [".fila-titulo", ".recorrido-plan"] : [".cap-unidad-lista a", ".cap-hilo-curso"];
+  const [indice, barra] = ruta.includes("/atajos/") ? ["a.fila-titulo[href]", ".recorrido-plan"] : [".cap-unidad-lista a", ".cap-hilo-curso"];
   for (const ancho of [320, 390, 430])
     for (const [pagina, selector] of [[curso, indice], [ruta, barra], [ruta, ".gufa-pie .nombre a"]]) {
       const cuando = `${pagina} «${selector}» a ${ancho} px`;
@@ -4826,7 +4826,8 @@ async function probarCapsulasTactil(ruta) {
           const suyos = [...document.querySelectorAll(selector)].filter((e) => e.checkVisibility());
           suyos.forEach((e, i) => (e.dataset.toque = String(i)));
           const cajas = (e) => [...e.getClientRects()];
-          const pisa = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+          // Sin margen: una fracción de píxel ya le roba el toque al vecino. La centésima es por el redondeo de las cuentas.
+          const pisa = (a, b) => a.left < b.right - 0.01 && b.left < a.right - 0.01 && a.top < b.bottom - 0.01 && b.top < a.bottom - 0.01;
           const todos = [...document.querySelectorAll("a, button, summary, select")].filter((e) => e.checkVisibility() && !(document.querySelector(".cap-hilo")?.contains(e) && !suyos.includes(e)));
           return suyos.map((e) => ({
             texto: e.textContent.trim().slice(0, 40),

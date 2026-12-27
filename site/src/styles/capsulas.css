@@ -1209,7 +1209,7 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
 }
 .cap-unidad-lista {
   margin: 0;
-  padding-left: 1.6rem;
+  padding: 0.25rem 0 0 1.6rem; /* Arriba, para que la zona del primer enlace no pise el título de la unidad. */
 }
 /* Cada enlace mide 44 px o más de alto, y el renglón un poco más: las zonas de dos seguidos no se tocan. */
 .cap-unidad-lista li {

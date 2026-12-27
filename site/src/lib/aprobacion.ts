@@ -357,11 +357,12 @@ export function datosDe(vf: Intento[], intentos: IntentoLista[], aprobadas: Marc
  * sinCubre se guarda aunque haya otra aprobación, si ninguna vale para esa regla: es la última vez que se puede saber.
  */
 export function marcasNuevas(r: ReglaEvaluacion, vf: Intento[], intentos: IntentoLista[], aprobadas: MarcaAprobada[], registros: Parameters<typeof conCriterios>[1] = [], anterior = false, soloComprobadas = false): MarcaAprobada[] | null {
-  const ya = aprobacionQueVale(r, datosDe(vf, intentos, aprobadas));
-  // Aprobó todas las clases de una materia que hoy no tiene más: aprobó la materia, también si después se le suma alguna. Solo con la
-  // regla de hoy: con la de una versión anterior, la aprobación puede ser de cuando la materia ya tenía otras clases.
+  // Una aprobación que nombra clases no dice que aprobó una versión anterior que cubría el tramo entero: lo dicen los intentos.
+  const ya = aprobacionQueVale(r, datosDe(vf, intentos, anterior && !r.clases?.length ? aprobadas.filter((m) => !m.clases) : aprobadas));
+  // Aprobó todas las clases de una materia que hoy no tiene más: aprobó la materia, también si después se le suma alguna. Con la regla
+  // de una versión anterior no pasa: ahí ya no se miran las que nombran clases.
   const entera = () => {
-    if (!ya?.clases || anterior || r.clases?.length || aprobadas.some((m) => !m.clases && (ya.sinCubre || !m.sinCubre))) return null;
+    if (!ya?.clases || r.clases?.length || aprobadas.some((m) => !m.clases && (ya.sinCubre || !m.sinCubre))) return null;
     const { clases: _, ...resto } = ya;
     return juntarMarcas(aprobadas, [resto]);
   };

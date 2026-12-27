@@ -183,6 +183,8 @@ export function marcasConVersiones(r: ReglaEvaluacion, vf: Intento[], intentos: 
     const marcas = marcasNuevas(regla, suyos.vf, enVersion(regla, p, v, suyos.intentos), aprobadas, registros, true, soloComprobadas);
     if (marcas) nuevas = juntarMarcas(nuevas ?? aprobadas, marcas);
   });
+  // Lo que se acaba de guardar de una versión anterior puede cubrir todo lo de hoy: así no espera a la próxima vez que entre.
+  nuevas = (nuevas && marcasNuevas(r, hoy.vf, intentosDeHoy(r, hoy.intentos), nuevas, registros, false, soloComprobadas)) ?? nuevas;
   // La prueba de una aprobación se guarda como la dice su intento, sin lo que se le agregó para leerlo.
   return nuevas && nuevas.map((m) => {
     if (aprobadas.includes(m) || !m.prueba?.cubre || !vf.some((i) => i?.aprobado && i.fecha === m.prueba!.fecha && i.cubre === undefined)) return m;

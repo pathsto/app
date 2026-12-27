@@ -2,7 +2,7 @@
 // cuenta si la evaluación cambió»). Un intento vale para lo que cubría; una aprobación guardada se conserva. Los datos son inventados.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { faltaParaAprobar } from "../site/src/lib/aprobacion.ts";
+import { faltaParaAprobar, marcasNuevas } from "../site/src/lib/aprobacion.ts";
 import { avanceDeCarrera } from "../site/src/lib/avance.ts";
 import { juntar, leerArchivo } from "../site/src/lib/llevar.ts";
 import { colaDeRepaso, resultadosCasos } from "../site/src/lib/repaso.ts";
@@ -231,7 +231,19 @@ test("el plan crece y la evaluación sigue igual: aprobar esas clases no aprueba
   // La que ya venía guardada de otro navegador, tampoco.
   assert.equal(entrar(r, { marcas }).marcas.length, 1);
   // Quien la aprobó cuando el tramo tenía esas 7 clases sí tiene aprobado el tramo.
-  assert.equal(entrar(r, { vf: [prueba(1, { cubre: "todo", version: "1" })], intentos: casos(1, { cubre: "todo" }, "1") }).estado, "aprobada");
+  // Da igual si lo de entonces llega antes o después que lo de hoy.
+  const suyo = { vf: [prueba(1, { cubre: "todo", version: "1" })], intentos: casos(1, { cubre: "todo" }, "1") }, tarde = { vf: [prueba(5, { cubre: de(1, 7), version: "2" })], intentos: casos(5, { cubre: de(1, 7) }, "2") };
+  const todos = { vf: [...suyo.vf, ...tarde.vf], intentos: [...suyo.intentos, ...tarde.intentos] };
+  for (const guardadas of [[], entrar(r, tarde).marcas, entrar(r, suyo).marcas]) assert.equal(entrar(r, { ...todos, marcas: guardadas }).estado, "aprobada");
+  assert.equal(entrar(r, suyo).estado, "aprobada");
+});
+
+test("el plan se achica y entra por primera vez con lo de antes: guarda todo de una vez", () => {
+  const crudas = [version("1", de(1, 7), { tramo: de(1, 7) }), { ...version("2", de(1, 7), { tramo: de(1, 7), criterios: ["vf-uno", "vf-dos"] }), entero: true }];
+  const posiciones = posicionesPara({ sin_version: "1", versiones: crudas }, false), r = { ...reglaDeVersion(posiciones.versiones[1]), clases: undefined, todas: de(1, 7), posiciones };
+  const datos = { vf: [prueba(1, { cubre: de(1, 7), version: "1" })], intentos: casos(1, { cubre: de(1, 7) }, "1") }, uno = entrar(r, datos);
+  assert.ok(uno.marcas.some((x) => !x.clases && !x.sinCubre));
+  assert.deepEqual(entrar(r, { ...datos, marcas: uno.marcas }).marcas, uno.marcas);
 });
 
 test("el plan se achica y vuelve a crecer: una aprobación que no sabe qué cubría también se conserva, con su aviso", () => {
@@ -240,6 +252,12 @@ test("el plan se achica y vuelve a crecer: una aprobación que no sabe qué cubr
   assert.deepEqual(entrar(cubre(undefined, { todas: de(1, 14) }), { marcas: corto.marcas }).marcas, corto.marcas, "una sola vez");
   const crecido = entrar(cubre(undefined, { todas: de(1, 15) }), { marcas: corto.marcas });
   assert.deepEqual([crecido.estado, crecido.sinAlcance], ["aprobada", true]);
+  // Lo comprobado va primero: si llega, se guarda también, y el aviso se va.
+  const corta = cubre(undefined, { todas: de(1, 14) }), enteras = (x) => x.filter((y) => !y.clases).map((y) => !!y.sinCubre);
+  const llega = entrar(corta, { marcas: [...corto.marcas, { fecha: DIA(5), clases: de(1, 14) }] });
+  assert.deepEqual([enteras(llega.marcas).sort(), llega.sinAlcance], [[false, true], false]);
+  assert.deepEqual(enteras(entrar(corta, { ...todo(3, de(1, 14)), marcas }).marcas), [false], "con intentos que lo dicen, no se copia la que no sabe");
+  assert.equal(marcasNuevas(corta, [], [], marcas, [], false, true), null, "si solo van las comprobadas, tampoco");
 });
 
 test("si no se sabe qué mide la prueba de hoy, a una de antes no se le agrega que cubría lo de hoy", () => {

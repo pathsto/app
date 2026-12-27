@@ -66,6 +66,13 @@ export function cobertura(d: DatosCobertura): Cobertura {
   return { modo: "parcial", cubiertas, publicadas, vfFuera: vfFuera.map((c) => c.prefijo), listaFuera, nombresFuera: [...nombres.values()] };
 }
 
+/**
+ * Si algún criterio de la prueba queda afuera por no estar enseñado: entonces la página dice cuáles, y con los demás hay una
+ * práctica aparte (ninguna, si quedan afuera todos). Si no queda ninguno afuera, aunque falte publicar otras clases del plan,
+ * la prueba es una sola, la completa.
+ */
+export const conPractica = (c: Cobertura) => c.modo === "parcial" && c.vfFuera.length > 0;
+
 /** Cuántas afirmaciones de cada criterio enseñado sortea una prueba parcial (todas, si el criterio tiene menos). */
 export const POR_CRITERIO_PARCIAL = 8;
 

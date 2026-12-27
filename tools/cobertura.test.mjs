@@ -2,7 +2,7 @@
 // publicadas, la materia sin clases deja probarse igual, y aprobar sigue pidiendo todo.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { POR_CRITERIO_PARCIAL, cobertura, nombreNormal, pruebaParcial } from "../site/src/lib/cobertura.ts";
+import { POR_CRITERIO_PARCIAL, cobertura, conPractica, nombreNormal, pruebaParcial } from "../site/src/lib/cobertura.ts";
 import { intentoSuficiente, intentoSuficienteEnLoDado } from "../site/src/lib/aprobacion.ts";
 import { resultadosCasos } from "../site/src/lib/repaso.ts";
 
@@ -45,6 +45,18 @@ test("con tramo: cuenta solo las clases del tramo", () => {
   assert.deepEqual(c.cubiertas, [1, 2, 3]);
   assert.deepEqual(c.publicadas, [1]);
   assert.equal(cobertura({ plan, publicadas: [4], tramo: [1, 2, 3], vf, lista }).modo, "sin-clases", "lo publicado fuera del tramo no cuenta");
+});
+
+test("conPractica: solo si queda algún criterio de la prueba afuera", () => {
+  const con = (publicadas) => conPractica(cobertura({ plan, publicadas, vf, lista }));
+  assert.equal(con([1, 2]), true);
+  assert.equal(con([1, 2, 3, 4]), false, "con todas publicadas");
+  assert.equal(con([]), false, "sin clases");
+  // Todos los criterios enseñados y una clase del plan sin publicar: sigue siendo parcial, pero la prueba es una sola.
+  const ensenados = cobertura({ plan, publicadas: [1, 2, 3], vf: vf.slice(0, 2), lista });
+  assert.equal(ensenados.modo, "parcial");
+  assert.deepEqual(ensenados.vfFuera, []);
+  assert.equal(conPractica(ensenados), false);
 });
 
 test("nombreNormal: el número, la marca y el formato no cambian el criterio", () => {

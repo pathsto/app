@@ -92,8 +92,28 @@ test("en ci.yml, «Tests y sitio» espera a todos y corre siempre", () => {
   assert.deepEqual(partes, partes.map((_, i) => i + 1));
 });
 
-test("ci.yml corre todas las pruebas de navegador", () => {
+test("ci.yml corre cada prueba de navegador, una sola vez", () => {
   const ci = readFileSync(join(raiz, ".github/workflows/ci.yml"), "utf8");
   const pruebas = readdirSync(join(raiz, "tools")).filter((f) => /^probar-.*\.mjs$/.test(f) && !f.endsWith(".test.mjs"));
-  assert.deepEqual(pruebas.filter((f) => !new RegExp(`^ +(- )?(run: )?node tools/${f.replaceAll(".", "\\.")}( |$)`, "m").test(ci)), []);
+  // La del contenido real va dos veces más: la lista del plan y las partes.
+  const veces = (f) => [...ci.matchAll(new RegExp(`^ +(- )?(run: )?node tools/${f.replaceAll(".", "\\.")}(?= |$)(.*)$`, "gm"))].filter((m) => !/ --(listar|plan) /.test(m[3])).length;
+  assert.deepEqual(pruebas.filter((f) => veces(f) !== 1).map((f) => [f, veces(f)]), []);
+});
+
+test("en ci.yml, cada grupo del sitio de ejemplo tiene sus pruebas y las corre", () => {
+  const ci = readFileSync(join(raiz, ".github/workflows/ci.yml"), "utf8");
+  const [matriz, pasos] = /^  ejemplo:\n([\s\S]*?)(?=^  \S)/m.exec(ci)[1].split(/^    steps:$/m);
+  const grupos = matriz.split(/^          - grupo: /m).slice(1).map((g) => g.split("\n"));
+  assert.ok(grupos.length > 1);
+  assert.equal(new Set(grupos.map(([nombre]) => nombre)).size, grupos.length);
+  for (const [nombre, clave, ...lineas] of grupos) {
+    assert.equal(clave, "            pruebas: |", nombre);
+    const suyas = lineas.filter((l) => l.trim());
+    assert.ok(suyas.length, nombre);
+    // Solo pruebas, sin nada que tape una falla (|| true, ; o un &).
+    for (const l of suyas) assert.match(l.replace(/ +#.*$/, ""), /^              node tools\/probar-[\w-]+\.mjs( [\w./-]+)*$/, nombre);
+  }
+  // El paso las corre siempre, en todos los grupos, y si una falla, falla.
+  assert.match(pasos, /^ {8}run: \$\{\{ matrix\.pruebas \}\}$/m);
+  assert.doesNotMatch(matriz + pasos, /^ *(- )?(if|continue-on-error|shell|exclude|max-parallel):/m);
 });

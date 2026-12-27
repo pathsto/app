@@ -137,11 +137,30 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     assert.match(camino, /<span class="gufa-seguir-aca">Seguí por acá<\/span>/);
     assert.doesNotMatch(camino, /Por dónde empezar|elegí|elegir/i, "nada sugiere elegir un recorrido");
     // «Seguí donde quedaste» nombra la clase por su título. Sin título en inglés, por su tramo y su número: no mezcla idiomas.
+    // El tramo se llama como en la lista de la misma página: en inglés si el plan lo traduce (regar) y, si no, como el original
+    // (en huerta, leer). Los textos van enteros: con el título del otro idioma, falla.
     const nombres = (ruta) => JSON.parse(pagina(ruta).match(/<script[^>]* data-camino-datos[^>]*>([^<]*)/)[1]).clases;
-    assert.equal(nombres("ejemplo")["ejemplo contar/01"], "Contar renglones: una clase de ejemplo");
-    assert.equal(nombres("en/ejemplo")["ejemplo contar/01"], "Counting lines: an example class");
-    assert.match(nombres("huerta")["huerta regar/01"], /^Cuánta agua lleva una maceta/);
-    assert.match(nombres("en/huerta")["huerta regar/01"], /, class 1$/);
+    const tramoEnLista = (ruta, id) => pagina(ruta).match(new RegExp(`data-tramo="${id}"[\\s\\S]*?class="fila-titulo"[^>]*>([^<]*)`))[1];
+    assert.deepEqual(nombres("ejemplo"), {
+      "comunes-ficticias leer/01": "Leer un aviso: una clase común de ejemplo",
+      "ejemplo contar/01": "Contar renglones: una clase de ejemplo",
+      "ejemplo contar/03": "Figuras, fórmulas y diagramas: una clase de prueba",
+    });
+    assert.deepEqual(nombres("en/ejemplo"), {
+      "comunes-ficticias leer/01": "Reading carefully (fictional, common), class 1",
+      "ejemplo contar/01": "Counting lines: an example class",
+      "ejemplo contar/03": "Figures, formulas and diagrams: a test class",
+    });
+    assert.deepEqual(nombres("huerta"), {
+      "huerta regar/01": "Cuánta agua lleva una maceta",
+      "comunes-ficticias leer/01": "Leer un aviso: una clase común de ejemplo",
+    });
+    assert.deepEqual(nombres("en/huerta"), {
+      "huerta regar/01": "Watering a pot (fictional), class 1",
+      "comunes-ficticias leer/01": "Leer con atención (ficticia, común), class 1",
+    });
+    assert.equal(tramoEnLista("en/huerta", "regar"), "Watering a pot (fictional)");
+    assert.equal(tramoEnLista("en/huerta", "leer"), "Leer con atención (ficticia, común)");
     // Las tres preguntas en la página del tramo, al lado de su bibliografía, y en «Sobre esta clase».
     const contar = pagina("ejemplo/tramos/contar");
     for (const p of ["saber-antes", "entender", "construir"]) assert.match(contar, new RegExp(`data-pregunta="${p}"`), `el tramo muestra ${p}`);

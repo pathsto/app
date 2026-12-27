@@ -2703,16 +2703,30 @@ async function probarDatosDelCamino(contexto, ruta) {
 
 /**
  * «Seguí donde quedaste», en la página del camino: dice el título de la clase, el mismo de la lista de su tramo, o el tramo y el
- * número si no lo tiene en ese idioma. Nunca su identificador. Se prueba una clase de cada tramo, y lo que se ve antes de que
- * carguen los módulos: es lo mismo.
+ * número si no lo tiene en ese idioma. Nunca su identificador. En el ejemplo se exige el texto entero de cada clase en los dos
+ * idiomas. Y se prueba lo que se ve antes de que carguen los módulos: es lo mismo.
  */
 async function probarSeguiDonde(contexto, ruta) {
+  const escritos = {
+    "/ejemplo/": {
+      "leer/01": "Leer un aviso: una clase común de ejemplo",
+      "contar/01": "Contar renglones: una clase de ejemplo",
+      "contar/03": "Figuras, fórmulas y diagramas: una clase de prueba",
+    },
+    "/en/ejemplo/": {
+      "leer/01": "Reading carefully (fictional, common), class 1", // la clase no tiene título en inglés; su tramo sí
+      "contar/01": "Counting lines: an example class",
+      "contar/03": "Figures, formulas and diagrams: a test class",
+    },
+  }[ruta];
   const page = await contexto.newPage(), errores = [], direccion = `${base}${ruta}`;
   page.on("pageerror", (e) => errores.push(e.message));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(direccion, { waitUntil: "load" });
   const datos = await page.evaluate(() => JSON.parse(document.querySelector("[data-camino-datos]").textContent));
-  const claves = [...new Map(Object.keys(datos.clases).map((k) => [k.split(" ")[1].split("/")[0], k])).values()];
+  // Con los títulos escritos acá, todas las clases; con otro contenido, una de cada tramo.
+  const claves = escritos ? Object.keys(datos.clases) : [...new Map(Object.keys(datos.clases).map((k) => [k.split(" ")[1].split("/")[0], k])).values()];
+  if (escritos) assert.deepEqual(claves.map((k) => k.split(" ")[1]).sort(), Object.keys(escritos).sort(), `${direccion}: cambiaron las clases del ejemplo`);
   const ver = async (clave, completos = ["uno"]) => {
     await page.evaluate(([k, completos]) => {
       localStorage.clear();
@@ -2730,7 +2744,8 @@ async function probarSeguiDonde(contexto, ruta) {
     const id = clave.split(" ")[1], n = Number(id.split("/")[1]), v = await ver(clave);
     assert.ok(v.visible && v.hijos === 1 && v.ancho <= 0, `${direccion}: ${id}: ${JSON.stringify(v)}`);
     assert.equal(v.href, `${ruta}tramos/${id}/`, `${direccion}: el enlace no lleva a la clase`);
-    assert.ok(v.lista === `${n}. ${v.titulo}` || v.titulo === `${v.tramo}, ${en ? "class" : "clase"} ${n}`, `${direccion}: ${id} dice «${v.titulo}» y en la lista está «${v.lista}»`);
+    if (escritos) assert.equal(v.titulo, escritos[id], `${direccion}: ${id}`);
+    else assert.ok(v.lista === `${n}. ${v.titulo}` || v.titulo === `${v.tramo}, ${en ? "class" : "clase"} ${n}`, `${direccion}: ${id} dice «${v.titulo}» y en la lista está «${v.lista}»`);
     assert.ok(!v.texto.includes(id) && !/[{}]/.test(v.texto), `${direccion}: «${v.texto}»`);
     assert.ok(v.texto.endsWith(en ? "(1 step done)." : "(1 paso completo)."), v.texto);
   }

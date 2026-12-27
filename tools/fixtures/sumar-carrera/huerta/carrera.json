@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "descripcion": "Carrera inventada para probar que una carrera se suma solo por config. No es un camino de Paths To.",
   "vertical": { "id": "oficios", "nombre": "Oficios ficticios" },
-  "idiomas": ["es"],
+  "idiomas": ["es", "en"],
   "licencia": "CC-BY-4.0",
   "repo": "ejemplo/huerta-ficticia",
   "materias": [

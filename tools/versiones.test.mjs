@@ -100,7 +100,7 @@ test("los errores de los ids, las marcas y las versiones", () => {
     [{ ...bien, ...profunda("c09", "x") }, LISTA, /nombra la casilla c09, que no está en la lista$/],
     [{ ...bien, ...profunda("c03", "Otro.") }, LISTA, /la casilla c03 cambió desde que se marcó/],
     [{ ...bien, ...profunda("c04", "Expliqué.") }, LISTA, /el criterio 2 se queda sin casillas esenciales de «Logrado»$/],
-    [{ ...bien, clases: [1, 2] }, LISTA, /la evaluación cambió y lista_posiciones no lo dice/],
+    [{ ...bien, clases: [1, 2] }, LISTA, /no dice cómo es la evaluación de hoy/],
     [vieja((p) => { p.sin_version = "9"; }), LISTA, /sin_version nombra la versión 9, que no existe$/],
     [vieja((p) => { p.versiones[1].version = "3"; }), LISTA, /tiene la versión 3 en el lugar de la 2$/],
     [vieja((p) => { p.versiones[0].criterios[0].logrado = ["c99"]; }), LISTA, /la versión 1 usa la casilla c99, que no está en sus ids$/],
@@ -212,4 +212,23 @@ test("el validador revisa los ids y las versiones de una base", (t) => {
   assert.deepEqual(errores(), []);
   writeFileSync(lista, readFileSync(lista, "utf8").replace("- [ ] Nombré algo que el aviso da por supuesto.", "$& <!-- c01 -->"));
   assert.match(errores().join(), /lista\.md: le falta el id a la casilla 1, 3, 4, 5/);
+});
+
+test("el comando y el validador miran el mismo plan: con todas las clases nombradas, sumar una pide otra versión", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "gufa-versiones-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  cpSync(join(import.meta.dirname, "ejemplo-base"), dir, { recursive: true });
+  const tramo = join(dir, "materias/leer"), ruta = join(tramo, "materia.json"), errores = () => validarContenido(dir).errores.filter((e) => /lista_posiciones/.test(e));
+  for (const lista of ["lista.md", "lista.en.md"].map((x) => join(tramo, "evaluacion", x))) {
+    let n = 0;
+    writeFileSync(lista, readFileSync(lista, "utf8").replace(/^- \[ \] .*$/gm, (x) => `${x} <!-- c0${++n} -->`));
+  }
+  const editar = (cambiar) => { const m = JSON.parse(readFileSync(ruta, "utf8")); cambiar(m); writeFileSync(ruta, JSON.stringify(m)); };
+  editar((m) => { m.evaluacion.clases = m.clases.map((c) => c.numero); });
+  assert.deepEqual(versionar(tramo).versiones.map((v) => v.entero), [true]);
+  assert.deepEqual(errores(), []);
+  editar((m) => { m.clases.push({ ...m.clases.at(-1), numero: m.clases.length + 1, carpeta: undefined }); });
+  assert.match(errores().join(), /no dice cómo es la evaluación de hoy.*las clases del plan/);
+  assert.deepEqual(versionar(tramo).versiones.map((v) => v.entero), [true, undefined]);
+  assert.deepEqual(errores(), []);
 });

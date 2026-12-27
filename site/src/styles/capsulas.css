@@ -69,8 +69,16 @@ html:has([data-lectura-libre] .cap-mazo) :is(body, body > *) {
   }
   [data-lectura-libre] .gufa-tabla :is(th, td) {
     padding-inline: 0.35rem;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     hyphens: auto;
+  }
+  [data-lectura-libre] .gufa-tabla table:has(th:nth-child(4)) :is(th, td) {
+    padding-inline: 0.2rem;
+    font-size: var(--t-xs);
+  }
+  [data-lectura-libre] .gufa-tabla code {
+    overflow-wrap: anywhere;
+    hyphens: manual;
   }
   [data-lectura-libre] .cap-tarjeta.cap-preguntas {
     padding: 1rem var(--margen) 1.5rem !important;

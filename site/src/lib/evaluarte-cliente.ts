@@ -574,7 +574,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       mostrarHistorial();
       mostrarEstado();
       resultado.focus();
-      guardado.textContent = t(como === "si" ? "evaluarte.lista.guardadoLocal" : "evaluarte.lista.guardadoSinVaciar");
+      guardado.textContent = t(como === "aca" ? "evaluarte.lista.guardadoSinVaciar" : "evaluarte.lista.guardadoLocal");
     });
 
     ponerBorrador();

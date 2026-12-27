@@ -180,7 +180,7 @@ function propias(avance: Avance, l: Lista, otros: Borrador[] = []) {
   // Ya se resolvió, se vació después, o es una copia anterior de otra cosa que está aparte.
   const yaNo = (b: Borrador) => resueltos.some((x) => cubre(x, b)) || queEs(b, vaciados) === "anterior";
   const sobran = apartes.filter(({ clave, borrador: b }) => yaNo(b) || apartes.some((o) => o.clave !== clave && (b.id ? cubre(alcanceDe(o.borrador), b) : incluye(o.borrador, b) && (!incluye(b, o.borrador) || o.clave < clave))));
-  return { vaciados, resueltos, copias, apartes: apartes.filter((a) => !sobran.includes(a)), sobran: [...sobran, ...copias.filter((c) => yaNo(c.borrador))].map((a) => a.clave) };
+  return { vaciados, resueltos, copias, apartes: apartes.filter((a) => !sobran.includes(a)), sobran: sobran.map((a) => a.clave) };
 }
 
 // --- Cuál es anterior a cuál
@@ -329,6 +329,14 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
     const ahora = crudo(), g = leerBorrador(leer(ahora));
     if (ahora !== visto && !sinNada(g) && !cubre(alcanceDe(b), g) && huellaDe(g) !== huellaDe(b)) poner("aparte", nombreAparte(g), { de: "otro", borrador: g });
   };
+  /**
+   * Lo guardado, si es de una versión vieja del sitio y esta página lo había visto: lo que se escribe o se vacía es eso, aunque diga
+   * otra cosa. Sin resolverlo, su copia en otro lado volvería como si fuera de otro.
+   */
+  const guardadoSinId = () => {
+    const x = crudo(), g = leerBorrador(leer(x));
+    return x === visto && !g.id && !sinNada(g) ? g : undefined;
+  };
   /** Con id nuevo: conoce todos los vaciados de hoy. */
   const nacer = (b: Borrador): Borrador => {
     const id = nuevoId();
@@ -369,7 +377,9 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
     },
     /** Guarda una edición. Devuelve el borrador como quedó, con quién es. Tira si no se pudo guardar. */
     editar(b: Borrador): Borrador {
+      if (sinNada({ ...b, sueltas: [] })) b = { ...b, consignas: {} }; // Borrado a mano: lo que se escriba responde al texto de hoy.
       conservar(b);
+      const sinId = guardadoSinId();
       // Algo aparte que dice lo mismo que la lista no se ve: se sigue acá, y no aparece de golpe con la primera letra.
       const igual = huellaDe(leerBorrador(leer(crudo()))), repetido = hoy().apartes.find((a) => huellaDe(a.borrador) === igual);
       const seguido = crudo() === visto ? repetido : undefined;
@@ -380,28 +390,37 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
         vaciado = !!b.id;
       } else nuevo = contenidoDe(b);
       escribir(nuevo);
-      if (seguido) resolverAparte(seguido, nuevo.id);
-      // Lo vaciaron en otro lado y acá se siguió escribiendo: sigue en la lista, y no también aparte.
-      if (vaciado) resolver(b, nuevo.id);
-      limpiar();
+      try {
+        if (seguido) resolverAparte(seguido, nuevo.id);
+        // Lo vaciaron en otro lado y acá se siguió escribiendo: sigue en la lista, y no también aparte.
+        if (vaciado) resolver(b, nuevo.id);
+        if (sinId) resolver(sinId, nuevo.id);
+        limpiar();
+      } catch {
+        // Lo escrito ya quedó guardado. Sin lugar para la marca, a lo sumo lo anterior se ve aparte.
+      }
       return nuevo;
     },
     /** Vacía la lista a propósito. queda: lo que sigue a la vista (las frases sueltas). por: si fue al guardar un intento. Tira si no se pudo guardar, sin haber borrado nada. */
     vaciar(b: Borrador, queda: Borrador = VACIO, por?: "intento"): Borrador {
       conservar(b);
-      if (!sinNada(b) || b.id) {
-        // Primero se hace lugar para la marca.
-        const antes = [claveSuya, ...hoy().copias.map((c) => c.clave)].map((k) => [k, guardado.getItem(k)] as const);
-        for (const [k] of antes) guardado.removeItem(k);
-        try {
+      const sinId = guardadoSinId();
+      let nuevo = contenidoDe(queda);
+      // Primero se hace lugar para la marca.
+      const claves = new Set(guardado.claves()), antes = [claveSuya, ...hoy().copias.map((c) => c.clave)].map((k) => [k, guardado.getItem(k)] as const);
+      try {
+        if (!sinNada(b) || b.id) {
+          for (const [k] of antes) guardado.removeItem(k);
           marcarVaciado(b, por);
-        } catch (e) {
-          for (const [k, x] of antes) if (x !== null) guardado.setItem(k, x);
-          throw e;
         }
+        if (sinId && huellaDe(sinId) !== huellaDe(b)) resolver(sinId);
+        if (!sinNada(queda)) nuevo = nacer(queda); // Después de la marca: ya la conoce.
+        escribir(nuevo);
+      } catch (e) {
+        for (const k of guardado.claves()) if (!claves.has(k)) guardado.removeItem(k);
+        for (const [k, x] of antes) if (x !== null) guardado.setItem(k, x);
+        throw e;
       }
-      const nuevo = sinNada(queda) ? contenidoDe(queda) : nacer(queda);
-      escribir(nuevo);
       limpiar();
       return nuevo;
     },
@@ -412,6 +431,7 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
     recuperar(a: Aparte, actual: Borrador): Borrador {
       const id = `r${resumen(a.clave)}`;
       conservar(actual);
+      const sinId = guardadoSinId();
       if (!sinNada(actual)) {
         const suyo = { ...contenidoDe(actual), id: `i${resumen(nombreAparte(actual))}`, ediciones: {}, vio: actual.vio ?? [] };
         // Al volver a lo que había, lo recuperado sigue siendo lo que no se borró al vaciar. Otra cosa que se haya escrito después, no.
@@ -422,6 +442,7 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
       }
       const nuevo = { ...contenidoDe(a.borrador), id, ediciones: {}, vio: [...hoy().vaciados.keys()] };
       escribir(nuevo);
+      if (sinId && huellaDe(sinId) !== huellaDe(actual)) resolver(sinId, sinNada(actual) ? undefined : `i${resumen(nombreAparte(actual))}`);
       resolverAparte(a, id);
       limpiar();
       return nuevo;

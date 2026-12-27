@@ -94,7 +94,7 @@ La versión va vacía si es la del borrador sin número ([evaluacion.md](evaluac
 - **Restaurar un archivo** pone su borrador en una lista vacía aunque se haya vaciado, con un `id` nuevo. Si hay algo escrito, no lo toca.
 - **Guardar un intento** vacía la lista solo si el intento quedó guardado.
 - **Un dispositivo con una versión vieja del sitio** sigue viendo su borrador hasta que se actualiza. Cada cambio que haga ahí después del vaciado queda aparte en los demás, porque no se puede saber si es anterior. Lo que subió encima de otro borrador no lo pierde: está la copia. Mientras siga abierto puede volver a subir copias que los demás ya reemplazaron; se sacan en la próxima sincronización de un dispositivo al día. Lo que solo pasó por versiones viejas, sin que lo viera ningún dispositivo al día, se sigue pisando como antes.
-- **Dos borradores distintos que nadie vació**: cada dispositivo muestra el suyo en la lista, y el otro, aparte. Una lista que quedó sin nada a mano, sin vaciarla, no pisa lo que escribió otro: solo reemplaza a una copia anterior de lo mismo. Si ninguno de los dos tiene `id`, queda el de cada dispositivo.
+- **Dos borradores distintos que nadie vació**: cada dispositivo muestra el suyo en la lista, y el otro, aparte. Una lista que quedó sin nada a mano, sin vaciarla, no pisa lo que escribió otro: solo reemplaza a una copia anterior de lo mismo. Si ninguno de los dos tiene `id`, en la lista queda el de cada dispositivo. Seguir o vaciar un borrador sin `id` que ya estaba en este navegador alcanza también a la copia del servidor.
 
 Lo prueban `tools/borrador.test.mjs` y, en el navegador, `tools/probar-vaciar.mjs`.
 

@@ -736,7 +736,8 @@
         "falta": {
           "anterior": { "one": "Prueba aprobada\u00a0· clase {clases}. Se conserva, pero lo que se sumó después no está evaluado: para aprobar el tramo, también tenés que aprobar la prueba actual.", "other": "Prueba aprobada\u00a0· clases {clases}. Se conserva, pero lo que se sumó después no está evaluado: para aprobar el tramo, también tenés que aprobar la prueba actual." },
           "sinClases": "Prueba aprobada con una versión anterior. Se conserva, pero lo que se sumó después no está evaluado: para aprobar el tramo, también tenés que aprobar la prueba actual.",
-          "desconocida": "Prueba aprobada. No quedó registrado con qué versión, así que lo de hoy puede no estar evaluado. Se conserva, pero para aprobar el tramo también tenés que aprobar la prueba actual."
+          "desconocida": "Prueba aprobada. No quedó registrado con qué versión, así que lo de hoy puede no estar evaluado. Se conserva, pero para aprobar el tramo también tenés que aprobar la prueba actual.",
+          "sinRegistro": "Prueba aprobada con una versión anterior. Se conserva, pero no quedó registrado qué clases cubría: para aprobar el tramo, también tenés que aprobar la prueba actual."
         },
         "mas": "Prueba aprobada con una versión anterior. La actual no suma nada nuevo, así que no hace falta que la hagas.",
         "desconocida": "Prueba aprobada. No quedó registrado con qué versión, así que lo de hoy puede no estar evaluado.",

@@ -76,7 +76,7 @@ export interface ProgramaAnterior<C = unknown> {
   fecha: string;
   /** Cuántas clases pedía ese día. */
   pedia: number;
-  /** Cuántas publicadas le quedan sin terminar, de cualquier nivel y se vean o no. */
+  /** Cuántas publicadas le quedan sin hacer, de cualquier nivel y se vean o no. Una que ya se pedía y ahora tiene más pasos no cuenta: la hizo. */
   quedan: number;
   /** Ya estaban en el programa y pasaron a ser esenciales. Con los niveles apagados eso no se sabe, y no va ninguna. Una que ya se pedía
    *  y ahora tiene más pasos tampoco va. */
@@ -92,7 +92,7 @@ export function programaAnterior<C extends { id: string; numero: number; pasos: 
   const conocidas = new Set(marcas.flatMap((x) => x.programa)), pedidas = new Set(marcas.flatMap((x) => x.clases));
   const quedan = loQuePide(m).piden.filter((c) => !m.profundizar?.includes(c.numero) && !hecha(c));
   const [{ fecha, clases }] = [...marcas].sort((a, b) => Date.parse(a.fecha) - Date.parse(b.fecha));
-  return { fecha, pedia: clases.length, quedan: m.clases.filter((c) => !hecha(c)).length, esenciales: m.conNiveles ? quedan.filter((c) => conocidas.has(c.numero) && !pedidas.has(c.numero)) : [], nuevas: quedan.filter((c) => !conocidas.has(c.numero)) };
+  return { fecha, pedia: clases.length, quedan: m.clases.filter((c) => !hecha(c) && !pedidas.has(c.numero)).length, esenciales: m.conNiveles ? quedan.filter((c) => conocidas.has(c.numero) && !pedidas.has(c.numero)) : [], nuevas: quedan.filter((c) => !conocidas.has(c.numero)) };
 }
 
 const leerLocal = (clave: string): MarcaTerminado[] => {

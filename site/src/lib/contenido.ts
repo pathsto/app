@@ -339,6 +339,18 @@ export function materias(c: Carrera, idioma = original()): Materia[] {
     .map((u) => ({ ...tramoSegun(leerEn<Omit<Materia, "carrera" | "conNiveles" | keyof typeof u>>(join(u.dir, u.archivo), idioma), c.conNiveles), carrera: c.id, conNiveles: c.conNiveles, ...u }));
 }
 
+/**
+ * Los números de las clases de un tramo que no tienen título en ese idioma. Al armar la página, lo que falta se completa con el del
+ * original: esto sirve donde no conviene mezclar los dos idiomas en una oración («Seguí donde quedaste», en la página del camino).
+ */
+export function clasesSinTitulo(m: Materia, idioma = original()): Set<number> {
+  const ruta = join(m.dir, m.archivo), propia = idioma === original() ? ruta : rutaTraduccion(ruta, idioma);
+  const { clases } = existsSync(propia) ? leerJson<{ clases?: { numero: number; titulo?: string }[] | Record<string, { titulo?: string }> }>(propia) : { clases: undefined };
+  // En el original es una lista; en la traducción, un objeto por número.
+  const titulos = new Map(Array.isArray(clases) ? clases.map((c) => [c.numero, c.titulo]) : Object.entries(clases ?? {}).map(([n, c]) => [Number(n), c.titulo]));
+  return new Set(m.clases.map((c) => c.numero).filter((n) => !titulos.get(n)?.trim()));
+}
+
 /** Las carreras que usan una materia común, en el orden de carreras.json. */
 export const carrerasQueUsan = (materia: Materia, idioma = original()): Carrera[] =>
   materia.comun ? carreras(idioma).filter((c) => c.materias.some((m) => m.id === materia.id && m.desde === materia.comun!.repo)) : [];

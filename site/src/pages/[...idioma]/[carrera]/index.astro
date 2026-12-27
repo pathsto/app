@@ -5,7 +5,7 @@
 import Pagina from "../../../layouts/Pagina.astro";
 import AvisoIdioma from "../../../components/AvisoIdioma.astro";
 import Md from "../../../components/Md.astro";
-import { idiomas, parametroIdioma, urlEn, inicio, planConAvance, estadoCarrera, carrera as leerCarrera } from "../../../lib/contenido";
+import { idiomas, parametroIdioma, urlEn, inicio, planConAvance, estadoCarrera, materias, clasesSinTitulo, carrera as leerCarrera } from "../../../lib/contenido";
 import { planesDeCarreras, clasesDelPlan, enOrden, conClases as tieneClases, type PlanDeCarrera } from "../../../lib/indice";
 import { esProfunda, visibles } from "../../../lib/niveles";
 import FiltroProfundizar from "../../../components/FiltroProfundizar.astro";
@@ -47,10 +47,18 @@ const paraElAvance = (id: string) => {
   const { ambito, clasesEnPrograma, clases, profundizar, conNiveles, evaluacion, anteriores, terminados } = plan.get(id)!;
   return { ambito, clasesEnPrograma, clases: clases.map((c) => [c.numero, c.pasos]), profundizar, conNiveles, evaluacion, anteriores, terminados };
 };
-// Lo que leen los dos scripts de abajo: "<ámbito> <id de la clase>" → su dirección, y cada tramo. Va en un <script> de datos: en un
-// atributo, cada comilla se escribe &quot; y la página pesaba 40 KB más. jsonEnScript evita que algún texto lo cierre.
+// Cómo se nombra una clase en «Seguí donde quedaste»: por su título o, si no lo tiene en este idioma, por su tramo y su número.
+const sinTitulo = new Map(materias(leerCarrera(carrera.id, idioma), idioma).map((m) => [m.id, clasesSinTitulo(m, idioma)]));
+const nombreDeClase = (c: (typeof clases)[number]) => {
+  const n = Number(c.id.split("/")[1]);
+  return sinTitulo.get(c.materia)?.has(n) ? t("inicio.claseDelTramo", { tramo: escritas.get(c.materia)!.titulo, n }) : c.titulo;
+};
+// Lo que leen los dos scripts de abajo: "<ámbito> <id de la clase>" → su nombre, y cada tramo. La dirección de una clase es
+// tramosEn + su id: no se repite en cada una. Va en un <script> de datos: en un atributo, cada comilla se escribe &quot; y la
+// página pesaba 40 KB más. jsonEnScript evita que algún texto lo cierre.
 const datosJson = jsonEnScript({
-  clases: Object.fromEntries(clases.map((c) => [`${c.ambito} ${c.id}`, c.href])),
+  tramosEn: ir(carrera, "tramos"),
+  clases: Object.fromEntries(clases.map((c) => [`${c.ambito} ${c.id}`, nombreDeClase(c)])),
   tramos: Object.fromEntries(tramos.map((m) => [m.id, paraElAvance(m.id)])),
 });
 const presentacion = inicio(carrera, idioma);
@@ -83,7 +91,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
     (() => {
       const caja = document.getElementById("seguir");
       try {
-        const publicadas = JSON.parse(document.querySelector("[data-camino-datos]").textContent).clases;
+        const { clases: publicadas, tramosEn } = JSON.parse(document.querySelector("[data-camino-datos]").textContent);
         if (document.documentElement.dataset.profundizar === "no") for (const k of JSON.parse(caja.dataset.profundas)) delete publicadas[k];
         let ultima = null;
         for (const k of Object.keys(publicadas)) {
@@ -99,8 +107,11 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
         }
         if (!ultima) return;
         const forma = formas[new Intl.PluralRules(document.documentElement.lang || "es").select(ultima.pasos)] ?? formas.other;
-        const vars = { href: publicadas[ultima.k], clase: ultima.k.split(" ")[1], n: ultima.pasos };
-        caja.innerHTML = forma.replace(/\{(\w+)\}/g, (todo, x) => (x in vars ? String(vars[x]) : todo));
+        caja.innerHTML = forma.replace("{n}", ultima.pasos);
+        // El título va como texto, no como HTML: puede traer cualquier signo.
+        const enlace = caja.querySelector("a");
+        enlace.href = `${tramosEn}${ultima.k.split(" ")[1]}/`;
+        enlace.textContent = publicadas[ultima.k];
         caja.hidden = false;
       } catch {}
     })();
@@ -163,6 +174,9 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
 </Pagina>
 
 <style is:global>
+  #seguir {
+    overflow-wrap: anywhere;
+  }
   .gufa-camino-objetivo-k {
     margin-bottom: 0.25rem;
   }
@@ -241,7 +255,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
     const { clases, ...m } = datos.tramos[id];
     return { ...m, id, titulo: "", paso: 0, requiere: [], href: "", clases: clases.map(([numero, pasos]: [number, number]) => ({ id: `${id}/${String(numero).padStart(2, "0")}`, numero, pasos })) };
   });
-  // "<ámbito> <id de la clase>" → su dirección en el idioma de la página (solo las clases de esta carrera).
+  // "<ámbito> <id de la clase>" → su nombre en el idioma de la página (solo las clases de esta carrera).
   const publicadas: Record<string, string> = datos.clases;
   const profundas = new Set<string>(JSON.parse(caja.dataset.profundas!));
   const camino = document.querySelector<HTMLElement>(".gufa-tramos")!.dataset.camino!;
@@ -304,7 +318,13 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
       else f.removeAttribute("aria-current");
     }
     // Sin avance no dice nada: el aviso para guardar aparece recién después del primer logro (AvisoGuardar.astro).
-    caja.innerHTML = ultima ? t("inicio.seguiDonde", { href: publicadas[ultima.k], clase: ultima.k.split(" ")[1], n: ultima.pasos }) : "";
+    caja.innerHTML = ultima ? t("inicio.seguiDonde", { n: ultima.pasos }) : "";
+    if (ultima) {
+      // El título va como texto, no como HTML: puede traer cualquier signo.
+      const enlace = caja.querySelector("a")!;
+      enlace.href = `${datos.tramosEn}${ultima.k.split(" ")[1]}/`;
+      enlace.textContent = publicadas[ultima.k];
+    }
     caja.hidden = !ultima;
   }
   dibujar();

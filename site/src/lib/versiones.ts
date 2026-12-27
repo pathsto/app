@@ -159,8 +159,10 @@ export function loQueCuenta(r: ReglaEvaluacion, vf: Intento[], intentos: Intento
     const posibles = versionesDePrueba(p, i);
     return posibles.length || i.version !== undefined ? posibles : p.versiones.filter((v) => v.prueba);
   };
+  // Si de una de las dos no se sabe qué clases medía: todas las que pudo ser cubrían el tramo entero, como la regla, con los mismos criterios.
+  const deEnteroAEntero = (posibles: Version[]) => !regla.clases?.length && posibles.every((v) => !v.clases?.length && criteriosIdenticos(v, a) && (mideLoDe(v, a) || sinComparar(v, a)));
   return {
-    vf: vf.filter((i) => i && a.prueba && sirve(pruebas(i), i) && pruebas(i).every((v) => mideLoDe(v, a) || (!regla.clases?.length && !v.clases?.length && sinComparar(v, a)))).map((i) => conLoSuyo(i, seSabe(pruebas(i)) && pruebas(i).every((v) => mideLoDe(v, a)))),
+    vf: vf.filter((i) => i && a.prueba && sirve(pruebas(i), i) && (pruebas(i).every((v) => mideLoDe(v, a)) || deEnteroAEntero(pruebas(i)))).map((i) => conLoSuyo(i, seSabe(pruebas(i)) && pruebas(i).every((v) => mideLoDe(v, a)))),
     intentos: intentos.filter((i) => {
       const posibles = versionesDeCaso(p, i), leido = (x: IntentoLista) => intentoSuficiente(regla, enVersion(regla, p, a, [x])[0]);
       return sirve(posibles, i) && (!leido(i) || posibles.every((v) => leido({ ...i, id: `x~v${v.version}` })));
@@ -197,11 +199,13 @@ export function marcasConVersiones(r: ReglaEvaluacion, vf: Intento[], intentos: 
 const clasesDePrueba = (v: Version) => v.prueba?.clases ?? v.clases ?? v.cubria;
 /** Lo que mide la prueba de una versión, para comparar. */
 const mide = (v: Version) => JSON.stringify([[...(v.prueba?.criterios ?? [])].sort(), [...(clasesDePrueba(v) ?? [])].sort((a, b) => a - b)]);
-/** Si dos pruebas tienen los mismos criterios y de una no se sabe qué clases medía: no se puede decir que midan lo mismo ni que no. */
-const sinComparar = (v: Version, otra: Version) => mismosCriterios(v, otra) && !clasesDePrueba(v) !== !clasesDePrueba(otra);
-const mismosCriterios = (v: Version, otra: Version) => !!v.prueba && !!otra.prueba && otra.prueba.criterios.every((c) => v.prueba!.criterios.includes(c));
+/** Si de una de las dos pruebas no se sabe qué clases medía: no se puede decir que midan lo mismo ni que no. */
+const sinComparar = (v: Version, otra: Version) => !clasesDePrueba(v) !== !clasesDePrueba(otra);
+const tieneSusCriterios = (v: Version, otra: Version) => !!v.prueba && !!otra.prueba && otra.prueba.criterios.every((c) => v.prueba!.criterios.includes(c));
+/** Los mismos ids, sin ninguno de más de un lado ni del otro. */
+const criteriosIdenticos = (v: Version, otra: Version) => tieneSusCriterios(v, otra) && tieneSusCriterios(otra, v);
 /** Si la prueba de una versión medía todo lo que mide la de otra: sus criterios y sus clases. Si ninguna de las dos dice qué clases, deciden los criterios. */
-const mideLoDe = (v: Version, otra: Version) => { const suyas = clasesDePrueba(v), pide = clasesDePrueba(otra); return mismosCriterios(v, otra) && !suyas === !pide && (pide ?? []).every((n) => suyas!.includes(n)); };
+const mideLoDe = (v: Version, otra: Version) => { const suyas = clasesDePrueba(v), pide = clasesDePrueba(otra); return tieneSusCriterios(v, otra) && !suyas === !pide && (pide ?? []).every((n) => suyas!.includes(n)); };
 
 /**
  * De qué versiones puede ser una prueba rendida: la que dice o, si no la dice, las que tenían su total y su puntaje para

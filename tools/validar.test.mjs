@@ -579,6 +579,9 @@ for (const [nombre, cambiar, esperado] of [
   ["dice que es para el tramo entero: tampoco avisa que sobra", conAlcance([[1], [1]], [{}], [1, 2])],
   ["un criterio espera una clase sin publicar: hay práctica", conAlcance([[1], [2]], [{}, {}])],
   ["un criterio no dice sus clases: no se sabe", conAlcance([[1], null], [{}])],
+  ["un criterio con la lista de clases vacía: tampoco se sabe", conAlcance([[1], []], [{}])],
+  ["la prueba no declara criterios", (dir) => { conAlcance([[1], [1]], [{}])(dir); enMateriaBase((m) => { m.evaluacion.verdadero_falso.criterios = []; })(dir); }],
+  ["lo que falta es esencial", conAlcance([[1], [1]], [{ nivel: "esencial" }]), /nombra la clase 2, que no está publicada\. /],
   ["lo que falta es para profundizar", conAlcance([[1], [1]], [{ nivel: "profundizar" }])],
 ]) {
   test(`qué clases cubre la evaluación: ${nombre}`, () => {

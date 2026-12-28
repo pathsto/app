@@ -31,11 +31,12 @@ export function textoEstadoTramo(t: T, a: AvanceMateria, { antes = "", correlati
   const falta = publicadas
     ? [t("avance.tramo.falta", { n }), publicadas < n ? t("avance.tramo.yaPublicadas", { n: publicadas }) : ""]
     : [t("avance.tramo.faltaSinPublicar", { n }), t("avance.tramo.nadaPendiente")];
+  // Que no hace falta terminarlas se dice mientras le quede alguna de la cuenta sin terminar.
   const cuenta = a.todoOculto
     ? t("profundizar.oculto")
     : !a.clasesPublicadas
       ? t("avance.sinClases")
-      : t(cuentaEvaluada ? "avance.tramo.cuentaEvaluada" : "avance.tramo.cuenta", {
+      : t(cuentaEvaluada && a.clasesHechas < a.clasesPublicadas ? "avance.tramo.cuentaEvaluada" : "avance.tramo.cuenta", {
           n: a.clasesPublicadas,
           clases: t("avance.tramo.clases", { n: a.clasesPublicadas, hechas: a.clasesHechas }),
           pasos: t("avance.largo.pasos", { n: a.pasosPublicados, hechas: a.pasosHechos }),

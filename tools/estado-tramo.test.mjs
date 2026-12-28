@@ -6,20 +6,24 @@ import { readFileSync } from "node:fs";
 import { avanceDeCarrera } from "../site/src/lib/avance.ts";
 import { textoEstadoTramo } from "../site/src/lib/estado-tramo.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
+import { restoDelTramo } from "./resto-tramo.mjs";
 
 const [es, en] = ["es", "en"].map((i) => crearTraductor(i, JSON.parse(readFileSync(new URL(`../site/src/textos/${i}.json`, import.meta.url), "utf8"))));
 const rango = (desde, hasta) => Array.from({ length: hasta - desde + 1 }, (_, i) => desde + i);
 
 /**
- * El avance de un tramo de «total» clases, de 12 pasos cada una, con la evaluación de «cubre» aprobada. publicadas y hechas: los números de las
+ * El plan y el avance de un tramo de «total» clases, de 12 pasos cada una, con la evaluación de «cubre» aprobada. publicadas y hechas: los números de las
  * clases; profundizar: las que no cuentan; ocultas: si no se ven. pasos: los que lleva de una clase sin terminar.
  */
-function avance({ total, cubre, publicadas = rango(1, total), hechas = [], profundizar = [], ocultas = false, pasos = {}, aprobo = true, requiere = [] }) {
-  const m = {
+function planDe({ total, cubre, publicadas = rango(1, total), profundizar = [], requiere = [] }) {
+  return {
     id: "a", titulo: "A", paso: 1, requiere, href: "/x/a/", ambito: "x", clasesEnPrograma: total, ...(profundizar.length ? { profundizar } : {}),
     clases: publicadas.map((n) => ({ id: `a/${n}`, numero: n, pasos: 12 })),
     evaluacion: { verdaderoFalso: true, pares: [], criterios: [], esenciales: [], clases: cubre },
   };
+}
+function avance(caso) {
+  const { hechas = [], ocultas = false, pasos = {}, aprobo = true, requiere = [] } = caso, m = planDe(caso);
   const otras = requiere.map((id) => ({ id, titulo: id, paso: 1, requiere: [], href: `/x/${id}/`, clasesEnPrograma: 1, clases: [] }));
   const hechos = (_, clase) => { const n = Number(clase.split("/")[1]); return hechas.includes(n) ? 12 : (pasos[n] ?? 0); };
   return avanceDeCarrera([...otras, m], hechos, () => (aprobo ? { verdaderoFalso: true, intentos: [], desafios: [] } : undefined), ocultas).get("a");
@@ -118,6 +122,17 @@ test("lo que se agrega: desde cuándo va con la evaluación; lo demás, en su lu
   assert.equal(textoEstadoTramo(es, avance({ total: 9, cubre: rango(1, 8), hechas: [9] }), mas), "Aprobado para vos · Aprobaste la evaluación de las clases 1 a 8. ANTES. Terminaste las demás clases que pide el tramo. DESAFÍOS.");
 });
 
+test("con todas las clases de la cuenta terminadas, no aclara que no hace falta terminarlas", () => {
+  const caso = { total: 9, cubre: rango(1, 8), publicadas: rango(1, 8) };
+  const falta = ["1 clase más, que todavía no se publicó. Por ahora no tenés nada pendiente en este tramo. ", "1 more class, which isn't published yet. You have nothing pending in this stage for now. "];
+  enCurso({ ...caso, hechas: rango(1, 8) }, ...falta, ["Terminaste 8 de 8 clases (96 de 96 pasos).", "You finished 8 of 8 classes (96 of 96 steps)."]);
+  // Le falta una, aunque sea por un paso: la aclaración sigue.
+  enCurso({ ...caso, hechas: rango(1, 7), pasos: { 8: 11 } }, ...falta, ["Terminaste 7 de 8 clases (95 de 96 pasos): no hace falta terminarlas para aprobar el tramo.", "You finished 7 of 8 classes (95 of 96 steps): you don't need to finish them to pass the stage."]);
+  const una = avance({ total: 2, cubre: [1], publicadas: [1], hechas: [1] });
+  assert.ok(textoEstadoTramo(es, una).endsWith(" en este tramo. Terminaste 1 de 1 clase (12 de 12 pasos)."));
+  assert.ok(textoEstadoTramo(en, una).endsWith(" for now. You finished 1 of 1 class (12 of 12 steps)."));
+});
+
 test("en curso, las correlativas sin aprobar: van después de la cuenta, y dice que no hacen falta para aprobar este tramo", () => {
   const caso = { total: 13, cubre: rango(1, 8), publicadas: rango(1, 8) };
   const falta = ["5 clases más, que todavía no se publicaron. Por ahora no tenés nada pendiente en este tramo. ", "5 more classes, which aren't published yet. You have nothing pending in this stage for now. "];
@@ -149,4 +164,20 @@ test("sin esa evaluación aprobada, o aprobado por lo que pedía antes, no dice 
   const a = avance({ total: 9, cubre: rango(1, 8), hechas: [9], aprobo: false });
   assert.deepEqual([a.estado, a.restan, textoEstadoTramo(es, a)], ["en-curso", undefined, null]);
   assert.equal(textoEstadoTramo(es, { ...avance({ total: 9, cubre: rango(1, 8), hechas: [9] }), programaAnterior: {} }), null);
+});
+
+test("lo que espera el recorrido del sitio es lo que decide avance.ts, también con las de profundizar sin publicar", () => {
+  const espera = (caso, resto, sinPublicar) => {
+    const r = restoDelTramo(planDe(caso));
+    assert.deepEqual([r.resto.map((c) => c.numero), r.sinPublicar], [resto, sinPublicar]);
+    const a = avance({ ...caso, hechas: resto });
+    assert.deepEqual([a.estado, a.restan?.clases ?? 0], [sinPublicar ? "en-curso" : "aprobada", sinPublicar]);
+  };
+  // Quedan sin publicar solo la 9 y la 10, que son para profundizar: el tramo está aprobado.
+  espera({ total: 10, cubre: rango(1, 8), publicadas: rango(1, 8), profundizar: [9, 10] }, [], 0);
+  espera({ total: 10, cubre: rango(1, 8), publicadas: rango(1, 8), profundizar: [10] }, [], 1);
+  espera({ total: 11, cubre: rango(1, 8), publicadas: rango(1, 10), profundizar: [9] }, [10], 1);
+  espera({ total: 10, cubre: rango(1, 8), publicadas: rango(1, 10), profundizar: [8] }, [9, 10], 0);
+  espera({ total: 13, cubre: rango(1, 8), publicadas: rango(1, 8) }, [], 5);
+  assert.deepEqual(restoDelTramo({ clasesEnPrograma: 3, clases: [] }), { tramo: [], resto: [], sinPublicar: 0 });
 });

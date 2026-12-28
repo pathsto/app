@@ -64,6 +64,7 @@ import { POR_CRITERIO_PARCIAL } from "../site/src/lib/cobertura.ts";
 import { MINIMO, seDesplaza } from "../site/src/lib/desplazar.ts";
 import { enPuntos, filasPorCriterio, numeroVf, textoRegla, tituloResultado, varsPuntaje } from "../site/src/lib/verdadero-falso.ts";
 import { criterioDe, evaluar, puntuar } from "./verdadero-falso.mjs";
+import { restoDelTramo } from "./resto-tramo.mjs";
 
 const { values: opciones, positionals } = parseArgs({
   allowPositionals: true,
@@ -3547,12 +3548,11 @@ async function probarEvaluarte(page) {
         assert.ok(vistas.length > 0, `Mi avance no muestra ${materia}`);
         // El tramo y las clases salen del plan de la materia (los datos de Mi avance), no de suponerlos: si la evaluación cubre solo
         // algunas clases (evaluacion.clases), la regla aprueba esas, y la materia entera cuando además están terminadas
-        // las demás del programa. Las publicadas fuera del tramo se dan por terminadas como lo deja la clase (sus pasos en
+        // las demás del programa que no son para profundizar. Las publicadas fuera del tramo se dan por terminadas como lo deja la clase (sus pasos en
         // gufa:<ámbito>:<clase>); si alguna del programa no está publicada, la materia no puede estar aprobada todavía.
         const { plan, titulos } = vistas[0];
-        const tramo = plan.evaluacion?.clases ?? [];
-        const resto = tramo.length ? plan.clases.filter((c) => !tramo.includes(c.numero)) : [];
-        const restoPublicado = !tramo.length || resto.length >= plan.clasesEnPrograma - new Set(tramo).size;
+        const { tramo, resto, sinPublicar } = restoDelTramo(plan);
+        const restoPublicado = sinPublicar === 0;
         const claves = resto.map((c) => `gufa:${ambito}:${c.id}`);
         const antes = await page.evaluate((ks) => ks.map((k) => localStorage.getItem(k)), claves);
         if (resto.length) {
@@ -3574,11 +3574,9 @@ async function probarEvaluarte(page) {
           else {
             assert.match(clases, /\ben-curso\b/, `con clases del programa sin publicar, ${materia} no puede estar aprobada: «${clases}»`);
             // Las publicadas de afuera están terminadas: faltan solo las que no se publicaron, sin las de profundizar.
-            const profundas = plan.profundizar ?? [];
-            const faltan = plan.clasesEnPrograma - new Set([...tramo, ...profundas]).size - resto.filter((c) => !profundas.includes(c.numero)).length;
-            assert.ok(estado.includes(`${tr("avance.tramo.faltaSinPublicar", { n: faltan })} ${tr("avance.tramo.nadaPendiente")}`), `Mi avance no dice que faltan ${faltan} clases sin publicar de ${materia}: «${estado}»`);
-            // Las correlativas, después de la cuenta y con el título de cada una: acá no se aprobó ninguna.
-            const piden = plan.requiere.map((id) => titulos[id]);
+            assert.ok(estado.includes(`${tr("avance.tramo.faltaSinPublicar", { n: sinPublicar })} ${tr("avance.tramo.nadaPendiente")}`), `Mi avance no dice que faltan ${sinPublicar} clases sin publicar de ${materia}: «${estado}»`);
+            // Las correlativas, después de la cuenta y con el título de cada una, en el orden del plan: acá no se aprobó ninguna.
+            const piden = Object.keys(titulos).filter((id) => plan.requiere.includes(id)).map((id) => titulos[id]);
             if (piden.length > 0 && piden.length <= 4) assert.ok(estado.includes(` ${tr("avance.tramo.correlativas", { n: piden.length, lista: piden.join("; ") })}`), `Mi avance no dice en qué se apoya ${materia}: «${estado}»`);
             assert.ok(!/te falta aprobar|still need to pass /i.test(estado), `Mi avance pide las correlativas de ${materia} para aprobarla: «${estado}»`);
           }

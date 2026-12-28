@@ -213,6 +213,22 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
       const caso = /<span class="gufa-casos-antes">[^]*?<\/p>/.exec(pagina(`${ruta}ejemplo/tramos/contar`))?.[0] ?? "";
       assert.ok(caso.includes(dice) && caso.includes("<code>uno</code>"), caso);
     }
+    // El HTML de los textos de un JSON se lee como está escrito (site/src/lib/datos-md.ts): en un chequeo, en el verdadero o
+    // falso y en una cápsula, también en el archivo del repaso. Los del ejemplo lo traen a propósito.
+    for (const [ruta, chequeo, vf, capsula] of [
+      ["", ["y sin <b>nada</b> más?", "un archivo <chico> y", "Un caso <i>chico</i> se"], ["9 a 18 <sin cita>.", "lo dice <b>el aviso</b>"], ["mirar la <respuesta>?", "<b>fija</b>", "<i>bien</i>", "<u>Nunca</u>"]],
+      ["en/", ["and <b>nothing</b> else", "a <small> file", "A <i>small</i> case"], ["9 to 6 <no booking>.", "<b>the notice</b> says"], ["at the <answer>?", "learning <b>stick</b>", "feels <i>good</i>", "<u>Never</u>"]],
+    ]) {
+      const literal = (x) => x.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const repaso = Object.values(JSON.parse(readFileSync(join(dist, `${ruta}capsulas/capsulas-ficticias/preguntas.json`), "utf8")).capsulas).flatMap((c) => c.preguntas).flatMap((q) => [q.enunciado, ...(q.opciones ?? []), q.respuesta, q.explicacion]).join("\n");
+      for (const [donde, html, textos] of [
+        ["el chequeo", pagina(`${ruta}ejemplo/tramos/contar/01`), chequeo],
+        ["el verdadero o falso", pagina(`${ruta}ejemplo/tramos/leer/evaluacion`), vf],
+        ["la cápsula", pagina(`${ruta}capsulas/capsulas-ficticias/mirar`), capsula],
+        ["el repaso", repaso, capsula],
+      ])
+        for (const x of textos) assert.ok(html.includes(literal(x)) && !html.includes(x), `${donde} (${ruta || "es"}): «${x}» no se lee como está escrito`);
+    }
     // Un tramo en el formato de antes, sin las tres preguntas, muestra lo que se puede armar: los objetivos de sus clases.
     assert.match(pagina("huerta/tramos/regar"), /data-pregunta="entender"><summary>Al terminar vas a poder<\/summary><ul><li>Estimar cuánta agua lleva una maceta/);
 

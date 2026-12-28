@@ -69,7 +69,7 @@ export async function probarOptativos({ abrir, ir, version, en, caso }) {
   const T = (id) => titulo(id), lista = (...ids) => ids.map(T).join(", ");
   const X = en
     ? { necesita: "Needs:", habilita: "Unlocks:", todas: "all previous stages.", corto: "Requires all previous stages", con: "Requires 4 stages", menos: `Requires all stages except ${T("sugerido")}, and ${T("aparte")}. The required ones are named in the Stage by stage list.`, si: "If you like, take at the same time:", junto: "Taken together with:", optativo: "optional", recomendado: "recommended", paso: "Step", ninguna: "none, you can start right away." }
-    : { necesita: "Necesita:", habilita: "Habilita:", todas: "todos los tramos anteriores.", corto: "Requiere todos los tramos anteriores", con: "Requiere 4 tramos", menos: `Requiere todos los tramos menos ${T("sugerido")}, y ${T("aparte")}. Los que hacen falta están nombrados en la lista Tramo por tramo.`, si: "Si querés, sumá al mismo tiempo:", junto: "Se cursa junto con:", optativo: "optativo", recomendado: "recomendado", paso: "Paso", ninguna: "ninguna, se puede empezar ya." };
+    : { necesita: "Necesita:", habilita: "Habilita:", todas: "todos los tramos anteriores.", corto: "Requiere todos los tramos anteriores", con: "Requiere 4 tramos", menos: `Requiere todos los tramos menos ${T("sugerido")}, y ${T("aparte")}. Los que hacen falta están nombrados en la lista Tramo por tramo.`, si: "Si querés, sumá al mismo tiempo:", junto: "Se cursa junto con:", optativo: "optativo", recomendado: "recomendado", paso: "Paso", ninguna: "ninguno, se puede empezar ya." };
 
   await version(page, "opciones-con");
   const con = await mapa(), exigidos = ["inicio", "junto", "medio", "despues"];

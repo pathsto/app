@@ -1462,6 +1462,7 @@
     "posicion": "{n} of {total}",
     "integracion": "Integration",
     "minutos": "{n} min",
+    "minutosLectura": "{n} min read",
     "deMemoria": "From memory",
     "deMemoriaBajada": "Don't scroll back up. You'll see the answer afterwards.",
     "comprobar": "Check",

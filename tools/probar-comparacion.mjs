@@ -37,6 +37,9 @@ try {
   srvLibre = await servidor(join(tmp, "libre"));
   const tarjetas = (idioma) => readFileSync(join(tmp, "salida", idioma, "atajos/taller-ficticio/entrada/index.html"), "utf8").match(/<section class="cap-tarjeta cap-parte/g).length;
   assert.deepEqual([tarjetas(""), tarjetas("en")], [2, 3]);
+  // El tiempo de cada cápsula aclara que es de lectura solo con lectura libre.
+  const tiempo = (salida, idioma) => readFileSync(join(tmp, salida, idioma, "atajos/taller-ficticio/entrada/index.html"), "utf8").match(/<span>\d+ min[^<]*/)[0].replace(/<span>\d+ /, "");
+  assert.deepEqual(["salida", "libre"].flatMap((x) => [tiempo(x, ""), tiempo(x, "en")]), ["min", "min", "min de lectura", "min read"]);
   const base = `http://127.0.0.1:${srv.address().port}`;
   await Promise.all([chromium, webkit].map(async (motor) => {
     const navegador = await motor.launch();

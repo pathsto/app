@@ -1462,6 +1462,7 @@
     "posicion": "{n} de {total}",
     "integracion": "Integración",
     "minutos": "{n} min",
+    "minutosLectura": "{n} min de lectura",
     "deMemoria": "De memoria",
     "deMemoriaBajada": "Sin volver a mirar arriba. Después ves la respuesta.",
     "comprobar": "Comprobar",

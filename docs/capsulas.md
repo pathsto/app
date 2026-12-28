@@ -156,7 +156,7 @@ El control y los pasos no guardan nada. Lo prueba `tools/probar-comparacion.mjs`
 
 ### Lectura libre (piloto)
 
-`LECTURA_LIBRE=<id>[,<id>…]`, al armar el sitio, saca en esos cursos el encaje de a una tarjeta: la página se mueve solo cuando la mueve la persona, y el texto se pliega recién con «Ya leí, preguntame». En pantallas angostas el código corta el renglón y las tablas se acomodan al ancho. Sin la variable no cambia nada.
+`LECTURA_LIBRE=<id>[,<id>…]`, al armar el sitio, saca en esos cursos el encaje de a una tarjeta: la página se mueve solo cuando la mueve la persona, y el texto se pliega recién con «Ya leí, preguntame». En pantallas angostas el código corta el renglón y las tablas se acomodan al ancho. La portada de cada cápsula dice «2 min de lectura» en lugar de «2 min». Sin la variable no cambia nada.
 
 Para una prueba privada, `node tools/enlaces-prueba.mjs <sitio armado> <carpeta del curso> <dueño/repo>` cambia después los enlaces a archivos de ese repo en `main` por una copia local (`/prueba/<repo>/…`); los que no tienen copia quedan sin enlace, con el aviso «fuera de la prueba».
 

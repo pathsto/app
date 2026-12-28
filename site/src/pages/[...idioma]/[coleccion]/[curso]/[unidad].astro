@@ -344,7 +344,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                             <p class="cap-donde">
                               <span class="cap-chip">{c.tipo === "integracion" ? t("capsulas.integracion") : t("capsulas.unidad", { n: unidad.numero })}</span>
                               <span>{t("capsulas.posicion", { n: c.numero, total: unidad.capsulas.length })}</span>
-                              <span>{t("capsulas.minutos", { n: c.minutos })}</span>
+                              <span>{t(lecturaLibre(curso.id) ? "capsulas.minutosLectura" : "capsulas.minutos", { n: c.minutos })}</span>
                               <span class="cap-leida" hidden data-leida>✓</span>
                             </p>
                             <svg class="cap-ilustracion" aria-hidden="true" viewBox="0 0 96 96"><use href={`#cap-d-${c.tipo === "integracion" ? "pieza" : icono}`} /></svg>

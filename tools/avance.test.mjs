@@ -464,6 +464,24 @@ test("lo que pide un tramo que es todo para profundizar lo hereda el que lo pide
   assert.deepEqual(estados([conClases("c", ["d"], 1, [1]), conClases("d", ["c"], 1, [1]), conClases("b", ["d"], 1, [])], {}).b, "disponible");
 });
 
+test("un tramo optativo o recomendado no frena, tampoco por medio de otro, y su propio aprobado no cambia", () => {
+  // r tiene clases esenciales y evaluación; o es todo para profundizar. m, que se exige, pide a o; z pide a m.
+  const plan = (declara) => {
+    const no = declara ? { noFrena: true } : {};
+    return [conClases("a", [], 1, []), conClases("r", [], 2, [2], { evaluacion: REGLA, ...no }), conClases("o", ["r", "a"], 1, [1], no), conClases("m", ["o"], 1, []), conClases("z", ["m", "r"], 1, [])];
+  };
+  const con = (filas, vf) => estados(plan(true), filas, vf);
+  assert.deepEqual(con({}), { a: "disponible", r: "disponible", o: "bloqueada", m: "bloqueada", z: "bloqueada" });
+  assert.deepEqual(avanceDeCarrera(plan(true), progreso({})).get("m").faltan, ["a"], "pide lo que pide el optativo, sin el recomendado");
+  assert.deepEqual(avanceDeCarrera(plan(true), progreso({})).get("z").faltan, ["m"]);
+  assert.deepEqual(avanceDeCarrera(plan(false), progreso({})).get("m").faltan, ["a", "r"], "sin declararlo, el recomendado frenaba por medio del optativo");
+  assert.deepEqual(con(hechas("a/01", "m/01")), { a: "aprobada", r: "disponible", o: "disponible", m: "aprobada", z: "disponible" });
+  // El recomendado se aprueba con su evaluación; el optativo, con todas sus clases. Ninguno cambia lo que habilitan los demás.
+  assert.deepEqual([con(hechas("r/01", "r/02")).r, con({}, conVf("r")).r, con(hechas("o/01")).o], ["en-curso", "aprobada", "aprobada"]);
+  assert.deepEqual([con(hechas("o/01"), conVf("r")).m, con(hechas("o/01"), conVf("r")).z], ["bloqueada", "bloqueada"]);
+  for (const id of ["r", "o"]) for (const [filas, vf] of [[{}], [hechas("r/01", "o/01"), conVf("r")]]) assert.equal(con(filas, vf)[id], estados(plan(false), filas, vf)[id], id);
+});
+
 test("por dónde seguir no depende de las clases para profundizar ni de si se ven", () => {
   const quedan = (plan, filas, vf) => {
     const [con, sin] = [false, true].map((x) => [...avanceDeCarrera(plan, progreso(filas), vf, x)].filter(([, a]) => a.quedanClases).map(([id]) => id));

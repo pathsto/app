@@ -7,6 +7,8 @@
 // en tramos-terminados.json, lo recupera quien lo terminó antes sin que quedara guardado. Lo guardado por una pestaña vieja se conserva.
 // Y un tramo con la evaluación de solo algunas clases, aprobado con los niveles prendidos, sigue aprobado al apagarlos, aunque vuelva a pedir
 // la clase que era para profundizar. Cada intento guarda qué midió (docs/evaluacion.md), y el que no lo dice queda sin dato.
+// Además, un camino con un tramo optativo y otro recomendado (con_niveles): no frenan a nadie, tampoco por medio de otro, y el proyecto
+// final no los pide (tools/fixtures/optativos.mjs). Apagado, el sitio es igual con el campo y sin él.
 // No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan.
 // Uso: node tools/probar-activacion.mjs [carpeta con las versiones ya armadas] [motor]
 import assert from "node:assert/strict";
@@ -19,6 +21,7 @@ import { chromium, webkit } from "playwright";
 import { raiz } from "./carrera.mjs";
 import { extraer, huellaJson } from "./idiomas.mjs";
 import { apiFalsa } from "./fixtures/api-falsa.mjs";
+import { caminoConOptativos, probarOptativos } from "./fixtures/optativos.mjs";
 
 const tools = import.meta.dirname;
 const [armados, soloMotor] = process.argv.slice(2);
@@ -119,9 +122,16 @@ try {
       execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", join(tmp, cual)], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
     }
   }
+  // El camino con un tramo optativo y uno recomendado: prendido, apagado, y apagado sin el campo, que tiene que ser igual.
+  if (tmp) for (const [cual, prendido, declara] of [["opciones-con", true, true], ["opciones-sin", false, true], ["opciones-sin-campo", false, false]]) {
+    const camino = caminoConOptativos(join(tmp, "contenido", cual, "camino"), declara), env = { ...process.env, CAMINOS: camino, BASES: join(tools, "ejemplo-base"), CAPSULAS: "", ATAJOS: "", NIVELES_DE_PRUEBA: prendido ? camino : "" };
+    for (const v of ["CARRERAS", "CONTENT_DIR"]) delete env[v];
+    execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", join(tmp, cual)], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
+  }
   const huellas = (v) => Object.fromEntries(readdirSync(join(dir, v), { recursive: true }).map(String).filter((f) => statSync(join(dir, v, f)).isFile()).sort().map((f) => [f, createHash("sha256").update(readFileSync(join(dir, v, f))).digest("hex")]));
   assert.deepEqual(huellas("sin"), huellas("sin-objetivo"), "apagado, objetivo_con_niveles no cambia ningún archivo");
-  console.log("ok apagado, con objetivo_con_niveles o sin él, los mismos archivos");
+  assert.deepEqual(huellas("opciones-sin"), huellas("opciones-sin-campo"), "apagado, con_niveles no cambia ningún archivo");
+  console.log("ok apagado, con objetivo_con_niveles y con_niveles o sin ellos, los mismos archivos");
   // Cada navegador elige qué versión del sitio ve con la cookie «version».
   const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };
   srv = createServer((req, res) => {
@@ -526,6 +536,7 @@ async function probar(navegador, base, pre, width, caso) {
   await V.context().close();
   for (const p of [A, B, C]) await p.context().close();
   await alApagar();
+  await probarOptativos({ abrir, ir, version, en, caso });
   assert.deepEqual(errores, [], caso);
   console.log(`ok ${caso} (prender y apagar los niveles)`);
 

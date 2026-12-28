@@ -1,7 +1,7 @@
 // Grafo de correlatividades de la carrera, calculado en el build sin dependencias.
 // Filas = pasos (de arriba hacia abajo), columnas = bloques. Devuelve coordenadas listas para dibujar en SVG.
 // Solo usa tipos de contenido.ts, así se puede probar con node --test sin leer archivos.
-import type { Carrera, MateriaEnCarrera } from "./contenido";
+import type { Carrera, ConNiveles, MateriaEnCarrera } from "./contenido";
 
 export const MEDIDAS = {
   izquierda: 64, // columna con "Paso N"
@@ -27,9 +27,11 @@ export interface Nodo {
   alto: number;
   conContenido: boolean;
   final: boolean;
-  requiere: string[]; // sin contar al proyecto final
+  requiere: string[]; // vacío en el proyecto final, salvo que haya optativas o recomendadas
   habilita: string[]; // sin contar al proyecto final
   juntoCon?: string;
+  /** Con los niveles prendidos, si ningún otro lo exige. */
+  conNiveles?: ConNiveles;
 }
 export interface Flecha {
   de: string;
@@ -59,9 +61,13 @@ export interface Grafo {
 
 const SIN_BLOQUE = "Otras materias";
 
-/** La materia que pide todas las demás (el proyecto final). Se dibuja sin flechas entrantes. */
+/**
+ * La materia que pide todas las demás (el proyecto final). Se dibuja sin flechas entrantes. Las que con los niveles prendidos son
+ * optativas o recomendadas no cuentan, y ninguna de esas es la final.
+ */
 export function esFinal(m: MateriaEnCarrera, carrera: Carrera): boolean {
-  const otras = carrera.materias.filter((x) => x.id !== m.id);
+  if (m.con_niveles) return false;
+  const otras = carrera.materias.filter((x) => x.id !== m.id && !x.con_niveles);
   return otras.length > 1 && otras.every((x) => m.requiere.includes(x.id));
 }
 
@@ -129,6 +135,7 @@ export function calcularGrafo(carrera: Carrera, conContenido: Set<string>, sinBl
           requiere: m.requiere.filter((id) => ids.has(id)),
           habilita: habilita.get(m.id)!,
           juntoCon: m.junto_con && ids.has(m.junto_con) ? m.junto_con : undefined,
+          ...(m.con_niveles ? { conNiveles: m.con_niveles } : {}),
         });
       });
     }
@@ -149,7 +156,8 @@ export function calcularGrafo(carrera: Carrera, conContenido: Set<string>, sinBl
       alto: M.alto,
       conContenido: conContenido.has(final.id),
       final: true,
-      requiere: [],
+      // Con todas las demás no hace falta nombrarlas. Si hay optativas o recomendadas, la lista dice cuáles pide, sin esas.
+      requiere: carrera.materias.some((m) => m.con_niveles) ? carrera.materias.filter((m) => !m.con_niveles && final.requiere.includes(m.id)).map((m) => m.id) : [],
       habilita: [],
     };
     nodos.push(nodoFinal);
@@ -193,7 +201,8 @@ export function calcularGrafo(carrera: Carrera, conContenido: Set<string>, sinBl
   const juntas: Flecha[] = [];
   const vistos = new Set<string>();
   for (const n of nodos) {
-    if (!n.juntoCon) continue;
+    // Con uno que nadie exige no es «se cursan juntos»: lo dice la lista, como una opción.
+    if (!n.juntoCon || n.conNiveles || porId.get(n.juntoCon)!.conNiveles) continue;
     const clave = [n.id, n.juntoCon].sort().join("|");
     if (vistos.has(clave)) continue;
     vistos.add(clave);

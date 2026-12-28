@@ -88,3 +88,21 @@ test("cortar no parte palabras ni pasa del máximo de renglones", () => {
   }
   assert.equal(cortar("Una materia con un nombre larguísimo que no entra de ninguna manera en tres renglones").length, MEDIDAS.renglones);
 });
+
+test("con los niveles prendidos, lo optativo y lo recomendado no cuentan para saber cuál es el final, y no son el final", () => {
+  const con = (cambios) => ({ ...chica, materias: chica.materias.map((m) => ({ ...m, ...cambios[m.id] })) });
+  const final = (cambios) => calcularGrafo(con(cambios), new Set()).final;
+  assert.equal(final({ fin: { requiere: ["a", "c", "d"] } }), undefined, "sin declararlo, deja de ser el final");
+  const cambios = { b: { con_niveles: "optativo" }, fin: { requiere: ["a", "c", "d"] } }, g = calcularGrafo(con(cambios), new Set());
+  assert.equal(g.final.id, "fin");
+  assert.deepEqual(g.final.requiere, ["a", "c", "d"], "la lista nombra lo que pide");
+  assert.deepEqual(calcularGrafo(con({ b: { con_niveles: "optativo" } }), new Set()).final.requiere, ["a", "c", "d"], "aunque el plan le pida el optativo");
+  assert.deepEqual(g.flechas.filter((f) => f.a === "fin"), [], "y sigue sin flechas");
+  assert.deepEqual(g.nodos.filter((n) => n.conNiveles).map((n) => [n.id, n.conNiveles, n.juntoCon]), [["b", "optativo", "c"]]);
+  assert.deepEqual(g.juntas, [], "con uno optativo no es «se cursan juntos»");
+  // Uno optativo que pide todos los demás no pasa por final, ni saca al que lo es.
+  assert.equal(final({ b: { con_niveles: "optativo", requiere: ["a", "c", "d", "fin"] }, fin: { requiere: ["a", "c", "d"] } }).id, "fin");
+  assert.equal(final({ fin: { con_niveles: "recomendado" } }), undefined);
+  // Le falta pedir uno de los que sí se exigen: no es el final.
+  assert.equal(final({ b: { con_niveles: "optativo" }, fin: { requiere: ["a", "d"] } }), undefined);
+});

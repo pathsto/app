@@ -3,10 +3,13 @@
 
 // Los niveles se prenden camino por camino, con "niveles": true en su línea de caminos.json, y vienen apagados. Apagados, el
 // sitio no ve nada de esto: ni el nivel de las clases, ni la declaración del tramo, ni su objetivo_con_niveles, ni los previos
-// alternativos (requiere_con_niveles). Un tramo común puede estar prendido en un camino y apagado en otro: se decide al leerlo para un camino.
+// alternativos (requiere_con_niveles), ni los tramos optativos o recomendados (con_niveles). Un tramo común puede estar prendido en un camino y apagado en otro: se decide al leerlo para un camino.
 
 /** Los valores de nivel, para el mensaje de uno que no vale. */
 export const NIVELES = ["esencial", "profundizar"];
+
+/** Lo que dice el plan de un camino, en "con_niveles", de un tramo que con los niveles prendidos no exige ningún otro. */
+export const CON_NIVELES = ["optativo", "recomendado"];
 
 /** Lo que declara un tramo en "niveles": todas sus clases tienen nivel, o ninguna, a propósito. */
 export const DECLARACIONES = ["marcados", "sin-cambios"];
@@ -20,11 +23,11 @@ export const EXAMEN_CON_NIVELES = false;
 /** Lo que requiere un tramo del plan o una clase: con los niveles prendidos, requiere_con_niveles reemplaza entero a requiere. */
 export const requiereCon = (x, prendidos) => (prendidos && x.requiere_con_niveles !== undefined ? x.requiere_con_niveles : x.requiere);
 
-/** Un tramo del plan o una clase, con lo que requiere según los niveles y sin el campo alternativo. */
+/** Un tramo del plan o una clase, con lo que requiere según los niveles y sin el campo alternativo. con_niveles queda solo con los niveles prendidos. */
 export function requisitosSegun(x, prendidos) {
-  if (!x || typeof x !== "object" || !("requiere_con_niveles" in x)) return x;
-  const { requiere_con_niveles: _, ...resto } = x;
-  return { ...resto, requiere: requiereCon(x, prendidos) };
+  if (!x || typeof x !== "object" || !("requiere_con_niveles" in x || "con_niveles" in x)) return x;
+  const { requiere_con_niveles: _, con_niveles, ...resto } = x;
+  return { ...resto, requiere: requiereCon(x, prendidos), ...(prendidos && con_niveles ? { con_niveles } : {}) };
 }
 
 /** El plan de un camino (o su índice), ya normalizado, según los niveles. */
@@ -85,6 +88,28 @@ export function salenDelEsquema(materias, clases) {
     if (!pedidos(false).has(id)) return [];
     if (!con.has(id)) return [{ id, motivo: "nadie-lo-pide" }];
     return todoProfundizar(de.get(id) ?? []) ? [{ id, motivo: "todo-profundizar" }] : [];
+  });
+}
+
+/**
+ * Los errores de con_niveles en el plan de un camino con los niveles prendidos: un tramo que deja de pedirse lo dice, y lo dice solo ese.
+ * «optativo» es uno con todas sus clases para profundizar; «recomendado», uno con alguna que no lo es y que ningún otro pide. Uno que
+ * no se pide tampoco con los niveles apagados no cambia con ellos: no lo lleva. Los argumentos son los de salenDelEsquema. → frases.
+ */
+export function erroresDeConNiveles(materias, clases) {
+  const salen = new Map(salenDelEsquema(materias, clases).map((x) => [x.id, x.motivo])), pedidos = new Set(materias.flatMap((m) => m.requiere)), con = new Set(materias.flatMap((m) => requiereCon(m, true)));
+  return materias.flatMap(({ id, con_niveles: dice }) => {
+    const suyas = [...clases].filter(([clase]) => clase.split("/")[0] === id).map(([, c]) => c), profundiza = todoProfundizar(suyas), va = profundiza ? "optativo" : "recomendado";
+    if (!dice) {
+      if (!salen.has(id)) return [];
+      const porque = salen.get(id) === "nadie-lo-pide" ? "hoy otro tramo lo pide y, con requiere_con_niveles, no lo pide ninguno" : "todas sus clases son para profundizar, y no frenaría a los tramos que lo piden";
+      return [`con los niveles prendidos ${id} deja de ser parte del camino: ${porque}. Si es a propósito, ponele "con_niveles": "${va}"`];
+    }
+    const mal = `${id} dice "con_niveles": "${dice}"`;
+    if (!pedidos.has(id)) return [`${mal}, y ningún tramo lo pide tampoco con los niveles apagados: sacalo`];
+    if (dice === "optativo") return profundiza ? [] : [`${mal}, y no todas sus clases son para profundizar: ${con.has(id) ? "sacalo" : 'va "recomendado"'}`];
+    if (profundiza) return [`${mal}, y todas sus clases son para profundizar: va "optativo"`];
+    return con.has(id) ? [`${mal}, y con los niveles prendidos lo pide otro tramo: sacalo, o sacalo de los previos (requiere_con_niveles) de quien lo pide`] : [];
   });
 }
 

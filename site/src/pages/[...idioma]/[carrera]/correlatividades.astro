@@ -36,12 +36,18 @@ const avance = Object.fromEntries(
 
 const href = (n: Nodo) => (n.conContenido ? ir(carrera, "tramos", n.id) : `#materia-${n.id}`);
 const titulo = (id: string) => porId.get(id)!.titulo;
+// Con los niveles prendidos, lo que ningún otro exige lleva su etiqueta, y el final no dice «todos los anteriores»: dice cuántos pide y,
+// al lector de pantalla, cuáles no. Los que pide están en la lista.
+const conNivel = (n: Nodo) => (n.conNiveles ? `${n.titulo} (${t(`correl.${n.conNiveles}`)})` : n.titulo);
+const noPide = carrera.materias.filter((m) => m.con_niveles).map((m) => m.titulo);
+const pideTodos = !noPide.length;
+const menos = noPide.length > 1 ? t("correl.menosVarios", { lista: noPide.slice(0, -1).join(", "), ultimo: noPide.at(-1)! }) : noPide[0];
 const etiqueta = (n: Nodo) =>
   n.final
-    ? t("correl.etiquetaFinal", { t: n.titulo })
-    : t("correl.etiqueta", { t: n.titulo, n: n.paso, estado: t(n.conContenido ? "correl.tienePrograma" : "correl.planificadaSin") });
-// Habilita: lo que se abre al aprobarla; si no abre otra, el proyecto final.
-const habilita = (n: Nodo) => (n.habilita.length ? n.habilita : grafo.final && !n.final ? [grafo.final.id] : []);
+    ? pideTodos ? t("correl.etiquetaFinal", { t: n.titulo }) : t("correl.etiquetaFinalCon", { t: n.titulo, lista: menos, donde: t("correl.lista") })
+    : t("correl.etiqueta", { t: conNivel(n), n: n.paso, estado: t(n.conContenido ? "correl.tienePrograma" : "correl.planificadaSin") });
+// Habilita: lo que se abre al aprobarla; si no abre otra, el proyecto final, salvo una que no exige nadie.
+const habilita = (n: Nodo) => (n.habilita.length ? n.habilita : grafo.final && !n.final && !n.conNiveles ? [grafo.final.id] : []);
 
 const LINEA = 15;
 const primerRenglon = (n: Nodo) => {
@@ -66,7 +72,7 @@ const primerRenglon = (n: Nodo) => {
         <li><svg width="28" height="16" aria-hidden="true"><rect class="ley-con" x="1" y="1" width="26" height="14" rx="3"></rect></svg> {t("correl.leyCon")}</li>
         <li><svg width="28" height="16" aria-hidden="true"><rect class="ley-sin" x="1" y="1" width="26" height="14" rx="3"></rect></svg> {t("correl.leySin")}</li>
         <li><svg width="34" height="16" aria-hidden="true"><path class="flecha" d="M2 8 H26" marker-end="url(#punta)"></path></svg> {t("correl.leyFlecha")}</li>
-        <li><svg width="34" height="16" aria-hidden="true"><path class="junta" d="M2 8 H32"></path></svg> {t("correl.leyJunta")}</li>
+        {(pideTodos || grafo.juntas.length > 0) && <li><svg width="34" height="16" aria-hidden="true"><path class="junta" d="M2 8 H32"></path></svg> {t("correl.leyJunta")}</li>}
       </ul>
 
       <svg
@@ -131,7 +137,12 @@ const primerRenglon = (n: Nodo) => {
               </text>
               {(n.conContenido || n.final) && (
                 <text class="estado" x={n.x + n.ancho / 2} y={n.y + n.alto - 12} text-anchor="middle">
-                  {t(n.final ? "correl.requiereTodas" : "correl.verPrograma")}
+                  {n.final && !pideTodos ? t("correl.requiereTramos", { n: n.requiere.length }) : t(n.final ? "correl.requiereTodas" : "correl.verPrograma")}
+                </text>
+              )}
+              {n.conNiveles && (
+                <text class="con-niveles" x={n.x + n.ancho / 2} y={n.y + n.alto + 13} text-anchor="middle">
+                  {t(`correl.${n.conNiveles}`)}
                 </text>
               )}
             </a>
@@ -167,11 +178,12 @@ const primerRenglon = (n: Nodo) => {
                   <p class="nombre">
                     {n.conContenido ? <a href={ir(carrera, "tramos", n.id)}>{n.titulo}</a> : <span>{n.titulo}</span>}
                     {!n.conContenido && <span class="gufa-etiqueta">{t("etiqueta.planificada")}</span>}
+                    {n.conNiveles && <span class="gufa-etiqueta">{t(`correl.${n.conNiveles}`)}</span>}
                     <span class="gufa-etiqueta estado-avance" hidden />
                   </p>
                   <p class="gufa-nota">{n.bloque}</p>
                   {comunes.has(n.id) && <p class="gufa-nota">{t("correl.comun", { base: comunes.get(n.id)! })}</p>}
-                  {n.final ? (
+                  {n.final && pideTodos ? (
                     <p class="rel">
                       <strong>{t("correl.necesita")}</strong> {t("correl.todasAnteriores")}
                     </p>
@@ -188,18 +200,21 @@ const primerRenglon = (n: Nodo) => {
                               </>
                             ))}
                       </p>
-                      <p class="rel">
-                        <strong>{t("correl.habilita")}</strong>{" "}
-                        {habilita(n).map((id, i) => (
-                          <>
-                            {i > 0 && ", "}
-                            <a href={href(porId.get(id)!)}>{titulo(id)}</a>
-                          </>
-                        ))}
-                      </p>
-                      {n.juntoCon && (
+                      {(pideTodos || habilita(n).length > 0) && (
                         <p class="rel">
-                          <strong>{t("correl.junto")}</strong> <a href={href(porId.get(n.juntoCon)!)}>{titulo(n.juntoCon)}</a>
+                          <strong>{t("correl.habilita")}</strong>{" "}
+                          {habilita(n).map((id, i) => (
+                            <>
+                              {i > 0 && ", "}
+                              <a href={href(porId.get(id)!)}>{titulo(id)}</a>
+                            </>
+                          ))}
+                        </p>
+                      )}
+                      {n.juntoCon && !n.conNiveles && (
+                        <p class="rel">
+                          <strong>{t(porId.get(n.juntoCon)!.conNiveles ? "correl.juntoSiQueres" : "correl.junto")}</strong> <a href={href(porId.get(n.juntoCon)!)}>{titulo(n.juntoCon)}</a>
+                          {porId.get(n.juntoCon)!.conNiveles && ` (${t(`correl.${porId.get(n.juntoCon)!.conNiveles}`)})`}
                         </p>
                       )}
                     </>
@@ -339,6 +354,14 @@ const primerRenglon = (n: Nodo) => {
   .gufa-grafo .final .estado {
     fill: var(--suave);
   }
+  /* Abajo de la caja: de estos no suele salir ninguna flecha. */
+  .gufa-grafo .con-niveles {
+    fill: var(--suave);
+    font-size: 12px;
+    paint-order: stroke;
+    stroke: var(--fondo);
+    stroke-width: 4;
+  }
   .gufa-grafo .nodo.hecha .recuadro {
     stroke: var(--ok);
   }
@@ -371,7 +394,7 @@ const primerRenglon = (n: Nodo) => {
     opacity: 0.2;
   }
   /* Las cajas apagadas siguen tapando las flechas: se apaga el texto y el borde, no el fondo. */
-  .gufa-grafo.resaltando .nodo:not(.foco, .previa, .siguiente) :is(.titulo, .estado) {
+  .gufa-grafo.resaltando .nodo:not(.foco, .previa, .siguiente) :is(.titulo, .estado, .con-niveles) {
     opacity: 0.35;
   }
   .gufa-grafo.resaltando .nodo:not(.foco, .previa, .siguiente) .recuadro {

@@ -1,0 +1,111 @@
+// Un camino ficticio con un tramo recomendado y uno optativo (con_niveles, docs/formato.md), y lo que se prueba con él en el navegador:
+// con los niveles prendidos, al apagarlos y al prenderlos otra vez. Lo usa tools/probar-activacion.mjs.
+import assert from "node:assert/strict";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { extraer, huellaJson } from "../idiomas.mjs";
+
+const tools = join(import.meta.dirname, "..");
+const leerJson = (ruta) => JSON.parse(readFileSync(ruta, "utf8"));
+const E = "esencial", P = "profundizar", ID = "opciones", TODOS = ["inicio", "sugerido", "aparte", "junto", "medio", "despues"];
+const CLASES = { inicio: [E], sugerido: [E, P], aparte: [P, P], junto: [E], medio: [E], despues: [E], cierre: [E] };
+/** «medio», que se exige, pide a «aparte», que es optativo y pide a «inicio» y a «sugerido»: ninguno de los dos puede frenar por ahí. */
+const PLAN = [
+  ["inicio", 1, []],
+  ["sugerido", 1, [], { con_niveles: "recomendado" }],
+  ["aparte", 2, ["inicio", "sugerido"], { requiere_con_niveles: ["inicio"], junto_con: "junto", con_niveles: "optativo" }],
+  ["junto", 2, ["inicio"], { junto_con: "aparte" }],
+  ["medio", 3, ["aparte"]],
+  ["despues", 4, ["medio", "sugerido"], { requiere_con_niveles: ["medio"] }],
+  ["cierre", 5, TODOS, { requiere_con_niveles: ["inicio", "junto", "medio", "despues"] }],
+];
+const titulo = (id) => `Tramo ${id} (ficticio)`;
+
+/** Escribe el camino en dir. declara: si el plan dice con_niveles. */
+export function caminoConOptativos(dir, declara = true) {
+  mkdirSync(dir, { recursive: true });
+  for (const [id, niveles] of Object.entries(CLASES)) {
+    const tramo = join(dir, "tramos", id), clases = niveles.map((nivel, i) => {
+      const carpeta = `0${i + 1}-leer`, ruta = join(tramo, "clases", carpeta, "clase.json"), nombre = `Clase ${i + 1} de ${id} (ficticia)`;
+      cpSync(join(tools, "ejemplo-base/materias/leer/clases/01-leer-un-aviso"), join(tramo, "clases", carpeta), { recursive: true });
+      writeFileSync(ruta, JSON.stringify({ ...leerJson(ruta), id: `${id}/0${i + 1}`, titulo: nombre }));
+      return { numero: i + 1, titulo: nombre, carpeta, nivel };
+    });
+    cpSync(join(tools, "ejemplo-base/materias/leer/recursos.json"), join(tramo, "recursos.json"));
+    const datos = { id, titulo: titulo(id), version: "0.1.0", objetivo: "Probar los niveles.", niveles: "marcados", clases };
+    writeFileSync(join(tramo, "tramo.json"), JSON.stringify(datos));
+    writeFileSync(join(tramo, "tramo.en.json"), JSON.stringify({ original: huellaJson("materia", datos), ...extraer("materia", datos) }));
+  }
+  const tramos = PLAN.map(([id, paso, requiere, { con_niveles, ...mas } = {}]) => ({ id, titulo: titulo(id), paso, requiere, ...mas, ...(declara && con_niveles ? { con_niveles } : {}) }));
+  writeFileSync(join(dir, "camino.json"), JSON.stringify({ ...leerJson(join(tools, "ejemplo/camino.json")), id: ID, titulo: "Camino opciones (ficticio)", repo: "ejemplo/opciones-ficticio", tramos }));
+  rmSync(join(dir, "camino.en.json"), { force: true });
+  return dir;
+}
+
+/** version(page, "opciones-con" | "opciones-sin"): el mismo camino con los niveles prendidos o apagados. */
+export async function probarOptativos({ abrir, ir, version, en, caso }) {
+  const page = await abrir(), PASOS = leerJson(join(tools, "ejemplo-base/materias/leer/clases/01-leer-un-aviso/clase.json")).pasos.map((p) => p.id);
+  const hacer = (...clases) => page.evaluate(([clases, pasos]) => { for (const c of clases) localStorage.setItem(`gufa:opciones:${c}`, JSON.stringify({ completos: pasos, fechas: Object.fromEntries(pasos.map((p) => [p, "2026-12-20T15:00:00.000Z"])), entregas: {}, autoev: {} })); }, [clases, PASOS]);
+  /** El estado de cada tramo en Mi avance. */
+  const estados = async () => {
+    await ir(page, "mi-avance/");
+    await page.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
+    return Object.fromEntries(await page.locator("#carrera-opciones .gufa-cuadro[data-id]").evaluateAll((as) => as.map((a) => [a.dataset.id, ["aprobada", "en-curso", "disponible", "bloqueada"].find((e) => a.classList.contains(e))])));
+  };
+  const mapa = async () => {
+    await ir(page, `${ID}/correlatividades/`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: el mapa se desborda`);
+    return page.evaluate(() => {
+      const limpio = (x) => x?.textContent.replace(/\s+/g, " ").trim(), uno = (id) => document.querySelector(`#materia-${id}`);
+      return {
+        final: [...document.querySelectorAll(".gufa-grafo .final")].map((x) => [x.dataset.id, limpio(x.querySelector(".estado")), x.getAttribute("aria-label")]),
+        etiquetas: Object.fromEntries([...document.querySelectorAll(".gufa-grafo .nodo")].flatMap((n) => { const x = n.querySelector(".con-niveles"); return x ? [[n.dataset.id, [limpio(x), limpio(uno(n.dataset.id).querySelector(".gufa-etiqueta:not(.estado-avance)")), n.getAttribute("aria-label")]]] : []; })),
+        rel: Object.fromEntries([...document.querySelectorAll(".gufa-correl-materia")].map((x) => [x.dataset.id, [...x.querySelectorAll(".rel")].map(limpio)])),
+        enlaces: [...uno("cierre").querySelectorAll(".rel a")].length,
+        juntas: document.querySelectorAll(".gufa-grafo path.junta").length,
+      };
+    });
+  };
+  const T = (id) => titulo(id), lista = (...ids) => ids.map(T).join(", ");
+  const X = en
+    ? { necesita: "Needs:", habilita: "Unlocks:", todas: "all previous stages.", corto: "Requires all previous stages", con: "Requires 4 stages", menos: `Requires all stages except ${T("sugerido")}, and ${T("aparte")}. The required ones are named in the Stage by stage list.`, si: "If you like, take at the same time:", junto: "Taken together with:", optativo: "optional", recomendado: "recommended", paso: "Step", ninguna: "none, you can start right away." }
+    : { necesita: "Necesita:", habilita: "Habilita:", todas: "todos los tramos anteriores.", corto: "Requiere todos los tramos anteriores", con: "Requiere 4 tramos", menos: `Requiere todos los tramos menos ${T("sugerido")}, y ${T("aparte")}. Los que hacen falta están nombrados en la lista Tramo por tramo.`, si: "Si querés, sumá al mismo tiempo:", junto: "Se cursa junto con:", optativo: "optativo", recomendado: "recomendado", paso: "Paso", ninguna: "ninguna, se puede empezar ya." };
+
+  await version(page, "opciones-con");
+  const con = await mapa(), exigidos = ["inicio", "junto", "medio", "despues"];
+  assert.deepEqual(con.final, [["cierre", X.con, `${T("cierre")}. ${X.menos}`]], `${caso}: el final no dice «todos»`);
+  assert.deepEqual([con.rel.cierre, con.enlaces], [[`${X.necesita} ${lista(...exigidos)}`], 4], `${caso}: y la lista, con enlaces`);
+  assert.deepEqual(Object.fromEntries(Object.entries(con.etiquetas).map(([id, [a, b]]) => [id, [a, b]])), { sugerido: [X.recomendado, X.recomendado], aparte: [X.optativo, X.optativo] }, `${caso}: las etiquetas`);
+  assert.ok(con.etiquetas.aparte[2].startsWith(`${T("aparte")} (${X.optativo}). ${X.paso} 2.`), con.etiquetas.aparte[2]);
+  assert.deepEqual(con.rel.sugerido, [`${X.necesita} ${X.ninguna}`], `${caso}: no habilita nada`);
+  assert.deepEqual(con.rel.junto, [`${X.necesita} ${T("inicio")}`, `${X.habilita} ${T("cierre")}`, `${X.si} ${T("aparte")} (${X.optativo})`]);
+  assert.deepEqual(con.rel.aparte, [`${X.necesita} ${T("inicio")}`, `${X.habilita} ${T("medio")}`], `${caso}: sin la frase de vuelta`);
+  assert.equal(con.juntas, 0);
+
+  const D = "disponible", B = "bloqueada", A = "aprobada";
+  assert.deepEqual(await estados(), { inicio: D, sugerido: D, aparte: B, junto: B, medio: B, despues: B, cierre: B }, `${caso}: al empezar`);
+  // Con lo que se exige alcanza, también donde el optativo está en el medio.
+  await hacer("inicio/01");
+  assert.deepEqual(await estados(), { inicio: A, sugerido: D, aparte: D, junto: D, medio: D, despues: B, cierre: B }, `${caso}: «medio» no espera al optativo ni al recomendado`);
+  await hacer("junto/01", "medio/01", "despues/01");
+  assert.deepEqual(await estados(), { inicio: A, sugerido: D, aparte: D, junto: A, medio: A, despues: A, cierre: D }, `${caso}: el final, sin los que no se exigen`);
+
+  // Apagado, todo como siempre: el final pide a todos y el campo no se ve.
+  await version(page, "opciones-sin");
+  const sin = await mapa();
+  assert.deepEqual([sin.final, sin.rel.cierre, sin.etiquetas, sin.juntas], [[["cierre", X.corto, `${T("cierre")}. ${X.corto}.`]], [`${X.necesita} ${X.todas}`], {}, 1], `${caso}: apagado`);
+  assert.equal(sin.rel.junto[2], `${X.junto} ${T("aparte")}`);
+  assert.deepEqual(await estados(), { inicio: A, sugerido: D, aparte: B, junto: A, medio: A, despues: A, cierre: B }, `${caso}: apagado, el final vuelve a esperarlos`);
+
+  // El aprobado propio de los dos: el recomendado, con su clase esencial; el optativo, recién con todas. Quedan al apagar y al prender.
+  await version(page, "opciones-con");
+  await hacer("sugerido/01", "aparte/01");
+  assert.deepEqual(Object.entries(await estados()).filter(([id]) => ["sugerido", "aparte"].includes(id)), [["sugerido", A], ["aparte", "en-curso"]], `${caso}: el optativo, a medias`);
+  await hacer("aparte/02");
+  const aprobado = Object.fromEntries([...TODOS.map((id) => [id, A]), ["cierre", D]]);
+  for (const cual of ["opciones-con", "opciones-sin", "opciones-con"]) {
+    await version(page, cual);
+    assert.deepEqual(await estados(), aprobado, `${caso}: cada uno conserva su aprobado, ${cual}`);
+  }
+  await page.context().close();
+}

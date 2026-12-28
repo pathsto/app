@@ -97,10 +97,12 @@ export const fechaAlCompletar = (cambios: Ampliacion[], ahora: Date, piso?: stri
 /**
  * El piso de la fecha en una página que muestra un cambio sin registrar, o undefined si están todos. El corte de ese cambio todavía no se sabe: es
  * la hora en que termina el armado que lo publica por primera vez, y la página se arma un rato antes. Se le suma media hora, más de lo que puede
- * durar un armado (docs/cloudflare.md): lo que se completa ahí no puede quedar con fecha de antes del corte.
+ * durar un armado (docs/cloudflare.md): lo que se completa ahí no puede quedar con fecha de antes del corte. Vale también para los pasos de antes:
+ * con el reloj atrasado y sin el piso, uno hecho en esa página parecería de antes del cambio. Un paso que un cambio registrado ya pedía no está
+ * pendiente, aunque el suyo no se haya registrado nunca (--sin-el-anterior).
  */
 export const pisoSinRegistrar = (pasos: { id: string; agregado?: string }[], cambios: Ampliacion[], armandose: Date): string | undefined =>
-  pasos.some((p) => p.agregado && !cambios.some((c) => c.nuevos.includes(p.id))) ? new Date(armandose.getTime() + 30 * 60_000).toISOString() : undefined;
+  pasos.some((p) => p.agregado && !cambios.some((c) => c.nuevos.includes(p.id) || c.pasos.includes(p.id))) ? new Date(armandose.getTime() + 30 * 60_000).toISOString() : undefined;
 
 /** Los cambios que encontraron la clase terminada: hizo todo lo que pedía hasta ahí. */
 export function versionesTerminadas(cambios: Ampliacion[], e: Hecho, marcas: MarcaDeClase[]): Ampliacion[] {

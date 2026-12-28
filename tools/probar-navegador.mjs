@@ -5532,7 +5532,9 @@ async function probarSeguirDesdeDecision(page) {
     const d = document.querySelector("#decision");
     const q = document.querySelector(`.gufa-pregunta[data-pregunta="${d.dataset.pregunta}"]`);
     const r = d.querySelector(`input[name=decision][value="${q.dataset.correcta}"]`);
-    return { pregunta: d.dataset.pregunta, correcta: q.dataset.correcta, textoCorrecta: r.parentElement.textContent.trim() };
+    const opcion = r.parentElement.cloneNode(true);
+    for (const f of opcion.querySelectorAll(".katex")) f.replaceWith("\0"); // en Mi avance, una fórmula se lee como está escrita: $…$
+    return { pregunta: d.dataset.pregunta, correcta: q.dataset.correcta, textoCorrecta: opcion.textContent.trim() };
   });
   await page.evaluate(([q, c]) => {
     const k = `gufa:${document.querySelector("#clase").dataset.carrera}:${document.querySelector("#clase").dataset.clase}`;
@@ -5549,7 +5551,8 @@ async function probarSeguirDesdeDecision(page) {
   await page.goto(new URL(`${ruta.startsWith("/en/") ? "/en" : ""}/mi-avance/`, page.url()).href, { waitUntil: "load" });
   const tarjeta = page.locator(`[data-decisiones-lista] a[href="${ruta}#decision"]`).locator("xpath=ancestor::li");
   await tarjeta.waitFor({ state: "attached", timeout: 5000 });
-  assert.equal(await tarjeta.locator(".tarjeta-texto").textContent(), textos.avance.decisiones.noSabiaBien.replace("{despues}", textoCorrecta), "Mi avance no dice «no sabías»");
+  const dice = textos.avance.decisiones.noSabiaBien.replace("{despues}", () => textoCorrecta).split("\0").map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\$[^$]+\\$");
+  assert.match(await tarjeta.locator(".tarjeta-texto").textContent(), new RegExp(`^${dice}$`), "Mi avance no dice «no sabías»");
   assert.equal(await tarjeta.locator(".num.ok").count(), 1, "respondida bien después, Mi avance no la marca bien");
   return `orden ${antes.length} paso(s) → decisión → ${despues}, Seguir aparece al elegir y nombra lo que viene`;
 }

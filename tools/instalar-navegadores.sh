@@ -52,7 +52,13 @@ listar() {
   mapfile -t paquetes < <(sed -nE 's/^  ([a-z0-9][a-z0-9.+:-]*)$/\1/p' <<< "$lista")
   if ! grep -qE "^Missing system dependencies \(${#paquetes[@]}\):$|^All system dependencies are installed\.$" <<< "$lista"; then
     echo "$lista"
-    causa="Playwright no dio la lista de paquetes"
+    # apt-get update termina bien aunque no baje ningún índice, y solo lo avisa. Se mira recién acá para no cambiar de espejo
+    # si lo que falló es un repositorio que no hace falta.
+    if grep -q "^W: Some index files failed to download" "$aparte/registro"; then
+      causa="no se pudieron bajar los índices de apt"
+    else
+      causa="Playwright no dio la lista de paquetes"
+    fi
     return 1
   fi
 }

@@ -195,7 +195,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
                   <li class="gufa-indice-decision"><a href="#decision"><span class="gufa-indice-num" aria-hidden="true">·</span> {t("decision.rotulo")}</a></li>
                 )}
                 <li data-paso={x.paso.id}>
-                  <a href={`#paso-${x.paso.id}`}><span class="gufa-indice-num">{x.i + 1}</span> <span>{x.tipo}: <Fragment set:html={enLinea(x.titulo)} /></span> <span class="gufa-indice-estado gufa-nota" /></a>
+                  <a href={`#paso-${x.paso.id}`}><span class="gufa-indice-num">{x.i + 1}</span> <span>{x.tipo}: <Fragment set:html={enLinea(x.titulo)} />{x.cantidad && ` · ${x.cantidad}`}</span> <span class="gufa-indice-estado gufa-nota" /></a>
                 </li>
               </>
             ))}
@@ -214,7 +214,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
     <SaberAntes idioma={idioma} escrito={clase.saber_antes} correlativas={correlativas} />
 
     <div class="gufa-pantallas" id="pasos">
-      {enOrden.map(({ paso: p, i, tipo, titulo, minutos, bloque }) => (
+      {enOrden.map(({ paso: p, i, tipo, titulo, cantidad, minutos, bloque }) => (
         <>
           {conDecision(p.id) && decision && (
             <section class="caso gufa-decision gufa-pantalla" id="decision" data-decision={decision.id} data-pregunta={decision.pregunta} data-paso={decision.paso.id} aria-labelledby="decision-titulo">
@@ -244,7 +244,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
                 <span>{t("recorrido.pasoDe", { i: i + 1, n: total })}</span> · <span set:html={enLinea(bloque)} />
               </p>
               <h2 class="gufa-paso-titulo" id={`paso-${p.id}-titulo`}>
-                <span class="gufa-paso-tipo">{tipo}</span> <Fragment set:html={enLinea(titulo)} />
+                <span class="gufa-paso-tipo">{tipo}</span> <Fragment set:html={enLinea(titulo)} />{cantidad && ` · ${cantidad}`}
               </h2>
               <p class="gufa-paso-lado">
                 <span class="gufa-paso-min"><span class="sr-only">{t("paso.duraUnos")}</span> {duracion(minutos)}</span>

@@ -329,6 +329,8 @@ En el contenido, tres cosas:
 { "id": "achicar", "tipo": "lectura", "titulo": "Un caso más chico", "archivo": "achicar.md", "agregado": "1.1.0" }
 ```
 
+Un chequeo con `"agregado"` se ve con su título y la cantidad de preguntas, «Un caso más chico · 3 preguntas», porque el aviso de la clase lo nombra así. Los demás chequeos de un bloque siguen diciendo «3 preguntas sobre el bloque».
+
 **El cambio se registra cuando ya se ve publicado,** en `clases-ampliadas.json`, en la raíz de esta app. Va una sola vez por clase, aunque varios caminos usen el tramo. Como con los tramos, hacen falta dos `version.json` del sitio: el último sin el cambio, **que hay que bajar antes de publicarlo**, y el del primer armado publicado con el cambio. Con el repo de contenido en el commit que dice el segundo:
 
 ```bash
@@ -354,7 +356,7 @@ node tools/clase-ampliada.mjs ../un_camino/tramos/redes --clase 10 --comprobar
 - Quien hizo todos los pasos de antes, cada uno con fecha estrictamente anterior a `armado`, la hora en que se armó el primer sitio con el cambio. Justo en ese momento ya no cuenta, y un paso sin fecha tampoco. Se puede haber repartido entre dos dispositivos que se juntaron después.
 - Quien completó el último paso en una página que mostraba la clase de antes, también si fue después del cambio, en una pestaña que había quedado abierta. En ese momento la página guarda una marca en `gufa:<ámbito>:<clase>/terminada`: `{ marcas: [{ fecha, version, plan, aca }] }`. `plan` resume qué pasos pedía y `aca` dice cuáles se completaron en esa página desde que se abrió. Cada paso sin fecha de antes del cambio tiene que estar en `aca`.
 - No la conserva quien, después del cambio, la repartió entre dos pestañas viejas, recargó la página entre medio o recibió pasos de otro dispositivo: en ninguna página consta que la haya terminado. Tampoco se guarda una marca por abrir la clase, sincronizar o repasar. Lo hecho sigue hecho, le faltan solo los nuevos, y la página se lo dice: si hizo un paso que va después de uno nuevo sin hacer, fue en una página que no lo tenía. Si los nuevos van todos al final eso no se puede saber, y no hay aviso.
-- Si algún paso nuevo figura hecho antes de que existiera, el reloj de ese dispositivo no sirve, y cuentan solo las marcas.
+- Si algún paso nuevo figura hecho antes de que existiera, el reloj de ese dispositivo no sirve, y cuentan solo las marcas. No pasa con lo que se completa en una página que ya trae el registro: esa página es posterior a `armado`, así que un reloj que dice antes está atrasado, y el paso queda con la fecha de `armado`. Por eso hacer uno de los nuevos no le saca la clase a quien la conserva.
 - Con dos cambios seguidos, vale haber terminado cualquiera de las versiones. Se ofrecen los pasos que se sumaron desde esa. El aviso habla de la prueba del tramo solo si pregunta por todos los que le quedan.
 
 La marca es parte del avance: viaja con «Llevar mi avance» y se borra al salir. Ningún texto dice que la clase se terminó antes del cambio, porque puede no ser así.

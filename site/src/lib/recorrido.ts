@@ -37,6 +37,8 @@ export interface PasoEnRecorrido {
   tipo: string;
   /** De qué trata: el título del paso o lo que se pueda sacar de su contenido. */
   titulo: string;
+  /** Cuántas preguntas tiene, si el título no lo dice. */
+  cantidad?: string;
   minutos: number;
 }
 
@@ -163,6 +165,7 @@ export function armarRecorrido(pasos: PasoBase[], minutosClase: number, leer: Le
     const propio = delPaso.titulo && delPaso.titulo.toLowerCase() !== nombre(paso.tipo).toLowerCase() ? delPaso.titulo : null;
     let tipo = nombre(paso.tipo);
     let titulo = propio;
+    let cantidad: string | undefined;
     let minutos: number | null = null;
     let estimado = 0;
     let destino: Bloque;
@@ -201,7 +204,9 @@ export function armarRecorrido(pasos: PasoBase[], minutosClase: number, leer: Le
         const n = t("recorrido.preguntas", { n: qs.length });
         if (abierto) {
           tipo = t("tipo.chequeo");
-          titulo = t("recorrido.sobreBloque", { preguntas: n });
+          // Un chequeo que se sumó después lleva su título, que es como lo nombra el aviso de la clase, y al lado cuántas preguntas tiene.
+          if (paso.agregado && propio) cantidad = n;
+          else titulo = t("recorrido.sobreBloque", { preguntas: n });
           destino = abierto;
           abierto = null;
         } else if (!lecturas) {
@@ -240,7 +245,7 @@ export function armarRecorrido(pasos: PasoBase[], minutosClase: number, leer: Le
 
     // Los minutos del título del paso ("Sin mirar · 3 min") mandan sobre los del contenido y sobre la estimación.
     if (delPaso.minutos !== null) minutos = delPaso.minutos;
-    const p: PasoEnRecorrido = { paso, i, tipo, titulo: titulo ?? tipo, minutos: minutos ?? estimado };
+    const p: PasoEnRecorrido = { paso, i, tipo, titulo: titulo ?? tipo, minutos: minutos ?? estimado, ...(cantidad ? { cantidad } : {}) };
     if (minutos === null) estimados.push(p);
     destino.pasos.push(p);
   });

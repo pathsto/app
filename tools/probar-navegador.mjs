@@ -222,6 +222,7 @@ const deClases = serie("clases");
   sumar("aviso para guardar", [castellano[0], enIngles], probarAvisoGuardar);
   enPagina("medios", conMedios, probarMedios);
   enPagina("desplazar", ["/ejemplo/tramos/contar/03/", "/en/ejemplo/tramos/contar/03/"].filter(hay), probarDesplazar);
+  enPagina("formato en línea", ["/ejemplo/tramos/contar/03/", "/en/ejemplo/tramos/contar/03/"].filter(hay), probarFormatoEnLinea);
   sumar("sin JS", [castellano[0]], probarSinJs);
   enPagina("contenidos", [castellano[0], enIngles], probarContenidos);
   sumar("sin salto", [castellano[0], ...conDesafio.slice(0, 1)], probarSinSalto);
@@ -4515,6 +4516,58 @@ async function probarDesplazarConTeclado(page) {
 }
 
 /**
+ * Los campos de un renglón (site/src/lib/en-linea.ts) en la clase del ejemplo, que tiene a propósito código, HTML y un
+ * enlace en la pregunta previa, un título, la pista y las opciones: ninguna comilla invertida a la vista, el HTML se lee
+ * como está escrito y no hay un control adentro de otro. Y elegir una opción con código guarda lo mismo de siempre.
+ */
+async function probarFormatoEnLinea(page) {
+  const r = await page.evaluate(() => {
+    const main = document.querySelector("main").cloneNode(true);
+    for (const x of main.querySelectorAll("script, style, template, noscript, pre, code, textarea")) x.remove();
+    const barra = document.querySelector("#contenidos").cloneNode(true);
+    for (const x of barra.querySelectorAll("script, code")) x.remove();
+    const consigna = document.querySelector(".gufa-consigna"), opciones = [...document.querySelectorAll(".gufa-opciones label")];
+    return {
+      invertidas: [main, barra].flatMap((x) => x.textContent.match(/.{0,20}`.{0,20}/g) ?? []),
+      anidados: [...document.querySelectorAll("label :is(a, button, label), label input ~ input, a :is(a, button, input), button :is(a, button, input)")].map((x) => x.parentElement.outerHTML.slice(0, 160)),
+      previa: { texto: consigna.textContent, etiquetas: [...consigna.querySelectorAll("*")].map((x) => x.localName) },
+      opciones: opciones.map((x) => ({ texto: x.textContent.trim(), codigo: x.querySelectorAll("code").length, sueltas: x.querySelectorAll("b, a, button, img").length })),
+      pista: document.querySelector(".gufa-pista p").innerHTML,
+      inyectado: "inyectado" in window,
+      titulos: document.querySelectorAll(".gufa-paso-titulo code, .gufa-indice-pasos code, #contenidos code").length,
+    };
+  });
+  assert.deepEqual(r.invertidas, [], "se ven comillas invertidas");
+  assert.deepEqual(r.anidados, [], "hay un control adentro de otro");
+  assert.deepEqual(r.previa.etiquetas, ["code"]);
+  assert.ok(r.previa.texto.includes("<b>dos</b>") && r.previa.texto.includes("/proc/<PID> &amp; https://ejemplo.invalid/."), `la previa no se lee como está escrita: ${r.previa.texto}`);
+  const [con, literal] = [r.opciones.find((x) => x.texto.startsWith("renglones - 1")), r.opciones.find((x) => x.texto.includes("<button>x</button><img src=x onerror=window.inyectado=1>"))];
+  assert.ok(con?.codigo === 3 && /a --\w+--> b$/.test(con.texto), JSON.stringify(r.opciones));
+  assert.ok(literal?.texto.includes("<b>") && literal.sueltas === 0, JSON.stringify(r.opciones));
+  assert.equal(r.inyectado, false, "el HTML de una opción se ejecutó");
+  assert.match(r.pista, /<code>uno\.txt<\/code>.*<em>/);
+  assert.equal(r.titulos, 3, "el título con código: en el paso, en el índice y en la barra");
+  // Responder con la opción que lleva código guarda su número, no su texto.
+  const guardado = await page.evaluate(async () => {
+    const c = document.querySelector("#clase"), clave = `gufa:${c.dataset.carrera}:${c.dataset.clase}`;
+    const pasos = [...document.querySelectorAll(".gufa-paso")].map((x) => x.dataset.paso);
+    localStorage.setItem(clave, JSON.stringify({ completos: pasos.slice(0, pasos.indexOf("autoevaluacion")), fechas: {}, entregas: {}, autoev: {} }));
+    return clave;
+  });
+  await page.reload({ waitUntil: "load" });
+  await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
+  await irAlActual(page);
+  const q = page.locator('.gufa-pregunta[data-pregunta="ultimo"]');
+  await q.locator("label code").first().click(); // en el código también se elige
+  assert.ok(await q.locator("input").first().isChecked());
+  await q.locator(".gufa-responder").click();
+  await q.and(page.locator(".respondida")).waitFor({ state: "attached", timeout: 5000 });
+  const autoev = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).autoev.ultimo, guardado);
+  assert.deepEqual([autoev.respuesta, autoev.correcta], ["0", true]);
+  return "código con formato, HTML literal y ningún control anidado";
+}
+
+/**
  * La lectura del ejemplo, que tiene a propósito un bloque de código y una fórmula que no entran en celu: si dejan de
  * desbordar, las pruebas de la sombra y del teclado no prueban nada. Y la fuente que llega tarde.
  */
@@ -4671,6 +4724,19 @@ async function probarDecision(page) {
   await radios.nth(1).check();
   await assertTexto(caja.locator(".gufa-decision-elegida"), /\S/);
   assert.deepEqual(await leer(), { respuesta: "1", correcta: null });
+  // La opción elegida se repite como se ve en la tarjeta: si dice «<b>», se lee «<b>», y una fórmula sale una sola vez.
+  const repetida = (donde, k) => donde.evaluate((el, k) => {
+    const opcion = document.querySelectorAll("#decision input[name=decision]")[k].parentElement.querySelector("span");
+    return { igual: el.innerHTML.includes(opcion.innerHTML), formulas: [el, opcion].map((x) => x.querySelectorAll(".katex").length), sueltas: el.querySelectorAll("b, img, button").length, html: el.innerHTML.slice(0, 300) };
+  }, k);
+  const elegida = await repetida(caja.locator(".gufa-decision-elegida"), 1);
+  assert.ok(elegida.igual && elegida.formulas[0] === elegida.formulas[1] && elegida.sueltas === 0, `la tarjeta no repite la opción como está escrita: ${JSON.stringify(elegida)}`);
+  // La del ejemplo tiene a propósito HTML en el enunciado y en una opción, y una fórmula en esa opción.
+  const delEjemplo = /\/ejemplo\/tramos\/contar\/01\//.test(page.url());
+  if (delEjemplo) {
+    assert.equal(elegida.formulas[0], 1);
+    assert.match(await caja.locator(".gufa-decision-enunciado").textContent(), /<b>\w+<\/b>/, "el HTML del enunciado se lee como está escrito");
+  }
 
   // Al volver sigue marcada, y se puede cambiar mientras no se respondió el chequeo.
   await page.reload({ waitUntil: "load" });
@@ -4696,6 +4762,7 @@ async function probarDecision(page) {
   const t = JSON.parse(readFileSync(join(raizRepo, `site/src/textos/${new URL(page.url()).pathname.startsWith("/en/") ? "en" : "es"}.json`), "utf8")).decision;
   const esperado = correcta === "0" ? t.bienBien : t.malBien;
   assert.equal(await antes.textContent(), esperado.replace("{opcion}", await radios.nth(0).evaluate((r) => r.parentElement.textContent.trim())), "el chequeo no dice si lo elegido antes era la correcta");
+  assert.ok((await repetida(antes, 0)).igual, "el chequeo repite la opción con su formato");
 
   // Mi avance la muestra entre las decisiones tomadas, ya comparada, con un link a la clase; y la clase, para seguir.
   const ruta = new URL(page.url()).pathname;
@@ -4703,6 +4770,7 @@ async function probarDecision(page) {
   const tarjeta = page.locator(`[data-decisiones-lista] a[href="${ruta}#decision"]`);
   await tarjeta.waitFor({ state: "attached", timeout: 5000 });
   assert.equal(await tarjeta.locator("xpath=ancestor::li").locator(".num.ok").count(), 1, "ya comparada en su chequeo, y bien respondida después");
+  if (delEjemplo) assert.match(await tarjeta.textContent(), /<b>\w+<\/b>/, "en Mi avance, el HTML del enunciado se lee como está escrito");
   await assertTexto(page.locator("#avance-seguir-texto"), /\S/);
   return `decisión ${id}, también en Mi avance`;
 }
@@ -5464,7 +5532,9 @@ async function probarSeguirDesdeDecision(page) {
     const d = document.querySelector("#decision");
     const q = document.querySelector(`.gufa-pregunta[data-pregunta="${d.dataset.pregunta}"]`);
     const r = d.querySelector(`input[name=decision][value="${q.dataset.correcta}"]`);
-    return { pregunta: d.dataset.pregunta, correcta: q.dataset.correcta, textoCorrecta: r.parentElement.textContent.trim() };
+    const opcion = r.parentElement.cloneNode(true);
+    for (const f of opcion.querySelectorAll(".katex")) f.replaceWith("\0"); // en Mi avance, una fórmula se lee como está escrita: $…$
+    return { pregunta: d.dataset.pregunta, correcta: q.dataset.correcta, textoCorrecta: opcion.textContent.trim() };
   });
   await page.evaluate(([q, c]) => {
     const k = `gufa:${document.querySelector("#clase").dataset.carrera}:${document.querySelector("#clase").dataset.clase}`;
@@ -5481,7 +5551,8 @@ async function probarSeguirDesdeDecision(page) {
   await page.goto(new URL(`${ruta.startsWith("/en/") ? "/en" : ""}/mi-avance/`, page.url()).href, { waitUntil: "load" });
   const tarjeta = page.locator(`[data-decisiones-lista] a[href="${ruta}#decision"]`).locator("xpath=ancestor::li");
   await tarjeta.waitFor({ state: "attached", timeout: 5000 });
-  assert.equal(await tarjeta.locator(".tarjeta-texto").textContent(), textos.avance.decisiones.noSabiaBien.replace("{despues}", textoCorrecta), "Mi avance no dice «no sabías»");
+  const dice = textos.avance.decisiones.noSabiaBien.replace("{despues}", () => textoCorrecta).split("\0").map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\$[^$]+\\$");
+  assert.match(await tarjeta.locator(".tarjeta-texto").textContent(), new RegExp(`^${dice}$`), "Mi avance no dice «no sabías»");
   assert.equal(await tarjeta.locator(".num.ok").count(), 1, "respondida bien después, Mi avance no la marca bien");
   return `orden ${antes.length} paso(s) → decisión → ${despues}, Seguir aparece al elegir y nombra lo que viene`;
 }

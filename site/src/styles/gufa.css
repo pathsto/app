@@ -50,6 +50,9 @@
 .gufa-decision-opciones label:has(:checked) { outline: 3px solid #162b61; outline-offset: 0; }
 .gufa-decision-opciones label:has(:disabled) { cursor: default; }
 .gufa-decision-opciones input { flex: none; margin: 0; accent-color: #2349ce; }
+/* La tarjeta es clara en los dos temas: el código también. */
+.gufa-decision code { background: rgb(22 43 97 / .1); }
+:is(.gufa-decision-opciones, .gufa-opciones) label > span { min-width: 0; overflow-wrap: anywhere; }
 /* «Todavía no sé»: vale como elección, pero se ve como lo que es, no como una respuesta más. */
 .gufa-decision-opciones .gufa-decision-nose { background: transparent; box-shadow: inset 0 0 0 2px #162b61; font-weight: 600; }
 .gufa-decision-elegida { margin: .85rem 0 0; font-weight: 650; }

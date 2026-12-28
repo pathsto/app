@@ -1546,15 +1546,14 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   // --- Cada carrera
   const FALTA = { "verdadero-falso": t("evaluarte.regla.faltaVf"), casos: t("evaluarte.regla.faltaCasos") };
   const textoDesafios = (a: AvanceMateria) => (a.desafios ? ` ${t("avance.largo.desafios", { n: a.desafios.total, pasados: a.desafios.pasados })}` : "");
-  const textoFaltan = (a: AvanceMateria, titulos: Map<string, string>) => (a.faltan.length > 4 ? t("avance.faltanN", { n: a.faltan.length }) : t("avance.faltan", { lista: enLista(t.idioma, a.faltan.map((id) => titulos.get(id)!)) }));
-  const mayuscula = (s: string) => `${s[0].toLocaleUpperCase(t.idioma)}${s.slice(1)}`;
   // conFalta: con la frase de lo que le falta de la evaluación (para el aria-label); sin ella, va aparte como lista con
   // un enlace a cada cosa (ver listaFalta).
   const textoSinVersion = (m: MateriaDelPlan, a: AvanceMateria, titulos: Map<string, string>, conFalta = true): string => {
-    const faltan = textoFaltan(a, titulos);
+    const faltan = a.faltan.length > 4 ? t("avance.faltanN", { n: a.faltan.length }) : t("avance.faltan", { lista: enLista(t.idioma, a.faltan.map((id) => titulos.get(id)!)) });
     const publicadas =
       a.todoOculto ? ` ${t("profundizar.oculto")}` : a.clasesPublicadas === 0 ? ` ${t("avance.sinClases")}` : a.clasesPublicadas < a.clasesTotal ? ` ${t("avance.publicadas", { n: a.clasesPublicadas, total: a.clasesTotal })}` : "";
     const minuscula = (s: string) => `${s[0].toLocaleLowerCase(t.idioma)}${s.slice(1)}`;
+    const mayuscula = (s: string) => `${s[0].toLocaleUpperCase(t.idioma)}${s.slice(1)}`;
     // Las pruebas de los desafíos: cuántos marcó como pasados.
     const desafios = textoDesafios(a);
     // Si la evaluación cubre un tramo de clases, qué le falta para aprobarlas. Con esa evaluación aprobada, ver textoDelTramo.
@@ -1604,7 +1603,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   /** Con la evaluación de algunas clases aprobada, la frase entera, con el estado del tramo adelante (estado-tramo.ts). Si no, vacío. */
   const textoDelTramo = (a: AvanceMateria, titulos: Map<string, string>): string => {
     const antes = !a.aprobadaAntes ? "" : a.sinAlcance ? t("evaluarte.regla.sinAlcance") : t("evaluarte.regla.aprobadaAntes", { fecha: fechaLarga(a.aprobadaAntes) });
-    const texto = textoEstadoTramo(t, a, { antes, correlativas: a.faltan.length ? mayuscula(textoFaltan(a, titulos)) : "", desafios: textoDesafios(a) });
+    const texto = textoEstadoTramo(t, a, { antes, correlativas: a.faltan.map((id) => titulos.get(id)!), desafios: textoDesafios(a) });
     return texto ? conAviso(texto, a) : "";
   };
 

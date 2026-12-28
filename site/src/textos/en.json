@@ -1076,7 +1076,12 @@
       "cuentaEvaluada": {
         "one": "You finished {clases} ({pasos}): you don't need to finish it to pass the {{tramo}}.",
         "other": "You finished {clases} ({pasos}): you don't need to finish them to pass the {{tramo}}."
-      }
+      },
+      "correlativas": {
+        "one": "This {{tramo}} builds on another one you haven't passed yet: {lista}. You don't need it to pass this one, but it's worth taking.",
+        "other": "This {{tramo}} builds on {n} others you haven't passed yet: {lista}. You don't need them to pass this one, but they're worth taking."
+      },
+      "correlativasSinNombrar": "This {{tramo}} builds on {n} others you haven't passed yet. You don't need them to pass this one, but they're worth taking."
     },
     "largo": {
       "aprobada": {

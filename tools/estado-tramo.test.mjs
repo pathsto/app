@@ -110,12 +110,39 @@ test("la cuenta con una sola clase, y sin ninguna a la vista", () => {
 });
 
 test("lo que se agrega: desde cuándo va con la evaluación; lo demás, en su lugar", () => {
-  const mas = { antes: "ANTES.", correlativas: "CORRELATIVAS.", desafios: " DESAFÍOS." };
+  const mas = { antes: "ANTES.", correlativas: ["Redes de datos"], desafios: " DESAFÍOS." };
   assert.equal(
     textoEstadoTramo(es, avance({ total: 9, cubre: rango(1, 8), publicadas: rango(1, 8) }), mas),
-    `${LOGRO[0]}ANTES. ${FALTA[0]}1 clase más, que todavía no se publicó. Por ahora no tenés nada pendiente en este tramo. CORRELATIVAS. ${CERO[0]} DESAFÍOS.`,
+    `${LOGRO[0]}ANTES. ${FALTA[0]}1 clase más, que todavía no se publicó. Por ahora no tenés nada pendiente en este tramo. ${CERO[0]} Este tramo se apoya en otro que todavía no aprobaste: Redes de datos. No hace falta para aprobar este, pero te conviene hacerlo. DESAFÍOS.`,
   );
   assert.equal(textoEstadoTramo(es, avance({ total: 9, cubre: rango(1, 8), hechas: [9] }), mas), "Aprobado para vos · Aprobaste la evaluación de las clases 1 a 8. ANTES. Terminaste las demás clases que pide el tramo. DESAFÍOS.");
+});
+
+test("en curso, las correlativas sin aprobar: van después de la cuenta, y dice que no hacen falta para aprobar este tramo", () => {
+  const caso = { total: 13, cubre: rango(1, 8), publicadas: rango(1, 8) };
+  const falta = ["5 clases más, que todavía no se publicaron. Por ahora no tenés nada pendiente en este tramo. ", "5 more classes, which aren't published yet. You have nothing pending in this stage for now. "];
+  const con = (nombres, enEs, enEn) => {
+    const a = avance({ ...caso, requiere: nombres.map((_, i) => `r${i}`) });
+    assert.deepEqual([a.estado, a.faltan.length], ["en-curso", nombres.length]);
+    for (const [i, t, espera] of [[0, es, enEs], [1, en, enEn]]) assert.equal(textoEstadoTramo(t, a, { correlativas: nombres.map((n) => n[i]) }), `${LOGRO[i]}${FALTA[i]}${falta[i]}${CERO[i]}${espera}`);
+  };
+  const REDES = ["Redes de datos", "Data networks"], COMPU = ["Arquitectura de computadoras y sistemas operativos", "Computer architecture and operating systems"], FORENSE = ["Respuesta a incidentes y forense digital", "Incident response and digital forensics"];
+  const NO = [" No hacen falta para aprobar este, pero te conviene hacerlos.", " You don't need them to pass this one, but they're worth taking."];
+  con([], "", "");
+  con([REDES], " Este tramo se apoya en otro que todavía no aprobaste: Redes de datos. No hace falta para aprobar este, pero te conviene hacerlo.", " This stage builds on another one you haven't passed yet: Data networks. You don't need it to pass this one, but it's worth taking.");
+  con(
+    [COMPU, FORENSE],
+    ` Este tramo se apoya en otros 2 que todavía no aprobaste: Arquitectura de computadoras y sistemas operativos; Respuesta a incidentes y forense digital.${NO[0]}`,
+    ` This stage builds on 2 others you haven't passed yet: Computer architecture and operating systems; Incident response and digital forensics.${NO[1]}`,
+  );
+  con([["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"]], ` Este tramo se apoya en otros 4 que todavía no aprobaste: A; B; C; D.${NO[0]}`, ` This stage builds on 4 others you haven't passed yet: A; B; C; D.${NO[1]}`);
+  con(Array.from("ABCDE", (x) => [x, x]), ` Este tramo se apoya en otros 5 que todavía no aprobaste.${NO[0]}`, ` This stage builds on 5 others you haven't passed yet.${NO[1]}`);
+});
+
+test("un tramo bloqueado no lleva este texto: sigue diciendo qué falta aprobar", () => {
+  const a = avance({ total: 9, cubre: rango(1, 8), aprobo: false, requiere: ["r0", "r1"] });
+  assert.deepEqual([a.estado, a.faltan, textoEstadoTramo(es, a, { correlativas: ["A", "B"] })], ["bloqueada", ["r0", "r1"], null]);
+  assert.deepEqual([es("avance.faltan", { lista: "A y B" }), en("avance.faltan", { lista: "A and B" })], ["te falta aprobar A y B.", "you still need to pass A and B."]);
 });
 
 test("sin esa evaluación aprobada, o aprobado por lo que pedía antes, no dice nada de esto", () => {

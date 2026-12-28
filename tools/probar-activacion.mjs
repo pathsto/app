@@ -559,6 +559,8 @@ async function probar(navegador, base, pre, width, caso) {
       assert.ok(await cuadro.evaluate((x, c) => x.classList.contains(c), clase), donde(`${cual}: ${clase}`));
       assert.equal(await D.locator('#carrera-prendido .gufa-avance-lista li[data-id="comun"] [data-estado]').textContent(), espera, donde(cual));
       assert.ok((await cuadro.getAttribute("aria-label")).endsWith(` 1. ${espera}`), donde(`${cual}: el cuadrado`));
+      // El que lo pide, bloqueado en el otro camino, dice qué falta aprobar como siempre.
+      if (clase === "en-curso") assert.equal(await D.locator('#carrera-apagado .gufa-avance-lista li[data-id="sigue"] [data-estado]').textContent(), en ? "Later on: you still need to pass Tramo comun (ficticio)." : "Más adelante: te falta aprobar Tramo comun (ficticio).", donde(`${cual}: el que lo pide`));
       await D.locator("#carrera-prendido .gufa-avance-lista").evaluate((x) => { x.open = true; });
       assert.ok(await D.evaluate(() => document.documentElement.scrollWidth <= innerWidth), donde(`${cual}: se desborda`));
     };

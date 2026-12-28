@@ -5,19 +5,23 @@ import { textoTramo } from "./aprobacion.ts";
 import type { AvanceMateria } from "./avance.ts";
 import type { T } from "./traductor.ts";
 
-/** Lo que se agrega si corresponde, ya como oración: desde cuándo está aprobada la evaluación, las correlativas que faltan y los desafíos. */
+/** Hasta cuántas correlativas sin aprobar se nombran; con más, se dice solo cuántas son. */
+const NOMBRADAS = 4;
+
+/** Lo que se agrega si corresponde: desde cuándo está aprobada la evaluación y los desafíos, ya como oración, y los títulos de las correlativas que todavía no aprobó. */
 export interface Agregados {
   antes?: string;
-  correlativas?: string;
+  correlativas?: string[];
   desafios?: string;
 }
 
 /**
  * Aprobado: «Aprobado para vos · Aprobaste la evaluación de las clases 1 a 8.», y si además hubo que terminar otras clases, que las terminó.
- * En curso, en este orden: lo que logró, lo que falta para el tramo entero y la cuenta de lo que recorrió.
+ * En curso, en este orden: lo que logró, lo que falta para el tramo entero, la cuenta de lo que recorrió y las
+ * correlativas sin aprobar, que para aprobar este tramo no hacen falta.
  * null si no es ninguno de los dos casos, o si sigue aprobado por lo que pedía antes, que se dice aparte (programa-anterior.ts).
  */
-export function textoEstadoTramo(t: T, a: AvanceMateria, { antes = "", correlativas = "", desafios = "" }: Agregados = {}): string | null {
+export function textoEstadoTramo(t: T, a: AvanceMateria, { antes = "", correlativas = [], desafios = "" }: Agregados = {}): string | null {
   if (!a.tramo?.aprobado || a.programaAnterior) return null;
   const logro = [textoTramo(t, "avance.tramo.evaluacion", a.tramo.clases), antes];
   const decir = (...frases: string[]) => `${t(`avance.estado.${a.estado}`)} · ${frases.map((f) => f.trim()).filter(Boolean).join(" ")}`;
@@ -36,5 +40,8 @@ export function textoEstadoTramo(t: T, a: AvanceMateria, { antes = "", correlati
           clases: t("avance.tramo.clases", { n: a.clasesPublicadas, hechas: a.clasesHechas }),
           pasos: t("avance.largo.pasos", { n: a.pasosPublicados, hechas: a.pasosHechos }),
         });
-  return decir(...logro, ...falta, correlativas, cuenta, desafios);
+  const cuantas = correlativas.length;
+  // Con punto y coma, porque hay títulos con «y».
+  const seApoya = !cuantas ? "" : t(cuantas > NOMBRADAS ? "avance.tramo.correlativasSinNombrar" : "avance.tramo.correlativas", { n: cuantas, lista: correlativas.join("; ") });
+  return decir(...logro, ...falta, cuenta, seApoya, desafios);
 }

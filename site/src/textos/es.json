@@ -1079,7 +1079,12 @@
       "cuentaEvaluada": {
         "one": "Terminaste {clases} ({pasos}): no hace falta terminarla para aprobar el tramo.",
         "other": "Terminaste {clases} ({pasos}): no hace falta terminarlas para aprobar el tramo."
-      }
+      },
+      "correlativas": {
+        "one": "Este tramo se apoya en otro que todavía no aprobaste: {lista}. No hace falta para aprobar este, pero te conviene hacerlo.",
+        "other": "Este tramo se apoya en otros {n} que todavía no aprobaste: {lista}. No hacen falta para aprobar este, pero te conviene hacerlos."
+      },
+      "correlativasSinNombrar": "Este tramo se apoya en otros {n} que todavía no aprobaste. No hacen falta para aprobar este, pero te conviene hacerlos."
     },
     "largo": {
       "aprobada": {

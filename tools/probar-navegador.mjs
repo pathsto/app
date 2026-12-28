@@ -3536,6 +3536,7 @@ async function probarEvaluarte(page) {
                 .filter((s) => planes[s.dataset.carrera].some((m) => m.id === materia && m.ambito === ambito))
                 .map((s) => ({
                   plan: planes[s.dataset.carrera].find((m) => m.id === materia),
+                  titulos: Object.fromEntries(planes[s.dataset.carrera].map((m) => [m.id, m.titulo])),
                   clases: s.querySelector(`.gufa-cuadro[data-id="${materia}"]`)?.className ?? "",
                   estado: s.querySelector(`li[data-id="${materia}"] [data-estado]`)?.textContent ?? "",
                 }));
@@ -3548,7 +3549,7 @@ async function probarEvaluarte(page) {
         // algunas clases (evaluacion.clases), la regla aprueba esas, y la materia entera cuando además están terminadas
         // las demás del programa. Las publicadas fuera del tramo se dan por terminadas como lo deja la clase (sus pasos en
         // gufa:<ámbito>:<clase>); si alguna del programa no está publicada, la materia no puede estar aprobada todavía.
-        const { plan } = vistas[0];
+        const { plan, titulos } = vistas[0];
         const tramo = plan.evaluacion?.clases ?? [];
         const resto = tramo.length ? plan.clases.filter((c) => !tramo.includes(c.numero)) : [];
         const restoPublicado = !tramo.length || resto.length >= plan.clasesEnPrograma - new Set(tramo).size;
@@ -3576,6 +3577,10 @@ async function probarEvaluarte(page) {
             const profundas = plan.profundizar ?? [];
             const faltan = plan.clasesEnPrograma - new Set([...tramo, ...profundas]).size - resto.filter((c) => !profundas.includes(c.numero)).length;
             assert.ok(estado.includes(`${tr("avance.tramo.faltaSinPublicar", { n: faltan })} ${tr("avance.tramo.nadaPendiente")}`), `Mi avance no dice que faltan ${faltan} clases sin publicar de ${materia}: «${estado}»`);
+            // Las correlativas, después de la cuenta y con el título de cada una: acá no se aprobó ninguna.
+            const piden = plan.requiere.map((id) => titulos[id]);
+            if (piden.length > 0 && piden.length <= 4) assert.ok(estado.includes(` ${tr("avance.tramo.correlativas", { n: piden.length, lista: piden.join("; ") })}`), `Mi avance no dice en qué se apoya ${materia}: «${estado}»`);
+            assert.ok(!/te falta aprobar|still need to pass /i.test(estado), `Mi avance pide las correlativas de ${materia} para aprobarla: «${estado}»`);
           }
           // Primero el estado del tramo y después la evaluación que aprobó, sin repetir «aprobado para vos» sobre las clases.
           if (tramo.length) {

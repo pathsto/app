@@ -239,7 +239,8 @@ async function probar(navegador, base, pre, donde) {
   // Un chequeo que se sumó se nombra con su título, y dice cuántas preguntas tiene.
   await abrirClase(antes);
   for (const donde2 of ['.gufa-paso[data-paso="z"] h2', '.gufa-indice-pasos li[data-paso="z"] a'])
-    assert.ok((await antes.locator(donde2).textContent()).replace(/\s+/g, " ").includes(t.sumado), `${donde}: ${donde2}: ${await antes.locator(donde2).textContent()}`);
+    // El espacio de antes del punto es duro: si el renglón se corta, se corta después.
+    assert.ok((await antes.locator(donde2).textContent()).replace(/[^\S\u00a0]+/g, " ").includes(t.sumado.replace(" ·", "\u00a0·")), `${donde}: ${donde2}: ${await antes.locator(donde2).textContent()}`);
   await version(antes, "despues");
   await abrirClase(antes);
   for (const p of ["x", "y"]) await completar(antes, p);

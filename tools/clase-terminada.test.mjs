@@ -218,6 +218,14 @@ test("lo guardado: se lee solo lo que tiene forma, viaja, y una versión anterio
   assert.notEqual(planDe(["a", "b"]), planDe(["a", "bc"]));
 });
 
+test("una marca con «vigente», de una versión posterior del sitio, lo conserva al leerla, juntarla y viajar", () => {
+  const m = { fecha: ANTES, version: "1.0.0", plan: "x", aca: ["a"] }, v = { ...m, vigente: true }, tarde = { ...m, fecha: DESPUES }, otra = { ...m, plan: "y" };
+  assert.deepEqual(leerClaseTerminada({ marcas: [v, { ...otra, vigente: "sí" }, { ...m, plan: "z", nuevo: 1 }] }), [v, otra, { ...m, plan: "z" }], "solo ese campo, y solo si es true");
+  for (const [x, y, esperada] of [[v, tarde, v], [m, { ...tarde, vigente: true }, v], [m, tarde, m]]) assert.deepEqual([juntarClaseTerminada([x], [y]), juntarClaseTerminada([y], [x])], [[esperada], [esperada]]);
+  const k = "gufa:base:t/10/terminada", texto = (...ms) => JSON.stringify({ marcas: ms });
+  for (const [aca, alla] of [[v, m], [m, v]]) assert.deepEqual(JSON.parse(juntar({ [k]: texto(aca) }, { [k]: texto(alla, otra) }).avance[k]).marcas, [v, otra]);
+});
+
 test("cuándo se guarda la marca", () => {
   const va = (paso, completos, aca = [paso]) => marcaAlCompletar(VIEJOS, "1.0.0", paso, completos, aca, ANTES);
   assert.ok(va("entrega", VIEJOS.slice(0, 3)));

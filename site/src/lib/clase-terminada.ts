@@ -18,6 +18,8 @@ export interface MarcaDeClase {
   plan: string;
   /** Los pasos que se completaron en esa página, desde que se abrió. */
   aca: string[];
+  /** Al completar el último, el sitio publicado todavía pedía estos pasos. Acá solo se conserva: lo escribe y lo usa una versión posterior. */
+  vigente?: true;
 }
 
 /** Un cambio publicado que le sumó pasos a una clase (clases-ampliadas.json). */
@@ -47,18 +49,19 @@ export const planDe = (pasos: string[]) => resumen(ids(pasos).join(" "));
 /** Lo guardado ({ marcas: [...] }), sin lo que no tenga forma. */
 export function leerClaseTerminada(x: unknown): MarcaDeClase[] {
   const marcas = x && typeof x === "object" ? (x as { marcas?: unknown }).marcas : undefined, texto = (v: unknown): v is string => typeof v === "string" && !!v;
-  return (Array.isArray(marcas) ? marcas : []).flatMap((m): MarcaDeClase[] => (m && Number.isFinite(ms(m.fecha)) && texto(m.version) && texto(m.plan) && Array.isArray(m.aca) && m.aca.length > 0 && m.aca.every(texto) ? [{ fecha: m.fecha, version: m.version, plan: m.plan, aca: ids(m.aca) }] : []));
+  return (Array.isArray(marcas) ? marcas : []).flatMap((m): MarcaDeClase[] => (m && Number.isFinite(ms(m.fecha)) && texto(m.version) && texto(m.plan) && Array.isArray(m.aca) && m.aca.length > 0 && m.aca.every(texto) ? [{ fecha: m.fecha, version: m.version, plan: m.plan, aca: ids(m.aca), ...(m.vigente === true ? { vigente: true } : {}) }] : []));
 }
 
 /**
  * Junta marcas. Dos del mismo plan con distintos pasos hechos en la página son de dos páginas, y quedan las dos sin mezclarlos: entre dos
- * pestañas viejas no se termina una clase. De dos iguales, la más vieja.
+ * pestañas viejas no se termina una clase. De dos iguales, la más vieja; si en una consta que el plan era el vigente, queda.
  */
 export function juntarClaseTerminada(...listas: MarcaDeClase[][]): MarcaDeClase[] {
   const por = new Map<string, MarcaDeClase>();
   for (const m of listas.flat()) {
     const k = `${m.plan} ${m.aca.join()}`, ya = por.get(k);
-    if (!ya || ms(m.fecha) < ms(ya.fecha) || (ms(m.fecha) === ms(ya.fecha) && m.version < ya.version)) por.set(k, m);
+    const gana = !ya || ms(m.fecha) < ms(ya.fecha) || (ms(m.fecha) === ms(ya.fecha) && m.version < ya.version) ? m : ya;
+    por.set(k, (m.vigente || ya?.vigente) && !gana.vigente ? { ...gana, vigente: true } : gana);
   }
   return [...por.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, m]) => m);
 }

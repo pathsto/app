@@ -174,7 +174,7 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
         const anteriorSi = (aprobada: boolean) => (marca && faltaEvaluacion.length ? { ...marca, evaluacion: true as const } : marca && (!aprobada || marca.esenciales.length || marca.nuevas.length) ? marca : undefined);
         const conserva = !historica && !marca && !entera ? combinadaQueVale(m, combinadas(m.id)) : undefined;
         const combinada = evaluoLoDeHoy(m.evaluacion, datos ?? sinDatos()) ? undefined : conserva;
-        if (combinada) return [m.id, { aprobada: true, algo, ...cuentas, avisoPrueba: undefined, faltaEvaluacion: [], antes: combinada.evaluadas.length ? undefined : combinada.fecha, sinSaber: !combinada.evaluadas.length, anterior: undefined, desafios, tramo: undefined, evaluadas: { clases: combinada.evaluadas, corregida: false }, combinada }];
+        if (combinada) return [m.id, { aprobada: true, algo, ...cuentas, avisoPrueba: undefined, faltaEvaluacion: [], antes: combinada.evaluadas.length ? undefined : combinada.fecha, sinSaber: !combinada.evaluadas.length && !combinada.cubria, anterior: undefined, desafios, tramo: undefined, evaluadas: { clases: combinada.evaluadas, corregida: false }, combinada }];
         if (enTramo?.length && !entera) {
           // Las clases fuera del tramo se aprueban como siempre: todas publicadas y terminadas, sin las de profundizar.
           const resto = m.clases.filter((c) => !enTramo.includes(c.numero) && !profunda(c));

@@ -17,6 +17,7 @@ import { carpetaUnidad, colorDe, iconoDe, idCapsula, leerDiagrama, lugarDeCompar
 import { traductor } from "./textos.ts";
 import type { T, Vars } from "./traductor.ts";
 import { SECCIONES, SUFIJO, type Seccion } from "./lugar.ts";
+import { mdOpcion } from "./datos-md.ts";
 import { estadoTraduccion, leerEn, leerMd, md, mdLinea, original, prefijo, type Cobertura, type Pregunta, type Recurso } from "./contenido.ts";
 
 const carpetas = (): { dir: string; atajo?: "borrador" | "publicado" | "individual"; borrador: boolean }[] => JSON.parse(process.env.GUFA_CAPSULAS ?? "[]");
@@ -364,12 +365,13 @@ export interface PreguntaHtml {
   respuesta: string;
   explicacion: string;
 }
+// Las opciones van adentro de un <label>: con mdOpcion, sin enlaces (un control no lleva otro adentro).
 export const preguntaHtml = (q: Pregunta): PreguntaHtml => ({
   id: q.id,
   tipo: q.tipo,
   enunciado: mdLinea(q.enunciado),
-  ...(q.tipo === "opcion" ? { opciones: q.opciones!.map((o) => mdLinea(o)), correcta: q.correcta } : {}),
-  respuesta: q.tipo === "opcion" ? mdLinea(q.opciones![q.correcta!]) : md(q.respuesta_modelo ?? ""),
+  ...(q.tipo === "opcion" ? { opciones: q.opciones!.map((o) => mdOpcion(o)), correcta: q.correcta } : {}),
+  respuesta: q.tipo === "opcion" ? mdOpcion(q.opciones![q.correcta!]) : md(q.respuesta_modelo ?? ""),
   explicacion: md(q.explicacion),
 });
 

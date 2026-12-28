@@ -15,6 +15,8 @@
 // para sortear. Avisa si la traducción de la lista no tiene las mismas casillas que el original.
 // Las reglas están explicadas para quien escribe clases en COMO-ARMAR-UNA-CLASE.md, y para quien arma desafíos en DESAFIOS.md, en el repo de la carrera.
 // Qué esquema le toca a cada archivo sale de su nombre: el campo $schema es opcional y no se usa.
+// De las marcas que muestran un texto solo con los niveles prendidos o apagados (tools/marcas.mjs, docs/formato.md) chequea que estén
+// bien puestas, donde se resuelven, y que sean las mismas en cada idioma.
 // De las traducciones (lectura.en.md, clase.en.json, ver tools/idiomas.mjs y docs/idiomas.md) avisa cuáles faltan y cuáles
 // quedaron viejas porque el original cambió, y da error solo si una traducción no se puede leer o no dice de qué versión sale.
 //
@@ -40,15 +42,15 @@
 // carreras.json, o $BASES, $CARRERAS o $CONTENT_DIR y $CAPSULAS)
 import Ajv2020 from "ajv/dist/2020.js";
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
-import { basename, join, resolve, dirname } from "node:path";
+import { basename, join, resolve, dirname, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { carreras, bases, cursos, leerBases, faltaCarrera, faltaBase, faltaCapsulas, RESERVADAS, conReposVigentes, avisosDeRepos } from "./carrera.mjs";
 import { leerLecciones, revisarInicio } from "./lecciones.mjs";
 import { validarCapsulas } from "./capsulas.mjs";
 import { PLAN_ATAJO, validarAtajo } from "./atajo.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura, rutaTraduccion } from "./idiomas.mjs";
-import { CON_NIVELES, DECLARACIONES, erroresDeDeclaracion, erroresDeNivel, erroresDeObjetivo, NIVELES, planSegun, requiereCon, erroresDeConNiveles, vuelta } from "./niveles.mjs";
-import { COMO_NOMBRAR, conAsistente, erroresConAsistente, erroresDeIds, erroresDePreguntas, erroresDeTraduccion, PREGUNTAS, VALIDACIONES } from "./desafios.mjs";
+import { CON_NIVELES, DECLARACIONES, erroresDeDeclaracion, erroresDeNivel, erroresDeObjetivosParaProfundizar, erroresDeParrafos, NIVELES, planSegun, requiereCon, erroresDeConNiveles, vuelta } from "./niveles.mjs";
+import { COMO_NOMBRAR, conAsistente, erroresConAsistente, erroresDeIds, erroresDePreguntas, erroresDeTraduccion, PREGUNTAS, TEXTOS_ASISTENTE, VALIDACIONES } from "./desafios.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
 import { alcanceSinDecir, erroresDeBanco, erroresDeCobertura } from "./verdadero-falso.mjs";
 import { exigeClases } from "./alcance-historico.mjs";
@@ -58,6 +60,7 @@ import { revisarReversiones } from "./reversion.mjs";
 import { revisarTerminados } from "./tramo-terminado.mjs";
 import { revisarAgregados, revisarAmpliadas } from "./clase-ampliada.mjs";
 import { revisarVersiones } from "./versiones.mjs";
+import { DONDE_VAN, erroresDeMarcas, erroresDeMarcasTraducidas, nombraMarcas } from "./marcas.mjs";
 import { revisarMedios } from "./medios.mjs";
 import { erroresDeDecision, elegirDecision, reusosEnPrueba } from "./decision.mjs";
 import { revisarWikipedia } from "./wikipedia.mjs";
@@ -320,6 +323,20 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
   const niveles = new Map();
   // Lo que pide cada clase, como está escrito: { ruta, id, campo, requiere }.
   const pedidas = [];
+  // Los archivos donde se resuelven las marcas de niveles (tools/marcas.mjs), con sus traducciones. En cualquier otro, una marca se vería.
+  const conMarcas = new Set();
+  const revisarMarcas = (dir, archivo, como) => {
+    const ruta = join(dir, archivo), texto = esArchivo(ruta) ? readFileSync(ruta, "utf8") : null;
+    for (const f of [archivo, ...idiomasDe(carrera).slice(1).map((i) => rutaTraduccion(archivo, i))]) {
+      const suya = join(dir, f);
+      conMarcas.add(suya);
+      if (!esArchivo(suya)) continue;
+      const suyo = f === archivo ? texto : readFileSync(suya, "utf8");
+      const errs = erroresDeMarcas(suyo, como);
+      if (f !== archivo && texto !== null) errs.push(...erroresDeMarcasTraducidas(texto, suyo, archivo));
+      errores.push(...errs.map((e) => `${suya}: ${e}`));
+    }
+  };
   // Los tramos propios que no se pueden leer: ya tienen su error, y no se sabe qué clases tienen.
   const ilegibles = new Set();
 
@@ -331,7 +348,7 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
     if (!chequear("materia", rutaMateria, materia)) return void ilegibles.add(id);
     if (materia.id !== id) errores.push(`${rutaMateria}: el id es ${materia.id} y su carpeta se llama ${id}`);
     errores.push(...erroresDeDeclaracion(materia, rutaMateria, prendidos));
-    errores.push(...erroresDeObjetivo(materia, rutaMateria, idiomasDe(carrera).slice(1).flatMap((i) => {
+    errores.push(...erroresDeParrafos(materia, rutaMateria, idiomasDe(carrera).slice(1).flatMap((i) => {
       const ruta = rutaTraduccion(rutaMateria, i);
       if (!existsSync(ruta)) return [{ ruta, datos: null }];
       try { return [{ ruta, datos: JSON.parse(readFileSync(ruta, "utf8")) ?? {} }]; } catch { return []; } // que no se pueda leer lo dicen las traducciones
@@ -450,6 +467,7 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
   const validarEvaluacion = (ev, base, rutaMateria, materia, decisiones = []) => {
     const dir = join(base, ev.carpeta);
     if (!esCarpeta(dir)) return errores.push(`${rutaMateria}: la evaluación apunta a la carpeta ${ev.carpeta}, que no existe`);
+    for (const [archivo, como] of [[ev.examinador, {}], [ev.lista, { que: "lista" }], [ev.casos?.archivo, { que: "casos", ids: ev.casos?.pares.flatMap((p) => [p.caso, p.variante]) }], ["validar-proyecto.md", { que: "proyecto" }]]) if (archivo) revisarMarcas(dir, archivo, como);
     const textos = {};
     for (const [campo, archivo] of [["examinador", ev.examinador], ["lista", ev.lista], ["casos", ev.casos?.archivo]]) {
       if (!archivo) continue;
@@ -564,7 +582,9 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
       errores.push(...medios.errores);
       avisos.push(...medios.avisos);
       if (dePruebas && !trampas(dir).length) errores.push(`${dir}: falta al menos una trampa en trampas/, un script .sh con un atajo que tiene que fallar`);
+      for (const f of d && !asistente ? ["consigna.md"] : TEXTOS_ASISTENTE) revisarMarcas(dir, f);
       if (!d || !chequear("desafio", ruta, d)) continue;
+      errores.push(...erroresDeObjetivosParaProfundizar(d).map((e) => `${ruta}: ${e}`));
       const idEsperado = `${materia.id}/desafio-${String(u.numero).padStart(2, "0")}`;
       if (d.id !== idEsperado) errores.push(`${ruta}: el id debería ser ${idEsperado} y es ${d.id}`);
       // desafio.json repite las clases para quien lo lee suelto: tienen que ser las mismas que dice el plan.
@@ -636,6 +656,13 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
     if (ids.get(d)?.desde) errores.push(`${ruta}: existe ${carpeta}/${d}, pero ${d} es un tramo común de ${ids.get(d).desde}: su material va en ese repo`);
     else if (ids.has(d)) validarMateria(d);
     else errores.push(`${ruta}: existe ${carpeta}/${d} pero ningún tramo tiene ese id`);
+  }
+
+  // Una marca de niveles donde no se resuelve: en una lectura, un README o un texto de un JSON. El README no está en el sitio, y es un aviso.
+  for (const f of [...["INICIO.md", ...idiomasDe(carrera).slice(1).map((i) => rutaTraduccion("INICIO.md", i))], ...(esCarpeta(dirMaterias) ? readdirSync(dirMaterias, { recursive: true }).map((x) => join(carpeta, String(x))) : [])]) {
+    const suya = join(contentDir, f);
+    if (!/\.(?:md|json)$/.test(f) || conMarcas.has(suya) || ilegibles.has(f.split(sep)[1]) || !esArchivo(suya) || !nombraMarcas(readFileSync(suya, "utf8"))) continue;
+    (/^README\b/i.test(basename(f)) ? avisos : errores).push(`${suya}: ${DONDE_VAN}`);
   }
 
   // Los previos con los niveles prendidos: los del plan, sin ciclos, y los de las clases, que existan y sin ciclos.

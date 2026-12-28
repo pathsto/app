@@ -207,6 +207,7 @@ const programa = (n: number, ocultas: boolean) => {
                     {tr.escrito && <span class="fila-nota">{alrededor(tr.escrito.minutos, t)}</span>}
                     {!tr.escrito && <span class="gufa-etiqueta">{t("etiqueta.porEscribir")}</span>}
                     {tr.escrito && tr.escrito.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${tr.escrito.estado ?? "borrador"}`)}</span>}
+                    {tr.escrito && tr.escrito.objetivos_para_profundizar?.length === tr.escrito.objetivos.length && <>{" "}<span class="gufa-etiqueta" data-profundo>{t("profundizar.etiqueta")}</span></>}
                   </span>
                 </li>
               </ol>
@@ -253,6 +254,7 @@ const programa = (n: number, ocultas: boolean) => {
           <summary>{t("materia.proyecto")}</summary>
           <p class="gufa-nota">{introPropia}</p>
           <p>{materia.proyecto}</p>
+          {materia.proyecto_con_niveles && <p>{materia.proyecto_con_niveles}</p>}
           {validar?.lista && (
             <section class="gufa-cotejo" aria-labelledby="proyecto-lista">
               <h3 id="proyecto-lista">{t("materia.validar.lista")}</h3>
@@ -282,6 +284,7 @@ const programa = (n: number, ocultas: boolean) => {
           <summary>{t("materia.evaluacion")}</summary>
           <p class="gufa-nota">{introPropia}</p>
           <p>{materia.evaluacion_sin_ia}</p>
+          {materia.evaluacion_sin_ia_con_niveles && <p>{materia.evaluacion_sin_ia_con_niveles}</p>}
         </details>
       )
     }

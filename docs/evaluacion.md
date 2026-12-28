@@ -346,6 +346,7 @@ Los desafíos corren en la máquina de quien estudia (`bash desafiar.sh` y `bash
 - Que el banco cumpla el esquema de autoevaluación, sin ids repetidos, con todas las afirmaciones de opción, tres opciones y la correcta en verdadero o falso.
 - Que cada id diga su criterio, que cada criterio tenga al menos `por_criterio` afirmaciones, que `aprueba` no supere el intento, que `minimo_por_criterio` esté entre −`por_criterio` y `por_criterio`, que `criterios`, si está, nombre exactamente los criterios del banco y que sus `clases` estén en el plan del tramo.
 - Que los ids de las casillas, si hay, estén en todas, no se repitan y vayan en el mismo orden en las traducciones; y que la última versión de `lista_posiciones` diga lo mismo que la evaluación de hoy.
+- Que las [marcas de niveles](formato.md#instrucciones-que-cambian-con-los-niveles) estén bien puestas, fuera de los casos y de las casillas, y sean las mismas en cada idioma.
 - Avisa, sin fallar, si una traducción de la lista no tiene las mismas casillas que el original.
 
 Las piezas se traducen como las de una clase (`examinador.en.md`, `casos.en.md`, `lista.en.md`, `verdadero-falso.en.json`, ver [idiomas.md](idiomas.md)); `npm run traducir` las lista como la unidad `<tramo>/evaluacion`. El tramo de ejemplo `leer` (`tools/ejemplo-base`) trae una evaluación chica con un caso y su variante, y un desafío, que usan los tests y la prueba de navegador.

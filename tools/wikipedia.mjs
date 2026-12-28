@@ -13,6 +13,7 @@
 //
 // Uso: node tools/wikipedia.mjs [--renovar] [carpeta…]   trae lo que falta (con --renovar, todo de nuevo) de las
 //      carpetas dadas, o de cada base y carrera de carreras.json.
+import { conTodoALaVista } from "./marcas.mjs";
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, resolve, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -92,7 +93,7 @@ export function enlacesDeContenido(dir) {
   const avisos = [];
   for (const archivo of markdowns(dir)) {
     const enArchivo = idiomaDeArchivo(archivo, idiomas);
-    for (const e of enlacesDeMarkdown(readFileSync(archivo, "utf8"))) {
+    for (const e of enlacesDeMarkdown(conTodoALaVista(readFileSync(archivo, "utf8")))) {
       enlaces.push({ archivo, ...e });
       if (e.idioma !== enArchivo)
         avisos.push(`${archivo}: «${e.texto}» enlaza a Wikipedia en ${e.idioma} y el archivo está en ${enArchivo}; usá ${enArchivo}.wikipedia.org (en la traducción, el artículo en su idioma)`);

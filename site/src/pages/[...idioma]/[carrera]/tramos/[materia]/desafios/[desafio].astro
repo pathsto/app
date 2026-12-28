@@ -63,14 +63,18 @@ const estado = estadoTraduccion(desafio.dir, archivosDeDesafio(desafio), idioma)
 // El número del desafío en materia.json: con él se guarda que pasó las pruebas.
 const numero = Number(numeroDesafio(desafio));
 const escapar = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// Los objetivos para profundizar llevan su etiqueta; si lo son todos, va una sola, en el desafío.
+const profundos = new Set(desafio.objetivos_para_profundizar), todoProfundo = profundos.size === desafio.objetivos.length;
 const rotulo = `<a href="${ir(carrera, "tramos", materia.id)}">${escapar(materia.titulo)}</a> · ${escapar(t("desafio.meta", { n: numeroDesafio(desafio) }))}`;
 ---
 
 <Pagina titulo={desafio.titulo} idioma={idioma} rotulo={rotulo} ancho="lectura" descripcion={`${desafio.titulo}: ${desafio.objetivos.join("; ")}`}>
   {
-    desafio.estado !== "publicada" && (
+    (desafio.estado !== "publicada" || todoProfundo) && (
       <p slot="bajada" class="bajada">
-        <span class="gufa-etiqueta">{t(`estado.${desafio.estado ?? "borrador"}`)}</span>
+        {desafio.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${desafio.estado ?? "borrador"}`)}</span>}
+        {todoProfundo && desafio.estado !== "publicada" && " "}
+        {todoProfundo && <span class="gufa-etiqueta" data-profundo>{t("profundizar.etiqueta")}</span>}
       </p>
     )
   }
@@ -79,7 +83,7 @@ const rotulo = `<a href="${ir(carrera, "tramos", materia.id)}">${escapar(materia
 
   <details class="gufa-objetivos" open>
     <summary>{t("desafio.objetivos")}</summary>
-    <ul>{desafio.objetivos.map((o) => <li>{o}</li>)}</ul>
+    <ul>{desafio.objetivos.map((o, i) => <li>{o}{!todoProfundo && profundos.has(i + 1) && <>{" "}<span class="gufa-etiqueta" data-profundo>{t("profundizar.etiqueta")}</span></>}</li>)}</ul>
   </details>
 
   <section class="gufa-progreso not-content" aria-labelledby="desafio-resumen">

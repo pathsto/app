@@ -13,8 +13,9 @@ import { join, posix } from "node:path";
 import { marked } from "marked";
 import { extensionesMedios, conImagenes } from "../../../tools/medios.mjs";
 import { planDeCamino, carpetaTramos, archivoTramo, tieneTramo, normalizarPlan } from "../../../tools/formato.mjs";
-import { planSegun, preguntasSegun, requisitosSegun, sinNivel, tramoSegun } from "../../../tools/niveles.mjs";
+import { desafioSegun, planSegun, preguntasSegun, requisitosSegun, sinNivel, tramoSegun } from "../../../tools/niveles.mjs";
 import { conReposVigentes } from "../../../tools/carrera.mjs";
+import { segunNiveles } from "../../../tools/marcas.mjs";
 import { exigeClases } from "../../../tools/alcance-historico.mjs";
 import { programasHistoricos } from "../../../tools/programa-historico.mjs";
 import { loRevertido } from "../../../tools/reversion.mjs";
@@ -125,7 +126,10 @@ export interface Materia {
   contenidos?: string[];
   horas?: number;
   proyecto?: string;
+  /** Otro párrafo debajo del proyecto, y otro debajo de la evaluación. Solo llegan con los niveles prendidos. */
+  proyecto_con_niveles?: string;
   evaluacion_sin_ia?: string;
+  evaluacion_sin_ia_con_niveles?: string;
   /** Las tres preguntas (docs/formato.md): qué conviene saber antes, qué vas a entender y qué podés construir. */
   saber_antes?: string[];
   entender?: string[];
@@ -173,6 +177,8 @@ export interface Desafio {
   estado?: string;
   clases: string[];
   objetivos: string[];
+  /** Los números de los que son para profundizar, desde 1. Solo llegan con los niveles prendidos. */
+  objetivos_para_profundizar?: number[];
   minutos: number;
   /** "agente": se valida con un asistente. Si falta, con sus pruebas (docs/formato.md). */
   validacion?: "pruebas" | "agente";
@@ -185,6 +191,8 @@ export interface Desafio {
   /** Carpeta en desafios/, por ejemplo 01-auditar-servidor. */
   carpeta: string;
   dir: string;
+  /** Si el camino en el que se muestra tiene los niveles prendidos: sus textos pueden cambiar (tools/marcas.mjs). */
+  conNiveles: boolean;
   /** El idioma en que se pidió el desafío. Los archivos sin traducción se leen en el original. */
   idioma: string;
 }
@@ -451,7 +459,7 @@ export function linkRepo(materia: Materia, ruta: string): string | null {
 
 export function desafio(materia: Materia, u: DesafioEnMateria, idioma = original()): Desafio {
   const dir = join(dirMateria(materia), "desafios", u.carpeta!);
-  return { ...leerEn<Omit<Desafio, "carpeta" | "dir" | "idioma">>(join(dir, "desafio.json"), idioma), carpeta: u.carpeta!, dir, idioma };
+  return { ...desafioSegun(leerEn<Omit<Desafio, "carpeta" | "dir" | "idioma" | "conNiveles">>(join(dir, "desafio.json"), idioma), materia.conNiveles), carpeta: u.carpeta!, dir, idioma, conNiveles: materia.conNiveles };
 }
 
 /** Los desafíos escritos, los que tienen carpeta. */
@@ -501,9 +509,15 @@ export function leerMd(dir: string, archivo: string, idioma: string): { texto: s
   return { texto: frontmatter(readFileSync(ruta, "utf8")).cuerpo, idioma: en };
 }
 
+/** Un Markdown de la evaluación o de un desafío, con las instrucciones que le tocan según los niveles y sin marcas (tools/marcas.mjs). */
+function leerMdSegun(conNiveles: boolean, dir: string, archivo: string, idioma: string): { texto: string; idioma: string } {
+  const { texto, idioma: en } = leerMd(dir, archivo, idioma);
+  return { texto: segunNiveles(texto, conNiveles, join(dir, archivo)), idioma: en };
+}
+
 /** El HTML de un Markdown del desafío y en qué idioma quedó. Las tablas las envuelve Md.astro. */
 export function htmlDesafio(d: Desafio, archivo: string): { html: string; idioma: string } {
-  const { texto, idioma } = leerMd(d.dir, archivo, d.idioma);
+  const { texto, idioma } = leerMdSegun(d.conNiveles, d.dir, archivo, d.idioma);
   return { html: conImagenes(marked.parse(texto, { async: false }), d.dir, archivo), idioma };
 }
 
@@ -581,9 +595,9 @@ export function htmlConAsistente(m: Materia, d: Desafio, archivo: "consigna.md" 
   };
 }
 
-/** El texto para pegar en un asistente, tal cual: el archivo sin el frontmatter de la traducción ni el renglón vacío que lo separa. */
+/** El texto para pegar en un asistente, tal cual: el archivo sin las marcas de niveles, el frontmatter de la traducción ni el renglón vacío que lo separa. */
 export function textoParaAsistente(d: Desafio) {
-  const { texto, idioma } = leerMd(d.dir, "validador.md", d.idioma);
+  const { texto, idioma } = leerMdSegun(d.conNiveles, d.dir, "validador.md", d.idioma);
   return { texto: idioma === original() ? texto : texto.replace(/^\r?\n/, ""), idioma };
 }
 
@@ -638,7 +652,7 @@ export const estadoEvaluacion = (m: Materia, idioma: string) => estadoTraduccion
 export function validarProyecto(m: Materia, idioma = original()): { prompt: string | null; lista: string | null; sinFinal: boolean } | null {
   const archivo = "validar-proyecto.md";
   if (!m.evaluacion || !existsSync(join(dirEvaluacion(m), archivo)) || idiomaDeArchivo(dirEvaluacion(m), archivo, idioma) !== idioma) return null;
-  const partes = marked.lexer(leerMd(dirEvaluacion(m), archivo, idioma).texto);
+  const partes = marked.lexer(leerMdSegun(m.conNiveles, dirEvaluacion(m), archivo, idioma).texto);
   const prompt = partes.find((p) => p.type === "code");
   const casillas = partes.findIndex((p) => p.type === "list" && p.items.some((i: { task: boolean }) => i.task));
   const desde = partes.findLastIndex((p, i) => i < casillas && p.type === "heading" && p.depth <= 2) + 1;
@@ -653,10 +667,10 @@ export function validarProyecto(m: Materia, idioma = original()): { prompt: stri
   };
 }
 
-/** El texto del examinador, para copiar y pegar en un chat: el Markdown tal cual, sin el frontmatter. null si no hay. */
+/** El texto del examinador, para copiar y pegar en un chat: el Markdown sin el frontmatter ni las marcas de niveles. null si no hay. */
 export function examinador(m: Materia, idioma = original()): { texto: string; idioma: string } | null {
   if (!m.evaluacion?.examinador) return null;
-  const { texto, idioma: en } = leerMd(dirEvaluacion(m), m.evaluacion.examinador, idioma);
+  const { texto, idioma: en } = leerMdSegun(m.conNiveles, dirEvaluacion(m), m.evaluacion.examinador, idioma);
   return { texto: texto.trim(), idioma: en };
 }
 
@@ -673,7 +687,7 @@ export function listaDeCasillas(
 ): { html: string; idioma: string; casillas: number } | null {
   const ev = m.evaluacion;
   if (!ev?.lista) return null;
-  const { texto, idioma: en } = leerMd(dirEvaluacion(m), ev.lista, idioma);
+  const { texto, idioma: en } = leerMdSegun(m.conNiveles, dirEvaluacion(m), ev.lista, idioma);
   const examinadores = ev.examinador ? [ev.examinador, ...idiomas().map((i) => rutaTraduccion(ev.examinador!, i))] : [];
   const carpeta = `${m.ruta}/${ev.carpeta}`;
   const { criterios, esenciales } = estructuraEvaluacion(m);
@@ -701,7 +715,7 @@ const esReadme = (archivo: string) => /^(?:\.\/)?README(?:\.[a-z]{2})?\.md$/i.te
 export function estructuraEvaluacion(m: Materia): { criterios: { titulo: string; seccion: number; logrado: number[]; destacado: number[] }[]; esenciales: number[] } {
   const ev = m.evaluacion;
   if (!ev?.lista) return { criterios: [], esenciales: [] };
-  const { criterios } = estructuraDeLista(readFileSync(join(dirEvaluacion(m), ev.lista), "utf8"));
+  const { criterios } = estructuraDeLista(leerMdSegun(m.conNiveles, dirEvaluacion(m), ev.lista, original()).texto);
   const esenciales = ev.esenciales ? ev.esenciales.map((n) => n - 1).filter((i) => i < criterios.length) : criterios.map((_, i) => i);
   return { criterios, esenciales };
 }
@@ -714,7 +728,7 @@ export function titulosDeCriterios(m: Materia, idioma: string, quitar: string[] 
   const ev = m.evaluacion;
   if (!ev?.lista) return [];
   const { criterios } = estructuraEvaluacion(m);
-  const traducidos = estructuraDeLista(leerMd(dirEvaluacion(m), ev.lista, idioma).texto).criterios;
+  const traducidos = estructuraDeLista(leerMdSegun(m.conNiveles, dirEvaluacion(m), ev.lista, idioma).texto).criterios;
   const fuente = traducidos.length === criterios.length ? traducidos : criterios;
   const palabras = quitar.map((q) => q.toLocaleLowerCase());
   return fuente.map((c: { titulo: string }) => {
@@ -736,7 +750,7 @@ export type BloqueCasos =
 export function casosDeMateria(m: Materia, idioma = original()): { bloques: BloqueCasos[]; idioma: string } | null {
   const ev = m.evaluacion;
   if (!ev?.casos) return null;
-  const { texto, idioma: en } = leerMd(dirEvaluacion(m), ev.casos.archivo, idioma);
+  const { texto, idioma: en } = leerMdSegun(m.conNiveles, dirEvaluacion(m), ev.casos.archivo, idioma);
   const ids = ev.casos.pares.flatMap((p) => [p.caso, p.variante]);
   const carpeta = `${m.ruta}/${ev.carpeta}`;
   const propios = [ev.casos.archivo, ...idiomas().map((i) => rutaTraduccion(ev.casos!.archivo, i))];
@@ -754,7 +768,7 @@ export function casosDeMateria(m: Materia, idioma = original()): { bloques: Bloq
       });
   // Con la traducción atrasada no se sabe si muestra el mismo texto: va sin huella.
   const mismoTexto = en === original() || estadoArchivo(dirEvaluacion(m), ev.casos.archivo, en).estado === "al-dia";
-  const originales = new Map(!mismoTexto ? [] : partesDeCasos(leerMd(dirEvaluacion(m), ev.casos.archivo, original()).texto, ids).flatMap((b: any) => (b.tipo === "caso" ? [[b.id, huellaDeCaso(b)]] : [])));
+  const originales = new Map(!mismoTexto ? [] : partesDeCasos(leerMdSegun(m.conNiveles, dirEvaluacion(m), ev.casos.archivo, original()).texto, ids).flatMap((b: any) => (b.tipo === "caso" ? [[b.id, huellaDeCaso(b)]] : [])));
   const bloques: BloqueCasos[] = partesDeCasos(texto, ids).map((b: any) => {
     if (b.tipo === "md") return { tipo: "md", html: html(b.md.replace(/^#\s+.*\n?/, "")) };
     const par = ev.casos!.pares.find((p) => p.caso === b.id || p.variante === b.id)!;

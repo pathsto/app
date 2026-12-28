@@ -28,7 +28,7 @@ El recorrido de navegador del sitio con el contenido real crece con cada clase: 
 Prueba el interruptor de los niveles ([formato.md](formato.md#prender-los-niveles-de-un-camino)) con los contenidos reales, antes de que las marcas lleguen a `main`. Los commits de `pathsto/base` y `pathsto/ciberseguridad`, el de `main` y el de las marcas, están en `tools/fixtures/combinaciones-niveles.json`. `tools/probar-combinaciones.mjs` baja esos commits y no guarda copias:
 
 - **Apagados**, arma las cuatro combinaciones y compara todos los archivos del sitio con los de `main`: tienen que ser iguales.
-- **Prendidos**, solo se arma la que tiene las marcas en los dos repos. Las otras tres se cortan, cada una por su motivo.
+- **Prendidos**, a la que tiene las marcas en los dos repos le falta solo lo de [la prueba](formato.md#la-prueba-de-un-tramo-con-los-niveles-prendidos), porque esas marcas son de antes de que cada pregunta dijera su clase: se comprueba que por eso se corta y se arma sin las evaluaciones, para mirar el filtro. Las otras tres se cortan, cada una por su motivo.
 
 Cuando las marcas estén en el `main` de los dos repos, este trabajo y su archivo se sacan. Si cambian los commits de las marcas, se actualiza el archivo.
 

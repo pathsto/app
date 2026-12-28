@@ -52,7 +52,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
   const ol = $<HTMLOListElement>("#vf-afirmaciones");
   const items = [...ol.querySelectorAll<HTMLLIElement>(".gufa-vf-afirmacion")];
   const porId = new Map(items.map((li) => [li.dataset.id!, li]));
-  const bancoEntero = items.map((li) => ({ id: li.dataset.id!, correcta: Number(li.dataset.correcta) }));
+  const bancoEntero = items.map((li) => ({ id: li.dataset.id!, correcta: Number(li.dataset.correcta), clase: li.dataset.clase }));
   const banco = bancoEntero.filter((q) => criterios.some((c) => c.prefijo === criterioDe(q.id)) || !todosLosCriterios.some((c) => c.prefijo === criterioDe(q.id)));
   const faltan = $("#vf-faltan");
   const resultado = $("#vf-resultado");

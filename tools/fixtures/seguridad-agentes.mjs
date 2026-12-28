@@ -52,5 +52,5 @@ export function caminoConAgentes(dir, clases, id = AMBITO) {
     Object.assign(m.evaluacion, { clases, verdadero_falso: { archivo: "verdadero-falso.json", por_criterio: 4, aprueba: 23, minimo_por_criterio: 2, criterios } });
   });
   rmSync(join(dir, tramo, "evaluacion/verdadero-falso.en.json"));
-  editar(`${tramo}/evaluacion/verdadero-falso.json`, (b) => ({ ...b, preguntas: criterios.flatMap((c) => [1, 2, 3, 4].map((n) => ({ ...b.preguntas[0], id: `${c.prefijo}-0${n}` }))) }));
+  editar(`${tramo}/evaluacion/verdadero-falso.json`, (b) => ({ ...b, preguntas: criterios.flatMap((c) => [1, 2, 3, 4].map((n) => ({ ...b.preguntas[0], id: `${c.prefijo}-0${n}`, clase: c.clases[(n - 1) % c.clases.length] }))) }));
 }

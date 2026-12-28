@@ -1,7 +1,8 @@
 // El verdadero o falso de una materia y la lista de casillas: sorteo, puntaje y HTML, sin navegador.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { criterioDe, reglas, sortear, puntuar, evaluar, erroresDeBanco, NO_SE } from "./verdadero-falso.mjs";
+import { criterioDe, reglas, sortear, puntuar, evaluar, erroresDeBanco, erroresDeCobertura, unaDeCadaClase, NO_SE } from "./verdadero-falso.mjs";
+import { preguntasSegun } from "./niveles.mjs";
 import { prepararLista, unirRuta } from "../site/src/lib/evaluacion.ts";
 
 const banco = ["rec", "jus", "evi", "ses", "dec"].flatMap((c) => Array.from({ length: 10 }, (_, i) => ({ id: `vf-${c}-${String(i + 1).padStart(2, "0")}`, tipo: "opcion", opciones: ["V", "F", "No sé"], correcta: i % 2 })));
@@ -123,4 +124,68 @@ test("prepararLista: casillas habilitadas y numeradas, encabezados más chicos y
 test("unirRuta resuelve ./ y ../", () => {
   assert.equal(unirRuta("materias/m/evaluacion", "../materia.json"), "materias/m/materia.json");
   assert.equal(unirRuta("materias/m/evaluacion", "./lista.md#uno"), "materias/m/evaluacion/lista.md");
+});
+
+// --- Los niveles y las clases (docs/formato.md)
+
+const preguntas = (xs) => xs.map(([id, clase, nivel]) => ({ id, tipo: "opcion", opciones: ["V", "F", "N"], correcta: 0, ...(clase ? { clase } : {}), ...(nivel ? { nivel } : {}) }));
+const CLASES = [{ numero: 1, nivel: "esencial", carpeta: "01" }, { numero: 2, nivel: "esencial", carpeta: "02" }, { numero: 3, nivel: "profundizar", carpeta: "03" }];
+const UNO = preguntas([["vf-a-01", 1], ["vf-a-02", 1], ["vf-a-03", 1], ["vf-a-04", 2], ["vf-a-05", 3], ["vf-a-06", 2, "profundizar"]]);
+const VF = { criterios: [{ prefijo: "vf-a", nombre: "A", clases: [1, 2, 3] }] };
+const cobertura = (banco, { vf = VF, clases = CLASES, evaluacion } = {}) => erroresDeCobertura(banco, vf, { clases, evaluacion });
+/** Todas las formas de ordenar una lista. */
+const ordenes = (xs) => (xs.length < 2 ? [xs] : xs.flatMap((x, i) => ordenes([...xs.slice(0, i), ...xs.slice(i + 1)]).map((r) => [x, ...r])));
+
+test("apagados, la prueba es la de siempre: todas las preguntas, sin nivel ni clase, y el mismo sorteo", () => {
+  assert.deepEqual(preguntasSegun(UNO, false, CLASES), UNO.map(({ nivel: _, clase: _c, ...q }) => q));
+  const sin = preguntasSegun(UNO, false, CLASES).slice(0, 5);
+  for (const orden of ordenes(sin)) assert.deepEqual(unaDeCadaClase(orden, 4), orden.slice(0, 4));
+});
+
+test("prendidos, entran solo las de una clase esencial; de una que no dice su clase no se supone nada", () => {
+  assert.deepEqual(preguntasSegun([...UNO, ...preguntas([["vf-a-07"], ["vf-a-08", undefined, "esencial"], ["vf-a-09", 3, "esencial"]])], true, CLASES).map((q) => q.id), ["vf-a-01", "vf-a-02", "vf-a-03", "vf-a-04"]);
+  // Un tramo todo para profundizar pregunta por todas sus clases.
+  assert.deepEqual(preguntasSegun(UNO, true, CLASES.map((c) => ({ ...c, nivel: "profundizar" }))).map((q) => q.clase), [1, 1, 1, 2, 3]);
+  // Y uno sin niveles, también.
+  assert.deepEqual(preguntasSegun(UNO, true, CLASES.map(({ nivel: _, ...c }) => c)).map((q) => q.clase), [1, 1, 1, 2, 3]);
+});
+
+test("salga lo que salga, un intento pregunta por todas las clases esenciales", () => {
+  // Cuatro clases y cuatro preguntas por intento, con una clase que tiene una sola: cada orden posible trae las cuatro.
+  const banco = preguntas([["vf-a-01", 1], ["vf-a-02", 1], ["vf-a-03", 1], ["vf-a-04", 2], ["vf-a-05", 3], ["vf-a-06", 4], ["vf-a-07", 4]]);
+  for (const orden of ordenes(banco)) {
+    const elegidas = unaDeCadaClase(orden, 4);
+    assert.deepEqual([elegidas.length, new Set(elegidas.map((q) => q.clase)).size], [4, 4]);
+  }
+  for (let i = 0; i < 200; i++) assert.equal(new Set(sortear(banco, 4).map((id) => banco.find((q) => q.id === id).clase)).size, 4);
+});
+
+test("la cobertura: cuatro esenciales por criterio y todas las clases esenciales, o dice por qué no", () => {
+  assert.deepEqual(cobertura(UNO), []);
+  const falla = (banco, dice, opciones) => { const e = cobertura(banco, opciones); assert.equal(e.length, 1, e.join("\n")); assert.match(e[0], dice); };
+  falla(UNO.slice(1), /^el criterio vf-a tiene 3 pregunta\(s\) esencial\(es\), y cada intento sortea 4\./);
+  falla([...UNO.filter((q) => q.clase !== 2), ...preguntas([["vf-a-07", 1]])], /^ninguna pregunta es de estas clases esenciales: 2$/);
+  // Una clase esencial que solo tiene preguntas para profundizar tampoco queda cubierta.
+  falla([...UNO.filter((q) => q.id !== "vf-a-04"), ...preguntas([["vf-a-07", 1]])], /clases esenciales: 2$/);
+  falla([...UNO, ...preguntas([["vf-a-07"]])], /^en el criterio vf-a falta "clase", el número de la clase que pregunta, en vf-a-07$/);
+  falla([...UNO, ...preguntas([["vf-a-07", 9]])], /vf-a-07 dice que es de la clase 9, que el criterio vf-a no nombra/);
+  falla([...UNO, ...preguntas([["vf-a-07", 9]])], /vf-a-07 dice que es de la clase 9, que no está en el plan/, { vf: { criterios: [{ prefijo: "vf-a", nombre: "A" }] } });
+  falla([...UNO, ...preguntas([["vf-a-07", 3, "esencial"]])], /vf-a-07 dice\(n\) "nivel": "esencial" y son de clases para profundizar \(3\)/);
+  const cinco = [1, 2, 3, 4, 5].map((numero) => ({ numero, nivel: "esencial", carpeta: `0${numero}` }));
+  falla(preguntas([1, 2, 3, 4, 5].map((n) => [`vf-a-0${n}`, n])), /pregunta por 5 clases esenciales \(1, 2, 3, 4, 5\), y cada intento sortea 4: alguna queda afuera/, { vf: { criterios: [{ prefijo: "vf-a", nombre: "A" }] }, clases: cinco });
+  // Las que la evaluación no cubre no se piden: las que no nombra y las que no están publicadas.
+  assert.deepEqual(cobertura(UNO, { clases: [...CLASES, { numero: 4, nivel: "esencial" }] }), []);
+  const cuatro = [...CLASES, { numero: 4, nivel: "esencial", carpeta: "04" }];
+  assert.deepEqual(cobertura(UNO, { clases: cuatro, evaluacion: { clases: [1, 2, 3] } }), []);
+  falla(UNO, /clases esenciales: 4$/, { clases: cuatro });
+  // Una esencial sin publicar que un criterio nombra sí se pide, aunque la evaluación no diga qué clases cubre.
+  falla(UNO, /clases esenciales: 4$/, { clases: [...CLASES, { numero: 4, nivel: "esencial" }], vf: { criterios: [{ prefijo: "vf-a", nombre: "A", clases: [1, 2, 3, 4] }] } });
+});
+
+test("la prueba no pregunta por una clase que la evaluación dice no cubrir", () => {
+  const clases = [1, 2, 3].map((numero) => ({ numero, nivel: "esencial", carpeta: `0${numero}` })), banco = preguntas([["vf-a-01", 1], ["vf-a-02", 1], ["vf-a-03", 2], ["vf-a-04", 3]]);
+  assert.deepEqual(cobertura(banco, { clases, evaluacion: { clases: [1, 2] } }), ['la evaluación dice en "clases" que cubre 1, 2, y la prueba puede preguntar por 3 (vf-a-04): sumá la clase a "clases", o sacá esas preguntas']);
+  for (const evaluacion of [{ clases: [1, 2, 3] }, {}, undefined]) assert.deepEqual(cobertura(banco, { clases, evaluacion }), []);
+  // Si es para profundizar no entra en la prueba, y no molesta.
+  assert.deepEqual(cobertura([...banco.slice(0, 3), ...preguntas([["vf-a-04", 3, "profundizar"], ["vf-a-05", 2]])], { clases, evaluacion: { clases: [1, 2] }, vf: { criterios: [{ prefijo: "vf-a", nombre: "A" }] } }), []);
 });

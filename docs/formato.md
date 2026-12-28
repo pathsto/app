@@ -111,7 +111,7 @@ Los niveles se prenden camino por camino, en su línea de `caminos.json`, y vien
 { "repo": "pathsto/ciberseguridad", "niveles": true }
 ```
 
-**Hoy no se puede prender ninguno.** La prueba de cada tramo todavía pregunta por todas las clases, así que `"niveles": true` corta el armado (`EXAMEN_CON_NIVELES`, en `tools/niveles.mjs`).
+**Hoy no se puede prender ninguno.** La app ya sabe armar [la prueba con niveles](#la-prueba-de-un-tramo-con-los-niveles-prendidos), pero falta el contenido: el nivel de las clases y la clase de cada pregunta. Mientras `EXAMEN_CON_NIVELES` esté en `false` (`tools/niveles.mjs`), `"niveles": true` corta el armado.
 
 Apagados, el sitio ignora todo lo de los niveles: no aparece el control, y las aprobaciones, lo que se habilita y «Seguí por acá» son los de siempre. Un tramo común puede estar prendido en un camino y apagado en otro. Una sola función decide qué se lee (`tools/niveles.mjs`).
 
@@ -144,7 +144,9 @@ Tiene que estar también en `tramo.en.json`, con el mismo nombre. Si está en un
 **Qué mira el validador:**
 
 - Siempre, dentro de cada repo: que la declaración coincida con las clases, que ninguna esencial requiera una de profundizar y que los previos alternativos existan y no hagan ciclos.
-- Con los niveles prendidos, además: que ningún tramo del camino quede sin declarar, la cadena de requisitos a través de la base, y que el camino pida lo que la base pide con los niveles.
+- Con los niveles prendidos, además: que ningún tramo del camino quede sin declarar, la cadena de requisitos a través de la base, que el camino pida lo que la base pide con los niveles, que la prueba de cada tramo [se pueda armar](#la-prueba-de-un-tramo-con-los-niveles-prendidos) y que ningún tramo deje de ser parte del camino.
+
+**Los niveles hacen optativas algunas clases, no tramos enteros.** Si hoy un tramo lo pide otro, con los niveles prendidos es un error que no lo pida ninguno (por `requiere_con_niveles`) o que todas sus clases sean para profundizar, porque no frenaría a nadie. Vale igual para todos los tramos: no hay excepciones por nombre.
 
 Para revisar un camino como si estuviera prendido, sin tocar `caminos.json`: `node tools/validar.mjs --con-niveles <carpeta>`.
 
@@ -188,7 +190,33 @@ node tools/tramo-terminado.mjs ../un_camino/tramos/redes --camino un_camino --an
 - Es parte del avance: viaja con «Llevar mi avance» y se borra al salir. De dos marcas iguales queda la fecha más vieja.
 - Si la evaluación cubre solo algunas clases, aprobarla y terminar las demás deja otra marca ([El aprobado combinado](evaluacion.md#el-aprobado-combinado)).
 
-Las preguntas de la prueba de un tramo también pueden llevar `nivel`. El sitio todavía no lo usa.
+### La prueba de un tramo con los niveles prendidos
+
+Cada pregunta del banco del verdadero o falso puede decir qué clase pregunta, con su número en el plan del tramo, y un `nivel`:
+
+```json
+{ "id": "vf-rec-07", "tipo": "opcion", "clase": 4, "enunciado": "…" }
+```
+
+**Con los niveles apagados las dos cosas son optativas y no cambian nada:** el sitio las ignora, y un banco sin `clase` es válido. Si alguna pregunta ya la dice, el validador avisa lo que faltaría para prender los niveles, sin cortar.
+
+Prendidos:
+
+- La prueba sale solo de las preguntas esenciales: las de una clase que no es para profundizar y que no dicen `"nivel": "profundizar"`. En un tramo que es todo para profundizar o que no usa niveles entran las de todas sus clases.
+- **De una pregunta sin `clase` no se supone nada:** corta el armado hasta que la diga.
+- Cada intento trae, de cada criterio, una pregunta de cada una de sus clases esenciales y el resto al azar. Así las pregunta todas, salga lo que salga.
+- Lo que se pide para aprobar es lo mismo: la misma cantidad de preguntas, el mismo puntaje y el mismo mínimo por criterio.
+- Que quien estudia muestre u oculte las clases para profundizar no cambia la prueba.
+
+El validador corta, con el motivo, si la prueba no se puede armar así (`erroresDeCobertura`, en `tools/verdadero-falso.mjs`):
+
+- un criterio tiene menos preguntas esenciales que las que sortea cada intento (`por_criterio`, 4 si no dice otra cosa);
+- un criterio pregunta por más clases esenciales que las que entran en un intento;
+- ninguna pregunta es de una clase esencial que la evaluación cubre;
+- la prueba puede preguntar por una clase que `evaluacion.clases` no nombra;
+- una pregunta dice una clase que su criterio no nombra, o `"nivel": "esencial"` en una clase para profundizar.
+
+La de un tramo común la mira cada camino que lo usa con los niveles prendidos. El armado del sitio hace la misma comprobación.
 
 Lo prueban `tools/niveles.test.mjs`, `tools/terminado.test.mjs`, `tools/probar-activacion.mjs` y, con los contenidos reales, `tools/probar-combinaciones.mjs` ([ci.md](ci.md#las-combinaciones-de-niveles)).
 

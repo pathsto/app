@@ -6,6 +6,7 @@
 // El criterio de una afirmación es su id sin el número final: vf-rec-01 es del criterio vf-rec.
 // Las opciones de cada afirmación son tres y en este orden: verdadero, falso y no sé. La correcta es verdadero o falso.
 // Lo usan el validador, el build del sitio y el navegador (la página corrige ahí mismo, sin servicios externos). Sin dependencias.
+import { clasesQueCuentan, preguntasSegun } from "./niveles.mjs";
 
 /** Cuántas afirmaciones de cada criterio entran en un intento, si materia.json no dice otra cosa. */
 export const POR_CRITERIO = 4;
@@ -54,9 +55,23 @@ export function mezclar(lista, azar = Math.random) {
   return out;
 }
 
-/** Los ids de un intento: porCriterio de cada criterio, al azar, en orden mezclado. */
+/**
+ * Las n primeras de una lista ya mezclada, con una de cada clase antes que las demás: si las clases no son más de n, entran todas
+ * en cualquier orden. Si ninguna dice su clase, son las n primeras.
+ */
+export function unaDeCadaClase(mezcladas, n) {
+  const vistas = new Set(), primeras = [], resto = [];
+  for (const q of mezcladas) {
+    const primera = q.clase !== undefined && !vistas.has(q.clase);
+    if (primera) vistas.add(q.clase);
+    (primera ? primeras : resto).push(q);
+  }
+  return [...primeras, ...resto].slice(0, n);
+}
+
+/** Los ids de un intento: porCriterio de cada criterio, al azar y con todas las clases que dicen sus preguntas, en orden mezclado. */
 export function sortear(preguntas, porCriterio = POR_CRITERIO, azar = Math.random) {
-  const elegidas = criteriosDelBanco(preguntas).flatMap((c) => mezclar(preguntas.filter((q) => criterioDe(q.id) === c), azar).slice(0, porCriterio));
+  const elegidas = criteriosDelBanco(preguntas).flatMap((c) => unaDeCadaClase(mezclar(preguntas.filter((q) => criterioDe(q.id) === c), azar), porCriterio));
   return mezclar(elegidas, azar).map((q) => q.id);
 }
 
@@ -129,6 +144,41 @@ export function erroresDeBanco(banco, config) {
   if (aprueba > total) errores.push(`para aprobar pide ${aprueba}, y un intento tiene ${total} afirmaciones`);
   if (minimoPorCriterio > porCriterio) errores.push(`pide al menos ${minimoPorCriterio} en cada criterio, y cada intento sortea ${porCriterio} de cada uno`);
   if (minimoPorCriterio < -porCriterio) errores.push(`pide al menos ${minimoPorCriterio} en cada criterio, y con ${porCriterio} afirmaciones un criterio no puede sumar menos de −${porCriterio}`);
+  return errores;
+}
+
+/**
+ * Por qué no se puede armar la prueba de un tramo con los niveles prendidos. Cada criterio necesita tantas preguntas esenciales como
+ * sortea, y todo intento tiene que preguntar por cada clase esencial, salga lo que salga. preguntas: las del banco, con su nivel y su
+ * clase. materia: tramo.json. Devuelve los errores como textos.
+ */
+export function erroresDeCobertura(preguntas, config, { clases, evaluacion }) {
+  const errores = [], { porCriterio, criterios } = reglas(config, preguntas);
+  const lista = (xs) => [...new Set(xs)].sort((a, b) => a - b).join(", ");
+  const cuentan = clasesQueCuentan(clases), delPlan = new Set(clases.map((c) => c.numero)), quedan = preguntasSegun(preguntas, true, clases);
+  for (const { prefijo, clases: suyas } of criterios) {
+    const todas = preguntas.filter((q) => criterioDe(q.id) === prefijo), esenciales = quedan.filter((q) => criterioDe(q.id) === prefijo);
+    const ajenas = todas.filter((q) => q.clase !== undefined && !(suyas.length ? suyas.includes(q.clase) : delPlan.has(q.clase)));
+    for (const q of ajenas) errores.push(`la afirmación ${q.id} dice que es de la clase ${q.clase}, que ${suyas.length ? `el criterio ${prefijo} no nombra` : "no está en el plan del tramo"}`);
+    const dudosas = todas.filter((q) => q.nivel === "esencial" && delPlan.has(q.clase) && !cuentan.has(q.clase));
+    if (dudosas.length) errores.push(`${dudosas.map((q) => q.id).join(", ")} dice(n) "nivel": "esencial" y son de clases para profundizar (${lista(dudosas.map((q) => q.clase))}): cambiá la clase o el nivel`);
+    // Sin la clase no se sabe si es esencial: hasta que esté, contar las que hay no dice nada.
+    const sinClase = todas.filter((q) => q.clase === undefined && q.nivel !== "profundizar");
+    if (sinClase.length) {
+      errores.push(`en el criterio ${prefijo} falta "clase", el número de la clase que pregunta, en ${sinClase.map((q) => q.id).join(", ")}`);
+      continue;
+    }
+    if (esenciales.length < porCriterio) errores.push(`el criterio ${prefijo} tiene ${esenciales.length} pregunta(s) esencial(es), y cada intento sortea ${porCriterio}. No cuentan las de clases para profundizar`);
+    const entran = new Set(esenciales.map((q) => q.clase));
+    if (entran.size > porCriterio) errores.push(`el criterio ${prefijo} pregunta por ${entran.size} clases esenciales (${lista(entran)}), y cada intento sortea ${porCriterio}: alguna queda afuera`);
+  }
+  // Lo que dice cubrir y lo que pregunta tienen que coincidir: si no, aprobar pediría algo que la evaluación declara afuera.
+  const fuera = evaluacion?.clases ? quedan.filter((q) => delPlan.has(q.clase) && !evaluacion.clases.includes(q.clase)) : [];
+  if (fuera.length) errores.push(`la evaluación dice en "clases" que cubre ${lista(evaluacion.clases)}, y la prueba puede preguntar por ${lista(fuera.map((q) => q.clase))} (${fuera.map((q) => q.id).join(", ")}): sumá la clase a "clases", o sacá esas preguntas`);
+  // Las que evalúa: las que dice o, si no, las publicadas, y siempre las que nombra un criterio.
+  const evalua = new Set([...(evaluacion?.clases ?? clases.filter((c) => c.carpeta).map((c) => c.numero)), ...criterios.flatMap((c) => c.clases)]), conPregunta = new Set(preguntas.filter((q) => q.nivel !== "profundizar").map((q) => q.clase));
+  const sinPregunta = [...cuentan].filter((c) => evalua.has(c) && !conPregunta.has(c));
+  if (sinPregunta.length && preguntas.every((q) => q.clase !== undefined || q.nivel === "profundizar")) errores.push(`ninguna pregunta es de estas clases esenciales: ${lista(sinPregunta)}`);
   return errores;
 }
 

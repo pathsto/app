@@ -301,6 +301,24 @@ async function reglas({ page, ir, caso, avance, hecha, casilla, pasos }) {
   await page.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
   const comun = await page.locator('.gufa-cuadro[data-id="leer"]').evaluateAll((xs) => xs.map((x) => ["aprobada", "en-curso", "disponible"].find((e) => x.classList.contains(e))));
   assert.deepEqual(comun, ["disponible", "disponible"], `${caso}: el mismo estado en los dos caminos`);
+  // La prueba no depende de lo que se ve: las mismas preguntas, solo de las clases que cuentan, y en cada intento todas esas clases.
+  const pruebas = [];
+  for (const ocultar of [true, false]) {
+    await elegir("niveles", ocultar);
+    for (const [tramo, clases] of [["mixto-examen", ["1", "3"]], ["parcial", ["2"]], ["sin-nivel", ["1", "2"]], ["examen", ["1"]]]) {
+      await ir(`niveles/tramos/${tramo}/evaluacion/?completa`); // a parcial le falta publicar una clase
+      await page.waitForFunction(() => document.querySelector(".gufa-vf-afirmacion:not([hidden])"));
+      const { banco, intento } = await page.evaluate(() => {
+        const de = (sel) => [...document.querySelectorAll(sel)].map((li) => ({ id: li.dataset.id, clase: li.dataset.clase, criterio: li.dataset.criterio }));
+        return { banco: de(".gufa-vf-afirmacion").sort((a, b) => a.id.localeCompare(b.id)), intento: de(".gufa-vf-afirmacion:not([hidden])") };
+      });
+      assert.deepEqual([...new Set(banco.map((q) => q.clase))].sort(), clases, `${caso}: ${tramo} pregunta solo por lo que cuenta`);
+      assert.equal(intento.length, 4, `${caso}: ${tramo}, dos de cada criterio`);
+      for (const criterio of new Set(banco.map((q) => q.criterio))) assert.deepEqual(intento.filter((q) => q.criterio === criterio).map((q) => q.clase).sort(), clases.length > 1 ? clases : [clases[0], clases[0]], `${caso}: ${tramo}, el intento trae todas sus clases`);
+      pruebas.push([ocultar, tramo, banco]);
+    }
+  }
+  assert.deepEqual(pruebas.filter(([o]) => o).map(([, ...x]) => x), pruebas.filter(([o]) => !o).map(([, ...x]) => x), `${caso}: la misma prueba con las clases ocultas o a la vista`);
   // Un tramo sin clases en su plan no dice que tenga clases ocultas.
   await ir("niveles/tramos/vacio/");
   assert.doesNotMatch(await page.locator("main").innerText(), /ocultas|hidden/, `${caso}: tramo sin clases`);

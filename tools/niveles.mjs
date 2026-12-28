@@ -12,8 +12,8 @@ export const NIVELES = ["esencial", "profundizar"];
 export const DECLARACIONES = ["marcados", "sin-cambios"];
 
 /**
- * Si la prueba de cada tramo ya aplica los niveles. Mientras no, no se puede prender ningún camino (tools/carrera.mjs): la
- * prueba seguiría preguntando por las clases que el sitio dice que no hacen falta.
+ * Si se puede prender algún camino en caminos.json (tools/carrera.mjs). La prueba de cada tramo ya aplica los niveles (preguntasSegun),
+ * pero falta el contenido: el nivel de las clases y la clase de cada pregunta. Hasta entonces va en false.
  */
 export const EXAMEN_CON_NIVELES = false;
 
@@ -52,8 +52,41 @@ export function erroresDeObjetivo(tramo, ruta, traducciones) {
   });
 }
 
-/** Las preguntas de un banco sin su nivel, que el sitio todavía no usa. */
-export const sinNivel = (preguntas) => preguntas.map(({ nivel: _, ...p }) => p);
+/** Las preguntas de un banco sin su nivel ni su clase: las de una clase, y las de la prueba de un tramo con los niveles apagados. */
+export const sinNivel = (preguntas) => preguntas.map(({ nivel: _, clase: _c, ...p }) => p);
+
+/** Si un tramo es todo para profundizar. */
+const todoProfundizar = (clases) => clases.length > 0 && clases.every((c) => c.nivel === "profundizar");
+
+/** Los números de las clases que cuentan para la prueba: las que no son para profundizar o, si lo son todas, todas. */
+export const clasesQueCuentan = (clases) => new Set(clases.filter((c) => c.nivel !== "profundizar" || todoProfundizar(clases)).map((c) => c.numero));
+
+/**
+ * Las preguntas de la prueba de un tramo. Con los niveles apagados, todas y como siempre. Prendidos, solo las esenciales: las de una
+ * clase que cuenta y sin "nivel": "profundizar". De una que no dice su clase no se supone nada, y no entra. No depende de si quien
+ * estudia muestra u oculta las clases para profundizar. clases: las del tramo, con su nivel.
+ */
+export function preguntasSegun(preguntas, prendidos, clases) {
+  if (!prendidos) return sinNivel(preguntas);
+  const cuentan = clasesQueCuentan(clases);
+  return preguntas.filter((q) => q.nivel !== "profundizar" && cuentan.has(q.clase)).map(({ nivel: _, ...q }) => q);
+}
+
+/**
+ * Los tramos que hoy pide algún otro y que con los niveles nadie pediría, o que no frenarían a nadie por ser todo para profundizar.
+ * Prender los niveles hace optativas algunas clases, no tramos enteros. materias: el plan, sin leer según los niveles. clases: id de
+ * clase («contar/01») → { nivel }. → [{ id, motivo }], con motivo "nadie-lo-pide" o "todo-profundizar".
+ */
+export function salenDelEsquema(materias, clases) {
+  const pedidos = (prendidos) => new Set(materias.flatMap((m) => requiereCon(m, prendidos)));
+  const con = pedidos(true), de = new Map();
+  for (const [id, clase] of clases) de.set(id.split("/")[0], [...(de.get(id.split("/")[0]) ?? []), clase]);
+  return materias.flatMap(({ id }) => {
+    if (!pedidos(false).has(id)) return [];
+    if (!con.has(id)) return [{ id, motivo: "nadie-lo-pide" }];
+    return todoProfundizar(de.get(id) ?? []) ? [{ id, motivo: "todo-profundizar" }] : [];
+  });
+}
 
 /** Los errores de la declaración de un tramo. Que falte es un error solo en un camino con los niveles prendidos. */
 export function erroresDeDeclaracion(tramo, ruta, prendidos = false) {

@@ -10,7 +10,8 @@
         "No sé"
       ],
       "correcta": 0,
-      "explicacion": "Las 10 están entre las 9 y las 18: lo dice el aviso, sin suponer nada."
+      "explicacion": "Las 10 están entre las 9 y las 18: lo dice el aviso, sin suponer nada.",
+      "clase": 1
     },
     {
       "id": "vf-dice-02",
@@ -22,7 +23,8 @@
         "No sé"
       ],
       "correcta": 1,
-      "explicacion": "El aviso no nombra los días. Que abra los sábados sería una suposición."
+      "explicacion": "El aviso no nombra los días. Que abra los sábados sería una suposición.",
+      "clase": 1
     },
     {
       "id": "vf-dice-03",
@@ -34,7 +36,8 @@
         "No sé"
       ],
       "correcta": 0,
-      "explicacion": "La urgencia solo tiene sentido si quien lee está pensando en comprar: es un supuesto del aviso."
+      "explicacion": "La urgencia solo tiene sentido si quien lee está pensando en comprar: es un supuesto del aviso.",
+      "clase": 1
     },
     {
       "id": "vf-ver-01",
@@ -46,7 +49,8 @@
         "No sé"
       ],
       "correcta": 1,
-      "explicacion": "Lo dice quien vende, que es parte interesada. Hace falta un dato de afuera, como las ventas de los otros negocios."
+      "explicacion": "Lo dice quien vende, que es parte interesada. Hace falta un dato de afuera, como las ventas de los otros negocios.",
+      "clase": 1
     },
     {
       "id": "vf-ver-02",
@@ -58,7 +62,8 @@
         "No sé"
       ],
       "correcta": 0,
-      "explicacion": "Es un caso que el aviso cubre y no se cumple: alcanza para descartarlo, salvo un aviso de excepción."
+      "explicacion": "Es un caso que el aviso cubre y no se cumple: alcanza para descartarlo, salvo un aviso de excepción.",
+      "clase": 1
     },
     {
       "id": "vf-ver-03",
@@ -70,7 +75,8 @@
         "No sé"
       ],
       "correcta": 0,
-      "explicacion": "La factura es el registro de lo que se cobró: si el envío no está, no se cobró."
+      "explicacion": "La factura es el registro de lo que se cobró: si el envío no está, no se cobró.",
+      "clase": 1
     }
   ]
 }

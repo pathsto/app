@@ -73,7 +73,12 @@ function contenido(dir, comun, evaluacion, objetivo = true) {
       editar(join(tramo, "clases", carpeta, "clase.json"), (c) => { c.id = `${id}/0${i + 1}`; c.titulo = `Clase ${i + 1} de ${id} (ficticia)`; });
       return { numero: i + 1, titulo: `Clase ${i + 1} de ${id} (ficticia)`, carpeta, ...(nivel ? { nivel } : {}) };
     });
-    if (evaluacion) cpSync(join(deEjemplo, "evaluacion"), join(tramo, "evaluacion"), { recursive: true });
+    if (evaluacion) {
+      cpSync(join(deEjemplo, "evaluacion"), join(tramo, "evaluacion"), { recursive: true });
+      // La prueba pregunta por todas las clases esenciales publicadas que cubre: un criterio, por la 1 y el otro, por las demás.
+      const otras = clases.filter((c) => c.numero > 1 && c.carpeta && c.nivel !== "profundizar" && (evaluacion.clases?.includes(c.numero) ?? true)).map((c) => c.numero);
+      editar(join(tramo, "evaluacion/verdadero-falso.json"), (b) => b.preguntas.filter((q) => q.id.startsWith("vf-ver-")).forEach((q, i) => { q.clase = otras[i % otras.length]; }));
+    }
     const datos = { id, titulo: `Tramo ${id} (ficticio)`, version: "0.1.0", objetivo: "Probar los niveles.", niveles: niveles[0] ? "marcados" : "sin-cambios", ...(evaluacion ? { evaluacion: { ...leerJson(join(deEjemplo, "materia.json")).evaluacion, ...evaluacion } } : {}), ...(objetivo && niveles[0] ? { objetivo_con_niveles: OBJETIVO.es } : {}), clases };
     writeFileSync(join(tramo, "tramo.json"), JSON.stringify(datos));
     writeFileSync(join(tramo, "tramo.en.json"), JSON.stringify({ original: huellaJson("materia", datos), ...extraer("materia", datos), ...(datos.objetivo_con_niveles ? { objetivo_con_niveles: OBJETIVO.en } : {}) }));

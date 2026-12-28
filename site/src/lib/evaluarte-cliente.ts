@@ -7,7 +7,7 @@ import { copiar } from "./copiar";
 import { leerRespuestasVf } from "./repaso";
 import { leerEstadoLocal } from "./avance";
 import { claveLocal } from "./local";
-import { tramoSuyo } from "./clase-suya";
+import { conSusVersiones, tramoSuyo } from "./clase-suya";
 import { combinadaLocal, combinadaQueVale, enSuspenso, evaluoLoDeHoy, guardarCombinada, textoCombinada, tramoAprobado } from "./combinada";
 import { guardarRecuperado, terminadoQueVale } from "./terminado";
 import { borradorLocal, listaDe, leerBorrador as comoBorrador, midioDe, nuevoId, sinNada, VACIO, type Aparte, type Borrador } from "./borrador";
@@ -218,7 +218,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
   const conRegla = caminos.filter((m) => m.evaluacion);
   const claseLocal = (a: string, clase: string) => {
     try {
-      return leerEstadoLocal(localStorage.getItem(claveLocal(a, clase, raiz.dataset.antes)));
+      return conSusVersiones(a, clase, leerEstadoLocal(localStorage.getItem(claveLocal(a, clase, raiz.dataset.antes))), raiz.dataset.antes);
     } catch {
       return null;
     }

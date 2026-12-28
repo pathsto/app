@@ -1,5 +1,6 @@
 // En el navegador: leer el avance guardado en este navegador, para Mi avance. Las clases y, de la evaluación de las
 // materias, el verdadero o falso aprobado, los intentos de la lista y las pruebas de los desafíos.
+import { conSusVersiones } from "./clase-suya";
 import { claveLocal } from "./local";
 import { fechasDeEstados, leerEstadoLocal, type EstadoLocal } from "./avance";
 import { evaluacionLocal } from "./evaluarte-cliente";
@@ -27,10 +28,10 @@ export function evaluacionesLocales(catalogo: CatalogoEvaluaciones, reglas?: Map
   );
 }
 
-/** Lo guardado en este navegador de una clase. Pasa antes las claves viejas a la nueva (claveLocal). */
+/** Lo guardado en este navegador de una clase, y si la conserva terminada de antes de un cambio (conSusVersiones). Pasa antes las claves viejas a la nueva (claveLocal). */
 export function estadoLocal(ambito: string, clase: string, antes?: string): EstadoLocal | null {
   try {
-    return leerEstadoLocal(localStorage.getItem(claveLocal(ambito, clase, antes)));
+    return conSusVersiones(ambito, clase, leerEstadoLocal(localStorage.getItem(claveLocal(ambito, clase, antes))), antes);
   } catch {
     return null;
   }

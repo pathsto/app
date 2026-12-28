@@ -3,7 +3,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { avisoDeClase, conLoSuyo, juntarClaseTerminada, leerClaseTerminada, marcaAlCompletar, nuevosSinHacer, planDe, sumadosAlEmpezada, terminoAntes } from "../site/src/lib/clase-terminada.ts";
+import { avisoDeClase, conLoSuyo, juntarClaseTerminada, leerClaseTerminada, marcaAlCompletar, nuevosSinHacer, planDe, sumadosAlEmpezada, terminoAntes, versionesTerminadas } from "../site/src/lib/clase-terminada.ts";
+import { marcasRecuperadas } from "../site/src/lib/combinada.ts";
+import { recuperarTerminado } from "../site/src/lib/terminado.ts";
 import { esDelAvance, juntar } from "../site/src/lib/llevar.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
 
@@ -178,7 +180,7 @@ test("cuándo se guarda la marca", () => {
 
 const textos = (i) => crearTraductor(i, JSON.parse(readFileSync(new URL(`../site/src/textos/${i}.json`, import.meta.url), "utf8")));
 test("lo que dice la clase, sin afirmar cuándo se terminó", () => {
-  const T = { "lectura-2": "Dibujá y achicá", "chequeo-2": "Un caso más chico", extra: "Otro" }, dice = (e, { marcas = [], cambios = CAMBIOS, sin = false, i = "es" } = {}) => avisoDeClase(textos(i), cambios, e, marcas, (id) => T[id], sin);
+  const T = { "lectura-2": "Dibujá y achicá", "chequeo-2": "Un caso más chico", extra: "Otro" }, dice = (e, { marcas = [], cambios = CAMBIOS, sin = false, i = "es", orden = TODOS } = {}) => avisoDeClase(textos(i), cambios, e, marcas, (id) => T[id], sin, orden);
   const suya = hecho(con(VIEJOS, ANTES)), PRUEBA = [{ ...uno, prueba: true }], conUno = (e) => hecho({ ...e.fechas, "lectura-2": DESPUES });
   const tarde = hecho({ ...con(VIEJOS, ANTES), entrega: DESPUES }), empezada = hecho(con(["previa"], ANTES)), prueba = { cambios: PRUEBA, sin: true };
   // Cada aviso, con varios pasos y con uno, en los dos idiomas.
@@ -198,8 +200,40 @@ test("lo que dice la clase, sin afirmar cuándo se terminó", () => {
   assert.equal(dice(suya, { sin: true }), dice(suya), "la prueba no pregunta por eso");
   // La prueba pregunta por lo del primer cambio, que ya hizo, y le queda lo del segundo.
   assert.match(dice(hecho({ ...con(VIEJOS, ANTES), ...con(NUEVOS, DESPUES) }), { cambios: [PRUEBA[0], DOS[1]], sin: true }), /se sumó 1 paso: podés hacerlo si querés\.$/);
+  // Le quedan de los dos y la prueba pregunta solo por los del primero: el aviso habla de los tres, y de la prueba no dice nada.
+  assert.match(dice(suya, { cambios: [PRUEBA[0], DOS[1]], sin: true }), /se sumaron 3 pasos: podés hacerlos si querés\.$/);
+  assert.match(dice(suya, { cambios: DOS.map((c) => ({ ...c, prueba: true })), sin: true }), /se sumaron 3 pasos\. La prueba del tramo pregunta por lo que enseñan/);
   assert.equal(dice(hecho({ ...con(VIEJOS, ANTES), ...con(NUEVOS, DESPUES) })), "", "ya los hizo");
   assert.deepEqual([dice(null), dice(hecho(con(["previa"], DESPUES))), dice(hecho(con(["previa"], CORTE))), dice(hecho({ previa: null })), dice(suya, { cambios: [] })], ["", "", "", "", ""], "la empezó con los pasos ya sumados, o no se sabe");
-  assert.deepEqual(sumadosAlEmpezada(DOS, hecho({ "lectura-2": DESPUES })), { pasos: ["extra"], otros: true });
+  assert.deepEqual(sumadosAlEmpezada(DOS, hecho({ "lectura-2": DESPUES }), [...TODOS, "extra"]), { pasos: ["extra"], otros: true });
+  // Todo después del cambio, en páginas que no tenían los nuevos: lo dice haber hecho uno que va después de uno sin hacer.
+  const repartida = hecho(con(VIEJOS, DESPUES));
+  assert.match(dice(repartida), /^A esta clase se le sumaron 2 pasos: .* Hacelos para terminarla\./);
+  assert.match(dice(hecho(con(["previa", "chequeo"], DESPUES))), /También hacen falta para terminarla/);
+  assert.equal(dice(hecho(con(["previa", "lectura"], DESPUES))), "", "en la página de hoy se hacen en ese orden");
+  assert.equal(dice(hecho(con(["previa", "lectura", "lectura-2"], DESPUES))), "", "va en orden");
+  assert.equal(dice(repartida, { orden: [...VIEJOS, ...NUEVOS] }), "", "los nuevos van al final: puede haberla empezado con ellos");
+  assert.deepEqual(sumadosAlEmpezada(DOS, hecho(con([...TODOS.slice(0, 5)], en(OTRO, 1000))), [...TODOS.slice(0, 4), "extra", ...TODOS.slice(4)]), { pasos: ["extra"], otros: true }, "solo lo del segundo cambio");
   for (const i of ["es", "en"]) for (const x of Object.values(JSON.parse(readFileSync(new URL(`../site/src/textos/${i}.json`, import.meta.url), "utf8")).clase.sumados)) assert.doesNotMatch(JSON.stringify(x), /antes del cambio|before the change/);
+});
+
+test("quien conserva la clase recupera el tramo, aunque un registro posterior ya pida los pasos nuevos", () => {
+  const REGISTRO = en(OTRO, 0), ENTRE = en(OTRO, -1000), LUEGO = en(OTRO, 1000), dela = (e, marcas = [], cambios = CAMBIOS) => (_a, c) => (c === "t/10" ? { ...e, terminadas: versionesTerminadas(cambios, e, marcas) } : null);
+  // El tramo suma una clase cuando a la 10 ya se le habían sumado los pasos.
+  const m = { id: "t", ambito: "base", clases: [{ id: "t/10", numero: 10, pasos: 6 }, { id: "t/11", numero: 11, pasos: 1 }], clasesEnPrograma: 2, terminados: [{ armado: REGISTRO, clases: { 10: TODOS }, programa: [10] }] };
+  const tramo = (...x) => recuperarTerminado(m, dela(...x));
+  assert.deepEqual(tramo(hecho(con(VIEJOS, ANTES))), [{ fecha: ANTES, clases: [10], programa: [10] }], "la terminó antes de los pasos nuevos, en dos dispositivos");
+  assert.equal(tramo(hecho({ ...con(VIEJOS, ANTES), ...con(NUEVOS, ENTRE) })).length, 1, "hizo también los nuevos");
+  assert.deepEqual(tramo(hecho({ ...con(VIEJOS, ANTES), ...con(NUEVOS, LUEGO) })).map((x) => x.fecha), [ANTES], "los nuevos, después del registro");
+  assert.deepEqual(tramo(hecho(con(VIEJOS, DESPUES))), [], "no la conserva");
+  const suMarca = (fecha) => [marcaAlCompletar(VIEJOS, "1.0.0", "entrega", VIEJOS.slice(0, 3), VIEJOS, fecha)];
+  assert.equal(tramo(hecho(con(VIEJOS, ENTRE)), suMarca(ENTRE)).length, 1, "la terminó en la página de antes, y antes del registro");
+  assert.deepEqual(tramo(hecho(con(VIEJOS, LUEGO)), suMarca(LUEGO)), [], "la terminó después del registro");
+  assert.deepEqual(tramo(hecho({ ...con(VIEJOS, ANTES), entrega: null })), [], "un paso sin fecha");
+  // Un cambio que el tramo registrado todavía no pedía no alcanza para lo que sí pedía.
+  assert.deepEqual(recuperarTerminado({ ...m, terminados: [{ ...m.terminados[0], clases: { 10: [...VIEJOS, "lectura-2"] } }] }, dela(hecho(con(VIEJOS, ANTES)))), []);
+  // Y si lo que se amplió es la evaluación del tramo.
+  const regla = { clases: [11, 12] }, conPrueba = { ...m, terminados: undefined, evaluacion: regla, anteriores: [{ hasta: REGISTRO, evaluadas: [11], clases: { 10: TODOS } }] }, datos = { aprobadas: [{ fecha: ANTES, clases: [11] }] };
+  assert.deepEqual(marcasRecuperadas(conPrueba, dela(hecho(con(VIEJOS, ANTES))), datos).map((x) => [x.fecha, x.evaluadas, x.terminadas]), [[ANTES, [11], [10]]]);
+  assert.deepEqual(marcasRecuperadas(conPrueba, dela(hecho(con(VIEJOS, DESPUES))), datos), []);
 });

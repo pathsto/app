@@ -6,6 +6,7 @@
 // Es parte del avance: viaja con «Llevar mi avance» y se borra con lo demás.
 // Sin el sitio, así se prueba con node --test (tools/combinada.test.mjs).
 import { aprobadaEntera, aprobacionQueVale, aprobadaHistorica, faltaParaAprobar, fechaDeAprobacion, textoTramo, usaEvaluacion, type DatosEvaluacion, type MarcaAprobada, type ReglaEvaluacion } from "./aprobacion.ts";
+import { fechasDeClase, type HechoConVersiones } from "./clase-terminada.ts";
 import { loQuePide, soloProfundizar, type TramoDelPlan } from "./terminado.ts";
 import type { T } from "./traductor.ts";
 
@@ -50,7 +51,7 @@ export interface ProgramaHistorico {
 export type TramoConEvaluacion = TramoDelPlan & { evaluacion?: ReglaEvaluacion; anteriores?: ProgramaHistorico[] };
 
 /** Lo guardado de una clase: sus pasos completos y cuándo (EstadoLocal en avance.ts). */
-export type LeerClase = (ambito: string, clase: string) => { completos: string[]; fechas: Record<string, string> } | null | undefined;
+export type LeerClase = (ambito: string, clase: string) => HechoConVersiones;
 
 export const claveCombinada = (camino: string, tramo: string) => `gufa:${camino}:${tramo}/combinada`;
 /** Las que dicen qué era para profundizar. Van aparte: en la otra, una pestaña de antes de que existieran borraría las optativas al juntar. */
@@ -135,16 +136,14 @@ export function tramoAprobado(r: ReglaEvaluacion, m: TramoConEvaluacion | undefi
 
 /**
  * Lo que consta de quien cumplió lo que pedía un programa: aprobó esa evaluación e hizo cada paso, con la fecha de lo último. Un paso
- * sin fecha, o una aprobación que no dice qué cubría, no alcanza: no se supone nada.
+ * sin fecha, o una aprobación que no dice qué cubría, no alcanza: no se supone nada. De una clase a la que se le sumaron pasos y conservaba
+ * terminada, los de antes (fechasDeClase).
  */
 function cumplio(m: TramoConEvaluacion, p: ProgramaHistorico, leer: LeerClase, datos: DatosEvaluacion | undefined): MarcaCombinada | null {
   const numerosDe = Object.keys(p.clases).map(Number);
   const aprobada = (datos?.aprobadas ?? []).filter((x) => !x.historica && !x.sinCubre && p.evaluadas.every((n) => x.clases?.includes(n)) && Number.isFinite(ms(x.fecha))).sort((a, b) => ms(a.fecha) - ms(b.fecha))[0];
   if (!m.ambito || !aprobada) return null;
-  const fechas = numerosDe.flatMap((n) => {
-    const e = leer(m.ambito!, `${m.id}/${String(n).padStart(2, "0")}`), pasos = p.clases[n];
-    return pasos.length ? pasos.map((paso) => ms(e?.completos.includes(paso) ? e.fechas[paso] : undefined)) : [NaN];
-  });
+  const fechas = numerosDe.flatMap((n) => fechasDeClase(leer(m.ambito!, `${m.id}/${String(n).padStart(2, "0")}`), p.clases[n]));
   if (!fechas.every(Number.isFinite)) return null;
   // Si su prueba dice que fue con niveles, pero no de qué clases, no se da por evaluada ninguna que hoy es para profundizar.
   return { fecha: new Date(Math.max(ms(aprobada.fecha), ...fechas)).toISOString(), ...loEvaluado(m, p.evaluadas, aprobada, aprobada.prueba?.midio ? sinPreguntarHoy(m) : []), terminadas: ordenados(numerosDe) };

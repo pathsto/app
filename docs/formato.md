@@ -262,19 +262,33 @@ node tools/clase-ampliada.mjs ../un_camino/tramos/redes --clase 10 --antes versi
 
 Con `--en-la-prueba`, si la evaluación del tramo pregunta por lo que enseñan los pasos nuevos: a quien no aprobó la prueba, el aviso le recomienda hacerlos antes de rendirla.
 
-La herramienta lee de Git lo que pedía la clase y no registra nada que no pueda comprobar. No puede saber si el segundo archivo es el del primer armado publicado: **si no se puede verificar, no se registra.** Hasta que el registro se publica, quien la había terminado la ve sin terminar; no pierde nada de lo guardado, y después vuelve a verla terminada. El validador da error si el registro está mal escrito o si no coincide con los `"agregado"`, y avisa si un `"agregado"` todavía no está registrado.
+La herramienta lee de Git lo que pedía la clase y no registra nada que no pueda comprobar. Guarda la entrada, con una huella de lo que dice, y una copia de los dos `version.json` en `clases-ampliadas/<ámbito>/<tramo>/<clase>/`: van los tres en el mismo PR. No puede saber si el segundo archivo es el del primer armado publicado: **si no se puede verificar, no se registra.** Hasta que el registro se publica, quien la había terminado la ve sin terminar; no pierde nada de lo guardado, y después vuelve a verla terminada. El validador da error si el registro está mal escrito, si una entrada cambió a mano o no dice lo mismo que sus dos `version.json`, si falta una de las dos cosas, o si no coincide con los pasos de la clase y sus `"agregado"`. Avisa si un `"agregado"` todavía no está registrado.
+
+**Los cambios de una clase se registran en orden, sin saltear ninguno.** Si falta el anterior, la herramienta corta, porque después ya no se puede registrar. Si de aquel no se puede verificar cuál fue el primer armado publicado, se sigue con `--sin-el-anterior`: quien terminó la clase antes de ese cambio no la conserva, y el validador lo sigue avisando.
+
+En la revisión de un PR con una entrada nueva, con el clon del contenido al día, esto vuelve a leer de Git lo que pedía la clase en cada commit. No escribe nada, y es lo único que nota si una entrada no dice lo que se pedía:
+
+```bash
+node tools/clase-ampliada.mjs ../un_camino/tramos/redes --clase 10 --comprobar
+```
+
+**Lo ya publicado lo cuida el CI,** en cada PR y al integrarlo, con `node tools/clase-ampliada.mjs --publicadas`. Compara con `main` de antes del cambio, y corta si falta o cambió alguna entrada o alguno de sus `version.json`. Así se nota una editada con la huella hecha de nuevo, o una borrada con sus archivos, que el validador no puede ver.
 
 **Quién la conserva** (`site/src/lib/clase-terminada.ts`):
 
 - Quien hizo todos los pasos de antes, cada uno con fecha estrictamente anterior a `armado`, la hora en que se armó el primer sitio con el cambio. Justo en ese momento ya no cuenta, y un paso sin fecha tampoco. Se puede haber repartido entre dos dispositivos que se juntaron después.
 - Quien completó el último paso en una página que mostraba la clase de antes, también si fue después del cambio, en una pestaña que había quedado abierta. En ese momento la página guarda una marca en `gufa:<ámbito>:<clase>/terminada`: `{ marcas: [{ fecha, version, plan, aca }] }`. `plan` resume qué pasos pedía y `aca` dice cuáles se completaron en esa página desde que se abrió. Cada paso sin fecha de antes del cambio tiene que estar en `aca`.
-- No la conserva quien, después del cambio, la repartió entre dos pestañas viejas, recargó la página entre medio o recibió pasos de otro dispositivo: en ninguna página consta que la haya terminado. Tampoco se guarda una marca por abrir la clase, sincronizar o repasar. Lo hecho sigue hecho, y le faltan solo los nuevos.
+- No la conserva quien, después del cambio, la repartió entre dos pestañas viejas, recargó la página entre medio o recibió pasos de otro dispositivo: en ninguna página consta que la haya terminado. Tampoco se guarda una marca por abrir la clase, sincronizar o repasar. Lo hecho sigue hecho, le faltan solo los nuevos, y la página se lo dice: si hizo un paso que va después de uno nuevo sin hacer, fue en una página que no lo tenía. Si los nuevos van todos al final eso no se puede saber, y no hay aviso.
 - Si algún paso nuevo figura hecho antes de que existiera, el reloj de ese dispositivo no sirve, y cuentan solo las marcas.
-- Con dos cambios seguidos, vale haber terminado cualquiera de las versiones. Se ofrecen los pasos que se sumaron desde esa.
+- Con dos cambios seguidos, vale haber terminado cualquiera de las versiones. Se ofrecen los pasos que se sumaron desde esa. El aviso habla de la prueba del tramo solo si pregunta por todos los que le quedan.
 
 La marca es parte del avance: viaja con «Llevar mi avance» y se borra al salir. Ningún texto dice que la clase se terminó antes del cambio, porque puede no ser así.
 
 Si el tramo no tiene evaluación y la página de antes lo mostró completo, queda aprobado por [su propia marca](#prender-los-niveles-de-un-camino), aunque a esta clase le falten los pasos nuevos.
+
+Si después el tramo suma una clase o amplía su evaluación, ese registro ya pide los pasos nuevos. A quien conservaba la clase no le hacen falta para recuperar el tramo: alcanza con los que la clase pedía cuando la terminó, todos con fecha de antes de ese registro.
+
+En la clase, un paso hecho queda a la vista aunque antes haya uno sin hacer. «Seguir» no saltea uno que hay que contestar, y desde uno hecho lleva al que falta, también si está antes.
 
 Límites: la fecha de un paso es la del dispositivo, así que con un reloj atrasado puede conservarla quien terminó después, y con uno adelantado puede no conservarla quien terminó antes. Y una pestaña abierta con una versión del sitio anterior a esta función no guarda la marca: **esta función tiene que estar publicada antes que el primer contenido que sume pasos.**
 

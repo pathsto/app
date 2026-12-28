@@ -90,14 +90,19 @@ export async function iniciarClase(raiz: HTMLElement) {
   // Si llega avance de otro dispositivo (la llave sincroniza sola), se suma a lo que se ve.
   guardarTramo();
   // Si la prueba del tramo pregunta por lo que enseñan los pasos nuevos y no la aprobó, el aviso lo dice.
-  if (cambios.some((c) => c.prueba))
+  // Se mira de nuevo cuando llega avance: la puede haber aprobado en otro dispositivo.
+  function mirarPrueba() {
+    if (!cambios.some((c) => c.prueba)) return;
     void import("./evaluarte-cliente").then((x) => {
       pruebaSinAprobar = !x.evaluacionLocal(carrera, clase.split("/")[0]).verdaderoFalso;
       dibujarSumados();
     }).catch(() => {});
+  }
+  mirarPrueba();
   addEventListener("gufa:avance", () => {
     estado = local();
     guardarTramo();
+    mirarPrueba();
     dibujar();
   });
 
@@ -202,7 +207,7 @@ export async function iniciarClase(raiz: HTMLElement) {
   function dibujarSumados() {
     const caja = raiz.querySelector<HTMLElement>("#sumados");
     if (!caja) return;
-    const texto = avisoDeClase(t, cambios, estado, marcasDeClase(carrera, clase, raiz.dataset.antes), (id) => pasos.find((li) => li.dataset.paso === id)?.dataset.titulo ?? id, pruebaSinAprobar);
+    const texto = avisoDeClase(t, cambios, estado, marcasDeClase(carrera, clase, raiz.dataset.antes), (id) => pasos.find((li) => li.dataset.paso === id)?.dataset.titulo ?? id, pruebaSinAprobar, pasos.map((li) => li.dataset.paso!));
     if (caja.textContent !== texto) caja.textContent = texto;
     caja.hidden = !texto;
   }
@@ -315,17 +320,17 @@ export async function iniciarClase(raiz: HTMLElement) {
     ant.hidden = !anterior;
     if (anterior) ant.href = `#${anterior.id}`;
     // Seguir lleva a la pantalla siguiente si ya se abrió, o si lo que se ve es una lectura o un recurso por terminar (Seguir
-    // lo completa). Si no, y el paso actual viene más adelante, lleva hasta él; nunca hacia atrás. Si lo que se ve es el
-    // paso actual y tiene algo que contestar, falta terminarlo. La decisión es algo para contestar: sin elegir (o «Todavía
+    // lo completa). Si no, lleva hasta el paso actual: puede venir antes, si se sumó después de hacer lo que se ve. Si lo que se
+    // ve es el paso actual y tiene algo que contestar, falta terminarlo, aunque lo que sigue ya esté hecho. La decisión es algo para contestar: sin elegir (o «Todavía
     // no sé»), Seguir no aparece.
     const seguir = $<HTMLAnchorElement>("#paso-seguir");
     const actual = pasos[actualIndice()];
     const sinDecidir = visible.id === "decision" && !decidida(visible);
-    const destino = sinDecidir
+    const destino = sinDecidir || (visible === actual && !seguirCompleta())
       ? null
       : siguiente && (abierta(siguiente) || seguirCompleta())
         ? siguiente
-        : actual && siguiente && pantallas.indexOf(actual) > k
+        : actual && actual !== visible
           ? actual
           : null;
     seguir.hidden = !destino;

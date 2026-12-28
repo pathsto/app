@@ -33,6 +33,8 @@ export interface Ampliacion {
 
 /** Lo guardado de una clase (EstadoLocal en avance.ts). */
 type Hecho = { completos: string[]; fechas: Record<string, string> } | null | undefined;
+/** Lo mismo, con los cambios de la clase que ya encontró terminada (versionesTerminadas). */
+export type HechoConVersiones = { completos: string[]; fechas: Record<string, string>; terminadas?: Ampliacion[] } | null | undefined;
 
 export const claveClaseTerminada = (claveDeLaClase: string) => `${claveDeLaClase}/terminada`;
 
@@ -70,17 +72,31 @@ export function marcaAlCompletar(pasos: string[], version: string, paso: string,
   return { fecha, version, plan: planDe(pasos), aca: ids(aca).filter((x) => pasos.includes(x)) };
 }
 
-/** Si terminó lo que la clase pedía antes de alguno de los cambios. */
-export function terminoAntes(cambios: Ampliacion[], e: Hecho, marcas: MarcaDeClase[]): boolean {
-  if (!e) return false;
+/** Los cambios que encontraron la clase terminada: hizo todo lo que pedía hasta ahí. */
+export function versionesTerminadas(cambios: Ampliacion[], e: Hecho, marcas: MarcaDeClase[]): Ampliacion[] {
+  if (!e) return [];
   const hecho = (id: string) => e.completos.includes(id), deAntes = (id: string, corte: string) => ms(e.fechas[id]) < ms(corte);
   // Un paso nuevo hecho antes de que existiera: ese reloj no sirve, y ninguna fecha prueba nada.
   const reloj = !cambios.some((c) => c.nuevos.some((id) => hecho(id) && deAntes(id, c.armado)));
-  return cambios.some((c) => {
+  return cambios.filter((c) => {
     if (!c.pasos.length || !c.pasos.every(hecho)) return false;
     const consta = (id: string) => reloj && deAntes(id, c.armado), plan = planDe(c.pasos);
     return c.pasos.every(consta) || marcas.some((m) => m.plan === plan && c.pasos.every((id) => consta(id) || m.aca.includes(id)));
   });
+}
+
+/** Si terminó lo que la clase pedía antes de alguno de los cambios. */
+export const terminoAntes = (cambios: Ampliacion[], e: Hecho, marcas: MarcaDeClase[]): boolean => versionesTerminadas(cambios, e, marcas).length > 0;
+
+/**
+ * Cuándo hizo los pasos que un tramo pedía de una clase, para recuperar el tramo (terminado.ts, combinada.ts). Si el tramo ya pedía los que se le
+ * sumaron a la clase y quien mira la conservaba terminada sin ellos, alcanza con los de entonces. De lo que sirva, lo que terminó primero.
+ * [NaN] si falta alguno o no tiene fecha.
+ */
+export function fechasDeClase(e: HechoConVersiones, pasos: string[]): number[] {
+  const suyas = (e?.terminadas ?? []).filter((c) => c.nuevos.every((id) => pasos.includes(id))).map((c) => c.pasos);
+  const listas = [pasos, ...suyas].map((xs) => xs.map((id) => (e?.completos.includes(id) ? ms(e.fechas[id]) : NaN))).filter((xs) => xs.length > 0 && xs.every(Number.isFinite));
+  return listas.sort((a, b) => Math.max(...a) - Math.max(...b))[0] ?? [NaN];
 }
 
 /** Los pasos que se sumaron y no hizo, en el orden de los cambios. Los de antes de lo que terminó los hizo: cada cambio pide también lo que sumó el anterior. */
@@ -88,11 +104,14 @@ export const nuevosSinHacer = (cambios: Ampliacion[], e: Hecho) => cambios.flatM
 
 /**
  * Para quien empezó la clase antes de un cambio y no la terminó: los pasos que se sumaron desde entonces y no hizo, y si además le quedan otros.
- * undefined si no hay nada que avisar.
+ * Lo dice un paso con fecha de antes, o uno hecho que va después de uno nuevo sin hacer: la página que muestra el nuevo no deja saltearlo, así
+ * que lo hizo en una que no lo tenía, aunque haya sido después del cambio. orden: los pasos de la clase de hoy, en orden. undefined si no hay
+ * nada que avisar.
  */
-export function sumadosAlEmpezada(cambios: Ampliacion[], e: Hecho): { pasos: string[]; otros: boolean } | undefined {
+export function sumadosAlEmpezada(cambios: Ampliacion[], e: Hecho, orden: string[]): { pasos: string[]; otros: boolean } | undefined {
   if (!e) return undefined;
-  const desde = cambios.findIndex((c) => c.pasos.some((id) => e.completos.includes(id) && ms(e.fechas[id]) < ms(c.armado)));
+  const hecho = (id: string) => e.completos.includes(id), ultimo = orden.findLastIndex(hecho);
+  const desde = cambios.findIndex((c) => c.pasos.some((id) => hecho(id) && ms(e.fechas[id]) < ms(c.armado)) || c.nuevos.some((id) => !hecho(id) && orden.includes(id) && orden.indexOf(id) < ultimo));
   if (desde < 0) return undefined;
   const pasos = cambios.slice(desde).flatMap((c) => c.nuevos).filter((id) => !e.completos.includes(id));
   return pasos.length ? { pasos, otros: cambios[desde].pasos.some((id) => !e.completos.includes(id)) } : undefined;
@@ -107,13 +126,14 @@ export const conLoSuyo = <C extends { pasos: number }>(c: C, cambios: Ampliacion
 
 /**
  * Lo que dice la página de una clase a la que se le sumaron pasos, o vacío. titulo: el de un paso. sinAprobar: todavía no aprobó la prueba del
- * tramo, y conviene avisarle si pregunta por lo que enseñan los nuevos. No dice cuándo se terminó la clase: puede haber sido después del cambio.
+ * tramo, y conviene avisarle si pregunta por lo que enseñan todos los nuevos que le quedan: si pregunta solo por algunos, el aviso no dice nada de
+ * la prueba, porque habla de todos. orden: los pasos de la clase, en orden. No dice cuándo se terminó la clase: puede haber sido después del cambio.
  */
-export function avisoDeClase(t: T, cambios: Ampliacion[], e: Hecho, marcas: MarcaDeClase[], titulo: (id: string) => string, sinAprobar: boolean): string {
+export function avisoDeClase(t: T, cambios: Ampliacion[], e: Hecho, marcas: MarcaDeClase[], titulo: (id: string) => string, sinAprobar: boolean, orden: string[]): string {
   if (terminoAntes(cambios, e, marcas)) {
-    const nuevos = nuevosSinHacer(cambios, e), pregunta = sinAprobar && cambios.some((c) => c.prueba && c.nuevos.some((id) => nuevos.includes(id)));
+    const nuevos = nuevosSinHacer(cambios, e), pregunta = sinAprobar && cambios.every((c) => c.prueba || !c.nuevos.some((id) => nuevos.includes(id)));
     return nuevos.length ? t(`clase.sumados.${pregunta ? "prueba" : "terminada"}`, { n: nuevos.length }) : "";
   }
-  const x = sumadosAlEmpezada(cambios, e);
+  const x = sumadosAlEmpezada(cambios, e, orden);
   return x ? t(`clase.sumados.${x.otros ? "faltan" : "falta"}`, { n: x.pasos.length, pasos: enLista(t.idioma, x.pasos.map((id) => t("clase.sumados.paso", { t: titulo(id) }))) }) : "";
 }

@@ -53,13 +53,16 @@ function registrado(sitio) {
   const suma = `${CAMINO}/suma/01`, primero = { anterior: version("2000-01-01T00:00:00.000Z", "a"), publicado: version(uno, "b"), repo, a: "b".repeat(40) };
   const conDos = conAmpliada(conAmpliada({}, suma, de(P1, "1.0.0"), de(P2, "1.1.0"), primero), `${CAMINO}/examen/01`, de(P1, "1.0.0"), de(P2, "1.1.0"), { ...primero, prueba: true });
   const x = conAmpliada(conDos, `${CAMINO}/parte/01`, de(P1, "1.0.0"), de(P2, "1.1.0"), primero);
-  return sitio === "otra" ? conAmpliada(x, suma, de(P2, "1.1.0"), de(P3, "1.2.0"), { anterior: version("2001-06-01T00:00:00.000Z", "c"), publicado: version(dos, "d"), repo, a: "d".repeat(40) }) : x;
+  const y = conAmpliada(x, `${CAMINO}/crece/01`, de(P1, "1.0.0"), de(P2, "1.1.0"), primero);
+  return sitio === "otra" ? conAmpliada(y, suma, de(P2, "1.1.0"), de(P3, "1.2.0"), { anterior: version("2001-06-01T00:00:00.000Z", "c"), publicado: version(dos, "d"), repo, a: "d".repeat(40) }) : y;
 }
+/** En «otra», al tramo «crece» también se le sumó una evaluación, cuando su clase ya pedía los pasos nuevos (tramos-terminados.json). */
+const terminados = (sitio) => (sitio !== "otra" ? {} : { [`${CAMINO}/crece`]: [{ clases: { 1: P2 }, programa: [1], despues: { clases: { 1: P2 }, programa: [1], evaluacion: true }, repo: "ejemplo/ampliado", de: "c".repeat(40), a: "d".repeat(40), desde: "2001-06-01T00:00:00.000Z", armado: Object.keys(FIJAS)[1] }] });
 
-/** El camino: «suma», sin evaluación; «examen», con evaluación; «parte», con una que cubre solo su clase 2, y «sigue», que pide «suma». */
+/** El camino: «suma», sin evaluación; «examen», con evaluación; «parte», con una que cubre solo su clase 2; «crece», con una desde la 1.2.0, y «sigue», que pide «suma». */
 function contenido(dir, pasos, version) {
   const ejemplo = join(raiz, "tools/ejemplo-base/materias/leer");
-  for (const [id, suyos, evaluacion] of [["suma", pasos, false], ["examen", pasos, true], ["parte", pasos, { clases: [2] }], ["sigue", P1, false]]) {
+  for (const [id, suyos, evaluacion] of [["suma", pasos, false], ["examen", pasos, true], ["parte", pasos, { clases: [2] }], ["crece", version === "1.0.0" ? P1 : P2, version === "1.2.0"], ["sigue", P1, false]]) {
     const tramo = join(dir, "tramos", id), carpeta = join(tramo, "clases/01-clase");
     cpSync(CLASE_DE_EJEMPLO, carpeta, { recursive: true });
     rmSync(join(carpeta, "clase.en.json"), { force: true });
@@ -84,7 +87,7 @@ function contenido(dir, pasos, version) {
     writeFileSync(join(tramo, "tramo.en.json"), JSON.stringify({ original: huellaJson("materia", datos), ...extraer("materia", datos) }));
   }
   const c = leerJson(join(raiz, "tools/ejemplo/camino.json")), tramo = (id, paso, requiere) => ({ id, titulo: `Tramo ${id}`, paso, requiere });
-  writeFileSync(join(dir, "camino.json"), JSON.stringify({ ...c, id: CAMINO, titulo: "Camino ampliado", repo: "ejemplo/ampliado", tramos: [tramo("suma", 1, []), tramo("examen", 1, []), tramo("parte", 1, []), tramo("sigue", 2, ["suma"])] }));
+  writeFileSync(join(dir, "camino.json"), JSON.stringify({ ...c, id: CAMINO, titulo: "Camino ampliado", repo: "ejemplo/ampliado", tramos: [tramo("suma", 1, []), tramo("examen", 1, []), tramo("parte", 1, []), tramo("crece", 1, []), tramo("sigue", 2, ["suma"])] }));
 }
 
 const deAntes = process.argv[3] && resolve(process.argv[3]), tmp = deAntes ?? mkdtempSync(join(raiz, "site", "dist-prueba-"));
@@ -96,9 +99,10 @@ try {
     const dir = join(tmp, `contenido-${sitio}`);
     contenido(dir, pasos, version);
     writeFileSync(corte, JSON.stringify(registrado(sitio)));
+    writeFileSync(join(tmp, "terminados.json"), JSON.stringify(terminados(sitio)));
     // La evaluación de «parte», como si ya estuviera publicada: sin eso, pediría su mapa de versiones.
     writeFileSync(join(tmp, "programas.json"), JSON.stringify({ publicadas: { [`${CAMINO}/parte`]: [2] } }));
-    const env = { ...process.env, PROGRAMAS_HISTORICOS: join(tmp, "programas.json"), CAMINOS: dir, BASES: "tools/ejemplo-base", CAPSULAS: "", ATAJOS: "", CLASES_AMPLIADAS: corte };
+    const env = { ...process.env, PROGRAMAS_HISTORICOS: join(tmp, "programas.json"), CAMINOS: dir, BASES: "tools/ejemplo-base", CAPSULAS: "", ATAJOS: "", CLASES_AMPLIADAS: corte, TRAMOS_TERMINADOS: join(tmp, "terminados.json") };
     for (const v of ["CONTENT_DIR", "CARRERAS"]) delete env[v];
     execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", sitios[sitio]], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
   }
@@ -261,12 +265,45 @@ async function probar(navegador, base, pre, donde) {
   // No la conserva: justo en el corte, con un paso sin fecha, o si le faltaba uno.
   const { [CLASE]: sinFecha } = hecha(P1, 6);
   delete sinFecha.fechas.aviso;
-  for (const [caso, datos, aviso, hechos] of [["justo en el corte", hecha(P1, CORTE), null, 7], ["un paso sin fecha", { [CLASE]: sinFecha }, t.falta, 7], ["le faltaba uno", hecha(P1.slice(0, -1), 6), t.faltan, 6]]) {
+  for (const [caso, datos, aviso, hechos] of [["justo en el corte", hecha(P1, CORTE), t.falta, 7], ["después del corte, en páginas de antes", hecha(P1, 2), t.falta, 7], ["un paso sin fecha", { [CLASE]: sinFecha }, t.falta, 7], ["le faltaba uno", hecha(P1.slice(0, -1), 6), t.faltan, 6]]) {
     const p = await abrir("despues", datos);
     await ver(p, caso, false, aviso, hechos);
     assert.equal(await leer(p, MARCA), null, `${donde}, ${caso}: sin marca`);
     await cerrar(p);
   }
+
+  // Quien la conserva recupera el tramo aunque el registro que le sumó una evaluación ya pida los pasos nuevos. Cada página por su cuenta.
+  const CRECE = `gufa:${CAMINO}:crece`;
+  for (const ruta of [`${CAMINO}/`, "mi-avance/", `${CAMINO}/tramos/crece/evaluarte/`]) for (const conserva of [true, false]) {
+    const p = await abrir("otra", hecha(P1, conserva ? 6 : 3, `${CRECE}/01`));
+    await ir(p, ruta);
+    if (conserva) await p.waitForFunction((k) => localStorage.getItem(k), `${CRECE}/terminado`).catch(() => assert.fail(`${donde}: entrando directo a ${ruta}, no recupera el tramo`));
+    else {
+      await p.waitForLoadState("networkidle");
+      assert.equal(await leer(p, `${CRECE}/terminado`), null, `${donde}: en ${ruta}, no la conserva y no recupera el tramo`);
+    }
+    await cerrar(p);
+  }
+
+  // Un paso por contestar con el que sigue ya hecho: «Seguir» no lo saltea, y dice que falta. También sin nada registrado.
+  const seguir = (page) => page.evaluate(() => { const s = document.querySelector("#paso-seguir"), f = document.querySelector("#paso-falta"); return [s.hidden ? null : document.querySelector(s.getAttribute("href")).dataset.paso, !f.hidden]; });
+  const verPaso = (page, paso) => page.evaluate((x) => { location.hash = document.querySelector(`.gufa-paso[data-paso="${x}"]`).id; }, paso).then(() => page.locator(`.gufa-paso[data-paso="${paso}"]`).waitFor({ state: "visible" }));
+  const salteado = await abrir("antes", hecha(P1.filter((x) => x !== "autoevaluacion"), 1));
+  await abrirClase(salteado);
+  assert.equal(await salteado.locator('.gufa-paso[data-paso="autoevaluacion"]').isVisible(), true, `${donde}: abre en el que falta`);
+  assert.deepEqual(await seguir(salteado), [null, true], `${donde}: no saltea uno sin contestar`);
+  await verPaso(salteado, "entrega");
+  assert.deepEqual(await seguir(salteado), ["autoevaluacion", false], `${donde}: del último, hecho, vuelve al que falta`);
+  await cerrar(salteado);
+  // Desde uno hecho, si lo que sigue todavía no se puede hacer, lleva al que falta, que está antes. Y uno nuevo que es una lectura se completa con «Seguir».
+  const vuelve = await abrir("despues", hecha(P1, 6));
+  await abrirClase(vuelve);
+  assert.deepEqual(await seguir(vuelve), ["aviso", false], `${donde}: el nuevo es una lectura`);
+  await verPaso(vuelve, "autoevaluacion");
+  assert.deepEqual(await seguir(vuelve), ["x", false], `${donde}: va al nuevo que falta`);
+  await vuelve.locator("#paso-seguir").click();
+  await vuelve.locator('.gufa-paso[data-paso="x"]').waitFor({ state: "visible" });
+  await cerrar(vuelve);
 
   // La pestaña de antes, abierta cuando salió el cambio. Con los otros pasos de antes, terminarla ahí vale.
   const vieja = await abrir("antes", hecha(P1.slice(0, -1), 6));
@@ -343,6 +380,10 @@ async function probar(navegador, base, pre, donde) {
   await ir(examen, `${CAMINO}/tramos/examen/01/`);
   await examen.waitForFunction((x) => document.querySelector("#sumados")?.textContent === x, t.prueba);
   await sinDesborde(examen, `${donde}, la que entra en la prueba`);
+  // La aprobó en otro dispositivo, y llega con la clase abierta: ya no le recomienda hacerlos antes de rendir.
+  await poner(examen, { [`gufa:${CAMINO}:examen/evaluacion`]: { intentos: [{ fecha: hace(1), puntaje: 4, total: 4, aprueba: 3, aprobado: true }] } });
+  await examen.evaluate(() => dispatchEvent(new Event("gufa:avance")));
+  await examen.waitForFunction((x) => document.querySelector("#sumados")?.textContent === x, t.dos).catch(async () => assert.equal(await examen.locator("#sumados").textContent(), t.dos, `${donde}: llegó la aprobación`));
   await cerrar(examen);
 
   assert.deepEqual(errores, [], donde);

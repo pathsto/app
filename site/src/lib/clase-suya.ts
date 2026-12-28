@@ -1,7 +1,7 @@
 // En el navegador: qué clases tienen pasos sumados después de publicarse (clases-ampliadas.json), y si quien mira conserva alguna terminada
 // (clase-terminada.ts). Los datos vienen en la página solo si hay alguna (Pagina.astro).
 import { leerEstadoLocal } from "./avance";
-import { claveClaseTerminada, conLoSuyo, juntarClaseTerminada, leerClaseTerminada, nuevosSinHacer, terminoAntes, type Ampliacion, type MarcaDeClase } from "./clase-terminada";
+import { claveClaseTerminada, conLoSuyo, juntarClaseTerminada, leerClaseTerminada, nuevosSinHacer, terminoAntes, versionesTerminadas, type Ampliacion, type MarcaDeClase } from "./clase-terminada";
 import { claveLocal } from "./local";
 
 let leidas: Record<string, Ampliacion[]> | undefined;
@@ -34,6 +34,11 @@ export const claseSuya = <C extends { id: string; pasos: number }>(ambito: strin
   const cambios = cambiosDe(ambito, c.id);
   return cambios.length ? conLoSuyo(c, cambios, estadoDe(ambito, c.id, antes), () => marcasDeClase(ambito, c.id, antes)) : c;
 };
+/** Lo guardado de una clase, con los cambios que la encontraron terminada: así se recupera el tramo de quien la conserva (fechasDeClase). */
+export function conSusVersiones<E extends { completos: string[]; fechas: Record<string, string> }>(ambito: string, clase: string, e: E | null, antes?: string): (E & { terminadas?: Ampliacion[] }) | null {
+  const cambios = e ? cambiosDe(ambito, clase) : [];
+  return cambios.length ? { ...e!, terminadas: versionesTerminadas(cambios, e, marcasDeClase(ambito, clase, antes)) } : e;
+}
 /** Un tramo del plan con sus clases así. */
 export const tramoSuyo = <M extends { ambito?: string; clases: { id: string; pasos: number }[] }>(m: M, antes?: string): M =>
   m.ambito && m.clases.some((c) => cambiosDe(m.ambito!, c.id).length) ? { ...m, clases: m.clases.map((c) => claseSuya(m.ambito!, c, antes)) } : m;

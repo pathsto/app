@@ -157,6 +157,13 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - name: Lo publicado en clases-ampliadas.json sigue igual
+        run: |
+          # Con main antes de este cambio: la rama a la que va el PR o, ya integrado, el commit anterior (docs/formato.md, «Sumar pasos a una clase publicada»)
+          git fetch --no-tags --depth=1 origin "$ANTES"
+          node tools/clase-ampliada.mjs --publicadas --contra "$ANTES"
+        env:
+          ANTES: ${{ github.event.pull_request.base.sha || github.event.before }}
       - name: Clonar los caminos, las bases y los cursos de caminos.json
         run: node tools/traer-carreras.mjs ..
       - name: Tipos de la API

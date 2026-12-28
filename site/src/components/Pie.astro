@@ -137,9 +137,20 @@ const MIT = `https://github.com/${REPO_APP}/blob/main/LICENSE`;
     letter-spacing: -0.05em;
     margin-bottom: 0.4rem;
   }
+  /* 44 px para el dedo en el mismo lugar: el margen descuenta lo que suma el alto. */
   .gufa-pie .nombre a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-block: calc((1lh - 2.75rem) / 2);
+    padding-inline: 0.1875rem;
+    margin-inline: -0.1875rem;
     color: var(--tinta);
     text-decoration: none;
+  }
+  /* El foco, pegado a la zona: más afuera pisa la descripción de abajo. */
+  .gufa-pie .nombre a:focus-visible {
+    outline-offset: 0;
   }
   .gufa-pie .marca > p:not(.nombre) {
     max-width: 30rem;

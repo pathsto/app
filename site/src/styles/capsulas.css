@@ -56,12 +56,26 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
 }
 .cap-hilo-curso {
   overflow: hidden;
-  flex: 1 0 100%;
-  max-width: 100%;
+  flex: 1 0 calc(100% + 0.75rem); /* Con el relleno de los costados, que el margen descuenta. */
+  max-width: calc(100% + 0.75rem);
   font-weight: 750;
   color: var(--acento);
   white-space: nowrap;
   text-overflow: ellipsis;
+  /* 44 px para el dedo sin cambiar el alto de la línea: el margen descuenta el relleno, y va por encima de la unidad, que no se toca. */
+  position: relative;
+  padding: 0.5625rem 0.375rem 0.75rem;
+  margin: -0.5625rem -0.375rem -0.75rem;
+}
+/* El foco rodea el renglón y no toda la zona, que llega a la unidad de abajo: los 3 px del borde entran en el relleno. */
+.cap-hilo-curso:focus-visible {
+  outline: none;
+}
+.cap-hilo-curso:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0.5625rem 3px 0.75rem;
+  outline: 3px solid var(--acento);
 }
 .cap-hilo-unidad {
   flex: 1 1 0;
@@ -1201,10 +1215,22 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
 }
 .cap-unidad-lista {
   margin: 0;
-  padding-left: 1.6rem;
+  padding: 0.25rem 0 0 1.6rem; /* Arriba, para que la zona del primer enlace no pise el título de la unidad. */
 }
+/* Cada enlace mide 44 px o más de alto, y el renglón un poco más: las zonas de dos seguidos no se tocan. */
 .cap-unidad-lista li {
-  padding: 0.3rem 0;
+  padding: 0.6rem 0;
+}
+.cap-unidad-lista a {
+  position: relative; /* Por encima de la nota, que en un celu angosto pasa al renglón de abajo. */
+  padding-block: 0.75rem;
+}
+/* El foco rodea el título y no toda la zona, que llega a la nota de al lado o de abajo. */
+.cap-unidad-lista a:focus-visible {
+  outline: none;
+}
+.cap-unidad-lista a:focus-visible > span {
+  outline: 3px solid var(--acento);
 }
 .cap-unidad-lista .planificada {
   color: var(--suave);

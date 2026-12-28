@@ -163,6 +163,7 @@
     "juntoCon": " · together with {m}",
     "necesita": " · needs {lista}",
     "necesitaTodas": " · needs all the previous ones",
+    "claseDelTramo": "{tramo}, class {n}",
     "seguiDonde": {
       "one": "Pick up where you left off: <a href=\"{href}\">{clase}</a> ({n} step done).",
       "other": "Pick up where you left off: <a href=\"{href}\">{clase}</a> ({n} steps done)."

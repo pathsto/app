@@ -196,7 +196,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
                   <li class="gufa-indice-decision"><a href="#decision"><span class="gufa-indice-num" aria-hidden="true">·</span> {t("decision.rotulo")}</a></li>
                 )}
                 <li data-paso={x.paso.id}>
-                  <a href={`#paso-${x.paso.id}`}><span class="gufa-indice-num">{x.i + 1}</span> <span>{x.tipo}: <Fragment set:html={enLinea(x.titulo)} />{x.cantidad && ` · ${x.cantidad}`}</span> <span class="gufa-indice-estado gufa-nota" /></a>
+                  <a href={`#paso-${x.paso.id}`}><span class="gufa-indice-num">{x.i + 1}</span> <span>{x.tipo}: <Fragment set:html={enLinea(x.titulo)} />{x.cantidad && `\u00a0· ${x.cantidad}`}</span> <span class="gufa-indice-estado gufa-nota" /></a>
                 </li>
               </>
             ))}
@@ -245,7 +245,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
                 <span>{t("recorrido.pasoDe", { i: i + 1, n: total })}</span> · <span set:html={enLinea(bloque)} />
               </p>
               <h2 class="gufa-paso-titulo" id={`paso-${p.id}-titulo`}>
-                <span class="gufa-paso-tipo">{tipo}</span> <Fragment set:html={enLinea(titulo)} />{cantidad && ` · ${cantidad}`}
+                <span class="gufa-paso-tipo">{tipo}</span> <Fragment set:html={enLinea(titulo)} />{cantidad && `\u00a0· ${cantidad}`}
               </h2>
               <p class="gufa-paso-lado">
                 <span class="gufa-paso-min"><span class="sr-only">{t("paso.duraUnos")}</span> {duracion(minutos)}</span>

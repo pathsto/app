@@ -3,14 +3,14 @@
     {
       "id": "vf-dice-01",
       "tipo": "opcion",
-      "enunciado": "«Abierto de 9 a 18.» El aviso dice que a las 10 está abierto.",
+      "enunciado": "«Abierto de 9 a 18 <sin cita>.» El aviso dice que a las 10 está abierto.",
       "opciones": [
         "Verdadero",
         "Falso",
         "No sé"
       ],
       "correcta": 0,
-      "explicacion": "Las 10 están entre las 9 y las 18: lo dice el aviso, sin suponer nada.",
+      "explicacion": "Las 10 están entre las 9 y las 18: lo dice <b>el aviso</b>, sin suponer nada.",
       "clase": 1
     },
     {

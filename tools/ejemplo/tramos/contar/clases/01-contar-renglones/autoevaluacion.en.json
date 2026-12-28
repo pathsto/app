@@ -1,5 +1,5 @@
 {
-  "original": "1cc6ea5ad4cb",
+  "original": "3ab8fdb3accc",
   "preguntas": {
     "opcion-uno": {
       "enunciado": "How many lines does a file with `uno` and `dos`, one per line and <b>nothing</b> else, have?",
@@ -13,8 +13,8 @@
     },
     "abierta": {
       "enunciado": "How do you check that the command counted correctly?",
-      "explicacion": "A small case can be verified without trusting the command.",
-      "respuesta_modelo": "By counting a small file by hand and comparing the result."
+      "explicacion": "A <i>small</i> case can be verified without trusting the command.",
+      "respuesta_modelo": "By counting a <small> file by hand and comparing the result."
     }
   }
 }

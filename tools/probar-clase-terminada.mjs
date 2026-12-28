@@ -51,14 +51,15 @@ function registrado(sitio) {
   const de = (pasos, version) => ({ version, pasos: pasos.map((id) => ({ id, ...(P1.includes(id) ? {} : { agregado: id === "z" ? "1.2.0" : "1.1.0" }) })) });
   if (!["despues", "otra"].includes(sitio)) return {};
   const suma = `${CAMINO}/suma/01`, primero = { anterior: version("2000-01-01T00:00:00.000Z", "a"), publicado: version(uno, "b"), repo, a: "b".repeat(40) };
-  const x = conAmpliada(conAmpliada({}, suma, de(P1, "1.0.0"), de(P2, "1.1.0"), primero), `${CAMINO}/examen/01`, de(P1, "1.0.0"), de(P2, "1.1.0"), { ...primero, prueba: true });
+  const conDos = conAmpliada(conAmpliada({}, suma, de(P1, "1.0.0"), de(P2, "1.1.0"), primero), `${CAMINO}/examen/01`, de(P1, "1.0.0"), de(P2, "1.1.0"), { ...primero, prueba: true });
+  const x = conAmpliada(conDos, `${CAMINO}/parte/01`, de(P1, "1.0.0"), de(P2, "1.1.0"), primero);
   return sitio === "otra" ? conAmpliada(x, suma, de(P2, "1.1.0"), de(P3, "1.2.0"), { anterior: version("2001-06-01T00:00:00.000Z", "c"), publicado: version(dos, "d"), repo, a: "d".repeat(40) }) : x;
 }
 
-/** El camino: «suma», sin evaluación; «examen», con evaluación, y «sigue», que pide «suma». */
+/** El camino: «suma», sin evaluación; «examen», con evaluación; «parte», con una que cubre solo su clase 2, y «sigue», que pide «suma». */
 function contenido(dir, pasos, version) {
   const ejemplo = join(raiz, "tools/ejemplo-base/materias/leer");
-  for (const [id, suyos, evaluacion] of [["suma", pasos, false], ["examen", pasos, true], ["sigue", P1, false]]) {
+  for (const [id, suyos, evaluacion] of [["suma", pasos, false], ["examen", pasos, true], ["parte", pasos, { clases: [2] }], ["sigue", P1, false]]) {
     const tramo = join(dir, "tramos", id), carpeta = join(tramo, "clases/01-clase");
     cpSync(CLASE_DE_EJEMPLO, carpeta, { recursive: true });
     rmSync(join(carpeta, "clase.en.json"), { force: true });
@@ -66,12 +67,24 @@ function contenido(dir, pasos, version) {
     const de = leerJson(join(CLASE_DE_EJEMPLO, "clase.json"));
     writeFileSync(join(carpeta, "clase.json"), JSON.stringify({ ...de, id: `${id}/01`, titulo: `Clase de ${id}`, version: suyos === P1 ? "1.0.0" : version, pasos: suyos.map((p) => de.pasos.find((x) => x.id === p) ?? { id: p, tipo: "lectura", titulo: `Paso ${p}`, archivo: "lectura.md", agregado: p === "z" ? "1.2.0" : "1.1.0" }) }));
     if (evaluacion) cpSync(join(ejemplo, "evaluacion"), join(tramo, "evaluacion"), { recursive: true });
-    const datos = { id, titulo: `Tramo ${id}`, version: "0.1.0", objetivo: "Probar una clase con pasos sumados.", ...(evaluacion ? { evaluacion: leerJson(join(ejemplo, "materia.json")).evaluacion } : {}), clases: [{ numero: 1, titulo: `Clase de ${id}`, carpeta: "01-clase" }] };
+    const clases = [{ numero: 1, titulo: `Clase de ${id}`, carpeta: "01-clase" }], deLaPrueba = evaluacion && leerJson(join(ejemplo, "materia.json")).evaluacion;
+    if (evaluacion.clases) {
+      cpSync(CLASE_DE_EJEMPLO, join(tramo, "clases/02-clase"), { recursive: true });
+      rmSync(join(tramo, "clases/02-clase/clase.en.json"), { force: true });
+      writeFileSync(join(tramo, "clases/02-clase/clase.json"), JSON.stringify({ ...de, id: `${id}/02`, titulo: `Otra clase de ${id}`, version: "1.0.0" }));
+      clases.push({ numero: 2, titulo: `Otra clase de ${id}`, carpeta: "02-clase" });
+      const banco = join(tramo, "evaluacion/verdadero-falso.json"), b = leerJson(banco);
+      for (const q of b.preguntas) q.clase = 2;
+      writeFileSync(banco, JSON.stringify(b));
+      deLaPrueba.clases = evaluacion.clases;
+      for (const c of deLaPrueba.verdadero_falso.criterios) c.clases = evaluacion.clases;
+    }
+    const datos = { id, titulo: `Tramo ${id}`, version: "0.1.0", objetivo: "Probar una clase con pasos sumados.", ...(evaluacion ? { evaluacion: deLaPrueba } : {}), clases };
     writeFileSync(join(tramo, "tramo.json"), JSON.stringify(datos));
     writeFileSync(join(tramo, "tramo.en.json"), JSON.stringify({ original: huellaJson("materia", datos), ...extraer("materia", datos) }));
   }
   const c = leerJson(join(raiz, "tools/ejemplo/camino.json")), tramo = (id, paso, requiere) => ({ id, titulo: `Tramo ${id}`, paso, requiere });
-  writeFileSync(join(dir, "camino.json"), JSON.stringify({ ...c, id: CAMINO, titulo: "Camino ampliado", repo: "ejemplo/ampliado", tramos: [tramo("suma", 1, []), tramo("examen", 1, []), tramo("sigue", 2, ["suma"])] }));
+  writeFileSync(join(dir, "camino.json"), JSON.stringify({ ...c, id: CAMINO, titulo: "Camino ampliado", repo: "ejemplo/ampliado", tramos: [tramo("suma", 1, []), tramo("examen", 1, []), tramo("parte", 1, []), tramo("sigue", 2, ["suma"])] }));
 }
 
 const deAntes = process.argv[3] && resolve(process.argv[3]), tmp = deAntes ?? mkdtempSync(join(raiz, "site", "dist-prueba-"));
@@ -83,7 +96,9 @@ try {
     const dir = join(tmp, `contenido-${sitio}`);
     contenido(dir, pasos, version);
     writeFileSync(corte, JSON.stringify(registrado(sitio)));
-    const env = { ...process.env, CAMINOS: dir, BASES: "tools/ejemplo-base", CAPSULAS: "", ATAJOS: "", CLASES_AMPLIADAS: corte };
+    // La evaluación de «parte», como si ya estuviera publicada: sin eso, pediría su mapa de versiones.
+    writeFileSync(join(tmp, "programas.json"), JSON.stringify({ publicadas: { [`${CAMINO}/parte`]: [2] } }));
+    const env = { ...process.env, PROGRAMAS_HISTORICOS: join(tmp, "programas.json"), CAMINOS: dir, BASES: "tools/ejemplo-base", CAPSULAS: "", ATAJOS: "", CLASES_AMPLIADAS: corte };
     for (const v of ["CONTENT_DIR", "CARRERAS"]) delete env[v];
     execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", sitios[sitio]], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
   }
@@ -212,6 +227,36 @@ async function probar(navegador, base, pre, donde) {
   await abrirClase(antes);
   assert.equal(await antes.locator("#sumados").textContent(), t.uno, `${donde}: terminó la segunda versión después del segundo cambio, en una página que la mostraba`);
   await cerrar(antes);
+
+  // Cada página por su cuenta, sin haber pasado por otra: la que se abre primero guarda la marca del tramo, y con eso las demás ya no lo muestran.
+  const directo = async (ruta, listo) => {
+    const p = await abrir("despues", hecha(P1, 6));
+    await ir(p, ruta);
+    await p.waitForFunction(listo).catch(() => assert.fail(`${donde}: entrando directo a ${ruta || "la portada"}, no la conserva`));
+    return p;
+  };
+  const enCamino = await directo(`${CAMINO}/`, () => document.querySelector('.gufa-camino-tramo[data-tramo="suma"] .gufa-camino-tramo-hecho')?.checkVisibility());
+  const enAvance = await directo("mi-avance/", () => document.querySelector('.gufa-cuadro.aprobada[data-id="suma"]'));
+  // En la clase: guarda que el tramo está aprobado, los pasos ya hechos siguen a la vista aunque antes haya uno nuevo, y la barra de contenidos la marca hecha.
+  const enClase = await directo(RUTA, () => localStorage.getItem("gufa:ampliado:suma/terminado"));
+  assert.equal(await enClase.locator(".gufa-paso.completo.bloqueado").count(), 0, `${donde}: un paso hecho no se bloquea`);
+  await enClase.waitForFunction(() => document.querySelector('.gufa-contenidos li[data-clase="suma/01"].hecha')).catch(() => assert.fail(`${donde}: la barra de contenidos la marca hecha`));
+  await cerrar(enCamino, enAvance, enClase);
+  // «parte»: aprobó la evaluación, que cubre la clase 2, y había terminado la 1. El aprobado del tramo se guarda entrando directo a la clase o a Evaluarte.
+  const COMBINADA = `gufa:${CAMINO}:parte/combinada`, PARTE = `gufa:${CAMINO}:parte/evaluacion`;
+  for (const ruta of ["parte/01/", "parte/evaluarte/"]) {
+    const p = await abrir("despues", hecha(P1, 6, `gufa:${CAMINO}:parte/01`));
+    const datos = await p.evaluate(async (url) => JSON.parse(new DOMParser().parseFromString(await (await fetch(url)).text(), "text/html").querySelector("script[data-evaluacion-datos]").textContent), `${base}${pre}/${CAMINO}/tramos/parte/evaluarte/`);
+    const { regla } = datos, version = regla.posiciones?.versiones.at(-1), q = version?.prueba ?? regla, par = regla.pares[0];
+    const suelto = (caso, dias) => ({ id: `fict-${caso}~c${datos.casos.find((x) => x.id === caso).consigna}${version ? `~v${version.version}` : ""}`, caso, fecha: hace(dias), casillas: Object.fromEntries(regla.esenciales.flatMap((n) => regla.criterios[n].logrado).map((x) => [x, "Frase ficticia."])), confianza: [], cubre: regla.clases });
+    await poner(p, {
+      [PARTE]: { intentos: [{ fecha: hace(8), puntaje: q.total ?? 4, total: q.total ?? 4, aprueba: q.aprueba ?? 3, aprobado: true, criterios: 2, minimo: q.minimo_por_criterio ?? 1, cubre: regla.clases, ...(version ? { version: version.version } : {}) }] },
+      [`${PARTE}:intentos`]: { intentos: [suelto(par.caso, 9), suelto(par.variante, 7)] },
+    });
+    await ir(p, `${CAMINO}/tramos/${ruta}`);
+    await p.waitForFunction((k) => localStorage.getItem(k), COMBINADA).catch(async () => assert.fail(`${donde}: entrando directo a ${ruta}, no guarda el aprobado del tramo: ${await p.locator("#evaluarte-estado").textContent().catch(() => "")}`));
+    await cerrar(p);
+  }
 
   // No la conserva: justo en el corte, con un paso sin fecha, o si le faltaba uno.
   const { [CLASE]: sinFecha } = hecha(P1, 6);

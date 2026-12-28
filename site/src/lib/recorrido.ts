@@ -202,11 +202,11 @@ export function armarRecorrido(pasos: PasoBase[], minutosClase: number, leer: Le
         const qs = leer.preguntas(s("archivo"));
         estimado = qs.reduce((a, q) => a + (q.tipo === "abierta" ? 2 : 1), 0);
         const n = t("recorrido.preguntas", { n: qs.length });
+        // Un chequeo que se sumó después lleva su título, que es como lo nombra el aviso de la clase, y al lado cuántas preguntas tiene.
+        if (paso.agregado && propio) cantidad = n;
         if (abierto) {
           tipo = t("tipo.chequeo");
-          // Un chequeo que se sumó después lleva su título, que es como lo nombra el aviso de la clase, y al lado cuántas preguntas tiene.
-          if (paso.agregado && propio) cantidad = n;
-          else titulo = t("recorrido.sobreBloque", { preguntas: n });
+          if (!cantidad) titulo = t("recorrido.sobreBloque", { preguntas: n });
           destino = abierto;
           abierto = null;
         } else if (!lecturas) {

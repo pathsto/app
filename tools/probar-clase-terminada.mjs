@@ -259,6 +259,16 @@ async function probar(navegador, base, pre, donde) {
   await ver(atrasado, "hizo uno de los nuevos con el reloj atrasado", true, t.uno, 8, t.etiqueta1);
   await cerrar(atrasado);
 
+  // Lo mismo si lo hizo recién publicado el cambio, antes de registrarlo.
+  const ventana = await abrir("sin", hecha(P1, 6));
+  await ventana.clock.setFixedTime(new Date(hace(5)));
+  await abrirClase(ventana);
+  await completar(ventana, "x");
+  assert.ok((await leer(ventana, CLASE)).fechas.x > CORTE, `${donde}: la fecha de un paso sin registrar, con el reloj atrasado`);
+  await version(ventana, "despues");
+  await ver(ventana, "hizo uno de los nuevos antes del registro, con el reloj atrasado", true, t.uno, 8, t.etiqueta1);
+  await cerrar(ventana);
+
   // Cada página por su cuenta, sin haber pasado por otra: la que se abre primero guarda la marca del tramo, y con eso las demás ya no lo muestran.
   const directo = async (ruta, listo) => {
     const p = await abrir("despues", hecha(P1, 6));

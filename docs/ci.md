@@ -19,9 +19,11 @@ El recorrido de navegador del sitio con el contenido real crece con cada clase: 
 
 **El control de que no falte nada.** Cada parte comprueba que su lista sea la del plan y anota las pruebas que hizo. Al final, `tools/partes.mjs` compara lo anotado con el plan: cada prueba tiene que estar justo una vez.
 
-**Para sumar una prueba del recorrido**, agregala a la lista de `tools/probar-navegador.mjs`: es lo único que se recorre. **Para sumar partes**, seguí la lista `matrix.parte` de `ci.yml`; el total sale de ahí. Conviene cuando una pase de 10 minutos: el límite de cada una es 15 y hay días en que solo instalar el navegador tarda más de 6.
+**Para sumar una prueba del recorrido**, agregala a la lista de `tools/probar-navegador.mjs`: es lo único que se recorre. **Para sumar partes**, seguí la lista `matrix.parte` de `ci.yml`; el total sale de ahí. Conviene cuando una pase de 10 minutos: el límite de cada una es 15 e instalar el navegador puede llevar casi 5 (abajo).
 
 **Para sumar un `probar-*.mjs`**, ponelo en un grupo de `ejemplo`, en `ci.yml`: mejor en el que menos tarde. Si un grupo pasa de 10 minutos, partilo en dos. `tools/partes.test.mjs` falla si una prueba no está en ningún trabajo o si está en dos.
+
+**Los navegadores** los instala `tools/instalar-navegadores.sh`, con los paquetes del sistema que pide la versión de Playwright del proyecto. A veces el espejo de Ubuntu del runner anda muy lento sin cortarse, y apt no lo cambia solo. Por eso bajar los paquetes tiene un tope: 90 segundos con los espejos del runner y, si no alcanza, 150 con `archive.ubuntu.com`. Si tampoco, el trabajo falla y dice por qué. El registro anota de dónde bajó y cuánto tardó; si hubo que cambiar, queda una advertencia en la corrida.
 
 **Para esperar un desplazamiento** en una prueba, usá `desplazar` u `observar`, de `tools/desplazamiento.mjs`, y no un tiempo fijo. Miran desde antes del gesto y terminan con `scrollend` y varios cuadros seguidos sin cambios; también si `scrollend` no llega o si la página no se mueve. Con la máquina cargada, el navegador puede dejar de dibujar a mitad de camino: si no vuelve antes del tope, en el gesto, la espera o la medición, la prueba falla con «el navegador dejó de dibujar», que no es lo mismo que «no encajó». Los gestos sueltos van en `mirada.hacer(…)` y lo que se mide después, en `medir`: un `page.evaluate` directo no tiene tope. `tools/probar-desplazamiento.mjs` lo prueba en WebKit y Chromium.
 

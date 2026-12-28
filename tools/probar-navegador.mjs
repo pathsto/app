@@ -3590,7 +3590,7 @@ async function probarEvaluarte(page) {
           [claves, antes],
         );
         const queAprobo = tramo.length
-          ? `${textoTramo(tr, "evaluarte.tramo.aprobada", tramo)} ${restoPublicado ? `y las otras ${resto.length} clases terminadas: materia aprobada` : "y la materia en curso (hay clases del programa sin publicar)"}`
+          ? `${textoTramo(tr, "avance.tramo.evaluacion", tramo)} ${restoPublicado ? `Con las otras ${resto.length} clases terminadas: materia aprobada` : "La materia, en curso (hay clases del programa sin publicar)"}`
           : "aprobada para vos";
         hecho.push(`casos ${primero.id} y ${variante.id} en días distintos${plan.desafios?.length ? `, con ${plan.desafios.length} desafío(s) sin marcar` : ""}, en Mi avance: ${queAprobo}`);
       }

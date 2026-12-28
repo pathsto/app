@@ -202,6 +202,8 @@ test("lo que dice la clase, sin afirmar cuándo se terminó", () => {
   assert.match(dice(hecho({ ...con(VIEJOS, ANTES), ...con(NUEVOS, DESPUES) }), { cambios: [PRUEBA[0], DOS[1]], sin: true }), /se sumó 1 paso: podés hacerlo si querés\.$/);
   // Le quedan de los dos y la prueba pregunta solo por los del primero: el aviso habla de los tres, y de la prueba no dice nada.
   assert.match(dice(suya, { cambios: [PRUEBA[0], DOS[1]], sin: true }), /se sumaron 3 pasos: podés hacerlos si querés\.$/);
+  // Al revés: hizo los que la prueba no pregunta, y le queda el que sí.
+  assert.match(dice(hecho({ ...con(VIEJOS, ANTES), ...con(NUEVOS, DESPUES) }), { cambios: [uno, { ...DOS[1], prueba: true }], sin: true }), /se sumó 1 paso\. La prueba del tramo pregunta por lo que enseña ese paso/);
   assert.match(dice(suya, { cambios: DOS.map((c) => ({ ...c, prueba: true })), sin: true }), /se sumaron 3 pasos\. La prueba del tramo pregunta por lo que enseñan/);
   assert.equal(dice(hecho({ ...con(VIEJOS, ANTES), ...con(NUEVOS, DESPUES) })), "", "ya los hizo");
   assert.deepEqual([dice(null), dice(hecho(con(["previa"], DESPUES))), dice(hecho(con(["previa"], CORTE))), dice(hecho({ previa: null })), dice(suya, { cambios: [] })], ["", "", "", "", ""], "la empezó con los pasos ya sumados, o no se sabe");

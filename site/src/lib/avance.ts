@@ -114,6 +114,12 @@ export interface AvanceMateria {
    * del programa, sin las de profundizar (sinResto: no queda ninguna). La materia está aprobada con las dos cosas.
    */
   tramo?: { clases: number[]; aprobado: boolean; restoTerminado: boolean; sinResto?: true };
+  /**
+   * Si aprobó la evaluación de ese tramo de clases y la materia sigue en curso: cuántas de las demás clases que cuentan para aprobar
+   * le falta terminar y cuántas de esas ya están publicadas. cuentaEvaluada: todas las clases que se cuentan (clasesPublicadas)
+   * entran en la evaluación, así que no hace falta terminarlas. Es para decirlo (estado-tramo.ts): no decide nada.
+   */
+  restan?: { clases: number; publicadas: number; cuentaEvaluada?: true };
 }
 
 /** Pasos completos de una clase según dónde esté guardado el avance (la cuenta o el navegador). */
@@ -184,9 +190,11 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
           const restoEnPrograma = m.clasesEnPrograma - new Set([...enTramo, ...(m.profundizar ?? [])]).size;
           const tramo = { clases: enTramo, aprobado: faltaEvaluacion.length === 0, restoTerminado: resto.length >= restoEnPrograma && resto.every(hecha), ...(restoEnPrograma > 0 ? {} : { sinResto: true as const }) };
           const aprobada = tramo.aprobado && tramo.restoTerminado;
+          const terminadas = resto.filter(hecha).length;
+          const restan = tramo.aprobado && !aprobada && !marca ? { clases: Math.max(resto.length, restoEnPrograma) - terminadas, publicadas: resto.length - terminadas, ...(cuentan.length && cuentan.every((c) => enTramo.includes(c.numero)) ? { cuentaEvaluada: true as const } : {}) } : undefined;
           // Ya lo conservaba y además aprobó la de hoy: aunque después se haya sumado una clase, no lo pierde por eso.
           if (conserva && !aprobada) return [m.id, { aprobada: true, algo, ...cuentas, faltaEvaluacion: [], antes: undefined, anterior: undefined, desafios, tramo: undefined, evaluadas: conserva.deHoy && !conserva.evaluadas.length ? undefined : { clases: conserva.deHoy ? conserva.evaluadas : enTramo, corregida: false } }];
-          if (!historica || (aprobada && tramo.sinResto)) return [m.id, { aprobada: aprobada || !!marca, algo, ...cuentas, faltaEvaluacion, antes, sinSaber, anterior: anteriorSi(aprobada), desafios, tramo }];
+          if (!historica || (aprobada && tramo.sinResto)) return [m.id, { aprobada: aprobada || !!marca, algo, ...cuentas, faltaEvaluacion, antes, sinSaber, anterior: anteriorSi(aprobada), desafios, tramo, restan }];
         }
         // Lo que habilita y lo que se ve no cambian, pero la evaluación cuenta solo para las clases que cubría de verdad.
         if (historica) return [m.id, { aprobada: true, algo, ...cuentas, faltaEvaluacion: [], antes: evaluadas?.clases.length ? undefined : historica.fecha, sinSaber: !evaluadas?.clases.length && sinAlcance({ sinCubre: true }, avisoPrueba), anterior: undefined, desafios, tramo: undefined, evaluadas }];
@@ -246,6 +254,7 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       ...(p.todoHecho ? { todoHecho: true as const } : {}),
       ...(p.desafios ? { desafios: p.desafios } : {}),
       ...(p.tramo ? { tramo: p.tramo } : {}),
+      ...("restan" in p && p.restan ? { restan: p.restan } : {}),
     });
   }
   return resultado;

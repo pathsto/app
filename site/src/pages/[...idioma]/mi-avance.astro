@@ -1054,6 +1054,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   import { estadoLocal, evaluacionesLocales, fechasLocales, pasosLocales, traerDatos } from "../../lib/avance-cliente";
   import { bienDespues, comparar, decisionesTomadas, ultimaClase, NO_SE, type Respuestas } from "../../lib/decisiones";
   import { textoTramo } from "../../lib/aprobacion";
+  import { textoEstadoTramo } from "../../lib/estado-tramo";
   import { ocultas } from "../../lib/niveles";
   import { tPagina } from "../../lib/textos";
   import { enLista } from "../../lib/traductor";
@@ -1555,8 +1556,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     const mayuscula = (s: string) => `${s[0].toLocaleUpperCase(t.idioma)}${s.slice(1)}`;
     // Las pruebas de los desafíos: cuántos marcó como pasados.
     const desafios = textoDesafios(a);
-    // Si la evaluación cubre un tramo de clases: «Clases 1 a 7: aprobadas para vos.» o qué le falta para aprobarlas, y las
-    // demás clases, que se aprueban terminándolas.
+    // Si la evaluación cubre un tramo de clases, qué le falta para aprobarlas. Con esa evaluación aprobada, ver textoDelTramo.
     const tramo = a.tramo;
     // Algunas de sus clases son para profundizar: no cuentan para aprobar.
     const mezcla = !!m.profundizar?.length && !soloProfundizar(m);
@@ -1564,7 +1564,6 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     // Aprobada antes de que cambiara lo que pide, o con intentos que ya no están: desde cuándo.
     const largo = (iso: string) => ({ fecha: fechaLarga(iso) });
     const desde = a.aprobadaAntes && largo(a.aprobadaAntes);
-    const antes = !desde ? "" : ` ${a.sinAlcance ? t("evaluarte.regla.sinAlcance") : t("evaluarte.regla.aprobadaAntes", desde)}`;
     switch (a.estado) {
       case "aprobada":
         // Terminó las clases que pedía y hoy pide otra cosa: cuándo las terminó. Si algo cambió después, ver programa-anterior.ts.
@@ -1573,13 +1572,11 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         if (a.evaluadas?.clases.length) return (a.evaluadas.corregida ? t("avance.largo.historica") : a.combinada ? textoCombinada(t, a.combinada) : "") + desafios;
         // Todas las que cubría eran para profundizar: no se evaluó ninguna.
         if (a.combinada?.cubria) return minuscula(textoCombinada(t, a.combinada)) + desafios;
-        if (tramo) return `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)}${antes}${tramo.sinResto ? "" : ` ${t("avance.largo.restoTerminado")}`}${desafios}`;
         if (desde) return (a.sinAlcance ? t("avance.largo.sinAlcance") : t("avance.largo.aprobadaAntes", desde)) + desafios;
         return (a.faltaEvaluacion ? t("avance.largo.aprobadaEvaluacion") : mezcla ? t("profundizar.aprobado", { n: m.clasesEnPrograma - m.profundizar!.length }) : t("avance.largo.aprobada", { n: m.clasesEnPrograma })) + desafios;
       case "en-curso":
         return (
           (a.enSuspenso ? `${t("evaluarte.tramo.enSuspenso")} ` : "") +
-          (tramo?.aprobado ? `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)}${antes} ` : "") +
           (a.todoOculto ? "" : t("avance.largo.enCurso", {
             clases: t("avance.largo.clases", { n: a.clasesPublicadas, hechas: a.clasesHechas }),
             pasos: t("avance.largo.pasos", { n: a.pasosPublicados, hechas: a.pasosHechos }),
@@ -1587,7 +1584,6 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
           publicadas +
           desafios +
           (faltaEv ? ` ${tramo ? textoTramo(t, "avance.largo.faltaTramo", tramo.clases, { lista: faltaEv }) : t("avance.largo.faltaEvaluacion", { lista: faltaEv })}` : "") +
-          (tramo?.aprobado && !tramo.restoTerminado ? ` ${t(mezcla ? "profundizar.faltaResto" : "avance.largo.faltaResto")}` : "") +
           (a.faltan.length ? ` ${mayuscula(faltan)}` : "")
         );
       case "disponible":
@@ -1599,9 +1595,16 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     }
   };
   // Si la prueba que aprobó no medía todo lo de hoy, o no se sabe, va al final: esté aprobado el tramo o en curso.
-  const textoEstado: typeof textoSinVersion = (m, a, ...resto) => {
+  const conAviso = (texto: string, a: AvanceMateria): string => {
     const aviso = a.avisoPrueba && !a.enSuspenso ? avisoDeHoy(t, a.avisoPrueba, a.estado === "aprobada", a.faltaEvaluacion ?? []) : "";
-    return textoSinVersion(m, a, ...resto) + (aviso ? ` ${aviso}` : "");
+    return texto + (aviso ? ` ${aviso}` : "");
+  };
+  const textoEstado: typeof textoSinVersion = (m, a, ...resto) => conAviso(textoSinVersion(m, a, ...resto), a);
+  /** Con la evaluación de algunas clases aprobada, la frase entera, con el estado del tramo adelante (estado-tramo.ts). Si no, vacío. */
+  const textoDelTramo = (a: AvanceMateria, titulos: Map<string, string>): string => {
+    const antes = !a.aprobadaAntes ? "" : a.sinAlcance ? t("evaluarte.regla.sinAlcance") : t("evaluarte.regla.aprobadaAntes", { fecha: fechaLarga(a.aprobadaAntes) });
+    const texto = textoEstadoTramo(t, a, { antes, correlativas: a.faltan.map((id) => titulos.get(id)!), desafios: textoDesafios(a) });
+    return texto ? conAviso(texto, a) : "";
   };
 
   /** Lo que le falta de la evaluación a una materia en curso: «Para aprobar esta materia te falta:» y un enlace a cada cosa. */
@@ -1661,9 +1664,10 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       const a = avance.get(m.id)!;
       const estado = t(`avance.estado.${a.estado}`);
       const largo = textoEstado(m, a, titulos);
-      const evaluadas = a.evaluadas?.clases.length ? `${textoTramo(t, "evaluarte.tramo.historica", a.evaluadas.clases)}. ${largo.trim()}`.trim() : "";
+      // Las frases que ya traen el estado del tramo adelante.
+      const entera = a.evaluadas?.clases.length ? `${textoTramo(t, "evaluarte.tramo.historica", a.evaluadas.clases)}. ${largo.trim()}`.trim() : textoDelTramo(a, titulos);
       const aviso = avisoCorto(t, a.programaAnterior);
-      const frase = evaluadas ? t("avance.anterior.cuadrado", { t: m.titulo, n: m.paso, aviso: evaluadas.replace(/\.$/, "") }) : aviso ? t("avance.anterior.cuadrado", { t: m.titulo, n: m.paso, aviso }) + textoDesafios(a) : t("avance.etiqueta", { t: m.titulo, n: m.paso, estado, largo });
+      const frase = entera ? t("avance.anterior.cuadrado", { t: m.titulo, n: m.paso, aviso: entera.replace(/\.$/, "") }) : aviso ? t("avance.anterior.cuadrado", { t: m.titulo, n: m.paso, aviso }) + textoDesafios(a) : t("avance.etiqueta", { t: m.titulo, n: m.paso, estado, largo });
       textos.set(m.id, frase);
       const falta = listaFalta(m, a);
       const corto = falta ? textoEstado(m, a, titulos, false) : largo;
@@ -1692,7 +1696,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
             }
           }
           span.append(textoDesafios(a));
-        } else span.textContent = evaluadas || `${estado}: ${corto}`;
+        } else span.textContent = entera || `${estado}: ${corto}`;
         if (falta) span.append(falta.cloneNode(true));
       }
     }

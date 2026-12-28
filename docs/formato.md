@@ -133,6 +133,10 @@ Un tramo que todavía no tiene carpeta no declara nada.
 
 Tiene que estar también en `tramo.en.json`, con el mismo nombre. Si está en uno y falta en el otro, o falta el archivo en inglés, el validador da error, con los niveles prendidos o apagados.
 
+El proyecto y la evaluación sin IA pueden sumar el suyo, con las mismas reglas: `proyecto_con_niveles` va debajo de `proyecto`, y `evaluacion_sin_ia_con_niveles`, debajo de `evaluacion_sin_ia`. Si falta el texto de arriba, es un error.
+
+Los textos de la evaluación y de los desafíos cambian con [marcas](#instrucciones-que-cambian-con-los-niveles).
+
 **Si una clase requiere otra que no existe,** el validador avisa: el sitio no la muestra. Existe si está en el plan de su tramo, aunque todavía no esté escrita. La de un tramo común se busca en su base; si la base no está a mano, no se puede saber y no se dice nada.
 
 **Los previos pueden cambiar con los niveles.** `requiere_con_niveles` va al lado de `requiere`, en un tramo de `camino.json` o de `base.json` y en un `clase.json`, y tiene su misma forma. Con los niveles prendidos lo reemplaza entero: `[]` es no pedir nada. Si falta, vale `requiere`.
@@ -210,6 +214,41 @@ node tools/tramo-terminado.mjs ../un_camino/tramos/redes --camino un_camino --an
 - Es parte del avance: viaja con «Llevar mi avance» y se borra al salir. De dos marcas iguales queda la fecha más vieja.
 - Si la evaluación cubre solo algunas clases, aprobarla y terminar las demás deja otra marca ([El aprobado combinado](evaluacion.md#el-aprobado-combinado)).
 
+### Instrucciones que cambian con los niveles
+
+Una frase como «Si hacés solo lo esencial, usá el caso A» no tiene sentido con los niveles apagados. En algunos Markdown, una marca dice cuándo va:
+
+| Marca | Cuándo se muestra | En GitHub |
+|---|---|---|
+| `<!-- con-niveles texto -->` | Solo con los niveles prendidos | No se ve, salvo adentro de un bloque de código |
+| `<!-- sin-niveles -->texto<!-- /sin-niveles -->` | Solo con los niveles apagados | Se ve el texto |
+
+```markdown
+<!-- con-niveles
+**Si hacés solo lo esencial, usá el caso A y su variante, A2.**
+-->
+
+| 1. Predecir | clase 5. <!-- con-niveles Para profundizar:--><!-- sin-niveles -->También:<!-- /sin-niveles --> 3. |
+```
+
+- Puede ir en bloque, también con una sección entera adentro, o en un renglón. Adentro de `con-niveles` no va otro comentario, y una marca no va adentro de otra.
+- **Los espacios.** Después de `con-niveles` se saca uno solo y los demás quedan. Si a los dos lados de la marca hay un espacio, queda uno. Un renglón que tenía solo marcas se va entero.
+- **Dónde va:** en la evaluación de un tramo (`casos.md`, `lista.md`, el examinador y `validar-proyecto.md`) y en un desafío (`consigna.md`, `comparar.md` y `validador.md`). Se resuelve al armar el sitio, antes de convertir el texto (`tools/marcas.mjs`): lo que se ve y lo que se copia sale sin marcas. El tope de `validador.md` se mide con los niveles prendidos.
+- **Dónde no va:** en cualquier otro archivo de un tramo y en `INICIO.md`, el validador da error. En una lectura va un texto que valga siempre. En un `README.md`, que el sitio no muestra, es un aviso.
+- **En los casos, solo afuera de cada caso,** después de un renglón `---`: su título, su enunciado, sus preguntas y «Para comparar» son los mismos para todos. Así la huella que guarda cada intento no depende de los niveles.
+- **En una casilla no va,** y en la lista y en `validar-proyecto.md` tampoco puede sumar ni sacar una, ni cambiar el título de un criterio.
+- **En la traducción van las mismas,** en el mismo orden: del mismo tipo, en bloque o en un renglón, y en la misma sección. Si no, es un error.
+
+**Los objetivos de un desafío** no llevan marca. `objetivos_para_profundizar`, en `desafio.json`, dice cuáles son para profundizar, por su número desde 1:
+
+```json
+{ "objetivos": ["Contar los renglones de un archivo", "Contar los de una carpeta"], "objetivos_para_profundizar": [2] }
+```
+
+Con los niveles prendidos llevan la etiqueta «Para profundizar», como las clases; si son todos, va una sola, en el desafío. Apagados, no se ve nada. El validador pide que existan y no se repitan. Uno que es para profundizar solo en parte no se nombra: lo explica la consigna. En `desafio.en.json` no va.
+
+Lo prueban `tools/marcas.test.mjs` y `tools/probar-instrucciones.mjs`.
+
 ### La prueba de un tramo con los niveles prendidos
 
 Cada pregunta del banco del verdadero o falso puede decir qué clase pregunta, con su número en el plan del tramo, y un `nivel`:
@@ -259,7 +298,7 @@ La página muestra la consigna con sus archivos, «Compará tu solución» plega
 | Archivo | Obligatorio | Qué es |
 |---|---|---|
 | `consigna.md` | Sí | Qué hay que hacer. Puede enlazar a archivos del repo, que tienen que existir |
-| `validador.md` | Sí | El texto para pegar en el asistente. Se copia como está: sin imágenes ni enlaces relativos, y hasta 25.000 caracteres |
+| `validador.md` | Sí | El texto para pegar en el asistente. Se copia como está, sin las [marcas de niveles](#instrucciones-que-cambian-con-los-niveles): no lleva imágenes ni enlaces relativos, y tiene hasta 25.000 caracteres |
 | `comparar.md` | Sí | Los resultados y la solución, para comprobarse sin asistente |
 | `autoevaluacion.json` | No | De una a cinco preguntas de opción |
 | Los de `archivos` | No | Los archivos de trabajo, sueltos en la carpeta. Se nombran todos, salvo las imágenes de los textos. Se llaman con letras sin acento, números, puntos y guiones. Si uno tiene par en inglés (`papeles.en.txt`), va al lado y no se nombra: la página en inglés muestra y enlaza ese |

@@ -253,6 +253,7 @@ const programa = (n: number, ocultas: boolean) => {
           <summary>{t("materia.proyecto")}</summary>
           <p class="gufa-nota">{introPropia}</p>
           <p>{materia.proyecto}</p>
+          {materia.proyecto_con_niveles && <p>{materia.proyecto_con_niveles}</p>}
           {validar?.lista && (
             <section class="gufa-cotejo" aria-labelledby="proyecto-lista">
               <h3 id="proyecto-lista">{t("materia.validar.lista")}</h3>
@@ -282,6 +283,7 @@ const programa = (n: number, ocultas: boolean) => {
           <summary>{t("materia.evaluacion")}</summary>
           <p class="gufa-nota">{introPropia}</p>
           <p>{materia.evaluacion_sin_ia}</p>
+          {materia.evaluacion_sin_ia_con_niveles && <p>{materia.evaluacion_sin_ia_con_niveles}</p>}
         </details>
       )
     }

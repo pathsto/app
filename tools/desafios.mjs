@@ -6,6 +6,7 @@ import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 
 import { Marked } from "marked";
 import { FORMATOS_IMAGEN } from "./medios.mjs";
 import { extraer, frontmatter, tipoJson } from "./idiomas.mjs";
+import { conTodoALaVista, leerMarcas, segunNiveles } from "./marcas.mjs";
 
 /** Cómo se valida un desafío. Si no lo dice, con sus pruebas. */
 export const VALIDACIONES = ["pruebas", "agente"];
@@ -17,7 +18,7 @@ export const TEXTOS_ASISTENTE = ["consigna.md", "validador.md", "comparar.md"];
 export const PREGUNTAS = "autoevaluacion.json";
 /** Lo que es de los desafíos con pruebas. */
 const DE_PRUEBAS = ["rubrica.md", "entorno", "pruebas", "solucion", "trampas"];
-/** validador.md se copia entero y se pega en un asistente: más largo, puede no entrar. */
+/** validador.md se copia entero y se pega en un asistente: más largo, puede no entrar. Se mide con los niveles prendidos (tools/marcas.mjs). */
 export const TOPE_VALIDADOR = 25_000;
 
 /** Lo que puede pesar un archivo de trabajo: se baja de una vez, y Cloudflare no publica uno de más de 25 MiB. */
@@ -89,7 +90,7 @@ export function erroresConAsistente(dir, desafio, idiomas, leer, repo) {
     const texto = frontmatter(leer(rutaMd)).cuerpo;
     if (!texto.trim()) errores.push(`${rutaMd}: está vacío`);
     const paraCopiar = archivo.startsWith("validador.");
-    for (const { imagen, href } of destinos(texto)) {
+    for (const { imagen, href } of destinos(conTodoALaVista(texto))) {
       if (paraCopiar && (imagen || esRelativo(href))) errores.push(`${rutaMd}: tiene ${imagen ? "una imagen" : "un enlace relativo"} (${href}), y se copia como texto: en un asistente no anda`);
       if (paraCopiar || !esRelativo(href)) continue;
       let destino = href.split(/[?#]/)[0];
@@ -99,7 +100,7 @@ export function erroresConAsistente(dir, desafio, idiomas, leer, repo) {
       else if (isAbsolute(destino) || relative(repo, absoluta).startsWith("..")) errores.push(`${rutaMd}: enlaza a ${href}, que queda fuera del repo`);
       else if (!existsSync(absoluta)) errores.push(`${rutaMd}: enlaza a ${href}, que no existe`);
     }
-    const largo = [...texto].length;
+    const largo = [...(leerMarcas(texto).errores.length ? texto : segunNiveles(texto, true))].length;
     if (paraCopiar && largo > TOPE_VALIDADOR) errores.push(`${rutaMd}: tiene ${largo} caracteres, y el tope es ${TOPE_VALIDADOR}: más largo puede no entrar en un asistente`);
   }
 

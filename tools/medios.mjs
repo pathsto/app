@@ -15,6 +15,7 @@ import { Marked } from "marked";
 import katex from "katex";
 import { renderMermaidSVG } from "beautiful-mermaid";
 import { carpetaTramos } from "./formato.mjs";
+import { conTodoALaVista } from "./marcas.mjs";
 
 /** Los formatos que se aceptan y su tipo. Otros (GIF, BMP, TIFF) pesan de más para lo que muestran. */
 export const FORMATOS_IMAGEN = { ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml" };
@@ -470,7 +471,7 @@ export function revisarMedios(raiz) {
   for (const archivo of archivos.filter((f) => f.endsWith(".md"))) {
     const rutaMd = join(raiz, archivo);
     if (!esArchivo(rutaMd)) continue;
-    const { imagenes, formulas, diagramas } = mediosDeMarkdown(readFileSync(rutaMd, "utf8"));
+    const { imagenes, formulas, diagramas } = mediosDeMarkdown(conTodoALaVista(readFileSync(rutaMd, "utf8")));
     for (const { src, alt } of imagenes) {
       const quien = `${rutaMd}: la imagen ${src || "(sin dirección)"}`;
       if (!alt || !alt.trim()) errores.push(`${quien} no tiene texto alternativo: escribí qué muestra entre los corchetes, ![qué muestra](${src})`);

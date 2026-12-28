@@ -146,12 +146,12 @@ Tiene que estar también en `tramo.en.json`, con el mismo nombre. Si está en un
 - Siempre, dentro de cada repo: que la declaración coincida con las clases, que ninguna esencial requiera una de profundizar y que los previos alternativos existan y no hagan ciclos.
 - Con los niveles prendidos, además: que ningún tramo del camino quede sin declarar, la cadena de requisitos a través de la base, que el camino pida lo que la base pide con los niveles, que la prueba de cada tramo [se pueda armar](#la-prueba-de-un-tramo-con-los-niveles-prendidos) y que un tramo deje de exigirse solo si el camino lo declara.
 
-**Un tramo entero deja de exigirse solo si el camino lo dice.** Pasa si hoy lo pide otro tramo y, con los niveles prendidos, no lo pide ninguno (por `requiere_con_niveles`) o todas sus clases son para profundizar. Entonces va `con_niveles` en ese tramo, en `camino.json`:
+**Un tramo entero deja de exigirse solo si el camino lo dice.** Pasa si hoy lo pide otro tramo y, con los niveles prendidos, no lo exige ninguno (por `requiere_con_niveles`) o todas sus clases son para profundizar. El pedido de un tramo que tampoco se exige no cuenta. Entonces va `con_niveles` en ese tramo, en `camino.json`:
 
 | Valor | Cuándo va |
 |---|---|
 | `"optativo"` | Todas sus clases son para profundizar |
-| `"recomendado"` | Tiene alguna que no lo es, y ningún otro tramo lo pide |
+| `"recomendado"` | Tiene alguna que no lo es, y ningún otro tramo lo pide, tampoco uno optativo |
 
 ```json
 { "id": "probabilidad", "titulo": "Probabilidad", "paso": 2, "requiere": ["logica"], "requiere_con_niveles": [] },
@@ -162,7 +162,9 @@ Tiene que estar también en `tramo.en.json`, con el mismo nombre. Si está en un
 - Lo decide cada camino: en `base.json` es un error. No se traduce, así que en `camino.en.json` no va.
 - No frena a ningún otro, tampoco por medio de uno que sí se exige: ese pide, en su lugar, lo que pide el optativo. En «Tramo por tramo», «Necesita» dice eso mismo, y el optativo va debajo, en «Ayuda haber hecho».
 - Su propio aprobado no cambia: con su evaluación o, si no tiene, al terminar las clases que pide.
-- El proyecto final es el que pide todos los demás, sin contar estos. El mapa les pone su etiqueta y, en el proyecto final, nombra los tramos que pide. Si uno se cursa junto con otro (`junto_con`), lo dice como una opción.
+- El proyecto final es el que pide todos los demás, sin contar estos. El mapa les pone su etiqueta y, en el proyecto final, nombra los tramos que pide. Tiene que seguir pidiendo todos los que se exigen: si le falta uno, el validador da error, porque el mapa dejaría de mostrarlo como el final.
+- El mapa y la lista dicen lo mismo: las flechas salen de lo que cada tramo necesita, y las de un optativo que solo ayuda van punteadas.
+- Si uno se cursa junto con otro (`junto_con`), el otro lo dice como una opción. Alcanza con que lo diga uno de los dos.
 - Con los niveles apagados no se mira en ningún lado, tampoco para saber cuál es el proyecto final.
 
 Para revisar un camino como si estuviera prendido, sin tocar `caminos.json`: `node tools/validar.mjs --con-niveles <carpeta>`.

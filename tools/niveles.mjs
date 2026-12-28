@@ -109,7 +109,7 @@ export function salenDelEsquema(materias, clases) {
  */
 export function erroresDeConNiveles(materias, clases) {
   const salen = new Map(salenDelEsquema(materias, clases).map((x) => [x.id, x.motivo])), pedidos = new Set(materias.flatMap((m) => m.requiere)), con = exigidos(materias);
-  const lista = (xs) => xs.join(", "), final = materias.find((m) => materias.length > 2 && materias.every((x) => x === m || m.requiere.includes(x.id)));
+  const lista = (xs) => xs.join(", "), final = materias.find((m) => materias.every((x) => x === m || m.requiere.includes(x.id)));
   const faltan = final ? materias.filter((x) => x !== final && !x.con_niveles && !salen.has(x.id) && !requiereCon(final, true).includes(x.id)).map((x) => x.id) : [];
   const delFinal = faltan.length ? [`${final.id} pide hoy todos los demás tramos y, con los niveles prendidos, no pide ${lista(faltan)}, que se exige${faltan.length > 1 ? "n" : ""}: sumalo${faltan.length > 1 ? "s" : ""} a su requiere_con_niveles`] : [];
   return [...delFinal, ...materias.flatMap(({ id, con_niveles: dice }) => {

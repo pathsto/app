@@ -376,6 +376,8 @@ test("un tramo que solo piden otros que nadie exige tampoco se exige, y el final
   assert.deepEqual(errores(sin), ['con los niveles prendidos logica deja de ser parte del camino: lo pide solo economia, que tampoco se exige. Si es a propósito, ponele "con_niveles": "recomendado" y sacalo de los previos (requiere_con_niveles) de economia']);
   // Con más de uno en el medio, y sin declarar ninguno, se dicen todos de una vez.
   assert.deepEqual(errores({ ...sin, economia: { requiere_con_niveles: undefined, con_niveles: undefined } }).map((e) => /prendidos (\w+) deja/.exec(e)?.[1]), ["logica", "economia"]);
+  // Uno optativo puede quedar entre los previos de otro optativo.
+  assert.match(errores({ fin: { requiere_con_niveles: ["otra"] }, otra: { requiere_con_niveles: [] }, medio: { requiere_con_niveles: undefined, con_niveles: R }, economia: { con_niveles: undefined } }).find((e) => /prendidos economia/.test(e)), /lo pide solo medio, que tampoco se exige\. Si es a propósito, ponele "con_niveles": "optativo"$/);
   // Si un tramo que se exige pide a Economía, lo que ella pide se exige.
   const porMedio = { ...pide, medio: { requiere_con_niveles: undefined } };
   assert.match(errores(porMedio).join(), /^logica dice .*lo pide otro tramo: sacalo, o/);

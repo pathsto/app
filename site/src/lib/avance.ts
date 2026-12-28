@@ -16,6 +16,7 @@
 import { loQuePide, programaAnterior, soloProfundizar, type MarcaTerminado, type ProgramaAnterior, type TerminadoHistorico } from "./terminado.ts";
 export { soloProfundizar };
 import { aprobadaAntes, aprobadaEntera, aprobadaHistorica, desafiosPasados, empezoEvaluacion, evaluadasConHistorica, faltaParaAprobar, sinAlcance, sinDatos, usaEvaluacion, type DatosEvaluacion, type Falta, type ReglaEvaluacion } from "./aprobacion.ts";
+import type { Reversion } from "./reversiones.ts";
 import { combinadaQueVale, evaluoLoDeHoy, type Combinada, type MarcaCombinada, type ProgramaHistorico } from "./combinada.ts";
 import type { AvisoPrueba } from "./versiones.ts";
 
@@ -45,6 +46,8 @@ export interface MateriaDelPlan {
   anteriores?: ProgramaHistorico[];
   /** Lo que pedía en este camino antes de cada cambio publicado (terminado.ts). */
   terminados?: TerminadoHistorico[];
+  /** Lo que pedía, con una evaluación de solo algunas clases, cada vez que el camino apagó los niveles (reversiones.ts). */
+  revertidas?: Reversion[];
 }
 
 export interface ClaseDelPlan {

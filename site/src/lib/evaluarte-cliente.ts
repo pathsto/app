@@ -7,7 +7,8 @@ import { copiar } from "./copiar";
 import { leerRespuestasVf } from "./repaso";
 import { leerEstadoLocal } from "./avance";
 import { claveLocal } from "./local";
-import { combinadaLocal, combinadaQueVale, enSuspenso, evaluoLoDeHoy, guardarCombinada, textoCombinada, tramoAprobado } from "./combinada";
+import { combinadaLocal, combinadaQueVale, enSuspenso, evaluoLoDeHoy, guardarCombinada, guardarEsenciales, textoCombinada, tramoAprobado, type LeerClase, type TramoConEvaluacion } from "./combinada";
+import { marcasDeReversiones } from "./reversiones";
 import { guardarRecuperado, terminadoQueVale } from "./terminado";
 import { borradorLocal, listaDe, leerBorrador as comoBorrador, midioDe, nuevoId, sinNada, VACIO, type Aparte, type Borrador } from "./borrador";
 import { datosDeLaPagina } from "./evaluacion-en-pagina";
@@ -99,6 +100,16 @@ function evaluacionAcotada(historico: AlcanceHistorico, clave: string | null, re
   const seCompara = !!regla.posiciones?.versiones.length;
   const avisoPrueba = avisoDePrueba(regla, leido.vf, aprobadas.map((m) => (m.prueba && !Array.isArray(m.prueba.cubre) && (seCompara || (m.clases?.length && !m.sinCubre)) ? { ...m, prueba: { ...m.prueba, cubre: historico.clases } } : m)), leido.intentos);
   return datosDeHoy(regla, leido.vf, leido.intentos, aprobadas, avisoPrueba);
+}
+
+/**
+ * Guarda la marca de quien cumplió un tramo antes de que ese camino apagara los niveles, si se puede recuperar (reversiones.ts). Mira lo
+ * guardado tal cual, y no lo que cuenta para la regla de hoy. Va donde va guardarCombinada, después.
+ */
+export function guardarRevertidas(camino: string, m: TramoConEvaluacion, leer: LeerClase): void {
+  if (!m.revertidas?.length || !m.ambito) return;
+  const historico = alcanceHistorico(m.ambito, m.id), guardado = { vf: intentosLocales(m.ambito, m.id), intentos: intentosListaLocales(m.ambito, m.id), aprobadas: leerMarcas(leerJson(claveEvaluacion(m.ambito, m.id, "aprobada"))) };
+  guardarEsenciales(camino, m.id, marcasDeReversiones(m, leer, historico ? conAlcance(historico, guardado) : guardado));
 }
 
 /** Los intentos de la lista guardados en este navegador, del más viejo al último. */
@@ -226,6 +237,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     if (!estado || !usaEvaluacion(regla)) return;
     const datos = evaluacionLocal(ambito, materia, regla);
     for (const m of tramos) guardarCombinada(m.camino, m, claseLocal, { ...datos, desafios: [] });
+    for (const m of tramos) guardarRevertidas(m.camino, m, claseLocal);
     // Aprobó una evaluación que cubría menos y terminó las demás clases antes de que se ampliara: conserva el tramo.
     const delCamino = tramos.find((m) => m.camino === camino);
     for (const m of tramos) guardarRecuperado(m.camino, m, claseLocal);

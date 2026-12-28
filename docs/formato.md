@@ -153,6 +153,7 @@ Para revisar un camino como si estuviera prendido, sin tocar `caminos.json`: `no
 **Un tramo aprobado sigue aprobado.** Un tramo sin evaluación se aprueba al terminar las clases que pide: las esenciales o, con los niveles apagados, todas. Apenas pasa, el navegador lo guarda en `gufa:<camino>:<tramo>/terminado` (`site/src/lib/terminado.ts`): `{ marcas: [{ fecha, clases, programa }] }`, con las clases que pedía y todas las del programa.
 
 - Uno con evaluación de solo algunas clases tiene su propia marca, que también se conserva al apagar los niveles: ver [El aprobado combinado](evaluacion.md#el-aprobado-combinado).
+- Las dos las escribe una página con los niveles prendidos. Si no llegó a hacerlo, ver [Apagar los niveles de un camino](#apagar-los-niveles-de-un-camino).
 - Desde ahí queda aprobado, y lo que habilita también, si se apagan o se prenden los niveles, si se suma una clase o una evaluación, o si una para profundizar pasa a ser esencial.
 - Lo guarda la página de la clase al completar el último paso. También el camino y Mi avance al abrirse, por si las clases se terminaron en dos dispositivos o antes de que existiera la marca. Si el programa cambió antes de eso, no hay marca y la clase nueva falta, salvo que el cambio esté registrado.
 - **Una marca guardada no se retira**, tampoco la de una pestaña que quedó abierta con la página vieja y terminó después de un cambio: el reloj de un dispositivo no demuestra que sea de después. Vale por las clases que nombra. Lo que se sumó no se da por hecho.
@@ -190,6 +191,29 @@ node tools/tramo-terminado.mjs ../un_camino/tramos/redes --camino un_camino --an
 - Si a un tramo aprobado así se le suma después una evaluación, sigue aprobado en ese camino y la evaluación es opcional: figura sin hacer, Evaluarte lo dice arriba y no pasarla no cambia nada. A quien no lo había aprobado, le rige la evaluación. Tampoco hay marca para quien terminó las clases y volvió después de que se sumara.
 - Es parte del avance: viaja con «Llevar mi avance» y se borra al salir. De dos marcas iguales queda la fecha más vieja.
 - Si la evaluación cubre solo algunas clases, aprobarla y terminar las demás deja otra marca ([El aprobado combinado](evaluacion.md#el-aprobado-combinado)).
+
+### Apagar los niveles de un camino
+
+Con los niveles apagados vuelven a pedirse las clases para profundizar. Quien tenía el tramo aprobado lo conserva por su marca. Pero la marca la escribe una página con los niveles prendidos: quien cumplió todo entre dos dispositivos y los juntó después de que se apagaron no la tiene. **Cada vez que se apagan los niveles de un camino hay que registrarlo**, para que pueda recuperarla.
+
+`reversiones.json`, en la raíz de esta app, lleva una entrada por cada vez: qué se pedía en cada tramo con los niveles prendidos, de qué commits sale y el corte.
+
+- **El corte es `armado`,** la hora en que se armó el primer sitio publicado con los niveles apagados. No es cuándo se integró el cambio, ni cuándo se bajó el archivo, ni cuándo alguien sincronizó.
+- **Qué hace falta para recuperar.** Todo lo que se pedía, con fecha estrictamente anterior al corte: cada paso de las clases esenciales y, si el tramo tiene una evaluación de solo algunas clases, haberla aprobado. Justo en el corte ya no cuenta. Lo que no tiene fecha, o no dice qué cubría y no se puede saber por su versión, tampoco: no se supone nada.
+- **Lo que se hace después no quita lo de antes.** Un repaso, otro intento o una aprobación posterior no cambian nada. Una marca guardada no se retira.
+- **No da por hecho nada de más.** Las clases que eran para profundizar no figuran como evaluadas ni como terminadas. Una prueba o un caso sueltos siguen valiendo por lo que midieron.
+- **Si se prenden y se apagan varias veces,** cada una tiene su entrada, con lo que se pedía entonces. Alcanza con haber cumplido una.
+- Va por camino: el que no los prendió no gana nada.
+- Se escribe cuando se ve publicado que se apagaron. Hacen falta dos `version.json`: el último del sitio con los niveles prendidos, que se baja antes de apagarlos, y el del primer armado publicado sin ellos. **Hay que conservar los dos. Si no se puede verificar que el segundo fue el primero, no se registra:**
+
+```bash
+node tools/reversion.mjs --camino un_camino --antes version-prendido.json --publicado version-apagado.json
+```
+
+  Lee de Git lo que se pedía, en los commits que dice el primer archivo, sin tocar los clones de `caminos.json`. Comprueba en el `caminos.json` de cada commit de la app que los niveles estaban prendidos en uno y apagados en el otro. No puede comprobar que haya sido el primer armado publicado. Registra solo los tramos en los que apagar hace pedir más, y avisa si alguno pedía clases sin publicar, que nadie pudo terminar.
+- Límite: la fecha de un paso o de un intento es la del dispositivo. Con un reloj atrasado puede entrar algo hecho después del corte; con uno adelantado, quien cumplió antes puede no recuperar. Y lo que alguien termina entre `armado` y la publicación, unos minutos, en dos dispositivos y sin que quede la marca, no se recupera.
+
+Lo prueban `tools/reversion.test.mjs` y, en el navegador, `tools/probar-activacion.mjs` (`tools/fixtures/reversion.mjs`).
 
 ### La prueba de un tramo con los niveles prendidos
 

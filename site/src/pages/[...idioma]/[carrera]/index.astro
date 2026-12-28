@@ -44,8 +44,8 @@ const paginasDe = (id: string) => {
 // Para el script: de cada tramo, lo que hace falta para saber si está aprobado, con la misma cuenta que Mi avance (avance.ts).
 const plan = new Map(planConAvance(leerCarrera(carrera.id, idioma), idioma).map((m) => [m.id, m]));
 const paraElAvance = (id: string) => {
-  const { ambito, clasesEnPrograma, clases, profundizar, conNiveles, evaluacion, anteriores, terminados } = plan.get(id)!;
-  return { ambito, clasesEnPrograma, clases: clases.map((c) => [c.numero, c.pasos]), profundizar, conNiveles, evaluacion, anteriores, terminados };
+  const { ambito, clasesEnPrograma, clases, profundizar, conNiveles, evaluacion, anteriores, terminados, revertidas } = plan.get(id)!;
+  return { ambito, clasesEnPrograma, clases: clases.map((c) => [c.numero, c.pasos]), profundizar, conNiveles, evaluacion, anteriores, terminados, revertidas };
 };
 // Cómo se nombra una clase en «Seguí donde quedaste»: por su título o, si no lo tiene en este idioma, por su tramo y su número.
 const sinTitulo = new Map(materias(leerCarrera(carrera.id, idioma), idioma).map((m) => [m.id, clasesSinTitulo(m, idioma)]));
@@ -240,6 +240,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
   import { avisoCorto } from "../../../lib/programa-anterior";
   import { combinadaLocal, enSuspenso, guardarCombinada } from "../../../lib/combinada";
   import { guardarRecuperado, guardarTerminado, terminadoQueVale } from "../../../lib/terminado";
+  import { guardarRevertidas } from "../../../lib/evaluarte-cliente";
   import { CAMBIO } from "../../../lib/niveles";
   import { tPagina } from "../../../lib/textos";
   const t = tPagina();
@@ -279,6 +280,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
   for (const m of plan) if (m.evaluacion) guardarCombinada(camino, m, (ambito, clase) => estadoLocal(ambito, clase, camino), evaluaciones.get(`${m.ambito} ${m.id}`));
   const leerClase = (ambito: string, clase: string) => estadoLocal(ambito, clase, camino);
   for (const m of plan) guardarRecuperado(camino, m, leerClase);
+  for (const m of plan) guardarRevertidas(camino, m, leerClase);
   const terminados = new Map(plan.map((m) => [m.id, terminadoQueVale(camino, m, leerClase)]));
   const combinadas = new Map(plan.map((m) => [m.id, combinadaLocal(camino, m.id)]));
   // Falta saber la fecha del cambio de su evaluación, y no algo que tenga que hacer: Evaluarte y Mi avance lo explican.

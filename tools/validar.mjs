@@ -54,6 +54,7 @@ import { alcanceSinDecir, erroresDeBanco, erroresDeCobertura } from "./verdadero
 import { exigeClases } from "./alcance-historico.mjs";
 import { erroresDeCasos, erroresDeEsenciales, erroresDeRevisiones, estructuraDeLista } from "./casos.mjs";
 import { revisarAmpliaciones } from "./ampliaciones.mjs";
+import { revisarReversiones } from "./reversion.mjs";
 import { revisarTerminados } from "./tramo-terminado.mjs";
 import { revisarVersiones } from "./versiones.mjs";
 import { revisarMedios } from "./medios.mjs";
@@ -804,7 +805,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const e of ampliadas.errores) console.error(`error: ${e}`);
   const terminados = revisarTerminados();
   for (const e of terminados) console.error(`error: ${e}`);
-  if (ampliadas.errores.length || terminados.length) fallo = true;
+  const revertidas = revisarReversiones();
+  for (const e of revertidas) console.error(`error: ${e}`);
+  if (ampliadas.errores.length || terminados.length || revertidas.length) fallo = true;
   // La vertical agrupa por id: el mismo id con otro nombre en otra carrera seguramente es un descuido.
   for (const a of avisosDeVerticales(validas)) console.warn(`aviso: ${a}`);
   for (const a of (await revisarWikipedia(conContenido)).avisos) console.warn(`aviso: ${a}`);

@@ -1060,7 +1060,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   import type { MateriaParaRepaso } from "../../lib/contenido";
   import { colaDeRepaso, dia, evidenciaCasos, evidenciaVf, proponer, repartir, resultadosCasos, resultadosVf, type Repaso, type RespuestasVf } from "../../lib/repaso";
   import { respuestasVfLocales } from "../../lib/repaso-cliente";
-  import { intentosListaLocales } from "../../lib/evaluarte-cliente";
+  import { guardarRevertidas, intentosListaLocales } from "../../lib/evaluarte-cliente";
 
   const t = tPagina();
   const raiz = document.querySelector<HTMLElement>(".gufa-avance")!;
@@ -1631,6 +1631,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     for (const m of plan) if (m.evaluacion) guardarCombinada(camino, m, (ambito, clase) => estadoLocal(ambito, clase, antesDe.get(`${ambito} ${clase}`)), evaluaciones.get(`${m.ambito} ${m.id}`));
     const leerClase = (ambito: string, clase: string) => estadoLocal(ambito, clase, antesDe.get(`${ambito} ${clase}`));
     for (const m of plan) guardarRecuperado(camino, m, leerClase);
+    for (const m of plan) guardarRevertidas(camino, m, leerClase);
     const porId = new Map(plan.map((m) => [m.id, m]));
     const avance = avanceDeCarrera(
       plan,

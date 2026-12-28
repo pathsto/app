@@ -17,6 +17,7 @@ import { planSegun, preguntasSegun, requisitosSegun, sinNivel, tramoSegun } from
 import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { exigeClases } from "../../../tools/alcance-historico.mjs";
 import { programasHistoricos } from "../../../tools/programa-historico.mjs";
+import { reversionesDe } from "../../../tools/reversion.mjs";
 import { terminadosHistoricos } from "../../../tools/tramo-terminado.mjs";
 import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, huellaDeCaso, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
 import { archivosParaBajar, conAsistente, parEn, PREGUNTAS, TEXTOS_ASISTENTE } from "../../../tools/desafios.mjs";
@@ -998,10 +999,14 @@ const anterioresDe = (camino: string, tramo: string): { anteriores?: import("./c
   return anteriores ? { anteriores } : {};
 };
 
-/** Lo que pedía un tramo sin evaluación en un camino antes de cada cambio publicado (terminado.ts). */
-const terminadosAntes = (c: Carrera, m: Materia): { terminados?: import("./terminado").TerminadoHistorico[] } => {
-  const terminados = terminadosHistoricos(c.id, m.id);
-  return terminados ? { terminados } : {};
+/**
+ * Lo que pedía un tramo en un camino antes de cada cambio publicado, si no tenía evaluación (terminado.ts), y cada vez que se apagaron los
+ * niveles, también si tenía una de solo algunas clases (reversiones.ts).
+ */
+const terminadosAntes = (c: Carrera, m: Materia): { terminados?: import("./terminado").TerminadoHistorico[]; revertidas?: import("./reversiones").Reversion[] } => {
+  const apagados = reversionesDe(c.id, m.id), revertidas = apagados.flatMap(({ armado, clases, optativas, evaluacion }) => (evaluacion ? [{ armado, clases, optativas, evaluacion }] : []));
+  const terminados = [...(terminadosHistoricos(c.id, m.id) ?? []), ...apagados.flatMap(({ armado, clases, programa, evaluacion }) => (evaluacion ? [] : [{ armado, clases, programa }]))];
+  return { ...(terminados.length ? { terminados } : {}), ...(revertidas.length ? { revertidas } : {}) };
 };
 
 /**

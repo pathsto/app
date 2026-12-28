@@ -26,8 +26,8 @@
       "id": "abierta",
       "tipo": "abierta",
       "enunciado": "¿Cómo comprobás que el comando contó bien?",
-      "respuesta_modelo": "Contando a mano un archivo chico y comparando el resultado.",
-      "explicacion": "Un caso chico se puede verificar sin confiar en el comando."
+      "respuesta_modelo": "Contando a mano un archivo <chico> y comparando el resultado.",
+      "explicacion": "Un caso <i>chico</i> se puede verificar sin confiar en el comando."
     }
   ]
 }

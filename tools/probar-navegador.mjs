@@ -12,6 +12,8 @@
 // clases, el tramo y las demás clases salen del plan de la materia, no de una lista fija); y el verdadero o falso: que cada intento sortee la misma cantidad
 // de cada criterio, que no corrija sin responder todo, el puntaje (+1, −1 y 0), las explicaciones, «Otro intento» y que
 // quede guardado en el navegador. Los desafíos sin marcar no frenan la aprobación.
+// Además, que ninguna afirmación del banco se salga de su tarjeta ni corra la página de costado a 320, 390 y 430 px, tampoco
+// con una palabra más larga que el renglón. Lo mismo con el resultado a la vista: todo mal, todo bien y mezclado.
 // En cada página de desafío prueba «Pasé las pruebas»: marcar con la salida pegada, que quede en el navegador;
 // desmarcar; y que Mi avance muestre la materia empezada con el desafío contado.
 // El repaso: con un error de hace dos días en el verdadero o falso, Mi avance lo muestra en «Para repasar hoy» con un
@@ -196,6 +198,8 @@ const deClases = serie("clases");
   enPagina("evaluarte", conEvaluarte, probarEvaluarte);
   enPagina("proyecto", conEvaluarte.map((r) => r.replace(/evaluarte\/$/, "")), probarProyecto);
   enPagina("verdadero o falso", conVerdaderoFalso, probarVerdaderoFalso);
+  enPagina("verdadero o falso sin desborde", conVerdaderoFalso, probarVfSinDesborde);
+  enPagina("resultado sin desborde", conVerdaderoFalso.map((r) => `${r}?completa`), probarResultadoSinDesborde);
   enPagina("repaso", conVerdaderoFalso, probarRepaso);
   enPagina("desafío", conDesafio, probarPruebasDesafio);
   enPagina("pie", ["/", "/en/", castellano[0], enIngles], probarPie);
@@ -3610,6 +3614,106 @@ async function probarVerdaderoFalso(page) {
   const completa = await probarIntentosVf(page);
   assert.equal(completa.parcial, false);
   return `lo que ya se enseñó: ${hecho}; completa: ${completa.hecho}`;
+}
+
+/**
+ * Ninguna afirmación del banco, toque o no en el sorteo, se sale de su tarjeta ni corre la página de costado en el celular,
+ * con su explicación a la vista. Primero con sus textos y después con una palabra sin espacios más larga que el renglón, por
+ * si el contenido de hoy no trae ninguna. El texto se ve entero: nada lo recorta.
+ */
+async function probarVfSinDesborde(page) {
+  await page.locator("#vf.listo").waitFor({ state: "attached" });
+  const cuantas = await page.evaluate(() => {
+    const todas = document.querySelectorAll(".gufa-vf-afirmacion");
+    for (const li of todas) for (const el of [li, li.querySelector(".gufa-devolucion")]) el.hidden = false;
+    return todas.length;
+  });
+  assert.ok(cuantas > 0, "la prueba no tiene afirmaciones");
+  const medir = async (cuando) => {
+    for (const width of [320, 390, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      const { pagina, salidas, recortes, bajas } = await page.evaluate(() => {
+        const raiz = document.documentElement;
+        const lis = [...document.querySelectorAll(".gufa-vf-afirmacion")];
+        const partes = lis.flatMap((li) => [li, ...li.querySelectorAll("fieldset, legend, legend span:not(:empty), .gufa-opciones, .gufa-devolucion")]);
+        return {
+          pagina: [raiz.scrollWidth, raiz.clientWidth],
+          salidas: lis.filter((li) => li.scrollWidth !== li.clientWidth).map((li) => `${li.dataset.id} (${li.scrollWidth} en ${li.clientWidth} px)`),
+          recortes: partes.filter((el) => getComputedStyle(el).overflowX !== "visible").map((el) => `${el.localName}.${el.className}`),
+          bajas: lis.flatMap((li) => [...li.querySelectorAll("label")]).filter((x) => x.getBoundingClientRect().height < 44).length,
+        };
+      });
+      assert.deepEqual(salidas, [], `a ${width} px, ${cuando}, hay afirmaciones que se salen de su tarjeta`);
+      assert.equal(pagina[0], pagina[1], `a ${width} px, ${cuando}, la página se corre de costado`);
+      assert.deepEqual(recortes, [], `a ${width} px, ${cuando}, algo recorta el texto en vez de acomodarlo`);
+      assert.equal(bajas, 0, `a ${width} px, ${cuando}, hay opciones de menos de 44 px de alto`);
+    }
+  };
+  await medir("con sus textos");
+  await page.evaluate(() => {
+    const larga = "CapabilityBoundingSet=CAP_NET_BIND_SERVICE_".repeat(2);
+    const [conCodigo, sinCodigo] = document.querySelectorAll(".gufa-vf-afirmacion legend > span:last-child");
+    conCodigo.innerHTML = `Antes <code>${larga}</code> y después.`;
+    sinCodigo.textContent = `Antes https://ejemplo.example/${larga} y después.`;
+  });
+  await medir("con una palabra larga");
+  return `${cuantas} afirmaciones a 320, 390 y 430 px`;
+}
+
+/**
+ * El resultado de la prueba tampoco corre la página de costado en el celular, con todo mal (cada criterio flojo y sus clases
+ * para repasar), todo bien y mezclado: ninguna celda se sale ni se recorta, y sigue siendo una tabla para el lector de pantalla.
+ * Los enlaces de qué repasar se tocan en 44 px o más en cada renglón que ocupan, sin pisarse entre ellos.
+ */
+async function probarResultadoSinDesborde(page) {
+  let filas = 0;
+  let enlaces = 0;
+  for (const como of ["todo mal", "todo bien", "mezclado"]) {
+    await page.goto(page.url(), { waitUntil: "load" });
+    await page.locator("#vf.listo").waitFor({ state: "attached" });
+    await page.evaluate((como) => {
+      for (const [i, li] of document.querySelectorAll(".gufa-vf-afirmacion:not([hidden])").entries()) {
+        const bien = Number(li.dataset.correcta);
+        const opcion = como === "todo mal" ? 1 - bien : como === "todo bien" ? bien : [bien, 1 - bien, 2][i % 3]; // 2: «No sé»
+        li.querySelector(`input[value="${opcion}"]`).click();
+      }
+    }, como);
+    await page.locator("#vf-corregir").click();
+    await page.locator("#vf-resultado").waitFor({ state: "visible" });
+    filas = await page.locator("#vf-criterios tr").count();
+    assert.equal(await page.locator("#vf-resultado").getByRole("rowheader").count(), filas, `${como}: la tabla no dice sus filas`);
+    assert.equal(await page.locator("#vf-resultado").getByRole("columnheader").count(), 3, `${como}: la tabla no dice sus columnas`);
+    for (const width of [320, 390, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      const { pagina, salidas, recortes, cuantos, bajos, pisados } = await page.evaluate(() => {
+        const raiz = document.documentElement;
+        const zonas = [...document.querySelectorAll("#vf-criterios .gufa-vf-repasar a")].flatMap((a) => [...a.getClientRects()].map((r) => ({ a, r })));
+        const sePisan = (p, q) => p.a !== q.a && p.r.left < q.r.right && q.r.left < p.r.right && p.r.top < q.r.bottom - 0.5 && q.r.top < p.r.bottom - 0.5;
+        const resultado = document.querySelector("#vf-resultado");
+        const estilo = getComputedStyle(resultado);
+        const tope = resultado.getBoundingClientRect().right - parseFloat(estilo.paddingRight) + 0.5;
+        const todo = [resultado, ...resultado.querySelectorAll("*")].filter((el) => el.getClientRects().length);
+        return {
+          pagina: [raiz.scrollWidth, raiz.clientWidth],
+          salidas: todo.slice(1).filter((el) => el.getBoundingClientRect().right > tope).map((el) => `${el.localName}: ${el.textContent.trim().slice(0, 40)}`),
+          recortes: todo.filter((el) => getComputedStyle(el).overflowX !== "visible").map((el) => el.localName),
+          cuantos: new Set(zonas.map((z) => z.a)).size,
+          bajos: zonas.filter((z) => z.r.height < 44).map((z) => `${z.a.textContent} (${Math.round(z.r.height)} px)`),
+          pisados: zonas.filter((p, i) => zonas.slice(i + 1).some((q) => sePisan(p, q))).map((z) => z.a.textContent),
+        };
+      });
+      assert.equal(pagina[0], pagina[1], `a ${width} px, con ${como}, el resultado corre la página de costado`);
+      assert.deepEqual(salidas, [], `a ${width} px, con ${como}, algo se sale del resultado`);
+      assert.deepEqual(recortes, [], `a ${width} px, con ${como}, algo recorta el texto en vez de acomodarlo`);
+      assert.deepEqual(bajos, [], `a ${width} px, con ${como}, hay enlaces de qué repasar de menos de 44 px de alto`);
+      assert.deepEqual(pisados, [], `a ${width} px, con ${como}, hay enlaces de qué repasar que se pisan`);
+      if (como === "todo mal") enlaces = cuantos;
+    }
+  }
+  // Con todo mal, cada criterio enlaza sus clases ya escritas.
+  const escritas = await page.locator("#vf").evaluate((el) => JSON.parse(el.dataset.criterios).flatMap((c) => c.repasar).filter((c) => c.href).length);
+  assert.ok(enlaces >= escritas, `con todo mal, hay ${enlaces} enlaces para repasar y ${escritas} clases escritas`);
+  return `resultado con todo mal, todo bien y mezclado: ${filas} criterios y ${enlaces} enlaces para repasar a 320, 390 y 430 px`;
 }
 
 /**

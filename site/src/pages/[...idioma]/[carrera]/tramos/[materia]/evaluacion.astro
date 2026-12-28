@@ -84,12 +84,13 @@ const enPagina = sinRepetirRegla({ regla: reglaEvaluacion(materia), tramos: term
       <p id="vf-puntaje" class="gufa-vf-puntaje" />
       <p id="vf-detalle" />
       <p id="vf-flojos" class="gufa-aviso" hidden />
-      <table class="gufa-vf-tabla">
+      {/* Los roles van escritos: en el celular las filas son una grilla (gufa.css), y ahí el navegador dejaría de tratarla como tabla. */}
+      <table class="gufa-vf-tabla" role="table">
         <caption>{t("vf.porCriterio")}</caption>
-        <thead>
-          <tr><th scope="col">{t("vf.criterio")}</th><th scope="col">{t("vf.puntos")}</th><th scope="col">{t("vf.repasar")}</th></tr>
+        <thead role="rowgroup">
+          <tr role="row"><th role="columnheader" scope="col">{t("vf.criterio")}</th><th role="columnheader" scope="col">{t("vf.puntos")}</th><th role="columnheader" scope="col">{t("vf.repasar")}</th></tr>
         </thead>
-        <tbody id="vf-criterios" />
+        <tbody id="vf-criterios" role="rowgroup" />
       </table>
       <p id="vf-repasar-nota" class="gufa-nota">{t("vf.repasarNota", { min: vf.minimoPorCriterio })}</p>
       <p id="vf-guardado" class="gufa-nota" role="status" />

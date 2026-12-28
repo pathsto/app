@@ -280,6 +280,8 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
         } else {
           qué.textContent = t("vf.alcanza");
         }
+        // Los mismos roles que el encabezado (evaluacion.astro): en el celular la fila es una grilla.
+        for (const [el, rol] of [[tr, "row"], [th, "rowheader"], [td, "cell"], [qué, "cell"]] as const) el.setAttribute("role", rol);
         tr.append(th, td, qué);
         return tr;
       }),

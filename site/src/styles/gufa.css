@@ -394,7 +394,9 @@ html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampli
 .gufa-vf-afirmacion { margin: 1rem 0; padding: 1rem 1.2rem; border: 2px solid var(--linea); border-radius: var(--radio-grande); }
 .gufa-vf-afirmacion:has(fieldset[aria-invalid="true"]) { border-color: var(--mal); }
 .gufa-vf-afirmacion fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-.gufa-vf-afirmacion legend { padding: 0; font-weight: 700; line-height: 1.45; }
+/* Un <legend> mide como mínimo lo que su palabra más larga, y el break-word de la página no lo achica: una dirección o una
+   directiva sin espacios lo sacaba de la tarjeta. anywhere sí lo achica, y solo corta la palabra que no entra en el renglón. */
+.gufa-vf-afirmacion legend { padding: 0; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; }
 .gufa-vf-afirmacion fieldset[aria-invalid="true"] legend { color: var(--mal); }
 .gufa-vf .gufa-opciones { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
 .gufa-vf .gufa-opciones label { display: inline-flex; gap: .45rem; align-items: center; margin: 0; padding: .35rem .9rem; }
@@ -407,6 +409,20 @@ html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampli
 .gufa-vf-tabla th, .gufa-vf-tabla td { text-align: start; padding: .45rem .55rem; border-top: 1px solid var(--linea); vertical-align: top; }
 .gufa-vf-tabla td { white-space: nowrap; }
 .gufa-vf-tabla td.gufa-vf-repasar { white-space: normal; }
+/* La del resultado de la prueba, en pantallas angostas: las tres columnas no entran, así que cada criterio lleva al lado su
+   puntaje, con la marca de flojo abajo, y en el renglón siguiente, a todo el ancho, qué repasar. */
+@media (max-width: 40rem) {
+  .gufa-vf-resultado .gufa-vf-tabla, .gufa-vf-resultado .gufa-vf-tabla :is(caption, thead, tbody) { display: block; }
+  .gufa-vf-resultado .gufa-vf-tabla tr { display: grid; grid-template-columns: minmax(0, 1fr) min-content; border-top: 1px solid var(--linea); }
+  .gufa-vf-resultado .gufa-vf-tabla :is(th, td) { min-width: 0; padding-inline: 0; border-top: 0; overflow-wrap: anywhere; }
+  .gufa-vf-resultado .gufa-vf-tabla :is(th, td):nth-child(2) { padding-inline-start: .75rem; overflow-wrap: normal; }
+  .gufa-vf-resultado .gufa-vf-tabla :is(th, td):nth-child(3) { grid-column: 1 / -1; padding-top: 0; }
+  .gufa-vf-resultado .gufa-vf-tabla .gufa-etiqueta { display: block; width: max-content; margin: .2rem 0 0; }
+  /* Los enlaces de qué repasar entran en un solo renglón: con el relleno se tocan en 44 px o más, y el renglón, un poco más
+     alto que eso, deja que dos enlaces en renglones seguidos no se pisen. */
+  .gufa-vf-resultado .gufa-vf-tabla .repasar .gufa-vf-repasar { padding-block: 0; line-height: 2.875rem; }
+  .gufa-vf-resultado .gufa-vf-repasar a { padding-block: .75rem; }
+}
 /* La de los intentos de la lista tiene textos en las tres columnas: en el celu ocupan más de un renglón, sin partir palabras. */
 .gufa-lista-resultado .gufa-vf-tabla td { white-space: normal; }
 @media (max-width: 30rem) {

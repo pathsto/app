@@ -18,7 +18,7 @@ export const TEXTOS_ASISTENTE = ["consigna.md", "validador.md", "comparar.md"];
 export const PREGUNTAS = "autoevaluacion.json";
 /** Lo que es de los desafíos con pruebas. */
 const DE_PRUEBAS = ["rubrica.md", "entorno", "pruebas", "solucion", "trampas"];
-/** validador.md se copia entero y se pega en un asistente: más largo, puede no entrar. Se mide con los niveles prendidos (tools/marcas.mjs). */
+/** validador.md se copia entero y se pega en un asistente: más largo, puede no entrar. Se mide lo que se copia, con los niveles prendidos y con los niveles apagados (tools/marcas.mjs). */
 export const TOPE_VALIDADOR = 25_000;
 
 /** Lo que puede pesar un archivo de trabajo: se baja de una vez, y Cloudflare no publica uno de más de 25 MiB. */
@@ -100,8 +100,9 @@ export function erroresConAsistente(dir, desafio, idiomas, leer, repo) {
       else if (isAbsolute(destino) || relative(repo, absoluta).startsWith("..")) errores.push(`${rutaMd}: enlaza a ${href}, que queda fuera del repo`);
       else if (!existsSync(absoluta)) errores.push(`${rutaMd}: enlaza a ${href}, que no existe`);
     }
-    const largo = [...(leerMarcas(texto).errores.length ? texto : segunNiveles(texto, true))].length;
-    if (paraCopiar && largo > TOPE_VALIDADOR) errores.push(`${rutaMd}: tiene ${largo} caracteres, y el tope es ${TOPE_VALIDADOR}: más largo puede no entrar en un asistente`);
+    const [prendido, apagado] = leerMarcas(texto).errores.length ? [texto, texto] : [true, false].map((si) => segunNiveles(texto, si));
+    const [largo, cuando] = [[prendido, " con los niveles prendidos"], [apagado, " con los niveles apagados"]].map(([x, c]) => [[...x].length, prendido === apagado ? "" : c]).sort(([a], [b]) => b - a)[0];
+    if (paraCopiar && largo > TOPE_VALIDADOR) errores.push(`${rutaMd}: tiene ${largo} caracteres${cuando}, y el tope es ${TOPE_VALIDADOR}: más largo puede no entrar en un asistente`);
   }
 
   // Los archivos de trabajo se declaran, para que ninguno quede publicado sin querer ni se nombre uno que no está.

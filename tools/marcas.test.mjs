@@ -220,13 +220,22 @@ test("los campos nuevos en el validador: números que existen y sin repetir, y l
   for (const campo of ["proyecto_con_niveles", "evaluacion_sin_ia_con_niveles"]) assert.match(validar(t, (x) => cambiarJson(join(x.leer, "materia.en.json"), (m) => { delete m[campo]; })).errores.join("\n"), new RegExp(`materia\\.en\\.json: le falta "${campo}"`));
 });
 
-test("el tope de validador.md se mide con los niveles prendidos, y los enlaces y las imágenes de una marca se revisan", (t) => {
+test("el tope de validador.md se mide en cada versión, sin las marcas, y los enlaces y las imágenes de una marca se revisan", (t) => {
   const con = (texto, f = "validador.md") => { const tmp = mkdtempSync(join(tmpdir(), "instrucciones-")); t.after(() => rmSync(tmp, { recursive: true })); const x = desafioConAsistente(tmp); x.texto(f, texto, texto); return validarContenido(tmp).errores.map((e) => e.split("/").at(-1)); };
   const relleno = (n) => "á".repeat(n);
   assert.deepEqual(con(`a\n<!-- con-niveles\n${relleno(TOPE_VALIDADOR - 3)}\n-->\n`), []);
-  assert.match(con(`a\n<!-- con-niveles\n${relleno(TOPE_VALIDADOR)}\n-->\n`).join(), /validador\.md: tiene 25003 caracteres, y el tope es 25000/);
-  assert.deepEqual(con(`${relleno(TOPE_VALIDADOR - 5)} <!-- sin-niveles -->${relleno(50)}<!-- /sin-niveles -->\n`), [], "lo que se va con los niveles prendidos no cuenta");
+  assert.match(con(`a\n<!-- con-niveles\n${relleno(TOPE_VALIDADOR)}\n-->\n`).join(), /validador\.md: tiene 25003 caracteres con los niveles prendidos, y el tope es 25000/);
+  assert.match(con(`${relleno(TOPE_VALIDADOR - 5)} <!-- sin-niveles -->${relleno(50)}<!-- /sin-niveles -->\n`).join(), /validador\.md: tiene 25047 caracteres con los niveles apagados, y el tope es 25000/);
+  // Las dos versiones entran y lo escrito, con las marcas y las dos a la vez, no: vale.
+  const [medio, otro] = [relleno(TOPE_VALIDADOR - 100), relleno(90)];
+  assert.deepEqual(con(`${medio}<!-- con-niveles ${otro}--><!-- sin-niveles -->${otro}<!-- /sin-niveles -->\n`), []);
   assert.match(con("a <!-- con-niveles [b](papeles.txt)-->").join(), /validador\.md: tiene un enlace relativo \(papeles\.txt\)/);
   assert.match(con("a <!-- con-niveles [b](no-esta.md)-->", "consigna.md").join(), /enlaza a no-esta\.md, que no existe/);
   assert.match(con("a <!-- con-niveles ![](foto.webp)-->", "consigna.md").join(), /no tiene texto alternativo/);
+});
+
+test("una marca en un título: cambia su texto, y los títulos son los mismos en los dos modos", () => {
+  const md = "# Comparar\n\n## 4. La página<!-- con-niveles  (para profundizar)-->\n\nUno.\n";
+  assert.equal(segunNiveles(md, true), "# Comparar\n\n## 4. La página (para profundizar)\n\nUno.\n");
+  assert.equal(segunNiveles(md, false), "# Comparar\n\n## 4. La página\n\nUno.\n");
 });

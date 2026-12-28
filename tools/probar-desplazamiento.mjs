@@ -40,6 +40,25 @@ function nodeParado(desde) {
   return Math.round(paradas.reduce((suma, [a, b]) => suma + Math.max(0, b - Math.max(a, desde)), 0));
 }
 
+/**
+ * Cuándo vence, a más tardar, una cadena de relojes que empieza en ese momento: cada uno arranca cuando vence el anterior, y el
+ * que vence con Node parado espera a que vuelva. Una parada que termina antes no demora nada.
+ */
+function venceria(desde, ...relojes) {
+  latir();
+  return relojes.reduce((antes, ms) => {
+    const hora = antes + ms;
+    return paradas.find(([a, b]) => hora >= a - LATIDO && hora < b)?.[1] ?? hora;
+  }, desde);
+}
+
+/** La prueba no pudo medir, porque el que se paró fue el proceso donde corren sus relojes. */
+class NodeParado extends Error {
+  constructor(desde, motivo) {
+    super(`no se pudo medir: Node, que lleva los relojes de la prueba, estuvo parado ${nodeParado(desde)} de los últimos ${Math.round(performance.now() - desde)} ms. El motivo que daba la prueba: ${motivo}`);
+  }
+}
+
 const duraciones = []; // ms de cada ps
 
 /** Lo que dice ps de todos los procesos. No para a Node: ahí corren los relojes de los otros navegadores. */
@@ -53,7 +72,10 @@ async function ps() {
     hijo.stdout.destroy();
     hijo.stderr.destroy();
     hijo.unref();
-    no(new Error(`ps no terminó en ${TOPE_PS} ms: no se pudieron buscar los procesos del navegador`));
+    const motivo = `ps no terminó en ${TOPE_PS} ms: no se pudieron buscar los procesos del navegador`;
+    // Si Node casi no estuvo en marcha, ps pudo haber terminado sin que nadie lo leyera.
+    const enMarcha = performance.now() - desde - nodeParado(desde);
+    no(enMarcha < HOLGURA ? new NodeParado(desde, motivo) : new Error(motivo));
   }, TOPE_PS)));
   try {
     return await Promise.race([lista, tarde]);
@@ -71,9 +93,6 @@ async function procesosDeDibujo(raiz, cuales = /./) {
   // Al cerrar una página, su proceso queda un momento muerto («<defunct>», estado Z), ya sin los argumentos que dicen de qué era.
   return suyos.filter((p) => !p.estado.startsWith("Z") && !/--type=(renderer|zygote|utility)|WebProcess|WebContent|NetworkProcess|Networking/.test(p.orden) && cuales.test(p.orden)).map((p) => p.pid);
 }
-
-/** La prueba no pudo medir, porque el que se paró fue el proceso donde corren sus relojes. */
-class NodeParado extends Error {}
 
 async function probar(motor, idioma) {
   // Un navegador para cada idioma: la pausa lo para entero.
@@ -211,17 +230,13 @@ async function probar(motor, idioma) {
     /** Frena donde diga hacer, y exige el diagnóstico dentro del tope. El reloj de acá corre desde que se para el navegador. */
     const conFreno = async (hacer, motivo, cuales) => {
       const { frenar, soltar } = await freno(cuales);
-      let desde, reloj, colgarse;
+      let desde, reloj, colgarse, fallo;
       const colgada = new Promise((_, no) => (colgarse = no));
-      /**
-       * El error de un diagnóstico que no llegó a tiempo. Sin lo que Node estuvo parado, ¿quedó tiempo para darlo? Si no, la
-       * prueba no pudo medir, y no se sabe nada del navegador. Si quedó, el motivo es el de siempre.
-       */
+      /** El error de un diagnóstico que no llegó a tiempo. Es de Node solo si lo que estuvo parado alcanza para explicar la demora. */
       const tarde = (motivo) => {
-        const pasaron = Math.round(performance.now() - desde);
-        const parado = nodeParado(desde);
-        if (parado < HOLGURA || pasaron - parado >= limite) return new Error(motivo);
-        return new NodeParado(`no se pudo medir: Node, que lleva los relojes de la prueba, estuvo parado ${parado} de los ${pasaron} ms desde que se paró el navegador`);
+        const demorado = venceria(desde, corto.tope, corto.margen);
+        const explicada = demorado > desde + corto.tope + corto.margen && performance.now() < demorado + HOLGURA;
+        return explicada ? new NodeParado(desde, motivo) : new Error(motivo);
       };
       const parar = () => {
         frenar();
@@ -229,7 +244,10 @@ async function probar(motor, idioma) {
         reloj = setTimeout(() => colgarse(tarde("la prueba quedó colgada, sin diagnóstico")), 8000);
       };
       try {
-        await Promise.race([falla(hacer(parar), motivo), colgada]);
+        const intento = hacer(parar);
+        intento.catch((e) => (fallo = e));
+        await Promise.race([falla(intento, motivo), colgada]);
+        if (desde === undefined) throw new Error(`falló antes de que la prueba parara el navegador: ${fallo.message}`);
         const tardo = performance.now() - desde;
         if (tardo >= limite) throw tarde(`el diagnóstico tardó ${Math.round(tardo)} ms`);
       } finally {

@@ -655,6 +655,18 @@ async function probar(navegador, base, pre, width, caso) {
     await conBorrador("empezado prendido y terminado apagado", "parcial-con", "parcial-sin", SIN_DATO);
     await conBorrador("de antes", "parcial-con", "parcial-con", SIN_DATO, (k) => { const { midio: _, ...b } = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(b)); });
     await conBorrador("prendidos", "parcial-con", "parcial-con", /^[^~]+~ms1-2r1\.2(~c[0-9a-f]{8})?$/);
+    // Un respaldo de antes de que existiera el dato: restaurarlo y seguirlo no lo da por escrito con la evaluación de hoy.
+    await abrirLista(Q);
+    await escribir(Q, [0]);
+    const { midio: _, ...viejo } = await leer(Q, BORRADOR);
+    await Q.locator("#lista-vaciar").click();
+    await ir(Q, "mi-avance/");
+    const respaldo = Buffer.from(JSON.stringify({ formato: "pathsto-avance", version: 1, armado: new Date().toISOString(), avance: { [BORRADOR]: JSON.stringify(viejo) } }));
+    await Promise.all([Q.waitForEvent("load"), Q.locator("[data-subir]").setInputFiles({ name: "avance.json", mimeType: "application/json", buffer: respaldo })]);
+    assert.deepEqual((await leer(Q, BORRADOR)).frases, viejo.frases, `${caso}: restaurado`);
+    await abrirLista(Q);
+    await escribir(Q, [1]);
+    assert.match(await guardar(Q, "A", 1), SIN_DATO, `${caso}: restaurado de antes`);
     for (const p of [G, N, Q]) await p.context().close();
   }
 }

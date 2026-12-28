@@ -1444,6 +1444,33 @@ test("qué medía viaja con el borrador, y lo de otra versión de la lista queda
   assert.equal(midio(r), HOY);
 });
 
+test("restaurar o recuperar lo que no decía qué medía, y seguirlo, queda sin dato; si lo decía, se conserva", () => {
+  const APARTE = "gufa:c:t/evaluacion:aparte::zz", conId = (texto, mas) => con(texto, { id: `q-${texto}`, ediciones: { p: 3 }, vio: [], ...mas });
+  const sinDato = { "sin id": con("antes"), "con id": conId("antes") }, conDato = { "con id": conId("antes", { midio: { p: HOY } }) };
+  for (const [casos, queda] of [[sinDato, undefined], [conDato, HOY]]) for (const [dice, viejo] of Object.entries(casos)) {
+    const sigue = (d, que) => { d.escribe("sigue"); assert.equal(midio(d), queda, `${dice}: ${que}`); };
+    // De un respaldo.
+    const junto = {};
+    restaurarBorradores(junto, { [K]: JSON.stringify(viejo) });
+    sigue(dispositivo(K, junto, { midio: HOY }), "restaurado");
+    // De lo que quedó aparte.
+    const d = dispositivo(K, { [APARTE]: JSON.stringify({ de: "otro", borrador: viejo }) }, { midio: HOY });
+    d.recupera();
+    sigue(d, "recuperado");
+    // Lo que estaba en la lista queda aparte al recuperar otra cosa, y después se vuelve.
+    const v = dispositivo(K, { [K]: JSON.stringify(viejo), [APARTE]: JSON.stringify({ de: "otro", borrador: conId("otra", { midio: { p: OTRA } }) }) }, { midio: HOY });
+    v.recupera();
+    assert.equal(v.texto, "otra");
+    v.recupera();
+    assert.equal(v.texto, "antes");
+    sigue(v, "ida y vuelta");
+  }
+  // Si lo restauró un sitio de antes, tiene id y ninguna edición, y no dice nada.
+  const d = dispositivo(K, { [K]: JSON.stringify(con("antes", { id: "f1", ediciones: {}, vio: [] })) }, { midio: HOY });
+  d.escribe("sigue");
+  assert.equal(midio(d), undefined);
+});
+
 test("seguir lo de una versión anterior de la lista queda sin dato, aunque midiera lo mismo", () => {
   const d = dispositivo(K, {}, { midio: HOY });
   d.escribe("en la 1");

@@ -25,6 +25,7 @@ test("un intento parcial dice solo lo suyo, y sin las clases de algún criterio 
   assert.deepEqual(medidaDeIntento(p, ["vf-a", "vf-b"]), { niveles: true, clases: [1, 2, 4], criterios: { "vf-a": 1, "vf-b": 2 } });
   assert.deepEqual(medidaDeIntento(p, ["vf-b"]), { niveles: true, clases: [4], criterios: { "vf-b": 2 } });
   assert.deepEqual(medidaDeIntento({ niveles: false, criterios: { a: { clases: [1], revision: 1 }, b: { revision: 1 } } }, ["a", "b"]), { niveles: false, criterios: { a: 1, b: 1 } });
+  assert.deepEqual(medidaDeIntento(p, ["vf-a", "vf-z"]), { niveles: true, criterios: { "vf-a": 1 } }, "de un criterio que no está no se sabe qué clases medía");
 });
 
 test("la lista: lo que cubre, sin lo de profundizar solo con niveles, y la misma clase con otra revisión se distingue", () => {

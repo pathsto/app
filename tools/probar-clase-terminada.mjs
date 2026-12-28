@@ -179,6 +179,14 @@ async function probar(navegador, base, pre, donde) {
     await ir(page, RUTA);
     await page.waitForFunction(() => document.querySelector("#progreso-hechos")?.textContent.trim());
   };
+  /** Atrasa esos días el reloj de las páginas que se abran desde ahora. Solo Date: el de Playwright cambia también los temporizadores. */
+  const atrasar = (page, dias) => page.context().addInitScript((ms) => {
+    const Real = Date;
+    globalThis.Date = class extends Real {
+      constructor(...xs) { if (xs.length) super(...xs); else super(Real.now() - ms); }
+      static now() { return Real.now() - ms; }
+    };
+  }, dias * 86_400_000);
   const completar = async (page, paso) => {
     assert.equal(await page.locator(".gufa-paso.actual").getAttribute("data-paso"), paso, `${donde}: el paso que sigue`);
     // Un paso hecho se sigue viendo hasta tocar Seguir: al que falta se va por su enlace.
@@ -187,7 +195,10 @@ async function probar(navegador, base, pre, donde) {
     const area = page.locator(".gufa-paso.actual textarea.gufa-texto");
     if (await area.count()) await area.fill("Respuesta de prueba, larga como la que pide la entrega. ".repeat(12));
     await page.locator(".gufa-paso.actual").locator("[data-accion=entregar], [data-accion=completar]").first().click();
-    await page.waitForFunction(([k, p]) => JSON.parse(localStorage.getItem(k) ?? "{}").completos?.includes(p), [CLASE, paso]);
+    await page.waitForFunction(([k, p]) => JSON.parse(localStorage.getItem(k) ?? "{}").completos?.includes(p), [CLASE, paso]).catch(async (e) => {
+      const queda = await page.evaluate((k) => ({ ruta: location.pathname + location.hash, actual: document.querySelector(".gufa-paso.actual")?.dataset.paso, aLaVista: [...document.querySelectorAll(".gufa-paso")].filter((x) => x.checkVisibility()).map((x) => x.dataset.paso), guardado: localStorage.getItem(k) }), CLASE);
+      assert.fail(`${donde}: no se completó ${paso}: ${JSON.stringify(queda)} (${e.message})`);
+    });
   };
   const sinDesborde = async (page, que) => {
     for (const ancho of [320, 390, 1280]) {
@@ -264,7 +275,7 @@ async function probar(navegador, base, pre, donde) {
 
   // Con el reloj atrasado, hacer uno de los nuevos no se la saca: la fecha del paso no puede ser de antes de que existiera.
   const atrasado = await abrir("despues", hecha(P1, 6));
-  await atrasado.clock.setFixedTime(new Date(hace(5)));
+  await atrasar(atrasado, 5);
   await abrirClase(atrasado);
   await completar(atrasado, "x");
   assert.equal((await leer(atrasado, CLASE)).fechas.x, CORTE, `${donde}: la fecha del paso nuevo, con el reloj atrasado`);
@@ -274,7 +285,7 @@ async function probar(navegador, base, pre, donde) {
 
   // Lo mismo si lo hizo recién publicado el cambio, antes de registrarlo.
   const ventana = await abrir("sin", hecha(P1, 6));
-  await ventana.clock.setFixedTime(new Date(hace(5)));
+  await atrasar(ventana, 5);
   await abrirClase(ventana);
   await completar(ventana, "x");
   assert.ok((await leer(ventana, CLASE)).fechas.x > CORTE, `${donde}: la fecha de un paso sin registrar, con el reloj atrasado`);

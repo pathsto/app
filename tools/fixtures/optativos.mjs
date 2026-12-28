@@ -7,18 +7,21 @@ import { extraer, huellaJson } from "../idiomas.mjs";
 
 const tools = join(import.meta.dirname, "..");
 const leerJson = (ruta) => JSON.parse(readFileSync(ruta, "utf8"));
-const E = "esencial", P = "profundizar", ID = "opciones", TODOS = ["inicio", "sugerido", "aparte", "suelto", "junto", "medio", "despues"];
-const CLASES = { inicio: [E], sugerido: [E, P], aparte: [P, P], suelto: [P], junto: [E], medio: [E], despues: [E], cierre: [E] };
-/** «medio», que se exige, pide a «aparte», que es optativo y pide a «inicio» y a «sugerido»: ninguno de los dos puede frenar por ahí. «suelto» es optativo, pide a otro y no lo pide nadie. */
+const E = "esencial", P = "profundizar", ID = "opciones", TODOS = ["inicio", "sugerido", "aparte", "suelto", "libre", "junto", "medio", "solo", "despues"];
+const CLASES = { inicio: [E], sugerido: [E, P], aparte: [P, P], suelto: [P], libre: [P], junto: [E], medio: [E], solo: [E], despues: [E], cierre: [E] };
+/** «medio», que se exige, pide a «aparte», que es optativo. Ese pide a «inicio» y a «sugerido» o, con los niveles, a «suelto», que también es
+ *  optativo y pide a «inicio»: ninguno puede frenar por ahí. «solo» pide nada más que a «libre», que es optativo y no pide nada. */
 const PLAN = [
   ["inicio", 1, []],
   ["sugerido", 1, [], { con_niveles: "recomendado" }],
-  ["aparte", 2, ["inicio", "sugerido"], { requiere_con_niveles: ["inicio"], junto_con: "junto", con_niveles: "optativo" }],
+  ["aparte", 2, ["inicio", "sugerido"], { requiere_con_niveles: ["suelto"], junto_con: "junto", con_niveles: "optativo" }],
   ["suelto", 2, ["inicio"], { con_niveles: "optativo" }],
+  ["libre", 2, [], { con_niveles: "optativo" }],
   ["junto", 2, ["inicio"], { junto_con: "aparte" }],
   ["medio", 3, ["aparte"]],
+  ["solo", 3, ["libre"]],
   ["despues", 4, ["medio", "sugerido"], { requiere_con_niveles: ["medio"] }],
-  ["cierre", 5, TODOS, { requiere_con_niveles: ["inicio", "junto", "medio", "despues"] }],
+  ["cierre", 5, TODOS, { requiere_con_niveles: ["inicio", "junto", "medio", "solo", "despues"] }],
 ];
 const titulo = (id) => `Tramo ${id} (ficticio)`;
 
@@ -57,43 +60,47 @@ export async function probarOptativos({ abrir, ir, version, en, caso }) {
     await ir(page, `${ID}/correlatividades/`);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: el mapa se desborda`);
     return page.evaluate(() => {
-      const limpio = (x) => x?.textContent.replace(/\s+/g, " ").trim(), uno = (id) => document.querySelector(`#materia-${id}`);
+      const limpio = (x) => x?.textContent.replace(/\s+/g, " ").trim(), uno = (id) => document.querySelector(`#materia-${id}`), enlaces = (id) => [...uno(id).querySelectorAll(".rel")].map((x) => [...x.querySelectorAll("a")].map((a) => a.getAttribute("href").match(/tramos\/([^/]+)\/$/)?.[1]));
       return {
         final: [...document.querySelectorAll(".gufa-grafo .final")].map((x) => [x.dataset.id, limpio(x.querySelector(".estado")), x.getAttribute("aria-label")]),
         etiquetas: Object.fromEntries([...document.querySelectorAll(".gufa-grafo .nodo")].flatMap((n) => { const x = n.querySelector(".con-niveles"); return x ? [[n.dataset.id, [limpio(x), limpio(uno(n.dataset.id).querySelector(".gufa-etiqueta:not(.estado-avance)")), n.getAttribute("aria-label")]]] : []; })),
         rel: Object.fromEntries([...document.querySelectorAll(".gufa-correl-materia")].map((x) => [x.dataset.id, [...x.querySelectorAll(".rel")].map(limpio)])),
-        enlaces: [...uno("cierre").querySelectorAll(".rel")].map((x) => [...x.querySelectorAll("a")].map((a) => a.getAttribute("href").match(/tramos\/([^/]+)\/$/)?.[1])),
+        enlaces: enlaces("cierre"),
+        enlacesDe: Object.fromEntries(["medio", "solo"].map((id) => [id, enlaces(id)])),
         juntas: document.querySelectorAll(".gufa-grafo path.junta").length,
       };
     });
   };
   const T = (id) => titulo(id), lista = (...ids) => ids.map(T).join(", ");
   const X = en
-    ? { necesita: "Needs:", habilita: "Unlocks:", todas: "all previous stages.", corto: "Requires all previous stages", con: "Requires 4 stages", menos: `Requires all stages except ${T("sugerido")}, ${T("aparte")}, and ${T("suelto")}. The required ones are named in the Stage by stage list.`, si: "If you like, take at the same time:", junto: "Taken together with:", optativo: "optional", recomendado: "recommended", paso: "Step", ninguna: "none, you can start right away.", noHacen: "Not required:", saltea: { sugerido: "Worth taking, but you can skip it: no other stage requires it.", suelto: "You can skip it: no other stage requires it.", aparte: "You can skip it: it doesn't hold up any other stage." } }
-    : { necesita: "Necesita:", habilita: "Habilita:", todas: "todos los tramos anteriores.", corto: "Requiere todos los tramos anteriores", con: "Requiere 4 tramos", menos: `Requiere todos los tramos menos ${T("sugerido")}, ${T("aparte")}, y ${T("suelto")}. Los que hacen falta están nombrados en la lista Tramo por tramo.`, si: "Si querés, sumá al mismo tiempo:", junto: "Se cursa junto con:", optativo: "optativo", recomendado: "recomendado", paso: "Paso", ninguna: "ninguno, se puede empezar ya.", noHacen: "No hacen falta:", saltea: { sugerido: "Conviene hacerlo, pero podés saltearlo: ningún otro tramo lo exige.", suelto: "Podés saltearlo: ningún otro tramo lo exige.", aparte: "Podés saltearlo: no frena a ningún otro tramo." } };
+    ? { necesita: "Needs:", ayuda: "It helps to have done:", habilita: "Unlocks:", todas: "all previous stages.", corto: "Requires all previous stages", con: "Requires 5 stages", menos: `Requires all stages except ${lista("sugerido", "aparte", "suelto")}, and ${T("libre")}. The required ones are named in the Stage by stage list.`, si: "If you like, take at the same time:", junto: "Taken together with:", optativo: "optional", recomendado: "recommended", paso: "Step", ninguna: "none, you can start right away.", noHacen: "Not required:", saltea: "You can skip it: no other stage requires it.", conviene: "Worth taking, but you can skip it: no other stage requires it." }
+    : { necesita: "Necesita:", ayuda: "Ayuda haber hecho:", habilita: "Habilita:", todas: "todos los tramos anteriores.", corto: "Requiere todos los tramos anteriores", con: "Requiere 5 tramos", menos: `Requiere todos los tramos menos ${lista("sugerido", "aparte", "suelto")}, y ${T("libre")}. Los que hacen falta están nombrados en la lista Tramo por tramo.`, si: "Si querés, sumá al mismo tiempo:", junto: "Se cursa junto con:", optativo: "optativo", recomendado: "recomendado", paso: "Paso", ninguna: "ninguno, se puede empezar ya.", noHacen: "No hacen falta:", saltea: "Podés saltearlo: ningún otro tramo lo exige.", conviene: "Conviene hacerlo, pero podés saltearlo: ningún otro tramo lo exige." };
 
   await version(page, "opciones-con");
-  const con = await mapa(), exigidos = ["inicio", "junto", "medio", "despues"];
+  const con = await mapa(), exigidos = ["inicio", "junto", "medio", "solo", "despues"], opt = (id) => `${T(id)} (${X.optativo})`;
   assert.deepEqual(con.final, [["cierre", X.con, `${T("cierre")}. ${X.menos}`]], `${caso}: el final no dice «todos»`);
-  assert.deepEqual(con.rel.cierre, [`${X.noHacen} ${T("sugerido")} (${X.recomendado}), ${T("aparte")} (${X.optativo}), ${T("suelto")} (${X.optativo}).`, `${X.necesita} ${lista(...exigidos)}`], `${caso}: la lista dice primero lo que no hace falta`);
-  assert.deepEqual(con.enlaces, [["sugerido", "aparte", "suelto"], exigidos], `${caso}: con enlaces`);
-  assert.deepEqual(Object.fromEntries(Object.entries(con.etiquetas).map(([id, [a, b]]) => [id, [a, b]])), { sugerido: [X.recomendado, X.recomendado], aparte: [X.optativo, X.optativo], suelto: [X.optativo, X.optativo] }, `${caso}: las etiquetas`);
+  assert.deepEqual(con.rel.cierre, [`${X.noHacen} ${T("sugerido")} (${X.recomendado}), ${["aparte", "suelto", "libre"].map(opt).join(", ")}.`, `${X.necesita} ${lista(...exigidos)}`], `${caso}: la lista dice primero lo que no hace falta`);
+  assert.deepEqual(con.enlaces, [["sugerido", "aparte", "suelto", "libre"], exigidos], `${caso}: con enlaces`);
+  assert.deepEqual(Object.fromEntries(Object.entries(con.etiquetas).map(([id, [a, b]]) => [id, [a, b]])), { sugerido: [X.recomendado, X.recomendado], aparte: [X.optativo, X.optativo], suelto: [X.optativo, X.optativo], libre: [X.optativo, X.optativo] }, `${caso}: las etiquetas`);
   assert.ok(con.etiquetas.aparte[2].startsWith(`${T("aparte")} (${X.optativo}). ${X.paso} 2.`), con.etiquetas.aparte[2]);
-  assert.deepEqual(con.rel.sugerido, [`${X.necesita} ${X.ninguna}`, X.saltea.sugerido], `${caso}: no habilita nada`);
-  assert.deepEqual(con.rel.suelto, [`${X.necesita} ${T("inicio")}`, X.saltea.suelto], `${caso}: tampoco uno que pide a otro`);
+  assert.deepEqual(con.rel.sugerido, [`${X.necesita} ${X.ninguna}`, X.conviene], `${caso}: no habilita nada`);
+  assert.deepEqual(con.rel.suelto, [`${X.necesita} ${T("inicio")}`, X.saltea], `${caso}: tampoco uno que pide a otro`);
   assert.deepEqual(con.rel.junto, [`${X.necesita} ${T("inicio")}`, `${X.habilita} ${T("cierre")}`, `${X.si} ${T("aparte")} (${X.optativo})`]);
-  // «medio» lo nombra entre lo que pide, y no lo espera: no se dice que nadie lo exige, ni que lo habilita.
-  assert.deepEqual(con.rel.aparte, [`${X.necesita} ${T("inicio")}`, X.saltea.aparte], `${caso}: sin la frase de vuelta`);
-  assert.deepEqual(con.rel.medio, [`${X.necesita} ${T("aparte")} (${X.optativo})`, `${X.habilita} ${T("despues")}`]);
+  // «medio» pide a «aparte», y «solo», a «libre»: no los esperan. Necesitan lo que piden esos dos, y el optativo va aparte.
+  assert.deepEqual([con.rel.aparte, con.rel.libre], [[`${X.necesita} ${T("inicio")}`, `${X.ayuda} ${opt("suelto")}`, X.saltea], [`${X.necesita} ${X.ninguna}`, X.saltea]], `${caso}: el optativo que pide otro, igual que los demás`);
+  assert.deepEqual(con.rel.medio, [`${X.necesita} ${T("inicio")}`, `${X.ayuda} ${opt("aparte")}`, `${X.habilita} ${T("despues")}`], `${caso}: lo que pide el optativo, en su lugar`);
+  assert.deepEqual(con.rel.solo, [`${X.necesita} ${X.ninguna}`, `${X.ayuda} ${opt("libre")}`, `${X.habilita} ${T("cierre")}`], `${caso}: el optativo no pide nada`);
+  assert.deepEqual([con.enlacesDe.medio, con.enlacesDe.solo], [[["inicio"], ["aparte"], ["despues"]], [[], ["libre"], ["cierre"]]], `${caso}: con enlaces`);
+  assert.equal(con.rel.inicio[1], `${X.habilita} ${lista("aparte", "suelto", "junto", "medio")}`, `${caso}: y lo habilita el que se necesita`);
   assert.equal(con.juntas, 0);
 
   const D = "disponible", B = "bloqueada", A = "aprobada";
-  assert.deepEqual(await estados(), { inicio: D, sugerido: D, aparte: B, suelto: B, junto: B, medio: B, despues: B, cierre: B }, `${caso}: al empezar`);
+  assert.deepEqual(await estados(), { inicio: D, sugerido: D, aparte: B, suelto: B, libre: D, junto: B, medio: B, solo: D, despues: B, cierre: B }, `${caso}: al empezar`);
   // Con lo que se exige alcanza, también donde el optativo está en el medio.
   await hacer("inicio/01");
-  assert.deepEqual(await estados(), { inicio: A, sugerido: D, aparte: D, suelto: D, junto: D, medio: D, despues: B, cierre: B }, `${caso}: «medio» no espera al optativo ni al recomendado`);
-  await hacer("junto/01", "medio/01", "despues/01");
-  assert.deepEqual(await estados(), { inicio: A, sugerido: D, aparte: D, suelto: D, junto: A, medio: A, despues: A, cierre: D }, `${caso}: el final, sin los que no se exigen`);
+  assert.deepEqual(await estados(), { inicio: A, sugerido: D, aparte: D, suelto: D, libre: D, junto: D, medio: D, solo: D, despues: B, cierre: B }, `${caso}: «medio» no espera al optativo ni al recomendado`);
+  await hacer("junto/01", "medio/01", "solo/01", "despues/01");
+  assert.deepEqual(await estados(), { inicio: A, sugerido: D, aparte: D, suelto: D, libre: D, junto: A, medio: A, solo: A, despues: A, cierre: D }, `${caso}: el final, sin los que no se exigen`);
 
   // Apagado, todo como siempre: el final pide a todos y el campo no se ve.
   await version(page, "opciones-sin");
@@ -101,13 +108,14 @@ export async function probarOptativos({ abrir, ir, version, en, caso }) {
   assert.deepEqual([sin.final, sin.rel.cierre, sin.etiquetas, sin.juntas], [[["cierre", X.corto, `${T("cierre")}. ${X.corto}.`]], [`${X.necesita} ${X.todas}`], {}, 1], `${caso}: apagado`);
   assert.equal(sin.rel.junto[2], `${X.junto} ${T("aparte")}`);
   assert.deepEqual([sin.rel.suelto, sin.rel.aparte.slice(0, 2)], [[`${X.necesita} ${T("inicio")}`, `${X.habilita} ${T("cierre")}`], [`${X.necesita} ${lista("inicio", "sugerido")}`, `${X.habilita} ${T("medio")}`]], `${caso}: apagado, sin las frases`);
-  assert.deepEqual(await estados(), { inicio: A, sugerido: D, aparte: B, suelto: D, junto: A, medio: A, despues: A, cierre: B }, `${caso}: apagado, el final vuelve a esperarlos`);
+  assert.deepEqual([sin.rel.medio, sin.rel.solo], [[`${X.necesita} ${T("aparte")}`, `${X.habilita} ${T("despues")}`], [`${X.necesita} ${T("libre")}`, `${X.habilita} ${T("cierre")}`]], `${caso}: apagado, los dos se piden`);
+  assert.deepEqual(await estados(), { inicio: A, sugerido: D, aparte: B, suelto: D, libre: D, junto: A, medio: A, solo: A, despues: A, cierre: B }, `${caso}: apagado, el final vuelve a esperarlos`);
 
   // El aprobado propio de los dos: el recomendado, con su clase esencial; el optativo, recién con todas. Quedan al apagar y al prender.
   await version(page, "opciones-con");
   await hacer("sugerido/01", "aparte/01");
   assert.deepEqual(Object.entries(await estados()).filter(([id]) => ["sugerido", "aparte"].includes(id)), [["sugerido", A], ["aparte", "en-curso"]], `${caso}: el optativo, a medias`);
-  await hacer("aparte/02", "suelto/01");
+  await hacer("aparte/02", "suelto/01", "libre/01");
   const aprobado = Object.fromEntries([...TODOS.map((id) => [id, A]), ["cierre", D]]);
   for (const cual of ["opciones-con", "opciones-sin", "opciones-con"]) {
     await version(page, cual);

@@ -381,5 +381,5 @@ test("el camino ficticio con un tramo optativo y uno recomendado vale prendido s
   t.after(() => rmSync(tmp, { recursive: true }));
   const errores = (declara, niveles) => validarContenido(caminoConOptativos(join(tmp, `${declara}`), declara), undefined, [], true, { niveles }).errores;
   assert.deepEqual([errores(true, true), errores(true, false), errores(false, false)], [[], [], []]);
-  assert.deepEqual(errores(false, true).map((e) => /: con los niveles prendidos (\w+) deja de ser parte .*"con_niveles": "(\w+)"$/.exec(e)?.slice(1)), [["sugerido", "recomendado"], ["aparte", "optativo"], ["suelto", "optativo"]]);
+  assert.deepEqual(errores(false, true).map((e) => /: con los niveles prendidos (\w+) deja de ser parte .*"con_niveles": "(\w+)"$/.exec(e)?.slice(1)), [["sugerido", "recomendado"], ["aparte", "optativo"], ["suelto", "optativo"], ["libre", "optativo"]]);
 });

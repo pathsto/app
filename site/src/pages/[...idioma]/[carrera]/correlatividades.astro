@@ -42,14 +42,22 @@ const conNivel = (n: Nodo) => (n.conNiveles ? `${n.titulo} (${t(`correl.${n.conN
 const noPide = grafo.nodos.filter((n) => n.conNiveles);
 const pideTodos = !noPide.length;
 const menos = noPide.length > 1 ? t("correl.menosVarios", { lista: noPide.slice(0, -1).map((n) => n.titulo).join(", "), ultimo: noPide.at(-1)!.titulo }) : noPide[0]?.titulo;
-// Uno de esos puede figurar en lo que pide otro, que igual no lo espera (avance.ts). Entonces no se dice que nadie lo exige.
-const saltea = (n: Nodo) => t(`correl.saltea${n.conNiveles === "optativo" ? "Optativo" : "Recomendado"}${carrera.materias.some((m) => m.requiere.includes(n.id)) ? "Pedido" : ""}`);
+// Uno de esos puede figurar en lo que pide otro, que igual no lo espera: necesita, en su lugar, lo que pide ese (avance.ts). Va aparte, en ayuda.
+const ayuda = (n: Nodo) => n.requiere.filter((id) => porId.get(id)!.conNiveles);
+const necesita = (n: Nodo, vistos = new Set<string>()): string[] =>
+  [...new Set(n.requiere.flatMap((id) => {
+    if (!porId.get(id)!.conNiveles) return [id];
+    if (vistos.has(id)) return [];
+    vistos.add(id);
+    return necesita(porId.get(id)!, vistos);
+  }))];
 const etiqueta = (n: Nodo) =>
   n.final
     ? pideTodos ? t("correl.etiquetaFinal", { t: n.titulo }) : t("correl.etiquetaFinalCon", { t: n.titulo, lista: menos, donde: t("correl.lista") })
     : t("correl.etiqueta", { t: conNivel(n), n: n.paso, estado: t(n.conContenido ? "correl.tienePrograma" : "correl.planificadaSin") });
-// Habilita: lo que se abre al aprobarla; si no abre otra, el proyecto final. Una que no se exige no abre nada: en su lugar va saltea.
-const habilita = (n: Nodo) => (n.conNiveles ? [] : n.habilita.length ? n.habilita : grafo.final && !n.final ? [grafo.final.id] : []);
+// Habilita: lo que se abre al aprobarla; si no abre otra, el proyecto final. Una que no se exige no abre nada: en su lugar dice que se puede saltear.
+const abre = (n: Nodo) => (pideTodos ? n.habilita : carrera.materias.map((m) => m.id).filter((id) => id !== grafo.final?.id && necesita(porId.get(id)!).includes(n.id)));
+const habilita = (n: Nodo) => (n.conNiveles ? [] : abre(n).length ? abre(n) : grafo.final && !n.final ? [grafo.final.id] : []);
 
 const LINEA = 15;
 const primerRenglon = (n: Nodo) => {
@@ -204,16 +212,27 @@ const primerRenglon = (n: Nodo) => {
                       )}
                       <p class="rel">
                         <strong>{t("correl.necesita")}</strong>{" "}
-                        {n.requiere.length === 0
+                        {necesita(n).length === 0
                           ? t("correl.ninguna")
-                          : n.requiere.map((id, i) => (
+                          : necesita(n).map((id, i) => (
                               <>
                                 {i > 0 && ", "}
-                                <a href={href(porId.get(id)!)}>{titulo(id)}</a>{porId.get(id)!.conNiveles && ` (${t(`correl.${porId.get(id)!.conNiveles}`)})`}
+                                <a href={href(porId.get(id)!)}>{titulo(id)}</a>
                               </>
                             ))}
                       </p>
-                      {n.conNiveles && <p class="rel">{saltea(n)}</p>}
+                      {ayuda(n).length > 0 && (
+                        <p class="rel">
+                          <strong>{t("correl.ayudaHaber")}</strong>{" "}
+                          {ayuda(n).map((id, i) => (
+                            <>
+                              {i > 0 && ", "}
+                              <a href={href(porId.get(id)!)}>{titulo(id)}</a>{` (${t(`correl.${porId.get(id)!.conNiveles}`)})`}
+                            </>
+                          ))}
+                        </p>
+                      )}
+                      {n.conNiveles && <p class="rel">{t(n.conNiveles === "optativo" ? "correl.salteaOptativo" : "correl.salteaRecomendado")}</p>}
                       {(pideTodos || habilita(n).length > 0) && (
                         <p class="rel">
                           <strong>{t("correl.habilita")}</strong>{" "}

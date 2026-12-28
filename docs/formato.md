@@ -160,7 +160,7 @@ Tiene que estar también en `tramo.en.json`, con el mismo nombre. Si está en un
 
 - El validador da error si falta, si el tramo no es ninguno de esos dos casos, si el valor es el del otro o si nadie lo pide tampoco con los niveles apagados. Vale igual para todos los tramos: no hay excepciones por nombre.
 - Lo decide cada camino: en `base.json` es un error. No se traduce, así que en `camino.en.json` no va.
-- No frena a ningún otro, tampoco por medio de uno que sí se exige: ese pide, en su lugar, lo que pide el optativo.
+- No frena a ningún otro, tampoco por medio de uno que sí se exige: ese pide, en su lugar, lo que pide el optativo. En «Tramo por tramo», «Necesita» dice eso mismo, y el optativo va debajo, en «Ayuda haber hecho».
 - Su propio aprobado no cambia: con su evaluación o, si no tiene, al terminar las clases que pide.
 - El proyecto final es el que pide todos los demás, sin contar estos. El mapa les pone su etiqueta y, en el proyecto final, nombra los tramos que pide. Si uno se cursa junto con otro (`junto_con`), lo dice como una opción.
 - Con los niveles apagados no se mira en ningún lado, tampoco para saber cuál es el proyecto final.

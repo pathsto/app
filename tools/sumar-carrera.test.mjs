@@ -194,6 +194,25 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     assert.match(clase1En, /<strong>Before you start:<\/strong> Open a terminal/);
     assert.match(clase1En, /What you(&#39;|')ll understand[\s\S]*What you can build to show you(&#39;|')ve got it[\s\S]*How to check it works:/, "en inglés, con su traducción");
     assert.match(pagina("en/ejemplo/tramos/contar/03"), /Before you start:<\/strong> “<a href="\/en\/ejemplo\/tramos\/contar\/01\/">Counting lines: an example class<\/a>” \(what wc -l counts/);
+    // Los campos de un renglón, con formato y con el HTML como está escrito (site/src/lib/en-linea.ts), en los dos idiomas.
+    for (const [ruta, dice, practica] of [["", "uno dice", "Práctica: dibujar"], ["en/", "one says", "Practice: drawing"]]) {
+      const clase = pagina(`${ruta}ejemplo/tramos/contar/03`);
+      const previa = /<p class="gufa-consigna">([^]*?)<\/p>/.exec(clase)[1];
+      assert.match(previa, /<code>lista\.txt<\/code>/);
+      assert.ok(previa.includes(`${dice} &lt;b&gt;dos&lt;/b&gt;`) && previa.includes("/proc/&lt;PID&gt; &amp;amp; https://ejemplo.invalid/."), previa);
+      const opciones = [...clase.matchAll(/<label>\s*<input type="radio"[^>]*>([^]*?)<\/label>/g)].map((m) => m[1]);
+      assert.ok(opciones.some((o) => /<code>renglones - 1<\/code>: <code>a<\/code> --\w+--(?:>|&gt;) <code>b<\/code>/.test(o)), opciones.join("\n"));
+      assert.ok(opciones.some((o) => o.includes("&lt;button&gt;x&lt;/button&gt;&lt;img src=x onerror=window.inyectado=1&gt;")), opciones.join("\n"));
+      for (const o of opciones) assert.doesNotMatch(o, /`|<(?:a|button|input|label|b|img)\b/, "una opción con comillas invertidas o con otro control adentro");
+      assert.ok(clase.includes(`data-titulo="${practica} lista.txt"`), "lo que escribe el navegador va sin formato");
+    }
+    // El enunciado de «Antes de leer, decidí», que trae a propósito HTML: en su tarjeta y en la portada del tramo.
+    for (const [ruta, dice] of [["", "&lt;b&gt;nada&lt;/b&gt;"], ["en/", "&lt;b&gt;nothing&lt;/b&gt;"]]) {
+      const enunciado = /<h2 id="decision-titulo"[^>]*>([^]*?)<\/h2>/.exec(pagina(`${ruta}ejemplo/tramos/contar/01`))[1];
+      assert.ok(enunciado.includes(dice) && enunciado.includes("<code>uno</code>"), enunciado);
+      const caso = /<span class="gufa-casos-antes">[^]*?<\/p>/.exec(pagina(`${ruta}ejemplo/tramos/contar`))?.[0] ?? "";
+      assert.ok(caso.includes(dice) && caso.includes("<code>uno</code>"), caso);
+    }
     // Un tramo en el formato de antes, sin las tres preguntas, muestra lo que se puede armar: los objetivos de sus clases.
     assert.match(pagina("huerta/tramos/regar"), /data-pregunta="entender"><summary>Al terminar vas a poder<\/summary><ul><li>Estimar cuánta agua lleva una maceta/);
 

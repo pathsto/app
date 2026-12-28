@@ -1,12 +1,12 @@
 {
-  "original": "3edfa0c6f565",
+  "original": "d2316a622fe0",
   "titulo": "Figures, formulas and diagrams: a test class",
   "objetivos": ["Test how an image, a formula and a diagram look in a class"],
   "pasos": {
-    "previa": { "titulo": "Before reading", "texto": "If a file has three lines, how many line breaks does it have?" },
+    "previa": { "titulo": "Before reading", "texto": "If `lista.txt` has three lines and one says <b>dos</b>, how many line breaks does it have? Look at /proc/<PID> &amp; https://ejemplo.invalid/." },
     "lectura": { "titulo": "Reading" },
-    "practica": { "titulo": "Practice: drawing" },
-    "error": { "titulo": "Planted error", "pista": "Look at the formula with a one-line file." },
+    "practica": { "titulo": "Practice: drawing `lista.txt`" },
+    "error": { "titulo": "Planted error", "pista": "Look at the formula with `uno.txt`, a file with *only one* line." },
     "autoevaluacion": { "titulo": "Self-assessment" },
     "entrega": { "titulo": "Submission" }
   }

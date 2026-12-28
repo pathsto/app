@@ -51,6 +51,7 @@ import { reposDelBuild } from "./pie.mjs";
 import { huella, repartir, repetidas } from "./partes.mjs";
 import { HOSTILES } from "./hostiles.mjs";
 import { servidor } from "./servidor.mjs";
+import { comprobarEncaje, desplazar, llenarTarjeta, observar } from "./desplazamiento.mjs";
 import { jsonEnScript } from "../site/src/lib/json-en-script.ts";
 import { juntarDatos, TOPE_TROZO_KB } from "../site/src/lib/datos-avance.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
@@ -4577,15 +4578,13 @@ async function probarFeed(ruta) {
     assert.deepEqual(despues, [], `contestadas, tarjetas que no entran: ${JSON.stringify(despues)}`);
     // Un gesto fuerte avanza una tarjeta: desde la primera, un desplazamiento de tres pantallas de una vez (el gesto de
     // Chromium que imita la rueda o el trackpad; el del dedo no anda en el navegador sin pantalla) deja la segunda arriba.
-    await page.evaluate(() => document.querySelector(".cap-mazo .cap-tarjeta").scrollIntoView({ block: "start" }));
-    await page.waitForTimeout(300);
+    await desplazar(page, () => page.evaluate(() => document.querySelector(".cap-mazo .cap-tarjeta").scrollIntoView({ block: "start" })));
     await page.evaluate(() => {
       const lista = [...document.querySelectorAll(".cap-mazo .cap-tarjeta")].filter((t) => t.offsetParent !== null);
       lista[1].dataset.prueba = "siguiente";
     });
     const cdp = await contexto.newCDPSession(page);
-    await cdp.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -3 * 844, speed: 6000, gestureSourceType: "mouse" });
-    await page.waitForTimeout(1500);
+    await desplazar(page, () => cdp.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -3 * 844, speed: 6000, gestureSourceType: "mouse" }));
     const quedo = await page.evaluate(() => {
       const hilo = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
       const arriba = [...document.querySelectorAll(".cap-mazo .cap-tarjeta")].find((t) => t.offsetParent !== null && Math.abs(t.getBoundingClientRect().top - hilo) < 4);
@@ -4619,42 +4618,24 @@ async function probarEncajeEn(ruta, ancho, alto, movimiento) {
   try {
     await page.goto(base + ruta, { waitUntil: "load" });
     await avanceDibujado(page);
-    // Llena la última tarjeta de texto, que está fuera de la pantalla y con la animación de entrada sin empezar.
-    const llenar = (deMas) =>
-      page.evaluate((deMas) => {
-        const tarjeta = [...document.querySelectorAll(".cap-mazo .cap-tarjeta[data-texto]")].at(-1);
-        const relleno = tarjeta.querySelector("[data-relleno]") ?? tarjeta.querySelector(".cap-texto").appendChild(Object.assign(document.createElement("div"), { style: "margin: 0" }));
-        relleno.dataset.relleno = "";
-        relleno.style.height = "0";
-        const disponible = tarjeta.offsetHeight;
-        tarjeta.style.minHeight = "0";
-        const falta = disponible - tarjeta.offsetHeight;
-        tarjeta.style.minHeight = "";
-        relleno.style.height = `${falta + deMas}px`;
-        dispatchEvent(new Event("resize"));
-        return { alto: tarjeta.offsetHeight - disponible, suave: "snapLibre" in document.documentElement.dataset };
-      }, deMas);
-    assert.deepEqual(await llenar(0), { alto: 0, suave: false }, "una tarjeta que entra justo no afloja el encaje");
-    await page.evaluate(() => document.querySelector(".cap-mazo .cap-tarjeta").scrollIntoView({ block: "start", behavior: "instant" }));
-    await page.waitForTimeout(300);
+    const llena = await llenarTarjeta(page, 0);
+    assert.equal(llena.alto, 0, "la tarjeta llena llega justo al borde");
+    await desplazar(page, () => page.evaluate(() => document.querySelector(".cap-mazo .cap-tarjeta").scrollIntoView({ block: "start", behavior: "instant" })));
     const cdp = await contexto.newCDPSession(page);
     const dedo = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: ancho / 2, y }] });
-    const desde = await page.evaluate(() => scrollY);
+    const mirada = await observar(page);
     await dedo("touchStart", alto * 0.85);
     for (let i = 1; i <= 20; i++) {
       await dedo("touchMove", alto * 0.85 - (i * 335) / 20);
       await page.waitForTimeout(16);
     }
     await page.waitForTimeout(150); // Quieto antes de soltar: sin impulso.
-    assert.ok((await page.evaluate(() => scrollY)) - desde > 200, "el dedo no arrastró la página");
+    assert.ok(await mirada.corrio(200), "el dedo no arrastró la página");
     await dedo("touchEnd");
-    await page.waitForTimeout(1200);
-    const corrida = await page.evaluate(() => {
-      const hilo = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
-      return Math.min(...[...document.querySelectorAll(".cap-mazo .cap-tarjeta")].filter((t) => t.offsetParent !== null).map((t) => Math.abs(Math.round(t.getBoundingClientRect().top - hilo))));
-    });
-    assert.ok(corrida < 4, `al soltar, la pantalla quedó entre dos tarjetas (a ${corrida}px de la más cercana)`);
-    assert.deepEqual(await llenar(40), { alto: 40, suave: true }, "una tarjeta que no entra sí afloja el encaje");
+    await mirada.quieta();
+    await comprobarEncaje(page);
+    assert.equal(llena.suave, false, "una tarjeta que entra justo no afloja el encaje");
+    assert.deepEqual(await llenarTarjeta(page, 40), { alto: 40, suave: true }, "una tarjeta que no entra sí afloja el encaje");
     console.log(`ok ${ruta} (${cuando}: arrastrar con el dedo deja una tarjeta entera)`);
   } catch (e) {
     fallas.push(`${ruta} (${cuando})`);
@@ -4662,31 +4643,6 @@ async function probarEncajeEn(ruta, ancho, alto, movimiento) {
   } finally {
     await contexto.close();
   }
-}
-
-/**
- * Espera a que la página termine de desplazarse: primero a que empiece (hasta 2 segundos, por si ya estaba donde iba) y
- * después a que scrollY quede igual durante 300 ms seguidos (como mucho, 10 segundos en total).
- */
-async function quieto(page, desde) {
-  await page.evaluate(
-    (inicial) =>
-      new Promise((listo) => {
-        const empezo = Date.now();
-        let antes = scrollY;
-        let igual = 0;
-        let movio = scrollY !== inicial;
-        const mirar = () => {
-          movio ||= scrollY !== inicial || Date.now() - empezo > 2000;
-          igual = movio && scrollY === antes ? igual + 1 : 0;
-          antes = scrollY;
-          if (igual >= 6 || Date.now() - empezo > 10_000) listo();
-          else setTimeout(mirar, 50);
-        };
-        setTimeout(mirar, 50);
-      }),
-    desde,
-  );
 }
 
 /**
@@ -4849,24 +4805,18 @@ async function probarPlegado(ruta) {
     }
     // La tecla Fin, desde arriba: al final de la página, sin plegar nada en el camino.
     // El desplazamiento suave de una página larga (en inglés, más) puede seguir en marcha un rato: se mide cuando para.
-    const desde = await page.evaluate(() => scrollY);
-    await page.locator("body").press("End");
-    await quieto(page, desde);
+    await desplazar(page, () => page.locator("body").press("End"));
     const fin = await page.evaluate(() => ({ y: Math.ceil(scrollY), alto: innerHeight, total: document.documentElement.scrollHeight }));
     assert.ok(fin.y + fin.alto >= fin.total - 2, `la tecla Fin llega al final de la página (scrollY ${fin.y}, innerHeight ${fin.alto}, scrollHeight ${fin.total})`);
     assert.deepEqual(await plegadas(), [], "la tecla Fin no pliega los textos que cruza");
-    const abajo = await page.evaluate(() => scrollY);
-    await page.locator("body").press("Home");
-    await quieto(page, abajo);
+    await desplazar(page, () => page.locator("body").press("Home"));
     // Contestada la primera, un gesto fuerte desde su última pregunta deja la siguiente sin plegar, en su texto.
     const primera = capsulas.nth(0);
     const segunda = capsulas.nth(1);
     await contestarTarjeta(primera);
-    await primera.locator("[data-pregunta-tarjeta]").last().evaluate((t) => t.scrollIntoView({ block: "start" }));
-    await page.waitForTimeout(500);
+    await desplazar(page, () => primera.locator("[data-pregunta-tarjeta]").last().evaluate((t) => t.scrollIntoView({ block: "start" })));
     const cdp = await contexto.newCDPSession(page);
-    await cdp.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -4 * 844, speed: 8000, gestureSourceType: "mouse" });
-    await page.waitForTimeout(1500);
+    await desplazar(page, () => cdp.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -4 * 844, speed: 8000, gestureSourceType: "mouse" }));
     assert.deepEqual(await plegadas(), [], "un gesto fuerte no pliega el texto de la cápsula siguiente");
     assert.equal(await segunda.getAttribute("data-fase"), "leyendo");
     const arriba = await page.evaluate(() => {
@@ -4876,11 +4826,9 @@ async function probarPlegado(ruta) {
     });
     assert.equal(arriba, `${await segunda.getAttribute("id")} texto`, "aterriza en el texto de la siguiente, no en su pregunta");
     // Leyendo de a una: parado en la última tarjeta de texto y después en la primera pregunta, el texto se pliega.
-    await segunda.locator("[data-ya]").evaluate((x) => x.closest(".cap-tarjeta").scrollIntoView({ block: "start" }));
-    await page.waitForTimeout(600);
+    await desplazar(page, () => segunda.locator("[data-ya]").evaluate((x) => x.closest(".cap-tarjeta").scrollIntoView({ block: "start" })));
     assert.deepEqual(await plegadas(), [], "en la última tarjeta de texto, todavía no se pliega");
-    await segunda.locator("[data-pregunta-tarjeta]").first().evaluate((x) => x.scrollIntoView({ block: "start" }));
-    await page.waitForTimeout(600);
+    await desplazar(page, () => segunda.locator("[data-pregunta-tarjeta]").first().evaluate((x) => x.scrollIntoView({ block: "start" })));
     assert.equal(await segunda.getAttribute("data-fase"), "preguntas", "al pararse en la pregunta después de leer, el texto se pliega");
     assert.deepEqual(errores, []);
     console.log(`ok ${ruta} (plegado: ni un gesto fuerte ni la tecla Fin pliegan texto sin leer)`);

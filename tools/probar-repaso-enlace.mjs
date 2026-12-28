@@ -7,6 +7,7 @@ import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, resolve } from "node:path";
 import { chromium, webkit } from "playwright";
+import { desplazar } from "./desplazamiento.mjs";
 
 const DIST = resolve(process.argv[2]);
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };
@@ -130,8 +131,7 @@ try {
           [CONTINUA, [], "pedido/#c-02", "c-02", -300],
         ]) {
           await abrir(inicio, leidas, resto);
-          await llevar(id, y)();
-          await page.waitForTimeout(500); // en el mazo, la tarjeta termina de acomodarse
+          await desplazar(page, llevar(id, y)); // en el mazo, la tarjeta termina de acomodarse
           const antes = await top(id);
           await recargar(undefined, leidas.length > 0);
           const ahora = await top(id);

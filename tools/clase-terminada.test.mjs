@@ -170,6 +170,10 @@ test("con el reloj atrasado, un paso nuevo hecho antes de que se registre su cam
       assert.ok(!conserva(mixto.e, mixto.marcas, [todos.at(-1)]), `${caso}, no la había terminado, atrasado ${atraso} ms`);
     }
   }
+  // El primero no se registró nunca (--sin-el-anterior), y el segundo sí: ya no queda ninguno pendiente, y la fecha es la del reloj.
+  const segundo = [DOS[1]], sinPiso = pisoSinRegistrar(pasos([...NUEVOS, "extra"]), segundo, new Date(OTRO));
+  assert.equal(sinPiso, undefined);
+  assert.equal(fechaAlCompletar(segundo, new Date(en(OTRO, 60_000)), sinPiso), en(OTRO, 60_000));
   // Con todo registrado, o sin pasos agregados, no hay piso.
   assert.deepEqual([pisoSinRegistrar(pasos(NUEVOS), CAMBIOS, new Date(CORTE)), pisoSinRegistrar(pasos([]), [], new Date(CORTE)), pisoSinRegistrar(pasos([...NUEVOS, "extra"]), CAMBIOS, new Date(OTRO))], [undefined, undefined, en(OTRO, 1_800_000)]);
 });

@@ -351,7 +351,13 @@ La pregunta previa, las opciones de un chequeo, los títulos de los pasos, la pi
 
 ## Los demás textos de un JSON
 
-El enunciado, la explicación y la respuesta modelo de una pregunta, el verdadero o falso y las preguntas de una cápsula llevan Markdown completo, con párrafos, listas, tablas, código y enlaces, pero no HTML: `<reforzada>` y `&lt;` se leen como están escritos. El enunciado de una afirmación y el de una cápsula van en una línea, sin párrafos ni listas. Las opciones de una cápsula llevan el mismo formato en la línea (`_cursiva_`, `__negrita__`, `~tachado~`, `\*`…), sin enlaces, porque van adentro de un botón de opción: de `[texto](dirección)` queda el texto. Es `site/src/lib/datos-md.ts`. En los archivos `.md` (lecturas, consignas) el HTML sigue andando.
+Los convierte `site/src/lib/datos-md.ts`, según el campo:
+
+- **Markdown completo**, con párrafos, listas, tablas, código y enlaces: el enunciado, la explicación y la respuesta modelo de un chequeo; la explicación de una afirmación de verdadero o falso; la explicación y la respuesta modelo de una cápsula; y el enunciado y la explicación de las preguntas de un desafío con asistente.
+- **Formato en una línea**, con enlaces y sin párrafos ni listas: el enunciado de una afirmación de verdadero o falso, el de una cápsula y las opciones de las preguntas de un desafío con asistente.
+- **Formato en una línea, sin enlaces**: las opciones de una cápsula, porque van adentro de un botón de opción. De `[texto](dirección)` queda el texto.
+
+En los tres casos valen `_cursiva_`, `__negrita__`, `~tachado~` y `\*`, y el HTML se lee como está escrito: `<reforzada>`, `&lt;`. Las opciones del verdadero o falso (`Verdadero`, `Falso`, `No sé`) no llevan formato: se muestran tal cual. En los archivos `.md` (lecturas, consignas) el HTML sigue andando.
 
 ## Direcciones viejas
 

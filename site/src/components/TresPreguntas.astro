@@ -6,6 +6,7 @@
 // haya, con un rótulo que se lea bien: los objetivos (de la clase, o de las clases del tramo), que van en infinitivo, con
 // «Al terminar vas a poder».
 import type { Correlativa, TresPreguntas } from "../lib/contenido";
+import { enLinea } from "../lib/en-linea";
 import { traductor } from "../lib/textos";
 import SaberAntes from "./SaberAntes.astro";
 
@@ -39,7 +40,7 @@ const construir = p.construir;
       <summary>{rotuloEntender}</summary>
       <ul>
         {renglones.map((x) => (
-          <li class={x.class}>{x.texto}</li>
+          <li class={x.class} set:html={enLinea(x.texto)} />
         ))}
       </ul>
     </details>
@@ -51,10 +52,10 @@ const construir = p.construir;
       <summary>{t("preguntas.construir")}</summary>
       <ul>
         <li>
-          {construir.que}
+          <Fragment set:html={enLinea(construir.que)} />
           <br />
           <span class="gufa-comprobar">
-            <strong>{t("preguntas.comprobar")}</strong> {construir.comprobar}
+            <strong>{t("preguntas.comprobar")}</strong> <Fragment set:html={enLinea(construir.comprobar)} />
           </span>
         </li>
       </ul>

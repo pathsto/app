@@ -4,6 +4,7 @@
 // hechas las marca el navegador con el progreso guardado (src/lib/contenidos-cliente.ts). La arma src/lib/barra.ts al
 // armar el sitio. En compu es una columna angosta a la izquierda que se puede esconder (y lo recuerda); en celu, un
 // panel que abre el botón «Contenidos» de la navegación. Sin JS se ve la lista entera; al imprimir no sale.
+import { enLinea } from "../lib/en-linea";
 import { traductor } from "../lib/textos";
 import type { Contenidos } from "../lib/barra";
 
@@ -46,7 +47,7 @@ const rotuloOtros = c.desafios.length && c.evaluacion ? t("contenidos.desafiosYE
               {x.actual && pasos.length > 0 && (
                 <ol class="gufa-contenidos-pasos" aria-label={t("contenidos.pasos")}>
                   {pasos.map((p) => (
-                    <li><a href={`#${p.id}`}><span class="n">{p.numero ?? "·"}</span><span>{p.titulo}</span></a></li>
+                    <li><a href={`#${p.id}`}><span class="n">{p.numero ?? "·"}</span><span set:html={enLinea(p.titulo)} /></a></li>
                   ))}
                 </ol>
               )}

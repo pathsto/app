@@ -3,7 +3,8 @@
 // donde vuelve y en qué idioma quedó el texto. Nunca se inventa: sin una pregunta en el contenido, no hay decisión.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { preguntas, idiomaDeArchivo, carreras, materias, clase as leerClase, numero, mdLinea, urlEn, original, type Clase, type Pregunta } from "./contenido.ts";
+import { preguntas, idiomaDeArchivo, carreras, materias, clase as leerClase, numero, urlEn, original, type Clase, type Pregunta } from "./contenido.ts";
+import { enLinea, sinFormato } from "./en-linea.ts";
 import { elegirDecision, posicionDeDecision, quitarRotulo, PREFIJO } from "../../../tools/decision.mjs";
 
 export { PREFIJO, quitarRotulo };
@@ -50,6 +51,7 @@ export interface DecisionDelCatalogo {
   pregunta: string;
   /** El enunciado en HTML de una línea (sale del contenido, armado en el build). */
   enunciado: string;
+  /** Las opciones, sin formato: Mi avance las escribe como texto. */
   opciones: string[];
   /** La opción correcta (desde 0), para decir en Mi avance si lo elegido antes y lo respondido después lo era. */
   correcta: number;
@@ -77,8 +79,8 @@ export function catalogoDecisiones(idioma = original()): DecisionDelCatalogo[] {
           clase,
           id: d.id,
           pregunta: d.pregunta,
-          enunciado: mdLinea(quitarRotulo(d.enunciado)),
-          opciones: d.opciones,
+          enunciado: enLinea(quitarRotulo(d.enunciado)),
+          opciones: d.opciones.map(sinFormato),
           correcta: d.correcta,
           paso: d.paso.numero,
           materia: m.titulo,

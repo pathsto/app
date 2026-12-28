@@ -17,7 +17,7 @@ import { planSegun, preguntasSegun, requisitosSegun, sinNivel, tramoSegun } from
 import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { exigeClases } from "../../../tools/alcance-historico.mjs";
 import { programasHistoricos } from "../../../tools/programa-historico.mjs";
-import { reversionesDe } from "../../../tools/reversion.mjs";
+import { loRevertido } from "../../../tools/reversion.mjs";
 import { terminadosHistoricos } from "../../../tools/tramo-terminado.mjs";
 import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, huellaDeCaso, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
 import { archivosParaBajar, conAsistente, parEn, PREGUNTAS, TEXTOS_ASISTENTE } from "../../../tools/desafios.mjs";
@@ -1004,8 +1004,7 @@ const anterioresDe = (camino: string, tramo: string): { anteriores?: import("./c
  * niveles, también si tenía una de solo algunas clases (reversiones.ts).
  */
 const terminadosAntes = (c: Carrera, m: Materia): { terminados?: import("./terminado").TerminadoHistorico[]; revertidas?: import("./reversiones").Reversion[] } => {
-  const apagados = reversionesDe(c.id, m.id), revertidas = apagados.flatMap(({ armado, clases, optativas, evaluacion }) => (evaluacion ? [{ armado, clases, optativas, evaluacion }] : []));
-  const terminados = [...(terminadosHistoricos(c.id, m.id) ?? []), ...apagados.flatMap(({ armado, clases, programa, evaluacion }) => (evaluacion ? [] : [{ armado, clases, programa }]))];
+  const { terminados: alApagar, revertidas } = loRevertido(c.id, m.id), terminados = [...(terminadosHistoricos(c.id, m.id) ?? []), ...alApagar];
   return { ...(terminados.length ? { terminados } : {}), ...(revertidas.length ? { revertidas } : {}) };
 };
 

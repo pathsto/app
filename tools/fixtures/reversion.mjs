@@ -1,6 +1,7 @@
 // La parte de tools/probar-activacion.mjs de quien cumplió con los niveles prendidos entre dos dispositivos y los juntó, con la llave, cuando ya
 // estaban apagados (docs/formato.md, «Apagar los niveles de un camino»). Las fechas son inventadas: se ponen en lo guardado.
 import assert from "node:assert/strict";
+import { huellaDe } from "../reversion.mjs";
 
 /** Cuándo se armó el primer sitio con los niveles apagados. */
 export const CORTE = "2026-12-22T15:00:00.000Z";
@@ -9,7 +10,8 @@ const JUSTO_ANTES = "2026-12-22T14:59:59.999Z", DESPUES = "2026-12-24T15:00:00.0
 /** Lo que se pedía en «comun» de «prendido»: sin evaluación, o con una de la 1 y la 2. pasos: los ids de los de cualquier clase. */
 export function registroDeReversion(que, pasos) {
   const tramos = { sinEvaluacion: { clases: { 1: pasos, 2: pasos }, programa: [1, 2, 3], optativas: [3] }, parcial: { clases: { 4: pasos }, programa: [1, 2, 3, 4, 5], optativas: [3, 5], evaluacion: { clases: [1, 2] } } };
-  return { prendido: [{ desde: "2026-12-01T15:00:00.000Z", armado: CORTE, app: { de: "a".repeat(40), a: "b".repeat(40) }, repos: { "ejemplo/base": "c".repeat(40) }, tramos: { comun: tramos[que] } }] };
+  const entrada = { desde: "2026-12-01T15:00:00.000Z", armado: CORTE, app: { de: "a".repeat(40), a: "b".repeat(40) }, repos: { "ejemplo/base": "c".repeat(40) }, tramos: { comun: tramos[que] } };
+  return { prendido: [{ ...entrada, huella: huellaDe(entrada) }] };
 }
 
 /** deG: lo guardado por quien aprobó con los niveles prendidos, con la prueba y los dos casos. queda: mira el tramo y el que lo pide en las páginas. */
@@ -63,6 +65,16 @@ export async function probarReversion({ caso, abrir, ir, version, guardado, qued
     if (vale) await p.evaluate(([k, fecha]) => { const x = JSON.parse(localStorage.getItem(k)); x.intentos.push({ ...x.intentos[0], fecha, puntaje: 0, aprobado: false }); localStorage.setItem(k, JSON.stringify(x)); }, [PRUEBA, DESPUES]);
     await queda(p, ultimo, vale ? "aprobada" : "en-curso", vale ? "disponible" : "bloqueada", vale ? 0 : 1);
     assert.equal((await marcas(p, ESENCIAL))?.[0].fecha, vale ? JUSTO_ANTES : undefined);
+    await p.context().close();
+  }
+
+  // Lo recupera la primera página que se abra, sin pasar por Mi avance: el camino, una clase o Evaluarte.
+  for (const ruta of ["prendido/", "prendido/tramos/comun/01/", "prendido/tramos/comun/evaluarte/"]) {
+    const p = await dispositivo("parcial-revertida", { ...intentos(PRUEBA, [dia(19)], true), ...intentos(CASOS, [dia(18), dia(20)], true), ...clase(4, dia(21)) });
+    assert.equal(await marcas(p, ESENCIAL), null);
+    await ir(p, ruta);
+    await p.waitForFunction((k) => localStorage.getItem(k) !== null, ESENCIAL, { timeout: 15000 }).catch(() => assert.fail(`${caso}: ${ruta} no lo recupera`));
+    assert.equal((await marcas(p, ESENCIAL))[0].fecha, dia(21), `${caso}: ${ruta}`);
     await p.context().close();
   }
 

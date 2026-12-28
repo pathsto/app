@@ -10,10 +10,10 @@ import { marcasNuevas } from "../site/src/lib/aprobacion.ts";
 import { avanceDeCarrera } from "../site/src/lib/avance.ts";
 import { claveEsencial, combinadaLocal, guardarCombinada, guardarEsenciales } from "../site/src/lib/combinada.ts";
 import { juntar } from "../site/src/lib/llevar.ts";
-import { marcasDeReversiones } from "../site/src/lib/reversiones.ts";
+import { conSusAprobaciones, marcasDeReversiones } from "../site/src/lib/reversiones.ts";
 import { guardarRecuperado, guardarTerminado, terminadoQueVale } from "../site/src/lib/terminado.ts";
 import { datosDeHoy, marcasConVersiones } from "../site/src/lib/versiones.ts";
-import { conReversion, erroresDeReversiones, reversionesDe, tramoRevertido } from "./reversion.mjs";
+import { avisosDeCiclo, conReversion, erroresDeNombres, erroresDeReversiones, huellaDe, loRevertido, reversionesDe, tramoRevertido } from "./reversion.mjs";
 
 const guardado = new Map();
 beforeEach(() => {
@@ -124,6 +124,12 @@ test("no se supone nada de lo que no consta, y la fecha es la primera en que se 
   // Una aprobación guardada con una fecha posterior a la que dicen los intentos, y también de antes del corte.
   assert.deepEqual(con(tramo(), { ...hecho, aprobadas: [{ fecha: D(16), clases: CUBRE }] }).map((x) => x.fecha), [D(13)]);
   assert.deepEqual(con(tramo({ revertidas: [{ ...REVERSION, clases: { 5: [] } }] }), hecho), [], "un registro que no dice los pasos");
+  // Una aprobación que no dice qué clases eran, o que se lee con lo que cubría una evaluación que decía cubrir más, no dice que haya cumplido esta.
+  for (const mas of [{}, { clases: CUBRE, historica: true }]) assert.deepEqual(con(tramo(), { vf: [], intentos: [], aprobadas: [{ fecha: D(13), ...mas }] }), [], JSON.stringify(mas));
+  // Una guardada sin lo que preguntó, y con la misma fecha que sale de los intentos: vale la que lo dice.
+  const sin3 = { ...hecho, vf: [prueba(D(10), { midio: { ...MIDIO, clases: [1, 2, 4] } })], aprobadas: [{ fecha: D(13), clases: CUBRE }] };
+  assert.deepEqual(con(tramo(), sin3).map((x) => x.evaluadas), [[1, 2, 4]]);
+  assert.deepEqual(con(tramo({ evaluacion: undefined }), hecho), [], "si hoy no tiene evaluación, lo mira terminado.ts");
   // La evaluación que hay con esa versión cubre menos que la registrada: aprobarla no alcanza.
   const menos = [1, 2], suyo = (x) => ({ ...x, cubre: menos });
   assert.deepEqual(con(tramo({ evaluacion: regla([version("1", menos)]) }), { ...hecho, vf: hecho.vf.map(suyo), intentos: hecho.intentos.map(suyo) }), []);
@@ -166,10 +172,26 @@ test("si después la evaluación cambió, se mira con la versión que se pedía"
   assert.deepEqual(marcasDeReversiones(otra, () => ({ completos: PASOS, fechas: { leer: D(1), hacer: D(1) } }), { vf: [prueba(D(10))], intentos: [caso("A", D(11)), caso("A2", D(13))], aprobadas: [] }), []);
 });
 
-test("una clase para profundizar que cubre la evaluación no figura como evaluada, y una que se sumó después falta", () => {
-  const con3 = tramo({ revertidas: [{ ...REVERSION, optativas: [3, 6, 7] }] });
-  assert.equal(queda({}, con3), "aprobada");
-  assert.deepEqual(marca(), [{ fecha: D(13), evaluadas: [1, 2, 4], terminadas: [5], optativas: [3, 6, 7], cubria: CUBRE }]);
+test("se evaluó lo que dice la prueba con la que aprobó, aunque el nivel de una clase haya cambiado antes de apagar", () => {
+  const midio = (clases) => ({ ...MIDIO, clases }), rindio = (clases, mas) => conPruebas(prueba(D(10), { midio: midio(clases), ...mas }));
+  const con3 = tramo({ revertidas: [{ ...REVERSION, optativas: [3, 6, 7] }] }), sin3 = { fecha: D(13), evaluadas: [1, 2, 4], terminadas: [5], cubria: CUBRE };
+  // La 3 era para profundizar al rendir, y esencial al apagar.
+  assert.deepEqual([queda(rindio([1, 2, 4])), marca()], ["aprobada", [{ ...sin3, optativas: [6, 7] }]]);
+  // Quien ya tenía la marca que escribe la página con los niveles prendidos conserva esa sola.
+  poner({ ...TODO, ...rindio([1, 2, 4]) });
+  entrar(tramo(PRENDIDO));
+  const suya = marca();
+  entrar(tramo());
+  assert.deepEqual([marca(), suya], [suya, [{ ...sin3, optativas: [6, 7] }]]);
+  // Al revés, esencial al rendir y para profundizar al apagar: la preguntó.
+  assert.deepEqual([queda({}, con3), marca()], ["aprobada", [{ fecha: D(13), evaluadas: CUBRE, terminadas: [5], optativas: [6, 7] }]]);
+  assert.deepEqual([queda(rindio([1, 2, 4]), con3), marca()], ["aprobada", [{ ...sin3, optativas: [3, 6, 7] }]], "ni al rendir ni al apagar");
+  // Si la prueba no lo dice, no se da por preguntada la que era para profundizar.
+  const sinMarca = { ...conPruebas(prueba(D(10), { marca: false })), ...conCasos(caso("A", D(11), { marca: false }), caso("A2", D(13), { marca: false })) };
+  assert.deepEqual([queda(sinMarca, con3), marca()], ["aprobada", [{ ...sin3, optativas: [3, 6, 7] }]]);
+});
+
+test("una clase que se sumó después falta", () => {
   assert.equal(queda({}, tramo({ clasesEnPrograma: 8, clases: [...hasta(6), 8].map((n) => ({ id: `parte/${numero(n)}`, numero: n, pasos: 2 })) })), "en-curso", "la 8 no estaba");
 });
 
@@ -181,10 +203,43 @@ test("si todo lo que cubre la evaluación era para profundizar, también se recu
   const { sinPublicar: _, ...lo } = entero, m = tramo({ revertidas: [{ armado: CORTE, ...lo }] });
   juntos(m, conPruebas(prueba(D(10))), conCasos(caso("A", D(11)), caso("A2", D(13))), true, "todo el tramo");
   assert.deepEqual(marca(), [{ fecha: D(13), evaluadas: CUBRE, terminadas: [], optativas: [5, 6, 7] }]);
-  // Solo lo que cubre: la 5 hacía falta, y no se dice que se haya evaluado nada.
-  const suyas = tramo({ revertidas: [{ ...REVERSION, optativas: [...CUBRE, 6, 7] }] });
-  assert.deepEqual([queda({}, suyas), marca()], ["aprobada", [{ fecha: D(13), evaluadas: [], terminadas: [5], optativas: [...CUBRE, 6, 7], cubria: CUBRE }]]);
+  // Solo lo que cubre: la 5 hacía falta. Con una prueba que no dice qué preguntó, no se dice que se haya evaluado nada.
+  const suyas = tramo({ revertidas: [{ ...REVERSION, optativas: [...CUBRE, 6, 7] }] }), sinMarca = { ...conPruebas(prueba(D(10), { marca: false })), ...conCasos(caso("A", D(11), { marca: false }), caso("A2", D(13), { marca: false })) };
+  assert.deepEqual([queda(sinMarca, suyas), marca()], ["aprobada", [{ fecha: D(13), evaluadas: [], terminadas: [5], optativas: [...CUBRE, 6, 7], cubria: CUBRE }]]);
   assert.equal(queda(clase(5, CORTE), suyas), "en-curso");
+});
+
+test("lee cada intento con lo que consta de él: a qué versión corresponde y qué cubría", () => {
+  const ve = (evaluacion, version, vf, intentos, historico) => {
+    const m = tramo({ evaluacion, revertidas: [{ ...REVERSION, clases: {}, evaluacion: { clases: CUBRE, ...(version ? { version } : {}) } }] });
+    return marcasDeReversiones(m, () => null, conSusAprobaciones(evaluacion, { vf, intentos, aprobadas: [] }, historico)).map((x) => x.fecha);
+  };
+  // La casilla que hace falta estaba segunda en la 1 y pasó a ser la primera en la 2.
+  const v = (n, ids) => version(n, CUBRE, { ids, criterios: [{ logrado: ["x"], destacado: [] }] }), movida = { ...regla([v("1", ["z", "x"]), v("2", ["x", "z"])]), criterios: [{ logrado: [0], destacado: [] }] };
+  const casos = (n, marcada) => [caso("A", D(11), { casillas: { [marcada]: "una frase" } }), caso("A2", D(13), { casillas: { [marcada]: "una frase" } })].map((x) => ({ ...x, id: x.id.replace(/~v1$/, `~v${n}`) }));
+  assert.deepEqual([ve(movida, "2", [prueba(D(10))], casos(1, 1)), ve(movida, "2", [prueba(D(10))], casos(1, 0))], [[D(13)], []], "casos de la 1 y registro de la 2");
+  assert.deepEqual([ve(movida, "1", [prueba(D(10))], casos(1, 1)), ve(movida, "1", [prueba(D(10))], casos(2, 0)), ve(movida, "1", [prueba(D(10))], casos(2, 1))], [[D(13)], [D(13)], []], "registro de la 1");
+  // Un tramo sin versiones: un intento que no dice qué cubría no alcanza.
+  const { posiciones: _, ...sinVersiones } = regla(), sinCubre = ({ cubre: _, version: __, ...x }) => x, vf = [prueba(D(10))], dos = [caso("A", D(11)), caso("A2", D(13))];
+  assert.deepEqual([ve(sinVersiones, undefined, vf, dos), ve(sinVersiones, undefined, vf.map(sinCubre), dos), ve(sinVersiones, undefined, vf, dos.map(sinCubre))], [[D(13)], [], []]);
+  // Salvo que se sepa que esa evaluación decía cubrir todo y cubría estas clases (evaluaciones-historicas.json); si cubría menos, tampoco.
+  const todo = (x) => ({ ...sinCubre(x), cubre: "todo" }), historico = (clases) => ({ clases, prueba: { total: 4, criterios: 1, aprueba: 3 } });
+  assert.deepEqual([ve(sinVersiones, undefined, vf.map(todo), dos.map(todo), historico(CUBRE)), ve(sinVersiones, undefined, vf.map(todo), dos.map(todo), historico([1, 2]))], [[D(13)], []]);
+  assert.deepEqual(conSusAprobaciones(sinVersiones, { vf: vf.map(todo), intentos: [], aprobadas: [] }, historico([1, 2])).vf[0].cubre, [1, 2], "y todo lo guardado se lee así");
+});
+
+test("una página que no guarda las aprobaciones recupera lo mismo que Mi avance", () => {
+  const leerPaso = () => ({ completos: PASOS, fechas: { leer: D(12), hacer: D(12) } }), hecho = { vf: [prueba(D(10))], intentos: [caso("A", D(11)), caso("A2", D(13))], aprobadas: [] };
+  const da = (m, g) => marcasDeReversiones(m, leerPaso, conSusAprobaciones(m.evaluacion, g)).map((x) => [x.fecha, x.evaluadas]);
+  // Aprobó con la 1, y antes del corte salió la 2, con un criterio más: ningún intento suyo la cumple.
+  const dos = version("2", CUBRE, { prueba: { ...version("1").prueba, criterios: ["vf-a", "vf-b"] } }), m = tramo({ evaluacion: regla([version("1"), dos]), revertidas: [{ ...REVERSION, evaluacion: { clases: CUBRE, version: "2" } }] });
+  assert.deepEqual(marcasDeReversiones(m, leerPaso, hecho), [], "solo con los intentos no consta");
+  assert.deepEqual(da(m, hecho), [[D(13), CUBRE]]);
+  const guardadas = marcasConVersiones(m.evaluacion, hecho.vf, hecho.intentos, []);
+  assert.deepEqual(da(m, { ...hecho, aprobadas: guardadas }), [[D(13), CUBRE]], "con la aprobación ya guardada, igual");
+  assert.deepEqual(conSusAprobaciones(m.evaluacion, { ...hecho, aprobadas: guardadas }).aprobadas, guardadas, "y no se suma otra");
+  assert.deepEqual(da(m, { ...hecho, vf: [prueba(CORTE)] }), [], "en el corte no");
+  assert.deepEqual(conSusAprobaciones(undefined, hecho).aprobadas, []);
 });
 
 test("sin evaluación: con las esenciales de antes del corte recupera, y no da por hechas las otras", () => {
@@ -233,7 +288,8 @@ const sitios = (desde, armado, mas = {}) => ({ antes: { version: { armado: desde
 
 test("la entrada nueva: prendidos antes y apagados después, en orden, y sin repetir", () => {
   const una = conReversion({}, "a", sitios(D(19), CORTE));
-  assert.deepEqual(una.a, [{ desde: D(19), armado: CORTE, app: { de: sha("a"), a: sha("b") }, repos: { "o/a": sha("c") }, tramos: TRAMOS }]);
+  assert.deepEqual(una.a, [{ desde: D(19), armado: CORTE, app: { de: sha("a"), a: sha("b") }, repos: { "o/a": sha("c") }, tramos: TRAMOS, huella: una.a[0].huella }]);
+  assert.match(una.a[0].huella, /^[0-9a-f]{16}$/);
   assert.deepEqual(erroresDeReversiones(una, Date.parse(D(31))), []);
   assert.equal(conReversion(una, "a", sitios(D(25), D(28))).a.length, 2);
   for (const [que, x, dice] of [
@@ -248,11 +304,35 @@ test("la entrada nueva: prendidos antes y apagados después, en orden, y sin rep
 });
 
 test("el validador corta con un registro mal escrito", () => {
-  const con = (fn) => { const x = structuredClone(conReversion({}, "a", sitios(D(19), CORTE))); fn(x.a[0], x); return erroresDeReversiones(x, Date.parse(D(31))).length; };
+  const con = (fn) => { const x = structuredClone(conReversion({}, "a", sitios(D(19), CORTE))), e = x.a[0]; fn(e, x); e.huella = huellaDe(e); return erroresDeReversiones(x, Date.parse(D(31))).length; };
   assert.equal(con(() => {}), 0);
   for (const fn of [(e) => (e.armado = e.desde), (e) => (e.armado = "ayer"), (e) => (e.armado = "2027-01-05T00:00:00.000Z"), (e) => (e.app.a = "x"), (e) => (e.app.a = e.app.de), (e) => (e.repos = {}), (e) => (e.tramos = {}), (e) => (e.tramos.parte.clases[5] = []), (e) => (e.tramos.parte.clases[6] = PASOS), (e) => (e.tramos.parte.clases[4] = PASOS),
-    (e) => (e.tramos.parte.optativas = []), (e) => (e.tramos.parte.programa = [1, 2]), (e) => (e.tramos.parte.evaluacion.clases = []), (e) => (e.tramos.parte.evaluacion.version = 1), (e) => (e.tramos.suelto.clases = {}), (e, x) => (x["a/b"] = x.a), (e, x) => (x.a = []), (e, x) => x.a.push(e)]) assert.equal(con(fn), 1, String(fn));
+    (e) => (e.tramos.parte.optativas = []), (e) => (e.tramos.parte.programa = [1, 2]), (e) => (e.tramos.parte.evaluacion.clases = []), (e) => (e.tramos.parte.evaluacion.version = 1), (e) => (e.tramos.suelto.clases = {}), (e, x) => (x["a/b"] = x.a), (e, x) => (x.a = []), (e, x) => x.a.push(e),
+    // A cada clase del programa le toca una de las tres: la 5, sin ninguna, se daría por aprobada sin hacerla.
+    (e) => (e.tramos.parte.clases = {}), (e) => (e.tramos.parte.evaluacion.clases = [1, 2, 3]), (e) => (e.tramos.parte.optativas = [6]), (e) => (e.tramos.suelto.programa = [1, 2, 3]), (e) => (e.tramos.parte = { ...e.tramos.parte, clases: {}, optativas: hasta(7) })]) assert.equal(con(fn), 1, String(fn));
   assert.deepEqual(erroresDeReversiones(JSON.parse(readFileSync(new URL("../reversiones.json", import.meta.url), "utf8"))), [], "el de la app");
+});
+
+test("una entrada que cambió después de escribirse no pasa, aunque esté bien escrita", () => {
+  const una = conReversion({}, "a", sitios(D(19), CORTE)), errores = (fn) => { const x = structuredClone(una); fn(x.a[0]); return erroresDeReversiones(x, Date.parse(D(31))); };
+  for (const fn of [(e) => (e.armado = D(21)), (e) => (e.desde = D(18)), (e) => (e.app.a = sha("d")), (e) => (e.repos["o/a"] = sha("d")), (e) => (e.tramos.parte.clases[5] = ["leer"]), (e) => (e.tramos.parte.evaluacion.version = "2"), (e) => delete e.tramos.suelto, (e) => delete e.huella, (e) => (e.huella = "0".repeat(16))]) {
+    const [error, ...mas] = errores(fn);
+    assert.match(error ?? "", /cambió después de escribirse/, String(fn));
+    assert.equal(mas.length, 0);
+  }
+  assert.deepEqual(errores((e) => { const { armado, desde } = e; delete e.armado; delete e.desde; Object.assign(e, { armado, desde }); }), [], "el orden de los campos no cuenta");
+});
+
+test("avisa si entre los dos sitios hubo otro apagado, o pasó más de una hora", () => {
+  const c = (n, prendidos, hora) => ({ fecha: D(n, hora), prendidos });
+  assert.deepEqual(avisosDeCiclo([], CORTE), []);
+  assert.deepEqual(avisosDeCiclo([c(20, false, 11)], CORTE), [], "una hora justa");
+  assert.match(avisosDeCiclo([{ fecha: "2026-12-20T10:59:59.000Z", prendidos: false }], CORTE).join(), /Puede que no haya sido el primero/);
+  assert.deepEqual(avisosDeCiclo([c(15, true), c(20, false, 11)], CORTE), [], "otro cambio del archivo, todavía prendidos");
+  const [ciclo, ...mas] = avisosDeCiclo([c(12, false), c(14, true), c(20, false, 11)], CORTE);
+  assert.match(ciclo, /se apagaron 2 veces/);
+  assert.ok(ciclo.includes(D(12)) && ciclo.includes(D(20, 11)) && !mas.length);
+  assert.match(avisosDeCiclo([c(12, false), c(20, false, 11)], CORTE).join(), new RegExp(D(12)), "cuenta desde que se apagaron, y no desde el último cambio");
 });
 
 test("la herramienta lee lo que se pedía en los commits del sitio de antes, y no toca los clones", (t) => {
@@ -265,11 +345,14 @@ test("la herramienta lee lo que se pedía en los commits del sitio de antes, y n
   const linea = (niveles) => ({ caminos: [{ repo: "o/a", dir: "../a", ...(niveles ? { niveles } : {}) }], bases: [{ repo: "o/base", dir: "../base" }] });
   const tramoEn = (ruta, cs, mas = {}) => { escribir(`${ruta}/tramo.json`, { id: ruta.split("/").at(-1), clases: cs, ...mas }); for (const c of cs) escribir(`${ruta}/clases/${c.carpeta}/clase.json`, { pasos: PASOS.map((id) => ({ id })) }); };
   escribir("app/caminos.json", linea(true));
-  escribir("a/camino.json", { id: "uno", repo: "o/a", tramos: [{ id: "comun", desde: "o/base", paso: 1, requiere: [] }, { id: "propio", paso: 2, requiere: ["comun"] }, { id: "igual", paso: 2, requiere: [] }] });
+  escribir("a/camino.json", { id: "uno", repo: "o/a", tramos: [{ id: "comun", desde: "o/base", paso: 1, requiere: [] }, { id: "propio", paso: 2, requiere: ["comun"] }, { id: "igual", paso: 2, requiere: [] }, { id: "falta", paso: 2, requiere: [] }] });
   escribir("base/base.json", { id: "b", repo: "o/base" });
   tramoEn("base/tramos/comun", clases(E, P));
   tramoEn("a/tramos/propio", clases(E, E, P), { evaluacion: { verdadero_falso: { total: 4 }, clases: [1], lista_posiciones: { versiones: [{ version: "4" }] } } });
   tramoEn("a/tramos/igual", clases(E, E));
+  // Uno que pedía una clase sin publicar: nadie lo pudo aprobar, y no va.
+  escribir("a/tramos/falta/tramo.json", { id: "falta", clases: [...clases(E, E, P).slice(1), { numero: 1, nivel: E }] });
+  for (const c of clases(E, E, P).slice(1)) escribir(`a/tramos/falta/clases/${c.carpeta}/clase.json`, { pasos: PASOS.map((id) => ({ id })) });
   const repos = { "o/a": commit("a"), "o/base": commit("base") }, app = commit("app");
   // Después cambia el contenido, y se apagan los niveles.
   tramoEn("base/tramos/comun", clases(E, E, P));
@@ -285,10 +368,29 @@ test("la herramienta lee lo que se pedía en los commits del sitio de antes, y n
   assert.match(bien.stdout, /solo si --publicado es el version\.json del primer armado/);
   const { uno: [entrada] } = JSON.parse(readFileSync(registro, "utf8"));
   assert.deepEqual(entrada, { desde: "2026-12-19T10:00:00.000Z", armado: "2026-12-20T10:00:00.000Z", app: { de: app, a: apagada }, repos, tramos: {
-    comun: { clases: conPasos([1]), programa: [1, 2], optativas: [2] }, propio: { clases: conPasos([2]), programa: [1, 2, 3], optativas: [3], evaluacion: { clases: [1], version: "4" } } } });
+    comun: { clases: conPasos([1]), programa: [1, 2], optativas: [2] }, propio: { clases: conPasos([2]), programa: [1, 2, 3], optativas: [3], evaluacion: { clases: [1], version: "4" } } }, huella: huellaDe(entrada) });
+  assert.deepEqual(bien.stderr.split("\n").filter((x) => x.startsWith("aviso")).map((x) => /falta no va.*\(1\)/.test(x)), [true]);
+  // Lo que nombra tiene que estar: el camino, el tramo y la versión.
+  const dirs = [join(dir, "a")], dirBases = new Map([["o/base", join(dir, "base")]]), nombres = (fn, todos = true) => { const x = { uno: [structuredClone(entrada)] }; fn(x, x.uno[0].tramos); return erroresDeNombres(x, dirs, dirBases, todos); };
+  assert.deepEqual(nombres(() => {}), []);
+  assert.match(nombres((x, t) => (t.otro = t.propio)).join(), /entrada 1: otro no está en el plan/);
+  assert.match(nombres((x, t) => (t.propio.evaluacion.version = "9")).join(), /propio: su evaluación no tuvo ninguna versión 9/);
+  assert.match(nombres((x) => (x.dos = x.uno)).join(), /dos: la app no tiene ese camino/);
+  assert.deepEqual(nombres((x) => (x.dos = x.uno), false), [], "si no están todos, uno que falta no es un error");
   assert.deepEqual(estados(), estaban);
   assert.deepEqual([reversionesDe("uno", "comun", registro), reversionesDe("uno", "igual", registro), reversionesDe("otro", "comun", registro)], [[{ armado: entrada.armado, ...entrada.tramos.comun }], [], []]);
+  assert.deepEqual(loRevertido("uno", "comun", registro), { terminados: [{ armado: entrada.armado, clases: conPasos([1]), programa: [1, 2] }], revertidas: [] }, "sin evaluación");
+  assert.deepEqual(loRevertido("uno", "propio", registro), { terminados: [], revertidas: [{ armado: entrada.armado, clases: conPasos([2]), optativas: [3], evaluacion: { clases: [1], version: "4" } }] }, "con una de solo algunas");
   assert.deepEqual([correr().status, JSON.parse(readFileSync(registro, "utf8")).uno.length], [1, 1], "no se registra dos veces");
+  // Se prenden y se apagan de nuevo, y se saltea el primer ciclo.
+  escribir("app/caminos.json", linea(true));
+  commit("app");
+  escribir("app/caminos.json", linea());
+  escribir("publicado.json", { app: commit("app"), repos: despues, armado: "2026-12-22T10:00:00.000Z" });
+  escribir("reversiones.json", {});
+  const salteado = correr();
+  assert.deepEqual([salteado.status, /se apagaron 2 veces/.test(salteado.stderr)], [0, true], salteado.stderr);
+  escribir("publicado.json", { app: apagada, repos: despues, armado: "2026-12-20T10:00:00.000Z" });
   // Al revés, o con un commit que no está, no escribe nada.
   escribir("reversiones.json", {});
   escribir("antes.json", { app: apagada, repos, armado: "2026-12-19T10:00:00.000Z" });
@@ -296,4 +398,19 @@ test("la herramienta lee lo que se pedía en los commits del sitio de antes, y n
   escribir("antes.json", { app, repos: { ...repos, "o/base": sha("d") }, armado: "2026-12-19T10:00:00.000Z" });
   assert.match(correr().stderr, /no está el commit/);
   assert.equal(readFileSync(registro, "utf8"), "{}");
+});
+
+test("el validador de la app corta con un registro mal escrito, o que nombra lo que no hay", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "gufa-reversion-")), archivo = join(dir, "reversiones.json"), tools = dirname(new URL(import.meta.url).pathname);
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const valida = (x) => { writeFileSync(archivo, JSON.stringify(x)); return spawnSync(process.execPath, [join(tools, "validar.mjs"), join(tools, "ejemplo")], { encoding: "utf8", env: { ...process.env, BASES: join(tools, "ejemplo-base"), CAPSULAS: "", ATAJOS: "", WIKIPEDIA: "no", REVERSIONES: archivo } }); };
+  const de = (tramos) => conReversion({}, "ejemplo", sitios(D(19), CORTE, { tramos })), bien = valida(de({ contar: TRAMOS.suelto }));
+  assert.equal(bien.status, 0, bien.stderr);
+  const cambiada = de({ contar: TRAMOS.suelto });
+  cambiada.ejemplo[0].armado = D(21);
+  for (const [x, dice] of [[cambiada, /cambió después de escribirse/], [de({ "no-esta": TRAMOS.suelto }), /no-esta no está en el plan del camino/]]) {
+    const r = valida(x);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, dice);
+  }
 });

@@ -204,14 +204,45 @@ Con los niveles apagados vuelven a pedirse las clases para profundizar. Quien te
 - **No da por hecho nada de más.** Las clases que eran para profundizar no figuran como evaluadas ni como terminadas. Una prueba o un caso sueltos siguen valiendo por lo que midieron.
 - **Si se prenden y se apagan varias veces,** cada una tiene su entrada, con lo que se pedía entonces. Alcanza con haber cumplido una.
 - Va por camino: el que no los prendió no gana nada.
-- Se escribe cuando se ve publicado que se apagaron. Hacen falta dos `version.json`: el último del sitio con los niveles prendidos, que se baja antes de apagarlos, y el del primer armado publicado sin ellos. **Hay que conservar los dos. Si no se puede verificar que el segundo fue el primero, no se registra:**
+- **No se edita a mano.** Cada entrada lleva una `huella` de lo que dice. El validador da error si algo cambió después de escribirse, si a una clase del programa le falta decir cómo se pedía, o si nombra un camino, un tramo o una versión que no existe.
 
-```bash
-node tools/reversion.mjs --camino un_camino --antes version-prendido.json --publicado version-apagado.json
-```
+#### Los dos version.json
 
-  Lee de Git lo que se pedía, en los commits que dice el primer archivo, sin tocar los clones de `caminos.json`. Comprueba en el `caminos.json` de cada commit de la app que los niveles estaban prendidos en uno y apagados en el otro. No puede comprobar que haya sido el primer armado publicado. Registra solo los tramos en los que apagar hace pedir más, y avisa si alguno pedía clases sin publicar, que nadie pudo terminar.
-- Límite: la fecha de un paso o de un intento es la del dispositivo. Con un reloj atrasado puede entrar algo hecho después del corte; con uno adelantado, quien cumplió antes puede no recuperar. Y lo que alguien termina entre `armado` y la publicación, unos minutos, en dos dispositivos y sin que quede la marca, no se recupera.
+El registro sale de dos archivos que sirvió el sitio, y **hay que empezar a guardarlos antes de apagar**, porque cada armado reemplaza al anterior:
+
+| Archivo | Cuál es | Para qué |
+|---|---|---|
+| `prendido.json` | El del último armado publicado con los niveles prendidos | Dice en qué commits leer lo que se pedía |
+| `apagado.json` | El del primer armado publicado sin ellos | Su `armado` es el corte |
+
+1. **Antes de integrar el cambio que los apaga,** empezá a bajar `https://pathsto.org/version.json` cada 15 segundos, y dejalo andando. Guarda un archivo por cada armado, con su fecha en el nombre:
+
+   ```bash
+   mkdir -p ~/version-json && cd ~/version-json
+   while true; do
+     curl -fsS https://pathsto.org/version.json -o ahora.json && cp ahora.json "$(node -p 'JSON.parse(fs.readFileSync("ahora.json")).armado.replaceAll(":", "-")').json"
+     sleep 15
+   done
+   ```
+
+2. **Integrá el cambio y esperá a que se publique.** El primero sin los niveles es el primer archivo cuyo `app` es el commit que los apaga, o uno posterior. El anterior, por fecha, es el último con los niveles prendidos. Un cambio de contenido también arma el sitio, así que puede haber varios: no alcanza con tomar el último que haya.
+3. **Comprobá que no falte ninguno en el medio.** En Cloudflare, **Workers & Pages** → `pathsto` → **Deployments** → **View build history**, mirá los armados que terminaron bien desde que se integró el cambio. El primero tiene que ser el de tu archivo. Si se cortó la bajada, o si no podés asegurar que ese fue el primero, no se registra.
+4. **Guardá los dos en esta app,** en `reversiones/<camino>/<fecha del corte>/`, con los nombres de la tabla y sin cambiarles nada. Solo dicen commits y una fecha, que ya son públicos. Quedan como prueba de dónde salió la entrada.
+5. **Escribí la entrada.** Los clones de `caminos.json` y el de esta app tienen que tener los commits que dicen los archivos (`git fetch`):
+
+   ```bash
+   node tools/reversion.mjs --camino un_camino --antes reversiones/un_camino/2027-03-01/prendido.json --publicado reversiones/un_camino/2027-03-01/apagado.json
+   ```
+
+6. **Los dos archivos y `reversiones.json` van en el mismo PR,** que cuenta cómo se comprobó el paso 3. Desde que se publica, quien había cumplido recupera el tramo al abrir el sitio, así que no hay apuro: lo urgente es guardar los archivos.
+
+La herramienta lee de Git lo que se pedía, en los commits que dice el primer archivo, sin tocar los clones. Comprueba en el `caminos.json` de cada commit de la app que los niveles estaban prendidos en uno y apagados en el otro. Registra solo los tramos en los que apagar hace pedir más, y avisa si alguno pedía clases sin publicar, que nadie pudo terminar.
+
+No puede comprobar que el segundo haya sido el primer armado publicado. Con los commits de `caminos.json` entre los dos avisa si los niveles se apagaron más de una vez, o si el sitio se armó más de una hora después de que se apagaron en el repo. Si avisa, revisá los archivos. Si no avisa, eso tampoco prueba que estén bien.
+
+Si los niveles ya se apagaron y falta alguno de los dos archivos, no se inventa la fecha ni se usa la de otro armado: no se registra. Quien tiene la marca guardada conserva el tramo igual.
+
+Límites: la fecha de un paso o de un intento es la del dispositivo. Con un reloj atrasado puede entrar algo hecho después del corte; con uno adelantado, quien cumplió antes puede no recuperar. Y lo que alguien termina entre `armado` y la publicación, unos minutos, en dos dispositivos y sin que quede la marca, no se recupera.
 
 Lo prueban `tools/reversion.test.mjs` y, en el navegador, `tools/probar-activacion.mjs` (`tools/fixtures/reversion.mjs`).
 

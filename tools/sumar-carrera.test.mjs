@@ -226,8 +226,10 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
         ["el verdadero o falso", pagina(`${ruta}ejemplo/tramos/leer/evaluacion`), vf],
         ["la cápsula", pagina(`${ruta}capsulas/capsulas-ficticias/mirar`), capsula],
         ["el repaso", repaso, capsula],
-      ])
+      ]) {
+        if (donde === "la cápsula" || donde === "el repaso") assert.ok(!html.includes('href="https://ejemplo.invalid/"'), `${donde}: el enlace de una opción quedó adentro de su <label>`);
         for (const x of textos) assert.ok(html.includes(literal(x)) && !html.includes(x), `${donde} (${ruta || "es"}): «${x}» no se lee como está escrito`);
+      }
     }
     // Un tramo en el formato de antes, sin las tres preguntas, muestra lo que se puede armar: los objetivos de sus clases.
     assert.match(pagina("huerta/tramos/regar"), /data-pregunta="entender"><summary>Al terminar vas a poder<\/summary><ul><li>Estimar cuánta agua lleva una maceta/);

@@ -15,6 +15,19 @@ test("el HTML de un enunciado se lee como está escrito", () => {
   assert.equal(md("<div>\n<b>x</b>\n</div>\n\n<!-- nota -->"), "<p>&lt;div&gt;\n&lt;b&gt;x&lt;/b&gt;\n&lt;/div&gt;</p>\n<p>&lt;!-- nota --&gt;</p>\n");
 });
 
+test("una dirección adentro de una etiqueta escrita no se vuelve un enlace", () => {
+  for (const x of ['<a href="https://ejemplo.invalid/x">', "<img src=https://ejemplo.invalid/a.png>", '<a href="mailto:ana@ejemplo.invalid">', "<!-- https://ejemplo.invalid/ -->"]) {
+    const escrito = x.replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    assert.equal(mdLinea(`Va ${x}`), `Va ${escrito}`);
+    assert.equal(md(x), `<p>${escrito}</p>\n`);
+  }
+});
+
+test("el texto alternativo de una imagen también se lee como está escrito", () => {
+  assert.equal(mdLinea("![<b> &lt; `c` \\* &#39;](a.png)"), '<img src="a.png" alt="&lt;b&gt; &amp;lt; c * &amp;#39;">');
+  assert.equal(mdLinea('![una "foto"](a.png "título")'), '<img src="a.png" alt="una &quot;foto&quot;" title="título">');
+});
+
 test("los párrafos, las listas, las tablas, el código, las fórmulas y los enlaces siguen igual", () => {
   assert.equal(md("Uno\ndos\n\n- a <i>\n- **b**"), "<p>Uno\ndos</p>\n<ul>\n<li>a &lt;i&gt;</li>\n<li><strong>b</strong></li>\n</ul>\n");
   assert.equal(md('```html\n<b>&amp;</b>\n```'), '<pre><code class="language-html">&lt;b&gt;&amp;amp;&lt;/b&gt;\n</code></pre>\n');

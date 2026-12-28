@@ -17,7 +17,7 @@
       "id": "cuando",
       "tipo": "opcion",
       "enunciado": "¿Cuándo vuelve una pregunta en el repaso?",
-      "opciones": ["<u>Nunca</u>", "A los días de leer la cápsula"],
+      "opciones": ["[<u>Nunca</u>](https://ejemplo.invalid/)", "A los días de leer la cápsula"],
       "correcta": 1,
       "explicacion": "Vuelve a los días que dice el curso: en este ejemplo, a 1, 3 y 7 días."
     }

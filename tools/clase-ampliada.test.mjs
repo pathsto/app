@@ -79,6 +79,7 @@ test("«agregado» y el registro dicen lo mismo", () => {
   assert.deepEqual(mira(clase("1.3.0", "a", "x@1.1.0", "b", "y@1.1.0", "z@1.2.0", "w")), [1, 0], "sumado después, sin «agregado»");
   assert.deepEqual(mira(clase("1.3.0", "a", "x@1.1.0", "b", "y@1.1.0", "z@1.2.0", "w@1.3.0")), [0, 1], "sumado después: falta registrarlo");
   assert.deepEqual(mira(clase("1.1.0", "a", "x@1.1.0", "b", "y@1.1.0", "w@1.1.0")), [1, 1], "de la versión registrada, y no está en nuevos");
+  assert.deepEqual(mira(clase("1.1.0", "a@1.1.0", "x@1.1.0", "b", "y@1.1.0"), va()), [1, 1], "ya estaba, y dice que se sumó");
   const sinEl = conAmpliada({}, K, v2, v3, { ...dos, sinElAnterior: true });
   assert.deepEqual(mira(v3, sinEl), [0, 1], "el primer cambio quedó sin registrar");
 });

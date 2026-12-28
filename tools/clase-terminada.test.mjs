@@ -214,6 +214,7 @@ test("lo que dice la clase, sin afirmar cuándo se terminó", () => {
   assert.equal(dice(hecho(con(["previa", "lectura", "lectura-2"], DESPUES))), "", "va en orden");
   assert.equal(dice(repartida, { orden: [...VIEJOS, ...NUEVOS] }), "", "los nuevos van al final: puede haberla empezado con ellos");
   assert.deepEqual(sumadosAlEmpezada(DOS, hecho(con([...TODOS.slice(0, 5)], en(OTRO, 1000))), [...TODOS.slice(0, 4), "extra", ...TODOS.slice(4)]), { pasos: ["extra"], otros: true }, "solo lo del segundo cambio");
+  assert.equal(sumadosAlEmpezada(DOS, hecho(con(TODOS.slice(0, 5), en(OTRO, 1000))), [...TODOS, "extra"]), undefined, "hizo los del primero en orden, y el del segundo va al final");
   for (const i of ["es", "en"]) for (const x of Object.values(JSON.parse(readFileSync(new URL(`../site/src/textos/${i}.json`, import.meta.url), "utf8")).clase.sumados)) assert.doesNotMatch(JSON.stringify(x), /antes del cambio|before the change/);
 });
 

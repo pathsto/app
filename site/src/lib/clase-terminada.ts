@@ -88,9 +88,19 @@ export function conPlanVigente(marcas: MarcaDeClase[], marca: MarcaDeClase, plan
 
 /**
  * La fecha de un paso que se completa ahora. Una página que trae cambios registrados se armó después del último: si el reloj dice antes, está
- * atrasado, y va la del último. Así un paso nuevo no hace dudar de las demás fechas, y uno de antes no parece hecho antes del cambio.
+ * atrasado, y va la del último. Así un paso nuevo no hace dudar de las demás fechas, y uno de antes no parece hecho antes del cambio. piso: el de
+ * una página con pasos que todavía no están en el registro (pisoSinRegistrar).
  */
-export const fechaAlCompletar = (cambios: Ampliacion[], ahora: Date): string => new Date(Math.max(ahora.getTime(), ...cambios.map((c) => ms(c.armado)))).toISOString();
+export const fechaAlCompletar = (cambios: Ampliacion[], ahora: Date, piso?: string): string =>
+  new Date(Math.max(ahora.getTime(), ...[...cambios.map((c) => c.armado), piso].map(ms).filter(Number.isFinite))).toISOString();
+
+/**
+ * El piso de la fecha en una página que muestra un cambio sin registrar, o undefined si están todos. El corte de ese cambio todavía no se sabe: es
+ * la hora en que termina el armado que lo publica por primera vez, y la página se arma un rato antes. Se le suma media hora, más de lo que puede
+ * durar un armado (docs/cloudflare.md): lo que se completa ahí no puede quedar con fecha de antes del corte.
+ */
+export const pisoSinRegistrar = (pasos: { id: string; agregado?: string }[], cambios: Ampliacion[], armandose: Date): string | undefined =>
+  pasos.some((p) => p.agregado && !cambios.some((c) => c.nuevos.includes(p.id))) ? new Date(armandose.getTime() + 30 * 60_000).toISOString() : undefined;
 
 /** Los cambios que encontraron la clase terminada: hizo todo lo que pedía hasta ahí. */
 export function versionesTerminadas(cambios: Ampliacion[], e: Hecho, marcas: MarcaDeClase[]): Ampliacion[] {

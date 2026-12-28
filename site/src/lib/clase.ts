@@ -121,7 +121,7 @@ export async function iniciarClase(raiz: HTMLElement) {
     const p = (async () => {
       const antes = [...estado.completos];
       if (!antes.includes(paso)) estado.completos.push(paso), aca.add(paso);
-      estado.fechas[paso] ??= fechaAlCompletar(cambios, new Date());
+      estado.fechas[paso] ??= fechaAlCompletar(cambios, new Date(), raiz.dataset.piso);
       guardarLocal();
       const marca = marcaAlCompletar(pasos.map((li) => li.dataset.paso!), raiz.dataset.version!, paso, antes, aca, new Date().toISOString());
       if (marca) {

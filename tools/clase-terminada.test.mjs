@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { avisoDeClase, conLoSuyo, conPlanVigente, fechaAlCompletar, juntarClaseTerminada, leerClaseTerminada, marcaAlCompletar, nuevosSinHacer, planDe, sumadosAlEmpezada, terminoAntes, versionesTerminadas } from "../site/src/lib/clase-terminada.ts";
+import { avisoDeClase, conLoSuyo, conPlanVigente, fechaAlCompletar, juntarClaseTerminada, leerClaseTerminada, marcaAlCompletar, nuevosSinHacer, pisoSinRegistrar, planDe, sumadosAlEmpezada, terminoAntes, versionesTerminadas } from "../site/src/lib/clase-terminada.ts";
 import { marcasRecuperadas } from "../site/src/lib/combinada.ts";
 import { marcasDeReversiones } from "../site/src/lib/reversiones.ts";
 import { recuperarTerminado } from "../site/src/lib/terminado.ts";
@@ -22,16 +22,17 @@ const conserva = (e, marcas = [], cambios = CAMBIOS) => terminoAntes(cambios, e,
 
 /**
  * Una pestaña de la clase, como la maneja clase.ts: lo guardado y las marcas son del navegador; lo que se completó en la página, de la pestaña.
- * recargar vacía lo último. cambios: los registrados que trae la página.
+ * recargar vacía lo último. cambios: los registrados que trae la página; piso: el de una con pasos
+ * sin registrar.
  * publicado: lo que pide el sitio en ese momento, o null si no contesta.
  */
-function pestaña(nav, pasos, version = "1.0.0", cambios = []) {
+function pestaña(nav, pasos, version = "1.0.0", cambios = [], piso = undefined) {
   let aca = new Set();
   return {
     completar(paso, fecha, publicado = null) {
       const antes = [...nav.e.completos];
       if (antes.includes(paso)) return this;
-      nav.e.completos.push(paso); nav.e.fechas[paso] ??= fechaAlCompletar(cambios, new Date(fecha)); aca.add(paso);
+      nav.e.completos.push(paso); nav.e.fechas[paso] ??= fechaAlCompletar(cambios, new Date(fecha), piso); aca.add(paso);
       const m = marcaAlCompletar(pasos, version, paso, antes, aca, fecha);
       if (m) nav.marcas = juntarClaseTerminada(nav.marcas, [m]);
       if (m) nav.marcas = conPlanVigente(nav.marcas, m, publicado && { "base/t/10": planDe(publicado) }, "base/t/10") ?? nav.marcas;
@@ -215,6 +216,30 @@ test("cuándo se confirma que el plan era el vigente", () => {
   const v = { ...m, vigente: true }, tarde = { ...m, fecha: DESPUES };
   assert.deepEqual(leerClaseTerminada({ marcas: [v, { ...otra, vigente: "sí" }] }), [v, otra]);
   for (const [x, y, esperada] of [[v, tarde, v], [m, { ...tarde, vigente: true }, v], [m, tarde, m]]) assert.deepEqual([juntarClaseTerminada([x], [y]), juntarClaseTerminada([y], [x])], [[esperada], [esperada]]);
+
+test("con el reloj atrasado, un paso nuevo hecho antes de que se registre su cambio tampoco le saca la clase, ni la regala", () => {
+  // Cada cambio se publica con la página armada unos minutos antes de su corte, y se registra después.
+  const pasos = (nuevos) => [...VIEJOS.map((id) => ({ id })), ...nuevos.map((id) => ({ id, agregado: id === "extra" ? "1.2.0" : "1.1.0" }))];
+  for (const [caso, registrados, todos, nuevo, corte] of [["el segundo", [uno], DOS, "extra", OTRO], ["el primero", [], CAMBIOS, "lectura-2", CORTE]]) {
+    const piso = pisoSinRegistrar(pasos([...NUEVOS, ...(nuevo === "extra" ? ["extra"] : [])]), registrados, new Date(en(corte, -15 * 60_000)));
+    for (const atraso of [5 * 86_400_000, 600_000, 0]) {
+      const reloj = en(corte, 60_000 - atraso), nueva = (nav) => pestaña(nav, TODOS, "1.2.0", registrados, piso);
+      const nav = navegador(con(VIEJOS, ANTES));
+      nueva(nav).completar(nuevo, reloj);
+      assert.ok(conserva(nav.e, nav.marcas, todos), `${caso}, atrasado ${atraso} ms`);
+      // El atrasado es otro dispositivo, y se juntan.
+      const bien = navegador(con(VIEJOS, ANTES)), otro = navegador(con(VIEJOS.slice(0, 2), ANTES));
+      nueva(otro).completar(nuevo, reloj);
+      sincronizar(bien, otro);
+      assert.ok(conserva(bien.e, bien.marcas, todos), `${caso}, en otro dispositivo, atrasado ${atraso} ms`);
+      // Plan mixto: uno de los de antes, hecho en esa página.
+      const mixto = navegador(con(VIEJOS.slice(0, 3), ANTES));
+      nueva(mixto).completar(nuevo, reloj).completar("entrega", reloj);
+      assert.ok(!conserva(mixto.e, mixto.marcas, [todos.at(-1)]), `${caso}, no la había terminado, atrasado ${atraso} ms`);
+    }
+  }
+  // Con todo registrado, o sin pasos agregados, no hay piso.
+  assert.deepEqual([pisoSinRegistrar(pasos(NUEVOS), CAMBIOS, new Date(CORTE)), pisoSinRegistrar(pasos([]), [], new Date(CORTE)), pisoSinRegistrar(pasos([...NUEVOS, "extra"]), CAMBIOS, new Date(OTRO))], [undefined, undefined, en(OTRO, 1_800_000)]);
 });
 
 test("con dos ampliaciones, cada plan tiene su corte y se ofrece solo lo que se sumó después de lo que terminó", () => {

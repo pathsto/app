@@ -39,15 +39,17 @@ const titulo = (id: string) => porId.get(id)!.titulo;
 // Con los niveles prendidos, lo que ningún otro exige lleva su etiqueta, y el final no dice «todos los anteriores»: dice cuántos pide y,
 // al lector de pantalla, cuáles no. Los que pide están en la lista.
 const conNivel = (n: Nodo) => (n.conNiveles ? `${n.titulo} (${t(`correl.${n.conNiveles}`)})` : n.titulo);
-const noPide = carrera.materias.filter((m) => m.con_niveles).map((m) => m.titulo);
+const noPide = grafo.nodos.filter((n) => n.conNiveles);
 const pideTodos = !noPide.length;
-const menos = noPide.length > 1 ? t("correl.menosVarios", { lista: noPide.slice(0, -1).join(", "), ultimo: noPide.at(-1)! }) : noPide[0];
+const menos = noPide.length > 1 ? t("correl.menosVarios", { lista: noPide.slice(0, -1).map((n) => n.titulo).join(", "), ultimo: noPide.at(-1)!.titulo }) : noPide[0]?.titulo;
+// Uno de esos puede figurar en lo que pide otro, que igual no lo espera (avance.ts). Entonces no se dice que nadie lo exige.
+const saltea = (n: Nodo) => t(`correl.saltea${n.conNiveles === "optativo" ? "Optativo" : "Recomendado"}${carrera.materias.some((m) => m.requiere.includes(n.id)) ? "Pedido" : ""}`);
 const etiqueta = (n: Nodo) =>
   n.final
     ? pideTodos ? t("correl.etiquetaFinal", { t: n.titulo }) : t("correl.etiquetaFinalCon", { t: n.titulo, lista: menos, donde: t("correl.lista") })
     : t("correl.etiqueta", { t: conNivel(n), n: n.paso, estado: t(n.conContenido ? "correl.tienePrograma" : "correl.planificadaSin") });
-// Habilita: lo que se abre al aprobarla; si no abre otra, el proyecto final, salvo una que no exige nadie.
-const habilita = (n: Nodo) => (n.habilita.length ? n.habilita : grafo.final && !n.final && !n.conNiveles ? [grafo.final.id] : []);
+// Habilita: lo que se abre al aprobarla; si no abre otra, el proyecto final. Una que no se exige no abre nada: en su lugar va saltea.
+const habilita = (n: Nodo) => (n.conNiveles ? [] : n.habilita.length ? n.habilita : grafo.final && !n.final ? [grafo.final.id] : []);
 
 const LINEA = 15;
 const primerRenglon = (n: Nodo) => {
@@ -189,6 +191,17 @@ const primerRenglon = (n: Nodo) => {
                     </p>
                   ) : (
                     <>
+                      {n.final && (
+                        <p class="rel">
+                          <strong>{t("correl.noHaceFalta", { n: noPide.length })}</strong>{" "}
+                          {noPide.map((x, i) => (
+                            <>
+                              {i > 0 && ", "}
+                              <a href={href(x)}>{x.titulo}</a>{` (${t(`correl.${x.conNiveles}`)})${i === noPide.length - 1 ? "." : ""}`}
+                            </>
+                          ))}
+                        </p>
+                      )}
                       <p class="rel">
                         <strong>{t("correl.necesita")}</strong>{" "}
                         {n.requiere.length === 0
@@ -196,10 +209,11 @@ const primerRenglon = (n: Nodo) => {
                           : n.requiere.map((id, i) => (
                               <>
                                 {i > 0 && ", "}
-                                <a href={href(porId.get(id)!)}>{titulo(id)}</a>
+                                <a href={href(porId.get(id)!)}>{titulo(id)}</a>{porId.get(id)!.conNiveles && ` (${t(`correl.${porId.get(id)!.conNiveles}`)})`}
                               </>
                             ))}
                       </p>
+                      {n.conNiveles && <p class="rel">{saltea(n)}</p>}
                       {(pideTodos || habilita(n).length > 0) && (
                         <p class="rel">
                           <strong>{t("correl.habilita")}</strong>{" "}

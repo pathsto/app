@@ -85,9 +85,9 @@ function cortadas(texto, marcas) {
   const renglones = conVallas(limpio), en = (p) => renglones.findLast((r) => r.inicio <= p);
   for (const m of marcas) if (en(m.desde).antes !== en(m.hasta).despues) mal.push([m.inicio, `la marca ${m.tipo}-niveles abre o cierra un bloque de código que no empieza y termina adentro de ella. ${FLECHA}`]);
   if (mal.length) return mal;
-  // Un --> sin su <!-- después de un con-niveles: puede ser el cierre de verdad. En un bloque de código sin marcas es de un diagrama.
+  // Un --> (o --!>, que en HTML también cierra) sin su <!-- después de un con-niveles: puede ser el cierre de verdad. En un bloque de código sin marcas es de un diagrama.
   const comentarios = [...limpio.matchAll(/<!--[\s\S]*?--!?>/g)].map((c) => [c.index, c.index + c[0].length]);
-  for (const { index } of limpio.matchAll(/-->/g)) {
+  for (const { index } of limpio.matchAll(/--!?>/g)) {
     if (comentarios.some(([a, b]) => index >= a && index < b)) continue;
     const marca = marcas.findLast((m) => m.tipo === "con" && m.fin <= index), { antes } = en(index);
     if (!marca || (antes && !marcas.some((m) => en(m.inicio).antes === antes))) continue;

@@ -87,6 +87,7 @@ test("una marca bien escrita que dejaría restos a la vista: el validador lo dic
   for (const [texto, que, dato] of [
     ["Uno. <!-- con-niveles El dato va de entrada --> salida.--> Dos.", FLECHA, "1"],
     ["a\n\n<!-- con-niveles A-->>B -->\n\nc", FLECHA, "3"],
+    ["Uno. <!-- con-niveles Dos.--> tres --!> cuatro", FLECHA, "1"],
     ["```text\na\n<!-- con-niveles\nentrada --> salida\n-->\nb\n```", FLECHA, "3"],
     [`a\n\n<!-- con-niveles\n${diagrama}\n-->\n\nc`, VALLA, "con"],
     [`a\n\n<!-- con-niveles\n${diagrama.replace("-->", "-->>")}\n-->\n\nc`, VALLA, "con"],

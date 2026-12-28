@@ -874,8 +874,8 @@
     "porCriterio": "Por criterio",
     "criterio": "Criterio",
     "puntos": "Puntos",
-    "deCriterio": "{bien} bien, {mal} mal",
-    "deCriterioNoSe": "{bien} bien, {mal} mal, {noSe} «No sé»",
+    "deCriterio": "{bien}\u00a0bien, {mal}\u00a0mal",
+    "deCriterioNoSe": "{bien}\u00a0bien, {mal}\u00a0mal, {noSe}\u00a0«No sé»",
     "repasar": "Qué repasar",
     "flojo": "flojo",
     "alcanza": "Alcanza.",
@@ -891,7 +891,7 @@
     "ultimo": {
       "aprobado": "Tu último intento, el {fecha}: {puntos} de {total}, aprobado.",
       "todaviaNo": "Tu último intento, el {fecha}: {puntos}, todavía no.",
-      "parcial": "Tu último intento, el {fecha}: {puntos} de {total} en lo que ya se enseñó."
+      "parcial": "Tu último intento, el {fecha}: {puntos} en lo que ya se enseñó."
     },
     "numero": "Afirmación {i} de {n}",
     "repaso": {
@@ -914,7 +914,9 @@
       "fuera": "Quedan afuera hasta que haya más clases: {lista}.",
       "completa": "Hacer la prueba completa",
       "esCompleta": "Es la prueba completa, con todos los criterios, aunque algunos todavía no tengan clases. <a href=\"{href}\">Volver a la prueba de lo que ya se enseñó</a>",
-      "resultado": "{puntos} de {total} en lo que ya se enseñó.",
+      "alcanza": "Alcanza: {puntos} de {total} en lo que ya se enseñó.",
+      "todaviaNo": "Todavía no: {puntos} en lo que ya se enseñó.",
+      "hacenFalta": "Hacen falta al menos {aprueba}, y al menos {min} en cada criterio.",
       "vale": "Para aprobar el tramo vale la prueba completa."
     },
     "sinClases": "Este tramo todavía no tiene clases: la prueba pregunta sobre todo el tema, para quien ya lo sabe.",

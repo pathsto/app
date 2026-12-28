@@ -65,14 +65,16 @@ export function filasPorCriterio(prefijos: string[], preguntas: { id: string; co
     .sort((a, b) => a.puntos - b.puntos);
 }
 
-/** El título del resultado, en grande, y lo que sigue, en letra normal. Una parcial no aprueba la prueba: dice cómo le fue en lo que ya se enseñó. */
-export function tituloResultado(t: T, r: RequisitoVf & { puntaje: number; aprobado: boolean; alcanzaTotal: boolean; parcial: boolean }): { titulo: string; sigue: string } {
+/**
+ * El título del resultado, en grande, y lo que sigue, en letra normal: qué faltó, si no llegó. alcanza: llegó al total y al mínimo de
+ * cada criterio. Una parcial no aprueba la prueba: dice si alcanza en lo que ya se enseñó y que para aprobar vale la completa.
+ */
+export function tituloResultado(t: T, r: RequisitoVf & { puntaje: number; alcanza: boolean; alcanzaTotal: boolean; parcial: boolean }): { titulo: string; sigue: string } {
   const vars = varsPuntaje(t, r.puntaje, r.total);
-  if (r.parcial) return { titulo: t("vf.parcial.resultado", vars), sigue: t("vf.parcial.vale") };
-  if (r.aprobado) return { titulo: t("vf.aprobado", vars), sigue: "" };
   const min = r.minimoPorCriterio;
-  return {
-    titulo: t("vf.todaviaNo", vars),
-    sigue: r.alcanzaTotal ? t("vf.faltaMinimo", { n: min, puntosMin: enPuntos(t, min) }) : t("vf.paraAprobar", { aprueba: numeroVf(t, r.aprueba), min }),
-  };
+  const falta = r.alcanza
+    ? []
+    : [r.alcanzaTotal ? t("vf.faltaMinimo", { n: min, puntosMin: enPuntos(t, min) }) : t(r.parcial ? "vf.parcial.hacenFalta" : "vf.paraAprobar", { aprueba: numeroVf(t, r.aprueba), min })];
+  if (r.parcial) return { titulo: t(r.alcanza ? "vf.parcial.alcanza" : "vf.parcial.todaviaNo", vars), sigue: [...falta, t("vf.parcial.vale")].join(" ") };
+  return { titulo: t(r.alcanza ? "vf.aprobado" : "vf.todaviaNo", vars), sigue: falta.join("") };
 }

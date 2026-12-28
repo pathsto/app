@@ -3973,7 +3973,7 @@ async function probarIntentosVf(page) {
   const alcanza = puntaje >= aprueba && flojos.length === 0;
   const aprobado = alcanza && !parcial; // la parcial es para practicar: no aprueba
   const t = textosDe(await page.evaluate(() => document.documentElement.lang));
-  await assertTexto(page.locator("#vf-puntaje"), literal(tituloResultado(t, { puntaje, total, aprueba, minimoPorCriterio: minimo, aprobado, alcanzaTotal: puntaje >= aprueba, parcial }).titulo));
+  await assertTexto(page.locator("#vf-puntaje"), literal(tituloResultado(t, { puntaje, total, aprueba, minimoPorCriterio: minimo, alcanza, alcanzaTotal: puntaje >= aprueba, parcial }).titulo));
   assert.equal(await page.locator("#vf-puntaje").evaluate((el, clase) => el.classList.contains(clase), alcanza ? "ok" : "mal"), true, "alcanza o no, según el total y el mínimo por criterio");
   assert.equal(await page.locator("#vf-criterios tr").count(), criterios.length, "falta el puntaje por criterio");
   // Cada criterio flojo lleva su marca y qué repasar: sus clases, con link si están escritas.
@@ -4089,7 +4089,7 @@ async function probarPuntaje(ruta) {
         };
       });
       assert.deepEqual(dice, {
-        ...tituloResultado(t, { ...reglas, total, puntaje: r.puntaje, aprobado: e.aprobado, alcanzaTotal: e.alcanzaTotal, parcial: false }),
+        ...tituloResultado(t, { ...reglas, total, puntaje: r.puntaje, alcanza: e.aprobado, alcanzaTotal: e.alcanzaTotal, parcial: false }),
         detalle: t("vf.detalle", r),
         resta: r.errores ? t("vf.resta", { ...r, puntaje: numeroVf(t, r.puntaje) }) : "",
         despues: e.flojos.length ? t("vf.flojos", { n: e.flojos.length }) : e.alcanzaTotal ? "" : t("vf.sinFlojos"),

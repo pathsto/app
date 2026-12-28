@@ -18,7 +18,7 @@ const corregir = (cambios = {}, resto = "bien") => {
   const respuestas = Object.fromEntries(preguntas.map((q) => [q.id, { bien: q.correcta, mal: 1 - q.correcta, nose: NO_SE }[cambios[q.id] ?? resto]]));
   const r = puntuar(preguntas, respuestas);
   const e = evaluar({ ...nube, criterios: prefijos.map((prefijo) => ({ prefijo })) }, r);
-  return { r, e, filas: filasPorCriterio(prefijos, preguntas, respuestas), titulo: (t) => tituloResultado(t, { ...nube, puntaje: r.puntaje, aprobado: e.aprobado, alcanzaTotal: e.alcanzaTotal, parcial: false }) };
+  return { r, e, filas: filasPorCriterio(prefijos, preguntas, respuestas), titulo: (t) => tituloResultado(t, { ...nube, puntaje: r.puntaje, alcanza: e.aprobado, alcanzaTotal: e.alcanzaTotal, parcial: false }) };
 };
 const malas = (...ids) => Object.fromEntries(ids.map((id) => [id, "mal"]));
 
@@ -102,7 +102,7 @@ test("29 aciertos y los 3 errores en un criterio: 26 puntos, el total alcanza y 
 });
 
 test("con un mínimo de 1, «hace falta al menos 1 punto»", () => {
-  const con1 = (t) => tituloResultado(t, { ...nube, minimoPorCriterio: 1, puntaje: 26, aprobado: false, alcanzaTotal: true, parcial: false }).sigue;
+  const con1 = (t) => tituloResultado(t, { ...nube, minimoPorCriterio: 1, puntaje: 26, alcanza: false, alcanzaTotal: true, parcial: false }).sigue;
   assert.equal(con1(es), "El total alcanza, pero hace falta al menos 1 punto en cada criterio.");
   assert.equal(con1(en), "The total is enough, but you need at least 1 point in each criterion.");
 });
@@ -113,8 +113,8 @@ test("solo «No sé»: 0 puntos, en el total y en cada criterio", () => {
   assert.equal(titulo(es).titulo, "Todavía no: 0 puntos.");
   assert.equal(titulo(en).titulo, "Not yet: 0 points.");
   assert.deepEqual(filas.map((f) => f.prefijo), prefijos, "los empates quedan en el orden de los criterios");
-  assert.equal(es("vf.deCriterioNoSe", filas[0]), "0 bien, 0 mal, 4 «No sé»");
-  assert.equal(en("vf.deCriterioNoSe", filas[0]), "0 right, 0 wrong, 4 “I don't know”");
+  assert.equal(es("vf.deCriterioNoSe", filas[0]), "0\u00a0bien, 0\u00a0mal, 4\u00a0«No sé»");
+  assert.equal(en("vf.deCriterioNoSe", filas[0]), "0\u00a0right, 0\u00a0wrong, 4\u00a0“I don't know”");
 });
 
 test("qué hacer después: varios flojos, uno solo o ninguno sin llegar al total", () => {
@@ -129,6 +129,7 @@ test("qué hacer después: varios flojos, uno solo o ninguno sin llegar al total
   assert.equal(en("vf.sinFlojos"), "No criterion was weak, but the total is not enough. Read the explanation of the statements you got wrong or answered “I don't know”, and wait at least a day before another attempt.");
 });
 
+// En la cuenta de cada criterio, el número no se separa de su palabra al cortar el renglón (\u00a0).
 test("por criterio: de menos a más puntos, sin cambiar las listas que recibe; uno que no se evaluó no tiene fila", () => {
   const orden = Object.freeze(["vf-a", "vf-b", "vf-c", "vf-d", "vf-fuera"]);
   const q = Object.freeze(["vf-a-01", "vf-b-01", "vf-c-01", "vf-d-01", "vf-d-02"].map((id) => Object.freeze({ id, correcta: 0 })));
@@ -139,26 +140,48 @@ test("por criterio: de menos a más puntos, sin cambiar las listas que recibe; u
     { prefijo: "vf-d", puntos: 0, bien: 1, mal: 1, noSe: 0 },
     { prefijo: "vf-a", puntos: 1, bien: 1, mal: 0, noSe: 0 },
   ]);
-  assert.equal(es("vf.deCriterio", { bien: 1, mal: 3 }), "1 bien, 3 mal");
-  assert.equal(en("vf.deCriterio", { bien: 1, mal: 3 }), "1 right, 3 wrong");
+  assert.equal(es("vf.deCriterio", { bien: 1, mal: 3 }), "1\u00a0bien, 3\u00a0mal");
+  assert.equal(en("vf.deCriterio", { bien: 1, mal: 3 }), "1\u00a0right, 3\u00a0wrong");
   assert.deepEqual([es("vf.puntos"), en("vf.puntos")], ["Puntos", "Points"]);
   assert.equal(es("vf.repasarNota", { puntosMin: enPuntos(es, 2) }), "Un criterio queda flojo si suma menos de 2 puntos.");
   assert.equal(en("vf.repasarNota", { puntosMin: enPuntos(en, 2) }), "A criterion is weak if it adds up to less than 2 points.");
 });
 
-test("la parcial y el último intento también dicen puntos", () => {
-  const parcial = (t, puntaje) => tituloResultado(t, { aprueba: 13, total: 16, minimoPorCriterio: 2, puntaje, aprobado: false, alcanzaTotal: false, parcial: true });
-  assert.deepEqual(parcial(es, -1), { titulo: "−1 punto de 16 en lo que ya se enseñó.", sigue: "Para aprobar el tramo vale la prueba completa." });
-  assert.deepEqual(parcial(en, -1), { titulo: "−1 out of 16 points on what has been taught.", sigue: "To pass the stage, the full quiz is what counts." });
+test("la parcial, en sus tres casos: dice si alcanza en lo que ya se enseñó y que para aprobar vale la completa", () => {
+  const parcial = (t, puntaje, cambios) => tituloResultado(t, { aprueba: 13, total: 16, minimoPorCriterio: 2, puntaje, alcanza: false, alcanzaTotal: false, parcial: true, ...cambios });
+  const valeEs = "Para aprobar el tramo vale la prueba completa.", valeEn = "To pass the stage, the full quiz is what counts.";
+  // Llega.
+  const llega = { alcanza: true, alcanzaTotal: true };
+  assert.deepEqual(parcial(es, 14, llega), { titulo: "Alcanza: 14 puntos de 16 en lo que ya se enseñó.", sigue: valeEs });
+  assert.deepEqual(parcial(en, 14, llega), { titulo: "Enough: 14 out of 16 points on what has been taught.", sigue: valeEn });
+  // No llega al total.
+  assert.deepEqual(parcial(es, -1), { titulo: "Todavía no: −1 punto en lo que ya se enseñó.", sigue: `Hacen falta al menos 13, y al menos 2 en cada criterio. ${valeEs}` });
+  assert.deepEqual(parcial(en, -1), { titulo: "Not yet: −1 point on what has been taught.", sigue: `You need at least 13, and at least 2 in each criterion. ${valeEn}` });
+  // Llega al total y falla un criterio, con el mínimo en plural y en singular.
+  const flojo = { alcanzaTotal: true };
+  assert.deepEqual(parcial(es, 13, flojo), { titulo: "Todavía no: 13 puntos en lo que ya se enseñó.", sigue: `El total alcanza, pero hacen falta al menos 2 puntos en cada criterio. ${valeEs}` });
+  assert.deepEqual(parcial(en, 13, flojo), { titulo: "Not yet: 13 points on what has been taught.", sigue: `The total is enough, but you need at least 2 points in each criterion. ${valeEn}` });
+  assert.equal(parcial(es, 13, { ...flojo, minimoPorCriterio: 1 }).sigue, `El total alcanza, pero hace falta al menos 1 punto en cada criterio. ${valeEs}`);
+  assert.equal(parcial(en, 13, { ...flojo, minimoPorCriterio: 1 }).sigue, `The total is enough, but you need at least 1 point in each criterion. ${valeEn}`);
+});
+
+test("el último intento dice los puntos; el de una parcial, sin el total", () => {
   const ultimo = (t, cual, puntaje) => t(`vf.ultimo.${cual}`, { fecha: "X", ...varsPuntaje(t, puntaje, 32) });
-  assert.deepEqual(["aprobado", "todaviaNo", "parcial"].map((c) => ultimo(es, c, c === "aprobado" ? 26 : -7)), [
+  const casos = [["aprobado", 26], ["todaviaNo", -7], ["parcial", 14], ["parcial", -1]];
+  assert.deepEqual(casos.map(([cual, puntaje]) => ultimo(es, cual, puntaje)), [
     "Tu último intento, el X: 26 puntos de 32, aprobado.",
     "Tu último intento, el X: −7 puntos, todavía no.",
-    "Tu último intento, el X: −7 puntos de 32 en lo que ya se enseñó.",
+    "Tu último intento, el X: 14 puntos en lo que ya se enseñó.",
+    "Tu último intento, el X: −1 punto en lo que ya se enseñó.",
   ]);
-  assert.deepEqual(["aprobado", "todaviaNo", "parcial"].map((c) => ultimo(en, c, c === "aprobado" ? 26 : -7)), [
+  assert.deepEqual(casos.map(([cual, puntaje]) => ultimo(en, cual, puntaje)), [
     "Your last attempt, on X: 26 out of 32 points, passed.",
     "Your last attempt, on X: −7 points, not yet.",
-    "Your last attempt, on X: −7 out of 32 points on what has been taught.",
+    "Your last attempt, on X: 14 points on what has been taught.",
+    "Your last attempt, on X: −1 point on what has been taught.",
   ]);
+});
+
+test("en inglés, «I don't know» lleva siempre el mismo apóstrofo", () => {
+  assert.doesNotMatch(readFileSync(new URL("../site/src/textos/en.json", import.meta.url), "utf8"), /don\u2019t know/i);
 });

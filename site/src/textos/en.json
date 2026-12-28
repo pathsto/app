@@ -871,8 +871,8 @@
     "porCriterio": "By criterion",
     "criterio": "Criterion",
     "puntos": "Points",
-    "deCriterio": "{bien} right, {mal} wrong",
-    "deCriterioNoSe": "{bien} right, {mal} wrong, {noSe} “I don't know”",
+    "deCriterio": "{bien}\u00a0right, {mal}\u00a0wrong",
+    "deCriterioNoSe": "{bien}\u00a0right, {mal}\u00a0wrong, {noSe}\u00a0“I don't know”",
     "repasar": "What to review",
     "flojo": "weak",
     "alcanza": "Enough.",
@@ -888,7 +888,7 @@
     "ultimo": {
       "aprobado": "Your last attempt, on {fecha}: {puntaje} out of {puntosTotal}, passed.",
       "todaviaNo": "Your last attempt, on {fecha}: {puntos}, not yet.",
-      "parcial": "Your last attempt, on {fecha}: {puntaje} out of {puntosTotal} on what has been taught."
+      "parcial": "Your last attempt, on {fecha}: {puntos} on what has been taught."
     },
     "numero": "Statement {i} of {n}",
     "repaso": {
@@ -911,7 +911,9 @@
       "fuera": "Left out until there are more classes: {lista}.",
       "completa": "Take the full quiz",
       "esCompleta": "This is the full quiz, with every criterion, even those that have no classes yet. <a href=\"{href}\">Back to the quiz on what has been taught</a>",
-      "resultado": "{puntaje} out of {puntosTotal} on what has been taught.",
+      "alcanza": "Enough: {puntaje} out of {puntosTotal} on what has been taught.",
+      "todaviaNo": "Not yet: {puntos} on what has been taught.",
+      "hacenFalta": "You need at least {aprueba}, and at least {min} in each criterion.",
       "vale": "To pass the {{tramo}}, the full quiz is what counts."
     },
     "sinClases": "This {{tramo}} has no classes yet: the quiz asks about the whole topic, for those who already know it.",

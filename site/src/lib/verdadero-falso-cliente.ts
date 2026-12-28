@@ -246,7 +246,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
     const flojos = evaluado.flojos;
     // Una parcial no aprueba la prueba: dice cómo le fue en lo que ya se enseñó.
     const aprobado = evaluado.aprobado && !parcial;
-    const { titulo, sigue } = tituloResultado(t, { puntaje: r.puntaje, total, aprueba: apruebaIntento, minimoPorCriterio, aprobado, alcanzaTotal: evaluado.alcanzaTotal, parcial });
+    const { titulo, sigue } = tituloResultado(t, { puntaje: r.puntaje, total, aprueba: apruebaIntento, minimoPorCriterio, alcanza: evaluado.aprobado, alcanzaTotal: evaluado.alcanzaTotal, parcial });
     const escribir = (sel: string, texto: string) => {
       $(sel).textContent = texto;
       $(sel).hidden = !texto;

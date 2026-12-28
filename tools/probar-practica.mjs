@@ -74,18 +74,33 @@ try {
           const practica = id === "resumir" && !q, t = textos[pre ? "en" : "es"];
           assert.equal(requisito, textoRegla(t, practica ? "vf.reglas.alcanza" : "vf.reglas.aprueba", { aprueba: Number(aprueba), total: n, minimoPorCriterio: 1 }), `${caso}${q}: la regla`);
           if (!practica) continue;
-          // El resultado de la práctica dice los puntos y la cuenta, y su tabla no muestra el criterio que no preguntó: no sacó 0.
-          await page.evaluate(() => { for (const li of document.querySelectorAll(".gufa-vf-afirmacion:not([hidden])")) li.querySelector(`input[value="${1 - li.dataset.correcta}"]`).click(); });
-          await page.locator("#vf-corregir").click();
-          await page.locator("#vf-resultado").waitFor();
-          assert.deepEqual(
-            await page.locator("#vf-puntaje, #vf-puntaje-sigue, #vf-detalle, #vf-resta, #vf-ultimo").evaluateAll((ps) => Object.fromEntries(ps.map((p) => [p.id, p.textContent.replace(/(el|on) [^:]+:/, "$1 X:")]))),
-            pre
-              ? { "vf-ultimo": "Your last attempt, on X: −3 out of 3 points on what has been taught.", "vf-puntaje": "−3 out of 3 points on what has been taught.", "vf-puntaje-sigue": "To pass the stage, the full quiz is what counts.", "vf-detalle": "Right: 0 · Wrong: 3 · “I don't know”: 0", "vf-resta": "Each wrong answer takes away 1 point: 0 − 3 = −3." }
-              : { "vf-ultimo": "Tu último intento, el X: −3 puntos de 3 en lo que ya se enseñó.", "vf-puntaje": "−3 puntos de 3 en lo que ya se enseñó.", "vf-puntaje-sigue": "Para aprobar el tramo vale la prueba completa.", "vf-detalle": "Aciertos: 0 · Errores: 3 · «No sé»: 0", "vf-resta": "Cada error resta 1 punto: 0 − 3 = −3." },
-            `${caso}: el resultado de la práctica`,
-          );
-          assert.equal(await page.locator("#vf-criterios tr").count(), 1, `${caso}: la práctica muestra un criterio que no preguntó`);
+          // El resultado de la práctica, en sus tres casos: dice los puntos y la cuenta, y su tabla no muestra el criterio que no preguntó, que
+          // no sacó 0. Con un solo criterio, llegar al total y que quede flojo pide bajar el total: se cambia en la página.
+          const vale = pre ? "To pass the stage, the full quiz is what counts." : "Para aprobar el tramo vale la prueba completa.";
+          const de = (a, b) => (pre ? b : a);
+          for (const [mal, pideAhora, dice] of [
+            [0, null, [de("Alcanza: 3 puntos de 3 en lo que ya se enseñó.", "Enough: 3 out of 3 points on what has been taught."), vale, de("Aciertos: 3 · Errores: 0 · «No sé»: 0", "Right: 3 · Wrong: 0 · “I don't know”: 0"), "", de("3 puntos", "3 points")]],
+            [2, null, [de("Todavía no: −1 punto en lo que ya se enseñó.", "Not yet: −1 point on what has been taught."), `${de("Hacen falta al menos 2,25, y al menos 1 en cada criterio.", "You need at least 2.25, and at least 1 in each criterion.")} ${vale}`, de("Aciertos: 1 · Errores: 2 · «No sé»: 0", "Right: 1 · Wrong: 2 · “I don't know”: 0"), de("Cada error resta 1 punto: 1 − 2 = −1.", "Each wrong answer takes away 1 point: 1 − 2 = −1."), de("−1 punto", "−1 point")]],
+            [2, "-1", [de("Todavía no: −1 punto en lo que ya se enseñó.", "Not yet: −1 point on what has been taught."), `${de("El total alcanza, pero hace falta al menos 1 punto en cada criterio.", "The total is enough, but you need at least 1 point in each criterion.")} ${vale}`, de("Aciertos: 1 · Errores: 2 · «No sé»: 0", "Right: 1 · Wrong: 2 · “I don't know”: 0"), de("Cada error resta 1 punto: 1 − 2 = −1.", "Each wrong answer takes away 1 point: 1 − 2 = −1."), de("−1 punto", "−1 point")]],
+          ]) {
+            if (pideAhora) await page.route(sitio + evaluacion, async (r) => {
+              const res = await r.fetch();
+              await r.fulfill({ response: res, body: (await res.text()).replace(/ data-aprueba-parcial="[^"]*"/, ` data-aprueba-parcial="${pideAhora}"`) });
+            });
+            await page.goto(sitio + evaluacion);
+            await page.unroute(sitio + evaluacion);
+            await page.locator("#vf.listo").waitFor({ state: "attached" });
+            await page.evaluate((mal) => { for (const [i, li] of document.querySelectorAll(".gufa-vf-afirmacion:not([hidden])").entries()) li.querySelector(`input[value="${i < mal ? 1 - li.dataset.correcta : li.dataset.correcta}"]`).click(); }, mal);
+            await page.locator("#vf-corregir").click();
+            await page.locator("#vf-resultado").waitFor();
+            const [titulo, sigue, cuenta, resta, puntos] = dice;
+            assert.deepEqual(
+              await page.locator("#vf-puntaje, #vf-puntaje-sigue, #vf-detalle, #vf-resta, #vf-ultimo").evaluateAll((ps) => Object.fromEntries(ps.map((p) => [p.id, p.textContent.replace(/(el|on) [^:]+:/, "$1 X:")]))),
+              { "vf-ultimo": de(`Tu último intento, el X: ${puntos} en lo que ya se enseñó.`, `Your last attempt, on X: ${puntos} on what has been taught.`), "vf-puntaje": titulo, "vf-puntaje-sigue": sigue, "vf-detalle": cuenta, "vf-resta": resta },
+              `${caso}: el resultado de la práctica`,
+            );
+            assert.equal(await page.locator("#vf-criterios tr").count(), 1, `${caso}: la práctica muestra un criterio que no preguntó`);
+          }
         }
       }
   } finally {

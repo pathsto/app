@@ -21,6 +21,7 @@ test("el HTML se lee como está escrito, adentro y afuera del código", () => {
     ["`<b>` &lt;", "<code>&lt;b&gt;</code> &amp;lt;"],
     ["<code>`a`</code><script>x<y</script>", "&lt;code&gt;<code>a</code>&lt;/code&gt;&lt;script&gt;x&lt;y&lt;/script&gt;"],
     ["<!-- nota -->", "&lt;!-- nota --&gt;"],
+    ["<img src=x onerror=alert(1)> <b>n</b> &amp;", "&lt;img src=x onerror=alert(1)&gt; &lt;b&gt;n&lt;/b&gt; &amp;amp;"],
   ]) assert.equal(enLinea(texto), html);
 });
 

@@ -23,7 +23,6 @@ import {
   tieneClases,
   clase as leerClase,
   numero,
-  mdLinea,
   recursos as leerRecursos,
   correlativasDeTramo,
   type Materia,
@@ -165,7 +164,7 @@ const programa = (n: number, ocultas: boolean) => {
               </h3>
               {decision ? (
                 <p class="tarjeta-texto">
-                  <span class="gufa-casos-antes">{t("materia.antesDeLeer")}</span> <span lang={decision.idioma !== idioma ? decision.idioma : undefined} set:html={mdLinea(quitarRotulo(decision.enunciado))} />
+                  <span class="gufa-casos-antes">{t("materia.antesDeLeer")}</span> <span lang={decision.idioma !== idioma ? decision.idioma : undefined} set:html={enLinea(quitarRotulo(decision.enunciado))} />
                 </p>
               ) : (
                 c.practica && <p class="tarjeta-texto" set:html={enLinea(c.practica)} />

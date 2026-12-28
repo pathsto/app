@@ -202,8 +202,8 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
       assert.ok(previa.includes(`${dice} &lt;b&gt;dos&lt;/b&gt;`) && previa.includes("/proc/&lt;PID&gt; &amp;amp; https://ejemplo.invalid/."), previa);
       const opciones = [...clase.matchAll(/<label>\s*<input type="radio"[^>]*>([^]*?)<\/label>/g)].map((m) => m[1]);
       assert.ok(opciones.some((o) => /<code>renglones - 1<\/code>: <code>a<\/code> --\w+--(?:>|&gt;) <code>b<\/code>/.test(o)), opciones.join("\n"));
-      assert.ok(opciones.some((o) => o.includes("&lt;button&gt;x&lt;/button&gt;")), opciones.join("\n"));
-      for (const o of opciones) assert.doesNotMatch(o, /`|<(?:a|button|input|label|b)\b/, "una opción con comillas invertidas o con otro control adentro");
+      assert.ok(opciones.some((o) => o.includes("&lt;button&gt;x&lt;/button&gt;&lt;img src=x onerror=window.inyectado=1&gt;")), opciones.join("\n"));
+      for (const o of opciones) assert.doesNotMatch(o, /`|<(?:a|button|input|label|b|img)\b/, "una opción con comillas invertidas o con otro control adentro");
       assert.ok(clase.includes(`data-titulo="${practica} lista.txt"`), "lo que escribe el navegador va sin formato");
     }
     // Un tramo en el formato de antes, sin las tres preguntas, muestra lo que se puede armar: los objetivos de sus clases.

@@ -31,7 +31,7 @@ import { altoSolucion, urlSolucion } from "../../../../../lib/soluciones";
 import { NO_SE } from "../../../../../lib/decisiones";
 import { esProfunda } from "../../../../../lib/niveles";
 import MostrarProfundizar from "../../../../../components/MostrarProfundizar.astro";
-import { mdLinea, urlEn } from "../../../../../lib/contenido";
+import { urlEn } from "../../../../../lib/contenido";
 import { enLinea, sinFormato } from "../../../../../lib/en-linea";
 import { indexar } from "../../../../../lib/lectura";
 import { traductor } from "../../../../../lib/textos";
@@ -218,7 +218,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
             <section class="caso gufa-decision gufa-pantalla" id="decision" data-decision={decision.id} data-pregunta={decision.pregunta} data-paso={decision.paso.id} aria-labelledby="decision-titulo">
           <div class="gufa-decision-texto">
             <p class="gufa-decision-rotulo">{t("decision.rotulo")}</p>
-            <h2 id="decision-titulo" class="gufa-decision-enunciado" lang={decision.idioma !== idioma ? decision.idioma : undefined} set:html={mdLinea(decision.enunciado)} />
+            <h2 id="decision-titulo" class="gufa-decision-enunciado" lang={decision.idioma !== idioma ? decision.idioma : undefined} set:html={enLinea(decision.enunciado)} />
             <p class="gufa-decision-ayuda">{t("decision.ayuda", { n: decision.paso.numero })}</p>
             <fieldset class="gufa-decision-opciones" lang={decision.idioma !== idioma ? decision.idioma : undefined}>
               <legend class="sr-only">{t("decision.opciones")}</legend>
@@ -419,7 +419,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
         <section class="caso gufa-decision gufa-pantalla" id="decision" data-decision={decision.id} data-pregunta={decision.pregunta} data-paso={decision.paso.id} aria-labelledby="decision-titulo">
           <div class="gufa-decision-texto">
             <p class="gufa-decision-rotulo">{t("decision.rotulo")}</p>
-            <h2 id="decision-titulo" class="gufa-decision-enunciado" lang={decision.idioma !== idioma ? decision.idioma : undefined} set:html={mdLinea(decision.enunciado)} />
+            <h2 id="decision-titulo" class="gufa-decision-enunciado" lang={decision.idioma !== idioma ? decision.idioma : undefined} set:html={enLinea(decision.enunciado)} />
             <p class="gufa-decision-ayuda">{t("decision.ayuda", { n: decision.paso.numero })}</p>
             <fieldset class="gufa-decision-opciones" lang={decision.idioma !== idioma ? decision.idioma : undefined}>
               <legend class="sr-only">{t("decision.opciones")}</legend>

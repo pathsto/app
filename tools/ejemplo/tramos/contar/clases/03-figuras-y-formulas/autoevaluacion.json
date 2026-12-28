@@ -17,7 +17,7 @@
       "enunciado": "Si el último renglón no termina con salto, ¿qué fórmula da los saltos?",
       "opciones": [
         "`renglones - 1`: `a` --quita--> `b`",
-        "Uno más que los <b>renglones</b> de [la lista](https://ejemplo.invalid/)<button>x</button>"
+        "Uno más que los <b>renglones</b> de [la lista](https://ejemplo.invalid/)<button>x</button><img src=x onerror=window.inyectado=1>"
       ],
       "correcta": 0,
       "explicacion": "Falta el salto del último renglón: $s = n - 1$."

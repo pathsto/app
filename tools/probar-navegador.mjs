@@ -4531,8 +4531,9 @@ async function probarFormatoEnLinea(page) {
       invertidas: [main, barra].flatMap((x) => x.textContent.match(/.{0,20}`.{0,20}/g) ?? []),
       anidados: [...document.querySelectorAll("label :is(a, button, label), label input ~ input, a :is(a, button, input), button :is(a, button, input)")].map((x) => x.parentElement.outerHTML.slice(0, 160)),
       previa: { texto: consigna.textContent, etiquetas: [...consigna.querySelectorAll("*")].map((x) => x.localName) },
-      opciones: opciones.map((x) => ({ texto: x.textContent.trim(), codigo: x.querySelectorAll("code").length, sueltas: x.querySelectorAll("b, a, button").length })),
+      opciones: opciones.map((x) => ({ texto: x.textContent.trim(), codigo: x.querySelectorAll("code").length, sueltas: x.querySelectorAll("b, a, button, img").length })),
       pista: document.querySelector(".gufa-pista p").innerHTML,
+      inyectado: "inyectado" in window,
       titulos: document.querySelectorAll(".gufa-paso-titulo code, .gufa-indice-pasos code, #contenidos code").length,
     };
   });
@@ -4540,9 +4541,10 @@ async function probarFormatoEnLinea(page) {
   assert.deepEqual(r.anidados, [], "hay un control adentro de otro");
   assert.deepEqual(r.previa.etiquetas, ["code"]);
   assert.ok(r.previa.texto.includes("<b>dos</b>") && r.previa.texto.includes("/proc/<PID> &amp; https://ejemplo.invalid/."), `la previa no se lee como está escrita: ${r.previa.texto}`);
-  const [con, literal] = [r.opciones.find((x) => x.texto.startsWith("renglones - 1")), r.opciones.find((x) => x.texto.includes("<button>x</button>"))];
+  const [con, literal] = [r.opciones.find((x) => x.texto.startsWith("renglones - 1")), r.opciones.find((x) => x.texto.includes("<button>x</button><img src=x onerror=window.inyectado=1>"))];
   assert.ok(con?.codigo === 3 && /a --\w+--> b$/.test(con.texto), JSON.stringify(r.opciones));
   assert.ok(literal?.texto.includes("<b>") && literal.sueltas === 0, JSON.stringify(r.opciones));
+  assert.equal(r.inyectado, false, "el HTML de una opción se ejecutó");
   assert.match(r.pista, /<code>uno\.txt<\/code>.*<em>/);
   assert.equal(r.titulos, 3, "el título con código: en el paso, en el índice y en la barra");
   // Responder con la opción que lleva código guarda su número, no su texto.

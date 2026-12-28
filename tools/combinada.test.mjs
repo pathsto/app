@@ -552,9 +552,10 @@ test("si solo lo que cubre la evaluación es para profundizar, el tramo se conse
   assert.deepEqual([b.estado, b.combinada.evaluadas, b.combinada.terminadas], ["aprobada", [], RESTO]);
   // Qué cubría quedó registrado: se dice, y no que no se sabe. Con sinCubre sí que no se sabe.
   assert.deepEqual([b.combinada.cubria, b.sinAlcance], [HASTA_7, undefined]);
-  assert.equal(textoCombinada(textos("es"), b.combinada), "La evaluación que hiciste cubría las clases 1 a 7, que eran para profundizar, así que no se evaluaron. Terminaste las clases 8 a 15, que esa evaluación no incluía. Después se amplió y ahora cubre las clases 1 a 10: hacer la nueva es opcional para vos, y si no la aprobás no perdés lo que ya tenés.");
-  assert.match(textoCombinada(textos("en"), b.combinada), /^The assessment you took covered classes 1 to 7, which were for going deeper, so they weren’t assessed\. You finished classes 8 to 15,/);
-  assert.match(textoCombinada(textos("es"), { ...b.combinada, cubria: [3] }), /^La evaluación que hiciste cubría la clase 3, que era para profundizar, así que no se evaluó\. /);
+  assert.equal(textoCombinada(textos("es"), b.combinada), "La evaluación que hiciste era sobre las clases 1 a 7. Esas clases eran para profundizar, así que no cuentan como evaluadas. Terminaste las clases 8 a 15, que esa evaluación no incluía. Después se amplió y ahora cubre las clases 1 a 10: hacer la nueva es opcional para vos, y si no la aprobás no perdés lo que ya tenés.");
+  assert.match(textoCombinada(textos("en"), b.combinada), /^The assessment you took was about classes 1 to 7\. Those classes were for going deeper, so they don't count as assessed\. You finished classes 8 to 15,/);
+  assert.match(textoCombinada(textos("es"), { ...b.combinada, cubria: [3] }), /^La evaluación que hiciste era sobre la clase 3\. Esa clase era para profundizar, así que no cuenta como evaluada\. /);
+  assert.match(textoCombinada(textos("en"), { ...b.combinada, cubria: [3] }), /^The assessment you took was about class 3\. That class was for going deeper, so it doesn't count as assessed\. /);
   guardado.set(claveEsencial("a", "sa"), JSON.stringify({ marcas: [{ ...marca, sinCubre: true }] }));
   const c = ver(falta, tramo(hasta(10)));
   assert.deepEqual([c.estado, c.combinada.cubria, c.sinAlcance], ["aprobada", undefined, true]);

@@ -8,6 +8,7 @@
 // página y los gestos no fallan solos, y la prueba quedaría colgada.
 
 const TOPE = 15_000; // ms de reloj para cada paso, lleguen o no cuadros
+const ABRIR = 30_000; // ms para abrir o cerrar una página, como page.goto: sin memoria libre, solo abrirla llegó a tardar 20 s
 const MARGEN = 5_000; // ms más, por si el navegador tampoco responde
 const CUADROS = 10; // seguidos y sin que cambie scrollY, después de scrollend
 const SIN_AVISO = 1000; // ms dibujando sin que cambie scrollY, si se movió y scrollend no llega
@@ -55,11 +56,14 @@ export const alturaDe = (page, id, opciones) => medir(page, (id) => Math.round(d
 export const dosCuadros = (page, opciones) => medir(page, () => new Promise((listo) => requestAnimationFrame(() => requestAnimationFrame(() => listo()))), undefined, opciones);
 
 /** Abre una página en un contexto nuevo, con tope. Todavía no hay página donde mirar si el navegador dibuja: solo se sabe que no respondió. */
-export async function abrirPagina(navegador, contexto, { tope = TOPE } = {}) {
+export async function abrirPagina(navegador, contexto, { tope = ABRIR } = {}) {
   const r = await antesDe(tope, navegador.newContext(contexto).then((nuevo) => nuevo.newPage()));
   if (r === "tarde") throw new FalloDeEspera("sin-responder", `el navegador no respondió: abrir una página no terminó en ${tope} ms`);
   return r.valor;
 }
+
+/** Cierra la página y su contexto, con tope. */
+export const cerrarPagina = (page) => conTope(page, "cerrar la página", () => page.context().close(), { tope: ABRIR });
 
 /**
  * Empieza a mirar el desplazamiento de la página. Va antes del gesto, para no perderse ni el movimiento ni scrollend.

@@ -51,7 +51,7 @@ import { reposDelBuild } from "./pie.mjs";
 import { huella, repartir, repetidas } from "./partes.mjs";
 import { HOSTILES } from "./hostiles.mjs";
 import { servidor } from "./servidor.mjs";
-import { abrirPagina, comprobarEncaje, conTope, desplazar, llenarTarjeta, medir, observar } from "./desplazamiento.mjs";
+import { abrirPagina, cerrarPagina, comprobarEncaje, conTope, desplazar, llenarTarjeta, medir, observar } from "./desplazamiento.mjs";
 import { jsonEnScript } from "../site/src/lib/json-en-script.ts";
 import { juntarDatos, TOPE_TROZO_KB } from "../site/src/lib/datos-avance.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
@@ -4558,8 +4558,8 @@ function noSeguir(e) {
 function abrir(contexto) {
   return abrirPagina(navegador, contexto).catch(noSeguir);
 }
-function cerrar(contexto, page) {
-  return conTope(page, "cerrar la página", () => contexto.close()).catch(noSeguir);
+function cerrar(page) {
+  return cerrarPagina(page).catch(noSeguir);
 }
 
 /**
@@ -4609,7 +4609,7 @@ async function probarFeed(ruta) {
     fallas.push(`${ruta} (feed)`);
     console.error(`FALLA ${ruta} feed: ${e.message}`);
   } finally {
-    await cerrar(contexto, page);
+    await cerrar(page);
   }
 }
 
@@ -4655,7 +4655,7 @@ async function probarEncajeEn(ruta, ancho, alto, movimiento) {
     fallas.push(`${ruta} (${cuando})`);
     console.error(`FALLA ${ruta} ${cuando}: ${e.message}`);
   } finally {
-    await cerrar(contexto, page);
+    await cerrar(page);
   }
 }
 
@@ -4849,7 +4849,7 @@ async function probarPlegado(ruta) {
     fallas.push(`${ruta} (plegado)`);
     console.error(`FALLA ${ruta} plegado: ${e.message}`);
   } finally {
-    await cerrar(contexto, page);
+    await cerrar(page);
   }
 }
 

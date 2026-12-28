@@ -213,6 +213,7 @@ El validador corta, con el motivo, si la prueba no se puede armar así (`errores
 - un criterio tiene menos preguntas esenciales que las que sortea cada intento (`por_criterio`, 4 si no dice otra cosa);
 - un criterio pregunta por más clases esenciales que las que entran en un intento;
 - ninguna pregunta es de una clase esencial que la evaluación cubre;
+- la prueba puede preguntar por una clase que `evaluacion.clases` no nombra;
 - una pregunta dice una clase que su criterio no nombra, o `"nivel": "esencial"` en una clase para profundizar.
 
 La de un tramo común la mira cada camino que lo usa con los niveles prendidos. El armado del sitio hace la misma comprobación.

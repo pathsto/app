@@ -178,4 +178,14 @@ test("la cobertura: cuatro esenciales por criterio y todas las clases esenciales
   const cuatro = [...CLASES, { numero: 4, nivel: "esencial", carpeta: "04" }];
   assert.deepEqual(cobertura(UNO, { clases: cuatro, evaluacion: { clases: [1, 2, 3] } }), []);
   falla(UNO, /clases esenciales: 4$/, { clases: cuatro });
+  // Una esencial sin publicar que un criterio nombra sí se pide, aunque la evaluación no diga qué clases cubre.
+  falla(UNO, /clases esenciales: 4$/, { clases: [...CLASES, { numero: 4, nivel: "esencial" }], vf: { criterios: [{ prefijo: "vf-a", nombre: "A", clases: [1, 2, 3, 4] }] } });
+});
+
+test("la prueba no pregunta por una clase que la evaluación dice no cubrir", () => {
+  const clases = [1, 2, 3].map((numero) => ({ numero, nivel: "esencial", carpeta: `0${numero}` })), banco = preguntas([["vf-a-01", 1], ["vf-a-02", 1], ["vf-a-03", 2], ["vf-a-04", 3]]);
+  assert.deepEqual(cobertura(banco, { clases, evaluacion: { clases: [1, 2] } }), ['la evaluación dice en "clases" que cubre 1, 2, y la prueba puede preguntar por 3 (vf-a-04): sumá la clase a "clases", o sacá esas preguntas']);
+  for (const evaluacion of [{ clases: [1, 2, 3] }, {}, undefined]) assert.deepEqual(cobertura(banco, { clases, evaluacion }), []);
+  // Si es para profundizar no entra en la prueba, y no molesta.
+  assert.deepEqual(cobertura([...banco.slice(0, 3), ...preguntas([["vf-a-04", 3, "profundizar"], ["vf-a-05", 2]])], { clases, evaluacion: { clases: [1, 2] }, vf: { criterios: [{ prefijo: "vf-a", nombre: "A" }] } }), []);
 });

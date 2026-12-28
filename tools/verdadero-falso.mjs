@@ -172,6 +172,9 @@ export function erroresDeCobertura(preguntas, config, { clases, evaluacion }) {
     const entran = new Set(esenciales.map((q) => q.clase));
     if (entran.size > porCriterio) errores.push(`el criterio ${prefijo} pregunta por ${entran.size} clases esenciales (${lista(entran)}), y cada intento sortea ${porCriterio}: alguna queda afuera`);
   }
+  // Lo que dice cubrir y lo que pregunta tienen que coincidir: si no, aprobar pediría algo que la evaluación declara afuera.
+  const fuera = evaluacion?.clases ? quedan.filter((q) => delPlan.has(q.clase) && !evaluacion.clases.includes(q.clase)) : [];
+  if (fuera.length) errores.push(`la evaluación dice en "clases" que cubre ${lista(evaluacion.clases)}, y la prueba puede preguntar por ${lista(fuera.map((q) => q.clase))} (${fuera.map((q) => q.id).join(", ")}): sumá la clase a "clases", o sacá esas preguntas`);
   // Las que evalúa: las que dice o, si no, las publicadas, y siempre las que nombra un criterio.
   const evalua = new Set([...(evaluacion?.clases ?? clases.filter((c) => c.carpeta).map((c) => c.numero)), ...criterios.flatMap((c) => c.clases)]), conPregunta = new Set(preguntas.filter((q) => q.nivel !== "profundizar").map((q) => q.clase));
   const sinPregunta = [...cuentan].filter((c) => evalua.has(c) && !conPregunta.has(c));

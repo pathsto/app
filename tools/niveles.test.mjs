@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { huellaJson, aplicar, extraer, revisar } from "./idiomas.mjs";
 import { erroresDeNivel, erroresDeObjetivo, EXAMEN_CON_NIVELES, planSegun, requisitosSegun, salenDelEsquema, tramoSegun, vuelta } from "./niveles.mjs";
 import { carreras, nivelesPrendidos } from "./carrera.mjs";
+import { conNiveles } from "./fixtures/con-niveles.mjs";
 import { validarContenido } from "./validar.mjs";
 import { generarIndice } from "./indice.mjs";
 import { horasSinProfundizar } from "../site/src/lib/niveles.ts";
@@ -302,6 +303,31 @@ test("prendidos, la prueba que no se puede armar corta, también la de un tramo 
   assert.ok(errores.length >= 2);
   for (const e of errores) assert.match(e, /leer\/evaluacion\/verdadero-falso\.json: con los niveles prendidos no se puede armar la prueba: en el criterio vf-(dice|ver) falta "clase"/);
   assert.match(conPrueba(t, true, (q) => { if (q.id !== "vf-ver-01") return; q.nivel = "profundizar"; }, (m) => { m.evaluacion.verdadero_falso.por_criterio = 3; }).errores.join("\n"), /el criterio vf-ver tiene 2 pregunta\(s\) esencial\(es\), y cada intento sortea 3/);
+});
+
+test("prendidos, la prueba de un tramo propio del camino que no se puede armar también corta", (t) => {
+  const tmp = mkdtempSync(join(tmpdir(), "propio-"));
+  t.after(() => rmSync(tmp, { recursive: true }));
+  const { niveles } = conNiveles(tmp), ruta = join(niveles, "tramos/sin-nivel/evaluacion/verdadero-falso.json"), banco = leer(ruta);
+  const errores = () => validarContenido(niveles, undefined, [], true, { niveles: true }).errores.filter((e) => /armar la prueba/.test(e));
+  assert.deepEqual(errores(), []);
+  for (const q of banco.preguntas) delete q.clase;
+  writeFileSync(ruta, JSON.stringify(banco));
+  assert.equal(errores().length, 2);
+  for (const e of errores()) assert.match(e, /sin-nivel\/evaluacion\/verdadero-falso\.json: con los niveles prendidos no se puede armar la prueba: en el criterio vf-(dice|ver) falta "clase"/);
+});
+
+test("prendidos, un banco mal formado de un tramo común da el mismo error que al validar su base, y no corta el validador", (t) => {
+  const dos = (prendidos, fn, tramo) => conPrueba(t, prendidos, fn, tramo).errores.map((e) => e.replace(/^.*?ejemplo-base/, "ejemplo-base"));
+  const una = (cambio) => (q) => { if (q.id === "vf-ver-01") cambio(q); };
+  for (const cambio of [(q) => { delete q.id; }, (q) => { delete q.opciones; }, (q) => { q.id = 7; }, (q) => { q.opciones.pop(); }]) {
+    const deBase = dos(false, una(cambio));
+    assert.ok(deBase.length);
+    // Una vez la dice el camino y otra, la base.
+    assert.deepEqual(dos(true, una(cambio)), [...deBase, ...deBase]);
+  }
+  // Y una evaluación mal declarada, tampoco lo corta.
+  assert.ok(dos(true, () => {}, (m) => { m.evaluacion.verdadero_falso.criterios = {}; }).some((e) => /verdadero_falso\/criterios/.test(e)));
 });
 
 test("los niveles no sacan un tramo entero de lo que pide el camino", (t) => {

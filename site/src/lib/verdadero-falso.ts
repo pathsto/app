@@ -74,7 +74,7 @@ export function tituloResultado(t: T, r: RequisitoVf & { puntaje: number; alcanz
   const min = r.minimoPorCriterio;
   const falta = r.alcanza
     ? []
-    : [r.alcanzaTotal ? t("vf.faltaMinimo", { n: min, puntosMin: enPuntos(t, min) }) : t(r.parcial ? "vf.parcial.hacenFalta" : "vf.paraAprobar", { aprueba: numeroVf(t, r.aprueba), min })];
+    : [r.alcanzaTotal ? t("vf.faltaMinimo", { n: min, puntosMin: enPuntos(t, min) }) : t(r.parcial ? "vf.parcial.hacenFalta" : "vf.paraAprobar", { aprueba: numeroVf(t, r.aprueba), min: numeroVf(t, min) })];
   if (r.parcial) return { titulo: t(r.alcanza ? "vf.parcial.alcanza" : "vf.parcial.todaviaNo", vars), sigue: [...falta, t("vf.parcial.vale")].join(" ") };
   return { titulo: t(r.alcanza ? "vf.aprobado" : "vf.todaviaNo", vars), sigue: falta.join("") };
 }

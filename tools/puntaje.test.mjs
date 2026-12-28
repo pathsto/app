@@ -165,6 +165,14 @@ test("la parcial, en sus tres casos: dice si alcanza en lo que ya se enseñó y 
   assert.equal(parcial(en, 13, { ...flojo, minimoPorCriterio: 1 }).sigue, `The total is enough, but you need at least 1 point in each criterion. ${valeEn}`);
 });
 
+test("un mínimo por criterio negativo, que el esquema acepta, también lleva el signo menos", () => {
+  const sigue = (t, cambios) => tituloResultado(t, { ...nube, minimoPorCriterio: -2, puntaje: 0, alcanza: false, alcanzaTotal: false, parcial: false, ...cambios }).sigue;
+  assert.equal(sigue(es), "Para aprobar hacen falta al menos 26, y al menos −2 en cada criterio.");
+  assert.equal(sigue(en), "To pass you need at least 26, and at least −2 in each criterion.");
+  assert.match(sigue(es, { parcial: true }), /^Hacen falta al menos 26, y al menos −2 en cada criterio\. /);
+  assert.match(sigue(en, { parcial: true }), /^You need at least 26, and at least −2 in each criterion\. /);
+});
+
 test("el último intento dice los puntos; el de una parcial, sin el total", () => {
   const ultimo = (t, cual, puntaje) => t(`vf.ultimo.${cual}`, { fecha: "X", ...varsPuntaje(t, puntaje, 32) });
   const casos = [["aprobado", 26], ["todaviaNo", -7], ["parcial", 14], ["parcial", -1]];

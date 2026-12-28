@@ -14,7 +14,7 @@
 // quede guardado en el navegador. Los desafíos sin marcar no frenan la aprobación.
 // Además, que ninguna afirmación del banco se salga de su tarjeta ni corra la página de costado a 320, 390 y 430 px, tampoco
 // con una palabra más larga que el renglón. Lo mismo con el resultado a la vista: todo mal, todo bien y mezclado.
-// Y los enlaces de qué repasar, con el dedo, en una tableta y en una compu que también tiene mouse.
+// Y los enlaces de qué repasar, con el dedo, en un celular, en una tableta y en una compu que también tiene mouse.
 // En cada página de desafío prueba «Pasé las pruebas»: marcar con la salida pegada, que quede en el navegador;
 // desmarcar; y que Mi avance muestre la materia empezada con el desafío contado.
 // El repaso: con un error de hace dos días en el verdadero o falso, Mi avance lo muestra en «Para repasar hoy» con un
@@ -3700,12 +3700,12 @@ async function corregirTodo(page, url, como) {
   await page.locator("#vf-resultado").waitFor({ state: "visible" });
 }
 
-/** El resultado entra en la página, nada se recorta y cada enlace de qué repasar se toca en 44 px o más sin pisar a otro. Dice cuántos hay. */
+/** El resultado entra en la página, nada se recorta y cada enlace de qué repasar se toca en 44 px o más, a 2,5 px o más del de otro renglón: más cerca, un toque en el borde puede abrir ese. Dice cuántos hay. */
 async function medirResultado(page, cuando) {
   const { pagina, salidas, recortes, cuantos, bajos, pisados } = await page.evaluate(() => {
     const raiz = document.documentElement;
     const zonas = [...document.querySelectorAll("#vf-criterios .gufa-vf-repasar a")].flatMap((a) => [...a.getClientRects()].map((r) => ({ a, r })));
-    const sePisan = (p, q) => p.a !== q.a && p.r.left < q.r.right && q.r.left < p.r.right && p.r.top < q.r.bottom - 0.5 && q.r.top < p.r.bottom - 0.5;
+    const sePisan = (p, q) => p.a !== q.a && p.r.left < q.r.right && q.r.left < p.r.right && p.r.top < q.r.bottom + 2.5 && q.r.top < p.r.bottom + 2.5;
     const resultado = document.querySelector("#vf-resultado");
     const estilo = getComputedStyle(resultado);
     const tope = resultado.getBoundingClientRect().right - parseFloat(estilo.paddingRight) + 0.5;
@@ -3723,7 +3723,7 @@ async function medirResultado(page, cuando) {
   assert.deepEqual(salidas, [], `${cuando}, algo se sale del resultado`);
   assert.deepEqual(recortes, [], `${cuando}, algo recorta el texto en vez de acomodarlo`);
   assert.deepEqual(bajos, [], `${cuando}, hay enlaces de qué repasar de menos de 44 px de alto`);
-  assert.deepEqual(pisados, [], `${cuando}, hay enlaces de qué repasar que se pisan`);
+  assert.deepEqual(pisados, [], `${cuando}, hay enlaces de qué repasar que se pisan o quedan a menos de 2,5 px`);
   return cuantos;
 }
 
@@ -3734,21 +3734,22 @@ async function estanTodos(page, enlaces) {
 }
 
 /**
- * Los enlaces de qué repasar en una tableta y en una compu con pantalla táctil y mouse, a 768 y 840 px: 44 px o más, sin
- * pisarse ni correr la página, con el foco a la vista, y un toque en cada borde abre ese enlace y no el de al lado. En una
- * compu que solo tiene mouse no llevan relleno.
+ * Los enlaces de qué repasar en un celular (320, 390 y 430 px) y, a 768 y 840 px, en una tableta y en una compu con pantalla
+ * táctil y mouse: 44 px o más, sin pisarse ni correr la página, con el foco a la vista, y un toque en cada borde abre ese
+ * enlace y no el de al lado. En una compu que solo tiene mouse no llevan relleno.
  */
 async function probarRepasarTactil(ruta) {
   // El segundo Chromium dice que tiene dedo y mouse, y que el principal es el mouse: any-pointer da coarse y pointer, fine.
   const hibrido = await chromium.launch({ args: ["--blink-settings=availablePointerTypes=6,primaryPointerType=4"] });
   try {
     let enlaces = 0;
-    for (const [equipo, motor, opciones, principal, alguno] of [
-      ["tableta", navegador, { hasTouch: true }, true, true],
-      ["compu con pantalla táctil", hibrido, {}, false, true],
-      ["compu con mouse", navegador, {}, false, false],
+    for (const [equipo, motor, opciones, principal, alguno, anchos] of [
+      ["celular", navegador, { hasTouch: true }, true, true, [320, 390, 430]],
+      ["tableta", navegador, { hasTouch: true }, true, true, [768, 840]],
+      ["compu con pantalla táctil", hibrido, {}, false, true, [768, 840]],
+      ["compu con mouse", navegador, {}, false, false, []],
     ]) {
-      const contexto = await motor.newContext({ viewport: { width: 768, height: 1024 }, ...opciones });
+      const contexto = await motor.newContext({ viewport: { width: anchos[0] ?? 1280, height: 900 }, ...opciones });
       try {
         await contexto.route("**/*", apiFalsa().atender);
         const page = await contexto.newPage();
@@ -3756,13 +3757,12 @@ async function probarRepasarTactil(ruta) {
         await corregirTodo(page, base + ruta, "todo mal");
         assert.deepEqual(await page.evaluate(() => ["(pointer: coarse)", "(any-pointer: coarse)"].map((m) => matchMedia(m).matches)), [principal, alguno], `${equipo}: el navegador no dice ese puntero`);
         if (!alguno) {
-          await page.setViewportSize({ width: 1280, height: 900 });
           const rellenos = await page.locator("#vf-criterios .gufa-vf-repasar a").evaluateAll((as) => as.filter((a) => parseFloat(getComputedStyle(a).paddingTop) > 0).length);
           assert.equal(rellenos, 0, `${equipo}: cambian los enlaces de qué repasar`);
           continue;
         }
-        for (const width of [768, 840]) {
-          await page.setViewportSize({ width, height: 1024 });
+        for (const width of anchos) {
+          await page.setViewportSize({ width, height: 900 });
           enlaces = await medirResultado(page, `${equipo}, a ${width} px`);
           await estanTodos(page, enlaces);
           await probarBordes(page, `${equipo}, a ${width} px`, principal);
@@ -3771,7 +3771,7 @@ async function probarRepasarTactil(ruta) {
         await contexto.close();
       }
     }
-    console.log(`ok ${ruta} (${enlaces} enlaces para repasar con el dedo a 768 y 840 px, también con mouse; solo con mouse, como siempre)`);
+    console.log(`ok ${ruta} (${enlaces} enlaces para repasar con el dedo a 320, 390, 430, 768 y 840 px, también con mouse; solo con mouse, como siempre)`);
   } catch (e) {
     fallas.push(ruta);
     console.error(`FALLA ${ruta}: ${e.message}`);

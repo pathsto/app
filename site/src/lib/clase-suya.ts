@@ -33,13 +33,15 @@ export const guardarClaseTerminada = (ambito: string, clase: string, marca: Marc
 
 /**
  * Le pregunta al sitio publicado qué pasos pide hoy la clase que se acaba de terminar, y si son los de esta página lo anota en su marca. Trae el
- * mismo archivo para cualquier clase: no dice cuál es ni qué se hizo. Sin red, o si tarda, la marca queda como estaba. no-store: una copia vieja
+ * mismo archivo para cualquier clase: ni la dirección ni el pedido llevan lo que se hizo. Sin red, o si tarda, la marca queda como estaba. no-store: una copia vieja
  * diría que sigue vigente un plan que ya cambió.
  */
 export async function confirmarPlan(ambito: string, clase: string, marca: MarcaDeClase, antes?: string): Promise<void> {
   try {
     const r = await fetch("/medios/planes.json", { cache: "no-store", signal: AbortSignal.timeout(10_000) });
-    const marcas = r.ok ? conPlanVigente(marcasDeClase(ambito, clase, antes), marca, await r.json(), `${ambito}/${clase}`) : null;
+    const planes: unknown = r.ok ? await r.json() : null;
+    // Lo guardado se lee recién ahora: mientras llegaba la respuesta, otra pestaña o la sincronización lo pueden haber cambiado.
+    const marcas = conPlanVigente(marcasDeClase(ambito, clase, antes), marca, planes, `${ambito}/${clase}`);
     if (marcas) guardarMarcas(ambito, clase, marcas, antes);
   } catch {
     // Vale lo que ya estaba guardado.

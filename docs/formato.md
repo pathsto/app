@@ -360,7 +360,9 @@ node tools/clase-ampliada.mjs ../un_camino/tramos/redes --clase 10 --comprobar
 - Si algún paso nuevo figura hecho antes de que existiera, el reloj de ese dispositivo no sirve, y cuentan solo las marcas. No pasa con lo que se completa en una página que ya trae el registro: esa página es posterior a `armado`, así que un reloj que dice antes está atrasado, y el paso queda con la fecha de `armado`. Por eso hacer uno de los nuevos no le saca la clase a quien la conserva.
 - Con dos cambios seguidos, vale haber terminado cualquiera de las versiones. Se ofrecen los pasos que se sumaron desde esa. El aviso habla de la prueba del tramo solo si pregunta por todos los que le quedan.
 
-La consulta a `/medios/planes.json` sale una sola vez, al completar el último paso. El archivo es el mismo para todas las clases, así que el pedido no dice cuál es ni qué se hizo. El paso y la marca se guardan antes de pedirlo: si no hay red, si el sitio tarda más de 10 segundos o si se recarga la página, queda la marca sin `vigente` y no se vuelve a preguntar. Que otros pasos se hayan hecho con ese plan publicado no se guarda, y no alcanza.
+La consulta a `/medios/planes.json` sale una sola vez, al completar el último paso. El archivo es el mismo para todas las clases, así que la dirección no dice cuál es, y no manda nada de lo que se hizo. Como cualquier pedido al mismo sitio, lleva en el `Referer` la página desde la que sale. El paso y la marca se guardan antes de pedirlo: si no hay red, si el sitio tarda más de 10 segundos o si se recarga la página, queda la marca sin `vigente` y no se vuelve a preguntar. Que otros pasos se hayan hecho con ese plan publicado no se guarda, y no alcanza.
+
+**`vigente` tiene que estar publicado bastante antes de la primera ampliación,** o en el mismo despliegue que la marca. Una página abierta desde antes, con la marca y sin `vigente`, lo borra al juntar o guardar marcas de esa clase, porque descarta los campos que no conoce.
 
 La marca es parte del avance: viaja con «Llevar mi avance» y se borra al salir. Ningún texto dice que la clase se terminó antes del cambio, porque puede no ser así.
 

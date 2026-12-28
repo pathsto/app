@@ -208,6 +208,9 @@ test("cuándo se confirma que el plan era el vigente", () => {
   assert.equal(conPlanVigente([], m, bien, "base/t/10"), null, "se borró el avance mientras contestaba");
   for (const x of [null, undefined, "x", 3, [], {}, { "base/t/10": planDe(TODOS) }, { "base/t/10": null }, { "base/t/11": m.plan }]) assert.equal(conPlanVigente([m], m, x, "base/t/10"), null, JSON.stringify(x));
   assert.equal(conPlanVigente([m], m, bien, "toString"), null);
+  // Vale para ese plan y no para otro, aunque los pasos de los dos estén hechos.
+  const [ab, ac] = [["a", "b"], ["a", "c"]], otroPlan = { fecha: DESPUES, version: "1.0.0", aca: ["a"], vigente: true };
+  for (const [pasos, vale] of [[ac, false], [ab, true]]) assert.equal(conserva(hecho(con(["a", "b", "c"], DESPUES)), [{ ...otroPlan, plan: planDe(pasos) }], [{ armado: CORTE, pasos: ab, nuevos: ["d"] }]), vale);
   // Se guarda y se junta sin perderlo, gane la que gane.
   const v = { ...m, vigente: true }, tarde = { ...m, fecha: DESPUES };
   assert.deepEqual(leerClaseTerminada({ marcas: [v, { ...otra, vigente: "sí" }] }), [v, otra]);

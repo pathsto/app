@@ -95,6 +95,8 @@ function contenido(dir, pasos, version) {
   writeFileSync(join(dir, "camino.json"), JSON.stringify({ ...c, id: CAMINO, titulo: "Camino ampliado", repo: "ejemplo/ampliado", tramos: [tramo("suma", 1, []), tramo("examen", 1, []), tramo("parte", 1, []), tramo("crece", 1, []), tramo("sigue", 2, ["suma"])] }));
 }
 
+/** Cómo soltar cada respuesta demorada: el valor de su cookie → la función. */
+const demoradas = new Map();
 const deAntes = process.argv[3] && resolve(process.argv[3]), tmp = deAntes ?? mkdtempSync(join(raiz, "site", "dist-prueba-"));
 try {
   const sitios = {}, corte = join(tmp, "ampliadas.json");
@@ -120,10 +122,18 @@ try {
     execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", sitios[sitio]], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
   }
   // planes.json se sirve como si se pudiera guardar un año: la página no tiene que usar una copia vieja.
-  const srv = createServer((req, res) => {
+  // Con la cookie «demora», manda el encabezado y una parte, y el resto recién cuando se lo sueltan.
+  const srv = createServer(async (req, res) => {
     const archivo = archivoServido(sitios[/version=([a-z]+)/.exec(req.headers.cookie ?? "")?.[1] ?? "antes"], req.url.replace(/^([^?#]*\/)(?=[?#]|$)/, "$1index.html"));
     if (!archivo) return res.writeHead(404).end();
     res.writeHead(200, { "content-type": TIPOS[extname(archivo)] ?? "application/octet-stream", "cache-control": archivo.endsWith("planes.json") ? "public, max-age=31536000" : "no-store" });
+    const demora = archivo.endsWith("planes.json") && /demora=([\w-]+)/.exec(req.headers.cookie ?? "")?.[1];
+    if (demora) {
+      const cuerpo = readFileSync(archivo);
+      res.write(cuerpo.subarray(0, 1));
+      await new Promise((ok) => demoradas.set(demora, ok));
+      return res.end(cuerpo.subarray(1));
+    }
     // Mi avance lee los tramos de un .json.
     if (![".html", ".json"].includes(extname(archivo))) return createReadStream(archivo).pipe(res);
     res.end(Object.entries(FIJAS).reduce((html, [de, a]) => html.replaceAll(de, a), readFileSync(archivo, "utf8")));
@@ -464,6 +474,28 @@ async function probar(navegador, base, pre, donde) {
     } else {
       await page.waitForLoadState("networkidle");
       assert.deepEqual(await todo(page), antes, `${donde}: ${caso}: la respuesta tardía no guarda nada`);
+    }
+    await cerrar(page);
+  }
+
+  // El encabezado llega y el cuerpo tarda, y en el medio cambia lo guardado: se borra el avance, o llega otra marca. No se escribe lo de antes.
+  for (const caso of ["se borró el avance", "llegó una marca nueva"]) {
+    const { page } = await porTerminar(), id = `${donde}-${caso}`.replace(/\W+/g, "-");
+    await page.context().addCookies([{ name: "demora", value: id, url: base }]);
+    const encabezado = page.waitForResponse(PLANES);
+    await completar(page, "entrega");
+    const respuesta = await encabezado, [suya] = (await leer(page, MARCA)).marcas, nueva = { ...suya, aca: ["error"], fecha: hace(0) };
+    if (caso === "se borró el avance") await page.evaluate((ks) => ks.forEach((k) => localStorage.removeItem(k)), [CLASE, MARCA]);
+    else await poner(page, { [MARCA]: { marcas: [nueva, suya] } });
+    const antes = await todo(page);
+    demoradas.get(id)();
+    await respuesta.finished();
+    if (caso === "se borró el avance") {
+      await page.waitForTimeout(300);
+      assert.deepEqual(await todo(page), antes, `${donde}: ${caso} mientras llegaba el cuerpo: no vuelve`);
+    } else {
+      await consta(page, caso);
+      assert.deepEqual((await leer(page, MARCA)).marcas, [nueva, { ...suya, vigente: true }], `${donde}: ${caso} mientras llegaba el cuerpo: no se pierde`);
     }
     await cerrar(page);
   }

@@ -6,7 +6,8 @@
 // sigue aprobado y se avisa qué cambió, con los niveles prendidos y apagados. La evaluación no se da por hecha. Y con el cambio anotado
 // en tramos-terminados.json, lo recupera quien lo terminó antes sin que quedara guardado. Lo guardado por una pestaña vieja se conserva.
 // Y un tramo con la evaluación de solo algunas clases, aprobado con los niveles prendidos, sigue aprobado al apagarlos, aunque vuelva a pedir
-// la clase que era para profundizar. Cada intento guarda qué midió (docs/evaluacion.md), y el que no lo dice queda sin dato.
+// la clase que era para profundizar. Con esa evaluación aprobada, Mi avance dice por separado el estado del tramo, la evaluación y las clases
+// terminadas (site/src/lib/estado-tramo.ts), también al prender y al apagar. Cada intento guarda qué midió (docs/evaluacion.md), y el que no lo dice queda sin dato.
 // No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan.
 // Uso: node tools/probar-activacion.mjs [carpeta con las versiones ya armadas] [motor]
 import assert from "node:assert/strict";
@@ -51,6 +52,11 @@ const VERSIONES = {
   "evaluacion-algunas-con": { comun: [E, E, P, E], prendido: true, evaluacion: { clases: [1, 2] } },
   "parcial-con": { comun: [E, E, P, E, `${P} sin publicar`], prendido: true, evaluacion: PARCIAL },
   "parcial-sin": { comun: [E, E, P, E, `${P} sin publicar`], evaluacion: PARCIAL },
+  // Con la evaluación de la 1 y la 2, las demás clases todas publicadas, y la esencial sin publicar.
+  "publicadas-con": { comun: [E, E, P, E], prendido: true, evaluacion: PARCIAL },
+  "publicadas-sin": { comun: [E, E, P, E], evaluacion: PARCIAL },
+  "ninguna-con": { comun: [E, E, P, `${E} sin publicar`], prendido: true, evaluacion: PARCIAL },
+  "ninguna-sin": { comun: [E, E, `${E} sin publicar`, `${E} sin publicar`], evaluacion: PARCIAL },
   // Como «evaluacion-clase-con», con el cambio anotado en tramos-terminados.json.
   "registrada-con": { comun: [E, E, P, E], prendido: true, evaluacion: {}, registrada: "varias" },
   // Antes pedía una sola clase.
@@ -525,9 +531,65 @@ async function probar(navegador, base, pre, width, caso) {
   assert.deepEqual([await estadoDe(otra), await marca(otra)], [[false, false], null], `${caso}: sin la marca, no se recupera`);
   await V.context().close();
   for (const p of [A, B, C]) await p.context().close();
-  await alApagar();
+  await loQueDice(await alApagar());
   assert.deepEqual(errores, [], caso);
   console.log(`ok ${caso} (prender y apagar los niveles)`);
+
+  /**
+   * Lo que dice Mi avance con la evaluación de la 1 y la 2 aprobada, en el cuadrado y en la lista, con los niveles prendidos y apagados.
+   * guardados: los intentos de antes, que no dicen qué midieron. No conservan el tramo al cambiar los niveles: cada versión dice lo que pide hoy.
+   */
+  async function loQueDice(guardados) {
+    const D = await abrir(), donde = (que) => `${caso}: lo que dice, ${que}`, P = PASOS.length;
+    const LOGRO = en ? "You passed the assessment for classes 1 and 2." : "Aprobaste la evaluación de las clases 1 y 2.";
+    const APROBADO = `${en ? "Passed for you" : "Aprobado para vos"} · ${LOGRO} ${en ? "You finished the other classes the stage asks for." : "Terminaste las demás clases que pide el tramo."}`;
+    // n: cuántas faltan; m: cuántas de esas están publicadas; hechas y total: los de la cuenta; evaluadas: si todas entran en la evaluación.
+    const enCurso = (n, m, [hechas, total], evaluadas = false) => [
+      `${en ? "In progress" : "En curso"} · ${LOGRO}`,
+      en ? `To pass the whole stage, you still need to finish ${n} more class${n > 1 ? "es" : ""}${m ? "" : n > 1 ? ", which aren't published yet" : ", which isn't published yet"}.` : `Para aprobar el tramo entero te falta terminar ${n} clase${n > 1 ? "s" : ""} más${m ? "" : n > 1 ? ", que todavía no se publicaron" : ", que todavía no se publicó"}.`,
+      ...(m && m < n ? [en ? `${m} ${m > 1 ? "are" : "is"} already published.` : `Ya se ${m > 1 ? "publicaron" : "publicó"} ${m}.`] : []),
+      ...(m ? [] : [en ? "You have nothing pending in this stage for now." : "Por ahora no tenés nada pendiente en este tramo."]),
+      (en ? `You finished ${hechas} of ${total} classes (${hechas * P} of ${total * P} steps)` : `Terminaste ${hechas} de ${total} clases (${hechas * P} de ${total * P} pasos)`) + (evaluadas ? (en ? ": you don't need to finish them to pass the stage." : ": no hace falta terminarlas para aprobar el tramo.") : "."),
+    ].join(" ");
+    const dice = async (cual, clase, espera) => {
+      await version(D, cual);
+      await ir(D, "mi-avance/");
+      await D.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
+      const cuadro = D.locator('#carrera-prendido .gufa-cuadro[data-id="comun"]');
+      assert.ok(await cuadro.evaluate((x, c) => x.classList.contains(c), clase), donde(`${cual}: ${clase}`));
+      assert.equal(await D.locator('#carrera-prendido .gufa-avance-lista li[data-id="comun"] [data-estado]').textContent(), espera, donde(cual));
+      assert.ok((await cuadro.getAttribute("aria-label")).endsWith(` 1. ${espera}`), donde(`${cual}: el cuadrado`));
+      await D.locator("#carrera-prendido .gufa-avance-lista").evaluate((x) => { x.open = true; });
+      assert.ok(await D.evaluate(() => document.documentElement.scrollWidth <= innerWidth), donde(`${cual}: se desborda`));
+    };
+    await version(D, "parcial-con");
+    await ir(D, "");
+    await D.evaluate((xs) => { for (const [k, v] of xs) localStorage.setItem(k, JSON.stringify(v)); }, guardados);
+    await ir(D, "mi-avance/"); // guarda desde cuándo está aprobada la evaluación
+    await D.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
+    // Nada terminado. Con los niveles prendidos, la 3 no cuenta; apagados, falta. En «ninguna-sin», la 3 no está publicada.
+    const inicial = await guardado(D);
+    for (const vuelta of [1, 2]) {
+      await dice("publicadas-con", "en-curso", enCurso(1, 1, [0, 4]));
+      await dice("publicadas-sin", "en-curso", enCurso(2, 2, [0, 4]));
+      await dice("ninguna-con", "en-curso", enCurso(1, 0, [0, 3]));
+      await dice("ninguna-sin", "en-curso", enCurso(2, 0, [0, 2], true));
+      await dice("parcial-con", "en-curso", enCurso(1, 1, [0, 4]));
+      await dice("parcial-sin", "en-curso", enCurso(3, 2, [0, 4]));
+      assert.deepEqual(await guardado(D), inicial, donde(`vuelta ${vuelta}: mirar no cambia nada`));
+    }
+    // La 3 terminada, que estaba publicada, resta de las que faltan y de las publicadas.
+    await pasos(D, "03");
+    await dice("parcial-sin", "en-curso", enCurso(2, 1, [1, 4]));
+    await dice("publicadas-sin", "en-curso", enCurso(1, 1, [1, 4]));
+    await dice("publicadas-con", "en-curso", enCurso(1, 1, [1, 4]));
+    // También la 4: el tramo está aprobado con los niveles apagados, prendidos y apagados otra vez.
+    await pasos(D, "04");
+    await dice("publicadas-sin", "aprobada", APROBADO);
+    await dice("publicadas-con", "aprobada", APROBADO);
+    await dice("publicadas-sin", "aprobada", APROBADO);
+    await D.context().close();
+  }
 
   /** Aprueba con los niveles prendidos un tramo con la evaluación de solo algunas clases, los apaga y los vuelve a prender. */
   async function alApagar() {
@@ -657,6 +719,7 @@ async function probar(navegador, base, pre, width, caso) {
     await escribir(Q, [1]);
     assert.match(await guardar(Q, "A", 1), SIN_DATO, `${caso}: restaurado de antes`);
     for (const p of [G, N, Q]) await p.context().close();
+    return [[INTENTOS, deAntes], [EVALUACION, prueba]];
   }
 }
 

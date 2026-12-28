@@ -229,8 +229,7 @@
       "one": "terminaste su clase esencial.",
       "other": "terminaste sus {n} clases, sin contar las de profundizar."
     },
-    "disponible": "lo que pide y todavía no aprobaste es para profundizar.",
-    "faltaResto": "Para aprobar el tramo entero, terminá las demás clases de su programa, sin contar las de profundizar."
+    "disponible": "lo que pide y todavía no aprobaste es para profundizar."
   },
 
   "etiqueta": {
@@ -1053,6 +1052,35 @@
         "enlaceEvaluacion": "una evaluación"
       }
     },
+    "tramo": {
+      "evaluacion": {
+        "one": "Aprobaste la evaluación de la clase {clases}.",
+        "other": "Aprobaste la evaluación de las clases {clases}."
+      },
+      "resto": "Terminaste las demás clases que pide el tramo.",
+      "falta": {
+        "one": "Para aprobar el tramo entero te falta terminar {n} clase más.",
+        "other": "Para aprobar el tramo entero te falta terminar {n} clases más."
+      },
+      "faltaSinPublicar": {
+        "one": "Para aprobar el tramo entero te falta terminar {n} clase más, que todavía no se publicó.",
+        "other": "Para aprobar el tramo entero te falta terminar {n} clases más, que todavía no se publicaron."
+      },
+      "yaPublicadas": {
+        "one": "Ya se publicó {n}.",
+        "other": "Ya se publicaron {n}."
+      },
+      "nadaPendiente": "Por ahora no tenés nada pendiente en este tramo.",
+      "clases": {
+        "one": "{hechas} de {n} clase",
+        "other": "{hechas} de {n} clases"
+      },
+      "cuenta": "Terminaste {clases} ({pasos}).",
+      "cuentaEvaluada": {
+        "one": "Terminaste {clases} ({pasos}): no hace falta terminarla para aprobar el tramo.",
+        "other": "Terminaste {clases} ({pasos}): no hace falta terminarlas para aprobar el tramo."
+      }
+    },
     "largo": {
       "aprobada": {
         "one": "terminaste su clase.",
@@ -1089,8 +1117,6 @@
         "one": "Para aprobar la clase {clases} te falta: {lista}.",
         "other": "Para aprobar las clases {clases} te falta: {lista}."
       },
-      "faltaResto": "Para aprobar el tramo entero, terminá las demás clases de su programa.",
-      "restoTerminado": "Terminaste las demás clases.",
       "sinClases": "todavía no tiene clases para cursar."
     },
     "faltan": "te falta aprobar {lista}.",

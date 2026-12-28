@@ -229,8 +229,7 @@
       "one": "you finished its essential class.",
       "other": "you finished its {n} classes, not counting the ones for going deeper."
     },
-    "disponible": "what it asks for and you haven’t passed yet is for going deeper.",
-    "faltaResto": "To pass the whole {{tramo}}, finish the other classes in its syllabus, not counting the ones for going deeper."
+    "disponible": "what it asks for and you haven’t passed yet is for going deeper."
   },
 
   "etiqueta": {
@@ -1050,6 +1049,35 @@
         "enlaceEvaluacion": "An assessment"
       }
     },
+    "tramo": {
+      "evaluacion": {
+        "one": "You passed the assessment for class {clases}.",
+        "other": "You passed the assessment for classes {clases}."
+      },
+      "resto": "You finished the other classes the {{tramo}} asks for.",
+      "falta": {
+        "one": "To pass the whole {{tramo}}, you still need to finish {n} more class.",
+        "other": "To pass the whole {{tramo}}, you still need to finish {n} more classes."
+      },
+      "faltaSinPublicar": {
+        "one": "To pass the whole {{tramo}}, you still need to finish {n} more class, which isn't published yet.",
+        "other": "To pass the whole {{tramo}}, you still need to finish {n} more classes, which aren't published yet."
+      },
+      "yaPublicadas": {
+        "one": "{n} is already published.",
+        "other": "{n} are already published."
+      },
+      "nadaPendiente": "You have nothing pending in this {{tramo}} for now.",
+      "clases": {
+        "one": "{hechas} of {n} class",
+        "other": "{hechas} of {n} classes"
+      },
+      "cuenta": "You finished {clases} ({pasos}).",
+      "cuentaEvaluada": {
+        "one": "You finished {clases} ({pasos}): you don't need to finish it to pass the {{tramo}}.",
+        "other": "You finished {clases} ({pasos}): you don't need to finish them to pass the {{tramo}}."
+      }
+    },
     "largo": {
       "aprobada": {
         "one": "you finished its class.",
@@ -1086,8 +1114,6 @@
         "one": "To pass class {clases} you still need to: {lista}.",
         "other": "To pass classes {clases} you still need to: {lista}."
       },
-      "faltaResto": "To pass the whole {{tramo}}, finish the other classes in its syllabus.",
-      "restoTerminado": "You finished the other classes.",
       "sinClases": "it has no classes to study yet."
     },
     "faltan": "you still need to pass {lista}.",

@@ -3572,9 +3572,16 @@ async function probarEvaluarte(page) {
           if (restoPublicado) assert.match(clases, /\baprobada\b/, `Mi avance no muestra ${materia} aprobada para vos: «${clases}»`);
           else {
             assert.match(clases, /\ben-curso\b/, `con clases del programa sin publicar, ${materia} no puede estar aprobada: «${clases}»`);
-            assert.ok(estado.includes(tr("avance.largo.faltaResto")), `Mi avance no dice que faltan las demás clases de ${materia}: «${estado}»`);
+            // Las publicadas de afuera están terminadas: faltan solo las que no se publicaron, sin las de profundizar.
+            const profundas = plan.profundizar ?? [];
+            const faltan = plan.clasesEnPrograma - new Set([...tramo, ...profundas]).size - resto.filter((c) => !profundas.includes(c.numero)).length;
+            assert.ok(estado.includes(`${tr("avance.tramo.faltaSinPublicar", { n: faltan })} ${tr("avance.tramo.nadaPendiente")}`), `Mi avance no dice que faltan ${faltan} clases sin publicar de ${materia}: «${estado}»`);
           }
-          if (tramo.length) assert.ok(estado.includes(textoTramo(tr, "evaluarte.tramo.aprobada", tramo)), `Mi avance no muestra el tramo aprobado de ${materia}: «${estado}»`);
+          // Primero el estado del tramo y después la evaluación que aprobó, sin repetir «aprobado para vos» sobre las clases.
+          if (tramo.length) {
+            assert.ok(estado.startsWith(`${tr(`avance.estado.${restoPublicado ? "aprobada" : "en-curso"}`)} · ${textoTramo(tr, "avance.tramo.evaluacion", tramo)}`), `Mi avance no muestra la evaluación aprobada de ${materia}: «${estado}»`);
+            assert.ok(!estado.includes(textoTramo(tr, "evaluarte.tramo.aprobada", tramo)), `Mi avance repite el texto de Evaluarte en ${materia}: «${estado}»`);
+          }
         }
         assert.ok((await page.locator(".gufa-avance-para-vos").textContent()).trim().length > 20, "falta la línea que explica «aprobada para vos»");
         // Lo que se marcó para esta prueba se deja como estaba.

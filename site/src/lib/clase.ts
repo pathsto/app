@@ -563,10 +563,10 @@ export async function iniciarClase(raiz: HTMLElement) {
         elegida === undefined
           ? caja.classList.contains("bloqueado") ? t("paso.seAbre") : ""
           : respondida
-            ? t("decision.yaRespondiste", { opcion: texto(elegida), href: `#${liPaso?.id ?? "clase"}`, n: numero })
+            ? t("decision.yaRespondiste", { opcion: escapar(texto(elegida)), href: `#${liPaso?.id ?? "clase"}`, n: numero })
             : elegida === NO_SE
               ? t("decision.elegisteNoSe", { n: numero })
-              : t("decision.elegiste", { opcion: texto(elegida), n: numero });
+              : t("decision.elegiste", { opcion: escapar(texto(elegida)), n: numero });
       // En el chequeo, junto a la devolución de esa pregunta: qué había elegido antes de leer.
       // Dice si lo elegido antes era la correcta: coincidir con la respuesta de después no es acertar.
       const q = raiz.querySelector<HTMLElement>(`.gufa-pregunta[data-pregunta="${CSS.escape(pregunta)}"]`);

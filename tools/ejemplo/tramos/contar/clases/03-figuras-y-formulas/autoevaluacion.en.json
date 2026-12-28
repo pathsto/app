@@ -1,5 +1,5 @@
 {
-  "original": "528d58ba4c56",
+  "original": "c4db445d1389",
   "preguntas": {
     "saltos": {
       "enunciado": "A file with $n = 3$ lines ends with a break. How many breaks does it have?",
@@ -12,8 +12,8 @@
     "ultimo": {
       "enunciado": "If the last line doesn't end with a break, which formula gives the breaks?",
       "opciones": [
-        "One less than the lines",
-        "One more than the lines"
+        "`renglones - 1`: `a` --removes--> `b`",
+        "One more than the <b>lines</b> of [the list](https://ejemplo.invalid/)<button>x</button>"
       ],
       "explicacion": "The last line's break is missing: $s = n - 1$."
     },

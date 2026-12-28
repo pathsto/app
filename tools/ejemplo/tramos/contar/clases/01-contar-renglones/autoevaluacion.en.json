@@ -1,10 +1,10 @@
 {
-  "original": "a50fb0702fa7",
+  "original": "6c8bc00fb3fa",
   "preguntas": {
     "opcion-uno": {
       "enunciado": "How many lines does a file with `uno` and `dos`, one per line, have?",
       "explicacion": "There is one line per word, so there are two.",
-      "opciones": ["One", "Two"]
+      "opciones": ["One, the one with `uno`", "Two, <b>one</b> per word"]
     },
     "opcion-dos": {
       "enunciado": "What does `wc -l` count?",

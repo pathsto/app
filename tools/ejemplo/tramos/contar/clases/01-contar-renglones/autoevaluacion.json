@@ -5,8 +5,8 @@
       "tipo": "opcion",
       "enunciado": "¿Cuántos renglones tiene un archivo con `uno` y `dos`, uno por renglón?",
       "opciones": [
-        "Uno",
-        "Dos"
+        "Uno, el de `uno`",
+        "Dos, <b>uno</b> por palabra"
       ],
       "correcta": 1,
       "explicacion": "Hay un renglón por palabra, así que son dos."

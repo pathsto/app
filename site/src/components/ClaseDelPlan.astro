@@ -2,6 +2,7 @@
 // Un renglón del programa de la materia: el número, la clase con su link si está escrita (o su título y «por escribir»),
 // su práctica y, si alguno está a medias, en qué idiomas se lee (que esté en todos no hace falta repetirlo en cada clase).
 import { numero, urlEn, type ClaseEnMateria, type Cobertura, type Materia } from "../lib/contenido";
+import { enLinea } from "../lib/en-linea";
 import { esProfunda } from "../lib/niveles";
 import { traductor } from "../lib/textos";
 import { autonimo } from "../../../tools/idiomas.mjs";
@@ -23,7 +24,7 @@ const enIdiomas = idiomas.map((x) => (x.cobertura === "parcial" ? `${autonimo(x.
   <span class="num" aria-hidden="true">{numero(c)}</span>
   <span class="fila-cuerpo">
     {c.carpeta ? <a class="fila-titulo" href={urlEn(idioma)(materia.carrera, "tramos", materia.id, numero(c))}>{c.titulo}</a> : <span class="fila-titulo">{c.titulo}</span>}
-    {c.practica && <span class="fila-nota">{t("plan.practica", { p: c.practica })}</span>}
+    {c.practica && <span class="fila-nota" set:html={t("plan.practica", { p: enLinea(c.practica) })} />}
     {idiomas.some((x) => x.cobertura === "parcial") && <span class="fila-nota gufa-idiomas">{t("idioma.disponible")} {enIdiomas}</span>}
     {esProfunda(c) && <span class="gufa-etiqueta">{t("profundizar.etiqueta")}</span>}
     {!c.carpeta && <span class="gufa-etiqueta">{t("etiqueta.porEscribir")}</span>}

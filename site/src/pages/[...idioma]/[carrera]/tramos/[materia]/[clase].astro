@@ -158,7 +158,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
       <MostrarProfundizar idioma={idioma} camino={materia.carrera} foco="h1" />
     </div>
   )}
-  {/* Al empezar: cómo querés que te llamemos (opcional). El aviso para guardar va entre los pasos y al final. */}
+  {/* Al empezar: elegir un apodo (opcional). El aviso para guardar va entre los pasos y al final. */}
   <PreguntaAlias idioma={idioma} modo="empezar" />
   <div class="gufa-clase" id="clase" data-carrera={materia.ambito} data-antes={materia.ambito !== materia.carrera ? materia.carrera : undefined} data-clase={clase.id} data-version={clase.version} data-terminado={terminados.length ? JSON.stringify(terminados) : undefined}>
     {/* Con JS, la clase se ve de a un paso por pantalla; sin JS (o con «Ver todo junto», o al imprimir), todos seguidos. */}

@@ -48,6 +48,7 @@ jobs:
               node tools/probar-descargas.mjs site/dist tools/fixtures/atajo-lecciones/atajos/entregas-a-tiempo
               node tools/probar-asistente.mjs   # arma aparte el camino de ejemplo con un desafío que se valida con un asistente
               node tools/probar-repaso-enlace.mjs site/dist
+              node tools/probar-desplazamiento.mjs site/dist   # cómo miden el encaje las demás: con el navegador en pausa, no dicen que no encajó
           - grupo: evaluaciones
             pruebas: |
               node tools/probar-aprobacion.mjs site/dist   # un tramo aprobado lo sigue estando, con más intentos, otro dispositivo y el respaldo

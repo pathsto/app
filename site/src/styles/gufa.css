@@ -409,19 +409,34 @@ html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampli
 .gufa-vf-tabla th, .gufa-vf-tabla td { text-align: start; padding: .45rem .55rem; border-top: 1px solid var(--linea); vertical-align: top; }
 .gufa-vf-tabla td { white-space: nowrap; }
 .gufa-vf-tabla td.gufa-vf-repasar { white-space: normal; }
+/* La cuenta de cada criterio (cuántas bien, cuántas mal), debajo de sus puntos. */
+.gufa-vf-cuenta { display: block; font-size: .85em; color: var(--suave); }
+.gufa-vf-puntaje ~ p:not([class]) { margin: .35rem 0 0; }
+.gufa-vf-puntaje ~ .gufa-aviso { margin-top: .75rem; }
 /* La del resultado de la prueba, en pantallas angostas: las tres columnas no entran, así que cada criterio lleva al lado su
-   puntaje, con la marca de flojo abajo, y en el renglón siguiente, a todo el ancho, qué repasar. */
+   puntaje, con la cuenta y la marca de flojo abajo, y en el renglón siguiente, a todo el ancho, qué repasar. */
 @media (max-width: 40rem) {
   .gufa-vf-resultado .gufa-vf-tabla, .gufa-vf-resultado .gufa-vf-tabla :is(caption, thead, tbody) { display: block; }
-  .gufa-vf-resultado .gufa-vf-tabla tr { display: grid; grid-template-columns: minmax(0, 1fr) min-content; border-top: 1px solid var(--linea); }
+  .gufa-vf-resultado .gufa-vf-tabla tr { display: grid; grid-template-columns: minmax(0, 1fr) 7.75rem; border-top: 1px solid var(--linea); }
   .gufa-vf-resultado .gufa-vf-tabla :is(th, td) { min-width: 0; padding-inline: 0; border-top: 0; overflow-wrap: anywhere; }
   .gufa-vf-resultado .gufa-vf-tabla :is(th, td):nth-child(2) { padding-inline-start: .75rem; overflow-wrap: normal; }
   .gufa-vf-resultado .gufa-vf-tabla :is(th, td):nth-child(3) { grid-column: 1 / -1; padding-top: 0; }
+  /* Los puntos, la cuenta y la marca, uno debajo de otro. */
+  .gufa-vf-resultado .gufa-vf-tabla td:nth-child(2) { display: flex; flex-direction: column; align-items: start; white-space: normal; }
+  .gufa-vf-resultado .gufa-vf-tabla td .gufa-etiqueta { order: 1; }
   .gufa-vf-resultado .gufa-vf-tabla .gufa-etiqueta { display: block; width: max-content; margin: .2rem 0 0; }
-  /* Los enlaces de qué repasar entran en un solo renglón: con el relleno se tocan en 44 px o más, y el renglón, un poco más
-     alto que eso, deja que dos enlaces en renglones seguidos no se pisen. */
-  .gufa-vf-resultado .gufa-vf-tabla .repasar .gufa-vf-repasar { padding-block: 0; line-height: 2.875rem; }
+}
+/* Los enlaces de qué repasar se tocan en 44 px o más por el relleno, que entra en el renglón: así dos enlaces en renglones
+   seguidos no se pisan. Entre ellos quedan 3 px: con 1, un toque en el borde abre a veces el de al lado, porque Chrome acomoda
+   el toque al enlace que cree más probable. En el celular y, con cualquier ancho, donde haya una pantalla táctil, aunque el
+   puntero principal sea un mouse (any-pointer, que incluye a pointer). */
+@media (max-width: 40rem), (any-pointer: coarse) {
+  .gufa-vf-resultado .gufa-vf-tabla .repasar .gufa-vf-repasar { padding-block: 0; line-height: 3rem; }
   .gufa-vf-resultado .gufa-vf-repasar a { padding-block: .75rem; }
+}
+/* Con las tres columnas, las otras dos se alinean con ese primer renglón. */
+@media (any-pointer: coarse) and (min-width: 40.01rem) {
+  .gufa-vf-resultado .gufa-vf-tabla .repasar :is(th, td) { vertical-align: baseline; }
 }
 /* La de los intentos de la lista tiene textos en las tres columnas: en el celu ocupan más de un renglón, sin partir palabras. */
 .gufa-lista-resultado .gufa-vf-tabla td { white-space: normal; }

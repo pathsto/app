@@ -793,8 +793,8 @@
         "other": "You finished classes {clases}, which that assessment did not include."
       },
       "sinEvaluar": {
-        "one": "The assessment you took covered class {clases}, which was for going deeper, so it wasn’t assessed.",
-        "other": "The assessment you took covered classes {clases}, which were for going deeper, so they weren’t assessed."
+        "one": "The assessment you took was about class {clases}. That class was for going deeper, so it doesn't count as assessed.",
+        "other": "The assessment you took was about classes {clases}. Those classes were for going deeper, so they don't count as assessed."
       },
       "ampliada": {
         "one": "It was expanded later and now covers class {clases}: taking the new one is optional for you, and if you don’t pass it, you keep what you already have.",

@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { HOSTILES } from "./hostiles.mjs";
 
 const { md, mdLinea } = await import("../site/src/lib/contenido.ts");
+const { mdOpcion } = await import("../site/src/lib/datos-md.ts");
 
 test("el HTML de un enunciado se lee como está escrito", () => {
   // El caso de desarrollo-web/04: con el HTML crudo, «<reforzada>» no se veía.
@@ -35,6 +36,14 @@ test("los párrafos, las listas, las tablas, el código, las fórmulas y los enl
   assert.equal(mdLinea("Ver [la página](https://ejemplo.invalid/a?b=1) y <https://ejemplo.invalid/>"), 'Ver <a href="https://ejemplo.invalid/a?b=1">la página</a> y <a href="https://ejemplo.invalid/">https://ejemplo.invalid/</a>');
   assert.match(md("Son $n - 1$"), /class="katex"/);
   assert.equal(mdLinea("A \\ B, \\*x\\*, l'agua"), "A \\ B, *x*, l&#39;agua");
+});
+
+test("la opción de una cápsula lleva el formato de siempre, sin enlaces ni HTML", () => {
+  assert.equal(mdOpcion("_a_ __b__ ~c~ ~~d~~ x**y** \\* `e`"), "<em>a</em> <strong>b</strong> <del>c</del> <del>d</del> x<strong>y</strong> * <code>e</code>");
+  for (const x of ["_a_ y **b**", "x**y**z", "\\*no\\*", "`a` ~b~ $n - 1$", "<b> &lt; l'agua", "![<b>](a.png)", "a \\ b"]) assert.equal(mdOpcion(x), mdLinea(x), x);
+  assert.equal(mdOpcion("[_a_ <b>](https://ejemplo.invalid/)"), "<em>a</em> &lt;b&gt;");
+  assert.equal(mdOpcion("https://ejemplo.invalid/ <https://ejemplo.invalid/> ana@ejemplo.invalid"), "https://ejemplo.invalid/ &lt;https://ejemplo.invalid/&gt; ana@ejemplo.invalid");
+  for (const x of HOSTILES) assert.doesNotMatch(mdOpcion(x), /<(?:a|button|input|label|script|iframe)\b/i, x);
 });
 
 test("de un texto hostil nunca sale una etiqueta que no sea del formato", () => {

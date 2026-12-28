@@ -4,7 +4,7 @@
 // escritos. En las lecturas y los demás archivos .md el HTML sigue andando (html(), en contenido.ts). Para un texto que va
 // adentro de un botón, un enlace o un título está enLinea (en-linea.ts), que además no deja enlaces.
 // No importa nada de Vite: node --test la importa.
-import { Marked, type Token, type Tokens } from "marked";
+import { Marked, type MarkedExtension, type Token, type Tokens } from "marked";
 import { extensionesMedios } from "../../../tools/medios.mjs";
 
 const escapar = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -12,7 +12,7 @@ const escapar = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").re
 /** Lo que se lee de unos tokens, sin formato: para el texto alternativo de una imagen. */
 const plano = (tokens: Token[]): string => tokens.map((x) => ("tokens" in x && x.tokens ? plano(x.tokens) : x.type !== "text" && "text" in x ? x.text : x.raw)).join("");
 
-const sinHtml = new Marked(extensionesMedios, {
+const sinHtml = {
   tokenizer: {
     // Sin bloques de HTML, un renglón que empieza con una etiqueta es un párrafo.
     html: () => undefined,
@@ -33,10 +33,23 @@ const sinHtml = new Marked(extensionesMedios, {
       return false;
     },
   },
+} satisfies MarkedExtension;
+const completo = new Marked(extensionesMedios, sinHtml);
+// Sin enlaces: de «[texto](dirección)» queda el texto, y una dirección suelta se lee como está escrita.
+const sinEnlaces = new Marked(extensionesMedios, sinHtml, {
+  tokenizer: { autolink: () => undefined, url: () => undefined },
+  renderer: {
+    link(token: Tokens.Link) {
+      return this.parser.parseInline(token.tokens);
+    },
+  },
 });
 
 /** El HTML de un texto con párrafos, listas o código, para set:html. */
-export const md = (s: string): string => sinHtml.parse(s, { async: false });
+export const md = (s: string): string => completo.parse(s, { async: false });
 
-/** Lo mismo en una línea, sin párrafo alrededor: para un texto que va dentro de un <legend> o un <label>. */
-export const mdLinea = (s: string): string => sinHtml.parseInline(s, { async: false });
+/** Lo mismo en una línea, sin párrafo alrededor: para un texto que va dentro de un <legend>. */
+export const mdLinea = (s: string): string => completo.parseInline(s, { async: false });
+
+/** Una opción de una cápsula: lo mismo que mdLinea, sin enlaces, porque va dentro de un <label> con su botón de opción. */
+export const mdOpcion = (s: string): string => sinEnlaces.parseInline(s, { async: false });

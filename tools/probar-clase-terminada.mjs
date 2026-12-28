@@ -118,7 +118,8 @@ try {
     const archivo = archivoServido(sitios[/version=([a-z]+)/.exec(req.headers.cookie ?? "")?.[1] ?? "antes"], req.url.replace(/^([^?#]*\/)(?=[?#]|$)/, "$1index.html"));
     if (!archivo) return res.writeHead(404).end();
     res.writeHead(200, { "content-type": TIPOS[extname(archivo)] ?? "application/octet-stream", "cache-control": "no-store" });
-    if (extname(archivo) !== ".html") return createReadStream(archivo).pipe(res);
+    // Mi avance lee los tramos de un .json.
+    if (![".html", ".json"].includes(extname(archivo))) return createReadStream(archivo).pipe(res);
     res.end(Object.entries(FIJAS).reduce((html, [de, a]) => html.replaceAll(de, a), readFileSync(archivo, "utf8")));
   });
   await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));

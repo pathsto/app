@@ -98,7 +98,15 @@ try {
     if (existsSync(sitios[sitio])) continue;
     const dir = join(tmp, `contenido-${sitio}`);
     contenido(dir, pasos, version);
-    writeFileSync(corte, JSON.stringify(registrado(sitio)));
+    // El registro, con los dos version.json de cada entrada al lado: el validador los pide.
+    const registro = registrado(sitio), guardados = corte.replace(/\.json$/, "");
+    rmSync(guardados, { recursive: true, force: true });
+    writeFileSync(corte, JSON.stringify(registro));
+    for (const [clave, entradas] of Object.entries(registro)) for (const [i, e] of entradas.entries()) {
+      const suyos = join(guardados, clave, String(i + 1));
+      mkdirSync(suyos, { recursive: true });
+      for (const [nombre, armado, commit] of [["antes", e.desde, e.de], ["publicado", e.armado, e.a]]) writeFileSync(join(suyos, `${nombre}.json`), JSON.stringify({ armado, repos: { [e.repo]: commit } }));
+    }
     writeFileSync(join(tmp, "terminados.json"), JSON.stringify(terminados(sitio)));
     // La evaluación de «parte», como si ya estuviera publicada: sin eso, pediría su mapa de versiones.
     writeFileSync(join(tmp, "programas.json"), JSON.stringify({ publicadas: { [`${CAMINO}/parte`]: [2] } }));

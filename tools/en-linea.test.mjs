@@ -39,12 +39,15 @@ test("lo que no es formato queda igual", () => {
 });
 
 test("las barras, las entidades y las tildes quedan como están escritas", () => {
-  for (const x of ["C:\\*.txt y *.md", "\\*no\\*", "a \\< b", "&#39; &#60;b&#62; &#x27; &quot;", "**a \\* &#39;**", "[a \\* &#39;](x)", "de ~5 a ~8", "uno\\\ndos"]) {
+  for (const x of ["C:\\*.txt y *.md", "\\*no\\*", "a \\< b", "&#39; &#60;b&#62; &#x27; &quot;", "**a \\* &#39;**", "[a \\* &#39;](x)", "de ~5 a ~8", "~a~ y ~b~", "uno\\\ndos"]) {
     const visto = x.replace(/^\*\*|\*\*$|^\[|\]\(x\)$/g, "");
     assert.equal(leer(enLinea(x)), visto);
     assert.equal(sinFormato(x), visto);
   }
   assert.equal(enLinea("`&#39; \\*`"), "<code>&amp;#39; \\*</code>");
+  // De una imagen queda su texto alternativo, con las mismas reglas que un enlace.
+  assert.equal(enLinea("![el `a\\*` y C:\\* &#39;](x.png)"), "el <code>a\\*</code> y C:\\* &amp;#39;");
+  assert.equal(sinFormato("![el `a\\*` y C:\\* &#39;](x.png)"), "el a\\* y C:\\* &#39;");
   // Lo que sigue siendo formato: lo tachado y el signo de pesos que no abre una fórmula.
   assert.equal(enLinea("~~a~~ \\$5"), "<del>a</del> $5");
 });

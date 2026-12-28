@@ -840,10 +840,10 @@
     "reglas": {
       "sorteo": "There are {n} statements to mark as true or false, picked at random in each attempt: {por} from each criterion. A criterion is something you need to be able to do.",
       "puntaje": "You get 1 point for a right answer, lose 1 for a wrong one, and “I don't know” neither adds nor takes away. Guessing doesn't pay: on average it adds nothing.",
-      "aprueba": "To pass you need to {requisito}. If one criterion goes badly, the others don't make up for it.",
+      "aprueba": "To pass you need to {requisito}. These are points, not right answers: if you answer all {n} without using “I don't know”, you need at least {aciertos} right answers to reach {aprueba} points. You also need to reach the minimum in each criterion: if one goes badly, the others don't make up for it.",
       "despues": "When you finish, you see the answer and the explanation for the ones you got wrong or answered “I don't know”. The ones you got right are marked, without an explanation, so another attempt doesn't show you everything solved.",
       "validarte": "Passing it is part of what the {{tramo}} asks to count as passed for you. It's graded and saved in this browser.",
-      "alcanza": "It is enough to {requisito}. If one criterion goes badly, the others don't make up for it.",
+      "alcanza": "It is enough to {requisito}. These are points, not right answers: if you answer all {n} without using “I don't know”, you need at least {aciertos} right answers to reach {aprueba} points. You also need to reach the minimum in each criterion: if one goes badly, the others don't make up for it.",
       "sorteoParcial": "There are {n} statements to mark as true or false, picked at random in each attempt: up to {por} from each criterion already taught (all of them, if it has fewer). A criterion is something you need to be able to do."
     },
     "sinJs": "This page needs JavaScript to draw and mark the statements.",
@@ -852,34 +852,43 @@
       "one": "{n} statement is still unanswered. If you don't know, choose “I don't know”.",
       "other": "{n} statements are still unanswered. If you don't know, choose “I don't know”."
     },
-    "aprobado": "{puntaje} out of {total}: passed.",
-    "todaviaNo": "{puntaje} out of {total}: not yet. To pass you need to {requisito}.",
-    "requisito": "score at least {aprueba} out of {n} points and at least {min} in each criterion",
-    "flojos": {
-      "one": "One criterion was weak: review it before another attempt.",
-      "other": "{n} criteria were weak: review them before another attempt."
+    "cuantosPuntos": {
+      "one": "{numero} point",
+      "other": "{numero} points"
     },
-    "detalle": "{aciertos} right, {errores} wrong and {noSe} “I don't know”.",
+    "aprobado": "Passed: {puntaje} out of {puntosTotal}.",
+    "todaviaNo": "Not yet: {puntos}.",
+    "paraAprobar": "To pass you need at least {aprueba}, and at least {min} in each criterion.",
+    "faltaMinimo": "The total is enough, but you need at least {puntosMin} in each criterion.",
+    "requisito": "score at least {aprueba} out of {puntosN} and at least {puntosMin} in each criterion",
+    "flojos": {
+      "one": "One criterion was weak: below you can see which class to review. Wait at least a day before another attempt.",
+      "other": "{n} criteria were weak. Start with the ones with the fewest points: below you can see which class to review. Wait at least a day before another attempt."
+    },
+    "sinFlojos": "No criterion was weak, but the total is not enough. Read the explanation of the statements you got wrong or answered “I don't know”, and wait at least a day before another attempt.",
+    "detalle": "Right: {aciertos} · Wrong: {errores} · “I don't know”: {noSe}",
+    "resta": "Each wrong answer takes away 1 point: {aciertos} − {errores} = {puntaje}.",
     "porCriterio": "By criterion",
     "criterio": "Criterion",
-    "puntos": "Score",
-    "deCriterio": "{p} out of {n}",
+    "puntos": "Points",
+    "deCriterio": "{bien} right, {mal} wrong",
+    "deCriterioNoSe": "{bien} right, {mal} wrong, {noSe} “I don't know”",
     "repasar": "What to review",
     "flojo": "weak",
     "alcanza": "Enough.",
     "repasarClases": "Review {clases}.",
     "clase": "class {n}, “{titulo}”",
     "repasarMateria": "Review the classes of the {{tramo}} that cover this criterion.",
-    "repasarNota": "A criterion is weak if it adds up to less than {min}.",
+    "repasarNota": "A criterion is weak if it adds up to less than {puntosMin}.",
     "bien": "You got it right.",
     "mal": "No: it was “{correcta}”.",
     "noSe": "You chose “I don't know”: it was “{correcta}”.",
     "otro": "Another attempt",
     "guardadoLocal": "Saved in this browser.",
     "ultimo": {
-      "aprobado": "Your last attempt, on {fecha}: {puntaje} out of {total}, passed.",
-      "todaviaNo": "Your last attempt, on {fecha}: {puntaje} out of {total}, not yet.",
-      "parcial": "Your last attempt, on {fecha}: {puntaje} out of {total} on what has been taught."
+      "aprobado": "Your last attempt, on {fecha}: {puntaje} out of {puntosTotal}, passed.",
+      "todaviaNo": "Your last attempt, on {fecha}: {puntos}, not yet.",
+      "parcial": "Your last attempt, on {fecha}: {puntaje} out of {puntosTotal} on what has been taught."
     },
     "numero": "Statement {i} of {n}",
     "repaso": {
@@ -902,7 +911,8 @@
       "fuera": "Left out until there are more classes: {lista}.",
       "completa": "Take the full quiz",
       "esCompleta": "This is the full quiz, with every criterion, even those that have no classes yet. <a href=\"{href}\">Back to the quiz on what has been taught</a>",
-      "resultado": "{puntaje} out of {total} on what has been taught. To pass the {{tramo}}, the full quiz is what counts."
+      "resultado": "{puntaje} out of {puntosTotal} on what has been taught.",
+      "vale": "To pass the {{tramo}}, the full quiz is what counts."
     },
     "sinClases": "This {{tramo}} has no classes yet: the quiz asks about the whole topic, for those who already know it.",
     "descripcion": "True-or-false test for {materia}, graded in your browser. Criteria: {criterios}."

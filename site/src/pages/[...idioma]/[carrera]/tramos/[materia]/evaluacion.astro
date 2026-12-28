@@ -6,7 +6,7 @@ import AvisoIdioma from "../../../../../components/AvisoIdioma.astro";
 import { idiomas, parametroIdioma, urlEn, todasLasMaterias, verdaderoFalso, estadoEvaluacion, md, mdLinea, nombreDeIdioma, numero, coberturaDe, reglaEvaluacion, terminadosDe, type Materia } from "../../../../../lib/contenido";
 import { conPractica, pruebaParcial } from "../../../../../lib/cobertura";
 import { traductor } from "../../../../../lib/textos";
-import { textoRequisito } from "../../../../../lib/verdadero-falso";
+import { enPuntos, partesRegla, textoRequisito } from "../../../../../lib/verdadero-falso";
 import { sinRepetirRegla } from "../../../../../lib/evaluacion-en-pagina";
 import { jsonEnScript } from "../../../../../lib/json-en-script";
 import { criterioDe } from "../../../../../../../tools/verdadero-falso.mjs";
@@ -24,6 +24,7 @@ const vf = verdaderoFalso(materia, idioma)!;
 const otro = vf.idioma !== idioma;
 const volver = urlEn(idioma)(materia.carrera, "tramos", materia.id, "evaluarte");
 const requisito = textoRequisito(t, vf);
+const [destacado, explicacion] = partesRegla(t, "vf.reglas.aprueba", vf);
 // Lo que todavía no se enseñó (ver lib/cobertura.ts): una parcial pregunta solo lo demás, con el puntaje en proporción.
 const cob = coberturaDe(materia, idioma);
 const practica = conPractica(cob);
@@ -70,7 +71,7 @@ const enPagina = sinRepetirRegla({ regla: reglaEvaluacion(materia), tramos: term
     <ul class="gufa-vf-reglas">
       <li id="vf-sorteo">{t("vf.reglas.sorteo", { n: vf.total, por: vf.porCriterio })}</li>
       <li>{t("vf.reglas.puntaje")}</li>
-      <li id="vf-requisito"><strong>{t("vf.reglas.aprueba", { requisito })}</strong></li>
+      <li id="vf-requisito"><strong>{destacado}</strong>{explicacion}</li>
       <li>{t("vf.reglas.despues")}</li>
       <li>{t("vf.reglas.validarte")}</li>
     </ul>
@@ -80,9 +81,11 @@ const enPagina = sinRepetirRegla({ regla: reglaEvaluacion(materia), tramos: term
     <noscript><p class="gufa-aviso">{t("vf.sinJs")}</p></noscript>
     <p id="vf-ultimo" class="gufa-nota" hidden />
 
-    <section id="vf-resultado" class="gufa-vf-resultado not-content" tabindex="-1" aria-labelledby="vf-puntaje" hidden>
+    <section id="vf-resultado" class="gufa-vf-resultado not-content" tabindex="-1" aria-labelledby="vf-puntaje vf-puntaje-sigue" hidden>
       <p id="vf-puntaje" class="gufa-vf-puntaje" />
+      <p id="vf-puntaje-sigue" hidden />
       <p id="vf-detalle" />
+      <p id="vf-resta" hidden />
       <p id="vf-flojos" class="gufa-aviso" hidden />
       {/* Los roles van escritos: en el celular las filas son una grilla (gufa.css), y ahí el navegador dejaría de tratarla como tabla. */}
       <table class="gufa-vf-tabla" role="table">
@@ -92,7 +95,7 @@ const enPagina = sinRepetirRegla({ regla: reglaEvaluacion(materia), tramos: term
         </thead>
         <tbody id="vf-criterios" role="rowgroup" />
       </table>
-      <p id="vf-repasar-nota" class="gufa-nota">{t("vf.repasarNota", { min: vf.minimoPorCriterio })}</p>
+      <p id="vf-repasar-nota" class="gufa-nota">{t("vf.repasarNota", { puntosMin: enPuntos(t, vf.minimoPorCriterio) })}</p>
       <p id="vf-guardado" class="gufa-nota" role="status" />
       <button type="button" class="gufa-boton" data-accion="otro">{t("vf.otro")}</button>
     </section>

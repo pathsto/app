@@ -2,7 +2,7 @@
 // el camino de ejemplo con tres tramos a los que les falta publicar una clase. En «leer», todos los criterios de la prueba ya
 // tienen sus clases: hay una sola prueba. En «resumir» queda uno afuera: hay una práctica y la completa. En «revisar» quedan
 // afuera todos: hay solo la completa. En Chromium, lo que dice la página de la evaluación tiene que ser lo que se encuentra
-// al abrir cada prueba. No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan. Uso: node tools/probar-practica.mjs
+// al abrir cada prueba, con la regla para aprobar de esa prueba, y el resultado de la práctica es solo de lo que ya se enseñó. No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan. Uso: node tools/probar-practica.mjs
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -10,6 +10,8 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import { raiz } from "./carrera.mjs";
 import { servidor } from "./servidor.mjs";
+import { crearTraductor } from "../site/src/lib/traductor.ts";
+import { textoRegla } from "../site/src/lib/verdadero-falso.ts";
 
 const tmp = mkdtempSync(join(raiz, "site", "dist-prueba-"));
 try {
@@ -45,6 +47,7 @@ try {
   for (const v of ["CAMINOS", "CARRERAS"]) delete env[v];
   execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", dist], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
 
+  const textos = Object.fromEntries(["es", "en"].map((i) => [i, crearTraductor(i, JSON.parse(readFileSync(join(raiz, `site/src/textos/${i}.json`), "utf8")))]));
   const srv = await servidor(dist), navegador = await chromium.launch();
   try {
     const page = await navegador.newPage(), sitio = `http://127.0.0.1:${srv.address().port}`;
@@ -67,6 +70,22 @@ try {
           const requisito = await page.locator("#vf-requisito").textContent(), pide = pre ? aprueba : aprueba.replace(".", ",");
           assert.match(requisito, new RegExp(`\\D${pide.replace(".", "\\.")}\\D+${n}\\D`), `${caso}${q}: ${requisito}`);
           assert.equal(await page.locator("#vf-parcial").isVisible(), id !== "leer", `${caso}${q}: el aviso de los criterios sin clases`);
+          // La regla para aprobar lleva los números de esta prueba: en la práctica, los de la práctica.
+          const practica = id === "resumir" && !q, t = textos[pre ? "en" : "es"];
+          assert.equal(requisito, textoRegla(t, practica ? "vf.reglas.alcanza" : "vf.reglas.aprueba", { aprueba: Number(aprueba), total: n, minimoPorCriterio: 1 }), `${caso}${q}: la regla`);
+          if (!practica) continue;
+          // El resultado de la práctica dice los puntos y la cuenta, y su tabla no muestra el criterio que no preguntó: no sacó 0.
+          await page.evaluate(() => { for (const li of document.querySelectorAll(".gufa-vf-afirmacion:not([hidden])")) li.querySelector(`input[value="${1 - li.dataset.correcta}"]`).click(); });
+          await page.locator("#vf-corregir").click();
+          await page.locator("#vf-resultado").waitFor();
+          assert.deepEqual(
+            await page.locator("#vf-puntaje, #vf-puntaje-sigue, #vf-detalle, #vf-resta, #vf-ultimo").evaluateAll((ps) => Object.fromEntries(ps.map((p) => [p.id, p.textContent.replace(/(el|on) [^:]+:/, "$1 X:")]))),
+            pre
+              ? { "vf-ultimo": "Your last attempt, on X: −3 out of 3 points on what has been taught.", "vf-puntaje": "−3 out of 3 points on what has been taught.", "vf-puntaje-sigue": "To pass the stage, the full quiz is what counts.", "vf-detalle": "Right: 0 · Wrong: 3 · “I don't know”: 0", "vf-resta": "Each wrong answer takes away 1 point: 0 − 3 = −3." }
+              : { "vf-ultimo": "Tu último intento, el X: −3 puntos de 3 en lo que ya se enseñó.", "vf-puntaje": "−3 puntos de 3 en lo que ya se enseñó.", "vf-puntaje-sigue": "Para aprobar el tramo vale la prueba completa.", "vf-detalle": "Aciertos: 0 · Errores: 3 · «No sé»: 0", "vf-resta": "Cada error resta 1 punto: 0 − 3 = −3." },
+            `${caso}: el resultado de la práctica`,
+          );
+          assert.equal(await page.locator("#vf-criterios tr").count(), 1, `${caso}: la práctica muestra un criterio que no preguntó`);
         }
       }
   } finally {

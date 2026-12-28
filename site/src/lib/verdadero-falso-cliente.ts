@@ -22,6 +22,7 @@ import { cubreDe } from "./aprobacion";
 import { datosDeLaPagina } from "./evaluacion-en-pagina";
 import { versionDeHoy } from "./versiones";
 import { guardarCombinadas } from "./combinada-cliente";
+import { enPuntos, filasPorCriterio, numeroVf, partesRegla, tituloResultado } from "./verdadero-falso";
 
 const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -32,7 +33,6 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
   const porCriterio = Number(raiz.dataset.porCriterio);
   const aprueba = Number(raiz.dataset.aprueba);
   const minimoPorCriterio = Number(raiz.dataset.minimoPorCriterio);
-  const requisito = raiz.dataset.requisito ?? "";
   const volver = raiz.dataset.volver ?? "";
   const { regla, tramos } = datosDeLaPagina(raiz);
   const todosLosCriterios: { prefijo: string; nombre: string; clases: number[]; repasar: { texto: string; href?: string }[] }[] = JSON.parse(raiz.dataset.criterios ?? "[]");
@@ -44,7 +44,6 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
   const criterios = parcial ? todosLosCriterios.filter((c) => !fuera.includes(c.prefijo)) : todosLosCriterios;
   const apruebaIntento = parcial ? Number(raiz.dataset.apruebaParcial) : aprueba;
   const porCriterioIntento = parcial ? Number(raiz.dataset.porCriterioParcial) : porCriterio;
-  const requisitoIntento = parcial ? (raiz.dataset.requisitoParcial ?? requisito) : requisito;
   const reglasDelIntento = { aprueba: apruebaIntento, minimoPorCriterio, criterios };
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
 
@@ -89,7 +88,8 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
     if (parcial) {
       aviso.innerHTML = `${escapar(t("vf.parcial.aviso"))} ${escapar(t("vf.parcial.fuera", { lista: nombres }))} <a href="?completa">${escapar(t("vf.parcial.completa"))}</a>`;
       $("#vf-sorteo").textContent = t("vf.reglas.sorteoParcial", { n: Number(raiz.dataset.totalParcial), por: porCriterioIntento });
-      $("#vf-requisito").replaceChildren(Object.assign(document.createElement("strong"), { textContent: t("vf.reglas.alcanza", { requisito: requisitoIntento }) }));
+      const [requisito, explicacion] = partesRegla(t, "vf.reglas.alcanza", { aprueba: apruebaIntento, total: Number(raiz.dataset.totalParcial), minimoPorCriterio });
+      $("#vf-requisito").replaceChildren(Object.assign(document.createElement("strong"), { textContent: requisito }), explicacion);
     } else if (todosLosCriterios.some((c) => !fuera.includes(c.prefijo))) {
       aviso.innerHTML = t("vf.parcial.esCompleta", { href: location.pathname });
     } else aviso.textContent = `${t("vf.parcial.fuera", { lista: nombres })}`;
@@ -176,10 +176,8 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
     }
     faltan.hidden = true;
     const respuestas: Record<string, number> = Object.fromEntries(elegidas.map((id) => [id, Number(elegida(porId.get(id)!)!.value)]));
-    const r = puntuar(
-      elegidas.map((id) => bancoEntero.find((q) => q.id === id)!),
-      respuestas,
-    );
+    const preguntas = elegidas.map((id) => bancoEntero.find((q) => q.id === id)!);
+    const r = puntuar(preguntas, respuestas);
 
     // La devolución de cada afirmación: si estuvo bien y, si la erró o eligió «No sé», cuál era y por qué. Las acertadas
     // quedan marcadas sin explicación, así otro intento no muestra resuelto todo el banco.
@@ -241,33 +239,39 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
     }
     if (guardarRespuestasVf(ambito, materia, registro)) logro(`intento:${ambito}:${materia}:${registro.id}`);
 
-    // El resumen, arriba: puntaje, si aprobó (el total y el mínimo en cada criterio) y, por criterio, si quedó flojo y
-    // qué repasar.
+    // El resumen, arriba: el puntaje, si aprobó (el total y el mínimo en cada criterio), la cuenta y qué hacer después. Por
+    // criterio, de menos a más puntos: cómo le fue, si quedó flojo y qué repasar.
     const total = elegidas.length;
     const evaluado = evaluar(reglasDelIntento, r);
     const flojos = evaluado.flojos;
     // Una parcial no aprueba la prueba: dice cómo le fue en lo que ya se enseñó.
     const aprobado = evaluado.aprobado && !parcial;
-    $("#vf-puntaje").textContent = parcial
-      ? t("vf.parcial.resultado", { puntaje: r.puntaje, total })
-      : t(aprobado ? "vf.aprobado" : "vf.todaviaNo", { puntaje: r.puntaje, total, requisito: requisitoIntento });
+    const { titulo, sigue } = tituloResultado(t, { puntaje: r.puntaje, total, aprueba: apruebaIntento, minimoPorCriterio, aprobado, alcanzaTotal: evaluado.alcanzaTotal, parcial });
+    const escribir = (sel: string, texto: string) => {
+      $(sel).textContent = texto;
+      $(sel).hidden = !texto;
+    };
+    $("#vf-puntaje").textContent = titulo;
     $("#vf-puntaje").className = `gufa-vf-puntaje ${evaluado.aprobado ? "ok" : "mal"}`;
+    escribir("#vf-puntaje-sigue", sigue);
     $("#vf-detalle").textContent = t("vf.detalle", { aciertos: r.aciertos, errores: r.errores, noSe: r.noSe });
-    const avisoFlojos = $("#vf-flojos");
-    avisoFlojos.hidden = flojos.length === 0;
-    avisoFlojos.textContent = flojos.length ? t("vf.flojos", { n: flojos.length }) : "";
+    escribir("#vf-resta", r.errores ? t("vf.resta", { aciertos: r.aciertos, errores: r.errores, puntaje: numeroVf(t, r.puntaje) }) : "");
+    escribir("#vf-flojos", flojos.length ? t("vf.flojos", { n: flojos.length }) : evaluado.alcanzaTotal ? "" : t("vf.sinFlojos"));
+    const filas = filasPorCriterio(criterios.map((c) => c.prefijo), preguntas, respuestas);
     const cuerpo = $("#vf-criterios");
     cuerpo.replaceChildren(
-      ...criterios.map(({ prefijo, nombre, repasar }) => {
+      ...filas.map(({ prefijo, puntos, bien, mal, noSe }) => {
+        const { nombre, repasar } = criterios.find((c) => c.prefijo === prefijo)!;
         const tr = document.createElement("tr");
         tr.dataset.criterio = prefijo;
-        const puntos = r.porCriterio[prefijo] ?? 0;
-        const n = elegidas.filter((id) => criterioDe(id) === prefijo).length;
         const th = document.createElement("th");
         th.scope = "row";
         th.textContent = nombre;
         const td = document.createElement("td");
-        td.textContent = t("vf.deCriterio", { p: puntos, n });
+        td.textContent = enPuntos(t, puntos);
+        const cuenta = document.createElement("span");
+        cuenta.className = "gufa-vf-cuenta";
+        cuenta.textContent = t(noSe ? "vf.deCriterioNoSe" : "vf.deCriterio", { bien, mal, noSe });
         const qué = document.createElement("td");
         qué.className = "gufa-vf-repasar";
         if (flojos.includes(prefijo)) {
@@ -280,6 +284,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
         } else {
           qué.textContent = t("vf.alcanza");
         }
+        td.append(" ", cuenta);
         // Los mismos roles que el encabezado (evaluacion.astro): en el celular la fila es una grilla.
         for (const [el, rol] of [[tr, "row"], [th, "rowheader"], [td, "cell"], [qué, "cell"]] as const) el.setAttribute("role", rol);
         tr.append(th, td, qué);

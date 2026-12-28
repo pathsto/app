@@ -3,8 +3,8 @@
 // (la idea, en 2 o 3 minutos de lectura). El formato y qué controla el validador: docs/capsulas.md.
 // Lo usan el validador (validarCapsulas), el comando traducir (por tools/idiomas.mjs) y el sitio (site/src/lib/capsulas.ts).
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
-import { frontmatter, idiomasDe, rutaTraduccion } from "./idiomas.mjs";
+import { dirname, join } from "node:path";
+import { aplicar, frontmatter, idiomasDe, rutaTraduccion } from "./idiomas.mjs";
 import { revisarMedios } from "./medios.mjs";
 import { avisosDeRepos } from "./carrera.mjs";
 
@@ -113,6 +113,9 @@ export function partesDe(md) {
   }
   return partes;
 }
+
+/** Después de qué tarjeta de texto va el caso en cuatro pasos (comparacion.json): su posición en el texto original, o -1. */
+export const lugarDeComparacion = (original, { despues_de }) => partesDe(original).findIndex((p) => p.titulo === despues_de);
 
 /**
  * Un diagrama de una tarjeta: las líneas antes de «---» y las de después. En ```argumento, las premisas y la conclusión;
@@ -232,6 +235,29 @@ export function validarCapsulas(contentDir, { compilar, traducciones = () => [],
     return false;
   };
 
+  // El caso en cuatro pasos de una cápsula: va entre dos tarjetas de texto, y pasa uno solo de sus dos resultados, en cada idioma.
+  const validarComparacion = (rutaCaso, unidad, rutaTexto) => {
+    const original = leer(rutaCaso);
+    if (!chequear("comparacion", rutaCaso, original)) return;
+    const rutaLecciones = join(contentDir, "lecciones.json");
+    if (esArchivo(rutaLecciones) && Object.hasOwn(leer(rutaLecciones) ?? {}, unidad.id)) errores.push(`${rutaCaso}: el caso en cuatro pasos es una tarjeta, y la unidad ${unidad.id} se lee de corrido (lecciones.json)`);
+    const texto = readFileSync(rutaTexto, "utf8");
+    const cuantas = partesDe(texto).length;
+    const lugar = lugarDeComparacion(texto, original);
+    if (lugar < 0) errores.push(`${rutaCaso}: «despues_de» nombra la tarjeta «${original.despues_de}», que no está en texto.md`);
+    else if (lugar === cuantas - 1) errores.push(`${rutaCaso}: «despues_de» nombra la última tarjeta de texto.md, que lleva a las preguntas; elegí una de antes`);
+    if (original.resultados[0].id === original.resultados[1].id) errores.push(`${rutaCaso}: los dos resultados tienen el mismo id`);
+    const pasan = (caso) => caso.resultados.map((r) => r.real.estado === caso.esperado.estado);
+    if (pasan(original).filter(Boolean).length !== 1) errores.push(`${rutaCaso}: el estado de «real» tiene que ser el de «esperado» en uno solo de los dos resultados`);
+    for (const idioma of idiomasDe(curso).slice(1)) {
+      const textoTrad = join(dirname(rutaCaso), rutaTraduccion("texto.md", idioma));
+      if (esArchivo(textoTrad) && partesDe(readFileSync(textoTrad, "utf8")).length !== cuantas) errores.push(`${textoTrad}: tiene otra cantidad de tarjetas que el original, y el caso de comparacion.json quedaría en otro lugar`);
+      const trad = join(dirname(rutaCaso), rutaTraduccion("comparacion.json", idioma));
+      const textos = esArchivo(trad) && leer(trad);
+      if (textos && pasan(aplicar("comparacion", original, textos)).join() !== pasan(original).join()) errores.push(`${trad}: «esperado» y «real» no coinciden en el mismo resultado que en el original; traducí cada estado siempre igual`);
+    }
+  };
+
   const ruta = join(contentDir, "capsulas.json");
   const curso = leer(ruta);
   if (!chequear("capsulas", ruta, curso)) return { errores, avisos, traducciones: [] };
@@ -338,6 +364,8 @@ export function validarCapsulas(contentDir, { compilar, traducciones = () => [],
       if (q.tipo === "opcion" && q.correcta >= q.opciones.length) errores.push(`${rutaCapsula}: la pregunta ${q.id} marca como correcta una opción que no existe`);
       porUnidad.get(unidad.id).push({ ruta: rutaCapsula, q });
     }
+    const rutaComparacion = join(dir, "comparacion.json");
+    if (esArchivo(rutaComparacion) && esArchivo(rutaTexto)) validarComparacion(rutaComparacion, unidad, rutaTexto);
     const medios = revisarMedios(dir);
     errores.push(...medios.errores);
     avisos.push(...medios.avisos);

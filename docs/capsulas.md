@@ -139,6 +139,17 @@ Además, dentro de cualquier tarjeta:
 
 Las marcas `{tipo}` no se ven: el título queda sin ellas. La traducción lleva las mismas marcas en las mismas secciones.
 
+### Un caso en cuatro pasos
+
+Una cápsula puede traer `comparacion.json` al lado de `capsula.json`, con su `comparacion.en.json`. Suma una tarjeta para recorrer un caso con Anterior y Siguiente: lo que se pide y el estado inicial, lo que dice y lo que hace el agente, el estado esperado frente al real, y el veredicto. Desde el tercer paso, un control cambia entre dos resultados: la respuesta del agente queda igual y cambian lo que hizo, el estado real y el veredicto.
+
+- **No reemplaza ninguna tarjeta de `texto.md`.** Va después de la que dice `despues_de` (su título en el original, sin la marca), que no puede ser la última. Lo importante tiene que estar también en el texto: sin JS, o si el caso no arranca, su tarjeta no aparece, la cuenta de tarjetas queda como sin ella y se lee lo demás.
+- **Los textos** salen todos del archivo y los largos aceptan Markdown de una línea. `rotulos` reemplaza los de la interfaz («Esperado», «Real») y `textos` suma una frase arriba de un paso. El esquema es `schemas/comparacion.schema.json` y hay un ejemplo en `tools/fixtures/comparacion/`.
+- **Si pasa o no pasa** no se escribe: sale de comparar `esperado.estado` con el `real.estado` de cada resultado. Tiene que coincidir en uno solo, y en el mismo en cada idioma. `por_que`, opcional, suma una frase. No sirve para un caso en el que importa también cómo se llegó (un agente que contesta «listo» sin comprobar, aunque haya quedado bien): el veredicto mira solo los estados.
+- **Solo en tarjetas.** En una unidad que se lee de corrido, el validador lo rechaza.
+
+El control y los pasos no guardan nada, y las claves del avance no cambian. Las páginas sin `comparacion.json` quedan como estaban: los estilos (`site/src/styles/comparacion.css`) y el script los pide solo la página que tiene un caso. Lo prueba `tools/probar-comparacion.mjs`.
+
 ### El color y el dibujo de cada unidad
 
 En `capsulas.json`, cada unidad puede decir su `color` (`azul`, `verde`, `coral`, `violeta` o `ambar`) y su `icono`, el dibujo de la portada de sus cápsulas (`balanza`, `flechas`, `alerta`, `lupa`, `bombilla` o `brujula`). Si no dicen, van por el número de la unidad, en ese orden: la 1 azul con la balanza, la 2 verde con las flechas, la 3 coral con la alerta. El esquema acepta solo esos valores, que son los que el sitio sabe dibujar.

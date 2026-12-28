@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pathsto.org/schemas/comparacion.schema.json",
+  "title": "Comparación",
+  "description": "Opcional, al lado de capsula.json: un caso en cuatro pasos (lo que se pide, lo que hace el agente, el estado esperado frente al real y el veredicto) con dos resultados para comparar. Es una tarjeta más, y no reemplaza ninguna de texto.md. Si pasa o no pasa sale de comparar los estados. Los textos largos aceptan Markdown de una línea. docs/capsulas.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["titulo", "despues_de", "pide", "inicial", "responde", "esperado", "resultados"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "titulo": { "$ref": "#/$defs/texto", "description": "El título de la tarjeta." },
+    "despues_de": { "$ref": "#/$defs/texto", "description": "Después de qué tarjeta va: su título en texto.md, sin la marca {tipo}. No puede ser la última. No se traduce." },
+    "rotulos": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Opcionales: reemplazan los rótulos de la interfaz.",
+      "properties": {
+        "pide": { "$ref": "#/$defs/texto" },
+        "inicial": { "$ref": "#/$defs/texto" },
+        "responde": { "$ref": "#/$defs/texto" },
+        "hizo": { "$ref": "#/$defs/texto" },
+        "esperado": { "$ref": "#/$defs/texto" },
+        "real": { "$ref": "#/$defs/texto" }
+      }
+    },
+    "textos": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Una frase opcional arriba de cada paso.",
+      "properties": {
+        "pedido": { "$ref": "#/$defs/texto" },
+        "accion": { "$ref": "#/$defs/texto" },
+        "estados": { "$ref": "#/$defs/texto" },
+        "veredicto": { "$ref": "#/$defs/texto" }
+      }
+    },
+    "pide": { "$ref": "#/$defs/texto", "description": "Lo que se le pide al agente." },
+    "inicial": { "$ref": "#/$defs/estado" },
+    "responde": { "$ref": "#/$defs/texto", "description": "Lo que dice el agente, con sus comillas. Es igual en los dos resultados." },
+    "esperado": { "$ref": "#/$defs/estado" },
+    "resultados": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Los dos resultados, en el orden del control. El primero es el que se ve al llegar.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "nombre", "actuo", "hizo", "real"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "nombre": { "$ref": "#/$defs/texto", "description": "La opción del control: «Sigue activo»." },
+          "actuo": { "type": "boolean", "description": "Si el agente hizo lo que hacía falta. Elige el ícono; el texto va en hizo." },
+          "hizo": { "$ref": "#/$defs/texto", "description": "Lo que hizo en el sistema, o que no hizo nada." },
+          "real": { "$ref": "#/$defs/estado" },
+          "por_que": { "$ref": "#/$defs/texto", "description": "Opcional: una frase después del veredicto, que ya dice si pasa o no pasa la prueba." }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "texto": { "type": "string", "minLength": 2 },
+    "estado": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["estado"],
+      "properties": {
+        "estado": { "$ref": "#/$defs/texto", "description": "Una o dos palabras: «activo». Es lo que se compara." },
+        "texto": { "$ref": "#/$defs/texto", "description": "Opcional: la frase completa." }
+      }
+    }
+  }
+}

@@ -1,0 +1,110 @@
+---
+// Un caso en cuatro pasos (comparacion.json, docs/capsulas.md): lo que se pide, lo que hace el agente, el estado esperado
+// frente al real y el veredicto. Un control cambia el resultado: la respuesta del agente queda igual y cambian lo que hizo, el
+// estado real y el veredicto. El HTML trae los dos; el navegador (comparacion-cliente.ts) muestra uno.
+// Es una tarjeta más, que suma a las de texto y no reemplaza ninguna. Su lugar en la página, y cuándo aparece, los da
+// [unidad].astro.
+import { traductor } from "../lib/textos";
+import { mdLinea } from "../lib/contenido";
+import type { Comparacion } from "../lib/capsulas";
+// Con su enlace, y no con un import común, que la sumaría a la página de cualquier unidad.
+import hoja from "../styles/comparacion.css?url";
+
+interface Props {
+  datos: Comparacion;
+  /** Único en la página. */
+  id: string;
+  idioma: string;
+  /** Solo la primera de la página enlaza los estilos. */
+  conEstilo: boolean;
+}
+const { datos, id, idioma, conEstilo } = Astro.props;
+const t = traductor(idioma);
+const c = (k: string, vars?: Record<string, string | number>) => t(`comparacion.${k}`, vars);
+const k = (cual: keyof NonNullable<Comparacion["rotulos"]>) => datos.rotulos?.[cual] ?? c(cual);
+const PASOS = ["pedido", "accion", "estados", "veredicto"] as const;
+const resultados = datos.resultados.map((r, i) => ({ ...r, pasa: r.real.estado === datos.esperado.estado, fuera: i > 0 ? "" : undefined }));
+const veredicto = (pasa: boolean) => c(pasa ? "pasa" : "noPasa");
+const coincide = (pasa: boolean) => c(pasa ? "igual" : "distinto");
+const clase = (si: boolean) => (si ? "comp-si" : "comp-no");
+const icono = (si: boolean) => (si ? "M4 12.5 9.5 18 20 6.5" : "M6 6l12 12M18 6 6 18");
+---
+
+{conEstilo && <link rel="stylesheet" href={hoja} />}
+<div class="comparacion" data-paso="1">
+  <div role="group" aria-label={datos.titulo}>
+    <p class="comp-paso" aria-live="polite" aria-atomic="true">
+      {PASOS.map((p, i) => <span data-titulo hidden={i > 0}><span class="comp-k">{c("paso", { n: i + 1, total: PASOS.length })}<span class="sr-only">:</span></span> <strong>{c(`pasos.${p}`)}</strong></span>)}
+    </p>
+    <div class="comp-vistas">
+      <div class="comp-vista">
+        {datos.textos?.pedido && <p set:html={mdLinea(datos.textos.pedido)} />}
+        <div class="comp-dice"><span class="comp-k">{k("pide")}</span> <span set:html={mdLinea(datos.pide)} /></div>
+        <div class="comp-lados">
+          {(["inicial", "esperado"] as const).map((x) => (
+            <div class="comp-caja"><span class="comp-k">{k(x)}</span> <span class="comp-estado">{datos[x].estado}</span>{datos[x].texto && <> <span set:html={mdLinea(datos[x].texto!)} /></>}</div>
+          ))}
+        </div>
+      </div>
+      <div class="comp-vista">
+        {datos.textos?.accion && <p set:html={mdLinea(datos.textos.accion)} />}
+        <div class="comp-dice"><span class="comp-k">{k("responde")}</span> <span class="comp-cita" set:html={mdLinea(datos.responde)} /></div>
+        <div class="comp-alterna">{resultados.map((r) => (
+          <div class:list={["comp-caja", "comp-marca", clase(r.actuo)]} data-resultado={r.id} data-fuera={r.fuera}>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d={icono(r.actuo)} /></svg>
+            <span><span class="comp-k">{k("hizo")}</span> <span set:html={mdLinea(r.hizo)} /></span>
+          </div>
+        ))}</div>
+      </div>
+      <div class="comp-vista">
+        {datos.textos?.estados && <p set:html={mdLinea(datos.textos.estados)} />}
+        <div class="comp-lados">
+          <div class="comp-caja"><span class="comp-k">{k("esperado")}</span> <span class="comp-estado">{datos.esperado.estado}</span>{datos.esperado.texto && <> <span set:html={mdLinea(datos.esperado.texto)} /></>}</div>
+          <div class="comp-alterna">{resultados.map((r) => (
+            <div class:list={["comp-caja", clase(r.pasa)]} data-resultado={r.id} data-fuera={r.fuera}><span class="comp-k">{k("real")}</span> <span class="comp-estado">{r.real.estado}</span>{r.real.texto && <> <span set:html={mdLinea(r.real.texto)} /></>}</div>
+          ))}</div>
+        </div>
+        <div class="comp-alterna">{resultados.map((r) => (
+          <p class:list={["comp-coincide", clase(r.pasa)]} data-resultado={r.id} data-fuera={r.fuera}><b aria-hidden="true">{r.pasa ? "=" : "≠"}</b> {coincide(r.pasa)}</p>
+        ))}</div>
+      </div>
+      <div class="comp-vista">
+        {datos.textos?.veredicto && <p set:html={mdLinea(datos.textos.veredicto)} />}
+        <dl class="comp-resumen">
+          <div><dt>{k("responde")}</dt><dd set:html={mdLinea(datos.responde)} /></div>
+          <div><dt>{k("esperado")}</dt><dd><b>{datos.esperado.estado}</b></dd></div>
+          <div><dt>{k("real")}</dt>{resultados.map((r) => <dd data-resultado={r.id} data-fuera={r.fuera}><b>{r.real.estado}</b> <span class:list={["comp-chica", clase(r.pasa)]}><span aria-hidden="true">{r.pasa ? "=" : "≠"}</span> {coincide(r.pasa)}</span></dd>)}</div>
+        </dl>
+      </div>
+      {/* Desde el paso 3, cuando ya se vio el estado real. Hasta ahí, los pasos 1 y 2 usan también su lugar. */}
+      <div class="comp-lugar">
+        <fieldset class="comp-control">
+          <legend>{c("resultado")}</legend>
+          {resultados.map((r, i) => (
+            <label>
+              <input type="radio" name={`${id}-resultado`} value={r.id} checked={i === 0} autocomplete="off" data-anuncio={`${k("real")}: ${r.real.estado}. ${coincide(r.pasa)}. ${veredicto(r.pasa)}`} />
+              <span>{r.nombre}</span>
+            </label>
+          ))}
+        </fieldset>
+      </div>
+      {/* El veredicto va después del control: mide distinto en cada resultado, y así al cambiarlo el control queda quieto. */}
+      <div class="comp-fallo">{resultados.map((r) => (
+        <div class:list={["comp-caja", clase(r.pasa)]} data-resultado={r.id} data-fuera={r.fuera}>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d={icono(r.pasa)} /></svg>
+          <strong>{veredicto(r.pasa)}</strong>{r.por_que && <> <span set:html={mdLinea(r.por_que)} /></>}
+        </div>
+      ))}</div>
+    </div>
+    <p class="sr-only" role="status" data-anuncia></p>
+    <div class="comp-botones">
+      <button type="button" class="btn secundario" data-ir="-1" disabled autocomplete="off">{c("anterior")}</button>
+      <button type="button" class="btn" data-ir="1" data-volver={c("volver")}>{c("siguiente")}</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { iniciarComparacion } from "../lib/comparacion-cliente";
+  for (const x of document.querySelectorAll<HTMLElement>("[data-comparacion]")) iniciarComparacion(x);
+</script>

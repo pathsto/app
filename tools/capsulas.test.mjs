@@ -364,3 +364,57 @@ test("una colección puede estar vacía y solo se leen las carpetas con plan en 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// --- El caso en cuatro pasos (comparacion.json)
+
+const conComparacion = (fn) =>
+  conCopia((dir) => {
+    cpSync(join(tools, "fixtures/comparacion"), join(dir, capsula1), { recursive: true });
+    fn(dir, (cambio, f = "comparacion.json") => editar(dir, `${capsula1}/${f}`, (c) => ({ ...c, ...cambio })));
+  });
+
+test("una cápsula puede traer un caso en cuatro pasos, con su traducción al día", () =>
+  conComparacion((dir) => {
+    const { errores, avisos } = validarContenido(dir);
+    assert.deepEqual(errores, []);
+    assert.doesNotMatch(avisos.join("\n"), /comparacion/);
+    // Si cambia un texto del original, la traducción queda vieja. «despues_de» no se traduce y no la toca.
+    editar(dir, `${capsula1}/comparacion.json`, (c) => ({ ...c, despues_de: "En una charla" }));
+    assert.doesNotMatch(validarContenido(dir).avisos.join("\n"), /comparacion/);
+    editar(dir, `${capsula1}/comparacion.json`, (c) => ({ ...c, pide: "«Otra cosa»." }));
+    assert.match(validarContenido(dir).avisos.join("\n"), /comparacion\.en\.json/);
+  }));
+
+test("en el caso en cuatro pasos pasa uno solo de los dos resultados, en cada idioma", () =>
+  conComparacion((dir, cambiar) => {
+    cambiar({ esperado: { estado: "3 filas" } });
+    assert.match(errores(dir), /en uno solo de los dos resultados/);
+    cambiar({ esperado: { estado: "2 filas" } });
+    cambiar({ esperado: { estado: "two rows" } }, "comparacion.en.json");
+    assert.match(errores(dir), /comparacion\.en\.json: «esperado» y «real» no coinciden/);
+  }));
+
+test("el caso en cuatro pasos va después de una tarjeta que existe y que no es la última, en cada idioma", () =>
+  conComparacion((dir, cambiar) => {
+    cambiar({ despues_de: "Una que no está" });
+    assert.match(errores(dir), /«Una que no está», que no está en texto\.md/);
+    cambiar({ despues_de: "Para llevarte" });
+    assert.match(errores(dir), /la última tarjeta/);
+    cambiar({ despues_de: "En una charla" });
+    assert.equal(errores(dir), "");
+    const trad = join(dir, capsula1, "texto.en.md");
+    writeFileSync(trad, readFileSync(trad, "utf8").replace("## In a chat {dialogo}\n", ""));
+    assert.match(errores(dir), /texto\.en\.md: tiene otra cantidad de tarjetas/);
+  }));
+
+test("el caso en cuatro pasos sigue su esquema, con dos resultados distintos, y no va en una unidad que se lee de corrido", () =>
+  conComparacion((dir, cambiar) => {
+    const { resultados } = JSON.parse(readFileSync(join(dir, capsula1, "comparacion.json"), "utf8"));
+    cambiar({ resultados: resultados.slice(1) });
+    assert.match(errores(dir), /comparacion\.json\/resultados/);
+    cambiar({ resultados: resultados.map((r) => ({ ...r, id: "igual" })) });
+    assert.match(errores(dir), /los dos resultados tienen el mismo id/);
+    cambiar({ resultados });
+    writeFileSync(join(dir, "lecciones.json"), JSON.stringify({ mirar: {} }));
+    assert.match(errores(dir), /la unidad mirar se lee de corrido/);
+  }));

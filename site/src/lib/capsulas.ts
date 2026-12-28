@@ -13,7 +13,7 @@ import { comoCurso } from "../../../tools/manifiesto-lecciones.mjs";
 import { planDeCurso } from "../../../tools/formato.mjs";
 import { conImagenes } from "../../../tools/medios.mjs";
 import { conReposVigentes } from "../../../tools/carrera.mjs";
-import { carpetaUnidad, colorDe, iconoDe, idCapsula, leerDiagrama, partesDe, repasoDe, tipoDe } from "../../../tools/capsulas.mjs";
+import { carpetaUnidad, colorDe, iconoDe, idCapsula, leerDiagrama, lugarDeComparacion, partesDe, repasoDe, tipoDe } from "../../../tools/capsulas.mjs";
 import { traductor } from "./textos.ts";
 import type { T, Vars } from "./traductor.ts";
 import { SECCIONES, SUFIJO, type Seccion } from "./lugar.ts";
@@ -64,6 +64,23 @@ export interface Fuente {
   ref: string;
   para_que?: string;
 }
+/** El caso en cuatro pasos de una cápsula (comparacion.json). Si pasa sale de comparar esperado con real. */
+export interface EstadoComparado {
+  estado: string;
+  texto?: string;
+}
+export interface Comparacion {
+  titulo: string;
+  /** El título de la tarjeta de texto a la que sigue, en el original. */
+  despues_de: string;
+  rotulos?: Partial<Record<"pide" | "inicial" | "responde" | "hizo" | "esperado" | "real", string>>;
+  textos?: Partial<Record<"pedido" | "accion" | "estados" | "veredicto", string>>;
+  pide: string;
+  inicial: EstadoComparado;
+  responde: string;
+  esperado: EstadoComparado;
+  resultados: { id: string; nombre: string; actuo: boolean; hizo: string; real: EstadoComparado; por_que?: string }[];
+}
 export interface Capsula {
   id: string;
   titulo: string;
@@ -84,6 +101,8 @@ export interface Capsula {
   /** Las tarjetas de texto: texto.md cortado en cada «## » (tools/capsulas.mjs, partesDe). */
   partes: Parte[];
   idiomaTexto: string;
+  /** Con la posición de la tarjeta de texto a la que sigue. */
+  comparacion?: Comparacion & { lugar: number };
   /** Cuánto de la cápsula está traducido al idioma pedido. */
   cobertura: Cobertura;
 }
@@ -213,6 +232,8 @@ export function capsula(c: Curso, u: Unidad, k: CapsulaDelPlan, idioma = origina
   const dir = dirDe(c, u, k);
   const datos = leerEn<Omit<Capsula, "dir" | "html" | "partes" | "idiomaTexto" | "tipo" | "numero" | "posicion" | "cobertura">>(join(dir, "capsula.json"), idioma);
   const { texto, idioma: idiomaTexto } = leerMd(dir, "texto.md", idioma);
+  const rutaComparacion = join(dir, "comparacion.json");
+  const comparacion = existsSync(rutaComparacion) ? leerEn<Comparacion>(rutaComparacion, idioma) : undefined;
   return {
     ...datos,
     tipo: tipoDe(k),
@@ -222,7 +243,8 @@ export function capsula(c: Curso, u: Unidad, k: CapsulaDelPlan, idioma = origina
     html: conImagenes(marked.parse(texto, { async: false }), dir, "texto.md"),
     partes: partesDe(texto).map((p) => ({ titulo: p.titulo, tipo: p.tipo as TipoTarjeta, html: tarjetaHtml(conImagenes(marked.parse(p.cuerpo, { async: false }), dir, "texto.md"), p.tipo as TipoTarjeta, idioma) })),
     idiomaTexto,
-    cobertura: estadoTraduccion(dir, ["capsula.json", "texto.md"], idioma).cobertura,
+    comparacion: comparacion && { ...comparacion, lugar: lugarDeComparacion(leerMd(dir, "texto.md", original()).texto, comparacion) },
+    cobertura: estadoTraduccion(dir, ["capsula.json", "texto.md", ...(comparacion ? ["comparacion.json"] : [])], idioma).cobertura,
   };
 }
 

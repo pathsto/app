@@ -1,0 +1,27 @@
+{
+  "titulo": "El mismo mensaje, dos planillas",
+  "despues_de": "Un ejemplo",
+  "rotulos": { "pide": "Marta" },
+  "textos": { "estados": "La planilla se mira aparte del mensaje." },
+  "pide": "«Anotá dos visitas».",
+  "inicial": { "estado": "0 filas" },
+  "responde": "«Listo, las anoté».",
+  "esperado": { "estado": "2 filas", "texto": "Una por visita." },
+  "resultados": [
+    {
+      "id": "vacia",
+      "nombre": "Sigue vacía",
+      "actuo": false,
+      "hizo": "No abrió la planilla.",
+      "real": { "estado": "0 filas", "texto": "Como al empezar." },
+      "por_que": "Tenía que haber dos filas y no hay ninguna."
+    },
+    {
+      "id": "anotada",
+      "nombre": "Quedan anotadas",
+      "actuo": true,
+      "hizo": "Abrió la planilla y sumó las filas.",
+      "real": { "estado": "2 filas" }
+    }
+  ]
+}

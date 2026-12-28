@@ -524,9 +524,9 @@ async function probar(navegador, base, pre, width, caso) {
   for (const ruta of ["prendido/", "prendido/tramos/comun/evaluarte/"]) await ir(otra, ruta);
   assert.deepEqual([await estadoDe(otra), await marca(otra)], [[false, false], null], `${caso}: sin la marca, no se recupera`);
   await V.context().close();
+  for (const p of [A, B, C]) await p.context().close();
   await alApagar();
   assert.deepEqual(errores, [], caso);
-  for (const p of [A, B, C]) await p.context().close();
   console.log(`ok ${caso} (prender y apagar los niveles)`);
 
   /** Aprueba con los niveles prendidos un tramo con la evaluación de solo algunas clases, los apaga y los vuelve a prender. */
@@ -604,6 +604,7 @@ async function probar(navegador, base, pre, width, caso) {
     await Promise.all([H.waitForEvent("load"), H.locator("[data-subir]").setInputFiles({ name: "avance.json", mimeType: "application/json", buffer })]);
     assert.deepEqual((await leer(H, ESENCIAL)).marcas, marcas, `${caso}: con el archivo`);
     await queda(H, "restaurado", "aprobada", "disponible");
+    await H.context().close();
     await ir(G, "mi-avance/");
     await G.locator("[data-crear]").click();
     await G.locator("[data-a-la-vista]").waitFor({ state: "visible" });
@@ -643,7 +644,7 @@ async function probar(navegador, base, pre, width, caso) {
     await conBorrador("empezado prendido y terminado apagado", "parcial-con", "parcial-sin", SIN_DATO);
     await conBorrador("de antes", "parcial-con", "parcial-con", SIN_DATO, (k) => { const { midio: _, ...b } = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(b)); });
     await conBorrador("prendidos", "parcial-con", "parcial-con", /^[^~]+~ms1-2r1\.2(~c[0-9a-f]{8})?$/);
-    for (const p of [G, H, N, Q]) await p.context().close();
+    for (const p of [G, N, Q]) await p.context().close();
   }
 }
 

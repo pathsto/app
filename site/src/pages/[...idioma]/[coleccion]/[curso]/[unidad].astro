@@ -14,6 +14,7 @@ import Md from "../../../../components/Md.astro";
 import Dibujos from "../../../../components/CapsulasDibujos.astro";
 import Recorrido, { type ParteAtajo } from "../../../../components/RecorridoAtajo.astro";
 import Seguir from "../../../../components/Seguir.astro";
+import Comparacion from "../../../../components/Comparacion.astro";
 import RecorridoElegido from "../../../../components/RecorridoElegido.astro";
 import Resumen from "../../../../components/ResumenCierre.astro";
 import "../../../../styles/capsulas.css";
@@ -40,6 +41,7 @@ const escritasAca = escritas(unidad).filter((k) => !sola || k.numero === sola);
 const lista = escritasAca.map((k) => capsula(curso, unidad, k, idioma));
 const aparte = (i: number) => !sola && !!escritasAca[i].grupo;
 const total = lista.length;
+const primeraComparacion = lista.findIndex((c) => c.comparacion);
 const lecciones = leccionesDe(curso, unidad, idioma);
 const anterior = curso.coleccion === "atajos" && curso.unidades.find((u) => u.numero === unidad.numero - 1 && escritas(u).length);
 const planificadas = unidad.capsulas.filter((k) => !k.carpeta);
@@ -212,9 +214,12 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
           const cuantas = c.partes.length + preguntas.length;
           // La barra de la cápsula: en qué tarjeta estás de todas las suyas (las de texto y una por pregunta). Los segmentos
           // y el «2/5» los dibuja el CSS con --n y --i; el lector de pantalla lee «Tarjeta 2 de 5».
+          // Con el caso en cuatro pasos (comparacion.json) hay una más, que aparece solo con JS: data-con trae la cuenta con ella.
+          const caso = lecciones ? undefined : c.comparacion;
+          const conCaso = (n: number) => ({ n: caso && n > caso.lugar + 1 ? n + 1 : n, total: cuantas + 1 });
           const pasos = (n: number) => (
-            <p class="cap-pasos" style={`--n:${cuantas};--i:${n}`}>
-              <span class="sr-only">{t("capsulas.tarjetas", { n, total: cuantas })}</span>
+            <p class="cap-pasos" style={`--n:${cuantas};--i:${n}`} data-con={caso && `--n:${cuantas + 1};--i:${conCaso(n).n}`}>
+              <span class="sr-only" data-con={caso && t("capsulas.tarjetas", conCaso(n))}>{t("capsulas.tarjetas", { n, total: cuantas })}</span>
             </p>
           );
           const sigue = (
@@ -302,7 +307,7 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                       </>
                     )}
                   </>
-                ) : c.partes.map((parte, j) => (
+                ) : c.partes.map((parte, j) => [
                   <section class:list={["cap-tarjeta", "cap-parte", `cap-t-${j === 0 ? "portada" : parte.tipo}`]} data-texto aria-label={j === 0 ? undefined : `${c.titulo}: ${parte.titulo}`}>
                     <div class="cap-panel">
                       {pasos(j + 1)}
@@ -350,8 +355,20 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                         </div>
                       )}
                     </div>
-                  </section>
-                ))}
+                  </section>,
+                  caso && j === caso.lugar && (
+                    <section class="cap-tarjeta cap-parte cap-t-comparacion" hidden data-texto data-comparacion aria-label={`${c.titulo}: ${caso.titulo}`}>
+                      <div class="cap-panel">
+                        <p class="cap-pasos" style={`--n:${cuantas + 1};--i:${j + 2}`}>
+                          <span class="sr-only">{t("capsulas.tarjetas", { n: j + 2, total: cuantas + 1 })}</span>
+                        </p>
+                        {sigue}
+                        <h3 class="cap-seccion">{caso.titulo}</h3>
+                        <Comparacion datos={caso} id={`${a}-comparacion`} idioma={idioma} conEstilo={i === primeraComparacion} />
+                      </div>
+                    </section>
+                  ),
+                ])}
                 {preguntas.map((q, k) => (
                   <section id={`${a}-pregunta-${k + 1}`} class={lecciones ? "cap-preguntas" : "cap-tarjeta cap-preguntas"} data-pregunta-tarjeta aria-labelledby={`${a}-memoria-${k}`}>
                     <div class={lecciones ? undefined : "cap-panel"}>
@@ -395,6 +412,27 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
                     </div>
                   </section>
                 ))}
+                {/* El caso en cuatro pasos aparece acá, antes de que se dibuje lo que sigue, y se suma a la cuenta de tarjetas. Si al
+                    terminar de cargar no quedó andando (data-listo), se va y la cuenta vuelve: el texto completo está en las otras. */}
+                {caso && (
+                  <script is:inline>
+                    (() => {
+                      const li = document.currentScript.closest("li");
+                      const caso = li.querySelector("[data-comparacion]");
+                      const cambiarCuenta = () => {
+                        for (const x of li.querySelectorAll("p[data-con]")) [x.style.cssText, x.dataset.con] = [x.dataset.con, x.style.cssText];
+                        for (const x of li.querySelectorAll("span[data-con]")) [x.textContent, x.dataset.con] = [x.dataset.con, x.textContent];
+                      };
+                      cambiarCuenta();
+                      caso.hidden = false;
+                      addEventListener("load", () => {
+                        if ("listo" in caso.dataset) return;
+                        cambiarCuenta();
+                        caso.remove();
+                      });
+                    })();
+                  </script>
+                )}
               </article>
             </li>
           );

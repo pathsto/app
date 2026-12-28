@@ -1487,6 +1487,29 @@
       "repasoSinJs": "El repaso se arma en el navegador y necesita JavaScript. Sin él, las preguntas de cada lección están en su etapa."
     }
   },
+  "comparacion": {
+    "paso": "Paso {n} de {total}",
+    "anterior": "Anterior",
+    "siguiente": "Siguiente",
+    "volver": "Volver al paso 1",
+    "pasos": {
+      "pedido": "Lo que se pide",
+      "accion": "Lo que hace el agente",
+      "estados": "Esperado y real",
+      "veredicto": "El veredicto"
+    },
+    "pide": "Pedido",
+    "inicial": "Estado inicial",
+    "responde": "Lo que dice el agente",
+    "hizo": "Lo que hizo",
+    "esperado": "Esperado",
+    "real": "Real",
+    "igual": "Coinciden",
+    "distinto": "No coinciden",
+    "pasa": "Pasa la prueba.",
+    "noPasa": "No pasa la prueba.",
+    "resultado": "Probá cada resultado"
+  },
   "capsulas": {
     "rotulo": "Cápsulas",
     "rotuloCurso": "Curso en cápsulas",

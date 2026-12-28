@@ -88,6 +88,9 @@ const objetos = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "ob
 // construir para probarlo, con cómo comprobar que anda.
 const TRES_PREGUNTAS = { saber_antes: LISTA, entender: LISTA, construir: { que: TEXTO, comprobar: TEXTO } };
 
+// Un estado de comparacion.json: la palabra que se compara y su frase.
+const ESTADO = { estado: TEXTO, texto: TEXTO };
+
 // Un plan trae sus tramos en "tramos" o, con el nombre de antes, en "materias" (tools/formato.mjs): se traducen igual.
 export const TEXTOS = {
   carrera: {
@@ -129,6 +132,13 @@ export const TEXTOS = {
     fuentes: porId("ref", { para_que: TEXTO }),
     preguntas: porId("id", { enunciado: TEXTO, explicacion: TEXTO, opciones: LISTA, respuesta_modelo: TEXTO }),
     repaso: porId("id", { enunciado: TEXTO, explicacion: TEXTO, opciones: LISTA, respuesta_modelo: TEXTO }),
+  },
+  // El caso en cuatro pasos de una cápsula (comparacion.json). «despues_de» es el título del original y no se traduce.
+  comparacion: {
+    titulo: TEXTO, pide: TEXTO, responde: TEXTO, inicial: ESTADO, esperado: ESTADO,
+    rotulos: { pide: TEXTO, inicial: TEXTO, responde: TEXTO, hizo: TEXTO, esperado: TEXTO, real: TEXTO },
+    textos: { pedido: TEXTO, accion: TEXTO, estados: TEXTO, veredicto: TEXTO },
+    resultados: porId("id", { nombre: TEXTO, hizo: TEXTO, real: ESTADO, por_que: TEXTO }),
   },
   // Un atajo con lecciones (tools/atajo.mjs): etapas por id, lecciones por número (sin ceros adelante) y preguntas por id.
   atajo: {
@@ -313,7 +323,7 @@ export function unidadesDeTraduccion(contentDir, conLecciones = true) {
 
 /**
  * Las unidades de traducción de un curso en cápsulas: el curso (capsulas.json, INICIO.md y recursos.json) y cada cápsula
- * escrita (capsula.json y texto.md), con su id <unidad>/<NN>.
+ * escrita (capsula.json, texto.md y comparacion.json), con su id <unidad>/<NN>.
  */
 function unidadesDeCapsulas(contentDir, r, conLecciones) {
   const raiz = ["capsulas.json", "INICIO.md", "recursos.json"].filter((a) => esArchivo(join(contentDir, a)));
@@ -330,7 +340,7 @@ function unidadesDeCapsulas(contentDir, r, conLecciones) {
     for (const c of u.capsulas ?? []) {
       if (typeof c.carpeta !== "string") continue;
       const dir = join(contentDir, "unidades", `${String(u.numero).padStart(2, "0")}-${u.id}`, c.carpeta);
-      const archivos = ["capsula.json", "texto.md"].filter((a) => esArchivo(join(dir, a)));
+      const archivos = ["capsula.json", "texto.md", "comparacion.json"].filter((a) => esArchivo(join(dir, a)));
       if (archivos.includes("capsula.json")) unidades.push({ id: `${u.id}/${String(c.numero).padStart(2, "0")}`, tipo: "capsula", dir, archivos });
     }
   }

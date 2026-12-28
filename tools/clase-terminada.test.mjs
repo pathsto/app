@@ -216,6 +216,7 @@ test("cuándo se confirma que el plan era el vigente", () => {
   const v = { ...m, vigente: true }, tarde = { ...m, fecha: DESPUES };
   assert.deepEqual(leerClaseTerminada({ marcas: [v, { ...otra, vigente: "sí" }] }), [v, otra]);
   for (const [x, y, esperada] of [[v, tarde, v], [m, { ...tarde, vigente: true }, v], [m, tarde, m]]) assert.deepEqual([juntarClaseTerminada([x], [y]), juntarClaseTerminada([y], [x])], [[esperada], [esperada]]);
+});
 
 test("con el reloj atrasado, un paso nuevo hecho antes de que se registre su cambio tampoco le saca la clase, ni la regala", () => {
   // Cada cambio se publica con la página armada unos minutos antes de su corte, y se registra después.

@@ -223,7 +223,9 @@ Con los niveles apagados vuelven a pedirse las clases para profundizar. Quien te
 - **No da por hecho nada de más.** Las clases que eran para profundizar no figuran como evaluadas ni como terminadas. Una prueba o un caso sueltos siguen valiendo por lo que midieron.
 - **Si se prenden y se apagan varias veces,** cada una tiene su entrada, con lo que se pedía entonces. Alcanza con haber cumplido una.
 - Va por camino: el que no los prendió no gana nada.
-- **No se edita a mano.** Cada entrada lleva una `huella` de lo que dice. El validador da error si algo cambió después de escribirse, si a una clase del programa le falta decir cómo se pedía, o si nombra un camino, un tramo o una versión que no existe.
+- **No se edita a mano.** Cada entrada lleva una `huella` de lo que dice. El validador da error si algo cambió después de escribirse, o si a una clase del programa le falta decir cómo se pedía.
+- **No se borra.** Quien todavía no abrió el sitio dejaría de recuperar. El validador da error si a una entrada le faltan sus dos `version.json`, si no dice las mismas fechas y los mismos commits que ellos, o si están los archivos y falta la entrada.
+- **Si después cambia el contenido, no se toca.** Cada entrada es una foto de lo que se pedía entonces. Si el camino retira un tramo, o ya no está el camino o la versión de una evaluación, el validador avisa y no corta. Los demás tramos de la entrada siguen recuperando. Sin la versión con la que se aprobaba, solo cuenta una aprobación que haya quedado guardada.
 
 #### Los dos version.json
 
@@ -253,7 +255,7 @@ El registro sale de dos archivos que sirvió el sitio, y **hay que empezar a gua
    node tools/reversion.mjs --camino un_camino --antes reversiones/un_camino/2027-03-01/prendido.json --publicado reversiones/un_camino/2027-03-01/apagado.json
    ```
 
-6. **Los dos archivos y `reversiones.json` van en el mismo PR,** que cuenta cómo se comprobó el paso 3. Desde que se publica, quien había cumplido recupera el tramo al abrir el sitio, así que no hay apuro: lo urgente es guardar los archivos.
+6. **Los dos archivos y `reversiones.json` van en el mismo PR,** que cuenta cómo se comprobó el paso 3 y qué dio `--comprobar` (más abajo). Desde que se publica, quien había cumplido recupera el tramo al abrir el sitio, así que no hay apuro: lo urgente es guardar los archivos.
 
 La herramienta lee de Git lo que se pedía, en los commits que dice el primer archivo, sin tocar los clones. Comprueba en el `caminos.json` de cada commit de la app que los niveles estaban prendidos en uno y apagados en el otro. Registra solo los tramos en los que apagar hace pedir más, y avisa si alguno pedía clases sin publicar, que nadie pudo terminar.
 
@@ -262,6 +264,22 @@ No puede comprobar que el segundo haya sido el primer armado publicado. Con los 
 Si los niveles ya se apagaron y falta alguno de los dos archivos, no se inventa la fecha ni se usa la de otro armado: no se registra. Quien tiene la marca guardada conserva el tramo igual.
 
 Límites: la fecha de un paso o de un intento es la del dispositivo. Con un reloj atrasado puede entrar algo hecho después del corte; con uno adelantado, quien cumplió antes puede no recuperar. Y lo que alguien termina entre `armado` y la publicación, unos minutos, en dos dispositivos y sin que quede la marca, no se recupera.
+
+#### Revisar el registro
+
+En la revisión de cada PR que toque `reversiones.json` o la carpeta `reversiones/`, con los clones y esta app al día (`git fetch`):
+
+```bash
+node tools/reversion.mjs --comprobar
+```
+
+Vuelve a leer de Git, en los commits que dice cada entrada, lo que pedía cada tramo y si los niveles estaban prendidos y después apagados. También mira que sigan, sin cambios, todas las entradas publicadas en `origin/main` (con `--contra <commit>`, las de otro). Así se nota una entrada editada con la huella calculada de nuevo, o borrada junto con sus archivos, que el validador no puede ver. No escribe nada.
+
+Se corre a mano, y no en el CI, porque necesita la historia de los repos de contenido. Si falta un clon o un commit, da error: no da por buena una entrada que no pudo leer. Para un camino retirado hace falta su clon en la carpeta que decía `caminos.json` cuando se apagó. Después de integrar el PR ya no sirve para notar lo que se borró: hay que correrla antes.
+
+#### Si un tramo cambia de id
+
+La entrada se queda con el id de antes, y el tramo nuevo no la usa. No hay que cambiarlo en `reversiones.json`: el avance de cada persona también está guardado con el id de antes, así que con el registro solo no alcanzaría. Para la app es un tramo retirado y otro nuevo.
 
 Lo prueban `tools/reversion.test.mjs` y, en el navegador, `tools/probar-activacion.mjs` (`tools/fixtures/reversion.mjs`).
 

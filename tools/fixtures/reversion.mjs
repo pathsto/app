@@ -1,14 +1,31 @@
 // La parte de tools/probar-activacion.mjs de quien cumplió con los niveles prendidos entre dos dispositivos y los juntó, con la llave, cuando ya
 // estaban apagados (docs/formato.md, «Apagar los niveles de un camino»). Las fechas son inventadas: se ponen en lo guardado.
 import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { huellaDe } from "../reversion.mjs";
 
 /** Cuándo se armó el primer sitio con los niveles apagados. */
 export const CORTE = "2026-12-22T15:00:00.000Z";
 const JUSTO_ANTES = "2026-12-22T14:59:59.999Z", DESPUES = "2026-12-24T15:00:00.000Z", dia = (n) => `2026-12-${n}T15:00:00.000Z`;
 
-/** Lo que se pedía en «comun» de «prendido»: sin evaluación, o con una de la 1 y la 2. pasos: los ids de los de cualquier clase. */
-export function registroDeReversion(que, pasos) {
+/**
+ * Escribe en una carpeta nueva el registro con lo que se pedía en «comun» de «prendido», y sus dos version.json: sin evaluación, o con una de la 1 y la 2. que: cuál, o
+ * ninguna. pasos: los ids de los de cualquier clase. → el archivo del registro.
+ */
+export function escribirRegistro(dir, que, pasos) {
+  const archivo = join(dir, "reversiones.json"), pruebas = join(dir, "reversiones", "prendido", "2026-12-22");
+  mkdirSync(que ? pruebas : dir, { recursive: true });
+  writeFileSync(archivo, JSON.stringify(que ? registroDeReversion(que, pasos) : {}));
+  if (que) {
+    const { desde, armado, app, repos } = registroDeReversion(que, pasos).prendido[0];
+    writeFileSync(join(pruebas, "prendido.json"), JSON.stringify({ app: app.de, repos, armado: desde }));
+    writeFileSync(join(pruebas, "apagado.json"), JSON.stringify({ app: app.a, repos, armado }));
+  }
+  return archivo;
+}
+
+function registroDeReversion(que, pasos) {
   const tramos = { sinEvaluacion: { clases: { 1: pasos, 2: pasos }, programa: [1, 2, 3], optativas: [3] }, parcial: { clases: { 4: pasos }, programa: [1, 2, 3, 4, 5], optativas: [3, 5], evaluacion: { clases: [1, 2] } } };
   const entrada = { desde: "2026-12-01T15:00:00.000Z", armado: CORTE, app: { de: "a".repeat(40), a: "b".repeat(40) }, repos: { "ejemplo/base": "c".repeat(40) }, tramos: { comun: tramos[que] } };
   return { prendido: [{ ...entrada, huella: huellaDe(entrada) }] };

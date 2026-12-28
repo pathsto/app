@@ -22,7 +22,7 @@ import { chromium, webkit } from "playwright";
 import { raiz } from "./carrera.mjs";
 import { extraer, huellaJson } from "./idiomas.mjs";
 import { apiFalsa } from "./fixtures/api-falsa.mjs";
-import { probarReversion, registroDeReversion } from "./fixtures/reversion.mjs";
+import { escribirRegistro, probarReversion } from "./fixtures/reversion.mjs";
 import { caminoConOptativos, probarOptativos } from "./fixtures/optativos.mjs";
 
 const tools = import.meta.dirname;
@@ -119,8 +119,7 @@ try {
   if (tmp) {
     for (const [cual, { comun, prendido, evaluacion, objetivo, registrada, revertida }] of Object.entries(VERSIONES)) {
       const { base, caminos } = contenido(join(tmp, "contenido", cual), comun, evaluacion, objetivo);
-      const env = { ...process.env, CAMINOS: caminos.join(), BASES: base, CAPSULAS: "", ATAJOS: "", NIVELES_DE_PRUEBA: prendido ? caminos[0] : "", PROGRAMAS_HISTORICOS: join(dir, "programas.json"), TRAMOS_TERMINADOS: join(dir, "terminados.json"), REVERSIONES: join(dir, "reversiones.json") };
-      writeFileSync(env.REVERSIONES, JSON.stringify(revertida ? registroDeReversion(revertida, PASOS) : {}));
+      const env = { ...process.env, CAMINOS: caminos.join(), BASES: base, CAPSULAS: "", ATAJOS: "", NIVELES_DE_PRUEBA: prendido ? caminos[0] : "", PROGRAMAS_HISTORICOS: join(dir, "programas.json"), TRAMOS_TERMINADOS: join(dir, "terminados.json"), REVERSIONES: escribirRegistro(join(dir, "registros", cual), revertida, PASOS) };
       writeFileSync(env.TRAMOS_TERMINADOS, JSON.stringify(REGISTROS[registrada] ?? {}));
       // La evaluación de solo algunas clases, como si ya estuviera publicada: sin eso, pediría su mapa de versiones.
       writeFileSync(env.PROGRAMAS_HISTORICOS, JSON.stringify(evaluacion?.clases ? { publicadas: { "comunes-ficticias/comun": evaluacion.clases } } : {}));

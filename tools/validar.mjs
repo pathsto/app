@@ -807,8 +807,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const e of terminados) console.error(`error: ${e}`);
   // Están todos los de la app si no se eligió una carpeta ni se cambiaron con una variable.
   const revertidas = revisarReversiones(conCamino.map((x) => x.dir), new Map(leerBases().map((b) => [b.repo, b.dir])), !elegida && !process.env.CAMINOS && !process.env.CARRERAS && !process.env.CONTENT_DIR && !fallo);
-  for (const e of revertidas) console.error(`error: ${e}`);
-  if (ampliadas.errores.length || terminados.length || revertidas.length) fallo = true;
+  for (const a of revertidas.avisos) console.warn(`aviso: ${a}`);
+  for (const e of revertidas.errores) console.error(`error: ${e}`);
+  if (ampliadas.errores.length || terminados.length || revertidas.errores.length) fallo = true;
   // La vertical agrupa por id: el mismo id con otro nombre en otra carrera seguramente es un descuido.
   for (const a of avisosDeVerticales(validas)) console.warn(`aviso: ${a}`);
   for (const a of (await revisarWikipedia(conContenido)).avisos) console.warn(`aviso: ${a}`);

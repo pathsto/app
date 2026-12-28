@@ -9,11 +9,17 @@
 //       Esta herramienta no puede comprobar que publicado haya sido el primero: avisa si caminos.json, entre los dos, hace dudar. Que los
 //       niveles estaban prendidos en uno y apagados en el otro sale de caminos.json en el commit de la app que dice cada uno. Los repos de
 //       contenido son los clones de caminos.json (dir), con esos commits adentro.
+//
+//   node tools/reversion.mjs --comprobar [--contra <commit>]
+//       En la revisión de un PR que toca el registro. Vuelve a leer de Git lo que pedía cada tramo de cada entrada, y mira que sigan todas las
+//       que ya se publicaron (las de origin/main, o las de otro commit de la app). No escribe nada. Pide los commits en los clones, y por eso no
+//       va en el CI. Cuándo correrla: docs/formato.md, «Revisar el registro».
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { fileURLToPath } from "node:url";
 import historicas from "../reversiones.json" with { type: "json" };
 import { basesConfiguradas, configuradas, conReposVigentes, repoVigente } from "./carrera.mjs";
@@ -137,37 +143,75 @@ export function erroresDeReversiones(datos, ahora = Date.now()) {
   });
 }
 
+/** Los dos version.json de cada entrada: carpeta/<camino>/<una por entrada>/, con el del último sitio con los niveles prendidos y el del primero sin ellos. */
+const PRUEBAS = { antes: "prendido.json", publicado: "apagado.json" };
+const carpetas = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((x) => x.isDirectory()).map((x) => x.name).sort() : []);
+
 /**
- * Lo que nombra el registro y no está en el contenido: un tramo que no pide el camino, o una versión que no tuvo su evaluación. dirs: las
- * carpetas de los caminos que hay a mano. bases: repo → carpeta. todos: si están todos los de la app, y entonces uno que falta es un error.
+ * Cada entrada va con sus dos version.json, y cada par de version.json con su entrada: si se borra una de las dos cosas, o no dicen lo mismo, corta.
+ * Quien todavía no abrió el sitio dejaría de recuperar sin que nadie se entere. carpeta: reversiones/, al lado del registro.
  */
-export function erroresDeNombres(datos, dirs, bases, todos) {
+export function erroresDePruebas(datos, carpeta) {
+  const caminos = Object.keys(datos).filter((c) => c !== COMENTARIO), hay = [];
+  for (const camino of carpetas(carpeta)) for (const cual of carpetas(join(carpeta, camino))) {
+    const donde = `reversiones/${camino}/${cual}`;
+    try {
+      const [antes, publicado] = Object.values(PRUEBAS).map((x) => leer(join(carpeta, camino, cual, x)));
+      hay.push({ camino, donde, antes, publicado });
+    } catch { hay.push({ camino, donde, falta: true }); }
+  }
+  const errores = hay.filter((x) => x.falta).map((x) => `${x.donde}: van ${Object.values(PRUEBAS).join(" y ")}, los dos version.json, sin cambiarles nada`);
+  const suya = (x, e) => !x.falta && x.publicado?.armado === e.armado;
+  for (const x of hay) if (!x.falta && !(Object.hasOwn(datos, x.camino) ? datos[x.camino] : []).some((e) => suya(x, e))) errores.push(`${x.donde}: falta su entrada en reversiones.json. Una entrada publicada no se saca: quien todavía no abrió el sitio dejaría de recuperar el tramo`);
+  for (const camino of caminos) for (const [i, e] of datos[camino].entries()) {
+    const donde = `reversiones.json: ${camino}, entrada ${i + 1}`, x = hay.find((x) => x.camino === camino && suya(x, e));
+    if (!x) { errores.push(`${donde}: faltan sus dos version.json, los del corte ${e.armado}, en reversiones/${camino}/`); continue; }
+    const commits = new Map(Object.entries(x.antes?.repos ?? {}).map(([r, c]) => [repoVigente(r), c]));
+    const igual = x.antes?.armado === e.desde && x.antes?.app === e.app.de && x.publicado.app === e.app.a && Object.entries(e.repos).every(([r, c]) => commits.get(repoVigente(r)) === c);
+    if (!igual) errores.push(`${donde}: no dice lo mismo que los version.json de ${x.donde}`);
+  }
+  return errores;
+}
+
+/**
+ * Lo que nombra el registro y ya no está en el contenido: un camino, un tramo o una versión de su evaluación. Son avisos: cada entrada es una foto de lo
+ * que se pedía entonces, y el plan puede cambiar después sin que haya que tocarla. dirs: las carpetas de los caminos que hay a mano. bases:
+ * repo → carpeta. todos: si están todos los de la app; si no, de uno que falta no se dice nada.
+ */
+export function avisosDeNombres(datos, dirs, bases, todos) {
   const planes = new Map(dirs.map((dir) => { const plan = conReposVigentes(normalizarPlan(leer(join(dir, planDeCamino(dir))))); return [plan.id, { dir, plan }]; }));
+  const siSeRetiro = "Si se retiró o cambió de id, no hay que tocar la entrada";
   return Object.entries(datos).flatMap(([camino, entradas]) => {
     if (camino === COMENTARIO) return [];
-    if (!planes.has(camino)) return todos ? [`reversiones.json: ${camino}: la app no tiene ese camino`] : [];
+    if (!planes.has(camino)) return todos ? [`reversiones.json: ${camino}: la app ya no tiene ese camino. ${siSeRetiro}`] : [];
     const { dir, plan } = planes.get(camino);
     return entradas.flatMap(({ tramos }, i) => Object.entries(tramos).flatMap(([id, { evaluacion }]) => {
       const donde = `reversiones.json: ${camino}, entrada ${i + 1}: ${id}`, m = plan.materias.find((x) => x.id === id);
-      if (!m) return [`${donde} no está en el plan del camino`];
+      if (!m) return [`${donde} ya no está en el plan del camino. ${siSeRetiro}`];
       const raiz = m.desde ? bases.get(m.desde) : dir, suya = raiz && dirTramo(raiz, id);
       if (!suya || !tieneTramo(suya) || !evaluacion?.version) return [];
-      return leer(rutaTramo(suya)).evaluacion?.lista_posiciones?.versiones?.some((v) => v.version === evaluacion.version) ? [] : [`${donde}: su evaluación no tuvo ninguna versión ${evaluacion.version}`];
+      return leer(rutaTramo(suya)).evaluacion?.lista_posiciones?.versiones?.some((v) => v.version === evaluacion.version) ? [] : [`${donde}: su evaluación ya no tiene la versión ${evaluacion.version}. Se recupera solo con una aprobación que haya quedado guardada`];
     }));
   });
 }
 
-/** El control que corre el validador. */
+/** El control que corre el validador: { errores, avisos }. Lo que corta es lo que está mal en el registro, y no lo que cambió en el contenido. */
 export function revisarReversiones(dirs = [], bases = new Map(), todos = false) {
-  const datos = leer(process.env.REVERSIONES || ARCHIVO_REVERSIONES), errores = erroresDeReversiones(datos);
-  return errores.length ? errores : erroresDeNombres(datos, dirs, bases, todos);
+  const archivo = process.env.REVERSIONES || ARCHIVO_REVERSIONES, datos = leer(archivo), errores = erroresDeReversiones(datos);
+  if (!errores.length) errores.push(...erroresDePruebas(datos, join(dirname(archivo), "reversiones")));
+  return { errores, avisos: errores.length ? [] : avisosDeNombres(datos, dirs, bases, todos) };
+}
+
+/** Las entradas de un registro ya publicado que en este no están, o no están igual. */
+export function publicadasQueFaltan(antes, datos) {
+  return Object.entries(antes).flatMap(([camino, entradas]) => (camino === COMENTARIO ? [] : entradas.filter((e) => !(Object.hasOwn(datos, camino) ? datos[camino] : []).some((x) => isDeepStrictEqual(x, e))).map((e) => `reversiones.json: ${camino}: la entrada del corte ${e.armado} ya se publicó, y acá falta o cambió`)));
 }
 
 const git = (dir, ...args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] });
 
 /** Los archivos .json de un repo en un commit, en una carpeta nueva adentro de tmp. El clon no se toca. */
 function enCommit({ repo, dir }, commit, tmp) {
-  if (!COMMIT.test(commit)) throw new Error(`el version.json de --antes no dice con qué commit de ${repo} se armó el sitio`);
+  if (!COMMIT.test(commit ?? "")) throw new Error(`el version.json de --antes no dice con qué commit de ${repo} se armó el sitio`);
   const destino = mkdtempSync(join(tmp, "repo-"));
   try {
     const tar = execFileSync("git", ["-C", dir, "archive", commit, "--", ":(glob)**/*.json"], { maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] });
@@ -195,20 +239,69 @@ export function tramosRevertidos(dirCamino, dirs) {
   return { tramos, sinPublicar, id: plan.id };
 }
 
+/** caminos.json en un commit de la app, con cualquiera de sus dos nombres. undefined si no está. */
+const configEn = (app, commit) => { for (const nombre of NOMBRES) try { return JSON.parse(git(app, "show", `${commit}:${nombre}`)); } catch { /* sigue con el otro nombre */ } };
+
+/**
+ * Lee de Git, en los commits que dice una entrada, lo que pedía cada tramo, y devuelve en qué no coincide. Un camino retirado ya no está en
+ * caminos.json: su carpeta sale del de entonces. app: la carpeta de la app.
+ */
+function comprobarEntrada(camino, e, app, tmp) {
+  const [de, a] = [e.app.de, e.app.a].map((c) => { const config = configEn(app, c); if (!config) throw new Error(`en este repo no está el commit ${c} de la app`); return normalizarConfig(config); });
+  const hoy = new Map([...configuradas(), ...basesConfiguradas()].map((x) => [x.repo, x.dir])), entonces = new Map([...(de.carreras ?? []), ...(de.bases ?? [])].map((x) => [repoVigente(x.repo), resolve(app, x.dir)]));
+  const dirs = {};
+  for (const [r, commit] of Object.entries(e.repos)) {
+    const repo = repoVigente(r), dir = [hoy.get(repo), entonces.get(repo)].find((d) => d && existsSync(d));
+    if (!dir) throw new Error(`falta el clon de ${repo}`);
+    dirs[repo] = enCommit({ repo, dir }, commit, tmp);
+  }
+  const suyo = Object.keys(dirs).find((r) => planDeCamino(dirs[r]) && leer(join(dirs[r], planDeCamino(dirs[r]))).id === camino);
+  if (!suyo) return ["ninguno de sus commits es de ese camino"];
+  const { tramos } = tramosRevertidos(dirs[suyo], dirs), distintos = [...new Set([...Object.keys(tramos), ...Object.keys(e.tramos)])].filter((id) => !isDeepStrictEqual(tramos[id], e.tramos[id]));
+  return [
+    ...(prendia(de, suyo, "antes") ? [] : [`en ${e.app.de} los niveles no estaban prendidos`]), ...(prendia(a, suyo, "publicado") ? [`en ${e.app.a} los niveles todavía estaban prendidos`] : []),
+    ...(distintos.length ? [`lo que pedía no es lo que dicen sus commits: ${distintos.join(", ")}`] : []),
+  ];
+}
+
+/** --comprobar: → lo que está mal, y cuántas entradas se miraron. contra: el commit de la app con el registro publicado. */
+function comprobar(archivo, app, contra) {
+  const datos = leer(archivo), errores = erroresDeReversiones(datos);
+  if (errores.length) return { errores, cuantas: 0 };
+  errores.push(...erroresDePruebas(datos, join(dirname(archivo), "reversiones")));
+  let publicado;
+  try { publicado = git(app, "rev-parse", "--verify", "--quiet", `${contra}^{commit}`).trim(); } catch { errores.push(`en este repo no está ${contra}, y no se puede ver si falta alguna entrada publicada (git fetch)`); }
+  const nombre = basename(ARCHIVO_REVERSIONES);
+  // Antes de la primera vez el registro no existía.
+  if (publicado && git(app, "ls-tree", "--name-only", publicado, "--", nombre).trim()) errores.push(...publicadasQueFaltan(JSON.parse(git(app, "show", `${publicado}:${nombre}`)), datos));
+  let cuantas = 0;
+  for (const [camino, entradas] of Object.entries(datos)) if (camino !== COMENTARIO) for (const [i, e] of entradas.entries()) {
+    const tmp = mkdtempSync(join(tmpdir(), "reversion-")), donde = `reversiones.json: ${camino}, entrada ${i + 1}`;
+    cuantas++;
+    try { errores.push(...comprobarEntrada(camino, e, app, tmp).map((x) => `${donde}: ${x}`)); } catch (x) { errores.push(`${donde}: no se pudo comprobar: ${x.message}`); } finally { rmSync(tmp, { recursive: true, force: true }); }
+  }
+  return { errores, cuantas };
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const resto = process.argv.slice(2), opcion = (n) => (resto.includes(n) ? resto[resto.indexOf(n) + 1] : undefined);
   const [camino, antes, publicado] = ["--camino", "--antes", "--publicado"].map(opcion);
+  const archivo = process.env.REVERSIONES || ARCHIVO_REVERSIONES, app = process.env.REPO_DE_LA_APP || RAIZ;
+  if (resto.includes("--comprobar")) {
+    const contra = opcion("--contra") ?? "origin/main", { errores, cuantas } = comprobar(archivo, app, contra);
+    for (const e of errores) console.error(`error: ${e}`);
+    if (!errores.length) console.log(`${cuantas} ${cuantas === 1 ? "entrada coincide" : "entradas coinciden"} con sus commits y sus version.json, y no falta ninguna de las publicadas en ${contra}.`);
+    process.exit(errores.length ? 1 : 0);
+  }
   if (!camino || !antes || !publicado) {
-    console.error("Uso: node tools/reversion.mjs --camino <id> --antes <version.json con los niveles prendidos> --publicado <version.json del primer armado publicado con los niveles apagados>");
+    console.error("Uso: node tools/reversion.mjs --camino <id> --antes <version.json con los niveles prendidos> --publicado <version.json del primer armado publicado con los niveles apagados>\n     node tools/reversion.mjs --comprobar [--contra <commit de la app con el registro publicado; si no, origin/main>]");
     process.exit(2);
   }
   const tmp = mkdtempSync(join(tmpdir(), "reversion-"));
   try {
-    const archivo = process.env.REVERSIONES || ARCHIVO_REVERSIONES, app = process.env.REPO_DE_LA_APP || RAIZ;
-    const configEn = (commit) => { for (const nombre of NOMBRES) try { return JSON.parse(git(app, "show", `${commit}:${nombre}`)); } catch { /* sigue con el otro nombre */ } };
     const deLaApp = (version, cual) => {
       if (!COMMIT.test(version.app)) throw new Error(`el version.json de --${cual} no dice con qué commit de la app se armó el sitio`);
-      const config = configEn(version.app);
+      const config = configEn(app, version.app);
       if (!config) throw new Error(`en este repo no está el commit ${version.app} de la app, el de --${cual}`);
       return config;
     };
@@ -227,7 +320,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(`${camino}: el último sitio con los niveles prendidos se armó ${e.desde}, y el primero sin ellos, ${e.armado}. Tramos: ${Object.keys(e.tramos).join(", ")}`);
     const cambios = git(app, "log", "--first-parent", "--reverse", "--format=%H %cI", `${e.app.de}..${e.app.a}`, "--", ...NOMBRES).split("\n").filter(Boolean).flatMap((x) => {
       const [commit, fecha] = x.split(" ");
-      try { return [{ fecha: new Date(fecha).toISOString(), prendidos: prendia(configEn(commit), suyo.repo, "publicado") }]; } catch { return []; }
+      try { return [{ fecha: new Date(fecha).toISOString(), prendidos: prendia(configEn(app, commit), suyo.repo, "publicado") }]; } catch { return []; }
     });
     for (const a of avisosDeCiclo(cambios, e.armado)) console.warn(a);
     for (const [id, faltan] of sinPublicar) console.warn(`aviso: ${id} no va: con los niveles prendidos pedía clases sin publicar (${faltan.join(", ")}), y nadie lo pudo aprobar`);

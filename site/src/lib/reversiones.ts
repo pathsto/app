@@ -75,7 +75,9 @@ export function marcasDeReversiones(m: TramoConEvaluacion, leer: LeerClase, guar
       return ids.length ? ids.map((id) => (e?.completos.includes(id) ? ms(e.fechas[id]) : NaN)) : [NaN];
     });
     if (!pasos.every((f) => f < ms(x.armado))) return [];
-    const lo = loEvaluado(m, x.evaluacion.clases, aprobada, x.optativas);
-    return [{ fecha: new Date(Math.max(ms(aprobada.fecha), ...pasos)).toISOString(), ...lo, terminadas: orden(Object.keys(x.clases).map(Number)), optativas: orden(x.optativas.filter((n) => !lo.evaluadas.includes(n))) }];
+    const lo = loEvaluado(m, x.evaluacion.clases, aprobada, x.optativas), optativas = orden(x.optativas.filter((n) => !lo.evaluadas.includes(n)));
+    // La prueba preguntó todas las que eran para profundizar: con lo demás terminado está todo el programa, y no hay nada que recuperar.
+    if (!optativas.length && !lo.cubria) return [];
+    return [{ fecha: new Date(Math.max(ms(aprobada.fecha), ...pasos)).toISOString(), ...lo, terminadas: orden(Object.keys(x.clases).map(Number)), optativas }];
   });
 }

@@ -863,10 +863,10 @@
     "reglas": {
       "sorteo": "Son {n} afirmaciones para marcar como verdaderas o falsas, elegidas al azar en cada intento: {por} de cada criterio. Un criterio es algo que tenés que saber hacer.",
       "puntaje": "Sumás 1 punto por acierto, restás 1 por error y «No sé» no suma ni resta. Adivinar no conviene: en promedio no suma nada.",
-      "aprueba": "Para aprobar hay que {requisito}. Si te va mal en un criterio, no lo compensan los demás.",
+      "aprueba": "Para aprobar hay que {requisito}. Son puntos, no aciertos: si contestás las {n} sin usar «No sé», necesitás al menos {aciertos} aciertos para llegar a {aprueba} puntos. Además tenés que llegar al mínimo de cada criterio: si te va mal en uno, no lo compensan los demás.",
       "despues": "Al terminar ves la respuesta y la explicación de las que erraste o respondiste «No sé». Las que acertaste quedan marcadas, sin explicación, así otro intento no te muestra todo resuelto.",
       "validarte": "Aprobarla es parte de lo que pide el tramo para contar como aprobado para vos. Se corrige y se guarda en este navegador.",
-      "alcanza": "Te alcanza con {requisito}. Si te va mal en un criterio, no lo compensan los demás.",
+      "alcanza": "Te alcanza con {requisito}. Son puntos, no aciertos: si contestás las {n} sin usar «No sé», necesitás al menos {aciertos} aciertos para llegar a {aprueba} puntos. Además tenés que llegar al mínimo de cada criterio: si te va mal en uno, no lo compensan los demás.",
       "sorteoParcial": "Son {n} afirmaciones para marcar como verdaderas o falsas, elegidas al azar en cada intento: hasta {por} de cada criterio ya enseñado (todas, si tiene menos). Un criterio es algo que tenés que saber hacer."
     },
     "sinJs": "Esta página necesita JavaScript para sortear y corregir las afirmaciones.",
@@ -875,34 +875,46 @@
       "one": "Falta responder {n} afirmación. Si no sabés, elegí «No sé».",
       "other": "Faltan responder {n} afirmaciones. Si no sabés, elegí «No sé»."
     },
-    "aprobado": "{puntaje} de {total}: aprobado.",
-    "todaviaNo": "{puntaje} de {total}: todavía no. Para aprobar hay que {requisito}.",
-    "requisito": "sumar al menos {aprueba} de {n} puntos y al menos {min} en cada criterio",
-    "flojos": {
-      "one": "Te quedó flojo un criterio: repasalo antes de otro intento.",
-      "other": "Te quedaron flojos {n} criterios: repasalos antes de otro intento."
+    "cuantosPuntos": {
+      "one": "{numero} punto",
+      "other": "{numero} puntos"
     },
-    "detalle": "{aciertos} bien, {errores} mal y {noSe} «No sé».",
+    "aprobado": "Aprobado: {puntos} de {total}.",
+    "todaviaNo": "Todavía no: {puntos}.",
+    "paraAprobar": "Para aprobar hacen falta al menos {aprueba}, y al menos {min} en cada criterio.",
+    "faltaMinimo": {
+      "one": "El total alcanza, pero hace falta al menos {puntosMin} en cada criterio.",
+      "other": "El total alcanza, pero hacen falta al menos {puntosMin} en cada criterio."
+    },
+    "requisito": "sumar al menos {puntosAprueba} de {n} y al menos {puntosMin} en cada criterio",
+    "flojos": {
+      "one": "Te quedó flojo un criterio: abajo dice qué clase repasar. Esperá al menos un día antes de otro intento.",
+      "other": "Te quedaron flojos {n} criterios. Empezá por los de menos puntos: abajo dice qué clase repasar. Esperá al menos un día antes de otro intento."
+    },
+    "sinFlojos": "Ningún criterio quedó flojo, pero el total no alcanza. Leé la explicación de las afirmaciones que erraste o respondiste «No sé», y esperá al menos un día antes de otro intento.",
+    "detalle": "Aciertos: {aciertos} · Errores: {errores} · «No sé»: {noSe}",
+    "resta": "Cada error resta 1 punto: {aciertos} − {errores} = {puntaje}.",
     "porCriterio": "Por criterio",
     "criterio": "Criterio",
-    "puntos": "Puntaje",
-    "deCriterio": "{p} de {n}",
+    "puntos": "Puntos",
+    "deCriterio": "{bien}\u00a0bien, {mal}\u00a0mal",
+    "deCriterioNoSe": "{bien}\u00a0bien, {mal}\u00a0mal, {noSe}\u00a0«No sé»",
     "repasar": "Qué repasar",
     "flojo": "flojo",
     "alcanza": "Alcanza.",
     "repasarClases": "Repasá {clases}.",
     "clase": "la clase {n}, «{titulo}»",
     "repasarMateria": "Repasá las clases del tramo que tratan este criterio.",
-    "repasarNota": "Un criterio queda flojo si suma menos de {min}.",
+    "repasarNota": "Un criterio queda flojo si suma menos de {puntosMin}.",
     "bien": "Acertaste.",
     "mal": "No: era «{correcta}».",
     "noSe": "Elegiste «No sé»: era «{correcta}».",
     "otro": "Otro intento",
     "guardadoLocal": "Guardado en este navegador.",
     "ultimo": {
-      "aprobado": "Tu último intento, el {fecha}: {puntaje} de {total}, aprobado.",
-      "todaviaNo": "Tu último intento, el {fecha}: {puntaje} de {total}, todavía no.",
-      "parcial": "Tu último intento, el {fecha}: {puntaje} de {total} en lo que ya se enseñó."
+      "aprobado": "Tu último intento, el {fecha}: {puntos} de {total}, aprobado.",
+      "todaviaNo": "Tu último intento, el {fecha}: {puntos}, todavía no.",
+      "parcial": "Tu último intento, el {fecha}: {puntos} en lo que ya se enseñó."
     },
     "numero": "Afirmación {i} de {n}",
     "repaso": {
@@ -925,7 +937,10 @@
       "fuera": "Quedan afuera hasta que haya más clases: {lista}.",
       "completa": "Hacer la prueba completa",
       "esCompleta": "Es la prueba completa, con todos los criterios, aunque algunos todavía no tengan clases. <a href=\"{href}\">Volver a la prueba de lo que ya se enseñó</a>",
-      "resultado": "{puntaje} de {total} en lo que ya se enseñó. Para aprobar el tramo vale la prueba completa."
+      "alcanza": "Alcanza: {puntos} de {total} en lo que ya se enseñó.",
+      "todaviaNo": "Todavía no: {puntos} en lo que ya se enseñó.",
+      "hacenFalta": "Hacen falta al menos {aprueba}, y al menos {min} en cada criterio.",
+      "vale": "Para aprobar el tramo vale la prueba completa."
     },
     "sinClases": "Este tramo todavía no tiene clases: la prueba pregunta sobre todo el tema, para quien ya lo sabe.",
     "descripcion": "Prueba de verdadero o falso de {materia}, corregida en tu navegador. Criterios: {criterios}."

@@ -3,10 +3,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { datosDe, faltaParaAprobar, marcasNuevas, recortarIntentos } from "../site/src/lib/aprobacion.ts";
+import { datosDe, faltaParaAprobar, marcasNuevas, parLogrado, recortarIntentos } from "../site/src/lib/aprobacion.ts";
 import { evidenciaCasos, resultadosCasos } from "../site/src/lib/repaso.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
-import { avisoDeHoy, avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, posicionesPara, reglaDeVersion, textoAvisoPrueba, versionDelBorrador, versionesDePrueba } from "../site/src/lib/versiones.ts";
+import { avisoDeHoy, avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, posicionesPara, recortarLista, reglaDeVersion, textoAvisoPrueba, versionDelBorrador, versionesDePrueba } from "../site/src/lib/versiones.ts";
 
 /** Una versión con criterios escritos como «c01 c02 | c03»: logrado y destacado. */
 const v = (version, criterios, mas = {}) => {
@@ -336,4 +336,29 @@ test("al azar: con la misma lista, nadie pierde ni gana un aprobado, y con otra 
     }
   }
   assert.ok(aprobados > 300, String(aprobados));
+});
+
+test("recortar los intentos de la lista no borra los que prueban un aprobado, ni cambia cuándo se cumplió", () => {
+  const r = regla([V1]), flojo = (caso, dia, n) => ({ ...intento(caso, dia, [0]), id: `f${n}` });
+  const flojos = (k) => Array.from({ length: k }, (_, n) => flojo("A", 20, n)), ids = (xs) => xs.map((i) => i.id);
+  assert.deepEqual(recortarLista(r, [...HECHO, ...flojos(3)], 5), [...HECHO, ...flojos(3)], "si entran todos, quedan todos");
+  assert.deepEqual(recortarLista(r, [...HECHO, ...flojos(9)], 5), [...HECHO, ...flojos(9).slice(-5)]);
+  assert.deepEqual(recortarLista(r, flojos(9), 5), flojos(9).slice(-5), "uno que no alcanza no se guarda de más");
+  assert.deepEqual(recortarLista(undefined, [...HECHO, ...flojos(9)], 5), flojos(9).slice(-5), "sin regla, los últimos");
+  // Solo la mitad: la otra está en otro dispositivo.
+  assert.deepEqual(ids(recortarLista(r, [HECHO[1], ...flojos(9)], 5))[0], HECHO[1].id);
+  // Con otra medida, otra consigna, otra versión u otra cobertura es otra prueba, y también queda. Repetido, no.
+  const otras = ["", "~ms1-2r1.1", "~mn1-2r1.1", "~cabcdef01"].map((x, n) => ({ ...intento("A", 2, [0, 1, 2]), id: `x${n}${x}` })), otra = { ...otras[0], id: "x9", cubre: [1, 2] };
+  assert.deepEqual(ids(recortarLista(r, [...otras, otra, { ...otras[1], id: "z~ms1-2r1.1" }, ...flojos(9)], 5)).slice(0, -5), [...ids(otras), "x9"]);
+  // Uno bueno para la versión en que se hizo queda, aunque la de hoy pida más.
+  assert.deepEqual(ids(recortarLista(regla([V1, v("2", ["c04 c01 c02", "c03"])]), [...HECHO, ...flojos(9)], 5)).slice(0, 2), ids(HECHO));
+  // Con cualquier corte: si antes había un caso y su variante, bien y en días distintos, lo que queda también lo dice.
+  let azar = 7;
+  const al = (n) => (azar = (azar * 1103515245 + 12345) % 2147483648) % n;
+  for (let vez = 0; vez < 200; vez++) {
+    const todos = Array.from({ length: 14 }, (_, n) => ({ ...intento(al(2) ? "A" : "A2", 1 + al(6), al(3) ? [0, 1, 2] : [0]), id: `r${n}`, fecha: `2026-12-0${1 + al(6)}T1${al(10)}:00:00.000Z` })).sort((a, b) => a.fecha.localeCompare(b.fecha));
+    let guardados = [];
+    for (const i of todos) guardados = recortarLista(r, [...guardados, i], 2);
+    for (const { fecha } of todos) { const hasta = (xs) => !!parLogrado(r, xs.filter((i) => i.fecha < fecha)); assert.equal(hasta(guardados), hasta(todos), `${vez} ${fecha}`); }
+  }
 });

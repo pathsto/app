@@ -13,7 +13,7 @@ import { borradorLocal, listaDe, leerBorrador as comoBorrador, midioDe, nuevoId,
 import { datosDeLaPagina } from "./evaluacion-en-pagina";
 import { idConMedida } from "./medida";
 import { tPagina } from "./textos";
-import { avisoDePrueba, consignaIncierta, idConConsigna, idConVersion, intentosDeHoy, datosDeHoy, marcasConVersiones, pasarCasillas, avisoDeHoy, versionDelBorrador, type Version } from "./versiones";
+import { avisoDePrueba, consignaIncierta, idConConsigna, idConVersion, intentosDeHoy, datosDeHoy, marcasConVersiones, pasarCasillas, avisoDeHoy, recortarLista, versionDelBorrador, type Version } from "./versiones";
 import { alcanceHistorico } from "../../../tools/alcance-historico.mjs";
 import { aprobadaAntes, aprobadaEntera, aprobadaHistorica, conAlcance, cubreDe, datosDe, evaluadasConHistorica, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, juntarMarcas, leerIntento, leerMarcas, nivelDeCriterio, recortarIntentos, sinAlcance, superaLaHistorica, textoTramo, usaEvaluacion, type AlcanceHistorico, type DatosEvaluacion, type Intento, type IntentoLista, type MarcaAprobada, type ReglaEvaluacion } from "./aprobacion";
 
@@ -22,7 +22,7 @@ export const claveEvaluacion = (ambito: string, materia: string, parte?: string)
 
 export type { Intento };
 
-/** Cuántos intentos de la lista guarda este navegador por materia. */
+/** Cuántos intentos de la lista guarda este navegador por materia, además de los que prueban un aprobado (recortarLista). */
 const INTENTOS_LISTA = 100;
 
 const leerJson = (clave: string): unknown => {
@@ -107,11 +107,11 @@ export function intentosListaLocales(ambito: string, materia: string): IntentoLi
   return Array.isArray(v?.intentos) ? v.intentos.map(leerIntento).filter((i): i is IntentoLista => i !== null) : [];
 }
 
-/** Suma intentos a los de este navegador, sin repetir ids. Devuelve si quedaron guardados. */
-export function guardarIntentosLocales(ambito: string, materia: string, nuevos: IntentoLista[]): boolean {
+/** Suma intentos a los de este navegador, sin repetir ids. Devuelve si quedaron guardados. regla: para no recortar los que prueban un aprobado. */
+export function guardarIntentosLocales(ambito: string, materia: string, nuevos: IntentoLista[], regla?: ReglaEvaluacion): boolean {
   const todos = new Map(intentosListaLocales(ambito, materia).map((i) => [i.id, i]));
   for (const i of nuevos) if (!todos.has(i.id)) todos.set(i.id, i);
-  const lista = [...todos.values()].sort((a, b) => a.fecha.localeCompare(b.fecha)).slice(-INTENTOS_LISTA);
+  const lista = recortarLista(regla, [...todos.values()].sort((a, b) => a.fecha.localeCompare(b.fecha)), INTENTOS_LISTA);
   escribir(claveEvaluacion(ambito, materia, "intentos"), { intentos: lista });
   const quedaron = new Set(intentosListaLocales(ambito, materia).map((i) => i.id));
   return nuevos.every((i) => quedaron.has(i.id));
@@ -571,7 +571,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
         confianza: borrador.caso === caso ? borrador.confianza : [],
         ...(regla ? { cubre: cubreDe(regla) } : {}),
       };
-      if (!guardarIntentosLocales(ambito, materia, [intento])) {
+      if (!guardarIntentosLocales(ambito, materia, [intento], regla)) {
         // Cada letra se guarda sola: casi siempre lo escrito ya está a salvo. Si tampoco entró, hay que copiarlo.
         guardado.textContent = t(suyo.aSalvo(borrador) ? "evaluarte.lista.intentoNoGuardado.borradorGuardado" : "evaluarte.lista.intentoNoGuardado.borradorSinGuardar");
         return;

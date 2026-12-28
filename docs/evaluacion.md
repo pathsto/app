@@ -225,6 +225,7 @@ Lo prueban `tools/consigna.test.mjs` y, en el navegador, `tools/probar-consigna.
 - Un **intento** es: un `id` que pone el navegador, el caso (o `practica`, que no cuenta para aprobar), la fecha, la frase de cada casilla marcada y la confianza anotada antes de comparar (una por pregunta del caso), y qué cubría la evaluación (`cubre`). Escribir la frase marca la casilla; una casilla marcada sin frase no cuenta.
 - Mientras se arma, el intento queda como borrador en el navegador (`gufa:<ámbito>:<tramo>/evaluacion:borrador`). «Ya respondí» en un caso deja el borrador como de ese caso, con su confianza. Lo que guardaba la lista de antes (`…/evaluacion:lista`, solo las casillas marcadas) pasa al borrador y se borra.
 - Al guardar, el intento va a `gufa:<ámbito>:<tramo>/evaluacion:intentos` (y, con una llave, viaja cifrado a los otros dispositivos: [llevar-avance.md](llevar-avance.md)). La página muestra el nivel de cada criterio, la confianza anotada y todos los intentos.
+- Se guardan los últimos 100 y, aunque sean más viejos, los que prueban que un caso se resolvió bien: el primero suficiente y el primero de otro día, de cada caso, versión, consigna y medida (`recortarLista` en `site/src/lib/versiones.ts`). Así se puede saber cuándo se cumplió, también si lo demás está en otro dispositivo.
 - Al juntar el avance de dos dispositivos, los intentos se unen por `id`, sin duplicar.
 
 ## Qué midió cada intento

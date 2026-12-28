@@ -51,7 +51,7 @@ import { reposDelBuild } from "./pie.mjs";
 import { huella, repartir, repetidas } from "./partes.mjs";
 import { HOSTILES } from "./hostiles.mjs";
 import { servidor } from "./servidor.mjs";
-import { comprobarEncaje, conTope, desplazar, llenarTarjeta, medir, observar } from "./desplazamiento.mjs";
+import { abrirPagina, comprobarEncaje, conTope, desplazar, llenarTarjeta, medir, observar } from "./desplazamiento.mjs";
 import { jsonEnScript } from "../site/src/lib/json-en-script.ts";
 import { juntarDatos, TOPE_TROZO_KB } from "../site/src/lib/datos-avance.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
@@ -4549,14 +4549,17 @@ async function probarPaginaRepaso(page) {
   return "repaso de hoy, solo, ofrecido desde el inicio del curso";
 }
 
-/** Cierra la página de una prueba de desplazamiento. Con el navegador parado no se cierra nunca, y no queda nada más por probar. */
-async function cerrar(contexto, page) {
-  try {
-    await conTope(page, "cerrar la página", () => contexto.close());
-  } catch (e) {
-    console.error(`${e.message}\nNo sigo con las demás pruebas.${fallas.length ? ` Fallaron:\n  ${fallas.join("\n  ")}` : ""}`);
-    process.exit(1);
-  }
+/** Con el navegador parado no queda nada más por probar: dice lo que ya falló y termina. */
+function noSeguir(e) {
+  console.error(`${e.message}\nNo sigo con las demás pruebas.${fallas.length ? ` Fallaron:\n  ${fallas.join("\n  ")}` : ""}`);
+  process.exit(1);
+}
+/** Abren y cierran la página de una prueba de desplazamiento, con tope. */
+function abrir(contexto) {
+  return abrirPagina(navegador, contexto).catch(noSeguir);
+}
+function cerrar(contexto, page) {
+  return conTope(page, "cerrar la página", () => contexto.close()).catch(noSeguir);
 }
 
 /**
@@ -4564,8 +4567,8 @@ async function cerrar(contexto, page) {
  * contestar, y un gesto fuerte de la rueda avanza una sola tarjeta.
  */
 async function probarFeed(ruta) {
-  const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
-  const page = await contexto.newPage();
+  const page = await abrir({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const contexto = page.context();
   await contexto.route("**/api/**", (r) => r.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
   const errores = [];
   page.on("pageerror", (e) => errores.push(e.message));
@@ -4573,7 +4576,7 @@ async function probarFeed(ruta) {
     await page.goto(base + ruta, { waitUntil: "load" });
     await avanceDibujado(page);
     const noEntran = () =>
-      page.evaluate(() => {
+      medir(page, () => {
         const disponible = innerHeight - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
         return [...document.querySelectorAll(".cap-mazo .cap-tarjeta")]
           .filter((t) => !t.hidden && t.offsetParent !== null)
@@ -4583,7 +4586,7 @@ async function probarFeed(ruta) {
     const antes = await noEntran();
     assert.deepEqual(antes, [], `tarjetas que no entran en 390 × 844: ${JSON.stringify(antes)}`);
     // Contestadas (la respuesta y su explicación a la vista), siguen entrando.
-    for (const li of await page.locator(".cap-mazo > li[data-id]").all()) await contestarTarjeta(li);
+    for (const li of await conTope(page, "contar las cápsulas", () => page.locator(".cap-mazo > li[data-id]").all())) await contestarTarjeta(li);
     const despues = await noEntran();
     assert.deepEqual(despues, [], `contestadas, tarjetas que no entran: ${JSON.stringify(despues)}`);
     // Un gesto fuerte avanza una tarjeta: desde la primera, un desplazamiento de tres pantallas de una vez (el gesto de
@@ -4621,8 +4624,8 @@ async function probarEncaje(ruta) {
 }
 async function probarEncajeEn(ruta, ancho, alto, movimiento) {
   const cuando = `encaje en ${ancho} × ${alto}${movimiento === "reduce" ? ", con movimiento reducido" : ""}`;
-  const contexto = await navegador.newContext({ viewport: { width: ancho, height: alto }, hasTouch: true, isMobile: true, reducedMotion: movimiento });
-  const page = await contexto.newPage();
+  const page = await abrir({ viewport: { width: ancho, height: alto }, hasTouch: true, isMobile: true, reducedMotion: movimiento });
+  const contexto = page.context();
   await contexto.route("**/api/**", (r) => r.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
   try {
     await page.goto(base + ruta, { waitUntil: "load" });
@@ -4800,8 +4803,8 @@ async function probarChipConZoom(ruta) {
  * llega al final sin plegar nada.
  */
 async function probarPlegado(ruta) {
-  const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 } });
-  const page = await contexto.newPage();
+  const page = await abrir({ viewport: { width: 390, height: 844 } });
+  const contexto = page.context();
   await contexto.route("**/api/**", (r) => r.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
   const errores = [];
   page.on("pageerror", (e) => errores.push(e.message));
@@ -4810,7 +4813,7 @@ async function probarPlegado(ruta) {
     await page.goto(base + ruta, { waitUntil: "load" });
     await avanceDibujado(page);
     const capsulas = page.locator(".cap-mazo > li[data-id]");
-    if ((await capsulas.count()) < 2) {
+    if ((await conTope(page, "contar las cápsulas", () => capsulas.count())) < 2) {
       console.log(`ok ${ruta} (plegado: una sola cápsula, nada que probar)`);
       return;
     }

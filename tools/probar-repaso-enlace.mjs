@@ -7,7 +7,7 @@ import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, resolve } from "node:path";
 import { chromium, webkit } from "playwright";
-import { desplazar } from "./desplazamiento.mjs";
+import { abrirPagina, alturaDe, conTope, desplazar, dosCuadros, medir } from "./desplazamiento.mjs";
 
 const DIST = resolve(process.argv[2]);
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };
@@ -32,13 +32,16 @@ try {
     const tecla = motor === webkit && process.platform === "darwin" ? "Alt+" : "";
     try {
       await Promise.all([390, 1280].map(async (width) => {
-        const page = await (await navegador.newContext({ viewport: { width, height: 800 } })).newPage();
-        const top = (id) => page.evaluate((id) => Math.round(document.getElementById(id).getBoundingClientRect().top), id);
-        const quieta = () => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+        const page = await abrirPagina(navegador, { viewport: { width, height: 800 } });
+        const top = (id) => alturaDe(page, id);
+        // Con el navegador parado, estos pedidos no fallan solos: cada uno tiene su tope.
+        const apretar = (tecla) => conTope(page, "apretar una tecla", () => page.keyboard.press(tecla));
+        const repasos = () => conTope(page, "contar los repasos", () => page.locator(".cap-repaso").count());
+        const medida = (width, height) => conTope(page, "cambiar el tamaño de la pantalla", () => page.setViewportSize({ width, height }));
         /** Abre una dirección con esas lecciones leídas hace dos días. mover: lo que hace la persona antes de que llegue el repaso. */
         const abrir = async (inicio, leidas, resto, mover, letra) => {
           await page.goto(base + inicio);
-          await page.evaluate(([curso, leidas, leida]) => {
+          await medir(page, ([curso, leidas, leida]) => {
             localStorage.clear();
             for (const id of leidas) localStorage.setItem(`gufa:${curso}:${id}`, JSON.stringify({ completos: ["leida"], fechas: { leida } }));
           }, [inicio.split("/").at(-2), leidas, new Date(Date.now() - 2 * 86_400_000).toISOString()]);
@@ -47,21 +50,21 @@ try {
           const ancla = resto.split("#")[1];
           if (mover && ancla) await page.waitForFunction((id) => scrollY > 0 && Math.abs(document.getElementById(id).getBoundingClientRect().top) < 100, ancla);
           if (letra) {
-            await page.addStyleTag({ content: `html { font-size: ${letra} }` });
-            await page.evaluate(() => dispatchEvent(new Event("resize")));
+            await conTope(page, "agrandar la letra", () => page.addStyleTag({ content: `html { font-size: ${letra} }` }));
+            await medir(page, () => dispatchEvent(new Event("resize")));
             await page.waitForFunction(() => "snapLibre" in document.documentElement.dataset);
           }
           if (mover) {
             await mover();
-            const y = await page.evaluate(() => scrollY);
+            const y = await medir(page, () => scrollY);
             await page.waitForTimeout(100); // WebKit acomoda la página un momento después de moverla, con repaso o sin él
-            assert.ok(Math.abs((await page.evaluate(() => scrollY)) - y) <= 40, `${motor.name()} ${width} ${resto}: se perdió el movimiento de la persona`);
+            assert.ok(Math.abs((await medir(page, () => scrollY)) - y) <= 40, `${motor.name()} ${width} ${resto}: se perdió el movimiento de la persona`);
           }
           const antes = mover && (await Promise.all(["c-01", "c-02"].map(top)));
-          if (mover) assert.equal(await page.locator(".cap-repaso").count(), 0, "se mide antes del repaso");
+          if (mover) assert.equal(await repasos(), 0, "se mide antes del repaso");
           if (leidas.length) await page.waitForSelector(".cap-repaso", { state: "attached" });
           else await page.waitForTimeout(500);
-          await quieta(); // por si el navegador también compensa
+          await dosCuadros(page); // por si el navegador también compensa
           return antes;
         };
         // Con el repaso arriba (en la página de un cierre, abajo y con un aviso arriba), cada enlace deja su destino donde queda sin repaso.
@@ -77,31 +80,31 @@ try {
           [TALLER, ["entrada/01"], "cierre/#cap-fin", 860],
         ]) {
           const id = resto.split("#")[1];
-          await page.setViewportSize({ width, height });
+          await medida(width, height);
           const caso = `${motor.name()} ${width} ${inicio}${resto}`;
           const cierre = resto.startsWith("informe/01/");
           await abrir(inicio, [], resto);
           const donde = await top(id);
           await abrir(inicio, leidas, resto);
-          assert.ok(await page.evaluate((id) => document.querySelector(".cap-repaso").compareDocumentPosition(document.getElementById(id)) & Node.DOCUMENT_POSITION_FOLLOWING, id) === (cierre ? 0 : 4), `${caso}: el repaso entra ${cierre ? "abajo" : "arriba"}`);
+          assert.ok(await medir(page, (id) => document.querySelector(".cap-repaso").compareDocumentPosition(document.getElementById(id)) & Node.DOCUMENT_POSITION_FOLLOWING, id) === (cierre ? 0 : 4), `${caso}: el repaso entra ${cierre ? "abajo" : "arriba"}`);
           assert.ok(Math.abs((await top(id)) - donde) <= 2, `${caso}: a ${await top(id)} px, sin repaso queda a ${donde}`);
           if (cierre || inicio !== CONTINUA || !/^c-\d+$/.test(id)) continue;
           // La lección tiene el foco, nombrada por su título, que se ve. Hacia atrás se llega al repaso, y hacia adelante se vuelve.
-          const aca = () => page.evaluate(() => [!!document.activeElement.closest(".cap-repaso"), location.hash]);
-          assert.equal(await page.evaluate(() => document.activeElement.id), id, `${caso}: foco`);
-          assert.ok(await page.evaluate((id) => {
+          const aca = () => medir(page, () => [!!document.activeElement.closest(".cap-repaso"), location.hash]);
+          assert.equal(await medir(page, () => document.activeElement.id), id, `${caso}: foco`);
+          assert.ok(await medir(page, (id) => {
             const titulo = document.getElementById(id).querySelector("h2");
             const { x, y, height } = titulo.getBoundingClientRect();
             return titulo.contains(document.elementFromPoint(x + 5, y + height / 2));
           }, id), `${caso}: el título se ve`);
-          await page.keyboard.press(`${tecla}Shift+Tab`);
+          await apretar(`${tecla}Shift+Tab`);
           assert.deepEqual(await aca(), [true, `#${id}`], `${caso}: al repaso, sin perder el destino`);
-          await page.keyboard.press(`${tecla}Tab`);
-          assert.ok(await page.evaluate((id) => document.getElementById(id).contains(document.activeElement), id), `${caso}: de vuelta en la lección`);
+          await apretar(`${tecla}Tab`);
+          assert.ok(await medir(page, (id) => document.getElementById(id).contains(document.activeElement), id), `${caso}: de vuelta en la lección`);
         }
-        await page.setViewportSize({ width, height: 800 });
+        await medida(width, 800);
         // Si la persona ya se movió, manda lo que está leyendo: subió a releer la anterior, o bajó sin un enlace.
-        const llevar = (id, y) => () => page.evaluate(([id, y]) => scrollBy({ top: document.getElementById(id).getBoundingClientRect().top - y, behavior: "instant" }), [id, y]);
+        const llevar = (id, y) => () => medir(page, ([id, y]) => scrollBy({ top: document.getElementById(id).getBoundingClientRect().top - y, behavior: "instant" }), [id, y]);
         for (const [resto, mover, i] of [["pedido/#c-02", llevar("c-02", 500), 0], ["pedido/", llevar("c-02", 300), 1], ["pedido/", llevar("c-02", 20), 1]]) {
           const antes = await abrir(CONTINUA, ["pedido/01"], resto, mover);
           const ahora = await top(["c-01", "c-02"][i]);
@@ -145,13 +148,13 @@ try {
         await llevar("c-02", 700)();
         const seguia = await top("c-02");
         await recargar(undefined, false);
-        assert.equal(await page.locator(".cap-repaso").count(), 0, "el repaso contestado ya no entra");
+        assert.equal(await repasos(), 0, "el repaso contestado ya no entra");
         assert.ok(Math.abs((await top("c-02")) - seguia) <= 2, `${motor.name()} ${width}, repaso contestado: c-02 de ${seguia} a ${await top("c-02")}`);
         // Arriba de todo, sigue arriba aunque la dirección tenga un enlace.
         await abrir(CONTINUA, ["pedido/01"], "pedido/#c-02");
-        await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+        await medir(page, () => scrollTo({ top: 0, behavior: "instant" }));
         await recargar();
-        assert.equal(await page.evaluate(() => scrollY), 0, `${motor.name()} ${width}: recargar arriba de todo, con un enlace`);
+        assert.equal(await medir(page, () => scrollY), 0, `${motor.name()} ${width}: recargar arriba de todo, con un enlace`);
         // Quien se mueve apenas recarga ya eligió otro lugar: con una tecla, o sin ningún gesto, como un lector de pantalla cuando ya cargó.
         for (const tecla of ["Shift", null]) {
           await abrir(CONTINUA, ["pedido/01"], "pedido/#c-02");
@@ -159,11 +162,11 @@ try {
           let elegido;
           if (!tecla) await page.route("**/preguntas.json", (ruta) => setTimeout(() => ruta.continue(), 1000));
           await recargar(async () => {
-            if (tecla) await page.keyboard.press(tecla);
+            if (tecla) await apretar(tecla);
             else await page.waitForTimeout(700);
             await llevar("c-02", 300)();
             elegido = await top("c-02");
-            assert.equal(await page.locator(".cap-repaso").count(), 0, "se mueve antes del repaso");
+            assert.equal(await repasos(), 0, "se mueve antes del repaso");
           });
           assert.ok(Math.abs((await top("c-02")) - elegido) <= 2, `${motor.name()} ${width}, ${tecla ?? "sin gesto"}: se movió al recargar, c-02 de ${elegido} a ${await top("c-02")}`);
           await page.unroute("**/preguntas.json");

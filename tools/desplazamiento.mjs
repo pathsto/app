@@ -14,8 +14,8 @@ const SIN_AVISO = 1000; // ms dibujando sin que cambie scrollY, si se movió y s
 const SIN_MOVERSE = 2000; // ms dibujando sin que cambie scrollY, si no se movió: ya estaba en su lugar
 
 /**
- * El fallo de una espera. motivo: "sin-dibujar" (no se sabe dónde quedó la página), "sin-parar" (dibuja y no se queda quieta)
- * o "sin-terminar" (el paso no terminó, pero el navegador dibuja).
+ * El fallo de una espera. motivo: "sin-dibujar" (no se sabe dónde quedó la página), "sin-parar" (dibuja y no se queda quieta),
+ * "sin-terminar" (el paso no terminó, pero el navegador dibuja) o "sin-responder" (ni siquiera abrió una página).
  */
 export class FalloDeEspera extends Error {
   constructor(motivo, mensaje) {
@@ -47,6 +47,19 @@ export async function conTope(page, paso, hacer, { tope = TOPE, margen = MARGEN 
 
 /** Mide algo en la página, con tope. */
 export const medir = (page, funcion, dato, opciones) => conTope(page, "la medición", () => page.evaluate(funcion, dato), opciones);
+
+/** A cuántos px del borde de arriba de la pantalla está el elemento con ese id. */
+export const alturaDe = (page, id, opciones) => medir(page, (id) => Math.round(document.getElementById(id).getBoundingClientRect().top), id, opciones);
+
+/** Espera a que el navegador dibuje dos cuadros. */
+export const dosCuadros = (page, opciones) => medir(page, () => new Promise((listo) => requestAnimationFrame(() => requestAnimationFrame(() => listo()))), undefined, opciones);
+
+/** Abre una página en un contexto nuevo, con tope. Todavía no hay página donde mirar si el navegador dibuja: solo se sabe que no respondió. */
+export async function abrirPagina(navegador, contexto, { tope = TOPE } = {}) {
+  const r = await antesDe(tope, navegador.newContext(contexto).then((nuevo) => nuevo.newPage()));
+  if (r === "tarde") throw new FalloDeEspera("sin-responder", `el navegador no respondió: abrir una página no terminó en ${tope} ms`);
+  return r.valor;
+}
 
 /**
  * Empieza a mirar el desplazamiento de la página. Va antes del gesto, para no perderse ni el movimiento ni scrollend.

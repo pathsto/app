@@ -9,7 +9,7 @@ import { readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout as pausa } from "node:timers/promises";
 import { chromium, webkit } from "playwright";
-import { comprobarEncaje, desplazar, FalloDeEspera, llenarTarjeta, observar } from "./desplazamiento.mjs";
+import { abrirPagina, alturaDe, comprobarEncaje, desplazar, dosCuadros, FalloDeEspera, llenarTarjeta, observar } from "./desplazamiento.mjs";
 import { servidor } from "./servidor.mjs";
 
 const DIST = resolve(process.argv[2] ?? "site/dist");
@@ -178,6 +178,14 @@ async function probar(motor, idioma) {
     await parado("antes de empezar a mirar", antesDeMirar);
     await parado("durante el gesto", enElGesto);
     await parado("antes de medir", antesDeMedir);
+    // Lo que mide probar-repaso-enlace.mjs después del gesto.
+    const despues = (medicion) => async (page, parar) => {
+      await desplazar(page, () => bajar(page));
+      parar();
+      await medicion(page);
+    };
+    await parado("antes de medir dónde quedó una lección", despues((page) => alturaDe(page, "cap-fin", corto)));
+    await parado("antes de esperar dos cuadros", despues((page) => dosCuadros(page, corto)));
     if (motor === chromium) {
       // Con los gestos de probar-navegador.mjs, y parando solo el proceso que dibuja.
       const soloDibujo = /--type=gpu-process/;
@@ -194,6 +202,7 @@ async function probar(motor, idioma) {
         });
         await mirada.quieta();
       }, soloDibujo);
+      await parado("antes de esperar dos cuadros, con el proceso principal en marcha", despues((page) => dosCuadros(page, corto)), soloDibujo);
       await parado("antes de girar la rueda", async (page, parar) => {
         const cdp = await page.context().newCDPSession(page);
         await desplazar(page, () => {
@@ -202,6 +211,11 @@ async function probar(motor, idioma) {
         }, corto);
       }, soloDibujo);
     }
+
+    caso = "el navegador se para antes de abrir una página";
+    const { frenar: pararTodo, soltar: seguir } = freno();
+    pararTodo();
+    await falla(abrirPagina(navegador, {}, corto), "sin-responder").finally(seguir);
 
     caso = "un gesto que no termina, con el navegador dibujando";
     await conPagina(comun, (page) => falla(desplazar(page, () => new Promise(() => {}), corto), "sin-terminar"));

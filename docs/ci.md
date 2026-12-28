@@ -23,6 +23,14 @@ El recorrido de navegador del sitio con el contenido real crece con cada clase: 
 
 **Para sumar un `probar-*.mjs`**, ponelo en un grupo de `ejemplo`, en `ci.yml`: mejor en el que menos tarde. Si un grupo pasa de 10 minutos, partilo en dos. `tools/partes.test.mjs` falla si una prueba no está en ningún trabajo o si está en dos.
 
+**Para mirar a mano el caso en cuatro pasos** ([capsulas.md](capsulas.md#un-caso-en-cuatro-pasos)), el grupo «cursos prácticos y repaso» deja el artefacto `comparador`, por 3 días: un sitio chico ya armado, con un curso ficticio. Se baja y se abre sin armar nada:
+
+```sh
+gh run download <corrida> --repo pathsto/app --name comparador --dir comparador
+python3 -m http.server 4321 --bind 127.0.0.1 --directory comparador
+# http://127.0.0.1:4321/atajos/capsulas-ficticias/mirar/ y http://127.0.0.1:4321/en/atajos/capsulas-ficticias/mirar/
+```
+
 **Los navegadores** los instala `tools/instalar-navegadores.sh`, con los paquetes del sistema que pide la versión de Playwright del proyecto. A veces el espejo de Ubuntu del runner anda muy lento sin cortarse, y apt no lo cambia solo. Por eso bajar los paquetes tiene un tope: 90 segundos con los espejos del runner y, si no alcanza, 150 con `archive.ubuntu.com`. Si tampoco, el trabajo falla y dice por qué. El registro anota de dónde bajó y cuánto tardó; si hubo que cambiar, queda una advertencia en la corrida.
 
 **Para esperar un desplazamiento** en una prueba, usá `desplazar` u `observar`, de `tools/desplazamiento.mjs`, y no un tiempo fijo. Miran desde antes del gesto y terminan con `scrollend` y varios cuadros seguidos sin cambios; también si `scrollend` no llega o si la página no se mueve. Con la máquina cargada, el navegador puede dejar de dibujar a mitad de camino: si no vuelve antes del tope, en el gesto, la espera o la medición, la prueba falla con «el navegador dejó de dibujar», que no es lo mismo que «no encajó». Los gestos sueltos van en `mirada.hacer(…)` y lo que se mide después, en `medir`: un `page.evaluate` directo no tiene tope. `tools/probar-desplazamiento.mjs` lo prueba en WebKit y Chromium; si falla con «no se pudo medir», el que se paró fue Node y no dice nada del navegador.

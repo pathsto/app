@@ -255,7 +255,7 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
   const esAtajo = existsSync(join(contentDir, PLAN_ATAJO));
   if (esAtajo || (existsSync(join(contentDir, "capsulas.json")) && !esCamino(contentDir))) {
     const ajv = new Ajv2020({ allErrors: true, strict: false, discriminator: true });
-    for (const n of ["autoevaluacion", "recursos", "capsulas", "capsula", "atajo"]) ajv.addSchema(JSON.parse(readFileSync(join(schemasDir, `${n}.schema.json`), "utf8")), n);
+    for (const n of ["autoevaluacion", "recursos", "capsulas", "capsula", "comparacion", "atajo"]) ajv.addSchema(JSON.parse(readFileSync(join(schemasDir, `${n}.schema.json`), "utf8")), n);
     const opciones = {
       compilar: (n) => ajv.getSchema(n),
       reservadas: RESERVADAS,

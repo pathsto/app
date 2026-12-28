@@ -1,0 +1,23 @@
+{
+  "original": "9ca182f9045f",
+  "titulo": "The same message, two sheets",
+  "rotulos": { "pide": "Marta" },
+  "textos": { "estados": "The sheet is checked separately from the message." },
+  "pide": "“Enter two visits.”",
+  "inicial": { "estado": "0 rows" },
+  "responde": "“Done, I’ve entered them.”",
+  "esperado": { "estado": "2 rows", "texto": "One per visit." },
+  "resultados": {
+    "vacia": {
+      "nombre": "Still empty",
+      "hizo": "It didn’t open the sheet.",
+      "real": { "estado": "0 rows", "texto": "Same as at the start." },
+      "por_que": "There should be two rows and there are none."
+    },
+    "anotada": {
+      "nombre": "Rows entered",
+      "hizo": "It opened the sheet and added the rows.",
+      "real": { "estado": "2 rows" }
+    }
+  }
+}

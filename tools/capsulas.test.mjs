@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { validarContenido } from "./validar.mjs";
 import { cursos, capsulas, faltaCapsulas, RESERVADAS } from "./carrera.mjs";
 import { avisosDeOpciones, avisosDeRitmo, colorDe, COLORES_UNIDAD, contarPalabras, iconoDe, ICONOS_UNIDAD, leerDiagrama, PALABRAS_CAPSULA, PALABRAS_TARJETA, partesDe, REPASO, revisarTarjetas } from "./capsulas.mjs";
+import { lineaSegura, problemasDeLinea } from "./linea.mjs";
 import { estadoTraducciones, unidadesDeTraduccion } from "./idiomas.mjs";
 import { claveRepaso, dia, leerClaveRepaso, etapa, intercalar, juntar, leerEstado, pendientes, retomar, todasRespondidas, vacio } from "../site/src/lib/capsulas-repaso.ts";
 
@@ -363,4 +364,180 @@ test("una colección puede estar vacía y solo se leen las carpetas con plan en 
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// --- El caso en cuatro pasos (comparacion.json)
+
+const conComparacion = (fn) =>
+  conCopia((dir) => {
+    cpSync(join(tools, "fixtures/comparacion"), join(dir, capsula1), { recursive: true });
+    fn(dir, (cambio, f = "comparacion.json") => editar(dir, `${capsula1}/${f}`, (c) => ({ ...c, ...cambio })));
+  });
+
+test("una cápsula puede traer un caso en cuatro pasos, con su traducción al día", () =>
+  conComparacion((dir) => {
+    const { errores, avisos } = validarContenido(dir);
+    assert.deepEqual(errores, []);
+    assert.doesNotMatch(avisos.join("\n"), /comparacion/);
+    // Si cambia un texto del original, la traducción queda vieja. «despues_de» no se traduce y no la toca.
+    editar(dir, `${capsula1}/comparacion.json`, (c) => ({ ...c, despues_de: "En una charla" }));
+    assert.doesNotMatch(validarContenido(dir).avisos.join("\n"), /comparacion/);
+    editar(dir, `${capsula1}/comparacion.json`, (c) => ({ ...c, pide: "«Otra cosa»." }));
+    assert.match(validarContenido(dir).avisos.join("\n"), /comparacion\.en\.json/);
+  }));
+
+test("en el caso en cuatro pasos pasa uno solo de los dos resultados, en cada idioma", () =>
+  conComparacion((dir, cambiar) => {
+    cambiar({ esperado: { estado: "3 filas" } });
+    assert.match(errores(dir), /en uno solo de los dos resultados/);
+    cambiar({ esperado: { estado: "2 filas" } });
+    cambiar({ esperado: { estado: "two rows" } }, "comparacion.en.json");
+    assert.match(errores(dir), /comparacion\.en\.json: «esperado» y «real» no coinciden/);
+  }));
+
+test("el caso en cuatro pasos va después de una tarjeta que existe y que no es la última, en cada idioma", () =>
+  conComparacion((dir, cambiar) => {
+    cambiar({ despues_de: "Una que no está" });
+    assert.match(errores(dir), /«Una que no está», que no está en texto\.md/);
+    cambiar({ despues_de: "Para llevarte" });
+    assert.match(errores(dir), /la última tarjeta/);
+    cambiar({ despues_de: "En una charla" });
+    assert.equal(errores(dir), "");
+    const trad = join(dir, capsula1, "texto.en.md");
+    writeFileSync(trad, readFileSync(trad, "utf8").replace("## In a chat {dialogo}\n", ""));
+    assert.match(errores(dir), /texto\.en\.md: tiene otra cantidad de tarjetas/);
+  }));
+
+test("el caso en cuatro pasos sigue su esquema, con dos resultados distintos, y no va en una unidad que se lee de corrido", () =>
+  conComparacion((dir, cambiar) => {
+    const { resultados } = JSON.parse(readFileSync(join(dir, capsula1, "comparacion.json"), "utf8"));
+    cambiar({ resultados: resultados.slice(1) });
+    assert.match(errores(dir), /comparacion\.json\/resultados/);
+    cambiar({ resultados: resultados.map((r) => ({ ...r, id: "igual" })) });
+    assert.match(errores(dir), /los dos resultados tienen el mismo id/);
+    cambiar({ resultados });
+    writeFileSync(join(dir, "lecciones.json"), JSON.stringify({ mirar: {} }));
+    assert.match(errores(dir), /la unidad mirar se lee de corrido/);
+  }));
+
+test("el esquema del caso en cuatro pasos: cada campo obligatorio, ninguno de más, dos resultados y textos que digan algo", () =>
+  conComparacion((dir, cambiar) => {
+    const ruta = join(dir, capsula1, "comparacion.json");
+    const original = JSON.parse(readFileSync(ruta, "utf8"));
+    const probar = (datos, espera) => {
+      writeFileSync(ruta, JSON.stringify(datos));
+      assert.match(errores(dir), espera, JSON.stringify(datos)?.slice(0, 200));
+    };
+    const sin = (o, k) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== k));
+    const [uno, dos] = original.resultados;
+    for (const k of ["titulo", "despues_de", "pide", "inicial", "responde", "esperado", "resultados"]) probar(sin(original, k), new RegExp(`comparacion\\.json: must have required property '${k}'`));
+    for (const k of ["id", "nombre", "actuo", "hizo", "real"]) probar({ ...original, resultados: [sin(uno, k), dos] }, new RegExp(`/resultados/0: must have required property '${k}'`));
+    for (const k of ["inicial", "esperado"]) probar({ ...original, [k]: { texto: "Sin estado." } }, new RegExp(`/${k}: must have required property 'estado'`));
+    const deMas = /must NOT have additional properties/;
+    for (const datos of [{ ...original, otro: 1 }, { ...original, rotulos: { otro: "Otro" } }, { ...original, textos: { otro: "Otro" } }, { ...original, inicial: { estado: "0 filas", otro: 1 } }, { ...original, resultados: [{ ...uno, otro: 1 }, dos] }]) probar(datos, deMas);
+    probar({ ...original, resultados: [uno, dos, { ...uno, id: "tercero", nombre: "Tercero" }] }, /must NOT have more than 2 items/);
+    probar({ ...original, pide: "   " }, /\/pide: must match pattern/);
+    probar({ ...original, inicial: { estado: "  " } }, /\/inicial\/estado: must match pattern/);
+    probar({ ...original, resultados: [{ ...uno, real: { estado: " " } }, dos] }, /\/resultados\/0\/real\/estado: must match pattern/);
+    probar({ ...original, resultados: [uno, { ...dos, nombre: uno.nombre }] }, /los dos resultados tienen el mismo nombre/);
+    for (const nada of [null, false, 0, "", []]) probar(nada, /comparacion\.json: must be object/);
+    // Un estado puede ser un solo carácter.
+    writeFileSync(ruta, JSON.stringify(original));
+    cambiar({ inicial: { estado: "0" } });
+    assert.equal(errores(dir), "");
+  }));
+
+test("la traducción del caso en cuatro pasos va completa, y si está mal armada lo dice sin cortarse", () =>
+  conComparacion((dir, cambiar) => {
+    const ruta = join(dir, capsula1, "comparacion.en.json");
+    const en = JSON.parse(readFileSync(ruta, "utf8"));
+    for (const [cambio, espera] of [
+      [{ resultados: null }, /comparacion\.en\.json: falta traducir resultados\.vacia\.nombre/],
+      [{ resultados: { ...en.resultados, vacia: null } }, /falta traducir resultados\.vacia\.nombre/],
+      [{ inicial: null }, /falta traducir inicial\.estado/],
+      [{ pide: " " }, /falta traducir pide/],
+      [{ resultados: { ...en.resultados, anotada: { ...en.resultados.anotada, nombre: en.resultados.vacia.nombre } } }, /comparacion\.en\.json: los dos resultados tienen el mismo nombre/],
+    ]) {
+      cambiar({ ...en, ...cambio }, "comparacion.en.json");
+      assert.match(errores(dir), espera);
+    }
+    writeFileSync(ruta, "null");
+    assert.match(errores(dir), /comparacion\.en\.json: falta traducir titulo/);
+    rmSync(ruta);
+    assert.match(errores(dir), /comparacion\.en\.json: falta, y sin ella/);
+  }));
+
+// Lo que no puede llegar a la página como HTML, y qué dice el validador de cada uno.
+const MALICIOSOS = [
+  ['<img src=x onerror="window.inyectado=1">hola', /una etiqueta HTML/],
+  ["<script>window.inyectado=1</script>", /una etiqueta HTML/],
+  ["<script>hola <img src=x onerror=window.inyectado=1 ", /una etiqueta HTML/],
+  ["**<svg onload=\"window.inyectado=1\">**", /una etiqueta HTML/],
+  ["[a](javascript:window.inyectado=1)", /un enlace a «javascript:/],
+  ["[a](java&#x73;cript:window.inyectado=1)", /un enlace a «/],
+  ["<javascript:window.inyectado=1>", /un enlace a «javascript:/],
+  ["[a](data:text/html,hola)", /un enlace a «data:/],
+  ["[a](mailto:ana@example.org)", /un enlace a «mailto:.*solo se admiten/],
+  ["![a](x.png)", /una imagen \(«!\[a\]\(x\.png\)»\)/],
+];
+
+test("en el caso en cuatro pasos se puede escribir un «<» o un correo, y los textos cortos van sin Markdown", () => {
+  for (const [texto, html] of [
+    ["si x<y, sigue", "si x&lt;y, sigue"],
+    ["menos de 3 <4 filas> y <", "menos de 3 &lt;4 filas&gt; y &lt;"],
+    ["<svg onload=window.inyectado=1>", "&lt;svg onload=window.inyectado=1&gt;"], // mal escrita: no es una etiqueta
+    ["Escribile a ana@example.org", "Escribile a ana@example.org"],
+    ["`<b>`", "<code>&lt;b&gt;</code>"],
+  ]) {
+    assert.deepEqual(problemasDeLinea(texto), [], texto);
+    assert.equal(lineaSegura(texto), html);
+  }
+  for (const bien of ["0 filas", "x<y", "ana@example.org", "https://example.org/", "2 * 3 * 4", "Marta & Ana"]) assert.deepEqual(problemasDeLinea(bien, { sinMarkdown: true }), [], bien);
+  for (const mal of ["[Sigue vacía](https://example.org)", "Sigue **vacía**", "_Sigue_", "`0 filas`"]) assert.match(problemasDeLinea(mal, { sinMarkdown: true }).join(), /Markdown \(«.*se muestra tal cual/, mal);
+  // El consejo para nombrar una etiqueta vale en el campo que lo da: con él, el texto pasa.
+  assert.match(problemasDeLinea("Falta <b>").join(), /«<b>».*comillas invertidas/);
+  assert.deepEqual(problemasDeLinea("Falta `<b>`"), []);
+  const corto = problemasDeLinea("Falta <b>", { sinMarkdown: true }).join();
+  assert.match(corto, /«<b>».*sin los signos < y >/);
+  assert.doesNotMatch(corto, /comillas invertidas/);
+  assert.deepEqual(problemasDeLinea("Falta b", { sinMarkdown: true }), []);
+  conComparacion((dir, cambiar) => {
+    const { resultados: [uno, dos] } = JSON.parse(readFileSync(join(dir, capsula1, "comparacion.json"), "utf8"));
+    cambiar({ pide: "**Anotá** [esto](https://example.org/) si x<y y avisale a ana@example.org" });
+    assert.equal(errores(dir), "");
+    const M = "[a](https://example.org/)";
+    cambiar({ titulo: M, rotulos: { pide: M }, inicial: { estado: M }, resultados: [{ ...uno, nombre: M }, dos] });
+    for (const donde of ["titulo", "rotulos.pide", "inicial.estado", "resultados.0.nombre"]) assert.ok(errores(dir).includes(`comparacion.json: «${donde}» trae Markdown («${M}»)`), donde);
+  });
+});
+
+test("ningún texto del caso en cuatro pasos llega como HTML: el validador lo rechaza y la página lo escapa", () => {
+  for (const [malo, problema] of MALICIOSOS) {
+    assert.match(problemasDeLinea(malo).join(), problema, malo);
+    const html = lineaSegura(malo).replace(/<\/?strong>/g, "");
+    assert.doesNotMatch(html, /</, `${malo} sale como ${html}`);
+  }
+  // Lo que sí va: Markdown, un enlace a la web y un «menor que».
+  assert.deepEqual(problemasDeLinea("**2** < 3 & `a<b>` y [esto](https://example.org/?a=1&b=2)"), []);
+  assert.equal(lineaSegura("**2** < 3 & `a<b>` y [esto](https://example.org/)"), '<strong>2</strong> &lt; 3 &amp; <code>a&lt;b&gt;</code> y <a href="https://example.org/">esto</a>');
+  assert.equal(lineaSegura('[a](https://example.org/ "x\\" onclick=\\"y")').match(/onclick=\S/)?.[0] ?? "", "onclick=&");
+  conComparacion((dir) => {
+    for (const f of ["comparacion.json", "comparacion.en.json"]) {
+      const ruta = join(dir, capsula1, f);
+      const bueno = readFileSync(ruta, "utf8");
+      const datos = JSON.parse(bueno);
+      // En cada lugar que tiene un texto, y no solo en los que hoy se muestran con Markdown.
+      const lugares = [];
+      const recorrer = (o, camino) => { for (const [k, v] of Object.entries(o)) if (typeof v === "string") { if (!["id", "original", "despues_de"].includes(k)) lugares.push([...camino, k]); } else if (v && typeof v === "object") recorrer(v, [...camino, k]); };
+      recorrer(datos, []);
+      assert.ok(lugares.length > 10);
+      for (const lugar of lugares) {
+        const copia = structuredClone(datos);
+        lugar.slice(0, -1).reduce((o, k) => o[k], copia)[lugar.at(-1)] = MALICIOSOS[0][0];
+        writeFileSync(ruta, JSON.stringify(copia));
+        assert.ok(errores(dir).includes(`${f}: «${lugar.join(".")}» trae una etiqueta HTML`), `${f} ${lugar.join(".")}`);
+      }
+      writeFileSync(ruta, bueno);
+    }
+  });
 });

@@ -159,7 +159,7 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
                 <ol class="cap-unidad-lista">
                   {u.capsulas.map((k) => (
                     <li class:list={{ planificada: !k.carpeta, integracion: tipoDe(k) === "integracion" }} data-id={k.carpeta ? idCapsula(u, k) : undefined}>
-                      {k.carpeta ? <a href={`${urlCurso(idioma, curso, u.id)}#${ancla(k.numero)}`}>{k.titulo}</a> : <span>{k.titulo}</span>}
+                      {k.carpeta ? <a href={`${urlCurso(idioma, curso, u.id)}#${ancla(k.numero)}`}><span>{k.titulo}</span></a> : <span>{k.titulo}</span>}
                       {tipoDe(k) === "integracion" && <span class="gufa-nota"> · {t("capsulas.integracion")}</span>}
                       {!k.carpeta && <span class="gufa-nota"> · {t("capsulas.planificada")}</span>}
                       <span class="cap-leida" hidden data-leida> ✓</span>

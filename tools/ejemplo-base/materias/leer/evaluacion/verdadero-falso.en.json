@@ -1,14 +1,14 @@
 {
-  "original": "4a0bfa2e767f",
+  "original": "11474abd818f",
   "preguntas": {
     "vf-dice-01": {
-      "enunciado": "“Open 9 to 6.” The notice says it is open at 10.",
+      "enunciado": "“Open 9 to 6 <no booking>.” The notice says it is open at 10.",
       "opciones": [
         "True",
         "False",
         "I don't know"
       ],
-      "explicacion": "10 is between 9 and 6: the notice says so, without assuming anything."
+      "explicacion": "10 is between 9 and 6: <b>the notice</b> says so, without assuming anything."
     },
     "vf-dice-02": {
       "enunciado": "“Open 9 to 6.” The notice says it opens on Saturdays.",

@@ -362,7 +362,7 @@ node tools/clase-ampliada.mjs ../un_camino/tramos/redes --clase 10 --comprobar
 
 La consulta a `/medios/planes.json` sale una sola vez, al completar el último paso. El archivo es el mismo para todas las clases, así que la dirección no dice cuál es, y no manda nada de lo que se hizo. Como cualquier pedido al mismo sitio, lleva en el `Referer` la página desde la que sale. El paso y la marca se guardan antes de pedirlo: si no hay red, si el sitio tarda más de 10 segundos o si se recarga la página, queda la marca sin `vigente` y no se vuelve a preguntar. Que otros pasos se hayan hecho con ese plan publicado no se guarda, y no alcanza.
 
-**`vigente` tiene que estar publicado bastante antes de la primera ampliación,** o en el mismo despliegue que la marca. Una página abierta desde antes no lo anota, así que quien termina ahí queda con la marca sin `vigente`. Si ya estaba, no lo borra.
+**`vigente` tiene que estar publicado bastante antes de la primera ampliación,** o en el mismo despliegue que la marca. Una página abierta desde antes no lo anota, así que quien termina ahí queda sin `vigente`. Si ya estaba, depende de la página: una que conoce la marca lo conserva; una anterior a la marca, al sincronizar, puede sacarlo de la copia del servidor. Por ejemplo, sube solo la marca de su dispositivo, y la vigente del otro sale de esa copia hasta que el otro vuelve a sincronizar.
 
 La marca es parte del avance: viaja con «Llevar mi avance» y se borra al salir. Ningún texto dice que la clase se terminó antes del cambio, porque puede no ser así.
 

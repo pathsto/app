@@ -12,7 +12,7 @@ import { carpetaTramos, planDeCamino } from "../../../tools/formato.mjs";
 import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { clasesSegun, requiereCon } from "../../../tools/niveles.mjs";
 import { prendidos } from "./niveles.ts";
-import { enOrden, original, prefijo, url, type Carrera, type MateriaEnCarrera } from "./contenido.ts";
+import { enOrden, original, prefijo, url, type Carrera, type ConNiveles, type MateriaEnCarrera } from "./contenido.ts";
 
 export { enOrden };
 
@@ -32,6 +32,7 @@ interface MateriaIndiceArchivo {
   paso?: number;
   requiere: string[];
   requiere_con_niveles?: string[];
+  con_niveles?: ConNiveles;
   junto_con?: string;
   titulos: Textos;
   bloques?: Textos;
@@ -135,6 +136,7 @@ export function planesDeCarreras(idioma = original()): PlanDeCarrera[] {
           ...(m.bloques ? { bloque: en(m.bloques, idioma) } : {}),
           paso: m.paso!,
           requiere: requiereCon(m, conNiveles),
+          ...(conNiveles && m.con_niveles ? { con_niveles: m.con_niveles } : {}),
           ...(m.junto_con ? { junto_con: m.junto_con } : {}),
           ...(m.desde ? { desde: m.desde } : {}),
           conMaterial,

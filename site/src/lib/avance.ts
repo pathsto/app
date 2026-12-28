@@ -38,6 +38,8 @@ export interface MateriaDelPlan {
   profundizar?: number[];
   /** Si el camino tiene los niveles prendidos. */
   conNiveles?: true;
+  /** Con los niveles prendidos, optativo o recomendado: ningún otro tramo lo exige (con_niveles, docs/formato.md). Su propio aprobado no cambia. */
+  noFrena?: true;
   /** Si tiene evaluación: lo que pide para darla por aprobada para vos (ver aprobacion.ts). */
   evaluacion?: ReglaEvaluacion;
   /** Los números de sus desafíos escritos, si tiene: Mi avance muestra cuántos tienen las pruebas pasadas. */
@@ -71,9 +73,9 @@ export interface AvanceMateria {
   /** Clases del programa (publicadas o no). */
   clasesTotal: number;
   clasesPublicadas: number;
-  /** Correlativas que todavía no aprobó, en el orden del plan. En lugar de una que es todo para profundizar, las que pide ella. */
+  /** Correlativas que todavía no aprobó, en el orden del plan. En lugar de una que no frena, las que pide ella. */
   faltan: string[];
-  /** No le falta ninguna, pero alguna de las que pide ella misma está sin aprobar y es todo para profundizar. */
+  /** No le falta ninguna, pero alguna de las que pide ella misma está sin aprobar y no frena: es todo para profundizar o el camino la declara así. */
   sinOptativas?: true;
   /**
    * Sin aprobar, pero con todas las clases publicadas que cuentan terminadas: si le quedan clases sin publicar y si le falta la
@@ -197,7 +199,8 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       return [m.id, { aprobada: terminada || !!anterior, algo, ...cuentas, faltaEvaluacion: undefined as Falta[] | undefined, antes: undefined as string | undefined, anterior, desafios, tramo: undefined }];
     }),
   );
-  // Lo que pide cada una, con lo que pide una que es todo para profundizar en su lugar. Aprobar esa tampoco cambia lo habilitado.
+  // Lo que pide cada una, con lo que pide una que no frena en su lugar: así tampoco frena por medio de otra. Aprobar esa tampoco cambia lo habilitado.
+  const noFrena = (m: MateriaDelPlan) => soloProfundizar(m) || !!m.noFrena;
   const porId = new Map(plan.map((m) => [m.id, m]));
   const orden = new Map(plan.map((m, i) => [m.id, i]));
   const pide = (m: MateriaDelPlan, vistas = new Set<string>()): Set<string> => {
@@ -205,7 +208,7 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
       if (vistas.has(r)) continue;
       vistas.add(r);
       const otra = porId.get(r);
-      if (otra && soloProfundizar(otra)) pide(otra, vistas);
+      if (otra && noFrena(otra)) pide(otra, vistas);
     }
     return vistas;
   };
@@ -213,7 +216,7 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
   for (const m of plan) {
     const p = propio.get(m.id)!;
     const sinAprobar = [...pide(m)].filter((r) => r !== m.id && !propio.get(r)?.aprobada);
-    const optativa = (r: string) => porId.has(r) && soloProfundizar(porId.get(r)!);
+    const optativa = (r: string) => porId.has(r) && noFrena(porId.get(r)!);
     const faltan = sinAprobar.filter((r) => !optativa(r)).sort((a, b) => (orden.get(a) ?? 0) - (orden.get(b) ?? 0));
     // Una materia sin clases publicadas no se cuenta como para cursar: todavía no hay nada que cursar.
     const estado: Estado = p.aprobada ? "aprobada" : p.algo ? "en-curso" : faltan.length > 0 ? "bloqueada" : m.clases.length ? "disponible" : "sin-clases";
@@ -266,6 +269,10 @@ export function nivel(fraccion: number): Nivel {
   if (fraccion >= CORTES.mitad) return 2;
   return 1;
 }
+
+/** Qué texto dice por qué se puede cursar uno que está «disponible». Si le queda sin aprobar alguno que no frena, no dice que ya los aprobó. */
+export const textoDisponible = (a: Pick<AvanceMateria, "sinOptativas">, m: Pick<MateriaDelPlan, "requiere">) =>
+  a.sinOptativas ? "avance.largo.disponibleSinOptativas" : m.requiere.length ? "avance.largo.disponible" : "avance.largo.disponibleSin";
 
 /** Cuántas materias hay en cada estado. */
 export function contar(avance: Map<string, AvanceMateria>): Record<Estado, number> {

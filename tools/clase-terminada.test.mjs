@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { avisoDeClase, conLoSuyo, fechaAlCompletar, juntarClaseTerminada, leerClaseTerminada, marcaAlCompletar, nuevosSinHacer, pisoSinRegistrar, planDe, sumadosAlEmpezada, terminoAntes, versionesTerminadas } from "../site/src/lib/clase-terminada.ts";
+import { avisoDeClase, conLoSuyo, conPlanVigente, fechaAlCompletar, juntarClaseTerminada, leerClaseTerminada, marcaAlCompletar, nuevosSinHacer, pisoSinRegistrar, planDe, sumadosAlEmpezada, terminoAntes, versionesTerminadas } from "../site/src/lib/clase-terminada.ts";
 import { marcasRecuperadas } from "../site/src/lib/combinada.ts";
 import { marcasDeReversiones } from "../site/src/lib/reversiones.ts";
 import { recuperarTerminado } from "../site/src/lib/terminado.ts";
@@ -24,16 +24,18 @@ const conserva = (e, marcas = [], cambios = CAMBIOS) => terminoAntes(cambios, e,
  * Una pestaña de la clase, como la maneja clase.ts: lo guardado y las marcas son del navegador; lo que se completó en la página, de la pestaña.
  * recargar vacía lo último. cambios: los registrados que trae la página; piso: el de una con pasos
  * sin registrar.
+ * publicado: lo que pide el sitio en ese momento, o null si no contesta.
  */
 function pestaña(nav, pasos, version = "1.0.0", cambios = [], piso = undefined) {
   let aca = new Set();
   return {
-    completar(paso, fecha) {
+    completar(paso, fecha, publicado = null) {
       const antes = [...nav.e.completos];
       if (antes.includes(paso)) return this;
       nav.e.completos.push(paso); nav.e.fechas[paso] ??= fechaAlCompletar(cambios, new Date(fecha), piso); aca.add(paso);
       const m = marcaAlCompletar(pasos, version, paso, antes, aca, fecha);
       if (m) nav.marcas = juntarClaseTerminada(nav.marcas, [m]);
+      if (m) nav.marcas = conPlanVigente(nav.marcas, m, publicado && { "base/t/10": planDe(publicado) }, "base/t/10") ?? nav.marcas;
       return this;
     },
     recargar() { aca = new Set(); return this; },
@@ -147,6 +149,73 @@ test("con el reloj atrasado, hacer un paso nuevo no le saca la clase a quien la 
   assert.ok(!conserva(mixto.e, mixto.marcas), "no la había terminado");
   // Con el reloj bien, la fecha es la del reloj. Con dos cambios en la página, el piso es el último. Sin cambios, no se toca.
   assert.deepEqual([[CAMBIOS, DESPUES], [DOS, DESPUES], [[], ANTES]].map(([c, f]) => fechaAlCompletar(c, new Date(f))), [DESPUES, OTRO, ANTES]);
+});
+
+test("terminarla mientras el sitio todavía publica ese plan vale, sin mirar el reloj ni dónde se hizo cada paso", () => {
+  const LEJOS = en(CORTE, 5 * 86_400_000), SUBIDA = en(CORTE, 120_000), previos = VIEJOS.slice(0, 3);
+  /** previos: lo que ya estaba hecho; después, en una pestaña de antes, el resto. publicado: lo que contesta el sitio al completar el último. */
+  const termina = (fechas, publicado, cuando = SUBIDA) => {
+    const nav = navegador(fechas), p = pestaña(nav, VIEJOS);
+    for (const x of VIEJOS.filter((x) => !(x in fechas))) p.completar(x, cuando, publicado);
+    return nav;
+  };
+  const dice = (n) => conserva(n.e, n.marcas);
+  for (const [caso, nav, vale] of [
+    ["reloj adelantado, en dos páginas, sin respuesta", termina(con(previos, LEJOS), null, LEJOS), false],
+    ["reloj adelantado, en una sola página", termina({}, null, LEJOS), true],
+    ["reloj adelantado, en dos páginas, con el plan vigente", termina(con(previos, LEJOS), VIEJOS, LEJOS), true],
+    ["dos dispositivos durante la subida, sin respuesta", termina({ previa: ANTES, ...con(["lectura", "chequeo"], SUBIDA) }, null), false],
+    ["dos dispositivos durante la subida, con el plan vigente", termina({ previa: ANTES, ...con(["lectura", "chequeo"], SUBIDA) }, VIEJOS), true],
+    ["una pestaña vieja que hizo todo lo de después", termina(con(["previa"], ANTES), TODOS), true],
+    ["una pestaña vieja y un paso hecho en otra parte", termina({ previa: ANTES, lectura: ANTES, chequeo: SUBIDA }, TODOS), false],
+    ["todos hechos y ninguna marca", navegador({ ...con(previos, ANTES), entrega: SUBIDA }), false],
+  ]) assert.equal(dice(nav), vale, caso);
+  // El último sin respuesta: no alcanza con que los demás se hayan hecho con ese plan publicado, porque se pregunta solo al terminar.
+  const nav = navegador(con(["previa"], SUBIDA)), p = pestaña(nav, VIEJOS).completar("lectura", SUBIDA, VIEJOS).completar("chequeo", SUBIDA, VIEJOS);
+  assert.deepEqual(nav.marcas, []);
+  p.completar("entrega", SUBIDA);
+  assert.ok(!dice(nav));
+  // Reloj atrasado: consta, aunque un paso nuevo figure hecho antes de que existiera.
+  const atrasado = termina(con(previos, SUBIDA), VIEJOS);
+  Object.assign(atrasado.e.fechas, { "lectura-2": ANTES });
+  atrasado.e.completos.push("lectura-2");
+  assert.ok(dice(atrasado));
+  assert.deepEqual(nuevosSinHacer(CAMBIOS, atrasado.e), ["chequeo-2"], "el otro nuevo no se da por hecho");
+  // Viaja: vale también en el otro dispositivo, que tenía una parte.
+  const a = navegador(con(previos.slice(0, 2), SUBIDA)), b = navegador();
+  sincronizar(a, b);
+  pestaña(b, VIEJOS).completar("chequeo", SUBIDA, VIEJOS).completar("entrega", SUBIDA, VIEJOS);
+  sincronizar(a, b);
+  assert.ok(dice(a) && dice(b));
+  // Le falta un paso de los de antes: la marca no lo reemplaza.
+  a.e.completos = a.e.completos.filter((x) => x !== "previa");
+  assert.ok(!dice(a));
+});
+
+test("un plan mixto no se acredita, salvo que se vuelva al de antes y se termine ahí", () => {
+  // Con el de hoy publicado hizo en la página nueva uno de los de antes. Le falta el último.
+  const empezar = () => { const nav = navegador(con(["previa", "lectura"], ANTES)); pestaña(nav, TODOS, "1.1.0", CAMBIOS).completar("lectura-2", DESPUES, TODOS).completar("chequeo-2", DESPUES, TODOS).completar("chequeo", DESPUES, TODOS); nav.e.completos = nav.e.completos.filter((x) => x !== "chequeo-2"); return nav; };
+  for (const [caso, publicado, vale] of [["en una pestaña vieja", TODOS, false], ["en una pestaña vieja, sin respuesta", null, false], ["con el plan de antes publicado de nuevo", VIEJOS, true]]) {
+    const nav = empezar();
+    pestaña(nav, VIEJOS).completar("entrega", en(DESPUES, 1000), publicado);
+    assert.equal(conserva(nav.e, nav.marcas), vale, caso);
+    assert.deepEqual(nuevosSinHacer(CAMBIOS, nav.e), ["chequeo-2"], `${caso}: los nuevos que no hizo siguen pendientes`);
+  }
+});
+
+test("cuándo se confirma que el plan era el vigente", () => {
+  const m = { fecha: ANTES, version: "1.0.0", plan: planDe(VIEJOS), aca: ["entrega"] }, otra = { ...m, aca: ["chequeo", "entrega"] }, bien = { "base/t/10": m.plan };
+  assert.deepEqual(conPlanVigente([otra, m], m, bien, "base/t/10"), [otra, { ...m, vigente: true }], "solo esa marca");
+  assert.equal(conPlanVigente([], m, bien, "base/t/10"), null, "se borró el avance mientras contestaba");
+  for (const x of [null, undefined, "x", 3, [], {}, { "base/t/10": planDe(TODOS) }, { "base/t/10": null }, { "base/t/11": m.plan }]) assert.equal(conPlanVigente([m], m, x, "base/t/10"), null, JSON.stringify(x));
+  assert.equal(conPlanVigente([m], m, bien, "toString"), null);
+  // Vale para ese plan y no para otro, aunque los pasos de los dos estén hechos.
+  const [ab, ac] = [["a", "b"], ["a", "c"]], otroPlan = { fecha: DESPUES, version: "1.0.0", aca: ["a"], vigente: true };
+  for (const [pasos, vale] of [[ac, false], [ab, true]]) assert.equal(conserva(hecho(con(["a", "b", "c"], DESPUES)), [{ ...otroPlan, plan: planDe(pasos) }], [{ armado: CORTE, pasos: ab, nuevos: ["d"] }]), vale);
+  // Se guarda y se junta sin perderlo, gane la que gane.
+  const v = { ...m, vigente: true }, tarde = { ...m, fecha: DESPUES };
+  assert.deepEqual(leerClaseTerminada({ marcas: [v, { ...otra, vigente: "sí" }] }), [v, otra]);
+  for (const [x, y, esperada] of [[v, tarde, v], [m, { ...tarde, vigente: true }, v], [m, tarde, m]]) assert.deepEqual([juntarClaseTerminada([x], [y]), juntarClaseTerminada([y], [x])], [[esperada], [esperada]]);
 });
 
 test("con el reloj atrasado, un paso nuevo hecho antes de que se registre su cambio tampoco le saca la clase, ni la regala", () => {

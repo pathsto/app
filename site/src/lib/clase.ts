@@ -9,7 +9,7 @@
 // El progreso va por carrera (o base, en una materia común), id de clase, de paso y de pregunta, que son los mismos en todos los idiomas: cambiar de idioma no lo pierde.
 import { claveLocal as claveDeClase } from "./local";
 import { avisoDeClase, fechaAlCompletar, marcaAlCompletar, terminoAntes } from "./clase-terminada";
-import { cambiosDe, guardarClaseTerminada, marcasDeClase, tramoSuyo } from "./clase-suya";
+import { cambiosDe, confirmarPlan, guardarClaseTerminada, marcasDeClase, tramoSuyo } from "./clase-suya";
 import { leerEstadoLocal } from "./avance";
 import type { TramoConEvaluacion } from "./combinada";
 import { guardarTerminado } from "./terminado";
@@ -124,7 +124,10 @@ export async function iniciarClase(raiz: HTMLElement) {
       estado.fechas[paso] ??= fechaAlCompletar(cambios, new Date(), raiz.dataset.piso);
       guardarLocal();
       const marca = marcaAlCompletar(pasos.map((li) => li.dataset.paso!), raiz.dataset.version!, paso, antes, aca, new Date().toISOString());
-      if (marca) guardarClaseTerminada(carrera, clase, marca, raiz.dataset.antes);
+      if (marca) {
+        guardarClaseTerminada(carrera, clase, marca, raiz.dataset.antes);
+        void confirmarPlan(carrera, clase, marca, raiz.dataset.antes);
+      }
       guardarTramo();
       // El primer paso completo de una clase ya es un logro (avisos.ts): una clase puede llevar días. La pregunta previa
       // no: contestar lo que uno cree antes de leer todavía no es aprender, y no saca la pregunta del alias.

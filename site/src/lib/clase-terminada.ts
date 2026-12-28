@@ -3,6 +3,8 @@
 //   - cada paso de entonces tiene fecha estrictamente anterior al corte, que es cuando se armó el primer sitio con los pasos nuevos, o
 //   - una página que todavía mostraba el plan de entonces vio completar el último paso, también si fue después del corte. Cada paso sin una
 //     fecha de antes tiene que haberse completado en esa misma página: no cuenta el que llegó de otro dispositivo o de otra pestaña.
+//   - o el sitio publicado todavía pedía los pasos de entonces cuando completó el último, y ya tenía hechos todos los demás, los haya hecho
+//     donde los haya hecho. No depende del reloj del dispositivo: la página se lo pregunta al sitio en ese momento.
 // Lo segundo lo dice una marca que la página de la clase guarda al terminarla, en gufa:<ámbito>:<clase>/terminada. No se escribe por
 // abrirla, por sincronizar, por repasar ni por contar pasos. Va en una clave propia para que una versión vieja del sitio no la borre.
 // Sin el sitio, así se prueba con node --test (tools/clase-terminada.test.mjs).
@@ -18,7 +20,7 @@ export interface MarcaDeClase {
   plan: string;
   /** Los pasos que se completaron en esa página, desde que se abrió. */
   aca: string[];
-  /** Al completar el último, el sitio publicado todavía pedía estos pasos. Acá solo se conserva: lo escribe y lo usa una versión posterior. */
+  /** Al completar el último, el sitio publicado todavía pedía estos pasos (conPlanVigente). */
   vigente?: true;
 }
 
@@ -76,6 +78,15 @@ export function marcaAlCompletar(pasos: string[], version: string, paso: string,
 }
 
 /**
+ * Las marcas, con esa confirmada, o null si no corresponde. planes: lo que contestó el sitio publicado, qué plan pide cada clase (planes.json).
+ * Se confirma solo una marca que sigue guardada: si mientras tanto se borró el avance de este navegador, no vuelve.
+ */
+export function conPlanVigente(marcas: MarcaDeClase[], marca: MarcaDeClase, planes: unknown, clase: string): MarcaDeClase[] | null {
+  const esta = (m: MarcaDeClase) => m.plan === marca.plan && m.aca.join() === marca.aca.join();
+  return (planes as Record<string, unknown> | null | undefined)?.[clase] === marca.plan && marcas.some(esta) ? marcas.map((m) => (esta(m) ? { ...m, vigente: true } : m)) : null;
+}
+
+/**
  * La fecha de un paso que se completa ahora. Una página que trae cambios registrados se armó después del último: si el reloj dice antes, está
  * atrasado, y va la del último. Así un paso nuevo no hace dudar de las demás fechas, y uno de antes no parece hecho antes del cambio. piso: el de
  * una página con pasos que todavía no están en el registro (pisoSinRegistrar).
@@ -102,7 +113,7 @@ export function versionesTerminadas(cambios: Ampliacion[], e: Hecho, marcas: Mar
   return cambios.filter((c) => {
     if (!c.pasos.length || !c.pasos.every(hecho)) return false;
     const consta = (id: string) => reloj && deAntes(id, c.armado), plan = planDe(c.pasos);
-    return c.pasos.every(consta) || marcas.some((m) => m.plan === plan && c.pasos.every((id) => consta(id) || m.aca.includes(id)));
+    return c.pasos.every(consta) || marcas.some((m) => m.plan === plan && (m.vigente || c.pasos.every((id) => consta(id) || m.aca.includes(id))));
   });
 }
 

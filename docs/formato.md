@@ -176,6 +176,7 @@ Para revisar un camino como si estuviera prendido, sin tocar `caminos.json`: `no
 **Un tramo aprobado sigue aprobado.** Un tramo sin evaluación se aprueba al terminar las clases que pide: las esenciales o, con los niveles apagados, todas. Apenas pasa, el navegador lo guarda en `gufa:<camino>:<tramo>/terminado` (`site/src/lib/terminado.ts`): `{ marcas: [{ fecha, clases, programa }] }`, con las clases que pedía y todas las del programa.
 
 - Uno con evaluación de solo algunas clases tiene su propia marca, que también se conserva al apagar los niveles: ver [El aprobado combinado](evaluacion.md#el-aprobado-combinado).
+- Las dos las escribe una página con los niveles prendidos. Si no llegó a hacerlo, ver [Apagar los niveles de un camino](#apagar-los-niveles-de-un-camino).
 - Desde ahí queda aprobado, y lo que habilita también, si se apagan o se prenden los niveles, si se suma una clase o una evaluación, o si una para profundizar pasa a ser esencial.
 - Lo guarda la página de la clase al completar el último paso. También el camino y Mi avance al abrirse, por si las clases se terminaron en dos dispositivos o antes de que existiera la marca. Si el programa cambió antes de eso, no hay marca y la clase nueva falta, salvo que el cambio esté registrado.
 - **Una marca guardada no se retira**, tampoco la de una pestaña que quedó abierta con la página vieja y terminó después de un cambio: el reloj de un dispositivo no demuestra que sea de después. Vale por las clases que nombra. Lo que se sumó no se da por hecho.
@@ -250,6 +251,80 @@ Una frase como «Si hacés solo lo esencial, usá el caso A» no tiene sentido c
 Con los niveles prendidos llevan la etiqueta «Para profundizar», como las clases; si son todos, va una sola, en el desafío y en la lista de la página del tramo. Apagados, no se ve nada. El validador pide que existan y no se repitan. Uno que es para profundizar solo en parte no se nombra: lo explica la consigna. En `desafio.en.json` no va.
 
 Lo prueban `tools/marcas.test.mjs` y `tools/probar-instrucciones.mjs`.
+
+### Apagar los niveles de un camino
+
+Con los niveles apagados vuelven a pedirse las clases para profundizar. Quien tenía el tramo aprobado lo conserva por su marca. Pero la marca la escribe una página con los niveles prendidos: quien cumplió todo entre dos dispositivos y los juntó después de que se apagaron no la tiene. **Cada vez que se apagan los niveles de un camino hay que registrarlo**, para que pueda recuperarla.
+
+`reversiones.json`, en la raíz de esta app, lleva una entrada por cada vez: qué se pedía en cada tramo con los niveles prendidos, de qué commits sale y el corte.
+
+- **El corte es `armado`,** la hora en que se armó el primer sitio publicado con los niveles apagados. No es cuándo se integró el cambio, ni cuándo se bajó el archivo, ni cuándo alguien sincronizó.
+- **Qué hace falta para recuperar.** Todo lo que se pedía, con fecha estrictamente anterior al corte: cada paso de las clases esenciales y, si el tramo tiene una evaluación de solo algunas clases, haberla aprobado. Justo en el corte ya no cuenta. Lo que no tiene fecha, o no dice qué cubría y no se puede saber por su versión, tampoco: no se supone nada.
+- **Lo que se hace después no quita lo de antes.** Un repaso, otro intento o una aprobación posterior no cambian nada. Una marca guardada no se retira.
+- **No da por hecho nada de más.** Las clases que eran para profundizar no figuran como evaluadas ni como terminadas. Una prueba o un caso sueltos siguen valiendo por lo que midieron.
+- **Si se prenden y se apagan varias veces,** cada una tiene su entrada, con lo que se pedía entonces. Alcanza con haber cumplido una.
+- Va por camino: el que no los prendió no gana nada.
+- **No se edita a mano.** Cada entrada lleva una `huella` de lo que dice. El validador da error si algo cambió después de escribirse, o si a una clase del programa le falta decir cómo se pedía.
+- **No se borra.** Quien todavía no abrió el sitio dejaría de recuperar. El validador da error si a una entrada le faltan sus dos `version.json`, si no dice las mismas fechas y los mismos commits que ellos, o si están los archivos y falta la entrada.
+- **Si después cambia el contenido, no se toca.** Cada entrada es una foto de lo que se pedía entonces. Si el camino retira un tramo, o ya no está el camino o la versión de una evaluación, el validador avisa y no corta. Los demás tramos de la entrada siguen recuperando. Sin la versión con la que se aprobaba, solo cuenta una aprobación que haya quedado guardada.
+
+#### Los dos version.json
+
+El registro sale de dos archivos que sirvió el sitio, y **hay que empezar a guardarlos antes de apagar**, porque cada armado reemplaza al anterior:
+
+| Archivo | Cuál es | Para qué |
+|---|---|---|
+| `prendido.json` | El del último armado publicado con los niveles prendidos | Dice en qué commits leer lo que se pedía |
+| `apagado.json` | El del primer armado publicado sin ellos | Su `armado` es el corte |
+
+1. **Antes de integrar el cambio que los apaga,** empezá a bajar `https://pathsto.org/version.json` cada 15 segundos, y dejalo andando. Guarda un archivo por cada armado, con su fecha en el nombre:
+
+   ```bash
+   mkdir -p ~/version-json && cd ~/version-json
+   while true; do
+     curl -fsS https://pathsto.org/version.json -o ahora.json && cp ahora.json "$(node -p 'JSON.parse(fs.readFileSync("ahora.json")).armado.replaceAll(":", "-")').json"
+     sleep 15
+   done
+   ```
+
+2. **Integrá el cambio y esperá a que se publique.** El primero sin los niveles es el primer archivo cuyo `app` es el commit que los apaga, o uno posterior. El anterior, por fecha, es el último con los niveles prendidos. Un cambio de contenido también arma el sitio, así que puede haber varios: no alcanza con tomar el último que haya.
+3. **Comprobá que no falte ninguno en el medio.** En Cloudflare, **Workers & Pages** → `pathsto` → **Deployments** → **View build history**, mirá los armados que terminaron bien desde que se integró el cambio. El primero tiene que ser el de tu archivo. Si se cortó la bajada, o si no podés asegurar que ese fue el primero, no se registra.
+4. **Guardá los dos en esta app,** en `reversiones/<camino>/<fecha del corte>/`, con los nombres de la tabla y sin cambiarles nada. Solo dicen commits y una fecha, que ya son públicos. Quedan como prueba de dónde salió la entrada.
+5. **Escribí la entrada.** Los clones de `caminos.json` y el de esta app tienen que tener los commits que dicen los archivos (`git fetch`):
+
+   ```bash
+   node tools/reversion.mjs --camino un_camino --antes reversiones/un_camino/2027-03-01/prendido.json --publicado reversiones/un_camino/2027-03-01/apagado.json
+   ```
+
+6. **Los dos archivos y `reversiones.json` van en el mismo PR,** que cuenta cómo se comprobó el paso 3 y qué dio `--comprobar` (más abajo). Desde que se publica, quien había cumplido recupera el tramo al abrir el sitio, así que no hay apuro: lo urgente es guardar los archivos.
+
+La herramienta lee de Git lo que se pedía, en los commits que dice el primer archivo, sin tocar los clones. Comprueba en el `caminos.json` de cada commit de la app que los niveles estaban prendidos en uno y apagados en el otro. Registra solo los tramos en los que apagar hace pedir más, y avisa si alguno pedía clases sin publicar, que nadie pudo terminar.
+
+No puede comprobar que el segundo haya sido el primer armado publicado. Con los commits de `caminos.json` entre los dos avisa si los niveles se apagaron más de una vez, o si el sitio se armó más de una hora después de que se apagaron en el repo. Si avisa, revisá los archivos. Si no avisa, eso tampoco prueba que estén bien.
+
+Si los niveles ya se apagaron y falta alguno de los dos archivos, no se inventa la fecha ni se usa la de otro armado: no se registra. Quien tiene la marca guardada conserva el tramo igual.
+
+Límites: la fecha de un paso o de un intento es la del dispositivo. Con un reloj atrasado puede entrar algo hecho después del corte; con uno adelantado, quien cumplió antes puede no recuperar. Y lo que alguien termina entre `armado` y la publicación, unos minutos, en dos dispositivos y sin que quede la marca, no se recupera.
+
+#### Revisar el registro
+
+En la revisión de cada PR que toque `reversiones.json` o la carpeta `reversiones/`, con los clones y esta app al día (`git fetch`):
+
+```bash
+node tools/reversion.mjs --comprobar
+```
+
+Vuelve a leer de Git, en los commits que dice cada entrada, lo que pedía cada tramo y si los niveles estaban prendidos y después apagados. No escribe nada. Sirve para una entrada nueva: es lo único que nota si lo que dice no es lo que se pedía.
+
+Se corre a mano, y no en el CI, porque necesita la historia de los repos de contenido. Si falta un clon o un commit, da error: no da por buena una entrada que no pudo leer. Para un camino retirado hace falta su clon en la carpeta que decía `caminos.json` cuando se apagó.
+
+**Lo ya publicado lo cuida el CI,** en cada PR y al integrarlo, con `node tools/reversion.mjs --publicadas`. Compara con `main` de antes del cambio, y corta si falta o cambió alguna entrada, o alguno de sus `version.json`. Así se nota una entrada editada con la huella calculada de nuevo, un corte movido también en `apagado.json`, o una borrada junto con sus archivos, que el validador no puede ver. Para eso alcanza con esta app. `--comprobar` también lo mira, contra `origin/main` (con `--contra <commit>`, contra otro).
+
+#### Si un tramo cambia de id
+
+La entrada se queda con el id de antes, y el tramo nuevo no la usa. No hay que cambiarlo en `reversiones.json`: el avance de cada persona también está guardado con el id de antes, así que con el registro solo no alcanzaría. Para la app es un tramo retirado y otro nuevo.
+
+Lo prueban `tools/reversion.test.mjs` y, en el navegador, `tools/probar-activacion.mjs` (`tools/fixtures/reversion.mjs`).
 
 ### La prueba de un tramo con los niveles prendidos
 

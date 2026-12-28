@@ -8,6 +8,7 @@
 // Y un tramo con la evaluación de solo algunas clases, aprobado con los niveles prendidos, sigue aprobado al apagarlos, aunque vuelva a pedir
 // la clase que era para profundizar. Con esa evaluación aprobada, Mi avance dice por separado el estado del tramo, la evaluación y las clases
 // terminadas (site/src/lib/estado-tramo.ts), también al prender y al apagar. Cada intento guarda qué midió (docs/evaluacion.md), y el que no lo dice queda sin dato.
+// Y quien cumplió entre dos dispositivos y los juntó después de que se apagaron lo recupera, si todo es de antes (tools/fixtures/reversion.mjs).
 // Además, un camino con un tramo optativo y otro recomendado (con_niveles): no frenan a nadie, tampoco por medio de otro, y el proyecto
 // final no los pide (tools/fixtures/optativos.mjs). Apagado, el sitio es igual con el campo y sin él.
 // No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan.
@@ -22,6 +23,7 @@ import { chromium, webkit } from "playwright";
 import { raiz } from "./carrera.mjs";
 import { extraer, huellaJson } from "./idiomas.mjs";
 import { apiFalsa } from "./fixtures/api-falsa.mjs";
+import { escribirRegistro, probarReversion } from "./fixtures/reversion.mjs";
 import { caminoConOptativos, probarOptativos } from "./fixtures/optativos.mjs";
 
 const tools = import.meta.dirname;
@@ -55,6 +57,9 @@ const VERSIONES = {
   "evaluacion-algunas-con": { comun: [E, E, P, E], prendido: true, evaluacion: { clases: [1, 2] } },
   "parcial-con": { comun: [E, E, P, E, `${P} sin publicar`], prendido: true, evaluacion: PARCIAL },
   "parcial-sin": { comun: [E, E, P, E, `${P} sin publicar`], evaluacion: PARCIAL },
+  // Los mismos sin niveles, con el apagado anotado en reversiones.json.
+  revertida: { comun: ANTES, revertida: "sinEvaluacion" },
+  "parcial-revertida": { comun: [E, E, P, E, `${P} sin publicar`], evaluacion: PARCIAL, revertida: "parcial" },
   // Con la evaluación de la 1 y la 2, las demás clases todas publicadas, y la esencial sin publicar.
   "publicadas-con": { comun: [E, E, P, E], prendido: true, evaluacion: PARCIAL },
   "publicadas-sin": { comun: [E, E, P, E], evaluacion: PARCIAL },
@@ -118,9 +123,9 @@ const dir = armados ? resolve(armados) : tmp;
 let srv;
 try {
   if (tmp) {
-    for (const [cual, { comun, prendido, evaluacion, objetivo, registrada }] of Object.entries(VERSIONES)) {
+    for (const [cual, { comun, prendido, evaluacion, objetivo, registrada, revertida }] of Object.entries(VERSIONES)) {
       const { base, caminos } = contenido(join(tmp, "contenido", cual), comun, evaluacion, objetivo);
-      const env = { ...process.env, CAMINOS: caminos.join(), BASES: base, CAPSULAS: "", ATAJOS: "", NIVELES_DE_PRUEBA: prendido ? caminos[0] : "", PROGRAMAS_HISTORICOS: join(dir, "programas.json"), TRAMOS_TERMINADOS: join(dir, "terminados.json") };
+      const env = { ...process.env, CAMINOS: caminos.join(), BASES: base, CAPSULAS: "", ATAJOS: "", NIVELES_DE_PRUEBA: prendido ? caminos[0] : "", PROGRAMAS_HISTORICOS: join(dir, "programas.json"), TRAMOS_TERMINADOS: join(dir, "terminados.json"), REVERSIONES: escribirRegistro(join(dir, "registros", cual), revertida, PASOS) };
       writeFileSync(env.TRAMOS_TERMINADOS, JSON.stringify(REGISTROS[registrada] ?? {}));
       // La evaluación de solo algunas clases, como si ya estuviera publicada: sin eso, pediría su mapa de versiones.
       writeFileSync(env.PROGRAMAS_HISTORICOS, JSON.stringify(evaluacion?.clases ? { publicadas: { "comunes-ficticias/comun": evaluacion.clases } } : {}));
@@ -731,7 +736,9 @@ async function probar(navegador, base, pre, width, caso) {
     await abrirLista(Q);
     await escribir(Q, [1]);
     assert.match(await guardar(Q, "A", 1), SIN_DATO, `${caso}: restaurado de antes`);
+    const deG = await guardado(G);
     for (const p of [G, N, Q]) await p.context().close();
+    await probarReversion({ caso, abrir, ir, version, guardado, queda, pasosIds: PASOS, ambito: AMBITO, deG });
     return [[INTENTOS, deAntes], [EVALUACION, prueba]];
   }
 }

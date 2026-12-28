@@ -223,6 +223,22 @@ export function marcasConVersiones(r: ReglaEvaluacion, vf: Intento[], intentos: 
   });
 }
 
+/**
+ * Las que se suman en un tramo cuya evaluación dijo cubrir más clases de las que cubría (evaluaciones-historicas.json), con los datos de su prueba
+ * tal como están guardados. leido: lo guardado, con lo que cubría de verdad (conAlcance).
+ */
+export function aprobacionesAcotadas(r: ReglaEvaluacion, guardado: { vf: Intento[] }, leido: { vf: Intento[]; intentos: IntentoLista[]; aprobadas: MarcaAprobada[] }, registros: Registros = []): MarcaAprobada[] {
+  const nuevas = (marcasConVersiones(r, leido.vf, leido.intentos, leido.aprobadas, registros, true) ?? []).filter((m) => !leido.aprobadas.includes(m));
+  for (const nueva of nuevas) {
+    const suya = guardado.vf.find((i) => i?.aprobado && i.fecha === nueva.prueba?.fecha);
+    if (nueva.prueba && suya && !Array.isArray(suya.cubre)) {
+      delete nueva.prueba.cubre;
+      if (suya.cubre === "todo") nueva.prueba.cubre = "todo";
+    }
+  }
+  return nuevas;
+}
+
 /** Qué clases medía la prueba de una versión: las que dicen sus criterios o, si no las dicen, las de su evaluación. */
 const clasesDePrueba = (v: Version) => v.prueba?.clases ?? v.clases ?? v.cubria;
 /** Lo que mide la prueba de una versión, para comparar. */

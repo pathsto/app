@@ -7,6 +7,7 @@
 // Sin el sitio, así se prueba con node --test (tools/combinada.test.mjs).
 import { aprobadaEntera, aprobacionQueVale, aprobadaHistorica, faltaParaAprobar, fechaDeAprobacion, textoTramo, usaEvaluacion, type DatosEvaluacion, type MarcaAprobada, type ReglaEvaluacion } from "./aprobacion.ts";
 import { loQuePide, soloProfundizar, type TramoDelPlan } from "./terminado.ts";
+import type { Reversion } from "./reversiones.ts";
 import type { T } from "./traductor.ts";
 
 export interface MarcaCombinada {
@@ -47,7 +48,7 @@ export interface ProgramaHistorico {
 }
 
 /** Un tramo del plan, con lo que hace falta para esto. */
-export type TramoConEvaluacion = TramoDelPlan & { evaluacion?: ReglaEvaluacion; anteriores?: ProgramaHistorico[] };
+export type TramoConEvaluacion = TramoDelPlan & { evaluacion?: ReglaEvaluacion; anteriores?: ProgramaHistorico[]; revertidas?: Reversion[] };
 
 /** Lo guardado de una clase: sus pasos completos y cuándo (EstadoLocal en avance.ts). */
 export type LeerClase = (ambito: string, clase: string) => { completos: string[]; fechas: Record<string, string> } | null | undefined;
@@ -91,7 +92,7 @@ const sinPreguntarHoy = (m: TramoConEvaluacion) => (soloProfundizar(m) ? [] : (m
  * clase puede haber cambiado después. Si no lo dice, no se preguntaron las de sinDato. Son optativas solo las que hoy el tramo no pide:
  * si las pide, haber aprobado sin que se pregunten no lo conserva cuando se le suma algo.
  */
-const loEvaluado = (m: TramoConEvaluacion, cubria: number[], aprobada: MarcaAprobada | undefined, sinDato: number[]): Pick<MarcaCombinada, "evaluadas" | "optativas" | "cubria"> => {
+export const loEvaluado = (m: TramoConEvaluacion, cubria: number[], aprobada: MarcaAprobada | undefined, sinDato: number[]): Pick<MarcaCombinada, "evaluadas" | "optativas" | "cubria"> => {
   const midio = aprobada?.prueba?.midio, sin = ordenados(cubria.filter((n) => (midio && !midio.niveles ? false : midio?.clases ? !midio.clases.includes(n) : sinDato.includes(n))));
   const optativas = sin.filter((n) => m.profundizar?.includes(n));
   return { evaluadas: ordenados(cubria.filter((n) => !sin.includes(n))), ...(optativas.length ? { optativas } : {}), ...(sin.length ? { cubria: ordenados(cubria) } : {}) };
@@ -263,8 +264,11 @@ export function guardarCombinada(camino: string, m: TramoConEvaluacion, leer: Le
   const hoy = marcaDeHoy(m, leer, datos), deEsencial = hoy && (conOptativas(m, hoy) ?? (hoy.cubria && hoy));
   const marcas = [...(hoy ? [hoy] : []), ...marcasRecuperadas(m, leer, datos)];
   guardarEn(claveCombinada(camino, m.id), marcas.filter((x) => !x.cubria));
-  guardarEn(claveEsencial(camino, m.id), [...(deEsencial ? [deEsencial] : []), ...marcas.filter((x) => x.cubria && x !== hoy)]);
+  guardarEsenciales(camino, m.id, [...(deEsencial ? [deEsencial] : []), ...marcas.filter((x) => x.cubria && x !== hoy)]);
 }
+
+/** Guarda marcas que dicen qué era para profundizar: las de hoy o las recuperadas (reversiones.ts). Las guardadas no se retiran. */
+export const guardarEsenciales = (camino: string, tramo: string, marcas: MarcaCombinada[]): void => guardarEn(claveEsencial(camino, tramo), marcas);
 
 function guardarEn(clave: string, marcas: MarcaCombinada[]): void {
   const ya = leerLocal(clave), nuevas = marcas.filter((x) => !ya.some((y) => de(x) === de(y) && ms(y.fecha) <= ms(x.fecha)));

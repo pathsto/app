@@ -4724,9 +4724,19 @@ async function probarDecision(page) {
   await radios.nth(1).check();
   await assertTexto(caja.locator(".gufa-decision-elegida"), /\S/);
   assert.deepEqual(await leer(), { respuesta: "1", correcta: null });
-  // La opción elegida se repite como texto: si dice «<b>», se lee «<b>».
-  const elegida = await caja.locator(".gufa-decision-elegida").evaluate((el) => ({ texto: el.textContent, opcion: document.querySelectorAll("#decision input[name=decision]")[1].parentElement.textContent.trim(), etiquetas: el.children.length }));
-  assert.ok(elegida.texto.includes(elegida.opcion) && elegida.etiquetas === 0, `la tarjeta no repite la opción como está escrita: ${JSON.stringify(elegida)}`);
+  // La opción elegida se repite como se ve en la tarjeta: si dice «<b>», se lee «<b>», y una fórmula sale una sola vez.
+  const repetida = (donde, k) => donde.evaluate((el, k) => {
+    const opcion = document.querySelectorAll("#decision input[name=decision]")[k].parentElement.querySelector("span");
+    return { igual: el.innerHTML.includes(opcion.innerHTML), formulas: [el, opcion].map((x) => x.querySelectorAll(".katex").length), sueltas: el.querySelectorAll("b, img, button").length, html: el.innerHTML.slice(0, 300) };
+  }, k);
+  const elegida = await repetida(caja.locator(".gufa-decision-elegida"), 1);
+  assert.ok(elegida.igual && elegida.formulas[0] === elegida.formulas[1] && elegida.sueltas === 0, `la tarjeta no repite la opción como está escrita: ${JSON.stringify(elegida)}`);
+  // La del ejemplo tiene a propósito HTML en el enunciado y en una opción, y una fórmula en esa opción.
+  const delEjemplo = /\/ejemplo\/tramos\/contar\/01\//.test(page.url());
+  if (delEjemplo) {
+    assert.equal(elegida.formulas[0], 1);
+    assert.match(await caja.locator(".gufa-decision-enunciado").textContent(), /<b>\w+<\/b>/, "el HTML del enunciado se lee como está escrito");
+  }
 
   // Al volver sigue marcada, y se puede cambiar mientras no se respondió el chequeo.
   await page.reload({ waitUntil: "load" });
@@ -4752,6 +4762,7 @@ async function probarDecision(page) {
   const t = JSON.parse(readFileSync(join(raizRepo, `site/src/textos/${new URL(page.url()).pathname.startsWith("/en/") ? "en" : "es"}.json`), "utf8")).decision;
   const esperado = correcta === "0" ? t.bienBien : t.malBien;
   assert.equal(await antes.textContent(), esperado.replace("{opcion}", await radios.nth(0).evaluate((r) => r.parentElement.textContent.trim())), "el chequeo no dice si lo elegido antes era la correcta");
+  assert.ok((await repetida(antes, 0)).igual, "el chequeo repite la opción con su formato");
 
   // Mi avance la muestra entre las decisiones tomadas, ya comparada, con un link a la clase; y la clase, para seguir.
   const ruta = new URL(page.url()).pathname;
@@ -4759,6 +4770,7 @@ async function probarDecision(page) {
   const tarjeta = page.locator(`[data-decisiones-lista] a[href="${ruta}#decision"]`);
   await tarjeta.waitFor({ state: "attached", timeout: 5000 });
   assert.equal(await tarjeta.locator("xpath=ancestor::li").locator(".num.ok").count(), 1, "ya comparada en su chequeo, y bien respondida después");
+  if (delEjemplo) assert.match(await tarjeta.textContent(), /<b>\w+<\/b>/, "en Mi avance, el HTML del enunciado se lee como está escrito");
   await assertTexto(page.locator("#avance-seguir-texto"), /\S/);
   return `decisión ${id}, también en Mi avance`;
 }

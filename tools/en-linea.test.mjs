@@ -38,6 +38,17 @@ test("lo que no es formato queda igual", () => {
   for (const x of ["maxmem=256*1024*1024; sin eso", "2**3**2", "la carpeta __pycache__ y mi_archivo_dos", "de $5 a $10", "E \\ (S ∩ C)", "una ` suelta", "~/a y ~/b"]) assert.equal(leer(enLinea(x)), x);
 });
 
+test("las barras, las entidades y las tildes quedan como están escritas", () => {
+  for (const x of ["C:\\*.txt y *.md", "\\*no\\*", "a \\< b", "&#39; &#60;b&#62; &#x27; &quot;", "**a \\* &#39;**", "[a \\* &#39;](x)", "de ~5 a ~8", "uno\\\ndos"]) {
+    const visto = x.replace(/^\*\*|\*\*$|^\[|\]\(x\)$/g, "");
+    assert.equal(leer(enLinea(x)), visto);
+    assert.equal(sinFormato(x), visto);
+  }
+  assert.equal(enLinea("`&#39; \\*`"), "<code>&amp;#39; \\*</code>");
+  // Lo que sigue siendo formato: lo tachado y el signo de pesos que no abre una fórmula.
+  assert.equal(enLinea("~~a~~ \\$5"), "<del>a</del> $5");
+});
+
 test("sin formato se lee lo mismo, sin las marcas", () => {
   assert.equal(sinFormato("Paso con `a < b`, *dos* y [la lista](https://ejemplo.invalid/) <b> &amp;"), "Paso con a < b, dos y la lista <b> &amp;");
   for (const x of ["`eax` 6 y `edi` 2", "**<b>** `&lt;`", "256*1024*1024", "a --b--> `c`"]) assert.equal(sinFormato(x), leer(enLinea(x)));

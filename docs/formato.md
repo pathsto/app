@@ -347,7 +347,7 @@ Los tres textos, las preguntas y `desafio.json` se traducen como el resto ([idio
 
 ## Los textos de un renglón
 
-La pregunta previa, las opciones, los títulos de los pasos, la pista, el «para qué» de un recurso y de la bibliografía, los objetivos y las tres preguntas llevan formato en el renglón: código entre comillas invertidas, *cursiva* y **negrita** con asteriscos, y fórmulas. No llevan HTML ni enlaces, porque muchos van adentro de un botón, un enlace o un título: `<b>`, `<PID>` y `&amp;` se leen como están escritos, y de `[texto](dirección)` queda el texto. Los asteriscos pegados a una palabra o a un número (`256*1024*1024`) y los guiones bajos quedan igual. Es `site/src/lib/en-linea.ts`; lo que se guarda y las huellas de las traducciones salen del texto original.
+La pregunta previa, las opciones, los títulos de los pasos, la pista, el «para qué» de un recurso y de la bibliografía, los objetivos y las tres preguntas llevan formato en el renglón: código entre comillas invertidas, *cursiva* y **negrita** con asteriscos, y fórmulas. No llevan HTML ni enlaces, porque muchos van adentro de un botón, un enlace o un título: `<b>`, `<PID>` y `&amp;` se leen como están escritos, y de `[texto](dirección)` queda el texto. Los asteriscos pegados a una palabra o a un número (`256*1024*1024`) y los guiones bajos quedan igual, y también las barras y las entidades (`C:\*.txt`, `&#39;`), salvo `\$`, que es un signo de pesos. Lo tachado va con dos tildes (`~~así~~`). Es `site/src/lib/en-linea.ts`; lo que se guarda y las huellas de las traducciones salen del texto original.
 
 ## Direcciones viejas
 

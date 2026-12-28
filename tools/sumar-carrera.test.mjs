@@ -206,6 +206,13 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
       for (const o of opciones) assert.doesNotMatch(o, /`|<(?:a|button|input|label|b|img)\b/, "una opción con comillas invertidas o con otro control adentro");
       assert.ok(clase.includes(`data-titulo="${practica} lista.txt"`), "lo que escribe el navegador va sin formato");
     }
+    // El enunciado de «Antes de leer, decidí», que trae a propósito HTML: en su tarjeta y en la portada del tramo.
+    for (const [ruta, dice] of [["", "&lt;b&gt;nada&lt;/b&gt;"], ["en/", "&lt;b&gt;nothing&lt;/b&gt;"]]) {
+      const enunciado = /<h2 id="decision-titulo"[^>]*>([^]*?)<\/h2>/.exec(pagina(`${ruta}ejemplo/tramos/contar/01`))[1];
+      assert.ok(enunciado.includes(dice) && enunciado.includes("<code>uno</code>"), enunciado);
+      const caso = /<span class="gufa-casos-antes">[^]*?<\/p>/.exec(pagina(`${ruta}ejemplo/tramos/contar`))?.[0] ?? "";
+      assert.ok(caso.includes(dice) && caso.includes("<code>uno</code>"), caso);
+    }
     // Un tramo en el formato de antes, sin las tres preguntas, muestra lo que se puede armar: los objetivos de sus clases.
     assert.match(pagina("huerta/tramos/regar"), /data-pregunta="entender"><summary>Al terminar vas a poder<\/summary><ul><li>Estimar cuánta agua lleva una maceta/);
 

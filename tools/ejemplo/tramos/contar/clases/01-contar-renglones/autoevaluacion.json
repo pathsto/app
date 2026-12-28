@@ -3,10 +3,10 @@
     {
       "id": "opcion-uno",
       "tipo": "opcion",
-      "enunciado": "¿Cuántos renglones tiene un archivo con `uno` y `dos`, uno por renglón?",
+      "enunciado": "¿Cuántos renglones tiene un archivo con `uno` y `dos`, uno por renglón y sin <b>nada</b> más?",
       "opciones": [
         "Uno, el de `uno`",
-        "Dos, <b>uno</b> por palabra"
+        "Dos, <b>uno</b> por palabra: $1 + 1$"
       ],
       "correcta": 1,
       "explicacion": "Hay un renglón por palabra, así que son dos."

@@ -10,6 +10,7 @@
 // Solo depende de tools/verdadero-falso.mjs y traductor.ts, así se prueba con node --test (tools/avance.test.mjs).
 import { criterioDe } from "../../../tools/verdadero-falso.mjs";
 import { enLista, type T } from "./traductor.ts";
+import { leerMedida, type Medida } from "./medida.ts";
 import type { AvisoPrueba, Posiciones } from "./versiones.ts";
 
 /** Lo que la materia pide, armado en el build desde materia.json y la lista (ver planConAvance en contenido.ts). */
@@ -94,7 +95,7 @@ export interface MarcaAprobada {
 }
 
 /** Lo que dice de su prueba un intento aprobado del verdadero o falso. Lo que un intento viejo no dice, falta: no se supone. */
-export type Prueba = Pick<Intento, "fecha" | "puntaje" | "total" | "aprueba" | "criterios" | "minimo" | "cubre" | "version">;
+export type Prueba = Pick<Intento, "fecha" | "puntaje" | "total" | "aprueba" | "criterios" | "minimo" | "cubre" | "version" | "midio">;
 
 export interface DatosEvaluacion {
   /** Si aprobó el verdadero o falso alguna vez. */
@@ -300,6 +301,8 @@ export interface Intento {
   minimo?: number;
   /** La versión de la evaluación al rendirlo (versiones.ts). Falta en los de antes. */
   version?: string;
+  /** Si fue con niveles, qué clases evaluó y qué revisión de cada criterio (medida.ts). Falta en los de antes: no se sabe. */
+  midio?: Medida;
 }
 
 const CAMPOS_PRUEBA = ["puntaje", "total", "aprueba", "criterios", "minimo"] as const;
@@ -309,8 +312,8 @@ function pruebaDe(x: unknown): Prueba | undefined {
   if (!x || typeof x !== "object") return undefined;
   const o = x as Record<string, unknown>;
   if (typeof o.fecha !== "string" || !Number.isFinite(Date.parse(o.fecha))) return undefined;
-  const cubre = leerCubre(o.cubre);
-  return { fecha: o.fecha, ...Object.fromEntries(CAMPOS_PRUEBA.flatMap((c) => (Number.isFinite(o[c]) ? [[c, o[c]]] : []))), ...(cubre ? { cubre } : {}), ...(typeof o.version === "string" ? { version: o.version } : {}) } as Prueba;
+  const cubre = leerCubre(o.cubre), midio = leerMedida(o.midio);
+  return { fecha: o.fecha, ...Object.fromEntries(CAMPOS_PRUEBA.flatMap((c) => (Number.isFinite(o[c]) ? [[c, o[c]]] : []))), ...(cubre ? { cubre } : {}), ...(typeof o.version === "string" ? { version: o.version } : {}), ...(midio ? { midio } : {}) } as Prueba;
 }
 
 /**
@@ -337,7 +340,7 @@ export const primerAprobado = (intentos: Intento[]): Intento | undefined => {
 
 /** Los últimos intentos y, si quedó más atrás, el primero aprobado de cada prueba distinta: recortar no puede borrar una aprobación. */
 export function recortarIntentos(intentos: Intento[], n = INTENTOS_VF): Intento[] {
-  const prueba = (i: Intento) => [leerCubre(i?.cubre), i?.total, i?.aprueba, i?.criterios, i?.minimo, i?.version].join("|");
+  const prueba = (i: Intento) => [leerCubre(i?.cubre), i?.total, i?.aprueba, i?.criterios, i?.minimo, i?.version, JSON.stringify(i?.midio)].join("|");
   const quedan = new Set([...new Set(intentos.map(prueba))].map((c) => primerAprobado(intentos.filter((i) => prueba(i) === c))));
   return intentos.filter((i, k) => k >= intentos.length - n || quedan.has(i));
 }

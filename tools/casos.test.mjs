@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { partesDeCasos, estructuraDeLista, idDeTitulo, erroresDeCasos, erroresDeEsenciales } from "./casos.mjs";
+import { partesDeCasos, estructuraDeLista, idDeTitulo, erroresDeCasos, erroresDeEsenciales, erroresDeRevisiones } from "./casos.mjs";
 import { aprobadaAntes, aprobadaEntera, cubriaLoDeHoy, datosDe, diaLocal, faltaParaAprobar, fechaDeAprobacion, intentoSuficiente, juntarMarcas, leerIntento, leerMarcas, marcasNuevas, nivelDeCriterio, parLogrado, primerAprobado, recortarIntentos, usaEvaluacion } from "../site/src/lib/aprobacion.ts";
 import { prepararLista } from "../site/src/lib/evaluacion.ts";
 
@@ -78,6 +78,9 @@ test("erroresDeCasos y erroresDeEsenciales", () => {
   assert.deepEqual(erroresDeEsenciales([1, 2], leer("lista.md")), []);
   assert.deepEqual(erroresDeEsenciales([3], leer("lista.md")), ["el criterio esencial 3 no existe: la lista tiene 2 criterio(s) con casillas"]);
   assert.deepEqual(erroresDeEsenciales([1], null), ["marca criterios esenciales, y la evaluación no tiene lista"]);
+  assert.deepEqual(erroresDeRevisiones({ 2: 3 }, leer("lista.md")), []);
+  assert.deepEqual(erroresDeRevisiones({ 1: 2, 3: 2 }, leer("lista.md")), ["lista_revisiones nombra el criterio 3, que no existe: la lista tiene 2 criterio(s) con casillas"]);
+  assert.deepEqual(erroresDeRevisiones({ 1: 2 }, null), ["dice revisiones en lista_revisiones, y la evaluación no tiene lista"]);
 });
 
 test("prepararLista: con opciones, un campo para la frase de cada casilla y la marca de los criterios esenciales", () => {

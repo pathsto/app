@@ -34,6 +34,7 @@ En `tramo.json`, el campo opcional `evaluacion` dice en qué carpeta del tramo e
 | `lista` | La rúbrica como casillas (`- [ ] …`), para cotejar uno mismo o con otra persona. | Cada casilla con un campo para la frase propia que la prueba. Se guarda por intento (ver abajo). Los criterios esenciales llevan su marca. |
 | `esenciales` | Qué criterios de la lista son esenciales, por su número (desde 1). Si falta, todos. | La marca «esencial» en el título del criterio. Si el título ya dice « · esencial» (o « · essential»), no se repite. |
 | `clases` | **Opcional.** El tramo: los números de las clases del plan que cubre la evaluación, cuando el kit no cubre el tramo entero. Si falta, la cubre entera. | La regla dice «Qué tenés que hacer para aprobar las clases 1 a 7» y, cumplida, «Clases 1 a 7: aprobadas para vos» (ver «Un tramo de clases»). |
+| `lista_revisiones` y `verdadero_falso.criterios[].revision` | **Opcionales.** La revisión de un criterio que cambió de significado (ver [Qué midió cada intento](#qué-midió-cada-intento)). Si falta, es la 1. | No se muestra. |
 | `examinador` | **Opcional.** Un Markdown para pegar como primer mensaje en el chat del asistente propio (sirve cualquiera, también uno gratis). | Al final de la página de la evaluación, como «Un oral de práctica (opcional)», presentado en una línea («Un texto para pegar en tu propio asistente si querés que te tome un oral de práctica. Es opcional y no decide si aprobaste.») y, cerrado debajo, el cuadro de solo lectura con un botón Copiar, sin el frontmatter. No cuenta para aprobar. |
 
 Los links relativos de la lista y de los casos entre sí y al examinador llevan a su sección en la misma página; uno al `README.md` de la carpeta de la evaluación, a la regla de la página (`#regla`), que ya la dice; los demás, al archivo en el repo.
@@ -81,7 +82,7 @@ Un tramo sin verdadero o falso ni casos sigue con la regla de siempre: aprobada 
 **Una vez aprobado, queda.** La primera vez que los intentos cumplen la regla, el navegador guarda cuándo en `gufa:<ámbito>:<tramo>/evaluacion:aprobada`: `{ marcas: [{ fecha, clases?, prueba?, sinCubre? }] }`, con las `clases` de la evaluación si no cubre el tramo entero.
 
 - La fecha sale de los intentos: el día en que se completó lo que faltaba. Si no se puede leer, no se guarda ninguna marca, y cuentan los intentos como siempre.
-- `prueba` es lo que dice el intento aprobado del verdadero o falso: `{ fecha, puntaje, total, aprueba, criterios?, minimo?, cubre? }`. Sirve para saber con qué prueba se aprobó aunque se recorten los intentos. Los intentos de antes no guardaban `criterios` ni `minimo`: los criterios se cuentan de sus respuestas, si siguen guardadas; el mínimo falta. Lo que falta no se supone.
+- `prueba` es lo que dice el intento aprobado del verdadero o falso: `{ fecha, puntaje, total, aprueba, criterios?, minimo?, cubre?, version?, midio? }`. Sirve para saber con qué prueba se aprobó aunque se recorten los intentos. Los intentos de antes no guardaban `criterios` ni `minimo`: los criterios se cuentan de sus respuestas, si siguen guardadas; el mínimo falta. Lo que falta no se supone.
 - Si un intento aprobó, lo dice el intento (`aprobado`). No se vuelve a calcular, aunque la prueba ahora pida otro total u otro mínimo por criterio.
 - Una vez guardada, su fecha no cambia, salvo al juntar dos dispositivos: queda la más vieja.
 - Vale para lo mismo que cubría o menos. Si la evaluación pasa a cubrir más clases, la marca no las da por aprobadas.
@@ -121,7 +122,8 @@ En ese tramo la evaluación tiene que decir siempre `clases`, también cuando se
 Quien aprueba una evaluación que cubre solo algunas clases y termina las demás que pide el tramo lo tiene aprobado. Si después esa evaluación se amplía, conserva el tramo y lo que habilita. No se da por aprobada la evaluación nueva: las páginas dicen qué se evaluó, qué se terminó y que hacer la nueva es opcional (`site/src/lib/combinada.ts`).
 
 - **La marca.** Apenas cumple las dos cosas, el navegador guarda en `gufa:<camino>:<tramo>/combinada` la fecha de lo último que hizo, las clases que cubría la evaluación y las demás que terminó. La escriben la página de la clase, las dos de la evaluación, la del camino y Mi avance. No se escribe si falta terminar una clase, o si una que se pide no está publicada. Las de profundizar no se piden ni se nombran cuando el camino tiene los niveles prendidos: si afuera de la evaluación quedaban solo esas, alcanza con aprobarla. Si no está comprobado qué clases se evaluaron (`sinCubre`), la marca lo dice, y las páginas muestran el tramo aprobado sin nombrarlas.
-- **Cuándo vale.** Solo si la evaluación de hoy cubre alguna clase que la anterior no cubría. Si la evaluación es la misma y se suma una clase al programa, esa clase falta, como siempre. Y si se amplía después, la marca vale solo si tiene todas las clases que se pedían en ese momento. Aprobar la evaluación nueva cambia lo que se muestra y no quita el tramo, aunque hoy falte otra clase; desaprobarla no cambia nada.
+- **Si se apagan los niveles.** Quien aprobó el tramo con los niveles prendidos no hizo las clases para profundizar que la evaluación no cubría, y sin niveles se vuelven a pedir. Por eso, además de esa marca, se guarda otra en `gufa:<camino>:<tramo>/esencial`, con lo mismo y con esas clases en `optativas`. Vale si hoy se pide alguna de ellas: el tramo sigue aprobado en ese camino, con lo que habilita, y las páginas nombran solo las clases que se evaluaron. Si se suma al programa una clase que no estaba, esa falta, como siempre. Con los niveles apagados no se escribe nunca. Va en otra clave porque una versión vieja del sitio borra los campos que no conoce. Límite: la escribe una página con los niveles prendidos; quien junta lo de dos dispositivos después de que se apagaron, y no la tenía en ninguno, no la recupera.
+- **Cuándo vale la marca combinada.** Solo si la evaluación de hoy cubre alguna clase que la anterior no cubría. Si la evaluación es la misma y se suma una clase al programa, esa clase falta, como siempre. Y si se amplía después, la marca vale solo si tiene todas las clases que se pedían en ese momento. Aprobar la evaluación nueva cambia lo que se muestra y no quita el tramo, aunque hoy falte otra clase; desaprobarla no cambia nada.
 - **Sin la marca.** Si la primera visita es después del cambio, se recupera con lo guardado. Hace falta saber qué se pedía antes (`programas-historicos.json`) y que todo tenga fecha anterior al cambio: la aprobación de esa evaluación y cada paso de cada clase. Un paso sin fecha, o una aprobación que no dice qué cubría, no alcanza.
 - **Una pestaña vieja** que quedó abierta y termina después del cambio guarda la marca con esa fecha, y la marca no vale.
 - Es parte del avance: viaja con la llave y con el respaldo, y de dos iguales queda la más vieja, también si la evidencia de que se cumplió antes llega después.
@@ -130,7 +132,7 @@ Para ampliar una evaluación hay que registrar antes qué se pedía: ver [Amplia
 
 **Límites.** La marca dice clases y no pasos: si una clase ganó un paso antes de ampliar la evaluación, la marca de antes vale igual.
 
-Lo prueban `tools/combinada.test.mjs` y, en el navegador, `tools/probar-combinada.mjs`.
+Lo prueban `tools/combinada.test.mjs` y, en el navegador, `tools/probar-combinada.mjs` y, al apagar los niveles, `tools/probar-activacion.mjs`.
 
 ### Ampliar una evaluación
 
@@ -224,6 +226,18 @@ Lo prueban `tools/consigna.test.mjs` y, en el navegador, `tools/probar-consigna.
 - Mientras se arma, el intento queda como borrador en el navegador (`gufa:<ámbito>:<tramo>/evaluacion:borrador`). «Ya respondí» en un caso deja el borrador como de ese caso, con su confianza. Lo que guardaba la lista de antes (`…/evaluacion:lista`, solo las casillas marcadas) pasa al borrador y se borra.
 - Al guardar, el intento va a `gufa:<ámbito>:<tramo>/evaluacion:intentos` (y, con una llave, viaja cifrado a los otros dispositivos: [llevar-avance.md](llevar-avance.md)). La página muestra el nivel de cada criterio, la confianza anotada y todos los intentos.
 - Al juntar el avance de dos dispositivos, los intentos se unen por `id`, sin duplicar.
+
+## Qué midió cada intento
+
+Cada intento nuevo guarda si el camino tenía los niveles prendidos, qué clases se evaluaron y la revisión de cada criterio (`site/src/lib/medida.ts`). Es un dato: no cambia qué cuenta para aprobar, no suma versión y no se muestra. `cubre` no alcanza para esto: dice qué cubre la evaluación, y con los niveles prendidos no se pregunta por todo.
+
+- **En la prueba** va en `midio`: `{ niveles, clases, criterios }`, por ejemplo `{ "niveles": true, "clases": [5, 14, 15], "criterios": { "vf-ctx": 2 } }`. Las clases son las de las preguntas que podían tocar o, si alguna del criterio no dice la suya, las que nombra el criterio. Si no se saben las de algún criterio, falta `clases`. Una práctica parcial dice solo sus criterios. Pasa también a la `prueba` de la marca aprobada.
+- **En la lista** va en el `id`, antes de la huella del caso y de la versión, porque una versión vieja del sitio descarta los campos que no conoce de esos intentos. `~ms5.14-15r1.1.2` es: con niveles (`s`; sin niveles, `n`), las clases 5, 14 y 15, y los criterios 1 y 2 en su primera revisión y el 3 en la segunda. Las clases son las que cubre la evaluación, sin las de profundizar si el camino tiene los niveles prendidos.
+- **La revisión** distingue un criterio que pasó a evaluar otra cosa, aunque sea de las mismas clases. La sube el contenido: `"revision": 2` en el criterio de la prueba y `"lista_revisiones": { "3": 2 }` en la evaluación, con el número del criterio en la lista. No se sube por corregir la redacción. Son números, así que en `tramo.en.json` no van.
+- **Un intento que no lo dice queda sin dato.** No se deduce de la fecha, de la versión ni de lo que cubría: no se sabe si fue con niveles ni sin ellos (`queMidio` devuelve `undefined`).
+- **Un borrador** guarda qué medía la evaluación en cada página que lo cambió. Si todas medían lo mismo, y es lo que mide la de hoy, el intento lo dice. Si se empezó con otra, lo cambió una pestaña de una versión vieja o es de antes de que existiera este dato, el intento queda sin dato. Borrar todo a mano y escribir otra vez es empezar de nuevo.
+
+Lo prueban `tools/medida.test.mjs`, `tools/borrador.test.mjs` y, en el navegador, `tools/probar-activacion.mjs`.
 
 ## Qué cuenta si la evaluación cambió
 

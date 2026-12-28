@@ -19,6 +19,7 @@ import {
   nombreDeIdioma,
   coberturaDe,
   terminadosDe,
+  loQueMideLaLista,
   type Materia,
 } from "../../../../../lib/contenido";
 import { traductor } from "../../../../../lib/textos";
@@ -73,7 +74,7 @@ const vfParcial =
         return { n: p.total, requisito: textoRequisito(t, { ...p, minimoPorCriterio: vf.minimoPorCriterio }) };
       })()
     : null;
-const enPagina = sinRepetirRegla({ regla, tramos: terminadosDe(materia, true), casos: datosCasos, criterios: titulosCriterios });
+const enPagina = sinRepetirRegla({ regla, tramos: terminadosDe(materia, true), casos: datosCasos, criterios: titulosCriterios, midio: loQueMideLaLista(materia) });
 ---
 
 <Pagina titulo={t("evaluarte.tituloPagina", { materia: materia.titulo })} idioma={idioma} descripcion={t("evaluarte.descripcion", { materia: materia.titulo, objetivo: materia.objetivo })}>

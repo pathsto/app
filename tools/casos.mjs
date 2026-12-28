@@ -179,6 +179,13 @@ export function erroresDeCasos(config, md, lista) {
   return errores;
 }
 
+/** Lo mismo de lista_revisiones: que sean de criterios de la lista. */
+export function erroresDeRevisiones(revisiones, lista) {
+  if (lista === null) return ["dice revisiones en lista_revisiones, y la evaluación no tiene lista"];
+  const { criterios } = estructuraDeLista(lista);
+  return Object.keys(revisiones).filter((n) => Number(n) > criterios.length).map((n) => `lista_revisiones nombra el criterio ${n}, que no existe: la lista tiene ${criterios.length} criterio(s) con casillas`);
+}
+
 /** Lo que un esquema no puede chequear de los criterios esenciales: que nombren criterios de la lista. */
 export function erroresDeEsenciales(esenciales, lista) {
   if (lista === null) return ["marca criterios esenciales, y la evaluación no tiene lista"];

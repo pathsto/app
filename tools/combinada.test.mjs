@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { claveCombinada, combinadaLocal, enSuspenso, guardarCombinada, juntarCombinada, leerCombinada, textoCombinada, tramoAprobado } from "../site/src/lib/combinada.ts";
+import { claveCombinada, claveEsencial, combinadaLocal, combinadaQueVale, enSuspenso, guardarCombinada, juntarCombinada, leerCombinada, textoCombinada, tramoAprobado } from "../site/src/lib/combinada.ts";
 import { avanceDeCarrera } from "../site/src/lib/avance.ts";
 import { esDelAvance, juntar } from "../site/src/lib/llevar.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
@@ -54,7 +54,7 @@ test("al cumplir la regla completa queda guardado, con la fecha de lo último", 
 test("las de profundizar no se piden ni se nombran, y una sin publicar lo frena", () => {
   const niveles = { profundizar: [3, 15], conNiveles: true };
   entrar(quien(con(hasta(14, 8), DIA(9))), tramo(HASTA_7, niveles));
-  assert.deepEqual(combinadaLocal("a", "sa").map((m) => m.terminadas), [hasta(14, 8)]);
+  assert.deepEqual(combinadaLocal("a", "sa").map((m) => [m.terminadas, m.optativas]), [[hasta(14, 8), undefined], [hasta(14, 8), [15]]], "la 3, que se evaluó, no es de las que quedaron afuera");
   guardado.clear();
   const sinLa15 = tramo(HASTA_7);
   sinLa15.clases.pop();
@@ -152,7 +152,8 @@ test("el texto dice las clases, seguidas o no, en los dos idiomas", () => {
   assert.equal(dice("en", RESTO, hasta(15)), "You finished classes 8 to 15, which that assessment did not include. It was expanded later and now covers classes 1 to 15: taking the new one is optional for you, and if you don’t pass it, you keep what you already have.");
   assert.match(dice("es", [8], hasta(8)), /^Terminaste la clase 8, que esa evaluación no incluía\. Después se amplió y ahora cubre las clases 1 a 8:/);
   assert.match(dice("en", [8], hasta(8)), /^You finished class 8, which that assessment did not include\./);
-  assert.match(dice("es", [8, 9, 10, 13], [1, 2, 5]), /^Terminaste las clases 8 a 10 y 13, .* cubre las clases 1, 2 y 5:/);
+  assert.match(dice("es", [8, 9, 10, 13], [1, 2, 9]), /^Terminaste las clases 8 a 10 y 13, .* cubre las clases 1, 2 y 9:/);
+  assert.equal(dice("es", [8], HASTA_7), "Terminaste la clase 8, que esa evaluación no incluía.", "si no se amplió, no lo dice");
   assert.match(dice("en", [8, 9, 12, 13, 14], hasta(10)), /^You finished classes 8, 9,? and 12 to 14, /);
 });
 
@@ -304,7 +305,7 @@ test("si afuera quedaban solo clases para profundizar, alcanzaba con la evaluaci
   const niveles = { profundizar: RESTO, conNiveles: true }, q = quien({}), anteriores = [{ hasta: CAMBIO, evaluadas: HASTA_7, clases: {} }];
   assert.equal(ver(q, tramo(HASTA_7, niveles)).estado, "aprobada");
   entrar(q, tramo(HASTA_7, niveles));
-  assert.deepEqual(combinadaLocal("a", "sa"), [{ fecha: DIA(5), evaluadas: HASTA_7, terminadas: [] }]);
+  assert.deepEqual(combinadaLocal("a", "sa"), [{ fecha: DIA(5), evaluadas: HASTA_7, terminadas: [] }, { fecha: DIA(5), evaluadas: HASTA_7, terminadas: [], optativas: RESTO }]);
   assert.equal(ver(q, tramo(hasta(10), { ...niveles, anteriores })).estado, "aprobada");
   guardado.clear();
   entrar(q, tramo(hasta(10), { ...niveles, anteriores }));
@@ -405,4 +406,61 @@ test("el tramo está aprobado en Evaluarte si y solo si lo está en Mi avance, t
     assert.equal(a.get("sa").estado === "aprobada", espera, `Mi avance: ${nombre}`);
     assert.equal(tramoAprobado(m.evaluacion, m, leer(q), q.datos, marcas.length > 0), espera, `Evaluarte: ${nombre}`);
   }
+});
+
+// Los niveles se prenden y después se apagan: lo que era para profundizar vuelve a pedirse.
+const CON_NIVELES = { profundizar: hasta(15, 9), conNiveles: true };
+
+test("al apagar los niveles se conserva el aprobado, en ese camino, sin decir que se evaluó ni terminó lo que era para profundizar", () => {
+  const q = quien(con([8], DIA(9)));
+  assert.equal(ver(q, tramo(HASTA_7)).estado, "en-curso", "sin niveles pide las 15");
+  entrar(q, tramo(HASTA_7, CON_NIVELES));
+  assert.deepEqual(JSON.parse(guardado.get(claveEsencial("a", "sa"))).marcas, [{ fecha: DIA(9), evaluadas: HASTA_7, terminadas: [8], optativas: hasta(15, 9) }]);
+  const a = ver(q, tramo(HASTA_7));
+  assert.deepEqual([a.estado, a.habilita, a.evaluadas?.clases, a.combinada], ["aprobada", true, HASTA_7, undefined]);
+  assert.equal(ver(q, tramo(HASTA_7), "b").estado, "en-curso", "el otro camino no gana nada");
+  const antes = new Map(guardado);
+  entrar(q, tramo(HASTA_7));
+  assert.deepEqual(guardado, antes, "apagado no se guarda nada más");
+  assert.equal(ver(q, tramo(HASTA_7, CON_NIVELES)).estado, "aprobada", "prendidos otra vez, como estaba");
+  // En uno que es todo para profundizar tampoco vale mientras los niveles siguen prendidos: no hay nada que conservar.
+  const todo = tramo(HASTA_7, { profundizar: hasta(15), conNiveles: true });
+  assert.equal(combinadaQueVale(todo, [{ fecha: DIA(9), evaluadas: HASTA_7, terminadas: [], optativas: RESTO }]), undefined);
+  // Si una de las que eran para profundizar pasa a ser esencial, también se conserva.
+  assert.equal(ver(q, tramo(HASTA_7, { ...CON_NIVELES, profundizar: hasta(15, 10) })).estado, "aprobada");
+});
+
+test("la marca de lo que era para profundizar no vale por otra cosa", () => {
+  entrar(quien(con([8], DIA(9)), []), tramo(HASTA_7, CON_NIVELES));
+  entrar(quien({}), tramo(HASTA_7, CON_NIVELES));
+  assert.equal(guardado.size, 0, "sin la evaluación o sin la 8 no hay marca");
+  entrar(COMPLETO(), tramo(HASTA_7));
+  assert.ok(guardado.has(claveCombinada("a", "sa")) && !guardado.has(claveEsencial("a", "sa")), "apagados nunca se escribe");
+  guardado.clear();
+  // Se suma una clase esencial que antes no existía: esa no era para profundizar, y falta hacerla.
+  const de = (clases, mas) => ({ ...tramo(HASTA_7, mas), clasesEnPrograma: clases.length, clases: clases.map((n) => ({ id: id(n), numero: n, pasos: 2 })) });
+  const q = quien(con([8], DIA(9)));
+  entrar(q, de(hasta(12), { profundizar: hasta(12, 9), conNiveles: true }));
+  assert.equal(ver(q, de(hasta(13), { profundizar: hasta(12, 9), conNiveles: true })).estado, "en-curso");
+  // En la clave de siempre, un campo que no corresponde no hace valer nada de más; en la nueva, una sin ese campo no cuenta.
+  guardado.clear();
+  guardado.set(claveEsencial("a", "sa"), JSON.stringify({ marcas: [{ fecha: DIA(9), evaluadas: HASTA_7, terminadas: [8] }, { fecha: DIA(9), evaluadas: HASTA_7, terminadas: [8], optativas: ["9"] }] }));
+  assert.deepEqual(combinadaLocal("a", "sa"), []);
+});
+
+test("si además se amplió la evaluación, se conserva y se dice qué cubre la de hoy", () => {
+  const q = quien(con([8], DIA(9)));
+  entrar(q, tramo(HASTA_7, CON_NIVELES));
+  const a = ver(q, tramo(hasta(10), HISTORIA));
+  assert.deepEqual([a.estado, a.habilita, a.combinada?.evaluadas, a.combinada?.terminadas, a.combinada?.ahora], ["aprobada", true, HASTA_7, [8], hasta(10)]);
+});
+
+test("la marca de lo que era para profundizar viaja, y una pestaña vieja no la borra", () => {
+  const q = quien(con([8], DIA(9)));
+  entrar(q, tramo(HASTA_7, CON_NIVELES));
+  const k = claveEsencial("a", "sa"), suyo = Object.fromEntries(guardado), tarde = { [k]: JSON.stringify({ marcas: [{ ...JSON.parse(suyo[k]).marcas[0], fecha: DIA(12) }] }) };
+  assert.ok(esDelAvance(k));
+  for (const [l, r] of [[suyo, {}], [{}, suyo], [suyo, tarde], [tarde, suyo]]) assert.equal(juntar(l, r).avance[k], suyo[k], "queda la más vieja");
+  const { [k]: _, ...sinElla } = suyo;
+  assert.equal(juntar(sinElla, suyo).avance[k], suyo[k], "a quien no la tiene le llega");
 });

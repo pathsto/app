@@ -153,9 +153,12 @@ function juntarDesafios(local: Record<string, unknown>, remoto: Record<string, u
   return salida;
 }
 
+/** Si un intento dice algo que el otro no, y nada menos: qué cubría la evaluación o qué midió. */
+const diceMas = (x: object, que: object) => ["cubre", "midio"].some((c) => c in x && !(c in que)) && ["cubre", "midio"].every((c) => c in x || !(c in que));
+
 /**
  * Junta dos listas por una clave de cada elemento, sin repetir: de los repetidos, el de este navegador, salvo que solo el
- * otro diga qué cubría la evaluación (una versión vieja del sitio borra ese dato al guardar).
+ * otro diga qué cubría la evaluación o qué midió (una versión vieja del sitio borra lo que no conoce al guardar).
  */
 function juntarLista(local: unknown, remoto: unknown, clave: (x: Record<string, unknown>) => string | null): unknown[] {
   const vistos = new Map<string, unknown>();
@@ -163,7 +166,7 @@ function juntarLista(local: unknown, remoto: unknown, clave: (x: Record<string, 
   for (const x of [...(Array.isArray(local) ? local : []), ...(Array.isArray(remoto) ? remoto : [])]) {
     const k = clave(objeto(x));
     if (k === null) sinClave.push(x);
-    else if (!vistos.has(k) || (!("cubre" in objeto(vistos.get(k))) && "cubre" in objeto(x))) vistos.set(k, x);
+    else if (!vistos.has(k) || diceMas(objeto(x), objeto(vistos.get(k)))) vistos.set(k, x);
   }
   const fecha = (x: unknown) => String(objeto(x).fecha ?? "");
   return [...vistos.values(), ...sinClave].sort((a, b) => fecha(a).localeCompare(fecha(b)));
@@ -191,7 +194,7 @@ function juntarValor(clave: string, local: string, remoto: string): string {
     junto = { ...ro, ...lo, marcas: juntarMarcas(leerMarcas(lo), leerMarcas(ro)) };
   } else if (/\/terminado$/.test(clave)) {
     junto = { ...ro, ...lo, marcas: juntarTerminado(leerTerminado(lo), leerTerminado(ro)) };
-  } else if (/\/combinada$/.test(clave)) {
+  } else if (/\/(combinada|esencial)$/.test(clave)) {
     junto = { ...ro, ...lo, marcas: juntarCombinada(leerCombinada(lo), leerCombinada(ro)) };
   } else if (/\/desafios$/.test(clave)) {
     junto = juntarDesafios(lo, ro);

@@ -20,6 +20,7 @@ import { guardarRespuestasVf, nuevoId, respuestasVfLocales } from "./repaso-clie
 import { logro } from "./avisos";
 import { cubreDe } from "./aprobacion";
 import { datosDeLaPagina } from "./evaluacion-en-pagina";
+import { medidaDeIntento, type MedidaDePrueba } from "./medida";
 import { versionDeHoy } from "./versiones";
 import { guardarCombinadas } from "./combinada-cliente";
 
@@ -34,7 +35,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
   const minimoPorCriterio = Number(raiz.dataset.minimoPorCriterio);
   const requisito = raiz.dataset.requisito ?? "";
   const volver = raiz.dataset.volver ?? "";
-  const { regla, tramos } = datosDeLaPagina(raiz);
+  const { regla, tramos, midio } = datosDeLaPagina<{ midio?: MedidaDePrueba }>(raiz);
   const todosLosCriterios: { prefijo: string; nombre: string; clases: number[]; repasar: { texto: string; href?: string }[] }[] = JSON.parse(raiz.dataset.criterios ?? "[]");
   // Si las clases que cubre la prueba no están todas publicadas, cada intento pregunta solo lo que ya se enseñó (ver
   // cobertura.ts): no aprueba la materia, que pide la prueba completa (?completa).
@@ -291,7 +292,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
     resultado.focus();
     resultado.scrollIntoView({ block: "start" });
 
-    guardar({ fecha: new Date().toISOString(), puntaje: r.puntaje, total, aprueba: apruebaIntento, criterios: criterios.length, minimo: minimoPorCriterio, aprobado, ...(parcial ? { parcial: true } : {}) });
+    guardar({ fecha: new Date().toISOString(), puntaje: r.puntaje, total, aprueba: apruebaIntento, criterios: criterios.length, minimo: minimoPorCriterio, aprobado, ...(parcial ? { parcial: true } : {}), ...(midio ? { midio: medidaDeIntento(midio, criterios.map((c) => c.prefijo)) } : {}) });
   });
 
   for (const b of raiz.querySelectorAll<HTMLButtonElement>("[data-accion=otro]")) {

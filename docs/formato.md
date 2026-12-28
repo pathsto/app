@@ -152,6 +152,7 @@ Para revisar un camino como si estuviera prendido, sin tocar `caminos.json`: `no
 
 **Un tramo aprobado sigue aprobado.** Un tramo sin evaluación se aprueba al terminar las clases que pide: las esenciales o, con los niveles apagados, todas. Apenas pasa, el navegador lo guarda en `gufa:<camino>:<tramo>/terminado` (`site/src/lib/terminado.ts`): `{ marcas: [{ fecha, clases, programa }] }`, con las clases que pedía y todas las del programa.
 
+- Uno con evaluación de solo algunas clases tiene su propia marca, que también se conserva al apagar los niveles: ver [El aprobado combinado](evaluacion.md#el-aprobado-combinado).
 - Desde ahí queda aprobado, y lo que habilita también, si se apagan o se prenden los niveles, si se suma una clase o una evaluación, o si una para profundizar pasa a ser esencial.
 - Lo guarda la página de la clase al completar el último paso. También el camino y Mi avance al abrirse, por si las clases se terminaron en dos dispositivos o antes de que existiera la marca. Si el programa cambió antes de eso, no hay marca y la clase nueva falta, salvo que el cambio esté registrado.
 - **Una marca guardada no se retira**, tampoco la de una pestaña que quedó abierta con la página vieja y terminó después de un cambio: el reloj de un dispositivo no demuestra que sea de después. Vale por las clases que nombra. Lo que se sumó no se da por hecho.

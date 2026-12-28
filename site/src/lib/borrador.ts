@@ -30,6 +30,11 @@ export interface Borrador {
   ediciones?: Record<string, number>;
   /** Los vaciados de esta lista que ya se conocían cuando se empezó. */
   vio?: string[];
+  /**
+   * Página abierta → qué medía la evaluación que mostraba (medida.ts). Una versión vieja del sitio suma su página a ediciones y no acá: así
+   * se nota. «antes»: lo que ya estaba escrito al seguirlo con otro id; vacío si no se sabe.
+   */
+  midio?: Record<string, string>;
 }
 
 /** Hasta dónde llega un vaciado, o algo que ya se resolvió: de qué borrador y hasta qué ediciones. huella: la de su contenido, para reconocer una copia sin id. Nunca el texto. por: si la lista no se vació a mano, sino al guardar un intento o al cambiarla por algo que estaba aparte. */
@@ -80,7 +85,7 @@ const cuentas = (x: unknown): Record<string, number> => Object.fromEntries(Objec
 
 /** Lo guardado, con la forma de un borrador. Los campos que no se conocen quedan como estaban. */
 export function leerBorrador(x: unknown): Borrador {
-  const v = objeto(x), { id: _id, ediciones: _e, vio: _v, sueltas: _s, consignas: _c, ...resto } = v;
+  const v = objeto(x), { id: _id, ediciones: _e, vio: _v, sueltas: _s, consignas: _c, midio: _m, ...resto } = v;
   const b: Borrador = {
     ...resto,
     caso: typeof v.caso === "string" ? v.caso : "",
@@ -90,6 +95,7 @@ export function leerBorrador(x: unknown): Borrador {
     ...(Array.isArray(v.sueltas) ? { sueltas: v.sueltas.filter((s) => typeof s === "string") } : {}),
     ...(typeof v.id === "string" && v.id ? { id: v.id, ediciones: cuentas(v.ediciones), vio: Array.isArray(v.vio) ? v.vio.filter((s) => typeof s === "string") : [] } : {}),
   };
+  if (v.midio && typeof v.midio === "object") b.midio = Object.fromEntries(Object.entries(objeto(v.midio)).filter((e): e is [string, string] => typeof e[1] === "string"));
   // Sin nada escrito, lo que se escriba responde al texto de hoy.
   if (v.consignas && typeof v.consignas === "object") b.consignas = Object.fromEntries(Object.entries(objeto(v.consignas)).filter((e): e is [string, string] => typeof e[1] === "string" && /^([0-9a-f]{8})?$/.test(e[1])));
   else if (sinNada({ ...b, sueltas: [] })) b.consignas = {};
@@ -100,7 +106,15 @@ export const VACIO: Borrador = { caso: "", consignas: {}, confianza: [], marcada
 export const sinNada = (b: Borrador) => !b.caso && !b.marcadas.length && !b.sueltas?.length && !Object.values(b.frases).some((f) => f.trim());
 
 /** Su contenido, sin quién es. */
-export const contenidoDe = ({ id: _id, ediciones: _e, vio: _v, ...contenido }: Borrador): Borrador => contenido;
+export const contenidoDe = ({ id: _id, ediciones: _e, vio: _v, midio: _m, ...contenido }: Borrador): Borrador => contenido;
+
+/** Qué medía la evaluación mientras se escribió, si todas las páginas que lo cambiaron mostraban lo mismo. Si no, o si alguna no lo dice, no se sabe. */
+export function midioDe(b: Borrador): string | undefined {
+  const midio = b.midio ?? {}, [una, ...otras] = [...new Set(Object.values(midio))];
+  return una && !otras.length && Object.keys(b.ediciones ?? {}).every((p) => p in midio) ? una : undefined;
+}
+/** Lo que se lleva a un borrador con otro id. */
+const loDeAntes = (b: Borrador): Pick<Borrador, "midio"> => (b.midio ? { midio: { antes: midioDe(b) ?? "" } } : {});
 
 /** Un resumen corto de un texto (cyrb53). No es criptográfico: dice si dos contenidos son iguales. */
 function resumen(texto: string): string {
@@ -327,7 +341,7 @@ export function restaurarBorradores(junto: Avance, archivo: Avance): void {
     // Uno de antes, sin id, al lado del de otra versión: puede ser el que siguió en la otra.
     const dudoso = !b.id && Object.keys(archivo).some((x) => x !== k && RE_BORRADOR.test(x) && listaDe(x).base === l.base);
     const vio = [...propias(junto, l).vaciados.keys()].sort(), previo = leerBorrador(leer(junto[clave]));
-    junto[clave] = JSON.stringify({ ...contenidoDe(b), id: `${dudoso ? DUDOSO : "f"}${resumen(`${huellaDe(b)} ${vio.join()} ${previo.id ? nombreAparte(previo) : ""}`)}`, ediciones: {}, vio });
+    junto[clave] = JSON.stringify({ ...contenidoDe(b), id: `${dudoso ? DUDOSO : "f"}${resumen(`${huellaDe(b)} ${vio.join()} ${previo.id ? nombreAparte(previo) : ""}`)}`, ediciones: {}, vio, ...loDeAntes(b) });
   }
 }
 
@@ -339,9 +353,10 @@ export const sinBorradores = (archivo: Avance): Avance => Object.fromEntries(Obj
 /**
  * El borrador de una lista en este navegador. anteriores: las versiones de antes de la lista, en orden, y cómo se pasa un borrador suyo a
  * la de hoy. Mientras la de hoy no tiene borrador, la página muestra el de la última que tenga: al escribir, vaciar o recuperar, ese
- * queda resuelto en su versión, así no vuelve a aparecer y lo que otro dispositivo le haya sumado se ve aparte.
+ * queda resuelto en su versión, así no vuelve a aparecer y lo que otro dispositivo le haya sumado se ve aparte. midio: qué mide la
+ * evaluación que muestra esta página.
  */
-export function borradorLocal(claveSuya: string, { anteriores = [], guardado = deLocalStorage }: { anteriores?: { version: string; pasar: (b: Borrador) => Borrador }[]; guardado?: Pick<Storage, "getItem" | "setItem" | "removeItem"> & { claves(): string[] } } = {}) {
+export function borradorLocal(claveSuya: string, { anteriores = [], guardado = deLocalStorage, midio }: { midio?: string; anteriores?: { version: string; pasar: (b: Borrador) => Borrador }[]; guardado?: Pick<Storage, "getItem" | "setItem" | "removeItem"> & { claves(): string[] } } = {}) {
   const l = listaDe(claveSuya);
   /**
    * Las ediciones con una más. Esta página sigue su cuenta solo si b es lo último que escribió: si tomó lo que dejó otra, empieza otra
@@ -398,9 +413,13 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
   };
   /** Con id nuevo: conoce todos los vaciados de hoy. */
   const nacer = (b: Borrador): Borrador => {
-    const id = nuevoId();
-    return { ...contenidoDe(b), id, ediciones: unaMas(id), vio: [...hoy().vaciados.keys()] };
+    const id = nuevoId(), previo = b.id ? b : (viene?.b ?? leerBorrador(leer(crudo()))), ediciones = unaMas(id);
+    // Lo que venía de una versión anterior de la lista, o sin decir qué medía, no se sabe qué medía.
+    const antes = sinNada({ ...previo, sueltas: [] }) ? {} : { antes: (!viene && midioDe(previo)) || "" };
+    return { ...contenidoDe(b), id, ediciones, vio: [...hoy().vaciados.keys()], ...(midio ? { midio: { ...antes, [mia.pagina]: midio } } : {}) };
   };
+  /** Con lo que mide esta página, si lo dice. */
+  const conMidio = (b: Borrador): Borrador => (midio ? { ...b, midio: { ...b.midio, [mia.pagina]: midio } } : b);
   const marcarVaciado = (b: Borrador, por?: Vaciado["por"], lista = l) => poner("vaciado", nuevoId().replaceAll("-", "").slice(0, 16), { ...alcanceDe(b), ...(por ? { por } : {}) }, lista);
   /** Que eso y sus copias anteriores no vuelvan a aparecer: se descartó o, con en, sigue en ese borrador. */
   const resolver = (b: Borrador, en?: string, lista = l) => poner("resuelto", nombreAparte(b), { ...alcanceDe(b), ...(en ? { en } : {}) }, lista);
@@ -488,7 +507,7 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
     },
     /** Guarda una edición. Devuelve el borrador como quedó, con quién es. Tira si no se pudo guardar. */
     editar(b: Borrador): Borrador {
-      if (sinNada({ ...b, sueltas: [] })) b = { ...b, consignas: {} }; // Borrado a mano: lo que se escriba responde al texto de hoy.
+      if (sinNada({ ...b, sueltas: [] })) b = { ...b, consignas: {}, ...(midio ? { midio: Object.fromEntries(Object.keys(b.ediciones ?? {}).map((p) => [p, midio])) } : {}) }; // Borrado a mano: lo que se escriba responde al texto de hoy.
       conservar(b);
       const sinId = guardadoSinId();
       // Algo aparte que dice lo mismo que la lista no se ve: se sigue acá, y no aparece de golpe con la primera letra.
@@ -501,7 +520,7 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
       } catch {
         // Sin lugar para la marca, a lo sumo se ve aparte.
       }
-      if (b.id && queEs(b, hoy().vaciados) === "vale") nuevo = { ...b, ediciones: unaMas(b.id, b.ediciones) };
+      if (b.id && queEs(b, hoy().vaciados) === "vale") nuevo = conMidio({ ...b, ediciones: unaMas(b.id, b.ediciones) });
       else if (!sinNada(b) || l.version) {
         nuevo = nacer(b);
         vaciado = !!b.id;
@@ -567,14 +586,14 @@ export function borradorLocal(claveSuya: string, { anteriores = [], guardado = d
       const sinId = guardadoSinId(), antes = viene;
       pasarSinId();
       if (!sinNada(actual)) {
-        const suyo = { ...contenidoDe(actual), id: `i${resumen(nombreAparte(actual))}`, ediciones: {}, vio: actual.vio ?? [] };
+        const suyo = { ...contenidoDe(actual), id: `i${resumen(nombreAparte(actual))}`, ediciones: {}, vio: actual.vio ?? [], ...loDeAntes(actual) };
         // Al volver a lo que había, lo recuperado sigue siendo lo que no se borró al vaciar. Otra cosa que se haya escrito después, no.
         const vuelve = a.de === "lista", vaciada = a.vaciada && (!vuelve || a.por === actual.id);
         poner("aparte", nombreAparte(suyo), { de: vuelve ? "otro" : "lista", ...(vaciada ? { vaciada } : {}), ...(vuelve ? {} : { por: id }), borrador: suyo });
         // Las copias que tengan los otros dispositivos ya están aparte, con ese otro id.
         marcarVaciado(actual, "cambio");
       }
-      const nuevo = { ...contenidoDe(a.borrador), id, ediciones: {}, vio: [...hoy().vaciados.keys()] };
+      const nuevo = { ...contenidoDe(a.borrador), id, ediciones: {}, vio: [...hoy().vaciados.keys()], ...loDeAntes(a.borrador) };
       escribir(nuevo);
       if (sinId && huellaDe(sinId) !== huellaDe(actual)) resolver(sinId, sinNada(actual) ? undefined : `i${resumen(nombreAparte(actual))}`);
       resolverAparte(a, id);

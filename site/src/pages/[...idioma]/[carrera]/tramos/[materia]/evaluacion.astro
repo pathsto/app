@@ -3,7 +3,7 @@
 // navegador sortea cada intento, lo corrige y muestra las explicaciones (ver lib/verdadero-falso-cliente.ts).
 import Pagina from "../../../../../layouts/Pagina.astro";
 import AvisoIdioma from "../../../../../components/AvisoIdioma.astro";
-import { idiomas, parametroIdioma, urlEn, todasLasMaterias, verdaderoFalso, estadoEvaluacion, md, mdLinea, nombreDeIdioma, numero, coberturaDe, reglaEvaluacion, terminadosDe, type Materia } from "../../../../../lib/contenido";
+import { idiomas, parametroIdioma, urlEn, todasLasMaterias, verdaderoFalso, estadoEvaluacion, md, mdLinea, nombreDeIdioma, numero, coberturaDe, reglaEvaluacion, terminadosDe, loQueMideLaPrueba, type Materia } from "../../../../../lib/contenido";
 import { conPractica, pruebaParcial } from "../../../../../lib/cobertura";
 import { traductor } from "../../../../../lib/textos";
 import { textoRequisito } from "../../../../../lib/verdadero-falso";
@@ -41,7 +41,7 @@ const criterios = vf.criterios.map((c) => ({
     return [{ texto: t("vf.clase", { n, titulo: clase.titulo }), href: clase.carpeta ? urlEn(idioma)(materia.carrera, "tramos", materia.id, numero(clase)) : undefined }];
   }),
 }));
-const enPagina = sinRepetirRegla({ regla: reglaEvaluacion(materia), tramos: terminadosDe(materia) });
+const enPagina = sinRepetirRegla({ regla: reglaEvaluacion(materia), tramos: terminadosDe(materia), midio: loQueMideLaPrueba(materia) });
 ---
 
 <Pagina titulo={t("vf.titulo", { materia: materia.titulo })} idioma={idioma} descripcion={t("vf.descripcion", { materia: materia.titulo, criterios: criterios.map((c) => c.nombre).join("; ") })}>

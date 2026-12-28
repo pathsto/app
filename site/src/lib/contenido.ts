@@ -22,6 +22,7 @@ import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, huellaD
 import { archivosParaBajar, conAsistente, parEn, PREGUNTAS, TEXTOS_ASISTENTE } from "../../../tools/desafios.mjs";
 import { erroresDeCobertura, reglas } from "../../../tools/verdadero-falso.mjs";
 import { prepararLista, unirRuta, type OpcionesLista } from "./evaluacion.ts";
+import { medidaDeLista, medidaDePrueba, textoDeMedida } from "./medida.ts";
 import { posicionesPara, type Posiciones } from "./versiones.ts";
 import { partesDeCasos, estructuraDeLista, sinIds } from "../../../tools/casos.mjs";
 import { usaEvaluacion, type ReglaEvaluacion } from "./aprobacion.ts";
@@ -145,8 +146,10 @@ export interface EvaluacionDeMateria {
   lista_posiciones?: Posiciones;
   /** Los criterios esenciales de la lista, desde 1. Si falta, todos. */
   esenciales?: number[];
+  /** La revisión de cada criterio de la lista que cambió de significado, por su número. Si falta, es la 1. */
+  lista_revisiones?: Record<string, number>;
   casos?: { archivo: string; pares: { caso: string; variante: string; consigna_incierta?: string[] }[] };
-  verdadero_falso?: { archivo: string; por_criterio?: number; aprueba?: number; minimo_por_criterio?: number; criterios?: { prefijo: string; nombre: string; clases?: number[] }[] };
+  verdadero_falso?: { archivo: string; por_criterio?: number; aprueba?: number; minimo_por_criterio?: number; criterios?: { prefijo: string; nombre: string; clases?: number[]; revision?: number }[] };
   /** El tramo: los números de las clases que cubre la evaluación. Si falta, la materia entera. */
   clases?: number[];
 }
@@ -767,6 +770,18 @@ export function reglaEvaluacion(m: Materia): ReglaEvaluacion | undefined {
     ...(coberturaDe(m).listaFuera.length ? { fuera: coberturaDe(m).listaFuera } : {}),
     ...(ev.lista_posiciones ? { posiciones: posicionesPara(ev.lista_posiciones, exigeClases(m.ambito, m.id)) } : {}),
   };
+}
+
+/** Qué mide hoy la prueba, para guardarlo en cada intento (medida.ts). undefined si no tiene. */
+export function loQueMideLaPrueba(m: Materia) {
+  const vf = m.evaluacion?.verdadero_falso;
+  return vf && medidaDePrueba(vf, leerJson<{ preguntas: Pregunta[] }>(join(dirEvaluacion(m), vf.archivo)).preguntas, m.clases, m.conNiveles);
+}
+
+/** Lo mismo de la lista, como va en el id del intento. */
+export function loQueMideLaLista(m: Materia): string | undefined {
+  const { criterios } = estructuraEvaluacion(m);
+  return criterios.length ? textoDeMedida(medidaDeLista(m.evaluacion!, criterios.length, m.clases, m.conNiveles)) : undefined;
 }
 
 /** Si la materia tiene alguna clase publicada (con carpeta). */

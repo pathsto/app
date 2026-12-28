@@ -84,6 +84,9 @@ test("que un tramo está aprobado viaja, y al juntar queda la fecha más vieja",
 test("de un intento repetido queda el que dice qué cubría la evaluación, esté de qué lado esté", () => {
   const k = "gufa:e:contar/evaluacion:intentos", sin = { id: "x", fecha: "2026-05-01T00:00:00.000Z" }, con = { ...sin, cubre: "todo" };
   for (const [l, r] of [[sin, con], [con, sin]]) assert.deepEqual(JSON.parse(juntar({ [k]: J({ intentos: [l] }) }, { [k]: J({ intentos: [r] }) }).avance[k]).intentos, [con]);
+  // Igual con lo que midió, sin perder qué cubría.
+  const v = k.replace(":intentos", ""), midio = { niveles: true, clases: [1], criterios: { "vf-a": 1 } }, dice = { ...con, midio };
+  for (const [l, r, queda] of [[con, dice, dice], [dice, con, dice], [con, { ...sin, midio }, con]]) assert.deepEqual(JSON.parse(juntar({ [v]: J({ intentos: [l] }) }, { [v]: J({ intentos: [r] }) }).avance[v]).intentos, [queda]);
 });
 
 test("entregas: de dos distintas queda la más nueva, aunque sea la de allá; sin fecha, gana la que la tiene", () => {

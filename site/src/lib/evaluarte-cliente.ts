@@ -9,8 +9,9 @@ import { leerEstadoLocal } from "./avance";
 import { claveLocal } from "./local";
 import { combinadaLocal, combinadaQueVale, enSuspenso, evaluoLoDeHoy, guardarCombinada, textoCombinada, tramoAprobado } from "./combinada";
 import { guardarRecuperado, terminadoQueVale } from "./terminado";
-import { borradorLocal, listaDe, leerBorrador as comoBorrador, nuevoId, sinNada, VACIO, type Aparte, type Borrador } from "./borrador";
+import { borradorLocal, listaDe, leerBorrador as comoBorrador, midioDe, nuevoId, sinNada, VACIO, type Aparte, type Borrador } from "./borrador";
 import { datosDeLaPagina } from "./evaluacion-en-pagina";
+import { idConMedida } from "./medida";
 import { tPagina } from "./textos";
 import { avisoDePrueba, consignaIncierta, idConConsigna, idConVersion, intentosDeHoy, datosDeHoy, marcasConVersiones, pasarCasillas, avisoDeHoy, versionDelBorrador, type Version } from "./versiones";
 import { alcanceHistorico } from "../../../tools/alcance-historico.mjs";
@@ -126,9 +127,11 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
   const t = tPagina();
   const idioma = document.documentElement.lang || "es";
   const { ambito, materia, camino } = raiz.dataset as Record<string, string>;
-  const { regla, casos, criterios: titulos, tramos: caminos } = datosDeLaPagina<{
+  const { regla, casos, criterios: titulos, tramos: caminos, midio } = datosDeLaPagina<{
     casos: { id: string; preguntas: number; consigna?: string; de?: string }[];
     criterios: string[];
+    /** Qué mide hoy la lista (textoDeMedida). Falta si el tramo no tiene. */
+    midio?: string;
   }>(raiz);
   const fecha = (iso: string) => new Intl.DateTimeFormat(idioma, { dateStyle: "long" }).format(new Date(iso));
   const nombreCaso = (caso: string) => (caso === "practica" ? t("evaluarte.lista.practicaNombre") : t("evaluarte.lista.casoNombre", { caso }));
@@ -190,7 +193,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
   const borradorDeHoy = () => sinCasoViejo(borradorGuardado());
   let borrador = borradorDeHoy();
   // Quién es cada borrador, qué se vació y qué quedó aparte (borrador.ts).
-  const suyo = borradorLocal(claveBorrador, { anteriores: hoy ? p!.versiones.slice(0, -1).map((v) => ({ version: listaDe(claveDe(v.version)).version, pasar: (b) => aHoy(b, v) })) : [] });
+  const suyo = borradorLocal(claveBorrador, { midio, anteriores: hoy ? p!.versiones.slice(0, -1).map((v) => ({ version: listaDe(claveDe(v.version)).version, pasar: (b) => aHoy(b, v) })) : [] });
   let mostrarApartes = () => {};
   /** La huella con que se guarda lo escrito para un caso. */
   const consignaPara = (caso: string) => (borrador.consignas && (borrador.consignas[caso] ?? casos.find((c) => c.id === caso)?.consigna)) || undefined;
@@ -258,7 +261,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       if (ir) ir.textContent = t(repasar ? "evaluarte.vf.repasar" : "evaluarte.vf.ir");
     }
     const noSeSabe = `${t("evaluarte.regla.cuenta")} ${t("evaluarte.regla.sinAlcance")}`;
-    if (combinada) estado.textContent = !combinada.evaluadas.length ? noSeSabe : `${textoTramo(t, "evaluarte.tramo.historica", combinada.evaluadas)}. ${textoCombinada(t, combinada)}`;
+    if (combinada) estado.textContent = !combinada.evaluadas.length ? noSeSabe : `${textoTramo(t, "evaluarte.tramo.historica", combinada.evaluadas)}. ${textoCombinada(t, combinada)}`.trim();
     else if (historica) estado.textContent = historica.clases.length ? textoTramo(t, "evaluarte.tramo.historica", historica.clases) : sinAlcance({ sinCubre: true }, datos.avisoPrueba) ? noSeSabe : t("evaluarte.regla.cuenta");
     else if (porClases) estado.textContent = t("evaluarte.regla.porClases");
     else if (suspenso) estado.textContent = t("evaluarte.tramo.enSuspenso");
@@ -560,7 +563,8 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
         return;
       }
       const intento: IntentoLista = {
-        id: idConVersion(idConConsigna(nuevoId(), consignaPara(caso)), regla),
+        // Si una parte se escribió con otra evaluación, o no se sabe con cuál, el intento no dice qué midió.
+        id: idConVersion(idConConsigna(idConMedida(nuevoId(), midioDe(borrador) === midio ? midio : undefined), consignaPara(caso)), regla),
         caso,
         fecha: new Date().toISOString(),
         casillas: Object.fromEntries(marcadasAhora.map((c) => [c.dataset.casilla!, frases.get(c.dataset.casilla!)?.value.trim() ?? ""])),

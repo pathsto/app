@@ -130,6 +130,13 @@
           "items": { "type": "integer", "minimum": 1 },
           "description": "Los criterios esenciales de la lista, por su número (el orden de las secciones con casillas, desde 1). Si falta, todos son esenciales. Para aprobar, todos los esenciales tienen que quedar en logrado o destacado en un caso y en su variante."
         },
+        "lista_revisiones": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "patternProperties": { "^[1-9][0-9]*$": { "type": "integer", "minimum": 1 } },
+          "description": "La revisión de cada criterio de la lista que cambió de significado, por su número: {\"3\": 2}. El que no está es el 1. Se sube cuando el criterio pasa a evaluar otra cosa, aunque sea de las mismas clases, y no por corregir la redacción. Queda en cada intento; no suma versión ni cambia qué cuenta para aprobar."
+        },
         "casos": {
           "type": "object",
           "additionalProperties": false,
@@ -179,7 +186,8 @@
                 "properties": {
                   "prefijo": { "type": "string", "pattern": "^[a-z0-9-]+$" },
                   "nombre": { "type": "string", "minLength": 1 },
-                  "clases": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "uniqueItems": true, "description": "Los números de las clases que repasar si el criterio queda flojo en un intento. Tienen que estar en el plan de la materia." }
+                  "clases": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "uniqueItems": true, "description": "Los números de las clases que repasar si el criterio queda flojo en un intento. Tienen que estar en el plan de la materia." },
+                  "revision": { "type": "integer", "minimum": 1, "default": 1, "description": "La revisión del criterio. Se sube cuando sus preguntas pasan a evaluar otra cosa, aunque sea de las mismas clases, y no por corregir la redacción. Queda en cada intento; no cambia qué cuenta para aprobar." }
                 }
               }
             }

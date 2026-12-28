@@ -31,7 +31,7 @@
 // sin leer, que una cápsula leída hace días traiga su tarjeta de repaso intercalada y que sin JS se lean todas en fila.
 // La llave en Mi avance (/mi-avance/, al final), con dos navegadores y una API de avances falsa: crear la llave, recuperar
 // con el link, sincronizar en los dos sentidos, el archivo, salir y borrar del servidor; arriba, «Mi avance» es un enlace.
-// El alias (cómo querés que te llamemos): la pregunta al empezar un camino, el enlace de arriba con el alias, crear la llave desde
+// El alias (en la página, «apodo»): la pregunta al empezar un camino, el enlace de arriba con el alias, crear la llave desde
 // ahí, que viaje cifrado y que cambiarlo o borrarlo en un navegador llegue al otro al sincronizar. El aviso para guardar:
 // que no aparezca antes del primer logro, sí al terminar una clase, sin correr la página, y que «Ahora no» lo saque hasta
 // tener más avance.
@@ -2968,7 +2968,7 @@ async function anotarSaltos(page, { fuente = null } = {}) {
 
 /**
  * El alias de punta a punta, con dos navegadores (una compu y un celu) y la API falsa. En la página del camino aparece la
- * pregunta (opcional, que aclara que puede ser un apodo), sin correr la página; al guardar, el enlace de arriba
+ * pregunta (opcional, que aclara que no hace falta el nombre real), sin correr la página; al guardar, el enlace de arriba
  * muestra el alias y el foco pasa al «Listo» (un Enter de más no hace nada). Antes de aprender nada, la tarjeta no ofrece
  * la llave; con un logro, sí, con un botón (no se crea sola) que lleva a /mi-avance/#guardar con el foco en el título. Con
  * la llave, el alias viaja cifrado (el servidor no lo ve): el celu lo recibe con el link y ya no pregunta; un cambio en Mi
@@ -3007,7 +3007,7 @@ async function probarAlias(prefijo) {
     await A.goto(camino, { waitUntil: "load" });
     const pregunta = A.locator("[data-pregunta-alias]");
     await pregunta.waitFor({ state: "visible" });
-    await assertTexto(pregunta, en ? /What should we call you\?.*\(optional\).*nickname/s : /¿Cómo querés que te llamemos\?.*\(opcional\).*apodo/s);
+    await assertTexto(pregunta, en ? /Pick a nickname.*\(optional\).*real name/s : /Elegí un apodo.*\(opcional\).*nombre real/s);
     assert.ok(await A.locator("[data-aviso-guardar]").first().isHidden(), "antes de aprender nada no hay aviso para guardar");
     const campoAlias = pregunta.locator("[data-alias-campo]");
     assert.equal(await campoAlias.getAttribute("autocomplete"), "nickname");
@@ -3101,7 +3101,7 @@ async function probarAlias(prefijo) {
     await A.goto(`${base}${prefijo}/mi-avance/#alias`, { waitUntil: "load" });
     await A.waitForFunction(() => document.activeElement?.id === "alias-titulo");
     await A.locator("#alias [data-alias-borrar]").click();
-    await assertTexto(A.locator("#alias [data-alias-estado]"), en ? /You deleted your alias/ : /Borraste tu alias/);
+    await assertTexto(A.locator("#alias [data-alias-estado]"), en ? /You deleted your nickname/ : /Borraste tu apodo/);
     await esperarNombre(A, miAvance);
     assert.equal(await A.locator("#alias [data-alias-campo]").inputValue(), "");
     for (let i = 0; i < 50 && api.bultos.get(id).version === version + 1; i++) await A.waitForTimeout(100);

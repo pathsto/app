@@ -166,6 +166,13 @@ jobs:
           ANTES: ${{ github.event.pull_request.base.sha || github.event.before }}
       - name: Clonar los caminos, las bases y los cursos de caminos.json
         run: node tools/traer-carreras.mjs ..
+      - name: Lo publicado en reversiones.json sigue igual
+        run: |
+          # Con main antes de este cambio: la rama a la que va el PR o, ya integrado, el commit anterior (docs/formato.md, «Revisar el registro»)
+          git fetch --no-tags --depth=1 origin "$ANTES"
+          node tools/reversion.mjs --publicadas --contra "$ANTES"
+        env:
+          ANTES: ${{ github.event.pull_request.base.sha || github.event.before }}
       - name: Tipos de la API
         run: npm run typecheck -w api
       - name: Tests de tools y de la API (la API, con una D1 local de wrangler)

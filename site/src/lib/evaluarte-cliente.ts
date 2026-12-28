@@ -8,14 +8,15 @@ import { leerRespuestasVf } from "./repaso";
 import { leerEstadoLocal } from "./avance";
 import { claveLocal } from "./local";
 import { conSusVersiones, tramoSuyo } from "./clase-suya";
-import { combinadaLocal, combinadaQueVale, enSuspenso, evaluoLoDeHoy, guardarCombinada, textoCombinada, tramoAprobado } from "./combinada";
+import { combinadaLocal, combinadaQueVale, enSuspenso, evaluoLoDeHoy, guardarCombinada, guardarEsenciales, textoCombinada, tramoAprobado, type LeerClase, type TramoConEvaluacion } from "./combinada";
+import { conSusAprobaciones, marcasDeReversiones } from "./reversiones";
 import { guardarRecuperado, terminadoQueVale } from "./terminado";
 import { borradorLocal, listaDe, leerBorrador as comoBorrador, midioDe, nuevoId, sinNada, VACIO, type Aparte, type Borrador } from "./borrador";
 import { datosDeLaPagina } from "./evaluacion-en-pagina";
 import { idConMedida } from "./medida";
 import { tPagina } from "./textos";
 import { varsPuntaje } from "./verdadero-falso";
-import { avisoDePrueba, consignaIncierta, idConConsigna, idConVersion, intentosDeHoy, datosDeHoy, marcasConVersiones, pasarCasillas, avisoDeHoy, recortarLista, versionDelBorrador, type Version } from "./versiones";
+import { aprobacionesAcotadas, avisoDePrueba, consignaIncierta, idConConsigna, idConVersion, intentosDeHoy, datosDeHoy, marcasConVersiones, pasarCasillas, avisoDeHoy, recortarLista, versionDelBorrador, type Version } from "./versiones";
 import { alcanceHistorico } from "../../../tools/alcance-historico.mjs";
 import { aprobadaAntes, aprobadaEntera, aprobadaHistorica, conAlcance, cubreDe, datosDe, evaluadasConHistorica, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, juntarMarcas, leerIntento, leerMarcas, nivelDeCriterio, recortarIntentos, sinAlcance, superaLaHistorica, textoTramo, usaEvaluacion, type AlcanceHistorico, type DatosEvaluacion, type Intento, type IntentoLista, type MarcaAprobada, type ReglaEvaluacion } from "./aprobacion";
 
@@ -87,20 +88,24 @@ export function evaluacionLocal(ambito: string, materia: string, regla?: ReglaEv
  */
 function evaluacionAcotada(historico: AlcanceHistorico, clave: string | null, regla: ReglaEvaluacion, guardado: { vf: Intento[]; intentos: IntentoLista[]; aprobadas: MarcaAprobada[] }, registros: ReturnType<typeof registrosLocales>) {
   const leido = conAlcance(historico, guardado);
-  const nuevas = (marcasConVersiones(regla, leido.vf, leido.intentos, leido.aprobadas, registros, true) ?? []).filter((m) => !leido.aprobadas.includes(m));
-  for (const nueva of nuevas) {
-    const suya = guardado.vf.find((i) => i?.aprobado && i.fecha === nueva.prueba?.fecha);
-    if (nueva.prueba && suya && !Array.isArray(suya.cubre)) {
-      delete nueva.prueba.cubre;
-      if (suya.cubre === "todo") nueva.prueba.cubre = "todo";
-    }
-  }
+  const nuevas = aprobacionesAcotadas(regla, guardado, leido, registros);
   if (clave && nuevas.length) escribir(clave, { marcas: juntarMarcas(guardado.aprobadas, nuevas) });
   const aprobadas = [...leido.aprobadas, ...nuevas];
   // La prueba de una aprobación que dice «todo», o que no dice nada, es de la lista de entonces, como los intentos. Sin versiones con qué compararla, solo si conAlcance la reconoció.
   const seCompara = !!regla.posiciones?.versiones.length;
   const avisoPrueba = avisoDePrueba(regla, leido.vf, aprobadas.map((m) => (m.prueba && !Array.isArray(m.prueba.cubre) && (seCompara || (m.clases?.length && !m.sinCubre)) ? { ...m, prueba: { ...m.prueba, cubre: historico.clases } } : m)), leido.intentos);
   return datosDeHoy(regla, leido.vf, leido.intentos, aprobadas, avisoPrueba);
+}
+
+/**
+ * Guarda la marca de quien cumplió un tramo antes de que ese camino apagara los niveles, si se puede recuperar (reversiones.ts). Mira lo
+ * guardado tal cual, y no lo que cuenta para la regla de hoy, con las aprobaciones que cumplen esos intentos: no todas las páginas las guardan
+ * (evaluacionLocal), y todas tienen que recuperar lo mismo. Va donde va guardarCombinada, después.
+ */
+export function guardarRevertidas(camino: string, m: TramoConEvaluacion, leer: LeerClase): void {
+  if (!m.revertidas?.length || !m.ambito) return;
+  const guardado = { vf: intentosLocales(m.ambito, m.id), intentos: intentosListaLocales(m.ambito, m.id), aprobadas: leerMarcas(leerJson(claveEvaluacion(m.ambito, m.id, "aprobada"))) };
+  guardarEsenciales(camino, m.id, marcasDeReversiones(m, leer, conSusAprobaciones(m.evaluacion, guardado, alcanceHistorico(m.ambito, m.id), registrosLocales(m.ambito, m.id))));
 }
 
 /** Los intentos de la lista guardados en este navegador, del más viejo al último. */
@@ -228,6 +233,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
     if (!estado || !usaEvaluacion(regla)) return;
     const datos = evaluacionLocal(ambito, materia, regla), tramos = conRegla.map((m) => tramoSuyo(m, raiz.dataset.antes));
     for (const m of tramos) guardarCombinada(m.camino, m, claseLocal, { ...datos, desafios: [] });
+    for (const m of tramos) guardarRevertidas(m.camino, m, claseLocal);
     // Aprobó una evaluación que cubría menos y terminó las demás clases antes de que se ampliara: conserva el tramo.
     const delCamino = tramos.find((m) => m.camino === camino);
     for (const m of tramos) guardarRecuperado(m.camino, m, claseLocal);

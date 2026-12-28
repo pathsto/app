@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { avisoDeClase, conLoSuyo, juntarClaseTerminada, leerClaseTerminada, marcaAlCompletar, nuevosSinHacer, planDe, sumadosAlEmpezada, terminoAntes, versionesTerminadas } from "../site/src/lib/clase-terminada.ts";
 import { marcasRecuperadas } from "../site/src/lib/combinada.ts";
+import { marcasDeReversiones } from "../site/src/lib/reversiones.ts";
 import { recuperarTerminado } from "../site/src/lib/terminado.ts";
 import { esDelAvance, juntar } from "../site/src/lib/llevar.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
@@ -239,4 +240,8 @@ test("quien conserva la clase recupera el tramo, aunque un registro posterior ya
   const regla = { clases: [11, 12] }, conPrueba = { ...m, terminados: undefined, evaluacion: regla, anteriores: [{ hasta: REGISTRO, evaluadas: [11], clases: { 10: TODOS } }] }, datos = { aprobadas: [{ fecha: ANTES, clases: [11] }] };
   assert.deepEqual(marcasRecuperadas(conPrueba, dela(hecho(con(VIEJOS, ANTES))), datos).map((x) => [x.fecha, x.evaluadas, x.terminadas]), [[ANTES, [11], [10]]]);
   assert.deepEqual(marcasRecuperadas(conPrueba, dela(hecho(con(VIEJOS, DESPUES))), datos), []);
+  // Y si lo que pasó después fue que se apagaron los niveles.
+  const alApagar = { ...m, terminados: undefined, evaluacion: { verdaderoFalso: true, pares: [], criterios: [], esenciales: [], clases: [11] }, revertidas: [{ armado: REGISTRO, clases: { 10: TODOS }, optativas: [12], evaluacion: { clases: [11] } }] }, guardado = { vf: [], intentos: [], aprobadas: datos.aprobadas };
+  assert.deepEqual(marcasDeReversiones(alApagar, dela(hecho(con(VIEJOS, ANTES))), guardado).map((x) => [x.fecha, x.evaluadas, x.terminadas, x.optativas]), [[ANTES, [11], [10], [12]]]);
+  assert.deepEqual(marcasDeReversiones(alApagar, dela(hecho(con(VIEJOS, DESPUES))), guardado), []);
 });

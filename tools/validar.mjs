@@ -54,6 +54,7 @@ import { alcanceSinDecir, erroresDeBanco, erroresDeCobertura } from "./verdadero
 import { exigeClases } from "./alcance-historico.mjs";
 import { erroresDeCasos, erroresDeEsenciales, erroresDeRevisiones, estructuraDeLista } from "./casos.mjs";
 import { revisarAmpliaciones } from "./ampliaciones.mjs";
+import { revisarReversiones } from "./reversion.mjs";
 import { revisarTerminados } from "./tramo-terminado.mjs";
 import { revisarAgregados, revisarAmpliadas } from "./clase-ampliada.mjs";
 import { revisarVersiones } from "./versiones.mjs";
@@ -808,7 +809,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const e of ampliadas.errores) console.error(`error: ${e}`);
   const terminados = [...revisarTerminados(), ...revisarAmpliadas()];
   for (const e of terminados) console.error(`error: ${e}`);
-  if (ampliadas.errores.length || terminados.length) fallo = true;
+  // Están todos los de la app si no se eligió una carpeta ni se cambiaron con una variable.
+  const revertidas = revisarReversiones(conCamino.map((x) => x.dir), new Map(leerBases().map((b) => [b.repo, b.dir])), !elegida && !process.env.CAMINOS && !process.env.CARRERAS && !process.env.CONTENT_DIR && !fallo);
+  for (const a of revertidas.avisos) console.warn(`aviso: ${a}`);
+  for (const e of revertidas.errores) console.error(`error: ${e}`);
+  if (ampliadas.errores.length || terminados.length || revertidas.errores.length) fallo = true;
   // La vertical agrupa por id: el mismo id con otro nombre en otra carrera seguramente es un descuido.
   for (const a of avisosDeVerticales(validas)) console.warn(`aviso: ${a}`);
   for (const a of (await revisarWikipedia(conContenido)).avisos) console.warn(`aviso: ${a}`);

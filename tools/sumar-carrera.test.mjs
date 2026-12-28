@@ -135,7 +135,8 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     assert.deepEqual(tramos.slice(0, 3).map((m) => m[1]), ["leer", "contar", "medir"]);
     assert.equal(camino.match(/gufa-camino-tramo[^"]* siguiente"/g)?.length, 1, "uno solo es el siguiente");
     assert.match(camino, /<span class="gufa-seguir-aca">Seguí por acá<\/span>/);
-    assert.doesNotMatch(camino, /Por dónde empezar|elegí|elegir/i, "nada sugiere elegir un recorrido");
+    // «Elegí un apodo» es la pregunta del alias (PreguntaAlias.astro), no un recorrido: se saca solo esa frase.
+    assert.doesNotMatch(camino.replace("Elegí un apodo", ""), /Por dónde empezar|elegí|elegir/i, "nada sugiere elegir un recorrido");
     // «Seguí donde quedaste» nombra la clase por su título. Sin título en inglés, por su tramo y su número: no mezcla idiomas.
     // El tramo se llama como en la lista de la misma página: en inglés si el plan lo traduce (regar) y, si no, como el original
     // (en huerta, leer). Los textos van enteros: con el título del otro idioma, falla.

@@ -182,6 +182,10 @@ test("recortarIntentos: los últimos 20 y, si quedó más atrás, el primero apr
   assert.equal(primerAprobado([vf(9, true), vf(3, true), { ...vf(1, true), fecha: "?" }]).fecha, vf(3).fecha);
   assert.equal(recortarIntentos([{ ...vf(1, true), fecha: "?" }, ...reprobados(25)])[0].fecha, "?");
   assert.equal(primerAprobado([null, vf(1)]), undefined);
+  // Lo que midió distingue una prueba de otra: queda el primer aprobado de cada una.
+  const midio = (niveles, clases) => ({ midio: { niveles, clases, criterios: { "vf-a": 1 } } });
+  const otras = [vf(0, true), vf(1, true, midio(false, [1, 2])), vf(2, true, midio(true, [1])), vf(3, true, midio(true, [1, 2]))];
+  assert.deepEqual(recortarIntentos([...otras, vf(4, true, midio(true, [1])), ...reprobados(25)]).filter((i) => i.aprobado), otras);
 });
 
 test("fechaDeAprobacion: el día en que se completó lo que faltaba; si no se cumple o no se puede saber, null", () => {

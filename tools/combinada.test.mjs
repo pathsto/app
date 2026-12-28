@@ -54,7 +54,25 @@ test("al cumplir la regla completa queda guardado, con la fecha de lo último", 
 test("las de profundizar no se piden ni se nombran, y una sin publicar lo frena", () => {
   const niveles = { profundizar: [3, 15], conNiveles: true };
   entrar(quien(con(hasta(14, 8), DIA(9))), tramo(HASTA_7, niveles));
-  assert.deepEqual(combinadaLocal("a", "sa").map((m) => [m.terminadas, m.optativas]), [[hasta(14, 8), undefined], [hasta(14, 8), [15]]], "la 3, que se evaluó, no es de las que quedaron afuera");
+  // La 3 está dentro de lo que cubre la evaluación, pero con los niveles prendidos no se preguntó por ella.
+  const SIN_LA_3 = HASTA_7.filter((n) => n !== 3), marca = { fecha: DIA(9), evaluadas: SIN_LA_3, terminadas: hasta(14, 8), optativas: [3, 15], cubria: HASTA_7 };
+  assert.deepEqual(combinadaLocal("a", "sa"), [marca]);
+  assert.ok(!guardado.has(claveCombinada("a", "sa")), "en la otra clave una pestaña vieja le sacaría lo que no conoce");
+  const q = quien(con(hasta(14, 8), DIA(9)));
+  assert.deepEqual([ver(q, tramo(HASTA_7, niveles)).estado, combinadaQueVale(tramo(HASTA_7, niveles), [marca])], ["aprobada", undefined], "con lo de hoy alcanza");
+  assert.deepEqual([ver(q, tramo(HASTA_7)).estado, ver(q, tramo(HASTA_7)).evaluadas?.clases], ["aprobada", SIN_LA_3], "al apagar");
+  // Se amplía la evaluación, con los niveles prendidos y sin ellos: la conserva, y no dice que se evaluó la 3. Una de después, no.
+  for (const mas of [niveles, {}]) {
+    const m = tramo(hasta(10), { ...mas, ...HISTORIA }), a = ver(q, m);
+    assert.deepEqual([a.estado, a.combinada?.evaluadas, a.combinada?.terminadas], ["aprobada", SIN_LA_3, hasta(14, 8)]);
+    assert.equal(combinadaQueVale(m, [{ ...marca, fecha: DIA(21) }]), undefined);
+  }
+  // Sin la marca se recupera igual, si la prueba dice que no preguntó por la 3.
+  guardado.clear();
+  const midio = { niveles: true, clases: SIN_LA_3, criterios: { "vf-a": 1 } }, sinMarca = quien(con(RESTO, DIA(9)), [{ fecha: DIA(5), clases: HASTA_7, prueba: { fecha: DIA(5), midio } }]);
+  entrar(sinMarca, tramo(hasta(10), { ...niveles, ...HISTORIA }));
+  assert.deepEqual(combinadaLocal("a", "sa").map((x) => [x.evaluadas, x.optativas, x.cubria]), [[SIN_LA_3, [3], HASTA_7]]);
+  assert.equal(ver(sinMarca, tramo(hasta(10), { ...niveles, ...HISTORIA })).estado, "aprobada");
   guardado.clear();
   const sinLa15 = tramo(HASTA_7);
   sinLa15.clases.pop();
@@ -471,6 +489,38 @@ test("si además se amplió la evaluación, se conserva y se dice qué cubre la 
   entrar(q, tramo(HASTA_7, CON_NIVELES));
   const a = ver(q, tramo(hasta(10), HISTORIA));
   assert.deepEqual([a.estado, a.habilita, a.combinada?.evaluadas, a.combinada?.terminadas, a.combinada?.ahora], ["aprobada", true, HASTA_7, [8], hasta(10)]);
+});
+
+test("si se amplió la evaluación, la marca de lo que era para profundizar vale solo si es de antes, con los niveles prendidos o apagados", () => {
+  // La evaluación pasa a cubrir la 8, la 9 y la 10, y la 9 y la 10 dejan de ser para profundizar.
+  const q = quien(con([8], DIA(9))), anteriores = [{ hasta: CAMBIO, evaluadas: HASTA_7, clases: { 8: PASOS } }], prendidos = { profundizar: hasta(15, 11), conNiveles: true };
+  const con8 = (fecha) => { guardado.clear(); entrar(quien(con([8], fecha), [{ fecha, clases: HASTA_7 }]), tramo(HASTA_7, CON_NIVELES)); };
+  for (const mas of [prendidos, {}]) {
+    const m = tramo(hasta(10), { ...mas, anteriores }), provisoria = tramo(hasta(10), { ...mas, anteriores: [{ ...anteriores[0], provisoria: true }] });
+    for (const [fecha, estado] of [[DIA(19), "aprobada"], [CAMBIO, "en-curso"], [DIA(21), "en-curso"]]) {
+      con8(fecha);
+      const suyas = combinadaLocal("a", "sa");
+      assert.ok(suyas.some((x) => x.optativas));
+      assert.equal(ver(q, m).estado, estado, `${fecha}: ${mas.conNiveles ? "prendidos" : "apagados"}`);
+      assert.equal(enSuspenso(provisoria, suyas, leer(q), { ...q.datos, aprobadas: [] }), estado !== "aprobada", `${fecha}: con la fecha provisoria queda en suspenso`);
+    }
+  }
+});
+
+test("lo que decide si vale la marca de lo que era para profundizar", () => {
+  const marca = { fecha: DIA(9), evaluadas: HASTA_7, terminadas: [8], optativas: hasta(12, 9) }, vale = (m) => !!combinadaQueVale(m, [marca]);
+  const de = (publicadas, programa, cubre = HASTA_7, mas = {}) => ({ ...tramo(cubre, mas), clasesEnPrograma: programa, clases: publicadas.map((n) => ({ id: id(n), numero: n, pasos: 2 })) });
+  assert.ok(vale(de(hasta(12), 12)));
+  // Una clase que no estaba, en lugar de otra: el programa tiene las mismas, y esa falta igual.
+  assert.ok(!vale(de([...hasta(11), 13], 12)), "la 13 es nueva, aunque sean doce");
+  // Si es para profundizar, no se pide.
+  assert.ok(vale(de([...hasta(12), 13], 13, HASTA_7, { profundizar: [13], conNiveles: true })));
+  // Si la cubre la evaluación de hoy, tampoco falta: es la que se conserva como opcional.
+  assert.ok(vale(de([...hasta(12), 13], 13, [...HASTA_7, 13])));
+  // Dos marcas con distintas clases para profundizar son dos.
+  const otra = { ...marca, fecha: DIA(10), optativas: hasta(15, 9) };
+  for (const xs of [[marca, otra], [otra, marca]]) assert.deepEqual(juntarCombinada(xs).map((x) => x.optativas).sort((a, b) => a.length - b.length), [marca.optativas, otra.optativas]);
+  assert.equal(juntarCombinada([marca, { ...marca, cubria: hasta(9) }]).length, 2, "ni la que cubría otras");
 });
 
 test("la marca de lo que era para profundizar viaja, y una pestaña vieja no la borra", () => {

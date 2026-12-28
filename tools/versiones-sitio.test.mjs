@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { datosDe, faltaParaAprobar, marcasNuevas, parLogrado, recortarIntentos } from "../site/src/lib/aprobacion.ts";
+import { datosDe, diaLocal, faltaParaAprobar, intentoSuficiente, marcasNuevas, parLogrado, recortarIntentos } from "../site/src/lib/aprobacion.ts";
 import { evidenciaCasos, resultadosCasos } from "../site/src/lib/repaso.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
 import { avisoDeHoy, avisoDePrueba, idConVersion, intentosDeHoy, marcasConVersiones, posicionesPara, recortarLista, reglaDeVersion, textoAvisoPrueba, versionDelBorrador, versionesDePrueba } from "../site/src/lib/versiones.ts";
@@ -352,13 +352,19 @@ test("recortar los intentos de la lista no borra los que prueban un aprobado, ni
   assert.deepEqual(ids(recortarLista(r, [...otras, otra, { ...otras[1], id: "z~ms1-2r1.1" }, ...flojos(9)], 5)).slice(0, -5), [...ids(otras), "x9"]);
   // Uno bueno para la versión en que se hizo queda, aunque la de hoy pida más.
   assert.deepEqual(ids(recortarLista(regla([V1, v("2", ["c04 c01 c02", "c03"])]), [...HECHO, ...flojos(9)], 5)).slice(0, 2), ids(HECHO));
+  // De cada prueba quedan a lo sumo dos: el primero y el primero de otro día. Uno solo no alcanza si la variante es del mismo día.
+  const seguidos = Array.from({ length: 9 }, (_, n) => ({ ...intento("A", 2 + Math.floor(n / 2), [0, 1, 2]), id: `s${n}` }));
+  assert.deepEqual(ids(recortarLista(r, [...seguidos, ...flojos(9)], 5)).slice(0, -5), ["s0", "s2"]);
   // Con cualquier corte: si antes había un caso y su variante, bien y en días distintos, lo que queda también lo dice.
-  let azar = 7;
-  const al = (n) => (azar = (azar * 1103515245 + 12345) % 2147483648) % n;
+  // Con los bits altos: los bajos se alternan, y casi nunca tocarían dos casos el mismo día.
+  let azar = 7, juntos = 0;
+  const al = (n) => Math.floor(((azar = (azar * 48271) % 2147483647) / 2147483647) * n);
   for (let vez = 0; vez < 200; vez++) {
     const todos = Array.from({ length: 14 }, (_, n) => ({ ...intento(al(2) ? "A" : "A2", 1 + al(6), al(3) ? [0, 1, 2] : [0]), id: `r${n}`, fecha: `2026-12-0${1 + al(6)}T1${al(10)}:00:00.000Z` })).sort((a, b) => a.fecha.localeCompare(b.fecha));
+    if (todos.some((a) => a.caso === "A" && intentoSuficiente(r, a) && todos.some((b) => b.caso === "A2" && intentoSuficiente(r, b) && diaLocal(a.fecha) === diaLocal(b.fecha)))) juntos++;
     let guardados = [];
     for (const i of todos) guardados = recortarLista(r, [...guardados, i], 2);
     for (const { fecha } of todos) { const hasta = (xs) => !!parLogrado(r, xs.filter((i) => i.fecha < fecha)); assert.equal(hasta(guardados), hasta(todos), `${vez} ${fecha}`); }
   }
+  assert.ok(juntos > 100, `con los dos casos el mismo día: ${juntos}`);
 });

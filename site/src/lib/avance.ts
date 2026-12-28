@@ -180,7 +180,7 @@ export function avanceDeCarrera(plan: MateriaDelPlan[], hechos: Hechos, evaluaci
           const tramo = { clases: enTramo, aprobado: faltaEvaluacion.length === 0, restoTerminado: resto.length >= restoEnPrograma && resto.every(hecha), ...(restoEnPrograma > 0 ? {} : { sinResto: true as const }) };
           const aprobada = tramo.aprobado && tramo.restoTerminado;
           // Ya lo conservaba y además aprobó la de hoy: aunque después se haya sumado una clase, no lo pierde por eso.
-          if (conserva && !aprobada) return [m.id, { aprobada: true, algo, ...cuentas, faltaEvaluacion: [], antes: undefined, anterior: undefined, desafios, tramo: undefined, evaluadas: { clases: enTramo, corregida: false } }];
+          if (conserva && !aprobada) return [m.id, { aprobada: true, algo, ...cuentas, faltaEvaluacion: [], antes: undefined, anterior: undefined, desafios, tramo: undefined, evaluadas: { clases: conserva.deHoy && conserva.evaluadas.length ? conserva.evaluadas : enTramo, corregida: false } }];
           if (!historica || (aprobada && tramo.sinResto)) return [m.id, { aprobada: aprobada || !!marca, algo, ...cuentas, faltaEvaluacion, antes, sinSaber, anterior: anteriorSi(aprobada), desafios, tramo }];
         }
         // Lo que habilita y lo que se ve no cambian, pero la evaluación cuenta solo para las clases que cubría de verdad.

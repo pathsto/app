@@ -17,6 +17,7 @@
 // Y los enlaces de qué repasar, con el dedo, en un celular, en una tableta y en una compu que también tiene mouse.
 // En cada página de desafío prueba «Pasé las pruebas»: marcar con la salida pegada, que quede en el navegador;
 // desmarcar; y que Mi avance muestre la materia empezada con el desafío contado.
+// Y lo que el resultado dice del puntaje: por qué aprobó o no, la cuenta, qué hacer después y los criterios de menos a más puntos.
 // El repaso: con un error de hace dos días en el verdadero o falso, Mi avance lo muestra en «Para repasar hoy» con un
 // enlace al repaso, que trae afirmaciones de ese criterio distintas de la que tuvo mal, no cuenta como intento y, si las
 // acierta, lo pasa a dentro de 7 días; y «Lo demostrado» muestra el criterio.
@@ -60,6 +61,8 @@ import { crearTraductor } from "../site/src/lib/traductor.ts";
 import { textoTramo } from "../site/src/lib/aprobacion.ts";
 import { POR_CRITERIO_PARCIAL } from "../site/src/lib/cobertura.ts";
 import { MINIMO, seDesplaza } from "../site/src/lib/desplazar.ts";
+import { enPuntos, filasPorCriterio, numeroVf, textoRegla, tituloResultado, varsPuntaje } from "../site/src/lib/verdadero-falso.ts";
+import { criterioDe, evaluar, puntuar } from "./verdadero-falso.mjs";
 
 const { values: opciones, positionals } = parseArgs({
   allowPositionals: true,
@@ -203,6 +206,7 @@ const deClases = serie("clases");
   enPagina("resultado sin desborde", conVerdaderoFalso.map((r) => `${r}?completa`), probarResultadoSinDesborde);
   sumar("repasar táctil", conVerdaderoFalso.map((r) => `${r}?completa`), probarRepasarTactil);
   enPagina("repaso", conVerdaderoFalso, probarRepaso);
+  sumar("puntaje explicado", conVerdaderoFalso.map((r) => `${r}?completa`), probarPuntaje);
   enPagina("desafío", conDesafio, probarPruebasDesafio);
   enPagina("pie", ["/", "/en/", castellano[0], enIngles], probarPie);
   sumar("llevar", ["/mi-avance/", "/en/mi-avance/"], probarLlevar);
@@ -4075,12 +4079,13 @@ async function probarIntentosVf(page) {
   const flojos = criterios.filter((c) => porCrit[c.prefijo] < minimo);
   const alcanza = puntaje >= aprueba && flojos.length === 0;
   const aprobado = alcanza && !parcial; // la parcial es para practicar: no aprueba
-  await assertTexto(page.locator("#vf-puntaje"), new RegExp(`^${puntaje}\\D+${total}\\b`));
+  const t = textosDe(await page.evaluate(() => document.documentElement.lang));
+  await assertTexto(page.locator("#vf-puntaje"), literal(tituloResultado(t, { puntaje, total, aprueba, minimoPorCriterio: minimo, alcanza, alcanzaTotal: puntaje >= aprueba, parcial }).titulo));
   assert.equal(await page.locator("#vf-puntaje").evaluate((el, clase) => el.classList.contains(clase), alcanza ? "ok" : "mal"), true, "alcanza o no, según el total y el mínimo por criterio");
   assert.equal(await page.locator("#vf-criterios tr").count(), criterios.length, "falta el puntaje por criterio");
   // Cada criterio flojo lleva su marca y qué repasar: sus clases, con link si están escritas.
-  assert.deepEqual(await page.locator("#vf-criterios tr.repasar").evaluateAll((trs) => trs.map((tr) => tr.dataset.criterio)), flojos.map((c) => c.prefijo));
-  assert.equal(await page.locator("#vf-flojos").isVisible(), flojos.length > 0, "el aviso de criterios flojos no coincide");
+  assert.deepEqual(await page.locator("#vf-criterios tr.repasar").evaluateAll((trs) => trs.map((tr) => tr.dataset.criterio)), flojos.map((c) => c.prefijo).sort((a, b) => porCrit[a] - porCrit[b]));
+  assert.equal(await page.locator("#vf-flojos").isVisible(), flojos.length > 0 || puntaje < aprueba, "el aviso de qué hacer después no coincide");
   for (const c of flojos) {
     const celda = page.locator(`#vf-criterios tr[data-criterio="${c.prefijo}"] .gufa-vf-repasar`);
     for (const r of c.repasar) {
@@ -4110,7 +4115,7 @@ async function probarIntentosVf(page) {
   assert.equal(await page.locator(".gufa-vf-afirmacion:not([hidden]) input:checked").count(), 0, "el intento nuevo arranca sin respuestas");
   for (const li of await visibles.all()) await li.locator("input[type=radio]").nth(2).check();
   await page.locator("#vf-corregir").click();
-  await assertTexto(page.locator("#vf-puntaje"), new RegExp(`^0\\D+${total}\\b`));
+  await assertTexto(page.locator("#vf-puntaje"), literal(enPuntos(t, 0)));
   await page.waitForFunction(() => document.querySelector("#vf-guardado")?.textContent?.trim());
   const intentos = (await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), clave)).intentos;
   assert.equal(intentos.length, 2);
@@ -4121,11 +4126,106 @@ async function probarIntentosVf(page) {
   assert.deepEqual([respuestas[0].respuestas[primero[0].id], respuestas[0].respuestas[primero[1].id], respuestas[0].respuestas[primero[2].id]], ["mal", "no-se", "bien"]);
   assert.equal(respuestas[1].repaso, false);
   // Todos flojos: el aviso los cuenta (con uno solo, en palabras).
-  const idioma = await page.evaluate(() => document.documentElement.lang);
-  const t = crearTraductor(idioma, JSON.parse(readFileSync(join(raizRepo, `site/src/textos/${idioma}.json`), "utf8")));
   assert.equal(await page.locator("#vf-flojos").textContent(), t("vf.flojos", { n: criterios.length }));
   const hecho = `${total} afirmaciones, ${[...new Set(Object.values(cuantas))].join(" o ")} por criterio, mínimo ${minimo} en cada uno; ${puntaje} de ${total} con ${flojos.length} flojo(s) y otro intento`;
   return { parcial, hecho };
+}
+
+/** El traductor de la interfaz en un idioma. */
+function textosDe(idioma) {
+  return crearTraductor(idioma, JSON.parse(readFileSync(join(raizRepo, `site/src/textos/${idioma}.json`), "utf8")));
+}
+
+/**
+ * Lo que el resultado dice del puntaje, en la prueba completa: el título según el caso, la cuenta, qué hacer después y la tabla de
+ * menos a más puntos. Con todo bien, todo mal, todo «No sé», una «No sé» en cada criterio, errores repartidos de distinta manera
+ * y los errores juntos en un criterio con el total alcanzado. Los textos enteros están en tools/puntaje.test.mjs.
+ */
+async function probarPuntaje(ruta) {
+  const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    await contexto.route("**/*", apiFalsa().atender);
+    const page = await contexto.newPage();
+    page.setDefaultTimeout(10_000);
+    // Para el último caso, el total que pide la prueba se baja a lo que queda con esos errores: así se puede dar en cualquier prueba.
+    let otroAprueba;
+    await page.route(base + ruta, async (r) => {
+      const res = await r.fetch();
+      const html = await res.text();
+      return r.fulfill({ response: res, body: otroAprueba === undefined ? html : html.replace(/ data-aprueba="[^"]*"/, ` data-aprueba="${otroAprueba}"`) });
+    });
+    const abrir = async () => {
+      await page.goto(base + ruta, { waitUntil: "load" });
+      await page.locator("#vf.listo").waitFor({ state: "attached" });
+      return page.locator("#vf").evaluate((el) => ({ ...el.dataset, criterios: JSON.parse(el.dataset.criterios).map((c) => c.prefijo), idioma: document.documentElement.lang }));
+    };
+    let datos = await abrir();
+    const t = textosDe(datos.idioma);
+    const por = Number(datos.porCriterio), min = Number(datos.minimoPorCriterio), total = por * datos.criterios.length;
+    const regla = await page.locator("#vf-requisito").textContent();
+    assert.equal(regla, textoRegla(t, "vf.reglas.aprueba", { aprueba: Number(datos.aprueba), total, minimoPorCriterio: min }), "la regla para aprobar");
+    const juntos = Math.floor((por - min) / 2) + 1; // los errores que dejan flojo a un criterio
+    const casos = {
+      "todo bien": () => "bien",
+      "todo mal": () => "mal",
+      "todo «No sé»": () => "nose",
+      "una «No sé» por criterio": (c, i) => (i === 0 ? "nose" : "bien"),
+      "errores repartidos": (c, i) => (i < (c * 2 + 1) % (por + 1) ? "mal" : "bien"),
+      "un criterio flojo y el total alcanza": (c, i) => (c === datos.criterios.length - 1 && i < juntos ? "mal" : "bien"),
+    };
+    for (const [caso, como] of Object.entries(casos)) {
+      if (caso.startsWith("un criterio flojo")) {
+        otroAprueba = Math.min(Number(datos.aprueba), total - 2 * juntos);
+        datos = await abrir();
+        assert.equal(Number(datos.aprueba), otroAprueba);
+      }
+      const reglas = { aprueba: Number(datos.aprueba), minimoPorCriterio: min, criterios: datos.criterios.map((prefijo) => ({ prefijo })) };
+      const preguntas = await page.locator(".gufa-vf-afirmacion:not([hidden])").evaluateAll((lis) => lis.map((li) => ({ id: li.dataset.id, correcta: Number(li.dataset.correcta) })));
+      const respuestas = Object.fromEntries(datos.criterios.flatMap((prefijo, c) => preguntas.filter((q) => criterioDe(q.id) === prefijo).map((q, i) => [q.id, { bien: q.correcta, mal: 1 - q.correcta, nose: 2 }[como(c, i)]])));
+      await page.evaluate((rs) => { for (const [id, k] of Object.entries(rs)) document.querySelector(`.gufa-vf-afirmacion[data-id="${id}"] input[value="${k}"]`).click(); }, respuestas);
+      await page.locator("#vf-corregir").click();
+      await page.locator("#vf-resultado").waitFor({ state: "visible" });
+      const r = puntuar(preguntas, respuestas), e = evaluar(reglas, r);
+      if (caso.startsWith("un criterio flojo")) assert.deepEqual([e.alcanzaTotal, e.aprobado, e.flojos.length], [true, false, 1], "el caso no es el que tiene que ser");
+      const dice = await page.evaluate(() => {
+        const texto = (sel) => { const el = document.querySelector(sel); return el.checkVisibility() ? el.textContent : ""; };
+        return {
+          titulo: texto("#vf-puntaje"), sigue: texto("#vf-puntaje-sigue"), detalle: texto("#vf-detalle"), resta: texto("#vf-resta"), despues: texto("#vf-flojos"), nota: texto("#vf-repasar-nota"),
+          columna: texto(".gufa-vf-resultado thead th:nth-child(2)"),
+          filas: [...document.querySelectorAll("#vf-criterios tr")].map((tr) => [tr.dataset.criterio, tr.cells[1].firstChild.textContent, tr.querySelector(".gufa-vf-cuenta").textContent]),
+        };
+      });
+      assert.deepEqual(dice, {
+        ...tituloResultado(t, { ...reglas, total, puntaje: r.puntaje, alcanza: e.aprobado, alcanzaTotal: e.alcanzaTotal, parcial: false }),
+        detalle: t("vf.detalle", r),
+        resta: r.errores ? t("vf.resta", { ...r, puntaje: numeroVf(t, r.puntaje) }) : "",
+        despues: e.flojos.length ? t("vf.flojos", { n: e.flojos.length }) : e.alcanzaTotal ? "" : t("vf.sinFlojos"),
+        nota: t("vf.repasarNota", { puntosMin: enPuntos(t, min) }),
+        columna: t("vf.puntos"),
+        filas: filasPorCriterio(datos.criterios, preguntas, respuestas).map((f) => [f.prefijo, enPuntos(t, f.puntos), t(f.noSe ? "vf.deCriterioNoSe" : "vf.deCriterio", f)]),
+      }, caso);
+      assert.doesNotMatch(await page.locator("#vf-resultado").innerText(), /-\d/, `${caso}: un puntaje negativo va con «−»`);
+      // En letra grande, solo la primera oración.
+      const letra = (sel) => page.locator(sel).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+      if (dice.sigue) assert.ok((await letra("#vf-puntaje")) > (await letra("#vf-puntaje-sigue")), `${caso}: lo que sigue al título también va en grande`);
+      for (const width of [390, 1280]) {
+        await page.setViewportSize({ width, height: 844 });
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${caso}: el resultado corre la página a ${width} px`);
+      }
+      // El intento guarda lo de siempre, con el puntaje como número.
+      const ultimo = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).intentos.at(-1), `gufa:${datos.ambito}:${datos.materia}/evaluacion`);
+      assert.deepEqual([ultimo.puntaje, ultimo.total, ultimo.aprueba, ultimo.minimo, ultimo.aprobado], [r.puntaje, total, reglas.aprueba, min, e.aprobado], `${caso}: lo guardado`);
+      const fecha = new Intl.DateTimeFormat(datos.idioma, { dateStyle: "long" }).format(new Date(ultimo.fecha));
+      assert.equal(await page.locator("#vf-ultimo").textContent(), t(e.aprobado ? "vf.ultimo.aprobado" : "vf.ultimo.todaviaNo", { fecha, ...varsPuntaje(t, r.puntaje, total) }), `${caso}: el último intento`);
+      await page.locator("#vf-resultado [data-accion=otro]").click();
+    }
+    console.log(`ok ${ruta} (el puntaje explicado en ${Object.keys(casos).length} casos)`);
+  } catch (e) {
+    fallas.push(ruta);
+    console.error(`FALLA ${ruta}: ${e.message}`);
+  } finally {
+    await contexto.close();
+  }
 }
 
 /**

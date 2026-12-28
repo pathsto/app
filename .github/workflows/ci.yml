@@ -57,6 +57,7 @@ jobs:
               node tools/probar-alcance.mjs   # arma aparte un tramo cuya evaluación decía cubrir de más: lo guardado no cambia y se lee con lo que cubría
               node tools/probar-versiones.mjs   # arma aparte la base de ejemplo con la evaluación de antes y la de hoy
               node tools/probar-combinada.mjs   # arma aparte un tramo antes y después de ampliar su evaluación: quien lo había aprobado lo conserva
+              node tools/probar-clase-terminada.mjs   # arma aparte una clase antes y después de sumarle pasos: quien la había terminado la conserva
               node tools/probar-consigna.mjs   # arma aparte un caso reemplazado, con el mismo id y con uno nuevo: qué se avisa y a qué caso va cada borrador
     steps:
       - uses: actions/checkout@v7.0.1
@@ -165,6 +166,13 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - name: Lo publicado en clases-ampliadas.json sigue igual
+        run: |
+          # Con main antes de este cambio: la rama a la que va el PR o, ya integrado, el commit anterior (docs/formato.md, «Sumar pasos a una clase publicada»)
+          git fetch --no-tags --depth=1 origin "$ANTES"
+          node tools/clase-ampliada.mjs --publicadas --contra "$ANTES"
+        env:
+          ANTES: ${{ github.event.pull_request.base.sha || github.event.before }}
       - name: Clonar los caminos, las bases y los cursos de caminos.json
         run: node tools/traer-carreras.mjs ..
       - name: Lo publicado en reversiones.json sigue igual

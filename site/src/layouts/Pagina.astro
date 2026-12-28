@@ -14,7 +14,8 @@ import Pie from "../components/Pie.astro";
 import Contenidos, { type PasoContenidos } from "../components/Contenidos.astro";
 import PreguntaAlias from "../components/PreguntaAlias.astro";
 import AvisoGuardar from "../components/AvisoGuardar.astro";
-import { idiomas, prefijo } from "../lib/contenido";
+import { ampliadas, idiomas, prefijo } from "../lib/contenido";
+import { jsonEnScript } from "../lib/json-en-script";
 import { traductor } from "../lib/textos";
 import { MARCA } from "../lib/marca";
 import { barraDePagina, anteriorYSiguiente, contenidosDePagina, ubicacion } from "../lib/barra";
@@ -128,6 +129,8 @@ const resumen = (() => {
       })();
     </script>
     {conProfundas && <ProfundizarElegido camino={camino!.id} />}
+    {/* Las clases con pasos sumados después de publicarse, para reconocer a quien ya las terminó (clase-suya.ts). */}
+    {Object.keys(ampliadas).length > 0 && <script type="application/json" data-clases-ampliadas set:html={jsonEnScript(ampliadas)} />}
   </head>
   <body data-nombre-codigo={t("desplazar.codigo")} data-nombre-formula={t("desplazar.formula")}>
     <a class="saltar" href="#main">{t("sitio.saltar")}</a>

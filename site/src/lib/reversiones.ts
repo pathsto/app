@@ -5,6 +5,7 @@
 // Sin el sitio, así se prueba con node --test (tools/reversion.test.mjs).
 import { conAlcance, cubreDe, juntarMarcas, marcasNuevas, usaEvaluacion, type AlcanceHistorico, type Intento, type IntentoLista, type MarcaAprobada, type ReglaEvaluacion } from "./aprobacion.ts";
 import { aprobacionesAcotadas, enVersion, loQueCuenta, marcasConVersiones, reglaDeVersion } from "./versiones.ts";
+import { fechasDeClase } from "./clase-terminada.ts";
 import { loEvaluado, type LeerClase, type MarcaCombinada, type TramoConEvaluacion } from "./combinada.ts";
 
 /** Lo que pedía un tramo con evaluación hasta que su camino apagó los niveles. */
@@ -61,7 +62,7 @@ function aprobo(r: ReglaEvaluacion, { evaluacion: e, armado }: Reversion, g: Gua
 /**
  * Las marcas de quien cumplió, antes de cada vez que se apagaron los niveles, todo lo que se pedía entonces: esa evaluación y cada paso de las
  * demás clases esenciales. Justo en el corte ya no es de antes, y un paso sin fecha no alcanza: no se supone nada. La fecha es la de lo último
- * que hizo. Se evaluó lo que dice la prueba con la que aprobó: el nivel de una clase pudo cambiar entre que rindió y que se apagaron. Si no lo
+ * que hizo. De una clase a la que se le sumaron pasos y conservaba terminada, alcanza con los de antes (fechasDeClase). Se evaluó lo que dice la prueba con la que aprobó: el nivel de una clase pudo cambiar entre que rindió y que se apagaron. Si no lo
  * dice, no se da por evaluada ninguna de las que eran para profundizar.
  */
 export function marcasDeReversiones(m: TramoConEvaluacion, leer: LeerClase, guardado: GuardadoDeEvaluacion): MarcaCombinada[] {
@@ -70,10 +71,7 @@ export function marcasDeReversiones(m: TramoConEvaluacion, leer: LeerClase, guar
   return (m.revertidas ?? []).flatMap((x): MarcaCombinada[] => {
     const aprobada = aprobo(r, x, guardado);
     if (!aprobada) return [];
-    const pasos = Object.entries(x.clases).flatMap(([n, ids]) => {
-      const e = leer(m.ambito!, `${m.id}/${n.padStart(2, "0")}`);
-      return ids.length ? ids.map((id) => (e?.completos.includes(id) ? ms(e.fechas[id]) : NaN)) : [NaN];
-    });
+    const pasos = Object.entries(x.clases).flatMap(([n, ids]) => fechasDeClase(leer(m.ambito!, `${m.id}/${n.padStart(2, "0")}`), ids));
     if (!pasos.every((f) => f < ms(x.armado))) return [];
     const lo = loEvaluado(m, x.evaluacion.clases, aprobada, x.optativas), optativas = orden(x.optativas.filter((n) => !lo.evaluadas.includes(n)));
     // La prueba preguntó todas las que eran para profundizar: con lo demás terminado está todo el programa, y no hay nada que recuperar.

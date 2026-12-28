@@ -10,7 +10,7 @@ El recorrido de navegador del sitio con el contenido real crece con cada clase: 
 |---|---|
 | Sitio de ejemplo, por grupo | Arma el sitio de ejemplo y hace las pruebas de su grupo. Son 3, en paralelo: «páginas», «cursos prácticos y repaso» y «evaluaciones» |
 | Niveles | Prueba las clases para profundizar y prender y apagar los niveles, con caminos ficticios que arma aparte |
-| Tests y armado | Que no falte ni haya cambiado lo publicado en `reversiones.json` (`docs/formato.md`), tipos, tests, traducciones y el sitio con el contenido real, una sola vez. Falla si no entra en los límites de Workers, como el despliegue (`tools/desplegar.mjs revisar`). Lo deja como artefacto, con la lista de pruebas (`plan.json`) |
+| Tests y armado | Que no falte ni haya cambiado lo publicado en `clases-ampliadas.json` y `reversiones.json` (`docs/formato.md`), tipos, tests, traducciones y el sitio con el contenido real, una sola vez. Falla si no entra en los límites de Workers, como el despliegue (`tools/desplegar.mjs revisar`). Lo deja como artefacto, con la lista de pruebas (`plan.json`) |
 | Combinaciones de niveles | Las cuatro combinaciones de la base y el camino, de `main` o con las marcas de nivel (ver abajo) |
 | Recorrido, parte N | Baja ese sitio y hace sus pruebas. Son 14, en paralelo |
 | Tests y sitio | Falla si un trabajo de los anteriores falló, se canceló, se salteó o falta, o si la cobertura no es completa |

@@ -63,6 +63,23 @@ test("cada paso dice su tema, no solo su tipo", () => {
   assert.equal(por.entrega, "Entrega: Qué cambió desde mi respuesta inicial");
 });
 
+test("un chequeo que se sumó después dice su título y cuántas preguntas tiene; los demás siguen igual", () => {
+  for (const [idioma, titulo, cantidad, otro] of [["es", "Un caso más chico y una línea", "2 preguntas", "3 preguntas sobre el bloque"], ["en", "A smaller case and a line", "2 questions", "3 questions on the block"]]) {
+    const t = crearTraductor(idioma, JSON.parse(readFileSync(new URL(`../site/src/textos/${idioma}.json`, import.meta.url), "utf8")));
+    const sumado = clase.map((p) => (p.id === "chequeo-2" ? { ...p, titulo: `${titulo} (5 min)`, agregado: "1.1.0" } : p));
+    const por = Object.fromEntries(armarRecorrido(sumado, 200, lector, t).flatMap((b) => b.pasos).map((p) => [p.paso.id, p]));
+    assert.deepEqual([por["chequeo-2"].titulo, por["chequeo-2"].cantidad, por["chequeo-2"].minutos], [titulo, cantidad, 5]);
+    assert.deepEqual([por["chequeo-1"].titulo, "cantidad" in por["chequeo-1"]], [otro, false]);
+  }
+  // También si no cierra un bloque: el segundo del bloque, uno del cierre o uno de antes de la primera lectura. Los que ya estaban, no.
+  const suelto = (id, mas = {}) => ({ id, tipo: "autoevaluacion", titulo: `Caso ${id}`, archivo: "chequeo-1.json", ...mas }), nuevo = { agregado: "1.1.0" };
+  const varios = armarRecorrido([suelto("previo", nuevo), clase[2], suelto("uno", nuevo), suelto("dos", nuevo), suelto("tres"), clase[8], suelto("cierre", nuevo)], 200, lector).flatMap((b) => b.pasos).filter((p) => p.paso.tipo === "autoevaluacion");
+  assert.deepEqual(varios.map((p) => [p.titulo, p.cantidad]), [["Caso previo", "3 preguntas"], ["Caso uno", "3 preguntas"], ["Caso dos", "3 preguntas"], ["Caso tres", undefined], ["Caso cierre", "3 preguntas"]]);
+  // Sin título propio, no hay otra cosa que decir.
+  const [, , b] = armarRecorrido(clase.map((p) => (p.id === "chequeo-2" ? { ...p, agregado: "1.1.0" } : p)), 200, lector);
+  assert.equal(b.pasos.at(-1).titulo, "2 preguntas sobre el bloque");
+});
+
 test("un título genérico igual al tipo se reemplaza por el del contenido", () => {
   const [b] = armarRecorrido([{ id: "lectura", tipo: "lectura", titulo: "Lectura", archivo: "lectura.md" }], 7, lector);
   assert.equal(b.pasos[0].titulo, "Decidir qué pérdida atender primero");

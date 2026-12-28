@@ -235,6 +235,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
 
 <script>
   import { claveLocal } from "../../../lib/local";
+  import { tramoSuyo } from "../../../lib/clase-suya";
   import { avanceDeCarrera, leerEstadoLocal, type MateriaDelPlan } from "../../../lib/avance";
   import { estadoLocal, evaluacionesLocales } from "../../../lib/avance-cliente";
   import { avisoCorto } from "../../../lib/programa-anterior";
@@ -251,7 +252,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
   // Los datos: datosJson, arriba.
   const datos = JSON.parse(document.querySelector("[data-camino-datos]")!.textContent!);
   const filas = [...document.querySelectorAll<HTMLElement>(".gufa-camino-tramo")];
-  const plan = filas.map((f): MateriaDelPlan => {
+  const publicado = filas.map((f): MateriaDelPlan => {
     const id = f.dataset.tramo!;
     const { clases, ...m } = datos.tramos[id];
     return { ...m, id, titulo: "", paso: 0, requiere: [], href: "", clases: clases.map(([numero, pasos]: [number, number]) => ({ id: `${id}/${String(numero).padStart(2, "0")}`, numero, pasos })) };
@@ -260,6 +261,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
   const publicadas: Record<string, string> = datos.clases;
   const profundas = new Set<string>(JSON.parse(caja.dataset.profundas!));
   const camino = document.querySelector<HTMLElement>(".gufa-tramos")!.dataset.camino!;
+  const plan = publicado.map((m) => tramoSuyo(m, camino));
   const hechos = new Map<string, number>();
   const fechas = new Map<string, string>();
   for (const k of new Set([...Object.keys(publicadas), ...plan.flatMap((m) => m.clases.map((c) => `${m.ambito} ${c.id}`))])) {

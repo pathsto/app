@@ -56,6 +56,7 @@ import { erroresDeCasos, erroresDeEsenciales, erroresDeRevisiones, estructuraDeL
 import { revisarAmpliaciones } from "./ampliaciones.mjs";
 import { revisarReversiones } from "./reversion.mjs";
 import { revisarTerminados } from "./tramo-terminado.mjs";
+import { revisarAgregados, revisarAmpliadas } from "./clase-ampliada.mjs";
 import { revisarVersiones } from "./versiones.mjs";
 import { revisarMedios } from "./medios.mjs";
 import { erroresDeDecision, elegirDecision, reusosEnPrueba } from "./decision.mjs";
@@ -376,6 +377,9 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
       if (clase.id !== idEsperado) errores.push(`${rutaClase}: el id debería ser ${idEsperado} y es ${clase.id}`);
 
       for (const e of erroresDeOrden(clase.pasos)) errores.push(`${rutaClase}: ${e}`);
+      const agregados = revisarAgregados(carrera.id, clase);
+      for (const e of agregados.errores) errores.push(`${rutaClase}: ${e}`);
+      for (const a of agregados.avisos) avisos.push(`${rutaClase}: ${a}`);
 
       const obras = new Set();
       for (const o of clase.bibliografia ?? []) {
@@ -803,7 +807,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const conCamino = sinErrores.filter((x) => esCamino(x.dir)), ampliadas = revisarAmpliaciones(conCamino, leerBases(), sinErrores.filter((x) => !conCamino.includes(x) && existsSync(join(x.dir, "base.json"))), process.argv.includes("--borrador"));
   for (const a of ampliadas.avisos) console.warn(`aviso: ${a}`);
   for (const e of ampliadas.errores) console.error(`error: ${e}`);
-  const terminados = revisarTerminados();
+  const terminados = [...revisarTerminados(), ...revisarAmpliadas()];
   for (const e of terminados) console.error(`error: ${e}`);
   // Están todos los de la app si no se eligió una carpeta ni se cambiaron con una variable.
   const revertidas = revisarReversiones(conCamino.map((x) => x.dir), new Map(leerBases().map((b) => [b.repo, b.dir])), !elegida && !process.env.CAMINOS && !process.env.CARRERAS && !process.env.CONTENT_DIR && !fallo);

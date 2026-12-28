@@ -8,6 +8,8 @@
 // (sesion-cliente.ts, que lo sincroniza solo).
 // El progreso va por carrera (o base, en una materia común), id de clase, de paso y de pregunta, que son los mismos en todos los idiomas: cambiar de idioma no lo pierde.
 import { claveLocal as claveDeClase } from "./local";
+import { avisoDeClase, fechaAlCompletar, marcaAlCompletar, terminoAntes } from "./clase-terminada";
+import { cambiosDe, guardarClaseTerminada, marcasDeClase, tramoSuyo } from "./clase-suya";
 import { leerEstadoLocal } from "./avance";
 import type { TramoConEvaluacion } from "./combinada";
 import { guardarTerminado } from "./terminado";
@@ -64,7 +66,7 @@ export async function iniciarClase(raiz: HTMLElement) {
   const guardarTramo = () => {
     if (conEvaluacion.length) void import("./combinada-cliente").then((x) => x.guardarCombinadas(conEvaluacion, raiz.dataset.antes)).catch(() => {});
     for (const m of terminados)
-      guardarTerminado(m.camino, m, (ambito, c) => {
+      guardarTerminado(m.camino, tramoSuyo(m, raiz.dataset.antes), (ambito, c) => {
         const e = leerEstadoLocal(localStorage.getItem(claveDeClase(ambito, c, raiz.dataset.antes)));
         return e ? { pasos: e.completos.length, fecha: Object.values(e.fechas).sort().at(-1) } : undefined;
       });
@@ -75,15 +77,32 @@ export async function iniciarClase(raiz: HTMLElement) {
   // Si en esta visita se completó un paso: entonces la pausa hasta la pantalla siguiente es el momento del aviso para
   // guardar (AvisoGuardar.astro), y terminar la clase lo muestra abajo. Abrir una clase ya terminada no muestra nada nuevo.
   let pasoEnEstaVisita = false;
+  // Los pasos que se completaron en esta página, para la marca de clase terminada (clase-terminada.ts). Vive en la memoria de la página: no
+  // entra lo que llega de otro dispositivo ni lo de antes de recargar.
+  const aca = new Set<string>();
+  // Los pasos que se le sumaron a la clase después de publicarla. A quien ya la había terminado se le ofrecen, sin quitársela.
+  const cambios = cambiosDe(carrera, clase);
+  let pruebaSinAprobar = false;
   const voz = iniciarLectura(raiz);
   // Se dibuja con lo que hay en este navegador. Si la dirección nombra un paso, ese.
   dibujar();
   desdeDireccion(false);
   // Si llega avance de otro dispositivo (la llave sincroniza sola), se suma a lo que se ve.
   guardarTramo();
+  // Si la prueba del tramo pregunta por lo que enseñan los pasos nuevos y no la aprobó, el aviso lo dice.
+  // Se mira de nuevo cuando llega avance: la puede haber aprobado en otro dispositivo.
+  function mirarPrueba() {
+    if (!cambios.some((c) => c.prueba)) return;
+    void import("./evaluarte-cliente").then((x) => {
+      pruebaSinAprobar = !x.evaluacionLocal(carrera, clase.split("/")[0]).verdaderoFalso;
+      dibujarSumados();
+    }).catch(() => {});
+  }
+  mirarPrueba();
   addEventListener("gufa:avance", () => {
     estado = local();
     guardarTramo();
+    mirarPrueba();
     dibujar();
   });
 
@@ -100,9 +119,12 @@ export async function iniciarClase(raiz: HTMLElement) {
     const enCurso = completando.get(paso);
     if (enCurso) return enCurso;
     const p = (async () => {
-      if (!estado.completos.includes(paso)) estado.completos.push(paso);
-      estado.fechas[paso] ??= new Date().toISOString();
+      const antes = [...estado.completos];
+      if (!antes.includes(paso)) estado.completos.push(paso), aca.add(paso);
+      estado.fechas[paso] ??= fechaAlCompletar(cambios, new Date(), raiz.dataset.piso);
       guardarLocal();
+      const marca = marcaAlCompletar(pasos.map((li) => li.dataset.paso!), raiz.dataset.version!, paso, antes, aca, new Date().toISOString());
+      if (marca) guardarClaseTerminada(carrera, clase, marca, raiz.dataset.antes);
       guardarTramo();
       // El primer paso completo de una clase ya es un logro (avisos.ts): una clase puede llevar días. La pregunta previa
       // no: contestar lo que uno cree antes de leer todavía no es aprender, y no saca la pregunta del alias.
@@ -134,7 +156,8 @@ export async function iniciarClase(raiz: HTMLElement) {
     const actual = actualIndice();
     pasos.forEach((li, i) => {
       const completo = estado.completos.includes(li.dataset.paso!);
-      const bloqueado = actual !== -1 && i > actual;
+      // Uno hecho no se bloquea, aunque antes haya uno que se sumó después.
+      const bloqueado = actual !== -1 && i > actual && !completo;
       li.classList.toggle("completo", completo);
       li.classList.toggle("actual", i === actual);
       li.classList.toggle("bloqueado", bloqueado);
@@ -165,7 +188,8 @@ export async function iniciarClase(raiz: HTMLElement) {
     const hechos = pasos.filter((li) => estado.completos.includes(li.dataset.paso!)).length;
     const queda = pasos.filter((li) => !estado.completos.includes(li.dataset.paso!)).reduce((a, li) => a + minutos(li), 0);
     $("#progreso-hechos").textContent = t("progreso.hechos", { hechos, n: pasos.length });
-    $("#progreso-resta").textContent = actual === -1 ? t("progreso.terminaste") : quedan(queda, Number($("#progreso").dataset.total), t);
+    const conserva = cambios.length > 0 && terminoAntes(cambios, estado, marcasDeClase(carrera, clase, raiz.dataset.antes));
+    $("#progreso-resta").textContent = actual === -1 || conserva ? t("progreso.terminaste") : quedan(queda, Number($("#progreso").dataset.total), t);
     raiz.querySelectorAll<HTMLElement>(".gufa-progreso-barra span").forEach((seg) => {
       const i = pasos.findIndex((li) => li.dataset.paso === seg.dataset.paso);
       seg.className = estado.completos.includes(seg.dataset.paso!) ? "hecho" : i === actual ? "actual" : "";
@@ -173,9 +197,19 @@ export async function iniciarClase(raiz: HTMLElement) {
     $("#fin").hidden = actual !== -1;
     // Terminar la clase es un logro: sin llave, debajo puede aparecer el aviso para guardar el avance (AvisoGuardar.astro).
     if (actual === -1) terminada();
+    dibujarSumados();
     dibujarDecision();
     if (!visible || !abierta(visible)) visible = inicial();
     mostrar();
+  }
+
+  // Qué pasa con los pasos que se sumaron: si sigue terminada o si hace falta hacerlos.
+  function dibujarSumados() {
+    const caja = raiz.querySelector<HTMLElement>("#sumados");
+    if (!caja) return;
+    const texto = avisoDeClase(t, cambios, estado, marcasDeClase(carrera, clase, raiz.dataset.antes), (id) => pasos.find((li) => li.dataset.paso === id)?.dataset.titulo ?? id, pruebaSinAprobar, pasos.map((li) => li.dataset.paso!));
+    if (caja.textContent !== texto) caja.textContent = texto;
+    caja.hidden = !texto;
   }
 
   function terminada() {
@@ -286,17 +320,17 @@ export async function iniciarClase(raiz: HTMLElement) {
     ant.hidden = !anterior;
     if (anterior) ant.href = `#${anterior.id}`;
     // Seguir lleva a la pantalla siguiente si ya se abrió, o si lo que se ve es una lectura o un recurso por terminar (Seguir
-    // lo completa). Si no, y el paso actual viene más adelante, lleva hasta él; nunca hacia atrás. Si lo que se ve es el
-    // paso actual y tiene algo que contestar, falta terminarlo. La decisión es algo para contestar: sin elegir (o «Todavía
+    // lo completa). Si no, lleva hasta el paso actual: puede venir antes, si se sumó después de hacer lo que se ve. Si lo que se
+    // ve es el paso actual y tiene algo que contestar, falta terminarlo, aunque lo que sigue ya esté hecho. La decisión es algo para contestar: sin elegir (o «Todavía
     // no sé»), Seguir no aparece.
     const seguir = $<HTMLAnchorElement>("#paso-seguir");
     const actual = pasos[actualIndice()];
     const sinDecidir = visible.id === "decision" && !decidida(visible);
-    const destino = sinDecidir
+    const destino = sinDecidir || (visible === actual && !seguirCompleta())
       ? null
       : siguiente && (abierta(siguiente) || seguirCompleta())
         ? siguiente
-        : actual && siguiente && pantallas.indexOf(actual) > k
+        : actual && actual !== visible
           ? actual
           : null;
     seguir.hidden = !destino;

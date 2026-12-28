@@ -64,7 +64,7 @@ function pasosNuevos(antes, despues) {
 }
 
 /** El commit de un repo con el que se armó el sitio, según su version.json. */
-function commitDe(version, repo, cual) {
+export function commitDe(version, repo, cual) {
   const commit = version?.repos?.[repo];
   if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error(`el version.json de --${cual} no dice con qué commit de ${repo} se armó el sitio`);
   if (!esFecha(version.armado)) throw new Error(`el version.json de --${cual} no dice cuándo se armó el sitio`);
@@ -134,7 +134,7 @@ const delMedio = (dir, de, a, conNiveles, antes, hoy) => git(dir, "log", "--form
 export const avisoDeOtroArmado = (e, entro) => (Date.parse(e.armado) - Date.parse(entro) > 3600_000 ? `aviso: el cambio entró al repo ${entro} y el sitio de --publicado se armó ${e.armado}. Puede que no haya sido el primero que se publicó con el cambio. Si no podés verificar que lo fue, no registres el corte: sacá esta entrada` : "");
 
 /** Lo que la herramienta no puede saber. Sale siempre, con aviso o sin él. */
-const SOLO_EL_PRIMERO = "Esta entrada vale solo si --publicado es el version.json del primer armado publicado con el cambio. La herramienta no lo comprueba, y que no avise nada no lo prueba. Si no podés verificarlo, sacala del registro.";
+export const SOLO_EL_PRIMERO = "Esta entrada vale solo si --publicado es el version.json del primer armado publicado con el cambio. La herramienta no lo comprueba, y que no avise nada no lo prueba. Si no podés verificarlo, sacala del registro.";
 
 /** Cuándo entró el cambio: la fecha del primer commit del repo que ya pide lo de hoy. */
 const cuandoEntro = (dir, de, a, conNiveles, hoy) => { const c = git(dir, "log", "--first-parent", "--reverse", "--format=%H %cI", `${de}..${a}`).split("\n").filter(Boolean).find((x) => { try { return igual(enCommit(dir, x.split(" ")[0], conNiveles), hoy); } catch { return false; } }); return c && new Date(c.split(" ")[1]).toISOString(); };

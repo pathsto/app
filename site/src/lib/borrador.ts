@@ -10,6 +10,7 @@
 // claves que no conoce, y de una misma clave con dos valores se queda con uno solo.
 // Por eso el borrador de la lista lleva una copia en una clave propia: una versión vieja sube el suyo encima, y la copia queda.
 // Sin DOM: se prueba con node --test (tools/borrador.test.mjs).
+import { resumen } from "./resumen.ts";
 
 /** Lo que va armando quien estudia antes de guardar el intento: el caso, la confianza y las casillas con su frase. */
 export interface Borrador {
@@ -118,18 +119,6 @@ export function midioDe(b: Borrador): string | undefined {
 /** Lo que se lleva a un borrador con otro id. Si no decía qué medía sigue sin decirlo, y al seguirlo queda anotado que no se sabe (conMidio). */
 const loDeAntes = (b: Borrador, id: string): Pick<Borrador, "midio"> => (b.midio ? { midio: { [id]: midioDe(b) ?? "" } } : {});
 
-/** Un resumen corto de un texto (cyrb53). No es criptográfico: dice si dos contenidos son iguales. */
-function resumen(texto: string): string {
-  let a = 0xdeadbeef, b = 0x41c6ce57;
-  for (let i = 0; i < texto.length; i++) {
-    const c = texto.charCodeAt(i);
-    a = Math.imul(a ^ c, 2654435761);
-    b = Math.imul(b ^ c, 1597334677);
-  }
-  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
-  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
-  return `${texto.length.toString(36)}-${(4294967296 * (2097151 & b) + (a >>> 0)).toString(36)}`;
-}
 /** El mismo JSON aunque las claves estén en otro orden. */
 const parejo = (x: unknown): unknown => (Array.isArray(x) ? x.map(parejo) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, parejo(v)])) : x);
 export const huellaDe = (b: Borrador) => resumen(JSON.stringify(parejo({ ...contenidoDe(b), marcadas: [...b.marcadas].sort((x, y) => x - y) })));

@@ -6,6 +6,7 @@
 // Con «gufa:» y dos puntos, es parte del avance: viaja con «Llevar mi avance» y se borra con lo demás.
 // Sin el sitio, así se prueba con node --test (tools/terminado.test.mjs).
 import { usaEvaluacion, type ReglaEvaluacion } from "./aprobacion.ts";
+import { fechasDeClase, type HechoConVersiones } from "./clase-terminada.ts";
 
 /** Lo que hace falta de un tramo del plan (avance.ts). */
 export interface TramoDelPlan {
@@ -38,7 +39,7 @@ export interface MarcaTerminado {
 }
 
 /** Lo guardado de una clase: sus pasos completos y cuándo (EstadoLocal en avance.ts). */
-type LeerClase = (ambito: string, clase: string) => { completos: string[]; fechas: Record<string, string> } | null | undefined;
+type LeerClase = (ambito: string, clase: string) => HechoConVersiones;
 
 export const claveTerminado = (camino: string, tramo: string) => `gufa:${camino}:${tramo}/terminado`;
 
@@ -128,18 +129,17 @@ const mismo = (x: MarcaTerminado, h: TerminadoHistorico) => x.clases.join() === 
  * La aprobación de quien terminó lo que el tramo pedía antes de un cambio registrado y no la tiene guardada, por ejemplo en dos dispositivos
  * que se juntaron después. Hace falta cada paso de los que se pedían, con una fecha de antes de que se armara el sitio con el cambio (justo
  * en ese momento, ya no). No se supone nada: un paso sin fecha no alcanza. Tampoco si uno figura hecho antes de que existiera, en
- * cualquiera de los cambios: ese reloj no sirve. No dice nada de lo que se haya sumado.
+ * cualquiera de los cambios: ese reloj no sirve. A quien conservaba terminada una clase a la que se le sumaron pasos no le hacen falta esos
+ * (fechasDeClase). No dice nada de lo que se haya sumado.
  */
 export function recuperarTerminado(m: TramoDelPlan, leer: LeerClase, marcas: MarcaTerminado[] = []): MarcaTerminado[] {
   const hs = m.terminados ?? [];
-  const fechasDe = (pasos: Record<string, string[]>) => Object.entries(pasos).flatMap(([n, ids]) => {
-    const e = leer(m.ambito!, `${m.id}/${n.padStart(2, "0")}`);
-    return ids.length ? ids.map((p) => (e?.completos.includes(p) ? Date.parse(e.fechas[p] ?? "") : NaN)) : [NaN];
-  });
-  if (!m.ambito || hs.some((h) => fechasDe(h.nuevos ?? {}).some((f) => f < Date.parse(h.armado)))) return [];
+  const deClase = (n: string) => leer(m.ambito!, `${m.id}/${n.padStart(2, "0")}`);
+  const nuevosAntes = (h: TerminadoHistorico) => Object.entries(h.nuevos ?? {}).some(([n, ids]) => { const e = deClase(n); return ids.some((p) => e?.completos.includes(p) && Date.parse(e.fechas[p] ?? "") < Date.parse(h.armado)); });
+  if (!m.ambito || hs.some(nuevosAntes)) return [];
   return hs.flatMap((h): MarcaTerminado[] => {
     if (marcas.some((x) => mismo(x, h))) return [];
-    const fechas = fechasDe(h.clases);
+    const fechas = Object.entries(h.clases).flatMap(([n, pasos]) => fechasDeClase(deClase(n), pasos));
     if (!fechas.length || !fechas.every((f) => f < Date.parse(h.armado))) return [];
     return [{ fecha: new Date(Math.max(...fechas)).toISOString(), clases: clasesDe(h), programa: h.programa }];
   });

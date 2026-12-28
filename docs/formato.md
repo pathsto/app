@@ -315,6 +315,62 @@ La de un tramo común la mira cada camino que lo usa con los niveles prendidos. 
 
 Lo prueban `tools/niveles.test.mjs`, `tools/terminado.test.mjs`, `tools/probar-activacion.mjs` y, con los contenidos reales, `tools/probar-combinaciones.mjs` ([ci.md](ci.md#las-combinaciones-de-niveles)).
 
+## Sumar pasos a una clase publicada
+
+A una clase que ya se ve en el sitio se le pueden sumar pasos sin que la pierda quien la había terminado. **La sigue teniendo terminada, con lo que eso habilita. Los pasos nuevos no se dan por hechos:** se ven sin hacer, la página avisa que se sumaron y hacerlos es optativo. A quien no la había terminado le hacen falta, y la página le dice cuáles son.
+
+En el contenido, tres cosas:
+
+- Los pasos nuevos llevan un `id` que no se haya usado, y `"agregado"` con la versión de la clase en la que entran. La versión de la clase sube.
+- Los que estaban quedan con su `id`. No se saca ni se renombra ninguno en el mismo cambio.
+- El título de un paso nuevo se lee en el aviso: tiene que entenderse solo.
+
+```json
+{ "id": "achicar", "tipo": "lectura", "titulo": "Un caso más chico", "archivo": "achicar.md", "agregado": "1.1.0" }
+```
+
+Un chequeo con `"agregado"` se ve con su título y la cantidad de preguntas, «Un caso más chico · 3 preguntas», porque el aviso de la clase lo nombra así. Los demás chequeos de un bloque siguen diciendo «3 preguntas sobre el bloque».
+
+**El cambio se registra cuando ya se ve publicado,** en `clases-ampliadas.json`, en la raíz de esta app. Va una sola vez por clase, aunque varios caminos usen el tramo. Como con los tramos, hacen falta dos `version.json` del sitio: el último sin el cambio, **que hay que bajar antes de publicarlo**, y el del primer armado publicado con el cambio. Con el repo de contenido en el commit que dice el segundo:
+
+```bash
+node tools/clase-ampliada.mjs ../un_camino/tramos/redes --clase 10 --antes version-antes.json --publicado version.json
+```
+
+Con `--en-la-prueba`, si la evaluación del tramo pregunta por lo que enseñan los pasos nuevos: a quien no aprobó la prueba, el aviso le recomienda hacerlos antes de rendirla.
+
+La herramienta lee de Git lo que pedía la clase y no registra nada que no pueda comprobar. Guarda la entrada, con una huella de lo que dice, y una copia de los dos `version.json` en `clases-ampliadas/<ámbito>/<tramo>/<clase>/`: van los tres en el mismo PR. No puede saber si el segundo archivo es el del primer armado publicado: **si no se puede verificar, no se registra.** Hasta que el registro se publica, quien la había terminado la ve sin terminar; no pierde nada de lo guardado, y después vuelve a verla terminada. El validador da error si el registro está mal escrito, si una entrada cambió a mano o no dice lo mismo que sus dos `version.json`, si falta una de las dos cosas, o si no coincide con los pasos de la clase y sus `"agregado"`. Avisa si un `"agregado"` todavía no está registrado.
+
+**Los cambios de una clase se registran en orden, sin saltear ninguno, y cada uno antes de publicar el siguiente.** Mientras hay uno sin registrar, lo que se completa en la página puede quedar con una fecha hasta media hora posterior a la real. Si el siguiente se publica en ese rato, quien acababa de terminar la clase puede volver a verla sin terminar. Si falta el anterior, la herramienta corta, porque después ya no se puede registrar. Si de aquel no se puede verificar cuál fue el primer armado publicado, se sigue con `--sin-el-anterior`: quien terminó la clase antes de ese cambio no la conserva, y el validador lo sigue avisando.
+
+En la revisión de un PR con una entrada nueva, con el clon del contenido al día, esto vuelve a leer de Git lo que pedía la clase en cada commit. No escribe nada, y es lo único que nota si una entrada no dice lo que se pedía:
+
+```bash
+node tools/clase-ampliada.mjs ../un_camino/tramos/redes --clase 10 --comprobar
+```
+
+**Lo ya publicado lo cuida el CI,** en cada PR y al integrarlo, con `node tools/clase-ampliada.mjs --publicadas`. Compara con `main` de antes del cambio, y corta si falta o cambió alguna entrada o alguno de sus `version.json`. Así se nota una editada con la huella hecha de nuevo, o una borrada con sus archivos, que el validador no puede ver.
+
+**Quién la conserva** (`site/src/lib/clase-terminada.ts`):
+
+- Quien hizo todos los pasos de antes, cada uno con fecha estrictamente anterior a `armado`, la hora en que se armó el primer sitio con el cambio. Justo en ese momento ya no cuenta, y un paso sin fecha tampoco. Se puede haber repartido entre dos dispositivos que se juntaron después.
+- Quien completó el último paso en una página que mostraba la clase de antes, también si fue después del cambio, en una pestaña que había quedado abierta. En ese momento la página guarda una marca en `gufa:<ámbito>:<clase>/terminada`: `{ marcas: [{ fecha, version, plan, aca }] }`. `plan` resume qué pasos pedía y `aca` dice cuáles se completaron en esa página desde que se abrió. Cada paso sin fecha de antes del cambio tiene que estar en `aca`.
+- No la conserva quien, después del cambio, la repartió entre dos pestañas viejas, recargó la página entre medio o recibió pasos de otro dispositivo: en ninguna página consta que la haya terminado. Tampoco se guarda una marca por abrir la clase, sincronizar o repasar. Lo hecho sigue hecho, le faltan solo los nuevos, y la página se lo dice: si hizo un paso que va después de uno nuevo sin hacer, fue en una página que no lo tenía. Si los nuevos van todos al final eso no se puede saber, y no hay aviso.
+- Si algún paso nuevo figura hecho antes de que existiera, el reloj de ese dispositivo no sirve, y cuentan solo las marcas. No pasa con lo que se completa en una página que ya trae el registro: esa página es posterior a `armado`, así que un reloj que dice antes está atrasado, y el paso queda con la fecha de `armado`. Si la página muestra un paso con `"agregado"` que todavía no está en el registro, el corte no se sabe: el paso queda, como mínimo, con la hora en que se armó esa página más media hora, que es más de lo que dura un armado. Por eso hacer uno de los nuevos no le saca la clase a quien la conserva, ni se la da a quien no la había terminado, tampoco entre que el cambio se publica y se registra.
+- Con dos cambios seguidos, vale haber terminado cualquiera de las versiones. Se ofrecen los pasos que se sumaron desde esa. El aviso habla de la prueba del tramo solo si pregunta por todos los que le quedan.
+
+La marca es parte del avance: viaja con «Llevar mi avance» y se borra al salir. Ningún texto dice que la clase se terminó antes del cambio, porque puede no ser así.
+
+Si el tramo no tiene evaluación y la página de antes lo mostró completo, queda aprobado por [su propia marca](#prender-los-niveles-de-un-camino), aunque a esta clase le falten los pasos nuevos.
+
+Si después el tramo suma una clase o amplía su evaluación, ese registro ya pide los pasos nuevos. A quien conservaba la clase no le hacen falta para recuperar el tramo: alcanza con los que la clase pedía cuando la terminó, todos con fecha de antes de ese registro.
+
+En la clase, un paso hecho queda a la vista aunque antes haya uno sin hacer. «Seguir» no saltea uno que hay que contestar, y desde uno hecho lleva al que falta, también si está antes.
+
+Límites: la fecha de un paso es la del dispositivo, así que con un reloj atrasado puede conservarla quien terminó después, y con uno adelantado puede no conservarla quien terminó antes. Y una pestaña abierta con una versión del sitio anterior a esta función no guarda la marca: **esta función tiene que estar publicada antes que el primer contenido que sume pasos.**
+
+Lo prueban `tools/clase-terminada.test.mjs`, `tools/clase-ampliada.test.mjs` y, en el navegador, `tools/probar-clase-terminada.mjs`.
+
 ## Desafíos: con pruebas o con un asistente
 
 `validacion`, en `desafio.json`, dice cómo se comprueba un desafío. Si falta, es `"pruebas"`: trae `entorno/`, `pruebas/`, `solucion/`, `trampas/` y `rubrica.md`, como siempre. Con `"agente"` no hay pruebas automáticas: quien estudia pega un texto en su asistente o compara por su cuenta. No se adivina por los archivos, así a uno de pruebas incompleto le siguen faltando. En la interfaz se dice siempre «asistente».

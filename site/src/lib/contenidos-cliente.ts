@@ -7,6 +7,7 @@
 //     cierran Escape, tocar el fondo (que no toca lo de atrás) o elegir un enlace.
 //   · No le pide nada a la API: el avance está en este navegador. Si llega avance de otro dispositivo (la llave de «Llevar
 //     mi avance» sincroniza sola, sesion-cliente.ts), vuelve a marcar.
+import { claseSuya } from "./clase-suya";
 import { claveLocal } from "./local";
 
 const CLAVE = "gufa:contenidos";
@@ -108,7 +109,7 @@ export function iniciarContenidos(nav: HTMLElement) {
   };
   const marcar = () => {
     for (const li of clases) {
-      const pasos = Number(li.dataset.pasos);
+      const { pasos } = claseSuya(ambito, { id: li.dataset.clase!, pasos: Number(li.dataset.pasos) }, nav.dataset.antes);
       const hecha = pasos > 0 && (hechos.get(li.dataset.clase!) ?? 0) >= pasos;
       li.classList.toggle("hecha", hecha);
       estado(li, hecha ? nav.dataset.hecha! : "");

@@ -1056,6 +1056,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   import { textoTramo } from "../../lib/aprobacion";
   import { textoEstadoTramo } from "../../lib/estado-tramo";
   import { ocultas } from "../../lib/niveles";
+  import { claseSuya, pasosNuevos } from "../../lib/clase-suya";
   import { tPagina } from "../../lib/textos";
   import { enLista } from "../../lib/traductor";
   import type { MateriaParaRepaso } from "../../lib/contenido";
@@ -1166,10 +1167,12 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
   // --- De dónde sale el avance: de este navegador (con lo que haya traído la llave, si hay una).
   const hechos = pasosLocales(catalogo);
+  // Una clase terminada antes de que se le sumaran pasos cuenta terminada, con los pasos que tenía (clase-terminada.ts).
+  const antesDe = new Map(catalogo.map(({ ambito, clase, antes }) => [`${ambito} ${clase}`, antes]));
+  for (const plan of Object.values(datos.planes)) for (const m of plan) if (m.ambito) m.clases = m.clases.map((c) => claseSuya(m.ambito!, c, antesDe.get(`${m.ambito} ${c.id}`)));
   const reglas = new Map(Object.values(datos.planes).flatMap((plan) => plan.flatMap((m) => (m.evaluacion && m.ambito ? [[`${m.ambito} ${m.id}`, m.evaluacion] as const] : []))));
   const evaluaciones = evaluacionesLocales(catalogoEv, reglas);
   const fechas = Promise.resolve(fechasLocales(catalogo));
-  const antesDe = new Map(catalogo.map(({ ambito, clase, antes }) => [`${ambito} ${clase}`, antes]));
   // Cuándo tocó cada clase por última vez: "<ámbito> <clase>" → fecha.
   const ultimas = new Map<string, string | null>(catalogo.map(({ ambito, clase, antes }) => [`${ambito} ${clase}`, ultimaFecha(estadoLocal(ambito, clase, antes))]));
 
@@ -1697,6 +1700,14 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
           }
           span.append(textoDesafios(a));
         } else span.textContent = entera || `${estado}: ${corto}`;
+        for (const c of m.clases) {
+          const n = m.ambito ? pasosNuevos(m.ambito, c.id, antesDe.get(`${m.ambito} ${c.id}`)) : 0;
+          if (!n) continue;
+          const link = el("a", t("avance.pasosNuevos", { n }), "gufa-etiqueta");
+          link.href = `${m.href}${c.id.split("/")[1]}/`;
+          link.setAttribute("aria-label", t("avance.pasosNuevosEn", { n, clase: c.titulo ?? c.id }));
+          span.append(" ", link);
+        }
         if (falta) span.append(falta.cloneNode(true));
       }
     }

@@ -618,14 +618,8 @@ export function html(clase: Clase, archivo: string): { html: string; idioma: str
   return { html: conImagenes(marked.parse(texto, { async: false }), clase.dir, archivo), idioma };
 }
 
-export function md(s: string): string {
-  return marked.parse(s, { async: false });
-}
-
-/** Markdown de una línea, sin párrafo alrededor: para un texto que va dentro de un <legend> o un <label>. */
-export function mdLinea(s: string): string {
-  return marked.parseInline(s, { async: false });
-}
+// El Markdown de los textos de un JSON (chequeos, verdadero o falso, cápsulas), que no lleva HTML.
+export { md, mdLinea } from "./datos-md.ts";
 
 export function preguntas(clase: Clase, archivo: string): Pregunta[] {
   return sinNivel(leerEn<{ preguntas: Pregunta[] }>(join(clase.dir, archivo), clase.idioma).preguntas);

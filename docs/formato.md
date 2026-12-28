@@ -388,7 +388,17 @@ Los tres textos, las preguntas y `desafio.json` se traducen como el resto ([idio
 
 ## Los textos de un renglón
 
-La pregunta previa, las opciones, los títulos de los pasos, la pista, el «para qué» de un recurso y de la bibliografía, los objetivos, las tres preguntas, y el proyecto y la evaluación sin IA de un tramo, con sus párrafos para los niveles, llevan formato en el renglón: código entre comillas invertidas, *cursiva* y **negrita** con asteriscos, y fórmulas. No llevan HTML ni enlaces, porque muchos van adentro de un botón, un enlace o un título: `<b>`, `<PID>` y `&amp;` se leen como están escritos, y de `[texto](dirección)` queda el texto. Los asteriscos pegados a una palabra o a un número (`256*1024*1024`) y los guiones bajos quedan igual, y también las barras y las entidades (`C:\*.txt`, `&#39;`), salvo `\$`, que es un signo de pesos. Lo tachado va con dos tildes (`~~así~~`). Es `site/src/lib/en-linea.ts`; lo que se guarda y las huellas de las traducciones salen del texto original.
+La pregunta previa, las opciones de un chequeo, los títulos de los pasos, la pista, el «para qué» de un recurso y de la bibliografía, los objetivos, las tres preguntas, y el proyecto y la evaluación sin IA de un tramo, con sus párrafos para los niveles, llevan formato en el renglón: código entre comillas invertidas, *cursiva* y **negrita** con asteriscos, y fórmulas. No llevan HTML ni enlaces, porque muchos van adentro de un botón, un enlace o un título: `<b>`, `<PID>` y `&amp;` se leen como están escritos, y de `[texto](dirección)` queda el texto. Los asteriscos pegados a una palabra o a un número (`256*1024*1024`) y los guiones bajos quedan igual, y también las barras y las entidades (`C:\*.txt`, `&#39;`), salvo `\$`, que es un signo de pesos. Lo tachado va con dos tildes (`~~así~~`). Es `site/src/lib/en-linea.ts`; lo que se guarda y las huellas de las traducciones salen del texto original.
+
+## Los demás textos de un JSON
+
+Los convierte `site/src/lib/datos-md.ts`, según el campo:
+
+- **Markdown completo**, con párrafos, listas, tablas, código y enlaces: el enunciado, la explicación y la respuesta modelo de un chequeo; la explicación de una afirmación de verdadero o falso; la explicación y la respuesta modelo de una cápsula; y el enunciado y la explicación de las preguntas de un desafío con asistente.
+- **Formato en una línea**, con enlaces y sin párrafos ni listas: el enunciado de una afirmación de verdadero o falso, el de una cápsula y las opciones de las preguntas de un desafío con asistente.
+- **Formato en una línea, sin enlaces**: las opciones de una cápsula, porque van adentro de un botón de opción. De `[texto](dirección)` queda el texto.
+
+En los tres casos valen `_cursiva_`, `__negrita__`, `~tachado~` y `\*`, y el HTML se lee como está escrito: `<reforzada>`, `&lt;`. Las opciones del verdadero o falso (`Verdadero`, `Falso`, `No sé`) no llevan formato: se muestran tal cual. En los archivos `.md` (lecturas, consignas) el HTML sigue andando.
 
 ## Direcciones viejas
 

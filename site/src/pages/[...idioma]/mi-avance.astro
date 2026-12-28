@@ -1551,6 +1551,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     const faltan = a.faltan.length > 4 ? t("avance.faltanN", { n: a.faltan.length }) : t("avance.faltan", { lista: enLista(t.idioma, a.faltan.map((id) => titulos.get(id)!)) });
     const publicadas =
       a.todoOculto ? ` ${t("profundizar.oculto")}` : a.clasesPublicadas === 0 ? ` ${t("avance.sinClases")}` : a.clasesPublicadas < a.clasesTotal ? ` ${t("avance.publicadas", { n: a.clasesPublicadas, total: a.clasesTotal })}` : "";
+    const minuscula = (s: string) => `${s[0].toLocaleLowerCase(t.idioma)}${s.slice(1)}`;
     const mayuscula = (s: string) => `${s[0].toLocaleUpperCase(t.idioma)}${s.slice(1)}`;
     // Las pruebas de los desafíos: cuántos marcó como pasados.
     const desafios = textoDesafios(a);
@@ -1570,6 +1571,8 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         if (a.programaAnterior) return sinAviso(t, a.programaAnterior, fechaLarga(a.programaAnterior.fecha)) + desafios;
         // La evaluación decía cubrir el tramo entero y no era así: qué se corrigió. Va después de lo que se evaluó.
         if (a.evaluadas?.clases.length) return (a.evaluadas.corregida ? t("avance.largo.historica") : a.combinada ? textoCombinada(t, a.combinada) : "") + desafios;
+        // Todas las que cubría eran para profundizar: no se evaluó ninguna.
+        if (a.combinada?.cubria) return minuscula(textoCombinada(t, a.combinada)) + desafios;
         if (tramo) return `${textoTramo(t, "evaluarte.tramo.aprobada", tramo.clases)}${antes}${tramo.sinResto ? "" : ` ${t("avance.largo.restoTerminado")}`}${desafios}`;
         if (desde) return (a.sinAlcance ? t("avance.largo.sinAlcance") : t("avance.largo.aprobadaAntes", desde)) + desafios;
         return (a.faltaEvaluacion ? t("avance.largo.aprobadaEvaluacion") : mezcla ? t("profundizar.aprobado", { n: m.clasesEnPrograma - m.profundizar!.length }) : t("avance.largo.aprobada", { n: m.clasesEnPrograma })) + desafios;

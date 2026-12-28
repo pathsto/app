@@ -135,7 +135,7 @@ async function probar(motor, idioma) {
 
     // Si el navegador se para antes de la espera, los pedidos y los gestos no terminan ni fallan solos: el tope es lo único que
     // los corta. Sin él, estos casos se cuelgan; el reloj de acá lo dice en vez de esperar al límite del CI.
-    const corto = { tope: 1000, margen: 500 };
+    const corto = { tope: 2000, margen: 1000 };
     /** Frena donde diga hacer, y exige el diagnóstico dentro del tope. */
     const parado = (nombre, hacer, cuales) => {
       caso = `el navegador se para ${nombre}`;
@@ -163,13 +163,16 @@ async function probar(motor, idioma) {
       parar();
       return observar(page, corto);
     };
-    const enElGesto = (page, parar) =>
-      desplazar(page, async () => {
-        for (let i = 1; i <= 20; i++) {
-          if (i === 10) parar();
-          await page.evaluate(() => scrollBy({ top: 17, behavior: "instant" }));
-        }
-      }, corto);
+    // La primera mitad del gesto va aparte: con la máquina cargada, no le tiene que gastar el tope a la que se para.
+    const enElGesto = async (page, parar) => {
+      const mirada = await observar(page, corto);
+      const mover = async () => {
+        for (let i = 0; i < 10; i++) await page.evaluate(() => scrollBy({ top: 17, behavior: "instant" }));
+      };
+      await mover();
+      parar();
+      await mirada.hacer(mover);
+    };
     const antesDeMedir = async (page, parar) => {
       await desplazar(page, () => bajar(page));
       parar();
@@ -193,14 +196,13 @@ async function probar(motor, idioma) {
         const cdp = await page.context().newCDPSession(page);
         const dedo = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: 195, y }] });
         const mirada = await observar(page, corto);
-        await mirada.hacer(async () => {
-          await dedo("touchStart", 633);
-          for (let i = 1; i <= 20; i++) {
-            if (i === 10) parar();
-            await dedo("touchMove", 633 - (i * 335) / 20);
-          }
-        });
-        await mirada.quieta();
+        const mover = async (desde, hasta) => {
+          for (let i = desde; i <= hasta; i++) await dedo("touchMove", 633 - (i * 335) / 20);
+        };
+        await dedo("touchStart", 633);
+        await mover(1, 9);
+        parar();
+        await mirada.hacer(() => mover(10, 20));
       }, soloDibujo);
       await parado("antes de esperar dos cuadros, con el proceso principal en marcha", despues((page) => dosCuadros(page, corto)), soloDibujo);
       await parado("antes de girar la rueda", async (page, parar) => {

@@ -5,7 +5,8 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { huellaJson, aplicar, extraer, revisar } from "./idiomas.mjs";
-import { erroresDeNivel, erroresDeObjetivo, EXAMEN_CON_NIVELES, planSegun, requisitosSegun, salenDelEsquema, tramoSegun, vuelta } from "./niveles.mjs";
+import { caminoConOptativos } from "./fixtures/optativos.mjs";
+import { erroresDeConNiveles, erroresDeNivel, erroresDeObjetivo, EXAMEN_CON_NIVELES, planSegun, requisitosSegun, salenDelEsquema, tramoSegun, vuelta } from "./niveles.mjs";
 import { carreras, nivelesPrendidos } from "./carrera.mjs";
 import { conNiveles } from "./fixtures/con-niveles.mjs";
 import { validarContenido } from "./validar.mjs";
@@ -164,6 +165,9 @@ test("según los niveles: apagados no queda nada de ellos; prendidos, los previo
   assert.deepEqual(planSegun(plan, false), { materias: [{ id: "a", requiere: ["x"] }, { id: "b", requiere: ["a"] }] });
   assert.deepEqual(planSegun(plan, true), { materias: [{ id: "a", requiere: [] }, { id: "b", requiere: ["a"] }] });
   assert.deepEqual(requisitosSegun({ id: "a/01", requiere_con_niveles: ["b/01"] }, true), { id: "a/01", requiere: ["b/01"] });
+  // Lo que ningún otro exige: apagados, el campo no llega a ningún lado.
+  const opta = { materias: [{ id: "a", requiere: [], con_niveles: "optativo" }] };
+  assert.deepEqual([planSegun(opta, false), planSegun(opta, true)], [{ materias: [{ id: "a", requiere: [] }] }, opta]);
   const tramo = { id: "a", niveles: "marcados", clases: [{ numero: 1, nivel: "esencial" }, { numero: 2, nivel: "profundizar" }] };
   assert.deepEqual(tramoSegun(tramo, false), { id: "a", clases: [{ numero: 1 }, { numero: 2 }] });
   assert.deepEqual(tramoSegun(tramo, true), { id: "a", clases: tramo.clases });
@@ -340,4 +344,65 @@ test("los niveles no sacan un tramo entero de lo que pide el camino", (t) => {
   // En el validador: contar pide a leer, que queda todo para profundizar.
   const { errores } = validar(t, { prendidos: true, enBase: { nivel: "profundizar" } });
   assert.match(errores.join("\n"), /con los niveles prendidos leer deja de ser parte del camino: todas sus clases son para profundizar, y no frenaría a los tramos que lo piden/);
+});
+
+test("con_niveles: lo dice el tramo que con los niveles deja de pedirse, con su valor, y solo ese", (t) => {
+  const E = "esencial", P = "profundizar";
+  // a lo pide b; con los niveles, lo que diga nuevos. c no lo pide nadie, nunca.
+  const dice = (niveles, con_niveles, nuevos, quien = "a") => erroresDeConNiveles([{ id: "a", requiere: [] }, { id: "b", requiere: ["a"], ...(nuevos ? { requiere_con_niveles: nuevos } : {}) }, { id: "c", requiere: ["b"] }].map((m) => (m.id === quien && con_niveles ? { ...m, con_niveles } : m)), new Map([...niveles.map((nivel, i) => [`a/0${i + 1}`, { nivel }]), ["b/01", { nivel: E }], ["c/01", { nivel: P }]])).join("\n");
+  const R = "recomendado", O = "optativo";
+  for (const [niveles, valor, nuevos] of [[[E, P], undefined, undefined], [[E, P], R, []], [[undefined], R, []], [[P, P], O, []], [[P, P], O, undefined]]) assert.equal(dice(niveles, valor, nuevos), "", JSON.stringify([niveles, valor, nuevos]));
+  assert.match(dice([E, P], undefined, []), /^con los niveles prendidos a deja de ser parte del camino: .*no lo pide ninguno\. Si es a propósito, ponele "con_niveles": "recomendado"$/);
+  assert.match(dice([P, P], undefined, []), /no lo pide ninguno\. .*"con_niveles": "optativo"$/);
+  assert.match(dice([P, P]), /^con los niveles prendidos a deja de ser parte del camino: todas sus clases son para profundizar.*"con_niveles": "optativo"$/);
+  assert.match(dice([E, P], O, []), /^a dice "con_niveles": "optativo", y no todas sus clases son para profundizar: va "recomendado"$/);
+  assert.match(dice([E, P], O), /no todas sus clases son para profundizar: sacalo$/);
+  assert.match(dice([P, P], R, []), /^a dice "con_niveles": "recomendado", y todas sus clases son para profundizar: va "optativo"$/);
+  assert.match(dice([E, P], R), /^a dice "con_niveles": "recomendado", y con los niveles prendidos lo pide otro tramo/);
+  for (const valor of [R, O]) assert.match(dice([E], valor, undefined, "c"), /^c dice "con_niveles": .* ningún tramo lo pide tampoco con los niveles apagados: sacalo$/);
+  // Lo pide uno que tampoco se exige: sigue siendo un pedido.
+  assert.match(erroresDeConNiveles([{ id: "a", requiere: [], con_niveles: R }, { id: "o", requiere: ["a"], con_niveles: O }, { id: "z", requiere: ["o"] }], new Map([["a/01", { nivel: E }], ["o/01", { nivel: P }], ["z/01", { nivel: E }]])).join(), /^a dice .*lo pide otro tramo/);
+});
+
+test("un tramo que solo piden otros que nadie exige tampoco se exige, y el final sigue pidiendo todo lo que se exige", () => {
+  const E = "esencial", P = "profundizar", R = "recomendado", O = "optativo", nivel = { logica: E, economia: P, medio: E, otra: E, fin: E };
+  // Hoy: economia pide a logica, medio pide a economia, y fin, a todos. Con los niveles, a economia no la pide ninguno.
+  const plan = (cambios = {}) => [{ id: "logica", requiere: [], con_niveles: R }, { id: "economia", requiere: ["logica"], requiere_con_niveles: [], con_niveles: O }, { id: "medio", requiere: ["economia"], requiere_con_niveles: [] }, { id: "otra", requiere: ["medio"] }, { id: "fin", requiere: ["logica", "economia", "medio", "otra"], requiere_con_niveles: ["medio", "otra"] }].map((m) => ({ ...m, ...cambios[m.id] }));
+  const errores = (cambios) => erroresDeConNiveles(JSON.parse(JSON.stringify(plan(cambios))), new Map(Object.entries(nivel).map(([id, n]) => [`${id}/01`, { nivel: n }])));
+  assert.deepEqual(errores(), []);
+  // Economía sigue pidiendo a Lógica, y a ella no la exige nadie: con la marca no se ofrece sacarla, y sin la marca es un error igual.
+  const pide = { economia: { requiere_con_niveles: undefined } }, sin = { ...pide, logica: { con_niveles: undefined } };
+  assert.deepEqual(errores(pide), ['logica dice "con_niveles": "recomendado", y todavía lo pide economia, que no se exige: sacalo de sus previos (requiere_con_niveles)']);
+  assert.deepEqual(errores(sin), ['con los niveles prendidos logica deja de ser parte del camino: lo pide solo economia, que tampoco se exige. Si es a propósito, ponele "con_niveles": "recomendado" y sacalo de los previos (requiere_con_niveles) de economia']);
+  // Con más de uno en el medio, y sin declarar ninguno, se dicen todos de una vez.
+  assert.deepEqual(errores({ ...sin, economia: { requiere_con_niveles: undefined, con_niveles: undefined } }).map((e) => /prendidos (\w+) deja/.exec(e)?.[1]), ["logica", "economia"]);
+  // Uno optativo puede quedar entre los previos de otro optativo.
+  assert.match(errores({ fin: { requiere_con_niveles: ["otra"] }, otra: { requiere_con_niveles: [] }, medio: { requiere_con_niveles: undefined, con_niveles: R }, economia: { con_niveles: undefined } }).find((e) => /prendidos economia/.test(e)), /lo pide solo medio, que tampoco se exige\. Si es a propósito, ponele "con_niveles": "optativo"$/);
+  // Si un tramo que se exige pide a Economía, lo que ella pide se exige.
+  const porMedio = { ...pide, medio: { requiere_con_niveles: undefined } };
+  assert.match(errores(porMedio).join(), /^logica dice .*lo pide otro tramo: sacalo, o/);
+  assert.deepEqual(errores({ ...porMedio, logica: { con_niveles: undefined }, fin: { requiere_con_niveles: ["logica", "medio", "otra"] } }), []);
+  // El final los sigue nombrando a todos: uno que se exige por medio de otro no alcanza, porque el mapa dejaría de mostrarlo como el final.
+  assert.deepEqual(errores({ fin: { requiere_con_niveles: ["otra"] } }), ["fin pide hoy todos los demás tramos y, con los niveles prendidos, no pide medio, que se exige: sumalo a su requiere_con_niveles"]);
+  assert.match(errores({ ...porMedio, logica: { con_niveles: undefined }, fin: { requiere_con_niveles: ["otra"] } }).join(), /no pide logica, medio, que se exigen: sumalos a su/);
+});
+
+test("con_niveles en el validador: sin declararlo corta, declarado vale, apagado no se mira, y en la base no va", (t) => {
+  const con = (valor) => (p) => { const m = p.tramos.find((x) => x.id === "leer"); if (valor) m.con_niveles = valor; };
+  const suyos = (x) => validar(t, x).errores.filter((e) => /con_niveles|deja de ser parte/.test(e));
+  const enBase = { nivel: "profundizar" };
+  assert.equal(suyos({ prendidos: true, enBase }).length, 1);
+  assert.deepEqual(suyos({ prendidos: true, enBase, plan: con("optativo") }), []);
+  assert.match(suyos({ prendidos: true, enBase, plan: con("recomendado") }).join(), /camino\.json: leer dice "con_niveles": "recomendado".*va "optativo"/);
+  for (const valor of ["optativo", "recomendado"]) assert.deepEqual(suyos({ enBase, plan: con(valor) }), [], "apagado, no se mira");
+  for (const prendidos of [false, true]) assert.match(validar(t, { prendidos, enBase, plan: con("otra") }).errores.join("\n"), /con_niveles: tiene que ser "optativo" o "recomendado", y es "otra"/);
+  assert.match(validar(t, { planBase: (p) => { (p.tramos ?? p.materias)[0].con_niveles = "optativo"; } }).deBase().errores.join("\n"), /base\.json\/materias\/0: must NOT have additional properties/);
+});
+
+test("el camino ficticio con un tramo optativo y uno recomendado vale prendido solo si los declara", (t) => {
+  const tmp = mkdtempSync(join(tmpdir(), "opciones-"));
+  t.after(() => rmSync(tmp, { recursive: true }));
+  const errores = (declara, niveles) => validarContenido(caminoConOptativos(join(tmp, `${declara}`), declara), undefined, [], true, { niveles }).errores;
+  assert.deepEqual([errores(true, true), errores(true, false), errores(false, false)], [[], [], []]);
+  assert.deepEqual(errores(false, true).map((e) => /: con los niveles prendidos (\w+) deja de ser parte .*"con_niveles": "(\w+)"$/.exec(e)?.slice(1)), [["sugerido", "recomendado"], ["aparte", "optativo"], ["suelto", "optativo"], ["libre", "optativo"]]);
 });

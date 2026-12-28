@@ -47,7 +47,7 @@ import { leerLecciones, revisarInicio } from "./lecciones.mjs";
 import { validarCapsulas } from "./capsulas.mjs";
 import { PLAN_ATAJO, validarAtajo } from "./atajo.mjs";
 import { idiomasDe, estadoTraducciones, nombreIdioma, cobertura, rutaTraduccion } from "./idiomas.mjs";
-import { DECLARACIONES, erroresDeDeclaracion, erroresDeNivel, erroresDeObjetivo, NIVELES, planSegun, requiereCon, salenDelEsquema, vuelta } from "./niveles.mjs";
+import { CON_NIVELES, DECLARACIONES, erroresDeDeclaracion, erroresDeNivel, erroresDeObjetivo, NIVELES, planSegun, requiereCon, erroresDeConNiveles, vuelta } from "./niveles.mjs";
 import { COMO_NOMBRAR, conAsistente, erroresConAsistente, erroresDeIds, erroresDePreguntas, erroresDeTraduccion, PREGUNTAS, VALIDACIONES } from "./desafios.mjs";
 import { avisosDeVerticales } from "./verticales.mjs";
 import { alcanceSinDecir, erroresDeBanco, erroresDeCobertura } from "./verdadero-falso.mjs";
@@ -95,6 +95,8 @@ function mensajeDeEsquema(ruta, e, datos) {
     return `${ruta}${e.instancePath}: el nivel de una clase tiene que ser ${NIVELES.map((n) => `"${n}"`).join(" o ")}, y es ${JSON.stringify(datos.clases[Number(clase[1])].nivel)}`;
   }
   if (e.instancePath === "/niveles" && e.keyword === "enum") return `${ruta}/niveles: tiene que ser ${DECLARACIONES.map((n) => `"${n}"`).join(" o ")}, y es ${JSON.stringify(datos.niveles)}`;
+  const tramo = /^\/(tramos|materias)\/(\d+)\/con_niveles$/.exec(e.instancePath);
+  if (tramo && e.keyword === "enum") return `${ruta}${e.instancePath}: tiene que ser ${CON_NIVELES.map((n) => `"${n}"`).join(" o ")}, y es ${JSON.stringify(datos[tramo[1]][Number(tramo[2])].con_niveles)}`;
   if (e.instancePath === "/validacion" && e.keyword === "enum") return `${ruta}: «validacion» es ${JSON.stringify(datos.validacion)}, y tiene que ser ${VALIDACIONES.map((v) => `"${v}"`).join(" o ")}`;
   if (/^\/archivos\/\d+$/.test(e.instancePath) && e.keyword === "pattern") return `${ruta}: archivos nombra ${JSON.stringify(datos.archivos[Number(e.instancePath.split("/")[2])])}, y ${COMO_NOMBRAR}`;
   if (e.keyword === "false schema") return `${ruta}: ${conAsistente(datos) ? "se valida con un asistente" : "se valida con sus pruebas"} y no lleva «${e.instancePath.slice(1)}»`;
@@ -649,10 +651,8 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
       if (enBase) erroresDePrevios(m, { ...enBase, requiere: requiereCon(enBase, true) }, idsPrendidos, ruta, errores, "con los niveles prendidos, ");
     }
     for (const [id, clase] of nivelesDeComunes(carrera, basesDisponibles, errores, chequear)) niveles.set(id, clase);
-    // Los niveles hacen optativas algunas clases, no tramos enteros. Los sitios de prueba arman esos casos a propósito.
-    for (const { id, motivo } of salenDelEsquema(carrera.materias, niveles)) {
-      (dePrueba ? avisos : errores).push(`${ruta}: con los niveles prendidos ${id} deja de ser parte del camino: ${motivo === "nadie-lo-pide" ? "hoy otro tramo lo pide y, con requiere_con_niveles, no lo pide ninguno" : "todas sus clases son para profundizar, y no frenaría a los tramos que lo piden"}`);
-    }
+    // Los niveles hacen optativas algunas clases, y un tramo entero solo si lo dice. Los sitios de prueba arman esos casos a propósito.
+    for (const e of erroresDeConNiveles(carrera.materias, niveles)) (dePrueba ? avisos : errores).push(`${ruta}: ${e}`);
   }
   const deClases = new Map([...niveles].map(([id, c]) => [id, c.requiere]));
   for (const [id, clase] of niveles) {

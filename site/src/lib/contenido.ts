@@ -38,6 +38,9 @@ const carpetasBases = (): string[] => JSON.parse(process.env.GUFA_BASES ?? "[]")
 
 const leerJson = <T>(ruta: string): T => JSON.parse(readFileSync(ruta, "utf8"));
 
+/** Un tramo que ningún otro exige con los niveles prendidos: todo para profundizar, o con alguna clase esencial. */
+export type ConNiveles = "optativo" | "recomendado";
+
 export interface MateriaEnCarrera {
   id: string;
   numero?: number;
@@ -46,6 +49,8 @@ export interface MateriaEnCarrera {
   paso: number;
   requiere: string[];
   junto_con?: string;
+  /** Solo en un camino con los niveles prendidos. */
+  con_niveles?: ConNiveles;
   /** Si es común: el repo de la base de donde sale (owner/nombre). */
   desde?: string;
 }
@@ -985,6 +990,7 @@ export function planConAvance(c: Carrera, idioma = original()): import("./avance
       clases: e ? e.clases.filter((x) => x.carpeta).map((x) => ({ id: `${m.id}/${numero(x)}`, numero: x.numero, pasos: clase(e, x, idioma).pasos.length, titulo: x.titulo })) : [],
       ...(e?.clases.some(esProfunda) ? { profundizar: e.clases.filter(esProfunda).map((x) => x.numero) } : {}),
       ...(c.conNiveles ? { conNiveles: true as const } : {}),
+      ...(m.con_niveles ? { noFrena: true as const } : {}),
       ...(e && reglaEvaluacion(e) ? { evaluacion: reglaEvaluacion(e) } : {}),
       ...anterioresDe(c.id, m.id),
       ...(e ? terminadosAntes(c, e) : {}),

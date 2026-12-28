@@ -229,7 +229,6 @@
       "one": "you finished its essential class.",
       "other": "you finished its {n} classes, not counting the ones for going deeper."
     },
-    "disponible": "what it asks for and you haven’t passed yet is for going deeper.",
     "faltaResto": "To pass the whole {{tramo}}, finish the other classes in its syllabus, not counting the ones for going deeper."
   },
 
@@ -1077,6 +1076,7 @@
       "enCurso": "{clases} ({pasos}).",
       "disponible": "you already passed its prerequisites.",
       "disponibleSin": "it has no prerequisites.",
+      "disponibleSinOptativas": "you're not missing any {{tramo}} it needs. It also helps to have done another one, but you can skip it.",
       "bloqueada": "{faltan}",
       "aprobadaEvaluacion": "you did everything it asks for to pass.",
       "historica": "A mistake was fixed: the page said this assessment covered the whole {{tramo}}, but it covered classes 1 to 7. Your pass still counts, and so does everything it opens up. You don’t have to take anything again to keep it. Classes 8 to 15 weren’t part of the assessment.",

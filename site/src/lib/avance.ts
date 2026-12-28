@@ -267,6 +267,10 @@ export function nivel(fraccion: number): Nivel {
   return 1;
 }
 
+/** Qué texto dice por qué se puede cursar uno que está «disponible». Si le queda sin aprobar alguno que no frena, no dice que ya los aprobó. */
+export const textoDisponible = (a: Pick<AvanceMateria, "sinOptativas">, m: Pick<MateriaDelPlan, "requiere">) =>
+  a.sinOptativas ? "avance.largo.disponibleSinOptativas" : m.requiere.length ? "avance.largo.disponible" : "avance.largo.disponibleSin";
+
 /** Cuántas materias hay en cada estado. */
 export function contar(avance: Map<string, AvanceMateria>): Record<Estado, number> {
   const n: Record<Estado, number> = { aprobada: 0, "en-curso": 0, disponible: 0, "sin-clases": 0, bloqueada: 0 };

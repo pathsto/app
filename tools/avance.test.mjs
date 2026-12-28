@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { actividad, avanceDeCarrera, contar, diaLocal, DIAS_ACTIVIDAD, fechasDeEstados, leerEstadoLocal, nivel } from "../site/src/lib/avance.ts";
+import { actividad, avanceDeCarrera, contar, diaLocal, DIAS_ACTIVIDAD, fechasDeEstados, leerEstadoLocal, nivel, textoDisponible } from "../site/src/lib/avance.ts";
 import { rangosDeClases, textoTramo } from "../site/src/lib/aprobacion.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
 
@@ -480,6 +480,33 @@ test("un tramo optativo o recomendado no frena, tampoco por medio de otro, y su 
   assert.deepEqual([con(hechas("r/01", "r/02")).r, con({}, conVf("r")).r, con(hechas("o/01")).o], ["en-curso", "aprobada", "aprobada"]);
   assert.deepEqual([con(hechas("o/01"), conVf("r")).m, con(hechas("o/01"), conVf("r")).z], ["bloqueada", "bloqueada"]);
   for (const id of ["r", "o"]) for (const [filas, vf] of [[{}], [hechas("r/01", "o/01"), conVf("r")]]) assert.equal(con(filas, vf)[id], estados(plan(false), filas, vf)[id], id);
+});
+
+test("por qué se puede cursar: si le queda uno que no frena, dice que no le falta ninguno de los que necesita y que ayuda, en los dos idiomas", () => {
+  const FRASES = {
+    es: { ayuda: "no te falta ningún tramo de los que necesita. Ayuda haber hecho alguno más, pero podés saltearlo.", todos: "ya aprobaste sus correlativas.", ninguno: "no tiene correlativas." },
+    en: { ayuda: "you're not missing any stage it needs. It also helps to have done another one, but you can skip it.", todos: "you already passed its prerequisites.", ninguno: "it has no prerequisites." },
+  };
+  // b pide a «a», que se exige, y a «x», que no frena por una de las tres razones; c pide solo a «x», y d, a ninguno.
+  const plan = (x) => [conClases("a", [], 1, []), x, conClases("b", ["a", "x"], 1, []), conClases("c", ["x"], 1, []), conClases("d", [], 1, [])];
+  const CASOS = {
+    "todo para profundizar": conClases("x", [], 1, [1]),
+    optativo: conClases("x", [], 1, [1], { noFrena: true }),
+    recomendado: conClases("x", [], 2, [2], { noFrena: true }),
+  };
+  for (const [idioma, F] of Object.entries(FRASES)) {
+    const t = crearTraductor(idioma, JSON.parse(readFileSync(new URL(`../site/src/textos/${idioma}.json`, import.meta.url), "utf8")));
+    const dice = (p, id, filas) => { const a = avanceDeCarrera(p, progreso(filas)).get(id); return a.estado === "disponible" ? t(textoDisponible(a, p.find((m) => m.id === id))) : a.estado; };
+    for (const [caso, x] of Object.entries(CASOS)) {
+      const p = plan(x), con = (...filas) => ["b", "c", "d"].map((id) => dice(p, id, hechas(...filas)));
+      assert.deepEqual(con(), ["bloqueada", F.ayuda, F.ninguno], `${idioma}, ${caso}: le falta «a»`);
+      assert.deepEqual(con("a/01"), [F.ayuda, F.ayuda, F.ninguno], `${idioma}, ${caso}: le queda solo «x»`);
+      assert.deepEqual(con("a/01", "x/01", "x/02"), [F.todos, F.todos, F.ninguno], `${idioma}, ${caso}: con los dos`);
+    }
+    // Si «x» se exige, frena, y la frase no sale.
+    const exigido = plan(conClases("x", [], 2, [2]));
+    assert.deepEqual(["b", "c"].map((id) => dice(exigido, id, hechas("a/01"))), ["bloqueada", "bloqueada"], idioma);
+  }
 });
 
 test("por dónde seguir no depende de las clases para profundizar ni de si se ven", () => {

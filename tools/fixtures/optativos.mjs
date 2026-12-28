@@ -57,6 +57,8 @@ export async function probarOptativos({ abrir, ir, version, en, caso }) {
     await page.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
     return Object.fromEntries(await page.locator("#carrera-opciones .gufa-cuadro[data-id]").evaluateAll((as) => as.map((a) => [a.dataset.id, ["aprobada", "en-curso", "disponible", "bloqueada"].find((e) => a.classList.contains(e))])));
   };
+  /** Lo que dice Mi avance de esos tramos, después de estados(). */
+  const dicen = async (...ids) => Promise.all(ids.map(async (id) => (await page.locator(`#carrera-opciones .gufa-avance-lista li[data-id="${id}"] [data-estado]`).first().textContent()).replace(/\s+/g, " ").trim()));
   const mapa = async () => {
     await ir(page, `${ID}/correlatividades/`);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: el mapa se desborda`);
@@ -111,6 +113,9 @@ export async function probarOptativos({ abrir, ir, version, en, caso }) {
   // Con lo que se exige alcanza, también donde el optativo está en el medio.
   await hacer("inicio/01");
   assert.deepEqual(await estados(), { inicio: A, sugerido: D, aparte: D, suelto: D, libre: D, junto: D, medio: D, solo: D, despues: B, cierre: B }, `${caso}: «medio» no espera al optativo ni al recomendado`);
+  const AYUDA = en ? "You can take it: you're not missing any stage it needs. It also helps to have done another one, but you can skip it." : "Podés cursarlo: no te falta ningún tramo de los que necesita. Ayuda haber hecho alguno más, pero podés saltearlo.";
+  const YA = en ? "You can take it: you already passed its prerequisites." : "Podés cursarlo: ya aprobaste sus correlativas.";
+  assert.deepEqual(await dicen("medio", "solo", "junto"), [AYUDA, AYUDA, YA], `${caso}: qué dice de los que piden a uno optativo sin aprobar`);
   await hacer("junto/01", "medio/01", "solo/01", "despues/01");
   assert.deepEqual(await estados(), { inicio: A, sugerido: D, aparte: D, suelto: D, libre: D, junto: A, medio: A, solo: A, despues: A, cierre: D }, `${caso}: el final, sin los que no se exigen`);
 
@@ -124,6 +129,7 @@ export async function probarOptativos({ abrir, ir, version, en, caso }) {
   assert.deepEqual([sin.rel.suelto, sin.rel.aparte.slice(0, 2)], [[`${X.necesita} ${T("inicio")}`, `${X.habilita} ${T("cierre")}`], [`${X.necesita} ${lista("inicio", "sugerido")}`, `${X.habilita} ${T("medio")}`]], `${caso}: apagado, sin las frases`);
   assert.deepEqual([sin.rel.medio, sin.rel.solo], [[`${X.necesita} ${T("aparte")}`, `${X.habilita} ${T("despues")}`], [`${X.necesita} ${T("libre")}`, `${X.habilita} ${T("cierre")}`]], `${caso}: apagado, los dos se piden`);
   assert.deepEqual(await estados(), { inicio: A, sugerido: D, aparte: B, suelto: D, libre: D, junto: A, medio: A, solo: A, despues: A, cierre: B }, `${caso}: apagado, el final vuelve a esperarlos`);
+  assert.ok(!(await dicen(...TODOS, "cierre")).includes(AYUDA), `${caso}: apagado, no dice que se puede saltear`);
 
   // El aprobado propio de los dos: el recomendado, con su clase esencial; el optativo, recién con todas. Quedan al apagar y al prender.
   await version(page, "opciones-con");

@@ -1046,7 +1046,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 <script>
   import { llaveGuardada } from "../../lib/sesion-cliente";
   import { iniciarLlevar } from "../../lib/llevar-pagina";
-  import { actividad, avanceDeCarrera, contar, soloProfundizar, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
+  import { actividad, avanceDeCarrera, contar, soloProfundizar, textoDisponible, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
   import { avisoCorto, avisoLargo, sinAviso } from "../../lib/programa-anterior";
   import { avisoDeHoy, consignaIncierta, intentosDeHoy } from "../../lib/versiones";
   import { combinadaLocal, enSuspenso, guardarCombinada, textoCombinada } from "../../lib/combinada";
@@ -1591,7 +1591,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
           (a.faltan.length ? ` ${mayuscula(faltan)}` : "")
         );
       case "disponible":
-        return t(a.sinOptativas ? "profundizar.disponible" : m.requiere.length ? "avance.largo.disponible" : "avance.largo.disponibleSin") + publicadas;
+        return t(textoDisponible(a, m)) + publicadas;
       case "sin-clases":
         return t("avance.largo.sinClases");
       case "bloqueada":

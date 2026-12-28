@@ -13,7 +13,7 @@
 // de cada criterio, que no corrija sin responder todo, el puntaje (+1, −1 y 0), las explicaciones, «Otro intento» y que
 // quede guardado en el navegador. Los desafíos sin marcar no frenan la aprobación.
 // Además, que ninguna afirmación del banco se salga de su tarjeta ni corra la página de costado a 320, 390 y 430 px, tampoco
-// con una palabra más larga que el renglón.
+// con una palabra más larga que el renglón. Lo mismo con el resultado a la vista: todo mal, todo bien y mezclado.
 // En cada página de desafío prueba «Pasé las pruebas»: marcar con la salida pegada, que quede en el navegador;
 // desmarcar; y que Mi avance muestre la materia empezada con el desafío contado.
 // El repaso: con un error de hace dos días en el verdadero o falso, Mi avance lo muestra en «Para repasar hoy» con un
@@ -199,6 +199,7 @@ const deClases = serie("clases");
   enPagina("proyecto", conEvaluarte.map((r) => r.replace(/evaluarte\/$/, "")), probarProyecto);
   enPagina("verdadero o falso", conVerdaderoFalso, probarVerdaderoFalso);
   enPagina("verdadero o falso sin desborde", conVerdaderoFalso, probarVfSinDesborde);
+  enPagina("resultado sin desborde", conVerdaderoFalso.map((r) => `${r}?completa`), probarResultadoSinDesborde);
   enPagina("repaso", conVerdaderoFalso, probarRepaso);
   enPagina("desafío", conDesafio, probarPruebasDesafio);
   enPagina("pie", ["/", "/en/", castellano[0], enIngles], probarPie);
@@ -3587,6 +3588,49 @@ async function probarVfSinDesborde(page) {
   });
   await medir("con una palabra larga");
   return `${cuantas} afirmaciones a 320, 390 y 430 px`;
+}
+
+/**
+ * El resultado de la prueba tampoco corre la página de costado en el celular, con todo mal (cada criterio flojo y sus clases
+ * para repasar), todo bien y mezclado: ninguna celda se sale ni se recorta, y sigue siendo una tabla para el lector de pantalla.
+ */
+async function probarResultadoSinDesborde(page) {
+  let filas = 0;
+  for (const como of ["todo mal", "todo bien", "mezclado"]) {
+    await page.goto(page.url(), { waitUntil: "load" });
+    await page.locator("#vf.listo").waitFor({ state: "attached" });
+    await page.evaluate((como) => {
+      for (const [i, li] of document.querySelectorAll(".gufa-vf-afirmacion:not([hidden])").entries()) {
+        const bien = Number(li.dataset.correcta);
+        const opcion = como === "todo mal" ? 1 - bien : como === "todo bien" ? bien : [bien, 1 - bien, 2][i % 3]; // 2: «No sé»
+        li.querySelector(`input[value="${opcion}"]`).click();
+      }
+    }, como);
+    await page.locator("#vf-corregir").click();
+    await page.locator("#vf-resultado").waitFor({ state: "visible" });
+    filas = await page.locator("#vf-criterios tr").count();
+    assert.equal(await page.locator("#vf-resultado").getByRole("rowheader").count(), filas, `${como}: la tabla no dice sus filas`);
+    assert.equal(await page.locator("#vf-resultado").getByRole("columnheader").count(), 3, `${como}: la tabla no dice sus columnas`);
+    for (const width of [320, 390, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      const { pagina, salidas, recortes } = await page.evaluate(() => {
+        const raiz = document.documentElement;
+        const resultado = document.querySelector("#vf-resultado");
+        const estilo = getComputedStyle(resultado);
+        const tope = resultado.getBoundingClientRect().right - parseFloat(estilo.paddingRight) + 0.5;
+        const todo = [resultado, ...resultado.querySelectorAll("*")].filter((el) => el.getClientRects().length);
+        return {
+          pagina: [raiz.scrollWidth, raiz.clientWidth],
+          salidas: todo.slice(1).filter((el) => el.getBoundingClientRect().right > tope).map((el) => `${el.localName}: ${el.textContent.trim().slice(0, 40)}`),
+          recortes: todo.filter((el) => getComputedStyle(el).overflowX !== "visible").map((el) => el.localName),
+        };
+      });
+      assert.equal(pagina[0], pagina[1], `a ${width} px, con ${como}, el resultado corre la página de costado`);
+      assert.deepEqual(salidas, [], `a ${width} px, con ${como}, algo se sale del resultado`);
+      assert.deepEqual(recortes, [], `a ${width} px, con ${como}, algo recorta el texto en vez de acomodarlo`);
+    }
+  }
+  return `resultado con todo mal, todo bien y mezclado: ${filas} criterios a 320, 390 y 430 px`;
 }
 
 /**

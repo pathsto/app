@@ -18,6 +18,7 @@ import { conReposVigentes } from "../../../tools/carrera.mjs";
 import { exigeClases } from "../../../tools/alcance-historico.mjs";
 import { programasHistoricos } from "../../../tools/programa-historico.mjs";
 import { terminadosHistoricos } from "../../../tools/tramo-terminado.mjs";
+import { clasesAmpliadas } from "../../../tools/clase-ampliada.mjs";
 import { idiomasDe, aplicar, rutaTraduccion, frontmatter, estadoArchivo, huellaDeCaso, tipoJson, nombreIdioma } from "../../../tools/idiomas.mjs";
 import { archivosParaBajar, conAsistente, parEn, PREGUNTAS, TEXTOS_ASISTENTE } from "../../../tools/desafios.mjs";
 import { erroresDeCobertura, reglas } from "../../../tools/verdadero-falso.mjs";
@@ -997,6 +998,9 @@ const anterioresDe = (camino: string, tramo: string): { anteriores?: import("./c
   const anteriores = programasHistoricos(camino, tramo);
   return anteriores ? { anteriores } : {};
 };
+
+/** Los pasos que se sumaron a cada clase después de publicarla (clase-terminada.ts), como los lee clase-suya.ts. */
+export const ampliadas: Record<string, import("./clase-terminada").Ampliacion[]> = clasesAmpliadas();
 
 /** Lo que pedía un tramo sin evaluación en un camino antes de cada cambio publicado (terminado.ts). */
 const terminadosAntes = (c: Carrera, m: Materia): { terminados?: import("./terminado").TerminadoHistorico[] } => {

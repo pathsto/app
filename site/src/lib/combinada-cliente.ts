@@ -1,5 +1,6 @@
 // En el navegador: guarda el aprobado combinado de un tramo (combinada.ts) con lo que hay en este navegador.
 import { estadoLocal } from "./avance-cliente";
+import { tramoSuyo } from "./clase-suya";
 import { guardarCombinada, type TramoConEvaluacion } from "./combinada";
 import { evaluacionLocal } from "./evaluarte-cliente";
 
@@ -7,6 +8,6 @@ import { evaluacionLocal } from "./evaluarte-cliente";
 export function guardarCombinadas(tramos: (TramoConEvaluacion & { camino: string })[], antes?: string) {
   for (const m of tramos) {
     if (!m.ambito) continue;
-    guardarCombinada(m.camino, m, (ambito, clase) => estadoLocal(ambito, clase, antes), { ...evaluacionLocal(m.ambito, m.id, undefined, m.evaluacion), desafios: [] });
+    guardarCombinada(m.camino, tramoSuyo(m, antes), (ambito, clase) => estadoLocal(ambito, clase, antes), { ...evaluacionLocal(m.ambito, m.id, undefined, m.evaluacion), desafios: [] });
   }
 }

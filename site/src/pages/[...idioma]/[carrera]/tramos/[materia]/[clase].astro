@@ -31,7 +31,7 @@ import { altoSolucion, urlSolucion } from "../../../../../lib/soluciones";
 import { NO_SE } from "../../../../../lib/decisiones";
 import { esProfunda } from "../../../../../lib/niveles";
 import MostrarProfundizar from "../../../../../components/MostrarProfundizar.astro";
-import { mdLinea, urlEn } from "../../../../../lib/contenido";
+import { ampliadas, mdLinea, urlEn } from "../../../../../lib/contenido";
 import { indexar } from "../../../../../lib/lectura";
 import { traductor } from "../../../../../lib/textos";
 import { tramoVideo } from "../../../../../lib/video";
@@ -173,6 +173,8 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
     </script>
     <IdiomasDisponibles idiomas={disponibles} idioma={idioma} ruta={ruta} />
     <AvisoIdioma estado={estado} idioma={idioma} />
+    {/* Los pasos que se sumaron después de publicar la clase (clase-terminada.ts): lo escribe clase.ts. */}
+    {ampliadas[`${materia.ambito}/${clase.id}`] && <p id="sumados" class="gufa-aviso" role="status" hidden />}
 
     <nav id="progreso" class="gufa-progreso not-content" data-total={clase.minutos} aria-label={t("progreso.titulo")}>
       <p class="gufa-progreso-cifras">

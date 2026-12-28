@@ -7,6 +7,7 @@ import { copiar } from "./copiar";
 import { leerRespuestasVf } from "./repaso";
 import { leerEstadoLocal } from "./avance";
 import { claveLocal } from "./local";
+import { tramoSuyo } from "./clase-suya";
 import { combinadaLocal, combinadaQueVale, enSuspenso, evaluoLoDeHoy, guardarCombinada, textoCombinada, tramoAprobado } from "./combinada";
 import { guardarRecuperado, terminadoQueVale } from "./terminado";
 import { borradorLocal, listaDe, leerBorrador as comoBorrador, midioDe, nuevoId, sinNada, VACIO, type Aparte, type Borrador } from "./borrador";
@@ -213,7 +214,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
 
   // --- Si ya cuenta como aprobada para vos, con lo de este navegador.
   const estado = raiz.querySelector<HTMLElement>("#evaluarte-estado");
-  const tramos = caminos.filter((m) => m.evaluacion);
+  const conRegla = caminos.filter((m) => m.evaluacion);
   const claseLocal = (a: string, clase: string) => {
     try {
       return leerEstadoLocal(localStorage.getItem(claveLocal(a, clase, raiz.dataset.antes)));
@@ -224,7 +225,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
   let yaAprobo = false, refrescarResultado = () => {};
   const mostrarEstado = () => {
     if (!estado || !usaEvaluacion(regla)) return;
-    const datos = evaluacionLocal(ambito, materia, regla);
+    const datos = evaluacionLocal(ambito, materia, regla), tramos = conRegla.map((m) => tramoSuyo(m, raiz.dataset.antes));
     for (const m of tramos) guardarCombinada(m.camino, m, claseLocal, { ...datos, desafios: [] });
     // Aprobó una evaluación que cubría menos y terminó las demás clases antes de que se ampliara: conserva el tramo.
     const delCamino = tramos.find((m) => m.camino === camino);

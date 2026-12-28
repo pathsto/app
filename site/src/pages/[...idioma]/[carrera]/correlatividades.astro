@@ -478,6 +478,7 @@ const primerRenglon = (n: Nodo) => {
 
 <script>
   import { claveLocal } from "../../../lib/local";
+  import { tramoSuyo } from "../../../lib/clase-suya";
   import { CAMBIO } from "../../../lib/niveles";
   import { tPagina } from "../../../lib/textos";
   const t = tPagina();
@@ -536,7 +537,8 @@ const primerRenglon = (n: Nodo) => {
   addEventListener(CAMBIO, () => location.reload());
   let conAvance = 0;
   const sinProfundas = document.documentElement.dataset.profundizar === "no";
-  for (const [materia, m] of Object.entries(avance)) {
+  for (const [materia, publicado] of Object.entries(avance)) {
+    const m = tramoSuyo(publicado, raiz.dataset.carrera);
     const { ambito } = m;
     const oculta = sinProfundas && m.aLaVista !== undefined;
     const clases = oculta ? m.clases.filter((c) => !c.profunda) : m.clases;

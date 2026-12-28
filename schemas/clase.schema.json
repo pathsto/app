@@ -67,14 +67,15 @@
       "properties": {
         "id": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "Estable entre versiones: el progreso se guarda por este id" },
         "tipo": { "enum": ["pregunta_previa", "lectura", "recurso", "practica", "error_plantado", "autoevaluacion", "entrega"] },
-        "titulo": { "type": "string" }
+        "titulo": { "type": "string" },
+        "agregado": { "$ref": "#/$defs/semver", "description": "La versión de la clase en la que se sumó este paso, si la clase ya estaba publicada: quien la había terminado la conserva (docs/formato.md, «Sumar pasos a una clase publicada»)" }
       },
       "discriminator": { "propertyName": "tipo" },
       "oneOf": [
         {
           "properties": {
             "tipo": { "const": "pregunta_previa" },
-            "id": true, "titulo": true,
+            "id": true, "titulo": true, "agregado": true,
             "texto": { "type": "string", "minLength": 10 },
             "sin_ia": { "const": true }
           },
@@ -83,7 +84,7 @@
         {
           "properties": {
             "tipo": { "const": "lectura" },
-            "id": true, "titulo": true,
+            "id": true, "titulo": true, "agregado": true,
             "archivo": { "$ref": "#/$defs/archivo" }
           },
           "required": ["archivo"], "additionalProperties": false
@@ -91,7 +92,7 @@
         {
           "properties": {
             "tipo": { "const": "recurso" },
-            "id": true, "titulo": true,
+            "id": true, "titulo": true, "agregado": true,
             "ref": { "type": "string", "description": "id de una ficha en recursos.json" },
             "desde": { "$ref": "#/$defs/minuto" },
             "hasta": { "$ref": "#/$defs/minuto" },
@@ -102,7 +103,7 @@
         {
           "properties": {
             "tipo": { "const": "practica" },
-            "id": true, "titulo": true,
+            "id": true, "titulo": true, "agregado": true,
             "archivo": { "$ref": "#/$defs/archivo" },
             "lab": { "type": "string", "pattern": "^labs/[a-z0-9-]+$", "description": "Carpeta del laboratorio, relativa a la materia. Pide también verifica." },
             "verifica": { "type": "string", "pattern": "^labs/[a-z0-9-]+/[a-z0-9][a-z0-9._-]*$", "description": "Script que verifica la práctica, dentro de la carpeta del laboratorio y relativo a la materia" },
@@ -114,7 +115,7 @@
         {
           "properties": {
             "tipo": { "const": "error_plantado" },
-            "id": true, "titulo": true,
+            "id": true, "titulo": true, "agregado": true,
             "archivo": { "$ref": "#/$defs/archivo" },
             "pista": { "type": "string" },
             "solucion": { "$ref": "#/$defs/archivo", "description": "Se muestra recién después de que el alumno escribe lo que encontró" }
@@ -124,7 +125,7 @@
         {
           "properties": {
             "tipo": { "const": "autoevaluacion" },
-            "id": true, "titulo": true,
+            "id": true, "titulo": true, "agregado": true,
             "archivo": { "$ref": "#/$defs/archivo" },
             "sin_ia": { "const": true }
           },
@@ -133,7 +134,7 @@
         {
           "properties": {
             "tipo": { "const": "entrega" },
-            "id": true, "titulo": true,
+            "id": true, "titulo": true, "agregado": true,
             "plantilla": { "$ref": "#/$defs/archivo" },
             "va_a": { "const": "progreso" }
           },

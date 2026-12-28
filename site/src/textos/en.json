@@ -261,6 +261,25 @@
       "one": "{n} work",
       "other": "{n} works"
     },
+    "sumados": {
+      "terminada": {
+        "one": "You already finished this class, and it still counts as finished. 1 step was added later: you can do it if you like.",
+        "other": "You already finished this class, and it still counts as finished. {n} steps were added later: you can do them if you like."
+      },
+      "prueba": {
+        "one": "You already finished this class, and it still counts as finished. 1 step was added later. This stage's test asks about what it teaches, so it's a good idea to do it before you take it.",
+        "other": "You already finished this class, and it still counts as finished. {n} steps were added later. This stage's test asks about what they teach, so it's a good idea to do them before you take it."
+      },
+      "falta": {
+        "one": "1 step was added to this class: {pasos}. Do it to finish it. What you already did still counts.",
+        "other": "{n} steps were added to this class: {pasos}. Do them to finish it. What you already did still counts."
+      },
+      "faltan": {
+        "one": "1 step was added to this class: {pasos}. It is also needed to finish it. What you already did still counts.",
+        "other": "{n} steps were added to this class: {pasos}. They are also needed to finish it. What you already did still counts."
+      },
+      "paso": "\"{t}\""
+    },
     "fin": "You finished the class. Review it in a few days: what you review spaced out, you forget less.",
     "bajada": {
       "one": "{n} step · {t}. Each step opens when you finish the one before.",
@@ -908,6 +927,8 @@
     "descripcion": "True-or-false test for {materia}, graded in your browser. Criteria: {criterios}."
   },
   "avance": {
+    "pasosNuevos": { "one": "1 new step", "other": "{n} new steps" },
+    "pasosNuevosEn": { "one": "1 new step in {clase}", "other": "{n} new steps in {clase}" },
     "titulo": "My progress",
     "descripcion": "What to review today, how far you've gone, what you've shown and how to save your progress to continue on another device.",
     "lead": "Each square is a {{tramo}}, at its step in the plan: the more steps of its lessons you complete, the stronger it gets. Tap it to see what's left.",

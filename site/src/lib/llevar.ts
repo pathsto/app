@@ -17,6 +17,7 @@
 // segunda vez no cambia nada.
 
 import { juntarCombinada, leerCombinada } from "./combinada.ts";
+import { juntarClaseTerminada, leerClaseTerminada } from "./clase-terminada.ts";
 import { juntarTerminado, leerTerminado } from "./terminado.ts";
 import { juntarMarcas, leerMarcas } from "./aprobacion.ts";
 import { ordenarBorradores, restaurarBorradores, sinBorradores } from "./borrador.ts";
@@ -194,6 +195,8 @@ function juntarValor(clave: string, local: string, remoto: string): string {
     junto = { ...ro, ...lo, marcas: juntarMarcas(leerMarcas(lo), leerMarcas(ro)) };
   } else if (/\/terminado$/.test(clave)) {
     junto = { ...ro, ...lo, marcas: juntarTerminado(leerTerminado(lo), leerTerminado(ro)) };
+  } else if (/\/terminada$/.test(clave)) {
+    junto = { ...ro, ...lo, marcas: juntarClaseTerminada(leerClaseTerminada(lo), leerClaseTerminada(ro)) };
   } else if (/\/(combinada|esencial)$/.test(clave)) {
     junto = { ...ro, ...lo, marcas: juntarCombinada(leerCombinada(lo), leerCombinada(ro)) };
   } else if (/\/desafios$/.test(clave)) {

@@ -261,6 +261,25 @@
       "one": "{n} obra",
       "other": "{n} obras"
     },
+    "sumados": {
+      "terminada": {
+        "one": "Ya terminaste esta clase, y sigue terminada. Después se sumó 1 paso: podés hacerlo si querés.",
+        "other": "Ya terminaste esta clase, y sigue terminada. Después se sumaron {n} pasos: podés hacerlos si querés."
+      },
+      "prueba": {
+        "one": "Ya terminaste esta clase, y sigue terminada. Después se sumó 1 paso. La prueba del tramo pregunta por lo que enseña: te conviene hacerlo antes de rendirla.",
+        "other": "Ya terminaste esta clase, y sigue terminada. Después se sumaron {n} pasos. La prueba del tramo pregunta por lo que enseñan: te conviene hacerlos antes de rendirla."
+      },
+      "falta": {
+        "one": "A esta clase se le sumó 1 paso: {pasos}. Hacelo para terminarla. Lo que ya hiciste sigue hecho.",
+        "other": "A esta clase se le sumaron {n} pasos: {pasos}. Hacelos para terminarla. Lo que ya hiciste sigue hecho."
+      },
+      "faltan": {
+        "one": "A esta clase se le sumó 1 paso: {pasos}. También hace falta para terminarla. Lo que ya hiciste sigue hecho.",
+        "other": "A esta clase se le sumaron {n} pasos: {pasos}. También hacen falta para terminarla. Lo que ya hiciste sigue hecho."
+      },
+      "paso": "«{t}»"
+    },
     "fin": "Terminaste la clase. Repasala en unos días: lo que se repasa espaciado se olvida menos.",
     "bajada": {
       "one": "{n} paso · {t}. Cada paso se abre cuando terminás el anterior.",
@@ -908,6 +927,8 @@
     "descripcion": "Prueba de verdadero o falso de {materia}, corregida en tu navegador. Criterios: {criterios}."
   },
   "avance": {
+    "pasosNuevos": { "one": "1 paso nuevo", "other": "{n} pasos nuevos" },
+    "pasosNuevosEn": { "one": "1 paso nuevo en {clase}", "other": "{n} pasos nuevos en {clase}" },
     "titulo": "Mi avance",
     "descripcion": "Qué te toca repasar hoy, cuánto recorriste, qué demostraste y cómo guardar tu avance para seguir en otro dispositivo.",
     "lead": "Cada cuadrado es un tramo, en el paso del plan donde va: cuantos más pasos de sus clases completás, más fuerte se pinta. Tocalo para ver cuánto te falta.",

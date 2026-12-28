@@ -1,10 +1,10 @@
 // Prueba en WebKit y Chromium, en los dos idiomas, de cómo miden el encaje las otras pruebas (tools/desplazamiento.mjs): con el
 // navegador en pausa a mitad de camino espera a que siga o dice que dejó de dibujar, y nunca que la tarjeta no encajó; con el
 // encaje roto dice que no encajó; y ni una tarjeta alta, ni un scrollend que falta o se adelanta, ni una página que no se mueve
-// la hacen fallar.
+// la hacen fallar. Los relojes de acá corren en Node: si el que se paró fue Node, y no el navegador, lo dice.
 // Uso: node tools/probar-desplazamiento.mjs <carpeta del sitio armado> [curso]   (sin curso, el de ejemplo)
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout as pausa } from "node:timers/promises";
@@ -15,14 +15,79 @@ import { servidor } from "./servidor.mjs";
 const DIST = resolve(process.argv[2] ?? "site/dist");
 const CURSO = `capsulas/${process.argv[3] ?? "capsulas-ficticias"}/`;
 const TOPE_CASO = 120_000; // ms: un caso colgado falla con su nombre, en vez de esperar al límite del CI
+const TOPE_PS = 10_000; // ms para buscar los procesos del navegador, antes de pararlo
+const HOLGURA = 1000; // ms que puede demorarse un diagnóstico, además de sus topes
 const TAMANOS = [[360, 740], [390, 745], [430, 739]];
 const unidad = readdirSync(join(DIST, CURSO), { withFileTypes: true }).find((d) => d.isDirectory() && d.name !== "repaso").name;
 const srv = await servidor(DIST);
 const base = `http://127.0.0.1:${srv.address().port}`;
 
+// Un latido de Node. Si llega tarde, el hilo estuvo parado: ocupado, o sin que el sistema le diera tiempo.
+const LATIDO = 50; // ms
+const paradas = []; // [desde, hasta]
+let latido = performance.now();
+/** Anota la parada que haya hasta ahora. También la que sigue abierta: un reloj puede vencer antes que el latido. */
+function latir() {
+  const ahora = performance.now();
+  if (ahora - latido > 2 * LATIDO) paradas.push([latido + LATIDO, ahora]);
+  latido = ahora;
+}
+setInterval(latir, LATIDO).unref();
+
+/** Cuántos ms estuvo parado Node desde ese momento, sumando todas las paradas. */
+function nodeParado(desde) {
+  latir();
+  return Math.round(paradas.reduce((suma, [a, b]) => suma + Math.max(0, b - Math.max(a, desde)), 0));
+}
+
+/**
+ * Cuándo vence, a más tardar, una cadena de relojes que empieza en ese momento: cada uno arranca cuando vence el anterior, y el
+ * que vence con Node parado espera a que vuelva. Una parada que termina antes no demora nada.
+ */
+function venceria(desde, ...relojes) {
+  latir();
+  return relojes.reduce((antes, ms) => {
+    const hora = antes + ms;
+    return paradas.find(([a, b]) => hora >= a - LATIDO && hora < b)?.[1] ?? hora;
+  }, desde);
+}
+
+/** La prueba no pudo medir, porque el que se paró fue el proceso donde corren sus relojes. */
+class NodeParado extends Error {
+  constructor(desde, motivo) {
+    super(`no se pudo medir: Node, que lleva los relojes de la prueba, estuvo parado ${nodeParado(desde)} de los últimos ${Math.round(performance.now() - desde)} ms. El motivo que daba la prueba: ${motivo}`);
+  }
+}
+
+const duraciones = []; // ms de cada ps
+
+/** Lo que dice ps de todos los procesos. No para a Node: ahí corren los relojes de los otros navegadores. */
+async function ps() {
+  const desde = performance.now();
+  let hijo, reloj;
+  const lista = new Promise((listo, no) => (hijo = execFile("ps", ["-A", "-o", "pid=,ppid=,stat=,args="], { encoding: "utf8" }, (e, salida) => (e ? no(e) : listo(salida)))));
+  const tarde = new Promise((_, no) => (reloj = setTimeout(() => {
+    // Sin esperar a que termine: trabado en el disco, ni SIGKILL lo saca enseguida.
+    hijo.kill("SIGKILL");
+    hijo.stdout.destroy();
+    hijo.stderr.destroy();
+    hijo.unref();
+    const motivo = `ps no terminó en ${TOPE_PS} ms: no se pudieron buscar los procesos del navegador`;
+    // Si Node casi no estuvo en marcha, ps pudo haber terminado sin que nadie lo leyera.
+    const enMarcha = performance.now() - desde - nodeParado(desde);
+    no(enMarcha < HOLGURA ? new NodeParado(desde, motivo) : new Error(motivo));
+  }, TOPE_PS)));
+  try {
+    return await Promise.race([lista, tarde]);
+  } finally {
+    clearTimeout(reloj);
+    duraciones.push(Math.round(performance.now() - desde));
+  }
+}
+
 /** Los procesos de ese navegador que hacen falta para dibujar, sin el de la página: ahí los temporizadores siguen. */
-function procesosDeDibujo(raiz, cuales = /./) {
-  const todos = execFileSync("ps", ["-A", "-o", "pid=,ppid=,stat=,args="], { encoding: "utf8" }).trim().split("\n").map((l) => l.trim().match(/^(\d+)\s+(\d+)\s+(\S+)\s+(.*)$/)).map(([, pid, padre, estado, orden]) => ({ pid: +pid, padre: +padre, estado, orden }));
+async function procesosDeDibujo(raiz, cuales = /./) {
+  const todos = (await ps()).trim().split("\n").map((l) => l.trim().match(/^(\d+)\s+(\d+)\s+(\S+)\s+(.*)$/)).map(([, pid, padre, estado, orden]) => ({ pid: +pid, padre: +padre, estado, orden }));
   const suyos = todos.filter((p) => p.pid === raiz);
   for (const p of suyos) suyos.push(...todos.filter((x) => x.padre === p.pid));
   // Al cerrar una página, su proceso queda un momento muerto («<defunct>», estado Z), ya sin los argumentos que dicen de qué era.
@@ -34,8 +99,8 @@ async function probar(motor, idioma) {
   const suServidor = await motor.launchServer();
   const navegador = await motor.connect(suServidor.wsEndpoint());
   /** Lo que para y suelta el navegador. Se arma antes del gesto: buscar los procesos tarda más que el desplazamiento. */
-  const freno = (cuales) => {
-    const pids = procesosDeDibujo(suServidor.process().pid, cuales);
+  const freno = async (cuales) => {
+    const pids = await procesosDeDibujo(suServidor.process().pid, cuales);
     assert.ok(pids.length > 0, "no encontré los procesos del navegador");
     const mandar = (orden) => () => {
       for (const pid of pids) {
@@ -67,12 +132,16 @@ async function probar(motor, idioma) {
   /** Anuncia el caso y lo hace con un reloj. Si falla o no termina, lo nombra. */
   const caso = async (nombre, hacer) => {
     console.log(`${(performance.now() / 1000).toFixed(1).padStart(6)} s  ${quien}, ${nombre}`);
+    const desde = performance.now();
     let reloj;
     const colgado = new Promise((_, no) => (reloj = setTimeout(() => no(new Error(`el caso no terminó en ${TOPE_CASO} ms`)), TOPE_CASO)));
     try {
       return await Promise.race([hacer(), colgado]);
     } catch (e) {
-      throw new Error(`${quien}, ${nombre}: ${e.message}`, { cause: e });
+      // El motivo queda como está: que Node se haya parado no dice que el navegador ande bien.
+      const parado = nodeParado(desde);
+      const nota = parado > HOLGURA && !(e instanceof NodeParado) ? ` (en este caso, Node estuvo parado ${parado} ms)` : "";
+      throw new Error(`${quien}, ${nombre}: ${e.message}${nota}`, { cause: e });
     } finally {
       clearTimeout(reloj);
     }
@@ -91,7 +160,7 @@ async function probar(motor, idioma) {
       let r;
       for (let vez = 0; vez < 5 && !(r?.pausa > 500); vez++)
         await caso(pausada, () => conPagina(tamano, async (page) => {
-          const { frenar, soltar } = freno();
+          const { frenar, soltar } = await freno();
           let frenado;
           await page.exposeFunction("aMitad", () => {
             frenar();
@@ -134,7 +203,7 @@ async function probar(motor, idioma) {
 
     const [, comun] = TAMANOS;
     await caso("el navegador no vuelve a dibujar antes del tope", () => conPagina(comun, async (page) => {
-      const { frenar, soltar } = freno();
+      const { frenar, soltar } = await freno();
       const mirada = await observar(page, { tope: 3000 });
       const espera = falla(mirada.quieta(), "sin-dibujar");
       espera.catch(() => {}); // si falla antes lo que sigue, se informa eso
@@ -145,7 +214,7 @@ async function probar(motor, idioma) {
     }));
 
     await caso("el navegador no vuelve a dibujar ni responde", () => conPagina(comun, async (page) => {
-      const { frenar, soltar } = freno();
+      const { frenar, soltar } = await freno();
       const mirada = await observar(page, { tope: 2000, margen: 1000 });
       const espera = falla(mirada.quieta(), "sin-dibujar");
       espera.catch(() => {}); // si falla antes lo que sigue, se informa eso
@@ -157,20 +226,30 @@ async function probar(motor, idioma) {
     // Si el navegador se para antes de la espera, los pedidos y los gestos no terminan ni fallan solos: el tope es lo único que
     // los corta. Sin él, estos casos se cuelgan; el reloj de acá lo dice en vez de esperar al límite del CI.
     const corto = { tope: 2000, margen: 1000 };
+    const limite = corto.tope + corto.margen + HOLGURA;
     /** Frena donde diga hacer, y exige el diagnóstico dentro del tope. El reloj de acá corre desde que se para el navegador. */
     const conFreno = async (hacer, motivo, cuales) => {
-      const { frenar, soltar } = freno(cuales);
-      let desde, reloj, colgarse;
+      const { frenar, soltar } = await freno(cuales);
+      let desde, reloj, colgarse, fallo;
       const colgada = new Promise((_, no) => (colgarse = no));
+      /** El error de un diagnóstico que no llegó a tiempo. Es de Node solo si lo que estuvo parado alcanza para explicar la demora. */
+      const tarde = (motivo) => {
+        const demorado = venceria(desde, corto.tope, corto.margen);
+        const explicada = demorado > desde + corto.tope + corto.margen && performance.now() < demorado + HOLGURA;
+        return explicada ? new NodeParado(desde, motivo) : new Error(motivo);
+      };
       const parar = () => {
         frenar();
         desde = performance.now();
-        reloj = setTimeout(() => colgarse(new Error("la prueba quedó colgada, sin diagnóstico")), 8000);
+        reloj = setTimeout(() => colgarse(tarde("la prueba quedó colgada, sin diagnóstico")), 8000);
       };
       try {
-        await Promise.race([falla(hacer(parar), motivo), colgada]);
+        const intento = hacer(parar);
+        intento.catch((e) => (fallo = e));
+        await Promise.race([falla(intento, motivo), colgada]);
+        if (desde === undefined) throw new Error(`falló antes de que la prueba parara el navegador: ${fallo.message}`);
         const tardo = performance.now() - desde;
-        assert.ok(tardo < corto.tope + corto.margen + 1000, `el diagnóstico tardó ${Math.round(tardo)} ms`);
+        if (tardo >= limite) throw tarde(`el diagnóstico tardó ${Math.round(tardo)} ms`);
       } finally {
         clearTimeout(reloj);
         soltar();
@@ -288,6 +367,8 @@ async function probar(motor, idioma) {
 
 const resultados = await Promise.allSettled([webkit, chromium].flatMap((motor) => ["", "/en"].map((idioma) => probar(motor, idioma))));
 srv.close();
+nodeParado(0);
+console.log(`Node: ${paradas.length} paradas, la más larga de ${Math.round(Math.max(0, ...paradas.map(([a, b]) => b - a)))} ms. ps: ${duraciones.length} veces, la más larga de ${Math.max(0, ...duraciones)} ms.`);
 const fallas = resultados.filter((r) => r.status === "rejected");
 for (const { reason } of fallas) console.error("\nFALLA", reason);
 process.exit(fallas.length ? 1 : 0);

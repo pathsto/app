@@ -3,8 +3,8 @@
 import { avanceDeCarrera } from "../site/src/lib/avance.ts";
 
 /**
- * Los títulos de las correlativas de un tramo cuando no se aprobó nada, en el orden del plan. Con la regla de avance.ts: en lugar de una que es
- * toda para profundizar van las que pide ella.
+ * Los títulos de las correlativas de un tramo cuando no se aprobó nada, en el orden del plan. Con la regla de avance.ts: en lugar de una que no
+ * frena, porque es toda para profundizar o el camino la declara optativa o recomendada, van las que pide ella.
  */
 export function correlativasDe(plan, id) {
   const titulos = new Map(plan.map((m) => [m.id, m.titulo]));

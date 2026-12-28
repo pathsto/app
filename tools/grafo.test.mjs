@@ -88,3 +88,40 @@ test("cortar no parte palabras ni pasa del máximo de renglones", () => {
   }
   assert.equal(cortar("Una materia con un nombre larguísimo que no entra de ninguna manera en tres renglones").length, MEDIDAS.renglones);
 });
+
+test("con los niveles prendidos, lo optativo y lo recomendado no cuentan para saber cuál es el final, y no son el final", () => {
+  const con = (cambios) => ({ ...chica, materias: chica.materias.map((m) => ({ ...m, ...cambios[m.id] })) });
+  const final = (cambios) => calcularGrafo(con(cambios), new Set()).final;
+  assert.equal(final({ fin: { requiere: ["a", "c", "d"] } }), undefined, "sin declararlo, deja de ser el final");
+  const cambios = { b: { con_niveles: "optativo" }, fin: { requiere: ["a", "c", "d"] } }, g = calcularGrafo(con(cambios), new Set());
+  assert.equal(g.final.id, "fin");
+  assert.deepEqual(g.final.requiere, ["a", "c", "d"], "la lista nombra lo que pide");
+  assert.deepEqual(calcularGrafo(con({ b: { con_niveles: "optativo" } }), new Set()).final.requiere, ["a", "c", "d"], "aunque el plan le pida el optativo");
+  assert.deepEqual(g.flechas.filter((f) => f.a === "fin"), [], "y sigue sin flechas");
+  assert.deepEqual(g.nodos.filter((n) => n.conNiveles).map((n) => [n.id, n.conNiveles, n.juntoCon]), [["b", "optativo", "c"]]);
+  assert.deepEqual(g.juntas, [], "con uno optativo no es «se cursan juntos»");
+  // El otro del par lo dice también si está escrito solo del lado del optativo.
+  for (const [b, c] of [["c", "b"], ["c", undefined], [undefined, "b"]]) {
+    const n = calcularGrafo(con({ b: { con_niveles: "optativo", junto_con: b }, c: { junto_con: c } }), new Set()).nodos;
+    assert.deepEqual(n.filter((x) => x.siQueres.length).map((x) => [x.id, x.siQueres]), [["c", ["b"]]], JSON.stringify([b, c]));
+  }
+  // Uno optativo que pide todos los demás no pasa por final, ni saca al que lo es.
+  assert.equal(final({ b: { con_niveles: "optativo", requiere: ["a", "c", "d", "fin"] }, fin: { requiere: ["a", "c", "d"] } }).id, "fin");
+  assert.equal(final({ fin: { con_niveles: "recomendado" } }), undefined);
+  // Le falta pedir uno de los que sí se exigen: no es el final.
+  assert.equal(final({ b: { con_niveles: "optativo" }, fin: { requiere: ["a", "d"] } }), undefined);
+});
+
+test("con los niveles prendidos, las flechas salen de lo que se necesita, y las de lo que solo ayuda se distinguen", () => {
+  const de = (materias) => calcularGrafo({ ...chica, materias: materias.map(([id, requiere, con_niveles], i) => ({ id, titulo: id, paso: i + 1, requiere, ...(con_niveles ? { con_niveles } : {}) })) }, new Set());
+  const O = "optativo", plan = [["a", []], ["b", ["a"], O], ["c", ["b"], O], ["d", ["c"]], ["e", ["d", "b"]]], g = de(plan);
+  const flechas = (g, cuales) => g.flechas.filter((f) => !!f.ayuda === cuales).map((f) => `${f.de}>${f.a}`).sort();
+  // d pide a c, que es optativo y pide a b, que también lo es: lo que necesita es a.
+  assert.deepEqual([flechas(g, false), flechas(g, true)], [["a>b", "a>c", "a>d", "a>e", "d>e"], ["b>c", "b>e", "c>d"]]);
+  assert.deepEqual(g.nodos.map((n) => [n.id, n.necesita, n.ayuda, n.habilita]), [["a", [], [], ["b", "c", "d", "e"]], ["b", ["a"], [], []], ["c", ["a"], ["b"], []], ["d", ["a"], ["c"], ["e"]], ["e", ["d", "a"], ["b"], []]]);
+  // Sin ninguno así, las flechas son las del plan.
+  const siempre = de(plan.map(([id, requiere]) => [id, requiere]));
+  assert.deepEqual([flechas(siempre, false), flechas(siempre, true)], [["a>b", "b>c", "b>e", "c>d", "d>e"], []]);
+  // Cada punta sale de un lugar distinto de la caja.
+  assert.equal(new Set(g.flechas.filter((f) => f.a === "e").map((f) => f.d)).size, 3);
+});

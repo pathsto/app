@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { avanceDeCarrera } from "../site/src/lib/avance.ts";
+import { avanceDeCarrera, textoDisponible } from "../site/src/lib/avance.ts";
 import { textoEstadoTramo } from "../site/src/lib/estado-tramo.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
 import { correlativasDe, restoDelTramo } from "./resto-tramo.mjs";
@@ -191,4 +191,29 @@ test("las correlativas que espera el recorrido: en lugar de una que es toda para
   const a = avanceDeCarrera(conEvaluacion, () => 0, (_, id) => (id === "A" ? { verdaderoFalso: true, intentos: [], desafios: [] } : undefined)).get("A");
   assert.deepEqual([a.estado, a.faltan], ["en-curso", ["R"]]);
   assert.match(textoEstadoTramo(es, a, { correlativas: correlativasDe(conEvaluacion, "A") }), / Este tramo se apoya en otro que todavía no aprobaste: Tramo R\. No hace falta /);
+});
+
+test("un tramo que pide a uno optativo: «no te falta ninguno» mientras se puede cursar y, con la evaluación aprobada, no nombra al optativo", () => {
+  const m = (id, requiere, mas = {}) => ({ id, titulo: `Tramo ${id}`, paso: 1, requiere, href: `/x/${id}/`, ambito: "x", clasesEnPrograma: 1, clases: [{ id: `${id}/1`, numero: 1, pasos: 12 }], ...mas });
+  const plan = (noFrena, pide = []) => [m("R", []), m("O", pide, noFrena ? { noFrena: true } : {}), m("A", ["O"], { clasesEnPrograma: 2, evaluacion: { verdaderoFalso: true, pares: [], criterios: [], esenciales: [], clases: [1] } })];
+  const ver = (p, aprobo, hechas = []) => {
+    const a = avanceDeCarrera(p, (_, c) => (hechas.includes(c[0]) ? 12 : 0), (_, id) => (id === "A" && aprobo ? { verdaderoFalso: true, intentos: [], desafios: [] } : undefined)).get("A");
+    return [a, [es, en].map((t) => textoEstadoTramo(t, a, { correlativas: a.faltan.map((x) => `Tramo ${x}`) }))];
+  };
+  const B = [
+    "En curso · Aprobaste la evaluación de la clase 1. Para aprobar el tramo entero te falta terminar 1 clase más, que todavía no se publicó. Por ahora no tenés nada pendiente en este tramo. Terminaste 0 de 1 clase (0 de 12 pasos): no hace falta terminarla para aprobar el tramo.",
+    "In progress · You passed the assessment for class 1. To pass the whole stage, you still need to finish 1 more class, which isn't published yet. You have nothing pending in this stage for now. You finished 0 of 1 class (0 of 12 steps): you don't need to finish it to pass the stage.",
+  ];
+  const seApoya = (x) => [` Este tramo se apoya en otro que todavía no aprobaste: ${x}. No hace falta para aprobar este, pero te conviene hacerlo.`, ` This stage builds on another one you haven't passed yet: ${x}. You don't need it to pass this one, but it's worth taking.`];
+  const con = (x) => B.map((b, i) => b + seApoya(x)[i]);
+  // Optativo y sin nada antes: primero se puede cursar; después, solo lo de este tramo.
+  let [a, dice] = ver(plan(true), false);
+  assert.deepEqual([a.estado, textoDisponible(a, { requiere: ["O"] }), dice], ["disponible", "avance.largo.disponibleSinOptativas", [null, null]]);
+  [a, dice] = ver(plan(true), true);
+  assert.deepEqual([a.estado, a.sinOptativas, dice], ["en-curso", true, B]);
+  // El optativo pide a R: bloqueado por R y, con la evaluación aprobada, se apoya en R.
+  assert.deepEqual([ver(plan(true, ["R"]), false)[0].estado, ver(plan(true, ["R"]), true)[1]], ["bloqueada", con("Tramo R")]);
+  assert.deepEqual([ver(plan(true, ["R"]), false, ["R"])[0].estado, ver(plan(true, ["R"]), true, ["R"])[1]], ["disponible", B]);
+  // Con los niveles apagados frena como cualquiera, y se lo nombra.
+  assert.deepEqual([ver(plan(false), false)[0].estado, ver(plan(false), true)[1]], ["bloqueada", con("Tramo O")]);
 });

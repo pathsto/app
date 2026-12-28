@@ -57,6 +57,16 @@ test("el índice de una carrera: el plan con títulos por idioma, las clases de 
   assert.deepEqual(Object.keys(comparar).sort(), ["id", "paso", "requiere", "titulos"], "una materia solo en el plan");
 });
 
+test("el índice lleva lo que el plan dice para los niveles, tal cual: cada camino decide si lo mira", () => {
+  const dir = copia(ejemplo), ruta = join(dir, "camino.json"), plan = JSON.parse(readFileSync(ruta, "utf8"));
+  Object.assign(plan.tramos.find((m) => m.id === "leer"), { con_niveles: "recomendado" });
+  writeFileSync(ruta, JSON.stringify(plan));
+  const i = generarIndice(dir);
+  assert.equal(esquema(i), true, JSON.stringify(esquema.errors));
+  assert.deepEqual(i.materias.filter((m) => m.con_niveles).map((m) => [m.id, m.con_niveles]), [["leer", "recomendado"]]);
+  rmSync(dir, { recursive: true });
+});
+
 test("el índice de una base: sus materias con sus clases y sin paso", () => {
   const i = generarIndice(ejemploBase);
   assert.equal(esquema(i), true, JSON.stringify(esquema.errors));

@@ -117,6 +117,18 @@ test("lo que se hace después del corte no quita lo de antes: ni otro intento, n
   for (const mas of [{ fecha: CORTE }, { sinCubre: true }, { clases: [1, 2, 3] }]) assert.deepEqual(queda(sola(mas)), "en-curso", JSON.stringify(mas));
 });
 
+test("no se supone nada de lo que no consta, y la fecha es la primera en que se cumplió", () => {
+  assert.equal(queda({ "gufa:base:parte/05": JSON.stringify({ completos: ["leer"], fechas: { leer: D(12), hacer: D(12) } }) }), "en-curso", "un paso con fecha que no está completo");
+  const con = (m, guardado) => marcasDeReversiones(m, () => ({ completos: PASOS, fechas: { leer: D(12), hacer: D(12) } }), guardado), hecho = { vf: [prueba(D(10))], intentos: [caso("A", D(11)), caso("A2", D(13))], aprobadas: [] };
+  assert.deepEqual(con(tramo(), hecho).map((x) => x.fecha), [D(13)]);
+  // Una aprobación guardada con una fecha posterior a la que dicen los intentos, y también de antes del corte.
+  assert.deepEqual(con(tramo(), { ...hecho, aprobadas: [{ fecha: D(16), clases: CUBRE }] }).map((x) => x.fecha), [D(13)]);
+  assert.deepEqual(con(tramo({ revertidas: [{ ...REVERSION, clases: { 5: [] } }] }), hecho), [], "un registro que no dice los pasos");
+  // La evaluación que hay con esa versión cubre menos que la registrada: aprobarla no alcanza.
+  const menos = [1, 2], suyo = (x) => ({ ...x, cubre: menos });
+  assert.deepEqual(con(tramo({ evaluacion: regla([version("1", menos)]) }), { ...hecho, vf: hecho.vf.map(suyo), intentos: hecho.intentos.map(suyo) }), []);
+});
+
 test("no retira ninguna aprobación guardada, aunque no se pueda recuperar", () => {
   const suya = { fecha: D(25), evaluadas: CUBRE, terminadas: [5], optativas: [6, 7] };
   poner({ [claveEsencial("a", "parte")]: JSON.stringify({ marcas: [suya] }), ...conPruebas(prueba(D(24))), ...conCasos(caso("A", D(22)), caso("A2", D(23))) });

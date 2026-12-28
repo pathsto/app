@@ -26,6 +26,7 @@ const T = {
     uno: "Ya terminaste esta clase, y sigue terminada. Después se sumó 1 paso: podés hacerlo si querés.",
     prueba: "Ya terminaste esta clase, y sigue terminada. Después se sumaron 2 pasos. La prueba del tramo pregunta por lo que enseñan: te conviene hacerlos antes de rendirla.",
     falta: "A esta clase se le sumaron 2 pasos: «Paso x» y «Paso y». Hacelos para terminarla. Lo que ya hiciste sigue hecho.",
+    falta1: "A esta clase se le sumó 1 paso: «Paso y». Hacelo para terminarla. Lo que ya hiciste sigue hecho.",
     faltan: "A esta clase se le sumaron 2 pasos: «Paso x» y «Paso y». También hacen falta para terminarla. Lo que ya hiciste sigue hecho.",
     etiqueta: "2 pasos nuevos", etiqueta1: "1 paso nuevo", sumado: "Paso z · 3 preguntas", nombre: "2 pasos nuevos en Clase de suma", termino: "terminaste la clase",
   },
@@ -33,13 +34,13 @@ const T = {
     dos: "You already finished this class, and it still counts as finished. 2 steps were added later: you can do them if you like.",
     tres: "You already finished this class, and it still counts as finished. 3 steps were added later: you can do them if you like.",
     uno: "You already finished this class, and it still counts as finished. 1 step was added later: you can do it if you like.",
-    prueba: null, falta: null, faltan: null, etiqueta: "2 new steps", etiqueta1: "1 new step", sumado: "Paso z · 3 questions", nombre: "2 new steps in Clase de suma", termino: null,
+    prueba: null, falta: null, falta1: null, faltan: null, etiqueta: "2 new steps", etiqueta1: "1 new step", sumado: "Paso z · 3 questions", nombre: "2 new steps in Clase de suma", termino: null,
   },
 };
 // Lo que no se repite arriba en inglés sale de los textos del sitio.
 const textos = leerJson(join(raiz, "site/src/textos/en.json"));
 const { sumados } = textos.clase, lista = "“Paso x” and “Paso y”";
-Object.assign(T["/en"], { prueba: sumados.prueba.other.replace("{n}", 2), falta: sumados.falta.other.replace("{n}", 2).replace("{pasos}", lista), faltan: sumados.faltan.other.replace("{n}", 2).replace("{pasos}", lista), termino: textos.progreso.terminaste });
+Object.assign(T["/en"], { prueba: sumados.prueba.other.replace("{n}", 2), falta: sumados.falta.other.replace("{n}", 2).replace("{pasos}", lista), falta1: sumados.falta.one.replace("{n}", 1).replace("{pasos}", "“Paso y”"), faltan: sumados.faltan.other.replace("{n}", 2).replace("{pasos}", lista), termino: textos.progreso.terminaste });
 
 const AHORA = Date.now(), hace = (dias) => new Date(AHORA - dias * 86_400_000).toISOString(), CORTE = hace(4), CORTE2 = hace(2);
 const CLASE_DE_EJEMPLO = join(raiz, "tools/ejemplo-base/materias/leer/clases/01-leer-un-aviso"), P1 = leerJson(join(CLASE_DE_EJEMPLO, "clase.json")).pasos.map((p) => p.id), P2 = [...P1.slice(0, 2), "x", ...P1.slice(2, -1), "y", ...P1.slice(-1)], P3 = [...P2.slice(0, -1), "z", ...P2.slice(-1)];
@@ -118,10 +119,11 @@ try {
     for (const v of ["CONTENT_DIR", "CARRERAS"]) delete env[v];
     execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", sitios[sitio]], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
   }
+  // planes.json se sirve como si se pudiera guardar un año: la página no tiene que usar una copia vieja.
   const srv = createServer((req, res) => {
     const archivo = archivoServido(sitios[/version=([a-z]+)/.exec(req.headers.cookie ?? "")?.[1] ?? "antes"], req.url.replace(/^([^?#]*\/)(?=[?#]|$)/, "$1index.html"));
     if (!archivo) return res.writeHead(404).end();
-    res.writeHead(200, { "content-type": TIPOS[extname(archivo)] ?? "application/octet-stream", "cache-control": "no-store" });
+    res.writeHead(200, { "content-type": TIPOS[extname(archivo)] ?? "application/octet-stream", "cache-control": archivo.endsWith("planes.json") ? "public, max-age=31536000" : "no-store" });
     // Mi avance lee los tramos de un .json.
     if (![".html", ".json"].includes(extname(archivo))) return createReadStream(archivo).pipe(res);
     res.end(Object.entries(FIJAS).reduce((html, [de, a]) => html.replaceAll(de, a), readFileSync(archivo, "utf8")));
@@ -356,11 +358,137 @@ async function probar(navegador, base, pre, donde) {
     await completar(uno, "error");
     const dos = recarga ? uno : vigilar(await uno.context().newPage());
     await abrirClase(dos);
-    await completar(dos, "entrega");
     await version(dos, "despues");
+    await completar(dos, "entrega");
     await sinMarcaDelTramo(dos, "repartida");
     await ver(dos, recarga ? "recargó la de antes" : "entre dos pestañas de antes", false, t.falta, 7);
     await cerrar(uno);
+  }
+
+  // Al completar el último paso, la página le pregunta al sitio qué pasos pide hoy la clase. Todos los pasos de estos casos tienen fecha de después
+  // del corte, así que sin esa respuesta no la conservan.
+  const PLANES = "**/medios/planes.json", tarde = hecha(P1.filter((x) => !["error", "entrega"].includes(x)), 1);
+  const vigentes = async (page) => ((await leer(page, MARCA))?.marcas ?? []).map((m) => m.vigente === true);
+  const consta = (page, que) => page.waitForFunction((k) => JSON.parse(localStorage.getItem(k) ?? "{}").marcas?.some((m) => m.vigente), MARCA).catch(() => assert.fail(`${donde}: ${que}: no quedó que el plan era el vigente`));
+  const pedidos = (page) => { const xs = []; page.context().on("request", (q) => { if (q.url().includes("planes.json")) xs.push([q.method(), new URL(q.url()).pathname + new URL(q.url()).search, q.postData()]); }); return xs; };
+  /** Con todo menos el último hecho, y recargada: lo de antes ya no consta que se haya hecho en esa página. */
+  const porTerminar = async () => {
+    const page = await abrir("antes", tarde), xs = pedidos(page);
+    await abrirClase(page);
+    await completar(page, "error");
+    await abrirClase(page);
+    assert.deepEqual([xs, await leer(page, MARCA)], [[], null], `${donde}: abrir y completar otro paso no pregunta ni guarda nada`);
+    return { page, xs };
+  };
+  const conservaDespues = async (page, caso, conserva, aviso = conserva ? t.dos : t.falta, hechos = 7, etiqueta = t.etiqueta) => {
+    await version(page, "despues");
+    await sinMarcaDelTramo(page, caso);
+    await ver(page, caso, conserva, aviso, hechos, conserva ? etiqueta : null);
+  };
+  const conRed = await porTerminar();
+  await completar(conRed.page, "entrega");
+  await consta(conRed.page, "con el plan vigente");
+  assert.deepEqual(conRed.xs, [["GET", "/medios/planes.json", null]], `${donde}: un solo pedido, igual para todas las clases`);
+  const conEvidencia = await todo(conRed.page);
+  await abrirClase(conRed.page);
+  assert.deepEqual([await todo(conRed.page), conRed.xs.length], [conEvidencia, 1], `${donde}: volver a abrirla no pregunta ni guarda nada`);
+  await conservaDespues(conRed.page, "la terminó con el plan vigente", true);
+  assert.equal(conRed.xs.length, 1, `${donde}: tampoco después del cambio`);
+  // En otro dispositivo, que tenía una parte: la recibe y la conserva.
+  await ir(conRed.page, "mi-avance/");
+  await conRed.page.locator("[data-crear]").click();
+  await conRed.page.locator("[data-a-la-vista]").waitFor({ state: "visible" });
+  const suLink = await conRed.page.locator("[data-link]").inputValue(), segundo = await abrir("despues", tarde);
+  await ir(segundo, "mi-avance/");
+  await segundo.locator("#recuperar-link").fill(suLink);
+  await Promise.all([segundo.waitForEvent("load"), segundo.locator("#recuperar-link").press("Enter")]);
+  assert.deepEqual(await vigentes(segundo), [true], `${donde}: viaja`);
+  await ver(segundo, "la terminó con el plan vigente, en el otro dispositivo", true, t.dos, 7, t.etiqueta);
+  await cerrar(conRed.page, segundo);
+
+  // Una copia vieja de planes.json en el navegador: el cambio ya se publicó, y no se usa.
+  // Interceptar pedidos apaga la caché del navegador: acá se deja de interceptar, y se comprueba que la copia se use si no se pide lo contrario. El
+  // WebKit de Playwright no la vuelve a prender, así que la copia vieja se prueba en Chromium.
+  const copia = await porTerminar(), pedir = () => copia.page.evaluate(() => fetch("/medios/planes.json").then((r) => r.text()));
+  await copia.page.context().unroute("**/*");
+  const vieja0 = await pedir();
+  await version(copia.page, "despues");
+  if (donde.startsWith("chromium")) assert.equal(await pedir(), vieja0, `${donde}: el navegador tiene la copia vieja`);
+  const respondio = copia.page.waitForResponse(PLANES);
+  await completar(copia.page, "entrega");
+  await (await respondio).finished();
+  await conservaDespues(copia.page, "con una copia vieja", false);
+  assert.deepEqual(await vigentes(copia.page), [false], `${donde}: una copia vieja no cuenta`);
+  await cerrar(copia.page);
+
+  // Sin red, o con una respuesta que no sirve: el paso se guarda igual, sin la evidencia.
+  for (const [caso, responder] of [["sin red", (x) => x.abort()], ["error del servidor", (x) => x.fulfill({ status: 503, body: "{}" })], ["otra cosa en vez de los planes", (x) => x.fulfill({ status: 200, contentType: "text/html", body: "<p>Hola</p>" })]]) {
+    const { page, xs } = await porTerminar();
+    await page.route(PLANES, responder);
+    await completar(page, "entrega");
+    await page.locator("#fin").waitFor({ state: "visible" });
+    await page.waitForLoadState("networkidle");
+    assert.deepEqual([xs.length, await vigentes(page)], [1, [false]], `${donde}: ${caso}`);
+    if (caso === "sin red") await conservaDespues(page, caso, false);
+    await cerrar(page);
+  }
+
+  // Una respuesta que tarda no demora el guardado. Si llega después de 10 segundos, de recargar o de borrar el avance, no guarda nada; si en el medio se hizo otro
+  // paso en otra pestaña, no lo pisa.
+  for (const caso of ["tardó más de 10 segundos", "recargó", "borró el avance", "hizo otro paso"]) {
+    const { page } = await porTerminar();
+    let soltar, llego;
+    const suelta = new Promise((ok) => { soltar = ok; }), pidio = new Promise((ok) => { llego = ok; });
+    await page.route(PLANES, async (x) => { llego(); await suelta; await x.continue().catch(() => {}); });
+    await completar(page, "entrega");
+    await pidio;
+    await page.locator("#fin").waitFor({ state: "visible" });
+    assert.deepEqual(await vigentes(page), [false], `${donde}: ${caso}: el paso ya está guardado`);
+    if (caso === "tardó más de 10 segundos") await page.waitForEvent("requestfailed", (q) => q.url().includes("planes.json"));
+    if (caso === "recargó") await abrirClase(page);
+    if (caso === "borró el avance") await page.evaluate((ks) => ks.forEach((k) => localStorage.removeItem(k)), [CLASE, MARCA]);
+    if (caso === "hizo otro paso") {
+      const nueva = vigilar(await page.context().newPage());
+      await version(nueva, "despues");
+      await abrirClase(nueva);
+      await completar(nueva, "x");
+      // El pedido salió antes del cambio, y lo que contesta es de entonces.
+      await version(nueva, "antes");
+    }
+    const antes = await todo(page);
+    soltar();
+    if (caso === "hizo otro paso") {
+      await consta(page, caso);
+      assert.deepEqual((await leer(page, CLASE)).completos.sort(), [...P1, "x"].sort(), `${donde}: ${caso}: sigue hecho`);
+      await conservaDespues(page, caso, true, t.uno, 8, t.etiqueta1);
+    } else {
+      await page.waitForLoadState("networkidle");
+      assert.deepEqual(await todo(page), antes, `${donde}: ${caso}: la respuesta tardía no guarda nada`);
+    }
+    await cerrar(page);
+  }
+
+  // Plan mixto: con el cambio publicado, en la página nueva hizo uno nuevo y uno de los de antes. Terminarla en una pestaña vieja no alcanza. Si el
+  // sitio vuelve al plan de antes y la termina ahí, sí, aunque después vuelva el cambio.
+  for (const vuelve of [false, true]) {
+    const p = await abrir("antes", tarde);
+    await abrirClase(p);
+    const nueva = vigilar(await p.context().newPage());
+    await version(nueva, "despues");
+    await abrirClase(nueva);
+    for (const x of ["x", "error"]) await completar(nueva, x);
+    if (vuelve) {
+      await version(p, "antes");
+      await abrirClase(p);
+    } else await p.evaluate(() => dispatchEvent(new Event("gufa:avance")));
+    await p.waitForFunction(() => document.querySelector(".gufa-paso.actual")?.dataset.paso === "entrega");
+    const responde = p.waitForResponse(PLANES);
+    await completar(p, "entrega");
+    await (await responde).finished();
+    if (vuelve) await consta(p, "volvió al plan de antes");
+    await conservaDespues(p, vuelve ? "terminó cuando el sitio volvió al plan de antes" : "plan mixto", vuelve, vuelve ? t.uno : t.falta1, 8, t.etiqueta1);
+    if (!vuelve) assert.deepEqual(await vigentes(p), [false], `${donde}: plan mixto`);
+    await cerrar(p);
   }
 
   // Dos dispositivos, con la llave: en uno la terminó en la página de antes y en el otro no había hecho nada.

@@ -28,6 +28,7 @@ import { medidaDeLista, medidaDePrueba, textoDeMedida } from "./medida.ts";
 import { posicionesPara, type Posiciones } from "./versiones.ts";
 import { partesDeCasos, estructuraDeLista, sinIds } from "../../../tools/casos.mjs";
 import { usaEvaluacion, type ReglaEvaluacion } from "./aprobacion.ts";
+import { planDe } from "./clase-terminada.ts";
 import { cobertura, nombreLimpio, nombreNormal, type Cobertura } from "./cobertura.ts";
 
 // Fórmulas ($…$, $$…$$) y diagramas (```mermaid) se convierten al armar el sitio; las imágenes, en html() y htmlDesafio().
@@ -1005,6 +1006,10 @@ const anterioresDe = (camino: string, tramo: string): { anteriores?: import("./c
   const anteriores = programasHistoricos(camino, tramo);
   return anteriores ? { anteriores } : {};
 };
+
+/** Qué pasos pide cada clase publicada, resumidos: "<ámbito>/<clase>" → planDe. Lo sirve /medios/planes.json (clase-suya.ts, confirmarPlan). */
+export const planesPublicados = (): Record<string, string> =>
+  Object.fromEntries(todasLasMaterias().flatMap((m) => m.clases.filter((c) => c.carpeta).map((c) => { const suya = clase(m, c); return [`${m.ambito}/${suya.id}`, planDe(suya.pasos.map((p) => p.id))]; })));
 
 /** Los pasos que se sumaron a cada clase después de publicarla (clase-terminada.ts), como los lee clase-suya.ts. */
 export const ampliadas: Record<string, import("./clase-terminada").Ampliacion[]> = clasesAmpliadas();

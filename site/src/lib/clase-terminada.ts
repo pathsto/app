@@ -3,6 +3,8 @@
 //   - cada paso de entonces tiene fecha estrictamente anterior al corte, que es cuando se armó el primer sitio con los pasos nuevos, o
 //   - una página que todavía mostraba el plan de entonces vio completar el último paso, también si fue después del corte. Cada paso sin una
 //     fecha de antes tiene que haberse completado en esa misma página: no cuenta el que llegó de otro dispositivo o de otra pestaña.
+//   - o el sitio publicado todavía pedía los pasos de entonces cuando completó el último, y ya tenía hechos todos los demás, los haya hecho
+//     donde los haya hecho. No depende del reloj del dispositivo: la página se lo pregunta al sitio en ese momento.
 // Lo segundo lo dice una marca que la página de la clase guarda al terminarla, en gufa:<ámbito>:<clase>/terminada. No se escribe por
 // abrirla, por sincronizar, por repasar ni por contar pasos. Va en una clave propia para que una versión vieja del sitio no la borre.
 // Sin el sitio, así se prueba con node --test (tools/clase-terminada.test.mjs).
@@ -18,6 +20,8 @@ export interface MarcaDeClase {
   plan: string;
   /** Los pasos que se completaron en esa página, desde que se abrió. */
   aca: string[];
+  /** Al completar el último, el sitio publicado todavía pedía estos pasos (conPlanVigente). */
+  vigente?: true;
 }
 
 /** Un cambio publicado que le sumó pasos a una clase (clases-ampliadas.json). */
@@ -47,18 +51,19 @@ export const planDe = (pasos: string[]) => resumen(ids(pasos).join(" "));
 /** Lo guardado ({ marcas: [...] }), sin lo que no tenga forma. */
 export function leerClaseTerminada(x: unknown): MarcaDeClase[] {
   const marcas = x && typeof x === "object" ? (x as { marcas?: unknown }).marcas : undefined, texto = (v: unknown): v is string => typeof v === "string" && !!v;
-  return (Array.isArray(marcas) ? marcas : []).flatMap((m): MarcaDeClase[] => (m && Number.isFinite(ms(m.fecha)) && texto(m.version) && texto(m.plan) && Array.isArray(m.aca) && m.aca.length > 0 && m.aca.every(texto) ? [{ fecha: m.fecha, version: m.version, plan: m.plan, aca: ids(m.aca) }] : []));
+  return (Array.isArray(marcas) ? marcas : []).flatMap((m): MarcaDeClase[] => (m && Number.isFinite(ms(m.fecha)) && texto(m.version) && texto(m.plan) && Array.isArray(m.aca) && m.aca.length > 0 && m.aca.every(texto) ? [{ fecha: m.fecha, version: m.version, plan: m.plan, aca: ids(m.aca), ...(m.vigente === true ? { vigente: true } : {}) }] : []));
 }
 
 /**
  * Junta marcas. Dos del mismo plan con distintos pasos hechos en la página son de dos páginas, y quedan las dos sin mezclarlos: entre dos
- * pestañas viejas no se termina una clase. De dos iguales, la más vieja.
+ * pestañas viejas no se termina una clase. De dos iguales, la más vieja; si en una consta que el plan era el vigente, queda.
  */
 export function juntarClaseTerminada(...listas: MarcaDeClase[][]): MarcaDeClase[] {
   const por = new Map<string, MarcaDeClase>();
   for (const m of listas.flat()) {
     const k = `${m.plan} ${m.aca.join()}`, ya = por.get(k);
-    if (!ya || ms(m.fecha) < ms(ya.fecha) || (ms(m.fecha) === ms(ya.fecha) && m.version < ya.version)) por.set(k, m);
+    const gana = !ya || ms(m.fecha) < ms(ya.fecha) || (ms(m.fecha) === ms(ya.fecha) && m.version < ya.version) ? m : ya;
+    por.set(k, (m.vigente || ya?.vigente) && !gana.vigente ? { ...gana, vigente: true } : gana);
   }
   return [...por.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, m]) => m);
 }
@@ -70,6 +75,15 @@ export function juntarClaseTerminada(...listas: MarcaDeClase[][]): MarcaDeClase[
 export function marcaAlCompletar(pasos: string[], version: string, paso: string, completos: string[], aca: Iterable<string>, fecha: string): MarcaDeClase | null {
   if (completos.includes(paso) || !pasos.includes(paso) || !pasos.every((x) => x === paso || completos.includes(x))) return null;
   return { fecha, version, plan: planDe(pasos), aca: ids(aca).filter((x) => pasos.includes(x)) };
+}
+
+/**
+ * Las marcas, con esa confirmada, o null si no corresponde. planes: lo que contestó el sitio publicado, qué plan pide cada clase (planes.json).
+ * Se confirma solo una marca que sigue guardada: si mientras tanto se borró el avance de este navegador, no vuelve.
+ */
+export function conPlanVigente(marcas: MarcaDeClase[], marca: MarcaDeClase, planes: unknown, clase: string): MarcaDeClase[] | null {
+  const esta = (m: MarcaDeClase) => m.plan === marca.plan && m.aca.join() === marca.aca.join();
+  return (planes as Record<string, unknown> | null | undefined)?.[clase] === marca.plan && marcas.some(esta) ? marcas.map((m) => (esta(m) ? { ...m, vigente: true } : m)) : null;
 }
 
 /**
@@ -87,7 +101,7 @@ export function versionesTerminadas(cambios: Ampliacion[], e: Hecho, marcas: Mar
   return cambios.filter((c) => {
     if (!c.pasos.length || !c.pasos.every(hecho)) return false;
     const consta = (id: string) => reloj && deAntes(id, c.armado), plan = planDe(c.pasos);
-    return c.pasos.every(consta) || marcas.some((m) => m.plan === plan && c.pasos.every((id) => consta(id) || m.aca.includes(id)));
+    return c.pasos.every(consta) || marcas.some((m) => m.plan === plan && (m.vigente || c.pasos.every((id) => consta(id) || m.aca.includes(id))));
   });
 }
 

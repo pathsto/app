@@ -70,7 +70,7 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci --no-audit --no-fund
       - name: Chromium y WebKit para las pruebas de navegador
-        run: npx playwright install --with-deps --only-shell chromium webkit
+        run: bash tools/instalar-navegadores.sh chromium webkit
       - name: Validador y sitio con el camino y la base de ejemplo
         run: |
           # Arma el sitio (npm run build), dice cuánto tardó y cuánto pesa, y falla si una página pasa el tope (tools/peso.mjs).
@@ -136,7 +136,7 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci --no-audit --no-fund
       - name: Chromium y WebKit para las pruebas de navegador
-        run: npx playwright install --with-deps --only-shell chromium webkit
+        run: bash tools/instalar-navegadores.sh chromium webkit
       - name: Dos caminos con clases para profundizar
         run: node tools/probar-profundizar.mjs
       - name: Dos caminos, y prender y apagar los niveles de uno
@@ -227,7 +227,7 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci --no-audit --no-fund
       - name: Chromium para la prueba de navegador
-        run: npx playwright install --with-deps --only-shell chromium
+        run: bash tools/instalar-navegadores.sh chromium
       - uses: actions/download-artifact@v8.0.2
         with:
           name: sitio

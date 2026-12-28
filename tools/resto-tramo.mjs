@@ -1,5 +1,15 @@
 // Lo que pide un tramo además de su evaluación, según el plan que lee Mi avance. Lo usa el recorrido (tools/probar-navegador.mjs) para saber
 // qué terminar y qué esperar, y lo prueba tools/estado-tramo.test.mjs contra avance.ts.
+import { avanceDeCarrera } from "../site/src/lib/avance.ts";
+
+/**
+ * Los títulos de las correlativas de un tramo cuando no se aprobó nada, en el orden del plan. Con la regla de avance.ts: en lugar de una que es
+ * toda para profundizar van las que pide ella.
+ */
+export function correlativasDe(plan, id) {
+  const titulos = new Map(plan.map((m) => [m.id, m.titulo]));
+  return avanceDeCarrera(plan, () => 0).get(id).faltan.map((x) => titulos.get(x));
+}
 
 /**
  * Si la evaluación cubre solo algunas clases, las demás que cuentan para aprobar, sin las de profundizar: las publicadas (resto) y cuántas no se

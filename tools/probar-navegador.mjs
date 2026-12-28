@@ -64,7 +64,7 @@ import { POR_CRITERIO_PARCIAL } from "../site/src/lib/cobertura.ts";
 import { MINIMO, seDesplaza } from "../site/src/lib/desplazar.ts";
 import { enPuntos, filasPorCriterio, numeroVf, textoRegla, tituloResultado, varsPuntaje } from "../site/src/lib/verdadero-falso.ts";
 import { criterioDe, evaluar, puntuar } from "./verdadero-falso.mjs";
-import { restoDelTramo } from "./resto-tramo.mjs";
+import { correlativasDe, restoDelTramo } from "./resto-tramo.mjs";
 
 const { values: opciones, positionals } = parseArgs({
   allowPositionals: true,
@@ -3530,6 +3530,7 @@ async function probarEvaluarte(page) {
         const prefijo = new URL(page.url()).pathname.startsWith("/en/") ? "/en" : "";
         await page.goto(`${base}${prefijo}/mi-avance/`, { waitUntil: "load" });
         await page.locator(".gufa-avance-carrera a.gufa-cuadro:not(.cargando)").first().waitFor({ timeout: 5000 });
+        const { planes } = datosDeMiAvance(prefijo);
         const enMapa = async () =>
           page.evaluate(
             ([materia, ambito, planes]) => {
@@ -3537,12 +3538,12 @@ async function probarEvaluarte(page) {
                 .filter((s) => planes[s.dataset.carrera].some((m) => m.id === materia && m.ambito === ambito))
                 .map((s) => ({
                   plan: planes[s.dataset.carrera].find((m) => m.id === materia),
-                  titulos: Object.fromEntries(planes[s.dataset.carrera].map((m) => [m.id, m.titulo])),
+                  carrera: s.dataset.carrera,
                   clases: s.querySelector(`.gufa-cuadro[data-id="${materia}"]`)?.className ?? "",
                   estado: s.querySelector(`li[data-id="${materia}"] [data-estado]`)?.textContent ?? "",
                 }));
             },
-            [materia, ambito, datosDeMiAvance(prefijo).planes],
+            [materia, ambito, planes],
           );
         const vistas = await enMapa();
         assert.ok(vistas.length > 0, `Mi avance no muestra ${materia}`);
@@ -3550,7 +3551,7 @@ async function probarEvaluarte(page) {
         // algunas clases (evaluacion.clases), la regla aprueba esas, y la materia entera cuando además están terminadas
         // las demás del programa que no son para profundizar. Las publicadas fuera del tramo se dan por terminadas como lo deja la clase (sus pasos en
         // gufa:<ámbito>:<clase>); si alguna del programa no está publicada, la materia no puede estar aprobada todavía.
-        const { plan, titulos } = vistas[0];
+        const { plan } = vistas[0];
         const { tramo, resto, sinPublicar } = restoDelTramo(plan);
         const restoPublicado = sinPublicar === 0;
         const claves = resto.map((c) => `gufa:${ambito}:${c.id}`);
@@ -3569,14 +3570,14 @@ async function probarEvaluarte(page) {
         const idiomaPagina = await page.evaluate(() => document.documentElement.lang);
         const leerTextos = (i) => JSON.parse(readFileSync(join(raizRepo, "site/src/textos", `${i}.json`), "utf8"));
         const tr = crearTraductor(idiomaPagina, leerTextos(idiomaPagina), leerTextos("es"));
-        for (const { clases, estado } of await enMapa()) {
+        for (const { carrera, clases, estado } of await enMapa()) {
           if (restoPublicado) assert.match(clases, /\baprobada\b/, `Mi avance no muestra ${materia} aprobada para vos: «${clases}»`);
           else {
             assert.match(clases, /\ben-curso\b/, `con clases del programa sin publicar, ${materia} no puede estar aprobada: «${clases}»`);
             // Las publicadas de afuera están terminadas: faltan solo las que no se publicaron, sin las de profundizar.
             assert.ok(estado.includes(`${tr("avance.tramo.faltaSinPublicar", { n: sinPublicar })} ${tr("avance.tramo.nadaPendiente")}`), `Mi avance no dice que faltan ${sinPublicar} clases sin publicar de ${materia}: «${estado}»`);
             // Las correlativas, después de la cuenta y con el título de cada una, en el orden del plan: acá no se aprobó ninguna.
-            const piden = Object.keys(titulos).filter((id) => plan.requiere.includes(id)).map((id) => titulos[id]);
+            const piden = correlativasDe(planes[carrera], materia);
             if (piden.length > 0 && piden.length <= 4) assert.ok(estado.includes(` ${tr("avance.tramo.correlativas", { n: piden.length, lista: piden.join("; ") })}`), `Mi avance no dice en qué se apoya ${materia}: «${estado}»`);
             assert.ok(!/te falta aprobar|still need to pass /i.test(estado), `Mi avance pide las correlativas de ${materia} para aprobarla: «${estado}»`);
           }

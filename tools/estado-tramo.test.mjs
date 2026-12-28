@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { avanceDeCarrera } from "../site/src/lib/avance.ts";
 import { textoEstadoTramo } from "../site/src/lib/estado-tramo.ts";
 import { crearTraductor } from "../site/src/lib/traductor.ts";
-import { restoDelTramo } from "./resto-tramo.mjs";
+import { correlativasDe, restoDelTramo } from "./resto-tramo.mjs";
 
 const [es, en] = ["es", "en"].map((i) => crearTraductor(i, JSON.parse(readFileSync(new URL(`../site/src/textos/${i}.json`, import.meta.url), "utf8"))));
 const rango = (desde, hasta) => Array.from({ length: hasta - desde + 1 }, (_, i) => desde + i);
@@ -180,4 +180,15 @@ test("lo que espera el recorrido del sitio es lo que decide avance.ts, también 
   espera({ total: 10, cubre: rango(1, 8), publicadas: rango(1, 10), profundizar: [8] }, [9, 10], 0);
   espera({ total: 13, cubre: rango(1, 8), publicadas: rango(1, 8) }, [], 5);
   assert.deepEqual(restoDelTramo({ clasesEnPrograma: 3, clases: [] }), { tramo: [], resto: [], sinPublicar: 0 });
+});
+
+test("las correlativas que espera el recorrido: en lugar de una que es toda para profundizar, las que pide ella", () => {
+  const m = (id, requiere, profundizar) => ({ id, titulo: `Tramo ${id}`, paso: 1, requiere, href: `/x/${id}/`, ambito: "x", clasesEnPrograma: 1, clases: [{ id: `${id}/1`, numero: 1, pasos: 1 }], ...(profundizar ? { profundizar: [1] } : {}) });
+  const plan = [m("R", []), m("S", []), m("O", ["R"], true), m("P", ["O"], true), m("A", ["O"]), m("B", ["S", "P"]), m("C", ["S", "R"])];
+  assert.deepEqual(["A", "B", "C", "R"].map((id) => correlativasDe(plan, id)), [["Tramo R"], ["Tramo R", "Tramo S"], ["Tramo R", "Tramo S"], []]);
+  // Es lo que nombra el sitio, con la evaluación de A aprobada y nada más.
+  const conEvaluacion = plan.map((x) => (x.id === "A" ? { ...x, clasesEnPrograma: 2, evaluacion: { verdaderoFalso: true, pares: [], criterios: [], esenciales: [], clases: [1] } } : x));
+  const a = avanceDeCarrera(conEvaluacion, () => 0, (_, id) => (id === "A" ? { verdaderoFalso: true, intentos: [], desafios: [] } : undefined)).get("A");
+  assert.deepEqual([a.estado, a.faltan], ["en-curso", ["R"]]);
+  assert.match(textoEstadoTramo(es, a, { correlativas: correlativasDe(conEvaluacion, "A") }), / Este tramo se apoya en otro que todavía no aprobaste: Tramo R\. No hace falta /);
 });

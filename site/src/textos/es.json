@@ -267,7 +267,7 @@
         "other": "Ya terminaste esta clase, y sigue terminada. Después se sumaron {n} pasos: podés hacerlos si querés."
       },
       "prueba": {
-        "one": "Ya terminaste esta clase, y sigue terminada. Después se sumó 1 paso. La prueba del tramo pregunta por lo que enseña: te conviene hacerlo antes de rendirla.",
+        "one": "Ya terminaste esta clase, y sigue terminada. Después se sumó 1 paso. La prueba del tramo pregunta por lo que enseña ese paso: te conviene hacerlo antes de rendirla.",
         "other": "Ya terminaste esta clase, y sigue terminada. Después se sumaron {n} pasos. La prueba del tramo pregunta por lo que enseñan: te conviene hacerlos antes de rendirla."
       },
       "falta": {

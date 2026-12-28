@@ -267,18 +267,18 @@
         "other": "You already finished this class, and it still counts as finished. {n} steps were added later: you can do them if you like."
       },
       "prueba": {
-        "one": "You already finished this class, and it still counts as finished. 1 step was added later. This stage's test asks about what it teaches, so it's a good idea to do it before you take it.",
-        "other": "You already finished this class, and it still counts as finished. {n} steps were added later. This stage's test asks about what they teach, so it's a good idea to do them before you take it."
+        "one": "You already finished this class, and it still counts as finished. 1 step was added later. The stage quiz asks about what that step teaches, so it's a good idea to do it before you take the quiz.",
+        "other": "You already finished this class, and it still counts as finished. {n} steps were added later. The stage quiz asks about what they teach, so it's a good idea to do them before you take the quiz."
       },
       "falta": {
-        "one": "1 step was added to this class: {pasos}. Do it to finish it. What you already did still counts.",
-        "other": "{n} steps were added to this class: {pasos}. Do them to finish it. What you already did still counts."
+        "one": "1 step was added to this class: {pasos}. Do it to finish the class. What you already did still counts.",
+        "other": "{n} steps were added to this class: {pasos}. Do them to finish the class. What you already did still counts."
       },
       "faltan": {
-        "one": "1 step was added to this class: {pasos}. It is also needed to finish it. What you already did still counts.",
-        "other": "{n} steps were added to this class: {pasos}. They are also needed to finish it. What you already did still counts."
+        "one": "1 step was added to this class: {pasos}. You also need it to finish the class. What you already did still counts.",
+        "other": "{n} steps were added to this class: {pasos}. You also need them to finish the class. What you already did still counts."
       },
-      "paso": "\"{t}\""
+      "paso": "“{t}”"
     },
     "fin": "You finished the class. Review it in a few days: what you review spaced out, you forget less.",
     "bajada": {

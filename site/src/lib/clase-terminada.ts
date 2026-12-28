@@ -70,21 +70,21 @@ export function marcaAlCompletar(pasos: string[], version: string, paso: string,
   return { fecha, version, plan: planDe(pasos), aca: ids(aca).filter((x) => pasos.includes(x)) };
 }
 
-/** Si terminó lo que la clase pedía antes de alguno de los cambios. Devuelve el último de esos. */
-export function terminoAntes(cambios: Ampliacion[], e: Hecho, marcas: MarcaDeClase[]): Ampliacion | undefined {
-  if (!e) return undefined;
+/** Si terminó lo que la clase pedía antes de alguno de los cambios. */
+export function terminoAntes(cambios: Ampliacion[], e: Hecho, marcas: MarcaDeClase[]): boolean {
+  if (!e) return false;
   const hecho = (id: string) => e.completos.includes(id), deAntes = (id: string, corte: string) => ms(e.fechas[id]) < ms(corte);
   // Un paso nuevo hecho antes de que existiera: ese reloj no sirve, y ninguna fecha prueba nada.
   const reloj = !cambios.some((c) => c.nuevos.some((id) => hecho(id) && deAntes(id, c.armado)));
-  return cambios.findLast((c) => {
+  return cambios.some((c) => {
     if (!c.pasos.length || !c.pasos.every(hecho)) return false;
     const consta = (id: string) => reloj && deAntes(id, c.armado), plan = planDe(c.pasos);
     return c.pasos.every(consta) || marcas.some((m) => m.plan === plan && c.pasos.every((id) => consta(id) || m.aca.includes(id)));
   });
 }
 
-/** Los pasos que se sumaron después de lo que terminó y no hizo, en el orden de los cambios. */
-export const nuevosSinHacer = (cambios: Ampliacion[], desde: Ampliacion, e: Hecho) => cambios.slice(cambios.indexOf(desde)).flatMap((c) => c.nuevos).filter((id) => !e?.completos.includes(id));
+/** Los pasos que se sumaron y no hizo, en el orden de los cambios. Los de antes de lo que terminó los hizo: cada cambio pide también lo que sumó el anterior. */
+export const nuevosSinHacer = (cambios: Ampliacion[], e: Hecho) => cambios.flatMap((c) => c.nuevos).filter((id) => !e?.completos.includes(id));
 
 /**
  * Para quien empezó la clase antes de un cambio y no la terminó: los pasos que se sumaron desde entonces y no hizo, y si además le quedan otros.
@@ -110,9 +110,8 @@ export const conLoSuyo = <C extends { pasos: number }>(c: C, cambios: Ampliacion
  * tramo, y conviene avisarle si pregunta por lo que enseñan los nuevos. No dice cuándo se terminó la clase: puede haber sido después del cambio.
  */
 export function avisoDeClase(t: T, cambios: Ampliacion[], e: Hecho, marcas: MarcaDeClase[], titulo: (id: string) => string, sinAprobar: boolean): string {
-  const desde = terminoAntes(cambios, e, marcas);
-  if (desde) {
-    const nuevos = nuevosSinHacer(cambios, desde, e), pregunta = sinAprobar && cambios.some((c) => c.prueba && c.nuevos.some((id) => nuevos.includes(id)));
+  if (terminoAntes(cambios, e, marcas)) {
+    const nuevos = nuevosSinHacer(cambios, e), pregunta = sinAprobar && cambios.some((c) => c.prueba && c.nuevos.some((id) => nuevos.includes(id)));
     return nuevos.length ? t(`clase.sumados.${pregunta ? "prueba" : "terminada"}`, { n: nuevos.length }) : "";
   }
   const x = sumadosAlEmpezada(cambios, e);

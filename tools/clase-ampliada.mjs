@@ -11,6 +11,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import registradas from "../clases-ampliadas.json" with { type: "json" };
 import { archivoTramo, normalizarPlan, planDeCamino } from "./formato.mjs";
 import { esFecha, git, repoDe } from "./programa-historico.mjs";
 import { avisoDeOtroArmado, commitDe, SOLO_EL_PRIMERO } from "./tramo-terminado.mjs";
@@ -23,7 +24,8 @@ const partes = (v) => v.split(".").map(Number);
 export const esPosterior = (a, b) => { const [x, y] = [partes(a), partes(b)], i = x.findIndex((n, k) => n !== y[k]); return i >= 0 && x[i] > y[i]; };
 const esVersion = (v) => typeof v === "string" && /^\d+\.\d+\.\d+$/.test(v);
 
-const todasLasAmpliadas = (archivo) => { const { [COMENTARIO]: _, ...todas } = leer(archivo || ARCHIVO_AMPLIADAS); return todas; };
+// Importado y no leído: al armar el sitio, este archivo va a otra carpeta.
+const todasLasAmpliadas = (archivo) => { const { [COMENTARIO]: _, ...todas } = archivo ? leer(archivo) : registradas; return todas; };
 
 /**
  * Lo que lee el navegador: por "<ámbito>/<tramo>/<clase>", cada cambio con su corte, los pasos que pedía y los que sumó. CLASES_AMPLIADAS: otro

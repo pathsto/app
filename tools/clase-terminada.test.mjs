@@ -15,7 +15,7 @@ const DOS = [uno, { armado: OTRO, pasos: [...VIEJOS, ...NUEVOS], nuevos: ["extra
 /** Lo guardado: paso → fecha, o null si no la tiene. */
 const hecho = (fechas) => ({ completos: Object.keys(fechas), fechas: Object.fromEntries(Object.entries(fechas).filter(([, f]) => f)) });
 const con = (ids, fecha) => Object.fromEntries(ids.map((x) => [x, fecha]));
-const conserva = (e, marcas = [], cambios = CAMBIOS) => !!terminoAntes(cambios, e, marcas);
+const conserva = (e, marcas = [], cambios = CAMBIOS) => terminoAntes(cambios, e, marcas);
 
 /**
  * Una pestaña de la clase, como la maneja clase.ts: lo guardado y las marcas son del navegador; lo que se completó en la página, de la pestaña.
@@ -68,7 +68,7 @@ test("terminarla en una pestaña que todavía pedía lo de antes vale, también 
     vieja.completar("entrega", DESPUES);
     assert.deepEqual(nav.marcas, [{ fecha: DESPUES, version: "1.0.0", plan: planDe(VIEJOS), aca: [...VIEJOS].sort() }]);
     assert.ok(conserva(nav.e, nav.marcas), cuando);
-    assert.deepEqual(nuevosSinHacer(CAMBIOS, uno, nav.e), NUEVOS, "los nuevos no se dan por hechos");
+    assert.deepEqual(nuevosSinHacer(CAMBIOS, nav.e), NUEVOS, "los nuevos no se dan por hechos");
   }
   // Empezó antes, recargó y terminó después: lo de antes consta por su fecha.
   const nav = navegador(con(VIEJOS.slice(0, 3), ANTES));
@@ -124,7 +124,7 @@ test("entre dos dispositivos, todo de antes del corte vale aunque se junte despu
 });
 
 test("con dos ampliaciones, cada plan tiene su corte y se ofrece solo lo que se sumó después de lo que terminó", () => {
-  const desde = (e, marcas = []) => { const d = terminoAntes(DOS, e, marcas); return d && nuevosSinHacer(DOS, d, e); }, ENTRE = en(OTRO, -1000), LUEGO = en(OTRO, 1000);
+  const desde = (e, marcas = []) => (terminoAntes(DOS, e, marcas) ? nuevosSinHacer(DOS, e) : undefined), ENTRE = en(OTRO, -1000), LUEGO = en(OTRO, 1000);
   assert.deepEqual(desde(hecho(con(VIEJOS, ANTES))), [...NUEVOS, "extra"]);
   assert.deepEqual(desde(hecho({ ...con(VIEJOS, ANTES), ...con(NUEVOS, ENTRE) })), ["extra"]);
   assert.deepEqual(desde(hecho({ ...con(VIEJOS, DESPUES), ...con(NUEVOS, ENTRE) })), ["extra"], "terminó la segunda versión sin haber terminado la primera");
@@ -137,6 +137,10 @@ test("con dos ampliaciones, cada plan tiene su corte y se ofrece solo lo que se 
     for (const x of plan) p.completar(x, LUEGO);
     assert.deepEqual(desde(nav.e, nav.marcas), faltan);
   }
+  // Una marca vale para el plan que mostraba esa página: la del primero no dice que se haya terminado el segundo.
+  const nav = navegador({ ...con(["previa", "lectura", "chequeo"], ENTRE), ...con(NUEVOS, ENTRE) });
+  pestaña(nav, VIEJOS).completar("entrega", LUEGO);
+  assert.deepEqual([nav.marcas.length, desde(nav.e, nav.marcas)], [1, undefined]);
 });
 
 test("la clase cuenta terminada con lo que hizo, sin contar los nuevos como hechos", () => {
@@ -175,24 +179,26 @@ test("cuándo se guarda la marca", () => {
 const textos = (i) => crearTraductor(i, JSON.parse(readFileSync(new URL(`../site/src/textos/${i}.json`, import.meta.url), "utf8")));
 test("lo que dice la clase, sin afirmar cuándo se terminó", () => {
   const T = { "lectura-2": "Dibujá y achicá", "chequeo-2": "Un caso más chico", extra: "Otro" }, dice = (e, { marcas = [], cambios = CAMBIOS, sin = false, i = "es" } = {}) => avisoDeClase(textos(i), cambios, e, marcas, (id) => T[id], sin);
-  const suya = hecho(con(VIEJOS, ANTES)), PRUEBA = [{ ...uno, prueba: true }];
-  assert.equal(dice(suya), "Ya terminaste esta clase, y sigue terminada. Después se sumaron 2 pasos: podés hacerlos si querés.");
-  assert.equal(dice(suya, { i: "en" }), "You already finished this class, and it still counts as finished. 2 steps were added later: you can do them if you like.");
-  assert.equal(dice(hecho({ ...con(VIEJOS, ANTES), "lectura-2": DESPUES })), "Ya terminaste esta clase, y sigue terminada. Después se sumó 1 paso: podés hacerlo si querés.");
-  assert.equal(dice(suya, { cambios: PRUEBA, sin: true }), "Ya terminaste esta clase, y sigue terminada. Después se sumaron 2 pasos. La prueba del tramo pregunta por lo que enseñan: te conviene hacerlos antes de rendirla.");
-  assert.equal(dice(suya, { cambios: PRUEBA, sin: true, i: "en" }), "You already finished this class, and it still counts as finished. 2 steps were added later. This stage's test asks about what they teach, so it's a good idea to do them before you take it.");
+  const suya = hecho(con(VIEJOS, ANTES)), PRUEBA = [{ ...uno, prueba: true }], conUno = (e) => hecho({ ...e.fechas, "lectura-2": DESPUES });
+  const tarde = hecho({ ...con(VIEJOS, ANTES), entrega: DESPUES }), empezada = hecho(con(["previa"], ANTES)), prueba = { cambios: PRUEBA, sin: true };
+  // Cada aviso, con varios pasos y con uno, en los dos idiomas.
+  for (const [que, e, mas, es, en] of [
+    ["la conserva", suya, {}, "Ya terminaste esta clase, y sigue terminada. Después se sumaron 2 pasos: podés hacerlos si querés.", "You already finished this class, and it still counts as finished. 2 steps were added later: you can do them if you like."],
+    ["la conserva, uno", conUno(suya), {}, "Ya terminaste esta clase, y sigue terminada. Después se sumó 1 paso: podés hacerlo si querés.", "You already finished this class, and it still counts as finished. 1 step was added later: you can do it if you like."],
+    ["entra en la prueba", suya, prueba, "Ya terminaste esta clase, y sigue terminada. Después se sumaron 2 pasos. La prueba del tramo pregunta por lo que enseñan: te conviene hacerlos antes de rendirla.", "You already finished this class, and it still counts as finished. 2 steps were added later. The stage quiz asks about what they teach, so it's a good idea to do them before you take the quiz."],
+    ["entra en la prueba, uno", conUno(suya), prueba, "Ya terminaste esta clase, y sigue terminada. Después se sumó 1 paso. La prueba del tramo pregunta por lo que enseña ese paso: te conviene hacerlo antes de rendirla.", "You already finished this class, and it still counts as finished. 1 step was added later. The stage quiz asks about what that step teaches, so it's a good idea to do it before you take the quiz."],
+    ["le faltan los nuevos", tarde, {}, "A esta clase se le sumaron 2 pasos: «Dibujá y achicá» y «Un caso más chico». Hacelos para terminarla. Lo que ya hiciste sigue hecho.", "2 steps were added to this class: “Dibujá y achicá” and “Un caso más chico”. Do them to finish the class. What you already did still counts."],
+    ["le falta uno nuevo", conUno(tarde), {}, "A esta clase se le sumó 1 paso: «Un caso más chico». Hacelo para terminarla. Lo que ya hiciste sigue hecho.", "1 step was added to this class: “Un caso más chico”. Do it to finish the class. What you already did still counts."],
+    ["le faltan también otros", empezada, {}, "A esta clase se le sumaron 2 pasos: «Dibujá y achicá» y «Un caso más chico». También hacen falta para terminarla. Lo que ya hiciste sigue hecho.", "2 steps were added to this class: “Dibujá y achicá” and “Un caso más chico”. You also need them to finish the class. What you already did still counts."],
+    ["le falta uno nuevo y también otros", conUno(empezada), {}, "A esta clase se le sumó 1 paso: «Un caso más chico». También hace falta para terminarla. Lo que ya hiciste sigue hecho.", "1 step was added to this class: “Un caso más chico”. You also need it to finish the class. What you already did still counts."],
+  ]) assert.deepEqual([dice(e, mas), dice(e, { ...mas, i: "en" })], [es, en], que);
+  for (const [i, esperado] of [["es", ["1 paso nuevo", "2 pasos nuevos", "1 paso nuevo en Listas", "2 pasos nuevos en Listas"]], ["en", ["1 new step", "2 new steps", "1 new step in Listas", "2 new steps in Listas"]]])
+    assert.deepEqual([1, 2].map((n) => textos(i)("avance.pasosNuevos", { n })).concat([1, 2].map((n) => textos(i)("avance.pasosNuevosEn", { n, clase: "Listas" }))), esperado);
   assert.equal(dice(suya, { cambios: PRUEBA }), dice(suya), "ya aprobó la prueba");
   assert.equal(dice(suya, { sin: true }), dice(suya), "la prueba no pregunta por eso");
   // La prueba pregunta por lo del primer cambio, que ya hizo, y le queda lo del segundo.
   assert.match(dice(hecho({ ...con(VIEJOS, ANTES), ...con(NUEVOS, DESPUES) }), { cambios: [PRUEBA[0], DOS[1]], sin: true }), /se sumó 1 paso: podés hacerlo si querés\.$/);
   assert.equal(dice(hecho({ ...con(VIEJOS, ANTES), ...con(NUEVOS, DESPUES) })), "", "ya los hizo");
-  // Quien la empezó y no la conserva.
-  const tarde = hecho({ ...con(VIEJOS, ANTES), entrega: DESPUES });
-  assert.equal(dice(tarde), "A esta clase se le sumaron 2 pasos: «Dibujá y achicá» y «Un caso más chico». Hacelos para terminarla. Lo que ya hiciste sigue hecho.");
-  assert.equal(dice(tarde, { i: "en" }), '2 steps were added to this class: "Dibujá y achicá" and "Un caso más chico". Do them to finish it. What you already did still counts.');
-  assert.equal(dice(hecho({ ...con(VIEJOS, ANTES), entrega: DESPUES, "lectura-2": DESPUES })), "A esta clase se le sumó 1 paso: «Un caso más chico». Hacelo para terminarla. Lo que ya hiciste sigue hecho.");
-  assert.equal(dice(hecho(con(["previa"], ANTES))), "A esta clase se le sumaron 2 pasos: «Dibujá y achicá» y «Un caso más chico». También hacen falta para terminarla. Lo que ya hiciste sigue hecho.");
-  assert.equal(dice(hecho(con(["previa"], ANTES)), { i: "en" }), '2 steps were added to this class: "Dibujá y achicá" and "Un caso más chico". They are also needed to finish it. What you already did still counts.');
   assert.deepEqual([dice(null), dice(hecho(con(["previa"], DESPUES))), dice(hecho(con(["previa"], CORTE))), dice(hecho({ previa: null })), dice(suya, { cambios: [] })], ["", "", "", "", ""], "la empezó con los pasos ya sumados, o no se sabe");
   assert.deepEqual(sumadosAlEmpezada(DOS, hecho({ "lectura-2": DESPUES })), { pasos: ["extra"], otros: true });
   for (const i of ["es", "en"]) for (const x of Object.values(JSON.parse(readFileSync(new URL(`../site/src/textos/${i}.json`, import.meta.url), "utf8")).clase.sumados)) assert.doesNotMatch(JSON.stringify(x), /antes del cambio|before the change/);

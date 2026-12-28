@@ -40,6 +40,6 @@ export const tramoSuyo = <M extends { ambito?: string; clases: { id: string; pas
 
 /** Cuántos pasos se le sumaron a una clase que conserva terminada, y todavía no hizo. */
 export function pasosNuevos(ambito: string, clase: string, antes?: string): number {
-  const cambios = cambiosDe(ambito, clase), e = cambios.length ? estadoDe(ambito, clase, antes) : null, desde = e && terminoAntes(cambios, e, marcasDeClase(ambito, clase, antes));
-  return desde ? nuevosSinHacer(cambios, desde, e).length : 0;
+  const cambios = cambiosDe(ambito, clase), e = cambios.length ? estadoDe(ambito, clase, antes) : null;
+  return terminoAntes(cambios, e, marcasDeClase(ambito, clase, antes)) ? nuevosSinHacer(cambios, e).length : 0;
 }

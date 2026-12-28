@@ -183,7 +183,7 @@ export async function iniciarClase(raiz: HTMLElement) {
     const hechos = pasos.filter((li) => estado.completos.includes(li.dataset.paso!)).length;
     const queda = pasos.filter((li) => !estado.completos.includes(li.dataset.paso!)).reduce((a, li) => a + minutos(li), 0);
     $("#progreso-hechos").textContent = t("progreso.hechos", { hechos, n: pasos.length });
-    const conserva = cambios.length > 0 && !!terminoAntes(cambios, estado, marcasDeClase(carrera, clase, raiz.dataset.antes));
+    const conserva = cambios.length > 0 && terminoAntes(cambios, estado, marcasDeClase(carrera, clase, raiz.dataset.antes));
     $("#progreso-resta").textContent = actual === -1 || conserva ? t("progreso.terminaste") : quedan(queda, Number($("#progreso").dataset.total), t);
     raiz.querySelectorAll<HTMLElement>(".gufa-progreso-barra span").forEach((seg) => {
       const i = pasos.findIndex((li) => li.dataset.paso === seg.dataset.paso);

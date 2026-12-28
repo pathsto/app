@@ -1,5 +1,6 @@
 // «Qué conviene saber antes» en HTML (docs/formato.md), para components/SaberAntes.astro. No importa textos.ts (usa
 // import.meta.glob de Vite): recibe el traductor, así node --test la puede importar.
+import { enLinea } from "./en-linea.ts";
 import { enLista, type T } from "./traductor.ts";
 
 /** Una correlativa de un tramo o de una clase (la misma forma que Correlativa en contenido.ts). */
@@ -31,9 +32,9 @@ export function cosasParaSaber(t: T, idioma: string, escrito: string[], correlat
   const loQueSeVe = sinEntender.length ? [t("preguntas.loQueSeVe", { lista: enLista(idioma, sinEntender.map(cita)) })] : [];
   // Sin el signo final de cada frase, para que al unirlas no quede «sin permiso.; por qué».
   const sinFinal = (x: string) => x.trim().replace(/[.;:,]+$/u, "");
-  const entendido = (c: Correlativa) => c.entender!.map((x) => escapar(minuscula(sinFinal(x)))).join("; ");
+  const entendido = (c: Correlativa) => c.entender!.map((x) => enLinea(minuscula(sinFinal(x)))).join("; ");
   const cosas = escrito.length
-    ? escrito.map((x) => escapar(estilo === "linea" ? sinFinal(x) : x))
+    ? escrito.map((x) => enLinea(estilo === "linea" ? sinFinal(x) : x))
     : estilo === "linea"
       ? [...conEntender.map((c) => `${cita(c)} (${entendido(c)})`), ...loQueSeVe]
       : [...conEntender.map((c) => `${cita(c)}: ${entendido(c)}`), ...loQueSeVe];

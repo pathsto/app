@@ -122,7 +122,11 @@ async function probar(navegador, base, pre, width, caso) {
     // El tramo: los dos párrafos y validar-proyecto.md.
     await ir(page, "ejemplo/tramos/leer/");
     const tramo = await plano(page.locator("main"));
-    for (const [campo, textos] of Object.entries(PARRAFOS_DE_PRUEBA)) si(tramo, textos[i], campo);
+    for (const [campo, textos] of Object.entries(PARRAFOS_DE_PRUEBA)) {
+      si(tramo, textos[i].replace(/[`*]/g, ""), campo);
+      // Lo que va entre comillas invertidas o asteriscos se ve con formato, como en el resto de la página.
+      for (const [, marca, x] of textos[i].matchAll(/(`|\*\*?)(.+?)\1/g)) assert.equal(await page.locator(`main p > ${{ "`": "code", "*": "em", "**": "strong" }[marca]}`, { hasText: new RegExp(`^${x}$`) }).count(), prendido ? 1 : 0, `${caso}: ${campo}, el formato de «${x}»`);
+    }
     si(tramo, en ? "If you only did the essential classes, the first one is enough." : "Si hiciste solo lo esencial, alcanza con la primera.", "la lista del proyecto");
     // En la lista del tramo, el desafío que es todo para profundizar también lo dice.
     assert.deepEqual(await page.locator(".gufa-unidad-desafio [data-profundo]").allTextContents(), prendido ? [ETIQUETA] : [], `${caso}: la etiqueta del desafío en el tramo`);
@@ -134,6 +138,7 @@ async function probar(navegador, base, pre, width, caso) {
     const suyas = await etiquetas(page);
     assert.deepEqual(suyas.map(([x]) => x), prendido ? [ETIQUETA] : [], `${caso}: las etiquetas de los objetivos`);
     if (prendido) assert.equal(await page.locator(".gufa-objetivos li").nth(1).evaluate((x) => x.textContent.trim()), suyas[0][1], `${caso}: en el segundo objetivo`);
+    assert.deepEqual(await page.locator(".gufa-objetivos li code").allTextContents(), ["wc"], `${caso}: el código del segundo objetivo`);
     await copia(page, "[data-copiar] button", "[data-copiar] textarea", delDesafio("validador.md", prendido), "el texto para el asistente");
     // El que es todo para profundizar: una sola etiqueta, en el desafío.
     await ir(page, "ejemplo/tramos/leer/desafios/01/");

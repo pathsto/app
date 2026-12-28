@@ -67,9 +67,10 @@ export const DEL_DESAFIO = {
   "comparar.md": deDesafio("Comparar", ["Son tres", [con(", y uno en la esencial"), ", y uno en la esencial", ""], ".\n"], ["There are three", [con(", and one in the essential version"), ", and one in the essential version", ""], ".\n"]),
   "validador.md": deDesafio("Validar", ["Revisá mi trabajo.\n\n", bloque("## Versión que hice\n\nEscribí acá: ______"), "## Qué mirar\n\nEl total.\n"], ["Check my work.\n\n", bloque("## Version I did\n\nWrite here: ______"), "## What to check\n\nThe total.\n"]),
 };
+/** Con formato en el renglón, como cualquier otro texto de un tramo. */
 export const PARRAFOS_DE_PRUEBA = {
-  proyecto_con_niveles: ["Si hacés solo las clases esenciales, alcanza con un aviso.", "If you only do the essential classes, one notice is enough."],
-  evaluacion_sin_ia_con_niveles: ["Con las clases esenciales, el aviso tiene un solo supuesto.", "With the essential classes, the notice has a single assumption."],
+  proyecto_con_niveles: ["Si hacés solo las clases esenciales, alcanza con *un* aviso en `aviso.txt`.", "If you only do the essential classes, *one* notice in `notice.txt` is enough."],
+  evaluacion_sin_ia_con_niveles: ["Con las clases esenciales, el aviso tiene **un solo** supuesto.", "With the essential classes, the notice has a **single** assumption."],
 };
 
 /**
@@ -83,7 +84,8 @@ export function instrucciones(dir, modo = "marcado") {
   const editar = (ruta, fn) => { const datos = leer(ruta); fn(datos); writeFileSync(ruta, JSON.stringify(datos, null, 2)); return datos; };
 
   for (const [f, textos] of Object.entries(DEL_DESAFIO)) x.texto(f, ...textos[i]);
-  x.json("desafio.json", (d) => { d.estado = "publicada"; if (marcado) d.objetivos_para_profundizar = [2]; });
+  x.json("desafio.json", (d) => { d.estado = "publicada"; d.objetivos[1] += " con `wc`"; if (marcado) d.objetivos_para_profundizar = [2]; });
+  x.json("desafio.en.json", (d) => { d.original = huellaJson("desafio", leer(x.en("desafio.json"))); d.objetivos[1] += " with `wc`"; });
   editar(join(camino, "tramos/contar/tramo.json"), (m) => { if (marcado) { m.niveles = "marcados"; for (const c of m.clases) c.nivel = c.numero === 3 ? "profundizar" : "esencial"; } });
   editar(join(camino, "tramos/medir/tramo.json"), (m) => { if (marcado) m.niveles = "sin-cambios"; });
 

@@ -23,12 +23,12 @@ import {
   tieneClases,
   clase as leerClase,
   numero,
-  mdLinea,
   recursos as leerRecursos,
   correlativasDeTramo,
   type Materia,
   type ClaseEnMateria,
 } from "../../../../../lib/contenido";
+import { enLinea } from "../../../../../lib/en-linea";
 import { esProfunda, horasSinProfundizar, visibles } from "../../../../../lib/niveles";
 import FiltroProfundizar from "../../../../../components/FiltroProfundizar.astro";
 import MostrarProfundizar from "../../../../../components/MostrarProfundizar.astro";
@@ -164,10 +164,10 @@ const programa = (n: number, ocultas: boolean) => {
               </h3>
               {decision ? (
                 <p class="tarjeta-texto">
-                  <span class="gufa-casos-antes">{t("materia.antesDeLeer")}</span> <span lang={decision.idioma !== idioma ? decision.idioma : undefined} set:html={mdLinea(quitarRotulo(decision.enunciado))} />
+                  <span class="gufa-casos-antes">{t("materia.antesDeLeer")}</span> <span lang={decision.idioma !== idioma ? decision.idioma : undefined} set:html={enLinea(quitarRotulo(decision.enunciado))} />
                 </p>
               ) : (
-                c.practica && <p class="tarjeta-texto">{c.practica}</p>
+                c.practica && <p class="tarjeta-texto" set:html={enLinea(c.practica)} />
               )}
               <span class="ir" aria-hidden="true">↗</span>
             </li>
@@ -233,7 +233,7 @@ const programa = (n: number, ocultas: boolean) => {
                 <a href={r.url} target="_blank" rel="noopener noreferrer" hreflang={r.idioma}>
                   {r.titulo ?? r.url}
                 </a>
-                <span class="gufa-obra-para">{r.por_que}</span>
+                <span class="gufa-obra-para" set:html={enLinea(r.por_que)} />
               </li>
             ))}
           </ul>
@@ -244,7 +244,7 @@ const programa = (n: number, ocultas: boolean) => {
       materia.contenidos && (
         <details class="plegable">
           <summary>{t("materia.contenidos")}</summary>
-          <ul>{materia.contenidos.map((x) => <li>{x}</li>)}</ul>
+          <ul>{materia.contenidos.map((x) => <li set:html={enLinea(x)} />)}</ul>
         </details>
       )
     }
@@ -253,8 +253,8 @@ const programa = (n: number, ocultas: boolean) => {
         <details class="plegable gufa-mas-adelante" id="proyecto" open={!!materia.evaluacion}>
           <summary>{t("materia.proyecto")}</summary>
           <p class="gufa-nota">{introPropia}</p>
-          <p>{materia.proyecto}</p>
-          {materia.proyecto_con_niveles && <p>{materia.proyecto_con_niveles}</p>}
+          <p set:html={enLinea(materia.proyecto)} />
+          {materia.proyecto_con_niveles && <p set:html={enLinea(materia.proyecto_con_niveles)} />}
           {validar?.lista && (
             <section class="gufa-cotejo" aria-labelledby="proyecto-lista">
               <h3 id="proyecto-lista">{t("materia.validar.lista")}</h3>
@@ -283,8 +283,8 @@ const programa = (n: number, ocultas: boolean) => {
         <details class="plegable gufa-mas-adelante">
           <summary>{t("materia.evaluacion")}</summary>
           <p class="gufa-nota">{introPropia}</p>
-          <p>{materia.evaluacion_sin_ia}</p>
-          {materia.evaluacion_sin_ia_con_niveles && <p>{materia.evaluacion_sin_ia_con_niveles}</p>}
+          <p set:html={enLinea(materia.evaluacion_sin_ia)} />
+          {materia.evaluacion_sin_ia_con_niveles && <p set:html={enLinea(materia.evaluacion_sin_ia_con_niveles)} />}
         </details>
       )
     }

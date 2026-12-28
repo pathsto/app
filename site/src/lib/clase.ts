@@ -549,7 +549,9 @@ export async function iniciarClase(raiz: HTMLElement) {
     const numero = liPaso ? Number(liPaso.dataset.i) + 1 : 0;
     const radios = [...caja.querySelectorAll<HTMLInputElement>("input[name=decision]")];
     const estadoTexto = caja.querySelector<HTMLElement>(".gufa-decision-elegida")!;
-    const texto = (k: string) => radios.find((r) => r.value === k)?.parentElement?.textContent?.trim() ?? "";
+    // La opción como está en la tarjeta, con su formato: es HTML armado en el build (lib/en-linea.ts), sin nada del texto
+    // crudo. Con textContent, una fórmula se leería dos veces: KaTeX la escribe para el lector de pantalla y para la vista.
+    const opcion = (k: string) => radios.find((r) => r.value === k)?.parentElement?.querySelector("span")?.innerHTML ?? "";
     const pintar = () => {
       const elegida = estado.autoev[id]?.respuesta;
       const respondida = pregunta in estado.autoev;
@@ -563,17 +565,17 @@ export async function iniciarClase(raiz: HTMLElement) {
         elegida === undefined
           ? caja.classList.contains("bloqueado") ? t("paso.seAbre") : ""
           : respondida
-            ? t("decision.yaRespondiste", { opcion: texto(elegida), href: `#${liPaso?.id ?? "clase"}`, n: numero })
+            ? t("decision.yaRespondiste", { opcion: opcion(elegida), href: `#${liPaso?.id ?? "clase"}`, n: numero })
             : elegida === NO_SE
               ? t("decision.elegisteNoSe", { n: numero })
-              : t("decision.elegiste", { opcion: texto(elegida), n: numero });
+              : t("decision.elegiste", { opcion: opcion(elegida), n: numero });
       // En el chequeo, junto a la devolución de esa pregunta: qué había elegido antes de leer.
       // Dice si lo elegido antes era la correcta: coincidir con la respuesta de después no es acertar.
       const q = raiz.querySelector<HTMLElement>(`.gufa-pregunta[data-pregunta="${CSS.escape(pregunta)}"]`);
       const antes = q?.querySelector<HTMLElement>(".gufa-antes");
       if (q && antes) {
         antes.hidden = elegida === undefined;
-        if (elegida !== undefined) antes.textContent = t(`decision.${comparar(elegida, estado.autoev[pregunta]?.respuesta, q.dataset.correcta!)}`, { opcion: texto(elegida) });
+        if (elegida !== undefined) antes.innerHTML = t(`decision.${comparar(elegida, estado.autoev[pregunta]?.respuesta, q.dataset.correcta!)}`, { opcion: opcion(elegida) });
       }
     };
     for (const r of radios)

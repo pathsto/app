@@ -31,7 +31,8 @@ import { altoSolucion, urlSolucion } from "../../../../../lib/soluciones";
 import { NO_SE } from "../../../../../lib/decisiones";
 import { esProfunda } from "../../../../../lib/niveles";
 import MostrarProfundizar from "../../../../../components/MostrarProfundizar.astro";
-import { mdLinea, urlEn } from "../../../../../lib/contenido";
+import { urlEn } from "../../../../../lib/contenido";
+import { enLinea, sinFormato } from "../../../../../lib/en-linea";
 import { indexar } from "../../../../../lib/lectura";
 import { traductor } from "../../../../../lib/textos";
 import { tramoVideo } from "../../../../../lib/video";
@@ -135,7 +136,7 @@ const escapar = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").re
 // Los pasos en orden, cada uno con el nombre de su bloque, y dónde va la decisión: después de la previa y del repaso.
 const enOrden = bloques.flatMap((b) => b.pasos.map((x) => ({ ...x, bloque: b.titulo })));
 const conDecision = (id: string) => decision !== null && decision.antesDe === id;
-const descripcion = clase.objetivos.length ? `${clase.titulo}: ${clase.objetivos.join("; ")}.`.replace(/\.\.$/, ".") : t("clase.bajada", { n: total, t: tiempo });
+const descripcion = clase.objetivos.length ? `${clase.titulo}: ${clase.objetivos.map(sinFormato).join("; ")}.`.replace(/\.\.$/, ".") : t("clase.bajada", { n: total, t: tiempo });
 // Los pasos para la barra de contenidos, en el orden de la clase y con la decisión antes de leer donde va.
 const pasosBarra = [
   ...enOrden.flatMap((x) => [...(conDecision(x.paso.id) ? [{ id: "decision", titulo: t("decision.rotulo") }] : []), { id: `paso-${x.paso.id}`, numero: x.i + 1, titulo: x.titulo }]),
@@ -192,7 +193,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
                   <li class="gufa-indice-decision"><a href="#decision"><span class="gufa-indice-num" aria-hidden="true">·</span> {t("decision.rotulo")}</a></li>
                 )}
                 <li data-paso={x.paso.id}>
-                  <a href={`#paso-${x.paso.id}`}><span class="gufa-indice-num">{x.i + 1}</span> <span>{x.tipo}: {x.titulo}</span> <span class="gufa-indice-estado gufa-nota" /></a>
+                  <a href={`#paso-${x.paso.id}`}><span class="gufa-indice-num">{x.i + 1}</span> <span>{x.tipo}: <Fragment set:html={enLinea(x.titulo)} /></span> <span class="gufa-indice-estado gufa-nota" /></a>
                 </li>
               </>
             ))}
@@ -217,13 +218,13 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
             <section class="caso gufa-decision gufa-pantalla" id="decision" data-decision={decision.id} data-pregunta={decision.pregunta} data-paso={decision.paso.id} aria-labelledby="decision-titulo">
           <div class="gufa-decision-texto">
             <p class="gufa-decision-rotulo">{t("decision.rotulo")}</p>
-            <h2 id="decision-titulo" class="gufa-decision-enunciado" lang={decision.idioma !== idioma ? decision.idioma : undefined} set:html={mdLinea(decision.enunciado)} />
+            <h2 id="decision-titulo" class="gufa-decision-enunciado" lang={decision.idioma !== idioma ? decision.idioma : undefined} set:html={enLinea(decision.enunciado)} />
             <p class="gufa-decision-ayuda">{t("decision.ayuda", { n: decision.paso.numero })}</p>
             <fieldset class="gufa-decision-opciones" lang={decision.idioma !== idioma ? decision.idioma : undefined}>
               <legend class="sr-only">{t("decision.opciones")}</legend>
               {decision.opciones.map((o, k) => (
                 <label>
-                  <input type="radio" name="decision" value={k} /> <span>{o}</span>
+                  <input type="radio" name="decision" value={k} /> <span set:html={enLinea(o)} />
                 </label>
               ))}
               <label class="gufa-decision-nose" lang={decision.idioma !== idioma ? idioma : undefined}>
@@ -235,13 +236,13 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
           <img class="gufa-decision-arte" src="/ilustraciones/decision.svg" alt="" width="150" height="125" />
         </section>
           )}
-          <section class="gufa-paso gufa-pantalla bloqueado" id={`paso-${p.id}`} data-paso={p.id} data-tipo={p.tipo} data-i={i} data-min={minutos} data-tipo-nombre={tipo} data-titulo={titulo} data-bloque={bloque} aria-labelledby={`paso-${p.id}-titulo`}>
+          <section class="gufa-paso gufa-pantalla bloqueado" id={`paso-${p.id}`} data-paso={p.id} data-tipo={p.tipo} data-i={i} data-min={minutos} data-tipo-nombre={tipo} data-titulo={sinFormato(titulo)} data-bloque={sinFormato(bloque)} aria-labelledby={`paso-${p.id}-titulo`}>
             <header class="gufa-paso-cabecera">
               <p class="gufa-paso-k">
-                <span>{t("recorrido.pasoDe", { i: i + 1, n: total })}</span> · <span>{bloque}</span>
+                <span>{t("recorrido.pasoDe", { i: i + 1, n: total })}</span> · <span set:html={enLinea(bloque)} />
               </p>
               <h2 class="gufa-paso-titulo" id={`paso-${p.id}-titulo`}>
-                <span class="gufa-paso-tipo">{tipo}</span> {titulo}
+                <span class="gufa-paso-tipo">{tipo}</span> <Fragment set:html={enLinea(titulo)} />
               </h2>
               <p class="gufa-paso-lado">
                 <span class="gufa-paso-min"><span class="sr-only">{t("paso.duraUnos")}</span> {duracion(minutos)}</span>
@@ -251,7 +252,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
             <div class="gufa-paso-cuerpo" id={`paso-${p.id}-cuerpo`}>
               {p.tipo === "pregunta_previa" && (
                 <>
-                  <p class="gufa-consigna">{s(p, "texto")}</p>
+                  <p class="gufa-consigna" set:html={enLinea(s(p, "texto"))} />
                   {(p.sin_ia as boolean) && <p class="gufa-nota">{t("previa.nota")}</p>}
                   <textarea class="gufa-texto" rows="6" data-min="20" placeholder={t("previa.placeholder")} />
                   <button type="button" class="gufa-guardar" data-accion="entregar">{t("boton.guardarSeguir")}</button>
@@ -308,7 +309,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
                       <FichaRecurso ficha={ficha(p)} idioma={idioma} completa desde={s(p, "desde")} hasta={s(p, "hasta")} />
                     </p>
                     <p>
-                      <strong>{t("recurso.paraQue")}</strong> {s(p, "para_que")}
+                      <strong>{t("recurso.paraQue")}</strong> <Fragment set:html={enLinea(s(p, "para_que"))} />
                       {tramo(p) && !tramo(p)!.entero && <span class="gufa-tramo">{mayuscula(tramo(p)!.texto)}.</span>}
                     </p>
                     <Video ficha={ficha(p)} desde={s(p, "desde")} hasta={s(p, "hasta")} minutos={minutos} idioma={idioma} />
@@ -349,7 +350,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
                   {p.pista && (
                     <details class="gufa-pista">
                       <summary>{t("error.pista")}</summary>
-                      <p>{s(p, "pista")}</p>
+                      <p set:html={enLinea(s(p, "pista"))} />
                     </details>
                   )}
                   <label class="gufa-label">{t("error.encontraste")}</label>
@@ -370,7 +371,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
                           <div class="gufa-opciones">
                             {q.opciones!.map((o, k) => (
                               <label>
-                                <input type="radio" name={`${p.id}-${q.id}`} value={k} /> {o}
+                                <input type="radio" name={`${p.id}-${q.id}`} value={k} /> <span set:html={enLinea(o)} />
                               </label>
                             ))}
                           </div>
@@ -418,13 +419,13 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
         <section class="caso gufa-decision gufa-pantalla" id="decision" data-decision={decision.id} data-pregunta={decision.pregunta} data-paso={decision.paso.id} aria-labelledby="decision-titulo">
           <div class="gufa-decision-texto">
             <p class="gufa-decision-rotulo">{t("decision.rotulo")}</p>
-            <h2 id="decision-titulo" class="gufa-decision-enunciado" lang={decision.idioma !== idioma ? decision.idioma : undefined} set:html={mdLinea(decision.enunciado)} />
+            <h2 id="decision-titulo" class="gufa-decision-enunciado" lang={decision.idioma !== idioma ? decision.idioma : undefined} set:html={enLinea(decision.enunciado)} />
             <p class="gufa-decision-ayuda">{t("decision.ayuda", { n: decision.paso.numero })}</p>
             <fieldset class="gufa-decision-opciones" lang={decision.idioma !== idioma ? decision.idioma : undefined}>
               <legend class="sr-only">{t("decision.opciones")}</legend>
               {decision.opciones.map((o, k) => (
                 <label>
-                  <input type="radio" name="decision" value={k} /> <span>{o}</span>
+                  <input type="radio" name="decision" value={k} /> <span set:html={enLinea(o)} />
                 </label>
               ))}
               <label class="gufa-decision-nose" lang={decision.idioma !== idioma ? idioma : undefined}>
@@ -466,7 +467,7 @@ const rotulo = `<a href="${urlEn(idioma)(materia.carrera, "tramos", materia.id)}
                     <li class="gufa-obra">
                       <a href={r.url} target="_blank" rel="noopener noreferrer" hreflang={r.idioma}>{r.titulo ?? r.url}</a>
                       <FichaRecurso ficha={r} idioma={idioma} />
-                      <span class="gufa-obra-para">{o.para_que}</span>
+                      <span class="gufa-obra-para" set:html={enLinea(o.para_que)} />
                     </li>
                   );
                 })}

@@ -13,7 +13,7 @@
       "id": "previa",
       "tipo": "pregunta_previa",
       "titulo": "Antes de leer",
-      "texto": "Si un archivo tiene tres renglones, ¿cuántos saltos de línea tiene?",
+      "texto": "Si `lista.txt` tiene tres renglones y uno dice <b>dos</b>, ¿cuántos saltos de línea tiene? Mirá /proc/<PID> &amp; https://ejemplo.invalid/.",
       "sin_ia": true
     },
     {
@@ -25,7 +25,7 @@
     {
       "id": "practica",
       "tipo": "practica",
-      "titulo": "Práctica: dibujar",
+      "titulo": "Práctica: dibujar `lista.txt`",
       "archivo": "practica.md",
       "entrega": true
     },
@@ -34,7 +34,7 @@
       "tipo": "error_plantado",
       "titulo": "Error plantado",
       "archivo": "error.md",
-      "pista": "Mirá la fórmula con un archivo de un solo renglón.",
+      "pista": "Mirá la fórmula con `uno.txt`, un archivo de *un solo* renglón.",
       "solucion": "error-solucion.md"
     },
     {

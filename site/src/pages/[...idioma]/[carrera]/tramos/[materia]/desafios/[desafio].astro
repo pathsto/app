@@ -17,6 +17,7 @@ import {
   type Desafio,
   type Materia,
 } from "../../../../../../lib/contenido";
+import { enLinea, sinFormato } from "../../../../../../lib/en-linea";
 import { alrededor } from "../../../../../../lib/recorrido";
 import { traductor } from "../../../../../../lib/textos";
 import Md from "../../../../../../components/Md.astro";
@@ -68,7 +69,7 @@ const profundos = new Set(desafio.objetivos_para_profundizar), todoProfundo = pr
 const rotulo = `<a href="${ir(carrera, "tramos", materia.id)}">${escapar(materia.titulo)}</a> · ${escapar(t("desafio.meta", { n: numeroDesafio(desafio) }))}`;
 ---
 
-<Pagina titulo={desafio.titulo} idioma={idioma} rotulo={rotulo} ancho="lectura" descripcion={`${desafio.titulo}: ${desafio.objetivos.join("; ")}`}>
+<Pagina titulo={desafio.titulo} idioma={idioma} rotulo={rotulo} ancho="lectura" descripcion={`${desafio.titulo}: ${desafio.objetivos.map(sinFormato).join("; ")}`}>
   {
     (desafio.estado !== "publicada" || todoProfundo) && (
       <p slot="bajada" class="bajada">
@@ -83,7 +84,7 @@ const rotulo = `<a href="${ir(carrera, "tramos", materia.id)}">${escapar(materia
 
   <details class="gufa-objetivos" open>
     <summary>{t("desafio.objetivos")}</summary>
-    <ul>{desafio.objetivos.map((o, i) => <li>{o}{!todoProfundo && profundos.has(i + 1) && <>{" "}<span class="gufa-etiqueta" data-profundo>{t("profundizar.etiqueta")}</span></>}</li>)}</ul>
+    <ul>{desafio.objetivos.map((o, i) => !todoProfundo && profundos.has(i + 1) ? <li><Fragment set:html={enLinea(o)} />{" "}<span class="gufa-etiqueta" data-profundo>{t("profundizar.etiqueta")}</span></li> : <li set:html={enLinea(o)} />)}</ul>
   </details>
 
   <section class="gufa-progreso not-content" aria-labelledby="desafio-resumen">

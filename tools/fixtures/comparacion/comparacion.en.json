@@ -1,6 +1,7 @@
 {
   "original": "9ca182f9045f",
   "titulo": "The same message, two sheets",
+  "rotulos": { "pide": "Marta" },
   "textos": { "estados": "The sheet is checked separately from the message." },
   "pide": "“Enter two visits.”",
   "inicial": { "estado": "0 rows" },

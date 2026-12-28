@@ -2,10 +2,11 @@
 // Un caso en cuatro pasos (comparacion.json, docs/capsulas.md): lo que se pide, lo que hace el agente, el estado esperado
 // frente al real y el veredicto. Un control cambia el resultado: la respuesta del agente queda igual y cambian lo que hizo, el
 // estado real y el veredicto. El HTML trae los dos; el navegador (comparacion-cliente.ts) muestra uno.
+// Lo que no toca ver lleva hidden, así también se entiende si no carga la hoja; la hoja le guarda su lugar.
 // Es una tarjeta más, que suma a las de texto y no reemplaza ninguna. Su lugar en la página, y cuándo aparece, los da
 // [unidad].astro.
 import { traductor } from "../lib/textos";
-import { mdLinea } from "../lib/contenido";
+import { lineaSegura } from "../../../tools/linea.mjs";
 import type { Comparacion } from "../lib/capsulas";
 // Con su enlace, y no con un import común, que la sumaría a la página de cualquier unidad.
 import hoja from "../styles/comparacion.css?url";
@@ -23,7 +24,7 @@ const t = traductor(idioma);
 const c = (k: string, vars?: Record<string, string | number>) => t(`comparacion.${k}`, vars);
 const k = (cual: keyof NonNullable<Comparacion["rotulos"]>) => datos.rotulos?.[cual] ?? c(cual);
 const PASOS = ["pedido", "accion", "estados", "veredicto"] as const;
-const resultados = datos.resultados.map((r, i) => ({ ...r, pasa: r.real.estado === datos.esperado.estado, fuera: i > 0 ? "" : undefined }));
+const resultados = datos.resultados.map((r, i) => ({ ...r, pasa: r.real.estado === datos.esperado.estado, fuera: i > 0 }));
 const veredicto = (pasa: boolean) => c(pasa ? "pasa" : "noPasa");
 const coincide = (pasa: boolean) => c(pasa ? "igual" : "distinto");
 const clase = (si: boolean) => (si ? "comp-si" : "comp-no");
@@ -37,47 +38,47 @@ const icono = (si: boolean) => (si ? "M4 12.5 9.5 18 20 6.5" : "M6 6l12 12M18 6 
       {PASOS.map((p, i) => <span data-titulo hidden={i > 0}><span class="comp-k">{c("paso", { n: i + 1, total: PASOS.length })}<span class="sr-only">:</span></span> <strong>{c(`pasos.${p}`)}</strong></span>)}
     </p>
     <div class="comp-vistas">
-      <div class="comp-vista">
-        {datos.textos?.pedido && <p set:html={mdLinea(datos.textos.pedido)} />}
-        <div class="comp-dice"><span class="comp-k">{k("pide")}</span> <span set:html={mdLinea(datos.pide)} /></div>
+      <div class="comp-vista" data-desde="1" data-hasta="1">
+        {datos.textos?.pedido && <p set:html={lineaSegura(datos.textos.pedido)} />}
+        <div class="comp-dice"><span class="comp-k">{k("pide")}</span> <span set:html={lineaSegura(datos.pide)} /></div>
         <div class="comp-lados">
           {(["inicial", "esperado"] as const).map((x) => (
-            <div class="comp-caja"><span class="comp-k">{k(x)}</span> <span class="comp-estado">{datos[x].estado}</span>{datos[x].texto && <> <span set:html={mdLinea(datos[x].texto!)} /></>}</div>
+            <div class="comp-caja"><span class="comp-k">{k(x)}</span> <span class="comp-estado">{datos[x].estado}</span>{datos[x].texto && <> <span set:html={lineaSegura(datos[x].texto!)} /></>}</div>
           ))}
         </div>
       </div>
-      <div class="comp-vista">
-        {datos.textos?.accion && <p set:html={mdLinea(datos.textos.accion)} />}
-        <div class="comp-dice"><span class="comp-k">{k("responde")}</span> <span class="comp-cita" set:html={mdLinea(datos.responde)} /></div>
+      <div class="comp-vista" data-desde="2" data-hasta="2" hidden>
+        {datos.textos?.accion && <p set:html={lineaSegura(datos.textos.accion)} />}
+        <div class="comp-dice"><span class="comp-k">{k("responde")}</span> <span class="comp-cita" set:html={lineaSegura(datos.responde)} /></div>
         <div class="comp-alterna">{resultados.map((r) => (
-          <div class:list={["comp-caja", "comp-marca", clase(r.actuo)]} data-resultado={r.id} data-fuera={r.fuera}>
+          <div class:list={["comp-caja", "comp-marca", clase(r.actuo)]} data-resultado={r.id} hidden={r.fuera}>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d={icono(r.actuo)} /></svg>
-            <span><span class="comp-k">{k("hizo")}</span> <span set:html={mdLinea(r.hizo)} /></span>
+            <span><span class="comp-k">{k("hizo")}</span> <span set:html={lineaSegura(r.hizo)} /></span>
           </div>
         ))}</div>
       </div>
-      <div class="comp-vista">
-        {datos.textos?.estados && <p set:html={mdLinea(datos.textos.estados)} />}
+      <div class="comp-vista" data-desde="3" data-hasta="3" hidden>
+        {datos.textos?.estados && <p set:html={lineaSegura(datos.textos.estados)} />}
         <div class="comp-lados">
-          <div class="comp-caja"><span class="comp-k">{k("esperado")}</span> <span class="comp-estado">{datos.esperado.estado}</span>{datos.esperado.texto && <> <span set:html={mdLinea(datos.esperado.texto)} /></>}</div>
+          <div class="comp-caja"><span class="comp-k">{k("esperado")}</span> <span class="comp-estado">{datos.esperado.estado}</span>{datos.esperado.texto && <> <span set:html={lineaSegura(datos.esperado.texto)} /></>}</div>
           <div class="comp-alterna">{resultados.map((r) => (
-            <div class:list={["comp-caja", clase(r.pasa)]} data-resultado={r.id} data-fuera={r.fuera}><span class="comp-k">{k("real")}</span> <span class="comp-estado">{r.real.estado}</span>{r.real.texto && <> <span set:html={mdLinea(r.real.texto)} /></>}</div>
+            <div class:list={["comp-caja", clase(r.pasa)]} data-resultado={r.id} hidden={r.fuera}><span class="comp-k">{k("real")}</span> <span class="comp-estado">{r.real.estado}</span>{r.real.texto && <> <span set:html={lineaSegura(r.real.texto)} /></>}</div>
           ))}</div>
         </div>
         <div class="comp-alterna">{resultados.map((r) => (
-          <p class:list={["comp-coincide", clase(r.pasa)]} data-resultado={r.id} data-fuera={r.fuera}><b aria-hidden="true">{r.pasa ? "=" : "≠"}</b> {coincide(r.pasa)}</p>
+          <p class:list={["comp-coincide", clase(r.pasa)]} data-resultado={r.id} hidden={r.fuera}><b aria-hidden="true">{r.pasa ? "=" : "≠"}</b> {coincide(r.pasa)}</p>
         ))}</div>
       </div>
-      <div class="comp-vista">
-        {datos.textos?.veredicto && <p set:html={mdLinea(datos.textos.veredicto)} />}
+      <div class="comp-vista" data-desde="4" data-hasta="4" hidden>
+        {datos.textos?.veredicto && <p set:html={lineaSegura(datos.textos.veredicto)} />}
         <dl class="comp-resumen">
-          <div><dt>{k("responde")}</dt><dd set:html={mdLinea(datos.responde)} /></div>
+          <div><dt>{k("responde")}</dt><dd set:html={lineaSegura(datos.responde)} /></div>
           <div><dt>{k("esperado")}</dt><dd><b>{datos.esperado.estado}</b></dd></div>
-          <div><dt>{k("real")}</dt>{resultados.map((r) => <dd data-resultado={r.id} data-fuera={r.fuera}><b>{r.real.estado}</b> <span class:list={["comp-chica", clase(r.pasa)]}><span aria-hidden="true">{r.pasa ? "=" : "≠"}</span> {coincide(r.pasa)}</span></dd>)}</div>
+          <div><dt>{k("real")}</dt>{resultados.map((r) => <dd data-resultado={r.id} hidden={r.fuera}><b>{r.real.estado}</b> <span class:list={["comp-chica", clase(r.pasa)]}><span aria-hidden="true">{r.pasa ? "=" : "≠"}</span> {coincide(r.pasa)}</span></dd>)}</div>
         </dl>
       </div>
       {/* Desde el paso 3, cuando ya se vio el estado real. Hasta ahí, los pasos 1 y 2 usan también su lugar. */}
-      <div class="comp-lugar">
+      <div class="comp-lugar" data-desde="3" hidden>
         <fieldset class="comp-control">
           <legend>{c("resultado")}</legend>
           {resultados.map((r, i) => (
@@ -89,10 +90,10 @@ const icono = (si: boolean) => (si ? "M4 12.5 9.5 18 20 6.5" : "M6 6l12 12M18 6 
         </fieldset>
       </div>
       {/* El veredicto va después del control: mide distinto en cada resultado, y así al cambiarlo el control queda quieto. */}
-      <div class="comp-fallo">{resultados.map((r) => (
-        <div class:list={["comp-caja", clase(r.pasa)]} data-resultado={r.id} data-fuera={r.fuera}>
+      <div class="comp-fallo" data-desde="4" hidden>{resultados.map((r) => (
+        <div class:list={["comp-caja", clase(r.pasa)]} data-resultado={r.id} hidden={r.fuera}>
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d={icono(r.pasa)} /></svg>
-          <strong>{veredicto(r.pasa)}</strong>{r.por_que && <> <span set:html={mdLinea(r.por_que)} /></>}
+          <strong>{veredicto(r.pasa)}</strong>{r.por_que && <> <span set:html={lineaSegura(r.por_que)} /></>}
         </div>
       ))}</div>
     </div>

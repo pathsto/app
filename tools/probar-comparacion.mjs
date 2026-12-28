@@ -1,6 +1,6 @@
 // Prueba en navegador del caso en cuatro pasos (comparacion.json, docs/capsulas.md): con teclado y con el dedo, el cambio de
-// resultado, la cuenta de tarjetas, el avance guardado de antes, los enlaces a otra cápsula, con menos movimiento, sin JS y con
-// el caso roto. En Chromium y WebKit, en los dos idiomas y a cuatro tamaños. Arma aparte, como un atajo, una copia del curso en
+// resultado, la cuenta de tarjetas, el avance guardado de antes, los enlaces a otra cápsula, con menos movimiento, sin JS, sin
+// estilos y con el caso roto. En Chromium y WebKit, en los dos idiomas y a cuatro tamaños. Arma aparte, como un atajo, una copia del curso en
 // cápsulas de ejemplo con el caso de tools/fixtures/comparacion en su primera cápsula.
 // Uso: node tools/probar-comparacion.mjs [--dejar <carpeta>]   deja ahí el sitio armado, para mirarlo a mano
 //      node tools/probar-comparacion.mjs --sitio <carpeta>     prueba uno ya armado, sin armar nada
@@ -14,8 +14,12 @@ import { alturaDe, desplazar } from "./desplazamiento.mjs";
 import { servidor } from "./servidor.mjs";
 
 const TEXTOS = {
-  "": { paso: "Paso", siguiente: "Siguiente", volver: "Volver al paso 1", pasa: "Pasa la prueba.", noPasa: "No pasa la prueba.", dice: "«Listo, las anoté».", tarjeta: (n, de) => `Tarjeta ${n} de ${de}` },
-  "/en": { paso: "Step", siguiente: "Next", volver: "Back to step 1", pasa: "It passes the test.", noPasa: "It fails the test.", dice: "“Done, I’ve entered them.”", tarjeta: (n, de) => `Card ${n} of ${de}` },
+  "": { paso: "Paso", siguiente: "Siguiente", volver: "Volver al paso 1", pasa: "Pasa la prueba.", noPasa: "No pasa la prueba.", dice: "«Listo, las anoté».", tarjeta: (n, de) => `Tarjeta ${n} de ${de}`,
+    pasos: ["Paso 1 de 4: Lo que se pide", "Paso 2 de 4: Lo que hace el agente", "Paso 3 de 4: Esperado y real", "Paso 4 de 4: El veredicto"],
+    uno: ["Marta", "Estado inicial", "Esperado"], dos: ["Lo que dice el agente", "Lo que hizo"], tres: ["Esperado", "Real", "≠ No coinciden", "Probá cada resultado"], tresCoincide: ["Esperado", "Real", "= Coinciden", "Probá cada resultado"], cuatro: ["Lo que dice el agente", "Esperado", "Real", "≠ No coinciden", "Probá cada resultado"], anterior: "Anterior" },
+  "/en": { paso: "Step", siguiente: "Next", volver: "Back to step 1", pasa: "It passes the test.", noPasa: "It fails the test.", dice: "“Done, I’ve entered them.”", tarjeta: (n, de) => `Card ${n} of ${de}`,
+    pasos: ["Step 1 of 4: The request", "Step 2 of 4: What the agent does", "Step 3 of 4: Expected and actual", "Step 4 of 4: The verdict"],
+    uno: ["Marta", "Initial state", "Expected"], dos: ["What the agent says", "What it did"], tres: ["Expected", "Actual", "≠ They don’t match", "Try each outcome"], tresCoincide: ["Expected", "Actual", "= They match", "Try each outcome"], cuatro: ["What the agent says", "Expected", "Actual", "≠ They don’t match", "Try each outcome"], anterior: "Previous" },
 };
 const TAMANOS = [[360, 684], [375, 667], [390, 844], [1280, 800]];
 const RUTA = "/atajos/capsulas-ficticias/mirar/";
@@ -45,9 +49,10 @@ try {
         await probarEnlace(navegador, url);
         await probarQuieto(navegador, url);
         await probarSinJs(navegador, url, t);
+        await probarSinEstilos(navegador, url, t);
         await probarRoto(navegador, url, t);
       }
-      console.log(`ok ${motor.name()} (caso en cuatro pasos: teclado, dedo, avance, enlaces, sin JS y roto)`);
+      console.log(`ok ${motor.name()} (caso en cuatro pasos: teclado, dedo, avance, enlaces, sin JS, sin estilos y roto)`);
     } finally {
       await navegador.close();
     }
@@ -101,6 +106,13 @@ function guardado(page) {
   return page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
 }
 
+/** Los textos de la interfaz que se ven en el paso, en orden: el rótulo del paso, los de cada caja, si coinciden y el del control. */
+function rotulos(tarjeta) {
+  return tarjeta.evaluate((x) =>
+    [...x.querySelectorAll("[data-titulo], .comp-vistas .comp-k, dt, .comp-coincide, .comp-chica, legend")].filter((y) => y.checkVisibility({ visibilityProperty: true })).map((y) => y.textContent.replace(/\s+/g, " ").trim()),
+  );
+}
+
 async function probarPasos(navegador, url, t, { width, height }) {
   const { page, tarjeta, siguiente, cerrar } = await abrir(navegador, url, { width, height });
   const donde = `${width}x${height}`;
@@ -110,6 +122,8 @@ async function probarPasos(navegador, url, t, { width, height }) {
   const lugar = () => siguiente.evaluate((x) => Math.round(x.getBoundingClientRect().y - x.closest(".comparacion").getBoundingClientRect().y));
   const enfocado = (x) => x.evaluate((b) => b === document.activeElement && !b.disabled);
   const y = await lugar();
+  assert.deepEqual(await rotulos(tarjeta), [t.pasos[0], ...t.uno]);
+  assert.equal(await tarjeta.locator("[data-ir='-1']").innerText(), t.anterior);
   const control = tarjeta.locator(".comp-control");
   assert.equal(await control.isVisible(), false, "el control espera a que se vea el estado real");
   await siguiente.focus();
@@ -118,6 +132,7 @@ async function probarPasos(navegador, url, t, { width, height }) {
     await page.keyboard.press(n === 3 ? "Space" : "Enter");
     assert.match(await tarjeta.locator(".comp-paso[aria-live]").innerText(), new RegExp(`^${t.paso} ${n} `));
     assert.equal(await tarjeta.locator(".comp-vista:visible").count(), 1);
+    assert.deepEqual(await rotulos(tarjeta), [t.pasos[n - 1], ...[t.dos, t.tres, t.cuatro][n - 2]]);
     if (n < 4) assert.equal(await lugar(), y, `${donde}: del paso 1 al ${n} los botones no se corren`);
   }
   assert.equal(await siguiente.innerText(), t.volver);
@@ -225,6 +240,23 @@ async function probarSinJs(navegador, url, t) {
   const { page, tarjeta, cerrar } = await abrir(navegador, url, { javaScriptEnabled: false });
   await sinCaso(page, t);
   assert.equal(await tarjeta.isVisible(), false);
+  await cerrar();
+}
+
+/** Sin su hoja se ve un paso por vez y un solo resultado, aunque sin dibujar. */
+async function probarSinEstilos(navegador, url, t) {
+  const { tarjeta, siguiente, cerrar } = await abrir(navegador, url, { antes: (page) => page.route(/comparacion[^/]*\.css/, (ruta) => ruta.abort()) });
+  assert.deepEqual(await rotulos(tarjeta), [t.pasos[0], ...t.uno]);
+  for (const [i, espera] of [t.dos, t.tres, t.cuatro].entries()) {
+    await siguiente.press("Enter");
+    assert.deepEqual(await rotulos(tarjeta), [t.pasos[i + 1], ...espera]);
+  }
+  const vistas = tarjeta.locator(".comp-vistas");
+  assert.ok((await vistas.innerText()).includes(t.noPasa) && !(await vistas.innerText()).includes(t.pasa), "un solo veredicto");
+  await tarjeta.locator("input").nth(1).press("Space");
+  assert.ok((await vistas.innerText()).includes(t.pasa) && !(await vistas.innerText()).includes(t.noPasa), "un solo veredicto");
+  await tarjeta.locator("[data-ir='-1']").press("Enter");
+  assert.deepEqual(await rotulos(tarjeta), [t.pasos[2], ...t.tresCoincide]);
   await cerrar();
 }
 

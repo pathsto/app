@@ -4,7 +4,8 @@
 // Lo usan el validador (validarCapsulas), el comando traducir (por tools/idiomas.mjs) y el sitio (site/src/lib/capsulas.ts).
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { aplicar, frontmatter, idiomasDe, rutaTraduccion } from "./idiomas.mjs";
+import { aplicar, extraer, frontmatter, idiomasDe, rutaTraduccion } from "./idiomas.mjs";
+import { problemasDeLinea } from "./linea.mjs";
 import { revisarMedios } from "./medios.mjs";
 import { avisosDeRepos } from "./carrera.mjs";
 
@@ -175,6 +176,10 @@ export const PALABRAS_TARJETA = 120;
 /** Tarjetas de texto de una cápsula, como mucho: con más, está pidiendo partirse en dos. */
 export const TARJETAS_CAPSULA = 3;
 
+/** Los textos de un JSON con el lugar de cada uno: [["inicial.estado", "0 filas"], …]. */
+const textosDe = (datos, lugar = "") =>
+  typeof datos === "string" ? [[lugar, datos]] : datos && typeof datos === "object" ? Object.entries(datos).flatMap(([k, v]) => textosDe(v, lugar ? `${lugar}.${k}` : k)) : [];
+
 /** El tope de palabras de una cápsula según su tipo. */
 export const topePalabras = (tipo) => (tipo === "integracion" ? PALABRAS_INTEGRACION : PALABRAS_CAPSULA);
 
@@ -224,11 +229,11 @@ export function validarCapsulas(contentDir, { compilar, traducciones = () => [],
       return JSON.parse(readFileSync(ruta, "utf8"));
     } catch (e) {
       errores.push(`${ruta}: no se puede leer como JSON (${e.message})`);
-      return null;
+      return undefined;
     }
   };
   const chequear = (tipo, ruta, datos) => {
-    if (!datos) return false;
+    if (datos === undefined) return false; // leer ya dijo por qué
     const validar = compilar(tipo);
     if (validar(datos)) return true;
     for (const e of validar.errors) errores.push(`${ruta}${e.instancePath}: ${e.message}${e.keyword === "const" ? ` (${e.params.allowedValue})` : ""}`);
@@ -239,6 +244,14 @@ export function validarCapsulas(contentDir, { compilar, traducciones = () => [],
   const validarComparacion = (rutaCaso, unidad, rutaTexto) => {
     const original = leer(rutaCaso);
     if (!chequear("comparacion", rutaCaso, original)) return;
+    const sinHtml = (ruta, datos) => {
+      for (const [donde, texto] of textosDe(datos)) for (const p of problemasDeLinea(texto)) errores.push(`${ruta}: «${donde}» trae ${p}, y ahí va solo texto con Markdown de una línea`);
+    };
+    const nombresIguales = (ruta, { resultados: [a, b] }) => {
+      if (a.nombre.trim() === b.nombre.trim()) errores.push(`${ruta}: los dos resultados tienen el mismo nombre, y en el control no se distinguen`);
+    };
+    sinHtml(rutaCaso, original);
+    nombresIguales(rutaCaso, original);
     const rutaLecciones = join(contentDir, "lecciones.json");
     if (esArchivo(rutaLecciones) && Object.hasOwn(leer(rutaLecciones) ?? {}, unidad.id)) errores.push(`${rutaCaso}: el caso en cuatro pasos es una tarjeta, y la unidad ${unidad.id} se lee de corrido (lecciones.json)`);
     const texto = readFileSync(rutaTexto, "utf8");
@@ -253,8 +266,22 @@ export function validarCapsulas(contentDir, { compilar, traducciones = () => [],
       const textoTrad = join(dirname(rutaCaso), rutaTraduccion("texto.md", idioma));
       if (esArchivo(textoTrad) && partesDe(readFileSync(textoTrad, "utf8")).length !== cuantas) errores.push(`${textoTrad}: tiene otra cantidad de tarjetas que el original, y el caso de comparacion.json quedaría en otro lugar`);
       const trad = join(dirname(rutaCaso), rutaTraduccion("comparacion.json", idioma));
-      const textos = esArchivo(trad) && leer(trad);
-      if (textos && pasan(aplicar("comparacion", original, textos)).join() !== pasan(original).join()) errores.push(`${trad}: «esperado» y «real» no coinciden en el mismo resultado que en el original; traducí cada estado siempre igual`);
+      if (!esArchivo(trad)) {
+        errores.push(`${trad}: falta, y sin ella el caso saldría sin traducir`);
+        continue;
+      }
+      const textos = leer(trad);
+      if (textos === undefined) continue;
+      sinHtml(trad, textos);
+      const traducidos = new Map(textosDe(textos));
+      const faltan = textosDe(extraer("comparacion", original)).map(([donde]) => donde).filter((donde) => !traducidos.get(donde)?.trim());
+      if (faltan.length) {
+        errores.push(`${trad}: falta traducir ${faltan.join(", ")}`);
+        continue;
+      }
+      const traducido = aplicar("comparacion", original, textos);
+      nombresIguales(trad, traducido);
+      if (pasan(traducido).join() !== pasan(original).join()) errores.push(`${trad}: «esperado» y «real» no coinciden en el mismo resultado que en el original; traducí cada estado siempre igual`);
     }
   };
 

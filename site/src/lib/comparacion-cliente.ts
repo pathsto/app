@@ -4,6 +4,7 @@
 export function iniciarComparacion(tarjeta: HTMLElement) {
   const raiz = tarjeta.querySelector<HTMLElement>(".comparacion")!;
   const titulos = [...raiz.querySelectorAll<HTMLElement>("[data-titulo]")];
+  const vistas = [...raiz.querySelectorAll<HTMLElement>("[data-desde]")];
   const anterior = raiz.querySelector<HTMLButtonElement>("[data-ir='-1']")!;
   const siguiente = raiz.querySelector<HTMLButtonElement>("[data-ir='1']")!;
   const rotulo = siguiente.textContent;
@@ -13,6 +14,7 @@ export function iniciarComparacion(tarjeta: HTMLElement) {
     boton.addEventListener("click", () => {
       paso = boton === anterior ? paso - 1 : (paso % titulos.length) + 1;
       raiz.dataset.paso = String(paso);
+      for (const x of vistas) x.hidden = paso < Number(x.dataset.desde) || paso > Number(x.dataset.hasta ?? paso);
       delete raiz.dataset.cambio;
       anuncio.textContent = "";
       for (const [i, x] of titulos.entries()) x.hidden = i + 1 !== paso;
@@ -24,7 +26,7 @@ export function iniciarComparacion(tarjeta: HTMLElement) {
   for (const opcion of raiz.querySelectorAll<HTMLInputElement>(".comp-control input"))
     opcion.addEventListener("change", () => {
       raiz.dataset.cambio = "";
-      for (const x of raiz.querySelectorAll<HTMLElement>("[data-resultado]")) x.toggleAttribute("data-fuera", x.dataset.resultado !== opcion.value);
+      for (const x of raiz.querySelectorAll<HTMLElement>("[data-resultado]")) x.hidden = x.dataset.resultado !== opcion.value;
       anuncio.textContent = opcion.dataset.anuncio!;
     });
   tarjeta.dataset.listo = "";

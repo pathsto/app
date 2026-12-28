@@ -1471,6 +1471,26 @@ test("restaurar o recuperar lo que no decía qué medía, y seguirlo, queda sin 
   assert.equal(midio(d), undefined);
 });
 
+test("un sitio de antes que restaura o recupera un borrador mezclado no lo deja como si se hubiera medido todo hoy", () => {
+  // Le pone otro id, le vacía las ediciones y conserva midio tal cual. p: la página nueva; vieja: la que no lo anotó.
+  const mezclado = con("mezclado", { id: "q", ediciones: { p: 1, vieja: 2 }, vio: [], midio: { p: HOY } }), entero = con("entero", { id: "q", ediciones: { p: 1 }, vio: [], midio: { p: HOY } });
+  assert.deepEqual([mezclado, entero].map((b) => midioDe(leerBorrador(b))), [undefined, HOY]);
+  // El mismo, si la nueva ya lo había restaurado: lo de antes va con su id.
+  const junto = {};
+  restaurarBorradores(junto, { [K]: JSON.stringify(entero) });
+  const restaurado = JSON.parse(junto[K]);
+  assert.deepEqual([restaurado.midio, midioDe(leerBorrador(restaurado))], [{ [restaurado.id]: HOY }, HOY]);
+  for (const b of [mezclado, { ...restaurado, ediciones: { vieja: 2 } }]) {
+    const d = dispositivo(K, { [K]: JSON.stringify({ ...b, id: "de-la-vieja", ediciones: {} }) }, { midio: HOY });
+    assert.equal(midio(d), undefined);
+    d.escribe("sigue");
+    assert.equal(midio(d), undefined, "seguirlo no alcanza");
+    d.vacia();
+    d.escribe("de cero");
+    assert.equal(midio(d), HOY);
+  }
+});
+
 test("seguir lo de una versión anterior de la lista queda sin dato, aunque midiera lo mismo", () => {
   const d = dispositivo(K, {}, { midio: HOY });
   d.escribe("en la 1");

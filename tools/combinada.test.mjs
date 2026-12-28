@@ -448,6 +448,24 @@ test("la marca de lo que era para profundizar no vale por otra cosa", () => {
   assert.deepEqual(combinadaLocal("a", "sa"), []);
 });
 
+test("al apagar los niveles se conserva también si las de profundizar no están publicadas, y una que se sumó falta", () => {
+  // Como los siete tramos de hoy: la evaluación cubre lo publicado, y lo demás del programa es para profundizar y no está escrito.
+  const de = (publicadas, programa, mas) => ({ ...tramo(HASTA_7, mas), clasesEnPrograma: programa, clases: publicadas.map((n) => ({ id: id(n), numero: n, pasos: 2 })) });
+  const niveles = { profundizar: hasta(13, 8), conNiveles: true }, q = quien({});
+  assert.equal(ver(q, de(HASTA_7, 13)).estado, "en-curso", "sin la marca");
+  entrar(q, de(HASTA_7, 13, niveles));
+  const a = ver(q, de(HASTA_7, 13));
+  assert.deepEqual([a.estado, a.habilita, a.evaluadas?.clases, a.combinada], ["aprobada", true, HASTA_7, undefined]);
+  assert.equal(ver(q, de(hasta(9), 13)).estado, "aprobada", "se publicó alguna de esas");
+  assert.equal(ver(q, de(hasta(13), 13)).estado, "aprobada", "o todas");
+  // Se suma una clase, publicada o no.
+  assert.equal(ver(q, de(HASTA_7, 14)).estado, "en-curso");
+  assert.equal(ver(q, de([...HASTA_7, 14], 14)).estado, "en-curso");
+  // Una de más que es para profundizar no se pide, y una que cubre la evaluación nueva es opcional.
+  assert.equal(ver(q, de(hasta(8), 14, { profundizar: hasta(14, 9), conNiveles: true })).estado, "aprobada");
+  assert.equal(ver(q, { ...de([...HASTA_7, 14], 14), evaluacion: regla([...HASTA_7, 14]) }).estado, "aprobada");
+});
+
 test("si además se amplió la evaluación, se conserva y se dice qué cubre la de hoy", () => {
   const q = quien(con([8], DIA(9)));
   entrar(q, tramo(HASTA_7, CON_NIVELES));

@@ -170,9 +170,17 @@ export function enSuspenso(m: TramoConEvaluacion, marcas: MarcaCombinada[], leer
 
 /**
  * Si aprobó el tramo con los niveles prendidos y hoy pide alguna de las clases que entonces eran para profundizar, porque el camino los
- * apagó o porque esa pasó a ser esencial. No dice que esas clases se hayan evaluado ni terminado.
+ * apagó o porque esa pasó a ser esencial. No dice que esas clases se hayan evaluado ni terminado. Si además pide una clase que entonces
+ * no estaba en el programa, y que la evaluación de hoy no cubre, esa falta y la marca no vale. De las que no están publicadas se sabe
+ * solo cuántas son.
  */
-const pideLoOptativo = (m: TramoConEvaluacion, x: MarcaCombinada) => !!x.optativas && loQuePide(m).piden.some((c) => x.optativas!.includes(c.numero) && !m.profundizar?.includes(c.numero));
+function pideLoOptativo(m: TramoConEvaluacion, x: MarcaCombinada, ahora: number[]): boolean {
+  const { piden, sinPublicar } = loQuePide(m), publicadas = new Set(m.clases.map((c) => c.numero)), pedidas = new Set(piden.map((c) => c.numero));
+  if (!x.optativas?.some((n) => !m.profundizar?.includes(n) && (publicadas.has(n) ? pedidas.has(n) : sinPublicar))) return false;
+  if (!m.evaluacion?.clases?.length) return true;
+  const conocidas = new Set([...x.evaluadas, ...x.terminadas, ...x.optativas, ...ahora, ...(m.profundizar ?? [])]);
+  return piden.every((c) => conocidas.has(c.numero)) && m.clasesEnPrograma <= conocidas.size;
+}
 
 /**
  * La marca que conserva el tramo, si la evaluación de hoy cubre más que la que aprobó, o si hoy pide lo que era para profundizar. La
@@ -184,7 +192,7 @@ export function combinadaQueVale(m: TramoConEvaluacion, marcas: MarcaCombinada[]
   if (!usaEvaluacion(m.evaluacion)) return undefined;
   const ahora = cubreHoy(m, m.evaluacion);
   const vale = marcas.filter((x) => {
-    if (x.optativas) return pideLoOptativo(m, x);
+    if (x.optativas) return pideLoOptativo(m, x, ahora);
     const suyos = (m.anteriores ?? []).filter((p) => mismas(ordenados(p.evaluadas), x.evaluadas));
     return ahora.some((n) => !x.evaluadas.includes(n)) && (!suyos.length || suyos.some((p) => esDeAntes(x, p) && esDe(x, p)));
   });

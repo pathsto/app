@@ -49,8 +49,8 @@ const VERSIONES = {
   "evaluacion-sin": { comun: ANTES, evaluacion: {} },
   "evaluacion-clase-con": { comun: [E, E, P, E], prendido: true, evaluacion: {} },
   "evaluacion-algunas-con": { comun: [E, E, P, E], prendido: true, evaluacion: { clases: [1, 2] } },
-  "parcial-con": { comun: [E, E, P, E], prendido: true, evaluacion: PARCIAL },
-  "parcial-sin": { comun: [E, E, P, E], evaluacion: PARCIAL },
+  "parcial-con": { comun: [E, E, P, E, `${P} sin publicar`], prendido: true, evaluacion: PARCIAL },
+  "parcial-sin": { comun: [E, E, P, E, `${P} sin publicar`], evaluacion: PARCIAL },
   // Como «evaluacion-clase-con», con el cambio anotado en tramos-terminados.json.
   "registrada-con": { comun: [E, E, P, E], prendido: true, evaluacion: {}, registrada: "varias" },
   // Antes pedía una sola clase.
@@ -581,12 +581,12 @@ async function probar(navegador, base, pre, width, caso) {
     await pasos(G, "04");
     const conNiveles = await queda(G, "con niveles", "aprobada", "disponible", 1);
     const { marcas } = await leer(G, ESENCIAL);
-    assert.deepEqual(marcas.map(({ fecha: _, ...m }) => m), [{ evaluadas: [1, 2], terminadas: [4], optativas: [3] }], `${caso}: la marca`);
+    assert.deepEqual(marcas.map(({ fecha: _, ...m }) => m), [{ evaluadas: [1, 2], terminadas: [4], optativas: [3, 5] }], `${caso}: la marca`);
     const antes = await guardado(G);
     await version(G, "parcial-sin");
     const sinNiveles = await queda(G, "apagados", "aprobada", "disponible");
-    // No dice que haya hecho ni que se haya evaluado la 3.
-    for (const texto of sinNiveles) assert.doesNotMatch(texto, /\b3\b|1 (a|to) 4/, `${caso}: ${texto}`);
+    // No dice que haya hecho ni que se hayan evaluado la 3 y la 5, que no está publicada.
+    for (const texto of sinNiveles) assert.doesNotMatch(texto, /\b[35]\b|1 (a|to) [45]/, `${caso}: ${texto}`);
     assert.deepEqual(await guardado(G), antes, `${caso}: apagar no toca nada`);
     await version(G, "parcial-con");
     assert.deepEqual(await queda(G, "prendidos otra vez", "aprobada", "disponible", 1), conNiveles);

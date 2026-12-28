@@ -63,6 +63,6 @@ export function marcasDeReversiones(m: TramoConEvaluacion, leer: LeerClase, guar
       return ids.length ? ids.map((id) => (e?.completos.includes(id) ? ms(e.fechas[id]) : NaN)) : [NaN];
     });
     if (!pasos.every((f) => f < ms(x.armado))) return [];
-    return [{ fecha: new Date(Math.max(evaluacion, ...pasos)).toISOString(), ...loEvaluado(x.evaluacion.clases, x.optativas), terminadas: orden(Object.keys(x.clases).map(Number)), optativas: orden(x.optativas) }];
+    return [{ fecha: new Date(Math.max(evaluacion, ...pasos)).toISOString(), ...loEvaluado(x.evaluacion.clases, undefined, x.optativas), terminadas: orden(Object.keys(x.clases).map(Number)), optativas: orden(x.optativas) }];
   });
 }

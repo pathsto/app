@@ -35,17 +35,20 @@ export function reversionesDe(camino, tramo, archivo = process.env.REVERSIONES) 
 }
 
 /**
- * Lo que apagar los niveles hace pedir de más en un tramo, si es algo: null si no tiene clases para profundizar o si son todas, que se piden igual,
- * o si su evaluación cubre todo el programa, que lo aprueba sola. sinPublicar: clases que había que terminar y no se podía. pasosDe(clase): los de una publicada.
+ * Lo que apagar los niveles hace pedir de más en un tramo, si es algo: null si no tiene clases para profundizar, si son todas y no
+ * tiene evaluación, que se piden igual, o si su evaluación cubre todo el programa, que lo aprueba sola. Si son todas y la evaluación cubre algunas,
+ * alcanzaba con aprobarla, y preguntaba por todas las que cubre: optativas lleva las demás. sinPublicar: clases que había que terminar y no se podía. pasosDe(clase): los de una publicada.
  */
 export function tramoRevertido(tramo, pasosDe) {
   const numeros = tramo.clases.map((c) => c.numero), optativas = orden(tramo.clases.filter((c) => c.nivel === "profundizar").map((c) => c.numero));
-  if (!optativas.length || optativas.length === numeros.length) return null;
+  if (!optativas.length) return null;
   const { clases, programa, evaluacion } = programaDeTramo(tramo, pasosDe, true), cubre = orden(tramo.evaluacion?.clases ?? []);
   if (evaluacion && (!cubre.length || numeros.every((n) => cubre.includes(n)))) return null;
-  const demas = Object.fromEntries(Object.entries(clases).filter(([n]) => !evaluacion || !cubre.includes(Number(n)))), sinPublicar = Object.keys(demas).filter((n) => !demas[n].length).map(Number);
+  const todas = optativas.length === numeros.length;
+  if (todas && !evaluacion) return null;
+  const demas = todas ? {} : Object.fromEntries(Object.entries(clases).filter(([n]) => !evaluacion || !cubre.includes(Number(n)))), sinPublicar = Object.keys(demas).filter((n) => !demas[n].length).map(Number);
   const version = tramo.evaluacion?.lista_posiciones?.versiones?.at(-1).version;
-  return { sinPublicar, clases: demas, programa, optativas, ...(evaluacion ? { evaluacion: { clases: cubre, ...(version ? { version } : {}) } } : {}) };
+  return { sinPublicar, clases: demas, programa, optativas: todas ? optativas.filter((n) => !cubre.includes(n)) : optativas, ...(evaluacion ? { evaluacion: { clases: cubre, ...(version ? { version } : {}) } } : {}) };
 }
 
 /** Si caminos.json prendía los niveles de un repo, aunque entonces tuviera otro nombre. */

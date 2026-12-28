@@ -161,6 +161,20 @@ test("una clase para profundizar que cubre la evaluación no figura como evaluad
   assert.equal(queda({}, tramo({ clasesEnPrograma: 8, clases: [...hasta(6), 8].map((n) => ({ id: `parte/${numero(n)}`, numero: n, pasos: 2 })) })), "en-curso", "la 8 no estaba");
 });
 
+test("si todo lo que cubre la evaluación era para profundizar, también se recupera", () => {
+  // El tramo entero lo era: alcanzaba con la evaluación, y preguntaba por las que cubre.
+  poner({ ...TODO, ...clase(5) });
+  const entero = tramoRevertido({ clases: hasta(7).map((numero) => ({ numero, nivel: "profundizar", ...(numero < 7 ? { carpeta: `0${numero}` } : {}) })), evaluacion: { verdadero_falso: {}, clases: CUBRE } }, () => PASOS);
+  assert.deepEqual(entero, { sinPublicar: [], clases: {}, programa: hasta(7), optativas: [5, 6, 7], evaluacion: { clases: CUBRE } });
+  const { sinPublicar: _, ...lo } = entero, m = tramo({ revertidas: [{ armado: CORTE, ...lo }] });
+  juntos(m, conPruebas(prueba(D(10))), conCasos(caso("A", D(11)), caso("A2", D(13))), true, "todo el tramo");
+  assert.deepEqual(marca(), [{ fecha: D(13), evaluadas: CUBRE, terminadas: [], optativas: [5, 6, 7] }]);
+  // Solo lo que cubre: la 5 hacía falta, y no se dice que se haya evaluado nada.
+  const suyas = tramo({ revertidas: [{ ...REVERSION, optativas: [...CUBRE, 6, 7] }] });
+  assert.deepEqual([queda({}, suyas), marca()], ["aprobada", [{ fecha: D(13), evaluadas: [], terminadas: [5], optativas: [...CUBRE, 6, 7], cubria: CUBRE }]]);
+  assert.equal(queda(clase(5, CORTE), suyas), "en-curso");
+});
+
 test("sin evaluación: con las esenciales de antes del corte recupera, y no da por hechas las otras", () => {
   const m = (mas = {}) => ({ ...tramo(), evaluacion: undefined, revertidas: undefined, clasesEnPrograma: 3, clases: hasta(3).map((n) => ({ id: `parte/${numero(n)}`, numero: n, pasos: 2 })), terminados: [{ armado: CORTE, clases: conPasos([1, 2]), programa: [1, 2, 3] }], ...mas });
   juntos(m({ terminados: undefined }), clase(1, D(10)), clase(2, D(11)), false, "sin el registro");

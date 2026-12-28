@@ -58,6 +58,8 @@ test("un texto sin marcas queda igual, byte por byte, con los comentarios que te
 test("una marca mal puesta: el validador lo dice con su renglón y el armado se corta", () => {
   for (const [texto, que] of [
     ["a\n\n<!-- con-niveles b", /^renglón 3: a la marca le falta cerrarse con -->$/],
+    ["a <!-- con-niveles b --!> c -->", /^renglón 1: la marca se cierra con --!>, y tiene que cerrarse con -->$/],
+    ["<!-- sin-niveles -->a<!-- /sin-niveles --!>", /la marca se cierra con --!>/],
     ["<!-- con-niveles b\n\nc <!-- c01 -->", /^renglón 1: adentro de con-niveles hay otro comentario, o le falta cerrarse/],
     ["<!-- con-niveles -->", /^renglón 1: la marca con-niveles está vacía$/],
     ["<!-- con-niveles\n\n-->", /la marca con-niveles está vacía/],

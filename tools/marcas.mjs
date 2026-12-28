@@ -33,12 +33,13 @@ export function leerMarcas(original) {
     if (!texto.slice(m.desde, m.hasta).trim()) mal(m.inicio, `la marca ${m.tipo}-niveles está vacía`);
     marcas.push(m);
   };
-  for (const { 0: entero, 1: dentro, 2: cierre, index: inicio } of texto.matchAll(/<!--([\s\S]*?)(-->|$(?![\s\S]))/g)) {
+  for (const { 0: entero, 1: dentro, 2: cierre, index: inicio } of texto.matchAll(/<!--([\s\S]*?)(--!?>|$(?![\s\S]))/g)) {
     if (!PARECE.test(dentro)) continue;
     const fin = inicio + entero.length;
     tocado.push([inicio, fin]);
     const con = /^[ \t]*con-niveles(?=\s|$(?![\s\S]))[ \t]?/.exec(dentro);
     if (!cierre) mal(inicio, "a la marca le falta cerrarse con -->");
+    else if (cierre !== "-->") mal(inicio, "la marca se cierra con --!>, y tiene que cerrarse con -->"); // en HTML también termina un comentario
     else if (con) {
       if (dentro.includes("<!--")) mal(inicio, "adentro de con-niveles hay otro comentario, o le falta cerrarse con -->");
       else if (abierta) mal(inicio, "hay un con-niveles adentro de un sin-niveles, y no se vería nunca");

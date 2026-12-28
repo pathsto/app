@@ -124,6 +124,8 @@ async function probar(navegador, base, pre, width, caso) {
     const tramo = await plano(page.locator("main"));
     for (const [campo, textos] of Object.entries(PARRAFOS_DE_PRUEBA)) si(tramo, textos[i], campo);
     si(tramo, en ? "If you only did the essential classes, the first one is enough." : "Si hiciste solo lo esencial, alcanza con la primera.", "la lista del proyecto");
+    // En la lista del tramo, el desafío que es todo para profundizar también lo dice.
+    assert.deepEqual(await page.locator(".gufa-unidad-desafio [data-profundo]").allTextContents(), prendido ? [ETIQUETA] : [], `${caso}: la etiqueta del desafío en el tramo`);
     await copia(page, "[data-copiar]", "[data-consigna]", /```text\n([\s\S]*?)\n```/.exec(texto("validar-proyecto.md", prendido))[1], "el prompt del proyecto");
     // El desafío con asistente: un objetivo de dos es para profundizar.
     await ir(page, "ejemplo/tramos/contar/desafios/01/");
@@ -136,6 +138,9 @@ async function probar(navegador, base, pre, width, caso) {
     // El que es todo para profundizar: una sola etiqueta, en el desafío.
     await ir(page, "ejemplo/tramos/leer/desafios/01/");
     assert.deepEqual(await etiquetas(page), prendido ? [[ETIQUETA, "desafío"]] : [], `${caso}: todo para profundizar`);
+    // Está en preparación: son dos etiquetas, y en el texto no quedan pegadas.
+    const bajada = page.locator(".bajada"), PREPARACION = en ? "in preparation" : "en preparación";
+    assert.equal(await plano(bajada), prendido ? `${PREPARACION} ${ETIQUETA}` : PREPARACION, `${caso}: las etiquetas del desafío`);
     if (!en) si(await plano(page.locator("main")), "Este desafío es optativo.", "la consigna de un desafío con pruebas");
   };
 

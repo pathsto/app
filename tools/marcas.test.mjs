@@ -68,7 +68,7 @@ test("una marca mal puesta: el validador lo dice con su renglón y el armado se 
     ["a <!-- /sin-niveles -->", /se cierra un sin-niveles que no está abierto/],
     ["<!-- sin-niveles -->a<!-- sin-niveles -->b<!-- /sin-niveles -->", /hay un sin-niveles adentro de otro, abierto en el renglón 1/],
     ["<!-- sin-niveles -->a<!-- con-niveles b-->c<!-- /sin-niveles -->", /hay un con-niveles adentro de un sin-niveles/],
-    ...["<!-- sin-niveles a -->", "<!-- /con-niveles -->", "<!-- con niveles a -->", "<!-- Con-niveles a -->", "<!-- con_niveles a -->", "<!-- con-niveles: a -->", "<!--\ncon-niveles a -->"].map((x) => [x, /la marca está mal escrita: van <!-- con-niveles texto --> o/]),
+    ...["<!-- sin-niveles a -->", "<!-- /con-niveles -->", "<!-- con niveles a -->", "<!-- Con-niveles a -->", "<!-- con_niveles a -->", "<!-- con-niveles: a -->", "<!--\ncon-niveles a -->", "a <!-- con-nivelesDos.-->", "a <!-- sin-nivelesDos.-->"].map((x) => [x, /la marca está mal escrita: van <!-- con-niveles texto --> o/]),
     ["a <!- con-niveles b -->", /nombra con-niveles fuera de una marca, y se vería escrito/],
     ["<!-- con-niveles a-->\n\nb sin-niveles c", /^renglón 3: nombra sin-niveles fuera de una marca/],
   ]) {
@@ -78,6 +78,44 @@ test("una marca mal puesta: el validador lo dice con su renglón y el armado se 
   }
   assert.deepEqual(erroresDeMarcas("<!-- con-niveles a-->"), ["con los niveles apagados queda vacío"]);
   assert.deepEqual(erroresDeMarcas("<!-- sin-niveles -->a<!-- /sin-niveles -->"), ["con los niveles prendidos queda vacío"]);
+});
+
+test("una marca bien escrita que dejaría restos a la vista: el validador lo dice y el armado se corta", () => {
+  const FLECHA = /hay un --> suelto después de la marca con-niveles del renglón (\d+), que termina en el primero que encuentra\. Adentro de con-niveles no puede ir -->/;
+  const VALLA = /la marca (con|sin)-niveles abre o cierra un bloque de código que no empieza y termina adentro de ella/, SOLO = /con los niveles (prendidos|apagados) el renglón queda vacío, con su viñeta/;
+  const diagrama = "```mermaid\nflowchart LR\n  accTitle: Un pedido\n  A --> B\n```";
+  for (const [texto, que, dato] of [
+    ["Uno. <!-- con-niveles El dato va de entrada --> salida.--> Dos.", FLECHA, "1"],
+    ["a\n\n<!-- con-niveles A-->>B -->\n\nc", FLECHA, "3"],
+    ["```text\na\n<!-- con-niveles\nentrada --> salida\n-->\nb\n```", FLECHA, "3"],
+    [`a\n\n<!-- con-niveles\n${diagrama}\n-->\n\nc`, VALLA, "con"],
+    [`a\n\n<!-- con-niveles\n${diagrama.replace("-->", "-->>")}\n-->\n\nc`, VALLA, "con"],
+    ["```text\na\n<!-- sin-niveles -->\nb\n```\n<!-- /sin-niveles -->\nc", VALLA, "sin"],
+    ["<!-- con-niveles\n```text\na\n-->\nb\n```", VALLA, "con"],
+    ["- Uno.\n- <!-- con-niveles Dos.-->\n- Tres.", SOLO, "apagados"],
+    ["1. Uno.\n2. <!-- sin-niveles -->Dos.<!-- /sin-niveles -->", SOLO, "prendidos"],
+    ["a\n\n## <!-- con-niveles Título-->\n\nb", SOLO, "apagados"],
+    ["> a\n> <!-- con-niveles b-->\n> c", SOLO, "apagados"],
+    ["> - <!-- con-niveles b--> <!-- con-niveles c-->\n", SOLO, "apagados"],
+  ]) {
+    const errores = erroresDeMarcas(texto);
+    assert.equal(errores.length, 1, `${texto}\n${errores.join("\n")}`);
+    assert.equal(que.exec(errores[0])?.[1], dato, `${texto}\n${errores[0]}`);
+    for (const prendidos of [true, false]) assert.throws(() => segunNiveles(texto, prendidos, "x.md"), /^Error: x\.md: renglón/, texto);
+  }
+  // Lo que se parece y vale: un diagrama afuera de las marcas o en un sin-niveles, una flecha antes de la marca, y la viñeta que dice algo en los dos modos o va entera adentro.
+  for (const texto of [
+    `a <!-- con-niveles b--> c\n\n${diagrama}\n`, `<!-- sin-niveles -->\n\n${diagrama}\n\n<!-- /sin-niveles -->\n\na\n`, "a --> b <!-- con-niveles c-->", "a <!-- con-niveles b--> c <!-- c01 -->",
+    "- a\n- <!-- con-niveles Dos.--><!-- sin-niveles -->Tres.<!-- /sin-niveles -->", "- a\n<!-- con-niveles\n- b\n-->\n- c", "<!-- con-niveles\n```text\na\n```\n-->\nb", "~~~text\na\n<!-- con-niveles\nb\n-->\n~~~\nc", "a\n\n---\n\n<!-- con-niveles b-->",
+  ]) assert.deepEqual(erroresDeMarcas(texto), [], texto);
+});
+
+test("validar-proyecto.md tiene su prompt en los dos modos", () => {
+  const como = { que: "proyecto" }, prompt = (x) => `\`\`\`text\n${x}\n\`\`\``, lista = "\n\n- [ ] Una.\n";
+  assert.deepEqual(erroresDeMarcas(`a\n\n<!-- con-niveles\n${prompt("Uno")}\n-->${lista}`, como), ["con los niveles apagados se queda sin el prompt: el bloque de código va afuera de la marca, o uno en cada modo"]);
+  assert.match(erroresDeMarcas(`a\n\n<!-- sin-niveles -->\n${prompt("Uno")}\n<!-- /sin-niveles -->${lista}`, como).join(), /^con los niveles prendidos se queda sin el prompt/);
+  assert.match(erroresDeMarcas(`a\n\n${prompt("<!-- con-niveles\nUno\n-->")}${lista}`, como).join(), /^con los niveles apagados se queda sin el prompt/);
+  for (const x of [`${prompt("Uno\n<!-- con-niveles\nDos\n-->")}`, `<!-- con-niveles\n${prompt("Uno")}\n-->\n<!-- sin-niveles -->\n${prompt("Dos")}\n<!-- /sin-niveles -->`, "a <!-- con-niveles b-->"]) assert.deepEqual(erroresDeMarcas(`a\n\n${x}${lista}`, como), [], x);
 });
 
 test("en los casos, una marca va solo afuera: ni en el título, ni en el enunciado, ni en sus preguntas, ni en «Para comparar»", () => {

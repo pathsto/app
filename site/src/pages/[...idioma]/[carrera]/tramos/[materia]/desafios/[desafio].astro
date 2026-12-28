@@ -73,6 +73,7 @@ const rotulo = `<a href="${ir(carrera, "tramos", materia.id)}">${escapar(materia
     (desafio.estado !== "publicada" || todoProfundo) && (
       <p slot="bajada" class="bajada">
         {desafio.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${desafio.estado ?? "borrador"}`)}</span>}
+        {todoProfundo && desafio.estado !== "publicada" && " "}
         {todoProfundo && <span class="gufa-etiqueta" data-profundo>{t("profundizar.etiqueta")}</span>}
       </p>
     )

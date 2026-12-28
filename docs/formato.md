@@ -232,6 +232,8 @@ Una frase como «Si hacés solo lo esencial, usá el caso A» no tiene sentido c
 ```
 
 - Puede ir en bloque, también con una sección entera adentro, o en un renglón. Adentro de `con-niveles` no va otro comentario, y una marca no va adentro de otra.
+- **Adentro de `con-niveles` tampoco va `-->`,** ni en una flecha ni en un diagrama: el comentario termina ahí, y el resto quedaría a la vista en los dos modos. Escribí `→`, o dejá el diagrama afuera de la marca. Si queda un `-->` suelto después de una, es un error.
+- **Un bloque de código** empieza y termina del mismo lado de la marca. **Una viñeta, un título o una cita** que en un modo no dicen nada van enteros adentro, con su signo. `validar-proyecto.md` tiene su prompt en los dos modos. Lo demás es un error.
 - **Los espacios.** Después de `con-niveles` se saca uno solo y los demás quedan. Si a los dos lados de la marca hay un espacio, queda uno. Un renglón que tenía solo marcas se va entero.
 - **Dónde va:** en la evaluación de un tramo (`casos.md`, `lista.md`, el examinador y `validar-proyecto.md`) y en un desafío (`consigna.md`, `comparar.md` y `validador.md`). Se resuelve al armar el sitio, antes de convertir el texto (`tools/marcas.mjs`): lo que se ve y lo que se copia sale sin marcas. El tope de `validador.md` se mide en lo que se copia, con los niveles prendidos y con los niveles apagados; las marcas no cuentan.
 - **Dónde no va:** en cualquier otro archivo de un tramo y en `INICIO.md`, el validador da error. En una lectura va un texto que valga siempre. En un `README.md`, que el sitio no muestra, es un aviso.
@@ -245,7 +247,7 @@ Una frase como «Si hacés solo lo esencial, usá el caso A» no tiene sentido c
 { "objetivos": ["Contar los renglones de un archivo", "Contar los de una carpeta"], "objetivos_para_profundizar": [2] }
 ```
 
-Con los niveles prendidos llevan la etiqueta «Para profundizar», como las clases; si son todos, va una sola, en el desafío. Apagados, no se ve nada. El validador pide que existan y no se repitan. Uno que es para profundizar solo en parte no se nombra: lo explica la consigna. En `desafio.en.json` no va.
+Con los niveles prendidos llevan la etiqueta «Para profundizar», como las clases; si son todos, va una sola, en el desafío y en la lista de la página del tramo. Apagados, no se ve nada. El validador pide que existan y no se repitan. Uno que es para profundizar solo en parte no se nombra: lo explica la consigna. En `desafio.en.json` no va.
 
 Lo prueban `tools/marcas.test.mjs` y `tools/probar-instrucciones.mjs`.
 

@@ -6,14 +6,15 @@
 //
 // Se resuelven en el texto, antes de convertirlo: lo que se muestra y lo que se copia salen sin marcas. Un texto sin marcas queda
 // como está, byte por byte. Lo usan el validador, el sitio y los tests.
+import { Marked } from "marked";
 import { CASILLA, estructuraDeLista, partesDeCasos } from "./casos.mjs";
 
 /** Un comentario que quiere ser una marca, esté bien escrito o no. */
-const PARECE = /^\s*\/?\s*(?:con|sin)[\s_-]*niveles\b/i;
+const PARECE = /^\s*\/?\s*(?:con|sin)[\s_-]*niveles/i;
 /** Lo que queda en el lugar de una marca mientras se resuelve. */
 const HUECO = "\u0000";
 /** Algo que quedaría a la vista si no se resuelve: una marca, o su nombre suelto porque el comentario está mal escrito. */
-const NOMBRADA = /<!--\s*\/?\s*(?:con|sin)[\s_-]*niveles\b|(?<![\w-])\/?(?:con|sin)-niveles(?![\w-])/i;
+const NOMBRADA = /<!--\s*\/?\s*(?:con|sin)[\s_-]*niveles|(?<![\w-])\/?(?:con|sin)-niveles(?![\w-])/i;
 export const nombraMarcas = (texto) => NOMBRADA.test(texto);
 
 const COMO = "van <!-- con-niveles texto --> o <!-- sin-niveles -->texto<!-- /sin-niveles -->";
@@ -65,36 +66,70 @@ export function leerMarcas(original) {
     m.bloque = /(?:^|\n)[ \t]*$/.test(texto.slice(0, m.inicio)) && /^[ \t]*(?:\n|$)/.test(texto.slice(m.fin));
     m.seccion = titulos.filter((i) => i < m.inicio).length;
   }
+  if (!errores.length) errores.push(...cortadas(texto, marcas).map(([i, que]) => `renglón ${renglonDe(i)}: ${que}`));
   return { texto, marcas, errores };
 }
 
-/** Los renglones de un Markdown que no están en un bloque de código: [{ inicio, renglon }]. */
-function fueraDeCodigo(texto) {
-  const lista = [];
-  let inicio = 0, valla = null;
-  for (const renglon of texto.split("\n")) {
-    const v = /^\s*(`{3,}|~{3,})/.exec(renglon)?.[1];
-    if (valla) { if (v && v[0] === valla[0] && v.length >= valla.length) valla = null; }
-    else if (v) valla = v;
-    else lista.push({ inicio, renglon });
-    inicio += renglon.length + 1;
+/**
+ * Lo que está bien escrito y aun así se vería mal: una marca que parte un bloque de código, un --> que la termina antes de tiempo, y un
+ * renglón que en un modo queda en su viñeta, su # o su >. Son [dónde, qué]: un error, y no un arreglo, porque lo que quiso decir quien
+ * escribe no se puede saber, y con los niveles apagados quedaría un resto a la vista.
+ */
+function cortadas(texto, marcas) {
+  const mal = [];
+  // El texto con los signos de cada marca en blanco: las mismas posiciones, y las vallas que quedan son las del contenido.
+  const blanco = (x) => x.replace(/[^\n]/g, " ");
+  let limpio = "", i = 0;
+  for (const m of marcas) { limpio += texto.slice(i, m.inicio) + blanco(texto.slice(m.inicio, m.desde)) + texto.slice(m.desde, m.hasta) + blanco(texto.slice(m.hasta, m.fin)); i = m.fin; }
+  limpio += texto.slice(i);
+  const renglones = conVallas(limpio), en = (p) => renglones.findLast((r) => r.inicio <= p);
+  for (const m of marcas) if (en(m.desde).antes !== en(m.hasta).despues) mal.push([m.inicio, `la marca ${m.tipo}-niveles abre o cierra un bloque de código que no empieza y termina adentro de ella. ${FLECHA}`]);
+  if (mal.length) return mal;
+  // Un --> sin su <!-- después de un con-niveles: puede ser el cierre de verdad. En un bloque de código sin marcas es de un diagrama.
+  const comentarios = [...limpio.matchAll(/<!--[\s\S]*?--!?>/g)].map((c) => [c.index, c.index + c[0].length]);
+  for (const { index } of limpio.matchAll(/-->/g)) {
+    if (comentarios.some(([a, b]) => index >= a && index < b)) continue;
+    const marca = marcas.findLast((m) => m.tipo === "con" && m.fin <= index), { antes } = en(index);
+    if (!marca || (antes && !marcas.some((m) => en(m.inicio).antes === antes))) continue;
+    mal.push([index, `hay un --> suelto después de la marca con-niveles del renglón ${texto.slice(0, marca.inicio).split("\n").length}, que termina en el primero que encuentra. ${FLECHA}`]);
+    break;
   }
-  return lista;
+  if (mal.length) return mal;
+  for (const prendidos of [true, false]) {
+    const veo = (m) => (m.tipo === "con") === prendidos, huecos = marcas.flatMap((m) => (veo(m) ? [m, m] : [m]));
+    for (const crudo of conHuecos(texto, marcas, veo).split("\n")) {
+      const suyas = huecos.splice(0, crudo.split(HUECO).length - 1);
+      if (suyas.length && SOLO_SIGNO.test(crudo.replaceAll(HUECO, "")) && !mal.some(([p]) => p === suyas[0].inicio)) mal.push([suyas[0].inicio, `con los niveles ${prendidos ? "prendidos" : "apagados"} el renglón queda vacío, con su viñeta, su # o su > solo: poné ese signo adentro de la marca`]);
+    }
+  }
+  return mal;
 }
+const FLECHA = "Adentro de con-niveles no puede ir -->, ni en una flecha ni en un diagrama: escribí → o sacá el diagrama de la marca";
+/** Un renglón que tiene solo el signo de una viñeta, un título o una cita. */
+const SOLO_SIGNO = /^\s*(?:(?:>|[-*+]|\d+[.)]|#{1,6})(?:\s+|$))+$/;
+
+/** Cada renglón de un Markdown, con el bloque de código en que está antes y después de leerlo, o null: { inicio, renglon, antes, despues }. */
+function conVallas(texto) {
+  let inicio = 0, bloque = null;
+  return texto.split("\n").map((renglon) => {
+    const [, v, resto] = /^\s*(`{3,}|~{3,})(.*)$/.exec(renglon) ?? [], r = { inicio, renglon, antes: bloque };
+    if (!bloque) { if (v) bloque = { valla: v }; }
+    else if (v && v[0] === bloque.valla[0] && v.length >= bloque.valla.length && !resto.trim()) bloque = null;
+    inicio += renglon.length + 1;
+    return { ...r, despues: bloque };
+  });
+}
+/** Los renglones que no están en un bloque de código. */
+const fueraDeCodigo = (texto) => conVallas(texto).filter((r) => !r.antes && !r.despues);
 
 /**
  * El texto sin las marcas, con lo que muestra cada una según ver(marca). Donde había una queda un hueco, y al final se acomoda lo de
  * alrededor: un renglón que tenía solo marcas se va, y no quedan dos espacios ni dos renglones vacíos en su lugar.
  */
 function resolver(texto, marcas, ver) {
-  let salida = "", i = 0;
-  for (const m of marcas) {
-    salida += texto.slice(i, m.inicio) + HUECO + (ver(m) ? texto.slice(m.desde, m.hasta) + HUECO : "");
-    i = m.fin;
-  }
   const renglones = [];
   let saltar = false;
-  for (const crudo of (salida + texto.slice(i)).split("\n")) {
+  for (const crudo of conHuecos(texto, marcas, ver).split("\n")) {
     if (saltar && !crudo.trim()) { saltar = false; continue; }
     saltar = false;
     if (!crudo.includes(HUECO)) { renglones.push(crudo); continue; }
@@ -102,6 +137,16 @@ function resolver(texto, marcas, ver) {
     renglones.push(crudo.replace(/^([ \t]*)\u0000+[ \t]+/, "$1").replace(/[ \t]\u0000+(?=[ \t]|$)/g, "").replaceAll(HUECO, ""));
   }
   return renglones.join("\n");
+}
+
+/** El texto con un hueco en el lugar de cada marca, o a los dos lados de lo que muestra. */
+function conHuecos(texto, marcas, ver) {
+  let salida = "", i = 0;
+  for (const m of marcas) {
+    salida += texto.slice(i, m.inicio) + HUECO + (ver(m) ? texto.slice(m.desde, m.hasta) + HUECO : "");
+    i = m.fin;
+  }
+  return salida + texto.slice(i);
 }
 
 /** El Markdown que le toca a un camino con los niveles prendidos o apagados. Una marca mal puesta frena el armado: a medias, se vería. */
@@ -147,8 +192,11 @@ export function erroresDeMarcas(original, { que, ids = [] } = {}) {
     });
     if (deCada.some((x) => x !== deCada[0])) errores.push(`una marca de niveles cambia las casillas${que === "lista" ? ", el título de un criterio o qué casillas son de «Logrado»" : ""}: tienen que ser las mismas con los niveles prendidos y apagados`);
   }
+  // El prompt es el primer bloque de código, y es lo que se copia: si está, está en los dos modos.
+  if (que === "proyecto" && conPrompt(conTodoALaVista(texto))) modos.forEach((x, i) => { if (!conPrompt(x)) errores.push(`con los niveles ${i ? "apagados" : "prendidos"} se queda sin el prompt: el bloque de código va afuera de la marca, o uno en cada modo`); });
   return errores;
 }
+const conPrompt = (texto) => new Marked().lexer(sinFrontmatter(texto)).some((p) => p.type === "code" && p.text.trim());
 
 const sinFrontmatter = (texto) => texto.replace(/^---\n[\s\S]*?\n---\n/, "");
 

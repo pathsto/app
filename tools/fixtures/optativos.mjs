@@ -10,13 +10,14 @@ const leerJson = (ruta) => JSON.parse(readFileSync(ruta, "utf8"));
 const E = "esencial", P = "profundizar", ID = "opciones", TODOS = ["inicio", "sugerido", "aparte", "suelto", "libre", "junto", "medio", "solo", "despues"];
 const CLASES = { inicio: [E], sugerido: [E, P], aparte: [P, P], suelto: [P], libre: [P], junto: [E], medio: [E], solo: [E], despues: [E], cierre: [E] };
 /** «medio», que se exige, pide a «aparte», que es optativo. Ese pide a «inicio» y a «sugerido» o, con los niveles, a «suelto», que también es
- *  optativo y pide a «inicio»: ninguno puede frenar por ahí. «solo» pide nada más que a «libre», que es optativo y no pide nada. */
+ *  optativo y pide a «inicio»: ninguno puede frenar por ahí. «solo» pide nada más que a «libre», que es optativo y no pide nada; que se
+ *  pueden cursar juntos lo dice solo «libre». */
 const PLAN = [
   ["inicio", 1, []],
   ["sugerido", 1, [], { con_niveles: "recomendado" }],
   ["aparte", 2, ["inicio", "sugerido"], { requiere_con_niveles: ["suelto"], junto_con: "junto", con_niveles: "optativo" }],
   ["suelto", 2, ["inicio"], { con_niveles: "optativo" }],
-  ["libre", 2, [], { con_niveles: "optativo" }],
+  ["libre", 2, [], { junto_con: "solo", con_niveles: "optativo" }],
   ["junto", 2, ["inicio"], { junto_con: "aparte" }],
   ["medio", 3, ["aparte"]],
   ["solo", 3, ["libre"]],
@@ -59,7 +60,7 @@ export async function probarOptativos({ abrir, ir, version, en, caso }) {
   const mapa = async () => {
     await ir(page, `${ID}/correlatividades/`);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${caso}: el mapa se desborda`);
-    return page.evaluate(() => {
+    return page.evaluate((textos) => {
       const limpio = (x) => x?.textContent.replace(/\s+/g, " ").trim(), uno = (id) => document.querySelector(`#materia-${id}`), enlaces = (id) => [...uno(id).querySelectorAll(".rel")].map((x) => [...x.querySelectorAll("a")].map((a) => a.getAttribute("href").match(/tramos\/([^/]+)\/$/)?.[1]));
       return {
         final: [...document.querySelectorAll(".gufa-grafo .final")].map((x) => [x.dataset.id, limpio(x.querySelector(".estado")), x.getAttribute("aria-label")]),
@@ -68,8 +69,14 @@ export async function probarOptativos({ abrir, ir, version, en, caso }) {
         enlaces: enlaces("cierre"),
         enlacesDe: Object.fromEntries(["medio", "solo"].map((id) => [id, enlaces(id)])),
         juntas: document.querySelectorAll(".gufa-grafo path.junta").length,
+        // Las flechas de cada tramo en el mapa, las de lo que necesita y las de lo que ayuda, y lo mismo según la lista.
+        flechas: ["", ".ayuda"].map((x) => Object.fromEntries([...document.querySelectorAll(".gufa-correl-materia")].map(({ dataset: { id } }) => [id, [...document.querySelectorAll(`.gufa-grafo path.flecha${x || ":not(.ayuda)"}[data-a="${id}"]`)].map((f) => f.dataset.de).sort()]))),
+        segunLista: textos.map((texto) => Object.fromEntries([...document.querySelectorAll(".gufa-correl-materia")].map((x) => [x.dataset.id, [...x.querySelectorAll(".rel")].filter((r) => limpio(r).startsWith(texto)).flatMap((r) => [...r.querySelectorAll("a")].map((a) => a.getAttribute("href").match(/tramos\/([^/]+)\/$/)?.[1])).sort()]))),
+        leyenda: [...document.querySelectorAll(".gufa-leyenda li")].map(limpio),
+        // Al señalar «medio»: lo que necesita, lo que habilita y lo que ayuda.
+        senalado: (() => { const grafo = document.querySelector(".gufa-grafo"), n = grafo.querySelector('[data-id="medio"]'); n.dispatchEvent(new Event("mouseenter")); const x = ["previa", "siguiente", "sugerida"].map((c) => [...grafo.querySelectorAll(`.nodo.${c}`)].map((y) => y.dataset.id)); grafo.dispatchEvent(new Event("mouseleave")); return x; })(),
       };
-    });
+    }, [X.necesita, X.ayuda]);
   };
   const T = (id) => titulo(id), lista = (...ids) => ids.map(T).join(", ");
   const X = en
@@ -89,10 +96,15 @@ export async function probarOptativos({ abrir, ir, version, en, caso }) {
   // «medio» pide a «aparte», y «solo», a «libre»: no los esperan. Necesitan lo que piden esos dos, y el optativo va aparte.
   assert.deepEqual([con.rel.aparte, con.rel.libre], [[`${X.necesita} ${T("inicio")}`, `${X.ayuda} ${opt("suelto")}`, X.saltea], [`${X.necesita} ${X.ninguna}`, X.saltea]], `${caso}: el optativo que pide otro, igual que los demás`);
   assert.deepEqual(con.rel.medio, [`${X.necesita} ${T("inicio")}`, `${X.ayuda} ${opt("aparte")}`, `${X.habilita} ${T("despues")}`], `${caso}: lo que pide el optativo, en su lugar`);
-  assert.deepEqual(con.rel.solo, [`${X.necesita} ${X.ninguna}`, `${X.ayuda} ${opt("libre")}`, `${X.habilita} ${T("cierre")}`], `${caso}: el optativo no pide nada`);
-  assert.deepEqual([con.enlacesDe.medio, con.enlacesDe.solo], [[["inicio"], ["aparte"], ["despues"]], [[], ["libre"], ["cierre"]]], `${caso}: con enlaces`);
+  assert.deepEqual(con.rel.solo, [`${X.necesita} ${X.ninguna}`, `${X.ayuda} ${opt("libre")}`, `${X.habilita} ${T("cierre")}`, `${X.si} ${opt("libre")}`], `${caso}: el optativo no pide nada`);
+  assert.deepEqual([con.enlacesDe.medio, con.enlacesDe.solo], [[["inicio"], ["aparte"], ["despues"]], [[], ["libre"], ["cierre"], ["libre"]]], `${caso}: con enlaces`);
   assert.equal(con.rel.inicio[1], `${X.habilita} ${lista("aparte", "suelto", "junto", "medio")}`, `${caso}: y lo habilita el que se necesita`);
   assert.equal(con.juntas, 0);
+  // El mapa dice lo mismo que la lista. El final va sin flechas, en los dos casos.
+  const sinFinal = (xs) => xs.map(({ cierre: _, ...x }) => x);
+  assert.deepEqual(sinFinal(con.flechas), sinFinal(con.segunLista), `${caso}: las flechas y la lista`);
+  assert.deepEqual([con.flechas[0].medio, con.flechas[1].medio, con.flechas[0].cierre, con.senalado], [["inicio"], ["aparte"], [], [["inicio"], ["despues"], ["aparte"]]], `${caso}: «medio» en el mapa`);
+  assert.ok(con.leyenda.includes(X.ayuda.slice(0, -1)), `${caso}: la referencia de esa flecha`);
 
   const D = "disponible", B = "bloqueada", A = "aprobada";
   assert.deepEqual(await estados(), { inicio: D, sugerido: D, aparte: B, suelto: B, libre: D, junto: B, medio: B, solo: D, despues: B, cierre: B }, `${caso}: al empezar`);
@@ -105,7 +117,9 @@ export async function probarOptativos({ abrir, ir, version, en, caso }) {
   // Apagado, todo como siempre: el final pide a todos y el campo no se ve.
   await version(page, "opciones-sin");
   const sin = await mapa();
-  assert.deepEqual([sin.final, sin.rel.cierre, sin.etiquetas, sin.juntas], [[["cierre", X.corto, `${T("cierre")}. ${X.corto}.`]], [`${X.necesita} ${X.todas}`], {}, 1], `${caso}: apagado`);
+  assert.deepEqual([sin.final, sin.rel.cierre, sin.etiquetas, sin.juntas], [[["cierre", X.corto, `${T("cierre")}. ${X.corto}.`]], [`${X.necesita} ${X.todas}`], {}, 2], `${caso}: apagado`);
+  assert.deepEqual(sinFinal(sin.flechas), sinFinal(sin.segunLista), `${caso}: apagado, las flechas y la lista`);
+  assert.deepEqual([sin.flechas[0].medio, sin.senalado, sin.leyenda.includes(X.ayuda.slice(0, -1))], [["aparte"], [["aparte"], ["despues"], []], false], `${caso}: apagado, «medio» en el mapa`);
   assert.equal(sin.rel.junto[2], `${X.junto} ${T("aparte")}`);
   assert.deepEqual([sin.rel.suelto, sin.rel.aparte.slice(0, 2)], [[`${X.necesita} ${T("inicio")}`, `${X.habilita} ${T("cierre")}`], [`${X.necesita} ${lista("inicio", "sugerido")}`, `${X.habilita} ${T("medio")}`]], `${caso}: apagado, sin las frases`);
   assert.deepEqual([sin.rel.medio, sin.rel.solo], [[`${X.necesita} ${T("aparte")}`, `${X.habilita} ${T("despues")}`], [`${X.necesita} ${T("libre")}`, `${X.habilita} ${T("cierre")}`]], `${caso}: apagado, los dos se piden`);

@@ -28,8 +28,14 @@ export interface Nodo {
   conContenido: boolean;
   final: boolean;
   requiere: string[]; // vacío en el proyecto final, salvo que haya optativas o recomendadas
-  habilita: string[]; // sin contar al proyecto final
+  /** Lo que necesita de verdad: en lugar de uno que nadie exige, lo que pide ese (avance.ts). Igual a requiere con los niveles apagados. */
+  necesita: string[];
+  /** Los que pide y no espera, porque nadie los exige. */
+  ayuda: string[];
+  habilita: string[]; // los que la necesitan, sin contar al proyecto final
   juntoCon?: string;
+  /** Los optativos o recomendados que se pueden sumar al mismo tiempo, lo diga este tramo o el otro. */
+  siQueres: string[];
   /** Con los niveles prendidos, si ningún otro lo exige. */
   conNiveles?: ConNiveles;
 }
@@ -37,6 +43,8 @@ export interface Flecha {
   de: string;
   a: string;
   d: string;
+  /** Sale de uno que no hace falta esperar. */
+  ayuda?: true;
 }
 export interface Carril {
   bloque: string;
@@ -111,8 +119,21 @@ export function calcularGrafo(carrera: Carrera, conContenido: Set<string>, sinBl
   }
   const ancho = x;
 
-  const habilita = new Map<string, string[]>(carrera.materias.map((m) => [m.id, []]));
-  for (const m of comunes) for (const req of m.requiere) if (ids.has(req)) habilita.get(req)!.push(m.id);
+  const materia = new Map(carrera.materias.map((m) => [m.id, m])), pide = (m: MateriaEnCarrera) => m.requiere.filter((id) => ids.has(id));
+  const ayuda = (m: MateriaEnCarrera) => pide(m).filter((id) => materia.get(id)!.con_niveles);
+  const necesita = (m: MateriaEnCarrera, vistos = new Set<string>()): string[] =>
+    [...new Set(pide(m).flatMap((id) => {
+      if (!materia.get(id)!.con_niveles) return [id];
+      if (vistos.has(id)) return [];
+      vistos.add(id);
+      return necesita(materia.get(id)!, vistos);
+    }))];
+  const habilita = new Map<string, string[]>(carrera.materias.map((m) => [m.id, []])), ayudaA = new Map<string, string[]>(carrera.materias.map((m) => [m.id, []]));
+  for (const m of comunes) {
+    for (const id of necesita(m)) habilita.get(id)!.push(m.id);
+    for (const id of ayuda(m)) ayudaA.get(id)!.push(m.id);
+  }
+  const siQueres = (m: MateriaEnCarrera) => (m.con_niveles ? [] : carrera.materias.filter((x) => x.con_niveles && (m.junto_con === x.id || x.junto_con === m.id)).map((x) => x.id));
 
   const nodos: Nodo[] = [];
   for (const c of carriles) {
@@ -132,8 +153,11 @@ export function calcularGrafo(carrera: Carrera, conContenido: Set<string>, sinBl
           alto: M.alto,
           conContenido: conContenido.has(m.id),
           final: false,
-          requiere: m.requiere.filter((id) => ids.has(id)),
+          requiere: pide(m),
+          necesita: necesita(m),
+          ayuda: ayuda(m),
           habilita: habilita.get(m.id)!,
+          siQueres: siQueres(m),
           juntoCon: m.junto_con && ids.has(m.junto_con) ? m.junto_con : undefined,
           ...(m.con_niveles ? { conNiveles: m.con_niveles } : {}),
         });
@@ -158,7 +182,10 @@ export function calcularGrafo(carrera: Carrera, conContenido: Set<string>, sinBl
       final: true,
       // Con todas las demás no hace falta nombrarlas. Si hay optativas o recomendadas, la lista dice cuáles pide, sin esas.
       requiere: carrera.materias.some((m) => m.con_niveles) ? carrera.materias.filter((m) => !m.con_niveles && final.requiere.includes(m.id)).map((m) => m.id) : [],
+      necesita: carrera.materias.filter((m) => !m.con_niveles && final.requiere.includes(m.id)).map((m) => m.id),
+      ayuda: [],
       habilita: [],
+      siQueres: siQueres(final),
     };
     nodos.push(nodoFinal);
   }
@@ -178,11 +205,11 @@ export function calcularGrafo(carrera: Carrera, conContenido: Set<string>, sinBl
   const flechas: Flecha[] = [];
   for (const n of nodos) {
     if (n.final) continue;
-    for (const req of n.requiere) {
+    for (const req of [...n.necesita, ...n.ayuda]) {
       const o = porId.get(req)!;
       if (o.final) continue;
-      const x1 = puerto(o, o.habilita, n.id), y1 = o.y + o.alto;
-      const x2 = puerto(n, n.requiere, req), y2 = n.y - 6; // deja lugar a la punta
+      const x1 = puerto(o, [...o.habilita, ...ayudaA.get(req)!], n.id), y1 = o.y + o.alto;
+      const x2 = puerto(n, [...n.necesita, ...n.ayuda], req), y2 = n.y - 6; // deja lugar a la punta
       let d: string;
       if (y2 > y1) {
         const curva = Math.min(48, (y2 - y1) / 2 + 12);
@@ -194,7 +221,7 @@ export function calcularGrafo(carrera: Carrera, conContenido: Set<string>, sinBl
         const sy = o.y + o.alto / 2, ty = n.y + n.alto / 2;
         d = `M${r(sx)} ${r(sy)} C${r((sx + tx) / 2)} ${r(sy)} ${r((sx + tx) / 2)} ${r(ty)} ${r(tx)} ${r(ty)}`;
       }
-      flechas.push({ de: req, a: n.id, d });
+      flechas.push({ de: req, a: n.id, d, ...(n.ayuda.includes(req) ? { ayuda: true as const } : {}) });
     }
   }
 

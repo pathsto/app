@@ -76,16 +76,26 @@ export function preguntasSegun(preguntas, prendidos, clases) {
 }
 
 /**
- * Los tramos que hoy pide algún otro y que con los niveles nadie pediría, o que no frenarían a nadie por ser todo para profundizar.
+ * Lo que el camino exige con los niveles prendidos: lo que piden, directo o por medio de otro, los tramos que hoy no pide nadie, como el final.
+ * El pedido de uno que no se exige no cuenta. materias: el plan, sin leer según los niveles.
+ */
+function exigidos(materias) {
+  const porId = new Map(materias.map((m) => [m.id, m])), hoy = new Set(materias.flatMap((m) => m.requiere)), vistos = new Set();
+  const seguir = (m) => { for (const id of requiereCon(m, true)) if (!vistos.has(id)) { vistos.add(id); if (porId.has(id)) seguir(porId.get(id)); } };
+  materias.filter((m) => !hoy.has(m.id)).forEach(seguir);
+  return vistos;
+}
+
+/**
+ * Los tramos que hoy pide algún otro y que con los niveles no exigiría nadie, o que no frenarían a nadie por ser todo para profundizar.
  * Prender los niveles hace optativas algunas clases, no tramos enteros. materias: el plan, sin leer según los niveles. clases: id de
  * clase («contar/01») → { nivel }. → [{ id, motivo }], con motivo "nadie-lo-pide" o "todo-profundizar".
  */
 export function salenDelEsquema(materias, clases) {
-  const pedidos = (prendidos) => new Set(materias.flatMap((m) => requiereCon(m, prendidos)));
-  const con = pedidos(true), de = new Map();
+  const hoy = new Set(materias.flatMap((m) => m.requiere)), con = exigidos(materias), de = new Map();
   for (const [id, clase] of clases) de.set(id.split("/")[0], [...(de.get(id.split("/")[0]) ?? []), clase]);
   return materias.flatMap(({ id }) => {
-    if (!pedidos(false).has(id)) return [];
+    if (!hoy.has(id)) return [];
     if (!con.has(id)) return [{ id, motivo: "nadie-lo-pide" }];
     return todoProfundizar(de.get(id) ?? []) ? [{ id, motivo: "todo-profundizar" }] : [];
   });
@@ -93,24 +103,31 @@ export function salenDelEsquema(materias, clases) {
 
 /**
  * Los errores de con_niveles en el plan de un camino con los niveles prendidos: un tramo que deja de pedirse lo dice, y lo dice solo ese.
- * «optativo» es uno con todas sus clases para profundizar; «recomendado», uno con alguna que no lo es y que ningún otro pide. Uno que
- * no se pide tampoco con los niveles apagados no cambia con ellos: no lo lleva. Los argumentos son los de salenDelEsquema. → frases.
+ * «optativo» es uno con todas sus clases para profundizar; «recomendado», uno con alguna que no lo es y que ningún otro pide, tampoco uno
+ * optativo. Uno que no se pide tampoco con los niveles apagados no cambia con ellos: no lo lleva. Y si hoy un tramo pide todos los demás, sigue
+ * pidiendo todos los que se exigen: si no, el mapa dejaría de mostrarlo como el final. Los argumentos son los de salenDelEsquema. → frases.
  */
 export function erroresDeConNiveles(materias, clases) {
-  const salen = new Map(salenDelEsquema(materias, clases).map((x) => [x.id, x.motivo])), pedidos = new Set(materias.flatMap((m) => m.requiere)), con = new Set(materias.flatMap((m) => requiereCon(m, true)));
-  return materias.flatMap(({ id, con_niveles: dice }) => {
+  const salen = new Map(salenDelEsquema(materias, clases).map((x) => [x.id, x.motivo])), pedidos = new Set(materias.flatMap((m) => m.requiere)), con = exigidos(materias);
+  const lista = (xs) => xs.join(", "), final = materias.find((m) => materias.length > 2 && materias.every((x) => x === m || m.requiere.includes(x.id)));
+  const faltan = final ? materias.filter((x) => x !== final && !x.con_niveles && !salen.has(x.id) && !requiereCon(final, true).includes(x.id)).map((x) => x.id) : [];
+  const delFinal = faltan.length ? [`${final.id} pide hoy todos los demás tramos y, con los niveles prendidos, no pide ${lista(faltan)}, que se exige${faltan.length > 1 ? "n" : ""}: sumalo${faltan.length > 1 ? "s" : ""} a su requiere_con_niveles`] : [];
+  return [...delFinal, ...materias.flatMap(({ id, con_niveles: dice }) => {
+    // Los que lo piden sin que nadie los exija a ellos: el pedido no lo hace parte del camino.
+    const quienes = con.has(id) ? [] : materias.filter((m) => requiereCon(m, true).includes(id)).map((m) => m.id);
     const suyas = [...clases].filter(([clase]) => clase.split("/")[0] === id).map(([, c]) => c), profundiza = todoProfundizar(suyas), va = profundiza ? "optativo" : "recomendado";
     if (!dice) {
       if (!salen.has(id)) return [];
-      const porque = salen.get(id) === "nadie-lo-pide" ? "hoy otro tramo lo pide y, con requiere_con_niveles, no lo pide ninguno" : "todas sus clases son para profundizar, y no frenaría a los tramos que lo piden";
-      return [`con los niveles prendidos ${id} deja de ser parte del camino: ${porque}. Si es a propósito, ponele "con_niveles": "${va}"`];
+      const porque = quienes.length ? `lo pide solo ${lista(quienes)}, que tampoco se exige${quienes.length > 1 ? "n" : ""}` : salen.get(id) === "nadie-lo-pide" ? "hoy otro tramo lo pide y, con requiere_con_niveles, no lo pide ninguno" : "todas sus clases son para profundizar, y no frenaría a los tramos que lo piden";
+      return [`con los niveles prendidos ${id} deja de ser parte del camino: ${porque}. Si es a propósito, ponele "con_niveles": "${va}"${quienes.length && !profundiza ? ` y sacalo de los previos (requiere_con_niveles) de ${lista(quienes)}` : ""}`];
     }
     const mal = `${id} dice "con_niveles": "${dice}"`;
     if (!pedidos.has(id)) return [`${mal}, y ningún tramo lo pide tampoco con los niveles apagados: sacalo`];
     if (dice === "optativo") return profundiza ? [] : [`${mal}, y no todas sus clases son para profundizar: ${con.has(id) ? "sacalo" : 'va "recomendado"'}`];
     if (profundiza) return [`${mal}, y todas sus clases son para profundizar: va "optativo"`];
-    return con.has(id) ? [`${mal}, y con los niveles prendidos lo pide otro tramo: sacalo, o sacalo de los previos (requiere_con_niveles) de quien lo pide`] : [];
-  });
+    return con.has(id) ? [`${mal}, y con los niveles prendidos lo pide otro tramo: sacalo, o sacalo de los previos (requiere_con_niveles) de quien lo pide`]
+      : quienes.length ? [`${mal}, y todavía lo pide ${lista(quienes)}, que no se exige${quienes.length > 1 ? "n" : ""}: sacalo de sus previos (requiere_con_niveles)`] : [];
+  })];
 }
 
 /** Los errores de la declaración de un tramo. Que falte es un error solo en un camino con los niveles prendidos. */

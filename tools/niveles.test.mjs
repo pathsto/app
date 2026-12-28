@@ -364,6 +364,27 @@ test("con_niveles: lo dice el tramo que con los niveles deja de pedirse, con su 
   assert.match(erroresDeConNiveles([{ id: "a", requiere: [], con_niveles: R }, { id: "o", requiere: ["a"], con_niveles: O }, { id: "z", requiere: ["o"] }], new Map([["a/01", { nivel: E }], ["o/01", { nivel: P }], ["z/01", { nivel: E }]])).join(), /^a dice .*lo pide otro tramo/);
 });
 
+test("un tramo que solo piden otros que nadie exige tampoco se exige, y el final sigue pidiendo todo lo que se exige", () => {
+  const E = "esencial", P = "profundizar", R = "recomendado", O = "optativo", nivel = { logica: E, economia: P, medio: E, otra: E, fin: E };
+  // Hoy: economia pide a logica, medio pide a economia, y fin, a todos. Con los niveles, a economia no la pide ninguno.
+  const plan = (cambios = {}) => [{ id: "logica", requiere: [], con_niveles: R }, { id: "economia", requiere: ["logica"], requiere_con_niveles: [], con_niveles: O }, { id: "medio", requiere: ["economia"], requiere_con_niveles: [] }, { id: "otra", requiere: ["medio"] }, { id: "fin", requiere: ["logica", "economia", "medio", "otra"], requiere_con_niveles: ["medio", "otra"] }].map((m) => ({ ...m, ...cambios[m.id] }));
+  const errores = (cambios) => erroresDeConNiveles(JSON.parse(JSON.stringify(plan(cambios))), new Map(Object.entries(nivel).map(([id, n]) => [`${id}/01`, { nivel: n }])));
+  assert.deepEqual(errores(), []);
+  // Economía sigue pidiendo a Lógica, y a ella no la exige nadie: con la marca no se ofrece sacarla, y sin la marca es un error igual.
+  const pide = { economia: { requiere_con_niveles: undefined } }, sin = { ...pide, logica: { con_niveles: undefined } };
+  assert.deepEqual(errores(pide), ['logica dice "con_niveles": "recomendado", y todavía lo pide economia, que no se exige: sacalo de sus previos (requiere_con_niveles)']);
+  assert.deepEqual(errores(sin), ['con los niveles prendidos logica deja de ser parte del camino: lo pide solo economia, que tampoco se exige. Si es a propósito, ponele "con_niveles": "recomendado" y sacalo de los previos (requiere_con_niveles) de economia']);
+  // Con más de uno en el medio, y sin declarar ninguno, se dicen todos de una vez.
+  assert.deepEqual(errores({ ...sin, economia: { requiere_con_niveles: undefined, con_niveles: undefined } }).map((e) => /prendidos (\w+) deja/.exec(e)?.[1]), ["logica", "economia"]);
+  // Si un tramo que se exige pide a Economía, lo que ella pide se exige.
+  const porMedio = { ...pide, medio: { requiere_con_niveles: undefined } };
+  assert.match(errores(porMedio).join(), /^logica dice .*lo pide otro tramo: sacalo, o/);
+  assert.deepEqual(errores({ ...porMedio, logica: { con_niveles: undefined }, fin: { requiere_con_niveles: ["logica", "medio", "otra"] } }), []);
+  // El final los sigue nombrando a todos: uno que se exige por medio de otro no alcanza, porque el mapa dejaría de mostrarlo como el final.
+  assert.deepEqual(errores({ fin: { requiere_con_niveles: ["otra"] } }), ["fin pide hoy todos los demás tramos y, con los niveles prendidos, no pide medio, que se exige: sumalo a su requiere_con_niveles"]);
+  assert.match(errores({ ...porMedio, logica: { con_niveles: undefined }, fin: { requiere_con_niveles: ["otra"] } }).join(), /no pide logica, medio, que se exigen: sumalos a su/);
+});
+
 test("con_niveles en el validador: sin declararlo corta, declarado vale, apagado no se mira, y en la base no va", (t) => {
   const con = (valor) => (p) => { const m = p.tramos.find((x) => x.id === "leer"); if (valor) m.con_niveles = valor; };
   const suyos = (x) => validar(t, x).errores.filter((e) => /con_niveles|deja de ser parte/.test(e));

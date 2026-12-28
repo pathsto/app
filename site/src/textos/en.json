@@ -603,6 +603,7 @@
     "leyCon": "Has a syllabus: the link opens it",
     "leySin": "Planned, no content yet",
     "leyFlecha": "Best passed first",
+    "leyAyuda": "It helps to have done",
     "leyJunta": "Taken together",
     "paso": "Step {n}",
     "requiereTodas": "Requires all previous {{tramos}}",

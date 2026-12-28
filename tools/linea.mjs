@@ -31,7 +31,7 @@ export function problemasDeLinea(texto, { sinMarkdown = false } = {}) {
   const problemas = new Set();
   const tokens = marked.Lexer.lexInline(texto, marked.defaults);
   marked.walkTokens(tokens, (t) => {
-    if (t.type === "html") problemas.add(`una etiqueta HTML («${t.raw}»), que no se admite; para mostrarla, va entre comillas invertidas`);
+    if (t.type === "html") problemas.add(`una etiqueta HTML («${t.raw}»), que no se admite; ${sinMarkdown ? "nombrala sin los signos < y >" : "para mostrarla, va entre comillas invertidas"}`);
     else if (t.type === "image") problemas.add(`una imagen («${t.raw}»), que no se admite`);
     else if (t.type === "link" && !WEB.test(t.href) && t.href !== `mailto:${t.text}`) problemas.add(`un enlace a «${t.href}», y solo se admiten los que empiezan con http:// o https://`);
   });

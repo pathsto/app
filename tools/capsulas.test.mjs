@@ -478,7 +478,7 @@ const MALICIOSOS = [
   ["<javascript:window.inyectado=1>", /un enlace a «javascript:/],
   ["[a](data:text/html,hola)", /un enlace a «data:/],
   ["[a](mailto:ana@example.org)", /un enlace a «mailto:.*solo se admiten/],
-  ["![a](x.png)", /una imagen/],
+  ["![a](x.png)", /una imagen \(«!\[a\]\(x\.png\)»\)/],
 ];
 
 test("en el caso en cuatro pasos se puede escribir un «<» o un correo, y los textos cortos van sin Markdown", () => {
@@ -494,6 +494,13 @@ test("en el caso en cuatro pasos se puede escribir un «<» o un correo, y los t
   }
   for (const bien of ["0 filas", "x<y", "ana@example.org", "https://example.org/", "2 * 3 * 4", "Marta & Ana"]) assert.deepEqual(problemasDeLinea(bien, { sinMarkdown: true }), [], bien);
   for (const mal of ["[Sigue vacía](https://example.org)", "Sigue **vacía**", "_Sigue_", "`0 filas`"]) assert.match(problemasDeLinea(mal, { sinMarkdown: true }).join(), /Markdown \(«.*se muestra tal cual/, mal);
+  // El consejo para nombrar una etiqueta vale en el campo que lo da: con él, el texto pasa.
+  assert.match(problemasDeLinea("Falta <b>").join(), /«<b>».*comillas invertidas/);
+  assert.deepEqual(problemasDeLinea("Falta `<b>`"), []);
+  const corto = problemasDeLinea("Falta <b>", { sinMarkdown: true }).join();
+  assert.match(corto, /«<b>».*sin los signos < y >/);
+  assert.doesNotMatch(corto, /comillas invertidas/);
+  assert.deepEqual(problemasDeLinea("Falta b", { sinMarkdown: true }), []);
   conComparacion((dir, cambiar) => {
     const { resultados: [uno, dos] } = JSON.parse(readFileSync(join(dir, capsula1, "comparacion.json"), "utf8"));
     cambiar({ pide: "**Anotá** [esto](https://example.org/) si x<y y avisale a ana@example.org" });

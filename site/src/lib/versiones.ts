@@ -2,7 +2,7 @@
 // docs/evaluacion.md). Un intento guarda las casillas por su número: acá se sabe qué casilla era cada una el día que se hizo,
 // y qué medía la prueba que se aprobó. Sin versiones, todo queda igual.
 // Solo depende de aprobacion.ts, así se prueba con node --test (tools/versiones-sitio.test.mjs).
-import { alcanza, cubreDe, cubriaLoDeHoy, datosDe, faltaParaAprobar, intentoSuficiente, textoTramo, conCriterios, juntarMarcas, marcasNuevas, nivelDeCriterio, type DatosEvaluacion, type Falta, type Intento, type IntentoLista, type MarcaAprobada, type Prueba, type ReglaEvaluacion } from "./aprobacion.ts";
+import { alcanza, cubreDe, cubriaLoDeHoy, datosDe, diaLocal, faltaParaAprobar, intentoSuficiente, textoTramo, conCriterios, juntarMarcas, marcasNuevas, nivelDeCriterio, type DatosEvaluacion, type Falta, type Intento, type IntentoLista, type MarcaAprobada, type Prueba, type ReglaEvaluacion } from "./aprobacion.ts";
 import type { T } from "./traductor.ts";
 
 /** Una entrada de lista_posiciones, como la escribe tools/versiones.mjs. Los esenciales van desde 1. */
@@ -133,6 +133,25 @@ function versionesDeCaso(p: Posiciones, i: IntentoLista): Version[] {
   const pudo = p.versiones.filter((v) => Object.keys(i.casillas).every((k) => Number(k) < v.ids.length) && v.pares.some((x) => x.caso === i.caso || x.variante === i.caso) && (i.cubre === undefined || JSON.stringify(i.cubre) === JSON.stringify(v.clases ?? "todo")));
   const deAntes = pudo.filter((v) => sinDecir(p).includes(v));
   return deAntes.length ? deAntes : pudo.length ? pudo : p.versiones;
+}
+
+/**
+ * Los últimos n intentos de la lista y, si quedaron más atrás, los que prueban que se resolvió bien: recortar no puede borrar lo que hace
+ * falta para saber cuándo se cumplió, aunque la otra parte esté en otro dispositivo. De cada caso, por lo que dice el id (qué midió, la
+ * consigna y la versión) y lo que cubría, el primero suficiente y el primero de otro día: el caso y su variante cuentan en días distintos.
+ * Es suficiente si lo es con la regla de hoy o con la de una versión de la que pudo ser.
+ */
+export function recortarLista(r: ReglaEvaluacion | undefined, intentos: IntentoLista[], n: number): IntentoLista[] {
+  if (!r || intentos.length <= n) return intentos.slice(-n);
+  const p = r.posiciones, viejos = intentos.slice(0, -n), firma = (i: IntentoLista) => JSON.stringify([i.caso, i.id.replace(/^[^~]*/, ""), i.cubre]);
+  const bien = (i: IntentoLista) => intentoSuficiente(r, intentosDeHoy(r, [i])[0]) || (!!p?.versiones.length && versionesDeCaso(p, i).some((v) => { const suya = reglaDeVersion(v); return intentoSuficiente(suya, enVersion(suya, p, v, [i])[0]); }));
+  const dias = new Map<string, Set<string>>();
+  const quedan = viejos.filter((i) => {
+    const suyos = dias.get(firma(i)) ?? new Set<string>(), dia = diaLocal(i.fecha);
+    if (suyos.size === 2 || suyos.has(dia) || !bien(i)) return false;
+    return dias.set(firma(i), suyos.add(dia)), true;
+  });
+  return [...quedan, ...intentos.slice(-n)];
 }
 
 /**

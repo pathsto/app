@@ -5,17 +5,28 @@
 // Quien no tiene la marca la recupera con lo guardado, si todo es de antes del cambio (programas-historicos.json).
 // Es parte del avance: viaja con «Llevar mi avance» y se borra con lo demás.
 // Sin el sitio, así se prueba con node --test (tools/combinada.test.mjs).
-import { aprobadaEntera, aprobacionQueVale, aprobadaHistorica, faltaParaAprobar, fechaDeAprobacion, textoTramo, usaEvaluacion, type DatosEvaluacion, type ReglaEvaluacion } from "./aprobacion.ts";
-import { loQuePide, type TramoDelPlan } from "./terminado.ts";
+import { aprobadaEntera, aprobacionQueVale, aprobadaHistorica, faltaParaAprobar, fechaDeAprobacion, textoTramo, usaEvaluacion, type DatosEvaluacion, type MarcaAprobada, type ReglaEvaluacion } from "./aprobacion.ts";
+import { loQuePide, soloProfundizar, type TramoDelPlan } from "./terminado.ts";
 import type { T } from "./traductor.ts";
 
 export interface MarcaCombinada {
   /** ISO 8601: cuándo se cumplió lo último que faltaba. */
   fecha: string;
-  /** Las clases que cubría la evaluación que aprobó. */
+  /**
+   * Las clases que se evaluaron: las que cubría la evaluación que aprobó, sin las de profundizar si el camino tenía los niveles prendidos.
+   * Vacío solo si todas las que cubría eran de esas y el tramo pedía otras: entonces cubria dice cuáles.
+   */
   evaluadas: number[];
   /** Las demás que pedía el tramo, y terminó. Nunca las de profundizar. Vacío si no pedía ninguna más. */
   terminadas: number[];
+  /**
+   * Las que no pedía porque eran para profundizar, con los niveles prendidos: ni se evaluaron ni hacía falta terminarlas. Solo en las
+   * marcas de claveEsencial, que conservan el tramo si los niveles se apagan. Una que el tramo sí pedía no va, aunque la prueba no
+   * preguntara por ella: eso lo dice cubria.
+   */
+  optativas?: number[];
+  /** Todas las que cubría la evaluación, si la prueba que aprobó no preguntó por alguna porque era para profundizar: dice cuál era. */
+  cubria?: number[];
   /** No está comprobado que se hayan evaluado esas clases: el tramo sigue aprobado, sin decir cuáles (MarcaAprobada.sinCubre). */
   sinCubre?: true;
 }
@@ -42,20 +53,23 @@ export type TramoConEvaluacion = TramoDelPlan & { evaluacion?: ReglaEvaluacion; 
 export type LeerClase = (ambito: string, clase: string) => { completos: string[]; fechas: Record<string, string> } | null | undefined;
 
 export const claveCombinada = (camino: string, tramo: string) => `gufa:${camino}:${tramo}/combinada`;
+/** Las que dicen qué era para profundizar. Van aparte: en la otra, una pestaña de antes de que existieran borraría las optativas al juntar. */
+export const claveEsencial = (camino: string, tramo: string) => `gufa:${camino}:${tramo}/esencial`;
 
 const ordenados = (xs: number[]) => [...new Set(xs)].sort((a, b) => a - b);
 const numeros = (x: unknown): number[] | null => (Array.isArray(x) && x.length > 0 && x.every((n) => Number.isInteger(n)) ? ordenados(x) : null);
 const mismas = (a: number[], b: number[]) => a.join() === b.join();
 /** De qué es una marca: dos con lo mismo son la misma, y queda la más vieja. */
-const de = (m: MarcaCombinada) => `${m.evaluadas.join()}|${m.terminadas.join()}|${m.sinCubre ?? ""}`;
+const de = (m: MarcaCombinada) => `${m.evaluadas.join()}|${m.terminadas.join()}|${m.sinCubre ?? ""}${m.optativas || m.cubria ? `|${m.optativas?.join() ?? ""}|${m.cubria?.join() ?? ""}` : ""}`;
 const ms = (fecha: string | undefined) => Date.parse(fecha ?? "");
 
 /** Lo guardado ({ marcas: [{ fecha, evaluadas, terminadas }] }), sin lo que no tenga forma. */
 export function leerCombinada(x: unknown): MarcaCombinada[] {
   const marcas = x && typeof x === "object" ? (x as { marcas?: unknown }).marcas : undefined;
   return (Array.isArray(marcas) ? marcas : []).flatMap((m): MarcaCombinada[] => {
-    const evaluadas = numeros(m?.evaluadas), terminadas = Array.isArray(m?.terminadas) && !m.terminadas.length ? [] : numeros(m?.terminadas);
-    return evaluadas && terminadas && typeof m.fecha === "string" && Number.isFinite(ms(m.fecha)) ? [{ fecha: m.fecha, evaluadas, terminadas, ...(m.sinCubre === true ? { sinCubre: true as const } : {}) }] : [];
+    const vacio = (x: unknown) => Array.isArray(x) && !x.length, optativas = numeros(m?.optativas), todas = numeros(m?.cubria);
+    const evaluadas = todas && vacio(m.evaluadas) ? [] : numeros(m?.evaluadas), cubria = todas && evaluadas?.every((n) => todas.includes(n)) && evaluadas.length < todas.length ? todas : null, terminadas = vacio(m?.terminadas) ? [] : numeros(m?.terminadas);
+    return evaluadas && terminadas && typeof m.fecha === "string" && Number.isFinite(ms(m.fecha)) ? [{ fecha: m.fecha, evaluadas, terminadas, ...(optativas ? { optativas } : {}), ...(cubria ? { cubria } : {}), ...(m.sinCubre === true ? { sinCubre: true as const } : {}) }] : [];
   });
 }
 
@@ -68,6 +82,20 @@ export function juntarCombinada(...listas: MarcaCombinada[][]): MarcaCombinada[]
   }
   return [...por.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, m]) => m);
 }
+
+/** Las que no se preguntan hoy: las de profundizar, salvo que lo sean todas las del tramo (clasesQueCuentan en tools/niveles.mjs). */
+const sinPreguntarHoy = (m: TramoConEvaluacion) => (soloProfundizar(m) ? [] : (m.profundizar ?? []));
+
+/**
+ * Qué se evaluó de lo que cubría una evaluación, si las de profundizar no se preguntaron. Lo dice la prueba que aprobó: el nivel de una
+ * clase puede haber cambiado después. Si no lo dice, no se preguntaron las de sinDato. Son optativas solo las que hoy el tramo no pide:
+ * si las pide, haber aprobado sin que se pregunten no lo conserva cuando se le suma algo.
+ */
+const loEvaluado = (m: TramoConEvaluacion, cubria: number[], aprobada: MarcaAprobada | undefined, sinDato: number[]): Pick<MarcaCombinada, "evaluadas" | "optativas" | "cubria"> => {
+  const midio = aprobada?.prueba?.midio, sin = ordenados(cubria.filter((n) => (midio && !midio.niveles ? false : midio?.clases ? !midio.clases.includes(n) : sinDato.includes(n))));
+  const optativas = sin.filter((n) => m.profundizar?.includes(n));
+  return { evaluadas: ordenados(cubria.filter((n) => !sin.includes(n))), ...(optativas.length ? { optativas } : {}), ...(sin.length ? { cubria: ordenados(cubria) } : {}) };
+};
 
 /**
  * La marca para guardar, si hoy aprobó la evaluación de una parte y terminó las demás clases que pide el tramo. Quien tiene una
@@ -86,7 +114,13 @@ export function marcaDeHoy(m: TramoConEvaluacion, leer: LeerClase, datos: DatosE
   // Sin una aprobación comprobada de esas clases, aprobó con intentos que cubrían menos o que no dicen qué cubrían.
   const suya = aprobacionQueVale(m.evaluacion, datos), sinCubre = !suya || !!suya.sinCubre;
   const fechas = [suya?.fecha ?? fechaDeAprobacion(m.evaluacion, datos) ?? undefined, ...hechas.map(({ e }) => Object.values(e!.fechas).sort().at(-1))].map(ms);
-  return { fecha: (fechas.every(Number.isFinite) ? new Date(Math.max(...fechas)) : ahora).toISOString(), evaluadas: ordenados(cubre), terminadas: ordenados(resto.map((c) => c.numero)), ...(sinCubre ? { sinCubre: true as const } : {}) };
+  return { fecha: (fechas.every(Number.isFinite) ? new Date(Math.max(...fechas)) : ahora).toISOString(), ...loEvaluado(m, cubre, suya, sinPreguntarHoy(m)), terminadas: ordenados(resto.map((c) => c.numero)), ...(sinCubre ? { sinCubre: true as const } : {}) };
+}
+
+/** La misma marca, con las clases que el tramo no pidió por ser para profundizar. null si no las hay. */
+function conOptativas(m: TramoConEvaluacion, x: MarcaCombinada): MarcaCombinada | null {
+  const optativas = ordenados((m.profundizar ?? []).filter((n) => !x.evaluadas.includes(n) && !x.terminadas.includes(n)));
+  return optativas.length ? { ...x, optativas } : null;
 }
 
 /**
@@ -112,11 +146,14 @@ function cumplio(m: TramoConEvaluacion, p: ProgramaHistorico, leer: LeerClase, d
     return pasos.length ? pasos.map((paso) => ms(e?.completos.includes(paso) ? e.fechas[paso] : undefined)) : [NaN];
   });
   if (!fechas.every(Number.isFinite)) return null;
-  return { fecha: new Date(Math.max(ms(aprobada.fecha), ...fechas)).toISOString(), evaluadas: ordenados(p.evaluadas), terminadas: ordenados(numerosDe) };
+  // Si su prueba dice que fue con niveles, pero no de qué clases, no se da por evaluada ninguna que hoy es para profundizar.
+  return { fecha: new Date(Math.max(ms(aprobada.fecha), ...fechas)).toISOString(), ...loEvaluado(m, p.evaluadas, aprobada, aprobada.prueba?.midio ? sinPreguntarHoy(m) : []), terminadas: ordenados(numerosDe) };
 }
 
-/** Si una marca es de lo que pedía un programa: esa evaluación, y por lo menos esas clases. */
-const esDe = (x: MarcaCombinada, p: ProgramaHistorico) => mismas(ordenados(p.evaluadas), x.evaluadas) && Object.keys(p.clases).every((n) => x.terminadas.includes(Number(n)));
+/** Si la evaluación de una marca es la de un programa. */
+const suEvaluacion = (x: MarcaCombinada, p: ProgramaHistorico) => mismas(ordenados(p.evaluadas), x.cubria ?? x.evaluadas);
+/** Si una marca es de lo que pedía un programa: esa evaluación, y por lo menos esas clases, terminadas o para profundizar. */
+const esDe = (x: MarcaCombinada, p: ProgramaHistorico) => suEvaluacion(x, p) && Object.keys(p.clases).every((n) => x.terminadas.includes(Number(n)) || !!x.optativas?.includes(Number(n)));
 const esDeAntes = (x: MarcaCombinada, p: ProgramaHistorico) => ms(x.fecha) < ms(p.hasta);
 
 /** Las marcas que se pueden recuperar: cumplió lo que se pedía, todo con fecha de antes del cambio. */
@@ -129,12 +166,16 @@ export function marcasRecuperadas(m: TramoConEvaluacion, leer: LeerClase, datos:
 
 /** Lo que se muestra: qué se evaluó, qué se terminó y qué cubre la evaluación de hoy. */
 export interface Combinada {
-  /** Vacío si no se sabe. */
+  /** Vacío si no se sabe, o si no se evaluó ninguna: entonces va cubria. */
   evaluadas: number[];
+  /** Las que cubría, si todas eran para profundizar y no se evaluó ninguna. */
+  cubria?: number[];
   terminadas: number[];
   ahora: number[];
   /** Cuándo cumplió lo que se pedía entonces. */
   fecha: string;
+  /** La evaluación es la de hoy, y entonces no preguntó por todas sus clases (MarcaCombinada.cubria): lo que se evaluó es lo que dice acá. */
+  deHoy?: true;
 }
 
 /** Las clases que cubre la evaluación de hoy. */
@@ -156,19 +197,35 @@ export function enSuspenso(m: TramoConEvaluacion, marcas: MarcaCombinada[], leer
 }
 
 /**
- * La marca que conserva el tramo, si la evaluación de hoy cubre más que la que aprobó. Tiene que ser de antes de que ese cambio
- * saliera publicado, y tener terminadas todas las clases que se pedían entonces: una de después es de una pestaña vieja, y a una de
- * antes le puede faltar una clase que se sumó. Si el cambio todavía no está en programas-historicos.json, no se sabe y vale.
+ * Si aprobó el tramo con los niveles prendidos y hoy pide alguna de las clases que entonces eran para profundizar, porque el camino los
+ * apagó o porque esa pasó a ser esencial. No dice que esas clases se hayan evaluado ni terminado. Si además pide una clase que entonces
+ * no estaba en el programa, y que la evaluación de hoy no cubre, esa falta y la marca no vale. De las que no están publicadas se sabe
+ * solo cuántas son.
+ */
+function pideLoOptativo(m: TramoConEvaluacion, x: MarcaCombinada, ahora: number[]): boolean {
+  const { piden, sinPublicar } = loQuePide(m), publicadas = new Set(m.clases.map((c) => c.numero)), pedidas = new Set(piden.map((c) => c.numero));
+  if (!x.optativas?.some((n) => !m.profundizar?.includes(n) && (publicadas.has(n) ? pedidas.has(n) : sinPublicar))) return false;
+  if (!m.evaluacion?.clases?.length) return true;
+  const conocidas = new Set([...(x.cubria ?? x.evaluadas), ...x.terminadas, ...x.optativas, ...ahora, ...(m.profundizar ?? [])]);
+  return piden.every((c) => conocidas.has(c.numero)) && m.clasesEnPrograma <= conocidas.size;
+}
+
+/**
+ * La marca que conserva el tramo, si la evaluación de hoy cubre más que la que aprobó, o si hoy pide lo que era para profundizar. Si
+ * cubre más, tiene que ser de antes de que ese cambio saliera publicado, y tener terminadas todas las clases que se pedían entonces: una
+ * de después es de una pestaña vieja, y a una de antes le puede faltar una clase que se sumó. Si el cambio todavía no está en
+ * programas-historicos.json, no se sabe y vale.
  */
 export function combinadaQueVale(m: TramoConEvaluacion, marcas: MarcaCombinada[]): Combinada | undefined {
   if (!usaEvaluacion(m.evaluacion)) return undefined;
   const ahora = cubreHoy(m, m.evaluacion);
   const vale = marcas.filter((x) => {
-    const suyos = (m.anteriores ?? []).filter((p) => mismas(ordenados(p.evaluadas), x.evaluadas));
-    return ahora.some((n) => !x.evaluadas.includes(n)) && (!suyos.length || suyos.some((p) => esDeAntes(x, p) && esDe(x, p)));
+    const cubreMas = ahora.some((n) => !(x.cubria ?? x.evaluadas).includes(n)), suyos = (m.anteriores ?? []).filter((p) => suEvaluacion(x, p));
+    if (cubreMas && suyos.length && !suyos.some((p) => esDeAntes(x, p) && esDe(x, p))) return false;
+    return cubreMas || pideLoOptativo(m, x, ahora);
   });
   const una = vale.sort((a, b) => Number(!!a.sinCubre) - Number(!!b.sinCubre) || b.evaluadas.length - a.evaluadas.length || ms(a.fecha) - ms(b.fecha))[0];
-  return una && { evaluadas: una.sinCubre ? [] : una.evaluadas, terminadas: una.terminadas, ahora, fecha: una.fecha };
+  return una && { evaluadas: una.sinCubre ? [] : una.evaluadas, ...(!una.evaluadas.length && !una.sinCubre ? { cubria: una.cubria } : {}), terminadas: una.terminadas, ahora, fecha: una.fecha, ...(una.cubria && mismas(una.cubria, ahora) ? { deHoy: true as const } : {}) };
 }
 
 /**
@@ -180,17 +237,22 @@ export const evaluoLoDeHoy = (r: ReglaEvaluacion, d: DatosEvaluacion): boolean =
   return !!suya && !suya.sinCubre && !faltaParaAprobar(r, d).length;
 };
 
-/** Lo que va después de qué se evaluó (evaluarte.tramo.historica): «Terminaste las clases 8 a 15, que esa evaluación no incluía. Después se amplió…». */
-export const textoCombinada = (t: T, c: Combinada): string => `${c.terminadas.length ? `${textoTramo(t, "evaluarte.tramo.terminadas", c.terminadas)} ` : ""}${textoTramo(t, "evaluarte.tramo.ampliada", c.ahora)}`;
+/**
+ * Lo que va después de qué se evaluó (evaluarte.tramo.historica): «Terminaste las clases 8 a 15, que esa evaluación no incluía. Después se amplió…».
+ * Si no se evaluó ninguna, empieza por las que cubría.
+ */
+export const textoCombinada = (t: T, c: Combinada): string => `${c.cubria ? `${textoTramo(t, "evaluarte.tramo.sinEvaluar", c.cubria)} ` : ""}${c.terminadas.length ? `${textoTramo(t, "evaluarte.tramo.terminadas", c.terminadas)} ` : ""}${c.ahora.some((n) => !c.evaluadas.includes(n)) ? textoTramo(t, "evaluarte.tramo.ampliada", c.ahora) : ""}`.trim();
 
-/** Las marcas de un tramo en este navegador. */
-export function combinadaLocal(camino: string, tramo: string): MarcaCombinada[] {
+const leerLocal = (clave: string): MarcaCombinada[] => {
   try {
-    return leerCombinada(JSON.parse(localStorage.getItem(claveCombinada(camino, tramo)) ?? "null"));
+    return leerCombinada(JSON.parse(localStorage.getItem(clave) ?? "null"));
   } catch {
     return [];
   }
-}
+};
+
+/** Las marcas de un tramo en este navegador, también las que dicen qué era para profundizar. */
+export const combinadaLocal = (camino: string, tramo: string): MarcaCombinada[] => [...leerLocal(claveCombinada(camino, tramo)), ...leerLocal(claveEsencial(camino, tramo)).filter((x) => x.optativas || x.cubria)];
 
 /**
  * Guarda el aprobado combinado de un tramo en un camino, si se cumplió hoy o si se puede recuperar. De una guardada solo cambia la
@@ -198,11 +260,17 @@ export function combinadaLocal(camino: string, tramo: string): MarcaCombinada[] 
  * Lo llaman la página de la clase, las dos de la evaluación, el camino y Mi avance.
  */
 export function guardarCombinada(camino: string, m: TramoConEvaluacion, leer: LeerClase, datos: DatosEvaluacion | undefined): void {
-  const hoy = marcaDeHoy(m, leer, datos), ya = combinadaLocal(camino, m.id);
-  const nuevas = [...(hoy ? [hoy] : []), ...marcasRecuperadas(m, leer, datos)].filter((x) => !ya.some((y) => de(x) === de(y) && ms(y.fecha) <= ms(x.fecha)));
+  const hoy = marcaDeHoy(m, leer, datos), deEsencial = hoy && (conOptativas(m, hoy) ?? (hoy.cubria && hoy));
+  const marcas = [...(hoy ? [hoy] : []), ...marcasRecuperadas(m, leer, datos)];
+  guardarEn(claveCombinada(camino, m.id), marcas.filter((x) => !x.cubria));
+  guardarEn(claveEsencial(camino, m.id), [...(deEsencial ? [deEsencial] : []), ...marcas.filter((x) => x.cubria && x !== hoy)]);
+}
+
+function guardarEn(clave: string, marcas: MarcaCombinada[]): void {
+  const ya = leerLocal(clave), nuevas = marcas.filter((x) => !ya.some((y) => de(x) === de(y) && ms(y.fecha) <= ms(x.fecha)));
   if (!nuevas.length) return;
   try {
-    localStorage.setItem(claveCombinada(camino, m.id), JSON.stringify({ marcas: juntarCombinada(ya, nuevas) }));
+    localStorage.setItem(clave, JSON.stringify({ marcas: juntarCombinada(ya, nuevas) }));
   } catch {
     // Sin localStorage la página anda igual, solo que no queda guardado.
   }

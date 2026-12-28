@@ -9,11 +9,12 @@ import { leerEstadoLocal } from "./avance";
 import { claveLocal } from "./local";
 import { combinadaLocal, combinadaQueVale, enSuspenso, evaluoLoDeHoy, guardarCombinada, textoCombinada, tramoAprobado } from "./combinada";
 import { guardarRecuperado, terminadoQueVale } from "./terminado";
-import { borradorLocal, listaDe, leerBorrador as comoBorrador, nuevoId, sinNada, VACIO, type Aparte, type Borrador } from "./borrador";
+import { borradorLocal, listaDe, leerBorrador as comoBorrador, midioDe, nuevoId, sinNada, VACIO, type Aparte, type Borrador } from "./borrador";
 import { datosDeLaPagina } from "./evaluacion-en-pagina";
+import { idConMedida } from "./medida";
 import { tPagina } from "./textos";
 import { varsPuntaje } from "./verdadero-falso";
-import { avisoDePrueba, consignaIncierta, idConConsigna, idConVersion, intentosDeHoy, datosDeHoy, marcasConVersiones, pasarCasillas, avisoDeHoy, versionDelBorrador, type Version } from "./versiones";
+import { avisoDePrueba, consignaIncierta, idConConsigna, idConVersion, intentosDeHoy, datosDeHoy, marcasConVersiones, pasarCasillas, avisoDeHoy, recortarLista, versionDelBorrador, type Version } from "./versiones";
 import { alcanceHistorico } from "../../../tools/alcance-historico.mjs";
 import { aprobadaAntes, aprobadaEntera, aprobadaHistorica, conAlcance, cubreDe, datosDe, evaluadasConHistorica, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, juntarMarcas, leerIntento, leerMarcas, nivelDeCriterio, recortarIntentos, sinAlcance, superaLaHistorica, textoTramo, usaEvaluacion, type AlcanceHistorico, type DatosEvaluacion, type Intento, type IntentoLista, type MarcaAprobada, type ReglaEvaluacion } from "./aprobacion";
 
@@ -22,7 +23,7 @@ export const claveEvaluacion = (ambito: string, materia: string, parte?: string)
 
 export type { Intento };
 
-/** Cuántos intentos de la lista guarda este navegador por materia. */
+/** Cuántos intentos de la lista guarda este navegador por materia, además de los que prueban un aprobado (recortarLista). */
 const INTENTOS_LISTA = 100;
 
 const leerJson = (clave: string): unknown => {
@@ -107,11 +108,11 @@ export function intentosListaLocales(ambito: string, materia: string): IntentoLi
   return Array.isArray(v?.intentos) ? v.intentos.map(leerIntento).filter((i): i is IntentoLista => i !== null) : [];
 }
 
-/** Suma intentos a los de este navegador, sin repetir ids. Devuelve si quedaron guardados. */
-export function guardarIntentosLocales(ambito: string, materia: string, nuevos: IntentoLista[]): boolean {
+/** Suma intentos a los de este navegador, sin repetir ids. Devuelve si quedaron guardados. regla: para no recortar los que prueban un aprobado. */
+export function guardarIntentosLocales(ambito: string, materia: string, nuevos: IntentoLista[], regla?: ReglaEvaluacion): boolean {
   const todos = new Map(intentosListaLocales(ambito, materia).map((i) => [i.id, i]));
   for (const i of nuevos) if (!todos.has(i.id)) todos.set(i.id, i);
-  const lista = [...todos.values()].sort((a, b) => a.fecha.localeCompare(b.fecha)).slice(-INTENTOS_LISTA);
+  const lista = recortarLista(regla, [...todos.values()].sort((a, b) => a.fecha.localeCompare(b.fecha)), INTENTOS_LISTA);
   escribir(claveEvaluacion(ambito, materia, "intentos"), { intentos: lista });
   const quedaron = new Set(intentosListaLocales(ambito, materia).map((i) => i.id));
   return nuevos.every((i) => quedaron.has(i.id));
@@ -127,9 +128,11 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
   const t = tPagina();
   const idioma = document.documentElement.lang || "es";
   const { ambito, materia, camino } = raiz.dataset as Record<string, string>;
-  const { regla, casos, criterios: titulos, tramos: caminos } = datosDeLaPagina<{
+  const { regla, casos, criterios: titulos, tramos: caminos, midio } = datosDeLaPagina<{
     casos: { id: string; preguntas: number; consigna?: string; de?: string }[];
     criterios: string[];
+    /** Qué mide hoy la lista (textoDeMedida). Falta si el tramo no tiene. */
+    midio?: string;
   }>(raiz);
   const fecha = (iso: string) => new Intl.DateTimeFormat(idioma, { dateStyle: "long" }).format(new Date(iso));
   const nombreCaso = (caso: string) => (caso === "practica" ? t("evaluarte.lista.practicaNombre") : t("evaluarte.lista.casoNombre", { caso }));
@@ -191,7 +194,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
   const borradorDeHoy = () => sinCasoViejo(borradorGuardado());
   let borrador = borradorDeHoy();
   // Quién es cada borrador, qué se vació y qué quedó aparte (borrador.ts).
-  const suyo = borradorLocal(claveBorrador, { anteriores: hoy ? p!.versiones.slice(0, -1).map((v) => ({ version: listaDe(claveDe(v.version)).version, pasar: (b) => aHoy(b, v) })) : [] });
+  const suyo = borradorLocal(claveBorrador, { midio, anteriores: hoy ? p!.versiones.slice(0, -1).map((v) => ({ version: listaDe(claveDe(v.version)).version, pasar: (b) => aHoy(b, v) })) : [] });
   let mostrarApartes = () => {};
   /** La huella con que se guarda lo escrito para un caso. */
   const consignaPara = (caso: string) => (borrador.consignas && (borrador.consignas[caso] ?? casos.find((c) => c.id === caso)?.consigna)) || undefined;
@@ -259,7 +262,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       if (ir) ir.textContent = t(repasar ? "evaluarte.vf.repasar" : "evaluarte.vf.ir");
     }
     const noSeSabe = `${t("evaluarte.regla.cuenta")} ${t("evaluarte.regla.sinAlcance")}`;
-    if (combinada) estado.textContent = !combinada.evaluadas.length ? noSeSabe : `${textoTramo(t, "evaluarte.tramo.historica", combinada.evaluadas)}. ${textoCombinada(t, combinada)}`;
+    if (combinada) estado.textContent = combinada.cubria ? `${t("evaluarte.regla.cuenta")} ${textoCombinada(t, combinada)}` : !combinada.evaluadas.length ? noSeSabe : `${textoTramo(t, "evaluarte.tramo.historica", combinada.evaluadas)}. ${textoCombinada(t, combinada)}`.trim();
     else if (historica) estado.textContent = historica.clases.length ? textoTramo(t, "evaluarte.tramo.historica", historica.clases) : sinAlcance({ sinCubre: true }, datos.avisoPrueba) ? noSeSabe : t("evaluarte.regla.cuenta");
     else if (porClases) estado.textContent = t("evaluarte.regla.porClases");
     else if (suspenso) estado.textContent = t("evaluarte.tramo.enSuspenso");
@@ -561,14 +564,15 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
         return;
       }
       const intento: IntentoLista = {
-        id: idConVersion(idConConsigna(nuevoId(), consignaPara(caso)), regla),
+        // Si una parte se escribió con otra evaluación, o no se sabe con cuál, el intento no dice qué midió.
+        id: idConVersion(idConConsigna(idConMedida(nuevoId(), midioDe(borrador) === midio ? midio : undefined), consignaPara(caso)), regla),
         caso,
         fecha: new Date().toISOString(),
         casillas: Object.fromEntries(marcadasAhora.map((c) => [c.dataset.casilla!, frases.get(c.dataset.casilla!)?.value.trim() ?? ""])),
         confianza: borrador.caso === caso ? borrador.confianza : [],
         ...(regla ? { cubre: cubreDe(regla) } : {}),
       };
-      if (!guardarIntentosLocales(ambito, materia, [intento])) {
+      if (!guardarIntentosLocales(ambito, materia, [intento], regla)) {
         // Cada letra se guarda sola: casi siempre lo escrito ya está a salvo. Si tampoco entró, hay que copiarlo.
         guardado.textContent = t(suyo.aSalvo(borrador) ? "evaluarte.lista.intentoNoGuardado.borradorGuardado" : "evaluarte.lista.intentoNoGuardado.borradorSinGuardar");
         return;

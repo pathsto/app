@@ -52,7 +52,7 @@ import { COMO_NOMBRAR, conAsistente, erroresConAsistente, erroresDeIds, erroresD
 import { avisosDeVerticales } from "./verticales.mjs";
 import { alcanceSinDecir, erroresDeBanco, erroresDeCobertura } from "./verdadero-falso.mjs";
 import { exigeClases } from "./alcance-historico.mjs";
-import { erroresDeCasos, erroresDeEsenciales, estructuraDeLista } from "./casos.mjs";
+import { erroresDeCasos, erroresDeEsenciales, erroresDeRevisiones, estructuraDeLista } from "./casos.mjs";
 import { revisarAmpliaciones } from "./ampliaciones.mjs";
 import { revisarTerminados } from "./tramo-terminado.mjs";
 import { revisarVersiones } from "./versiones.mjs";
@@ -477,6 +477,7 @@ function validarPlan(contentDir, repo, basesDisponibles, conLecciones, { niveles
       }
     }
     if (ev.esenciales && (lista !== null || !ev.lista)) for (const e of erroresDeEsenciales(ev.esenciales, lista)) errores.push(`${rutaMateria}: ${e}`);
+    if (ev.lista_revisiones && (lista !== null || !ev.lista)) for (const e of erroresDeRevisiones(ev.lista_revisiones, lista)) errores.push(`${rutaMateria}: ${e}`);
     if (ev.casos && textos.casos !== undefined && (lista !== null || !ev.lista)) {
       for (const e of erroresDeCasos(ev, textos.casos, lista)) errores.push(`${join(dir, ev.casos.archivo)}: ${e}`);
     }

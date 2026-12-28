@@ -5,6 +5,8 @@
 // Después, el tramo común cambia: la clase para profundizar pasa a esencial, se suman otras, una evaluación o varias cosas. El tramo
 // sigue aprobado y se avisa qué cambió, con los niveles prendidos y apagados. La evaluación no se da por hecha. Y con el cambio anotado
 // en tramos-terminados.json, lo recupera quien lo terminó antes sin que quedara guardado. Lo guardado por una pestaña vieja se conserva.
+// Y un tramo con la evaluación de solo algunas clases, aprobado con los niveles prendidos, sigue aprobado al apagarlos, aunque vuelva a pedir
+// la clase que era para profundizar. Cada intento guarda qué midió (docs/evaluacion.md), y el que no lo dice queda sin dato.
 // No es un .test.mjs porque arma el sitio, y dos armados a la vez se pisan.
 // Uso: node tools/probar-activacion.mjs [carpeta con las versiones ya armadas] [motor]
 import assert from "node:assert/strict";
@@ -28,6 +30,9 @@ const OBJETIVO = { es: "Con las clases esenciales: leer un aviso y decir qué di
 
 /** Los niveles del tramo común en cada versión del sitio. Una clase con «sin publicar» está en el plan y no tiene carpeta. */
 const E = "esencial", P = "profundizar", ANTES = [E, E, P];
+/** Una evaluación de la 1 y la 2, con el segundo criterio en su segunda revisión, en la lista y en la prueba. */
+const { verdadero_falso: PRUEBA } = leerJson(join(tools, "ejemplo-base/materias/leer/materia.json")).evaluacion;
+const PARCIAL = { clases: [1, 2], lista_revisiones: { 2: 2 }, verdadero_falso: { ...PRUEBA, criterios: PRUEBA.criterios.map((c, i) => (i ? { ...c, revision: 2 } : c)) } };
 const VERSIONES = {
   con: { comun: ANTES, prendido: true },
   sin: { comun: ANTES },
@@ -44,6 +49,8 @@ const VERSIONES = {
   "evaluacion-sin": { comun: ANTES, evaluacion: {} },
   "evaluacion-clase-con": { comun: [E, E, P, E], prendido: true, evaluacion: {} },
   "evaluacion-algunas-con": { comun: [E, E, P, E], prendido: true, evaluacion: { clases: [1, 2] } },
+  "parcial-con": { comun: [E, E, P, E, `${P} sin publicar`], prendido: true, evaluacion: PARCIAL },
+  "parcial-sin": { comun: [E, E, P, E, `${P} sin publicar`], evaluacion: PARCIAL },
   // Como «evaluacion-clase-con», con el cambio anotado en tramos-terminados.json.
   "registrada-con": { comun: [E, E, P, E], prendido: true, evaluacion: {}, registrada: "varias" },
   // Antes pedía una sola clase.
@@ -142,7 +149,7 @@ try {
 
 async function probar(navegador, base, pre, width, caso) {
   const en = pre === "/en", errores = [], atender = apiFalsa(base);
-  const MARCA = "gufa:prendido:comun/terminado", AMBITO = leerAmbito();
+  const MARCA = "gufa:prendido:comun/terminado", AMBITO = leerAmbito(), EVALUACION = `gufa:${AMBITO}:comun/evaluacion`;
   const abrir = async () => {
     const contexto = await navegador.newContext({ viewport: { width, height: 800 }, acceptDownloads: true });
     await contexto.route("**/*", atender);
@@ -321,7 +328,6 @@ async function probar(navegador, base, pre, width, caso) {
   await rendir(D, false);
   await cambio(D, "evaluacion-con", AVISOS.evaluacion, [], CON);
   await evaluarte(D, "opcional");
-  const EVALUACION = `gufa:${AMBITO}:comun/evaluacion`;
   assert.equal((await guardado(D))[`${EVALUACION}:aprobada`], undefined, `${caso}: no la pasó`);
   // La pasa: sale el aviso. Si queda una clase nueva, vuelve al de las clases.
   await ir(D, "prendido/tramos/comun/evaluarte/");
@@ -518,9 +524,140 @@ async function probar(navegador, base, pre, width, caso) {
   for (const ruta of ["prendido/", "prendido/tramos/comun/evaluarte/"]) await ir(otra, ruta);
   assert.deepEqual([await estadoDe(otra), await marca(otra)], [[false, false], null], `${caso}: sin la marca, no se recupera`);
   await V.context().close();
-  assert.deepEqual(errores, [], caso);
   for (const p of [A, B, C]) await p.context().close();
+  await alApagar();
+  assert.deepEqual(errores, [], caso);
   console.log(`ok ${caso} (prender y apagar los niveles)`);
+
+  /** Aprueba con los niveles prendidos un tramo con la evaluación de solo algunas clases, los apaga y los vuelve a prender. */
+  async function alApagar() {
+    const EVALUARTE = "prendido/tramos/comun/evaluarte/", INTENTOS = `${EVALUACION}:intentos`, BORRADOR = `${EVALUACION}:borrador`, ESENCIAL = "gufa:prendido:comun/esencial";
+    const leer = async (page, k) => JSON.parse((await guardado(page))[k] ?? "null");
+    const abrirLista = async (page) => {
+      await ir(page, EVALUARTE);
+      await page.locator("#lista-guardar").waitFor({ state: "attached" });
+    };
+    const escribir = async (page, cuales) => { for (const i of cuales) await page.locator("textarea[data-frase]").nth(i).fill("porque sí"); };
+    /** Elige el caso, guarda el intento y lo pasa a hace unos días: el caso y su variante van en días distintos. */
+    const guardar = async (page, id, dias) => {
+      await page.locator("#lista-caso").selectOption(id);
+      await page.locator("#lista-guardar").click();
+      await page.locator("#lista-resultado").waitFor({ state: "visible" });
+      return page.evaluate(([k, dias]) => {
+        const x = JSON.parse(localStorage.getItem(k)), ultimo = x.intentos.at(-1);
+        ultimo.fecha = new Date(Date.now() - dias * 86_400_000).toISOString();
+        localStorage.setItem(k, JSON.stringify(x));
+        return ultimo.id;
+      }, [INTENTOS, dias]);
+    };
+    const queda = async (page, que, comun, sigue, nota = 0) => {
+      await ir(page, "mi-avance/");
+      await page.waitForFunction(() => !document.querySelector(".gufa-cuadro.cargando"));
+      for (const [id, clase] of [["comun", comun], ["sigue", sigue]]) assert.ok((await page.locator(`#carrera-prendido .gufa-cuadro[data-id="${id}"]`).getAttribute("class")).split(" ").includes(clase), `${caso}: ${que}: ${id}`);
+      assert.ok(await page.locator('#carrera-apagado .gufa-cuadro[data-id="sigue"]').evaluate((x) => x.classList.contains("bloqueada")), `${caso}: ${que}: el otro camino no gana nada`);
+      const textos = [await page.locator('#carrera-prendido .gufa-avance-lista li[data-id="comun"] [data-estado]').textContent()];
+      await ir(page, "prendido/");
+      assert.equal(await page.locator('[data-tramo="comun"] .gufa-camino-tramo-hecho').isVisible(), comun === "aprobada", `${caso}: ${que}: el camino`);
+      await ir(page, EVALUARTE);
+      await page.locator("#evaluarte-estado").waitFor({ state: "visible" });
+      assert.equal(await page.locator("#evaluarte-estado").evaluate((x) => x.classList.contains("ok")), true, `${caso}: ${que}: la evaluación, aprobada`);
+      // A quien conserva el tramo no se le dice que aprobar la evaluación no lo aprueba.
+      assert.equal(await page.locator("#regla .gufa-tramo:visible").count(), nota, `${caso}: ${que}: la nota del tramo`);
+      return [...textos, await page.locator("#evaluarte-estado").textContent()];
+    };
+    const G = await abrir();
+    await version(G, "parcial-con");
+    await abrirLista(G);
+    await escribir(G, [0, 1, 3, 4]);
+    const ids = [await guardar(G, "A", 5)];
+    await abrirLista(G);
+    await escribir(G, [0, 1, 3, 4]);
+    ids.push(await guardar(G, "A2", 3));
+    for (const id of ids) assert.match(id, /~ms1-2r1\.2(~c[0-9a-f]{8})?$/, `${caso}: qué midió la lista: ${id}`);
+    await rendir(G, true);
+    const midio = { niveles: true, clases: [1, 2], criterios: { "vf-dice": 1, "vf-ver": 2 } };
+    assert.deepEqual((await leer(G, EVALUACION)).intentos.map((i) => i.midio), [midio], `${caso}: qué midió la prueba`);
+    assert.equal(await leer(G, ESENCIAL), null, `${caso}: le falta la 4`);
+    await pasos(G, "04");
+    const conNiveles = await queda(G, "con niveles", "aprobada", "disponible", 1);
+    const { marcas } = await leer(G, ESENCIAL);
+    assert.deepEqual(marcas.map(({ fecha: _, ...m }) => m), [{ evaluadas: [1, 2], terminadas: [4], optativas: [3, 5] }], `${caso}: la marca`);
+    const antes = await guardado(G);
+    await version(G, "parcial-sin");
+    const sinNiveles = await queda(G, "apagados", "aprobada", "disponible");
+    // No dice que haya hecho ni que se hayan evaluado la 3 y la 5, que no está publicada.
+    for (const texto of sinNiveles) assert.doesNotMatch(texto, /\b[35]\b|1 (a|to) [45]/, `${caso}: ${texto}`);
+    assert.deepEqual(await guardado(G), antes, `${caso}: apagar no toca nada`);
+    await version(G, "parcial-con");
+    assert.deepEqual(await queda(G, "prendidos otra vez", "aprobada", "disponible", 1), conNiveles);
+    assert.deepEqual(await guardado(G), antes, `${caso}: prender tampoco`);
+
+    // Otro dispositivo, con los niveles ya apagados: con el archivo y con la llave. Y uno que tenía lo suyo de antes y lo junta tarde.
+    await version(G, "parcial-sin");
+    await ir(G, "mi-avance/");
+    const bajada = G.waitForEvent("download");
+    await G.locator("[data-bajar]").click();
+    const buffer = readFileSync(await (await bajada).path());
+    const H = await abrir();
+    await version(H, "parcial-sin");
+    await ir(H, "mi-avance/");
+    await Promise.all([H.waitForEvent("load"), H.locator("[data-subir]").setInputFiles({ name: "avance.json", mimeType: "application/json", buffer })]);
+    assert.deepEqual((await leer(H, ESENCIAL)).marcas, marcas, `${caso}: con el archivo`);
+    await queda(H, "restaurado", "aprobada", "disponible");
+    await H.context().close();
+    await ir(G, "mi-avance/");
+    await G.locator("[data-crear]").click();
+    await G.locator("[data-a-la-vista]").waitFor({ state: "visible" });
+    const link = await G.locator("[data-link]").inputValue();
+
+    // Lo mismo, hecho sin los niveles y con intentos de antes, que no dicen qué midieron: no se completa nada, y la 3 falta.
+    const N = await abrir();
+    await version(N, "parcial-sin");
+    await ir(N, "mi-avance/");
+    const deAntes = { intentos: (await leer(G, INTENTOS)).intentos.map((i) => ({ ...i, id: i.id.replace(/~m.*$/, "") })) }, prueba = { intentos: (await leer(G, EVALUACION)).intentos.map(({ midio: _, ...i }) => i) };
+    await N.evaluate((xs) => { for (const [k, v] of xs) localStorage.setItem(k, JSON.stringify(v)); }, [[INTENTOS, deAntes], [EVALUACION, prueba]]);
+    await pasos(N, "04");
+    await queda(N, "sin marca", "en-curso", "bloqueada", 1);
+    assert.deepEqual([await leer(N, ESENCIAL), await leer(N, INTENTOS), await leer(N, EVALUACION)], [null, deAntes, prueba], `${caso}: de los intentos de antes no se deduce nada`);
+    await ir(N, "mi-avance/");
+    await N.locator("#recuperar-link").fill(link);
+    await Promise.all([N.waitForEvent("load"), N.locator("#recuperar-link").press("Enter")]);
+    await queda(N, "sincronizado tarde", "aprobada", "disponible");
+    assert.deepEqual((await leer(N, ESENCIAL)).marcas, marcas, `${caso}: con la llave`);
+
+    // Borradores: el que se empieza y se termina con la misma evaluación lo dice; el que se siguió con otra, o viene de antes, no.
+    const Q = await abrir();
+    const conBorrador = async (que, empieza, termina, espera, entre) => {
+      await version(Q, empieza);
+      await abrirLista(Q);
+      await escribir(Q, [0]);
+      assert.ok((await leer(Q, BORRADOR)).frases, `${caso}: ${que}`);
+      if (entre) await Q.evaluate(entre, BORRADOR);
+      await version(Q, termina);
+      await abrirLista(Q);
+      await escribir(Q, [1]);
+      assert.match(await guardar(Q, "A", 1), espera, `${caso}: ${que}`);
+    };
+    const SIN_DATO = /^[^~]+(~c[0-9a-f]{8})?$/;
+    await conBorrador("apagados", "parcial-sin", "parcial-sin", /^[^~]+~mn1-2r1\.2(~c[0-9a-f]{8})?$/);
+    await conBorrador("empezado apagado y terminado prendido", "parcial-sin", "parcial-con", SIN_DATO);
+    await conBorrador("empezado prendido y terminado apagado", "parcial-con", "parcial-sin", SIN_DATO);
+    await conBorrador("de antes", "parcial-con", "parcial-con", SIN_DATO, (k) => { const { midio: _, ...b } = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(b)); });
+    await conBorrador("prendidos", "parcial-con", "parcial-con", /^[^~]+~ms1-2r1\.2(~c[0-9a-f]{8})?$/);
+    // Un respaldo de antes de que existiera el dato: restaurarlo y seguirlo no lo da por escrito con la evaluación de hoy.
+    await abrirLista(Q);
+    await escribir(Q, [0]);
+    const { midio: _, ...viejo } = await leer(Q, BORRADOR);
+    await Q.locator("#lista-vaciar").click();
+    await ir(Q, "mi-avance/");
+    const respaldo = Buffer.from(JSON.stringify({ formato: "pathsto-avance", version: 1, armado: new Date().toISOString(), avance: { [BORRADOR]: JSON.stringify(viejo) } }));
+    await Promise.all([Q.waitForEvent("load"), Q.locator("[data-subir]").setInputFiles({ name: "avance.json", mimeType: "application/json", buffer: respaldo })]);
+    assert.deepEqual((await leer(Q, BORRADOR)).frases, viejo.frases, `${caso}: restaurado`);
+    await abrirLista(Q);
+    await escribir(Q, [1]);
+    assert.match(await guardar(Q, "A", 1), SIN_DATO, `${caso}: restaurado de antes`);
+    for (const p of [G, N, Q]) await p.context().close();
+  }
 }
 
 /** Con qué id se guarda el avance del tramo común: el de la base de ejemplo. */

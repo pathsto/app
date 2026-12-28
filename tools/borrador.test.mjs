@@ -3,7 +3,7 @@
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { borradorLocal, esAparte, esCopia, leerBorrador, restaurarBorradores, sinNada, VACIO } from "../site/src/lib/borrador.ts";
+import { borradorLocal, esAparte, esCopia, leerBorrador, midioDe, restaurarBorradores, sinNada, VACIO } from "../site/src/lib/borrador.ts";
 import { avanceDe, firma, juntar, juntarArchivo } from "../site/src/lib/llevar.ts";
 
 const BASE = "gufa:c:t/evaluacion", K = `${BASE}:borrador`;
@@ -1367,4 +1367,143 @@ test("al seguir un borrador sin id, lo de antes queda resuelto en el nuevo, y si
     assert.deepEqual([JSON.parse(m.get(K)).frases[1], JSON.parse(m.get(K)).id], ["de antes, y sigue", nuevo.id]);
     assert.deepEqual([...m].filter(([k]) => k.includes(":resuelto:")).map(([, v]) => JSON.parse(v).en), entra ? [nuevo.id] : []);
   }
+});
+
+const HOY = "s1-3r1.1", OTRA = "n1-5r1.2";
+const midio = (d) => midioDe(d.lista);
+
+test("qué medía la evaluación: solo si todo se escribió con la misma", () => {
+  const d = dispositivo(K, {}, { midio: HOY });
+  assert.equal(midio(d), undefined, "sin nada escrito");
+  d.escribe("uno");
+  d.escribe("dos");
+  assert.equal(midio(d), HOY);
+  // Otra pestaña con la misma evaluación, y otra con una distinta.
+  const m = d.m, guardado = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k), claves: () => [...m.keys()] };
+  const igual = borradorLocal(K, { guardado, midio: HOY }), distinta = borradorLocal(K, { guardado, midio: OTRA }), vieja = borradorLocal(K, { guardado });
+  const seguir = (p, texto) => { p.leido(); p.editar({ ...d.lista, frases: { 1: texto } }); };
+  seguir(igual, "tres");
+  assert.equal(midio(d), HOY);
+  const antes = m.get(K);
+  seguir(vieja, "cuatro");
+  assert.equal(midio(d), undefined, "una página que no lo dice");
+  m.set(K, antes);
+  seguir(distinta, "cuatro");
+  assert.equal(midio(d), undefined, "mezclado");
+  seguir(igual, "cinco");
+  assert.equal(midio(d), undefined, "y no vuelve a saberse por seguir");
+});
+
+test("lo escrito sin decir qué medía queda sin dato, y lo que se empieza de cero lo dice", () => {
+  // De una versión de antes, con id y sin él.
+  const viejoConId = dispositivo();
+  viejoConId.escribe("antes");
+  for (const guardado of [viejoConId.m.get(K), JSON.stringify(con("antes"))]) {
+    const d = dispositivo(K, { [K]: guardado }, { midio: HOY });
+    assert.equal(midio(d), undefined);
+    d.escribe("sigue");
+    assert.equal(midio(d), undefined, "seguirlo no alcanza");
+    d.vacia();
+    d.escribe("de cero");
+    assert.equal(midio(d), HOY);
+  }
+  // Un sitio de antes que lo reescribe sin los campos que no conoce.
+  const d = dispositivo(K, {}, { midio: HOY });
+  d.escribe("uno");
+  d.m.set(K, JSON.stringify(con("reescrito")));
+  d.escribe("sigue");
+  assert.equal(midio(d), undefined);
+});
+
+test("borrar todo a mano y escribir otra vez es empezar con la evaluación de hoy", () => {
+  const d = dispositivo(K, { [K]: JSON.stringify(con("antes")) }, { midio: HOY });
+  d.escribe("sigue");
+  const p = borradorLocal(K, { guardado: { getItem: (k) => d.m.get(k) ?? null, setItem: (k, v) => void d.m.set(k, v), removeItem: (k) => void d.m.delete(k), claves: () => [...d.m.keys()] }, midio: HOY });
+  p.leido();
+  p.editar({ ...d.lista, marcadas: [], frases: {} });
+  p.leido();
+  p.editar({ ...d.lista, marcadas: [1], frases: { 1: "nuevo" } });
+  assert.equal(midio(d), HOY);
+});
+
+test("qué medía viaja con el borrador, y lo de otra versión de la lista queda sin dato", () => {
+  const n = nube(), a = dispositivo(K, {}, { midio: HOY }), b = dispositivo(K, {}, { midio: HOY }), c = dispositivo(K, {}, { midio: OTRA });
+  a.escribe("uno");
+  a.sincroniza(n);
+  for (const [d, queda] of [[b, HOY], [c, undefined]]) {
+    d.sincroniza(n);
+    d.escribe("sigue");
+    assert.equal(midio(d), queda);
+  }
+  // Restaurado de un archivo, con otro id.
+  const r = dispositivo(K, {}, { midio: HOY }), junto = {};
+  restaurarBorradores(junto, { [K]: a.m.get(K) });
+  r.m.set(K, junto[K]);
+  assert.equal(midio(r), HOY);
+  r.escribe("sigue");
+  assert.equal(midio(r), HOY);
+});
+
+test("restaurar o recuperar lo que no decía qué medía, y seguirlo, queda sin dato; si lo decía, se conserva", () => {
+  const APARTE = "gufa:c:t/evaluacion:aparte::zz", conId = (texto, mas) => con(texto, { id: `q-${texto}`, ediciones: { p: 3 }, vio: [], ...mas });
+  const sinDato = { "sin id": con("antes"), "con id": conId("antes") }, conDato = { "con id": conId("antes", { midio: { p: HOY } }) };
+  for (const [casos, queda] of [[sinDato, undefined], [conDato, HOY]]) for (const [dice, viejo] of Object.entries(casos)) {
+    const sigue = (d, que) => { d.escribe("sigue"); assert.equal(midio(d), queda, `${dice}: ${que}`); };
+    // De un respaldo.
+    const junto = {};
+    restaurarBorradores(junto, { [K]: JSON.stringify(viejo) });
+    sigue(dispositivo(K, junto, { midio: HOY }), "restaurado");
+    // De lo que quedó aparte.
+    const d = dispositivo(K, { [APARTE]: JSON.stringify({ de: "otro", borrador: viejo }) }, { midio: HOY });
+    d.recupera();
+    sigue(d, "recuperado");
+    // Lo que estaba en la lista queda aparte al recuperar otra cosa, y después se vuelve.
+    const v = dispositivo(K, { [K]: JSON.stringify(viejo), [APARTE]: JSON.stringify({ de: "otro", borrador: conId("otra", { midio: { p: OTRA } }) }) }, { midio: HOY });
+    v.recupera();
+    assert.equal(v.texto, "otra");
+    v.recupera();
+    assert.equal(v.texto, "antes");
+    sigue(v, "ida y vuelta");
+  }
+  // Si lo restauró un sitio de antes, tiene id y ninguna edición, y no dice nada.
+  const d = dispositivo(K, { [K]: JSON.stringify(con("antes", { id: "f1", ediciones: {}, vio: [] })) }, { midio: HOY });
+  d.escribe("sigue");
+  assert.equal(midio(d), undefined);
+});
+
+test("un sitio de antes que restaura o recupera un borrador mezclado no lo deja como si se hubiera medido todo hoy", () => {
+  // Le pone otro id, le vacía las ediciones y conserva midio tal cual. p: la página nueva; vieja: la que no lo anotó.
+  const mezclado = con("mezclado", { id: "q", ediciones: { p: 1, vieja: 2 }, vio: [], midio: { p: HOY } }), entero = con("entero", { id: "q", ediciones: { p: 1 }, vio: [], midio: { p: HOY } });
+  assert.deepEqual([mezclado, entero].map((b) => midioDe(leerBorrador(b))), [undefined, HOY]);
+  // El mismo, si la nueva ya lo había restaurado: lo de antes va con su id.
+  const junto = {};
+  restaurarBorradores(junto, { [K]: JSON.stringify(entero) });
+  const restaurado = JSON.parse(junto[K]);
+  assert.deepEqual([restaurado.midio, midioDe(leerBorrador(restaurado))], [{ [restaurado.id]: HOY }, HOY]);
+  for (const b of [mezclado, { ...restaurado, ediciones: { vieja: 2 } }]) {
+    const d = dispositivo(K, { [K]: JSON.stringify({ ...b, id: "de-la-vieja", ediciones: {} }) }, { midio: HOY });
+    assert.equal(midio(d), undefined);
+    d.escribe("sigue");
+    assert.equal(midio(d), undefined, "seguirlo no alcanza");
+    d.vacia();
+    d.escribe("de cero");
+    assert.equal(midio(d), HOY);
+  }
+});
+
+test("seguir lo de una versión anterior de la lista queda sin dato, aunque midiera lo mismo", () => {
+  const d = dispositivo(K, {}, { midio: HOY });
+  d.escribe("en la 1");
+  assert.equal(midio(d), HOY);
+  const { m } = d, guardado = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k), claves: () => [...m.keys()] };
+  const nueva = borradorLocal(K2, { guardado, midio: HOY, anteriores: [{ version: "", pasar: sinQuien }] });
+  nueva.editar({ ...sinQuien(d.lista), frases: { 1: "en la 2" } });
+  assert.equal(midioDe(leerBorrador(JSON.parse(m.get(K2)))), undefined);
+});
+
+test("qué medía no es parte del contenido: dos copias iguales son la misma", () => {
+  const n = nube(), a = dispositivo(K, { [K]: JSON.stringify(con("x", { midio: { p: HOY } })) }), b = dispositivo(K, { [K]: JSON.stringify(con("x")) });
+  a.vacia();
+  calma(n, a, b);
+  assert.deepEqual([b.texto, b.aparte], ["", []]);
 });

@@ -782,6 +782,10 @@
         "one": "Terminaste la clase {clases}, que esa evaluación no incluía.",
         "other": "Terminaste las clases {clases}, que esa evaluación no incluía."
       },
+      "sinEvaluar": {
+        "one": "La evaluación que hiciste era sobre la clase {clases}. Esa clase era para profundizar, así que no cuenta como evaluada.",
+        "other": "La evaluación que hiciste era sobre las clases {clases}. Esas clases eran para profundizar, así que no cuentan como evaluadas."
+      },
       "ampliada": {
         "one": "Después se amplió y ahora cubre la clase {clases}: hacer la nueva es opcional para vos, y si no la aprobás no perdés lo que ya tenés.",
         "other": "Después se amplió y ahora cubre las clases {clases}: hacer la nueva es opcional para vos, y si no la aprobás no perdés lo que ya tenés."

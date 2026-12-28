@@ -783,6 +783,9 @@ for (const [nombre, romper, esperado] of [
   ["un caso sin preguntas", (dir) => editarTexto(dir, `${evaluacion}/casos.md`, (t) => t.replace(/^\d\. \*\*(Lo que dice|Verificar)\.\*\* .*\n/gm, (l, _, i) => (i > t.indexOf("## Caso A2") ? "" : l))), /casos\.md: el caso A2 no tiene preguntas numeradas/],
   ["casos sin lista", enMateriaBase((m) => { delete m.evaluacion.lista; delete m.evaluacion.esenciales; }), /casos\.md: los casos se cotejan con la lista, y la evaluación no tiene lista$/],
   ["un criterio esencial que la lista no tiene", enMateriaBase((m) => { m.evaluacion.esenciales = [1, 3]; }), /el criterio esencial 3 no existe: la lista tiene 2 criterio\(s\) con casillas$/],
+  ["una revisión de un criterio que la lista no tiene", enMateriaBase((m) => { m.evaluacion.lista_revisiones = { 3: 2 }; }), /lista_revisiones nombra el criterio 3, que no existe: la lista tiene 2 criterio\(s\) con casillas$/],
+  ["una revisión que no es un número desde 1", enMateriaBase((m) => { m.evaluacion.lista_revisiones = { 1: 0 }; }), /evaluacion\/lista_revisiones\/1: must be >= 1/],
+  ["una revisión de un criterio sin número", enMateriaBase((m) => { m.evaluacion.lista_revisiones = { "vf-a": 2 }; }), /evaluacion\/lista_revisiones: must NOT have additional properties/],
   ["criterios esenciales repetidos", enMateriaBase((m) => { m.evaluacion.esenciales = [1, 1]; }), /evaluacion\/esenciales: must NOT have duplicate items/],
 ]) {
   test(`rechaza ${nombre}`, () => {

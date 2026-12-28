@@ -737,7 +737,8 @@
         "one": "It stays saved so you can look back at it, until you use “Clear the checklist”, which deletes it too. If you do a new case, write another one using that case’s facts.",
         "other": "They stay saved so you can look back at them, until you use “Clear the checklist”, which deletes them too. If you do a new case, write new ones using that case’s facts."
       },
-      "consignaIncierta": "This case has changed, and there’s no record of which version you solved: your answers may be from the earlier one."
+      "consignaIncierta": "This case has changed, and there’s no record of which version you solved: your answers may be from the earlier one.",
+      "consignaDistinta": "This case has changed: your attempt is from a different version than the current one. The change doesn't affect your result."
     },
     "vf": {
       "version": {
@@ -1214,6 +1215,10 @@
       "casoFecha": "case {caso} ({fecha})",
       "casoUltimo": "Case {caso}, {fecha}: {nivel}.",
       "consignaIncierta": "Case {caso}. This case has changed, and there’s no record of which version you solved: your answers may be from the earlier one.",
+      "consignaDistinta": {
+        "one": "Case {caso} ({fechas}). This case has changed: your attempt is from a different version than the current one. The change doesn't affect your result.",
+        "other": "Case {caso} ({fechas}). This case has changed: your attempts are from a different version than the current one. The change doesn't affect your results."
+      },
       "enRepaso": "to review on {fecha}",
       "declarado": "you reported the tests passed on {fecha}",
       "noDeclarado": "you haven't reported the tests passed yet",

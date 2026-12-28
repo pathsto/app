@@ -84,3 +84,16 @@ export function crearTraductor(idioma: string, dic: Arbol, respaldo: Arbol = {})
 
 /** "a, b y c" en el idioma: Intl.ListFormat. */
 export const enLista = (idioma: string, items: string[]) => new Intl.ListFormat(idioma, { type: "conjunction" }).format(items);
+
+/**
+ * Varias fechas ISO en una lista, en orden, cada día una vez y sin repetir el mes ni el año si son los mismos: «20 y 22 de diciembre de
+ * 2026», «30 de noviembre y 2 de diciembre de 2026», «30 de diciembre de 2026 y 2 de enero de 2027».
+ */
+export function fechasJuntas(idioma: string, fechas: string[]): string {
+  const larga = new Intl.DateTimeFormat(idioma, { dateStyle: "long" }), corta = new Intl.DateTimeFormat(idioma, { day: "numeric", month: "long" });
+  const dias = [...new Map(fechas.map((f) => new Date(f)).sort((a, b) => a.getTime() - b.getTime()).map((d) => [larga.format(d), d])).values()];
+  const iguales = (parte: (d: Date) => number) => new Set(dias.map(parte)).size === 1;
+  if (!iguales((d) => d.getFullYear())) return enLista(idioma, dias.map((d) => larga.format(d)));
+  if (!iguales((d) => d.getMonth())) return enLista(idioma, dias.map((d, i) => (i < dias.length - 1 ? corta : larga).format(d)));
+  return larga.formatToParts(dias[0]).map((p) => (p.type === "day" ? enLista(idioma, dias.map((d) => String(d.getDate()))) : p.value)).join("");
+}

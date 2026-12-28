@@ -774,14 +774,23 @@ export function casosDeMateria(m: Materia, idioma = original()): { bloques: Bloq
 /** Los números de los desafíos con pruebas de una materia (los que tienen carpeta). */
 export const numerosDeDesafios = (m: Materia) => conPruebas(m).map((d) => d.numero);
 
+/** La huella de hoy de los casos con consigna_incierta: la del original, la misma en todos los idiomas. */
+function consignasMarcadas(m: Materia): Record<string, string> | undefined {
+  const casos = m.evaluacion?.casos, marcados = casos?.pares.flatMap((p) => p.consigna_incierta ?? []) ?? [];
+  if (!casos || !marcados.length) return undefined;
+  const partes: any[] = partesDeCasos(leerMd(dirEvaluacion(m), casos.archivo, original()).texto, casos.pares.flatMap((p) => [p.caso, p.variante]));
+  return Object.fromEntries(partes.filter((b) => b.tipo === "caso" && marcados.includes(b.id)).map((b) => [b.id, huellaDeCaso(b)]));
+}
+
 /** Lo que pide la materia para darla por aprobada para vos (ver aprobacion.ts). undefined si no tiene evaluación. */
 export function reglaEvaluacion(m: Materia): ReglaEvaluacion | undefined {
   const ev = m.evaluacion;
   if (!ev) return undefined;
-  const { criterios, esenciales } = estructuraEvaluacion(m);
+  const { criterios, esenciales } = estructuraEvaluacion(m), consignas = consignasMarcadas(m);
   return {
     verdaderoFalso: !!ev.verdadero_falso,
     pares: ev.casos?.pares ?? [],
+    ...(consignas ? { consignas } : {}),
     criterios: criterios.map(({ logrado, destacado }) => ({ logrado, destacado })),
     esenciales,
     ...(tramoDe(m) ? { clases: tramoDe(m) } : { todas: m.clases.map((c) => c.numero) }),

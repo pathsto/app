@@ -1048,7 +1048,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   import { iniciarLlevar } from "../../lib/llevar-pagina";
   import { actividad, avanceDeCarrera, contar, soloProfundizar, textoDisponible, type MateriaDelPlan, type AvanceMateria, type DiaActividad } from "../../lib/avance";
   import { avisoCorto, avisoLargo, sinAviso } from "../../lib/programa-anterior";
-  import { avisoDeHoy, consignaIncierta, intentosDeHoy } from "../../lib/versiones";
+  import { avisoDeHoy, consignaDistinta, consignaIncierta, intentosDeHoy } from "../../lib/versiones";
   import { combinadaLocal, enSuspenso, guardarCombinada, textoCombinada } from "../../lib/combinada";
   import { guardarRecuperado, guardarTerminado, terminadoQueVale } from "../../lib/terminado";
   import { estadoLocal, evaluacionesLocales, fechasLocales, pasosLocales, traerDatos } from "../../lib/avance-cliente";
@@ -1057,7 +1057,7 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   import { textoEstadoTramo } from "../../lib/estado-tramo";
   import { ocultas } from "../../lib/niveles";
   import { tPagina } from "../../lib/textos";
-  import { enLista } from "../../lib/traductor";
+  import { enLista, fechasJuntas } from "../../lib/traductor";
   import type { MateriaParaRepaso } from "../../lib/contenido";
   import { colaDeRepaso, dia, evidenciaCasos, evidenciaVf, proponer, repartir, resultadosCasos, resultadosVf, type Repaso, type RespuestasVf } from "../../lib/repaso";
   import { respuestasVfLocales } from "../../lib/repaso-cliente";
@@ -1421,7 +1421,12 @@ const tilde = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
             }),
           ),
         );
-        for (const caso of m.casos.ids) if (intentos.some((i) => i.caso === caso && consignaIncierta(m.regla, i))) art.append(el("p", t("avance.demostrado.consignaIncierta", { caso }), "gufa-nota"));
+        for (const caso of m.casos.ids) {
+          const suyos = intentos.filter((i) => i.caso === caso), distintos = suyos.filter((i) => consignaDistinta(m.regla, i));
+          if (suyos.some((i) => consignaIncierta(m.regla, i))) art.append(el("p", t("avance.demostrado.consignaIncierta", { caso }), "gufa-nota"));
+          // Con sus fechas: puede haber otros de la versión de hoy.
+          if (distintos.length) art.append(el("p", t("avance.demostrado.consignaDistinta", { n: distintos.length, caso, fechas: fechasJuntas(t.idioma, distintos.map((i) => i.fecha)) }), "gufa-nota"));
+        }
       }
       if (m.desafios.length && desafios.length) {
         art.append(el("h4", t("avance.demostrado.desafios")));

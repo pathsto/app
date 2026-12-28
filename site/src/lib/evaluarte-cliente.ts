@@ -15,7 +15,7 @@ import { datosDeLaPagina } from "./evaluacion-en-pagina";
 import { idConMedida } from "./medida";
 import { tPagina } from "./textos";
 import { varsPuntaje } from "./verdadero-falso";
-import { aprobacionesAcotadas, avisoDePrueba, consignaIncierta, idConConsigna, idConVersion, intentosDeHoy, datosDeHoy, marcasConVersiones, pasarCasillas, avisoDeHoy, recortarLista, versionDelBorrador, type Version } from "./versiones";
+import { aprobacionesAcotadas, avisoDeConsigna, avisoDePrueba, idConConsigna, idConVersion, intentosDeHoy, datosDeHoy, marcasConVersiones, pasarCasillas, avisoDeHoy, recortarLista, versionDelBorrador, type Version } from "./versiones";
 import { alcanceHistorico } from "../../../tools/alcance-historico.mjs";
 import { aprobadaAntes, aprobadaEntera, aprobadaHistorica, conAlcance, cubreDe, datosDe, evaluadasConHistorica, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, juntarMarcas, leerIntento, leerMarcas, nivelDeCriterio, recortarIntentos, sinAlcance, superaLaHistorica, textoTramo, usaEvaluacion, type AlcanceHistorico, type DatosEvaluacion, type Intento, type IntentoLista, type MarcaAprobada, type ReglaEvaluacion } from "./aprobacion";
 
@@ -496,12 +496,17 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
       if (sumadas === undefined) return t(`evaluarte.lista.nivel.${nivelDeCriterio(c, i.casillas)}`);
       return sumadas ? `${sumadas === "nuevo" ? t("evaluarte.lista.criterioNuevo") : t("evaluarte.lista.cambio", { n: sumadas })}${yaAprobo ? ` ${t("evaluarte.lista.cambioAprobado")}` : ""}` : "—";
     };
+    /** El aviso de la versión del caso de un intento, o vacío. */
+    const textoConsigna = (i: IntentoLista) => {
+      const cual = avisoDeConsigna(regla, i);
+      return cual ? t(`evaluarte.lista.${cual}`) : "";
+    };
     const mostrarResultado = (i: IntentoLista) => {
       refrescarResultado = () => mostrarResultado(i);
       lista.querySelector("#lista-resultado-titulo")!.textContent = t("evaluarte.lista.resultado", { caso: nombreCaso(i.caso), fecha: fecha(i.fecha) });
-      const incierta = lista.querySelector<HTMLElement>("#lista-resultado-aviso")!;
-      incierta.hidden = !consignaIncierta(regla, i);
-      incierta.textContent = incierta.hidden ? "" : t("evaluarte.lista.consignaIncierta");
+      const aviso = lista.querySelector<HTMLElement>("#lista-resultado-aviso")!;
+      aviso.textContent = textoConsigna(i);
+      aviso.hidden = !aviso.textContent;
       const cuerpo = lista.querySelector<HTMLElement>("#lista-niveles")!;
       cuerpo.replaceChildren(
         ...(regla?.criterios ?? []).map((c, n) => {
@@ -549,7 +554,7 @@ export function iniciarEvaluarte(raiz: HTMLElement) {
           // Los que cambiaron después no figuran ni logrados ni en falta.
           const total = regla?.esenciales.filter((e) => !(i.cambiados && e in i.cambiados)).length ?? 0;
           const n = regla ? regla.esenciales.filter((e) => regla.criterios[e] && !(i.cambiados && e in i.cambiados) && nivelDeCriterio(regla.criterios[e], i.casillas) !== "todavia-no").length : 0;
-          li.textContent = t("evaluarte.lista.intento", { caso: nombreCaso(i.caso), fecha: fecha(i.fecha), n, total }) + (consignaIncierta(regla, i) ? ` ${t("evaluarte.lista.consignaIncierta")}` : "");
+          li.textContent = t("evaluarte.lista.intento", { caso: nombreCaso(i.caso), fecha: fecha(i.fecha), n, total }) + (textoConsigna(i) && ` ${textoConsigna(i)}`);
           return li;
         }),
       );

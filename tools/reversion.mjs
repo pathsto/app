@@ -14,6 +14,9 @@
 //       En la revisión de un PR que toca el registro. Vuelve a leer de Git lo que pedía cada tramo de cada entrada, y mira que sigan todas las
 //       que ya se publicaron (las de origin/main, o las de otro commit de la app). No escribe nada. Pide los commits en los clones, y por eso no
 //       va en el CI. Cuándo correrla: docs/formato.md, «Revisar el registro».
+//
+//   node tools/reversion.mjs --publicadas [--contra <commit>]
+//       Solo lo último: que no falte ni haya cambiado ninguna entrada publicada, ni sus archivos. La corre el CI, porque alcanza con esta app.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -264,16 +267,29 @@ function comprobarEntrada(camino, e, app, tmp) {
   ];
 }
 
+/** Lo que ya se publicó y acá falta o cambió: las entradas y sus version.json. contra: el commit de la app con lo publicado. */
+function erroresContraPublicado(datos, archivo, app, contra) {
+  let publicado;
+  try { publicado = git(app, "rev-parse", "--verify", "--quiet", `${contra}^{commit}`).trim(); } catch { return [`en este repo no está ${contra}, y no se puede ver si falta o cambió algo publicado (git fetch)`]; }
+  // Antes de la primera vez, el registro y la carpeta no existían.
+  const nombre = basename(ARCHIVO_REVERSIONES), hay = git(app, "ls-tree", "-r", "-z", "--name-only", publicado, "--", nombre, "reversiones").split("\0").filter(Boolean), errores = [];
+  for (const ruta of hay) {
+    const antes = execFileSync("git", ["-C", app, "show", `${publicado}:${ruta}`], { maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] });
+    if (ruta === nombre) errores.push(...publicadasQueFaltan(JSON.parse(antes.toString("utf8")), datos));
+    else {
+      const aca = join(dirname(archivo), ruta);
+      if (!existsSync(aca) || !readFileSync(aca).equals(antes)) errores.push(`${ruta}: ya se publicó, y acá falta o cambió`);
+    }
+  }
+  return errores;
+}
+
 /** --comprobar: → lo que está mal, y cuántas entradas se miraron. contra: el commit de la app con el registro publicado. */
 function comprobar(archivo, app, contra) {
   const datos = leer(archivo), errores = erroresDeReversiones(datos);
   if (errores.length) return { errores, cuantas: 0 };
   errores.push(...erroresDePruebas(datos, join(dirname(archivo), "reversiones")));
-  let publicado;
-  try { publicado = git(app, "rev-parse", "--verify", "--quiet", `${contra}^{commit}`).trim(); } catch { errores.push(`en este repo no está ${contra}, y no se puede ver si falta alguna entrada publicada (git fetch)`); }
-  const nombre = basename(ARCHIVO_REVERSIONES);
-  // Antes de la primera vez el registro no existía.
-  if (publicado && git(app, "ls-tree", "--name-only", publicado, "--", nombre).trim()) errores.push(...publicadasQueFaltan(JSON.parse(git(app, "show", `${publicado}:${nombre}`)), datos));
+  errores.push(...erroresContraPublicado(datos, archivo, app, contra));
   let cuantas = 0;
   for (const [camino, entradas] of Object.entries(datos)) if (camino !== COMENTARIO) for (const [i, e] of entradas.entries()) {
     const tmp = mkdtempSync(join(tmpdir(), "reversion-")), donde = `reversiones.json: ${camino}, entrada ${i + 1}`;
@@ -287,6 +303,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const resto = process.argv.slice(2), opcion = (n) => (resto.includes(n) ? resto[resto.indexOf(n) + 1] : undefined);
   const [camino, antes, publicado] = ["--camino", "--antes", "--publicado"].map(opcion);
   const archivo = process.env.REVERSIONES || ARCHIVO_REVERSIONES, app = process.env.REPO_DE_LA_APP || RAIZ;
+  if (resto.includes("--publicadas")) {
+    const contra = opcion("--contra") ?? "origin/main", errores = erroresContraPublicado(leer(archivo), archivo, app, contra);
+    for (const e of errores) console.error(`error: ${e}`);
+    if (!errores.length) console.log(`No falta ni cambió ninguna reversión publicada en ${contra}.`);
+    process.exit(errores.length ? 1 : 0);
+  }
   if (resto.includes("--comprobar")) {
     const contra = opcion("--contra") ?? "origin/main", { errores, cuantas } = comprobar(archivo, app, contra);
     for (const e of errores) console.error(`error: ${e}`);
@@ -294,7 +316,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exit(errores.length ? 1 : 0);
   }
   if (!camino || !antes || !publicado) {
-    console.error("Uso: node tools/reversion.mjs --camino <id> --antes <version.json con los niveles prendidos> --publicado <version.json del primer armado publicado con los niveles apagados>\n     node tools/reversion.mjs --comprobar [--contra <commit de la app con el registro publicado; si no, origin/main>]");
+    console.error("Uso: node tools/reversion.mjs --camino <id> --antes <version.json con los niveles prendidos> --publicado <version.json del primer armado publicado con los niveles apagados>\n     node tools/reversion.mjs --comprobar [--contra <commit de la app con el registro publicado; si no, origin/main>]\n     node tools/reversion.mjs --publicadas [--contra <commit>]");
     process.exit(2);
   }
   const tmp = mkdtempSync(join(tmpdir(), "reversion-"));

@@ -273,9 +273,11 @@ En la revisión de cada PR que toque `reversiones.json` o la carpeta `reversione
 node tools/reversion.mjs --comprobar
 ```
 
-Vuelve a leer de Git, en los commits que dice cada entrada, lo que pedía cada tramo y si los niveles estaban prendidos y después apagados. También mira que sigan, sin cambios, todas las entradas publicadas en `origin/main` (con `--contra <commit>`, las de otro). Así se nota una entrada editada con la huella calculada de nuevo, o borrada junto con sus archivos, que el validador no puede ver. No escribe nada.
+Vuelve a leer de Git, en los commits que dice cada entrada, lo que pedía cada tramo y si los niveles estaban prendidos y después apagados. No escribe nada. Sirve para una entrada nueva: es lo único que nota si lo que dice no es lo que se pedía.
 
-Se corre a mano, y no en el CI, porque necesita la historia de los repos de contenido. Si falta un clon o un commit, da error: no da por buena una entrada que no pudo leer. Para un camino retirado hace falta su clon en la carpeta que decía `caminos.json` cuando se apagó. Después de integrar el PR ya no sirve para notar lo que se borró: hay que correrla antes.
+Se corre a mano, y no en el CI, porque necesita la historia de los repos de contenido. Si falta un clon o un commit, da error: no da por buena una entrada que no pudo leer. Para un camino retirado hace falta su clon en la carpeta que decía `caminos.json` cuando se apagó.
+
+**Lo ya publicado lo cuida el CI,** en cada PR y al integrarlo, con `node tools/reversion.mjs --publicadas`. Compara con `main` de antes del cambio, y corta si falta o cambió alguna entrada, o alguno de sus `version.json`. Así se nota una entrada editada con la huella calculada de nuevo, un corte movido también en `apagado.json`, o una borrada junto con sus archivos, que el validador no puede ver. Para eso alcanza con esta app. `--comprobar` también lo mira, contra `origin/main` (con `--contra <commit>`, contra otro).
 
 #### Si un tramo cambia de id
 

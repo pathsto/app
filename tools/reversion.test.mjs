@@ -13,7 +13,7 @@ import { juntar } from "../site/src/lib/llevar.ts";
 import { conSusAprobaciones, marcasDeReversiones } from "../site/src/lib/reversiones.ts";
 import { guardarRecuperado, guardarTerminado, terminadoQueVale } from "../site/src/lib/terminado.ts";
 import { datosDeHoy, marcasConVersiones } from "../site/src/lib/versiones.ts";
-import { avisosDeCiclo, avisosDeNombres, conReversion, erroresDePruebas, erroresDeReversiones, huellaDe, loRevertido, publicadasQueFaltan, reversionesDe, tramoRevertido } from "./reversion.mjs";
+import { avisosDeCiclo, avisosDeNombres, conReversion, erroresDePruebas, erroresDeReversiones, huellaDe, loRevertido, publicadasQueFaltan, reversionesDe, revisarReversiones, tramoRevertido } from "./reversion.mjs";
 
 const guardado = new Map();
 beforeEach(() => {
@@ -224,6 +224,16 @@ test("si la prueba preguntó todas las que eran para profundizar, no hay marca q
   assert.deepEqual(marca().map((x) => [x.evaluadas, x.optativas, x.cubria]), [[[1, 2, 3], [4], CUBRE]]);
 });
 
+test("si la prueba no preguntó otra de las que cubría, la marca lo dice y se guarda, aunque no queden optativas", () => {
+  // La 4 era para profundizar y la preguntó; la 2 no la midió. Sin la marca se daría por evaluada.
+  const m = tramo({ clasesEnPrograma: 5, revertidas: [{ ...REVERSION, optativas: [4] }] });
+  const vf = [prueba(D(10), { midio: { ...MIDIO, clases: [1, 3, 4] } })], leerPaso = () => ({ completos: PASOS, fechas: { leer: D(12), hacer: D(12) } });
+  const marcas = marcasDeReversiones(m, leerPaso, { vf, intentos: [caso("A", D(11)), caso("A2", D(13))], aprobadas: [] });
+  assert.deepEqual(marcas, [{ fecha: D(13), evaluadas: [1, 3, 4], cubria: CUBRE, terminadas: [5], optativas: [] }]);
+  guardarEsenciales("a", "parte", marcas);
+  assert.deepEqual(combinadaLocal("a", "parte").map((x) => [x.evaluadas, x.cubria]), [[[1, 3, 4], CUBRE]]);
+});
+
 test("lee cada intento con lo que consta de él: a qué versión corresponde y qué cubría", () => {
   const ve = (evaluacion, version, vf, intentos, historico) => {
     const m = tramo({ evaluacion, revertidas: [{ ...REVERSION, clases: {}, evaluacion: { clases: CUBRE, ...(version ? { version } : {}) } }] });
@@ -375,6 +385,30 @@ test("cada entrada va con sus dos version.json: si se borra una de las dos cosas
   assert.ok(una);
 });
 
+test("un repo que cambió de nombre es el mismo, esté con cuál esté en la entrada y en los archivos", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "gufa-reversion-")), [viejo, nuevo] = ["msenatori/gufa_base", "pathsto/base"];
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const [enEntrada, enArchivo] of [[nuevo, viejo], [viejo, nuevo]]) {
+    const x = conReversion({}, "a", sitios(D(19), CORTE, { repos: { [enEntrada]: sha("c") } }));
+    escribirPruebas(dir, "a", { ...x.a[0], repos: { [enArchivo]: sha("c") } });
+    assert.deepEqual(erroresDePruebas(x, dir), [], enArchivo);
+    escribirPruebas(dir, "a", { ...x.a[0], repos: { [enArchivo]: sha("d") } });
+    assert.equal(erroresDePruebas(x, dir).length, 1, "y con otro commit no coincide");
+  }
+});
+
+test("con el registro mal escrito dice solo eso, sin mirar los archivos", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "gufa-reversion-")), archivo = join(dir, "reversiones.json"), antes = process.env.REVERSIONES;
+  t.after(() => { rmSync(dir, { recursive: true, force: true }); if (antes === undefined) delete process.env.REVERSIONES; else process.env.REVERSIONES = antes; });
+  process.env.REVERSIONES = archivo;
+  for (const x of [{ a: [{}] }, { a: "x" }, (() => { const y = conReversion({}, "a", sitios(D(19), CORTE)); y.a[0].armado = D(21); return y; })()]) {
+    writeFileSync(archivo, JSON.stringify(x));
+    const { errores, avisos } = revisarReversiones();
+    assert.deepEqual([errores.length, avisos], [1, []], errores.join("\n"));
+    assert.doesNotMatch(errores[0], /version\.json/);
+  }
+});
+
 test("compara con lo publicado: una entrada que falta o cambió, aunque se hayan borrado también sus archivos", () => {
   const antes = conReversion({ $comentario: "x" }, "a", sitios(D(19), CORTE)), con = (fn) => { const x = structuredClone(antes); fn(x); return publicadasQueFaltan(antes, x); };
   assert.deepEqual([con(() => {}), con((x) => (x.$comentario = "y")), publicadasQueFaltan({}, antes), publicadasQueFaltan(antes, conReversion(antes, "a", sitios(D(25), D(28))))], [[], [], [], []]);
@@ -453,6 +487,10 @@ test("la herramienta lee lo que se pedía en los commits del sitio de antes, y n
     const [codigo, dice] = editar(fn);
     assert.deepEqual([codigo, dice.trim().endsWith(`lo que pedía no es lo que dicen sus commits: ${cual}`)], [1, true], dice);
   }
+  // Los commits de la app al revés, y uno que no es del camino que dice.
+  const alReves = editar((e) => (e.app = { de: apagada, a: app }))[1];
+  assert.ok(alReves.includes(`en ${apagada} los niveles no estaban prendidos`) && alReves.includes(`en ${app} los niveles todavía estaban prendidos`), alReves);
+  assert.match(editar((e, x) => (x.dos = [e]))[1], /dos, entrada 1: ninguno de sus commits es de ese camino/);
   escribir("reversiones.json", JSON.parse(escrito));
   // El camino y el tramo se retiran, o cambian de id: la entrada sigue siendo lo que se pedía entonces.
   escribir("a/camino.json", { id: "uno", repo: "o/a", tramos: [{ id: "comun-nuevo", desde: "o/base", paso: 1, requiere: [] }] });
@@ -466,12 +504,36 @@ test("la herramienta lee lo que se pedía en los commits del sitio de antes, y n
   escribir("reversiones.json", (() => { const x = JSON.parse(escrito); x.uno[0].repos["o/base"] = sha("d"); x.uno[0].huella = huellaDe(x.uno[0]); return x; })());
   assert.match(comprobar()[1], /no se pudo comprobar: en .* no está el commit/);
   assert.deepEqual([reversionesDe("uno", "comun-nuevo", registro), reversionesDe("uno", "propio", registro).length], [[], 1], "el id nuevo no la usa, y los demás tramos siguen");
-  // Ya publicada, no se puede borrar ni junto con sus archivos.
+  // Ya publicada, no se puede cambiar ni borrar, tampoco junto con sus archivos. --publicadas lo nota sin los repos de contenido.
   writeFileSync(join(dir, "app/reversiones.json"), escrito);
-  const publicada = commit("app");
+  escribirPruebas(join(dir, "app/reversiones"), "uno", entrada);
+  const publicada = commit("app"), cual = `reversiones/uno/${entrada.armado.slice(0, 10)}`, publicadas = (contra) => { const r = spawnSync(process.execPath, [new URL("reversion.mjs", import.meta.url).pathname, "--publicadas", "--contra", contra], { encoding: "utf8", env: { ...process.env, CAMINOS_JSON: join(dir, "no-hay.json"), REPO_DE_LA_APP: join(dir, "app"), REVERSIONES: registro } }); return [r.status, r.stdout + r.stderr]; };
+  writeFileSync(registro, escrito);
+  assert.deepEqual(publicadas(publicada), [0, `No falta ni cambió ninguna reversión publicada en ${publicada}.\n`]);
+  assert.match(publicadas("no-existe")[1], /^error: .*no está no-existe/);
+  // El corte movido en los dos lugares, con la huella hecha de nuevo: el validador no lo ve.
+  const movida = structuredClone(entrada);
+  movida.armado = "2026-12-20T18:00:00.000Z";
+  movida.huella = huellaDe(movida);
+  escribir("reversiones.json", { uno: [movida] });
+  escribirPruebas(join(dir, "reversiones"), "uno", movida);
+  assert.deepEqual([...erroresDeReversiones({ uno: [movida] }, Date.parse(D(31))), ...erroresDePruebas({ uno: [movida] }, join(dir, "reversiones"))], []);
+  const [codigo, dice] = publicadas(publicada);
+  assert.deepEqual([codigo, /la entrada del corte .* falta o cambió/.test(dice), dice.includes(`${cual}/apagado.json: ya se publicó`), dice.includes("prendido.json")], [1, true, true, false], dice);
+  // Solo un archivo, y sin cambiar lo que mira el validador.
+  writeFileSync(registro, escrito);
+  escribirPruebas(join(dir, "reversiones"), "uno", { ...entrada, repos: { ...entrada.repos, "o/mas": sha("e") } });
+  assert.match(publicadas(publicada)[1], /prendido\.json: ya se publicó, y acá falta o cambió/);
+  // Una entrada nueva no molesta.
+  escribirPruebas(join(dir, "reversiones"), "uno", entrada);
+  escribir("reversiones.json", { ...JSON.parse(escrito), dos: [movida] });
+  assert.equal(publicadas(publicada)[0], 0);
   escribir("reversiones.json", {});
   rmSync(join(dir, "reversiones"), { recursive: true });
   assert.match(comprobar(publicada)[1], /uno: la entrada del corte .* ya se publicó, y acá falta o cambió/);
+  const borrada = publicadas(publicada)[1];
+  assert.ok(/uno: la entrada del corte/.test(borrada) && ["prendido", "apagado"].every((x) => borrada.includes(`${cual}/${x}.json: ya se publicó`)), borrada);
+  assert.equal(publicadas(apagada)[0], 0);
   assert.equal(comprobar(apagada)[0], 0, "antes de la primera, el registro no existía");
   assert.ok(plan);
   git("a", "reset", "-q", "--hard", repos["o/a"]);

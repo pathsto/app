@@ -20,11 +20,11 @@ const srv = await servidor(DIST);
 const base = `http://127.0.0.1:${srv.address().port}`;
 
 /** Los procesos de ese navegador que hacen falta para dibujar, sin el de la página: ahí los temporizadores siguen. */
-function procesosDeDibujo(raiz) {
+function procesosDeDibujo(raiz, cuales = /./) {
   const todos = execFileSync("ps", ["-A", "-o", "pid=,ppid=,args="], { encoding: "utf8" }).trim().split("\n").map((l) => l.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/)).map(([, pid, padre, orden]) => ({ pid: +pid, padre: +padre, orden }));
   const suyos = todos.filter((p) => p.pid === raiz);
   for (const p of suyos) suyos.push(...todos.filter((x) => x.padre === p.pid));
-  return suyos.filter((p) => !/--type=(renderer|zygote|utility)|WebProcess|WebContent|NetworkProcess|Networking/.test(p.orden)).map((p) => p.pid);
+  return suyos.filter((p) => !/--type=(renderer|zygote|utility)|WebProcess|WebContent|NetworkProcess|Networking/.test(p.orden) && cuales.test(p.orden)).map((p) => p.pid);
 }
 
 async function probar(motor, idioma) {
@@ -32,8 +32,8 @@ async function probar(motor, idioma) {
   const suServidor = await motor.launchServer();
   const navegador = await motor.connect(suServidor.wsEndpoint());
   /** Lo que para y suelta el navegador. Se arma antes del gesto: buscar los procesos tarda más que el desplazamiento. */
-  const freno = () => {
-    const pids = procesosDeDibujo(suServidor.process().pid);
+  const freno = (cuales) => {
+    const pids = procesosDeDibujo(suServidor.process().pid, cuales);
     assert.ok(pids.length > 0, "no encontré los procesos del navegador");
     const mandar = (orden) => () => pids.forEach((pid) => process.kill(pid, orden));
     return { frenar: mandar("SIGSTOP"), soltar: mandar("SIGCONT") };
@@ -132,6 +132,79 @@ async function probar(motor, idioma) {
       frenar();
       await espera.finally(soltar);
     });
+
+    // Si el navegador se para antes de la espera, los pedidos y los gestos no terminan ni fallan solos: el tope es lo único que
+    // los corta. Sin él, estos casos se cuelgan; el reloj de acá lo dice en vez de esperar al límite del CI.
+    const corto = { tope: 1000, margen: 500 };
+    /** Frena donde diga hacer, y exige el diagnóstico dentro del tope. */
+    const parado = (nombre, hacer, cuales) => {
+      caso = `el navegador se para ${nombre}`;
+      return conPagina(comun, async (page) => {
+        const { frenar, soltar } = freno(cuales);
+        let desde;
+        const parar = () => {
+          frenar();
+          desde = performance.now();
+        };
+        const reloj = new AbortController();
+        const colgada = pausa(8000, undefined, { signal: reloj.signal }).then(() => assert.fail("la prueba quedó colgada, sin diagnóstico"));
+        colgada.catch(() => {});
+        try {
+          await Promise.race([falla(hacer(page, parar), "sin-dibujar"), colgada]);
+          const tardo = performance.now() - desde;
+          assert.ok(tardo < corto.tope + corto.margen + 1000, `el diagnóstico tardó ${Math.round(tardo)} ms`);
+        } finally {
+          reloj.abort();
+          soltar();
+        }
+      });
+    };
+    const antesDeMirar = (page, parar) => {
+      parar();
+      return observar(page, corto);
+    };
+    const enElGesto = (page, parar) =>
+      desplazar(page, async () => {
+        for (let i = 1; i <= 20; i++) {
+          if (i === 10) parar();
+          await page.evaluate(() => scrollBy({ top: 17, behavior: "instant" }));
+        }
+      }, corto);
+    const antesDeMedir = async (page, parar) => {
+      await desplazar(page, () => bajar(page));
+      parar();
+      await comprobarEncaje(page, corto);
+    };
+    await parado("antes de empezar a mirar", antesDeMirar);
+    await parado("durante el gesto", enElGesto);
+    await parado("antes de medir", antesDeMedir);
+    if (motor === chromium) {
+      // Con los gestos de probar-navegador.mjs, y parando solo el proceso que dibuja.
+      const soloDibujo = /--type=gpu-process/;
+      await parado("con el dedo en la pantalla", async (page, parar) => {
+        const cdp = await page.context().newCDPSession(page);
+        const dedo = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: 195, y }] });
+        const mirada = await observar(page, corto);
+        await mirada.hacer(async () => {
+          await dedo("touchStart", 633);
+          for (let i = 1; i <= 20; i++) {
+            if (i === 10) parar();
+            await dedo("touchMove", 633 - (i * 335) / 20);
+          }
+        });
+        await mirada.quieta();
+      }, soloDibujo);
+      await parado("antes de girar la rueda", async (page, parar) => {
+        const cdp = await page.context().newCDPSession(page);
+        await desplazar(page, () => {
+          parar();
+          return cdp.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -3 * 844, speed: 6000, gestureSourceType: "mouse" });
+        }, corto);
+      }, soloDibujo);
+    }
+
+    caso = "un gesto que no termina, con el navegador dibujando";
+    await conPagina(comun, (page) => falla(desplazar(page, () => new Promise(() => {}), corto), "sin-terminar"));
 
     caso = "sin scrollend";
     await conPagina(comun, async (page) => {

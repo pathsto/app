@@ -23,7 +23,7 @@ El recorrido de navegador del sitio con el contenido real crece con cada clase: 
 
 **Para sumar un `probar-*.mjs`**, ponelo en un grupo de `ejemplo`, en `ci.yml`: mejor en el que menos tarde. Si un grupo pasa de 10 minutos, partilo en dos. `tools/partes.test.mjs` falla si una prueba no está en ningún trabajo o si está en dos.
 
-**Para esperar un desplazamiento** en una prueba, usá `desplazar` u `observar`, de `tools/desplazamiento.mjs`, y no un tiempo fijo. Miran desde antes del gesto y terminan con `scrollend` y varios cuadros seguidos sin cambios; también si `scrollend` no llega o si la página no se mueve. Con la máquina cargada, el navegador puede dejar de dibujar a mitad de camino: si no vuelve antes del tope, la prueba falla con «el navegador dejó de dibujar», que no es lo mismo que «no encajó». `tools/probar-desplazamiento.mjs` lo prueba en WebKit y Chromium.
+**Para esperar un desplazamiento** en una prueba, usá `desplazar` u `observar`, de `tools/desplazamiento.mjs`, y no un tiempo fijo. Miran desde antes del gesto y terminan con `scrollend` y varios cuadros seguidos sin cambios; también si `scrollend` no llega o si la página no se mueve. Con la máquina cargada, el navegador puede dejar de dibujar a mitad de camino: si no vuelve antes del tope, en el gesto, la espera o la medición, la prueba falla con «el navegador dejó de dibujar», que no es lo mismo que «no encajó». Los gestos sueltos van en `mirada.hacer(…)` y lo que se mide después, en `medir`: un `page.evaluate` directo no tiene tope. `tools/probar-desplazamiento.mjs` lo prueba en WebKit y Chromium.
 
 ## Las combinaciones de niveles
 

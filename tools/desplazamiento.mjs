@@ -3,14 +3,20 @@
 // Un temporizador no alcanza: con la máquina cargada, el navegador puede dejar de dibujar en medio del desplazamiento. Mientras
 // tanto scrollY no cambia, los temporizadores siguen, y una página a mitad de camino parece quieta. Por eso se cuentan los
 // cuadros dibujados, y si no llegan, la prueba falla diciendo eso y no que la tarjeta no encajó.
+//
+// Cada paso (empezar a mirar, el gesto, la espera y la medición) tiene su tope: con el navegador parado, los pedidos a la
+// página y los gestos no fallan solos, y la prueba quedaría colgada.
 
-const TOPE = 15_000; // ms de reloj para toda la espera, lleguen o no cuadros
+const TOPE = 15_000; // ms de reloj para cada paso, lleguen o no cuadros
 const MARGEN = 5_000; // ms más, por si el navegador tampoco responde
 const CUADROS = 10; // seguidos y sin que cambie scrollY, después de scrollend
 const SIN_AVISO = 1000; // ms dibujando sin que cambie scrollY, si se movió y scrollend no llega
 const SIN_MOVERSE = 2000; // ms dibujando sin que cambie scrollY, si no se movió: ya estaba en su lugar
 
-/** El fallo de una espera. motivo: "sin-dibujar" (no se sabe dónde quedó la página) o "sin-parar" (dibuja y no se queda quieta). */
+/**
+ * El fallo de una espera. motivo: "sin-dibujar" (no se sabe dónde quedó la página), "sin-parar" (dibuja y no se queda quieta)
+ * o "sin-terminar" (el paso no terminó, pero el navegador dibuja).
+ */
 export class FalloDeEspera extends Error {
   constructor(motivo, mensaje) {
     super(mensaje);
@@ -18,17 +24,42 @@ export class FalloDeEspera extends Error {
   }
 }
 
+/** Lo que tarda la promesa, o "tarde" si pasan esos ms. El reloj es el de Node: corre aunque el navegador esté parado. */
+async function antesDe(ms, promesa) {
+  promesa.catch(() => {}); // si gana el reloj, puede fallar después, cuando se cierra la página
+  let reloj;
+  const tarde = new Promise((listo) => (reloj = setTimeout(listo, ms, "tarde")));
+  return Promise.race([promesa.then((valor) => ({ valor })), tarde]).finally(() => clearTimeout(reloj));
+}
+
+/**
+ * Hace un paso con tope. Si no termina, falla, y mira si el navegador dibuja para decir por qué: en total, tope + margen ms.
+ * paso: cómo se llama en el mensaje («el gesto»).
+ */
+export async function conTope(page, paso, hacer, { tope = TOPE, margen = MARGEN } = {}) {
+  const r = await antesDe(tope, (async () => hacer())());
+  if (r !== "tarde") return r.valor;
+  const cuadros = page.evaluate((n) => new Promise((listo) => requestAnimationFrame(function otro() { n-- > 0 ? requestAnimationFrame(otro) : listo(); })), CUADROS);
+  const dibuja = await antesDe(margen, cuadros).catch(() => "tarde");
+  if (dibuja === "tarde") throw new FalloDeEspera("sin-dibujar", `el navegador dejó de dibujar: ${paso} no terminó en ${tope} ms y no se sabe dónde quedó la página`);
+  throw new FalloDeEspera("sin-terminar", `${paso} no terminó en ${tope} ms, aunque ahora el navegador dibuja`);
+}
+
+/** Mide algo en la página, con tope. */
+export const medir = (page, funcion, dato, opciones) => conTope(page, "la medición", () => page.evaluate(funcion, dato), opciones);
+
 /**
  * Empieza a mirar el desplazamiento de la página. Va antes del gesto, para no perderse ni el movimiento ni scrollend.
  * Devuelve:
+ * - hacer(gesto): hace el gesto, con tope.
  * - quieta(): espera a que termine y dice { y, movio, aviso, cuadros, pausa }. Terminó cuando, después del último cambio de
  *   scrollY, llegó scrollend y hubo varios cuadros seguidos sin cambios; sin scrollend, cuando pasó más tiempo dibujando así.
  *   Un scrollend a mitad de camino no alcanza: si la página se vuelve a mover, se empieza de nuevo.
  * - corrio(px): espera a que se haya corrido más de px desde que se empezó a mirar. false si dibuja y no se corre.
- * Las dos tiran FalloDeEspera si se cumple el tope.
+ * Todas tiran FalloDeEspera si se cumple el tope.
  */
 export async function observar(page, { tope = TOPE, margen = MARGEN } = {}) {
-  await page.evaluate(() => {
+  const empezar = () => page.evaluate(() => {
     window.__desplazamiento?.dejar();
     const d = { desde: scrollY, y: scrollY, movio: false, aviso: false, estables: 0, quieto: 0, cuadros: 0, dibujado: 0, pausa: 0, ultimo: performance.now(), alDibujar: null };
     const deNuevo = () => Object.assign(d, { aviso: false, estables: 0, quieto: 0 });
@@ -72,6 +103,7 @@ export async function observar(page, { tope = TOPE, margen = MARGEN } = {}) {
     addEventListener("touchend", deNuevo, { capture: true, passive: true });
     window.__desplazamiento = d;
   });
+  await conTope(page, "empezar a mirar la página", empezar, { tope, margen });
 
   const esperar = async (pedido) => {
     const enLaPagina = page.evaluate(
@@ -96,24 +128,25 @@ export async function observar(page, { tope = TOPE, margen = MARGEN } = {}) {
         }),
       { ...pedido, tope, CUADROS, SIN_AVISO, SIN_MOVERSE },
     );
-    enLaPagina.catch(() => {}); // si gana el reloj de acá, la página puede cerrarse antes de responder
-    let reloj;
-    const sinRespuesta = new Promise((_, no) => {
-      reloj = setTimeout(() => no(new FalloDeEspera("sin-dibujar", `el navegador dejó de dibujar y tampoco respondió en ${tope + margen} ms: no se sabe dónde quedó la página`)), tope + margen);
-    });
-    const r = await Promise.race([enLaPagina, sinRespuesta]).finally(() => clearTimeout(reloj));
+    const respuesta = await antesDe(tope + margen, enLaPagina);
+    if (respuesta === "tarde") throw new FalloDeEspera("sin-dibujar", `el navegador dejó de dibujar y tampoco respondió en ${tope + margen} ms: no se sabe dónde quedó la página`);
+    const r = respuesta.valor;
     if (r.como !== "tope") return r;
     const datos = `scrollY ${r.y}, ${r.cuadros} cuadros en ${tope} ms, la pausa más larga de ${r.pausa} ms`;
     if (r.dibujado < tope / 2) throw new FalloDeEspera("sin-dibujar", `el navegador dejó de dibujar: no se sabe dónde quedó la página (${datos})`);
     throw new FalloDeEspera("sin-parar", `la página no terminó de desplazarse (${datos})`);
   };
-  return { quieta: () => esperar({}), corrio: async (px) => (await esperar({ px })).como === "corrida" };
+  return {
+    hacer: (gesto) => conTope(page, "el gesto", gesto, { tope, margen }),
+    quieta: () => esperar({}),
+    corrio: async (px) => (await esperar({ px })).como === "corrida",
+  };
 }
 
 /** Hace el gesto y espera a que la página termine de desplazarse. */
 export async function desplazar(page, gesto, opciones) {
   const mirada = await observar(page, opciones);
-  await gesto();
+  await mirada.hacer(gesto);
   return mirada.quieta();
 }
 
@@ -122,7 +155,7 @@ export async function desplazar(page, gesto, opciones) {
  * borde y deMas px más. Dice cuánto pasa del borde y si el encaje quedó suave.
  */
 export const llenarTarjeta = (page, deMas) =>
-  page.evaluate((deMas) => {
+  medir(page, (deMas) => {
     const tarjeta = [...document.querySelectorAll(".cap-mazo .cap-tarjeta[data-texto]")].at(-1);
     const relleno = tarjeta.querySelector("[data-relleno]") ?? tarjeta.querySelector(".cap-texto").appendChild(Object.assign(document.createElement("div"), { style: "margin: 0" }));
     relleno.dataset.relleno = "";
@@ -137,13 +170,13 @@ export const llenarTarjeta = (page, deMas) =>
   }, deMas);
 
 /** Falla si, con la página ya quieta, ninguna tarjeta quedó en su lugar: justo debajo de la línea fija. */
-export async function comprobarEncaje(page) {
-  const { corrida, suave } = await page.evaluate(() => {
+export async function comprobarEncaje(page, opciones) {
+  const { corrida, suave } = await medir(page, () => {
     const hilo = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
     return {
       corrida: Math.min(...[...document.querySelectorAll(".cap-mazo .cap-tarjeta")].filter((t) => t.offsetParent !== null).map((t) => Math.abs(Math.round(t.getBoundingClientRect().top - hilo)))),
       suave: "snapLibre" in document.documentElement.dataset,
     };
-  });
+  }, undefined, opciones);
   if (!(corrida < 4)) throw new Error(`no encajó: la pantalla quedó entre dos tarjetas, a ${corrida}px de la más cercana${suave ? ", con el encaje suave" : ""}`);
 }

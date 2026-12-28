@@ -23,14 +23,19 @@ const marked = new Marked({
 /** El HTML de una línea: negrita, cursiva, código y enlaces a la web. Lo demás sale escapado. */
 export const lineaSegura = (texto) => marked.parseInline(texto, { async: false });
 
-/** Lo que una línea no puede traer: ["una etiqueta HTML", …]. */
-export function problemasDeLinea(texto) {
+/**
+ * Lo que una línea no puede traer, con el pedazo que molesta y por qué. Un «<» suelto y un correo valen: se leen como están.
+ * Con sinMarkdown, para un texto que se muestra tal cual (un título, una opción), tampoco puede traer marcas de Markdown.
+ */
+export function problemasDeLinea(texto, { sinMarkdown = false } = {}) {
   const problemas = new Set();
-  marked.walkTokens(marked.Lexer.lexInline(texto, marked.defaults), (t) => {
-    // La segunda, para una etiqueta mal escrita, que marked da por texto.
-    if (t.type === "html" || (t.type === "text" && !t.tokens && /<[a-z/!?]/i.test(t.raw))) problemas.add("una etiqueta HTML");
-    else if (t.type === "image") problemas.add("una imagen");
-    else if (t.type === "link" && !WEB.test(t.href)) problemas.add("un enlace que no empieza con https://");
+  const tokens = marked.Lexer.lexInline(texto, marked.defaults);
+  marked.walkTokens(tokens, (t) => {
+    if (t.type === "html") problemas.add(`una etiqueta HTML («${t.raw}»), que no se admite; para mostrarla, va entre comillas invertidas`);
+    else if (t.type === "image") problemas.add(`una imagen («${t.raw}»), que no se admite`);
+    else if (t.type === "link" && !WEB.test(t.href) && t.href !== `mailto:${t.text}`) problemas.add(`un enlace a «${t.href}», y solo se admiten los que empiezan con http:// o https://`);
   });
+  // Una dirección o un correo sueltos, que marked convierte en enlace, se muestran igual.
+  if (sinMarkdown) for (const t of tokens) if (!["text", "html", "image"].includes(t.type) && t.raw !== t.text) problemas.add(`Markdown («${t.raw}»), y ese texto se muestra tal cual: va sin marcas ni enlaces`);
   return [...problemas];
 }

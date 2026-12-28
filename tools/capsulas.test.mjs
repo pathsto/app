@@ -437,6 +437,8 @@ test("el esquema del caso en cuatro pasos: cada campo obligatorio, ninguno de m�
     for (const datos of [{ ...original, otro: 1 }, { ...original, rotulos: { otro: "Otro" } }, { ...original, textos: { otro: "Otro" } }, { ...original, inicial: { estado: "0 filas", otro: 1 } }, { ...original, resultados: [{ ...uno, otro: 1 }, dos] }]) probar(datos, deMas);
     probar({ ...original, resultados: [uno, dos, { ...uno, id: "tercero", nombre: "Tercero" }] }, /must NOT have more than 2 items/);
     probar({ ...original, pide: "   " }, /\/pide: must match pattern/);
+    probar({ ...original, inicial: { estado: "  " } }, /\/inicial\/estado: must match pattern/);
+    probar({ ...original, resultados: [{ ...uno, real: { estado: " " } }, dos] }, /\/resultados\/0\/real\/estado: must match pattern/);
     probar({ ...original, resultados: [uno, { ...dos, nombre: uno.nombre }] }, /los dos resultados tienen el mismo nombre/);
     for (const nada of [null, false, 0, "", []]) probar(nada, /comparacion\.json: must be object/);
     // Un estado puede ser un solo carácter.
@@ -470,13 +472,37 @@ const MALICIOSOS = [
   ['<img src=x onerror="window.inyectado=1">hola', /una etiqueta HTML/],
   ["<script>window.inyectado=1</script>", /una etiqueta HTML/],
   ["<script>hola <img src=x onerror=window.inyectado=1 ", /una etiqueta HTML/],
-  ["**<svg onload=window.inyectado=1>**", /una etiqueta HTML/],
-  ["[a](javascript:window.inyectado=1)", /un enlace que no empieza/],
-  ["[a](java&#x73;cript:window.inyectado=1)", /un enlace que no empieza/],
-  ["<javascript:window.inyectado=1>", /un enlace que no empieza/],
-  ["[a](data:text/html,hola)", /un enlace que no empieza/],
+  ["**<svg onload=\"window.inyectado=1\">**", /una etiqueta HTML/],
+  ["[a](javascript:window.inyectado=1)", /un enlace a «javascript:/],
+  ["[a](java&#x73;cript:window.inyectado=1)", /un enlace a «/],
+  ["<javascript:window.inyectado=1>", /un enlace a «javascript:/],
+  ["[a](data:text/html,hola)", /un enlace a «data:/],
+  ["[a](mailto:ana@example.org)", /un enlace a «mailto:.*solo se admiten/],
   ["![a](x.png)", /una imagen/],
 ];
+
+test("en el caso en cuatro pasos se puede escribir un «<» o un correo, y los textos cortos van sin Markdown", () => {
+  for (const [texto, html] of [
+    ["si x<y, sigue", "si x&lt;y, sigue"],
+    ["menos de 3 <4 filas> y <", "menos de 3 &lt;4 filas&gt; y &lt;"],
+    ["<svg onload=window.inyectado=1>", "&lt;svg onload=window.inyectado=1&gt;"], // mal escrita: no es una etiqueta
+    ["Escribile a ana@example.org", "Escribile a ana@example.org"],
+    ["`<b>`", "<code>&lt;b&gt;</code>"],
+  ]) {
+    assert.deepEqual(problemasDeLinea(texto), [], texto);
+    assert.equal(lineaSegura(texto), html);
+  }
+  for (const bien of ["0 filas", "x<y", "ana@example.org", "https://example.org/", "2 * 3 * 4", "Marta & Ana"]) assert.deepEqual(problemasDeLinea(bien, { sinMarkdown: true }), [], bien);
+  for (const mal of ["[Sigue vacía](https://example.org)", "Sigue **vacía**", "_Sigue_", "`0 filas`"]) assert.match(problemasDeLinea(mal, { sinMarkdown: true }).join(), /Markdown \(«.*se muestra tal cual/, mal);
+  conComparacion((dir, cambiar) => {
+    const { resultados: [uno, dos] } = JSON.parse(readFileSync(join(dir, capsula1, "comparacion.json"), "utf8"));
+    cambiar({ pide: "**Anotá** [esto](https://example.org/) si x<y y avisale a ana@example.org" });
+    assert.equal(errores(dir), "");
+    const M = "[a](https://example.org/)";
+    cambiar({ titulo: M, rotulos: { pide: M }, inicial: { estado: M }, resultados: [{ ...uno, nombre: M }, dos] });
+    for (const donde of ["titulo", "rotulos.pide", "inicial.estado", "resultados.0.nombre"]) assert.ok(errores(dir).includes(`comparacion.json: «${donde}» trae Markdown («${M}»)`), donde);
+  });
+});
 
 test("ningún texto del caso en cuatro pasos llega como HTML: el validador lo rechaza y la página lo escapa", () => {
   for (const [malo, problema] of MALICIOSOS) {

@@ -247,11 +247,13 @@ async function probarSinJs(navegador, url, t) {
 async function probarSinEstilos(navegador, url, t) {
   const { tarjeta, siguiente, cerrar } = await abrir(navegador, url, { antes: (page) => page.route(/comparacion[^/]*\.css/, (ruta) => ruta.abort()) });
   assert.deepEqual(await rotulos(tarjeta), [t.pasos[0], ...t.uno]);
+  const vistas = tarjeta.locator(".comp-vistas");
+  const veredictos = () => tarjeta.locator(".comp-fallo strong:visible").count();
   for (const [i, espera] of [t.dos, t.tres, t.cuatro].entries()) {
+    assert.equal(await veredictos(), 0, "el veredicto espera al último paso");
     await siguiente.press("Enter");
     assert.deepEqual(await rotulos(tarjeta), [t.pasos[i + 1], ...espera]);
   }
-  const vistas = tarjeta.locator(".comp-vistas");
   assert.ok((await vistas.innerText()).includes(t.noPasa) && !(await vistas.innerText()).includes(t.pasa), "un solo veredicto");
   await tarjeta.locator("input").nth(1).press("Space");
   assert.ok((await vistas.innerText()).includes(t.pasa) && !(await vistas.innerText()).includes(t.noPasa), "un solo veredicto");

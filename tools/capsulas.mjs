@@ -176,6 +176,9 @@ export const PALABRAS_TARJETA = 120;
 /** Tarjetas de texto de una cápsula, como mucho: con más, está pidiendo partirse en dos. */
 export const TARJETAS_CAPSULA = 3;
 
+/** Los textos de comparacion.json que se muestran tal cual, sin Markdown. */
+const TAL_CUAL = /^titulo$|^rotulos\.|\.(?:nombre|estado)$/;
+
 /** Los textos de un JSON con el lugar de cada uno: [["inicial.estado", "0 filas"], …]. */
 const textosDe = (datos, lugar = "") =>
   typeof datos === "string" ? [[lugar, datos]] : datos && typeof datos === "object" ? Object.entries(datos).flatMap(([k, v]) => textosDe(v, lugar ? `${lugar}.${k}` : k)) : [];
@@ -245,7 +248,7 @@ export function validarCapsulas(contentDir, { compilar, traducciones = () => [],
     const original = leer(rutaCaso);
     if (!chequear("comparacion", rutaCaso, original)) return;
     const sinHtml = (ruta, datos) => {
-      for (const [donde, texto] of textosDe(datos)) for (const p of problemasDeLinea(texto)) errores.push(`${ruta}: «${donde}» trae ${p}, y ahí va solo texto con Markdown de una línea`);
+      for (const [donde, texto] of textosDe(datos)) for (const p of problemasDeLinea(texto, { sinMarkdown: TAL_CUAL.test(donde) })) errores.push(`${ruta}: «${donde}» trae ${p}`);
     };
     const nombresIguales = (ruta, { resultados: [a, b] }) => {
       if (a.nombre.trim() === b.nombre.trim()) errores.push(`${ruta}: los dos resultados tienen el mismo nombre, y en el control no se distinguen`);

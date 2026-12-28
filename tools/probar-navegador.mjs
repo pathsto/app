@@ -3734,35 +3734,43 @@ async function estanTodos(page, enlaces) {
 }
 
 /**
- * Los enlaces de qué repasar en un celular (320, 390 y 430 px) y, a 768 y 840 px, en una tableta y en una compu con pantalla
- * táctil y mouse: 44 px o más, sin pisarse ni correr la página, con el foco a la vista, y un toque en cada borde abre ese
- * enlace y no el de al lado. En una compu que solo tiene mouse no llevan relleno.
+ * Los enlaces de qué repasar en un celular (320, 390 y 430 px) y, a 768, 840 y 1280 px, en una tableta y en una compu con
+ * pantalla táctil y mouse: 44 px o más, sin pisarse ni correr la página, con el foco a la vista, y un toque en cada borde abre ese
+ * enlace y no el de al lado. Con las tres columnas, las otras dos se alinean con su primer renglón. En una compu que solo tiene
+ * mouse, con esos mismos anchos, miden lo de siempre.
  */
 async function probarRepasarTactil(ruta) {
+  // Lo que miden sin el ajuste. Si el diseño cambia a propósito también con mouse, cambian acá.
+  const soloMouse = { alto: 21, relleno: "0px", renglon: "26.86px", rellenoCelda: "7.2px", alineadas: "top" };
   // El segundo Chromium dice que tiene dedo y mouse, y que el principal es el mouse: any-pointer da coarse y pointer, fine.
   const hibrido = await chromium.launch({ args: ["--blink-settings=availablePointerTypes=6,primaryPointerType=4"] });
   try {
     let enlaces = 0;
     for (const [equipo, motor, opciones, principal, alguno, anchos] of [
       ["celular", navegador, { hasTouch: true }, true, true, [320, 390, 430]],
-      ["tableta", navegador, { hasTouch: true }, true, true, [768, 840]],
-      ["compu con pantalla táctil", hibrido, {}, false, true, [768, 840]],
-      ["compu con mouse", navegador, {}, false, false, []],
+      ["tableta", navegador, { hasTouch: true }, true, true, [768, 840, 1280]],
+      ["compu con pantalla táctil", hibrido, {}, false, true, [768, 840, 1280]],
+      ["compu con mouse", navegador, {}, false, false, [768, 840, 1280]],
     ]) {
-      const contexto = await motor.newContext({ viewport: { width: anchos[0] ?? 1280, height: 900 }, ...opciones });
+      const contexto = await motor.newContext({ viewport: { width: anchos[0], height: 900 }, ...opciones });
       try {
         await contexto.route("**/*", apiFalsa().atender);
         const page = await contexto.newPage();
         page.setDefaultTimeout(10_000);
         await corregirTodo(page, base + ruta, "todo mal");
         assert.deepEqual(await page.evaluate(() => ["(pointer: coarse)", "(any-pointer: coarse)"].map((m) => matchMedia(m).matches)), [principal, alguno], `${equipo}: el navegador no dice ese puntero`);
-        if (!alguno) {
-          const rellenos = await page.locator("#vf-criterios .gufa-vf-repasar a").evaluateAll((as) => as.filter((a) => parseFloat(getComputedStyle(a).paddingTop) > 0).length);
-          assert.equal(rellenos, 0, `${equipo}: cambian los enlaces de qué repasar`);
-          continue;
-        }
         for (const width of anchos) {
           await page.setViewportSize({ width, height: 900 });
+          const medidas = await page.locator("#vf-criterios .gufa-vf-repasar a").evaluateAll((as) => as.map((a) => {
+            const enlace = getComputedStyle(a), celda = getComputedStyle(a.closest("td"));
+            const alineadas = [...new Set([...a.closest("tr").cells].map((c) => getComputedStyle(c).verticalAlign))].join(" ");
+            return { alto: Math.round(a.getClientRects()[0].height), relleno: enlace.paddingBlock, renglon: enlace.lineHeight, rellenoCelda: celda.paddingBlock, alineadas };
+          }));
+          if (!alguno) {
+            for (const m of medidas) assert.deepEqual(m, soloMouse, `${equipo}, a ${width} px, cambian los enlaces de qué repasar`);
+            continue;
+          }
+          if (width > 640) for (const m of medidas) assert.equal(m.alineadas, "baseline", `${equipo}, a ${width} px, las columnas no se alinean con el primer renglón de los enlaces`);
           enlaces = await medirResultado(page, `${equipo}, a ${width} px`);
           await estanTodos(page, enlaces);
           await probarBordes(page, `${equipo}, a ${width} px`, principal);
@@ -3771,7 +3779,7 @@ async function probarRepasarTactil(ruta) {
         await contexto.close();
       }
     }
-    console.log(`ok ${ruta} (${enlaces} enlaces para repasar con el dedo a 320, 390, 430, 768 y 840 px, también con mouse; solo con mouse, como siempre)`);
+    console.log(`ok ${ruta} (${enlaces} enlaces para repasar con el dedo a 320, 390, 430, 768, 840 y 1280 px, también con mouse; solo con mouse, como siempre)`);
   } catch (e) {
     fallas.push(ruta);
     console.error(`FALLA ${ruta}: ${e.message}`);

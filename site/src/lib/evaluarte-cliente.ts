@@ -14,6 +14,7 @@ import { borradorLocal, listaDe, leerBorrador as comoBorrador, midioDe, nuevoId,
 import { datosDeLaPagina } from "./evaluacion-en-pagina";
 import { idConMedida } from "./medida";
 import { tPagina } from "./textos";
+import { varsPuntaje } from "./verdadero-falso";
 import { avisoDePrueba, consignaIncierta, idConConsigna, idConVersion, intentosDeHoy, datosDeHoy, marcasConVersiones, pasarCasillas, avisoDeHoy, recortarLista, versionDelBorrador, type Version } from "./versiones";
 import { alcanceHistorico } from "../../../tools/alcance-historico.mjs";
 import { aprobadaAntes, aprobadaEntera, aprobadaHistorica, conAlcance, cubreDe, datosDe, evaluadasConHistorica, faltaParaAprobar, intentoSuficiente, intentoSuficienteEnLoDado, juntarMarcas, leerIntento, leerMarcas, nivelDeCriterio, recortarIntentos, sinAlcance, superaLaHistorica, textoTramo, usaEvaluacion, type AlcanceHistorico, type DatosEvaluacion, type Intento, type IntentoLista, type MarcaAprobada, type ReglaEvaluacion } from "./aprobacion";
@@ -128,10 +129,10 @@ export function guardarIntentosLocales(ambito: string, materia: string, nuevos: 
   return nuevos.every((i) => quedaron.has(i.id));
 }
 
-/** El texto de un intento: «Tu último intento, el 15 de diciembre: 17 de 20, aprobado.» */
+/** El texto de un intento: «Tu último intento, el 15 de diciembre: 17 puntos de 20, aprobado.» */
 export function textoIntento(i: Intento, idioma: string, t = tPagina()): string {
   const fecha = new Intl.DateTimeFormat(idioma, { dateStyle: "long" }).format(new Date(i.fecha));
-  return t(i.parcial ? "vf.ultimo.parcial" : i.aprobado ? "vf.ultimo.aprobado" : "vf.ultimo.todaviaNo", { fecha, puntaje: i.puntaje, total: i.total });
+  return t(i.parcial ? "vf.ultimo.parcial" : i.aprobado ? "vf.ultimo.aprobado" : "vf.ultimo.todaviaNo", { fecha, ...varsPuntaje(t, i.puntaje, i.total) });
 }
 
 export function iniciarEvaluarte(raiz: HTMLElement) {

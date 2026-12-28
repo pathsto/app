@@ -64,6 +64,7 @@ import { POR_CRITERIO_PARCIAL } from "../site/src/lib/cobertura.ts";
 import { MINIMO, seDesplaza } from "../site/src/lib/desplazar.ts";
 import { enPuntos, filasPorCriterio, numeroVf, textoRegla, tituloResultado, varsPuntaje } from "../site/src/lib/verdadero-falso.ts";
 import { criterioDe, evaluar, puntuar } from "./verdadero-falso.mjs";
+import { correlativasDe, restoDelTramo } from "./resto-tramo.mjs";
 
 const { values: opciones, positionals } = parseArgs({
   allowPositionals: true,
@@ -3529,6 +3530,7 @@ async function probarEvaluarte(page) {
         const prefijo = new URL(page.url()).pathname.startsWith("/en/") ? "/en" : "";
         await page.goto(`${base}${prefijo}/mi-avance/`, { waitUntil: "load" });
         await page.locator(".gufa-avance-carrera a.gufa-cuadro:not(.cargando)").first().waitFor({ timeout: 5000 });
+        const { planes } = datosDeMiAvance(prefijo);
         const enMapa = async () =>
           page.evaluate(
             ([materia, ambito, planes]) => {
@@ -3536,22 +3538,22 @@ async function probarEvaluarte(page) {
                 .filter((s) => planes[s.dataset.carrera].some((m) => m.id === materia && m.ambito === ambito))
                 .map((s) => ({
                   plan: planes[s.dataset.carrera].find((m) => m.id === materia),
+                  carrera: s.dataset.carrera,
                   clases: s.querySelector(`.gufa-cuadro[data-id="${materia}"]`)?.className ?? "",
                   estado: s.querySelector(`li[data-id="${materia}"] [data-estado]`)?.textContent ?? "",
                 }));
             },
-            [materia, ambito, datosDeMiAvance(prefijo).planes],
+            [materia, ambito, planes],
           );
         const vistas = await enMapa();
         assert.ok(vistas.length > 0, `Mi avance no muestra ${materia}`);
         // El tramo y las clases salen del plan de la materia (los datos de Mi avance), no de suponerlos: si la evaluación cubre solo
         // algunas clases (evaluacion.clases), la regla aprueba esas, y la materia entera cuando además están terminadas
-        // las demás del programa. Las publicadas fuera del tramo se dan por terminadas como lo deja la clase (sus pasos en
+        // las demás del programa que no son para profundizar. Las publicadas fuera del tramo se dan por terminadas como lo deja la clase (sus pasos en
         // gufa:<ámbito>:<clase>); si alguna del programa no está publicada, la materia no puede estar aprobada todavía.
         const { plan } = vistas[0];
-        const tramo = plan.evaluacion?.clases ?? [];
-        const resto = tramo.length ? plan.clases.filter((c) => !tramo.includes(c.numero)) : [];
-        const restoPublicado = !tramo.length || resto.length >= plan.clasesEnPrograma - new Set(tramo).size;
+        const { tramo, resto, sinPublicar } = restoDelTramo(plan);
+        const restoPublicado = sinPublicar === 0;
         const claves = resto.map((c) => `gufa:${ambito}:${c.id}`);
         const antes = await page.evaluate((ks) => ks.map((k) => localStorage.getItem(k)), claves);
         if (resto.length) {
@@ -3568,13 +3570,22 @@ async function probarEvaluarte(page) {
         const idiomaPagina = await page.evaluate(() => document.documentElement.lang);
         const leerTextos = (i) => JSON.parse(readFileSync(join(raizRepo, "site/src/textos", `${i}.json`), "utf8"));
         const tr = crearTraductor(idiomaPagina, leerTextos(idiomaPagina), leerTextos("es"));
-        for (const { clases, estado } of await enMapa()) {
+        for (const { carrera, clases, estado } of await enMapa()) {
           if (restoPublicado) assert.match(clases, /\baprobada\b/, `Mi avance no muestra ${materia} aprobada para vos: «${clases}»`);
           else {
             assert.match(clases, /\ben-curso\b/, `con clases del programa sin publicar, ${materia} no puede estar aprobada: «${clases}»`);
-            assert.ok(estado.includes(tr("avance.largo.faltaResto")), `Mi avance no dice que faltan las demás clases de ${materia}: «${estado}»`);
+            // Las publicadas de afuera están terminadas: faltan solo las que no se publicaron, sin las de profundizar.
+            assert.ok(estado.includes(`${tr("avance.tramo.faltaSinPublicar", { n: sinPublicar })} ${tr("avance.tramo.nadaPendiente")}`), `Mi avance no dice que faltan ${sinPublicar} clases sin publicar de ${materia}: «${estado}»`);
+            // Las correlativas, después de la cuenta y con el título de cada una, en el orden del plan: acá no se aprobó ninguna.
+            const piden = correlativasDe(planes[carrera], materia);
+            if (piden.length > 0 && piden.length <= 4) assert.ok(estado.includes(` ${tr("avance.tramo.correlativas", { n: piden.length, lista: piden.join("; ") })}`), `Mi avance no dice en qué se apoya ${materia}: «${estado}»`);
+            assert.ok(!/te falta aprobar|still need to pass /i.test(estado), `Mi avance pide las correlativas de ${materia} para aprobarla: «${estado}»`);
           }
-          if (tramo.length) assert.ok(estado.includes(textoTramo(tr, "evaluarte.tramo.aprobada", tramo)), `Mi avance no muestra el tramo aprobado de ${materia}: «${estado}»`);
+          // Primero el estado del tramo y después la evaluación que aprobó, sin repetir «aprobado para vos» sobre las clases.
+          if (tramo.length) {
+            assert.ok(estado.startsWith(`${tr(`avance.estado.${restoPublicado ? "aprobada" : "en-curso"}`)} · ${textoTramo(tr, "avance.tramo.evaluacion", tramo)}`), `Mi avance no muestra la evaluación aprobada de ${materia}: «${estado}»`);
+            assert.ok(!estado.includes(textoTramo(tr, "evaluarte.tramo.aprobada", tramo)), `Mi avance repite el texto de Evaluarte en ${materia}: «${estado}»`);
+          }
         }
         assert.ok((await page.locator(".gufa-avance-para-vos").textContent()).trim().length > 20, "falta la línea que explica «aprobada para vos»");
         // Lo que se marcó para esta prueba se deja como estaba.
@@ -3583,7 +3594,7 @@ async function probarEvaluarte(page) {
           [claves, antes],
         );
         const queAprobo = tramo.length
-          ? `${textoTramo(tr, "evaluarte.tramo.aprobada", tramo)} ${restoPublicado ? `y las otras ${resto.length} clases terminadas: materia aprobada` : "y la materia en curso (hay clases del programa sin publicar)"}`
+          ? `${textoTramo(tr, "avance.tramo.evaluacion", tramo)} ${restoPublicado ? `Con las otras ${resto.length} clases terminadas: materia aprobada` : "La materia, en curso (hay clases del programa sin publicar)"}`
           : "aprobada para vos";
         hecho.push(`casos ${primero.id} y ${variante.id} en días distintos${plan.desafios?.length ? `, con ${plan.desafios.length} desafío(s) sin marcar` : ""}, en Mi avance: ${queAprobo}`);
       }

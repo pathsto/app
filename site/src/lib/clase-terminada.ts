@@ -72,6 +72,12 @@ export function marcaAlCompletar(pasos: string[], version: string, paso: string,
   return { fecha, version, plan: planDe(pasos), aca: ids(aca).filter((x) => pasos.includes(x)) };
 }
 
+/**
+ * La fecha de un paso que se completa ahora. Una página que trae cambios registrados se armó después del último: si el reloj dice antes, está
+ * atrasado, y va la del último. Así un paso nuevo no hace dudar de las demás fechas, y uno de antes no parece hecho antes del cambio.
+ */
+export const fechaAlCompletar = (cambios: Ampliacion[], ahora: Date): string => new Date(Math.max(ahora.getTime(), ...cambios.map((c) => ms(c.armado)))).toISOString();
+
 /** Los cambios que encontraron la clase terminada: hizo todo lo que pedía hasta ahí. */
 export function versionesTerminadas(cambios: Ampliacion[], e: Hecho, marcas: MarcaDeClase[]): Ampliacion[] {
   if (!e) return [];

@@ -8,7 +8,7 @@
 // (sesion-cliente.ts, que lo sincroniza solo).
 // El progreso va por carrera (o base, en una materia común), id de clase, de paso y de pregunta, que son los mismos en todos los idiomas: cambiar de idioma no lo pierde.
 import { claveLocal as claveDeClase } from "./local";
-import { avisoDeClase, marcaAlCompletar, terminoAntes } from "./clase-terminada";
+import { avisoDeClase, fechaAlCompletar, marcaAlCompletar, terminoAntes } from "./clase-terminada";
 import { cambiosDe, guardarClaseTerminada, marcasDeClase, tramoSuyo } from "./clase-suya";
 import { leerEstadoLocal } from "./avance";
 import type { TramoConEvaluacion } from "./combinada";
@@ -121,7 +121,7 @@ export async function iniciarClase(raiz: HTMLElement) {
     const p = (async () => {
       const antes = [...estado.completos];
       if (!antes.includes(paso)) estado.completos.push(paso), aca.add(paso);
-      estado.fechas[paso] ??= new Date().toISOString();
+      estado.fechas[paso] ??= fechaAlCompletar(cambios, new Date());
       guardarLocal();
       const marca = marcaAlCompletar(pasos.map((li) => li.dataset.paso!), raiz.dataset.version!, paso, antes, aca, new Date().toISOString());
       if (marca) guardarClaseTerminada(carrera, clase, marca, raiz.dataset.antes);

@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { avisoDeClase, conLoSuyo, juntarClaseTerminada, leerClaseTerminada, marcaAlCompletar, nuevosSinHacer, planDe, sumadosAlEmpezada, terminoAntes, versionesTerminadas } from "../site/src/lib/clase-terminada.ts";
+import { avisoDeClase, conLoSuyo, fechaAlCompletar, juntarClaseTerminada, leerClaseTerminada, marcaAlCompletar, nuevosSinHacer, planDe, sumadosAlEmpezada, terminoAntes, versionesTerminadas } from "../site/src/lib/clase-terminada.ts";
 import { marcasRecuperadas } from "../site/src/lib/combinada.ts";
 import { marcasDeReversiones } from "../site/src/lib/reversiones.ts";
 import { recuperarTerminado } from "../site/src/lib/terminado.ts";
@@ -22,15 +22,15 @@ const conserva = (e, marcas = [], cambios = CAMBIOS) => terminoAntes(cambios, e,
 
 /**
  * Una pestaña de la clase, como la maneja clase.ts: lo guardado y las marcas son del navegador; lo que se completó en la página, de la pestaña.
- * recargar vacía lo último.
+ * recargar vacía lo último. cambios: los registrados que trae la página.
  */
-function pestaña(nav, pasos, version = "1.0.0") {
+function pestaña(nav, pasos, version = "1.0.0", cambios = []) {
   let aca = new Set();
   return {
     completar(paso, fecha) {
       const antes = [...nav.e.completos];
       if (antes.includes(paso)) return this;
-      nav.e.completos.push(paso); nav.e.fechas[paso] ??= fecha; aca.add(paso);
+      nav.e.completos.push(paso); nav.e.fechas[paso] ??= fechaAlCompletar(cambios, new Date(fecha)); aca.add(paso);
       const m = marcaAlCompletar(pasos, version, paso, antes, aca, fecha);
       if (m) nav.marcas = juntarClaseTerminada(nav.marcas, [m]);
       return this;
@@ -124,6 +124,28 @@ test("entre dos dispositivos, todo de antes del corte vale aunque se junte despu
   const a = navegador(con(VIEJOS, ANTES)), b = navegador(con(VIEJOS, DESPUES));
   sincronizar(a, b);
   assert.ok(conserva(b.e, b.marcas));
+});
+
+test("con el reloj atrasado, hacer un paso nuevo no le saca la clase a quien la conserva, ni se la da a quien no la terminó", () => {
+  const nueva = (nav, cambios = CAMBIOS) => pestaña(nav, TODOS, "1.1.0", cambios);
+  // La conserva, y su dispositivo sigue diciendo que es antes del corte.
+  const nav = navegador(con(VIEJOS, ANTES)), p = nueva(nav);
+  for (const x of NUEVOS) {
+    p.completar(x, en(ANTES, 1000));
+    assert.ok(conserva(nav.e, nav.marcas), `hizo ${x}`);
+  }
+  assert.deepEqual(NUEVOS.map((x) => nav.e.fechas[x]), [CORTE, CORTE], "la página es posterior al corte: el paso no puede ser de antes");
+  // El atrasado es otro dispositivo, que había recibido una parte: al juntarse, tampoco.
+  const bien = navegador(con(VIEJOS, ANTES)), atrasado = navegador(con(VIEJOS.slice(0, 2), ANTES));
+  nueva(atrasado).completar("lectura-2", en(ANTES, 1000));
+  sincronizar(bien, atrasado);
+  assert.ok(conserva(bien.e, bien.marcas) && conserva(atrasado.e, atrasado.marcas), "se juntan");
+  // Plan mixto: hizo en la página nueva, con el reloj atrasado, un paso de los de antes que le faltaba.
+  const mixto = navegador(con(VIEJOS.slice(0, 3), ANTES));
+  nueva(mixto).completar("entrega", en(ANTES, 1000));
+  assert.ok(!conserva(mixto.e, mixto.marcas), "no la había terminado");
+  // Con el reloj bien, la fecha es la del reloj. Con dos cambios en la página, el piso es el último. Sin cambios, no se toca.
+  assert.deepEqual([[CAMBIOS, DESPUES], [DOS, DESPUES], [[], ANTES]].map(([c, f]) => fechaAlCompletar(c, new Date(f))), [DESPUES, OTRO, ANTES]);
 });
 
 test("con dos ampliaciones, cada plan tiene su corte y se ofrece solo lo que se sumó después de lo que terminó", () => {

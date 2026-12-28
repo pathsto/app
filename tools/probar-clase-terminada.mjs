@@ -27,13 +27,13 @@ const T = {
     prueba: "Ya terminaste esta clase, y sigue terminada. Después se sumaron 2 pasos. La prueba del tramo pregunta por lo que enseñan: te conviene hacerlos antes de rendirla.",
     falta: "A esta clase se le sumaron 2 pasos: «Paso x» y «Paso y». Hacelos para terminarla. Lo que ya hiciste sigue hecho.",
     faltan: "A esta clase se le sumaron 2 pasos: «Paso x» y «Paso y». También hacen falta para terminarla. Lo que ya hiciste sigue hecho.",
-    etiqueta: "2 pasos nuevos", nombre: "2 pasos nuevos en Clase de suma", termino: "terminaste la clase",
+    etiqueta: "2 pasos nuevos", etiqueta1: "1 paso nuevo", sumado: "Paso z · 3 preguntas", nombre: "2 pasos nuevos en Clase de suma", termino: "terminaste la clase",
   },
   "/en": {
     dos: "You already finished this class, and it still counts as finished. 2 steps were added later: you can do them if you like.",
     tres: "You already finished this class, and it still counts as finished. 3 steps were added later: you can do them if you like.",
     uno: "You already finished this class, and it still counts as finished. 1 step was added later: you can do it if you like.",
-    prueba: null, falta: null, faltan: null, etiqueta: "2 new steps", nombre: "2 new steps in Clase de suma", termino: null,
+    prueba: null, falta: null, faltan: null, etiqueta: "2 new steps", etiqueta1: "1 new step", sumado: "Paso z · 3 questions", nombre: "2 new steps in Clase de suma", termino: null,
   },
 };
 // Lo que no se repite arriba en inglés sale de los textos del sitio.
@@ -68,7 +68,11 @@ function contenido(dir, pasos, version) {
     rmSync(join(carpeta, "clase.en.json"), { force: true });
     cpSync(join(ejemplo, "recursos.json"), join(tramo, "recursos.json"));
     const de = leerJson(join(CLASE_DE_EJEMPLO, "clase.json"));
-    writeFileSync(join(carpeta, "clase.json"), JSON.stringify({ ...de, id: `${id}/01`, titulo: `Clase de ${id}`, version: suyos === P1 ? "1.0.0" : version, pasos: suyos.map((p) => de.pasos.find((x) => x.id === p) ?? { id: p, tipo: "lectura", titulo: `Paso ${p}`, archivo: "lectura.md", agregado: p === "z" ? "1.2.0" : "1.1.0" }) }));
+    writeFileSync(join(carpeta, "clase.json"), JSON.stringify({ ...de, id: `${id}/01`, titulo: `Clase de ${id}`, version: suyos === P1 ? "1.0.0" : version, pasos: suyos.map((p) => de.pasos.find((x) => x.id === p) ?? (p === "z" ? { ...de.pasos.find((x) => x.id === "autoevaluacion"), id: p, titulo: "Paso z (5 min)", archivo: "chequeo-z.json", agregado: "1.2.0" } : { id: p, tipo: "lectura", titulo: `Paso ${p}`, archivo: "lectura.md", agregado: "1.1.0" })) }));
+    if (suyos.includes("z")) {
+      const chequeo = leerJson(join(CLASE_DE_EJEMPLO, "autoevaluacion.json"));
+      writeFileSync(join(carpeta, "chequeo-z.json"), JSON.stringify({ ...chequeo, preguntas: chequeo.preguntas.map((q) => ({ ...q, id: `z-${q.id}` })) }));
+    }
     if (evaluacion) cpSync(join(ejemplo, "evaluacion"), join(tramo, "evaluacion"), { recursive: true });
     const clases = [{ numero: 1, titulo: `Clase de ${id}`, carpeta: "01-clase" }], deLaPrueba = evaluacion && leerJson(join(ejemplo, "materia.json")).evaluacion;
     if (evaluacion.clases) {
@@ -215,7 +219,7 @@ async function probar(navegador, base, pre, donde) {
     assert.equal((await cuadro("sigue")).includes("bloqueada"), !conserva, `${que}: lo que habilita: ${await cuadro("sigue")}`);
     await page.locator(".gufa-avance-lista").first().evaluate((x) => { x.open = true; });
     const etiqueta = page.locator('.gufa-avance-lista li[data-id="suma"] a.gufa-etiqueta');
-    assert.deepEqual(await etiqueta.evaluateAll((xs) => xs.map((x) => [x.textContent, x.getAttribute("aria-label"), new URL(x.href).pathname])), nuevos ? [[nuevos, t.nombre.replace("2", nuevos[0]), `${pre}/${RUTA}`]] : [], `${que}: la etiqueta`);
+    assert.deepEqual(await etiqueta.evaluateAll((xs) => xs.map((x) => [x.textContent, x.getAttribute("aria-label"), new URL(x.href).pathname])), nuevos ? [[nuevos, t.nombre.replace(t.etiqueta, nuevos), `${pre}/${RUTA}`]] : [], `${que}: la etiqueta`);
     await sinDesborde(page, `${que}, Mi avance`);
   };
 
@@ -232,6 +236,10 @@ async function probar(navegador, base, pre, donde) {
   // Otro cambio: le quedan los tres. Y si hace los nuevos, no queda nada que avisar.
   await version(antes, "otra");
   await ver(antes, "dos cambios", true, t.tres, 7, t.etiqueta.replace("2", "3"));
+  // Un chequeo que se sumó se nombra con su título, y dice cuántas preguntas tiene.
+  await abrirClase(antes);
+  for (const donde2 of ['.gufa-paso[data-paso="z"] h2', '.gufa-indice-pasos li[data-paso="z"] a'])
+    assert.ok((await antes.locator(donde2).textContent()).replace(/\s+/g, " ").includes(t.sumado), `${donde}: ${donde2}: ${await antes.locator(donde2).textContent()}`);
   await version(antes, "despues");
   await abrirClase(antes);
   for (const p of ["x", "y"]) await completar(antes, p);
@@ -240,6 +248,16 @@ async function probar(navegador, base, pre, donde) {
   await abrirClase(antes);
   assert.equal(await antes.locator("#sumados").textContent(), t.uno, `${donde}: terminó la segunda versión después del segundo cambio, en una página que la mostraba`);
   await cerrar(antes);
+
+  // Con el reloj atrasado, hacer uno de los nuevos no se la saca: la fecha del paso no puede ser de antes de que existiera.
+  const atrasado = await abrir("despues", hecha(P1, 6));
+  await atrasado.clock.setFixedTime(new Date(hace(5)));
+  await abrirClase(atrasado);
+  await completar(atrasado, "x");
+  assert.equal((await leer(atrasado, CLASE)).fechas.x, CORTE, `${donde}: la fecha del paso nuevo, con el reloj atrasado`);
+  await atrasado.evaluate((k) => localStorage.removeItem(k), `gufa:${CAMINO}:suma/terminado`);
+  await ver(atrasado, "hizo uno de los nuevos con el reloj atrasado", true, t.uno, 8, t.etiqueta1);
+  await cerrar(atrasado);
 
   // Cada página por su cuenta, sin haber pasado por otra: la que se abre primero guarda la marca del tramo, y con eso las demás ya no lo muestran.
   const directo = async (ruta, listo) => {

@@ -3593,9 +3593,11 @@ async function probarVfSinDesborde(page) {
 /**
  * El resultado de la prueba tampoco corre la página de costado en el celular, con todo mal (cada criterio flojo y sus clases
  * para repasar), todo bien y mezclado: ninguna celda se sale ni se recorta, y sigue siendo una tabla para el lector de pantalla.
+ * Los enlaces de qué repasar se tocan en 44 px o más en cada renglón que ocupan, sin pisarse entre ellos.
  */
 async function probarResultadoSinDesborde(page) {
   let filas = 0;
+  let enlaces = 0;
   for (const como of ["todo mal", "todo bien", "mezclado"]) {
     await page.goto(page.url(), { waitUntil: "load" });
     await page.locator("#vf.listo").waitFor({ state: "attached" });
@@ -3613,8 +3615,10 @@ async function probarResultadoSinDesborde(page) {
     assert.equal(await page.locator("#vf-resultado").getByRole("columnheader").count(), 3, `${como}: la tabla no dice sus columnas`);
     for (const width of [320, 390, 430]) {
       await page.setViewportSize({ width, height: 844 });
-      const { pagina, salidas, recortes } = await page.evaluate(() => {
+      const { pagina, salidas, recortes, cuantos, bajos, pisados } = await page.evaluate(() => {
         const raiz = document.documentElement;
+        const zonas = [...document.querySelectorAll("#vf-criterios .gufa-vf-repasar a")].flatMap((a) => [...a.getClientRects()].map((r) => ({ a, r })));
+        const sePisan = (p, q) => p.a !== q.a && p.r.left < q.r.right && q.r.left < p.r.right && p.r.top < q.r.bottom - 0.5 && q.r.top < p.r.bottom - 0.5;
         const resultado = document.querySelector("#vf-resultado");
         const estilo = getComputedStyle(resultado);
         const tope = resultado.getBoundingClientRect().right - parseFloat(estilo.paddingRight) + 0.5;
@@ -3623,14 +3627,23 @@ async function probarResultadoSinDesborde(page) {
           pagina: [raiz.scrollWidth, raiz.clientWidth],
           salidas: todo.slice(1).filter((el) => el.getBoundingClientRect().right > tope).map((el) => `${el.localName}: ${el.textContent.trim().slice(0, 40)}`),
           recortes: todo.filter((el) => getComputedStyle(el).overflowX !== "visible").map((el) => el.localName),
+          cuantos: new Set(zonas.map((z) => z.a)).size,
+          bajos: zonas.filter((z) => z.r.height < 44).map((z) => `${z.a.textContent} (${Math.round(z.r.height)} px)`),
+          pisados: zonas.filter((p, i) => zonas.slice(i + 1).some((q) => sePisan(p, q))).map((z) => z.a.textContent),
         };
       });
       assert.equal(pagina[0], pagina[1], `a ${width} px, con ${como}, el resultado corre la página de costado`);
       assert.deepEqual(salidas, [], `a ${width} px, con ${como}, algo se sale del resultado`);
       assert.deepEqual(recortes, [], `a ${width} px, con ${como}, algo recorta el texto en vez de acomodarlo`);
+      assert.deepEqual(bajos, [], `a ${width} px, con ${como}, hay enlaces de qué repasar de menos de 44 px de alto`);
+      assert.deepEqual(pisados, [], `a ${width} px, con ${como}, hay enlaces de qué repasar que se pisan`);
+      if (como === "todo mal") enlaces = cuantos;
     }
   }
-  return `resultado con todo mal, todo bien y mezclado: ${filas} criterios a 320, 390 y 430 px`;
+  // Con todo mal, cada criterio enlaza sus clases ya escritas.
+  const escritas = await page.locator("#vf").evaluate((el) => JSON.parse(el.dataset.criterios).flatMap((c) => c.repasar).filter((c) => c.href).length);
+  assert.ok(enlaces >= escritas, `con todo mal, hay ${enlaces} enlaces para repasar y ${escritas} clases escritas`);
+  return `resultado con todo mal, todo bien y mezclado: ${filas} criterios y ${enlaces} enlaces para repasar a 320, 390 y 430 px`;
 }
 
 /**

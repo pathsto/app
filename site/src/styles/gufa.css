@@ -418,6 +418,10 @@ html:not(.con-js) .gufa-diagrama:has(> svg:target) + .gufa-ampliar > .gufa-ampli
   .gufa-vf-resultado .gufa-vf-tabla :is(th, td):nth-child(2) { padding-inline-start: .75rem; overflow-wrap: normal; }
   .gufa-vf-resultado .gufa-vf-tabla :is(th, td):nth-child(3) { grid-column: 1 / -1; padding-top: 0; }
   .gufa-vf-resultado .gufa-vf-tabla .gufa-etiqueta { display: block; width: max-content; margin: .2rem 0 0; }
+  /* Los enlaces de qué repasar entran en un solo renglón: con el relleno se tocan en 44 px o más, y el renglón, un poco más
+     alto que eso, deja que dos enlaces en renglones seguidos no se pisen. */
+  .gufa-vf-resultado .gufa-vf-tabla .repasar .gufa-vf-repasar { padding-block: 0; line-height: 2.875rem; }
+  .gufa-vf-resultado .gufa-vf-repasar a { padding-block: .75rem; }
 }
 /* La de los intentos de la lista tiene textos en las tres columnas: en el celu ocupan más de un renglón, sin partir palabras. */
 .gufa-lista-resultado .gufa-vf-tabla td { white-space: normal; }

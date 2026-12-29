@@ -150,6 +150,8 @@ jobs:
         run: node tools/probar-profundizar.mjs
       - name: Dos caminos, y prender y apagar los niveles de uno
         run: node tools/probar-activacion.mjs
+      - name: Las instrucciones que cambian con los niveles
+        run: node tools/probar-instrucciones.mjs
 
   armar:
     name: Tests y armado

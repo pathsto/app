@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { huellaJson, aplicar, extraer, revisar } from "./idiomas.mjs";
 import { caminoConOptativos } from "./fixtures/optativos.mjs";
-import { erroresDeConNiveles, erroresDeNivel, erroresDeObjetivo, EXAMEN_CON_NIVELES, planSegun, requisitosSegun, salenDelEsquema, tramoSegun, vuelta } from "./niveles.mjs";
+import { erroresDeConNiveles, erroresDeNivel, erroresDeParrafos, EXAMEN_CON_NIVELES, planSegun, requisitosSegun, salenDelEsquema, tramoSegun, vuelta } from "./niveles.mjs";
 import { carreras, nivelesPrendidos } from "./carrera.mjs";
 import { conNiveles } from "./fixtures/con-niveles.mjs";
 import { validarContenido } from "./validar.mjs";
@@ -197,7 +197,7 @@ test("objetivo_con_niveles: está en el tramo y en su traducción, o en ninguno,
     for (const es of ["", "  ", 5]) assert.match(con(es, "Count.").join("\n"), /tramo\.json\/objetivo_con_niveles: must/);
   }
   assert.match(validar(t, { enBase: { tramo: (m) => { m.objetivo_con_niveles = TEXTO; } } }).deBase().errores.join("\n"), /materia\.en\.json: no existe, y tiene que traducir "objetivo_con_niveles"/);
-  assert.deepEqual(erroresDeObjetivo({ objetivo_con_niveles: TEXTO }, "t.json", []), [], "con un solo idioma, no hay qué comparar");
+  assert.deepEqual(erroresDeParrafos({ objetivo: "x", objetivo_con_niveles: TEXTO }, "t.json", []), [], "con un solo idioma, no hay qué comparar");
 });
 
 test("la declaración de cada tramo: lo que dice se revisa siempre, y que falte solo corta un camino prendido", (t) => {

@@ -2,7 +2,7 @@
 // una esencial. Como quien estudia puede ocultar las de profundizar, una que se ve siempre no puede requerir una de esas.
 
 // Los niveles se prenden camino por camino, con "niveles": true en su línea de caminos.json, y vienen apagados. Apagados, el
-// sitio no ve nada de esto: ni el nivel de las clases, ni la declaración del tramo, ni su objetivo_con_niveles, ni los previos
+// sitio no ve nada de esto: ni el nivel de las clases, ni la declaración del tramo, ni sus párrafos (PARRAFOS), ni los previos
 // alternativos (requiere_con_niveles), ni los tramos optativos o recomendados (con_niveles). Un tramo común puede estar prendido en un camino y apagado en otro: se decide al leerlo para un camino.
 
 /** Los valores de nivel, para el mensaje de uno que no vale. */
@@ -10,6 +10,9 @@ export const NIVELES = ["esencial", "profundizar"];
 
 /** Lo que dice el plan de un camino, en "con_niveles", de un tramo que con los niveles prendidos no exige ningún otro. */
 export const CON_NIVELES = ["optativo", "recomendado"];
+
+/** Los párrafos de tramo.json que se agregan debajo de otro texto solo con los niveles prendidos: el nombre de ese texto y «_con_niveles». */
+export const PARRAFOS = ["objetivo_con_niveles", "proyecto_con_niveles", "evaluacion_sin_ia_con_niveles"];
 
 /** Lo que declara un tramo en "niveles": todas sus clases tienen nivel, o ninguna, a propósito. */
 export const DECLARACIONES = ["marcados", "sin-cambios"];
@@ -38,20 +41,41 @@ export const clasesSegun = (clases, prendidos) => (prendidos ? clases : clases.m
 
 /** Un tramo (tramo.json) según los niveles, sin su declaración, que es solo para el validador. */
 export function tramoSegun(tramo, prendidos) {
-  const { niveles: _, objetivo_con_niveles, ...resto } = tramo;
-  return { ...resto, ...(prendidos && objetivo_con_niveles ? { objetivo_con_niveles } : {}), clases: clasesSegun(tramo.clases, prendidos) };
+  const { niveles: _, ...resto } = tramo;
+  for (const campo of PARRAFOS) if (!prendidos || !resto[campo]) delete resto[campo];
+  return { ...resto, clases: clasesSegun(tramo.clases, prendidos) };
+}
+
+/** Un desafío (desafio.json) según los niveles: apagados, ningún objetivo es para profundizar. */
+export function desafioSegun(desafio, prendidos) {
+  const { objetivos_para_profundizar, ...resto } = desafio;
+  return { ...resto, ...(prendidos && objetivos_para_profundizar?.length ? { objetivos_para_profundizar } : {}) };
+}
+
+/** Los errores de objetivos_para_profundizar: son números de los objetivos del desafío, desde 1 y sin repetir. */
+export function erroresDeObjetivosParaProfundizar({ objetivos, objetivos_para_profundizar: numeros = [] }) {
+  const repetidos = [...new Set(numeros.filter((n, i) => numeros.indexOf(n) !== i))], ajenos = [...new Set(numeros.filter((n) => n > objetivos.length))];
+  return [
+    ...repetidos.map((n) => `objetivos_para_profundizar repite el objetivo ${n}`),
+    ...ajenos.map((n) => `objetivos_para_profundizar nombra el objetivo ${n}, y el desafío tiene ${objetivos.length}`),
+  ];
 }
 
 /**
- * Los errores de objetivo_con_niveles: está en el tramo y en todas sus traducciones, o en ninguno. Vale también con los niveles
- * apagados, para que se vea al escribirlo. traducciones: [{ ruta, datos }], con datos null si el archivo no existe.
+ * Los errores de los párrafos de un tramo (PARRAFOS): cada uno está en el tramo y en todas sus traducciones, o en ninguno, y va debajo de
+ * un texto que esté. Vale también con los niveles apagados, para que se vea al escribirlo. traducciones: [{ ruta, datos }], con datos null si
+ * el archivo no existe.
  */
-export function erroresDeObjetivo(tramo, ruta, traducciones) {
-  const tiene = (x) => typeof x?.objetivo_con_niveles === "string" && x.objetivo_con_niveles.trim() !== "";
-  return traducciones.flatMap(({ ruta: otra, datos }) => {
-    if (tiene(tramo) && !tiene(datos)) return [`${otra}: ${datos ? "le falta" : "no existe, y tiene que traducir"} "objetivo_con_niveles", que está en ${ruta}`];
-    if (!tiene(tramo) && datos && "objetivo_con_niveles" in datos) return [`${ruta}: le falta "objetivo_con_niveles", que está en ${otra}`];
-    return [];
+export function erroresDeParrafos(tramo, ruta, traducciones) {
+  const tiene = (x, campo) => typeof x?.[campo] === "string" && x[campo].trim() !== "";
+  return PARRAFOS.flatMap((campo) => {
+    const debajoDe = campo.replace("_con_niveles", "");
+    const solo = tiene(tramo, campo) && !tiene(tramo, debajoDe) ? [`${ruta}: tiene "${campo}" y le falta "${debajoDe}": ese párrafo se muestra debajo`] : [];
+    return [...solo, ...traducciones.flatMap(({ ruta: otra, datos }) => {
+      if (tiene(tramo, campo) && !tiene(datos, campo)) return [`${otra}: ${datos ? "le falta" : "no existe, y tiene que traducir"} "${campo}", que está en ${ruta}`];
+      if (!tiene(tramo, campo) && datos && campo in datos) return [`${ruta}: le falta "${campo}", que está en ${otra}`];
+      return [];
+    })];
   });
 }
 

@@ -15,7 +15,7 @@
 // cambie la lista (tools/versiones.mjs). El sitio no lo muestra.
 
 const VALLA = /^\s*(```|~~~)/;
-const CASILLA = /^\s{0,3}[-*+] \[[ xX]\] /;
+export const CASILLA = /^\s{0,3}[-*+] \[[ xX]\] /;
 const SEPARADOR = /^\s{0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/;
 
 const ID_CASILLA = /[ \t]*<!--[ \t]*(c\d{2,})[ \t]*-->[ \t]*$/;

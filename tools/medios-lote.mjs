@@ -4,30 +4,12 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createIndex, close } from "pagefind";
 import sharp from "sharp";
-import { ANCHO_MAXIMO, extensionesMedios, formula, diagrama, imagenesDeContenido, riesgosDeSvg } from "./medios.mjs";
+import { ANCHO_MAXIMO, formula, diagrama, imagenesDeContenido, riesgosDeSvg } from "./medios.mjs";
 import { HOJA_KATEX, DIST_KATEX, cssKatex } from "../site/src/lib/medios.ts";
 import { paginaDeRegistro } from "../site/src/lib/explorar-registro.ts";
 
-// Los productores de registros también pasan por marked. Compartir los
-// resultados con el lote de Markdown, con versiones y opciones fijas por proceso.
-const cache = new Map();
 function render({ fuente, modo }) {
-  const clave = modo + ":" + fuente;
-  if (!cache.has(clave)) cache.set(clave, modo === "diagrama" ? diagrama(fuente) : formula(fuente, modo === "bloque"));
-  return cache.get(clave);
-}
-
-for (const extension of extensionesMedios.extensions) {
-  const original = extension.renderer;
-  if (extension.name === "formula") extension.renderer = (t) => render({ fuente: t.text, modo: t.aparte ? "bloque" : "linea" });
-  if (extension.name === "formulaBloque") extension.renderer = (t) => '<div class="gufa-formula">' + render({ fuente: t.text, modo: "bloque" }) + '</div>\n';
-  if (extension.name === "diagrama") extension.renderer = (t) => {
-    try {
-      return render({ fuente: t.text, modo: "diagrama" });
-    } catch {
-      return original(t); // el mismo respaldo en código del validador
-    }
-  };
+  return modo === "diagrama" ? diagrama(fuente) : formula(fuente, modo === "bloque");
 }
 
 const bytes = (datos) => Buffer.from(datos).toString("base64");
@@ -79,14 +61,11 @@ async function procesar({ tarea, datos }) {
     case "render": return datos.map(render);
     case "recursos": return recursos(datos);
     case "indice": return indice(datos);
-    case "parametros": return (await import("../internal/sitio/datos.ts")).parametros();
-    case "valores": return (await import("../internal/sitio/datos.ts")).valores(datos);
-    case "catalogos": return (await import("../internal/armar/catalogos.mjs")).catalogos();
     default: throw new Error("Tarea desconocida: " + tarea);
   }
 }
 
-// Sólo las respuestas usan stdout, incluso si un productor registra avisos.
+// Reservar stdout para las respuestas.
 console.log = console.error;
 const responder = (mensaje) => process.stdout.write(JSON.stringify(mensaje) + "\n");
 

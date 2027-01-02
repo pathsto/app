@@ -60,7 +60,7 @@ export const archivoDe = (leccion, parte) => (parte === "preparacion" ? leccion.
 const dosCifras = (n) => String(n).padStart(2, "0");
 
 /**
- * El plan con la forma que usan las páginas (site/src/lib/capsulas.ts): una etapa ocupa el lugar de una unidad y una
+ * El plan con la forma que usan las páginas (internal/modelo/cursos.go): una etapa ocupa el lugar de una unidad y una
  * lección, el de una parte. El número de la lección va en su ancla y en el avance; lo que se muestra es la posición.
  */
 export const comoCurso = (plan) => ({

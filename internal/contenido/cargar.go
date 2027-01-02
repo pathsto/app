@@ -104,6 +104,9 @@ type Recurso struct {
 	ID, Titulo, Tipo, URL, Idioma, Licencia string
 }
 
+// ConAsistente distingue los desafíos que no se corrigen con pruebas.
+func ConAsistente(validacion string) bool { return validacion == "agente" }
+
 type Desafio struct {
 	Pruebas []struct {
 		ID        string
@@ -286,7 +289,7 @@ func (l lector) tramo(ref *Referencia) error {
 		}
 		d.Referencias = detalle.Clases
 		archivos := []string{"consigna.md"}
-		if d.Validacion == "agente" {
+		if ConAsistente(d.Validacion) {
 			archivos = append(archivos, "comparar.md", "validador.md")
 		} else if d.Escrita != nil {
 			archivos = append(archivos, d.Escrita.Rubrica)
@@ -294,7 +297,7 @@ func (l lector) tramo(ref *Referencia) error {
 		if e := l.textos(base, archivos...); e != nil {
 			return e
 		}
-		if p := filepath.Join(base, "autoevaluacion.json"); d.Validacion == "agente" && l.existe(p) {
+		if p := filepath.Join(base, "autoevaluacion.json"); ConAsistente(d.Validacion) && l.existe(p) {
 			if e := l.preguntas(p, &d.Preguntas, "preguntasDeDesafio"); e != nil {
 				return e
 			}
@@ -538,7 +541,7 @@ func (s Sitio) Catalogo() Catalogo {
 				out.Avance = append(out.Avance, x)
 				out.Planes[m.Ambito+"/"+c.ID] = resumen(c.Pasos)
 			}
-			if m.Evaluacion != nil || slices.ContainsFunc(m.Desafios, func(d Desafio) bool { return d.Carpeta != "" && d.Validacion != "agente" }) {
+			if m.Evaluacion != nil || slices.ContainsFunc(m.Desafios, func(d Desafio) bool { return d.Carpeta != "" && !ConAsistente(d.Validacion) }) {
 				out.Evaluaciones = append(out.Evaluaciones, Entrada{Ambito: m.Ambito, Materia: m.ID})
 			}
 		}

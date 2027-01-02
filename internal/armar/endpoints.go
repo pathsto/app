@@ -55,12 +55,6 @@ type Activos struct {
 	Esbuild, Medios, Endpoints time.Duration
 }
 
-// Armar publica de una vez en un destino nuevo. Las páginas llegan en orden
-// de generación; el marco puede usar el manifiesto devuelto para enlazarlas.
-func Armar(ctx context.Context, raiz, destino string, paginas []string) (a Activos, err error) {
-	return ConPaginas(ctx, raiz, destino, func(*Medios, Activos, string) ([]string, error) { return paginas, nil })
-}
-
 // Destino normaliza antes de crear el padre. El temporal debe ser hermano
 // de la salida. No se puede publicar sobre la raíz ni el directorio actual.
 func Destino(ruta string) (string, error) {
@@ -81,7 +75,7 @@ func Destino(ruta string) (string, error) {
 
 // ConPaginas comparte el manifiesto y el proceso de medios con el generador.
 // Publica únicamente si las páginas y los endpoints se escribieron sin colisiones.
-func ConPaginas(ctx context.Context, raiz, destino string, generar func(*Medios, Activos, string) ([]string, error)) (a Activos, err error) {
+func ConPaginas(ctx context.Context, destino string, generar func(*Fuentes, Activos, string) ([]string, error)) (a Activos, err error) {
 	destino, e := Destino(destino)
 	if e != nil {
 		return a, e
@@ -92,15 +86,18 @@ func ConPaginas(ctx context.Context, raiz, destino string, generar func(*Medios,
 	}
 	defer os.RemoveAll(tmp)
 	inicio := time.Now()
-	a.Cliente, e = Cliente(raiz, tmp)
+	a.Cliente, e = Cliente(".", tmp)
 	if e != nil {
 		return a, e
 	}
 	a.Esbuild = time.Since(inicio)
 	inicio = time.Now()
+	var fuentes *Fuentes
 	var c Catalogos
-	e = ConMedios(ctx, raiz, func(m *Medios) error {
-		if e := m.pedir("catalogos", nil, &c); e != nil {
+	e = ConMedios(ctx, ".", func(m *Medios) error {
+		var e error
+		fuentes, c, e = cargarCatalogos(m)
+		if e != nil {
 			return e
 		}
 		a.Endpoints = time.Since(inicio)
@@ -117,19 +114,25 @@ func ConPaginas(ctx context.Context, raiz, destino string, generar func(*Medios,
 			return e
 		}
 		a.Medios = time.Since(inicio) - a.Endpoints
-		_, a.Redirecciones = redirecciones(c)
-		paginas, e := generar(m, a, tmp)
-		if e != nil {
-			return e
-		}
-		inicio = time.Now()
-		e = a.materializar(raiz, tmp, c, paginas)
-		a.Endpoints += time.Since(inicio)
-		return e
+		return nil
 	})
 	if e != nil {
 		return a, e
 	}
+	// El proceso de medios ya terminó: las páginas sólo leen el lote resuelto.
+	_, a.Redirecciones = redirecciones(c)
+	if e := a.escribirAvance(tmp, c); e != nil {
+		return a, e
+	}
+	paginas, e := generar(fuentes, a, tmp)
+	if e != nil {
+		return a, e
+	}
+	inicio = time.Now()
+	if e := a.materializar(".", tmp, c, paginas); e != nil {
+		return a, e
+	}
+	a.Endpoints += time.Since(inicio)
 	if e = ctx.Err(); e != nil {
 		return a, e
 	}
@@ -227,20 +230,7 @@ func (a *Activos) materializar(raiz, dir string, c Catalogos, paginas []string) 
 	if e := escribir(dir, "medios/planes.json", c.Planes); e != nil {
 		return e
 	}
-	a.Avance = map[string][]string{}
-	escritos := map[string]bool{}
 	for _, l := range c.Lenguas {
-		for _, b := range l.Trozos {
-			h := sha256.Sum256(b)
-			p := fmt.Sprintf("medios/avance/%x.json", h[:8])
-			a.Avance[l.Idioma] = append(a.Avance[l.Idioma], "/"+p)
-			if !escritos[p] {
-				if e := escribir(dir, p, b); e != nil {
-					return e
-				}
-				escritos[p] = true
-			}
-		}
 		for _, q := range l.Preguntas {
 			p := strings.TrimPrefix(l.Prefijo+"/"+q.Coleccion+"/"+q.Curso+"/preguntas.json", "/")
 			if e := escribir(dir, p, q.Banco); e != nil {
@@ -356,3 +346,23 @@ func sitemap(site string, paginas []string, viejas map[string]string) ([]byte, e
 
 // Escribir reserva la ruta en exclusiva, igual que para los endpoints.
 func Escribir(dir, ruta string, b []byte) error { return escribir(dir, ruta, b) }
+
+// Las vistas necesitan las URL con huella antes de generar Mi avance.
+func (a *Activos) escribirAvance(dir string, c Catalogos) error {
+	a.Avance = map[string][]string{}
+	escritos := map[string]bool{}
+	for _, l := range c.Lenguas {
+		for _, b := range l.Trozos {
+			h := sha256.Sum256(b)
+			p := fmt.Sprintf("medios/avance/%x.json", h[:8])
+			a.Avance[l.Idioma] = append(a.Avance[l.Idioma], "/"+p)
+			if !escritos[p] {
+				if e := escribir(dir, p, b); e != nil {
+					return e
+				}
+				escritos[p] = true
+			}
+		}
+	}
+	return nil
+}

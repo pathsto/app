@@ -9,8 +9,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"sync"
-
-	"github.com/evanw/esbuild/pkg/api"
 )
 
 // Medio identifica una operación de tools/medios.mjs, con opciones fijas
@@ -34,41 +32,10 @@ func ConMedios(ctx context.Context, raiz string, fn func(*Medios) error) (err er
 	if e != nil {
 		return e
 	}
-	r, e := compilar(api.BuildOptions{AbsWorkingDir: dir, EntryPoints: []string{"tools/medios-lote.mjs"}, Platform: api.PlatformNode, Packages: api.PackagesExternal})
-	if e != nil {
-		return e
-	}
-	// import.meta.url de los productores resuelve la raíz un nivel arriba.
-	f, e := os.CreateTemp("", "medios-*.mjs")
-	if e != nil {
-		return e
-	}
-	defer os.Remove(f.Name())
-	_, e = f.Write(r.OutputFiles[0].Contents)
-	if e = errors.Join(e, f.Close()); e != nil {
-		return e
-	}
-	// Cargar el temporal como módulo virtual de site para resolver paquetes
-	// e import.meta.url desde el proyecto sin escribir en el árbol fuente.
-	const cargar = `
- import { registerHooks } from "node:module";
- import { readFileSync } from "node:fs";
- const entrada = new URL("./medios-lote.mjs", import.meta.url).href;
- registerHooks({
-   load(url, contexto, siguiente) {
-     if (url !== entrada) return siguiente(url, contexto);
-     return { format: "module", source: readFileSync(process.argv[1]), shortCircuit: true };
-   },
-   resolve(nombre, contexto, siguiente) {
-     if (nombre === entrada) return { url: entrada, shortCircuit: true };
-     return siguiente(nombre, contexto);
-   }
- });
- await import(entrada);`
 	hijo, cancelar := context.WithCancel(ctx)
 	defer cancelar()
-	cmd := exec.CommandContext(hijo, "node", "--input-type=module", "-e", cargar, f.Name())
-	cmd.Dir = filepath.Join(dir, "site")
+	cmd := exec.CommandContext(hijo, "node", "tools/medios-lote.mjs")
+	cmd.Dir = dir
 	cmd.Stderr = os.Stderr
 	in, e := cmd.StdinPipe()
 	if e != nil {
@@ -156,8 +123,8 @@ func (m *Medios) Render(lote []Medio) ([]string, error) {
 }
 
 type Indice struct {
-	Idioma    string            `json:"idioma"`
-	Registros []json.RawMessage `json:"registros"` // Registro de explorar-registro.ts
+	Idioma    string           `json:"idioma"`
+	Registros []map[string]any `json:"registros"` // Registro de explorar-registro.ts
 }
 
 func (m *Medios) Pagefind(lenguas []Indice, salida string) error {
@@ -190,7 +157,3 @@ func escribirTodos(dir string, archivos map[string][]byte) error {
 	}
 	return nil
 }
-
-// Parametros y Valores acceden al adaptador de vistas en el proceso del catálogo.
-func (m *Medios) Parametros(destino any) error     { return m.pedir("parametros", nil, destino) }
-func (m *Medios) Valores(datos, destino any) error { return m.pedir("valores", datos, destino) }

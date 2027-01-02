@@ -1,6 +1,6 @@
 // Lo que lee Mi avance para dibujar: el catálogo de clases, los planes, las decisiones antes de leer y lo de cada
 // evaluación. Crece con el contenido, así que no va en la página: el build lo reparte en trozos (archivos JSON de
-// /medios/avance/, ver datos-avance-sitio.ts) y el navegador los trae todos y los junta. Ningún trozo pasa TOPE_TROZO_KB:
+// /medios/avance/, ver internal/modelo/avance.go) y el navegador los trae todos y los junta. Ningún trozo pasa TOPE_TROZO_KB:
 // con más clases hay más trozos, no trozos más grandes.
 // Se traen todos siempre, haya empezado lo que haya empezado: pedir solo los de sus tramos le diría al servidor qué estudia.
 // Sin dependencias, así se prueba con node --test (tools/datos-avance.test.mjs).

@@ -4,6 +4,7 @@
 // sin JavaScript propio. Los resúmenes salen de la caché que arma el validador (site/wikipedia.json, ver
 // tools/wikipedia.mjs): nada se pide a Wikipedia cuando alguien lee. Un artículo que no está en la caché queda como link común.
 // Sin dependencias del navegador ni del armador, para poder probarlo con node --test.
+import { sinEtiquetas } from "./lectura.ts";
 import { articuloDeUrl, RE_ENLACE, LICENCIA } from "../../../tools/wikipedia.mjs";
 
 export interface EntradaWikipedia {
@@ -43,7 +44,7 @@ export function palabrasClave(html: string, cache: Record<string, EntradaWikiped
   let n = 0;
   return html.replace(RE_ENLACE, (todo: string, href: string, _attrs: string, dentro: string) => {
     const articulo = articuloDeUrl(desescapar(href));
-    const texto = dentro.replace(/<[^>]+>/g, "").trim();
+    const texto = sinEtiquetas(dentro).trim();
     if (!articulo || !texto || desescapar(texto) === desescapar(href)) return todo;
     const e = cache[articulo.clave];
     if (!e?.extracto) return todo;

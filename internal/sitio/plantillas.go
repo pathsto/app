@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/evanw/esbuild/pkg/api"
 	"github.com/pathsto/app/internal/armar"
@@ -26,6 +27,8 @@ type recurso struct {
 	Hoja    string
 }
 type generador struct {
+	barras     sync.Map
+	terminados sync.Map
 	plantillas *template.Template
 	activos    armar.Activos
 	recursos   map[string]recurso

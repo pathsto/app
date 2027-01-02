@@ -6,7 +6,7 @@ Lo genera `tools/indice.mjs` y lo valida [`schemas/indice.schema.json`](../schem
 
 ## Cómo se genera hoy
 
-Al armar el sitio. El validador (`npm run validar`, que corre antes de cada build) genera el índice de cada camino y cada base y revisa que cumpla el esquema. El sitio (`site/src/lib/indice.ts`) lo vuelve a generar en memoria, una vez por repo: lee los JSON del plan, de los tramos y de las clases, y los bytes de cada carpeta de clase para la huella. No convierte ningún Markdown, así que tarda poco aunque el camino crezca.
+Al armar el sitio. El validador (`npm run validar`, que corre antes de cada build) genera el índice de cada camino y cada base y revisa que cumpla el esquema. El generador de Go reúne en memoria los planes y los tramos propios y comunes por idioma (`internal/modelo/caminos.go`). La navegación y los mapas consultan esos datos sin generar otro archivo de índice.
 
 Los repos de contenido todavía no lo commitean. Si uno lo trae (`indice.json` en su raíz), el validador revisa que cumpla el esquema y avisa, sin fallar, si quedó viejo: el sitio arma el suyo igual.
 
@@ -68,7 +68,7 @@ Cada clase trae `numero` y `titulos`, y su `nivel` si `tramo.json` lo dice (`ese
 
 ## Cómo lo usa el sitio
 
-- **Barra lateral** (`site/src/lib/barra.ts`, puesta en cada página por `site/src/barra-ruta.ts`): en un tramo, una clase, un desafío o la evaluación, el camino (su presentación y el mapa) y el tramo actual con sus páginas. En la presentación y el mapa de un camino, sus tramos con material por paso. En una clase o un desafío, la lista plegada del tramo la reemplaza la barra de contenidos (`contenidosDePagina`), con las clases del tramo y los pasos de la actual. En Entrar, Mi avance, Mi cuenta y Cómo funciona no hay barra. Los enlaces de página anterior y siguiente siguen el recorrido completo del camino, como antes.
+- **Barra lateral** (`internal/sitio/marco_barra.go`, puesta en cada página por `internal/sitio/marco.go`): en un tramo, una clase, un desafío o la evaluación, el camino (su presentación y el mapa) y el tramo actual con sus páginas. En la presentación y el mapa de un camino, sus tramos con material por paso. En una clase o un desafío, la lista plegada del tramo la reemplaza la barra de contenidos, con las clases del tramo y los pasos de la actual. En Entrar, Mi avance, Mi cuenta y Cómo funciona no hay barra. Los enlaces de página anterior y siguiente siguen el recorrido completo del camino, como antes.
 - **Página del camino**: el plan con cada tramo y, debajo, sus clases, sus desafíos y su evaluación. Es el árbol completo que antes estaba en la barra de cada página.
 - **Portada, mapas** (el de la portada, el de correlatividades y el de Mi avance) **e inicio de cada camino**: qué tramos tienen material y qué clases están publicadas.
 

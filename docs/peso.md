@@ -32,7 +32,7 @@ Con esto y los estilos de subíndices, superíndices y fracciones sumados a `EST
 
 ## Las soluciones
 
-Las dos soluciones de una clase, la de la práctica con entrega y la del error plantado, venían dentro de la página, ocultas hasta entregar. En `arquitectura-so/02` eran 48 KB de 198: la de la práctica, 40 KB, con 23 fórmulas y un diagrama de flujo. Ahora cada una tiene su página estática, `…/tramos/<tramo>/<clase>/solucion/<paso>/` (`site/src/lib/soluciones.ts`), y la clase deja en su lugar un enlace:
+Las dos soluciones de una clase, la de la práctica con entrega y la del error plantado, venían dentro de la página, ocultas hasta entregar. En `arquitectura-so/02` eran 48 KB de 198: la de la práctica, 40 KB, con 23 fórmulas y un diagrama de flujo. Ahora cada una tiene su página estática, `…/tramos/<tramo>/<clase>/solucion/<paso>/` (`internal/sitio/clase_solucion.go`), y la clase deja en su lugar un enlace:
 
 - el navegador la trae cuando está libre (`requestIdleCallback`) y la mete en la clase, oculta: al entregar se ve al momento, también si después se cortó la señal;
 - si se entrega antes de que llegue (red lenta), dice «Trayendo la solución…» en el alto que va a ocupar: el build lo estima desde el HTML de la solución, en líneas (`lh`) para compu y para celu (`altoSolucion`, unos 5 % de error con las de los caminos), así al llegar no corre lo de abajo;

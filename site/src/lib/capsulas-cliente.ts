@@ -268,7 +268,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   const empiezaGesto = () => {
     desdeGesto ??= tarjetaALaVista();
   };
-  const visibles = () => [...mazo.querySelectorAll<HTMLElement>(".cap-tarjeta")].filter((x) => x.offsetParent !== null);
+  const visibles = () => [...mazo.querySelectorAll<HTMLElement>(".cap-tarjeta, #cap-fin")].filter((x) => x.offsetParent !== null);
   function alParar() {
     const desde = desdeGesto;
     desdeGesto = null;
@@ -284,6 +284,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       }
     }
     if (aca) llegoA(aca);
+    medirSnap();
   }
   // El texto se pliega solo con «Ya leí» o al quedarse en la primera pregunta después de haber parado en la última tarjeta
   // de texto: un desplazamiento que cruza tarjetas (un gesto fuerte, la tecla Fin) no pliega nada ni saltea texto sin leer.
@@ -299,9 +300,13 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     return !hilo || (hilo.matches(".recorrido") && matchMedia("(min-width: 80rem)").matches) ? 0 : hilo.offsetHeight;
   }
   function medirSnap() {
-    const alto = innerHeight - altoHilo();
+    const hilo = altoHilo();
+    const alto = innerHeight - hilo;
+    const fin = mazo.querySelector<HTMLElement>("#cap-fin");
+    // Solo al llegar a #cap-fin (cuando supera la pantalla) se afloja el encaje, sin afectar las tarjetas anteriores.
+    const enFinLargo = !desdeGesto && !!fin && !fin.hidden && fin.offsetHeight > alto + 2 && fin.getBoundingClientRect().top <= hilo + 40;
     // offsetHeight y no scrollHeight, que suma lo que la animación de entrada (cap-entra) corre hacia abajo en las que no se ven.
-    const noEntra = visibles().some((x) => x.offsetHeight > alto + 2);
+    const noEntra = enFinLargo || visibles().some((x) => x !== fin && x.offsetHeight > alto + 2);
     if (noEntra) document.documentElement.dataset.snapLibre = "";
     else delete document.documentElement.dataset.snapLibre;
   }
@@ -316,15 +321,21 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
         quieto = window.setTimeout(alParar, 150);
       }, { passive: true });
     }
+    // Cuando #cap-fin con fuentes abiertas supera la pantalla, soltar el encaje al llegar ahí para deslizar sin trabas.
+    const fin = mazo.querySelector<HTMLElement>("#cap-fin");
+    if (fin && "IntersectionObserver" in window) new IntersectionObserver(() => medirSnap(), { threshold: [0, 0.25, 0.5] }).observe(fin);
+    addEventListener("hashchange", medirSnap);
     // Si alguna tarjeta a la vista no entra en la pantalla (letra al doble, zoom), el snap deja de ser obligatorio.
     addEventListener("resize", medirSnap);
     // La letra que cambia (ajustes del sistema, zoom de texto) cambia el alto del mazo sin cambiar la ventana.
     if ("ResizeObserver" in window) new ResizeObserver(() => medirSnap()).observe(mazo);
+    // Al abrir o cerrar un desplegable, recalcular el encaje enseguida para no trabar el scroll en celular.
+    mazo.addEventListener("toggle", () => medirSnap(), true);
   }
   /** La tarjeta que ocupa la pantalla ahora: la primera cuyo borde de abajo está por debajo del hilo. */
   function tarjetaALaVista(): HTMLElement | null {
     const alto = altoHilo();
-    return [...mazo.querySelectorAll<HTMLElement>(".cap-tarjeta")].find((x) => !x.hidden && x.getBoundingClientRect().bottom > alto + 40) ?? null;
+    return [...mazo.querySelectorAll<HTMLElement>(".cap-tarjeta, #cap-fin")].find((x) => !x.hidden && x.getBoundingClientRect().bottom > alto + 40) ?? null;
   }
   const faseSegunEstado = (li: HTMLLIElement) => fase(li, todasRespondidas(estado(li.dataset.id!), preguntasDe(li)) ? "lista" : "leyendo");
   for (const li of tarjetas) {
@@ -522,7 +533,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     const destino = document.getElementById(location.hash.slice(1));
     const arriba = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
     if (continua && destino && mazo.contains(destino) && Math.abs(destino.getBoundingClientRect().top - arriba) < 100) return destino;
-    return [...mazo.querySelectorAll<HTMLElement>(continua ? ":scope > li" : ".cap-tarjeta")].find((el) => {
+    return [...mazo.querySelectorAll<HTMLElement>(continua ? ":scope > li" : ".cap-tarjeta, #cap-fin")].find((el) => {
       const { top, bottom } = el.getBoundingClientRect();
       return top <= innerHeight / 2 && bottom > innerHeight / 2;
     });
@@ -567,6 +578,13 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   /** Los controles de una pregunta: solo sirven con JS, así que no viajan en el HTML. */
   function armarControles(form: HTMLFormElement) {
     const respuesta = form.querySelector(".cap-respuesta")!;
+    const resumen = respuesta.querySelector("summary");
+    if (resumen) {
+      // Con JS, el botón del formulario revela la respuesta tras responder: se retira el rótulo duplicado del plegable.
+      resumen.hidden = true;
+      resumen.setAttribute("aria-hidden", "true");
+      resumen.textContent = "";
+    }
     const opcion = form.dataset.tipo === "opcion";
     respuesta.insertAdjacentHTML("beforebegin", `<div class="cap-acciones" hidden data-acciones><button type="submit" class="btn"></button></div><p class="cap-devolucion" role="status" aria-live="polite" tabindex="-1" data-devolucion></p>`);
     form.querySelector("[type=submit]")!.textContent = opcion ? textos.comprobar : textos.verRespuesta;
@@ -589,7 +607,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
         : `<label class="cap-abierta"><span class="gufa-nota">${textos.tuRespuesta}</span><textarea rows="3" name="${nombre}"></textarea></label>`;
     form.innerHTML =
       `<fieldset><legend>${q.enunciado}</legend>${opciones}</fieldset>` +
-      `<details class="cap-respuesta"><summary>${textos.verRespuesta}</summary><p><strong>${q.tipo === "opcion" ? textos.laRespuesta : textos.respuestaModelo}</strong></p><div>${q.respuesta}</div><div class="cap-explicacion">${q.explicacion}</div></details>`;
+      `<details class="cap-respuesta"><summary hidden aria-hidden="true"></summary><p><strong>${q.tipo === "opcion" ? textos.laRespuesta : textos.respuestaModelo}</strong></p><div>${q.respuesta}</div><div class="cap-explicacion">${q.explicacion}</div></details>`;
     return form;
   }
 

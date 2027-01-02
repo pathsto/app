@@ -28,7 +28,6 @@ const presentacion = inicio(curso, idioma);
 const anclaPlan = curso.etapas ? "etapas" : "unidades-titulo";
 const fuentes = atajo ? [...recursos(curso, idioma).values()] : [];
 const catalogo = catalogoDelCurso(curso, idioma);
-const otros = atajo ? cursos(idioma).filter((c) => c.coleccion === "atajos" && c.id !== curso.id) : [];
 const tiempos = catalogo.map((c) => c.minutos);
 // En un atajo con lecciones: qué hace falta para terminar, los cierres a elección y cuánto lleva.
 const partes = curso.etapas ? partesDelPlan(curso) : undefined;
@@ -148,12 +147,20 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
                 </section>
               );
             }
+            if (!hay) {
+              return (
+                <div class="cap-unidad-planificada">
+                  <span class="cap-unidad-titulo">{t("capsulas.unidad", { n: u.numero })}: {u.titulo}</span>
+                  <span class="gufa-nota">{t("capsulas.planificada")}</span>
+                </div>
+              );
+            }
             return (
               <details class="plegable" open={u.numero === (conMaterial(curso)[0]?.numero ?? 1)}>
                 <summary>
-                  {t("capsulas.unidad", { n: u.numero })}: {u.titulo}
+                  <span class="cap-unidad-titulo">{t("capsulas.unidad", { n: u.numero })}: {u.titulo}</span>
                   <span class="gufa-nota" data-unidad-leidas={u.id}>
-                    {hay ? t("capsulas.cuenta", { n: escritas(u).length }) : t("capsulas.planificada")}
+                    {t("capsulas.cuenta", { n: escritas(u).length })}
                   </span>
                 </summary>
                 <ol class="cap-unidad-lista">
@@ -181,23 +188,15 @@ const datos = { secciones: atajo ? Object.fromEntries(SECCIONES.map((s) => [s, t
         }
       </section>
     </Principal>
-    {(fuentes.length > 0 || otros.length > 0) && <div class="atajo-lateral">
-      {fuentes.length > 0 && (
-        <section class="seccion lectura" aria-labelledby="fuentes">
-          <h2 id="fuentes">{t("capsulas.fuentes")}</h2>
-          <ul>
-            {fuentes.map((r) => (
-              <li><a href={r.url} hreflang={r.idioma}>{r.titulo ?? r.url}</a>, {r.autor}. <span set:html={mdLinea(r.por_que)} /></li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {otros.length > 0 && (
-        <section class="seccion" aria-labelledby="otros-atajos">
-          <h2 id="otros-atajos">{t("atajos.otros")}</h2>
-          <ul>{otros.map((c) => <li><a href={urlCurso(idioma, c)}>{c.titulo}</a></li>)}</ul>
-        </section>
-      )}
+    {fuentes.length > 0 && <div class="atajo-lateral">
+      <section class="seccion lectura" aria-labelledby="fuentes">
+        <h2 id="fuentes">{t("capsulas.fuentes")}</h2>
+        <ul>
+          {fuentes.map((r) => (
+            <li><a href={r.url} hreflang={r.idioma}>{r.titulo ?? r.url}</a>, {r.autor}. <span set:html={mdLinea(r.por_que)} /></li>
+          ))}
+        </ul>
+      </section>
     </div>}
   </div>
 </Pagina>

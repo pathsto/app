@@ -87,7 +87,12 @@ func Cliente(raiz, salida string) (Metafile, error) {
 	if e != nil {
 		return nil, e
 	}
-	var entradas []string
+	var entradas []api.EntryPoint
+	sanear := strings.NewReplacer("[", "_", "]", "_")
+	agregar := func(p string) {
+		nombre := strings.TrimSuffix(filepath.Base(p), filepath.Ext(p))
+		entradas = append(entradas, api.EntryPoint{InputPath: p, OutputPath: sanear.Replace(nombre)})
+	}
 	e = fs.WalkDir(os.DirFS(src), ".", func(p string, d fs.DirEntry, e error) error {
 		if e != nil {
 			return e
@@ -99,15 +104,15 @@ func Cliente(raiz, salida string) (Metafile, error) {
 				return e
 			}
 			if modulo.Match(datos) {
-				entradas = append(entradas, p)
+				agregar(p)
 			}
 		case ".ts":
 			if strings.HasPrefix(p, "lib/") && (strings.HasSuffix(p, "-cliente.ts") || p == "lib/clase.ts" || p == "lib/voz.ts" || p == "lib/llevar-pagina.ts") {
-				entradas = append(entradas, p)
+				agregar(p)
 			}
 		case ".css":
 			if strings.HasPrefix(p, "styles/") {
-				entradas = append(entradas, p)
+				agregar(p)
 			}
 		}
 		return nil
@@ -116,7 +121,7 @@ func Cliente(raiz, salida string) (Metafile, error) {
 		return nil, e
 	}
 	r, e := compilar(api.BuildOptions{
-		AbsWorkingDir: src, EntryPoints: entradas, Outdir: out,
+		AbsWorkingDir: src, EntryPointsAdvanced: entradas, Outdir: out,
 		EntryNames: "[name]-[hash]", ChunkNames: "chunk-[hash]", AssetNames: "[name]-[hash]",
 		Loader: map[string]api.Loader{".woff2": api.LoaderFile}, Splitting: true, Metafile: true,
 		MinifyIdentifiers: true, MinifySyntax: true, MinifyWhitespace: true,
@@ -125,13 +130,21 @@ func Cliente(raiz, salida string) (Metafile, error) {
 		return nil, e
 	}
 	var meta struct {
-		Outputs map[string]struct{ EntryPoint, CSSBundle string }
+		Outputs map[string]struct {
+			EntryPoint, CSSBundle string
+			Inputs                map[string]json.RawMessage
+		}
 	}
 	if e = json.Unmarshal([]byte(r.Metafile), &meta); e != nil {
 		return nil, e
 	}
 	urls := Metafile{}
 	for p, x := range meta.Outputs {
+		if filepath.Ext(p) == ".woff2" {
+			for origen := range x.Inputs {
+				urls[origen] = Entrada{URL: "/_astro/" + filepath.Base(p)}
+			}
+		}
 		if x.EntryPoint == "" {
 			continue
 		}

@@ -39,7 +39,7 @@ func ConMedios(ctx context.Context, raiz string, fn func(*Medios) error) (err er
 		return e
 	}
 	// import.meta.url de los productores resuelve la raíz un nivel arriba.
-	f, e := os.CreateTemp(filepath.Join(dir, "site"), ".medios-*.mjs")
+	f, e := os.CreateTemp("", "medios-*.mjs")
 	if e != nil {
 		return e
 	}
@@ -48,27 +48,54 @@ func ConMedios(ctx context.Context, raiz string, fn func(*Medios) error) (err er
 	if e = errors.Join(e, f.Close()); e != nil {
 		return e
 	}
-	cmd := exec.CommandContext(ctx, "node", "--input-type=module", "-e", `await import("./`+filepath.Base(f.Name())+`")`)
-	cmd.Dir = filepath.Dir(f.Name())
+	// Cargar el temporal como módulo virtual de site para resolver paquetes
+	// e import.meta.url desde el proyecto sin escribir en el árbol fuente.
+	const cargar = `
+ import { registerHooks } from "node:module";
+ import { readFileSync } from "node:fs";
+ const entrada = new URL("./medios-lote.mjs", import.meta.url).href;
+ registerHooks({
+   load(url, contexto, siguiente) {
+     if (url !== entrada) return siguiente(url, contexto);
+     return { format: "module", source: readFileSync(process.argv[1]), shortCircuit: true };
+   },
+   resolve(nombre, contexto, siguiente) {
+     if (nombre === entrada) return { url: entrada, shortCircuit: true };
+     return siguiente(nombre, contexto);
+   }
+ });
+ await import(entrada);`
+	hijo, cancelar := context.WithCancel(ctx)
+	defer cancelar()
+	cmd := exec.CommandContext(hijo, "node", "--input-type=module", "-e", cargar, f.Name())
+	cmd.Dir = filepath.Join(dir, "site")
 	cmd.Stderr = os.Stderr
 	in, e := cmd.StdinPipe()
 	if e != nil {
 		return e
 	}
-	defer in.Close()
 	out, e := cmd.StdoutPipe()
 	if e != nil {
+		in.Close()
 		return e
 	}
-	defer out.Close()
 	if e = cmd.Start(); e != nil {
+		in.Close()
+		out.Close()
 		return e
 	}
+	completo := false
 	defer func() {
 		in.Close()
+		if !completo {
+			out.Close()
+			cancelar()
+		}
 		err = errors.Join(err, cmd.Wait())
 	}()
-	return fn(&Medios{entrada: json.NewEncoder(in), salida: json.NewDecoder(out), cache: map[Medio]string{}})
+	err = fn(&Medios{entrada: json.NewEncoder(in), salida: json.NewDecoder(out), cache: map[Medio]string{}})
+	completo = err == nil
+	return err
 }
 
 func (m *Medios) pedir(tarea string, datos, destino any) error {

@@ -1,11 +1,13 @@
 package armar
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestMedios(t *testing.T) {
@@ -64,7 +66,7 @@ func TestDescargas(t *testing.T) {
 			t.Fatal(e)
 		}
 	}
-	for _, p := range []string{"archivo", "sub/x", "../x"} {
+	for _, p := range []string{"archivo", "sub/x", "../x", ".", "x/.", "x/sub", `sub\x`} {
 		if e := copiar(dir, "x", base, p); e == nil {
 			t.Fatal(p)
 		}
@@ -98,5 +100,75 @@ func TestTrozosCompartidos(t *testing.T) {
 	}
 	if _, e := os.Stat(filepath.Join(dir, "sitemap.xml")); !os.IsNotExist(e) {
 		t.Fatal("sitemap sin SITE_URL")
+	}
+}
+
+func TestPortadaSinBarra(t *testing.T) {
+	b, e := sitemap("https://pathsto.org", []string{"", "en/"}, nil)
+	if e != nil {
+		t.Fatal(e)
+	}
+	urls := enlaces(t, b)
+	if !urls["https://pathsto.org/"] || !urls["https://pathsto.org/en/"] {
+		t.Fatal(urls)
+	}
+}
+
+func TestDesafioConEnlaces(t *testing.T) {
+	t.Setenv("SITE_URL", "")
+	repo := t.TempDir()
+	base := filepath.Join(t.TempDir(), "repo")
+	if e := os.Symlink(repo, base); e != nil {
+		t.Fatal(e)
+	}
+	const rel = "tramos/uno/desafios/01/datos.csv"
+	archivo := filepath.Join(repo, rel)
+	if e := os.MkdirAll(filepath.Dir(archivo), 0755); e != nil {
+		t.Fatal(e)
+	}
+	if e := os.WriteFile(archivo, []byte("ok"), 0644); e != nil {
+		t.Fatal(e)
+	}
+	c := Catalogos{Planes: []byte("{}"), Desafios: []Desafio{{Href: "/medios/desafios/datos.csv", Dir: base, Ruta: rel}}}
+	var a Activos
+	if e := a.materializar(raiz, t.TempDir(), c, nil); e != nil {
+		t.Fatal(e)
+	}
+	for _, p := range []string{"tramos", "tramos/uno", "tramos/uno/desafios", "tramos/uno/desafios/01", rel} {
+		original := filepath.Join(repo, p)
+		if e := os.Rename(original, original+".real"); e != nil {
+			t.Fatal(e)
+		}
+		if e := os.Symlink(original+".real", original); e != nil {
+			t.Fatal(e)
+		}
+		if e := a.materializar(raiz, t.TempDir(), c, nil); e == nil || !strings.Contains(e.Error(), "archivo no permitido") {
+			t.Fatalf("%s: %v", p, e)
+		}
+		if e := os.Remove(original); e != nil {
+			t.Fatal(e)
+		}
+		if e := os.Rename(original+".real", original); e != nil {
+			t.Fatal(e)
+		}
+	}
+}
+
+func TestCierreConSalidaLlena(t *testing.T) {
+	dir := t.TempDir()
+	for _, p := range []string{"tools", "site"} {
+		if e := os.Mkdir(filepath.Join(dir, p), 0755); e != nil {
+			t.Fatal(e)
+		}
+	}
+	// El primer byte invalida el protocolo y queda más de un pipe sin leer.
+	if e := os.WriteFile(filepath.Join(dir, "tools/medios-lote.mjs"), []byte(`process.stdout.write("x".repeat(1024*1024));`), 0644); e != nil {
+		t.Fatal(e)
+	}
+	ctx, cancelar := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancelar()
+	e := ConMedios(ctx, dir, func(m *Medios) error { return m.pedir("prueba", nil, nil) })
+	if e == nil || ctx.Err() != nil {
+		t.Fatalf("cierre: %v, contexto: %v", e, ctx.Err())
 	}
 }

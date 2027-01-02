@@ -36,7 +36,7 @@ type Preguntas struct {
 	Banco            json.RawMessage
 }
 type Atajo struct{ Curso, Dir, Ruta string }
-type Desafio struct{ Href, Archivo string }
+type Desafio struct{ Href, Dir, Ruta string }
 type Camino struct {
 	ID, Correlativas string
 	Tramos           []Tramo
@@ -58,6 +58,7 @@ type Activos struct {
 // Armar publica de una vez en un destino nuevo. Las páginas llegan en orden
 // de generación; el marco puede usar el manifiesto devuelto para enlazarlas.
 func Armar(ctx context.Context, raiz, destino string, paginas []string) (a Activos, err error) {
+	destino = filepath.Clean(destino)
 	tmp, e := os.MkdirTemp(filepath.Dir(destino), ".armar-*")
 	if e != nil {
 		return a, e
@@ -123,10 +124,10 @@ func escribir(dir, ruta string, b []byte) error {
 
 // Revisar cada componente, no sólo el nombre final de una descarga.
 func copiar(dir, ruta, base, rel string) error {
-	if !fs.ValidPath(rel) {
+	if !fs.ValidPath(rel) || rel == "." || strings.Contains(rel, "\\") {
 		return fmt.Errorf("descarga inválida: %q", rel)
 	}
-	info, e := os.Lstat(base)
+	info, e := os.Stat(base)
 	if e != nil {
 		return e
 	}
@@ -134,13 +135,15 @@ func copiar(dir, ruta, base, rel string) error {
 		return fmt.Errorf("directorio no permitido: %s", base)
 	}
 	origen := base
-	for _, parte := range strings.Split(rel, "/") {
+	partes := strings.Split(rel, "/")
+	for i, parte := range partes {
 		origen = filepath.Join(origen, parte)
 		info, e := os.Lstat(origen)
 		if e != nil {
 			return e
 		}
-		if info.Mode()&os.ModeSymlink != 0 || (!info.IsDir() && !info.Mode().IsRegular()) {
+		ultimo := i == len(partes)-1
+		if (ultimo && !info.Mode().IsRegular()) || (!ultimo && !info.IsDir()) {
 			return fmt.Errorf("archivo no permitido: %s", origen)
 		}
 	}
@@ -194,7 +197,7 @@ func (a *Activos) materializar(raiz, dir string, c Catalogos, paginas []string) 
 		if !strings.HasPrefix(x.Href, "/medios/desafios/") {
 			return fmt.Errorf("descarga inválida: %s", x.Href)
 		}
-		if e := copiar(dir, x.Href[1:], filepath.Dir(x.Archivo), filepath.Base(x.Archivo)); e != nil {
+		if e := copiar(dir, x.Href[1:], x.Dir, x.Ruta); e != nil {
 			return e
 		}
 	}
@@ -269,6 +272,9 @@ func sitemap(site string, paginas []string, viejas map[string]string) ([]byte, e
 	base, e := url.Parse(site)
 	if e != nil || base.Host == "" || (base.Scheme != "https" && base.Scheme != "http") {
 		return nil, fmt.Errorf("SITE_URL inválida: %s", site)
+	}
+	if base.Path == "" {
+		base.Path = "/"
 	}
 	var b strings.Builder
 	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`)

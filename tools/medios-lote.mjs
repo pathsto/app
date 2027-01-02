@@ -84,12 +84,16 @@ async function procesar({ tarea, datos }) {
   }
 }
 
+// Sólo las respuestas usan stdout, incluso si un productor registra avisos.
+console.log = console.error;
+const responder = (mensaje) => process.stdout.write(JSON.stringify(mensaje) + "\n");
+
 try {
   for await (const linea of createInterface({ input: process.stdin })) {
     try {
-      console.log(JSON.stringify({ resultado: await procesar(JSON.parse(linea)) }));
+      responder({ resultado: await procesar(JSON.parse(linea)) });
     } catch (error) {
-      console.log(JSON.stringify({ error: String(error.stack ?? error) }));
+      responder({ error: String(error.stack ?? error) });
     }
   }
 } finally {

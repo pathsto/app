@@ -1,7 +1,7 @@
 // Adaptador transitorio: los productores TS entregan datos, no escriben archivos.
 // Mantener el orden de las propiedades de cada trozo hasta calcular su huella.
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { carreras, bases, cursos as configurados, esBorrador, faltaBase, renombres } from "../../tools/carrera.mjs";
 import { idiomasDe } from "../../tools/idiomas.mjs";
 import { planDeCurso, rutaPlan } from "../../tools/formato.mjs";
@@ -45,7 +45,11 @@ export async function catalogos() {
   }));
   const atajos = cursos().filter((c) => c.etapas).flatMap((c) =>
     descargasDe(c).map(({ ruta }) => ({ curso: c.id, dir: c.dir, ruta })));
-  const desafios = [...descargasDeDesafios()].map(([href, archivo]) => ({ href, archivo }));
+  const desafios = [...descargasDeDesafios()].map(([href, archivo]) => {
+    const dir = dirs.find((base) => archivo.startsWith(base + sep));
+    if (!dir) throw new Error("Descarga fuera de los repos: " + archivo);
+    return { href, dir, ruta: relative(dir, archivo).split(sep).join("/") };
+  });
   const caminos = carreras().map((c) => ({
     id: c.id, correlativas: url(c, "correlatividades"),
     tramos: materias(c).map((m) => ({

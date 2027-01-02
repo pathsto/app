@@ -27,7 +27,7 @@ func leer(t *testing.T, dir, p string) []byte {
 // Con ARMAR_DIST se compara con el build ya generado de los repos configurados.
 // Por defecto se arma Astro en un directorio descartable con los ejemplos.
 func TestParidad(t *testing.T) {
-	t.Setenv("SITE_URL", "https://example.org/")
+	t.Setenv("SITE_URL", "https://example.org")
 	astro := os.Getenv("ARMAR_DIST")
 	if astro == "" {
 		t.Setenv("CAMINOS", "tools/ejemplo")
@@ -62,7 +62,7 @@ func TestParidad(t *testing.T) {
 	}
 	esperados := rutas(astro)
 	dir := filepath.Join(t.TempDir(), "dist")
-	a, e := Armar(t.Context(), raiz, dir, paginas)
+	a, e := Armar(t.Context(), raiz, dir+"/", paginas)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -107,7 +107,7 @@ func TestParidad(t *testing.T) {
 	}
 	css := 0
 	for p, x := range a.Cliente {
-		if !strings.HasPrefix(x.URL, "/_astro/") {
+		if !strings.HasPrefix(x.URL, "/_astro/") || strings.ContainsAny(x.URL, "[]") {
 			t.Errorf("%s: %s", p, x.URL)
 		}
 		leer(t, dir, x.URL)
@@ -134,7 +134,8 @@ func TestParidad(t *testing.T) {
 		}
 		return leer(t, "", archivos[0])
 	}
-	if !bytes.Equal(fuente(astro), fuente(dir)) {
+	urlFuente := a.Cliente["fuentes/commissioner.woff2"].URL
+	if !strings.HasPrefix(urlFuente, "/_astro/commissioner-") || !bytes.Equal(fuente(astro), leer(t, dir, urlFuente)) {
 		t.Error("fuente diferente")
 	}
 	for _, p := range []string{"lib/clase.ts", "lib/voz.ts", "lib/llevar-pagina.ts", "lib/foro-cliente.ts"} {

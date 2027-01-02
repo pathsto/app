@@ -1,6 +1,6 @@
 ---
 // Las tres preguntas de un tramo o de una clase (docs/formato.md): qué conviene saber antes, qué vas a entender y qué podés
-// construir para mostrar que lo entendiste, con cómo comprobar que anda. Cada una va plegada y solo si hay algo para decir.
+// construir para mostrar que lo entendiste, con cómo comprobar que anda. Cada una va abierta en el tramo y plegada en la clase y solo si hay algo para decir.
 // «Qué conviene saber antes» lo arma SaberAntes (escrito, o desde las correlativas); en una clase no va acá sino arriba,
 // antes de la previa (conAntes={false}). Si «Qué vas a entender» no está escrito (el formato de antes), se muestra lo que
 // haya, con un rótulo que se lea bien: los objetivos (de la clase, o de las clases del tramo), que van en infinitivo, con
@@ -20,11 +20,13 @@ interface Props {
   correlativas?: Correlativa[];
   /** Si muestra «Qué conviene saber antes» (en una clase va arriba, aparte). */
   conAntes?: boolean;
-  /** Cómo se ven: como los plegables de la página del tramo o como la lista de «Sobre esta clase». */
-  estilo?: "plegable" | "objetivos";
+  /** Cómo se ven: como las secciones de la página del tramo o como la lista de «Sobre esta clase». */
+  estilo?: "tramo" | "objetivos";
 }
 const { preguntas: p, idioma, objetivos = [], correlativas = [], conAntes = true, estilo = "objetivos" } = Astro.props;
-const clase = estilo === "plegable" ? "plegable gufa-pregunta" : "gufa-objetivos gufa-pregunta";
+const Bloque = estilo === "tramo" ? "section" : "details";
+const Titulo = estilo === "tramo" ? "h2" : "summary";
+const clase = estilo === "tramo" ? "gufa-pregunta" : "gufa-objetivos gufa-pregunta";
 const t = traductor(idioma);
 const [rotuloEntender, entender] = p.entender?.length
   ? [t("preguntas.entender"), p.entender]
@@ -36,20 +38,20 @@ const construir = p.construir;
 {conAntes && <SaberAntes idioma={idioma} escrito={p.saber_antes} correlativas={correlativas} estilo={estilo} />}
 {
   entender.length > 0 && (
-    <details class:list={[clase, renglones.every((x) => x.class === "con-profundizar") && "con-profundizar"]} data-pregunta="entender">
-      <summary>{rotuloEntender}</summary>
+    <Bloque class={renglones.every((x) => x.class === "con-profundizar") ? clase + " con-profundizar" : clase} data-pregunta="entender">
+      <Titulo>{rotuloEntender}</Titulo>
       <ul>
         {renglones.map((x) => (
           <li class={x.class} set:html={enLinea(x.texto)} />
         ))}
       </ul>
-    </details>
+    </Bloque>
   )
 }
 {
   construir && (
-    <details class={clase} data-pregunta="construir">
-      <summary>{t("preguntas.construir")}</summary>
+    <Bloque class={clase} data-pregunta="construir">
+      <Titulo>{t("preguntas.construir")}</Titulo>
       <ul>
         <li>
           <Fragment set:html={enLinea(construir.que)} />
@@ -59,6 +61,6 @@ const construir = p.construir;
           </span>
         </li>
       </ul>
-    </details>
+    </Bloque>
   )
 }

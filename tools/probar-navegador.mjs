@@ -2748,9 +2748,11 @@ async function probarSeguiDonde(contexto, ruta) {
       localStorage.setItem(`gufa:${k.replace(" ", ":")}`, JSON.stringify({ completos, fechas: Object.fromEntries(completos.map((p) => [p, "2026-12-01T12:00:00Z"])), entregas: {}, autoev: {} }));
     }, [clave, completos]);
     await page.goto(direccion, { waitUntil: "load" });
-    return page.evaluate((id) => {
+    return page.evaluate(async (id) => {
       const caja = document.getElementById("seguir"), a = caja.querySelector("a"), tramo = document.querySelector(`[data-tramo="${id.split("/")[0]}"]`);
-      const enLista = [...tramo.querySelectorAll(".gufa-plan-paginas a")].find((x) => x.getAttribute("href") === a.getAttribute("href"));
+      const respuesta = await fetch(tramo.querySelector("a.fila-titulo").href);
+      const programa = new DOMParser().parseFromString(await respuesta.text(), "text/html");
+      const enLista = [...programa.querySelectorAll(".gufa-clases a.fila-titulo")].find((x) => x.getAttribute("href") === a.getAttribute("href"));
       return { titulo: a.textContent, href: a.getAttribute("href"), texto: caja.textContent, visible: caja.checkVisibility(), hijos: caja.querySelectorAll("*").length, lista: enLista?.textContent, tramo: tramo.querySelector(".fila-titulo").textContent, ancho: document.documentElement.scrollWidth - innerWidth };
     }, clave.split(" ")[1]);
   };
@@ -2760,7 +2762,7 @@ async function probarSeguiDonde(contexto, ruta) {
     assert.ok(v.visible && v.hijos === 1 && v.ancho <= 0, `${direccion}: ${id}: ${JSON.stringify(v)}`);
     assert.equal(v.href, `${ruta}tramos/${id}/`, `${direccion}: el enlace no lleva a la clase`);
     if (escritos) assert.equal(v.titulo, escritos[id], `${direccion}: ${id}`);
-    else assert.ok(v.lista === `${n}. ${v.titulo}` || v.titulo === `${v.tramo}, ${en ? "class" : "clase"} ${n}`, `${direccion}: ${id} dice «${v.titulo}» y en la lista está «${v.lista}»`);
+    else assert.ok(v.lista === v.titulo || v.titulo === `${v.tramo}, ${en ? "class" : "clase"} ${n}`, `${direccion}: ${id} dice «${v.titulo}» y en la lista está «${v.lista}»`);
     assert.ok(!v.texto.includes(id) && !/[{}]/.test(v.texto), `${direccion}: «${v.texto}»`);
     assert.ok(v.texto.endsWith(en ? "(1 step done)." : "(1 paso completo)."), v.texto);
   }
@@ -3382,8 +3384,7 @@ async function probarProyecto(page, api) {
   for (const c of await casillas.all()) await c.press("Space");
   assert.equal(await proyecto.locator("input:checked").count(), await casillas.count());
   assert.equal(await page.evaluate(() => JSON.stringify(localStorage)), antes, "las marcas no se guardan");
-  // El texto va plegado, pero el botón está a la vista.
-  assert.equal(await proyecto.locator("textarea").isVisible(), false);
+  assert.ok(await proyecto.locator("textarea").isVisible());
   const pedidos = api.pedidos.length;
   await proyecto.locator("[data-copiar]").press("Enter");
   await assertTexto(proyecto.locator("[data-copiado]"), en ? /Copied/ : /Copiado/);

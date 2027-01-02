@@ -1808,5 +1808,16 @@
       "red": "No hay conexión. Probá de nuevo cuando vuelva.",
       "servidor": "Algo falló del otro lado. Probá de nuevo en un rato."
     }
+  },
+  "recorridoTramo": {
+    "clases": "Las clases",
+    "entrada": "Punto de entrada",
+    "bibliografia": "Bibliografía completa del tramo",
+    "fuentes": {
+      "one": "{n} fuente",
+      "other": "{n} fuentes"
+    },
+    "base": "Fuentes base",
+    "video": "Video"
   }
 }

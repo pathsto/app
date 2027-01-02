@@ -3,6 +3,7 @@
 // siguiente destacado («Seguí por acá»), y después su presentación (INICIO.md del repo, o INICIO.en.md). Un camino es uno
 // solo, en orden: la página no ofrece rutas para elegir. Nada se bloquea: cualquier tramo con material se puede abrir.
 import Pagina from "../../../layouts/Pagina.astro";
+import PreguntaAlias from "../../../components/PreguntaAlias.astro";
 import AvisoIdioma from "../../../components/AvisoIdioma.astro";
 import Md from "../../../components/Md.astro";
 import { idiomas, parametroIdioma, urlEn, inicio, planConAvance, estadoCarrera, materias, clasesSinTitulo, carrera as leerCarrera } from "../../../lib/contenido";
@@ -29,17 +30,13 @@ const conClases = (id: string) => !!escritas.get(id) && tieneClases(escritas.get
 const publicadas = (id: string) => escritas.get(id)?.clases.filter((x) => x.carpeta) ?? [];
 // El siguiente, hasta saber el avance (lo ajusta el script de abajo): el primer tramo con clases que no son para profundizar.
 const siguiente = tramos.find((m) => conClases(m.id) && visibles(publicadas(m.id)).length)?.id;
-const dos = (n: number) => String(n).padStart(2, "0");
-// Las páginas de cada tramo (sus clases publicadas, sus desafíos escritos y su evaluación) quedan plegadas debajo de su
-// nombre: la barra lateral de las otras páginas muestra solo el tramo actual.
-const paginasDe = (id: string) => {
-  const m = escritas.get(id);
-  if (!m || !tieneClases(m)) return [];
-  return [
-    ...m.clases.filter((x) => x.carpeta).map((x) => ({ texto: `${x.numero}. ${x.titulo}`, href: ir(carrera, "tramos", m.id, dos(x.numero)), profunda: esProfunda(x) })),
-    ...m.desafios.filter((d) => d.carpeta).map((d) => ({ texto: t("barra.desafio", { numero: d.numero }), href: ir(carrera, "tramos", m.id, "desafios", dos(d.numero)), profunda: false })),
-    ...(m.evaluacion ? [{ texto: t("barra.evaluacion"), href: ir(carrera, "tramos", m.id, "evaluarte"), profunda: false }] : []),
-  ];
+const material = materias(leerCarrera(carrera.id, idioma), idioma);
+const objetivos = new Map(material.map((m) => [m.id, m.objetivo]));
+const titulos = new Map(tramos.map((m) => [m.id, m.titulo]));
+const requisitos = (m: (typeof tramos)[number], i: number) => {
+  if (!m.requiere.length) return " · " + t("recorridoTramo.entrada");
+  if (i > 1 && m.requiere.length === i && tramos.slice(0, i).every((x) => m.requiere.includes(x.id))) return t("inicio.necesitaTodas");
+  return t("inicio.necesita", { lista: m.requiere.map((id) => titulos.get(id) ?? id).join(", ") });
 };
 // Para el script: de cada tramo, lo que hace falta para saber si está aprobado, con la misma cuenta que Mi avance (avance.ts).
 const plan = new Map(planConAvance(leerCarrera(carrera.id, idioma), idioma).map((m) => [m.id, m]));
@@ -48,7 +45,7 @@ const paraElAvance = (id: string) => {
   return { ambito, clasesEnPrograma, clases: clases.map((c) => [c.numero, c.pasos]), profundizar, conNiveles, evaluacion, anteriores, terminados, revertidas };
 };
 // Cómo se nombra una clase en «Seguí donde quedaste»: por su título o, si no lo tiene en este idioma, por su tramo y su número.
-const sinTitulo = new Map(materias(leerCarrera(carrera.id, idioma), idioma).map((m) => [m.id, clasesSinTitulo(m, idioma)]));
+const sinTitulo = new Map(material.map((m) => [m.id, clasesSinTitulo(m, idioma)]));
 const nombreDeClase = (c: (typeof clases)[number]) => {
   const n = Number(c.id.split("/")[1]);
   return sinTitulo.get(c.materia)?.has(n) ? t("inicio.claseDelTramo", { tramo: escritas.get(c.materia)!.titulo, n }) : c.titulo;
@@ -71,7 +68,7 @@ const resumen = (n: number, clase?: string) => t("inicio.tramos", { n: tramos.le
 const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).length;
 ---
 
-<Pagina titulo={carrera.titulo} idioma={idioma} descripcion={objetivo} cabecera="hero" rotulo={t("inicio.rotulo")} preguntarAlias>
+<Pagina titulo={carrera.titulo} idioma={idioma} descripcion={objetivo} ancho="lectura" rotulo={t("inicio.rotulo")}>
   <Fragment slot="bajada">
     {objetivo && <p class="k gufa-camino-objetivo-k">{t("inicio.objetivo")}</p>}
     {objetivo && <p class="bajada gufa-camino-objetivo">{objetivo}</p>}
@@ -80,8 +77,6 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
       {primera && <a class:list={["btn", { "con-profundizar": !aLaVista.length }]} href={primera.href}>{t("portada.empezar")} →</a>}
     </div>
   </Fragment>
-  <img slot="arte" class="arte" src="/ilustraciones/portada.svg" alt="" width="460" height="300" />
-
   <AvisoIdioma estado={estadoCarrera(carrera, idioma)} idioma={idioma} />
   <div id="seguir" class="gufa-aviso" data-profundas={JSON.stringify(clases.filter(esProfunda).map((c) => `${c.ambito} ${c.id}`))} hidden></div>
   <script type="application/json" data-camino-datos set:html={datosJson} />
@@ -119,7 +114,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
 
   <section class="seccion" aria-labelledby="tramos">
     <h2 id="tramos">{t("inicio.tramosTitulo")}</h2>
-    <p class="lead">{t("inicio.tramosLead")}</p>
+    <a href={ir(carrera, "correlatividades")}>{t("inicio.mapa.link")}</a>
     {profundas > 0 && <FiltroProfundizar idioma={idioma} camino={carrera.id} n={profundas} donde="camino" />}
     <ol class="filas gufa-tramos" data-camino={carrera.id}>
       {
@@ -138,23 +133,17 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
               <span class="gufa-camino-tramo-al-dia" hidden></span>
               {!escritas.has(m.id) && <span class="gufa-etiqueta">{t("etiqueta.planificada")}</span>}
               {escritas.has(m.id) && !conClases(m.id) && <span class="gufa-etiqueta">{t("inicio.sinClases")}</span>}
-              {publicadas(m.id).length > 0 && !visibles(publicadas(m.id)).length && !paginasDe(m.id).some((x) => !x.profunda) && <span class="gufa-etiqueta sin-profundizar">{t("profundizar.tramoCorto")}</span>}
-              {paginasDe(m.id).length > 0 && (
-                <details class:list={["gufa-plan-paginas", paginasDe(m.id).every((x) => x.profunda) && "con-profundizar"]}>
-                  <summary>
-                    {publicadas(m.id).some(esProfunda)
-                      ? [["con-profundizar", publicadas(m.id)] as const, ["sin-profundizar", visibles(publicadas(m.id))] as const].map(([clase, xs]) => <span class={clase}>{xs.length ? t("inicio.clasesDeMateria", { n: xs.length }) : t("profundizar.tramoCorto")}</span>)
-                      : t("inicio.clasesDeMateria", { n: publicadas(m.id).length })}
-                  </summary>
-                  <ul>
-                    {paginasDe(m.id).map((x) => (
-                      <li class={x.profunda ? "con-profundizar" : undefined}>
-                        <a href={x.href}>{x.texto}</a>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
+              {objetivos.get(m.id) && <span class="fila-nota">{objetivos.get(m.id)}</span>}
+              <span class="fila-nota">
+                {publicadas(m.id).some(esProfunda) ? (
+                  <>
+                    <span class="con-profundizar">{t("inicio.clasesDeMateria", { n: publicadas(m.id).length })}</span>
+                    <span class="sin-profundizar">{visibles(publicadas(m.id)).length ? t("inicio.clasesDeMateria", { n: visibles(publicadas(m.id)).length }) : t("profundizar.tramoCorto")}</span>
+                  </>
+                ) : conClases(m.id) && t("inicio.clasesDeMateria", { n: publicadas(m.id).length })}
+                {conClases(m.id) ? requisitos(m, i) : requisitos(m, i).replace(/^ · /, "")}
+                {m.junto_con && t("inicio.juntoCon", { m: titulos.get(m.junto_con) ?? m.junto_con })}
+              </span>
             </span>
           </li>
         ))
@@ -162,6 +151,7 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
     </ol>
   </section>
 
+  <PreguntaAlias idioma={idioma} modo="empezar" />
   {presentacion ? <Md html={presentacion.html} idioma={presentacion.idioma} pagina={idioma} class="gufa-inicio seccion" /> : null}
 
   {
@@ -188,6 +178,9 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
   }
   .gufa-inicio {
     max-width: var(--ancho-lectura);
+  }
+  .seccion[aria-labelledby="tramos"] {
+    margin-top: 1.5rem;
   }
   .gufa-tramos {
     margin-top: 1.25rem;

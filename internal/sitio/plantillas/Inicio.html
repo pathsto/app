@@ -1,0 +1,134 @@
+{{define "Inicio"}}{{.Ver .V.Pagina}}{{end}}
+
+{{define "Inicio-1"}}<div data-v-inicio class="gufa-portada">
+    <div data-v-inicio class="presentacion">
+      <header data-v-inicio id="distinto-titulo">
+        <h1 data-v-inicio>{{.Ver .V.portadaH1}}</h1>
+        <p data-v-inicio id="quien-titulo">{{.Ver .V.portadaBajada}}</p>
+        <a data-v-inicio href="#oferta">{{.Ver .V.portadaVerOferta}} <span data-v-inicio aria-hidden="true">↓</span></a>
+        <p data-v-inicio>{{.Ver .V.portadaRitmo}}</p>
+        <p data-v-inicio id="idea-titulo">{{.Ver .V.portadaAbierto}}</p>
+        </header>
+      <section data-v-inicio aria-labelledby="como-titulo">
+        <h2 data-v-inicio id="como-titulo">{{.Ver .V.portadaComoTitulo}}</h2>
+        <p data-v-inicio>{{.Ver .V.portadaComoTexto}}</p>
+        <ol data-v-inicio>
+          {{.Ver .V.valor}} </ol>
+        <a data-v-inicio {{attr "href" .V.href}}>{{.Ver .V.barraAcerca}}</a>
+        <a data-v-inicio {{attr "href" .V.href10}}>{{.Ver .V.portadaComoDatos}}</a>
+        </section>
+      </div>
+    <section data-v-inicio id="oferta" aria-labelledby="oferta-titulo">
+      <h2 data-v-inicio id="oferta-titulo">{{.Ver .V.portadaOferta}}</h2>
+      <p data-v-inicio class="explorar"><a data-v-inicio {{attr "href" .V.href13}}>{{.Ver .V.portadaExplorar}}
+          <span data-v-inicio aria-hidden="true">→</span></a></p>
+      <div data-v-inicio class="oferta" id="por-donde-empezar">
+        <section data-v-inicio id="carreras" aria-labelledby="carreras-titulo">
+          <h3 data-v-inicio id="carreras-titulo">{{.Ver .V.portadaCarrerasTitulo}}</h3>
+          <p data-v-inicio>{{.Ver .V.portadaCarrerasTexto}}</p>
+          {{.Ver .V.gruposMap}} </section>
+        {{.Ver .V.coleccionesMap}} </div>
+      </section>
+    <section data-v-inicio class="detalles" aria-labelledby="como-contribuir">
+      <h2 data-v-inicio id="como-contribuir">{{.Ver .V.portadaAportarTitulo}}</h2>
+      <p data-v-inicio>{{.Ver .V.portadaAportarTexto}}</p>
+      <ol data-v-inicio class="recorrido" role="list">
+        {{.Ver .V.valor21}} </ol>
+      <div data-v-inicio class="mejora">
+        <div data-v-inicio>
+          <h3 data-v-inicio>{{.Ver .V.pieContribuir}}</h3>
+          <p data-v-inicio>{{.Ver .V.portadaAportarEjemplo}}</p>
+          <p data-v-inicio>{{.Ver .V.portadaAportarLicencias}}</p>
+          </div>
+        <dl data-v-inicio>
+          <dt data-v-inicio>{{.Ver .V.portadaAportarAntes}}</dt>
+          <dd data-v-inicio>{{.Ver .V.portadaAportarConfusa}}</dd>
+          <dt data-v-inicio>{{.Ver .V.portadaAportarDespues}}</dt>
+          <dd data-v-inicio><mark data-v-inicio>{{.Ver .V.portadaAportarClara}}</mark></dd>
+          </dl>
+        </div>
+      <div data-v-inicio class="enlaces">
+        {{.Ver .V.ejemplo}} <a data-v-inicio {{attr "href" .V.href30}}>{{.Ver .V.portadaAportarCodigo}}</a>
+        <a data-v-inicio {{attr "href" .V.href32}}>{{.Ver .V.portadaAportarGuia}}</a>
+        <a data-v-inicio {{attr "href" .V.href34}}>{{.Ver .V.portadaAportarMas}}</a>
+        <a data-v-inicio href="#gufa-pie-repos">{{.Ver .V.portadaFuentes}}</a>
+        </div>
+      </section>
+    </div>{{end}}
+
+{{define "Inicio-21"}}<a data-v-inicio {{attr "href" .V.href}}>{{.Ver .V.portadaAportarMaterial}}</a>{{end}}
+
+{{define "Inicio-16"}}<li data-v-inicio>
+    {{.Ver .V.i}} <svg data-v-inicio aria-hidden="true" viewBox="0 0 220 126" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      {{.Ver .V.paso}} {{.Ver .V.paso2}} {{.Ver .V.paso3}} </svg>
+    <h3 data-v-inicio>{{.Ver .V.t}}</h3>
+    <p data-v-inicio>{{.Ver .V.paso5}}</p>
+    </li>{{end}}
+
+{{define "Inicio-20"}}<rect data-v-inicio x="36" y="15" width="148" height="86" rx="7" fill="var(--fondo)"></rect>
+  <path data-v-inicio fill="var(--acento)" d="M20 99H200Q197 111 185 111H35Q23 111 20 99Z"></path>
+  <rect data-v-inicio x="52" y="31" width="45" height="52" rx="4" fill="var(--sol)"></rect>
+  <path data-v-inicio stroke="var(--sobre-sol)" d="M62 57L71 66L87 46"></path>
+  <path data-v-inicio d="M110 39H163M110 51H152M110 63H166M110 75H142"></path>{{end}}
+
+{{define "Inicio-19"}}<path data-v-inicio stroke="var(--acento)" stroke-width="6" d="M22 63H62C105 63 97 28 139 28H196M62 63C105 63 97 98 139 98H196"></path>
+  <g data-v-inicio fill="var(--sol)">
+    <circle data-v-inicio cx="62" cy="63" r="10"></circle><circle data-v-inicio cx="139" cy="28" r="8"></circle><circle data-v-inicio cx="139" cy="98" r="8"></circle>
+    </g>
+  <path data-v-inicio d="M185 16L197 28L185 40M185 86L197 98L185 110"></path>{{end}}
+
+{{define "Inicio-18"}}<path data-v-inicio fill="var(--acento)" d="M39 100V31Q39 24 46 24H84L95 36H176V100Z"></path>
+  <g data-v-inicio transform="rotate(8 124 60)">
+    <rect data-v-inicio x="85" y="9" width="80" height="95" rx="5" fill="var(--fondo)"></rect>
+    <path data-v-inicio d="M100 26H141M100 36H150M100 46H125"></path>
+    </g>
+  <path data-v-inicio fill="var(--sol)" d="M39 107L27 59Q26 54 32 54H96L105 64H181L191 107Z"></path>
+  <path data-v-inicio stroke="var(--sobre-sol)" d="M55 79H86M57 88H77"></path>{{end}}
+
+{{define "Inicio-17"}}<span data-v-inicio class="conexion" aria-hidden="true">{{.Ver .V.t}}</span>{{end}}
+
+{{define "Inicio-10"}}<section data-v-inicio {{attr "id" .V.id}} {{attr "aria-labelledby" .V.ariaLabelledby}}>
+    <h3 data-v-inicio {{attr "id" .V.id2}}>{{.Ver .V.t}}</h3>
+    <p data-v-inicio>{{.Ver .V.t4}}</p>
+    <ul data-v-inicio class="gufa-carreras">
+      {{.Ver .V.temasMap}} </ul>
+    {{.Ver .V.id6}} </section>{{end}}
+
+{{define "Inicio-15"}}<a data-v-inicio {{attr "href" .V.href}}>{{.Ver .V.atajosVer}}</a>{{end}}
+
+{{define "Inicio-11"}}<li data-v-inicio>
+    <h4 data-v-inicio class="tarjeta-titulo"><a data-v-inicio {{attr "href" .V.href}}>{{.Ver .V.titulo}}</a></h4>
+    {{.Ver .V.texto}} {{.Ver .V.lecturasLength}} </li>{{end}}
+
+{{define "Inicio-13"}}<p data-v-inicio class="duracion">
+    {{.Ver .V.borrador}} {{.Ver .V.partes}} </p>
+  <a data-v-inicio data-inicio {{attr "href" .V.href}} {{attr "aria-label" .V.ariaLabel}}>
+    {{.Ver .V.t}} <span data-v-inicio aria-hidden="true">→</span>
+    </a>{{end}}
+
+{{define "Inicio-14"}}<strong data-v-inicio>{{.Ver .V.atajosBorrador}} · </strong>{{end}}
+
+{{define "Inicio-12"}}<p data-v-inicio>{{.Ver .V.texto}}</p>{{end}}
+
+{{define "Inicio-3"}}<div data-v-inicio {{attr "id" .V.id}}>
+    {{.Ver .V.conTitulo}} <ul data-v-inicio class="gufa-carreras">
+      {{.Ver .V.gCarrerasMap}} </ul>
+    </div>{{end}}
+
+{{define "Inicio-5"}}<li data-v-inicio {{attr "id" .V.id}}>
+    {{.Ver .V.HCarrera}} {{.Ver .V.versionesLength}} {{.Ver .V.versionesMap}} </li>{{end}}
+
+{{define "Inicio-9"}}<p data-v-inicio {{attr "class" .V.class}}>{{.Ver .V.t}}</p>{{end}}
+
+{{define "Inicio-8"}}<p data-v-inicio {{attr "class" .V.class}}>{{.Ver .V.portadaCarrerasDisponibles}}</p>
+  <a data-v-inicio {{attr "class" .V.class2}} data-inicio {{attr "href" .V.href}} {{attr "aria-label" .V.ariaLabel}}>
+    {{.Ver .V.portadaClase}} <span data-v-inicio aria-hidden="true">→</span>
+    </a>{{end}}
+
+{{define "Inicio-7"}}{{.Ver .V.ProfundizarElegido}}{{end}}
+
+{{define "Inicio-6"}}<a data-v-inicio {{attr "href" .V.href}} data-carrera>{{.Ver .V.cTitulo}}</a>{{end}}
+
+{{define "Inicio-4"}}<h4 data-v-inicio class="k">{{.Ver .V.gNombre}}</h4>{{end}}
+
+{{define "Inicio-2"}}<li data-v-inicio>{{.Ver .V.t}}</li>{{end}}

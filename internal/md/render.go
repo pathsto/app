@@ -46,7 +46,8 @@ var motorPorDefecto = Nuevo(nil)
 // Nuevo crea un motor de render Markdown conectado a medios (puede ser nil).
 func Nuevo(medios RenderizadorMedios) *Motor {
 	completo := goldmark.New(
-		goldmark.WithExtensions(extension.GFM, ExtensionMedios(medios)),
+		goldmark.WithExtensions(extension.Linkify, extension.Strikethrough, extension.TaskList,
+			extension.NewTable(extension.WithTableCellAlignMethod(extension.TableCellAlignAttribute)), ExtensionMedios(medios)),
 		goldmark.WithRendererOptions(html.WithUnsafe()),
 	)
 	return &Motor{
@@ -124,6 +125,9 @@ func (m *Motor) HTML(src string, opts OpcionesClase) string {
 	baseClase := path.Base(strings.ReplaceAll(opts.DirClase, "\\", "/"))
 	carpeta := strings.TrimSuffix(opts.RutaMateria, "/") + "/clases/" + baseClase
 	cuerpo := m.renderConTransform(src, func(doc *ast.Document) {
+		if strings.Contains(src, "://") {
+			enlacesSueltos(doc, []byte(normalizarSaltos(src)))
+		}
 		if opts.Repo == "" {
 			return
 		}
@@ -205,13 +209,13 @@ func (m *Motor) EnLinea(src string) string {
 }
 
 // Funciones de conveniencia sobre el motor por defecto (sin RenderizadorMedios).
-func Render(src string) string                        { return motorPorDefecto.Render(src) }
-func HTML(src string, opts OpcionesClase) string      { return motorPorDefecto.HTML(src, opts) }
+func Render(src string) string                         { return motorPorDefecto.Render(src) }
+func HTML(src string, opts OpcionesClase) string       { return motorPorDefecto.HTML(src, opts) }
 func HTMLDesafio(src string, o OpcionesDesafio) string { return motorPorDefecto.HTMLDesafio(src, o) }
-func MD(src string) string                            { return motorPorDefecto.MD(src) }
-func MDLinea(src string) string                       { return motorPorDefecto.MDLinea(src) }
-func MDOpcion(src string) string                      { return motorPorDefecto.MDOpcion(src) }
-func EnLinea(src string) string                       { return motorPorDefecto.EnLinea(src) }
+func MD(src string) string                             { return motorPorDefecto.MD(src) }
+func MDLinea(src string) string                        { return motorPorDefecto.MDLinea(src) }
+func MDOpcion(src string) string                       { return motorPorDefecto.MDOpcion(src) }
+func EnLinea(src string) string                        { return motorPorDefecto.EnLinea(src) }
 
 // --- Modo sinHtml (datos-md.ts: md, mdLinea, mdOpcion) ---
 
@@ -281,8 +285,8 @@ func (parrafoUnicoParser) Continue(node ast.Node, reader text.Reader, pc parser.
 }
 
 func (parrafoUnicoParser) Close(node ast.Node, reader text.Reader, pc parser.Context) {}
-func (parrafoUnicoParser) CanInterruptParagraph() bool                               { return false }
-func (parrafoUnicoParser) CanAcceptIndentedLine() bool                               { return true }
+func (parrafoUnicoParser) CanInterruptParagraph() bool                                { return false }
+func (parrafoUnicoParser) CanAcceptIndentedLine() bool                                { return true }
 
 type sinHTMLRenderer struct {
 	sinEnlaces bool
@@ -645,4 +649,39 @@ var replDesescapar = strings.NewReplacer(
 
 func desescaparHTML(s string) string {
 	return replDesescapar.Replace(s)
+}
+
+// Linkify no detecta una dirección entre comillas ni un host numérico.
+// Completar sólo nodos de texto: nunca código, imágenes ni enlaces existentes.
+var direccionSuelta = regexp.MustCompile(`(?:^|[\s«“'"])(https?://[^\s<>"']+)`)
+
+func enlacesSueltos(doc *ast.Document, fuente []byte) {
+	var textos []*ast.Text
+	_ = ast.Walk(doc, func(n ast.Node, entrando bool) (ast.WalkStatus, error) {
+		if entrando {
+			switch x := n.(type) {
+			case *ast.CodeSpan, *ast.Link, *ast.Image, *ast.AutoLink:
+				return ast.WalkSkipChildren, nil
+			case *ast.Text:
+				if bytes.Contains(x.Segment.Value(fuente), []byte("://")) {
+					textos = append(textos, x)
+				}
+			}
+		}
+		return ast.WalkContinue, nil
+	})
+	for _, n := range textos {
+		s := n.Segment
+		padre := n.Parent()
+		for _, m := range direccionSuelta.FindAllSubmatchIndex(s.Value(fuente), -1) {
+			inicio := s.Start + m[2]
+			url := bytes.TrimRight(fuente[inicio:s.Start+m[3]], ".,;:!?)")
+			if inicio > n.Segment.Start {
+				padre.InsertBefore(padre, n, ast.NewTextSegment(text.NewSegment(n.Segment.Start, inicio)))
+			}
+			n.Segment.Start = inicio + len(url)
+			enlace := ast.NewAutoLink(ast.AutoLinkURL, ast.NewTextSegment(text.NewSegment(inicio, n.Segment.Start)))
+			padre.InsertBefore(padre, n, enlace)
+		}
+	}
 }

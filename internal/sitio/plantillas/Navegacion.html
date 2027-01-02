@@ -1,0 +1,26 @@
+{{define "Navegacion"}}<div {{attr "class:list" .V.clases}}> {{.Ver .V.Migas}} {{.Ver .V.conContenidos}} </div>{{end}}
+
+{{define "Navegacion-2"}}<details class="indice">
+    <summary>{{.Ver .V.titulo}}</summary>
+    <ul>
+      {{.Ver .V.listaMap}} {{.Ver .V.materia}} </ul>
+    </details>{{end}}
+
+{{define "Navegacion-6"}}<li class="otra"> <a {{attr "href" .V.href}}>{{.Ver .V.navegacionVerCarrera}}</a> </li>{{end}}
+
+{{define "Navegacion-4"}}<li class="grupo">
+    <span class="grupo-titulo">{{.Ver .V.eLabel}}</span>
+    <ul>
+      {{.Ver .V.eEntriesMap}} </ul>
+    </li>{{end}}
+
+{{define "Navegacion-5"}}<li>
+    <a {{attr "href" .V.href}} {{attr "aria-current" .V.ariaCurrent}}>{{.Ver .V.xLabel}}</a>
+    </li>{{end}}
+
+{{define "Navegacion-3"}}<li {{attr "class" .V.class}}>
+    <a {{attr "href" .V.href}} {{attr "aria-current" .V.ariaCurrent}}>{{.Ver .V.eLabel}}</a>
+    </li>{{end}}
+
+{{define "Navegacion-1"}}<a class="gufa-contenidos-abrir" href="#contenidos" aria-controls="contenidos">
+    {{.Ver .V.contenidosBoton}} </a>{{end}}

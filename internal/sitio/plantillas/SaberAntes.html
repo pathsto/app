@@ -1,0 +1,13 @@
+{{define "SaberAntes"}}{{.Ver .V.cosasLength}} {{.Ver .V.cosasLength1}}{{end}}
+
+{{define "SaberAntes-2"}}{{.Ver .V.Bloque}}{{end}}
+
+{{define "SaberAntes-3"}}{{.Ver .V.Titulo}}<ul> {{.Ver .V.cosasMap}} </ul>{{end}}
+
+{{define "SaberAntes-5"}}<li>{{.Crudo .V.xCharAt}}</li>{{end}}
+
+{{define "SaberAntes-4"}}{{.Ver .V.preguntasSaberAntes}}{{end}}
+
+{{define "SaberAntes-1"}}<p class="gufa-saber-antes" data-pregunta="saber-antes">
+    <strong>{{.Ver .V.preguntasTitulo}}:</strong>
+    {{.Crudo .V.unaLinea}} </p>{{end}}

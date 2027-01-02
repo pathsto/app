@@ -1,0 +1,99 @@
+{{define "Pagina"}}<!doctype html><html {{attr "lang" .V.lang}} dir="ltr">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>{{.Ver .V.pestana}}</title>
+      {{.Ver .V.resumen}} {{.Ver .V.sinIndexar}} <meta name="color-scheme" content="light dark">
+      <link rel="icon" sizes="32x32" href="/favicon.ico">
+      <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+      <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+      {{.Ver .V.contextoSite}} <link rel="preload" {{attr "href" .V.href}} as="font" type="font/woff2" crossorigin>
+      {{.Ver .V.contextoSite6}} {{.Ver .V.alternasLength}}  <script>
+      (() => {
+        document.documentElement.classList.add("con-js");
+        let t = localStorage.getItem("gufa-tema") ?? localStorage.getItem("starlight-theme");
+        if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+        // La barra de contenidos del tramo, plegada por defecto en escritorio (así el cuerpo de lectura aprovecha el
+        // ancho; el índice lateral de la clase sigue a la vista). Solo se despliega si la persona la abrió
+        // («visible», en gufa:contenidos); el botón «Contenidos» la abre y lo recuerda.
+        if (localStorage.getItem("gufa:contenidos") !== "visible") document.documentElement.dataset.contenidos = "oculta";
+      })();
+    </script>
+      {{.Ver .V.conProfundas}}  {{.Ver .V.ObjectKeys}} {{recursos .}}</head>
+    <body {{attr "data-nombre-codigo" .V.dataNombreCodigo}} {{attr "data-nombre-formula" .V.dataNombreFormula}}>
+      <a class="saltar" href="#main">{{.Ver .V.sitioSaltar}}</a>
+      {{.Ver .V.Encabezado}} <div {{attr "class:list" .V.clases}}>
+        {{.Ver .V.contenidos}} <main id="main">
+          {{.Ver .V.migas}} {{.Ver .V.barraLength}} {{.Ver .V.cabecera}} {{.Ver .V.cabecera19}}
+          <div {{attr "class:list" .V.clases20}}>
+            {{.Ver .V.preguntarAlias}} {{.Ver .V.avisos}} {{.Ver .V.valor}} </div>
+          {{.Ver .V.vecinasMap}} </main>
+        </div>
+      {{.Ver .V.Pie}} </body>
+    </html>{{end}}
+
+{{define "Pagina-18"}}<nav {{attr "class:list" .V.clases}} {{attr "aria-label" .V.ariaLabel}}>
+    {{.Ver .V.prev}} {{.Ver .V.next}} </nav>{{end}}
+
+{{define "Pagina-21"}}<a {{attr "href" .V.href}} rel="next" class="siguiente">
+    <span class="gufa-nota">{{.Ver .V.sitioSiguiente}}</span>
+    <span>{{.Ver .V.nextLabel}} →</span>
+    </a>{{end}}
+
+{{define "Pagina-20"}}<span></span>{{end}}
+
+{{define "Pagina-19"}}<a {{attr "href" .V.href}} rel="prev">
+    <span class="gufa-nota">{{.Ver .V.sitioAnterior}}</span>
+    <span>← {{.Ver .V.prevLabel}}</span>
+    </a>{{end}}
+
+{{define "Pagina-17"}}{{.Ver .V.AvisoGuardar}}{{end}}
+
+{{define "Pagina-16"}}{{.Ver .V.PreguntaAlias}}{{end}}
+
+{{define "Pagina-14"}}<header {{attr "class:list" .V.clases}}>
+    {{.Ver .V.rotulo}} <h1>{{.Ver .V.titulo}}</h1>
+    {{.Ver .V.valor}} </header>{{end}}
+
+{{define "Pagina-15"}}<p class="k">{{.Crudo .V.rotulo}}</p>{{end}}
+
+{{define "Pagina-12"}}<section class="hero">
+    <div {{attr "class:list" .V.clases}}>
+      <div>
+        {{.Ver .V.rotulo}} <h1>{{.Ver .V.titulo}}</h1>
+        {{.Ver .V.valor}} </div>
+      {{.Ver .V.valor4}} </div>
+    </section>{{end}}
+
+{{define "Pagina-13"}}<p class="k">{{.Crudo .V.rotulo}}</p>{{end}}
+
+{{define "Pagina-11"}}{{.Ver .V.Navegacion}}{{end}}
+
+{{define "Pagina-10"}}<div {{attr "class:list" .V.clases}}>{{.Ver .V.Migas}}</div>{{end}}
+
+{{define "Pagina-9"}}{{.Ver .V.Contenidos}}{{end}}
+
+{{define "Pagina-8"}}<script type="application/json" data-clases-ampliadas>{{jsonJS .V.jsonEnScript}}</script>{{end}}
+
+{{define "Pagina-7"}}{{.Ver .V.ProfundizarElegido}}{{end}}
+
+{{define "Pagina-6"}}<link rel="alternate" {{attr "hreflang" .V.hreflang}} {{attr "href" .V.href}}>{{end}}
+
+{{define "Pagina-5"}}<link rel="canonical" {{attr "href" .V.href}}>{{end}}
+
+{{define "Pagina-3"}}<meta property="og:type" content="website">
+  <meta property="og:site_name" {{attr "content" .V.content}}>
+  <meta property="og:title" {{attr "content" .V.content1}}>
+  {{.Ver .V.resumen}} <meta property="og:url" {{attr "content" .V.content3}}>
+  <meta property="og:image" {{attr "content" .V.content4}}>
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" {{attr "content" .V.content5}}>
+  <meta name="twitter:card" content="summary_large_image">{{end}}
+
+{{define "Pagina-4"}}<meta property="og:description" {{attr "content" .V.content}}>{{end}}
+
+{{define "Pagina-2"}}<meta name="robots" content="noindex">{{end}}
+
+{{define "Pagina-1"}}<meta name="description" {{attr "content" .V.content}}>{{end}}

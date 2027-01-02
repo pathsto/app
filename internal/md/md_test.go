@@ -404,3 +404,10 @@ func TestWikipediaCacheYPalabrasClave(t *testing.T) {
 		t.Fatalf("solo debía inyectarse la entrada con URL http(s): %s", outMal)
 	}
 }
+
+func TestDireccionesSueltas(t *testing.T) {
+	b := HTML("«https://example.org» y http://127.0.0.1:80, `http://127.0.0.1`", OpcionesClase{})
+	if strings.Count(b, "<a ") != 2 || !strings.Contains(b, `href="http://127.0.0.1:80"`) {
+		t.Fatal(b)
+	}
+}

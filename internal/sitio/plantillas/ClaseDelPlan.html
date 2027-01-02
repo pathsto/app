@@ -1,0 +1,22 @@
+{{define "ClaseDelPlan"}}<li {{attr "value" .V.value}} {{attr "class:list" .V.clases}}>
+    <span {{attr "class:list" .V.clases2}} aria-hidden="true">{{.Ver .V.numero}}</span>
+    <span class="fila-cuerpo">
+      {{.Ver .V.cCarpeta}} {{.Ver .V.decision}} {{.Ver .V.cPractica}} {{.Ver .V.idiomasSome}}
+      {{.Ver .V.esProfunda}} {{.Ver .V.valor}} </span>
+    </li>{{end}}
+
+{{define "ClaseDelPlan-7"}}<span class="gufa-etiqueta">{{.Ver .V.etiquetaPorEscribir}}</span>{{end}}
+
+{{define "ClaseDelPlan-6"}}<span class="gufa-etiqueta">{{.Ver .V.profundizarEtiqueta}}</span>{{end}}
+
+{{define "ClaseDelPlan-5"}}<span class="fila-nota gufa-idiomas">{{.Ver .V.idiomaDisponible}}
+    {{.Ver .V.enIdiomas}}</span>{{end}}
+
+{{define "ClaseDelPlan-4"}}<span class="fila-nota">{{.Crudo .V.planPractica}}</span>{{end}}
+
+{{define "ClaseDelPlan-3"}}<span class="fila-nota"><strong>{{.Ver .V.materiaAntesDeLeer}}</strong>
+    <span {{attr "lang" .V.lang}}>{{.Crudo .V.enLinea}}</span></span>{{end}}
+
+{{define "ClaseDelPlan-2"}}<span class="fila-titulo">{{.Ver .V.cTitulo}}</span>{{end}}
+
+{{define "ClaseDelPlan-1"}}<a class="fila-titulo" {{attr "data-inicio" .V.dataInicio}} {{attr "href" .V.href}}>{{.Ver .V.cTitulo}}</a>{{end}}

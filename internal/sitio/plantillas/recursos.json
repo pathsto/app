@@ -1,0 +1,219 @@
+{
+  "404": {
+    "file": "pages/404.astro",
+    "css": []
+  },
+  "AvisoGuardar": {
+    "file": "components/AvisoGuardar.astro",
+    "css": [
+      "styles/avisos.css"
+    ]
+  },
+  "AvisoIdioma": {
+    "file": "components/AvisoIdioma.astro",
+    "css": []
+  },
+  "CapsulasDibujos": {
+    "file": "components/CapsulasDibujos.astro",
+    "css": []
+  },
+  "ClaseDelPlan": {
+    "file": "components/ClaseDelPlan.astro",
+    "css": []
+  },
+  "Comparacion": {
+    "file": "components/Comparacion.astro",
+    "css": []
+  },
+  "Contenidos": {
+    "file": "components/Contenidos.astro",
+    "css": []
+  },
+  "DesafioConAsistente": {
+    "file": "components/DesafioConAsistente.astro",
+    "css": []
+  },
+  "ElegirRecorrido": {
+    "file": "components/ElegirRecorrido.astro",
+    "css": []
+  },
+  "Encabezado": {
+    "file": "components/Encabezado.astro",
+    "css": []
+  },
+  "FichaRecurso": {
+    "file": "components/FichaRecurso.astro",
+    "css": []
+  },
+  "FilaAtajo": {
+    "file": "components/FilaAtajo.astro",
+    "css": []
+  },
+  "FiltroProfundizar": {
+    "file": "components/FiltroProfundizar.astro",
+    "css": []
+  },
+  "Foro": {
+    "file": "components/Foro.astro",
+    "css": []
+  },
+  "MapaPlan": {
+    "file": "components/MapaPlan.astro",
+    "css": []
+  },
+  "Md": {
+    "file": "components/Md.astro",
+    "css": [
+      "styles/wikipedia.css"
+    ]
+  },
+  "Migas": {
+    "file": "components/Migas.astro",
+    "css": []
+  },
+  "MostrarProfundizar": {
+    "file": "components/MostrarProfundizar.astro",
+    "css": []
+  },
+  "Navegacion": {
+    "file": "components/Navegacion.astro",
+    "css": []
+  },
+  "Pie": {
+    "file": "components/Pie.astro",
+    "css": []
+  },
+  "PreguntaAlias": {
+    "file": "components/PreguntaAlias.astro",
+    "css": [
+      "styles/avisos.css"
+    ]
+  },
+  "ProfundizarElegido": {
+    "file": "components/ProfundizarElegido.astro",
+    "css": []
+  },
+  "RecorridoAtajo": {
+    "file": "components/RecorridoAtajo.astro",
+    "css": []
+  },
+  "RecorridoElegido": {
+    "file": "components/RecorridoElegido.astro",
+    "css": []
+  },
+  "ResumenCierre": {
+    "file": "components/ResumenCierre.astro",
+    "css": []
+  },
+  "SaberAntes": {
+    "file": "components/SaberAntes.astro",
+    "css": []
+  },
+  "Seguir": {
+    "file": "components/Seguir.astro",
+    "css": []
+  },
+  "TresPreguntas": {
+    "file": "components/TresPreguntas.astro",
+    "css": []
+  },
+  "Video": {
+    "file": "components/Video.astro",
+    "css": []
+  },
+  "Pagina": {
+    "file": "layouts/Pagina.astro",
+    "css": [
+      "styles/taller.css",
+      "styles/gufa.css"
+    ]
+  },
+  "correlatividades": {
+    "file": "pages/[...idioma]/[carrera]/correlatividades.astro",
+    "css": []
+  },
+  "Camino": {
+    "file": "pages/[...idioma]/[carrera]/index.astro",
+    "css": []
+  },
+  "clase": {
+    "file": "pages/[...idioma]/[carrera]/tramos/[materia]/[clase].astro",
+    "css": [
+      "styles/lectura.css",
+      "styles/contenidos.css"
+    ]
+  },
+  "paso": {
+    "file": "pages/[...idioma]/[carrera]/tramos/[materia]/[clase]/solucion/[paso].astro",
+    "css": [
+      "styles/lectura.css"
+    ]
+  },
+  "bibliografia": {
+    "file": "pages/[...idioma]/[carrera]/tramos/[materia]/bibliografia.astro",
+    "css": []
+  },
+  "desafio": {
+    "file": "pages/[...idioma]/[carrera]/tramos/[materia]/desafios/[desafio].astro",
+    "css": [
+      "styles/contenidos.css"
+    ]
+  },
+  "evaluacion": {
+    "file": "pages/[...idioma]/[carrera]/tramos/[materia]/evaluacion.astro",
+    "css": []
+  },
+  "evaluarte": {
+    "file": "pages/[...idioma]/[carrera]/tramos/[materia]/evaluarte.astro",
+    "css": []
+  },
+  "Tramo": {
+    "file": "pages/[...idioma]/[carrera]/tramos/[materia]/index.astro",
+    "css": []
+  },
+  "unidad": {
+    "file": "pages/[...idioma]/[coleccion]/[curso]/[unidad].astro",
+    "css": [
+      "styles/capsulas.css",
+      "styles/atajos.css"
+    ]
+  },
+  "parte": {
+    "file": "pages/[...idioma]/[coleccion]/[curso]/[unidad]/[parte].astro",
+    "css": []
+  },
+  "Curso": {
+    "file": "pages/[...idioma]/[coleccion]/[curso]/index.astro",
+    "css": [
+      "styles/capsulas.css",
+      "styles/atajos.css"
+    ]
+  },
+  "repaso": {
+    "file": "pages/[...idioma]/[coleccion]/[curso]/repaso.astro",
+    "css": [
+      "styles/capsulas.css",
+      "styles/atajos.css"
+    ]
+  },
+  "acerca": {
+    "file": "pages/[...idioma]/acerca.astro",
+    "css": []
+  },
+  "atajos": {
+    "file": "pages/[...idioma]/atajos.astro",
+    "css": []
+  },
+  "explorar": {
+    "file": "pages/[...idioma]/explorar.astro",
+    "css": []
+  },
+  "Inicio": {
+    "file": "pages/[...idioma]/index.astro",
+    "css": []
+  },
+  "mi-avance": {
+    "file": "pages/[...idioma]/mi-avance.astro",
+    "css": []
+  }
+}

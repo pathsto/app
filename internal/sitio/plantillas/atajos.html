@@ -1,0 +1,16 @@
+{{define "atajos"}}{{.Ver .V.Pagina}}{{end}}
+
+{{define "atajos-2"}}{{.Ver .V.atajosLength}}{{end}}
+
+{{define "atajos-4"}}<ul data-v-atajos class="tarjetas"> {{.Ver .V.atajosMap}} </ul>{{end}}
+
+{{define "atajos-5"}}<li data-v-atajos class="tarjeta">
+    <h2 data-v-atajos class="tarjeta-titulo"><a data-v-atajos {{attr "href" .V.href}}>{{.Ver .V.cursoTitulo}}</a></h2>
+    {{.Ver .V.cursoDescripcion}} <p data-v-atajos class="gufa-nota">{{.Ver .V.cursoBorrador}}{{.Ver .V.textosDe}}</p>
+    </li>{{end}}
+
+{{define "atajos-6"}}<p data-v-atajos class="tarjeta-texto">{{.Ver .V.cursoDescripcion}}</p>{{end}}
+
+{{define "atajos-3"}}<p data-v-atajos>{{.Ver .V.atajosVacio}}</p>{{end}}
+
+{{define "atajos-1"}}<p data-v-atajos class="bajada">{{.Ver .V.atajosDescripcion}}</p>{{end}}

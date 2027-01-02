@@ -190,3 +190,7 @@ func escribirTodos(dir string, archivos map[string][]byte) error {
 	}
 	return nil
 }
+
+// Parametros y Valores acceden al adaptador de vistas en el proceso del catálogo.
+func (m *Medios) Parametros(destino any) error     { return m.pedir("parametros", nil, destino) }
+func (m *Medios) Valores(datos, destino any) error { return m.pedir("valores", datos, destino) }

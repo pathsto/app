@@ -1,0 +1,70 @@
+{{define "desafio"}}{{.Ver .V.Pagina}}{{end}}
+
+{{define "desafio-1"}}<div class="gufa-desafio">
+    {{.Ver .V.AvisoIdioma}} <details class="gufa-objetivos" open>
+      <summary>{{.Ver .V.desafioObjetivos}}</summary>
+      <ul>{{.Ver .V.desafioObjetivosMap}}</ul>
+      </details>
+    <section class="gufa-progreso not-content" aria-labelledby="desafio-resumen">
+      <h2 id="desafio-resumen" class="gufa-progreso-titulo">{{.Ver .V.desafioTitulo}}</h2>
+      <p class="gufa-progreso-cifras">
+        <strong>{{.Ver .V.alrededor}}</strong>
+        <span>{{.Ver .V.desafioCubre}} {{.Ver .V.valor}}</span>
+        </p>
+      <p class="gufa-nota">{{.Ver .V.t}}</p>
+      </section>
+    <h2>{{.Ver .V.desafioClases}}</h2>
+    <p class="gufa-nota">{{.Ver .V.desafioFloja}}</p>
+    <ul class="gufa-desafio-clases">
+      {{.Ver .V.cubreMap}} </ul>
+    {{.Ver .V.asistente}} {{.Ver .V.avisar}} </div>{{end}}
+
+{{define "desafio-10"}}<p class="gufa-nota gufa-avisar"><a {{attr "href" .V.href}} target="_blank" rel="noopener noreferrer">{{.Ver .V.errorLink}}</a></p>{{end}}
+
+{{define "desafio-7"}}<h2>{{.Ver .V.desafioConsigna}}</h2>
+  {{.Ver .V.Md}} <h2>{{.Ver .V.desafioPracticar}}</h2>
+  <p>{{.Crudo .V.desafioNecesitas}}</p>
+  <pre class="gufa-comandos"><code>{{.Ver .V.comandos}}</code></pre>
+  <p class="gufa-nota">{{.Ver .V.desafioNoCuenta}}</p>
+  <section id="pruebas-desafio" class="gufa-pruebas-desafio" aria-labelledby="pruebas-titulo" {{attr "data-ambito" .V.dataAmbito}} {{attr "data-materia" .V.dataMateria}} {{attr "data-version" .V.dataVersion}} {{attr "data-desafio" .V.dataDesafio}}>
+    <h2 id="pruebas-titulo">{{.Ver .V.desafioPruebasTitulo}}</h2>
+    <p>{{.Crudo .V.desafioPruebasIntro}}</p>
+    <form data-marcar>
+      <label class="gufa-label" for="prueba-salida">{{.Ver .V.desafioPruebasSalida}}</label>
+      <span class="gufa-nota" id="prueba-salida-ayuda">{{.Ver .V.desafioPruebasSalidaAyuda}}</span>
+      <textarea id="prueba-salida" class="gufa-texto" rows="6" spellcheck="false" aria-describedby="prueba-salida-ayuda"></textarea>
+      <button type="submit" class="gufa-boton">{{.Ver .V.desafioPruebasMarcar}}</button>
+      </form>
+    <div data-hecho hidden>
+      <p data-cuando class="gufa-pruebas-hecho" tabindex="-1"></p>
+      <details data-evidencia hidden>
+        <summary>{{.Ver .V.desafioPruebasVerSalida}}</summary>
+        <pre class="gufa-comandos"></pre>
+        </details>
+      <button type="button" class="gufa-boton gufa-secundario" data-desmarcar>{{.Ver .V.desafioPruebasDesmarcar}}</button>
+      </div>
+    <p class="gufa-nota" data-aviso role="status"></p>
+    </section>
+  <h2 id="rubrica">{{.Ver .V.desafioParteEscrita}}</h2>
+  <p>{{.Ver .V.desafioEscritaIntro}}</p>
+  {{.Ver .V.Md19}} {{.Ver .V.linkSolucion}} {{.Ver .V.linkCarpeta}}{{end}}
+
+{{define "desafio-9"}}<p class="gufa-nota"><a {{attr "href" .V.href}} target="_blank" rel="noopener noreferrer">{{.Ver .V.desafioVerCarpeta}}</a>{{.Ver .V.desafioCarpetaResto}}</p>{{end}}
+
+{{define "desafio-8"}}<h2>{{.Ver .V.desafioSolucion}}</h2>
+  <div class="gufa-aviso">
+    <p>{{.Ver .V.desafioSolucionAviso}}</p>
+    <p>
+      <a {{attr "href" .V.href}} target="_blank" rel="noopener noreferrer">{{.Ver .V.desafioVerSolucion}}</a>
+      </p>
+    </div>{{end}}
+
+{{define "desafio-6"}}{{.Ver .V.DesafioConAsistente}}{{end}}
+
+{{define "desafio-4"}}<li> <a {{attr "href" .V.href}}>{{.Ver .V.cTitulo}}</a> {{.Ver .V.cMateria}} </li>{{end}}
+
+{{define "desafio-5"}}<span class="gufa-nota"> · {{.Ver .V.desafioOtraMateria}}</span>{{end}}
+
+{{define "desafio-3"}}<li>{{.Crudo .V.enLinea}}</li>{{end}}
+
+{{define "desafio-2"}}<p class="bajada"> <span class="gufa-etiqueta">{{.Ver .V.t}}</span> </p>{{end}}

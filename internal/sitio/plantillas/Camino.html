@@ -1,0 +1,80 @@
+{{define "Camino"}}{{.Ver .V.Pagina}}{{end}}
+
+{{define "Camino-6"}}{{.Ver .V.AvisoIdioma}}<div id="seguir" class="gufa-aviso" {{attr "data-profundas" .V.dataProfundas}} hidden></div><script type="application/json" data-camino-datos>{{jsonJS .V.datosJson}}</script><script>
+(()=>{const {formas}={{ .V.valor}};
+    (() => {
+      const caja = document.getElementById("seguir");
+      try {
+        const { clases: publicadas, tramosEn } = JSON.parse(document.querySelector("[data-camino-datos]").textContent);
+        if (document.documentElement.dataset.profundizar === "no") for (const k of JSON.parse(caja.dataset.profundas)) delete publicadas[k];
+        let ultima = null;
+        for (const k of Object.keys(publicadas)) {
+          const [ambito, clase] = k.split(" ");
+          const e = JSON.parse(localStorage.getItem(`gufa:${ambito}:${clase}`) ?? "null");
+          if (!e || typeof e !== "object") continue;
+          const completos = [...new Set(Array.isArray(e.completos) ? e.completos.filter((x) => typeof x === "string") : [])];
+          const hay = (o) => o && typeof o === "object" && Object.keys(o).length > 0;
+          if (!completos.length && !hay(e.entregas) && !hay(e.autoev)) continue;
+          const f = e.fechas && typeof e.fechas === "object" ? e.fechas : {};
+          const fecha = completos.map((p) => f[p]).filter((x) => typeof x === "string" && Number.isFinite(Date.parse(x))).sort().at(-1) ?? "";
+          if (!ultima || fecha > ultima.fecha) ultima = { k, fecha, pasos: completos.length };
+        }
+        if (!ultima) return;
+        const forma = formas[new Intl.PluralRules(document.documentElement.lang || "es").select(ultima.pasos)] ?? formas.other;
+        caja.innerHTML = forma.replace("{n}", ultima.pasos);
+        // El título va como texto, no como HTML: puede traer cualquier signo.
+        const enlace = caja.querySelector("a");
+        enlace.href = `${tramosEn}${ultima.k.split(" ")[1]}/`;
+        enlace.textContent = publicadas[ultima.k];
+        caja.hidden = false;
+      } catch {}
+    })();
+  })();</script><section class="seccion" aria-labelledby="tramos">
+    <h2 id="tramos">{{.Ver .V.inicioTramosTitulo}}</h2>
+    <a {{attr "href" .V.href}}>{{.Ver .V.inicioMapaLink}}</a>
+    {{.Ver .V.profundas}} <ol class="filas gufa-tramos" {{attr "data-camino" .V.dataCamino}}>
+      {{.Ver .V.tramosMap}} </ol>
+    </section>{{.Ver .V.PreguntaAlias}}{{.Ver .V.presentacion}}{{.Ver .V.carreraRepo}}{{end}}
+
+{{define "Camino-16"}}<p class="gufa-nota gufa-carrera-repo">
+    {{.Ver .V.inicioRepo}} <a {{attr "href" .V.href}}>{{.Ver .V.carreraRepo}}</a>. </p>{{end}}
+
+{{define "Camino-15"}}{{.Ver .V.Md}}{{end}}
+
+{{define "Camino-8"}}<li {{attr "class:list" .V.clases}} {{attr "data-tramo" .V.dataTramo}} {{attr "aria-current" .V.ariaCurrent}}>
+    <span {{attr "class:list" .V.clases3}} aria-hidden="true">{{.Ver .V.i}}</span>
+    <span class="fila-cuerpo">
+      <span class="k gufa-camino-tramo-n">{{.Ver .V.inicioTramoN}}</span>
+      {{.Ver .V.escritasHas}} <span class="gufa-seguir-aca">{{.Ver .V.inicioSeguiPorAca}}</span>
+      <span class="gufa-camino-tramo-hecho" hidden>{{.Ver .V.inicioTramoHecho}}</span>
+      <span class="gufa-camino-tramo-al-dia" hidden></span>
+      {{.Ver .V.valor}} {{.Ver .V.escritasHas10}} {{.Ver .V.objetivosGet}} <span class="fila-nota">
+        {{.Ver .V.publicadas}} {{.Ver .V.conClases}} {{.Ver .V.mJunto_con}} </span>
+      </span>
+    </li>{{end}}
+
+{{define "Camino-14"}}<span class="con-profundizar">{{.Ver .V.inicioClasesDeMateria}}</span>
+  <span class="sin-profundizar">{{.Ver .V.visibles}}</span>{{end}}
+
+{{define "Camino-13"}}<span class="fila-nota">{{.Ver .V.objetivosGet}}</span>{{end}}
+
+{{define "Camino-12"}}<span class="gufa-etiqueta">{{.Ver .V.inicioSinClases}}</span>{{end}}
+
+{{define "Camino-11"}}<span class="gufa-etiqueta">{{.Ver .V.etiquetaPlanificada}}</span>{{end}}
+
+{{define "Camino-10"}}<span class="fila-titulo">{{.Ver .V.mTitulo}}</span>{{end}}
+
+{{define "Camino-9"}}<a class="fila-titulo" {{attr "href" .V.href}}>{{.Ver .V.mTitulo}}</a>{{end}}
+
+{{define "Camino-7"}}{{.Ver .V.FiltroProfundizar}}{{end}}
+
+{{define "Camino-1"}}{{.Ver .V.objetivo}} {{.Ver .V.objetivo1}} {{.Ver .V.versionesMap}} <div class="acciones">
+    {{.Ver .V.primera}} </div>{{end}}
+
+{{define "Camino-5"}}<a {{attr "class:list" .V.clases}} {{attr "href" .V.href}}>{{.Ver .V.portadaEmpezar}} →</a>{{end}}
+
+{{define "Camino-4"}}<p {{attr "class:list" .V.clases}}>{{.Ver .V.resumen}}</p>{{end}}
+
+{{define "Camino-3"}}<p class="bajada gufa-camino-objetivo">{{.Ver .V.objetivo}}</p>{{end}}
+
+{{define "Camino-2"}}<p class="k gufa-camino-objetivo-k">{{.Ver .V.inicioObjetivo}}</p>{{end}}

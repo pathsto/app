@@ -1,0 +1,288 @@
+{{define "unidad"}}{{.Ver .V.Pagina}}{{end}}
+
+{{define "unidad-1"}}<div {{attr "class:list" .V.clases}} data-capsulas {{attr "data-atajo" .V.dataAtajo}}>
+    <script type="application/json" data-capsulas-datos>{{jsonJS .V.JSONStringify}}</script>
+    {{.Ver .V.atajo}} {{.Ver .V.atajo4}} {{.Ver .V.valor}} {{.Ver .V.Cuerpo}} <template data-repaso-plantilla>
+      <li {{attr "class:list" .V.clases7}} tabindex="-1">
+        <article>
+          <p class="cap-donde"><svg class="cap-icono" aria-hidden="true" viewBox="0 0 24 24"><use href="#cap-i-repaso"></use></svg><span class="cap-chip">{{.Ver .V.capsulasRepaso}}</span></p>
+          <h2 data-repaso-titulo></h2>
+          <section class="cap-preguntas" data-repaso-pregunta></section>
+          <a class="cap-volver" data-repaso-volver>{{.Ver .V.capsulasRepasoVolver}}</a>
+          </article>
+        </li>
+      </template>
+    </div>{{end}}
+
+{{define "unidad-12"}}<p class="cap-sesion gufa-nota" hidden data-sesion>{{.Ver .V.capsulasSesion}}
+    <a {{attr "href" .V.href}}>{{.Ver .V.capsulasEntrar}}</a></p>{{.Ver .V.Dibujos}}{{.Ver .V.listaSome}}<ol {{attr "class" .V.class}} {{attr "data-mazo" .V.dataMazo}} {{attr "data-continua" .V.dataContinua}}>
+    {{.Ver .V.listaMap}} <li {{attr "class:list" .V.clases}} id="cap-fin" tabindex="-1" aria-labelledby="cap-fin-titulo">
+      <article>
+        <svg class="cap-ilustracion" aria-hidden="true" viewBox="0 0 96 96"><use href="#cap-d-meta"></use></svg>
+        <h2 id="cap-fin-titulo">{{.Ver .V.alFinQue}}</h2>
+        {{.Ver .V.listaSome11}} {{.Ver .V.planificadasLength}} {{.Ver .V.sola}} {{.Ver .V.atajo}}
+        {{.Ver .V.valor}} {{.Ver .V.siguiente}} {{.Ver .V.fuentesUnidadLength}} </article>
+      </li>
+    </ol>{{.Ver .V.sola18}}{{end}}
+
+{{define "unidad-68"}}<p class="cap-al-comienzo" hidden data-al-comienzo><a {{attr "href" .V.href}}>{{.Ver .V.leccionesAlComienzo}}</a></p>{{end}}
+
+{{define "unidad-63"}}<section class="cap-fuentes" aria-labelledby="cap-fin-fuentes">
+    <h3 id="cap-fin-fuentes">{{.Ver .V.capsulasFuentes}}</h3>
+    <ul class="cap-fuentes-lista">
+      {{.Ver .V.fuentesUnidadMap}} </ul>
+    </section>{{end}}
+
+{{define "unidad-64"}}<li>
+    <p class="cap-fuente-obra">
+      <a {{attr "href" .V.href}} {{attr "hreflang" .V.hreflang}}>{{.Ver .V.fichaTitulo}}</a>, {{.Ver .V.fichaAutor}}.{{.Ver .V.resumen}}
+      </p>
+    {{.Ver .V.notasLength}} </li>{{end}}
+
+{{define "unidad-66"}}<ul class="cap-fuente-notas"> {{.Ver .V.notasMap}} </ul>{{end}}
+
+{{define "unidad-67"}}<li>
+    <strong class="cap-fuente-parte">{{.Ver .V.etiqueta}}:</strong>
+    <span>{{.Crudo .V.mdLinea}}</span>
+    </li>{{end}}
+
+{{define "unidad-65"}}<span>{{.Crudo .V.mdLinea}}</span>{{end}}
+
+{{define "unidad-62"}}<p class="gufa-nota">{{.Ver .V.capsulasEnPreparacion}}</p>{{end}}
+
+{{define "unidad-58"}}<div class="acciones"> {{.Ver .V.anterioresMap}} {{.Ver .V.valor}} {{.Ver .V.valor2}} </div>{{end}}
+
+{{define "unidad-61"}}<a {{attr "class:list" .V.clases}} {{attr "href" .V.href}}>{{.Ver .V.atajo}}</a>{{end}}
+
+{{define "unidad-60"}}<a class="btn" {{attr "href" .V.href}}>{{.Ver .V.capsulasSeguirUnidad}} →</a>{{end}}
+
+{{define "unidad-59"}}<a {{attr "class:list" .V.clases}} {{attr "href" .V.href}}>← {{.Ver .V.sitioAnterior}} · {{.Ver .V.aTitulo}}</a>{{end}}
+
+{{define "unidad-57"}}{{.Ver .V.Seguir}}{{end}}
+
+{{define "unidad-55"}}<div class="acciones">
+    <a class="btn" {{attr "href" .V.href}}>{{.Ver .V.leccionesAlPlan}}</a>
+    {{.Ver .V.valor}} </div>{{end}}
+
+{{define "unidad-56"}}<a {{attr "class:list" .V.clases}} {{attr "href" .V.href}}>{{.Ver .V.leccionesOtras}}</a>{{end}}
+
+{{define "unidad-54"}}<p class="gufa-nota">{{.Ver .V.capsulasVienen}} {{.Ver .V.enLista}}.</p>{{end}}
+
+{{define "unidad-53"}}<p>{{.Ver .V.capsulasFinBajada}}</p>{{end}}
+
+{{define "unidad-21"}}<li {{attr "class:list" .V.clases}} {{attr "id" .V.id}} {{attr "data-id" .V.dataId}} {{attr "data-version" .V.dataVersion}} {{attr "data-rapida" .V.dataRapida}} {{attr "data-libre" .V.dataLibre}} {{attr "data-numero" .V.dataNumero}} {{attr "data-preguntas" .V.dataPreguntas}} tabindex="-1" {{attr "aria-labelledby" .V.ariaLabelledby}}>
+    <article>
+      {{.Ver .V.lecciones}} {{.Ver .V.preguntasMap}}  {{.Ver .V.caso}} </article>
+    </li>{{end}}
+
+{{define "unidad-52"}}<script>
+                    (() => {
+                      const li = document.currentScript.closest("li");
+                      const caso = li.querySelector("[data-comparacion]");
+                      const cambiarCuenta = () => {
+                        for (const x of li.querySelectorAll("p[data-con]")) [x.style.cssText, x.dataset.con] = [x.dataset.con, x.style.cssText];
+                        for (const x of li.querySelectorAll("span[data-con]")) [x.textContent, x.dataset.con] = [x.dataset.con, x.textContent];
+                      };
+                      cambiarCuenta();
+                      caso.hidden = false;
+                      addEventListener("load", () => {
+                        if ("listo" in caso.dataset) return;
+                        cambiarCuenta();
+                        caso.remove();
+                      });
+                    })();
+                  </script>{{end}}
+
+{{define "unidad-44"}}<section {{attr "id" .V.id}} {{attr "class" .V.class}} data-pregunta-tarjeta {{attr "aria-labelledby" .V.ariaLabelledby}}>
+    <div {{attr "class" .V.class3}}>
+      {{.Ver .V.valor}} {{.Ver .V.valor5}} <p class="cap-donde cap-donde-pregunta">
+        {{.Ver .V.valor6}} <span>{{.Ver .V.capsulasDeMemoria}}</span>
+        {{.Ver .V.preguntasLength}} </p>
+      {{.Ver .V.H}} <form class="cap-pregunta" {{attr "data-pregunta" .V.dataPregunta}} {{attr "data-tipo" .V.dataTipo}} {{attr "data-correcta" .V.dataCorrecta}}>
+        <fieldset>
+          <legend>{{.Crudo .V.qEnunciado}}</legend>
+          {{.Ver .V.qTipo}} </fieldset>
+        <details class="cap-respuesta">
+          <summary>{{.Ver .V.capsulasVerRespuesta}}</summary>
+          <p>
+            <strong>{{.Ver .V.qTipo16}}</strong>
+            </p>
+          <div>{{.Crudo .V.qRespuesta}}</div>
+          <div class="cap-explicacion">{{.Crudo .V.qExplicacion}}</div>
+          </details>
+        </form>
+      {{.Ver .V.k}} </div>
+    </section>{{end}}
+
+{{define "unidad-51"}}<label class="cap-abierta">
+    <span class="gufa-nota">{{.Ver .V.capsulasTuRespuesta}}</span>
+    <textarea rows="3" {{attr "name" .V.name}}></textarea>
+    </label>{{end}}
+
+{{define "unidad-49"}}<div class="cap-opciones"> {{.Ver .V.valor}} </div>{{end}}
+
+{{define "unidad-50"}}<label>
+    <input type="radio" {{attr "name" .V.name}} {{attr "value" .V.value}}>
+    <span>{{.Crudo .V.o}}</span>
+    </label>{{end}}
+
+{{define "unidad-48"}}{{.Ver .V.preguntasLength}}{{end}}
+
+{{define "unidad-47"}}<span>{{.Ver .V.capsulasPosicion}}</span>{{end}}
+
+{{define "unidad-46"}}<svg class="cap-icono" aria-hidden="true" viewBox="0 0 24 24"><use href="#cap-i-pregunta"></use></svg>{{end}}
+
+{{define "unidad-45"}}<p class="cap-plegado gufa-nota" hidden data-plegado>{{.Ver .V.capsulasPlegado}}</p>{{end}}
+
+{{define "unidad-43"}}<section class="cap-tarjeta cap-parte cap-t-comparacion" hidden data-texto data-comparacion {{attr "aria-label" .V.ariaLabel}}>
+    <div class="cap-panel">
+      <p class="cap-pasos" {{attr "style" .V.style}}>
+        <span class="sr-only">{{.Ver .V.capsulasTarjetas}}</span>
+        </p>
+      {{.Ver .V.sigue}} <h3 class="cap-seccion">{{.Ver .V.casoTitulo}}</h3>
+      {{.Ver .V.Comparacion}} </div>
+    </section>{{end}}
+
+{{define "unidad-36"}}<section {{attr "class:list" .V.clases}} data-texto {{attr "aria-label" .V.ariaLabel}}>
+    <div class="cap-panel">
+      {{.Ver .V.pasos}}  {{.Ver .V.j}} {{.Ver .V.Md}} {{.Ver .V.j5}} </div>
+    </section>{{end}}
+
+{{define "unidad-42"}}<div class="cap-ya" hidden data-ya>
+    <button type="button" class="btn" data-preguntame>{{.Ver .V.capsulasYaLei}}</button>
+    <p class="gufa-nota">{{.Ver .V.capsulasYaLeiBajada}}</p>
+    </div>{{end}}
+
+{{define "unidad-40"}}{{.Ver .V.sigue}} {{.Ver .V.valor}} <h3 class="cap-seccion">{{.Crudo .V.mdLinea}}</h3>{{end}}
+
+{{define "unidad-41"}}<p class="cap-tipo">
+    <svg class="cap-icono" aria-hidden="true" viewBox="0 0 24 24"><use {{attr "href" .V.href}}></use></svg>
+    {{.Ver .V.t}} </p>{{end}}
+
+{{define "unidad-39"}}{{.Ver .V.sigue}} <h3 class="cap-seccion">
+    <svg class="cap-icono" aria-hidden="true" viewBox="0 0 24 24"><use href="#cap-i-llevarte"></use></svg>
+    <span>{{.Crudo .V.mdLinea}}</span>
+    </h3>{{end}}
+
+{{define "unidad-37"}}<div class="cap-portada-cabeza">
+    <p class="cap-donde">
+      <span class="cap-chip">{{.Ver .V.cTipo}}</span>
+      <span>{{.Ver .V.capsulasPosicion}}</span>
+      <span>{{.Ver .V.capsulasMinutos}}</span>
+      <span class="cap-leida" hidden data-leida>✓</span>
+      </p>
+    <svg class="cap-ilustracion" aria-hidden="true" viewBox="0 0 96 96"><use {{attr "href" .V.href}}></use></svg>
+    </div>
+  <p class="cap-numero" aria-hidden="true">{{.Ver .V.String}}</p>
+  <h2 {{attr "id" .V.id}}>{{.Ver .V.cTitulo}}</h2>
+  {{.Ver .V.parteTitulo}}{{end}}
+
+{{define "unidad-38"}}<h3 class="cap-seccion">{{.Crudo .V.mdLinea}}</h3>{{end}}
+
+{{define "unidad-22"}}{{.Ver .V.sola}} {{.Ver .V.valor}} {{.Ver .V.valor2}} {{.Ver .V.preparacion}}
+  {{.Ver .V.extraLectura}} {{.Ver .V.extraPractica}} {{.Ver .V.preguntasLength}}{{end}}
+
+{{define "unidad-35"}}<div class="cap-marcar" hidden data-marcar>
+    <button type="button" class="btn" {{attr "aria-describedby" .V.ariaDescribedby}}>{{.Ver .V.atajosMarcar}}</button>
+    <p class="gufa-nota" role="status" tabindex="-1" {{attr "data-texto-marcada" .V.dataTextoMarcada}}></p>
+    </div>
+  {{.Ver .V.pie}}{{end}}
+
+{{define "unidad-34"}}{{.Ver .V.Seguir}}{{end}}
+
+{{define "unidad-31"}}{{.Ver .V.Seguir}} <section class="cap-practica" {{attr "id" .V.id}} {{attr "aria-labelledby" .V.ariaLabelledby}}>
+    {{.Ver .V.H}} {{.Ver .V.Md}} {{.Ver .V.extraSolucion}} </section>{{end}}
+
+{{define "unidad-33"}}<details {{attr "id" .V.id}}>
+    <summary>{{.Ver .V.capsulasSolucion}}</summary>
+    {{.Ver .V.Md}} </details>{{end}}
+
+{{define "unidad-32"}}{{.Ver .V.capsulasPractica}}{{end}}
+
+{{define "unidad-29"}}{{.Ver .V.parteTitulo}} {{.Ver .V.Md}}{{end}}
+
+{{define "unidad-30"}}<h3>{{.Crudo .V.mdLinea}}</h3>{{end}}
+
+{{define "unidad-28"}}{{.Ver .V.Md}}{{end}}
+
+{{define "unidad-27"}}<details class="cap-preparacion solo-rapido" open>
+    <summary>{{.Ver .V.recorridosAntes}}</summary>
+    <p class="gufa-nota">{{.Ver .V.recorridosVieneDe}} <a {{attr "href" .V.href}}>{{.Ver .V.deId}}</a></p>
+    {{.Ver .V.Md}} </details>
+  <script>
+(()=>{const {clave}={{ .V.valor}};
+                          try {
+                            if (JSON.parse(localStorage.getItem(clave)).completos.includes("leida")) document.currentScript.previousElementSibling.open = false;
+                          } catch {}
+                        })();</script>{{end}}
+
+{{define "unidad-26"}}<p class="solo-rapido">{{.Ver .V.recorridosAfuera}} <a {{attr "href" .V.href}} {{attr "data-cierres" .V.dataCierres}}>{{.Ver .V.recorridosVolver}}</a></p>{{end}}
+
+{{define "unidad-25"}}<p {{attr "class:list" .V.clases}}>{{.Ver .V.nota}}</p>{{end}}
+
+{{define "unidad-24"}}<h2 {{attr "id" .V.id}}>{{.Ver .V.cPosicion}}. {{.Ver .V.cTitulo}} <span class="cap-leida" hidden data-leida>✓</span></h2>{{end}}
+
+{{define "unidad-23"}}<h2>{{.Ver .V.nombre}}</h2>{{end}}
+
+{{define "unidad-18"}}<div class="cap-pie"> {{.Ver .V.atajo}} </div>{{end}}
+
+{{define "unidad-20"}}<a class="cap-siguiente" {{attr "href" .V.href}}>
+    {{.Ver .V.capsulasSiguiente}}{{.Ver .V.sig}} ↓ </a>{{end}}
+
+{{define "unidad-19"}}{{.Ver .V.Seguir}}{{end}}
+
+{{define "unidad-17"}}<p class="cap-donde cap-donde-sigue"> <span>{{.Ver .V.cTitulo}}</span> </p>{{end}}
+
+{{define "unidad-16"}}<p class="cap-pasos" {{attr "style" .V.style}} {{attr "data-con" .V.dataCon}}>
+    <span class="sr-only" {{attr "data-con" .V.dataCon2}}>{{.Ver .V.capsulasTarjetas}}</span>
+    </p>{{end}}
+
+{{define "unidad-14"}}<li {{attr "class:list" .V.clases}} {{attr "id" .V.id}} {{attr "data-id" .V.dataId}} data-libre="" tabindex="-1" {{attr "aria-labelledby" .V.ariaLabelledby}}>
+    <article>
+      <h2 {{attr "id" .V.id4}}>{{.Ver .V.cPosicion}}. {{.Ver .V.cTitulo}} <span class="cap-leida" hidden data-leida>✓</span></h2>
+      {{.Ver .V.Resumen}} {{.Ver .V.conRapido}} <a class="btn secundario" {{attr "href" .V.href}} {{attr "aria-describedby" .V.ariaDescribedby}}>{{.Ver .V.leccionesAbrirCierre}}</a>
+      </article>
+    </li>{{end}}
+
+{{define "unidad-15"}}<p class="solo-rapido">{{.Ver .V.recorridosFuera}}</p>{{end}}
+
+{{define "unidad-13"}}<script>
+(()=>{const {aparte}={{ .V.valor}};
+        // Los enlaces de antes a una parte que ahora tiene su página (#c-NN y sus secciones) van a la misma sección, sin sumar
+        // un paso al botón atrás. Sin JS queda la tarjeta, que lleva a la página.
+        const ir = () => {
+          const [ancla, parte, seccion] = /^#(c-\d+)(-.+)?$/.exec(location.hash) ?? [];
+          if (aparte[parte]) location.replace(aparte[parte] + (seccion ? ancla : ""));
+        };
+        ir();
+        addEventListener("hashchange", ir);
+      })();</script>{{end}}
+
+{{define "unidad-11"}}<h1 class="sr-only">{{.Ver .V.hilo}} · {{.Ver .V.cursoTitulo}}</h1>{{end}}
+
+{{define "unidad-10"}}<nav class="cap-hilo" {{attr "aria-label" .V.ariaLabel}}>
+    <a {{attr "href" .V.href}} class="cap-hilo-curso">{{.Ver .V.cursoTitulo}}</a>
+    <span class="cap-hilo-unidad">{{.Ver .V.hilo}}</span>
+    <span class="cap-hilo-avance" hidden>
+      <progress {{attr "max" .V.max}} value="0" {{attr "aria-label" .V.ariaLabel5}} data-progreso></progress>
+      <span data-progreso-texto>{{.Ver .V.capsulasProgreso}}</span>
+      </span>
+    </nav>{{end}}
+
+{{define "unidad-9"}}{{.Ver .V.Recorrido}}{{end}}
+
+{{define "unidad-2"}}<header class="cap-cabeza" id="cap-inicio">
+    {{.Ver .V.sola}} <h1 {{attr "id" .V.id}} {{attr "tabindex" .V.tabindex}}>{{.Ver .V.valor}}{{.Ver .V.sola4}}</h1>
+    {{.Ver .V.sola5}} {{.Ver .V.sola6}} {{.Ver .V.conRapido}} {{.Ver .V.sola8}} </header>{{end}}
+
+{{define "unidad-8"}}<p class="solo-rapido">{{.Ver .V.recorridosAfuera}} <a {{attr "href" .V.href}}>{{.Ver .V.recorridosVolver}}</a></p>{{end}}
+
+{{define "unidad-7"}}{{.Ver .V.RecorridoElegido}}<p class="gufa-nota solo-rapido">{{.Ver .V.recorridosNombre}} · <a {{attr "href" .V.href}}>{{.Ver .V.recorridosCambiar}}</a></p>{{end}}
+
+{{define "unidad-6"}}{{.Ver .V.Resumen}}{{end}}
+
+{{define "unidad-5"}}<p class="cap-hay-repaso" hidden data-hay-repaso {{attr "data-uno" .V.dataUno}} {{attr "data-varios" .V.dataVarios}}><span></span> · <a href="#cap-fin">{{.Ver .V.leccionesRepasarAhora}}</a></p>{{end}}
+
+{{define "unidad-4"}}<span class="cap-leida" hidden data-leida> ✓</span>{{end}}
+
+{{define "unidad-3"}}<p><a {{attr "href" .V.href}}>{{.Ver .V.hilo}}</a></p>{{end}}

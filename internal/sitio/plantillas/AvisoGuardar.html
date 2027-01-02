@@ -1,0 +1,26 @@
+{{define "AvisoGuardar"}}<div class="aviso-guardar-lugar">
+    <aside class="aviso-avance aviso-guardar" {{attr "id" .V.id}} data-aviso-guardar {{attr "data-al-terminar" .V.dataAlTerminar}} {{attr "data-entre-pasos" .V.dataEntrePasos}} {{attr "aria-label" .V.ariaLabel}} hidden>
+      <div class="aviso-avance-fila">
+        <p class="aviso-avance-texto">{{.Ver .V.avisosGuardarTexto}}</p>
+        <div class="aviso-avance-acciones">
+          <a class="btn" {{attr "href" .V.href}}>{{.Ver .V.avisosGuardarBoton}}</a>
+          <button type="button" class="btn secundario" data-aviso-ahora-no>{{.Ver .V.avisosGuardarAhoraNo}}</button>
+          </div>
+        </div>
+      <script>
+(()=>{const {cada}={{ .V.valor}};
+      (() => {
+        const el = document.currentScript.parentElement;
+        if ("alTerminar" in el.dataset) return;
+        try {
+          if (localStorage.getItem("gufa-llave") !== null) return;
+          const a = JSON.parse(localStorage.getItem("gufa-avisos") ?? "null") ?? {};
+          const n = Array.isArray(a.logros) ? a.logros.length : 0;
+          if (n < 1 || (Number.isInteger(a.descartado) && n < a.descartado + cada)) return;
+          el.hidden = false;
+        } catch {}
+      })();
+    })();</script>
+      </aside>
+    <p class="sr-only" role="status" {{attr "data-aviso-voz" .V.dataAvisoVoz}}></p>
+    </div>{{end}}

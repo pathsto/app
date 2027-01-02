@@ -1,0 +1,8 @@
+{{define "RecorridoElegido"}}<script>
+(()=>{const {clave}={{ .V.valor}};
+  try {
+    const guardado = localStorage.getItem(clave);
+    if (guardado === "rapido") document.documentElement.dataset.recorrido = "rapido";
+    addEventListener("pageshow", (e) => e.persisted && localStorage.getItem(clave) !== guardado && location.reload());
+  } catch {}
+})();</script>{{end}}

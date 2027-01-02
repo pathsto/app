@@ -1,0 +1,6 @@
+{{define "ResumenCierre"}}<p class="gufa-nota atajo-tipo">{{.Ver .V.duracion}}</p>
+  {{.Ver .V.notasMap}} {{.Ver .V.ficha}}{{end}}
+
+{{define "ResumenCierre-2"}}<dl class="atajo-ficha"><div><dt>{{.Ver .V.t}}</dt><dd>{{.Ver .V.valor}}</dd></div></dl>{{end}}
+
+{{define "ResumenCierre-1"}}<p {{attr "class:list" .V.clases}}>{{.Ver .V.nTexto}}</p>{{end}}

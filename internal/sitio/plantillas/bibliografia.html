@@ -1,0 +1,27 @@
+{{define "bibliografia"}}{{.Ver .V.Pagina}}{{end}}
+
+{{define "bibliografia-2"}}{{.Ver .V.fuentesSome}}{{.Ver .V.gruposMap}}{{end}}
+
+{{define "bibliografia-4"}}<section data-v-bibliografia class="seccion">
+    <h2 data-v-bibliografia {{attr "id" .V.id}}>{{.Ver .V.titulo}}</h2>
+    {{.Ver .V.listasMap}} </section>{{end}}
+
+{{define "bibliografia-5"}}{{.Ver .V.unidad}} <ul data-v-bibliografia> {{.Ver .V.obrasMap}} </ul>{{end}}
+
+{{define "bibliografia-7"}}<li data-v-bibliografia>
+    <a data-v-bibliografia {{attr "href" .V.href}} target="_blank" rel="noopener noreferrer" {{attr "hreflang" .V.hreflang}}>{{.Ver .V.rTitulo}}</a>
+    <p data-v-bibliografia class="fila-nota">{{.Ver .V.rTipo}}{{.Ver .V.valor}}</p>
+    {{.Ver .V.valor5}} {{.Ver .V.clasesLength}} </li>{{end}}
+
+{{define "bibliografia-9"}}<p data-v-bibliografia class="fila-nota">
+    {{.Ver .V.materiaClases}}: {{.Ver .V.clasesMap}} </p>{{end}}
+
+{{define "bibliografia-10"}}<a data-v-bibliografia {{attr "href" .V.href}} {{attr "aria-label" .V.ariaLabel}}>{{.Ver .V.numero}}</a>{{end}}
+
+{{define "bibliografia-8"}}<p data-v-bibliografia>{{.Crudo .V.enLinea}}</p>{{end}}
+
+{{define "bibliografia-6"}}<h3 data-v-bibliografia>{{.Ver .V.materiaUnidad}}</h3>{{end}}
+
+{{define "bibliografia-3"}}<a data-v-bibliografia class="fila-nota" href="#para-profundizar">{{.Ver .V.recorridoTramoSaltar}}</a>{{end}}
+
+{{define "bibliografia-1"}}<p data-v-bibliografia class="bajada">{{.Ver .V.materiaTitulo}} · {{.Ver .V.recorridoTramoFuentes}}</p>{{end}}

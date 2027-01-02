@@ -1,0 +1,30 @@
+{{define "MapaPlan"}}{{.Ver .V.avance}}{{end}}
+
+{{define "MapaPlan-4"}}<ol data-v-mapaplan class="gufa-mapa" {{attr "style" .V.style}} aria-hidden="true">
+    {{.Ver .V.pasosMap}} </ol>
+  <p data-v-mapaplan class="gufa-mapa-pasos" aria-hidden="true">
+    <span data-v-mapaplan>{{.Ver .V.paso}}</span>
+    <span data-v-mapaplan>{{.Ver .V.paso3}}</span>
+    </p>{{end}}
+
+{{define "MapaPlan-5"}}<li data-v-mapaplan> {{.Ver .V.delPaso}} </li>{{end}}
+
+{{define "MapaPlan-6"}}<span data-v-mapaplan {{attr "class" .V.class}} {{attr "title" .V.title}}></span>{{end}}
+
+{{define "MapaPlan-1"}}<div data-v-mapaplan class="gufa-mapa-caja">
+    <ol data-v-mapaplan class="gufa-mapa con-avance" {{attr "style" .V.style}}>
+      {{.Ver .V.pasosMap}} </ol>
+    </div>{{end}}
+
+{{define "MapaPlan-2"}}<li data-v-mapaplan {{attr "aria-label" .V.ariaLabel}}>
+    <span data-v-mapaplan class="gufa-mapa-paso" aria-hidden="true">
+      <span data-v-mapaplan class="palabra">{{.Ver .V.paso}}</span>
+      <span data-v-mapaplan class="numero">{{.Ver .V.p}}</span>
+      </span>
+    <span data-v-mapaplan class="gufa-mapa-materias">
+      {{.Ver .V.planDelPaso}} </span>
+    </li>{{end}}
+
+{{define "MapaPlan-3"}}<a data-v-mapaplan class="gufa-cuadro cargando" {{attr "href" .V.href}} {{attr "data-id" .V.dataId}} {{attr "aria-label" .V.ariaLabel}} {{attr "title" .V.title}}>
+    <span data-v-mapaplan class="gufa-cuadro-marca" aria-hidden="true"></span>
+    </a>{{end}}

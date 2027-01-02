@@ -1,0 +1,24 @@
+{{define "TresPreguntas"}}{{.Ver .V.conAntes}} {{.Ver .V.entenderLength}} {{.Ver .V.construir}}{{end}}
+
+{{define "TresPreguntas-6"}}{{.Ver .V.Bloque}}{{end}}
+
+{{define "TresPreguntas-7"}}{{.Ver .V.Titulo}}<ul>
+    <li>
+      {{.Crudo .V.enLinea}} <br>
+      <span class="gufa-comprobar">
+        <strong>{{.Ver .V.preguntasComprobar}}</strong>
+        {{.Crudo .V.enLinea3}} </span>
+      </li>
+    </ul>{{end}}
+
+{{define "TresPreguntas-8"}}{{.Ver .V.preguntasConstruir}}{{end}}
+
+{{define "TresPreguntas-2"}}{{.Ver .V.Bloque}}{{end}}
+
+{{define "TresPreguntas-3"}}{{.Ver .V.Titulo}}<ul> {{.Ver .V.renglonesMap}} </ul>{{end}}
+
+{{define "TresPreguntas-5"}}<li {{attr "class" .V.class}}>{{.Crudo .V.enLinea}}</li>{{end}}
+
+{{define "TresPreguntas-4"}}{{.Ver .V.rotuloEntender}}{{end}}
+
+{{define "TresPreguntas-1"}}{{.Ver .V.SaberAntes}}{{end}}

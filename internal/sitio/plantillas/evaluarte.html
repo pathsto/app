@@ -1,0 +1,145 @@
+{{define "evaluarte"}}{{.Ver .V.Pagina}}{{end}}
+
+{{define "evaluarte-1"}}<p><a {{attr "href" .V.href}}>{{.Ver .V.evaluarteVolver}}</a></p><section class="gufa-evaluarte" id="evaluarte" {{attr "aria-label" .V.ariaLabel}} {{attr "data-ambito" .V.dataAmbito}} {{attr "data-materia" .V.dataMateria}} {{attr "data-antes" .V.dataAntes}} {{attr "data-camino" .V.dataCamino}} {{attr "data-version" .V.dataVersion}} {{attr "data-falta-titulo" .V.dataFaltaTitulo}}>
+    <p class="gufa-lead">{{.Ver .V.evaluarteIntro}}</p>
+    {{.Ver .V.cobModo}} {{.Ver .V.conRegla}} {{.Ver .V.cobModo12}} {{.Ver .V.vf}} {{.Ver .V.casos}}
+    {{.Ver .V.lista}} {{.Ver .V.examinador}} <script type="application/json" data-evaluacion-datos>{{jsonJS .V.jsonEnScript}}</script>
+    </section>{{end}}
+
+{{define "evaluarte-23"}}<section class="gufa-examinador" id="examinador" aria-labelledby="examinador-titulo">
+    <h2 id="examinador-titulo">{{.Ver .V.evaluarteExaminadorTitulo}}</h2>
+    <p>{{.Ver .V.evaluarteExaminadorInstrucciones}}</p>
+    {{.Ver .V.examinadorIdioma}} <details>
+      <summary>{{.Ver .V.evaluarteExaminadorRotulo}}</summary>
+      <textarea id="examinador-texto" class="gufa-texto" readonly rows="10" spellcheck="false" {{attr "aria-label" .V.ariaLabel}} {{attr "lang" .V.lang}}>{{.Ver .V.examinadorTexto}}</textarea>
+      <button type="button" class="gufa-boton" id="examinador-copiar">{{.Ver .V.evaluarteExaminadorCopiar}}</button>
+      <p id="examinador-estado" class="gufa-nota" role="status"></p>
+      </details>
+    </section>{{end}}
+
+{{define "evaluarte-24"}}<p class="gufa-nota gufa-sin-traducir">{{.Ver .V.sinTraducir}}</p>{{end}}
+
+{{define "evaluarte-20"}}<section class="gufa-cotejo" id="lista-cotejo" aria-labelledby="lista-titulo">
+    <h2 id="lista-titulo" tabindex="-1">{{.Ver .V.evaluarteListaTitulo}}</h2>
+    <p>{{.Ver .V.evaluarteListaIntro}}</p>
+    <div id="lista-apartes" role="status"></div>
+    <p class="gufa-lista-caso">
+      <label class="gufa-label" for="lista-caso">{{.Ver .V.evaluarteListaCaso}}</label>
+      <select id="lista-caso" class="gufa-select">
+        {{.Ver .V.soloCasosLength}} {{.Ver .V.soloCasosMap}} <option value="practica">{{.Ver .V.evaluarteListaPractica}}</option>
+        </select>
+      </p>
+    {{.Ver .V.Md}} <p id="lista-cuenta" class="gufa-nota" role="status">{{.Ver .V.evaluarteListaMarcadas}}</p>
+    <div id="lista-sueltas" class="gufa-nota" hidden>
+      <p></p>
+      <ul></ul>
+      <p data-nota></p>
+      </div>
+    <p class="gufa-botones">
+      <button type="button" class="gufa-boton" id="lista-guardar">{{.Ver .V.evaluarteListaGuardar}}</button>
+      <button type="button" class="gufa-boton gufa-secundario" id="lista-vaciar">{{.Ver .V.evaluarteListaVaciar}}</button>
+      </p>
+    <p id="lista-guardado" class="gufa-nota" role="status"></p>
+    <div id="lista-resultado" class="gufa-lista-resultado" tabindex="-1" hidden>
+      <p id="lista-resultado-titulo" class="gufa-lista-resultado-titulo"></p>
+      <p id="lista-resultado-aviso" class="gufa-nota" hidden></p>
+      <table class="gufa-vf-tabla">
+        <thead>
+          <tr><th scope="col">{{.Ver .V.evaluarteListaCriterio}}</th><th scope="col">{{.Ver .V.evaluarteListaNivelTitulo}}</th><th scope="col">{{.Ver .V.evaluarteListaConfianza}}</th></tr>
+          </thead>
+        <tbody id="lista-niveles"></tbody>
+        </table>
+      <p id="lista-resultado-veredicto"></p>
+      </div>
+    <div id="lista-historial" hidden>
+      <h3>{{.Ver .V.evaluarteListaIntentos}}</h3>
+      <ul id="lista-intentos"></ul>
+      </div>
+    </section>{{end}}
+
+{{define "evaluarte-22"}}<option {{attr "value" .V.value}}>{{.Ver .V.cTipo}}</option>{{end}}
+
+{{define "evaluarte-21"}}<option value="">{{.Ver .V.evaluarteListaElegir}}</option>{{end}}
+
+{{define "evaluarte-13"}}<section class="gufa-casos" id="casos" aria-labelledby="casos-titulo">
+    <h2 id="casos-titulo">{{.Ver .V.evaluarteCasosTitulo}}</h2>
+    <p>{{.Ver .V.evaluarteCasosIntro}}</p>
+    {{.Ver .V.cobModo}} {{.Ver .V.casosIdioma}} <noscript>
+      <p class="gufa-aviso">{{.Ver .V.evaluarteCasosSinJs}}</p>
+      <style>.gufa-comparar[hidden]{display:block!important}</style>
+      </noscript>
+    {{.Ver .V.casosBloquesMap}} </section>{{end}}
+
+{{define "evaluarte-17"}}<details class="gufa-caso" {{attr "data-caso" .V.dataCaso}} {{attr "id" .V.id}}>
+    <summary>{{.Ver .V.bTitulo}}</summary>
+    <p class="gufa-nota">{{.Ver .V.bDe}}</p>
+    {{.Ver .V.Md}} <fieldset class="gufa-confianza" {{attr "data-confianza" .V.dataConfianza}}>
+      <legend>{{.Ver .V.evaluarteCasosConfianza}}</legend>
+      {{.Ver .V.ArrayFrom}} </fieldset>
+    <button type="button" class="gufa-boton" {{attr "data-revelar" .V.dataRevelar}}>{{.Ver .V.evaluarteCasosRevelar}}</button>
+    <p class="gufa-nota" {{attr "data-estado-caso" .V.dataEstadoCaso}} role="status"></p>
+    <div class="gufa-comparar" {{attr "data-comparar" .V.dataComparar}} hidden role="region" {{attr "aria-label" .V.ariaLabel}}>
+      <h4>{{.Ver .V.evaluarteCasosComparar}}</h4>
+      {{.Ver .V.Md14}} </div>
+    </details>{{end}}
+
+{{define "evaluarte-18"}}<div role="radiogroup" {{attr "aria-label" .V.ariaLabel}}>
+    <span aria-hidden="true">{{.Ver .V.evaluarteCasosPregunta}}</span>
+    {{.Ver .V.valor}} </div>{{end}}
+
+{{define "evaluarte-19"}}<label><input type="radio" {{attr "name" .V.name}} {{attr "value" .V.value}}>{{.Ver .V.v}}</label>{{end}}
+
+{{define "evaluarte-16"}}{{.Ver .V.Md}}{{end}}
+
+{{define "evaluarte-15"}}<p class="gufa-nota gufa-sin-traducir">{{.Ver .V.sinTraducir}}</p>{{end}}
+
+{{define "evaluarte-14"}}<p class="gufa-aviso">{{.Ver .V.evaluarteCasosFuera}}</p>{{end}}
+
+{{define "evaluarte-10"}}<section class="gufa-vf-link" id="prueba" aria-labelledby="vf-link-titulo" {{attr "data-requisito" .V.dataRequisito}}>
+    <h2 id="vf-link-titulo">{{.Ver .V.evaluarteVfTitulo}}</h2>
+    <p class="gufa-nota">{{.Ver .V.evaluarteVfFormato}}</p>
+    {{.Ver .V.vfParcial}} <p id="vf-ultimo" class="gufa-nota" hidden></p>
+    <p id="vf-version" class="gufa-nota" role="status" hidden></p>
+    </section>{{end}}
+
+{{define "evaluarte-12"}}<p>{{.Ver .V.evaluarteVfIntro}}</p>
+  <p><a class="gufa-boton" id="vf-ir" {{attr "href" .V.href}}>{{.Ver .V.evaluarteVfIr}}</a></p>{{end}}
+
+{{define "evaluarte-11"}}<p>{{.Ver .V.evaluarteVfIntroParcial}}</p>
+  <p>
+    <a class="gufa-boton" {{attr "href" .V.href}}>{{.Ver .V.evaluarteVfIr}}</a>{{.Ver .V.valor}}
+    <a class="gufa-boton gufa-secundario" {{attr "href" .V.href4}}>{{.Ver .V.vfParcialCompleta}}</a>
+    </p>{{end}}
+
+{{define "evaluarte-7"}}<section class="gufa-parcial gufa-aviso" id="parcial" aria-labelledby="parcial-titulo">
+    <h2 id="parcial-titulo">{{.Ver .V.evaluarteParcialTitulo}}</h2>
+    <p>
+      {{.Ver .V.evaluarteParcialClases}} </p>
+    {{.Ver .V.vfParcial}} </section>{{end}}
+
+{{define "evaluarte-8"}}<p>{{.Ver .V.evaluarteParcialFuera}}</p>
+  <ul>{{.Ver .V.cobNombresFueraMap}}</ul>
+  <p class="gufa-nota">{{.Ver .V.evaluarteParcialAprobar}}</p>{{end}}
+
+{{define "evaluarte-9"}}<li>{{.Ver .V.n}}</li>{{end}}
+
+{{define "evaluarte-3"}}<section class="gufa-regla" id="regla" aria-labelledby="regla-titulo">
+    <h2 id="regla-titulo">{{.Ver .V.reglaClases}}</h2>
+    <p id="regla-intro">{{.Ver .V.evaluarteReglaIntro}}</p>
+    <ul>
+      {{.Ver .V.reglaVerdaderoFalso}} {{.Ver .V.reglaParesLength}} </ul>
+    {{.Ver .V.reglaClases4}} <p class="gufa-nota">{{.Ver .V.evaluarteReglaNota}}</p>
+    <div id="evaluarte-estado" class="gufa-evaluarte-estado" role="status" hidden></div>
+    <template data-falta-enlaces>
+      <a data-falta="verdadero-falso" {{attr "href" .V.href}}>{{.Ver .V.evaluarteReglaFaltaVf}}</a>
+      <a data-falta="casos" href="#casos">{{.Ver .V.evaluarteReglaFaltaCasos}}</a>
+      </template>
+    </section>{{end}}
+
+{{define "evaluarte-6"}}<p class="gufa-nota gufa-tramo">{{.Ver .V.textoTramo}}{{.Ver .V.fueraSome}}</p>{{end}}
+
+{{define "evaluarte-5"}}<li>{{.Ver .V.evaluarteReglaCasos}}</li>{{end}}
+
+{{define "evaluarte-4"}}<li>{{.Ver .V.evaluarteReglaVf}}</li>{{end}}
+
+{{define "evaluarte-2"}}<p class="gufa-aviso">{{.Ver .V.evaluarteSinClases}}</p>{{end}}

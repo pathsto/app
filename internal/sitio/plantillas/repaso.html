@@ -1,0 +1,50 @@
+{{define "repaso"}}{{.Ver .V.Pagina}}{{end}}
+
+{{define "repaso-1"}}<div class="cap" data-capsulas {{attr "data-atajo" .V.dataAtajo}}>
+    <script type="application/json" data-capsulas-datos>{{jsonJS .V.JSONStringify}}</script>
+    {{.Ver .V.atajo}} {{.Ver .V.Cuerpo}} <template data-repaso-plantilla>
+      <li class="cap-tarjeta cap-repaso" tabindex="-1">
+        <article>
+          <p class="cap-donde"><span>{{.Ver .V.capsulasRepaso}}</span></p>
+          <h2 data-repaso-titulo></h2>
+          <section class="cap-preguntas" data-repaso-pregunta></section>
+          <a class="cap-volver" data-repaso-volver>{{.Ver .V.capsulasRepasoVolver}}</a>
+          </article>
+        </li>
+      </template>
+    </div>{{end}}
+
+{{define "repaso-4"}}<p class="cap-sesion gufa-nota" hidden data-sesion>{{.Ver .V.capsulasSesion}}
+    <a {{attr "href" .V.href}}>{{.Ver .V.capsulasEntrar}}</a></p>{{.Ver .V.Dibujos}}<ol class="cap-mazo cap-mazo-repaso" data-mazo>
+    <li class="cap-tarjeta cap-intro" aria-labelledby="cap-repaso-titulo">
+      <article>
+        <h1 id="cap-repaso-titulo">{{.Ver .V.capsulasRepasoTitulo}}</h1>
+        <p>{{.Ver .V.capsulasRepasoBajada}}</p>
+        <p class="cap-sin-repasos" data-sin-repasos hidden>{{.Ver .V.capsulasSinRepasos}}</p>
+        <noscript><p class="gufa-nota">{{.Ver .V.capsulasRepasoSinJs}}</p></noscript>
+        {{.Ver .V.atajo}} </article>
+      </li>
+    <li class="cap-tarjeta cap-fin" id="cap-fin" tabindex="-1" aria-labelledby="cap-fin-titulo" hidden data-con-repasos>
+      <article>
+        <h2 id="cap-fin-titulo">{{.Ver .V.capsulasConRepasos}}</h2>
+        <p>{{.Ver .V.capsulasFinBajada}}</p>
+        {{.Ver .V.atajo11}} </article>
+      </li>
+    </ol>{{end}}
+
+{{define "repaso-8"}}<div class="acciones">
+    <a class="btn" {{attr "href" .V.href}}>{{.Ver .V.capsulasSeguirLeyendo}}</a>
+    </div>{{end}}
+
+{{define "repaso-7"}}{{.Ver .V.Seguir}}{{end}}
+
+{{define "repaso-6"}}<p><a {{attr "href" .V.href}}>{{.Ver .V.capsulasSeguirLeyendo}}</a></p>{{end}}
+
+{{define "repaso-5"}}{{.Ver .V.Seguir}}{{end}}
+
+{{define "repaso-3"}}<nav class="cap-hilo" {{attr "aria-label" .V.ariaLabel}}>
+    <a {{attr "href" .V.href}} class="cap-hilo-curso">{{.Ver .V.cursoTitulo}}</a>
+    <span class="cap-hilo-unidad">{{.Ver .V.capsulasRepasoTitulo}}</span>
+    </nav>{{end}}
+
+{{define "repaso-2"}}{{.Ver .V.Recorrido}}{{end}}

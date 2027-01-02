@@ -1,0 +1,114 @@
+{{define "Tramo"}}{{.Ver .V.Pagina}}{{end}}
+
+{{define "Tramo-3"}}{{.Ver .V.hrefEvaluarte}}<section class="gufa-programa" id="programa" aria-labelledby="clases">
+    <h2 id="clases">{{.Ver .V.recorridoTramoClases}}</h2>
+    {{.Ver .V.fuentes}} {{.Ver .V.profundas}} {{.Ver .V.valor}} {{.Ver .V.escritasLength}} {{.Ver .V.tramosMap}}
+    </section>{{.Ver .V.AvisoIdioma}}{{.Ver .V.comun}}<div class="gufa-tramo-info">
+    {{.Ver .V.TresPreguntas}} {{.Ver .V.materiaProyecto}} {{.Ver .V.materiaEvaluacion_sin_ia}}
+    {{.Ver .V.hrefEvaluarte12}} </div>{{.Ver .V.hrefEvaluarte13}}{{.Ver .V.Foro}}{{end}}
+
+{{define "Tramo-28"}}<section class="seccion gufa-aprobar caso" id="aprobar" aria-labelledby="aprobar-titulo">
+    <div>
+      <h2 id="aprobar-titulo">{{.Ver .V.materiaAprobarTitulo}}</h2>
+      {{.Ver .V.resumenRegla}} {{.Ver .V.regla}} <p>
+        <a class="btn" {{attr "href" .V.href}}>{{.Ver .V.materiaAprobarIr}} →</a>
+        </p>
+      </div>
+    </section>{{end}}
+
+{{define "Tramo-31"}}<p>{{.Ver .V.textoTramo}}</p>{{end}}
+
+{{define "Tramo-29"}}<p>{{.Ver .V.resumenRegla}}</p> <ul>{{.Ver .V.partesReglaMap}}</ul>{{end}}
+
+{{define "Tramo-30"}}<li>{{.Ver .V.x}}</li>{{end}}
+
+{{define "Tramo-25"}}<section class="gufa-probarte" id="probarte">
+    <h2>{{.Ver .V.materiaProbarteTitulo}}</h2>
+    <p>{{.Ver .V.materiaProbarteTexto}}</p>
+    {{.Ver .V.resumenRegla}} <p>
+      <a class="btn" {{attr "href" .V.href}}>{{.Ver .V.materiaAprobarIr}} →</a>
+      </p>
+    </section>{{end}}
+
+{{define "Tramo-26"}}<p>{{.Ver .V.resumenRegla}}</p> <ul>{{.Ver .V.partesReglaMap}}</ul>{{end}}
+
+{{define "Tramo-27"}}<li>{{.Ver .V.x}}</li>{{end}}
+
+{{define "Tramo-24"}}<section class="gufa-mas-adelante">
+    <h2>{{.Ver .V.materiaEvaluacion}}</h2>
+    <p class="gufa-nota">{{.Ver .V.introPropia}}</p>
+    <p>{{.Crudo .V.enLinea}}</p>
+    </section>{{end}}
+
+{{define "Tramo-20"}}<section class="gufa-mas-adelante" id="proyecto">
+    <h2>{{.Ver .V.materiaProyecto}}</h2>
+    <p class="gufa-nota">{{.Ver .V.introPropia}}</p>
+    <p>{{.Crudo .V.enLinea}}</p>
+    {{.Ver .V.validar}} {{.Ver .V.validar4}} </section>{{end}}
+
+{{define "Tramo-23"}}<section class="gufa-examinador" aria-labelledby="proyecto-prompt">
+    <h3 id="proyecto-prompt">{{.Ver .V.materiaValidarPrompt}}</h3>
+    <p>{{.Ver .V.materiaValidarInstrucciones}}</p>
+    <textarea class="gufa-texto" readonly rows="10" spellcheck="false" {{attr "aria-label" .V.ariaLabel}} data-consigna>{{.Ver .V.validarPrompt}}</textarea>
+    <button type="button" class="gufa-boton" data-copiar {{attr "data-si" .V.dataSi}} {{attr "data-no" .V.dataNo}}>{{.Ver .V.evaluarteExaminadorCopiar}}</button>
+    <p class="gufa-nota" role="status" data-copiado></p>
+    </section>{{end}}
+
+{{define "Tramo-21"}}<section class="gufa-cotejo" aria-labelledby="proyecto-lista">
+    <h3 id="proyecto-lista">{{.Ver .V.materiaValidarLista}}</h3>
+    <p class="gufa-nota">{{.Ver .V.materiaValidarListaNota}}</p>
+    {{.Crudo .V.validarLista}} {{.Ver .V.validarSinFinal}} </section>{{end}}
+
+{{define "Tramo-22"}}<p>{{.Ver .V.materiaValidarListaFinal}}</p>{{end}}
+
+{{define "Tramo-19"}}<p class="gufa-nota gufa-materia-comun">{{.Crudo .V.comun}}</p>{{end}}
+
+{{define "Tramo-17"}}<ol class="filas gufa-clases"> {{.Ver .V.trClasesMap}} </ol>{{end}}
+
+{{define "Tramo-18"}}{{.Ver .V.ClaseDelPlan}}{{end}}
+
+{{define "Tramo-9"}}<section class="gufa-unidad" {{attr "aria-labelledby" .V.ariaLabelledby}}>
+    <h3 class="gufa-unidad-titulo" {{attr "id" .V.id}}>
+      {{.Ver .V.materiaUnidad}} <span class="gufa-nota">· {{.Ver .V.trClasesSome}}</span>
+      </h3>
+    <ol class="filas gufa-clases">
+      {{.Ver .V.trClasesMap}} <li {{attr "class" .V.class}}>
+        <span class="num sol" aria-hidden="true">D{{.Ver .V.trDesafioNumero}}</span>
+        <span class="fila-cuerpo">
+          <span class="gufa-unidad-rotulo">{{.Ver .V.materiaDesafio}}</span>
+          {{.Ver .V.trEscrito}} {{.Ver .V.trEscrito9}} {{.Ver .V.valor}} {{.Ver .V.trEscrito11}}
+          </span>
+        </li>
+      </ol>
+    </section>{{end}}
+
+{{define "Tramo-16"}}<span class="gufa-etiqueta">{{.Ver .V.t}}</span>{{end}}
+
+{{define "Tramo-15"}}<span class="gufa-etiqueta">{{.Ver .V.etiquetaPorEscribir}}</span>{{end}}
+
+{{define "Tramo-14"}}<span class="fila-nota">{{.Ver .V.alrededor}}</span>{{end}}
+
+{{define "Tramo-13"}}<span class="fila-titulo">{{.Ver .V.trDesafioTitulo}}</span>{{end}}
+
+{{define "Tramo-12"}}<a class="fila-titulo" {{attr "href" .V.href}}>{{.Ver .V.trDesafioTitulo}}</a>{{end}}
+
+{{define "Tramo-11"}}{{.Ver .V.ClaseDelPlan}}{{end}}
+
+{{define "Tramo-10"}}<span class="con-profundizar">{{.Ver .V.rango}}</span><span class="sin-profundizar">{{.Ver .V.visibles}}</span>{{end}}
+
+{{define "Tramo-8"}}<div class="gufa-aviso gufa-oculta sin-profundizar">
+    <p>{{.Ver .V.t}}</p>
+    {{.Ver .V.MostrarProfundizar}} </div>{{end}}
+
+{{define "Tramo-7"}}<p class="lead">{{.Ver .V.materiaSinClases}}</p>{{end}}
+
+{{define "Tramo-6"}}{{.Ver .V.FiltroProfundizar}}{{end}}
+
+{{define "Tramo-5"}}<a class="gufa-bibliografia-tramo" {{attr "href" .V.href}}>
+    {{.Ver .V.recorridoTramoBibliografia}} · {{.Ver .V.recorridoTramoFuentes}} </a>{{end}}
+
+{{define "Tramo-4"}}<span hidden {{attr "data-evaluarte" .V.dataEvaluarte}}></span>{{end}}
+
+{{define "Tramo-1"}}<p class="bajada">{{.Ver .V.materiaObjetivo}}</p> {{.Ver .V.materiaObjetivo_con_niveles}}{{end}}
+
+{{define "Tramo-2"}}<p class="bajada gufa-objetivo-esenciales">{{.Ver .V.materiaObjetivo_con_niveles}}</p>{{end}}

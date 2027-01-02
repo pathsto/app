@@ -1,0 +1,635 @@
+  /* Mientras llegan los datos, el texto de siempre guarda el lugar, invisible, y lo de abajo no se corre: con la fuente que
+     haya y en cualquier ancho. Encima va «Buscando tu avance…». */
+  #avance-seguir-texto[data-empezar] {
+    position: relative;
+  }
+  #avance-seguir-texto[data-empezar]::before {
+    content: attr(data-empezar);
+    visibility: hidden;
+  }
+  #avance-seguir-texto[data-empezar] > span {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* Los tonos: una escala de un solo color (el acento del sitio), del fondo al más fuerte. Nada (0) es el fondo con borde
+     visible; el más fuerte contrasta al menos 3:1 con el fondo en claro y en oscuro. En oscuro, más avance es más claro;
+     en claro, más oscuro. */
+  :root {
+    --gufa-nivel-0: transparent;
+    --gufa-nivel-1: color-mix(in oklab, var(--acento) 38%, var(--sobre-acento));
+    --gufa-nivel-2: color-mix(in oklab, var(--acento) 68%, var(--sobre-acento));
+    --gufa-nivel-3: var(--acento);
+    --gufa-nivel-4: var(--acento-hondo);
+    --gufa-nivel-borde: var(--tenue);
+    --gufa-dia-0: var(--panel-2);
+  }
+  :root[data-theme="light"] {
+    --gufa-nivel-1: color-mix(in oklab, var(--acento) 28%, var(--sobre-acento));
+    --gufa-nivel-2: color-mix(in oklab, var(--acento) 58%, var(--sobre-acento));
+    --gufa-nivel-3: var(--acento);
+    --gufa-nivel-4: var(--acento-hondo);
+    --gufa-nivel-borde: var(--tenue);
+    --gufa-dia-0: var(--panel-2, var(--panel-2));
+  }
+
+  /* Los cuadrados de las materias. El nivel no depende solo del color: lo dicen el aria-label, el detalle y la lista. */
+  .gufa-avance .gufa-cuadro {
+    border-radius: 0.3rem;
+    border: 2px solid transparent;
+    background: var(--gufa-nivel-0);
+    color: var(--sobre-acento);
+  }
+  .gufa-avance .gufa-cuadro.nivel-0 {
+    border: 1px solid var(--gufa-nivel-borde);
+  }
+  /* Los dos tonos suaves llevan el borde del tono 3, para que el cuadrado se vea entero contra el fondo. */
+  .gufa-avance .gufa-cuadro.nivel-1 {
+    background: var(--gufa-nivel-1);
+    border: 1px solid var(--gufa-nivel-3);
+  }
+  .gufa-avance .gufa-cuadro.nivel-2 {
+    background: var(--gufa-nivel-2);
+    border: 1px solid var(--gufa-nivel-3);
+  }
+  .gufa-avance .gufa-cuadro.nivel-3 {
+    background: var(--gufa-nivel-3);
+  }
+  .gufa-avance .gufa-cuadro.nivel-4 {
+    background: var(--gufa-nivel-4);
+  }
+  .gufa-avance .gufa-cuadro.cargando {
+    border: 1px dotted var(--gufa-nivel-borde);
+  }
+  /* Podés cursarla: borde lleno y grueso, del color del acento. */
+  .gufa-avance .gufa-cuadro.disponible {
+    border: 3px solid var(--acento);
+  }
+  /* Más adelante: borde punteado. */
+  .gufa-avance .gufa-cuadro.bloqueada {
+    border: 2px dashed var(--gufa-nivel-borde);
+    color: var(--suave);
+  }
+  .gufa-avance .gufa-cuadro svg {
+    width: 1rem;
+    height: 1rem;
+  }
+  .gufa-avance .gufa-cuadro.chico {
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    flex: none;
+  }
+  .gufa-avance .gufa-cuadro.chico svg {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+  .gufa-avance a.gufa-cuadro:hover,
+  .gufa-avance a.gufa-cuadro.elegido {
+    box-shadow: 0 0 0 2px var(--fondo), 0 0 0 4px var(--suave);
+  }
+
+  /* Los días de la tira. */
+  .gufa-avance .gufa-dia {
+    display: block;
+    width: var(--celda, 0.7rem);
+    height: var(--celda, 0.7rem);
+    border-radius: 2px;
+    background: var(--gufa-nivel-0);
+  }
+  .gufa-avance .gufa-dia.nivel-0 {
+    background: var(--gufa-dia-0);
+    box-shadow: inset 0 0 0 1px var(--gufa-nivel-borde);
+  }
+  .gufa-avance .gufa-dia.nivel-1 {
+    background: var(--gufa-nivel-1);
+  }
+  .gufa-avance .gufa-dia.nivel-2 {
+    background: var(--gufa-nivel-2);
+  }
+  .gufa-avance .gufa-dia.nivel-3 {
+    background: var(--gufa-nivel-3);
+  }
+  .gufa-avance .gufa-dia.nivel-4 {
+    background: var(--gufa-nivel-4);
+  }
+
+  /* La leyenda «Menos ▢▢▢▢▢ Más». */
+  .gufa-avance .gufa-escala {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    font-size: var(--t-xs);
+    color: var(--suave);
+  }
+  .gufa-avance .gufa-escala-tonos {
+    display: inline-flex;
+    gap: 3px;
+  }
+  /* --- Tu apodo, guardar y llevar, recuperar (tres tarjetas al final). Qué se ve con llave o sin ella lo decide
+     data-llave, que pone un script en línea antes de pintar: nada aparece ni se va al cargar. */
+  .gufa-avance [hidden],
+  .gufa-avance:not([data-llave]) .llevar-grilla > :not(#alias),
+  .gufa-avance:not([data-llave="si"]) [data-con-llave],
+  .gufa-avance[data-llave="si"] [data-sin-llave],
+  .gufa-avance:not([data-sin-copia]) :is([data-aviso-sin-copia], [data-renovar]),
+  .gufa-avance[data-sin-copia] :is([data-mostrar], [data-sincronizar], [data-pedir="borrar"]),
+  .gufa-avance[data-sin-api] :is([data-crear], [data-recuperar]),
+  .gufa-avance[data-llave="link"] :is([data-crear], [data-recuperar]),
+  .gufa-avance:not([data-listo]):not([data-llave="link"]) [data-desde-link] {
+    display: none !important;
+  }
+  /* Un aviso recibe el foco cuando se va el botón que se tocó: no es un control y no lleva borde. */
+  .gufa-avance .gufa-aviso:focus {
+    outline: none;
+  }
+  .gufa-avance .estado:empty {
+    padding: 0;
+    border: 0;
+    margin: 0;
+  }
+  .gufa-avance .desde-link > * + *,
+  .gufa-avance .sin-datos .gufa-aviso > * + * {
+    margin-top: 0.75rem;
+  }
+  .gufa-avance .sin-datos .gufa-aviso {
+    margin-top: 1rem;
+  }
+  .gufa-avance .llevar-grilla {
+    display: grid;
+    gap: 1.25rem;
+    align-items: start;
+    margin-top: clamp(2.5rem, 5vw, 3.5rem);
+  }
+  .gufa-avance .llevar-tarjeta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 1.25rem 1.4rem;
+    border: 1px solid var(--linea);
+    border-radius: var(--radio);
+    background: var(--panel);
+  }
+  .gufa-avance .llevar-tarjeta > * + *,
+  .gufa-avance .llevar-tarjeta form > * + *,
+  .gufa-avance .llave-a-la-vista > * + * {
+    margin-top: 0.75rem;
+  }
+  .gufa-avance .llevar-tarjeta h2 {
+    margin: 0;
+    font-size: var(--t-xl);
+  }
+  .gufa-avance .llevar-tarjeta .gufa-label {
+    margin-top: 0;
+  }
+  .gufa-avance .llevar-tarjeta .opcional {
+    font-weight: 400;
+    color: var(--suave);
+  }
+  .gufa-avance .llevar-tarjeta input[type="text"] {
+    width: 100%;
+    margin-top: 0.4rem;
+  }
+  .gufa-avance .llevar-tarjeta input[readonly] {
+    font-family: var(--mono);
+    font-size: var(--t-sm);
+  }
+  .gufa-avance .llevar-tarjeta .botones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+  }
+  .gufa-avance .llevar-tarjeta .botones .btn {
+    margin: 0;
+    padding-inline: 1rem;
+    font-size: var(--t-sm);
+  }
+  /* Lo que llena el script con llave (el nombre, la última sincronización) tiene su renglón desde antes. */
+  .gufa-avance [data-llave-nombre],
+  .gufa-avance [data-ultima] {
+    min-height: 1lh;
+  }
+  .gufa-avance [data-ultima] {
+    margin-top: 0.25rem;
+  }
+  .gufa-avance .saber {
+    margin-bottom: 0;
+    padding-inline-start: 1.1rem;
+    font-size: var(--t-sm);
+    color: var(--suave);
+  }
+  .gufa-avance .saber li + li {
+    margin-top: 0.35rem;
+  }
+  .gufa-avance .subir {
+    position: relative;
+    cursor: pointer;
+  }
+  .gufa-avance .subir input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .gufa-avance .subir:focus-within {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+  }
+  .gufa-avance .qr {
+    width: min(100%, 13rem);
+    padding: 0.6rem;
+    border-radius: 0.5rem;
+    background: #fff;
+    line-height: 0;
+  }
+  .gufa-avance .qr svg {
+    width: 100%;
+    height: auto;
+  }
+  /* En compu, una fila de tres columnas iguales (unos 45 caracteres por renglón con la página a 92rem), de la misma
+     altura. */
+  @media (min-width: 72rem) {
+    .gufa-avance .llevar-grilla {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: stretch;
+    }
+    /* Los botones principales, al pie: quedan a la misma altura en las tres. El padding deja el mismo aire que el margen
+       de siempre en la tarjeta más alta, que no tiene lugar de más. */
+    .gufa-avance .llevar-tarjeta .al-pie {
+      margin-top: auto;
+      padding-top: 0.75rem;
+    }
+    .gufa-avance #alias form {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+  }
+  /* Entre el celu y la compu, dos columnas: el alias y, debajo, recuperar; la llave a la derecha. */
+  @media (min-width: 40rem) and (max-width: 71.99rem) {
+    .gufa-avance .llevar-grilla {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+      grid-template-rows: auto 1fr;
+      grid-template-areas: "alias guardar" "recuperar guardar";
+    }
+    .gufa-avance #alias {
+      grid-area: alias;
+    }
+    .gufa-avance #guardar {
+      grid-area: guardar;
+    }
+    .gufa-avance #recuperar {
+      grid-area: recuperar;
+    }
+  }
+  .gufa-avance-donde[data-v-mi-avance] {
+    font-size: var(--t-sm);
+    color: var(--suave);
+  }
+
+  /* --- Decisiones para revisar */
+  .gufa-decisiones[data-v-mi-avance] .tarjetas[data-v-mi-avance] {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    margin-top: 1rem;
+  }
+  .gufa-decisiones[data-v-mi-avance] .tarjeta-titulo {
+    font-size: var(--t-lg);
+    line-height: 1.3;
+    padding-inline-end: 1.5rem;
+  }
+  .gufa-decisiones-estado[data-v-mi-avance] {
+    margin-top: 0.75rem;
+    font-weight: 700;
+  }
+
+  /* --- Para repasar hoy */
+  .gufa-repaso[data-v-mi-avance] {
+    margin-top: clamp(2.5rem, 5vw, 3.5rem);
+    padding: 1.25rem 1.4rem;
+    border-radius: var(--radio-grande);
+    background: var(--panel);
+  }
+  .gufa-repaso[data-v-mi-avance] h2[data-v-mi-avance] {
+    margin-top: 0;
+    font-size: var(--t-h3);
+  }
+  .gufa-repaso-estado[data-v-mi-avance] {
+    font-weight: 600;
+    color: var(--tinta);
+  }
+  .gufa-repaso-lista[data-v-mi-avance] {
+    padding: 0;
+    list-style: none;
+  }
+  .gufa-repaso-lista[data-v-mi-avance] li {
+    margin: 0.25rem 0;
+  }
+  .gufa-repaso-lista[data-v-mi-avance] a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 600;
+  }
+  .gufa-repaso-lista[data-v-mi-avance] a.gufa-repaso-clase {
+    display: inline;
+    min-height: 0;
+    font-weight: 400;
+  }
+  .gufa-repaso-lista[data-v-mi-avance] .detalle {
+    display: block;
+    font-size: var(--t-sm);
+    color: var(--suave);
+  }
+
+  /* --- Lo demostrado */
+  .gufa-demostrado[data-v-mi-avance] {
+    margin-top: clamp(2.5rem, 5vw, 3.5rem);
+  }
+  .gufa-demostrado[data-v-mi-avance] h2[data-v-mi-avance] {
+    font-size: var(--t-h3);
+  }
+  .gufa-demostrado[data-v-mi-avance] h3 {
+    font-size: var(--t-h4);
+  }
+  .gufa-demostrado[data-v-mi-avance] h4 {
+    font-size: var(--t-base);
+  }
+  .gufa-demostrado[data-v-mi-avance] table {
+    font-size: var(--t-sm);
+  }
+  /* En el celu, tres columnas con texto no entran: cada criterio va en un bloque, y cada dato, con el nombre de su columna. */
+  @media (max-width: 40rem) {
+    .gufa-demostrado[data-v-mi-avance] :is(table, tbody, tr, th, td) {
+      display: block;
+      width: auto;
+      overflow-wrap: anywhere;
+    }
+    .gufa-demostrado[data-v-mi-avance] thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .gufa-demostrado[data-v-mi-avance] tbody tr {
+      padding-block: 0.65rem;
+      border-bottom: 1px solid var(--linea);
+    }
+    .gufa-demostrado[data-v-mi-avance] tbody :is(th, td) {
+      padding: 0.15rem 0;
+      border: 0;
+      text-align: start;
+    }
+    .gufa-demostrado[data-v-mi-avance] td::before {
+      content: attr(data-columna) ": ";
+      color: var(--suave);
+    }
+  }
+  .gufa-demostrado[data-v-mi-avance] .gufa-etiqueta {
+    margin-inline-start: 0.4rem;
+  }
+  .gufa-actividad-lead[data-v-mi-avance] {
+    font-size: var(--t-sm);
+    color: var(--suave);
+  }
+
+  /* --- Tira de actividad */
+  .gufa-actividad[data-v-mi-avance] {
+    margin-top: clamp(2.5rem, 5vw, 3.5rem);
+  }
+  .gufa-actividad[data-v-mi-avance] h2[data-v-mi-avance] {
+    font-size: var(--t-h3);
+  }
+  .gufa-actividad-total[data-v-mi-avance] {
+    font-weight: 600;
+    color: var(--tinta);
+  }
+  .gufa-actividad-marco[data-v-mi-avance] {
+    margin-top: 0.75rem;
+    padding: 0.75rem 0.75rem 0.5rem;
+    border: 1px solid var(--linea);
+    border-radius: 0.5rem;
+  }
+  /* Si no entra (celu), la tira se desplaza dentro de su caja, empezando por hoy; la página no. */
+  .gufa-actividad-caja[data-v-mi-avance] {
+    container-type: inline-size;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding: 3px;
+  }
+  .gufa-tira[data-v-mi-avance] {
+    --hueco: 2px;
+    --rotulo: 1.75rem;
+    /* En escritorio llena el ancho (cuadrados de 10 a 16 px); en una caja angosta, 12 px, y se desplaza. */
+    --celda: clamp(10px, calc((100cqi - var(--rotulo)) / var(--semanas, 53) - var(--hueco)), 16px);
+    display: grid;
+    grid-template-columns: var(--rotulo) repeat(var(--semanas, 53), var(--celda));
+    grid-template-rows: auto repeat(7, var(--celda));
+    gap: var(--hueco);
+    width: max-content;
+    font-size: var(--t-xs);
+    line-height: 1;
+    color: var(--suave);
+  }
+  @container (max-width: 40rem) {
+    .gufa-tira[data-v-mi-avance] {
+      --hueco: 3px;
+      --celda: 12px;
+    }
+  }
+  .gufa-tira[data-v-mi-avance] [role="row"] {
+    display: contents;
+  }
+  .gufa-tira[data-v-mi-avance] .mes {
+    grid-row: 1;
+    white-space: nowrap;
+    padding-bottom: 0.2rem;
+  }
+  /* Los días de la semana quedan a la vista mientras la tira se desplaza. */
+  .gufa-tira[data-v-mi-avance] [role="rowheader"] {
+    position: sticky;
+    left: -3px;
+    z-index: 1;
+    grid-column: 1;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    padding-inline-start: 3px;
+    background: var(--fondo);
+    box-shadow: var(--hueco) 0 0 var(--fondo);
+    font-size: 0.7rem;
+  }
+  .gufa-tira[data-v-mi-avance] .esquina {
+    position: sticky;
+    left: -3px;
+    z-index: 2;
+    grid-row: 1;
+    grid-column: 1;
+    background: var(--fondo);
+    box-shadow: var(--hueco) 0 0 var(--fondo);
+  }
+  .gufa-tira[data-v-mi-avance] [role="gridcell"] {
+    cursor: default;
+  }
+  .gufa-tira[data-v-mi-avance] [role="gridcell"]:focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: 1px;
+  }
+  .gufa-tira[data-v-mi-avance] [role="gridcell"].elegido {
+    outline: 2px solid var(--tinta);
+    outline-offset: 1px;
+  }
+  .gufa-actividad-pie[data-v-mi-avance] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-top: 0.5rem;
+  }
+  .gufa-actividad-detalle[data-v-mi-avance] {
+    min-height: 1.5rem;
+    margin: 0;
+    font-size: var(--t-sm);
+    color: var(--suave);
+  }
+  .gufa-actividad-detalle.activo[data-v-mi-avance] {
+    color: var(--tinta);
+  }
+  .gufa-actividad-pie[data-v-mi-avance] .gufa-escala[data-v-mi-avance] {
+    margin-inline-start: auto;
+  }
+  .gufa-actividad-resumen[data-v-mi-avance] {
+    font-size: var(--t-sm);
+    color: var(--suave);
+  }
+
+  /* --- Materias */
+  .gufa-avance-materias[data-v-mi-avance] {
+    margin-top: clamp(2.5rem, 5vw, 3.5rem);
+  }
+  .gufa-avance-carreras[data-v-mi-avance] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    padding: 0;
+    list-style: none;
+  }
+  .gufa-avance-carreras[data-v-mi-avance] li[data-v-mi-avance] {
+    margin: 0;
+  }
+  .gufa-avance-carreras[data-v-mi-avance] a[data-v-mi-avance] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+  .gufa-avance-leyenda[data-v-mi-avance] {
+    margin-top: 1.25rem;
+  }
+  .gufa-avance-leyenda[data-v-mi-avance] .gufa-escala[data-v-mi-avance] {
+    font-size: var(--t-sm);
+  }
+  .gufa-avance-leyenda[data-v-mi-avance] ul[data-v-mi-avance] {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 0.6rem 1.5rem;
+    padding: 0;
+    margin: 1rem 0 0;
+    list-style: none;
+    font-size: var(--t-sm);
+  }
+  .gufa-avance-para-vos[data-v-mi-avance] {
+    font-size: var(--t-sm);
+    color: var(--suave);
+  }
+  .gufa-avance-leyenda[data-v-mi-avance] li[data-v-mi-avance] {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    margin: 0;
+  }
+  .gufa-avance-carrera[data-v-mi-avance] {
+    margin-top: 2.5rem;
+    scroll-margin-top: calc(var(--alto-nav, 3.5rem) + 1rem);
+  }
+  .gufa-avance-carrera[data-v-mi-avance] h3[data-v-mi-avance] {
+    font-size: var(--t-h2);
+  }
+  .gufa-avance-resumen[data-v-mi-avance] {
+    font-weight: 600;
+    color: var(--tinta);
+  }
+  .gufa-avance-resumen[data-v-mi-avance]:empty {
+    display: none;
+  }
+  .gufa-avance-ayuda[data-v-mi-avance] {
+    font-size: var(--t-sm);
+    color: var(--suave);
+  }
+  .gufa-avance-detalle[data-v-mi-avance] {
+    min-height: 3rem;
+    margin-top: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-inline-start: 3px solid var(--linea);
+    font-size: var(--t-sm);
+    color: var(--suave);
+  }
+  .gufa-avance-detalle[data-v-mi-avance] p[data-v-mi-avance] {
+    margin: 0;
+  }
+  /* Lo que le falta de la evaluación: una lista corta debajo del estado. */
+  .gufa-avance-falta[data-v-mi-avance] {
+    margin-top: 0.25rem;
+  }
+  .gufa-avance-falta[data-v-mi-avance] p[data-v-mi-avance] {
+    margin: 0;
+  }
+  .gufa-avance-falta[data-v-mi-avance] ul[data-v-mi-avance] {
+    margin: 0.25rem 0 0;
+    padding-inline-start: 1.25rem;
+  }
+  .gufa-avance-detalle[data-v-mi-avance] a[data-v-mi-avance] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 600;
+  }
+  .gufa-avance-detalle.activo[data-v-mi-avance] {
+    border-color: var(--acento);
+    color: var(--tinta);
+  }
+  .gufa-avance-lista[data-v-mi-avance] summary[data-v-mi-avance] {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    cursor: pointer;
+    color: var(--acento);
+    font-weight: 600;
+  }
+  .gufa-avance-lista[data-v-mi-avance] h4[data-v-mi-avance] {
+    font-size: var(--t-base);
+  }
+  .gufa-avance-lista[data-v-mi-avance] li[data-v-mi-avance] {
+    margin: 0.25rem 0;
+  }
+  .gufa-avance-lista[data-v-mi-avance] li[data-v-mi-avance] a[data-v-mi-avance] {
+    display: inline-block;
+    padding-block: 0.6rem;
+  }
+  .gufa-avance-lista[data-v-mi-avance] .estado[data-v-mi-avance] {
+    display: block;
+    font-size: var(--t-sm);
+    color: var(--suave);
+  }
+  @media (min-width: 40rem) {
+    .gufa-avance-lista[data-v-mi-avance] .estado[data-v-mi-avance] {
+      display: inline;
+      margin-inline-start: 0.5rem;
+    }
+    .gufa-avance-lista[data-v-mi-avance] .estado[data-v-mi-avance]::before {
+      content: "· ";
+    }
+  }

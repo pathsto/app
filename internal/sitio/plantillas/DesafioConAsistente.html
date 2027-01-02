@@ -1,0 +1,54 @@
+{{define "DesafioConAsistente"}}<h2 id="consigna">{{.Ver .V.desafioConsigna}}</h2>
+  {{.Ver .V.archivosLength}} {{.Ver .V.Md}} <section class="gufa-desafio-seccion" aria-labelledby="comparar">
+    <h2 id="comparar">{{.Ver .V.desafioAsistenteCompararTitulo}}</h2>
+    <p>{{.Ver .V.desafioAsistenteCompararAlcanza}}</p>
+    <p>{{.Ver .V.desafioAsistenteCompararAntes}}</p>
+    <details class="gufa-desafio-plegado">
+      <summary>{{.Ver .V.desafioAsistenteCompararVer}}</summary>
+      {{.Ver .V.Md7}} </details>
+    </section>
+  <section class="gufa-examinador gufa-desafio-seccion" aria-labelledby="validar" data-copiar>
+    <h2 id="validar">{{.Ver .V.desafioAsistenteValidarTitulo}}</h2>
+    <p>{{.Ver .V.desafioAsistenteValidarPistas}}</p>
+    <p>{{.Ver .V.desafioAsistenteValidarInstrucciones}}</p>
+    {{.Ver .V.validadorIdioma}} <p id="validar-aviso"><strong>{{.Ver .V.desafioAsistenteValidarAviso}}</strong></p>
+    <textarea class="gufa-texto" readonly rows="10" spellcheck="false" {{attr "aria-label" .V.ariaLabel}} aria-describedby="validar-aviso" {{attr "lang" .V.lang}}>{{ .V.valor}}</textarea>
+    <button type="button" class="gufa-boton" hidden>{{.Ver .V.desafioAsistenteValidarCopiar}}</button>
+    <p class="gufa-nota" role="status"></p>
+    </section>
+  {{.Ver .V.preguntas}} <section id="lograste" class="gufa-pruebas-desafio gufa-desafio-seccion" aria-labelledby="lograste-titulo" {{attr "data-ambito" .V.dataAmbito}} {{attr "data-materia" .V.dataMateria}} {{attr "data-desafio" .V.dataDesafio}} hidden>
+    <h2 id="lograste-titulo">{{.Ver .V.desafioAsistenteLogradoTitulo}}</h2>
+    <p>{{.Ver .V.desafioAsistenteLogradoTexto}}</p>
+    <button type="button" class="gufa-boton" data-marcar>{{.Ver .V.desafioAsistenteLogradoMarcar}}</button>
+    <div data-hecho hidden>
+      <p data-cuando class="gufa-pruebas-hecho" tabindex="-1"></p>
+      <button type="button" class="gufa-boton gufa-secundario" data-desmarcar>{{.Ver .V.desafioAsistenteLogradoDesmarcar}}</button>
+      </div>
+    <p class="gufa-nota" data-aviso role="status"></p>
+    </section>{{end}}
+
+{{define "DesafioConAsistente-4"}}<section class="gufa-desafio-seccion" aria-labelledby="preguntas">
+    <h2 id="preguntas">{{.Ver .V.desafioAsistentePreguntasTitulo}}</h2>
+    <p class="gufa-nota">{{.Ver .V.desafioAsistentePreguntasNota}}</p>
+    <ol {{attr "lang" .V.lang}}>
+      {{.Ver .V.preguntasPreguntasMap}} </ol>
+    </section>{{end}}
+
+{{define "DesafioConAsistente-5"}}<li>
+    {{.Crudo .V.md}} <ul>{{.Ver .V.valor}}</ul>
+    <details class="gufa-desafio-plegado">
+      <summary {{attr "lang" .V.lang}}>{{.Ver .V.desafioAsistentePreguntasVer}}</summary>
+      <p>{{.Crudo .V.desafioAsistentePreguntasRespuesta}}</p>
+      {{.Crudo .V.md5}} </details>
+    </li>{{end}}
+
+{{define "DesafioConAsistente-6"}}<li>{{.Crudo .V.mdLinea}}</li>{{end}}
+
+{{define "DesafioConAsistente-3"}}<p class="gufa-nota gufa-sin-traducir">{{.Ver .V.sinTraducir}}</p>{{end}}
+
+{{define "DesafioConAsistente-1"}}<h3>{{.Ver .V.desafioAsistenteArchivos}}</h3>
+  <p>{{.Ver .V.t}}</p>
+  <ul class="gufa-desafio-clases">
+    {{.Ver .V.archivosMap}} </ul>{{end}}
+
+{{define "DesafioConAsistente-2"}}<li><a {{attr "href" .V.href}} {{attr "download" .V.download}}>{{.Ver .V.desafioAsistenteBajar}}</a></li>{{end}}

@@ -1,0 +1,137 @@
+{{define "Curso"}}{{.Ver .V.Pagina}}{{end}}
+
+{{define "Curso-18"}}<script type="application/json" data-curso-datos>{{jsonJS .V.JSONStringify}}</script><div {{attr "class:list" .V.clases}} {{attr "data-atajo" .V.dataAtajo}}>
+    {{.Ver .V.Principal}} {{.Ver .V.fuentesLength}} </div>{{end}}
+
+{{define "Curso-40"}}<div class="atajo-lateral">
+    <section class="seccion lectura" aria-labelledby="fuentes">
+      <h2 id="fuentes">{{.Ver .V.capsulasFuentes}}</h2>
+      <ul>
+        {{.Ver .V.fuentesMap}} </ul>
+      </section>
+    </div>{{end}}
+
+{{define "Curso-41"}}<li><a {{attr "href" .V.href}} {{attr "hreflang" .V.hreflang}}>{{.Ver .V.rTitulo}}</a>, {{.Ver .V.rAutor}}. <span>{{.Crudo .V.mdLinea}}</span></li>{{end}}
+
+{{define "Curso-19"}}{{.Ver .V.presentacion}}{{.Ver .V.rapidasLength}}<section class="seccion cap-unidades" {{attr "aria-labelledby" .V.ariaLabelledby}}>
+    <h2 {{attr "id" .V.id}} {{attr "tabindex" .V.tabindex}}>{{.Ver .V.capsulasUnidades}}</h2>
+    {{.Ver .V.rapidasLength6}} {{.Ver .V.rapidasLength7}} {{.Ver .V.valor}} {{.Ver .V.atajo}}
+    {{.Ver .V.cursoUnidadesMap}} {{.Ver .V.cierresMap}} </section>{{end}}
+
+{{define "Curso-37"}}<section class="atajo-unidad" {{attr "data-eleccion" .V.dataEleccion}} {{attr "aria-labelledby" .V.ariaLabelledby}}>
+    <div class="atajo-unidad-cabeza"><h3 {{attr "id" .V.id}} tabindex="-1">{{.Ver .V.unSolo}}</h3></div>
+    <p {{attr "class" .V.class}}>{{.Ver .V.leccionesElegirNota}}</p>
+    <ul class="filas">{{.Ver .V.suyasMap}}</ul>
+    </section>{{end}}
+
+{{define "Curso-39"}}{{.Ver .V.Fila}}{{end}}
+
+{{define "Curso-38"}}<span class="solo-completo">{{.Ver .V.leccionesElegir}}</span><span class="solo-rapido">{{.Ver .V.recorridosCierre}}</span>{{end}}
+
+{{define "Curso-31"}}<details class="plegable" {{attr "open" .V.open}}>
+    <summary>
+      <span class="cap-unidad-titulo">{{.Ver .V.capsulasUnidad}}: {{.Ver .V.uTitulo}}</span>
+      <span class="gufa-nota" {{attr "data-unidad-leidas" .V.dataUnidadLeidas}}>
+        {{.Ver .V.capsulasCuenta}} </span>
+      </summary>
+    <ol class="cap-unidad-lista">
+      {{.Ver .V.uCapsulasMap}} </ol>
+    </details>{{end}}
+
+{{define "Curso-32"}}<li {{attr "class:list" .V.clases}} {{attr "data-id" .V.dataId}}>
+    {{.Ver .V.kCarpeta}} {{.Ver .V.tipoDe}} {{.Ver .V.valor}} <span class="cap-leida" hidden data-leida> ✓</span>
+    </li>{{end}}
+
+{{define "Curso-36"}}<span class="gufa-nota"> · {{.Ver .V.capsulasPlanificada}}</span>{{end}}
+
+{{define "Curso-35"}}<span class="gufa-nota"> · {{.Ver .V.capsulasIntegracion}}</span>{{end}}
+
+{{define "Curso-34"}}<span>{{.Ver .V.kTitulo}}</span>{{end}}
+
+{{define "Curso-33"}}<a {{attr "href" .V.href}}><span>{{.Ver .V.kTitulo}}</span></a>{{end}}
+
+{{define "Curso-30"}}<div class="cap-unidad-planificada">
+    <span class="cap-unidad-titulo">{{.Ver .V.capsulasUnidad}}: {{.Ver .V.uTitulo}}</span>
+    <span class="gufa-nota">{{.Ver .V.capsulasPlanificada}}</span>
+    </div>{{end}}
+
+{{define "Curso-26"}}<section class="atajo-unidad" {{attr "aria-labelledby" .V.ariaLabelledby}} {{attr "data-fuera" .V.dataFuera}}>
+    <div class="atajo-unidad-cabeza">
+      <h3 {{attr "id" .V.id}}>
+        <span class="k">{{.Ver .V.capsulasUnidad}}</span>
+        {{.Ver .V.hay}} </h3>
+      <span class="gufa-nota" {{attr "data-unidad-leidas" .V.dataUnidadLeidas}}>{{.Ver .V.hay6}}</span>
+      </div>
+    <ol class="filas">
+      {{.Ver .V.suyasMap}} </ol>
+    </section>{{end}}
+
+{{define "Curso-29"}}<li class="fila planificada">
+    <span class="num" aria-hidden="true">{{.Ver .V.kNumero}}</span>
+    <div class="fila-cuerpo"><span class="fila-titulo">{{.Ver .V.kTitulo}}</span>
+      <span class="fila-nota">{{.Ver .V.capsulasPlanificada}}</span></div>
+    </li>{{end}}
+
+{{define "Curso-28"}}{{.Ver .V.Fila}}{{end}}
+
+{{define "Curso-27"}}<a {{attr "href" .V.href}}>{{.Ver .V.uTitulo}}</a>{{end}}
+
+{{define "Curso-25"}}<p>{{.Ver .V.atajosOrden}}</p>{{end}}
+
+{{define "Curso-24"}}<p>{{.Ver .V.capsulasUnidadesBajada}}</p>{{end}}
+
+{{define "Curso-23"}}<p class="gufa-nota solo-rapido" hidden data-mas-hechas></p>{{end}}
+
+{{define "Curso-22"}}<button type="button" class="btn secundario solo-rapido" data-ver-todas {{attr "data-solo-rapido" .V.dataSoloRapido}}>{{.Ver .V.recorridosVerTodas}}</button>{{end}}
+
+{{define "Curso-21"}}{{.Ver .V.ElegirRecorrido}}{{end}}
+
+{{define "Curso-20"}}{{.Ver .V.Md}}{{end}}
+
+{{define "Curso-1"}}{{.Ver .V.rapidasLength}} {{.Ver .V.cursoDescripcion}} {{.Ver .V.atajo}}
+  {{.Ver .V.partes}} {{.Ver .V.rapidasLength4}} {{.Ver .V.primera}}{{end}}
+
+{{define "Curso-14"}}<div class="acciones" data-curso-acciones>
+    <a class="btn" {{attr "href" .V.href}} data-seguir>
+      {{.Ver .V.capsulasEmpezar}} → </a>
+    {{.Ver .V.partes}} {{.Ver .V.cierresMap}} <a class="btn secundario" {{attr "href" .V.href4}} hidden data-repasar></a>
+    </div>{{end}}
+
+{{define "Curso-16"}}<a class="btn secundario" {{attr "href" .V.href}} hidden {{attr "data-otras" .V.dataOtras}}>{{.Ver .V.verOtras}}</a>{{end}}
+
+{{define "Curso-17"}}<span {{attr "class" .V.class}}>{{.Ver .V.xTexto}}</span>{{end}}
+
+{{define "Curso-15"}}<a class="btn secundario" href="#etapas" hidden data-volver>{{.Ver .V.leccionesVolver}}</a>{{end}}
+
+{{define "Curso-13"}}<div class="atajo-terminado solo-rapido" hidden data-despues-del-rapido>
+    <p hidden data-ya-completo>{{.Ver .V.recorridosYaCompleto}}</p>
+    <p hidden data-faltan></p>
+    <button type="button" class="btn secundario" data-al-completo>{{.Ver .V.recorridosAlCompleto}}</button>
+    </div>{{end}}
+
+{{define "Curso-9"}}<div class="atajo-terminado" hidden data-terminado>
+    <p><strong><span class="solo-completo">{{.Ver .V.leccionesTerminaste}}</span>{{.Ver .V.rapidasLength}}</strong>
+      <span data-si-queres>{{.Ver .V.leccionesSiQueres}}</span></p>
+    <ul>
+      {{.Ver .V.cierresMap}} {{.Ver .V.valor}} </ul>
+    </div>{{end}}
+
+{{define "Curso-12"}}<li data-quedan=""><a href="#etapas">{{.Ver .V.leccionesIrOptativas}}</a></li>{{end}}
+
+{{define "Curso-11"}}<li {{attr "data-quedan" .V.dataQuedan}}><a {{attr "href" .V.href}}>{{.Ver .V.leccionesIrOtras}}</a></li>{{end}}
+
+{{define "Curso-10"}}<span class="solo-rapido">{{.Ver .V.recorridosTerminaste}}</span>{{end}}
+
+{{define "Curso-8"}}<p class="gufa-nota">{{.Ver .V.capsulasResumen}} {{.Ver .V.capsulasPublicadas}}.</p>{{end}}
+
+{{define "Curso-4"}}<p class="gufa-nota atajo-resumen">{{.Ver .V.cursoBorrador}}{{.Ver .V.minutos}}</p>{{end}}
+
+{{define "Curso-6"}}<span class="solo-completo">{{.Ver .V.conTiempo}}{{.Ver .V.cierresLength}}.{{.Ver .V.minutosOptativas}}</span>{{.Ver .V.minutosRapido}}{{.Ver .V.cursoNota_tiempo}}{{end}}
+
+{{define "Curso-7"}}<span class="solo-rapido">{{.Ver .V.recorridosNombre}}: {{.Ver .V.t}}.</span>{{end}}
+
+{{define "Curso-5"}}<strong>{{.Ver .V.atajosBorrador}} · </strong>{{end}}
+
+{{define "Curso-3"}}<p class="bajada">{{.Ver .V.cursoDescripcion}}</p>{{end}}
+
+{{define "Curso-2"}}{{.Ver .V.RecorridoElegido}}{{end}}

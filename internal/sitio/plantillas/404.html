@@ -1,0 +1,12 @@
+{{define "404"}}{{.Ver .V.Pagina}}{{end}}
+
+{{define "404-2"}}<div data-v-404 class="acciones">
+    <a data-v-404 class="btn" href="/">{{.Ver .V.error404Portada}}</a>
+    <a data-v-404 class="btn secundario" href="/mi-avance/">{{.Ver .V.encabezadoAvance}}</a>
+    </div>{{.Ver .V.otrosMap}}{{end}}
+
+{{define "404-3"}}<p data-v-404 class="gufa-nota otro" {{attr "lang" .V.lang}}>
+    {{.Ver .V.traductor}} <a data-v-404 {{attr "href" .V.href}}>{{.Ver .V.traductor3}}</a>
+    </p>{{end}}
+
+{{define "404-1"}}<p data-v-404 class="bajada">{{.Ver .V.error404Texto}}</p>{{end}}

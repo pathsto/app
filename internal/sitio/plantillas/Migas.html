@@ -1,0 +1,7 @@
+{{define "Migas"}}<nav class="migas" {{attr "aria-label" .V.ariaLabel}}> <ol> {{.Ver .V.migasMap}} </ol> </nav>{{end}}
+
+{{define "Migas-1"}}<li>{{.Ver .V.mHref}}</li>{{end}}
+
+{{define "Migas-3"}}<span aria-current="page">{{.Ver .V.mTexto}}</span>{{end}}
+
+{{define "Migas-2"}}<a {{attr "href" .V.href}}>{{.Ver .V.mTexto}}</a>{{end}}

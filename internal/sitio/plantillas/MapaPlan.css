@@ -1,0 +1,96 @@
+  .gufa-mapa[data-v-mapaplan] {
+    display: grid;
+    grid-template-columns: repeat(var(--pasos), minmax(0, 1fr));
+    gap: var(--gufa-mapa-hueco, 0.4rem);
+    align-items: end;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .gufa-mapa-pasos[data-v-mapaplan] {
+    display: flex;
+    justify-content: space-between;
+    margin: 0.5rem 0 0;
+    font-size: var(--t-xs);
+    color: var(--suave);
+  }
+  .gufa-mapa[data-v-mapaplan] li[data-v-mapaplan] {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: var(--gufa-mapa-hueco, 0.4rem);
+    margin: 0;
+  }
+
+  /* Con avance: cuadrados de 44 px o más, que se tocan y se enfocan. */
+  .gufa-mapa-caja[data-v-mapaplan] {
+    container-type: inline-size;
+  }
+  .con-avance[data-v-mapaplan] {
+    --gufa-mapa-hueco: 0.4rem;
+    --lado: 2.75rem;
+    grid-template-columns: repeat(var(--pasos), minmax(var(--lado), 3.5rem));
+  }
+  .con-avance[data-v-mapaplan] li[data-v-mapaplan] {
+    align-items: stretch;
+  }
+  .con-avance[data-v-mapaplan] li[data-v-mapaplan] + li[data-v-mapaplan] {
+    margin-top: 0;
+  }
+  .gufa-mapa-materias[data-v-mapaplan] {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: var(--gufa-mapa-hueco);
+  }
+  .gufa-mapa-paso[data-v-mapaplan] {
+    text-align: center;
+    font-size: var(--t-xs);
+    color: var(--suave);
+    line-height: 1.5rem;
+  }
+  .gufa-mapa-paso[data-v-mapaplan] .palabra[data-v-mapaplan] {
+    display: none;
+  }
+  .con-avance[data-v-mapaplan] .gufa-cuadro[data-v-mapaplan] {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: var(--lado);
+    min-height: var(--lado);
+    width: 100%;
+    aspect-ratio: 1;
+    text-decoration: none;
+  }
+  .con-avance[data-v-mapaplan] .gufa-cuadro[data-v-mapaplan]:focus-visible {
+    outline: 3px solid var(--acento);
+    outline-offset: 2px;
+  }
+
+  /* Caja angosta (celu): una fila por paso, con su nombre a la izquierda. */
+  @container (max-width: 36rem) {
+    .con-avance[data-v-mapaplan] {
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+    }
+    .con-avance[data-v-mapaplan] li[data-v-mapaplan] {
+      display: grid;
+      grid-template-columns: 4.5rem 1fr;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .gufa-mapa-paso[data-v-mapaplan] {
+      text-align: start;
+    }
+    .gufa-mapa-paso[data-v-mapaplan] .palabra[data-v-mapaplan] {
+      display: inline;
+    }
+    .gufa-mapa-paso[data-v-mapaplan] .numero[data-v-mapaplan] {
+      display: none;
+    }
+    .gufa-mapa-materias[data-v-mapaplan] {
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+    .con-avance[data-v-mapaplan] .gufa-cuadro[data-v-mapaplan] {
+      width: var(--lado);
+    }
+  }

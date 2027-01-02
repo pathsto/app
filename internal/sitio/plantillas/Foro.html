@@ -1,0 +1,9 @@
+{{define "Foro"}}<details class="plegable gufa-foro" id="foro" data-foro {{attr "data-hilo" .V.dataHilo}}>
+    <summary>{{.Ver .V.t}}</summary>
+    <p class="gufa-nota gufa-foro-intro">
+      {{.Ver .V.t2}} {{.Ver .V.hrefTramo}} </p>
+    <div data-foro-cuerpo></div>
+    <noscript><p class="gufa-nota">{{.Ver .V.foroSinJs}}</p></noscript>
+    </details>{{end}}
+
+{{define "Foro-1"}}<a {{attr "href" .V.href}}>{{.Ver .V.foroIrAlTramo}}</a>{{end}}

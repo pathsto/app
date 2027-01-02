@@ -1,0 +1,13 @@
+{{define "ElegirRecorrido"}}<fieldset class="atajo-recorridos" id="recorridos" data-recorridos>
+    <legend>{{.Ver .V.recorridosTitulo}}</legend>
+    <div>
+      {{.Ver .V.opcionesMap}} </div>
+    <p class="gufa-nota">{{.Ver .V.recorridosNota}}</p>
+    <p class="sr-only" role="status" {{attr "data-aviso" .V.dataAviso}}></p>
+    </fieldset>{{end}}
+
+{{define "ElegirRecorrido-1"}}<label>
+    <input type="radio" name="recorrido" {{attr "value" .V.value}} {{attr "checked" .V.checked}} autocomplete="off">
+    <span><strong>{{.Ver .V.titulo}}</strong>
+      <span>{{.Ver .V.detalleFilter}}</span></span>
+    </label>{{end}}

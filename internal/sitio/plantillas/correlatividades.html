@@ -1,0 +1,144 @@
+{{define "correlatividades"}}{{.Ver .V.Pagina}}{{end}}
+
+{{define "correlatividades-2"}}<div class="gufa-correl" {{attr "data-carrera" .V.dataCarrera}}>
+    <p id="correl-avance" class="gufa-aviso" role="status" hidden></p>
+    <section class="gufa-grafo-zona" aria-labelledby="titulo-mapa">
+      <h2 id="titulo-mapa">{{.Ver .V.correlMapa}}</h2>
+      <p class="sr-only">{{.Ver .V.correlSrMapa}}</p>
+      <p>
+        {{.Ver .V.correlAyuda}}{{.Ver .V.valor}} <a class="gufa-saltar" href="#lista">{{.Ver .V.correlSaltar}}</a>
+        </p>
+      <ul class="gufa-leyenda" {{attr "aria-label" .V.ariaLabel}}>
+        <li><svg width="28" height="16" aria-hidden="true"><rect class="ley-con" x="1" y="1" width="26" height="14" rx="3"></rect></svg>
+          {{.Ver .V.correlLeyCon}}</li>
+        <li><svg width="28" height="16" aria-hidden="true"><rect class="ley-sin" x="1" y="1" width="26" height="14" rx="3"></rect></svg>
+          {{.Ver .V.correlLeySin}}</li>
+        <li><svg width="34" height="16" aria-hidden="true"><path class="flecha" d="M2 8 H26" marker-end="url(#punta)"></path></svg>
+          {{.Ver .V.correlLeyFlecha}}</li>
+        {{.Ver .V.grafoFlechasSome}} {{.Ver .V.valor11}} </ul>
+      <svg class="gufa-grafo" {{attr "viewBox" .V.viewBox}} {{attr "width" .V.width}} {{attr "height" .V.height}} role="group" tabindex="-1" aria-labelledby="titulo-mapa">
+        <defs>
+          <marker id="punta" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" class="punta"></path>
+            </marker>
+          <marker id="punta-on" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" class="punta-on"></path>
+            </marker>
+          </defs>
+        <g aria-hidden="true">
+          {{.Ver .V.grafoCarrilesMap}} {{.Ver .V.grafoFilasMap}} {{.Ver .V.grafoFlechasMap}}
+          {{.Ver .V.grafoJuntasMap}} </g>
+        {{.Ver .V.grafoNodosMap}} </svg>
+      </section>
+    <h2 id="lista">{{.Ver .V.correlLista}}</h2>
+    <nav aria-labelledby="ir-paso" class="gufa-ir-paso">
+      <p id="ir-paso" class="gufa-nota">{{.Ver .V.correlIrPaso}}</p>
+      <ul>
+        {{.Ver .V.pasosMap}} </ul>
+      </nav>
+    {{.Ver .V.pasosMap23}} <script type="application/json" data-correl-datos>{{jsonJS .V.jsonEnScript}}</script>
+    </div>{{end}}
+
+{{define "correlatividades-16"}}<section class="gufa-correl-paso" {{attr "aria-labelledby" .V.ariaLabelledby}}>
+    <h3 {{attr "id" .V.id}}>{{.Ver .V.correlPaso}}</h3>
+    <ul class="gufa-correl-lista">
+      {{.Ver .V.grafoNodos}} </ul>
+    </section>{{end}}
+
+{{define "correlatividades-17"}}<li {{attr "id" .V.id}} {{attr "class:list" .V.clases}} {{attr "data-id" .V.dataId}}>
+    <p class="nombre">
+      {{.Ver .V.nConContenido}} {{.Ver .V.valor}} {{.Ver .V.nConNiveles}} <span class="gufa-etiqueta estado-avance" hidden></span>
+      </p>
+    <p class="gufa-nota">{{.Ver .V.nBloque}}</p>
+    {{.Ver .V.comunesHas}} {{.Ver .V.nFinal}} </li>{{end}}
+
+{{define "correlatividades-24"}}{{.Ver .V.nFinal}} <p class="rel">
+    <strong>{{.Ver .V.correlNecesita}}</strong>{{.Ver .V.valor}} {{.Ver .V.nNecesitaLength}}
+    </p>
+  {{.Ver .V.nAyudaLength}} {{.Ver .V.nConNiveles}} {{.Ver .V.valor6}} {{.Ver .V.nJuntoCon}}
+  {{.Ver .V.nSiQueresLength}}{{end}}
+
+{{define "correlatividades-34"}}<p class="rel">
+    <strong>{{.Ver .V.correlJuntoSiQueres}}</strong>{{.Ver .V.valor}} {{.Ver .V.nSiQueresMap}}
+    </p>{{end}}
+
+{{define "correlatividades-35"}}{{.Ver .V.i}} <a {{attr "href" .V.href}}>{{.Ver .V.titulo}}</a>{{.Ver .V.valor}}{{end}}
+
+{{define "correlatividades-33"}}<p class="rel">
+    <strong>{{.Ver .V.correlJunto}}</strong>
+    <a {{attr "href" .V.href}}>{{.Ver .V.titulo}}</a>
+    </p>{{end}}
+
+{{define "correlatividades-31"}}<p class="rel">
+    <strong>{{.Ver .V.correlHabilita}}</strong>{{.Ver .V.valor}} {{.Ver .V.habilita}} </p>{{end}}
+
+{{define "correlatividades-32"}}{{.Ver .V.i}} <a {{attr "href" .V.href}}>{{.Ver .V.titulo}}</a>{{end}}
+
+{{define "correlatividades-30"}}<p class="rel">{{.Ver .V.t}}</p>{{end}}
+
+{{define "correlatividades-28"}}<p class="rel">
+    <strong>{{.Ver .V.correlAyudaHaber}}</strong>{{.Ver .V.valor}} {{.Ver .V.nAyudaMap}} </p>{{end}}
+
+{{define "correlatividades-29"}}{{.Ver .V.i}} <a {{attr "href" .V.href}}>{{.Ver .V.titulo}}</a>{{.Ver .V.valor}}{{end}}
+
+{{define "correlatividades-27"}}{{.Ver .V.i}} <a {{attr "href" .V.href}}>{{.Ver .V.titulo}}</a>{{end}}
+
+{{define "correlatividades-25"}}<p class="rel">
+    <strong>{{.Ver .V.correlNoHaceFalta}}</strong>{{.Ver .V.valor}} {{.Ver .V.noPideMap}} </p>{{end}}
+
+{{define "correlatividades-26"}}{{.Ver .V.i}} <a {{attr "href" .V.href}}>{{.Ver .V.xTitulo}}</a>{{.Ver .V.valor}}{{end}}
+
+{{define "correlatividades-23"}}<p class="rel">
+    <strong>{{.Ver .V.correlNecesita}}</strong>
+    {{.Ver .V.correlTodasAnteriores}} </p>{{end}}
+
+{{define "correlatividades-22"}}<p class="gufa-nota">{{.Ver .V.correlComun}}</p>{{end}}
+
+{{define "correlatividades-21"}}<span class="gufa-etiqueta">{{.Ver .V.t}}</span>{{end}}
+
+{{define "correlatividades-20"}}<span class="gufa-etiqueta">{{.Ver .V.etiquetaPlanificada}}</span>{{end}}
+
+{{define "correlatividades-19"}}<span>{{.Ver .V.nTitulo}}</span>{{end}}
+
+{{define "correlatividades-18"}}<a {{attr "href" .V.href}}>{{.Ver .V.nTitulo}}</a>{{end}}
+
+{{define "correlatividades-15"}}<li>
+    <a {{attr "href" .V.href}} {{attr "aria-label" .V.ariaLabel}}>
+      {{.Ver .V.p}} </a>
+    </li>{{end}}
+
+{{define "correlatividades-11"}}<a {{attr "href" .V.href}} {{attr "class:list" .V.clases}} {{attr "data-id" .V.dataId}} {{attr "aria-label" .V.ariaLabel}} {{attr "data-etiqueta" .V.dataEtiqueta}}>
+    <rect class="anillo" {{attr "x" .V.x}} {{attr "y" .V.y}} {{attr "width" .V.width}} {{attr "height" .V.height}} rx="11"></rect>
+    <rect class="recuadro" {{attr "x" .V.x9}} {{attr "y" .V.y10}} {{attr "width" .V.width11}} {{attr "height" .V.height12}} rx="8"></rect>
+    <text class="titulo" {{attr "x" .V.x13}} {{attr "y" .V.y14}} text-anchor="middle">
+      {{.Ver .V.nRenglonesMap}} </text>
+    {{.Ver .V.valor}} {{.Ver .V.nConNiveles}} </a>{{end}}
+
+{{define "correlatividades-14"}}<text class="con-niveles" {{attr "x" .V.x}} {{attr "y" .V.y}} text-anchor="middle">
+    {{.Ver .V.t}} </text>{{end}}
+
+{{define "correlatividades-13"}}<text class="estado" {{attr "x" .V.x}} {{attr "y" .V.y}} text-anchor="middle">
+    {{.Ver .V.nFinal}} </text>{{end}}
+
+{{define "correlatividades-12"}}<tspan {{attr "x" .V.x}} {{attr "dy" .V.dy}}> {{.Ver .V.t}} </tspan>{{end}}
+
+{{define "correlatividades-10"}}<path class="junta" {{attr "data-de" .V.dataDe}} {{attr "data-a" .V.dataA}} {{attr "d" .V.d}}></path>{{end}}
+
+{{define "correlatividades-9"}}<path {{attr "class:list" .V.clases}} {{attr "data-de" .V.dataDe}} {{attr "data-a" .V.dataA}} {{attr "d" .V.d}} marker-end="url(#punta)"></path>{{end}}
+
+{{define "correlatividades-8"}}<text class="paso-nombre" x="8" {{attr "y" .V.y}}> {{.Ver .V.correlPaso}} </text>{{end}}
+
+{{define "correlatividades-5"}}{{.Ver .V.i}} <text class="carril-nombre" {{attr "x" .V.x}} {{attr "y" .V.y}} text-anchor="middle">
+    {{.Ver .V.cRenglonesMap}} </text>{{end}}
+
+{{define "correlatividades-7"}}<tspan {{attr "x" .V.x}} {{attr "dy" .V.dy}}> {{.Ver .V.t}} </tspan>{{end}}
+
+{{define "correlatividades-6"}}<rect class="carril" {{attr "x" .V.x}} y="0" {{attr "width" .V.width}} {{attr "height" .V.height}}></rect>{{end}}
+
+{{define "correlatividades-4"}}<li><svg width="34" height="16" aria-hidden="true"><path class="junta" d="M2 8 H32"></path></svg>
+    {{.Ver .V.correlLeyJunta}}</li>{{end}}
+
+{{define "correlatividades-3"}}<li><svg width="34" height="16" aria-hidden="true"><path class="flecha ayuda" d="M2 8 H26" marker-end="url(#punta)"></path></svg>
+    {{.Ver .V.correlLeyAyuda}}</li>{{end}}
+
+{{define "correlatividades-1"}}<p class="bajada">{{.Ver .V.correlLead}}</p>{{end}}

@@ -1,0 +1,63 @@
+{{define "evaluacion"}}{{.Ver .V.Pagina}}{{end}}
+
+{{define "evaluacion-1"}}<div id="vf" class="gufa-vf" {{attr "data-ambito" .V.dataAmbito}} {{attr "data-materia" .V.dataMateria}} {{attr "data-antes" .V.dataAntes}} {{attr "data-version" .V.dataVersion}} {{attr "data-por-criterio" .V.dataPorCriterio}} {{attr "data-aprueba" .V.dataAprueba}} {{attr "data-minimo-por-criterio" .V.dataMinimoPorCriterio}} {{attr "data-requisito" .V.dataRequisito}} {{attr "data-volver" .V.dataVolver}} {{attr "data-evaluarte" .V.dataEvaluarte}} {{attr "data-fuera" .V.dataFuera}} {{attr "data-aprueba-parcial" .V.dataApruebaParcial}} {{attr "data-por-criterio-parcial" .V.dataPorCriterioParcial}} {{attr "data-total-parcial" .V.dataTotalParcial}} {{attr "data-requisito-parcial" .V.dataRequisitoParcial}} {{attr "data-criterios" .V.dataCriterios}}>
+    <p><a {{attr "href" .V.href}}>{{.Ver .V.vfVolver}}</a></p>
+    {{.Ver .V.AvisoIdioma}} <ul class="gufa-vf-reglas">
+      <li id="vf-sorteo">{{.Ver .V.vfReglasSorteo}}</li>
+      <li>{{.Ver .V.vfReglasPuntaje}}</li>
+      <li id="vf-requisito"><strong>{{.Ver .V.destacado}}</strong>{{.Ver .V.explicacion}}</li>
+      <li>{{.Ver .V.vfReglasDespues}}</li>
+      <li>{{.Ver .V.vfReglasValidarte}}</li>
+      </ul>
+    {{.Ver .V.cobModo}} <p id="vf-parcial" class="gufa-aviso" hidden></p>
+    <p id="vf-repaso" class="gufa-aviso" hidden></p>
+    <noscript><p class="gufa-aviso">{{.Ver .V.vfSinJs}}</p></noscript>
+    <p id="vf-ultimo" class="gufa-nota" hidden></p>
+    <section id="vf-resultado" class="gufa-vf-resultado not-content" tabindex="-1" aria-labelledby="vf-puntaje vf-puntaje-sigue" hidden>
+      <p id="vf-puntaje" class="gufa-vf-puntaje"></p>
+      <p id="vf-puntaje-sigue" hidden></p>
+      <p id="vf-detalle"></p>
+      <p id="vf-resta" hidden></p>
+      <p id="vf-flojos" class="gufa-aviso" hidden></p>
+      <table class="gufa-vf-tabla" role="table">
+        <caption>{{.Ver .V.vfPorCriterio}}</caption>
+        <thead role="rowgroup">
+          <tr role="row"><th role="columnheader" scope="col">{{.Ver .V.vfCriterio}}</th><th role="columnheader" scope="col">{{.Ver .V.vfPuntos}}</th><th role="columnheader" scope="col">{{.Ver .V.vfRepasar}}</th></tr>
+          </thead>
+        <tbody id="vf-criterios" role="rowgroup"></tbody>
+        </table>
+      <p id="vf-repasar-nota" class="gufa-nota">{{.Ver .V.vfRepasarNota}}</p>
+      <p id="vf-guardado" class="gufa-nota" role="status"></p>
+      <button type="button" class="gufa-boton" data-accion="otro">{{.Ver .V.vfOtro}}</button>
+      </section>
+    <form id="vf-form" novalidate>
+      {{.Ver .V.otro}} <ol id="vf-afirmaciones" class="gufa-vf-afirmaciones" {{attr "lang" .V.lang}}>
+        {{.Ver .V.vfPreguntasMap}} </ol>
+      <p id="vf-faltan" class="gufa-error" role="alert" hidden></p>
+      <button type="submit" id="vf-corregir" class="gufa-boton">{{.Ver .V.vfCorregir}}</button>
+      <button type="button" id="vf-otro-abajo" class="gufa-boton" data-accion="otro" hidden>{{.Ver .V.vfOtro37}}</button>
+      </form>
+    <script type="application/json" data-evaluacion-datos>{{jsonJS .V.jsonEnScript}}</script>
+    </div>{{end}}
+
+{{define "evaluacion-4"}}<li class="gufa-vf-afirmacion" {{attr "data-id" .V.dataId}} {{attr "data-criterio" .V.dataCriterio}} {{attr "data-correcta" .V.dataCorrecta}} {{attr "data-clase" .V.dataClase}} hidden>
+    <fieldset>
+      <legend>
+        <span class="gufa-vf-numero" {{attr "lang" .V.lang}}></span>
+        <span>{{.Crudo .V.mdLinea}}</span>
+        </legend>
+      <div class="gufa-opciones">
+        {{.Ver .V.valor}} </div>
+      </fieldset>
+    <div class="gufa-devolucion" hidden>
+      <p class="gufa-resultado" {{attr "lang" .V.lang7}}></p>
+      <div class="gufa-explicacion">{{.Crudo .V.md}}</div>
+      </div>
+    </li>{{end}}
+
+{{define "evaluacion-5"}}<label><input type="radio" {{attr "name" .V.name}} {{attr "value" .V.value}}>
+    {{.Ver .V.o}}</label>{{end}}
+
+{{define "evaluacion-3"}}<p class="gufa-nota gufa-sin-traducir">{{.Ver .V.idiomaSinTraducir}}</p>{{end}}
+
+{{define "evaluacion-2"}}<p class="gufa-aviso">{{.Ver .V.vfSinClases}}</p>{{end}}

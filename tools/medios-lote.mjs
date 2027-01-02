@@ -79,6 +79,8 @@ async function procesar({ tarea, datos }) {
     case "render": return datos.map(render);
     case "recursos": return recursos(datos);
     case "indice": return indice(datos);
+    case "parametros": return (await import("../internal/sitio/datos.ts")).parametros();
+    case "valores": return (await import("../internal/sitio/datos.ts")).valores(datos);
     case "catalogos": return (await import("../internal/armar/catalogos.mjs")).catalogos();
     default: throw new Error("Tarea desconocida: " + tarea);
   }

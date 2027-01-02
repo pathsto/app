@@ -148,18 +148,9 @@ func MedidasImagen(datos []byte, ext string) (Medidas, bool) {
 	return Medidas{}, false
 }
 
-// ImagenServida calcula URL con huella SHA-256 (16 hex), formato y medidas de salida de una imagen.
-func ImagenServida(ruta string) (ImagenServidaInfo, bool) {
-	ext := strings.ToLower(filepath.Ext(ruta))
+func imagenServidaDesdeBytes(datos []byte, ext string) (ImagenServidaInfo, bool) {
+	ext = strings.ToLower(ext)
 	if _, ok := formatosImagen[ext]; !ok {
-		return ImagenServidaInfo{}, false
-	}
-	fi, err := os.Stat(ruta)
-	if err != nil || fi.IsDir() {
-		return ImagenServidaInfo{}, false
-	}
-	datos, err := os.ReadFile(ruta)
-	if err != nil {
 		return ImagenServidaInfo{}, false
 	}
 	m, okM := MedidasImagen(datos, ext)
@@ -185,6 +176,43 @@ func ImagenServida(ruta string) (ImagenServidaInfo, bool) {
 		info.Alto = alto
 	}
 	return info, true
+}
+
+// ImagenServida calcula URL con huella SHA-256 (16 hex), formato y medidas de salida de una imagen.
+func ImagenServida(ruta string) (ImagenServidaInfo, bool) {
+	ext := strings.ToLower(filepath.Ext(ruta))
+	if _, ok := formatosImagen[ext]; !ok {
+		return ImagenServidaInfo{}, false
+	}
+	fi, err := os.Stat(ruta)
+	if err != nil || fi.IsDir() {
+		return ImagenServidaInfo{}, false
+	}
+	datos, err := os.ReadFile(ruta)
+	if err != nil {
+		return ImagenServidaInfo{}, false
+	}
+	return imagenServidaDesdeBytes(datos, ext)
+}
+
+func imagenServidaEnRoot(root *os.Root, rel string) (ImagenServidaInfo, []byte, bool) {
+	ext := strings.ToLower(filepath.Ext(rel))
+	if _, ok := formatosImagen[ext]; !ok {
+		return ImagenServidaInfo{}, nil, false
+	}
+	fi, err := root.Stat(rel)
+	if err != nil || fi.IsDir() {
+		return ImagenServidaInfo{}, nil, false
+	}
+	datos, err := root.ReadFile(rel)
+	if err != nil {
+		return ImagenServidaInfo{}, nil, false
+	}
+	info, ok := imagenServidaDesdeBytes(datos, ext)
+	if !ok {
+		return ImagenServidaInfo{}, nil, false
+	}
+	return info, datos, true
 }
 
 // AnchoLegible calcula el ancho en px al que la letra más chica de un SVG llega a TextoMinimo.
@@ -228,8 +256,8 @@ func atributoSrc(attrs string) (string, bool) {
 	return m[2], true
 }
 
-// RutaDeImagen resuelve una ruta relativa de imagen dentro de la carpeta raíz permitida.
-func RutaDeImagen(src, dirArchivo, raiz string) (string, bool) {
+// rutaRelativaImagen resuelve una ruta relativa de imagen respecto a la carpeta raíz permitida.
+func rutaRelativaImagen(src, dirArchivo, raiz string) (string, bool) {
 	if reExternaSrc.MatchString(src) {
 		return "", false
 	}
@@ -255,15 +283,35 @@ func RutaDeImagen(src, dirArchivo, raiz string) (string, bool) {
 			return "", false
 		}
 	}
-	return ruta, true
+	return rel, true
+}
+
+// RutaDeImagen resuelve una ruta relativa de imagen dentro de la carpeta raíz permitida.
+func RutaDeImagen(src, dirArchivo, raiz string) (string, bool) {
+	rel, ok := rutaRelativaImagen(src, dirArchivo, raiz)
+	if !ok {
+		return "", false
+	}
+	absRaiz, err := filepath.Abs(raiz)
+	if err != nil {
+		return "", false
+	}
+	return filepath.Join(absRaiz, rel), true
 }
 
 // ConImagenes reescribe imágenes locales del HTML a /medios/img/<huella>.<ext>,
 // agregando width, height, data-ampliar (para SVG con texto), loading="lazy" y decoding="async".
+// Las lecturas quedan confinadas a raiz mediante os.OpenRoot, bloqueando escapes vía enlaces simbólicos.
 func ConImagenes(htmlStr, raiz, archivo string) string {
 	if raiz == "" || !strings.Contains(strings.ToLower(htmlStr), "<img") {
 		return htmlStr
 	}
+	root, err := os.OpenRoot(raiz)
+	if err != nil {
+		return htmlStr
+	}
+	defer root.Close()
+
 	dirArchivo := filepath.Dir(filepath.Join(raiz, archivo))
 	return reImgTag.ReplaceAllStringFunc(htmlStr, func(todo string) string {
 		m := reImgTag.FindStringSubmatch(todo)
@@ -275,11 +323,11 @@ func ConImagenes(htmlStr, raiz, archivo string) string {
 		if !ok {
 			return todo
 		}
-		ruta, ok := RutaDeImagen(desescaparHTML(src), dirArchivo, raiz)
+		rel, ok := rutaRelativaImagen(desescaparHTML(src), dirArchivo, raiz)
 		if !ok {
 			return todo
 		}
-		img, ok := ImagenServida(ruta)
+		img, datos, ok := imagenServidaEnRoot(root, rel)
 		if !ok {
 			return todo
 		}
@@ -293,10 +341,8 @@ func ConImagenes(htmlStr, raiz, archivo string) string {
 			fmt.Fprintf(&b, ` width="%d" height="%d"`, img.Ancho, img.Alto)
 		}
 		if img.Salida == "svg" && img.Ancho > 0 {
-			if raw, err := os.ReadFile(ruta); err == nil {
-				if legible, ok := AnchoLegible(string(raw), img.Ancho); ok {
-					fmt.Fprintf(&b, ` data-ampliar="%d"`, legible)
-				}
+			if legible, ok := AnchoLegible(string(datos), img.Ancho); ok {
+				fmt.Fprintf(&b, ` data-ampliar="%d"`, legible)
 			}
 		}
 		b.WriteString(` loading="lazy" decoding="async">`)

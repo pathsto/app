@@ -480,6 +480,12 @@ func EnLista(idioma string, items []string) string {
 		}
 		return strings.Join(items[:len(items)-1], ", ") + ", and " + items[len(items)-1]
 	}
+	if strings.EqualFold(base, "pt") {
+		if len(items) == 2 {
+			return items[0] + " e " + items[1]
+		}
+		return strings.Join(items[:len(items)-1], ", ") + " e " + items[len(items)-1]
+	}
 	// Español (y respaldo): "y" pasa a "e" antes de "i" o "hi" (salvo "hia"/"hie"), como ICU Intl.ListFormat("es").
 	ultimo := items[len(items)-1]
 	conj := " y "

@@ -76,6 +76,27 @@ func TestEnLineaYSinFormato(t *testing.T) {
 		t.Errorf("SinFormato: %q", got)
 	}
 
+	// Énfasis anidado (paridad con site/src/lib/en-linea.ts).
+	anidados := [][3]string{
+		{"*uno *dos* tres*", "<em>uno <em>dos</em> tres</em>", "uno dos tres"},
+		{"**uno **dos** tres**", "<strong>uno <strong>dos</strong> tres</strong>", "uno dos tres"},
+		{"*uno **dos** tres*", "<em>uno <strong>dos</strong> tres</em>", "uno dos tres"},
+		{"**uno *dos* tres**", "<strong>uno <em>dos</em> tres</strong>", "uno dos tres"},
+		{"*a *b *c* d* e*", "<em>a <em>b <em>c</em> d</em> e</em>", "a b c d e"},
+		{"***a** b*", "<em><strong>a</strong> b</em>", "a b"},
+		{"***a* b**", "<strong><em>a</em> b</strong>", "a b"},
+		{"*a *b c*", "*a <em>b c</em>", "*a b c"},
+		{"*a b* c*", "<em>a b</em> c*", "a b c*"},
+	}
+	for _, c := range anidados {
+		if got := motor.EnLinea(c[0]); got != c[1] {
+			t.Errorf("EnLinea(%q) = %q, want %q", c[0], got, c[1])
+		}
+		if got := SinFormato(c[0]); got != c[2] {
+			t.Errorf("SinFormato(%q) = %q, want %q", c[0], got, c[2])
+		}
+	}
+
 	reTagNoPermitido := regexp.MustCompile(`<(/?)([a-zA-Z0-9-]+)`)
 	permitidas := map[string]bool{"code": true, "strong": true, "em": true, "del": true, "br": true}
 	for _, h := range append(append([]string{}, hostiles...), `<a href="#">a</a><button>b</button><input>`, "**<img src=x onerror=1>**", `[**<b>**](a "<b>")`) {
@@ -242,6 +263,42 @@ func TestMedidasImagen(t *testing.T) {
 	}
 }
 
+func TestConImagenesRechazaSymlinkEscape(t *testing.T) {
+	raiz := t.TempDir()
+	fuera := t.TempDir()
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><rect width="100" height="50"/></svg>`
+
+	if err := os.MkdirAll(filepath.Join(raiz, "img"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(raiz, "img", "local.svg"), []byte(svg), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(fuera, "secreto.svg"), []byte(svg), 0600); err != nil {
+		t.Fatal(err)
+	}
+	// Symlink directo al archivo fuera de la raíz y symlink en directorio intermedio.
+	if err := os.Symlink(filepath.Join(fuera, "secreto.svg"), filepath.Join(raiz, "img", "escape.svg")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(fuera, filepath.Join(raiz, "enlace-dir")); err != nil {
+		t.Fatal(err)
+	}
+
+	in := `<p><img src="img/local.svg" alt="ok"><img src="img/escape.svg" alt="escape"><img src="enlace-dir/secreto.svg" alt="dir"></p>`
+	out := ConImagenes(in, raiz, "lectura.md")
+
+	if !strings.Contains(out, `src="/medios/img/`) {
+		t.Fatalf("la imagen válida dentro de raíz debería reescribirse: %s", out)
+	}
+	if !strings.Contains(out, `<img src="img/escape.svg" alt="escape">`) {
+		t.Fatalf("el symlink directo fuera de raíz debió rechazarse: %s", out)
+	}
+	if !strings.Contains(out, `<img src="enlace-dir/secreto.svg" alt="dir">`) {
+		t.Fatalf("el symlink en carpeta intermedia fuera de raíz debió rechazarse: %s", out)
+	}
+}
+
 func TestIndexarEnvolverTablasYConAmpliar(t *testing.T) {
 	in := `<h1>Decidir (7 min)</h1><h2>1. Del objeto a lo que vale</h2><p>x</p><h3>Qué <em>pasa</em> acá</h3><h2>1. Del objeto a lo que vale</h2><h2 id="propio">Hola</h2>`
 	gotHTML, gotSec := Indexar(in, "lectura")
@@ -273,6 +330,21 @@ func TestIndexarEnvolverTablasYConAmpliar(t *testing.T) {
 	}
 	if !strings.Contains(amp, `<div class="gufa-ampliar" data-desde="800">`) || !strings.Contains(amp, `<span class="gufa-ampliar" data-desde="800">`) {
 		t.Fatalf("conAmpliar bloque vs inline: %s", amp)
+	}
+
+	// Diagrama ancho emitido por RenderizadorDeterminista (style="width:640px;...") y por beautiful-mermaid (style="--bg:x;width:640px;...").
+	diagDet, err := (RenderizadorDeterminista{}).Diagrama("flowchart LR\n  accTitle: Red\n  A --> B")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ampDet := ConAmpliar(diagDet, ampliar, "")
+	if !strings.Contains(ampDet, `<div class="gufa-ampliar" data-desde="640"`) || !strings.Contains(ampDet, `>Ver diagrama completo</a>`) || !strings.Contains(ampDet, `class="gufa-ampliar-cerrar"`) {
+		t.Fatalf("conAmpliar no generó enlace Ampliar en diagrama determinista: %s", ampDet)
+	}
+	diagReal := `<figure class="gufa-diagrama" tabindex="0" style="overflow-x:auto"><svg id="d1" role="img" style="--bg:x;width:720px;max-width:none;height:auto"></svg></figure>`
+	ampReal := ConAmpliar(diagReal, ampliar, "en")
+	if !strings.Contains(ampReal, `<div class="gufa-ampliar" data-desde="720" lang="en" id="d1-ampliar">`) || !strings.Contains(ampReal, `href="#d1"`) {
+		t.Fatalf("conAmpliar no generó enlace Ampliar en diagrama con prefijo CSS: %s", ampReal)
 	}
 }
 
@@ -314,5 +386,21 @@ func TestWikipediaCacheYPalabrasClave(t *testing.T) {
 	}
 	if !strings.Contains(out, `<h2>Título</h2>`) || !strings.Contains(out, `<a href="https://ejemplo.invalid">otro</a>`) || !strings.Contains(out, `<code>&lt;a href="https://es.wikipedia.org/wiki/Bit"&gt;no&lt;/a&gt;</code>`) {
 		t.Fatalf("se alteró contenido que debía quedar intacto: %s", out)
+	}
+
+	// Endurecimiento: rechazar URLs de caché con esquemas peligrosos o vacíos.
+	cacheMal := map[string]EntradaWikipedia{
+		"es:Bit":  {Titulo: "Bit", Extracto: "Dígito binario.", URL: "javascript:alert(1)", Idioma: "es"},
+		"es:Byte": {Titulo: "Byte", Extracto: "Ocho bits.", URL: "data:text/html,<script>x</script>", Idioma: "es"},
+		"es:Red":  {Titulo: "Red", Extracto: "Conjunto.", URL: "", Idioma: "es"},
+		"es:HTTP": {Titulo: "HTTP", Extracto: "Protocolo.", URL: "http://es.wikipedia.org/wiki/HTTP", Idioma: "es"},
+	}
+	inMal := `<p><a href="https://es.wikipedia.org/wiki/Bit">bit</a> <a href="https://es.wikipedia.org/wiki/Byte">byte</a> <a href="https://es.wikipedia.org/wiki/Red">red</a> <a href="https://es.wikipedia.org/wiki/HTTP">http</a></p>`
+	outMal := PalabrasClave(inMal, cacheMal, txt, "es")
+	if strings.Contains(outMal, "javascript:") || strings.Contains(outMal, "data:text/html") {
+		t.Fatalf("se inyectó una URL peligrosa desde la caché: %s", outMal)
+	}
+	if strings.Count(outMal, `class="gufa-wiki"`) != 1 || !strings.Contains(outMal, `href="http://es.wikipedia.org/wiki/HTTP"`) {
+		t.Fatalf("solo debía inyectarse la entrada con URL http(s): %s", outMal)
 	}
 }

@@ -119,8 +119,19 @@ func hashWiki(t string) string {
 	return strconv.FormatUint(uint64(h), 36)
 }
 
+var reURLSegura = regexp.MustCompile(`(?i)^https?://`)
+
+func esURLSeguraWikipedia(u string) bool {
+	return reURLSegura.MatchString(strings.TrimSpace(u))
+}
+
 // PalabrasClave reemplaza cada enlace a Wikipedia con texto propio presente en la caché
 // por el botón .gufa-wiki y su ficha popover .gufa-wiki-ficha (paridad con site/src/lib/wikipedia.ts).
+//
+// Frontera de confianza: htmlStr se asume producido por el render Markdown del contenido validado
+// del sitio (el HTML interno de cada enlace se preserva dentro del botón). Todos los campos leídos
+// desde la caché JSON (titulo, extracto, url, idioma) se escapan al inyectarse, y cualquier entrada
+// cuya URL no comience por http:// o https:// se rechaza dejando el enlace original sin modificar.
 func PalabrasClave(htmlStr string, cache map[string]EntradaWikipedia, textos TextosWikipedia, pagina string) string {
 	if len(cache) == 0 || !strings.Contains(htmlStr, "wikipedia.org/wiki/") {
 		return htmlStr
@@ -143,7 +154,7 @@ func PalabrasClave(htmlStr string, cache map[string]EntradaWikipedia, textos Tex
 			return todo
 		}
 		e, ok := cache[articulo.Clave]
-		if !ok || e.Extracto == "" {
+		if !ok || e.Extracto == "" || !esURLSeguraWikipedia(e.URL) {
 			return todo
 		}
 		n++

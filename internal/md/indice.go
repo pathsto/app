@@ -164,7 +164,7 @@ var (
 	rePImgAmpliar     = regexp.MustCompile(`^<p>\s*(<img\b[^>]*\sdata-ampliar="[^>]*>)\s*</p>`)
 	reImgAmpliar      = regexp.MustCompile(`^<img\b[^>]*\sdata-ampliar="[^>]*>`)
 	reFiguraDiagrama  = regexp.MustCompile(`<figure class="gufa-diagrama"([^>]*)>(<svg id="([^"]+)"[^>]*>)([\s\S]*?)</figure>`)
-	reAnchoDiagrama   = regexp.MustCompile(`;width:(\d+)px;max-width:none`)
+	reAnchoDiagrama   = regexp.MustCompile(`(?:style="|;)width:(\d+)px;max-width:none`)
 )
 
 func textoHTMLMin(t string) string {

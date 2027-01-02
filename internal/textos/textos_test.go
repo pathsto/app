@@ -156,6 +156,12 @@ func TestOpcionesCitadasYEnLista(t *testing.T) {
 	if got := EnLista("en", []string{"a", "b", "c"}); got != "a, b, and c" {
 		t.Fatalf("EnLista en: %q", got)
 	}
+	if got := EnLista("pt", []string{"A", "B"}); got != "A e B" {
+		t.Fatalf("EnLista pt 2: %q", got)
+	}
+	if got := EnLista("pt", []string{"A", "B", "C"}); got != "A, B e C" {
+		t.Fatalf("EnLista pt 3: %q", got)
+	}
 }
 
 func TestParidadConTypeScript(t *testing.T) {
@@ -270,6 +276,11 @@ func TestParidadConTypeScript(t *testing.T) {
 		{"en", []string{"one"}},
 		{"en", []string{"one", "two"}},
 		{"en", []string{"one", "two", "three"}},
+		{"pt", []string{}},
+		{"pt", []string{"A"}},
+		{"pt", []string{"A", "B"}},
+		{"pt", []string{"A", "B", "C"}},
+		{"pt", []string{"A", "B", "C", "D"}},
 	}
 
 	durs := []float64{0, 0.4, 1, 4, 7, 9.5, 10, 12, 13, 45, 55, 58, 60, 61, 63, 75, 90, 120, 160, 205, 283, 301}

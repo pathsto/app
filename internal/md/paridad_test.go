@@ -340,6 +340,15 @@ func TestParidadConTypeScript(t *testing.T) {
 		"~~a~~ \\$5",
 		"l'agua `l'agua`",
 		"***hola*** y **a *b* c**",
+		"*uno *dos* tres*",
+		"**uno **dos** tres**",
+		"*uno **dos** tres*",
+		"**uno *dos* tres**",
+		"*a *b *c* d* e*",
+		"***a** b*",
+		"***a* b**",
+		"*a *b c*",
+		"*a b* c*",
 	}, hostiles...)
 
 	casosMD := append([]string{

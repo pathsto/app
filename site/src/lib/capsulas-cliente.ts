@@ -268,7 +268,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   const empiezaGesto = () => {
     desdeGesto ??= tarjetaALaVista();
   };
-  const visibles = () => [...mazo.querySelectorAll<HTMLElement>(".cap-tarjeta")].filter((x) => x.offsetParent !== null);
+  const visibles = () => [...mazo.querySelectorAll<HTMLElement>(".cap-tarjeta, #cap-fin")].filter((x) => x.offsetParent !== null);
   function alParar() {
     const desde = desdeGesto;
     desdeGesto = null;
@@ -300,11 +300,13 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     return !hilo || (hilo.matches(".recorrido") && matchMedia("(min-width: 80rem)").matches) ? 0 : hilo.offsetHeight;
   }
   function medirSnap() {
-    const alto = innerHeight - altoHilo();
-    // offsetHeight y no scrollHeight, que suma lo que la animación de entrada (cap-entra) corre hacia abajo en las que no se ven.
+    const hilo = altoHilo();
+    const alto = innerHeight - hilo;
     const fin = mazo.querySelector<HTMLElement>("#cap-fin");
-    const enFinLargo = !!fin && !fin.hidden && fin.offsetHeight > alto + 2 && fin.getBoundingClientRect().top < innerHeight && fin.getBoundingClientRect().bottom > alto;
-    const noEntra = enFinLargo || visibles().some((x) => x.offsetHeight > alto + 2);
+    // Solo al llegar a #cap-fin (cuando supera la pantalla) se afloja el encaje, sin afectar las tarjetas anteriores.
+    const enFinLargo = !desdeGesto && !!fin && !fin.hidden && fin.offsetHeight > alto + 2 && fin.getBoundingClientRect().top <= hilo + 40;
+    // offsetHeight y no scrollHeight, que suma lo que la animación de entrada (cap-entra) corre hacia abajo en las que no se ven.
+    const noEntra = enFinLargo || visibles().some((x) => x !== fin && x.offsetHeight > alto + 2);
     if (noEntra) document.documentElement.dataset.snapLibre = "";
     else delete document.documentElement.dataset.snapLibre;
   }
@@ -319,9 +321,10 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
         quieto = window.setTimeout(alParar, 150);
       }, { passive: true });
     }
-    // Cuando #cap-fin con fuentes abiertas supera la pantalla, soltar el encaje al entrar en vista para deslizar sin trabas.
+    // Cuando #cap-fin con fuentes abiertas supera la pantalla, soltar el encaje al llegar ahí para deslizar sin trabas.
     const fin = mazo.querySelector<HTMLElement>("#cap-fin");
-    if (fin && "IntersectionObserver" in window) new IntersectionObserver(() => medirSnap()).observe(fin);
+    if (fin && "IntersectionObserver" in window) new IntersectionObserver(() => medirSnap(), { threshold: [0, 0.25, 0.5] }).observe(fin);
+    addEventListener("hashchange", medirSnap);
     // Si alguna tarjeta a la vista no entra en la pantalla (letra al doble, zoom), el snap deja de ser obligatorio.
     addEventListener("resize", medirSnap);
     // La letra que cambia (ajustes del sistema, zoom de texto) cambia el alto del mazo sin cambiar la ventana.
@@ -332,7 +335,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   /** La tarjeta que ocupa la pantalla ahora: la primera cuyo borde de abajo está por debajo del hilo. */
   function tarjetaALaVista(): HTMLElement | null {
     const alto = altoHilo();
-    return [...mazo.querySelectorAll<HTMLElement>(".cap-tarjeta")].find((x) => !x.hidden && x.getBoundingClientRect().bottom > alto + 40) ?? null;
+    return [...mazo.querySelectorAll<HTMLElement>(".cap-tarjeta, #cap-fin")].find((x) => !x.hidden && x.getBoundingClientRect().bottom > alto + 40) ?? null;
   }
   const faseSegunEstado = (li: HTMLLIElement) => fase(li, todasRespondidas(estado(li.dataset.id!), preguntasDe(li)) ? "lista" : "leyendo");
   for (const li of tarjetas) {

@@ -175,8 +175,8 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
       const ruta = pre + "ejemplo/tramos/contar";
       assert.ok(pagina(ruta).includes('href="/' + ruta + '/bibliografia/"'));
       const fuentes = pagina(ruta + "/bibliografia");
-      for (const obra of ["articulo", "video", "manual"]) {
-        assert.equal(fuentes.split('href="https://ejemplo.invalid/' + obra + '"').length, 2);
+      for (const [obra, url] of [["articulo", "https://ejemplo.invalid/articulo"], ["video", "https://www.youtube.com/watch?v=ficticio1234"], ["manual", "https://ejemplo.invalid/manual"]]) {
+        assert.equal(fuentes.split(`href="${url}"`).length, 2, `la bibliografía enlaza ${obra}`);
       }
       const nombre = pre ? "Class 01: Counting lines: an example class" : "Clase 01: Contar renglones: una clase de ejemplo";
       assert.equal(fuentes.split(`aria-label="${nombre}"`).length - 1, 3);

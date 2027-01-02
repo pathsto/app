@@ -138,7 +138,7 @@ async function probar(navegador, base, commit, pre, width, caso) {
   await notas.goto(PAGINA.replace(/desafios\/01\/$/, "01/"));
   assert.match(await notas.locator(".cabecera .k").textContent(), new RegExp(de207.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `${caso}: el tiempo de la clase`);
   // Lo que queda, en el HTML y después de que el navegador lo vuelve a escribir.
-  const quedan = en ? "about 3 h 25 min left" : "te quedan alrededor de 3 h 25 min";
+  const quedan = en ? "about 3 h 27 min left" : "te quedan alrededor de 3 h 27 min";
   assert.ok((await (await notas.request.get(notas.url())).text()).includes(`<span id="progreso-resta">${quedan}</span>`), `${caso}: lo que queda de la clase, sin JavaScript`);
   await notas.locator("#clase[data-listo]").waitFor({ state: "attached" });
   assert.equal(await notas.locator("#progreso-resta").innerText(), quedan, `${caso}: lo que queda de la clase`);

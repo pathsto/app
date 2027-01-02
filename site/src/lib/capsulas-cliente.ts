@@ -320,6 +320,8 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     addEventListener("resize", medirSnap);
     // La letra que cambia (ajustes del sistema, zoom de texto) cambia el alto del mazo sin cambiar la ventana.
     if ("ResizeObserver" in window) new ResizeObserver(() => medirSnap()).observe(mazo);
+    // Al abrir o cerrar un desplegable (como las fuentes al final), recalcular el encaje enseguida para no trabar el scroll en celular.
+    mazo.addEventListener("toggle", () => medirSnap(), true);
   }
   /** La tarjeta que ocupa la pantalla ahora: la primera cuyo borde de abajo está por debajo del hilo. */
   function tarjetaALaVista(): HTMLElement | null {
@@ -567,6 +569,13 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   /** Los controles de una pregunta: solo sirven con JS, así que no viajan en el HTML. */
   function armarControles(form: HTMLFormElement) {
     const respuesta = form.querySelector(".cap-respuesta")!;
+    const resumen = respuesta.querySelector("summary");
+    if (resumen) {
+      // Con JS, el botón del formulario revela la respuesta tras responder: se retira el rótulo duplicado del plegable.
+      resumen.hidden = true;
+      resumen.setAttribute("aria-hidden", "true");
+      resumen.textContent = "";
+    }
     const opcion = form.dataset.tipo === "opcion";
     respuesta.insertAdjacentHTML("beforebegin", `<div class="cap-acciones" hidden data-acciones><button type="submit" class="btn"></button></div><p class="cap-devolucion" role="status" aria-live="polite" tabindex="-1" data-devolucion></p>`);
     form.querySelector("[type=submit]")!.textContent = opcion ? textos.comprobar : textos.verRespuesta;
@@ -589,7 +598,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
         : `<label class="cap-abierta"><span class="gufa-nota">${textos.tuRespuesta}</span><textarea rows="3" name="${nombre}"></textarea></label>`;
     form.innerHTML =
       `<fieldset><legend>${q.enunciado}</legend>${opciones}</fieldset>` +
-      `<details class="cap-respuesta"><summary>${textos.verRespuesta}</summary><p><strong>${q.tipo === "opcion" ? textos.laRespuesta : textos.respuestaModelo}</strong></p><div>${q.respuesta}</div><div class="cap-explicacion">${q.explicacion}</div></details>`;
+      `<details class="cap-respuesta"><summary hidden aria-hidden="true"></summary><p><strong>${q.tipo === "opcion" ? textos.laRespuesta : textos.respuestaModelo}</strong></p><div>${q.respuesta}</div><div class="cap-explicacion">${q.explicacion}</div></details>`;
     return form;
   }
 

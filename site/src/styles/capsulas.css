@@ -45,7 +45,7 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.2rem 0.9rem;
+  gap: 0.2rem 0.65rem;
   box-sizing: border-box;
   height: var(--alto-hilo);
   margin: 0 calc(-1 * var(--margen));
@@ -88,6 +88,7 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
 @media (min-width: 48rem) {
   .cap-hilo {
     flex-wrap: nowrap;
+    gap: 0.2rem 0.9rem;
   }
   .cap-hilo-curso {
     flex: 0 1 auto;
@@ -124,6 +125,23 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   background: var(--acento);
   border-radius: 1rem;
 }
+@media (max-width: 47.99rem) {
+  /* En celular, la barra de avance recorre el borde inferior del hilo: así el título de la unidad no queda cortado. */
+  .cap-hilo-avance {
+    gap: 0;
+  }
+  .cap-hilo progress {
+    position: absolute;
+    inset: auto 0 0;
+    width: 100%;
+    height: 0.2rem;
+    border-radius: 0;
+  }
+  .cap-hilo progress::-webkit-progress-value,
+  .cap-hilo progress::-moz-progress-bar {
+    border-radius: 0;
+  }
+}
 .cap-sesion {
   margin: 0.75rem 0 0;
 }
@@ -137,6 +155,7 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   --u-fondo: var(--panel);
   --u-marca: #d9e3ff;
   --sobre-u: var(--sobre-acento);
+  overflow-wrap: anywhere;
 }
 .cap-u-azul { --u: #2349ce; --u-fondo: #eef2fd; --u-marca: #d9e3ff; --sobre-u: #ffffff; }
 .cap-u-verde { --u: #0e6b5a; --u-fondo: #e5f3ef; --u-marca: #c4ebdf; --sobre-u: #ffffff; }
@@ -353,7 +372,13 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   justify-content: space-between;
   gap: 1rem;
 }
+.cap-portada-cabeza > :not(.cap-ilustracion) {
+  min-width: 0;
+  flex-shrink: 100000;
+}
 .cap-portada-cabeza .cap-ilustracion {
+  flex-shrink: 1;
+  min-width: 0;
   margin: -0.5rem 0 -2.5rem;
 }
 .cap-numero {
@@ -554,6 +579,10 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
 .cap-fin h2 {
   font-size: var(--t-2xl);
 }
+.cap-fin .acciones .btn {
+  max-width: 100%;
+  white-space: normal;
+}
 
 /* --- La página de repaso: la presentación no ocupa una pantalla entera. */
 .cap-mazo-repaso .cap-intro {
@@ -652,6 +681,9 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   border-radius: var(--radio);
   background: var(--fondo);
   cursor: pointer;
+}
+.cap-opciones label > span {
+  min-width: 0;
 }
 .cap-opciones input {
   width: 1.15rem;
@@ -867,6 +899,11 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
     width: 3.75rem;
     height: 3.75rem;
     margin-bottom: -1.5rem;
+  }
+  .cap-fin .cap-ilustracion {
+    width: 4.5rem;
+    height: 4.5rem;
+    margin-bottom: 0.5rem;
   }
   .cap-t-portada h2 {
     margin-bottom: 0.75rem;
@@ -1209,9 +1246,37 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
 }
 
 /* --- La página del curso: sus unidades. */
-.cap-unidades .plegable > summary .gufa-nota {
+.cap-unidades .plegable > summary {
+  padding-block: 0.65rem;
+}
+.cap-unidades .plegable > summary::before {
+  flex: none;
+}
+.cap-unidades .plegable > summary .cap-unidad-titulo,
+.cap-unidad-planificada .cap-unidad-titulo {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.cap-unidades .plegable > summary .gufa-nota,
+.cap-unidad-planificada .gufa-nota {
   margin-left: auto;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.cap-unidad-planificada {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  padding-block: 0.65rem;
+  border-top: 1px solid var(--linea);
+  color: var(--suave);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.cap-unidad-planificada:last-child {
+  border-bottom: 1px solid var(--linea);
 }
 .cap-unidad-lista {
   margin: 0;

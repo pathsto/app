@@ -143,8 +143,26 @@ const datos = {
   repasoDe: { one: t("capsulas.repasoDe", { n: 1, titulo: "{titulo}" }), other: t("capsulas.repasoDe", { n: "{n}", titulo: "{titulo}" }) },
   progresoAca: { one: t("capsulas.progresoAca", { n: 1, aca: "{aca}", total: "{total}" }), other: t("capsulas.progresoAca", { n: "{n}", aca: "{aca}", total: "{total}" }) },
 };
-const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
-  refs.map((f) => ({ ficha: fichas.get(f.ref), para_que: f.para_que })).filter((x) => x.ficha);
+// Las fuentes de la unidad reunidas en un solo control, sin repetir el mismo recurso en cada cápsula.
+const fuentesUnidad = (() => {
+  const porRef = new Map<string, { ficha: NonNullable<ReturnType<typeof fichas.get>>; notas: string[] }>();
+  for (const c of lista) {
+    for (const f of c.fuentes) {
+      const ficha = fichas.get(f.ref);
+      if (!ficha) continue;
+      let entrada = porRef.get(f.ref);
+      if (!entrada) {
+        entrada = { ficha, notas: [] };
+        porRef.set(f.ref, entrada);
+      }
+      if (f.para_que && !entrada.notas.includes(f.para_que)) entrada.notas.push(f.para_que);
+    }
+  }
+  return [...porRef.values()].map(({ ficha, notas }) => ({
+    ficha,
+    nota: notas.length === 1 ? notas[0] : ficha.por_que || notas.join(" "),
+  }));
+})();
 ---
 
 <Pagina titulo={`${titulo} · ${curso.titulo}`} tituloPestana={`${titulo} · ${curso.titulo} · ${MARCA}`} idioma={idioma} descripcion={curso.descripcion} cabecera={false} ancho={atajo ? "sitio" : "lectura"} migas={migas} sinVecinas>
@@ -209,7 +227,6 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
           const extra = lecciones?.de(c.numero);
           const { rapida, preparacion } = escritasAca[i].leccion ?? {};
           const sig = lista[i + 1];
-          const fuentes = fuentesDe(c.fuentes);
           const preguntas = c.preguntas.map(preguntaHtml);
           const cuantas = c.partes.length + preguntas.length;
           // La barra de la cápsula: en qué tarjeta estás de todas las suyas (las de texto y una por pregunta). Los segmentos
@@ -230,18 +247,6 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
           // Cierra la parte: va con la última pregunta o, si no tiene, con «Marcar como leída».
           const pie = (
             <div class="cap-pie">
-              {fuentes.length > 0 && (
-                <details class="cap-fuentes">
-                  <summary>{t("capsulas.fuentes")}</summary>
-                  <ul>
-                    {fuentes.map(({ ficha, para_que }) => (
-                      <li>
-                        <a href={ficha!.url} hreflang={ficha!.idioma}>{ficha!.titulo ?? ficha!.url}</a>, {ficha!.autor}.{para_que && <> <span set:html={mdLinea(para_que)} /></>}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
               {atajo ? (
                 siguientes((cual) => despuesDe(i, cual)).map((s) => <Seguir idioma={idioma} {...s} class={["cap-siguiente", "class" in s && s.class].filter(Boolean).join(" ")} />)
               ) : (
@@ -461,6 +466,18 @@ const fuentesDe = (refs: { ref: string; para_que?: string }[]) =>
             </div>
           )}
           {siguiente && !siguienteConMaterial && <p class="gufa-nota">{t("capsulas.enPreparacion", { n: siguiente.numero, titulo: siguiente.titulo })}</p>}
+          {fuentesUnidad.length > 0 && (
+            <details class="cap-fuentes">
+              <summary>{t("capsulas.fuentes")}</summary>
+              <ul>
+                {fuentesUnidad.map(({ ficha, nota }) => (
+                  <li>
+                    <a href={ficha.url} hreflang={ficha.idioma}>{ficha.titulo ?? ficha.url}</a>, {ficha.autor}.{nota && <> <span set:html={mdLinea(nota)} /></>}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
         </article>
       </li>
     </ol>

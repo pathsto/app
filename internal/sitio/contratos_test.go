@@ -21,7 +21,7 @@ func TestDestino(t *testing.T) {
 		if _, e := Armar(t.Context(), dir); e == nil || !strings.Contains(e.Error(), "destino inválido") {
 			t.Errorf("%s: %v", dir, e)
 		}
-		if _, e := armar.ConPaginas(t.Context(), base, dir, nil); e == nil || !strings.Contains(e.Error(), "destino inválido") {
+		if _, e := armar.ConPaginas(t.Context(), dir, nil); e == nil || !strings.Contains(e.Error(), "destino inválido") {
 			t.Errorf("ConPaginas %s: %v", dir, e)
 		}
 	}
@@ -103,7 +103,7 @@ func TestGenerar(t *testing.T) {
 	dir := t.TempDir()
 	rutas := []string{"/ejemplo/"}
 	fallo := errors.New("fallo de datos")
-	if e := g.generar(t.Context(), dir, rutas, func(any, any) error { return fallo }); !errors.Is(e, fallo) {
+	if e := g.generar(t.Context(), dir, rutas, func(int) (any, error) { return nil, fallo }); !errors.Is(e, fallo) {
 		t.Fatal(e)
 	}
 	ctx, cancel := context.WithCancel(t.Context())
@@ -112,10 +112,7 @@ func TestGenerar(t *testing.T) {
 		t.Fatal(e)
 	}
 	g.plantillas = template.New("prueba")
-	e := g.generar(t.Context(), dir, rutas, func(_ any, out any) error {
-		*out.(*[]any) = []any{map[string]any{"n": "ausente"}}
-		return nil
-	})
+	e := g.generar(t.Context(), dir, rutas, func(int) (any, error) { return vista("ausente", nil), nil })
 	if e == nil || !strings.Contains(e.Error(), "/ejemplo/") || !strings.Contains(e.Error(), "ausente") {
 		t.Fatal(e)
 	}

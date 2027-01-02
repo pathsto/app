@@ -196,7 +196,7 @@ export async function iniciarClase(raiz: HTMLElement) {
     el.hidden = false;
   };
 
-  // --- Las soluciones, cada una en su propia página (lib/soluciones.ts). Se traen cuando el navegador está libre y quedan
+  // --- Las soluciones, cada una en su propia página (internal/sitio/clase_solucion.go). Se traen cuando el navegador está libre y quedan
   // dentro de la clase, ocultas hasta entregar (o hasta anotar el intento): así se ven al momento, también si después se
   // corta la señal. Si se entrega antes de que lleguen, «Trayendo la solución…» ocupa el alto que van a tener (data-estado=
   // "cargando"); si no se pueden traer (sin señal, por ejemplo), dice qué pasó, con «Probar de nuevo» y el enlace a su página,
@@ -215,7 +215,7 @@ export async function iniciarClase(raiz: HTMLElement) {
         const hoja = doc.querySelector<HTMLLinkElement>('link[rel="stylesheet"][href*="/medios/katex/"]');
         if (hoja && !document.querySelector(`link[href="${hoja.getAttribute("href")}"]`)) document.head.append(hoja.cloneNode());
         if (traida.lang) el.lang = traida.lang;
-        el.innerHTML = traida.innerHTML;
+        el.replaceChildren(...traida.childNodes);
         el.dataset.cargada = "";
         delete el.dataset.estado;
       })();
@@ -374,9 +374,27 @@ export async function iniciarClase(raiz: HTMLElement) {
     const numero = liPaso ? Number(liPaso.dataset.i) + 1 : 0;
     const radios = [...caja.querySelectorAll<HTMLInputElement>("input[name=decision]")];
     const estadoTexto = caja.querySelector<HTMLElement>(".gufa-decision-elegida")!;
-    // La opción como está en la tarjeta, con su formato: es HTML armado en el build (lib/en-linea.ts), sin nada del texto
-    // crudo. Con textContent, una fórmula se leería dos veces: KaTeX la escribe para el lector de pantalla y para la vista.
-    const opcion = (k: string) => radios.find((r) => r.value === k)?.parentElement?.querySelector("span")?.innerHTML ?? "";
+    // Clonar el formato de la opción sin volver a interpretar el DOM como HTML.
+    // El traductor necesita el final del texto para decidir la puntuación.
+    const mostrarDecision = (destino: HTMLElement, clave: string, elegida: string) => {
+      const opcion = radios.find((r) => r.value === elegida)?.parentElement?.querySelector("span");
+      const marca = "\uFFFC";
+      const valor = marca + (opcion?.textContent ?? "");
+      const mensaje = t(clave, { opcion: valor, href: "#paso", n: numero });
+      const [inicio, resto] = mensaje.split(valor);
+      destino.replaceChildren(inicio);
+      if (resto === undefined) return;
+      if (opcion) destino.append(...Array.from(opcion.childNodes, (n) => n.cloneNode(true)));
+      const enlace = /<a href="#paso">([^<]+)<\/a>/.exec(resto);
+      if (!enlace) {
+        destino.append(resto);
+        return;
+      }
+      const a = document.createElement("a");
+      a.setAttribute("href", `#${liPaso?.id ?? "clase"}`);
+      a.textContent = enlace[1];
+      destino.append(resto.slice(0, enlace.index), a, resto.slice(enlace.index + enlace[0].length));
+    };
     const pintar = () => {
       const elegida = estado.autoev[id]?.respuesta;
       const respondida = pregunta in estado.autoev;
@@ -385,21 +403,15 @@ export async function iniciarClase(raiz: HTMLElement) {
         r.disabled = respondida;
       }
       caja.classList.toggle("elegida", elegida !== undefined);
-      estadoTexto.innerHTML =
-        elegida === undefined
-          ? ""
-          : respondida
-            ? t("decision.yaRespondiste", { opcion: opcion(elegida), href: `#${liPaso?.id ?? "clase"}`, n: numero })
-            : elegida === NO_SE
-              ? t("decision.elegisteNoSe", { n: numero })
-              : t("decision.elegiste", { opcion: opcion(elegida), n: numero });
+      if (elegida === undefined) estadoTexto.replaceChildren();
+      else mostrarDecision(estadoTexto, respondida ? "decision.yaRespondiste" : elegida === NO_SE ? "decision.elegisteNoSe" : "decision.elegiste", elegida);
       // En el chequeo, junto a la devolución de esa pregunta: qué había elegido antes de leer.
       // Dice si lo elegido antes era la correcta: coincidir con la respuesta de después no es acertar.
       const q = raiz.querySelector<HTMLElement>(`.gufa-pregunta[data-pregunta="${CSS.escape(pregunta)}"]`);
       const antes = q?.querySelector<HTMLElement>(".gufa-antes");
       if (q && antes) {
         antes.hidden = elegida === undefined;
-        if (elegida !== undefined) antes.innerHTML = t(`decision.${comparar(elegida, estado.autoev[pregunta]?.respuesta, q.dataset.correcta!)}`, { opcion: opcion(elegida) });
+        if (elegida !== undefined) mostrarDecision(antes, `decision.${comparar(elegida, estado.autoev[pregunta]?.respuesta, q.dataset.correcta!)}`, elegida);
       }
     };
     for (const r of radios)

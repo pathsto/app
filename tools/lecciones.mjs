@@ -48,7 +48,7 @@ export function revisarInicio(curso) {
   }
 }
 
-/** Las de un grupo de elección tienen su propia página, <unidad>/<NN>/ (site/src/lib/capsulas.ts, urlParte). */
+/** Las de un grupo de elección tienen su propia página, <unidad>/<NN>/ (internal/modelo/cursos.go, URLParte). */
 const aparte = (curso, { id, nn }) => !!curso.unidades.find((u) => u.id === id)?.capsulas.find((c) => c.numero === Number(nn))?.grupo;
 
 /** El enlace de una lección a otra, desde la página en la que está. */

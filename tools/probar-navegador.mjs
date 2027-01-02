@@ -2539,7 +2539,7 @@ async function probarMiAvanceSinSalto() {
 }
 
 /**
- * Las soluciones (de la práctica con entrega y del error plantado) van cada una en su propia página (site/src/lib/soluciones.ts).
+ * Las soluciones (de la práctica con entrega y del error plantado) van cada una en su propia página (internal/sitio/clase_solucion.go).
  * - Cada una existe como archivo, con la solución adentro, y la clase deja el enlace (también sin JS) y ninguna en línea.
  * - En cada clase con soluciones, con esos pasos hechos, cada una se ve con su texto y sin el aviso de que no llegó.
  * - En una, entregar con la señal cortada muestra la solución igual: el navegador ya la había traído, oculta.

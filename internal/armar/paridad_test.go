@@ -29,7 +29,10 @@ func TestActivosEjemplo(t *testing.T) {
 	t.Setenv("ATAJOS", "tools/fixtures/atajo-lecciones")
 	t.Setenv("CAPSULAS", "tools/ejemplo-capsulas")
 	dir := filepath.Join(t.TempDir(), "dist")
-	a, e := Armar(t.Context(), raiz, dir, []string{"", "en/", "404.html", "materias/contar/01/", "ejemplo/solucion/1/"})
+	t.Chdir(raiz)
+	a, e := ConPaginas(t.Context(), dir, func(*Fuentes, Activos, string) ([]string, error) {
+		return []string{"", "en/", "404.html", "materias/contar/01/", "ejemplo/solucion/1/"}, nil
+	})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -57,7 +60,7 @@ func TestActivosEjemplo(t *testing.T) {
 		t.Errorf("%d módulos, %d CSS", modulos, css)
 	}
 	urlFuente := a.Cliente["fuentes/commissioner.woff2"].URL
-	if !strings.HasPrefix(urlFuente, "/_astro/commissioner-") || !bytes.Equal(leer(t, raiz, "site/src/fuentes/commissioner.woff2"), leer(t, dir, urlFuente)) {
+	if !strings.HasPrefix(urlFuente, "/_astro/commissioner-") || !bytes.Equal(leer(t, ".", "site/src/fuentes/commissioner.woff2"), leer(t, dir, urlFuente)) {
 		t.Error("fuente diferente")
 	}
 	for _, p := range []string{"lib/clase.ts", "lib/voz.ts", "lib/llevar-pagina.ts", "lib/foro-cliente.ts"} {

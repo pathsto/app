@@ -19,50 +19,24 @@ type lecturas struct {
 	textos     *textos.Catalogo
 	wiki       map[string]md.EntradaWikipedia
 	documentos map[string]*contenido.Documento
-	medios     *armar.Medios
+	motor      *md.Motor
 }
 
-func cargar() (*lecturas, error) {
-	c, e := contenido.Configuracion()
-	if e != nil {
-		return nil, e
-	}
-	s, e := c.Entorno().Cargar("es")
-	if e != nil {
-		return nil, e
-	}
-	l := &lecturas{documentos: map[string]*contenido.Documento{}}
+func cargar(f *armar.Fuentes) (*lecturas, error) {
+	s := f.Sitio
+	l := &lecturas{documentos: map[string]*contenido.Documento{}, textos: f.Textos, motor: f.Datos.PorIdioma[f.Datos.Idiomas[0]].Motor}
+	var e error
 	for _, p := range append(s.Caminos, s.Bases...) {
 		for ruta, d := range p.Documentos {
-			if strings.HasSuffix(ruta, ".md") {
-				nombre, e := filepath.Abs(filepath.Join(p.Dir, ruta))
-				if e != nil {
-					return nil, e
-				}
-				l.documentos[nombre] = d
+			nombre, e := filepath.Abs(filepath.Join(p.Dir, ruta))
+			if e != nil {
+				return nil, e
 			}
+			l.documentos[nombre] = d
 		}
-	}
-	l.textos, e = textos.Cargar("site/src/textos")
-	if e != nil {
-		return nil, e
 	}
 	l.wiki, e = md.LeerCacheWikipedia(os.Getenv("WIKIPEDIA_CACHE"))
 	return l, e
-}
-
-type lote map[armar.Medio]string
-
-func formula(t string, b bool) armar.Medio {
-	modo := "linea"
-	if b {
-		modo = "bloque"
-	}
-	return armar.Medio{Fuente: t, Modo: modo}
-}
-func (l lote) Formula(t string, b bool) (string, error) { return l[formula(t, b)], nil }
-func (l lote) Diagrama(t string) (string, error) {
-	return l[armar.Medio{Fuente: t, Modo: "diagrama"}], nil
 }
 
 var cabecera = regexp.MustCompile("(?s)^---\n.*?\n---\n?")
@@ -79,31 +53,8 @@ func (l *lecturas) documento(x map[string]any, idioma string) (string, error) {
 	if idioma == "en" {
 		b = d.Ingles
 	}
-	src := cabecera.ReplaceAllString(strings.ReplaceAll(string(b), "\r\n", "\n"), "")
-	var pedidos []armar.Medio
-	if strings.Contains(src, "$") || strings.Contains(src, "mermaid") {
-		medios := md.ExtraerMedios(src)
-		for _, f := range medios.Formulas {
-			pedidos = append(pedidos, formula(f.Tex, f.Aparte))
-		}
-		for _, d := range medios.Diagramas {
-			pedidos = append(pedidos, armar.Medio{Fuente: d.Fuente, Modo: "diagrama"})
-		}
-	}
-	html := ""
-	if len(pedidos) > 0 {
-		resultados, e := l.medios.Render(pedidos)
-		if e != nil {
-			return "", e
-		}
-		cache := lote{}
-		for i, x := range pedidos {
-			cache[x] = resultados[i]
-		}
-		html = md.Nuevo(cache).HTML(src, op)
-	} else {
-		html = md.HTML(src, op)
-	}
+	src := fuenteMD(b)
+	html := l.motor.HTML(src, op)
 	if strings.Contains(html, "wikipedia.org/wiki/") {
 		html = normalizarFicha(html)
 	}
@@ -155,4 +106,8 @@ func normalizarFicha(s string) string {
 		}
 	}
 	return b.String()
+}
+
+func fuenteMD(b []byte) string {
+	return cabecera.ReplaceAllString(strings.ReplaceAll(string(b), "\r\n", "\n"), "")
 }

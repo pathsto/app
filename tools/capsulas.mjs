@@ -1,7 +1,7 @@
 // Cursos en cápsulas: un repo con capsulas.json (el plan: unidades y cápsulas en orden), INICIO.md, recursos.json y una
 // carpeta por cápsula en unidades/<NN>-<unidad>/<NN>-<nombre>/ con capsula.json (título, fuentes y preguntas) y texto.md
 // (la idea, en 2 o 3 minutos de lectura). El formato y qué controla el validador: docs/capsulas.md.
-// Lo usan el validador (validarCapsulas), el comando traducir (por tools/idiomas.mjs) y el sitio (site/src/lib/capsulas.ts).
+// Lo usan el validador (validarCapsulas), el comando traducir (por tools/idiomas.mjs) y el sitio (internal/modelo/cursos.go).
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { aplicar, extraer, frontmatter, idiomasDe, rutaTraduccion } from "./idiomas.mjs";

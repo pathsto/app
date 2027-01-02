@@ -8,8 +8,8 @@ El sitio usa plantillas propias de Go, sin Starlight, con el estilo «Taller»: 
 |---|---|
 | La plantilla de todas las páginas: cabeza, encabezado, navegación del camino, título, anterior y siguiente, pie | `internal/sitio/plantillas/Pagina.html` |
 | Encabezado: marca, Explorar, Mi avance y los otros idiomas; dónde estás lo dicen las migas, no la cabecera. Una línea en compu; en celu, dos prolijas | `internal/sitio/plantillas/Encabezado.html` |
-| Navegación del camino: dónde estás y, plegadas, las otras páginas del tramo (o los tramos del camino) | `internal/sitio/plantillas/Navegacion.html`, con `site/src/lib/barra.ts` |
-| Barra de contenidos de una clase o un desafío: solo su tramo | `internal/sitio/plantillas/Contenidos.html`, con `contenidosDePagina` en `site/src/lib/barra.ts` y `site/src/lib/contenidos-cliente.ts` |
+| Navegación del camino: dónde estás y, plegadas, las otras páginas del tramo (o los tramos del camino) | `internal/sitio/plantillas/Navegacion.html`, con `internal/sitio/marco_barra.go` |
+| Barra de contenidos de una clase o un desafío: solo su tramo | `internal/sitio/plantillas/Contenidos.html`, con el índice de `internal/sitio/marco_barra.go` y `site/src/lib/contenidos-cliente.ts` |
 | Pie: en la portada, qué es Paths To, las páginas sueltas, el listado de repos y las licencias; en el resto, la versión sobria: licencias, un único enlace contextual a GitHub («Ver o proponer mejora de esta página») y el tema | `internal/sitio/plantillas/Pie.html` |
 | Tokens (color, letra, espacio) y componentes que se repiten | `site/src/styles/taller.css` |
 | Componentes de la clase, los desafíos y la evaluación | `site/src/styles/gufa.css`, `site/src/styles/lectura.css` |

@@ -141,7 +141,11 @@ func version(dir string, exigirClones bool) error {
 		return e
 	}
 	repos := map[string]string{}
-	for _, r := range c.Entorno().Todos() {
+	c, e = c.Entorno()
+	if e != nil {
+		return e
+	}
+	for _, r := range c.Todos() {
 		if r.Repo == "" {
 			continue
 		}

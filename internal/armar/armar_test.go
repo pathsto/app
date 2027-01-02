@@ -92,7 +92,7 @@ func TestTrozosCompartidos(t *testing.T) {
 	otro := l
 	otro.Idioma = "en"
 	otro.Prefijo = "en"
-	if e := a.materializar(raiz, dir, Catalogos{Planes: []byte("{}"), Lenguas: []Lengua{l, otro}}, nil); e != nil {
+	if e := a.escribirAvance(dir, Catalogos{Lenguas: []Lengua{l, otro}}); e != nil {
 		t.Fatal(e)
 	}
 	archivos, e := os.ReadDir(filepath.Join(dir, "medios/avance"))

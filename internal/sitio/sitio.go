@@ -77,17 +77,13 @@ func Armar(ctx context.Context, destino string) (int, error) {
 	if e := os.MkdirAll(filepath.Dir(destino), 0755); e != nil {
 		return 0, e
 	}
-	l, e := cargar()
-	if e != nil {
-		return 0, e
-	}
 	n := 0
-	_, e = armar.ConPaginas(ctx, ".", destino, func(m *armar.Medios, a armar.Activos, dir string) ([]string, error) {
-		l.medios = m
-		var lista []parametros
-		if e := m.Parametros(&lista); e != nil {
+	_, e = armar.ConPaginas(ctx, destino, func(f *armar.Fuentes, a armar.Activos, dir string) ([]string, error) {
+		l, e := cargar(f)
+		if e != nil {
 			return nil, e
 		}
+		lista, entradas := entradas(&f.Datos)
 		paginas, e := rutas(lista, a.Redirecciones)
 		if e != nil {
 			return nil, e
@@ -96,7 +92,15 @@ func Armar(ctx context.Context, destino string) (int, error) {
 		if e = g.preparar(dir); e != nil {
 			return nil, e
 		}
-		if e = g.generar(ctx, dir, paginas, m.Valores); e != nil {
+		if e = g.generar(ctx, dir, paginas, func(j int) (any, error) {
+			x := entradas[j]
+			ruta := paginas[j]
+			if ruta == "/404.html" {
+				ruta = "/404/"
+			}
+			c := contexto{&g, &f.Datos, x.idioma, ruta}
+			return c.producir(x)
+		}); e != nil {
 			return nil, e
 		}
 		for de, a := range a.Redirecciones {
@@ -117,63 +121,47 @@ func Armar(ctx context.Context, destino string) (int, error) {
 	return n, e
 }
 
-func (g *generador) generar(ctx context.Context, dir string, rutas []string, valores func(any, any) error) error {
-	if e := context.Cause(ctx); e != nil {
-		return e
-	}
-	acerca := map[string]any{}
-	for _, i := range g.textos.Idiomas() {
-		d, _ := g.textos.Acerca(i)
-		acerca[i] = map[string]string{"title": d.Titulo, "description": d.Descripcion, "body": acercaHTML(d.Cuerpo)}
-	}
-	type trabajo struct {
-		ruta  string
-		vista any
-	}
+func (c *contexto) producir(x entrada) (v M, err error) {
+	defer func() {
+		if fallo := recover(); fallo != nil {
+			err = fmt.Errorf("datos de página: %v", fallo)
+		}
+	}()
+	return x.producir(c, x.propiedades), nil
+}
+
+func (g *generador) generar(ctx context.Context, dir string, rutas []string, producir func(int) (any, error)) error {
 	ctx, cancelar := context.WithCancelCause(ctx)
 	defer cancelar(nil)
-	cola := make(chan trabajo, 32)
+	cola := make(chan int, 32)
 	var wg sync.WaitGroup
-	for range runtime.GOMAXPROCS(0) {
+	for range min(runtime.GOMAXPROCS(0), len(rutas)) {
 		wg.Go(func() {
-			for t := range cola {
+			for j := range cola {
 				if ctx.Err() != nil {
 					return
 				}
-				b, e := g.pagina(t.vista)
+				v, e := producir(j)
 				if e == nil {
-					e = armar.Escribir(dir, archivo(t.ruta), b)
+					var b []byte
+					b, e = g.pagina(v)
+					if e == nil {
+						e = armar.Escribir(dir, archivo(rutas[j]), b)
+					}
 				}
 				if e != nil {
-					cancelar(fmt.Errorf("%s: %w", t.ruta, e))
+					cancelar(fmt.Errorf("%s: %w", rutas[j], e))
 					return
 				}
 			}
 		})
 	}
-	const lote = 32
-lotes:
-	for i := 0; i < len(rutas); i += lote {
-		if ctx.Err() != nil {
-			break
-		}
-		rs := rutas[i:min(i+lote, len(rutas))]
-		pedido := map[string]any{"rutas": rs, "inicio": i, "acerca": acerca, "fuente": g.activos.Cliente["fuentes/commissioner.woff2"].URL, "hoja": g.activos.Cliente["styles/comparacion.css"].URL}
-		var vistas []any
-		if e := valores(pedido, &vistas); e != nil {
-			cancelar(e)
-			break
-		}
-		if len(vistas) != len(rs) {
-			cancelar(fmt.Errorf("lote incompleto"))
-			break
-		}
-		for j, v := range vistas {
-			select {
-			case cola <- trabajo{rs[j], v}:
-			case <-ctx.Done():
-				break lotes
-			}
+enviar:
+	for j := range rutas {
+		select {
+		case cola <- j:
+		case <-ctx.Done():
+			break enviar
 		}
 	}
 	close(cola)

@@ -8,7 +8,7 @@ La búsqueda usa [Pagefind](https://pagefind.app/) (MIT, versión fija en `site/
 
 | Pieza | Archivo |
 |---|---|
-| Qué se indexa: los registros, leídos con los mismos lectores que las páginas | `site/src/lib/explorar.ts` |
+| Qué se indexa: los registros, leídos con los mismos lectores que las páginas | `internal/modelo/explorar.go` |
 | La forma de un registro, la búsqueda en la dirección y las palabras que se buscan | `site/src/lib/explorar-registro.ts` |
 | Los archivos del índice, en `/medios/pagefind/` | `internal/armar/endpoints.go` |
 | Qué parte del texto entra: sin fuentes ni plantilla | `site/src/lib/explorar-texto.ts` |

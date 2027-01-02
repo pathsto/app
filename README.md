@@ -21,7 +21,7 @@ Es una prueba de concepto: lo mínimo para estudiar una clase con el progreso gu
 | Índice de cada repo de contenido: el árbol del camino o la base, con el que el sitio arma la barra, los mapas y la portada ([docs/indice.md](docs/indice.md)) | `tools/indice.mjs`, `schemas/indice.schema.json` | Node |
 | Reparto del recorrido de navegador en el CI y control de que no falte ninguna prueba ([docs/ci.md](docs/ci.md)) | `tools/partes.mjs` | Node |
 | Peso de cada página del sitio armado y tope que controla el CI ([docs/peso.md](docs/peso.md)) | `internal/peso` | Go |
-| Explorar: buscar en todo el material por tema o por lo que se quiere poder hacer, con un índice estático de Pagefind armado con el sitio ([docs/explorar.md](docs/explorar.md)) | `internal/sitio/plantillas/explorar.html`, `site/src/lib/explorar.ts` | Go, Pagefind |
+| Explorar: buscar en todo el material por tema o por lo que se quiere poder hacer, con un índice estático de Pagefind armado con el sitio ([docs/explorar.md](docs/explorar.md)) | `internal/sitio/plantillas/explorar.html`, `internal/modelo/explorar.go` | Go, Pagefind |
 | Idiomas: huellas de las traducciones y qué falta traducir | `tools/idiomas.mjs`, `tools/traducir.mjs` | Node |
 | Imágenes, fórmulas y diagramas de los Markdown: lo que controla el validador y cómo los arma el sitio | `tools/medios.mjs` | marked, KaTeX, beautiful-mermaid, sharp |
 | Palabras clave con su resumen de Wikipedia, traído al validar y guardado en el repo | `tools/wikipedia.mjs`, `site/wikipedia.json` | Node, API REST de Wikipedia |
@@ -112,7 +112,7 @@ Las direcciones de antes redirigen solas: `/<camino>/materias/<tramo>/…` (y `/
 
 Los textos del sitio que no son de ningún camino (la portada, los títulos del inicio de cada camino, la barra lateral) están en `site/src/textos/es.json` y `en.json`; sumar un idioma a la interfaz es sumar su archivo.
 
-La navegación de cada página (las migas y «En este tramo» arriba) muestra solo lo suyo: en un tramo, una clase o un desafío, el camino y el tramo actual; en la presentación y el mapa de un camino, sus tramos en el orden del camino, numerados. El árbol completo, con las clases de cada tramo, está en la página del camino. Mi avance y Cómo funciona van sin barra. La arma `site/src/lib/barra.ts` con el índice del camino ([docs/indice.md](docs/indice.md)).
+La navegación de cada página (las migas y «En este tramo» arriba) muestra solo lo suyo: en un tramo, una clase o un desafío, el camino y el tramo actual; en la presentación y el mapa de un camino, sus tramos en el orden del camino, numerados. El árbol completo, con las clases de cada tramo, está en la página del camino. Mi avance y Cómo funciona van sin barra. La arma `internal/sitio/marco_barra.go` con el índice del camino ([docs/indice.md](docs/indice.md)).
 
 En una clase o un desafío, en lugar de «En este tramo» va la barra de contenidos del tramo: sus clases en orden, la actual con sus pasos (cada uno lleva a su pantalla, `#paso-<id>`), las hechas marcadas con el avance guardado en el navegador, sus desafíos y su evaluación, y un enlace para volver al tramo. Nada de otros tramos ni del camino. Desde 1280 px es una columna angosta a la izquierda que se puede esconder (el navegador lo recuerda en `gufa:contenidos`) y la lectura conserva su ancho; más angosto, un panel que abre el botón «Contenidos». Cómo se ve: [docs/diseno.md](docs/diseno.md).
 
@@ -229,7 +229,7 @@ El sitio va en Cloudflare, en `https://pathsto.org`: un Worker (`wrangler.toml`,
 
 ## Del nombre de antes
 
-El nombre visible es «Paths To» en todo el sitio, en castellano y en inglés (encabezado, pie, título de cada pestaña, Cómo funciona). Sale de `site/src/lib/marca.ts`. La app y los repos de contenido están en `pathsto/`. GitHub redirige las direcciones viejas, pero nada de la app depende de eso: `caminos.json` nombra los repos nuevos y lleva los viejos en `antes`.
+El nombre visible es «Paths To» en todo el sitio, en castellano y en inglés (encabezado, pie, título de cada pestaña, Cómo funciona). Sale de `internal/sitio/marco.go`. La app y los repos de contenido están en `pathsto/`. GitHub redirige las direcciones viejas, pero nada de la app depende de eso: `caminos.json` nombra los repos nuevos y lleva los viejos en `antes`.
 
 Lo que no cambió, a propósito, para no perder nada de nadie:
 

@@ -49,10 +49,11 @@ type entrada struct {
 
 // T traduce claves del sitio en un idioma con interpolación, plurales y términos.
 type T struct {
-	Idioma   string
-	terminos map[string]string
-	propio   map[string]entrada
-	otro     map[string]entrada
+	lecciones bool
+	Idioma    string
+	terminos  map[string]string
+	propio    map[string]entrada
+	otro      map[string]entrada
 }
 
 func esObjetoPlural(m map[string]any) bool {
@@ -360,6 +361,9 @@ func (t *T) Hay(clave string) bool {
 
 // Texto resuelve una clave con interpolación y plurales, devolviendo error si falta o es una lista.
 func (t *T) Texto(clave string, vars ...Vars) (string, error) {
+	if t.lecciones && t.Hay("lecciones."+clave) {
+		clave = "lecciones." + clave
+	}
 	e, err := t.buscar(clave)
 	if err != nil {
 		return "", err
@@ -515,3 +519,6 @@ func usaEEnEspanol(s string) bool {
 	}
 	return false
 }
+
+// ConLecciones prioriza el vocabulario del atajo sin modificar el traductor común.
+func (t T) ConLecciones() *T { t.lecciones = true; return &t }

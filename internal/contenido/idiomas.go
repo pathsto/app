@@ -138,6 +138,16 @@ func proyectar(campos []campo, o, t objeto) []byte {
 	return []byte("{" + strings.Join(pares, ",") + "}")
 }
 
+// AplicarTraduccion actualiza sólo los textos declarados del documento.
+// Los bancos de preguntas pueden tener nombres elegidos por el autor.
+func AplicarTraduccion(tipo string, original, traduccion map[string]any) {
+	campos, ok := formas[tipo]
+	if !ok {
+		campos = formas["autoevaluacion"]
+	}
+	proyectar(campos, original, traduccion)
+}
+
 func (d *Documento) traducir(idioma string) ([]byte, error) {
 	var o, t objeto
 	if e := json.Unmarshal(d.Original, &o); e != nil {

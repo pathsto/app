@@ -8,9 +8,20 @@ export interface Seccion {
 }
 
 const entidades: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", nbsp: " " };
+// Extrae el texto para comparar o rotular; no es un saneador de HTML.
+export function sinEtiquetas(html: string): string {
+  let texto = "";
+  let etiqueta = false;
+  for (const caracter of html) {
+    if (caracter === "<") etiqueta = true;
+    else if (caracter === ">") etiqueta = false;
+    else if (!etiqueta) texto += caracter;
+  }
+  return texto;
+}
+
 const textoPlano = (html: string) =>
-  html
-    .replace(/<[^>]+>/g, "")
+  sinEtiquetas(html)
     .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, e) => entidades[e])
     .trim();
 

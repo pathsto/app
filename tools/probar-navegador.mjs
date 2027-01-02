@@ -669,6 +669,29 @@ async function probarPantallas(page) {
  */
 async function probarTodoAntesDePensar(ruta) {
   const contexto = await navegador.newContext();
+  // La voz del sistema, de mentira: una voz siempre disponible y un speak que guarda lo que le llega y encadena los
+  // onend, para inspeccionar la cola real que «Escuchar» manda a speechSynthesis.speak.
+  await contexto.addInitScript(() => {
+    window.__frases = [];
+    // La voz ficticia no es una SpeechSynthesisVoice: el setter de voice se anula en la clase del enunciado.
+    const Real = window.SpeechSynthesisUtterance;
+    window.SpeechSynthesisUtterance = class extends Real {
+      set voice(v) {}
+    };
+    const proto = Object.getPrototypeOf(window.speechSynthesis);
+    proto.speak = function (u) {
+      window.__frases.push(String(u.text ?? u));
+      setTimeout(() => u.onend && u.onend(), 0);
+    };
+    proto.cancel = () => {};
+    proto.resume = () => {};
+    proto.getVoices = () => [{ voiceURI: "voz-ficticia", lang: document.documentElement.lang || "es", name: "Voz ficticia", localService: true }];
+    // El botón se descubre cuando «cambian las voces»: con la voz ficticia, ya está.
+    proto.addEventListener = function (tipo, fn) { if (tipo === "voiceschanged") setTimeout(fn, 0); };
+    // La lectura en voz alta recorre la clase siguiendo el fragmento: sin scroll real, que la prueba no lo necesita.
+    window.scrollBy = () => {};
+    window.Element.prototype.scrollIntoView = () => {};
+  });
   try {
     await contexto.route("**/*", (r) => {
       const url = new URL(r.request().url());
@@ -719,6 +742,7 @@ async function probarTodoAntesDePensar(ruta) {
       const paso = d.locator("xpath=ancestor::*[contains(@class,'gufa-paso')][1]");
       assert.ok((await paso.locator(".gufa-recurso a[href]").count()) > 0, "la alternativa tapó el enlace del recurso");
       assert.ok((await paso.locator(".gufa-nota").first().isVisible()), "la alternativa tapó la atribución");
+      assert.ok((await paso.locator(".gufa-video-marco, .gufa-video").count()) > 0, "la alternativa tapó el reproductor del video");
       await d.locator("summary").click();
       assert.ok(await d.evaluate((x) => x.open), "la alternativa del video no se abre al tocarla");
       assert.ok(await d.locator(".gufa-md").isVisible(), "la alternativa del video no se ve al abrirla");
@@ -726,7 +750,7 @@ async function probarTodoAntesDePensar(ruta) {
     // La cola de voz lee solo lectura: cada pregunta de los chequeos, cada consigna de la autoevaluación y cada
     // alternativa del video queda bajo el EXCLUIR con que voz.ts arma la cola (mismo selector: si voz.ts lo cambia,
     // esto falla). Y la cola no queda vacía: la consigna de la previa sí se lee.
-    const EXCLUIR_VOZ = ".gufa-decision, .gufa-pregunta, .gufa-preguntas, .gufa-autoev-nota, [data-tipo=autoevaluacion] .gufa-nota, .gufa-solucion, .gufa-devolucion, details, textarea, button, input, select, nav, .gufa-progreso, .gufa-escuchar, .gufa-paso-lado, script, style";
+    const EXCLUIR_VOZ = ".gufa-decision, .gufa-pregunta, .gufa-preguntas, .gufa-autoev-nota, [data-tipo=autoevaluacion], .gufa-solucion, .gufa-devolucion, details, textarea, button, input, select, nav, .gufa-progreso, .gufa-escuchar, .gufa-paso-lado, script, style";
     const cubierto = await page.evaluate((EXCLUIR) => {
       const bajo = (el) => el.matches(EXCLUIR) || !!el.closest(EXCLUIR);
       const targets = [
@@ -736,19 +760,57 @@ async function probarTodoAntesDePensar(ruta) {
     }, EXCLUIR_VOZ);
     assert.ok(cubierto, "la cola de voz leería chequeos, consignas o la alternativa del video");
     const previa = await page.locator('.gufa-paso[data-tipo="pregunta_previa"] .gufa-consigna').textContent();
+    // La misma caminata con que voz.ts arma la cola: bloques de texto más internos, fuera del EXCLUIR y sin lo que
+    // se lee aparte (fórmulas, popovers).
     const lee = await page.evaluate((EXCLUIR) => {
       const plano = (t) => t.replace(/[^\p{L}\p{N}]/gu, "");
+      const BLOQUES = "h1, h2, h3, h4, p, li, td, th, figcaption, dt, dd";
       const partes = [];
+      // Como tramos() de voz.ts: el EXCLUIR solo decide qué bloques entran (con closest); adentro de un bloque se
+      // lee todo el texto (también el de un botón, como la palabra clave de Wikipedia), salvo fórmulas y popovers.
       const recorrer = (n) => {
-        if (n.nodeType === 3) { const t = plano(n.textContent); if (t) partes.push(t); return; }
+        if (n.nodeType === 3) {
+          if (n.parentElement?.closest(".katex-html, annotation, [popover], .gufa-ampliar")) return;
+          const t = plano(n.textContent);
+          if (t) partes.push(t);
+          return;
+        }
         if (n.nodeType !== 1) return;
-        if (n.matches(EXCLUIR)) return;
         for (const h of n.childNodes) recorrer(h);
       };
-      recorrer(document.querySelector(".gufa-pasos-todo"));
+      const articulo = document.querySelector(".gufa-pasos-todo");
+      for (const el of articulo.querySelectorAll(BLOQUES)) {
+        if (el.querySelector(BLOQUES)) continue;
+        if (el.closest(EXCLUIR) || el.closest("pre, .gufa-sin-traducir, .gufa-ampliar")) continue;
+        recorrer(el);
+      }
       return partes.join("");
     }, EXCLUIR_VOZ);
     assert.ok(lee.includes(previa.replace(/[^\p{L}\p{N}]/gu, "").slice(0, 40)), "la cola de voz no lee la consigna de la previa");
+    // La cola real: «Escuchar» habla por speechSynthesis; nada de chequeos ni autoevaluación (rótulo, título ni
+    // consignas), ni soluciones, ni la alternativa del video entran, en ningún idioma. La consigna de la previa sí.
+    await page.locator("#escuchar").waitFor({ state: "visible", timeout: 5000 });
+    await page.locator("#escuchar").click();
+    await page.waitForFunction(() => document.querySelector("#escuchar")?.getAttribute("aria-pressed") === "false", null, { timeout: 15_000 });
+    const cola = ((await page.evaluate(() => window.__frases)) ?? []).join(" ").replace(/[^\p{L}\p{N}]/gu, "");
+    assert.ok(cola.length > 100, "la cola de voz quedó vacía");
+    // Lo hablado es exactamente la caminata de lectura: si voz.ts deja de excluir algo (un desvío del EXCLUIR
+    // espejado arriba), la cola tiene de más y esto falla.
+    assert.equal(cola, lee, "la cola de voz no es solo la lectura (o el EXCLUIR de voz.ts y el de la prueba se desviaron)");
+    // Y los textos que solo existen en las secciones excluidas no aparecen: el rótulo, el título y la consigna de
+    // cada autoevaluación, y la alternativa escrita del video. (Los enunciados no se chequean por texto: la clase
+    // puede citar el mismo caso en la lectura; su exclusión la cubre la igualdad de arriba y el contrato.)
+    const prohibidos = await page.evaluate(() => {
+      const plano = (t) => t.replace(/[^\p{L}\p{N}]/gu, "");
+      const pedazos = [];
+      for (const p of document.querySelectorAll('.gufa-paso[data-tipo="autoevaluacion"]')) {
+        for (const el of p.querySelectorAll(".gufa-paso-k, .gufa-paso-titulo, .gufa-autoev-nota")) pedazos.push(plano(el.textContent).slice(0, 30));
+      }
+      for (const el of document.querySelectorAll("details.gufa-video-alternativa .gufa-md")) pedazos.push(plano(el.textContent).slice(0, 30));
+      return pedazos.filter((x) => x.length >= 10);
+    });
+    for (const t of prohibidos) assert.ok(!cola.includes(t), `«Escuchar» dice lo que no es lectura: …${t.slice(0, 30)}…`);
+    assert.ok(cola.includes(previa.replace(/[^\p{L}\p{N}]/gu, "").slice(0, 40)), "«Escuchar» no leyó la consigna de la previa");
     // La consigna de los chequeos, arriba del primero.
     if (await page.locator(".gufa-autoev-nota").count()) assert.match(await page.locator(".gufa-autoev-nota").first().textContent(), new RegExp(textos.autoev.consigna.slice(0, 20)), "la consigna del chequeo no está");
     console.log(`ok ${ruta}: lectura seguida, soluciones esperan el intento y las devoluciones, responder`);

@@ -55,10 +55,10 @@
     {
       "id": "articulo",
       "tipo": "recurso",
-      "titulo": "Un recurso",
-      "ref": "articulo-ficticio",
-      "para_que": "Probar cómo se muestra la ficha de un recurso.",
-      "transcripcion": "Alternativa escrita ficticia del recurso: un párrafo corto que nadie debe escuchar en voz alta."
+      "titulo": "Un video",
+      "ref": "video-ficticio",
+      "para_que": "Probar cómo se muestra un recurso de video con su alternativa escrita.",
+      "transcripcion": "Transcripción ficticia del video: un párrafo corto en español que nadie debe escuchar en voz alta."
     },
     {
       "id": "contar",

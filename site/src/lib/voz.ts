@@ -83,7 +83,7 @@ const BLOQUES = "h1, h2, h3, h4, p, li, td, th, figcaption, dt, dd";
 // Lo que no es lectura: los chequeos completos (las preguntas con su devolución y sus consignas), las soluciones
 // (abiertas o cerradas), lo plegado (la pista, la alternativa escrita de un video), la decisión antes de leer, los
 // controles y la navegación.
-const EXCLUIR = ".gufa-decision, .gufa-pregunta, .gufa-preguntas, .gufa-autoev-nota, [data-tipo=autoevaluacion] .gufa-nota, .gufa-solucion, .gufa-devolucion, details, textarea, button, input, select, nav, .gufa-progreso, .gufa-escuchar, .gufa-paso-lado, script, style";
+const EXCLUIR = ".gufa-decision, .gufa-pregunta, .gufa-preguntas, .gufa-autoev-nota, [data-tipo=autoevaluacion], .gufa-solucion, .gufa-devolucion, details, textarea, button, input, select, nav, .gufa-progreso, .gufa-escuchar, .gufa-paso-lado, script, style";
 
 function tramos(articulo: HTMLElement): Tramo[] {
   // Los elementos de texto más internos: un li con párrafos adentro se lee por sus párrafos.

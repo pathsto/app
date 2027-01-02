@@ -1,22 +1,55 @@
 {
-  "original": "3a5ee44a18bb",
+  "original": "f213e21c935a",
   "titulo": "Counting lines: an example class",
-  "objetivos": ["Count the lines of a file and show how you checked it"],
-  "saber_antes": ["Open a terminal and show a file with cat"],
-  "entender": ["What wc -l counts and why a file without a final newline gives one line less"],
-  "construir": { "que": "A command that counts the lines of a long file", "comprobar": "Compare with grep -c '' (it counts lines, not newlines) on a file whose last line has no final newline: a command that only counts newlines gives one less" },
+  "objetivos": [
+    "Count the lines of a file and show how you checked it"
+  ],
+  "saber_antes": [
+    "Open a terminal and show a file with cat"
+  ],
+  "entender": [
+    "What wc -l counts and why a file without a final newline gives one line less"
+  ],
+  "construir": {
+    "que": "A command that counts the lines of a long file",
+    "comprobar": "Compare with grep -c '' (it counts lines, not newlines) on a file whose last line has no final newline: a command that only counts newlines gives one less"
+  },
   "bibliografia": {
-    "articulo-ficticio": { "para_que": "The reading comes from here: how a line is counted and what happens with the last one." },
-    "manual-ficticio": { "para_que": "The options of the tool the practice uses, to look up while you do it." },
-    "video-ficticio": { "para_que": "For after the class: it shows how to count words and bytes, which the class doesn't cover." }
+    "articulo-ficticio": {
+      "para_que": "The reading comes from here: how a line is counted and what happens with the last one."
+    },
+    "manual-ficticio": {
+      "para_que": "The options of the tool the practice uses, to look up while you do it."
+    },
+    "video-ficticio": {
+      "para_que": "For after the class: it shows how to count words and bytes, which the class doesn't cover."
+    }
   },
   "pasos": {
-    "previa": { "titulo": "Before reading", "texto": "How would you count the lines of a very long file?" },
-    "lectura": { "titulo": "Reading" },
-    "articulo": { "titulo": "A resource", "para_que": "Test how a resource entry is shown." },
-    "contar": { "titulo": "Practice: counting" },
-    "error": { "titulo": "Planted error", "pista": "Count the lines of the example by hand." },
-    "autoevaluacion": { "titulo": "Self-assessment" },
-    "entrega": { "titulo": "Submission" }
+    "previa": {
+      "titulo": "Before reading",
+      "texto": "How would you count the lines of a very long file?"
+    },
+    "lectura": {
+      "titulo": "Reading"
+    },
+    "articulo": {
+      "titulo": "A video",
+      "para_que": "Test how a video resource shows with its written alternative.",
+      "transcripcion": "Fictional video transcript: a short paragraph in English that must not be read aloud."
+    },
+    "contar": {
+      "titulo": "Practice: counting"
+    },
+    "error": {
+      "titulo": "Planted error",
+      "pista": "Count the lines of the example by hand."
+    },
+    "autoevaluacion": {
+      "titulo": "Self-assessment"
+    },
+    "entrega": {
+      "titulo": "Submission"
+    }
   }
 }

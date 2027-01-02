@@ -14,18 +14,19 @@
     {
       "id": "video-ficticio",
       "titulo": "Video ficticio",
-      "url": "https://ejemplo.invalid/video",
+      "url": "https://www.youtube.com/watch?v=ficticio1234",
       "tipo": "video",
       "autor": "Autoría ficticia",
       "licencia": "sin-licencia-abierta",
       "idioma": "es",
       "revisado": null,
-      "por_que": "Ficha inventada que la clase de ejemplo cita en su bibliografía.",
+      "por_que": "Ficha inventada para probar el paso de recurso con video y su alternativa escrita.",
       "minutos": 6,
       "subtitulos": [
         "es",
         "en"
-      ]
+      ],
+      "embebible": true
     },
     {
       "id": "manual-ficticio",

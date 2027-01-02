@@ -3,6 +3,27 @@ import { claveLocal } from "../lib/local";
 import { SUFIJO, apartadas, apartar, elegirRecorrido, enRapido, lugarGuardado, rapidoGuardado, type Lugar, type Seccion } from "../lib/lugar";
 import { cuenta, cuentanEnLaEtapa, enElRapido, seguirEnElPlan, terminado, type ParteDelPlan, type Paso } from "../lib/plan-atajo";
 import { empezada, leerEstado, leida, pendientes, retomar, type EstadoCapsula } from "../lib/capsulas-repaso";
+
+function destinoSeguro(ruta: string): string | null {
+  const segmento = /^[A-Za-z0-9._-]+$/;
+  const u = new URL("/", location.origin);
+  if (ruta.startsWith("#")) {
+    const ancla = ruta.slice(1);
+    if (!segmento.test(ancla)) return null;
+    u.hash = "#" + encodeURIComponent(ancla);
+    return u.hash;
+  }
+
+  const [camino, ancla = ""] = ruta.split("#", 2);
+  const partes = camino.split("/").filter(Boolean);
+  if (!partes.length || !partes.every((p) => segmento.test(p))) return null;
+  if (ancla && !segmento.test(ancla)) return null;
+  u.pathname = "/" + partes.map(encodeURIComponent).join("/") + (camino.endsWith("/") ? "/" : "");
+  if (ancla) u.hash = "#" + encodeURIComponent(ancla);
+  if (u.origin !== location.origin || !u.pathname.startsWith("/") || u.pathname.startsWith("//")) return null;
+  return `${u.pathname}${u.hash}`;
+}
+
 const el = document.querySelector("[data-curso-datos]");
 if (el) {
   const d = JSON.parse(el.textContent ?? "{}") as {
@@ -58,7 +79,8 @@ if (el) {
     const sigue = retomar(d.catalogo, (id) => leidas.has(id));
     const boton = document.querySelector<HTMLAnchorElement>("[data-seguir]");
     if (boton && sigue && !plan) {
-      boton.href = sigue.href;
+      const href = destinoSeguro(sigue.href);
+      if (href) boton.setAttribute("href", href);
       boton.textContent = `${d.seguir.replace("{titulo}", sigue.titulo)} →`;
     } else if (boton && !d.elegir && terminado(d.catalogo, leidas) && !document.querySelector("[data-terminado]")) {
       const p = document.createElement("p");
@@ -95,7 +117,8 @@ if (el) {
       boton.hidden = !paso;
     }
     const aElegir = (p: Paso) => {
-      boton.href = cierre(p)!;
+      const hash = destinoSeguro(cierre(p)!);
+      if (hash) boton.setAttribute("href", hash);
       boton.textContent = `${d.elegir} ↓`;
     };
     if (paso && "elegir" in paso) aElegir(paso);

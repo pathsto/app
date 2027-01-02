@@ -7,12 +7,13 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/pathsto/app/internal/pruebaastro"
 
 	"golang.org/x/net/html"
 )
@@ -65,10 +66,11 @@ func TestEjemplo(t *testing.T) {
 		t.Fatal("KaTeX fuera de contexto")
 	}
 	referencia := filepath.Join(dir, "astro")
-	cmd := exec.CommandContext(t.Context(), "node", "../node_modules/astro/bin/astro.mjs", "build", "--outDir", referencia)
-	cmd.Dir = "site"
-	if b, e := cmd.CombinedOutput(); e != nil {
-		t.Fatalf("%v: %s", e, b)
+	pruebaastro.Armar(t, "site", referencia)
+	compararPagefind(t, referencia, goDist)
+	for _, dist := range []string{referencia, goDist} {
+		verificarTranscripcion(t, dist, "", "Transcripción ficticia del video: un párrafo corto en español que nadie debe escuchar en voz alta.")
+		verificarTranscripcion(t, dist, "en/", "Fictional video transcript: a short paragraph in English that must not be read aloud.")
 	}
 	for _, p := range []string{"_headers", "_redirects", "sitemap.xml"} {
 		ref, e := os.ReadFile(filepath.Join(referencia, p))
@@ -262,5 +264,48 @@ func compararElementos(t *testing.T, ruta string, a, b []byte) {
 	}
 	if len(ref) != len(actual) {
 		t.Errorf("%s: %d nodos, se esperaban %d", ruta, len(actual), len(ref))
+	}
+}
+
+// voz.ts excluye los bloques con un ancestro details. La transcripción
+// debe aparecer una sola vez, dentro de la alternativa cerrada.
+func verificarTranscripcion(t *testing.T, dist, prefijo, texto string) {
+	t.Helper()
+	ruta := filepath.Join(dist, prefijo, "ejemplo/tramos/contar/01/index.html")
+	b, err := os.ReadFile(ruta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := html.Parse(bytes.NewReader(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	encontrados := 0
+	for n := range doc.Descendants() {
+		if n.Type != html.TextNode || !strings.Contains(n.Data, texto) {
+			continue
+		}
+		encontrados += strings.Count(n.Data, texto)
+		var alternativa bool
+		for a := range n.Ancestors() {
+			if a.Data != "details" {
+				continue
+			}
+			for _, attr := range a.Attr {
+				if attr.Key == "open" {
+					t.Errorf("%s: transcripción abierta", ruta)
+				}
+				if attr.Key == "class" && attr.Val == "gufa-video-alternativa" {
+					alternativa = true
+				}
+			}
+			break
+		}
+		if !alternativa {
+			t.Errorf("%s: transcripción fuera de details, no excluida de voz", ruta)
+		}
+	}
+	if encontrados != 1 {
+		t.Errorf("%s: se esperaba una transcripción, hay %d", ruta, encontrados)
 	}
 }

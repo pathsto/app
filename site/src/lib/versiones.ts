@@ -44,10 +44,18 @@ export const versionDeHoy = (r: ReglaEvaluacion | undefined): string | undefined
 const EN_EL_ID = /~v([1-9]\d*)$/;
 export const idConVersion = (id: string, r: ReglaEvaluacion | undefined) => (versionDeHoy(r) ? `${id}~v${versionDeHoy(r)}` : id);
 // Antes de la versión va la huella del texto del caso que se resolvió (huellaDeCaso, en tools/idiomas.mjs), por lo mismo.
-const CONSIGNA_EN_EL_ID = /~c[0-9a-f]{8}(?:~v[1-9]\d*)?$/;
+const CONSIGNA_EN_EL_ID = /~c([0-9a-f]{8})(?:~v[1-9]\d*)?$/;
 export const idConConsigna = (id: string, consigna: string | undefined) => (consigna ? `${id}~c${consigna}` : id);
+const casoMarcado = (r: ReglaEvaluacion | undefined, caso: string) => !!r?.pares.some((p) => p.consigna_incierta?.includes(caso));
 /** Si el texto de ese caso se cambió por otro con el mismo id y el intento no dice cuál se resolvió. No se deduce de la fecha ni de la versión. */
-export const consignaIncierta = (r: ReglaEvaluacion | undefined, i: { id: string; caso: string }): boolean => !!r?.pares.some((p) => p.consigna_incierta?.includes(i.caso)) && !CONSIGNA_EN_EL_ID.test(i.id);
+export const consignaIncierta = (r: ReglaEvaluacion | undefined, i: { id: string; caso: string }): boolean => casoMarcado(r, i.caso) && !CONSIGNA_EN_EL_ID.test(i.id);
+/** Si el texto de ese caso se cambió por otro y el intento dice que es de uno que no es el de hoy. Si la huella no está entera, no se sabe: es consignaIncierta. */
+export const consignaDistinta = (r: ReglaEvaluacion | undefined, i: { id: string; caso: string }): boolean => {
+  const suya = CONSIGNA_EN_EL_ID.exec(i.id)?.[1], hoy = r?.consignas?.[i.caso];
+  return casoMarcado(r, i.caso) && !!suya && !!hoy && suya !== hoy;
+};
+/** Qué avisar de la versión del caso de un intento: la clave de su texto en evaluarte.lista. Es solo un aviso: no cambia nada de lo evaluado. */
+export const avisoDeConsigna = (r: ReglaEvaluacion | undefined, i: { id: string; caso: string }) => (consignaIncierta(r, i) ? "consignaIncierta" : consignaDistinta(r, i) ? "consignaDistinta" : undefined);
 const versionDicha = (i: { id: string }) => EN_EL_ID.exec(i.id)?.[1];
 export const versionDeIntento = (i: { id: string }, p: Posiciones) => versionDicha(i) ?? p.sin_version;
 /** Lo que no dice su versión es de sin_version o de una anterior: desde que el tramo tiene versiones, el sitio la anota siempre. */

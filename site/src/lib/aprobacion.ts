@@ -19,6 +19,8 @@ export interface ReglaEvaluacion {
   verdaderoFalso: boolean;
   /** Los pares de caso y variante. Vacío si no tiene casos. */
   pares: { caso: string; variante: string; consigna_incierta?: string[] }[];
+  /** La huella de hoy de cada caso con consigna_incierta, para saber si un intento es de otra versión (versiones.ts). Falta si no hay ninguno. */
+  consignas?: Record<string, string>;
   /** Los criterios de la lista, con los números de sus casillas (ver estructuraDeLista en tools/casos.mjs). */
   criterios: { logrado: number[]; destacado: number[] }[];
   /** Los criterios esenciales, por su posición en criterios (desde 0). */

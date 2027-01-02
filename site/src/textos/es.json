@@ -756,7 +756,8 @@
         "one": "Queda guardada para que la consultes, hasta que uses «Vaciar la lista», que también la borra. Si hacés un caso nuevo, escribí otra con los datos de ese caso.",
         "other": "Quedan guardadas para que las consultes, hasta que uses «Vaciar la lista», que también las borra. Si hacés un caso nuevo, escribí otras con los datos de ese caso."
       },
-      "consignaIncierta": "Este caso cambió y no quedó registrado qué versión resolviste: tus respuestas pueden ser de la anterior."
+      "consignaIncierta": "Este caso cambió y no quedó registrado qué versión resolviste: tus respuestas pueden ser de la anterior.",
+      "consignaDistinta": "Este caso cambió: tu intento es de una versión distinta de la actual. El cambio no afecta tu resultado."
     },
     "vf": {
       "version": {
@@ -1238,6 +1239,10 @@
       "casoFecha": "el caso {caso} ({fecha})",
       "casoUltimo": "Caso {caso}, {fecha}: {nivel}.",
       "consignaIncierta": "Caso {caso}. Este caso cambió y no quedó registrado qué versión resolviste: tus respuestas pueden ser de la anterior.",
+      "consignaDistinta": {
+        "one": "Caso {caso} ({fechas}). Este caso cambió: tu intento es de una versión distinta de la actual. El cambio no afecta tu resultado.",
+        "other": "Caso {caso} ({fechas}). Este caso cambió: tus intentos son de una versión distinta de la actual. El cambio no afecta tus resultados."
+      },
       "enRepaso": "para repasar el {fecha}",
       "declarado": "declaraste que pasaron las pruebas el {fecha}",
       "noDeclarado": "todavía no declaraste que pasaron las pruebas",

@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { consignaIncierta, idConConsigna, idConVersion, versionDeIntento } from "../site/src/lib/versiones.ts";
+import { avisoDeConsigna, consignaDistinta, consignaIncierta, idConConsigna, idConVersion, versionDeIntento } from "../site/src/lib/versiones.ts";
+import { fechasJuntas } from "../site/src/lib/traductor.ts";
 import { raiz } from "./carrera.mjs";
 import { erroresDeCasos, partesDeCasos } from "./casos.mjs";
 import { huellaDeCaso } from "./idiomas.mjs";
@@ -28,6 +29,36 @@ test("avisa solo si el caso está marcado y el intento no dice qué texto se res
   for (const id of ["aaaa~c1a2b", "aaaa~c1a2b3c4dxx", "~c1a2b3c4d-otra", "c1a2b3c4d"]) assert.equal(consignaIncierta(r, { id, caso: "A2" }), true, id);
   assert.equal(consignaIncierta(regla([{ caso: "A", variante: "A2" }]), { id: "aaaa", caso: "A2" }), false, "sin la marca no se avisa nada");
   assert.equal(consignaIncierta(undefined, { id: "aaaa", caso: "A2" }), false);
+});
+
+test("avisa que es de otra versión solo si el caso está marcado y el intento tiene una huella entera que no es la de hoy", () => {
+  const r = regla([{ caso: "B", variante: "B2" }, MARCADO], { consignas: { A2: "1a2b3c4d" } }), aviso = (id, caso = "A2", con = r) => avisoDeConsigna(con, { id, caso });
+  for (const fin of ["", "~v1", "~v2"]) {
+    assert.equal(aviso(`aaaa~c0f0f0f0f${fin}`), "consignaDistinta", `otra huella${fin}`);
+    assert.equal(aviso(`aaaa~mn1-16r1.1~c0f0f0f0f${fin}`), "consignaDistinta", `con lo que midió${fin}`);
+    assert.equal(aviso(`aaaa~c1a2b3c4d${fin}`), undefined, `la de hoy${fin}`);
+    assert.equal(aviso(`aaaa${fin}`), "consignaIncierta", `sin huella${fin}`);
+    for (const caso of ["A", "B", "B2", "practica", "Z", "__proto__", "constructor"]) assert.equal(aviso(`aaaa~c0f0f0f0f${fin}`, caso), undefined, `${caso} no está marcado${fin}`);
+  }
+  // Mal formada: no se sabe qué texto era, y no se dice que es de otra versión.
+  for (const id of ["aaaa~c0f0f", "aaaa~c0f0f0f0f0", "aaaa~c0F0F0F0F", "aaaa~czzzzzzzz", "aaaa~c", "aaaa~c0f0f0f0f~v0", "aaaa~c0f0f0f0f~", "~c0f0f0f0f-otra", "c0f0f0f0f"]) assert.deepEqual([consignaDistinta(r, { id, caso: "A2" }), aviso(id)], [false, "consignaIncierta"], id);
+  // Sin la marca, o sin la huella de hoy, no hay con qué decirlo.
+  assert.equal(aviso("aaaa~c0f0f0f0f", "A2", regla([{ caso: "A", variante: "A2" }], { consignas: { A2: "1a2b3c4d" } })), undefined, "sin la marca");
+  assert.equal(aviso("aaaa~c0f0f0f0f", "A2", regla([MARCADO])), undefined, "sin la huella de hoy");
+  assert.equal(avisoDeConsigna(undefined, { id: "aaaa~c0f0f0f0f", caso: "A2" }), undefined);
+});
+
+test("las fechas de los intentos de otra versión: en orden, cada día una vez y sin repetir el mes ni el año", () => {
+  const d = (...dias) => dias.map((x) => `${x}T15:00:00.000Z`);
+  for (const [dias, es, en] of [
+    [["2026-12-22"], "22 de diciembre de 2026", "December 22, 2026"],
+    [["2026-12-22", "2026-12-20", "2026-12-22"], "20 y 22 de diciembre de 2026", "December 20 and 22, 2026"],
+    [["2026-12-20", "2026-12-21", "2026-12-22"], "20, 21 y 22 de diciembre de 2026", "December 20, 21, and 22, 2026"],
+    [["2026-12-02", "2026-11-30"], "30 de noviembre y 2 de diciembre de 2026", "November 30 and December 2, 2026"],
+    [["2026-11-20", "2026-11-30", "2026-12-02"], "20 de noviembre, 30 de noviembre y 2 de diciembre de 2026", "November 20, November 30, and December 2, 2026"],
+    [["2026-12-30", "2027-01-02"], "30 de diciembre de 2026 y 2 de enero de 2027", "December 30, 2026 and January 2, 2027"],
+    [["2026-12-20", "2027-12-20", "2027-12-22"], "20 de diciembre de 2026, 20 de diciembre de 2027 y 22 de diciembre de 2027", "December 20, 2026, December 20, 2027, and December 22, 2027"],
+  ]) assert.deepEqual([fechasJuntas("es", d(...dias)), fechasJuntas("en", d(...dias))], [es, en]);
 });
 
 test("la huella va en el id, antes de la versión, que se lee igual", () => {

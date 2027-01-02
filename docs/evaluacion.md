@@ -216,7 +216,9 @@ Lo prueban `tools/ampliaciones.test.mjs`, `tools/combinada.test.mjs` y, en el na
   { "caso": "A", "variante": "A2", "consigna_incierta": ["A2"] }
   ```
 
-  La página de la evaluación, en «Tu último intento» y en «Tus intentos», y Mi avance avisan que no quedó registrado qué versión resolvió. No se deduce de la fecha ni de la versión de la evaluación. Es solo un aviso: las frases, los pares, los aprobados y los puntajes no cambian.
+  La página de la evaluación, en «Tu último intento» y en «Tus intentos», y Mi avance avisan que no quedó registrado qué versión resolvió. No se deduce de la fecha ni de la versión de la evaluación.
+- **Si el intento de un caso con la marca tiene una huella y no es la de hoy**, en esos mismos lugares se avisa que es de una versión distinta de la actual. También pasa con un borrador empezado con el texto de antes, aunque se guarde después. La página compara con la huella del original de hoy, en cualquier idioma. Una huella que no está entera no dice nada: ese intento es de los que no se sabe.
+- **Los dos son solo un aviso.** Las huellas guardadas, las frases, los pares, los aprobados y los puntajes no cambian. Sin la marca no se avisa nada: un retoque también cambia la huella.
 - La marca es para casos que siguen en su par. Si después ese caso se reemplaza por uno con id nuevo, se va con él, y sus intentos quedan en la lista sin el aviso.
 - La marca no suma versión. Un retoque que no cambia lo que se pide no la necesita.
 

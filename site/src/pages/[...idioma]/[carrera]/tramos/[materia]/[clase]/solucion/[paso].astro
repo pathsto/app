@@ -35,7 +35,7 @@ const rotulo = `<a href="${volver}">${escapar(clase.titulo)}</a>`;
 
 <Pagina titulo={t("clase.solucion")} tituloPestana={`${t("clase.solucion")} · ${clase.titulo}`} idioma={idioma} rotulo={rotulo} ancho="lectura" avisos={false} sinVecinas sinIndexar>
   <div class="gufa-clase">
-    <Md {...html(clase, paso.solucion as string)} pagina={idioma} class="gufa-solucion" />
+    <Md {...html(clase, paso.solucion as string, materia)} pagina={idioma} class="gufa-solucion" />
     <p><a href={volver}>← {t("clase.solucionVolver")}</a></p>
   </div>
 </Pagina>

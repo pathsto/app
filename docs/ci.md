@@ -2,22 +2,24 @@
 
 `.github/workflows/ci.yml` corre en cada pull request y en `main`. Los checks requeridos son dos: «Tests y sitio» y «Docker Compose».
 
-## «Tests y sitio», en partes
+## «Tests y sitio»
 
-El recorrido de navegador del sitio con el contenido real crece con cada clase: entero, en un solo trabajo, llegó a 25 minutos con 212 clases. Por eso se reparte:
+El CI arma el sitio real una vez y valida todos sus HTML en paralelo con Go. Las pruebas de interacción en navegador quedan en los tres grupos del sitio de ejemplo, Niveles y Combinaciones de niveles.
 
 | Trabajo | Qué hace |
 |---|---|
 | Sitio de ejemplo, por grupo | Arma el sitio de ejemplo y hace las pruebas de su grupo. Son 3, en paralelo: «páginas», «cursos prácticos y repaso» y «evaluaciones» |
 | Niveles | Prueba las clases para profundizar y prender y apagar los niveles, con caminos ficticios que arma aparte |
-| Tests y armado | Que no falte ni haya cambiado lo publicado en `clases-ampliadas.json` y `reversiones.json` (`docs/formato.md`), tipos, tests, traducciones y el sitio con el contenido real, una sola vez. Falla si no entra en los límites de Workers, como el despliegue (`tools/desplegar.mjs revisar`). Lo deja como artefacto, con la lista de pruebas (`plan.json`) |
+| Tests y armado | Que no falte ni haya cambiado lo publicado en `clases-ampliadas.json` y `reversiones.json` (`docs/formato.md`), tipos, tests, traducciones y el sitio con el contenido real, una sola vez. Falla si no entra en los límites de Workers, como el despliegue (`tools/desplegar.mjs revisar`). Lo deja como artefacto `sitio` |
 | Combinaciones de niveles | Las cuatro combinaciones de la base y el camino, de `main` o con las marcas de nivel (ver abajo) |
-| Recorrido, parte N | Baja ese sitio y hace sus pruebas. Son 14, en paralelo |
-| Tests y sitio | Falla si un trabajo de los anteriores falló, se canceló, se salteó o falta, o si la cobertura no es completa |
+| Validar HTML (Go) | Baja `sitio`, corre los tests de `tools/validar-html` y revisa `site/dist` sin levantar un servidor |
+| Tests y sitio | Corre siempre y exige que los cinco trabajos anteriores hayan terminado bien |
 
-**El reparto** no depende del azar ni de los tiempos. `tools/probar-navegador.mjs` arma la lista de todas las pruebas en un orden fijo, cada una con su nombre (`decisión /ciberseguridad/tramos/logica/01/`), y la parte N hace una de cada catorce (`repartir`, en `tools/partes.mjs`). Así cada tipo de prueba queda parejo entre las partes.
+**Qué se controla en el sitio real.** El validador lee HTML5 con el scripting desactivado para incluir los enlaces de `noscript`. Primero guarda los IDs de cada página, incluidos los SVG. Después resuelve enlaces, recursos y anclas contra el mismo armado. Comprueba las portadas, Mi avance, Explorar, Acerca y la presencia de clases en ambos idiomas.
 
-**El control de que no falte nada.** Cada parte comprueba que su lista sea la del plan y anota las pruebas que hizo. Al final, `tools/partes.mjs` compara lo anotado con el plan: cada prueba tiene que estar justo una vez.
+Cada página necesita idioma, título, un único `h1` de página (los documentos Markdown incrustados tienen títulos propios), `main`, `footer` y texto alternativo en las imágenes. En las redirecciones mínimas se revisan el título y los destinos, no la estructura de una página de lectura. Los fragmentos inertes de `template` no forman parte del documento activo.
+
+En las clases, la solución debe estar en su página y tener enlace sin JavaScript. Solo se admite el espacio oculto con los estados de carga y error. Los datos de autocorrección no son una opción marcada. La validación estática no prueba interacciones, diseño ni funcionamiento sin conexión: el recorrido completo de navegador sigue disponible para uso manual.
 
 **Para sumar una prueba del recorrido**, agregala a la lista de `tools/probar-navegador.mjs`: es lo único que se recorre. **Para sumar partes**, seguí la lista `matrix.parte` de `ci.yml`; el total sale de ahí. Conviene cuando una pase de 10 minutos: el límite de cada una es 15 e instalar el navegador puede llevar casi 5 (abajo).
 
@@ -47,10 +49,13 @@ Cuando las marcas estén en el `main` de los dos repos, este trabajo y su archiv
 ## En tu computadora
 
 ```sh
+# Con el sitio armado y Go 1.25 o posterior:
+(cd tools/validar-html && go test -race ./... && go run . ../../site/dist)
+
 npm run probar:navegador                                                  # todo, en un solo proceso
 node tools/probar-navegador.mjs --parte 2 --de 14 --registro parte-2.json # una parte
 node tools/probar-combinaciones.mjs validar                               # los niveles, sin armar el sitio
 node tools/probar-navegador.mjs --listar plan.json                        # qué se prueba, sin abrir el navegador
 ```
 
-Mientras corre, un servidor local (`tools/servidor.mjs`) da los archivos de la carpeta del sitio y de ninguna otra: lo que queda afuera, también por un enlace simbólico, da 404.
+Durante el recorrido de navegador, un servidor local (`tools/servidor.mjs`) da los archivos de la carpeta del sitio y de ninguna otra: lo que queda afuera, también por un enlace simbólico, da 404.

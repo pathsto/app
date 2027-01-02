@@ -142,7 +142,7 @@ const rotulo = `<a href="${ir(carrera, "tramos", materia.id)}">${escapar(materia
     <p class="gufa-nota" data-aviso role="status"></p>
   </section>
 
-  <h2>{t("desafio.parteEscrita")}</h2>
+  <h2 id="rubrica">{t("desafio.parteEscrita")}</h2>
   <p>{t("desafio.escritaIntro", { n: desafio.escrita!.palabras_max })}</p>
   <Md {...htmlDesafio(desafio, desafio.escrita!.rubrica)} pagina={idioma} />
 

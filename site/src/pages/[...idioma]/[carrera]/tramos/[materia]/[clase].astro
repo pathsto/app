@@ -83,7 +83,7 @@ const lecturas = new Map(
   clase.pasos
     .filter((p) => p.tipo === "lectura")
     .map((p) => {
-      const { html: h, idioma: en } = html(clase, p.archivo as string);
+      const { html: h, idioma: en } = html(clase, p.archivo as string, materia);
       return [p.id, { ...indexar(h, p.id), idioma: en }];
     }),
 );
@@ -108,7 +108,7 @@ const mejora = linkRepo(materia, `clases/${clase.dir.split("/").at(-1)}`) ?? und
 const numeroClase = /^[0-9]{2}$/.test(clase.id.split("/")[1] ?? "") ? clase.id.split("/")[1] : undefined;
 const estado = estadoTraduccion(clase.dir, archivosDeClase(clase), idioma);
 // Un Markdown de la clase, con el idioma en que quedó.
-const doc = (archivo: string) => html(clase, archivo);
+const doc = (archivo: string) => html(clase, archivo, materia);
 // El tramo parcial de un video ("watch from 1:10 to 2:32") va junto al para qué; el entero lo dice la ficha.
 const tramo = (p: Paso) => tramoVideo(p.desde as string | undefined, p.hasta as string | undefined, ficha(p).minutos, idioma);
 const mayuscula = (x: string) => x.charAt(0).toLocaleUpperCase(idioma) + x.slice(1);
@@ -122,7 +122,7 @@ const decision = decisionDe(clase);
 const lugarSolucion = (p: Paso) => {
   const href = urlSolucion(idioma, materia, clase, p);
   const enlace = `<a href="${href}">${t("clase.solucionVer")}</a>`;
-  const doc = html(clase, p.solucion as string);
+  const doc = html(clase, p.solucion as string, materia);
   const alto = altoSolucion(doc.html);
   const nota = doc.idioma !== idioma ? 1.6 : 0; // el aviso de que falta la traducción
   return (

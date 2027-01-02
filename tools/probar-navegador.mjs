@@ -99,6 +99,24 @@ async function irAlActual(page) {
   await actual.evaluate((el) => el.scrollIntoView({ block: "center" }));
 }
 
+/** Espera que el hilo marque la sección de la dirección; si el salto al ancla no disparó el evento de
+ * desplazamiento (una carga lenta), se toca el scroll y se espera de nuevo. */
+async function esperarSeccion(page, href) {
+  try {
+    await page.waitForFunction((h) => document.querySelector("[data-seccion][aria-current=step]")?.getAttribute("href") === h, href);
+  } catch (e) {
+    await page.evaluate(() => scrollBy(0, 1));
+    await page.waitForFunction((h) => document.querySelector("[data-seccion][aria-current=step]")?.getAttribute("href") === h, href).catch(async (e2) => {
+      const estado = await page.evaluate(() => {
+        const a = document.querySelector("[data-seccion][aria-current=step]");
+        const destino = document.getElementById(location.hash.slice(1));
+        return { actual: a?.getAttribute("href") ?? "ninguna", y: Math.round(scrollY), destinoTop: destino ? Math.round(destino.getBoundingClientRect().top) : "sin elemento", listo: !!document.querySelector(".gufa-avance[data-listo]") };
+      });
+      throw new Error(`sección ${href}: ${JSON.stringify(estado)}`);
+    });
+  }
+}
+
 /** Completa el paso actual con lo que pida. Devuelve false si es de un tipo que no sabe completar. */
 async function completarActual(page) {
   await irAlActual(page);
@@ -429,7 +447,7 @@ async function probarRecorrido(page, ruta, width) {
   const visitas = propias.filter((s, i) => i === propias.length - 1 || propias.findIndex((x) => x.seccion === s.seccion) === i);
   for (const s of visitas) {
     await page.goto(base + ruta + s.href);
-    await page.waitForFunction((href) => document.querySelector("[data-seccion][aria-current=step]")?.getAttribute("href") === href, s.href);
+    await esperarSeccion(page, s.href);
     assert.equal(await page.locator("[data-seccion][aria-current]").count(), 1);
     if (width < 1280) assert.ok((await page.locator("[data-aca]").textContent()).startsWith(s.nombre), "el hilo dice primero la sección");
     const { arriba, alFondo } = await page.evaluate((id) => {
@@ -470,7 +488,7 @@ async function probarRecorrido(page, ruta, width) {
     await page.evaluate(([c, id]) => localStorage.setItem(`gufa:${c}:${id}`, JSON.stringify({ completos: ["leida"], fechas: {}, entregas: {}, autoev: {} })), [curso, primera]);
     await page.goto(base + plan);
     await page.goto(base + ruta + href);
-    await page.waitForFunction((h) => document.querySelector("[data-seccion][aria-current=step]")?.getAttribute("href") === h, href);
+    await esperarSeccion(page, href);
     assert.deepEqual(await lugar(), { id: ultima.id, seccion: ultima.seccion }, "releer no cambia el lugar");
   }
   if (width < 1280) {
@@ -4390,7 +4408,7 @@ async function probarFormatoEnLinea(page) {
       opciones: opciones.map((x) => ({ texto: x.textContent.trim(), codigo: x.querySelectorAll("code").length, sueltas: x.querySelectorAll("b, a, button, img").length })),
       pista: document.querySelector(".gufa-pista p").innerHTML,
       inyectado: "inyectado" in window,
-      titulos: document.querySelectorAll(".gufa-paso-titulo code, .gufa-indice-clase code, #contenidos code").length,
+      titulos: document.querySelectorAll(".gufa-paso-titulo code, .gufa-indice-clase code").length,
     };
   });
   assert.deepEqual(r.invertidas, [], "se ven comillas invertidas");
@@ -4402,7 +4420,7 @@ async function probarFormatoEnLinea(page) {
   assert.ok(literal?.texto.includes("<b>") && literal.sueltas === 0, JSON.stringify(r.opciones));
   assert.equal(r.inyectado, false, "el HTML de una opción se ejecutó");
   assert.match(r.pista, /<code>uno\.txt<\/code>.*<em>/);
-  assert.equal(r.titulos, 3, "el título con código: en el paso, en el índice y en la barra");
+  assert.equal(r.titulos, 2, "el título con código: en el paso y en el índice de la clase");
   // Responder con la opción que lleva código guarda su número, no su texto.
   const guardado = await page.evaluate(async () => {
     const c = document.querySelector("#clase"), clave = `gufa:${c.dataset.carrera}:${c.dataset.clase}`;

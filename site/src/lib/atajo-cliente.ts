@@ -41,13 +41,18 @@ export function iniciarRecorrido(raiz: HTMLElement, curso: string, noGuardar: (i
       const vale = elegida >= 0 && elegida >= (parada ? lista.indexOf(parada) : 0) && lista[elegida].el.getBoundingClientRect().top < innerHeight;
       if (vale) parada = lista[elegida];
     }
-    // Lo último que empezó a verse manda: si es el final (#cap-fin) o un cierre, que no tienen sección, la lectura quedó
-    // en la última sección empezada. Un resize deja el desplazamiento a menos de una pantalla del fondo (el margen de
-    // arriba no alcanza a ver la última sección): sin esto, el lugar guardado queda una sección atrás.
-    const ultimoEmpezado = lista.filter(({ el }) => el.getBoundingClientRect().top < innerHeight).at(-1);
-    if (ultimoEmpezado && !ultimoEmpezado.enlace) {
-      const anterior = lista.slice(0, lista.indexOf(ultimoEmpezado)).reverse().find((p) => p.enlace);
-      if (anterior && (!parada || lista.indexOf(parada) < lista.indexOf(anterior))) parada = anterior;
+    // Cuando la caminata de arriba quedó atrás de lo que se ve (el último tramo, cerca del fondo, puede no llegar a
+    // verse entero: un resize deja el desplazamiento a menos de una pantalla del fondo), vale lo último que empezó a
+    // verse: si es el final (#cap-fin), que no tiene sección, la lectura quedó en la última sección empezada. Solo
+    // aplica así: si la caminata señala una sección visible, esa es la que se está leyendo (aunque el final de una
+    // página corta esté a la vista a mitad de recorrido).
+    const rutaVisible = (() => { const r = parada?.el.getBoundingClientRect(); return !!r && r.bottom > 0 && r.top < innerHeight; })();
+    if (!rutaVisible) {
+      const ultimoEmpezado = lista.filter(({ el }) => el.getBoundingClientRect().top < innerHeight).at(-1);
+      if (ultimoEmpezado && !ultimoEmpezado.enlace) {
+        const anterior = lista.slice(0, lista.indexOf(ultimoEmpezado)).reverse().find((p) => p.enlace);
+        if (anterior && (!parada || lista.indexOf(parada) < lista.indexOf(anterior))) parada = anterior;
+      }
     }
     if (actual === (parada?.el ?? null) && !forzar) return;
     actual = parada?.el ?? null;
@@ -96,6 +101,10 @@ export function iniciarRecorrido(raiz: HTMLElement, curso: string, noGuardar: (i
   addEventListener("resize", pedir);
   addEventListener("hashchange", pedir);
   medir();
+  // El salto al ancla de la dirección no siempre dispara un evento de desplazamiento (según la carga): se vuelve a
+  // medir, forzado, cuando la página se asienta, para que el hilo marque la sección de la dirección.
+  setTimeout(() => medir(true), 400);
+  setTimeout(() => medir(true), 1500);
 
   // Al elegir un destino, el panel se cierra. Si la ventana se ensancha con él abierto, vuelve a ser parte del riel.
   const cerrar = () => {

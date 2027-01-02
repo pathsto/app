@@ -54,6 +54,17 @@ interface Props {
   /** Enlace contextual del pie a GitHub («Ver o proponer mejora de esta página»): el archivo o carpeta real. */
   mejora?: string;
 }
+function sinEtiquetas(texto: string): string {
+  let plano = "";
+  let enEtiqueta = false;
+  for (const caracter of texto) {
+    if (caracter === "<") enEtiqueta = true;
+    else if (caracter === ">") enEtiqueta = false;
+    else if (!enEtiqueta) plano += caracter;
+  }
+  return plano;
+}
+
 export default function producir(contexto, propiedades, slots = {}) {
   const fuente = contexto.fuente;
   const {
@@ -101,8 +112,7 @@ export default function producir(contexto, propiedades, slots = {}) {
   // La descripción para buscadores y vistas previas: sale del contenido de cada página. Sin Markdown ni HTML, en una línea
   // y de hasta unos 160 caracteres, cortada en una palabra.
   const resumen = (() => {
-    const plano = (descripcion ?? "")
-      .replace(/<[^>]+>/g, "")
+    const plano = sinEtiquetas(descripcion ?? "")
       .replace(/[`*_]+/g, "")
       .replace(/\s+/g, " ")
       .trim();

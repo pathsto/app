@@ -21,11 +21,15 @@
         }
         if (!ultima) return;
         const forma = formas[new Intl.PluralRules(document.documentElement.lang || "es").select(ultima.pasos)] ?? formas.other;
-        caja.innerHTML = forma.replace("{n}", ultima.pasos);
-        // El título va como texto, no como HTML: puede traer cualquier signo.
-        const enlace = caja.querySelector("a");
-        enlace.href = `${tramosEn}${ultima.k.split(" ")[1]}/`;
+        const texto = forma.replace("{n}", String(ultima.pasos));
+        const [antes, despues = ""] = texto.split('<a href="{href}">{clase}</a>');
+        const partes = `${tramosEn}${ultima.k.split(" ")[1]}`.split("/").filter(Boolean);
+        if (!partes.length || !partes.every((p) => /^[A-Za-z0-9_-]+$/.test(p))) return;
+        const enlace = document.createElement("a");
         enlace.textContent = publicadas[ultima.k];
+        caja.replaceChildren(document.createTextNode(antes), enlace, document.createTextNode(despues));
+        enlace.href = "/";
+        enlace.pathname = "/" + partes.map(encodeURIComponent).join("/") + "/";
         caja.hidden = false;
       } catch {}
     })();

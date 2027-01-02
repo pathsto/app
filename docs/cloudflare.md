@@ -235,7 +235,7 @@ Por qué así:
 - **El commit de la app** en `version.json` sale de `WORKERS_CI_COMMIT_SHA`, la variable que pone Workers Builds. Si el build arranca por un Deploy Hook, esa variable trae la rama y no un commit: ahí se usa el `HEAD` del checkout.
 - **Tiempos**: el plan gratis da 3.000 minutos de build por mes, uno a la vez y hasta 20 minutos cada uno; un armado tarda unos pocos minutos.
 
-Para probarlo: **Deployments** → el último build, o un push a `main` de la app. El log tiene que mostrar el clon de cada repo de `caminos.json`, el resumen de `tools/peso.mjs`, `version.json: app …` y el `wrangler deploy`.
+Para probarlo: **Deployments** → el último build, o un push a `main` de la app. El log tiene que mostrar el clon de cada repo de `caminos.json`, el resumen de `pathsto peso`, `version.json: app …` y el `wrangler deploy`.
 
 **`www`** (`pathsto-www`) casi nunca cambia: solo redirige y comparte `deploy/worker.mjs` y `deploy/sitio.mjs`. Se puede seguir desplegando a mano (`npx wrangler deploy -c deploy/www/wrangler.toml`) cuando cambie alguno de esos archivos, o conectarlo también: **Workers & Pages** → `pathsto-www` → **Settings** → **Build** → **Connect**, mismo repo y rama, **Root directory** `deploy/www`, **Build command** vacío, **Deploy command** `npx wrangler deploy`, **Build watch paths** Include `deploy/*`, y sin builds de otras ramas. No lleva Deploy Hook: el contenido no le cambia nada.
 

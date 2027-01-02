@@ -1,6 +1,6 @@
 {{define "unidad"}}{{.Ver .V.Pagina}}{{end}}
 
-{{define "unidad-1"}}<div {{attr "class:list" .V.clases}} data-capsulas {{attr "data-atajo" .V.dataAtajo}}>
+{{define "unidad-1"}}{{.Ver .V.redireccion}}<div {{attr "class:list" .V.clases}} data-capsulas {{attr "data-atajo" .V.dataAtajo}}>
     <script type="application/json" data-capsulas-datos>{{jsonJS .V.JSONStringify}}</script>
     {{.Ver .V.atajo}} {{.Ver .V.atajo4}} {{.Ver .V.valor}} {{.Ver .V.Cuerpo}} <template data-repaso-plantilla>
       <li {{attr "class:list" .V.clases7}} tabindex="-1">
@@ -15,7 +15,7 @@
     </div>{{end}}
 
 {{define "unidad-12"}}<p class="cap-sesion gufa-nota" hidden data-sesion>{{.Ver .V.capsulasSesion}}
-    <a {{attr "href" .V.href}}>{{.Ver .V.capsulasEntrar}}</a></p>{{.Ver .V.Dibujos}}{{.Ver .V.listaSome}}<ol {{attr "class" .V.class}} {{attr "data-mazo" .V.dataMazo}} {{attr "data-continua" .V.dataContinua}}>
+    <a {{attr "href" .V.href}}>{{.Ver .V.capsulasEntrar}}</a></p>{{.Ver .V.Dibujos}}<ol {{attr "class" .V.class}} {{attr "data-mazo" .V.dataMazo}} {{attr "data-continua" .V.dataContinua}}>
     {{.Ver .V.listaMap}} <li {{attr "class:list" .V.clases}} id="cap-fin" tabindex="-1" aria-labelledby="cap-fin-titulo">
       <article>
         <svg class="cap-ilustracion" aria-hidden="true" viewBox="0 0 96 96"><use href="#cap-d-meta"></use></svg>

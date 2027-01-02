@@ -57,6 +57,16 @@ func TestEjemplo(t *testing.T) {
 	for _, p := range []string{"version.json", "sitemap.xml", "_headers", "_redirects", "en/index.html", "404.html"} {
 		leer(p)
 	}
+	// El salto de un enlace viejo puede interrumpir el HTML antes del mazo.
+	for _, prefijo := range []string{"", "en/"} {
+		etapa := leer(prefijo + "atajos/entregas-a-tiempo/entrega/index.html")
+		salto := bytes.Index(etapa, []byte("location.replace("))
+		raiz := bytes.Index(etapa, []byte(" data-capsulas "))
+		mazo := bytes.Index(etapa, []byte(" data-continua"))
+		if salto < 0 || salto >= raiz || raiz >= mazo {
+			t.Errorf("%sentrega: se esperaba el salto antes de la raíz y el mazo", prefijo)
+		}
+	}
 	clase := leer("ejemplo/tramos/leer/01/index.html")
 	for _, s := range []string{`class="gufa-md gufa-solucion" hidden data-solucion="`, `<noscript>`, `rel="preload"`, `type="module"`, `gufa-tema`} {
 		if !bytes.Contains(clase, []byte(s)) {

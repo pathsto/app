@@ -100,6 +100,7 @@ export function versionArmada(lista = reposDeContenido()) {
   const repos = {};
   for (const { repo, dir } of lista) {
     try {
+      if (!existsSync(join(dir, ".git"))) throw new Error("falta .git");
       repos[repo] = git(["-C", dir, "rev-parse", "HEAD"]);
     } catch {
       throw new Error(`${repo}: no hay un clon con .git en ${dir}; el despliegue clona los repos con node tools/traer-carreras.mjs ..`);
@@ -173,7 +174,7 @@ function armarSitio() {
 
   const temporal = mkdtempSync(join(tmpdir(), "pathsto-"));
   try {
-    const bin = process.env.PATHSTO_BIN || join(temporal, "pathsto");
+    const bin = process.env.PATHSTO_BIN ? resolve(raiz, process.env.PATHSTO_BIN) : join(temporal, "pathsto");
     if (!process.env.PATHSTO_BIN) correr("go", ["build", "-o", bin, "./cmd/pathsto"]);
     correr(process.execPath, ["tools/validar.mjs"]);
     correr(bin, ["armar"]);

@@ -108,7 +108,7 @@ func Armar(ctx context.Context, destino string) (int, error) {
 				return nil, e
 			}
 		}
-		if e := desplegar.Version(dir); e != nil {
+		if e := desplegar.VersionArmado(dir); e != nil {
 			return nil, e
 		}
 		n = len(paginas)

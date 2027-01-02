@@ -306,6 +306,18 @@ export default function producir(contexto, propiedades, slots = {}) {
       },
       {
         default: vista("unidad-1", {
+          // El salto puede interrumpir el análisis del HTML. Se decide antes de abrir la raíz de las cápsulas.
+          redireccion:
+            lista.some((_, i) => aparte(i)) &&
+            vista("unidad-13", {
+              valor: {
+                aparte: Object.fromEntries(
+                  lista.flatMap((c, i) =>
+                    aparte(i) ? [[ancla(c.numero), urlParte(idioma, curso, unidad, escritasAca[i])]] : [],
+                  ),
+                ),
+              },
+            }),
           clases: ["cap", `cap-u-${color}`],
           dataAtajo: atajo ? true : undefined,
           JSONStringify: JSON.stringify(datos),
@@ -387,17 +399,6 @@ export default function producir(contexto, propiedades, slots = {}) {
                 href: datos.entrar,
                 capsulasEntrar: t("capsulas.entrar"),
                 Dibujos: Dibujos(contexto, { lecciones: !!lecciones }, {}),
-                listaSome:
-                  lista.some((_, i) => aparte(i)) &&
-                  vista("unidad-13", {
-                    valor: {
-                      aparte: Object.fromEntries(
-                        lista.flatMap((c, i) =>
-                          aparte(i) ? [[ancla(c.numero), urlParte(idioma, curso, unidad, escritasAca[i])]] : [],
-                        ),
-                      ),
-                    },
-                  }),
                 class: lecciones ? "cap-continua" : "cap-mazo",
                 dataMazo: lecciones ? undefined : true,
                 dataContinua: lecciones ? true : undefined,

@@ -90,8 +90,11 @@ function dibujar() {
   if (ultima) {
     const [antes, despues = ""] = t("inicio.seguiDonde", { n: ultima.pasos }).split('<a href="{href}">{clase}</a>');
     const enlace = document.createElement("a");
-    enlace.href = "/";
-    enlace.pathname = `${datos.tramosEn}${ultima.k.split(" ")[1]}/`;
+    const partes = `${datos.tramosEn}${ultima.k.split(" ")[1]}`.split("/").filter(Boolean);
+    if (!partes.length || !partes.every((p) => /^[A-Za-z0-9_-]+$/.test(p))) return;
+    const u = new URL("/", location.origin);
+    u.pathname = "/" + partes.map(encodeURIComponent).join("/") + "/";
+    if (u.origin === location.origin && u.pathname.startsWith("/") && !u.pathname.startsWith("//")) enlace.setAttribute("href", u.pathname);
     enlace.textContent = publicadas[ultima.k];
     caja.append(antes, enlace, despues);
   }

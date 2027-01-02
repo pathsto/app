@@ -139,7 +139,8 @@ try {
     for (const v of ["CARRERAS", "CONTENT_DIR"]) delete env[v];
     execFileSync("npm", ["run", "build", "-w", "site", "--", "--outDir", join(tmp, cual)], { cwd: raiz, env, stdio: ["ignore", "pipe", "pipe"] });
   }
-  const huellas = (v) => Object.fromEntries(readdirSync(join(dir, v), { recursive: true }).map(String).filter((f) => statSync(join(dir, v, f)).isFile()).sort().map((f) => [f, createHash("sha256").update(readFileSync(join(dir, v, f))).digest("hex")]));
+  // version.json registra la hora de cada armado.
+  const huellas = (v) => Object.fromEntries(readdirSync(join(dir, v), { recursive: true }).map(String).filter((f) => f !== "version.json" && statSync(join(dir, v, f)).isFile()).sort().map((f) => [f, createHash("sha256").update(readFileSync(join(dir, v, f))).digest("hex")]));
   assert.deepEqual(huellas("sin"), huellas("sin-objetivo"), "apagado, objetivo_con_niveles no cambia ningún archivo");
   assert.deepEqual(huellas("opciones-sin"), huellas("opciones-sin-campo"), "apagado, con_niveles no cambia ningún archivo");
   console.log("ok apagado, con objetivo_con_niveles y con_niveles o sin ellos, los mismos archivos");
@@ -316,6 +317,8 @@ async function probar(navegador, base, pre, width, caso) {
   assert.deepEqual(Object.keys(await guardado(A)).filter((k) => k.endsWith("/terminado")), [MARCA], `${caso}: solo del camino prendido`);
 
   // Se apagan antes de volver a entrar a Mi avance: sigue aprobado y habilita, solo en ese camino.
+  // La confirmación asíncrona de planes.json también escribe en la marca de la clase.
+  await A.waitForFunction((k) => JSON.parse(localStorage.getItem(k) ?? "{}").marcas?.some((m) => m.vigente), `gufa:${AMBITO}:comun/02/terminada`);
   const antes = await guardado(A);
   await version(A, "sin");
   const APAGADO = { prendido: tramos("aprobada", "disponible", "disponible"), apagado: tramos("en-curso", "bloqueada", "bloqueada") };

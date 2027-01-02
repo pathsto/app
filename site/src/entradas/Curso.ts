@@ -60,7 +60,13 @@ if (el) {
     if (boton && sigue && !plan) {
       boton.href = sigue.href;
       boton.textContent = `${d.seguir.replace("{titulo}", sigue.titulo)} →`;
-    } else if (boton && !d.elegir && terminado(d.catalogo, leidas) && !document.querySelector("[data-terminado]")) boton.insertAdjacentHTML("afterend", `<p class="gufa-nota" data-terminado>${d.terminado}</p>`);
+    } else if (boton && !d.elegir && terminado(d.catalogo, leidas) && !document.querySelector("[data-terminado]")) {
+      const p = document.createElement("p");
+      p.className = "gufa-nota";
+      p.dataset.terminado = "";
+      p.textContent = d.terminado;
+      boton.after(p);
+    }
     for (const li of document.querySelectorAll<HTMLElement>(".cap-unidad-lista li[data-id]")) li.querySelector<HTMLElement>("[data-leida]")!.hidden = !leidas.has(li.dataset.id!);
     contarEtapas();
   };

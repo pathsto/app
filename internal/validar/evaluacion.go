@@ -11,17 +11,25 @@ import (
 var casilla = regexp.MustCompile(`^\s{0,3}[-*+] \[[ xX]\] `)
 var pregunta = regexp.MustCompile(`^\s*\d+[.)]\s+`)
 
-func lineas(md string) []string {
-	var out []string
+var separador = regexp.MustCompile(`^\s{0,3}(?:-{3,}|\*{3,}|_{3,})\s*$`)
+
+type linea struct {
+	texto  string
+	codigo bool
+}
+
+func lineas(md string) []linea {
+	var out []linea
+	md = strings.ReplaceAll(strings.ReplaceAll(md, "\r\n", "\n"), "\r", "\n")
 	codigo := false
 	for _, l := range strings.Split(md, "\n") {
 		s := strings.TrimSpace(l)
-		if strings.HasPrefix(s, "~~~") || strings.HasPrefix(s, "```") {
-			codigo = !codigo
-			continue
+		valla := strings.HasPrefix(s, "~~~") || strings.HasPrefix(s, "```")
+		if s != "" {
+			out = append(out, linea{l, codigo || valla})
 		}
-		if !codigo && s != "" {
-			out = append(out, l)
+		if valla {
+			codigo = !codigo
 		}
 	}
 	return out
@@ -44,7 +52,11 @@ func (r *revision) evaluacion(p *contenido.Plan, m *contenido.Tramo, clases map[
 	leer(ev.Examinador)
 	n := 0
 	seccion := false
-	for _, l := range lineas(leer(ev.Lista)) {
+	for _, linea := range lineas(leer(ev.Lista)) {
+		if linea.codigo {
+			continue
+		}
+		l := linea.texto
 		if strings.HasPrefix(l, "## ") {
 			seccion = true
 		}
@@ -89,7 +101,14 @@ func (r *revision) evaluacion(p *contenido.Plan, m *contenido.Tramo, clases map[
 			}
 		}
 		var actual *caso
-		for _, l := range lineas(leer(ev.Casos.Archivo)) {
+		for _, linea := range lineas(leer(ev.Casos.Archivo)) {
+			if linea.codigo {
+				if actual != nil && actual.comparar {
+					actual.respuesta = true
+				}
+				continue
+			}
+			l := linea.texto
 			if strings.HasPrefix(l, "## ") {
 				titulo, _, _ := strings.Cut(l, " · ")
 				palabras := strings.Fields(titulo)
@@ -99,7 +118,7 @@ func (r *revision) evaluacion(p *contenido.Plan, m *contenido.Tramo, clases map[
 				}
 				continue
 			}
-			if l == "---" {
+			if separador.MatchString(l) {
 				actual = nil
 			}
 			if actual == nil {
@@ -134,7 +153,7 @@ func (r *revision) banco(id string, b *contenido.Banco, clases map[int]bool) {
 	cantidad := map[string]int{}
 	for _, q := range b.Preguntas {
 		i := strings.LastIndexByte(q.ID, '-')
-		if i < 0 || vistos[q.ID] || q.Tipo != "opcion" || len(q.Opciones) != 3 || (q.Correcta != float64(0) && q.Correcta != float64(1)) {
+		if i < 0 || i == len(q.ID)-1 || vistos[q.ID] || q.Tipo != "opcion" || len(q.Opciones) != 3 || (q.Correcta != float64(0) && q.Correcta != float64(1)) {
 			r.errorf("%s: afirmación inválida o repetida %s", id, q.ID)
 			continue
 		}
@@ -158,7 +177,7 @@ func (r *revision) banco(id string, b *contenido.Banco, clases map[int]bool) {
 			r.errorf("%s: criterio insuficiente o no declarado %s", id, k)
 		}
 	}
-	if b.Aprueba > por*len(cantidad) || b.Minimo > por {
+	if b.Aprueba > por*len(cantidad) || b.Minimo > por || b.Minimo < -por {
 		r.errorf("%s: puntaje inalcanzable", id)
 	}
 }

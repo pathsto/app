@@ -2,6 +2,7 @@ package contenido
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	_ "embed"
 	"encoding/json"
@@ -71,7 +72,7 @@ func js(v any) []byte {
 // JSON.stringify enumera primero los índices numéricos y después las claves en orden de inserción.
 func indice(k string) uint64 {
 	n, e := strconv.ParseUint(k, 10, 32)
-	if e != nil || strconv.FormatUint(n, 10) != k {
+	if e != nil || n >= 1<<32-1 || strconv.FormatUint(n, 10) != k {
 		return 1 << 32
 	}
 	return n
@@ -116,7 +117,7 @@ func proyectar(campos []campo, o, t objeto) []byte {
 					items[id] = sub
 				}
 			}
-			slices.SortStableFunc(claves, func(a, b string) int { return int(int64(indice(a)) - int64(indice(b))) })
+			slices.SortStableFunc(claves, func(a, b string) int { return cmp.Compare(indice(a), indice(b)) })
 			var ps []string
 			for _, id := range claves {
 				ps = append(ps, string(js(id))+":"+string(items[id]))

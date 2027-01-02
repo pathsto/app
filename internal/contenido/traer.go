@@ -25,6 +25,7 @@ func (s sinGit) ReadDir(p string) ([]fs.DirEntry, error) {
 func (c Config) Traer(args []string) error {
 	dest := "carreras"
 	local := map[string]string{}
+	var candidatas []string
 	for i := 0; i < len(args); i++ {
 		if args[i] != "--local" {
 			dest = args[i]
@@ -48,12 +49,8 @@ func (c Config) Traer(args []string) error {
 				dirs = append(dirs, filepath.Join(dir, d.Name()))
 			}
 		}
+		candidatas = append(candidatas, dirs...)
 		for _, d := range dirs {
-			for _, r := range c.Atajos {
-				if filepath.Base(d) == filepath.Base(r.Repo) && local[r.Repo] == "" {
-					local[r.Repo] = d
-				}
-			}
 			src := d
 			if existe(filepath.Join(d, "atajos.json")) {
 				lista, e := (Repo{Dir: d}).Cursos()
@@ -76,6 +73,18 @@ func (c Config) Traer(args []string) error {
 				if k := c.Vigente(plan.Repo); k != "" && local[k] == "" {
 					local[k] = d
 				}
+			}
+		}
+	}
+	// Sólo las colecciones sin manifiesto necesitan el nombre de la carpeta.
+	for _, r := range c.Atajos {
+		if local[r.Repo] != "" {
+			continue
+		}
+		for _, d := range candidatas {
+			if filepath.Base(d) == filepath.Base(r.Repo) {
+				local[r.Repo] = d
+				break
 			}
 		}
 	}

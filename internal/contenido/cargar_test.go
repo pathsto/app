@@ -123,3 +123,26 @@ func TestTraer(t *testing.T) {
 		t.Fatal("copia local incorrecta")
 	}
 }
+
+func TestTraerPrefiereManifiestoAntesQueNombre(t *testing.T) {
+	raiz, real, dest := t.TempDir(), t.TempDir(), t.TempDir()
+	if e := os.Mkdir(filepath.Join(raiz, "atajos"), 0755); e != nil {
+		t.Fatal(e)
+	}
+	if e := os.WriteFile(filepath.Join(real, "capsulas.json"), []byte(`{"repo":"org/atajos"}`), 0600); e != nil {
+		t.Fatal(e)
+	}
+	c := Config{Atajos: []Repo{{Repo: "org/atajos"}}}
+	if e := c.Traer([]string{dest, "--local", raiz, "--local", real}); e != nil {
+		t.Fatal(e)
+	}
+	if !existe(filepath.Join(dest, "atajos", "capsulas.json")) {
+		t.Fatal("se eligió la carpeta homónima en vez del manifiesto")
+	}
+}
+
+func TestLimiteIndiceJS(t *testing.T) {
+	if indice("4294967294") != 4294967294 || indice("4294967295") != indice("texto") {
+		t.Fatal("el índice máximo de un array es 2^32 - 2")
+	}
+}

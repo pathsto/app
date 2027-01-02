@@ -66,6 +66,29 @@ func (r *revision) decision(c contenido.Clase) {
 	r.errorf("%s: decisión inválida %s/%s", c.ID, d.Paso, d.Pregunta)
 }
 
+// Lstat sólo inspecciona el último componente; revisar también cada directorio.
+func archivoLocal(root *os.Root, ruta string) bool {
+	if !filepath.IsLocal(ruta) {
+		return false
+	}
+	partes := strings.Split(filepath.ToSlash(ruta), "/")
+	actual := ""
+	for i, parte := range partes {
+		actual = filepath.Join(actual, parte)
+		info, e := root.Lstat(actual)
+		if e != nil {
+			return false
+		}
+		if i == len(partes)-1 {
+			return info.Mode().IsRegular()
+		}
+		if !info.IsDir() {
+			return false
+		}
+	}
+	return false
+}
+
 func (r *revision) archivos(p *contenido.Plan) {
 	root, e := os.OpenRoot(p.Dir)
 	if e != nil {
@@ -75,7 +98,7 @@ func (r *revision) archivos(p *contenido.Plan) {
 	defer root.Close()
 	exigir := func(dir, f string) {
 		ruta := filepath.Join(dir, f)
-		if x, e := root.Lstat(ruta); !filepath.IsLocal(f) || e != nil || !x.Mode().IsRegular() {
+		if !filepath.IsLocal(f) || !archivoLocal(root, ruta) {
 			r.errorf("%s: falta el archivo local %s", p.Dir, ruta)
 		}
 	}

@@ -234,7 +234,17 @@ func (r *revision) plan(p *contenido.Plan) {
 				cubiertas[n] = true
 				refs = append(refs, fmt.Sprintf("%s/%02d", m.ID, n))
 			}
-			if d.Carpeta != "" && (d.ID != fmt.Sprintf("%s/desafio-%02d", m.ID, d.Numero) || !slices.Equal(refs, d.Referencias)) {
+			if d.Carpeta == "" {
+				continue
+			}
+			if !strings.HasPrefix(d.Carpeta, fmt.Sprintf("%02d", d.Numero)) {
+				r.errorf("%s: la carpeta %s no corresponde al desafío %d", m.ID, d.Carpeta, d.Numero)
+			}
+			// refs ya es una copia construida a partir del plan. No modificar el orden del contenido.
+			declaradas := slices.Clone(d.Referencias)
+			slices.Sort(refs)
+			slices.Sort(declaradas)
+			if d.ID != fmt.Sprintf("%s/desafio-%02d", m.ID, d.Numero) || !slices.Equal(refs, declaradas) {
 				r.errorf("%s: desafío incoherente %s", m.ID, d.ID)
 			}
 		}

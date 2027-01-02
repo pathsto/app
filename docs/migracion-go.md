@@ -39,6 +39,12 @@ Los **8 endpoints** se materializan como archivos, sin servidor:
 | `medios/katex/[...archivo]` | CSS y fuentes de la versión instalada |
 | `medios/pagefind/[...archivo]` | Índice, fragmentos, filtros, módulo y WASM |
 
+### Salidas y corte del despliegue
+
+Copiar `site/public/*` sin alterar las rutas. Si hay `SITE_URL`, generar `sitemap.xml` sin redirecciones, 404 ni soluciones. Leer la caché de Wikipedia de `site/wikipedia.json` o de `WIKIPEDIA_CACHE` si está definida. Conservar el prefijo `/_astro/*` de los recursos compilados o cambiarlo en el mismo corte en el generador, `run_worker_first` de `wrangler.toml` y `site/public/_headers` para mantener el enrutamiento y la caché.
+
+Tras verificar la paridad de ambos armados, cambiar `armar:cloudflare` y el flujo de `tools/desplegar.mjs` para usar el generador Go. Conservar la revisión de límites y la escritura de `version.json` antes de publicar.
+
 ### Cadena sin Astro ni Vite
 
 1. Extraer los scripts de cliente a entradas TS explícitas. Empaquetar TS y CSS con la API Go de esbuild, ESM, división de módulos y nombres por contenido. Leer el metafile para enlazar cada entrada y su CSS desde el marco. Mantener el orden de los scripts iniciales y el ámbito de los estilos de componentes.

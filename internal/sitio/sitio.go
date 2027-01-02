@@ -70,8 +70,9 @@ func archivo(ruta string) string {
 var redirigir = template.Must(template.New("redirigir").Parse(`<!doctype html><meta charset="utf-8"><title>{{.}}</title><meta name="robots" content="noindex"><link rel="canonical" href="{{.}}"><script>location.replace({{.}} + location.search + location.hash)</script><meta http-equiv="refresh" content="0;url={{.}}"><a href="{{.}}">{{.}}</a>`))
 
 func Armar(ctx context.Context, destino string) (int, error) {
-	if destino == "" {
-		return 0, fmt.Errorf("destino vacío")
+	destino, e := armar.Destino(destino)
+	if e != nil {
+		return 0, e
 	}
 	if e := os.MkdirAll(filepath.Dir(destino), 0755); e != nil {
 		return 0, e
@@ -95,7 +96,7 @@ func Armar(ctx context.Context, destino string) (int, error) {
 		if e = g.preparar(dir); e != nil {
 			return nil, e
 		}
-		if e = g.generar(ctx, dir, paginas); e != nil {
+		if e = g.generar(ctx, dir, paginas, m.Valores); e != nil {
 			return nil, e
 		}
 		for de, a := range a.Redirecciones {
@@ -116,7 +117,10 @@ func Armar(ctx context.Context, destino string) (int, error) {
 	return n, e
 }
 
-func (g *generador) generar(ctx context.Context, dir string, rutas []string) error {
+func (g *generador) generar(ctx context.Context, dir string, rutas []string, valores func(any, any) error) error {
+	if e := context.Cause(ctx); e != nil {
+		return e
+	}
 	acerca := map[string]any{}
 	for _, i := range g.textos.Idiomas() {
 		d, _ := g.textos.Acerca(i)
@@ -150,10 +154,13 @@ func (g *generador) generar(ctx context.Context, dir string, rutas []string) err
 	const lote = 32
 lotes:
 	for i := 0; i < len(rutas); i += lote {
+		if ctx.Err() != nil {
+			break
+		}
 		rs := rutas[i:min(i+lote, len(rutas))]
 		pedido := map[string]any{"rutas": rs, "inicio": i, "acerca": acerca, "fuente": g.activos.Cliente["fuentes/commissioner.woff2"].URL, "hoja": g.activos.Cliente["styles/comparacion.css"].URL}
 		var vistas []any
-		if e := g.medios.Valores(pedido, &vistas); e != nil {
+		if e := valores(pedido, &vistas); e != nil {
 			cancelar(e)
 			break
 		}

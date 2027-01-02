@@ -61,10 +61,31 @@ func Armar(ctx context.Context, raiz, destino string, paginas []string) (a Activ
 	return ConPaginas(ctx, raiz, destino, func(*Medios, Activos, string) ([]string, error) { return paginas, nil })
 }
 
+// Destino normaliza antes de crear el padre. El temporal debe ser hermano
+// de la salida. No se puede publicar sobre la raíz ni el directorio actual.
+func Destino(ruta string) (string, error) {
+	ruta = filepath.Clean(ruta)
+	abs, e := filepath.Abs(ruta)
+	if e != nil {
+		return "", e
+	}
+	actual, e := os.Getwd()
+	if e != nil {
+		return "", e
+	}
+	if ruta == "." || abs == actual || abs == filepath.Dir(abs) {
+		return "", fmt.Errorf("destino inválido: %s", ruta)
+	}
+	return abs, nil
+}
+
 // ConPaginas comparte el manifiesto y el proceso de medios con el generador.
 // Publica únicamente si las páginas y los endpoints se escribieron sin colisiones.
 func ConPaginas(ctx context.Context, raiz, destino string, generar func(*Medios, Activos, string) ([]string, error)) (a Activos, err error) {
-	destino = filepath.Clean(destino)
+	destino, e := Destino(destino)
+	if e != nil {
+		return a, e
+	}
 	tmp, e := os.MkdirTemp(filepath.Dir(destino), ".armar-*")
 	if e != nil {
 		return a, e

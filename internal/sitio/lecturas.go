@@ -127,7 +127,7 @@ func (l *lecturas) markdown(x map[string]any) (template.HTML, error) {
 	t := l.textos.Traductor(pagina).T
 	resultado := md.ProcesarMd(cuerpo, md.OpcionesMd{IdiomaPagina: pagina, IdiomaTexto: idioma, EtiquetaTabla: t("tabla"), CacheWikipedia: l.wiki, Ampliar: md.TextosAmpliar{Nombre: t("diagrama.nombre"), Ampliar: t("diagrama.ampliar"), Cerrar: t("diagrama.cerrar")}, TextosWikipedia: md.TextosWikipedia{Cerrar: t("wikipedia.cerrar"), Fuente: t("wikipedia.fuente"), Leer: t("wikipedia.leer")}})
 	if nota, _ := x["nota"].(string); nota != "" {
-		resultado = fmt.Sprintf(`<p class="gufa-nota gufa-sin-traducir not-content" lang="%s">%s</p>`, pagina, template.HTMLEscapeString(nota)) + resultado
+		resultado = fmt.Sprintf(`<p class="gufa-nota gufa-sin-traducir not-content" lang="%s">%s</p>`, template.HTMLEscapeString(pagina), template.HTMLEscapeString(nota)) + resultado
 	}
 	return template.HTML(resultado), nil
 }

@@ -75,7 +75,7 @@ export default function producir(contexto, propiedades, slots = {}) {
   const numero = Number(numeroDesafio(desafio));
   const escapar = (x: string) =>
     x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  const rotulo = `<a href="${ir(carrera, "tramos", materia.id)}">${escapar(materia.titulo)}</a> · ${escapar(t("desafio.meta", { n: numeroDesafio(desafio) }))}`;
+  const rotulo = `<a href="${escapar(ir(carrera, "tramos", materia.id))}">${escapar(materia.titulo)}</a> · ${escapar(t("desafio.meta", { n: numeroDesafio(desafio) }))}`;
   return vista("desafio", {
     Pagina: Pagina(
       contexto,

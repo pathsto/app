@@ -4,6 +4,7 @@ import { traductor } from "./traductor";
 
 const entradas = [];
 export function parametros() {
+  entradas.length = 0;
   for (const [patron, modulo] of paginas) {
     for (const { params, propiedades } of modulo.getStaticPaths?.() ?? [{ params: {}, propiedades: {} }]) {
       entradas.push({ patron, params, propiedades, producir: modulo.default });

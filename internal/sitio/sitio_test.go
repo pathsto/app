@@ -3,6 +3,8 @@ package sitio
 import (
 	"bytes"
 	"encoding/json"
+	"encoding/xml"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -68,6 +70,19 @@ func TestEjemplo(t *testing.T) {
 	if b, e := cmd.CombinedOutput(); e != nil {
 		t.Fatalf("%v: %s", e, b)
 	}
+	for _, p := range []string{"_headers", "_redirects", "sitemap.xml"} {
+		ref, e := os.ReadFile(filepath.Join(referencia, p))
+		if e != nil {
+			t.Fatal(e)
+		}
+		if p == "sitemap.xml" {
+			if !reflect.DeepEqual(urls(t, ref), urls(t, leer(p))) {
+				t.Error("URLs de sitemap.xml distintas")
+			}
+		} else if !bytes.Equal(ref, leer(p)) {
+			t.Errorf("%s distinto", p)
+		}
+	}
 	inventario := func(dir string) map[string]bool {
 		m := map[string]bool{}
 		e := fs.WalkDir(os.DirFS(dir), ".", func(p string, d fs.DirEntry, e error) error {
@@ -128,46 +143,124 @@ func TestEjemplo(t *testing.T) {
 	}
 }
 
-// Comparar las etiquetas y los atributos en orden, sin fijar los nombres
-// por huella de las hojas y módulos ni el mecanismo de ámbito de CSS.
-func compararElementos(t *testing.T, ruta string, a, b []byte) {
+func urls(t *testing.T, b []byte) map[string]bool {
 	t.Helper()
-	type elemento struct {
-		tag       string
-		atributos map[string]string
+	var mapa struct {
+		Loc []string `xml:"url>loc"`
 	}
-	siguiente := func(z *html.Tokenizer) elemento {
-		for {
-			tipo := z.Next()
-			if tipo == html.ErrorToken {
-				return elemento{}
+	if e := xml.Unmarshal(b, &mapa); e != nil {
+		t.Fatal(e)
+	}
+	m := map[string]bool{}
+	for _, u := range mapa.Loc {
+		m[u] = true
+	}
+	if len(m) == 0 {
+		t.Fatal("sitemap vacío")
+	}
+	return m
+}
+
+type elemento struct {
+	tag   string
+	attrs map[string]string
+	datos any
+}
+
+// Las hojas con huella pueden agruparse de otro modo. Comparar los enlaces
+// estables aparte, pues su posición entre las hojas y módulos puede cambiar.
+func elementos(t *testing.T, ruta string, b []byte) ([]elemento, []elemento) {
+	t.Helper()
+	var nodos, enlaces []elemento
+	z := html.NewTokenizer(bytes.NewReader(b))
+	for {
+		tipo := z.Next()
+		if tipo == html.ErrorToken {
+			if z.Err() != io.EOF {
+				t.Fatal(z.Err())
 			}
-			if tipo != html.StartTagToken && tipo != html.SelfClosingTagToken {
-				continue
+			return nodos, enlaces
+		}
+		tok := z.Token()
+		switch tipo {
+		case html.TextToken:
+			texto := strings.Join(strings.Fields(tok.Data), " ")
+			// La página inglesa de Astro usa apóstrofos tipográficos (smartypants).
+			if ruta == "en/acerca/index.html" {
+				texto = strings.ReplaceAll(texto, "’", "'")
 			}
-			tok := z.Token()
-			switch tok.Data {
-			case "script", "link", "style":
-				continue
+			if texto != "" {
+				nodos = append(nodos, elemento{tag: "#texto", datos: texto})
 			}
-			x := elemento{tok.Data, map[string]string{}}
-			for _, attr := range tok.Attr {
-				if !strings.HasPrefix(attr.Key, "data-astro-cid-") && !strings.HasPrefix(attr.Key, "data-v-") {
-					x.atributos[attr.Key] = attr.Val
+		case html.EndTagToken:
+			nodos = append(nodos, elemento{tag: "/" + tok.Data})
+		case html.StartTagToken, html.SelfClosingTagToken:
+			if tok.Data == "noscript" {
+				z.NextIsNotRawText()
+			}
+			x := elemento{tag: tok.Data, attrs: map[string]string{}}
+			for _, a := range tok.Attr {
+				if !strings.HasPrefix(a.Key, "data-astro-cid-") && !strings.HasPrefix(a.Key, "data-v-") {
+					x.attrs[a.Key] = a.Val
 				}
 			}
-			return x
+			switch tok.Data {
+			case "style", "script":
+				if tipo == html.SelfClosingTagToken {
+					t.Fatalf("%s: %s sin cierre", ruta, tok.Data)
+				}
+				tipo = z.Next()
+				var contenido []byte
+				if tipo == html.TextToken {
+					contenido = bytes.Clone(z.Text())
+					tipo = z.Next()
+				}
+				if tipo != html.EndTagToken || z.Token().Data != tok.Data {
+					t.Fatalf("%s: cierre de %s inválido", ruta, tok.Data)
+				}
+				if x.attrs["type"] == "application/json" {
+					if e := json.Unmarshal(contenido, &x.datos); e != nil {
+						t.Fatalf("%s: %v", ruta, e)
+					}
+					nodos = append(nodos, x)
+				}
+			case "link":
+				switch x.attrs["rel"] {
+				case "canonical", "alternate", "icon", "apple-touch-icon":
+					enlaces = append(enlaces, x)
+				case "stylesheet":
+					if strings.Contains(x.attrs["href"], "/medios/katex/") {
+						enlaces = append(enlaces, x)
+					}
+				}
+			default:
+				nodos = append(nodos, x)
+				if tipo == html.SelfClosingTagToken {
+					switch tok.Data {
+					case "br", "hr", "img", "input", "meta", "source", "wbr", "col", "track", "area", "embed":
+					default:
+						nodos = append(nodos, elemento{tag: "/" + tok.Data})
+					}
+				}
+			}
 		}
 	}
-	ref, goHTML := html.NewTokenizer(bytes.NewReader(a)), html.NewTokenizer(bytes.NewReader(b))
-	for {
-		x, y := siguiente(ref), siguiente(goHTML)
-		if !reflect.DeepEqual(x, y) {
-			t.Errorf("%s: se esperaba %.300v, se obtuvo %.300v", ruta, x, y)
+}
+
+func compararElementos(t *testing.T, ruta string, a, b []byte) {
+	t.Helper()
+	ref, links := elementos(t, ruta, a)
+	actual, otros := elementos(t, ruta, b)
+	if !reflect.DeepEqual(links, otros) {
+		t.Errorf("%s: enlaces distintos: %v vs %v", ruta, links, otros)
+	}
+	for i := 0; i < min(len(ref), len(actual)); i++ {
+		if !reflect.DeepEqual(ref[i], actual[i]) {
+			t.Errorf("%s nodo %d: se esperaba %.180v, se obtuvo %.180v", ruta, i, ref[i], actual[i])
 			return
 		}
-		if x.tag == "" {
-			return
-		}
+	}
+	if len(ref) != len(actual) {
+		t.Errorf("%s: %d nodos, se esperaban %d", ruta, len(actual), len(ref))
 	}
 }

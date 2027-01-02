@@ -65,14 +65,8 @@ func (g *generador) preparar(dir string) error {
 		g.recursos[nombre] = r
 	}
 	g.plantillas = template.New("sitio").Funcs(template.FuncMap{
-		"attr": atributo,
-		"jsonJS": func(valor any) (template.JS, error) {
-			s := fmt.Sprint(valor)
-			if !json.Valid([]byte(s)) {
-				return "", fmt.Errorf("JSON inválido")
-			}
-			return template.JS(strings.ReplaceAll(s, "<", "\\u003c")), nil
-		},
+		"attr":     atributo,
+		"jsonJS":   jsonJS,
 		"recursos": func(f fragmento) template.HTML { return "<!--RECURSOS-->" },
 	})
 	// Sólo compactar la sangría de las plantillas, nunca el contenido ni los scripts.
@@ -166,6 +160,16 @@ func clases(v any) string {
 	return strings.Join(lista, " ")
 }
 
+var escapesJS = strings.NewReplacer("<", "\\u003c", "\u2028", "\\u2028", "\u2029", "\\u2029")
+
+func jsonJS(valor any) (template.JS, error) {
+	s := fmt.Sprint(valor)
+	if !json.Valid([]byte(s)) {
+		return "", fmt.Errorf("JSON inválido")
+	}
+	return template.JS(escapesJS.Replace(s)), nil
+}
+
 func atributo(k string, v any) template.HTMLAttr {
 	if k == "class:list" {
 		k = "class"
@@ -183,7 +187,19 @@ func atributo(k string, v any) template.HTMLAttr {
 		}
 		return ""
 	}
-	return template.HTMLAttr(k + `="` + html.EscapeString(fmt.Sprint(v)) + `"`)
+	s := fmt.Sprint(v)
+	switch strings.ToLower(k) {
+	case "href", "src", "action":
+		// Sólo hay esquema si los dos puntos preceden a la ruta, consulta o ancla.
+		if i := strings.IndexAny(s, ":/?#"); i >= 0 && s[i] == ':' {
+			switch strings.ToLower(strings.TrimSpace(s[:i])) {
+			case "http", "https", "mailto":
+			default:
+				return ""
+			}
+		}
+	}
+	return template.HTMLAttr(k + `="` + html.EscapeString(s) + `"`)
 }
 
 var katex = regexp.MustCompile(`class=\\?["']katex[\s"'\\]`)

@@ -66,7 +66,7 @@ export default function producir(contexto, propiedades, slots = {}) {
         carreras: enLista(
           idioma,
           carrerasQueUsan(materia, idioma).map(
-            (c) => `<a href="${urlEn(idioma)(c, "tramos", materia.id)}">${escapar(c.titulo)}</a>`,
+            (c) => `<a href="${escapar(urlEn(idioma)(c, "tramos", materia.id))}">${escapar(c.titulo)}</a>`,
           ),
         ),
       })

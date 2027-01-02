@@ -42,7 +42,7 @@ export default function producir(contexto, propiedades, slots = {}) {
   const volver = `${urlEn(idioma)(materia.carrera, "tramos", materia.id, clase.id.split("/")[1])}#paso-${paso.id}`;
   const escapar = (x: string) =>
     x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  const rotulo = `<a href="${volver}">${escapar(clase.titulo)}</a>`;
+  const rotulo = `<a href="${escapar(volver)}">${escapar(clase.titulo)}</a>`;
   return vista("paso", {
     Pagina: Pagina(
       contexto,

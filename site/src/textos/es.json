@@ -1818,6 +1818,8 @@
       "other": "{n} fuentes"
     },
     "base": "Fuentes base",
-    "video": "Video"
+    "video": "Video",
+    "clase": "Clase {numero}: {titulo}",
+    "saltar": "Ir a «Para profundizar»"
   }
 }

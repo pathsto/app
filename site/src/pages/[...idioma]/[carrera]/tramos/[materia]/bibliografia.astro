@@ -15,10 +15,12 @@ export function getStaticPaths() {
 const { materia, idioma } = Astro.props as { materia: Materia; idioma: string };
 const t = traductor(idioma);
 const fuentes = fuentesDeTramo(materia, idioma);
+const titulos = new Map(materia.clases.map((c) => [c.numero, c.titulo]));
 const grupos = [true, false].map((base) => {
   const obras = fuentes.filter((f) => f.base === base);
   const unidades = Map.groupBy(obras, (f) => f.unidad);
   return {
+    id: base ? "fuentes-base" : "para-profundizar",
     titulo: t(base ? "recorridoTramo.base" : "profundizar.etiqueta"),
     listas: [...unidades].sort(([a], [b]) => (a ?? 0) - (b ?? 0)),
   };
@@ -29,9 +31,10 @@ const titulo = t("materia.bibliografia");
 
 <Pagina titulo={titulo} tituloPestana={titulo + " · " + materia.titulo} idioma={idioma} ancho="lectura" sinVecinas>
   <p slot="bajada" class="bajada">{materia.titulo} · {t("recorridoTramo.fuentes", { n: fuentes.length })}</p>
-  {grupos.map(({ titulo, listas }) => listas.length > 0 && (
+  {fuentes.some((f) => !f.base) && <a class="fila-nota" href="#para-profundizar">{t("recorridoTramo.saltar")}</a>}
+  {grupos.map(({ id, titulo, listas }) => listas.length > 0 && (
     <section class="seccion">
-      <h2>{titulo}</h2>
+      <h2 id={id}>{titulo}</h2>
       {listas.map(([unidad, obras]) => (
         <>
           {unidad !== undefined && <h3>{t("materia.unidad", { n: unidad })}</h3>}
@@ -46,7 +49,8 @@ const titulo = t("materia.bibliografia");
                     {t("materia.clases")}:
                     {clases.map((n) => {
                       const numero = String(n).padStart(2, "0");
-                      return <a href={ir(materia.carrera, "tramos", materia.id, numero)}>{numero}</a>;
+                      const nombre = t("recorridoTramo.clase", { numero, titulo: titulos.get(n)! });
+                      return <a href={ir(materia.carrera, "tramos", materia.id, numero)} aria-label={nombre}>{numero}</a>;
                     })}
                   </p>
                 )}

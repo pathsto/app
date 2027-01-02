@@ -103,6 +103,7 @@ const rotulo = profundas
 <Pagina titulo={materia.titulo} idioma={idioma} ancho="lectura" rotulo={rotulo} descripcion={materia.objetivo}>
   <Fragment slot="bajada">
     <p class="bajada">{materia.objetivo}</p>
+    {materia.objetivo_con_niveles && <p class="bajada gufa-objetivo-esenciales">{materia.objetivo_con_niveles}</p>}
   </Fragment>
   {hrefEvaluarte && <span hidden data-evaluarte={hrefEvaluarte} />}
   <section class="gufa-programa" id="programa" aria-labelledby="clases">
@@ -154,7 +155,6 @@ const rotulo = profundas
     }
   </section>
   <AvisoIdioma estado={estadoMateria(materia, idioma)} idioma={idioma} />
-  {materia.objetivo_con_niveles && <p class="gufa-objetivo-esenciales">{materia.objetivo_con_niveles}</p>}
   {comun && <p class="gufa-nota gufa-materia-comun" set:html={comun} />}
   <div class="gufa-tramo-info">
     <TresPreguntas preguntas={materia} idioma={idioma} correlativas={correlativas} objetivos={objetivosDeClases} estilo="tramo" />

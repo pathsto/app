@@ -1815,6 +1815,8 @@
       "other": "{n} sources"
     },
     "base": "Core sources",
-    "video": "Video"
+    "video": "Video",
+    "clase": "Class {numero}: {titulo}",
+    "saltar": "Skip to further reading"
   }
 }

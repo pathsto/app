@@ -177,6 +177,9 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
       for (const obra of ["articulo", "video", "manual"]) {
         assert.equal(fuentes.split('href="https://ejemplo.invalid/' + obra + '"').length, 2);
       }
+      const nombre = pre ? "Class 01: Counting lines: an example class" : "Clase 01: Contar renglones: una clase de ejemplo";
+      assert.equal(fuentes.split(`aria-label="${nombre}"`).length - 1, 3);
+      assert.match(fuentes, /href="#para-profundizar"[^]*?<h2 id="para-profundizar"/);
       assert.doesNotMatch(fuentes, /<details/);
     }
     assert.match(

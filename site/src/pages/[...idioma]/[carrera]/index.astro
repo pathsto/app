@@ -164,6 +164,10 @@ const profundas = carrera.materias.flatMap((m) => m.clases).filter(esProfunda).l
 </Pagina>
 
 <style is:global>
+  /* En la columna de lectura, reservar lugar para el campo y los dos botones. */
+  .seccion[aria-labelledby="tramos"] + [data-pregunta-alias] .aviso-avance-texto {
+    flex-basis: 16rem;
+  }
   #seguir {
     overflow-wrap: anywhere;
   }

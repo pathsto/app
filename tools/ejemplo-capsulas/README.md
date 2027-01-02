@@ -6,5 +6,5 @@ Tiene la forma de un repo de cápsulas: `capsulas.json` con dos unidades, `INICI
 
 ```sh
 npm run validar -- tools/ejemplo-capsulas
-CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base CAPSULAS=tools/ejemplo-capsulas npm run dev -w site
+CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base CAPSULAS=tools/ejemplo-capsulas npm run build && npm run local
 ```

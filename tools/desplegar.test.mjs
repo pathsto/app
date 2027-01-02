@@ -17,7 +17,7 @@ test("revisarRedirects: el formato y los límites de Workers", () => {
   assert.deepEqual(revisarRedirects("/blog/* /posts/:splat 301\n"), [], "las dinámicas cuentan aparte");
 });
 
-test("revisarSitio: un sitio chico pasa; el _redirects que arma astro.config.mjs tiene la forma que lee Workers", () => {
+test("revisarSitio: un sitio chico pasa; el _redirects que genera pathsto tiene la forma que lee Workers", () => {
   const dir = mkdtempSync(join(tmpdir(), "desplegar-"));
   try {
     mkdirSync(join(dir, "a"));
@@ -81,7 +81,7 @@ test("version.json dice el commit del checkout si el build trae la rama", (t) =>
   assert.match(versionArmada([]).app, /^[0-9a-f]{40}$/);
 });
 
-test("Workers Builds: Node fijo en .node-version, igual que el mínimo de engines (Astro no arranca con menos)", () => {
+test("Workers Builds: Node fijo en .node-version, igual que el mínimo de engines", () => {
   const version = readFileSync(join(raiz, ".node-version"), "utf8").trim();
   assert.match(version, /^\d+\.\d+\.\d+$/);
   const { engines } = JSON.parse(readFileSync(join(raiz, "package.json"), "utf8"));

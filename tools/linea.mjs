@@ -1,5 +1,5 @@
 // Markdown de una línea que nunca deja pasar HTML: para textos que llegan de un JSON y se muestran con set:html. Lo usan el
-// validador, que rechaza lo que acá no se dibuja, y el sitio (Comparacion.astro).
+// validador, que rechaza lo que acá no se dibuja, y el sitio (Comparacion.html).
 import { Marked } from "marked";
 
 const WEB = /^https?:\/\//i;

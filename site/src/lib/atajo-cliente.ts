@@ -1,4 +1,4 @@
-// El recorrido de un atajo en el navegador (components/RecorridoAtajo.astro): marca la parte y la sección que se están
+// El recorrido de un atajo en el navegador (RecorridoAtajo.html): marca la parte y la sección que se están
 // leyendo, las nombra en el hilo de las pantallas angostas y recuerda la sección, para que el plan ofrezca seguir desde
 // ahí (lib/lugar.ts). No abre la solución ni cambia lo leído.
 import { guardarLugar, type Seccion } from "./lugar";

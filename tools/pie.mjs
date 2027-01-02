@@ -2,7 +2,7 @@
 // curso en cápsulas, en el
 // orden de carreras.json. Nada está escrito acá salvo la app: sumar una carrera o una base a carreras.json la suma al pie.
 // El repo de cada una es el que dice su carrera.json o base.json; si no lo dice, el de su línea en carreras.json.
-// Lo usan el sitio (src/components/Pie.astro), la prueba de navegador y tools/pie.test.mjs.
+// Lo usan el sitio (internal/sitio/plantillas/Pie.html), la prueba de navegador y tools/pie.test.mjs.
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { carreras as carpetasCarreras, bases as carpetasBases, cursos as carpetasCapsulas, repoVigente } from "./carrera.mjs";

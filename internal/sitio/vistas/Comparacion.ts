@@ -3,7 +3,7 @@ import { vista } from "../modelo";
 // Una tarjeta de comparación con los dos resultados y un único control.
 // Lo que no toca ver lleva hidden, así también se entiende si no carga la hoja; la hoja le guarda su lugar.
 // Es una tarjeta más, que suma a las de texto y no reemplaza ninguna. Su lugar en la página, y cuándo aparece, los da
-// [unidad].astro.
+// unidad.html.
 import { traductor } from "../traductor";
 import { lineaSegura } from "../../../tools/linea.mjs";
 import type { Comparacion } from "../../../site/src/lib/capsulas";

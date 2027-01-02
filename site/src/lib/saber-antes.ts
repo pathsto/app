@@ -1,5 +1,5 @@
-// «Qué conviene saber antes» en HTML (docs/formato.md), para components/SaberAntes.astro. No importa textos.ts (usa
-// import.meta.glob de Vite): recibe el traductor, así node --test la puede importar.
+// «Qué conviene saber antes» en HTML (docs/formato.md), para SaberAntes.html. No importa textos.ts (usa
+// el módulo virtual de diccionarios): recibe el traductor, así node --test la puede importar.
 import { enLinea } from "./en-linea.ts";
 import { enLista, type T } from "./traductor.ts";
 

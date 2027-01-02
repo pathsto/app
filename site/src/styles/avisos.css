@@ -1,4 +1,4 @@
-/* La pregunta del alias y el aviso para guardar (PreguntaAlias.astro, AvisoGuardar.astro). Una franja en el flujo de la
+/* La pregunta del alias y el aviso para guardar (PreguntaAlias.html, AvisoGuardar.html). Una franja en el flujo de la
    página, nunca encima del contenido. En compu usa el ancho: el texto a la izquierda y los botones a la derecha, en un
    renglón; en celu, uno debajo del otro, con los botones a todo el ancho. Los colores son los del tema (claro y oscuro). */
 .aviso-avance[hidden],

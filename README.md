@@ -20,14 +20,14 @@ Es una prueba de concepto: lo mínimo para estudiar una clase con el progreso gu
 | Validador (el build del sitio falla si el contenido no cumple) | `tools/validar.mjs` | Node + Ajv |
 | Índice de cada repo de contenido: el árbol del camino o la base, con el que el sitio arma la barra, los mapas y la portada ([docs/indice.md](docs/indice.md)) | `tools/indice.mjs`, `schemas/indice.schema.json` | Node |
 | Reparto del recorrido de navegador en el CI y control de que no falte ninguna prueba ([docs/ci.md](docs/ci.md)) | `tools/partes.mjs` | Node |
-| Peso de cada página del sitio armado y tope que controla el CI ([docs/peso.md](docs/peso.md)) | `tools/peso.mjs` | Node |
-| Explorar: buscar en todo el material por tema o por lo que se quiere poder hacer, con un índice estático de Pagefind armado con el sitio ([docs/explorar.md](docs/explorar.md)) | `site/src/pages/[...idioma]/explorar.astro`, `site/src/lib/explorar.ts` | Astro, Pagefind |
+| Peso de cada página del sitio armado y tope que controla el CI ([docs/peso.md](docs/peso.md)) | `internal/peso` | Go |
+| Explorar: buscar en todo el material por tema o por lo que se quiere poder hacer, con un índice estático de Pagefind armado con el sitio ([docs/explorar.md](docs/explorar.md)) | `internal/sitio/plantillas/explorar.html`, `site/src/lib/explorar.ts` | Go, Pagefind |
 | Idiomas: huellas de las traducciones y qué falta traducir | `tools/idiomas.mjs`, `tools/traducir.mjs` | Node |
 | Imágenes, fórmulas y diagramas de los Markdown: lo que controla el validador y cómo los arma el sitio | `tools/medios.mjs` | marked, KaTeX, beautiful-mermaid, sharp |
 | Palabras clave con su resumen de Wikipedia, traído al validar y guardado en el repo | `tools/wikipedia.mjs`, `site/wikipedia.json` | Node, API REST de Wikipedia |
 | Camino ficticio mínimo y su base de tramos comunes, para los tests y para probar el sitio; una config con otro camino ficticio más, para probar que un camino se suma solo por config | `tools/ejemplo/`, `tools/ejemplo-base/`, `tools/fixtures/sumar-carrera/` | JSON + Markdown |
-| Cursos en cápsulas: esquemas, validador, curso ficticio de ejemplo y la vista de tarjetas con repaso espaciado ([docs/capsulas.md](docs/capsulas.md)) | `schemas/capsulas.schema.json`, `schemas/capsula.schema.json`, `schemas/comparacion.schema.json`, `tools/capsulas.mjs`, `tools/ejemplo-capsulas/`, `site/src/lib/capsulas*.ts` | Node + Ajv, Astro |
-| Sitio estático que muestra la clase paso a paso, con plantillas propias en el estilo Taller ([docs/diseno.md](docs/diseno.md)) | `site/` | Astro |
+| Cursos en cápsulas: esquemas, validador, curso ficticio de ejemplo y la vista de tarjetas con repaso espaciado ([docs/capsulas.md](docs/capsulas.md)) | `schemas/capsulas.schema.json`, `schemas/capsula.schema.json`, `schemas/comparacion.schema.json`, `tools/capsulas.mjs`, `tools/ejemplo-capsulas/`, `site/src/lib/capsulas*.ts` | Node + Ajv, Go |
+| Sitio estático que muestra la clase paso a paso, con plantillas propias en el estilo Taller ([docs/diseno.md](docs/diseno.md)) | `site/` | Go |
 | Llevar el avance a otro dispositivo: el navegador lo cifra con una llave y la API guarda el blob cifrado ([docs/llevar-avance.md](docs/llevar-avance.md)) | `site/src/lib/llevar.ts`, `llave.ts`, `sesion-cliente.ts`, `api/` | Web Crypto, Hono en TypeScript, D1 |
 | Despliegue | `wrangler.toml`, `deploy/` | Worker de Cloudflare con archivos estáticos |
 
@@ -141,7 +141,7 @@ momo ya no sirve el sitio: [docs/momo.md](docs/momo.md) cuenta qué queda ahí h
 
 ## Desarrollo
 
-Node 22.23.4 o más nuevo (los tests corren TypeScript directo, sin compilar).
+Go 1.25 y Node 22.23.4 o más nuevo (los tests corren TypeScript directo, sin compilar).
 
 ```sh
 git clone https://github.com/pathsto/ciberseguridad ../ciberseguridad
@@ -154,11 +154,11 @@ git clone https://github.com/pathsto/capsulas-pensamiento ../capsulas-pensamient
 npm install
 npm run validar                     # valida cada base y cada camino de caminos.json; acepta otra carpeta: npm run validar -- <carpeta>
 npm run traducir                    # qué falta traducir o quedó viejo, con la huella a anotar (docs/idiomas.md)
+npm run build                       # genera site/dist
 npm run local                       # el Worker con la API y una D1 local en :8787 (después de un npm run build)
-npm run dev -w site                 # sitio en :4321, pasa /api a :8787
 ```
 
-Para probar el sitio con una clase completa sin depender del camino: `CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base npm run dev -w site` (el camino de ejemplo usa un tramo común de la base de ejemplo). Con `CAPSULAS=tools/ejemplo-capsulas` suma también un curso en cápsulas ficticio.
+Para probar el sitio con una clase completa sin depender del camino: `CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base npm run build` (el camino de ejemplo usa un tramo común de la base de ejemplo). Con `CAPSULAS=tools/ejemplo-capsulas` suma también un curso en cápsulas ficticio.
 
 Tests (no necesitan el repo del camino):
 

@@ -19,7 +19,8 @@
 //       login): lo mismo que armar, y despliega www y después el sitio (que lleva version.json).
 //       --dry-run    todo menos subir: wrangler deploy --dry-run
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { configuradas, basesConfiguradas, capsulasConfiguradas, atajosConfigurados, raiz } from "./carrera.mjs";
@@ -170,7 +171,16 @@ function armarSitio() {
   if (!existsSync(cache)) writeFileSync(cache, readFileSync(join(raiz, "site/wikipedia.json")));
   process.env.WIKIPEDIA_CACHE = cache;
 
-  correr(process.execPath, ["tools/peso.mjs", "--armar"]); // validador, sitio y tope de peso
+  const temporal = mkdtempSync(join(tmpdir(), "pathsto-"));
+  try {
+    const bin = process.env.PATHSTO_BIN || join(temporal, "pathsto");
+    if (!process.env.PATHSTO_BIN) correr("go", ["build", "-o", bin, "./cmd/pathsto"]);
+    correr(process.execPath, ["tools/validar.mjs"]);
+    correr(bin, ["armar"]);
+    correr(bin, ["peso"]);
+  } finally {
+    rmSync(temporal, { recursive: true, force: true });
+  }
   const dist = join(raiz, "site/dist");
   const problemas = revisarSitio(dist);
   if (problemas.length) throw new Error(problemas.join("\n"));

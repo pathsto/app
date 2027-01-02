@@ -1,5 +1,5 @@
 // En el navegador: qué clases tienen pasos sumados después de publicarse (clases-ampliadas.json), y si quien mira conserva alguna terminada
-// (clase-terminada.ts). Los datos vienen en la página solo si hay alguna (Pagina.astro).
+// (clase-terminada.ts). Los datos vienen en la página solo si hay alguna (Pagina.html).
 import { leerEstadoLocal } from "./avance";
 import { claveClaseTerminada, conLoSuyo, conPlanVigente, juntarClaseTerminada, leerClaseTerminada, nuevosSinHacer, terminoAntes, versionesTerminadas, type Ampliacion, type MarcaDeClase } from "./clase-terminada";
 import { claveLocal } from "./local";

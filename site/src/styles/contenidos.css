@@ -1,4 +1,4 @@
-/* La barra de contenidos de una clase o un desafío (src/components/Contenidos.astro) y su botón en la navegación.
+/* La barra de contenidos de una clase o un desafío (internal/sitio/plantillas/Contenidos.html) y su botón en la navegación.
    Solo la importan las páginas de clase y de desafío, así no pesa en las demás. */
 .gufa-contenidos-abrir {
   display: inline-flex;
@@ -208,7 +208,7 @@
 }
 
 /* Con el botón «Contenidos» (barra plegada) la navegación no agrega un renglón: el botón comparte fila con las
-   migas, que se achican. (Va acá y no en Navegacion.astro: este CSS solo lo cargan la clase y el desafío, y el
+   migas, que se achican. (Va acá y no en Navegacion.html: este CSS solo lo cargan la clase y el desafío, y el
    nombre de la clase no puede aparecer en las hojas de las demás páginas.) */
 @media (min-width: 80rem) {
   .gufa-navegacion:has(> .gufa-contenidos-abrir) {

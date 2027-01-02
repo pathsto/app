@@ -1,4 +1,4 @@
-/* El caso en cuatro pasos (Comparacion.astro, docs/capsulas.md). La piden solo las páginas que lo usan. Bien
+/* El caso en cuatro pasos (Comparacion.html, docs/capsulas.md). La piden solo las páginas que lo usan. Bien
    y mal van siempre con su palabra y su ícono, y además el borde: continuo si coincide, a rayas si no. */
 .comparacion {
   width: 100%;

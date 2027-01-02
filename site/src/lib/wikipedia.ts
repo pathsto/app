@@ -3,7 +3,7 @@
 // y el link al artículo. La ficha es un popover nativo del navegador: se cierra con Escape, tocando afuera o con su botón,
 // sin JavaScript propio. Los resúmenes salen de la caché que arma el validador (site/wikipedia.json, ver
 // tools/wikipedia.mjs): nada se pide a Wikipedia cuando alguien lee. Un artículo que no está en la caché queda como link común.
-// Sin dependencias del navegador ni de Astro, para poder probarlo con node --test.
+// Sin dependencias del navegador ni del armador, para poder probarlo con node --test.
 import { articuloDeUrl, RE_ENLACE, LICENCIA } from "../../../tools/wikipedia.mjs";
 
 export interface EntradaWikipedia {

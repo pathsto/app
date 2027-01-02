@@ -10,9 +10,9 @@ La búsqueda usa [Pagefind](https://pagefind.app/) (MIT, versión fija en `site/
 |---|---|
 | Qué se indexa: los registros, leídos con los mismos lectores que las páginas | `site/src/lib/explorar.ts` |
 | La forma de un registro, la búsqueda en la dirección y las palabras que se buscan | `site/src/lib/explorar-registro.ts` |
-| Los archivos del índice, en `/medios/pagefind/` | `site/src/pages/medios/pagefind/[...archivo].ts` |
+| Los archivos del índice, en `/medios/pagefind/` | `internal/armar/endpoints.go` |
 | Qué parte del texto entra: sin fuentes ni plantilla | `site/src/lib/explorar-texto.ts` |
-| La página y su script | `site/src/pages/[...idioma]/explorar.astro`, `site/src/lib/explorar-cliente.ts` |
+| La página y su script | `internal/sitio/plantillas/explorar.html`, `site/src/lib/explorar-cliente.ts` |
 | Pruebas | `tools/explorar.test.mjs` y «explorar» en `tools/probar-navegador.mjs` |
 | Medición | `tools/medir-explorar.mjs` |
 
@@ -65,4 +65,4 @@ El HTML de la página pesa 9,7 KB. Con una sola palabra clave y otras cortas («
 
 ## En desarrollo
 
-`npm run dev -w site` arma el índice la primera vez que se pide y no lo rehace al cambiar el contenido: para verlo al día, reiniciá el servidor.
+El índice se regenera en cada armado con `npm run build`.

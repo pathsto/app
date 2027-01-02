@@ -2,12 +2,12 @@
 // Las imágenes de la marca que no pueden ser SVG, dibujadas con Chromium a partir de los SVG de docs/marca/:
 //   site/public/apple-touch-icon.png  180 × 180: el ícono de la pantalla de inicio en iPhone y iPad, el símbolo sobre blanco
 //                                     (iOS pinta de negro lo transparente)
-//   site/public/og.png               1200 × 630: la vista previa al compartir un enlace (og:image en src/layouts/Pagina.astro),
+//   site/public/og.png               1200 × 630: la vista previa al compartir un enlace (og:image en internal/sitio/plantillas/Pagina.html),
 //                                     la marca completa sobre el panel claro, sin texto de un idioma, de 562 px: entra
 //                                     entera en el cuadrado del medio (630 × 630) que recortan algunas redes
 //   site/public/favicon.ico           32 × 32: el favicon de respaldo para los navegadores que no leen SVG, el símbolo
 //                                     sobre transparente (un ICO con un PNG adentro)
-// El favicon (site/public/favicon.svg) y el encabezado (src/components/Encabezado.astro) usan el SVG directo. Si cambia
+// El favicon (site/public/favicon.svg) y el encabezado (internal/sitio/plantillas/Encabezado.html) usan el SVG directo. Si cambia
 // la marca, cambian esos dos a mano y estas imágenes con: npm run marca
 // Necesita Chromium para Playwright: npx playwright install --only-shell chromium
 import { readFileSync, writeFileSync } from "node:fs";

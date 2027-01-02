@@ -65,7 +65,7 @@ export async function iniciarClase(raiz: HTMLElement) {
 
   let estado: Estado = local();
   // Si en esta visita se completó un paso, terminar la clase en esta visita puede mostrar abajo el aviso para guardar
-  // el avance (AvisoGuardar.astro, que vive en Mi avance). Abrir una clase ya terminada no muestra nada nuevo.
+  // el avance (AvisoGuardar.html, que vive en Mi avance). Abrir una clase ya terminada no muestra nada nuevo.
   let pasoEnEstaVisita = false;
   // Los pasos que se completaron en esta página, para la marca de clase terminada (clase-terminada.ts). Vive en la memoria de la página: no
   // entra lo que llega de otro dispositivo ni lo de antes de recargar.
@@ -158,7 +158,7 @@ export async function iniciarClase(raiz: HTMLElement) {
       seg.className = estado.completos.includes(seg.dataset.paso!) ? "hecho" : i === actual ? "actual" : "";
     });
     $("#fin").hidden = actual !== -1;
-    // Terminar la clase es un logro: sin llave, debajo puede aparecer el aviso para guardar el avance (AvisoGuardar.astro).
+    // Terminar la clase es un logro: sin llave, debajo puede aparecer el aviso para guardar el avance (AvisoGuardar.html).
     if (actual === -1) terminada();
     dibujarSumados();
     dibujarDecision();

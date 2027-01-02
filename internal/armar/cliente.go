@@ -1,4 +1,4 @@
-// Package armar materializa los recursos estáticos sin ejecutar Astro.
+// Package armar materializa los recursos estáticos.
 package armar
 
 import (
@@ -7,7 +7,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/evanw/esbuild/pkg/api"
@@ -18,49 +17,29 @@ import (
 type Metafile map[string]Entrada
 type Entrada struct{ URL, CSS string }
 
-// Los is:inline y application/json siguen siendo parte de la plantilla.
-// Sólo los módulos se compilan, conservando las llamadas en su orden original.
-var modulo = regexp.MustCompile(`(?ms)^\s*<script>(.*?)</script>`)
-
-func fuentes() api.Plugin {
-	return api.Plugin{Name: "fuentes", Setup: func(b api.PluginBuild) {
-		b.OnLoad(api.OnLoadOptions{Filter: `\.astro$`}, func(a api.OnLoadArgs) (api.OnLoadResult, error) {
-			datos, e := os.ReadFile(a.Path)
-			if e != nil {
-				return api.OnLoadResult{}, e
-			}
-			var ts strings.Builder
-			for _, m := range modulo.FindAllSubmatch(datos, -1) {
-				ts.Write(m[1])
-				ts.WriteString("\n;\n")
-			}
-			s := ts.String()
-			return api.OnLoadResult{Contents: &s, Loader: api.LoaderTS, ResolveDir: filepath.Dir(a.Path)}, nil
+// El módulo virtual incluye todos los idiomas sin mantener otra lista de archivos.
+func diccionarios() api.Plugin {
+	return api.Plugin{Name: "diccionarios", Setup: func(b api.PluginBuild) {
+		b.OnResolve(api.OnResolveOptions{Filter: "^pathsto:diccionarios$"}, func(a api.OnResolveArgs) (api.OnResolveResult, error) {
+			return api.OnResolveResult{Namespace: "diccionarios", Path: filepath.Join(a.ResolveDir, "../textos")}, nil
 		})
-		// Sustituir el único glob de Vite por imports estáticos de los diccionarios.
-		b.OnLoad(api.OnLoadOptions{Filter: `/lib/textos\.ts$`}, func(a api.OnLoadArgs) (api.OnLoadResult, error) {
-			dir := filepath.Dir(a.Path)
-			datos, e := os.ReadFile(a.Path)
+		b.OnLoad(api.OnLoadOptions{Namespace: "diccionarios", Filter: ".*"}, func(a api.OnLoadArgs) (api.OnLoadResult, error) {
+			archivos, e := filepath.Glob(filepath.Join(a.Path, "*.json"))
 			if e != nil {
 				return api.OnLoadResult{}, e
 			}
-			archivos, e := filepath.Glob(filepath.Join(dir, "../textos/*.json"))
-			if e != nil {
-				return api.OnLoadResult{}, e
+			if len(archivos) == 0 {
+				return api.OnLoadResult{}, fmt.Errorf("faltan diccionarios en %s", a.Path)
 			}
 			var js strings.Builder
-			js.WriteString("const archivos = {")
+			js.WriteString("export default {")
 			for _, f := range archivos {
-				p := "../textos/" + filepath.Base(f)
-				fmt.Fprintf(&js, "%q:{default:require(%q)},", p, p)
+				nombre := filepath.Base(f)
+				fmt.Fprintf(&js, "%q:require(%q),", strings.TrimSuffix(nombre, ".json"), "./"+nombre)
 			}
 			js.WriteString("};")
-			linea := regexp.MustCompile(`const archivos = import\.meta\.glob[^;]+;`)
-			if !linea.Match(datos) || len(archivos) == 0 {
-				return api.OnLoadResult{}, fmt.Errorf("glob de textos ausente en %s", a.Path)
-			}
-			s := linea.ReplaceAllLiteralString(string(datos), js.String())
-			return api.OnLoadResult{Contents: &s, Loader: api.LoaderTS, ResolveDir: dir}, nil
+			s := js.String()
+			return api.OnLoadResult{Contents: &s, Loader: api.LoaderJS, ResolveDir: a.Path}, nil
 		})
 	}}
 }
@@ -68,7 +47,7 @@ func fuentes() api.Plugin {
 func compilar(o api.BuildOptions) (api.BuildResult, error) {
 	o.Bundle = true
 	o.Format = api.FormatESModule
-	o.Plugins = []api.Plugin{fuentes()}
+	o.Plugins = []api.Plugin{diccionarios()}
 	r := api.Build(o)
 	if len(r.Errors) > 0 {
 		return r, fmt.Errorf("esbuild: %s", strings.Join(api.FormatMessages(r.Errors, api.FormatMessagesOptions{Kind: api.ErrorMessage}), "\n"))
@@ -98,16 +77,8 @@ func Cliente(raiz, salida string) (Metafile, error) {
 			return e
 		}
 		switch filepath.Ext(p) {
-		case ".astro":
-			datos, e := os.ReadFile(filepath.Join(src, p))
-			if e != nil {
-				return e
-			}
-			if modulo.Match(datos) {
-				agregar(p)
-			}
 		case ".ts":
-			if strings.HasPrefix(p, "lib/") && (strings.HasSuffix(p, "-cliente.ts") || p == "lib/clase.ts" || p == "lib/voz.ts" || p == "lib/llevar-pagina.ts") {
+			if strings.HasPrefix(p, "entradas/") || strings.HasPrefix(p, "lib/") && (strings.HasSuffix(p, "-cliente.ts") || p == "lib/clase.ts" || p == "lib/voz.ts" || p == "lib/llevar-pagina.ts") {
 				agregar(p)
 			}
 		case ".css":

@@ -3,7 +3,7 @@
 // Lee oración por oración (Chrome corta los textos largos a los ~15 s) y resalta la oración y la palabra que lee
 // con la API de resaltado de CSS, sin tocar el HTML. Lee solo el contenido de lectura: nunca chequeos, soluciones
 // (abiertas o cerradas), devoluciones, pistas, la alternativa escrita de un video, la decisión ni los controles.
-// No importa textos.ts (usa import.meta.glob de Vite): recibe el traductor, así node --test la puede importar.
+// No importa textos.ts (usa el módulo virtual de diccionarios): recibe el traductor, así node --test la puede importar.
 import type { T } from "./traductor.ts";
 
 const idiomaDePagina = () => document.documentElement.lang || "es";

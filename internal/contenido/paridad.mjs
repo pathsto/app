@@ -1,4 +1,4 @@
-// Oráculo de pruebas: se ejecuta desde la raíz, sin arrancar Astro.
+// Oráculo de pruebas: se ejecuta desde la raíz.
 import { join } from "node:path";
 import { catalogoAvance, catalogoEvaluaciones, planesPublicados } from "../../site/src/lib/contenido.ts";
 import { huellaDe, unidadesDeTraduccion } from "../../tools/idiomas.mjs";

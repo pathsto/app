@@ -1,13 +1,9 @@
 // Los textos de la interfaz del sitio: viven en src/textos/<idioma>.json, no en las páginas, para traducirlos sin tocar código.
 // Sumar un idioma a la interfaz es sumar su archivo; lo que le falte se muestra en castellano.
 // Las claves se piden con puntos ("portada.titulo") y {nombre} se reemplaza por vars.nombre. Ver traductor.ts.
-// Sirve para el build y para los <script> del navegador (import.meta.glob lo resuelve Vite).
-import { crearTraductor, type Arbol, type T } from "./traductor.ts";
-
-const archivos = import.meta.glob<{ default: Arbol }>("../textos/*.json", { eager: true });
-const diccionarios: Record<string, Arbol> = Object.fromEntries(
-  Object.entries(archivos).map(([ruta, m]) => [ruta.match(/([\w-]+)\.json$/)![1], m.default]),
-);
+// Sirve para el build y para los <script> del navegador (el armador incluye los diccionarios).
+import { crearTraductor, type T } from "./traductor.ts";
+import diccionarios from "pathsto:diccionarios";
 
 export const RESPALDO = "es";
 

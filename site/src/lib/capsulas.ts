@@ -1,5 +1,5 @@
 // Lee los cursos en cápsulas desde su repo al armar el sitio (docs/capsulas.md). Como las carreras, la app no tiene
-// ninguno escrito: salen de "capsulas" y "atajos" en caminos.json (o de CAPSULAS y ATAJOS), y astro.config.mjs deja sus carpetas en
+// ninguno escrito: salen de "capsulas" y "atajos" en caminos.json (o de CAPSULAS y ATAJOS), y el armador deja sus carpetas en
 // GUFA_CAPSULAS. El contenido ya pasó por el validador, así que acá se confía en su forma.
 // Un atajo con lecciones (atajo.json, docs/atajos.md) se lee con la misma forma: cada etapa es una unidad y cada lección, una
 // cápsula en lectura continua, con sus textos («Etapa», «lección») en textosDe.

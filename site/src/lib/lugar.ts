@@ -18,7 +18,7 @@ const clave = (curso: string) => PREFIJO_LUGAR + curso;
 
 /** Con qué recorrido sigue un atajo: «rapido» o, sin nada, el completo. Tampoco viaja, y «Salir de este dispositivo» lo borra. */
 export const PREFIJO_RECORRIDO = "gufa-recorrido-";
-/** El recorrido activo de la página: lo pone RecorridoElegido.astro antes de dibujarla. */
+/** El recorrido activo de la página: lo pone RecorridoElegido.html antes de dibujarla. */
 export const enRapido = () => document.documentElement.dataset.recorrido === "rapido";
 /** El que quedó guardado en este navegador. Sin localStorage, el que se ve. */
 export function rapidoGuardado(curso: string): boolean {

@@ -4,7 +4,7 @@
 
 ## «Tests y sitio»
 
-El CI arma el sitio real una vez y valida todos sus HTML en paralelo con Go. Las pruebas de interacción en navegador quedan en los tres grupos del sitio de ejemplo, Niveles y Combinaciones de niveles.
+Cada trabajo que arma sitios instala Go según `app/go.mod`, compila `cmd/pathsto` una vez y exporta `PATHSTO_BIN` para reutilizarlo en los ejemplos. El CI arma el sitio real una vez y valida todos sus HTML en paralelo con Go. Las pruebas de interacción en navegador quedan en los tres grupos del sitio de ejemplo, Niveles y Combinaciones de niveles.
 
 | Trabajo | Qué hace |
 |---|---|

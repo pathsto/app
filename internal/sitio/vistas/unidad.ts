@@ -2,14 +2,14 @@ import { vista, elemento } from "../modelo";
 
 // Una unidad de un curso en cápsulas (docs/capsulas.md): el mazo de cápsulas en orden, una por pantalla, para leer
 // deslizando hacia abajo. Arriba, el hilo: el curso, la unidad y cuántas leíste. En un atajo, en su lugar van las migas y
-// el recorrido (RecorridoAtajo.astro): el plan, las partes de la unidad y sus secciones. Cada cápsula termina con sus preguntas
+// el recorrido (RecorridoAtajo.html): el plan, las partes de la unidad y sus secciones. Cada cápsula termina con sus preguntas
 // de memoria, que se contestan en la misma tarjeta tras «Ya leí, preguntame» (que pliega el texto), y un enlace a la
 // siguiente, que aparece al contestar. En una lectura continua, una parte sin preguntas termina con «Marcar como leída».
 // El navegador (capsulas-cliente.ts) guarda
 // el avance, lleva a la primera sin leer e intercala las tarjetas de repaso de las cápsulas leídas días atrás.
 // Sin JS se leen todas en fila, y cada pregunta tiene su respuesta en un plegable.
 // Cada tarjeta tiene su tipo (cap-t-<tipo>: portada, idea, ejemplo, diálogo, para llevarte, pregunta), la barra de la
-// cápsula arriba y el color de la unidad (cap-u-<color>); los dibujos están una vez por página (CapsulasDibujos.astro).
+// cápsula arriba y el color de la unidad (cap-u-<color>); los dibujos están una vez por página (CapsulasDibujos.html).
 import Pagina from "./Pagina";
 import Md from "./Md";
 import Dibujos from "./CapsulasDibujos";
@@ -60,7 +60,7 @@ export function getStaticPaths() {
   );
 }
 export default function producir(contexto, propiedades, slots = {}) {
-  // Una parte de un grupo de elección, como un cierre, va en su propia página ([unidad]/[parte].astro, que usa esta con
+  // Una parte de un grupo de elección, como un cierre, va en su propia página (parte.html, que usa esta con
   // «sola»). En la de la unidad queda una tarjeta corta que lleva ahí.
   const { curso, unidad, idioma, sola } = propiedades as { curso: Curso; unidad: Unidad; idioma: string; sola?: number };
   const t = textosDe(curso, idioma);

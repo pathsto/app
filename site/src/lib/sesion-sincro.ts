@@ -1,4 +1,4 @@
-// Tu avance, arriba en todas las páginas (Encabezado.astro): el enlace a Mi avance, que dice el alias si hay uno
+// Tu avance, arriba en todas las páginas (Encabezado.html): el enlace a Mi avance, que dice el alias si hay uno
 // (avisos.ts), y la sincronización con la llave. Liviano: sin llave no carga nada más; con llave carga sesion-cliente.ts y
 // sincroniza al abrir la página, cada dos minutos mientras se ve y al irse a otra pestaña o cerrarla. El alias lo pone
 // antes un script en línea, para que no parpadee.

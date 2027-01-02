@@ -163,7 +163,7 @@ export default function producir(contexto, propiedades, slots = {}) {
   // Si es para profundizar, lo dice; y si están ocultas en este camino, un enlace directo la abre igual.
   const profunda = esProfunda(materia.clases.find((c) => numero(c) === clase.id.split("/")[1]) ?? {});
   // Las vecinas (la clase anterior y la siguiente, o el desafío o la evaluación que sigue): el cierre de la clase.
-  // La página dibuja el nav acá, antes de las fuentes, en lugar de dejarlo al final (src/layouts/Pagina.astro).
+  // La página dibuja el nav acá, antes de las fuentes, en lugar de dejarlo al final (internal/sitio/plantillas/Pagina.html).
   const planes = planesDeCarreras(idioma);
   const { recorrido } = barraDePagina(contexto.url.pathname, idioma, planes, t);
   const todas = anteriorYSiguiente(recorrido);

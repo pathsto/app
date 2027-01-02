@@ -69,7 +69,7 @@ function armar() {
   // El curso de ejemplo suma también el atajo de siempre, que no trae ningún caso.
   const env = { ...process.env, CONTENT_DIR: "tools/ejemplo", BASES: "tools/ejemplo-base", CAPSULAS: "", ATAJOS: `${copia},tools/fixtures/atajo` };
   for (const v of ["CAMINOS", "CARRERAS"]) delete env[v];
-  execFileSync("npx", ["astro", "build", "--outDir", join(tmp, "salida")], { cwd: join(raiz, "site"), env, stdio: ["ignore", "ignore", "inherit"] });
+  execFileSync(process.execPath, ["tools/pathsto.mjs", "armar", "--outDir", join(tmp, "salida")], { cwd: raiz, env, stdio: ["ignore", "ignore", "inherit"] });
   return join(tmp, "salida");
 }
 

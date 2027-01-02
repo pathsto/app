@@ -1,5 +1,5 @@
 // Mi avance: las decisiones antes de leer que tomó quien estudia (docs/decision.md), cruzadas con lo que respondió
-// después en el chequeo, y la última clase que tocó. Sin navegador ni API: lo usan mi-avance.astro y tools/decisiones.test.mjs.
+// después en el chequeo, y la última clase que tocó. Sin navegador ni API: lo usan mi-avance.html y tools/decisiones.test.mjs.
 import type { DecisionDelCatalogo } from "./decision";
 
 /**

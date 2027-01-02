@@ -1,4 +1,4 @@
-// El foro por tramo en el navegador (docs/foro.md, components/Foro.astro). Lo carga el plegable recién cuando alguien lo
+// El foro por tramo en el navegador (docs/foro.md, Foro.html). Lo carga el plegable recién cuando alguien lo
 // abre: hasta entonces la página no pide nada a la API ni baja este código.
 //
 // Leer no pide nada. Para escribir, reportar y borrar lo propio hace falta la llave de «Llevar mi avance»: con ella
@@ -279,7 +279,7 @@ async function api(ruta: string, opciones: { metodo?: string; cuerpo?: unknown; 
 }
 
 /**
- * Arma el foro dentro del plegable. Lo llama Foro.astro la primera vez que se abre, y este archivo otra vez si cambia la
+ * Arma el foro dentro del plegable. Lo llama Foro.html la primera vez que se abre, y este archivo otra vez si cambia la
  * llave (con lo que se estaba escribiendo y un aviso).
  */
 export async function abrirForo(raiz: HTMLElement, previo: Previo = {}) {

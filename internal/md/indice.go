@@ -126,7 +126,7 @@ func Indexar(htmlStr, prefijo string) (string, []Seccion) {
 }
 
 // EnvolverTablas envuelve cada <table> en un contenedor desplazable y accesible
-// nombrado por sus encabezados <th> (paridad con lectura.ts:envolverTablas y Md.astro).
+// nombrado por sus encabezados <th> (paridad con lectura.ts:envolverTablas y Md.html).
 func EnvolverTablas(htmlStr, etiqueta string) string {
 	if etiqueta == "" {
 		etiqueta = "Tabla"
@@ -266,7 +266,7 @@ func ConAmpliar(htmlStr string, textos TextosAmpliar, idioma string) string {
 	return salida
 }
 
-// OpcionesMd configura la tubería completa de Md.astro: tablas, diagramas ampliables y fichas de Wikipedia.
+// OpcionesMd configura la tubería completa de Md.html: tablas, diagramas ampliables y fichas de Wikipedia.
 type OpcionesMd struct {
 	EtiquetaTabla   string
 	Ampliar         TextosAmpliar
@@ -276,7 +276,7 @@ type OpcionesMd struct {
 	TextosWikipedia TextosWikipedia
 }
 
-// ProcesarMd aplica en orden EnvolverTablas, ConAmpliar y PalabrasClave (paridad con Md.astro).
+// ProcesarMd aplica en orden EnvolverTablas, ConAmpliar y PalabrasClave (paridad con Md.html).
 func ProcesarMd(htmlStr string, opts OpcionesMd) string {
 	conTablas := EnvolverTablas(htmlStr, opts.EtiquetaTabla)
 	idiomaAmpliar := ""

@@ -1,4 +1,4 @@
-// El caso en cuatro pasos (Comparacion.astro) en el navegador: Anterior y Siguiente cambian el paso (en el último, Siguiente
+// El caso en cuatro pasos (Comparacion.html) en el navegador: Anterior y Siguiente cambian el paso (en el último, Siguiente
 // vuelve al primero), y el control, el resultado. No guarda nada. El paso se anuncia porque su rótulo es una región viva; el
 // resultado, con el texto de su opción. Al terminar deja data-listo en la tarjeta: sin esa marca, la página la saca.
 export function iniciarComparacion(tarjeta: HTMLElement) {

@@ -1,7 +1,7 @@
 // Imágenes, fórmulas y diagramas en el Markdown del material: lo que comparten el validador y el sitio.
 // Todo se resuelve al armar el sitio, sin JavaScript en el navegador:
 // - Fórmulas en LaTeX, $…$ en el renglón y $$…$$ aparte, convertidas con KaTeX a HTML y MathML. La página con fórmulas
-//   carga la hoja de estilos de KaTeX (site/src/middleware.ts); las demás, no.
+//   carga la hoja de estilos de KaTeX (internal/sitio/plantillas.go); las demás, no.
 // - Diagramas en bloques ```mermaid, convertidos a SVG con beautiful-mermaid, que entiende la sintaxis de Mermaid y dibuja
 //   sin navegador (Mermaid necesita uno sin cabeza para medir el texto: demasiado pesado para el build en Docker).
 //   El texto alternativo sale de accTitle y accDescr, como en Mermaid.

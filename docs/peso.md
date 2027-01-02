@@ -99,9 +99,9 @@ Medido con `tools/peso.mjs` sobre la clase más pesada, `intro-seguridad/02` en 
 **Lo repetido** era lo demás, igual o casi igual en cada página:
 
 - **La barra lateral** traía el árbol de todos los caminos, con todos sus tramos y sus clases, y crecía con cada clase nueva. Ahora cada página arma la suya con el índice de su camino ([indice.md](indice.md)): en una clase, el camino y el tramo actual. El árbol completo está en la página del camino. En Entrar, Mi avance, Mi cuenta y Cómo funciona no hay barra.
-- **Los íconos de la interfaz** (el triángulo de cada grupo de la barra, los del selector de tema, el del idioma, el menú de celu, las flechas de página anterior y siguiente) iban dibujados enteros cada vez que aparecían: el selector de tema, con sus tres íconos, estaba tres veces por página. Ahora están en un solo archivo, `/medios/iconos/<huella>.svg`, que el navegador baja una vez; cada ícono es un `<svg>` con un `<use>` que apunta a su símbolo (`site/src/lib/iconos.ts`, aplicado por `site/src/middleware.ts`). Los SVG del contenido (los diagramas de una clase) no se tocan.
-- **El pie del menú de celu** repetía el selector de tema y el de idioma en cada página. En celu los idiomas ya están en el encabezado y el tema en el pie del sitio: ese pie del menú quedó vacío (`site/src/components/MenuCelu.astro`).
-- **Los scripts y las hojas de estilo chicas** (menos de 4 KB) Astro los copiaba dentro de cada página. Ahora van siempre en su archivo (`vite.build.assetsInlineLimit` en `site/astro.config.mjs`). Quedan en línea solo los que tienen que correr antes de pintar la página, para que no parpadee el tema.
+- **Los íconos de la interfaz** se incluyen en las plantillas de `internal/sitio/plantillas`. Los SVG del contenido se procesan por separado.
+- **El pie del menú de celu** repetía el selector de tema y el de idioma en cada página. En celu los idiomas ya están en el encabezado y el tema en el pie del sitio: ese pie del menú quedó vacío.
+- **Los módulos y las hojas de estilo del cliente** se empaquetan con esbuild en archivos con huella. Quedan en línea solo los que tienen que correr antes de pintar la página, para que no parpadee el tema.
 
 ## La barra de contenidos de una clase
 

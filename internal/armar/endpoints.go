@@ -282,7 +282,7 @@ func (a *Activos) materializar(raiz, dir string, c Catalogos, paginas []string) 
 // consumen reglas de _redirects. Para sitemap cuentan ambos grupos.
 func redirecciones(c Catalogos) (string, map[string]string) {
 	var reglas strings.Builder
-	reglas.WriteString("# Las direcciones de antes (docs/formato.md), armadas por astro.config.mjs.\n")
+	reglas.WriteString("# Las direcciones de antes (docs/formato.md), armadas por pathsto armar.\n")
 	viejas := map[string]string{}
 	agregar := func(de, a string) {
 		if _, ok := viejas[de]; ok {

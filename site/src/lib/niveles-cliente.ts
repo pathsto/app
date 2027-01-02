@@ -1,4 +1,4 @@
-// «Mostrar las clases para profundizar» en el navegador (components/FiltroProfundizar.astro y el aviso de una clase oculta). Cambia lo que
+// «Mostrar las clases para profundizar» en el navegador (FiltroProfundizar.html y el aviso de una clase oculta). Cambia lo que
 // se ve en el momento; las páginas que cuentan avance se vuelven a dibujar con el evento CAMBIO.
 import { CAMBIO, PREFIJO_PROFUNDIZAR } from "./niveles";
 

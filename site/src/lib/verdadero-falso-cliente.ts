@@ -286,7 +286,7 @@ export async function iniciarVerdaderoFalso(raiz: HTMLElement) {
           qué.textContent = t("vf.alcanza");
         }
         td.append(" ", cuenta);
-        // Los mismos roles que el encabezado (evaluacion.astro): en el celular la fila es una grilla.
+        // Los mismos roles que el encabezado (evaluacion.html): en el celular la fila es una grilla.
         for (const [el, rol] of [[tr, "row"], [th, "rowheader"], [td, "cell"], [qué, "cell"]] as const) el.setAttribute("role", rol);
         tr.append(th, td, qué);
         return tr;

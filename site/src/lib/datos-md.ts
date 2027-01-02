@@ -3,7 +3,7 @@
 // listas, tablas, código, fórmulas, diagramas, enlaces), sin HTML: «Manguera <reforzada>» y «&lt;» se leen como están
 // escritos. En las lecturas y los demás archivos .md el HTML sigue andando (html(), en contenido.ts). Para un texto que va
 // adentro de un botón, un enlace o un título está enLinea (en-linea.ts), que además no deja enlaces.
-// No importa nada de Vite: node --test la importa.
+// No importa el armador: node --test la importa.
 import { Marked, type MarkedExtension, type Token, type Tokens } from "marked";
 import { extensionesMedios } from "../../../tools/medios.mjs";
 

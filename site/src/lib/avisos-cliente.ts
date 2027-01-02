@@ -1,4 +1,4 @@
-// En el navegador: la pregunta del alias y el aviso para guardar (PreguntaAlias.astro, AvisoGuardar.astro; las reglas en
+// En el navegador: la pregunta del alias y el aviso para guardar (PreguntaAlias.html, AvisoGuardar.html; las reglas en
 // avisos.ts). Lo que se ve al cargar ya lo decidieron sus scripts en línea; esto atiende los botones y lo pone al día
 // cuando llega un logro (clase.ts, capsulas-cliente.ts, verdadero-falso-cliente.ts), cuando cambia la llave o cuando la
 // sincronización trae un alias de otro dispositivo.

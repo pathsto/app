@@ -70,10 +70,10 @@ func Configuracion() (Config, error) {
 	if c.Caminos == nil {
 		c.Caminos = c.Carreras
 	}
-	for _, lista := range [][]Repo{c.Caminos, c.Bases, c.Capsulas, c.Atajos} {
+	for grupo, lista := range [][]Repo{c.Caminos, c.Bases, c.Capsulas, c.Atajos} {
 		for i := range lista {
 			r := &lista[i]
-			if r.Niveles {
+			if r.Niveles && (grupo != 0 || caminosSueltos() == "") {
 				return c, fmt.Errorf("%s: niveles aún no disponibles", r.Repo)
 			}
 			r.Rama = primero(r.Rama, "main")
@@ -96,16 +96,47 @@ func carpetas(s string) []Repo {
 	return out
 }
 
-func (c Config) Entorno() Config {
+func caminosSueltos() string {
+	return primero(os.Getenv("CAMINOS"), os.Getenv("CARRERAS"), os.Getenv("CONTENT_DIR"))
+}
+
+func (c Config) Entorno() (Config, error) {
 	c.renombres = map[string]string{}
 	for _, r := range c.Todos() {
 		for _, viejo := range r.Antes {
 			c.renombres[viejo] = r.Repo
 		}
 	}
-	propios := primero(os.Getenv("CAMINOS"), os.Getenv("CARRERAS"), os.Getenv("CONTENT_DIR"))
+	propios := caminosSueltos()
+	prueba := carpetas(os.Getenv("NIVELES_DE_PRUEBA"))
+	if len(prueba) > 0 && propios == "" {
+		return c, fmt.Errorf("NIVELES_DE_PRUEBA es solo para probar carpetas sueltas (CAMINOS, CARRERAS o CONTENT_DIR)")
+	}
 	if propios != "" {
-		c.Caminos = carpetas(propios)
+		elegidas := carpetas(propios)
+		porDir := map[string]bool{}
+		for j, r := range elegidas {
+			dir, err := filepath.Abs(r.Dir)
+			if err != nil {
+				return c, err
+			}
+			porDir[dir] = slices.ContainsFunc(c.Caminos, func(a Repo) bool { return a.Niveles && filepath.Base(a.Repo) == filepath.Base(dir) })
+			elegidas[j].Dir = dir
+		}
+		for _, r := range prueba {
+			dir, err := filepath.Abs(r.Dir)
+			if err != nil {
+				return c, err
+			}
+			if _, ok := porDir[dir]; !ok {
+				return c, fmt.Errorf("NIVELES_DE_PRUEBA nombra %s, que no está entre los caminos elegidos", dir)
+			}
+			porDir[dir] = true
+		}
+		for j, r := range elegidas {
+			elegidas[j].Niveles = porDir[r.Dir]
+		}
+		c.Caminos = elegidas
 	}
 	if s, ok := os.LookupEnv("BASES"); ok {
 		c.Bases = carpetas(s)
@@ -124,7 +155,7 @@ func (c Config) Entorno() Config {
 		}
 		c.Atajos = lista
 	}
-	return c
+	return c, nil
 }
 
 func curso(d string) bool {

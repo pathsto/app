@@ -111,7 +111,7 @@ func avanceFuera(m M, cubiertas []int, titulos []string) []int {
 	return fuera
 }
 
-func avanceRegla(m M) M {
+func avanceRegla(i *Idioma, m M) M {
 	ev := Obj(m["evaluacion"])
 	if ev == nil {
 		return nil
@@ -134,7 +134,7 @@ func avanceRegla(m M) M {
 		pares = []M{}
 	}
 	r := M{"verdaderoFalso": Si(ev["verdadero_falso"]), "pares": pares, "criterios": criterios, "esenciales": esenciales}
-	exige := Si(Obj(avanceHistoricos()["alcance"])[S(m["ambito"])+"/"+S(m["id"])])
+	exige := Si(Obj(i.Historicos["alcance"])[S(m["ambito"])+"/"+S(m["id"])])
 	todas := []int{}
 	for _, c := range Lista(m["clases"]) {
 		todas = append(todas, N(c["numero"]))
@@ -251,7 +251,7 @@ func avanceRepaso(d *Datos, i *Idioma, m M, desafios []M) M {
 	if vf := Obj(Obj(m["evaluacion"])["verdadero_falso"]); vf != nil {
 		p["vf"] = avanceVF(i, m, vf, href)
 	}
-	if r := avanceRegla(m); r != nil {
+	if r := avanceRegla(i, m); r != nil {
 		p["regla"] = r
 		if pares := Lista(r["pares"]); len(pares) > 0 {
 			ids := []string{}

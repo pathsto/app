@@ -77,6 +77,8 @@ func caminosAmpliadas() M {
 }
 
 func CargarCaminos(d *Datos, config contenido.Config) {
+	d.Config = config
+	historicos := avanceHistoricos()
 	d.Dirs = nil
 	for _, r := range config.Caminos {
 		d.Dirs = append(d.Dirs, caminosDir(r.Dir))
@@ -93,7 +95,7 @@ func CargarCaminos(d *Datos, config contenido.Config) {
 	caminosOriginal = d.Idiomas[0]
 	d.PorIdioma = make(map[string]*Idioma)
 	for _, codigo := range d.Idiomas {
-		i := &Idioma{Codigo: codigo, Carreras: []M{}, Materias: []M{}}
+		i := &Idioma{Historicos: historicos, Codigo: codigo, Carreras: []M{}, Materias: []M{}}
 		if codigo != caminosOriginal {
 			i.Prefijo = "/" + codigo
 		}

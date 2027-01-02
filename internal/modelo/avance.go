@@ -1,6 +1,7 @@
 package modelo
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -18,10 +19,10 @@ var avanceCampos = map[string]string{
 	"planes":       "id titulo paso requiere href ambito clasesEnPrograma clases profundizar conNiveles noFrena evaluacion anteriores terminados revertidas desafios",
 	"evaluacion":   "verdaderoFalso pares criterios esenciales clases todas fuera posiciones version",
 	"regla":        "verdaderoFalso pares criterios esenciales clases todas fuera posiciones",
-	"pares":        "caso variante",
+	"pares":        "caso variante consigna_incierta",
 	"criterios":    "logrado destacado prefijo nombre repasar",
 	"posiciones":   "sin_version versiones",
-	"versiones":    "version ids criterios esenciales pares prueba clases cubria",
+	"versiones":    "version ids criterios esenciales pares prueba profundizar clases cubria",
 	"prueba":       "total aprueba minimo_por_criterio criterios sorteados clases",
 	"anteriores":   "de a ambito hasta provisoria evaluadas clases",
 	"terminados":   "armado clases programa nuevos",
@@ -41,7 +42,7 @@ func avanceJSON(clave string, v any) string {
 		b.WriteByte('{')
 		claves := strings.Fields(avanceCampos[clave])
 		if len(claves) == 0 || clave == "clases" && x["titulo"] == nil {
-			claves = slices.SortedFunc(maps.Keys(x), func(a, b string) int { return N(a) - N(b) })
+			claves = slices.SortedFunc(maps.Keys(x), func(a, b string) int { return cmp.Or(cmp.Compare(N(a), N(b)), cmp.Compare(a, b)) })
 		}
 		n := 0
 		for _, k := range claves {

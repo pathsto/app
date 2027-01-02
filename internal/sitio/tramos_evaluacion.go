@@ -6,7 +6,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
 
 	"github.com/pathsto/app/internal/md"
 	"github.com/pathsto/app/internal/modelo"
@@ -19,8 +18,6 @@ import (
 	"github.com/yuin/goldmark/text"
 )
 
-var tramoHistoricas = sync.OnceValue(func() M { return tramoLeer("evaluaciones-historicas.json") })
-
 func (c *contexto) tramoAlcance(m M) string {
 	var numeros []int
 	for _, x := range cadenas(obj(m["evaluacion"])["clases"]) {
@@ -31,7 +28,7 @@ func (c *contexto) tramoAlcance(m M) string {
 	}
 	slices.Sort(numeros)
 	numeros = slices.Compact(numeros)
-	if !si(tramoHistoricas()[s(m["ambito"])+"/"+s(m["id"])]) && !slices.ContainsFunc(lista(m["clases"]), func(x M) bool { return !slices.Contains(numeros, n(x["numero"])) }) {
+	if !si(obj(c.i.Historicos["alcance"])[s(m["ambito"])+"/"+s(m["id"])]) && !slices.ContainsFunc(lista(m["clases"]), func(x M) bool { return !slices.Contains(numeros, n(x["numero"])) }) {
 		return ""
 	}
 	var partes []string

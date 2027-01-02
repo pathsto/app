@@ -6,7 +6,6 @@ import (
 	"math"
 	"os"
 	"slices"
-	"sync"
 )
 
 func avanceMapa(variable, archivo string) M {
@@ -17,12 +16,12 @@ func avanceMapa(variable, archivo string) M {
 }
 
 // Los cuatro registros son inmutables durante el armado.
-var avanceHistoricos = sync.OnceValue(func() M {
+func avanceHistoricos() M {
 	return M{"anteriores": avanceMapa("PROGRAMAS_HISTORICOS", "programas-historicos.json"),
 		"terminados": avanceMapa("TRAMOS_TERMINADOS", "tramos-terminados.json"),
 		"revertidas": avanceMapa("REVERSIONES", "reversiones.json"),
 		"alcance":    caminosObjeto("evaluaciones-historicas.json")}
-})
+}
 
 func avanceNumeros(v any) []int {
 	r := []int{}
@@ -37,8 +36,8 @@ func avanceNumeros(v any) []int {
 	return r
 }
 
-func avanceHistoria(p M, camino, id string, escrita, conRegla bool) {
-	h := avanceHistoricos()
+func avanceHistoria(i *Idioma, p M, camino, id string, escrita, conRegla bool) {
+	h := i.Historicos
 	clave := camino + "/" + id
 	if a := Obj(h["anteriores"])[clave]; a != nil && conRegla {
 		p["anteriores"] = a
@@ -171,7 +170,7 @@ func PlanConAvance(i *Idioma, c M) []M {
 		if e != nil {
 			p["href"] = URL(i, camino, "tramos", id)
 			p["ambito"] = e["ambito"]
-			if regla := avanceRegla(e); regla != nil {
+			if regla := avanceRegla(i, e); regla != nil {
 				p["evaluacion"] = regla
 			}
 			var ds []int
@@ -191,7 +190,7 @@ func PlanConAvance(i *Idioma, c M) []M {
 		if Si(m["con_niveles"]) {
 			p["noFrena"] = true
 		}
-		avanceHistoria(p, camino, id, e != nil, true)
+		avanceHistoria(i, p, camino, id, e != nil, true)
 		plan = append(plan, p)
 	}
 	return plan
@@ -203,10 +202,10 @@ func TerminadosDe(i *Idioma, materia M, todas bool) []M {
 		if m["id"] != materia["id"] || m["ambito"] != materia["ambito"] {
 			continue
 		}
-		regla := avanceRegla(m)
+		regla := avanceRegla(i, m)
 		usa := Si(regla["verdaderoFalso"]) || len(Lista(regla["pares"])) > 0
 		p := M{"camino": m["carrera"], "id": m["id"], "ambito": m["ambito"]}
-		avanceHistoria(p, S(m["carrera"]), S(m["id"]), true, usa)
+		avanceHistoria(i, p, S(m["carrera"]), S(m["id"]), true, usa)
 		if usa {
 			if !todas && len(avanceNumeros(regla["clases"])) == 0 && p["anteriores"] == nil {
 				continue

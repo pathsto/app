@@ -27,7 +27,10 @@ func cargarCatalogos(m *Medios) (f *Fuentes, c Catalogos, err error) {
 	if err != nil {
 		return nil, c, err
 	}
-	config = config.Entorno()
+	config, err = config.Entorno()
+	if err != nil {
+		return nil, c, err
+	}
 	f = &Fuentes{}
 	f.Textos, err = textos.Cargar("site/src/textos")
 	if err != nil {

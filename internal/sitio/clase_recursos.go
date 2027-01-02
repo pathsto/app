@@ -31,7 +31,7 @@ var claseCC = map[string][2]string{
 var (
 	claseCCPatron     = regexp.MustCompile(`(?i)^CC[- ](BY(?:-NC)?(?:-SA|-ND)?)[- ](\d\.\d)(-or-later)?$`)
 	claseGPL          = regexp.MustCompile(`(?i)^(A|L)?GPL-(\d(?:\.\d)?)(-only|-or-later|\+)?`)
-	claseYoutube      = regexp.MustCompile(`(?:youtube\.com/watch\?v=|youtu\.be/)([A-Za-z0-9_-]{6,})`)
+	claseYoutube      = regexp.MustCompile(`^https://(?:(?:www\.|m\.)?youtube\.com/watch\?(?:[^#]*&)?v=|youtu\.be/)([A-Za-z0-9_-]{6,})(?:[&#?]|$)`)
 	claseVimeo        = regexp.MustCompile(`^https://(?:www\.|player\.)?vimeo\.com/(?:video/)?(\d{6,})`)
 	claseArchivoVideo = regexp.MustCompile(`(?i)^https://[^?#]+\.(mp4|webm|ogv|ogg)(\?[^#]*)?$`)
 )

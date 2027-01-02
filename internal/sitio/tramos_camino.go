@@ -126,9 +126,9 @@ func tramoJSON(v any) string {
 		case x["versiones"] != nil:
 			claves = []string{"sin_version", "versiones"}
 		case x["version"] != nil:
-			claves = []string{"version", "ids", "criterios", "esenciales", "pares", "prueba", "clases"}
+			claves = []string{"version", "ids", "criterios", "esenciales", "pares", "prueba", "profundizar", "clases", "cubria"}
 		case x["aprueba"] != nil:
-			claves = []string{"total", "aprueba", "minimo_por_criterio", "criterios", "clases"}
+			claves = []string{"total", "aprueba", "minimo_por_criterio", "criterios", "sorteados", "clases"}
 		}
 		var extras []string
 		for k := range x {

@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/pathsto/app/internal/contenido"
 	"github.com/pathsto/app/internal/md"
 	"github.com/pathsto/app/internal/textos"
 )
@@ -17,12 +18,14 @@ type M = map[string]any
 
 // Datos se prepara una sola vez y es de solo lectura durante el armado.
 type Datos struct {
+	Config    contenido.Config
 	Idiomas   []string
 	PorIdioma map[string]*Idioma
 	Dirs      []string
 	Ampliadas M
 }
 type Idioma struct {
+	Historicos                 M
 	Motor                      *md.Motor
 	Codigo, Prefijo            string
 	T                          *textos.T

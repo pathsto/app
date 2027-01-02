@@ -61,7 +61,10 @@ func ejecutar(args []string) error {
 		if cmd == "traer" {
 			return c.Traer(args)
 		}
-		c = c.Entorno()
+		c, e = c.Entorno()
+		if e != nil {
+			return e
+		}
 		if cmd == "validar" && len(args) == 1 {
 			c = c.Seleccionar(args[0])
 		} else if len(args) > 0 {

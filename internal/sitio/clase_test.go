@@ -60,3 +60,16 @@ func TestClaseTramosVideo(t *testing.T) {
 		}
 	}
 }
+
+func TestClaseYoutube(t *testing.T) {
+	for _, url := range []string{"https://youtube.com/watch?v=abc_12", "https://www.youtube.com/watch?v=abc_12&t=1", "https://m.youtube.com/watch?list=x&v=abc_12", "https://youtu.be/abc_12?t=1"} {
+		if m := claseYoutube.FindStringSubmatch(url); m == nil || m[1] != "abc_12" {
+			t.Errorf("no se reconoció %s", url)
+		}
+	}
+	for _, url := range []string{"https://evil.test/?youtube.com/watch?v=123456", "https://notyoutube.com/watch?v=123456", "https://youtu.be.evil.test/123456", "http://youtube.com/watch?v=123456"} {
+		if claseYoutube.MatchString(url) {
+			t.Errorf("se aceptó %s", url)
+		}
+	}
+}

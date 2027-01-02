@@ -43,7 +43,10 @@ func TestAvanceReferencias(t *testing.T) {
 				t.Setenv("BASES", "tools/ejemplo-base")
 				t.Setenv("CAPSULAS", "tools/ejemplo-capsulas")
 				t.Setenv("ATAJOS", "tools/fixtures/atajo,tools/fixtures/atajo-lecciones")
-				c = c.Entorno()
+				c, err = c.Entorno()
+				if err != nil {
+					t.Fatal(err)
+				}
 			}
 			d := new(Datos)
 			CargarCaminos(d, c)
@@ -101,5 +104,24 @@ func TestAvancePlanYTerminados(t *testing.T) {
 	tramos := TerminadosDe(i, m, true)
 	if len(tramos) != 1 || JSON(tramos[0]["profundizar"]) != "[1]" || JSON(tramos[0]["clases"]) != `[{"id":"comun/01","numero":1,"pasos":1}]` {
 		t.Fatal(tramos)
+	}
+}
+
+func TestAvanceCamposOpcionales(t *testing.T) {
+	par := M{"variante": "b", "caso": "a", "consigna_incierta": []string{"c"}}
+	if got := avanceJSON("pares", []M{par}); got != `[{"caso":"a","variante":"b","consigna_incierta":["c"]}]` {
+		t.Fatal(got)
+	}
+	v := M{"version": "1", "entero": true, "clases": []int{2}, "profundizar": []string{"a"}, "prueba": M{"sorteados": 2, "clases": []int{1}}}
+	pos := avancePosiciones(M{"versiones": []M{v}}, false)
+	if got := avanceJSON("posiciones", pos); got != `{"versiones":[{"version":"1","prueba":{"sorteados":2,"clases":[1]},"profundizar":["a"],"cubria":[2]}]}` {
+		t.Fatal(got)
+	}
+	pos = avancePosiciones(M{"versiones": []M{v}}, true)
+	if got := avanceJSON("posiciones", pos); got != `{"versiones":[{"version":"1","prueba":{"sorteados":2,"clases":[1]},"profundizar":["a"],"clases":[2]}]}` {
+		t.Fatal(got)
+	}
+	if got := avanceJSON("nuevos", M{"2": 2, "01": 1, "1": 1, "z": 0, "a": 0}); got != `{"a":0,"z":0,"01":1,"1":1,"2":2}` {
+		t.Fatal(got)
 	}
 }

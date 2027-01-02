@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/pathsto/app/internal/contenido"
 	"github.com/pathsto/app/internal/modelo"
 )
 
@@ -63,11 +62,7 @@ func (c *contexto) marcoDatosPie() marcoPie {
 	if d, ok := c.barras.Load(clave); ok {
 		return d.(marcoPie)
 	}
-	config, err := contenido.Configuracion()
-	if err != nil {
-		panic(err)
-	}
-	config = config.Entorno()
+	config := c.datos.Config
 	configuradas := map[string]string{}
 	for _, r := range config.Todos() {
 		if r.Repo != "" {

@@ -137,9 +137,11 @@ async function probar(navegador, base, commit, pre, width, caso) {
   assert.deepEqual((await notas.locator(".gufa-unidad-desafio .fila-nota").allTextContents()).map((x) => x.trim()), [de75, de90], `${caso}: el tiempo en la lista del tramo`);
   await notas.goto(PAGINA.replace(/desafios\/01\/$/, "01/"));
   assert.match(await notas.locator(".cabecera .k").textContent(), new RegExp(de207.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `${caso}: el tiempo de la clase`);
-  // Lo que queda, en el HTML y después de que el navegador lo vuelve a escribir.
+  // Lo que queda, en el HTML (el total que anuncia la clase) y después de que el navegador lo vuelve a escribir
+  // (la suma de los pasos que faltan: con el paso de video, los pasos suman un poco más que el total anunciado).
   const quedan = en ? "about 3 h 27 min left" : "te quedan alrededor de 3 h 27 min";
-  assert.ok((await (await notas.request.get(notas.url())).text()).includes(`<span id="progreso-resta">${quedan}</span>`), `${caso}: lo que queda de la clase, sin JavaScript`);
+  const sinJs = en ? "about 3 h 25 min left" : "te quedan alrededor de 3 h 25 min";
+  assert.ok((await (await notas.request.get(notas.url())).text()).includes(`<span id="progreso-resta">${sinJs}</span>`), `${caso}: lo que queda de la clase, sin JavaScript`);
   await notas.locator("#clase[data-listo]").waitFor({ state: "attached" });
   assert.equal(await notas.locator("#progreso-resta").innerText(), quedan, `${caso}: lo que queda de la clase`);
   // Nunca más que el total que anuncia la clase, aunque los pasos sumen más.

@@ -29,6 +29,16 @@ export function iniciarRecorrido(raiz: HTMLElement, curso: string, noGuardar: (i
 
   let actual: HTMLElement | null | undefined;
   let verificacion: ReturnType<typeof setTimeout> | undefined;
+  // Un resize pone el desplazamiento en flujo (el navegador lo reacomoda en pasos): una medición a mitad de ese
+  // reacomodamiento puede quedar una sección atrás y, si se guarda, pisa el lugar bueno con uno malo. Mientras el
+  // viewport está en flujo no se guarda nada: el re-medir de cuando se asienta guarda lo que corresponde.
+  let enFlujo = false;
+  let alarmaFlujo: ReturnType<typeof setTimeout> | undefined;
+  addEventListener("resize", () => {
+    enFlujo = true;
+    clearTimeout(alarmaFlujo);
+    alarmaFlujo = setTimeout(() => (enFlujo = false), 150);
+  });
   function medir(forzar = false) {
     const alto = ancho.matches ? 0 : nav!.offsetHeight;
     const lista = paradas().filter(({ el }) => el.getClientRects().length > 0);
@@ -79,7 +89,7 @@ export function iniciarRecorrido(raiz: HTMLElement, curso: string, noGuardar: (i
     // Primero la sección: si no entra, se corta el nombre de la parte.
     aca.textContent = `${enlace.textContent} · ${parte.querySelector(".recorrido-parte")!.lastElementChild!.firstChild!.textContent}`;
     // Releer una parte ya leída, o solo abrir una optativa, no borra por dónde iba en la que falta.
-    if (!noGuardar(parte.dataset.parte!)) {
+    if (!enFlujo && !noGuardar(parte.dataset.parte!)) {
       guardarLugar(curso, { id: parte.dataset.parte!, seccion: enlace.dataset.seccion as Seccion });
       // Un resize (o una imagen que termina de cargar) puede correr esta medición con el desplazamiento a mitad de
       // reacomodarse y guardar la sección equivocada: se vuelve a medir, forzado, cuando se asienta, y se corrige.

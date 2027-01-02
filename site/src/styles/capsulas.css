@@ -153,22 +153,22 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
 .cap {
   --u: var(--acento);
   --u-fondo: var(--panel);
-  --u-marca: #d9e3ff;
+  --u-marca: #e8e8ec;
   --sobre-u: var(--sobre-acento);
   overflow-wrap: anywhere;
 }
-.cap-u-azul { --u: #2349ce; --u-fondo: #eef2fd; --u-marca: #d9e3ff; --sobre-u: #ffffff; }
+.cap-u-azul { --u: #2b4c7e; --u-fondo: #eef1f5; --u-marca: #d5dce8; --sobre-u: #ffffff; }
 .cap-u-verde { --u: #0e6b5a; --u-fondo: #e5f3ef; --u-marca: #c4ebdf; --sobre-u: #ffffff; }
 .cap-u-coral { --u: #b3401c; --u-fondo: #fdede7; --u-marca: #ffd9cb; --sobre-u: #ffffff; }
 .cap-u-violeta { --u: #6a3fc1; --u-fondo: #f1ecfb; --u-marca: #e2d6fb; --sobre-u: #ffffff; }
 .cap-u-ambar { --u: #8a5200; --u-fondo: #fbf0dc; --u-marca: #ffe3a8; --sobre-u: #ffffff; }
-:root[data-theme="dark"] .cap-u-azul { --u: #93b1ff; --u-fondo: var(--panel); --u-marca: #3a4666; --sobre-u: var(--sobre-acento); }
+:root[data-theme="dark"] .cap-u-azul { --u: #8ea6c6; --u-fondo: var(--panel); --u-marca: #333e52; --sobre-u: var(--sobre-acento); }
 :root[data-theme="dark"] .cap-u-verde { --u: #6fd8c2; --u-fondo: var(--panel); --u-marca: #2b524b; --sobre-u: var(--sobre-acento); }
 :root[data-theme="dark"] .cap-u-coral { --u: #ffa184; --u-fondo: var(--panel); --u-marca: #63402f; --sobre-u: var(--sobre-acento); }
 :root[data-theme="dark"] .cap-u-violeta { --u: #c8acff; --u-fondo: var(--panel); --u-marca: #4d4269; --sobre-u: var(--sobre-acento); }
 :root[data-theme="dark"] .cap-u-ambar { --u: #ffc266; --u-fondo: var(--panel); --u-marca: #5a4525; --sobre-u: var(--sobre-acento); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .cap-u-azul { --u: #93b1ff; --u-fondo: var(--panel); --u-marca: #3a4666; --sobre-u: var(--sobre-acento); }
+  :root:not([data-theme]) .cap-u-azul { --u: #8ea6c6; --u-fondo: var(--panel); --u-marca: #333e52; --sobre-u: var(--sobre-acento); }
   :root:not([data-theme]) .cap-u-verde { --u: #6fd8c2; --u-fondo: var(--panel); --u-marca: #2b524b; --sobre-u: var(--sobre-acento); }
   :root:not([data-theme]) .cap-u-coral { --u: #ffa184; --u-fondo: var(--panel); --u-marca: #63402f; --sobre-u: var(--sobre-acento); }
   :root:not([data-theme]) .cap-u-violeta { --u: #c8acff; --u-fondo: var(--panel); --u-marca: #4d4269; --sobre-u: var(--sobre-acento); }

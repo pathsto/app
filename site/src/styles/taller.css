@@ -13,28 +13,32 @@
 
 :root {
   color-scheme: light;
-  /* Color */
-  --tinta: #162b61;
-  --suave: #45577b;
-  --tenue: #5f6e91;
+  /* Monocromo suizo: blanco, grises minerales y un solo acento (azul acero apagado). Los contrastes están
+     medidos en docs/diseno.md. */
+  --tinta: #111111;
+  --suave: #52525b;
+  --tenue: #71717a;
   --fondo: #ffffff;
-  --panel: #edf3ff;
-  --panel-2: #f6f8fe;
-  --linea: #c2cee7;
+  --panel: #f6f6f7;
+  --panel-2: #fafafa;
+  --linea: #e4e4e7;
   /* El borde de los campos y los botones secundarios: 3:1 sobre el fondo y el panel (--linea es para separar, no llega). */
-  --borde-control: #7486b3;
-  --acento: #2349ce;
-  --acento-hondo: #18338f;
+  --borde-control: #87878f;
+  /* Enlaces: azul acero apagado; el hover es más profundo. Los botones van aparte: carbón con texto blanco. */
+  --acento: #2b4c7e;
+  --acento-hondo: #1e3a63;
   --sobre-acento: #ffffff;
-  --sol: #ffdf69;
-  --sobre-sol: #162b61;
-  --coral: #ff7048;
-  --marca-sol: #e56a00;
-  --ok: #18703f;
-  --ok-fondo: #e3f4ea;
-  --mal: #b42318;
-  --mal-fondo: #fdecea;
-  --aviso: #8a4f00;
+  --btn-fondo: #111111;
+  --btn-texto: #ffffff;
+  --sol: #e4e4e7;
+  --sobre-sol: #111111;
+  --coral: #9a3412;
+  --marca-sol: #b45309;
+  --ok: #166534;
+  --ok-fondo: #f0f7f2;
+  --mal: #991b1b;
+  --mal-fondo: #fdf2f2;
+  --aviso: #92400e;
   --sombra: 8 14 34;
   /* Letra */
   --letra: "Commissioner", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -69,30 +73,33 @@
     --margen: 0.75rem;
   }
 }
-/* Oscuro: grises neutros, sin tinte, para leer descansado. Tres escalones: el fondo, --panel-2 (código, tarjetas) y --panel
-   (cajas, código en línea, la solución). El color queda para los acentos. El fondo de bien y de mal es la misma
+/* Oscuro: Estudio nocturno. Carbón, superficies gris azulado muy bajas y un acento salvia desaturado. Tres escalones: el
+   fondo, --panel-2 (código, tarjetas) y --panel (cajas, código en línea, la solución). El fondo de bien y de mal es la misma
    caja gris: lo que los distingue es el borde y el texto. Los contrastes están medidos en docs/diseno.md. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --tinta: #e6e6e6;
-  --suave: #c4c4c4;
-  --tenue: #a8a8a8;
-  --fondo: #1a1a1a;
-  --panel: #2e2e2e;
-  --panel-2: #242424;
-  --linea: #4d4d4d;
-  --borde-control: #7d7d7d;
-  --acento: #93b1ff;
-  --acento-hondo: #c6d5ff;
-  --sobre-acento: #1a1a1a;
-  --sol: #ffd75a;
-  --sobre-sol: #162b61;
-  --marca-sol: #ffc35c;
-  --ok: #74dca0;
-  --ok-fondo: var(--panel);
-  --mal: #ff9b8f;
-  --mal-fondo: var(--panel);
-  --aviso: #ffbe5c;
+  --tinta: #e6e7ea;
+  --suave: #9ca3af;
+  --tenue: #8a93a1;
+  --fondo: #141517;
+  --panel: #1c1e22;
+  --panel-2: #22252b;
+  --linea: #2c3038;
+  --borde-control: #646c7c;
+  --acento: #7fa99b;
+  --acento-hondo: #a7c8bd;
+  --sobre-acento: #141517;
+  --btn-fondo: #7fa99b;
+  --btn-texto: #141517;
+  --sol: #3a3f47;
+  --sobre-sol: #e6e7ea;
+  --coral: #c98a5f;
+  --marca-sol: #d9a05b;
+  --ok: #7fb98a;
+  --ok-fondo: #1c2620;
+  --mal: #ef9a93;
+  --mal-fondo: #2b1d1c;
+  --aviso: #e3b341;
   --sombra: 0 0 0;
 }
 /* El contorno de lo que se toca o se completa llega a 3:1; --linea queda para separar. */
@@ -110,24 +117,28 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --tinta: #e6e6e6;
-    --suave: #c4c4c4;
-    --tenue: #a8a8a8;
-    --fondo: #1a1a1a;
-    --panel: #2e2e2e;
-    --panel-2: #242424;
-    --linea: #4d4d4d;
-    --borde-control: #7d7d7d;
-    --acento: #93b1ff;
-    --acento-hondo: #c6d5ff;
-    --sobre-acento: #1a1a1a;
-    --sol: #ffd75a;
-    --marca-sol: #ffc35c;
-    --ok: #74dca0;
-    --ok-fondo: var(--panel);
-    --mal: #ff9b8f;
-    --mal-fondo: var(--panel);
-    --aviso: #ffbe5c;
+    --tinta: #e6e7ea;
+    --suave: #9ca3af;
+    --tenue: #8a93a1;
+    --fondo: #141517;
+    --panel: #1c1e22;
+    --panel-2: #22252b;
+    --linea: #2c3038;
+    --borde-control: #646c7c;
+    --acento: #7fa99b;
+    --acento-hondo: #a7c8bd;
+    --sobre-acento: #141517;
+    --btn-fondo: #7fa99b;
+    --btn-texto: #141517;
+    --sol: #3a3f47;
+    --sobre-sol: #e6e7ea;
+    --coral: #c98a5f;
+    --marca-sol: #d9a05b;
+    --ok: #7fb98a;
+    --ok-fondo: #1c2620;
+    --mal: #ef9a93;
+    --mal-fondo: #2b1d1c;
+    --aviso: #e3b341;
     --sombra: 0 0 0;
   }
   :root:not([data-theme]) :is(a, button, summary, select, textarea, label) {
@@ -306,7 +317,8 @@ hr {
   text-decoration: underline;
 }
 
-/* --- Botones */
+/* --- Botones. El principal va en carbón con texto blanco (salvia con texto oscuro en Estudio nocturno): el acento
+   queda para los enlaces. */
 .btn,
 .gufa-boton {
   display: inline-flex;
@@ -315,10 +327,10 @@ hr {
   gap: 0.6rem;
   min-height: 3.25rem;
   padding: 0 1.5rem;
-  border: 2px solid var(--acento);
+  border: 2px solid var(--btn-fondo);
   border-radius: 0.55rem;
-  background: var(--acento);
-  color: var(--sobre-acento);
+  background: var(--btn-fondo);
+  color: var(--btn-texto);
   font: inherit;
   font-weight: 800;
   line-height: 1.2;
@@ -327,7 +339,7 @@ hr {
 }
 .btn:hover,
 .gufa-boton:hover {
-  color: var(--sobre-acento);
+  color: var(--btn-texto);
   filter: brightness(0.93);
 }
 :root[data-theme="dark"] .btn:hover,
@@ -411,6 +423,19 @@ hr {
   font-size: var(--t-lg);
   color: var(--suave);
   max-width: 60ch;
+}
+/* En celu la cabecera se compacta: entran el título y el comienzo de la clase antes de la primera doblez. */
+@media (max-width: 47rem) {
+  .cabecera {
+    padding-block: 0.75rem 0.25rem;
+  }
+  .cabecera h1 {
+    margin: 0.25rem 0 0.4rem;
+    font-size: clamp(1.5rem, 6.8vw, 1.9rem);
+  }
+  .cabecera .bajada {
+    font-size: 1.05rem;
+  }
 }
 
 /* --- Secciones de una página */
@@ -629,28 +654,21 @@ a.tarjeta:hover .tarjeta-titulo {
   margin-bottom: 1.25rem;
 }
 
-/* --- La tarjeta amarilla de una decisión o un caso. */
+/* --- La tarjeta de una decisión antes de leer: sobria, con borde fino en el acento (sin amarillo). */
 .caso {
   display: flex;
   align-items: center;
   gap: 1rem 1.5rem;
   margin: 1.5rem 0;
   padding: 1.5rem 1.6rem;
+  border: 2px solid var(--linea);
+  border-inline-start: 4px solid var(--acento);
   border-radius: var(--radio-grande);
-  background: var(--sol);
-  color: var(--sobre-sol);
-}
-.caso a:not(.btn) {
-  color: var(--sobre-sol);
-}
-/* En la tarjeta amarilla, el botón es azul también en oscuro (el amarillo no cambia). */
-.caso .btn {
-  background: #2349ce;
-  border-color: #2349ce;
-  color: #fff;
+  background: var(--panel-2);
+  color: var(--tinta);
 }
 .caso :focus-visible {
-  outline-color: var(--sobre-sol);
+  outline-color: var(--acento);
 }
 
 /* --- Avisos, etiquetas, notas y errores */

@@ -118,7 +118,7 @@ async function probar({ navegador, base, archivo, pre, ancho, caso }) {
   assert.equal(await href(".gufa-pagina-vecinas [rel=prev]"), r("ejemplo/tramos/contar/01/"), `${caso}: anterior`);
   await ir("ejemplo/tramos/contar/03/");
   assert.ok(await page.locator(".gufa-oculta").isVisible(), `${caso}: avisa que está oculta`);
-  assert.ok(await page.locator(".gufa-pantalla").filter({ visible: true }).count() > 0, `${caso}: y se puede hacer`);
+  assert.ok(await page.locator(".gufa-paso").filter({ visible: true }).count() > 0, `${caso}: y se puede hacer`);
   assert.deepEqual([await href(".gufa-pagina-vecinas [rel=prev]"), await href(".gufa-pagina-vecinas [rel=next]")], [r("ejemplo/tramos/contar/01/"), r("ejemplo/tramos/contar/04/")], `${caso}: vecinas de una oculta`);
   assert.equal(await page.locator("#contenidos li.actual[data-clase]").getAttribute("data-clase"), "contar/03");
   assert.equal(await avance(), antes);

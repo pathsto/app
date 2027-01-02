@@ -207,6 +207,19 @@
   display: none;
 }
 
+/* Con el botón «Contenidos» (barra plegada) la navegación no agrega un renglón: el botón comparte fila con las
+   migas, que se achican. (Va acá y no en Navegacion.astro: este CSS solo lo cargan la clase y el desafío, y el
+   nombre de la clase no puede aparecer en las hojas de las demás páginas.) */
+@media (min-width: 80rem) {
+  .gufa-navegacion:has(> .gufa-contenidos-abrir) {
+    flex-wrap: nowrap;
+  }
+  .gufa-navegacion:has(> .gufa-contenidos-abrir) .migas {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
 /* La página con barra: en compu, dos columnas; la de lectura sigue con su ancho cómodo. */
 /* En compu ancha, dos columnas en el ancho del sitio (alineadas con el encabezado): la barra y la lectura, con su
    medida de siempre (lectura.css). Desde 80rem entran las dos sin achicar la lectura; más angosto, la barra es un
@@ -243,6 +256,13 @@
 /* Más angosto: el botón «Contenidos» está desde el HTML (no empuja la página al cargar). Sin JS es un enlace a la lista,
    que va debajo de la página; con JS abre un panel. */
 @media (max-width: 79.99rem) {
+  /* Compacto junto a las migas, sin bajar su área táctil de 44 px. */
+  .gufa-contenidos-abrir {
+    min-height: 2.75rem;
+    padding: 0 0.6rem;
+    gap: 0.4rem;
+    font-size: 0.8125rem;
+  }
   .con-contenidos {
     display: flex;
     flex-direction: column;

@@ -51,8 +51,10 @@ interface Props {
   preguntarAlias?: boolean;
   /** Fuera de los buscadores (<meta name="robots" content="noindex">): una página que no tiene que salir sola, como una solución. */
   sinIndexar?: boolean;
+  /** Enlace contextual del pie a GitHub («Ver o proponer mejora de esta página»): el archivo o carpeta real. */
+  mejora?: string;
 }
-const { titulo, idioma, descripcion, tituloPestana, cabecera = "simple", rotulo, ancho = "sitio", sinVecinas = false, migas, pasos, avisos = true, preguntarAlias = false, sinIndexar = false } = Astro.props;
+const { titulo, idioma, descripcion, tituloPestana, cabecera = "simple", rotulo, ancho = "sitio", sinVecinas = false, migas, pasos, avisos = true, preguntarAlias = false, sinIndexar = false, mejora } = Astro.props;
 const t = traductor(idioma);
 const ruta = Astro.url.pathname;
 const { barra, recorrido } = barraDePagina(ruta, idioma, planesDeCarreras(idioma), t);
@@ -123,9 +125,10 @@ const resumen = (() => {
         let t = localStorage.getItem("gufa-tema") ?? localStorage.getItem("starlight-theme");
         if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         document.documentElement.dataset.theme = t;
-        // La barra de contenidos, escondida si así la dejó la persona. (con-js, arriba: en pantallas angostas la barra va
-        // en su panel desde antes de pintar; sin JS va al final de la página.)
-        if (localStorage.getItem("gufa:contenidos") === "oculta") document.documentElement.dataset.contenidos = "oculta";
+        // La barra de contenidos del tramo, plegada por defecto en escritorio (así el cuerpo de lectura aprovecha el
+        // ancho; el índice lateral de la clase sigue a la vista). Solo se despliega si la persona la abrió
+        // («visible», en gufa:contenidos); el botón «Contenidos» la abre y lo recuerda.
+        if (localStorage.getItem("gufa:contenidos") !== "visible") document.documentElement.dataset.contenidos = "oculta";
       })();
     </script>
     {conProfundas && <ProfundizarElegido camino={camino!.id} />}
@@ -134,7 +137,7 @@ const resumen = (() => {
   </head>
   <body data-nombre-codigo={t("desplazar.codigo")} data-nombre-formula={t("desplazar.formula")}>
     <a class="saltar" href="#main">{t("sitio.saltar")}</a>
-    <Encabezado idioma={idioma} ruta={ruta} barra={barra} />
+    <Encabezado idioma={idioma} ruta={ruta} />
     <div class:list={{ "con-contenidos": contenidos }}>
       {contenidos && <Contenidos idioma={idioma} contenidos={contenidos} pasos={pasos} />}
       <main id="main">
@@ -190,7 +193,7 @@ const resumen = (() => {
         }
       </main>
     </div>
-    <Pie idioma={idioma} />
+    <Pie idioma={idioma} mejora={mejora} />
   </body>
 </html>
 

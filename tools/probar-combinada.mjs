@@ -160,7 +160,10 @@ async function probar(navegador, base, pre, donde) {
   const terminar = async (p) => {
     const paso = p.locator(".gufa-paso.actual"), area = paso.locator("textarea.gufa-texto");
     if (await area.count()) await area.fill("Respuesta de prueba, larga como la que pide la entrega. ".repeat(12));
-    await paso.locator("[data-accion=entregar], [data-accion=completar]").first().click();
+    const boton = paso.locator("[data-accion=entregar], [data-accion=completar]");
+    if (await boton.count()) await boton.first().click();
+    // Una lectura o un recurso no llevan botón: se completan al llegar a ellos.
+    else await paso.evaluate((el) => el.scrollIntoView({ block: "center" }));
     await p.waitForFunction((k) => localStorage.getItem(k) !== null, COMBINADA);
   };
 

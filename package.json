@@ -12,6 +12,7 @@
     "node": ">=22.23.4"
   },
   "scripts": {
+    "pathsto": "go run ./cmd/pathsto",
     "validar": "node tools/validar.mjs",
     "test": "node --test tools/*.test.mjs && npm test -w api",
     "build": "npm run validar && npm run build -w site",

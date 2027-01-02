@@ -27,7 +27,17 @@ function editar(dir, ruta, fn) {
   writeFileSync(p, JSON.stringify(fn(JSON.parse(readFileSync(p, "utf8")))));
 }
 
+// El mismo caso debe pasar o fallar en ambos validadores. No comparar el texto de Ajv con el de Go.
+function validarConGo(camino, base, estado) {
+  if (!process.env.PATHSTO_BIN) return;
+  const resultado = spawnSync(process.env.PATHSTO_BIN, ["validar"], {
+    cwd: raiz, env: { ...process.env, CAMINOS: camino, BASES: base, CAPSULAS: "", ATAJOS: "" }, encoding: "utf8",
+  });
+  assert.equal(resultado.status, estado, resultado.stderr || resultado.stdout);
+}
+
 test("la carrera de ejemplo es válida", () => {
+  validarConGo(contenido, process.env.BASES, 0);
   assert.deepEqual(validarContenido(contenido).errores, []);
 });
 
@@ -309,6 +319,7 @@ for (const [nombre, romper, esperado] of casos) {
     const dir = copia();
     try {
       romper(dir);
+      validarConGo(dir, process.env.BASES, 1);
       const { errores } = validarContenido(dir);
       assert.ok(errores.some((e) => esperado.test(e)), `esperaba ${esperado} y hubo:\n${errores.join("\n") || "(ningún error)"}`);
     } finally {
@@ -792,6 +803,7 @@ for (const [nombre, romper, esperado] of [
     const dir = copiaBase();
     try {
       romper(dir);
+      validarConGo(contenido, dir, 1);
       const { errores } = validarContenido(dir);
       assert.ok(errores.some((e) => esperado.test(e)), `esperaba ${esperado} y hubo:\n${errores.join("\n") || "(ningún error)"}`);
     } finally {

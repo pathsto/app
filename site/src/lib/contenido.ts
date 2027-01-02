@@ -505,7 +505,14 @@ export function leerMd(dir: string, archivo: string, idioma: string): { texto: s
 /** El HTML de un Markdown del desafío y en qué idioma quedó. Las tablas las envuelve Md.astro. */
 export function htmlDesafio(d: Desafio, archivo: string): { html: string; idioma: string } {
   const { texto, idioma } = leerMd(d.dir, archivo, d.idioma);
-  return { html: conImagenes(marked.parse(texto, { async: false }), d.dir, archivo), idioma };
+  const rubrica = d.escrita?.rubrica;
+  const cuerpo = marked.parse(texto, {
+    async: false,
+    walkTokens(token) {
+      if (token.type === "link" && rubrica && [rubrica, rutaTraduccion(rubrica, idioma)].includes(token.href)) token.href = "#rubrica";
+    },
+  });
+  return { html: conImagenes(cuerpo, d.dir, archivo), idioma };
 }
 
 // El commit del contenido que se arma, por carpeta: null si no está en Git, o si está adentro de otro repo.
@@ -601,9 +608,18 @@ export function texto(clase: Clase, archivo: string): string {
 }
 
 /** El HTML de un Markdown de la clase y en qué idioma quedó: el de la clase, o el original si falta la traducción. */
-export function html(clase: Clase, archivo: string): { html: string; idioma: string } {
+export function html(clase: Clase, archivo: string, materia?: Materia): { html: string; idioma: string } {
   const { texto, idioma } = leerMd(clase.dir, archivo, clase.idioma);
-  return { html: conImagenes(marked.parse(texto, { async: false }), clase.dir, archivo), idioma };
+  // Los Markdown vecinos están en el repo, no en la ruta publicada de la clase.
+  const cuerpo = marked.parse(texto, {
+    async: false,
+    walkTokens(token) {
+      if (token.type !== "link" || !materia?.repo || /^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(token.href) || !token.href.endsWith(".md")) return;
+      const carpeta = `${materia.ruta}/clases/${posix.basename(clase.dir)}`;
+      token.href = `https://github.com/${materia.repo}/blob/HEAD/${unirRuta(carpeta, token.href)}`;
+    },
+  });
+  return { html: conImagenes(cuerpo, clase.dir, archivo), idioma };
 }
 
 // El Markdown de los textos de un JSON (chequeos, verdadero o falso, cápsulas), que no lleva HTML.

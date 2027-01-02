@@ -86,17 +86,14 @@ test("en ci.yml, «Tests y sitio» espera a todos y corre siempre", () => {
   const trabajo = /^  app:\n([\s\S]*?)(?=^  \S)/m.exec(ci)[1];
   assert.match(trabajo, /^    name: Tests y sitio$/m);
   assert.match(trabajo, /^    if: always\(\)$/m);
-  assert.deepEqual(/^    needs: \[(.*)\]$/m.exec(trabajo)[1].split(", "), TRABAJOS);
-  // Las partes van de 1 al total, sin huecos.
-  const partes = /^        parte: \[(.*?)\]/m.exec(ci)[1].split(", ").map(Number);
-  assert.deepEqual(partes, partes.map((_, i) => i + 1));
+  assert.match(trabajo, /^    needs: \[ejemplo, niveles, armar, combinaciones, validar-html\]$/m);
+  assert.doesNotMatch(ci, /^  recorrido:|plan\.json|parte-.*\.json/m);
 });
 
 test("ci.yml corre cada prueba de navegador, una sola vez", () => {
   const ci = readFileSync(join(raiz, ".github/workflows/ci.yml"), "utf8");
   const pruebas = readdirSync(join(raiz, "tools")).filter((f) => /^probar-.*\.mjs$/.test(f) && !f.endsWith(".test.mjs"));
-  // La del contenido real va dos veces más: la lista del plan y las partes.
-  const veces = (f) => [...ci.matchAll(new RegExp(`^ +(- )?(run: )?node tools/${f.replaceAll(".", "\\.")}(?= |$)(.*)$`, "gm"))].filter((m) => !/ --(listar|plan) /.test(m[3])).length;
+  const veces = (f) => [...ci.matchAll(new RegExp(`^ +(- )?(run: )?node tools/${f.replaceAll(".", "\\.")}(?= |$)(.*)$`, "gm"))].length;
   assert.deepEqual(pruebas.filter((f) => veces(f) !== 1).map((f) => [f, veces(f)]), []);
 });
 
